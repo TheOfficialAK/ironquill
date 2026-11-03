@@ -11,6 +11,7 @@ import { powerAt, levelFactor, capRarity, GRADES, SPRAWL_BOSS, XPW, xpUnit, xpSh
 import { PERKS, pickPerk, traitsOf } from './people.js';
 import { summaryMonsters } from './monsters.js';
 import { rollGem } from './forge.js';
+import { MEET_AWAY } from './meet.js';
 
 /* each boss's moves, for reading what the party has learned of it */
 export const MOVES = {gravecaller: ['bolt', 'adds', 'hands'], sentinel: ['sweep', 'charge', 'brand', 'bulwark', 'stomp'], warden: ['slam', 'prison', 'ward', 'rot']};
@@ -139,6 +140,7 @@ export function resolveContract(gs, opts, seed, know){
   if (opts.where && rng(hashSeed(seed, 'puzzles'))() < PZ_AWAY.lead*floor) stats.leads = 1;      // a lead in a stash, about one contract in ten a floor's depth
   // falling back costs: part of the haul is dropped on the way out
   if (fellBack){ gold = Math.round(gold*.8); const lose = Math.floor(items.length*.25); for (let i = 0; i < lose; i++) items.splice(Math.floor(r()*items.length), 1); }
+  if (opts.meet) gold = Math.round(gold*MEET_AWAY.gold);      // others working the same halls take their share of what lies about (the expected effect of a played contract's, sim/meet.js, iq-m5-110)
   const floorsDone = Math.min(opts.floors, floor + 1);
   for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + (won ? .35 : -.3)));
   const result = {won, floors: floorsDone, slain, gold, items: items.slice(), upgrades: 0, time: Math.max(60, t),

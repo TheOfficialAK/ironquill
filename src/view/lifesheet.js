@@ -7,6 +7,9 @@
      there lately.
    Both take the Hud instance (h) for its helpers (tb, tabs, pagedBlocks, hits, modal) and draw nothing but text and
    panels, so they need no art. */
+import { questBlocks } from './questsheet.js';
+import { keeperMarks } from '../sim/keepers.js';
+import { companyHere } from '../sim/life.js';
 import { onDay, dateWord } from '../sim/calendar.js';
 import { nine, blit } from '../gfx/draw.js';
 import { itemIcon } from './gearart.js';
@@ -56,15 +59,8 @@ export function lifeSheet(h, g, x, y, w, ht, closeBtn, para){
       if (news.length){ B.push(head(h, g, x + 10, w - 20, 'TALK OF THE TOWN')); for (const e of news) B.push(h.tb(g, e.text, x + 10, w - 20, DIM, 3)); }
       const rec = L.places[place]; if (rec) B.push(h.tb(g, `${P.name} thinks ${rec.regard > 20 ? 'the world of' : rec.regard > 5 ? 'well of' : rec.regard > -5 ? 'little either way of' : 'poorly of'} the guild${rec.price > 1.05 ? '; prices are up this week' : rec.price < .95 ? '; prices are down this week' : ''}.`, x + 10, w - 20, FAINT, 2));
     }
-  } else if (tab === 'quests'){
-    if (!L.quests.length) B.push(h.tb(g, 'No quests yet. People ask the guild for help when the Company stays in their town.', x + 10, w - 20, DIM));
-    for (const q of open){ const gv = personById(q.giver), left = Math.max(0, Math.ceil((q.until - H)/24)), s = q.steps[q.step];
-      const body = wrap(q.text, w - 30), nx = wrap(`Next: ${stepText(s)}  ·  ${left} day${left === 1 ? '' : 's'} left`, w - 30);
-      B.push({h: 24 + (body.length + nx.length)*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 22 + (body.length + nx.length)*10);
-        T(g, q.name, x + 14, by + 1, GOLD); T(g, gv ? `for ${gv.name}, ${placeById(q.place).name}` : placeById(q.place).name, x + 14, by + 11, FAINT);
-        body.forEach((l, j) => T(g, l, x + 14, by + 21 + j*10, CREAM)); nx.forEach((l, j) => T(g, l, x + 14, by + 21 + (body.length + j)*10, GREEN)); }}); }
-    const past = L.quests.filter(q => q.state !== 'open').slice(-6).reverse();
-    if (past.length){ B.push(head(h, g, x + 10, w - 20, 'EARLIER')); for (const q of past) B.push(h.tb(g, `${q.state === 'done' ? 'Done' : 'Lapsed'}: ${q.name}, ${placeById(q.place).name}.`, x + 10, w - 20, q.state === 'done' ? DIM : FAINT, 2)); }
+  } else if (tab === 'quests'){      // the one QUESTS sheet's groups (iq-m5-111, the quest rework): the same log everywhere
+    B.push(...questBlocks(h, g, x, w, m));
   } else {
     const C = Object.keys(G.heroes), known = Object.entries(L.npcs).filter(([id, n]) => personById(id) && Object.keys(n.rel).length).map(([id, n]) => [personById(id), n])
       .sort((a, b) => Math.max(...Object.values(b[1].rel).map(Math.abs)) - Math.max(...Object.values(a[1].rel).map(Math.abs)));
@@ -99,8 +95,14 @@ export function buildingSheet(h, g, x, y, w, ht, closeBtn, para){
   { const PL2 = pastimeLines(G, P, svc, hourOf(G)); if (PL2.length){ B.push(head(h, g, x + 10, w - 20, ((BUILDINGS[svc] && BUILDINGS[svc].name) || 'HERE').toUpperCase()));
     for (const ln of PL2) B.push(h.tb(g, ln.text, x + 10, w - 20, ln.col === 'gold' ? GOLD : ln.col === 'cream' ? CREAM : FAINT, 4, ln.tip || null)); } }
   if (staff.length){ B.push(head(h, g, x + 10, w - 20, 'WHO WORKS HERE'));
+    const here = companyHere(G) === P.id, MK = here ? keeperMarks(G, P.id) : {};
     for (const p of staff){ const n = L.npcs[p.id], best = n ? Object.entries(n.rel).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] : null;
-      B.push(h.tb(g, `${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}${p.head ? ' (runs it)' : ''}${best ? `  ·  ${relWord(best[1])} to ${best[0]}` : ''}`, x + 10, w - 20, best ? relCol(best[1]) : CREAM, 2)); } }
+      const line = `${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}${p.head ? ' (runs it)' : ''}${best ? `  ·  ${relWord(best[1])} to ${best[0]}` : ''}`;
+      if (!(p.head && here)){ B.push(h.tb(g, line, x + 10, w - 20, best ? relCol(best[1]) : CREAM, 2)); continue; }
+      // the keeper, while the Company is in town (iq-m5-111): TALK opens their card; a gold ! when they have work, a ? when a quest wants them
+      const mk = MK[p.id], lab = mk ? `TALK  ${mk}` : 'TALK', lw = textWidth(lab) + 14, tl = wrap(line, w - 34 - lw);
+      B.push({h: Math.max(18, tl.length*10 + 4) + 2, draw: by => { tl.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, best ? relCol(best[1]) : CREAM)); nine(g, 'plate', x + w - 10 - lw, by, lw, 15, 4); T(g, lab, x + w - 10 - lw/2, by + 4, mk ? GOLD : CREAM, 'center');
+        h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: Math.max(18, tl.length*10 + 4), fn: () => h.openTalk(p.id), tip: 'keeper'}); }}); } }
   // the trading post: what other guilds' adventurers have brought in to sell this window (new stock every three days)
   if (svc === 'tradepost' && P && hasPost(P.id)){ const stock = postStock(G, P.id), there = N && N.place === m.place;
     B.push(head(h, g, x + 10, w - 20, 'FOR SALE'));

@@ -22,7 +22,7 @@ for (const gr of grades){
   const pool = SITES.filter(s => s.grade === gr && !s.dyn), G = GRADES[gr], one = pool[+(process.env.SITE || 1)] || pool[0];
   let won = 0, t = 0, w = 0, lv = 0, dead = 0, gold = 0, items = 0, kn = 0, kf = 0;
   for (let s = 1; s <= n; s++){
-    const site = process.env.SITES === 'all' ? pool[s % pool.length] : one;
+    const site0 = process.env.SITES === 'all' ? pool[s % pool.length] : one, site = process.env.FAM ? Object.assign({}, site0, {family: process.env.FAM}) : site0;      // FAM=troll: the site's master and main family forced to one family (iq-m5-081)
     const party = LINE.map(([name, cls]) => ({name, cls, lv: Math.max(1, site.level + gap)}));
     const lts = Array.from({length: G.floors}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller');
     let monsters = null, bosses = null; if (process.env.MON){ bosses = siteBosses(site, lts.slice(0, G.floors - 1)); }

@@ -71,7 +71,7 @@ export async function live({n = 1} = {}){
     const a = play(site, 500 + k*31, M), b = play(site, 500 + k*31, M), sig = r => JSON.stringify([r.result && r.result.won, r.result && r.result.gold, r.result && r.result.meet, Math.round(r.t*20)]);
     if (!a.result) out.push(F('error', 'meetings', `A ${kind} meeting at ${site.name} never finished.`, 'src/sim/meet.js'));
     else if (sig(a) !== sig(b)) out.push(F('error', 'meetings', `A ${kind} meeting at ${site.name} did not settle the same twice.`, 'src/sim/meet.js'));
-    else if (!(a.result.meet || {}).met) out.push(F('warn', 'meetings', `A ${kind} meeting at ${site.name} never came about.`, 'src/sim/meet.js')); }
+    else if (!(a.result.meet || {}).met) out.push(F('info', 'meetings', `A ${kind} party at ${site.name} worked its own way and never crossed the Company's (iq-m5-110: they work the whole dungeon; tools/police/others110.mjs holds the meetings).`, 'src/sim/meet.js')); }
   const party = LINE.map(([name, cls]) => ({name, cls, lv: 30}));
   for (const e of [{id: 1, kind: 'squad', seed: 3, party, lv: 30, grade: 4, fam: 'construct', won: true}, {id: 2, kind: 'squad', seed: 4, party, lv: 30, grade: 4, fam: 'drowned', won: false},
     {id: 3, kind: 'lend', seed: 5, party, lv: 30, grade: 2, won: true, rival: 'the Silver Keys'}, {id: 4, kind: 'rescue', seed: 6, party, lv: 30, grade: 3, won: true, by: 'bearers'},

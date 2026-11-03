@@ -28,6 +28,8 @@ const FOE_EL = {physical: 'earth', fire: 'fire', frost: 'frost', poison: 'poison
 export const rampOf = el => (ELEM[FOE_EL[el] || el] || ELEM.earth).ramp;
 const elOf = f => f ? (f.bspec && f.bspec.el) || (f.m && f.m.el) || f.el || ({gravecaller: 'shadow', sentinel: 'fire', warden: 'frost'})[f.kit] || 'physical' : 'physical';
 export const DANGER = SIDE_COL.danger, THEIRS = SIDE_COL.theirs;
+/* the first of a move's fx keys the table knows (sim/run.js gives a zone or event its family's keys, iq-m5-081) */
+export const fxKey = fx => { for (const k of [].concat(fx || [])) if (k && FOE_FX[k]) return k; return null; };
 
 /* every foe move: tele (its warning's dressing), strike (what lands), side, life (s) */
 export const FOE_FX = {
@@ -54,7 +56,69 @@ export const FOE_FX = {
   heal:     {strike: 'mend', side: 'theirs', life: 1.1, what: 'a foe mends a kin (a healer, a vampire\'s drink): crimson motes rising, a barbed plus'},
   ltmend:   {strike: 'mend', side: 'theirs', life: 1.1, what: 'a lieutenant mends its wounds'},
   ltcall:   {strike: 'summon', side: 'theirs', life: 1, what: 'a lieutenant calls a servant'},
-  cast:     {wind: 'gather', side: 'danger', what: 'a foe winds up a move: motes of its element and red sparks drawn in'}
+  cast:     {wind: 'gather', side: 'danger', what: 'a foe winds up a move: motes of its element and red sparks drawn in'},
+  // iq-m5-081's families (the user, 2 Nov: "more types of monsters/bosses (and their skills)"): their tricks in a fight, then
+  // each family's masters' and lieutenants' moves, keyed <family>_<lash|burst|mend|call> (sim/monsters.js FAM_WORDS,
+  // MASTER_MOVES; sim/run.js gives each zone and event its fx keys), then the beasts' and crawlers' masters by look. Danger
+  // fills red and orange before it strikes; a foe's own good is crimson and violet, never the Company's gold
+  gslam:    {tele: 'cracks', strike: 'crater', side: 'danger', life: .85, what: 'a giant raises its fists: cracks spread through the marked ground, then it slams down and the floor breaks'},
+  breath:   {tele: 'arrows', strike: 'breath', side: 'danger', life: .7, what: 'a barrow-wight\'s frost breath: a cone of rime and ice shards rolling down the marked line'},
+  shout:    {strike: 'shout', side: 'danger', life: .7, what: 'a barrow-wight\'s grave-cold shout: rings of frozen breath beating out, the heroes round it staggering'},
+  elburst:  {tele: 'bubble', strike: 'explode', side: 'danger', life: .75, what: 'a bound spirit bursting as it falls: its element swells under it, then breaks loose'},
+  hex:      {strike: 'hex', side: 'danger', life: .8, what: 'a crone\'s hex: a crooked line of black feathers and a closing rune round the hero, slow hands and feet'},
+  web:      {strike: 'web', side: 'danger', life: .9, what: 'a weaver\'s web: grey strands wrapping a hero\'s feet for a breath'},
+  split:    {strike: 'summon', side: 'theirs', life: 1, what: 'a wisp-mother comes apart: a crimson ring and two wisps rising out of her'},
+  wake:     {strike: 'wake', side: 'theirs', life: .9, what: 'a sleeper wakes in its niche, or a lurker rises from the water: frost dust or spray and a barbed glint'},
+  barrow_lash:  {tele: 'arrows', strike: 'breath', side: 'danger', life: .7, what: 'the barrow dead\'s breath (Frost Breath, Cold Breath): rime rolling down the marked line'},
+  barrow_burst: {tele: 'fingers', strike: 'hands', side: 'danger', life: .8, what: 'cold hands reaching up from old graves under the heroes (Grave-Cold Burst)'},
+  barrow_mend:  {strike: 'mend', side: 'theirs', life: 1.1, what: 'a barrow-thane draws the cold back into its bones (Draw the Cold In)'},
+  barrow_call:  {strike: 'summon', side: 'theirs', life: 1, what: 'a sleeper woken in its niche and called to its lord (Wake a Sleeper)'},
+  sylvan_lash:  {tele: 'arrows', strike: 'vine', side: 'danger', life: .6, what: 'a lashing vine whipping down the marked line, leaves torn from it'},
+  sylvan_burst: {tele: 'cracks', strike: 'roots', side: 'danger', life: .85, what: 'thorned roots bursting up where the heroes stand (Root Burst, Thorn Burst)'},
+  sylvan_mend:  {strike: 'mend', side: 'theirs', life: 1.1, what: 'a forest spirit drinks the sap back into its bark (Rising Sap, Sap Mending)'},
+  sylvan_call:  {strike: 'summon', side: 'theirs', life: 1, what: 'a wolf called out of the trees (Call a Wolf)'},
+  bound_lash:   {tele: 'arrows', strike: 'lash', side: 'danger', life: .55, what: 'a bound spirit\'s element whipped down the line (Elemental Lash)'},
+  bound_burst:  {tele: 'glyph', strike: 'explode', side: 'danger', life: .75, what: 'a binding-sigil under the heroes, then the element breaks loose (Elemental Surge, Shackle Burst)'},
+  bound_mend:   {strike: 'mend', side: 'theirs', life: 1.1, what: 'a bound spirit feeds on its own element (Draw the Element)'},
+  bound_call:   {strike: 'summon', side: 'theirs', life: 1, what: 'a spark of its element kindled into a lesser spirit (Kindle a Spark)'},
+  troll_lash:   {tele: 'arrows', strike: 'sweep', side: 'danger', life: .55, what: 'a troll\'s backhand sweeping the marked line'},
+  troll_burst:  {tele: 'cracks', strike: 'quake', side: 'danger', life: .8, what: 'a troll\'s heavy stamp: cracks, then the floor jumps'},
+  troll_mend:   {strike: 'mend', side: 'theirs', life: 1.1, what: 'a troll\'s flesh knitting (Regrowth, Slow Knitting): fire stops it'},
+  troll_call:   {strike: 'summon', side: 'theirs', life: 1, what: 'a troll whelp called to its elder (Call a Whelp)'},
+  giant_lash:   {tele: 'rocks', strike: 'boulder', side: 'danger', life: .8, what: 'a boulder hurled down on the marked ground (Hurled Boulder, Thrown Rock)'},
+  giant_burst:  {tele: 'rocks', strike: 'boulder', side: 'danger', life: .8, what: 'a giant\'s boulder or earth shudder: stones falling on the marked ground, then a crater (Hurled Boulder, Earth Shudder)'},
+  giant_mend:   {strike: 'mend', side: 'theirs', life: 1.1, what: 'a giant packs its wounds with snow (Packed Snow)'},
+  giant_call:   {strike: 'summon', side: 'theirs', life: 1, what: 'a shaggy tusker called to the giant (Call a Tusker)'},
+  gloom_lash:   {tele: 'arrows', strike: 'spray', side: 'danger', life: .65, what: 'venom sprayed down the line in green droplets (Venom Spray, Venom Spit)'},
+  gloom_burst:  {tele: 'bubble', strike: 'explode', side: 'danger', life: .75, what: 'a spore-sac swelling under the heroes, then bursting (Spore-Sac Burst, Venom Spatter)'},
+  gloom_mend:   {strike: 'mend', side: 'theirs', life: 1.1, what: 'glow-moss pressed on a Sightless\'s wounds (Glow-Moss Poultice)'},
+  gloom_call:   {strike: 'summon', side: 'theirs', life: 1, what: 'a chitterer called up out of the dark (Call a Chitterer)'},
+  crone_lash:   {tele: 'arrows', strike: 'talons', side: 'danger', life: .6, what: 'raking talons down the line, black feathers torn loose'},
+  crone_burst:  {tele: 'glyph', strike: 'hex', side: 'danger', life: .8, what: 'a hex-sigil closing on the heroes, then ruin (Hex of Ruin, Hex Burst)'},
+  crone_mend:   {strike: 'mend', side: 'theirs', life: 1.1, what: 'a crone sips her own brew (Brewed Draught)'},
+  crone_call:   {strike: 'flock', side: 'theirs', life: 1, what: 'the rooks called down to their mother (Call the Rooks)'},
+  wraith_lash:  {tele: 'arrows', strike: 'lash', side: 'danger', life: .55, what: 'a chilling touch reaching down the line'},
+  wraith_burst: {tele: 'bubble', strike: 'explode', side: 'danger', life: .75, what: 'cold light gathering under the heroes, then flaring (Burst of Cold Light)'},
+  wraith_mend:  {strike: 'mend', side: 'theirs', life: 1.1, what: 'a pale spirit gathers its mist back in (Gather the Mist)'},
+  wraith_call:  {strike: 'summon', side: 'theirs', life: 1, what: 'wisps loosed from a lantern-mother (Let the Wisps Fly, Loose a Wisp)'},
+  brood_lash:   {tele: 'arrows', strike: 'web', side: 'danger', life: .85, what: 'a web spat down the line, strands wrapping whoever it catches (Web Spit)'},
+  brood_burst:  {tele: 'bubble', strike: 'explode', side: 'danger', life: .75, what: 'an egg-sac swelling under the heroes, then bursting (Egg-Sac Burst)'},
+  brood_mend:   {strike: 'mend', side: 'theirs', life: 1.1, what: 'silk drawn over a spider\'s wounds (Silk Mending)'},
+  brood_call:   {strike: 'summon', side: 'theirs', life: 1, what: 'young hatched from the brood (Hatch the Young, Hatch a Spider)'},
+  lurker_lash:  {tele: 'arrows', strike: 'charge', side: 'danger', life: .6, what: 'a lurker lunging out of the water down the line (Snapping Lunge, Quick Snap)'},
+  lurker_burst: {tele: 'bubble', strike: 'splash', side: 'danger', life: .75, what: 'black water welling under the heroes, then bursting up (Black Water Burst)'},
+  lurker_mend:  {strike: 'mend', side: 'theirs', life: 1.1, what: 'slime drawn over a lurker\'s wounds (Slime Mend)'},
+  lurker_call:  {strike: 'summon', side: 'theirs', life: 1, what: 'snapping fry called out of the deep (Call the Fry)'},
+  boar_lash:      {tele: 'arrows', strike: 'charge', side: 'danger', life: .65, what: 'the Tusked King\'s gore rush down the line'},
+  bear_burst:     {tele: 'cracks', strike: 'quake', side: 'danger', life: .8, what: 'the Cave Mother\'s mauling roar: the ground shaking under the heroes'},
+  wolf_call:      {strike: 'summon', side: 'theirs', life: 1, what: 'the Pack Father calls the pack'},
+  hellhound_lash: {tele: 'arrows', strike: 'breath', side: 'danger', life: .7, what: 'a hell hound master\'s fire breath down the line'},
+  stag_mend:      {strike: 'mend', side: 'theirs', life: 1.1, what: 'the White Hart\'s moonlit mending'},
+  centipede_lash: {tele: 'arrows', strike: 'spray', side: 'danger', life: .65, what: 'a great centipede\'s venom lash down the line'},
+  beetle_burst:   {tele: 'cracks', strike: 'crater', side: 'danger', life: .85, what: 'a great beetle\'s shell burst: it slams down, the floor breaking'},
+  cog_lash:       {tele: 'arrows', strike: 'lash', side: 'danger', life: .55, what: 'the Clockwork Queen\'s spark arc down the line'},
+  slug_burst:     {tele: 'bubble', strike: 'explode', side: 'danger', life: .75, what: 'a great slug\'s acid pool bubbling up under the heroes'},
+  crab_mend:      {strike: 'mend', side: 'theirs', life: 1.1, what: 'the Reef Tyrant sheds its broken shell'}
 };
 /* ------------------------------------------------------------------ the warnings on the ground */
 function serrated(g, x, y, rx, ry, c, a, now, k){ const n = 28, sp = now*(4 + 10*k); g.beginPath();
@@ -63,7 +127,7 @@ function serrated(g, x, y, rx, ry, c, a, now, k){ const n = 28, sp = now*(4 + 10
 export function drawDanger(g, z, S, now, run){
   if (z.ash === true){ const fl = .55 + Math.sin(now*9 + z.id)*.1, [x, y] = S(z.x, z.y); ell(g, x, y, z.r*22.6, z.r*11.3, '120,30,10', .45*fl, 1, true); ell(g, x, y, z.r*22.6, z.r*11.3, '255,120,40', .5*fl, 1);
     g.save(); for (let i = 0; i < 4; i++){ const ph = (now*.8 + i/4 + z.id*.3) % 1; part(g, 'ember', x + Math.sin(i*2.3 + z.id)*z.r*14, y + Math.cos(i*1.7)*z.r*5 - ph*16, 1, ELEM.fire.ramp, 1 - ph, 0); } g.restore(); return; }
-  const k = 1 - Math.max(0, z.t)/z.dur, pul = .7 + .3*Math.sin(now*(10 + 18*k)), F = FOE_FX[z.kind] || {}, src = z.kit ? run.foes.find(f => f.kit === z.kit && f.alive) : null, R = rampOf(z.el || elOf(src));
+  const k = 1 - Math.max(0, z.t)/z.dur, pul = .7 + .3*Math.sin(now*(10 + 18*k)), F = FOE_FX[fxKey(z.fx) || z.kind] || {}, src = z.kit ? run.foes.find(f => f.kit === z.kit && f.alive) : null, R = rampOf(z.el || elOf(src));
   g.save(); paint(g);
   if (z.kind === 'rockfall' && z.t > 0){ const [rx, ry] = S(z.x, z.y), fall = 1 - k;      // a collapsing hall: stones and grit falling onto the marked ground (iq-m5-077)
     for (let i = 0; i < 6; i++){ const ox = Math.sin(z.id*3.1 + i*2.3)*z.r*14, oy = Math.cos(z.id*1.7 + i*1.9)*z.r*5, h = fall*90 + i*9; g.fillStyle = i % 2 ? '#8c8478' : '#625c54'; g.fillRect(r0(rx + ox), r0(ry + oy - h), 3 + (i % 3), 3); g.fillStyle = '#403c38'; g.fillRect(r0(rx + ox) + 1, r0(ry + oy - h) + 2, 2 + (i % 3), 1); }
@@ -92,18 +156,22 @@ function teleDress(g, kind, x, y, rx, ry, k, R, now, z){
 }
 /* ------------------------------------------------------------------ events into the world (view/world.js ingest) */
 export function foeIngest(e, fx, nums, run){
-  const F = FOE_FX[e.type === 'zone_hit' ? e.kind : e.type === 'mode' ? (e.mode === 'bulwark' ? 'mode' : '') : e.type];
+  const F = FOE_FX[e.type === 'zone_hit' ? fxKey(e.fx) || e.kind : e.type === 'mode' ? (e.mode === 'bulwark' ? 'mode' : '') : e.type];
   const seed = 1 + Math.floor(Math.random()*999), foe = id => run.foes.find(f => f.id === id), push = o => { fx.push(Object.assign({k: 'foefx', t: 0, seed}, o)); return true; };
   if (e.type === 'heal'){ const f = foe(e.id), n = Math.round(e.n*(run.ns || 1)), q = healRoom(nums, e, !!f);      // a heal's number; numbers landing together (a party heal on friends standing close) summed into one, as life steal's are
     if (q){ q.sum = (q.sum || parseInt(String(q.n).slice(1), 10) || 0) + n; q.n = '+' + q.sum; } else nums.push({x: e.x, y: e.y, t: 0, n: '+' + n, sum: n, heal: true, foeHeal: !!f, col: f ? THEIRS.word : undefined, dx: 0, dy: clearOfNames(nums, run, e)});
     if (!f){ fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); return true; }
     return push({move: 'heal', id: e.id, life: FOE_FX.heal.life}); }      // a foe mended (a healer's, a vampire's drink, a blood aura): theirs, crimson
   if (!F) return false;
-  if (e.type === 'zone_hit'){ const src = run.foes.find(f => f.alive && f.kit) || null, z = run.zones.find(q => q.id === e.id); return push({move: e.kind, x: e.x, y: e.y, el: (z && z.el) || elOf(src), r: z ? z.r : 1.4, dx: z ? z.dx : 1, dy: z ? z.dy : 0, len: z ? z.len : 3, life: F.life}); }
+  if (e.type === 'zone_hit'){ const src = run.foes.find(f => f.alive && f.kit) || null, z = run.zones.find(q => q.id === e.id); return push({move: fxKey(e.fx) || e.kind, x: e.x, y: e.y, el: (z && z.el) || elOf(src), r: z ? z.r : 1.4, dx: z ? z.dx : 1, dy: z ? z.dy : 0, len: z ? z.len : 3, life: F.life}); }
   if (e.type === 'bolt'){ const f = foe(e.from); return push({move: 'bolt', from: e.from, id: e.id, el: elOf(f), life: F.life}); }
   if (e.type === 'cage' || e.type === 'rot') return push({move: e.type, id: e.id, life: F.life});
   if (e.type === 'shell' || e.type === 'shield' || e.type === 'stagger' || e.type === 'mode'){ const f = foe(e.id); if (!f) return false; return push({move: e.type, id: e.id, el: elOf(f), life: F.life}); }
   if (e.type === 'summon' || e.type === 'blink') return push({move: e.type, x: e.x, y: e.y, life: F.life});
+  // iq-m5-081's families
+  if (e.type === 'shout' || e.type === 'split' || e.type === 'wake') return push({move: e.type, x: e.x, y: e.y, el: e.el || 'frost', life: F.life});
+  if (e.type === 'hex'){ const f = foe(e.from); return push({move: 'hex', from: e.from, id: e.id, el: elOf(f), life: F.life}); }
+  if (e.type === 'web') return push({move: 'web', id: e.id, el: 'physical', life: F.life});
   return false; }
 /* a number kept clear of a cast's name still rising over a caster beside it: lowered until there is a line between them
    (both rise at the same pace, so a gap kept at the start is kept); world px as view/world.js lays them (16 x 8 a cell) */
@@ -157,6 +225,42 @@ export function drawFoeFx(g, f, S, run, now, pos){
       for (let i = 0; i < 6; i++){ const an = i/6*TAU + now; part(g, 'rune', x + Math.cos(an)*rr*.8, y + Math.sin(an)*rr*.36, 1, T, live, 0, i); }
       for (let i = 0; i < 8; i++){ const ph = (k*1.5 + i/8) % 1; part(g, 'wisp', x + Math.cos(i*2.1)*rr*.5, y - ph*24, 1, T.concat(['40,10,24']), live*(1 - ph), 0); } foeSign(g, x, y - 34, live*bell(k), now); break; }
     case 'blink': { paint(g); for (let i = 0; i < 8; i++){ const an = i/8*TAU; part(g, 'smoke', x + Math.cos(an)*(3 + k*12), y - 10 + Math.sin(an)*(3 + k*8) - k*6, 2 + k*2, ELEM.shadow.ramp.concat(['24,16,40']), .65*live, 0); } add(g); glow(g, x, y - 12, 12, ELEM.shadow.ramp[1], .3*live); break; }
+    // iq-m5-081's families
+    case 'breath': { const [x1, y1] = S((f.x || 0) + (f.dx || 1)*(f.len || 3), (f.y || 0) + (f.dy || 0)*(f.len || 3)), q2 = ease(clamp(k*2)), FR = f.el && f.el !== 'physical' ? R : ELEM.frost.ramp; add(g);
+      for (let i = 0; i < 18; i++){ const t = (q() + k*.6) % 1, sp = (q() - .5)*t*16, bx = x + (x1 - x)*t*q2 - (y1 - y)/Math.max(1, Math.hypot(x1 - x, y1 - y))*sp, by = y - 10 + (y1 - y)*t*q2 + (x1 - x)/Math.max(1, Math.hypot(x1 - x, y1 - y))*sp*.5; part(g, i % 3 ? 'mote' : (f.el === 'fire' ? 'ember' : 'flake'), bx, by, 1, FR, live*(1 - t*.5), 0, i); }
+      glow(g, x + (x1 - x)*q2*.5, y - 10 + (y1 - y)*q2*.5, 18*live, FR[1], .3*live); break; }
+    case 'shout': { add(g); const F2 = ELEM.frost.ramp; for (let i = 0; i < 3; i++){ const ph = clamp(k*1.4 - i*.18), rr = 10 + ph*44; if (ph <= 0 || ph >= 1) continue; ell(g, x, y - 8, rr, rr*.5, F2[1], (1 - ph)*.8*live, 1.5); ell(g, x, y - 8, rr*.92, rr*.46, DANGER.rim, (1 - ph)*.35*live, 1); }
+      for (let i = 0; i < 10; i++){ const an = q()*TAU, v = 8 + k*40; part(g, 'flake', x + Math.cos(an)*v, y - 8 + Math.sin(an)*v*.5, 1, F2, live*(1 - k), 0, i); } break; }
+    case 'hex': { const a = run.foes.find(u => u.id === f.from), b = unit(f.id), [x2, y2] = b ? S(...P(b)) : [x, y], H = ELEM.shadow.ramp; const [x0, y0] = a && a !== b ? S(...P(a)) : [x2, y2 - 30];
+      paint(g); const q2 = ease(clamp(k*2.5)); for (let i = 0; i < 6; i++){ const t = clamp(q2 - i*.06); part(g, 'feather', x0 + (x2 - x0)*t + Math.sin(i*2 + now*8)*4, y0 - 20 + (y2 - 18 - y0 + 20)*t, 1, ['60,52,70', '34,30,44', '20,18,28', '12,10,18'], live, 0, i); }
+      add(g); const rr = 16*(1.4 - ease(k)*.6); ell(g, x2, y2, rr, rr*.45, DANGER.rim, .8*live, 1.5); for (let i = 0; i < 5; i++){ const an = i/5*TAU + now*2; part(g, 'rune', x2 + Math.cos(an)*rr, y2 + Math.sin(an)*rr*.45, 1, H, live, 0, i); }
+      for (let i = 0; i < 2; i++){ const ph = (now*1.4 + i/2) % 1; g.strokeStyle = rgba(H[1], live*(1 - ph)); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x2 - 3, y2 - 40 + ph*10); g.lineTo(x2, y2 - 36 + ph*10); g.lineTo(x2 + 3, y2 - 40 + ph*10); g.stroke(); } break; }
+    case 'web': { const b = unit(f.id), [x2, y2] = b ? S(...P(b)) : [x, y]; paint(g); const q2 = ease(clamp(k*2));
+      for (let i = 0; i < 8; i++){ const an = i/8*TAU + (f.seed || 0), r1 = 4 + 10*q2; line(g, x2, y2 - 4, x2 + Math.cos(an)*r1, y2 - 4 + Math.sin(an)*r1*.6, '226,226,222', .75*live, 1); }
+      for (let j = 1; j <= 3; j++){ const rj = j*3.5*q2; ell(g, x2, y2 - 4, rj, rj*.6, '200,200,196', .5*live, 1); } if (f.x != null && f.len){ const [x1, y1] = S(f.x + (f.dx || 1)*f.len*q2, f.y + (f.dy || 0)*f.len*q2); line(g, x, y - 12, x1, y1 - 6, '226,226,222', .7*live, 1); } break; }
+    case 'vine': case 'talons': { const [x1, y1] = S((f.x || 0) + (f.dx || 1)*(f.len || 3), (f.y || 0) + (f.dy || 0)*(f.len || 3)), q2 = ease(clamp(k*2.5)), V = f.move === 'sylvan_lash' || ((FOE_FX[f.move] || {}).strike === 'vine') ? ELEM.nature.ramp : ['70,62,84', '44,38,56', '28,24,36', '16,14,22', '8,6,12'];
+      paint(g); for (const [w, c, a] of [[4, V[3], .8], [2, V[2], 1]]){ g.strokeStyle = rgba(c, a*live); g.lineWidth = w; g.beginPath(); g.moveTo(x, y - 12); g.quadraticCurveTo((x + x1)/2 + Math.sin(now*14)*5, (y + y1)/2 - 22, x + (x1 - x)*q2, y - 12 + (y1 - y)*q2); g.stroke(); }
+      for (let i = 0; i < 7; i++) part(g, (FOE_FX[f.move] || {}).strike === 'vine' ? 'leaf' : 'feather', x + (x1 - x)*q2 + (q() - .5)*14, y - 12 + (y1 - y)*q2 + (q() - .5)*8 + 12*k, 1, V, live, q()*TAU, i);
+      add(g); glow(g, x + (x1 - x)*q2, y - 12 + (y1 - y)*q2, 10*live, DANGER.hot, .35*live); break; }
+    case 'roots': { paint(g); const N = ELEM.nature.ramp, q2 = ease(clamp(k*2)); for (let i = 0; i < 9; i++){ const an = i/9*TAU + (f.seed || 0), bx = x + Math.cos(an)*14*(.4 + .6*q()), by = y + Math.sin(an)*7*(.4 + .6*q()), h = 16*bell(k*1.1)*q2;
+        g.strokeStyle = rgba(N[3], live); g.lineWidth = 2; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + 3, by - h*.5, bx - 1, by - h); g.stroke(); px(g, bx - 1, by - h - 1, 2, 2, N[1], live); px(g, bx + 1, by - h*.6, 1, 1, '226,214,180', live); }
+      for (let i = 0; i < 6; i++){ const an = q()*TAU, v = 6 + q()*14; part(g, 'chunk', x + Math.cos(an)*v*k, y + Math.sin(an)*v*k*.5 - 4 + 18*k*k, 1, ELEM.earth.ramp, live, 0); } break; }
+    case 'boulder': { const fall = clamp(k*2.2), bx = x, by = y - (1 - fall)*90, sz = 7; paint(g);
+      if (fall < 1){ g.fillStyle = 'rgba(20,16,34,.3)'; g.beginPath(); g.ellipse(x, y, 8 + 6*fall, 3 + 2*fall, 0, 0, TAU); g.fill(); g.fillStyle = '#4c4a5e'; g.fillRect(r0(bx - sz/2), r0(by - sz/2), sz, sz); g.fillStyle = '#8a8478'; g.fillRect(r0(bx - sz/2), r0(by - sz/2), sz - 2, sz - 3); g.fillStyle = '#c8bea8'; g.fillRect(r0(bx - sz/2) + 1, r0(by - sz/2), 3, 2); }
+      else { const kk = clamp((k - .45)/.55); add(g); ell(g, x, y, 10 + 30*ease(kk), (10 + 30*ease(kk))*.5, DANGER.rim, live, 2); paint(g);
+        for (let i = 0; i < 12; i++){ const an = -Math.PI/2 + (q() - .5)*2.8, v = 14 + q()*26; part(g, 'chunk', x + Math.cos(an)*v*kk, y - 6 + Math.sin(an)*v*kk + 50*kk*kk, q() > .6 ? 2 : 1, ELEM.earth.ramp, live, 0); }
+        part(g, 'smoke', x, y - 8 - kk*14, 3 + kk*5, ELEM.earth.ramp.concat(['150,140,128']), .55*live, 0); } break; }
+    case 'spray': { const [x1, y1] = S((f.x || 0) + (f.dx || 1)*(f.len || 3), (f.y || 0) + (f.dy || 0)*(f.len || 3)), q2 = ease(clamp(k*2)), V = ELEM.poison.ramp; paint(g);
+      for (let i = 0; i < 16; i++){ const t = (q() + k*.5) % 1, sx = x + (x1 - x)*t*q2 + (q() - .5)*8, sy = y - 12 + (y1 - y)*t*q2 + (q() - .5)*5 + 10*t*t; part(g, i % 2 ? 'drop' : 'bubble', sx, sy, 1, V, live*(1 - t*.4), 0, i); }
+      add(g); glow(g, x1, y1 - 4, 12*live*q2, V[1], .35*live); break; }
+    case 'splash': { const rr = (f.r || 1.3)*22.6*(.4 + .6*ease(k)), Wt = ['210,236,240', '120,170,180', '50,90,100', '24,44,52', '12,22,28']; add(g); ell(g, x, y, rr, rr*.5, DANGER.rim, live, 2); paint(g);
+      for (let i = 0; i < 16; i++){ const an = -Math.PI/2 + (q() - .5)*2.6, v = 10 + q()*rr; part(g, 'drop', x + Math.cos(an)*v*ease(k)*.6, y - 4 + Math.sin(an)*v*ease(k)*.8 + 40*k*k, 1, Wt, live, 0, i); }
+      ell(g, x, y, rr*.6, rr*.3, '20,30,36', .45*live, 1, true); break; }
+    case 'flock': { const T = THEIRS.ramp; paint(g); for (let i = 0; i < 7; i++){ const an = i/7*TAU + now*3, rr = 26*(1 - ease(k)) + 6, bx = x + Math.cos(an)*rr, by = y - 26 + Math.sin(an)*rr*.4 + 10*ease(k);
+        g.fillStyle = rgba('24,20,32', live); g.fillRect(r0(bx) - 2, r0(by), 5, 1); g.fillRect(r0(bx) - 1, r0(by) - 1, 3, 1); px(g, bx, by, 1, 1, T[1], live); }
+      add(g); ell(g, x, y, 12, 5, T[1], .7*live, 1); foeSign(g, x, y - 44, live*bell(k), now); break; }
+    case 'wake': { paint(g); const C = f.el === 'water' ? ['210,236,240', '120,170,180', '50,90,100', '24,44,52'] : ELEM.frost.ramp; for (let i = 0; i < 10; i++){ const an = q()*TAU, v = 4 + q()*12; part(g, i % 2 ? 'mote' : 'smoke', x + Math.cos(an)*v, y - 6 - k*16 + Math.sin(an)*v*.4, 1 + k*2, C.concat(['170,180,190']), .6*live, 0, i); }
+      foeSign(g, x, y - 36, live*bell(k), now); break; }
     case 'mend': { const T = THEIRS.ramp, u = unit(f.id); if (!u) break; add(g); ell(g, x, y, 9 + 4*ease(k), (9 + 4*ease(k))*.45, T[1], .8*live, 1);
       for (let i = 0; i < 3; i++){ const ph = (k*1.3 + i/3) % 1; g.strokeStyle = rgba(i === 1 ? THEIRS.sick : T[1], live*(1 - ph)); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 3, y - 2 - ph*26 + 2); g.lineTo(x, y - 2 - ph*26); g.lineTo(x + 3, y - 2 - ph*26 + 2); g.stroke(); }
       for (let i = 0; i < 7; i++){ const ph = (k*1.1 + q()) % 1; part(g, 'mote', x + (q() - .5)*14, y - 4 - ph*30, 1, T, live*(1 - ph), 0); } foeSign(g, x, y - 44, live*bell(k*1.3), now, true); break; }

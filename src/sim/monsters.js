@@ -25,8 +25,46 @@ export const FAMILIES = {
   fungal:  {name: 'Fungal growths', plural: 'fungal growths', elements: [['poison', 4], ['physical', 2], ['shadow', 1]], weak: {fire: .25}},
   drowned: {name: 'The drowned', plural: 'drowned', elements: [['frost', 3], ['physical', 3], ['poison', 1]], weak: {}},
   fey:     {name: 'The fey', plural: 'fey', elements: [['shadow', 3], ['frost', 2], ['physical', 1]], weak: {}},
-  demon:   {name: 'Demons', plural: 'demons', elements: [['fire', 4], ['shadow', 2], ['physical', 1]], weak: {}}
+  demon:   {name: 'Demons', plural: 'demons', elements: [['fire', 4], ['shadow', 2], ['physical', 1]], weak: {}},
+  /* iq-m5-081 (the user, 2 Nov: "more types of monsters/bosses (and their skills)", after the great bestiaries of fantasy;
+     every design and name our own). grade: the first grade of dungeon they are met in (sim/settings.js says where);
+     trait: what each does in a fight (sim/run.js famTrait); x: what that trick is worth, so the slot-cost scaling keeps
+     every monster costing what its slot did (statsFor); what and how: the tip's words */
+  barrow:  {name: 'Barrow dead', plural: 'barrow dead', elements: [['frost', 3], ['physical', 3], ['shadow', 1]], weak: {fire: .15}, grade: 1, trait: 'wake', x: 1.03,
+    what: 'Old warriors laid in the wall-niches of their barrows, mail rusting on dried flesh. They sleep in their alcoves until someone walks close, then wake: some breathe frost, the biggest give a shout that staggers.',
+    how: 'They lie in barrows, ruined forts, frost vaults and giants\' barrows, and in the hills and farmland\'s older crypts. A sleeping one wakes when a hero comes near: the party fights them as they rise.'},
+  sylvan:  {name: 'Forest spirits', plural: 'forest spirits', elements: [['physical', 3], ['poison', 2], ['frost', 1]], weak: {fire: .25}, grade: 1, trait: 'sun', x: 1.03,
+    what: 'Spirits of bark, root and moss that keep the old woods and the courts the trees took back. Under the open sky by day the sun mends them; their callers bring wolves out of the trees.',
+    how: 'Met in the Old Folk\'s halls, overgrown temple courts and the woods\' older dungeons. Fight them below ground, at night or in the rain, or bring them down fast: fire hurts them more.'},
+  bound:   {name: 'Bound spirits', plural: 'bound spirits', elements: [['fire', 2], ['frost', 2], ['physical', 2]], weak: {}, grade: 4, trait: 'burst', x: 1.02,
+    what: 'Spirits of flame, frost and storm bound into a shape by old sorcery, iron cuffs on their wrists. Each fights in its own element, and bursts in it when it falls: step away from one about to die.',
+    how: 'Met from Grade IV dungeons in the ashen forges and the Ash Reach\'s older dungeons, where the forge-sorcerers bound them.'},
+  troll:   {name: 'Trolls', plural: 'trolls', elements: [['physical', 4], ['frost', 1]], weak: {fire: .25}, grade: 3, trait: 'regen', x: 1.08,
+    what: 'Big, slow and ugly, and their wounds close as you watch. Only fire stops them knitting for a while: a mage\'s fire or a burning blade is worth twice as much against a troll.',
+    how: 'Met from Grade III dungeons in mines, quarries, ruined forts and the hills and peaks\' older dungeons. Bring fire.'},
+  giant:   {name: 'Giants', plural: 'giants', elements: [['physical', 4], ['frost', 2]], weak: {}, grade: 5, trait: 'slam', x: 1.06,
+    what: 'Hill and frost giants half again a man\'s height and their shaggy tuskers. They hurl boulders from afar and slam the ground about them: keep apart from one another when a giant raises its fists.',
+    how: 'Met from Grade V dungeons in quarries, frost vaults, giants\' barrows and the peaks\' older dungeons.'},
+  gloom:   {name: 'The Sightless', plural: 'Sightless', elements: [['poison', 4], ['physical', 2]], weak: {}, grade: 3, trait: 'venom', x: 1.08,
+    what: 'Pale folk of the deep who lost their eyes to the dark ages ago, in chitin armour, with the insect beasts they breed. Every blow of theirs carries venom, and the dark does not trouble them.',
+    how: 'Met from Grade III dungeons in the deep mines and sunken sewers and the Ash Reach\'s older dungeons.'},
+  crone:   {name: 'Rook-crones', plural: 'rook-crones', elements: [['shadow', 3], ['physical', 2], ['poison', 1]], weak: {fire: .1}, grade: 3, trait: 'hex', x: 1.03,
+    what: 'Hags in cloaks of black feathers, half bird, with their rooks about them. Their hexes slow a hero\'s hands and feet, and their rook-mothers call the flocks down.',
+    how: 'Met from Grade III dungeons in the Old Folk\'s halls, temple courts and the woods\' and marshes\' older dungeons.'},
+  wraith:  {name: 'Pale spirits', plural: 'pale spirits', elements: [['frost', 3], ['shadow', 2], ['physical', 1]], weak: {}, grade: 4, trait: 'split', x: 1.02,
+    what: 'Wisp-mothers in gowns of mist, the ice wraiths that coil through cold places, and the motes they bear. A wisp-mother breaks into wisps when she falls; an ice wraith\'s bite chills.',
+    how: 'Met from Grade IV dungeons in frost vaults, wrecks, the Old Folk\'s halls and the marshes\' and peaks\' older dungeons.'},
+  brood:   {name: 'Spider broods', plural: 'spiders', elements: [['poison', 4], ['physical', 2], ['shadow', 1]], weak: {fire: .2}, grade: 1, trait: 'web', x: 1.03,
+    what: 'Great spiders, their spitting weavers and swarms of young. A weaver\'s web holds a hero\'s feet for a breath; the brood spiders lay more young in a fight.',
+    how: 'Met in mines, temple courts and the farmland\'s and woods\' older dungeons from the first grade.'},
+  lurker:  {name: 'Water lurkers', plural: 'water lurkers', elements: [['physical', 3], ['poison', 2], ['frost', 1]], weak: {}, grade: 2, trait: 'lurk', x: 1.04,
+    what: 'Fanged fish that drag themselves out of black water on their fins, and their snapping fry. They lie still under the water until someone passes, and their first bite is the worst.',
+    how: 'Met from Grade II dungeons in sunken sewers, wrecks and the marshes\' older dungeons.'}
 };
+/* M6's world bosses (the end game's great beast that walks the realm): the dragons are kept for them, not built here */
+export const WORLD_BOSS_HOOK = {dragon: {fam: 'dragon', when: 'M6', note: 'a world boss of its own build, never a family of the dungeons'}};
+/* the first grade a family is met in (the older eight: from the first) */
+export const famGrade = f => (FAMILIES[f] && FAMILIES[f].grade) || 1;
 export const ROLES = ['brute', 'skirmisher', 'archer', 'caster', 'healer', 'summoner'];
 export const ROLE_NAME = {brute: 'Brute', skirmisher: 'Skirmisher', archer: 'Archer', caster: 'Caster', healer: 'Healer', summoner: 'Summoner'};
 const FRONT = ['brute', 'skirmisher', 'healer', 'summoner'], RANGED = ['archer', 'caster'];
@@ -50,8 +88,26 @@ const B = {
   fey:     {body: 'biped', look: 'fey', heads: ['antler', 'leaf', 'mask'], base: 'mb_fey_body', hp: 'mh_fey_'},
   stag:    {body: 'quad', look: 'stag', sprite: 'mq_fey_stag'}, wisps: {body: 'swarm', look: 'wisps', sprite: 'ms_fey_wisps'},
   demon:   {body: 'biped', look: 'demon', heads: ['horns', 'ram', 'flame'], base: 'mb_demon_body', hp: 'mh_demon_'},
-  hellhound: {body: 'quad', look: 'hellhound', sprite: 'mq_demon_hound'}, imps: {body: 'swarm', look: 'imps', sprite: 'ms_demon_imps'}
+  hellhound: {body: 'quad', look: 'hellhound', sprite: 'mq_demon_hound'}, imps: {body: 'swarm', look: 'imps', sprite: 'ms_demon_imps'},
+  // iq-m5-081 (tools/art/bestiary81.py). el: a look that is always its element; wpn: what every role holds; big: drawn larger
+  wight:   {body: 'biped', look: 'wight', heads: ['helm', 'crown', 'hood'], base: 'mb_barrow_wight', hp: 'mh_barrow_'},
+  barkling: {body: 'biped', look: 'barkling', heads: ['moss', 'birch', 'thorn'], base: 'mb_sylvan_bark', hp: 'mh_sylvan_'},
+  flamesp: {body: 'biped', look: 'flamesp', heads: ['flame'], base: 'mb_bound_flame', hp: 'mh_bound_', el: 'fire', wpn: 'mw_bound_orb'},
+  frostsp: {body: 'biped', look: 'frostsp', heads: ['frost'], base: 'mb_bound_frost', hp: 'mh_bound_', el: 'frost', wpn: 'mw_bound_orb'},
+  stormsp: {body: 'biped', look: 'stormsp', heads: ['storm'], base: 'mb_bound_storm', hp: 'mh_bound_', el: 'physical', wpn: 'mw_bound_orb'},
+  troll:   {body: 'biped', look: 'troll', heads: ['cave', 'frost', 'moss'], base: 'mb_troll_body', hp: 'mh_troll_', big: 1.12},
+  giant:   {body: 'biped', look: 'giant', heads: ['hill', 'frost', 'bald'], base: 'mb_giant_body', hp: 'mh_giant_', big: 1.45},
+  tusker:  {body: 'quad', look: 'tusker', sprite: 'mq_giant_tusker', big: 1.12},
+  sightless: {body: 'biped', look: 'sightless', heads: ['blind', 'crest', 'shaman'], base: 'mb_gloom_body', hp: 'mh_gloom_'},
+  chitterer: {body: 'crawl', look: 'chitterer', sprite: 'mc_gloom_chitterer'},
+  crone:   {body: 'biped', look: 'crone', heads: ['beak', 'skull', 'hag'], base: 'mb_crone_body', hp: 'mh_crone_'},
+  rooks:   {body: 'swarm', look: 'rooks', sprite: 'ms_crone_rooks'},
+  mother:  {body: 'biped', look: 'mother', heads: ['veil', 'crown', 'hollow'], base: 'mb_wraith_mother', hp: 'mh_wraith_'},
+  icewraith: {body: 'crawl', look: 'icewraith', sprite: 'mc_wraith_ice', el: 'frost'}, motes: {body: 'swarm', look: 'motes', sprite: 'ms_wraith_motes'},
+  spider:  {body: 'crawl', look: 'spider', sprite: 'mc_brood_spider'}, weaver: {body: 'crawl', look: 'weaver', sprite: 'mc_brood_weaver'}, spiderlings: {body: 'swarm', look: 'spiderlings', sprite: 'ms_brood_young'},
+  lurker:  {body: 'crawl', look: 'lurker', sprite: 'mc_lurker_fish'}, fry: {body: 'swarm', look: 'fry', sprite: 'ms_lurker_fry'}
 };
+export const lookBig = look => (B[look] && B[look].big) || 1;
 export const ROLEBODY = {
   undead:  {brute: ['skel', 'ghoul', 'hound'], skirmisher: ['ghoul', 'skel', 'hound', 'crawler', 'mites'], archer: ['skel', 'crawler'], caster: ['skel'], healer: ['skel', 'ghoul'], summoner: ['skel']},
   cultist: {brute: ['red', 'black'], skirmisher: ['black', 'red'], archer: ['black', 'red'], caster: ['red', 'black'], healer: ['black', 'red'], summoner: ['red', 'black']},
@@ -60,7 +116,17 @@ export const ROLEBODY = {
   fungal:  {brute: ['myco', 'slug'], skirmisher: ['spores', 'slug', 'myco'], archer: ['myco', 'slug'], caster: ['myco'], healer: ['myco'], summoner: ['myco']},
   drowned: {brute: ['drowned', 'crab'], skirmisher: ['eels', 'crab', 'drowned'], archer: ['drowned'], caster: ['drowned'], healer: ['drowned'], summoner: ['drowned', 'crab']},
   fey:     {brute: ['stag', 'fey'], skirmisher: ['wisps', 'fey', 'stag'], archer: ['fey'], caster: ['fey', 'wisps'], healer: ['fey'], summoner: ['fey']},
-  demon:   {brute: ['demon', 'hellhound'], skirmisher: ['imps', 'hellhound', 'demon'], archer: ['demon'], caster: ['demon'], healer: ['demon'], summoner: ['demon']}
+  demon:   {brute: ['demon', 'hellhound'], skirmisher: ['imps', 'hellhound', 'demon'], archer: ['demon'], caster: ['demon'], healer: ['demon'], summoner: ['demon']},
+  barrow:  {brute: ['wight'], skirmisher: ['wight'], archer: ['wight'], caster: ['wight'], healer: ['wight'], summoner: ['wight']},
+  sylvan:  {brute: ['barkling'], skirmisher: ['barkling'], archer: ['barkling'], caster: ['barkling'], healer: ['barkling'], summoner: ['barkling']},
+  bound:   {brute: ['flamesp', 'frostsp', 'stormsp'], skirmisher: ['stormsp', 'flamesp'], archer: ['flamesp', 'frostsp', 'stormsp'], caster: ['frostsp', 'stormsp', 'flamesp'], healer: ['frostsp'], summoner: ['flamesp', 'stormsp']},
+  troll:   {brute: ['troll'], skirmisher: ['troll'], archer: ['troll'], caster: ['troll'], healer: ['troll'], summoner: ['troll']},
+  giant:   {brute: ['giant', 'tusker'], skirmisher: ['tusker', 'giant'], archer: ['giant'], caster: ['giant'], healer: ['giant'], summoner: ['giant']},
+  gloom:   {brute: ['sightless', 'chitterer'], skirmisher: ['sightless', 'chitterer'], archer: ['sightless', 'chitterer'], caster: ['sightless'], healer: ['sightless'], summoner: ['sightless']},
+  crone:   {brute: ['crone'], skirmisher: ['rooks', 'crone'], archer: ['crone'], caster: ['crone'], healer: ['crone'], summoner: ['crone']},
+  wraith:  {brute: ['icewraith', 'mother'], skirmisher: ['icewraith', 'motes'], archer: ['mother'], caster: ['mother', 'motes'], healer: ['mother'], summoner: ['mother']},
+  brood:   {brute: ['spider'], skirmisher: ['spiderlings', 'spider'], archer: ['weaver'], caster: ['weaver'], healer: ['weaver'], summoner: ['spider']},
+  lurker:  {brute: ['lurker'], skirmisher: ['fry', 'lurker'], archer: ['lurker'], caster: ['lurker'], healer: ['lurker'], summoner: ['lurker']}
 };
 const WEAPON = {brute: 'mw_maul', skirmisher: 'mw_daggers', archer: 'mw_bow', caster: 'mw_staff', healer: 'mw_censer', summoner: 'mw_tome'};
 /* names: the thing, by look and role */
@@ -76,12 +142,24 @@ const NOUN = {skel: {brute: 'Bone brute', skirmisher: 'Skeleton cutthroat', arch
   drowned: {brute: 'Drowned bosun', skirmisher: 'Drowned cutlass', archer: 'Drowned harpooner', caster: 'Tide caller', healer: 'Brine priest', summoner: 'Bell ringer of the deep'}, crab: {brute: 'Shell crusher', skirmisher: 'Reef crab', summoner: 'Mother crab'},
   eels: {skirmisher: 'Gutter eels'}, fey: {brute: 'Thorn knight', skirmisher: 'Fey dancer', archer: 'Fey archer', caster: 'Glamour weaver', healer: 'Dew singer', summoner: 'Hollow piper'},
   stag: {brute: 'Ghost stag', skirmisher: 'Moon hart'}, wisps: {skirmisher: 'Will-o\'-wisps', caster: 'Wisp knot'},
-  demon: {brute: 'Ash brute', skirmisher: 'Cinder fiend', archer: 'Hellfire archer', caster: 'Flame imp', healer: 'Blood chanter', summoner: 'Pit caller'}, hellhound: {brute: 'Hell hound', skirmisher: 'Ember hound'}, imps: {skirmisher: 'Imp pack'}};
+  demon: {brute: 'Ash brute', skirmisher: 'Cinder fiend', archer: 'Hellfire archer', caster: 'Flame imp', healer: 'Blood chanter', summoner: 'Pit caller'}, hellhound: {brute: 'Hell hound', skirmisher: 'Ember hound'}, imps: {skirmisher: 'Imp pack'},
+  wight: {brute: 'Barrow-wight', skirmisher: 'Howe-runner', archer: 'Barrow bowman', caster: 'Frost-breather', healer: 'Grave-singer', summoner: 'Howe-caller'},
+  barkling: {brute: 'Barkwarden', skirmisher: 'Thornling', archer: 'Thorn-flinger', caster: 'Rootweaver', healer: 'Sap-mender', summoner: 'Wildcaller'},
+  flamesp: {brute: 'Flame-bound', skirmisher: 'Cinderling', archer: 'Ember-hurler', caster: 'Fire spirit', healer: 'Hearth spirit', summoner: 'Kindler'},
+  frostsp: {brute: 'Frost-bound', skirmisher: 'Rime-dancer', archer: 'Ice-hurler', caster: 'Frost spirit', healer: 'Snow spirit', summoner: 'Rime-caller'},
+  stormsp: {brute: 'Storm-bound', skirmisher: 'Spark-dancer', archer: 'Bolt-hurler', caster: 'Storm spirit', healer: 'Rain spirit', summoner: 'Gale-caller'},
+  troll: {brute: 'Cave troll', skirmisher: 'Troll whelp', archer: 'Rock-chucker troll', caster: 'Troll shaman', healer: 'Troll bonesetter', summoner: 'Troll mother'},
+  giant: {brute: 'Hill giant', skirmisher: 'Giant runner', archer: 'Boulder-thrower', caster: 'Giant rune-chanter', healer: 'Giant herb-wife', summoner: 'Giant herdsman'}, tusker: {brute: 'Shaggy tusker', skirmisher: 'Tusker calf'},
+  sightless: {brute: 'Sightless warrior', skirmisher: 'Sightless stalker', archer: 'Sightless archer', caster: 'Gloom-shaman', healer: 'Gloom-tender', summoner: 'Hive-keeper'}, chitterer: {brute: 'Chitterer', skirmisher: 'Chitterer drone', archer: 'Spitting chitterer'},
+  crone: {brute: 'Rook-crone', skirmisher: 'Crone talon', archer: 'Bone-thrower crone', caster: 'Hex-crone', healer: 'Crone brewer', summoner: 'Rook-mother'}, rooks: {skirmisher: 'Rook flock'},
+  mother: {brute: 'Pale matron', skirmisher: 'Pale dancer', archer: 'Wisp-thrower', caster: 'Wisp-mother', healer: 'Mist-mender', summoner: 'Lantern-mother'}, icewraith: {brute: 'Ice wraith', skirmisher: 'Ice wraith'}, motes: {skirmisher: 'Wisp motes', caster: 'Mote cluster'},
+  spider: {brute: 'Great spider', skirmisher: 'Hunting spider', summoner: 'Brood spider'}, weaver: {archer: 'Web-spitter', caster: 'Venom weaver', healer: 'Cocoon tender'}, spiderlings: {skirmisher: 'Spiderlings'},
+  lurker: {brute: 'Gulper', skirmisher: 'Snapjaw', archer: 'Spitting lurker', caster: 'Glowgill', healer: 'Slime lurker', summoner: 'Spawning lurker'}, fry: {skirmisher: 'Snapper fry'}};
 export const ELEMENT = {physical: {name: '', tint: null}, fire: {name: 'Burning', tint: '#ff7a3a', glow: '255,120,50'}, frost: {name: 'Frost', tint: '#8ad0ff', glow: '120,200,255'},
   poison: {name: 'Plague', tint: '#8ae04a', glow: '130,220,80'}, shadow: {name: 'Shadow', tint: '#a070f0', glow: '160,110,240'}};
 export const AFFIX = {vampiric: 'Vampiric', splitting: 'Splitting', frenzied: 'Frenzied', shielded: 'Shielded', volatile: 'Volatile', blinking: 'Blinking', commander: 'Commander'};
 export const monKey = m => `${m.fam}|${m.look}|${m.role}|${m.el}`;
-export function monName(m){ const n = (NOUN[m.look] || {})[m.role] || ROLE_NAME[m.role], e = ELEMENT[m.el].name; return e && !n.toLowerCase().split(' ').includes(e.toLowerCase()) ? `${e} ${n.charAt(0).toLowerCase() + n.slice(1)}` : n; }      // never "plague plague beetle"
+export function monName(m){ const n = (NOUN[m.look] || {})[m.role] || ROLE_NAME[m.role], e = B[m.look] && B[m.look].el ? "" : ELEMENT[m.el].name; return e && !n.toLowerCase().split(' ').includes(e.toLowerCase()) ? `${e} ${n.charAt(0).toLowerCase() + n.slice(1)}` : n; }      // never "plague plague beetle"
 
 /* the base the slots were tuned on (the M1 crypt's skeleton, bone archer and ashen guard) */
 const SLOT = {front: {hp: 120, dmg: [12, 18], range: 1.05, rate: 1.3, speed: 1.6, armour: .05},
@@ -99,18 +177,19 @@ export function statsFor(m, slot){
   const S = SLOT[slot === 'ranged' ? 'ranged' : slot === 'elite' ? 'elite' : 'front'], R = ROLEM[m.role], Bd = BODYM[B[m.look].body];
   const ranged = m.role === 'archer' || m.role === 'caster' || m.role === 'summoner';
   const hp = S.hp*R.hp*Bd.hp, dmgM = R.dmg*(Bd.dmg || 1), rate = (ranged && slot !== 'ranged' ? 1.6 : S.rate)*R.rate*(Bd.rate || 1);
-  const cost = hp*dmgM/rate*R.extra*ELEXTRA[m.el]*(1 + .15*(m.affixes || []).length), want = S.hp/S.rate, k = Math.sqrt(want/cost);
+  const cost = hp*dmgM/rate*R.extra*ELEXTRA[m.el]*(1 + .15*(m.affixes || []).length)*(FAMILIES[m.fam].x || 1), want = S.hp/S.rate, k = Math.sqrt(want/cost);
   const st = {name: monName(m), hp: Math.round(hp*k), dmg: [S.dmg[0]*dmgM*k, S.dmg[1]*dmgM*k], range: R.range || S.range, rate, speed: S.speed*R.speed*Bd.speed,
     armour: Math.max(0, (S.armour || 0) + R.armour + Bd.armour), block: S.block || 0, role: m.role, el: m.el, fam: m.fam, body: B[m.look].body, mon: true};
-  if (ranged) st.proj = m.role === 'archer' && m.el === 'physical' ? 'arrow_bone' : PROJ[m.el];
+  if (ranged) st.proj = m.role === 'archer' && (m.look === 'giant' || m.look === 'troll') ? 'boulder' : m.role === 'archer' && m.el === 'physical' ? 'arrow_bone' : PROJ[m.el];      // (a giant or a troll hurls rocks)
   if (m.role === 'healer') st.heal = [1.2, 1.6];                         // a mend is worth about one and a half of its own blows
+  if (B[m.look].big) st.big = B[m.look].big; const tr = FAMILIES[m.fam].trait; if (tr) st.trait = tr;      // (iq-m5-081: a giant drawn larger, and the trick its family plays in a fight, sim/run.js famTrait)
   return st;
 }
 /* how a monster looks: sprite layers (bipeds: body, head, weapon; others: one sprite), and its element's tint */
 export function layersFor(m){
   const b = B[m.look]; if (b.sprite) return [b.sprite];
   const head = b.heads[(m.head || 0) % b.heads.length];
-  return [b.base, b.hp + head, WEAPON[m.role]];
+  return [b.base, b.hp + head, b.wpn || WEAPON[m.role]];
 }
 
 /* ---------------------------------------------------------------- the guild's record of monsters */
@@ -147,7 +226,7 @@ const EPITHET = ['the Unburied', 'the Hollow', 'Skullcrown', 'the Grave-Glutton'
 function buildOne(r, fam, role, elWeights, recent){
   let best = null;
   for (let t = 0; t < 6; t++){
-    const look = r.pick(ROLEBODY[fam][role]), el = r.weighted(elWeights || FAMILIES[fam].elements), head = r.int(0, 2);
+    const look = r.pick(ROLEBODY[fam][role]), el0 = r.weighted(elWeights || FAMILIES[fam].elements), el = B[look].el || el0, head = r.int(0, 2);
     const m = {fam, look, role, el, head}; const k = monKey(m), seen = recent.filter(x => x === k).length;
     if (!best || seen < best.seen) best = {m, seen}; if (!seen) break;
   }
@@ -158,7 +237,7 @@ function buildOne(r, fam, role, elWeights, recent){
 export function directorRoster(g, site, seed){
   const M = fixMonsters(g), r = rng(hashSeed('roster', seed)), recent = M.recent || [];
   const famUse = f => recent.filter(k => k.startsWith(f + '|')).length;
-  const fams = famsOf(site).filter(f => FAMILIES[f]), picks = [];      // (a site breeds its setting's families; an older site the three it always had, in their old order)
+  const fams = famsOf(site).filter(f => FAMILIES[f] && famGrade(f) <= Math.max(1, site.grade || 1)), picks = [];      // (a site breeds its setting's families; an older site the three it always had, in their old order)
   const order = fams.slice().sort((a, b) => famUse(a) - famUse(b) || (r() - .5));
   const main = site.family && FAMILIES[site.family] ? site.family : r() < .7 ? order[0] : r.pick(fams), second = r.pick(fams.filter(f => f !== main));
   const list = [];
@@ -176,10 +255,17 @@ export function directorRoster(g, site, seed){
 export const FORMS = {undead: ['Risen', 'Twice-Risen', 'Thrice-Risen', 'the Undying'], cultist: ['Ash-Reborn', 'Twice-Reborn', 'Thrice-Reborn', 'the Unending Rite'],
   beast: ['Brood-Avenger', 'Second Brood', 'Third Brood', 'the Endless Brood'], construct: ['Rebuilt', 'Twice-Rebuilt', 'Thrice-Rebuilt', 'the Unbroken Engine'],
   fungal: ['Regrown', 'Second Bloom', 'Third Bloom', 'the Endless Bloom'], drowned: ['Risen from the Deep', 'Twice-Drowned', 'Thrice-Drowned', 'the Tide That Returns'],
-  fey: ['Returned at Dusk', 'Twice-Returned at Dusk', 'Thrice-Returned', 'the Ever-Dancing'], demon: ['Re-Summoned', 'Twice-Summoned', 'Thrice-Summoned', 'the Unbanished']};
+  fey: ['Returned at Dusk', 'Twice-Returned at Dusk', 'Thrice-Returned', 'the Ever-Dancing'], demon: ['Re-Summoned', 'Twice-Summoned', 'Thrice-Summoned', 'the Unbanished'],
+  barrow: ['Woken Again', 'Twice-Woken', 'Thrice-Woken', 'the Sleepless'], sylvan: ['Regrown', 'Second Spring', 'Third Spring', 'the Evergreen'], bound: ['Re-Bound', 'Twice-Bound', 'Thrice-Bound', 'the Unbreakable'],
+  troll: ['Knitted Whole', 'Twice-Knitted', 'Thrice-Knitted', 'the Unkillable'], giant: ['Risen from the Rocks', 'Twice-Risen', 'Thrice-Risen', 'the Mountain'], gloom: ['Out of the Dark', 'Twice-Returned', 'Thrice-Returned', 'the Unseen'],
+  crone: ['Hexed Back', 'Twice-Hexed', 'Thrice-Hexed', 'the Undying Crone'], wraith: ['Gathered Again', 'Twice-Gathered', 'Thrice-Gathered', 'the Ever-Lit'], brood: ['Hatched Anew', 'Second Brood', 'Third Brood', 'the Endless Brood'],
+  lurker: ['Back from the Deep', 'Twice-Surfaced', 'Thrice-Surfaced', 'the Ever-Hungry']};
 const RETURN_LINE = {undead: 'Its bones are already knitting back together.', cultist: 'The cult carries its ashes away for the rite.', beast: 'Somewhere in the dark, its brood stirs.',
   construct: 'Its pieces drag themselves back together.', fungal: 'Its spores are already on the air.', drowned: 'The tide takes the body, and the tide gives back.',
-  fey: 'It laughs as it fades. The Old Folk do not stay dead.', demon: 'It goes back to the fire it came from, and the fire is never out.'};
+  fey: 'It laughs as it fades. The Old Folk do not stay dead.', demon: 'It goes back to the fire it came from, and the fire is never out.',
+  barrow: 'It lies down in its alcove again. Barrows do not stay quiet.', sylvan: 'Its seed is already in the ground.', bound: 'Its element slips its chains and goes looking for a new shape.',
+  troll: 'Unless it was burned to ash, it will get up again.', giant: 'Its kin carry it back to the hills, and the hills are patient.', gloom: 'Its folk drag it down into the dark to mend.',
+  crone: 'Her rooks carry off what is left, cawing.', wraith: 'Its lights scatter, and gather again somewhere cold.', brood: 'Its eggs are already hatching somewhere.', lurker: 'It sinks back into the black water.'};
 export const namedForm = n => n.deaths ? FORMS[n.spec.fam][Math.min(n.deaths, 4) - 1] : '';
 export const namedTitle = n => n.base + (n.deaths ? ', ' + namedForm(n) : n.returns >= 2 ? ', Twice-Returned' : '');
 export const namedPower = n => Math.min(2.5, 1 + .15*(n.returns || 0) + .2*(n.deaths || 0));
@@ -286,14 +372,62 @@ const TITLES = {skel: ['the Barrow-King', 'the Hollow Priest', 'the Bone Lord', 
   myco: ['the Bloom-Mother', 'the Rot Abbot', 'the Spore King', 'the Grey Cap'], slug: ['the Great Slime', 'the Pale Devourer', 'the Wallow-Queen'],
   drowned: ['the Drowned Captain', 'the Tide King', 'the Brine Abbess', 'the Bell-Ringer of the Deep'], crab: ['the Reef Tyrant', 'the Shell-King', 'the Old Pincer'],
   fey: ['the Thorn Queen', 'the Pale Piper', 'the Moon Prince', 'the Lady of the Hollow'], stag: ['the White Hart', 'the King of the Wood', 'the Antlered Lord'],
-  demon: ['the Pit Lord', 'the Ember Tyrant', 'the Ash Duke', 'the Burning Bishop'], hellhound: ['the Hound of the Pit', 'the Cinder Hound', 'the Black Shuck']};
-const FAM_KIN = {construct: 'undead', fungal: 'beast', drowned: 'undead', fey: 'cultist', demon: 'cultist'};      // (a newer family's move names, where it has none of its own: its kin's)
+  demon: ['the Pit Lord', 'the Ember Tyrant', 'the Ash Duke', 'the Burning Bishop'], hellhound: ['the Hound of the Pit', 'the Cinder Hound', 'the Black Shuck'],
+  // iq-m5-081
+  wight: ['the Barrow-Thane', 'the Howe-King', 'the Cold Jarl', 'the Sleeper Under the Hill', 'the Rimed Lord', 'the Mound-Warden'], barkling: ['the Elder Bark', 'the Old Oak', 'the Moss-Father', 'the Root-Mother', 'the Heartwood'],
+  flamesp: ['the Unbound', 'the Broken Shackle', 'the Three-Fold Storm', 'the Escaped Flame'], frostsp: ['the Unbound', 'the Broken Shackle', 'the Winter Unchained'], stormsp: ['the Unbound', 'the Broken Shackle', 'the Tempest Unchained'],
+  troll: ['the Old Troll', 'the Gutter-King', 'the Bridge-Breaker', 'the Mossback', 'the Grey Grandfather'], giant: ['the Giant-Jarl', 'the Stone-Hurler', 'the Hill-Shaker', 'the Frost Chieftain'],
+  tusker: ['the Old Tusker', 'the Mountain-Back'], sightless: ['the Pale Seer', 'the Hive-Mother', 'the Blind Matriarch', 'the Listener in the Dark'],
+  crone: ['the Rook Mother', 'the Feathered Hag', 'the Gallows-Crone', 'the Mother of Crows'], mother: ['the Lantern Queen', 'the Mother of Lights', 'the Pale Lady', 'the Mist-Queen'],
+  icewraith: ['the Coil of Winter', 'the Rime Serpent'], spider: ['the Brood Queen', 'the Silk-Mother', 'the Weaver in the Dark', 'the Many-Eyed'], lurker: ['the Deep Maw', 'the Lantern-Jaw', 'the Old Gulper', 'the Drowned Hunger']};
+const FAM_KIN = {construct: 'undead', fungal: 'beast', drowned: 'undead', fey: 'cultist', demon: 'cultist', barrow: 'undead', sylvan: 'beast', bound: 'cultist', troll: 'beast', giant: 'beast', gloom: 'cultist', crone: 'cultist', wraith: 'undead', brood: 'beast', lurker: 'beast'};      // (a newer family's move names, where it has none of its own: its kin's)
 const BYFAM = (f, o) => o[f] || o[FAM_KIN[f]] || o.undead, BYEL = (e, o) => o[e] || o.physical;
+/* the new families' masters (iq-m5-081): their great forms, drawn at their own size (tools/art/bestiary81.py) */
+Object.assign(GREAT, {
+  barrow: [{look: 'wight', head: 1, weapon: 'mw_maul', great: 'mg_barrow_thane', gsize: 1.05, size: 1.8, frames: ['bulwark', 'warden']}, {look: 'wight', head: 2, weapon: 'mw_staff', great: 'mg_barrow_thane', gsize: 1.0, size: 1.75, frames: ['caller', 'warden']}],
+  sylvan: [{look: 'barkling', head: 0, weapon: 'mw_staff', great: 'mg_sylvan_elder', gsize: 1.05, size: 1.85, frames: ['caller', 'warden']}, {look: 'barkling', head: 2, weapon: 'mw_maul', great: 'mg_sylvan_elder', gsize: 1.1, size: 1.9, frames: ['bulwark', 'warden']}],
+  bound: [{look: 'flamesp', head: 0, weapon: 'mw_bound_orb', great: 'mg_bound_great', gsize: 1.05, size: 1.8, frames: ['caller', 'warden']}, {look: 'stormsp', head: 0, weapon: 'mw_bound_orb', great: 'mg_bound_great', gsize: 1.08, size: 1.85, frames: ['bulwark', 'warden']}],
+  troll: [{look: 'troll', head: 0, weapon: 'mw_maul', great: 'mg_troll_old', gsize: 1.1, size: 1.95, frames: ['bulwark', 'warden']}],
+  giant: [{look: 'giant', head: 1, weapon: 'mw_maul', great: 'mg_giant_jarl', gsize: 1.15, size: 2.0, frames: ['bulwark', 'warden']}],
+  gloom: [{look: 'sightless', head: 2, weapon: 'mw_staff', great: 'mg_gloom_seer', gsize: 1.0, size: 1.75, frames: ['caller', 'warden']}],
+  crone: [{look: 'crone', head: 0, weapon: 'mw_tome', great: 'mg_crone_mother', gsize: 1.02, size: 1.75, frames: ['caller', 'warden']}],
+  wraith: [{look: 'mother', head: 1, weapon: 'mw_staff', great: 'mg_wraith_queen', gsize: 1.02, size: 1.75, frames: ['caller', 'warden']}],
+  brood: [{look: 'spider', great: 'mgc_brood_queen', gsize: 1.0, size: 1.9, frames: ['caller', 'bulwark', 'warden']}],
+  lurker: [{look: 'lurker', great: 'mgc_lurker_maw', gsize: 1.0, size: 1.9, frames: ['bulwark', 'warden']}]});
+/* the beasts' and crawlers' masters drawn at their own size (iq-m5-081; iq-m5-080 left them their regular sprite drawn
+   big): the great form and the size it is drawn at (a great beast is 1.72 times its kind's shapes, a crawler 1.9) */
+export const GREAT_BEAST = {boar: 'mgq_beast_boar', bear: 'mgq_beast_bear', wolf: 'mgq_beast_wolf', hellhound: 'mgq_demon_hound', stag: 'mgq_fey_stag',
+  centipede: 'mgc_beast_centipede', beetle: 'mgc_beast_beetle', cog: 'mgc_construct_cog', slug: 'mgc_fungal_slug', crab: 'mgc_drowned_crab'};
+const greatK = n => /^mgq_/.test(n) ? 1.72 : /^mgc_/.test(n) ? 1.9 : 1;
+/* the new families' own words for their masters' moves (else their kin's), and their lieutenants' */
+const FAM_WORDS = {
+  barrow: {adds: 'Wake the Barrow', feast: 'Drink the Cold', hands: 'Grave-Cold Hands', sweep: 'Barrow-Axe Sweep', charge: 'Howe-Charge', bulwark: 'Shield of the Mound', slam: 'The Word That Staggers', prison: 'Rime Chains', ward: 'Grave Frost', shell: 'Barrow Ward', ltmend: 'Draw the Cold In', ltcall: 'Wake a Sleeper', lash: 'Cold Breath', ltburst: 'Grave-Cold Burst'},
+  sylvan: {adds: 'Call the Wild', feast: 'Take Back the Green', hands: 'Grasping Roots', sweep: 'Branch Sweep', charge: 'Uprooted Rush', bulwark: 'Bark Skin', slam: 'Root Burst', prison: 'Bramble Cage', ward: 'Heartwood', shell: 'Ring of Thorns', ltmend: 'Sap Mending', ltcall: 'Call a Wolf', lash: 'Lashing Vine', ltburst: 'Thorn Burst'},
+  bound: {adds: 'Call the Sparks', feast: 'Feed the Element', hands: 'Elemental Circle', sweep: 'Elemental Sweep', charge: 'Elemental Surge', bulwark: 'Iron Bindings', slam: 'Shackle Smash', prison: 'Elemental Prison', ward: 'Bound Ward', shell: 'Eye of the Storm', ltmend: 'Draw the Element', ltcall: 'Kindle a Spark', lash: 'Elemental Lash', ltburst: 'Shackle Burst'},
+  troll: {adds: 'Call the Brood', feast: 'Gnaw and Mend', hands: 'Rock Fall', sweep: 'Club Sweep', charge: 'Troll Rush', bulwark: 'Thick Hide', slam: 'Troll Stomp', prison: 'Pinned Under', ward: 'Knitting Flesh', shell: 'Hunker Down', ltmend: 'Slow Knitting', ltcall: 'Call a Whelp', lash: 'Backhand', ltburst: 'Heavy Stamp'},
+  giant: {adds: 'Call the Herd', feast: 'Giant\'s Meal', hands: 'Rockslide', sweep: 'Club Sweep', charge: 'Earth-Shaking Charge', bulwark: 'Stone Skin', slam: 'Ground Slam', prison: 'Buried in Rock', ward: 'Mountain\'s Patience', shell: 'Boulder Wall', ltmend: 'Packed Snow', ltcall: 'Call a Tusker', lash: 'Thrown Rock', ltburst: 'Earth Shudder'},
+  gloom: {adds: 'Wake the Hive', feast: 'Feed the Brood', hands: 'Burrowing Hive', sweep: 'Blind Sweep', charge: 'Scuttling Rush', bulwark: 'Chitin Wall', slam: 'Venom Burst', prison: 'Cocooned', ward: 'Listen in the Dark', shell: 'Chitin Shell', ltmend: 'Glow-Moss Poultice', ltcall: 'Call a Chitterer', lash: 'Venom Spit', ltburst: 'Spore-Sac Burst'},
+  crone: {adds: 'Call the Flock', feast: 'Blood for the Hex', hands: 'Circle of Crows', sweep: 'Talon Sweep', charge: 'Swooping Rush', bulwark: 'Wings Wrapped', slam: 'Hex of Ruin', prison: 'Feathered Snare', ward: 'Charm of Bones', shell: 'Storm of Wings', ltmend: 'Brewed Draught', ltcall: 'Call the Rooks', lash: 'Raking Talons', ltburst: 'Hex Burst'},
+  wraith: {adds: 'Let the Wisps Fly', feast: 'Take Back a Wisp', hands: 'Grasping Mist', sweep: 'Mist Sweep', charge: 'Coiling Rush', bulwark: 'Mist Form', slam: 'Cold Light', prison: 'Rime Coil', ward: 'Veil of Mist', shell: 'Ring of Lights', ltmend: 'Gather the Mist', ltcall: 'Loose a Wisp', lash: 'Chilling Touch', ltburst: 'Burst of Cold Light'},
+  brood: {adds: 'Hatch the Young', feast: 'Feed on the Young', hands: 'Webs Underfoot', sweep: 'Leg Sweep', charge: 'Pounce', bulwark: 'Silk Shield', slam: 'Venom Bite', prison: 'Web Cocoon', ward: 'Silk Wrapping', shell: 'Web Fortress', ltmend: 'Silk Mending', ltcall: 'Hatch a Spider', lash: 'Web Spit', ltburst: 'Egg-Sac Burst'},
+  lurker: {adds: 'Call the Shoal', feast: 'Swallow the Small', hands: 'Undertow', sweep: 'Tail Sweep', charge: 'Lunging Bite', bulwark: 'Scaled Hide', slam: 'Gulping Lunge', prison: 'Dragged Under', ward: 'Slime Coat', shell: 'Murky Water', ltmend: 'Slime Mend', ltcall: 'Call the Fry', lash: 'Quick Snap', ltburst: 'Black Water Burst'}};
+/* a master's signature move of its own (iq-m5-081, the user: "and their skills"): the new families' masters and the
+   beasts' and crawlers' carry one, played on its own timer on top of their frame (sim/run.js ltSigStep, as a lieutenant's
+   move but a master's), each a little frailer for it (MASTER_HP) so the frame's tuning (GRADES[].bossF) holds. Keyed by
+   family, else by look */
+export const MASTER_MOVES = {barrow: {key: 'lash', name: 'Frost Breath'}, sylvan: {key: 'mend', name: 'Rising Sap'}, bound: {key: 'burst', name: 'Elemental Surge'},
+  troll: {key: 'mend', name: 'Regrowth'}, giant: {key: 'burst', name: 'Hurled Boulder'}, gloom: {key: 'lash', name: 'Venom Spray'}, crone: {key: 'burst', name: 'Hex of Ruin'},
+  wraith: {key: 'call', name: 'Let the Wisps Fly'}, brood: {key: 'call', name: 'Hatch the Young'}, lurker: {key: 'lash', name: 'Snapping Lunge'},
+  boar: {key: 'lash', name: 'Gore Rush'}, bear: {key: 'burst', name: 'Mauling Roar'}, wolf: {key: 'call', name: 'Call the Pack'}, hellhound: {key: 'lash', name: 'Fire Breath'}, stag: {key: 'mend', name: 'Moonlit Mending'},
+  centipede: {key: 'lash', name: 'Venom Lash'}, beetle: {key: 'burst', name: 'Shell Burst'}, cog: {key: 'lash', name: 'Spark Arc'}, slug: {key: 'burst', name: 'Acid Pool'}, crab: {key: 'mend', name: 'Shed the Shell'}};
+export const MASTER_HP = 1;
+const masterMove = (fam, look, el, frame) => { const M0 = MASTER_MOVES[fam] || MASTER_MOVES[look]; if (!M0) return null; const key = M0.key === 'call' && frame === 'caller' ? 'burst' : M0.key; return {key, name: key === M0.key ? M0.name : (FAM_WORDS[fam] || {}).slam || M0.name, el, master: true}; };      // (a caller already raises servants: a burst instead)
 const CRAWLS = new Set(['centipede', 'beetle']);
 /* what each of its moves is called, by the move keys of its frame (sim/away.js MOVES, run.js bossAct; FRAME_MOVES is the
    order the boss sheet lists them in) */
 export const FRAME_MOVES = {caller: ['adds', 'bolt', 'feast', 'hands'], bulwark: ['sweep', 'charge', 'brand', 'bulwark', 'stomp'], warden: ['slam', 'prison', 'ward', 'rot', 'shell']};
-function moveNames(frame, fam, look, el){
+function moveNames(frame, fam, look, el){ const W = FAM_WORDS[fam], o = moveNames0(frame, fam, look, el); if (W) for (const k of FRAME_MOVES[frame]) if (W[k]) o[k] = W[k]; return o; }
+function moveNames0(frame, fam, look, el){
   if (frame === 'caller') return {adds: BYFAM(fam, {undead: 'Call the Dead', cultist: 'Call the Faithful', beast: 'Call the Brood', construct: 'Wake the Engines', fungal: 'Spread the Spores', drowned: 'Call the Drowned', fey: 'Call the Dance', demon: 'Open the Pit'}),
     bolt: BYEL(el, {physical: fam === 'beast' ? 'Bone Spit' : fam === 'cultist' ? 'Dark Word' : 'Death Bolt', shadow: 'Shadow Bolt', frost: 'Frost Lance', fire: 'Hellfire', poison: 'Bile Spit'}),
     feast: BYFAM(fam, {undead: 'Feast', cultist: 'Blood Offering', beast: 'Devour the Young', construct: 'Salvage', fungal: 'Rot and Regrow', drowned: 'Drink the Tide', fey: 'Steal the Years', demon: 'Feed the Fire'}),
@@ -336,6 +470,7 @@ const LT_KIN = {swift: 'lash', enduring: 'mend', savage: 'burst', brood: 'call'}
 /* a lieutenant carrying its move is a little frailer, so its floor fights as hard as before (MON=1 tools/gradetest.mjs) */
 export const LT_HP = .85;
 function ltMoveName(key, fam, look, el){
+  const W = FAM_WORDS[fam]; if (W && key === 'burst' && el === 'poison') return 'Venom Spatter'; if (W && (key !== 'burst' || el === 'physical')) return W[key === 'lash' ? 'lash' : key === 'mend' ? 'ltmend' : key === 'burst' ? 'ltburst' : 'ltcall'];      // (a physical burst in the family's own words: a giant's Ground Slam, never a Spore Burst)      // (iq-m5-081: the new families' own)
   if (key === 'lash') return ({bear: 'Raking Claws', boar: 'Tusk Rip', wolf: 'Snapping Lunge', centipede: 'Mandible Lash', beetle: 'Horn Thrust', ghoul: 'Hook Lash', black: 'Chain Lash', red: 'Ember Whip'})[look] || BYFAM(fam, {undead: 'Bone Whip', cultist: 'Chain Lash', beast: 'Raking Claws'});
   if (key === 'burst') return BYEL(el, {physical: BYFAM(fam, {undead: 'Grave Burst', cultist: 'Ash Burst', beast: 'Spore Burst'}), fire: 'Ember Burst', frost: 'Frost Burst', poison: fam === 'beast' ? 'Venom Spray' : 'Bile Burst', shadow: 'Shadow Burst'});
   if (key === 'mend') return BYFAM(fam, {undead: 'Drink the Dark', cultist: 'Blood Rite', beast: 'Lick its Wounds'});
@@ -356,8 +491,9 @@ export function bossSpec(site, lt, floor){
   if (!site || (!lt && BOSS_KEEP.has(site.id))) return null;
   const r = rng(hashSeed('boss', site.id, lt ? 'lt' + (floor || 0) : 'final'));
   const SS = SITE_SET[site.id] && !SITE_SET[site.id].look ? SETTINGS[SITE_SET[site.id].set] : null;      // (a new site's setting breeds its master, iq-m5-067; an older site in a setting's look keeps its master and its lieutenants, iq-m5-067d: lieutenants of the newer families there made Hollowmere and Emberdeep markedly harder, measured)
-  const fam = site.family && FAMILIES[site.family] ? site.family : SS ? r.weighted(SS.fams.map((f, i) => [f, SS.famW[i] || 1])) : r.weighted(({farm: [['undead', 3], ['beast', 2], ['cultist', 1]], wood: [['beast', 3], ['undead', 2], ['cultist', 1]], marsh: [['undead', 3], ['beast', 2], ['cultist', 1]],
+  const fam0 = site.family && FAMILIES[site.family] ? site.family : SS ? r.weighted(SS.fams.map((f, i) => [f, SS.famW[i] || 1]).filter(([f]) => famGrade(f) <= Math.max(1, site.grade || 1))) : r.weighted(({farm: [['undead', 3], ['beast', 2], ['cultist', 1]], wood: [['beast', 3], ['undead', 2], ['cultist', 1]], marsh: [['undead', 3], ['beast', 2], ['cultist', 1]],
     hills: [['undead', 3], ['beast', 2], ['cultist', 1]], ash: [['cultist', 3], ['undead', 2], ['beast', 1]], peaks: [['undead', 2], ['beast', 2], ['cultist', 1]]})[site.terrain] || [['undead', 1]]);
+  const fam = !site.family && SITE_SET[site.id] && SITE_SET[site.id].master && famGrade(SITE_SET[site.id].master) <= (site.grade || 1) ? SITE_SET[site.id].master : fam0;      // (a site kept for a new family's master, iq-m5-081, so every family has a master somewhere)
   const want = lt ? KIND_FRAME[lt] : null, grade = Math.max(1, Math.min(8, site.grade || 1));
   // the frame: a lieutenant keeps its own; a master takes its grade's usual frame, or (Grades I and II) the one its body suits
   let forms = GREAT[fam].filter(b => !want || b.frames.includes(want)); if (!forms.length) forms = GREAT[fam];
@@ -365,13 +501,13 @@ export function bossSpec(site, lt, floor){
   // (Grade III: a brute may stand on the bulwark frame, measured even with the warden there; the caller is not, it is far
   // harder under the Deathmark, so it never takes a Grade III master; from Grade IV the warden alone)
   const frame = want || (grade >= 4 ? 'warden' : grade === 3 ? (body.frames.includes('bulwark') && r() < .5 ? 'bulwark' : 'warden') : body.frames.includes(u) ? u : body.frames.find(f => f !== 'warden') || u);
-  const el = r.weighted(FAMILIES[fam].elements), sig0 = r.pick(Object.keys(SIGS).filter(s => s !== 'brood' || frame === 'warden')), sig = lt ? null : sig0;      // (a lieutenant is lesser kin: no passive signature, measured, one made a Grade III dungeon far harder; it carries a move of its own instead, LT_MOVES)      // (a caller's brood would feed it more often)
+  const el0 = r.weighted(FAMILIES[fam].elements), el = (B[body.look] || {}).el || el0, sig0 = r.pick(Object.keys(SIGS).filter(s => s !== 'brood' || frame === 'warden')), sig = lt ? null : sig0;      // (a lieutenant is lesser kin: no passive signature, measured, one made a Grade III dungeon far harder; it carries a move of its own instead, LT_MOVES)      // (a caller's brood would feed it more often)
   const s1 = r.pick(SYL1), s2 = r.pick(SYL2.filter(q => !s1.toLowerCase().endsWith(q.slice(0, 2)) && q !== s1.toLowerCase())), given = s1 + s2, title = r.pick(TITLES[body.look]), moves = moveNames(frame, fam, body.look, el), b0 = B[body.look];
-  const layers = body.great ? [body.great] : LOOK_LAYERS[body.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + b0.heads[(body.head || 0) % b0.heads.length], body.weapon]);      // (the newer families' masters in a great form of their own, drawn at its own size: gsize, iq-m5-067d)
+  const gb = !body.great && GREAT_BEAST[body.look], layers = body.great ? [body.great] : gb ? [gb] : LOOK_LAYERS[body.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + b0.heads[(body.head || 0) % b0.heads.length], body.weapon]);      // (the newer families' masters in a great form of their own, drawn at its own size: gsize, iq-m5-067d)
   const big = SS && SS.bossBig && !lt ? SS.bossBig : 1;      // (a giant's barrow's master stands a head taller still; its size is only how it is drawn)
-  return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round((body.great ? body.gsize : body.size)*(lt ? .82 : 1)*big*100)/100, el,
+  return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round((body.great ? body.gsize : gb ? body.size/greatK(gb) : body.size)*(lt ? .82 : 1)*big*100)/100, el,
     tint: el === 'physical' ? null : ELEMENT[el].tint, glow: ELEMENT[el].glow || null, given, title, name: `${given} ${title}`, moves, sig, k: (lt ? 1 : (FRAME_K[frame + ':' + grade] || 1))*(lt || !(site.grade >= 6 || site.deep) || !SIG_OF_FAM[fam] || (!site.deep && rng(hashSeed('mythicmaster', site.id))() >= LAD.sigMaster) ? 1 : MYTHIC_K),
-    move: lt ? ltMove(site, floor, frame, fam, body.look, el) : null, ...mythicMaster(site, lt, fam, given)};
+    move: lt ? ltMove(site, floor, frame, fam, body.look, el) : masterMove(fam, body.look, el, frame), ...mythicMaster(site, lt, fam, given)};
 }
 /* a mythic master (iq-m5-077): from Grade VI, a master of a family with a signature form (the Burning Lord of the demons,
    the Rime Sovereign of the dead, the Thunder Colossus of the constructs) takes it about seven times in ten, drawn by hand

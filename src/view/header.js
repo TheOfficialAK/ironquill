@@ -9,7 +9,8 @@ import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { dayOf } from '../sim/hall.js';
 import { weatherAt } from '../sim/realm.js';
-import { wxWord, wxKey } from './wxmix.js';      // what falls where you are looking: rain, sleet or snow (iq-m5-094)
+import { wxWord, wxKey } from './wxmix.js';
+import { pursuedBanner } from '../sim/questlog.js';      // the pursued quest's banner (iq-m5-111)      // what falls where you are looking: rain, sleet or snow (iq-m5-094)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER = '#f0a53c';
 export const STRIP_H = 13;
@@ -55,6 +56,13 @@ export function statusStrip(h, g, W, top, o){
     at(4, top, pw + 8, ty + 8 - top, o.tip); at(gx - 3, lineY - 3, gw + 6, 13, 'gold');
     at(cx - 3, lineY - 3, textWidth(clock.replace(/  ·  [^·]*$/, '')) + 6, 13, 'day'); at(cx + textWidth(clock.replace(/[^·]*$/, '')), lineY - 3, textWidth(wxWord(W0)) + 6, 13, 'weather:' + wxKey(W0)); }
   h.stripH = H0;
+  // the pursued quest (iq-m5-111, the quest rework): a slim banner under the strip on the realm map, in town and at the
+  // hall; a tap opens its card
+  if (o.quest){ const PB = pursuedBanner(G); if (PB){ const by = top + H0 + 1, txt = `>  ${PB.text}`, L = wrap(txt, W - 20), bh = L.length*10 + 3;
+    g.fillStyle = 'rgba(42,36,24,.94)'; g.fillRect(0, by, W, bh); g.fillStyle = GOLD; g.fillRect(0, by, 3, bh); g.fillStyle = '#4a4460'; g.fillRect(0, by + bh, W, 1);
+    if (globalThis.__IQ_AUDIT) globalThis.__IQ_AUDIT.boxes.push({n: 'questbanner', x: 0, y: by, w: W, h: bh});
+    L.forEach((l, i) => T(g, l, 8, by + 2 + i*10, GOLD)); h.hits.unshift({x: 0, y: by, w: W, h: bh + 2, fn: () => h.open({k: 'quest', key: PB.key, back: h.mode === 'town' ? 'town' : h.mode === 'realm' ? 'realm' : 'hallmap'}), tip: 'questBanner'});
+    return by + bh + 1; } }
   return top + H0 + 1;
 }
 /* the card under the strip: rows of {text, col} or {draw(y)} blocks, chips, a right column for speed (and a map);
