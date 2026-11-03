@@ -782,7 +782,7 @@ function stillFrontier(run, i){ const d = run.d, W = d.W, x = i % W, y = (i / W)
 function pickGoal(run){
   const d = run.d, L = leader(run); if (!L) return null;
   // loot lying where we can see it
-  for (const dr of run.drops) if (!dr.taken && !dr.claim && (run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)] && Math.hypot(dr.x - L.x, dr.y - L.y) < 7 || run.descending)) return {x: dr.x, y: dr.y, why: 'loot', drop: dr, near: .6};      // (iq-m5-082: before going down, back for whatever still lies on the floor)
+  for (const dr of run.drops) if (!dr.taken && !dr.claim && (run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)] && Math.hypot(dr.x - L.x, dr.y - L.y) < 7 || run.descending && Math.hypot(dr.x - L.x, dr.y - L.y) < 12)) return {x: dr.x, y: dr.y, why: 'loot', drop: dr, near: .6};      // (iq-m5-082: before going down, back for what still lies near; the rest is gathered on the way, gatherDrops)
   if (run.quest){ const qg = questGoal(run, L, qApi(run)); if (qg) return qg; }      // the quest's aim on the last floor (sim/questrun.js)
   const keyProp = d.props.find(p => p.key && !p.taken);
   if (keyProp && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};      // (not while a puzzle bars the way to it)
