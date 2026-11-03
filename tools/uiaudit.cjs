@@ -10,8 +10,9 @@
 // 40 px tall) is noted, and a line whose middle sits in the last such box drawn under it must fit inside it.
 const { chromium } = require('playwright');
 const OUT = process.argv[2] || '/tmp/uiaudit', ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;      // ONLY=a,b: just those states (and what they need before them)
-// (the installed app, iq-m5-113: an iPhone 17 Pro added to the home screen whose window is reported short of the screen,
-// by the status bar's height as in the user's screenshot of 3 Nov; the game must still fill the screen to its foot)
+// (the installed app, iq-m5-113, iq-m5-123: an iPhone 17 Pro added to the home screen with the old translucent status bar,
+// whose window ends a status bar short of the screen on iOS 26 (WebKit bug 301108, the user's screenshots of 3 Nov): what
+// is drawn past the window never shows, so the canvas must be the window's height and every button whole above its foot)
 const PHONES = [['iPhone 17 Pro', 402, 874, 3, 62, 34], ['iPhone SE', 375, 667, 2, 20, 0], ['Pro Max', 440, 956, 3, 62, 34], ['Android small', 360, 780, 3, 24, 0], ['iPhone 17 Pro installed', 402, 874, 3, 62, 34, 63]];
 const STATES = [
   ['hud', `q.hud.modal = null;`],
@@ -266,7 +267,7 @@ const STATES = [
   // written, no dice jargon, no Day N, no counts of rooms or steps, no renamed words; a fault prints as "words:"
   const LGM = await import(require('url').pathToFileURL(require('path').join(__dirname, 'police', 'language.mjs')).href);
   const b = await chromium.launch(); let problems = 0; const missing = new Set();
-  for (const [phone, w, h, dpr, , , short] of PHONES){
+  for (const [phone, w, h, dpr, , , short] of PHONES){ if (process.env.PHONE && !process.env.PHONE.split(',').includes(phone)) continue;      // PHONE=a,b: just those phones
     const c = await b.newContext({viewport: {width: w, height: h - (short || 0)}, screen: {width: w, height: h}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true}); const p = await c.newPage();
     if (short) await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'standalone', {get: () => true, configurable: true}); });      // (an app on the home screen)
     const errs = []; p.on('pageerror', e => errs.push(String(e)));
@@ -337,8 +338,16 @@ const STATES = [
         // the screen filled to its foot (iq-m5-113, the user: "the black bar below"): the canvas as tall as the screen, and
         // its last row not the page's own black (the tab bar's ground runs under the home indicator); a city's arrival cover
         // and the catch-up card are black on purpose
-        const foot = []; { const cv = document.getElementById('screen'), sh = screen.height, ch = parseFloat(cv.style.height) || 0; if (ch < sh - 1 && sh > window.innerHeight + 1) foot.push(`the canvas is ${ch}px tall on a screen of ${sh}px`);
-          if (!q.hud.arriving && !q.hud.catchUp && !(q.start && q.start.on)){ const g2 = cv.getContext('2d'), bare = y => { const D = g2.getImageData(0, y, cv.width, 1).data; let n = 0; for (let i = 0; i < D.length; i += 4) if (Math.abs(D[i] - 7) <= 1 && Math.abs(D[i + 1] - 6) <= 1 && Math.abs(D[i + 2] - 10) <= 1) n++; return n/(D.length/4); };
+        // iq-m5-123 (the user, 3 Nov, the live site installed on an iPhone: CONTINUE cut in half by a black band at the foot): on
+        // iOS 26 an installed app with the translucent status bar gets a web view one status bar short at the foot, and nothing
+        // drawn past the window's foot ever shows (WebKit bug 301108); so the canvas is the window's height, never the
+        // screen's, and every button sits whole above the window's foot and the home indicator
+        const foot = []; { const cv = document.getElementById('screen'), ch = parseFloat(cv.style.height) || 0, ih = window.innerHeight;
+          if (ch > ih + 1) foot.push(`the canvas is ${ch}px tall in a window of ${ih}px: its last ${Math.round(ch - ih)}px never show on an installed iPhone`);
+          if (ch < ih - 1) foot.push(`the canvas is ${ch}px tall in a window of ${ih}px: a black band at the foot`);
+          if (q.start && q.start.on){ const dpr = cv.width/(parseFloat(cv.style.width) || cv.width), us = Math.max(2, Math.round(cv.width/293))*.8, ib = (document.getElementById('safeb') || {getBoundingClientRect: () => ({height: 0})}).getBoundingClientRect().height;
+            for (const h of q.start.hits || []){ const y1 = (h.y + h.h)*us/dpr; if (y1 > Math.min(ch, ih) - ib + .5) foot.push(`a start page button is cut by the screen's foot: it ends at ${Math.round(y1)}px, the window ${ih}px, the home indicator ${Math.round(ib)}px`); } }
+          if (!q.hud.arriving && !q.hud.catchUp){ const g2 = cv.getContext('2d'), bare = y => { const D = g2.getImageData(0, y, cv.width, 1).data; let n = 0; for (let i = 0; i < D.length; i += 4) if (Math.abs(D[i] - 7) <= 1 && Math.abs(D[i + 1] - 6) <= 1 && Math.abs(D[i + 2] - 10) <= 1) n++; return n/(D.length/4); };
             if (bare(cv.height - 1) > .9) foot.push('black band at the foot: the last row is bare page black'); } }      // (the top: the strip's ground to the edge is held by the static check; a sheet's dim over it reads near black on purpose)
         return {foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str)};
       }, [js, process.env.TIPS !== '0']); } catch (e) { problems++; console.log(`${phone} · ${name}
