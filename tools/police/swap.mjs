@@ -126,3 +126,85 @@ export async function sim(opts){
   if (!out.length) out.push(F('info', 'swap', `Swaps played in ${report.length} situations, no breaks. ${report.join('; ')}.`, 'tools/police/swap.mjs'));
   return out;
 }
+
+/* the user's own case (3 Nov): the founders swapped out for recruits, all four at once, and one of them back later.
+   Their fixed voices and parts never go to anyone else; their colts, squires, kept gear and local names stay theirs; a
+   tale of one of their own waits for them and goes on once they are back with the Company */
+export async function founders(opts){
+  const o = opts || {}, out = [], seen = new Set(), add = (sev, text, where) => { const k = sev + text.replace(/\d+/g, '#'); if (seen.has(k)) return; seen.add(k); out.push(F(sev, 'swap', text, where)); };
+  const Re = await imp('src/sim/realm.js'), Co = await imp('src/sim/company.js'), Ct = await imp('src/sim/continuity.js'), I = await imp('src/sim/items.js'), RNG = await imp('src/sim/rng.js'), H = await imp('src/sim/hall.js'),
+    RJ = await imp('src/sim/rejoin.js'), GE = await imp('src/sim/gear.js'), A = await imp('src/sim/arcs.js'), V = await imp('src/sim/voices.js'), BN = await imp('src/sim/banter.js'), CL = await imp('src/sim/classes.js'), P0 = await imp('src/sim/people.js');
+  const { HOUR, DAY, dayNo, chart } = Re, FOUND = P0.FOUNDERS.map(f => f.name), report = [];
+  const { g, advance } = await player(7919), where = () => `founders, day ${dayNo(g)} ${Math.floor((g.clock % DAY)/HOUR)}:00`;
+  for (const [cls, n, tr] of SPARE) g.heroes[n] = {cls, lv: 24, xp: 0, perks: [], acumen: .65, traits: tr, gear: {}, mood: .1, duty: 'party', came: {by: 'start'}};
+  for (const [n, h] of Object.entries(g.heroes)){ h.lv = 24; h.gear = I.starterKit(RNG.rng(n.length*7 + 3), h.cls, 24); }
+  g.realm.renown = 16000; g.realm.rank = 'C'; g.rooms.maproom = 2; chart(g); g.gold = 20000;
+  const C = Co.fixCompany(g), mark = {};
+  // what is the founders' own: a colt, a squire, a local name, a piece kept for Wren, Odrin's own tale
+  for (const f of FOUND){ const h = g.heroes[f]; h.colt = {name: f + '\'s colt', since: 1}; h.squire = {name: 'Squire of ' + f, since: 1, by: 'you', unpaid: 0, paidDay: 1}; h.epithets = [{place: 'reedmarsh', form: 'the Eel-Catcher', day: 1}];
+    mark[f] = {voice: V.voiceFor(Object.assign({name: f}, h)), stamp: JSON.stringify(V.stampOf(f))}; }
+  const ring = I.makeItem(RNG.rng(5), 26, 0, 'epi', {slot: 'ring', kind: 'ring'}); ring.uid = 'i' + (g.nextItem++); g.stash.push(ring);
+  if (GE.keepPiece(g, ring.uid, 'Wren') !== 'ok') add('error', 'KEEP FOR Wren failed on a ring in the stash.', where());
+  const Ar = A.fixArcs(g); Ar.touched = 'Odrin'; Ar.on.own_touched = {step: 1, since: 1, hours: 0}; g.qlog = g.qlog || {}; ((g.qlog.acc = g.qlog.acc || {}))['arc:own_touched'] = true;
+  // all four out at the hall, in an order that keeps the seats (a cleric first, then a knight for the front)
+  for (const [n, f] of [['Ysolde Marr', 'Odrin'], ['Garran Holt', 'Brann'], ['Pell Ashdown', 'Wren'], ['Corwen Lisle', 'Brynja']]){ const why = Co.swapWhy(g, n, f); if (why || !Co.promote(g, n, f)) add('error', `${n} could not take ${f}'s place at the hall (${why || 'refused'}).`, where()); }
+  if (FOUND.some(f => C.members.includes(f))) add('error', `Founders still in the Company after all four were swapped out: ${C.members.join(', ')}.`, where());
+  { const wrong = FOUND.filter(f => !['paladin', 'cleric'].includes(g.heroes[f].cls) && !Co.swapWhy(g, f, 'Ysolde Marr')); if (wrong.length) add('error', `Swapping out the Company's only healer for ${wrong.join(', ')} was allowed.`, where()); }
+  let prev = Ct.snapshot(g), back = null, odrinWith = null, stepBefore = null;
+  const check = () => {
+    for (const b of Ct.continuity(g, prev)) add('error', `founders: ${b.k}: ${b.text}`, where()); prev = Ct.snapshot(g);
+    for (const f of FOUND){ const h = g.heroes[f];
+      if (!h.colt || h.colt.name !== f + '\'s colt') add('error', `${f}'s colt is gone or changed after the swaps.`, where());
+      if (!h.squire || h.squire.name !== 'Squire of ' + f) { if (!(h.squire === null)) add('error', `${f}'s squire is gone or changed after the swaps.`, where()); }
+      if (!(h.epithets || []).some(e => e.form === 'the Eel-Catcher')) add('error', `${f}'s local name is gone after the swaps.`, where());
+      if (V.voiceFor(Object.assign({name: f}, h)) !== mark[f].voice || JSON.stringify(V.stampOf(f)) !== mark[f].stamp) add('error', `${f}'s voice changed after the swaps.`, where()); }
+    for (const [n, h] of Object.entries(g.heroes)) if (!FOUND.includes(n)){ for (const f of FOUND) if (V.voiceFor(Object.assign({name: n}, h)) === mark[f].voice && JSON.stringify(V.stampOf(n)) === mark[f].stamp) add('error', `${n} speaks with ${f}'s own voice.`, where());
+      for (const s of I.SLOTS) if (h.gear && h.gear[s] === ring) add('error', `The ring kept for Wren is worn by ${n}.`, where()); }
+    const inStash = g.stash.includes(ring), worn = Object.values(g.heroes.Wren.gear || {}).includes(ring), packed = (((g.company || {}).pack || {}).items || []).includes(ring);
+    if (!inStash && !worn && !packed) add('error', 'The ring kept for Wren was sold, salvaged or lost after the swaps.', where());
+    const T = g.realm.trip; if (T && T.party && T.phase !== 'home') for (const f of FOUND) if (T.party.includes(f) && !C.members.includes(f) && !Co.keptWith(g).has(f)) add('error', `${f} goes with the Company though swapped out of it.`, where()); };
+  for (let h = 0; h < (o.days || 10)*24; h++){
+    // a founder comes back: Odrin in Pell's place once the Company rests away from the hall
+    const T = g.realm.trip;
+    if (!back && h > 48 && T && T.phase === 'home' && T.place && T.place !== 'hall'){ const why = Co.swapWhy(g, 'Odrin', 'Pell Ashdown'); if (why) add('error', `Odrin could not come back in Pell Ashdown's place (${why}).`, where());
+      else { Co.promote(g, 'Odrin', 'Pell Ashdown'); back = g.clock; stepBefore = Ar.on.own_touched && Ar.on.own_touched.step;
+        if (!A.ownAway(g, 'own_touched') && !(T.party || []).includes('Odrin')) add('error', 'Odrin\'s own tale went on the moment he was named, before he was with the Company.', where()); } }
+    try { advance(HOUR); } catch (e){ add('error', `founders: the simulation crashed: ${e.message}`, `${where()} · ${String(e.stack).split('\n')[1] || ''}`.trim()); break; }
+    check();
+    if (!back && Ar.on.own_touched && Ar.on.own_touched.step !== 1) add('error', 'Odrin\'s own tale ("The Touched One") moved on while he was out of the Company.', where());
+    if (!back){ const j = A.journal(g).open.find(x => x.id === 'own_touched'); if (j && !/waits for Odrin/.test(j.now)) add('error', 'The journal does not say Odrin\'s tale waits for him.', where()); }
+    if (back && odrinWith == null && ((Ct.whereAll(g).Odrin || {}).with === 'company')) odrinWith = g.clock;
+  }
+  // the conversations of the Company now: castable, and no founder's own part given to a recruit
+  { const hs = C.members.map(n => ({name: n, cls: g.heroes[n].cls})), ok = BN.CONVOS.filter(c => c.tags.includes('walk') && CL.castParts(hs, c.cast)).length;
+    if (!ok) add('error', `The Company after the swaps (${C.members.join(', ')}) cannot be cast in a walking conversation.`, where());
+    for (const h of hs) if (!FOUND.includes(h.name) && Object.keys(CL.FOUNDER_PART).includes(h.name)) add('error', `${h.name} plays a founder's own part.`, where()); }
+  if (!back) add('warn', 'founders: the Company never rested away from the hall, so a founder coming back was not played.', where());
+  else if (odrinWith == null){ const rq = RJ.rejoinOf(g, 'Odrin'); add('error', `Odrin, brought back into the Company, never reached it (${rq ? RJ.rejoinLine(g, rq) : 'no journey'}).`, where()); }
+  report.push(`all four founders out at the hall for recruits; Odrin back ${back ? `after ${((back)/HOUR | 0)} h of play, with the Company ${odrinWith == null ? 'never' : `${((odrinWith - back)/HOUR).toFixed(0)} h later`}` : 'never'}; his tale ${Ar.on.own_touched ? `at step ${Ar.on.own_touched.step + 1}` : 'done'}`);
+  if (o.print) for (const l of report) console.log('  ' + l);
+  if (!out.length) out.push(F('info', 'swap', `Founders swapped out and back, no breaks: ${report.join('; ')}.`, 'tools/police/swap.mjs'));
+  return out;
+}
+
+/* real contracts with the Company after founders are swapped out: no line names a founder who is not there, nobody speaks
+   to themself by name (sim/talk.js fillNames, castParts) */
+export async function live(opts){
+  const out = [], seen = new Set(), R = await imp('src/sim/run.js'), Re = await imp('src/sim/realm.js'), P0 = await imp('src/sim/people.js'), FOUND = P0.FOUNDERS.map(f => f.name), FC = Object.fromEntries(P0.FOUNDERS.map(f => [f.name, f.cls]));
+  const add = (sev, text, where) => { const k = sev + text.replace(/"[^"]*"/g, '').replace(/\d+/g, '#'); if (seen.has(k)) return; seen.add(k); out.push(F(sev, 'swap', text, where)); };
+  const PARTIES = {'four recruits': [['Garran Holt', 'knight'], ['Ysolde Marr', 'cleric'], ['Pell Ashdown', 'rogue'], ['Corwen Lisle', 'bard']],
+    'Brann and three recruits': [['Brann', FC.Brann], ['Hesta Brook', 'ranger'], ['Tamsin Vale', 'mage'], ['Garran Holt', 'knight']],
+    'Wren and Brynja with two recruits': [['Wren', FC.Wren], ['Brynja', FC.Brynja], ['Ysolde Marr', 'cleric'], ['Tamsin Vale', 'mage']],
+    'Odrin back with three recruits': [['Odrin', FC.Odrin], ['Garran Holt', 'knight'], ['Ysolde Marr', 'cleric'], ['Hesta Brook', 'ranger']]};
+  for (const [label, P] of Object.entries(PARTIES)) for (const gr of (opts && opts.grades) || [1, 4]){
+    const site = Re.SITES.filter(s => s.grade === gr)[0], G = Re.GRADES[gr], party = P.map(([name, cls]) => ({name, cls, lv: site.level, traits: []}));
+    const run = R.newRun({seed: 4093 + gr*17 + label.length, level: site.level, grade: gr, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, party, site: site.id, name: site.name}), names = new Set(P.map(p => p[0])), heard = new Set(), where = `${site.name}, ${label}`;
+    try { while (!run.result && run.t < 9000){ R.step(run);
+      for (const b of run.bubbles) if (!heard.has(b)){ heard.add(b); const who = run.heroes.find(h => h.id === b.id);
+        for (const f of FOUND) if (!names.has(f) && new RegExp('\\b' + f + '\\b').test(b.text)) add('error', `A line names ${f}, who is not in the Company (${[...names].join(', ')}): "${b.text.slice(0, 100)}"`, where);
+        if (who && new RegExp('(^|[.!?] )' + who.name.split(' ')[0] + '[,!?.]|, ' + who.name.split(' ')[0] + '[.!?]').test(b.text)) add('error', `${who.name} speaks to themself by name: "${b.text.slice(0, 100)}"`, where); } } }
+    catch (e){ add('error', `A contract crashed: ${e.message}`, where); continue; }
+    if (!run.result) add('error', 'A contract did not end.', where); }
+  if (!out.length) out.push(F('info', 'swap', `Contracts with founders swapped out (${Object.keys(PARTIES).join('; ')}): no line names an absent founder.`, 'tools/police/swap.mjs'));
+  return out;
+}

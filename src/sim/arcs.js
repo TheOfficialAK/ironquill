@@ -184,11 +184,14 @@ export const arcTaken = takes;
 function words(g, a, st, text, extra){ const M = ((g.company || {}).members || []).filter(n => g.heroes[n]), v = Object.assign({touched: g.arcs.touched || 'one of the Company', own: (st && st.own) || 'one of the Company', rival: (st && st.rival) || 'a rival guild', hero: M[0] || 'one of the Company'}, extra || {});
   return String(text).replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m); }
 
-/* a tale of the Company's own (kind personal) is its hero's: while they are not in the Company (swapped out, iq-m5-093)
+/* a tale of the Company's own (kind personal) is its hero's: while they are not in the Company (swapped out, iq-m5-093) or
+   not yet with it (on the way back)
    it waits for them, and nothing of it is done without them. Returns their name, or null */
 export function ownAway(g, id){ const a = ARC[id]; if (!a || a.kind !== 'personal') return null; const A = fixArcs(g), st = A.on[id] || {}, n = id === 'own_touched' ? A.touched : st.own;
-  return n && g.heroes[n] && !((g.company || {}).members || []).includes(n) ? n : null; }
-export const ownWaitWords = n => `It waits for ${n} to be back in the Company: the tale is theirs.`;
+  if (!n || !g.heroes[n]) return null; if (!((g.company || {}).members || []).includes(n)) return n;
+  const T = g.realm && g.realm.trip, out = T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall');      // (a member still on the way to the Company: not there yet)
+  return out && !(T.party || []).includes(n) && !(T.carry || []).includes(n) ? n : null; }
+export const ownWaitWords = n => `It waits for ${n} to be back with the Company: the tale is theirs.`;
 /* the step an active arc is on */
 export const stepOf = (g, id) => { const st = fixArcs(g).on[id], a = ARC[id]; return st && a ? a.steps[st.step] : null; };
 function start(g, a, r){
