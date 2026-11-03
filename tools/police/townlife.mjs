@@ -156,6 +156,8 @@ export async function staff(o){
   o = o || {}; const out = [], at = 'src/view/perform.js', GU = await imp('src/sim/guild.js'); let PF = null; try { PF = await imp('src/view/perform.js'); } catch (e){ PF = null; }
   if (!PF || !PF.hoursOf) return [F('error', 'town life', 'No opening hours: the staff of a shop or a tavern keep no hours (view/perform.js HOURS).', at)];
   const R0 = Math.random; Math.random = seeded(8383);
+  // (as perform: the views' talk memory starts empty, so what an earlier check had the town say cannot change this one; iq-m5-122)
+  { const V = await imp('src/sim/voices.js'); if (V.VIEW_MEM && V.newTalkMem) Object.assign(V.VIEW_MEM, V.newTalkMem()); }
   try { for (const id of ['town', 'highmoor']){ const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0;
       const c = await town(id, 11, g), near = (B, w) => w.x >= B.x - 2 && w.x <= B.x + B.w + 2 && w.y >= B.y - 2 && w.y <= B.y + B.h + 2, staff = [...c.walkers.values()].filter(w => w.person && w.work && PF.hoursOf(w.work) && !w.pub);
       let n = 0, inn = 0; for (let i = 0; i < 90*15; i++){ c.tick(g, 1/15); if (i < 45*15 || i % 15) continue; for (const w of staff){ if (!PF.isOpen(w.work, c.hour)) continue; n++; if (near(w.work, w) && !(w.path && w.path.length > 6)) inn++; } }
