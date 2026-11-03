@@ -9,12 +9,13 @@ import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { dayOf } from '../sim/hall.js';
 import { weatherAt } from '../sim/realm.js';
+import { wxWord, wxKey } from './wxmix.js';      // what falls where you are looking: rain, sleet or snow (iq-m5-094)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER = '#f0a53c';
 export const STRIP_H = 13;
 /* the clock as the strip shows it: 3 Thawmoot, Year 1137 · 11:20 · Overcast (minutes to the ten, so it does not flicker) */
 export function clockLine(G){ const DAYS = 1800, s = (G.clock || 0) % DAYS, hr = s / DAYS * 24, hh = Math.floor(hr), mm = Math.floor((hr - hh)*6)*10;
-  return `${dateWord(dayOf(G))}  ·  ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}  ·  ${weatherAt(G).name}`; }
+  return `${dateWord(dayOf(G))}  ·  ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}  ·  ${wxWord(weatherAt(G))}`; }
 /* the save: {col, problem, where} from the cloud (src/net/cloud.js) and the local save (main.js) */
 export function saveState(h, cloud){
   const now = performance.now()/1000, saving = h.savedAt && now - h.savedAt < .6, err = h.saveErr;
@@ -52,7 +53,7 @@ export function statusStrip(h, g, W, top, o){
   // the strip's words have tips too (the user, 30 Oct): where you are, the gold, the day and the weather
   { const W0 = weatherAt(G), at = (x, y, w, hh, tip) => { if (tip) h.hits.unshift({x, y, w, h: hh, tip}); };      // first, so a sheet under the strip never takes the tap
     at(4, top, pw + 8, ty + 8 - top, o.tip); at(gx - 3, lineY - 3, gw + 6, 13, 'gold');
-    at(cx - 3, lineY - 3, textWidth(clock.replace(/  ·  [^·]*$/, '')) + 6, 13, 'day'); at(cx + textWidth(clock.replace(/[^·]*$/, '')), lineY - 3, textWidth(W0.name) + 6, 13, 'weather:' + W0.k); }
+    at(cx - 3, lineY - 3, textWidth(clock.replace(/  ·  [^·]*$/, '')) + 6, 13, 'day'); at(cx + textWidth(clock.replace(/[^·]*$/, '')), lineY - 3, textWidth(wxWord(W0)) + 6, 13, 'weather:' + wxKey(W0)); }
   h.stripH = H0;
   return top + H0 + 1;
 }

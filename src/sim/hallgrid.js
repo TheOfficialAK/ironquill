@@ -26,19 +26,13 @@ export const HALL_GROWTH = ['', 'The lanes of the old estate are cleared and the
   'The pond is dug out again, and the stables and the paddock are raised.',
   'A fountain plays in the square, and the guest house opens its doors.',
   'The seat of a rank S guild: towers at the gate and banners on every roof.'];
-const rankOf = g => Math.max(0, rankIndex(((g || {}).realm || {}).rank || (g && g.rank) || 'F'));
+import { rankOf, hallCondition, STAGES, hallStage } from './hallstage.js';      // (in a small module the start page can read before the game has loaded, iq-m5-088)
+export { hallCondition, STAGES, hallStage };
 /* how far the great hall has been mended: 0 (the ruin a new guild moves into) to 5 (proud). Every room tier built counts,
    and each rank counts for one (a step every four) */
 export const CONDITION = ['A ruin', 'Patched up', 'Kept', 'Comfortable', 'Fine', 'Proud'];
 export const CONDITION_HINT = ['The founders camp in the great hall\'s one standing corner. Every room raised on its old foundation helps mend it.', 'Roofed again, but bare. Keep building.',
   'Swept and lit, with tables down the hall.', 'Banners up and the high seat restored.', 'A fine hall: statues, flowers and lamps.', 'The pride of the guild.'];
-export function hallCondition(g){ const R = (g && g.rooms) || {}; let t = 0; for (const v of Object.values(R)) t += v || 0; return Math.max(0, Math.min(5, Math.floor((t + rankOf(g)) / 4))); }
-/* the guild's seat in four stages: 0 the old seat in ruins (the founders camp in the great hall's one standing corner),
-   1 the hall restored (ranks E to D), 2 the grounds (ranks C to B), 3 the seat of the guild (ranks A to S). The great
-   hall's own state holds a stage back until it is mended enough for it (the realm map's icon, the Guild screen) */
-export const STAGES = ['The old seat in ruins', 'The hall restored', 'The grounds', 'The seat of the guild'];
-export function hallStage(g){ const c = hallCondition(g), r = rankOf(g); if (c === 0) return 0;
-  return Math.min(r <= 2 ? 1 : r <= 4 ? 2 : 3, 1 + Math.floor(c/2)); }
 
 /* ---------------- the plan of the old estate: the same from the first day. Footprints include the walls; door: the
    side the door is on (S, E or W), two cells wide at the middle of that side (the great hall's four) */

@@ -10,6 +10,7 @@
    only, in three strengths, with puddles in a downpour, lightning in a storm, fog as a haze and cloud shadows drifting
    over. Crisp pixels, no blur. Cosmetic only: nothing here touches the simulation (its effects live in run.js). */
 import { floodedRooms } from '../sim/run.js';
+import { asMix, easeMix, flashAt, drawFlash } from './wxmix.js';
 
 const FOG_COL = {fog: [184, 194, 186], mist: [170, 184, 196]};
 const OLD = {rain: 'drip', snow: 'frost', wind: 'draft'};            // saves from before iq-m5-016
@@ -123,12 +124,14 @@ export function drawWeather(g, run, W, H, now, px, ox, oy, cells, isFloor, S, ov
     }
   }
 }
-/* fog: dithered banks drifting at two depths, banded clearer near the party's light (how far they can see) */
+/* fog: soft banks drifting at two speeds, banded clearer near the party's light (how far they can see). Both lie on the
+   floor's own place (iq-m5-094): the camera looks straight down its lines, so a layer sliding against the floor as the
+   view moves (the old 0.6 parallax) only read as the fog swimming */
 function fog(g, W, H, now, px, ox, oy, k, s){
   const L = st.layer || (st.layer = document.createElement('canvas')); if (L.width !== W || L.height !== H){ L.width = W; L.height = H; }
   const q = L.getContext('2d'); q.clearRect(0, 0, W, H); q.imageSmoothingEnabled = true;      // (smooth sub-pixel drift: no column ever pops)
   const T = st.fog, tw = T.width, th = T.height;
-  for (const [sp, par, a] of [[3, .6, .8], [8, 1, 1]]){ const fx = ((ox*par + now*sp) % tw + tw) % tw, fy = ((oy*par + now*sp*.25) % th + th) % th;
+  for (const [sp, par, a] of [[3, 1, .8], [8, 1, 1]]){ const fx = ((ox*par + now*sp) % tw + tw) % tw, fy = ((oy*par + now*sp*.25) % th + th) % th;
     q.globalAlpha = a; for (let y = -th + fy; y < H; y += th) for (let x = -tw + fx; x < W; x += tw) q.drawImage(T, x, y); }
   q.globalAlpha = 1;
   const [r, gg, b] = FOG_COL[k]; q.globalCompositeOperation = 'source-in'; q.fillStyle = `rgb(${r},${gg},${b})`; q.fillRect(0, 0, W, H);
@@ -140,48 +143,102 @@ function fog(g, W, H, now, px, ox, oy, k, s){
   g.fillStyle = k === 'fog' ? 'rgba(150,164,158,.10)' : 'rgba(150,164,180,.06)'; g.fillRect(0, 0, W, H);
 }
 
-/* ------------------------------------------------------------------ above ground: the hall's courtyard and the town */
+/* ------------------------------------------------------------------ above ground: towns, the Guild Quarter, camps, scenes
+   (iq-m5-094, the user, 3 Nov: "ensure it looks and feels realistic, ensure no flickering or visual bugs like what
+   happened with the fog"). The weather is the eased picture of view/wxmix.js (cloud cover, rain, storm, fog, wind, how
+   wet the ground is), so nothing switches at once: a storm coming on at midnight darkens the sky, thickens the rain and
+   fills the puddles over a couple of game hours, and the puddles shrink and go as the ground dries after it. Everything
+   that should hold still is laid on the world, not the screen (cloud shadows, fog banks, puddles, every drop's landing
+   spot), and the soft layers are small smooth textures scaled up and drawn at fractional offsets, so they slide by
+   fractions of a pixel without a column ever popping (the fog's lesson, iq-m5-053). Rain, sleet and snow fall with the
+   wind (the streak trails up-wind of where the drop is going) on open ground only, never inside a building open to view;
+   they catch less light at night; snow drifts down slowly and sways. Lightning is a soft flash from above, drawn from the
+   clock (view/wxmix.js flashAt). Cosmetic only: the drops' own Math.random, never the sim's. */
 let sky = null;
-/* rain falls on open ground only (open(c, r)); drops are kept in world cells so they stay put as the camera moves.
-   W0: the realm's weather today ({k, sev}); a downpour or a storm is heavier, darker, with puddles, and a storm flashes */
 /* is a screen point over the inside of a building open to view (iq-m5-076b, "never rain indoors")? The cells whose room
    (the floor up to a wall's height, 44 px) covers the point lie below it on the screen: tried a cell's height apart.
    ox, oy: the screen's offset (world.js S); inside(c, r): an indoor floor cell open to view */
 export const skyIndoor = (px, py, ox, oy, inside, TW = 16, TH = 8, WALL = 44) => { for (let k = 0; k <= WALL; k += TH){ const u = (px - ox)/TW, v = (py + k - oy)/TH, c = Math.floor((u + v)/2), r = Math.floor((v - u)/2); if (inside(c, r)) return true; } return false; };
+/* the soft layers' textures, tileable, with a texel of the far side round each edge (so a tile scaled up smoothly never
+   shows a seam where it meets the next): cloud shadows (broken patches with soft edges and clear sky between) and fog
+   banks */
+const TEX = {};
+function padded(w, h, val){ const c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2; const g = c.getContext('2d'), im = g.createImageData(w + 2, h + 2);
+  for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++){ const [r, gg, b, a] = val((x + w) % w, (y + h) % h), i = ((y + 1)*(w + 2) + x + 1)*4; im.data[i] = r; im.data[i + 1] = gg; im.data[i + 2] = b; im.data[i + 3] = a; }
+  g.putImageData(im, 0, 0); return c; }
+function blobsField(w, h, seed, n, rx, ry){ let s = seed; const rnd = () => (s = s*16807 % 2147483647) / 2147483647, B = [];
+  for (let i = 0; i < n; i++){ const cx = rnd()*w, cy = rnd()*h, k = 3 + Math.floor(rnd()*3); for (let j = 0; j < k; j++) B.push([cx + (rnd() - .5)*rx*1.6, cy + (rnd() - .5)*ry*.9, rx*(.45 + rnd()*.5), ry*(.45 + rnd()*.5)]); }
+  const A = new Float32Array(w*h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ let v = 0; for (const [bx, by, a, b] of B) for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]){ const d = Math.hypot((x - bx - ox)/a, (y - by - oy)/b); if (d < 1) v += (1 - d*d)*.7; } A[y*w + x] = Math.min(1, v); }
+  return A; }
+function shadowTex(){ if (TEX.shadow) return TEX.shadow; const w = 96, h = 48, A = blobsField(w, h, 9157, 3, 16, 9);
+  return TEX.shadow = padded(w, h, (x, y) => { const v = A[y*w + x], a = v < .08 ? 0 : Math.min(1, (v - .08)*1.6); return [16, 18, 32, Math.round(a*255)]; }); }
+function fogTex(){ if (TEX.fog) return TEX.fog; const w = 120, h = 60, A = blobsField(w, h, 4721, 5, 20, 7), B = blobsField(w, h, 811, 7, 9, 4);
+  return TEX.fog = padded(w, h, (x, y) => { const v = Math.min(1, A[y*w + x]*.75 + B[y*w + x]*.35); return [204, 210, 216, Math.round(Math.min(1, .25 + v*.75)*255)]; }); }
+/* a tileable texture (made when first wanted) laid over the view, scaled up smoothly, its corner at (offX, offY) on the screen (any fraction) */
+function tile(g, Tf, sc, offX, offY, W, H, a){ if (!(a > .004)) return; const T = Tf(), tw = (T.width - 2)*sc, th = (T.height - 2)*sc;
+  const x0 = ((offX % tw) + tw) % tw - tw, y0 = ((offY % th) + th) % th - th; g.save(); g.globalAlpha = Math.min(1, a); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low';
+  for (let y = y0; y < H; y += th) for (let x = x0; x < W; x += tw) g.drawImage(T, 1, 1, T.width - 2, T.height - 2, x, y, tw, th); g.restore(); }
+/* how much light the scene has (the ambient the world view multiplies by): 1 by day, about .15 at night; the sun's share
+   (cloud shadows need a sun) */
+function lightOf(run, dim){ const m = run && run.ambient ? String(run.ambient).match(/\d+/g) : null, L = (m ? (+m[0] + +m[1] + +m[2])/3 : 181)/Math.max(.5, dim || 1);      // (the hour's light: a dull day dims the scene, not the rain in it)
+  return {light: Math.max(.15, Math.min(1, (L - 66)/115)), sun: Math.max(0, Math.min(1, (L - 125)/50))}; }
+/* the wet ground, drawn on the floor under everyone and lit with it (world.js, before the people, the buildings and the
+   light): puddles on open ground filling as the rain goes on and shrinking as the ground dries, each puddle by its own
+   cell so they come one by one; the sky caught in each; rings where the rain falls on them. W0: the eased picture */
+export function drawWetGround(g, run, W0, cells, open, S, now){
+  const M = asMix(W0), wet = M.wet || 0; if (!(wet > .03) || M.precip === 2) return;      // (snow falls on snow: no puddles)
+  for (const [c, r, x, y] of cells){ const h0 = hash(c, r, 11); if (h0 > .16) continue; const a = Math.max(0, Math.min(1, (wet - .12 - h0/.16*.55)/.22)); if (a <= 0 || !open(c, r)) continue;
+    const s = .5 + .5*a, rx = (6 + hash(r, c, 12)*5)*s, ry = rx*.42, px = x + (hash(c, r, 13) - .5)*8, py = y + 8 + (hash(r, c, 14) - .5)*3;
+    // a dark wet rim, the grey sky caught in the water inside it, and a brighter streak of it along the far side
+    g.fillStyle = `rgba(34,44,64,${(.42*a).toFixed(3)})`; g.beginPath(); g.ellipse(px, py, rx, ry, 0, 0, 7); g.fill();
+    g.fillStyle = `rgba(118,136,166,${(.5*a).toFixed(3)})`; g.beginPath(); g.ellipse(px + rx*.06, py + ry*.08, rx*.78, ry*.7, 0, 0, 7); g.fill();
+    g.fillStyle = `rgba(178,196,224,${(.42*a).toFixed(3)})`; g.fillRect(Math.round(px - rx*.42), Math.round(py - ry*.38), Math.max(1, Math.round(rx*.6)), 1);
+    if (M.rain > .06 && M.precip !== 2){ const n = M.rain > .55 ? 2 : 1; g.lineWidth = 1;
+      for (let i = 0; i < n; i++){ const t = (now*(1.1 + M.rain) + hash(r, c, 4 + i)*3) % 1; g.strokeStyle = `rgba(190,210,236,${(.42*(1 - t)*a*Math.min(1, M.rain*2)).toFixed(3)})`; g.beginPath(); g.ellipse(px + (i ? -rx*.35 : rx*.25), py, .8 + t*rx*.45, .4 + t*ry*.45, 0, 0, 7); g.stroke(); } } } }
+/* where a falling drop or flake is on the screen (lx, ly: its landing spot), and the j-th pixel of its streak behind it:
+   it comes down with the wind (vx), so the streak's tail lies higher and back up-wind; a flake sways as it falls */
+export const dropAt = (d, lx, ly, now, j) => { const sl = d.vx/d.v; return [lx - d.h*sl + (d.fl ? Math.sin(now*1.7 + d.ph)*2.5 : 0) - j*sl, ly - d.h - j]; };
+export const skyState = () => sky;      // (the policing: tools/police/weather94.mjs)
+/* the sky over the open ground, drawn over the lit scene: cloud shadows (by day, where the cloud is broken), the overcast,
+   fog banks and morning mist, what falls, lightning. W0: the eased picture (view/wxmix.js; a plain {k, sev} is eased
+   here too); open(c, r): open ground the drops may land on; indoor(px, py): a screen point over a building's inside */
 export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
-  if (!W0 || !cells.length) return; const k = W0.k, sev = W0.sev || 1;
-  if (!sky || sky.k !== k || sky.sev !== sev) sky = {k, sev, drops: [], t: now, flash: 0, shadows: []};
-  const dt = Math.min(.1, Math.max(0, now - sky.t)); sky.t = now;
-  const ground = cells.filter(([c, r]) => open(c, r));
-  // cloud shadows drift over everything on overcast and wet days (soft dithered patches)
-  if (k === 'cloud' || k === 'rain' || k === 'storm'){
-    if (sky.shadows.length < (k === 'cloud' ? 3 : 2)) sky.shadows.push({x: -80 - Math.random()*120, y: Math.random()*H, w: 80 + Math.random()*90, v: 6 + Math.random()*5});
-    for (const c of sky.shadows){ c.x += c.v*dt; g.fillStyle = 'rgba(16,18,32,.10)'; g.beginPath(); g.ellipse(c.x, c.y, c.w, c.w*.38, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(16,18,32,.06)'; g.beginPath(); g.ellipse(c.x - c.w*.3, c.y - c.w*.08, c.w*.6, c.w*.22, 0, 0, 7); g.fill(); }
-    sky.shadows = sky.shadows.filter(c => c.x - c.w < W + 40);
-  }
-  if (k === 'fog'){ g.fillStyle = 'rgba(200,206,214,.16)'; g.fillRect(0, 0, W, H); return; }
-  if (k !== 'rain' && k !== 'storm') return;
-  const heavy = k === 'storm' || sev >= 3;
-  g.fillStyle = heavy ? 'rgba(18,24,42,.20)' : sev === 1 ? 'rgba(30,40,60,.06)' : 'rgba(26,36,58,.12)'; g.fillRect(0, 0, W, H);
-  if (!ground.length) return;
-  // puddles on open ground in a downpour, each with rings where the rain hits it
-  if (heavy) for (const [c, r, x, y] of ground){ if (hash(c, r, 11) > .16) continue;
-    g.fillStyle = 'rgba(40,52,74,.45)'; g.beginPath(); g.ellipse(x, y + 8, 9, 4, 0, 0, 7); g.fill();
-    const t = (now*1.8 + hash(r, c, 4)*3) % 1; g.strokeStyle = `rgba(180,204,236,${.5*(1 - t)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x + 2, y + 8, 1 + t*4, .5 + t*2, 0, 0, 7); g.stroke(); }
-  // the drops: each falls to a spot on open ground and splashes there
-  const want = Math.min(420, ground.length * (sev === 1 ? .35 : heavy ? 1.6 : .8));
-  while (sky.drops.length < want){ const [c, r] = ground[Math.floor(Math.random()*ground.length)]; sky.drops.push({c: c + Math.random(), r: r + Math.random(), h: 30 + Math.random()*90, v: heavy ? 260 : sev === 1 ? 150 : 200, sp: 0}); }
-  if (sky.drops.length > want) sky.drops.length = Math.floor(want);
-  g.lineWidth = 1;
-  for (const d of sky.drops){ const [x, y] = S(d.c, d.r);
-    if (d.sp > 0){ d.sp -= dt; const q = 1 - d.sp/.16; g.fillStyle = `rgba(196,214,240,${.6*(1 - q)})`; g.fillRect(Math.round(x) - 1 - Math.round(q), Math.round(y) - 1, 1, 1); g.fillRect(Math.round(x) + 1 + Math.round(q), Math.round(y) - 1, 1, 1);
-      if (d.sp <= 0){ const [c, r] = ground[Math.floor(Math.random()*ground.length)]; Object.assign(d, {c: c + Math.random(), r: r + Math.random(), h: 60 + Math.random()*60, sp: 0}); } continue; }
-    d.h -= d.v*dt; if (d.h <= 0){ d.sp = .16; continue; }
-    const len = heavy ? 7 : sev === 1 ? 3 : 5, slant = heavy ? 3 : 1;
-    // never drawn over an open building's inside (iq-m5-076b): each pixel of the streak tried where it lands on the screen
-    g.fillStyle = `rgba(180,200,236,${heavy ? .6 : .45})`; for (let j = 0; j < len; j++){ const px = Math.round(x - d.h*.04*slant + j*.25*slant), py = Math.round(y - d.h - j); if (indoor && indoor(px + .5, py + .5)) continue; g.fillRect(px, py, 1, 1); } }
-  // a storm: now and then the sky lights up
-  if (k === 'storm'){ if (sky.flash <= 0 && Math.random() < dt*.06) sky.flash = .35; if (sky.flash > 0){ sky.flash -= dt; g.fillStyle = `rgba(230,236,255,${Math.max(0, sky.flash)*.9})`; g.fillRect(0, 0, W, H); } }
+  if (!W0 || !cells.length) return; if (!sky) sky = {drops: [], st: {}, t: now};
+  const M = easeMix(sky.st, asMix(W0), now), dt = Math.min(.1, Math.max(0, now - sky.t)); sky.t = now;
+  const {light, sun} = lightOf(run, M.dim), [x0, y0] = S(0, 0), wind = M.wind || 0, P = M.rain || 0, kind = M.precip || 0;
+  // the layers' drift, run on by the wind of each moment (a rising wind speeds them up; it never throws them across the view)
+  sky.dx = (sky.dx || 0) + dt*(5 + 9*wind); sky.fx = (sky.fx || 0) + dt*(1 + 3*wind); sky.fy = (sky.fy || 0) + dt*.6; const drift = sky.dx;
+  // cloud shadows: only where the cloud is broken (none under a full overcast, none at night), sliding over the land with the wind
+  const cs = M.cloud*(1 - M.cloud)*4*(1 - (M.fog || 0))*sun; tile(g, shadowTex, 8, x0 + drift, y0 + drift*.5, W, H, .2*cs);
+  // the overcast: the day greyer under cloud, rain and storm (the time of day is the ambient's, view/hallmap.js daylight)
+  const ov = .045*M.cloud*(1 - (M.fog || 0)) + .07*P + .07*(M.storm || 0); if (ov > .004){ g.fillStyle = `rgba(20,28,48,${ov.toFixed(3)})`; g.fillRect(0, 0, W, H); }
+  // fog banks and a still morning's mist, lying on the land and rolling slowly with the wind; dimmer at night
+  const fa = Math.max(M.fog || 0, M.mist || 0); if (fa > .01){ g.fillStyle = `rgba(196,202,210,${(.09*fa*(.4 + .6*light)).toFixed(3)})`; g.fillRect(0, 0, W, H);
+    tile(g, fogTex, 4, x0 + sky.fx, y0 + sky.fy, W, H, .44*fa*(.35 + .65*light)); }
+  // what falls: rain (sleet over snow out of the depth of winter, snow in it), landing on open ground in the world
+  const ground = P > .01 ? cells.filter(([c, r]) => open(c, r)) : [];
+  const want = !ground.length ? 0 : Math.min(kind === 2 ? 2000 : 1400, Math.round(W*H/(kind === 2 ? 420 : 950)*P));      // (a heavy fall of snow is thick with flakes; a downpour about one drop to a thousand pixels)
+  const D = sky.drops, fresh = d => { const [c, r] = ground[Math.floor(Math.random()*ground.length)], fl = kind === 2 || (kind === 1 && Math.random() < .5);
+    return Object.assign(d || {}, {c: c + Math.random(), r: r + Math.random(), h: 30 + Math.random()*100, fl, sp: 0, ph: Math.random()*6.3, near: Math.random() < .25,
+      v: fl ? 20 + Math.random()*16 + 10*wind : kind === 1 ? 120 + Math.random()*30 : 150 + 110*P + Math.random()*30, vx: fl ? 5 + 18*wind : 15 + 70*wind}); };
+  while (D.length < want) D.push(fresh(null));
+  const rainA = ((.42 + .3*P)*(.35 + .65*light)).toFixed(3), flakeA = (.9*(.45 + .55*light)).toFixed(3), len = 2 + Math.round(5*P);
+  for (let i = D.length - 1; i >= 0; i--){ const d = D[i];
+    if (d.sp > 0){ d.sp -= dt; const [x, y] = S(d.c, d.r), q = 1 - d.sp/.16, X1 = Math.round(x) - 1 - Math.round(q), X2 = Math.round(x) + 1 + Math.round(q), Y = Math.round(y) - 1; g.fillStyle = `rgba(196,214,240,${(.55*(1 - q)*(.4 + .6*light)).toFixed(3)})`;
+      if (!indoor || !indoor(X1 + .5, Y + .5)) g.fillRect(X1, Y, 1, 1); if (!indoor || !indoor(X2 + .5, Y + .5)) g.fillRect(X2, Y, 1, 1);      // (a splash at a doorway kept out of the room)
+      if (d.sp <= 0){ if (D.length > want || !ground.length) D.splice(i, 1); else fresh(d); } continue; }
+    d.h -= d.v*dt; if (d.h <= 0){ if (d.fl || kind === 2){ if (D.length > want || !ground.length) D.splice(i, 1); else fresh(d); } else d.sp = .16; continue; }
+    const [lx, ly] = S(d.c, d.r), [x, y] = dropAt(d, lx, ly, now, 0);
+    if (x < -8 || x > W + 8 || y < -12 || y > H + 4) continue;
+    if (d.fl){ const px = Math.round(x), py = Math.round(y); if (indoor && (indoor(px + .5, py + .5) || d.near && (indoor(px + 1.5, py + .5) || indoor(px + .5, py + 1.5)))) continue; const a = Math.min(1, d.h/8);      // (a flake settles: gone as it touches the ground; a near one is three pixels, each kept outside)
+      g.fillStyle = `rgba(238,242,250,${(flakeA*a).toFixed(3)})`; g.fillRect(px, py, d.near ? 2 : 1, 1); if (d.near) g.fillRect(px, py + 1, 1, 1); continue; }
+    // a drop's streak trails up-wind of where it is going: its tail higher and back against the wind (never drawn indoors)
+    g.fillStyle = `rgba(180,200,236,${rainA})`; const L = kind === 1 ? 2 : len, sl = d.vx/d.v;
+    for (let j = 0; j < L; j++){ const px = Math.round(x - j*sl), py = Math.round(y - j); if (indoor && indoor(px + .5, py + .5)) continue; g.fillRect(px, py, 1, 1); } }      // (dropAt(d, lx, ly, now, j))
+  if (D.length > want + 400) D.length = want + 400;      // (a view shrunk at once: the spare drops let go)
+  // a storm: now and then the sky lights up, softly and from above
+  drawFlash(g, W, H, flashAt(now, M.storm || 0)*(.65 + .35*light));      // (softer still at night, over a dark scene)
 }
 
 /* the Cinder Reach's air (iq-m5-085, Cinderhold: "ash haze, never covering interiors"): flakes of ash from the stacks
