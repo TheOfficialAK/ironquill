@@ -1,5 +1,5 @@
 /* Offline shell. Bump VERSION with APP_VERSION in index.html on every deploy; never reuse a token. */
-const VERSION = 'iq-m5-089';
+const VERSION = 'iq-m5-089b';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'assets/atlas.png', 'src/sim/meet.js', 'src/sim/ladder.js', 'src/sim/delve.js', 'src/sim/lodging.js', 'src/view/auraart.js', 'src/view/mythicart.js', 'src/sim/roadline.js', 'src/sim/settings.js', 'src/sim/beyond.js', 'src/view/beyondscene.js', 'src/view/packstrip.js', 'src/view/settinglook.js', 'assets/fonts/jersey10.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'src/main.js', 'src/view/tipcard.js', 'src/view/tips.js', 'src/gfx/draw.js', 'src/gfx/font.js', 'src/gfx/atlas-meta.js', 'src/gfx/depth.js', 'src/gfx/shade.js', 'src/gfx/lru.js', 'src/world/catalogue.js', 'src/world/place.js', 'src/world/rules.js', 'src/world/towns.js', 'src/world/works.js', 'src/world/grow.js', 'src/view/perform.js', 'src/view/steady.js', 'src/sim/awaytime.js', 'src/view/hallrooms.js', 'src/view/walldeco.js', 'src/view/crowd.js', 'src/sim/bodies.js', 'src/world/seats.js', 'src/view/seating.js', 'src/world/crossings.js',

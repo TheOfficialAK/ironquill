@@ -268,9 +268,9 @@ export class WorldView {
       if (b.t < 0) continue;      // an answer waiting its turn (iq-m5-078): said once its t passes nought
       const lines = wrap(b.text, 118), tw = Math.max(...lines.map(l => textWidth(l))) + 8, th = lines.length*9 + 3, TAIL = 5;      // a rounded bubble with its tail to the speaker (31 Oct): never shaped like a place's plate
       const x = Math.round(b.x*k), y = Math.round(b.y*k);
-      if (x < -8 || x > W + 8 || y < 0 || y > g.canvas.height || (this.maxLabelY && y > this.maxLabelY)) continue;      // the speaker is off screen (or behind the bottom cards): so is what they say
+      if (x + tw/2 < 0 || x - tw/2 > W || y < 0 || y > g.canvas.height || (this.maxLabelY && y > this.maxLabelY)) continue;      // the bubble is wholly off screen (or its speaker behind the bottom cards): unsaid
       g.globalAlpha = Math.min(1, b.t*4);
-      const bx = Math.max(2, Math.min(W - tw - 2, Math.round(x - tw/2))); let by = y - 6 - th - TAIL;
+      const bx = Math.round(x - tw/2); let by = y - 6 - th - TAIL;      // stays over its speaker and is cut off at the screen's edge as the view pans (the user, 3 Nov), never slid along the edge
       const clash = () => placed.concat(keep).find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 3 && by + th + TAIL + 2 > q.y);
       for (let n = 0; n < 6; n++){ const hit = clash(); if (!hit) break; by = hit.y - th - 4; }
       if (clash() || (this.minLabelY && by < this.minLabelY)){ g.globalAlpha = 1; continue; }      // no clear room near the speaker: unsaid for now
