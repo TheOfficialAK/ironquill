@@ -82,6 +82,9 @@ Chapter-house squads; raiders' own kits for the new callings; bad-luck protectio
 - Floors: dungeons never show how many floors they have (done in iq-m5-106).
 - Live site: Google sign-in needs https://ironquill-eaa9f.web.app/__/auth/handler and the web.app origin on the OAuth web client (the user to add in Google Cloud Console).
 
+## Epic quests signed off (3 Nov, night)
+All as recommended except story epics are added on top (longer story, 7B). Design: https://claude.ai/artifact/MVwcbwyYeLh8EjfkipK2BK (source scratchpad/epic/epic-quests.html). Build E1 to E8 after the quest rework (work-quests111) and the grand dungeons pass.
+
 ## Queued, in order (after the in-flight builds)
 The lushness pass (realm map fuller; depth at every water's edge starting with the port wharf; true back views; armour tiers; table heights; path icons); places as scenes and portraits; the rest of M5 (stress and traits, collections, the rest of the place ideas); the weave audit (ask first).
 
