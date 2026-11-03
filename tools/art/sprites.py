@@ -741,6 +741,7 @@ exec(open('/home/claude/ironquill/tools/art/classes66.py').read())  # the new ca
 exec(open('/home/claude/ironquill/tools/art/world67.py').read())    # the dungeons' settings' walls and the other monster families (iq-m5-067), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/world67d.py').read())   # the newer families redrawn on their own canvases, and their masters' great forms appended (iq-m5-067d)
 exec(open('/home/claude/ironquill/tools/art/monsters80.py').read())  # every monster redrawn more realistically on a taller grid, the older families' masters' great forms appended (iq-m5-080)
+exec(open('/home/claude/ironquill/tools/art/bestiary81.py').read())  # ten new monster families and the beasts' and crawlers' masters drawn at their own size (iq-m5-081), appended
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}

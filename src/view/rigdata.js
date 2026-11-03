@@ -29,6 +29,8 @@ export function familyOf(layers){
   if (/^(tf_|np_|hs_|npc_)/.test(n)) return /child/.test(n) ? 'child' : 'person';
   if (/^mb_|^skel/.test(n)) return n.startsWith('skel') ? 'hero' : 'mon';
   if (/^a_horse/.test(n)) return 'horse';
+  if (/^mgq_/.test(n)) return 'quad';      // the beasts' masters drawn at their own size (iq-m5-081)
+  if (/^mgc_/.test(n)) return 'crawl';
   if (/^(a_dog|a_cat|mq_)/.test(n)) return 'quad';
   if (/^a_(chicken|hen)/.test(n)) return 'bird';
   if (/^mc_/.test(n)) return 'crawl';
@@ -46,7 +48,7 @@ export const GAITS = ['quad', 'horse', 'bird', 'crawl', 'swarm'];
 export const STYLE = {sword: 'slash', axe: 'over', mace: 'smash', dagger: 'stab', bow: 'draw', staff: 'cast', hatchet: 'over'};
 export const CAST_STYLE = {bow: 'draw', staff: 'cast', lute: 'strum', tome: 'cast', sword: 'cast', mace: 'cast', axe: 'roar', dagger: 'cast'};
 /* a monster's weapon layer (sim/monsters.js WEAPON by role) to its style */
-export const MON_STYLE = {mw_maul: 'over', mw_daggers: 'stab', mw_bow: 'draw', mw_staff: 'cast', mw_censer: 'smash', mw_tome: 'cast'};
+export const MON_STYLE = {mw_maul: 'over', mw_daggers: 'stab', mw_bow: 'draw', mw_staff: 'cast', mw_censer: 'smash', mw_tome: 'cast', mw_bound_orb: 'cast'};      // (a bound spirit hurls its element from the hand, iq-m5-081)
 /* a hero's attack style: by the weapon in hand (a two-handed longsword with nothing in the other hand swung overhead) */
 export function heroStyle(cls, gear){
   const w = gear && gear.weapon, o = gear && gear.offhand, k = w ? w.kind : DEF_KIND[cls] || 'sword';
@@ -157,4 +159,5 @@ export const OLD_LOOK = {skel: ['mb_undead_skel', 'mh_undead_skull', 'mw_daggers
 /* a champion's crown on a beast's, a crawler's or a swarm's own head: [forward, down] from the bipeds' crown, in pixels */
 export const CROWN_AT = {mq_undead_hound: [10, 6], mq_beast_wolf: [10, 6], mq_beast_boar: [8, 10], mq_beast_bear: [8, 9], mq_fey_stag: [12, 1], mq_demon_hound: [10, 6],
   mc_undead_crawler: [8, 20], mc_beast_beetle: [6, 20], mc_beast_centipede: [10, 16], mc_construct_cog: [8, 18], mc_fungal_slug: [9, 17], mc_drowned_crab: [6, 16],
-  ms_undead_mites: [0, 17], ms_beast_rats: [0, 20], ms_beast_bats: [0, 12], ms_construct_shards: [0, 12], ms_fungal_spores: [0, 13], ms_drowned_eels: [0, 19], ms_fey_wisps: [0, 12], ms_demon_imps: [0, 12]};
+  ms_undead_mites: [0, 17], ms_beast_rats: [0, 20], ms_beast_bats: [0, 12], ms_construct_shards: [0, 12], ms_fungal_spores: [0, 13], ms_drowned_eels: [0, 19], ms_fey_wisps: [0, 12], ms_demon_imps: [0, 12],
+  mq_giant_tusker: [8, 8], mc_gloom_chitterer: [8, 18], ms_crone_rooks: [0, 12], mc_wraith_ice: [10, 16], ms_wraith_motes: [0, 12], mc_brood_spider: [6, 18], mc_brood_weaver: [6, 18], ms_brood_young: [0, 19], mc_lurker_fish: [9, 17], ms_lurker_fry: [0, 19]};      // (iq-m5-081)

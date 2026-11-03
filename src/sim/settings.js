@@ -18,25 +18,25 @@ export const CORE_FAMS = ['undead', 'cultist', 'beast'];
 export const SETTINGS = {
   crypt:   {name: 'Crypt', open: false, fams: CORE_FAMS, famW: [3, 2, 1], kind: null, walls: 'crypt', floor: null,
     what: 'Tombs and vaults of the dead: dressed stone, candles and bones.', enter: null},
-  sewer:   {name: 'Sunken sewer', open: false, fams: ['drowned', 'beast', 'cultist'], famW: [3, 2, 1], kind: 'sewer', walls: 'sewer', floor: [70, 96, 74, .26],
+  sewer:   {name: 'Sunken sewer', open: false, fams: ['drowned', 'beast', 'cultist', 'lurker', 'gloom'], famW: [3, 2, 1, 2, 1], kind: 'sewer', walls: 'sewer', floor: [70, 96, 74, .26],
     what: 'Old brick drains under a town, half full of black water: the drowned walk them, and rats the size of dogs.', enter: 'down a slimed ladder into the old drains'},
-  mine:    {name: 'Deep mine', open: false, fams: ['construct', 'beast', 'undead'], famW: [3, 2, 1], kind: 'mine', walls: 'mine', floor: [96, 78, 58, .22],
+  mine:    {name: 'Deep mine', open: false, fams: ['construct', 'beast', 'undead', 'gloom', 'brood', 'troll'], famW: [3, 2, 1, 2, 1, 1], kind: 'mine', walls: 'mine', floor: [96, 78, 58, .22],
     what: 'Shafts and galleries shored with timber, cut deep after ore: the old diggers\' iron guardians still keep them.', enter: 'down the shaft on the old ladders'},
-  feyhall: {name: 'The Old Folk\'s halls', open: false, fams: ['fey', 'fungal', 'beast'], famW: [3, 2, 1], kind: 'feyhall', walls: 'fey', floor: [120, 150, 120, .2],
+  feyhall: {name: 'The Old Folk\'s halls', open: false, fams: ['fey', 'fungal', 'beast', 'sylvan', 'wraith', 'crone'], famW: [3, 2, 1, 2, 1, 1], kind: 'feyhall', walls: 'fey', floor: [120, 150, 120, .2],
     what: 'Pale halls under a hill, older than any kingdom: roots through the walls, lights that move on their own, and the fey who never left.', enter: 'through a door in the hillside that was not there yesterday'},
-  forge:   {name: 'Ashen forge', open: false, fams: ['demon', 'construct', 'cultist'], famW: [3, 2, 1], kind: 'forge', walls: 'forge', floor: [92, 52, 40, .24],
+  forge:   {name: 'Ashen forge', open: false, fams: ['demon', 'construct', 'cultist', 'bound'], famW: [3, 2, 1, 2], kind: 'forge', walls: 'forge', floor: [92, 52, 40, .24],
     what: 'Forges under the ash hills where something other than iron was worked: cracked black stone, slag and embers.', enter: 'down the slag stair into the heat'},
-  frost:   {name: 'Frost vault', open: false, fams: ['undead', 'construct', 'beast'], famW: [3, 2, 1], kind: 'vault', walls: 'frost', floor: [130, 156, 190, .22], frost: true,
+  frost:   {name: 'Frost vault', open: false, fams: ['undead', 'construct', 'beast', 'barrow', 'wraith', 'giant'], famW: [3, 2, 1, 2, 1, 1], kind: 'vault', walls: 'frost', floor: [130, 156, 190, .22], frost: true,
     what: 'Vaults cut into the ice, where the cold keeps everything: the dead, their guardians, and the beasts that dig in the drifts.', enter: 'through the ice door, rime on every step'},
-  fort:    {name: 'Ruined fort', open: true, fams: ['undead', 'cultist', 'beast'], famW: [3, 2, 1], kind: 'fort', walls: 'fort', fk: [1, 4], bg: '#3a5a2c',
+  fort:    {name: 'Ruined fort', open: true, fams: ['undead', 'cultist', 'beast', 'barrow', 'troll'], famW: [3, 2, 1, 2, 1], kind: 'fort', walls: 'fort', fk: [1, 4], bg: '#3a5a2c',
     what: 'A fort fallen to ruin under the open sky: broken curtain walls, a gate tower, the old garrison that never stood down.', enter: 'in through the broken gate'},
-  quarry:  {name: 'Open quarry', open: true, fams: ['construct', 'beast', 'fungal'], famW: [3, 2, 1], kind: 'quarry', walls: 'quarry', fk: [5, 5], bg: '#6a6052',
+  quarry:  {name: 'Open quarry', open: true, fams: ['construct', 'beast', 'fungal', 'giant', 'troll'], famW: [3, 2, 1, 2, 1], kind: 'quarry', walls: 'quarry', fk: [5, 5], bg: '#6a6052',
     what: 'A quarry worked open to the sky, its terraces cut in steps: the stone it gave walks now, and things nest in the spoil.', enter: 'down the cart road into the pit'},
-  temple:  {name: 'Overgrown temple court', open: true, fams: ['fungal', 'fey', 'beast'], famW: [3, 2, 1], kind: 'temple', walls: 'temple', fk: [1, 4], bg: '#2e4a26',
+  temple:  {name: 'Overgrown temple court', open: true, fams: ['fungal', 'fey', 'beast', 'sylvan', 'crone', 'brood'], famW: [3, 2, 1, 2, 1, 1], kind: 'temple', walls: 'temple', fk: [1, 4], bg: '#2e4a26',
     what: 'The courts of a temple the woods took back: pale paving split by roots, statues in ivy, and things growing that should not.', enter: 'through the ivy at the old court gate'},
-  wreck:   {name: 'Wreck at low tide', open: true, fams: ['drowned', 'beast', 'undead'], famW: [3, 2, 1], kind: 'wreck', walls: 'wreck', fk: [2, 5], bg: '#5a5a48',
+  wreck:   {name: 'Wreck at low tide', open: true, fams: ['drowned', 'beast', 'undead', 'lurker', 'wraith'], famW: [3, 2, 1, 2, 1], kind: 'wreck', walls: 'wreck', fk: [2, 5], bg: '#5a5a48',
     what: 'A great ship broken on the shore, her decks and holds open to the sky when the tide is out: the drowned crew still keep her.', enter: 'across the wet sand at low tide'},
-  giant:   {name: 'Giant\'s barrow', open: true, fams: ['undead', 'construct', 'beast'], famW: [3, 2, 1], kind: 'giant', walls: 'giant', fk: [1, 4], bg: '#3e5230', bossBig: 1.25,
+  giant:   {name: 'Giant\'s barrow', open: true, fams: ['undead', 'construct', 'beast', 'barrow', 'giant'], famW: [3, 2, 1, 2, 2], kind: 'giant', walls: 'giant', fk: [1, 4], bg: '#3e5230', bossBig: 1.25,
     what: 'A barrow raised for a giant, its roof long fallen in so its stone chambers lie open to the sky: everything in it is built to a giant\'s size.', enter: 'down between the great kerb stones'}};
 export const settingOf = s => SETTINGS[(s && s.set) || 'crypt'] || SETTINGS.crypt;
 export const isOpenAir = s => !!settingOf(s).open;
@@ -44,23 +44,28 @@ export const isOpenAir = s => !!settingOf(s).open;
    always had and take only the setting's look (look: true) */
 export const SITE_SET = {
   brackley: {set: 'fort'}, gorsedown: {set: 'quarry'}, hobhollow: {set: 'feyhall'}, wendel: {set: 'temple'}, merrow: {set: 'wreck'}, sinks: {set: 'sewer'},
-  ravenscar: {set: 'fort'}, sumps: {set: 'sewer'}, weeping: {set: 'temple'}, coldiron: {set: 'mine'}, emberforge: {set: 'forge'}, giantsbarrow: {set: 'giant'},
+  ravenscar: {set: 'fort'}, sumps: {set: 'sewer'}, weeping: {set: 'temple', master: 'crone'}, coldiron: {set: 'mine', master: 'brood'}, emberforge: {set: 'forge'}, giantsbarrow: {set: 'giant'},
   rimevault: {set: 'frost'}, hollowkings: {set: 'mine'}, underhill: {set: 'feyhall'}, palethrone: {set: 'frost'},
-  saltwatch: {set: 'fort'}, locks: {set: 'sewer'}, seasaint: {set: 'temple'}, sulphur: {set: 'mine'}, greyscar: {set: 'quarry'}, winter: {set: 'feyhall'},
-  brimstone: {set: 'forge'}, wolfsgate: {set: 'fort'}, gannet: {set: 'wreck'}, howe: {set: 'giant'},
+  saltwatch: {set: 'fort'}, locks: {set: 'sewer'}, seasaint: {set: 'temple'}, sulphur: {set: 'mine'}, greyscar: {set: 'quarry', master: 'troll'}, winter: {set: 'feyhall'},
+  brimstone: {set: 'forge', master: 'bound'}, wolfsgate: {set: 'fort'}, gannet: {set: 'wreck'}, howe: {set: 'giant'},
   /* older sites that took a setting's look (look: true) keep their named master and its balance (sim/monsters.js bossSpec
      reads the terrain as before), but since iq-m5-067d (the user, 1 Nov: "update the monsters accordingly") breed what
      fits the setting mixed with what they always had (fams, commonest first, always with the family of the master it keeps): iron guardians and growths in the mines,
      the forges' demons and engines among the slag kings' dead, the drowned in the capital's flooded cellars */
-  emberdeep: {set: 'mine', look: true, fams: ['construct', 'cultist', 'undead', 'fungal']},      // a mine that broke into a burning crypt, held by the Cult
-  hollowmere: {set: 'mine', look: true, fams: ['fungal', 'construct', 'beast']},       // a shaft older than the realm: the growths of the deep
-  frostvault: {set: 'frost', look: true, fams: ['undead', 'construct', 'beast']},      // the deepest cold: the dead, their guardians, the drift beasts
-  whiteveil: {set: 'frost', look: true, fams: ['undead', 'construct', 'beast']},
-  slagkings: {set: 'forge', look: true, fams: ['construct', 'cultist', 'demon', 'undead']},      // kings buried in slag, their iron and the fire under it
-  blackpyre: {set: 'forge', look: true, fams: ['cultist', 'demon', 'undead']},         // the Cult's pyre and what it called up
-  highvault: {set: 'sewer', look: true, fams: ['drowned', 'undead', 'beast']}};        // the plague cellars, flooded
+  emberdeep: {set: 'mine', look: true, fams: ['construct', 'cultist', 'undead', 'fungal', 'gloom']},      // a mine that broke into a burning crypt, held by the Cult
+  hollowmere: {set: 'mine', look: true, fams: ['fungal', 'construct', 'beast', 'gloom', 'brood']},       // a shaft older than the realm: the growths of the deep
+  frostvault: {set: 'frost', look: true, fams: ['undead', 'construct', 'beast', 'wraith', 'barrow']},      // the deepest cold: the dead, their guardians, the drift beasts
+  whiteveil: {set: 'frost', look: true, fams: ['undead', 'construct', 'beast', 'wraith', 'giant']},
+  slagkings: {set: 'forge', look: true, fams: ['construct', 'cultist', 'demon', 'undead', 'bound']},      // kings buried in slag, their iron and the fire under it
+  blackpyre: {set: 'forge', look: true, fams: ['cultist', 'demon', 'undead', 'bound']},         // the Cult's pyre and what it called up
+  highvault: {set: 'sewer', look: true, fams: ['drowned', 'undead', 'beast', 'lurker']}};        // the plague cellars, flooded
 /* the families a site breeds, commonest first (an older site without a setting: the three it always had) */
-export const famsOf = s => { const e = s && SITE_SET[s.id]; return !e ? CORE_FAMS : e.look ? e.fams || CORE_FAMS : SETTINGS[e.set].fams; };
+/* the older crypt-built sites breed, beside the three they always had, what their country holds (iq-m5-081): barrow dead
+   in the hills and the farmland, forest spirits, crones and spiders in the woods, lurkers, wisp-mothers and crones in the
+   marshes, bound spirits and the Sightless in the Ash Reach, giants, trolls and ice wraiths in the peaks (each from its own
+   grade, sim/monsters.js famGrade; the masters these sites keep are unchanged) */
+export const TERRAIN_FAMS = {farm: ['barrow', 'brood'], wood: ['sylvan', 'crone', 'brood'], marsh: ['lurker', 'wraith', 'crone'], hills: ['barrow', 'troll', 'giant'], ash: ['bound', 'gloom'], peaks: ['giant', 'troll', 'wraith']};
+export const famsOf = s => { const e = s && SITE_SET[s.id]; return !e ? (s && !s.family && TERRAIN_FAMS[s.terrain] ? CORE_FAMS.concat(TERRAIN_FAMS[s.terrain]) : CORE_FAMS) : e.look ? e.fams || CORE_FAMS : SETTINGS[e.set].fams; };
 /* the element a setting's cold or heat leans its monsters to (sim/monsters.js directorRoster): frost vaults frost, the
    forges fire, the sewers poison; only where the family already has that element */
 export const LEAN = {frost: 'frost', forge: 'fire', sewer: 'poison'};
