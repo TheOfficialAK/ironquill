@@ -18,7 +18,7 @@ import { setGuildName, fillGuild } from '../sim/guildname.js';
 import { dateWord } from '../sim/calendar.js';
 import { cloth } from './bannerart.js';
 
-export const START_TUNE = {resume: 600, fps: 30, loadFps: 20, drift: 40, driftPx: 3, fadeOut: .2, fadeIn: .25, cross: .8, budget: 8};      // budget: milliseconds of a scene's building a frame; loadFps: the frame rate while the game loads (leaving it the time)      // resume: seconds away before the start page shows on coming back
+export const START_TUNE = {resume: 600, fps: 30, loadFps: 20, fadeOut: .2, fadeIn: .25, cross: .8, budget: 8};      // budget: milliseconds of a scene's building a frame; loadFps: the frame rate while the game loads (leaving it the time)      // resume: seconds away before the start page shows on coming back
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a';
 /* the loading steps, each a share of the bar, in the order the game does them */
 export const STEPS = [
@@ -107,7 +107,12 @@ function gateLines(w){ const G = START.gate; if (!G) return [];
 
 /* ---- drawing. ctx: the screen (device pixels); ug: the UI canvas (dev.us screen pixels a unit). Returns false when the
    frame was skipped (the cap, or a still frame with nothing new) */
-const TC = {c: null}, COMP = {c: null, g: null};
+const TC = {c: null}, COMP = {c: null, g: null}, PANEL = {c: null};
+/* the panel behind the card's words: a translucent dark that fades out over its last few units, no edge (made once a size) */
+function softPanel(w, h){ const c = canvasOf(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), F = 9;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const d = Math.min(x + .5, w - x - .5, y + .5, h - y - .5), t = Math.min(1, d/F), a = .32*t*t*(3 - 2*t), i = (y*w + x)*4;
+    im.data[i] = 12; im.data[i + 1] = 10; im.data[i + 2] = 22; im.data[i + 3] = Math.round(a*255); }
+  g.putImageData(im, 0, 0); return c; }
 export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   const S = START; buildStep(); const sc = S.sc;
   S.t += S.still ? 0 : dt; if (S.prev) S.cross = Math.min(1, S.cross + dt/START_TUNE.cross); if (S.cross >= 1) S.prev = null;
@@ -119,14 +124,15 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   S.last = now; S.key = key; const c0 = performance.now();      // (what a frame costs: while the game loads, the start page takes at most about a thirteenth of the time)
   const L = layout(dev, ug.canvas.width, ug.canvas.height, safeTop, bottom), {k} = L;
   ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, dev.W, dev.H);
-  const drift = S.still ? 0 : Math.sin(S.t*2*Math.PI/START_TUNE.drift)*START_TUNE.driftPx;
-  // the layers are laid together on one small canvas at a few screen pixels an art pixel (m, a divisor of k, so the drift
-  // moves by a third or half of an art pixel), then that is put on the screen in one go: a full-screen draw a frame, not ten
+  // the layers are laid together on one small canvas at a few screen pixels an art pixel (m, a divisor of k), then that is
+  // put on the screen in one go: a full-screen draw a frame, not ten. Nothing solid ever moves (the user, 3 Nov: "why does
+  // the ground shift"): the land, buildings, trees, roads and banks stand perfectly still; only what truly moves is drawn
+  // moving, in the scenes' live layers (clouds, mist, smoke, water's shimmer, birds, flags, the coach, firelight)
   const m = [3, 2, 1].find(d => k % d === 0), CW = SW*m, CH = SH*m;
   if (!COMP.c || COMP.c.width !== CW || COMP.c.height !== CH){ COMP.c = canvasOf(CW, CH); COMP.g = COMP.c.getContext('2d'); COMP.g.imageSmoothingEnabled = false; }
   const cg = COMP.g;
   const paintScene = (scene, a) => { cg.globalAlpha = a;
-    scene.layers.forEach((Ly, i) => { const dx = Math.round(drift*Ly.par*m);
+    scene.layers.forEach((Ly, i) => { const dx = 0;
       if (Ly.c) cg.drawImage(Ly.c, dx, 0, CW, CH);
       if (Ly.live){ const c = scene.canv[i], g = c.getContext('2d'); g.clearRect(0, 0, SW, SH); g.imageSmoothingEnabled = false; scene.live(Ly.live, g, S.t + 2, Math.min(.05, dt), S.still, START.info); cg.drawImage(c, dx, 0, CW, CH); } });
     cg.globalAlpha = 1; };
@@ -140,9 +146,13 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   const style = sc ? sc.title : TITLE_OF[S.pend ? S.pend.want : 'dawn'] || 'forge', B = titleImage(S.t + (S.still ? 9 : 0), style, sc && sc.flick ? sc.flick(S.t) : 1, S.still);
   if (!TC.c || TC.c.width !== B.w){ TC.c = canvasOf(B.w, B.h); } TC.c.getContext('2d').putImageData(new ImageData(B.d, B.w, B.h), 0, 0);
   const tx = Math.round((L.vw - B.w)/2), ty = L.ty; ctx.drawImage(TC.c, tx*k, ty*k, B.w*k, B.h*k);
-  // a scrim under the card so its words read over any scene
-  const cy = L.card.top*dev.us, gr = ctx.createLinearGradient(0, cy - 60*dev.us, 0, dev.H); gr.addColorStop(0, 'rgba(7,6,10,0)'); gr.addColorStop(.4, 'rgba(7,6,10,.66)'); gr.addColorStop(1, 'rgba(7,6,10,.94)');
-  ctx.fillStyle = gr; ctx.fillRect(0, cy - 60*dev.us, dev.W, dev.H - cy + 60*dev.us);
+  // the card's words read over the scene by a soft local scrim, never a black band (the user, 3 Nov: "the bottom also has
+  // that black bar, it should be flushed and fill the entire screen"): a gentle shade that never passes half, and a soft
+  // panel behind the words alone; the scene shows through both to the screen's very foot
+  const cy = L.card.top*dev.us, gr = ctx.createLinearGradient(0, cy - 50*dev.us, 0, dev.H); gr.addColorStop(0, 'rgba(10,8,18,0)'); gr.addColorStop(.35, 'rgba(10,8,18,.34)'); gr.addColorStop(1, 'rgba(10,8,18,.46)');
+  ctx.fillStyle = gr; ctx.fillRect(0, cy - 50*dev.us, dev.W, dev.H - cy + 50*dev.us);
+  { const u = dev.us, pw = Math.round(dev.W/u - 2*(L.card.M - 10)), ph = L.card.h + 22; if (!PANEL.c || PANEL.c.width !== pw || PANEL.c.height !== ph) PANEL.c = softPanel(pw, ph);
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(PANEL.c, (L.card.M - 10)*u, cy - 10*u, pw*u, ph*u); ctx.restore(); }
   // the card and the words, on the UI canvas
   const A = globalThis.__IQ_AUDIT; if (A){ A.texts.length = 0; A.boxes.length = 0; if (A.fills) A.fills.length = 0; if (A.under) A.under.length = 0; }
   ug.clearRect(0, 0, ug.canvas.width, ug.canvas.height); S.hits = [];
@@ -193,7 +203,7 @@ function endStart(){ const info = START.info; if (info && !START.test) setTimeou
   if (globalThis.__IQ_BOOT) globalThis.__IQ_BOOT.game = performance.now(); }
 /* the plain sky drawn while a scene is built, and the title's style, by backdrop */
 const SKY = {dawn: ['#12122e', '#3a2a58', '#b85c66', '#f0a46c', '#5a6a40', '#2a3424'], night: ['#120c10', '#1e1418', '#2a1a16', '#140c0c'], lair: ['#0c0c14', '#16141e', '#1a2a2c', '#0a0a10'], road: ['#1e2a58', '#6a88b0', '#dcd8cc', '#6a9a50', '#3a5a30']};
-const TITLE_OF = {dawn: 'forge', night: 'fire', lair: 'rune', road: 'steel'};
+const TITLE_OF = {dawn: 'forge', night: 'forge', lair: 'forge', road: 'forge'};      // (one gold title on every backdrop, the user, 3 Nov)
 /* after the game is in: every backdrop this save could call for, built in the browser's idle time and kept, so the next
    launch paints whichever it is at once (none is built while the game is busy: a few milliseconds of idle at a time) */
 export function warmScenes(info){

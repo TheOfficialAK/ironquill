@@ -61,6 +61,7 @@ export function* buildNight(info){
   // the lights: the hearth (it breathes live), the candles, the sconces, a caster's stone
   S.light(HX, 32, 9, [760, 420, 180], 84, {size: 3}); for (const x of [-36, 28]) S.light(x, -30, 32.5, [170, 120, 70], 22, {size: .5});
   for (const x of [-34, 70]) S.light(x, 35, 68, [150, 96, 50], 40, {size: .8}); for (const x of [HX - 25, HX + 25]) S.light(x, 28, 42, [70, 50, 30], 16, {size: .4});
+  S.light(-40, -96, 30, [230, 140, 64], 78, {size: 3}); S.light(96, -100, 26, [150, 96, 52], 60, {size: 3});      // the hall's other fires behind us (a brazier, a sconce): the floor lit to the screen's foot (iq-m5-107)
   const G = render(S, cam, SW, SH, {amb: [26, 21, 30], soft: 3, bands: 12}); let r; while (!(r = G.next()).done) yield; const {B, ID} = r.value;
   const GF = render(S, cam, SW, SH, {amb: [26, 21, 30], soft: 3, bands: 12, only: FRONT}); while (!(r = GF.next()).done) yield; const front = r.value.B;
   // the smoke under the rafters
@@ -74,8 +75,8 @@ export const NIGHT_LAYERS = ['room', 'front'];
 const WORKS = ['talksit', 'sipsit', 'sit', 'talksit'];
 export function nightFrom(info, L, data){
   const embers = new Parts(70), flick = t => .78 + .22*(Math.sin(t*9.1)*.4 + Math.sin(t*14.3 + 1)*.3 + vnoise(t*6, 0, 4)*.6);
-  return {id: 'night', title: 'fire', tag: '#d8b498', band: [60, 214], flick, parts: {L, data},
-    layers: [{c: L.room, par: .3, live: 'room'}, {c: null, par: .3, live: 'heroes'}, {c: L.front, par: .3, live: 'front'}],
+  return {id: 'night', title: 'forge', tag: '#d8b498', band: [60, 214], flick, parts: {L, data},
+    layers: [{c: L.room, live: 'room'}, {c: null, live: 'heroes'}, {c: L.front, live: 'front'}],
     live(which, g, t, dt, still, now){ const f = still ? 1 : flick(t), [fx, fy] = data.fire, I = now || info;
       if (which === 'heroes'){ const C = (I.company || []).slice(0, 4);
         C.forEach((m, i) => { const p = data.heroes[i]; if (!p || !m.layers) return; drawHero(g, {x: p[0], y: p[1], layers: m.layers, cls: m.cls, id: 'night' + i, work: WORKS[i], fc: p[0] < data.fire[0] ? 1 : -1, sc: 1, seat: true, ground: false}, t + i*1.3,
@@ -124,8 +125,8 @@ export function* buildLair(info){
   for (const x of [-64, 40]) S.light(x, 24, 40, [380, 200, 90], 52, {size: 2.4}); S.light(tx, 35, 46, [200, 120, 60], 30, {size: 1});
   S.light(0, 42, 50, [70, 210, 200], 70, {size: 6});
   const G = render(S, cam, SW, SH, {amb: [16, 16, 24], soft: 3, bands: 12}); let r; while (!(r = G.next()).done) yield; const {B, ID} = r.value;
-  // the dark beyond the lights: the cliff falls away into the night towards the edges
-  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++){ const v = Math.hypot((x - 72)/86, (y - 175)/140); if (v > .7) B.tint(x, y, [8, 8, 14], Math.min(.75, (v - .7)*1.6)); }
+  // the dark beyond the lights: the cliff falls away into the night towards the sides and up
+  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++){ const v = Math.hypot((x - 72)/86, (y > 175 ? (y - 175)*.4 : y - 175)/140); if (v > .7) B.tint(x, y, [8, 8, 14], Math.min(.75, (v - .7)*1.6)); }      // (the steps and flagstones carry on lit to the screen's foot, iq-m5-107)
   yield;
   const data = {runes: RUNES.map(([x, z]) => cam.P(x, 42, z)), braziers: [-64, 40].map(x => cam.P(x, 24, 35)), torch: cam.P(tx, 36.5, 44), seam: [cam.P(0, 48, 12), cam.P(0, 48, 98)], door: cam.P(0, 48, 50), heroes: xs.slice(0, C.length).map(x => cam.P(x, 42, 12))};
   return lairFrom(info, {rock: toCanvas(B)}, data);
@@ -135,8 +136,8 @@ const RUNE = ['###|#..|##.|#..', '#.#|.#.|#.#|#.#', '###|.#.|.#.|###', '#..|##.|
 export function lairFrom(info, L, data){
   const pulse = t => { const k = (t % 6)/6; return k > .78 ? Math.sin((k - .78)/.22*Math.PI) : 0; };
   const mistA = mistStrip(260, 40, 51, '#9ad8d0'), mistB = mistStrip(260, 30, 63, '#c8e8e4'), sparks = new Parts(40), motes = new Parts(40);
-  return {id: 'lair', title: 'rune', tag: '#a8e0d8', band: [80, 226], parts: {L, data},
-    layers: [{c: L.rock, par: .3, live: 'door'}, {c: null, par: .3, live: 'heroes'}, {c: null, par: 1, live: 'mist'}],
+  return {id: 'lair', title: 'forge', tag: '#a8e0d8', band: [80, 226], parts: {L, data},
+    layers: [{c: L.rock, live: 'door'}, {c: null, live: 'heroes'}, {c: null, live: 'mist'}],
     live(which, g, t, dt, still, now){ const P = still ? .5 : pulse(t), I = now || info;
       if (which === 'heroes'){ const C = (I.company || []).slice(0, 4);
         C.forEach((m, i) => { const p = data.heroes[i]; if (!p || !m.layers) return; const br = data.braziers[p[0] < 72 ? 0 : 1];

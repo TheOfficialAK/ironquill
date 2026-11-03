@@ -12,7 +12,8 @@
        shadow darkens every foot;
      - aerial perspective: five layers (sky; far ridges; the hills and their woods; the rise, the Quarter and the river;
        the near fields and the framing trees), each further one paler and bluer into the morning air, with a band of
-       haze between them, drifting at their own rates for parallax;
+       haze between them; nothing solid ever moves (the user, 3 Nov: "why does the ground shift"), only the clouds,
+       mist, smoke, the water's shimmer, birds, flags and fire;
      - nothing is outlined against the sky: edges facing the sun catch its rim light instead; the river below mirrors
        what stands above it, rippling; windows and the gate lanterns throw soft pools of light.
    The guild's own banner (design and colours, view/bannerart.js toneAt, sim/heraldry.js) flies from the tower or the
@@ -29,8 +30,11 @@ const unit = v => { const n = Math.hypot(...v); return v.map(q => q/n); };
 let LS = unit([-.8, .15, .55]);                            // towards the low sun, left of the scene and a little beyond it (the long shadows come towards us)
 let SUN = [255, 196, 140], SKYC = [104, 92, 156], AIR = [236, 178, 150], AIR_FAR = [212, 160, 170], AMB = .26;
 export const DAWN_WORLD = {OX: 80, OY: 178, ZS: 1.2, LS: [-.8, .15, .55], SUN: [255, 196, 140], SKYC: [104, 92, 156], AIR: [236, 178, 150], AIR_FAR: [212, 160, 170], AMB: .26};
-export function setWorld(W){ ({OX, OY, ZS} = W); LS = unit(W.LS); ({SUN, SKYC, AIR, AIR_FAR, AMB} = W); }
-export const world = () => ({OX, OY, ZS, LS, SUN, SKYC, AIR, AIR_FAR, AMB});
+/* D, the Company on the road (iq-m5-103; the user, 3 Nov: "it looks kinda plain"): the same estate by day, a higher sun from the left */
+export const DAY_WORLD = {OX: 80, OY: 178, ZS: 1.2, LS: [-.62, .26, .74], SUN: [255, 242, 216], SKYC: [104, 128, 186], AIR: [200, 216, 236], AIR_FAR: [180, 200, 230], AMB: .34, day: true};
+let DAY = false;
+export function setWorld(W){ ({OX, OY, ZS} = W); LS = unit(W.LS); ({SUN, SKYC, AIR, AIR_FAR, AMB} = W); DAY = !!W.day; }
+export const world = () => ({OX, OY, ZS, LS, SUN, SKYC, AIR, AIR_FAR, AMB, day: DAY});
 const lam = n => Math.max(0, n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2]);
 
 /* ---- the land: height at a world point. A plateau for the Quarter, the slope to the river, fields beyond, hills behind */
@@ -146,6 +150,7 @@ export function building(B, ID, b, SH, k){
   const openAt = (list, u, v) => list && list.find(([wu, wv, ww, wh, kind]) => u >= wu && u < wu + ww && v >= wv && v < wv + wh + (kind === 'arch' ? .9 : 0) && !(kind === 'arch' && v >= wv + wh - .1 && Math.abs(u - wu - ww/2) > ww/2 - .6));
   const windowCol = (w, u, v, l) => { const [wu, wv, ww, wh, kind] = w, iu = u - wu, iv = v - wv;
     if (iu < 1) return mix(lit('stone', l*.5, 2), SKYC, .2);      // the reveal: the jamb's shadow on the sill side
+    if (DAY && b.lit){ if (iv > wh - 1.2 && iu < 2) return mix(hex('#c8daf0'), SKYC, .2); const m = kind !== 'slit' && (Math.abs(iu - ww/2) < .55 || Math.abs(iv - wh*.55) < .5); return hex(m ? '#4a4048' : iv > wh*.55 ? '#5a6a8a' : '#3a4462'); }      // by day: glass catching the sky, the leading dark
     if (b.lit && !(k % 3 === 2 && wu > 8)){ const m = kind !== 'slit' && (Math.abs(iu - ww/2) < .55 || Math.abs(iv - wh*.55) < .5); return hex(m ? '#3a2a30' : iv > wh*.6 ? '#ffd27a' : '#f4a04a'); }
     return iv > wh - 1.5 ? hex('#4a4466') : hex('#262236'); };
   // the inside of a roofless hall first: the back wall's inner face and the east wall's, lit through the open roof
@@ -160,7 +165,7 @@ export function building(B, ID, b, SH, k){
     return stone(u, v, l, seed, {worn: !!b.ruin || !b.lit, moss: !b.lit}); });
   // the gable end above the west wall
   if (b.roof) face(B, ID, k, [x0, y1, h], [0, -1, 0], [0, 0, 1], dy, b.roof.rise, (u, v, w) => { const t = b.roof.rise*(1 - Math.abs(u - dy/2)/(dy/2)); if (v > t + .2) return null;
-    const gw = b.gableWin && Math.hypot(u - dy/2, v - b.roof.rise*.38) < 1.4; if (gw) return hex(b.lit ? '#ffd27a' : '#2a2638');
+    const gw = b.gableWin && Math.hypot(u - dy/2, v - b.roof.rise*.38) < 1.4; if (gw) return hex(b.lit && !DAY ? '#ffd27a' : '#2a2638');
     return stone(u, v + h, lightAt([-1, 0, 0], SH(...w)), seed); });
   face(B, ID, k, [x0, y0, 0], [1, 0, 0], [0, 0, 1], wx, h, (u, v, w) => {
     let t = h; if (b.ruin){ t = cornerTop(u, wx, 1, top(u, wx, 2)); if (v > t) return null; }
@@ -214,6 +219,29 @@ function sky(B){
   const sx = 24, sy = 84; for (let y = 40; y < 136; y++) for (let x = 0; x < SW; x++){ const d = Math.hypot((x - sx)/1.6, y - sy); const v = Math.max(0, 1 - d/64); if (v > 0){ const q = Math.floor(v*v*10 + bayer(x, y))/10; B.add(x, y, [90, 60, 30], q); } }
   for (let y = sy - 9; y <= sy + 9; y++) for (let x = sx - 9; x <= sx + 9; x++){ const d = Math.hypot(x + .5 - sx, y + .5 - sy); if (d < 7.6) B.set(x, y, hex(d > 6.4 ? '#fff0c4' : '#fffbe8')); }
 }
+/* the day's sky (D): deep blue overhead to pale at the hills, the sun high on the left in its glow */
+function daySky(B){
+  { const K = ['#1c2c60', '#26407c', '#33548e', '#46689e', '#5e80b2', '#7a98c2', '#98b0d0', '#b8c8da', '#d2dce2'], C = [];
+    for (let i = 0; i < K.length - 1; i++) for (let j = 0; j < 3; j++){ const c = mix(hex(K[i]), hex(K[i + 1]), j/3); C.push('#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')); } C.push(K[K.length - 1]); skyBands(B, 0, 124, C); }
+  const sx = 20, sy = 30; for (let y = 0; y < 110; y++) for (let x = 0; x < SW; x++){ const d = Math.hypot((x - sx)/1.3, y - sy), v = Math.max(0, 1 - d/58); if (v > 0) B.add(x, y, [60, 56, 40], Math.floor(v*v*10 + bayer(x, y))/10); }
+  for (let y = sy - 8; y <= sy + 8; y++) for (let x = sx - 8; x <= sx + 8; x++){ const d = Math.hypot(x + .5 - sx, y + .5 - sy); if (d < 5.8) B.set(x, y, hex(d > 4.8 ? '#fff4d4' : '#fffdf2')); } }
+/* a snowy range by day (D), as a pixel artist draws one: each peak two faces, the one towards the sun lit and the far one
+   in shade, spurs and gullies running down from the crest in stripes of light and shade, snow from the crest down along
+   the ridges with a ragged line, rock below in warm greys, everything paled into the air by its distance */
+const MROCK = ['#c2b6aa', '#9e928c', '#7a727a', '#5c5a6c', '#44465c'];
+function range(B, peaks, base, snowF, air, seed){
+  for (let x = 0; x < SW; x++){
+    let top = 1e9, k = 0; peaks.forEach(([px, py, sl], i) => { const t = py + Math.abs(x - px)*sl*(1 + .3*(fbm(x*.06, i, seed, 2) - .5)) + 2.4*(vnoise(x*.32, i, seed + 1) - .5); if (t < top){ top = t; k = i; } });
+    top = Math.round(top); const [px, py] = peaks[k], side = x < px ? -1 : 1, H = base - py;
+    for (let y = Math.max(0, top); y < base + 24; y++){
+      const rel = y - py, a = (x - px)/Math.max(3, rel), u = a*1.5 + 1.1*fbm(x*.045, y*.035, seed + 2 + k, 3) + k*.37, f = u - Math.floor(u);
+      let l = side < 0 ? (f < .13 ? .5 : f < .2 ? .64 : .84) : (f < .16 ? .66 : f < .22 ? .52 : .4);      // the sunward face lit, cut by gullies; the far face in shade, its spurs catching the light
+      if (rel > 2 && Math.abs(x - px) < 1.2) l = side < 0 ? .7 : .48;
+      if (y === top && side < 0) l = 1;
+      const snowy = rel < H*snowF + 7*(fbm(x*.13, 3, seed + 4, 2) - .5) + 6*Math.sin(Math.PI*f)*(side < 0 ? 1 : .6);
+      let c = snowy ? rc('snow', l > .9 ? 0 : l > .7 ? 1 : l > .5 ? 2 : l > .3 ? 3 : 4) : hex(MROCK[l > .9 ? 0 : l > .7 ? 1 : l > .5 ? 2 : l > .3 ? 3 : 4]);
+      if (!snowy && hash(x, y, seed) < .06) c = mix(c, [60, 70, 60], .25);      // the odd scrub on the rock
+      c = mix(c, AIR_FAR, air + Math.max(0, rel/H)*.18); B.set(x, y, c); } } }
 /* a far ridge in the morning air: its crest lit towards the sun, everything else close to the sky behind it */
 function ridge(B, base, amp, sc, seed, col, litc, air, a){
   for (let x = 0; x < SW; x++){ const top = Math.round(base - amp*fbm(x*sc, seed, 4) + 3*Math.sin(x*.03 + seed));
@@ -224,21 +252,23 @@ function ridge(B, base, amp, sc, seed, col, litc, air, a){
 
 /* ---- the scene ---- */
 /* built a step at a time (the start page runs a few milliseconds of it a frame, so the screen never stalls) */
-export function* buildDawn(info){
-  setWorld(DAWN_WORLD);
+export function* buildDawn(info, W = DAWN_WORLD){      // (D builds the same estate by day: view/startroad.js)
+  setWorld(W);
   const stage = Math.max(0, Math.min(3, info.stage | 0)), design = info.design || {div: 'plain', em: 'quill'}, cols = info.cols || ['#1e2a5a', '#e8b04a'];
   const S = quarterOf(stage), V = volumes(S), SHM = shadowMap(V); yield;
   // terrain shadows too: the land's own relief (cheap: only the sun's slope, the solids are in the map)
   const SHt = (x, y, z) => SHM(x, y, z);
   const L = {};
   // 0 the sky
-  { const B = new Buf(SW, SH); sky(B); L.sky = B.canvas(); } yield;
+  { const B = new Buf(SW, SH); if (DAY) daySky(B); else sky(B); L.sky = B.canvas(); } yield;
   // 1 the far ridges, deep in the air
-  { const B = new Buf(SW, SH); ridge(B, 96, 20, .03, 4, '#7a5a84', '#e8a090', AIR_FAR, .42); ridge(B, 104, 13, .055, 9, '#5e4a74', '#d89088', AIR_FAR, .3);
+  { const B = new Buf(SW, SH);
+    if (DAY){ range(B, [[12, 54, .78], [58, 44, .7], [104, 56, .82], [140, 48, .72]], 100, .42, .42, 3); range(B, [[-14, 74, .62], [34, 70, .58], [84, 76, .66], [130, 69, .6]], 106, .2, .24, 7); }
+    else { ridge(B, 96, 20, .03, 4, '#7a5a84', '#e8a090', AIR_FAR, .42); ridge(B, 104, 13, .055, 9, '#5e4a74', '#d89088', AIR_FAR, .3); }
     // a band of haze over their feet
     for (let y = 92; y < 122; y++){ const a = Math.sin(Math.PI*(y - 92)/30)*.5; for (let x = 0; x < SW; x++) if (a*(.8 + .4*vnoise(x*.05, y*.2, 6)) > bayer(x, y)*.6) B.set(x, y, AIR, .28*a + .1); }
     L.far = B.canvas(); } yield;
-  // 2..4 the land in three depths, each drawn whole down to the layer in front (so the drift never opens a gap)
+  // 2..4 the land in three depths, each drawn whole down to the layer in front 
   const water = [];      // the river's pixels, for the reflection
   const terrain = (y0, y1, st) => { const B = new Buf(SW, SH), yb = new Float32Array(SW).fill(SH);
     for (let sx = 0; sx < SW; sx++){
@@ -247,13 +277,13 @@ export function* buildDawn(info){
         if (wet) z = WATER;
         const sy = OY - ZS*(z + .5*y); if (sy >= yb[sx]) continue; const top = Math.max(0, Math.floor(sy)), bot = Math.min(SH, Math.ceil(yb[sx])); yb[sx] = sy; if (top >= bot) continue;
         let c;
-        if (wet){ c = [70, 60, 96]; const bank = Math.round(OY - ZS*(WATER + .5*(ry + RW(x)))) - 1; for (let py = top; py < bot; py++) water.push([sx, py, bank]); }
+        if (wet){ c = DAY ? [96, 124, 166] : [70, 60, 96]; const bank = Math.round(OY - ZS*(WATER + .5*(ry + RW(x)))) - 1; for (let py = top; py < bot; py++) water.push([sx, py, bank]); }
         else { // the slope's normal from the field just beyond it; the sun's shadow only where something stands to cast it
           const e = .7, zx = land(x + e, y) - z, zy = land(x, y + e) - z, n = norm([-zx/e, -zy/e, 1]);
           const sh = x > -64 && x < 120 && y > -40 && y < 70 ? SHt(x, y, z + .3) : 0, rd = Math.abs(x - roadX(y)) < 6 ? roadDist(x, y) : 99;
           c = groundCol(x, y, z, n, sh, rd, stage, sx, top); }
         // aerial perspective: the further, the more of the morning air
-        const far = Math.max(0, Math.min(1, (y + 40)/190)); c = mix(c, y > 70 ? AIR_FAR : AIR, far*far*.62 + .03);
+        const far = Math.max(0, Math.min(1, (y + 40)/190)); c = mix(c, y > 70 ? AIR_FAR : AIR, far*far*(DAY ? .44 : .62) + .03);
         for (let py = top; py < bot; py++) B.set(sx, py, c); } }
     return B; };
   const hills = terrain(54, 128, 1); yield; const main = terrain(-74, 66, .5); yield; const near = terrain(-230, -60, .75); yield;
@@ -264,7 +294,7 @@ export function* buildDawn(info){
     for (let i = 0; i < 26; i++){ const x = -90 + hs()*190, y = -6 - hs()*26, z = land(x, y); if (roadDist(x, y) < 4) continue; const [sx, sy] = P(x, y, z), r = 1 + hs()*1.4, rock = hs() < .25;
       for (let dx = -r; dx <= r + 1.5; dx += .5) main.set(sx + dx + 1, sy + .5, SHADOW, .22);
       const M = Mask.win(sx - r - 2, sy - r*1.6, sx + r + 2, sy + 1).ell(sx, sy - r*.6, r + .4, r*.8); paint(hB, M, (xx, yy, d, e) => rock ? rc('stone', e > 0 ? 1 : xx < sx ? 2 : 3) : rc('leaf', e > 0 ? 1 : xx < sx ? 2 : 3)); }
-    rimLight(hB, [255, 210, 150], .3, -1, 0); blend(main, hB); } yield;
+    rimLight(hB, DAY ? [255, 244, 216] : [255, 210, 150], .3, -1, 0); blend(main, hB); } yield;
   // the woods on the hills and along the river, hazed by their distance
   const woods = stream(71), wB = new Buf(SW, SH), wl = [];
   for (let i = 0; i < 90; i++){ const x = -120 + woods()*250, y = 70 + woods()*56, r = 1.8 + woods()*2.2, pn = woods() < .4; if (fbm(x*.03, y*.03, 21, 2) < .42) continue; wl.push([x, y, r, pn, i]); }
@@ -290,16 +320,16 @@ export function* buildDawn(info){
     if (b.bridge){ bridgeOf(Q, ID, b, SHM, k); continue; }
     building(Q, ID, b, SHM, k);
     if (b.smokeAt) smoke.push({at: b.smokeAt, k: b.chim && b.chim.smoke ? 1.6 : 1});
-    if (b.lit && b.win) for (const [wu, wv, ww] of b.win) lamps.push(P(b.x0 + wu + ww/2, b.y0 - 2, 0));
+    if (b.lit && b.win && !DAY) for (const [wu, wv, ww] of b.win) lamps.push(P(b.x0 + wu + ww/2, b.y0 - 2, 0));
     if (b.forge) fires.push(P(b.x0 + b.door[0] + 2, b.y0 - .5, 1));
     if (b.id === 'tower' && b.crown) flags.push({x: P(b.x0 + 5, b.y0 + 5, b.h + (b.spire ? 14 : 2))[0], y: P(b.x0 + 5, b.y0 + 5, b.h + (b.spire ? 14 : 2))[1] - 16, w: 15, h: 10, pole: 16, big: true});
     if (b.id === 'hall' && b.roof && stage < 2){ const [fx, fy] = P(b.x0 - 1, (b.y0 + b.y1)/2, b.h + b.roof.rise); flags.push({x: fx, y: fy - 12, w: 11, h: 8, pole: 12}); }
     if (stage >= 3 && b.roof && b.id !== 'hall'){ const [fx, fy] = P(b.x0, (b.y0 + b.y1)/2, b.h + b.roof.rise); flags.push({x: fx, y: fy - 7, w: 5, h: 4, pole: 7}); }
     if (stage >= 3 && (b.id === 'gateW' || b.id === 'gateE')){ const [fx, fy] = P(b.x0 + 4, b.y0 + 4, b.h + 2); flags.push({x: fx, y: fy - 8, w: 6, h: 4, pole: 8}); }
   }
-  if (stage >= 1) lamps.push(P(-6, -1.5, 6), P(6, -1.5, 6));
+  if (stage >= 1 && !DAY) lamps.push(P(-6, -1.5, 6), P(6, -1.5, 6));
   // the sun's rim on every edge that faces it, and a second, fainter pixel on the bigger shapes: no outlines on the sky
-  yield; rimLight(Q, [255, 214, 160], .38, -1, 0, .1); rimLight(Q, [255, 226, 180], .22, 0, -1);
+  yield; rimLight(Q, DAY ? [255, 246, 222] : [255, 214, 160], DAY ? .3 : .38, -1, 0, .1); rimLight(Q, DAY ? [255, 248, 230] : [255, 226, 180], .22, 0, -1);
   // seams: where a nearer solid stands in front of another, the far one darkens a pixel beside it (one-sided)
   const rank = new Int16Array(S.length); order.forEach((o, i) => { rank[o.k] = i; });
   for (let y = 1; y < SH - 1; y++) for (let x = 1; x < SW - 1; x++){ const i = y*SW + x, a = ID[i]; if (a < 0) continue; const r = ID[i + 1]; if (r >= 0 && r !== a && rank[r] < rank[a]) Q.tint(x + 1, y, SHADOW, .35); }
@@ -309,12 +339,83 @@ export function* buildDawn(info){
   L.hills = hills.canvas(); L.main = main.canvas();
   // the near fields' framing trees: big, dark against the light, crisp (no haze), at the edges of the frame
   const nT = new Buf(SW, SH); for (const [px, y, r] of [[18, -120, 11], [6, -96, 9], [132, -118, 12], [128, -92, 8], [140, -160, 13], [2, -150, 12]].sort((p, q) => q[1] - p[1])){      // placed by where they stand on the screen: the frame's edges
-    const x = (px - OX)/ZS + .42*y, z = land(x, y), [sx, sy] = P(x, y, z); bigTree(nT, sx, sy, r, px + y, true); }
+    const x = (px - OX)/ZS + .42*y, z = land(x, y), [sx, sy] = P(x, y, z); if (DAY) for (let dx = -r*.6; dx <= r*1.4; dx += .5) for (const dd of [0, 1]) near.set(sx + dx, sy + dd, SHADOW, dd ? .1 : .25); bigTree(nT, sx, sy, r, px + y, !DAY); }
   blend(near, nT); L.near = near.canvas();
   // the reflection's source: everything above the river, flattened once
-  return fromParts(info, L, {water, flags, smoke, lamps, fires});
+  return fromParts(info, L, {water, flags, smoke, lamps, fires, day: DAY, coach: DAY ? coachPath() : null});
 }
 export const DAWN_LAYERS = ['sky', 'far', 'hills', 'main', 'near'];
+/* ---- D's coach (iq-m5-103): the Company's coach coming out of the gate and down the road over the bridge, as small
+   solids in the scene's own camera and sun, its shadow on the road. The road's points and the camera are kept as plain
+   numbers (the start page caches them), so it is drawn the same whichever scene was built last */
+function coachPath(){
+  const o = P(0, 0, 0), ex = P(1, 0, 0), ey = P(0, 1, 0), ez = P(0, 0, 1), pts = [], ry = RIVER(-20), w = RW(-20);
+  for (let y = -1.5; y >= -78; y -= .5){ const x = roadX(y), onBridge = x > -25 && x < -15 && y > ry - w - 2 && y < ry + w + 2; pts.push([x, y, onBridge ? WATER + 2.5 : land(x, y)]); }
+  return {pts, cam: [o, [ex[0] - o[0], ex[1] - o[1]], [ey[0] - o[0], ey[1] - o[1]], [ez[0] - o[0], ez[1] - o[1]]], LS, AMB, SUN, SKYC}; }
+export const COACH = {speed: 2.6, cycle: 34, fade: 1.6, size: 1.45};      // world units a second along the road; the loop's length in seconds (it goes out of sight behind the rise, then comes out of the gate again)
+function drawCoach(g, C, pos, t, cols, alpha){
+  const pts = C.pts, n = pts.length, step = .5, i0 = Math.min(n - 2, Math.floor(pos/step)), fr = pos/step - i0, at = k => pts[Math.max(0, Math.min(n - 1, k))];
+  const p = [0, 1, 2].map(j => at(i0)[j] + (at(i0 + 1)[j] - at(i0)[j])*fr), a = at(i0 - 6), b = at(i0 + 6), fl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, f = [(b[0] - a[0])/fl, (b[1] - a[1])/fl], sd = [f[1], -f[0]];      // forward, and the side towards the viewer (west)
+  const [o, ex, ey, ez] = C.cam, pr = (x, y, z) => [o[0] + ex[0]*x + ey[0]*y + ez[0]*z, o[1] + ex[1]*x + ey[1]*y + ez[1]*z];
+  const r1 = [ex[0], ey[0], ez[0]], r2 = [ex[1], ey[1], ez[1]]; let V = [r1[1]*r2[2] - r1[2]*r2[1], r1[2]*r2[0] - r1[0]*r2[2], r1[0]*r2[1] - r1[1]*r2[0]]; if (V[2] < 0) V = V.map(q => -q);      // towards the viewer
+  const L = C.LS, lightOf = nn => C.AMB + (1 - C.AMB)*Math.max(0, nn[0]*L[0] + nn[1]*L[1] + nn[2]*L[2]);
+  const K = COACH.size, W = (fo, so, z) => [p[0] + (f[0]*fo + sd[0]*so)*K, p[1] + (f[1]*fo + sd[1]*so)*K, p[2] + z*K];      // a local point (forward, side, up) in the world
+  g.globalAlpha = alpha;
+  // a face: origin, along U (ul), along V (vl) in local units, shade(u, v, light) -> colour or null; pixels whose centres fall inside
+  const quad = (O, U, Vv, ul, vl, nn, shade) => { if (nn[0]*V[0] + nn[1]*V[1] + nn[2]*V[2] <= 0) return;
+    const w0 = W(...O), wu = W(O[0] + U[0], O[1] + U[1], O[2] + U[2]), wv = W(O[0] + Vv[0], O[1] + Vv[1], O[2] + Vv[2]), p0 = pr(...w0), pu = pr(...wu), pv = pr(...wv);
+    const ax = pu[0] - p0[0], ay = pu[1] - p0[1], bx = pv[0] - p0[0], by = pv[1] - p0[1], det = ax*by - ay*bx; if (Math.abs(det) < 1e-6) return;
+    const cs = [[0, 0], [ul, 0], [ul, vl], [0, vl]].map(([u, v]) => [p0[0] + ax*u + bx*v, p0[1] + ay*u + by*v]), l = lightOf(nn);
+    for (let sy = Math.floor(Math.min(...cs.map(c => c[1]))); sy <= Math.ceil(Math.max(...cs.map(c => c[1]))); sy++) for (let sx = Math.floor(Math.min(...cs.map(c => c[0]))); sx <= Math.ceil(Math.max(...cs.map(c => c[0]))); sx++){
+      const dx = sx + .5 - p0[0], dy = sy + .5 - p0[1], u = (dx*by - dy*bx)/det, v = (ax*dy - ay*dx)/det; if (u < 0 || v < 0 || u >= ul || v >= vl) continue;
+      const c = shade(u, v, l); if (!c) continue; g.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; g.fillRect(sx, sy, 1, 1); } };
+  const nOf = (lf, ls, lz) => [f[0]*lf + sd[0]*ls, f[1]*lf + sd[1]*ls, lz];
+  // a box from (f0, s0, z0) to (f1, s1, z1): its six faces, each drawn only if it faces the viewer
+  const cuboid = (f0, f1, s0, s1, z0, z1, col) => {
+    quad([f0, s0, z1], [1, 0, 0], [0, 1, 0], f1 - f0, s1 - s0, [0, 0, 1], (u, v, l) => col('top', u, v, l));
+    quad([f0, s1, z0], [1, 0, 0], [0, 0, 1], f1 - f0, z1 - z0, nOf(0, 1, 0), (u, v, l) => col('side', u, v, l));
+    quad([f0, s0, z0], [1, 0, 0], [0, 0, 1], f1 - f0, z1 - z0, nOf(0, -1, 0), (u, v, l) => col('side', u, v, l));
+    quad([f1, s0, z0], [0, 1, 0], [0, 0, 1], s1 - s0, z1 - z0, nOf(1, 0, 0), (u, v, l) => col('front', u, v, l));
+    quad([f0, s0, z0], [0, 1, 0], [0, 0, 1], s1 - s0, z1 - z0, nOf(-1, 0, 0), (u, v, l) => col('back', u, v, l)); };
+  const tone = (ramp, l) => { const c = hex(ramp[l > .78 ? 0 : l > .45 ? 1 : 2]); return l > .5 ? mix(c, C.SUN, (l - .5)*.3) : mix(c, C.SKYC, (.5 - l)*.3); };
+  const body = clothRamp(cols[0]), trim = clothRamp(cols[1]), HORSE = ['#b8865a', '#8a5a36', '#5a3820'], DARK = [52, 40, 32];
+  // its shadow on the road: every box's corners laid along the sun to the ground
+  const sh = (h) => [-L[0]/L[2]*h, -L[1]/L[2]*h];
+  const shadowOf = (f0, f1, s0, s1, h) => { const P0 = []; for (const fo of [f0, f1]) for (const so of [s0, s1]) for (const z of [0, h]){ const w = W(fo, so, 0), d = sh(z*K); P0.push(pr(w[0] + d[0], w[1] + d[1], p[2])); }
+    P0.sort((A, B) => A[0] - B[0] || A[1] - B[1]); const cr = (O, A, B) => (A[0] - O[0])*(B[1] - O[1]) - (A[1] - O[1])*(B[0] - O[0]), lo = [], hi = [];
+    for (const q of P0){ while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); } for (const q of P0.slice().reverse()){ while (hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+    const H = lo.slice(0, -1).concat(hi.slice(0, -1)); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of H){ x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    g.fillStyle = 'rgb(26,18,44)'; const a0 = g.globalAlpha; g.globalAlpha = a0*.32;
+    for (let y = Math.floor(y0); y <= y1; y++) for (let x = Math.floor(x0); x <= x1; x++){ let inside = true; for (let k = 0; k < H.length; k++){ if (cr(H[k], H[(k + 1) % H.length], [x + .5, y + .5]) < 0){ inside = false; break; } } if (inside) g.fillRect(x, y, 1, 1); }
+    g.globalAlpha = a0; };
+  shadowOf(-4, 4, -2.2, 2.2, 7); shadowOf(5, 12.5, -1.8, 1.8, 5.5);
+  // the wheels: a disc in the side's plane, its spokes turning with the ground covered
+  const wheel = (fo, so, front) => { const r = 1.7, cz = 1.7, ang = pos/r;
+    quad([fo - r, so, cz - r], [1, 0, 0], [0, 0, 1], 2*r, 2*r, nOf(0, so > 0 ? 1 : -1, 0), (u, v) => { const du = u - r, dv = v - r, d = Math.hypot(du, dv); if (d > r) return null;
+      if (!front) return DARK; if (d > r - .55) return [92, 66, 44]; if (d < .5) return [150, 116, 70]; const an = Math.atan2(dv, du) - ang, sp = Math.abs(Math.sin(an*2)); return sp < .28 ? [120, 90, 58] : null; }); };
+  const near = sd[0]*V[0] + sd[1]*V[1] > 0 ? 1 : -1;
+  for (const fo of [-2.6, 2.6]) wheel(fo, -2.25*near, false);
+  // the body: the guild's colours, a trim along its foot, a window and the door on the side, the roof and its luggage, lamps, the driver
+  cuboid(-4, 4, -2.2, 2.2, 1.6, 7, (fc, u, v, l) => { if (fc === 'top') return tone(['#6a7084', '#4e5468', '#363a4c'], l);
+    if (v < .7) return tone(trim, l); if (v > 4.9) return tone(trim, l*.9);
+    if (fc === 'side' && v > 2.4 && v < 4.4 && ((u > 1.2 && u < 3.4) || (u > 4.6 && u < 6.8))) return v > 3.9 ? [216, 230, 244] : mix([110, 136, 172], C.SKYC, .2);
+    if (fc === 'side' && Math.abs(u - 4) < .35) return tone(body, l*.7);
+    if ((fc === 'front' || fc === 'back') && v > 2.6 && v < 4.4 && u > .9 && u < 3.5) return [96, 120, 156];
+    return tone(body, l); });
+  cuboid(-3, .6, -1.5, 1.5, 7, 8.2, (fc, u, v, l) => tone(['#c49a6a', '#8a643c', '#5a3e22'], l));
+  cuboid(2.6, 3.8, -.7, .7, 7, 8.8, (fc, u, v, l) => tone(body, l*.8)); quad([2.6, -.5, 8.8], [1, 0, 0], [0, 1, 0], 1.2, 1, [0, 0, 1], () => [232, 196, 160]);      // the driver, cloaked, on the box
+  for (const so of [-2.2, 2.2]){ const [lx, ly] = pr(...W(4.1, so, 6.4)); g.fillStyle = '#ffe28a'; g.fillRect(Math.round(lx), Math.round(ly), 1, 1); }
+  for (const fo of [-2.6, 2.6]) wheel(fo, 2.25*near, true);
+  // the horses ahead in their traces, legs going
+  for (const so of [-1.35, 1.35]){ const ph = pos*2.3 + (so > 0 ? 1.6 : 0);
+    for (const [lf, k] of [[5.6, 0], [10.4, 1]]){ const sw = Math.sin(ph + k*Math.PI)*.6; quad([lf + sw - .3, so*1.25, 0], [1, 0, 0], [0, 0, 1], .6, 3, nOf(0, so > 0 ? 1 : -1, 0), (u, v) => v < .6 ? [226, 214, 196] : [52, 34, 22]);
+      quad([lf + sw - .3, so, 0], [0, 1, 0], [0, 0, 1], .5, 3, nOf(1, 0, 0), (u, v) => v < .6 ? [226, 214, 196] : [52, 34, 22]); }      // legs going, white socks
+    cuboid(5, 11, so - .65, so + .65, 2.8, 5.4, (fc, u, v, l) => fc !== 'front' && Math.abs(u - 2.2) < .45 ? tone(['#e0b860', '#b08a3c', '#6e5424'], l) : tone(HORSE, l));      // its harness across the back
+    cuboid(10.6, 12.6, so - .45, so + .45, 4.6, 6.8, (fc, u, v, l) => fc === 'front' && Math.abs(u - .45) < .25 && v > .5 ? [236, 226, 210] : tone(HORSE, l*.95));      // its head, a white blaze
+    quad([11.2, so - .45, 6.8], [1, 0, 0], [0, 1, 0], 1.4, .9, [0, 0, 1], () => [52, 34, 22]); }      // its mane
+  cuboid(4, 5.2, -1.9, 1.9, 2.6, 3.0, (fc, u, v, l) => tone(['#8a643c', '#6c4c2c', '#46301a'], l));      // the shafts' bar
+  g.globalAlpha = 1; }
+
 /* the scene from its baked layers and the places of its live bits (from a bake, or the start page's cache) */
 export function makeDawn(info, cached){ if (cached) return fromParts(info, cached.L, cached.data); const G = buildDawn(info); let r; while (!(r = G.next()).done); return r.value; }
 export function fromParts(info, L, data){
@@ -323,13 +424,15 @@ export function fromParts(info, L, data){
   const flat = canvasOf(SW, SH), fg = flat.getContext('2d'); for (const k of ['sky', 'far', 'hills', 'main']) fg.drawImage(L[k], 0, 0);
   const src = fg.getImageData(0, 0, SW, SH).data;
   let wy0 = SH, wy1 = 0; for (const w of water){ wy0 = Math.min(wy0, w[1]); wy1 = Math.max(wy1, w[1] + 1); }
-  const clouds = [{c: cloudSprite(40, 13, 5, ['#fff0d8', '#f8c4a0', '#d08890', '#8a5c7c'], dawnCloud), x: 6, y: 36, v: .9}, {c: cloudSprite(30, 10, 8, ['#fff0d8', '#f8c4a0', '#d08890', '#8a5c7c'], dawnCloud), x: 86, y: 74, v: .6},
-    {c: cloudSprite(46, 14, 13, ['#fff0d8', '#f8c4a0', '#d08890', '#8a5c7c'], dawnCloud), x: 104, y: 22, v: 1.1}, {c: cloudSprite(22, 8, 17, ['#fff0d8', '#f8c4a0', '#d08890', '#8a5c7c'], dawnCloud), x: 44, y: 80, v: .45}];
-  const mist = mistStrip(260, 16, 41, '#f4d0c0', 1.6), smokeP = new Parts(90);
+  const day = !!data.day, CC = day ? ['#ffffff', '#eef2f8', '#cfd8e6', '#a2b0c8'] : ['#fff0d8', '#f8c4a0', '#d08890', '#8a5c7c'], lt = day ? dayCloud : dawnCloud;
+  const clouds = [{c: cloudSprite(40, 13, 5, CC, lt), x: 6, y: 36, v: .9}, {c: cloudSprite(30, 10, 8, CC, lt), x: 86, y: day ? 18 : 74, v: .6},
+    {c: cloudSprite(46, 14, 13, CC, lt), x: 104, y: day ? 6 : 22, v: 1.1}, {c: cloudSprite(22, 8, 17, CC, lt), x: 44, y: day ? 66 : 80, v: .45}];
+  const mist = mistStrip(260, 16, 41, day ? '#eef4fa' : '#f4d0c0', day ? 1.1 : 1.6), smokeP = new Parts(90);
+  const WR = day ? [176, 202, 232] : [236, 168, 150];      // what the water gives back of the sky
   const ripple = water.length && wy1 > wy0 ? new ImageData(SW, wy1 - wy0) : null;
   return {
-    id: 'dawn', title: 'forge', tag: '#e8c8b8', band: [96, 202], parts: {L, data},
-    layers: [{c: L.sky, par: 0, live: 'sky'}, {c: L.far, par: .1}, {c: L.hills, par: .25}, {c: L.main, par: .55, live: 'main'}, {c: L.near, par: 1}],
+    id: day ? 'road' : 'dawn', title: 'forge', tag: day ? '#d8e2f0' : '#e8c8b8', band: [96, 202], parts: {L, data},
+    layers: [{c: L.sky, live: 'sky'}, {c: L.far}, {c: L.hills}, {c: L.main, live: 'main'}, {c: L.near}],
     /* the live bits, drawn on the live canvas of their layer each frame */
     live(which, g, t, dt, still){
       if (which === 'sky'){
@@ -342,20 +445,23 @@ export function fromParts(info, L, data){
         for (const [sx, sy, bank] of water){ const off = still ? 0 : Math.round(Math.sin(sy*1.7 + t*1.8 + sx*.05)*.9), my = bank - (sy - bank) - 1, mx = Math.max(0, Math.min(SW - 1, sx + off));
           if (my < 0) continue; const si = (my*SW + mx)*4, di = ((sy - wy0)*SW + sx)*4; let r = src[si], gg = src[si + 1], bb = src[si + 2];
           const band = (sy + (still ? 0 : Math.floor(t*2))) % 3 === 0 ? .86 : .94, f = .5 - Math.min(.25, (sy - bank)*.03);      // at a low angle the water gives back the dawn sky more than the bank
-          r = (r*(1 - f) + 236*f)*band*.86 + 6; gg = (gg*(1 - f) + 168*f)*band*.84 + 8; bb = (bb*(1 - f) + 150*f)*band*.9 + 22;
+          r = (r*(1 - f) + WR[0]*f)*band*.86 + 6; gg = (gg*(1 - f) + WR[1]*f)*band*.84 + 8; bb = (bb*(1 - f) + WR[2]*f)*band*.9 + 22;
           if (sy === bank + 1) { r *= .7; gg *= .7; bb *= .75; }      // the bank's dark lip
           d[di] = r; d[di + 1] = gg; d[di + 2] = bb; d[di + 3] = 255; }
         g.putImageData(ripple, 0, wy0);
         for (let k = 0; k < 16; k++){ const w = water[Math.floor(hash(k, 1, 9)*water.length)]; if (!w) continue; const ph = Math.sin((still ? 1 : t)*3 + k*2.1); if (ph > .6){ dot(g, w[0], w[1], '#fff4d0', .8); if (ph > .88) dot(g, w[0] + 1, w[1], '#ffe8b0', .6); } } }
       // mist along the valley floor
-      g.globalAlpha = .5; const mx = (still ? 40 : t*1.6) % 260; g.drawImage(mist, -Math.round(mx), wy0 - 9); g.drawImage(mist, 260 - Math.round(mx), wy0 - 9); g.globalAlpha = 1;
+      g.globalAlpha = day ? .35 : .5; const mx = (still ? 40 : t*1.6) % 260; g.drawImage(mist, -Math.round(mx), wy0 - 9); g.drawImage(mist, 260 - Math.round(mx), wy0 - 9); g.globalAlpha = 1;
+      // D: the Company's coach out of the gate, down the road and over the bridge, behind the rise in front, then out again
+      if (data.coach){ const C = data.coach, len = (C.pts.length - 1)*.5, tt = still ? 9 : t % COACH.cycle, pos = tt*COACH.speed;
+        if (pos < len) drawCoach(g, C, pos, t, cols, Math.min(1, pos/(COACH.speed*COACH.fade))); }
       // light: windows, lanterns and fires make soft pools, the lanterns a warm flame
       for (const [x, y] of lamps) softLight(g, x, y, 5, '255,170,90', .22);
       for (const [x, y] of fires){ softLight(g, x, y - 1, 7, '255,140,60', .35 + (still ? 0 : .08*Math.sin(t*9 + x))); flame(g, x, y, 3, 4, still ? 2 : t, x | 0); }
       // smoke from the chimneys and the founders' fire, drifting east and lit on its sun side
       if (!still) for (const s of smoke) if (Math.random() < dt*3.5*s.k) smokeP.spawn({x: s.at[0] + .5, y: s.at[1], vx: .9 + Math.random()*.5, vy: -3 - Math.random(), life: 4 + Math.random()*2, r: .5});
       smokeP.step(still ? 0 : dt, q => { q.vx += dt*.55; q.r += dt*.5; });
-      for (const q of smokeP.p){ const a = (1 - q.age/q.life)*.5, r = Math.round(q.r); g.globalAlpha = a; g.fillStyle = '#8a7a9a'; g.fillRect(Math.round(q.x - r), Math.round(q.y - r), r*2 + 1, r*2 + 1); g.fillStyle = '#f0c8b8'; g.fillRect(Math.round(q.x - r), Math.round(q.y - r), r + 1, r + 1); }
+      for (const q of smokeP.p){ const a = (1 - q.age/q.life)*.5, r = Math.round(q.r); g.globalAlpha = a; g.fillStyle = day ? '#9aa4b8' : '#8a7a9a'; g.fillRect(Math.round(q.x - r), Math.round(q.y - r), r*2 + 1, r*2 + 1); g.fillStyle = day ? '#f4f6fa' : '#f0c8b8'; g.fillRect(Math.round(q.x - r), Math.round(q.y - r), r + 1, r + 1); }
       g.globalAlpha = 1;
       // the guild's banners
       for (const f of flags) flag(g, f, design, cols, still ? 1.3 : t);
@@ -363,6 +469,7 @@ export function fromParts(info, L, data){
 }
 /* the dawn's clouds are lit from below and from the sun's side */
 const dawnCloud = (x, y, w, h) => -(x/w - .3)*.7 + (y/h - .5)*1.3 - .2;
+const dayCloud = (x, y, w, h) => -(x/w - .35)*.7 - (y/h - .35)*1.4;      // by day lit from above and the sun's side, grey only underneath
 /* paint a buffer over another (alpha) */
 export function blend(D, S){ const d = D.d, s = S.d; for (let i = 0; i < s.length; i += 4){ const a = s[i + 3]/255; if (!a) continue; if (a >= 1 || !d[i + 3]){ d[i] = s[i]; d[i + 1] = s[i + 1]; d[i + 2] = s[i + 2]; d[i + 3] = Math.max(d[i + 3], s[i + 3]); continue; }
   d[i] = d[i] + (s[i] - d[i])*a; d[i + 1] = d[i + 1] + (s[i + 1] - d[i + 1])*a; d[i + 2] = d[i + 2] + (s[i + 2] - d[i + 2])*a; } }
@@ -377,7 +484,7 @@ function groundCol(x, y, z, n, sh, rd, stage, sx, sy){
     if (lane && stage >= 1) return stage >= 2 ? lit('stone', l*.92, ((Math.floor(x/2) + Math.floor(y/1.5)) % 2) ? 1 : 0) : lit('dirt', l, 1);
     if (stage === 0 && fbm(x*.2, y*.2, 12, 2) > .58) return lit('dirt', l*.95, 1); }
   // beyond the river: fields in strips, with hedges along their edges
-  if (y < RIVER(x) - RW(x) - 3){ const fx = x*.8 + y*.35, fy = y*.9 - x*.25, cell = Math.floor(fx/26) + Math.floor(fy/18)*7, kind = hash(cell, 3, 77);
+  if (y < RIVER(x) - RW(x) - 3 || (DAY && y > 72)){ const fx = x*.8 + y*.35, fy = y*.9 - x*.25, cell = Math.floor(fx/26) + Math.floor(fy/18)*7, kind = hash(cell, 3, 77);
     const ex = ((fx % 26) + 26) % 26, ey = ((fy % 18) + 18) % 18; if (ex < 1.2 || ey < 1.1) return mix(lit('leaf', l*.8, 2), [40, 50, 40], .2);
     if (kind < .35){ const stripe = Math.floor((fx + fy*.4)/1.6) % 2; return mix(lit('dirt', l, stripe && hash(Math.floor(fx), Math.floor(fy), 4) < .6 ? 0 : 1), lit('grass', l, 1), .25); }
     if (kind < .62){ const stripe = Math.floor((fx*.3 + fy)/1.5) % 3 === 0; return mix(lit('grass', l, stripe ? 1 : 0), [214, 190, 110], .3); } }
@@ -392,7 +499,7 @@ export function bigTree(B, x, by, r, seed, dark){
   C.ell(x, cy, r, r*.82); for (let i = 0; i < 7; i++){ const a = rs()*6.28, d = r*(.45 + rs()*.4); C.ell(x + Math.cos(a)*d, cy + Math.sin(a)*d*.75, r*(.38 + rs()*.2), r*(.32 + rs()*.18)); }
   for (let i = 0; i < 4; i++) C.ell(x + (rs() - .5)*r*1.4, cy + r*.5 + rs()*r*.2, r*.3, r*.22, 0);      // light through the crown's foot
   paint(B, C, (xx, yy, d, e) => { const l = -(xx - x)/r*.75 - (yy - cy)/r*.55 + (fbm(xx*.45, yy*.45, seed, 2) - .5)*1.1; let i = l > .65 ? 0 : l > .1 ? 1 : l > -.45 ? 2 : 3; if (dark) i = Math.min(4, i + 1); if (e > 0 && !dark) i = Math.max(0, i - 1);
-    return dark ? mix(rc('leaf', i), [40, 30, 60], .35) : mix(rc('leaf', i), [210, 140, 110], .18); });
+    return dark ? mix(rc('leaf', i), [40, 30, 60], .35) : DAY ? mix(rc('leaf', i), SUN, .06) : mix(rc('leaf', i), [210, 140, 110], .18); });
   if (dark) rimLight(B, [255, 190, 130], .5, -1, 0); }
 /* distant woods: a grove of crowns or a stand of firs, no trunks showing (at this distance a trunk is a lollipop's stick) */
 export function grove(B, x, by, r, pine, seed){
