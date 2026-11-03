@@ -1032,7 +1032,7 @@ export class WorldView {
       const col = n.col ? n.col : n.skill ? '#8fd0ff' : n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
       this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a), hold: !!n.lvl}); g.globalAlpha = 1; }
     // vignette (dungeons and raids)
-    if (!open){ const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, 'rgba(7,6,10,.85)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
+    if (!open){ const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, d.under ? 'rgba(22,18,17,.85)' : 'rgba(7,6,10,.85)');      /* (underground in a scene the dark is the rock's, never the page's black: iq-m5-122) */ g.fillStyle = v; g.fillRect(0, 0, W, H); }
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits
     // the hall: a name plate on every room
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy}); }

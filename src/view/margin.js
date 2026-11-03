@@ -3,7 +3,7 @@
    flat dark. Now the ground runs on a ring of cells round it in the scene's own country (grass, snow, ash, fen, or the
    city's paving round the tiltyard), its tones from smooth noise in world space like the painted ground, and woods stand
    on it (the scene's own kinds of tree, as the month has them), thinning nowhere near the play. Baked once per scene; view
-   only (nothing here is walked on or blocks a thing). Underground (the deep seam's gallery) the dark stays: that is rock. */
+   only (nothing here is walked on or blocks a thing). Underground (the deep seam's gallery) it is the dark rock of the deep. */
 import { SEASON, seasonTree } from '../world/rules.js';
 const M = 16, TW = 16, TH = 8, CACHE = new WeakMap();
 const hh = (a, b, c) => { let h = (a*374761393 + b*668265263 + (c | 0)*2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0)/4294967296; };
@@ -14,11 +14,12 @@ const COUNTRY = {
   snow:  {tones: [[236, 241, 246], [220, 228, 236], [200, 210, 222], [178, 190, 204]], trees: ['f_spruce', 'f_pine', 'f_spruce'], under: ['f_rock_snow'], dens: .22},
   ash:   {tones: [[78, 70, 64], [66, 60, 56], [54, 49, 46], [42, 38, 36]], trees: ['f_charred', 'f_deadtree'], under: ['f_rocks'], dens: .12},
   fen:   {tones: [[86, 108, 64], [70, 92, 54], [58, 78, 48], [46, 64, 42]], trees: ['f_willow', 'f_birch', 'f_deadtree'], under: ['f_reeds', 'f_reeds', 'f_bush'], dens: .2},
+  deep:  {tones: [[52, 45, 40], [43, 37, 33], [35, 30, 27], [27, 23, 21]], trees: [], under: [], dens: 0},      // (the rock of the deep round a gallery, never page black: iq-m5-122)
   paving: {tones: [[132, 124, 116], [118, 110, 104], [104, 97, 92], [88, 82, 78]], trees: [], under: [], dens: 0}};
-export function countryOf(d){ if (d.map === 'lists') return 'paving'; if (d.rock === 'snow') return 'snow'; if (d.rock === 'ash') return 'ash'; if (d.region === 'gloamfen' || d.map === 'fen') return 'fen'; return 'grass'; }
+export function countryOf(d){ if (d.under) return 'deep'; if (d.map === 'lists') return 'paving'; if (d.rock === 'snow') return 'snow'; if (d.rock === 'ash') return 'ash'; if (d.region === 'gloamfen' || d.map === 'fen') return 'fen'; return 'grass'; }
 /* the margin of scene d: {cv, ox, oy} (the canvas, and where the map's cell (0, 0) top vertex lies in it) and its trees */
 export function marginOf(d){
-  if (d.kind !== 'scene' || d.under || typeof document === 'undefined') return null; let E = CACHE.get(d); if (E) return E;
+  if (d.kind !== 'scene' || typeof document === 'undefined') return null; let E = CACHE.get(d); if (E) return E;
   const K = COUNTRY[countryOf(d)], W = d.W, H = d.H, ox = (H + 2*M)*TW, oy = 2*M*TH, cw = (W + H + 4*M)*TW, ch = (W + H + 4*M)*TH;
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const g = cv.getContext('2d'), img = g.createImageData(cw, ch), px = img.data, sd = (d.W*31 + d.H*7 + (d.map || '').length) | 0;
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++){
