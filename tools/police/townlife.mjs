@@ -78,10 +78,22 @@ export async function flicker(o){
   return out;
 }
 
+/* a street near a place as the Company already about the town would stand there (iq-m5-116): 6 to 14 cells from its way
+   in, and a short walk by the streets, not just by the crow's flight. An open place with one gate (a walled churchyard, the
+   palace gardens) has no door of its own, so the nearest street by the crow could be on the far side of its wall: the
+   heroes then walked fifty cells round it and the check took the walk for a hero who never got there */
+function nearStreet(c, B, door, findPath){
+  const S = c.L.streets, aim = B ? [B.x + B.w/2, B.y + B.h/2] : door, edge = q => B ? Math.max(B.x - q[0], 0, q[0] - (B.x + B.w - 1)) + Math.max(B.y - q[1], 0, q[1] - (B.y + B.h - 1)) : Math.abs(q[0] - door[0]) + Math.abs(q[1] - door[1]);
+  const cand = S.filter(q => { const dd = edge(q); return dd >= 6 && dd <= 14; }).sort((a, b) => edge(a) - edge(b));
+  let best = null; for (const q of cand.slice(0, 160)){ const p = findPath(c.L.d, q[0], q[1], aim[0], aim[1]); if (!p) continue; const over = p.length - (Math.abs(q[0] - aim[0]) + Math.abs(q[1] - aim[1]))*.75;
+    if (!best || over < best[1]) best = [q, over]; if (over < 8) break; }
+  return best ? best[0] : S.find(q => { const dd = Math.abs(q[0] - door[0]) + Math.abs(q[1] - door[1]); return dd >= 6 && dd <= 14; });
+}
+
 export async function perform(o){
   o = o || {}; const out = [], at = 'src/view/perform.js', GU = await imp('src/sim/guild.js'), LI = await imp('src/sim/life.js'), PL = await imp('src/sim/places.js'), W0 = await imp('src/sim/world.js');
   let PF = null; try { PF = await imp('src/view/perform.js'); } catch (e){ PF = null; }
-  const R0 = Math.random; Math.random = seeded(83);
+  const R0 = Math.random; Math.random = seeded(83); const PTH = (await imp('src/sim/path.js')).findPath;
   try {
     const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0;
     const names = Object.keys(g.heroes).slice(0, 4); g.realm.trip = {phase: 'home', place: 'town', party: names, carry: [], arrived: 0, readyAt: 1e9};
@@ -96,7 +108,7 @@ export async function perform(o){
       // the Company here (each test a fresh set of walkers for the heroes, set down at the gate as they arrive)
       for (const k of [...c.walkers.keys()]) if (k.startsWith('h_')) c.walkers.delete(k);
       c.sync(g, new Set()); const hs = [...c.walkers.values()].filter(w => w.hero); if (!hs.length) continue; const w = hs[0];
-      { const sv = a.at || (PF && PF.PERF[a.id] && PF.PERF[a.id].b[0]), B = sv && (c.bySvc[sv] || [])[0], door = PF && PF.PERF[a.id] && PF.PERF[a.id].how === 'gate' ? c.L.gate : B && B.out && B.out[0] ? B.out[0] : B && B.cells && B.cells.length ? B.cells[0] : B ? [B.x + B.w/2, B.y + B.h/2] : null, at = door ? c.L.streets.find(q => { const dd = Math.abs(q[0] - door[0]) + Math.abs(q[1] - door[1]); return dd >= 6 && dd <= 14; }) : null, sq = at || (c.squareCells ? c.squareCells()[0] : c.L.square); w.x = w.px = sq[0]; w.y = w.py = sq[1]; w.path = null; }      // (from a street near it, as a Company already about the town)
+      { const sv = a.at || (PF && PF.PERF[a.id] && PF.PERF[a.id].b[0]), B = sv && (c.bySvc[sv] || [])[0], door = PF && PF.PERF[a.id] && PF.PERF[a.id].how === 'gate' ? c.L.gate : B && B.out && B.out[0] ? B.out[0] : B && B.cells && B.cells.length ? B.cells[0] : B ? [B.x + B.w/2, B.y + B.h/2] : null, at = door ? nearStreet(c, B, door, PTH) : null, sq = at || (c.squareCells ? c.squareCells()[0] : c.L.square); w.x = w.px = sq[0]; w.y = w.py = sq[1]; w.path = null; }      // (from a street near it, as a Company already about the town)
       const lifeNow = {}; for (const h of hs) lifeNow[h.name] = h === w ? {act: a.id, title: a.title, service: a.at, npc: null, why: null} : {act: 'stroll', title: 'walking the streets', service: null};
       c.life = lifeNow; c.sync = () => {}; c.followId = w.id; c.cam = [w.x, w.y]; c.setWin();
       const dt = 1/15, secs = o.secs || 60; let n = 0, ok = 0, idle = 0, idleW = 0, did = 0;

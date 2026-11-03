@@ -314,6 +314,12 @@ export const mirrorOf = d => d === 0 ? 1 : d === 1 ? 0 : d;
 /* the light a placed thing gives, in the props' own terms ('candle', 'lamp', 'hearth', 1 for a fire), or null */
 export function lightOf(id){ const L = C[id] && C[id].light; if (!L) return null; return L.k === 'fire' ? 1 : L.k === 'torch' ? null : L.k; }
 export const lightSpec = id => (C[id] && C[id].light) || null;
+/* where a fire's flame stands on its sprite (iq-m5-116, the user: "fire still floats above its torch or brazier"): the
+   flame's foot in pixels above the sprite's anchor (the coals in a brazier's bowl, the embers under a cooking pot), and a
+   small flame where the fire is a cook's, under the pot; every sprite with a fire's light has one (the world police reads
+   the atlas: the foot lands on the sprite's own pixels) */
+export const FLAME = {brazier: {lift: 12}, f_brazier_stone: {lift: 12}, campfire: {lift: 1}, f_cookfire: {lift: 3, small: true}};
+export const flameOf = id => FLAME[id] || null;
 /* the sprite a sprite entry is drawn with (an entry may share another's art: f_rubble_heap is drawn as f_rubble) */
 export const spriteOf = id => (C[id] && C[id].k === 'sprite' && C[id].art) || id;
 /* the model a model entry is drawn with */

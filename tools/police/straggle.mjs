@@ -10,8 +10,14 @@ export const FAR = 12, LONG = 20;
 
 /* one contract played to its end; what it saw: the longest a hero was left behind, and each time it went past LONG */
 export async function watch(run){
-  const R = await imp('src/sim/run.js'), P = await imp('src/sim/path.js'), far = new Map(), worst = {s: 0}, bad = [];
+  const R = await imp('src/sim/run.js'), P = await imp('src/sim/path.js'), far = new Map(), worst = {s: 0}, bad = [], cell = new Map(), jumps = [];
   while (!run.result && run.t < 9000){ R.step(run);
+    // (iq-m5-116) no sudden move (a charge, a leap) puts a hero where the others cannot walk: each step from cell to cell is
+    // one a hero could walk about as directly (the Shield Charge once crossed a chasm through a corner's gap)
+    for (const h of run.heroes){ if (!h.alive) continue; const c = [Math.floor(h.x), Math.floor(h.y), run.floorIdx], o = cell.get(h.id); cell.set(h.id, c);
+      if (!o || o[2] !== c[2] || (o[0] === c[0] && o[1] === c[1]) || h.leap) continue;
+      const p = P.findPath(run.d, o[0] + .5, o[1] + .5, c[0] + .5, c[1] + .5, {gateOpen: run.gateOpen}), st = Math.hypot(c[0] - o[0], c[1] - o[1]);
+      if ((!p || p.length > st*1.6 + 3) && jumps.length < 5) jumps.push({who: h.name, cls: h.cls, floor: run.floorIdx + 1, at: Math.round(run.t), from: o.slice(0, 2), to: c.slice(0, 2), n: p ? p.length : Infinity}); }
     if (run.tick % 20) continue;
     const st = run.heroes.filter(h => h.alive && !h.downed && !h.caged), L = st.find(h => h.cls === 'knight') || st[0];
     const quiet = !run.inFight && !run.busy && !(run.fade > 0) && L && !L.act;
@@ -20,16 +26,17 @@ export async function watch(run){
       const t = n > FAR ? (far.get(h.id) || 0) + 1 : 0; far.set(h.id, t);
       if (t > worst.s) Object.assign(worst, {s: t, who: h.name, cls: h.cls, floor: run.floorIdx + 1, n});
       if (t === LONG + 1) bad.push({who: h.name, cls: h.cls, floor: run.floorIdx + 1, n, at: Math.round(run.t), x: +h.x.toFixed(1), y: +h.y.toFixed(1), lx: +L.x.toFixed(1), ly: +L.y.toFixed(1)}); } }
-  return {bad, worst, regroup: (run.stats && run.stats.regroup) || 0, done: !!run.result};
+  return {bad, worst, jumps, regroup: (run.stats && run.stats.regroup) || 0, done: !!run.result};
 }
 
 export async function live(o){
   const out = [], R = await imp('src/sim/run.js'), RL = await imp('src/sim/realm.js'), QT = await imp('tools/questtest.mjs'), at = 'src/sim/run.js';
   const n = (o && o.n) || 3; let runs = 0, left = 0, regroup = 0, worst = 0;
   const judge = async (run, what) => { const W = await watch(run); runs++; regroup += W.regroup; worst = Math.max(worst, W.worst.s);
+    for (const j of W.jumps) out.push(F('error', 'straggle', `${what}: ${j.who} (${j.cls}) moved in one step from ${j.from} to ${j.to} on floor ${j.floor}, a place the others ${j.n === Infinity ? 'cannot walk to' : `reach only by ${j.n} cells`}.`, at, `at ${j.at} s: a charge or leap must land where a hero could walk (run.js walkTo)`));
     for (const b of W.bad){ left++; out.push(F('error', 'straggle', `${what}: ${b.who} (${b.cls}) was left ${b.n === Infinity ? 'with no way to the others' : `${b.n} tiles behind`} for over ${LONG} seconds on floor ${b.floor}.`, at, `at ${b.at} s, ${b.x},${b.y}; the leader at ${b.lx},${b.ly}`)); } };
   // real contracts as the game builds them (the encounter director's monsters, the dungeon's weather, the site's puzzles)
-  const GU = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), g = GU.newGuild();
+  const GU = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0;      // (iq-m5-116: the realm's seed fixed, so a failure plays again the same)
   for (let gr = 1; gr <= 8; gr++){ const pool = RL.SITES.filter(s => s.grade === gr && !s.dyn);
     for (let s = 0; s < n; s++){ const site = pool[s % pool.length], seed = 1000 + gr*61 + s*37, opts = TR.contractOpts(g, site);
       opts.seed = seed; opts.level = site.level; opts.party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level}));

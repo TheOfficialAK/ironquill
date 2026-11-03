@@ -18,7 +18,7 @@ import { foeIngest, drawFoeFx, drawDanger, foeShield, foeOnHero } from './foefx.
 import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest, spellIngest, spellLights, setLive } from './skillfx.js';
 import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
-import { spriteOf, stopsLight, lightSpec } from '../world/catalogue.js';
+import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
 import { rigDraw, ANIM } from './rig.js';
 import { gaitOf, depthOf, posOf } from './steady.js';      // steady figures in towns, the hall and camp (iq-m5-083)
@@ -62,7 +62,8 @@ const jit = (now, ph) => { const v = Math.sin(now*917.3 + ph*12.9898)*43758.5453
 
 /* where a wall torch's cup is (its flame sits in it): the torch sprite is drawn with its top-left at the wall's
    dressing spot, and its cup is the top of the sprite */
-function torchCup(dc, x, y){ if (dc.cut) return [x + (dc.face === 'L' ? -4 : 4), y + 8 - CUT - 7]; const tx = x + (dc.face === 'L' ? -14 : 2), ty = y - WALL + 24; return [tx + 4, ty + 3]; }      // (on a wall cut down: an iron cresset on its capstone)
+function torchCup(dc, x, y){ if (dc.cut) return [x + (dc.face === 'L' ? -4 : 4), y + 8 - CUT - 1];      // (iq-m5-116: the flame's foot in the cresset's bowl, the bowl's rim at y + 8 - CUT - 1; it floated six pixels above it)
+ const tx = x + (dc.face === 'L' ? -14 : 2), ty = y - WALL + 24; return [tx + 4, ty + 3]; }      // (on a wall cut down: an iron cresset on its capstone)
 /* walls down (iq-m5-055, the user: "for guild estate, the buildings should always be down unless I zoom out to admire"):
    a guild building's walls, cut a little under knee height, so its rooms, furniture and people are seen, as in The Sims.
    The cut is dressed: a clean capstone along the top, lit on its upper faces, with a shadow line under its lip; its foot
@@ -863,7 +864,9 @@ export class WorldView {
       if (p.light === 'lamp'){ glow(g, x, y - z - 4, 7, '255,210,130', .6); continue; }
       if (p.light === 'hearth'){ glow(g, x, y - z, 12, '255,150,60', .45); continue; }
       if (p.light === 'candle') continue;      // (candles: below, each flame on its wick and only where nothing stands in front)
-      else { const f = fire(p.x*3.1 + p.y*1.7), lift = p.type === 'campfire' ? 1 : 12; spr(g, 'bflame' + (Math.floor(now*(8 + (p.x % 3)) + p.x) % 3), x + (f > 1.06 ? 1 : 0), y - lift - (f > 1.03 ? 1 : 0)); glow(g, x, y - lift - 7, 14*f, '255,160,70', .5*f); this.ember(x, y - lift - 12, 1.2); } }      // a brazier's flame rises from its bowl, a campfire's from the coals on the ground      // the flame rises out of the coals in the bowl
+      else { const f = fire(p.x*3.1 + p.y*1.7), FL = flameOf(p.type) || {lift: 12}, lift = FL.lift, fr = Math.floor(now*(8 + (p.x % 3)) + p.x);
+        if (FL.small){ spr(g, 'flame' + (fr & 1), x - 2 + (f > 1.06 ? 1 : 0), y - lift); spr(g, 'flame' + ((fr + 1) & 1), x + 2, y - lift + 1); glow(g, x, y - lift - 3, 9*f, '255,160,70', .45*f); this.ember(x, y - lift - 6, .6); continue; }      // a cook's fire: small flames licking up under the pot
+        spr(g, 'bflame' + (fr % 3), x + (f > 1.06 ? 1 : 0), y - lift - (f > 1.03 ? 1 : 0)); glow(g, x, y - lift - 7, 14*f, '255,160,70', .5*f); this.ember(x, y - lift - 12, 1.2); } }      // a brazier's flame rises from its bowl, a campfire's from the coals on the ground      // the flame rises out of the coals in the bowl
     // a candle's flame bright again over the dark, with its halo, where nothing drawn after it (a pillar, a wall, a hero)
     // covers its wick; one hidden stays as the sorted pass drew it, dimmed by the dark like what hides it
     const covers = (bx, x, y) => x >= bx[0] && x < bx[2] && y >= bx[1] && y < bx[3];
