@@ -11,8 +11,7 @@
    wrapped the way a typesetter would and never cut short; the title and every word below the iOS top fade; the
    frame rate capped at 30 a second; reduce motion (the system setting) shows one still frame and only redraws when the
    bar moves. Cosmetic: nothing here reads the random streams or changes the guild. */
-import { MAKERS, BUILDERS, SW, SH } from './startscenes.js';
-import { DAWN_LAYERS } from './startdawn.js';
+import { MAKERS, BUILDERS, SCENE_KINDS, SW, SH } from './startscenes.js';
 import { TITLE, titleImage, canvasOf, R } from './startkit.js';
 import { text, textWidth, wrap } from '../gfx/font.js';
 import { setGuildName, fillGuild } from '../sim/guildname.js';
@@ -45,30 +44,29 @@ export function startInfo(info){
   if (!info) return; if (START.leftAt) info = Object.assign({}, info, {at: START.leftAt}); START.info = info; if (info.name) setGuildName(info.name);
   const want = MAKERS[info.scene] ? info.scene : 'dawn', key = sceneKey(info, want);
   if ((START.sc && START.sc.key === key) || (START.pend && START.pend.key === key)) return;
-  // a scene is built a few milliseconds a frame (BUILDERS); dawn, the everyday one, is kept once built (Cache Storage),
-  // so a launch after the first paints it whole at once
+  // a scene is built a few milliseconds a frame (BUILDERS) and kept once built (Cache Storage), so a launch after the
+  // first paints it whole at once; the others are built and kept in the idle time after the game is in (warmScenes)
   const P = START.pend = {key, want, info, G: null};
-  if (want === 'dawn') loadCached(key).then(c => { if (START.pend !== P) return; if (c){ START.pend = null; place(MAKERS.dawn(info, c), key); } else P.G = BUILDERS.dawn(info); });
-  else P.G = BUILDERS[want](info);
+  loadCached(key, want).then(c => { if (START.pend !== P) return; if (c){ START.pend = null; place(MAKERS[want](info, c), key); } else P.G = BUILDERS[want](info); });
 }
 /* the built scene takes the stage: crossfading from the one before (or the plain sky drawn while it was built) */
 function place(sc, key){ sc.key = key; sc.live = sc.live.bind(sc); sc.canv = sc.layers.map(L => L.live ? canvasOf(SW, SH) : null);
   START.prev = START.still ? null : START.sc || (START.shown ? 'sky' : null); START.cross = 0; START.sc = sc; START.last = -1; }
 function buildStep(){ const P = START.pend; if (!P || !P.G) return; const t0 = performance.now();
-  while (performance.now() - t0 < START_TUNE.budget){ const r = P.G.next(); if (r.done){ START.pend = null; place(r.value, P.key); if (P.want === 'dawn') saveCached(P.key, r.value.parts); return; } } }
+  while (performance.now() - t0 < START_TUNE.budget){ const r = P.G.next(); if (r.done){ START.pend = null; place(r.value, P.key); saveCached(P.key, P.want, r.value.parts); return; } } }
 /* the cache of the built dawn: its five layers as pictures and the places of its live bits, by the version and the save's look */
-const CACHE = 'iq-start', curl = (key, n) => `./__start/${encodeURIComponent((globalThis.APP_VERSION || '') + '|' + key)}/${n}`;
-async function loadCached(key){
-  try { if (!globalThis.caches || !globalThis.createImageBitmap) return null; const C = await caches.open(CACHE), m = await C.match(curl(key, 'data.json')); if (!m) return null;
+const CACHE = 'iq-start', ckey = key => encodeURIComponent((globalThis.APP_VERSION || '') + '|' + key), curl = (key, id, n) => `./__start/${id}/${ckey(key)}/${n}`;
+async function loadCached(key, id){
+  try { if (!globalThis.caches || !globalThis.createImageBitmap) return null; const C = await caches.open(CACHE), m = await C.match(curl(key, id, 'data.json')); if (!m) return null;
     const data = await m.json(), L = {};
-    for (const n of DAWN_LAYERS){ const r = await C.match(curl(key, n + '.png')); if (!r) return null; const bm = await createImageBitmap(await r.blob()), cv = canvasOf(SW, SH); cv.getContext('2d').drawImage(bm, 0, 0); L[n] = cv; }
+    for (const n of SCENE_KINDS[id].layers){ const r = await C.match(curl(key, id, n + '.png')); if (!r) return null; const bm = await createImageBitmap(await r.blob()), cv = canvasOf(SW, SH); cv.getContext('2d').drawImage(bm, 0, 0); L[n] = cv; }
     return {L, data}; } catch (e) { return null; } }
-async function saveCached(key, parts){
+async function saveCached(key, id, parts){
   try { if (!globalThis.caches || !parts) return; const C = await caches.open(CACHE);
-    for (const q of await C.keys()) if (!q.url.includes(encodeURIComponent((globalThis.APP_VERSION || '') + '|' + key))) await C.delete(q);      // only the latest look is kept
-    for (const n of DAWN_LAYERS){ const b = await new Promise(r => parts.L[n].toBlob(r, 'image/png')); if (b) await C.put(curl(key, n + '.png'), new Response(b, {headers: {'Content-Type': 'image/png'}})); }
-    await C.put(curl(key, 'data.json'), new Response(JSON.stringify(parts.data), {headers: {'Content-Type': 'application/json'}})); } catch (e) {} }
-const sceneKey = (info, id) => [id, info.stage | 0, (info.cols || []).join(), info.design ? info.design.div + info.design.em : '', id === 'night' || id === 'lair' ? (info.company || []).map(m => m.cls).join() : ''].join('|');
+    for (const q of await C.keys()) if (q.url.includes(`/__start/${id}/`) && !q.url.includes(ckey(key))) await C.delete(q);      // only the latest look of each scene is kept
+    for (const n of SCENE_KINDS[id].layers){ const b = await new Promise(r => parts.L[n].toBlob(r, 'image/png')); if (b) await C.put(curl(key, id, n + '.png'), new Response(b, {headers: {'Content-Type': 'image/png'}})); }
+    await C.put(curl(key, id, 'data.json'), new Response(JSON.stringify(parts.data), {headers: {'Content-Type': 'application/json'}})); } catch (e) {} }
+export const sceneKey = (info, id) => [id, info.stage | 0, (info.cols || []).join(), info.design ? info.design.div + info.design.em : '', id === 'night' || id === 'lair' ? (info.company || []).map(m => m.cls).join() : ''].join('|');
 /* a step's progress (0 to 1, never back) */
 export function startStep(id, p){ START.p[id] = Math.max(START.p[id] || 0, Math.min(1, p)); }
 export const startDone = id => startStep(id, 1);
@@ -165,7 +163,7 @@ function card(g, C, W, ready, p){
   // the guild's banner, hanging; the name at twice the size, the rank and the realm's date
   const ban = cloth(I.design || {div: 'plain', em: 'quill'}, I.cols || ['#1e2a5a', '#e8b04a'], 13, 15, 'hang'); g.imageSmoothingEnabled = false;
   g.fillStyle = R.wood[2]; g.fillRect(x - 1, y, 30, 2); g.drawImage(ban, x, y + 2, ban.width*2, ban.height*2);
-  { const nm = fillGuild('THE «G»'); if (C.tx + textWidth(nm)*2 <= W - C.M) big(g, nm, C.tx, y + 3, CREAM); else text(g, nm, C.tx, y + 7, CREAM); }      // a long name at the plain size, never past the card's edge
+  { const nm = fillGuild('«G»').toUpperCase(); if (C.tx + textWidth(nm)*2 <= W - C.M) big(g, nm, C.tx, y + 3, CREAM); else text(g, nm, C.tx, y + 7, CREAM); }      // a long name at the plain size, never past the card's edge
   const rk = `Rank ${I.rank || 'F'}`, rw = text(g, rk, C.tx, y + 22, GOLD); text(g, dateWord(I.day || 1), C.tx + rw + 8, y + 22, DIM);
   let ly = y + 38; for (const l of C.lines){ text(g, l, x, ly, DIM); ly += 10; }
   ly += 8;
@@ -190,11 +188,23 @@ function button(g, cx, y, label, fn, glow){ const w = Math.max(140, textWidth(la
   const tw = textWidth(label)*2; big(g, label, Math.round(x + w/2 - tw/2), y + 5, '#fffbe0');
   START.hits.push({x, y, w, h, fn}); }
 /* let go of everything the start page holds; the game fades in from the dark */
-function endStart(){ START.on = false; START.fadeIn = START.still ? 0 : START_TUNE.fadeIn; START.sc = null; START.prev = null; START.hits = []; START.exit = -1; TC.c = null; COMP.c = null; COMP.g = null; START.marks.in = performance.now();
+function endStart(){ const info = START.info; if (info && !START.test) setTimeout(() => warmScenes(info), 4000);
+  START.on = false; START.fadeIn = START.still ? 0 : START_TUNE.fadeIn; START.sc = null; START.prev = null; START.hits = []; START.exit = -1; TC.c = null; COMP.c = null; COMP.g = null; START.marks.in = performance.now();
   if (globalThis.__IQ_BOOT) globalThis.__IQ_BOOT.game = performance.now(); }
 /* the plain sky drawn while a scene is built, and the title's style, by backdrop */
 const SKY = {dawn: ['#12122e', '#3a2a58', '#b85c66', '#f0a46c', '#5a6a40', '#2a3424'], night: ['#120c10', '#1e1418', '#2a1a16', '#140c0c'], lair: ['#0c0c14', '#16141e', '#1a2a2c', '#0a0a10'], road: ['#1e2a58', '#6a88b0', '#dcd8cc', '#6a9a50', '#3a5a30']};
 const TITLE_OF = {dawn: 'forge', night: 'fire', lair: 'rune', road: 'steel'};
+/* after the game is in: every backdrop this save could call for, built in the browser's idle time and kept, so the next
+   launch paints whichever it is at once (none is built while the game is busy: a few milliseconds of idle at a time) */
+export function warmScenes(info){
+  if (!globalThis.caches || START.warming) return; START.warming = true; const ids = Object.keys(SCENE_KINDS); let G = null, id = null, key = null;
+  const idle = globalThis.requestIdleCallback || (f => setTimeout(() => f({timeRemaining: () => 6}), 200));
+  const next = async () => { while (ids.length){ id = ids.shift(); key = sceneKey(Object.assign({}, info, {scene: id}), id); if (!(await loadCached(key, id))){ G = SCENE_KINDS[id].build(info); return true; } } return false; };
+  const work = async dl => { if (START.on){ if (G){ ids.unshift(id); G = null; } idle(work); return; }      // (the start page is up again: it builds what it needs itself; this one begins again after)
+    if (!G && !(await next())){ START.warming = false; return; }
+    const t0 = performance.now(); while (performance.now() - t0 < Math.min(8, dl.timeRemaining())){ const r = G.next(); if (r.done){ await saveCached(key, id, r.value.parts); G = null; break; } }
+    idle(work); };
+  idle(work); }
 /* the dark the game fades in from after the start page (main.js draws it over the game's first frames) */
 export function startFadeIn(ctx, dev, dt){ if (!(START.fadeIn > 0)) return; ctx.fillStyle = `rgba(7,6,10,${Math.min(1, START.fadeIn/START_TUNE.fadeIn).toFixed(3)})`; ctx.fillRect(0, 0, dev.W, dev.H); START.fadeIn = Math.max(0, START.fadeIn - dt); }
 /* the UI's scale for a screen this wide, as main.js lays it out (the UI engine's 0.8) */

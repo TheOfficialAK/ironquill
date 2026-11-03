@@ -139,7 +139,7 @@ function scout(g, q, r){
   // the household's own scouts see them sooner: the raid is spotted two days ahead instead of one (sim/household.js)
   const ahead = raidWarnDays(g);
   R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: (g.clock || 0) + Math.round(DAY*ahead) + r.int(-3, 3)*HOUR, seen: g.clock || 0, tries: 0, ahead};
-  touchRival(g, q, -5, 'raid', 'Their scouts were seen watching the «G» hall.');
+  touchRival(g, q, -5, 'raid', 'Their scouts were seen watching «G»\'s hall.');
   feed(g, ahead >= 1.5 ? `The household's scouts saw riders in ${q.name} colours watching the hall from the woods. A raid may come within two days.` : `Scouts in ${q.name} colours were seen watching the hall. A raid may come within a day.`, {bad: true, col: q.banner.cols[0], rival: q.id});
   if (r() < .5) rivalChat(g, q, 'scout', r);
 }
@@ -206,7 +206,7 @@ export function settleRaid(g){
     out.renown = Math.round(3*gr*gr*(1 + .3*out.fallen)); RL.renown += out.renown;
     // what the beaten raiders left behind
     for (const f of [...res.fallen, ...res.sealed]){ const it = makeItem(r, Math.max(1, f.lv), 0, capRarity(gradeOfLevel(f.lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1], ['leg', f.lv >= 30 ? .25 : 0]]))); addToStash(g, it); out.gear.push(it.name); }
-    if (q){ touchRival(g, q, -15, 'raid', 'Their raid on the «G» hall was beaten off.'); q.renown = Math.max(0, q.renown - out.fallen*2); if (r() < .6) rivalChat(g, q, 'raid_lost', r); }
+    if (q){ touchRival(g, q, -15, 'raid', 'Their raid on «G»\'s hall was beaten off.'); q.renown = Math.max(0, q.renown - out.fallen*2); if (r() < .6) rivalChat(g, q, 'raid_lost', r); }
     feed(g, `The hall held! ${L.name}'s raid is beaten off${out.fallen ? `, ${out.fallen} of them left on the flagstones` : ''}: +${out.renown} renown${out.gear.length ? `, and ${out.gear.length} piece${out.gear.length > 1 ? 's' : ''} of their gear` : ''}.`, {good: true, col: L.cols[0], rival: L.by});
     tidy(g);
   } else {
@@ -221,7 +221,7 @@ export function settleRaid(g){
     // a relic on a podium may go with them (half the time): it joins their guild's hoard, to be taken back
     const rl = stealRelic(g, r, q && !q.cult ? q : null); if (rl){ out.relic = rl; if (q && q.cult) (fixCultRelics(g)).push(rl); }
     R.stolen.push({by: L.by, name: L.name, col: L.cols[0], gold: out.gold, items: take, trophy: out.trophy, relic: rl || null, until: g.clock + 3*DAY});
-    if (q){ q.gold += out.gold; q.renown += Math.round(out.renown/2); touchRival(g, q, -5, 'raid', 'They raided the «G» hall and got away with it.'); if (r() < .7) rivalChat(g, q, 'raid_won', r); }
+    if (q){ q.gold += out.gold; q.renown += Math.round(out.renown/2); touchRival(g, q, -5, 'raid', 'They raided «G»\'s hall and got away with it.'); if (r() < .7) rivalChat(g, q, 'raid_won', r); }
     const lost = [out.gold ? `${out.gold.toLocaleString('en')} gold` : '', take.length ? `${take.length} item${take.length === 1 ? '' : 's'}` : '', out.trophy ? `the trophy of ${out.trophy.name.replace(/^The /, 'the ')}` : '', out.relic ? RELICS[out.relic][0].replace(/^The /, 'the ') : ''].filter(Boolean);
     const list = lost.length > 1 ? lost.slice(0, -1).join(', ') + ' and ' + lost[lost.length - 1] : lost[0] || 'next to nothing';
     feed(g, `${L.name} raided the hall and got away with ${list}${out.renown ? `; −${out.renown} renown` : ''}.${lost.length ? ' Three days to take it back.' : ''}`, {bad: true, col: L.cols[0], rival: L.by});
