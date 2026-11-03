@@ -14,10 +14,13 @@
    Four-legged beasts, birds, crawlers and swarms have gaits of their own (their legs the bottom rows, split front and
    back). */
 export const FAMILY = {
-  // heroes (hb_ and the older class sprites): the near arm raised to hold the weapon at the fist (21, 21)
-  hero: {head: -18, arm: [5, -15, -11], pivot: [5.5, -14.5], back: [-6, -17, -7], legs: -5, split: -1},
-  // townsfolk, the household, nurses: both arms hanging at the sides
-  person: {head: -18, arm: [4, -16, -9], pivot: [5, -16], back: [-6, -16, -9], legs: -7, split: -1},
+  // heroes (iq-m5-082: redrawn person-sized like the monsters, about 30 px with a head of seven rows; tools/art/heroes82.py):
+  // the head above the chin (row 11), the near arm from the shoulder (17.5, 14.5) through the elbow to the fist at (21, 21)
+  // that holds the weapon, the far arm from x 9 down, the legs from row 25; sat, the body drops three rows to a seat's
+  // height (src/world/rules.js BODY.seat); hand: where a tool or a tankard is held
+  hero: {head: -23, arm: [5, -20, -12], pivot: [4.5, -19.5], back: [-4, -21, -11], legs: -9, split: -1, sitDrop: 3, kneel: 4, hand: [8, -13.5], far: [-4.3, -11.4], near: [7.8, -13]},
+  // townsfolk, the household, nurses (iq-m5-082: on the same figure as the heroes): the near arm hanging, the hand at the hip
+  person: {head: -23, arm: [5, -20, -11], pivot: [4.5, -19.5], back: [-4, -21, -11], legs: -9, split: -1, sitDrop: 3, kneel: 4, hand: [7, -12.5], far: [-4.3, -11.4], near: [5.6, -11.2]},
   // built monsters (iq-m5-080: redrawn person-sized on a 30x38 grid, feet at 14,35): the head above the neck, the near arm
   // hanging from the shoulder (pivot 18.5,14.5) to the weapon in the hand at about (19, 24), the legs from the knee's thigh
   mon: {head: -23, arm: [4, -21, -9], pivot: [4.5, -20.5], back: [-4, -21, -9], legs: -8, split: -1}
@@ -25,7 +28,7 @@ export const FAMILY = {
 /* the kind of body a unit's first layer is: a figure family, a beast's gait, or none (drawn as it is: carts, cages) */
 export function familyOf(layers){
   const n = layers && layers[0]; if (!n) return null;
-  if (/^hb_|^(knight|ranger|mage|cleric)(_idle)?$/.test(n)) return 'hero';
+  if (/^(hb_|hk_|hc_)|^(knight|ranger|mage|cleric)(_idle)?$/.test(n)) return 'hero';
   if (/^(tf_|np_|hs_|npc_)/.test(n)) return /child/.test(n) ? 'child' : 'person';
   if (/^mb_|^skel/.test(n)) return n.startsWith('skel') ? 'hero' : 'mon';
   if (/^a_horse/.test(n)) return 'horse';
@@ -36,8 +39,8 @@ export function familyOf(layers){
   if (/^(gravecaller|sentinel|warden|boss_|bs_)/.test(n)) return 'upright';
   return 'upright';
 }
-/* a child keeps the adult head and a shorter body: the person's regions, six pixels lower */
-FAMILY.child = {head: -12, arm: [4, -11, -6], pivot: [5, -11], back: [-6, -11, -6], legs: -5, split: -1};
+/* a child (iq-m5-082): a shorter figure about 21 px tall with a head of six rows; the person's regions lower */
+FAMILY.child = {head: -16, arm: [4, -14, -7], pivot: [3.5, -13.5], back: [-4, -14, -7], legs: -6, split: -1, sitDrop: 2, kneel: 3, hand: [6, -8], far: [-3.5, -6], near: [4, -6]};
 export const GAITS = ['quad', 'horse', 'bird', 'crawl', 'swarm'];
 
 /* how each calling swings what it holds (KIT in sim/items.js): the attack's style by the weapon's kind; the paired
