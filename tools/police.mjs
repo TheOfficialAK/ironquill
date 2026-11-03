@@ -56,6 +56,9 @@ import * as DA from './police/data.mjs';
 import * as SI from './police/sim.mjs';
 import * as LI from './police/live.mjs';
 import * as AD from './police/advise.mjs';
+import * as LG from './police/language.mjs';      // the language engine: every word rule on every line the player reads (iq-m5-099)
+import * as RC from './police/rulechecks.mjs';      // standing rules no other check held (iq-m5-099)
+import * as RUL from './police/rules.mjs';      // the rules ledger and its meta-check (iq-m5-099)
 import * as WO from './police/world.mjs';
 import * as BA from './police/bases.mjs';
 import * as TI from './police/tips.mjs';
@@ -90,7 +93,12 @@ import * as T86 from './police/towns86.mjs';      // the World Builder's bar for
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const only = val('only', null), quick = has('quick'), full = has('full');
+// (--checks=a|b: only the checks named, as 'layer:name' or 'name'; --json=path: the findings as JSON; --report=path: the
+// report somewhere other than docs/police-report.md; tools/enginepass.mjs runs the engines' checks this way, iq-m5-099)
+const pick = val('checks', null) ? new Set(argv.find(x => x.startsWith('--checks=')).slice(9).split('|')) : null;
 const CHECKS = [
+  ['static', 'the rules ledger', () => RUL.ledger()], ['static', 'language: the source\'s words', () => LG.stat()], ['data', 'language: every table and tip', () => LG.tables()], ['sim', 'language: the save as read', () => LG.sim({days: quick ? 8 : 16})],
+  ['data', 'numbers the user signed off', () => RC.signed()], ['static', 'time waits for decisions', () => RC.clock()], ['static', 'the realm map\'s crowd budget', () => RC.crowd()], ['static', 'a native app\'s feel', () => RC.feel()], ['static', 'no model identifiers', () => RC.modelIds()], ['live', 'buildings stay shut', () => RC.shut({secs: quick ? 6 : 12})],
   ['static', 'text rules', () => ST.textRules()], ['static', 'art references', () => ST.artRefs()], ['static', 'offline shell and version', () => ST.shell()], ['static', 'every file parses', () => ST.syntax()], ['static', 'handoff code map', () => ST.docs()],
   ['data', 'events and scenes', () => DA.events()], ['data', 'tooltips', () => TI.data()], ['data', 'how and the handbook', () => HB.data()], ['static', 'tooltip keys', () => TI.keys()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'household and pack', () => HS.data()], ['data', 'gear and care', () => GC.data()], ['data', 'worn gear fit to fight', () => WR92.data()], ['data', 'the rig and scale', () => RIG.data()], ['data', 'the callings', () => CL.data()], ['data', 'places, curios, signatures', () => PC.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()],
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
@@ -134,10 +142,10 @@ function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROO
 
 const t0 = Date.now(), all = [], ran = [];
 for (const [layer, name, fn] of CHECKS){
-  if (only && !only.split(',').includes(layer)) continue; if (layer === 'tools' && !full) continue;
+  if (only && !only.split(',').includes(layer)) continue; if (layer === 'tools' && !full) continue; if (pick && !pick.has(`${layer}:${name}`) && !pick.has(name)) continue;
   const t = Date.now(); process.stdout.write(`${layer.padEnd(7)} ${name.padEnd(28)} `);
   let got; try { got = await fn(); } catch (e){ got = [F('error', 'police', `The check itself failed: ${e.message}`, String(e.stack).split('\n')[1] || '')]; }
-  for (const f of got) f.layer = layer; all.push(...got); ran.push([layer, name, got.length]);
+  for (const f of got){ f.layer = layer; f.check = `${layer}:${name}`; } all.push(...got); ran.push([layer, name, got.length]);
   const c = s => got.filter(f => f.sev === s).length; console.log(`${c('error')} errors, ${c('warn')} warnings, ${c('info')} notes${c('idea') ? `, ${c('idea')} proposals` : ''}  (${((Date.now() - t)/1000).toFixed(1)} s)`); }
 all.sort((a, b) => SEV[a.sev] - SEV[b.sev] || a.area.localeCompare(b.area));
 const count = s => all.filter(f => f.sev === s).length, ver = (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/APP_VERSION = '([^']+)'/) || [])[1];
@@ -148,7 +156,8 @@ for (const sev of ['error', 'warn', 'info', 'idea']){ const L = all.filter(f => 
   for (const f of L) md.push(`- **${f.area}** · ${f.text.replace(/\n/g, ' ')}${f.where ? `  \n  _where:_ ${f.where}` : ''}${f.fix ? `  \n  _fix:_ ${f.fix}` : ''}`);
   md.push(''); }
 if (!all.length) md.push('Nothing found.');
-fs.writeFileSync(path.join(ROOT, 'docs/police-report.md'), md.join('\n') + '\n');
-console.log(`\n${count('error')} errors, ${count('warn')} warnings, ${count('info')} notes, ${count('idea')} proposals. Report: docs/police-report.md`);
+fs.writeFileSync(path.resolve(ROOT, val('report', 'docs/police-report.md')), md.join('\n') + '\n');
+if (val('json', null)) fs.writeFileSync(path.resolve(val('json')), JSON.stringify({ran: ran.map(([layer, name, n]) => ({check: `${layer}:${name}`, n})), findings: all}));
+console.log(`\n${count('error')} errors, ${count('warn')} warnings, ${count('info')} notes, ${count('idea')} proposals. Report: ${val('report', 'docs/police-report.md')}`);
 for (const f of all.filter(f => f.sev !== 'info').slice(0, 60)) console.log(`  ${f.sev.toUpperCase().padEnd(5)} ${f.area}: ${f.text.split('\n')[0].slice(0, 150)}${f.where ? `  [${f.where.slice(0, 80)}]` : ''}`);
 if (count('error')) process.exitCode = 1;
