@@ -34,6 +34,8 @@
 //   night and its windows, rock in outcrops not polka dots, banked fog, region names off the towns)
 //   (weather without flicker, iq-m5-094: tools/police/weather94.mjs in the world layer: the sky eases, layers lie on the world, a soft
 //   lightning, no rain, sleet, snow or puddles indoors, what falls by the calendar; and in the live layer, with PORT, frame by frame)
+//   (the realism and World Builder audit's leftovers, iq-m5-116: tools/police/audit116.mjs in the world layer, fire on its
+//   source, and the data layer, seasons by the month, a scene's own things, dungeon looks by kind, the Pilgrims' Way)
 //   (time away, iq-m5-072: tools/police/away.mjs in the data, static and sim layers; tools/awaycheck.cjs in the tools layer)
 //   (the Company's camp, iq-m5-100: tools/police/campnight.mjs in the data, sim and live layers: the camp matches the realm, caps, replay)
 //   (skill and foe effects, iq-m5-098: tools/police/skillfx98.mjs in the data layer: every skill its own look and icon, friend and
@@ -138,7 +140,7 @@ const CHECKS = [
   ['advise', 'relics on the long road', () => full ? RL.longRoad({days: +val('relicroad', 4500)}) : []],
   ['data', 'time away\'s worth and words', () => AWY.data()], ['static', 'time away settled unseen', () => AWY.stat()], ['sim', 'time away on one clock', () => AWY.sim({guilds: quick ? 1 : 2, warm: quick ? 10 : 20})],
   ['data', 'the Company\'s camp: library, area, words', () => CMP.data()], ['sim', 'the Company\'s camp over weeks', () => CMP.sim({guilds: quick ? 1 : 2, days: quick ? 10 : 20})], ['live', 'the Company\'s camp: every happening played', () => CMP.live()],
-  ['world', 'fire on its source', () => A116.flames()],
+  ['world', 'fire on its source', () => A116.flames()], ['data', 'the audit\'s leftovers held', () => A116.leftovers()],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
   { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }

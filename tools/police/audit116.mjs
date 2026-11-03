@@ -52,3 +52,33 @@ export async function flames(){
 }
 
 if (import.meta.url === 'file://' + process.argv[1]){ const r = await flames(); for (const f of r) console.log(f.sev, f.text); }
+
+/* the rest of the audit's leftovers held: the towns' and scenes' season by the calendar's month; a scene's own things for
+   the eye (a toll's chain, a wedding's arch) in the catalogue and the model book; every older site's kind with its own
+   walls; the Pilgrims' Way's stations each with a temple or shrine; a rescue's fighter can ask to join */
+export async function leftovers(){
+  const out = [], RU = await imp('src/world/rules.js'), SC = await imp('src/sim/scene.js'), CAT = await imp('src/world/catalogue.js'), { META } = await imp('src/gfx/atlas-meta.js');
+  // seasons: the month decides (never autumn's golds in spring or summer, no snow on the Cinder Reach), and main.js sets it
+  for (let m = 0; m < 12; m++){ const s = RU.viewSeason(m, 'vellmarch'); if (m <= 5 && s === 'autumn') out.push(F('error', 'seasons', `Month ${m}: the towns drawn in autumn.`, 'src/world/rules.js viewSeason'));
+    if (RU.viewSeason(m, 'cinder') === 'winter') out.push(F('error', 'seasons', `Month ${m}: snow on the Cinder Reach's warm ground.`, 'src/world/rules.js viewSeason'));
+    for (const t of ['f_autumn', 'f_autumn2', 'f_oak']) for (const h of [.1, .5, .9]){ const r = RU.seasonTree(t, m, h); if (m >= 1 && m <= 5 && /^f_autumn/.test(r)) out.push(F('error', 'seasons', `Month ${m}: a scene's ${t} drawn as ${r}.`, 'src/world/rules.js seasonTree')); } }
+  if (!/SEASON\.now = [^;]*viewSeason\(/.test(read('src/main.js'))) out.push(F('error', 'seasons', 'main.js no longer sets SEASON.now from the calendar\'s month (viewSeason): the towns would be a green summer all year.', 'src/main.js'));
+  // a scene's own things
+  const fake = {W: 46, H: 32, spots: {mid: [23.5, 16]}};
+  for (const [id, need] of [['toll', 'tollchain'], ['wedding', 'weddingarch']]){ const L = SC.sceneDress(id, fake); if (!L.some(o => o.type === need)) out.push(F('error', 'scene dress', `The ${id} scene lost its ${need}.`, 'src/sim/scene.js sceneDress'));
+    for (const o of L) if (!CAT.CATALOGUE[o.type]) out.push(F('error', 'scene dress', `${o.type} (the ${id} scene) has no catalogue entry.`, 'src/world/catalogue.js')); }
+  // dungeons by kind: every older site's kind has its walls (sprites that exist) or its rock
+  if (typeof globalThis.Image === 'undefined') globalThis.Image = class {};
+  const SL = await imp('src/view/settinglook.js'), RL = await imp('src/sim/realm.js'), ST = await imp('src/sim/settings.js'), PZ = await imp('src/sim/puzzles.js');
+  for (const s of RL.SITES){ if (ST.SITE_SET[s.id]) continue; const w = PZ.placeWhere(s), K = SL.CRYPT_KIND[w.kind === 'crypt' && w.terrain === 'marsh' ? 'fencrypt' : w.kind];
+    if (!K) continue; if (K.tall && !META[K.tall + '0']) out.push(F('error', 'dungeon looks', `${s.name}'s walls (${K.tall}) have no sprite.`, 'src/view/settinglook.js CRYPT_KIND')); }
+  // the Pilgrims' Way
+  const PG = await imp('src/sim/pilgrims.js'), W = await imp('src/sim/world.js');
+  for (const st of PG.WAY){ const P = W.placeById(st.place); if (!P || !(P.services || []).some(s => /temple|shrine/.test(s))) out.push(F('error', 'pilgrims', `The Way's station at ${st.place} has no temple or shrine.`, 'src/sim/pilgrims.js WAY')); }
+  if (new Set(PG.WAY.map(w => w.place)).size !== PG.WAY.length) out.push(F('error', 'pilgrims', 'A town stands twice on the Pilgrims\' Way.', 'src/sim/pilgrims.js WAY'));
+  { const regs = new Set(PG.WAY.map(w => (W.placeById(w.place) || {}).region)); if (regs.size < 5) out.push(F('error', 'pilgrims', `The Pilgrims' Way crosses ${regs.size} regions, not all five.`, 'src/sim/pilgrims.js WAY')); }
+  // a recruit from a rescue: the town quests' captives (a guard's kin) can ask
+  const QD = await imp('src/sim/questdungeons.js'); for (const role of ['the sergeant\'s son', 'a guard\'s daughter', 'foreman of the lost shift']) if (!QD.RESCUE_JOIN.fits.test(role)) out.push(F('error', 'rescue recruit', `"${role}" could never ask to join.`, 'src/sim/questdungeons.js RESCUE_JOIN'));
+  out.push(F('info', 'audit leftovers', 'Seasons by the month, the scenes\' own things, dungeon looks by kind, the Pilgrims\' Way and a rescue\'s recruit held.', 'tools/police/audit116.mjs'));
+  return out;
+}

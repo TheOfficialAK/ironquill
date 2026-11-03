@@ -83,7 +83,7 @@ set('fishslab', {aff: ['fishhall', 'docks', 'market'], life: {trade: 'fish'}}); 
 set('curio_cabinet', {aff: ['archive'], solo: true, light: Object.assign({}, LIGHT.candle, {z: 44})});      // its candle lights the shelves
 // the places' own scenes (iq-m5-043): the deep seam's pit props and headframe, the hunt lodge's game pole, the tiltyard's
 // barrier, stands and the heralds' board of champions
-M('furniture', 'pitprop gamepole tiltrail stand heraldboard'); M('furniture', 'tollchain weddingarch'); /* (a road scene's toll chain and a wedding's arch, iq-m5-116) */ M('building', 'headframe minehead');      // (minehead: a mine's shaft head, the old f_minehead in 3D outdoors, iq-m5-085)
+M('furniture', 'pitprop gamepole tiltrail stand heraldboard'); M('furniture', 'tollchain weddingarch'); set('tollchain', {foot: [1, 4]}); set('weddingarch', {foot: [1, 2]}); /* (a road scene's toll chain and a wedding's arch, iq-m5-116) */ M('building', 'headframe minehead');      // (minehead: a mine's shaft head, the old f_minehead in 3D outdoors, iq-m5-085)
 set('pitprop', {aff: ['pithead', 'mine', 'gallery'], light: {k: 'lamp', z: 22, sched: 'always'}}); set('gamepole', {aff: ['lodge', 'camp']}); set('tiltrail', {aff: ['tiltyard']});
 set('stand', {aff: ['tiltyard', 'arena'], foot: [3, 2]}); set('heraldboard', {aff: ['tiltyard'], foot: [2, 1], solo: true}); set('headframe', {aff: ['pithead', 'mine'], foot: [3, 3], solo: true});
 // the second batch (iq-m5-047): a ship's hull on the stocks (or afloat once launched), a rowing boat drawn up on the shore

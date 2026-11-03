@@ -36,6 +36,6 @@ export const pilgrimMood = h => h && h.scrip && h.scrip.badge ? PILGRIM.mood : 0
    its handbook page), or null */
 export function scripLine(h){ const S = h && h.scrip; if (!S || !S.stamps.length) return null; if (S.badge) return 'Pilgrim\'s Badge: the whole Way walked.';
   const P = S.stamps.map(id => (placeById(id) || {name: id}).name); return `Pilgrim's scrip: stamped at ${P.length > 1 ? P.slice(0, -1).join(', ') + ' and ' + P[P.length - 1] : P[0]}.`; }
-export const PILGRIM_TIPS = {pilgrimsway: {title: 'The Pilgrims\' Way', what: 'Seven temples and shrines across the realm, each with its own saint: the Cathedral of Dawn in Highmoor, the temples of Greywater, Reedmarsh, Cinderhold and Hrimgard, and the shrines at Millbrook and Gullhaven.',
+export const PILGRIM_TIPS = {pilgrimsway: {title: 'The Pilgrims\' Way', what: 'Seven temples and shrines, each with its saint: Highmoor\'s cathedral, the temples of Greywater, Reedmarsh, Cinderhold and Hrimgard, the shrines at Millbrook and Gullhaven.',
   forWhat: 'A pious hero, a cleric or a paladin has a pilgrim\'s scrip stamped at each; the whole Way earns the Pilgrim\'s Badge, which lifts their resting mood for good.',
-  how: 'Nothing to buy: when such a hero prays, keeps vigil, confesses, tends the sick, seeks a blessing or stands at the graves in one of those towns, the scrip is stamped. Stay in those towns and the heroes do it on their own; the scrip shows on the hero\'s page.'}};
+  how: 'Nothing to buy: stay in those towns and such a hero prays, keeps vigil or seeks a blessing there on their own, and the scrip is stamped. It shows on the hero\'s page.'}};
