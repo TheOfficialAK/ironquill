@@ -6,7 +6,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const WASH = {jump: 38, abs: 150};
-const out = process.argv[2] || null, N = +(process.argv[3] || 3), PORT = process.env.PORT || 8765;
+const out = process.argv[2] || null, N = +(process.argv[3] || 4), PORT = process.env.PORT || 8765;
 (async () => {
   if (out) fs.mkdirSync(out, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 1}), p = await c.newPage();
@@ -17,7 +17,7 @@ const out = process.argv[2] || null, N = +(process.argv[3] || 3), PORT = process
     const site = ['millers', 'palewatch', 'orra'][k % 3];
     await p.evaluate(async ({site, k}) => { const q = window.__iq; q.setSpeed(0); let n = 0; while (!q.run && n++ < 300) q.advance(300); if (q.run) q.step(40000); q.hud.modal = null; q.hud.catchUp = null;
       for (const h of Object.values(q.guild.heroes)){ h.injuredUntil = 0; h.lv = 30; }
-      q.testRun({seed: 4100 + k*97, site}); q.hud.modal = null; q.zoom(1.4, 'run'); q.setSpeed(2); }, {site, k});
+      q.testRun(Object.assign({seed: 4100 + k*97, site}, k % 2 ? {} : {meet: {who: 'hunter', id: null, name: 'Corvin Ash', cols: null, n: 3, cls: ['ranger', 'rogue', 'mage'], lv: 30, siteLv: 30, temper: k % 4 ? 'friendly' : 'cutthroat', kind: k % 4 ? 'help' : 'turn', head: .1, brawl: false, pace: 1, uid: 7}})); q.hud.modal = null; /* (every other one with others at work on the floor, their torch lit: iq-m5-122) */ q.zoom(1.4, 'run'); q.setSpeed(2); }, {site, k});
     let base = null;
     for (let t = 0; t < 400; t++){ await p.waitForTimeout(150);
       const s = await p.evaluate(() => { const q = window.__iq, r = q.run; if (!r || r.result) return null; const cv = document.querySelector('canvas'), g = cv.getContext('2d'), w = cv.width, h = cv.height, y0 = Math.round(h*.16), y1 = Math.round(h*.78);
