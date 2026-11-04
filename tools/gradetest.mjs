@@ -27,13 +27,13 @@ for (const gr of grades){
   for (let s = 1 + S0; s <= n + S0; s++){
     const site0 = process.env.SITES === 'all' || process.env.SITES === 'great' ? pool[s % pool.length] : one, site = process.env.FAM ? Object.assign({}, site0, {family: process.env.FAM}) : site0;      // FAM=troll: the site's master and main family forced to one family (iq-m5-081)
     const party = LINE.map(([name, cls]) => ({name, cls, lv: Math.max(1, site.level + gap)}));
-    const big = process.env.BIG === 'auto' ? bigOf(site, party.length) : +(process.env.BIG || 0), NF = G.floors + (big >= 2 ? 1 : 0);
+    const big = process.env.BIG === 'auto' ? bigOf(site, party.length) : +(process.env.BIG || 0), grand = process.env.GRAND != null ? +process.env.GRAND : grandOf(site), NF = G.floors + (big >= 2 ? 1 : 0) + (grand >= 2 ? 1 : 0);      // (the grandest a floor deeper, iq-m5-126)
     const lts = Array.from({length: NF}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller');
     let monsters = null, bosses = null; if (process.env.MON){ bosses = siteBosses(site, lts.slice(0, NF - 1)); }
     if (process.env.MON){ const g = {contracts: s}; fixMonsters(g); const ros = directorRoster(g, site, s*31 + gr); monsters = {list: ros.list, champ: championSpec(g, ros)}; }
     const weather = process.env.WX ? (process.env.WX === 'site' ? visitWeather(null, site, s*7919 + gr) : {k: process.env.WX, strength: 1}) : null;
-    const run = newRun({seed: s*7919 + gr, level: site.level, grade: gr, floors: NF, big, grand: process.env.GRAND != null ? +process.env.GRAND : grandOf(site),      // the grand dungeons (iq-m5-126): GRAND=0 plays them as before
-      finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ, ladder: process.env.MON && !process.env.NOLAD ? planLadder({grade: gr, floors: G.floors, seed: s*7919 + gr, site: site.id}) : null});
+    const run = newRun({seed: s*7919 + gr, level: site.level, grade: gr, floors: NF, big, grand,      // the grand dungeons (iq-m5-126): GRAND=0 plays them as before
+      finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ, ladder: process.env.MON && !process.env.NOLAD ? planLadder({grade: gr, floors: NF, seed: s*7919 + gr, site: site.id}) : null});
     while (!run.result && run.t < 12000){ step(run);
       if (process.env.KITE) for (const h of run.heroes){ if (h.downed || h.dead || !['ranger', 'mage', 'warlock', 'bard'].includes(h.cls)) continue; const fo = run.foes.filter(f => f.alive && f.aware && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 8); if (!fo.length) continue;
         kf++; if (fo.some(f => !(f.k || {}).proj && Math.hypot(f.x - h.x, f.y - h.y) < 2)) kn++; } }

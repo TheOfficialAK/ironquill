@@ -14,6 +14,7 @@ export function realOpts(site, seed, contracts){
   const lts = Array.from({length: G.floors}, (_, i) => i % 2 ? (first === 'gravecaller' ? 'sentinel' : 'gravecaller') : first);
   const g = {contracts: contracts || 1}; fixMonsters(g); const ros = directorRoster(g, site, seed);
   const bosses = siteBosses(site, G.floors > 1 ? lts.slice(0, G.floors - 1) : []);
-  return {level: site.level, grade: site.grade, floors: G.floors, finalBoss: bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, name: site.name, site: site.id,
-    monsters: {list: ros.list, champ: championSpec(g, ros)}, weather: visitWeather(null, site, seed), bosses, temperament: 'Steady', remember: 0, where: placeWhere(site), pzAvoid: [], ladder: process.env.NOLAD ? null : planLadder({grade: site.grade, floors: G.floors, seed, site: site.id}), grand: process.env.GRAND != null ? +process.env.GRAND : grandOf(site)};      // (the grand dungeons, iq-m5-126; GRAND=0 plays them as before)      // (iq-m5-077: the unlock ladder; NOLAD=1 without it)
+  const grand = process.env.GRAND != null ? +process.env.GRAND : grandOf(site);
+  return {level: site.level, grade: site.grade, floors: G.floors + (grand >= 2 ? 1 : 0), finalBoss: bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, name: site.name, site: site.id,
+    monsters: {list: ros.list, champ: championSpec(g, ros)}, weather: visitWeather(null, site, seed), bosses, temperament: 'Steady', remember: 0, where: placeWhere(site), pzAvoid: [], ladder: process.env.NOLAD ? null : planLadder({grade: site.grade, floors: G.floors + (grand >= 2 ? 1 : 0), seed, site: site.id}), grand};      // (the grand dungeons, iq-m5-126; GRAND=0 plays them as before)      // (iq-m5-077: the unlock ladder; NOLAD=1 without it)
 }

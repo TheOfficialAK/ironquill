@@ -28,6 +28,9 @@ export async function data(){
   { const T = await imp('src/view/tips.js'), t = T.tipOf('grand'); if (!t || !t.how || t.page !== 'settings') out.push(F('error', 'grand', 'The tip "grand" is missing, or has no HOW or handbook page.', 'src/view/tips.js'));
     const TR = await imp('src/sim/trip.js'), RL = await imp('src/sim/realm.js'), s = RL.SITES.find(q => TR.grandOf(q)); if (!s) out.push(F('error', 'grand', 'No site is grand.', 'src/sim/trip.js'));
     else if (!/grand place/i.test(T.tipOf('site:' + s.id).more || '')) out.push(F('error', 'grand', `${s.name} is grand but its tip does not say so.`, 'src/view/tips.js')); }
+  { const TR = await imp('src/sim/trip.js'), RL = await imp('src/sim/realm.js'), GU = await imp('src/sim/guild.js');
+    for (const s of RL.SITES.filter(q => !q.dyn)){ const g = {realm: {trip: null, sites: {}, dyn: {}}}; if (TR.GRAND_FLOOR(s) !== (TR.grandOf(s) >= 2)) out.push(F('error', 'grand', `${s.name}: the grandest-floor rule disagrees with grandOf.`, 'src/sim/trip.js')); }
+    if (!(GU.GRAND_RENOWN > 0 && GU.GRAND_RENOWN <= .15)) out.push(F('error', 'grand', `A grand clear's renown step is ${GU.GRAND_RENOWN} (the user approved a tenth a step).`, 'src/sim/guild.js')); }
   { const A = await imp('src/sim/away.js'); if (!(A.GRAND_AWAY > 0)) out.push(F('error', 'grand', 'The summary model does not read a grand place (GRAND_AWAY).', 'src/sim/away.js')); }
   return out;
 }
@@ -35,7 +38,7 @@ export async function data(){
 export async function world(o){
   const out = [], D = await imp('src/sim/dungeon.js'), Z = await imp('src/sim/puzzles.js'), RL = await imp('src/sim/realm.js'), TR = await imp('src/sim/trip.js'), at = 'src/sim/dungeon.js', T = D.T;
   const sites = RL.SITES.filter(s => !s.dyn && TR.grandOf(s)); let floors = 0, sets = 0, wide = 0, cuts = 0, bridges = 0, shapes = 0;
-  for (const site of sites.slice(0, (o && o.quick) ? 8 : sites.length)) for (const big of [0, 2]){ const G = RL.GRADES[site.grade], NF = G.floors + (big >= 2 ? 1 : 0);
+  for (const site of sites.slice(0, (o && o.quick) ? 8 : sites.length)) for (const big of [0, 2]){ const G = RL.GRADES[site.grade], NF = G.floors + (big >= 2 ? 1 : 0) + (TR.GRAND_FLOOR(site) ? 1 : 0);
     for (let f = 0; f < NF; f++){ const seed = 5100 + site.grade*97 + f*13 + big, opts = {floors: NF, grade: site.grade, final: G.final, lts: [], sprawl: true, grand: TR.grandOf(site), big, where: Z.placeWhere(site), avoid: []};
       const d = D.generateFloor(seed, f, opts); floors++; const where = `${site.name} (grade ${site.grade}, ${big ? 'six' : 'four'}, floor ${f + 1})`;
       if (!d.grand) out.push(F('error', 'grand', `${where}: a grand place built a plain floor.`, at));

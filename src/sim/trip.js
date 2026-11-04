@@ -54,13 +54,16 @@ export const bigOf = (site, n) => n >= 5 && isGreat(site) ? (n >= 6 ? 2 : 1) : 0
    assets"): the great places themselves, for any Company: 1, and 2 (the grandest) from Grade VI. Wider corridors, larger
    floors with more rooms, set pieces and processional ways (sim/dungeon.js widthsOf, GRAND). Never shown as a count */
 export const grandOf = site => isGreat(site) ? (site.grade >= 6 ? 2 : 1) : 0;
+/* the grandest go a floor deeper, whoever goes (iq-m5-126, the user's answer of 4 Nov) */
+export const GRAND_FLOOR = site => grandOf(site) >= 2;
 export function contractOpts(g, site, entK){
   if (entK == null && g.realm.trip && g.realm.trip.site === site.id) entK = g.realm.trip.ent;
   const EN = entrances(site, g), E = EN.find(e => e.k === (entK || 0)) || EN[0];
   // a Company of five or six (iq-m5-093, the user: "dungeons larger and more in-depth for some"): the great built places from
   // Grade III grow with it, more and bigger rooms, more side wings and puzzles, and for six a floor deeper (bigOf)
   const T0 = g.realm.trip, n0 = T0 && T0.site === site.id && T0.party ? T0.party.filter(n => g.heroes[n]).length : 4, big = bigOf(site, n0) && !(T0 && T0.quest);
-  const G = GRADES[site.grade], NF = floorsOf(site) + (big >= 2 ? 1 : 0), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
+  // (the grandest, from Grade VI, a floor deeper for any Company, iq-m5-126: the user, 4 Nov, "yes do it"; a quest's own dungeon stays as it is)
+  const G = GRADES[site.grade], NF = floorsOf(site) + (big >= 2 ? 1 : 0) + (GRAND_FLOOR(site) && !(T0 && T0.quest) ? 1 : 0), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
   const lts = Array.from({length: NF}, (_, i) => i % 2 ? (first === 'gravecaller' ? 'sentinel' : 'gravecaller') : first);
   // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
   const T = g.realm.trip, seed = T && T.site === site.id && T.seed != null ? T.seed : visitSeed(g, site, E.k), ros = directorRoster(g, site, seed);
