@@ -56,15 +56,25 @@ function form(g, r){
   for (const q of S.list) if (!q.trip) q.members = q.members.filter(n => ok.has(n));
   for (const q of S.list.filter(q => !q.trip && q.members.length < 3)){ S.list.splice(S.list.indexOf(q), 1); if (q.members.length || q.record.won) feed(g, `${q.name} disbands; its heroes wait for a new squad.`); }
   for (const q of S.list) if (!q.trip && !q.members.includes(q.leader)) q.leader = q.members.slice().sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]))[0];
-  const taken = new Set(S.list.flatMap(q => q.members));
-  // a home squad with room takes in a free hero
-  for (const q of S.list) if (!q.trip && q.members.length < 4){ const n = [...ok].filter(n => !taken.has(n) && !withCompany(g).has(n)).sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]))[0]; if (n){ q.members.push(n); taken.add(n); } }
-  const wc = withCompany(g);
+  const taken = new Set(S.list.flatMap(q => q.members)), wc = withCompany(g);
+  // a squad prefers someone who heals (iq-m5-127, the user, 4 Nov: "squads prefer a healer seat", the way the Company does;
+  // prefer, never require): a home squad with room takes in a free healer first when it has none, else whoever leads
+  // best, keeping the healers free for a squad without one; a full home squad with nobody who heals trades its weakest
+  // hand for a free healer; and two squads at home swap, one with two healers giving one for a hand of the other's
+  const heals = n => fills(g.heroes[n].cls, 'healer'), hasHeal = q => q.members.some(heals), byLead = (a, b) => lead(g.heroes[b]) - lead(g.heroes[a]) || (a < b ? -1 : 1);
+  const freeNow = () => [...ok].filter(n => !taken.has(n) && !wc.has(n)).sort(byLead);
+  for (const q of S.list) if (!q.trip && q.members.length < 4){ const F0 = freeNow(), h0 = hasHeal(q), n = (!h0 && F0.find(heals)) || F0.find(n => !(h0 && heals(n))) || F0[0]; if (n){ q.members.push(n); taken.add(n); } }
+  for (const q of S.list) if (!q.trip && !hasHeal(q)){ const hn = freeNow().find(heals); if (!hn) continue; const out = q.members.filter(n => n !== q.leader).sort(byLead).pop(); if (!out) continue;
+    q.members[q.members.indexOf(out)] = hn; taken.add(hn); taken.delete(out); }
+  for (const q of S.list) if (!q.trip && !hasHeal(q)){ const o = S.list.find(o => o !== q && !o.trip && o.members.filter(heals).length >= 2); if (!o) continue;
+    const hn = o.members.filter(n => heals(n) && n !== o.leader).sort(byLead)[0], out = q.members.filter(n => n !== q.leader && !heals(n)).sort(byLead).pop(); if (!hn || !out) continue;
+    o.members[o.members.indexOf(hn)] = out; q.members[q.members.indexOf(out)] = hn; }
   let free = [...ok].filter(n => !taken.has(n) && !wc.has(n)).sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]) || (a < b ? -1 : 1));
   while (free.length >= 3 && S.list.length < squadCap(g)){
     const leader = free[0], L = g.heroes[leader], rest = free.slice(1), pick = [leader];
     for (const seat of ['front', 'healer']) if (!pick.some(n => fills(g.heroes[n].cls, seat))){ const n = rest.find(n => fills(g.heroes[n].cls, seat) && !pick.includes(n)); if (n) pick.push(n); }      // someone at the front, someone who heals (iq-m5-066)
-    for (const n of rest.slice().sort((a, b) => Math.abs((g.heroes[a].lv || 1) - (L.lv || 1)) - Math.abs((g.heroes[b].lv || 1) - (L.lv || 1)))) if (pick.length < 4 && !pick.includes(n)) pick.push(n);
+    const spare = free.length - 4 >= 3;      // (another squad may form from those left: a second healer stays for it, iq-m5-127)
+    for (const n of rest.slice().sort((a, b) => (spare ? (heals(a) && pick.some(heals)) - (heals(b) && pick.some(heals)) : 0) || Math.abs((g.heroes[a].lv || 1) - (L.lv || 1)) - Math.abs((g.heroes[b].lv || 1) - (L.lv || 1)))) if (pick.length < 4 && !pick.includes(n)) pick.push(n);
     const id = S.nextId++, fam = leader.split(' ')[1] || leader;
     const q = {id, name: `${fam}'s ${KIND[hashSeed(leader, id) % KIND.length]}`, leader, members: pick, cols: PENNANT[id % PENNANT.length], trip: null, readyAt: g.clock || 0, record: {won: 0, lost: 0, gold: 0, renown: 0}};
     S.list.push(q); feed(g, `${leader} forms a squad, ${q.name}, with ${and(pick.slice(1))}.`, {good: true});

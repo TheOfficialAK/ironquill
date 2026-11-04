@@ -102,7 +102,7 @@ export function purseLine(g){
   if (C.stewardBuilds === false) return 'The Charter keeps the Treasury in your hands: the Steward spends nothing on it.';
   return {Build: 'By the Purse (Build), the Steward funds town works and statues, rebuilds burned places, buys chapter houses and estates, hosts the Games, raises new wings, mends the roads, founds villages and dresses the hall, out of what is left over.',
     Arm: 'By the Purse (Arm), the Steward orders commissions, has scars tended, bids at the auction, grants heroes\' wishes, hires trainers, takes squires and pays scholars, out of what is left over.',
-    Save: 'By the Purse (Save), the Steward pays into the crusade fund, plays the patron to a house that has sworn to the guild and backs trade ventures, only out of what is left over.'}[p] + (p !== 'Arm' ? ' By any Purse it grants a hero\'s small wish.' : '');
+    Save: 'By the Purse (Save), the Steward bids on one relic lot a season at the auction for the guild\'s keeping, pays into the crusade fund, plays the patron to a house that has sworn to the guild and backs trade ventures, only out of what is left over.'}[p] + (p !== 'Arm' ? ' By any Purse it grants a hero\'s small wish.' : '');
 }
 
 /* ---------------------------------------------------------------- renown, capped */
@@ -149,7 +149,7 @@ export const TREASURY_TIPS = {
   'tre:scar': {title: 'Scar care', what: 'Days of tending at a temple, or the hall\'s chapel, for a hero scarred in a Deathmark fall.',
     forWhat: 'The scar\'s downside fades for good; its upside stays.', how: 'Begin it from the TREASURY tab or a temple town\'s WORKS; the hero must stay there to be tended.'},
   'tre:auction': {title: 'The auction house', what: 'A weekly sale in Highmoor of four to six rare lots: relics, mastery tomes, perfect gems, unique pieces, a master\'s contract.',
-    forWhat: 'Rival guilds bid too; what is won travels to the hall by the auction house\'s carrier.', how: 'Set a highest bid on the auction sheet before the sale day; you pay only if you win, a step over the next bid.'},
+    forWhat: 'Rival guilds bid too; what is won travels to the hall by the auction house\'s carrier.', how: 'Set a highest bid on the auction sheet before the sale day; you pay only if you win, a step over the next bid. The Steward bids too, by the Purse: under Arm on what the heroes can use; under Save on one relic lot a season, for the guild\'s keeping, only out of the gold left above the reserve and the next room, never past a ceiling set by the guild\'s prices.'},
   'tre:games': {title: 'The «G» Games', what: 'Two days of tourney, archery, a melee and a fair the guild hosts in a city, once a season. Rival guilds take part.',
     forWhat: 'Regard in every town, more in the host city, a little renown, trophies and a story. The tourney\'s final is fought in the tiltyard on the last afternoon.', how: 'Host from the TREASURY tab; the Company competes if it is there when the Games open, and you can watch the final while it is in the city.'},
   'tre:crusade': {title: 'The crusade fund', what: 'The guild\'s purse for a realm-wide campaign against the Ashen Cult: soldiers on the roads, wardens at temples, spies.',

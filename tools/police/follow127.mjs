@@ -1,0 +1,131 @@
+// iq-m5-127, the user's four approvals (4 Nov). The policing's pass:
+//   live   the room peeked into, seen: a town panned across with nobody followed and the Company away: a building is drawn
+//          faint only while it stands before the room peeked into and hides at least PEEK_FADE.on of it (or eases out of
+//          it), every such one is faint once settled, a home in front is faded but never opened, and on a still camera
+//          the fade never turns back and forth (no flicker)
+//   data   keepers' rumours charted: a keeper of a place the town's own people do not run, heard in person, charts what
+//          the rumour names (a dungeon on the realm map as a rumour or charted by the Map Room, a legend in the journal's
+//          LEGENDS), once a stay (heard again: nothing more changes), the same words every time, nothing heard away from the
+//          town, and no count in what is said
+//   sim    the Steward's relic bid under Save: a late guild with relic lots forced: at most one relic lot bid by the
+//          Steward a ledger season, never under any other Purse or with the Charter's switch off, never past the ceiling
+//          (trePrice), a lot won leaves the coffers at or over the Treasury's floor and is booked as the Treasury
+//   sim    squads prefer a healer seat: a squad formed with a healer among the free heroes takes one; a home squad with
+//          none takes or trades for a free one; with no healer to be had a squad still forms
+//   sim    rivals drawn to the Company's dungeon: guilds played for weeks: a party drawn there travels from its own home
+//          (inside only after its road), one guild at a time, and the continuity engine finds no break
+// Run on its own: node tools/police/follow127.mjs
+import { F } from './lib.mjs';
+import { player } from './sim.mjs';
+import { lateGuild } from './treasury.mjs';
+const imp = p => import(new URL('../../' + p, import.meta.url));
+function seeded(seed){ let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0)/4294967296; }; }
+
+export async function live({secs = 8} = {}){
+  const out = [], at = 'src/view/citymap.js PEEK_FADE, peekBlockers', CM = await imp('src/view/citymap.js'), GU = await imp('src/sim/guild.js'), R0 = Math.random; Math.random = seeded(4127);
+  try {
+    for (const id of ['saltmere', 'highmoor']){
+      const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0;
+      const c = new CM.CityMap(id), d = c.L.d; c.sync(g, new Set()); c.ready = true; g.clock = 1800*3 + 12*75; c.setWin && (c.cam = c.L.square.slice(), c.setWin());
+      // the peeked buildings that have something before them
+      const targets = []; c.closed.forEach((b, i) => { if (!CM.peekable(b)) return; const S = CM.peekBlockers(c.closed, i); if ([...S.values()].some(s => s >= CM.PEEK_FADE.on)) targets.push(i); });
+      let stray = 0, unfaded = 0, homeOpen = 0, flick = 0, seen = 0, ex = '';
+      for (const i of targets.slice(0, secs)){ const B = c.closed[i]; c.cam = [B.x + B.w/2 + 1.5, B.y + B.h/2 + 1.5];
+        const dir = new Map(); for (let t = 0; t < 90; t++){ const before = c.closed.map(b => b.fadeK || 0); c.tick(g, 1/30);
+          c.closed.forEach((b, j) => { const dv = (b.fadeK || 0) - before[j]; if (Math.abs(dv) < 1e-6) return; const s = Math.sign(dv), was = dir.get(j); if (was && was !== s) flick++; dir.set(j, s); }); }
+        if (c.peek !== i) continue; seen++; const S = CM.peekBlockers(c.closed, i);
+        c.closed.forEach((b, j) => { const sh = S.get(j) || 0;
+          if ((b.fadeK || 0) > .01 && sh < CM.PEEK_FADE.off){ stray++; ex = ex || `${b.svc} faint before ${B.svc} with ${Math.round(sh*100)}% hidden`; }
+          if (sh >= CM.PEEK_FADE.on && (b.fadeK || 0) < .99){ unfaded++; ex = ex || `${b.svc} hides ${Math.round(sh*100)}% of ${B.svc} but is not faint`; }
+          if (b.svc === 'home' && b.openK > 0){ homeOpen++; ex = ex || 'a home opened'; } }); }
+      if (stray) out.push(F('error', 'peekfade', `In ${id} a building was drawn faint though it hides nothing of the room peeked into (${ex}).`, at));
+      if (unfaded) out.push(F('error', 'peekfade', `In ${id} a building that hides a meaningful share of the room peeked into stayed solid (${ex}).`, at));
+      if (homeOpen) out.push(F('error', 'peekfade', `In ${id} a home opened while it stood faded before a peeked room: homes stay shut.`, at));
+      if (flick) out.push(F('error', 'peekfade', `In ${id} a fade turned back and forth ${flick} times on a still camera (flicker).`, at));
+      out.push(F('info', 'peekfade', `${id}: ${targets.length} rooms that something stands before; ${seen} peeked into, what stood before each faint, nothing else, homes shut, no flicker.`, at)); }
+  } finally { Math.random = R0; }
+  return out; }
+
+export async function data(){
+  const out = [], at = 'src/sim/keepertalk.js keeperRumour, hearKeeper', CO = await imp('src/sim/company.js'), KT = await imp('src/sim/keepertalk.js'), GU = await imp('src/sim/guild.js'), W = await imp('src/sim/world.js'), CM = await imp('src/view/citymap.js'), LI = await imp('src/sim/life.js');
+  let heard = 0, sites = 0, legends = 0, again = 0, away = 0, counted = 0, n = 0, ex = '';
+  for (const P of W.PLACES.filter(p => !p.dyn)){
+    const c = new CM.CityMap(P.id); const views = [...c.keepers.values()].filter(k => !k.person).slice(0, 3); if (!views.length) continue;
+    for (const k of views){ const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0; g.realm.seed = 900 + n*31; n++; CO.fixCompany(g);
+      const K = {name: k.name, role: k.title, svc: k.work && k.work.svc, place: P.id};
+      if (KT.hearKeeper(g, K)) away++;      // the Company at the hall: nothing heard
+      g.realm.trip = Object.assign(g.realm.trip || {}, {phase: 'home', place: P.id, party: g.company.members.slice(), carry: []}); const L = LI.fixLife(g); L.place = P.id; L.since = 40;
+      const t1 = KT.keeperRumour(g, K).text, rec = KT.hearKeeper(g, K); if (!rec){ ex = ex || `${P.name}: ${K.name} not heard in person`; continue; } heard++;
+      if (rec.heard !== t1){ again++; ex = ex || `${P.name}: the rumour heard differs from the one told`; }
+      if (/\b\d+\s+(of|more|left|rooms|steps)\b/i.test(rec.heard + ' ' + (KT.chartedLine(rec) || ''))){ counted++; ex = ex || rec.heard; }
+      if (rec.charted === 'site' || rec.charted === 'chart'){ const s = Object.values(g.realm.sites).length; sites++; const st = Object.entries(g.realm.sites).find(([, v]) => v); if (!s || !st){ ex = ex || 'charted but no site'; } }
+      if (rec.charted === 'legend'){ legends++; if (!Object.keys(L.legends || {}).length){ again++; ex = ex || `${P.name}: a legend heard but not in the journal`; } }
+      const snap = JSON.stringify([g.realm.sites, L.legends]), rec2 = KT.hearKeeper(g, K); if (rec2 !== rec || JSON.stringify([g.realm.sites, L.legends]) !== snap){ again++; ex = ex || `${P.name}: heard twice in one stay changed things again`; } } }
+  if (away) out.push(F('error', 'keepers', `A keeper's rumour was heard ${away} times while the Company was not in the town.`, at, 'In person only.'));
+  if (again) out.push(F('error', 'keepers', `A keeper's rumour did not hold once a stay (${ex}).`, at));
+  if (counted) out.push(F('error', 'keepers', `A keeper's rumour counts something (${ex}).`, at, 'Never count.'));
+  if (!sites || !legends) out.push(F('warn', 'keepers', `Keepers' rumours charted ${sites} dungeons and ${legends} legends in ${heard} heard: one kind never charted.`, at));
+  // the tips and the handbook say it
+  const TI = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');
+  const tp = TI.tipOf('placeKeeper'), ta = TI.tipOf('tre:auction'), pk = TI.tipOf('peek'), page = (HB.HANDBOOK || []).find(p => p.id === 'keepers');
+  if (!tp || !/realm map/.test(tp.forWhat + tp.how) || !/LEGENDS/.test(tp.forWhat + tp.how)) out.push(F('error', 'keepers', 'The keeper\'s tip does not say a rumour charts a dungeon and a legend.', 'src/sim/keepertalk.js KEEPER_TIPS'));
+  if (!ta || !/Save/.test(ta.how) || !/relic/.test(ta.how)) out.push(F('error', 'treasury', 'The auction\'s tip has no HOW for the Steward\'s relic bid under Save.', 'src/sim/treasury.js TREASURY_TIPS'));
+  if (!pk || !/faint/.test(pk.what)) out.push(F('error', 'peekfade', 'The peeking-in tip does not say what stands in front is drawn faint.', 'src/sim/keepertalk.js KEEPER_TIPS'));
+  if (!page || !/faint/.test(page.you) || !/realm map/.test(page.you)) out.push(F('error', 'keepers', 'The handbook page "Peeking in and the people in charge" does not say rumours chart or what stands in front is drawn faint.', 'src/view/handbook.js'));
+  out.push(F('info', 'keepers', `${heard} keepers' rumours heard in person across the lasting places: ${sites} dungeons and ${legends} legends charted, once a stay each.`, at));
+  return out; }
+
+export async function relicBid({days = 70} = {}){
+  const out = [], at = 'src/sim/auction.js stewardRelicBid', AU = await imp('src/sim/auction.js'), TR = await imp('src/sim/treasury.js'), LE = await imp('src/sim/ledger.js'), RE = await imp('src/sim/realm.js');
+  const rc = AU.AUCTION.relicChance; AU.AUCTION.relicChance = 1;
+  try {
+    for (const [purse, on] of [['Save', true], ['Arm', true], ['Save', false]]){
+      const {g, advance} = await lateGuild(5127, purse); g.charter.stewardBuilds = on; const A = AU.fixAuction(g), where = `${purse}, the Charter's switch ${on ? 'on' : 'off'}`;
+      const T0 = TR.fixTreasury(g), sp0 = T0.spent.auction || 0, bk0 = (LE.tally(g).o || {}).treasury || 0; let bids = new Map(), wins = 0, low = 0, over = 0, results = A.results.length;
+      for (let h = 0; h < days*24; h++){ advance(RE.HOUR);
+        for (const [id, b] of Object.entries(A.bids)) if (b.save && !bids.has(id)){ bids.set(id, AU.seasonOf(g)); if (b.max > TR.trePrice(g, AU.AUCTION.reserve.relic, AU.SAVE_RELIC.k, 100) + 1) over++; }
+        if (A.results.length !== results){ results = A.results.length; const S = A.results[A.results.length - 1]; for (const q of S.lots) if (q.k === 'relic' && q.winner === 'us' && q.by === 'steward'){ wins++; if (g.gold < TR.treFloor(g)) low++; } } }
+      const perSeason = {}; for (const s of bids.values()) perSeason[s] = (perSeason[s] || 0) + 1;
+      if (purse !== 'Save' || !on){ if (bids.size) out.push(F('error', 'treasury', `The Steward made a Save relic bid under ${where}.`, at)); continue; }
+      if (Object.values(perSeason).some(v => v > 1)) out.push(F('error', 'treasury', `The Steward bid on more than one relic lot in a ledger season (${JSON.stringify(perSeason)}).`, at));
+      if (over) out.push(F('error', 'treasury', 'A Steward\'s relic bid went past its ceiling (trePrice).', at));
+      if (low) out.push(F('error', 'treasury', 'A relic won by the Steward left the coffers under the Treasury\'s floor.', at));
+      if (!bids.size) out.push(F('error', 'treasury', `The Steward never bid on a relic lot under Save in ${days} days of forced relic lots with gold to spare.`, at));
+      const spent = (TR.fixTreasury(g).spent.auction || 0) - sp0, booked = ((LE.tally(g).o || {}).treasury || 0) - bk0; if (spent > booked + 1) out.push(F('error', 'treasury', `The auction spent ${spent} but the ledger's Treasury shows ${booked}.`, at));
+      out.push(F('info', 'treasury', `Save, ${days} days with a relic lot every week: the Steward bid on ${bids.size} (seasons ${Object.keys(perSeason).length}), won ${wins}.`, at)); }
+  } finally { AU.AUCTION.relicChance = rc; }
+  return out; }
+
+export async function squads(){
+  const out = [], at = 'src/sim/squads.js form', SQ = await imp('src/sim/squads.js'), CL = await imp('src/sim/classes.js'), RE = await imp('src/sim/realm.js');
+  const make = async (seed, classes) => { const P = await player(seed), {g, M} = P; M.Co.fixCompany(g); const base = Object.values(g.heroes)[0];
+    classes.forEach((cls, i) => { const nm = `Test${String.fromCharCode(65 + i)} Holloway${i}`; g.heroes[nm] = Object.assign(JSON.parse(JSON.stringify(base)), {cls, duty: 'party', lv: 10 + i, mood: 0, wound: 0}); });
+    for (const n of g.company.members) if (g.heroes[n]) g.heroes[n].duty = 'party'; return P; };
+  const heals = (g, q) => q.members.some(n => CL.isHealer(g.heroes[n].cls));
+  { const {g} = await make(127, ['knight', 'ranger', 'mage', 'cleric', 'rogue']); g.rooms.barracks = 0; SQ.squadsHour(g, {});
+    const q = (g.squads.list || [])[0]; if (!q) out.push(F('error', 'squads', 'No squad formed from five free heroes.', at)); else if (!heals(g, q)) out.push(F('error', 'squads', `A squad formed without the free cleric (${q.members.map(n => g.heroes[n].cls).join(', ')}).`, at, 'Squads prefer a healer seat (4 Nov).')); }
+  { const {g} = await make(128, ['knight', 'ranger', 'mage', 'rogue']); g.rooms.barracks = 0; SQ.squadsHour(g, {});
+    if (!(g.squads.list || []).length) out.push(F('error', 'squads', 'No squad formed when no healer was to be had: a healer is preferred, never required.', at)); }
+  { const {g} = await make(129, ['knight', 'ranger', 'mage', 'rogue']); g.rooms.barracks = 0; SQ.squadsHour(g, {}); const q = (g.squads.list || [])[0];
+    if (q){ q.trip = null; const nm = 'TestH Holloway9'; g.heroes[nm] = Object.assign(JSON.parse(JSON.stringify(g.heroes[q.members[0]])), {cls: 'cleric', duty: 'party', lv: 3}); SQ.squadsHour(g, {});
+      const q2 = g.squads.list.find(x => x.id === q.id); if (!q2 || !heads(q2, nm)) out.push(F('error', 'squads', 'A full squad at home with nobody who heals did not take in a free cleric.', at)); } }
+  out.push(F('info', 'squads', 'Squads take a free healer, trade for one at home, and still form without one.', at));
+  return out; }
+const heads = (q, n) => q.members.includes(n);
+
+export async function rivals({guilds = 2, days = 90} = {}){
+  const out = [], at = 'src/sim/rivals.js pullTo', RV = await imp('src/sim/rivals.js'); let pulled = 0, breaks = 0, two = 0, ex = '';
+  for (let k = 0; k < guilds; k++){ const {g, advance, M} = await player(6127 + k*1000); let prev = M.Ct.snapshot(g); const seen = new Set();
+    for (let h = 0; h < days*24; h++){ const p0 = (g.realm.rivals || {}).pulled || 0; advance(M.Re.HOUR);
+      for (const b of M.Ct.continuity(g, prev)) if (/rival|guild/i.test(b.text)){ breaks++; ex = ex || b.text; } prev = M.Ct.snapshot(g);
+      if (((g.realm.rivals || {}).pulled || 0) > p0){ const T = g.realm.trip, on = g.realm.rivals.list.filter(q => q.alive && q.trip && T && q.trip.site === T.site);
+        for (const q of on){ if (seen.has(q.trip)) continue; seen.add(q.trip); const a = RV.rivalAt(g, q); if (a && a.phase === 'in' && q.trip.oh > 0){ breaks++; ex = ex || `${q.name} inside the moment it set out`; } } } }
+    pulled += (g.realm.rivals || {}).pulled || 0; }
+  if (breaks) out.push(F('error', 'rivals', `A rival party drawn to the Company's dungeon broke continuity (${ex}).`, at, 'Nobody appears anywhere without travelling there.'));
+  if (!pulled) out.push(F('warn', 'rivals', `No rival guild was drawn to the Company's dungeon in ${guilds} guilds' ${days} days.`, at));
+  out.push(F('info', 'rivals', `${guilds} guilds, ${days} days: ${pulled} rival parties set out for the Company's dungeon, each from its own home along the roads.`, at));
+  return out; }
+
+if (import.meta.url === `file://${process.argv[1]}`){
+  const all = [...await data(), ...await squads(), ...await relicBid(), ...await rivals(), ...await live()];
+  for (const f of all) console.log(f.sev, f.area, f.text); }

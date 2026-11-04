@@ -938,6 +938,9 @@ function finishQuest(g, L, q, H, r){
 /* NEWS asked of a keeper in person: a rumour in their words (a legend not yet heard, a dungeon worth knowing, a named
    beast, the roads, the Cult, a rival), drawn from the keeper's own stream; it can chart a site as a rumour or put a
    legend in the journal, as the town's talk does */
+/* a legend heard from a keeper of the view's own (iq-m5-127, sim/keepertalk.js hearKeeper): into the journal's LEGENDS, as
+   NEWS puts one there (and looked into this stay when heard in its own place while the Company is there) */
+export function hearLegendFrom(g, q, place){ const L = fixLife(g); if (legendRec(L, q.id)) return null; return hearLegend(g, L, q, place, hourOf(g)); }
 export function keeperNews(g, pid){ const L = fixLife(g), place = pid.slice(0, pid.lastIndexOf(':')); return rumourText(g, L, place, rng(hashSeed('keepernews', g.realm.seed, pid, L.since))); }
 /* WORK asked of a keeper in person: a quest of their own trade, offered to the player (never taken up by the Steward:
    the player asked), or null when they have none */

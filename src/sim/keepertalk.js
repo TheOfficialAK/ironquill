@@ -13,13 +13,14 @@
        a rumour, and no work (they keep the place; work comes from the people of the town).
    keeperTalk: an opener by the kind of place and how the town thinks of the guild, what is going on (a raid, a feast, the
    Cult, the guild's name), the weather or the season, the hour or closing; each line said in the keeper's own voice
-   through sim/voices.js speak (natural talk), plainly when the town is grieving. In person only (keeperCan). Words only:
-   their own random stream, never the sim's; nothing heard is charted or written in the journal. Keeper dialogue lives in
-   this file's own tables. */
-import { personById } from './life.js';
+   through sim/voices.js speak (natural talk), plainly when the town is grieving. In person only (keeperCan). The talk is
+   words only, on its own random stream; the rumour (since iq-m5-127) is picked from the sim's own stream and what it
+   names is charted when the Company hears it (keeperRumour, hearKeeper). Keeper dialogue lives in this file's own
+   tables. */
+import { personById, hearLegendFrom } from './life.js';
 import { speak } from './voices.js';
 import { placeById } from './world.js';
-import { SITES, NODES, weatherAt, HOUR, rankIndex } from './realm.js';
+import { SITES, NODES, weatherAt, HOUR, rankIndex, chart } from './realm.js';
 import { rng, hashSeed } from './rng.js';
 import { standingAt, feastAt } from './places.js';
 import { raidedNow } from './changes.js';
@@ -104,22 +105,49 @@ const ON = {raided: ['The Cult came through here. You can still smell the smoke.
   rankLow: ['«G»? Can\'t say I\'ve heard of you. Yet.', 'Your guild\'s new, isn\'t it? Everyone starts somewhere.'],
   rankHigh: ['«G», here! Wait till I tell my sister.', 'Everyone knows «G» now. You\'re in the songs.']};
 
-/* the rumour: a local legend, a dungeon near by, a rival guild's doings, the Cult. Words only */
-function rumour(g, place, r){
-  const R = g.realm || {}, P = placeById(place), out = [];
-  for (const q of legendsOf(P, R.seed || 0)) out.push(() => `They say ${q.rumour}.`);
+/* the rumour (iq-m5-127, the user, 4 Nov: "chart keepers' rumours on the map", as the quest rework's NEWS does): a local
+   legend, a dungeon near by, a rival guild's doings, the Cult. Picked from the sim's own stream (the realm's seed, the
+   place, the keeper and the Company's stay), so the same keeper tells the same thing all stay, and what it names is
+   charted once when the Company hears it (hearKeeper): a dungeon near by goes on the realm map as a rumour (as NEWS puts
+   one there: one the guild could think of facing, its grade at most three over the rank's), and the Map Room charts it
+   at once when its reach takes it in (sim/realm.js chart); a legend of the place goes in the journal's LEGENDS page (and is
+   looked into this stay, sim/life.js hearLegendFrom). Nothing is counted. Weighted towards what the guild does not know
+   yet, so a keeper is worth asking. Returns {text, site?, legend?} and changes nothing */
+const RUMOUR_W = {legend: 3, dungeon: 3, known: 1, heard: 1, rival: 2, cult: 1};
+const stayOf = g => (g.life && g.life.since) || 0;
+export function keeperRumour(g, K){
+  const R = g.realm || {}, place = K.place, P = placeById(place), r = rng(hashSeed('keeperrumour', R.seed || 0, place, K.name || K.pid || '', stayOf(g))), opts = [];
+  const L = g.life || {}, heardL = id => !!(L.legends && L.legends[id]);
+  for (const q of legendsOf(P, R.seed || 0)) opts.push([heardL(q.id) ? 'heard' : 'legend', () => ({text: `They say ${q.rumour}.`, legend: q})]);
   const at = P && NODES[P.node];
-  if (at){ const near = SITES.filter(s => !s.gone && s.x != null).map(s => [s, Math.hypot(s.x - at[0], s.y - at[1])]).sort((a, b) => a[1] - b[1]).slice(0, 4);
+  if (at){ const near = SITES.filter(s => !s.gone && s.x != null).map(s => [s, Math.hypot(s.x - at[0], s.y - at[1])]).sort((a, b) => a[1] - b[1] || (a[0].id < b[0].id ? -1 : 1)).slice(0, 4);
     for (const [s] of near){ const dx = s.x - at[0], dy = s.y - at[1], dir = Math.abs(dx) > Math.abs(dy) * 2 ? (dx > 0 ? 'east' : 'west') : Math.abs(dy) > Math.abs(dx) * 2 ? (dy > 0 ? 'south' : 'north') : `${dy > 0 ? 'south' : 'north'}-${dx > 0 ? 'east' : 'west'}`;
-      const known = R.sites && R.sites[s.id] && R.sites[s.id].state === 'charted', fear = s.grade >= rankIndex(R.rank || 'F') + 3 ? 'Nobody who went in last year came out.' : s.grade >= 4 ? 'Dangerous, they say.' : 'Not so bad, if you keep your wits.';
-      out.push(() => known ? `You'll know ${the(s.name)}, ${dir} of here. ${fear}` : `Have you heard of ${the(s.name)}, ${dir} of here? ${fear}`); } }
-  const rv = ((R.rivals && R.rivals.list) || []).filter(q => q.alive && q.name);
-  for (const q of rv.slice(0, 12)){ const d = (q.deeds || []).slice(-1)[0];
-    if (d && d.text) out.push(() => `Word is: ${d.text.replace(/\.$/, '')}.`); else out.push(() => `${q.name} came through last month, ${q.leader ? `${q.leader} at their head` : 'loud as anything'}. Watch your purse around them.`); }
+      const st = R.sites && R.sites[s.id], known = !!(st && st.state === 'charted'), fear = s.grade >= rankIndex(R.rank || 'F') + 3 ? 'Nobody who went in last year came out.' : s.grade >= 4 ? 'Dangerous, they say.' : 'Not so bad, if you keep your wits.';
+      opts.push([known ? 'known' : 'dungeon', () => ({text: known ? `You'll know ${the(s.name)}, ${dir} of here. ${fear}` : `Have you heard of ${the(s.name)}, ${dir} of here? ${fear}`, site: known ? null : s})]); } }
+  const rv = ((R.rivals && R.rivals.list) || []).filter(q => q.alive && q.name).slice(0, 12);
+  if (rv.length) opts.push(['rival', () => { const q = rv[Math.floor(r()*rv.length)], d = (q.deeds || []).slice(-1)[0];
+    return {text: d && d.text ? `Word is: ${d.text.replace(/\.$/, '')}.` : `${q.name} came through last month, ${q.leader ? `${q.leader} at their head` : 'loud as anything'}. Watch your purse around them.`}; }]);
   const th = (R.cult && R.cult.threat) || 0;
-  out.push(() => th > 60 ? 'The Ashen Cult are bold as brass now. Ash on the doorsteps, and folk going missing on the roads.' : th > 30 ? 'There\'s talk of the Ashen Cult on the roads east. Hooded folk, buying lamp oil by the barrel.' : 'The Ashen Cult? Old wives\' tales, mostly. Mostly.');
-  return out.length ? out[Math.floor(r()*out.length)]() : 'Nothing worth repeating, I\'m afraid.';
+  opts.push(['cult', () => ({text: th > 60 ? 'The Ashen Cult are bold as brass now. Ash on the doorsteps, and folk going missing on the roads.' : th > 30 ? 'There\'s talk of the Ashen Cult on the roads east. Hooded folk, buying lamp oil by the barrel.' : 'The Ashen Cult? Old wives\' tales, mostly. Mostly.'})]);
+  let tot = 0; for (const [k] of opts) tot += RUMOUR_W[k] || 1; let x = r()*tot;
+  for (const [k, f] of opts){ x -= RUMOUR_W[k] || 1; if (x <= 0) return f(); }
+  return opts.length ? opts[opts.length - 1][1]() : {text: 'Nothing worth repeating, I\'m afraid.'};
 }
+/* the Company hears a keeper's rumour (in person only, once a stay; from their card, view/keepercard.js): what it names is
+   charted (keeperRumour). Returns {heard, charted: 'site' | 'legend' | null, name} (the same record every time this stay) */
+export function hearKeeper(g, K){
+  if (!g || !g.realm || !keeperCan(g, K.place).ok) return null;
+  const L = g.life || (g.life = {}), T = L.talked || (L.talked = {}), key = `view:${K.place}:${K.name}`, t = T[key];
+  if (t && t.stay === stayOf(g)) return t;
+  const Q = keeperRumour(g, K), R = g.realm, rec = T[key] = {stay: stayOf(g), heard: Q.text, charted: null, name: null};
+  if (Q.site && !(R.sites[Q.site.id] && R.sites[Q.site.id].state === 'charted') && Q.site.grade <= rankIndex(R.rank || 'F') + 3){
+    if (!R.sites[Q.site.id]) R.sites[Q.site.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0};
+    chart(g); rec.charted = R.sites[Q.site.id].state === 'charted' ? 'chart' : 'site'; rec.name = Q.site.name; }
+  else if (Q.legend && hearLegendFrom(g, Q.legend, K.place)){ rec.charted = 'legend'; rec.name = Q.legend.name; }
+  return rec;
+}
+/* what the card says the rumour did, in plain words (never a count) */
+export const chartedLine = rec => !rec || !rec.charted ? null : rec.charted === 'legend' ? `Now in the journal's LEGENDS: ${cap(rec.name)}.` : rec.charted === 'chart' ? `Now on the realm map, charted by the Map Room: ${rec.name}.` : `Now on the realm map, as a rumour: ${rec.name}.`;
 
 /* who runs it, by person id (a population keeper) or a view keeper's own record ({name, role, svc, place}) */
 export function keeperWho(pid, view){ if (view) return view; const p = personById(pid); return p ? {name: p.name, role: p.role, svc: p.work, place: placeOf(pid), pid, head: !!p.head, cls: p.cls, traits: p.traits} : null; }
@@ -144,12 +172,12 @@ export function keeperTalk(g, K, o = {}){
   const hs = closing ? pick(HOUR_SAY.closing) : hr < 9 ? pick(HOUR_SAY.morning) : hr >= 22 || hr < 5 ? pick(HOUR_SAY.night) : hr >= 18 ? pick(HOUR_SAY.evening) : null; if (hs && r() < .7) lines.push(hs);
   const mood = raidedNow(g, place) ? 'grim' : f ? 'merry' : wx === 'storm' || wx === 'rain' ? 'cosy' : 'easy', who = {name: K.name, cls: K.cls, traits: K.traits || []};
   const say = l => speak(who, cap(l), r, mood === 'grim' ? 'grieving' : null);      // in their own voice (sim/voices.js), plainly in a town that grieves
-  return {lines: lines.map((l, i) => i ? cap(l) : say(l)), rumour: cap(rumour(g, place, r)), mood};      // (the voice's flourish once, on the opener: never a closer on every line)
+  return {lines: lines.map((l, i) => i ? cap(l) : say(l)), rumour: cap(keeperRumour(g, K).text), mood};      // (the voice's flourish once, on the opener: never a closer on every line)
 }
 
 /* the keepers' own words for what the card can do, for the tips and the handbook */
 export const KEEPER_TIPS = {
-  placeKeeper: {title: 'The keeper of the place', what: 'Whoever looks after a place the town\'s own people do not run: the tale room, the parlour, the weirs, a barn or a hut. They talk about their town and pass on a rumour.', forWhat: 'News of the town and the roads, and leads to dungeons, legends and other guilds.',
-    how: 'Tap them in a town while the Company is there (pan over the building to see inside). They have no work to give; for work ask the people who run the inns, shops and temples.'},
-  peek: {title: 'Peeking in', what: 'Pan over a building heroes can visit and its roof and front walls come down, so you can see who is inside and what they are doing. Homes stay shut.', forWhat: 'Seeing who is in an inn, a shop or a temple and what they are doing, and finding the person in charge to talk to.',
+  placeKeeper: {title: 'The keeper of the place', what: 'Whoever looks after a place the town\'s own people do not run: the tale room, the parlour, the weirs, a barn or a hut. They talk about their town and pass on a rumour.', forWhat: 'News of the town and the roads. A dungeon near by they name goes on the realm map as a rumour (the Map Room charts it if its reach takes it in); a legend of the place goes in the journal\'s LEGENDS.',
+    how: 'Tap them in a town while the Company is there (pan over the building to see inside): the Company hears their rumour, once each stay. They have no work to give; for work ask the people who run the inns, shops and temples.'},
+  peek: {title: 'Peeking in', what: 'Pan over a building heroes can visit and its roof and front walls come down, so you can see who is inside and what they are doing; a building in front that hides part of the room is drawn faint while you look. Homes stay shut.', forWhat: 'Seeing who is in an inn, a shop or a temple and what they are doing, and finding the person in charge to talk to.',
     how: 'Drag the town so the building is in the middle of the screen. It closes again when you pan away.'}};

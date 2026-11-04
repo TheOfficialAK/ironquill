@@ -25,7 +25,7 @@ import { gathering, HOUSES } from '../sim/houses.js';
 import { PLACES, SERVICES, placeById } from '../sim/world.js';
 import { population, lifeNow } from '../sim/life.js';
 import { speak, actSay, freshPick } from '../sim/voices.js';
-import { makeSpec, painted, isPainted, shadeOf } from './buildart.js';
+import { makeSpec, painted, isPainted, shadeOf, tallOf } from './buildart.js';
 import { art, artSteps, artReady, cartArt, cartReady } from './propart.js';
 import { epithetHere, withEpithet } from '../sim/epithets.js';
 import { friendAt } from '../sim/friends.js';
@@ -2052,6 +2052,29 @@ import { KEEPER_ROLE, keeperName } from '../sim/keepertalk.js';
 export const PEEK = {on: true, reach: 1.5, keep: .6, scan: 48};
 export const NO_PEEK = new Set(['home', 'store']);
 export const peekable = b => !!(b && b.spec && !NO_PEEK.has(b.svc));
+/* what stands in front of the room peeked into (iq-m5-127, the user, 4 Nov: "fade a building that blocks the one being
+   peeked into"), by the towns' see-through rule (iq-m5-041b: by walls, and only what hides a meaningful share): another
+   building whose walls and roof, standing nearer the eye, hide at least `on` of the peeked room (its floor up to a
+   person's height, sampled every cell at three heights) is drawn faint (`alpha`, the see-through's); it eases in and out
+   at `rate` a second, and lets go only under `off` (no flicker on a pan). Worked from the plots and the buildings'
+   heights alone (no painting), so it is the same in the browser and in the policing's towns. A home in front is faded,
+   never opened (its inside stays hidden) */
+export const PEEK_FADE = {on: .15, off: .08, alpha: .38, rate: 2.2, lifts: [6, 20, 34]};
+const silH = b => { const sp = b.spec || {}, hz = sp.hz || 40; return b._silH || (b._silH = hz + .6*Math.max(0, tallOf(Object.assign({}, sp, {tower: null, towers: null, cupola: null})) - hz)); };      // its walls and the lower part of its roof, in screen pixels
+export function peekBlockers(closed, pk){
+  const P = closed[pk], out = new Map(); if (!P) return out;
+  const pts = []; for (let y = P.y + 1; y < P.y + P.h - 1; y++) for (let x = P.x + 1; x < P.x + P.w - 1; x++) for (const lift of PEEK_FADE.lifts) pts.push([x + .5, y + .5, lift]);
+  if (!pts.length) return out;
+  const px0 = (P.x - P.y - P.h)*16, px1 = (P.x + P.w - P.y)*16, pd = P.x + P.y;
+  closed.forEach((b, i) => { if (i === pk) return; const H = silH(b);
+    if ((b.x + b.w - b.y)*16 <= px0 || (b.x - b.y - b.h)*16 >= px1) return;      // (beside it on the screen, not before it)
+    if (b.x + b.y + b.w + b.h <= pd + 2 || b.x + b.y - (pd + P.w + P.h) > H/8 + 1) return;      // (behind it, or too far before it to reach up over it)
+    let hid = 0; for (const [cx, cy, lift] of pts){ const a = cx - cy, s0 = cx + cy;      // the line of sight through this point meets the ground along gx - gy = a, nearer the eye as gx + gy grows
+      const lo = Math.max(2*b.x - a, 2*b.y + a), hi = Math.min(2*(b.x + b.w) - a, 2*(b.y + b.h) + a);
+      if (hi > lo && hi > s0 + .04 && lo <= s0 + (H - lift)/8) hid++; }
+    const share = hid/pts.length; if (share >= PEEK_FADE.off) out.set(i, share); });
+  return out;
+}
 export class CityMap {
   /* a city built a stage at a time (main.js, behind the arrival's cover): step(ms) builds for about ms milliseconds and says
      whether the layout is done; finish() completes it and returns the CityMap, the same as new CityMap(placeId, works) */
@@ -2398,6 +2421,10 @@ export class CityMap {
     // guild's own (a chapter house, from the Treasury: b.chapter) is always open
     // (iq-m5-115: and the building the player pans over, if heroes can visit it: peekAt)
     const open = this.openFor(), pk = this.peek = this.peekAt(); this.closed.forEach((b, i) => { const want = b.svc !== 'home' && (b.chapter || b.guild || open.has(i) || i === pk) ? 1 : 0; b.openK += Math.max(-dt*2.2, Math.min(dt*2.2, want - b.openK)); });
+    // what stands in front of the room peeked into, drawn faint (iq-m5-127, PEEK_FADE): worked out once a peek, eased
+    if (!this._pf || this._pf.pk !== pk) this._pf = {pk, share: pk >= 0 ? peekBlockers(this.closed, pk) : new Map()};
+    { const S = this._pf.share; this.closed.forEach((b, i) => { const sh = S.get(i) || 0, want = sh >= PEEK_FADE.on || (b.fadeK > 0 && b.fadeWant && sh >= PEEK_FADE.off) ? 1 : 0; b.fadeWant = !!want;
+      if (want || b.fadeK) b.fadeK = Math.max(0, Math.min(1, (b.fadeK || 0) + Math.max(-dt*PEEK_FADE.rate, Math.min(dt*PEEK_FADE.rate, want - (b.fadeK || 0))))); }); }
     if ((this.chat -= dt) <= 0){ this.chat = 1.2 + Math.random()*2.4;
       const all = [...this.walkers.values()].filter(q => !q.animal && !q.cart && !q.away && !q.cast && !this.inside(q) && this.inWin(q.x, q.y, -6) && !this.bubbles.some(b => b.id === q.id));
       const w = all.length && pick(all);
@@ -2540,8 +2567,8 @@ export class CityMap {
     for (const b of near){ const cond = burnt && burnt.bld.has(b) ? (burnt.renewed ? 'new' : 'burned') : b.renewAt != null && nowH - b.renewAt < NEW_FOR*24 ? 'new' : null,      // (a temple under its new roof, the Treasury's works: fresh for a fortnight)
       ch = b.chapter && g ? {bannerC: guildCols(g), arms: heraldryOf(g)} : null,      // the guild's chapter house flies the guild's colours and banner (iq-m5-066e)
       key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : '') + (ch ? ':g' + ch.bannerC.join('') + heraldryKey(g) : ''); if (!isPainted(key) && performance.now() - t0 > budget && !this.inWinRect(b.x, b.y, b.w, b.h, -3)){ this.skipped = true; continue; }      // (one on the screen itself is painted now whatever it costs: never a black hole where a house will be, iq-m5-083)
-      const B = painted(key, !cond && !season && !ch ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {}, ch || {})); b.painted = true; b._B = B;
-      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, dark: !!b.shut, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
+      const B = painted(key, !cond && !season && !ch ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {}, ch || {})); b.painted = true; b._B = B; b._key = key;
+      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, fa: b.fadeK ? 1 - (1 - PEEK_FADE.alpha)*b.fadeK : 1, dark: !!b.shut, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
     // those just off the screen painted ahead, the way the camera is going first (a fast pan meets them painted)
     { const lc = this._lastCam || this.cam, vx = this.cam[0] - lc[0], vy = this.cam[1] - lc[1]; this._lastCam = this.cam.slice(); const V = this._camV || (this._camV = [0, 0]); V[0] += (vx - V[0])*.3; V[1] += (vy - V[1])*.3;
       const fx = this.cam[0] + V[0]*40, fy = this.cam[1] + V[1]*40, fast = Math.abs(V[0]) + Math.abs(V[1]) > .05; if (fast) ahead.sort((a, b) => Math.abs(a.x + a.w/2 - fx) + Math.abs(a.y + a.h/2 - fy) - Math.abs(b.x + b.w/2 - fx) - Math.abs(b.y + b.h/2 - fy));
@@ -2552,7 +2579,7 @@ export class CityMap {
       if (all) w.cartDone = true; break; }
     this.warm = true;
     // a building shown shut hides its inside (its walls, furniture and lights are not drawn); it opens as it fades
-    for (const b of this.closed){ const shut = !!b.painted && isPainted(b.key) && b.openK <= 0 && nearS.has(b);
+    for (const b of this.closed){ const shut = !!b.painted && isPainted(b._key || b.key) && b.openK <= 0 && nearS.has(b);      // (the key it was painted under: a season's or a burned look's own, iq-m5-127; under the plain key a faded building in front showed its inside)
       if (shut !== b.hidden){ b.hidden = shut; for (let y = b.y; y < b.y + b.h; y++) d.hide.fill(shut ? 1 : 0, y*d.W + b.x, y*d.W + b.x + b.w); }
       if (!nearS.has(b)) b.painted = false; }
     // the things drawn in 3D: fountains, carts, crosses, hedges, graves, furniture (shown only while its building is open)
