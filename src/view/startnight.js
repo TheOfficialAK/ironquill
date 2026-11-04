@@ -1,22 +1,29 @@
-/* The start page's B and C, drawn by hand as pixel art (iq-m5-123; the user, 3 Nov, on the lair: "i thought we said to use
-   back the previous hero art for this, and the background doesn't look very nice. looks cheaply 3D"). The ray-cast
-   solids of iq-m5-088 (view/startray.js, smooth falloffs, soft blurred shadows) are gone: every surface here is facets
-   (rock plates, dressed blocks, flagstones, boards), each one colour of a named ramp by the light at its middle, with a
-   dark seam on its shadow side and a worn lit edge on its light side (view/startpix.js). The people are the start
-   page's first hero art, the one the user liked (3523b84): dark figures caught by the light at their edges.
-     C, the Lair Door: a cliff of plated rock, a carved arch of dressed voussoirs with runes cut in them and a horned
-       keystone, an iron portcullis over the dark, and in the dark a pair of eyes; three worn steps, flagstones to the
-       screen's foot, braziers on tripods, chains on the rock, old bones; the Company on the top step seen from behind,
-       rimmed by the runes' cold light and the braziers' warmth, one with a torch. Alive: the fires, sparks, the light
-       breathing with them, the runes waking in turn, the eyes that blink and glance aside, mist on the stones, dust, a drip.
-     B, the Founders' Table: the hall at night, coursed stone and timber posts, the chimney breast standing proud with
-       its quoins, the fire in its arched mouth, the guild's banner over the mantel, shields and spears, sconces; the
-       Company seated at the long table with the fire behind and between them, their shadows thrown over the table, the
-       boards running to the screen's foot. Alive: the fire, embers, candles, the banner stirring, the light breathing.
-   Each is baked twice (the fires low and high) and the two are crossed by the flicker, so the light breathes without a
-   gradient; kept in the start page's cache like A. Nothing solid moves. View only. */
-import { Buf, hex, mix, hash, vnoise, fbm, dot, box, flame, Parts, mistStrip, css } from './startkit.js';
-import { facetField, lightAt, keyDir, stepOf, rampFor, pick, companyKinds, founder, companyBack, silhouette, halo } from './startpix.js';
+/* The start page's B and C (iq-m5-125; the user, 3 Nov, after the before and after shots of the start page: "i like these
+   2", the lair as redrawn in iq-m5-123 and the night scene as it was on iq-m5-120). Two ways of drawing, one for each:
+     C, the Lair Door, drawn by hand as pixel art (iq-m5-123; the user, 3 Nov, on the lair: "i thought we said to use back
+       the previous hero art for this, and the background doesn't look very nice. looks cheaply 3D"): every surface is
+       facets (rock plates, dressed blocks, flagstones), each one colour of a named ramp by the light at its middle, with
+       a dark seam on its shadow side and a worn lit edge on its light side (view/startpix.js): a cliff of plated rock, a
+       carved arch of dressed voussoirs with runes cut in them and a horned keystone, an iron portcullis over the dark,
+       and in the dark a pair of eyes; three worn steps, flagstones to the screen's foot, braziers on tripods, chains on
+       the rock, old bones; the Company on the top step seen from behind as the start page's first hero art (3523b84):
+       dark figures rimmed by the runes' cold light and the braziers' warmth, one with a torch. Alive: the fires, sparks,
+       the light breathing with them, the runes waking in turn, the eyes that blink and glance aside, mist, dust, a drip.
+       Baked twice (the fires low and high), the two crossed by the flicker, so the light breathes without a gradient.
+     B, the Founders' Table, modelled and lit by its own fires as iq-m5-088 built it (restored in iq-m5-125 from
+       d838d29): built of solids in view/startray.js and lit only by what burns in it: the guild's hall, its coursed
+       back wall, a chimney breast standing proud with its firebox, mantel and the guild's banner hung on it, shields on
+       crossed spears, sconces, a beam overhead, the long table with tankards, a platter and candles, the bench, and the
+       Company seated at the far side with the fire behind them, the game's own heroes with their real gear
+       (view/startheroes.js through view/rig.js, the gear layers kept in the save's summary, view/startinfo.js): the
+       hearth lights the room and throws their shadows forward over the table, the candles light their faces from below,
+       the sconces glow at the sides, the planks run to the screen's foot; the fire, embers and candle flames move, the
+       hearth's light breathes with them.
+   Each is built a step at a time and kept in the start page's cache like A, so a launch paints it whole. View only. */
+import { Buf, hex, mix, hash, vnoise, fbm, dot, box, flame, Parts, mistStrip, softLight } from './startkit.js';
+import { facetField, lightAt, keyDir, stepOf, rampFor, pick, companyKinds, companyBack, silhouette, halo } from './startpix.js';
+import { Scene, render, camera, mat } from './startray.js';
+import { drawHero } from './startheroes.js';
 import { toneAt, clothRamp } from './bannerart.js';
 import { SW, SH } from './startdawn.js';
 
@@ -25,6 +32,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const FIRE_LO = .8, FIRE_HI = 1.14;
 const FLICK = t => .5 + .5*(Math.sin(t*8.3)*.45 + Math.sin(t*13.1 + 1)*.25 + (vnoise(t*5, 0, 4) - .5)*.9);
 const DARK = [14, 11, 22];
+const companyOf = info => ((info.company && info.company.length) ? info.company : [{cls: 'paladin'}, {cls: 'ranger'}, {cls: 'mage'}, {cls: 'berserker'}]).slice(0, 4).map(m => m.cls);
 
 /* ================= C: the Lair Door ================= */
 /* ramps, lightest first, seven steps: the rock by firelight, by the runes' cold light, and in the dark between */
@@ -211,144 +219,75 @@ export function lairFrom(info, L, data){
     }};
 }
 
-/* ================= B: the Founders' Table ================= */
-const NR = ['#f0c48e', '#cf966a', '#a26c50', '#764c40', '#503338', '#33222c', '#1c141d'];
-const WOOD = ['#e8b070', '#c08650', '#946038', '#6a422a', '#482c20', '#2e1c18', '#1c1012'];
-const PEWTER = ['#e8e8ec', '#b8b8c4', '#8a8a9a', '#626274', '#44445a', '#2c2c3e', '#1a1a28'];
-const GILT = ['#fff2a8', '#f2d266', '#d8a83a', '#a87a24', '#6e4c14', '#4a3010', '#2e1c0a'];
-const HX = 72, FLOOR = 204, MOUTH = [56, 88, 162], TOP = [214, 224], LEGS = 248;      // the hearth's middle; the floor line; the fire's mouth (x0, x1, its arch's spring); the table
-const nightLights = () => [
-  {x: HX, y: 192, r: 44, k: 1.45},                                        // the hearth
-  {x: 38, y: 206, r: 14, k: .35}, {x: 106, y: 206, r: 14, k: .35},        // candles on the table
-  {x: 11, y: 108, r: 18, k: .5}, {x: 133, y: 108, r: 18, k: .5},         // sconces on the posts
-  {x: 47, y: 144, r: 10, k: .25}, {x: 97, y: 144, r: 10, k: .25},         // candles on the mantel
-  {x: HX, y: 390, r: 74, k: .34}];                                        // the hall's other fires behind us: the boards read to the foot (iq-m5-107)
-const SEATS = [[4, 168], [27, 167], [87, 167], [110, 168]];               // the founders' places (left x, top y): the fire seen between them
-const inMouth = (x, y) => y < FLOOR && (y >= MOUTH[2] ? x >= MOUTH[0] && x <= MOUTH[1] : Math.hypot(x + .5 - HX, y + .5 - MOUTH[2]) < (MOUTH[1] - MOUTH[0])/2 + .5);
-function paintNight(B, F){
-  const LT = nightLights(), W = (x, y) => lightAt(LT, x, y, F);
-  // the back wall: coursed stone, each block one colour by the light at its middle
-  // (courses of rough-dressed stone: rows of 5 to 8, blocks of 9 to 18 wide, each its own shade)
-  const rowOf = [], rows = []; for (let y = 0, r = 0; y < FLOOR; r++){ const h = 5 + Math.floor(hash(r, 0, 60)*4); rows.push({y0: y, h}); for (let k = 0; k < h; k++) rowOf.push(r); y += h; }
-  const cuts = rows.map((R, r) => { const L = []; let x = -Math.floor(hash(r, 1, 61)*12); while (x < SW){ L.push(x); x += 9 + Math.floor(hash(r, x, 62)*10); } L.push(x); return L; });
-  for (let y = 0; y < FLOOR; y++){ const row = rowOf[y], R = rows[row], C = cuts[row];
-    for (let x = 0; x < SW; x++){ let b = 0; while (C[b + 1] <= x) b++; const x0 = C[b], x1 = C[b + 1], cx = (x0 + x1)/2, [w, c] = W(cx, R.y0 + R.h/2);
-      let i = stepOf((w + c)*1.05) + (hash(row, b, 63) < .3 ? 1 : hash(row, b, 63) > .9 ? -1 : 0);
-      if (y === R.y0 + R.h - 1 || x === x1 - 1) i += 2; else if (y === R.y0 || x === x0) i -= i < 5 ? 1 : 0; else if (hash(x, y, 64) < .05) i++;
-      if (y < 40) i += Math.ceil((40 - y)/14);                                          // up into the dark and the smoke under the roof
-      B.set(x, y, pick(NR, clamp(i, 0, 6))); } }
-  // the beam across and the timber posts at the sides
-  for (let y = 30; y < 37; y++) for (let x = 0; x < SW; x++){ const [w] = W(x, 34); let i = stepOf(w*1.1) + (y === 30 ? -1 : y >= 35 ? 2 : 0); if ((x*7 + y*3) % 23 === 0) i++; B.set(x, y, pick(WOOD, clamp(i, 0, 6))); }
-  for (let x = 0; x < SW; x++) B.set(x, 37, DARK, .5);
-  for (const [x0, x1] of [[6, 12], [132, 138]]) for (let y = 37; y < FLOOR; y++) for (let x = x0; x <= x1; x++){ const [w] = W(x, y); let i = stepOf(w*1.2) + (x === x0 ? -1 : x === x1 ? 2 : 0); if ((y + x*5) % 11 === 0) i++; B.set(x, y, pick(WOOD, clamp(i, 0, 6))); }
-  // the chimney breast standing proud: a shade on the wall beside it, quoins at its corners, its face in paler blocks
-  for (let y = 40; y < FLOOR; y++) for (const x of [39, 40, 41, 103, 104, 105]) B.tint(x, y, DARK, (x === 41 || x === 103) ? .55 : .3);
-  for (let y = 40; y < FLOOR; y++){ const row = Math.floor((y - 40)/5), off = row % 2 ? 4 : 0;
-    for (let x = 42; x <= 102; x++){ if (inMouth(x, y)) continue; const quoin = (x < 47 || x > 97) && row % 2 === 0, bx = quoin ? (x < 72 ? -1 : -2) : Math.floor((x - 42 + off)/9), cx = quoin ? (x < 72 ? 44 : 100) : 42 + bx*9 - off + 4.5, [w, c] = W(cx, y);
-      let i = stepOf((w + c)*1.25) - (quoin ? 1 : 0) + (hash(row, bx, 66) < .25 ? 1 : 0);
-      if ((y - 40) % 5 === 4 || (!quoin && (x - 42 + off) % 9 === 8) || x === 102) i += 2; else if ((y - 40) % 5 === 0 || x === 42 || (!quoin && (x - 42 + off) % 9 === 0)) i -= i < 5 ? 1 : 0;
-      else if (hash(x, y, 67) < .05) i++;
-      if (y > 140 && y < 162 && Math.abs(x - HX) < 20) i += 1;                          // soot over the fire's mouth
-      B.set(x, y, pick(NR, clamp(i, 0, 6))); } }
-  // the fire's mouth: its voussoirs, the sooted back glowing nearest the fire, the firedogs and the logs (the fire itself is live)
-  const R0 = (MOUTH[1] - MOUTH[0])/2 + .5;
-  for (let y = MOUTH[2] - 22; y < FLOOR; y++) for (let x = MOUTH[0] - 5; x <= MOUTH[1] + 5; x++){ const r = Math.hypot(x + .5 - HX, y + .5 - MOUTH[2]);
-    if (inMouth(x, y)){ const d = FLOOR - y; let i = (d < 6 ? 2 : d < 14 ? 3 : d < 24 ? 4 : 5) + (Math.abs(x - HX) > 12 ? 1 : 0); if (hash(x, y, 71) < .1) i++; B.set(x, y, pick(NR, clamp(i, 0, 6))); }
-    else if (y < MOUTH[2] && r >= R0 && r < R0 + 4){ const a = Math.atan2(MOUTH[2] - y, x + .5 - HX), q = a/Math.PI*7; let i = 1 + (Math.floor(q) % 2); if ((q % 1) < .12 || r > R0 + 3) i += 2; B.set(x, y, pick(NR, i)); }
-    else if (y >= MOUTH[2] && (x === MOUTH[0] - 1 || x === MOUTH[1] + 1)) B.set(x, y, pick(NR, 4)); }
-  for (const fx of [60, 84]){ for (let y = 194; y < FLOOR; y++) B.set(fx, y, pick(PEWTER, 4)); B.set(fx, 193, pick(PEWTER, 2)); B.set(fx - 1, FLOOR - 1, pick(PEWTER, 5)); B.set(fx + 1, FLOOR - 1, pick(PEWTER, 5)); }
-  for (let x = 61; x < 84; x++){ B.set(x, 199, pick(WOOD, 3)); B.set(x, 200, pick(WOOD, 4)); if (x > 64 && x < 81){ B.set(x, 197, pick(WOOD, x % 5 ? 3 : 2)); B.set(x, 198, hex(x % 3 ? '#c8402a' : '#ffb03a')); } }
-  // the hearth stone and the mantel on its corbels
-  for (let x = 38; x <= 106; x++){ B.set(x, FLOOR, pick(NR, 1)); B.set(x, FLOOR + 1, pick(NR, 3)); B.set(x, FLOOR + 2, DARK, .5); }
-  for (let y = 148; y < 153; y++) for (let x = 38; x <= 106; x++){ const [w] = W(x, y); let i = stepOf(w*1.3) + (y === 148 ? -1 : y === 152 ? 2 : 0); if (x === 38 || x === 106) i++; if ((x*5) % 17 === 0 && y > 148) i++; B.set(x, y, pick(WOOD, clamp(i, 0, 6))); }
-  for (let x = 38; x <= 106; x++) B.set(x, 153, DARK, .45);
-  for (const cx of [45, 99]) for (let y = 153; y < 159; y++){ const hw = Math.max(0, 2 - (y - 153)*.4); for (let x = Math.round(cx - hw); x <= Math.round(cx + hw); x++) B.set(x, y, pick(NR, x > cx ? 3 : 2)); }
-  // on the mantel: a jug, a pewter plate stood up, candlesticks (their flames are live)
-  for (let y = 139; y < 148; y++) for (let x = 55; x < 61; x++){ const r = Math.hypot((x - 57.5)/3, (y - 144)/4); if (r < 1 || (y < 141 && x > 56 && x < 59)) B.set(x, y, hex(x < 57 ? '#c03a44' : x < 59 ? '#86202e' : '#55121c')); }
-  for (let y = 138; y < 148; y++) for (let x = 84; x < 94; x++){ const r = Math.hypot(x - 88.5, y - 143); if (r < 4.6) B.set(x, y, pick(PEWTER, r > 3.6 ? 3 : x < 88 ? 1 : 2)); }
-  for (const cx of [47, 97]){ for (let y = 142; y < 148; y++) B.set(cx, y, hex(y < 144 ? '#ece6d8' : '#c8bea8')); B.set(cx - 1, 147, pick(PEWTER, 3)); B.set(cx + 1, 147, pick(PEWTER, 4)); }
-  // shields over crossed spears on the wall either side
-  const shield = (cx, cy, col) => { const dir = cx < HX ? 1 : -1;
-    for (const [x0, y0, x1, y1] of [[cx - 13, cy - 16, cx + 13, cy + 16], [cx + 13, cy - 16, cx - 13, cy + 16]]){ const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-      for (let k = 0; k <= n; k++){ const x = Math.round(x0 + (x1 - x0)*k/n), y = Math.round(y0 + (y1 - y0)*k/n), [w] = W(x, y); B.set(x + dir, y + 1, DARK, .4); B.set(x, y, pick(WOOD, clamp(stepOf(w*1.3), 1, 5))); }
-      B.set(x0, y0, pick(PEWTER, 1)); B.set(x0 + Math.sign(x1 - x0), y0 + 1, pick(PEWTER, 2)); }
-    const RS = 9; for (let y = cy - RS - 1; y <= cy + RS + 3; y++) for (let x = cx - RS - 2; x <= cx + RS + 2; x++){ const r = Math.hypot(x + .5 - cx, y + .5 - cy), rs = Math.hypot(x + .5 - cx + dir, y + .5 - cy - 2); if (r > RS + .5 && rs <= RS + .5) B.tint(x, y, DARK, .45); }
-    for (let y = cy - RS - 1; y <= cy + RS + 1; y++) for (let x = cx - RS - 1; x <= cx + RS + 1; x++){ const r = Math.hypot(x + .5 - cx, y + .5 - cy); if (r > RS + .5) continue;
-      const [w] = W(x, y), towards = (x - cx)*(HX - cx) > 0 || y > cy + 3; const i = stepOf(w*1.4) + (towards ? 0 : 1);
-      if (r > RS - 1.5 || r < 2) B.set(x, y, pick(GILT, clamp(i - (r < 2 ? 1 : 0), 0, 6))); else B.set(x, y, pick(col, clamp(i + (y < cy - 3 ? -1 : 0), 0, 6))); } };
-  shield(24, 92, ['#f08088', '#d04850', '#a02c38', '#741c2a', '#4e1220', '#300c16', '#1c080e']); shield(120, 92, ['#c8d0e0', '#9aa4bc', '#727c98', '#525a74', '#383e56', '#24283a', '#161824']);
-  // sconces on the posts
-  for (const sx of [9, 135]) for (let y = 110; y < 116; y++){ B.set(sx - 1, y, pick(PEWTER, 3)); B.set(sx, y, pick(PEWTER, 2)); B.set(sx + 1, y, pick(PEWTER, 4)); }
-  // the boards to the screen's foot, running towards us from a point behind the hearth
-  for (let y = FLOOR + 3; y < SH; y++) for (let x = 0; x < SW; x++){ const t = (x - HX)/(y - 120), u = t*7 + 40, board = Math.floor(u), [w] = W(x, y);
-    let i = stepOf(w*1.15) + (hash(board, 0, 81) < .3 ? 1 : 0); const fr = u % 1;
-    if (fr < .09) i += 2; else if (fr < .18) i--; else if (Math.floor((y + hash(board, 1, 82)*40)/26) !== Math.floor((y + 1 + hash(board, 1, 82)*40)/26)) i += 2;
-    else if (hash(x, y, 83) < .04) i++;
-    B.set(x, y, pick(WOOD, clamp(i, 0, 6))); }
-  // the table's shade on the boards before it
-  for (let y = LEGS - 4; y < LEGS + 4; y++) for (let x = 2; x < SW - 2; x++) B.tint(x, y, DARK, .35 - Math.abs(y - LEGS)*.05);
-}
-/* the table, before the Company: its top in planks, the apron, the legs, and what stands on it; the founders' shadows over it */
-function paintTable(B, F, seats){ const LT = nightLights(), W = (x, y) => lightAt(LT, x, y, F);
-  for (let y = TOP[0]; y < TOP[1]; y++){ const inset = Math.round((TOP[1] - y)*.6); for (let x = 3 + inset; x < SW - 3 - inset; x++){ const [w] = W(x, y - 10); let i = stepOf(w*1.2) + (y === TOP[0] ? -1 : 0);
-    if ((y - TOP[0]) % 3 === 2) i += 1; if (hash(x, Math.floor((y - TOP[0])/3), 85) < .03) i += 2;
-    for (const [sx] of seats){ const mid = sx + 15, sh = mid + (mid - HX)*.22*((y - TOP[0])/10 + .5); if (Math.abs(x - sh) < 7 - (y - TOP[0])*.2) i += 2; }      // the founders' shadows thrown forward by the fire
-    B.set(x, y, pick(WOOD, clamp(i, 0, 6))); } }
-  for (let y = TOP[1]; y < TOP[1] + 6; y++) for (let x = 3; x < SW - 3; x++){ const [w] = W(x, y); let i = stepOf(w*.9) + 1 + (y === TOP[1] ? -1 : 0); if (x === 3 || x === SW - 4) i++; B.set(x, y, pick(WOOD, clamp(i, 0, 6))); }
-  for (const lx of [8, 69, 132]) for (let y = TOP[1] + 6; y < LEGS; y++) for (let x = lx; x < lx + 4; x++){ const [w] = W(x, y); B.set(x, y, pick(WOOD, clamp(stepOf(w) + 2 + (x === lx ? -1 : x === lx + 3 ? 1 : 0), 0, 6))); }
-  // tankards, a platter with a loaf, a candle at each end (flames live), a dagger and an open map
-  const tank = (x, y) => { for (let yy = 0; yy < 6; yy++) for (let xx = 0; xx < 4; xx++) B.set(x + xx, y + yy, pick(PEWTER, xx === 0 ? 1 : xx === 3 ? 4 : yy === 0 ? 1 : 2)); B.set(x + 4, y + 2, pick(PEWTER, 3)); B.set(x + 4, y + 3, pick(PEWTER, 4)); B.set(x + 1, y, hex('#e8d8b0')); B.set(x + 2, y, hex('#e8d8b0')); };
-  tank(20, 211); tank(50, 210); tank(92, 210); tank(120, 211);
-  for (let y = 214; y < 219; y++) for (let x = 62; x < 82; x++){ const r = Math.hypot((x - 71.5)/10, (y - 216.5)/2.6); if (r < 1) B.set(x, y, pick(PEWTER, r > .8 ? 3 : y < 216 ? 1 : 2)); }
-  for (let y = 212; y < 217; y++) for (let x = 66; x < 76; x++){ const r = Math.hypot((x - 70.5)/5, (y - 214.5)/2.6); if (r < 1) B.set(x, y, hex(y < 214 ? '#d8a070' : r > .7 ? '#7a4a28' : '#b07a48')); }
-  for (const cx of [38, 106]){ for (let y = 203; y < 213; y++) B.set(cx, y, hex(y < 205 ? '#ffffff' : '#ece6d8')); B.set(cx + 1, 206, hex('#c8bea8')); for (let x = cx - 2; x <= cx + 2; x++) B.set(x, 213, pick(PEWTER, x < cx ? 2 : 4)); }
-  for (let y = 217; y < 222; y++) for (let x = 26; x < 44; x++){ const sk = Math.round((y - 217)*.6); if (x - sk < 26 || x - sk > 40) continue; B.set(x, y, hex((x + y) % 9 === 0 ? '#9a7a50' : y === 217 ? '#f2e2c0' : '#d8c49c')); }
-  for (let x = 98; x < 112; x++) B.set(x, 220, pick(PEWTER, x < 102 ? 3 : 1)); B.set(97, 220, pick(WOOD, 3)); B.set(96, 220, pick(WOOD, 4));
-}
-const seatsFor = n => n >= 4 ? SEATS : n === 3 ? SEATS.slice(0, 3) : n === 2 ? [SEATS[1], SEATS[2]] : [SEATS[1]];
+
+/* ================= B: the Founders' Table (iq-m5-088, restored in iq-m5-125) ================= */
 export function* buildNight(info){
-  const seats = seatsFor(companyKinds(info).length);
-  const lo = new Buf(SW, SH); paintNight(lo, FIRE_LO); yield;
-  const hi = new Buf(SW, SH); paintNight(hi, FIRE_HI); yield;
-  const tlo = new Buf(SW, SH); paintTable(tlo, FIRE_LO, seats); const thi = new Buf(SW, SH); paintTable(thi, FIRE_HI, seats); yield;
-  return nightFrom(info, {dim: toCanvas(lo), lit: toCanvas(hi), tdim: toCanvas(tlo), tlit: toCanvas(thi)}, {v: 123});
+  const cols = info.cols || ['#1e2a5a', '#e8b04a'], design = info.design || {div: 'plain', em: 'quill'}, cam = camera(72, 215, 1.2), S = new Scene(), ramps = cols.map(clothRamp);      // (the heroes drawn a pixel to the scene's pixel, as in the game: one pixel size on the page, view/startheroes.js)
+  const stone = mat.stone([150, 138, 128], {ch: 5, len: 9, s: 3}), HX = 14;      // HX: the hearth's middle (the camera's slant puts it in the middle of the screen)
+  // the room: the floor, the back wall, a beam overhead (none of them can shade anything in front of them)
+  S.box(-260, 260, -320, 46, -4, 0, mat.planks([150, 104, 66], {w: 4.5}), {noShadow: true});
+  S.box(-260, 260, 40, 46, 0, 400, stone, {noShadow: true});
+  S.box(-200, 200, 30, 36, 112, 120, mat.planks([110, 76, 48], {w: 3}), {noShadow: true});
+  // the chimney breast standing proud of the wall, its firebox, the hearth stone and the mantel
+  const brM = mat.stone([168, 156, 144], {ch: 4, len: 7, s: 7});
+  S.box(HX - 24, HX - 12, 28, 40, 0, 34, brM); S.box(HX + 12, HX + 24, 28, 40, 0, 34, brM);
+  const banner = (p) => { const W = 20, H = 34, u = Math.floor(p[0] - HX + 10), v = Math.floor(98 - p[2]); if (u < 0 || u >= W || v < 0 || v >= H) return {c: [160, 150, 140]};
+    const t = toneAt(design, u, v, W, H, {top: .38}), fold = Math.sin(u*.9)*.5 + .5, c = hex(ramps[t][fold > .66 ? 0 : fold < .33 ? 2 : 1]); return {c, spec: .06, pow: 10}; };
+  S.box(HX - 24, HX + 24, 28, 40, 34, 112, (p, n) => (n[1] < -.5 && Math.abs(p[0] - HX) < 10 && p[2] > 64 && p[2] < 98) ? banner(p) : brM(p, n));
+  S.box(HX - 12, HX + 12, 36, 40, 0, 30, mat.stone([70, 60, 56], {ch: 4, len: 6}), {noShadow: true});      // the firebox's back, sooted
+  S.box(HX - 28, HX + 28, 20, 28, 0, 2, mat.stone([136, 128, 120], {ch: 2, len: 10}), {noShadow: true});
+  S.box(HX - 29, HX + 29, 25, 31, 34, 37, mat.planks([126, 88, 54], {w: 2}));
+  S.box(HX - 10, HX + 10, 31, 34, 1, 4, mat.plain([60, 40, 30]), {noShadow: true});      // the logs
+  for (const x of [HX - 25, HX + 25]) S.cyl(x, 28, 1, 37, 41, mat.plain([236, 226, 206], {spec: .2}));      // candles on the mantel
+  // shields on the wall, each standing off it a little (their shadows on the stone)
+  for (const [x, c] of [[-26, [150, 40, 46]], [58, [120, 130, 150]]]){ S.ell(x, 38.5, 80, 8, 1.5, 8, (p) => ({c: Math.hypot(p[0] - x, p[2] - 80) < 2 ? [214, 170, 70] : Math.hypot(p[0] - x, p[2] - 80) > 6.8 ? [200, 160, 70] : c, spec: .5, pow: 30}));
+    S.box(x - .6, x + .6, 37, 39, 60, 102, mat.plain([110, 78, 48])); }
+  // sconces on the wall, their flames live
+  for (const x of [-34, 70]) S.box(x - 1.2, x + 1.2, 37, 40, 62, 66, mat.metal([90, 84, 80]));
+  // the long table before the Company, its bench behind them, what is on the table
+  const oak = mat.planks([142, 98, 60], {w: 3.5, spec: .2}), n0 = S.prims.length;
+  S.box(-62, 62, -42, -22, 22, 25, oak);
+  for (const [x, y] of [[-58, -40], [58, -40], [-58, -24], [58, -24]]) S.box(x - 1.5, x + 1.5, y - 1.5, y + 1.5, 0, 22, mat.plain([96, 64, 40]));
+  S.box(-62, 62, -10, -4, 12, 14, oak); S.box(-60, -57, -9, -5, 0, 12, mat.plain([96, 64, 40])); S.box(57, 60, -9, -5, 0, 12, mat.plain([96, 64, 40]));
+  for (const [x, y] of [[-47, -33], [-23, -34], [17, -33], [41, -34]]) S.cyl(x, y, 1.5, 25, 29, mat.metal([170, 170, 178], {spec: .9, pow: 50}));      // tankards
+  S.ell(1, -36, 25.3, 6, 3.6, .6, mat.metal([200, 196, 188], {spec: .8, pow: 40})); S.ell(0, -36, 26.2, 2.6, 1.8, 1.2, mat.plain([150, 96, 54], {spec: .2}));      // a platter and a loaf
+  for (const x of [-36, 28]) S.cyl(x, -30, .8, 25, 31, mat.plain([238, 230, 214], {spec: .2}));      // candles on the table
+  const FRONT = new Set(S.prims.slice(n0).filter(p => p.lo[1] < -20));      // the table, its legs and what is on it: drawn over the Company
+  // the Company behind the table, the fire behind and between them: the game's own heroes, drawn live (view/startheroes.js);
+  // here only their shapes, unseen, so the hearth throws their shadows on the wall and over the table
+  const C = companyOf(info), xs = [[-38, -22, 9, 25], [-32, -16, 14], [-24, 11], [-24]][4 - C.length] || [-38, -22, 9, 25];      // (the fire seen between them)
+  xs.slice(0, C.length).forEach(x => S.ell(x, -15, 13, 5, 4, 12, mat.plain([0, 0, 0]), {noHit: true}));
+  // the lights: the hearth (it breathes live), the candles, the sconces, a caster's stone
+  S.light(HX, 32, 9, [760, 420, 180], 84, {size: 3}); for (const x of [-36, 28]) S.light(x, -30, 32.5, [170, 120, 70], 22, {size: .5});
+  for (const x of [-34, 70]) S.light(x, 35, 68, [150, 96, 50], 40, {size: .8}); for (const x of [HX - 25, HX + 25]) S.light(x, 28, 42, [70, 50, 30], 16, {size: .4});
+  S.light(-40, -96, 30, [230, 140, 64], 78, {size: 3}); S.light(96, -100, 26, [150, 96, 52], 60, {size: 3});      // the hall's other fires behind us (a brazier, a sconce): the floor lit to the screen's foot (iq-m5-107)
+  const G = render(S, cam, SW, SH, {amb: [26, 21, 30], soft: 3, bands: 12}); let r; while (!(r = G.next()).done) yield; const {B, ID} = r.value;
+  const GF = render(S, cam, SW, SH, {amb: [26, 21, 30], soft: 3, bands: 12, only: FRONT}); while (!(r = GF.next()).done) yield; const front = r.value.B;
+  // the smoke under the rafters
+  for (let y = 0; y < 120; y++) for (let x = 0; x < SW; x++){ const a = (1 - y/120)*.3*(.6 + .8*vnoise(x*.05, y*.08, 8)); if (a > .03) B.set(x, y, [30, 22, 26], a); }
+  yield;
+  const data = {fire: cam.P(HX, 32, 3), candles: [-36, 28].map(x => cam.P(x, -30, 31)).concat([HX - 25, HX + 25].map(x => cam.P(x, 28, 41))), sconces: [-34, 70].map(x => cam.P(x, 38, 67)),
+    heroes: xs.slice(0, C.length).map(x => cam.P(x, -16, 15))};      // (seated on the bench: the table hides them from the chest down)
+  return nightFrom(info, {room: toCanvas(B), front: toCanvas(front)}, data);
 }
-export const NIGHT_LAYERS = ['dim', 'lit', 'tdim', 'tlit'];
-const RIM = ['#ffd27a', '#ff9a4a', '#c8602e'];
+export const NIGHT_LAYERS = ['room', 'front'];
+const WORKS = ['talksit', 'sipsit', 'sit', 'talksit'];
 export function nightFrom(info, L, data){
-  const design = info.design || {div: 'plain', em: 'quill'}, cols = info.cols || ['#1e2a5a', '#e8b04a'], ramps = cols.map(clothRamp), kinds = companyKinds(info), seats = seatsFor(kinds.length);
-  const sil = kinds.map((k, i) => { const M = founder(k), [sx, sy] = seats[i], side = sx + 15 < HX ? 1 : -1;
-    return {img: silhouette(M, {body: '#1c1218', foot: '#1c1218', split: 99, chest: (x, y) => (y > 26 && Math.abs(x - 15) < 7 && M.at(x - 2, y) && M.at(x + 2, y)) ? (y > 38 ? '#3a2830' : '#2e2028') : null,
-      rims: [{side, col: RIM[0], col2: RIM[2], below: 30}, {side, col: RIM[1], col2: RIM[2], below: 52}], top: '#a8603a', topBelow: 12}), x: sx, y: sy, ph: i*1.7, k}; });
-  const embers = new Parts(60);
-  return {id: 'night', title: 'forge', tag: '#d8b498', band: [60, 232], flick: FLICK, parts: {L, data},
-    layers: [{c: L.dim, live: 'room'}, {c: null, live: 'people'}, {c: L.tdim, live: 'table'}],
-    live(which, g, t, dt, still){
-      const f = still ? .6 : FLICK(t), a = clamp(.15 + .8*f, 0, 1);
-      if (which === 'room'){
-        g.globalAlpha = a; g.drawImage(L.lit, 0, 0); g.globalAlpha = 1;
-        // the guild's banner over the mantel: its design and colours, stirring in the fire's draught, lit from below
-        const bx = 62, by = 64, Wd = 21, Hd = 64; box(g, bx - 2, by - 2, Wd + 4, 2, WOOD[2]); box(g, bx - 2, by - 1, 1, 1, WOOD[4]); box(g, bx + Wd + 1, by - 1, 1, 1, WOOD[4]);
-        for (let j = 0; j < Hd; j++){ const off = still ? 0 : Math.round(Math.sin(t*1.1 + j*.12)*(j/Hd)*1.2), tail = j > Hd - 7 ? j - (Hd - 7) : 0;
-          for (let i = 0; i < Wd; i++){ if (tail && Math.abs(i - (Wd - 1)/2) < tail*1.2) continue; const tone = toneAt(design, i, j, Wd, Hd, {top: .3}), fold = Math.cos(i*.9 + (still ? 0 : t*.7) + j*.04);
-            let k = fold > .45 ? 0 : fold < -.45 ? 2 : 1; if (i === Wd - 1 || j < 2) k = 2; const lit = j > Hd*.62 ? 1 : 0; let c = hex(ramps[tone][Math.max(0, k - lit)]); if (j < 2) c = mix(c, [10, 8, 14], .3);
-            g.fillStyle = css(c); g.fillRect(bx + i + off, by + j, 1, 1); } }
-        for (let j = 0; j < Hd - 9; j++) box(g, bx + Wd + 1 + (still ? 0 : Math.round(Math.sin(t*1.1 + j*.12)*(j/Hd)*1.2)), by + j + 2, 1, 1, '#0c0810', .35);
-        // the fire: three tongues, a stepped halo, embers going up the flue
-        flame(g, HX - 7, FLOOR - 6, 8, 18, still ? 1 : t, 1); flame(g, HX, FLOOR - 5, 11, 26, still ? 4 : t + 3, 2); flame(g, HX + 7, FLOOR - 6, 8, 16, still ? 8 : t + 7, 3);
-        halo(g, HX, FLOOR - 14, 14, '255,140,60', .14 + .1*f);
-        if (!still && Math.random() < dt*14) embers.spawn({x: HX - 8 + Math.random()*16, y: FLOOR - 16, vx: (Math.random() - .5)*4, vy: -10 - Math.random()*14, life: 1.4 + Math.random()*2.2, s: Math.random()*6});
-        embers.step(still ? 0 : dt, q => { q.vx += Math.sin(q.age*3 + q.s)*dt*8; });
-        for (const q of embers.p){ if (q.y < MOUTH[2] - 14) continue; const e = 1 - q.age/q.life; dot(g, q.x, q.y, e > .6 ? '#ffe27a' : e > .3 ? '#ffb03a' : '#c8402a', Math.min(1, e*1.4)); }
-        for (const [x, y] of [[47, 141], [97, 141], [9, 109], [135, 109]]){ const k = still || Math.sin(t*11 + x) > 0; dot(g, x + (k ? 1 : 0), y, '#fff2a8'); dot(g, x, y - 1 + (k ? 0 : 1), '#ffb03a'); halo(g, x, y, 4, '255,180,90', .14); }
+  const embers = new Parts(70), flick = t => .78 + .22*(Math.sin(t*9.1)*.4 + Math.sin(t*14.3 + 1)*.3 + vnoise(t*6, 0, 4)*.6);
+  return {id: 'night', title: 'forge', tag: '#d8b498', band: [60, 214], flick, parts: {L, data},
+    layers: [{c: L.room, live: 'room'}, {c: null, live: 'heroes'}, {c: L.front, live: 'front'}],
+    live(which, g, t, dt, still, now){ const f = still ? 1 : flick(t), [fx, fy] = data.fire, I = now || info;
+      if (which === 'heroes'){ const C = (I.company || []).slice(0, 4);
+        C.forEach((m, i) => { const p = data.heroes[i]; if (!p || !m.layers) return; drawHero(g, {x: p[0], y: p[1], layers: m.layers, cls: m.cls, id: 'night' + i, work: WORKS[i], fc: p[0] < data.fire[0] ? 1 : -1, sc: 1, seat: true, ground: false}, t + i*1.3,
+          {amb: [.3, .24, .26], key: [.5*f, .3*f, .14*f], from: data.fire, rim: [1, .72, .42], rimFrom: data.fire, front: [.28, .18, .1]}, still); });
         return; }
-      if (which === 'people'){
-        for (const s of sil){ const bob = still ? 0 : Math.round(Math.sin(t*1.4 + s.ph)*.6); g.drawImage(s.img, s.x, s.y + bob); }
-        const m = sil.find(s => s.k === 'mage'); if (m){ const pulse = still ? .6 : .5 + .5*Math.sin(t*2.2); dot(g, m.x + 3, m.y - 1, '#e8fff8'); dot(g, m.x + 2, m.y, '#9af2e0'); dot(g, m.x + 4, m.y, '#9af2e0'); halo(g, m.x + 3, m.y, 5, '120,230,220', .12 + .14*pulse); }
-        return; }
-      g.globalAlpha = a; g.drawImage(L.tlit, 0, 0); g.globalAlpha = 1;
-      for (const [x, y] of [[38, 202], [106, 202]]){ const k = still || Math.sin(t*11 + x) > 0; dot(g, x + (k ? 1 : 0), y, '#fff2a8'); dot(g, x, y - 1 + (k ? 0 : 1), '#ffb03a'); halo(g, x, y, 5, '255,180,90', .16); }
-      const bz = sil.find(s => s.k === 'berserker'); if (bz){ const lift = still ? 0 : Math.max(0, Math.sin((t % 9)/9*Math.PI*2 - 2.5)), sx = bz.x + 2, sy = 206 - Math.round(lift*10);
-        box(g, sx, sy, 4, 5, '#2a1c22'); box(g, sx + 1, sy, 3, 1, '#c8602e'); box(g, sx - 1, sy + 2, 2, 6 + Math.round(lift*4), '#1c1218'); }
+      if (which === 'front'){ for (const [x, y] of data.candles.slice(0, 2)){ const k = still || Math.sin(t*11 + x) > 0; dot(g, x + (k ? 1 : 0), y - 1, '#fff2a8'); dot(g, x + (k ? 0 : 1), y - 2, '#ffb03a'); softLight(g, x + .5, y - 1, 7, '255,180,90', .16); } return; }
+      softLight(g, fx, fy - 10, 46, '255,140,60', .14*f, .85);      // the hearth's light breathing over the room
+      flame(g, fx - 5, fy + 2, 7, 15, still ? 1 : t, 1); flame(g, fx + 1, fy + 3, 9, 20, still ? 4 : t + 3, 2); flame(g, fx + 6, fy + 2, 7, 13, still ? 8 : t + 7, 3);
+      if (!still && Math.random() < dt*16) embers.spawn({x: fx - 8 + Math.random()*16, y: fy - 6, vx: (Math.random() - .5)*4, vy: -10 - Math.random()*14, life: 1.5 + Math.random()*2.5, s: Math.random()*6});
+      embers.step(still ? 0 : dt, q => { q.vx += Math.sin(q.age*3 + q.s)*dt*8; });
+      for (const q of embers.p){ const a = 1 - q.age/q.life; dot(g, q.x, q.y, a > .6 ? '#ffe27a' : a > .3 ? '#ffb03a' : '#c8402a', Math.min(1, a*1.4)); }
+      for (const [x, y] of data.candles.slice(2).concat(data.sconces)){ const k = still || Math.sin(t*11 + x) > 0; dot(g, x + (k ? 1 : 0), y - 1, '#fff2a8'); dot(g, x + (k ? 0 : 1), y - 2, '#ffb03a'); softLight(g, x + .5, y - 1, 6, '255,180,90', .14); }
     }};
 }
+

@@ -1,6 +1,6 @@
 /* The start page's hand-drawn pixel kit (iq-m5-123; the user, 3 Nov, on the lair: "i thought we said to use back the
-   previous hero art for this, and the background doesn't look very nice. looks cheaply 3D"). The backdrops B and C are
-   drawn the way a pixel artist paints, not ray-cast: every surface is a set of facets (rock plates, dressed blocks,
+   previous hero art for this, and the background doesn't look very nice. looks cheaply 3D"). The backdrop C (and A's and D's
+   halos) is drawn the way a pixel artist paints, not ray-cast: every surface is a set of facets (rock plates, dressed blocks,
    flagstones, boards), and each facet takes ONE colour from a named ramp by the light at its middle, so the light falls
    in planes and steps, never in smooth gradients or blur; seams and cracks are one dark pixel on the side away from the
    light, worn edges one lit pixel on the side towards it; texture only nudges a pixel one step along its ramp; the
@@ -9,7 +9,8 @@
    The people are the start page's first hero art, the one the user liked (iq-m5-088, commit 3523b84, from the options
    page): the Company as dark figures caught by the light at their edges, the four by their calling's kin (the front in
    plate with pauldrons and a sword, the hunter hooded with a bow, the caster in a brimmed hat with a staff, the wild with
-   a great axe), seated at the table in B and seen from behind on the steps in C. View only. */
+   a great axe), seen from behind on the steps in C. (B, the Founders' Table, is iq-m5-088's modelled hall with the game's
+   own heroes again since iq-m5-125, the user's pick: view/startray.js, view/startheroes.js.) View only. */
 import { Mask, Buf, hex, mix, bayer, hash, vnoise, fbm, canvasOf } from './startkit.js';
 
 /* ---- facets: a jittered grid of points, each pixel belonging to the nearest (stretched by sx, sy, its edges warped) */
@@ -46,15 +47,6 @@ export const pick = (ramp, i) => hex(ramp[Math.max(0, Math.min(ramp.length - 1, 
 const KIN = {knight: 'paladin', paladin: 'paladin', cleric: 'mage', berserker: 'berserker', ranger: 'ranger', rogue: 'ranger', mage: 'mage', warlock: 'mage', bard: 'ranger'};
 export const kinOf = c => KIN[c] || 'paladin';
 export const companyKinds = info => ((info.company && info.company.length) ? info.company : [{cls: 'paladin'}, {cls: 'ranger'}, {cls: 'mage'}, {cls: 'berserker'}]).slice(0, 4).map(m => kinOf(m.cls));
-/* seated at the table, facing us with the fire behind (30 x 52) */
-export function founder(kind){ const w = 30, h = 52, M = new Mask(w, h), cx = 15;
-  M.ell(cx, 34, 9.5, 8); M.rect(cx - 9.5, 34, 19, 18);
-  if (kind === 'paladin'){ M.ell(cx, 22, 6, 7); M.rect(cx - 6, 22, 12, 8); M.ell(cx - 10, 31, 6, 4); M.ell(cx + 10, 31, 6, 4); M.seg(cx, 15, cx + 3, 6, 1.2); M.seg(cx + 3, 6, cx + 8, 4, 1.3); M.ell(cx - 13, 40, 5, 9); }
-  if (kind === 'ranger'){ M.poly([[cx - 7, 28], [cx - 6, 18], [cx + 1, 11], [cx + 7, 20], [cx + 7, 28]]); M.seg(cx + 9, 2, cx + 12, 44, .8); M.seg(cx + 9, 2, cx + 13, 8, .7); M.rect(cx - 12, 36, 3, 10); }
-  if (kind === 'mage'){ M.ell(cx, 23, 5.5, 6); M.poly([[cx - 12, 19], [cx + 12, 19], [cx + 11, 16], [cx + 3, 15], [cx + 1, 1], [cx - 4, 14], [cx - 11, 16]]); M.poly([[cx - 4, 26], [cx + 4, 26], [cx, 36]]); M.seg(cx - 12, 0, cx - 12, 52, .8); }
-  if (kind === 'berserker'){ M.ell(cx, 22, 6, 6.5); M.ell(cx, 18, 8, 5); M.seg(cx - 6, 20, cx - 8, 33, 1.4); M.seg(cx + 6, 20, cx + 8, 33, 1.4); M.ell(cx, 31, 13, 6);
-    M.seg(cx + 13, 6, cx + 12, 48, 1); M.poly([[cx + 13, 5], [cx + 20, 3], [cx + 21, 14], [cx + 13, 12]]); M.poly([[cx + 12, 6], [cx + 7, 7], [cx + 7, 12], [cx + 12, 11]]); }
-  return M; }
 /* on the steps, seen from behind (14 x 26) */
 export function companyBack(kind){ const w = 14, h = 26, M = new Mask(w, h), cx = 7;
   M.ell(cx, 6, 3.2, 3.6); M.poly([[cx - 4, 9], [cx + 4, 9], [cx + 6, 24], [cx - 6, 24]]); M.rect(cx - 3, 24, 2, 2); M.rect(cx + 1, 24, 2, 2);
