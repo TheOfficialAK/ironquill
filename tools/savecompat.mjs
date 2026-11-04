@@ -64,14 +64,15 @@ async function boot(page, port, errs){
 }
 // play in the page: whole contracts tick by tick as the game does, the hall clock between; stop after `days` or when
 // `until` (an expression of I, g, S) holds; `pre` runs each turn (answering cards, ...)
-const PLAY = async ({days, until, dt, pre, budget}) => {
+const PLAY = async ({days, until, dt, pre, budget, every}) => {
   const I = window.__iq, S = window.__sc || (window.__sc = {}), g = () => I.guild;
   if (!S.mods){ S.mods = {}; for (const m of ['trip', 'company', 'camps', 'questlog', 'realm', 'items', 'rng']) try { S.mods[m] = await import(`./src/sim/${m}.js`); } catch (e) {} }
   if (S.end == null) S.end = (g().clock || 0) + days*1800;
   const U = until ? new Function('I', 'g', 'S', 'return ' + until) : null, P = pre ? new Function('I', 'g', 'S', pre) : null, t0 = performance.now();
+  let n = 0;
   while (performance.now() - t0 < budget){
     if (P) P(I, g(), S);
-    if (U && U(I, g(), S)){ S.end = null; return {hit: true}; }
+    if (U && n++ % (every || 1) === 0 && U(I, g(), S)){ S.end = null; return {hit: true}; }
     if ((g().clock || 0) >= S.end){ S.end = null; return {hit: !U, done: true}; }
     const T = g().realm.trip;
     if (I.run && !I.run.result && T && T.phase === 'delve' && I.run.seed === T.seed) I.step(U ? 40 : 400); else I.advance(dt);
@@ -98,7 +99,7 @@ const CHAINS = [
     {label: 'day30', note: 'day 30 (time away, then played)', play: {away: 2, days: 2}},
     {label: 'quest', note: 'day 30, a town quest or story step taken up by the player', act: `const g = window.__iq.guild, Q = window.__sc.mods.questlog; if (!Q || !Q.questLog) return false; const L = Q.questLog(g), e = L.find(e => e.state === 'offered'); const track = k => Q.pursueQuest ? Q.pursueQuest(g, k) : Q.trackQuest && Q.trackQuest(g, k);
         if (e){ Q.acceptQuest(g, e.key); track(e.key); return 'taken up ' + e.key; } const a = L.find(e => e.state === 'accepted' || e.state === 'inhand'); if (a){ track(a.key); return 'pursued ' + a.key; } return false;`,
-      play: {days: 6, until: 'S.mods.questlog && S.mods.questlog.questLog(g).some(e => e.state === "offered")', dt: 60}, after: true},
+      play: {days: 6, until: 'S.mods.questlog && S.mods.questlog.questLog(g).some(e => e.state === "offered")', dt: 60, every: 40}, after: true},
     {label: 'scene', note: 'mid-road-scene: a road event playing on its small map', play: {days: 10, dt: 4, until: 'S.mods.trip.sceneNow && !!S.mods.trip.sceneNow(g)'}},
     {label: 'raid', note: 'mid-raid on the hall', act: `const p = window.__iq.raidSoon(.4); return !!p;`, play: {days: 1, dt: 1, until: '!!(g.realm.raids && g.realm.raids.live)'}},
     {label: 'day120', note: 'day 120 (time away, then played)', play: {away: 7, days: 1}}]},
@@ -171,7 +172,9 @@ export async function nodeCheck(S, days){
   const SQ = await import('../src/sim/squads.js'), RL = await import('../src/sim/relics.js'), CT = await import('../src/sim/continuity.js'), CA = await import('../src/sim/camps.js');
   const RUN = await import('../src/sim/run.js'), SV = await import('../src/sim/save.js');
   const raw = S.keys['ironquill.guild'], snap = JSON.parse(S.keys['ironquill.m1.run'] || 'null');
-  const before = stats(JSON.parse(raw)), words0 = new Set(badWords(JSON.parse(raw)).map(s => s.split(':')[0]));
+  let raw0 = null; try { raw0 = JSON.parse(raw); } catch (e) { raw0 = snap && snap.guild; }      // (a save the game cannot read: measured by its other copy)
+  if (!raw0){ fail('neither copy of the guild can be read'); return {fails, notes}; }
+  const before = stats(raw0), words0 = new Set(badWords(raw0).map(s => s.split(':')[0]));
   // the load, as src/main.js does it (src/sim/save.js loadGuild)
   let g; try { const L = SV.loadGuild(raw, snap ? JSON.stringify(snap) : null); g = L.guild; if (L.problem) fail('load: ' + L.problem); if (L.migrated) notes.push(`migrated ${L.from} -> ${L.to}`); }
   catch (e){ fail('load threw: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' / ')); return {fails, notes}; }
@@ -203,12 +206,12 @@ export async function nodeCheck(S, days){
     if (g.realm.request && g.clock > g.realm.request.until) RI.answerRequest(g, RI.charterAnswer(g), it => G.addToStash(g, it), () => null);
     for (let i = 0; i < 4; i++){ const r = TR.tripStep(g); if (!r) break;
       if (r === 'delve'){ const T = g.realm.trip, site = RE.siteById(T.site), opts = TR.contractOpts(g, site), gs = G.startOf(g, site, T.party);
-        for (const b of CT.checkDelve(g, T.party)) if (breaks++ < 6) fail(`continuity at delve: ${b.kind}: ${b.text || ''}`);
+        for (const b of CT.checkDelve(g, T.party)) if (breaks++ < 6) fail(`continuity at delve: ${b.k}: ${b.text || ''}`);
         const R = AW.resolveContract(gs, opts, T.seed, know); R.ropts = opts; H.tickHall(g, R.t, T.party); G.settle(g, R); TR.tripBack(g); } }
   };
   try {
     while (g.clock < end){ advance(HOUR/2);
-      for (const b of CT.continuity(g, prev)) if (breaks++ < 6) fail(`continuity: ${b.kind}: ${(b.text || b.msg || '').slice(0, 140)}`);
+      for (const b of CT.continuity(g, prev)) if (breaks++ < 6) fail(`continuity on day ${b.day}: ${b.k}: ${(b.text || '').slice(0, 140)}`);
       prev = CT.snapshot(g); }
   } catch (e){ fail(`play threw on day ${RE.dayNo(g)}: ` + (e.stack || e.message).split('\n').slice(0, 4).join(' / ')); }
   const nan = nanPaths(g); if (nan.length) fail('NaN: ' + nan.join(', '));
@@ -219,6 +222,13 @@ export async function nodeCheck(S, days){
   try { const again = SV.loadGuild(JSON.stringify(g), null).guild; if (JSON.stringify(again.heroes) !== JSON.stringify(g.heroes) || again.gold !== g.gold) fail('the save does not load back the same'); }
   catch (e){ fail('loading the guild again threw: ' + e.message); }
   notes.push(`played ${days} days to day ${RE.dayNo(g)}, ${after.contracts - before.contracts} contracts`);
+  // fields a guild of this build has from its first day that this one still lacks after loading and playing on: read,
+  // they are undefined (reported; the ones that matter get a default in fixGuild or a migration)
+  const ref = G.newGuild(), miss = [];
+  for (const [path, a, b] of [['g', ref, g], ['g.realm', ref.realm, g.realm], ['g.charter', ref.charter, g.charter], ['g.company', ref.company, g.company]])
+    if (a && b) for (const k of Object.keys(a)) if (a[k] !== undefined && b[k] === undefined) miss.push(path + '.' + k);
+  const h0 = Object.values(ref.heroes)[0]; for (const [n, h] of Object.entries(g.heroes)) for (const k of Object.keys(h0)) if (h0[k] !== undefined && h[k] === undefined && !miss.includes('hero.' + k)) miss.push('hero.' + k);
+  if (miss.length) (S.strict ? fail : m => notes.push(m))('fields missing: ' + miss.join(', '));
   return {fails, notes};
 }
 
@@ -228,7 +238,7 @@ async function browserCheck(br, S, days){
   const ctx = await br.newContext({viewport: {width: 390, height: 844}}), page = await ctx.newPage();
   page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });
   try {
-    const keys = Object.assign({}, S.keys), now = Date.now(), away = S.label === 'day30' ? 3*86400e3 : 10*60e3;      // (one save comes back after three days away; the rest after ten minutes)
+    const keys = Object.assign({}, S.keys), now = Date.now(), away = S.label === 'day30' ? 3*86400e3 : 0;      // (one save comes back after three days away; the rest at once, so what boots is the save as it was)
     const rebase = s => { const o = JSON.parse(s); o.at = now - away; if (o.guild) o.guild.at = now - away; return JSON.stringify(o); };
     keys['ironquill.guild'] = rebase(keys['ironquill.guild']); if (keys['ironquill.m1.run']) keys['ironquill.m1.run'] = rebase(keys['ironquill.m1.run']);
     const before = stats(JSON.parse(S.keys['ironquill.guild'])), snap = JSON.parse(S.keys['ironquill.m1.run'] || 'null');
@@ -237,11 +247,19 @@ async function browserCheck(br, S, days){
     await page.reload(); await boot(page, PORT, errs);
     const loaded = await page.evaluate(() => { const g = window.__iq.guild; return {g: JSON.parse(JSON.stringify(g)), live: !!(window.__iq.run && !window.__iq.run.result), phase: g.realm.trip && g.realm.trip.phase, tick: window.__iq.run ? window.__iq.run.tick : 0, loadNote: window.__iq.loadNote || null}; });
     // gold and renown may have moved with time away; heroes and items may not vanish
-    const st = stats(loaded.g); st.gold = Math.max(st.gold, before.gold); st.renown = Math.max(st.renown, before.renown); lossCheck(before, st, fail, 'boot');
+    // (when time away was lived, or a contract that replayed to its end was settled, the Steward may have sold or
+    // salvaged gear and spent gold: only heroes and a reset are held then)
+    const st = stats(loaded.g), moved = away > 0 || st.contracts > before.contracts;
+    if (moved){ st.gold = Math.max(st.gold, before.gold); st.renown = Math.max(st.renown, before.renown); for (const u of before.items) st.items.add(u); }
+    lossCheck(before, st, fail, 'boot');
     if (loaded.loadNote) notes.push('load: ' + loaded.loadNote);
     if (snap && snap.ropts && JSON.parse(S.keys['ironquill.guild']).realm.trip.phase === 'delve'){
       if (loaded.phase === 'delve' && !loaded.live) fail('mid-contract: in the dungeon with no run');
       notes.push(loaded.live ? `contract resumed at tick ${loaded.tick}` : `contract ended while away (${loaded.phase})`); }
+    // the backup slot holds the save as this build found it (src/net/backup.js), so an update can be undone
+    const B = await page.evaluate(async () => { const {readBackup} = await import('./src/net/backup.js'); const b = await readBackup(); if (!b) return null; const g = JSON.parse(b.guild); return {clock: g.clock, heroes: Object.keys(g.heroes).length, build: b.build, by: b.by, why: b.why}; });
+    if (!B) fail('no backup was kept of the save before this build loaded it');
+    else if (B.clock !== JSON.parse(S.keys['ironquill.guild']).clock) fail(`the backup is not the save as it was (clock ${B.clock} against ${JSON.parse(S.keys['ironquill.guild']).clock})`);
     const r = await play(page, {days}); if (r.timeout) notes.push('play took long');
     const mid = await page.evaluate(() => { window.__iq.hud.onGuild(); const g = window.__iq.guild; return {gold: g.gold, heroes: Object.keys(g.heroes).sort(), clock: g.clock, renown: g.realm.renown}; });
     // the game saved: start it again from what it wrote (a minute later), and it must come back the same

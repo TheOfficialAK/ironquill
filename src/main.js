@@ -302,13 +302,16 @@ function replay(s){
   run = null;
   if (s.seed == null || !s.ropts) return;
   const R = resumeRun(s, {heard, know, growth}, newRun, step); run = R.run;
-  if (R.problem) loadNote = R.problem;
+  if (R.problem){ loadNote = R.problem; hud.note = {text: 'The game was updated: the contract begins again at the dungeon\'s door.', t: 0}; }
   if (run) speed = s.speed ?? 1; view.cam = null; hud.toast = null;
 }
 /* the Company is in a dungeon but no contract is running (a save without its run, or one that could not be replayed):
    the contract begins at the door */
 function resumeDelve(){ if (!(trip() && trip().phase === 'delve' && !live())) return;
-  try { startRun(); } catch (e){ loadNote = `the contract could not begin again (${e.message})`; console.error(e); } }
+  try { startRun(); return; } catch (e){ loadNote = `the contract could not begin again (${e.message}); the Company makes camp instead`; console.error(e); }
+  // (a dungeon this build no longer knows: the Company comes out and makes camp, or rests at the hall; never stuck inside)
+  run = null; try { tripBack(guild); } catch (e){ const T = trip(); Object.assign(T, {phase: 'home', place: 'hall', readyAt: guild.clock || 0, events: [], mods: {}}); }
+  hud.note = {text: 'The game was updated: the Company left the dungeon and makes camp.', t: 0}; }
 /* the same at launch, a slice at a time behind the start page (its bar's "Lighting the hearths"): the same ticks, the
    same result, the screen never frozen; 6 seconds of work at most, as before */
 async function replaySlices(s){
@@ -320,7 +323,7 @@ async function replaySlices(s){
     let work = 0; while (run.tick < s.ticks && !run.result && work < 6000){ const t0 = performance.now(); while (run.tick < s.ticks && !run.result && performance.now() - t0 < 60) step(run); work += performance.now() - t0;
       startStep('hearths', run.tick/Math.max(1, s.ticks)); await new Promise(r => setTimeout(r, 0)); }
     run.events.length = 0;
-  } catch (e){ run = null; loadNote = `the contract could not be picked up where it was (${e.message}); it begins again at the dungeon's door`; console.error(e); }      // (iq-m5-131)
+  } catch (e){ run = null; loadNote = `the contract could not be picked up where it was (${e.message}); it begins again at the dungeon's door`; hud.note = {text: 'The game was updated: the contract begins again at the dungeon\'s door.', t: 0}; console.error(e); }      // (iq-m5-131)
 }
 /* time away (iq-m5-072, the user, 2 Nov): the realm lives only what time away is worth (sim/awaytime.js: the first half
    hour in full, then about an hour of play for a day away, up to four days), settled at once behind the WHILE YOU WERE

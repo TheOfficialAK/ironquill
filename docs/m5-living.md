@@ -2205,3 +2205,58 @@ The user, 3 Nov: "dungeons can be as long as they need to be to keep it interest
 
   A grand floor's time against GRAND=0: x1.26 at Grade IV, x1.26 at VI and x1.28 at VII (per floor), so `GRAND_AWAY` is [0, .26, .27] by step. Wins never fell: the grand places are won a little more often (more rooms and more finds on the way down, wider ways to fight in), four 92 to 98% and six 96 to 100%, the top of the band or a touch over it, where main's own four at the great places' Grade VII already stood at 98%. Contracts run longer by design: a grand Grade VII about 70 minutes for four and two hours for six.
 - **The long road** (`tools/roadlog.mjs 1000 500 4100`): day 500 rank C, 54 renown a day, the Company at level 42 (main 57 a day, level 43); day 1000 rank B, 99 a day, level 55 (main 107 a day, level 57). The longer grand contracts cost about a twentieth to a twelfth of the road's pace by day 1000, the grand renown giving some of it back. `tools/balance.mjs 6 60` is the same as main's (no grand place in 60 days).
+
+## iq-m5-131: saves that survive every update, and the launch wipe (4 Nov, branch `work-save131`, from main at iq-m5-128)
+
+The user soft-launches now: the test save is wiped, the guild starts from zero and is played for real while builds keep
+shipping. So before the wipe there is proof that every future build loads and plays on any save an earlier build wrote.
+
+**How a save works (what was found).** The game keeps two things in local storage: `ironquill.guild` (the guild, the
+realm, everything) and `ironquill.m1.run` (the live contract as its seed, ticks and options `ropts`, the guild as the
+contract began `guildStart`, what the guild knows, and a second copy of the guild); the cloud keeps one document with the
+same. On load, `fixGuild` fills what is missing (the `fix*` functions in each module, one-time flags such as `brynja66c`,
+`callings66`, `godhand67e`); a save without a realm becomes a veteran guild. A live contract is replayed from its seed to
+its tick with the new code, so after an update it plays out differently from the old build (accepted: it is a new run of
+the same contract, and settles once). The service worker installs a new build in the background and takes over at the
+next launch; a running page keeps the modules it loaded, so a session never mixes builds (only the start page's lazily
+loaded hero art could, and that failure is caught).
+
+**Breaks found and fixed.**
+- A save that could not be read (cut short, bad JSON) was silently replaced by a new guild, which the next save then
+  wrote over, and the cloud then took it as the newer save. Now `src/sim/save.js loadGuild` tries the contract's copy of
+  the guild, and only when both fail starts a new guild, with the save light red and a line saying so, the old save kept
+  in the backup slot, and the cloud asking which guild to keep (no base version is claimed).
+- A contract the new build cannot replay from its options threw inside `restore()`, so the game never started (a black
+  screen). Now it begins again at the dungeon's door (`resumeRun`, `replaySlices`, `resumeDelve`), and if the dungeon is
+  gone the Company comes out and makes camp; any other failure while picking up still lets the game start.
+- The cloud's save left out the contract's options and site, so a device that took a mid-contract save from the cloud
+  could not replay it and the Company stood in its dungeon with no run, for good. The payload carries `ropts` and `site`
+  now, and an adopted save in a dungeon without its run begins the contract at the door.
+- A failed cloud write set `this.retry` to a timer, replacing the error card's RETRY method (renamed `retryT`).
+- A guild adopted from the cloud skipped any migration; it goes through `adoptGuild` now.
+
+**Save versions and the backup.** Saves carry `g.saveVer` (1 from this build) and `g.build` (the build that last loaded
+them); `MIGRATIONS` brings an older one up a step at a time before `fixGuild` (an added field needs none). Before a build
+changes a save from another build, or migrates or mends one, the save as it was goes into the backup slot (IndexedDB,
+`src/net/backup.js`, one slot, never local storage, whose few megabytes the live save needs); `__iq.backup()` says what
+it holds and `__iq.restoreBackup()` puts it back.
+
+**The harness, `tools/savecompat.mjs`.** The corpus `tools/savecorpus/` holds real saves written by the real game of
+iq-m5-106, 120, 125 and 128 (checked out into temporary worktrees, run in a headless browser): fresh, day 3,
+mid-contract, day 30, a quest taken up, mid-road-scene, mid-raid, day 120, a forward camp, a Company of five, a late
+veteran. Each is loaded by this build twice: in node (the sim: load, the contract resumed and settled, days played on
+under the continuity engine every half hour) and in the browser (the real game boots it, the backup is checked, it plays
+a day, saves, and boots again). It fails on a throw, NaN, a hero, item, gold or renown lost, a reset, a contract that
+cannot resume, a continuity break, "undefined" in text, a page error, or a save that does not come back the same.
+Negative tests (a cut-short save, NaN, a broken trip, contract options the build cannot read) are each caught.
+`node tools/savecompat.mjs --make .` adds a release's own saves.
+
+**The launch wipe** is written in `docs/launch-wipe.md` (`?newguild=launch`, type NEW GUILD; the old guild kept on the
+device and in the cloud's `run_prelaunch`; other devices give way to the new guild). Not run.
+
+**Found, not fixed (for the user):** a guild's save grows about 40 KB a hundred game days (rivals, the life engine,
+trophies, couriers): about 0.8 MB at day 1,500 (rank B), so Firestore's 1 MiB document cap is reached near game day
+2,000 (some 40 casual real days), and the end game's ~4,500 days would be about 2 MB, near local storage's 5 MB with the
+guild kept twice. The cloud notes a save over 900 KB; a write it refuses shows the red RETRYING light, and the local save
+goes on. Proposed next: compress the cloud payload (brotli takes a day-120 save from 300 KB to 55 KB) or split it into
+lanes, and keep only one copy of the guild locally.

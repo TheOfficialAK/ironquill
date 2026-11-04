@@ -2,7 +2,7 @@
    save needs). src/main.js keeps the save here as it was before a build of another version (or a migration) changes
    it, before a load that had to mend it, and before the launch's new guild from zero; __iq.restoreBackup() puts it
    back. A failure to keep it never stops the game: it is noted (ironquill.cloud.last) and play goes on */
-const DB = 'ironquill', STORE = 'backup', KEY = 'prev';
+const DB = 'iq-backup', STORE = 'backup', KEY = 'prev';
 function open(){
   return new Promise((res, rej) => {
     if (typeof indexedDB === 'undefined') return rej(new Error('no IndexedDB'));

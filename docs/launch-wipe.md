@@ -1,0 +1,55 @@
+# The launch wipe: a new guild from zero (iq-m5-131)
+
+The standing rule: before the live launch, wipe everything; the guild starts from absolute zero. This is how it is
+done, once, for the soft launch. **It has not been run.** It runs only when the user does it, and only after they type
+the confirmation.
+
+## What it does
+
+- The four founders start again at level 1 in the ruined hall, with nothing else: a new realm, no gold, no rooms, no
+  quests, no relics, no lessons about bosses (`src/sim/save.js newGuildFromZero`, the same guild a first launch makes).
+- The old guild is kept aside, never deleted:
+  - on the device that does it, in the backup slot (IndexedDB, `src/net/backup.js`);
+  - in the cloud, as the document `guilds/<uid>/lanes/run_prelaunch` (written and confirmed **before** anything is
+    replaced; if the cloud cannot keep it, nothing changes and the game says so).
+- The new guild carries the wipe's id (`g.wipe = 'launch'`). Any other device that still holds the old guild gives way
+  to it the next time it opens (`src/net/cloud.js settle`): it keeps its own copy aside as the cloud's `run_backup` and
+  takes the new guild, without asking. (Without this, a phone with the old guild would show the "two saves disagree"
+  card, and picking the wrong side would bring the old guild back.)
+- Local storage of the game is cleared except the sign-in and the device's id (`ironquill.device`, `.account`, `.uid`):
+  the tips, the heard conversations and what the heroes learned start from nothing too.
+- The id is used once: the device remembers it (`ironquill.wiped`), the guild carries it, and the page's address is
+  cleaned at once, so a reload or opening the same link again never asks a second time.
+
+## It cannot happen by accident
+
+- It is asked for only by opening the game with `?newguild=launch` in the address. Nothing in the game's screens leads
+  there.
+- It waits until the game is signed in and has read the cloud (or the cloud is off), with nothing else on screen (the
+  start page and time away finished, no "two saves disagree" or "playing elsewhere" card).
+- Then a question names the guild that would be replaced (its name, date, rank, heroes and gold) and asks the player to
+  **type NEW GUILD**. Anything else, or Cancel, changes nothing ("Nothing was changed: the guild plays on.").
+
+## Step by step, for the user to confirm
+
+1. Make sure the release with this (iq-m5-131 or later) is deployed: `firebase deploy --only hosting,firestore:rules`.
+2. On the iPhone, close the home-screen app fully (swipe it away), so it does not hold the guild while the wipe runs.
+3. In Safari (not the home-screen app), open
+   `https://ironquill-eaa9f.web.app/?newguild=launch`
+   and sign in with alastairkhoolt@gmail.com if asked. If a card says the guild is playing on another device, choose to
+   take over.
+4. Press CONTINUE on the start page. A question appears naming the guild. Type `NEW GUILD` and press OK.
+5. The game keeps the old guild aside, saves the new one to the cloud, and starts again on day 1 with the four
+   founders in the ruined hall.
+6. Open the home-screen app. It finds the cloud's new guild, keeps its own old copy aside, and opens on the new guild.
+   (The home-screen app has its own storage on iOS, which is why step 6 matters and why the cloud carries the wipe.)
+7. Any other device (a desktop browser) does the same the next time it opens.
+
+To undo on the device that did it, before playing on: the backup slot holds the old guild (`__iq.restoreBackup()` in a
+desktop browser's console); the cloud's `run_prelaunch` document holds it too.
+
+## What was checked
+
+- `tools/cloudtest.mjs`: "cloud started over for the launch -> adopt, keep ours" and "both started over -> as usual".
+- `tools/savecompat.mjs`: the saves of iq-m5-106, 120, 125, 128 load and play on in this build, so builds after the
+  launch keep the new guild's save working.
