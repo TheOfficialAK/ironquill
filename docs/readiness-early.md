@@ -104,6 +104,32 @@ E. **Town quests lapsing.** About two in five town quests lapse in the first 60 
    rework's design). Recommendation: keep it (the Steward and the log say why, and the story never lapses); revisit only if
    the log feels like a list of misses in real play.
 
+## Checks on this build
+- `node tools/police.mjs --only=static,data,sim,world` (full length): 6 errors, all in "grand floors as built" (Grades V to
+  VIII, the same six as on main before this branch: gap D), and the same 3 warnings as main (two of the language audit's,
+  the giant bosses not built); every first-half check 0 errors.
+- The live layer, through the engine pass below (every live check the ledger names, among them "town life: staff keep
+  their hours" now passing): 0 errors.
+- `node tools/determinism.mjs`: 21 "same". `node tools/continuity.mjs 20 30`: "no breaks".
+- The UI audit (`PORT=19240 node tools/uiaudit.cjs`) on every phone: one screen flagged on the first run, the new welcome
+  card over the arrival banner and map labels; fixed (the card waits for the banner and covers what lies under it) and the
+  welcome states run again: "no overlaps or clipped text".
+- `node tools/cloudfresh132.mjs`: "a fresh device takes the cloud's guild". `node tools/firstrun132.cjs` on the iPhone 17
+  Pro and SE: no console or page errors.
+- The engine pass, only the engines this change touches (the user, 4 Nov): `node tools/enginepass.mjs --since origin/main
+  --engines=language,ui,world,logic,continuity,policing` (lighting and weather untouched):
+
+| Engine | Rules | Checks run | Errors | Warnings | Result | What it caught |
+|---|---|---|---|---|---|---|
+| language | 23 | 47 of 50 | 0 | 2 | pass | warnings only: Telling each other what both already know: 1 in 2561 lines heard (in dungeon; node tools/talkaudit114.mjs --ex |
+| ui | 27 | 36 of 41 | 0 | 2 | pass | warnings only: Telling each other what both already know: 1 in 2561 lines heard (in dungeon; node tools/talkaudit114.mjs --ex |
+| world | 40 | 68 of 72 | 0 | 0 | pass | nothing |
+| logic | 51 | 87 of 95 | 0 | 2 | pass | warnings only: Telling each other what both already know: 1 in 2561 lines heard (in dungeon; node tools/talkaudit114.mjs --ex |
+| continuity | 11 | 34 of 39 | 0 | 2 | pass | warnings only: Telling each other what both already know: 1 in 2561 lines heard (in dungeon; node tools/talkaudit114.mjs --ex |
+| policing | 19 | 15 of 18 | 0 | 3 | pass | warnings only: Telling each other what both already know: 1 in 2561 lines heard (in dungeon; node tools/talkaudit114.mjs --ex |
+
+  No rule broken; every engine passed (2,621 s, quick).
+
 ## Changed on this branch
 `src/net/cloud.js` (the fresh device, the retry timer);
 `src/sim/steward.js`, `src/view/tips.js`, `src/view/handbook.js` (no wages before the first contract pays);
