@@ -31,7 +31,7 @@ export async function data(){
   { const TR = await imp('src/sim/trip.js'), RL = await imp('src/sim/realm.js'), GU = await imp('src/sim/guild.js');
     for (const s of RL.SITES.filter(q => !q.dyn)){ const g = {realm: {trip: null, sites: {}, dyn: {}}}; if (TR.GRAND_FLOOR(s) !== (TR.grandOf(s) >= 2)) out.push(F('error', 'grand', `${s.name}: the grandest-floor rule disagrees with grandOf.`, 'src/sim/trip.js')); }
     if (!(GU.GRAND_RENOWN > 0 && GU.GRAND_RENOWN <= .15)) out.push(F('error', 'grand', `A grand clear's renown step is ${GU.GRAND_RENOWN} (the user approved a tenth a step).`, 'src/sim/guild.js')); }
-  { const A = await imp('src/sim/away.js'); if (!(A.GRAND_AWAY > 0)) out.push(F('error', 'grand', 'The summary model does not read a grand place (GRAND_AWAY).', 'src/sim/away.js')); }
+  { const A = await imp('src/sim/away.js'); if (!(A.GRAND_AWAY[1] > 0 && A.GRAND_AWAY[2] > 0)) out.push(F('error', 'grand', 'The summary model does not read a grand place (GRAND_AWAY).', 'src/sim/away.js')); }
   return out;
 }
 
