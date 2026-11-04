@@ -12,7 +12,8 @@
 //   node tools/savecompat.mjs --make <ref>       write saves with an older build (a commit, a branch, or '.' for this
 //                                                checkout) into tools/savecorpus/<its APP_VERSION>/; at each release run
 //                                                it with '.' so the release's own saves join the corpus
-//   options: --only=<substring>  --days=N (days played on, node: 6, browser: 2)  PORT=19222 (the local server)
+//   options: --only=<substring>  --days=N (days played on, node: 6, browser: 2)  --per-build=N (saves of each build booted
+//            in the browser, 4)  --all-browser  PORT=19222 (the local server)
 //
 // A save fails on: a throw (load, replay, play), NaN anywhere in the guild, a hero, item, gold or renown lost in the load,
 // a reset (the guild started over), a mid-contract run that cannot resume, a continuity break (src/sim/continuity.js: a
@@ -279,13 +280,17 @@ async function check(){
   const all = readCorpus().filter(S => !ONLY || S.file.includes(ONLY));
   if (!all.length){ console.log('savecompat: the corpus is empty (node tools/savecompat.mjs --make <ref>)'); return 1; }
   const nd = +opt('--days', 6), bd = +opt('--days', 2), rows = [];
+  // the browser half takes the four most telling saves of each build (all of them with --all-browser): a mid-contract,
+  // a raid, a road scene, day 120, then the rest; the node half takes every save
+  const PRI = ['contract', 'raid', 'scene', 'day120', 'veteran', 'camp', 'company5', 'quest', 'day30', 'day3', 'fresh'], perBuild = flag('--all-browser') ? 99 : +opt('--per-build', 4);
+  const inBrowser = new Set(); for (const b of new Set(all.map(S => S.build))) all.filter(S => S.build === b).sort((x, y) => PRI.indexOf(x.label) - PRI.indexOf(y.label)).slice(0, perBuild).forEach(S => inBrowser.add(S.file));
   let br = null, srv = null;
   if (!QUICK){ srv = await serve(ROOT, PORT); br = await playwright().chromium.launch(); }
   try {
     for (const S of all){
       const t0 = Date.now(), N = await nodeCheck(S, nd);
       // (a save the browser cannot finish with in six minutes fails rather than hanging the run)
-      const B = br ? await Promise.race([browserCheck(br, S, bd), new Promise(r => setTimeout(() => r({fails: ['the browser did not finish with it in 6 minutes'], notes: []}), 360000))]) : {fails: [], notes: []};
+      const B = br && inBrowser.has(S.file) ? await Promise.race([browserCheck(br, S, bd), new Promise(r => setTimeout(() => r({fails: ['the browser did not finish with it in 6 minutes'], notes: []}), 360000))]) : {fails: [], notes: []};
       rows.push({S, N, B, ms: Date.now() - t0});
       const bad = N.fails.length + B.fails.length;
       console.log(`${bad ? 'FAIL' : 'ok  '} ${S.file.padEnd(28)} day ${String(S.day).padStart(4)}  ${((Date.now() - t0)/1000).toFixed(1)}s  ${[...N.notes, ...B.notes].join('; ')}`);
@@ -294,7 +299,7 @@ async function check(){
     }
   } finally { if (br) await br.close(); if (srv) srv.kill(); }
   const bad = rows.filter(r => r.N.fails.length || r.B.fails.length), builds = [...new Set(rows.map(r => r.S.build))];
-  console.log(`\nsavecompat: ${rows.length} saves from ${builds.join(', ')} loaded by this build${QUICK ? ' (node only)' : ' (node and browser)'}: ${bad.length ? bad.length + ' FAILED' : 'all load and play on'}`);
+  console.log(`\nsavecompat: ${rows.length} saves from ${builds.join(', ')} loaded by this build (node${QUICK ? ' only' : `; ${inBrowser.size} booted in the browser`}): ${bad.length ? bad.length + ' FAILED' : 'all load and play on'}`);
   return bad.length ? 1 : 0;
 }
 
