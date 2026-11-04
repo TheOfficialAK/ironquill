@@ -59,7 +59,14 @@ export function rivalsHour(g){
     // pick a site for the party's level and rank, and an entrance
     const lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);
     const cands = SITES.filter(s => !s.gone && s.grade <= ri + 1 && s.level <= top + 1 && !(['lair', 'ruin', 'cave', 'crypt'].includes(s.dyn) && (R.sites[s.id] || {}).clears) && !(s.dyn && s.until != null && day >= s.until)); if (!cands.length) continue;      // (nor one whose time is up: their parties kept it on the map day after day, iq-m5-064)      // (a cleared transient dungeon is empty, iq-m5-054)
-    const s = cands.sort((a, b) => b.level - a.level)[Math.min(cands.length - 1, r.int(0, 2))], ents = entrances(s), e = r.pick(ents);
+    let s = cands.sort((a, b) => b.level - a.level)[Math.min(cands.length - 1, r.int(0, 2))];
+    // drawn to the Company's dungeon (iq-m5-127, the user, 4 Nov: "a modest pull so guilds feel more present while staying
+    // continuous"): a guild for whom it is fit work now and then sets out for the dungeon the Company is on its way to,
+    // timed to be inside when the Company goes in (sim/meet.js planMeet meets only a party whose own trip has it there);
+    // one guild at a time, from its own home along the real roads, and only instead of a trip it was making anyway (so no
+    // more parties on the roads: the realm map's crowd budget holds)
+    { const pl = pullTo(g, q, cands); if (pl) s = pl; }
+    const ents = entrances(s), e = r.pick(ents);
     const travel = Math.max(1, plen(route(q.home, s.node)) / 95);
     // the other guilds keep the road's hours too (the user, 31 Oct): by day, camped by the road at night
     const oL = nightLegs(travel, hourOfClock(g.clock)), ih = GRADES[s.grade].floors*.6, bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + ih)*HOUR));
@@ -67,6 +74,20 @@ export function rivalsHour(g){
   }
   // once a day: wages, recruiting, collapse, merging, and new guilds forming
   if (hour === 0 && R.rivals.day !== day){ R.rivals.day = day; rivalsDay(g, r); ambushDay(g); }
+}
+/* the pull towards the Company's dungeon (iq-m5-127): the site the Company is walking to for a contract, when it is fit
+   work for this guild, nobody else's party is bound there, the guild's own roll (its own stream, PULL.p) says yes, and
+   setting out this hour has its party inside when the Company arrives; else null */
+export const PULL = {p: .5, early: .15};      // early: the share of their time inside that may still be left when the Company arrives (in before the Company, out after it)
+function pullTo(g, q, cands){
+  const R = g.realm, T = R.trip; if (!T || T.kind !== 'contract' || T.phase !== 'out' || !T.site || T.quest) return null;
+  const cs = cands.find(x => x.id === T.site); if (!cs) return null;
+  if (R.rivals.list.some(o => o !== q && o.alive && o.trip && o.trip.site === cs.id)) return null;
+  if (rng(hashSeed('rivpull', (g.clock / HOUR) | 0, R.seed, q.id))() >= PULL.p) return null;
+  const travel = Math.max(1, plen(route(q.home, cs.node)) / 95), oh = nightLegs(travel, hourOfClock(g.clock)).hours, ih = GRADES[cs.grade].floors*.6;
+  const inAt = g.clock + oh*HOUR, outAt = inAt + ih*HOUR*(1 - PULL.early);
+  if (!(inAt <= T.end && T.end < outAt)) return null;
+  R.rivals.pulled = (R.rivals.pulled || 0) + 1; return cs;
 }
 const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 /* where a rival party is on its trip: 'out' and 'back' on the road, 'in' at the dungeon */

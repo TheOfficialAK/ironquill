@@ -14,7 +14,7 @@ import { chapterDay, stewardChapter } from './chapter.js';
 import { commDay, commHour, stewardCommission } from './forge.js';
 import { scarHour, stewardScar } from './town.js';
 import { crusadeDay, stewardCrusade } from './cult.js';
-import { auctionHour, stewardBids } from './auction.js';
+import { auctionHour, stewardBids, stewardRelicBid } from './auction.js';
 import { gamesHour, stewardGames } from './games.js';
 import { hoursFromHall, CAMP_TUNE } from './camps.js';
 import { villagesDay, villagesHour, stewardVillage, stewardEndow, fixVillages, villageSpots, VILLAGE_TUNE } from './villages.js';
@@ -42,7 +42,7 @@ export function treasuryDay(g){
     || stewardWings(g) || stewardMonuments(g) || stewardRoads(g) || stewardEstates(g) || stewardVillage(g) || stewardLivery(g) || stewardEndow(g, buildPending); }
   else if (purse === 'Arm'){ stewardBids(g) || stewardCommission(g, stewardMay, stewardActed) || stewardScar(g, stewardMay, stewardActed)
     || stewardWishes(g) || stewardTrainer(g) || stewardSquires(g) || stewardScholars(g); }
-  else if (purse === 'Save') stewardCrusade(g, stewardMay, stewardActed) || stewardPatron(g) || stewardVentures(g);
+  else if (purse === 'Save') stewardRelicBid(g) || stewardCrusade(g, stewardMay, stewardActed) || stewardPatron(g) || stewardVentures(g);      // a relic lot a season for the guild's keeping first (iq-m5-127)
 }
 export function treasuryHour(g){
   if (!g || !g.realm) return;

@@ -4,16 +4,17 @@
    the keeper of a tale room, a parlour, the weirs, a barn or a hut (view/world.js: a 'hit' on them, hud.js townHud), drawn
    as a sheet sized to what it holds by the UI engine's rules (the HUD adds the BACK bar; the status strip stays above
    it). It says who they are and what they keep, then, in person only (the Company in that town), a few lines of their
-   talk and a rumour; they have no work to give. Away from the Company it says who they are and why the rest waits.
-   Time stands still while it is up. The words come from sim/keepertalk.js; this file decides nothing. */
+   talk and a rumour (since iq-m5-127 heard for real: a dungeon it names goes on the realm map, a legend in the journal's
+   LEGENDS, once a stay, sim/keepertalk.js hearKeeper); they have no work to give. Away from the Company it says who they are and why the rest waits.
+   Time stands still while it is up. The words come from sim/keepertalk.js; this file decides nothing (hearKeeper charts, once a stay). */
 import { text as T, textWidth } from '../gfx/font.js';
 import { nine } from '../gfx/draw.js';
 import { placeById } from '../sim/world.js';
-import { keeperWho, keeperCan, keeperTalk } from '../sim/keepertalk.js';
+import { keeperWho, keeperCan, keeperTalk, hearKeeper, chartedLine } from '../sim/keepertalk.js';
 import { hoursOf, isOpen } from './perform.js';
 import { HOUR } from '../sim/realm.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888';
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#e8c870';
 function panel(g, x, y, w, h, title){
   nine(g, 'slate', x, y, w, h);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
@@ -39,7 +40,9 @@ export function keeperSheet(h, g, x, y, w, ht, closeBtn){
     B.push({h: 12, draw: by => T(g, 'TALK', x + 10, by, FAINT)});
     for (const l of S.lines) B.push(h.tb(g, `"${l}"`, x + 10, iw, CREAM, 3));
     B.push({h: 15, draw: by => T(g, 'RUMOUR', x + 10, by + 3, FAINT)});
-    B.push(h.tb(g, `"${S.rumour}"`, x + 10, iw, DIM, 4));
+    const heard = hearKeeper(G, K), said = chartedLine(heard);      // heard in person: what it names is charted, once a stay (iq-m5-127)
+    B.push(h.tb(g, `"${heard ? heard.heard : S.rumour}"`, x + 10, iw, DIM, said ? 2 : 4));
+    if (said) B.push(h.tb(g, said, x + 10, iw, GOLD, 4, heard.charted === 'legend' ? 'legends' : 'rumours'));
     B.push(h.tb(g, '"I keep the place; I\'ve no work to give. Ask at the inn, or whoever runs the shops."', x + 10, iw, FAINT, 4));
   }
   h.pagedBlocks(g, 'keeper', B, x, y + 18, w, y + ht - 8);

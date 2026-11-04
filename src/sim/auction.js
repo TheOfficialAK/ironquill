@@ -6,7 +6,8 @@
    podium waits for it). Each lot has a reserve. The rival guilds bid by their gold and what they
    want (simulated, seeded); the guild bids by a highest bid set on the auction sheet before the sale, or the Steward
    sets one by the Purse (Arm), out of what is left over. The highest bid wins at one step over the next (or the
-   reserve); the guild pays only for what it wins, and only if the coffers hold it when the hammer falls. What the guild
+   reserve); the guild pays only for what it wins, and only if the coffers hold it when the hammer falls. Under the Save
+   Purse (iq-m5-127) the Steward bids on one relic lot a ledger season (stewardRelicBid). What the guild
    wins travels to the hall with the auction house's carrier (sim/couriers.js); a relic a rival wins is theirs (worth
    raiding them for in M6). Prices rise with the guilds' wealth, and every reserve with the guild's price scale.
    The sale: the last day of each week (days 7, 14, 21...), at the eighth hour of the evening.
@@ -18,7 +19,7 @@ import { makeItem, canUse, score, slotFor } from './items.js';
 import { GEMS, gemName, MASTERS, fixForge, tierOf } from './forge.js';
 import { RARE, skillOf } from './skills.js';
 import { RELICS, freeRelics, fixRelics, podiums } from './relics.js';
-import { trePrice, trePay, treNote, treFeed, stewardMay, stewardActed, treSurplus, TRE_TUNE } from './treasury.js';
+import { trePrice, trePay, treNote, treFeed, stewardMay, stewardActed, treSurplus, treFloor, TRE_TUNE, fixTreasury } from './treasury.js';
 import { sendGoods } from './couriers.js';
 
 export const AUCTION = {place: 'highmoor', hour: 20, lots: [4, 6], step: .05, rank: 3,
@@ -80,6 +81,26 @@ export function stewardBids(g){
   A.stewardWeek = w; if (any) stewardActed(g);
   return any;
 }
+/* a relic for the guild's keeping (iq-m5-127, the user, 4 Nov: "the Steward bids on one relic lot a season, under the
+   Save purse"; the realism audit found the guild won none of 66 relic lots): under the Save Purse, while the Charter lets
+   the Steward spend (BUILDING AND HIRING), it bids on the week's relic lot, one lot a ledger season at most, up to a
+   ceiling by the guild's price scale (trePrice: `k` times the relic's base reserve) and only while the gold left over
+   above the Treasury's floor (treFloor: twice the reserve and the next room's want) covers the ceiling `margin` times, and
+   only while the dealers' share keeps `keep` relics free (round 6: relics never run out for the auction); at
+   the hammer it pays only while that holds still (else it bows out), booked as the ledger's Treasury (trePay) */
+export const SAVE_RELIC = {k: 2.4, margin: 1.25, keep: 3};      // keep: the dealers' free relics there must be (this one among them), so the auction never runs dry for the rest (round 6)
+export const seasonOf = g => Math.floor((dayNo(g) - 1) / TRE_TUNE.season);
+export function stewardRelicBid(g){
+  const A = fixAuction(g), w = weekOf(g); if (A.done[w] || rankIndex(g.realm.rank) < AUCTION.rank) return false;
+  const C = g.charter || {}; if (C.stewardBuilds === false || (C.purse || 'Arm') !== 'Save') return false;
+  if (A.saveSeason === seasonOf(g) || fixTreasury(g).lastAct === dayNo(g)) return false;      // (one a season; and one Treasury act a day, as stewardMay)
+  const lot = announce(g, w).find(q => q.k === 'relic'); if (!lot || bidOn(g, lot.id) || freeRelics(g, 'block').length < SAVE_RELIC.keep) return false;
+  const max = Math.max(lot.reserve, trePrice(g, AUCTION.reserve.relic, SAVE_RELIC.k, 100));
+  if (treSurplus(g) < max*SAVE_RELIC.margin) return false;
+  A.bids[lot.id] = {max, by: 'steward', save: true}; A.saveSeason = seasonOf(g); stewardActed(g);
+  treNote(g, 'auction', `The Steward bids on ${lot.name} at the Highmoor auction, for the guild's keeping (Save)`);
+  return true;
+}
 /* the rivals' bids on a lot at the sale: [{q, max}] (seeded by the lot; by their gold and their wants) */
 function rivalBids(g, lot){
   const list = ((g.realm.rivals || {}).list || []).filter(q => q.alive && (q.gold || 0) > lot.reserve*8), out = [];      // only a guild with gold to spare bids (it never bids itself poor)
@@ -98,12 +119,12 @@ export function auctionHour(g){
   const lots = lotsFor(g, w), res = [], won = {items: [], gems: [], tomes: [], relics: [], masters: []}, ours = [];
   for (const lot of lots){
     const bids = rivalBids(g, lot).map(b => ({who: b.q.name, q: b.q, max: b.max}));
-    const mine = A.bids[lot.id]; if (mine && mine.max >= lot.reserve && g.gold >= Math.min(mine.max, lot.reserve)) bids.push({who: '«G»', us: true, max: mine.max, by: mine.by});
+    const mine = A.bids[lot.id]; if (mine && mine.max >= lot.reserve && g.gold >= Math.min(mine.max, lot.reserve)) bids.push({who: '«G»', us: true, max: mine.max, by: mine.by, save: !!mine.save});
     bids.sort((a, b) => b.max - a.max || (a.us ? -1 : 1));
     let top = bids[0];
     // the guild pays only what the coffers hold when the hammer falls (the Steward never below what it keeps)
     const priceOf = (i) => Math.max(lot.reserve, Math.min(bids[i].max, bids[i + 1] ? bids[i + 1].max + Math.round(lot.reserve*AUCTION.step) : lot.reserve));
-    if (top && top.us && g.gold < priceOf(0)){ bids.shift(); top = bids[0]; }
+    if (top && top.us && (g.gold < priceOf(0) || (top.save && g.gold - priceOf(0) < treFloor(g)))){ bids.shift(); top = bids[0]; }      // (a Save bid never takes the coffers under the Treasury's floor, iq-m5-127)
     if (!top){ res.push({id: lot.id, name: lot.name, k: lot.k, winner: null, price: 0}); continue; }
     const price = priceOf(0);
     if (top.us){ trePay(g, price, 'auction', `Won at the auction: ${lot.name}`); res.push({id: lot.id, name: lot.name, k: lot.k, winner: 'us', price, by: top.by}); ours.push(lot.name);
