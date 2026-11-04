@@ -8,6 +8,7 @@
    - every payload is JSON round-tripped
    - when two saves really disagree the player picks, and the other one is kept as a backup, never deleted */
 import { firebaseConfig, OWNER_EMAIL } from './firebase-config.js';
+import { SAVE_EPOCH, fromBefore } from './epoch.js';      // the launch wipe (iq-m5-132)
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 const LEASE_MS = 150000, RENEW_MS = 60000;
@@ -80,6 +81,7 @@ export class Cloud {
     this.runRef = doc(this.db, 'guilds', u.uid, 'lanes', 'run');
     this.leaseRef = doc(this.db, 'guilds', u.uid, 'lanes', 'lease');
     this.backupRef = doc(this.db, 'guilds', u.uid, 'lanes', 'run_backup');
+    this.prelaunchRef = doc(this.db, 'guilds', u.uid, 'lanes', 'run_prelaunch');      // the save from before the launch wipe (src/net/epoch.js)
     let first = true;
     this.unsubs.push(onSnapshot(this.runRef, s => {
       if (s.metadata.hasPendingWrites) return;                    // our own write echo
@@ -100,9 +102,12 @@ export class Cloud {
     // someone else holds the guild right now?
     let lease = null; try { const s = await this.F.getDoc(this.leaseRef); lease = s.exists() ? s.data() : null; } catch (e) {}
     if (lease && lease.device !== DEVICE && lease.until > Date.now()){ this.overlay = {kind: 'elsewhere'}; this.h.pause(true); return; }
-    this.settle(R, L);
+    await this.settle(R, L);
   }
-  settle(R, L){
+  async settle(R, L){
+    // the launch wipe (src/net/epoch.js): a cloud save from before this epoch is kept in its own document, never deleted,
+    // and the new guild takes its place
+    if (fromBefore(R)){ await this.prelaunch(R); R = this.remote = null; this.h.setBase(0, null); }
     if (!R){ this.confirm(); return; }                               // empty cloud: ours is the only save
     if (!L){ this.h.adopt(R); this.h.setBase(R.v, R.seed); this.confirm(); return; }
     if (R.seed === L.seed){                                          // same contract: progress only grows, take the furthest
@@ -111,6 +116,9 @@ export class Cloud {
     if ((L.baseV || 0) === R.v){ this.confirm(); return; }           // cloud unchanged since we last synced: ours is newer
     this.overlay = {kind: 'conflict', local: L, remote: R}; this.h.pause(true);
   }
+  async prelaunch(R){
+    try { const s = await this.F.getDoc(this.prelaunchRef); if (!s.exists()) await this.F.setDoc(this.prelaunchRef, wire({...R, keptAt: Date.now(), from: 'before ' + SAVE_EPOCH})); }
+    catch (e){ note('prelaunch', e.code || e.message); } }
   confirm(){
     this.confirmed = true; this.status = 'SAVED'; this.claim();
     this.queued = true; this.flush();
@@ -127,7 +135,8 @@ export class Cloud {
     this.overlay = null; this.status = 'SYNCING';
     try { const s = await this.F.getDoc(this.runRef); this.remote = s.exists() ? s.data() : null; } catch (e) {}
     const R = this.remote;
-    if (R){ this.h.adopt(R); this.h.setBase(R.v, R.seed); }
+    if (fromBefore(R)) await this.prelaunch(R);
+    if (R && !fromBefore(R)){ this.h.adopt(R); this.h.setBase(R.v, R.seed); }      // (never a save from before the launch wipe, src/net/epoch.js)
     this.h.pause(false); this.confirm();
   }
   async claim(){
@@ -147,13 +156,13 @@ export class Cloud {
     const L = this.h.getLocal(); if (!L) return;
     this.queued = false; this.status = 'SYNCING';
     const v = Math.max(L.baseV || 0, this.remote ? this.remote.v : 0) + 1;
-    const payload = wire({seed: L.seed, ticks: L.ticks, speed: L.speed, at: L.at, know: L.know || {}, growth: L.growth || {}, guildStart: L.guildStart || null, guild: L.guild || null, v, editedBy: DEVICE});
+    const payload = wire({epoch: SAVE_EPOCH, seed: L.seed, ticks: L.ticks, speed: L.speed, at: L.at, know: L.know || {}, growth: L.growth || {}, guildStart: L.guildStart || null, guild: L.guild || null, v, editedBy: DEVICE});
     try {
       await this.F.setDoc(this.runRef, {...payload, serverAt: this.F.serverTimestamp()});
       this.h.setBase(v, L.seed); this.remote = payload; this.status = 'SAVED'; this.backoff = 5000;
     } catch (e){
       this.queued = true; this.status = 'RETRYING'; note('push', e.code || e.message);
-      clearTimeout(this.retry); this.retry = setTimeout(() => this.flush(), this.backoff); this.backoff = Math.min(120000, this.backoff*2);
+      clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff);      // (its own name: this.retry is the TRY AGAIN method, iq-m5-132) this.backoff = Math.min(120000, this.backoff*2);
     }
   }
   async signIn(){

@@ -38,7 +38,7 @@ import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
-import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff } from './perform.js';      // doing what they say (iq-m5-083)
+import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff, shutNow } from './perform.js';      // doing what they say (iq-m5-083)
 import { crowdStep, CROWD } from './crowd.js';
 import { SIT, seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep } from './seating.js';
 import { BUILDINGS, sigBuildings, YARD_SIZE, feastAt } from '../sim/places.js';
@@ -2400,6 +2400,7 @@ export class CityMap {
         turnTo(w, dx, dy); w.anim.walk += dt; if (!w.path.length) this.arrive(w); continue; }
       if (w.cast) continue;      // in a happening: it says where they go
       if (w.task) this.doTask(w, dt);
+      if (w.task && w.work && !w.task.closing && shutNow(this, w)) w.wait = 0;      // the building has shut: down tools now and close up, never working on past closing (iq-m5-132)
       if ((w.wait -= dt) > 0) continue;
       if (w.task){ w.task = null; w.anim.work = null; }
       if (w.seated){ rise(w); if (w.hero) w.doing = null; continue; }      // up from the seat, then on

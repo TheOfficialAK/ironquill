@@ -148,7 +148,7 @@ export const HANDBOOK = [
   P('money', 'Gold, wages and the ledger',
     'Gold comes from contracts, the squads\' share, events and sales. It goes on wages, upkeep, repairs, rooms, the forge, couriers, camps, the household and shopping.',
     'Choose what to build and buy, set the Purse, and read the LEDGER to see where the money goes.',
-    'The Steward pays wages and upkeep every day, books every coin by kind, and never spends below the reserve.',
+    'The Steward pays wages and upkeep every day (a new guild\'s founders draw none until the first contract pays), books every coin by kind, and never spends below the reserve.',
     'Nothing to finish: a healthy ledger earns more than it spends.',
     'LEDGER on the hall card; THIS WEEK on the Guild screen\'s THE HALL tab.'),
   P('vault', 'The treasure room and raids',

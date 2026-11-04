@@ -7,8 +7,9 @@ import { START, openStart, startStep, drawStart, uiScaleOf } from './view/startp
 import { hallStage } from './sim/hallstage.js';
 import { guildCols, heraldryOf } from './sim/heraldry.js';
 import { fullHeight } from './view/screenfit.js';      // the whole screen, to its foot (iq-m5-113)
+import { launchWipe } from './net/epoch.js';      // the launch wipe (iq-m5-132): a save from before this epoch is put away before anything reads it
 
-const B = globalThis.__IQ_BOOT = {t0: performance.now(), first: null, ready: null, game: null};
+const B = globalThis.__IQ_BOOT = {t0: performance.now(), first: null, ready: null, game: null, wiped: launchWipe()};
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d'), ui = document.createElement('canvas'), ug = ui.getContext('2d');
 /* the save's summary; a save from before it was kept: read from the guild itself (its scene by the trip's phase and the hour) */
 function readInfo(){

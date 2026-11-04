@@ -218,6 +218,10 @@ export function staffGoal(map, w, o){
   if (w.home && !atB(w.home, w, .2) && (o.night || !o.evening)) return map.near(w.home);      // home for the night
   return null;
 }
+/* a member of staff whose building has shut while they are at a task of their trade (iq-m5-132: they worked on past
+   closing until the task's time ran out, up to half an hour of the clock, so the shop stood shut with its people still
+   in it): the task ends now and closing up begins on the hour */
+export const shutNow = (map, w) => !!(w.person && !w.pub && !w.cast && w.work && hoursOf(w.work) && !isOpen(w.work, map.hour));
 /* the staff set where they would be by now (the town first seen, or the clock jumped on: a night's sleep, time away):
    at home while their building is shut, at work while it is open; told by the map when the hour jumps */
 export function settleStaff(map){

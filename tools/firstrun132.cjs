@@ -1,0 +1,65 @@
+// The first-time flow as a new player meets it (iq-m5-132, the soft-launch readiness audit): a fresh browser (no save),
+// the start page, BEGIN, the first minutes at the hall, the realm map, the first contract, the first town, the Guild
+// screen, the first room, the handbook, then time away and "Since you left". Shots go to <dir>; console errors and page
+// errors are counted (any is a failure), and the time to the start page's first paint and to BEGIN is printed.
+// Usage: node tools/firstrun132.cjs <dir> [port] [phone]   (phone: 'iPhone 17 Pro' (default), 'iPhone SE', 'Pro Max')
+const { chromium } = require('playwright');
+const fs = require('fs');
+const OUT = process.argv[2] || '/tmp/firstrun', PORT = +(process.argv[3] || 19240), PHONE = process.argv[4] || 'iPhone 17 Pro';
+const PHONES = {'iPhone 17 Pro': [402, 874, 3], 'iPhone SE': [375, 667, 2], 'Pro Max': [440, 956, 3]};
+fs.mkdirSync(OUT, {recursive: true});
+const wait = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const [w, h, dpr] = PHONES[PHONE];
+  const b = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']});
+  const c = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: dpr, isMobile: true, hasTouch: true});
+  const p = await c.newPage(); const errs = [];
+  p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 300)); });
+  p.on('pageerror', e => errs.push('page: ' + String(e.stack || e).slice(0, 500)));
+  const tag = PHONE.replace(/\s+/g, '').toLowerCase(); let n = 0;
+  const shot = async name => { await p.screenshot({path: `${OUT}/${tag}_${String(++n).padStart(2, '0')}_${name}.png`}); };
+  const t0 = Date.now();
+  await p.goto(`http://localhost:${PORT}/?dev=1&start=1`);
+  await p.waitForFunction(() => window.__iq && window.__iq.start, null, {timeout: 90000});
+  const tStart = Date.now() - t0; await wait(400); await shot('start_loading');
+  // BEGIN appears once loading is done
+  await p.waitForFunction(() => { const S = window.__iq.start; return S && S.on && S.hits && S.hits.length && !S.gate; }, null, {timeout: 120000});
+  const tReady = Date.now() - t0; await wait(600); await shot('start_ready');
+  const info = await p.evaluate(() => { const S = window.__iq.start; return {hits: S.hits.map(z => [z.x, z.y, z.w, z.h]), ui: [document.querySelector('canvas').width, document.querySelector('canvas').height]}; });
+  // press BEGIN as a finger would: the last button drawn
+  const btn = info.hits[info.hits.length - 1];
+  const sc = await p.evaluate(() => window.__iq.scale);
+  const box = await p.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.width, r.height]; });
+  const ux = await p.evaluate(() => { const u = window.__iq.uiSize ? window.__iq.uiSize() : null; return u; });
+  console.log('start page first paint', tStart, 'ms; BEGIN ready', tReady, 'ms; buttons', JSON.stringify(info.hits), 'canvas css', box, 'scale', sc, ux);
+  fs.writeFileSync(`${OUT}/${tag}_info.json`, JSON.stringify({tStart, tReady, hits: info.hits, box}, null, 1));
+  // the button hit is in ui units: map through the ui canvas's css size
+  const k = await p.evaluate(() => { const q = window.__iq; return q.uiScale ? q.uiScale() : null; });
+  // a real tap on the button's middle (the start page reads touches in ui units: css px * dpr / us)
+  { const k = await p.evaluate(() => import('/src/view/startpage.js').then(m => { const S = window.__iq.start, h = S.hits[S.hits.length - 1], c = document.querySelector('canvas'); return {h, f: m.uiScaleOf(c.width) / (window.devicePixelRatio || 1)}; }));
+    const cx = (k.h.x + k.h.w/2) * k.f, cy = (k.h.y + k.h.h/2) * k.f; console.log('tap BEGIN at css', cx.toFixed(0), cy.toFixed(0));
+    await p.touchscreen.tap(cx, cy); }
+  await wait(500); if (await p.evaluate(() => window.__iq.start.on)) { console.log('GAP: a tap on BEGIN did not go in'); await p.evaluate(() => { const S = window.__iq.start; S.hits[S.hits.length - 1].fn(); }); }
+  await wait(2500); await shot('first_frame');
+  await wait(3000); await shot('first_minutes');
+  const state = await p.evaluate(() => { const q = window.__iq, g = q.guild; return {gold: g.gold, heroes: Object.keys(g.heroes), day: g.realm && g.realm.lastDay, trip: g.realm.trip && {phase: g.realm.trip.phase, site: g.realm.trip.site, place: g.realm.trip.place}, rank: g.realm.rank, renown: g.realm.renown, mode: q.hud.mode, modal: q.hud.modal && q.hud.modal.k, note: q.hud.note && q.hud.note.text}; });
+  console.log('after BEGIN', JSON.stringify(state));
+  const open = async (o, name, ms = 1500) => { await p.evaluate(o => { window.__iq.hud.open(o); }, o); await wait(ms); await shot(name); };
+  await open({k: 'hallmap'}, 'hall', 3000);
+  await open({k: 'realm'}, 'realm', 2500);
+  await open({k: 'roster'}, 'heroes');
+  await open({k: 'guild'}, 'guild');
+  await open({k: 'handbook'}, 'handbook');
+  await open({k: 'quests'}, 'quests');
+  await open({k: 'site', id: 'thornfield', back: 'realm'}, 'site');
+  await open({k: 'town'}, 'town', 4000);
+  await open({k: 'room', id: 'barracks', back: 'hallmap'}, 'room');
+  // play on: an in-game day at the hall clock, then look again
+  for (let i = 0; i < 24; i++) await p.evaluate(() => { for (let k = 0; k < 6; k++) window.__iq.advance(10); });
+  const after = await p.evaluate(() => { const q = window.__iq, g = q.guild; return {gold: g.gold, trip: g.realm.trip && {phase: g.realm.trip.phase, site: g.realm.trip.site, place: g.realm.trip.place}, feed: (g.realm.feed || []).slice(-6).map(f => f.text)}; });
+  console.log('a little later', JSON.stringify(after));
+  await open({k: 'realm'}, 'realm_later', 2500);
+  await open({k: 'feed', back: 'realm'}, 'feed');
+  console.log(errs.length ? 'ERRORS:\n' + errs.join('\n') : 'no errors');
+  await b.close();
+})().catch(e => { console.error(e); process.exit(1); });
