@@ -1371,13 +1371,17 @@ export class Hud {
      another card, never while time away is being read. Cosmetic: the flag is the view's, the sim never reads it */
   welcomeCard(g, W, H, y){
     const G = this.guild, R = G && G.realm; if (!R || R.welcomed || (G.contracts || 0) > 2 || this.catchUp || nextNote(G) || (R.campAsk && !R.campAsk.answer) || (R.seatAsk && !R.seatAsk.answer)) return y;
+    if (this.mode === 'realm' && this.arrived && this.live && this.arrived.t < 7) return y;      // (the arrival's WATCH banner first: the card waits a few seconds rather than hide it)
     const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), rows = [];
     const add = (t, c) => { for (const l of wrap(t, w - 20)) rows.push([l, c]); };
     add(`${G.name || DEFAULT_NAME} starts from nothing: four founders camped in a ruined hall, no gold, rank F.`, CREAM); rows.push([null]);
     add('The Company fights and travels on its own, and the Steward runs the guild by the Charter while you are away.', DIM); rows.push([null]);
     add('What is yours: where the Company goes next (CHANGE on the Heroes page, or a place on the map), the rooms raised at the hall, who wears what, and the cards that ask you to decide.', DIM); rows.push([null]);
     add('Tap any word, stat or chip to learn what it is and how to get it.', DIM);
-    const ch = 18 + rows.reduce((a, r) => a + (r[0] == null ? 4 : 10), 0) + 26; panel(g, x, y + 8, w, ch, 'WELCOME TO THE GUILD');
+    const ch = 18 + rows.reduce((a, r) => a + (r[0] == null ? 4 : 10), 0) + 26;
+    { const A = globalThis.__IQ_AUDIT; if (A && A.on){ const hit = q => q.x < x + w && x < q.x + q.w && q.y < y + 8 + ch && y + 8 < q.y + q.h;      // (the UI audit: what the card covers is hidden under it, as the result card does)
+      A.texts = A.texts.filter(t => !hit(t)); A.boxes = A.boxes.filter(b => !hit(b)); } }
+    panel(g, x, y + 8, w, ch, 'WELCOME TO THE GUILD');
     let ly = y + 18; for (const [l, c] of rows){ if (l == null){ ly += 4; continue; } T(g, l, x + 10, ly, c); ly += 10; }
     const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
     this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});      // (the card behind its buttons)
