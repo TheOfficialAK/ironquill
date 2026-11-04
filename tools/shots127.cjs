@@ -26,7 +26,8 @@ require('fs').mkdirSync(OUT, {recursive: true});
         return out; });
       console.log(place, JSON.stringify(list));
       for (const [i, svc, name, who] of list.slice(0, n)){
-        for (const on of [false, true]){
+        await p.evaluate(async i => { const q = window.__iq, t = q.town, B = t.closed[i]; t.cam = [B.x + B.w/2 + 1.5, B.y + B.h/2 + 1.5]; q.zoom(1.3, 'town'); await new Promise(r => setTimeout(r, 7000)); }, i);      // (the camera settled first, so the pair is from the same spot)
+        for (const on of [true, false]){      // (faded first, then the fade let go at the same spot once the camera has settled)
           const got = await p.evaluate(async ([i, on]) => { const q = window.__iq, t = q.town, CM = await import('/src/view/citymap.js'), B = t.closed[i], wait = ms => new Promise(r => setTimeout(r, ms));
             CM.PEEK_FADE.on = on ? .15 : 9; CM.PEEK_FADE.off = on ? .08 : 9; t._pf = null; t.cam = [B.x + B.w/2 + 1.5, B.y + B.h/2 + 1.5]; q.zoom(1.3, 'town'); await wait(3200);
             const f = t.closed.map((b, j) => [j, b.fadeK || 0]).filter(([, k]) => k > .01).map(([j, k]) => `${t.closed[j].svc} ${k.toFixed(2)}`); return `peek ${t.peek === i ? 'yes' : t.peek} open ${B.openK.toFixed(2)}; faded: ${f.join(', ') || 'none'}`; }, [i, on]);

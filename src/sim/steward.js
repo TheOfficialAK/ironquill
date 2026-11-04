@@ -124,12 +124,12 @@ export function stewardPlan(g){
 }
 
 /* ---------------------------------------------------------------- recruits */
-export const STEWARD_HEAL_LEAN = .8;      // (iq-m5-127: a healer for the squads, while none of them can heal)
+export const STEWARD_HEAL_LEAN = 0;      // (iq-m5-127: a healer for the squads, while none of them can heal; proposed .8 (squads setting out with a healer 55% to 98%), off until the user signs it off: the user asked only for the squads' forming)
 const GOOD = {vigilant: .25, loyal: .25, strong: .2, brave: .15, cheerful: .15, pious: .1, curious: .1}, BAD = {lazy: -.35, greedy: -.25, grumpy: -.2, superstitious: -.05};
 function pickRecruit(g){
   const count = c => Object.values(g.heroes).filter(h => h.cls === c).length, n = Object.keys(g.heroes).length;
   // the squads prefer someone who heals (iq-m5-127): while nobody outside the Company on party duty can heal, a healer
-  // among the recruits is worth a little more (a lean, never a rule: the best recruit still wins)
+  // among the recruits is worth a little more (a lean, never a rule: the best recruit still wins; off at 0, hiring as before)
   const CM = new Set((g.company && g.company.members) || []), sqHeal = Object.entries(g.heroes).some(([nm, h]) => !CM.has(nm) && h.duty === 'party' && isHealer(h.cls));
   const score = p => { const have = count(p.cls), want = (isFront(p.cls) || isHealer(p.cls)) ? Math.ceil((n + 1) / 4) + .3 : Math.ceil((n + 1) / 4);
     let s = (want - have) * .8 + (p.acumen || .5) * 2 - Math.abs((p.lv || 1) - guildLevel(g)) * .03 + (!sqHeal && isHealer(p.cls) ? STEWARD_HEAL_LEAN : 0);

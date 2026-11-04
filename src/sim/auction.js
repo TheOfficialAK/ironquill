@@ -19,7 +19,7 @@ import { makeItem, canUse, score, slotFor } from './items.js';
 import { GEMS, gemName, MASTERS, fixForge, tierOf } from './forge.js';
 import { RARE, skillOf } from './skills.js';
 import { RELICS, freeRelics, fixRelics, podiums } from './relics.js';
-import { trePrice, trePay, treNote, treFeed, stewardMay, stewardActed, treSurplus, treFloor, TRE_TUNE } from './treasury.js';
+import { trePrice, trePay, treNote, treFeed, stewardMay, stewardActed, treSurplus, treFloor, TRE_TUNE, fixTreasury } from './treasury.js';
 import { sendGoods } from './couriers.js';
 
 export const AUCTION = {place: 'highmoor', hour: 20, lots: [4, 6], step: .05, rank: 3,
@@ -93,7 +93,7 @@ export const seasonOf = g => Math.floor((dayNo(g) - 1) / TRE_TUNE.season);
 export function stewardRelicBid(g){
   const A = fixAuction(g), w = weekOf(g); if (A.done[w] || rankIndex(g.realm.rank) < AUCTION.rank) return false;
   const C = g.charter || {}; if (C.stewardBuilds === false || (C.purse || 'Arm') !== 'Save') return false;
-  if (A.saveSeason === seasonOf(g)) return false;
+  if (A.saveSeason === seasonOf(g) || fixTreasury(g).lastAct === dayNo(g)) return false;      // (one a season; and one Treasury act a day, as stewardMay)
   const lot = announce(g, w).find(q => q.k === 'relic'); if (!lot || bidOn(g, lot.id) || freeRelics(g, 'block').length < SAVE_RELIC.keep) return false;
   const max = Math.max(lot.reserve, trePrice(g, AUCTION.reserve.relic, SAVE_RELIC.k, 100));
   if (treSurplus(g) < max*SAVE_RELIC.margin) return false;
