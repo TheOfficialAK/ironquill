@@ -480,7 +480,7 @@ const HOW = {
   salvage: 'Choose a spare piece in the STASH and tap SALVAGE. With a smith at hand the Steward salvages when the guild needs materials.',
   materials: 'Salvage spare gear (a Forge and the Tallow-gold Chalice give more), or buy them from the Greywater merchant at 2.5 times their worth; the deep seam turns up ore.',
   supplies: 'The party packs them by itself; household porters add one more of each it ran short of. Draughts are bought at an apothecary or the Greywater merchant.',
-  relics: 'Never a sure drop: a Grade II or harder boss, a champion or a named monster may carry one; quests, true legends and now and then the Highmoor auction may bring one (under the Save Purse the Steward bids on one relic lot a season). What rivals and the Cult lose goes back into the realm. Podiums: RELICS.',
+  relics: 'Never a sure drop: a Grade II or harder boss, a champion or a named monster may carry one; quests, true legends and now and then the Highmoor auction may bring one. What rivals and the Cult lose goes back into the realm. Podiums: RELICS.',
   podium: 'Raise the Trophy hall: two more podiums each tier. Choose what stands on them on the RELICS sheet.',
   trophies: 'Clear a site for the first time and its boss\'s head is hung in the hall; named monsters slain, the Long Hunt and the King\'s Lists add more. Raise the Trophy hall to make them count.',
   bestiary: 'Fight: every kill counts, the squads\' at half. Read each chapter on the Guild Board\'s BESTIARY tab.',

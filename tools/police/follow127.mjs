@@ -71,7 +71,7 @@ export async function data(){
   if (!tp || !/realm map/.test(tp.forWhat + tp.how) || !/LEGENDS/.test(tp.forWhat + tp.how)) out.push(F('error', 'keepers', 'The keeper\'s tip does not say a rumour charts a dungeon and a legend.', 'src/sim/keepertalk.js KEEPER_TIPS'));
   if (!ta || !/Save/.test(ta.how) || !/relic/.test(ta.how)) out.push(F('error', 'treasury', 'The auction\'s tip has no HOW for the Steward\'s relic bid under Save.', 'src/sim/treasury.js TREASURY_TIPS'));
   if (!pk || !/faint/.test(pk.what)) out.push(F('error', 'peekfade', 'The peeking-in tip does not say what stands in front is drawn faint.', 'src/sim/keepertalk.js KEEPER_TIPS'));
-  if (!page || !/faint/.test(page.you) || !/realm map/.test(page.you)) out.push(F('error', 'keepers', 'The handbook page "Peeking in and the people in charge" does not say rumours chart or what stands in front is drawn faint.', 'src/view/handbook.js'));
+  if (!page || !/faint/.test(page.you + page.guild) || !/realm map/.test(page.you + page.guild)) out.push(F('error', 'keepers', 'The handbook page "Peeking in and the people in charge" does not say rumours chart or what stands in front is drawn faint.', 'src/view/handbook.js'));
   out.push(F('info', 'keepers', `${heard} keepers' rumours heard in person across the lasting places: ${sites} dungeons and ${legends} legends charted, once a stay each.`, at));
   return out; }
 
