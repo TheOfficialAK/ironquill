@@ -272,7 +272,7 @@ async function browserCheck(br, S, days){
     notes.push(`booted, played ${days} days, saved and booted again`);
   } catch (e){ fail('browser: ' + (e.message || e).split('\n')[0]); }
   for (const e of [...new Set(errs)].slice(0, 4)) fail('page error: ' + e.slice(0, 200));
-  await ctx.close(); return {fails, notes};
+  try { await ctx.close(); } catch (e) {} return {fails, notes};
 }
 
 async function check(){
@@ -283,7 +283,9 @@ async function check(){
   if (!QUICK){ srv = await serve(ROOT, PORT); br = await playwright().chromium.launch(); }
   try {
     for (const S of all){
-      const t0 = Date.now(), N = await nodeCheck(S, nd), B = br ? await browserCheck(br, S, bd) : {fails: [], notes: []};
+      const t0 = Date.now(), N = await nodeCheck(S, nd);
+      // (a save the browser cannot finish with in six minutes fails rather than hanging the run)
+      const B = br ? await Promise.race([browserCheck(br, S, bd), new Promise(r => setTimeout(() => r({fails: ['the browser did not finish with it in 6 minutes'], notes: []}), 360000))]) : {fails: [], notes: []};
       rows.push({S, N, B, ms: Date.now() - t0});
       const bad = N.fails.length + B.fails.length;
       console.log(`${bad ? 'FAIL' : 'ok  '} ${S.file.padEnd(28)} day ${String(S.day).padStart(4)}  ${((Date.now() - t0)/1000).toFixed(1)}s  ${[...N.notes, ...B.notes].join('; ')}`);

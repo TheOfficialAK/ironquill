@@ -127,7 +127,7 @@ const LOAD = (() => { let raw = null, snapRaw = null; try { raw = localStorage.g
   L.guild.build = build; return L; })();
 let guild = LOAD.guild;
 let loadNote = LOAD.problem || null;      // what went wrong picking the save up (__iq.loadNote); a guild that could not be loaded also turns the save light red
-hud.loadErr = LOAD.problem ? 'The save on this device could not be loaded, so a new guild began. The old save is kept aside.' : null;
+hud.loadErr = LOAD.problem && LOAD.source === 'new' ? 'The save on this device could not be loaded, so a new guild began. The old save is kept aside.' : null;      // (recovered from the contract's copy: kept quiet, the backup holds the damaged save)
 function saveGuild(){ try { localStorage.setItem('ironquill.guild', JSON.stringify(guild)); hud.saveErr = null; try { localStorage.setItem('ironquill.start', JSON.stringify(startSummary(guild))); } catch (e) {} } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
 /* the launch's new guild from zero (iq-m5-131, docs/launch-wipe.md): only when the game is opened with ?newguild=<id>,
    signed in with the cloud read (or with no cloud), and only once per id; the player types NEW GUILD to confirm. The
