@@ -55,7 +55,12 @@ const MEASURE = async ([vn, maxN]) => { const q = window.__iq, v = q.views[vn]; 
       try { const W = this.w, H = this.h, off = document.createElement('canvas'); off.width = W; off.height = H; const o = off.getContext('2d', {willReadFrequently: true}), c0 = this.cam && this.cam.slice();
         const shot = flags => { globalThis.__IQ_LIT = Object.assign({nopost: 1}, flags);      // (what is drawn after the light, sparks and arcs and weather, is left out of every drawing)
           this.cam = c0 && c0.slice(); this.held = H0; o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, H); orig.call(this, o, data, a, now); globalThis.__IQ_LIT = null; return o.getImageData(0, 0, W, H).data; };
-        const A = shot(null), litNow = this.litApart, A0 = shot({nounit: 1}), B = shot({nomul: 1}), ox = this.ox, oy = this.oy;
+        // (settled first, iq-m5-129: what the renderer bakes a little a frame, the ground's chunks and a light's shape, may
+        // still be filling in on a busy machine, and a frame drawn while it does is not the frame drawn after; the same frame
+        // is drawn until two drawings agree, so the people's pixels are found against a ground that holds still)
+        const same = (P, Q) => { for (let i = 0; i < P.length; i += 4) if (P[i] !== Q[i] || P[i + 1] !== Q[i + 1] || P[i + 2] !== Q[i + 2]) return false; return true; };
+        let settle = 0; for (let prev = shot({nomul: 1}), k = 0; k < 24; k++){ const cur = shot({nomul: 1}); if (same(prev, cur)) break; prev = cur; settle++; }
+        const A = shot(null), litNow = this.litApart, A0 = shot({nounit: 1}), B = shot({nomul: 1}), BF = shot({nomul: 1, nofade: 1}), NB = shot({nomul: 1, nofade: 1, nobars: 1}), ox = this.ox, oy = this.oy;      // (iq-m5-129: their pixels are found with nothing in front of them drawn faint, BF, so a pixel seen through a faded wall or tomb, half theirs and half its, is left out; NB: the health bars over heads, wherever they are and whatever they blend with, are not the body)
         const people = (data.heroes || []).concat(data.strangers || []).filter(e => e.alive !== false && !e.art && !e.animal && !e.cart && !e.hidden && !(e.kind === 'cage')).map(e => { const [x, y] = this.iso(e.x, e.y); return {e, x: x + ox, y: y + oy}; })
           .filter(p => p.x > 10 && p.x < W - 10 && p.y > 40 && p.y < H - 10).sort((p, r) => Math.hypot(p.x - W/2, p.y - H/2) - Math.hypot(r.x - W/2, r.y - H/2)).slice(0, maxN);
         const lum = (D, i) => .3*D[i] + .59*D[i + 1] + .11*D[i + 2], units = [];
@@ -71,9 +76,9 @@ const MEASURE = async ([vn, maxN]) => { const q = window.__iq, v = q.views[vn]; 
           const sr = rs.slice().sort((p, r) => p - r), N = sr.length, med = sr[N >> 1], p5 = sr[Math.floor(N*.05)], p95 = sr[Math.floor(N*.95)]; let pairs = 0, jumps = 0;
           for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ if (R[y*W + x] !== 1) continue; const r = L[y*W + x]; for (const [dx, dy] of [[3, 0], [0, 3]]){ if (x + dx > x1 || y + dy > y1 || R[(y + dy)*W + x + dx] !== 1) continue; pairs++; if (Math.abs(r - L[(y + dy)*W + x + dx]) > med/4) jumps++; } }
           return {n: N, med: +med.toFixed(3), spread: +((p95 - p5)/Math.max(.02, med)).toFixed(3), edge: +(jumps/Math.max(1, pairs)).toFixed(4)}; };
-        for (const P of people){ const S0 = shot({nomul: 1, skip: P.e.id}), R = new Uint8Array(W*H); let vis = 0;
+        for (const P of people){ const S0 = shot({nomul: 1, nofade: 1, skip: P.e.id}), B2 = shot({nomul: 1, nofade: 1}), R = new Uint8Array(W*H); let vis = 0;      // (B2: the frame again with them in; a pixel that changed since B was still being baked, not them)
           const x0 = Math.max(0, Math.round(P.x - 40)), x1 = Math.min(W - 1, Math.round(P.x + 40)), y0 = Math.max(0, Math.round(P.y - 70)), y1 = Math.min(H - 1, Math.round(P.y - 3));      // (the body: what lies on the ground at their feet, a contact shadow or a ring, is lit by the floor)
-          for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ const i = (y*W + x)*4; if (Math.abs(B[i] - S0[i]) + Math.abs(B[i + 1] - S0[i + 1]) + Math.abs(B[i + 2] - S0[i + 2]) < 6) continue; vis++; if (!BAR.has((B[i] << 16) | (B[i + 1] << 8) | B[i + 2])) R[y*W + x] = 1; }      // (their health bar over their head is not their body)
+          for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ const i = (y*W + x)*4; if (Math.abs(BF[i] - S0[i]) + Math.abs(BF[i + 1] - S0[i + 1]) + Math.abs(BF[i + 2] - S0[i + 2]) < 6 || BF[i] !== B2[i] || BF[i + 1] !== B2[i + 1] || BF[i + 2] !== B2[i + 2]) continue; vis++; if (!BAR.has((B[i] << 16) | (B[i + 1] << 8) | B[i + 2]) && Math.abs(BF[i] - NB[i]) + Math.abs(BF[i + 1] - NB[i + 1]) + Math.abs(BF[i + 2] - NB[i + 2]) < 6) R[y*W + x] = 1; }      // (their health bar over their head is not their body)
           const now1 = stat(A, R.slice(), 0, x0, x1, y0, y1), old = stat(A0, R.slice(), 0, x0, x1, y0, y1);
           const u = Object.assign({who: P.e.name || String(P.e.id), vis, apart: (litNow || []).includes(P.e.id)}, now1 ? now1 : {skipped: true}, {old}); units.push(u);
           // a person who fails: their frame lit, unlit and the light on them (A/B, grey), side by side, kept for whoever looks
@@ -81,15 +86,17 @@ const MEASURE = async ([vn, maxN]) => { const q = window.__iq, v = q.views[vn]; 
             for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = ((y0 + y)*W + x0 + x)*4, r = Math.max(0, Math.min(255, Math.round(lum(A, i)/Math.max(1, lum(B, i))*200))), m = R[(y0 + y)*W + x0 + x];
               for (const [k, px] of [[0, [A[i], A[i + 1], A[i + 2]]], [1, [B[i], B[i + 1], B[i + 2]]], [2, m ? [r, r, r] : [60, 0, 60]]]){ const o = (y*cv.width + k*(w + 4) + x)*4; im.data[o] = px[0]; im.data[o + 1] = px[1]; im.data[o + 2] = px[2]; im.data[o + 3] = 255; } }
             q2.putImageData(im, 0, 0); u.png = cv.toDataURL(); } }
-        res({W, H, units}); }
+        res({W, H, units, settle}); }
       catch (err){ res({error: String(err.stack || err).split('\n').slice(0, 3).join(' | ')}); }
       this.held = H0; return orig.call(this, g, data, a, now); }; }); };
 (async () => {
   fs.mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
+  // (the game ready, not a fixed wait, iq-m5-129: on a busy machine 2.5 s was sometimes too short and the run died at the start)
+  const ready = () => p.waitForFunction(() => window.__iq && window.__iq.startTest && window.__iq.views, null, {timeout: 120000});
+  await p.goto(`http://localhost:${PORT}/?dev=1`); await ready(); await p.waitForTimeout(500);
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await ready(); await p.waitForTimeout(1500);
   await p.evaluate(async () => { const q = window.__iq; try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {}
     if (q.startTest) q.startTest(null); q.setSpeed(0); let k = 0; while (!q.run && k++ < 300) q.advance(300); q.hud.modal = null; });
   const results = {};
@@ -101,7 +108,7 @@ const MEASURE = async ([vn, maxN]) => { const q = window.__iq, v = q.views[vn]; 
       for (const u of r.units || []) if (u.png){ fs.writeFileSync(`${OUT}/${file}_${u.who.replace(/[^a-z0-9]+/gi, '_')}.png`, Buffer.from(u.png.split(',')[1], 'base64')); delete u.png; }
       await p.screenshot({path: `${OUT}/${file}.png`});
       const U = (r.units || []).filter(u => !u.skipped);
-      console.log(name.padEnd(36), r.error || U.map(u => `${u.who}${u.apart ? '' : ' (not lit apart)'}: spread ${u.spread} edge ${u.edge}` + (u.old ? ` (unlit apart: ${u.old.spread}, ${u.old.edge})` : '')).join('; ') || 'nobody measured'); }
+      console.log(name.padEnd(36), (r.settle ? `(settled after ${r.settle}) ` : '') + (r.error || U.map(u => `${u.who}${u.apart ? '' : ' (not lit apart)'}: spread ${u.spread} edge ${u.edge}` + (u.old ? ` (unlit apart: ${u.old.spread}, ${u.old.edge})` : '')).join('; ') || 'nobody measured')); }
     catch (e){ results[name] = {error: String(e.stack || e).split('\n').slice(0, 4).join(' | ')}; console.log(name, 'error', results[name].error); } }
   if (errs.length) console.log('page errors:', [...new Set(errs)].slice(0, 6));
   fs.writeFileSync(`${OUT}/unitlight113.json`, JSON.stringify({results, errors: [...new Set(errs)].slice(0, 6)}, null, 1));
