@@ -22,8 +22,10 @@ the user** (needs a choice or a step only the user can take).
 - The real UI on a phone shape (Playwright, the iPhone 17 Pro, 402 by 874 at 3x, touch): `node tools/firstrun132.cjs
   <dir> <port>` (new): a fresh browser with no save, the start page, BEGIN pressed by a real tap, the first minutes, the
   hall, the realm map, HEROES, the Guild screen, the handbook, QUESTS, a site's sheet, Greywater, a room, a day later,
-  the first contract watched, its end, the first town, time away of eight hours and "Since you left". The sign-in gate
-  (signed out, a stranger's account, offline) from the start page's test hook. Shots in the scratchpad's `ready132/`.
+  the first contract watched, its end, the first town, time away of eight hours and "Since you left", on the iPhone 17 Pro
+  and the iPhone SE, with no console errors. The sign-in gate (signed out, a stranger's account, offline) from the start
+  page's test hook. Shots in the session scratchpad's `ready132/final/` (the build as it stands) and `ready132/flow/` (main
+  before the fixes), the gate in `ready132/gate_*.png`.
 - The rules ledger (`tools/police/rules.mjs`) for anything not built or with a gap in the first half, and the policing
   engine's warnings.
 
@@ -32,7 +34,7 @@ the user** (needs a choice or a step only the user can take).
 ### First open, sign-in and the save
 | Item | State | Evidence |
 |---|---|---|
-| Start page paints at once, a loading bar tied to real steps, then BEGIN | ready | first paint 1.2 to 2.1 s, BEGIN ready 3.0 to 5.0 s (localhost, headless, a busy shared machine); shot `flow/iphone17pro_02_start_ready.png` |
+| Start page paints at once, a loading bar tied to real steps, then BEGIN | ready | first paint 1.2 to 2.1 s, BEGIN ready 3.0 to 5.0 s (localhost, headless, a busy shared machine); shot `final/iphone17pro_02_start_ready.png` |
 | BEGIN pressed by a finger goes in | ready | a real touch on the button's middle went in (`tools/firstrun132.cjs`) |
 | Sign-in gate: SIGN IN WITH GOOGLE; a stranger's account turned away; offline TRY AGAIN | ready | shots `gate_signin.png`, `gate_private.png`, `gate_offline.png`; `firestore.rules` lets only the owner's verified account read or write; `cloud.js` signs any other account straight back out |
 | The launch wipe ("Before the live launch: wipe everything") | **fixed here** | there was no way to do it: now `src/net/epoch.js` (the save's epoch `launch-1`): on the first open of the deployed build a device's old guild, contract, talk memory, start summary and first-time hints are put away (the account, the device id and the boot counter stay) and the guild starts from nothing; the cloud's save from before is copied once to `guilds/<uid>/lanes/run_prelaunch` (never deleted) and the new guild takes its place. `node tools/wipe132.cjs <port>` "launch wipe works" (a browser), `node tools/wipecloud132.mjs` "cloud wipe and sync work" (a stub Firestore), the policing's `static:the launch wipe` |
@@ -45,15 +47,15 @@ the user** (needs a choice or a step only the user can take).
 | Item | State | Evidence |
 |---|---|---|
 | A new guild starts from absolute zero | ready | four founders at level 1 with no gear, 0 gold, rank F, the hall in ruins, 1 Thawmoot 1137 at 08:00 (`newGuild`; `static:the launch wipe` checks it) |
-| A new player knows what the game is and what is theirs to do | **fixed here** | before: the first screen was the realm map with the Company already on the road and nothing saying what to do (the hall's and towns' first-time hints only say "drag" and "tap a hero"). Now a WELCOME TO THE GUILD card on the map and in the hall, once, until GOT IT: the guild starts from nothing; the Company and the Steward run on their own; what is the player's (the next stop, rooms, gear, the cards that ask); tap any word to learn it; HOW IT PLAYS opens the handbook's first page. Shots `flow2/` (and the UI audit's `welcome`, `welcome-hall`) |
+| A new player knows what the game is and what is theirs to do | **fixed here** | before: the first screen was the realm map with the Company already on the road and nothing saying what to do (the hall's and towns' first-time hints only say "drag" and "tap a hero"). Now a WELCOME TO THE GUILD card on the map and in the hall, once, until GOT IT: the guild starts from nothing; the Company and the Steward run on their own; what is the player's (the next stop, rooms, gear, the cards that ask); tap any word to learn it; HOW IT PLAYS opens the handbook's first page. Shots `final/iphone17pro_03_first_frame.png`, `final/iphone17pro_05_hall.png`, `final/iphonese_03_first_frame.png` (and the UI audit's `welcome`, `welcome-hall`, `welcome-done`) |
 | The first lines in the feed made sense | **fixed here** | a new guild's first two feed lines were "The coffers could not cover 4 heroes' wages today" (and each founder's mood fell), on days 1 and 2, before any contract could pay. The founders draw no wage until the first contract pays (`steward.js stewardDay0`); the wages tip and the handbook's money page say so |
 | The Company sets out on its own | ready | at 08:00 on day 1 for Miller's Barrow (Grade I), "the Steward's choice, a contract to suit the Company's level (1) near the hall"; the realm card names the next stop and why |
 | The first quest | ready | QUESTS: "I · The Broken Charter: take the torn charter found in the ruined hall to the archivist at Greywater's temple", the Steward fitting it in; after the first contract the next stop is Greywater "for I · The Broken Charter" |
-| The first contract, watched | ready | ADVENTURE: Grade I, floor 1, the master named, the chronicle, the party, the belt; won with 78 slain, +634 gold, 16 items, +25 renown (shot `flow3/iphone17pro_16_first_contract.png`) |
+| The first contract, watched | ready | ADVENTURE: Grade I, floor 1, the master named, the chronicle, the party, the belt; won with 78 slain, +634 gold, 16 items, +25 renown (shot `final/iphone17pro_16_first_contract.png`) |
 | HEROES, the Guild screen or STASH tapped while a contract's result card is up | **fixed here** | they opened nothing visible until CONTINUE (the card covered the sheet); a tab now puts the card away as CONTINUE does |
 | The hall's first room | ready | ROOMS: every foundation there, gold only (Barracks 500 gold and 10 scrap, two days); CAN'T START says why; the Guild screen says the Steward builds the Barracks next when the coffers hold 1,454 gold; the Steward raised two room tiers by day 10 (balance) |
 | Greywater, the first town | ready, slow to open | the town opens behind "Entering Greywater"; on this busy machine 19 s for Greywater and 27 s for Highmoor (65 s at a quarter of the CPU); their layouts alone take 1.5 s and 8 s here (`new CityMap`), the rest is painting behind the cover. See "gaps for the user", C |
-| Time away and "Since you left" | ready | eight hours away: "the realm lived 40 minutes of it", about two days, two contracts cleared, +21 renown, gold in plain words, levels 1 to 2 (shot `flow3/iphone17pro_21_since_you_left.png`); `tools/awaycheck.cjs` in the release checks |
+| Time away and "Since you left" | ready | eight hours away: "the realm lived 40 minutes of it", about two days, two contracts cleared, +21 renown, gold in plain words, levels 1 to 2 (shot `final/iphone17pro_22_since_you_left.png`); `tools/awaycheck.cjs` in the release checks |
 | Every feature explained (tips, HOW, handbook) | ready | the policing's `handbook` and `tips` checks pass; the handbook's 33 pages open from the Guild screen and from the welcome card |
 
 ### The early game, played (ranks F to C, Grades I to IV)
@@ -61,7 +63,7 @@ the user** (needs a choice or a step only the user can take).
 |---|---|---|
 | Levelling and rank pace | ready | six guilds, 60 days: Company level 4.5 at day 10, 7.5 at 20, 10.2 at 40, 12.5 at 60; rank E by day 20; one guild, 700 days (seed 4100): rank E by day 50, D by day 150, C by day 400 (about 8 real days of casual play); Company level 11, 23, 38 there |
 | Gold early | ready | coffers about 1,250 at day 10 and 2,000 to 2,700 from day 20 to 60 while the Steward builds 12,700 of rooms by day 60; wages, upkeep and repairs well covered |
-| At-level wins, Grades I to IV (aim about 80 to 92%) | ready | every site of the grade, 48 runs each, built monsters: Grade I 43/48 (90%), II 42/48 (88%), III 38/48 (79%), IV (filled in below) |
+| At-level wins, Grades I to IV (aim about 80 to 92%) | ready | every site of the grade, 48 runs each, built monsters: Grade I 43/48 (90%), II 42/48 (88%), III 38/48 (79%), IV 43/48 (90%) |
 | Contracts won on the long road | ready | Grade I 177 of 181, II 35 of 35 (balance, 60 days); III 21 of 22 and IV 19 of 20 a block (road log) |
 | The story and town quests move | ready | four guilds, 60 days: 31 quests done, 6 in hand, 24 lapsed; every tracked quest worked within 6 days (16 of 16); no faults (`questFaults`) |
 | The Steward never stuck, nobody teleports | ready | continuity 20 guilds by 30 days "no breaks"; the policing's sim layer (guilds for weeks, every hour) |
