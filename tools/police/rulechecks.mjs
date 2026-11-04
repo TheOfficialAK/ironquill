@@ -73,23 +73,6 @@ export async function clock(){
   if (!/\bvdt\b/.test(m)) out.push(F('warn', 'decisions', 'The scenes\' own clock (vdt) is gone: check a pause still stops every scene.', at));
   return out; }
 
-/* the launch wipe (iq-m5-132; "Before the live launch: wipe everything; the guild starts from absolute zero"): one epoch,
-   set once; the boot puts a save from before it away before anything reads the save; the cloud's copy from before is kept
-   in run_prelaunch and the payload carries the epoch; the offline shell has the module; a new guild starts from nothing */
-export async function wipe(){
-  const out = [], E = await imp('src/net/epoch.js'), GU = await imp('src/sim/guild.js'), boot = read('src/boot.js'), cl = read('src/net/cloud.js'), sw = read('sw.js');
-  if (E.SAVE_EPOCH !== 'launch-1') out.push(F('error', 'launch wipe', `The save epoch is ${JSON.stringify(E.SAVE_EPOCH)}, not 'launch-1': changing it wipes every device's guild on its next open.`, 'src/net/epoch.js', 'Change it only when the user asks for another wipe, and then here too.'));
-  for (const k of ['ironquill.guild', 'ironquill.m1.run', 'ironquill.start']) if (!E.GUILD_KEYS.includes(k)) out.push(F('error', 'launch wipe', `The wipe leaves ${k} behind.`, 'src/net/epoch.js GUILD_KEYS'));
-  for (const k of ['ironquill.account', 'ironquill.device', 'ironquill.uid']) if (E.GUILD_KEYS.includes(k)) out.push(F('error', 'launch wipe', `The wipe takes ${k}, which is the account's or the device's, not the guild's.`, 'src/net/epoch.js GUILD_KEYS'));
-  const iw = boot.indexOf('launchWipe()'), ir = boot.indexOf('readInfo()'), im = boot.indexOf("import('./main.js')");
-  if (iw < 0 || (ir >= 0 && iw > ir) || (im >= 0 && iw > im)) out.push(F('error', 'launch wipe', 'The boot no longer puts a save from before the epoch away before the start page and the game read it.', 'src/boot.js'));
-  if (!/epoch: SAVE_EPOCH/.test(cl) || !/fromBefore\(R\)/.test(cl) || !/run_prelaunch/.test(cl)) out.push(F('error', 'launch wipe', 'The cloud no longer carries the epoch, keeps the save from before in run_prelaunch, or treats it as not this guild\'s.', 'src/net/cloud.js'));
-  if (!sw.includes("'src/net/epoch.js'")) out.push(F('error', 'launch wipe', 'The offline shell lacks src/net/epoch.js.', 'sw.js'));
-  const st = {d: {'ironquill.guild': '{}', 'ironquill.device': 'd'}, getItem(k){ return k in this.d ? this.d[k] : null; }, setItem(k, v){ this.d[k] = v; }, removeItem(k){ delete this.d[k]; }};
-  if (!E.launchWipe(st) || st.d['ironquill.guild'] || st.d['ironquill.device'] !== 'd' || E.launchWipe(st)) out.push(F('error', 'launch wipe', 'launchWipe does not put an old save away once (and only once), keeping the device.', 'src/net/epoch.js'));
-  const g = GU.newGuild(); if (g.gold || (g.contracts || 0) || Object.values(g.heroes).some(h => h.lv !== 1 || Object.keys(h.gear || {}).length) || g.realm.rank !== 'F' || (g.realm.renown || 0)) out.push(F('error', 'launch wipe', 'A new guild does not start from absolute zero (gold, contracts, levels, gear, rank or renown).', 'src/sim/guild.js newGuild'));
-  return out; }
-
 /* the realm map's crowd budget */
 export async function crowd(){
   const out = [], s = read('src/view/realmmap.js'), at = 'src/view/realmmap.js';

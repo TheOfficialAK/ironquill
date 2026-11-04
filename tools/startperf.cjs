@@ -31,7 +31,7 @@ const INIT = `(() => { const t0 = performance.timeOrigin; const M = globalThis._
   const fix = fs.readFileSync(FIX, 'utf8');
   const res = [];
   for (let r = 0; r < RUNS; r++){
-    await p.evaluate(([h, fix]) => { const F = JSON.parse(fix), s = JSON.parse(F.run), g = JSON.parse(F.guild); const at = Date.now() - h*3600e3; s.at = at; g.at = at; s.guild = g; localStorage.clear(); localStorage.setItem('ironquill.epoch', 'launch-1'); localStorage.setItem('ironquill.m1.run', JSON.stringify(s)); localStorage.setItem('ironquill.guild', JSON.stringify(g)); if (F.start){ const S = JSON.parse(F.start); S.at = at; localStorage.setItem('ironquill.start', JSON.stringify(S)); } }, [AWAY_H, fix]);
+    await p.evaluate(([h, fix]) => { const F = JSON.parse(fix), s = JSON.parse(F.run), g = JSON.parse(F.guild); const at = Date.now() - h*3600e3; s.at = at; g.at = at; s.guild = g; localStorage.clear(); localStorage.setItem('ironquill.m1.run', JSON.stringify(s)); localStorage.setItem('ironquill.guild', JSON.stringify(g)); if (F.start){ const S = JSON.parse(F.start); S.at = at; localStorage.setItem('ironquill.start', JSON.stringify(S)); } }, [AWAY_H, fix]);
     await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW});
     await p.reload({waitUntil: 'commit'});
     await p.waitForFunction(() => globalThis.__IQ_PERF && globalThis.__IQ_PERF.game != null, null, {timeout: 120000, polling: 50});
