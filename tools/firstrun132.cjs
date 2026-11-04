@@ -60,6 +60,23 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   console.log('a little later', JSON.stringify(after));
   await open({k: 'realm'}, 'realm_later', 2500);
   await open({k: 'feed', back: 'realm'}, 'feed');
+  // the first contract, watched (the ADVENTURE tab while the Company is inside)
+  { const inRun = await p.evaluate(() => { const q = window.__iq; for (let k = 0; k < 400 && !(q.run && !q.run.result); k++) q.advance(30); if (!q.run) return false; q.hud.modal = null; q.hud.mode = 'run'; return true; });
+    if (inRun){ await p.evaluate(() => window.__iq.step(600)); await wait(1500); await shot('first_contract'); } else console.log('GAP: no contract to watch'); }
+  // the first contract's end, and on to the first town (the story's first step goes to Greywater)
+  const town = await p.evaluate(() => { const q = window.__iq, g = q.guild; let k = 0; while (q.run && !q.run.result && k++ < 200) q.step(400);
+    for (k = 0; k < 2000; k++){ const T = g.realm.trip; if (T && T.phase === 'home' && T.place && T.place !== 'hall' && !/^site:/.test(T.place)) break; q.advance(30); if (q.run && !q.run.result) q.step(4000); }
+    const T = g.realm.trip; return {k, place: T && T.place, phase: T && T.phase, gold: g.gold, contracts: g.contracts, renown: g.realm.renown, lv: Object.values(g.heroes).map(h => h.lv), feed: g.realm.feed.slice(-5).map(f => f.text)}; });
+  console.log('first town', JSON.stringify(town));
+  await p.evaluate(() => { window.__iq.hud.modal = null; }); await open({k: 'realm'}, 'realm_in_town', 2000);
+  await open({k: 'town'}, 'first_town', 6000);
+  await open({k: 'quests'}, 'quests_later');
+  await open({k: 'guild'}, 'guild_later');
+  // time away: eight hours, then "Since you left"
+  await p.evaluate(() => { window.__iq.hud.modal = null; window.__iq.away(8*3600); });
+  await p.waitForFunction(() => !window.__iq.catching, null, {timeout: 120000}); await wait(1500); await shot('since_you_left');
+  const rep = await p.evaluate(() => { const r = window.__iq.guild.realm.report; return r && {hours: r.hours, lived: r.lived, days: r.days, log: r.log.length, gold: r.gold, renown: r.renown, levels: r.levels}; });
+  console.log('since you left', JSON.stringify(rep));
   console.log(errs.length ? 'ERRORS:\n' + errs.join('\n') : 'no errors');
   await b.close();
 })().catch(e => { console.error(e); process.exit(1); });
