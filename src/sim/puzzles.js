@@ -151,7 +151,7 @@ export const STASH = [['supply', 3], ['gold', 3], ['hoard', 1.5], ['item', 2], [
 
 export const pzKey = p => p.kind + ':' + p.variant;
 /* how many puzzles a floor sets, by grade (deeper grades longer and harder) */
-export const perFloor = (grade, floor, floors) => grade <= 1 ? 1 : grade <= 3 ? (floor === floors - 1 ? 1 : 2) : 2;
+export const perFloor = (grade, floor, floors, big) => (grade <= 1 ? 1 : grade <= 3 ? (floor === floors - 1 ? 1 : 2) : 2) + (big ? 1 : 0);      // (one more on a bigger Company's larger floor, iq-m5-093)
 export const pzDC = (grade, floor) => Math.round(PZ.dc[0] + PZ.dc[1]*grade + PZ.dc[2]*floor);
 
 /* the floor's puzzles, in order of preference, each with the roles it could take: [{kind, variant, roles, riddle?}].
@@ -161,7 +161,7 @@ export const pzDC = (grade, floor) => Math.round(PZ.dc[0] + PZ.dc[1]*grade + PZ.
 export function planPuzzles(o){
   const r = rng(hashSeed(o.seed >>> 0, 'puzzles', o.floor)), W = o.where || {kind: 'crypt', terrain: 'farm'}, wx = (o.weather && o.weather.k) || 'clear';
   const recent = (o.avoid || []).slice(-PZ.span), taken = o.taken || [], seenK = new Set([...recent.slice(-PZ.kindSpan), ...taken].map(k => k.split(':')[0]));
-  const n = perFloor(o.grade || 1, o.floor, o.floors || 1), out = [];
+  const n = perFloor(o.grade || 1, o.floor, o.floors || 1, o.big || 0), out = [];
   const okVariants = k => Object.keys(PUZZLES[k].variants).filter(v => !PUZZLES[k].variants[v].kinds || PUZZLES[k].variants[v].kinds.includes(W.kind));
   const weightOf = (k, strict) => { const P = PUZZLES[k]; let w = P.fits[W.kind] || 0; if (!w) return 0;
     if (P.wet) w *= wx === 'flood' ? 4 : wx === 'drip' ? 2 : W.terrain === 'marsh' ? 2 : 1;
@@ -185,7 +185,7 @@ export function planPuzzles(o){
   return out;
 }
 /* the puzzles every floor before this one set (the generator calls this so a dungeon never sets the same one twice) */
-export function takenBefore(o){ const out = []; for (let f = 0; f < o.floor; f++) for (const q of planPuzzles(Object.assign({}, o, {floor: f, taken: out.slice()})).slice(0, perFloor(o.grade || 1, f, o.floors || 1))) out.push(pzKey(q)); return out; }
+export function takenBefore(o){ const out = []; for (let f = 0; f < o.floor; f++) for (const q of planPuzzles(Object.assign({}, o, {floor: f, taken: out.slice()})).slice(0, perFloor(o.grade || 1, f, o.floors || 1, o.big || 0))) out.push(pzKey(q)); return out; }
 
 /* who is best at this puzzle and how much: the bonus a hero brings to the dice (calling, traits) */
 export function knack(P, h){

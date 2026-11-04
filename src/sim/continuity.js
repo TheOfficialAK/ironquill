@@ -26,12 +26,15 @@
    - pick (iq-m5-052, the user's point 6): the player's next stop is obeyed: when the Company sets out with a pick
      waiting it goes there (or first to the healers, saying so), and it never sits on a pick for long without a reason
      the player can read (sim/trip.js pickWait). A walk turned back for the pick (iq-m5-062, T.turned) is on its way to it.
+   - company (iq-m5-093, a change in the Company): no more than four travel and fight with it, and nobody goes with it
+     who is neither of it nor keeping a seat for a member still on the way (sim/company.js keptWith);
    - worn (iq-m5-067j, sim/wear.js): nobody on the way to or inside a contract with gear still being mended; mending
      never left unreckoned, nor longer than the slowest pace allows.
    It changes nothing (it only reads), so it can run in the game (window.__iq.continuity()) and in tools/continuity.mjs,
    which plays guilds for weeks and must report no breaks before a release. */
 import { HALL, SITES, siteById, along, DAY, HOUR, dayNo, blocked } from './realm.js';
-import { placePt, fixCompany } from './company.js';
+import { placePt, fixCompany, keptWith, seatsFor } from './company.js';
+import { FOUNDERS } from './people.js';
 import { partyAt } from './trip.js';
 import { squadAt, squadPt } from './squads.js';
 import { questFaults } from './squadquests.js';
@@ -96,8 +99,14 @@ export function continuity(g, prev){
     if (!(h.lv >= 1 && h.lv <= 100) || !Number.isFinite(h.xp || 0)) add('numbers', n, `${n} has level ${h.lv}, XP ${h.xp}`); }
   if (!Number.isFinite(g.gold) || g.gold < 0) add('numbers', null, `the guild's gold is ${g.gold}`);
   const C = fixCompany(g);
-  if (C.members.length > 4) add('company', null, `the Company has ${C.members.length} members`);
+  if (C.members.length > seatsFor(g)) add('company', null, `the Company has ${C.members.length} members and ${seatsFor(g)} seats`);
+  for (const f of FOUNDERS) if (g.heroes[f.name] && !C.members.includes(f.name)) add('company', f.name, `${f.name}, a founder, is not in the Company`);
   for (const n of C.members) if (!g.heroes[n]) add('company', n, `${n} is in the Company but is not a hero of the guild`);
+  // a change in the Company (iq-m5-093): never more than four set out or fight, and nobody goes with it who is neither of
+  // it nor keeping a seat for a member still on the way
+  if (T && T.party && T.phase !== 'home'){ const fit = T.party.filter(n => g.heroes[n] && !injured(g, g.heroes[n])), keep = keptWith(g);
+    if (fit.length > seatsFor(g)) add('company', null, `${fit.length} heroes travel and fight with the Company (${fit.join(', ')})`);
+    for (const n of T.party) if (g.heroes[n] && !C.members.includes(n) && !keep.has(n)) add('company', n, `${n} goes with the Company though neither of it nor keeping anyone's seat`); }
   if (T && T.phase === 'out' && T.kind === 'contract'){ const s = siteById(T.site); if (!s || s.gone) add('gone-site', null, `the Company is bound for ${T.site}, which is gone`); }
   if (g.life && g.life.place && T && T.phase === 'home' && T.place === g.life.place) for (const n of Object.keys(g.life.acts || {})) if (!(T.party || []).includes(n)) add('ghost', n, `${n} is doing things in ${g.life.place} without being there with the Company`);
   // new heroes: every one came to the hall somehow, and a recruit from a town only after the journey (sim/couriers.js)

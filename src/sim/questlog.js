@@ -21,7 +21,7 @@
    rest by worth against the journey), and questVisit and the contracts (sim/company.js) follow that order.
    Never a count of steps or of quests. State: g.qlog = {acc, drop, track, seen, work, visitDay}; keys 'arc:<id>' and
    'life:<id>'. Deterministic: nothing here draws from a random stream (haggling and choices roll in sim/life.js). */
-import { fixArcs, arcById, journal, KIND_WORD, arcTaken, storyPaced, storyWhen, arcBeats, arcAsk, answerArc, arcAskHour } from './arcs.js';
+import { fixArcs, arcById, journal, KIND_WORD, arcTaken, storyPaced, storyWhen, arcBeats, arcAsk, answerArc, arcAskHour, ownAway, ownWaitWords } from './arcs.js';
 import { fixLife, QUESTS, stepText, personById, takeUpLife, QL_TUNE, questsMode, stewardTakes, questWorth, haggleQuest, answerFork, relWord, termsGold, beat } from './life.js';
 import { QK, askLine, lateWords, hasLimit } from './questkinds.js';
 import { placeById, REGIONS, SERVICES } from './world.js';
@@ -66,6 +66,7 @@ function arcTerms(g, a){ const Rw = a.reward || {}, out = [], mul = 1 + Math.max
 /* where a quest wants the Company now: {place} a town or the hall, {site} a dungeon, or {wait: words, chip} when nothing
    can be done about it yet (a rank, a road, the right moment, a dungeon too hard); never a count */
 function arcTarget(g, id, s){
+  { const w = ownAway(g, id); if (w) return {wait: ownWaitWords(w)}; }      // (a tale of the Company's own waits for its hero: iq-m5-093)
   const fetch = s.qd ? qdFetch(g, 'arc:' + id) : null; if (fetch) return {place: fetch, fetch: true};
   if (s.k === 'visit' || s.k === 'stay') return placeById(s.place) || s.place === 'hall' ? {place: s.place, town: s.k === 'stay'} : {wait: 'The place it wants is gone from the map.', chip: 'GONE'};
   if (s.k === 'clear'){ const q = s.qd ? qdLive(g, 'arc:' + id) : null; if (q && !qdReady(g, q)) return {wait: 'The quest\'s own dungeon waits until the one who goes in with the Company is ready.', chip: 'THE RIGHT MOMENT'}; return siteTarget(g, q ? q.site : s.site); }

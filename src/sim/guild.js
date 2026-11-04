@@ -166,6 +166,7 @@ export function settle(g, run){
   for (const h of run.heroes) if (h.dead){ g.memory.push({text: `when we lost ${h.name}`, n: (g.contracts || 0) + 1}); delete g.heroes[h.name]; for (const k of Object.keys(g.bonds)) if (k.split('|').includes(h.name)) delete g.bonds[k]; }
   // time at the hall: bonds settle a little, moods ease halfway back to normal
   if (R.bonds){ g.bonds = clone(R.bonds); for (const k in g.bonds) g.bonds[k] = Math.round(g.bonds[k]*.97*1000)/1000; }
+  if (!run.squadName) for (const h of run.heroes || []){ const G = g.heroes[h.name]; if (G && G.settling > 0) G.settling--; }      // a newcomer settles in over a few of the Company's contracts (sim/people.js SETTLE)
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
   if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: R.won}, R.stats));
   g.contracts = (g.contracts || 0) + 1;
@@ -253,7 +254,7 @@ function settleSite(g, run){
   if (R.meet && R.meet.met && !run.squadName) meetSettle(g, R, s.name, touchRival, (text, good, bad) => RL.feed.push({day: dayNo(g), text, good: !!good, bad: !!bad}));      // others met inside (sim/meet.js, iq-m5-067)
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
   const u1 = urgentBonus(g, s.id, R.won), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); earn(g, extra, run.squadName ? 'squads' : 'contracts'); R.gold += extra; R.urgent = u1 > 1; }
-  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown') + (run.squadName ? 0 : curioBoon(g, siteRegion(s)).renown))*(run.renownShare == null ? 1 : run.renownShare)); RL.renown += rn; R.renown = rn;      // a squad's clears count a quarter
+  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown') + (run.squadName ? 0 : curioBoon(g, siteRegion(s)).renown))*(run.renownShare == null ? 1 : run.renownShare)*(1 + .25*(run.big || (run.ropts && run.ropts.big) || 0))); RL.renown += rn; R.renown = rn;      // (a larger, deeper dungeon for five or six is worth more: iq-m5-093)      // a squad's clears count a quarter
   const lv = Object.entries(R.grow || {}).map(([n, q]) => [n, q.lv - ((run.guildStart && run.guildStart.party || []).find(p => p.name === n) || {lv: q.lv}).lv]).filter(([, d]) => d > 0);
   if (R.urgent) RL.feed.push({day: dayNo(g), text: `The urgent notice for ${s.name} is answered: half again the gold and renown.`, good: true});
   RL.feed.push({day: dayNo(g), text: R.won ? `${first ? 'First clear of' : 'Cleared'} ${s.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][s.grade]}): +${rn} renown.` : `The Company fell back from ${s.name} on floor ${R.floors}.`, good: R.won});

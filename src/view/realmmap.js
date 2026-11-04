@@ -39,6 +39,7 @@ import { routeNodes } from '../sim/realm.js';
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
 import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
+import { rejoinPt, rejoinCamped } from '../sim/rejoin.js';
 import { guildCols, decorOn, heraldryOf, heraldryKey } from '../sim/livery.js';
 import { flagAt } from './bannerart.js';      // the guild's banner, its design in its livery's colours (iq-m5-066e)
 /* a flag of the guild's on the map: its cloth W by H with its top left at (x, y), outline round it */
@@ -1140,6 +1141,13 @@ export class RealmMap {
       if (at.mode === 'camp') roadCamp(c, S, at.x, at.y, at.dx || 1, at.dy || 0, [lk], t, w.id, lit ? lamps : null);
       else putPerson(c, lk, x, y, at.dx, at.dy, t, w.id, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false);
       this.labels.push({unit: true, x, y: y - 22, text: `${w.name.toUpperCase()} · GOING HOME`, col: '#e8dcc0'}); }
+    // a hero on a journey of their own (sim/rejoin.js): to the healers, to meet the Company (a newcomer after a swap,
+    // iq-m5-093), or home to the hall (the one who left it); drawn walking the road with their name, never hidden
+    for (const q of (g.realm && g.realm.rejoin) || []){ if ((q.phase !== 'road' && q.phase !== 'healers') || !q.path || q.path.length < 2) continue; const h = g.heroes[q.name]; if (!h) continue;
+      const a = rejoinPt(g, q), b = rejoinPt(Object.assign(Object.create(g), {clock: (g.clock || 0) + 300}), q), [x, y] = S(a[0], a[1]); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
+      if (rejoinCamped(g, q)) roadCamp(c, S, a[0], a[1], 1, 0, [heroLook(h.cls, q.name)], t, q.name.length*7, lit ? lamps : null);      // halted for the night by the road, like everyone travelling (iq-m5-093)
+      else putPerson(c, heroLook(h.cls, q.name), x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.name.length*7, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false);
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'healers' ? 'TO THE HEALERS' : q.home || q.to === 'hall' ? 'GOING HOME' : 'TO THE COMPANY'}`, col: A.GUILD[1]}); }
     for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
       unitHit(this, x, y, {k: 'travellers', kind: k, n: cv.n || 1, to: cv.pts[cv.pts.length - 1], from: cv.pts[0]});      // tap them for who they are (the user's point 11)
       if (cv.camp && k !== 'coach' && k !== 'cart'){ const lk = k === 'merchant' ? 'merchant' : k === 'pilgrims' ? 'pilgrim' : k === 'rider' ? 'scout' : 'drover', n = k === 'mules' || k === 'drover' || k === 'rider' ? 1 : cv.n;
@@ -1215,9 +1223,9 @@ export class RealmMap {
       fighters.filter(n => g.heroes[n].colt).slice(0, 2).forEach((n, i) => { const cl = g.heroes[n].colt, hx = fx + 17 + i*8, hy = fy - 4 - i*5;
         list.push({y: hy, d: () => { c.fillStyle = '#6a4a2a'; c.fillRect(hx + 9, hy - 6, 1, 6); c.fillStyle = 'rgba(70,46,26,.85)'; for (let k = 0; k <= 4; k++) c.fillRect(hx + 4 + k, hy - 9 + Math.round(k*.6), 1, 1);
           putSprite(c, A.horse(COLT_COAT[cl.coat] || 0, Math.sin(t*.7 + i) > .6 ? 1 : 0, null), hx, hy, false, 11); }}); });
-      const seats = [[-7, 0, false], [7, -1, true], [-4, -5, false], [5, -5, true]];
-      fighters.slice(0, 4).forEach((n, i) => { const h = g.heroes[n], lk = heroLook(h.cls, n); if (i === 0 && fighters.length > 1){ list.push({y: y + 2, d: () => putPerson(c, lk, x + 4, y + 2, 1, 1, t, 0, null, null, true)}); return; }
-        const [dx, dy, fl] = seats[i % 4]; list.push({y: fy + dy, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), fx + dx, fy + dy, fl, 6)}); });
+      const seats = [[-7, 0, false], [7, -1, true], [-4, -5, false], [5, -5, true], [-2, 5, false], [9, 3, true]];      // (six round the fire for a Company of six)
+      fighters.slice(0, 6).forEach((n, i) => { const h = g.heroes[n], lk = heroLook(h.cls, n); if (i === 0 && fighters.length > 1){ list.push({y: y + 2, d: () => putPerson(c, lk, x + 4, y + 2, 1, 1, t, 0, null, null, true)}); return; }
+        const [dx, dy, fl] = seats[i % seats.length]; list.push({y: fy + dy, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), fx + dx, fy + dy, fl, 6)}); });
       hurt.slice(0, 2).forEach((n, i) => { const lk = heroLook(g.heroes[n].cls, n); list.push({y: fy + 8 + i, d: () => putSprite(c, A.lying(lk), fx + (i ? -10 : 3), fy + 8 + i, !!i, 0)}); });
       list.sort((p, q) => p.y - q.y); for (const it of list) it.d();
       glow(c, fx, fy - 3, 12, '255,170,80', night ? .5 : .25); if (lit) lamps.push([fx, fy - 3, 2]);

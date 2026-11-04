@@ -54,7 +54,7 @@ function connected(d){
 }
 function buildFloor(seed, floor, opts, attempt){
   const r = rng(hashSeed(seed, 'floor', floor, attempt));
-  const W = 58 + floor*6, H = 58 + floor*6;
+  const BG = opts.big || 0, W = 58 + floor*6 + BG*10, H = 58 + floor*6 + BG*10;      // (a Company of five or six in a great place: a larger floor, iq-m5-093)
   const tiles = new Uint8Array(W*H), roomOf = new Int16Array(W*H).fill(-1);
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.VOID : tiles[y*W + x];
   const set = (x, y, v) => { if (x > 0 && y > 0 && x < W - 1 && y < H - 1) tiles[y*W + x] = v; };
@@ -62,7 +62,7 @@ function buildFloor(seed, floor, opts, attempt){
 
   // ---------------- rooms
   const rooms = [];
-  const want = r.int(12, 14) + floor*2;
+  const want = r.int(12, 14) + floor*2 + BG*3;
   const fits = (x, y, w, h) => { if (x < 3 || y < 3 || x + w > W - 3 || y + h > H - 3) return false;
     for (const o of rooms) if (x < o.x + o.w + 3 && x + w + 3 > o.x && y < o.y + o.h + 3 && y + h + 3 > o.y) return false; return true; };
   for (let tries = 0; rooms.length < want && tries < 4000; tries++){
@@ -77,6 +77,7 @@ function buildFloor(seed, floor, opts, attempt){
     else if (shape === 'gallery'){ const L = r.int(9, 12), N = r.int(3, 4); if (r.chance(.5)){ w = L; h = N; } else { w = N; h = L; } }
     else if (shape === 'broad'){ const L = r.int(8, 10), N = r.int(5, 6); if (r.chance(.5)){ w = L; h = N; } else { w = N; h = L; } }
     else { w = r.int(9, 11); h = r.int(8, 10); }
+    if (BG && (shape === 'room' || shape === 'broad' || shape === 'great' || shape === 'arena')){ w += BG; h += BG; }      // (bigger rooms for a bigger Company)
     const x = r.int(3, W - 3 - w), y = r.int(3, H - 3 - h);
     if (!fits(x, y, w, h)) continue;
     rooms.push({id: rooms.length, x, y, w, h, cx: x + w/2, cy: y + h/2, type: 'hall', links: [], shape});

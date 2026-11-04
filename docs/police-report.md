@@ -1,14 +1,12 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-125`, 2026-11-04 00:13 UTC, 37 s. Layers: static, data.
+Build `iq-m5-125`, 2026-11-04 00:15 UTC, 75 s. Layers: static, data.
 
-**0 errors** (bugs a player can meet) · **2 warnings** (wrong, inconsistent, or against a standing rule) · 63 notes · 0 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 64 notes · 0 proposals (what to build or change next).
 
 ## Warnings
 
 - **rules** · giant-bosses: M6: the giant bosses are not built yet; the monster builder's masters are held now.  
-  _where:_ tools/police/rules.mjs
-- **rules** · answers-3nov-late: A Company of six is being built (work-swap93); its checks come with that build. Others in the dungeon the whole way: iq-m5-110, tools/police/others110.mjs.  
   _where:_ tools/police/rules.mjs
 
 ## Notes
@@ -102,13 +100,13 @@ Build `iq-m5-125`, 2026-11-04 00:13 UTC, 37 s. Layers: static, data.
   _where:_ tools/police/handbook.mjs
 - **heroes** · People: 6 skin tones, 8 faces, 10 hair styles in 9 colours, 6 beards; 658 weapons and off-hands, 251 icons, 136 floor sprites.  
   _where:_ tools/art/heroes82.py
-- **how** · 1209 tips say how to get, use or complete their thing (44 only describe); 56 handbook pages, 119 features each with a page; 1244 tips lead to their page.  
+- **how** · 1211 tips say how to get, use or complete their thing (44 only describe); 56 handbook pages, 119 features each with a page; 1246 tips lead to their page.  
   _where:_ src/view/tips.js
 - **keeper** · 21 keepers' talk read in person (Saltmere's and a weir-keeper), none away; 71 buildings to visit checked, each with someone in charge (20 keepers of the view's own, the rest the town's people, who open the talk card).  
   _where:_ src/sim/keepertalk.js
 - **language** · Line breaks: 1464 handbook and tip texts wrapped at four widths; 0 bad breaks.  
   _where:_ src/gfx/font.js
-- **language** · The language engine read 20062 lines from 200 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
+- **language** · The language engine read 20076 lines from 200 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
   _where:_ src
 - **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
   _where:_ src/sim/run.js LEECH_SOURCES
@@ -126,7 +124,7 @@ Build `iq-m5-125`, 2026-11-04 00:13 UTC, 37 s. Layers: static, data.
   _where:_ src/sim/scene.js
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
   _where:_ src/sim/arcs.js
-- **rules** · 95 rule lines in CLAUDE.md, 114 ledger entries: 104 held by checks (7 with a gap noted), 1 by eye only, 10 about the work, 2 not built yet.  
+- **rules** · 95 rule lines in CLAUDE.md, 114 ledger entries: 104 held by checks (7 with a gap noted), 1 by eye only, 10 about the work, 1 not built yet.  
   _where:_ tools/police/rules.mjs
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)
@@ -136,7 +134,9 @@ Build `iq-m5-125`, 2026-11-04 00:13 UTC, 37 s. Layers: static, data.
   _where:_ tools/police/rulechecks.mjs
 - **skill fx** · 217 skills, each its own look and icon; friend and harm told apart for each; the brightest cast lights 1.02% of a dark view near white (s_fore); 82 foe moves each drawn, warnings red and orange, theirs never gold.  
   _where:_ src/view/spells.js
-- **tooltips** · 1253 tips in the glossary, every one complete and within the card.  
+- **swap** · Larger dungeons for five or six: 22 lasting sites (Saint Orra's Reliquary, Cinderfield Mausoleum, Hollowmere Deep, Kingsgrave, The Long Stair, Crypt of Ash...); six sample floors 93 rooms for four, 134 for six.  
+  _where:_ src/sim/trip.js bigOf
+- **tooltips** · 1255 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **town life** · 127 performances for 125 activities; 25 trades for the townsfolk.  
   _where:_ src/view/perform.js

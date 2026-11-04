@@ -37,6 +37,7 @@
 //   (the realism and World Builder audit's leftovers, iq-m5-116: tools/police/audit116.mjs in the world layer, fire on its
 //   source, and the data layer, seasons by the month, a scene's own things, dungeon looks by kind, the Pilgrims' Way)
 //   (time away, iq-m5-072: tools/police/away.mjs in the data, static and sim layers; tools/awaycheck.cjs in the tools layer)
+//   (a Company of six, iq-m5-093: tools/police/swap.mjs in the data, sim and live layers: seats by rank, founders for good, the extra seats changed in every situation, fights with five and six)
 //   (the Company's camp, iq-m5-100: tools/police/campnight.mjs in the data, sim and live layers: the camp matches the realm, caps, replay)
 //   (people lit as a whole and the whole screen, iq-m5-113: tools/police/unitlight.mjs in the static and live layers, with PORT;
 //   the foot and top of every screen on the installed iPhone in the UI audit)
@@ -105,6 +106,7 @@ import * as AWY from './police/away.mjs';      // time away's worth and no repla
 import * as WR92 from './police/wear92.mjs';
 import * as SFX98 from './police/skillfx98.mjs';      // every skill and foe move its own, its side told apart, never a white-out (iq-m5-098)      // worn gear fit to fight: light wear never holds a contract (iq-m5-092)
 import * as T86 from './police/towns86.mjs';      // the World Builder's bar for every town (iq-m5-086)
+import * as SWP from './police/swap.mjs';      // a Company of six: the founders for good, the extra seats and all that follows (iq-m5-093)
 import * as PK115 from './police/peek115.mjs';      // gathering places bigger, peeking in, the keepers' card (iq-m5-115)
 import * as CMP from './police/campnight.mjs';      // the Company's camp, watchable (iq-m5-100)
 import * as O110 from './police/others110.mjs';      // others in the dungeon the whole way (iq-m5-110)
@@ -148,6 +150,7 @@ const CHECKS = [
   ['advise', 'the long road', () => full ? AD.longRoad({days: +val('road', 1500)}) : []],
   ['advise', 'the Treasury on the long road', () => full ? TS.advise({days: +val('treroad', 2600)}) : []],
   ['advise', 'relics on the long road', () => full ? RL.longRoad({days: +val('relicroad', 4500)}) : []],
+  ['data', 'a Company of six: seats, founders', () => SWP.data()], ['sim', 'the extra seats in every situation', () => SWP.sim({days: quick ? 8 : 12})], ['live', 'contracts with five and six', () => SWP.live({grades: quick ? [5] : [1, 5]})],
   ['data', 'time away\'s worth and words', () => AWY.data()], ['static', 'time away settled unseen', () => AWY.stat()], ['sim', 'time away on one clock', () => AWY.sim({guilds: quick ? 1 : 2, warm: quick ? 10 : 20})],
   ['data', 'the Company\'s camp: library, area, words', () => CMP.data()], ['sim', 'the Company\'s camp over weeks', () => CMP.sim({guilds: quick ? 1 : 2, days: quick ? 10 : 20})], ['live', 'the Company\'s camp: every happening played', () => CMP.live()],
   ['data', 'others the whole way', () => O110.data()], ['live', 'others the whole way', () => O110.live({n: 1, grades: quick ? [1, 5] : [1, 4, 7]})],

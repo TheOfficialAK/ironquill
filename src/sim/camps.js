@@ -18,7 +18,7 @@ import { stepAt } from './places.js';
 import { DAY, HOUR, dayNo, siteById, SITES, siteLevel, blocked, pathLen } from './realm.js';
 import { injured } from './hall.js';
 import { priceScale } from './town.js';
-import { fixCompany, pathBetween, legHours, placeName, campPt } from './company.js';
+import { seatHour, fixCompany, pathBetween, legHours, placeName, campPt } from './company.js';
 import { canUse, score, slotFor } from './items.js';
 import { spend } from './ledger.js';
 import { reserve } from './steward.js';
@@ -192,6 +192,7 @@ export function campArrive(g, T){
 import { campNightHour } from './campnight.js';
 export function basesHour(g){
   if (!g || !g.realm) return;
+  seatHour(g);      // a seat the rank opens in the Company: the Steward's suggestion for it (sim/company.js, a Company of six)
   campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g); qdHour(g);
   campNightHour(g);      // the Company's own camp by the road or at a dungeon: its happenings settled at their hour (sim/campnight.js)
   careHour(g);      // field dressings and mending draughts for the Company's wounded (sim/care.js)      // (and the quest dungeons' people: sim/questdungeons.js) heroes mending away from the Company and travelling back to it (sim/rejoin.js)

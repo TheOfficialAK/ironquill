@@ -215,6 +215,14 @@ export const arcTaken = takes;
 function words(g, a, st, text, extra){ const M = ((g.company || {}).members || []).filter(n => g.heroes[n]), v = Object.assign({touched: g.arcs.touched || 'one of the Company', own: (st && st.own) || 'one of the Company', rival: (st && st.rival) || 'a rival guild', hero: M[0] || 'one of the Company'}, extra || {});
   return String(text).replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m); }
 
+/* a tale of the Company's own (kind personal) is its hero's: while they are not in the Company (swapped out, iq-m5-093) or
+   not yet with it (on the way back)
+   it waits for them, and nothing of it is done without them. Returns their name, or null */
+export function ownAway(g, id){ const a = ARC[id]; if (!a || a.kind !== 'personal') return null; const A = fixArcs(g), st = A.on[id] || {}, n = id === 'own_touched' ? A.touched : st.own;
+  if (!n || !g.heroes[n]) return null; if (!((g.company || {}).members || []).includes(n)) return n;
+  const T = g.realm && g.realm.trip, out = T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall');      // (a member still on the way to the Company: not there yet)
+  return out && !(T.party || []).includes(n) && !(T.carry || []).includes(n) ? n : null; }
+export const ownWaitWords = n => `It waits for ${n} to be back with the Company: the tale is theirs.`;
 /* the step an active arc is on */
 export const stepOf = (g, id) => { const st = fixArcs(g).on[id], a = ARC[id]; return st && a ? a.steps[st.step] : null; };
 function start(g, a, r){
@@ -293,14 +301,14 @@ export function arcDay(g){
 }
 /* each hour the Company is in a place: visits and stays */
 export function arcHour(g, place){
-  const A = fixArcs(g); for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (!s || s.place !== place) continue;
+  const A = fixArcs(g); for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (!s || s.place !== place || ownAway(g, id)) continue;
     if (s.k === 'visit') advance(g, id);
     else if (s.k === 'stay' && ++A.on[id].hours >= s.hours) advance(g, id); }
 }
 /* after a Company contract */
 export function arcAfterContract(g, siteId, won){
   if (!won) return; const A = fixArcs(g); if (A.mainDone && siteId === 'ash') riteAt(g);
-  for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (s && s.k === 'clear' && s.site === siteId && !(s.qd && qdLive(g, 'arc:' + id))) advance(g, id); }      // (a quest dungeon's step moves on when its aim is met: arcQdDone)
+  for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (s && s.k === 'clear' && s.site === siteId && !(s.qd && qdLive(g, 'arc:' + id)) && !ownAway(g, id)) advance(g, id); }      // (a quest dungeon's step moves on when its aim is met: arcQdDone)
 }
 /* a quest dungeon's aim met (sim/questdungeons.js qdSettle): its arc moves on */
 onAdvance('arc', (g, id) => { const s = stepOf(g, id); if (s && s.k === 'clear' && s.qd) advance(g, id); });
@@ -316,13 +324,13 @@ export function arcRoadDone(g, id, hero){ const s = stepOf(g, id); if (s && s.k 
 /* ---------------------------------------------------------------- for the Steward, the map and the journal */
 /* the sites the open arcs want cleared, that the Charter lets the Steward take up */
 export function arcSites(g){ const A = fixArcs(g), out = []; const order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
-  for (const id of order){ const s = stepOf(g, id); if (s && s.k === 'clear' && takes(g, ARC[id]) && storyPaced(g, id) && siteById(s.site) && (!s.qd || !qdLive(g, 'arc:' + id) || qdReady(g, qdLive(g, 'arc:' + id)))) out.push(s.site); } return out; }
+  for (const id of order){ const s = stepOf(g, id); if (s && s.k === 'clear' && takes(g, ARC[id]) && storyPaced(g, id) && !ownAway(g, id) && siteById(s.site) && (!s.qd || !qdLive(g, 'arc:' + id) || qdReady(g, qdLive(g, 'arc:' + id)))) out.push(s.site); } return out; }
 /* a place an open arc wants the Company to go to next, if the Charter takes it up */
 /* (canTake: an escort is fetched only for a dungeon the Company will then take, sim/company.js questReach; iq-m5-060) */
 export function arcVisit(g, here, canTake){ const A = fixArcs(g), order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
   for (const id of order){ const s = stepOf(g, id), a = ARC[id], fetch = s && s.qd ? qdFetch(g, 'arc:' + id) : null;
     if (fetch && takes(g, a) && storyPaced(g, id, here) && fetch !== here && placeById(fetch) && (!canTake || canTake(qdLive(g, 'arc:' + id).site))){ const q = qdLive(g, 'arc:' + id); return {place: fetch, why: `to fetch ${q.npc.name} for "${a.title}"`, purpose: {k: 'quest', quest: 'arc:' + id, title: a.title}}; }
-    if (!s || (s.k !== 'visit' && s.k !== 'stay') || !takes(g, a) || !storyPaced(g, id, here) || !placeById(s.place) || s.place === here) continue;
+    if (!s || (s.k !== 'visit' && s.k !== 'stay') || !takes(g, a) || !storyPaced(g, id, here) || !placeById(s.place) || s.place === here || ownAway(g, id)) continue;
     return {place: s.place, why: `for "${a.title}"`, purpose: {k: 'quest', quest: 'arc:' + id, title: a.title}}; }
   return null; }
 /* the realm map's quest marks: [{id, arc, title, main}] where id is a place or a site */
@@ -333,7 +341,7 @@ export function journal(g){
   for (const [id, st] of Object.entries(A.on)){ const a = ARC[id], s = a.steps[st.step]; if (!s) continue;
     const where = s.place ? (placeById(s.place) || {}).name : s.site ? (siteById(s.site) || {}).name : s.region ? s.region : null;
     const qw = s.qd ? qdJournal(g, 'arc:' + id) : '';
-    open.push({id, kind: a.kind, title: a.title, step: st.step + 1, of: a.steps.length, now: words(g, a, st, s.text) + (qw ? ' ' + qw : ''), where, taken: takes(g, a)}); }
+    const away = ownAway(g, id); open.push({id, kind: a.kind, title: a.title, step: st.step + 1, of: a.steps.length, now: words(g, a, st, s.text) + (qw ? ' ' + qw : '') + (away ? ' ' + ownWaitWords(away) : ''), where, taken: takes(g, a)}); }
   for (const [id, day] of Object.entries(A.done)){ const a = ARC[id]; if (a) done.push({id, kind: a.kind, title: a.title, day, end: words(g, a, null, a.end)}); }
   const rank = k => ({main: 0, region: 1, house: 2, cult: 3, rival: 4, personal: 5})[k];
   open.sort((x, y) => rank(x.kind) - rank(y.kind)); done.sort((x, y) => y.day - x.day);

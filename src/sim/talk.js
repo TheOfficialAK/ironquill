@@ -955,7 +955,7 @@ const castOf = (st, letters) => castParts(st, letters);
 const FOUNDER = FOUNDER_PART;
 function fillNames(run, text, cast){ const who = L => (cast && cast[L]) || run.heroes.find(q => letterOf(q) === L) || run.heroes.find(q => partsOf(q).includes(L));
   let t = text.replace(/\{([KRMCB])\}/g, (m, L) => { const h = who(L); return h ? h.name : 'friend'; });
-  for (const [n, L] of Object.entries(FOUNDER)) if (t.includes(n) && !run.heroes.some(q => q.name === n)){ const h = who(L); t = t.replace(new RegExp('\\b' + n + '\\b', 'g'), h ? h.name : 'friend'); }
+  for (const [n, L] of Object.entries(FOUNDER)) if (t.includes(n) && (!run.heroes.some(q => q.name === n) || (cast && cast[L] && cast[L].name !== n))){ const h = who(L); t = t.replace(new RegExp('\\b' + n + '\\b', 'g'), h ? h.name : 'friend'); }      // (a founder here but cast in another part, as a Company of six can: the line names whoever plays the part it was written for, never its own speaker; iq-m5-093)
   return t; }
 function fromLibrary(run, B, st){
   const tryTag = (tag, pri) => {

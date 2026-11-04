@@ -28,12 +28,12 @@ import { relicPower } from './relics.js';
 import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite } from './company.js';
 import { spend } from './ledger.js';
 import { isCamp, campStands, campArrive, campWork } from './camps.js';
-import { rejoinOf, sendToMend } from './rejoin.js';
+import { releaseLeavers, rejoinOf, sendToMend } from './rejoin.js';
 import { groomed, porterSupplies } from './household.js';
 import { unpackHall, unpackCamp } from './pack.js';
 import { chapterOpen, chapterArrive, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
 import { hasTemple, templePlaces } from './works.js';
-import { placeWhere, recentPuzzles, PZ } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
+import { placeWhere, recentPuzzles, PZ, siteKindOf } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
 import { surveyOn } from './scholars.js';
 import { planMeet } from './meet.js';
 import { takeLarder } from './campnight.js';
@@ -45,10 +45,18 @@ export const REST = {Push: 1, Balanced: 2.5, Protect: 5};
 export const CAMP_TUNE = {k: .1};
 
 /* the options a contract at this site runs with */
+/* the dungeons that grow for a Company of five or six: some of the great built places (not the barrows, towers, sewers,
+   wrecks and quarries), from Grade III, lasting sites only; 1 for five, 2 for six (a floor deeper too). Never shown as a room count */
+export const BIG_KINDS = new Set(['crypt', 'abbey', 'mine', 'gate', 'fort', 'temple', 'giant', 'vault', 'forge', 'feyhall']);
+export const isGreat = site => !!site && site.grade >= 3 && !site.dyn && BIG_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2;      // (about two in five of them: the larger ones feel special)
+export const bigOf = (site, n) => n >= 5 && isGreat(site) ? (n >= 6 ? 2 : 1) : 0;
 export function contractOpts(g, site, entK){
   if (entK == null && g.realm.trip && g.realm.trip.site === site.id) entK = g.realm.trip.ent;
   const EN = entrances(site, g), E = EN.find(e => e.k === (entK || 0)) || EN[0];
-  const G = GRADES[site.grade], NF = floorsOf(site), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
+  // a Company of five or six (iq-m5-093, the user: "dungeons larger and more in-depth for some"): the great built places from
+  // Grade III grow with it, more and bigger rooms, more side wings and puzzles, and for six a floor deeper (bigOf)
+  const T0 = g.realm.trip, n0 = T0 && T0.site === site.id && T0.party ? T0.party.filter(n => g.heroes[n]).length : 4, big = bigOf(site, n0) && !(T0 && T0.quest);
+  const G = GRADES[site.grade], NF = floorsOf(site) + (big >= 2 ? 1 : 0), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
   const lts = Array.from({length: NF}, (_, i) => i % 2 ? (first === 'gravecaller' ? 'sentinel' : 'gravecaller') : first);
   // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
   const T = g.realm.trip, seed = T && T.site === site.id && T.seed != null ? T.seed : visitSeed(g, site, E.k), ros = directorRoster(g, site, seed);
@@ -59,7 +67,7 @@ export function contractOpts(g, site, entK){
   let ros2 = ros;
   if (quest && quest.kind === 'lair'){ const sp = lairBoss(site, {src: 'q' + quest.id, id: quest.id, boss: quest.boss}); if (sp) bosses.final = sp; }
   if (quest && quest.kind === 'relic') ros2 = directorRoster(g, Object.assign({}, site, {family: 'cultist'}), seed);
-  return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
+  return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, big: big || 0, finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
     monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses, daylight: (h => h >= 6 && h < 20)(hourOfClock(g.clock)),      /* (the forest spirits mend only in the sun, iq-m5-081) */
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0),
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
@@ -228,6 +236,8 @@ function purposeFor(g, pick, sn, F, dest){
   if ((g.recruits || []).length < 2 && Object.keys(g.heroes).length < 8) return {k: 'recruit'};
   return {k: 'restock'};
 }
+/* how near a member on the way to join it must be for the Company to wait for them where it rests (hours) */
+export const NEAR_JOIN = 8;
 /* advance the journey to the hall clock; returns 'delve' when a party reaches its dungeon (the caller starts the run) */
 export function tripStep(g){
   const R = g.realm; let T = R.trip;
@@ -245,6 +255,7 @@ export function tripStep(g){
     if (T && g.clock < readyFor(g, T)) return null;
     const place = T ? (T.place || 'hall') : 'hall', C = fixCompany(g);
     ensureClasses(g);
+    releaseLeavers(g);      // anyone no longer of the Company hands over before it sets out (sim/rejoin.js, iq-m5-093)
     const F = fieldable(g, place), carry = F.hurt && place !== 'hall' ? F.hurt : [];
     if (!F.names){
       // away and unable to fight: carry the wounded to the nearest temple or the hall when that is quicker than waiting
@@ -256,6 +267,11 @@ export function tripStep(g){
         if (far){ moveTo(g, place, far.to, F.present.filter(n => !injured(g, g.heroes[n])), F.hurt || [], T && T.stand, `goes to ${far.name} at the healers${thenPick(g)}`, false, true); return 'out'; }
         if (away.length){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, restUntil: null, why: `waits for ${listNames(away.map(q => q.name))} to rejoin it`}); noteWait(g, R.trip.why); return null; } }
       R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, restUntil: null, why: F.why}); noteWait(g, F.why); return null; }
+    // a member on the road to join the Company here, under NEAR_JOIN hours away (a newcomer to a seat, iq-m5-093; the user,
+    // 3 Nov: the Company waits at its rest stop for them): it waits, unless the hall is threatened
+    if (place !== 'hall' && !((R.raids || {}).plan || (R.raids || {}).live)){ const C2 = fixCompany(g), near = (R.rejoin || []).filter(q => C2.members.includes(q.name) && !q.home && q.to === place && ((q.phase === 'road' && q.end - g.clock <= NEAR_JOIN*HOUR) || q.phase === 'wait'));      // (arrived and joining within the hour, or on the road and near)
+      if (near.length){ const until = Math.max(g.clock, ...near.map(q => q.end)); R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: Math.min(until, g.clock + NEAR_JOIN*HOUR) + HOUR, restUntil: null, why: `waits for ${listNames(near.map(q => q.name))} to join it (${Math.max(1, Math.round((until - g.clock)/HOUR))} h away)`});
+        noteWait(g, R.trip.why); return null; } }
     // the next stop: the player's pick, else the Steward's
     let pick = nextStop(g), dest = pick ? pick.place : null, why = null, sn0 = null;
     if (dest && !isStop(dest) && blocked(g, siteById(dest))){ const s0 = siteById(dest), b0 = s0 && blocked(g, s0); R.feed.push({day: dayNo(g), text: `${s0 ? s0.name : 'The place you picked'} cannot be taken now${typeof b0 === 'string' ? ` (${b0.toLowerCase()})` : ''}; the Steward chooses the Company's next stop instead.`}); R.next = null; dest = null; pick = null; }      // (not called "your pick" after this)

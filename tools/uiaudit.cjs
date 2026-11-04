@@ -122,6 +122,17 @@ const STATES = [
   ['company-next', `q.hud.open({k: 'company', back: 'realm', tab: 'next'}); const co = await import('/src/sim/company.js'); co.setNext(q.guild, 'sexton');`],
   ['company-squads', `q.hud.open({k: 'company', back: 'realm', tab: 'squads'});`],
   ['company-swap', `q.hud.open({k: 'company', back: 'realm', swap: q.guild.company.members[2]});`],
+  // a Company of six (iq-m5-093): the founders fixed, the extra seats open, locked or filled; the Steward's card for a new seat;
+  // a change far from home (the picker says what follows); a member's row with the one keeping the seat; six in a dungeon
+  ['seat-ask', `const G = q.guild, co = await import('/src/sim/company.js'); for (const [cls, n] of [['cleric', 'Ysolde Marrowby'], ['rogue', 'Pell Ashdown'], ['bard', 'Corwen Lisle']]) if (!G.heroes[n]) G.heroes[n] = {cls, lv: 9, xp: 0, perks: [], acumen: .6, traits: ['brave'], gear: {}, mood: 0, duty: 'party', came: {by: 'start'}};
+    G.realm.rank = 'C'; G.realm.renown = Math.max(G.realm.renown || 0, 15000); G.company.opened = 4; G.realm.seatAsk = null; co.seatHour(G); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
+  ['company-seats', `const G = q.guild, co = await import('/src/sim/company.js'); if (G.realm.seatAsk) G.realm.seatAsk.answer = 'later'; G.realm.rank = 'C'; q.hud.open({k: 'company', back: 'realm'});`],
+  ['company-six', `const G = q.guild, co = await import('/src/sim/company.js'); G.realm.rank = 'A'; G.realm.renown = Math.max(G.realm.renown, 200000); co.promote(G, 'Pell Ashdown', null); co.promote(G, 'Corwen Lisle', null); q.hud.open({k: 'company', back: 'realm'});`],
+  ['company-swap-away', `const G = q.guild, M = G.company.members, T = G.realm.trip || (G.realm.trip = {}); Object.assign(T, {phase: 'home', place: 'highmoor', party: M.slice(), carry: [], stand: {}}); q.hud.open({k: 'company', back: 'realm', swap: 'Pell Ashdown'});`],
+  ['company-founder', `q.hud.open({k: 'company', back: 'realm', swap: q.guild.company.members[0]});`],
+  ['company-handover', `const G = q.guild, co = await import('/src/sim/company.js'), n = Object.keys(G.heroes).find(x => !G.company.members.includes(x) && !co.swapWhy(G, x, 'Pell Ashdown')); if (n) co.promote(G, n, 'Pell Ashdown'); q.hud.open({k: 'company', back: 'realm'});`],
+  ['roster-six', `q.hud.open({k: 'roster', back: 'realm'});`],
+  ['realm-lone', `const G = q.guild, co = await import('/src/sim/company.js'), n = Object.keys(G.heroes).find(x => !G.company.members.includes(x)) || Object.keys(G.heroes)[0], path = co.pathBetween('hall', 'town', G); (G.realm.rejoin = G.realm.rejoin || []).push({name: n, phase: 'road', from: 'hall', to: 'town', start: G.clock - 1800, end: G.clock + 7200, path, home: false}); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600));`],
   ['site-next', `q.hud.open({k: 'site', id: 'sexton', back: 'realm'});`],
   ['realm-camp', `const G = q.guild, T = G.realm.trip; if (T.phase !== 'delve'){ T.phase = 'home'; T.place = 'millers'; T.why = "camps at Miller's Barrow"; T.readyAt = G.clock + 200; } q.hud.open({k: 'realm'}); q.realm.cam = null; await new Promise(r => setTimeout(r, 900));`],
   // the Company's camp, watched (iq-m5-100, view/campwatch.js): the camp's card, a happening's title, six with two carried wounded
@@ -264,6 +275,8 @@ const STATES = [
   ['start-new', `q.startTest({info: {scene: 'dawn', stage: 0, fresh: true}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-longname', `q.guild.name = 'The Lantern Wardens of Highmoor Vale'; q.startTest({info: {scene: 'dawn', stage: 3}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-closed', `q.startTest(null); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
+  // (last: it leaves a contract under way, so no later state is drawn over its result card)
+  ['run-six', `const G = q.guild; q.hud.open(null); q.hud.modal = null; const T = G.realm.trip || (G.realm.trip = {}); T.party = G.company.members.filter(n => G.heroes[n]).slice(0, 6); T.phase = 'home'; T.place = 'hall'; q.testRun({seed: 4250, site: 'palewatch'}); q.step(30); q.hud.modal = null; q.hud.toast = null;`],
 ];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});

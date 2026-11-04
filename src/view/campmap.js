@@ -46,7 +46,7 @@ export class CampMap {
   sync(g){
     const T = g.realm && g.realm.trip, here = T && T.phase === 'home' && T.place === this.id, names = here ? [...(T.party || []), ...(T.carry || [])].filter(n => g.heroes[n]) : [];
     names.forEach((n, i) => { const h = g.heroes[n]; let w = this.walkers.get('h_' + n);
-      if (!w){ const at = this.S.seats[i % 4]; w = {id: 'h_' + n, name: n, cls: h.cls, gear: h.gear, x: at[0], y: at[1], px: at[0], py: at[1], alive: true, downed: false, hp: 1, maxHp: 1, facing: i % 2 ? -1 : 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 2 + i, hero: true, seat: i % 4}; this.walkers.set(w.id, w); }
+      if (!w){ const at = this.S.seats[i % this.S.seats.length]; w = {id: 'h_' + n, name: n, cls: h.cls, gear: h.gear, x: at[0], y: at[1], px: at[0], py: at[1], alive: true, downed: false, hp: 1, maxHp: 1, facing: i % 2 ? -1 : 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 2 + i, hero: true, seat: i % 4}; this.walkers.set(w.id, w); }
       w.gear = h.gear; w.cls = h.cls; w.nameTag = true; w.hurt = (T.carry || []).includes(n); w.downed = w.hurt; });
     for (const k of [...this.walkers.keys()]) if (k.startsWith('h_') && !names.includes(k.slice(2))){ unseat(this.walkers.get(k), this.seats); this.walkers.delete(k); }
     const away = ((g.realm.couriers && g.realm.couriers.list) || []).some(c => c.kind === 'messenger' && c.from === this.id && c.state !== 'done');
