@@ -1,3 +1,19 @@
+# PAUSED (4 Nov 2026, the user): checkpoint while the weekly quota is assessed. Resume here.
+
+**On main:** iq-m5-129 (healer-hiring lean on; the people-lit check made robust). Preview artifact matches. **Live:** iq-m5-120 unless the user has said "deploy" since (the deploy chat must pull main first; if it can't, start a fresh deploy session from main and wait for the user's "deploy").
+
+**Still running when paused (finish and release these three, then stop):**
+- `work-camp130` (iq-m5-130): grand guardians and masters about a tenth stronger (no precise re-measuring: the user, "it shouldn't be so precise, thats the point of the game"), and the Company camping to rest inside very long dungeons (private happenings, counts only).
+- `work-save131` (iq-m5-131): tools/savecompat.mjs (saves from 106/120/125/128 and this build load and play on), migrations keyed by a save version, one backup slot, the launch wipe as an explicit confirmed step (not run).
+- `work-ready132` (iq-m5-132): the early-game readiness audit (docs/readiness-early.md): first-half gaps fixed or listed for the user; a new device takes the cloud's guild and never pushes a blank one over it; a welcome card; the flaky "staff keep their hours" check.
+Release each: merge newest main, re-token above main if needed, checks (police static/data/sim, determinism, continuity 20 30, UI audit), push to main, update the preview artifact.
+
+**Soft launch (the user, 4 Nov: "if everything needed for the early part of the game is done and built, lets proceed"):** after 130–132 land and readiness-early.md says ready: show the user the checklist and the gaps needing them; the user confirms the wipe (start from absolute zero, the standing rule) and says "deploy" in a deploy session; after deploy, remove and re-add the app on the Home Screen (iOS takes the opaque status bar only on a fresh add).
+
+**Queue after the pause (in order):** epic quests E1–E8 (Karrowdeep first; story epics on top of Acts III–V, the user's 7B); the lushness pass; places as scenes with portraits; the rest of the original M5 plan; the final weave audit (ask the user first); M6 (joint raids and teamwork events: a design for sign-off first; raiding rival halls; giant and world bosses); the end game; launch.
+
+**Standing notes this stretch:** helpers must not create suggested-task cards (report to the coordinator instead); balance need not be precise; long contracts are fine; corridors widen with the dungeon's size (done in iq-m5-128); every task goes through the engines related to it (`tools/enginepass.mjs --engines=`), not all of them (the user, 4 Nov).
+
 # Checkpoint addendum (4 Nov 2026): iq-m5-129 built on branch `work-fix129` (from main at iq-m5-127, merged with main at iq-m5-128; pushed, not on main)
 The user's answers to iq-m5-127's two open choices ("1. Yes 2. Yes"): the Steward's hiring lean towards healers is on (`src/sim/steward.js STEWARD_HEAL_LEAN` .8; squads setting out with someone who heals 55% to 98%, `node tools/follow127.mjs 3 200`; hiring, wages and the Purse otherwise as before, `node tools/balance.mjs 6 60`), and the rivals' pull stays as built (`src/sim/rivals.js PULL.p` .5). The live check "people lit as a whole" (`lit-whole`), which failed about one run in three on main, is mended: the cause was the check and a small drawing slip, not the light on bodies (even in every failing frame): a walking hero's health bar sat between pixel rows (now on a whole pixel, `src/view/world.js unitTop`), and the check counted the smeared bar rows, the camp's ground still being baked, and a tomb faded in front of a hero, as the hero's body. The check (`tools/unitlight113.cjs`, `tools/police/unitlight.mjs`) now leaves bars out by drawing, settles the frame, skips pixels still changing, finds a body with nothing faded in front, waits for the game and keeps its own folder. Details and the proof (ten runs in a row, the old lighting still failing) in `docs/m5-living.md` (iq-m5-129).
 
