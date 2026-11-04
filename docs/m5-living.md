@@ -2188,4 +2188,20 @@ The user, 3 Nov: "dungeons can be as long as they need to be to keep it interest
 - **Words**: the tip `grand` (what, what for, how, the settings page), a dungeon's tip says when it is a grand place, the handbook's settings page tells of them; nothing counts rooms or floors.
 - **The summary model** (`sim/away.js GRAND_AWAY`): a grand step this much more on every floor (time, kills, finds), from the measures below.
 - **Checks**: `tools/police/grand126.mjs` (data: widths by kind and grade, the art in the catalogue and atlas, the tip and the summary model; world: every great place's floors with four and six, connected, the way on open, corridors carved to their width, barriers wall to wall, bridges as long as the chasm is wide, set pieces never cut by water, the same floor twice the same, the small places still 2 wide: 106 floors, 0 errors; live: grand contracts with four and six and quest dungeons of every kind at a grand place); `tools/police/straggle.mjs` gained a grand pass (29 contracts, nobody left behind); `tools/determinism.mjs` gained a grand contract with four and six; `tools/gradetest.mjs` `SITES=great`, `GRAND=0`; `tools/realopts.mjs` and `tools/questtest.mjs` carry `grand`. Shots: `node tools/grandshots126.cjs <dir> [port] [names]`. Floors that stay 2 wide are tile for tile and prop for prop what main built (checked on 105 floors); `tools/balance.mjs 6 60` is identical to main's (no grand place is reached in 60 days).
-- **Measures** (MON=1, 48 runs a grade, on a heavily loaded shared machine): main's baseline, four at every site: Grade III 38/48 (21.2 min), V 40/48 (35.6 min); four at the great places: Grade IV 41/48 (23.1 min), VI 42/48 (36.9 min); six at the great places: Grade IV 21/24 (49.2 min). The after-runs (`SITES=great` four and six, `SITES=all` four) were still running at hand-off; their output is in the session's scratchpad (`meas/after_*.txt`). `GRAND_AWAY` (.25 a step) is provisional until they land.
+- **The user's answers (4 Nov, "yes do it")**: the grandest (Grade VI and up) go a floor deeper for any Company (`sim/trip.js GRAND_FLOOR`; a quest's own dungeon stays as it is), and a grand clear earns a tenth more renown a grand step (`sim/guild.js GRAND_RENOWN`, beside the five-or-six step; the caps beyond still hold). "Contracts dragging is fine": nothing was trimmed for time.
+- **Measures** (MON=1 `tools/gradetest.mjs`, at level, the founders' four or the six with a cleric and a rogue; main against this build; Grade VI and VII grand dungeons have their extra floor):
+
+  | | main | iq-m5-126 | GRAND=0 |
+  |---|---|---|---|
+  | four, every site, III | 38/48, 21.2 min | 38/48, 21.2 min | |
+  | four, every site, V | 40/48, 35.6 min | 42/48, 37.2 min | |
+  | four, every site, VII | 45/48, 47.5 min | 42/48, 58.8 min | |
+  | four, great places, IV | 41/48, 23.1 min | 44/48, 26.3 min | 19/24, 20.9 min |
+  | four, great places, VI | 42/48, 36.9 min | 47/48, 57.9 min | 23/24, 39.4 min |
+  | four, great places, VII | 47/48, 49.2 min | 47/48, 68.5 min | 23/24, 46.8 min |
+  | six, great places, IV | 21/24, 49.2 min | 24/24, 59.2 min | |
+  | six, great places, VI | 22/24, 81.2 min | 23/24, 108.5 min | |
+  | six, great places, VII | 18/24, 83.9 min | 23/24, 125.3 min | |
+
+  A grand floor's time against GRAND=0: x1.26 at Grade IV, x1.26 at VI and x1.28 at VII (per floor), so `GRAND_AWAY` is [0, .26, .27] by step. Wins never fell: the grand places are won a little more often (more rooms and more finds on the way down, wider ways to fight in), four 92 to 98% and six 96 to 100%, the top of the band or a touch over it, where main's own four at the great places' Grade VII already stood at 98%. Contracts run longer by design: a grand Grade VII about 70 minutes for four and two hours for six.
+- **The long road** (`tools/roadlog.mjs 1000 500 4100`): day 500 rank C, 54 renown a day, the Company at level 42 (main 57 a day, level 43); day 1000 rank B, 99 a day, level 55 (main 107 a day, level 57). The longer grand contracts cost about a twentieth to a twelfth of the road's pace by day 1000, the grand renown giving some of it back. `tools/balance.mjs 6 60` is the same as main's (no grand place in 60 days).
