@@ -191,10 +191,11 @@ export function nightStep(run, heroes, A){
   const N = run.busy, C = run.qnpc && run.busy.bedOf[run.qnpc.id] != null ? run.qnpc : null;
   if (N.phase === 'go' || N.phase === 'settle'){ N.go += A.DT; let all = true;
     for (const h of heroes){ if (N.phase === 'settle' && h.asleep) continue; const b = bedOf(N, h), at = besideBed(N, b); if (!A.move(h, at[0], at[1], .35, N.phase === 'settle' ? .8 : 1)) all = false; }
-    if (C && !C.downed && C.st !== 'work'){ const b = bedOf(N, C), at = besideBed(N, b); if (Math.hypot(at[0] - C.x, at[1] - C.y) > .4){ A.moveE(C, at[0], at[1], A.speed*.9, .35); all = false; } }
+    if (C && N.phase === 'settle' && !C.downed && C.st !== 'work'){ const b = bedOf(N, C), at = besideBed(N, b); if (Math.hypot(at[0] - C.x, at[1] - C.y) > .4){ A.moveE(C, at[0], at[1], A.speed*.9, .35); all = false; } }
     if (N.phase === 'settle'){ if (all || N.go > 30){ N.phase = 'sleep'; settle(run, N, A); } return; }
     if (all || N.go > 40){ N.phase = 'pitch'; N.pt = 0; for (const h of heroes){ const b = bedOf(N, h); h.facing = ((b.cx - h.x) - (b.cy - h.y)) > 0 ? 1 : -1; } } return; }
   if (N.phase === 'pitch'){ N.pt += A.DT;
+    if (C && !C.downed && C.st !== 'work'){ const at = besideBed(N, bedOf(N, C)); if (Math.hypot(at[0] - C.x, at[1] - C.y) > .4) A.moveE(C, at[0], at[1], A.speed*.9, .35); }      // (the escort to its bed: questTick follows the party only while they walk)
     heroes.forEach((h, i) => { const b = bedOf(N, h), at = besideBed(N, b); if (Math.hypot(at[0] - h.x, at[1] - h.y) > .4){ A.move(h, at[0], at[1], .35, 1); return; } h.anim.work = i % 2 ? 'bandage' : 'light'; });
     if (N.pt > DCAMP.pitch*.35 && !N.lit){ N.lit = true; N.barred = N.bar.length > 0; supper(run, N, A, heroes); }
     if (N.pt >= DCAMP.pitch){ N.phase = 'sleep'; N.t = 0; settle(run, N, A);
