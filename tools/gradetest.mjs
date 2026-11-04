@@ -9,7 +9,7 @@
 import { newRun, step, PARTY_TUNE } from '../src/sim/run.js'; if (process.env.NOLEAP) globalThis.__NOLEAP = 1;
 import { directorRoster, championSpec, fixMonsters, siteBosses } from '../src/sim/monsters.js';
 import { SITES, GRADES } from '../src/sim/realm.js';
-import { visitWeather, bigOf } from '../src/sim/trip.js';      // BIG=auto grows the great places for a party of five or six as contracts do (iq-m5-093); BIG=1|2 forces it
+import { visitWeather, bigOf, isGreat, grandOf } from '../src/sim/trip.js';      // BIG=auto grows the great places for a party of five or six as contracts do (iq-m5-093); BIG=1|2 forces it
 import { placeWhere } from '../src/sim/puzzles.js';
 import { planLadder } from '../src/sim/ladder.js';      // NOLAD=1 plays without the unlock ladder (iq-m5-077)
 // BOSSF=3:.86,4:.9 tries other boss strengths by grade (GRADES[].bossF) without editing realm.js (iq-m5-060)
@@ -22,24 +22,25 @@ for (const kv of (process.env.BOSSF || '').split(',').filter(Boolean)){ const [a
 const NAMES4 = ['Brann', 'Wren', 'Odrin', 'Brynja'], LINE = !process.env.PARTY ? [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']]
   : process.env.PARTY === 'old' ? [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']] : process.env.PARTY.split(',').map((c, i) => [NAMES4[i] || 'Hero' + i, c]);
 for (const gr of grades){
-  const pool = SITES.filter(s => s.grade === gr && !s.dyn), G = GRADES[gr], one = pool[+(process.env.SITE || 1)] || pool[0];
+  const pool0 = SITES.filter(s => s.grade === gr && !s.dyn), great = pool0.filter(isGreat), pool = process.env.SITES === 'great' && great.length ? great : pool0, G = GRADES[gr], one = pool[+(process.env.SITE || 1)] || pool[0];      // SITES=great: only the great places (the grand dungeons, iq-m5-126)
   let won = 0, t = 0, w = 0, lv = 0, dead = 0, gold = 0, items = 0, kn = 0, kf = 0;
   for (let s = 1 + S0; s <= n + S0; s++){
-    const site0 = process.env.SITES === 'all' ? pool[s % pool.length] : one, site = process.env.FAM ? Object.assign({}, site0, {family: process.env.FAM}) : site0;      // FAM=troll: the site's master and main family forced to one family (iq-m5-081)
+    const site0 = process.env.SITES === 'all' || process.env.SITES === 'great' ? pool[s % pool.length] : one, site = process.env.FAM ? Object.assign({}, site0, {family: process.env.FAM}) : site0;      // FAM=troll: the site's master and main family forced to one family (iq-m5-081)
     const party = LINE.map(([name, cls]) => ({name, cls, lv: Math.max(1, site.level + gap)}));
     const big = process.env.BIG === 'auto' ? bigOf(site, party.length) : +(process.env.BIG || 0), NF = G.floors + (big >= 2 ? 1 : 0);
     const lts = Array.from({length: NF}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller');
     let monsters = null, bosses = null; if (process.env.MON){ bosses = siteBosses(site, lts.slice(0, NF - 1)); }
     if (process.env.MON){ const g = {contracts: s}; fixMonsters(g); const ros = directorRoster(g, site, s*31 + gr); monsters = {list: ros.list, champ: championSpec(g, ros)}; }
     const weather = process.env.WX ? (process.env.WX === 'site' ? visitWeather(null, site, s*7919 + gr) : {k: process.env.WX, strength: 1}) : null;
-    const run = newRun({seed: s*7919 + gr, level: site.level, grade: gr, floors: NF, big, finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ, ladder: process.env.MON && !process.env.NOLAD ? planLadder({grade: gr, floors: G.floors, seed: s*7919 + gr, site: site.id}) : null});
+    const run = newRun({seed: s*7919 + gr, level: site.level, grade: gr, floors: NF, big, grand: process.env.GRAND != null ? +process.env.GRAND : grandOf(site),      // the grand dungeons (iq-m5-126): GRAND=0 plays them as before
+      finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ, ladder: process.env.MON && !process.env.NOLAD ? planLadder({grade: gr, floors: G.floors, seed: s*7919 + gr, site: site.id}) : null});
     while (!run.result && run.t < 12000){ step(run);
       if (process.env.KITE) for (const h of run.heroes){ if (h.downed || h.dead || !['ranger', 'mage', 'warlock', 'bard'].includes(h.cls)) continue; const fo = run.foes.filter(f => f.alive && f.aware && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 8); if (!fo.length) continue;
         kf++; if (fo.some(f => !(f.k || {}).proj && Math.hypot(f.x - h.x, f.y - h.y) < 2)) kn++; } }
     if (!run.result) continue;
     if (run.result.won) won++; t += run.t; w += run.stats.xp; lv += run.stats.levels; dead += run.result.fallen.length; gold += run.result.gold; items += run.result.items.length;
   }
-  const site = process.env.SITES === 'all' ? {name: 'every site', level: '~'} : one;
+  const site = process.env.SITES === 'all' ? {name: 'every site', level: '~'} : process.env.SITES === 'great' ? {name: 'the great places', level: '~'} : one;
   if (process.env.KITE) console.log(`  the ranged within two paces of a melee foe: ${(100*kn/Math.max(1, kf)).toFixed(1)}% of fighting time`);
   console.log(`grade ${gr} (${site.name}, L${site.level}, ${G.floors} floors): won ${won}/${n}  ${(t/n/60).toFixed(1)} min  xp-weight ${(w/n).toFixed(0)}  levels/run ${(lv/n).toFixed(1)}  fallen ${dead}  gold ${(gold/n).toFixed(0)}  items ${(items/n).toFixed(1)}`);
 }

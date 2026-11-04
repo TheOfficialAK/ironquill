@@ -45,3 +45,13 @@ for (const gr of [4, 6, 7]){
   const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;
   console.log('ladder', gr, sig(a) === sig(b) ? 'same' : 'DIFFERENT', sig(a).slice(0, 50));
 }
+// and a grand dungeon (iq-m5-126): wide corridors, set pieces and the larger floors replay exactly, with four and with six
+import { grandOf, bigOf } from '../src/sim/trip.js';
+for (const six of [false, true]){
+  const site = QS.find(q => q.grade === 6 && !q.dyn && grandOf(q)), opts = realOpts(site, 7261, 3), big = six ? bigOf(site, 6) : 0;
+  const party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker'], ...(six ? [['Ash', 'cleric'], ['Tam', 'rogue']] : [])].map(([name, cls]) => ({name, cls, lv: site.level}));
+  const mk = () => newRun(Object.assign({}, opts, {seed: 7261, big, floors: opts.floors + (big >= 2 ? 1 : 0), party: party.map(p => Object.assign({}, p))}));
+  const a = mk(), b = mk(); for (let i = 0; i < 12000; i++){ step(a); step(b); }
+  const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;
+  console.log('grand', six ? 'six' : 'four', a.d.grand ? '' : '(not grand!)', sig(a) === sig(b) ? 'same' : 'DIFFERENT', sig(a).slice(0, 50));
+}

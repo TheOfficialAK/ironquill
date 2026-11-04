@@ -7,6 +7,7 @@ import { directorRoster, championSpec, fixMonsters, siteBosses } from '../src/si
 import { SITES, GRADES } from '../src/sim/realm.js';
 import { placeWhere } from '../src/sim/puzzles.js';
 import { lairBoss } from '../src/sim/questdungeons.js';
+import { grandOf } from '../src/sim/trip.js';      // the grand dungeons (iq-m5-126)
 const n = +(process.argv[2] || 8), grades = (process.argv[3] || '1,2,3,4,5,6,7,8').split(',').map(Number), kinds = (process.argv[4] || 'none,lair,rescue,escort,relic').split(',');
 const SPEC = {
   lair: {kind: 'lair', title: 'Test', boss: {name: 'The Toll-Taker', fam: 'undead', say: 'A coin for the king.'}},
@@ -21,7 +22,7 @@ export function questRun(site, kind, s, opts){
   if (quest && kind === 'lair'){ const sp = lairBoss(site, {src: 'test' + s, boss: quest.boss}); if (sp) bosses.final = sp; }
   const g = {contracts: s}; fixMonsters(g); const ros = directorRoster(g, kind === 'relic' ? Object.assign({}, site, {family: 'cultist'}) : site, s*31 + gr);
   return newRun(Object.assign({seed: s*7919 + gr, level: site.level, grade: gr, floors: G.floors, finalBoss: bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party,
-    monsters: {list: ros.list, champ: championSpec(g, ros)}, bosses, where: placeWhere(site), site: site.id, name: site.name, quest}, opts || {}));
+    monsters: {list: ros.list, champ: championSpec(g, ros)}, bosses, where: placeWhere(site), site: site.id, name: site.name, quest, grand: grandOf(site)}, opts || {}));      // (a great place is grand, iq-m5-126)
 }
 if (import.meta.url === 'file://' + process.argv[1]){
   for (const gr of grades){

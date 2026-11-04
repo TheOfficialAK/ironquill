@@ -1,4 +1,5 @@
-/* Seeded dungeon floors: rooms placed on a grid, joined by a spanning tree of 2-wide corridors plus a loop or two,
+/* Seeded dungeon floors: rooms placed on a grid, joined by a spanning tree of corridors (2 wide, wider in the big and
+   grand places: widthsOf, iq-m5-126) plus a loop or two,
    a gated vault on a leaf room with its key elsewhere, stairs in the farthest room (or a boss arena on the last floor),
    then props, wall dressing, traps and enemies by a difficulty budget. */
 import { rng, hashSeed } from './rng.js';
@@ -28,6 +29,59 @@ const DRESS_BY = {
   hall: [['f_bones', 1], ['f_web', 1], ['f_beam', 1]]
 };
 
+/* ---------------- grand dungeons and corridors that fit them (iq-m5-126; the user, 3 Nov: "dungeons can be as long as
+   they need to be to keep it interesting and worth watching. grand dungeons are extra large and long with very intricate
+   details and assets", and "larger dungeons also mean larger corridors right, not just more or longer. fitting to the
+   size"). A corridor's width follows the place: 2 in the small, early and cramped ones (barrows, towers, sewers, wrecks,
+   caves, dens, quarries, digs: the way they were built), the way on 3 in the big built places from Grade IV, and in the
+   grand ones (the great places, sim/trip.js grandOf) the way on a nave or a processional way 4 wide (5 in the grandest,
+   from Grade VI), the side passages 3; a mine's drifts stay 2 while its haulage way is 3 and its great gallery is a
+   cavern; a giant's hall is built a size up for its makers. Grand floors are larger, with more and bigger rooms, rooms of
+   other shapes (round, a cross, pillared, tiered), set pieces by the site's kind and country (a throne hall, an
+   ossuary, a library, a great forge, a flooded cistern, a cavern with a lake, a mine's great gallery), broad stairs and
+   processional ways with their columns. Test runs (no sprawl) and everything not grand keep their floors exactly. */
+export const GRAND = {
+  tight: new Set(['barrow', 'tower', 'sewer', 'wreck', 'cave', 'den', 'quarry', 'dig']),
+  map: 8, rooms: [0, 2, 3], grow: [0, 1, 2], sets: [0, 1, 2], time: [0, .25, .4],
+  // the set pieces each kind of place keeps (weights); the country leans them (a marsh floods, the ash forges, the peaks hollow)
+  sets_by: {crypt: {ossuary: 3, throne: 1, library: 1, cistern: 1}, abbey: {library: 3, ossuary: 2, cistern: 1}, temple: {cistern: 2, library: 1, throne: 1, lake: 1},
+    mine: {gallery: 3, forge: 2, lake: 1}, gate: {throne: 2, forge: 2, cistern: 1}, fort: {throne: 3, forge: 1, ossuary: 1}, vault: {cistern: 2, library: 1, throne: 1, ossuary: 1},
+    forge: {forge: 3, throne: 1, gallery: 1}, feyhall: {lake: 3, throne: 2, library: 1}, giant: {throne: 3, ossuary: 1, lake: 1}},
+  lean: {marsh: {cistern: 2}, fen: {cistern: 2}, ash: {forge: 2}, peaks: {lake: 1.5, gallery: 1.3}},
+  role: {throne: 'guard', ossuary: 'crypt', library: 'library', forge: 'armoury', cistern: 'shrine', lake: 'shrine', gallery: 'guard'}
+};
+/* the corridors' widths for a floor: {way (the way on, entrance to the stairs or the lair), side, loop, stair (the stairs'
+   breadth), grand} */
+export function widthsOf(o){
+  o = o || {}; const grand = o.sprawl ? (o.grand || 0) : 0, kind = (o.where && o.where.kind) || 'crypt', g = o.grade || 1;
+  if (!o.sprawl) return {way: 2, side: 2, loop: 2, stair: 2, grand: 0};
+  if (GRAND.tight.has(kind) && !grand) return {way: 2, side: 2, loop: 2, stair: 2, grand: 0};
+  if (!grand) return g >= 4 && kind !== 'mine' ? {way: 3, side: 2, loop: 2, stair: 2, grand: 0} : {way: 2, side: 2, loop: 2, stair: 2, grand: 0};
+  if (kind === 'mine') return {way: 3, side: 2, loop: 2, stair: 3, grand};      // the drifts narrow, the haulage way broader
+  const up = kind === 'giant' ? 1 : 0;      // a giant's hall is built a size up
+  return {way: 4 + (grand >= 2 ? 1 : 0) + up, side: 3 + up, loop: 3 + up, stair: 3 + (grand >= 2 ? 1 : 0), grand};
+}
+/* the set pieces a grand floor keeps, by the site's kind and country (seeded by the floor: sim stream) */
+function setsFor(o, n, r){ const kind = (o.where && o.where.kind) || 'crypt', base = GRAND.sets_by[kind] || {throne: 1, library: 1, ossuary: 1}, lean = GRAND.lean[(o.where && o.where.terrain) || ''] || {};
+  const out = []; for (let k = 0; k < n; k++){ const pool = Object.entries(base).filter(([s]) => !out.includes(s)).map(([s, w]) => [s, w*(lean[s] || 1)]); if (!pool.length) break; out.push(r.weighted(pool)); }
+  return out; }
+
+/* a grand floor's rooms beyond boxes (iq-m5-126): a great hall or a set piece round (its corners cut on the diagonal),
+   a cross, pillared (columns down its length, laid with the furniture) or tiered (its back rows raised); an ordinary
+   room may still lose a corner (an L) */
+function roomShapes(rooms, r, tiles, roomOf, W){
+  for (const rm of rooms){ if (rm.shape === 'arena' || rm.shape === 'cell' || rm.shape === 'gallery') continue;
+    const cut = (x, y) => { const i = y*W + x; if (roomOf[i] !== rm.id) return; tiles[i] = T.VOID; roomOf[i] = -1; (rm.notch = rm.notch || []).push([x, y]); };
+    const big = rm.w >= 9 && rm.h >= 9;
+    rm.form = big ? r.weighted([['round', rm.shape === 'set' ? 3 : 2], ['cross', 2], ['pillared', 2], ['tiered', 1], ['plain', 1]]) : rm.w >= 6 && rm.h >= 6 && r.chance(.35) ? 'L' : 'plain';
+    if (rm.form === 'round'){ const k = Math.max(2, Math.round(Math.min(rm.w, rm.h)*.3));
+      for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (Math.min(x - rm.x, rm.x + rm.w - 1 - x) + Math.min(y - rm.y, rm.y + rm.h - 1 - y) < k) cut(x, y); }
+    else if (rm.form === 'cross'){ const cw = Math.floor(rm.w/3), ch = Math.floor(rm.h/3);
+      for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const ex = x < rm.x + cw || x >= rm.x + rm.w - cw, ey = y < rm.y + ch || y >= rm.y + rm.h - ch; if (ex && ey) cut(x, y); } }
+    else if (rm.form === 'L'){ const cw = r.int(2, Math.floor(rm.w/2) - 1), ch = r.int(2, Math.floor(rm.h/2) - 1), q = r.int(0, 3), x0 = q & 1 ? rm.x + rm.w - cw : rm.x, y0 = q & 2 ? rm.y + rm.h - ch : rm.y;
+      for (let y = y0; y < y0 + ch; y++) for (let x = x0; x < x0 + cw; x++) cut(x, y); } }
+}
+
 export function generateFloor(seed, floor, opts){
   for (let attempt = 0; attempt < 40; attempt++){
     const d = buildFloor(seed, floor, opts || {}, attempt);
@@ -54,7 +108,8 @@ function connected(d){
 }
 function buildFloor(seed, floor, opts, attempt){
   const r = rng(hashSeed(seed, 'floor', floor, attempt));
-  const BG = opts.big || 0, W = 58 + floor*6 + BG*10, H = 58 + floor*6 + BG*10;      // (a Company of five or six in a great place: a larger floor, iq-m5-093)
+  const WD = widthsOf(opts), GR = WD.grand;      // corridors that fit the place, and a grand floor (iq-m5-126)
+  const BG = opts.big || 0, W = 58 + floor*6 + BG*10 + GR*GRAND.map, H = 58 + floor*6 + BG*10 + GR*GRAND.map;      // (a Company of five or six in a great place: a larger floor, iq-m5-093)
   const tiles = new Uint8Array(W*H), roomOf = new Int16Array(W*H).fill(-1);
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.VOID : tiles[y*W + x];
   const set = (x, y, v) => { if (x > 0 && y > 0 && x < W - 1 && y < H - 1) tiles[y*W + x] = v; };
@@ -62,29 +117,36 @@ function buildFloor(seed, floor, opts, attempt){
 
   // ---------------- rooms
   const rooms = [];
-  const want = r.int(12, 14) + floor*2 + BG*3;
+  const want = r.int(12, 14) + floor*2 + BG*3 + GRAND.rooms[GR];
+  const gap = GR ? Math.max(3, WD.side + 1) : 3;      // (wider corridors want the rooms a little further apart)
   const fits = (x, y, w, h) => { if (x < 3 || y < 3 || x + w > W - 3 || y + h > H - 3) return false;
-    for (const o of rooms) if (x < o.x + o.w + 3 && x + w + 3 > o.x && y < o.y + o.h + 3 && y + h + 3 > o.y) return false; return true; };
+    for (const o of rooms) if (x < o.x + o.w + gap && x + w + gap > o.x && y < o.y + o.h + gap && y + h + gap > o.y) return false; return true; };
+  let setRooms = GR ? GRAND.sets[GR] : 0;      // a grand floor's set pieces want its biggest rooms: laid first
   for (let tries = 0; rooms.length < want && tries < 4000; tries++){
-    const big = lastFloor && rooms.length === 0;
+    const big = lastFloor && rooms.length === 0, grandSet = GR && !big && setRooms > 0 && rooms.length > 0;      // (never room 0: the way in, or the lair on the last floor)
     // rooms the way a crypt is built: cramped cells and side chambers, ordinary rooms, long galleries, broad halls, and
     // now and then a great vaulted hall; the boss's arena is the largest room of all
-    const shape = big ? 'arena' : r.weighted([['cell', 18], ['room', 38], ['gallery', 14], ['broad', 16], ['great', 14]]);
+    const shape = big ? 'arena' : grandSet ? 'set' : r.weighted([['cell', 18], ['room', 38], ['gallery', 14], ['broad', 16], ['great', 14]]);
     let w, h;
     if (shape === 'arena'){ w = r.int(10, 12); h = r.int(10, 12); }
+    else if (shape === 'set'){ w = r.int(13, 16); h = r.int(11, 14); if (r.chance(.5)){ const t = w; w = h; h = t; } }      // a grand floor's set piece (iq-m5-126)
     else if (shape === 'cell'){ w = r.int(3, 4); h = r.int(3, 5); }
     else if (shape === 'room'){ w = r.int(5, 7); h = r.int(5, 7); }
     else if (shape === 'gallery'){ const L = r.int(9, 12), N = r.int(3, 4); if (r.chance(.5)){ w = L; h = N; } else { w = N; h = L; } }
     else if (shape === 'broad'){ const L = r.int(8, 10), N = r.int(5, 6); if (r.chance(.5)){ w = L; h = N; } else { w = N; h = L; } }
     else { w = r.int(9, 11); h = r.int(8, 10); }
     if (BG && (shape === 'room' || shape === 'broad' || shape === 'great' || shape === 'arena')){ w += BG; h += BG; }      // (bigger rooms for a bigger Company)
+    if (GR && (shape === 'room' || shape === 'broad' || shape === 'great' || shape === 'arena' || shape === 'gallery')){ w += GRAND.grow[GR]; h += GRAND.grow[GR]; }      // (and in a grand place, iq-m5-126)
     const x = r.int(3, W - 3 - w), y = r.int(3, H - 3 - h);
-    if (!fits(x, y, w, h)) continue;
+    if (!fits(x, y, w, h)){ if (grandSet && tries > 600) setRooms = 0; continue; }
+    if (grandSet) setRooms--;
     rooms.push({id: rooms.length, x, y, w, h, cx: x + w/2, cy: y + h/2, type: 'hall', links: [], shape});
   }
   for (const rm of rooms) for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ set(x, y, T.FLOOR); roomOf[y*W + x] = rm.id; }
   // not every room is a box: some ordinary rooms and broad halls lose a corner (an L), great halls get cut corners
-  for (const rm of rooms){ if (rm.shape === 'arena' || rm.shape === 'cell' || rm.shape === 'gallery') continue;
+  // (a grand floor's great halls and set pieces are round, a cross, pillared or tiered: roomShapes, iq-m5-126)
+  if (GR) roomShapes(rooms, r, tiles, roomOf, W);
+  else for (const rm of rooms){ if (rm.shape === 'arena' || rm.shape === 'cell' || rm.shape === 'gallery') continue;
     const corner = (cx, cy, cw, ch) => { rm.notch = rm.notch || []; for (let y = cy; y < cy + ch; y++) for (let x = cx; x < cx + cw; x++){ tiles[y*W + x] = T.VOID; roomOf[y*W + x] = -1; rm.notch.push([x, y]); } };
     if (rm.shape === 'great' && r.chance(.6)){ for (const [cx, cy] of [[rm.x, rm.y], [rm.x + rm.w - 2, rm.y], [rm.x, rm.y + rm.h - 2], [rm.x + rm.w - 2, rm.y + rm.h - 2]]) corner(cx, cy, 2, 2); }
     else if (rm.w >= 6 && rm.h >= 6 && r.chance(.35)){ const cw = r.int(2, Math.floor(rm.w/2) - 1), ch = r.int(2, Math.floor(rm.h/2) - 1), q = r.int(0, 3);
@@ -108,7 +170,7 @@ function buildFloor(seed, floor, opts, attempt){
   const dE = bfs(entrance);
   let exit = lastFloor ? 0 : dE.indexOf(Math.max(...dE));
   // vault: a leaf that is neither entrance nor exit
-  const leaves = rooms.filter(rm => rm.links.length === 1 && rm.id !== entrance && rm.id !== exit);
+  const leaves = rooms.filter(rm => rm.links.length === 1 && rm.id !== entrance && rm.id !== exit && !(GR && rm.shape === 'set'));      // (a grand floor's set piece is never the vault)
   const vault = leaves.length ? r.pick(leaves).id : -1;
   if (vault >= 0) for (const [x, y] of rooms[vault].notch || []){ tiles[y*W + x] = T.FLOOR; roomOf[y*W + x] = vault; }      // the vault stays a whole room, so its gate is the only way in
   // a loop or two between non-vault rooms; a sprawling floor (iq-m5-057) branches and loops more: three tries, a little
@@ -122,18 +184,22 @@ function buildFloor(seed, floor, opts, attempt){
   if (SPR && (opts.grade || 1) > 2 && edges.length === nTree){ let best = null;
     for (const a of rooms) for (const b of rooms) if (a.id < b.id && a.id !== vault && b.id !== vault && !a.links.includes(b.id) && (!best || dist(a, b) < best[2])) best = [a, b, dist(a, b)];
     if (best){ edges.push([best[0].id, best[1].id]); best[0].links.push(best[1].id); best[1].links.push(best[0].id); } }
-  // carve corridors 2 wide, L-shaped
+  // carve corridors L-shaped, as wide as the place wants (widthsOf: 2 in the small ones, the way on wider in the big and
+  // grand ones; iq-m5-126). The way on is the tree's path from the entrance to the stairs or the lair.
   // (each corridor keeps the cells it carved, for the sprawl's puzzles and side wings: sim/sprawl.js)
-  const carve = (x0, y0, x1, y1) => {
+  const wayE = new Set(); { const prev = new Map([[entrance, -1]]), q = [entrance];
+    while (q.length){ const c = q.shift(); for (let e = 0; e < nTree; e++){ const [a, b] = edges[e]; const o = a === c ? b : b === c ? a : -1; if (o >= 0 && !prev.has(o)){ prev.set(o, e); q.push(o); } } }
+    for (let c = exit; prev.has(c) && prev.get(c) >= 0; ){ const e = prev.get(c); wayE.add(e); c = edges[e][0] === c ? edges[e][1] : edges[e][0]; } }
+  const carve = (x0, y0, x1, y1, cw) => {
     const hFirst = r.chance(.5), got = [];
     const line = (ax, ay, bx, by) => { const dx = Math.sign(bx - ax), dy = Math.sign(by - ay); let x = ax, y = ay;
-      for (;;){ for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) if (at(x + i, y + j) === T.VOID){ set(x + i, y + j, T.FLOOR); got.push((y + j)*W + x + i); } if (x === bx && y === by) break; x += dx; y += dy; } };
+      for (;;){ for (let i = 0; i < cw; i++) for (let j = 0; j < cw; j++) if (at(x + i, y + j) === T.VOID){ set(x + i, y + j, T.FLOOR); got.push((y + j)*W + x + i); } if (x === bx && y === by) break; x += dx; y += dy; } };
     if (hFirst){ line(x0, y0, x1, y0); line(x1, y0, x1, y1); } else { line(x0, y0, x0, y1); line(x0, y1, x1, y1); }
     return got;
   };
   const edgeList = [];
-  for (let e = 0; e < edges.length; e++){ const [a, b] = edges[e], A = rooms[a], B = rooms[b];
-    edgeList.push({a, b, loop: e >= nTree, cells: carve(Math.floor(A.cx) - 1, Math.floor(A.cy) - 1, Math.floor(B.cx) - 1, Math.floor(B.cy) - 1)}); }
+  for (let e = 0; e < edges.length; e++){ const [a, b] = edges[e], A = rooms[a], B = rooms[b], cw = e >= nTree ? WD.loop : wayE.has(e) ? WD.way : WD.side, o = cw >> 1;
+    edgeList.push({a, b, loop: e >= nTree, way: wayE.has(e), w: cw, cells: carve(Math.floor(A.cx) - o, Math.floor(A.cy) - o, Math.floor(B.cx) - o, Math.floor(B.cy) - o, cw)}); }
 
   // ---------------- the vault's gate: every way into the vault becomes a gate cell
   const gates = [];
@@ -160,10 +226,15 @@ function buildFloor(seed, floor, opts, attempt){
   const roleOrder = ['shrine', 'armoury', 'crypt', 'guard', 'guard', 'crypt', 'library', 'guard'], roles = free.map((rm, i) => roleOrder[i % roleOrder.length]);
   const roomy = q => q === 'crypt' || q === 'guard' ? 1 : 0;
   roles.sort((a, b) => roomy(b) - roomy(a)); free.slice().sort((a, b) => b.w*b.h - a.w*a.h).forEach((rm, i) => rm.type = roles[i]);
+  // a grand floor's set pieces take its biggest halls, each with the use it stands for (iq-m5-126)
+  if (GR){ const pool = rooms.filter(rm => !['entrance', 'stairs', 'boss', 'vault', 'key'].includes(rm.type) && rm.w >= 9 && rm.h >= 8).sort((a, b) => b.w*b.h - a.w*a.h || a.id - b.id);
+    setsFor(opts, GRAND.sets[GR], r).forEach((k, i) => { const rm = pool[i]; if (rm){ rm.set = k; rm.type = GRAND.role[k]; } }); }
 
   // stairs down
   let stairs = null;
-  if (!lastFloor){ const s = rooms[exit]; const sx = Math.floor(s.cx) - 1, sy = Math.floor(s.cy) - 1; set(sx, sy, T.STAIRS); set(sx + 1, sy, T.STAIRS); stairs = [sx + .5, sy + .5]; }
+  // (broad stairs in the grand places, iq-m5-126: as broad as the room allows)
+  const SW = Math.max(2, Math.min(WD.stair, rooms[exit].w - 1));
+  if (!lastFloor){ const s = rooms[exit]; const sx = Math.floor(s.cx) - (SW >> 1), sy = Math.floor(s.cy) - 1; for (let k = 0; k < SW; k++) set(sx + k, sy, T.STAIRS); stairs = [sx + .5, sy + .5]; }
 
   // ---------------- furnishing: each room type gets its own furniture, wall dressing and floor wear
   const props = [], deco = [], decals = [], traps = [], foes = [], loot = [];
@@ -215,14 +286,111 @@ function buildFloor(seed, floor, opts, attempt){
   const scatter = (rm, types, frac) => { for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++)
     if (at(x, y) === T.FLOOR && !occupied.has(key(x, y)) && r.chance(frac)) decals.push({c: x, r: y, type: r.weighted(types)}); };
 
+  /* ---------------- a grand floor's set pieces and halls (iq-m5-126): dense, varied dressing by the room's purpose, through
+     the World Builder's placer (every solid piece checked to keep the room walkable and never pinch a gap), water where
+     the room stays whole round it */
+  const elev = GR ? new Uint8Array(W*H) : null;
+  const whole = (rm, doors) => { const st = doors.find(([x, y]) => at(x, y) === T.FLOOR && !solid.has(key(x, y))); if (!st) return false;      // one door reaches every floor cell (water never cuts a room in two)
+    const seen = new Set([key(st[0], st[1])]), q = [st];
+    while (q.length){ const [x, y] = q.pop(); for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = x + dx, ny = y + dy, k = key(nx, ny); if (!inRoom(rm, nx, ny) || seen.has(k) || solid.has(k) || (at(nx, ny) !== T.FLOOR && at(nx, ny) !== T.STAIRS)) continue; seen.add(k); q.push([nx, ny]); } }
+    for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if ((at(x, y) === T.FLOOR || at(x, y) === T.STAIRS) && !solid.has(key(x, y)) && !seen.has(key(x, y))) return false;
+    return doors.every(([x, y]) => at(x, y) !== T.FLOOR || seen.has(key(x, y))); };
+  const flood = (rm, doors, cells) => { const done = [];
+    for (const [x, y] of cells){ const k = key(x, y); if (!inRoom(rm, x, y) || at(x, y) !== T.FLOOR || reserved.has(k) || occupied.has(k)) continue;
+      if ([[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) => !inRoom(rm, x + dx, y + dy))) continue;      // never against a doorway's ring
+      set(x, y, T.WATER); done.push([x, y]); }
+    if (done.length && !whole(rm, doors)){ for (const [x, y] of done) set(x, y, T.FLOOR); return []; }
+    return done; };
+  const colonnade = (rm, doors, step) => { const along = rm.w >= rm.h, L = along ? rm.w : rm.h, M = along ? rm.h : rm.w; if (L < 8 || M < 7) return 0; let n = 0;
+    for (const off of [2, M - 3]) for (let a = 2; a <= L - 3; a += step || 3){ const x = along ? rm.x + a : rm.x + off, y = along ? rm.y + off : rm.y + a; if (tryPut(rm, doors, 'ipillar', x, y)) n++; }
+    return n; };
+  const hang = (rm, types, density) => wall(rm, types, density, density*.8);
+  const runner = (x0, y0, x1, y1, along) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (at(x, y) === T.FLOOR) decals.push({c: x, r: y, type: along ? 'd_runner_u' : 'd_runner'}); };
+  function setPiece(rm, doors){
+    const cx = Math.floor(rm.cx), cy = Math.floor(rm.cy), N = rm.y, Wc = rm.x, E = rm.x + rm.w - 1, S2 = rm.y + rm.h - 1, corners = [[Wc, N], [E, N], [Wc, S2], [E, S2]];
+    switch (rm.set){
+      case 'throne': {      // the old lord's hall: the throne on a dais at its head, a runner up to it, columns down its length, braziers and the house's banners
+        if (elev) for (let y = N; y <= N + 1; y++) for (let x = cx - 2; x <= cx + 2; x++) if (inRoom(rm, x, y) && at(x, y) === T.FLOOR) elev[y*W + x] = 1;
+        tryPut(rm, doors, 'f_throne', cx, N) || putAny(rm, doors, 'f_throne', 1);
+        tryPut(rm, doors, 'statue', cx - 2, N); tryPut(rm, doors, 'statue', cx + 2, N);
+        tryPut(rm, doors, 'brazier', cx - 3, N + 2); tryPut(rm, doors, 'brazier', cx + 3, N + 2);
+        runner(cx, N + 2, cx, S2, false);
+        colonnade(rm, doors);
+        for (const [x, y] of [[Wc, S2], [E, S2]]) if (r.chance(.6)) tryPut(rm, doors, r.chance(.5) ? 'f_banner_torn' : 'f_rack_rust', x, y);
+        hang(rm, [['itapestry', 3], ['ibanner', 3], ['itorch', 2], ['iswords', 1]], .6);
+        scatter(rm, [['d_crack', 3], ['d_rubble', 2], ['d_stain', 1]], .08); break; }
+      case 'ossuary': {      // the bone-house: the dead stacked in the walls, coffins in rows, the charnel heaps in the corners
+        for (let y = N + 2; y <= S2 - 2; y += 3) for (let x = Wc + 2; x <= E - 2; x += 2) if (r.chance(.75)) tryPut(rm, doors, r.chance(.6) ? 'f_sarc' : 'f_coffin', x, y);
+        for (const [x, y] of corners) if (r.chance(.8)) tryPut(rm, doors, 'f_bonepile', x, y);
+        for (let k = 0; k < 2; k++) putAny(rm, doors, 'f_skulls', 1);
+        for (let k = 0; k < 3; k++) putAny(rm, doors, 'f_bones', 0);
+        for (const [x, y] of [[cx - 1, N], [cx + 1, S2]]) tryPut(rm, doors, 'f_candelabra', x, y);
+        hang(rm, [['niche', 5], ['web', 1], ['itorch', 1], ['icross', 1]], .8);
+        scatter(rm, [['d_bones', 4], ['d_crack', 2], ['d_stain', 1], ['d_moss', 1]], .26); break; }
+      case 'library': {      // the old house's books: cases round the walls and free-standing stacks with aisles, readers' desks
+        for (let x = Wc; x <= E; x++) if (r.chance(.85)) tryPut(rm, doors, 'f_bookcase_l', x, N);
+        for (let y = N + 1; y <= S2; y++) if (r.chance(.7)) tryPut(rm, doors, 'f_bookcase_r', Wc, y);
+        for (let y = N + 3; y <= S2 - 2; y += 3) for (let x = Wc + 2; x <= E - 2; x++) if (Math.abs(x - cx) > 1 && r.chance(.8)) tryPut(rm, doors, 'f_bookcase_l', x, y);
+        for (let k = 0; k < 2; k++){ const p = putAny(rm, doors, 'f_desk', 1); if (p) tryPut(rm, doors, 'f_stool', Math.floor(p.x) + 1, Math.floor(p.y)); }
+        putAny(rm, doors, 'f_lectern', 1); putAny(rm, doors, 'f_lectern', 1); putAny(rm, doors, 'f_globe', 1); if (r.chance(.6)) putAny(rm, doors, 'f_maptable', 1);
+        tryPut(rm, doors, 'f_candelabra', E, S2) || putAny(rm, doors, 'f_candelabra', 0); putAny(rm, doors, 'f_candelabra', 1);
+        runner(cx - 1, N + 1, cx, S2, false);
+        hang(rm, [['ishelf', 3], ['itorch', 2], ['web', 1]], .5);
+        scatter(rm, [['d_papers', 4], ['d_crack', 1]], .18); break; }
+      case 'forge': {      // the great forge: hearths at its head, anvils before them, a quench tub, ore and coal, the smiths' racks
+        tryPut(rm, doors, 'iforge', cx - 1, N) || putAny(rm, doors, 'iforge', 0); tryPut(rm, doors, 'iforge', cx + 2, N);
+        for (const x of [cx - 1, cx + 2]) tryPut(rm, doors, 'ianvil', x, N + 2) || putAny(rm, doors, 'ianvil', 1);
+        putAny(rm, doors, 'itable0', 1); if (r.chance(.6)) putAny(rm, doors, 'itable1', 1);      // the smiths' benches
+        tryPut(rm, doors, 'f_quench', cx + 4, N + 1) || putAny(rm, doors, 'f_quench', 1);
+        for (const [x, y] of [[Wc, S2], [E, S2]]) tryPut(rm, doors, 'f_orepile', x, y) || putAny(rm, doors, 'f_orepile', 0);
+        tryPut(rm, doors, 'f_kegs', Wc, N) || putAny(rm, doors, 'f_barrels', 0); putAny(rm, doors, 'icrate', 0); putAny(rm, doors, 'f_sacks', 0);
+        for (let y = N + 2; y <= S2 - 1; y += 2) if (r.chance(.6)) tryPut(rm, doors, 'f_rack', Wc, y);
+        putAny(rm, doors, 'brazier', 1);
+        hang(rm, [['chains', 2], ['iswords', 2], ['itorch', 2], ['irack', 1]], .55);
+        scatter(rm, [['d_ash', 4], ['d_rubble', 2], ['d_crack', 1]], .2); break; }
+      case 'cistern': {      // a flooded cistern: dark water between a walk round the walls and a causeway across, columns standing in it
+        const m = 2, cells = [];
+        for (let y = N + m; y <= S2 - m; y++) for (let x = Wc + m; x <= E - m; x++) if (Math.abs(x + .5 - rm.cx) > 1.1 && Math.abs(y + .5 - rm.cy) > 1.1) cells.push([x, y]);
+        const wet = flood(rm, doors, cells);
+        for (const [x, y] of wet) if ((x - Wc) % 3 === 0 && (y - N) % 3 === 0) PL.put('ipillar', x, y, 0, {water: true, why: 'centrepiece'});
+        for (const [x, y] of corners) if (r.chance(.7)) tryPut(rm, doors, 'f_brazier_stone', x, y);
+        for (const [x, y] of [[Math.floor(rm.cx) - 2, N + 1], [Math.floor(rm.cx) + 2, S2 - 1]]) tryPut(rm, doors, 'statue', x, y);      // a figure keeping the water
+        putAny(rm, doors, 'f_urn', 0); putAny(rm, doors, 'f_rubble', 0);
+        hang(rm, [['niche', 2], ['itorch', 2], ['chains', 1]], .45);
+        scatter(rm, [['d_moss', 3], ['d_puddle', 3], ['d_crack', 1]], .2); break; }
+      case 'lake': {      // a cavern with a still lake, a shore of stone round it, stalagmites, a skiff drawn up
+        const rx = rm.w/2 - 2.4, ry = rm.h/2 - 2.4, cells = [];
+        for (let y = N; y <= S2; y++) for (let x = Wc; x <= E; x++){ const ux = (x + .5 - rm.cx)/rx, uy = (y + .5 - rm.cy)/ry, wob = .16*Math.sin(x*1.7 + y*.9 + floor) + .1*Math.cos(y*2.3 - x*.7); if (ux*ux + uy*uy < 1 + wob) cells.push([x, y]); }
+        let wet = flood(rm, doors, cells);
+        if (!wet.length) wet = flood(rm, doors, cells.filter(([x, y]) => Math.hypot((x + .5 - rm.cx)/rx, (y + .5 - rm.cy)/ry) < .7));
+        if (wet.length > 6){ const [bx, by] = wet[Math.floor(wet.length/2)]; PL.put('f_boat', bx, by, 0, {water: true, why: 'centrepiece'}); }
+        for (let k = 0; k < 4; k++) putAny(rm, doors, 'f_stalag', 0);
+        for (let k = 0; k < 2; k++) putAny(rm, doors, 'f_rubble', 0);
+        hang(rm, [['web', 2], ['niche', 1], ['itorch', 1]], .35);
+        scatter(rm, [['d_moss', 3], ['d_puddle', 2], ['d_rubble', 1]], .2); break; }
+      case 'gallery': {      // a mine's great gallery: rails across it, ore carts, timber props, ore heaps and the miners' stores
+        const along = rm.w >= rm.h;
+        if (along) runRails(cy, Wc, E, true); else runRails(cx, N, S2, false);
+        if (along){ tryPut(rm, doors, 'f_orecart', Wc + 1, cy); tryPut(rm, doors, 'f_orecart', E - 2, cy); } else { tryPut(rm, doors, 'f_orecart', cx, N + 1); tryPut(rm, doors, 'f_orecart', cx, S2 - 2); }
+        for (const [x, y] of corners) if (r.chance(.75)) tryPut(rm, doors, r.chance(.5) ? 'f_orepile' : 'f_beam', x, y);
+        colonnade(rm, doors, 4);
+        for (let k = 0; k < 2; k++) putAny(rm, doors, 'f_stalag', 1);
+        putAny(rm, doors, 'f_sacks', 0); putAny(rm, doors, 'icrate', 0); putAny(rm, doors, 'f_barrels', 0); putAny(rm, doors, 'brazier', 1);
+        hang(rm, [['itorch', 3], ['chains', 1], ['web', 1]], .45);
+        scatter(rm, [['d_rubble', 3], ['d_crack', 2], ['d_ash', 1]], .16); break; }
+    }
+  }
+  const runRails = (fixed, a0, a1, alongX) => { for (let a = a0; a <= a1; a++){ const x = alongX ? a : fixed, y = alongX ? fixed : a; if (at(x, y) === T.FLOOR) decals.push({c: x, r: y, type: alongX ? 'd_rails_u' : 'd_rails_v'}); } };
+
   for (const rm of rooms){
     const doors = doorsOf(rm);
     for (const [x, y] of doors){ reserved.add(key(x, y)); for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) if (inRoom(rm, x + dx, y + dy)) reserved.add(key(x + dx, y + dy)); }
-    if (stairs && rm.id === exit){ const [sx, sy] = [Math.floor(stairs[0]), Math.floor(stairs[1])]; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 2; dx++) reserved.add(key(sx + dx, sy + dy)); }
+    if (stairs && rm.id === exit){ const [sx, sy] = [Math.floor(stairs[0]), Math.floor(stairs[1])]; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= SW; dx++) reserved.add(key(sx + dx, sy + dy)); }
     const cx = Math.floor(rm.cx), cy = Math.floor(rm.cy), N = rm.y, Wc = rm.x, E = rm.x + rm.w - 1, S2 = rm.y + rm.h - 1;
     if (rm.type === 'entrance') for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 1; dx++) reserved.add(key(cx + dx, cy + dy));   // where the party arrives
     const corners = [[Wc, N], [E, N], [Wc, S2], [E, S2]];
-    switch (rm.type){
+    if (rm.set) setPiece(rm, doors);      // a grand floor's set piece (iq-m5-126)
+    else switch (rm.type){
       case 'entrance':
         tryPut(rm, doors, 'brazier', Wc, N) || putAny(rm, doors, 'brazier', 0);
         putAny(rm, doors, 'f_sacks', 0); putAny(rm, doors, 'f_rubble_heap', 0);
@@ -301,7 +469,10 @@ function buildFloor(seed, floor, opts, attempt){
         scatter(rm, [['d_stain', 3], ['d_bones', 3], ['d_crack', 2]], .2); break;
     }
     // pillars in big halls
-    if (rm.w >= 7 && rm.h >= 6 && ['armoury', 'guard', 'boss', 'entrance', 'stairs'].includes(rm.type)) for (const [px, py] of [[Wc + 1, N + 1], [E - 1, N + 1], [Wc + 1, S2 - 1], [E - 1, S2 - 1]]) if (r.chance(.6)) tryPut(rm, doors, 'ipillar', px, py);
+    if (!rm.set && rm.w >= 7 && rm.h >= 6 && ['armoury', 'guard', 'boss', 'entrance', 'stairs'].includes(rm.type)) for (const [px, py] of [[Wc + 1, N + 1], [E - 1, N + 1], [Wc + 1, S2 - 1], [E - 1, S2 - 1]]) if (r.chance(.6)) tryPut(rm, doors, 'ipillar', px, py);
+    // a grand floor's pillared hall: two rows of columns down its length; a tiered hall: its back rows raised (iq-m5-126)
+    if (GR && !rm.set && rm.form === 'pillared') colonnade(rm, doors);
+    if (elev && !rm.set && rm.form === 'tiered' && rm.type !== 'boss') for (let y = N; y < N + 2; y++) for (let x = Wc; x <= E; x++) if (at(x, y) === T.FLOOR && roomOf[y*W + x] === rm.id) elev[y*W + x] = 1;
   }
   // corridors: a little wear and the odd cobweb
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++){
@@ -309,8 +480,21 @@ function buildFloor(seed, floor, opts, attempt){
     if (r.chance(.07)) decals.push({c: x, r: y, type: r.weighted([['d_crack', 3], ['d_moss', 2], ['d_puddle', 1], ['d_bones', 1], ['d_stain', 1]])});
     if (at(x, y - 1) === T.VOID && r.chance(.04) && !deco.some(q => Math.abs(q.c - x) + Math.abs(q.r - (y - 1)) < 4)) deco.push({c: x, r: y - 1, face: 'L', type: r.pick(['web_l', 'chains_l', 'itorch'])});      // spaced from any other piece
   }
-  // traps in corridor cells
-  const corridor = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (tiles[y*W + x] === T.FLOOR && roomOf[y*W + x] < 0) corridor.push([x, y]);
+  // a grand floor's naves and processional ways (iq-m5-126): torches, banners and tapestries along both walls, and in the
+  // broadest columns against the walls every few paces and braziers between them (their own stream: grand floors only)
+  if (GR){ const nr = rng(hashSeed(seed, floor, attempt, 'nave'));
+    for (const e of edgeList){ if (e.w < 4) continue; const S = new Set(e.cells);
+      for (const [face, dx, dy] of [['L', 0, -1], ['R', -1, 0]]){      // the walls the eye sees: their runs, in order
+        const slots = e.cells.filter(i => roomOf[i] < 0 && at((i % W) + dx, ((i / W) | 0) + dy) === T.VOID).map(i => [(i % W) + dx, ((i / W) | 0) + dy]).sort((a, b) => face === 'L' ? a[1] - b[1] || a[0] - b[0] : a[0] - b[0] || a[1] - b[1]);
+        let run = []; const flush = () => { if (run.length >= 3) PL.wallDeco(run.filter(([x, y]) => !deco.some(q => q.c === x && q.r === y)), face, [['itorch', 3], ['ibanner', 2], ['itapestry', 2], ['chains', 1]], .4, nr); run = []; };
+        for (const c of slots){ const l = run[run.length - 1]; if (l && (face === 'L' ? !(c[1] === l[1] && c[0] === l[0] + 1) : !(c[0] === l[0] && c[1] === l[1] + 1))) flush(); run.push(c); } flush(); }
+      if (e.w >= 5) for (const i of e.cells){ const x = i % W, y = (i / W) | 0; if (roomOf[i] >= 0 || occupied.has(i)) continue;
+        const hz = at(x - 1, y) === T.FLOOR && at(x + 1, y) === T.FLOOR && (at(x, y - 1) === T.VOID || at(x, y + 1) === T.VOID), vt = at(x, y - 1) === T.FLOOR && at(x, y + 1) === T.FLOOR && (at(x - 1, y) === T.VOID || at(x + 1, y) === T.VOID);
+        if (!(hz && x % 4 === 0 || vt && y % 4 === 0) || !S.has(i)) continue;
+        const kind = (hz ? x : y) % 8 === 0 && nr.chance(.5) ? 'f_brazier_stone' : 'ipillar';
+        const p = PL.put(kind, x, y, 0, {why: 'loose'}); if (p && pinches(x, y)) PL.undo(p); } } }
+  // traps in corridor cells (never under what stands there)
+  const corridor = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (tiles[y*W + x] === T.FLOOR && roomOf[y*W + x] < 0 && !(GR && occ[y*W + x])) corridor.push([x, y]);
   r.shuffle(corridor);
   for (let k = 0; k < Math.min(corridor.length, 2 + floor); k++){ const [x, y] = corridor[k]; traps.push({type: 'spikes', x: x + .5, y: y + .5, seen: false, sprung: 0}); }
 
@@ -352,8 +536,8 @@ function buildFloor(seed, floor, opts, attempt){
   const done = () => { const block = new Uint8Array(W*H);
     for (const p of props) if (p.solid) block[Math.floor(p.y)*W + Math.floor(p.x)] = 1;
     props.forEach((p, i) => p.id = i);
-    return { seed, floor, W, H, tiles, roomOf, block, rooms, entrance, exit, vault, gates, stairs, props, deco, decals, traps, foes, loot, lastFloor, edges: edgeList,
-      start: [rooms[entrance].cx, rooms[entrance].cy] }; };
+    return Object.assign({ seed, floor, W, H, tiles, roomOf, block, rooms, entrance, exit, vault, gates, stairs, props, deco, decals, traps, foes, loot, lastFloor, edges: edgeList,
+      start: [rooms[entrance].cx, rooms[entrance].cy] }, GR ? {grand: GR, elev, widths: WD, stairsW: SW} : WD.way > 2 ? {widths: WD} : {}); };
   /* ---------------- dressing: bones, webs, a broken column, a cage, candles heaped on a drum... laid last, from its own
      random stream, so the layout, the foes, the traps and the loot are exactly what they were without it. Solid pieces
      stand only against a back wall, clear of doors, foes and other furniture, and only where the room stays walkable;
