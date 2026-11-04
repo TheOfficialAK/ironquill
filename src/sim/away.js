@@ -7,11 +7,12 @@ import { seats } from './classes.js';
 import { qdSummary } from './questdungeons.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, gearScore, starterKit, SLOTS, canUse, score, slotFor } from './items.js';
-import { powerAt, levelFactor, capRarity, GRADES, SPRAWL_BOSS, XPW, xpUnit, xpShare, xpNeed, MAX_LV } from './realm.js';
+import { powerAt, levelFactor, capRarity, GRADES, SPRAWL_BOSS, GRAND_BOSS, XPW, xpUnit, xpShare, xpNeed, MAX_LV } from './realm.js';
 import { PERKS, pickPerk, traitsOf } from './people.js';
 import { summaryMonsters } from './monsters.js';
 import { rollGem } from './forge.js';
 import { MEET_AWAY } from './meet.js';
+import { nightsIn, nightLen, DCAMP } from './dungeoncamp.js';
 
 /* each boss's moves, for reading what the party has learned of it */
 export const MOVES = {gravecaller: ['bolt', 'adds', 'hands'], sentinel: ['sweep', 'charge', 'brand', 'bulwark', 'stomp'], warden: ['slam', 'prison', 'ward', 'rot']};
@@ -59,6 +60,10 @@ export const BIG_AWAY = .2;
    (MON=1 SITES=great tools/gradetest.mjs, four: a floor's time x1.26 at Grade IV, x1.26 at VI and x1.28 at VII; the
    grandest's extra floor is in opts.floors) */
 export const GRAND_AWAY = [0, .26, .27];
+/* nights inside a long dungeon (iq-m5-130, sim/dungeoncamp.js): a contract's waking hours hold this many, each a night's
+   rest long; grace and span as real contracts measure them (tools/nightcamp130.mjs: the camp is made a little after a
+   day's waking hours, and a party within sight of the end presses on); a night's mood as the nights average */
+export const NIGHT_AWAY = {grace: 0, span: 1.03, mood: .01};
 /* the guardians on a sprawling contract are a little lighter (SPRAWL_BOSS, sim/realm.js), and a site's own master sets the
    strength of every guardian in its halls (run.bossF): the summary model reads both on every floor (iq-m5-060) */
 
@@ -121,7 +126,7 @@ export function resolveContract(gs, opts, seed, know){
     // the guardian of the floor: a lieutenant, or the final boss
     met.push(kit);
     const BF = opts.bosses && opts.bosses.final && opts.bosses.final.kind === opts.finalBoss ? opts.bosses.final : null;      // the site's own master (sim/monsters.js), at its measured strength: it sets every guardian's in its halls, as in a real run
-    const pWin = Math.min(.99, bossOdds(party, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1), opts.floors)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1));      // a boss that saw them off before is ready for them
+    const pWin = Math.min(.99, bossOdds(party, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1)*(GRAND_BOSS[opts.grand || 0] || 1), opts.floors)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1));      // a boss that saw them off before is ready for them
     // the lair door of a Deathmark battle: the Steward weighs the odds against the Charter's bar (round 3, 28 Oct)
     if (last && opts.deathmark){ const call = doorCall(Math.min(.99, pWin*(sv ? SURVEY_AWAY.door : 1)), opts.temperament, rng(hashSeed(seed, 'door')));      // (as sim/run.js: a surveyed lair is read surer)
       if (call.back){ doorBack = true; learn(party, know, kit, .5); t += CAL.floorSpan*.2; break; } }
@@ -154,11 +159,13 @@ export function resolveContract(gs, opts, seed, know){
   if (fellBack){ gold = Math.round(gold*.8); const lose = Math.floor(items.length*.25); for (let i = 0; i < lose; i++) items.splice(Math.floor(r()*items.length), 1); }
   if (opts.meet) gold = Math.round(gold*MEET_AWAY.gold);      // others working the same halls take their share of what lies about (the expected effect of a played contract's, sim/meet.js, iq-m5-110)
   const floorsDone = Math.min(opts.floors, floor + 1);
+  // the nights they made camp inside (sim/dungeoncamp.js): the hours of rest are part of the contract, as when watched
+  const nights = opts.level ? nightsIn(t, NIGHT_AWAY) : 0; if (nights){ t += nights*nightLen(); for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + nights*NIGHT_AWAY.mood)); }
   for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + (won ? .35 : -.3)));
   const result = {won, floors: floorsDone, slain, gold, items: items.slice(), upgrades: 0, time: Math.max(60, t),
     fallen: party.filter(h => h.dead).map(h => h.name), injured: party.filter(h => h.downed && !h.dead).map(h => h.name), grave: party.filter(h => h.grave).map(h => h.name),
     stats, grow: Object.fromEntries(party.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])),
-    moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true, doorBack, fellBack, remember: fellBack};
+    moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true, doorBack, fellBack, remember: fellBack, nights: nights ? {n: nights} : undefined};
   // gems from Grade III, about one a floor in three
   if (opts.monsters && opts.grade >= 3){ const gr = rng(hashSeed(seed, 'gems')); result.gems = []; for (let f = 0; f < floorsDone; f++) if (gr() < .35) result.gems.push(rollGem(gr, opts.grade)); }
   if (opts.monsters) result.monsters = summaryMonsters(opts.monsters, won, seed, opts.monsters.champ, party.filter(h => h.downed || h.dead).map(h => h.name), slain);
