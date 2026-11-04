@@ -55,7 +55,7 @@ const MEASURE = async ([vn, maxN]) => { const q = window.__iq, v = q.views[vn]; 
       try { const W = this.w, H = this.h, off = document.createElement('canvas'); off.width = W; off.height = H; const o = off.getContext('2d', {willReadFrequently: true}), c0 = this.cam && this.cam.slice();
         const shot = flags => { globalThis.__IQ_LIT = Object.assign({nopost: 1}, flags);      // (what is drawn after the light, sparks and arcs and weather, is left out of every drawing)
           this.cam = c0 && c0.slice(); this.held = H0; o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, H); orig.call(this, o, data, a, now); globalThis.__IQ_LIT = null; return o.getImageData(0, 0, W, H).data; };
-        const A = shot(null), litNow = this.litApart, A0 = shot({nounit: 1}), B = shot({nomul: 1}), ox = this.ox, oy = this.oy;
+        const A = shot(null), litNow = this.litApart, A0 = shot({nounit: 1}), B = shot({nomul: 1}), NB = shot({nomul: 1, nobars: 1}), ox = this.ox, oy = this.oy;      // (NB: the health bars over heads, wherever they are and whatever they blend with, are not the body, iq-m5-129)
         const people = (data.heroes || []).concat(data.strangers || []).filter(e => e.alive !== false && !e.art && !e.animal && !e.cart && !e.hidden && !(e.kind === 'cage')).map(e => { const [x, y] = this.iso(e.x, e.y); return {e, x: x + ox, y: y + oy}; })
           .filter(p => p.x > 10 && p.x < W - 10 && p.y > 40 && p.y < H - 10).sort((p, r) => Math.hypot(p.x - W/2, p.y - H/2) - Math.hypot(r.x - W/2, r.y - H/2)).slice(0, maxN);
         const lum = (D, i) => .3*D[i] + .59*D[i + 1] + .11*D[i + 2], units = [];
@@ -73,7 +73,7 @@ const MEASURE = async ([vn, maxN]) => { const q = window.__iq, v = q.views[vn]; 
           return {n: N, med: +med.toFixed(3), spread: +((p95 - p5)/Math.max(.02, med)).toFixed(3), edge: +(jumps/Math.max(1, pairs)).toFixed(4)}; };
         for (const P of people){ const S0 = shot({nomul: 1, skip: P.e.id}), R = new Uint8Array(W*H); let vis = 0;
           const x0 = Math.max(0, Math.round(P.x - 40)), x1 = Math.min(W - 1, Math.round(P.x + 40)), y0 = Math.max(0, Math.round(P.y - 70)), y1 = Math.min(H - 1, Math.round(P.y - 3));      // (the body: what lies on the ground at their feet, a contact shadow or a ring, is lit by the floor)
-          for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ const i = (y*W + x)*4; if (Math.abs(B[i] - S0[i]) + Math.abs(B[i + 1] - S0[i + 1]) + Math.abs(B[i + 2] - S0[i + 2]) < 6) continue; vis++; if (!BAR.has((B[i] << 16) | (B[i + 1] << 8) | B[i + 2])) R[y*W + x] = 1; }      // (their health bar over their head is not their body)
+          for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ const i = (y*W + x)*4; if (Math.abs(B[i] - S0[i]) + Math.abs(B[i + 1] - S0[i + 1]) + Math.abs(B[i + 2] - S0[i + 2]) < 6) continue; vis++; if (!BAR.has((B[i] << 16) | (B[i + 1] << 8) | B[i + 2]) && Math.abs(B[i] - NB[i]) + Math.abs(B[i + 1] - NB[i + 1]) + Math.abs(B[i + 2] - NB[i + 2]) < 6) R[y*W + x] = 1; }      // (their health bar over their head is not their body)
           const now1 = stat(A, R.slice(), 0, x0, x1, y0, y1), old = stat(A0, R.slice(), 0, x0, x1, y0, y1);
           const u = Object.assign({who: P.e.name || String(P.e.id), vis, apart: (litNow || []).includes(P.e.id)}, now1 ? now1 : {skipped: true}, {old}); units.push(u);
           // a person who fails: their frame lit, unlit and the light on them (A/B, grey), side by side, kept for whoever looks

@@ -36,7 +36,7 @@ export async function stat(){
 export async function frames(){
   const out = [], port = process.env.PORT; if (!port) return [F('info', 'lighting', 'The people-lit-as-a-whole frames were skipped (serve the folder and set PORT to include them).', 'tools/unitlight113.cjs')];
   try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); } catch (e){ return [F('info', 'lighting', `No game server on port ${port}: the people-lit-as-a-whole frames were skipped.`, 'tools/unitlight113.cjs')]; }
-  const dir = '/tmp/police-unitlight113'; try { execSync(`node tools/unitlight113.cjs ${dir} ${port}`, {cwd: ROOT, timeout: 900000, stdio: 'ignore'}); } catch (e){ return [F('error', 'police', `tools/unitlight113.cjs failed: ${String(e.message).slice(0, 160)}`, 'tools/unitlight113.cjs')]; }
+  const dir = `/tmp/police-unitlight113-${port}-${process.pid}`;      // (its own folder, iq-m5-129: on a shared machine two runs at once read each other's results) try { execSync(`node tools/unitlight113.cjs ${dir} ${port}`, {cwd: ROOT, timeout: 900000, stdio: 'ignore'}); } catch (e){ return [F('error', 'police', `tools/unitlight113.cjs failed: ${String(e.message).slice(0, 160)}`, 'tools/unitlight113.cjs')]; }
   const J = JSON.parse(fs.readFileSync(dir + '/unitlight113.json', 'utf8')), R = J.results; let n = 0, oldHard = 0;
   for (const e of J.errors || []) out.push(F('error', 'lighting', `A page error while drawing: ${e.slice(0, 160)}`, 'tools/unitlight113.cjs'));
   for (const [k, r] of Object.entries(R)){ if (r.error){ out.push(F('error', 'lighting', `${k}: ${r.error}`, 'tools/unitlight113.cjs')); continue; }
