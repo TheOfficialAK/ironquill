@@ -4,10 +4,12 @@
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
 import { GUILD_NAME, setGuildName, renameGuild, DEFAULT_NAME, FOUNDER, setFounderName } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
+import { loadGuild, resumeRun, adoptGuild, newGuildFromZero } from './sim/save.js';      // loading any earlier build's save (iq-m5-131)
+import { keepBackup, readBackup, launchWipe } from './net/backup.js';
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
 import { as3d, dungeon3d, inside3d } from './world/catalogue.js';
 import { SEASON, viewSeason } from './world/rules.js';
-import { seasonAt, today as todayOf } from './sim/calendar.js';
+import { seasonAt, today as todayOf, dateWord } from './sim/calendar.js';
 import { worksOf, worksKey, WORK_KINDS } from './world/works.js';
 import { grownOf } from './world/grow.js';
 import { placeById as placeOf, PLACES } from './sim/world.js';      // (a guild village's stage keys its town scene, Treasury II)
@@ -115,8 +117,40 @@ function noteHeard(run){ for (const e of run.events){
   if (e.type === 'lesson' && (know[e.key] || 0) < e.n){ know[e.key] = e.n; saveKnow(); }
   if (e.type === 'bossmet'){ know[e.kit] = (know[e.kit] || 0) + 1; saveKnow(); } } }
 /* the guild between contracts: the heroes' gear, the stash, gold and materials, the hall and the realm */
-let guild = fixGuild((() => { try { return JSON.parse(localStorage.getItem('ironquill.guild') || 'null'); } catch (e) { return null; } })());
+/* (iq-m5-131) loaded through src/sim/save.js: migrations by the save's version, the contract's copy of the guild tried
+   when the guild's own cannot be read, never a silent new guild. Before a save from another build (or an older version)
+   is changed by this one, it is kept as it was in the backup slot (src/net/backup.js, one slot), so a bad update can be
+   undone (__iq.restoreBackup) */
+const LOAD = (() => { let raw = null, snapRaw = null; try { raw = localStorage.getItem('ironquill.guild'); snapRaw = localStorage.getItem(SAVE); } catch (e) {}
+  const L = loadGuild(raw, snapRaw), was = L.guild.build || null, build = window.APP_VERSION || null;
+  if ((raw || snapRaw) && (L.migrated || L.problem || was !== build)) keepBackup({build: was, by: build, at: Date.now(), why: L.problem ? 'problem' : L.migrated ? 'migration' : 'update', problem: L.problem, guild: raw, run: snapRaw});
+  L.guild.build = build; return L; })();
+let guild = LOAD.guild;
+let loadNote = LOAD.problem || null;      // what went wrong picking the save up (__iq.loadNote); a guild that could not be loaded also turns the save light red
+hud.loadErr = LOAD.problem ? 'The save on this device could not be loaded, so a new guild began. The old save is kept aside.' : null;
 function saveGuild(){ try { localStorage.setItem('ironquill.guild', JSON.stringify(guild)); hud.saveErr = null; try { localStorage.setItem('ironquill.start', JSON.stringify(startSummary(guild))); } catch (e) {} } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
+/* the launch's new guild from zero (iq-m5-131, docs/launch-wipe.md): only when the game is opened with ?newguild=<id>,
+   signed in with the cloud read (or with no cloud), and only once per id; the player types NEW GUILD to confirm. The
+   old guild is kept aside first (this device's backup slot, and the cloud's run_prelaunch); if the cloud cannot keep
+   it, nothing changes. Then the four founders start again at level 1 in the ruined hall, and every other device's
+   older guild gives way to this one (src/net/cloud.js settle) */
+let wipeAsk = launchWipe();
+const KEEP_KEYS = new Set(['ironquill.device', 'ironquill.account', 'ironquill.uid', 'ironquill.boot', 'ironquill.cloud.last']);
+async function wipeForLaunch(id){
+  const was = `${guild.name}: ${dateWord(todayOf(guild))}, rank ${guild.realm.rank}, ${Object.keys(guild.heroes).length} heroes, ${(guild.gold || 0).toLocaleString('en')} gold`;
+  const typed = window.prompt(`START A NEW GUILD FROM ZERO?\n\n${was}.\n\nThis guild is replaced by a new one: the four founders at level 1 in the ruined hall, nothing else. The old guild is kept aside on this device and in the cloud, never deleted.\n\nType NEW GUILD to start over.`, '');
+  if (String(typed || '').trim().toUpperCase() !== 'NEW GUILD'){ hud.note = {text: 'Nothing was changed: the guild plays on.', t: 0}; return false; }
+  paused = true;
+  let raw = null, snapRaw = null; try { raw = localStorage.getItem('ironquill.guild'); snapRaw = localStorage.getItem(SAVE); } catch (e) {}
+  const kept = await keepBackup({build: guild.build || null, by: window.APP_VERSION || null, at: Date.now(), why: 'launch', guild: raw, run: snapRaw});
+  if (cloud.mode === 'google'){ const R = cloud.remote || (raw ? load() : null); if (R && !(await cloud.keepAside('run_prelaunch', R, 'cloud'))){ paused = false; window.alert('The cloud could not keep the old guild aside, so nothing was changed. Try again when online.'); return false; } }
+  else if (!kept && raw){ paused = false; window.alert('This device could not keep the old guild aside, so nothing was changed.'); return false; }
+  guild = newGuildFromZero(id); guild.build = window.APP_VERSION || null; run = null; catchUp = null; know = {}; growth = {}; heard = [];
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('ironquill.') && !KEEP_KEYS.has(k)) localStorage.removeItem(k); localStorage.setItem('ironquill.wiped', id); } catch (e) {}
+  paused = false; saveGuild(); save();
+  for (let i = 0; i < 60 && cloud.mode === 'google' && (cloud.queued || cloud.status !== 'SAVED'); i++) await new Promise(r => setTimeout(r, 250));      // the cloud takes the new guild before the game starts again
+  location.reload(); return true;
+}
 const trip = () => guild.realm.trip;
 const live = () => !!(run && !run.result && trip() && trip().phase === 'delve' && run.seed === trip().seed);
 /* the heroes who are out of the hall: on the road or in a dungeon */
@@ -262,23 +296,31 @@ function replayStart(s){
   run = newRun(Object.assign({seed: s.seed, heard, know: s.know || know, growth: s.growth || growth, guild: s.guildStart}, s.ropts));
   run.site = s.site; run.ropts = s.ropts; run.guildStart = s.guildStart || null; run.knowAtStart = s.know || Object.assign({}, know); run.growthAtStart = s.growth || Object.assign({}, growth);
   speed = s.speed ?? 1; view.cam = null; hud.toast = null; }
+/* (iq-m5-131) a contract this build cannot replay (a save from an older build whose options it no longer reads) ends
+   cleanly: run is null, and the caller begins the contract again at the dungeon's door (startRun), never a stuck Company */
 function replay(s){
   run = null;
   if (s.seed == null || !s.ropts) return;
-  replayStart(s);
-  const t0 = performance.now(); while (run.tick < s.ticks && !run.result && performance.now() - t0 < 6000) step(run);
-  run.events.length = 0;
+  const R = resumeRun(s, {heard, know, growth}, newRun, step); run = R.run;
+  if (R.problem) loadNote = R.problem;
+  if (run) speed = s.speed ?? 1; view.cam = null; hud.toast = null;
 }
+/* the Company is in a dungeon but no contract is running (a save without its run, or one that could not be replayed):
+   the contract begins at the door */
+function resumeDelve(){ if (!(trip() && trip().phase === 'delve' && !live())) return;
+  try { startRun(); } catch (e){ loadNote = `the contract could not begin again (${e.message})`; console.error(e); } }
 /* the same at launch, a slice at a time behind the start page (its bar's "Lighting the hearths"): the same ticks, the
    same result, the screen never frozen; 6 seconds of work at most, as before */
 async function replaySlices(s){
   run = null;
   if (s.seed == null || !s.ropts) return;
-  replayStart(s);
-  // (60 ms of work, then a turn for the start page to paint its bar)
-  let work = 0; while (run.tick < s.ticks && !run.result && work < 6000){ const t0 = performance.now(); while (run.tick < s.ticks && !run.result && performance.now() - t0 < 60) step(run); work += performance.now() - t0;
-    startStep('hearths', run.tick/Math.max(1, s.ticks)); await new Promise(r => setTimeout(r, 0)); }
-  run.events.length = 0;
+  try {
+    replayStart(s);
+    // (60 ms of work, then a turn for the start page to paint its bar)
+    let work = 0; while (run.tick < s.ticks && !run.result && work < 6000){ const t0 = performance.now(); while (run.tick < s.ticks && !run.result && performance.now() - t0 < 60) step(run); work += performance.now() - t0;
+      startStep('hearths', run.tick/Math.max(1, s.ticks)); await new Promise(r => setTimeout(r, 0)); }
+    run.events.length = 0;
+  } catch (e){ run = null; loadNote = `the contract could not be picked up where it was (${e.message}); it begins again at the dungeon's door`; console.error(e); }      // (iq-m5-131)
 }
 /* time away (iq-m5-072, the user, 2 Nov): the realm lives only what time away is worth (sim/awaytime.js: the first half
    hour in full, then about an hour of play for a day away, up to four days), settled at once behind the WHILE YOU WERE
@@ -333,7 +375,10 @@ function presentNow(){
 }
 const cloud = new Cloud({
   getLocal: () => snapshot(),
-  adopt: s => { if (s.guild) { guild = fixGuild(s.guild); saveGuild(); } replay(s); if (run && run.result) settleRun(); beginAway((Date.now() - s.at)/1000); try { localStorage.setItem(SAVE, JSON.stringify(snapshot())); } catch (e) {} },
+  // (iq-m5-131: the cloud's guild migrated like a local one; a contract its save cannot replay begins again at its door)
+  adopt: s => { if (s.guild) { const fresh = s.guild.wipe && s.guild.wipe !== guild.wipe; guild = adoptGuild(s.guild); guild.build = window.APP_VERSION || null; hud.loadErr = null;
+      if (fresh){ know = Object.assign({}, s.know || {}); growth = Object.assign({}, s.growth || {}); heard = []; saveKnow(); saveHeard(); try { localStorage.setItem('ironquill.growth', JSON.stringify(growth)); } catch (e) {} }      // (the launch's new guild: none of the old one's lessons)
+      saveGuild(); } replay(s); if (run && run.result) settleRun(); resumeDelve(); beginAway((Date.now() - s.at)/1000); try { localStorage.setItem(SAVE, JSON.stringify(snapshot())); } catch (e) {} },
   setBase: (v, seed) => { base = {v, seed}; try { const s = load(); if (s){ s.baseV = v; s.baseSeed = seed; localStorage.setItem(SAVE, JSON.stringify(s)); } } catch (e) {} },
   pause: p => { paused = p; acc = 0; last = performance.now(); },
   flushLocal: () => save()
@@ -341,15 +386,19 @@ const cloud = new Cloud({
 /* a run is its seed plus how far it has played: replay to restore, then catch up the time spent away */
 async function restore(){
   const s = load();
-  if (s){ base = {v: s.baseV || 0, seed: s.baseSeed ?? null}; if (s.ropts) await replaySlices(s); else run = null; }
+  // (iq-m5-131) a guild started new because the save could not be loaded has no base in the cloud: the cloud asks
+  // which to keep (src/net/cloud.js settle) instead of taking this one as newer
+  if (s && LOAD.source !== 'new'){ base = {v: s.baseV || 0, seed: s.baseSeed ?? null}; if (s.ropts) await replaySlices(s); else run = null; }
   startDone('hearths');
-  // a save from before the realm: its contract is not tied to a trip, so the guild starts the realm from the hall
-  if (run && !(trip() && trip().phase === 'delve' && trip().seed === run.seed)){ if (run.result) run = null; else { run = null; } }
-  if (run && run.result) settleRun();
-  const away = s ? (Date.now() - (guild.at || s.at)) / 1000 : 0;
-  guild.at = Date.now();
-  if (trip() && trip().phase === 'delve' && !live()){ startRun(); }
-  if (away > 30) beginAway(away);
+  try {
+    // a save from before the realm: its contract is not tied to a trip, so the guild starts the realm from the hall
+    if (run && !(trip() && trip().phase === 'delve' && trip().seed === run.seed)){ if (run.result) run = null; else { run = null; } }
+    if (run && run.result) settleRun();
+    const away = s ? (Date.now() - (guild.at || s.at)) / 1000 : 0;
+    guild.at = Date.now();
+    resumeDelve();
+    if (away > 30) beginAway(away);
+  } catch (e){ loadNote = `the save loaded, but picking up where it was failed (${e.message})`; console.error(e); }      // (the game still starts: never a black screen)
   if (!live()) hud.open({k: 'realm'});
 }
 
@@ -399,6 +448,7 @@ function frame(now){
   if (cloud.gate && !START.on) openStart('gate', startSummary(guild));
   if (START.on && !warming){ startFrame(dt, now); requestAnimationFrame(frame); return; }
   if (catchUp && !paused) awayStep();
+  if (wipeAsk && !START.on && !catchUp && wipeAsk !== guild.wipe && (cloud.mode === 'off' || (cloud.mode === 'google' && cloud.confirmed && !cloud.overlay))){ const id = wipeAsk; wipeAsk = null; wipeForLaunch(id); }
   // time away being settled: only the cover is drawn (WHILE YOU WERE AWAY), so nothing is ever seen fast-forwarding
   if (catchUp){ hud.guild = guild; hud.catchUp = catchUp; hud.tick(dt); ug.clearRect(0, 0, ui.width, ui.height); hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
     ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
@@ -724,7 +774,13 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     startTest: o => { if (!o){ START.on = false; START.test = false; START.bare = false; START.sc = null; START.pend = null; return null; }
       const info = Object.assign(startSummary(guild), o.info || {}); openStart(o.reason || 'cold', info); START.test = true; START.sc = null; START.pend = null; startInfo(info);
       for (const st of STEPS) START.p[st.id] = o.ready ? 1 : (o.p && o.p[st.id]) ?? (st.id === 'books' || st.id === 'art' ? 1 : .4);
-      START.gate = o.gate ? Object.assign({on: true, mode: 'signedout', busy: false, error: '', signIn: () => {}, retry: () => {}}, o.gate) : null; if (o.t != null) START.t = o.t; START.bare = !!o.bare; if (o.still != null) START.still = !!o.still; return START; }, get start(){ return START; }, hall, realm, get town(){ return curTown(); }, townOf, get worldCanvas(){ return world; }, get views(){ return {town: townView, hall: hallView, camp: campView, scene: sceneWV, run: view, bivouac: bivView}; }, get scale(){ return dev.s; }, startRun, know: () => know};
+      START.gate = o.gate ? Object.assign({on: true, mode: 'signedout', busy: false, error: '', signIn: () => {}, retry: () => {}}, o.gate) : null; if (o.t != null) START.t = o.t; START.bare = !!o.bare; if (o.still != null) START.still = !!o.still; return START; }, get start(){ return START; }, hall, realm, get town(){ return curTown(); }, townOf, get worldCanvas(){ return world; }, get views(){ return {town: townView, hall: hallView, camp: campView, scene: sceneWV, run: view, bivouac: bivView}; }, get scale(){ return dev.s; }, startRun, know: () => know,
+    // the save's backup slot (iq-m5-131, src/net/backup.js): what it holds, and putting it back (the game starts again on it)
+    get loadNote(){ return loadNote; }, backup: async () => { const B = await readBackup(); return B && {build: B.build, by: B.by, at: new Date(B.at).toISOString(), why: B.why, problem: B.problem || null, kb: Math.round(((B.guild || '').length + (B.run || '').length)/1024)}; },
+    restoreBackup: async () => { const B = await readBackup(); if (!B || !B.guild) return 'There is no backup on this device.'; paused = true;
+      try { localStorage.setItem('ironquill.guild', B.guild); if (B.run){ const r = JSON.parse(B.run); r.baseV = base.v; r.baseSeed = base.seed; localStorage.setItem(SAVE, JSON.stringify(r)); } else localStorage.removeItem(SAVE); }
+      catch (e){ paused = false; return 'Could not put the backup back: ' + e.message; }
+      location.reload(); return 'restored'; }};
   START.owner = 'main'; START.marks.main = performance.now();      // the start page is drawn by the game's frame from here (src/boot.js lets go)
   requestAnimationFrame(t => { last = t; frame(t); });
 });

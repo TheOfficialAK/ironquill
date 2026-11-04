@@ -6,7 +6,11 @@
    - a push that cannot go now is queued or re-armed, never dropped
    - the local base version is adopted only after the write commits
    - every payload is JSON round-tripped
-   - when two saves really disagree the player picks, and the other one is kept as a backup, never deleted */
+   - when two saves really disagree the player picks, and the other one is kept as a backup, never deleted
+   - (iq-m5-131) the payload carries the live contract's options and site, so a device that adopts it can replay the
+     contract (before, a contract adopted from the cloud could not be picked up and the Company stood in its dungeon);
+     a guild started over for the launch (g.wipe, ?newguild=) wins over every older guild on another device, which is
+     kept as the cloud's backup; a save near Firestore's 1 MiB cap is noted, never cut */
 import { firebaseConfig, OWNER_EMAIL } from './firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
@@ -104,6 +108,9 @@ export class Cloud {
   }
   settle(R, L){
     if (!R){ this.confirm(); return; }                               // empty cloud: ours is the only save
+    // the guild was started over for the launch on another device: that one is the guild now; this device's is kept
+    const rw = R.guild && R.guild.wipe, lw = L && L.guild && L.guild.wipe;
+    if (rw && rw !== lw){ if (L) this.keepAside('run_backup', L, 'device'); this.h.adopt(R); this.h.setBase(R.v, R.seed); this.confirm(); return; }
     if (!L){ this.h.adopt(R); this.h.setBase(R.v, R.seed); this.confirm(); return; }
     if (R.seed === L.seed){                                          // same contract: progress only grows, take the furthest
       if (R.ticks > L.ticks) this.h.adopt(R);
@@ -147,14 +154,21 @@ export class Cloud {
     const L = this.h.getLocal(); if (!L) return;
     this.queued = false; this.status = 'SYNCING';
     const v = Math.max(L.baseV || 0, this.remote ? this.remote.v : 0) + 1;
-    const payload = wire({seed: L.seed, ticks: L.ticks, speed: L.speed, at: L.at, know: L.know || {}, growth: L.growth || {}, guildStart: L.guildStart || null, guild: L.guild || null, v, editedBy: DEVICE});
+    const payload = wire({seed: L.seed, ticks: L.ticks, ropts: L.ropts || null, site: L.site || null, speed: L.speed, at: L.at, know: L.know || {}, growth: L.growth || {}, guildStart: L.guildStart || null, guild: L.guild || null, v, editedBy: DEVICE});
+    const bytes = JSON.stringify(payload).length; this.bytes = bytes; if (bytes > 900000) note('size', `the cloud save is ${Math.round(bytes/1024)} KB, near Firestore's 1 MiB cap`);
     try {
       await this.F.setDoc(this.runRef, {...payload, serverAt: this.F.serverTimestamp()});
       this.h.setBase(v, L.seed); this.remote = payload; this.status = 'SAVED'; this.backoff = 5000;
     } catch (e){
       this.queued = true; this.status = 'RETRYING'; note('push', e.code || e.message);
-      clearTimeout(this.retry); this.retry = setTimeout(() => this.flush(), this.backoff); this.backoff = Math.min(120000, this.backoff*2);
+      clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); this.backoff = Math.min(120000, this.backoff*2);      // (its own name: it once took the place of retry(), the error card's button)
     }
+  }
+  /* a save kept aside in the cloud (never deleted): 'run_backup' (the save a choice did not keep) or 'run_prelaunch' */
+  async keepAside(lane, save, from){
+    if (!this.user || !this.F) return false;
+    try { await this.F.setDoc(this.F.doc(this.db, 'guilds', this.user.uid, 'lanes', lane), wire({...save, keptAt: Date.now(), from: from || 'device'})); return true; }
+    catch (e){ note('aside', e.code || e.message); return false; }
   }
   async signIn(){
     if (this.mode !== 'signedout') return;
