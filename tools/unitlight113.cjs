@@ -88,8 +88,10 @@ const MEASURE = async ([vn, maxN]) => { const q = window.__iq, v = q.views[vn]; 
   fs.mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500);
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
+  // (the game ready, not a fixed wait, iq-m5-129: on a busy machine 2.5 s was sometimes too short and the run died at the start)
+  const ready = () => p.waitForFunction(() => window.__iq && window.__iq.startTest && window.__iq.views, null, {timeout: 120000});
+  await p.goto(`http://localhost:${PORT}/?dev=1`); await ready(); await p.waitForTimeout(500);
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await ready(); await p.waitForTimeout(1500);
   await p.evaluate(async () => { const q = window.__iq; try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {}
     if (q.startTest) q.startTest(null); q.setSpeed(0); let k = 0; while (!q.run && k++ < 300) q.advance(300); q.hud.modal = null; });
   const results = {};
