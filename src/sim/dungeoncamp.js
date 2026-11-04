@@ -281,3 +281,7 @@ export const nightPace = run => run && run.busy && run.busy.kind === 'night' && 
 /* the summary model's nights (sim/away.js): how many a contract of this many waking seconds holds, and how long they are */
 export const nightsIn = (secs, k) => Math.max(0, Math.floor((secs - (k ? k.grace : 0)*HOUR)/(DCAMP.wake*HOUR*(k ? k.span : 1))));
 export const nightLen = () => (DCAMP.night[0] + DCAMP.night[1])/2*HOUR + (DCAMP.pitch + DCAMP.strike + 20);
+/* the tip (view/tips.js) and its handbook page, the Company's camp (view/handbook.js) */
+export const DCAMP_TIPS = {
+  dungeonCamp: {title: 'CAMPED IN THE DUNGEON', what: 'Days pass below ground too. After about a day\'s waking hours inside, or sooner when they are worn, the Company stops to sleep: in a room they have cleared or a dead end, never on a trap, a puzzle or a chasm, with a barricade across the door of a built hall or a watch at the mouth of a cave, by a small fire or a shuttered lantern.',
+    forWhat: 'A night\'s sleep mends the hurt and lifts their spirits before the deeper floors; a quiet night mends a little more.', how: 'Nothing to do: the Company picks its spot and keeps its own watch, turn and turn about. Time runs four times faster while they sleep. A party that has seen the master\'s lair and is still fresh presses on instead. Whatever comes in the dark is met where it finds them. Time away counts the nights too.'}};

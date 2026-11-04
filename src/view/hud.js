@@ -352,6 +352,7 @@ export class Hud {
     T(g, gl, 12, y0 + 14, GOLD); T(g, fl, 12 + textWidth(gl) + 6, y0 + 14, DIM); T(g, mmss(run.t), 4 + cw - 8, y0 + 14, FAINT, 'right');
     l2.forEach((l, i) => T(g, l, 12, y0 + 24 + i*10, run.deathmarkOn ? RED : DIM)); const y3 = y0 + 24 + l2.length*10;
     l3.forEach((l, i) => T(g, l, 12, y3 + i*10, FAINT));
+    if (NC) this.tipHit(8, y3 - 2, cw - 8, 12, 'dungeonCamp');      // (what a camp inside the dungeon is: its tip, iq-m5-130)
     }
     // speed, then the map, at the right
     speedBox(this, g, W - 107, y0 + 8, 103);
