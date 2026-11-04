@@ -259,8 +259,9 @@ async function browserCheck(br, S, days){
       notes.push(loaded.live ? `contract resumed at tick ${loaded.tick}` : `contract ended while away (${loaded.phase})`); }
     // the backup slot holds the save as this build found it (src/net/backup.js), so an update can be undone
     const B = await page.evaluate(async () => { const {readBackup} = await import('./src/net/backup.js'); const b = await readBackup(); if (!b) return null; const g = JSON.parse(b.guild); return {clock: g.clock, heroes: Object.keys(g.heroes).length, build: b.build, by: b.by, why: b.why}; });
-    if (!B) fail('no backup was kept of the save before this build loaded it');
-    else if (B.clock !== JSON.parse(S.keys['ironquill.guild']).clock) fail(`the backup is not the save as it was (clock ${B.clock} against ${JSON.parse(S.keys['ironquill.guild']).clock})`);
+    const here = (readFileSync(join(ROOT, 'index.html'), 'utf8').match(/APP_VERSION = '([^']+)'/) || [])[1];
+    if (!B && S.build !== here) fail('no backup was kept of the save before this build loaded it');      // (a save of this very build needs none)
+    else if (B && B.clock !== JSON.parse(S.keys['ironquill.guild']).clock) fail(`the backup is not the save as it was (clock ${B.clock} against ${JSON.parse(S.keys['ironquill.guild']).clock})`);
     const r = await play(page, {days}); if (r.timeout) notes.push('play took long');
     const mid = await page.evaluate(() => { window.__iq.hud.onGuild(); const g = window.__iq.guild; return {gold: g.gold, heroes: Object.keys(g.heroes).sort(), clock: g.clock, renown: g.realm.renown}; });
     // the game saved: start it again from what it wrote (a minute later), and it must come back the same
