@@ -65,11 +65,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     if (inRun){ await p.evaluate(() => window.__iq.step(600)); await wait(1500); await shot('first_contract'); } else console.log('GAP: no contract to watch'); }
   // the first contract's end, and on to the first town (the story's first step goes to Greywater)
   const town = await p.evaluate(() => { const q = window.__iq, g = q.guild; let k = 0; while (q.run && !q.run.result && k++ < 200) q.step(400);
-    for (k = 0; k < 2000; k++){ const T = g.realm.trip; if (T && T.phase === 'home' && T.place && T.place !== 'hall' && !/^site:/.test(T.place)) break; q.advance(30); if (q.run && !q.run.result) q.step(4000); }
+    for (k = 0; k < 2000; k++){ const T = g.realm.trip; if (T && T.phase === 'home' && T.place === 'town') break; q.advance(30); if (q.run && !q.run.result) q.step(4000); }
     const T = g.realm.trip; return {k, place: T && T.place, phase: T && T.phase, gold: g.gold, contracts: g.contracts, renown: g.realm.renown, lv: Object.values(g.heroes).map(h => h.lv), feed: g.realm.feed.slice(-5).map(f => f.text)}; });
   console.log('first town', JSON.stringify(town));
-  await p.evaluate(() => { window.__iq.hud.modal = null; }); await open({k: 'realm'}, 'realm_in_town', 2000);
-  await open({k: 'town'}, 'first_town', 6000);
+  await p.evaluate(() => { window.__iq.hud.modal = null; window.__iq.hud.showResult = null; }); await open({k: 'realm'}, 'realm_in_town', 2000);
+  await open({k: 'town'}, 'first_town', 1000); await p.waitForFunction(() => window.__iq.townReady('town'), null, {timeout: 180000}); await wait(1500); await shot('first_town_open');
   await open({k: 'quests'}, 'quests_later');
   await open({k: 'guild'}, 'guild_later');
   // time away: eight hours, then "Since you left"
