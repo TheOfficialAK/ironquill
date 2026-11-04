@@ -419,7 +419,7 @@ const TERRAIN = {farm: 'farmland', wood: 'the woods', marsh: 'the fen', hills: '
 /* a dungeon site: its grade, its ground and what waits there */
 export function siteTip(id){ const S = siteById(id); if (!S) return null; const Gr = GRADES[S.grade] || GRADES[1];
   const ST = S.set && SETTINGS[S.set] && S.set !== 'crypt' ? SETTINGS[S.set] : null;      // (its setting, iq-m5-067)
-  return {title: S.name, what: `A Grade ${ROMAN[S.grade]} ${ST ? ST.name.toLowerCase().replace(/^the /, '') + (ST.open ? ', under the open sky,' : '') : 'site'}${TERRAIN[S.terrain] ? ' in ' + TERRAIN[S.terrain] : ''}, ${Gr.floors} floor${Gr.floors > 1 ? 's' : ''} deep. ${S.blurb ? dot(S.blurb) : ''}`.trim(),
+  return {title: S.name, what: `A Grade ${ROMAN[S.grade]} ${ST ? ST.name.toLowerCase().replace(/^the /, '') + (ST.open ? ', under the open sky,' : '') : 'site'}${TERRAIN[S.terrain] ? ' in ' + TERRAIN[S.terrain] : ''}. ${S.blurb ? dot(S.blurb) : ''}`.trim(),      // (never how deep it goes: the floors' total stays unknown, iq-m5-126)
     forWhat: `Clear it for gold, renown and loot: ${(b => b ? b.name : BOSS[Gr.final] || 'its boss')(bossSpec(S))} waits at the bottom${Gr.deathmark ? ', in a Deathmark battle' : ''}.`,
     how: `Needs rank ${Gr.rank}${Gr.map ? ` and the Map Room at tier ${Gr.map}` : ''}. Tap it on the realm map and pick GO HERE NEXT, or let the Steward choose it.`, page: 'contracts', ...(grandOf(S) ? {more: 'A grand place: broad corridors, larger floors and great halls of its own.'} : {})}; }      // (the grand dungeons, iq-m5-126)
 for (const S of SITES) TIPS['site:' + S.id] = siteTip(S.id);
