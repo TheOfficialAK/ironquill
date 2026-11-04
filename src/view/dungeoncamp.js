@@ -16,7 +16,7 @@ export function campBuildings(run){ const N = nightOf(run); if (!N) return [];
   const out = [], put = (type, v, x, y) => out.push({x, y, B: art(type, v), a: 1, birds: 0});
   if (laid(N)) for (const b of N.beds){ const [x, y] = b.cell, rot = b.dx > 0 ? 0 : b.dx < 0 ? 2 : b.dy > 0 ? 3 : 1; put('bedroll', faced(b.look, rot), Math.min(x, x + b.dx), Math.min(y, y + b.dy)); }
   const fx = Math.floor(N.x), fy = Math.floor(N.y);
-  if (N.lit && N.phase !== 'go'){ if (N.style === 'wild'){ put('firewood', 0, fx - 1, fy + 1); put('cookpot', 0, fx + 1, fy); }
+  if (N.lit && N.phase !== 'go'){ if (N.style === 'wild'){ put('firepit', 0, fx, fy); put('firewood', 0, fx, fy + 1); put('cookpot', 0, fx + 1, fy); }      // (a ring of stones round the fire, as the camp above ground keeps from rank B)
     put('sacks', (fx + fy) % 3, fx + 1, fy + 1); }
   if (N.barred) for (const q of N.bar) put(q.look === 1 ? 'sacks' : 'crate', q.look === 2 ? 1 : (q.c + q.r) % 3, q.c, q.r);
   return out; }
@@ -28,7 +28,7 @@ export function campLight(run, now){ const N = nightOf(run); if (!N || !N.lit ||
 /* the fire or the lantern in the depth order, and the sleepers' slow breath (a few drifting z's) */
 export function drawCampPieces(run, S, add, g, now, spr, ember){ const N = nightOf(run); if (!N || !N.lit || N.phase === 'go') return;
   const [x, y] = S(N.x, N.y), out = N.phase === 'strike' && N.pt > 8;
-  if (N.style === 'wild') add(N.x + N.y - .2, () => { spr(g, 'campfire', x, y); if (!out) spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 1); });
+  if (N.style === 'wild'){ if (!out) add(N.x + N.y + .05, () => spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 3)); }      // the flames licking up out of the pit (its stones and coals a 3D piece, campBuildings)
   else add(N.x + N.y - .1, () => lantern(g, x, y, now, out));
   if (N.phase === 'sleep' && !N.inFight) for (const h of run.heroes){ if (!h.asleep || !h.bed) continue; const b = h.bed, [hx, hy] = S(b.cx - b.dx*.4, b.cy - b.dy*.4), ph = (now*.45 + h.id*.37) % 1;
     add(b.cx + b.cy + .6, () => zees(g, hx, hy - 8, ph)); } }

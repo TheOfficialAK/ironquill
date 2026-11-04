@@ -131,7 +131,8 @@ export function campSpot(run, A, n){
       let room = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (groundOK(run, x + dx, y + dy, bad) && d.roomOf[(y + dy)*d.W + x + dx] === c.i) room++;
       if (room < 16) continue; const away = mouths.length ? Math.min(...mouths.map(m => Math.hypot((m % d.W) - x, ((m / d.W) | 0) - y))) : 4;
       const sc = room + Math.min(away, 7)*2; if (!best || sc > best.sc) best = {x, y, sc}; }
-    if (!best) continue; const beds = bedsAt(run, best.x, best.y, n, bad, c.i); if (!beds) continue;
+    if (!best) continue; const bad2 = new Set(bad); for (const m of mouths) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) bad2.add(m + dy*d.W + dx);      // (a doorway and the cells by it kept clear: the barricade and the way out)
+    const beds = bedsAt(run, best.x, best.y, n, bad2, c.i); if (!beds) continue;
     if (!A.reach([L.x, L.y], [best.x + .5, best.y + .5])) continue;
     return {room: c.i, x: best.x, y: best.y, beds, mouths}; }
   return null;
@@ -219,7 +220,7 @@ function settle(run, N, A){ const rem = Math.max(1, N.dur - N.t), w = sentry(run
   for (const h of run.heroes){ if (h.dead) continue; N.rate[h.id] = (h.maxHp - h.hp)*DCAMP.mend*(rem/N.dur)/rem; if (h === w && !h.downed) continue; lieDown(run, N, h); }
   const C = run.qnpc; if (C && N.bedOf[C.id] != null){ C.asleep = true; C.bed = bedOf(N, C); N.rate.q = (1 - C.hp)*.4/N.dur; }
   if (w){ getUp(w); N.sentry = w.id; } }
-/* the hours of sleep: the watch turn and turn about, the mending, what comes in the dark, then first light */
+/* the hours of sleep: the watch turn and turn about, the mending, what comes in the dark, then morning */
 function nightTick(run, A, heroes){ const N = run.busy, dt = A.DT; N.t += dt;
   for (const h of run.heroes){ if (h.dead || !(N.rate[h.id] > 0)) continue; h.hp = Math.min(h.maxHp, h.hp + N.rate[h.id]*dt); }
   const C = run.qnpc; if (C && C.asleep && N.rate.q > 0) C.hp = Math.min(1, C.hp + N.rate.q*dt);
@@ -230,7 +231,7 @@ function nightTick(run, A, heroes){ const N = run.busy, dt = A.DT; N.t += dt;
   for (const h of heroes) if (h.asleep && h.bed){ const b = h.bed; if (Math.hypot(b.cx - h.x, b.cy - h.y) > .3) A.move(h, b.cx, b.cy, .15, .6); }      // (into the bed: the sleeper lies along it, view/world.js)
   // what comes in the dark
   for (const e of N.evs) if (!e.done && N.t >= e.at){ e.done = true; happen(run, N, A, e, w); }
-  if (N.t >= N.dur){ N.phase = 'strike'; N.pt = 0; for (const h of run.heroes) if (h.asleep) getUp(h); if (C) getUp(C); A.log('First light, by the dungeon\'s reckoning. They eat, roll up the beds and go on.'); run.events.push({type: 'nightwake'}); }
+  if (N.t >= N.dur){ N.phase = 'strike'; N.pt = 0; for (const h of run.heroes) if (h.asleep) getUp(h); if (C) getUp(C); A.log('Morning, by the dungeon\'s reckoning. They eat, roll up the beds and go on.'); run.events.push({type: 'nightwake'}); }
 }
 function happen(run, N, A, e, w){ N.happen++; const D = e.D, fx = D.fx || {}; if (fx.restless) N.rough = true;
   if (fx.food) run.supplies.bread = Math.max(0, run.supplies.bread + fx.food);
@@ -263,7 +264,7 @@ export function nightRouse(run){ const N = run.busy; if (!N || N.kind !== 'night
 export function nightAfterFight(run, A){ const N = run.busy; if (!N || N.kind !== 'night' || !N.inFight) return; N.inFight = false; N.alarmAt = null;
   for (const h of run.heroes){ if (h.asleep) getUp(h); h.wakeAt = null; }
   if (N.phase === 'sleep' && N.dur - N.t > DCAMP.regroup*HOUR){ N.phase = 'settle'; N.go = 0; A.log('They see to their hurts and lie down again.'); }
-  else if (N.phase === 'sleep'){ N.phase = 'strike'; N.pt = 0; A.log('Too little of the night is left to sleep again. They break camp.'); }
+  else if (N.phase === 'sleep'){ N.phase = 'strike'; N.pt = 0; A.log('Too little of the night is left to sleep again. They pack up and go on.'); }
   else if (N.phase === 'go' || N.phase === 'pitch'){ N.phase = 'go'; N.go = 0; } }
 /* the beds rolled up, the light put out: what the night did, and on they go */
 function breakCamp(run, N, A, heroes){
@@ -284,5 +285,5 @@ export const nightsIn = (secs, k) => Math.max(0, Math.floor((secs - (k ? k.grace
 export const nightLen = () => (DCAMP.night[0] + DCAMP.night[1])/2*HOUR + (DCAMP.pitch + DCAMP.strike + 20);
 /* the tip (view/tips.js) and its handbook page, the Company's camp (view/handbook.js) */
 export const DCAMP_TIPS = {
-  dungeonCamp: {title: 'CAMPED IN THE DUNGEON', what: 'Days pass below ground too. After about a day\'s waking hours inside, or sooner when they are worn, the Company stops to sleep: in a room they have cleared or a dead end, never on a trap, a puzzle or a chasm, with a barricade across the door of a built hall or a watch at the mouth of a cave, by a small fire or a shuttered lantern.',
-    forWhat: 'A night\'s sleep mends the hurt and lifts their spirits before the deeper floors; a quiet night mends a little more.', how: 'Nothing to do: the Company picks its spot and keeps its own watch, turn and turn about. Time runs four times faster while they sleep. A party that has seen the master\'s lair and is still fresh presses on instead. Whatever comes in the dark is met where it finds them. Time away counts the nights too.'}};
+  dungeonCamp: {title: 'CAMPED IN THE DUNGEON', what: 'Days pass below ground too. After a long day inside, or sooner when worn, the Company sleeps in a room it has cleared, behind a barricade or with a watch at the mouth, by a small fire or a shuttered lantern.',
+    forWhat: 'A night\'s sleep mends the hurt and lifts their spirits; a quiet night mends a little more.', how: 'Nothing to do: the Company picks its spot and keeps its own watch. Time runs four times faster while they sleep. A fresh party that has seen the lair presses on. Time away counts the nights too.'}};
