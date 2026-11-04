@@ -60,8 +60,9 @@ function watch(R, D, run, out, name, o){
       if (o && o.force && !forced){ forced = true; const i = D.DISTURB.findIndex(q => q.k === 'foe'); N.evs = [{at: 30, D: D.DISTURB[i], i, line: D.DISTURB[i].lines[0]}]; } }
     if (N && cur && N.phase === 'sleep' && !cur.slept && !N.inFight){ cur.slept = true; cur.sleepAt = run.t;
       for (const h of run.heroes) if (!h.downed && !h.dead && h.id !== N.sentry && Math.hypot(h.x - N.x, h.y - N.y) > 4.5) out.push(F('error', 'nightcamp', `${name}: ${h.name} lies ${Math.hypot(h.x - N.x, h.y - N.y).toFixed(1)} cells from the fire when the camp sleeps (left behind).`, at));
-      { const w = run.heroes.find(h => h.id === N.sentry); if (w && Math.hypot(w.x - N.watch[0], w.y - N.watch[1]) > 6) out.push(F('error', 'nightcamp', `${name}: the watch is far from the doorway.`, at)); }
       if (run.qnpc && N.bedOf[run.qnpc.id] != null && !run.qnpc.asleep && !run.qnpc.downed) out.push(F('error', 'nightcamp', `${name}: the escort never lay down.`, 'src/sim/questrun.js')); }
+    if (N && cur && N.phase === 'sleep' && !N.inFight && N.t > 60 && N.t < 140 && !cur.watched){ cur.watched = true; const w = run.heroes.find(h => h.id === N.sentry);      // (a while into the night: the watch has walked to the doorway)
+      if (w && !w.downed && Math.hypot(w.x - N.watch[0], w.y - N.watch[1]) > 2) out.push(F('error', 'nightcamp', `${name}: the watch stands ${Math.hypot(w.x - N.watch[0], w.y - N.watch[1]).toFixed(1)} cells from the doorway an hour into the night.`, at)); }
     if (!N && cur){ const len = (run.t - cur.at)/HOUR, K = D.DCAMP; cur.len = len; nights.push(cur);
       if (len < K.night[0]*.9 && !before.fought) out.push(F('error', 'nightcamp', `${name}: a night of only ${len.toFixed(1)} hours.`, at));
       if (len > K.night[1] + 3) out.push(F('error', 'nightcamp', `${name}: a night of ${len.toFixed(1)} hours.`, at));

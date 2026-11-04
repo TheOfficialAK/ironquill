@@ -257,6 +257,7 @@ const STATES = [
   ['commission', `q.hud.open({k: 'commission', back: 'hallmap'});`],
   ['houses-crusade', `q.hud.open({k: 'board', tab: 'houses', back: 'hallmap'});`],
   ['header-dungeon', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'palewatch'}); q.step(40); q.hud.modal = null;`],
+  ['dungeon-camp', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'palewatch'}); q.step(400); q.run.awake = 99999; let k = 0; while (!(q.run.busy && q.run.busy.kind === 'night' && q.run.busy.phase === 'sleep') && !q.run.result && k++ < 600) q.step(10); q.hud.modal = null;`],      // a night's camp inside the dungeon: the card's line and the banner (iq-m5-130)
   ['conflict', `q.run.result = null; q.cloud.overlay = {kind: 'conflict', local: {seed: 1, ticks: 9000, at: Date.now() - 3600e3}, remote: {seed: 2, ticks: 30000, at: Date.now() - 86400e3*3}};`],
   ['elsewhere', `q.cloud.overlay = {kind: 'elsewhere'};`],
   // FIND THE COMPANY (iq-m5-084): the map dragged far off, then the button tapped (the card: the dungeon under way, WATCH); on the HEROES page; in the hall and a town while the Company is away
