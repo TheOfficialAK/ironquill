@@ -29,7 +29,7 @@ import { IN_KINDS, OUT_KINDS, KIND_NOTE } from '../sim/ledger.js';
 import { HOUSES, REP_TIERS } from '../sim/houses.js';
 import { RANKS, GRADES, WEATHER, SITES, siteById, powerCap, provingSite } from '../sim/realm.js';
 import { STANDING_NAME, STABLE, STANDING } from '../sim/town.js';
-import { WEATHER_NAME } from '../sim/trip.js';
+import { WEATHER_NAME, grandOf } from '../sim/trip.js';
 import { NEEDS, EXTRA } from '../sim/endgame.js';
 import { CULT_AT } from '../sim/cult.js';
 import { STAGES, CONDITION, CONDITION_HINT } from '../sim/hallgrid.js';
@@ -419,14 +419,16 @@ const TERRAIN = {farm: 'farmland', wood: 'the woods', marsh: 'the fen', hills: '
 /* a dungeon site: its grade, its ground and what waits there */
 export function siteTip(id){ const S = siteById(id); if (!S) return null; const Gr = GRADES[S.grade] || GRADES[1];
   const ST = S.set && SETTINGS[S.set] && S.set !== 'crypt' ? SETTINGS[S.set] : null;      // (its setting, iq-m5-067)
-  return {title: S.name, what: `A Grade ${ROMAN[S.grade]} ${ST ? ST.name.toLowerCase().replace(/^the /, '') + (ST.open ? ', under the open sky,' : '') : 'site'}${TERRAIN[S.terrain] ? ' in ' + TERRAIN[S.terrain] : ''}, ${Gr.floors} floor${Gr.floors > 1 ? 's' : ''} deep. ${S.blurb ? dot(S.blurb) : ''}`.trim(),
+  return {title: S.name, what: `A Grade ${ROMAN[S.grade]} ${ST ? ST.name.toLowerCase().replace(/^the /, '') + (ST.open ? ', under the open sky,' : '') : 'site'}${TERRAIN[S.terrain] ? ' in ' + TERRAIN[S.terrain] : ''}. ${S.blurb ? dot(S.blurb) : ''}`.trim(),      // (never how deep it goes: the floors' total stays unknown, iq-m5-126)
     forWhat: `Clear it for gold, renown and loot: ${(b => b ? b.name : BOSS[Gr.final] || 'its boss')(bossSpec(S))} waits at the bottom${Gr.deathmark ? ', in a Deathmark battle' : ''}.`,
-    how: `Needs rank ${Gr.rank}${Gr.map ? ` and the Map Room at tier ${Gr.map}` : ''}. Tap it on the realm map and pick GO HERE NEXT, or let the Steward choose it.`, page: 'contracts'}; }
+    how: `Needs rank ${Gr.rank}${Gr.map ? ` and the Map Room at tier ${Gr.map}` : ''}. Tap it on the realm map and pick GO HERE NEXT, or let the Steward choose it.`, page: 'contracts', ...(grandOf(S) ? {more: 'A grand place: broad corridors, larger floors and great halls of its own.'} : {})}; }      // (the grand dungeons, iq-m5-126)
 for (const S of SITES) TIPS['site:' + S.id] = siteTip(S.id);
 // a fuller world (iq-m5-067): the dungeons' settings, others met inside, what happens beyond the dungeon, the roads
 for (const [k, ST] of Object.entries(SETTINGS)) TIPS['set:' + k] = {title: ST.name, what: ST.what, forWhat: `${ST.open ? 'Under the open sky: daylight and the sky\'s own weather on the fight. ' : ''}Its monsters: ${ST.fams.map(f => (FAMILIES[f] || {plural: f}).plural).join(', ')}.`,
   how: 'Dungeons of this setting are on the realm map in their grades; take one as any contract (GO HERE NEXT on its sheet), or let the Steward choose it.', page: 'settings'};
 TIPS.setting = {title: 'A dungeon\'s setting', what: 'What a dungeon is made of: its walls, floor, light and weather, the families of monsters that live there, its master and the puzzles that suit it.', forWhat: 'Tells you what the Company will meet before it goes in.', how: 'Tap a dungeon on the realm map; its sheet and its tip name its setting.', page: 'settings'};
+TIPS.grand = {title: 'A grand dungeon', what: 'A great place built on a grand scale: broad corridors and processional ways, larger floors, rooms of every shape, and halls of its own: a throne hall, an ossuary, a library, a great forge, a flooded cistern or a cavern lake.', forWhat: 'More to explore and to watch, more to fight and to find: a contract there runs longer.',
+  how: 'Some of the great crypts, abbeys, mines, gates, forts, temples, giants\' halls, vaults, forges and the Old Folk\'s halls in the higher grades are grand; a dungeon\'s tip says so. Take one as any contract.', page: 'settings'};      // (iq-m5-126)
 TIPS.openSky = {title: 'Under the open sky', what: 'A dungeon above ground: a ruined fort, an open quarry, a temple court, a wreck at low tide or a giant\'s barrow, its walls broken low.', forWhat: 'Fought by daylight or moonlight, in the sky\'s own weather.', how: 'Five settings are open to the sky, two dungeons of each spread through the grades; take one as any contract.', page: 'settings'};
 TIPS.meeting = {title: 'Others in the dungeon', what: 'Another guild\'s party, or a treasure hunter or two, working the same dungeon from end to end: their own way in, halls, foes and chests.', forWhat: 'Where the paths cross they may team up, trade, ask for help, keep their distance, race for a chest, or turn on the party. It moves standing with them.', how: 'Nothing to do: it happens on its own, more often in bigger dungeons. Watch under ADVENTURE: they work by their own torchlight in halls the party has seen. The Charter\'s temperament decides whether the Company races them for a chest.', page: 'meetings'};
 TIPS.hunter = {title: 'Treasure hunters', what: 'Free hands who work the dungeons for themselves: some decent, some cutthroats.', forWhat: 'Met where their path crosses the Company\'s: they help, trade or ask for help, keep their distance, race the party for a chest, or try to rob it.', how: 'Met by chance on real contracts; the bigger the dungeon, the likelier. Beaten, they yield and limp out without their purses.', page: 'meetings'};

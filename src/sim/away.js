@@ -54,6 +54,11 @@ export const PZ_AWAY = {time: 1.03, lead: .1, solved: .8};
 /* a larger dungeon for a Company of five or six (sim/trip.js bigOf, iq-m5-093): each step a fifth more on every floor, as the
    real floors measure it (tools/gradetest.mjs BIG=1|2: rooms, kills, finds and time) */
 export const BIG_AWAY = .2;
+/* a grand dungeon (sim/trip.js grandOf, iq-m5-126): larger floors with more and bigger rooms, set pieces and wider ways;
+   this much more on every floor by its step (grand, the grandest), as the real floors measure it against GRAND=0
+   (MON=1 SITES=great tools/gradetest.mjs, four: a floor's time x1.26 at Grade IV, x1.26 at VI and x1.28 at VII; the
+   grandest's extra floor is in opts.floors) */
+export const GRAND_AWAY = [0, .26, .27];
 /* the guardians on a sprawling contract are a little lighter (SPRAWL_BOSS, sim/realm.js), and a site's own master sets the
    strength of every guardian in its halls (run.bossF): the summary model reads both on every floor (iq-m5-060) */
 
@@ -100,7 +105,7 @@ export function resolveContract(gs, opts, seed, know){
     return {name: p.name, cls: p.cls, lv: p.lv, xp: p.xp || 0, perks: (p.perks || []).slice(), acumen: p.acumen || .65, traits: p.traits, gear, downed: false, dead: false, mood: gh.mood || 0}; });
   const items = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
   let gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
-  const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
+  const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
   const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L);
     for (const h of party){ if (h.dead) continue; h.xp += wt*u*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
       while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; stats.levels++; if (h.lv % 10 === 0) h.perks.push(pickPerk(h, h.lv)); } } };

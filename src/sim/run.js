@@ -4,7 +4,7 @@
    what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
 import { loadout, skillOf, rankMul } from './skills.js';
 import { rng, hashSeed } from './rng.js';
-import { generateFloor, T } from './dungeon.js';
+import { generateFloor, T, GRAND } from './dungeon.js';
 import { findPath, passable, los, barred } from './path.js';
 import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP } from './banter.js';
@@ -163,12 +163,12 @@ const SUPPLY = {pot_hp: 'a healing draught', bandage: 'clean bandages', bread: '
 
 const WALK = .72;
 /* a floor never runs past this: 10 minutes for the first, a little more per depth, 15 at most */
-export const floorMax = idx => Math.min(15, 10 + 1.5*idx) * 60;
+export const floorMax = (idx, grand) => Math.min(15, 10 + 1.5*idx) * 60 * (1 + (grand ? GRAND.time[grand] || 0 : 0));      // (a grand floor is larger: the party is given longer on it, iq-m5-126)
 
 export function newRun(opts){
   const seed = opts.seed >>> 0;
   const run = {
-    seed, grade: opts.grade || 8, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0,
+    seed, grade: opts.grade || 8, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0, grand: opts.grand || 0,
     level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
     best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null,
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
@@ -313,7 +313,7 @@ function enterFloor(run, idx){
   if (run.lad) ladderPre(run, idx, wxMods);      // the floor's condition and the weather it lays down (iq-m5-077)
   // how deep this floor counts for foes and bosses: a long dungeon is longer, not harder at the bottom than a 3-floor one
   run.dep = idx * Math.min(1, 2 / Math.max(1, run.floors - 1));
-  const d = run.d = generateFloor(run.seed, idx, {floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts, sprawl: run.sprawl, where: run.where, weather: run.weather, pzAvoid: run.pzAvoid, big: run.big || 0});
+  const d = run.d = generateFloor(run.seed, idx, {floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts, sprawl: run.sprawl, where: run.where, weather: run.weather, pzAvoid: run.pzAvoid, big: run.big || 0, grand: run.grand || 0});
   run.skipWing = new Set(); run.wingDone = new Set();
   run.explored = new Uint8Array(d.W*d.H); run.visible = new Uint8Array(d.W*d.H);
   if (run.fortune === 'trap' && d.traps && d.traps.length) d.traps[0].seen = true;
@@ -507,7 +507,7 @@ function scrollStep(run, heroes){
   const d = run.d;
   if (run.supplies.scroll <= 0 || run.scrollFloor === run.floorIdx || run.descending || run.engaging || run.raid || run.scene) return;
   if (d.lastFloor ? run.arenaSeen : run.stairsSeen) return;
-  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx);
+  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand);
   if (!(ft > .45 || (d.rooms.length >= BIG_FLOOR && ft > .3))) return;
   const h = heroes.find(q => hasTrait(q, 'bookish')) || heroes.find(isCaster) || heroes.find(q => q.cls === 'cleric' || q.cls === 'bard') || heroes[0]; if (!h) return;
   run.supplies.scroll--; tally(run, 'scroll'); run.scrollFloor = run.floorIdx;
@@ -595,7 +595,7 @@ function sprawlSeen(run){
     if (p.wxHard) logLine(run, run.weather && run.weather.k === 'frost' ? `Frost rimes the ${p.kind === 'levers' ? 'levers' : p.kind === 'statues' ? 'statues' : 'bars'}: it will be harder work.` : 'In this murk the plates will be hard to spot.'); }
   for (const w of d.wings) if (!run.wingDone.has(w.id) && w.mouth.some(i => run.explored[i])){ run.wingDone.add(w.id);
     const L = leader(run); if (!L) continue;
-    const S = run.supplies, low = S.bread + S.pot_hp < 4, hp = avgHp(run), time = (run.t - run.floorStart) / floorMax(run.floorIdx), curious = standing(run).some(h => hasTrait(h, 'curious'));
+    const S = run.supplies, low = S.bread + S.pot_hp < 4, hp = avgHp(run), time = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand), curious = standing(run).some(h => hasTrait(h, 'curious'));
     const go = run.r() < wingCall(run, w, {lowSupplies: low, hp, time, curious}), fill = s => s.replace('{L}', L.name).replace('{dir}', w.dir);
     run.stats.wings = (run.stats.wings || 0) + 1;
     if (go){ logLine(run, fill(run.br.pick(WING_GO))); run.events.push({type: 'wing', id: w.id, go: true}); }
@@ -697,7 +697,7 @@ function barredGoal(run, L, nothingLeft){
    only when it is worth it and there is time; a lost key once its keeper's body is in sight */
 function puzzleGoal(run, L, any){
   const d = run.d; if (!d.puzzles || !d.puzzles.length) return null;
-  const cell = q => Math.floor(q[1])*d.W + Math.floor(q[0]), ft = (run.t - run.floorStart) / floorMax(run.floorIdx);
+  const cell = q => Math.floor(q[1])*d.W + Math.floor(q[0]), ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand);
   for (const p of d.puzzles){ if (p.state !== 'shut' || !p.seen || p.pass) continue;
     if ((p.role === 'room' || p.role === 'shortcut') && (run.descending || run.engaging)) continue;
     if (p.role === 'room' && ft > .7 && !any){ p.pass = true; logLine(run, `${L.name} leaves the sealed door be: there is no time for side rooms.`); continue; }
@@ -719,7 +719,7 @@ function decide(run, force){
   if (!known) return;
   if (d.lastFloor && run.quest && questHold(run, qApi(run), force)) return;      // the lair waits until the quest's aim is met (or cannot be)
   const rooms = d.rooms.filter(rm => rm.type !== 'vault' && rm.type !== 'secret' && !(rm.wing != null && run.skipWing.has(rm.wing)) && !(d.puzzles || []).some(p => p.role === 'room' && p.room === rm.id && p.state !== 'open')), frac = rooms.filter(rm => run.roomSeen[rm.id]).length / rooms.length;
-  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx), hp = avgHp(run);
+  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand), hp = avgHp(run);
   let p = (.03 + .6*frac*frac + .6*ft*ft) * ({Bold: 1.35, Steady: 1, Careful: .75})[run.charter.temperament];
   if (run.keyHeld && !run.gateOpen && d.gates.some(([x, y]) => run.explored[y*d.W + x])) p *= .4;   // a known vault and the key in hand: open it first
   const T0 = run.charter.temperament; if (hp < (d.lastFloor ? (T0 === 'Bold' ? .6 : T0 === 'Careful' ? .8 : .7) : (T0 === 'Bold' ? .38 : T0 === 'Careful' ? .55 : .45))) p *= .35;                                                     // patch up before the next fight

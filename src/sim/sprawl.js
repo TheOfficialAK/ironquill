@@ -19,7 +19,7 @@ function empty(d){ const N = d.W*d.H;
   return Object.assign(d, {elev: d.elev || new Uint8Array(N), chasm: d.chasm || new Uint8Array(N), bridge: d.bridge || new Uint8Array(N), hidden: d.hidden || new Uint8Array(N), thin: d.thin || new Uint8Array(N),
     mouth: d.mouth || new Int8Array(N), puzzles: d.puzzles || [], secrets: d.secrets || [], wings: d.wings || [], chasms: d.chasms || []}); }
 function clone(d){ return Object.assign({}, d, {tiles: d.tiles.slice(), roomOf: d.roomOf.slice(), block: d.block.slice(), rooms: d.rooms.map(q => Object.assign({}, q, {links: q.links.slice()})),
-  props: d.props.map(p => Object.assign({}, p)), foes: d.foes.map(f => Object.assign({}, f)), traps: d.traps.map(t => Object.assign({}, t)), decals: d.decals.slice(), deco: d.deco.slice(), edges: d.edges}); }
+  props: d.props.map(p => Object.assign({}, p)), foes: d.foes.map(f => Object.assign({}, f)), traps: d.traps.map(t => Object.assign({}, t)), decals: d.decals.slice(), deco: d.deco.slice(), edges: d.edges}, d.elev ? {elev: d.elev.slice()} : {}); }      // (a grand floor's dais and tiers come with it, iq-m5-126)
 
 export function sprawlFloor(d0, seed, floor, opts, attempt){
   if (!d0.edges) return empty(d0);
@@ -35,7 +35,7 @@ function sprawl(d, seed, floor, opts, attempt, k){
   const startI = id(Math.floor(d.start[0]), Math.floor(d.start[1]));
   const solidAt = new Uint8Array(N); for (const p of d.props) if (p.solid) solidAt[id(Math.floor(p.x), Math.floor(p.y))] = 1;
   const busy = () => { const s = new Set(); for (const p of d.props) s.add(id(Math.floor(p.x), Math.floor(p.y))); for (const f of d.foes) s.add(id(Math.floor(f.x), Math.floor(f.y)));
-    if (d.stairs) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 2; dx++) s.add(id(Math.floor(d.stairs[0]) + dx, Math.floor(d.stairs[1]) + dy)); return s; };
+    if (d.stairs) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= (d.stairsW || 2); dx++) s.add(id(Math.floor(d.stairs[0]) + dx, Math.floor(d.stairs[1]) + dy)); return s; };      // (broad stairs in a grand place, iq-m5-126)
   /* the grid's reach from a cell: open floor, and the barriers the test lets through */
   const reach = (from, lets) => { const seen = new Uint8Array(N), q = [from]; seen[from] = 1;
     while (q.length){ const i = q.pop(), x = i % W, y = (i / W) | 0;
@@ -122,37 +122,41 @@ function sprawl(d, seed, floor, opts, attempt, k){
   /* ---------------- a chasm across a big room, with its bridge */
   let chasm = null;
   if (grade >= 2 && (wantBridge || r() < (SPRAWL.chasmKinds[where.kind] || SPRAWL.chasmP))){
-    const pool = r.shuffle(R.filter(q => !special(q) && q.type !== 'shrine' && q.wing == null && q.shape !== 'cell' && ((q.w >= 8 && q.h >= 5) || (q.h >= 8 && q.w >= 5))));
+    // (a grand place's chasm is wider, and its bridge longer: BW cells across, iq-m5-126)
+    const BW = 2 + (d.grand || 0), bs = [...Array(BW).keys()];
+    const pool = r.shuffle(R.filter(q => !special(q) && q.type !== 'shrine' && q.wing == null && q.shape !== 'cell' && !q.set && ((q.w >= 6 + BW && q.h >= 5) || (q.h >= 6 + BW && q.w >= 5))));
     for (const q of pool){ const across = q.w >= q.h, band = [], bridge = [];
-      const b0 = across ? q.x + (q.w >> 1) - 1 : q.y + (q.h >> 1) - 1, m0 = across ? Math.floor(q.cy) - 1 : Math.floor(q.cx) - 1;
-      for (let a = (across ? q.y : q.x); a < (across ? q.y + q.h : q.x + q.w); a++) for (const b of [b0, b0 + 1]){ const i = across ? id(b, a) : id(a, b);
+      const b0 = across ? q.x + (q.w >> 1) - (BW >> 1) : q.y + (q.h >> 1) - (BW >> 1), m0 = across ? Math.floor(q.cy) - 1 : Math.floor(q.cx) - 1;
+      for (let a = (across ? q.y : q.x); a < (across ? q.y + q.h : q.x + q.w); a++) for (const b of bs.map(k => b0 + k)){ const i = across ? id(b, a) : id(a, b);
         if (t[i] !== T.FLOOR || d.roomOf[i] !== q.id) continue; (a === m0 || a === m0 + 1 ? bridge : band).push(i); }
-      if (bridge.length !== 4 || band.length < 4) continue;
+      if (bridge.length !== 2*BW || band.length < 2*BW) continue;
       const keep = band.map(i => [i, t[i], d.roomOf[i]]), n0 = d.props.length, foes0 = d.foes.map(f => [f.x, f.y]), tr0 = d.traps.slice(), dc0 = d.decals.slice(), pr0 = d.props.slice(), sol0 = solidAt.slice();
-      const endCells = across ? [id(b0 - 1, m0), id(b0 - 1, m0 + 1), id(b0 + 2, m0), id(b0 + 2, m0 + 1)] : [id(m0, b0 - 1), id(m0 + 1, b0 - 1), id(m0, b0 + 2), id(m0 + 1, b0 + 2)];      // where the bridge is stepped onto: kept clear
+      const endCells = across ? [id(b0 - 1, m0), id(b0 - 1, m0 + 1), id(b0 + BW, m0), id(b0 + BW, m0 + 1)] : [id(m0, b0 - 1), id(m0 + 1, b0 - 1), id(m0, b0 + BW), id(m0 + 1, b0 + BW)];      // where the bridge is stepped onto: kept clear
       if (endCells.some(i => t[i] !== T.FLOOR)) continue;
       clearOn([...band, ...bridge, ...endCells]); moveFoes([...band, ...bridge, ...endCells], q.id);
       for (const i of band){ t[i] = T.VOID; d.roomOf[i] = -1; d.chasm[i] = 1; } for (const i of bridge){ d.bridge[i] = 1; d.thin[i] = 1; }
       if (!sound()){ for (const [i, v, ro] of keep){ t[i] = v; d.roomOf[i] = ro; d.chasm[i] = 0; } for (const i of bridge){ d.bridge[i] = 0; d.thin[i] = 0; }
         d.props.length = 0; d.props.push(...pr0); d.traps = tr0; d.decals = dc0; d.foes.forEach((f, j) => { [f.x, f.y] = foes0[j]; }); solidAt.set(sol0); void n0; continue; }
-      const mA = across ? [b0 - 1 + .5, m0 + 1] : [m0 + 1, b0 - 1 + .5], mB = across ? [b0 + 2 + .5, m0 + 1] : [m0 + 1, b0 + 2 + .5];
+      const mA = across ? [b0 - 1 + .5, m0 + 1] : [m0 + 1, b0 - 1 + .5], mB = across ? [b0 + BW + .5, m0 + 1] : [m0 + 1, b0 + BW + .5];
       chasm = {room: q.id, band, bridge, ends: [mA, mB], across}; d.chasms.push(chasm); q.chasm = true; break; } }
 
   /* ---------------- a dais in the lair and a gallery along a great hall's back wall (cosmetic: view/world.js) */
   if (boss >= 0){ const q = R[boss], cx = Math.floor(q.cx), cy = Math.floor(q.cy); for (let y = cy - 2; y <= cy + 1; y++) for (let x = cx - 2; x <= cx + 1; x++) if (t[id(x, y)] === T.FLOOR) d.elev[id(x, y)] = 1; }
-  for (const q of R) if (q.shape === 'great' && q.type !== 'vault' && q.type !== 'boss' && !q.chasm && r() < .7){ const rows = q.h >= 10 ? 2 : 1;
+  for (const q of R) if (q.shape === 'great' && q.type !== 'vault' && q.type !== 'boss' && !q.chasm && !q.set && q.form !== 'tiered' && r() < .7){ const rows = q.h >= 10 ? 2 : 1;
     for (let y = q.y; y < q.y + rows; y++) for (let x = q.x; x < q.x + q.w; x++) if (t[id(x, y)] === T.FLOOR && d.roomOf[id(x, y)] === q.id) d.elev[id(x, y)] = 1; q.gallery = true; }
 
   /* ---------------- placing each puzzle */
   const dist0 = (() => { const D = new Int32Array(N).fill(-1), q = [startI]; D[startI] = 0; for (let qi = 0; qi < q.length; qi++){ const i = q[qi], x = i % W, y = (i / W) | 0;
     for (const [dx, dy] of N4){ const j = id(x + dx, y + dy); if (D[j] < 0 && (t[j] === T.FLOOR || t[j] === T.STAIRS || t[j] === T.SEAL)){ D[j] = D[i] + 1; q.push(j); } } } return D; })();
-  // a 2-cell cut straight across a corridor this edge carved, with corridor either side and wall at its ends
+  // a cut straight across a corridor this edge carved, wall to wall (the corridor's whole width: 2 in the small places,
+  // up to 5 or 6 in the grand ones, iq-m5-126), with corridor either side
   const cutOf = e => { const S = new Set(e.cells), F = i => t[i] === T.FLOOR && d.roomOf[i] < 0, V = i => t[i] === T.VOID, out = [];
+    const cw = e.w || 2, span = (x, y, dx, dy) => { const c = []; let k = 0; for (; k <= cw; k++){ const j = id(x + dx*k, y + dy*k); if (!F(j) || !S.has(j)) break; c.push(j); } return c.length === cw && V(id(x + dx*k, y + dy*k)) ? c : null; };
     for (const i of e.cells){ const [x, y] = xy(i);
-      if (S.has(id(x, y + 1)) && F(i) && F(id(x, y + 1)) && V(id(x, y - 1)) && V(id(x, y + 2)) && [id(x - 1, y), id(x - 1, y + 1), id(x + 1, y), id(x + 1, y + 1)].every(F))
-        out.push({cells: [i, id(x, y + 1)], A: [x - 1 + .5, y + 1], B: [x + 1 + .5, y + 1], F: [x + .5, y + 1], ax: [1, 0]});
-      if (S.has(id(x + 1, y)) && F(i) && F(id(x + 1, y)) && V(id(x - 1, y)) && V(id(x + 2, y)) && [id(x, y - 1), id(x + 1, y - 1), id(x, y + 1), id(x + 1, y + 1)].every(F))
-        out.push({cells: [i, id(x + 1, y)], A: [x + 1, y - 1 + .5], B: [x + 1, y + 1 + .5], F: [x + 1, y + .5], ax: [0, 1]}); }
+      if (F(i) && V(id(x, y - 1))){ const c = span(x, y, 0, 1); if (c && c.every(j => F(j - 1) && F(j + 1))){ const m = y + c.length/2;
+        out.push({cells: c, A: [x - 1 + .5, m], B: [x + 1 + .5, m], F: [x + .5, m], ax: [1, 0]}); } }
+      if (F(i) && V(id(x - 1, y))){ const c = span(x, y, 1, 0); if (c && c.every(j => F(j - W) && F(j + W))){ const m = x + c.length/2;
+        out.push({cells: c, A: [m, y - 1 + .5], B: [m, y + 1 + .5], F: [m, y + .5], ax: [0, 1]}); } } }
     return out.length ? out[out.length >> 1] : null; };
   const pathRooms = (() => { const goal = d.stairs ? exit : boss; const prev = new Map([[ent, null]]), q = [ent];
     while (q.length){ const a = q.shift(); for (const e of adj[a]){ const b = other(e, a); if (!prev.has(b)){ prev.set(b, e); q.push(b); } } }
@@ -181,7 +185,7 @@ function sprawl(d, seed, floor, opts, attempt, k){
       const dA = dist0[id(Math.floor(c.A[0]), Math.floor(c.A[1]))], dB = dist0[id(Math.floor(c.B[0]), Math.floor(c.B[1]))], aFirst = dA >= 0 && (dB < 0 || dA <= dB);
       p.at = aFirst ? c.A : c.B; p.far = aFirst ? c.B : c.A; p.front = c.F; }
     else if (role === 'room'){ const rm = slot, ring = []; for (let y = rm.y - 1; y <= rm.y + rm.h; y++) for (let x = rm.x - 1; x <= rm.x + rm.w; x++){ const inside = x >= rm.x && x < rm.x + rm.w && y >= rm.y && y < rm.y + rm.h; if (!inside && t[id(x, y)] === T.FLOOR && d.roomOf[id(x, y)] < 0) ring.push(id(x, y)); }
-      if (!ring.length || ring.length > 4) return null; p.cells = ring; p.room = rm.id;
+      if (!ring.length || ring.length > Math.max(4, ((d.widths && d.widths.side) || 2) + 2)) return null; p.cells = ring; p.room = rm.id;      // (a wider doorway in a grand place, iq-m5-126: the barrier spans it all)
       let ok = false; for (const s of ring){ const [x, y] = xy(s); for (const [dx, dy] of N4){ const o = id(x + dx, y + dy), [ox, oy] = xy(o); const inside = ox >= rm.x && ox < rm.x + rm.w && oy >= rm.y && oy < rm.y + rm.h;
           if (!inside && t[o] === T.FLOOR && !ring.includes(o) && dist0[o] >= 0){ const iin = id(x - dx, y - dy); p.at = [ox + .5, oy + .5]; p.front = [x + .5, y + .5]; p.far = [x - dx + .5, y - dy + .5]; ok = t[iin] === T.FLOOR || true; break; } } if (p.at) break; }
       if (!ok) return null; }

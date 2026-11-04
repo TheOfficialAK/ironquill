@@ -29,6 +29,8 @@ def('sprite', 'furniture', `f_sarc f_coffin f_bookcase_l f_bookcase_r f_desk f_l
   f_throne f_dummy f_butt f_hearth f_planter f_kegs f_maptable f_globe f_cot f_apothecary f_basin f_bandages f_screen f_stove f_sauna_bench f_tub f_towels f_massage
   f_brokentable f_crate_broken f_scaffold f_woodpile f_cart f_fence_u f_fence_v f_standard f_hay f_fountain f_well f_lamp f_sarc_open f_coffin_open
   ichest iforge itable0 itable1 itomb pedestal f_rubble_heap=f_rubble f_cache f_cache_open`);
+// a grand dungeon's set pieces (iq-m5-126, tools/art/grand126.py): an ossuary's charnel heap, ore heaped in a forge or a mine's gallery, a smith's quench tub
+def('sprite', 'furniture', 'f_bonepile f_orepile f_quench');
 def('sprite', 'furniture', `f_urn f_urn_s f_urn_broken f_urn_s_broken f_dead f_dead_looted f_gold f_stool f_bones f_shackles f_web f_bedroll f_bucket f_rubble
   f_weeds f_weeds2 f_flowers f_fern f_spa_bucket f_spa_candles candles f_bench`, {b: 'soft'});
 for (const id of ['f_weeds', 'f_weeds2', 'f_flowers', 'f_fern']) C[id].g = 'nature';
@@ -194,7 +196,7 @@ set('idoor', {unused: 'a door in a wall; doors are drawn by the buildings and th
 set('irack', {unused: 'the old wall rack, drawn as rack; the freestanding f_rack took its place'});
 
 /* ------------------------------------------------------------------ decals (flat on the floor) and ground art */
-def('decal', 'decal', 'd_stain d_moss d_puddle d_ash d_crack d_rubble d_bones d_straw d_papers d_rug d_circle d_coins d_runner d_weeds d_spatile d_spawet d_snow0 d_snow1 d_snow2 d_mud d_leaves d_dirt', {b: 'walk', low: true});
+def('decal', 'decal', 'd_stain d_moss d_puddle d_ash d_crack d_rubble d_bones d_straw d_papers d_rug d_circle d_coins d_runner d_weeds d_spatile d_spawet d_snow0 d_snow1 d_snow2 d_mud d_leaves d_dirt d_runner_u d_rails_u d_rails_v', {b: 'walk', low: true});      // (d_runner_u, the rails: a grand dungeon's, iq-m5-126)
 def('ground', 'ground', 'g_veg g_crop g_green g_plough g_gravel g_flowers g_mound g_path', {b: 'walk', low: true});
 set('g_mound', {unused: 'a grassy mound; waits for barrows and graves on the road (the realm map draws its own)'});
 set('g_path', {unused: 'a trodden path tile; roads and walks are painted by view/ground.js instead'});
