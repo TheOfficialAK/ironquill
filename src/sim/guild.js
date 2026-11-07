@@ -60,8 +60,8 @@ export function fixGuild(g){
   // a new guild starts from nothing: the four founders at level 1, in whatever rags the first contract hands them
   const veteran = !n.realm && Object.keys(n.heroes).length > 0;                    // a save from before the realm existed
   if (!Object.keys(n.heroes).length && !n.contracts && !n.clock) n.clock = 8 * RDAY / 24;                     // a new guild wakes at eight in the morning
-  if (!Object.keys(n.heroes).length && !n.contracts) for (const f of FOUNDERS) n.heroes[f.name] = {cls: f.cls, lv: 1, xp: 0, perks: [], acumen: f.acumen, traits: PERSONA[f.name].traits, gear: {}, mood: .1, duty: 'party'};
-  for (const [nm, h] of Object.entries(n.heroes)){ if (!h.duty) h.duty = 'party'; if (!h.gear) h.gear = {}; if (!h.traits && PERSONA[nm]) h.traits = PERSONA[nm].traits; const F = FOUNDERS.find(f => f.name === nm); if (F){ if (h.acumen == null) h.acumen = F.acumen; if (h.lv == null) h.lv = F.lv; }
+  if (!Object.keys(n.heroes).length && !n.contracts) for (const f of FOUNDERS) n.heroes[f.name] = {cls: f.cls, surname: f.surname, lv: 1, xp: 0, perks: [], acumen: f.acumen, traits: PERSONA[f.name].traits, gear: {}, mood: .1, duty: 'party'};
+  for (const [nm, h] of Object.entries(n.heroes)){ if (!h.duty) h.duty = 'party'; if (!h.gear) h.gear = {}; if (!h.traits && PERSONA[nm]) h.traits = PERSONA[nm].traits; const F = FOUNDERS.find(f => f.name === nm); if (F){ if (!h.surname) h.surname = F.surname;      /* an old save's founders get their family names (iq-m5-137) */ if (h.acumen == null) h.acumen = F.acumen; if (h.lv == null) h.lv = F.lv; }
     if (h.lv == null) h.lv = 1; if (h.xp == null) h.xp = 0; if (!h.perks) h.perks = []; }
   if (!n.realm){ n.realm = freshRealm(Math.floor((n.clock || 0) * 7 + Object.keys(n.heroes).join('').length * 104729 + Date.now() % 100000));
     // a veteran guild from before M4 keeps its standing: rank S and the whole map, so its heroes have somewhere to go

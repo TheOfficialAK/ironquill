@@ -44,7 +44,7 @@ export function rollGem(r, grade, fam){
 /* ---------------------------------------------------------------- masters: legendary craftsmen met by chance */
 export const MASTERS = {
   hulda:   {name: 'Master Hulda Ironhand', craft: 'weaponsmith', what: 'Weapons and off-hands: tempers give +8% and go four deep; new pieces come out a grade finer.', slots: ['weapon', 'offhand']},
-  brannoch:{name: 'Old Brannoch Vale', craft: 'armourer', what: 'Helms, chests, gloves and boots: tempers give +8% and go four deep; new pieces come out a grade finer.', slots: ['helm', 'chest', 'gloves', 'boots']},
+  brannoch:{name: 'Old Brannoch Garrow', craft: 'armourer', what: 'Helms, chests, gloves and boots: tempers give +8% and go four deep; new pieces come out a grade finer.', slots: ['helm', 'chest', 'gloves', 'boots']},
   ysolde:  {name: 'Ysolde Glint', craft: 'gemcutter', what: 'Fuses two gems instead of three, sockets cost half and any piece takes one socket more.', slots: []},
   odo:     {name: 'Thane Odo Ashmark', craft: 'runesmith', what: 'Reforges pick the best of three rolls, at the item\'s full tier; new jewellery comes out a grade finer.', slots: ['amulet', 'ring', 'ring2', 'trinket']}
 };
