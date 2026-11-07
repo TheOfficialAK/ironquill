@@ -27,7 +27,7 @@ import { siteById } from './realm.js';
 import { BODY, bodyR, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
-import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC } from './tactics.js';      // the fight plan for both sides (iq-m5-153, the battle AI's build 1)
+import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC } from './tactics.js';      // the fight plan for both sides (iq-m5-157, the battle AI's build 1)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight } from './dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
@@ -1332,7 +1332,7 @@ function classCore(run, h, foesNear, allies){
       const silver = has(h, 'silverstring'); for (const a of allies) if (dist(h, a) < (silver ? 20 : B.r)){ a.buffs = (a.buffs || []).filter(b => !(b.song && b.until > t && b.k === k)); a.buffs.push({k, v: B.v, until: t + B.dur*(silver ? 1.5 : 1), song: true}); if (a.hp < a.maxHp){ const n = Math.round(a.maxHp*B.mend); a.hp = Math.min(a.maxHp, a.hp + n); run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); } }
       run.events.push({type: 'song', id: h.id, k, x: h.x, y: h.y}); } }
 }
-/* the fight plan for both sides, made once a tick before anyone acts (iq-m5-153, sim/tactics.js: rethought every ten
+/* the fight plan for both sides, made once a tick before anyone acts (iq-m5-157, sim/tactics.js: rethought every ten
    ticks), and the calls it makes: the leader's in a bubble and the chronicle when the party's focus turns to a foe that
    matters, the foes' when they turn on someone at the back. Words only, from the banter stream */
 function tacStep(run, heroes, near){
@@ -1421,7 +1421,7 @@ function heroAct(run, h, foesNear){
     const E = run.charter.edicts, addsFirst = boss && !E.includes('leader') && adds.length >= (boss.kit === "gravecaller" ? 2 : 3) - (lesson(run, h, 'adds') >= 1 || E.includes('servants') ? 1 : 0) && noticed(run, h, boss, 'adds');
     const cand = addsFirst ? adds : pool.filter(f => f.kind !== 'cage');
     const list = cand.length ? cand : pool;
-    // the fight plan (iq-m5-153): the kill order the leader called, a nearly dead foe finished, the line held; each
+    // the fight plan (iq-m5-157): the kill order the leader called, a nearly dead foe finished, the line held; each
     // calling's own pick when the plan has nothing for them
     const pt = planTarget(run, h, list, c.role);
     if (c.role === 'tank'){ const ht = holdTarget(run, h, list); tgt = (ht && ht !== 'wait' ? ht : null) || pt || list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];
@@ -1656,7 +1656,7 @@ function foeAct(run, f){
     if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); return; }      // (a foe another party is fighting turns on them, sim/others.js)
   }
   let tgt = (f.taunt > 0 && f.target && f.target.alive && !f.target.downed) ? f.target : null;
-  if (!tgt) tgt = foeTarget(run, f, heroes, {los: (a, b) => los(run.d, a.x, a.y, b.x, b.y), rangeK: WX(run).range});      // by role, grade and family (iq-m5-153, sim/tactics.js)
+  if (!tgt) tgt = foeTarget(run, f, heroes, {los: (a, b) => los(run.d, a.x, a.y, b.x, b.y), rangeK: WX(run).range});      // by role, grade and family (iq-m5-157, sim/tactics.js)
   if (!tgt && f.role === 'skirmisher'){ const back = heroes.filter(h => !isTank(h)); if (back.length) tgt = back.sort((a, b) => dist(f, a) - dist(f, b))[0]; }      // skirmishers go round the shield wall
   if (!tgt) tgt = heroes.slice().sort((a, b) => (dist(f, a) - (k.proj ? a.maxHp - a.hp : 0)*.004) - (dist(f, b) - (k.proj ? b.maxHp - b.hp : 0)*.004))[0];
   { const B = f.bkBy; if (!k.proj && !(f.taunt > 0) && B && B.team === 0 && f.bkT > .5 && f.bkTick >= run.tick - 2 && heroes.includes(B)) tgt = B; }      // held up by a hero in the way: that one (bodies, iq-m5-065b)
@@ -2310,7 +2310,7 @@ export function step(run){
     if (run.busy.kind === 'quest'){ questBreak(run); logLine(run, 'They break off to fight.', 'warn'); }
     if (run.busy.kind === 'ladder') for (const h of run.heroes) h.anim.work = 0;      // (the shrine or the scout waits for them, iq-m5-077)      // (the quest's work starts again once the fight is done)
     run.busy = null; run.events.push({type: 'camp_end'}); }
-  tacStep(run, heroes, fighting ? near : []);      // the fight plan, both sides (iq-m5-153)
+  tacStep(run, heroes, fighting ? near : []);      // the fight plan, both sides (iq-m5-157)
   for (const h of heroes) if (!h.asleep) heroAct(run, h, near);
   if (run.quest && (!N || N.phase === 'go' || fighting)) questTick(run, heroes, fighting, qApi(run));
   if (run.meet){ if (N){ if (run.meet.O) run.meet.O.lastT = run.t; } else meetTick(run, heroes, fighting, mApi(run)); }      // (the others rest while the Company does)
@@ -2742,7 +2742,7 @@ function raiderAct(run, f){
   if (k.heal && f.cd2 <= 0){ const mate = run.foes.filter(q => q !== f && q.alive && q.hp < q.maxHp*.65 && dist(q, f) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
     if (mate){ const n = Math.round(roll(run, k.heal)*f.scale); mate.hp = Math.min(mate.maxHp, mate.hp + n); f.cd2 = k.healRate; f.anim.cast = .5; run.events.push({type: 'heal', x: mate.x, y: mate.y, n, id: mate.id}); } }
   // a defender close by and in sight: fight (a raider running for the gate only fights what blocks the way)
-  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => dist(h, f) < (f.phase === 'out' ? 1.6 : 4.5) && sees(h)), foe = (k.proj && f.phase !== 'out' ? foeTarget(run, f, inSight, {}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-153)
+  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => dist(h, f) < (f.phase === 'out' ? 1.6 : 4.5) && sees(h)), foe = (k.proj && f.phase !== 'out' ? foeTarget(run, f, inSight, {}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-157)
   const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && sees(f.target) ? f.target : null;
   const struck = T0 && dist(T0, f) < 7 && f.phase !== 'out' ? T0 : null;
   // an empty-handed raider running for it fights what blocks the way only for a few seconds, then shoves past
@@ -2809,7 +2809,7 @@ export function raidStep(run){
   // the defenders
   const seenBy = h => raiders.filter(f => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
   run.inFight = false;
-  { const up = heroes.filter(h => respond(run, h) || h.post === 'guard'); tacStep(run, up, raiders.filter(f => up.some(h => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y))))); }      // the defenders' plan (iq-m5-153)
+  { const up = heroes.filter(h => respond(run, h) || h.post === 'guard'); tacStep(run, up, raiders.filter(f => up.some(h => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y))))); }      // the defenders' plan (iq-m5-157)
   for (const h of heroes){
     const near = respond(run, h) || h.post === 'guard' ? seenBy(h) : raiders.filter(f => dist(f, h) < 2);
     if (near.length) run.inFight = true;
@@ -3142,7 +3142,7 @@ function sceneFoe(run, f){
     if (mate){ const n = Math.round(roll(run, k.heal)); mate.hp = Math.min(mate.maxHp, mate.hp + n); f.cd2 = k.healRate || 2.4; f.anim.cast = .5; run.events.push({type: 'heal', x: mate.x, y: mate.y, n, id: mate.id}); } }
   const D = run.scene.duel, H = D ? [D.hero].filter(h => !h.downed) : standing(run); if (!H.length) return;
   const T0 = f.taunt > 0 && f.target && f.target.team === 0 && !f.target.downed && H.includes(f.target) ? f.target : null;
-  const tgt = T0 || (D ? null : foeTarget(run, f, H, {los: (a, b) => los(run.d, a.x, a.y, b.x, b.y)})) || H.slice().sort((a, b) => dist(a, f) - dist(b, f))[0]; f.target = tgt;      // by role (iq-m5-153)
+  const tgt = T0 || (D ? null : foeTarget(run, f, H, {los: (a, b) => los(run.d, a.x, a.y, b.x, b.y)})) || H.slice().sort((a, b) => dist(a, f) - dist(b, f))[0]; f.target = tgt;      // by role (iq-m5-157)
   const dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
   if (k.proj && dd < 2.2){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), k.speed); return; }
   if (dd > (k.range || 1.1) - .05 || !sees){ moveToward(run, f, tgt.x, tgt.y, (k.speed || 1.6)*(D ? 1.35 : 1), {near: (k.range || 1.1)*.8}); return; }
@@ -3173,7 +3173,7 @@ export function sceneStep(run){
     // up"): of what either of the two heals between one moment and the next, DUEL_MEND keeps a share, so a healer's bout runs
     // about as long as a fighter's; the heralds' dice still decide it (sim/placescenes.js listsBout)
     if (D) for (const u of [D.hero, D.foe]){ if (!u) continue; if (u._dhp != null && u.hp > u._dhp) u.hp = u._dhp + (u.hp - u._dhp)*DUEL_MEND; u._dhp = u.hp; }
-    tacStep(run, H, D ? [] : live.filter(f => H.some(h => dist(f, h) < 14)));      // the fight plan (iq-m5-153); a duel is one against one
+    tacStep(run, H, D ? [] : live.filter(f => H.some(h => dist(f, h) < 14)));      // the fight plan (iq-m5-157); a duel is one against one
     for (const h of H){ const near = D ? (h === D.hero ? live : []) : live.filter(f => dist(f, h) < 14); if (heroAct(run, h, near)) continue;
       if (D && h !== D.hero){ const [tx, ty] = around(sceneSpot(run, 'north'), h.slot); if (Math.hypot(tx - h.x, ty - h.y) > .5) moveToward(run, h, tx, ty, CLASSES[h.cls].speed*WALK, {near: .3}); } }
     for (const f of run.foes) if (f.alive) sceneFoe(run, f);

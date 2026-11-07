@@ -1,4 +1,4 @@
-/* The battle AI's fight plan (iq-m5-153, build 1 of 4; the user, 7 Nov: "redesign or fix the battle AI, it's to be more
+/* The battle AI's fight plan (iq-m5-157, build 1 of 4; the user, 7 Nov: "redesign or fix the battle AI, it's to be more
    realistically strategic not just reactive. for both range and melee"; signed off "all as recommended", with two
    additions: it holds when several parties fight together or near each other, and it covers every calling and path).
    Each side of a fight keeps a shared plan, rethought every ten ticks while the fight is on: who matters most (a threat

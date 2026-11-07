@@ -22,7 +22,7 @@ import { rng, hashSeed } from './rng.js';
 import { isHealer } from './classes.js';
 import { the, The } from './words.js';
 import { rivalAt, rivalSays } from './rivals.js';
-import { allyTarget, laneStep } from './tactics.js';      // a party teamed up with the Company takes its kill order and keeps out of its lanes (iq-m5-153)
+import { allyTarget, laneStep } from './tactics.js';      // a party teamed up with the Company takes its kill order and keeps out of its lanes (iq-m5-157)
 import { WORK, est, offFloor, onFloor, onWork, othersFoe, turnBack, follow, idleWatch, spawnParty } from './others.js';
 import { LADDER_HOOKS } from './ladder.js';      // the ladder's ambush, played here (iq-m5-116/122)
 
@@ -171,7 +171,7 @@ function endMode(run, M, A){ M.mode = null; M.apart = run.t;
 function teamStep(run, M, A, heroes, fighting, D, S, dt){
   const foes = run.foes.filter(f => f.alive && f.aware && !f.hidden && f.team === 1);
   S.forEach((s, i) => { s.doing = fighting ? 'fight' : 'walk';
-    if (fighting && foes.length){ const f = allyTarget(run, s, foes), ranged = s.cls === 'ranger' || s.cls === 'mage' || s.cls === 'warlock', reach = ranged ? 3.6 : 1.3;      // the Company's kill order, shared (iq-m5-153, sim/tactics.js)
+    if (fighting && foes.length){ const f = allyTarget(run, s, foes), ranged = s.cls === 'ranger' || s.cls === 'mage' || s.cls === 'warlock', reach = ranged ? 3.6 : 1.3;      // the Company's kill order, shared (iq-m5-157, sim/tactics.js)
       const lane = ranged ? laneStep(run, s) : null;      // out of the Company's firing lanes
       if (lane && A.free(lane[0], lane[1])) A.moveE(s, lane[0], lane[1], A.speed, .2);
       else if (Math.hypot(f.x - s.x, f.y - s.y) > reach) A.moveE(s, f.x, f.y, A.speed, reach*.85); else { s.cd -= dt; s.facing = f.x > s.x ? 1 : -1; if (s.cd <= 0){ s.cd = MEET.helpEvery; if (ranged) s.anim.cast = .3; else s.anim.atk = .3;

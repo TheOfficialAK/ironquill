@@ -18,7 +18,7 @@ import { META, atlas } from '../gfx/draw.js';
 import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
-import { PROP, squatY, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE } from './rigdata.js';
+import { PROP, squatY, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
@@ -243,7 +243,7 @@ function paint(L, view, flip, P, mode){
   if (L.gait){
     const f = R(P.la), b = R(P.lb);
     if (L.fam === 'swarm'){ put(S.lb, b[0], b[1]); put(S.la, f[0], f[1]); return cut(); }
-    for (let k = Math.min(0, g[1]); k <= 0; k++){ put(S.lb, b[0] + g[0], b[1] + k); put(S.la, f[0] + g[0], f[1] + k); }
+    if (!P.nolegs) for (let k = Math.min(0, g[1]); k <= 0; k++){ put(S.lb, b[0] + g[0], b[1] + k); put(S.la, f[0] + g[0], f[1] + k); }
     put(S.torso, g[0], g[1]); put(S.head, g[0] + hd[0], g[1] + hd[1]);
     return cut();
   }
@@ -255,7 +255,7 @@ function paint(L, view, flip, P, mode){
   else if (P.kneel){ put(S.la, g[0] - 2, 0, L.CH - 5 + 0, L.CH); put(S.la, g[0] - 2, 0, legY + 5, L.CH); put(S.lb, g[0] + 1, 0, legY + 2, L.CH); }
   else if (P.sit){ const n = 3 + Math.round(sd*.7); put(S.la, g[0] + n, 0, legY + 3 + sd, L.CH); put(S.lb, g[0] + n + 1, 0, legY + 3 + sd, L.CH); for (let k = 0; k <= n; k++){ put(S.la, g[0] + k, sd - 1, legY, legY + 2); put(S.lb, g[0] + k + 1, sd - 1, legY, legY + 2); } }      // sat at the hip's height (a bench's seat, src/world/rules.js BODY): thighs forward, shins down to the ground
   else if (low > 0){ put(S.la, g[0] + la[0], la[1], legY + low, L.CH); put(S.lb, g[0] + lb[0], lb[1], legY + low, L.CH); }
-  else for (const [p, l] of [[S.la, la], [S.lb, lb]]){ const top = Math.min(0, g[1]) + air; for (let k = top; k <= 0; k++) put(p, g[0] + l[0], l[1] + (k === 0 ? air : k)); }
+  else if (!P.nolegs) for (const [p, l] of [[S.la, la], [S.lb, lb]]){ const top = Math.min(0, g[1]) + air; for (let k = top; k <= 0; k++) put(p, g[0] + l[0], l[1] + (k === 0 ? air : k)); }      // (striding: the legs are drawn apart, view/rig.js legOf)
   // the far arm and cloak, the body (twice when the shoulders rise, so the neck never parts), the head
   if (view !== 'back') put(S.back, g[0] + bk[0], uy - up + bk[1]);
   if (up) put(S.torso, g[0], uy - 1); put(S.torso, g[0], uy);
@@ -292,6 +292,70 @@ function frame(L, view, flip, pk, P, now){
 }
 const TINTS = new PixelLru('rig tints', 6e5, c => c ? c.width*c.height : 1);
 function tinted(f, key, col, now){ const k = key + col; let t = TINTS.get(k); if (t) return t; if (!spend(now)) return null; t = cv(f.w, f.h); const q = t.getContext('2d'); q.drawImage(f.c, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, t.width, t.height); TINTS.set(k, t); return t; }
+
+/* ------------------------------------------------------------------ the legs apart (iq-m5-154: feet that never slide) */
+/* where a look's legs are: the top of the legs as cut, the soles, the hip they turn about (rows of the look's canvas) */
+function legGeom(L){
+  if (L.lg) return L.lg; const [, by0, , by1] = L.box, sole = L.AY + by1;      // (the soles: the figure's lowest row)
+  let top; if (L.gait){ const H = by1 - by0 + 1; top = L.AY + by1 - Math.max(2, Math.round(H*(L.fam === 'crawl' ? .4 : L.fam === 'bird' ? .3 : .34))); }
+  else top = L.AY + L.F.legs;
+  // a long skirt or robe (the hem one run of cloth across both legs, four rows above the soles): only its foot steps out
+  let skirt = false; if (!L.gait && L.D){ const d = L.D.data; let min = 99; for (let y = sole - 5; y <= sole - 2; y++){ let run = 0, best = 0; for (let x = 0; x < L.CW; x++){ if (d[(y*L.CW + x)*4 + 3] > 40){ run++; best = Math.max(best, run); } else run = 0; } min = Math.min(min, best); } skirt = min >= 11; }      // (legs in hose or trousers are about 9 px across together; a skirt, a robe or a habit 11 to 13)
+  const hip = L.gait ? top - Math.max(2, Math.round((sole - top)*.8)) : skirt ? sole - STRIDE.skirt.hip : top - STRIDE.hip;
+  return (L.lg = {top, sole, hip, skirt});
+}
+let LKN = 0; const legKey = l => l.k || (l.k = '#' + (++LKN));      // (a leg sprite's own name, for its tinted copies)
+/* one leg (which: 'la' or 'lb') of a look in a view and facing, its foot dx, dy (px, the figure's own: dx forward) from
+   where it stands, turned about the hip (each row moved by its share of the way from the hip to the sole, so the leg
+   leans and the foot is set down, lifted or brought forward), stretched up st rows to meet a body that has risen. As
+   drawn: {c, x, y, w, h} in the look's canvas (mirrored when it faces left), or null */
+/* the two legs together (each as legOf below), laid once on the look's sheet of legs, so a striding figure costs one
+   more drawImage than a standing one: {c, sx, sy, w, h, x, y} as drawn, or null (the budget spent, or out of reach) */
+const legCode = (dx, dy, st) => ((dx + 32)*64 + dy + 32)*8 + Math.min(7, st);
+function legPair(L, view, flip, a, b, st, now){
+  const M = L.legC || (L.legC = new Map()), key = (((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*262144 + legCode(a[0], a[1], st))*262144 + legCode(b[0], b[1], st);      // (a number: no string made a draw)
+  let c = M.get(key); if (c !== undefined) return c;
+  if (!spend(now)) return null; const t0 = performance.now();
+  const A = legOf(L, view, flip, a[2], a[0], a[1], st, now), B = A && legOf(L, view, flip, b[2], b[0], b[1], st, now); if (!A || !B){ ANIM.legMs = (ANIM.legMs || 0) + performance.now() - t0; return null; }
+  const x0 = Math.min(A.x, B.x), y0 = Math.min(A.y, B.y), w = Math.max(A.x + A.w, B.x + B.w) - x0, h = Math.max(A.y + A.h, B.y + B.h) - y0;
+  if (y0 < 0 || y0 + h > L.CH){ M.set(key, null); return null; }
+  const pk = 'P' + view + (flip ? 'f' : ''), PG = L.pages || (L.pages = {}); let sh = PG[pk]; if (!sh || sh.x + w + 1 > 512) sh = PG[pk] = {c: cv(512, L.CH), x: 0, frames: []};      // (pages of a fixed size, never grown: a new pair painted sends only its page to the screen again, not a long sheet)
+  const sx = sh.x, q = sh.c.getContext('2d'); sh.x += w + 1;
+  for (const l of [A, B]) q.drawImage(l.c, l.sx, l.sy, l.w, l.h, sx + l.x - x0, l.y, l.w, l.h);      // (the far leg first, as the figure is painted)
+  c = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; M.set(key, c); L.px += w*h; ANIM.pairs = (ANIM.pairs || 0) + 1; const dt = performance.now() - t0; ANIM.legMs = (ANIM.legMs || 0) + dt; RIG_BUDGET.left -= dt; return c;
+}
+function legOf(L, view, flip, which, dx, dy, st, now){
+  const M = L.legO || (L.legO = new Map()), key = ((((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*2 + (which === 'la' ? 0 : 1)))*1e6 + legCode(dx, dy, st);
+  let c = M.get(key); if (c !== undefined) return c;
+  const S = L.sets[(view === 'back' && L.B ? 'b' : 'f') + (flip ? '1' : '0')], p = S && S[which]; if (!p){ M.set(key, null); return null; }
+  if (!spend(now)) return null; const t0 = performance.now(), G = legGeom(L), span = Math.max(1, G.sole - G.hip), h0 = p.c.height;
+  const at = y => { const f = Math.max(0, Math.min(1, (y - G.hip)/span)); return [Math.round(dx*f), Math.round(dy*f)]; };
+  const X0 = p.x + Math.min(0, dx) - 1, Y0 = p.y + Math.min(0, dy) - st - 1, w = p.c.width + Math.abs(dx) + 2, h = h0 + Math.abs(dy) + st + 2;
+  const o = cv(w, h), q = o.getContext('2d');
+  for (let r = 0; r < h0; r++){ const y = p.y + r, [ox, oy] = at(y), [, ny] = at(y + 1), reach = r < h0 - 1 ? Math.max(1, ny + 1 - oy) : 1;
+    for (let k = 0; k < reach; k++) q.drawImage(p.c, 0, r, p.c.width, 1, p.x + ox - X0, y + oy + k - Y0, p.c.width, 1);      // (stretched down: the row repeated to the next)
+    if (r === 0) for (let k = 1; k <= st; k++) q.drawImage(p.c, 0, 0, p.c.width, 1, p.x + ox - X0, y + oy - k - Y0, p.c.width, 1); }      // (up to a body that has risen)
+  // (only ever drawn onto a pair's page, legPair, never to the screen: kept as a canvas of its own, mirrored when it faces left)
+  const x = flip ? L.CW - X0 - w : X0; let out = o; if (flip){ out = cv(w, h); const r = out.getContext('2d'); r.translate(w, 0); r.scale(-1, 1); r.drawImage(o, 0, 0); }
+  c = Y0 >= 0 && Y0 + h <= L.CH ? {c: out, sx: 0, sy: 0, w, h, x, y: Y0} : null;      // (never past the look's canvas: a foot that far is not drawn apart)
+  M.set(key, c); L.px += w*h; RIG_BUDGET.left -= performance.now() - t0; return c;      // (kept with its look, and counted in the look's size for the looks' cache)
+}
+/* a figure's stride this frame (view/rigdata.js strideStep, strideLegs), by the ground its drawn place covers (o.wx, o.wy
+   in tiles); null when it stands, is a swarm, or nothing says where it is drawn */
+function strideNow(s, e, L, o, sc, moving, now){
+  if (!STRIDE.on || o.wx == null || L.fam === 'swarm' || e.downed || e.leapZ > 0 || e.seated || e.glide){ if (s.stride) s.stride.t = null; return null; }      // (sat, or gliding onto a seat: no steps; begun afresh when they rise)
+  const st = s.stride || (s.stride = {ph: (s.ph/6.3) % 1});
+  const hgt = (L.box[3] - L.box[1] + 1)*sc, k = Math.max(.35, hgt/STRIDE.person*(STRIDE.fam[L.fam] || 1));
+  strideStep(st, o.wx, o.wy, now, moving, k, legGeom(L).skirt ? STRIDE.skirt.k : 1); if (globalThis.__IQ_STRIDE) globalThis.__IQ_STRIDE(e, st);
+  return st.on ? {st, k, at: strideLegs(st)} : null;
+}
+/* the body's pose while striding (its legs drawn apart): risen at the step's height, the arms swinging against the legs,
+   leaning into a run */
+function strideBody(SD, crowd){
+  const A = SD.at, run = A.gait === 'run', sw = crowd ? (A.arm >= 0 ? 1 : -1) : A.arm, G = STRIDE[A.gait];
+  const P = run ? {g: [A.lean, -A.bob], hd: [1, 0], ar: [.25*sw, -sw, 0], bk: [G.arm*sw, 0]} : {g: [0, -A.bob], ar: [.12*sw, -sw, 0], bk: [sw, 0]};
+  P.nolegs = 1; return [P, 'S' + (run ? 'r' : 'w') + A.bob + sw];
+}
 
 /* ------------------------------------------------------------------ the unit's own clock */
 const ST = new WeakMap(); let BYARR = new WeakMap();
@@ -336,10 +400,11 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   if (e.seatView != null && !moving && SIT_WORK.has(A.work)){ view = e.seatView === 'back' && L.back && !L.gait ? 'back' : 'front'; if (e.seatView === 'back' && view === 'front') e.noBack = true; }      // (a look with no back of its own is told so, and keeps to seats facing the eye, view/seating.js)      // sat facing the way the seat faces (iq-m5-068, view/seating.js)
   const speed = Math.hypot(o.dx || 0, o.dy || 0)/.05, cyc = (name, n, ph) => { const C = (L.gait ? GAIT : CYCLES)[name]; let i = ((Math.floor(ph*C.length) % C.length) + C.length) % C.length;
     if (crowd && (name === 'walk' || name === 'run')) i = [0, 0, 2, 3, 3, 5][i]; else if (crowd && name === 'idle') i = i < 2 ? 0 : 1; pk += name + i; return C[i]; };
-  const walkPh = ((A.walk || 0)*5.5/(2*Math.PI)) % 1;
+  const walkPh = ((A.walk || 0)*5.5/(2*Math.PI)) % 1, SD = strideNow(s, e, L, o, sc, moving, now);      // (the stride by the ground covered, iq-m5-154; walkPh only where nothing says where the figure is drawn)
   if (L.gait){
     const ak = (now - s.atk)/ATTACKS.bite.dur;
     if (ak >= 0 && ak < 1 && !e.downed){ const i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES)); P = atPose(ATTACKS.bite, (i + .5)/ATK_FRAMES); pk = 'bite' + i; }
+    else if (SD){ const b = L.fam === 'horse' ? 0 : SD.at.bob; P = {g: [0, -b], nolegs: 1}; pk = 'gS' + b; }      // striding: the legs drawn apart (iq-m5-154)
     else if (moving) P = cyc(speed > 3.2 ? 'run' : 'walk', 4, L.fam === 'horse' ? walkPh*1.4 : walkPh*2);      // (the tables are read, never written: no copies a draw)
     else if (L.fam === 'bird' && (A.work === 'browse' || Math.sin(now*.9 + s.ph) > .82)) P = cyc('peck', 4, (now*1.6 + s.ph) % 1);
     else P = cyc('idle', 4, (now*.35 + s.ph) % 1);
@@ -359,7 +424,8 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     else if (work && !moving) P = (cyc(work, 0, (now*(WORK_RATE[work] || .8) + s.ph) % 1));      // (each work at its own pace, iq-m5-083)
     else if (e.dance > 0 && !moving){ const i = Math.floor(now*3.2 + s.ph) % 4; P = CYCLES.dance[i]; pk = 'dance' + i; }      // a country dance, each dancer on their own beat (iq-m5-076)
     if (!P && WALK_HOLD[A.work]){ P = CYCLES[WALK_HOLD[A.work]][0]; pk = A.work; }      // a barmaid's tankard carried walking too; a sack on the shoulder (iq-m5-083)
-    if (moving){ const W = cyc(speed > 3.2 && !crowd ? 'run' : 'walk', 6, walkPh); if (!P) P = W; else { P = Object.assign({}, P, {la: W.la, lb: W.lb}); if (!P.g) P.g = W.g; } }
+    if (SD && !(P && (P.kneel || P.sit || P.low || P.air))){ if (!P){ [P, pk] = strideBody(SD, crowd); } else { P = Object.assign({}, P, {nolegs: 1}); if (!P.g) P.g = [0, -SD.at.bob]; pk += '~' + SD.at.bob; } }      // striding: the body as posed, its legs drawn apart by the ground covered (iq-m5-154)
+    else if (moving){ const W = cyc(speed > 3.2 && !crowd ? 'run' : 'walk', 6, walkPh); if (!P) P = W; else { P = Object.assign({}, P, {la: W.la, lb: W.lb}); if (!P.g) P.g = W.g; } }
     if (!P) P = cyc('idle', 4, (now*.42 + s.ph/6.3) % 1);
     if (s.land > 0 && now - s.land < .22){ const k = (now - s.land)/.22; sq = [1 + .14*(1 - k), 1 - .16*(1 - k)]; }
   }
@@ -372,13 +438,19 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   // the shadows each layer throws (as gfx/draw.js spr), then the frame
   if (DEPTH.on && !e.downed){ const SH = shadowOf(L, flip, layers, now); if (SH) g.drawImage(SH.c, Math.round(x + SH.x*sc), Math.round((o.gy != null ? o.gy : y) + SH.y*sc), SH.c.width*sc, SH.c.height*sc); }
   const ox = Math.round(x + kx), oy = Math.round(y);
-  const place = (q, img) => { const im = img || f.c, sx = img ? 0 : f.sx, sy = img ? 0 : f.sy;
-    if (!rot && !sq){ q.drawImage(im, sx, sy, f.w, f.h, ox + (f.x - L.AX)*sc, oy + (f.y - L.AY)*sc, f.w*sc, f.h*sc); return; }
-    q.save(); if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); }
-    q.drawImage(im, sx, sy, f.w, f.h, ox + (f.x - L.AX)*sc, oy + (f.y - L.AY)*sc, f.w*sc, f.h*sc); q.restore(); };
+  // the legs apart (iq-m5-154): each foot where the ground says, a pixel at a time: on the ground it keeps its place on
+  // the screen while the body passes over it (x + its offset, rounded once); lifted and swung forward in between
+  let LG = null; if (SD && P.nolegs){ const g0 = R(P.g), st = Math.max(0, -g0[1]), sgn = flip ? -1 : 1;
+    const leg = (which, l) => [Math.max(-31, Math.min(31, Math.round((x + l.ox - ox)/sc)*sgn)), Math.max(-31, Math.min(31, Math.round((y + l.oy - oy)/sc) - Math.round(l.lift))), which];
+    const LP = legPair(L, view, flip, leg(L.gait ? 'lb' : 'la', L.gait ? SD.at.b : SD.at.a), leg(L.gait ? 'la' : 'lb', L.gait ? SD.at.a : SD.at.b), st, now); if (LP){ s.lp = LP; s.lpK = L.id + view + flip; } LG = LP ? [LP] : s.lp && s.lpK === L.id + view + flip ? [s.lp] : null; }      // (while a new pair waits for its turn to be painted, the last one is shown)
+  const place = (q, img, col) => { const im = img || f.c, sx = img ? 0 : f.sx, sy = img ? 0 : f.sy, T = rot || sq;
+    if (T){ q.save(); if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); } }
+    if (LG) for (const l of LG){ if (col){ const c = tinted(l, 'L' + legKey(l), col, now); if (c) q.drawImage(c, 0, 0, l.w, l.h, ox + (l.x - L.AX)*sc, oy + (l.y - L.AY)*sc, l.w*sc, l.h*sc); }
+      else q.drawImage(l.c, l.sx, l.sy, l.w, l.h, ox + (l.x - L.AX)*sc, oy + (l.y - L.AY)*sc, l.w*sc, l.h*sc); }
+    q.drawImage(im, sx, sy, f.w, f.h, ox + (f.x - L.AX)*sc, oy + (f.y - L.AY)*sc, f.w*sc, f.h*sc); if (T) q.restore(); };
   place(g, null); ANIM.drawn++;
   const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? (F && F.kneel || 3) : P.sit ? (F && F.sitDrop || 0) - 1 : P.low || 0;
-  return {hold: F && !e.downed ? holdOf(L, P, flip, ox, oy, sc) : null, tint: (q, col) => { const t = tinted(f, L.id + view + flip + pk, col, now); if (t) place(q, t); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
+  return {hold: F && !e.downed ? holdOf(L, P, flip, ox, oy, sc) : null, tint: (q, col) => { const t = tinted(f, L.id + view + flip + pk, col, now); if (t) place(q, t, col); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
     pose: pk, view, x: ox, y: oy, rot};
 }
 /* the shadows a look's layers throw (gfx/depth.js lit), laid together once per facing so a figure costs one drawImage
@@ -431,3 +503,5 @@ export function figureStill(layers){
 /* every look and frame made again (the shots' before and after of the proportions, tools/shots137.cjs) */
 export function rigReset(){ LOOKS.clear(); FRAMES.clear(); TINTS.clear(); STILL.clear(); BYARR = new WeakMap(); }
 export const rigStats = () => ({looks: LOOKS.size, frames: FRAMES.size, built: ANIM.built, drawn: ANIM.drawn});
+/* the legs as the stride draws them (iq-m5-154), for the tools: where they turn and whether a skirt hides them */
+export function legInfo(layers){ const L = lookOf(layers); return L && L.F ? Object.assign({fam: L.fam, legs: L.F.legs, box: L.box}, legGeom(L)) : L ? {fam: L.fam, gait: true} : null; }

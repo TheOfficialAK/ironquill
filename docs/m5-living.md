@@ -2554,6 +2554,61 @@ dice, and the run fell into an old trap.
   charge and leap keeps (`sim/delve.js`, through the quest api's `walk`, `run.js walkTo`).
 - Sim change (results of other contracts may move where a close foe had no way round, or a pull would have gone through
   a wall); determinism the same; old saves load and play on.
+
+## iq-m5-154: feet that never slide (7 Nov, branch `work-strideI154`, from main at iq-m5-150)
+The user, 7 Nov: "people movement don't really match the speed, they look almost like rollerblading". View only: the sim
+is untouched (`tools/determinism.mjs` all same).
+
+**Measured first** (`tools/police/stride154.mjs`, every mover followed sixty frames a second as `view/world.js` draws it,
+a planted foot's drift on the screen over its step):
+- Dungeons: the walk went by the sim's `anim.walk` (a cycle every 1.14 tiles) with the feet a pixel either side of the
+  hips. Heroes exploring move 1.29 sim tiles a second at the median (1.9 a real second at the game's pace 1.5; 0.7 to
+  2.8 between the 10th and 90th centiles), 1.9 in a fight (2.8 real), foes 1.5 (2.2 real): a step carried the body 13
+  to 18 px across the screen while the foot moved 2: the foot slid 17.5 px a step at the median (95th 22) exploring, 12
+  (20) in a fight, foes 7.6 (20), beasts 6 (18).
+- Towns, the Guild Quarter, the forward camp and a town's happenings: `anim.walk += dt`, a cycle every 1.14 s whatever
+  the pace: townsfolk at 1.4 tiles a second (2.2 m/s for a person of 25 px, a tile about 1.6 m across the screen) slid
+  15.5 px a step (95th 30), the Quarter's people 28 (35), the animals 14 to 20 (33 to 47).
+- Road scenes and raids as the dungeons: 14 to 18 px a step.
+- The realm map: every walker, rider and mule on seven frames a second whatever its pace (a traveller covers under two
+  map pixels a second): their feet ran on the spot, 3 to 4.5 px of drift for every map pixel covered.
+- Speeds: heroes exploring a dungeon move at about 3 m/s, in a fight 4.4 m/s, townsfolk 2.2 m/s: a jog, a run and a
+  brisk walk for a person. Not changed (they set the game's pace and replays; changing them would want the user's say).
+
+**The fix** (`view/rigdata.js STRIDE`, `stepLen`, `legAt`, `strideStep`, `strideLegs`; `view/rig.js strideNow`,
+`strideBody`, `legGeom`, `legOf`, `legPair`): the rig keeps a stride per figure, fed the place the figure is drawn at
+(`o.wx`, `o.wy` from `view/world.js`, after the tick's easing and `view/steady.js posOf`).
+- The cycle goes by the ground covered: half a cycle a step, the step's length by speed (a walk 0.26 to 0.38 tiles, a
+  run 0.58 to 0.72), so the cadence is the speed over the step: a townsperson walks 3.9 steps a second, a hero exploring
+  runs 3.2, in a fight 4.2; a slow stroll 2.3. A walk turns to a run past 1.85 tiles a second for a person's size and
+  back under 1.65 (never flickering between them); a big figure (a boss at twice the size) walks where a person runs.
+- Each foot on the ground is kept where it was set down on the screen (its offset from the hips is the ground covered
+  since, the other way); it is lifted when the cycle says, or sooner if the body gets past its reach, and swung ahead
+  to where the step will land; standing still, a foot left out is brought in by a step of its own, then the figure
+  stands. Turning, slowing, a run turning to a walk: the foot on the ground never moves.
+- The legs are drawn apart from the body: the body's frame is painted without them (its rise at the step's height,
+  the arms swinging against the legs, a lean into a run) and the legs from the look's own lit parts, each turned about
+  the hip by a shear (the foot set down, lifted, brought forward a pixel at a time); the two together laid once on
+  pages of a fixed size (one drawImage more a striding figure; a new pair repaints only its page). A long skirt, a robe or
+  a habit (legs over 11 px across together) turns about a point four rows above the soles, so the feet step out from
+  under the hem, in shorter steps. Beasts on their gaits (dogs, wolves, boars, horses, hens, crawlers) the same; swarms
+  keep their flutter.
+- The realm map (`view/realmmap.js stepFr`, `view/rigdata.js STEP_C`): each walker's, rider's, mule's and wagon's four
+  frames go by the map pixels it covers (a person's cycle 8 px, a horse's or mule's 4, a wagon's 10), from an odometer
+  of its own with the camera taken out (a pan never walks anyone).
+
+**After**: a planted foot drifts 0 px a step on every surface and kind (95th and worst 0, over 18,000 steps); the feet at
+most 4.7 to 6.3 px from the hips (99th); the realm map's 0.24 to 0.31 px for every pixel covered (four frames cannot do better). Cost: a
+striding figure about 10 microseconds more than before (one more drawImage; the rig's 2 ms paint budget unchanged, a
+new pair of legs painted within it); the world's draw time in one session with the stride and the old walk switched
+every two seconds (`tools/strideab154.cjs`): Highmoor's market 31 ms against 35.5 at the median, a fight 8.0 against
+10.8 (the machine heavily loaded: the same within its noise).
+
+**Checks**: `tools/police/stride154.mjs` (live layer "feet never slide": dungeons, a road scene, a raid, Greywater and
+Highmoor, the Guild Quarter; the realm map's walkers and riders; the cadences; fails a planted foot's drift past 1.5 px a
+step at the 95th centile or a foot past 9 px from the hips); clips `node tools/stride154.cjs <dir> [port] [dungeon,town,realm]
+[before|after]` (`tools/stridestrip.html`, `tools/striderealm.html`, GIF and contact sheet by `tools/stridegif154.py`);
+`tools/rigbench65.cjs` now passes the drawn place, so it measures the stride.
 ## iq-m5-152 (built as iq-m5-142): the lair at the end of the way, and dungeon walls built (7 Nov, branch `work-dunC142`, from main at iq-m5-139, merged with main at iq-m5-149)
 The user's points 4 and 11 of 7 Nov (`docs/points-7nov.md`, build C).
 
