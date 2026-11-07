@@ -2,7 +2,8 @@
 //   prop_<where>_before / _after  the people's proportions in a dungeon, a town and the hall, the same frame drawn with
 //                                 view/rigdata.js PROP off and on (view/rig.js rigReset makes every figure again)
 //   torch, lantern                the party's light held in the bearer's hand (a barrow: a torch; a mine: a lantern)
-//   paladin_<skill>               the reworked Paladin's skills mid-cast
+//   (the reworked Paladin's skills: node tools/skillshots98.cjs <dir> <port> dark 2 p_smite,p_charge,p_radiant,p_storm,p_consec,p_hammer,p_light,p_lay,
+//    then python3 tools/skillsheet98.py <dir>)
 //   trophies                      the trophy hall's mounted heads, pedestals and centrepiece
 // Usage: node tools/shots137.cjs <outdir> [port] [only,names]   (serve the folder first)
 const { chromium } = require('playwright');
@@ -30,15 +31,6 @@ const want = n => !ONLY || ONLY.some(o => n.startsWith(o));
   if (want('prop_dungeon')){ await dungeon('millers', 4245); await p.waitForTimeout(1000); await pair('prop_dungeon'); }
   if (want('torch')){ await dungeon('millers', 4245); await p.evaluate(() => { const q = window.__iq, run = q.run, L = run.heroes[1]; q.view.torchBy = L.id; run.torchT = run.t + 60; q.step(30); q.zoom(3.2, 'run'); }); await p.waitForTimeout(900); await shot('torch'); }
   if (want('lantern')){ await dungeon('emberdeep', 4247); await p.evaluate(() => { const q = window.__iq; q.run.torchT = 0; q.step(30); q.zoom(3.2, 'run'); }); await p.waitForTimeout(900); await shot('lantern'); }
-  if (want('paladin')){ const skills = ['p_smite', 'p_charge', 'p_radiant', 'p_storm', 'p_consec', 'p_hammer', 'p_light', 'p_lay'];
-    for (const sid of skills){ if (!want('paladin_' + sid) && ONLY && !ONLY.includes('paladin')) continue;
-      await dungeon('millers', 4245);
-      await p.evaluate(sid => { const q = window.__iq, run = q.run; for (let k = 0; k < 900 && !run.inFight; k++) q.step(1); q.step(8);
-        const pal = run.heroes.find(h => h.cls === 'paladin'), f = run.foes.filter(f => f.alive).sort((a, b) => Math.hypot(a.x - pal.x, a.y - pal.y) - Math.hypot(b.x - pal.x, b.y - pal.y))[0] || {x: pal.x + 2, y: pal.y};
-        const fr = run.heroes.find(h => h !== pal); if (/p_lay/.test(sid)){ fr.downed = true; fr.hp = 0; }
-        const tg = /p_light|p_lay/.test(sid) ? fr : f; q.setSpeed(0); run.events.length = 0; run.events.push({type: 'skill', id: pal.id, name: ({p_smite: 'Radiant Smite', p_charge: 'Crusader\'s Charge', p_radiant: 'Radiant Strike', p_storm: 'Divine Storm', p_consec: 'Consecration', p_hammer: 'Hammer of Judgement', p_light: 'Holy Light', p_lay: 'Lay on Hands'})[sid], sid, x: pal.x - (sid === 'p_charge' ? 2 : 0), y: pal.y, tx: tg.x, ty: tg.y}); q.view.ingest(run); run.events.length = 0;
-        const cam = q.view; cam.cam = [pal.x, pal.y]; q.zoom(2.8, 'run'); }, sid).catch(e => console.log('cast', sid, e.message));
-      await p.waitForTimeout(sid === 'p_storm' || sid === 'p_consec' ? 420 : 300); await shot('paladin_' + sid); } }
   if (want('trophies') || want('prop_hall')){
     await p.evaluate(async () => { const q = window.__iq, g = q.guild, V = await import('/src/sim/vault.js'), R = await import('/src/sim/realm.js'), M = await import('/src/sim/monsters.js'); V.fixVault(g);
       const fams = ['beast', 'troll', 'undead', 'demon', 'fey', 'construct', 'drowned', 'brood', 'crone', 'giant', 'barrow', 'wraith', 'lurker', 'sylvan', 'fungal', 'gloom', 'bound', 'cultist'];

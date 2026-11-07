@@ -9,7 +9,7 @@
    - a lamplighter's lantern on its pole.
    Nothing held, no light. Cosmetic only. world.js records each such light with the point drawn (heldLights) for the
    policing (tools/heldlight82.cjs: every light from a unit has its source drawn within two pixels). */
-export const HELD = {torch: {dx: -4, dy: -17}, lantern: {dx: 0, dy: 6}};      // (iq-m5-137: the torch longer and its flame higher, the lantern bigger)
+export const HELD = {torch: {dx: -4, dy: -17}, lantern: {dx: -2, dy: 4}};      // (iq-m5-137: the torch longer and its flame higher, the lantern bigger)
 /* the kind of dungeon that calls for a lantern rather than a torch (iq-m5-137, the user's point 3: "a hero lighting the
    dungeon is seen holding the torch ... the same goes for lanterns where the kind of dungeon calls for one"): a mine's
    firedamp, a sewer's and a wreck's wet, an excavation's and a vault's dust, a fen's damp; everywhere else a torch. A torch
@@ -38,7 +38,7 @@ export function drawTorch(g, hand, fc, sc, now, seed){
    hood with its peak, the glass lit between its bars, the base */
 export function drawLantern(g, hand, fc, sc, now, seed){
   const s = sc || 1, sd = (typeof seed === 'number' ? seed : String(seed || '').length*7) || 0, swing = Math.round(Math.sin(now*3 + sd)*.8);
-  const P = (x, y, c, w, h) => { g.fillStyle = c; g.fillRect(Math.round(hand[0] + (x - (w || 1)/2 + .5 + (y > 1 ? swing : 0))*s - s/2), Math.round(hand[1] + y*s), (w || 1)*s, (h || 1)*s); };
+  const P = (x, y, c, w, h) => { const X = x - 2*fc + (y > 1 ? swing : 0); g.fillStyle = c; g.fillRect(Math.round(hand[0] + (X - (w || 1)/2 + .5)*s - s/2), Math.round(hand[1] + (y - 2)*s), (w || 1)*s, (h || 1)*s); };      // (held a little out from the body and short of the ground: the people are shorter, iq-m5-137)
   P(0, -1, '#7a5236', 3, 2);                                                         // the fist
   P(0, 1, '#6a6470'); P(0, 2, '#4a4652', 3, 1); P(0, 3, '#3a3640', 5, 1); P(-1, 3, '#7a7484');           // the bail, the hood's peak and brim
   const k = .85 + .15*Math.sin(now*7 + sd), glass = `rgba(255,${Math.round(196*k)},${Math.round(110*k)},1)`;
