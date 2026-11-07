@@ -255,11 +255,16 @@ function buildFloor(seed, floor, opts, attempt){
       for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) if (!inRoom(rm, x + dx, y + dy) && isOpen(x + dx, y + dy)){ out.push([x, y]); break; }
     return out; };
   // a room stays walkable: every open cell can still reach a doorway around the furniture
-  const roomOk = (rm, doors) => { const seen = new Set(), q = doors.filter(([x, y]) => !solid.has(key(x, y))).map(([x, y]) => [x, y]);
+  // (a set piece's hall, iq-m5-130: also one piece, walked from one doorway over its own floor alone, never joined up
+  // through a corridor that runs past a cut corner: the stacks of a library or a lake never part it in two; only grand
+  // floors have set pieces, so every other room is laid exactly as before)
+  const ownCell = (rm, x, y) => inRoom(rm, x, y) && (!rm.set || roomOf[y*W + x] === rm.id);
+  const roomOk = (rm, doors) => { const seen = new Set(); let q = doors.filter(([x, y]) => !solid.has(key(x, y)) && ownCell(rm, x, y)).map(([x, y]) => [x, y]);
+    if (rm.set) q = q.slice(0, 1);
     q.forEach(([x, y]) => seen.add(key(x, y)));
     while (q.length){ const [x, y] = q.pop(); for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = x + dx, ny = y + dy, k = key(nx, ny);
-      if (!inRoom(rm, nx, ny) || seen.has(k) || solid.has(k) || at(nx, ny) !== T.FLOOR && at(nx, ny) !== T.STAIRS) continue; seen.add(k); q.push([nx, ny]); } }
-    for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const k = key(x, y); if ((at(x, y) === T.FLOOR || at(x, y) === T.STAIRS) && !solid.has(k) && !seen.has(k)) return false; }
+      if (!ownCell(rm, nx, ny) || seen.has(k) || solid.has(k) || at(nx, ny) !== T.FLOOR && at(nx, ny) !== T.STAIRS) continue; seen.add(k); q.push([nx, ny]); } }
+    for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const k = key(x, y); if (ownCell(rm, x, y) && (at(x, y) === T.FLOOR || at(x, y) === T.STAIRS) && !solid.has(k) && !seen.has(k)) return false; }
     return true; };
   // a solid here would leave a one-cell gap between two blocked cells: heroes squeeze and jam in those
   const blockedAt = (x, y) => solid.has(key(x, y)) || !isOpen(x, y);
@@ -290,11 +295,11 @@ function buildFloor(seed, floor, opts, attempt){
      the World Builder's placer (every solid piece checked to keep the room walkable and never pinch a gap), water where
      the room stays whole round it */
   const elev = GR ? new Uint8Array(W*H) : null;
-  const whole = (rm, doors) => { const st = doors.find(([x, y]) => at(x, y) === T.FLOOR && !solid.has(key(x, y))); if (!st) return false;      // one door reaches every floor cell (water never cuts a room in two)
+  const whole = (rm, doors) => { const st = doors.find(([x, y]) => at(x, y) === T.FLOOR && !solid.has(key(x, y)) && ownCell(rm, x, y)); if (!st) return false;      // one door reaches every floor cell (water never cuts a room in two), over the room's own floor (iq-m5-130)
     const seen = new Set([key(st[0], st[1])]), q = [st];
-    while (q.length){ const [x, y] = q.pop(); for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = x + dx, ny = y + dy, k = key(nx, ny); if (!inRoom(rm, nx, ny) || seen.has(k) || solid.has(k) || (at(nx, ny) !== T.FLOOR && at(nx, ny) !== T.STAIRS)) continue; seen.add(k); q.push([nx, ny]); } }
-    for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if ((at(x, y) === T.FLOOR || at(x, y) === T.STAIRS) && !solid.has(key(x, y)) && !seen.has(key(x, y))) return false;
-    return doors.every(([x, y]) => at(x, y) !== T.FLOOR || seen.has(key(x, y))); };
+    while (q.length){ const [x, y] = q.pop(); for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = x + dx, ny = y + dy, k = key(nx, ny); if (!ownCell(rm, nx, ny) || seen.has(k) || solid.has(k) || (at(nx, ny) !== T.FLOOR && at(nx, ny) !== T.STAIRS)) continue; seen.add(k); q.push([nx, ny]); } }
+    for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (ownCell(rm, x, y) && (at(x, y) === T.FLOOR || at(x, y) === T.STAIRS) && !solid.has(key(x, y)) && !seen.has(key(x, y))) return false;
+    return doors.every(([x, y]) => at(x, y) !== T.FLOOR || !ownCell(rm, x, y) || seen.has(key(x, y))); };
   const flood = (rm, doors, cells) => { const done = [];
     for (const [x, y] of cells){ const k = key(x, y); if (!inRoom(rm, x, y) || at(x, y) !== T.FLOOR || reserved.has(k) || occupied.has(k)) continue;
       if ([[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) => !inRoom(rm, x + dx, y + dy))) continue;      // never against a doorway's ring
