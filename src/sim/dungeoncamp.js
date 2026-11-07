@@ -196,7 +196,7 @@ export function nightStep(run, heroes, A){
     if (N.phase === 'settle'){ if (all || N.go > 30){ N.phase = 'sleep'; settle(run, N, A); } return; }
     // (some of them could not get there in time, held up far off: the camp is not made here, and they go on and camp a
     // little later rather than lie down where they stand, far from the fire; iq-m5-144)
-    if (!all && N.go > 40 && heroes.some(h => { const at = besideBed(N, bedOf(N, h)); return Math.hypot(at[0] - h.x, at[1] - h.y) > 6; })){ run.busy = null; run.nightEnd = run.t; for (const h of run.heroes) h.anim.work = 0; A.log('They cannot all reach the spot, and press on to camp further in.'); run.events.push({type: 'camp_end'}); return; }
+    if (!all && N.go > 40 && heroes.some(h => { const at = besideBed(N, bedOf(N, h)); return Math.hypot(at[0] - h.x, at[1] - h.y) > 6; })){ N.cancelled = true; run.busy = null; run.nightEnd = run.t; for (const h of run.heroes) h.anim.work = 0; A.log('They cannot all reach the spot, and press on to camp further in.'); run.events.push({type: 'camp_end'}); return; }
     if (all || N.go > 40){ N.phase = 'pitch'; N.pt = 0; for (const h of heroes){ const b = bedOf(N, h); h.facing = ((b.cx - h.x) - (b.cy - h.y)) > 0 ? 1 : -1; } } return; }
   if (N.phase === 'pitch'){ N.pt += A.DT;
     if (C && !C.downed && C.st !== 'work'){ const at = besideBed(N, bedOf(N, C)); if (Math.hypot(at[0] - C.x, at[1] - C.y) > .4) A.moveE(C, at[0], at[1], A.speed*.9, .35); }      // (the escort to its bed: questTick follows the party only while they walk)
