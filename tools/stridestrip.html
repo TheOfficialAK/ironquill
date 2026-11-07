@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<base href="/">
+<title>Stride strips</title>
+<style>body{margin:0;background:#3c4a3a} canvas{image-rendering:pixelated;display:block}</style>
+<canvas id="out"></canvas>
+<script type="module">
+/* Feet that never slide (iq-m5-154): tools/stride154.cjs opens this page with a spec in the hash. Each row: one figure
+   (a hero with its gear, a townsperson, a beast) walked or run across flagstones at a set speed and way, drawn by the
+   rig as the world draws it (its drawn place in tiles as o.wx, o.wy); every frame of the clip is kept for the tool
+   (window.__frames: data URLs), so the clip shows the feet against the ground. On an older tree (no stride) the rig is
+   driven as the game drove it then: a dungeon's walk by the ground covered at 1.14 tiles a cycle, a town's by the clock. */
+globalThis.__IQ_RIG_NOBUDGET = true;
+import { ready } from './src/gfx/draw.js';
+import { gearLayers } from './src/view/gearart.js';
+const { rigDraw } = await import('./src/view/rig.js');
+const P = JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}')), rows = P.rows || [], Z = P.z || 3, FPS = P.fps || 30, SECS = P.secs || 2, W = P.w || 300, RH = P.rh || 60;
+await ready;
+const out = document.getElementById('out'); out.width = W*Z; out.height = rows.length*RH*Z; const G = out.getContext('2d'); G.imageSmoothingEnabled = false;
+const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = rows.length*RH; const g = tmp.getContext('2d'); g.imageSmoothingEnabled = false;
+const iso = (x, y) => [(x - y)*16, (x + y)*8];
+// flagstones laid in the world (each tile's own tone and a pebble), so the ground carries the eye
+function ground(row, cam){
+  const y0 = row*RH; g.save(); g.beginPath(); g.rect(0, y0, W, RH); g.clip(); g.fillStyle = '#6a6a5a'; g.fillRect(0, y0, W, RH);
+  for (let tx = -30; tx < 60; tx++) for (let ty = -30; ty < 60; ty++){ const [sx, sy] = iso(tx, ty), X = sx - cam[0] + W/2, Y = sy - cam[1] + y0 + RH*.7; if (X < -20 || X > W + 20 || Y < y0 - 12 || Y > y0 + RH + 12) continue;
+    const h = ((tx*73856093) ^ (ty*19349663)) >>> 0, t = 92 + (h % 22);
+    g.fillStyle = `rgb(${t},${t - 4},${t - 16})`; g.beginPath(); g.moveTo(X, Y - 8); g.lineTo(X + 16, Y); g.lineTo(X, Y + 8); g.lineTo(X - 16, Y); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(30,26,20,.35)'; g.fillRect(Math.round(X - 16), Math.round(Y), 32, 1);
+    g.fillStyle = '#4a4638'; g.fillRect(Math.round(X + (h % 9) - 4), Math.round(Y + (h >> 4) % 5 - 2), 2, 1); }
+  g.restore();
+}
+const frames = [], st = rows.map((R, i) => ({e: {id: 's' + i + (R.layers ? R.layers[0] : R.cls), cls: R.cls || 'knight', gear: R.gear || {}, layers: R.layers, anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, x: 0, y: 0, px: 0, py: 0, facing: 1, alive: true, downed: false, target: null, cd: 1}}));
+const N = Math.round(SECS*FPS) + Math.round(FPS*.6);
+for (let f = 0; f < N; f++){ const t = 10 + f/FPS;
+  g.fillStyle = '#3c4a3a'; g.fillRect(0, 0, W, tmp.height);
+  rows.forEach((R, i) => { const S = st[i], e = S.e, warm = Math.round(FPS*.6), k = Math.max(0, f - warm)/FPS, v = R.v, l = Math.hypot(R.nx, R.ny), nx = R.nx/l, ny = R.ny/l;
+    const wx = nx*v*k, wy = ny*v*k, dt = 1/FPS; e.px = e.x; e.py = e.y; e.x = wx; e.y = wy;
+    if (R.old === 'town') e.anim.walk += dt; else e.anim.walk += Math.hypot(e.x - e.px, e.y - e.py);
+    const fx = nx - ny, layers = e.layers || gearLayers(e), cam = R.cam === 'ground' ? [0, 0] : iso(wx, wy); ground(i, cam);
+    const [sx, sy] = iso(wx, wy), X = sx - cam[0] + W/2, Y = sy - cam[1] + i*RH + RH*.7;
+    const step = Math.hypot(e.x - e.px, e.y - e.py), dd = step*(.05*FPS);      // (the sim's step over a twentieth of a second, as world.js passes it)
+    rigDraw(g, e, layers, X, Y, fx >= 0 ? 1 : -1, R.sc || 1, t, {moving: f > warm, dx: (e.x - e.px)/Math.max(1e-9, step)*dd, dy: (e.y - e.py)/Math.max(1e-9, step)*dd, wx: e.x, wy: e.y});
+    g.fillStyle = '#e8dcc0'; g.font = '8px monospace'; g.fillText(R.label || '', 3, i*RH + 9); });
+  if (f >= Math.round(FPS*.6)){ G.drawImage(tmp, 0, 0, W*Z, tmp.height*Z); frames.push(out.toDataURL('image/png')); } }
+window.__frames = frames; document.title = 'done';
+</script>

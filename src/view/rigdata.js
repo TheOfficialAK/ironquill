@@ -246,3 +246,93 @@ export const CROWN_AT = {mq_undead_hound: [10, 6], mq_beast_wolf: [10, 6], mq_be
   mc_undead_crawler: [8, 20], mc_beast_beetle: [6, 20], mc_beast_centipede: [10, 16], mc_construct_cog: [8, 18], mc_fungal_slug: [9, 17], mc_drowned_crab: [6, 16],
   ms_undead_mites: [0, 17], ms_beast_rats: [0, 20], ms_beast_bats: [0, 12], ms_construct_shards: [0, 12], ms_fungal_spores: [0, 13], ms_drowned_eels: [0, 19], ms_fey_wisps: [0, 12], ms_demon_imps: [0, 12],
   mq_giant_tusker: [8, 8], mc_gloom_chitterer: [8, 18], ms_crone_rooks: [0, 12], mc_wraith_ice: [10, 16], ms_wraith_motes: [0, 12], mc_brood_spider: [6, 18], mc_brood_weaver: [6, 18], ms_brood_young: [0, 19], mc_lurker_fish: [9, 17], ms_lurker_fry: [0, 19]};      // (iq-m5-081)
+
+/* Feet that never slide (iq-m5-154, the user, 7 Nov: "people movement don't really match the speed, they look almost
+   like rollerblading"). Measured before: the walk and run cycles went by a clock (towns, the hall, camps: a cycle every
+   1.14 s whatever the speed) or by a fixed 1.14 tiles a cycle (dungeons), and drew the feet only a pixel either side of
+   the hips, while a step carried the body 13 to 18 px across the screen: the foot on the ground slid 11 to 16 px a step.
+   Now every step is driven by the ground the figure covers on the screen: a foot set down stays where it was put while
+   the body passes over it (its offset from the hips is the ground covered since, the other way), and is lifted and swung
+   ahead for the next step. The gait is chosen by speed (a walk, or a run past STRIDE.toRun tiles a second for a person,
+   with a gap so it never flickers between them); the step's length grows with the speed within believable limits, and
+   the cadence is whatever the speed then asks (steps a second = speed / step). Starting and stopping ease (m), a figure
+   that stands still stands. The legs are drawn apart from the body (view/rig.js legOf: each leg turned about the hip by
+   a shear, the foot set down, lifted or brought forward a pixel at a time), so a stride costs no more frames of the body.
+   Pure numbers here, shared by view/rig.js and the policing (tools/police/stride154.mjs). Cosmetic only. */
+export const STRIDE = {on: true,
+  // a walk: the share of a cycle a foot is on the ground (beta), the step's length in tiles by speed (a + b*v, within lo..hi),
+  // the foot lifted (px) in its swing, the body's rise (px), the arms' swing
+  walk: {beta: .55, a: .2, b: .11, lo: .26, hi: .38, lift: 1, bob: 1, arm: 1},
+  run: {beta: .36, a: .44, b: .08, lo: .58, hi: .72, lift: 2, bob: 1, arm: 2, lean: 1},
+  toRun: 1.85, toWalk: 1.65,      // tiles a second for a person (PERSON, 25 px), scaled by the figure's size
+  tau: .18,                       // the speed's smoothing (s)
+  ease: 7,                        // starting and stopping: how fast the stride comes and goes (1/s)
+  jump: 1.2,                      // a jump (a door, a seat, set down somewhere) in tiles: no step taken
+  hip: 6,                         // the hip, rows above the top of the legs as cut (the legs turn about it)
+  skirt: {hip: 4, k: .85},        // a long skirt or robe: only the feet and the hem's foot step out from under it (the turn about a point four rows above the soles), in shorter, quicker steps
+  person: 25,                     // the figure's height the numbers above are for (px)
+  fam: {quad: 1.3, horse: 1.25, crawl: .8, bird: .6},      // a beast's step against a person's of its height
+  limit: 1.5,                     // the policing's limit: a planted foot's drift in px a step
+  reach: 9};                      // and how far a foot may be from the hips across the screen (px, a person's size) before the legs look splayed
+/* the realm map's walkers and riders (view/realmmap.js stepFr): the map pixels one cycle of their four frames covers (two
+   steps): a person's feet sit four map pixels apart in the frames apart, a horse's or a mule's hooves two; a wagon's
+   wheels and team turn by ten */
+export const STEP_C = {p: 8, h: 4, m: 4, cart: 4, wagon: 10};
+/* a tile's way on the screen (px a tile along the ground, world.js TW 16, TH 8) */
+export const PX = (nx, ny) => [(nx - ny)*16, (nx + ny)*8];
+/* a step's length in tiles for a gait at speed v (tiles a second, for a person of STRIDE.person px) */
+export function stepLen(gait, v){ const G = STRIDE[gait]; return Math.max(G.lo, Math.min(G.hi, G.a + G.b*v)); }
+/* a leg at its own phase p (0 its foot set down): u from +1 (ahead) to -1 (behind) on the ground, then swung forward;
+   lift 0..1 in the swing */
+export function legAt(p, beta){
+  p = ((p % 1) + 1) % 1; if (p < beta) return {u: 1 - 2*p/beta, lift: 0, down: true};
+  const w = (p - beta)/(1 - beta); return {u: -1 + 2*w*w*(3 - 2*w), lift: Math.sin(Math.PI*w), down: false, w};
+}
+/* a figure's stride state carried along (st, kept per figure by the view): its drawn place (wx, wy in tiles) at time now
+   (s); moving: whether it is drawn walking; k: its size against a person (its height in px x its scale / STRIDE.person,
+   times its kind's own). Kept in st: v (tiles a second, smoothed), gait, S (step, tiles), ph (the cycle, by the ground
+   covered), m (0..1, the stride coming and going), nx, ny (its way, smoothed), and each leg: down (on the ground, where:
+   gx, gy on the screen's own plane, px) or swinging (from where it left the ground to where it will be set down, ahead
+   by the step's reach along its way). A foot on the ground stays exactly where it was put whatever the body does (turns,
+   slows, a run turning to a walk); if the body gets too far from it, it is lifted and brought along; the timing of each
+   step is the cycle's (each leg half a cycle from the other), so the cadence is the speed over the step. Standing still,
+   a foot left out is brought in by a step of its own, one foot at a time; then st.on is false (the figure stands) */
+export function strideStep(st, wx, wy, now, moving, k, sk){
+  k = k || 1; sk = sk || 1; const bx = (wx - wy)*16, by = (wx + wy)*8;
+  if (st.t == null || Math.hypot(wx - st.x, wy - st.y) > STRIDE.jump || now - st.t > .5){
+    Object.assign(st, {x: wx, y: wy, t: now, v: 0, gait: st.gait || 'walk', m: 0, ph: st.ph || 0, nx: st.nx || 1, ny: st.ny || 0, on: false,
+      legs: [0, 1].map(() => ({down: true, gx: bx, gy: by, ox: 0, oy: 0, lift: 0, pd: true}))});
+    if (st.S == null) st.S = stepLen('walk', 1)*k*sk; return st; }
+  const dt = now - st.t; if (dt <= 0) return st;
+  const dx = wx - st.x, dy = wy - st.y, d = Math.hypot(dx, dy); st.x = wx; st.y = wy; st.t = now;
+  st.v += (d/dt - st.v)*Math.min(1, dt/STRIDE.tau);
+  if (d > 1e-6){ const w = Math.min(1, d/.12); st.nx += (dx/d - st.nx)*w; st.ny += (dy/d - st.ny)*w; const l = Math.hypot(st.nx, st.ny) || 1; st.nx /= l; st.ny /= l; }
+  const vr = st.v/k; if (st.gait === 'run'){ if (vr < STRIDE.toWalk) st.gait = 'walk'; } else if (vr > STRIDE.toRun) st.gait = 'run';
+  const S = stepLen(st.gait, vr)*k*sk; st.S += (S - st.S)*Math.min(1, dt*6);
+  st.ph = (st.ph + d/(2*st.S)) % 1;
+  st.m += ((moving ? 1 : 0) - st.m)*Math.min(1, dt*STRIDE.ease);
+  const G = STRIDE[st.gait], pv = PX(st.nx, st.ny), A = G.beta*st.S*st.m, T = [A*pv[0], A*pv[1]], reach = Math.max(3*k, 1.15*G.beta*st.S*22.6), L = st.legs;
+  const swinging = !L[0].down || !L[1].down;
+  for (let i = 0; i < 2; i++){ const l = L[i], P = legAt(st.ph + i*.5, G.beta);
+    if (l.down){ l.ox = l.gx - bx; l.oy = l.gy - by; const f = Math.hypot(l.ox, l.oy), o = L[1 - i];
+      const byPhase = moving && l.pd && !P.down, tooFar = f > reach, closing = !moving && !swinging && f > 1.2 && f >= Math.hypot(o.ox, o.oy);
+      if (byPhase || tooFar || closing){ l.down = false; l.l0 = [l.ox, l.oy]; l.w = 0; l.timed = !byPhase; } }
+    if (!l.down){
+      if (!l.timed && !moving) l.timed = true;
+      if (l.timed) l.w = Math.min(1, l.w + dt/(.16 + .08*k)); else l.w = P.down ? 1 : P.w;
+      const e = l.w*l.w*(3 - 2*l.w); l.ox = l.l0[0] + (T[0] - l.l0[0])*e; l.oy = l.l0[1] + (T[1] - l.l0[1])*e; l.lift = Math.sin(Math.PI*l.w)*G.lift*Math.max(.5, st.m)*Math.min(1.5, k);
+      if (l.w >= 1){ l.down = true; l.lift = 0; l.gx = bx + l.ox; l.gy = by + l.oy; } }
+    l.pd = P.down; }
+  st.on = moving || st.m > .05 || !L[0].down || !L[1].down || Math.abs(L[0].ox) + Math.abs(L[0].oy) > 1.2 || Math.abs(L[1].ox) + Math.abs(L[1].oy) > 1.2;
+  if (!st.on){ st.m = 0; for (const l of L){ l.gx = bx; l.gy = by; l.ox = l.oy = 0; } }
+  return st;
+}
+/* the legs at a stride state: for each leg (a, then b half a cycle on) its foot's offset from the hips on the screen
+   (ox, oy in px at the figure's scale 1), its lift (px), whether it is down; the body's rise (px), the arms' swing (-1, 0,
+   1), the lean (px) */
+export function strideLegs(st){
+  const G = STRIDE[st.gait] || STRIDE.walk, m = st.m, q = (st.ph*2) % 1, [a, b] = st.legs;
+  const rise = st.gait === 'run' ? (q > .5 ? G.bob : 0) : (q > .35 && q < .85 ? G.bob : 0), pa = legAt(st.ph, G.beta);
+  return {a: {ox: a.ox, oy: a.oy, lift: a.lift, down: a.down}, b: {ox: b.ox, oy: b.oy, lift: b.lift, down: b.down},
+    bob: m > .5 ? rise : 0, arm: m > .3 ? Math.round(-pa.u) : 0, lean: m > .5 && G.lean ? G.lean : 0, gait: st.gait};
+}

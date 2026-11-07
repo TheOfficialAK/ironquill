@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<base href="/">
+<title>Stride on the realm map</title>
+<style>body{margin:0;background:#3d5a2a} canvas{image-rendering:pixelated;display:block}</style>
+<canvas id="out"></canvas>
+<script type="module">
+/* Feet that never slide on the realm map (iq-m5-154): a traveller on foot, a rider and a mule-man crossing grass with
+   pebbles at the paces the roads give (map px a second), drawn with the realm map's own sprites. Each frame's step: by
+   the map pixels covered (view/rigdata.js STEP_C, as view/realmmap.js stepFr) or, ?old, seven frames a second as before.
+   Every frame kept for tools/stride154.cjs (window.__frames). */
+import * as A from './src/view/realmart.js';
+let STEP_C = null; try { STEP_C = (await import('./src/view/rigdata.js')).STEP_C; } catch (e) { STEP_C = null; }
+const P = JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}')), OLD = !!P.old || !STEP_C, Z = P.z || 6, FPS = 30, SECS = P.secs || 4, W = 90, RH = 30;
+const rows = [{k: 'p', look: 'knight|#2a4a8a|#e0c060|0', v: 1.9, label: 'walker 1.9'}, {k: 'h', look: 'scout|#2a4a8a|#e0c060|1', v: 3.6, label: 'rider 3.6'}, {k: 'p', look: 'drover|||2', v: 1.4, label: 'drover 1.4'}];
+const out = document.getElementById('out'); out.width = W*Z; out.height = rows.length*RH*Z; const G = out.getContext('2d'); G.imageSmoothingEnabled = false;
+const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = rows.length*RH; const g = tmp.getContext('2d');
+const odo = rows.map(() => 0), frames = [];
+for (let f = 0; f < SECS*FPS; f++){ const t = f/FPS;
+  rows.forEach((R, i) => { const x0 = R.v*t, cam = x0, y0 = i*RH;
+    g.fillStyle = '#4a6a32'; g.fillRect(0, y0, W, RH);
+    for (let px = -20; px < 200; px += 3){ const sx = Math.round(px - cam + W/2), h = (px*73856093 >>> 0) % 7; if (sx < 0 || sx >= W) continue; g.fillStyle = h < 2 ? '#7a8a52' : h < 4 ? '#3a5a26' : '#58783a'; g.fillRect(sx, y0 + 20 + (h % 5), 1, 1); }
+    odo[i] = x0; const C = STEP_C ? STEP_C[R.k] : 8, fr = OLD ? Math.floor(t*7 + i) & 3 : Math.floor(odo[i]/C*4) & 3;
+    const sp = R.k === 'h' ? A.horse(1, fr, R.look) : A.person(R.look, 'walk', 'r', fr), X = Math.round(x0 - cam + W/2), Y = y0 + 22;
+    g.drawImage(sp.c, X - sp.ax, Y - sp.ay); g.fillStyle = '#e8dcc0'; g.font = '6px monospace'; g.fillText(R.label + (OLD ? ' (before)' : ''), 2, y0 + 7); });
+  G.drawImage(tmp, 0, 0, W*Z, tmp.height*Z); frames.push(out.toDataURL('image/png')); }
+window.__frames = frames; document.title = 'done';
+</script>
