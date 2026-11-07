@@ -69,17 +69,17 @@ export const SKILLS = {
     c_dawn:    ['Dawnfire', 0, 'heal', 22, .5, 'Heals every ally within 5 paces for 50% of a heal and burns foes near her for 80%.', {burn: .8}]
   },
   // iq-m5-066: the paladin (the front and healing: gold and white light) and the berserker (the front: blood-red and ember)
-  paladin: {
-    p_smite:   ['Radiant Smite', 1, 'strike', 8, 1.4, 'A blow wreathed in light for 140% (half again on the undead); like all his blows, a fifth of it heals the most hurt ally near him.', {undead: 1.5}],
-    p_aura:    ['Aura of Devotion', 3, 'passive', 0, .03, 'Always: his aura takes 3% more off every blow on those near him.', {k: 'aura'}],
+  paladin: {      // iq-m5-137 (the user, 7 Nov: "leans too much on healing and not enough on damage"): a holy warrior who deals real damage (smites, a charge, a radiant sweep, a storm, a judgement on the mightiest foe), keeping two tools of mercy (Holy Light, Lay on Hands) so he still covers the healing when no cleric is there
+    p_smite:   ['Radiant Smite', 1, 'strike', 7, 1.6, 'A blow wreathed in light for 160% (half again on the undead).', {undead: 1.5}],
+    p_charge:  ['Crusader\'s Charge', 3, 'dash', 10, 1.5, 'Charges a foe up to 6 paces away behind his shield: 150% of a blow and a short stagger.'],
     p_light:   ['Holy Light', 6, 'beacon', 30, .35, 'The most hurt ally (or himself) heals for 35% of their health.'],
-    p_shield:  ['Divine Shield', 9, 'ward', 18, .25, 'When hurt, a shell of light wards him for 25% of his health.'],
-    p_consec:  ['Consecration', 12, 'zone', 22, .3, 'Hallows the ground round him for 5 seconds: allies on it heal, foes on it burn.', {r: 2.2, dur: 5, holy: true}],
-    p_hammer:  ['Hammer of Justice', 16, 'stun', 16, 2.2, 'Hurls a hammer of light: the target staggers for 2 seconds (less for great foes).'],
-    p_storm:   ['Divine Storm', 20, 'whirl', 12, .8, 'Spins in a storm of light: everything around him takes 80% of a blow.'],
+    p_radiant: ['Radiant Strike', 9, 'splash', 8, 1.1, 'A sweeping blow of white fire: the target and everything beside it take 110% of a blow.'],
+    p_storm:   ['Divine Storm', 12, 'whirl', 11, 1, 'Spins in a storm of light: everything around him takes 100% of a blow.'],
+    p_consec:  ['Consecration', 16, 'zone', 20, .25, 'Hallows the ground round him for 5 seconds: foes on it burn, and allies on it mend a little.', {r: 2.2, dur: 5, holy: true, burnK: .8}],
+    p_hammer:  ['Hammer of Judgement', 20, 'judge', 16, 2.2, 'Hurls a great hammer of light at the mightiest foe in sight (a master first): 220% of a blow, and it takes 15% more damage from everyone for 6 seconds.', {mark: .15, dur: 6, reach: 6}],
     p_lay:     ['Lay on Hands', 25, 'revive', 90, .25, 'Lifts a fallen ally within 7 paces back to their feet at 25% of their health, once a contract.'],      // the user's point 9: the paladin's revive
-    p_oath:    ['Oath of Dawn', 0, 'buff', 26, .12, 'The party takes 12% less damage for 6 seconds.', {k: 'dr', dur: 6}],
-    p_avenger: ['Avenger\'s Shield', 0, 'chain', 12, .9, 'Hurls his shield: it strikes the target and bounces to two more for 90%.', {n: 2}]
+    p_shield:  ['Divine Shield', 0, 'ward', 18, .25, 'When hurt, a shell of light wards him for 25% of his health.'],
+    p_avenger: ['Avenger\'s Shield', 0, 'chain', 12, 1, 'Hurls his shield: it strikes the target and bounces to two more for 100%.', {n: 2}]
   },
   berserker: {
     b_cleave:  ['Great Cleave', 1, 'splash', 6, .85, 'A great swing: the target and everything beside it take 85% of a blow.'],
@@ -239,7 +239,7 @@ const RANK2 = {1: 31, 3: 35, 6: 40, 9: 45, 12: 50, 16: 60, 18: 66, 20: 70, 25: 8
 import { CALLINGS } from './classes.js';
 import { SUB_SKILLS, heroSub, SUBS } from './subclasses.js';
 /* how much the Steward values a skill in the four: the rare first, then the party heal, crowd damage, a strong blow */
-const KIND_V = {fiendfury: 1.6, pact: 1.5, charm: 1.3, frenzy: 1.75, leapin: 2, deathless: 1.1, zone: 2, line: 2, heal: 3, revive: 2, beacon: 2.4, splash: 2.2, chain: 2.2, whirl: 2.2, blast: 2.2, multi: 2.2, strike: 1.9, dash: 1.8, dot: 1.8, buff: 1.7, hot: 1.6, wardall: 1.6, ward: 1.3, mark: 1.3, stun: 1.3, passive: 1.2, last: 1.1, leap: .9};
+const KIND_V = {judge: 2.3, fiendfury: 1.6, pact: 1.5, charm: 1.3, frenzy: 1.75, leapin: 2, deathless: 1.1, zone: 2, line: 2, heal: 3, revive: 2, beacon: 2.4, splash: 2.2, chain: 2.2, whirl: 2.2, blast: 2.2, multi: 2.2, strike: 1.9, dash: 1.8, dot: 1.8, buff: 1.7, hot: 1.6, wardall: 1.6, ward: 1.3, mark: 1.3, stun: 1.3, passive: 1.2, last: 1.1, leap: .9};
 export const skillOf = id => { for (const cls in SKILLS) if (SKILLS[cls][id]) return Object.assign({id, cls}, toObj(SKILLS[cls][id]));
   for (const cls in RARE) if (RARE[cls][id]){ const [name, tier, lv, kind, cd, power, desc, o] = RARE[cls][id]; return Object.assign({id, cls, name, tier, rare: true, lv, kind, cd, power, desc}, o || {}); }
   if (SUB_SKILLS[id]){ const Q = SUB_SKILLS[id]; return Object.assign({id, cls: null, sub: Q.sub, subName: SUBS[Q.sub][0]}, toObj(Q.row)); }      // a subclass's own (part B, sim/subclasses.js)
