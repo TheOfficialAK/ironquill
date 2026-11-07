@@ -17,6 +17,15 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const cdp = await c.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW});
     await p.evaluate(id => { const q = window.__iq; q.setSpeed(1); q.hud.open({k: 'realm'}); if (q.warmTo) q.warmTo(id, !!id); }, mode === 'warm' ? id : null);
     let realm = null, warmMs = null;
+    if (mode === 'pair'){      // the realm map's frames in one page: 12 s with nothing warming, then 12 s warming this town
+      const fr = async () => p.evaluate(async () => { const fr = []; let last = performance.now(), on = true; const tick = () => { const t = performance.now(); fr.push(t - last); last = t; if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+        await new Promise(r => setTimeout(r, 12000)); on = false; fr.shift(); const st = fr.slice().sort((a, b) => a - b);
+        return {fps: +(fr.length/12).toFixed(1), p50: +st[Math.floor(st.length*.5)].toFixed(1), p95: +st[Math.floor(st.length*.95)].toFixed(1), worst: st.slice(-3).reverse().map(Math.round)}; });
+      await p.evaluate(() => window.__iq.warmTo(null, false)); await wait(10000); const off = await fr();      // (after the map's own first paint has settled)
+      await p.evaluate(id => window.__iq.warmTo(id, true), id); await wait(3200); const on = await fr();
+      const st = await p.evaluate(() => window.__iq.warmState());
+      console.log(`${id.padEnd(11)} pair   ${String(SLOW).padEnd(5)} realm off ${JSON.stringify(off)}  warming ${JSON.stringify(on)}  (warm work ${st.ms} ms, ready ${st.ready})`);
+      await c.close(); continue; }
     if (mode === 'realm'){      // the realm map's frames with nothing warmed, for comparison
       realm = await p.evaluate(async () => { const fr = []; let last = performance.now(), on = true; const tick = () => { const t = performance.now(); fr.push(t - last); last = t; if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
         await new Promise(r => setTimeout(r, 15000)); on = false; fr.shift(); const st = fr.slice().sort((a, b) => a - b);

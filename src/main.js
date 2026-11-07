@@ -85,12 +85,12 @@ const growWarm = () => { if (hud.arriving) return false; for (const P of PLACES)
    the road it is on, else the one nearest it) is laid out (the arrival's staged builder), then its buildings, things and
    ground about its square painted in the looks they will be drawn in (CityMap.warmStep), a few milliseconds a frame
    while the realm map or the hall is open, from WARM.delay seconds after either shows. The budget is what the frame
-   leaves under WARM.frame ms, between WARM.min and WARM.max, and never more than WARM.share of the time on the whole (a
+   leaves under WARM.frame ms (WARM.slow where a slow phone's frame leaves nothing), between WARM.min and WARM.max, and never more than WARM.share of the time on the whole (a fifth) (a
    building's painting cannot be cut short: after a long one the next frames are left alone), and nothing while a finger
    is on the screen or the map glides, so the map keeps its pace on a slow phone. View only: the
    sim is read (where the Company is, a town's works and season), never written. Kept: at most WARM.keep towns warmed and
    not yet opened (the paintings stay in their own LRU caches, view/buildart.js and view/ground.js) */
-const WARM = {on: true, delay: 3, frame: 12, min: 1.5, max: 8, share: .25, keep: 2};
+const WARM = {on: true, delay: 3, frame: 12, min: 1.5, max: 8, slow: 6, share: .2, keep: 2};
 const warmS = {idle: 0, id: null, warmed: [], ms: 0, t0: 0, done: {}, for: null, credit: 0};
 const isTown = id => !!id && id !== 'hall' && !!placeOf(id);
 function warmTarget(){ if (warmS.for) return warmS.for;
@@ -104,10 +104,12 @@ function townWarm(mode, dt, frameT0){
   if (!WARM.on || hud.arriving || catchUp || START.on || (mode !== 'realm' && mode !== 'hall')){ warmS.idle = 0; return; }
   if ((warmS.idle += dt) < WARM.delay) return;
   warmS.credit = Math.min(WARM.max, warmS.credit + dt*1000*WARM.share); if (warmS.credit <= 0 || pts.size || pinch || realm.glide) return;
-  const id = warmTarget(); if (!id) return; if (warmS.id !== id){ warmS.id = id; warmS.t0 = performance.now(); warmS.ms = 0; }
+  const id = warmTarget(); if (!id) return;
+  if (warmS.id !== id){ if (warmS.id && !towns.has(warmS.id)) building.delete(warmS.id);      // (one half laid out for a town no longer next is let go)
+    warmS.id = id; warmS.t0 = performance.now(); warmS.ms = 0; }
   const W = worksOf(guild, id), k = worksKey(W), st = stageOf(id); let c = towns.get(id);
   if (c && c.worksKey === k && (c._stage ?? null) === st && c.ready){ if (!warmS.done[id]) warmS.done[id] = Math.round(performance.now() - warmS.t0); return; }
-  const ms = Math.max(WARM.min, Math.min(warmS.credit, WARM.frame - (performance.now() - frameT0))), t1 = performance.now();
+  const ms = Math.max(WARM.min, Math.min(warmS.credit, Math.max(WARM.frame - (performance.now() - frameT0), WARM.slow))), t1 = performance.now();      // (what the frame leaves, or on a slow phone whose frames leave nothing, WARM.slow ms: its share keeps it to a tenth or so)
   if (!c || c.worksKey !== k || (c._stage ?? null) !== st){      // laid out, as the arrival does it (finish() makes the CityMap: its people and their places)
     let b = building.get(id); if (!b || b.k !== k){ b = {k, B: CityMap.builder(id, W)}; building.set(id, b); }
     if (b.B.step(ms)){ c = b.B.finish(); c._stage = st; building.delete(id); towns.set(id, c);
@@ -119,7 +121,7 @@ function townWarm(mode, dt, frameT0){
 /* a city not seen before is built one frame after its cover shows, then painted about 20 ms a frame until ready */
 /* (a great city's layout takes a quarter of a second and more: it is built about 12 ms a frame, view/citymap.js
    CityMap.builder, so no frame stalls; then painted as before) */
-const PREBAKE = {ms: 40, lit: 32};
+const PREBAKE = {ms: 40, lit: 32, cap: 400};
 const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
   if (c && c.ready && c.prebaked) return false;
   if (!c){ if (hud.arriving !== id){ hud.arriving = id; return true; }
@@ -130,8 +132,9 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
   // frame (run.warming in view/world.js) and the city opens on a frame that only stamps them
   // (a frame drawn behind the cover costs a whole draw, its light and people, whatever is baked in it: so each bakes for
   // PREBAKE ms, as much as the cover allows, and the city opens in a few frames, not a dozen; iq-m5-135)
-  if (!c.prebaked){ c.sync(guild, townAway(id)); const tv = c.view(guild); tv.sky = skyAt(id, null, true); tv.ambient = daylight(hourF(), tv.sky); tv.warming = PREBAKE.ms;
+  if (!c.prebaked){ c.sync(guild, townAway(id)); const tv = c.view(guild); tv.sky = skyAt(id, null, true); tv.ambient = daylight(hourF(), tv.sky); tv.warming = Math.max(PREBAKE.ms, c._pb || 0);      // (on a slow phone, as long as the rest of the last such frame took)
     DEPTH.left = PREBAKE.lit; DEPTH.skipped = false; const tb0 = performance.now(); try { townView.draw(wg, tv, 1, performance.now()/1000); } finally { DEPTH.left = Infinity; }
+    c._pb = Math.min(PREBAKE.cap, Math.max(0, performance.now() - tb0 - tv.warming));
     { const PB = globalThis.__IQ_PREBAKE; if (PB) PB.push({ms: Math.round(performance.now() - tb0), pending: !!townView.pending, depth: !!DEPTH.skipped, view: !!c.skipped}); }      // (tools/townopen135.cjs)
     if (!townView.pending && !DEPTH.skipped && !c.skipped) c.prebaked = true; return true; }
   return false; };
