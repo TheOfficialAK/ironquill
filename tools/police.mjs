@@ -45,7 +45,7 @@
 //   the foot and top of every screen on the installed iPhone in the UI audit)
 //   (skill and foe effects, iq-m5-098: tools/police/skillfx98.mjs in the data layer: every skill its own look and icon, friend and
 //   harm told apart, no white-out, nothing outliving its caster or the fight; every foe move drawn, its warnings red and orange)
-//   (the equipment spec's G1 and G4, iq-m5-151: tools/police/gearG1.mjs in the data layer: the bases within 5%, the card's
+//   (the equipment spec's G1 and G4, iq-m5-153: tools/police/gearG1.mjs in the data layer: the bases within 5%, the card's
 //   damage a second against a real fight, its tips and handbook page, THE HAUL, the loot moment view only)
 //   (worn gear fit to fight, iq-m5-092: tools/police/wear92.mjs in the data and sim layers: light wear never holds a contract)
 //   (the guild's name everywhere and its banner, iq-m5-066e: tools/police/guildname.mjs in the static, data and sim layers)
@@ -127,6 +127,7 @@ import * as UL113 from './police/unitlight.mjs';      // people lit as a whole, 
 import * as A116 from './police/audit116.mjs';
 import * as C144 from './police/camp144.mjs';      // sleepers in every camp, the build queue, a lent hero there and back (iq-m5-144)
 import * as NC130 from './police/nightcamp130.mjs';      // camping inside a long dungeon, the grand guardians a tenth stronger (iq-m5-130)
+import * as LP142 from './police/lairplace142.mjs';      // the lair at the end of the way, the walls built (iq-m5-142)
 import * as T147 from './police/talk147.mjs';      // a Company of five or six talks: newcomers, a cleric, groups, a fair cast (iq-m5-147)
 import * as G126 from './police/grand126.mjs';      // the grand dungeons and corridors that fit them (iq-m5-126)      // the realism and World Builder audit's leftovers (iq-m5-116): fire on its source, and the rest
 
@@ -177,6 +178,7 @@ const CHECKS = [
   ['data', 'camping inside a long dungeon: numbers, words, the model', () => NC130.data()], ['live', 'camping inside a long dungeon: every night played', () => NC130.live({grades: quick ? [6] : [4, 6, 7]})],
   ['data', 'a Company of five or six talks', () => T147.data()], ['live', 'everyone in a Company of five or six speaks', () => T147.live(quick ? {companies: ['cleric'], hours: 16, secs: 900} : {})],
   ['data', 'grand dungeons: widths, art, words', () => G126.data()], ['world', 'grand floors as built', () => G126.world({quick})], ['live', 'grand contracts with four and six', () => G126.live({grades: quick ? [6] : [4, 6, 8]})],
+  ['world', 'the lair at the end of the way', () => LP142.world({quick})], ['live', 'the lair never passed and walked back to', () => LP142.live({grades: quick ? [2, 6] : [2, 5, 8]})], ['data', 'dungeon walls built', () => LP142.data()],
   ['live', 'the room peeked into, seen', () => F127.live({secs: quick ? 4 : 8})], ['data', 'keepers\' rumours charted', () => F127.data()], ['sim', 'the Steward\'s relic bid under Save', () => F127.relicBid({days: quick ? 40 : 70})],
   ['sim', 'squads prefer a healer seat', () => F127.squads()], ['sim', 'rivals drawn to the Company\'s dungeon', () => F127.rivals({guilds: quick ? 1 : 2, days: quick ? 45 : 90})],
   ['sim', 'the next stop holds', () => A136.nextHolds({guilds: quick ? 1 : 2, days: quick ? 5 : 8})], ['sim', 'raids come when they say', () => A136.raidsTrue({seeds: quick ? 3 : 6, days: quick ? 40 : 50})],

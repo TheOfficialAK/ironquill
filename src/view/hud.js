@@ -281,7 +281,7 @@ export class Hud {
       const AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null;      // the fading sheet is not part of the screen's layout
       g.save(); g.globalAlpha = 1 - p; g.translate(0, Math.round(p*10)); try { this.drawModalBody(g, run, ...this.sheetGeom); } catch (e) { A.out = null; } g.restore(); globalThis.__IQ_AUDIT = AU;
       this._ghost = false; this._modal = cur; this.sel = sel; this.hits = keep; }
-    if (this.cardOpen && !this.catchUp) drawCardOpen(this, g, W, H, (top || 0) + 6, this.bottom || 0);      // a piece's card over everything (view/itemcard.js, iq-m5-151)
+    if (this.cardOpen && !this.catchUp) drawCardOpen(this, g, W, H, (top || 0) + 6, this.bottom || 0);      // a piece's card over everything (view/itemcard.js, iq-m5-153)
     if (this.tipOpen) this.drawTipOpen(g, W, H, top);
   }
   /* ---------------------------------------------------------------- tooltips (the user, 30 Oct, a standing rule): every
@@ -291,7 +291,7 @@ export class Hud {
      long press opens it. Any tap closes it. Other parts of the game call hud.tip(key | {item} | {gem} | {title, what,
      forWhat}, anchor) and mark their hits with {tip} the same way. */
   tip(subject, anchor){
-    if (subject && subject.item){ this.cardOpen = {it: subject.item, who: subject.who || null, where: subject.where || null, tab: null, pg: 0}; this.tipOpen = null; return true; }      // a piece: its full card (iq-m5-151)
+    if (subject && subject.item){ this.cardOpen = {it: subject.item, who: subject.who || null, where: subject.where || null, tab: null, pg: 0}; this.tipOpen = null; return true; }      // a piece: its full card (iq-m5-153)
     const t = tipOf(subject); if (!t){ this.tipOpen = null; return false; }
     this.tipOpen = {t, a: anchor ? {x: anchor.x, y: anchor.y, w: anchor.w || 0, h: anchor.h || 0} : null, at: performance.now()/1000, pg: 0}; return true; }
   /* the Guild's Handbook at a page (view/handbook.js), over whatever sheet is open; BACK returns to it */
@@ -2221,7 +2221,7 @@ export class Hud {
       const hl = (e.haul || []).length, open = this.awayHaul === ei, cw = hl ? textWidth(open ? 'FOLD' : 'HAUL') + 12 : 0, nl = wrap(e.name, w - 140 - (cw ? cw + 6 : 0)); blocks.push({h: Math.max(nl.length*10, hl ? 16 : 0), draw: by => { nl.forEach((l, i) => T(g, l, x + 18, by + i*10, e.won ? CREAM : '#ff9a8a'));
       T(g, e.won ? 'CLEARED' : `FLOOR ${e.floors}`, x + w - 70, by, e.won ? GREEN : '#ffb070', 'right'); T(g, `+${e.gold}g`, x + w - 10, by, GOLD, 'right');
       if (hl){ chip(this, g, x + w - 76 - textWidth(e.won ? 'CLEARED' : `FLOOR ${e.floors}`) - cw - 6, by - 2, open ? 'FOLD' : 'HAUL', () => { this.awayHaul = open ? null : ei; }); this.withTip('haul'); } }});
-      // the contract's haul folded under it (iq-m5-151): its finest pieces and where they went; a tap opens a piece's card
+      // the contract's haul folded under it (iq-m5-153): its finest pieces and where they went; a tap opens a piece's card
       if (open) for (const r of haulRows(this.guild, e.haul)){ const L = wrap(`${r.name}: ${r.line}`, w - 50); blocks.push({h: L.length*10 + 2, draw: by => { blit(g, itemIcon(r.it), x + 22, by - 4, .5);
         g.fillStyle = RCOL[r.it.rar]; g.fillRect(x + 22, by + 4, 2, 2); L.forEach((l, i) => T(g, l, x + 32, by + i*10, i === 0 ? RCOL[r.it.rar] : r.col)); this.hits.push({x: x + 18, y: by - 2, w: w - 28, h: L.length*10 + 2, fn: () => this.tip({item: findLive(this.guild, r.it) || r.it, who: r.who || null, where: 'haul'}), tip: 'haul'}); }}); }
       if (open && e.hauln > hl) blocks.push({h: 11, draw: by => T(g, `and ${e.hauln - hl} plainer piece${e.hauln - hl === 1 ? '' : 's'}`, x + 32, by, FAINT)}); });
@@ -2300,7 +2300,7 @@ export class Hud {
       ...wrap(`+${R.gold.toLocaleString('en')} gold to the coffers${R.renown ? `  ·  +${R.renown} renown` : ''}`, iw).map(t => [t, GOLD, 'gold']),
       ...(R.stats && R.stats.levels ? wrap(Object.entries(R.grow || {}).filter(([n, q]) => { const p = (run.guildStart && run.guildStart.party || []).find(z => z.name === n); return p && q.lv > p.lv; }).map(([n, q]) => `${n} is now level ${q.lv}`).join('  ·  '), iw).map(t => [t, GREEN, 'level']) : [])];
     const lost = [...(R.fallen.length ? wrap('Fallen: ' + R.fallen.join(', '), iw).map(t => [t, RED]) : []), ...((R.grave || []).length ? wrap('Gravely wounded, home for a week: ' + R.grave.join(', '), iw).map(t => [t, RED]) : []), ...(R.injured.filter(n => !(R.grave || []).includes(n)).length ? wrap('Recovering: ' + R.injured.filter(n => !(R.grave || []).includes(n)).join(', '), iw).map(t => [t, '#ffb070']) : [])];
-    // THE HAUL (iq-m5-151, the equipment spec's 6A): every piece found, finest first, who wears it and what it changed,
+    // THE HAUL (iq-m5-153, the equipment spec's 6A): every piece found, finest first, who wears it and what it changed,
     // and where the rest went; a tap on a row opens the piece's card
     const rows = haulRows(G, R.haul || []).map(r => { const nl = wrap(r.name, iw - 30), dl = wrap(r.line, iw - 30); return {r, nl, dl, h: Math.max(22, (nl.length + dl.length)*10 + 4)}; });
     const top = 34 + head.length*11, foot = 34 + lost.length*11, PAGER = 22, maxBody = Math.max(60, H - 60 - top - foot - 16);
@@ -2324,7 +2324,7 @@ export class Hud {
     this.hits.push({x: bx, y: by, w: bw, h: 20, fn: () => { this.showResult = null; this.haulPg = 0; this.open({k: 'realm'}); this.realmMap && (this.realmMap.cam = null); }});
   }
 }
-/* THE HAUL's rows (iq-m5-151): each piece's name and what came of it, in plain words: "Brann wears it: +12% damage a
+/* THE HAUL's rows (iq-m5-153): each piece's name and what came of it, in plain words: "Brann wears it: +12% damage a
    second; his Iron Mace to the stash", "to the stash", "salvaged" (sim/haul.js); col is the line's colour */
 export function haulRows(G, list){
   return (list || []).map(r => { const it = r.it; let line, col = DIM;

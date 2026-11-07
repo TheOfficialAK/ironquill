@@ -181,7 +181,7 @@ const STATES = [
     q.hud.open({k: 'ghero', name: ns[0], back: 'realm'}); q.hud.modal.pop = {k: 'slot', id: 'amulet'};`],
   ['ghero-swap', `const ns = Object.keys(q.guild.heroes); q.hud.open({k: 'ghero', name: ns[0], back: 'realm'}); q.hud.modal.pop = {k: 'slot', id: 'amulet', sub: 'swap'};`],
   ['stash-keep', `q.hud.open({k: 'stash', page: 0}); const it = q.guild.stash.find(z => z.slot === 'amulet') || q.guild.stash[0]; if (it){ q.hud.sel = it.uid; q.hud.keepMode = it.uid; }`],
-  // iq-m5-151: the item card over the stash, its WORN NOW tab, a fine piece's card, THE HAUL and Since you left's haul
+  // iq-m5-153: the item card over the stash, its WORN NOW tab, a fine piece's card, THE HAUL and Since you left's haul
   ['card-stash', `q.hud.sel = null; q.hud.keepMode = null; q.hud.open({k: 'stash', page: 0}); const g = q.guild, I = await import('/src/sim/items.js'), R = await import('/src/sim/rng.js'), r = R.rng(151); const w = I.makeItem(r, 20, 2, 'epi', {slot: 'weapon', kind: 'mace'}); w.uid = 'i' + (g.nextItem++); w.sockets = [{k: 'ruby', t: 1}, null]; g.stash.push(w); q.hud.tip({item: w});`],
   ['card-worn', `if (q.hud.cardOpen) q.hud.cardOpen.tab = 'worn';`],
   ['card-anc', `const I = await import('/src/sim/items.js'), R = await import('/src/sim/rng.js'), it = I.makeItem(R.rng(7), 20, 2, 'anc', {slot: 'weapon', kind: 'sword'}); it.temper = 2; q.hud.tip({item: it});`],
@@ -362,7 +362,7 @@ const STATES = [
         { const tf = A.topFade || 0; if (!tf) fade.push('(the fade at the top of the screen was not drawn)'); else { for (const t of T) if (t.y < tf + 1) fade.push(`${t.str} (under the fade at the top)`); if (top < tf + 2) fade.push(`(the header starts at ${top}, inside the fade at the top, ${tf})`); } }
         // a sample of the screen's tooltips (the user, 30 Oct): the first, a middle and the last thing with a tip, each
         // opened in turn; its card must sit on screen below the top fade, with every line in full and nothing overlapping
-        const tipsBad = [], TH = TIPS_ON && !q.hud.arriving ? q.hud.hits.filter(z => z.tip && !z.tip.item) : []      /* (a piece opens its card, iq-m5-151: the card has screens of its own here) */, pick = [...new Set([TH[0], TH[Math.floor(TH.length/2)], TH[TH.length - 1]].filter(Boolean))];
+        const tipsBad = [], TH = TIPS_ON && !q.hud.arriving ? q.hud.hits.filter(z => z.tip && !z.tip.item) : []      /* (a piece opens its card, iq-m5-153: the card has screens of its own here) */, pick = [...new Set([TH[0], TH[Math.floor(TH.length/2)], TH[TH.length - 1]].filter(Boolean))];
         for (const h of pick){ if (!q.hud.tip(h.tip, h)) continue;
           globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()};
           await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));

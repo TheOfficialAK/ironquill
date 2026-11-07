@@ -56,7 +56,7 @@ export function drawPickup(g, f, S, run, now, at){
   g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${LOOT_RGB[f.it.rar] || '255,220,140'},${(.5*(1 - k)).toFixed(2)})`; g.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3); g.restore();
 }
 
-/* ------------------------------------------------------------------ the loot moment (iq-m5-151, the equipment spec's 6A)
+/* ------------------------------------------------------------------ the loot moment (iq-m5-153, the equipment spec's 6A)
    A beam for every rarity from rare up, taller and brighter as the rarity climbs (blue rare, violet epic, orange
    legendary, gold ancestral), with a ring of light on the ground from legendary up; an epic or finer piece shows its
    name on a flat plate at its foot while it lies (drawn with the labels, view/world.js drawLabels); a tap on a lying

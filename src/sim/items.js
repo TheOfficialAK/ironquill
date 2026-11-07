@@ -148,7 +148,7 @@ export function makeItem(r, level, floor, rar, want){
   else if (rar === 'epi') name = `${base} of ${r.pick(OF)}`;
   else name = `${r.pick(ADJ[rar] || ADJ.unc)} ${base}`;
   const it = {slot, kind, rar, name, ic: ICON[key], power, affixes: rollAffixes(r, slot, rar, power), unique};
-  if (!unique && KNOWN_BASES.has(base)) it.base = base;      // its base, kept (iq-m5-151, sim/bases.js): its pace and trait
+  if (!unique && KNOWN_BASES.has(base)) it.base = base;      // its base, kept (iq-m5-153, sim/bases.js): its pace and trait
   return it;
 }
 /* the boss's own blade */

@@ -34,6 +34,7 @@ import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawS
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 import { floorLook } from './settinglook.js';      // a dungeon's setting's walls, floor and sky (iq-m5-067)
 import { drawWallPiece, pieceFlame } from './walldeco.js';
+import { WALLART, wallBlock, wallStyle, caveRock, wallFloor } from './wallart.js';      // dungeon walls built, not painted (iq-m5-142)
 import { drawMythic } from './mythicart.js';
 import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';      // the camp inside a long dungeon (iq-m5-130)      // the mythic masters drawn by hand (iq-m5-077)
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
@@ -109,7 +110,11 @@ export const CUT = 14;
 /* a guild building's standing back wall (iq-m5-073) lays a short shade along the floor at its foot, not a whole wall's
    shadow across the room: the rooms are roofed and lit within, so the shade reads as the wall standing, not as the sun */
 const BACK_SHADE = 18;
-function cutWall(g, n, x, y){ g.save(); g.beginPath(); g.moveTo(x - 16, y + 8 - CUT); g.lineTo(x, y - CUT); g.lineTo(x + 16, y + 8 - CUT); g.lineTo(x + 16, y + 40); g.lineTo(x - 16, y + 40); g.closePath(); g.clip(); spr(g, n, x, y - WALL); g.restore();
+/* the cells the floor's own wall dressing hangs on (torches, banners, niches...): the built walls keep their fixtures off
+   them (view/wallart.js, iq-m5-142) */
+const DECO_AT = new WeakMap();
+function decoCells(d){ let S = DECO_AT.get(d); if (!S){ S = new Set((d.deco || []).map(dc => dc.r*d.W + dc.c)); DECO_AT.set(d, S); } return S; }
+function cutWall(g, n, x, y, own){ g.save(); g.beginPath(); g.moveTo(x - 16, y + 8 - CUT); g.lineTo(x, y - CUT); g.lineTo(x + 16, y + 8 - CUT); g.lineTo(x + 16, y + 40); g.lineTo(x - 16, y + 40); g.closePath(); g.clip(); if (!(own && own())) spr(g, n, x, y - WALL); g.restore();
   const T = y - CUT, dia = (k, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - 16, T + 8 + k); g.lineTo(x, T + k); g.lineTo(x + 16, T + 8 + k); g.lineTo(x, T + 16 + k); g.closePath(); g.fill(); };
   dia(1, '#4e4856'); dia(0, '#b4aeb8');      // the capstone: its edge in shade, then its lit top
   g.fillStyle = '#d2ccd4'; for (let k = 0; k < 16; k += 2){ g.fillRect(x - 16 + k, T + 8 - (k >> 1), 2, 1); g.fillRect(x + k, T + (k >> 1), 2, 1); }      // the light along its upper edges
@@ -297,7 +302,7 @@ export class WorldView {
     for (const l of this.labels) if (l.kind === 'hit'){ const w = Math.max(18, 16*k), h = Math.max(26, 32*k); this.tagHits.push({id: l.keeper ? 'keeper:' + l.keeper : l.npc ? 'hallnpc:' + l.npc : 'hero:' + l.who, info: l.info, x: Math.round(l.x*k - w/2), y: Math.round(l.y*k - h + 2*k), w, h, sprite: true}); }
     // dice: a small dark tag with a d20 and the result, stacked so rolls from heroes standing together stay readable
     const tags = [];
-    // loot on the floor (iq-m5-151): an epic or finer piece's name plate at its foot, a tap on any lying piece (its card),
+    // loot on the floor (iq-m5-153): an epic or finer piece's name plate at its foot, a tap on any lying piece (its card),
     // and the call over a legendary or ancestral piece, rising and fading
     for (const l of this.labels) if (l.kind === 'drop'){ const x = Math.round(l.x*k), y = Math.round(l.y*k); this.tagHits.push({id: 'drop:' + (l.it.id || 0), it: l.it, x: x - 14, y: y - 22, w: 28, h: 28}); }
     for (const l of this.labels) if (l.kind === 'loot'){ const x = Math.round(l.x*k), y = Math.round(l.y*k); if ((this.maxLabelY && y + 12 > this.maxLabelY) || (this.minLabelY && y < this.minLabelY)) continue;
@@ -441,7 +446,13 @@ export class WorldView {
     const ox = Math.round(W/2 - this.cam[0]), oy = Math.round(H*.47 - this.cam[1]); this.ox = ox; this.oy = oy;      // (tools: the screen's offset, tools/weathershots94.cjs)
     const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
     const MG = marginOf(d); if (MG) g.drawImage(MG.cv, Math.round(ox - MG.ox), Math.round(oy - MG.oy));      // the country past a scene's edge (view/margin.js, iq-m5-116)
-    const LK = floorLook(run, d), OPEN = !!(LK && LK.open); curD = d;      // (a dungeon under the open sky stands in its country, iq-m5-067)
+    const LK = floorLook(run, d), OPEN = !!(LK && LK.open); curD = d;
+    // a dungeon's walls built stone by stone (view/wallart.js, iq-m5-142): its look by the setting or the site's kind and
+    // country; a cave or a den's raw rock (view/cliffart.js); a barrow keeps its dry-stone
+    const DUN = WALLART.on && !run.home && !run.raid && !d.bg, WST = DUN && !(LK && LK.rock) ? wallStyle(run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? caveRock(run.where) : null;
+    WALLART.left = WALLART.budget; if (WST) wallFloor(d);
+    const DECO = WST ? decoCells(d) : null, fixAt = DECO ? (c, r) => DECO.has(r*d.W + c) : null;
+    const wallAt = (c, r, x, y, tall) => { const cv = wallBlock(WST, c, r, tall, isFloor(c, r + 1), isFloor(c + 1, r), fixAt); if (!cv) return false; g.drawImage(cv, Math.round(x - 16), Math.round(y)); return true; };      // (a dungeon under the open sky stands in its country, iq-m5-067)
     // who carries the party's light this frame (iq-m5-082: drawn in their hand, view/heldlight.js): whoever lit the torch,
     // else the first of them standing, with a lantern; and where every unit's hands were drawn (view/rig.js holdOf)
     { const lit0 = (run.torchT || 0) > run.t, dark = !((!!run.home || OPEN) && !run.raid), B = dark && LIGHTCAST.on && LIGHTCAST.soft ? (lit0 && st.find(h => h.id === this.torchBy)) || st[0] : null;
@@ -606,11 +617,11 @@ export class WorldView {
       const st = d.stand && d.stand.get(r*d.W + c);      // the old seat's standing corner: tall, broken along its top (view/hallmap.js)
       if (bk){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => spr(g, n, x, y - WALL), boxOf(n, x, y - WALL)); }      // (faint where it hides someone, like any tall wall)
       else if (st){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (st >= WALL) return spr(g, n, x, y - WALL); g.save(); g.beginPath(); g.moveTo(x - 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y - 90); g.lineTo(x - 16, y - 90); g.closePath(); g.clip(); spr(g, n, x, y - st); g.restore(); }, boxOf(n, x, y - st)); }
-      else if (front && !behind && ((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]))){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y), null, {ob: [x - 16, y - 40, x + 16, y + 16]}); }      // walls down: cut, with its capstone (iq-m5-055); a ruin under the sky, broken low (iq-m5-067)
-      else if (LK ? LK.rock : hw === 4){ const rv = (c*7 + r*13 + (c*r) % 5) & 7, look = (LK && LK.rock) || d.rock || 'plain';      // natural rock: a scene's cliffs, a gallery's face (view/cliffart.js, iq-m5-116)
+      else if (front && !behind && ((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]))){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y, WST ? () => wallAt(c, r, x, y - WALL, true) : null), null, {ob: [x - 16, y - 40, x + 16, y + 16]}); }      // walls down: cut, with its capstone (iq-m5-055); a ruin under the sky, broken low (iq-m5-067)
+      else if (CAVE || (LK ? LK.rock : hw === 4)){ const rv = (c*7 + r*13 + (c*r) % 5) & 7, look = CAVE || (LK && LK.rock) || d.rock || 'plain';      // natural rock: a scene's cliffs, a gallery's face, a cave's or a den's hollow (view/cliffart.js, iq-m5-116, iq-m5-142)
         if (front && !behind) add(c + r + 1, () => drawCliff(g, look, rv, x, y - WALL, true, WALL), boxOf('iw_0', x, y - WALL)); else add(c + r + 1, () => drawCliff(g, look, rv, x, y - 8, false, WALL)); }
-      else if (front && !behind){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => spr(g, n, x, y - WALL), boxOf(n, x, y - WALL)); }
-      else add(c + r + 1, () => spr(g, low + ((c + r) % 2), x, y - 8), null, {ob: [x - 16, y - 24, x + 16, y + 16]});
+      else if (front && !behind){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - WALL, true))) spr(g, n, x, y - WALL); }, boxOf(n, x, y - WALL)); }
+      else add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - 8, false))) spr(g, low + ((c + r) % 2), x, y - 8); }, null, {ob: [x - 16, y - 24, x + 16, y + 16]});
     }
     // gates: iron bars standing on the gate cells until opened
     if (!run.gateOpen) for (const [c, r] of d.gates){ if (!exp[r*d.W + c]) continue; const [x, y] = S(c, r);
@@ -669,7 +680,7 @@ export class WorldView {
     drawCampPieces(run, S, add, g, now, spr, (x, y, n) => this.ember(x, y, n));      // a night's camp inside the dungeon: its fire or lantern, the sleepers' breath (iq-m5-130)
     // loot on the floor
     const SD = this.seenDrops || (this.seenDrops = new WeakSet()); for (const dr of run.drops) if (!dr.taken){ const seenNow = !vis || vis[Math.floor(dr.y)*d.W + Math.floor(dr.x)];
-      if (!SD.has(dr) && CALL[dr.rar] && seenNow) (this.calls = this.calls || []).push({it: dr, x: dr.x, y: dr.y, t0: now});      // the call over a legendary or ancestral piece as it falls (iq-m5-151)
+      if (!SD.has(dr) && CALL[dr.rar] && seenNow) (this.calls = this.calls || []).push({it: dr, x: dr.x, y: dr.y, t0: now});      // the call over a legendary or ancestral piece as it falls (iq-m5-153)
       SD.add(dr); const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => drawFloorItem(g, dr, x, y, now));
       if (seenNow){ if (dr.rar === 'epi' || dr.rar === 'leg' || dr.rar === 'anc') this.labels.push({kind: 'loot', x, y: y + 4, it: dr}); this.labels.push({kind: 'drop', x, y, it: dr}); } }      // its plate, and a tap on it opens its card      // laid on the ground, glowing (view/floorloot.js)
     // relics on their podiums in the hall, glowing
@@ -994,7 +1005,7 @@ export class WorldView {
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame
       spr(g, 'flame' + (Math.floor(now*(6 + (dc.c % 4)) + dc.c) & 1), fx + lean + (f > 1.08 ? 1 : f < .93 ? -1 : 0), fy - (f > 1.04 ? 1 : 0)); glow(g, fx, fy - 3, 9*f, '255,170,80', .5*f); this.ember(fx, fy - 5, .5); }
-    for (const dr of run.drops) if (!dr.taken && FLOOR_RAR[dr.rar]){ const [x, y] = S(dr.x, dr.y); drawBeam(g, dr, x, y, now); }      // a beam by rarity from rare up (view/floorloot.js, iq-m5-151)
+    for (const dr of run.drops) if (!dr.taken && FLOOR_RAR[dr.rar]){ const [x, y] = S(dr.x, dr.y); drawBeam(g, dr, x, y, now); }      // a beam by rarity from rare up (view/floorloot.js, iq-m5-153)
     for (const f of this.fx) if (f.k === 'pickup' && CALL[f.it.rar] && f.lie > 0 && !f.called){ f.called = true; (this.calls = this.calls || []).push({it: f.it, x: f.x, y: f.y, t0: now}); }      // a fine piece found in a chest or a search: its call too
     if (this.calls){ this.calls = this.calls.filter(c => now - c.t0 < CALL_T && now >= c.t0); for (const c of this.calls){ const [x, y] = S(c.x, c.y); this.labels.push({kind: 'call', x, y, it: c.it, age: now - c.t0}); } }
     this.drawEmbers(g, now);

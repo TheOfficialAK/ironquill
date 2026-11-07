@@ -36,7 +36,7 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
       rows.push({h: 24, draw: (by, H) => { let bx = px + 8; for (const [b, bw0] of r){ const bw = Math.floor(bw0 + spare); nine(g, 'plate', bx, by, bw, 20, 4); T(g, fit(b.label, bw - 6), bx + bw/2, by + 7, b.col || GOLD, 'center'); H.push({x: bx, y: by, w: bw, h: 20, fn: b.fn, tip: b.tip}); bx += bw + 4; } }}); }
     if (gap) rows.push({h: gap, draw: () => {}}); };
   // the worn piece
-  if (it){ for (const r of cardRows(h, g, G, it, {who: n, where: 'worn', slot: sl}, px, pw)) rows.push(r); }      // the worn piece's card (view/itemcard.js, iq-m5-151)
+  if (it){ for (const r of cardRows(h, g, G, it, {who: n, where: 'worn', slot: sl}, px, pw)) rows.push(r); }      // the worn piece's card (view/itemcard.js, iq-m5-153)
   else line(`Nothing worn as ${hh.cls === 'ranger' && sl === 'offhand' ? 'a quiver' : 'the ' + SLOT_WORD[sl]}.`, FAINT);
   rows.push({h: 3, draw: () => {}});
   if (!here){ line(`${n} is ${SPOT_WORD[spot]}: gear changes hands only between heroes in the same place${spot === 'dungeon' ? ', once they are out' : ''}.`, FAINT, 'slotList'); }

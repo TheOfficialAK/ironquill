@@ -1,4 +1,4 @@
-// Screenshots for iq-m5-151 (the equipment spec's G1 and G4: the item card, weapons that differ, the loot moment and
+// Screenshots for iq-m5-153 (the equipment spec's G1 and G4: the item card, weapons that differ, the loot moment and
 // THE HAUL) at phone size, 402x874 at 3x: the card on a hero's slot, the card open over the hall with its two tabs, the
 // frames by rarity, pieces lying on a dungeon's floor under their beams with plates and a call, a lying piece's card,
 // THE HAUL at a contract's end, and Since you left's haul folded under a contract.

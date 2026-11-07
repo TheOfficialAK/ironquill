@@ -1,4 +1,4 @@
-/* Reading gear (iq-m5-151, the equipment spec's decision 1A, signed off 7 Nov): what the item card says about a piece,
+/* Reading gear (iq-m5-153, the equipment spec's decision 1A, signed off 7 Nov): what the item card says about a piece,
    worked out from the fight's own formulas (sim/run.js heroFight) and the Steward's own rules (sim/guild.js
    stewardEquip, clearStash; sim/gear.js). Reads only: no dice, nothing written, so the card can be drawn anywhere.
    - The main number for a hero: damage a second for one who fights, toughness for whoever holds the front, healing a

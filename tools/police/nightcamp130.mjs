@@ -57,7 +57,7 @@ function watch(R, D, run, out, name, o){
       const d = run.d; for (const b of N.beds) for (const [x, y] of [b.cell, [b.cell[0] + b.dx, b.cell[1] + b.dy]]){ const i = y*d.W + x;
         if (d.tiles[i] !== 1 || (d.chasm && d.chasm[i]) || d.block[i] || d.traps.some(t => !t.disarmed && Math.floor(t.x) === x && Math.floor(t.y) === y) || (d.puzzles || []).some(p => p.cells.includes(i)) || (d.stairs && Math.abs(d.stairs[0] - x) <= 1 && Math.abs(d.stairs[1] - y) <= 1))
           out.push(F('error', 'nightcamp', `${name}: a bed laid on a trap, a puzzle, a chasm, a solid thing or the stairs (${x},${y}).`, at)); }
-      if (o && o.force && !forced){ forced = true; const i = D.DISTURB.findIndex(q => q.k === 'foe'); N.evs = [{at: 30, D: D.DISTURB[i], i, line: D.DISTURB[i].lines[0]}]; } }
+      if (o && o.force && !forced && !o.force.done){ forced = true; o.force.done = true; const i = D.DISTURB.findIndex(q => q.k === 'foe'); N.evs = [{at: 30, D: D.DISTURB[i], i, line: D.DISTURB[i].lines[0]}]; } }
     if (N && cur && N.phase === 'sleep' && !cur.slept && !N.inFight){ cur.slept = true; cur.sleepAt = run.t;
       for (const h of run.heroes) if (!h.downed && !h.dead && h.id !== N.sentry && Math.hypot(h.x - N.x, h.y - N.y) > 4.5) out.push(F('error', 'nightcamp', `${name}: ${h.name} lies ${Math.hypot(h.x - N.x, h.y - N.y).toFixed(1)} cells from the fire when the camp sleeps (left behind).`, at));
       if (run.qnpc && N.bedOf[run.qnpc.id] != null && !run.qnpc.asleep && !run.qnpc.downed) out.push(F('error', 'nightcamp', `${name}: the escort never lay down.`, 'src/sim/questrun.js')); }
@@ -86,9 +86,12 @@ export async function live(o){
     const N = watch(R, D, run, out, `${site.name} (${six ? 'six' : 'four'}, seed ${seed})`, Object.assign({rest: PE.restingMood}, opt || {})); runs++; nights += N.length;
     if (run.result && run.result.nights){ happen += run.result.nights.happen; fights += run.result.nights.fights; }
     const awakeT = run.t - N.reduce((a, c) => a + c.len*75, 0); real += N.length; model += D.nightsIn(awakeT, A.NIGHT_AWAY); return run; };
+  // (the forced visitor goes into the first night any contract makes, iq-m5-142: with the lair at the end of the way a
+  // contract may finish before it has to camp, so it is no longer pinned to one contract)
+  const force = {done: false};
   for (const gr of o.grades || [4, 6, 7]){ const site = RL.SITES.find(s => s.grade === gr && !s.dyn && TR.grandOf(s)); if (!site) continue;
-    for (const six of [false, true]) one(site, 8800 + gr*13 + (six ? 1 : 0), six, {force: gr === 6 && !six}); }
-  { const site = RL.SITES.find(s => s.grade === 5 && !s.dyn && !TR.grandOf(s)); if (site) one(site, 8811, false); }
+    for (const six of [false, true]) one(site, 8800 + gr*13 + (six ? 1 : 0), six, {force}); }
+  { const site = RL.SITES.find(s => s.grade === 5 && !s.dyn && !TR.grandOf(s)); if (site) one(site, 8811, false, {force}); }
   // an escort at a grand place: bedded with the Company and on its feet again
   { const QT = await imp('tools/questtest.mjs'), site = RL.SITES.find(s => s.grade === 6 && !s.dyn && TR.grandOf(s)); if (site){ const run = QT.questRun(site, 'escort', 812); const N = watch(R, D, run, out, `${site.name} (an escort)`); runs++; nights += N.length; } }
   if (!nights) out.push(F('error', 'nightcamp', 'No contract made camp inside: long dungeons should.', at));

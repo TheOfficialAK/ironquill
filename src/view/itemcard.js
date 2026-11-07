@@ -1,4 +1,4 @@
-/* The item card (iq-m5-151, the equipment spec's decision 1A, signed off 7 Nov: "one full item card everywhere"). One
+/* The item card (iq-m5-153, the equipment spec's decision 1A, signed off 7 Nov: "one full item card everywhere"). One
    component for every place a piece is shown: a hero's slot and its popup, the stash, the gear sheet's choices, shops,
    the pack, the forge, loot in the feed and on the floor, the auction and THE HAUL. Whatever opens a piece's tip
    ({item}) opens this card instead (view/hud.js tip), so every place has it at once.

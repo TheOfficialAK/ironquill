@@ -1,4 +1,4 @@
-// Checks for iq-m5-151: the equipment spec's G1 and G4 (signed off 7 Nov: "eight equip choices, all as recommended";
+// Checks for iq-m5-153: the equipment spec's G1 and G4 (signed off 7 Nov: "eight equip choices, all as recommended";
 // docs/m5-equipment-spec.md, decisions 1A, 2A, 8A and 6A).
 //   data   the bases (sim/bases.js): every weapon base has a pace, every trait its words, a name and a tip; every piece
 //          makeItem rolls in a weapon or shield kind has its base; damage a second within 5% across each calling's

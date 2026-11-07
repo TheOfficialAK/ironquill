@@ -1,9 +1,9 @@
-/* Weapons that differ (iq-m5-151, the equipment spec's decision 2A, signed off 7 Nov: "a weapon's base sets its pace and
+/* Weapons that differ (iq-m5-153, the equipment spec's decision 2A, signed off 7 Nov: "a weapon's base sets its pace and
    gives it one small trait"). A piece's base (Dirk, War Axe, Longbow...) sets how often its wielder strikes and one
    small trait; the blow's size follows the pace, so damage a second is the same across a calling's bases before the
    traits, and the traits are kept small enough that no base sits more than about 5% from another on one foe (held by
    tools/police/gearG1.mjs). Armour kinds (plate, leather, cloth) give a small trait by the body piece. Shields give one
-   by their base. The base is the piece's own (it.base, from iq-m5-151) or read from its name (older pieces carry it in
+   by their base. The base is the piece's own (it.base, from iq-m5-153) or read from its name (older pieces carry it in
    their name; a unique takes the base its own art draws). Read by sim/run.js (the fight), the item card
    (view/itemcard.js) and the rig's blow timings (view/rig.js). No dice here: everything is a table. */
 
