@@ -646,9 +646,10 @@ class World {
       for (let k = 0; k < sz; k++){ const a = hsh(i*5 + k, j, 85)*Math.PI*2, d = 8 + sz*4 + hsh(j, i*5 + k, 86)*6, sx = x + Math.cos(a)*d, sy = y + Math.sin(a)*d*.8;      // its lesser stones about it
         if (kAt(sx, sy) === kind && !blockedAt(sx, sy, 0)){ place(sx, sy, k ? A.rock(0, v + k, look === 'frost') : A.crag(0, v + k + 3, look)); crags.push([sx, sy, 5]); } } }
     const onCrag = (x, y) => { for (const [cx, cy, r] of crags) if ((x - cx)**2 + (y - cy)**2 < r*r) return true; for (const [sx, sy] of steads) if (Math.abs(x - sx) < 18 && Math.abs(y - sy) < 18) return true;
-      for (const pts of tracks) for (let k = 0; k < pts.length; k += 2) if (Math.abs(x - pts[k][0]) < 3 && Math.abs(y - pts[k][1]) < 3) return true; return false; };      // (nothing grows on a farm's track, iq-m5-145)
+      for (const pts of tracks) for (let k = 0; k < pts.length; k += 2) if (Math.abs(x - pts[k][0]) < 3 && Math.abs(y - pts[k][1]) < 3) return true;
+      for (const [yx, yy] of yardsK) if (Math.abs(x - yx) < 9 && Math.abs(y - yy) < 8) return true; return false; };      // (nor in its yard)      // (nothing grows on a farm's track, iq-m5-145)
     // farmsteads out in the fields, near a lane, never on one
-    const wins = [], smokes = [], GF = 58, tracks = [], beasts = [];
+    const wins = [], smokes = [], GF = 58, tracks = [], beasts = [], yardsK = [];
     for (let j = Math.floor(Y0/GF); j < (Y0 + CH)/GF; j++) for (let i = Math.floor(X0/GF); i < (X0 + CH)/GF; i++){
       const x = i*GF + 10 + hsh(i, j, 91)*(GF - 20), y = j*GF + 10 + hsh(j, i, 92)*(GF - 20); if (x < X0 + 4 || x >= X0 + CH - 4 || y < Y0 + 4 || y >= Y0 + CH - 4 || hsh(i, j, 93) > .42) continue;
       if (kAt(x, y) !== 'farm' || kAt(x - 14, y - 10) !== 'farm' || kAt(x + 10, y + 8) !== 'farm' || blockedAt(x, y, 9) || onCrag(x, y) || wetAt(x, y)) continue;
@@ -659,7 +660,7 @@ class World {
          chunk: its ground is painted here; a road beyond it leaves a short track to the yard's gate), and its beasts, out
          in it by day (drawn live: RealmMap.draw), by the country: cattle and hens in the farmland, sheep in the hills and
          the fen. A farm on the Frostspine's snow keeps its beasts in */
-      const fl = sp.flip, door = fl ? [x + 3, y + 9] : [x - 11, y + 7], yard = fl ? [x + 6, y + 13] : [x - 6, y + 11];
+      const fl = sp.flip, door = fl ? [x + 3, y + 9] : [x - 11, y + 7], yard = fl ? [x + 9, y + 19] : [x - 4, y + 16]; yardsK.push(yard);
       let best = null, bd = 1e9; for (const [x1, y1, x2, y2] of roads){ const dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1, tt = Math.max(0, Math.min(1, ((door[0] - x1)*dx + (door[1] - y1)*dy)/l2)), px = x1 + dx*tt, py = y1 + dy*tt, dd = Math.hypot(px - door[0], py - door[1]);
         if (px < X0 + 2 || px > X0 + CH - 2 || py < Y0 + 2 || py > Y0 + CH - 2) continue; if (dd < bd){ bd = dd; best = [px, py]; } }
       const end = best && bd < 60 ? best : [door[0] + (yard[0] - door[0])*2.2, door[1] + (yard[1] - door[1])*2.2], mid = [(door[0] + end[0])/2 + (hsh(i, j, 97) - .5)*8, (door[1] + end[1])/2 + (hsh(j, i, 98) - .5)*8];
@@ -1139,7 +1140,8 @@ export class RealmMap {
     // step this way or that, each on its own phase; brought in for the night
     if (!night) for (const ch of got){ if (!ch || !ch.beasts) continue; for (const [bx, by, kind, v, ph] of ch.beasts){ const wob = Math.sin(t*.13 + ph)*1.5, [x, y] = S(bx + wob, by); if (x < -12 || x > vw + 12 || y < -12 || y > vh + 12) continue;
       const fr = Math.sin(t*.5 + ph*2) > .35 ? 0 : 1, fl = Math.cos(t*.13 + ph) < 0;
-      putSprite(c, kind === 'cow' ? A.cow(v, fr) : kind === 'hen' ? A.hen(v, Math.sin(t*2.6 + ph*3) > .2 ? 1 : 0) : A.sheep(v, fr), Math.round(x), Math.round(y), fl, kind === 'cow' ? 4 : 0); } }
+      const sp0 = kind === 'cow' ? A.cow(v, fr) : kind === 'hen' ? A.hen(v, Math.sin(t*2.6 + ph*3) > .2 ? 1 : 0) : A.sheep(v, fr), sp = fl ? A.flip(sp0) : sp0, X = Math.round(x), Y = Math.round(y);
+      if (kind !== 'hen'){ const sh = A.shadow(kind === 'cow' ? 4 : 3); c.drawImage(sh.c, X - sh.ax, Y - sh.ay); } c.drawImage(sp.c, X - sp.ax, Y - sp.ay); } }      // (not among the travellers the trees are drawn again over: the yard is kept clear of trees)
     for (const F of this.flocks){ const [fx, fy] = S(F.x, F.y); if (fx < -40 || fx > vw + 40 || fy < -30 || fy > vh + 30) continue; const list = [];
       for (const q of F.sheep){ const [x, y] = S(F.x + q.ox, F.y + q.oy); list.push({y, d: () => putSprite(c, A.sheep(q.v, q.mv > 0 ? 2 + (Math.floor(t*8 + q.ph) & 1) : Math.sin(t*.6 + q.ph) > .2 ? 1 : 0), x, y, q.vx - q.vy < 0, 0)}); }
       { const [x, y] = S(F.x - 16, F.y + 10); list.push({y, d: () => putPerson(c, `shepherd|||${F.v}`, x, y, 1, 0, t, 0, {rain: rainy}, null, true)}); }
