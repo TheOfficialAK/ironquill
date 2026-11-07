@@ -3115,7 +3115,9 @@ function ferryBeat(run, S){
   const step = (e, tx, ty, v) => { const dx = tx - e.x, dy = ty - e.y, L = Math.hypot(dx, dy); if (L < .03){ e.x = tx; e.y = ty; return true; } const m = Math.min(L, v*DT); e.x += dx/L*m; e.y += dy/L*m; e.facing = dx - dy > 0 ? 1 : dx - dy < 0 ? -1 : e.facing; return false; };
   B.t += DT; if (man) man.goal = null;
   const headA = F.a[0] - F.len/2 + .15, headB = F.b[0] + F.len/2 - .15;      // the landings' heads: everyone steps aboard and ashore over them, never through the water
-  if (B.ph === 'board'){ let all = true; crew.forEach((e, i) => { const [tx, ty] = seat(e, i), via = e.x < headA - .2; if (!step(e, via ? headA : tx, ty, FERRY.board)) all = false; });
+  if (B.ph === 'board'){ let all = true; crew.forEach((e, i) => { const [tx, ty] = seat(e, i), via = e.x < headA - .2;
+      if (via && crew.slice(0, i).some((o, j) => o.x < headA + .35 && Math.abs(seat(o, j)[1] - ty) < .3 && Math.hypot(o.x - e.x, o.y - e.y) < .9)){ all = false; return; }      // one at a time over the landing's head: never two through the same spot (the bodies check, iq-m5-153)
+      if (!step(e, via ? headA : tx, ty, FERRY.board)) all = false; });
     if (all || B.t > 8){ B.ph = 'cross'; B.t = 0; for (const e of crew) e.facing = 1; } return false; }
   if (B.ph === 'cross'){ const L = Math.hypot(F.b[0] - F.a[0], F.b[1] - F.a[1]) || 1; B.f = Math.min(1, B.f + FERRY.speed*DT/L); const q = B.f*B.f*(3 - 2*B.f);
     B.x = F.a[0] + (F.b[0] - F.a[0])*q; B.y = F.a[1] + (F.b[1] - F.a[1])*q; if (man) man.pole = B.f < 1;
