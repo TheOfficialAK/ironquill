@@ -6,7 +6,8 @@ import { crossStage } from './view/crossart.js';
 import { GUILD_NAME, setGuildName, renameGuild, DEFAULT_NAME, FOUNDER, setFounderName } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
 import { loadGuild, resumeRun, adoptGuild, newGuildFromZero } from './sim/save.js';      // loading any earlier build's save (iq-m5-131)
-import { keepBackup, readBackup, launchWipe } from './net/backup.js';
+import { keepBackup, readBackup, keepLast, launchWipe } from './net/backup.js';
+import { trimSave } from './sim/trim.js';      // what grows without end, kept to what the player and the sim read (iq-m5-145)
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
 import { as3d, dungeon3d, inside3d } from './world/catalogue.js';
 import { SEASON, viewSeason } from './world/rules.js';
@@ -171,12 +172,20 @@ function noteHeard(run){ for (const e of run.events){
    undone (__iq.restoreBackup) */
 const LOAD = (() => { let raw = null, snapRaw = null; try { raw = localStorage.getItem('ironquill.guild'); snapRaw = localStorage.getItem(SAVE); } catch (e) {}
   const L = loadGuild(raw, snapRaw), was = L.guild.build || null, build = window.APP_VERSION || null;
-  if ((raw || snapRaw) && (L.migrated || L.problem || was !== build)) keepBackup({build: was, by: build, at: Date.now(), why: L.problem ? 'problem' : L.migrated ? 'migration' : 'update', problem: L.problem, guild: raw, run: snapRaw});
+  // (iq-m5-145) a save that could not be read is kept aside as 'damaged', never in 'prev''s place: 'last' and 'prev'
+  // are the copies it is picked up from (restore, recoverLocal)
+  if ((raw || snapRaw) && (L.migrated || L.problem || was !== build)) keepBackup({build: was, by: build, at: Date.now(), why: L.problem ? 'problem' : L.migrated ? 'migration' : 'update', problem: L.problem, guild: raw, run: snapRaw}, L.problem ? 'damaged' : 'prev');
   L.guild.build = build; return L; })();
 let guild = LOAD.guild;
 let loadNote = LOAD.problem || null;      // what went wrong picking the save up (__iq.loadNote); a guild that could not be loaded also turns the save light red
 hud.loadErr = LOAD.problem && LOAD.source === 'new' ? 'The save on this device could not be loaded, so a new guild began. The old save is kept aside.' : null;      // (recovered from the contract's copy: kept quiet, the backup holds the damaged save)
-function saveGuild(){ try { localStorage.setItem('ironquill.guild', JSON.stringify(guild)); hud.saveErr = null; try { localStorage.setItem('ironquill.start', JSON.stringify(startSummary(guild))); } catch (e) {} } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
+/* (iq-m5-145, the user's "saves: ok trim") the guild is kept once in local storage, trimmed of what grows without end
+   (src/sim/trim.js); the rolling copy in IndexedDB (src/net/backup.js keepLast, at most once a minute and whenever the
+   game is put away) is what a save that cannot be read is picked up from. Not before a failed load has been picked up
+   (lastOk), so a new guild never takes the copy's place */
+let lastOk = LOAD.source !== 'new', lastForce = false;
+function saveGuild(){ try { trimSave(guild); const str = JSON.stringify(guild); localStorage.setItem('ironquill.guild', str); hud.saveErr = null;
+  if (lastOk){ keepLast({build: guild.build || null, by: window.APP_VERSION || null, at: Date.now(), why: 'last', guild: str}, lastForce); lastForce = false; } try { localStorage.setItem('ironquill.start', JSON.stringify(startSummary(guild))); } catch (e) {} } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
 /* the launch's new guild from zero (iq-m5-131, docs/launch-wipe.md): only when the game is opened with ?newguild=<id>,
    signed in with the cloud read (or with no cloud), and only once per id; the player types NEW GUILD to confirm. The
    old guild is kept aside first (this device's backup slot, and the cloud's run_prelaunch); if the cloud cannot keep
@@ -347,9 +356,12 @@ function campPace(){ const T = trip(); if (live() && speed && !hud.deciding) ret
   if ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp') return CAMP_PACE;
   return T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place) ? CAMP_PACE : 1; }
 function saveHeard(){ try { localStorage.setItem(HEARD, JSON.stringify(heard)); } catch (e) {} }
-const snapshot = () => ({seed: run ? run.seed : null, ticks: run ? run.tick : 0, ropts: run ? run.ropts : null, site: run ? run.site : null, speed, at: Date.now(), baseV: base.v, baseSeed: base.seed,
-  know: run ? run.knowAtStart : know, growth: run ? run.growthAtStart : growth, guildStart: run ? run.guildStart : null, guild});
-function save(){ if (paused) return; saveGuild(); try { localStorage.setItem(SAVE, JSON.stringify(snapshot())); } catch (e) {} saveHeard(); cloud.push(); }
+/* the save as the cloud takes it (src/net/cloud.js getLocal): the contract's snapshot and the guild. Local storage keeps
+   the snapshot without the guild (iq-m5-145: localSnap), the guild being in ironquill.guild once */
+const snapshot = (noGuild) => ({seed: run ? run.seed : null, ticks: run ? run.tick : 0, ropts: run ? run.ropts : null, site: run ? run.site : null, speed, at: Date.now(), baseV: base.v, baseSeed: base.seed,
+  know: run ? run.knowAtStart : know, growth: run ? run.growthAtStart : growth, guildStart: run ? run.guildStart : null, ...(noGuild ? {} : {guild})});
+const localSnap = () => JSON.stringify(snapshot(true));
+function save(){ if (paused) return; saveGuild(); try { localStorage.setItem(SAVE, localSnap()); } catch (e) {} saveHeard(); cloud.push(); }
 function load(){ try { return JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { return null; } }
 /* replay a save's contract from its seed up to where it was */
 function replayStart(s){
@@ -439,19 +451,37 @@ function presentNow(){
 const cloud = new Cloud({
   getLocal: () => snapshot(),
   // (iq-m5-131: the cloud's guild migrated like a local one; a contract its save cannot replay begins again at its door)
-  adopt: s => { if (s.guild) { const fresh = s.guild.wipe && s.guild.wipe !== guild.wipe; guild = adoptGuild(s.guild); guild.build = window.APP_VERSION || null; hud.loadErr = null;
+  adopt: s => { if (s.guild) { const fresh = s.guild.wipe && s.guild.wipe !== guild.wipe; guild = adoptGuild(s.guild); guild.build = window.APP_VERSION || null; hud.loadErr = null; hud.loadWhere = null;
       if (fresh){ know = Object.assign({}, s.know || {}); growth = Object.assign({}, s.growth || {}); heard = []; saveKnow(); saveHeard(); try { localStorage.setItem('ironquill.growth', JSON.stringify(growth)); } catch (e) {} }      // (the launch's new guild: none of the old one's lessons)
-      saveGuild(); } replay(s); if (run && run.result) settleRun(); resumeDelve(); beginAway((Date.now() - s.at)/1000); try { localStorage.setItem(SAVE, JSON.stringify(snapshot())); } catch (e) {} },
-  setBase: (v, seed) => { base = {v, seed}; try { const s = load(); if (s){ s.baseV = v; s.baseSeed = seed; localStorage.setItem(SAVE, JSON.stringify(s)); } } catch (e) {} },
+      saveGuild(); } replay(s); if (run && run.result) settleRun(); resumeDelve(); beginAway((Date.now() - s.at)/1000); try { localStorage.setItem(SAVE, localSnap()); } catch (e) {} },
+  setBase: (v, seed) => { base = {v, seed}; try { const s = load(); if (s){ delete s.guild; s.baseV = v; s.baseSeed = seed; localStorage.setItem(SAVE, JSON.stringify(s)); } } catch (e) {} },      // (an older build's snapshot loses its copy of the guild here too, iq-m5-145)
   pause: p => { paused = p; acc = 0; last = performance.now(); },
   flushLocal: () => save()
 });
 /* a run is its seed plus how far it has played: replay to restore, then catch up the time spent away */
+/* (iq-m5-145) local storage keeps the guild once, so a save that cannot be read (and an older build's snapshot copy that
+   cannot either: src/sim/save.js loadGuild) is picked up from the copies kept in IndexedDB, the newest first: 'last'
+   (the guild as last saved, at most a minute old, or as the game was put away), then 'prev' (the save before this
+   build's update); only when none loads does a new guild begin, which takes the cloud's guild (src/net/cloud.js settle,
+   freshLocal). A guild picked up from a copy claims no base version: the cloud asks which to keep when they differ, and
+   the save light says what happened */
+async function recoverLocal(){
+  if (LOAD.source === 'new' && LOAD.problem) for (const key of ['last', 'prev']){ const B = await readBackup(key); if (!B || !B.guild) continue;
+    let L = null; try { L = loadGuild(B.guild, null); } catch (e) { continue; } if (!L || L.source === 'new') continue;
+    guild = L.guild; guild.build = window.APP_VERSION || null; LOAD.source = 'copy'; LOAD.copy = key;
+    const t = new Date(B.at || Date.now()), hm = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+    loadNote = `${String(LOAD.problem).replace(/; a new guild was started and the old save kept aside$/, '')}; picked up from the copy kept on this device ('${key}', ${t.toISOString()}), the damaged save kept aside`;
+    hud.loadErr = `The save on this device could not be read, so the guild was picked up from the copy kept at ${hm}${key === 'prev' ? ', before the last update' : ''}.`;
+    hud.loadWhere = 'The damaged save is kept aside on this device. If the cloud holds a newer guild, it asks which to keep.';
+    break; }
+  lastOk = true;
+}
 async function restore(){
+  await recoverLocal();
   const s = load();
   // (iq-m5-131) a guild started new because the save could not be loaded has no base in the cloud: the cloud asks
-  // which to keep (src/net/cloud.js settle) instead of taking this one as newer
-  if (s && LOAD.source !== 'new'){ base = {v: s.baseV || 0, seed: s.baseSeed ?? null}; if (s.ropts) await replaySlices(s); else run = null; }
+  // which to keep (src/net/cloud.js settle) instead of taking this one as newer; nor does one picked up from a copy
+  if (s && LOAD.source !== 'new'){ if (LOAD.source !== 'copy') base = {v: s.baseV || 0, seed: s.baseSeed ?? null}; if (s.ropts) await replaySlices(s); else run = null; }
   startDone('hearths');
   try {
     // a save from before the realm: its contract is not tied to a trip, so the guild starts the realm from the hall
@@ -750,7 +780,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   canvas.addEventListener('pointerdown', press); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', tap);
   canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', cancel);
   document.addEventListener('gesturestart', e => e.preventDefault());
-  document.addEventListener('visibilitychange', () => { if (document.hidden){ save(); guild.leftAt = Date.now(); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden){ lastForce = true; save(); guild.leftAt = Date.now(); }
     else if (!paused){ const away = (Date.now() - (guild.leftAt || Date.now())) / 1000; guild.at = Date.now();
       if (away > START_TUNE.resume && !START.on){ openStart('resume', Object.assign(startSummary(guild), {at: guild.leftAt || Date.now()})); }      // back after a while: the start page, while the chronicle is read
       if (away > 30 && !catchUp) beginAway(away); last = performance.now(); } });
@@ -843,8 +873,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       for (const st of STEPS) START.p[st.id] = o.ready ? 1 : (o.p && o.p[st.id]) ?? (st.id === 'books' || st.id === 'art' ? 1 : .4);
       START.gate = o.gate ? Object.assign({on: true, mode: 'signedout', busy: false, error: '', signIn: () => {}, retry: () => {}}, o.gate) : null; if (o.t != null) START.t = o.t; START.bare = !!o.bare; if (o.still != null) START.still = !!o.still; return START; }, get start(){ return START; }, hall, realm, get town(){ return curTown(); }, townOf, warmTo: (id, on) => { warmS.for = id || null; if (on != null) WARM.on = !!on; return warmS.for; }, warmState: () => { const id = warmS.id, c = id && towns.get(id); return {id, ready: !!(c && c.ready), laid: !!c, ms: Math.round(warmS.ms), wall: id ? Math.round(performance.now() - warmS.t0) : 0, done: Object.assign({}, warmS.done), warmed: warmS.warmed.slice(), long: (warmS.long || []).slice(-40), towns: [...towns.keys()], on: WARM.on}; }, WARM, arrivalOf: id => { const c = towns.get(id); return c ? {phase: !c.ready ? 'paint' : !c.prebaked ? 'prebake' : 'open'} : {phase: building.has(id) ? 'layout' : 'none'}; }, get worldCanvas(){ return world; }, get views(){ return {town: townView, hall: hallView, camp: campView, scene: sceneWV, run: view, bivouac: bivView}; }, get scale(){ return dev.s; }, startRun, know: () => know,
     // the save's backup slot (iq-m5-131, src/net/backup.js): what it holds, and putting it back (the game starts again on it)
-    get loadNote(){ return loadNote; }, backup: async () => { const B = await readBackup(); return B && {build: B.build, by: B.by, at: new Date(B.at).toISOString(), why: B.why, problem: B.problem || null, kb: Math.round(((B.guild || '').length + (B.run || '').length)/1024)}; },
-    restoreBackup: async () => { const B = await readBackup(); if (!B || !B.guild) return 'There is no backup on this device.'; paused = true;
+    get loadNote(){ return loadNote; }, backup: async (key) => { const B = await readBackup(key || 'prev'); return B && {build: B.build, by: B.by, at: new Date(B.at).toISOString(), why: B.why, problem: B.problem || null, kb: Math.round(((B.guild || '').length + (B.run || '').length)/1024)}; },
+    restoreBackup: async (key) => { const B = await readBackup(key || 'prev'); if (!B || !B.guild) return 'There is no backup on this device.'; paused = true;      // (key: 'prev', 'last' or 'damaged', iq-m5-145)
       try { localStorage.setItem('ironquill.guild', B.guild); if (B.run){ const r = JSON.parse(B.run); r.baseV = base.v; r.baseSeed = base.seed; localStorage.setItem(SAVE, JSON.stringify(r)); } else localStorage.removeItem(SAVE); }
       catch (e){ paused = false; return 'Could not put the backup back: ' + e.message; }
       location.reload(); return 'restored'; }};

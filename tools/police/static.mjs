@@ -6,7 +6,8 @@ import { ROOT, F, srcFiles, read, literals, prose } from './lib.mjs';
 
 const FOUNDERS = ['Brann', 'Wren', 'Odrin', 'Brynja'];
 /* files where a founder's name is part of the logic (who the founders are, their fixed voices and acumen), not a line */
-const FOUNDER_OK = new Set(['src/sim/people.js', 'src/sim/voices.js', 'src/sim/talk.js', 'src/sim/names.js', 'src/sim/guild.js', 'src/sim/company.js']);
+const FOUNDER_OK = new Set(['src/sim/people.js', 'src/sim/voices.js', 'src/sim/talk.js', 'src/sim/names.js', 'src/sim/guild.js', 'src/sim/company.js',
+  'src/sim/newtalk.js']);      // (a newcomer's conversations cast the founders themselves, and wait for any founder they name: tools/police/talk147.mjs, iq-m5-147)
 
 export async function textRules(){
   const out = [];
