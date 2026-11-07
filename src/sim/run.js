@@ -6,7 +6,7 @@ import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk 
 import { loadout, skillOf, rankMul } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { generateFloor, T, GRAND } from './dungeon.js';
-import { findPath, passable, los, barred } from './path.js';
+import { findPath, passable, los, barred, nearWalk } from './path.js';
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
 import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP } from './banter.js';
@@ -671,7 +671,7 @@ const QA = new WeakMap();
 function qApi(run){ let A = QA.get(run); if (A) return A;
   A = Object.create(pzApi(run));
   Object.assign(A, {moveE: (e, x, y, sp, near) => moveToward(run, e, x, y, sp, {near}), trail: back => trailAt(run, leader(run) || run.heroes[0], back),
-    reach: (a, b) => gridPath(run, a, b, true), free: (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y),
+    reach: (a, b) => gridPath(run, a, b, true), walk: (e, x, y) => walkTo(run, e, x, y), free: (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y),
     spawn: (x, y, room) => { if (!run.roster) return spawnFoe(run, 'skel', x, y, room, {}); const base = run.roster.list.find(m => m.fam === 'cultist' && ROLE_SLOT.front.includes(m.role)); const f = spawnMonster(run, 'front', x, y, room, 1 + .28*run.dep, base || undefined); if (!base) f.thiefName = false; return f; },
     speed: CLASSES.knight.speed*WALK, foes: () => run.foes, gold: (n, x, y) => { run.gold += n; run.events.push({type: 'gold', x, y, n}); }, gs: run.gs});
   QA.set(run, A); return A; }
@@ -2259,7 +2259,7 @@ export function step(run){
   if (N && N.phase === 'sleep' && !N.inFight && !run.foes.some(f => f.alive && f.aware)){ nightStep(run, standing(run), nApi(run)); if (run.meet && run.meet.O) run.meet.O.lastT = run.t; separate(run); if (run.tick % 4 === 0) reveal(run); return; }
   const d = run.d, heroes = standing(run);
   const foesAware = run.foes.filter(f => f.alive && f.aware);
-  const near = foesAware.filter(f => heroes.some(h => dist(f, h) < 9 && ((dist(f, h) < 2.5 && !barred(d, h.x, h.y, f.x, f.y)) || los(d, h.x, h.y, f.x, f.y))));
+  const near = foesAware.filter(f => heroes.some(h => dist(f, h) < 9 && (los(d, h.x, h.y, f.x, f.y) || (dist(f, h) < 2.5 && !barred(d, h.x, h.y, f.x, f.y) && nearWalk(d, h.x, h.y, f.x, f.y, run.gateOpen)))));      // (close round a corner only with a short walk there, iq-m5-150)
   for (const f of foesAware){ if (near.includes(f)) f.lost = 0; else if ((f.lost = (f.lost || 0) + DT) > 12) f.aware = false; }
   const fighting = near.length > 0;
   // a stalemate in the Deathmark arena (its knight fell there and the rest will not go back in): the Steward calls it

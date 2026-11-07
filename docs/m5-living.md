@@ -2532,6 +2532,29 @@ The user's answers of 7 Nov: "saves: ok trim" (iq-m5-134's proposal) and "older 
 
 **Checks.** `tools/police/build145.mjs` (data "the save kept once and trimmed": no second copy in local storage, the copies tried, version 2, the trim on a made-up guild keeps what is read; world "Cinderhold's industry": slag heaps, rails, winches, the tubs on the rails, no slag heap in a building or on a door, the Reach's cloths; data "the realm map": the fog after the travellers and what hides them and before the quest marks, laid once, no traveller or beast drawn over it, no roof's snow by region, the foundries' spots, the farmsteads' tracks and beasts; run against iq-m5-140's source it fails on each). Run on this build (a shared, loaded machine): the policing static, data, sim and world 0 errors (one, the slag heap's footprint in the catalogue, found and fixed, its check 0 since; warnings: two natural-talk counts and the giant bosses not built, as on main); determinism 23 same; continuity 20 30 no breaks; `tools/savecompat.mjs --quick` 35 saves from iq-m5-106 to 131 load and play on (each migrated 0 or 1 to 2); the UI audit on port 19400 no overlaps or clipped text; `tools/trimproof.mjs` same at 1,200 and 2,500 days. The recovery played in the real game: `tools/recover145.cjs` (a marked guild saved, the stored guild cut short before the next load: it comes back from `'last'` with its gold and name, the save light red saying so, the damaged save kept aside). Shots (before and after from the same spots): `tools/shots145.cjs <dir> [prefix] [port] [names]`. The engine pass (`--since origin/main --engines=world,lighting,logic,continuity,weather`): world, continuity, lighting and weather pass; logic one error, "a grade 5 contract with paladin, ranger, mage, berserker never finished" (the callings' live check, Quiet Bells past its 9,000 ticks), which main at iq-m5-141 does the same to the tick (the same contract run on both: unfinished at 9,000), so it is main's own, left for its own pass. Frame time on the realm map (`PERF=1 node tools/realmshots87.cjs`, before and after run back to back on the shared machine): day 14.8 ms before, 14.3 after (median a frame), night 8.4 and 7.8, panning 6.7 and 5.8, fog 5.9 and 5.4: the same within the machine's noise (a second pair under heavier load swung both ways by half again).
 
+## iq-m5-150: a foe across a chasm no longer holds the party in a fight for ever (7 Nov, branch `work-fixPal148`, from main at iq-m5-146)
+The policing's "the callings in a fight" failed on main from iq-m5-141 (build B): its grade 5 contract with paladin, ranger,
+mage and berserker (seed 905, The Quiet Bells) never finished. Not the Paladin himself: his new skills changed the fight's
+dice, and the run fell into an old trap.
+- **What happened:** on floor 4 a mist-mender at the foot of a chasm, on its far side, was killed by splash and came apart
+  into wisps; one wisp was left on the far side, a pace from the party but with the chasm and a wall corner between, the
+  bridge over the chasm still shut (a puzzle). The fight test in `sim/run.js step` counted any aware foe within 2.5 paces as
+  "in the fight" unless the straight line between crossed a barrier or a chasm cell (`barred`, iq-m5-057). The line here
+  slipped through the wall corner beside the chasm, so `barred` missed it: the wisp stayed in the fight for ever (its
+  "lost" clock never ran), nobody could see or reach it (no line of sight, no path) and it could not reach them, so the
+  party stood at the chasm's edge and never worked the bridge. 7,800 seconds without a blow.
+- **The fix:** a foe close by without a line of sight is in the fight only when there is a short walk to it
+  (`src/sim/path.js nearWalk`: within five steps on the grid, by a path's own moves, 8-way without cutting corners). A foe
+  round a corner is still a fight; one across a chasm, a shut bridge or a thin wall with no way round near by is not, loses
+  the party's notice after its usual 12 seconds, and the party goes on (here: works the bridge, crosses and kills it).
+  `barred` kept. The contract now wins at 2,877 seconds.
+- **Also found by the same checks ("nobody left behind", on main too):** a Void-touched elite (the unlock ladder's pull
+  aura, Grade VII) dragged the mage through a wall's corner in Kingsgrave's grand floor (seed 2371): the pull only asked
+  that the spot could be reached at all. It now lands only where the hero could walk about as directly, the rule every
+  charge and leap keeps (`sim/delve.js`, through the quest api's `walk`, `run.js walkTo`).
+- Sim change (results of other contracts may move where a close foe had no way round, or a pull would have gone through
+  a wall); determinism the same; old saves load and play on.
+
 ## iq-m5-151: the item card, weapons that differ, the loot moment and THE HAUL (7 Nov, branch `work-gearG1`, from main at iq-m5-148)
 
 The equipment spec's first build, G1 with G4 riding along (`docs/m5-equipment-spec.md`, signed off 7 Nov: "eight equip choices, all as recommended"): decisions 1A, 2A, 8A and 6A. Decisions 3, 4, 5 and 7 (the boss match, affix ranges and the ten new affixes, the powers and the Armourer's Roll, sets) are later builds; the card keeps room for them (an affix's range on the right, a power's block, a set's lines).

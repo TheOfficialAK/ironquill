@@ -43,6 +43,27 @@ export function los(d, x0, y0, x1, y1){
     if (t === T.VOID || t === T.GATE || t === T.SEAL) return false; }      // (a puzzle's barrier and a chasm block a fight's line too, iq-m5-057: no stand-off across them)
   return true;
 }
+/* a short walk between two close points (iq-m5-150): within max steps on the grid, by the same moves a path takes (8-way, no
+   corner cutting), the two end cells counted open. A foe close by round a corner is a fight; one just across a chasm, a
+   shut bridge or a thin wall with no way round near by is not (it was kept "in the fight" for ever, and the party stood
+   waiting at the chasm's edge: the policing's grade 5 contract with a paladin, iq-m5-141) */
+export function nearWalk(d, x0, y0, x1, y1, opened, max){
+  max = max || 5; const sx = Math.floor(x0), sy = Math.floor(y0), tx = Math.floor(x1), ty = Math.floor(y1);
+  if (sx === tx && sy === ty) return true;
+  if (Math.max(Math.abs(tx - sx), Math.abs(ty - sy)) > max) return false;
+  const R = max, S = 2*R + 1, seen = new Uint8Array(S*S), at = (x, y) => (y - sy + R)*S + (x - sx + R);
+  const ok = (x, y) => (x === tx && y === ty) || passable(d, x, y, opened);
+  let front = [[sx, sy]]; seen[at(sx, sy)] = 1;
+  for (let k = 0; k < max && front.length; k++){ const next = [];
+    for (const [x, y] of front) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+      if (!dx && !dy) continue; const nx = x + dx, ny = y + dy;
+      if (Math.abs(nx - sx) > R || Math.abs(ny - sy) > R || seen[at(nx, ny)] || !ok(nx, ny)) continue;
+      if (dx && dy && (!passable(d, x + dx, y, opened) || !passable(d, x, y + dy, opened))) continue;
+      if (nx === tx && ny === ty) return true;
+      seen[at(nx, ny)] = 1; next.push([nx, ny]); }
+    front = next; }
+  return false;
+}
 /* does a straight line cross a puzzle's barrier or a chasm (iq-m5-057)? Foes close by on the other side are not a fight
    the party can join */
 export function barred(d, x0, y0, x1, y1){
