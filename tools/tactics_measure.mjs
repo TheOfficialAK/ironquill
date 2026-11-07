@@ -32,8 +32,10 @@ for (const gr of grades){ const pool = gradeSites(gr);
   for (let s = 1; s <= n; s++){ const site = pool[s % pool.length], seed = s*7919 + gr*13;
     const o = realOpts(site, seed, s); o.seed = seed; o.party = PARTY.map((c, i) => ({name: NAMES[i], cls: c, lv: site.level}));
     const c0 = process.cpuUsage(), run = newRun(o);
-    const hpH = new Map(), hpF = new Map(), tgtOf = new Map(); let lastFight = false, fightStart = 0, lastFocus = null, lastCall = null; const bossSeen = new Set();
+    const hpH = new Map(), hpF = new Map(), tgtOf = new Map(); let lastFight = false, fightStart = 0, lastFocus = null, lastCall = null; const bossSeen = new Set(), pend = [];
     while (!run.result && run.t < 12000){ step(run);
+      // a foe left under 35%: was it left on a sliver (still standing a second on), or handed to the blow that felled it?
+      for (let i = pend.length - 1; i >= 0; i--) if (run.t - pend[i].t >= 1){ if (pend[i].f.alive) add('switch.leftLowAlive'); pend.splice(i, 1); }
       const H = run.heroes, F = run.foes.filter(f => f.alive && f.aware && f.kind !== 'cage');
       const healIn = {}; let dmgOut = 0;
       for (const e of run.events){
@@ -65,7 +67,7 @@ for (const gr of grades){ const pool = gradeSites(gr);
         const pl = isTank(h) ? 'tank' : isRanged(h) || (isHealer(h) && !isFront(h)) ? 'back' : 'front'; add('ft.' + pl); if (nearMelee) add('inReach.' + pl);
         const tg = h.target && h.target.alive && h.target.team === 1 ? h.target : null;
         if (tg && !(isHealer(h) && !isFront(h))){ attackers++; tgts.add(tg.id); if (P && tg.id === P.focus) onFocus++; }
-        const prev = tgtOf.get(h.id); if (tg && prev && prev !== tg && prev.alive && prev.aware && prev.hp > 0){ add('switch'); if (prev.hp < prev.maxHp*.35) add('switch.leftLow'); }
+        const prev = tgtOf.get(h.id); if (tg && prev && prev !== tg && prev.alive && prev.aware && prev.hp > 0){ add('switch'); if (prev.hp < prev.maxHp*.35){ add('switch.leftLow'); pend.push({f: prev, t: run.t}); } }
         if (tg) tgtOf.set(h.id, tg);
         if (h.target && h.target.team === 1 && !h.target.alive) add('tgt.dead');
         if (tg) add('tgt.' + (tg.kit ? 'boss' : tg.lt ? 'lt' : tg.minion || tg.summoned ? 'minion' : (tg.k && tg.k.proj) ? 'archer/caster' : tg.role === 'healer' ? 'foe healer' : 'melee'));
@@ -103,6 +105,7 @@ function sum(files){
       ['heroes on the called foe', g('plan.ticks') ? pc(g('focus.onPlan'), g('focus.attackers')).toFixed(1) + '%' : 'no plan'],
       ['target switches per kill', (g('switch')/g('kills')).toFixed(2)],
       ['switches leaving a foe under 35%', pc(g('switch.leftLow'), g('switch')).toFixed(1) + '%'],
+      ['  of them, the foe still standing a second on', A['switch.leftLowAlive'] == null ? 'not counted' : pc(g('switch.leftLowAlive'), g('switch.leftLow')).toFixed(1) + '%'],
       ['damage wasted on foes already dead', pc(g('dealt.raw') - g('dealt.landed'), g('dealt.raw')).toFixed(1) + '%'],
       ['damage taken: tank / front / back', tk.map(x => pc(x, ts).toFixed(0) + '%').join(' / ')],
       ['damage taken from marked ground', pc(g('heroDmgKind.marked'), ['marked', 'shots', 'melee', 'other', 'trap', 'fire'].reduce((a, k) => a + g('heroDmgKind.' + k), 0)).toFixed(1) + '%'],
