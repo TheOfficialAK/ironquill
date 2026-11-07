@@ -285,7 +285,7 @@ export function* buildCitySteps(placeId, works){
   yield 'layout';
 
   // ---------------- furnish every building for what it is
-  { let n = 0; for (const b of bld){ if (!b.open){ furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs}); } if (++n % 40 === 0) yield 'furnish'; } }
+  { let n = 0; for (const b of bld){ if (!b.open){ furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs}); } if (++n % 8 === 0) yield 'furnish'; } }
   // the signatures' own buildings dressed outside (iq-m5-042): weirs across the channels by the eel weirs and traps at
   // its door, the harvest barn's ricks and its haywain, iced slabs on the quay before the night fish market, a sign
   // hung over the tale room's and the parlour's doors; each through the placer, faced to its street
@@ -859,17 +859,17 @@ export function* buildCitySteps(placeId, works){
        takes the free ground on either side until it is as wide as its rank wants, so it jogs a little rather than
        narrowing. Runs across are read the narrower way: a cell whose run along x is short while its run along y is long
        belongs to a street running north to south, and is widened along x (and the other way about) */
-    function widenStreets(){ const want = {1: LW_, 2: SW_, 3: MW}, isSt = i => i >= 0 && ZN[i] === 1 && street[i] >= 1 && street[i] <= 3;
+    function* widenStreets(){ const want = {1: LW_, 2: SW_, 3: MW}, isSt = i => i >= 0 && ZN[i] === 1 && street[i] >= 1 && street[i] <= 3;
       const runAt = (x, y, dx, dy) => { let a = 0, b = 0; while (isSt(at(x - (a + 1)*dx, y - (a + 1)*dy))) a++; while (isSt(at(x + (b + 1)*dx, y + (b + 1)*dy))) b++; return [a, b]; };
       for (let pass = 0; pass < 2; pass++) for (const [dx, dy] of [[1, 0], [0, 1]]){
-        for (let y = cy0; y < y1; y++) for (let x = x0; x < x1; x++){ const i = at(x, y); if (!isSt(i)) continue;
+        for (let y = cy0; y < y1; y++){ if ((y & 15) === 15) yield 'widen'; for (let x = x0; x < x1; x++){ const i = at(x, y); if (!isSt(i)) continue;
           const [a, b] = runAt(x, y, dx, dy), len = a + b + 1; if (a) continue;      // (once a run, from its first cell)
           let r = 0; for (let k = 0; k < len; k++) r = Math.max(r, street[at(x + k*dx, y + k*dy)]); const need = want[r] - len; if (need <= 0) continue;
           const [c0, c1] = runAt(x, y, dy, dx); if (c0 + c1 + 1 <= want[r]) continue;      // a street's end or a corner: left as it is
           let lo = 0, hi = 0, got = 0; const free = (xx, yy) => { const j = at(xx, yy); return j >= 0 && ZN[j] === 0 && tiles[j] === T.FLOOR; };
           for (let t = 0; t < need*2 && got < need; t++){ const side = t % 2;
             const xx = side ? x + (len + hi)*dx : x - (lo + 1)*dx, yy = side ? y + (len + hi)*dy : y - (lo + 1)*dy;
-            if (!free(xx, yy)) continue; const j = at(xx, yy), f = fk[i]; open(xx, yy, f, true); street[j] = r; ZN[j] = 1; got++; if (side) hi++; else lo++; } } } }
+            if (!free(xx, yy)) continue; const j = at(xx, yy), f = fk[i]; open(xx, yy, f, true); street[j] = r; ZN[j] = 1; got++; if (side) hi++; else lo++; } } } } }
     /* every street that crosses a river crosses on a bridge (round 6, the user: "bridges in towns ... the World Builder
        makes sure they look right"): the street's own width between parapets, so a main street's bridge is wide enough
        for two carts and people walking, a side street's for a cart, a lane's a timber footbridge for people on foot;
@@ -1158,7 +1158,7 @@ export function* buildCitySteps(placeId, works){
         else { const y = c.y + at0; for (let x = c.x; x < c.x + c.w; x++) if (band(x, y, 0, 1)) for (let k = 0; k < wd; k++){ const i = at(x, y + k); if (i >= 0 && ZN[i] === 0){ open(x, y + k, rank === 1 && !stilt ? (village ? FK.sand : FK.cobble) : lane, true); ZN[i] = 1; street[i] = rank; } } }
         cut++; }
       if (!cut) break; }
-    widenStreets();
+    yield* widenStreets(); yield 'widen';      // (in steps, each its own step, so a city laid out behind the realm map never stalls a frame long, main.js townWarm)
     // a village: a green where the road and the lane cross, the well and an old oak on it
     let green = null;
     if (village){ const gx = Math.min(x1 - 10, sx + MW + 1), gy = Math.max(cy0 + 2, wy - 8), g = {x: gx, y: gy, w: 9, h: 7};
@@ -1231,7 +1231,7 @@ export function* buildCitySteps(placeId, works){
       for (let k = 0; k <= R0.len; k++){ const x = R0.dx === 0 ? R0.x + k : R0.x, y = R0.dx === 0 ? R0.y : R0.y + k, i = at(x, y), j = at(x + R0.dx, y + R0.dy), ok = k < R0.len && ZN[i] === 0 && j >= 0 && ZN[j] === 1;
         if (ok){ if (!cur) cur = {dx: R0.dx, dy: R0.dy, x, y, len: 0, rank: 0}; cur.len++; cur.rank = Math.max(cur.rank, street[j]); } else if (cur){ out.push(cur); cur = null; } }
       return out; };
-    const runsS = runs();
+    yield 'runs'; const runsS = runs(); yield 'runs';
     // the services first, each where it fits best
     // (Greywater keeps its merchant's shop on the square)
     const queue = []; for (const s of P.services){ if (s === 'market' ? P.id !== 'town' : NEED[s] || s === 'temple' && templeR || s === 'manor' && manors.length || s === 'board') continue; for (let k = pre[s] || 0; k < (MANY_[s] || 1); k++) queue.push(s); }      // (less the gathering places already standing)
@@ -2543,17 +2543,29 @@ export class CityMap {
       for (let y = 0; y < d.H; y++){ const xa = Math.max(0, Math.ceil(Math.max(y + cu - Z.wu, cv - Z.vt - y))), xb = Math.min(d.W - 1, Math.floor(Math.min(y + cu + Z.wu, cv + Z.vb - y))); if (xb >= xa) E.fill(1, y*d.W + xa, y*d.W + xb + 1); } } }
   /* the first time a city opens, its nearby buildings and things are painted a few milliseconds a frame (behind a dark
      cover, main.js) rather than all in one long frame; true once everything near the camera is ready */
-  warmStep(ms){ if (this.ready) return true; const t0 = performance.now(); this.setWin();
-    if (!this.warmList){ const L = this.L, todo = [], seen = new Set(), once = (o, fn) => { const k = o.type + ':' + (o.v | 0); if (!seen.has(k)){ seen.add(k); todo.push(fn); } };
-      if (CITY.closed) for (const b of this.closed) if (this.inWinRect(b.x, b.y, b.w, b.h, 4)) todo.push(() => shadeOf(painted(b.key, b.spec)));      // (its shadow too, so the first frame only stamps it)
-      for (const o of (L.objs || []).concat(L.r3 || [])) if (this.inWinRect(o.x, o.y, o.w, o.h, 4)) once(o, () => artSteps(o.type, o.v, null, o.season || (L.d.cinder && !o.in ? 'cinder' : null)));      // (a big thing painted a slice at a time)
-      for (const o of L.d.low || []) if (this.inWin(o.x, o.y, 4)) once(o, () => artSteps(o.type, o.v, null, L.d.cinder ? 'cinder' : null));
+  warmStep(ms, g){ if (this.ready) return true; const t0 = performance.now(); this.setWin();
+    if (!this.warmList){ const L = this.L, todo = [], seen = new Set(), once = (o, look, fn) => { const k = o.type + ':' + (o.v | 0) + ':' + look; if (!seen.has(k)){ seen.add(k); todo.push(fn); } };
+      // in the looks view() will draw them in (lookOf, thingLook: the season's, a burned town's, the guild's colours)
+      const season = seasonOf(), burnt = g ? this.scorched(g) : null, nowH = g ? Math.floor((g.clock || 0)/75) : 0;
+      if (CITY.closed) for (const b of this.closed) if (this.inWinRect(b.x, b.y, b.w, b.h, 4)){ const {key, spec} = this.lookOf(b, g, burnt, season, nowH); todo.push(() => shadeOf(painted(key, spec))); }      // (its shadow too, so the first frame only stamps it)
+      for (const o of (L.objs || []).concat(L.r3 || [])) if (this.inWinRect(o.x, o.y, o.w, o.h, 4)){ const look = this.thingLook(o, season); once(o, look, () => artSteps(o.type, o.v, null, look)); }      // (a big thing painted a slice at a time)
+      for (const o of L.d.low || []) if (this.inWin(o.x, o.y, 4)) once(o, 'low', () => artSteps(o.type, o.v, null, L.d.cinder ? 'cinder' : null));
       this.warmList = todo; this.warmI = 0; }
     while (this.warmI < this.warmList.length && performance.now() - t0 < ms){ const t = this.warmList[this.warmI];
       if (typeof t === 'function'){ const q = t(); if (q && typeof q.next === 'function') this.warmList[this.warmI] = q; else this.warmI++; }
       else if (t.next().done) this.warmI++; }
     // then the ground round the camera (view/ground.js), so the city opens on it
     if (this.warmI >= this.warmList.length && warmGround(this.L.d, this.cam[0], this.cam[1], t0 + ms)){ this.ready = true; this.warmList = null; } return !!this.ready; }
+  /* the look a building is painted in now (its key in the painting's cache, view/buildart.js painted): burned or new, the
+     season's, the guild's colours on its chapter house; one place for view() and warmStep(), so what is warmed is what
+     is drawn (iq-m5-135: warmed under the plain key, a town opened in a season painted every building again) */
+  lookOf(b, g, burnt, season, nowH){ const cond = burnt && burnt.bld.has(b) ? (burnt.renewed ? 'new' : 'burned') : b.renewAt != null && nowH - b.renewAt < NEW_FOR*24 ? 'new' : null,      // (a temple under its new roof, the Treasury's works: fresh for a fortnight)
+      ch = b.chapter && g ? {bannerC: guildCols(g), arms: heraldryOf(g)} : null,      // the guild's chapter house flies the guild's colours and banner (iq-m5-066e)
+      key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : '') + (ch ? ':g' + ch.bannerC.join('') + heraldryKey(g) : '');
+    return {key, cond, spec: !cond && !season && !ch ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {}, ch || {})}; }
+  /* the look a thing in 3D is drawn in now (view()'s rule): the season's outdoors, the Cinder Reach's stone, a lamp out */
+  thingLook(o, season){ const sea = !o.in ? o.season || season : null; let look = sea || (this.L.d.cinder && !o.in ? 'cinder' : null);
+    const lq = o.lq || (o.from && o.from.light ? o.from : null); if (lq && lq.off) look = (look ? look + ' ' : '') + 'unlit'; return look; }
   view(g){
     const L = this.L, d = L.d; this.setWin();
     // the buildings near the camera, painted (nearest first) within a few milliseconds a frame, all at once when the city opens
@@ -2565,15 +2577,13 @@ export class CityMap {
     if (!CITY.closed) near.length = ahead.length = 0;
     const season = seasonOf();
     const nowH = Math.floor((g.clock || 0)/75);
-    for (const b of near){ const cond = burnt && burnt.bld.has(b) ? (burnt.renewed ? 'new' : 'burned') : b.renewAt != null && nowH - b.renewAt < NEW_FOR*24 ? 'new' : null,      // (a temple under its new roof, the Treasury's works: fresh for a fortnight)
-      ch = b.chapter && g ? {bannerC: guildCols(g), arms: heraldryOf(g)} : null,      // the guild's chapter house flies the guild's colours and banner (iq-m5-066e)
-      key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : '') + (ch ? ':g' + ch.bannerC.join('') + heraldryKey(g) : ''); if (!isPainted(key) && performance.now() - t0 > budget && !this.inWinRect(b.x, b.y, b.w, b.h, -3)){ this.skipped = true; continue; }      // (one on the screen itself is painted now whatever it costs: never a black hole where a house will be, iq-m5-083)
-      const B = painted(key, !cond && !season && !ch ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {}, ch || {})); b.painted = true; b._B = B; b._key = key;
+    for (const b of near){ const {key, cond, spec} = this.lookOf(b, g, burnt, season, nowH); if (!isPainted(key) && performance.now() - t0 > budget && !this.inWinRect(b.x, b.y, b.w, b.h, -3)){ this.skipped = true; continue; }      // (one on the screen itself is painted now whatever it costs: never a black hole where a house will be, iq-m5-083)
+      const B = painted(key, spec); b.painted = true; b._B = B; b._key = key;
       if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, fa: b.fadeK ? 1 - (1 - PEEK_FADE.alpha)*b.fadeK : 1, dark: !!b.shut, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
     // those just off the screen painted ahead, the way the camera is going first (a fast pan meets them painted)
     { const lc = this._lastCam || this.cam, vx = this.cam[0] - lc[0], vy = this.cam[1] - lc[1]; this._lastCam = this.cam.slice(); const V = this._camV || (this._camV = [0, 0]); V[0] += (vx - V[0])*.3; V[1] += (vy - V[1])*.3;
       const fx = this.cam[0] + V[0]*40, fy = this.cam[1] + V[1]*40, fast = Math.abs(V[0]) + Math.abs(V[1]) > .05; if (fast) ahead.sort((a, b) => Math.abs(a.x + a.w/2 - fx) + Math.abs(a.y + a.h/2 - fy) - Math.abs(b.x + b.w/2 - fx) - Math.abs(b.y + b.h/2 - fy));
-      if (this.warm) for (const b of ahead){ if (performance.now() - t0 > (fast ? 6 : 4)) break; if (!isPainted(b.key)) painted(b.key, b.spec); } }
+      if (this.warm) for (const b of ahead){ if (performance.now() - t0 > (fast ? 6 : 4)) break; const {key, spec} = this.lookOf(b, g, burnt, season, nowH); if (!isPainted(key)) painted(key, spec); } }      // (in the look it will be drawn in: under the plain key, in a season, every one was painted twice, iq-m5-135)
     // the carts' other ways and strides, painted ahead a few at a time so a cart turning a corner never waits on its picture
     if (this.warm && performance.now() - t0 < 3) for (const w of this.walkers.values()){ if (!w.cart || w.cartDone) continue; let all = true;
       for (let k = 0; k < 8 && all; k++) if (!cartReady(w.cartV, k >> 1, k & 1)){ cartArt(w.cartV, k >> 1, k & 1); all = false; }
@@ -2587,8 +2597,7 @@ export class CityMap {
     const all3 = this.all3 || (this.all3 = (L.objs || []).concat(L.r3 || []));      // (kept: a great city has thousands)
     for (const o of all3){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue;
       const cond = burnt && !burnt.renewed && burnt.objs.has(o) ? 'burned' : null, sea = !o.in ? o.season || season : null;
-      let look = sea || (d.cinder && !o.in ? 'cinder' : null);      // (the Cinder Reach's things in its dark stone, iq-m5-085)
-      { const lq = o.lq || (o.from && o.from.light ? o.from : null); if (lq && lq.off) look = (look ? look + ' ' : '') + 'unlit'; }      // (a lamp put out by day, an oven cold at night: view/propart.js unlit, iq-m5-086)
+      const look = this.thingLook(o, season);      // (the season's; the Cinder Reach's things in its dark stone, iq-m5-085; a lamp put out by day, an oven cold at night: view/propart.js unlit, iq-m5-086)
       if (!artReady(o.type, o.v, cond, look) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
       if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
       buildings.push({x: o.x, y: o.y, B: art(o.type, o.v, cond, look), a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea}); }

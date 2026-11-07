@@ -92,10 +92,6 @@ A. **The deploy and the launch wipe.** The wipe is iq-m5-131's explicit step (`?
    When merging 131 and 132, both edit `cloud.js settle`: keep 131's `g.wipe` rule first, then this build's lines.
 B. **Google sign-in on the live site.** Add `https://ironquill-eaa9f.web.app/__/auth/handler` and the `web.app` origin to
    the OAuth web client in the Google Cloud Console (the checkpoint's 3 Nov note); this session cannot check it.
-C. **A town's first open is slow.** Each cold launch builds a town the first time it is opened (Greywater 19 s here on a
-   busy machine; likely a few seconds on the phone; Highmoor longer). Recommendation: build the Company's current or next
-   town in the background while the map or the hall is open (as the grown quarters already are, `growWarm`), so tapping
-   into it opens at once. A view-only change, about a day's work; say yes and it is next.
 D. **The grand dungeons' floors (Grades V to VIII).** Six errors in the policing's "grand floors as built" on main (a
    library or a cavern lake cut in two at the Mire Fane, the Black Pyre, the Pale Throne, the Court of Winter and the
    Frost Giants' Howe). Not in the first half, but the release rule is 0 errors: recommendation, fix them in
