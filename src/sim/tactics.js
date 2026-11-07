@@ -196,7 +196,7 @@ function audit(k, run, a, b, c){ const A = globalThis.__IQ_TAC; if (!A) return;
 /* a foe's pick among the heroes (and a teamed party's fighters) it can reach, by role, grade and family. `cands` are the
    heroes standing (already narrowed by what hides from it); returns null to keep the old pick (nearest) */
 export function foeTarget(run, f, cands, o){
-  if (!cands.length || f.kit || f.boss || f.lt) return null;      // masters, lieutenants and guardians keep their scripts (build 3)
+  if (!cands.length || f.kit || f.boss || f.lt || f.rank === 'champion') return null;      // masters, lieutenants, champions and guardians keep their scripts (build 3)
   const k = kf(run, f), r = foeRole(run, f), sh = sharpOf(run, f), st = styleOf(f), los = o && o.los;
   const tank = cands.filter(isTank).sort(byId)[0] || null;
   if (k.proj){
