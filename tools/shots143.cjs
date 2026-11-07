@@ -57,9 +57,15 @@ require('fs').mkdirSync(OUT, {recursive: true});
         if (f){ t.stage.focus(f.key); t.cam = (f.at || t.L.square).slice(); } else t.cam = t.L.square.slice(); q.zoom(1.2, 'town'); await new Promise(r => setTimeout(r, 6000)); return L.map(o => o.title).join(', '); }, [hour, kind]);
       console.log(name, at); await shot(name); } }
   if (VIEWS.includes('hall')){
-    await p.evaluate(async () => { const q = window.__iq; q.hud.modal = null; q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 3000)); q.zoom(1.4, 'hall'); await new Promise(r => setTimeout(r, 2000)); });
-    await shot('hall');
-    const who = await p.evaluate(async () => { const q = window.__iq, H = q.hallmap || q.hall; if (!H || !H.npcCard) return 'no npcCard'; const w = H.namedPeople ? H.namedPeople()[0] : null; if (!w) return 'nobody named'; H.cam = [w.x, w.y]; H.tapPerson && H.tapPerson(w); await new Promise(r => setTimeout(r, 1500)); return w.name; });
-    console.log('hall card', who); await shot('hall_card'); }
+    // a weekday morning at the hall with the Company at home: someone of the Quarter tapped (the Steward at his books,
+    // then the next person worth a card); a visitor from another guild when one calls
+    await p.evaluate(async () => { const q = window.__iq, g = q.guild, R = await import('/src/sim/realm.js'); const want = Math.floor(g.clock/R.DAY)*R.DAY + 11*75; g.clock = want > g.clock ? want : want + R.DAY;
+      g.realm.welcomed = true; q.setSpeed(1); q.hud.modal = null; q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 4000)); q.zoom(1.6, 'hall'); await new Promise(r => setTimeout(r, 3000)); });
+    const who = await p.evaluate(async () => { const q = window.__iq, H = q.hall, w = H.walkers.get('s_steward'); if (!w) return 'no steward'; H.cam = [w.x, w.y + 1]; await new Promise(r => setTimeout(r, 1500)); q.hud.onNpc('s_steward'); await new Promise(r => setTimeout(r, 1200)); return H.personInfo('s_steward', q.guild); });
+    console.log('hall card', JSON.stringify(who)); await shot('hall_card');
+    const nx = await p.evaluate(async () => { const q = window.__iq; q.hud.onNpc('s_steward', true); await new Promise(r => setTimeout(r, 1500)); return q.hud.npc && q.hall.personInfo(q.hud.npc.id, q.guild); });
+    console.log('next', JSON.stringify(nx)); await shot('hall_card_next');
+    const vis = await p.evaluate(async () => { const q = window.__iq, g = q.guild, R = await import('/src/sim/realm.js'); for (let k = 0; k < 40; k++){ g.clock += R.DAY; q.advance && q.advance(1); await new Promise(r => setTimeout(r, 250)); const v = [...q.hall.walkers.values()].find(w => String(w.id).startsWith('v_')); if (v){ await new Promise(r => setTimeout(r, 9000)); q.hall.cam = [v.x, v.y]; q.hud.onNpc(v.id); await new Promise(r => setTimeout(r, 1500)); return q.hall.personInfo(v.id, g); } } return null; });
+    console.log('visitor', JSON.stringify(vis)); if (vis) await shot('hall_visitor'); }
   await b.close();
 })();

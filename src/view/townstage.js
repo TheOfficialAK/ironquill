@@ -1002,6 +1002,21 @@ CROWD.ball = (S, A, g, x, y) => { A.focus = [x, y]; A.centre = [x, y]; const hs 
           w.facing = (Math.cos(spin + k*Math.PI + 1.57)) > 0 ? 1 : -1; w.x = w.px = nx; w.y = w.py = ny; w.path = null; w.goal = null; w.anim.walk += dt; } } } };
   A.ready = true; };
 
+/* the other great days dressed too (iq-m5-143, the user: "the Guild Ball, the Games, feasts, the signatures' set pieces"
+   grand as well): bunting strung on poles round where it is held, a band playing on its boards, more townsfolk come to
+   see; the Games get the fair's stalls, spit and ale as well. Each after its own set piece, so what it does is unchanged */
+function festoon(S, A, x, y, o){ o = o || {}; const R = o.R || 5, poles = [];
+  for (let i = 0; i < (o.poles || 4); i++){ const a = i/(o.poles || 4)*Math.PI*2 + .7, p = placeProp(S, A, 'bannerpole', i, Math.round(x + Math.cos(a)*R), Math.round(y + Math.sin(a)*R*.8), 1, 1, 2); if (p) poles.push([p.x + .5, p.y + .5]); }
+  for (let i = 0; i < poles.length; i++){ const a = poles[i], b = poles[(i + 1) % poles.length]; if (poles.length > 2 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 12) A.draws.push(stringDraw(a, b, 52, o.lanterns ? 'lantern' : 'flags', i)); }
+  if (o.band !== false){ const sp = S.clear(x - R + 1, y + 1, 3); if (sp){ const fx = Math.floor(sp[0]) - 1, fy = Math.floor(sp[1]) - 1; A.draws.push(stageDraw(fx, fy, 2, 2, 6)); const band = [];
+      for (let i = 0; i < 2; i++){ const w = S.spawn(A, i ? 'tf_man_b' : 'tf_bard', S.entry(sp[0], sp[1], 'shop'), {extra: true}); w.exit = w.x != null ? [w.x, w.y] : S.c.L.gate.slice(); w.hold = i ? holdDrum : holdFiddle; S.go(w, fx + .6 + i*.9, fy + .9, 1.4); band.push(w); }
+      A.draws.push(notesDraw(fx + 1, fy + 1, band)); const t0 = A.tick; A.tick = dt => { if (t0) t0(dt); for (const w of band) if (S.there(w, .9)){ w.lift = 6; w.facing = 1; } }; } }
+  if (o.crowd) gather(S, A, o.crowd, x, y, R*.7); }
+const FESTOON = {games: {R: 8, poles: 6, crowd: 6, full: true}, harvest: {R: 5}, eelrun: {R: 5, band: false}, regatta: {R: 5}, wake: {R: 5}, crowning: {R: 7, poles: 6, crowd: 6}, launch: {R: 5},
+  stiltraces: {R: 5}, anviltrial: {R: 5, band: false}, prizering: {R: 4}, lists: {R: 6, band: false}, nightmarket: {R: 4, lanterns: true, band: false}, courtday: {R: 4, band: false, poles: 3}};
+for (const [k, o] of Object.entries(FESTOON)){ const f = CROWD[k]; if (!f) continue;
+  CROWD[k] = (S, A, g, x, y) => { f(S, A, g, x, y); if (A.dead) return; const at = A.focus || [x, y]; try { festoon(S, A, at[0], at[1], o);
+      if (o.full){ const fp = S.clear(at[0] + o.R - 3, at[1] + 2, 3); if (fp){ const f0 = placeProp(S, A, 'firepit', 0, Math.floor(fp[0]), Math.floor(fp[1]), 1, 1, 2); if (f0){ A.draws.push(spitDraw(f0.x + .5, f0.y + .5)); A.lights.push({x: f0.x + .5, y: f0.y + .5, z: 10, r: 30, c: '255,150,70', a: .75, flick: .8}); placeProp(S, A, 'barrelstack', 1, f0.x + 2, f0.y + 1, 1, 1, 2); } } } } catch (e) {} }; }
 /* ------------------------------------------------------------------ the town's weather and troubles */
 STAGE.ambient = {
   begin(S, A, g){ const [x, y] = A.spot, c = S.c, d = c.L.d, ev = A.ev; A.focus = [x, y]; A.ready = true;
