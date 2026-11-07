@@ -2460,3 +2460,22 @@ then walked over the planks.
 - **Found, not mine** (the engine pass, quick): "the callings in a fight" fails on main at iq-m5-141 too: the grade 5 contract
   with paladin, ranger, mage and berserker (seed 905) never finishes in 9,000 seconds, its party standing at the same cells
   on main and on this branch (the same positions hash): from build B's Paladin, for its owner.
+
+## iq-m5-150: a foe across a chasm no longer holds the party in a fight for ever (7 Nov, branch `work-fixPal148`, from main at iq-m5-146)
+The policing's "the callings in a fight" failed on main from iq-m5-141 (build B): its grade 5 contract with paladin, ranger,
+mage and berserker (seed 905, The Quiet Bells) never finished. Not the Paladin himself: his new skills changed the fight's
+dice, and the run fell into an old trap.
+- **What happened:** on floor 4 a mist-mender at the foot of a chasm, on its far side, was killed by splash and came apart
+  into wisps; one wisp was left on the far side, a pace from the party but with the chasm and a wall corner between, the
+  bridge over the chasm still shut (a puzzle). The fight test in `sim/run.js step` counted any aware foe within 2.5 paces as
+  "in the fight" unless the straight line between crossed a barrier or a chasm cell (`barred`, iq-m5-057). The line here
+  slipped through the wall corner beside the chasm, so `barred` missed it: the wisp stayed in the fight for ever (its
+  "lost" clock never ran), nobody could see or reach it (no line of sight, no path) and it could not reach them, so the
+  party stood at the chasm's edge and never worked the bridge. 7,800 seconds without a blow.
+- **The fix:** a foe close by without a line of sight is in the fight only when there is a short walk to it
+  (`src/sim/path.js nearWalk`: within five steps on the grid, by a path's own moves, 8-way without cutting corners). A foe
+  round a corner is still a fight; one across a chasm, a shut bridge or a thin wall with no way round near by is not, loses
+  the party's notice after its usual 12 seconds, and the party goes on (here: works the bridge, crosses and kills it).
+  `barred` kept. The contract now wins at 2,877 seconds.
+- Sim change (results of other contracts may move where a close foe had no way round); determinism the same; old saves
+  load and play on.

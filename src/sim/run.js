@@ -6,7 +6,7 @@ import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk 
 import { loadout, skillOf, rankMul } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { generateFloor, T, GRAND } from './dungeon.js';
-import { findPath, passable, los, barred } from './path.js';
+import { findPath, passable, los, barred, nearWalk } from './path.js';
 import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR } from './classes.js';
@@ -2214,7 +2214,7 @@ export function step(run){
   if (N && N.phase === 'sleep' && !N.inFight && !run.foes.some(f => f.alive && f.aware)){ nightStep(run, standing(run), nApi(run)); if (run.meet && run.meet.O) run.meet.O.lastT = run.t; separate(run); if (run.tick % 4 === 0) reveal(run); return; }
   const d = run.d, heroes = standing(run);
   const foesAware = run.foes.filter(f => f.alive && f.aware);
-  const near = foesAware.filter(f => heroes.some(h => dist(f, h) < 9 && ((dist(f, h) < 2.5 && !barred(d, h.x, h.y, f.x, f.y)) || los(d, h.x, h.y, f.x, f.y))));
+  const near = foesAware.filter(f => heroes.some(h => dist(f, h) < 9 && (los(d, h.x, h.y, f.x, f.y) || (dist(f, h) < 2.5 && !barred(d, h.x, h.y, f.x, f.y) && nearWalk(d, h.x, h.y, f.x, f.y, run.gateOpen)))));      // (close round a corner only with a short walk there, iq-m5-150)
   for (const f of foesAware){ if (near.includes(f)) f.lost = 0; else if ((f.lost = (f.lost || 0) + DT) > 12) f.aware = false; }
   const fighting = near.length > 0;
   // a stalemate in the Deathmark arena (its knight fell there and the rest will not go back in): the Steward calls it
