@@ -43,7 +43,7 @@ require('fs').mkdirSync(OUT, {recursive: true});
         if (!info) continue; console.log(place, s, info); await shot(`shop_${place}_${s}`); } } }
   if (VIEWS.includes('display')){
     await town('saltmere', 11, true);
-    const info = await p.evaluate(async () => { const q = window.__iq, t = q.town, B = (t.bySvc.armoury || t.bySvc.market || [])[0]; const idx = t.closed.indexOf(B); t.cam = [B.x + B.w/2, B.y + B.h/2]; q.zoom(2, 'town'); if (idx >= 0) t.openFor = () => new Set([idx]); await new Promise(r => setTimeout(r, 3500)); return B.svc; });
+    const info = await p.evaluate(async () => { const q = window.__iq, t = q.town, B = (t.bySvc.armoury || t.bySvc.market || [])[0]; const idx = t.closed.indexOf(B); const S0 = (B.shows || [])[1] || (B.shows || [])[0]; t.cam = S0 ? [S0.x + .5, S0.y + .5] : [B.x + B.w/2, B.y + B.h/2]; q.zoom(2.6, 'town'); if (idx >= 0) t.openFor = () => new Set([idx]); await new Promise(r => setTimeout(r, 3500)); return B.svc; });
     await shot('display_stand');
     await p.evaluate(async svc => { const q = window.__iq; q.hud.open({k: 'svc', place: 'saltmere', svc, via: 'person'}); await new Promise(r => setTimeout(r, 1500)); }, info); await shot('display_sheet'); }
   if (VIEWS.includes('fair')){

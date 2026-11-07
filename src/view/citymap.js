@@ -27,6 +27,10 @@ import { population, lifeNow } from '../sim/life.js';
 import { speak, actSay, freshPick } from '../sim/voices.js';
 import { makeSpec, painted, isPainted, shadeOf, tallOf } from './buildart.js';
 import { art, artSteps, artReady, cartArt, cartReady } from './propart.js';
+import { META } from '../gfx/atlas-meta.js';
+import { happenNow } from '../sim/happen.js';
+import { notable } from '../sim/display.js';
+let itemIcon = () => 'ic_sword'; if (typeof document !== 'undefined') import('./gearart.js').then(m => { itemIcon = m.itemIcon; }).catch(() => {});      // (the item icons: browser only, the layout is also built in node)
 import { epithetHere, withEpithet } from '../sim/epithets.js';
 import { friendAt } from '../sim/friends.js';
 import { footOf, lightSpec, lightOf, as3d, inside3d, entry, faced, rotsToward, rotToward, frontOf, DIRS } from '../world/catalogue.js';
@@ -127,13 +131,13 @@ const PLOT = {poor: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .15, gw: [3, 4]}, mid
 const QST = {merchant: 3, noble: 3}, QPOOR = {poor: 1, sailor: 1, miner: 1};
 /* each service's building: [front, depth] and where it wants to be (r: the street's rank 0 lane..4 the square; near: a
    place to be close to, k how much) */
-const SVC = {inn: [20, 15, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [18, 14, {r: [1, 3, 4, 3, 4]}], smithy: [9, 8, {r: [1, 3, 3, 3, -4], near: 'gate', k: .5}],
-  forge: [12, 9, {r: [0, 3, 3, 3, -4], near: 'mines', k: .6}], arms: [11, 8, {r: [0, 1, 3, 4, 2], near: 'castle', k: .4}], library: [10, 8, {r: [0, 1, 3, 4, 4], near: 'temple', k: .3}],
-  guild: [15, 12, {r: [0, 0, 2, 6, 3], near: 'guildrow', k: .3}], stables: [9, 6, {r: [1, 3, 3, 3, -4], near: 'gate', k: .6}], apothecary: [7, 7, {r: [1, 2, 3, 4, 5]}],
-  jeweller: [7, 7, {r: [0, 0, 1, 4, 6]}], bathhouse: [9, 7, {r: [1, 3, 4, 3, 1]}], poorhouse: [8, 6, {r: [1, 3, 4, 2, 0], near: 'poor', k: .6}],
-  barracks: [9, 7, {r: [0, 1, 3, 4, 1], near: 'gate', k: .5}], tradepost: [10, 8, {r: [0, 1, 3, 4, 3], near: 'trade', k: .5}], armoury: [9, 8, {r: [0, 2, 3, 4, 3], near: 'gate', k: .3}],
-  spa: [10, 8, {r: [1, 3, 4, 3, 2]}], tailor: [7, 7, {r: [0, 2, 3, 4, 5]}], bakery: [8, 7, {r: [1, 3, 4, 4, 3]}], bank: [9, 8, {r: [0, 0, 1, 4, 6]}],
-  market: [11, 8, {r: [0, 0, 0, 1, 9]}], longhouse: [21, 12, {r: [0, 0, 2, 4, 5]}], shrine: [6, 6, {r: [1, 2, 3, 3, 2]}], temple: [17, 13, {r: [0, 1, 3, 4, 5]}],
+const SVC = {inn: [20, 15, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: [18, 14, {r: [1, 3, 4, 3, 4]}], smithy: [12, 10, {r: [1, 3, 3, 3, -4], near: 'gate', k: .5}],
+  forge: [15, 11, {r: [0, 3, 3, 3, -4], near: 'mines', k: .6}], arms: [14, 10, {r: [0, 1, 3, 4, 2], near: 'castle', k: .4}], library: [13, 10, {r: [0, 1, 3, 4, 4], near: 'temple', k: .3}],
+  guild: [15, 12, {r: [0, 0, 2, 6, 3], near: 'guildrow', k: .3}], stables: [11, 8, {r: [1, 3, 3, 3, -4], near: 'gate', k: .6}], apothecary: [9, 9, {r: [1, 2, 3, 4, 5]}],
+  jeweller: [9, 8, {r: [0, 0, 1, 4, 6]}], bathhouse: [11, 9, {r: [1, 3, 4, 3, 1]}], poorhouse: [8, 6, {r: [1, 3, 4, 2, 0], near: 'poor', k: .6}],
+  barracks: [9, 7, {r: [0, 1, 3, 4, 1], near: 'gate', k: .5}], tradepost: [13, 10, {r: [0, 1, 3, 4, 3], near: 'trade', k: .5}], armoury: [12, 10, {r: [0, 2, 3, 4, 3], near: 'gate', k: .3}],
+  spa: [12, 10, {r: [1, 3, 4, 3, 2]}], tailor: [9, 9, {r: [0, 2, 3, 4, 5]}], bakery: [10, 9, {r: [1, 3, 4, 4, 3]}], bank: [11, 10, {r: [0, 0, 1, 4, 6]}],
+  market: [14, 10, {r: [0, 0, 0, 1, 9]}], longhouse: [21, 12, {r: [0, 0, 2, 4, 5]}], shrine: [6, 6, {r: [1, 2, 3, 3, 2]}], temple: [17, 13, {r: [0, 1, 3, 4, 5]}],
   manor: [11, 8, {r: [1, 2, 4, 3, 1], near: 'noble', k: .5}], store: [8, 7, {r: [0, 1, 3, 3, 0], near: 'water', k: .5}],
   // the signatures' own buildings (iq-m5-042, sim/places.js BUILDINGS): the night fish market's hall by the water, the
   // eel weirs on the channels, the tale room and the parlour on busy streets, a harvest barn, a fortune-teller's tent
@@ -158,6 +162,13 @@ const SVC = {inn: [20, 15, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: 
 export const GATHER = {svc: ['inn', 'tavern', 'guild', 'longhouse', 'temple', 'taleroom', 'parlour', 'sagahouse', 'churchhouse', 'courthall', 'fishhall'],
   pre: ['inn', 'tavern', 'guild', 'longhouse'], ring: {inn: 22, tavern: 12, guild: 16, longhouse: 10}, apart: 24,
   was: {inn: [15, 12], tavern: [14, 11], guild: [11, 9], longhouse: [16, 9], temple: [13, 10], taleroom: [8, 7], parlour: [7, 6], sagahouse: [8, 7], churchhouse: [8, 6], courthall: [9, 7], fishhall: [12, 8]}};      // (was: iq-m5-076's sizes, for the policing's "gathering places bigger")
+/* the shops (iq-m5-143, the user, 7 Nov: "shops and every building the player visits larger, realistically fitted out
+   with the right space; towns should not look like empty boxes"): each a third bigger each way than it stood (was), so
+   its trade has room for its counter, its goods, its work and the pick of its wares on show (showGoods), and its
+   customers room to stand; the policing ("shops bigger and fitted out") holds them to it */
+export const SHOPS = {svc: ['smithy', 'forge', 'arms', 'library', 'stables', 'apothecary', 'jeweller', 'bathhouse', 'tradepost', 'armoury', 'spa', 'tailor', 'bakery', 'bank', 'market'],
+  was: {smithy: [9, 8], forge: [12, 9], arms: [11, 8], library: [10, 8], stables: [9, 6], apothecary: [7, 7], jeweller: [7, 7], bathhouse: [9, 7], tradepost: [10, 8], armoury: [9, 8], spa: [10, 8], tailor: [7, 7], bakery: [8, 7], bank: [9, 8], market: [11, 8]},
+  village: {smithy: [8, 7], stables: [7, 5], apothecary: [6, 6], tradepost: [8, 7]}};
 /* what a hero does in a building, by its use (the user's point 2, 31 Oct): [the furniture they do it at, the motion
    (hammer, strike, shoot, browse, stand), the words on the follow card]; '_' for any building's furniture */
 const TASKS = {
@@ -186,7 +197,7 @@ const SIT_IN = {inn: 'sat at a table in {b} with something hot', tavern: 'sat at
   courthall: 'sat on the benches of {b}', guild: 'sat talking shop in {b}', manor: 'sat with the household at {b}', barracks: 'sat with the watch in {b}', library: 'sat reading in {b}',
   spa: 'sat in the warmth of {b}', bathhouse: 'sat in the steam of {b}', lodge: 'sat by the fire in {b}', prizebooth: 'sat watching the bouts at {b}'};
 const EAT = new Set(['inn', 'tavern', 'longhouse', 'meadhall', 'parlour', 'taleroom']);
-const VILLAGE_SVC = {inn: [17, 13], smithy: [8, 7], shrine: [6, 6], stables: [7, 5], apothecary: [6, 6], tradepost: [8, 7], parlour: [9, 8], barn: [8, 6],
+const VILLAGE_SVC = {inn: [17, 13], smithy: [10, 9], shrine: [6, 6], stables: [9, 7], apothecary: [8, 8], tradepost: [10, 9], parlour: [9, 8], barn: [8, 6],
   watchhut: [5, 5], coltbarn: [7, 6], wisphouse: [5, 5], bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [9, 7]};
 export const SVC_SIZE = Object.fromEntries(Object.entries(SVC).map(([k, v]) => [k, [v[0], v[1]]])), VILLAGE_SIZE = VILLAGE_SVC;      // (the policing: tools/police/peek115.mjs)
 const fpOf = footOf;          // a 3D thing's footprint, turned with its variant (src/world/catalogue.js)
@@ -1931,6 +1942,9 @@ const KIT = {
   farm: {wall: [['f_hay', 3], ['f_woodpile', 1], ['f_rack', 1], ['f_sacks', 2]], floor: [['f_bucket', 2], ['baskets', 2], ['f_hay', 2], ['sacks', 1]], hang: [['iherbs', 2]], light: null, rug: 'd_straw', fill: .4},
   bath: {wall: [['f_towels', 2], ['f_planter', 2], ['f_spa_bucket', 1]], floor: [['f_fern', 2], ['f_spa_candles', 1], ['f_spa_bucket', 1], ['pot', 1]], hang: [['iherbs', 1]], light: 'f_spa_candles', rug: null, fill: .34},
   arms: {wall: [['weaponrack', 2], ['armourstand', 2], ['f_rack', 2], ['ichest', 1]], floor: [['f_bucket', 1], ['crate', 1], ['f_stool', 1]], hang: [['iswords', 2], ['ibanner', 2]], light: 'f_candelabra', rug: 'd_straw', fill: .38}};
+/* the stands a shop sets its goods out on, by its trade (iq-m5-143) */
+export const SHOW_AT = {market: ['showcase', 'plinth', 'showstand'], armoury: ['showstand', 'plinth', 'showstand'], forge: ['showstand', 'plinth', 'showstand'], tradepost: ['showcase', 'plinth', 'showstand'], smithy: ['showstand', 'showstand']};
+const SMITH_WORK = ['ic_sword_arming_unc', 'ic_axe_beard_unc', 'ic_mace_mace_com', 'ic_sword_broad_com', 'ic_axe_war_unc'];
 const KIT_OF = {market: 'goods', merchant: 'goods', tradepost: 'goods', store: 'goods', chandlery: 'goods', ropewalk: 'goods', jeweller: 'goods', tailor: 'goods', apothecary: 'goods', bakery: 'goods', fishhall: 'goods', weirs: 'goods',
   inn: 'hall', tavern: 'hall', longhouse: 'hall', meadhall: 'hall', taleroom: 'hall', parlour: 'hall', churchhouse: 'hall', sagahouse: 'hall', lodge: 'hall', watchhut: 'hall', wisphouse: 'hall', bothy: 'poor',
   smithy: 'craft', forge: 'craft', anvilhall: 'craft', bellfoundry: 'craft', glassworks: 'craft', assayhouse: 'craft', shipwrights: 'craft', pithead: 'craft', stiltloft: 'craft', tannery: 'craft', boathouse: 'craft', lifeboathouse: 'craft',
@@ -2000,6 +2014,14 @@ function enrich(b, C){
   if (K.counter && ih >= 5 && iw >= 4) for (let x = ix + 1; x < X1; x++){ if (!way.has(at(x, iy + 2))) PL.put('counter', x, iy + 2, 0, {test, in: b}); }
   // an inn's or a tavern's bar (iq-m5-068): a short counter across the corner by the kegs, the barkeep behind it
   if (K === KIT.hall && !b.pub && /^(inn|tavern|meadhall|longhouse)$/.test(svc) && iw >= 6 && ih >= 5) for (let x = X1 - 2; x <= X1; x++){ if (!way.has(at(x, iy + 2))) PL.put('counter', x, iy + 2, 0, {test, in: b}); }
+  // the pick of the shop's goods on show by the door (iq-m5-143, the user's point 8): plinths, stands and glazed cases
+  // just inside, where a customer coming in sees them first (what stands on them is the shop's own shelf, drawn by the
+  // town each hour: CityMap.showGoods); a smithy shows its own work on stands
+  const SA = SHOW_AT[svc]; if (SA && !b.pub && iw >= 5 && ih >= 5){ b.shows = []; const ins = (b.doors || []).map(([dx, dy, sx, sy]) => [dx - sx, dy - sy]), cand = [];
+    for (let y = iy; y <= Y1; y++) for (let x = ix; x <= X1; x++){ if (way.has(at(x, y))) continue; let dd = 99; for (const [qx, qy] of ins) dd = Math.min(dd, Math.abs(qx - x) + Math.abs(qy - y)); if (dd >= 1 && dd <= 5) cand.push([dd + (x === ix || x === X1 || y === iy || y === Y1 ? 0 : .6), x, y]); }
+    cand.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
+    const near1 = (x, y) => b.shows.some(q => Math.abs(q.x - x) + Math.abs(q.y - y) < 2);
+    for (const [, x, y] of cand){ if (b.shows.length >= SA.length) break; if (near1(x, y)) continue; const id = SA[b.shows.length]; if (PL.put(id, x, y, b.shows.length % 2, {test, in: b, face: 'wall'})) b.shows.push({x, y, k: id}); } }
   // light enough to work and trade by: one in a small room, two in a big one
   if (K.light){ const n = iw*ih >= 30 ? 2 : 1, spots = [[ix, cy], [X1, cy], [cx, Y1], [ix, Y1], [X1, iy]]; let got = 0; for (const [x, y] of spots){ if (got >= n) break; if (PL.put(K.light, x, y, 0, {test, noRepeat: true, lightGap: 3})) got++; } }
   // along the walls (backs to them), then on the floor between, till about a third of the floor is taken
@@ -2269,6 +2291,11 @@ export class CityMap {
     if (w.cast) return null;      // taken up by a happening (view/townstage.js), which moves them itself
     w.dance = 0;
     if (w.pub) return this.pubGoal(w, o);
+    if (w.hero && w.errand){ const E = w.errand;      // sent to buy a piece on show (iq-m5-143, sim/display.js askBuy): to the stand, a word, then back to the day
+      if (performance.now() > E.until) w.errand = null;
+      else { const sp = E.at || (E.at = this.showSpot(E.b) || this.near(E.b)); w.doing = `buying ${E.what} at ${E.b.name || 'the shop'}`;
+        if (Math.hypot(w.x - sp[0], w.y - sp[1]) < 1.3){ if (!E.said){ E.said = true; this.stage.say(w, pick(['I\'ll take it.', 'This one. Wrap it, would you?', 'Worth every coin.', 'Just what I was after.']), this.g); E.until = Math.min(E.until, performance.now() + 9000); } w.wait = 3; return null; }
+        return sp.slice(); } }
     if (w.hero){ const a = this.life && this.life[w.name];
       // lodging (iq-m5-076, the user: "the tavern is also where heroes would stay"): the life engine's night's sleep is at
       // the inn; the hero walks to the stair, goes up to a room and is not seen till morning, then comes down
@@ -2520,6 +2547,26 @@ export class CityMap {
   /* a lamplighter reaching a lamp lights it */
   /* a place to do what a building is for: a free cell beside a piece of its furniture of the right kind, facing it, and
      what they do there (TASKS: act, words for the follow card). Worked out once per building, cached */
+  /* the goods on show (iq-m5-143, the user's point 8): each open shop's stands carry the pieces sim/display.js notable
+     picks from its shelf this week (an hour's cache: the shelf is built from the realm's stream, never changed by being
+     read), a smithy's its own work; on a market day the shop sets a stand out in front of its door too. View only */
+  showGoods(g, near){ const out = {objs: [], draws: []}; if (!g || !g.realm) return out; const hr = Math.floor((g.clock || 0)/75);
+    if (!this._showC || this._showC.hr !== hr){ this._showC = {hr, by: new Map(), market: happenNow(g, this.place).some(q => q.ev === 'market' && q.at === 'town')}; }
+    const C = this._showC, list = b => { if (b.svc === 'smithy') return null; let L = C.by.get(b.svc); if (!L){ try { L = notable(g, this.place, b.svc); } catch (e) { L = []; } C.by.set(b.svc, L); } return L; };
+    const icon = (b, i) => { const L = list(b); if (!L) return {ic: SMITH_WORK[(b.x*7 + b.y*3 + i) % SMITH_WORK.length], rar: 'com'}; if (!L.length) return null; const it = L[i % L.length]; return {ic: itemIcon(it), rar: it.rar}; };
+    const piece = (x, y, lift, I) => ({x: x + .5, y: y + .5, dk: 1.1, draw: (g2, sx, sy, now, H) => { const m = META[I.ic]; if (!m) return; const w = m[2], h = m[3], X = Math.round(sx - w/2), Y = Math.round(sy - lift - h);
+      if (I.rar === 'epi' || I.rar === 'leg' || I.rar === 'anc'){ const c = I.rar === 'epi' ? '208,138,240' : I.rar === 'leg' ? '243,154,72' : '255,207,90'; H.glow(g2, X + w/2, Y + h/2, 9 + Math.sin(now*2 + x)*1.5, c, .45); }
+      H.blit(g2, I.ic, X, Y); }});
+    for (const b of near){ if (!b.shows || !b.shows.length) continue;
+      if (b.openK > .2) b.shows.forEach((sh, i) => { const I = icon(b, i); if (I) out.draws.push(piece(sh.x, sh.y, sh.k === 'plinth' ? 19 : sh.k === 'showcase' ? 14 : 15, I)); });
+      if (C.market && b.svc !== 'smithy' && (b.doors || []).length){ const [dx, dy, sx, sy] = b.doors[0], fx = dx + sx*2 + (sy ? 1 : 0), fy = dy + sy*2 + (sx ? 1 : 0), d = this.L.d, i0 = fy*d.W + fx;      // a stand out by the door, to one side of the way in
+        if (fx >= 0 && fy >= 0 && fx < d.W && fy < d.H && d.tiles[i0] === T.FLOOR && !d.block[i0] && d.sky[i0]){ out.objs.push({x: fx, y: fy, B: art('showstand', 0), a: 1, birds: 0}); const I = icon(b, 0); if (I) out.draws.push(piece(fx, fy, 15, I)); } } }
+    return out; }
+  /* a hero sent to buy (iq-m5-143): to the shop's stands of goods on show, else its counter */
+  errand(n, svc, what){ const w = this.walkers.get('h_' + n), Bs = this.bySvc[svc] || []; if (!w || !Bs.length) return false; const b = nearestB(Bs, w);
+    w.errand = {b, what: what || 'a piece', until: performance.now() + 45000}; w.path = null; w.goal = null; w.task = null; w.next = null; w.wait = 0; w.sitFor = 0; return true; }
+  showSpot(b){ const d = this.L.d, free = (x, y) => { const i = Math.floor(y)*d.W + Math.floor(x); return x >= b.ix && x < b.ix + b.iw && y >= b.iy && y < b.iy + b.ih && d.tiles[i] === T.FLOOR && !d.block[i]; };
+    for (const s of b.shows || []) for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1]]) if (free(s.x + dx, s.y + dy)) return [s.x + dx + .5, s.y + dy + .5]; return null; }
   taskSpot(b, w){
     if (!b._tasks){ const d = this.L.d, T0 = TASKS[b.svc] || TASKS._, inB = (x, y) => x >= b.ix && x < b.ix + b.iw && y >= b.iy && y < b.iy + b.ih, out = [];
       const free = (x, y) => { const i = Math.floor(y)*d.W + Math.floor(x); return inB(Math.floor(x), Math.floor(y)) && d.tiles[i] === T.FLOOR && !d.block[i]; };
@@ -2642,8 +2689,10 @@ export class CityMap {
       if (!artReady(o.type, o.v, cond, look) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
       if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
       buildings.push({x: o.x, y: o.y, B: art(o.type, o.v, cond, look), a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea}); }
+    // the goods on show (iq-m5-143): on the stands of an open shop, and out in front of its door on a market day
+    const showDraws = this.showGoods(g, near);
     // a happening's own things: stalls, the gallows, a circus tent (3D), flames, buckets, lanterns, flood water
-    const SV = this.stage.view(); for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
+    const SV = this.stage.view(); if (showDraws.objs.length) for (const o of showDraws.objs) buildings.push(o); if (showDraws.draws.length) SV.stage = SV.stage.concat(showDraws.draws); for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)) heroes.push(w);
     heroes.push(...squiresFor(this, heroes, g));      // each hero's squire a step behind (round 6; view only)
     const tags = []; const placed = [];

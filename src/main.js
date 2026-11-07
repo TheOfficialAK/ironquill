@@ -749,6 +749,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onFindHero = n => { const now = performance.now()/1000;
     if (hud.mode === 'town'){ const tw = curTown(), w = tw.walkers.get('h_' + n); if (w){ tw.cam = [w.x, w.y]; w.found = now; } }
     else if (hud.mode === 'hall'){ for (const w of hall.walkers.values()) if (w.name === n){ hall.cam = [w.x, w.y]; w.found = now; } } };
+  hud.onErrand = (n, place, svc, what) => { const tw = hud.mode === 'town' ? curTown() : null; if (tw && tw.place === place) tw.errand(n, svc, what); };      // a hero sent to buy a piece on show walks to it (iq-m5-143)
   hud.onWatchBeyond = e => watchBeyond(e);
   // FIND THE COMPANY (iq-m5-084, the user, 3 Nov: "tap to bring us to where the company is ... instead of having to pan all
   // the way back"): from anywhere, the realm map opens, eases back to its usual zoom and glides to the Company (the frame

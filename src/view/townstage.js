@@ -27,7 +27,7 @@ import { pieceOf, happenNow, happenTitle, happenKey } from '../sim/happen.js';
 import { HOUR } from '../sim/realm.js';
 import { speak } from '../sim/voices.js';
 import { findPath } from '../sim/path.js';
-import { HOUSES } from '../sim/houses.js';
+import { HOUSES, gathering } from '../sim/houses.js';
 import { T } from '../sim/dungeon.js';
 import { faced, footOf, rotToward, frontOf, DIRS } from '../world/catalogue.js';
 
@@ -89,6 +89,9 @@ export class TownStage {
   records(g){ const h = (g.clock || 0)/HOUR, out = happenNow(g, this.c.place).slice(); for (const q of this.tests) if (h >= q.h0 && h < q.h0 + q.dur) out.push(q);
     // a town the Cult burned: by day its people clear the rubble from the ruins (iq-m5-035; quiet, no chip of its own)
     const hd = h % 24; if (hd >= 7 && hd < 19 && this.c.scorched && this.c.scorched(g) && !this.c.renewed) out.push({ev: 'rubble', at: 'town', place: this.c.place, h0: Math.floor(h/24)*24 + 7, dur: 12, v: 0, kind: 'ambient', quiet: true});
+    // the noble houses' Guild Ball and the Harvest Fair (sim/houses.js gathering) in Greywater's square (iq-m5-143): played as
+    // great days in the square, with a WATCH chip of their own
+    if (this.c.place === 'town'){ let E = null; try { E = gathering(g); } catch (e) {} if (E) out.push({ev: E.kind, at: 'gather', place: 'town', h0: E.from/HOUR, dur: (E.to + 1 - E.from)/HOUR, v: E.day || 0, house: E.host || null, text: E.kind === 'ball' ? 'The Guild Ball in the square tonight.' : 'The Harvest Fair fills the square.'}); }
     this.tests = this.tests.filter(q => h < q.h0 + q.dur); return out; }
   /* what the HUD shows: the happenings live here, the one being watched first, then the Company's own */
   live(g){ const out = []; for (const A of this.acts.values()) if (!A.over && !A.dead && !A.q.quiet) out.push({key: A.key, q: A.q, title: happenTitle(A.q), text: A.q.text, at: A.focus || A.spot}); out.sort((a, b) => (b.key === this.watch) - (a.key === this.watch) || (b.q.at === 'street') - (a.q.at === 'street') || b.q.h0 - a.q.h0); return out; }
@@ -845,10 +848,159 @@ STAGE.crowd = {
     if (A.talk && A.talk.length && (A.cgap -= dt) <= 0 && !A.over){ A.cgap = 2.2 + rnd()*2; const tot = A.talk.reduce((a, t) => a + t[2], 0); let r = rnd()*tot, e = A.talk[0]; for (const t of A.talk){ r -= t[2]; if (r <= 0){ e = t; break; } }
       const w = e[0](); if (w && w.cast === A.key && !w.away) S.say(w, pick(e[1]), A.g); }
     // over the hours people come and go: a few drift off, others come to see
-    if (A.q.at === 'town' && A.crowd && A.k < .9 && A.t - (A.rot || 0) > 30){ A.rot = A.t; const c0 = A.centre || A.focus; for (const w of A.crowd.splice(0, 2)) if (!w.temp && w !== A.hero) S.release(A, w); if (c0 && !/procession|saintsday|lanterns/.test(A.ev)) gather(S, A, 2, c0[0], c0[1], 2.6, null); }
+    if ((A.q.at === 'town' || A.q.at === 'gather') && A.crowd && A.k < .9 && A.t - (A.rot || 0) > 30){ A.rot = A.t; const c0 = A.centre || A.focus; for (const w of A.crowd.splice(0, 2)) if (!w.temp && w !== A.hero) S.release(A, w); if (c0 && !/procession|saintsday|lanterns/.test(A.ev)) gather(S, A, 2, c0[0], c0[1], 2.6, null); }
     if (!A.ready && (A.t > 2 && (!A.waitFor || S.there(A.waitFor, 1.6)) || S.late(A))) A.ready = true; },
-  end(S, A){ S.unprop(A); }
+  end(S, A){ S.unprop(A); if (A.onEnd) try { A.onEnd(); } catch (e) {} }
 };
+
+/* ------------------------------------------------------------------ the great days in the square (iq-m5-143)
+   The user's point 7 (7 Nov): "things happening in town should really happen and be worth watching: the Harvest Fair
+   grand, the guilds and other people visibly there". A festival is set up in the square as the real thing is: poles
+   round it with bunting strung between them (lanterns on the strings at the ball), stalls of food and wares facing in,
+   a stage with musicians playing, a spit roasting over a fire, ale on trestles, and the games going on through the day:
+   the archery at the butts, wrestling in a roped ring, dancing round the maypole, the herald calling each one and its
+   winner. The guilds that came are in it, their tags over them; the Company's heroes in town take a turn at the games.
+   The Guild Ball is the evening's: lanterns on the strings, the host house's banners, long tables, couples dancing in a
+   great ring, toasts. View only, like every set piece. */
+const fName = w => w ? (w.rival ? `${w.name} of ${w.rival}` : w.hero ? w.name : (w.person && w.person.name) || w.name || 'a farmhand') : 'someone';
+const PENNANT = [['#c8402e', '#f2c55e', '#3a6ea8', '#eae0c4', '#4e8a3e'], ['#8a2a5a', '#e8c05a', '#2a5a7a', '#f2ecd8', '#6a3a8a']];
+/* bunting strung between two points, pennants or lanterns along a sagging string, swaying in the air */
+function stringDraw(a, b, z, kind, ph){ const mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2;
+  return {x: mx, y: my, dk: .6, draw: (g, sx, sy, now, H) => { const P = (p, zz) => [sx + ((p[0] - mx) - (p[1] - my))*16, sy + ((p[0] - mx) + (p[1] - my))*8 - zz];
+    const A0 = P(a, z), B0 = P(b, z), len = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]), n = Math.max(4, Math.floor(len/7)), sag = Math.min(14, len*.12);
+    g.strokeStyle = kind === 'lantern' ? 'rgba(60,44,30,.9)' : 'rgba(80,60,40,.85)'; g.lineWidth = 1; g.beginPath();
+    for (let k = 0; k <= 20; k++){ const t = k/20, X = A0[0] + (B0[0] - A0[0])*t, Y = A0[1] + (B0[1] - A0[1])*t + sag*4*t*(1 - t) + Math.sin(now*1.3 + ph)*t*(1 - t)*2; if (k) g.lineTo(X, Y); else g.moveTo(X, Y); } g.stroke();
+    for (let k = 1; k < n; k++){ const t = k/n, X = Math.round(A0[0] + (B0[0] - A0[0])*t + Math.sin(now*2.2 + k + ph)*.6), Y = Math.round(A0[1] + (B0[1] - A0[1])*t + sag*4*t*(1 - t) + Math.sin(now*1.3 + ph)*t*(1 - t)*2);
+      if (kind === 'rope') break;
+      if (kind === 'lantern'){ if (k % 2) continue; g.fillStyle = '#3a2a1e'; g.fillRect(X, Y, 1, 2); g.fillStyle = '#c8501a'; g.fillRect(X - 2, Y + 2, 4, 4); g.fillStyle = '#ffd27a'; g.fillRect(X - 1, Y + 3, 2, 2); H.glow(g, X, Y + 4, 8, '255,180,90', .6); }
+      else { const C = PENNANT[ph & 1]; g.fillStyle = C[k % C.length]; g.fillRect(X - 2, Y, 4, 1); g.fillRect(X - 1, Y + 1, 3, 1); g.fillRect(X - 1, Y + 2, 2, 1); g.fillRect(X, Y + 3, 1, 1); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(X + 1, Y + 1, 1, 2); } } }}; }
+/* a stage of boards on trestles (its top lit, its near faces in shade, the shadow under it), w x h cells, z high */
+function stageDraw(x, y, w, h, z){ return {x: x + w/2, y: y + h/2, dk: -.4, draw: (g, sx, sy) => { const P = (px, py, pz) => [sx + ((px - x - w/2) - (py - y - h/2))*16, sy + ((px - x - w/2) + (py - y - h/2))*8 - pz];
+  const quad = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); };
+  quad([P(x, y + h, 0), P(x + w, y + h, 0), P(x + w + .25, y + h + .25, 0), P(x + .25, y + h + .25, 0)], 'rgba(20,16,34,.35)');
+  quad([P(x, y + h, 0), P(x + w, y + h, 0), P(x + w, y + h, z), P(x, y + h, z)], '#6a4a30'); quad([P(x + w, y, 0), P(x + w, y + h, 0), P(x + w, y + h, z), P(x + w, y, z)], '#54392a');
+  quad([P(x, y, z), P(x + w, y, z), P(x + w, y + h, z), P(x, y + h, z)], '#b0804e');
+  g.fillStyle = 'rgba(90,60,36,.55)'; for (let k = 1; k < w*3; k++){ const a = P(x + k/3, y, z), b = P(x + k/3, y + h, z); g.fillRect(Math.round(a[0]), Math.round(a[1]), 1, 1); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = 'rgba(90,60,36,.35)'; g.stroke(); }
+  const L = P(x, y + h, z); g.fillStyle = '#d8a86a'; g.fillRect(Math.round(L[0]), Math.round(L[1]), Math.round(w*16), 1); }}; }
+/* the maypole: a tall striped pole with a garland crown, ribbons from it to each dancer's hand */
+function maypoleDraw(x, y, dancers){ return {x, y, dk: .05, draw: (g, sx, sy, now) => { const top = 58, X = Math.round(sx), Y = Math.round(sy);
+  g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 1, Y - 1, 18, 2);
+  for (let z = 0; z < top; z++){ g.fillStyle = (Math.floor((z + now*6)/4) % 2) ? '#f2ecd8' : '#c8402e'; g.fillRect(X - 1, Y - z, 3, 1); } g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(X + 1, Y - top, 1, top);
+  g.fillStyle = '#4e8a3e'; g.fillRect(X - 4, Y - top - 2, 9, 3); g.fillStyle = '#f2c55e'; g.fillRect(X - 3, Y - top - 3, 2, 1); g.fillRect(X + 2, Y - top - 3, 2, 1); g.fillStyle = '#e86aa8'; g.fillRect(X, Y - top - 4, 1, 2);
+  const C = ['#c8402e', '#f2c55e', '#3a6ea8', '#eae0c4', '#8a4ec8', '#4e8a3e'];
+  dancers.forEach((w, i) => { if (!w || w.away) return; const dx = ((w.x - x) - (w.y - y))*16, dy = ((w.x - x) + (w.y - y))*8 - 16; g.strokeStyle = C[i % C.length]; g.lineWidth = 1; g.beginPath(); g.moveTo(X, Y - top + 2); g.quadraticCurveTo(X + dx*.6, Y - top + 14 + dy*.4, X + dx + w.facing*3, Y + dy); g.stroke(); }); }}; }
+/* a pig turning on its spit over the fire, the cook's handle */
+function spitDraw(x, y){ return {x, y, dk: .5, draw: (g, sx, sy, now) => { const X = Math.round(sx), Y = Math.round(sy) - 13, a = now*1.6;
+  g.fillStyle = '#4a3020'; g.fillRect(X - 12, Y - 2, 2, 14); g.fillRect(X + 10, Y - 2, 2, 14); g.fillRect(X - 13, Y - 3, 4, 2); g.fillRect(X + 9, Y - 3, 4, 2);
+  g.fillStyle = '#6a6a74'; g.fillRect(X - 12, Y - 1, 24, 1);
+  const sh = Math.sin(a) > 0; g.fillStyle = sh ? '#b0602c' : '#9a4e22'; g.fillRect(X - 7, Y - 3, 14, 6); g.fillStyle = sh ? '#c87a3a' : '#a85a28'; g.fillRect(X - 6, Y - 4, 12, 2); g.fillStyle = '#7a3a18'; g.fillRect(X - 7, Y + 2, 14, 1); g.fillRect(X + 6, Y - 2, 2, 3);
+  g.fillStyle = '#3a2a1e'; g.fillRect(X + 12, Y - 1 + Math.round(Math.sin(a)*2), 3, 1); }}; }
+/* notes rising off the stage while the band plays */
+const notesDraw = (x, y, band) => ({x, y, dk: .9, draw: (g, sx, sy, now) => { if (!band.some(w => w && !w.away)) return; for (let k = 0; k < 4; k++){ const t = (now*.45 + k/4) % 1, X = Math.round(sx + Math.sin(now + k*2)*10 + (k - 1.5)*7), Y = Math.round(sy - 40 - t*26);
+  g.globalAlpha = Math.max(0, 1 - t); g.fillStyle = '#f2ecd8'; g.fillRect(X, Y, 2, 2); g.fillRect(X + 1, Y - 5, 1, 5); if (k % 2) g.fillRect(X + 2, Y - 5, 2, 1); g.globalAlpha = 1; } }});
+const holdFiddle = (g, x, y, e, now) => { const hx = x + e.facing*3, hy = y - 21, b = Math.round(Math.sin(now*14)*2); g.fillStyle = '#8a4a20'; g.fillRect(hx - 2, hy, 4, 5); g.fillStyle = '#5a2e14'; g.fillRect(hx - 1, hy - 3, 1, 3); g.fillStyle = '#e8dcc0'; g.fillRect(hx - 5 + b, hy + 1, 8, 1); };
+const holdPipe = (g, x, y, e) => { const hx = x + e.facing*4, hy = y - 22; g.fillStyle = '#c8a46a'; g.fillRect(hx, hy, 1, 7); g.fillRect(e.facing > 0 ? hx : hx - 2, hy + 6, 3, 1); };
+const holdBow = (g, x, y, e) => { const hx = x + e.facing*5, hy = y - 24; g.strokeStyle = '#7a5a30'; g.lineWidth = 1; g.beginPath(); g.arc(hx - e.facing*2, hy + 7, 8, e.facing > 0 ? -1.2 : Math.PI - 1.94 + 0, e.facing > 0 ? 1.2 : Math.PI + 1.2); g.stroke(); g.fillStyle = 'rgba(230,220,200,.8)'; g.fillRect(hx - e.facing*2 + e.facing*3, hy, 1, 14); };
+const holdCup = (g, x, y, e) => { const hx = x + e.facing*4, hy = y - 17; g.fillStyle = '#8a6a44'; g.fillRect(hx - 1, hy, 3, 3); g.fillStyle = '#f2e0a0'; g.fillRect(hx - 1, hy, 3, 1); };
+/* the square dressed for a great day: poles round it with strings between them, stalls facing in with their traders, a
+   stage, the spit and the ale; returns the places the games are held */
+function dressSquare(S, A, g, x, y, o){
+  const R = o.R || 7, nP = o.poles || 6, poles = [];
+  for (let i = 0; i < nP; i++){ const a = i/nP*Math.PI*2 + .3, p = placeProp(S, A, 'bannerpole', o.pole || i, Math.round(x + Math.cos(a)*R), Math.round(y + Math.sin(a)*R*.85), 1, 1, 2); if (p) poles.push([p.x + .5, p.y + .5]); }
+  for (let i = 0; i < poles.length; i++){ const a = poles[i], b = poles[(i + 1) % poles.length]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 14) A.draws.push(stringDraw(a, b, 52, o.lanterns ? 'lantern' : 'flags', i)); }
+  if (poles.length > 3) for (let i = 0; i < 2; i++) A.draws.push(stringDraw(poles[i], poles[i + Math.floor(poles.length/2)], 56, o.lanterns ? 'lantern' : 'flags', i + 1));      // across the middle
+  A.stalls = A.stalls || [];
+  for (let i = 0; i < (o.stalls || 0); i++){ const a = i/o.stalls*Math.PI*2 + .9, look = ((A.q.v || 0) + i) % 5, v = faced(look, rotToward('stall', look, -Math.cos(a), -Math.sin(a), [0, 1, 2, 3])), [fw, fh] = footOf('stall', v);
+    const st = placeProp(S, A, 'stall', v, Math.round(x + Math.cos(a)*(R - 2.2) - (fw - 1)/2), Math.round(y + Math.sin(a)*(R - 2.2)*.85 - (fh - 1)/2), fw, fh, 3); if (!st) continue;
+    const [bx, by] = DIRS[frontOf('stall', v)], bk = [st.x + st.w/2 - bx*(st.w/2 + .6), st.y + st.h/2 - by*(st.h/2 + .6)];
+    const t = S.spawn(A, pick(['tf_merchant', 'tf_farmer', 'tf_fishwife', 'tf_woman_d', 'tf_woman_b']), S.c.L.gate.slice(), {extra: true}); t.exit = S.c.L.gate.slice(); const f = S.near(bk[0], bk[1], 2, true) || bk; S.go(t, f[0], f[1], 1.6);
+    A.stalls.push({o: st, t, f: [st.x + st.w/2 + bx*(st.w/2 + .8), st.y + st.h/2 + by*(st.h/2 + .8)]}); }
+  // the stage, its band
+  const sp = S.clear(x - R + 2, y - 1, 3) || [x - R + 2, y - 1], sx0 = Math.floor(sp[0]) - 1, sy0 = Math.floor(sp[1]) - 1; A.draws.push(stageDraw(sx0, sy0, 3, 2, 7));
+  A.band = []; const look = o.band || ['tf_bard', 'tf_man_b', 'tf_woman_b'], holds = [holdFiddle, holdDrum, holdPipe];
+  for (let i = 0; i < 3; i++){ const w = S.spawn(A, look[i % look.length], S.entry(sp[0], sp[1], 'shop'), {extra: true}); w.exit = w.x != null ? [w.x, w.y] : S.c.L.gate.slice(); w.hold = holds[i]; w.minstrelAt = [sx0 + .6 + i*.9, sy0 + .8 + (i % 2)*.5]; S.go(w, w.minstrelAt[0], w.minstrelAt[1], 1.4); A.band.push(w); }
+  A.draws.push(notesDraw(sx0 + 1.5, sy0 + 1, A.band));
+  // the spit and the ale
+  const fp = S.clear(x + R - 3, y + 2, 3); if (fp){ const f0 = placeProp(S, A, 'firepit', 0, Math.floor(fp[0]), Math.floor(fp[1]), 1, 1, 2); if (f0){ A.draws.push(spitDraw(f0.x + .5, f0.y + .5)); A.lights.push({x: f0.x + .5, y: f0.y + .5, z: 10, r: 30, c: '255,150,70', a: .75, flick: .8});
+    A.cook = S.spawn(A, 'tf_man_d', S.entry(fp[0], fp[1], 'shop'), {extra: true}); A.cook.exit = A.cook.x != null ? [A.cook.x, A.cook.y] : S.c.L.gate.slice(); S.go(A.cook, f0.x + 1.6, f0.y + .5, 1.2);
+    placeProp(S, A, 'barrelstack', 1, f0.x + 2, f0.y + 2, 1, 1, 2); placeProp(S, A, 'longtable', 0, f0.x - 2, f0.y + 2, 2, 1, 2); } }
+  // the band climbs its stage and plays (lifted onto the boards once there)
+  return {poles}; }
+/* the guilds that came: their people in the crowd, each guild's first with its tag over it */
+function guildsIn(S, A, x, y, R){ const out = [], tagged = new Set(); for (const w of S.c.walkers.values()){ if (!w.rival || w.cast || w.away) continue; S.take(A, w); out.push(w);
+  if (!tagged.has(w.rival)){ tagged.add(w.rival); w.nameTag = true; w.tag = w.rival; w.tagCol = w.banner && w.banner[1] || '#f2dca0'; }
+  const a = Math.random()*Math.PI*2, p = S.near(x + Math.cos(a)*R*.6, y + Math.sin(a)*R*.5, 3, true); if (p) S.go(w, p[0], p[1], 1.1); } return out; }
+CROWD.fair = (S, A, g, x, y) => { A.focus = [x, y]; A.centre = [x, y];
+  dressSquare(S, A, g, x, y, {R: 8, poles: 6, stalls: 5});
+  A.guests = guildsIn(S, A, x, y, 8); A.onEnd = () => { for (const w of A.guests){ w.nameTag = false; w.tag = null; } };
+  // the herald with his bell, by the stage
+  A.hd = S.spawn(A, 'tf_man_c', S.entry(x, y, 'shop'), {extra: true}); A.hd.exit = A.hd.x != null ? [A.hd.x, A.hd.y] : S.c.L.gate.slice(); A.hd.hold = holdBell; const hp = S.near(x - 2, y + 2, 3, true) || [x, y]; S.go(A.hd, hp[0], hp[1], 1.3);
+  // the maypole in the middle and its dancers, the townsfolk round about
+  A.may = []; for (let i = 0; i < 6; i++){ const w = S.spawn(A, i % 2 ? pick(['tf_woman_a', 'tf_woman_b', 'tf_woman_c']) : pick(['tf_man_a', 'tf_man_b', 'tf_farmer']), S.entry(x, y), {extra: true}); w.exit = w.x != null ? [w.x, w.y] : S.c.L.gate.slice(); A.may.push(w); S.go(w, x + Math.cos(i)*1.8, y + Math.sin(i)*1.5, 1.6); }
+  A.draws.push(maypoleDraw(x + .02, y + .02, A.may));
+  // the butts, and the wrestling ring with its corner posts and ropes
+  const bp = S.clear(x + 4, y - 5, 3); A.butts = []; if (bp) for (let i = 0; i < 2; i++){ const t = placeProp(S, A, 'target', 0, Math.floor(bp[0]) + 2, Math.floor(bp[1]) - 1 + i*2, 1, 1, 2); if (t) A.butts.push(t); }
+  A.archers = []; A.arrows = [];
+  const rp = S.clear(x - 4, y + 4, 3); if (rp){ const rx = Math.floor(rp[0]) - 1, ry = Math.floor(rp[1]) - 1; A.ring = {x: rx + 1.5, y: ry + 1.5}; const posts = [];
+    for (const [dx, dy] of [[0, 0], [3, 0], [3, 3], [0, 3]]){ const o = placeProp(S, A, 'ringrope', 1, rx + dx, ry + dy, 1, 1, 0); if (o) posts.push([o.x + .5, o.y + .5]); }
+    if (posts.length === 4) for (const z of [12, 18]) for (let i = 0; i < 4; i++) A.draws.push(stringDraw(posts[i], posts[(i + 1) % 4], z, 'rope', 0)); }
+  gather(S, A, 16, x, y, 4.8);
+  // the Company's heroes in town take a turn: one at the butts, one in the ring
+  A.ours = [...S.c.walkers.values()].filter(w => w.hero && w.company && !w.cast && !w.hurt && !w.away).slice(0, 2); for (const w of A.ours) S.take(A, w);
+  A.talk = [[() => A.hd, ['Oyez! The Harvest Fair is open!', 'The archery at noon! Bows to the butts!', 'Wrestling in the ring, a silver crown to the winner!', 'Pies, ale and the finest cheese!', 'Round the maypole, all who can dance!'], 1.4],
+    [() => pick(A.stalls.map(s => s.t)), TRADE.concat(['Hot pies!', 'Roast pork, roast pork!', 'Ale! Cold ale!', 'Toffee apples!']), 2], [() => pick(A.crowd), MARKET.concat(['Huzzah!', 'Look at them go!', 'Best fair in years.', 'Another pie for me!']), 2],
+    [() => pick(A.guests), ['Fine fair, this.', 'Watch my lad win the wrestling.', 'Ale for the guild!', 'Who\'s the Ironquill fellow?', 'A toast to the harvest!'], 1.2]];
+  A.score = {};
+  A.tick = dt => { const now = A.t;
+    for (const s of A.stalls) if (S.there(s.t, 1.5)) s.o.on = true;
+    for (const w of A.band) if (S.there(w, .9)){ w.lift = 7; w.facing = 1; w.anim.atk = Math.sin(now*6 + w.x) > .7 ? .1 : 0; }
+    if (A.cook && S.there(A.cook, 1)) A.cook.anim.atk = Math.sin(now*3) > .6 ? .2 : 0;
+    // the maypole: once all are there, round they go, hand to ribbon, a skip in the step
+    if (A.may.every(w => S.there(w, 2.5)) || now > 30){ A.mt = (A.mt || 0) + dt; A.may.forEach((w, i) => { if (w.cast !== A.key) return; const a = A.mt*.7*(i % 2 ? 1 : -1) + i/A.may.length*Math.PI*2, r = i % 2 ? 1.6 : 2.3, nx = x + Math.cos(a)*r, ny = y + Math.sin(a)*r*.8;
+      if (S.free(nx, ny)){ w.facing = (nx - w.x) - (ny - w.y) >= 0 ? 1 : -1; w.x = w.px = nx; w.y = w.py = ny; w.path = null; w.goal = null; w.anim.walk += dt*1.2; w.lift = Math.abs(Math.sin(A.mt*4 + i))*2; } }); }
+    // the archery: two at a time at the butts, five arrows each, the herald calls the winner
+    if (A.butts.length){ if (!A.archers.length || A.archers.every(a => (A.score[a.id] || {n: 0}).n >= 5)){
+        if (A.archers.length){ const best = A.archers.slice().sort((p, q) => A.score[q.id].h - A.score[p.id].h)[0]; S.say(A.hd, `${fName(best)} takes the archery, ${A.score[best.id].h} in the gold!`, g); for (const a of A.archers){ a.hold = a._hold2 || null; S.release(A, a); A.ours = A.ours.filter(w => w !== a); } }
+        const pool = A.ours.filter(w => !w.ringIn).concat(A.guests, A.crowd).filter(w => w && w.cast === A.key && !A.may.includes(w) && !A.band.includes(w));
+        A.archers = []; for (const w of pool){ if (A.archers.length >= 2) break; if (!A.archers.includes(w) && !w.ringIn) A.archers.push(w); }
+        A.archers.forEach((w, i) => { const b = A.butts[i % A.butts.length], p = S.near(b.x - 4, b.y + .5 + i*.6, 2, true); if (p) S.go(w, p[0], p[1], 1.4); w._hold2 = w.hold; w.hold = holdBow; A.score[w.id] = {n: 0, h: 0}; }); }
+      if ((A.shoot = (A.shoot == null ? 3 : A.shoot) - dt) <= 0){ A.shoot = 1.6 + rnd()*1.4; const a = A.archers.find(w => S.there(w, 1) && A.score[w.id].n < 5); if (a){ const i = A.archers.indexOf(a), b = A.butts[i % A.butts.length]; a.facing = (b.x - a.x) - (b.y - a.y) >= 0 ? 1 : -1; a.anim.atk = .3;
+          const hit = rnd() < (a.hero ? .7 : .5); A.score[a.id].n++; if (hit) A.score[a.id].h++; A.arrows.push({x0: a.x, y0: a.y, x1: b.x + .5 + (hit ? 0 : (rnd() - .5)*1.6), y1: b.y + .5 + (hit ? 0 : (rnd() - .5)*1.2), t: 0, hit}); if (rnd() < .4) S.say(pick(A.crowd) || A.hd, hit ? pick(['In the gold!', 'Good shot!', 'Ooh!']) : pick(['Wide!', 'Unlucky!', 'Ha! Missed!']), g); } } }
+    for (const r of A.arrows) r.t += dt*2.2; A.arrows = A.arrows.filter(r => r.t < 3);
+    // the wrestling: a bout every little while, down and up again, the winner cheered
+    if (A.ring){ if (!A.w1 || A.bout === 'done'){ if (A.w1){ for (const w of [A.w1, A.w2]){ w.ringIn = false; w.downed = false; S.release(A, w); A.ours = A.ours.filter(q => q !== w); } }
+        const pool = A.ours.filter(w => !A.archers.includes(w)).concat(A.guests, A.crowd).filter(w => w && w.cast === A.key && !A.archers.includes(w) && !A.may.includes(w) && !A.band.includes(w) && w !== A.hd);
+        A.w1 = pool.find(w => !w.downed); A.w2 = pool.find(w => w !== A.w1 && (!A.w1 || w.rival !== A.w1.rival || !w.rival)) || pool[1]; A.bout = 'in'; A.bn = 0;
+        if (A.w1 && A.w2){ A.w1.ringIn = A.w2.ringIn = true; S.go(A.w1, A.ring.x - .5, A.ring.y + .4, 1.4); S.go(A.w2, A.ring.x + .5, A.ring.y - .4, 1.4); S.say(A.hd, `In the ring: ${fName(A.w1)} and ${fName(A.w2)}!`, g); } else A.w1 = null; }
+      else if (S.there(A.w1, 1.2) && S.there(A.w2, 1.2) && (A.bt = (A.bt == null ? 2 : A.bt) - dt) <= 0){ A.bt = .6 + rnd()*.5; A.bn++;
+        if (A.bn >= 9){ const lose = rnd() < (A.w1.hero ? .35 : .5) ? A.w1 : A.w2, win = lose === A.w1 ? A.w2 : A.w1; lose.downed = true; S.say(A.hd, `${fName(win)} wins the bout!`, g); A.bout = 'rest'; A.rest = 3.5; }
+        else { const [p, q] = rnd() < .5 ? [A.w1, A.w2] : [A.w2, A.w1]; S.swing(p, q); } } }
+    if (A.bout === 'rest' && (A.rest -= dt) <= 0) A.bout = 'done';
+  };
+  // the arrows in flight
+  A.dyn = list => { for (const r of A.arrows){ const k = Math.min(1, r.t), X = r.x0 + (r.x1 - r.x0)*k, Y = r.y0 + (r.y1 - r.y0)*k, z = 18 + Math.sin(Math.PI*k)*10; list.push({x: X, y: Y, dk: .4, draw: (g2, sx, sy) => { const dx = (r.x1 - r.x0) - (r.y1 - r.y0), dy = ((r.x1 - r.x0) + (r.y1 - r.y0))*.5, L = Math.hypot(dx, dy) || 1;
+    g2.strokeStyle = '#d8c8a0'; g2.lineWidth = 1; g2.beginPath(); g2.moveTo(sx - dx/L*5, sy - z - dy/L*5); g2.lineTo(sx, sy - z); g2.stroke(); g2.fillStyle = '#c8402e'; g2.fillRect(Math.round(sx - dx/L*5), Math.round(sy - z - dy/L*5), 1, 1); }}); } };
+  A.ready = true; };
+CROWD.ball = (S, A, g, x, y) => { A.focus = [x, y]; A.centre = [x, y]; const hs = houseOf(A.q.house);
+  dressSquare(S, A, g, x, y, {R: 7, poles: 6, stalls: 0, lanterns: true, pole: ['varrow', 'ashcombe', 'morrandt'].indexOf(A.q.house) + 1, band: ['tf_bard', 'tf_noble_m', 'tf_bard']});
+  for (let i = 0; i < 2; i++) placeProp(S, A, 'longtable', 0, Math.round(x + 3), Math.round(y - 4 + i*2), 2, 1, 2);
+  A.guests = guildsIn(S, A, x, y, 6); A.onEnd = () => { for (const w of A.guests){ w.nameTag = false; w.tag = null; } };
+  A.hd = S.spawn(A, 'tf_noble_m', S.entry(x, y, 'shop'), {extra: true}); A.hd.exit = A.hd.x != null ? [A.hd.x, A.hd.y] : S.c.L.gate.slice(); A.hd.hold = holdBanner(hs.cols); const hp = S.near(x - 3, y - 3, 3, true) || [x, y]; S.go(A.hd, hp[0], hp[1], 1.2);
+  // the dancers: the guests, the Company's heroes in town, the house's people, in couples round a great ring
+  const ours = [...S.c.walkers.values()].filter(w => w.hero && w.company && !w.cast && !w.hurt && !w.away).slice(0, 2); for (const w of ours) S.take(A, w);
+  A.dance = ours.concat(A.guests.slice(0, 6)); while (A.dance.length < 10){ const w = S.spawn(A, A.dance.length % 2 ? 'tf_noble_f' : 'tf_noble_m', S.entry(x, y, 'shop'), {extra: true}); w.exit = w.x != null ? [w.x, w.y] : S.c.L.gate.slice(); A.dance.push(w); }
+  A.dance.forEach((w, i) => S.go(w, x + Math.cos(i)*2.4, y + Math.sin(i)*2, 1.4));
+  gather(S, A, 10, x, y, 4.6); for (const w of A.crowd) if (Math.random() < .4) w.hold = holdCup;
+  A.lights.push({x, y, z: 40, r: 70, c: '255,190,120', a: .45, flick: .25});
+  A.talk = [[() => A.hd, [`${hs.name} bids you welcome!`, 'A toast to the guilds of Vellmarch!', 'Take your partners for the next dance!', 'Raise your cups!'], 1.2], [() => pick(A.dance), ['Shall we?', 'You dance well, for a sword-arm.', 'Mind my toes!', 'What a night.', 'Again!'], 2],
+    [() => pick(A.crowd), ['Look at them twirl!', 'To the house!', 'Is that the Ironquill lot?', 'More wine!', 'Lovely music.'], 2]];
+  A.tick = dt => { const now = A.t;
+    for (const w of A.band) if (S.there(w, .9)){ w.lift = 7; w.facing = 1; }
+    if (A.dance.every(w => S.there(w, 2.5)) || now > 25){ A.dt2 = (A.dt2 || 0) + dt; const n = A.dance.length, pairs = Math.floor(n/2);
+      for (let p = 0; p < pairs; p++){ const a = A.dt2*.25 + p/pairs*Math.PI*2, cx = x + Math.cos(a)*2.6, cy = y + Math.sin(a)*2.1, spin = A.dt2*2.4 + p;
+        for (const [k, w] of [[0, A.dance[p*2]], [1, A.dance[p*2 + 1]]]){ if (!w || w.cast !== A.key) continue; const nx = cx + Math.cos(spin + k*Math.PI)*.42, ny = cy + Math.sin(spin + k*Math.PI)*.34; if (!S.free(nx, ny)) continue;
+          w.facing = (Math.cos(spin + k*Math.PI + 1.57)) > 0 ? 1 : -1; w.x = w.px = nx; w.y = w.py = ny; w.path = null; w.goal = null; w.anim.walk += dt; } } } };
+  A.ready = true; };
 
 /* ------------------------------------------------------------------ the town's weather and troubles */
 STAGE.ambient = {

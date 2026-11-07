@@ -75,6 +75,10 @@ export function packGear(g, it, how, from){
   stow(g, c); logIt(g, `${The(c.name)} (${c.power}), ${how === 'bought' ? 'bought' : how === 'haul' ? 'brought out of the dungeon' : 'found'} at ${where(g)}.`);
   fitPack(g); return null;
 }
+/* a piece bought by one of the Company for themselves (iq-m5-143, sim/display.js askBuy): into the pack kept for them
+   (KEEP FOR), so nobody else is fitted with it before they put it on */
+export function packKeptFor(g, it, n, how){ const c = clean(it); if (!c.uid) c.uid = 'i' + (g.nextItem++); c.got = {at: g.clock || 0, where: companySpot(g), how: how || 'bought'}; c.keepFor = n; stow(g, c);
+  logIt(g, `${n} buys ${the(c.name)} at ${where(g)}.`); return c; }
 /* where gear goes: into the pack while the Company is away, else the hall's stash (addToStash is passed in to keep the
    stash's own rule) */
 export function goods(g, it, how, intoStash){ if (companyAway(g)) return packGear(g, it, how); return intoStash(it); }

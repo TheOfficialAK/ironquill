@@ -97,7 +97,11 @@ export const PIECES = {
   'sig:wake': {k: 'crowd', svc: ['churchhouse'], dur: 10, title: 'the village wake'},
   'sig:prizering': {k: 'crowd', svc: ['prizebooth'], dur: 2, title: 'the prize ring'},
   // the Treasury's guild Games (iq-m5-045, sim/games.js): a day of the guild's own festival in the square
-  'sig:games': {k: 'crowd', dur: 9, title: 'the «G» Games'}
+  'sig:games': {k: 'crowd', dur: 9, title: 'the «G» Games'},
+  // the noble houses' gatherings in Greywater's square (sim/houses.js gathering; iq-m5-143): played by view/townstage.js as
+  // great days, not recorded (their hours are the gathering's own)
+  'gather:fair': {k: 'crowd', dur: 12, title: 'the Harvest Fair'},
+  'gather:ball': {k: 'crowd', dur: 6, title: 'the Guild Ball'}
 };
 /* the set piece a record is played as */
 export const pieceOf = q => { const P = PIECES[q.at + ':' + q.ev]; if (!P) return null; return typeof P.k === 'string' ? P.k : q.luck < 0 ? P.k.lost : P.k.won; };
