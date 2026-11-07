@@ -2364,7 +2364,7 @@ The user's points 4 and 11 of 7 Nov (`docs/points-7nov.md`, build C).
 | Rooms deeper than the end | 8% of rooms | 0% |
 | On the lair's floor, a barrier barring it more than 6 paces from its door; rooms between | 87%; 13.4 | 14%; 0.65 |
 
-Played (`live`, 32 contracts on main, 4 seeds of every grade; the machine heavily loaded, so this build's full run was not finished in time; a sample of 3 contracts at Grades II and V): the end passed before the party turned to it 32% of floors on main (lairs 33%, stairs 31%), walked back 81 paces on average when passed (main contracts about 44 minutes); this build 0% passed, no walk back (sample contracts 44 minutes). The police check's live layer plays Grades II, V and VIII and fails any pass.
+Played (`live`, 32 contracts on main, 4 seeds of every grade; the same 32 contracts on this build): the end passed before the party turned to it 32% of floors on main (lairs 33%, stairs 31%), walked back 81 paces on average when passed (contracts about 44 minutes); this build 0% of 148 floors passed (lairs 0%, stairs 0%), no walk back, 28 of 32 won, about 42 minutes a contract. The police check's live layer plays Grades II, V and VIII and fails any pass.
 
 ### Point 11: dungeon walls with more detail
 **The cause.** Every dungeon's walls were four sprites a look (`iw_`, `hw_`, `dw_<set>_`), each a block of identical bricks in a fixed bond, repeated every fourth block, with a few dots of dressing: they read as wallpaper.
