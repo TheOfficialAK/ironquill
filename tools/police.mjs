@@ -37,6 +37,8 @@
 //   (the realism and World Builder audit's leftovers, iq-m5-116: tools/police/audit116.mjs in the world layer, fire on its
 //   source, and the data layer, seasons by the month, a scene's own things, dungeon looks by kind, the Pilgrims' Way)
 //   (time away, iq-m5-072: tools/police/away.mjs in the data, static and sim layers; tools/awaycheck.cjs in the tools layer)
+//   (save compatibility, iq-m5-131: tools/police/savecompat.mjs: the corpus in the data layer, its saves loaded and played on in
+//   the sim layer, booted in the real game in the tools layer; tools/savecompat.mjs)
 //   (a Company of six, iq-m5-093: tools/police/swap.mjs in the data, sim and live layers: seats by rank, founders for good, the extra seats changed in every situation, fights with five and six)
 //   (the Company's camp, iq-m5-100: tools/police/campnight.mjs in the data, sim and live layers: the camp matches the realm, caps, replay)
 //   (people lit as a whole and the whole screen, iq-m5-113: tools/police/unitlight.mjs in the static and live layers, with PORT;
@@ -103,6 +105,7 @@ import * as TK78 from './police/talk78.mjs';
 import * as GNM from './police/guildname.mjs';      // the guild's name everywhere and its banner (iq-m5-066e)
 import * as HRM from './police/hallrooms.mjs';      // the Guild Quarter's rooms (iq-m5-073)
 import * as AWY from './police/away.mjs';      // time away's worth and no replay on return (iq-m5-072)
+import * as SVC from './police/savecompat.mjs';      // every earlier build's saves load and play on (iq-m5-131)
 import * as WR92 from './police/wear92.mjs';
 import * as SA137 from './police/skillanim137.mjs';
 import * as HB137 from './police/heroB137.mjs';      // the founders' family names, the Paladin, the light held, the sturdier people, the trophies (iq-m5-137)      // every skill its own animation (iq-m5-137, the user's point 13)
@@ -163,6 +166,7 @@ const CHECKS = [
   ['data', 'grand dungeons: widths, art, words', () => G126.data()], ['world', 'grand floors as built', () => G126.world({quick})], ['live', 'grand contracts with four and six', () => G126.live({grades: quick ? [6] : [4, 6, 8]})],
   ['live', 'the room peeked into, seen', () => F127.live({secs: quick ? 4 : 8})], ['data', 'keepers\' rumours charted', () => F127.data()], ['sim', 'the Steward\'s relic bid under Save', () => F127.relicBid({days: quick ? 40 : 70})],
   ['sim', 'squads prefer a healer seat', () => F127.squads()], ['sim', 'rivals drawn to the Company\'s dungeon', () => F127.rivals({guilds: quick ? 1 : 2, days: quick ? 45 : 90})],
+  ['data', 'the save corpus and migrations', () => SVC.data()], ['sim', 'earlier builds\' saves load and play on', () => SVC.sim({days: quick ? 2 : 4})], ['tools', 'earlier builds\' saves in the real game', () => SVC.tools()],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
   { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }
