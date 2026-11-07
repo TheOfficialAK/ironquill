@@ -2477,5 +2477,9 @@ dice, and the run fell into an old trap.
   round a corner is still a fight; one across a chasm, a shut bridge or a thin wall with no way round near by is not, loses
   the party's notice after its usual 12 seconds, and the party goes on (here: works the bridge, crosses and kills it).
   `barred` kept. The contract now wins at 2,877 seconds.
-- Sim change (results of other contracts may move where a close foe had no way round); determinism the same; old saves
-  load and play on.
+- **Also found by the same checks ("nobody left behind", on main too):** a Void-touched elite (the unlock ladder's pull
+  aura, Grade VII) dragged the mage through a wall's corner in Kingsgrave's grand floor (seed 2371): the pull only asked
+  that the spot could be reached at all. It now lands only where the hero could walk about as directly, the rule every
+  charge and leap keeps (`sim/delve.js`, through the quest api's `walk`, `run.js walkTo`).
+- Sim change (results of other contracts may move where a close foe had no way round, or a pull would have gone through
+  a wall); determinism the same; old saves load and play on.

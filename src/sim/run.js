@@ -641,7 +641,7 @@ const QA = new WeakMap();
 function qApi(run){ let A = QA.get(run); if (A) return A;
   A = Object.create(pzApi(run));
   Object.assign(A, {moveE: (e, x, y, sp, near) => moveToward(run, e, x, y, sp, {near}), trail: back => trailAt(run, leader(run) || run.heroes[0], back),
-    reach: (a, b) => gridPath(run, a, b, true), free: (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y),
+    reach: (a, b) => gridPath(run, a, b, true), walk: (e, x, y) => walkTo(run, e, x, y), free: (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y),
     spawn: (x, y, room) => { if (!run.roster) return spawnFoe(run, 'skel', x, y, room, {}); const base = run.roster.list.find(m => m.fam === 'cultist' && ROLE_SLOT.front.includes(m.role)); const f = spawnMonster(run, 'front', x, y, room, 1 + .28*run.dep, base || undefined); if (!base) f.thiefName = false; return f; },
     speed: CLASSES.knight.speed*WALK, foes: () => run.foes, gold: (n, x, y) => { run.gold += n; run.events.push({type: 'gold', x, y, n}); }, gs: run.gs});
   QA.set(run, A); return A; }
