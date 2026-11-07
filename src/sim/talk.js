@@ -861,6 +861,7 @@ const voiceOf = h => voiceFor(h);
 const at = (tbl, v) => (tbl && (tbl[v] || tbl.stoic)) || [''];
 const name = h => h ? h.name : 'friend';
 function pick(B, arr){ return arr[B.int(0, arr.length - 1)]; }
+export const TALK_FIT = 84;      // the longest line a bubble takes (the language engine's natural-talk rule, tools/police/language.mjs NATURAL.long)
 function fillT(text, s){ return text.replace(/\{(\w+)\}/g, (m, k) => s[k] != null ? s[k] : m); }
 function voiced(B, h, text){
   const v = voiceOf(h), m = h.mood || 0;
@@ -902,12 +903,14 @@ function build(run, B, topic, sub, slots, speakers){
   if (B() < .4) a = pick(B, st);
   const va = voiceOf(a), oa = at(g.open, va), ia = B.int(0, oa.length - 1);
   const s = Object.assign({a: name(a), b: name(sub)}, slots);
-  const lines = [{h: a, text: voiced(B, a, fillT(oa[ia], s))}];
+  // a great find's full name can run a line past what a bubble takes: then they call it by what it is, "the longsword" (iq-m5-156)
+  const fit = t => { const x = fillT(t, s); return x.length > TALK_FIT && s.thing && s.item !== s.thing && t.includes('{item}') ? fillT(t, Object.assign({}, s, {item: s.thing})) : x; };
+  const lines = [{h: a, text: voiced(B, a, fit(oa[ia]))}];
   const b = sub || pick(B, speakers.filter(h => h !== a)) || null;
   let ib = -1;
-  if (b && b !== a && g.reply){ const rb = at(g.reply, voiceOf(b)); ib = B.int(0, rb.length - 1); lines.push({h: b, text: voiced(B, b, fillT(rb[ib], s))}); }
+  if (b && b !== a && g.reply){ const rb = at(g.reply, voiceOf(b)); ib = B.int(0, rb.length - 1); lines.push({h: b, text: voiced(B, b, fit(rb[ib]))}); }
   const c = speakers.find(h => h !== a && h !== b);
-  if (c && g.chime && B() < .55) lines.push({h: c, text: voiced(B, c, fillT(pick(B, at(g.chime, voiceOf(c))), s))});
+  if (c && g.chime && B() < .55) lines.push({h: c, text: voiced(B, c, fit(pick(B, at(g.chime, voiceOf(c)))))});
   return {id: `g.${topic}.${va}${ia}.${ib}`, lines, topic, pair: b && b !== a ? [a, b] : null};
 }
 const bondOf = (run, a, b) => (a && b && run.bonds) ? (run.bonds[[a.name, b.name].sort().join('|')] || 0) : 0;

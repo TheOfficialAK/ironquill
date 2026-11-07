@@ -75,6 +75,7 @@ export async function world(o){
   return out;
 }
 
+export const GRAND_CAP = 20000;
 export async function live(o){
   const out = [], R = await imp('src/sim/run.js'), RL = await imp('src/sim/realm.js'), TR = await imp('src/sim/trip.js'), GU = await imp('src/sim/guild.js'), at = 'src/sim/run.js';
   const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0; let runs = 0, mins = 0;
@@ -83,11 +84,13 @@ export async function live(o){
       if (six){ opts.big = TR.bigOf(site, 6); opts.floors += opts.big >= 2 ? 1 : 0; }
       opts.party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker'], ...(six ? [['Ash', 'cleric'], ['Tam', 'rogue']] : [])].map(([name, cls]) => ({name, cls, lv: site.level}));
       const run = R.newRun(opts); let last = '', still = 0;
-      while (!run.result && run.t < 12000){ R.step(run);
+      // (the cap only bounds the check's time: a grand contract may run as long as it needs, two nights' camps and all, 4 Nov;
+      // a party standing still is caught on its own below. 12,000 s once cut off a contract still exploring its last floor, iq-m5-156)
+      while (!run.result && run.t < GRAND_CAP){ R.step(run);
         if (run.tick % 1800 === 0){ const L = run.heroes.find(h => !h.downed), p = L ? `${Math.round(L.x*2)},${Math.round(L.y*2)}` : ''; still = p === last && !run.door && !(run.busy && (run.busy.kind === 'camp' || run.busy.kind === 'night')) ? still + 1 : 0; last = p; if (still >= 3) break; }
         if (run.tick % 400 === 0) for (const l of run.log.slice(-6)) if (/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(more\s+)?(rooms|floors|halls)\s+(left|to go|remain|deep)\b|\b(rooms|floors) (left|to go)\b|\b\d+ of \d+ (rooms|floors)\b/i.test(l.text)) out.push(F('error', 'grand', `The chronicle counts rooms or floors: "${l.text}"`, at)); }
       runs++; mins += run.t/60;
-      if (!run.result) out.push(F('error', 'grand', `A grade ${gr} grand contract at ${site.name} with ${six ? 'six' : 'four'} never finished (floor ${run.floorIdx + 1}): a dead end.`, at, `goal ${run.goal && run.goal.why}, puzzles ${(run.d.puzzles || []).map(p => p.kind + '/' + p.role + '/' + p.state).join(' ')}`)); } }
+      if (!run.result) out.push(F('error', 'grand', `A grade ${gr} grand contract at ${site.name} with ${six ? 'six' : 'four'} never finished (floor ${run.floorIdx + 1}, ${still >= 3 ? 'the party standing still' : `still going at ${GRAND_CAP} s`}): a dead end.`, at, `goal ${run.goal && run.goal.why}, puzzles ${(run.d.puzzles || []).map(p => p.kind + '/' + p.role + '/' + p.state).join(' ')}`)); } }
   // quest dungeons of every kind in a grand place (the captive or escort walks the wide ways; never a dead end)
   { const QT = await imp('tools/questtest.mjs'), site = RL.SITES.find(s => s.grade === ((o && o.qgrade) || 6) && !s.dyn && TR.grandOf(s));
     if (site) for (const kind of ['lair', 'rescue', 'escort', 'relic']){ const run = QT.questRun(site, kind, 640); let n = 0; while (!run.result && run.t < 12000 && n++ < 300000) R.step(run); runs++; mins += run.t/60;

@@ -2038,6 +2038,7 @@ function pickSpot(run, h, c, tgt, foesNear){
   const healer = c.role === 'healer', range = healer ? 6.5 : c.range, pref = PREF[h.cls] || 4;
   const ranged = isRanged(h), kite = ranged ? Math.max(KITE.floor, .6 + .9*h.acumen) : .6 + .9*h.acumen;      // even a novice archer or mage keeps their distance (the user's point 23)
   const seenZ = run.zones.filter(z => noticed(run, h, z, zm(z)) && z.follow !== h.id);
+  const LN = run.scene && run.scene.line;
   const branded = run.zones.some(z => z.follow === h.id && noticed(run, h, z, 'brand'));
   const soon = foesNear.filter(f => (f.kit === 'warden' && lesson(run, h, 'slam') >= 1 && f.tm && f.tm.slam != null && f.tm.slam < 2) ||
     (f.kit === 'sentinel' && f.phase === 2 && lesson(run, h, 'stomp') >= 1 && f.tm && f.tm.stomp != null && f.tm.stomp < 2));
@@ -2045,6 +2046,7 @@ function pickSpot(run, h, c, tgt, foesNear){
   const score = (x, y) => {
     if (!passable(d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y)) return -1e9;
     let s = 0;
+    if (LN){ const a = (x - LN.sx)*LN.ux + (y - LN.sy)*LN.uy; if (a > LN.at - .3) s -= 30 + 30*(a - LN.at + .3); }      // never back off over the line the Company holds (a toll's chain, iq-m5-156)
     let dmin = 9; for (const f of threats) dmin = Math.min(dmin, Math.hypot(f.x - x, f.y - y));
     s += kite*2.2*Math.min(dmin, 4); if (dmin < 1.6) s -= 6*kite;
     if (ranged && dmin < KITE.near) s -= KITE.pen*(KITE.near - dmin);      // never within arm's length of a melee foe by choice: only when cornered
@@ -2870,6 +2872,10 @@ export function newScene(o){
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}, inFight: false, d, useSkills: true,
     explored: new Uint8Array(d.W*d.H).fill(1), visible: new Uint8Array(d.W*d.H).fill(1), trail: [], heading: [1, 0], order: []};
   run.gs = powerAt(run.level) / 720; run.ns = numScale(run.level); run.mr = rng(hashSeed(seed, 'scenemon'));
+  // a line the Company does not cross while it will not or cannot pass (a toll's chain: iq-m5-156): along the road from
+  // its start, S.line paces past the scene's middle; the branch the Company turns back on, or any fight it might lose
+  if (S.line != null && (run.scene.back || (run.scene.backLost && beats.some(b => b && b[0] === 'fight')))){ const a = d.spots.start, b = d.spots.end, m = d.spots.mid;
+    if (a && b && m){ const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0])/L, uy = (b[1] - a[1])/L; run.scene.line = {sx: a[0], sy: a[1], ux, uy, at: (m[0] - a[0])*ux + (m[1] - a[1])*uy + S.line}; } }
   // set dressing a scene brings (a cart, a fire): never on top of what is already there (iq-m5-034)
   for (const [type, at] of S.props || []){ const p = sceneSpot(run, at); for (let k = 0; k < 6; k++){ const [x, y] = around(p, k + 1), i = Math.floor(y)*d.W + Math.floor(x); if (i < 0 || i >= d.W*d.H || d.tiles[i] !== T.FLOOR || d.block[i] || d.road[i] || d.props.some(o => Math.floor(o.x) === Math.floor(x) && Math.floor(o.y) === Math.floor(y))) continue; const q = {type, x: Math.floor(x) + .5, y: Math.floor(y) + .5, solid: true}; if (type === 'campfire') q.light = 1; d.props.push(q); d.block[i] = 1; break; } }
   // the Company comes up the road
@@ -3036,23 +3042,56 @@ function beatStep(run){
    boat moored at the west landing's head, he poles them over along his rope at a walking pace and a half, and they step
    off onto the far landing; the boat stays there with him. Positions are set directly (the boat is over water no path
    crosses); S.boat is where the boat is, read by the view (view/crossart.js). true when the beat is done */
-export const FERRY = {board: 1.5, speed: .62, off: 1.6, seats: [[.62, -.34], [.62, .34], [-.12, -.34], [-.12, .34], [1.05, 0], [-.55, 0]], stern: [-1.08, .06]};
+export const FERRY = {board: 1.5, speed: .62, off: 1.6, rows: [.6, -.15, -.9], lane: .36, stern: [-1.35, 0], aside: [-.55, -.92], gap: .66, offLane: .55, offStep: 1.25, boardT: 16, offT: 12};
+/* (iq-m5-156: the Company boards and leaves in two files, one each side of the boat, each file front seat first, so nobody
+   walks through anyone already seated or still stepping aboard: a hero's seat by where they stand as the beat begins (the
+   northern half the north file, the furthest on the front row), a follower waits until the one ahead has gone a pace on,
+   and every step slides round the others (sim/bodies.js stepAround, never deeper into anyone). The ferryman stands aside
+   on the landing until they are aboard, then takes the stern; ashore the front row walks furthest, so nobody passes
+   anyone. Before, everyone walked straight to a seat at once: two heroes in one file walked through each other) */
+function ferrySeats(run, B, H){
+  const n = H.length, half = Math.ceil(n/2), byY = H.slice().sort((a, b) => (a.y - b.y) || (a.id - b.id)), seats = {};
+  [byY.slice(0, half), byY.slice(half)].forEach((L, side) => L.sort((a, b) => (b.x - a.x) || (a.id - b.id)).forEach((h, r) => {
+    seats[h.id] = {r: Math.min(r, FERRY.rows.length - 1), side, dx: FERRY.rows[Math.min(r, FERRY.rows.length - 1)], dy: (side ? 1 : -1)*FERRY.lane}; }));
+  B.seats = seats; B.files = [byY.slice(0, half).map(h => h.id), byY.slice(half).map(h => h.id)].map((f, side) => f.sort((a, b) => seats[a].r - seats[b].r));
+}
 function ferryBeat(run, S){
   const F = run.d.ferry; if (!F) return true;
   const B = S.boat || (S.boat = {x: F.a[0], y: F.a[1], ph: 'board', t: 0, f: 0}), H = standing(run), man = run.npcs[0] && run.npcs[0].alive ? run.npcs[0] : null;
-  const crew = man ? [...H, man] : H, seat = (e, i) => e === man ? [B.x + FERRY.stern[0], B.y + FERRY.stern[1]] : [B.x + FERRY.seats[i % FERRY.seats.length][0], B.y + FERRY.seats[i % FERRY.seats.length][1]];
-  const step = (e, tx, ty, v) => { const dx = tx - e.x, dy = ty - e.y, L = Math.hypot(dx, dy); if (L < .03){ e.x = tx; e.y = ty; return true; } const m = Math.min(L, v*DT); e.x += dx/L*m; e.y += dy/L*m; e.facing = dx - dy > 0 ? 1 : dx - dy < 0 ? -1 : e.facing; return false; };
+  const crew = man ? [...H, man] : H, rOf = bodyR;
+  if (!B.seats) ferrySeats(run, B, H);
+  const seatOf = e => { const s = B.seats[e.id]; return s ? s : (B.seats[e.id] = {r: FERRY.rows.length - 1, side: e.id % 2, dx: FERRY.rows[FERRY.rows.length - 1], dy: (e.id % 2 ? 1 : -1)*FERRY.lane}); };
+  // one step towards (tx, ty), slid round everyone else on the ferry; true once there
+  const step = (e, tx, ty, v) => { const dx = tx - e.x, dy = ty - e.y, L = Math.hypot(dx, dy); if (L < .03){ e.x = tx; e.y = ty; return true; }
+    const m = Math.min(L, v*DT), [mx, my] = stepAround(e, dx/L*m, dy/L*m, crew, {rOf}); e.x += mx; e.y += my;
+    if (Math.abs(mx) + Math.abs(my) > 1e-4) e.facing = mx - my > 0 ? 1 : mx - my < 0 ? -1 : e.facing; return false; };
+  // a file's follower waits for the one ahead of it to be a pace on (east, the way the files go), or settled
+  const ahead = (e, done) => { const s = B.seats[e.id]; if (!s) return true; const f = B.files[s.side], i = f.indexOf(e.id); if (i <= 0) return true;
+    const p = H.find(h => h.id === f[i - 1]); return !p || done.has(p.id) || p.x >= e.x + FERRY.gap; };
   B.t += DT; if (man) man.goal = null;
   const headA = F.a[0] - F.len/2 + .15, headB = F.b[0] + F.len/2 - .15;      // the landings' heads: everyone steps aboard and ashore over them, never through the water
-  if (B.ph === 'board'){ let all = true; crew.forEach((e, i) => { const [tx, ty] = seat(e, i), via = e.x < headA - .2; if (!step(e, via ? headA : tx, ty, FERRY.board)) all = false; });
-    if (all || B.t > 8){ B.ph = 'cross'; B.t = 0; for (const e of crew) e.facing = 1; } return false; }
+  if (B.ph === 'board'){
+    B.sat = B.sat || {}; const sat = new Set(Object.keys(B.sat).map(Number)), aside = [headA + FERRY.aside[0], B.y + FERRY.aside[1]];
+    // the ferryman out of the way first, on the landing beside the gangway; aboard to the stern once they are all seated
+    let manOk = true; if (man){ const allIn = H.every(h => sat.has(h.id));
+      if (!allIn){ if (!B.manAside){ B.manAside = step(man, aside[0], aside[1], FERRY.board); manOk = B.manAside; } else manOk = true; }
+      else { const via = man.x < headA - .4 && Math.abs(man.y - B.y) > .05; manOk = step(man, via ? headA - .35 : B.x + FERRY.stern[0], via ? B.y : B.y + FERRY.stern[1], FERRY.board); } }
+    let all = true; if (B.manAside || !man) for (const e of H){ if (sat.has(e.id)) continue; all = false; if (!ahead(e, sat)) continue;
+      const s = seatOf(e), ty = B.y + s.dy, onBoard = e.x >= headA - .4 && Math.abs(e.y - ty) < .08;
+      if (step(e, onBoard ? B.x + s.dx : headA - .35, ty, FERRY.board) && onBoard){ B.sat[e.id] = 1; e.facing = 1; } }
+    else all = false;
+    if ((all && manOk) || B.t > FERRY.boardT){ B.ph = 'cross'; B.t = 0; for (const e of crew) e.facing = 1; } return false; }
+  const seatAt = e => e === man ? [B.x + FERRY.stern[0], B.y + FERRY.stern[1]] : [B.x + seatOf(e).dx, B.y + seatOf(e).dy];
   if (B.ph === 'cross'){ const L = Math.hypot(F.b[0] - F.a[0], F.b[1] - F.a[1]) || 1; B.f = Math.min(1, B.f + FERRY.speed*DT/L); const q = B.f*B.f*(3 - 2*B.f);
     B.x = F.a[0] + (F.b[0] - F.a[0])*q; B.y = F.a[1] + (F.b[1] - F.a[1])*q; if (man) man.pole = B.f < 1;
-    crew.forEach((e, i) => { const [tx, ty] = seat(e, i); e.x = tx; e.y = ty; });
-    if (B.f >= 1){ B.ph = 'off'; B.t = 0; if (man) man.pole = false; } return false; }
-  // off onto the far landing and the bank beyond it, a pace apart; the ferryman stays with his boat
-  let all = true; H.forEach((e, i) => { const tx = run.d.spots.land[0] + .1 + Math.floor(i/2)*1.25, ty = run.d.spots.land[1] + (i % 2 ? .55 : -.55), via = e.x < headB - .05 && Math.abs(e.y - ty) > .05; if (!step(e, via ? Math.max(e.x, headB) : tx, ty, FERRY.off)) all = false; });
-  if (all || B.t > 6){ B.ph = 'moored'; for (const h of H){ h.px = h.x; h.py = h.y; } return true; } return false; }
+    for (const e of crew){ const [tx, ty] = seatAt(e); e.x = tx; e.y = ty; }
+    if (B.f >= 1){ B.ph = 'off'; B.t = 0; B.ash = {}; if (man) man.pole = false; } return false; }
+  // off onto the far landing and the bank beyond it, a pace apart, the front row furthest; the ferryman stays with his boat
+  B.ash = B.ash || {}; const ash = new Set(Object.keys(B.ash).map(Number)), rows = Math.max(1, ...H.map(h => seatOf(h).r + 1));
+  let all = true; for (const e of H){ if (ash.has(e.id)) continue; all = false; if (!ahead(e, ash)) continue;
+    const s = seatOf(e), lane = B.y + s.dy, tx = run.d.spots.land[0] + .1 + (rows - 1 - s.r)*FERRY.offStep, ty = run.d.spots.land[1] + (s.side ? 1 : -1)*FERRY.offLane, out = e.x >= headB + .3;
+    if (step(e, out ? tx : headB + .35, out ? ty : lane, FERRY.off) && out) B.ash[e.id] = 1; }
+  if (all || B.t > FERRY.offT){ B.ph = 'moored'; for (const h of H){ h.px = h.x; h.py = h.y; } return true; } return false; }
 /* a foe in a scene: fights the nearest of the Company (in a duel, only the one who stepped up), runs when it is beaten */
 function sceneFoe(run, f){
   const k = KF(f); f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
@@ -3123,12 +3162,16 @@ export function sceneStep(run){
     run.shots = run.shots.filter(s => !s.done);
     skillFx(run);
   }
-  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (sceneWalk(run, sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : 'end')) || S.leaveT > 16){ S.endT = 1; } }      // a Company that will not or cannot pass (a toll it will not pay, or the toll men's beating) turns back the way it came (iq-m5-136, the user's point 12)
+  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (S.line && !(S.back || (S.lost && S.backLost))) S.line = null; if (sceneWalk(run, sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : 'end')) || S.leaveT > 16){ S.endT = 1; } }      // a Company that will not or cannot pass (a toll it will not pay, or the toll men's beating) turns back the way it came (iq-m5-136, the user's point 12)
   for (const f of run.foes) if (f.fleeing && f.alive && S.phase !== 'fight') sceneFoe(run, f);
   run.foes = run.foes.filter(f => f.alive || !f.fled);
   npcStep(run);
+  if (S.line) holdLine(run, S.line);
   if (run.t > 170 && !S.endT){ sceneRally(run); S.endT = 1; }
 }
+/* the Company keeps to its side of the line (a toll's chain it will not or cannot pass, iq-m5-156): whoever a fight carries
+   past it (a healer backing away from the toll men, a blow's knock) steps back to it */
+function holdLine(run, L){ for (const h of run.heroes){ if (h.carried) continue; const a = (h.x - L.sx)*L.ux + (h.y - L.sy)*L.uy; if (a > L.at){ h.x -= (a - L.at)*L.ux; h.y -= (a - L.at)*L.uy; } } }
 function finishScene(run){
   const S = run.scene, hp = {}; let min = 1;
   for (const h of run.heroes){ const f = Math.round(h.hp/h.maxHp*100)/100; hp[h.name] = f; min = Math.min(min, f); }

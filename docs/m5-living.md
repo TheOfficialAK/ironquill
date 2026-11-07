@@ -2554,3 +2554,34 @@ dice, and the run fell into an old trap.
   charge and leap keeps (`sim/delve.js`, through the quest api's `walk`, `run.js walkTo`).
 - Sim change (results of other contracts may move where a close foe had no way round, or a pull would have gone through
   a wall); determinism the same; old saves load and play on.
+
+## iq-m5-156: the policing's four failures on the engine pass of 7 Nov (7 Nov, branch `work-mainfix156`, from main at iq-m5-150)
+The engine pass run on `work-gearG1` (iq-m5-151) reported five errors; each was reproduced and traced:
+- **The ferry: heroes walked through each other** (`live:bodies take up space`, road scene `ferryman`). Not a seed's luck:
+  over 40 seeds, four and six heroes and both branches, 218 of 240 crossings had two heroes inside each other for over
+  0.6 s. The `ferry` beat (iq-m5-146) set every hero straight to a seat at once, so two heroes in one file walked through
+  each other aboard (one seated at the back while the other passed to the front), and ashore the front row stopped first
+  while the row behind walked through it. Now (`sim/run.js ferryBeat`, `ferrySeats`, `FERRY`) the Company boards in two
+  files, one each side of the boat, front seat first (a hero's seat by where they stand as the beat begins), a follower
+  waits until the one ahead is a pace on, every step slides round the others (`bodies.js stepAround`, never deeper into
+  anyone), the seats are a pace apart in three rows, the ferryman stands aside on the landing until they are aboard and
+  then takes the stern, and ashore the front row walks furthest. 0 of 240 after; boarding takes 5 to 8 s (the old
+  timeout never reached).
+- **A toll not paid: a hero past the chain** (`live:a toll not paid goes round`). Over 12 seeds, four and six heroes, 8 of
+  120 such scenes had a hero past the chain: in a toll fight going badly the last healer standing backed away from the
+  toll men, the only way open being on along the road, past the chain to the far end. The toll now has a line the
+  Company holds while it will not or cannot pass (`sim/scene.js` toll `line`, `run.js newScene` `scene.line`, `holdLine`,
+  and `pickSpot` never backs off over it); it lifts when a fight is won and the Company walks on. 0 of 120 after.
+- **Two lines too long for a bubble** (`sim:language: natural talk`, in dungeons). One conversation line was too long
+  however it fell (shortened in its own voice, `sim/banter.js`); the other was a great find's line, too long only with a
+  long item name: a line that would run past what a bubble takes calls the find by what it is ("the longsword") instead
+  of its full name (`sim/talk.js build`, `TALK_FIT` 84). The lines kept private. On `work-gearG1`'s sim (the same talk
+  files) the sample read 0 long lines after, against 2 before; on main the sample had none either way.
+- **The grade 6 grand contract with six "never finished"** (`live:grand contracts with four and six`). Not a stall: on
+  main it finishes at 8,628 s; on `work-gearG1` (its weapons' pace makes fights slower) it was still exploring its last
+  floor, two nights' camps behind it, when the check's 12,000 s cap cut it off. Grand dungeons may run as long as they
+  need (4 Nov), so the cap is 20,000 s (`tools/police/grand126.mjs GRAND_CAP`); a party standing still is still caught at
+  once, and the finding now says which it was. Nothing in the game changed for it.
+- Why items 3 and 4 passed alone and failed in the long run: the long run was on `work-gearG1`, whose weapon pace
+  changes every fight; the checks themselves are seeded. Sim change in scenes only (the ferry and toll fights); talk
+  text only otherwise; determinism the same; old saves load and play on.

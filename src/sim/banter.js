@@ -32,7 +32,7 @@ export const CONVOS = [
   C('walk', 'R: Odrin, what is the actual plan if we get lost?', 'M: We will not get lost. I have a superb sense of direction.', 'C: You walked into a wardrobe at the inn.', 'M: It was an exceptionally convincing wardrobe.'),
   C('walk', 'C: Every step down here is a step we walk back up.', 'K: Every step up is one closer to supper.', 'C: You always find the bright side, eventually.'),
   C('walk', 'R: I had a dream I was a bird.', 'M: What kind?', 'R: The kind that does not go underground.'),
-  C('walk', 'M: Nobody touch anything with writing on it.', 'R: Why?', 'M: Writing in places like this is either a warning or a curse. Or a shopping list. Hard to tell.'),
+  C('walk', 'M: Nobody touch anything with writing on it.', 'R: Why?', 'M: Writing in places like this is a warning or a curse. Or a shopping list.'),
   C('walk', 'K: Stay close. This is where people get careless.', 'C: Where?', 'K: Halfway. Everyone gets careless halfway.'),
   C('walk', 'R: {C}, do you actually believe the light watches us down here?', 'C: I believe someone ought to.', 'R: That is not an answer.', 'C: It is the best kind of answer.'),
   C('walk', 'M: My grandmother explored these tunnels, you know.', 'K: Did she come back?', 'M: Twice.', 'R: How do you come back twice?', 'M: She was a very determined woman.'),
