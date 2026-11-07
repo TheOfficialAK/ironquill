@@ -638,7 +638,7 @@ function frame(now){
   }
   bgLife(mode, vdt);
   hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
-  if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if (t.it) hud.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-153)
+  if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if (t.it) hud.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158)
   if (!warming && !grew) townWarm(mode, dt, now);      // the town likely opened next, built in the background on the realm map and in the hall (iq-m5-135)
   if (warming) return;      // (the start page's last step: the game's first frame laid out unseen, so CONTINUE opens at once)
   ctx.imageSmoothingEnabled = false;

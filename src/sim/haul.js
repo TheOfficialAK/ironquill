@@ -1,4 +1,4 @@
-/* THE HAUL (iq-m5-153, the equipment spec's decision 6A): what a contract brought out, for the screen that closes it and
+/* THE HAUL (iq-m5-158, the equipment spec's decision 6A): what a contract brought out, for the screen that closes it and
    for Since you left. The fight records each piece it fits on a hero as it is found (sim/run.js obtain: run.haul; the
    summary model the same, sim/away.js), and the bagged pieces are the contract's items; once the contract is settled
    (sim/guild.js settle) each piece is looked up where it ended: worn by a hero, in the stash, the pack or the forward

@@ -272,7 +272,7 @@ function refresh(run, h){
   for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }      // scars from a Deathmark fall (one tended at a temple keeps only its upside: the Treasury's scar care, sim/town.js)
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;      // drilled at the towns' training yards (sim/people.js DRILL)
   for (const q of h.skills || []) if (q.kind === 'passive'){ st[q.k] = (st[q.k] || 0) + q.power*q.rm; if (q.also) st[q.also] = (st[q.also] || 0) + q.power*q.rm; }      // passive skills
-  h.bt = gearTraits(h.gear); addTraitStats(st, h.bt);      // the bases' pace and traits (iq-m5-153, sim/bases.js)
+  h.bt = gearTraits(h.gear); addTraitStats(st, h.bt);      // the bases' pace and traits (iq-m5-158, sim/bases.js)
   h.lvF = levelFactor(h.lv || run.level, run.level);
   h.mult = m; h.maxHp = Math.round(CLASSES[h.cls].hp * (.55 + .45*m) * (1 + st.hp) * (hasTrait(h, 'strong') ? 1.05 : 1) * h.lvF); h.hp = Math.round(h.maxHp * frac); h.power = Math.round(gearScore(h));
 }
@@ -283,12 +283,12 @@ export function heroSheetStats(h){
   const lv = h.lv || 1, c = CLASSES[h.cls], m = gearScore(h) / (powerAt(lv)*.82), ns = numScale(lv), {st} = gearStats(h);
   for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }
   const hp = c.hp * (.55 + .45*m) * (1 + (st.hp || 0)) * ((h.traits || []).includes('strong') ? 1.05 : 1);
-  const dmg = (c.dmg[0] + c.dmg[1])/2 * m * paceOf(h.gear) * (1 + (st.dmg || 0));      // (a blow by its base's pace, iq-m5-153)
+  const dmg = (c.dmg[0] + c.dmg[1])/2 * m * paceOf(h.gear) * (1 + (st.dmg || 0));      // (a blow by its base's pace, iq-m5-158)
   const out = {hp: Math.round(hp*ns), dmg: Math.round(dmg*ns), armour: Math.round(100*Math.min(.6, c.armour + (st.armour || 0)))};
   if (c.heal) out.heal = Math.round((c.heal[0] + c.heal[1])/2 * (.55 + .45*m) * (1 + (st.heal || 0)) * ns);
   return out;
 }
-/* the item card's three numbers (iq-m5-153, the equipment spec's 1A): what a hero in this gear does in a fight at their
+/* the item card's three numbers (iq-m5-158, the equipment spec's 1A): what a hero in this gear does in a fight at their
    own level, by the same formulas as refresh, the swing, hurt and the heal (reads only; no dice). dps: damage a second
    on one lesser foe with no armour (their blows, and what their blades leave: a rogue's poison, a curved dagger's bleed,
    a warlock's curse and fiend; no skills, no opening blow, no rage); tough: how much it takes to bring them down
@@ -918,7 +918,7 @@ function moveToward(run, e, tx, ty, speed, opts){
   const d = run.d;
   if (e.rooted) return false;                                  // holding just outside a marked area
   if (e.chill > 0 && e.team === 0) speed *= .7;                 // frost slows
-  if (e.hookT > run.t && e.team === 1) speed *= BT.hookK;         // hooked by a bearded axe (iq-m5-153)
+  if (e.hookT > run.t && e.team === 1) speed *= BT.hookK;         // hooked by a bearded axe (iq-m5-158)
   speed *= WX(run).move;                                          // frost underfoot
   if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= run.wx.wade; }      // wading through a flooded room
   const need = !(opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty)) && (!e.path || e.pathT <= 0) || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
@@ -1124,7 +1124,7 @@ function obtain(run, finder, it){
   if (mine && (mine.up >= pick.up*.6 || run.r() < .3)) pick = mine;
   const h = pick.h, old = h.gear[pick.sl];
   h.gear[pick.sl] = it; if (old) run.items.push(old); refresh(run, h); run.upgrades++;
-  (run.haul || (run.haul = [])).push({it, who: h.name, slot: pick.sl, old: old || null});      // THE HAUL's record (sim/haul.js, iq-m5-153): no dice, nothing read back by the fight
+  (run.haul || (run.haul = [])).push({it, who: h.name, slot: pick.sl, old: old || null});      // THE HAUL's record (sim/haul.js, iq-m5-158): no dice, nothing read back by the fight
   run.events.push({type: 'equip', id: h.id, n: pick.up, ic: it.ic, rar: it.rar, drop: it, from: finder.id});
   note(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]}); moodEvent(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', h);
   if (h !== finder) bondEvent(run, finder, h, .012);
@@ -1198,12 +1198,12 @@ function hurt(run, src, tgt, amount, kind){
   let blocked = false, crit = false;
   if (raw && tgt.team === 0 && kind === 'rot' && has(tgt, 'mantle')) dmg = Math.round(dmg*.5);
   if (!raw){
-    if (k.block && run.r() < k.block*(hero && hero.bt && hero.bt.flail ? 1 - hero.bt.flail : 1)){ dmg = Math.round(dmg*.3); blocked = true; }      // (a flail comes round the shield, iq-m5-153)
+    if (k.block && run.r() < k.block*(hero && hero.bt && hero.bt.flail ? 1 - hero.bt.flail : 1)){ dmg = Math.round(dmg*.3); blocked = true; }      // (a flail comes round the shield, iq-m5-158)
     if (hero && hero.bt && hero.bt.hunt && tgt.k && tgt.k.fam === 'beast') dmg = Math.round(dmg*(1 + hero.bt.hunt));      // a hunting bow on a grave beast
     if (tgt.team === 0 && tgt.bt){ if (tgt.bt.plate && kind === 'melee') dmg = Math.round(dmg*(1 - tgt.bt.plate)); if (tgt.bt.kite_sh && kind === 'shot') dmg = Math.round(dmg*(1 - tgt.bt.kite_sh)); }      // plate against blows, a kite shield against arrows
     // a hero's shield: a share of melee blows turned aside, and the Wall of Saint Orra turns one in five completely
     if (tgt.team === 0 && kind === 'melee' && src){ if (has(tgt, 'orra') && run.r() < .2){ dmg = 0; blocked = true; } else if (stat(tgt, 'block') && run.r() < stat(tgt, 'block')){ dmg = Math.round(dmg*.4); blocked = true; }
-      if (blocked && tgt.bt && tgt.bt.counter && src.alive && src.team === 1 && !run.countering){ run.countering = true; tgt.anim.atk = .3; hurt(run, tgt, src, (CLASSES[tgt.cls].dmg[0] + CLASSES[tgt.cls].dmg[1])/2*(tgt.mult || 1)*tgt.bt.counter, 'melee'); run.countering = false; }      // a buckler strikes back (iq-m5-153)
+      if (blocked && tgt.bt && tgt.bt.counter && src.alive && src.team === 1 && !run.countering){ run.countering = true; tgt.anim.atk = .3; hurt(run, tgt, src, (CLASSES[tgt.cls].dmg[0] + CLASSES[tgt.cls].dmg[1])/2*(tgt.mult || 1)*tgt.bt.counter, 'melee'); run.countering = false; }      // a buckler strikes back (iq-m5-158)
       if (stat(tgt, 'thorns') && dmg > 0) src.thornsDue = (src.thornsDue || 0) + dmg*stat(tgt, 'thorns'); }
     if (hero){
       const cc = (.18 + stat(hero, 'crit') + ((hero.bt || {}).keen || 0) + ((hero.bt || {}).arming || 0))*(has(hero, 'nightfang') && tgt.target && tgt.target !== hero ? 1.5 : 1) + (has(hero, 'unwritten') && (kind === 'shot' || kind === 'fire') && isCaster(hero) ? .15 : 0);
@@ -1211,7 +1211,7 @@ function hurt(run, src, tgt, amount, kind){
       const big = tgt.kit || tgt.boss;
       dmg = Math.round(dmg*(1 + stat(hero, 'dmg') + (big ? stat(hero, 'boss') + (has(hero, 'kingsbane') ? .3 : 0) + (hasTrait(hero, 'glory') ? .05 : 0) : stat(hero, 'adds')) + (tgt.stagger > 0 || tgt.reelT > run.t ? stat(hero, 'stagger') : 0) + ((hero.mood || 0) > .55 ? .03 : 0)));
     }
-    if (tgt.stagger > 0 || tgt.reelT > run.t) dmg = Math.round(dmg*1.6);      // (a lesser foe reeling from a mace, iq-m5-153)
+    if (tgt.stagger > 0 || tgt.reelT > run.t) dmg = Math.round(dmg*1.6);      // (a lesser foe reeling from a mace, iq-m5-158)
     if (tgt.kit === 'gravecaller' && run.foes.filter(q => q.alive && q.summoned === tgt.id).length >= 2) dmg = Math.round(dmg*.5);   // its servants soak the blows
     if (tgt.mode === 'bulwark' && src && src.team === 0){ dmg = Math.round(dmg*.5); if (!(src.bulT > run.t)){ src.bulT = run.t + .4; hurt(run, null, src, src.maxHp*.06, 'thorns'); } teach(run, src, 'bulwark', .5); }      // (it bites once a blow: a sweep through a crowd or a leap's shockwave counts once, iq-m5-066)
   }
@@ -1441,8 +1441,8 @@ function heroAct(run, h, foesNear){
   const branded = !BACKLINE.has(c.role) && run.zones.some(z => z.follow === h.id && noticed(run, h, z, 'brand'));      // a melee hero who knows a mark is on them steps away from friends (iq-m5-066: two in the front got caught together)
   const moved = (BACKLINE.has(c.role) || branded) && !cage ? backline(run, h, c, tgt, foesNear) : false;
   if (!moved && sideStep(run, h, c, tgt)) return true;      // the berserker fights a great foe from its flank, out of what it swings at the front (iq-m5-066)
-  const B = h.bt || {}, rg = c.range + (B.reach || 0) + (B.far || 0);      // a longsword's reach, a longbow's draw (iq-m5-153)
-  if (!moved && B.throw && sees && dd > rg && dd < 6 && run.t - (h.throwT == null ? -999 : h.throwT) > BT.throwCD && tgt.kind !== 'cage'){ h.throwT = run.t; h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); hurt(run, h, tgt, (c.dmg[0] + c.dmg[1])/2*h.mult*BT.throw, 'melee'); }      // a throwing axe at a foe out of reach (iq-m5-153)
+  const B = h.bt || {}, rg = c.range + (B.reach || 0) + (B.far || 0);      // a longsword's reach, a longbow's draw (iq-m5-158)
+  if (!moved && B.throw && sees && dd > rg && dd < 6 && run.t - (h.throwT == null ? -999 : h.throwT) > BT.throwCD && tgt.kind !== 'cage'){ h.throwT = run.t; h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); hurt(run, h, tgt, (c.dmg[0] + c.dmg[1])/2*h.mult*BT.throw, 'melee'); }      // a throwing axe at a foe out of reach (iq-m5-158)
   if (!moved && (dd > rg - .1 || !sees)){ moveToward(run, h, tgt.x, tgt.y, c.speed, {near: rg*.8}); return true; }
   if (dd > rg - .1 || !sees) return true;
   h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1;
@@ -1454,7 +1454,7 @@ function heroAct(run, h, foesNear){
       if (tgt.stagger > 0) say(run, h, 'burst'); shoot(run, h, tgt, 'fireball', roll(run, c.dmg) * h.mult * 3.2, 1.6); run.events.push({type: 'emberlance', id: h.id}); return true; }
   }
   if (h.cd <= 0){
-    const pc = B.pace || 1, kiting = B.kite && foesNear.some(f => f.alive && f.kind !== 'cage' && dist(f, h) < KITE.near + 1);      // a base's pace: quicker blows, each smaller (iq-m5-153, sim/bases.js)
+    const pc = B.pace || 1, kiting = B.kite && foesNear.some(f => f.alive && f.kind !== 'cage' && dist(f, h) < KITE.near + 1);      // a base's pace: quicker blows, each smaller (iq-m5-158, sim/bases.js)
     h.cd = c.rate * pc * (.9 + run.r()*.2) / (1 + stat(h, 'aspd') + buffV(run, h, 'aspd') + (has(h, 'endless') ? .15 : 0) + (kiting ? B.kite : 0));
     let dmg = roll(run, c.dmg) * h.mult * pc;
     if (B.behind && tgt.target && tgt.target !== h) dmg *= 1 + B.behind;      // a long knife from behind
@@ -2106,7 +2106,7 @@ function pickSpot(run, h, c, tgt, foesNear){
   const d = run.d, threats = foesNear.filter(f => f.kind !== 'cage' && !KF(f).proj && dist(f, h) < 7);
   const K = standing(run).find(q => isTank(q) && q !== h) || standing(run).find(q => isFront(q) && q !== h);
   const Cl = run.charter.edicts.includes('cleric') ? standing(run).find(q => isHealer(q) && q !== h) : null;
-  const far = (h.bt && h.bt.far) || 0, healer = c.role === 'healer', range = healer ? 6.5 : c.range + far, pref = (PREF[h.cls] || 4) + far;      // (a longbow shoots from further back, iq-m5-153)
+  const far = (h.bt && h.bt.far) || 0, healer = c.role === 'healer', range = healer ? 6.5 : c.range + far, pref = (PREF[h.cls] || 4) + far;      // (a longbow shoots from further back, iq-m5-158)
   const ranged = isRanged(h), kite = ranged ? Math.max(KITE.floor, .6 + .9*h.acumen) : .6 + .9*h.acumen;      // even a novice archer or mage keeps their distance (the user's point 23)
   const seenZ = run.zones.filter(z => noticed(run, h, z, zm(z)) && z.follow !== h.id);
   const branded = run.zones.some(z => z.follow === h.id && noticed(run, h, z, 'brand'));
@@ -3116,7 +3116,7 @@ function ferryBeat(run, S){
   B.t += DT; if (man) man.goal = null;
   const headA = F.a[0] - F.len/2 + .15, headB = F.b[0] + F.len/2 - .15;      // the landings' heads: everyone steps aboard and ashore over them, never through the water
   if (B.ph === 'board'){ let all = true; crew.forEach((e, i) => { const [tx, ty] = seat(e, i), via = e.x < headA - .2;
-      if (via && crew.slice(0, i).some((o, j) => o.x < headA + .35 && Math.abs(seat(o, j)[1] - ty) < .3 && Math.hypot(o.x - e.x, o.y - e.y) < .9)){ all = false; return; }      // one at a time over the landing's head: never two through the same spot (the bodies check, iq-m5-153)
+      if (via && crew.slice(0, i).some((o, j) => o.x < headA + .35 && Math.abs(seat(o, j)[1] - ty) < .3 && Math.hypot(o.x - e.x, o.y - e.y) < .9)){ all = false; return; }      // one at a time over the landing's head: never two through the same spot (the bodies check, iq-m5-158)
       if (!step(e, via ? headA : tx, ty, FERRY.board)) all = false; });
     if (all || B.t > 8){ B.ph = 'cross'; B.t = 0; for (const e of crew) e.facing = 1; } return false; }
   if (B.ph === 'cross'){ const L = Math.hypot(F.b[0] - F.a[0], F.b[1] - F.a[1]) || 1; B.f = Math.min(1, B.f + FERRY.speed*DT/L); const q = B.f*B.f*(3 - 2*B.f);
