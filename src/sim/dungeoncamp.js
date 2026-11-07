@@ -175,6 +175,7 @@ export function nightBegin(run, A){
   // each sleeper a bed: the standing first, the carried and the escort after (sim/questrun.js), by the order they stand in
   const who = [...st, ...run.heroes.filter(h => h.downed && !h.dead), ...(C ? [C] : [])]; N.bedOf = {};
   who.forEach((h, i) => { N.bedOf[h.id] = Math.min(i, N.beds.length - 1); });
+  N.goMax = 40 + 3*Math.max(0, ...st.map(h => Math.hypot(h.x - N.x, h.y - N.y)));      // (a camp far down a long corridor: they walk to it, never lie down where the time ran out; iq-m5-141, a contract the paladin's rework played differently found it)
   run.busy = N; run.goal = null;
   for (const h of run.heroes){ h.path = null; h.pathT = 0; if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; } }
   A.log(run.nightNo > 1 && P.dur ? 'Worn out again, the Company makes camp for the night.' : 'The Company makes camp for the night.');
@@ -196,8 +197,8 @@ export function nightStep(run, heroes, A){
     if (N.phase === 'settle'){ if (all || N.go > 30){ N.phase = 'sleep'; settle(run, N, A); } return; }
     // (some of them could not get there in time, held up far off: the camp is not made here, and they go on and camp a
     // little later rather than lie down where they stand, far from the fire; iq-m5-144)
-    if (!all && N.go > 40 && heroes.some(h => { const at = besideBed(N, bedOf(N, h)); return Math.hypot(at[0] - h.x, at[1] - h.y) > 6; })){ N.cancelled = true; run.busy = null; run.nightEnd = run.t; for (const h of run.heroes) h.anim.work = 0; A.log('They cannot all reach the spot, and press on to camp further in.'); run.events.push({type: 'camp_end'}); return; }
-    if (all || N.go > 40){ N.phase = 'pitch'; N.pt = 0; for (const h of heroes){ const b = bedOf(N, h); h.facing = ((b.cx - h.x) - (b.cy - h.y)) > 0 ? 1 : -1; } } return; }
+    if (!all && N.go > Math.max(40, N.goMax || 0) && heroes.some(h => { const at = besideBed(N, bedOf(N, h)); return Math.hypot(at[0] - h.x, at[1] - h.y) > 6; })){ N.cancelled = true; run.busy = null; run.nightEnd = run.t; for (const h of run.heroes) h.anim.work = 0; A.log('They cannot all reach the spot, and press on to camp further in.'); run.events.push({type: 'camp_end'}); return; }
+    if (all || N.go > Math.max(40, N.goMax || 0)){ N.phase = 'pitch'; N.pt = 0; for (const h of heroes){ const b = bedOf(N, h); h.facing = ((b.cx - h.x) - (b.cy - h.y)) > 0 ? 1 : -1; } } return; }
   if (N.phase === 'pitch'){ N.pt += A.DT;
     if (C && !C.downed && C.st !== 'work'){ const at = besideBed(N, bedOf(N, C)); if (Math.hypot(at[0] - C.x, at[1] - C.y) > .4) A.moveE(C, at[0], at[1], A.speed*.9, .35); }      // (the escort to its bed: questTick follows the party only while they walk)
     heroes.forEach((h, i) => { const b = bedOf(N, h), at = besideBed(N, b); if (Math.hypot(at[0] - h.x, at[1] - h.y) > .4){ A.move(h, at[0], at[1], .35, 1); return; } h.anim.work = i % 2 ? 'bandage' : 'light'; });

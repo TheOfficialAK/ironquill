@@ -107,6 +107,8 @@ import * as HRM from './police/hallrooms.mjs';      // the Guild Quarter's rooms
 import * as AWY from './police/away.mjs';      // time away's worth and no replay on return (iq-m5-072)
 import * as SVC from './police/savecompat.mjs';      // every earlier build's saves load and play on (iq-m5-131)
 import * as WR92 from './police/wear92.mjs';
+import * as SA137 from './police/skillanim137.mjs';
+import * as HB137 from './police/heroB137.mjs';      // the founders' family names, the Paladin, the light held, the sturdier people, the trophies (iq-m5-137)      // every skill its own animation (iq-m5-137, the user's point 13)
 import * as SFX98 from './police/skillfx98.mjs';      // every skill and foe move its own, its side told apart, never a white-out (iq-m5-098)      // worn gear fit to fight: light wear never holds a contract (iq-m5-092)
 import * as T86 from './police/towns86.mjs';      // the World Builder's bar for every town (iq-m5-086)
 import * as SWP from './police/swap.mjs';      // a Company of six: the founders for good, the extra seats and all that follows (iq-m5-093)
@@ -114,6 +116,7 @@ import * as PK115 from './police/peek115.mjs';      // gathering places bigger, 
 import * as CMP from './police/campnight.mjs';      // the Company's camp, watchable (iq-m5-100)
 import * as O110 from './police/others110.mjs';      // others in the dungeon the whole way (iq-m5-110)
 import * as F127 from './police/follow127.mjs';      // the faded building before a peeked room, keepers' rumours charted, the Save relic bid, squads' healers, rivals drawn (iq-m5-127)
+import * as A136 from './police/fixA136.mjs';      // the next stop held, raids that come when they say, tolls gone round, the Cult's last chapter said plainly (iq-m5-136)
 import * as UL113 from './police/unitlight.mjs';      // people lit as a whole, the whole screen (iq-m5-113)
 import * as A116 from './police/audit116.mjs';
 import * as C144 from './police/camp144.mjs';      // sleepers in every camp, the build queue, a lent hero there and back (iq-m5-144)
@@ -129,7 +132,7 @@ const CHECKS = [
   ['static', 'the rules ledger', () => RUL.ledger()], ['static', 'language: the source\'s words', () => LG.stat()], ['data', 'language: every table and tip', () => LG.tables()], ['sim', 'language: the save as read', () => LG.sim({days: quick ? 8 : 16})], ['sim', 'language: natural talk', () => LG.natural(quick ? {grades: [1, 3], secs: 900, days: 4, scenes: 4} : {})],
   ['data', 'numbers the user signed off', () => RC.signed()], ['static', 'time waits for decisions', () => RC.clock()], ['static', 'the realm map\'s crowd budget', () => RC.crowd()], ['static', 'a native app\'s feel', () => RC.feel()], ['static', 'no model identifiers', () => RC.modelIds()], ['live', 'buildings stay shut', () => RC.shut({secs: quick ? 6 : 12})],
   ['static', 'text rules', () => ST.textRules()], ['static', 'art references', () => ST.artRefs()], ['static', 'offline shell and version', () => ST.shell()], ['static', 'every file parses', () => ST.syntax()], ['static', 'handoff code map', () => ST.docs()],
-  ['data', 'events and scenes', () => DA.events()], ['data', 'tooltips', () => TI.data()], ['data', 'how and the handbook', () => HB.data()], ['static', 'tooltip keys', () => TI.keys()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'household and pack', () => HS.data()], ['data', 'gear and care', () => GC.data()], ['data', 'worn gear fit to fight', () => WR92.data()], ['data', 'skill and foe effects', () => SFX98.data()], ['data', 'the rig and scale', () => RIG.data()], ['data', 'the callings', () => CL.data()], ['data', 'places, curios, signatures', () => PC.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()], ['data', 'heroes, people and gear (iq-m5-082)', () => H82.data()],
+  ['data', 'events and scenes', () => DA.events()], ['data', 'tooltips', () => TI.data()], ['data', 'how and the handbook', () => HB.data()], ['static', 'tooltip keys', () => TI.keys()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'household and pack', () => HS.data()], ['data', 'gear and care', () => GC.data()], ['data', 'worn gear fit to fight', () => WR92.data()], ['data', 'skill and foe effects', () => SFX98.data()], ['data', 'every skill its own animation', () => SA137.data()], ['data', 'heroes and fights (iq-m5-137)', () => HB137.data()], ['data', 'the rig and scale', () => RIG.data()], ['data', 'the callings', () => CL.data()], ['data', 'places, curios, signatures', () => PC.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()], ['data', 'heroes, people and gear (iq-m5-082)', () => H82.data()],
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
   ['sim', 'ledger, couriers, camps', () => BA.sim({guilds: quick ? 2 : 4, days: quick ? 12 : 30})],
   ['sim', 'household and pack', () => HS.sim({guilds: quick ? 2 : 4, days: quick ? 14 : 30})],
@@ -168,6 +171,8 @@ const CHECKS = [
   ['data', 'grand dungeons: widths, art, words', () => G126.data()], ['world', 'grand floors as built', () => G126.world({quick})], ['live', 'grand contracts with four and six', () => G126.live({grades: quick ? [6] : [4, 6, 8]})],
   ['live', 'the room peeked into, seen', () => F127.live({secs: quick ? 4 : 8})], ['data', 'keepers\' rumours charted', () => F127.data()], ['sim', 'the Steward\'s relic bid under Save', () => F127.relicBid({days: quick ? 40 : 70})],
   ['sim', 'squads prefer a healer seat', () => F127.squads()], ['sim', 'rivals drawn to the Company\'s dungeon', () => F127.rivals({guilds: quick ? 1 : 2, days: quick ? 45 : 90})],
+  ['sim', 'the next stop holds', () => A136.nextHolds({guilds: quick ? 1 : 2, days: quick ? 5 : 8})], ['sim', 'raids come when they say', () => A136.raidsTrue({seeds: quick ? 3 : 6, days: quick ? 40 : 50})],
+  ['live', 'a toll not paid goes round', () => A136.tollRound({guilds: quick ? 2 : 3, trips: quick ? 5 : 8})], ['data', 'the Cult\'s last chapter said plainly', () => A136.cultWords()],
   ['data', 'the save corpus and migrations', () => SVC.data()], ['sim', 'earlier builds\' saves load and play on', () => SVC.sim({days: quick ? 2 : 4})], ['tools', 'earlier builds\' saves in the real game', () => SVC.tools()],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };

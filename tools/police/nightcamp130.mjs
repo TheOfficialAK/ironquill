@@ -69,7 +69,7 @@ function watch(R, D, run, out, name, o){
       if (len > K.night[1] + 3) out.push(F('error', 'nightcamp', `${name}: a night of ${len.toFixed(1)} hours.`, at));
       for (const h of run.heroes){ if (h.dead) continue; const gain = h.hp - cur.hp[h.id], cap = (h.maxHp - cur.hp[h.id])*(K.mend + K.quiet) + h.maxHp*.2 + 2;
         if (gain > cap) out.push(F('error', 'nightcamp', `${name}: ${h.name} mended ${Math.round(gain)} in a night (cap ${Math.round(cap)}).`, at));
-        const dm = (h.mood || 0) - cur.mood[h.id]; if (dm > K.mood.cap + .02) out.push(F('error', 'nightcamp', `${name}: ${h.name}'s spirits rose ${dm.toFixed(3)} in a night (cap ${K.mood.cap}).`, at)); }
+        const dm = (h.mood || 0) - cur.mood[h.id], back = Math.max(0, (o && o.rest ? o.rest(h) : 0) - cur.mood[h.id]); if (dm > K.mood.cap + .02 + back)      /* (a night's rest also brings low spirits back towards the hero's own, sim/people.js moodDrift: not the camp's lift; iq-m5-141) */ out.push(F('error', 'nightcamp', `${name}: ${h.name}'s spirits rose ${dm.toFixed(3)} in a night (cap ${K.mood.cap}).`, at)); }
       if (run.supplies.bread > cur.bread) out.push(F('error', 'nightcamp', `${name}: the bread grew overnight.`, at));
       if (run.qnpc && (run.qnpc.asleep || run.qnpc.bed)) out.push(F('error', 'nightcamp', `${name}: the escort is still abed after the camp broke.`, 'src/sim/questrun.js'));
       if (run.heroes.some(h => h.asleep)) out.push(F('error', 'nightcamp', `${name}: someone is still asleep after the camp broke.`, at));
@@ -78,12 +78,12 @@ function watch(R, D, run, out, name, o){
   return nights;
 }
 export async function live(o){
-  o = o || {}; const out = [], R = await imp('src/sim/run.js'), D = await imp(at), RL = await imp('src/sim/realm.js'), TR = await imp('src/sim/trip.js'), RO = await imp('tools/realopts.mjs'), A = await imp('src/sim/away.js');
+  o = o || {}; const PE = await imp('src/sim/people.js'), out = [], R = await imp('src/sim/run.js'), D = await imp(at), RL = await imp('src/sim/realm.js'), TR = await imp('src/sim/trip.js'), RO = await imp('tools/realopts.mjs'), A = await imp('src/sim/away.js');
   const party = (lv, six) => [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker'], ...(six ? [['Ash', 'cleric'], ['Tam', 'rogue']] : [])].map(([name, cls]) => ({name, cls, lv}));
   let runs = 0, nights = 0, happen = 0, fights = 0, model = 0, real = 0;
   const one = (site, seed, six, opt) => { const op = RO.realOpts(site, seed, 3), big = six ? TR.bigOf(site, 6) : 0;
     const run = R.newRun(Object.assign({}, op, {seed, big, floors: op.floors + (big >= 2 ? 1 : 0), party: party(site.level, six)}));
-    const N = watch(R, D, run, out, `${site.name} (${six ? 'six' : 'four'}, seed ${seed})`, opt); runs++; nights += N.length;
+    const N = watch(R, D, run, out, `${site.name} (${six ? 'six' : 'four'}, seed ${seed})`, Object.assign({rest: PE.restingMood}, opt || {})); runs++; nights += N.length;
     if (run.result && run.result.nights){ happen += run.result.nights.happen; fights += run.result.nights.fights; }
     const awakeT = run.t - N.reduce((a, c) => a + c.len*75, 0); real += N.length; model += D.nightsIn(awakeT, A.NIGHT_AWAY); return run; };
   for (const gr of o.grades || [4, 6, 7]){ const site = RL.SITES.find(s => s.grade === gr && !s.dyn && TR.grandOf(s)); if (!site) continue;

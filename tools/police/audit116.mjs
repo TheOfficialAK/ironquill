@@ -5,6 +5,7 @@
 //             brazier in places")
 import fs from 'fs';
 import zlib from 'zlib';
+import path from 'path';
 import { F, ROOT, read } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 
@@ -44,9 +45,12 @@ export async function flames(){
   // the realm map's torch posts: lit at the bracket's height (the post is 11 pixels, its bracket 8 up; the flame 9 up)
   { const src = read('src/view/realmart.js'), bad = [...src.matchAll(/put\(torchPost\(\), ([^;]*?)\); light\(([^)]*?)'torch'\)/g)].filter(m => +m[2].split(',')[2] !== 9);
     if (bad.length) out.push(F('error', 'fire on its source', `${bad.length} torch post${bad.length > 1 ? 's' : ''} on the realm map lit away from the bracket (the flame must stand at height 9).`, 'src/view/realmart.js')); }
-  // the held torch: the flame's foot on the pitch-wrapped head (view/heldlight.js: the head's top row -8, the flame from -9)
-  { const src = read('src/view/heldlight.js'), head = src.match(/P\(1, (-\d+), '#4a3424'\)/), fl = src.match(/P\(0, (-\d+), '#d84020'/);
-    if (!head || !fl || +fl[1] !== +head[1] - 1) out.push(F('error', 'fire on its source', 'The held torch\'s flame does not start on its head (view/heldlight.js drawTorch).', 'src/view/heldlight.js')); }
+  // the held torch: the flame's foot on the pitch-wrapped head (iq-m5-137: the torch redrawn; drawn on a probe, the flame's
+  // lowest row straight over the head's top row, over the head's columns)
+  { const HL = await import(path.join(ROOT, 'src/view/heldlight.js')), R = [], g = {set fillStyle(c){ this.c = c; }, fillRect(x, y, w, h){ R.push({x, y, w, h, c: this.c}); }}; HL.drawTorch(g, [40, 40], 1, 1, 0, 0);
+    const head = R.filter(r => r.c === '#3a2a22'), fl = R.filter(r => r.c === '#c8401e'), hTop = Math.min(...head.map(r => r.y)), fBot = Math.max(...fl.map(r => r.y + r.h - 1));
+    const over = fl.length && head.length && fl.some(f => head.some(h => f.x < h.x + h.w && h.x < f.x + f.w));
+    if (!head.length || !fl.length || fBot !== hTop - 1 || !over) out.push(F('error', 'fire on its source', 'The held torch\'s flame does not start on its head (view/heldlight.js drawTorch).', 'src/view/heldlight.js')); }
   out.push(F('info', 'fire on its source', `Flames on their sources: ${n} sprites with a fire's light, the wall torch, the walls-down cresset, the realm map's torch posts and the held torch.`, at));
   return out;
 }

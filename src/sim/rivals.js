@@ -55,6 +55,7 @@ export function rivalsHour(g){
     const T = q.trip;
     if (T && g.clock >= T.end){ finishTrip(g, q, T, r); q.trip = null; continue; }
     if (T || !isOnline(q, hour) || q.heroes.length < 3) continue;
+    if (((R.raids || {}).plan || {}).by === q.id) continue;      // a guild whose scouts are watching the hall stays home for its raid (iq-m5-136: its party set out on a contract and the raid was put off again and again)
     if (r() > ({raider: .5, trader: .3, builder: .25, glory: .45})[q.style]) continue;
     // pick a site for the party's level and rank, and an entrance
     const lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);
@@ -199,7 +200,7 @@ export function answerRequest(g, yes, intoStash, makeChest){
     const L = startLoan(g, {kind: 'rival', from: Q.from, guild: Q.name, col: Q.col, site: Q.site, gold: Q.gold});
     if (!L){ say(`No hero was free to lend ${Q.name}.`); return; }
     if (q) touchRival(g, q, LOAN_TUNE.favour.asked, 'request', `The «G» said yes to their request for a hero.`); }
-  else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } spend(g, Q.gold, 'purchases'); const it = makeChest(Q); intoStash(it); if (q) touchRival(g, q, 5, 'request', 'The «G» bought a chest from them.'); say(`Bought ${Q.name}'s chest: ${it.name}.`); }
+  else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } spend(g, Q.gold, 'purchases'); const it = makeChest(Q); if (it) intoStash(it); if (q) touchRival(g, q, 5, 'request', 'The «G» bought a chest from them.'); say(`Bought ${Q.name}'s chest${it ? `: ${it.name}` : ''}.`); }      // (the headless tools give no chest)
   else if (Q.kind === 'tip'){ const s = siteById(Q.site), st = R.sites[s.id]; if (st){ st.grown = Math.max(st.grown || 0, 1); } if (q) touchRival(g, q, 8, 'request', 'The «G» took their tip.'); say(`${Q.name}'s tip: ${s.name} is richer than it looks.`); }
   else if (Q.kind === 'truce'){ if (q) touchRival(g, q, Math.max(0, 25 - (q.stand || 0)), 'request', 'A truce with the «G».'); say(`A truce with ${Q.name}.`); }
 }

@@ -42,7 +42,7 @@ export async function data(){
   for (const t of WD.WALL_PIECES){ const h = WD.pieceHang(t); if (!h){ out.push(F('error', 'hall rooms', `The wall piece ${t} says nowhere it hangs.`, 'src/view/walldeco.js')); continue; }
     if ((HR.SPAN[t] || 1) !== WD.pieceSpan(t)) out.push(F('error', 'hall rooms', `The wall piece ${t} is ${WD.pieceSpan(t)} cells long but hung as ${HR.SPAN[t] || 1}.`, 'src/view/hallrooms.js SPAN'));
     const R = RU.WALL_SCALE && RU.WALL_SCALE[t]; if (!R){ out.push(F('error', 'hall rooms', `The wall piece ${t} has no scale rule.`, 'src/world/rules.js WALL_SCALE')); continue; }
-    const top = (WD.WALL_PX - h[0])/RU.PERSON, bot = (WD.WALL_PX - h[1])/RU.PERSON, tall = (h[1] - h[0])/RU.PERSON;
+    const PW = RU.PERSON*(RU.WORLD_K || 1), top = (WD.WALL_PX - h[0])/PW, bot = (WD.WALL_PX - h[1])/PW, tall = (h[1] - h[0])/PW;      // (the wall kept its size: measured in the old person, iq-m5-137)
     if (h[0] < 0 || h[1] > WD.WALL_PX || h[1] <= h[0]) out.push(F('error', 'hall rooms', `The wall piece ${t} hangs off its wall (${h.join(' to ')} of ${WD.WALL_PX}).`, 'src/view/walldeco.js'));
     if (tall < R.h[0] - 1e-6 || tall > R.h[1] + 1e-6) out.push(F('error', 'hall rooms', `The wall piece ${t} is ${tall.toFixed(2)} people tall (want ${R.h.join(' to ')}).`, 'src/view/walldeco.js'));
     if (R.top && (top < R.top[0] - 1e-6 || top > R.top[1] + 1e-6)) out.push(F('error', 'hall rooms', `The wall piece ${t}'s top is ${top.toFixed(2)} people up (want ${R.top.join(' to ')}).`, 'src/view/walldeco.js'));

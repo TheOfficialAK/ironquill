@@ -7,7 +7,7 @@
    fighting role (the AI's: tank, bruiser, skirmisher, ranged, caster, healer, support), what it shoots, its heal */
 export const CLASSES = {
   knight:    {sprite: 'knight', hp: 560, dmg: [34, 48], range: 1.15, rate: 1.0, speed: 1.9, armour: .30, role: 'tank'},
-  paladin:   {sprite: 'knight', hp: 580, dmg: [31, 43], range: 1.15, rate: 1.05, speed: 1.85, armour: .3, role: 'tank', heal: [84, 108], healRate: 2.2, selfHeal: true},
+  paladin:   {sprite: 'knight', hp: 580, dmg: [36, 50], range: 1.15, rate: 1.05, speed: 1.85, armour: .3, role: 'tank', heal: [84, 108], healRate: 2.2, selfHeal: true},      // iq-m5-137: a holy warrior (a blow from 31-43 before); his prayers as strong as before when no cleric is there, held back when one is (sim/run.js CLASS_TUNE.aura.priest)
   berserker: {sprite: 'knight', hp: 580, dmg: [44, 62], range: 1.2, rate: 1.0, speed: 2.15, armour: .2, role: 'bruiser'},
   ranger:    {sprite: 'ranger', hp: 360, dmg: [26, 38], range: 6.0, rate: 1.05, speed: 2.0, armour: .10, role: 'ranged', proj: 'arrow'},
   rogue:     {sprite: 'ranger', hp: 450, dmg: [32, 46], range: 1.1, rate: .8, speed: 2.25, armour: .14, role: 'skirmisher', dodge: .2},
@@ -24,7 +24,7 @@ export const OLD_FOUR = ['knight', 'ranger', 'mage', 'cleric'];
 /* what each calling is, in plain words (tips, the handbook, the hero page) */
 export const CLASS_INFO = {
   knight:    {name: 'Knight', col: '170,186,214', part: 'the front', what: 'Heavy armour and a shield: holds the front, draws the foes onto himself and shield-bashes a boss\'s spell short.'},
-  paladin:   {name: 'Paladin', col: '255,222,140', part: 'the front and healing', what: 'Plate, shield and holy light: holds the front, heals the party and himself, and his aura softens every blow on those near him. Every blow he lands sends golden light to the most hurt ally near him. Fills both seats a party needs.'},
+  paladin:   {name: 'Paladin', col: '255,222,140', part: 'the front and healing', what: 'A holy warrior in plate: holds the front and hits hard with smites, a charge and a hammer of judgement on the mightiest foe. His aura softens blows on those near him, and he heals when no cleric is there. Fills both seats.'},
   berserker: {name: 'Berserker', col: '214,64,48', part: 'the front', what: 'Light armour and great axes: leaps on a foe from a distance and lands with a shockwave, cleaves, and grows angrier with every wound. A tenth of every blow she lands heals her; she never heals anyone else.'},
   ranger:    {name: 'Ranger', col: '122,192,112', part: 'range and scouting', what: 'A bow at range: keeps her distance, pins a boss\'s spell short, spots traps and lights the torches.'},
   rogue:     {name: 'Rogue', col: '150,150,170', part: 'scouting and the kill', what: 'Daggers in the dark: slips behind a foe to backstab, poisons blades, steals a little life with a blow from behind or a critical one, and finds and disarms traps best of all.'},

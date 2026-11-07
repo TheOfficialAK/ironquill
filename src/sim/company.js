@@ -10,7 +10,7 @@ import { isFront, isHealer, lacking, fills, seatScore } from './classes.js';
 import { arcVisit } from './arcs.js';
 import { FOUNDERS, SETTLE } from './people.js';
 import { injured, postBound } from './hall.js';
-import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, siteLevel, rankIndex } from './realm.js';
+import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex } from './realm.js';
 import { arcSites } from './arcs.js';
 import { qdReadyWithCompany as qdWithCompanyReady } from './questdungeons.js';
 import { questSites } from './life.js';
@@ -304,7 +304,7 @@ function smithNext(g, place){
   const pick = D => ({place: D.place, why: D.why, smith: D, purpose: {k: 'smith'}});
   if (T.smithGo && T.smithGo.from === place && T.smithGo.at === T.campAt) return pick(T.smithGo);
   const names = (T.party || []).filter(n => g.heroes[n]); if (!names.length || !wornEnough(g, names, g.clock)) return null;      // (cheap first)
-  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length), s = questSite(g, lv) || campWork(g, lv) || pickContract(g, lv, null, placePt(place), T.readyAt);
+  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length), s = questSite(g, lv) || campWork(g, lv) || pickContract(g, lv, null, placePt(place), pickSalt(T));
   const D = smithDetour(g, place, names, s ? s.id : null, {until: T.readyAt, rest: REST_H[(g.charter || {}).care || 'Balanced']*(1 - relicPower(g, 'rest'))});
   return D ? pick(D) : null;
 }
@@ -339,7 +339,7 @@ export function stewardPreview(g){
   const q = questSite(g, lv);
   if (q) return {place: q.id, name: q.name, why: 'an open quest needs it cleared'};
   const cw = campWork(g, lv); if (cw) return {place: cw.id, name: cw.name, why: 'work near the forward camp'};
-  const s = pickContract(g, lv, null, placePt(from), T && T.phase === 'home' ? T.readyAt : null); if (!s) return null;
+  const s = pickContract(g, lv, null, placePt(from), pickSalt(T)); if (!s) return null;
   const st = R.sites[s.id] || {}, urgent = g.town && g.town.urgent && g.town.urgent.site === s.id;
   return {place: s.id, name: s.name, why: urgent ? 'the urgent notice on the guild board' : !st.clears ? `a first clear near the party's level (site level ${siteLevel(g, s)})` : `a good fit for the party's level (site level ${siteLevel(g, s)})`};
 }
