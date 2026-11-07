@@ -100,7 +100,7 @@ M('wall', 'bridgewall'); set('bridgewall', {aff: ['bridge', 'river']});
 // piles (look 1: its rope post on the other side, so both posts stand upstream once the far one is turned), a washed-out
 // bridge's stub at each bank, and the ferry boat itself (drawn where the 'ferry' beat has it, view/crossart.js)
 M('nature', 'reeds'); set('reeds', {aff: ['water', 'fen'], wet: true, b: 'soft'});      // (the bank's reeds in 3D, drawn for f_reeds outdoors)
-M('set', 'landing bridgestub'); set('landing', {aff: ['ferry', 'river'], foot: [2, 2]}); set('bridgestub', {aff: ['bridge', 'river'], foot: [2, 2]});
+M('set', 'landing bridgestub', {b: 'walk', bank: true}); set('landing', {aff: ['ferry', 'river'], foot: [2, 2]}); set('bridgestub', {aff: ['bridge', 'river'], foot: [2, 2]});      // (bank: half on the bank, half out over the water; walked onto, never in the way)
 M('vehicle', 'ferryboat'); set('ferryboat', {aff: ['ferry', 'water'], foot: [3, 2], afloat: true}); set('skiff', {afloat: true}); set('hull', {afloat: true});
 M('street', 'bellframe hiderack'); set('bellframe', {aff: ['bellfoundry']}); set('hiderack', {aff: ['tannery']});
 // (iq-m5-049b: each district building made unmistakable: the glassworks' cone kiln, the bellfoundry's casting pit and

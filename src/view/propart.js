@@ -673,11 +673,16 @@ export const MODELS = {
     return {w: 2, h: 1, solids: turn(s, v >= 4), gate: true, dims: {clear: 33}}; },
   // the churchyard: a headstone (rounded or square), a cross, a tomb chest, a mound
   grave: (v) => { const s = [], k = v % 6, m = k === 4 ? 'dark' : 'stone';
-    if (k !== 3) s.push(ell(.5, .58, 0, .22, .36, 2.6, 'turf', {noShadow: true}));
+    // (iq-m5-146: the mound a soft hump of the grass, never an outlined green oval laid on it; the chest tomb panelled,
+    // moulded and lichened, never a plain pale cube)
+    if (k !== 3) s.push(ell(.5, .58, 0, .22, .36, 3.2, 'grass', {noLine: true}), ell(.46, .52, 2.4, .1, .16, 1, 'turf', {noLine: true, noShadow: true}));
     if (k === 0 || k === 4) s.push(box(.3, .2, 0, .7, .3, 12, m), rod([.3, .25, 12], [.7, .25, 12], 3.6, m));
     else if (k === 1) s.push(box(.32, .18, 0, .68, .3, 14, m));
     else if (k === 2) s.push(box(.45, .2, 0, .55, .3, 18, m), box(.32, .2, 11, .68, .3, 14, m));
-    else if (k === 3) s.push(box(.18, .2, 0, .82, .8, 8, 'pale'), box(.14, .16, 8, .86, .84, 10.5, 'stone'));
+    else if (k === 3){ s.push(box(.14, .16, 0, .86, .84, 1.6, 'rstone2'), box(.2, .22, 1.6, .8, .78, 8, 'pale'), box(.14, .16, 8, .86, .84, 10.5, 'stone'), box(.17, .19, 10.5, .83, .81, 11.3, 'stone', {noLine: true}));
+      for (const [x0, x1] of [[.27, .47], [.53, .73]]) s.push(box(x0, .77, 3, x1, .79, 6.6, 'rstone3', {noLine: true}));      // the side's sunk panels
+      s.push(box(.47, .3, 11.3, .53, .7, 12, 'pale', {noLine: true}), box(.36, .44, 11.3, .64, .5, 12, 'pale', {noLine: true}));      // a cross cut on the lid
+      for (const [x, y, z] of [[.24, .8, 4], [.8, .5, 6], [.62, .25, 9]]) s.push(ell(x, y, z, .07, .05, 1.2, 'moss', {noLine: true, noShadow: true})); }
     else s.push(box(.36, .2, 0, .64, .28, 9, 'dark'), ell(.5, .6, 0, .2, .3, 3.5, 'earth'));
     return {w: 1, h: 1, solids: s}; },
   yew: (v) => ({w: 1, h: 1, solids: [cyl(.5, .5, .1, 0, 8, 'oak'), ell(.5, .5, 18, .42, .42, 14, 'yew'), ell(.5, .5, 30, .3, .3, 10, 'yew'), ell(.5, .5, 39, .16, .16, 6, 'yew')]}),

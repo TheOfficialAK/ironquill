@@ -302,7 +302,8 @@ function sceneView(){
   // country), played while the Company stays in a place: from the realm map or that town you are brought to it
   const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
   const o = N.e.scene.o; hud.scenePlace = N.place || null;
-  if (!sceneRun || sceneRun.seed !== (o.seed >>> 0)){ sceneRun = newScene(o); sceneWV.cam = null; sceneWV.dead = new Map();
+  const sceneKey = (o.seed >>> 0) + '|' + o.id + '|' + (o.map || '') + '|' + (o.land ? o.land.terrain + '/' + o.land.region : '');      // (two test scenes may share a seed: iq-m5-146)
+  if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = newScene(o); sceneRun.key = sceneKey; sceneWV.cam = null; sceneWV.dead = new Map();
     if (sceneSeen !== o.seed){ sceneSeen = o.seed; const m = hud.modal, inTown = N.place && m && m.k === 'town' && (m.place || 'town') === N.place && !m.prev;
       if (m && ((m.k === 'realm' && !m.prev) || inTown)){ hud.sceneBack = inTown ? {k: 'town', place: N.place} : {k: 'realm'}; hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
   const want = Math.floor(N.at / DT);

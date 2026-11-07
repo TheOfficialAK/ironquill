@@ -164,7 +164,16 @@ function info(d){
   if (d.snow){ snowF = new Float32Array(N); trodF = new Float32Array(N); for (let i = 0; i < N; i++){ snowF[i] = d.snow[i] === 3 ? .52 : d.snow[i] ? 1 : 0; trodF[i] = d.snow[i] === 2 ? 1 : 0; }      // (3: paving, only dusted)
     const tmp = new Float32Array(N); for (const F of [snowF, trodF]) for (let pass = 0; pass < 2; pass++){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let a = 0, n = 0; for (let dx = -1; dx <= 1; dx++){ const xx = x + dx; if (xx < 0 || xx >= W) continue; a += F[y*W + xx]; n++; } tmp[y*W + x] = a/n; }
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let a = 0, n = 0; for (let dy = -1; dy <= 1; dy++){ const yy = y + dy; if (yy < 0 || yy >= H) continue; a += tmp[yy*W + x]; n++; } F[y*W + x] = a/n; } } }
-  I = {d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, ashF, snowF, trodF, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
+  // a road scene's pools and shores (a fen's pools, a camp's lake or sea; not a river, which has its own course): a signed
+  // distance from the water's edge at each cell, so their banks get the same relief as a river's (iq-m5-146)
+  let wdist = null;
+  if (d.kind === 'scene' && !d.stream){ let any = false; for (let i = 0; i < N; i++) if (tiles[i] === TILE.WATER){ any = true; break; }
+    if (any){ const dl = new Float32Array(N), dw = new Float32Array(N); for (let i = 0; i < N; i++){ const w = tiles[i] === TILE.WATER; dl[i] = w ? 0 : 4; dw[i] = w ? 4 : 0; }
+      for (const D of [dl, dw]) for (let pass = 0; pass < 2; pass++){
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; let v = D[i]; if (!v) continue; if (x > 0) v = Math.min(v, D[i - 1] + 1); if (y > 0) v = Math.min(v, D[i - W] + 1); if (x > 0 && y > 0) v = Math.min(v, D[i - W - 1] + 1.41); if (x < W - 1 && y > 0) v = Math.min(v, D[i - W + 1] + 1.41); D[i] = v; }
+        for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--){ const i = y*W + x; let v = D[i]; if (!v) continue; if (x < W - 1) v = Math.min(v, D[i + 1] + 1); if (y < H - 1) v = Math.min(v, D[i + W] + 1); if (x < W - 1 && y < H - 1) v = Math.min(v, D[i + W + 1] + 1.41); if (x > 0 && y < H - 1) v = Math.min(v, D[i + W - 1] + 1.41); D[i] = v; } }
+      wdist = new Float32Array(N); for (let i = 0; i < N; i++) wdist[i] = tiles[i] === TILE.WATER ? -(dw[i] - .5) : dl[i] - .5; } }
+  I = {wdist, d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, ashF, snowF, trodF, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
   INFO.set(d, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -514,6 +523,10 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     let m = own, wear = 0;
     if (edge){ m = softMat(I, own, wc, wr); if (m === M_GRASS) wear = Math.min(1, WEAR*1.3); }
     let bank = 0, bankE = 0, bankS = 0;      // (iq-m5-146: the cut bank, the lip, the bank's shadow on the water)
+    if (I.wdist && (m === M_WATER || m === M_GRASS || m === M_SAND)){ const e0 = field(I, I.wdist, wc, wr); if (e0 < 1.6 && e0 > -1.6){      // a pool's or a shore's edge, by its own distance field
+      const e = e0 + (vn(wc*1.3, wr*1.3, I.seed + 161) - .5)*.5 + (vn(wc*3.1, wr*3.1, I.seed + 162) - .5)*.16;
+      if (e < 0){ m = M_WATER; bank = 1; } else { if (m === M_WATER) m = I.ground; bank = e < .2 ? 2 : 0; }
+      bankE = e; bankS = field(I, I.wdist, wc + .3, wr) - field(I, I.wdist, wc - .3, wr) + field(I, I.wdist, wc, wr + .3) - field(I, I.wdist, wc, wr - .3) < 0 ? -1 : 1; } }
     if (nearStream){ streamAt(St, wc, wr, I.seed); const a = Math.abs(STRS), fc = I.ford && wc >= 0 && wr >= 0 && wc < W && wr < H ? I.ford[Math.floor(wr)*W + Math.floor(wc)] : 0;
       let onRoad = false; if (Ln){ roadAt(Ln, wc, wr, I.seed); onRoad = Math.abs(ROADS) < ROADHW; }
       bankS = STRS < 0 ? -1 : 1; bankE = a - STRHW;

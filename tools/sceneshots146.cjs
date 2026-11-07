@@ -1,7 +1,7 @@
 // Screenshots of the road and event scenes for the World Builder's scene audit (iq-m5-146, the user's 7 Nov: "the bridge
 // is just some plank... the World Builder is not doing its job"): every scene, or the ones named, at a moment through it
 // (k: a fraction of the scene's time), in the country named (land: terrain/region), at phone size 402x874 at 3x.
-// Usage: node tools/sceneshots146.cjs <outdir> [port] [id[@frac][:terrain/region][~zoom],...] (serve the folder first)
+// Usage: node tools/sceneshots146.cjs <outdir> [port] [id[#branch][@frac][%terrain/region][~zoom],...] (serve the folder first)
 // With no list it shots every SCENES entry in the farmland and each map once in the snow, the ash, the fen and the hills.
 const { chromium } = require('playwright');
 const OUT = process.argv[2] || '/tmp/sceneshots', PORT = process.argv[3] || process.env.PORT || '19420', LIST = process.argv[4] ? process.argv[4].split(',') : null;
@@ -15,9 +15,9 @@ const OUT = process.argv[2] || '/tmp/sceneshots', PORT = process.argv[3] || proc
   let list = LIST;
   if (!list){ const ids = await p.evaluate(async () => { const S = await import('/src/sim/scene.js'); const by = {}; for (const [k, v] of Object.entries(S.SCENES)) (by[v.map] = by[v.map] || []).push(k); return {all: Object.keys(S.SCENES), first: Object.values(by).map(v => v[0])}; });
     list = ids.all.map(id => id + '@.45');
-    for (const land of ['hills/frostspine', 'ash/cinder', 'marsh/gloamfen', 'hills/vellmarch']) for (const id of ids.first) list.push(`${id}@.45:${land}`); }
-  for (const spec of list){ const m = spec.match(/^([^@:~#]+)(?:#([^@:~]+))?(?:@([\d.]+))?(?::([^~]+))?(?:~([\d.]+))?$/); if (!m) continue;
-    const [, id, br, frac, land, zoom] = m, name = (id + (br ? '-' + br : '') + (land ? '_' + land.replace('/', '-') : '') + (frac ? '_' + frac : '') + (zoom ? '_z' + zoom : '')).replace(/[:]/g, '-');
+    for (const land of ['hills/frostspine', 'ash/cinder', 'marsh/gloamfen', 'hills/vellmarch']) for (const id of ids.first) list.push(`${id}@.45%${land}`); }
+  for (const spec of list){ const m = spec.match(/^([^@~#%]+)(?:#([^@~%]+))?(?:@([\d.]+))?(?:%([^~]+))?(?:~([\d.]+))?$/); if (!m) continue;
+    const [, id, br, frac, land, zoom] = m, name = (id + (br ? '-' + br : '') + (land ? '_' + land.replace('/', '-') : '') + (frac ? '_' + frac : '') + (zoom ? '_z' + zoom : '')).replace(/[:%]/g, '-');
     try { await p.evaluate(async ([id, frac, land, zoom, br]) => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms));
         const L = land ? {terrain: land.split('/')[0], region: land.split('/')[1]} : null, SC = (await import('/src/sim/scene.js')).SCENES[id], B = SC && SC.beats || {};
         const branch = br || (B.ok || B.bad || B.any ? null : Object.keys(B)[0] || null);
