@@ -2583,7 +2583,7 @@ export class CityMap {
     // those just off the screen painted ahead, the way the camera is going first (a fast pan meets them painted)
     { const lc = this._lastCam || this.cam, vx = this.cam[0] - lc[0], vy = this.cam[1] - lc[1]; this._lastCam = this.cam.slice(); const V = this._camV || (this._camV = [0, 0]); V[0] += (vx - V[0])*.3; V[1] += (vy - V[1])*.3;
       const fx = this.cam[0] + V[0]*40, fy = this.cam[1] + V[1]*40, fast = Math.abs(V[0]) + Math.abs(V[1]) > .05; if (fast) ahead.sort((a, b) => Math.abs(a.x + a.w/2 - fx) + Math.abs(a.y + a.h/2 - fy) - Math.abs(b.x + b.w/2 - fx) - Math.abs(b.y + b.h/2 - fy));
-      if (this.warm) for (const b of ahead){ if (performance.now() - t0 > (fast ? 6 : 4)) break; if (!isPainted(b.key)) painted(b.key, b.spec); } }
+      if (this.warm) for (const b of ahead){ if (performance.now() - t0 > (fast ? 6 : 4)) break; const {key, spec} = this.lookOf(b, g, burnt, season, nowH); if (!isPainted(key)) painted(key, spec); } }      // (in the look it will be drawn in: under the plain key, in a season, every one was painted twice, iq-m5-135)
     // the carts' other ways and strides, painted ahead a few at a time so a cart turning a corner never waits on its picture
     if (this.warm && performance.now() - t0 < 3) for (const w of this.walkers.values()){ if (!w.cart || w.cartDone) continue; let all = true;
       for (let k = 0; k < 8 && all; k++) if (!cartReady(w.cartV, k >> 1, k & 1)){ cartArt(w.cartV, k >> 1, k & 1); all = false; }
