@@ -181,7 +181,14 @@ const STATES = [
     q.hud.open({k: 'ghero', name: ns[0], back: 'realm'}); q.hud.modal.pop = {k: 'slot', id: 'amulet'};`],
   ['ghero-swap', `const ns = Object.keys(q.guild.heroes); q.hud.open({k: 'ghero', name: ns[0], back: 'realm'}); q.hud.modal.pop = {k: 'slot', id: 'amulet', sub: 'swap'};`],
   ['stash-keep', `q.hud.open({k: 'stash', page: 0}); const it = q.guild.stash.find(z => z.slot === 'amulet') || q.guild.stash[0]; if (it){ q.hud.sel = it.uid; q.hud.keepMode = it.uid; }`],
-  ['care-svc', `const g = q.guild, T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'saltmere'; } q.hud.sel = null; q.hud.keepMode = null; q.hud.open({k: 'svc', place: 'saltmere', svc: 'apothecary', via: 'person'});`],
+  // iq-m5-158: the item card over the stash, its WORN NOW tab, a fine piece's card, THE HAUL and Since you left's haul
+  ['card-stash', `q.hud.sel = null; q.hud.keepMode = null; q.hud.open({k: 'stash', page: 0}); const g = q.guild, I = await import('/src/sim/items.js'), R = await import('/src/sim/rng.js'), r = R.rng(151); const w = I.makeItem(r, 20, 2, 'epi', {slot: 'weapon', kind: 'mace'}); w.uid = 'i' + (g.nextItem++); w.sockets = [{k: 'ruby', t: 1}, null]; g.stash.push(w); q.hud.tip({item: w});`],
+  ['card-worn', `if (q.hud.cardOpen) q.hud.cardOpen.tab = 'worn';`],
+  ['card-anc', `const I = await import('/src/sim/items.js'), R = await import('/src/sim/rng.js'), it = I.makeItem(R.rng(7), 20, 2, 'anc', {slot: 'weapon', kind: 'sword'}); it.temper = 2; q.hud.tip({item: it});`],
+  ['haul', `q.hud.cardOpen = null; q.hud.modal = null; q.hud.showResult = q.run.seed; q.guild.applied = q.run.seed; const n = Object.keys(q.guild.heroes)[0], S = q.guild.stash; q.run.result = {renown: 45, stats: {levels: 0}, grow: {}, won: true, floors: 3, slain: 120, gold: 2345, items: S.slice(0, 8), upgrades: 2, time: 1500, fallen: [], injured: ['Wren'],
+    haul: [{it: S[0], who: n, slot: S[0].slot, old: S[1], oldAt: 'stash', at: 'worn', now: n}, ...S.slice(2, 14).map((it, i) => ({it, at: ['stash', 'pack', 'sold', 'salvaged'][i % 4]}))]};`],
+  ['away-haul', `q.hud.showResult = null; const S = q.guild.stash; q.guild.realm.report = {hours: 6, lived: .6, days: 2, log: [{day: 2, name: 'Hollow Oak Tomb', won: true, floors: 3, gold: 831, haul: S.slice(0, 6).map((it, i) => ({it, at: ['stash', 'pack', 'sold'][i % 3]})), hauln: 14, fallen: [], grave: [], injured: []}, {day: 3, name: 'The Pale Watch', won: false, floors: 2, gold: 312, haul: [], hauln: 0, fallen: [], grave: [], injured: []}], levels: [], gold: 400, books: null, renown: 30}; q.hud.awayHaul = 0; q.hud.open({k: 'away'});`],
+  ['care-svc', `q.hud.awayHaul = null; const g = q.guild, T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'saltmere'; } q.hud.sel = null; q.hud.keepMode = null; q.hud.open({k: 'svc', place: 'saltmere', svc: 'apothecary', via: 'person'});`],
   ['duty', `q.hud.open({k: 'roster', duty: Object.keys(q.guild.heroes)[1]});`],
   ['catchup', `q.hud.open({k: 'realm'}); q.hud.catchUpTest = {left: 5400, total: 16200, real: 259200, log: []};`],
   ['realm-after', `q.hud.catchUpTest = null; q.hud.open({k: 'realm'});`],
@@ -355,7 +362,7 @@ const STATES = [
         { const tf = A.topFade || 0; if (!tf) fade.push('(the fade at the top of the screen was not drawn)'); else { for (const t of T) if (t.y < tf + 1) fade.push(`${t.str} (under the fade at the top)`); if (top < tf + 2) fade.push(`(the header starts at ${top}, inside the fade at the top, ${tf})`); } }
         // a sample of the screen's tooltips (the user, 30 Oct): the first, a middle and the last thing with a tip, each
         // opened in turn; its card must sit on screen below the top fade, with every line in full and nothing overlapping
-        const tipsBad = [], TH = TIPS_ON && !q.hud.arriving ? q.hud.hits.filter(z => z.tip) : [], pick = [...new Set([TH[0], TH[Math.floor(TH.length/2)], TH[TH.length - 1]].filter(Boolean))];
+        const tipsBad = [], TH = TIPS_ON && !q.hud.arriving ? q.hud.hits.filter(z => z.tip && !z.tip.item) : []      /* (a piece opens its card, iq-m5-158: the card has screens of its own here) */, pick = [...new Set([TH[0], TH[Math.floor(TH.length/2)], TH[TH.length - 1]].filter(Boolean))];
         for (const h of pick){ if (!q.hud.tip(h.tip, h)) continue;
           globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()};
           await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
