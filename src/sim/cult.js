@@ -75,7 +75,7 @@ export function cultAfterContract(g, site, R){
    holds gold: the Cult's daily rise is slowed by two fifths, its road raids are fewer (half again instead of twice the
    ambushes), its raids on towns a third rarer (the wardens), and the spies bring on sooner the hunt for its leader, the
    last chapter of the Ashen Cult's story (the Ash Preacher's arc opens at a threat of 35 instead of 50, sim/arcs.js;
-   iq-m5-136, the user's point 17: once worded "its last tale", which said nothing). State: R.cult.fund = {pool, paid, days, last}. */
+   iq-m5-136, the user's point 17: once worded as a "last tale", which said nothing). State: R.cult.fund = {pool, paid, days, last}. */
 export const CRUSADE = {daily: 300, rise: .6, road: 1.5, towns: .65, preacher: 35};
 export const fixFund = g => { const C = fixCult(g); if (!C.fund) C.fund = {pool: 0, paid: 0, days: 0, last: null}; return C.fund; };
 export const crusadeDaily = g => Math.max(10, Math.round(CRUSADE.daily * priceScale(g)));

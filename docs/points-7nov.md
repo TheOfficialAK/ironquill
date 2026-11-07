@@ -24,7 +24,7 @@ Builds (each: its related engines, checks, docs; no suggested-task cards):
 14. With the app filled to the bottom, a gentle fade at the top so it isn't cut hard to black, and the top bar moved down clear of the fade. **Done in iq-m5-140 (build A, built as iq-m5-136).**
 15. The player can queue builds (rooms) as well as letting the Steward choose.
 16. NPCs and other guilds' members named in the guild hall, and tappable when there is something worth seeing.
-17. "The Cult's last tale" is unclear wording (it means the Ashen Cult story's final chapter, the hunt for its leader). **Done in iq-m5-140 (build A, built as iq-m5-136).**
+17. The Cult's "last tale" is unclear wording (it means the Ashen Cult story's final chapter, the hunt for its leader). **Done in iq-m5-140 (build A, built as iq-m5-136).**
 18. A rival's raid countdown kept resetting ("any time", then "1 hour") and never happened; a missed raid should be watchable as a replay. **Done in iq-m5-140 (build A, built as iq-m5-136).**
 19. Trophies (beast heads) look flat: realistic, with depth, also in the trophy hall.
 20. Gullhaven's jetty and Reedmarsh still look poorly and unrealistically built.
