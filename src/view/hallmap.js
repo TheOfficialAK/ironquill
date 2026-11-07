@@ -585,7 +585,7 @@ export class HallMap {
         if (w.staff) text = speak(w.staff, pick(w.staff.say));
         else { const h = g.heroes[w.name]; if (!h) return; const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
-          text = freshPick(LINES[act][v] || LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name]).map(q => q.name)}) || text;      // (sim/chitchat.js, iq-m5-064)
+          text = freshPick(LINES[act][v] || LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
           const mw = moodWord(h.mood || 0); if (mw === 'Shaken' || mw === 'Uneasy') text = freshPick(SHAKEN); else if (mw === 'Inspired' && Math.random() < .4) text = freshPick(INSPIRED);
           if (w.job && w.job.below && Math.random() < .5) text = freshPick(BELOW);
           // an exchange in the hall's mood (iq-m5-078, sim/mood.js): the weather, the guild's purse, a friend away mending

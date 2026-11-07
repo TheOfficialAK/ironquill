@@ -2,6 +2,7 @@
    The party runs itself. The leader commits to a direction and explores the frontier, deciding along the way when
    it has seen enough to go down. The others walk their own line behind, stop to look at things, break off to search
    what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
+import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk that knows it (iq-m5-144)
 import { loadout, skillOf, rankMul } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { generateFloor, T, GRAND } from './dungeon.js';
@@ -452,7 +453,7 @@ const standing = run => run.heroes.filter(h => h.alive && !h.downed);
 function logLine(run, text, kind){ run.log.push({t: run.t, text, kind: kind || ''}); if (run.log.length > 80) run.log.shift(); run.events.push({type: 'log', text, kind}); }
 function bubble(run, h, text, t){ run.bubbles = run.bubbles.filter(b => b.id !== h.id); run.bubbles.push({id: h.id, text, t: t || Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055))}); }
 /* barks draw from the cosmetic stream so talk never shifts the simulation's own dice */
-function say(run, h, key){ const set = BARK[h.cls] && BARK[h.cls][key]; if (!set) return; if (run.bubbles.some(b => b.id === h.id)) return;
+function say(run, h, key){ const set = BARK[h.cls] && BARK[h.cls][key]; if (!set) return; if (run.bubbles.some(b => b.id === h.id) || h.asleep || h.sleep) return;      // (asleep: not a word, iq-m5-144)
   // (iq-m5-114: not the same shout twice running for a hero, nor one of three words or more said lately by anyone)
   const last = run.lastBark || (run.lastBark = {}), mine = last[h.id] || [], t = freshBark(run, set.length > 2 ? set.filter(x => !mine.includes(x)) : set); if (!t) return;
   last[h.id] = [...mine, t].slice(-2); bubble(run, h, voiceLine(run, h, t), 2.2); }
@@ -2190,7 +2191,7 @@ function talkStep(run, fighting){
 }
 function speak(run){
   const cur = run.talk.cur, ln = cur.lines[cur.i];
-  if (!ln.h || !ln.h.alive || ln.h.downed){ cur.t = .1; return; }
+  if (!ln.h || !ln.h.alive || ln.h.downed || ln.h.asleep){ cur.t = .1; return; }      // (asleep in a camp's bed: not a word, iq-m5-144)
   const dur = Math.min(5.5, Math.max(2.2, 1.6 + ln.text.length*.055));
   bubble(run, ln.h, ln.text, dur); cur.t = dur + .3;
   logLine(run, `${ln.h.name}: ${ln.text}`, 'talk');
@@ -2943,7 +2944,11 @@ function sceneWho(run, w){ const V = run.scene.vars, H = run.heroes.filter(h => 
   if (w === 'yield') return run.foes.find(f => f.yielded && f.alive) || null;      // a foe who gave up and knelt (iq-m5-064)
   return any; }
 const fillV = (run, s) => s.replace(/\{(\w+)\}/g, (m, k) => run.scene.vars[k] != null ? String(run.scene.vars[k]) : m);
-function sceneSay(run, e, text){ if (!e) return 0; if (Array.isArray(text)) text = text[Math.floor(run.br()*text.length)]; text = fillV(run, text); if (e.team === 0) text = voiceLine(run, e, text);
+function sceneSay(run, e, text){ if (!e) return 0; if (Array.isArray(text)) text = text[Math.floor(run.br()*text.length)]; text = fillV(run, text);
+  // at the Company's camp a sleeper only murmurs, and nobody speaks to or of a sleeper as if awake (iq-m5-144, sim/awake.js)
+  const asleep = run.camp ? run.heroes.filter(h => h.sleep).map(h => h.name) : null;
+  if (asleep && e.team === 0 && e.sleep) text = MURMURS[Math.floor(run.br()*MURMURS.length)];
+  else if (e.team === 0){ text = voiceLine(run, e, text); if (asleep && asleep.length && talkFault(text, e.name, run.heroes.filter(h => !h.sleep).map(h => h.name), asleep)){ (run.unsaid || (run.unsaid = [])).push(text); return .1; } }
   const t = Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055)); bubble(run, e, text, t);
   logLine(run, e.name ? `${e.name}: "${text}"` : `"${text}"`); return t*.75 + .35; }
 /* walk the Company (in a loose knot) toward a spot; true when they are there. Where people already stand at the spot,
