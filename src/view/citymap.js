@@ -29,8 +29,7 @@ import { makeSpec, painted, isPainted, shadeOf, tallOf } from './buildart.js';
 import { art, artSteps, artReady, cartArt, cartReady } from './propart.js';
 import { META } from '../gfx/atlas-meta.js';
 import { happenNow } from '../sim/happen.js';
-import { notable } from '../sim/display.js';
-let itemIcon = () => 'ic_sword'; if (typeof document !== 'undefined') import('./gearart.js').then(m => { itemIcon = m.itemIcon; }).catch(() => {});      // (the item icons: browser only, the layout is also built in node)
+let itemIcon = () => 'ic_sword', notable = () => []; if (typeof document !== 'undefined'){ import('./gearart.js').then(m => { itemIcon = m.itemIcon; }).catch(() => {}); import('../sim/display.js').then(m => { notable = m.notable; }).catch(() => {}); }      // (the item icons and the goods on show: browser only and late, the layout is also built in node and display.js reads the services, which read the towns)
 import { epithetHere, withEpithet } from '../sim/epithets.js';
 import { friendAt } from '../sim/friends.js';
 import { footOf, lightSpec, lightOf, as3d, inside3d, entry, faced, rotsToward, rotToward, frontOf, DIRS } from '../world/catalogue.js';
@@ -67,7 +66,7 @@ export const roundOf = P => !P || P.dyn ? null : P.kind === 'capital' ? ROUND.ca
    quarters, plots and yards the room they had) */
 /* a place grown past its kind's size (iq-m5-076b, the World Builder's standing rule: when buildings grow the place grows,
    so no place loses a work it was offered: Fenwick lost its gatehouse and craft hall to 076's roomier inn) */
-export const PLACE_SIZE = {fenwick: 84, town: 130, ashby: 93, gullhaven: 86, hrimgard: 148};      // (iq-m5-115: Greywater, Ashby, Gullhaven and Hrimgard grown round their bigger gathering places, so every work they were offered still fits; Fenwick laid out afresh at 84, the size at which its bigger inn leaves every work room: tools/police/world.mjs keep76b, growth)      // (84 to 88, iq-m5-086: room round its shrine and its own buildings, and every work kept)
+export const PLACE_SIZE = {fenwick: 86, town: 130, ashby: 96, gullhaven: 86, hrimgard: 148, millbrook: 84, coldwater: 85};      // (iq-m5-115: Greywater, Ashby, Gullhaven and Hrimgard grown round their bigger gathering places, so every work they were offered still fits; iq-m5-143: Millbrook, Coldwater, Ashby and Fenwick a little more round their bigger shops; Fenwick laid out afresh at 84, the size at which its bigger inn leaves every work room: tools/police/world.mjs keep76b, growth)      // (84 to 88, iq-m5-086: room round its shrine and its own buildings, and every work kept)
 const SIZE = {capital: 352, port: 228, mining: 212, hold: 140, stilt: 110, town: 122, village: 78, camp: 48, fair: 48};
 /* the great cities (the user, 30 Oct: "the capital or larger cities can be larger than you'd think ... being expansive is
    good and creates a sense of awe when visiting"): Highmoor a metropolis of quarters, each reading differently (the old
@@ -344,7 +343,8 @@ export function* buildCitySteps(placeId, works){
      sensible edge (growTown); only what the core truly has no room for goes out to the new quarter */
   let growth = null;
   if (works && works.length){ const razed = [], squares = () => [market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2]].concat(metro ? metro.squares.map(q => [q.rect.x + q.rect.w/2, q.rect.y + q.rect.h/2]) : []);
-    const mkApi = () => ({P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork: noWorkOf(), ground, deco, razed, yards: yardsAll, openPlace: (svc, R, name) => openPlace(svc, R, name),
+    const mkApi = () => ({P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork: noWorkOf(), ground, deco, razed, yards: yardsAll, deck: kind === 'stilt' ? R => { for (let y = R.y - 1; y < R.y + R.h + 1; y++) for (let x = R.x - 1; x < R.x + R.w + 1; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.WATER){ water(x, y); open(x, y, FK.plank, true); } } } : null,      // (iq-m5-143: a work in a town on stilts stands on a deck laid over the water)
+      openPlace: (svc, R, name) => openPlace(svc, R, name),
       core: coreOf(kind, squares(), [x0, y0, x1, y1]),
       building: (x, y, w, h, svc, o) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 0; } const b = building(x, y, w, h, svc, o);
         if (b && o && o.chapter){ b.name = 'The guild\'s chapter house'; if (b.id && rooms[b.id]) rooms[b.id].name = b.name; b.chapter = true; }
@@ -1224,9 +1224,10 @@ export function* buildCitySteps(placeId, works){
        so the town stood on one floor of boards): the water behind the house left open, the household's punt tied up in
        it, an eel trap or a creel sunk at the stilts, reeds where the boards are far enough off; by hashes only */
     const fenYard = (Y, B) => { const h = hashSeed('fy', P.id, Y.x, Y.y), cells = [];
+      if (h % 3 === 1){ fill(Y, FK.plank, true); for (let y = Y.y; y < Y.y + Y.h; y++) for (let x = Y.x; x < Y.x + Y.w; x++) if (PL.put(h % 2 ? 'netrack' : 'creels', x, y, faced(0, (h >> 2) & 1))) return; return; }      // (a third keep a work deck of boards out back: nets drying, creels stacked)
       for (let y = Y.y; y < Y.y + Y.h; y++) for (let x = Y.x; x < Y.x + Y.w; x++) cells.push([x, y]);
-      if (h % 3 !== 2) for (const [x, y] of cells){ if (PL.put('punt', x, y, faced(h % 4, (h >> 3) & 1), {water: true})) break; }
-      for (const [x, y] of cells.slice().reverse()){ if (PL.put(h % 2 ? 'eeltrap' : 'creels', x, y, h % 3, {water: true})) break; }
+      if (h % 3 === 0) for (const [x, y] of cells){ if (PL.put('punt', x, y, faced(h % 4, (h >> 3) & 1), {water: true})) break; }
+      if (h % 4 < 2) for (const [x, y] of cells.slice().reverse()){ if (PL.put(h % 2 ? 'eeltrap' : 'creels', x, y, h % 3, {water: true})) break; }
       for (const [x, y] of cells) if (hashSeed('fr', x, y) % 3 === 0) PL.put('f_reeds', x, y, 0, {water: true}); };
     // the square's near sides (south and east, between it and the eye) are kept low, so the square is seen
     // (and so is the ground between the square and the eye: band())
@@ -1383,7 +1384,7 @@ export function* buildCitySteps(placeId, works){
     yield 'yards';
     for (const c of comps()){ yield 'greens'; const big = c.n >= 24, kindL = snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : big ? (hashSeed('lf', c.x, c.y) % 3 === 0 ? 'allot' : 'orchard') : 'green';
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0; ZN[i] = 3; if (stilt) continue; open(x, y, ground, true); }
-      if (stilt){ for (const i of c.cells){ const h0 = hashSeed('st', i) % 12, x = i % W, y = (i / W) | 0; if (h0 < 4) PL.put('f_reeds', x, y, 0, {water: true}); else if (h0 === 4) PL.put('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1), {water: true}); else if (h0 === 5 && c.n >= 20 && hashSeed('st3', i) % 3 === 0) PL.put('weir', x, y, (i & 1) ? 0 : 4, {water: true}); } continue; }      // (iq-m5-143: the open water between the houses: reed beds, a punt, now and then a weir across a channel)
+      if (stilt){ for (const i of c.cells){ const h0 = hashSeed('st', i) % 12, x = i % W, y = (i / W) | 0; if (h0 < 4) PL.put('f_reeds', x, y, 0, {water: true}); else if (h0 === 4 && hashSeed('st4', i) % 2) PL.put('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1), {water: true}); else if (h0 === 5 && c.n >= 20 && (PL.wn || 0) < 6 && hashSeed('st3', i) % 3 === 0 && PL.put('weir', x, y, (i & 1) ? 0 : 4, {water: true})) PL.wn = (PL.wn || 0) + 1; } continue; }      // (iq-m5-143: the open water between the houses: reed beds, a punt, now and then a weir across a channel)
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0, h0 = hashSeed('lo', P.id, x, y) % 100;
         if (kindL === 'orchard'){ if ((x + y*2) % 3 === 0 && y % 2 === 0) obj('fruittree', x, y, h0 % 8); else if (h0 < 12) decal('d_leaves', x, y); }
         else if (kindL === 'allot'){ if (h0 < 55) decal('g_veg', x, y, h0); else if (h0 < 60) obj('shed', x, y, h0 % 8); else if (h0 < 64) put('f_bucket', x, y); }

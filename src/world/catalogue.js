@@ -99,7 +99,8 @@ M('wall', 'bridgewall'); set('bridgewall', {aff: ['bridge', 'river']});
 // the waterside (iq-m5-143, the user's point 20): a fisher's net drying on its rack, wicker creels stacked, an open boathouse
 // over a slip with its boat, a fen punt; the pick of a shop's goods on show (point 8): a plinth, a stand, a glazed case
 M('street', 'netrack creels'); M('vehicle', 'punt'); M('building', 'boatshed'); M('furniture', 'plinth showstand showcase');
-set('netrack', {aff: ['docks', 'water', 'weirs'], foot: [2, 1]}); set('creels', {aff: ['docks', 'water', 'weirs']}); set('punt', {aff: ['water', 'weirs', 'docks'], foot: [2, 1]});
+set('netrack', {aff: ['docks', 'water', 'weirs'], foot: [2, 1]}); set('creels', {aff: ['docks', 'water', 'weirs'], wet: true}); set('punt', {aff: ['water', 'weirs', 'docks'], foot: [2, 1], wet: true});
+set('skiff', {wet: true}); set('eeltrap', {wet: true});      // (a boat afloat or drawn up, a trap or a creel sunk at the stilts or stacked on the shore)
 set('boatshed', {aff: ['docks', 'water'], foot: [3, 3], solo: true}); set('plinth', {aff: ['market', 'armoury', 'forge', 'arms', 'jeweller', 'tradepost']}); set('showstand', {aff: ['market', 'armoury', 'forge', 'arms', 'smithy']}); set('showcase', {aff: ['market', 'jeweller', 'tradepost', 'armoury']});
 M('street', 'bellframe hiderack'); set('bellframe', {aff: ['bellfoundry']}); set('hiderack', {aff: ['tannery']});
 // (iq-m5-049b: each district building made unmistakable: the glassworks' cone kiln, the bellfoundry's casting pit and

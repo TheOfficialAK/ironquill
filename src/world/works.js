@@ -98,7 +98,7 @@ export function placeWork(api, w, o){
   // stood: the town sells the guild their plots (razeHomes) and the households are rehoused in the grown quarter
   // (src/world/grow.js, 30 Oct, the user: what heroes use stays by the heart of the place, the homes move out)
   const homeAt = K.use ? new Uint8Array(W*H) : null; if (homeAt) for (const b of api.bld) if (b.svc === 'home' && !b.open) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const i = at(x, y); if (i >= 0) homeAt[i] = 1; }
-  const okCell = (x, y, inSquare) => { const i = at(x, y); if (i < 0 || keepOut.has(i) || api.noWork && api.noWork[i]) return false; if (homeAt && homeAt[i]) return true; if (tiles[i] !== 1 || !sky[i] || inBld[i]) return false; if (inSquare) return true; return !street[i]; };
+  const okCell = (x, y, inSquare) => { const i = at(x, y); if (i < 0 || keepOut.has(i) || api.noWork && api.noWork[i]) return false; if (homeAt && homeAt[i]) return true; if ((tiles[i] !== 1 && !(api.deck && tiles[i] === 2)) || !sky[i] || inBld[i]) return false; if (inSquare) return true; return !street[i]; };      // (a town on stilts builds over the open water on a new deck, api.deck: iq-m5-143)
   const anyBld = new Uint8Array(W*H); for (const b of api.bld) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const i = at(x, y); if (i >= 0) anyBld[i] = 1; }      // (an open shrine counts too: a chapel may rise on it)
   const openG = new Uint8Array(W*H); for (const b of api.bld) if (b.open && b.svc !== 'shrine') for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ const i = at(x, y); if (i >= 0) openG[i] = 1; }      // (open ground, a churchyard's edge: a one-cell strip of it is still a slot)
   const bAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && (inBld[i] || anyBld[i]); }, gapAt = (x, y) => { const i = at(x, y); return i >= 0 && x >= 0 && x < W && tiles[i] === 1 && !inBld[i] && !(anyBld[i] && !openG[i]); };
@@ -186,7 +186,7 @@ function tidyNeighbours(api, R){ const PL = api.PL, list = neighbourYard({objs: 
     let ok = false; for (const [x, y] of cand){ if (PL.put(type, x, y, v, obj ? {} : undefined)){ ok = true; break; } }
     if (ok) moved++; else cleared++; }
   return {moved, cleared}; }
-function applyWork(api, w, K, R, keepOut){ const {at, tiles} = api, m = K.use ? 0 : 1;
+function applyWork(api, w, K, R, keepOut){ const {at, tiles} = api, m = K.use ? 0 : 1; if (api.deck) api.deck(R);
   if (K.use) razeHomes(api, R);
   if (!keepOut){ keepOut = new Set(); for (const o of api.objs) if (!clearable(o.type)) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) keepOut.add(at(x, y)); for (const p of api.props) if (!clearable(p.type)) keepOut.add(at(Math.floor(p.x), Math.floor(p.y))); }
   // clear the plot of what stood there (a yard's things, a hedge, a tree)

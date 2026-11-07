@@ -42,7 +42,7 @@ import { GEAR_TIPS } from '../sim/gear.js';
 import { QUEST_TIPS } from '../sim/questkinds.js';
 import { BANNER_TIPS } from './bannerart.js';
 import { CARE_TIPS } from '../sim/care.js';
-import { DISPLAY_TIPS } from '../sim/display.js';
+import { DISPLAY_TIPS } from '../sim/displaytips.js';
 import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
 import { WEAR_TIPS } from '../sim/wear.js';

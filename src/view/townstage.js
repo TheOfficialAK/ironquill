@@ -949,7 +949,7 @@ CROWD.fair = (S, A, g, x, y) => { A.focus = [x, y]; A.centre = [x, y];
   A.ours = [...S.c.walkers.values()].filter(w => w.hero && w.company && !w.cast && !w.hurt && !w.away).slice(0, 2); for (const w of A.ours) S.take(A, w);
   A.talk = [[() => A.hd, ['Oyez! The Harvest Fair is open!', 'The archery at noon! Bows to the butts!', 'Wrestling in the ring, a silver crown to the winner!', 'Pies, ale and the finest cheese!', 'Round the maypole, all who can dance!'], 1.4],
     [() => pick(A.stalls.map(s => s.t)), TRADE.concat(['Hot pies!', 'Roast pork, roast pork!', 'Ale! Cold ale!', 'Toffee apples!']), 2], [() => pick(A.crowd), MARKET.concat(['Huzzah!', 'Look at them go!', 'Best fair in years.', 'Another pie for me!']), 2],
-    [() => pick(A.guests), ['Fine fair, this.', 'Watch my lad win the wrestling.', 'Ale for the guild!', 'Who\'s the Ironquill fellow?', 'A toast to the harvest!'], 1.2]];
+    [() => pick(A.guests), ['Fine fair, this.', 'Watch my lad win the wrestling.', 'Ale for the guild!', 'Who\'s the «G» fellow?', 'A toast to the harvest!'], 1.2]];
   A.score = {};
   A.tick = dt => { const now = A.t;
     for (const s of A.stalls) if (S.there(s.t, 1.5)) s.o.on = true;
@@ -993,7 +993,7 @@ CROWD.ball = (S, A, g, x, y) => { A.focus = [x, y]; A.centre = [x, y]; const hs 
   gather(S, A, 10, x, y, 4.6); for (const w of A.crowd) if (Math.random() < .4) w.hold = holdCup;
   A.lights.push({x, y, z: 40, r: 70, c: '255,190,120', a: .45, flick: .25});
   A.talk = [[() => A.hd, [`${hs.name} bids you welcome!`, 'A toast to the guilds of Vellmarch!', 'Take your partners for the next dance!', 'Raise your cups!'], 1.2], [() => pick(A.dance), ['Shall we?', 'You dance well, for a sword-arm.', 'Mind my toes!', 'What a night.', 'Again!'], 2],
-    [() => pick(A.crowd), ['Look at them twirl!', 'To the house!', 'Is that the Ironquill lot?', 'More wine!', 'Lovely music.'], 2]];
+    [() => pick(A.crowd), ['Look at them twirl!', 'To the house!', 'Is that the «G» lot?', 'More wine!', 'Lovely music.'], 2]];
   A.tick = dt => { const now = A.t;
     for (const w of A.band) if (S.there(w, .9)){ w.lift = 7; w.facing = 1; }
     if (A.dance.every(w => S.there(w, 2.5)) || now > 25){ A.dt2 = (A.dt2 || 0) + dt; const n = A.dance.length, pairs = Math.floor(n/2);
