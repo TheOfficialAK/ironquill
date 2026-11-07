@@ -947,7 +947,7 @@ CROWD.fair = (S, A, g, x, y) => { A.focus = [x, y]; A.centre = [x, y];
   gather(S, A, 16, x, y, 4.8);
   // the Company's heroes in town take a turn: one at the butts, one in the ring
   A.ours = [...S.c.walkers.values()].filter(w => w.hero && w.company && !w.cast && !w.hurt && !w.away).slice(0, 2); for (const w of A.ours) S.take(A, w);
-  A.talk = [[() => A.hd, ['Oyez! The Harvest Fair is open!', 'The archery at noon! Bows to the butts!', 'Wrestling in the ring, a silver crown to the winner!', 'Pies, ale and the finest cheese!', 'Round the maypole, all who can dance!'], 1.4],
+  A.talk = [[() => A.hd, ['Oyez! The Harvest Fair is open!', 'Bows to the butts! The archery is on!', 'Wrestling in the ring, a silver crown to the winner!', 'Pies, ale and the finest cheese!', 'Round the maypole, all who can dance!'], 1.4],
     [() => pick(A.stalls.map(s => s.t)), TRADE.concat(['Hot pies!', 'Roast pork, roast pork!', 'Ale! Cold ale!', 'Toffee apples!']), 2], [() => pick(A.crowd), MARKET.concat(['Huzzah!', 'Look at them go!', 'Best fair in years.', 'Another pie for me!']), 2],
     [() => pick(A.guests), ['Fine fair, this.', 'Watch my lad win the wrestling.', 'Ale for the guild!', 'Who\'s the «G» fellow?', 'A toast to the harvest!'], 1.2]];
   A.score = {};
