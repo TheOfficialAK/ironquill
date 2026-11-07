@@ -109,8 +109,8 @@ export async function live(o){
     const R0 = Math.random, P0 = performance.now.bind(performance); let fake = 1e6, sd = (o.viewSeed || 4)*7919;
     Math.random = () => { sd |= 0; sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; };
     performance.now = () => fake; const tickClock = () => { fake += 1000/30; };
-    try {
     const vt = {places: 0, overlap: 0, stuck: 0}; C.crowdStats.thru = 0; C.crowdStats.gave = 0;
+    try {
     for (const id of o.towns || ['greywater', 'highmoor']){ let c; try { c = new CM.CityMap(id); let k = 0; while (c.step && !c.ready && k++ < 800){ fake += 1000; c.step(50); } c.sync(g, false); c.ready = true; } catch (e){ out.push(F('warn', 'bodies', `The crowd check could not build ${id}: ${e.message}`, 'src/view/crowd.js')); continue; }
       // the camera on the square, as a phone shows it (citymap.js win), so only those in view walk their streets
       const sq = c.L.square || [c.L.d.W/2, c.L.d.H/2]; c.cam = [sq[0], sq[1]]; c.setWin();
