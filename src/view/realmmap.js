@@ -47,6 +47,7 @@ import { flagAt } from './bannerart.js';      // the guild's banner, its design 
 const gflag = (c, g, x, y, W, H, wv = 0) => flagAt(c, x - 1, y - 1, heraldryOf(g), A.GUILD, W, H, wv);
 const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
+import { STEP_C } from './rigdata.js';      // feet that never slide on the map too (iq-m5-154)
 
 const P = {
   grass: ['#3d5a2a', '#4f7232', '#64883c', '#7d9f4a'], wood: ['#22381e', '#2c4626', '#365430', '#42623a'], hills: ['#4f5a32', '#61703c', '#768448', '#8c9656'],
@@ -793,9 +794,24 @@ function occlude(c, chunks, ox, oy, units){
     if (front.length){ c.save(); c.beginPath(); c.rect(o.x, o.y, o.w, o.h); for (const u of front) c.rect(u.x, u.y, u.w, u.h); c.clip('evenodd'); c.drawImage(o.it.s.c, o.x, o.y); c.restore(); }
     else c.drawImage(o.it.s.c, o.x, o.y); }
 }
+/* feet that never slide on the realm map (iq-m5-154, the user, 7 Nov: "they look almost like rollerblading"): a walker's,
+   a rider's or a mule's four steps go by the ground it covers on the map, not by the clock (they were seven frames a
+   second whatever their pace: a traveller on foot covers under two map pixels a second, so their feet ran on the
+   spot). Each figure's own odometer in map pixels, kept by a key of its own (the camera's offset taken out, so a pan
+   never walks anyone); C: the map pixels of one cycle of four frames (two steps): a person's feet sit four pixels
+   apart, a horse's or a mule's hooves two (view/rigdata.js STEP_C) */
+const ODO = new Map(), CAMO = [0, 0]; let odoSweep = 0;
+const hk = k => { let h = 7; for (const ch of String(k)) h = (h*31 + ch.charCodeAt(0)) >>> 0; return h; };
+export function stepFr(key, x, y, t, C){
+  const X = x + CAMO[0], Y = y + CAMO[1]; let o = ODO.get(key);
+  if (!o || Math.hypot(X - o.x, Y - o.y) > 30){ o = {x: X, y: Y, d: hk(key) % C}; ODO.set(key, o); }
+  o.d += Math.hypot(X - o.x, Y - o.y); o.x = X; o.y = Y; o.t = t;
+  return Math.floor(o.d/C*4) & 3;
+}
+function odoCam(ox, oy, t){ CAMO[0] = ox; CAMO[1] = oy; if (t - odoSweep > 5){ odoSweep = t; for (const [k, o] of ODO) if (t - o.t > 5) ODO.delete(k); } }
 /* one person at screen (x, y), heading map way (dx, dy); still: standing; lamps: where lights are carried, for the night */
 function putPerson(c, look, x, y, dx, dy, t, ph, opt, lamps, still){
-  const face = opt && opt.side ? 'r' : faceOf(dx, dy), fl = face === 'r' && dx - dy < 0, fr = still ? 0 : (Math.floor(t*7 + ph) & 3);
+  const face = opt && opt.side ? 'r' : faceOf(dx, dy), fl = face === 'r' && dx - dy < 0, fr = still ? 0 : stepFr('p' + look + '|' + ph, x, y, t, STEP_C.p);
   const sp = A.person(look, still ? 'stand' : 'walk', face, fr, opt); putSprite(c, sp, x, y, fl, 6);
   const hold = opt && opt.hold; if (lamps && (hold === 'lantern' || hold === 'torch')){ const hx = fl ? x + sp.ax - sp.hand[0] - 1 : x + sp.hand[0] - sp.ax + 1; lamps.push([hx, y + sp.hand[1] - sp.ay + (hold === 'torch' ? -4 : 2), hold === 'torch' ? 1 : 0]); }
 }
@@ -814,7 +830,7 @@ function drawFile(c, S, pts, f, L, items, t, ph, lamps, gap, sgn = 1){
     // a handcart turns its handles towards whoever pulls it
     if (it.k === 'cart' && out.length > 1){ const pu = out[out.length - 2]; out[out.length - 1].flc = pu.x < x || (pu.x === x && pu.dx - pu.dy < 0); } }
   out.sort((a, b) => a.sy - b.sy);
-  for (const o of out){ const it = o.it, fl = o.dx - o.dy < 0, fr = Math.floor(t*7 + ph + o.i*1.3) & 3;
+  for (const o of out){ const it = o.it, fl = o.dx - o.dy < 0, fr = it.k === 'p' ? 0 : stepFr('f' + it.k + ph + '|' + o.i, o.x, o.y, t, STEP_C[it.k] || 4);
     if (it.k === 'p') putPerson(c, it.look, o.x, o.y, o.dx, o.dy, t, ph + o.i*1.3, it.opt, lamps);
     else if (it.k === 'm') putSprite(c, A.mule(it.v, fr), o.x, o.y, fl, 9);
     else if (it.k === 'h') putSprite(c, A.horse(it.v, fr, it.look, null, it.flag), o.x, o.y, fl, 11);
@@ -890,7 +906,7 @@ export class RealmMap {
     for (const vt of venturesOut(g)){ const at = ventureAt(g, vt); if (!at) continue; const [x, y] = S(at.mode === 'ship' ? seaward(at.x, at.y)[0] : at.x, at.mode === 'ship' ? seaward(at.x, at.y)[1] : at.y); if (off(x, y, 40)) continue;
       if (at.mode === 'ship' || at.mode === 'boat'){ const sp = A.vessel(at.mode === 'ship' ? 'cog' : 'riverboat', 4, A.headOf(at.dx, at.dy)); c.drawImage(sp.c, x - sp.ax, y - sp.ay + Math.round(Math.sin(t*1.6))); }
       else if (at.mode === 'camp'){ putSprite(c, A.wagon(4, 0, 0, lit), x, y, false, 18); }
-      else { const sp = A.wagon(4, A.wagonDir(at.dx, at.dy), Math.floor(t*7) & 3, lit); putSprite(c, A.shadow(20), x, y + 2, false, 0); c.drawImage(sp.c, x - sp.ax, y - sp.ay); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); }
+      else { const sp = A.wagon(4, A.wagonDir(at.dx, at.dy), stepFr('v' + vt.id, x, y, t, STEP_C.wagon), lit); putSprite(c, A.shadow(20), x, y + 2, false, 0); c.drawImage(sp.c, x - sp.ax, y - sp.ay); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); }
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · VENTURE`, col: A.GUILD[1]}); }
   }
   /* the quarters the towns grew (src/world/grow.js): a town that rehoused its households for what the guild built in
@@ -1041,7 +1057,7 @@ export class RealmMap {
     if (party && this.follow){ this.cam[0] += (party.x - this.cam[0])*.05; this.cam[1] += (party.y - this.cam[1])*.05; }
     this.clamp();
     const cIX = IX(this.cam[0], this.cam[1]), cIY = IY(this.cam[0], this.cam[1]), ox = Math.round(cIX - vw/2), oy = Math.round(cIY - vh/2);
-    const XS = Wd.crossings, S = (x, y) => [Math.round(IX(x, y) - ox), Math.round(IY(x, y) - oy - deckZ(XS, x, y))];      // (on a bridge's deck a traveller walks on it, src/world/crossings.js deckZ)
+    odoCam(ox, oy, now); const XS = Wd.crossings, S = (x, y) => [Math.round(IX(x, y) - ox), Math.round(IY(x, y) - oy - deckZ(XS, x, y))];      // (on a bridge's deck a traveller walks on it, src/world/crossings.js deckZ)
     this.viewBox = [ox - 20, oy - 20, ox + vw + 20, oy + vh + 40]; this.vo = [ox, oy];
     c.fillStyle = '#3d5a2a'; c.fillRect(0, 0, vw, vh);
     // the chunks in view, back to front; at most a few new ones are painted each frame (the rest the next frames)
@@ -1166,7 +1182,7 @@ export class RealmMap {
     const ours = [...couriersOut(g).map(q => ({q, at: courierAt(g, q)})), ...errandsOut(g).map(e => ({q: e, hh: true, at: errandAt(g, e)}))].filter(o => o.at && !o.at.town).map(o => Object.assign(o, {s: S(o.at.x, o.at.y)})).filter(o => !(o.s[0] < -40 || o.s[0] > vw + 40 || o.s[1] < -30 || o.s[1] > vh + 30)).slice(0, Math.max(1, crowd - 1));
     const shown = new Set(onScreen.sort((a, b) => a.ph - b.ph).slice(0, Math.max(0, crowd - ours.length)));
     const HLOOK = {porter: 'carter', cook: 'drover', clerk: 'merchant', gardener: 'drover', aide: 'pilgrim', apprentice: 'carter', novice: 'pilgrim', groom: 'drover', courier: 'carter', chapter: 'merchant'};
-    for (const o of ours){ const [x, y] = o.s, fl = IX(o.at.dx, o.at.dy) < 0, fr = Math.floor(t*7 + o.q.id) & 3, walk = o.q.kind === 'walk';
+    for (const o of ours){ const [x, y] = o.s, fl = IX(o.at.dx, o.at.dy) < 0, fr = stepFr('c' + (o.hh ? 'h' : '') + o.q.id, x, y, t, STEP_C.h), walk = o.q.kind === 'walk';
       if (o.at.mode === 'camp'){ const e = o.q, p = walk && (e.recruits || [])[0], lk = o.hh ? `${HLOOK[e.role] || 'drover'}|||${e.id % 6}` : p ? heroLook(p.cls, p.name) : `carter|||${e.id % 6}`;      // camped by the road for the night
         roadCamp(c, S, o.at.x, o.at.y, o.at.dx || 1, o.at.dy || 0, [lk], t, e.id, lit ? lamps : null, 0, sleepy);
         this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${o.hh ? (HROLES[e.role] ? HROLES[e.role].one.toUpperCase() : 'HELPER') : e.kind === 'walk' ? 'RECRUIT' : e.kind === 'messenger' ? 'MESSENGER' : e.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); continue; }
@@ -1201,7 +1217,7 @@ export class RealmMap {
       else { const b = loanAt(Object.assign(Object.create(g), {clock: (g.clock || 0) + 300}), q).pt || a; putPerson(c, lk, x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.id*3, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false); }
       unitHit(this, x, y, {k: 'loan', id: q.id});
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'job' ? 'WITH ' + String(q.guild).toUpperCase() : q.phase === 'out' ? 'LENT OUT' : 'GOING HOME'}`, col: A.GUILD[1]}); }
-    for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
+    for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : stepFr('t' + cv.ph, x, y, t, STEP_C.h), k = cv.kind, v = cv.v;
       unitHit(this, x, y, {k: 'travellers', kind: k, n: cv.n || 1, to: cv.pts[cv.pts.length - 1], from: cv.pts[0]});      // tap them for who they are (the user's point 11)
       if (cv.camp && k !== 'coach' && k !== 'cart'){ const lk = k === 'merchant' ? 'merchant' : k === 'pilgrims' ? 'pilgrim' : k === 'rider' ? 'scout' : 'drover', n = k === 'mules' || k === 'drover' || k === 'rider' ? 1 : cv.n;
         roadCamp(c, S, wx, wy, dx, dy, Array.from({length: n}, (_, i) => `${lk}|||${(v + i) % 6}`), t, cv.ph, lit ? lamps : null, k === 'mules' ? Math.min(2, cv.n) : k === 'drover' ? 1 : 0, sleepy); continue; }
@@ -1263,7 +1279,7 @@ export class RealmMap {
     { const plan = R.raids && R.raids.plan; if (plan && (g.clock || 0) < plan.at){
       if (plan.cult){ for (let i = 0; i < 5; i++){ const [x, y] = S(HALL.x - 34 + i*7, HALL.y - 62 + (i % 2)*4); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 20) continue; putPerson(c, `cultist|||${i}`, x, y, 1, 1, t, i, {hold: i % 2 ? 'torch' : i === 2 ? null : 'torch'}, lit ? lamps : null, true); } }
       else for (let i = 0; i < 2; i++){ const a = t*.06 + i*.5, wx = HALL.x - 34 + Math.cos(a)*14, wy = HALL.y + 40 + Math.sin(a)*8, [x, y] = S(wx, wy); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 20) continue;
-        putSprite(c, A.horse(i + 1, Math.floor(t*6 + i) & 3, `scout|${plan.cols[0]}|${plan.cols[1]}|${i}`), x, y, -Math.sin(a) - Math.cos(a)*.5 < 0, 11); } } }
+        putSprite(c, A.horse(i + 1, stepFr('rs' + i, x, y, t, STEP_C.h), `scout|${plan.cols[0]}|${plan.cols[1]}|${i}`), x, y, -Math.sin(a) - Math.cos(a)*.5 < 0, 11); } } }
     // the Company at rest by a site: two tents (one in the guild's blue), the banner planted, a fire with a pot on the
     // stones, the fighters sitting round it (the knight standing watch by the banner) and the wounded lying by the warmth
     const campScene = (x0, y0, x, y, tag = true) => {      // (tag: false when the Company's tag is put on by the road party below, so it is never named twice)
