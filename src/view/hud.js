@@ -22,7 +22,7 @@ import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse } 
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
 import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
-import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage } from '../sim/vault.js';
+import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage, raidCountdown, raidReplays, raidReplay } from '../sim/vault.js';
 import { fixSteward, stewardPlan, weekBooks, MAT_PRICE, matPrice, buyMat } from '../sim/steward.js';
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine } from '../sim/rejoin.js';
@@ -223,13 +223,18 @@ export class Hud {
     if (this._ghost) return;
     if (isSheet(v)){ this.anim.sheet = isSheet(o) ? .35 : 0; this.anim.dimHeld = isSheet(o); }      // sheet to sheet: a shorter slide, and the dim behind stays put (31 Oct)
     this.anim.out = isSheet(o) && !isSheet(v) ? {m: o, t: 0} : null; this.anim.tabKey = null; }
-  open(m){ this.modal = m; this.sel = null; if (m) this.watchScene = false; }
+  open(m){ if (m && m.back === 'town' && !m.townAt) m.townAt = this.townPlace;      // the town it was opened in, so closing it goes back there (iq-m5-136)
+    this.modal = m; this.sel = null; if (m) this.watchScene = false; }
+  /* where a sheet goes back to when it closes without a sheet under it: the scene it was opened from. A sheet opened in a
+     town goes back to that town (iq-m5-136, the user's point 23: closing a place's sheet in another town sent the view to
+     Greywater, the plain {k: 'town'} meaning Greywater) */
+  backOf(m){ return !m || !m.back ? null : m.back === 'town' ? {k: 'town', place: m.townAt || this._townPlace || 'town'} : {k: m.back}; }
   /* true while the hall map, or a sheet opened from it, is showing */
   get inHall(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'hallmap' || m.back === 'hallmap') return true; return false; }
   /* true while the town, or a sheet opened from it, is showing */
   get inTown(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'town' || m.back === 'town') return true; return false; }
   /* which city, town or village the town scene shows (a town modal's place; Greywater is 'town'), kept while its sheets are open */
-  get townPlace(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'town'){ this._townPlace = m.place || 'town'; break; } return this._townPlace || 'town'; }
+  get townPlace(){ for (let m = this.modal; m; m = m.prev){ if (m.k === 'town'){ this._townPlace = m.place || 'town'; break; } if (m.back === 'town' && m.townAt){ this._townPlace = m.townAt; break; } } return this._townPlace || 'town'; }
   /* true while the forward camp, or a sheet opened from it, is showing */
   get inCamp(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'camp' || m.back === 'camp') return true; return false; }
   get inBivouac(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'bivouac' || m.back === 'bivouac') return true; return false; }      // the Company's camp, watched (view/campwatch.js)
@@ -443,7 +448,7 @@ export class Hud {
     const RR = this.raidRun, rows = []; let bar = null;
     const add = (text, col, wd) => { for (const l of wrap(text, wd || w - 16)) rows.push({l, col}); };
     if (RR){ const up = RR.foes.filter(f => f.alive).length, def = RR.heroes.filter(hh => hh.alive && !hh.downed).length, last = RR.log[RR.log.length - 1];
-      add(`RAID  ·  ${up} raider${up === 1 ? '' : 's'} in the hall  ·  ${def} defender${def === 1 ? '' : 's'} standing`, '#ff9a8a'); if (last) add(last.text, CREAM); }
+      add(`${this.raidAgain ? `REPLAY: ${this.raidAgain.name.toUpperCase()}, ${onDay(this.raidAgain.day, G).toUpperCase()}` : 'RAID'}  ·  ${up} raider${up === 1 ? '' : 's'} in the hall  ·  ${def} defender${def === 1 ? '' : 's'} standing`, '#ff9a8a'); if (last) add(last.text, CREAM); }
     else if (P){ const R = ROOMS[P.room], left = Math.max(0, (P.days - P.done) / buildSpeed(G)); add(`Building ${R.name}${P.tier > 1 ? ', tier ' + P.tier : ''}`, CREAM, w - 90); bar = {left, f: Math.min(1, P.done / P.days)}; }
     else { const c = hallCondition(G), st = hallStage(G); add(c === 0 ? `${STAGES[0]}. ${CONDITION_HINT[0]}` : `${STAGES[st]}. The great hall is ${CONDITION[c].toLowerCase()}.${c < 5 ? ' ' + CONDITION_HINT[c] : ''}`, c < 2 ? '#c8a878' : FAINT); }
     const ph = 8 + rows.length*10 + (bar ? 8 : 0) + 22; panel(g, 4, y0, w, ph);
@@ -680,7 +685,7 @@ export class Hud {
     const busy = !!G.project, ok = !busy && canAfford(G, c), why = busy ? `Busy: ${the(ROOMS[G.project.room].name)} is being built` : !ok ? 'Not enough gold or materials yet' : null;
     const bw = 150, bx = Math.round(x + w/2 - bw/2);
     this.button(g, bx, ly, bw, ok ? 'START BUILDING' : 'CAN\'T START', null, ok ? GOLD : FAINT);
-    this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: why, t: 0}; return; } startProject(G, m.id, m.opt); save(); this.open(m.prev || (m.back ? {k: m.back} : {k: 'guild', tab: 'hall'})); };
+    this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: why, t: 0}; return; } startProject(G, m.id, m.opt); save(); this.open(m.prev || (m.back ? this.backOf(m) : {k: 'guild', tab: 'hall'})); };
     if (why) para(why + '.', x + 10, ly + 24, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
@@ -1032,14 +1037,14 @@ export class Hud {
   sheetFoot(g, W, fy, m){
     nine(g, 'slate', 8, fy, W - 16, SHEET_FOOT - 2);
     const inner = m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; } : null;
-    const close = () => { this.modal = m.prev ? m.prev : m.back ? {k: m.back} : null; };
+    const close = () => { this.modal = m.prev ? m.prev : m.back ? this.backOf(m) : null; };
     const label = inner || m.prev || (m.back && m.back !== 'hallmap' && m.back !== 'realm' && m.back !== 'town') ? 'BACK' : 'CLOSE';
     const bw = 96, bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, SHEET_FOOT - 6, 4); T(g, label, W/2, fy + 2 + Math.round((SHEET_FOOT - 6)/2) - 3, GOLD, 'center');
     this.hits.push({x: 8, y: fy - 2, w: W - 16, h: SHEET_FOOT + 2, fn: inner || close});
   }
   drawSheet(g, run, W, H, y0, navY){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered
-    const m = this.modal, close = () => { this.modal = m.prev ? m.prev : m.back ? {k: m.back} : null; };
+    const m = this.modal, close = () => { this.modal = m.prev ? m.prev : m.back ? this.backOf(m) : null; };
     this.hits = [];
     if (!this._dimDone){ g.fillStyle = 'rgba(7,6,10,.74)'; g.fillRect(0, 0, W, H); }      // (drawModal dims once for a sheet on screen)
     const [x, y, w, h] = this._geo || [8, y0 + 14, W - 16, navY - 10 - (y0 + 14)];
@@ -1810,7 +1815,7 @@ export class Hud {
     const E = this.guild && this.guild.realm && gathering(this.guild); if (!E) return this.companyChip(g, W, ry);
     const txt = E.kind === 'ball' ? `${HOUSES[E.host].name.replace('House ', '').toUpperCase()} GUILD BALL IN GREYWATER  ·  WATCH` : 'HARVEST FAIR IN GREYWATER  ·  WATCH', tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
     g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#262236'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = E.kind === 'ball' ? HOUSES[E.host].cols[1] : '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
-    T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => this.open({k: 'town'})}); return 18; }
+    T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => this.open({k: 'town', place: 'town'})}); return 18; }
   /* the Company's town has something going on (view/townstage.js): IN THORNBY: A BRAWL  ·  WATCH */
   companyChip(g, W, ry){
     const C = this.companyHappen; if (!C) return this.bivouacChip(g, W, ry); const txt = `IN ${String(placeName(C.place)).toUpperCase()}: ${C.title}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
@@ -1818,7 +1823,7 @@ export class Hud {
     T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { this.happenWatch = C.key; this.happenHide = null; this.onWatchHappen && this.onWatchHappen(C.key, C.place); }}); return 18; }
   threatChip(g, W, ry, back){
     const R = this.threat(); if (!R) return; const G = this.guild, live = !!R.live, Q = live ? R.live : R.plan;
-    const cult = Q.cult || Q.by === 'cult', hrs = Math.max(0, ((Q.at || 0) - G.clock) / (DAY/24)), when = hrs < 1 ? 'ANY MOMENT' : `IN ${Math.round(hrs)} H`;
+    const cult = Q.cult || Q.by === 'cult', CD = raidCountdown(G), when = CD ? CD.words.toUpperCase() : 'ANY MOMENT';      // (one countdown everywhere, sim/vault.js, iq-m5-136)
     const txt = live ? (cult ? 'THE ASHEN CULT ASSAULTS THE HALL  ·  WATCH' : `RAID ON THE HALL  ·  ${Q.name.toUpperCase()}  ·  WATCH`) : cult ? `CULTISTS GATHER  ·  ASSAULT ${when}` : `SCOUTS SEEN  ·  ${Q.name.toUpperCase()}  ·  ${when}`;
     const tw = Math.min(W - 16, textWidth(txt) + 20), x = W - 8 - tw - 2;
     g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = live ? '#3a1418' : '#2c2416'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = (Q.cols || ['#c42a2a'])[0]; g.fillRect(x + 1, ry, 3, 14);
@@ -1966,7 +1971,7 @@ export class Hud {
     // what raiders are up to
     const hrs = q => Math.max(0, (q - G.clock) / (DAY/24));
     if (R.live){ T(g, 'A RAID IS UNDER WAY', x + 10, ly, RED); this.button(g, x + w - 74, ly - 4, 64, 'WATCH', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'hallmap'}); ly += 16; }
-    else if (R.plan) this.tipHit(x + 8, ly - 2, w - 16, 22, 'scouts'), ly = para(`Scouts in ${R.plan.name} colours are watching the hall. A raid is likely ${hrs(R.plan.at) < 1 ? 'any moment' : `in about ${Math.round(hrs(R.plan.at))} hours`}. More guards on post would help.`, x + 10, ly, w - 20, GOLD) + 6;
+    else if (R.plan) this.tipHit(x + 8, ly - 2, w - 16, 22, 'scouts'), ly = para(`Scouts in ${R.plan.name} colours are watching the hall. A raid is coming ${(CD => !CD || CD.hours < 1 ? 'any moment' : `in about ${CD.hours} hour${CD.hours === 1 ? '' : 's'}`)(raidCountdown(G))}. More guards on post would help.`, x + 10, ly, w - 20, GOLD) + 6;
     else if ((R.protectUntil || 0) > G.clock) this.tipHit(x + 8, ly - 2, w - 16, 12, 'protection'), ly = para(`Protected: no raid can come for ${((R.protectUntil - G.clock)/DAY).toFixed(1)} more days.`, x + 10, ly, w - 20, GREEN) + 6;
     else ly = para("No raiders about. Raider and nemesis guilds near the guild's level scout a hall a day before they strike.", x + 10, ly, w - 20, FAINT) + 6;
     const VT = {DEFENCE: 'defence', HOME: 'homeAdvantage', GOLD: 'safeGold', STASH: 'stash', TROPHIES: 'trophies', GUARDS: 'guards', 'LAST RAID': 'raids', STOLEN: 'stolen'};
@@ -1980,6 +1985,9 @@ export class Hud {
     const guards = Object.entries(G.heroes).filter(([, hh]) => hh.duty === 'guard');
     row('GUARDS', guards.length ? guards.map(([n, hh]) => `${n} (${injured(G, hh) ? 'wounded' : away.includes(n) ? 'out' : sh.post.includes(n) ? 'on post' : 'asleep'})`).join(', ') + `  ·  ${guards.reduce((a, [, hh]) => a + guardWage(hh), 0)} gold a day` : 'Nobody. Set heroes to GUARD in the Heroes tab.', guards.length ? CREAM : FAINT);
     const L = R.last; if (L) row('LAST RAID', L.won ? `${onDay(L.day, G)}: ${L.by} beaten off (+${L.renown} renown${L.gear.length ? `, ${L.gear.length} pieces of their gear` : ''}).` : `${onDay(L.day, G)}: ${L.by} took ${L.gold.toLocaleString('en')} gold and ${L.items.length} items${L.trophy ? ' and a trophy' : ''}.`, L.won ? GREEN : '#ff9a8a');
+    // the raids kept to be watched again (iq-m5-136, the user's point 18), newest first
+    for (const E of raidReplays(G).slice().reverse()){ const cw0 = textWidth('WATCH REPLAY') + 12, L0 = wrap(`${onDay(E.day, G)}: ${E.name}, ${E.won ? 'beaten off' : 'got in'}`, w - 90 - cw0);
+      this.tipT(g, 'REPLAY', x + 10, ly, FAINT, 'left', 'raidReplay'); L0.forEach((l, i) => T(g, l, x + 70, ly + i*10, DIM)); chip(this, g, x + w - 10 - cw0, ly - 3, 'WATCH REPLAY', () => { this.onWatchRaid && this.onWatchRaid(E.at); }); this.withTip('raidReplay'); ly += Math.max(16, L0.length*10 + 4); }
     for (const S of R.stolen) row('STOLEN', `${S.name} holds ${S.gold.toLocaleString('en')} gold, ${S.items.length} items${S.trophy ? ' and a trophy' : ''}. ${((S.until - G.clock)/DAY).toFixed(1)} days to take it back (raids on rival halls come in M6).`, GOLD);
     const led = R.ledger.slice(-3).reverse(); if (led.length){ ly += 2; this.tipT(g, 'LEDGER', x + 10, ly, FAINT, 'left', 'ledger'); ly += 11; for (const e of led) ly = para(`${onDay(e.day, G)}  ·  ${e.text}${e.gold ? `  ${e.gold > 0 ? '+' : ''}${e.gold.toLocaleString('en')}` : ''}`, x + 10, ly, w - 20, e.bad ? '#ffb070' : DIM) + 1; }
     const bw = Math.floor((w - 28) / 2), by = Math.max(ly + 8, y + h - 30);
@@ -2147,9 +2155,9 @@ export class Hud {
     const F = this.guild.realm.feed; panel(g, x, y, w, h, 'REALM FEED'); closeBtn();
     let ly = y + 14; const rows = [];
     // the realm's calendar (31 Oct): each day's lines under its date, "3 Thawmoot", instead of a Day N column
-    let last = null; for (let i = F.length - 1; i >= 0; i--){ const f = F[i], col = f.bad ? '#ff9a8a' : f.good ? GREEN : '#cfc6e4'; const ln = wrap(f.text, w - 36);
-      if (f.day !== last){ last = f.day; rows.push([onDay(f.day, this.guild).toUpperCase(), null, FAINT, null]); } rows.push([null, ln, col, f.col]); }
-    this.pagedBlocks(g, 'feed', rows.map(([d, ln, col, dot]) => d ? {h: 12, draw: by => { T(g, d, x + 10, by + 1, GOLD); g.fillStyle = '#3a3448'; g.fillRect(x + 14 + textWidth(d), by + 4, Math.max(0, w - 24 - textWidth(d) - 4), 1); }} : ({h: ln.length*10 + 3, draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); }})), x, ly, w, y + h - 8);
+    let last = null; for (let i = F.length - 1; i >= 0; i--){ const f = F[i], col = f.bad ? '#ff9a8a' : f.good ? GREEN : '#cfc6e4', rep = f.replay != null && raidReplay(this.guild, f.replay) ? f.replay : null; const ln = wrap(f.text, w - 36 - (rep ? textWidth('WATCH REPLAY') + 18 : 0));      // a raid kept to be watched again: WATCH REPLAY beside its line (iq-m5-136)
+      if (f.day !== last){ last = f.day; rows.push([onDay(f.day, this.guild).toUpperCase(), null, FAINT, null]); } rows.push([null, ln, col, f.col, rep]); }
+    this.pagedBlocks(g, 'feed', rows.map(([d, ln, col, dot, rep]) => d ? {h: 12, draw: by => { T(g, d, x + 10, by + 1, GOLD); g.fillStyle = '#3a3448'; g.fillRect(x + 14 + textWidth(d), by + 4, Math.max(0, w - 24 - textWidth(d) - 4), 1); }} : (rep && raidReplay(this.guild, rep) ? {h: Math.max(ln.length*10 + 3, 18), draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); const cw0 = textWidth('WATCH REPLAY') + 12; chip(this, g, x + w - 10 - cw0, by - 2, 'WATCH REPLAY', () => { this.onWatchRaid && this.onWatchRaid(rep); }); this.withTip('raidReplay'); }} : {h: ln.length*10 + 3, draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); }})), x, ly, w, y + h - 8);
     if (!rows.length) para('Nothing has happened yet.', x + 10, ly, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
   }

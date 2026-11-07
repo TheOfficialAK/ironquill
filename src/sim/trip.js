@@ -12,7 +12,7 @@ import { rng, hashSeed } from './rng.js';
 import { speak } from './voices.js';
 import { entrances, pickEntrance, entState } from './realm.js';
 import { planLadder, ladderRecent } from './ladder.js';
-import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, travelHours, tripPath, dayNo, weatherAt, chart, blocked, floorsOf } from './realm.js';
+import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, pickSalt, travelHours, tripPath, dayNo, weatherAt, chart, blocked, floorsOf, ROADS, NODES, pathLen } from './realm.js';
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
@@ -20,7 +20,7 @@ import { stayHours, placeById, PLACES } from './world.js';
 import { questSites, purposeWords } from './life.js';
 import { questTitle } from './questlog.js';
 import { questOpts, lairBoss, qdDepart } from './questdungeons.js';
-import { legAt, modeName, withNights, hourOfClock } from './travel.js';
+import { legAt, modeName, withNights, hourOfClock, planAround } from './travel.js';
 const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
 import { directorRoster, championSpec, siteBosses } from './monsters.js';
 import { offerMaster } from './forge.js';
@@ -231,6 +231,57 @@ function reroute(g, T){
   g.realm.feed.push({day: dayNo(g), text: N.place === T.from ? `The Company turns back for ${placeName(N.place)}, as you asked.` : `The Company turns back towards ${placeName(T.from)} to go on to ${placeName(N.place)}, as you asked.`});
   return true;
 }
+/* the toll the Company would not pay, or the toll men who beat it (iq-m5-136, the user's point 12, 7 Nov: "it should
+   realistically turn back or go round", never walk on past them): it turns back the way it came to the last crossroads
+   and goes round by another road to where it was going, a real detour on the map with the hours it takes; where no
+   other road goes there within reason, by a track off the road round the chain (slower going). The journey's clock
+   starts again where it stands: the scene playing out first (its halt), then the new way. Returns true when it turned */
+export const TOLL_TUNE = {track: 1.6, off: 24, past: .06, most: 2.5, plus: 8};
+const segDist = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx*dx + dy*dy, k = L ? Math.max(0, Math.min(1, ((p[0] - a[0])*dx + (p[1] - a[1])*dy)/L)) : 0; return Math.hypot(p[0] - a[0] - dx*k, p[1] - a[1] - dy*k); };
+const walkH = (g, pts) => pathLen(pts) / 95 * weatherAt(g).slow;
+function tollRound(g, T, e){
+  const P = T.path; if (!P || P.length < 2 || !T.legs) return false;
+  const legs = T.legs, f = movedFrac(T, g.clock), l = legAt(legs, f).l; if (l >= .995) return false;      // (still where it set out, at a night's camp: it goes round from there)
+  const moving = legs.filter(L => L.mode !== 'camp').reduce((a, L) => a + (L.h || 0), 0), left = Math.max(.2, moving*(1 - l));
+  // where it stands on the road, and the point of the path before it
+  const seg = []; let tot = 0; for (let i = 1; i < P.length; i++){ const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); seg.push(d); tot += d; }
+  const at = q => { let acc = 0; for (let i = 0; i < seg.length; i++){ if (acc + seg[i] >= q*tot){ const k = seg[i] ? (q*tot - acc)/seg[i] : 0; return {p: [P[i][0] + (P[i + 1][0] - P[i][0])*k, P[i][1] + (P[i + 1][1] - P[i][1])*k], i}; } acc += seg[i]; } return {p: P[P.length - 1].slice(), i: P.length - 2}; };
+  const {p: here, i} = at(l), end = P[P.length - 1], walked = P.slice(0, i + 1);
+  // the road under its feet, and the crossroads behind it
+  let best = null; for (const road of ROADS) for (let k = 0; k + 1 < road.length; k++){ const a = NODES[road[k]], b = NODES[road[k + 1]]; if (!a || !b) continue; const d = segDist(here, a, b); if (!best || d < best.d) best = {u: road[k], v: road[k + 1], d}; }
+  const destNode = T.kind === 'move' ? (T.dest === 'hall' || T.dest === 'town' ? T.dest : (placeById(T.dest) || {}).node) : (siteById(T.site) || {}).node;
+  let pts = null, hours = 0, by = 'track';
+  if (best && destNode && best.d < 40 && !legs.some(L => L.l1 > l && L.mode !== 'foot' && L.mode !== 'camp')){      // (another road only on foot: a coach, boat or ship further on keeps its plan)
+    const nearW = id => Math.min(...walked.map(q => Math.hypot(q[0] - NODES[id][0], q[1] - NODES[id][1]))), J = nearW(best.u) <= nearW(best.v) ? best.u : best.v;
+    let jIdx = 0, jd = Infinity; walked.forEach((q, k) => { const d = Math.hypot(q[0] - NODES[J][0], q[1] - NODES[J][1]); if (d < jd){ jd = d; jIdx = k; } });
+    const back = [here, ...walked.slice(jIdx + 1).reverse().map(q => q.slice()), NODES[J].slice()];
+    const alt = J !== destNode ? planAround(g, J, destNode, [best.u, best.v], null, end) : null;
+    if (alt && alt.pts.length > 1){ const h = walkH(g, back) + alt.hours; if (h <= Math.max(left*TOLL_TUNE.most, left + TOLL_TUNE.plus)){ pts = back.concat(alt.pts.slice(1).map(q => q.slice())); hours = h; by = 'road'; } } }
+  let path = null;
+  if (!pts){      // a track off the road round the chain: back a little, out to the side, past it, and onto the road again
+    const l2 = Math.min(1, l + TOLL_TUNE.past), a = at(Math.max(0, l - TOLL_TUNE.past)).p, b = at(l2), dx = b.p[0] - a[0], dy = b.p[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy/L*TOLL_TUNE.off, ny = dx/L*TOLL_TUNE.off;
+    const track = [here, a, [a[0] + nx, a[1] + ny], [here[0] + nx*1.3, here[1] + ny*1.3], [b.p[0] + nx, b.p[1] + ny], b.p], rest = [b.p].concat(P.slice(b.i + 1).map(q => q.slice())), trackH = walkH(g, track)*TOLL_TUNE.track;
+    pts = track.concat(rest.slice(1));
+    if (legs.some(L => L.l1 > l2 && L.mode !== 'foot' && L.mode !== 'camp')){      // a coach, boat or ship further on: the rest of the journey as it was planned, after the track
+      const tl = pathLen(track), all = tl + pathLen(rest), out = [{mode: 'foot', h: trackH, l0: 0, l1: tl/all}];
+      for (const L of legs){ if (L.l1 < l2 || (L.l1 === L.l0 && L.l0 < l2)) continue; const s0 = Math.max(L.l0, l2), k = L.l1 > L.l0 ? (L.l1 - s0)/(L.l1 - L.l0) : 1, m = q => (tl + (q - l2)*tot)/all;
+        out.push({mode: L.mode, h: (L.h || 0)*k, l0: m(s0), l1: m(L.l1)}); }
+      hours = out.reduce((q, L) => q + L.h, 0); let th = 0; for (const L of out){ L.t0 = th/hours; th += L.h; L.t1 = th/hours; }
+      path = Object.assign(pts, {hours, legs: out}); }
+    else hours = trackH + walkH(g, rest); }
+  path = path || withNights(Object.assign(pts, {hours, legs: [{mode: 'foot', t0: 0, t1: 1, l0: 0, l1: 1}]}), hourOfDay(g));
+  const leftAll = legs.reduce((a, L) => a + (L.h || 0), 0)*(1 - f), H = legHours(g, path), extra = Math.max(0, Math.round((H - leftAll)*10)/10);
+  // the clock from here: what has been played out stays behind; what is still to come on the road keeps its order
+  const rest = T.events.filter(x => !x.done && x !== e);
+  for (const x of T.events) if (x.done && x !== e){ x.halt0 = x.halt; x.halt = 0; }
+  for (const x of rest) x.at = Math.max(.05, Math.min(.95, (x.at - f) / Math.max(.05, 1 - f)));
+  const span = H*HOUR + (e.halt || 0) + (e.detour || 0)*HOUR + rest.reduce((a, x) => a + (x.halt || 0) + (x.detour || 0)*HOUR, 0);
+  Object.assign(T, {start: g.clock, end: g.clock + span, path, legs: path.legs || null, round: {by, extra, at: here}});
+  fitScenes(rest, span);
+  if (e.card) e.card.detour = extra;
+  g.realm.feed.push({day: dayNo(g), text: by === 'road' ? `The Company turns back from the toll chain and goes round by another road: about ${Math.max(1, Math.round(extra))} hour${Math.round(extra) > 1 ? 's' : ''} more on the way to ${T.kind === 'move' ? placeName(T.dest) : (siteById(T.site) || {}).name}.` : `The Company turns back from the toll chain and goes round it by a track off the road, slow going: about ${Math.max(1, Math.round(extra))} hour${Math.round(extra) > 1 ? 's' : ''} more.`});
+  return true;
+}
 /* what the Company goes to a place for (iq-m5-064, the user's point 1: it enters a town with a purpose, never wanders
    blindly): the player's pick (for a quest when sent from the quest log), the Steward's reason, else what it needs most:
    the wounded tended, the pack sold, recruits for empty beds, or supplies for the road */
@@ -305,7 +356,7 @@ export function tripStep(g){
     const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
     const qsite = dest ? null : questSite(g, lv);      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060)
-    const cw = dest || qsite ? null : campWork(g, lv), site = dest ? siteById(dest) : qsite || cw || pickContract(g, lv, null, placePt(place), T && T.phase === 'home' ? T.readyAt : null);      // working from a forward camp: work near it first (sim/camps.js)
+    const cw = dest || qsite ? null : campWork(g, lv), site = dest ? siteById(dest) : qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T));      // working from a forward camp: work near it first (sim/camps.js)
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
     const sWhy = !site ? null : dest ? (pick ? null : why) : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract to suit the Company's level (${lv}) near ${placeName(place)}`;      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
@@ -330,7 +381,7 @@ export function tripStep(g){
   if (T.phase === 'out' || T.phase === 'back'){
     if (reroute(g, T)) return null;
     const f = (g.clock - T.start) / Math.max(1, T.end - T.start);
-    for (const e of T.events) if (!e.done && f >= e.at){ e.done = true; roadEvent(g, T, e); }
+    for (const e of T.events) if (!e.done && f >= e.at){ e.done = true; roadEvent(g, T, e); if (T.phase === 'out' && (e.turnBack || (e.res && e.res.branch === 'round')) && tollRound(g, T, e)) break; }      // a toll it will not pay: back and round by another way (iq-m5-136)
     if (g.clock < T.end) return null;
     if (T.phase === 'out' && T.kind !== 'move'){ T.phase = 'delve'; T.at = g.clock; return 'delve'; }
     // arrived at the hall or Greywater (or home from an old walk back): rest there

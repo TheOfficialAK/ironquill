@@ -30,7 +30,7 @@ export function talkCard(h, g, x, y, w, ht, closeBtn){
     if (S.work) L.push([S.work === 'yes' ? 'WORK  !' : S.work === 'asked' ? 'WORK (ASKED)' : 'WORK', () => { const A = askKeeper(G, m.pid, 'work'); m.said = A.text; if (A.quest) h.open({k: 'quest', key: A.quest, prev: m}); }, 'keeperWork', S.work === 'yes' ? GOLD : DIM]);
     if (S.svc && SERVICE_USE[S.svc]) L.push([(S.runs || 'THEIR SERVICE').toUpperCase(), () => h.open({k: 'svc', place: S.place, svc: S.svc, via: 'person', prev: m}), 'services', CREAM]);
     for (const q of S.lines) L.push([q.line, () => { const A = askKeeper(G, m.pid, q.key); m.said = A.text; }, 'keeperQuest', SILVER]);
-    L.push(['GOODBYE', () => { h.modal = m.prev || null; if (!h.modal) h.open(m.back ? {k: m.back} : null); }, 'keeper', DIM]);
+    L.push(['GOODBYE', () => { h.modal = m.prev || null; if (!h.modal) h.open(m.back ? h.backOf(m) : null); }, 'keeper', DIM]);
     for (const [label, fn, tip, col] of L){ const two = wrap(label, w - 30).length > 1;
       B.push({h: two ? 34 : 24, draw: by => { h.button(g, x + 10, by, w - 20, label, null, col); const hit = h.hits[h.hits.length - 1]; hit.fn = () => { fn(); h.onGuild && h.onGuild(); }; hit.tip = tip; }}); } }
   h.pagedBlocks(g, 'talk', B, x, y + 12, w, y + ht - 8);

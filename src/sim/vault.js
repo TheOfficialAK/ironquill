@@ -132,6 +132,15 @@ export function raidHour(g, hr, away){
     if (p && r() < p){ scout(g, q, r); return; }
   }
 }
+/* the raids kept to be watched again, newest last, and one of them by its start (iq-m5-136) */
+export const RAID_REPLAYS = 3;
+export const raidReplays = g => ((g.realm && g.realm.raids && g.realm.raids.replays) || []);
+export const raidReplay = (g, at) => raidReplays(g).find(e => e.at === at) || null;
+/* when a raid comes, in words: "in about 5 hours", "within the hour" */
+const raidWhen = (g, at) => { const h = Math.max(0, (at - (g.clock || 0)) / HOUR); return h < 1 ? 'within the hour' : `in about ${Math.round(h)} hour${Math.round(h) === 1 ? '' : 's'}`; };
+/* the countdown the header and the feed show for a raid scouted (iq-m5-136): {hours, words} or null when none is coming */
+export function raidCountdown(g){ const R = g.realm && g.realm.raids, P = R && R.plan; if (!P) return null;
+  const hrs = Math.max(0, ((P.at || 0) - (g.clock || 0)) / HOUR); return {hours: Math.round(hrs), words: hrs < 1 ? 'any moment' : `in ${Math.round(hrs)} h`}; }
 /* how often a raider (or a nemesis) in the band decides on the guild in a given hour (tune: tools/raidtest.mjs) */
 export const RAID_P = {raider: .0012, nemesis: .004};
 function scout(g, q, r){
@@ -162,7 +171,10 @@ export function hallTre(g){ const out = {wings: {}, memorial: memorialState(g)};
 function startRaid(g, hr, away){
   const R = g.realm.raids, P = R.plan, q = P.cult ? cultParty(g) : g.realm.rivals.list.find(z => z.id === P.by);
   if (!q || !q.alive || q.heroes.length < 3){ R.plan = null; feed(g, `${The(P.name)} scouts are gone. No raid came.`); return; }
-  if (q.trip && P.tries < 3){ P.tries++; P.at = g.clock + 2*HOUR; return; }
+  // its party still out (a save from before iq-m5-136, when a guild that had scouted the hall could still set out): the raid
+  // comes once it is home, said once with the hour, never put off two hours at a time (the user's point 18: the countdown
+  // went from "any moment" back to "in 2 h", over and over)
+  if (q.trip && q.trip.end > g.clock && !P.held){ P.held = true; P.at = q.trip.end + HOUR; feed(g, `${The(P.name)} raiders are waiting for their party to come home: the raid now comes ${raidWhen(g, P.at)}.`, {bad: true, col: P.cols[0], rival: q.id}); return; }
   R.plan = null;
   const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = Math.max(3, Math.min(6, q.heroes.length - r.int(0, 1)));
   const raiders = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
@@ -207,7 +219,7 @@ export function settleRaid(g){
     // what the beaten raiders left behind
     for (const f of [...res.fallen, ...res.sealed]){ const it = makeItem(r, Math.max(1, f.lv), 0, capRarity(gradeOfLevel(f.lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1], ['leg', f.lv >= 30 ? .25 : 0]]))); addToStash(g, it); out.gear.push(it.name); }
     if (q){ touchRival(g, q, -15, 'raid', 'Their raid on «G»\'s hall was beaten off.'); q.renown = Math.max(0, q.renown - out.fallen*2); if (r() < .6) rivalChat(g, q, 'raid_lost', r); }
-    feed(g, `The hall held! ${L.name}'s raid is beaten off${out.fallen ? `, ${out.fallen} of them left on the flagstones` : ''}: +${out.renown} renown${out.gear.length ? `, and ${out.gear.length} piece${out.gear.length > 1 ? 's' : ''} of their gear` : ''}.`, {good: true, col: L.cols[0], rival: L.by});
+    feed(g, `The hall held! ${L.name}'s raid is beaten off${out.fallen ? `, ${out.fallen} of them left on the flagstones` : ''}: +${out.renown} renown${out.gear.length ? `, and ${out.gear.length} piece${out.gear.length > 1 ? 's' : ''} of their gear` : ''}.`, {good: true, col: L.cols[0], rival: L.by, replay: L.start});
     tidy(g);
   } else {
     // the plan: 15-35% of the gold above the reserve and 2-5 unlocked items, best first; a trophy; some renown
@@ -224,10 +236,14 @@ export function settleRaid(g){
     if (q){ q.gold += out.gold; q.renown += Math.round(out.renown/2); touchRival(g, q, -5, 'raid', 'They raided «G»\'s hall and got away with it.'); if (r() < .7) rivalChat(g, q, 'raid_won', r); }
     const lost = [out.gold ? `${out.gold.toLocaleString('en')} gold` : '', take.length ? `${take.length} item${take.length === 1 ? '' : 's'}` : '', out.trophy ? `the trophy of ${out.trophy.name.replace(/^The /, 'the ')}` : '', out.relic ? RELICS[out.relic][0].replace(/^The /, 'the ') : ''].filter(Boolean);
     const list = lost.length > 1 ? lost.slice(0, -1).join(', ') + ' and ' + lost[lost.length - 1] : lost[0] || 'next to nothing';
-    feed(g, `${L.name} raided the hall and got away with ${list}${out.renown ? `; −${out.renown} renown` : ''}.${lost.length ? ' Three days to take it back.' : ''}`, {bad: true, col: L.cols[0], rival: L.by});
+    feed(g, `${L.name} raided the hall and got away with ${list}${out.renown ? `; −${out.renown} renown` : ''}.${lost.length ? ' Three days to take it back.' : ''}`, {bad: true, col: L.cols[0], rival: L.by, replay: L.start});
   }
   for (const n of out.downed) feed(g, `${n} was hurt defending the hall.`, {bad: true});
   R.protectUntil = g.clock + 2*DAY; R.last = out; R.log.push(out); if (R.log.length > 12) R.log.shift();
+  // kept to be watched again (iq-m5-136, the user's point 18: a raid missed can be watched afterwards): a raid replays
+  // from its inputs and seed exactly as it was fought (sim/run.js newRaid), so the last few are kept with their inputs;
+  // the feed's line and the treasure room offer WATCH REPLAY
+  R.replays = (R.replays || []).concat([{at: L.start, day: out.day, name: L.name, cols: L.cols, won: res.won, cult: L.by === 'cult', inputs: L.inputs}]).slice(-RAID_REPLAYS);
   if (L.by === 'cult') afterAssault(g, res.won);
   return out;
 }

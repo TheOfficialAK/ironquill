@@ -289,6 +289,11 @@ export function blocked(g, s){
   return null;
 }
 /* the Steward's pick: the best contract for a party of this level, by the Charter's temperament and the hall's needs */
+/* the salt of the Steward's next pick (iq-m5-136, the user's point 1, 7 Nov: the NEXT line flickered between two places):
+   one value from the moment the Company sets out on a leg until it sets out on the next (the leg's start), so the pick
+   named on the realm card while it travels, fights, camps or waits is the one it makes; never the clock, which changed
+   the pick every second while it was out, and every hour while it waited for someone to rejoin it */
+export const pickSalt = T => !T ? 0 : T.start != null ? T.start : T.readyAt != null ? T.readyAt : 0;
 export function pickContract(g, partyLv, focus, from, salt){
   const T = (g.charter || {}).temperament || 'Steady', top = partyLv + ({Bold: 2, Steady: 0, Careful: -2})[T];
   const cands = SITES.filter(s => !blocked(g, s));

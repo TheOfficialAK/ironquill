@@ -55,6 +55,7 @@ export function rivalsHour(g){
     const T = q.trip;
     if (T && g.clock >= T.end){ finishTrip(g, q, T, r); q.trip = null; continue; }
     if (T || !isOnline(q, hour) || q.heroes.length < 3) continue;
+    if (((R.raids || {}).plan || {}).by === q.id) continue;      // a guild whose scouts are watching the hall stays home for its raid (iq-m5-136: its party set out on a contract and the raid was put off again and again)
     if (r() > ({raider: .5, trader: .3, builder: .25, glory: .45})[q.style]) continue;
     // pick a site for the party's level and rank, and an entrance
     const lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);
@@ -199,7 +200,7 @@ export function answerRequest(g, yes, intoStash, makeChest){
     if (!free.length){ say(`No hero was free to lend ${Q.name}.`); return; } const n = free[free.length - 1]; g.heroes[n].injuredUntil = Math.max(g.heroes[n].injuredUntil || 0, g.clock + DAY); earn(g, Q.gold, 'other');
     noteBeyond(g, {kind: 'lend', seed: (Q.gold | 0) + (q ? q.id*977 : 0), party: snapParty(g, [n]).concat(q ? (q.heroes || []).filter(h => h.name).slice(0, 3).map(h => ({name: h.name, cls: h.cls || 'knight', lv: h.lv || (g.heroes[n].lv || 1)})) : []), lv: g.heroes[n].lv || 1, grade: 2, won: true, rival: Q.name, sub: `${n} with ${Q.name}`, line: `${n} spent a day fighting beside ${Q.name}.`});
     if (q) touchRival(g, q, 15, 'request', `${n} of the «G» spent a day with them.`); say(`${n} spends a day with ${Q.name}: +${Q.gold} gold, and a favour owed.`); }
-  else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } spend(g, Q.gold, 'purchases'); const it = makeChest(Q); intoStash(it); if (q) touchRival(g, q, 5, 'request', 'The «G» bought a chest from them.'); say(`Bought ${Q.name}'s chest: ${it.name}.`); }
+  else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } spend(g, Q.gold, 'purchases'); const it = makeChest(Q); if (it) intoStash(it); if (q) touchRival(g, q, 5, 'request', 'The «G» bought a chest from them.'); say(`Bought ${Q.name}'s chest${it ? `: ${it.name}` : ''}.`); }      // (the headless tools give no chest)
   else if (Q.kind === 'tip'){ const s = siteById(Q.site), st = R.sites[s.id]; if (st){ st.grown = Math.max(st.grown || 0, 1); } if (q) touchRival(g, q, 8, 'request', 'The «G» took their tip.'); say(`${Q.name}'s tip: ${s.name} is richer than it looks.`); }
   else if (Q.kind === 'truce'){ if (q) touchRival(g, q, Math.max(0, 25 - (q.stand || 0)), 'request', 'A truce with the «G».'); say(`A truce with ${Q.name}.`); }
 }

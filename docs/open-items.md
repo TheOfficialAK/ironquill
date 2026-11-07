@@ -1,0 +1,168 @@
+# Open items: the master list (7 Nov 2026, main at iq-m5-139)
+
+One de-duplicated list of everything agreed, signed off, queued, promised, or proposed and accepted that is not yet
+built. Sources: `CLAUDE.md`, `docs/checkpoint.md`, `docs/points-7nov.md`, `docs/readiness-early.md`,
+`docs/launch-wipe.md`, `docs/m5-living.md`, `docs/design-plan.md`, `docs/m5-places-spec.md` and
+`docs/m5-places-ideas.json`, `docs/m5-treasury-spec.md`, the world, World Builder and M5 specs, the epic quests design
+(https://claude.ai/artifact/MVwcbwyYeLh8EjfkipK2BK), and the chat from 31 Oct to 7 Nov. Each item was checked against the
+code on `origin/main` (iq-m5-139); anything found built later was dropped. "check" marks an item that is uncertain.
+
+The camp's and the dungeon nights' happenings and the heroes' lines stay private: nothing here names one.
+
+## Agreed in chat but missing from the docs (or out of date there)
+
+1. **The founders' family names were picked on 7 Nov:** Brann Ashford, Wren Hollowell, Odrin Vale and Brynja Stormhald.
+   `docs/points-7nov.md` still says point 5 is "a proposal for the user to pick from first". Build B carries the names
+   (`src/sim/people.js FOUNDERS` on `work-heroB137`). Chat, 7 Nov.
+2. **Build numbers moved.** `docs/points-7nov.md` plans A to E as iq-m5-136 to 140. They were renumbered on release as
+   iq-m5-140 to 144, because 136 to 139 went to the launch builds. Chat, 7 Nov.
+3. **No pause after A to E.** The 4 Nov "pause and checkpoint" was lifted by "go straight on" (7 Nov, 10:19). The
+   checkpoint's top still reads PAUSED. Chat, 7 Nov.
+4. **Google sign-in (OAuth) is probably already done.** The readiness report still lists it as a gap. On 3 Nov the user
+   was in APIs & Services › Credentials, and on 4 Nov asked why cloud saving was not working. Cloud saving failing means
+   sign-in was working by then: Firestore was refusing the saves, which iq-m5-134 fixed. **check** with the user, then
+   strike it from `docs/readiness-early.md`. Chat, 3 and 4 Nov.
+5. **The phone already runs a fresh guild.** Re-adding the app on 4 Nov started a new guild on the phone (rank F, 0 gold,
+   1 Thawmoot), because the old copy never reached the cloud. The launch wipe step is unchanged, but the guild it keeps
+   aside may be that fresh one. Chat, 4 Nov.
+6. **A promise if the bottom band comes back.** If the black band is still there after re-adding the app, redraw the start
+   page backdrop to the full screen height and keep the buttons inside the window. Only on the user's go-ahead. Chat, 4 Nov.
+7. **When raiding rival halls unlocks.** The design plan's answer, given in chat: at Act III of the story. A list of rivals
+   shows what the scouts know. A party of 4 to 12 goes in. Targets are matched to the guild's strength. Then revenge
+   raids, truces and alliances. Chat, 3 Nov. It is in the design plan, but not in CLAUDE.md's M6 notes.
+8. **The checkpoint says "R1–R4"** for the M6 Treasury items. The Treasury spec lists R1 to R3 plus P4. **check** whether
+   an R4 exists on the Treasury page (https://claude.ai/artifact/9Gi5jskCyj4s3345jKz3GD).
+
+## 1. In flight (the user's 23 points of 7 Nov)
+
+| Build | Points | Plain words | Branch |
+|---|---|---|---|
+| A, fixes, iq-m5-140 | 1, 12, 14, 17, 18, 22, 23 | The quest NEXT line steady (no flicking between two places). Refusing a toll means turning back or going round. A gentle fade at the top, with the header moved down clear of it. Plain words for "the Cult's last tale". The raid countdown tells the truth and the raid happens; a missed raid can be watched again. FIND THE COMPANY goes only to the Company. Leaving a sheet in another town no longer jumps to Greywater. | `work-fixA136` |
+| B, heroes and fights, iq-m5-141 | 2, 3, 5, 6, 13, 19 | The Paladin reworked towards damage, still able to heal in a pinch. Torches held in the hand. The founders' family names. People back to the shorter proportions first intended. A unique animation for every skill. Trophies as solid mounted heads with depth, in the trophy hall too. | `work-heroB137` |
+| C, dungeons, iq-m5-142 | 4, 11 | Boss rooms at the end or somewhere logical, never mid-dungeon to be walked past and back to. Dungeon walls with real detail, not painted. | started 7 Nov |
+| D, towns and the hall, iq-m5-143 | 7, 8, 9, 16, 20 | Town happenings that really happen and are worth watching (the Harvest Fair grand, the guilds and townsfolk there). Rare goods on pedestals or racks, and heroes asked to buy them. Shops and visited buildings larger and properly fitted out. NPCs and other guilds' people named in the hall, and tappable when worth it. Gullhaven's jetty and Reedmarsh rebuilt properly. | started 7 Nov |
+| E, camps, control and loans, iq-m5-144 | 10, 15, 21 | Sleepers properly in bedrolls, and nobody talks to a sleeper. The player can queue rooms to build as well as the Steward. A loaned hero takes time and can be watched when it is worth it. | started 7 Nov |
+
+Source: `docs/points-7nov.md`; chat, 7 Nov.
+
+## 2. Waiting on the user
+
+| Item | Agreed | Source |
+|---|---|---|
+| **Deploy.** Say "deploy" in the deploy chat. Live is iq-m5-120 and main is at iq-m5-139, carrying the cloud-save fix, grand dungeons, camping in dungeons and fast towns. The deploy chat must pull main first, else start a fresh deploy session (uses `FIREBASE_TOKEN`). | standing; chat, 7 Nov | checkpoint top; readiness gap A |
+| **The launch wipe.** After the deploy, once the save light is green, open `?newguild=launch` in Safari, type NEW GUILD, then open the home-screen app. Not run. | 27 Oct rule; built iq-m5-134 | `docs/launch-wipe.md` |
+| **Google sign-in settings** on the OAuth web client: the `/__/auth/handler` redirect and the `web.app` origin. Probably done (see the flag above). **check** | 3 Nov | checkpoint "Added 3 Nov (evening)"; readiness gap B |
+| **Town quests lapsing:** about two in five lapse in the first 60 days by their soft limits. Recommendation: keep it. Never answered. | 4 Nov | readiness gap E |
+| **The save's size:** two copies of the guild in local storage (about 4 MB at the end game, near a phone's 5 MB). Proposed: keep one copy locally, and trim what grows without end (the couriers' and rivals' records). Still two copies on main (`main.js saveGuild` and `save`). Never answered. | proposed in iq-m5-134 | m5-living "Found, not fixed" (iq-m5-134) |
+| **iq-m5-115's held choices:** whether the chapter house, the mead hall and the merchant companies' hall stay at their old plots; the view's own keepers without work; the cathedral's size. (The fade and the rumours were answered on 4 Nov.) Build D's bigger shops may touch these. **check** | 3 Nov | checkpoint, iq-m5-120 addendum; m5-living iq-m5-115 |
+| **Crones and bound spirits** won 16 of 16 as Grade IV masters. A trim is ready if they should be harder. | 3 Nov | m5-living iq-m5-081 open choices |
+| **Cinderhold's proposals:** the Cinder Reach's own darker stall cloths; slag heaps, rails and chains in the town (a layout change, so it needs the nod); darker forge smoke over the town on the realm map. **check** whether iq-m5-086 or 116 covered any of them. | 3 Nov | m5-living iq-m5-085 "Not done (proposed)" |
+| **The realm map's proposals:** snow on the Frostspine's roofs by the month; the rumoured sites' grey cloud redrawn the new fog's way; a farmstead's beasts in its yard and a track to its door. (`SEASON.now` from this list was done in iq-m5-116.) | 3 Nov | m5-living iq-m5-087 "Proposed next" |
+| **The dungeon camp shots** (iq-m5-130), for the user's look. | 4 Nov | checkpoint iq-m5-130 addendum |
+| **The roads' meander** (about 9% longer than straight, hours kept) never had its own answer. Low priority. **check** | 1 Nov | checkpoint, Round 13 notes; m5-living iq-m5-067 |
+
+## 3. Agreed and queued for M5, in the agreed order
+
+The order from the checkpoint (4 Nov) and chat (7 Nov): the 23 points (in flight), then epic quests E1 to E8, the
+lushness pass, places as scenes with portraits, the rest of M5, the final weave audit (ask first), M6, the end game, launch.
+
+### 3a. Epic quests (signed off 3 Nov: all as recommended, except 7B)
+Design: https://claude.ai/artifact/MVwcbwyYeLh8EjfkipK2BK (the source was `scratchpad/epic/epic-quests.html`). None of it
+is built; no Karrowdeep, Larkspire or Whitecrown in `src/`. The choices: 1A, the whole game waits while away mid-epic;
+2A, the continent grows a northern band; 3A, only the player's yes starts an epic; 4A, Larkspire's gear stays within
+the legendary band, with its own enchantment; 5A, the high-country epics keep to their seasons; 6A, Karrowdeep is the
+pilot; **7B, the story epics are added on top of Acts III to V's steps, so the story runs longer.**
+
+| Step | What | Source |
+|---|---|---|
+| E1 The epic engine | Stages, havens, a save at each stage, the hold when hidden, LEAVE FOR NOW, failure back to a haven, rewards at a contract's pace, the EPIC quest kind, Osric's TAKE IT ON / NOT YET card, the Charter's EPICS switch, the epic sheet (THE WAY SO FAR, never a count). | epic design, Build plan |
+| E2 Treks | Trek maps that stream in, the director (nothing dull past about three minutes), speed that drops for events, trails as a way to travel, guides and mules, kit in the pack and drawn on the heroes, the warmth, light and food budgets. | same |
+| E3 The new country | The northern band, the High Fells and the Rimefields, the Deepweald, Karrowdeep's two gates, trails and trailheads (the hamlets Cragfoot and Fernhythe), the alpine, snow and weald nature tables, new models to scale, Larkspire as a lasting place in the weald style. | same |
+| E4 Foes and puzzles | Crag beasts, the Lightless, the Blight, the Rimeborn; four great beasts (the storm roc, the Gnawer, the Grey Heart, the Hollow Wind); ten new puzzle kinds and their art. | same |
+| E5 The pilot | The Long Dark of Karrowdeep, end to end, with shots for the user before the rest. | same |
+| E6 The other side epics | The Bell on Whitecrown; the Greenway to Larkspire (the makers, leaf-runes, the Wealdkin runner); the Lost Caravan. | same |
+| E7 The story's epics | The Ninth Level (Act III), the White Causeway (Act IV), the Road to Ashgate (Act V, with the three sworn guilds' march), added on top of the steps (7B), with a pace check on four seeds. | same; chat, 3 Nov |
+| E8 Checks and the long road | The epics' police check, the UI audit's cases, tips and the handbook pages; the long road measured with and without epics. (The dungeon nights' effect on the long road was left unmeasured on the user's word on 4 Nov; take it in here.) | same; checkpoint iq-m5-130 |
+
+### 3b. The lushness and realism pass
+| Part | Agreed | Source |
+|---|---|---|
+| A fuller realm map: hedgerows, stone walls, farmsteads, windmills, wells, fences, flowers, rocks, ruins and wildlife; travellers and other heroes on the roads; no open grass between features. The same for the hall and the dungeons. (iq-m5-087 began this with clusters and farmsteads.) | 27 Oct | CLAUDE.md "Next", lushness |
+| Depth at every water's edge: quays, wharves, jetties, harbour walls, riverbanks and lakeshores with real faces, piles, steps, mooring posts, wet lines, shadow, reflection and lapping water, in towns and on the realm map. Start with Saltmere's wharf. (Build D does Gullhaven's jetty and Reedmarsh.) Nothing on main. | 2 Nov | checkpoint, 2 Nov night; chat, 2 Nov |
+| True back views: drawn backs for the nine callings' bodies and helms, and for townsfolk (today a back is the front with the face covered; townsfolk with no back sit facing the eye). | 1 and 2 Nov | m5-living iq-m5-065 (2), iq-m5-068 (4) |
+| Tables and desks at a person's belt (.37 to .45), not the chest. Still .4 to .65 in `SPRITE_SCALE`. | 1 Nov | m5-living iq-m5-065 (1) |
+| Armour tiers reading clearly on the heroes. **check** what is still wanted after iq-m5-063 and 082. | 1 Nov | checkpoint queue (3 Nov) |
+| (Path skill icons, once on this list, were done in iq-m5-098; dropped.) | | |
+
+### 3c. Places as scenes, with portraits
+| Item | Agreed | Source |
+|---|---|---|
+| Shops, the guild board and the tavern as designed scenes: the merchant behind the counter with wares on shelves and racks (tap an item for its tip), the board as a corkboard of notices with seals and grade stamps, recruits at tavern tables you can tap. | 25 Oct decision (NPC art) | design plan "NPCs and interface scenes"; `docs/m5-world-spec.md` (iq-m5-019) |
+| Portraits: large bust portraits of named characters with expressions, blinking and breathing; a modular portrait rig for townsfolk and rivals; conversations with portraits either side. (Quest givers have small portraits since iq-m5-111; a hero's slot portrait is their head doubled.) | 25 Oct | same |
+
+### 3d. The rest of M5 (the original plan's missing pieces, re-audited 31 Oct)
+| Item | State on main | Source |
+|---|---|---|
+| **Stress and traits:** stress, Shaken for a fight at the top, recovery at camp, a virtue sometimes; traits earned from deeds (a phobia after a near-death, "Dragonslayer"). | not built (only a mood word "Shaken") | CLAUDE.md, 24 points; design plan §1 |
+| **Collections:** an item codex, a Hall of Fame and achievements with small lasting guild bonuses. The Bestiary and the Cabinet already exist. | not built | design plan, "Easy to pick up"; CLAUDE.md, 24 points |
+| **The rest of the place ideas** (approved in rounds 4 and 5: "all the other ideas after the first batch, plus many more special buildings and things heroes can do in town", adult places tasteful and off-screen). The 32 not built: Threads in the Great Library; the Beggar King of the Warrens; a day's sail to Gull Rock; the Free Traders or the Customs House; the gem-cutters' marks; Furnace Night; ice-fishing on the lake; holmgang; the knot-cord keepers; the bell tower at low water; drilling the Greywater militia; the mill wheel in flood; the hedge-laying match; drovers' night; a thatching bee; the herb-wife's round; what the burners see; raising the ash-road cairns; reading the pass; the last hearth; the moon tide; egging on the cliffs; the mummers play the guild; the beast show; riding with the caravan; tales from the edge of the map; the house's sortie; drill with the house's men; the first year (a new village); towns that compete; local crafts against the weather; the houses' seats. | not built (no ids in `src/`) | `docs/m5-places-ideas.json`, `docs/m5-places-spec.md`; CLAUDE.md, rounds 4 and 5 |
+| **New puzzle kinds and new boss mechanics per grade**, the unlock ladder's missing parts. A design for sign-off first. (E4's puzzle kinds cover part of it.) | not built | checkpoint "Missed or partly built" 6; m5-living iq-m5-116 |
+| (Done since, dropped: eight classes and paths, part-based animation, six settings (ten built), eight monster families (eighteen), dungeon modifiers and mid-run events (the unlock ladder).) | | |
+
+## 4. Small agreed follow-ups and fixes not yet built
+
+| Item | Agreed | Source |
+|---|---|---|
+| An elk for the Long Hunt (the old tusker still stands in), through the art pipeline. | 3 Nov (missed items, accepted) | checkpoint "Missed" 7; m5-living iq-m5-116 |
+| The Frost Giants' Howe at a giant's scale: furniture and doors scaled up in its rooms (a World Builder job). | 3 Nov (realism audit) | checkpoint, realism audit "Dungeons"; m5-living iq-m5-116 |
+| A WATCH list of older happenings beyond the dungeon (the chip now lasts a day; the list is still missing). | 3 Nov (missed items) | checkpoint "Missed" 8 |
+| The rules ledger's gaps held only by eye: the Company's four never split over pages, the lair door card in the UI audit, squads' quests and standing, unlearned book skills hidden, natural talk's replies, the start page's still land. Each wants a check. | 3 Nov (every rule held by a check) | `tools/police/rules.mjs` gap entries; readiness "rules ledger" |
+| The ground's fallback: a checkerboard flashes in the Guild Quarter while a ground chunk is still baking under heavy load. | 3 Nov | m5-living iq-m5-094 "Not done" |
+| A keeper stands beside the hero, not across the counter, where the counter is against a wall. Minor. **check** | 3 Nov | m5-living iq-m5-083 "Open" |
+| The local-storage copy and record trimming (see section 2, if the user says yes). | 7 Nov | m5-living iq-m5-134 |
+
+## 5. M6
+
+| Item | Agreed | Source |
+|---|---|---|
+| **Raiding rival halls:** relics are the prize; it unlocks at Act III; a scouts' list of targets matched to strength; a party of 4 to 12; the revenge raid within 3 days to win back stolen items; truces and alliances. | 27 and 28 Oct; chat, 3 Nov | CLAUDE.md M6; design plan; m5-living-spec |
+| **Giant bosses** after a cleared dungeon: the Company alone, called squads or enlisted guilds; unique builds at their own size; arenas grow to fit. | 28 Oct | CLAUDE.md "Giant bosses"; rules ledger `giant-bosses` (todo) |
+| **World bosses** at random on the map, dragons among them; damage leaderboards and shared rewards; the end game's "a particular world boss slain" mark (`E.bossSlain`, never set until then). | 28 Oct | design plan; `sim/monsters.js WORLD_BOSS_HOOK` |
+| **Joint dungeon raids and teamwork events** with alliances: a dungeon cleared with an allied guild's party; a town held against the Cult together; a shared caravan escort; a coalition against a nemesis. A design for sign-off first. | 3 Nov ("yes") | checkpoint "Added 3 Nov"; CLAUDE.md "Answers, 3 Nov (later)" |
+| **Seasons and the feast calendar:** the calendar takes over the feasts (Harvest Home at harvest, Furnace Night, the Eel Run, the Long Hunt, the Lists' crowning); seasonal effects on travel. (Towns already follow the month's look since iq-m5-116.) | 28 Oct; round 4 | `docs/m5-places-spec.md`; design plan "Getting about" |
+| **Hero stats** (Strength, Dexterity, Intellect, Will, Vitality). | 31 Oct re-audit | CLAUDE.md, 24 points; design plan §1 |
+| **Loyalty and poaching:** rivals court your heroes; passing someone over costs loyalty, with a floor and warnings. | 31 Oct re-audit | same; design plan "Gentle reactions" |
+| **Item sets** (2 and 4 piece) with **bad-luck protection on rare drops** (only on farming quests). | 25 Oct (anti-grind); 31 Oct | design plan; checkpoint "For M6 and later" |
+| **Audio.** | 31 Oct re-audit | CLAUDE.md, 24 points |
+| **The Treasury's war items:** R1 fortifications, R2 ransom and insurance, R3 war chest, P4 mercenaries and allies (and R4 if it exists: **check**). Also the M6 sinks for gold after rank S (about 2M by day 4,500 under Arm). | 29 Oct; Round 11 | `docs/m5-treasury-spec.md`; m5-living iq-m5-060 |
+| **Raiders' own kits for the new callings.** | 3 Nov | checkpoint "For M6 and later" |
+| **Chapter-house squads** (round 6 says "later, after M6"; the checkpoint lists it with M6). | 31 Oct | CLAUDE.md round 6 |
+| **Hollow Rifts** (limited-time event dungeons with stacked modifiers) and **guild raids** (three parties of four in one huge dungeon). In the confirmed 25 Oct story decision ("an endless endgame of Rifts, raids, world bosses and seasons") but never put on a build list. **check** whether they belong to M6 or after the end game. | 25 Oct | design plan "After the story: the Unending"; decisions "Story" |
+
+## 6. After the end game
+
+| Item | Agreed | Source |
+|---|---|---|
+| A new realm at a higher tier (the old Company become Legends with a lasting bonus). | 27 Oct | design plan decisions "Beyond the end game" |
+| Endless Ascension ranks after level 100, unique skills from an Ascension tree, the crest and aura. | 25 Oct | design plan "Levels and Ascension" |
+| Dynasty, gentle: heroes age slowly over years and retire with honours, never dying of age; an heir or apprentice inherits part of the level, a keepsake and the story; founders may stay on as mentors (or quartermaster, hall keeper). | 28 Oct | CLAUDE.md round 3; design plan |
+| The Treasury's legacy items: L1 pensions and heirs, L2 the new realm's founding fund, L3 Ascension rites, K2 expeditions. | 29 Oct | `docs/m5-treasury-spec.md` |
+| Mythic grades past VIII, the Hollow Descent (an endless dive), the New Chronicle (a new guild in a fresh realm with legacy perks). In the 25 Oct plan; never scheduled. **check** | 25 Oct | design plan decisions "Difficulty"; "the Unending" |
+
+## 7. Launch
+
+| Item | Agreed | Source |
+|---|---|---|
+| A text size setting. | 31 Oct re-audit | CLAUDE.md, 24 points; design plan phone rules |
+| A reduce-motion setting for the whole game (today only the start page follows the system's setting). | 31 Oct | same; `view/startpage.js` |
+| Save slots (and with them a NEW GUILD; there is none until then). | 31 Oct; chat, 3 Nov | CLAUDE.md; start page notes |
+| **The final weave audit** of how everything connects. **Ask the user first.** | 30 Oct | CLAUDE.md "The final weave audit" |
+| The wipe (the launch wipe above), the final deploy when the user says, then remove and re-add the app on the Home Screen. | 27 Oct; 3 and 4 Nov | `docs/launch-wipe.md`; checkpoint |
+
+## From the 25 Oct design plan, never put on a build list (**check** with the user)
+Kept here so nothing is lost; none was signed off as a build. The "Easy to pick up" ideas were offered as "tick the ones
+you want", and no ticks are recorded: a Heat dial (modifiers of your own for bigger rewards); share cards (a one-tap image
+of a drop, a kill or the banner); optional daily and weekly guild commissions that bank up for a week; hero story arcs in
+pairs, and a personal quest at Ascension I. From the engines: doctrine set before a run (the Charter does most of this);
+dungeons that repopulate and enemies that adapt; contract rumours that are sometimes wrong; the seed shown after a run;
+birthdays in the tavern. The "while you were away" highlight replays were overruled on 2 Nov (no replay, the summary only).
