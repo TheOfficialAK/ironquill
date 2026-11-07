@@ -336,8 +336,24 @@ export function vent(v){
 /* a house: an isometric box on a w x d map-pixel footprint, walls hw tall, a gable roof rh tall along its long side.
    style: {wall: palette, roof: palette, timber, chimney, stilts, door, windows}. Returns a sprite whose anchor is the
    footprint's back corner (map point 0,0) and its list of window spots (for lights at night) */
+/* snow lying on a roof (iq-m5-145, iq-m5-087's proposal: "snow on the Frostspine's roofs by the month"): style.snow 1 a
+   line along the ridge (as before), 2 snow lying on the upper roof in drifts with the slates showing through lower down
+   and along the courses, 3 the roof under snow, the courses only a shade, a lip of snow along the eaves with an icicle
+   here and there. planes: [polygon, lit]; ridge: [x1, y1, x2, y2]; eave: the near eave's two ends. By hashes, so a
+   house keeps its own drifts */
+function roofSnow(g, planes, ridge, lv, v, eave){
+  const [r1, s1, r2, s2] = ridge, rl = Math.hypot(r2 - r1, s2 - s1) || 1, inPoly = (P, x, y) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++){ const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi)*(y - yi)/(yj - yi) + xi) k = !k; } return k; };
+  for (const [P, lit] of planes){ const xs = P.map(q => q[0]), ys = P.map(q => q[1]), x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs)), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys));
+    let far = 1; for (const [qx, qy] of P) far = Math.max(far, Math.abs((qx - r1)*(s2 - s1) - (qy - s1)*(r2 - r1))/rl);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ if (!inPoly(P, x + .5, y + .5)) continue;
+      const d = Math.abs((x + .5 - r1)*(s2 - s1) - (y + .5 - s1)*(r2 - r1))/rl/far, hsh = ((Math.imul(x*73856093 ^ y*19349663 ^ v*83492791, 2654435761) >>> 0) % 1000)/1000, course = (Math.round(d*far) % 3) === 2;
+      const on = lv >= 3 ? true : d < .38 + hsh*.22 || (d < .8 && hsh < .3 - d*.25);
+      if (!on) continue; const k = lit ? (lv >= 3 && course ? 2 : 3) : (lv >= 3 && course ? 0 : 1); px(g, x, y, PAL.snow[course && lv < 3 ? Math.max(0, k - 1) : k]); } }
+  if (lv >= 3 && eave){ const [[a1, b1], [a2, b2]] = eave, n = Math.max(1, Math.round(Math.abs(a2 - a1)));
+    for (let i = 0; i <= n; i++){ const x = Math.round(a1 + (a2 - a1)*i/n), y = Math.round(b1 + (b2 - b1)*i/n); px(g, x, y, PAL.snow[2]); if (((x*31 + v*7) % 5) === 0) px(g, x, y + 1, PAL.snow[1]); } }
+}
 export function house(w, d, hw, rh, style, v){
-  const key = `H${w}|${d}|${hw}|${rh}|${style.wall}|${style.roof}|${style.timber ? 1 : 0}|${style.chimney ? 1 : 0}|${style.stilts || 0}|${style.snow ? 1 : 0}|${style.hip ? 1 : 0}|${style.tone || 0}|${style.wt || 0}|${style.lean || 0}|${style.porch ? 1 : 0}|${v}`;
+  const key = `H${w}|${d}|${hw}|${rh}|${style.wall}|${style.roof}|${style.timber ? 1 : 0}|${style.chimney ? 1 : 0}|${style.stilts || 0}|${style.snow === true ? 1 : style.snow || 0}|${style.hip ? 1 : 0}|${style.tone || 0}|${style.wt || 0}|${style.lean || 0}|${style.porch ? 1 : 0}|${v}`;
   return memo(key, () => {
     /* one house never the twin of the next (iq-m5-087, the realism audit: "identical houses"): a roof of the same
        material weathered dark or bleached by the sun (tone), walls a shade warmer or cooler (wt), a hipped roof (hip), a
@@ -380,11 +396,13 @@ export function house(w, d, hw, rh, style, v){
       poly(g, back, R[1]); poly(g, front, R[2]); if (h0) poly(g, [Q(w + o, -o, z0 + hw), Q(w + o, d + o, z0 + hw - 1), Q(w + o - h0, d/2, z0 + hw + rh)], R[1]);
       for (let k = 1; k < 4; k++){ const t = k/4, z = z0 + hw + rh - (rh + 1)*t, yy = d/2 + (d/2 + o)*t, e = h0*(1 - t); const [a1, b1] = Q(-o + e, yy, z), [a2, b2] = Q(w + o - e, yy, z); g.fillStyle = R[1]; for (let s = 0; s <= 1; s += 1/Math.max(1, Math.abs(a2 - a1))) px(g, Math.round(a1 + (a2 - a1)*s), Math.round(b1 + (b2 - b1)*s), R[1]); }
       const [r1, s1] = Q(-o + h0, d/2, z0 + hw + rh), [r2, s2] = Q(w + o - h0, d/2, z0 + hw + rh); for (let s = 0; s <= 1; s += 1/Math.max(1, Math.abs(r2 - r1))) px(g, Math.round(r1 + (r2 - r1)*s), Math.round(s1 + (s2 - s1)*s), R[3]);
+      if ((style.snow | 0) >= 2) roofSnow(g, [[back, 0], [front, 1]].concat(h0 ? [[[Q(w + o, -o, z0 + hw), Q(w + o, d + o, z0 + hw - 1), Q(w + o - h0, d/2, z0 + hw + rh)], 0]] : []), [r1, s1, r2, s2], style.snow, v, [Q(-o, d + o, z0 + hw - 1), Q(w + o, d + o, z0 + hw - 1)]);
       if (style.snow){ for (let s = 0; s <= 1; s += 1/Math.max(1, Math.abs(r2 - r1))){ px(g, Math.round(r1 + (r2 - r1)*s), Math.round(s1 + (s2 - s1)*s) + 1, PAL.snow[2]); px(g, Math.round(r1 + (r2 - r1)*s), Math.round(s1 + (s2 - s1)*s) + 2, PAL.snow[1]); } } }
     else { const back = [Q(-o, -o, z0 + hw), Q(w/2, -o, z0 + hw + rh), Q(w/2, d + o, z0 + hw + rh), Q(-o, d + o, z0 + hw)], right = [Q(w/2, -o, z0 + hw + rh), Q(w + o, -o, z0 + hw - 1), Q(w + o, d + o, z0 + hw - 1), Q(w/2, d + o, z0 + hw + rh)];
       poly(g, back, R[2]); poly(g, right, R[1]);
       for (let k = 1; k < 4; k++){ const t = k/4, z = z0 + hw + rh - (rh + 1)*t, xx = w/2 + (w/2 + o)*t; const [a1, b1] = Q(xx, -o, z), [a2, b2] = Q(xx, d + o, z); for (let s = 0; s <= 1; s += 1/Math.max(1, Math.abs(a2 - a1))) px(g, Math.round(a1 + (a2 - a1)*s), Math.round(b1 + (b2 - b1)*s), R[0]); }
       const [r1, s1] = Q(w/2, -o, z0 + hw + rh), [r2, s2] = Q(w/2, d + o, z0 + hw + rh); for (let s = 0; s <= 1; s += 1/Math.max(1, Math.abs(r2 - r1))) px(g, Math.round(r1 + (r2 - r1)*s), Math.round(s1 + (s2 - s1)*s), R[3]);
+      if ((style.snow | 0) >= 2) roofSnow(g, [[back, 1], [right, 0]], [r1, s1, r2, s2], style.snow, v, [Q(w + o, d + o, z0 + hw - 1), Q(w + o, -o, z0 + hw - 1)]);
       if (style.snow){ for (let s = 0; s <= 1; s += 1/Math.max(1, Math.abs(r2 - r1))){ px(g, Math.round(r1 + (r2 - r1)*s), Math.round(s1 + (s2 - s1)*s) + 1, PAL.snow[2]); px(g, Math.round(r1 + (r2 - r1)*s) - 1, Math.round(s1 + (s2 - s1)*s) + 1, PAL.snow[1]); } } }
     // a chimney
     let smoke = null; if (style.chimney){ const cx0 = ridgeX ? w*.7 : w*.3, cy0 = ridgeX ? d*.3 : d*.7, [a, b] = Q(cx0, cy0, z0 + hw + rh*.8); g.fillStyle = PAL.walls.stone[0]; g.fillRect(Math.round(a) - 1, Math.round(b) - 4, 3, 5); g.fillStyle = PAL.walls.stone[2]; g.fillRect(Math.round(a) - 1, Math.round(b) - 4, 1, 5); smoke = [Math.round(a), Math.round(b) - 5]; }
@@ -562,12 +580,13 @@ export function tent(v){ return memo(`N${v}`, () => { const c = cv(14, 11), g = 
 const FARM = {heartland: {wall: 'white', roofs: ['red', 'red', 'brown'], barn: 'brown'}, vellmarch: {wall: 'timber', roofs: ['straw', 'brown', 'red'], barn: 'straw'},
   gloamfen: {wall: 'wood', roofs: ['straw', 'green'], barn: 'straw'}, frostspine: {wall: 'stone', roofs: ['turf', 'slate'], barn: 'turf'}, cinder: {wall: 'dark', roofs: ['dark', 'slate'], barn: 'dark'}};
 export function farmstead(v, region, snow, rick){
-  return memo(`FS${v}|${region}|${snow ? 1 : 0}|${rick ? 1 : 0}`, () => { const F = FARM[region] || FARM.heartland, r = rnd(v*991 + 3), roof = F.roofs[Math.floor(r()*F.roofs.length)];
+  return memo(`FS${v}|${region}|${snow === true ? 1 : snow || 0}|${rick ? 1 : 0}`, () => { const F = FARM[region] || FARM.heartland, r = rnd(v*991 + 3), roof = F.roofs[Math.floor(r()*F.roofs.length)];
     const home = house(10, 8, 7, 5, {wall: F.wall, roof, chimney: true, timber: F.wall === 'timber', snow, hip: r() < .35, tone: Math.floor(r()*3)}, v);
     const barn = house(14, 9, 8, 7, {wall: 'wood', roof: F.barn, snow, tone: Math.floor(r()*3), lean: r() < .5 ? 4 : 0}, v + 7), flip = r() < .5;
     const parts = flip ? [{s: barn, x: -2, y: -14}, {s: home, x: 0, y: 0}] : [{s: home, x: -14, y: -2}, {s: barn, x: 0, y: 0}];
     if (rick) parts.push({s: haystack(v), x: flip ? 13 : 5, y: flip ? -6 : 13});
     const C = compose(parts), hp = parts.find(p => p.s === home), sx = hp.x - hp.y, sy = (hp.x + hp.y)/2;
+    C.flip = flip;      // (which way the yard lies, for its track and beasts: view/realmmap.js)
     C.win = home.win.map(([wx, wy]) => [Math.round(sx - home.ax + wx), Math.round(sy - home.ay + wy)]); C.smoke = home.smoke ? [Math.round(sx - home.ax + home.smoke[0]), Math.round(sy - home.ay + home.smoke[1])] : null;
     return C; });
 }
@@ -981,7 +1000,7 @@ export function siteSprite(kind, dim, v, o = {}){
     const sz = [.82, 1, 1.18][tier], pk = stoneOf(terrain, kind), G = GRASS[terrain === 'ash' ? 2 : dread ? 1 : 0], frost = terrain === 'peaks';
     const sp = (SITE_ART[kind] || SITE_ART.crypt)({sz, tier, dread, calm, pk, G, v, terrain, frost});
     if (dim){ const g = sp.c.getContext('2d'), im = g.getImageData(0, 0, sp.w, sp.h), D = im.data;      // rumoured: seen only dimly, through the haze of hearsay
-      for (let i = 0; i < D.length; i += 4){ const l = (D[i] + D[i + 1] + D[i + 2])/3; D[i] = l*.45 + 26; D[i + 1] = l*.45 + 26; D[i + 2] = l*.5 + 34; } g.putImageData(im, 0, 0); sp.lights = []; }
+      for (let i = 0; i < D.length; i += 4){ const l = (D[i] + D[i + 1] + D[i + 2])/3; D[i] = l*.42 + 78; D[i + 1] = l*.42 + 84; D[i + 2] = l*.44 + 98; } g.putImageData(im, 0, 0); sp.lights = []; }      // (iq-m5-145: faded towards the map's fog, a cool grey, no longer near black; a veil of fog is laid over it, view/realmmap.js)
     return sp; });
 }
 const SITE_ART = {
@@ -1612,6 +1631,27 @@ export function sheep(v, fr){
     const a = fr === 2 ? 1 : 0, b2 = fr === 3 ? 1 : 0; R(ax - 2 + a, ay - 2, 1, 2, '#2a2220'); R(ax + 1 - b2, ay - 2, 1, 2, '#2a2220');
     R(ax - 3, ay - 5, 5, 3, W[1]); R(ax - 2, ay - 6, 3, 1, W[1]); R(ax - 3, ay - 5, 3, 1, W[0]); R(ax - 2, ay - 6, 2, 1, W[0]); R(ax - 2, ay - 3, 4, 1, W[2]);
     const hy = fr === 1 ? ay - 3 : ay - 5; R(ax + 2, hy, 2, 2, '#2e2622'); R(ax + 2, hy - 1, 1, 1, '#2e2622');
+    outline(c, OUT); return S(c, ax, ay); });
+}
+/* a farmstead's beasts in its yard (iq-m5-145, iq-m5-087's proposal): a cow (frame 0 head up, 1 grazing), red, dun or
+   pied black and white by v; a hen (frame 0 standing, 1 pecking), brown or white by v; drawn facing right, flipped by
+   the map */
+const COW = [['#b07a50', '#8a5a38', '#5e3c24'], ['#d8c49c', '#b8a07a', '#8a7454'], ['#3a3438', '#262226', '#161214']];
+export function cow(v, fr){
+  return memo(`cw${v % 3}|${fr}`, () => {
+    const c = cv(12, 9), g = c.getContext('2d'), ax = 5, ay = 8, C = COW[v % 3], pied = v % 3 === 2, R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    for (const [lx, col] of [[ax - 3, C[2]], [ax - 2, C[1]], [ax + 2, C[2]], [ax + 3, C[1]]]){ R(lx, ay - 2, 1, 2, col); R(lx, ay - 1, 1, 1, '#1a1210'); }      // the legs, the far ones darker
+    R(ax - 4, ay - 6, 8, 4, C[1]); R(ax - 4, ay - 6, 8, 1, C[0]); R(ax - 3, ay - 3, 6, 1, C[2]);      // the body, lit along its back
+    if (pied){ R(ax - 2, ay - 5, 3, 2, '#e8e4dc'); R(ax + 2, ay - 6, 1, 2, '#e8e4dc'); }
+    R(ax - 5, ay - 6, 1, 3, C[2]);      // the tail
+    const hy = fr === 1 ? ay - 3 : ay - 6; R(ax + 4, hy, 2, 3, C[1]); R(ax + 6, hy + 1, 1, 2, pied ? '#e8e4dc' : C[0]); R(ax + 4, hy - 1, 1, 1, '#e8dcc0');      // the head, its muzzle, a horn
+    R(ax + 1, ay - 2, 1, 1, '#e8b0a0');      // the udder
+    outline(c, OUT); return S(c, ax, ay); });
+}
+export function hen(v, fr){
+  return memo(`hn${v % 2}|${fr}`, () => { const c = cv(6, 6), g = c.getContext('2d'), ax = 2, ay = 5, W = v % 2 ? ['#f2eee4', '#cfc8b8'] : ['#b86a3a', '#8a4a26'], R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    R(ax - 1, ay - 3, 3, 2, W[1]); R(ax - 1, ay - 3, 2, 1, W[0]); R(ax, ay - 1, 1, 1, '#d8a030');
+    const hy = fr ? ay - 2 : ay - 4; R(ax + 2, hy, 1, 2, W[0]); R(ax + 2, hy - 1, 1, 1, '#d83a2a'); R(ax + 3, hy + 1, 1, 1, '#e8b030');
     outline(c, OUT); return S(c, ax, ay); });
 }
 export function dog(fr){

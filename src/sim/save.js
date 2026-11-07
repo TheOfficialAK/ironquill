@@ -2,15 +2,18 @@
    - a save carries its version (g.saveVer); MIGRATIONS bring an older one up, a step at a time, before fixGuild fills
      whatever else is missing with its defaults (each module's fix* functions, as before)
    - a save from a newer build (a phone still on an older shell) is loaded as it is and keeps its higher version
-   - a guild that cannot be read or loaded is never silently replaced: the other copy the game keeps (the contract's
-     snapshot holds the guild too) is tried, and only when both fail does a new guild start, with the problem said and
-     the unreadable save kept aside (src/main.js keeps it in the backup slot and the save light turns red)
+   - a guild that cannot be read or loaded is never silently replaced: the other copy the game keeps is tried (an older
+     build's contract snapshot held the guild too; since iq-m5-145 local storage keeps it once and src/main.js
+     recoverLocal tries the copies in IndexedDB, then the cloud's), and only when all fail does a new guild start, with
+     the problem said and the unreadable save kept aside (src/main.js keeps it in the backup slot and the save light
+     turns red)
    - a contract under way that this build cannot replay from its seed and ticks is ended cleanly: it begins again at
      the dungeon's door (src/main.js startRun), never lost and never a stuck Company
    Pure: no DOM, so the harness runs it in node. */
 import { fixGuild } from './guild.js';
+import { trimSave } from './trim.js';
 
-export const SAVE_VER = 1;
+export const SAVE_VER = 2;
 /* each migration brings a save to its version; it takes the parsed guild before fixGuild and changes it in place.
    Write one whenever a field changes meaning or moves (an added field needs none: fixGuild and the fix* functions give
    it its default). Never remove one */
@@ -18,6 +21,11 @@ export const MIGRATIONS = {
   // 1 (iq-m5-131): the version is recorded from here on. Saves before it were kept up to date by fixGuild's one-time
   // flags (brynja66c, callings66, gname66e, godhand67e, ...), which stay as they are
   1: () => {},
+  // 2 (iq-m5-145, the user's "saves: ok trim"): an older save loses what grows without end and nothing reads (src/sim/
+  // trim.js: gone dungeons' records, old finished commissions, the unlearnable books past the log's 40, disbanded
+  // guilds' last trips); main.js keeps trimming at every save. The local snapshot's second copy of the guild goes at the
+  // next save (src/main.js localSnap)
+  2: g => { trimSave(g); },
 };
 export function migrate(g){
   const from = +g.saveVer || 0;

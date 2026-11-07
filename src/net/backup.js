@@ -1,7 +1,13 @@
 /* The backup slot (iq-m5-131): one save kept aside, in IndexedDB (never in local storage, whose few megabytes the live
    save needs). src/main.js keeps the save here as it was before a build of another version (or a migration) changes
    it, before a load that had to mend it, and before the launch's new guild from zero; __iq.restoreBackup() puts it
-   back. A failure to keep it never stops the game: it is noted (ironquill.cloud.last) and play goes on */
+   back. A failure to keep it never stops the game: it is noted (ironquill.cloud.last) and play goes on.
+   (iq-m5-145, the user's "saves: ok trim") local storage now keeps the guild once: the contract's snapshot no longer
+   carries a second copy of it. In its place the same store keeps two more records, never in local storage:
+   - 'last': the guild as it was last saved, at most once a minute and whenever the game is put away (keepLast), the
+     copy a save that cannot be read is picked up from (src/main.js restore: the guild, then this, then 'prev', then
+     the cloud);
+   - 'damaged': a save that could not be read, kept aside as it was (so it never takes 'prev''s place) */
 const DB = 'iq-backup', STORE = 'backup', KEY = 'prev';
 function open(){
   return new Promise((res, rej) => {
@@ -13,19 +19,29 @@ function open(){
 }
 const note = (kind, msg) => { try { localStorage.setItem('ironquill.cloud.last', JSON.stringify({kind, msg: String(msg).slice(0, 300), at: Date.now()})); } catch (e) {} };
 /* rec: {build, by, at, why, guild (the stored string), run (the stored contract snapshot string)} */
-export async function keepBackup(rec){
+export async function keepBackup(rec, key = KEY){
   try {
     const db = await open();
-    await new Promise((res, rej) => { const t = db.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(rec, KEY); t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+    await new Promise((res, rej) => { const t = db.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(rec, key); t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
     db.close(); return true;
   } catch (e){ note('backup', e && e.message); return false; }
 }
-export async function readBackup(){
+export async function readBackup(key = KEY){
   try {
     const db = await open();
-    const v = await new Promise((res, rej) => { const t = db.transaction(STORE, 'readonly'), q = t.objectStore(STORE).get(KEY); q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error); });
+    const v = await new Promise((res, rej) => { const t = db.transaction(STORE, 'readonly'), q = t.objectStore(STORE).get(key); q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error); });
     db.close(); return v;
   } catch (e){ note('backup-read', e && e.message); return null; }
+}
+/* the rolling copy (iq-m5-145): the guild's saved string and the contract's snapshot, kept at most once a minute (and
+   at once when force, the game put away); one write at a time, the newest waiting behind it, never dropped */
+let lastAt = 0, lastBusy = false, lastNext = null;
+export function keepLast(rec, force){
+  const now = Date.now(); if (!force && now - lastAt < 60000) return false;
+  if (lastBusy){ lastNext = rec; return true; }
+  lastAt = now; lastBusy = true;
+  keepBackup(rec, 'last').finally(() => { lastBusy = false; const n = lastNext; lastNext = null; if (n) keepLast(n, true); });
+  return true;
 }
 /* the launch's new guild from zero (see docs/launch-wipe.md): asked for by opening the game with ?newguild=<id>; returns
    the id when this device has not yet started over for it, else null. The address is cleaned at once, so a reload
