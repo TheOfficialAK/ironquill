@@ -40,9 +40,9 @@ export const LEECH_SOURCES = {gear: 'gear', rage: 'blood', thirst: 'blood', bloo
 function leechFx(run, from, to, n, style){ if (!LEECH_FX.on || !(n > 0) || !from || !to) return; run.events.push({type: 'leech', from: from.id, to: to.id, x: from.x, y: from.y, n, style}); }
 const drainStyle = h => h.cls === 'rogue' ? 'rogue' : h.cls === 'berserker' ? 'blood' : 'drain';
 /* the paladin's smite heals the most hurt ally near him (iq-m5-066b) */
-function smiteHeal(run, h, from, dmg){ const S = CLASS_TUNE.smite;
+function smiteHeal(run, h, from, dmg){ const S = CLASS_TUNE.smite, k = run.heroes.some(a => a !== h && a.alive && !a.downed && CLASSES[a.cls].role === 'healer') ? S.kc : S.k;      // (beside a cleric his light gives less: iq-m5-141)
   let best = null; for (const a of run.heroes){ if (a === h || !a.alive || a.downed || a.hp >= a.maxHp || dist(a, h) > S.r) continue; if (!best || a.hp/a.maxHp < best.hp/best.maxHp) best = a; }
-  const to = best || (h.hp < h.maxHp ? h : null); if (!to) return; const n = dmg*S.k; to.hp = Math.min(to.maxHp, to.hp + n); leechFx(run, from, to, n, 'smite'); }
+  const to = best || (h.hp < h.maxHp ? h : null); if (!to) return; const n = dmg*k; to.hp = Math.min(to.maxHp, to.hp + n); leechFx(run, from, to, n, 'smite'); }
 /* the floors' guardians on a sprawling contract (iq-m5-057): the wear of puzzles failed and side wings taken comes off them */
 export const SPRAWL_TUNE = {get boss(){ return SPRAWL_BOSS; }};      // (the number lives in sim/realm.js so the summary model reads the same)
 
@@ -60,7 +60,7 @@ export const CLASS_TUNE = {leap: {min: 2.6, max: 7, cd: 9, dur: .5, k: 1.15, spl
   rogue: {back: 1.8, poison: .2, hide: 2.5, open: 2, steal: .15},      // (steal: iq-m5-066b, a blow from behind or a critical one gives her back this share as health)
   /* iq-m5-066b: the paladin's smite: a share of every blow he lands heals the most hurt ally within r paces (himself only
      when nobody near him is hurt); not the slow burns of his dots */
-  smite: {k: .12, r: 6},      // (iq-m5-137: from .2, the paladin a warrior first; his light still finds the hurt)
+  smite: {k: .2, kc: .08, r: 6},      // (kc: beside a cleric, iq-m5-141; alone, the party's only healer, as before)      // (iq-m5-137: from .2, the paladin a warrior first; his light still finds the hurt)
   warlock: {drain: .25, curse: .15, fiend: {every: 1.3, k: .55, reach: 7}},
   bard: {every: 9, r: 6, v: .07, dur: 9, mend: .04, order: ['dmg', 'armour', 'aspd']}};
 const FOES = {
