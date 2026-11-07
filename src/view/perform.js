@@ -309,9 +309,11 @@ function spotsAt(map, B, types, shoot){
   const G = thingGrid(map), things = []; for (let y = B.iy; y < B.iy + B.ih; y++) for (let x = B.ix; x < B.ix + B.iw; x++){ const L = G.get(y*d.W + x); if (L) for (const q of L) if (types.includes(q.type)) things.push(q); }
   const seen = new Set();
   for (const q of things){ const dirs = shoot ? [[-3, 0], [0, -3], [-3, -1], [-2, -2], [-4, 0], [0, -4]] : [[0, q.h], [q.w, 0], [-1, 0], [0, -1], [q.w, q.h - 1], [q.w - 1, q.h]];
-    for (const [dx, dy] of dirs){ const x = q.x + dx, y = q.y + dy, k = x + ',' + y; if (seen.has(k) || !free(x, y)) continue; seen.add(k); const at = [x + .5, y + .5], face = {x: q.x + q.w/2, y: q.y + q.h/2}; out.push({at, face, type: q.type, lean: shoot ? null : leanOf(at, face)}); if (shoot) break; } }      // (every free side of it: two at an anvil, the smith and the one waiting on it)
+    for (const [dx, dy] of dirs){ const x = q.x + dx, y = q.y + dy, k = x + ',' + y; if (seen.has(k) || !free(x, y)) continue; seen.add(k); const at = [x + .5, y + .5], face = shoot ? {x: q.x + q.w/2, y: q.y + q.h/2} : nearCell(q, at); out.push({at, face, type: q.type, lean: shoot ? null : leanOf(at, face)}); if (shoot) break; } }      // (every free side of it: two at an anvil, the smith and the one waiting on it)
   return (M[key] = out);
 }
+/* the middle of the cell of a thing (q: x, y, w, h) nearest a point: what a user beside a long thing (a stall, a bench, a trough) turns to and reaches (iq-m5-155) */
+export const nearCell = (q, at) => ({x: Math.max(q.x, Math.min(q.x + (q.w || 1) - 1, Math.floor(at[0]))) + .5, y: Math.max(q.y, Math.min(q.y + (q.h || 1) - 1, Math.floor(at[1]))) + .5});
 /* the spots in use (a performance's, a task's, a trade's): a great city has a thousand people */
 function usedSpots(map){ if (map._used && map.clock - map._usedAt < .5) return map._used;      /* (gathered afresh twice a second; a spot taken meanwhile is added as it is taken) */ const used = map._used || (map._used = new Set()); used.clear(); map._usedAt = map.clock;
   for (const q of map.walkers.values()){ const s = q.pf && q.pf.spot || q.task; if (s && s.at) used.add(s.at.join()); if (q.trade && q.trade.at) used.add(q.trade.at.join()); } return used; }
@@ -506,7 +508,7 @@ export function tradeGoal(map, w){
   if (where === 'work' && w.work){ const T1 = tradeKinds(T0, w.role), S0 = spotsAt(map, w.work, T1, pose === 'shoot'), S = S0.length > 1 && w.lastUse ? S0.filter(q => q.type !== w.lastUse).concat(S0.length > 3 ? [] : S0) : S0; sp = S.length ? freeSpot(map, w, S) : null; if (!sp && w.work.round && w.stall) sp = {at: map.atStall(w.stall), face: {x: w.stall.front[0], y: w.stall.front[1]}}; }
   else if (where === 'stage' || where === 'board'){ const A = map.bySvc[where]; const B = A && A.length ? nearestB(A, w) : null; const S = B ? spotsAt(map, B, types || ['f_bench', 'stonebench', 'f_standard'], false) : []; sp = S.length ? freeSpot(map, w, S) : B ? standIn(map, w, B) : null; }
   else if (where === 'line' || where === 'wood'){ const objs = map.objsOf(types); let best = null, bd = 1e9; for (const o of objs){ const dd = Math.abs(o.x - w.x) + Math.abs(o.y - w.y) + Math.random()*8; if (dd < bd && dd < 60){ bd = dd; best = o; } }
-    if (best){ for (const [dx, dy] of [[0, best.h || 1], [best.w || 1, 0], [-1, 0], [0, -1]]){ const x = best.x + dx, y = best.y + dy, i = y*d.W + x; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[i] === T.FLOOR && !d.block[i]){ const at = [x + .5, y + .5], face = {x: best.x + (best.w || 1)/2, y: best.y + (best.h || 1)/2}; sp = {at, face, type: best.type, lean: leanOf(at, face)}; break; } } } }
+    if (best){ for (const [dx, dy] of [[0, best.h || 1], [best.w || 1, 0], [-1, 0], [0, -1]]){ const x = best.x + dx, y = best.y + dy, i = y*d.W + x; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[i] === T.FLOOR && !d.block[i]){ const at = [x + .5, y + .5], face = nearCell(best, at); sp = {at, face, type: best.type, lean: leanOf(at, face)}; break; } } } }
   else if (where === 'dock'){ const A = map.bySvc.docks || map.bySvc.fishmarket; const B = A && A.length ? nearestB(A, w) : null; if (B) sp = standIn(map, w, B); }
   else if (where === 'door'){ const b = w.work || w.home; const at = b ? map.doorstep(b) : null; if (at) sp = {at, face: {x: at[0] + .7, y: at[1] + .7}}; }
   else if (where === 'patrol'){ const at = map.street(w.x, w.y, 24); if (at){ w.trade = {at, face: {x: at[0] + 1, y: at[1]}, act: pose, patrol: true}; return at; } return null; }
@@ -542,11 +544,12 @@ function folkSpots(map){
 /* a townsperson with a moment by day goes to use something out of doors near them: their own trade's things first (the
    washerwoman's line, the fisher's net rack), else what anyone uses (water from the well or the pump, a log split, the
    hens fed, the notices read). Sets w.trade (a chore) and returns where to go, or null */
+/* (map.choreBias: one kind only, the policing's look at a piece nobody came to in its day, tools/police/furn155.mjs) */
 export function choreGoal(map, w){
-  const G = folkSpots(map), R = USE_TUNE.folkR, mine = new Set(kindsFor(w.role)), used = usedSpots(map), gx0 = Math.floor(w.x - R) >> 3, gx1 = Math.floor(w.x + R) >> 3, gy0 = Math.floor(w.y - R) >> 3, gy1 = Math.floor(w.y + R) >> 3;
+  const G = folkSpots(map), R = USE_TUNE.folkR*(map.choreBias ? 3 : 1), mine = new Set(kindsFor(w.role)), used = usedSpots(map), gx0 = Math.floor(w.x - R) >> 3, gx1 = Math.floor(w.x + R) >> 3, gy0 = Math.floor(w.y - R) >> 3, gy1 = Math.floor(w.y + R) >> 3;
   const C = [];
   for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++){ const L = G.get(gx + ',' + gy); if (!L) continue;
-    for (const q of L){ const u = USES[q.type]; if (u.by && !mine.has(q.type) && (/^(strike|shoot)$/.test(u.pose) || Math.random() < .5)) continue; const dd = Math.abs(q.x - w.x) + Math.abs(q.y - w.y); if (dd > R) continue;
+    for (const q of L){ const u = USES[q.type]; if (map.choreBias && q.type !== map.choreBias) continue; if (u.by && !mine.has(q.type) && (/^(strike|shoot)$/.test(u.pose) || Math.random() < .5)) continue; const dd = Math.abs(q.x - w.x) + Math.abs(q.y - w.y); if (dd > R) continue;
       const sp = q.S.find(s => !used.has(s.at.join())); if (!sp) continue; C.push([dd + Math.random()*6 - (mine.has(q.type) ? 8 : 0) + (q.type === w.lastUse ? 10 : 0), sp]); } }
   if (!C.length) return null; C.sort((a, b) => a[0] - b[0]); const best = C[Math.floor(Math.random()*Math.min(4, C.length))][1];      // (one of the few nearest: a town's people go to its well, its woodstack and its coops in turn)
   w.trade = {at: best.at, face: best.face, act: poseOf(best.type), type: best.type, lean: best.lean, chore: true}; claim(map, best); return best.at.slice(); }

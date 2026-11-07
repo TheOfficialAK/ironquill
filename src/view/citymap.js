@@ -41,7 +41,7 @@ import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
-import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff, shutNow, choreGoal } from './perform.js';
+import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff, shutNow, choreGoal, nearCell } from './perform.js';
 import { USE_TUNE, leanOf, noteUse } from '../world/uses.js';      // the furniture in use (iq-m5-155)      // doing what they say (iq-m5-083)
 import { crowdStep, CROWD } from './crowd.js';
 import { SIT, seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep } from './seating.js';
@@ -2621,7 +2621,7 @@ export class CityMap {
       const things = [...(d.props || []).map(p => ({type: p.type, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1})), ...(d.objs || []).map(o => ({type: o.type, x: o.x, y: o.y, w: o.w || 1, h: o.h || 1}))].filter(q => inB(q.x, q.y));
       const spots = list => { const out = []; for (const q of things){ const k = list.find(t => t[0].includes(q.type)); if (!k) continue;
         // beside it; an archer a few paces back from the butts
-        for (const [dx, dy] of k[1] === 'shoot' ? [[-3, 0], [0, -3], [-3, -1], [-2, -2], [-4, 0], [0, -4]] : [[0, q.h], [q.w, 0], [-1, 0], [0, -1]]){ const x = q.x + dx, y = q.y + dy; if (free(x, y)){ const at = [x + .5, y + .5], face = {x: q.x + q.w/2, y: q.y + q.h/2}; out.push({at, face, act: k[1], doing: k[2].replace('{b}', b.name || 'the building'), type: q.type, lean: k[1] === 'shoot' ? null : leanOf(at, face)}); break; } } }
+        for (const [dx, dy] of k[1] === 'shoot' ? [[-3, 0], [0, -3], [-3, -1], [-2, -2], [-4, 0], [0, -4]] : [[0, q.h], [q.w, 0], [-1, 0], [0, -1]]){ const x = q.x + dx, y = q.y + dy; if (free(x, y)){ const at = [x + .5, y + .5], face = k[1] === 'shoot' ? {x: q.x + q.w/2, y: q.y + q.h/2} : nearCell(q, at); out.push({at, face, act: k[1], doing: k[2].replace('{b}', b.name || 'the building'), type: q.type, lean: k[1] === 'shoot' ? null : leanOf(at, face)}); break; } } }
         return out; };
       b._tasks = spots(T0); if (!b._tasks.length && T0 !== TASKS._) b._tasks = spots(TASKS._); }      // what the building is for first; any furniture only when it has none of that
     const S = b._tasks; if (!S.length) return null;

@@ -101,7 +101,8 @@ export async function live(o){
     // the pieces nobody came to in the day: the camera at each (its nearest people come to it), a day hour, a while
     for (const c of P.towns){ if (c.err) continue; const d = c.L.d, things = []; for (const p of d.props || []) things.push(p); for (const q of (d.objs || []).concat(c.L.objs || [])) things.push(q);
       const want = new Set([...present.keys()].filter(t => !U.USED.by.has(t))); if (!want.size) break;
-      const tries = new Map(); for (const t of things){ if (!want.has(t.type) || U.USED.by.has(t.type) || (tries.get(t.type) || 0) >= 3) continue; tries.set(t.type, (tries.get(t.type) || 0) + 1); for (const hr of U.BEDS[t.type] ? [22, 23.5] : [9, 12, 15]){ g.clock = Math.floor(g.clock/H.DAY)*H.DAY + hr/24*H.DAY; c.cam = [t.x, t.y]; c.setWin(); for (let k = 0; k < secs*60 && !U.USED.by.has(t.type); k++){ c.tick(g, .05); if (k % 8 === 0) check(c, d, c.P.name); } } } }
+      const tries = new Map(); for (const t of things){ if (!want.has(t.type) || U.USED.by.has(t.type) || (tries.get(t.type) || 0) >= 3) continue; tries.set(t.type, (tries.get(t.type) || 0) + 1); for (const hr of U.BEDS[t.type] ? [22, 23.5] : [9, 12, 15]){ g.clock = Math.floor(g.clock/H.DAY)*H.DAY + hr/24*H.DAY; c.cam = [t.x, t.y]; c.setWin(); c.choreBias = U.FOLK.has(t.type) ? t.type : null; for (let k = 0; k < secs*60 && !U.USED.by.has(t.type); k++){ c.tick(g, .05); if (k % 8 === 0) check(c, d, c.P.name); } } } }
+    for (const c of P.towns) if (!c.err) c.choreBias = null;
     // the Guild Quarter through a day
     if (P.hall && !P.hall.err){ const hm = P.hall, d = hm.L.d;
       for (const p of d.props || []){ const u = U.USES[p.type]; if (u && u.hall && !/^(strike|shoot)$/.test(u.pose) || U.BEDS[p.type]) notePresent(p.type, 'the Guild Quarter'); }

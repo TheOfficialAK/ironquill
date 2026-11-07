@@ -2554,3 +2554,253 @@ dice, and the run fell into an old trap.
   charge and leap keeps (`sim/delve.js`, through the quest api's `walk`, `run.js walkTo`).
 - Sim change (results of other contracts may move where a close foe had no way round, or a pull would have gone through
   a wall); determinism the same; old saves load and play on.
+
+## iq-m5-155: furniture in use (7 Nov, branch `work-furnJ155`, from main at iq-m5-150)
+The user, 7 Nov: "every furniture should be designed to be interacted with and have drawn with people using it."
+
+**The registry** (`src/world/uses.js`, beside the seats' `src/world/seats.js`): every piece in the World Builder's catalogue that stands in a room, a yard or a street (groups furniture, decor, street, light, home, vehicle, set) is one of: a seat (`SEATS`, the throne added), a bed (`BEDS`: slept or lain in), used at its work (`USES`: the rig's pose, its working side, the height in people where the hands meet it, and who uses it: the townsfolk's trades by their role pattern `by`, anyone on an errand out of doors `folk`, the Guild Quarter's staff and household by their work `hall`, the forward camp's `camp`, the heroes `hero`, the party searching a dungeon `search`, lamplighters, lodgers), or exempt with the reason it is only looked at (`EXEMPT`: statues, columns, banners and flags, a dungeon's bones and cages, waymarks, scaffolds, boats afloat, the buildings modelled as props, the empty pillory and gallows). `useSpots` finds a piece's free cells on its working side (its front when it has one, `frontOf`; an archer four or five paces back from a target), each with the face its user turns to and the lean (`USE_TUNE.lean`, .3 of a tile) they are drawn leaning in by. `REACH` gives each pose the band of heights its hands work at; the policing holds every use inside it and every 3D piece tall enough where its hands meet it.
+
+**Poses** (`view/rigdata.js`, `USE_POSES`): crank (a well's windlass, a crane, a mine's winch), pump (a pump's handle, a forge's bellows), sort (shelves, dressers, racks, the curio cabinet, at head height), wash (a basin, a washstand, a trough, a bucket), wipe (a table, a counter, a fish slab, with a cloth), tap (a tankard filled at the kegs), grind (a blade to the grindstone, the treadle going), chop (logs split with a hatchet), scatter (hens and doves fed), mend (nets, rope), leanon (a hitch rail, a bollard, the prize ring's rope), weavesit and spinsit (sat at a loom or a spinning wheel on a stool the rig draws under them, `view/rig.js` `P.stool`); tools `axe` and `cloth` (`view/rig.js TOOL`). The older poses keep their pieces (pry at the anvil, stir at the hearth, oven, pot and quench tub, read at desks and lecterns, pray at altars, hold for candles, lift for crates, casks, hay and the lamplighter's pole, hang at washing lines and hide racks, rummage in chests, sacks, barrels and carts, kneel at flowerbeds and spa candles).
+
+**Drawn in use**: a user stands on their own cell beside the piece, turned to it, and is drawn eased a little towards it (`view/steady.js leanOf`, read by `view/world.js`), so the hands meet it; the depth follows the drawn place (behind a piece seen from behind it, in front when in front), the contact and cast shadows go with the figure, and the light is read where they are drawn (`view/unitlight.js`), so a user is lit as a whole. Where they stand, and every check on it, is unchanged.
+
+**Who uses what**:
+- Towns (`view/perform.js`): a townsperson at work goes round all the furniture their trade uses in their building (`tradeKinds`: the trade's own list and every `USES` kind its role matches; never the same piece twice running, `w.lastUse`), each in its own pose (`poseOf`): the innkeeper at the counter, the dresser, the washstand and the candles; the smith at the anvil, the forge's bellows, the quench tub and the grindstone; the baker at the oven, the rack and the flour sacks; the cellarman at the kegs; the apothecary at the shelves and the desk; the tailor at the loom, the spinning wheel, the dress form and the cutting table. A sister or almoner at a poorhouse cot kneels to tend it. Out of doors, a townsperson with a moment by day goes to one of the few nearest things anyone uses (`choreGoal`, `USE_TUNE.folk`): water from a well or a pump, a trough filled, a log split at a woodstack, washing hung out, the hens fed, a handcart or a wagon loaded, a net mended, the notices read, a planter watered, their own trade's things first. The lamplighter lifts the pole to each lamp; lodgers and patrons climb the inn's stair; the poor sleep in the poorhouse's cots and bedrolls at night (`CityMap.poorBed`). The heroes' performances note what they do it at (`noteUse`).
+- The Guild Quarter (`view/hallmap.js uses`/`useJob`, `STAFF_USE`): each of the staff and the household uses the furniture of their work in their rooms (`USE_TUNE.hallUse`): Hadrik at the quench tub, the forge, the grindstone and the racks; Nell at the pot, the dresser and the kegs; Brother Aldo at the lectern, the candles and the urns; Mira at the shelves, the globe and the curio cabinet; the healers and nurses at the washstand, the basin, the bandages and the apothecary's shelves; the spa's attendants at the tub, the towels and the stove; the quartermaster at the strongboxes and chests; the novices at the well, the washstands and the candelabra; the porters at the crates and casks; the grooms at the trough, the hay and the hitch rail; the gardeners at the beds, the planters and the hives. Heroes wash at the barracks' stand in the morning, put a blade to the grindstone, take a shield down, open the archive's books, and lie on the spa's couch for a massage of an evening.
+- The forward camp (`view/campmap.js useGoal`/`atUse`): the keeper at the wagon, the cart and the cook pot, the smith at the anvil and the grindstone, the messenger at the rail.
+
+**Checks**: `tools/police/furn155.mjs` (data: every catalogue piece classed, every pose framed and in reach, every 3D piece tall enough, every use with someone to use it; world: in five towns, the Quarter and a forward camp as built, every piece somebody uses has a free side on its own floor, its user turned to it; live: the towns through a day, the camera at each building and then at any piece nobody came to, the Quarter through a day and a camp: every kind present with someone to use it used at least once, by someone beside it). Shots `node tools/shots155.cjs <dir> [port] [sheet,game]` (the contact sheet `tools/furnstrip155.html`: every piece with its user; the busy places in the game). Standing rule "Furniture in use (7 Nov" with its ledger entry `furn-use`.
+
+**The audit** (`tools/police/furn155.mjs`, counts): the catalogue has 229 kinds of furniture and worked things: 147 used at their work, 12 seats, 10 beds, 60 only looked at (each with its reason). In a played day of Greywater, Highmoor, Saltmere, Cinderhold and Millbrook, the Guild Quarter at rank A and a forward camp, 112 kinds stand with someone to use them. Before (main at iq-m5-150, people seen at a piece in their pose over the same towns and hours, counted by an observer run on both trees): 59 of the 130 kinds present were ever used; the rest (washstands, dressers, looms, spinning wheels, wells, pumps, troughs, woodstacks, coops, the dresser's plates, the quench tub, the grindstone, the curio cabinet, the shield racks, the hitch rails, the net racks...) stood unused. Now: 112 of 112 used in the day, by the staff (90 kinds), townsfolk at chores (51), heroes (13), sitters (17), the lamplighters, the poor and the lodgers; 300,000 looks at people at their piece, none out of reach. The table ("Used now" is who used it in the played day; the kinds not in those places are in other towns, dungeons, scenes or camps and are held by the data and world layers):
+
+| Kind | Group | How it is used | Who | Used before (main) | Used now (who, in a played day) |
+|---|---|---|---|---|---|
+| anchor | street | exempt: an anchor shown in the chandler's yard | | | |
+| anvil | furniture | pry, hands at 0.4: hammered on by the smith | trades /smith, armourer, fitter, farrier.../; the Quarter: smith, apprentice; camp: smith | yes | staff |
+| armourstand | furniture | sort, hands at 0.65: its harness buckled on and off | trades /armourer, fitter, journeyman, knight.../; the Quarter: hero, smith, qm | - | staff, hero |
+| bannerpole | furniture | exempt: a banner flying | | | |
+| barrelstack | street | lift, hands at 0.5: casks taken down and stacked | trades /cellar, cooper, docker, porter.../; anyone on an errand; the Quarter: porter, cook | - | staff, folk |
+| barrow | street | rummage, hands at 0.3: loaded, its handles taken up | trades /farmer, woodcutter, gravedigger, sexton.../; anyone on an errand | yes | staff, folk |
+| baskets | street | rummage, hands at 0.25: picked through | trades /trader, stallholder, seller, merchant.../; anyone on an errand | yes | folk, staff |
+| bed | furniture | lain in: slept in (the 3D bunk) | sleepers | - | (not in the five played places: held by the data and world checks) |
+| bedroll | furniture | lain in: slept in (the 3D bedroll) | sleepers | - | (not in the five played places: held by the data and world checks) |
+| beehives | home | browse, hands at 0.4: smoked and the honey taken | trades /beekeeper, farmer/; anyone on an errand; the Quarter: gardener | yes | staff, folk |
+| bellframe | street | exempt: a bell shown in its frame | | | |
+| bench | street | sat on (a park bench, room for two) | anyone (seats) | yes | sitter |
+| bollard | street | leanon, hands at 0.35: a mooring rope made fast | trades /docker, sailor, fisher, harbourmaster/; anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| booth | street | browse, hands at 0.4: its goods set out | trades /trader, stallholder, seller, merchant.../; anyone on an errand | yes | folk, staff |
+| brazier | light | warm, hands at 0.45: hands warmed at it, coals stirred | trades /smith, armourer, fitter, farrier.../; anyone on an errand; the Quarter: smith, gate, hero | yes | staff, folk |
+| breadrack | decor | sort, hands at 0.55: loaves set out and handed over | trades /baker, trader/ | yes | staff |
+| bridgestub | set | exempt: a bridge's stub | | | |
+| buttercross | street | exempt: a market cross people meet by | | | |
+| campfire | light | warm, hands at 0.2: hands warmed, the fire fed | anyone on an errand; camp: keeper, smith, hero | - | (not in the five played places: held by the data and world checks) |
+| candles | furniture | hold, hands at 0.3: lit with a taper | the Quarter: priest, novice | - | staff |
+| cargo | street | lift, hands at 0.5: loaded and unloaded | trades /docker, sailor, porter, customs.../; anyone on an errand | - | folk |
+| castpit | set | stir, hands at 0.2: the mould watched as the bronze runs in | trades /founder, smelter, bellfounder/ | - | (not in the five played places: held by the data and world checks) |
+| chainwinch | street | crank, hands at 0.4: wound to bring the cage up | trades /miner, mine captain, smelter, assayer/; anyone on an errand | - | folk |
+| chair | furniture | sat on (a chair at a table) | anyone (seats) | yes | hero, sitter |
+| clamp | set | exempt: a charcoal clamp (minded from the bothy: the burners' activity) | | | |
+| clothtable | decor | wipe, hands at 0.38: cloth measured and cut on it | trades /tailor, seamstress, cloth, trader/ | yes | staff |
+| column | decor | exempt: a column holding up the roof | | | |
+| cookpot | furniture | stir, hands at 0.3: stirred, tasted | trades /cook, pot-boy, innkeeper, chambermaid.../; the Quarter: cook; camp: keeper | yes | staff |
+| coop | home | scatter, hands at 0.1: the hens fed, eggs taken | trades /farmer, widow, child, urchin.../; anyone on an errand | - | folk |
+| cot | furniture | lain in: lain in (the 3D cot) | sleepers | - | (not in the five played places: held by the data and world checks) |
+| couch | furniture | lain in: lain on for a massage | sleepers | - | (not in the five played places: held by the data and world checks) |
+| counter | decor | wipe, hands at 0.38: wiped down, goods and coin laid on it | trades /barkeep, innkeeper, serving, cellar.../; anyone on an errand; the Quarter: cook | yes | staff, folk |
+| crane | street | crank, hands at 0.4: wound to swing a load ashore | trades /docker, sailor, harbourmaster, customs/; anyone on an errand | - | folk |
+| crate | street | rummage, hands at 0.35: opened and unpacked | trades /trader, stallholder, seller, merchant.../; anyone on an errand; the Quarter: porter, smith | yes | staff, folk |
+| cratestack | street | lift, hands at 0.55: crates taken down and stacked | trades /trader, stallholder, seller, merchant.../; anyone on an errand | - | staff, folk |
+| creels | street | rummage, hands at 0.3: the catch sorted into them | trades /fisher, fishwife, net-mender/; anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| cross | street | exempt: a market cross people meet by | | | |
+| curio_cabinet | furniture | sort, hands at 0.6: a curio taken out and turned in the light | the Quarter: scribe, hero | - | staff |
+| dovecote | home | scatter, hands at 0.1: grain scattered for the doves | anyone on an errand | - | folk |
+| dresser | furniture | sort, hands at 0.7: plates and jugs taken down and put back | trades /innkeeper, chambermaid, serving, cook.../; the Quarter: cook, novice | yes | staff |
+| dressform | decor | hold, hands at 0.55: cloth pinned on it | trades /tailor, seamstress, armourer, fitter.../ | yes | staff |
+| dummy | furniture | strike, hands at 0.55: struck at in drill (the heroes, the arms masters) | trades /arms master, sergeant, fencing, pit fighter/; the Quarter: hero; heroes | yes | hero, staff |
+| eeltrap | street | rummage, hands at 0.25: emptied and set again | trades /fisher, net-mender/; anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| f_altar | furniture | pray, hands at 0.4: knelt at in prayer | trades /priest, acolyte, sister, almoner.../; the Quarter: priest, hero; the party (search) | yes | staff |
+| f_apothecary | furniture | sort, hands at 0.65: jars taken down, a draught mixed | trades /apothecary, herb/; the Quarter: healer, nurse, aide | yes | staff |
+| f_bandages | furniture | sort, hands at 0.45: bandages rolled and taken | the Quarter: nurse, healer, aide | yes | staff |
+| f_banner_torn | furniture | exempt: a torn banner hanging | | | |
+| f_barrels | furniture | rummage, hands at 0.35: a lid lifted and a measure drawn | trades /barkeep, cellar, innkeeper, baker.../; anyone on an errand; the Quarter: cook, porter | - | folk, staff |
+| f_basin | furniture | wash, hands at 0.35: cloths wrung out in it | the Quarter: nurse, healer, aide | yes | staff |
+| f_beam | furniture | pry, hands at 0.4: a beam dressed with the adze | trades /shipwright, trader, carpenter/ | - | staff |
+| f_bedroll | furniture | lain in: slept in round the fire, or by the poor | sleepers | - | the poor |
+| f_bench | furniture | sat on (a bench) | anyone (seats) | yes | sitter, hero, staff |
+| f_bollard | street | leanon, hands at 0.35: a mooring rope made fast | trades /docker, sailor, fisher, harbourmaster/; anyone on an errand | - | folk |
+| f_bonepile | furniture | exempt: an ossuary's heap, never touched | | | |
+| f_bones | furniture | exempt: a dungeon's bones, never touched | | | |
+| f_bookcase_l | furniture | sort, hands at 0.7: books taken down and put back | trades /librarian, scholar, copyist, clerk.../; the Quarter: scribe, clerk, hero; the party (search) | yes | staff |
+| f_bookcase_r | furniture | sort, hands at 0.7: books taken down and put back | trades /librarian, scholar, copyist, clerk.../; the Quarter: scribe, clerk, hero; the party (search) | yes | staff, hero |
+| f_brazier_stone | light | warm, hands at 0.45: hands warmed at it | trades /watch, guard/; the Quarter: gate, hero | - | (not in the five played places: held by the data and world checks) |
+| f_brokentable | furniture | exempt: a broken table in a ruin | | | |
+| f_bucket | furniture | wash, hands at 0.2: filled, carried, a floor scrubbed | trades /ostler, groom, farrier, almoner.../; anyone on an errand; the Quarter: novice, groom, aide | yes | staff, folk |
+| f_bunk | furniture | lain in: slept in, a hero or a helper at night | sleepers | - | hero |
+| f_butt | furniture | shoot, hands at 0.55: shot at from the line (the heroes) | the Quarter: hero; heroes | - | (not in the five played places: held by the data and world checks) |
+| f_cache | furniture | rummage, hands at 0.25: the thieves' cache searched (sim/questrun.js) | the party (search) | - | (not in the five played places: held by the data and world checks) |
+| f_cache_open | furniture | exempt: an opened cache (after its search) | | | |
+| f_cage | furniture | exempt: an empty cage in a dungeon | | | |
+| f_candelabra | furniture | hold, hands at 0.65: its candles lit and trimmed | trades /priest, acolyte, verger, innkeeper.../; the Quarter: novice, priest, scribe | - | staff |
+| f_candles | furniture | hold, hands at 0.35: lit with a taper | trades /priest, acolyte, verger, sexton.../; the Quarter: priest, novice | yes | staff |
+| f_cart | furniture | rummage, hands at 0.4: loaded at its tail | anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| f_cityflag | street | exempt: a flag flying | | | |
+| f_coffin | furniture | rummage, hands at 0.25: searched in a dungeon | the party (search) | - | (not in the five played places: held by the data and world checks) |
+| f_coffin_open | furniture | exempt: an opened coffin (after its search) | | | |
+| f_cookfire | street | stir, hands at 0.2: the pot over it stirred | trades /cook, soldier, sailor, carter/; anyone on an errand; camp: keeper | - | (not in the five played places: held by the data and world checks) |
+| f_cot | furniture | lain in: lain in by the sick and the hurt | sleepers | yes | staff |
+| f_crate_broken | furniture | exempt: a broken crate | | | |
+| f_dead | furniture | rummage, hands at 0.1: searched in a dungeon | the party (search) | - | (not in the five played places: held by the data and world checks) |
+| f_dead_looted | furniture | exempt: a searched body | | | |
+| f_desk | furniture | read, hands at 0.4: written at, ledgers kept | trades /clerk, guild, quartermaster, librarian.../; the Quarter: scribe, clerk, qm, healer, maps, hero; the party (search) | yes | staff, sitter, hero |
+| f_dummy | furniture | strike, hands at 0.55: struck at in drill | trades /arms master, sergeant, fencing, pit fighter/; the Quarter: hero | yes | staff, hero |
+| f_fence_u | furniture | exempt: a fence | | | |
+| f_fence_v | furniture | exempt: a fence (the stables' rail) | | | |
+| f_fountain | furniture | wash, hands at 0.35: a jug filled at its basin | anyone on an errand; the Quarter: novice, gardener | - | (not in the five played places: held by the data and world checks) |
+| f_globe | furniture | point, hands at 0.5: turned, a road traced with a finger | trades /guild, scholar, factor, castellan.../; the Quarter: scribe, maps, hero | - | staff |
+| f_gold | furniture | rummage, hands at 0.25: coin counted out | trades /moneychanger, jeweller, gem, factor.../; the Quarter: qm; the party (search) | - | staff |
+| f_hay | furniture | lift, hands at 0.45: hay forked into the rack | trades /groom, ostler, farrier, farmer/; the Quarter: groom | yes | staff |
+| f_hearth | furniture | stir, hands at 0.3: the fire made up, a pot stirred | trades /cook, pot-boy, innkeeper, chambermaid.../; the Quarter: cook, novice, hero | yes | staff, sitter |
+| f_kegs | furniture | tap, hands at 0.35: a tankard filled at the tap | trades /barkeep, cellar, innkeeper, serving.../; the Quarter: cook, porter | yes | staff |
+| f_lamp | street | lift, hands at 0.9: lit at dusk by the lamplighter's pole | the Quarter: novice; lamplighters | - | lamplighter |
+| f_lectern | furniture | read, hands at 0.55: the book on it read aloud | trades /priest, librarian, scholar, guildmaster.../; the Quarter: priest, scribe, hero; the party (search) | yes | staff, hero |
+| f_maptable | furniture | browse, hands at 0.45: maps spread out and pored over | trades /guild, quartermaster, clerk/; the Quarter: maps, scout, hero | yes | sitter, staff |
+| f_massage | furniture | lain in: lain on for a massage | sleepers | - | (not in the five played places: held by the data and world checks) |
+| f_minehead | street | exempt: a mine's shaft head (a building) | | | |
+| f_orecart | street | rummage, hands at 0.4: ore shovelled in | trades /miner, smelter, carter, assayer/; anyone on an errand | - | folk |
+| f_orepile | furniture | rummage, hands at 0.2: ore shovelled | the party (search) | - | (not in the five played places: held by the data and world checks) |
+| f_pillar_broken | furniture | exempt: a fallen pillar | | | |
+| f_planter | furniture | rummage, hands at 0.25: watered and weeded | trades /gardener, groundskeeper, acolyte, footman.../; anyone on an errand; the Quarter: gardener, novice | yes | folk, staff |
+| f_quench | furniture | stir, hands at 0.35: hot iron plunged in it with the tongs | trades /smith, armourer, fitter, farrier.../; the Quarter: smith, apprentice | - | staff |
+| f_rack | furniture | sort, hands at 0.55: tools hung up and taken down | trades /smith, armourer, fitter, farrier.../; the Quarter: smith, apprentice, groom | - | staff |
+| f_rack_rust | furniture | exempt: a rusted rack in a dungeon | | | |
+| f_rubble | decor | exempt: loose stones | | | |
+| f_rubble_heap | decor | exempt: fallen masonry | | | |
+| f_sacks | furniture | rummage, hands at 0.3: flour or grain scooped out | trades /baker, miller, ostler, groom.../; anyone on an errand; the Quarter: porter, cook, groom | - | staff, folk |
+| f_sarc | furniture | rummage, hands at 0.35: searched in a dungeon | the party (search) | - | (not in the five played places: held by the data and world checks) |
+| f_sarc_broken | furniture | exempt: a broken tomb | | | |
+| f_sarc_open | furniture | exempt: an opened tomb (after its search) | | | |
+| f_sauna_bench | furniture | sat on (a sauna bench) | anyone (seats) | yes | sitter, staff |
+| f_scaffold | furniture | exempt: a scaffold the builders stand on (the works' builders hammer at the building) | | | |
+| f_screen | furniture | exempt: a screen standing between the infirmary's beds | | | |
+| f_shackles | furniture | exempt: shackles on a dungeon wall | | | |
+| f_sign | street | exempt: a waymark read in passing | | | |
+| f_skulls | furniture | exempt: a dungeon's bones, never touched | | | |
+| f_spa_bucket | furniture | wash, hands at 0.2: water ladled out over the stones | trades /bath, masseu, spa/; the Quarter: spa | - | staff |
+| f_spa_candles | furniture | kneel, hands at 0.2: lit and set by the bath | trades /bath, masseu, spa/; the Quarter: spa | - | staff |
+| f_stalag | furniture | exempt: rock grown up from a cave floor | | | |
+| f_stall_b | street | browse, hands at 0.4: its goods set out | trades /trader, stallholder, seller, merchant.../; anyone on an errand | - | folk |
+| f_stall_g | street | browse, hands at 0.4: its goods set out | trades /trader, stallholder, seller, merchant.../; anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| f_stall_r | street | browse, hands at 0.4: its goods set out | trades /trader, stallholder, seller, merchant.../; anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| f_stall_y | street | browse, hands at 0.4: its goods set out | trades /trader, stallholder, seller, merchant.../; anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| f_standard | furniture | exempt: a standard on its pole | | | |
+| f_stool | furniture | sat on (a stool) | anyone (seats) | yes | sitter |
+| f_stove | furniture | stir, hands at 0.4: its fire fed, its stones watered | trades /bath, masseu, spa, cook/; the Quarter: spa, cook | yes | staff |
+| f_table | furniture | wipe, hands at 0.38: wiped and laid, cleared after the meal | trades /serving, pot-boy, chambermaid, innkeeper.../; the Quarter: cook, novice, clerk | yes | sitter, staff, hero |
+| f_throne | furniture | sat on (a throne) | anyone (seats) | - | (not in the five played places: held by the data and world checks) |
+| f_towels | furniture | sort, hands at 0.45: warm towels folded and handed out | trades /bath, masseu, spa/; the Quarter: spa | yes | staff |
+| f_tub | furniture | wash, hands at 0.3: hot water poured in, the bather scrubbed | trades /bath, masseu, spa/; the Quarter: spa | yes | staff |
+| f_urn | furniture | browse, hands at 0.3: searched in a dungeon; in the chapel and the trophy room its flowers changed | the Quarter: priest, novice; the party (search) | - | staff |
+| f_urn_broken | furniture | exempt: a broken urn (after its search) | | | |
+| f_urn_s | furniture | rummage, hands at 0.25: searched in a dungeon | the party (search) | - | (not in the five played places: held by the data and world checks) |
+| f_urn_s_broken | furniture | exempt: a broken urn (after its search) | | | |
+| f_wagon | vehicle | lift, hands at 0.45: loaded at its tail | anyone on an errand; camp: keeper | - | (not in the five played places: held by the data and world checks) |
+| f_washline | street | hang, hands at 0.7: washing hung out and taken in | trades /washer/; anyone on an errand | - | folk |
+| f_web | furniture | exempt: a cobweb | | | |
+| f_well | furniture | crank, hands at 0.4: water wound up in its bucket | anyone on an errand; the Quarter: novice, cook, gardener, groom | - | staff |
+| f_woodpile | furniture | chop, hands at 0.2: an armful taken for the fire | trades /woodcutter, farmer, cook, pot-boy.../; anyone on an errand; the Quarter: novice, porter, apprentice | - | staff, folk |
+| ferryboat | vehicle | exempt: the ferry (worked by the crossing's beats, view/crossart.js) | | | |
+| firepit | light | warm, hands at 0.2: hands warmed at it, a log put on | trades /cook, steward, trader, innkeeper/; anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| firewood | street | chop, hands at 0.2: kindling split, an armful taken in | trades /woodcutter, farmer, cook, pot-boy.../; anyone on an errand; the Quarter: novice, porter | yes | folk, staff |
+| fishslab | street | wipe, hands at 0.38: fish gutted and laid out on it | trades /fish, trader, seller, stallholder/; anyone on an errand | - | folk |
+| flowerbed | decor | kneel, hands at 0.1: weeded on hands and knees | trades /gardener, groundskeeper, widow/; anyone on an errand; the Quarter: gardener | - | folk, staff |
+| fountain | street | wash, hands at 0.35: a jug filled at its basin | anyone on an errand | - | folk |
+| fountain_grand | street | wash, hands at 0.35: a jug filled at its basin | anyone on an errand | - | folk |
+| fountain_small | street | sat on (the rim of a small fountain) | anyone (seats) | - | (not in the five played places: held by the data and world checks) |
+| gallows | street | exempt: kept empty: no hanging on screen | | | |
+| gamepole | furniture | hang, hands at 0.75: the day's game hung on it | trades /hunter, ranger/; anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| gearchest | furniture | rummage, hands at 0.3: opened, kit put in and taken out | the Quarter: qm, porter, hero, healer, nurse, smith | - | staff |
+| gone | decor | exempt: nothing: what a searched thing leaves | | | |
+| grave | decor | bow, hands at 0.2: stood at with head bowed, tended | trades /gravedigger, sexton, verger, widow/; anyone on an errand | yes | staff, folk |
+| grindstone | furniture | grind, hands at 0.45: a blade held to the wheel, the treadle worked | trades /smith, armourer, fitter, farrier.../; anyone on an errand; the Quarter: smith, apprentice, hero; camp: smith | - | folk, staff |
+| handcart | vehicle | rummage, hands at 0.4: loaded and unloaded | trades /porter, carter, ostler, trader.../; anyone on an errand; camp: keeper | yes | folk, staff |
+| haystack | street | lift, hands at 0.5: hay forked down | trades /farmer, groom, ostler, shepherd.../; anyone on an errand; the Quarter: groom | yes | folk, staff |
+| haywain | vehicle | lift, hands at 0.55: hay forked up onto it | trades /farmer, carter, groom/; anyone on an errand | - | folk |
+| heraldboard | furniture | look, hands at 0.55: the champions' names read at the crowning of the Lists | heroes | - | (not in the five played places: held by the data and world checks) |
+| hiderack | street | hang, hands at 0.7: hides hung to dry and turned | trades /tanner/; anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| hitchrail | furniture | leanon, hands at 0.4: a horse tied, someone leaning on it | trades /ostler, groom, carter, farrier/; anyone on an errand; the Quarter: groom, courier, gate; camp: messenger | - | folk |
+| hotspring | decor | wash, hands at 0.15: hands and feet bathed in it | anyone on an errand | - | folk |
+| hull | vehicle | exempt: a hull on the stocks (the shipwrights work round it) | | | |
+| ianvil | furniture | pry, hands at 0.4: hammered on by the smith, a blade held on it | trades /smith, armourer, fitter, farrier.../; the Quarter: smith, apprentice, heroSmith | yes | staff |
+| ichest | furniture | rummage, hands at 0.3: opened and gone through | trades /trader, stallholder, seller, merchant.../; the Quarter: qm, clerk, porter | yes | staff |
+| icrate | furniture | rummage, hands at 0.35: opened and unpacked | trades /trader, stallholder, seller, merchant.../; anyone on an errand; the Quarter: porter | - | folk, staff |
+| iforge | furniture | pump, hands at 0.4: its bellows worked, its coals stoked | trades /bellows, striker, apprentice, smith.../; the Quarter: smith, apprentice | yes | staff |
+| innsign | street | exempt: a sign hung over the door | | | |
+| innstair | furniture | look, hands at 1: climbed to the rooms upstairs and down again | lodgers | - | patron |
+| ipillar | furniture | exempt: a pillar holding up the roof | | | |
+| istand | furniture | browse, hands at 0.45: goods taken off it and shown | trades /trader, stallholder, seller, merchant.../; the Quarter: porter, clerk | yes | staff |
+| kennel | home | scatter, hands at 0.1: the dog fed and its straw changed | anyone on an errand | - | folk |
+| lamp | street | lift, hands at 0.9: lit at dusk by the lamplighter's pole | the Quarter: novice; lamplighters | - | (not in the five played places: held by the data and world checks) |
+| lamppost | street | lift, hands at 0.95: lit at dusk by the lamplighter's pole | lamplighters | - | (not in the five played places: held by the data and world checks) |
+| landing | set | exempt: a landing stage walked on | | | |
+| leanto | furniture | lain in: slept under, two bedrolls beneath it | sleepers | - | (not in the five played places: held by the data and world checks) |
+| litter | furniture | lain in: the wounded carried and laid on it | sleepers | - | (not in the five played places: held by the data and world checks) |
+| logseat | furniture | sat on (a log rolled up to sit on) | anyone (seats) | - | (not in the five played places: held by the data and world checks) |
+| longtable | decor | wipe, hands at 0.38: laid for the meal and cleared | trades /farmer, priest, serving, steward/; the Quarter: cook, novice | - | staff, sitter |
+| loom | furniture | weavesit, hands at 0.35: sat at, the shuttle thrown | trades /weaver, tailor, seamstress, widow/ | - | staff, sitter |
+| marketcart | street | browse, hands at 0.4: its goods set out on the tailboard | trades /trader, stallholder, seller, merchant.../; anyone on an errand | yes | folk, staff |
+| milestone | street | exempt: a waymark read in passing | | | |
+| monument | street | exempt: a monument, looked at | | | |
+| netrack | street | mend, hands at 0.5: nets mended on it | trades /net-mender, fisher, fishwife, sailor/; anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| noticeboard | street | read, hands at 0.55: its notices read and pinned | trades /crier/; anyone on an errand | yes | staff, folk |
+| orecart | street | rummage, hands at 0.4: ore shovelled in | trades /miner, smelter, carter, assayer/; anyone on an errand | - | folk |
+| oven | decor | stir, hands at 0.35: loaves slid in and out on the peel | trades /baker, trader/ | yes | staff |
+| pedestal | furniture | exempt: a podium holding a relic or a key (shown, not handled) | | | |
+| pew | furniture | sat on (a chapel pew, room for two) | anyone (seats) | yes | staff, sitter |
+| pillory | street | exempt: kept empty: no punishment on screen | | | |
+| pitprop | furniture | exempt: a timber holding up the gallery | | | |
+| planter | street | rummage, hands at 0.25: watered and weeded | trades /gardener, groundskeeper, widow, footman/; anyone on an errand; the Quarter: gardener, novice | - | folk, staff |
+| plinth | furniture | sort, hands at 0.55: the piece on show dusted | trades /trader, stallholder, seller, merchant.../ | - | staff |
+| pot | street | rummage, hands at 0.25: watered, a dead leaf picked off | trades /footman, acolyte, guild, clerk.../; the Quarter: gardener, novice | - | staff |
+| pump | street | pump, hands at 0.4: its handle worked for a bucket of water | anyone on an errand | - | folk |
+| punt | vehicle | exempt: a punt moored | | | |
+| pz_lever | furniture | lift, hands at 0.5: pulled in its order (sim/puzzles.js) | the party (search) | - | (not in the five played places: held by the data and world checks) |
+| pz_sluice | furniture | crank, hands at 0.45: wound to let the water out (sim/puzzles.js) | the party (search) | - | (not in the five played places: held by the data and world checks) |
+| pz_stash | furniture | rummage, hands at 0.3: opened when its puzzle is solved | the party (search) | - | (not in the five played places: held by the data and world checks) |
+| pz_stash_open | furniture | exempt: an opened strongbox (after its puzzle) | | | |
+| quench | furniture | stir, hands at 0.35: hot iron plunged in it with the tongs | trades /smith, armourer, fitter, farrier.../; the Quarter: smith, apprentice | - | (not in the five played places: held by the data and world checks) |
+| rainbarrel | street | wash, hands at 0.4: a bucket dipped in it | anyone on an errand | - | folk |
+| ringrope | furniture | leanon, hands at 0.4: leant on by the crowd, ducked under by the fighters | the Quarter: hero; heroes | - | hero |
+| sacks | street | rummage, hands at 0.3: grain scooped, a sack tied off | trades /trader, stallholder, seller, miller.../; anyone on an errand; the Quarter: porter | yes | staff, folk |
+| scaffold | set | exempt: a works' scaffold (the builders hammer at the building, view/citymap.js workers) | | | |
+| settle | street | sat on (a settle by a door or a fire) | anyone (seats) | yes | sitter |
+| shieldrack | furniture | sort, hands at 0.5: a shield taken down and hung back | the Quarter: hero, qm | - | hero, staff |
+| shipgoods | set | rummage, hands at 0.35: ropes and stores sorted under the awning | trades /chandler, sailor, trader, docker/; anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| showcase | furniture | sort, hands at 0.5: opened to show a piece | trades /trader, stallholder, seller, merchant.../ | - | staff |
+| showstand | furniture | sort, hands at 0.5: the piece on show set straight | trades /trader, stallholder, seller, merchant.../ | - | staff |
+| shrine | street | pray, hands at 0.4: knelt at, a candle left | anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| signpost | street | exempt: a waymark read in passing | | | |
+| skiff | vehicle | exempt: a boat drawn up (taken out by the regatta and the lifeboat, out of sight) | | | |
+| slagheap | street | exempt: a heap of slag | | | |
+| spapool | decor | wash, hands at 0.2: the water tried and stirred | trades /bath, masseu, spa/ | yes | staff |
+| spinwheel | furniture | spinsit, hands at 0.3: sat at, the wheel turned and the yarn drawn | trades /weaver, tailor, seamstress, widow/ | - | staff, sitter |
+| stall | street | browse, hands at 0.4: its goods set out by the stallholder | trades /trader, stallholder, seller, merchant.../; anyone on an errand | yes | folk, staff |
+| stand | furniture | look, hands at 0.3: stood on by the crowd to watch | anyone on an errand; heroes | - | folk |
+| statue | furniture | exempt: a statue, looked at | | | |
+| statue_small | street | exempt: a statue, looked at | | | |
+| stonebench | street | sat on (a stone bench, room for two) | anyone (seats) | yes | sitter |
+| stonepile | set | exempt: a works' stone pile (the builders carry from it) | | | |
+| strongbox | decor | rummage, hands at 0.3: unlocked and counted into | trades /moneychanger, counting, clerk, guild.../; the Quarter: qm, clerk | - | staff |
+| stumpseat | furniture | sat on (a sawn stump to sit on) | anyone (seats) | yes | sitter |
+| tanvat | street | stir, hands at 0.35: hides stirred in the liquor | trades /tanner/; anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| target | furniture | shoot, hands at 0.55: shot at from the line (the heroes) | the Quarter: hero; heroes | - | (not in the five played places: held by the data and world checks) |
+| tiltrail | furniture | strike, hands at 0.5: fought along in the Lists' bouts | heroes | - | (not in the five played places: held by the data and world checks) |
+| tollchain | furniture | exempt: a road scene's chain (the toll men stand by it, sim/scene.js) | | | |
+| topiary | decor | browse, hands at 0.55: clipped into shape | trades /gardener, groundskeeper/; anyone on an errand | - | folk |
+| trough | street | wash, hands at 0.3: filled for the horses, hands rinsed | trades /ostler, groom, farrier, carter/; anyone on an errand; the Quarter: groom, gardener | - | folk |
+| wagon | vehicle | lift, hands at 0.45: loaded at its tail | trades /carter, porter, trader/; anyone on an errand; camp: keeper | - | folk |
+| washline | street | hang, hands at 0.7: washing hung out and taken in | trades /washer/; anyone on an errand | - | (not in the five played places: held by the data and world checks) |
+| washstand | furniture | wash, hands at 0.38: face and hands washed at its basin | trades /chambermaid, innkeeper, widow/; the Quarter: hero, nurse, healer, novice, aide | - | staff, hero |
+| weaponrack | furniture | sort, hands at 0.55: a blade taken down and put back | trades /arms master, sergeant, fencing, armourer.../; the Quarter: hero, smith, qm | - | staff |
+| weddingarch | furniture | exempt: a road scene's arch (the couple stand under it, sim/scene.js) | | | |
+| well | street | crank, hands at 0.4: water wound up in its bucket | anyone on an errand; the Quarter: novice, cook, gardener, groom | - | folk |
+| woodstack | street | chop, hands at 0.2: logs split on the block and stacked | trades /woodcutter, farmer, smith, apprentice.../; anyone on an errand; the Quarter: apprentice, porter, smith | yes | staff, folk |

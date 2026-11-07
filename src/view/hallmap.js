@@ -392,7 +392,7 @@ export class HallMap {
         if (sw && !w.metSteward){ const d = this.L.d; for (const [dx, dy] of [[1, 1], [1, 0], [0, 1], [-1, 1], [1, -1], [2, 1], [1, 2], [-1, 0], [0, -1]]){ const x = Math.floor(sw.x) + dx, y = Math.floor(sw.y) + dy, i = y*d.W + x; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[i] === 1 && !d.block[i]) return {spot: {at: [x + .5, y + .5], face: {x: sw.x, y: sw.y}}, act: 'stand', dur: 3}; }
           w.metSteward = true; }
         return {room: pick(['court', 'great', R.trophy && R.trophy.tier > 0 ? 'trophy' : 'court'].filter(id => R[id])), act: 'idle', dur: 8 + Math.random()*10}; }
-      { const key = STAFF_USE[st.id]; if (key && Math.random() < USE_TUNE.hallUse){ const uj = this.useJob(w, key, key === 'gardener' ? ['garden', 'orchard', 'court', 'pond'] : key === 'gate' ? ['gate', 'court'] : [room]); if (uj) return uj; } }      // at the other furniture of their work (iq-m5-155)
+      { const key = STAFF_USE[st.id]; if (key && Math.random() < USE_TUNE.hallUse){ const uj = this.useJob(w, key, key === 'gardener' ? ['garden', 'orchard', 'court', 'pond'] : key === 'gate' ? ['gate', 'court'] : key === 'qm' ? ['vault', 'armoury', 'barracks'] : [room]); if (uj) return uj; } }      // at the other furniture of their work (iq-m5-155)
       if (st.act === 'hammer' && S.anvil.length) return {spot: any(S.anvil), act: 'hammer', dur: 12};
       if (st.act === 'hearth'){ const hs = S.hearth.filter(s => this.inRoom(s.at, 'tavern')); if (hs.length) return {spot: pick(hs), act: 'idle', dur: 10}; }
       if (st.act === 'pray' && S.altar.length) return {spot: any(S.altar), act: 'pray', dur: 14};
