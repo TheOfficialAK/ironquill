@@ -5,6 +5,7 @@
    next stop, going home when the hall needs it, someone is hurt, or it has been out a while.
    A Company hero who is wounded stays behind to mend and the best fit hero of the guild (same class first) stands in
    until they are fit again; then the stand-in goes back to their squad. Seeded and deterministic like every trip. */
+import { loanOf, loanWhere } from './loans.js';      // a hero lent to another guild (iq-m5-144)
 import { isFront, isHealer, lacking, fills, seatScore } from './classes.js';
 import { arcVisit } from './arcs.js';
 import { FOUNDERS, SETTLE } from './people.js';
@@ -195,6 +196,7 @@ const nightHalt = (g, T) => !!(T.legs && legAt(T.legs, movedFrac(T, g.clock || 0
 export function heroWhere(g, n){
   const T = g.realm && g.realm.trip, rq = ((g.realm && g.realm.rejoin) || []).find(q => q.name === n);
   if (rq) return rq.phase === 'mend' ? 'WITH THE HEALERS' : rq.phase === 'wait' ? 'WAITING FOR THE COMPANY' : 'ON THE ROAD ALONE';
+  { const L = loanOf(g, n); if (L) return loanWhere(g, L); }      // lent to another guild (sim/loans.js, iq-m5-144)
   if (T && (T.carry || []).includes(n) && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){
     if (T.phase === 'delve') return 'WOUNDED, AT CAMP';
     if (T.phase === 'out' || T.phase === 'back') return nightHalt(g, T) ? 'WOUNDED, CAMPED BY THE ROAD' : 'WOUNDED, ON THE ROAD';
@@ -212,6 +214,7 @@ export function awayNames(g){
   for (const q of (g.realm && g.realm.rejoin) || []) if (!(q.to === 'hall' && (q.phase === 'mend' || q.phase === 'wait'))) out.add(q.name);      // mending away or on the road back (sim/rejoin.js)
   if (T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')) for (const n of [...T.party, ...(T.carry || [])]) out.add(n);
   for (const s of (g.squads && g.squads.list) || []) if (s.trip) for (const n of s.trip.party || s.members) out.add(n);
+  for (const L of (g.realm && g.realm.loans) || []) out.add(L.name);      // lent to another guild, there and back (sim/loans.js, iq-m5-144)
   return [...out];
 }
 
@@ -222,7 +225,7 @@ export function companyParty(g){
   const C = fixCompany(g), onSquad = new Set(); for (const s of (g.squads && g.squads.list) || []) if (s.trip) for (const n of s.trip.party || s.members) onSquad.add(n);
   const fit = n => g.heroes[n] && !injured(g, g.heroes[n]) && !onSquad.has(n);      // a new member still out with a squad joins when it is back
   const names = C.members.filter(fit), stand = {};
-  const alone = new Set(((g.realm && g.realm.rejoin) || []).filter(q => !(q.to === 'hall' && (q.phase === 'mend' || q.phase === 'wait'))).map(q => q.name));      // (a hero on a journey of their own, far from the hall, cannot stand in: iq-m5-093)
+  const alone = new Set(((g.realm && g.realm.rejoin) || []).filter(q => !(q.to === 'hall' && (q.phase === 'mend' || q.phase === 'wait'))).map(q => q.name).concat(((g.realm && g.realm.loans) || []).map(L => L.name)));      // (or lent to another guild: sim/loans.js)      // (a hero on a journey of their own, far from the hall, cannot stand in: iq-m5-093)
   const pool = () => Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && !names.includes(n) && !onSquad.has(n) && !alone.has(n) && !injured(g, h) && !postBound(h));
   const score = ([n, h]) => (h.lv || 1) + 10*(h.acumen || .6) + (h.duty === 'party' ? 3 : 0) - (heldByGear(g, n) ? 50 : 0);      // a stand-in whose gear is fit to fight first (sim/wear.js; light wear is fit, iq-m5-092)
   const want = C.members.filter(n => !fit(n)).map(n => [n, g.heroes[n].cls]);

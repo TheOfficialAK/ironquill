@@ -1735,6 +1735,23 @@ export function lying(name){
     R(ax - 2, ay - 4, 8, 3, L.body[1]); R(ax - 2, ay - 4, 8, 1, L.body[0]); R(ax + 6, ay - 5, 1, 2, L.boots);
     outline(c, OUT); return S(c, ax, ay); });
 }
+/* a hero asleep by the fire for the night (iq-m5-144, the user's point 10: sleepers lie properly in bedrolls): the roll
+   in one of four cloths (green, red, ochre, blue: the bedrolls' own colours in the scenes), laid out flat and lit from
+   the upper left (its lit top, its body, its shaded near side), its rolled end under the head as a pillow, the blanket
+   flap turned back at the chest, the sleeper's head and hair on it and a hand on the blanket; no bandage (the wounded
+   keep lying()). v: the cloth. Drawn like lying(): an 18 x 9 sprite with its coloured outline, set on the ground */
+const ROLL = ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'];
+export function sleeping(name, v){
+  return memo(`zz${name}|${v & 3}`, () => { const c = cv(18, 9), g = c.getContext('2d'), ax = 8, ay = 7, L = look(name), R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const base = ROLL[v & 3], lt = mix(base, '#fff2d0', .32), dk = mix(base, '#1a1030', .38), fold = mix(base, '#fff2d0', .55);
+    R(ax - 6, ay - 3, 14, 3, base); R(ax - 6, ay - 3, 14, 1, lt); R(ax - 6, ay - 1, 14, 1, dk); R(ax + 7, ay - 3, 1, 3, dk);      // the roll laid out: lit top, body, shaded near edge and foot
+    R(ax - 8, ay - 4, 3, 3, mix(base, '#2a1c12', .25)); R(ax - 8, ay - 4, 3, 1, lt); R(ax - 8, ay - 2, 3, 1, dk);                  // its rolled end, a pillow
+    R(ax - 7, ay - 6, 3, 2, L.hair); R(ax - 7, ay - 5, 3, 2, L.skin); R(ax - 7, ay - 6, 1, 3, L.hair); R(ax - 5, ay - 4, 1, 1, mix(L.skin, '#2a1408', .5));      // the head on it: hair, a cheek, a closed eye
+    R(ax - 4, ay - 4, 2, 2, fold); R(ax - 4, ay - 3, 2, 1, mix(base, '#fff2d0', .2));                                                // the blanket turned back at the chest
+    R(ax - 2, ay - 4, 1, 1, L.skin);                                                                                                 // a hand on the blanket
+    R(ax - 1, ay - 4, 8, 1, mix(base, '#fff2d0', .12)); R(ax + 2, ay - 4, 3, 1, lt);                                                 // the body's rise under it
+    outline(c, OUT); return S(c, ax, ay); });
+}
 /* an A-frame tent on a w x d map-pixel footprint, its ridge running away from the viewer (along y), so the lit front
    gable with its open door faces the camera and the long canvas slope runs off to the right; guy ropes to pegs */
 export function camptent(v, cols){

@@ -40,7 +40,7 @@ async function samples(quick){
   const SC = await imp('src/sim/scene.js'), DG = await imp('src/sim/dungeon.js'), HG = await imp('src/sim/hallgrid.js'), HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js');
   const CM = await imp('src/view/citymap.js'), W = await imp('src/sim/world.js'), R = await imp('src/world/rules.js');
   const out = []; STREETW_ = CM.STREETW;
-  const MAPS = ['road', 'woods', 'camp', 'ford', 'bridge', 'shrine', 'crossroads', 'ruin', 'pass', 'fen', 'farm', 'battle', 'barn', 'base'];      // base: a forward camp (iq-m5-035)
+  const MAPS = ['road', 'woods', 'camp', 'ford', 'bridge', 'ferry', 'shrine', 'crossroads', 'ruin', 'pass', 'fen', 'farm', 'battle', 'barn', 'base'];      // base: a forward camp (iq-m5-035)
   const LANDS = [{terrain: 'farm', region: 'vellmarch'}, {terrain: 'farm', region: 'heartland'}, {terrain: 'hills', region: 'heartland'}, {terrain: 'marsh', region: 'gloamfen'}, {terrain: 'ash', region: 'cinder'}, {terrain: 'peaks', region: 'frostspine'}];
   for (const m of MAPS) for (const [li, land] of LANDS.entries()) for (let s = 1; s <= (quick ? 1 : 3); s++){ const d = SC.buildArea(s*7919 + li, m, land);
     out.push({view: 'scene', key: `scene ${m} in ${land.region}/${land.terrain} #${s}`, d, objs: d.objs, country: R.countryOf(land.region, land.terrain, m), ledger: P.LEDGERS.list[P.LEDGERS.list.length - 1]}); }
@@ -70,7 +70,7 @@ async function samples(quick){
 function check(S, C, out, seen){
   const {d, view, key} = S, W = d.W, H = d.H, CAT = C.CATALOGUE, at = (x, y) => y*W + x, where = `${key}`;
   const say = (sev, text, fix) => { if (out.length < 400) out.push(F(sev, 'world', `${key}: ${text}`, where, fix)); };
-  const taker = new Map(), groundOk = (i, water) => water ? d.tiles[i] === 2 : d.tiles[i] === 1 || d.tiles[i] === 4;
+  const taker = new Map(), groundOk = (i, water) => water === 'bank' ? d.tiles[i] === 2 || d.tiles[i] === 1 : water ? d.tiles[i] === 2 : d.tiles[i] === 1 || d.tiles[i] === 4;      // (bank: a crossing's landing or a bridge's stub, half on each, iq-m5-146)
   const take = (i, what) => { const o = taker.get(i); if (o) return o; taker.set(i, what); return null; };
   let things = 0;
   // the 3D things: footprint after the turn, ground, overlaps
@@ -78,7 +78,7 @@ function check(S, C, out, seen){
     if (!e){ say('error', `"${o.type}" is placed but the catalogue does not know it.`); continue; }
     const [w, h] = C.footOf(o.type, o.v); if (o.w !== w || o.h !== h) say('error', `${o.type} (variant ${o.v}) at ${o.x},${o.y} takes ${o.w}x${o.h} cells, but turned it is ${w}x${h}.`);
     for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ if (x < 0 || y < 0 || x >= W || y >= H){ say('error', `${o.type} at ${o.x},${o.y} hangs off the map.`); continue; }
-      const i = at(x, y); if (!groundOk(i, e.water)) say('error', `${o.type} at ${o.x},${o.y} stands on ${d.tiles[i] === 2 ? 'water' : 'a wall'}.`);
+      const i = at(x, y); if (!groundOk(i, e.bank ? 'bank' : e.water)) say('error', `${o.type} at ${o.x},${o.y} stands on ${d.tiles[i] === 2 ? 'water' : 'a wall'}.`);
       const other = take(i, o.type); if (other && !(e.b === 'walk')) say('error', `${o.type} at ${o.x},${o.y} overlaps ${other}.`); }
     things += o.w*o.h; }
   // the sprite things

@@ -187,7 +187,7 @@ const bedOf = (N, e) => N.beds[N.bedOf[e.id] != null ? N.bedOf[e.id] : 0];
 const besideBed = (N, b) => { const hx = b.cx - b.dx*.5, hy = b.cy - b.dy*.5; return [hx + (N.x - hx)*.25, hy + (N.y - hy)*.25]; };
 function sentry(run, N){ const id = N.order[N.turn % Math.max(1, N.order.length)]; return run.heroes.find(h => h.id === id && !h.downed) || run.heroes.find(h => !h.downed && N.order.includes(h.id)) || null; }
 function lieDown(run, N, h){ const b = bedOf(N, h); h.asleep = true; h.bed = b; h.anim.work = 0; }
-function getUp(h){ h.asleep = false; h.bed = null; h.wakeAt = null; }
+function getUp(h){ h.asleep = false; h.bed = null; h.wakeAt = null; h.toBed = false; }
 /* the night, a tick at a time (sim/run.js step, outside a fight) */
 export function nightStep(run, heroes, A){
   const N = run.busy, C = run.qnpc && run.busy.bedOf[run.qnpc.id] != null ? run.qnpc : null;
@@ -195,6 +195,9 @@ export function nightStep(run, heroes, A){
     for (const h of heroes){ if (N.phase === 'settle' && h.asleep) continue; const b = bedOf(N, h), at = besideBed(N, b); if (!A.move(h, at[0], at[1], .35, N.phase === 'settle' ? .8 : 1)) all = false; }
     if (C && N.phase === 'settle' && !C.downed && C.st !== 'work'){ const b = bedOf(N, C), at = besideBed(N, b); if (Math.hypot(at[0] - C.x, at[1] - C.y) > .4){ A.moveE(C, at[0], at[1], A.speed*.9, .35); all = false; } }
     if (N.phase === 'settle'){ if (all || N.go > 30){ N.phase = 'sleep'; settle(run, N, A); } return; }
+    // (some of them could not get there in time, held up far off: the camp is not made here, and they go on and camp a
+    // little later rather than lie down where they stand, far from the fire; iq-m5-144)
+    if (!all && N.go > Math.max(40, N.goMax || 0) && heroes.some(h => { const at = besideBed(N, bedOf(N, h)); return Math.hypot(at[0] - h.x, at[1] - h.y) > 6; })){ N.cancelled = true; run.busy = null; run.nightEnd = run.t; for (const h of run.heroes) h.anim.work = 0; A.log('They cannot all reach the spot, and press on to camp further in.'); run.events.push({type: 'camp_end'}); return; }
     if (all || N.go > Math.max(40, N.goMax || 0)){ N.phase = 'pitch'; N.pt = 0; for (const h of heroes){ const b = bedOf(N, h); h.facing = ((b.cx - h.x) - (b.cy - h.y)) > 0 ? 1 : -1; } } return; }
   if (N.phase === 'pitch'){ N.pt += A.DT;
     if (C && !C.downed && C.st !== 'work'){ const at = besideBed(N, bedOf(N, C)); if (Math.hypot(at[0] - C.x, at[1] - C.y) > .4) A.moveE(C, at[0], at[1], A.speed*.9, .35); }      // (the escort to its bed: questTick follows the party only while they walk)
@@ -226,7 +229,9 @@ function nightTick(run, A, heroes){ const N = run.busy, dt = A.DT; N.t += dt;
   for (const h of run.heroes){ if (h.dead || !(N.rate[h.id] > 0)) continue; h.hp = Math.min(h.maxHp, h.hp + N.rate[h.id]*dt); }
   const C = run.qnpc; if (C && C.asleep && N.rate.q > 0) C.hp = Math.min(1, C.hp + N.rate.q*dt);
   // the watch: at their post, facing out; the turn changes every DCAMP.watch hours
-  const turn = Math.floor(N.t/(DCAMP.watch*HOUR)); if (turn !== N.turn){ N.turn = turn; const old = run.heroes.find(h => h.id === N.sentry); if (old && !old.downed) lieDown(run, N, old); const w = sentry(run, N); if (w){ getUp(w); N.sentry = w.id; } }
+  // (the one off watch walks back to their bed awake and lies down there: nobody walks in their sleep, iq-m5-144)
+  const turn = Math.floor(N.t/(DCAMP.watch*HOUR)); if (turn !== N.turn){ N.turn = turn; const old = run.heroes.find(h => h.id === N.sentry); const w = sentry(run, N); if (w){ getUp(w); w.toBed = false; N.sentry = w.id; } if (old && !old.downed && old !== w) old.toBed = true; }
+  for (const h of heroes) if (h.toBed && h.id !== N.sentry){ const b = bedOf(N, h), at = besideBed(N, b); if (Math.hypot(at[0] - h.x, at[1] - h.y) > .4) A.move(h, at[0], at[1], .35, .8); else { h.toBed = false; lieDown(run, N, h); } }
   const w = run.heroes.find(h => h.id === N.sentry && !h.asleep && !h.downed);
   if (w){ if (Math.hypot(N.watch[0] - w.x, N.watch[1] - w.y) > .35) A.move(w, N.watch[0], N.watch[1], .3, .8); else w.facing = ((N.face[0] - w.x) - (N.face[1] - w.y)) > 0 ? 1 : -1; }
   for (const h of heroes) if (h.asleep && h.bed){ const b = h.bed; if (Math.hypot(b.cx - h.x, b.cy - h.y) > .3) A.move(h, b.cx, b.cy, .15, .6); }      // (into the bed: the sleeper lies along it, view/world.js)

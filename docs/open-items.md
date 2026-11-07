@@ -45,6 +45,17 @@ The camp's and the dungeon nights' happenings and the heroes' lines stay private
 
 Source: `docs/points-7nov.md`; chat, 7 Nov.
 
+**Done (7 Nov, iq-m5-146, branch `work-worldG146`, pushed, not on main):** the user's note with the phone shot of THE
+FERRYMAN, "Check for any map irregularities, like you see the bridge is just some plank... the World Builder is not doing
+its job". The ferry is a real ferry (a flat-bottomed boat in 3D between two landing stages on piles, the rope from post to
+post, the Company boards and is poled over); the washed-out bridge has its stubs and a ford upstream the Company really goes
+round by; river banks have relief (a cut face, a lit lip, a wet line, the bank's shadow on the water), and so do fen pools
+and shores; the ford's stones stand up out of the water; the river's cells and its painted water agree, with no tree in it;
+reeds and tall grass in 3D; the graves' chest tomb and mound redrawn. Every scene kind and country was shot and audited (the
+list is in `docs/m5-living.md`); `tools/police/crossings146.mjs` holds it. The realm map's crossings were checked and are
+already built (iq-m5-067b). Proposals for the user: a ferryman's hut and bell, a ford's depth post, the washed-out bridge
+mended a week later, the scene's ferry drawn at the realm map's own ferry.
+
 ## 2. Waiting on the user
 
 | Item | Agreed | Source |
@@ -53,11 +64,11 @@ Source: `docs/points-7nov.md`; chat, 7 Nov.
 | **The launch wipe.** After the deploy, once the save light is green, open `?newguild=launch` in Safari, type NEW GUILD, then open the home-screen app. Not run. | 27 Oct rule; built iq-m5-134 | `docs/launch-wipe.md` |
 | **Google sign-in settings** on the OAuth web client: the `/__/auth/handler` redirect and the `web.app` origin. Probably done (see the flag above). **check** | 3 Nov | checkpoint "Added 3 Nov (evening)"; readiness gap B |
 | **Town quests lapsing:** about two in five lapse in the first 60 days by their soft limits. Recommendation: keep it. Never answered. | 4 Nov | readiness gap E |
-| ~~**The save's size**~~ **Answered by the user on 7 Nov ("saves: ok trim") and done in iq-m5-145** (branch `work-buildF145`): local storage keeps the guild once (the contract's snapshot no longer carries a copy); a save that cannot be read is picked up from the rolling copy in IndexedDB, then the copy before the update, then the cloud; what grows without end and nothing reads is trimmed at every save and by the save's migration 2 (`src/sim/trim.js`; `tools/trimproof.mjs`: the same guild with and without). Local storage at the end game about 2.7 M characters to 1.1 M. | 7 Nov | m5-living iq-m5-145 |
+| ~~**The save's size**~~ **Answered by the user on 7 Nov ("saves: ok trim") and done in iq-m5-148 (built as iq-m5-145)** (branch `work-buildF145`): local storage keeps the guild once (the contract's snapshot no longer carries a copy); a save that cannot be read is picked up from the rolling copy in IndexedDB, then the copy before the update, then the cloud; what grows without end and nothing reads is trimmed at every save and by the save's migration 2 (`src/sim/trim.js`; `tools/trimproof.mjs`: the same guild with and without). Local storage at the end game about 2.7 M characters to 1.1 M. | 7 Nov | m5-living iq-m5-145 |
 | **iq-m5-115's held choices:** whether the chapter house, the mead hall and the merchant companies' hall stay at their old plots; the view's own keepers without work; the cathedral's size. (The fade and the rumours were answered on 4 Nov.) Build D's bigger shops may touch these. **check** | 3 Nov | checkpoint, iq-m5-120 addendum; m5-living iq-m5-115 |
 | **Crones and bound spirits** won 16 of 16 as Grade IV masters. A trim is ready if they should be harder. | 3 Nov | m5-living iq-m5-081 open choices |
-| ~~**Cinderhold's proposals**~~ **Answered by the user on 7 Nov ("older proposals: yes") and done in iq-m5-145**: the Reach's own darker stall cloths; slag heaps, rails with the ore tubs on them and chain winches in the mine yards, a slag heap beside a forge (the World Builder's placer, off the streets); the forge smoke over the town on the realm map (iq-m5-087 had written it, but Cinderhold's foundries never found a free spot, so none rose). | 7 Nov | m5-living iq-m5-145 |
-| ~~**The realm map's proposals**~~ **Answered by the user on 7 Nov ("older proposals: yes") and done in iq-m5-145**: snow on the roofs by the month (the Frostspine's and, in the depth of winter, the lowland's); the uncharted sites' grey cloud and the rumoured ones' dim look in the new fog's way; a farmstead's beasts in its yard and a track to its door. With the user's addition (7 Nov, "the trees clip above the fog"): the fog laid over everything that stands. | 7 Nov | m5-living iq-m5-145 |
+| ~~**Cinderhold's proposals**~~ **Answered by the user on 7 Nov ("older proposals: yes") and done in iq-m5-148 (built as iq-m5-145)**: the Reach's own darker stall cloths; slag heaps, rails with the ore tubs on them and chain winches in the mine yards, a slag heap beside a forge (the World Builder's placer, off the streets); the forge smoke over the town on the realm map (iq-m5-087 had written it, but Cinderhold's foundries never found a free spot, so none rose). | 7 Nov | m5-living iq-m5-145 |
+| ~~**The realm map's proposals**~~ **Answered by the user on 7 Nov ("older proposals: yes") and done in iq-m5-148 (built as iq-m5-145)**: snow on the roofs by the month (the Frostspine's and, in the depth of winter, the lowland's); the uncharted sites' grey cloud and the rumoured ones' dim look in the new fog's way; a farmstead's beasts in its yard and a track to its door. With the user's addition (7 Nov, "the trees clip above the fog"): the fog laid over everything that stands. | 7 Nov | m5-living iq-m5-145 |
 | **The dungeon camp shots** (iq-m5-130), for the user's look. | 4 Nov | checkpoint iq-m5-130 addendum |
 | **The roads' meander** (about 9% longer than straight, hours kept) never had its own answer. Low priority. **check** | 1 Nov | checkpoint, Round 13 notes; m5-living iq-m5-067 |
 

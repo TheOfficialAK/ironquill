@@ -40,6 +40,7 @@ import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estat
 import { venturesOut, ventureAt } from '../sim/ventures.js';
 import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
 import { rejoinPt, rejoinCamped } from '../sim/rejoin.js';
+import { loanAt } from '../sim/loans.js';      // a hero lent to another guild, on the map (iq-m5-144)
 import { guildCols, decorOn, heraldryOf, heraldryKey } from '../sim/livery.js';
 import { flagAt } from './bannerart.js';      // the guild's banner, its design in its livery's colours (iq-m5-066e)
 /* a flag of the guild's on the map: its cloth W by H with its top left at (x, y), outline round it */
@@ -822,10 +823,17 @@ function drawFile(c, S, pts, f, L, items, t, ph, lamps, gap, sgn = 1){
 }
 /* a group halted for the night by the road (the user, 31 Oct: everyone travelling camps by the road at night, as the
    Company does; sim/travel.js withNights): a small fire just off the way, the group sat round it, one standing watch */
-function roadCamp(c, S, wx, wy, dx, dy, looks, t, ph, lamps, beasts){
+/* sleep: the dead of night (iq-m5-144, the user's point 10): all but the one on watch lie asleep in their bedrolls round
+   the banked fire (A.sleeping), a lone traveller too, with no watch kept */
+function roadCamp(c, S, wx, wy, dx, dy, looks, t, ph, lamps, beasts, sleep){
   const L = Math.hypot(dx, dy) || 1, [x, y] = S(wx - dy/L*5, wy + dx/L*5), list = [];
-  list.push({y, d: () => { putSprite(c, A.campfire(Math.floor(t*9 + ph*3) % 3), x, y, false, 0); glow(c, x, y - 3, 10, '255,170,80', .35); }}); if (lamps) lamps.push([x, y - 3, 1]);
+  list.push({y, d: () => { putSprite(c, A.campfire(Math.floor(t*9 + ph*3) % 3), x, y, false, 0); glow(c, x, y - 3, sleep ? 7 : 10, '255,170,80', sleep ? .25 : .35); }}); if (lamps) lamps.push([x, y - 3, 1]);
   const seats = [[-6, 0, false], [6, -1, true], [-3, -4, false], [4, -4, true], [-1, 4, false], [7, 3, true]];
+  if (sleep){ const beds = [[-12, 1], [3, 2], [-11, -5], [4, -5], [-5, 6], [-4, -8]], watch = looks.length > 1 ? 0 : -1;
+    looks.slice(0, 6).forEach((lk, i) => { if (i === watch){ list.push({y: y + 3, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), x + 9, y + 3, false, 6)}); return; }      // the watch, sat up by the fire
+      const [bx, by] = beds[i % beds.length]; list.push({y: y + by, d: () => putSprite(c, A.sleeping(lk, Math.floor(ph*3) + i), x + bx + 8, y + by, false, 0)}); });
+    for (let i = 0; i < (beasts || 0); i++) list.push({y: y - 6 + i*3, d: () => putSprite(c, A.mule(Math.floor(ph*7) + i, 0), x - 12 - i*6, y - 6 + i*3, false, 9)});
+    list.sort((a, b) => a.y - b.y); for (const it of list) it.d(); return; }
   looks.slice(0, 6).forEach((lk, i) => { if (i === 0 && looks.length > 2){ list.push({y: y + 3, d: () => putPerson(c, lk, x + 10, y + 3, 1, 1, t, ph, null, null, true)}); return; }
     const [sx, sy, fl] = seats[i % seats.length]; list.push({y: y + sy, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), x + sx, y + sy, fl, 6)}); });
   for (let i = 0; i < (beasts || 0); i++) list.push({y: y - 6 + i*3, d: () => putSprite(c, A.mule(Math.floor(ph*7) + i, 0), x - 12 - i*6, y - 6 + i*3, false, 9)});      // the mules hobbled by the fire
@@ -1133,6 +1141,7 @@ export class RealmMap {
         this.labels.push({unit: true, own: true, x, y: y - 32, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); } }      // one tag for the Company, styled as a group's (the user, 31 Oct)
     TRACK = [];
     // the shepherds' flocks on the pasture, then the traffic on the roads
+    const sleepy = hour >= 22 || hour < 5;      // the dead of night: those camped by the road asleep in their bedrolls, one on watch (iq-m5-144)
     const lit = night || dusk, W1 = this.sky || asMix(weatherAt(g)), rainy = (W1.rain || 0) > .2, lamps = this.lamps; lamps.length = 0; lamps.push(...siteLamps);      // (hoods up once the rain has set in, iq-m5-094)
     this.grownLayer(c, g, S, vw, vh, lit);      // the quarters places grew for the guild's works (src/world/grow.js)
     this.treasuryLayer(c, g, S, vw, vh, t, lit, lamps, night, Wd);      // the Treasury's works out in the realm (Treasury II): roads, bridges, waystations, estates, ventures
@@ -1159,7 +1168,7 @@ export class RealmMap {
     const HLOOK = {porter: 'carter', cook: 'drover', clerk: 'merchant', gardener: 'drover', aide: 'pilgrim', apprentice: 'carter', novice: 'pilgrim', groom: 'drover', courier: 'carter', chapter: 'merchant'};
     for (const o of ours){ const [x, y] = o.s, fl = IX(o.at.dx, o.at.dy) < 0, fr = Math.floor(t*7 + o.q.id) & 3, walk = o.q.kind === 'walk';
       if (o.at.mode === 'camp'){ const e = o.q, p = walk && (e.recruits || [])[0], lk = o.hh ? `${HLOOK[e.role] || 'drover'}|||${e.id % 6}` : p ? heroLook(p.cls, p.name) : `carter|||${e.id % 6}`;      // camped by the road for the night
-        roadCamp(c, S, o.at.x, o.at.y, o.at.dx || 1, o.at.dy || 0, [lk], t, e.id, lit ? lamps : null);
+        roadCamp(c, S, o.at.x, o.at.y, o.at.dx || 1, o.at.dy || 0, [lk], t, e.id, lit ? lamps : null, 0, sleepy);
         this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${o.hh ? (HROLES[e.role] ? HROLES[e.role].one.toUpperCase() : 'HELPER') : e.kind === 'walk' ? 'RECRUIT' : e.kind === 'messenger' ? 'MESSENGER' : e.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); continue; }
       if (o.hh){ const e = o.q, still = o.at.mode === 'camp';
         if (e.role === 'scout') putSprite(c, A.horse(e.id, still ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${e.id % 6}`), x, y, fl, 11);
@@ -1171,20 +1180,31 @@ export class RealmMap {
     // whoever the Company brought out of a quest dungeon (or an escort going home), on the roads home (sim/questdungeons.js)
     for (const w of qdWalkers(g)){ if (!w.back || !w.back.pts || w.back.pts.length < 2) continue; const at = courierAt(g, w); if (!at || at.town) continue; const [x, y] = S(at.x, at.y); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
       const lk = `${/priest|nun|scholar|elder/.test(w.look) ? 'pilgrim' : /miner|smith/.test(w.look) ? 'carter' : 'drover'}|||${w.id % 6}`;
-      if (at.mode === 'camp') roadCamp(c, S, at.x, at.y, at.dx || 1, at.dy || 0, [lk], t, w.id, lit ? lamps : null);
+      if (at.mode === 'camp') roadCamp(c, S, at.x, at.y, at.dx || 1, at.dy || 0, [lk], t, w.id, lit ? lamps : null, 0, sleepy);
       else putPerson(c, lk, x, y, at.dx, at.dy, t, w.id, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false);
       this.labels.push({unit: true, x, y: y - 22, text: `${w.name.toUpperCase()} · GOING HOME`, col: '#e8dcc0'}); }
     // a hero on a journey of their own (sim/rejoin.js): to the healers, to meet the Company (a newcomer after a swap,
     // iq-m5-093), or home to the hall (the one who left it); drawn walking the road with their name, never hidden
     for (const q of (g.realm && g.realm.rejoin) || []){ if ((q.phase !== 'road' && q.phase !== 'healers') || !q.path || q.path.length < 2) continue; const h = g.heroes[q.name]; if (!h) continue;
       const a = rejoinPt(g, q), b = rejoinPt(Object.assign(Object.create(g), {clock: (g.clock || 0) + 300}), q), [x, y] = S(a[0], a[1]); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
-      if (rejoinCamped(g, q)) roadCamp(c, S, a[0], a[1], 1, 0, [heroLook(h.cls, q.name)], t, q.name.length*7, lit ? lamps : null);      // halted for the night by the road, like everyone travelling (iq-m5-093)
+      if (rejoinCamped(g, q)) roadCamp(c, S, a[0], a[1], 1, 0, [heroLook(h.cls, q.name)], t, q.name.length*7, lit ? lamps : null, 0, sleepy);      // halted for the night by the road, like everyone travelling (iq-m5-093)
       else putPerson(c, heroLook(h.cls, q.name), x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.name.length*7, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false);
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'healers' ? 'TO THE HEALERS' : q.home || q.to === 'hall' ? 'GOING HOME' : 'TO THE COMPANY'}`, col: A.GUILD[1]}); }
+    // a hero lent to another guild (sim/loans.js, iq-m5-144): walking there or home by the road (camped by it at night),
+    // or at the dungeon's mouth beside the other guild's banner while they work; a tap gives their card (and WATCH)
+    for (const q of (g.realm && g.realm.loans) || []){ const h = g.heroes[q.name]; if (!h) continue; const A0 = loanAt(g, q); if (!A0.pt) continue;
+      let a = A0.pt; if (A0.mode === 'site') a = [a[0] + 9, a[1] + 6];
+      const [x, y] = S(a[0], a[1]); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const lk = heroLook(h.cls, q.name);
+      if (A0.mode === 'camp') roadCamp(c, S, a[0], a[1], 1, 0, [lk], t, q.id*5.3, lit ? lamps : null, 0, sleepy);
+      else if (A0.mode === 'site'){ c.fillStyle = P.out; c.fillRect(x + 7, y - 17, 1, 17); const wv = Math.floor(t*3 + q.id) & 1; c.fillStyle = q.col || '#a33'; c.fillRect(x + 8, y - 16 + wv, 5, 4); c.fillStyle = 'rgba(20,16,34,.5)'; c.fillRect(x + 8, y - 12 + wv, 5, 1);      // the other guild's pennant
+        putPerson(c, lk, x, y, 1, 0, t, q.id*3, null, lit ? lamps : null, true); }
+      else { const b = loanAt(Object.assign(Object.create(g), {clock: (g.clock || 0) + 300}), q).pt || a; putPerson(c, lk, x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.id*3, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false); }
+      unitHit(this, x, y, {k: 'loan', id: q.id});
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'job' ? 'WITH ' + String(q.guild).toUpperCase() : q.phase === 'out' ? 'LENT OUT' : 'GOING HOME'}`, col: A.GUILD[1]}); }
     for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : Math.floor(t*7 + cv.ph) & 3, k = cv.kind, v = cv.v;
       unitHit(this, x, y, {k: 'travellers', kind: k, n: cv.n || 1, to: cv.pts[cv.pts.length - 1], from: cv.pts[0]});      // tap them for who they are (the user's point 11)
       if (cv.camp && k !== 'coach' && k !== 'cart'){ const lk = k === 'merchant' ? 'merchant' : k === 'pilgrims' ? 'pilgrim' : k === 'rider' ? 'scout' : 'drover', n = k === 'mules' || k === 'drover' || k === 'rider' ? 1 : cv.n;
-        roadCamp(c, S, wx, wy, dx, dy, Array.from({length: n}, (_, i) => `${lk}|||${(v + i) % 6}`), t, cv.ph, lit ? lamps : null, k === 'mules' ? Math.min(2, cv.n) : k === 'drover' ? 1 : 0); continue; }
+        roadCamp(c, S, wx, wy, dx, dy, Array.from({length: n}, (_, i) => `${lk}|||${(v + i) % 6}`), t, cv.ph, lit ? lamps : null, k === 'mules' ? Math.min(2, cv.n) : k === 'drover' ? 1 : 0, sleepy); continue; }
       // a coach or a wagon on the road (the user's point 17): its wheels on the ground with its shadow under it (baked into
       // its sprite), its team's stride and its wheels turning by the ground it covers (still while it stands for the night),
       // its body riding its springs, and turned to the road's way only when the road has really turned
@@ -1226,7 +1246,7 @@ export class RealmMap {
       this.labels.push({unit: true, x, y: y - 22, text: q.name.toUpperCase(), col: q.banner.cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id});
       // three to six of its heroes in file in the guild's colours, the first of its knights carrying its banner
       const cols = q.banner.cols, hs = q.heroes.slice(0, 6).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
-      if (at.mode === 'camp'){ const [, , cdx, cdy] = along(rp, at.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.7, lit ? lamps : null); continue; }      // camped by the road for the night
+      if (at.mode === 'camp'){ const [, , cdx, cdy] = along(rp, at.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.7, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
       drawFile(c, S, rp, at.f, plen(rp), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.7, lit ? lamps : null, 7); }
     // the guild's squads, under their own pennants, on the road to their contracts or home again
     for (const q of (g.squads && g.squads.list) || []){ const at = squadAt(g, q); if (!at || at.phase === 'delve' || !q.trip.path) continue;
@@ -1236,7 +1256,7 @@ export class RealmMap {
       // its heroes in file under the guild's pennant in the squad's colours (walking the path backwards when called home)
       const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0));
       const sp2 = q.trip.recalled ? p : at.back ? pb : p, sf = q.trip.recalled ? (at.f0 || 0)*(1 - at.f) : at.f;
-      if (at.mode === 'camp'){ const [, , cdx, cdy] = along(sp2, sf); roadCamp(c, S, wx, wy, cdx, cdy, mem.map(n => heroLook(g.heroes[n].cls, n)), t, q.id*2.3, lit ? lamps : null); continue; }      // camped by the road for the night
+      if (at.mode === 'camp'){ const [, , cdx, cdy] = along(sp2, sf); roadCamp(c, S, wx, wy, cdx, cdy, mem.map(n => heroLook(g.heroes[n].cls, n)), t, q.id*2.3, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
       drawFile(c, S, sp2, sf, plen(sp2), mem.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: [q.cols[0], q.cols[1], 'p', heraldryKey(g), A.GUILD[0], A.GUILD[1]]} : i === 1 && lit ? {hold: 'lantern'} : null})), t, q.id*2.3, lit ? lamps : null, 7, q.trip.recalled ? -1 : 1); void ddx; }
     // raid scouts: two riders in the raiders' colours watching the hall from the rise before a raid; before the Cult's
     // assault, its zealots on the ridge above the hall with their torches
@@ -1258,7 +1278,9 @@ export class RealmMap {
           putSprite(c, A.horse(COLT_COAT[cl.coat] || 0, Math.sin(t*.7 + i) > .6 ? 1 : 0, null), hx, hy, false, 11); }}); });
       const seats = [[-7, 0, false], [7, -1, true], [-4, -5, false], [5, -5, true], [-2, 5, false], [9, 3, true]];      // (six round the fire for a Company of six)
       fighters.slice(0, 6).forEach((n, i) => { const h = g.heroes[n], lk = heroLook(h.cls, n); if (i === 0 && fighters.length > 1){ list.push({y: y + 2, d: () => putPerson(c, lk, x + 4, y + 2, 1, 1, t, 0, null, null, true)}); return; }
-        const [dx, dy, fl] = seats[i % seats.length]; list.push({y: fy + dy, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), fx + dx, fy + dy, fl, 6)}); });
+        const [dx, dy, fl] = seats[i % seats.length];
+        if (sleepy){ const [bx, by] = [[-13, 1], [4, 2], [-12, -5], [5, -6], [-5, 7], [-4, -9]][i % 6]; list.push({y: fy + by, d: () => putSprite(c, A.sleeping(lk, i + n.length), fx + bx + 8, fy + by, false, 0)}); return; }      // asleep in their bedrolls, the watch up (iq-m5-144)
+        list.push({y: fy + dy, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), fx + dx, fy + dy, fl, 6)}); });
       hurt.slice(0, 2).forEach((n, i) => { const lk = heroLook(g.heroes[n].cls, n); list.push({y: fy + 8 + i, d: () => putSprite(c, A.lying(lk), fx + (i ? -10 : 3), fy + 8 + i, !!i, 0)}); });
       list.sort((p, q) => p.y - q.y); for (const it of list) it.d();
       glow(c, fx, fy - 3, 12, '255,170,80', night ? .5 : .25); if (lit) lamps.push([fx, fy - 3, 2]);

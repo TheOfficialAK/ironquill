@@ -681,11 +681,16 @@ export const MODELS = {
     return {w: 2, h: 1, solids: turn(s, v >= 4), gate: true, dims: {clear: 33}}; },
   // the churchyard: a headstone (rounded or square), a cross, a tomb chest, a mound
   grave: (v) => { const s = [], k = v % 6, m = k === 4 ? 'dark' : 'stone';
-    if (k !== 3) s.push(ell(.5, .58, 0, .22, .36, 2.6, 'turf', {noShadow: true}));
+    // (iq-m5-146: the mound a soft hump of the grass, never an outlined green oval laid on it; the chest tomb panelled,
+    // moulded and lichened, never a plain pale cube)
+    if (k !== 3) s.push(ell(.5, .58, 0, .22, .36, 3.2, 'grass', {noLine: true}), ell(.46, .52, 2.4, .1, .16, 1, 'turf', {noLine: true, noShadow: true}));
     if (k === 0 || k === 4) s.push(box(.3, .2, 0, .7, .3, 12, m), rod([.3, .25, 12], [.7, .25, 12], 3.6, m));
     else if (k === 1) s.push(box(.32, .18, 0, .68, .3, 14, m));
     else if (k === 2) s.push(box(.45, .2, 0, .55, .3, 18, m), box(.32, .2, 11, .68, .3, 14, m));
-    else if (k === 3) s.push(box(.18, .2, 0, .82, .8, 8, 'pale'), box(.14, .16, 8, .86, .84, 10.5, 'stone'));
+    else if (k === 3){ s.push(box(.14, .16, 0, .86, .84, 1.6, 'rstone2'), box(.2, .22, 1.6, .8, .78, 8, 'pale'), box(.14, .16, 8, .86, .84, 10.5, 'stone'), box(.17, .19, 10.5, .83, .81, 11.3, 'stone', {noLine: true}));
+      for (const [x0, x1] of [[.27, .47], [.53, .73]]) s.push(box(x0, .77, 3, x1, .79, 6.6, 'rstone3', {noLine: true}));      // the side's sunk panels
+      s.push(box(.47, .3, 11.3, .53, .7, 12, 'pale', {noLine: true}), box(.36, .44, 11.3, .64, .5, 12, 'pale', {noLine: true}));      // a cross cut on the lid
+      for (const [x, y, z] of [[.24, .8, 4], [.8, .5, 6], [.62, .25, 9]]) s.push(ell(x, y, z, .07, .05, 1.2, 'moss', {noLine: true, noShadow: true})); }
     else s.push(box(.36, .2, 0, .64, .28, 9, 'dark'), ell(.5, .6, 0, .2, .3, 3.5, 'earth'));
     return {w: 1, h: 1, solids: s}; },
   yew: (v) => ({w: 1, h: 1, solids: [cyl(.5, .5, .1, 0, 8, 'oak'), ell(.5, .5, 18, .42, .42, 14, 'yew'), ell(.5, .5, 30, .3, .3, 10, 'yew'), ell(.5, .5, 39, .16, .16, 6, 'yew')]}),
@@ -1004,6 +1009,61 @@ export const MODELS = {
     for (let i = 0; i < 3; i++){ const a = i*2.1 + 1 + (v & 1); s.push(ell(1 + Math.cos(a)*.74, 1 + Math.sin(a)*.74, 3.5, .14, .12, 2.6, 'soot', {noLine: true})); }
     s.push(cyl(1, 1, .09, 13.5, 16.5, 'char'), cyl(1, 1, .06, 16, 16.8, 'ember', {noLine: true}));
     return {w: 2, h: 2, solids: s, chim: [[1, 1, 17, 1]]}; },
+  /* a road scene's crossings (iq-m5-146, the user, 7 Nov: "the bridge is just some plank... the World Builder is not doing
+     its job"), built with the bank at x = 0 and the water towards +x, turned by the crossing for the far bank; a person
+     stands 30 high, the water at z 0:
+     - a ferry's landing stage: a stone-filled crib at the bank, two rows of piles out into the water (tarred dark where
+       the river wets them, the outer pair standing proud as mooring posts), bearers and deck boards across them, a coil
+       of rope; and the tall post the ferry rope runs from, with its iron ring (look 1: the post on the other side);
+     - a washed-out bridge's stub: the stone abutment, one trestle bent still standing, the stringers snapped off, the
+       last deck boards hanging into the stream, two poles crossed over the way to say it is out;
+     - the ferry boat: a flat-bottomed scow with raised planked sides and raked ends (the aprons let down onto a landing),
+       a tarred wet band at the waterline, a rubbing strake, the gunwale capped, a floor of planks, knees inside, the rope
+       post amidships on the upstream side with its iron ring the ferry rope runs through; look 1 its pole stowed */
+  // reeds at the water's edge (iq-m5-146: the old flat sprite stood like a block of green posts): a clump of thin stems at
+  // their own heights and leans, green and some dry, a few bulrush heads, and the tuft they grow from
+  reeds: (v) => { const grass = v & 8, s = [ell(.5, .5, .8, .3, .24, 1.6, 'turf', {noLine: true})], n = (grass ? 16 : 13) + (v & 3);      // (look 8 on: tall grass, the same way: more blades, lower, arching, no heads)
+    for (let k = 0; k < n; k++){ const a = k*2.39996 + (v & 3)*.7, r = .06 + ((k*37 + v*11) % 10)/10*.22, x = .5 + Math.cos(a)*r, y = .5 + Math.sin(a)*r*.8, h = 12 + ((k*53 + v*7) % 11), lean = .05 + r*.35;
+      const hh = grass ? h*.62 : h, tx = x + Math.cos(a)*lean*(grass ? 2.2 : 1), ty = y + Math.sin(a)*lean*.8*(grass ? 2.2 : 1), m = k % 5 === 4 ? (grass ? 'hay' : 'straw') : k % 3 === 1 ? 'willow' : grass && k % 2 ? 'turf' : 'grass';
+      if (grass){ const mx = (x + tx)/2, my = (y + ty)/2; s.push(rod([x, y, 1], [mx, my, hh*.8], .55, m, {noLine: true}), rod([mx, my, hh*.8], [tx, ty, hh], .45, m, {noLine: true})); }
+      else s.push(rod([x, y, 1], [tx, ty, h], .5, m, {noLine: true}));
+      if (!grass && k % 4 === 2) s.push(ell(x + (tx - x)*.86, y + (ty - y)*.86, h*.86, .04, .04, 2.4, 'leather', {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
+  landing: (v) => { const s = [], py = (v & 1) ? 1.86 : .14, D = 5;
+    s.push(box(0, .06, 0, .4, 1.94, D - .8, 'rstone2'), box(0, .04, D - 2, .42, 1.96, D - .8, 'oak', {noLine: true}));
+    for (const [x, y, z] of [[.18, .4, D - .4], [.3, 1.5, D - .5], [.12, 1.1, D - .6]]) s.push(ell(x, y, z - 1, .1, .08, 1.4, 'rstone3', {noLine: true}));
+    for (const x of [.95, 1.84]) for (const y of [.16, 1.84]){ const tall = x > 1.5; s.push(cyl(x, y, .085, 0, D + (tall ? 5 : 0), 'oak'), cyl(x, y, .094, 0, 1.8, 'soot', {noLine: true})); if (tall) s.push(cyl(x, y, .1, D + 5, D + 6, 'oak')); }
+    for (const x of [.95, 1.84]) s.push(box(x - .07, .08, D - 2.4, x + .07, 1.92, D - 1.2, 'oak', {noLine: true}));
+    for (const y of [.42, 1.58]) s.push(box(.36, y - .06, D - 2.4, 1.96, y + .06, D - 1.2, 'oak', {noLine: true}));
+    for (let k = 0; k < 9; k++){ const x = .24 + k*.195; s.push(box(x, .08, D - 1.2, x + .17, 1.92, D, k % 4 === 1 ? 'grey' : k % 3 === 2 ? 'oak' : 'wood')); }
+    s.push(ell(.66, 1.5, D + .9, .2, .17, 1.1, 'rope', {cut: [cyl(.66, 1.5, .07, 0, 20, 'rope')]}));
+    s.push(cyl(.28, py, .1, 0, 34, 'oak'), cyl(.28, py, .12, 34, 35.4, 'iron', {noLine: true}), rod([.28, py - .1, 31], [.28, py + .1, 31], 2.6, 'iron', {cut: [rod([.28, py - .2, 31], [.28, py + .2, 31], 1.5, 'iron')]}), cyl(.28, py, .115, 0, 2.2, 'soot', {noLine: true}));
+    s.push(rod([.28, py, 20], [.62, py + (py < 1 ? .3 : -.3), D], .55, 'wood', {noLine: true}));      // a stay
+    return {w: 2, h: 2, solids: s}; },
+  bridgestub: (v) => { const s = [], D = 11;
+    s.push(box(0, .02, 0, .52, 1.98, D - 1.4, 'rstone'), box(-.02, 0, D - 1.4, .54, 2, D, 'rstone2'));
+    for (const y of [.22, 1.78]) s.push(box(.02, y - .1, D, .14, y + .1, D + 5, 'rstone3'));      // the abutment's end stones
+    for (const y of [.32, 1.68]) s.push(cyl(1.2, y, .09, 0, D - 2.4, 'oak'), cyl(1.2, y, .1, 0, 2, 'soot', {noLine: true}));
+    s.push(box(1.1, .14, D - 2.4, 1.3, 1.86, D - 1.1, 'oak'), rod([1.2, .32, 1.6], [1.2, 1.68, D - 2.6], .5, 'oak', {noLine: true}));
+    s.push(rod([.45, .48, D - .6], [1.86, .48, D - 1.4], 1, 'oak'), rod([.45, 1.52, D - .6], [1.52, 1.52, D - .9], 1, 'oak'));      // the stringers, snapped off
+    for (let k = 0; k < 7; k++){ const x = .56 + k*.17, y1 = k > 4 ? 1.1 + (k - 5)*.2 : 1.86; if (k === 3) continue; s.push(box(x, .14, D, x + .15, y1, D + 1.1, k % 2 ? 'grey' : 'wood')); }
+    s.push(obox([1.68, 1.1, D - 4], [.62, 0, -.785], [0, 1, 0], [.785, 0, .62], 4.6, 6, .55, 'grey'), obox([1.6, .5, D - 5.5], [.4, .1, -.91], [-.24, .97, 0], [.88, .21, .42], 5.5, 3.2, .55, 'wood', {noLine: true}));      // boards hanging into the stream
+    s.push(rod([.66, .3, D + 1], [.66, 1.7, D + 16], .7, 'wood'), rod([.66, 1.7, D + 1], [.66, .3, D + 16], .7, 'wood'), rod([.62, .3, D + 13], [.7, 1.7, D + 4], .2, 'rope', {noLine: true}));      // the way barred
+    return {w: 2, h: 2, solids: s}; },
+  ferryboat: (v) => { const s = [], T = 9, inner = box(.56, .33, 2.4, 2.44, 1.67, 60, 'oak');
+    s.push(box(.45, .22, 0, 2.55, 1.78, T, 'oak', {cut: [inner]}));
+    for (const sg of [-1, 1]){ const x0 = sg > 0 ? 2.55 : .45, dx = .4*sg, dz = 6.4, L = Math.hypot(dx*K, dz), u = [dx*K/L, 0, dz/L];
+      s.push(obox([x0 + dx/2, 1, 1.3 + dz/2], u, [0, 1, 0], [-u[2], 0, u[0]], L/2, .74*K, .9, 'wood'));
+      s.push(obox([x0 + dx/2, 1, 1.3 + dz/2 - .9], u, [0, 1, 0], [-u[2], 0, u[0]], L/2, .78*K, .6, 'soot', {noLine: true})); }
+    s.push(box(.44, .21, 0, 2.56, 1.79, 2, 'soot', {noLine: true, cut: [box(.54, .31, -1, 2.46, 1.69, 60, 'soot')]}));      // the tarred band, wet
+    s.push(box(.42, .19, 5.2, 2.58, 1.81, 6.3, 'char', {noLine: true, cut: [box(.5, .27, 0, 2.5, 1.73, 60, 'char')]}));      // the rubbing strake
+    s.push(box(.43, .2, T, 2.57, 1.8, T + 1.1, 'wood', {cut: [box(.58, .35, 0, 2.42, 1.65, 60, 'wood')]}));      // the gunwale's cap
+    s.push(box(.56, .33, 2.4, 2.44, 1.67, 3.1, 'wood', {noLine: true}));      // the floor boards
+    for (const x of [.95, 1.5, 2.05]) for (const y of [.36, 1.6]) s.push(box(x - .04, y, 3, x + .04, y + .04, T, 'oak', {noLine: true}));      // knees
+    s.push(cyl(1.5, .3, .07, 3, 20, 'oak'), rod([1.5, .22, 20], [1.5, .38, 20], 2.6, 'iron', {cut: [rod([1.5, .14, 20], [1.5, .46, 20], 1.5, 'iron')]}));      // the rope post and its ring
+    for (const x of [.62, 2.38]) s.push(box(x - .05, 1.5, T + 1, x + .05, 1.62, T + 2.4, 'iron', {noLine: true}));      // cleats
+    if (v & 1) s.push(rod([.62, 1.55, T + 1.8], [2.7, 1.5, T + 2.6], .6, 'wood', {noLine: true}));      // the pole, stowed
+    return {w: 3, h: 2, solids: s}; },
   barrowmound: (v) => { const pass = box(1.3, 1.45, -1, 1.7, 2.4, 11, 'turf'), s = [ell(1.5, 1, 0, 1.46, .86, 21, 'turf', {cut: [box(-1, -1, -40, 4, 3, 0, 'turf'), pass]}), box(1.3, 1.45, 0, 1.7, 1.52, 11, 'soot', {noLine: true})];
     for (let i = 0; i < 5; i++){ const x = .5 + i*.5, y = .45 + (i % 2)*.12; s.push(ell(x, y, 19 - Math.abs(i - 2)*3.5, .3, .2, 2.4, i % 2 ? 'moss' : 'grass', {noLine: true})); }
     s.push(box(1.16, 1.76, 0, 1.3, 1.92, 13, 'dark'), box(1.7, 1.76, 0, 1.84, 1.92, 13, 'dark'), box(1.1, 1.72, 12.5, 1.9, 1.96, 16, 'dark'));
