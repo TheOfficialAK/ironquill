@@ -3,6 +3,7 @@
    power. Affixes come from 24 stats in 5 tiers (120 in all), pooled by slot; the tier follows the item's power. Gear makes
    heroes hit harder and last longer. It never raises acumen and never touches how a hero reads a fight. */
 import { powerAt, powerCap } from './realm.js';
+import { KNOWN_BASES } from './bases.js';
 export const SLOTS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'];
 const KIT = {
   knight: {weapon: ['sword', 'axe'], offhand: ['shield'], armour: 'plate'},
@@ -146,7 +147,9 @@ export function makeItem(r, level, floor, rar, want){
   if (rar === 'leg' || rar === 'anc'){ unique = UNIQUE_FOR[key]; name = UNIQUE[unique][0]; }
   else if (rar === 'epi') name = `${base} of ${r.pick(OF)}`;
   else name = `${r.pick(ADJ[rar] || ADJ.unc)} ${base}`;
-  return {slot, kind, rar, name, ic: ICON[key], power, affixes: rollAffixes(r, slot, rar, power), unique};
+  const it = {slot, kind, rar, name, ic: ICON[key], power, affixes: rollAffixes(r, slot, rar, power), unique};
+  if (!unique && KNOWN_BASES.has(base)) it.base = base;      // its base, kept (iq-m5-158, sim/bases.js): its pace and trait
+  return it;
 }
 /* the boss's own blade */
 export function kingsbane(r, level){

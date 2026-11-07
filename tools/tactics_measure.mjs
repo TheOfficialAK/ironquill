@@ -1,4 +1,4 @@
-// The battle AI's measures (iq-m5-159, build 1 of 4): plays real contracts headless, built as the game builds them
+// The battle AI's measures (iq-m5-160, build 1 of 4): plays real contracts headless, built as the game builds them
 // (tools/realopts.mjs: a fresh bestiary, Steady, nothing remembered), and counts what the fighters do, the same counts the
 // proposal's audit took on 7 Nov, so every build of the battle AI is compared like for like with the one before.
 // Reads only: nothing in the game changes.

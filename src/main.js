@@ -2,6 +2,7 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
+import { HAUL } from './sim/haul.js';
 import { crossStage } from './view/crossart.js';
 import { GUILD_NAME, setGuildName, renameGuild, DEFAULT_NAME, FOUNDER, setFounderName } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
@@ -254,7 +255,7 @@ function summaryRun(){
   if (catchUp) catchUp.log.push(entryOf(S));
 }
 const entryOf = r => ({day: dayNo(guild), site: r.site, name: r.name || (siteById(r.site) || {}).name, won: r.result.won, floors: r.result.floors, gold: r.result.gold, items: r.result.items.length,
-  best: r.result.items.slice().sort((a, b) => b.power - a.power)[0] || null, fallen: r.result.fallen, grave: r.result.grave || [], injured: r.result.injured, renown: r.result.renown || 0, summary: !!r.summary});
+  best: r.result.items.slice().sort((a, b) => b.power - a.power)[0] || null, haul: (r.result.haul || []).slice(0, HAUL.away), hauln: (r.result.haul || []).length, fallen: r.result.fallen, grave: r.result.grave || [], injured: r.result.injured, renown: r.result.renown || 0, summary: !!r.summary});
 
 /* the guild's answer to a rival's request: an item for a bought chest goes to the stash */
 function answer(yes){ answerRequest(guild, yes, it => addToStash(guild, it), Q => { const r = rng(hashSeed('chest', Q.from, Q.until | 0)), lv = Math.max(1, Math.round(siteById(Q.site).level));
@@ -637,6 +638,7 @@ function frame(now){
   }
   bgLife(mode, vdt);
   hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
+  if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if (t.it) hud.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158)
   if (!warming && !grew) townWarm(mode, dt, now);      // the town likely opened next, built in the background on the realm map and in the hall (iq-m5-135)
   if (warming) return;      // (the start page's last step: the game's first frame laid out unseen, so CONTINUE opens at once)
   ctx.imageSmoothingEnabled = false;

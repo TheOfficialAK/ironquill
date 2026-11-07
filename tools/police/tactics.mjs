@@ -1,4 +1,4 @@
-// The battle AI's fight plan (iq-m5-159, build 1 of 4; the user, 7 Nov, signed off "all as recommended", with two
+// The battle AI's fight plan (iq-m5-160, build 1 of 4; the user, 7 Nov, signed off "all as recommended", with two
 // additions: it holds when several parties fight together or near each other, and for every calling and path, since any
 // two can join the four founders). The policing's pass:
 //   data   every calling has its softness to a foe archer, every monster family its character, every call its words; the

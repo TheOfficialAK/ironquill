@@ -5,9 +5,9 @@ import { drawRelic } from './relicart.js';
 import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
 import { gearLayers, drawGearFx, itemIcon } from './gearart.js';
 import { drawTorch, drawLantern, heldPoint, lightKind } from './heldlight.js';
-import { drawFloorItem, pickupFx, drawPickup, stooping, LOOT_RGB, FLOOR_RAR } from './floorloot.js';
+import { drawFloorItem, pickupFx, drawPickup, stooping, LOOT_RGB, FLOOR_RAR, drawBeam, drawLootPlate, CALL, CALL_T } from './floorloot.js';
 import { drawSwing, drawHit, drawShot, drawBurst, hitFx } from './gearfx.js';
-import { spr, blit, glow, sprTint, META, atlas } from '../gfx/draw.js';
+import { spr, blit, glow, sprTint, META, atlas, big } from '../gfx/draw.js';
 import { PixelLru } from '../gfx/lru.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
@@ -156,7 +156,7 @@ const ARMS = {
   bind: (g, x, y, fc, now) => { g.fillStyle = '#b08a52'; const a = Math.sin(now*8)*2; g.fillRect(Math.round(x + fc*6), Math.round(y - 12 + a), 2, 2); },
   bandage: (g, x, y, fc, now) => { g.fillStyle = '#f0ece0'; g.fillRect(Math.round(x + fc*6), Math.round(y - 12 + Math.sin(now*7)), 3, 2); },
   light: (g, x, y, fc, now) => { const fl = Math.sin(now*14) > 0; g.fillStyle = fl ? '#ffe08a' : '#ffb04a'; g.fillRect(x + fc*7, y - 15, 1, 2); }};
-/* the focus mark (iq-m5-159, the battle AI's 5A): a small gold chevron over the foe the party's leader has called, that
+/* the focus mark (iq-m5-160, the battle AI's 5A): a small gold chevron over the foe the party's leader has called, that
    everyone turns on together; it bobs a pixel, outlined dark so it reads on any floor (view only: run.tac.mark) */
 function focusMark(g, x, y, now){ const b = Math.floor(now*3) % 2, yy = y - 4 - b;
   g.fillStyle = '#2a1a08'; g.fillRect(x - 4, yy - 1, 9, 2); g.fillRect(x - 3, yy + 1, 7, 1); g.fillRect(x - 2, yy + 2, 5, 1); g.fillRect(x - 1, yy + 3, 3, 1); g.fillRect(x, yy + 4, 1, 1);
@@ -309,6 +309,14 @@ export class WorldView {
     for (const l of this.labels) if (l.kind === 'hit'){ const w = Math.max(18, 16*k), h = Math.max(26, 32*k); this.tagHits.push({id: l.keeper ? 'keeper:' + l.keeper : l.npc ? 'hallnpc:' + l.npc : 'hero:' + l.who, info: l.info, x: Math.round(l.x*k - w/2), y: Math.round(l.y*k - h + 2*k), w, h, sprite: true}); }
     // dice: a small dark tag with a d20 and the result, stacked so rolls from heroes standing together stay readable
     const tags = [];
+    // loot on the floor (iq-m5-158): an epic or finer piece's name plate at its foot, a tap on any lying piece (its card),
+    // and the call over a legendary or ancestral piece, rising and fading
+    for (const l of this.labels) if (l.kind === 'drop'){ const x = Math.round(l.x*k), y = Math.round(l.y*k); this.tagHits.push({id: 'drop:' + (l.it.id || 0), it: l.it, x: x - 14, y: y - 22, w: 28, h: 28}); }
+    for (const l of this.labels) if (l.kind === 'loot'){ const x = Math.round(l.x*k), y = Math.round(l.y*k); if ((this.maxLabelY && y + 12 > this.maxLabelY) || (this.minLabelY && y < this.minLabelY)) continue;
+      const b = drawLootPlate(g, T, textWidth, l.it, x, y); keep.push(b); this.tagHits.push({id: 'drop:' + (l.it.id || 0), it: l.it, x: b.x, y: b.y, w: b.w, h: b.h}); }
+    for (const l of this.labels) if (l.kind === 'call'){ const a = l.age, x = Math.round(l.x*k), y = Math.round(l.y*k) - 40 - Math.round(a*10); if (this.minLabelY && y < this.minLabelY) continue;
+      const word = CALL[l.it.rar], col = l.it.rar === 'anc' ? '#ffcf5a' : '#f39a48', al = a < .15 ? a/.15 : a > CALL_T - .5 ? Math.max(0, (CALL_T - a)/.5) : 1;
+      g.save(); g.globalAlpha = al; big(g, word, x - Math.round(textWidth(word)*.95), y, col); g.restore(); }
     for (const l of this.labels) if (l.kind === 'roll'){
       const tw = textWidth(l.text) + 16, th = 11; let bx = Math.max(2, Math.min(W - tw - 2, Math.round(l.x*k - tw/2))), by = Math.round(l.y*k) - 18;
       for (let n = 0; n < 5; n++){ const hit = tags.find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 2 && by + th + 2 > q.y); if (!hit) break; by = hit.y - th - 2; }
@@ -679,7 +687,10 @@ export class WorldView {
     if (camp){ const [x, y] = S(camp.x, camp.y); add(camp.x + camp.y - .2, () => { spr(g, 'campfire', x, y); spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 1); }); }
     drawCampPieces(run, S, add, g, now, spr, (x, y, n) => this.ember(x, y, n));      // a night's camp inside the dungeon: its fire or lantern, the sleepers' breath (iq-m5-130)
     // loot on the floor
-    const SD = this.seenDrops || (this.seenDrops = new WeakSet()); for (const dr of run.drops) if (!dr.taken){ SD.add(dr); const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => drawFloorItem(g, dr, x, y, now)); }      // laid on the ground, glowing (view/floorloot.js)
+    const SD = this.seenDrops || (this.seenDrops = new WeakSet()); for (const dr of run.drops) if (!dr.taken){ const seenNow = !vis || vis[Math.floor(dr.y)*d.W + Math.floor(dr.x)];
+      if (!SD.has(dr) && CALL[dr.rar] && seenNow) (this.calls = this.calls || []).push({it: dr, x: dr.x, y: dr.y, t0: now});      // the call over a legendary or ancestral piece as it falls (iq-m5-158)
+      SD.add(dr); const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => drawFloorItem(g, dr, x, y, now));
+      if (seenNow){ if (dr.rar === 'epi' || dr.rar === 'leg' || dr.rar === 'anc') this.labels.push({kind: 'loot', x, y: y + 4, it: dr}); this.labels.push({kind: 'drop', x, y, it: dr}); } }      // its plate, and a tap on it opens its card      // laid on the ground, glowing (view/floorloot.js)
     // relics on their podiums in the hall, glowing
     for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal_e', x, y + 6); drawRelic(g, rl.id, x, y - 18, now); }); }
     // the trophies (view/hallmap.js trophySpots): plaques on the walls, named heads on pedestals, the centrepiece, the chest
@@ -1002,10 +1013,9 @@ export class WorldView {
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame
       spr(g, 'flame' + (Math.floor(now*(6 + (dc.c % 4)) + dc.c) & 1), fx + lean + (f > 1.08 ? 1 : f < .93 ? -1 : 0), fy - (f > 1.04 ? 1 : 0)); glow(g, fx, fy - 3, 9*f, '255,170,80', .5*f); this.ember(fx, fy - 5, .5); }
-    for (const dr of run.drops) if (!dr.taken && (dr.rar === 'anc' || dr.rar === 'leg' || dr.rar === 'epi')){ const [x, y] = S(dr.x, dr.y);
-      g.save(); g.globalCompositeOperation = 'lighter'; const hgt = dr.rar === 'anc' ? 70 : 54;
-      for (const [w, a] of [[9, .16], [5, .3], [3, .5], [1, .9]]){ const gr = g.createLinearGradient(0, y - hgt, 0, y); gr.addColorStop(0, `rgba(${RG[dr.rar]},0)`); gr.addColorStop(.6, `rgba(${RG[dr.rar]},${a*.6})`); gr.addColorStop(1, `rgba(${RG[dr.rar]},${a})`); g.fillStyle = gr; g.fillRect(x - (w >> 1), y - hgt, w, hgt); }
-      g.restore(); }
+    for (const dr of run.drops) if (!dr.taken && FLOOR_RAR[dr.rar]){ const [x, y] = S(dr.x, dr.y); drawBeam(g, dr, x, y, now); }      // a beam by rarity from rare up (view/floorloot.js, iq-m5-158)
+    for (const f of this.fx) if (f.k === 'pickup' && CALL[f.it.rar] && f.lie > 0 && !f.called){ f.called = true; (this.calls = this.calls || []).push({it: f.it, x: f.x, y: f.y, t0: now}); }      // a fine piece found in a chest or a search: its call too
+    if (this.calls){ this.calls = this.calls.filter(c => now - c.t0 < CALL_T && now >= c.t0); for (const c of this.calls){ const [x, y] = S(c.x, c.y); this.labels.push({kind: 'call', x, y, it: c.it, age: now - c.t0}); } }
     this.drawEmbers(g, now);
     for (const s of run.shots){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha; const [x, y] = S(x0, y0);
       if (s.kind !== 'bomb'){ const [tx2, ty2] = S(s.tx, s.ty); drawShot(g, s, x, y, tx2, ty2, now); }      // arrows with fletching, fireballs with a tail (view/gearfx.js)

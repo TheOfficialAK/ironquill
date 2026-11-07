@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { FATES, noteFate, haulOf } from './haul.js';
 import { tokenise, founderSweep, setFounderName, DEFAULT_NAME, OLD_DEFAULT } from './guildname.js';
 import { touchRival } from './rivals.js';
 import { meetSettle } from './meet.js';
@@ -155,7 +156,7 @@ export const GRAND_RENOWN = .1;
 export function settle(g, run){
   if (!run.result || g.applied === run.seed) return false;
   g.applied = run.seed;
-  const R = run.result;
+  const R = run.result; FATES.clear();
   if (R.puzzles && R.puzzles.length) notePuzzles(g, R.puzzles);
   if (R.ladder && !run.squadName) noteLadder(g, R.ladder);      // what this contract held, so the next ones hold other things (sim/ladder.js)      // the puzzles met, so the next dungeons set others (sim/puzzles.js)
   if (R.stats && g.realm){ const P = g.realm.puzzles || (g.realm.puzzles = {recent: [], met: 0, solved: 0}); P.solved += R.stats.solved || 0; P.secrets = (P.secrets || 0) + (R.stats.secrets || 0); }
@@ -199,6 +200,7 @@ export function settle(g, run){
   settleBeasts(g, run);
   if ((R.gems || []).length){ if (!run.squadName && companyAway(g)) gemsFound(g, R.gems, `out of ${(siteById(run.site) || {}).name || 'the dark'}`); else { addGems(g, R.gems); g.realm.feed.push({day: dayNo(g), text: `The Company brought home ${R.gems.length === 1 ? 'a gem' : R.gems.length + ' gems'} for the forge.`, good: true}); } }
   tidy(g);
+  R.haul = haulOf(g, run);      // THE HAUL: every piece found and where it ended (sim/haul.js, iq-m5-158)
   return true;
 }
 /* the stash keeps only what some hero could use (the user's rule, 28 Oct): a piece that is no upgrade for anyone in the
@@ -287,12 +289,12 @@ function settleBeasts(g, run){
 function note(g, text){ g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 export function sell(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return 0;
-  const p = sellPrice(g.stash[i]); earn(g, p, 'sales'); g.stash.splice(i, 1); return p;
+  const p = sellPrice(g.stash[i]); earn(g, p, 'sales'); noteFate(g.stash[i], 'sold'); g.stash.splice(i, 1); return p;
 }
 export function salvage(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return null;
   const y = salvageYield(g.stash[i]), f = (1 + .25*((g.rooms || {}).forge || 0) + .1*((g.perks || {}).forge || 0)) * (1 + relicPower(g, 'salvage')); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }
-  g.stash.splice(i, 1); return y;
+  noteFate(g.stash[i], 'salvaged'); g.stash.splice(i, 1); return y;
 }
 /* a grave wound: out for about a week (the infirmary and the Heart's relic shorten it), a scar chosen from the contract's
    seed among those the hero does not have, a memory, a line in the feed */

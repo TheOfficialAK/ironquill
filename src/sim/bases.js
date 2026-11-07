@@ -1,0 +1,93 @@
+/* Weapons that differ (iq-m5-158, the equipment spec's decision 2A, signed off 7 Nov: "a weapon's base sets its pace and
+   gives it one small trait"). A piece's base (Dirk, War Axe, Longbow...) sets how often its wielder strikes and one
+   small trait; the blow's size follows the pace, so damage a second is the same across a calling's bases before the
+   traits, and the traits are kept small enough that no base sits more than about 5% from another on one foe (held by
+   tools/police/gearG1.mjs). Armour kinds (plate, leather, cloth) give a small trait by the body piece. Shields give one
+   by their base. The base is the piece's own (it.base, from iq-m5-158) or read from its name (older pieces carry it in
+   their name; a unique takes the base its own art draws). Read by sim/run.js (the fight), the item card
+   (view/itemcard.js) and the rig's blow timings (view/rig.js). No dice here: everything is a table. */
+
+/* pace: how long a blow takes against the calling's own rate (the blow's size follows it) */
+export const PACE = {vfast: .72, fast: .86, steady: 1, slow: 1.2};
+export const PACE_WORD = {vfast: 'Very fast', fast: 'Fast', steady: 'Steady', slow: 'Slow'};
+/* each base: its kind, its pace (weapon hand only) and its trait {id, words}. The values are in BASE_TUNE */
+export const BASES = {
+  'Dirk':          {kind: 'dagger', pace: 'vfast', trait: 'keen'},
+  'Curved Dagger': {kind: 'dagger', pace: 'vfast', trait: 'bleed'},
+  'Long Knife':    {kind: 'dagger', pace: 'vfast', trait: 'behind'},
+  'Arming Sword':  {kind: 'sword', pace: 'fast', trait: 'arming'},
+  'Broadsword':    {kind: 'sword', pace: 'steady', trait: 'clip'},
+  'Longsword':     {kind: 'sword', pace: 'steady', trait: 'reach'},
+  'Mace':          {kind: 'mace', pace: 'slow', trait: 'stagger'},
+  'Flail':         {kind: 'mace', pace: 'slow', trait: 'flail'},
+  'War Axe':       {kind: 'axe', pace: 'slow', trait: 'lts'},
+  'Bearded Axe':   {kind: 'axe', pace: 'slow', trait: 'hook'},
+  'Hand Axe':      {kind: 'hatchet', pace: 'fast', trait: null},
+  'Throwing Axe':  {kind: 'hatchet', pace: 'fast', trait: 'throw'},
+  'Longbow':       {kind: 'bow', pace: 'slow', trait: 'far'},
+  'Hunting Bow':   {kind: 'bow', pace: 'steady', trait: 'hunt'},
+  'Recurve':       {kind: 'bow', pace: 'fast', trait: 'kite'},
+  'Staff':         {kind: 'staff', pace: 'steady', trait: 'wide'},
+  'Rod':           {kind: 'staff', pace: 'fast', trait: 'quick'},
+  'Crook':         {kind: 'staff', pace: 'steady', trait: 'crook'},
+  'Shield':        {kind: 'shield', trait: 'block'},
+  'Buckler':       {kind: 'shield', trait: 'counter'},
+  'Kite Shield':   {kind: 'shield', trait: 'kite_sh'}
+};
+/* the traits' numbers (small on purpose: within about 5% of damage a second on one foe) */
+export const BASE_TUNE = {keen: .05, arming: .04, bleed: .05, behind: .1, clip: .2, clipR: 1.3, reach: .5, stagger: .08, staggerT: .4, flail: .5, lts: .1,
+  hook: .25, hookT: .8, hookK: .6, throw: 1, throwCD: 20, far: 2, hunt: .1, kite: .05, wide: 1.2, quick: .05, crook: .05,
+  block: .04, counter: .5, kite_sh: .15, plate: .03, leather: .04, cloth: .04};
+/* the words of each trait, for the card and the tips (plain English; numbers tinted where they are drawn) */
+export const TRAIT_WORDS = {
+  keen: '+5% critical chance', arming: '+4% critical chance', bleed: 'Blows open a bleed for a twentieth more over 4 seconds',
+  behind: '+10% damage from behind', clip: 'Each blow clips a foe beside the target for a fifth of it', reach: 'Strikes from half a pace further',
+  stagger: 'Flanged head: now and then staggers a lesser foe', flail: 'Around the shield: a foe blocks it half as often',
+  lts: '+10% damage to lieutenants', hook: 'Hooks a foe now and then, slowing it a moment', throw: 'Thrown at a foe out of reach, once in a while',
+  far: 'Shoots from two paces further', hunt: '+10% damage to grave beasts', kite: '+5% attack speed while keeping a foe at bay',
+  wide: 'Spells strike a little wider', quick: 'Skills recover 5% faster', crook: '+5% healing done',
+  block: '+4% chance to block a melee blow', counter: 'Strikes back after a block, for half a blow', kite_sh: 'Takes 15% less from arrows and bolts',
+  plate: 'Plate: takes 3% less from blows', leather: 'Leather: moves 4% faster', cloth: 'Cloth: skills recover 4% faster'};
+export const TRAIT_NAME = {keen: 'Keen point', arming: 'Quick blade', bleed: 'Curved edge', behind: 'Long reach in close', clip: 'Broad blade', reach: 'Reach',
+  stagger: 'Flanged head', flail: 'Around the shield', lts: 'Heavy head', hook: 'Bearded hook', throw: 'Thrown', far: 'Long draw', hunt: 'Hunter\'s bow',
+  kite: 'Light draw', wide: 'Broad head', quick: 'Quick rod', crook: 'Shepherd\'s crook', block: 'Full shield', counter: 'Buckler', kite_sh: 'Kite shield',
+  plate: 'Plate', leather: 'Leather', cloth: 'Cloth'};
+/* a unique's own base (its art), and a base for kinds whose pieces never name one */
+const UNIQUE_BASE = {emberwake: 'Longsword', gravesplit: 'War Axe', whisper: 'Recurve', emberheart: 'Staff', dawnbreak: 'Mace', orra: 'Shield', ravenbite: 'Hand Axe', nightfang: 'Dirk', kingsbane: 'War Axe'};
+const NAMES = Object.keys(BASES).sort((a, b) => b.length - a.length);      // the longest first ("Hand Axe" before "Axe")
+/* the base of a piece: its own, its unique's, else read from its name; null for pieces without one (rings, tomes...) */
+export function baseOf(it){
+  if (!it) return null;
+  if (it.unique) return UNIQUE_BASE[it.unique] || null;      // (a unique keeps the base its own art draws)
+  if (it.base && BASES[it.base]) return it.base;
+  const n = it.name || ''; for (const b of NAMES) if (n.includes(b) && BASES[b].kind === it.kind) return b;
+  return null;
+}
+/* the pace of a hero's weapon hand: a multiplier on the calling's rate and the blow (1 for none) */
+export function paceOf(gear){ const b = baseOf(gear && gear.weapon), B = b && BASES[b]; return B && B.pace ? PACE[B.pace] : 1; }
+export function paceWord(it){ const b = baseOf(it), B = b && BASES[b]; return B && B.pace && it.slot === 'weapon' ? PACE_WORD[B.pace] : null; }
+/* the trait a piece gives where it is worn (weapon traits in the weapon hand, shields' in the off hand, armour's from the body piece) */
+export function traitOf(it, slot){
+  if (!it) return null; const s = slot || it.slot;
+  if (s === 'chest' && ['plate', 'leather', 'cloth'].includes(it.kind)) return it.kind;
+  const b = baseOf(it), B = b && BASES[b]; if (!B || !B.trait) return null;
+  if (s === 'weapon' && B.kind !== 'shield' && B.kind !== 'hatchet') return B.trait;
+  if (s === 'offhand' && (B.kind === 'shield' || B.kind === 'hatchet')) return B.trait;
+  return null;
+}
+/* every trait a hero's gear gives, as {id: value} (sim/run.js reads it once a refresh as h.bt) */
+export function gearTraits(gear){
+  const out = {}; if (!gear) return out;
+  for (const s of ['weapon', 'offhand', 'chest']){ const t = traitOf(gear[s], s); if (t) out[t] = BASE_TUNE[t]; }
+  out.pace = paceOf(gear);
+  return out;
+}
+/* the traits that are plain stats, added to a hero's gear stats where the fight reads them (sim/run.js refresh, the card) */
+export function addTraitStats(st, bt){
+  if (!bt) return st;
+  if (bt.quick) st.cdr = (st.cdr || 0) + bt.quick; if (bt.cloth) st.cdr = (st.cdr || 0) + bt.cloth;
+  if (bt.crook) st.heal = (st.heal || 0) + bt.crook; if (bt.block) st.block = (st.block || 0) + bt.block; if (bt.leather) st.move = (st.move || 0) + bt.leather;
+  return st;
+}
+/* a new piece's base, kept on it (sim/items.js makeItem): never a die rolled, so nothing that follows changes */
+export const KNOWN_BASES = new Set(Object.keys(BASES));

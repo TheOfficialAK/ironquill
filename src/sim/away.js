@@ -108,7 +108,7 @@ export function resolveContract(gs, opts, seed, know){
   const party = gs.party.map(p => { const gh = gs.heroes[p.name] || {}, kit = starterKit(rng(hashSeed(seed, p.name)), p.cls, Math.min(p.lv, L));
     const gear = Object.assign({}, kit, JSON.parse(JSON.stringify(gh.gear || {}))); for (const sl of SLOTS) if (!gear[sl]) gear[sl] = kit[sl];
     return {name: p.name, cls: p.cls, lv: p.lv, xp: p.xp || 0, perks: (p.perks || []).slice(), acumen: p.acumen || .65, traits: p.traits, gear, downed: false, dead: false, mood: gh.mood || 0}; });
-  const items = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
+  const items = [], haul = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
   let gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
   const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
   const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L);
@@ -121,7 +121,7 @@ export function resolveContract(gs, opts, seed, know){
     earn((kills*XPW.kill + kills*.08*(XPW.elite - XPW.kill) + 10*XPW.room)*CG.xw); stats.rooms += 10;
     gold += Math.round(CAL.goldFloor*CG.gold*(1 + .3*fd)*gs2*(.8 + r()*.4)*BIGK);
     const n = Math.max(0, Math.round(CAL.itemsFloor*CG.items*(.7 + r()*.6)*BIGK));
-    for (let i = 0; i < n; i++){ const roll = r(), rar = capRarity(opts.grade, roll < .01 ? 'leg' : roll < .07 ? 'epi' : roll < .3 ? 'rar' : roll < .7 ? 'unc' : 'com'); const it = makeItem(r, L, floor, rar); upgrade(party, it, items); }
+    for (let i = 0; i < n; i++){ const roll = r(), rar = capRarity(opts.grade, roll < .01 ? 'leg' : roll < .07 ? 'epi' : roll < .3 ? 'rar' : roll < .7 ? 'unc' : 'com'); const it = makeItem(r, L, floor, rar); upgrade(party, it, items, haul); }
     if (r() < .35){ stats.caches++; earn(XPW.cache); }
     // the guardian of the floor: a lieutenant, or the final boss
     met.push(kit);
@@ -136,7 +136,7 @@ export function resolveContract(gs, opts, seed, know){
     if (r() < pWin){
       earn(last ? XPW.boss : XPW.lt); if (last){ stats.boss++; } else stats.lts++;
       gold += Math.round((last ? 900 : 300 + 150*fd)*gs2*CG.gold);
-      const it = makeItem(r, L, floor, capRarity(opts.grade, last ? 'anc' : r() < .3 ? 'leg' : 'epi')); upgrade(party, it, items);
+      const it = makeItem(r, L, floor, capRarity(opts.grade, last ? 'anc' : r() < .3 ? 'leg' : 'epi')); upgrade(party, it, items, haul);
       if (!last) earn(XPW.floor);
       else { won = true; earn(XPW.floor + XPW.win); }
       // even a win leaves someone bruised now and then
@@ -171,12 +171,12 @@ export function resolveContract(gs, opts, seed, know){
   if (opts.monsters) result.monsters = summaryMonsters(opts.monsters, won, seed, opts.monsters.champ, party.filter(h => h.downed || h.dead).map(h => h.name), slain);
   { const BF = opts.bosses && opts.bosses.final; if (BF && BF.kind === opts.finalBoss) result.boss = {site: BF.site, slain: won}; }      // the Bestiary records the master
   if (opts.quest){ result.quest = qdSummary(opts.quest, won, seed); if (opts.quest.kind !== 'lair') result.time += 30; }      // a quest dungeon's aim (sim/questdungeons.js): a captive freed, an escort's work, a cache searched
-  return {seed, site: opts.site, name: opts.name, level: L, grade: opts.grade, t: result.time, heroes: party, items, result, guildStart: gs, summary: true, met};
+  return {seed, site: opts.site, name: opts.name, level: L, grade: opts.grade, t: result.time, heroes: party, items, haul, result, guildStart: gs, summary: true, met};
 }
 /* a found item goes on whoever it suits best, as the party does in a real run; the rest is carried home */
-function upgrade(party, it, items){
+function upgrade(party, it, items, haul){
   let best = null; for (const h of party){ if (!canUse(h.cls, it, h.lv)) continue; const sl = slotFor(h, it), up = score(it, h.cls) - score(h.gear[sl], h.cls); if (up > 0 && (!best || up > best.up)) best = {h, sl, up}; }
-  if (best){ const old = best.h.gear[best.sl]; best.h.gear[best.sl] = it; if (old) items.push(old); } else items.push(it);
+  if (best){ const old = best.h.gear[best.sl]; best.h.gear[best.sl] = it; if (old) items.push(old); if (haul) haul.push({it, who: best.h.name, slot: best.sl, old: old || null}); } else items.push(it);      // (THE HAUL's record, sim/haul.js)
 }
 /* meeting a boss teaches the party a little of every move, as a real fight does */
 function learn(party, know, kit, f = 1){
