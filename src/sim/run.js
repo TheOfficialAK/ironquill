@@ -928,7 +928,7 @@ function moveToward(run, e, tx, ty, speed, opts){
 function bodyList(run){
   if (run._bT === run.tick && run._bL) return run._bL;
   const L = [];
-  for (const h of run.heroes) if (h.alive && !h.downed && !h.leap && !h.asleep) L.push(h);      // (asleep in a camp's bed: out of the way, iq-m5-130)
+  for (const h of run.heroes) if (h.alive && !h.downed && !h.leap) L.push(h);      // (asleep in a camp's bed: a body too, lying still that others walk round, never asked to step aside: rankOf; iq-m5-142, the bodies check found the watch walking through the sleepers)
   for (const f of run.foes) if (f.alive && !f.hidden && f.kind !== 'cage' && !f.fled) L.push(f);
   const C = run.qnpc; if (C && !C.downed && C.st !== 'caged' && C.alive !== false) L.push(C);
   if (run.npcs) for (const w of run.npcs) if (w.alive && !w.downed && !w.ghost) L.push(w);
@@ -944,7 +944,7 @@ function bodyOpts(run, e){
 }
 /* how firmly a unit keeps its place against a friend (sim/bodies.js RANK) */
 function rankOf(run, e){
-  if (e.caged || e.act || e.rooted || e.st === 'work' || e.st === 'caged' || (e.anim && e.anim.work && e.team !== 1)) return RANK.fixed;
+  if (e.caged || e.asleep || e.act || e.rooted || e.st === 'work' || e.st === 'caged' || (e.anim && e.anim.work && e.team !== 1)) return RANK.fixed;
   if (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) return RANK.carrying;      // carrying the wounded: everyone else gives way
   if (run.inFight && e.team === 0 && e.cls && isFront(e) && e.target && e.target.alive && Math.hypot(e.target.x - e.x, e.target.y - e.y) < 1.7) return RANK.hold;      // a fighter at the front holds the line on purpose
   if (run.leaderRef === e) return RANK.leader;

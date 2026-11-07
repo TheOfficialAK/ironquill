@@ -187,7 +187,7 @@ const bedOf = (N, e) => N.beds[N.bedOf[e.id] != null ? N.bedOf[e.id] : 0];
 const besideBed = (N, b) => { const hx = b.cx - b.dx*.5, hy = b.cy - b.dy*.5; return [hx + (N.x - hx)*.25, hy + (N.y - hy)*.25]; };
 function sentry(run, N){ const id = N.order[N.turn % Math.max(1, N.order.length)]; return run.heroes.find(h => h.id === id && !h.downed) || run.heroes.find(h => !h.downed && N.order.includes(h.id)) || null; }
 function lieDown(run, N, h){ const b = bedOf(N, h); h.asleep = true; h.bed = b; h.anim.work = 0; }
-function getUp(h){ h.asleep = false; h.bed = null; h.wakeAt = null; }
+function getUp(h){ h.asleep = false; h.bed = null; h.wakeAt = null; h.toBed = false; }
 /* the night, a tick at a time (sim/run.js step, outside a fight) */
 export function nightStep(run, heroes, A){
   const N = run.busy, C = run.qnpc && run.busy.bedOf[run.qnpc.id] != null ? run.qnpc : null;
@@ -226,13 +226,16 @@ function nightTick(run, A, heroes){ const N = run.busy, dt = A.DT; N.t += dt;
   for (const h of run.heroes){ if (h.dead || !(N.rate[h.id] > 0)) continue; h.hp = Math.min(h.maxHp, h.hp + N.rate[h.id]*dt); }
   const C = run.qnpc; if (C && C.asleep && N.rate.q > 0) C.hp = Math.min(1, C.hp + N.rate.q*dt);
   // the watch: at their post, facing out; the turn changes every DCAMP.watch hours
-  const turn = Math.floor(N.t/(DCAMP.watch*HOUR)); if (turn !== N.turn){ N.turn = turn; const old = run.heroes.find(h => h.id === N.sentry); if (old && !old.downed) lieDown(run, N, old); const w = sentry(run, N); if (w){ getUp(w); N.sentry = w.id; } }
+  // (the watch handed on: the one going off walks back to their bed's head and lies down there, awake till then, so they
+  // step round the sleepers rather than through them: iq-m5-142)
+  const turn = Math.floor(N.t/(DCAMP.watch*HOUR)); if (turn !== N.turn){ N.turn = turn; const old = run.heroes.find(h => h.id === N.sentry); if (old && !old.downed){ old.toBed = true; } const w = sentry(run, N); if (w){ getUp(w); w.toBed = false; N.sentry = w.id; } }
+  for (const h of heroes) if (h.toBed && !h.asleep && h.id !== N.sentry){ const at = besideBed(N, bedOf(N, h)); if (A.move(h, at[0], at[1], .3, .8)){ h.toBed = false; lieDown(run, N, h); } }
   const w = run.heroes.find(h => h.id === N.sentry && !h.asleep && !h.downed);
   if (w){ if (Math.hypot(N.watch[0] - w.x, N.watch[1] - w.y) > .35) A.move(w, N.watch[0], N.watch[1], .3, .8); else w.facing = ((N.face[0] - w.x) - (N.face[1] - w.y)) > 0 ? 1 : -1; }
   for (const h of heroes) if (h.asleep && h.bed){ const b = h.bed; if (Math.hypot(b.cx - h.x, b.cy - h.y) > .3) A.move(h, b.cx, b.cy, .15, .6); }      // (into the bed: the sleeper lies along it, view/world.js)
   // what comes in the dark
   for (const e of N.evs) if (!e.done && N.t >= e.at){ e.done = true; happen(run, N, A, e, w); }
-  if (N.t >= N.dur){ N.phase = 'strike'; N.pt = 0; for (const h of run.heroes) if (h.asleep) getUp(h); if (C) getUp(C); A.log('Morning, by the dungeon\'s reckoning. They eat, roll up the beds and go on.'); run.events.push({type: 'nightwake'}); }
+  if (N.t >= N.dur){ N.phase = 'strike'; N.pt = 0; for (const h of run.heroes){ if (h.asleep) getUp(h); h.toBed = false; } if (C) getUp(C); A.log('Morning, by the dungeon\'s reckoning. They eat, roll up the beds and go on.'); run.events.push({type: 'nightwake'}); }
 }
 function happen(run, N, A, e, w){ N.happen++; const D = e.D, fx = D.fx || {}; if (fx.restless) N.rough = true;
   if (fx.food) run.supplies.bread = Math.max(0, run.supplies.bread + fx.food);
