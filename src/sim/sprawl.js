@@ -161,7 +161,7 @@ function sprawl(d, seed, floor, opts, attempt, k){
   const pathRooms = (() => { const goal = d.stairs ? exit : boss; const prev = new Map([[ent, null]]), q = [ent];
     while (q.length){ const a = q.shift(); for (const e of adj[a]){ const b = other(e, a); if (!prev.has(b)){ prev.set(b, e); q.push(b); } } }
     const out = []; let c = goal; while (c != null && prev.get(c)){ const e = prev.get(c); out.push(e); c = other(e, c); } return out; })();
-  const wayEdges = pathRooms.filter(e => !graphReach(e).has(d.stairs ? exit : boss));
+  const wayEdges = pathRooms.filter(e => !graphReach(e).has(d.stairs ? exit : boss)), lairDoor = !d.stairs && boss >= 0 && !!opts.sprawl;      // (pathRooms runs from the end back to the way in)
   const loopEdges = d.edges.filter(e => e.loop && !(R[e.a].wing != null || R[e.b].wing != null));
   const leaves = R.filter(q => !special(q) && !q.chasm && adj[q.id].length === 1 && q.shape !== 'arena');
   const usedE = new Set(), usedR = new Set();
@@ -223,7 +223,9 @@ function sprawl(d, seed, floor, opts, attempt, k){
     const roles = (P.roles.includes('bridge') ? ['bridge'] : pref(placed)).filter(ro => P.roles.includes(ro) && !(ro === 'way' && ways >= 1));
     let got = null;
     for (const role of roles){
-      const slots = role === 'way' ? r.shuffle(wayEdges.filter(e => !usedE.has(e))) : role === 'shortcut' ? r.shuffle(loopEdges.filter(e => !usedE.has(e))) : role === 'room' ? r.shuffle(leaves.filter(q2 => !usedR.has(q2.id))) : chasm && !usedR.has('bridge') ? ['bridge'] : [];
+      // (on the lair's floor a barrier on the way stands at the lair's door, the nearest the lair it can be cut, so the party
+      // meets it last with the rest of the floor behind it, never sent back across the floor: iq-m5-142)
+      const slots = role === 'way' ? (lairDoor ? wayEdges.filter(e => !usedE.has(e)) : r.shuffle(wayEdges.filter(e => !usedE.has(e)))) : role === 'shortcut' ? r.shuffle(loopEdges.filter(e => !usedE.has(e))) : role === 'room' ? r.shuffle(leaves.filter(q2 => !usedR.has(q2.id))) : chasm && !usedR.has('bridge') ? ['bridge'] : [];
       for (const s of slots){ got = tryPlace(q, role, s); if (got){ if (role === 'room') usedR.add(s.id); else if (role === 'bridge') usedR.add('bridge'); else usedE.add(s); if (role === 'way') ways++; break; } }
       if (got) break; }
     if (got) placed++; }
