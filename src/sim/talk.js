@@ -975,7 +975,7 @@ export const suits = (h, L, text) => { const F = FIT_RE[L], lock = FOUNDER_OF[L]
   return true; };
 /* fairness (iq-m5-147): who has said little in this contract is brought into a conversation now and then; the cast is
    drawn by the banter stream, a founder keeping the lead in their own part (sim/classes.js FAIR_CAST) */
-export const FAIR_TUNE = {low: .7, pull: .55, min: 2, group: .3};
+export const FAIR_TUNE = {low: .7, pull: .55, min: 2, group: .45};
 const saidOf = run => run.talk.said || (run.talk.said = {});
 function quietOne(run, st){ if (st.length < 3) return null; const S = saidOf(run), mean = st.reduce((a, h) => a + (S[h.name] || 0), 0) / st.length; if (mean < FAIR_TUNE.min) return null;
   const q = st.slice().sort((a, b) => (S[a.name] || 0) - (S[b.name] || 0))[0]; return (S[q.name] || 0) < mean*FAIR_TUNE.low ? q : null; }
@@ -993,7 +993,9 @@ function fillNames(run, text, cast){ const who = L => (cast && cast[L]) || run.h
 const FOUNDER_NAMES = Object.keys(FOUNDER_PART);
 function fromNewcomer(run, B, st){
   const news = st.filter(h => h.join && JOIN_TUNE.dungeon[h.join]); if (!news.length || st.length < 2) return null;
-  const n = pick(B, news), stage = n.join; if (B() >= JOIN_TUNE.dungeon[stage]) return null;
+  // two newcomers take turns: the one who has had less of their own story so far (iq-m5-147)
+  const told = run.talk.newTold || (run.talk.newTold = {}), least = Math.min(...news.map(h => told[h.name] || 0)), turn = news.filter(h => (told[h.name] || 0) === least);
+  const n = pick(B, turn), stage = n.join; if (B() >= JOIN_TUNE.dungeon[stage]) return null;
   const here = new Set(st.map(h => h.name)), pool = NEW_CONVOS.filter(c => !run.heard.has(c.id) && fitsNew(c, n, stage) && c.cast.every(L => L === 'N' || here.has(FOUNDER_OF[L]))
     && FOUNDER_NAMES.every(f => here.has(f) || !c.lines.some(l => new RegExp('\\b' + f + '\\b').test(l[1]))));
   if (!pool.length) return null;
@@ -1001,6 +1003,7 @@ function fromNewcomer(run, B, st){
   let use = pool; if (stage === 'friends' || stage === 'belong'){ const best = FOUNDER_NAMES.filter(f => here.has(f)).sort((a, b) => bondOf(run, n, {name: b}) - bondOf(run, n, {name: a}))[0];
     const mine = pool.filter(c => c.cast.includes(FOUNDER_PART[best])); if (mine.length && B() < .6) use = mine; }
   const c = pick(B, use), cast = {N: n}; for (const L of c.cast) if (L !== 'N') cast[L] = st.find(h => h.name === FOUNDER_OF[L]);
+  told[n.name] = (told[n.name] || 0) + 1;
   return {id: c.id, pri: 0, newcomer: stage, lines: c.lines.map(([L, t]) => ({h: cast[L], text: fillNew(fillNames(run, t, cast), n)}))};
 }
 function fromLibrary(run, B, st){
