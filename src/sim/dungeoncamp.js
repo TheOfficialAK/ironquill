@@ -237,7 +237,7 @@ function nightTick(run, A, heroes){ const N = run.busy, dt = A.DT; N.t += dt;
   for (const h of heroes) if (h.asleep && h.bed){ const b = h.bed; if (Math.hypot(b.cx - h.x, b.cy - h.y) > .3) A.move(h, b.cx, b.cy, .15, .6); }      // (into the bed: the sleeper lies along it, view/world.js)
   // what comes in the dark
   for (const e of N.evs) if (!e.done && N.t >= e.at){ e.done = true; happen(run, N, A, e, w); }
-  if (N.t >= N.dur){ N.phase = 'strike'; N.pt = 0; for (const h of run.heroes) if (h.asleep) getUp(h); if (C) getUp(C); A.log('Morning, by the dungeon\'s reckoning. They eat, roll up the beds and go on.'); run.events.push({type: 'nightwake'}); }
+  if (N.t >= N.dur){ N.phase = 'strike'; N.pt = 0; for (const h of run.heroes){ if (h.asleep) getUp(h); h.toBed = false; } if (C) getUp(C); A.log('Morning, by the dungeon\'s reckoning. They eat, roll up the beds and go on.'); run.events.push({type: 'nightwake'}); }
 }
 function happen(run, N, A, e, w){ N.happen++; const D = e.D, fx = D.fx || {}; if (fx.restless) N.rough = true;
   if (fx.food) run.supplies.bread = Math.max(0, run.supplies.bread + fx.food);

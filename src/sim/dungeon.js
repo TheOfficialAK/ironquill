@@ -82,6 +82,21 @@ function roomShapes(rooms, r, tiles, roomOf, W){
       for (let y = y0; y < y0 + ch; y++) for (let x = x0; x < x0 + cw; x++) cut(x, y); } }
 }
 
+/* the floor's end is its last room (iq-m5-142): no other room is reached only through it, and no room lies deeper than its
+   door by the walk from the way in (the vault and its gate counted as open) */
+export const END_TRIES = 30;
+function endLast(rooms, entrance, exit, vault, tiles, W, H){
+  const X = rooms[exit], E = rooms[entrance], N = W*H, inX = i => { const x = i % W, y = (i / W) | 0; return x >= X.x && x < X.x + X.w && y >= X.y && y < X.y + X.h; };
+  const walk = skip => { const D = new Int32Array(N).fill(-1), s = Math.floor(E.cy)*W + Math.floor(E.cx), q = [s]; D[s] = 0;
+    for (let qi = 0; qi < q.length; qi++){ const i = q[qi]; for (const j of [i + 1, i - 1, i + W, i - W]){ if (j < 0 || j >= N || D[j] >= 0 || (skip && inX(j))) continue; const v = tiles[j]; if (v !== T.FLOOR && v !== T.STAIRS && v !== T.GATE) continue; D[j] = D[i] + 1; q.push(j); } }
+    return D; };
+  const near = (D, q) => { let m = 1e9; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++){ const v = D[y*W + x]; if (v >= 0 && v < m) m = v; } return m; };
+  const A = walk(false), B = walk(true), door = near(A, X);
+  for (const q of rooms){ if (q.id === exit || q.id === entrance || q.id === vault) continue;
+    if (near(B, q) >= 1e9) return false;                     // reached only through the end
+    if (near(A, q) > door) return false; }                    // deeper than the end's door
+  return true;
+}
 export function generateFloor(seed, floor, opts){
   for (let attempt = 0; attempt < 40; attempt++){
     const d = buildFloor(seed, floor, opts || {}, attempt);
@@ -154,35 +169,49 @@ function buildFloor(seed, floor, opts, attempt){
 
   // ---------------- spanning tree (Prim) + a couple of loops
   const dist = (a, b) => Math.abs(a.cx - b.cx) + Math.abs(a.cy - b.cy);
-  const inTree = new Set([0]), edges = [];
-  while (inTree.size < rooms.length){
+  // the floor's end at the end of the way (iq-m5-142; the user's point 4, 7 Nov: "boss rooms should not sit in the middle
+  // of a dungeon you walk past"): on a contract's floor (the sprawl) the lair is a leaf of the tree, hung off its nearest
+  // room once the rest is joined, and the way in is the room that leaves the fewest rooms deeper than it (by the walk
+  // along the tree), so the lair is the deepest room; above it the guardian's stair room is the farthest walk from the
+  // way in, not the most rooms. Test runs (no sprawl) keep their floors exactly.
+  const SPR = !!opts.sprawl, LEND = SPR && lastFloor && rooms.length > 2;
+  const inTree = new Set([LEND ? 1 : 0]), edges = [];
+  while (inTree.size < rooms.length - (LEND ? 1 : 0)){
     let best = null;
-    for (const i of inTree) for (const rm of rooms){ if (inTree.has(rm.id)) continue; const d = dist(rooms[i], rm); if (!best || d < best[2]) best = [i, rm.id, d]; }
+    for (const i of inTree) for (const rm of rooms){ if (inTree.has(rm.id) || (LEND && rm.id === 0)) continue; const d = dist(rooms[i], rm); if (!best || d < best[2]) best = [i, rm.id, d]; }
     inTree.add(best[1]); edges.push([best[0], best[1]]);
   }
+  if (LEND){ let best = null; for (const rm of rooms) if (rm.id !== 0 && (!best || dist(rooms[0], rm) < dist(rooms[0], best))) best = rm; edges.push([best.id, 0]); }
   for (const [a, b] of edges){ rooms[a].links.push(b); rooms[b].links.push(a); }
 
   // entrance: room 0 unless it is the boss arena; exit: farthest by tree distance
   const bfs = start => { const d = Array(rooms.length).fill(-1); d[start] = 0; const q = [start]; while (q.length){ const c = q.shift(); for (const n of rooms[c].links) if (d[n] < 0){ d[n] = d[c] + 1; q.push(n); } } return d; };
+  // (the walk along the tree from a room: corridors' lengths between rooms' middles, iq-m5-142)
+  const walkT = start => { const d = Array(rooms.length).fill(-1); d[start] = 0; const q = [start]; while (q.length){ const c = q.shift(); for (const n of rooms[c].links) if (d[n] < 0){ d[n] = d[c] + dist(rooms[c], rooms[n]); q.push(n); } } return d; };
   let entrance = lastFloor ? 1 : 0;
   // put the entrance at the room farthest from the boss on the last floor
-  if (lastFloor){ const d = bfs(0); entrance = d.indexOf(Math.max(...d)); }
+  if (LEND){ let best = null; for (const rm of rooms){ if (rm.id === 0) continue; const d = walkT(rm.id), deeper = d.filter((v, i) => i !== 0 && v > d[0]).length;
+      if (!best || deeper < best[1] || (deeper === best[1] && d[0] > best[2])) best = [rm.id, deeper, d[0]]; }
+    entrance = best[0]; }
+  else if (lastFloor){ const d = bfs(0); entrance = d.indexOf(Math.max(...d)); }
   const dE = bfs(entrance);
   let exit = lastFloor ? 0 : dE.indexOf(Math.max(...dE));
+  if (SPR && !lastFloor){ const w = walkT(entrance); exit = w.indexOf(Math.max(...w)); }
   // vault: a leaf that is neither entrance nor exit
   const leaves = rooms.filter(rm => rm.links.length === 1 && rm.id !== entrance && rm.id !== exit && !(GR && rm.shape === 'set'));      // (a grand floor's set piece is never the vault)
   const vault = leaves.length ? r.pick(leaves).id : -1;
   if (vault >= 0) for (const [x, y] of rooms[vault].notch || []){ tiles[y*W + x] = T.FLOOR; roomOf[y*W + x] = vault; }      // the vault stays a whole room, so its gate is the only way in
   // a loop or two between non-vault rooms; a sprawling floor (iq-m5-057) branches and loops more: three tries, a little
   // further apart, and past Grade II always one loop at least (the nearest pair not yet joined)
-  const SPR = !!opts.sprawl, nTree = edges.length;
+  // (no loop runs through the floor's end on a contract's floor: it stays a dead end, iq-m5-142)
+  const nTree = edges.length, endOk = q => !SPR || q.id !== exit;
   for (let k = 0; k < (SPR ? 3 : 2); k++){
     const a = r.pick(rooms), b = r.pick(rooms);
-    if (a.id === b.id || a.id === vault || b.id === vault || a.links.includes(b.id) || dist(a, b) > (SPR ? 26 : 22)) continue;
+    if (a.id === b.id || a.id === vault || b.id === vault || !endOk(a) || !endOk(b) || a.links.includes(b.id) || dist(a, b) > (SPR ? 26 : 22)) continue;
     edges.push([a.id, b.id]); a.links.push(b.id); b.links.push(a.id);
   }
   if (SPR && (opts.grade || 1) > 2 && edges.length === nTree){ let best = null;
-    for (const a of rooms) for (const b of rooms) if (a.id < b.id && a.id !== vault && b.id !== vault && !a.links.includes(b.id) && (!best || dist(a, b) < best[2])) best = [a, b, dist(a, b)];
+    for (const a of rooms) for (const b of rooms) if (a.id < b.id && a.id !== vault && b.id !== vault && endOk(a) && endOk(b) && !a.links.includes(b.id) && (!best || dist(a, b) < best[2])) best = [a, b, dist(a, b)];
     if (best){ edges.push([best[0].id, best[1].id]); best[0].links.push(best[1].id); best[1].links.push(best[0].id); } }
   // carve corridors L-shaped, as wide as the place wants (widthsOf: 2 in the small ones, the way on wider in the big and
   // grand ones; iq-m5-126). The way on is the tree's path from the entrance to the stairs or the lair.
@@ -190,16 +219,24 @@ function buildFloor(seed, floor, opts, attempt){
   const wayE = new Set(); { const prev = new Map([[entrance, -1]]), q = [entrance];
     while (q.length){ const c = q.shift(); for (let e = 0; e < nTree; e++){ const [a, b] = edges[e]; const o = a === c ? b : b === c ? a : -1; if (o >= 0 && !prev.has(o)){ prev.set(o, e); q.push(o); } } }
     for (let c = exit; prev.has(c) && prev.get(c) >= 0; ){ const e = prev.get(c); wayE.add(e); c = edges[e][0] === c ? edges[e][1] : edges[e][0]; } }
-  const carve = (x0, y0, x1, y1, cw) => {
+  // (on a contract's floor the corridors keep clear of the floor's end, a cell off its walls, so none runs through it or
+  // opens into its side; the end's own corridor is carved last, the way that crosses the fewest other passages: iq-m5-142)
+  const XR = rooms[exit], offEnd = (x, y) => !SPR || x < XR.x - 1 || x > XR.x + XR.w || y < XR.y - 1 || y > XR.y + XR.h;
+  const carve = (x0, y0, x1, y1, cw, mode) => {
     const hFirst = r.chance(.5), got = [];
-    const line = (ax, ay, bx, by) => { const dx = Math.sign(bx - ax), dy = Math.sign(by - ay); let x = ax, y = ay;
-      for (;;){ for (let i = 0; i < cw; i++) for (let j = 0; j < cw; j++) if (at(x + i, y + j) === T.VOID){ set(x + i, y + j, T.FLOOR); got.push((y + j)*W + x + i); } if (x === bx && y === by) break; x += dx; y += dy; } };
-    if (hFirst){ line(x0, y0, x1, y0); line(x1, y0, x1, y1); } else { line(x0, y0, x0, y1); line(x0, y1, x1, y1); }
+    const cellsL = h => { const out = []; const line = (ax, ay, bx, by) => { const dx = Math.sign(bx - ax), dy = Math.sign(by - ay); let x = ax, y = ay;
+        for (;;){ for (let i = 0; i < cw; i++) for (let j = 0; j < cw; j++) out.push([x + i, y + j]); if (x === bx && y === by) break; x += dx; y += dy; } };
+      if (h){ line(x0, y0, x1, y0); line(x1, y0, x1, y1); } else { line(x0, y0, x0, y1); line(x0, y1, x1, y1); } return out; };
+    let pick = hFirst;
+    if (mode === 'avoid'){ const ok = h => cellsL(h).every(([x, y]) => offEnd(x, y)); if (!ok(pick) && ok(!pick)) pick = !pick; }
+    else if (mode && mode.end){ const A0 = rooms[mode.a], B0 = rooms[mode.b], own = (x, y) => [A0, B0].some(q => x >= q.x - 1 && x <= q.x + q.w && y >= q.y - 1 && y <= q.y + q.h);
+      const cross = h => cellsL(h).filter(([x, y]) => !own(x, y) && at(x, y) !== T.VOID).length; if (cross(!pick) < cross(pick)) pick = !pick; }
+    for (const [x, y] of cellsL(pick)) if (at(x, y) === T.VOID){ set(x, y, T.FLOOR); got.push(y*W + x); }
     return got;
   };
-  const edgeList = [];
-  for (let e = 0; e < edges.length; e++){ const [a, b] = edges[e], A = rooms[a], B = rooms[b], cw = e >= nTree ? WD.loop : wayE.has(e) ? WD.way : WD.side, o = cw >> 1;
-    edgeList.push({a, b, loop: e >= nTree, way: wayE.has(e), w: cw, cells: carve(Math.floor(A.cx) - o, Math.floor(A.cy) - o, Math.floor(B.cx) - o, Math.floor(B.cy) - o, cw)}); }
+  const edgeList = [], toEnd = e => SPR && (edges[e][0] === exit || edges[e][1] === exit);
+  for (const last of [false, true]) for (let e = 0; e < edges.length; e++){ if (toEnd(e) !== last) continue; const [a, b] = edges[e], A = rooms[a], B = rooms[b], cw = e >= nTree ? WD.loop : wayE.has(e) ? WD.way : WD.side, o = cw >> 1;
+    edgeList[e] = {a, b, loop: e >= nTree, way: wayE.has(e), w: cw, cells: carve(Math.floor(A.cx) - o, Math.floor(A.cy) - o, Math.floor(B.cx) - o, Math.floor(B.cy) - o, cw, !SPR ? null : last ? {end: true, a, b} : 'avoid')}; }
 
   // ---------------- the vault's gate: every way into the vault becomes a gate cell
   const gates = [];
@@ -214,6 +251,9 @@ function buildFloor(seed, floor, opts, attempt){
     }
     v.type = 'vault';
   }
+  // (a contract's floor whose end still lets the way through it, or opens off the way with rooms beyond it, is laid
+  // again: the end must be the floor's last room, iq-m5-142; past END_TRIES any floor will do, so one is always built)
+  if (SPR && attempt < END_TRIES && !endLast(rooms, entrance, exit, vault, tiles, W, H)) return null;
 
   // ---------------- room roles
   rooms[entrance].type = 'entrance';
