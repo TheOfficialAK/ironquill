@@ -467,7 +467,7 @@ async function recoverLocal(){
     let L = null; try { L = loadGuild(B.guild, null); } catch (e) { continue; } if (!L || L.source === 'new') continue;
     guild = L.guild; guild.build = window.APP_VERSION || null; LOAD.source = 'copy'; LOAD.copy = key;
     const t = new Date(B.at || Date.now()), hm = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
-    loadNote = `${LOAD.problem}; picked up from the copy kept on this device ('${key}', ${t.toISOString()})`;
+    loadNote = `${String(LOAD.problem).replace(/; a new guild was started and the old save kept aside$/, '')}; picked up from the copy kept on this device ('${key}', ${t.toISOString()}), the damaged save kept aside`;
     hud.loadErr = `The save on this device could not be read, so the guild was picked up from the copy kept at ${hm}${key === 'prev' ? ', before the last update' : ''}.`;
     hud.loadWhere = 'The damaged save is kept aside on this device. If the cloud holds a newer guild, it asks which to keep.';
     break; }
