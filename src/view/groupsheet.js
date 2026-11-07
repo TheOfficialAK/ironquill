@@ -85,7 +85,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
     else { B.push(h.tb(g, `${q.name} (${hh.cls}, level ${hh.lv || 1})`, x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, loanLine(G, q) + '.', x + 10, w - 20, CREAM, 3, 'loan'));
       B.push(h.tb(g, `${q.guild} asked the guild for a hero for a day. The pay and the favour come when ${q.name} is home.`, x + 10, w - 20, DIM, 3, 'loan'));
       const e = q.beyond && beyondList(G).find(z => z.id === q.beyond);
-      if (e && q.phase === 'job' && h.onWatchBeyond) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WATCH THEM WORK', null); h.hits[h.hits.length - 1].fn = () => { h.modal = null; h.onWatchBeyond(e); }; h.withTip('watchBeyond'); }}); } }
+      if (e && q.phase === 'job' && h.onWatchBeyond) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WATCH THEM WORK', null); h.hits[h.hits.length - 1].fn = () => { h.modal = null; h.onWatchBeyond(e); }; h.withTip('loan'); }}); } }
   else if (U.k === 'errand'){ const e = errandsOut(G).find(z => z.id === U.id); title = 'THE HOUSEHOLD';
     B.push(h.tb(g, e ? `${(HROLES[e.role] || {one: 'A helper'}).one} of the guild's household, ${whereWord(G, {id: e.who})}. Helpers never fight; every errand is a journey on the roads.` : 'Back in the Quarter.', x + 10, w - 20, CREAM, 3, 'household')); }
   else if (U.k === 'company'){ const T0 = R.trip, names = ((T0 && T0.party) || []).filter(n => G.heroes[n]); title = 'THE COMPANY';

@@ -1441,7 +1441,7 @@ export class Hud {
     if (!C) add('The forward camp has packed up. Its last loads went to the hall with the messenger.', FAINT);
     else { const here = T0 && T0.phase === 'home' && T0.place === C.id, d = dayOf(G) - (Math.floor(C.at / DAY) + 1);
       add(`Set up ${d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'} by ${C.by === 'steward' ? 'the Steward' : 'your order'}  ·  ${C.daily.toLocaleString('en')} gold a day`, DIM);
-      add(here ? 'The Company is here, resting by the fire.' : `The Company is ${coWhere(G)}.`, here ? CREAM : FAINT);
+      add(here ? (((G.clock || 0) % DAY)/(DAY/24) >= 22 || ((G.clock || 0) % DAY)/(DAY/24) < 5 ? 'The Company is here, asleep in their bedrolls round the fire, one of them on watch.' : 'The Company is here, resting by the fire.') : `The Company is ${coWhere(G)}.`, here ? CREAM : FAINT);      // (the night, iq-m5-144)
       add(`${C.stash.length ? `${C.stash.length} piece${C.stash.length === 1 ? '' : 's'} in the camp's stash` : 'The camp\'s stash is empty'}. The messenger rides to the hall once a day.`, FAINT);
       add(`It packs up when the Company moves on, or after ${CAMP_TUNE.idle} days unused.`, FAINT); }
     const ph = 8 + rows.length*10 + (C ? 18 : 0) + 2; panel(g, 4, y0, w, ph); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c));

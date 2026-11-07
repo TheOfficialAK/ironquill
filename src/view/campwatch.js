@@ -14,6 +14,7 @@ import { guildPole } from './bannerart.js';
 import { guildCols, heraldryOf } from '../sim/livery.js';
 import { heroChat } from '../sim/chitchat.js';
 import { speak } from '../sim/voices.js';
+import { talkFault, murmur } from '../sim/awake.js';      // who is awake, and talk that knows it (iq-m5-144)
 
 const PACE = 1.5;
 export class CampWatch {
@@ -38,11 +39,17 @@ export class CampWatch {
       for (const e of run.events) if (e.type === 'campfx') this.fx.push({k: e.k, x: e.x, y: e.y, t: 0, life: e.k === 'aurora' ? 9 : e.k === 'star' ? 1.6 : e.k === 'flies' ? 8 : e.k === 'wisp' ? 7 : e.k === 'eyes' ? 5 : 4, seed: Math.random()*9}); }
     for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life);
     // the quiet hour's life: someone snores, the watch sees to the fire, a word between those awake
-    const H = run.heroes; if ((this.zz -= dt) <= 0){ this.zz = 3 + Math.random()*5; const sl = H.filter(h => h.sleep && !h.carried); if (sl.length){ const h = sl[Math.floor(Math.random()*sl.length)]; this.fx.push({k: 'zzz', x: h.x, y: h.y, t: 0, life: 2.4, seed: Math.random()*9}); } }
-    if (run.result || this.playing && this.playing.startsWith('q:')){ if ((this.chat -= dt) <= 0){ this.chat = 5 + Math.random()*6; const aw = H.filter(h => !h.sleep && !h.downed && !run.bubbles.some(b => b.id === h.id));
-        if (aw.length){ const h = aw[Math.floor(Math.random()*aw.length)], hero = g.heroes[h.name]; let text = heroChat(g, h.name, 'camp', {mates: aw.map(q => q.name)}) || null;
+    // (iq-m5-144, the user's point 10: a sleeper only murmurs or snores, and nobody speaks to one as if awake: sim/awake.js)
+    const H = run.heroes, asleep = H.filter(h => h.sleep).map(h => h.name);
+    if ((this.zz -= dt) <= 0){ this.zz = 3 + Math.random()*5; const sl = H.filter(h => h.sleep && !h.carried); if (sl.length){ const h = sl[Math.floor(Math.random()*sl.length)];
+      if (Math.random() < .2 && !run.bubbles.some(b => b.id === h.id)){ const m = murmur(); this.said(h.name, m, asleep, H); run.bubbles.push({id: h.id, text: m, t: 2.2}); } else this.fx.push({k: 'zzz', x: h.x, y: h.y, t: 0, life: 2.4, seed: Math.random()*9}); } }
+    if (run.result || this.playing && this.playing.startsWith('q:')){ if ((this.chat -= dt) <= 0){ this.chat = 5 + Math.random()*6; const aw = H.filter(h => !h.sleep && !h.downed && !run.bubbles.some(b => b.id === h.id)), awake = H.filter(h => !h.sleep).map(h => h.name);
+        if (aw.length){ const h = aw[Math.floor(Math.random()*aw.length)], hero = g.heroes[h.name]; let text = null;
+          for (let k = 0; k < 4 && !text; k++){ const t = heroChat(g, h.name, 'camp', {mates: aw.map(q => q.name)}); if (t && hero){ const v = speak({name: h.name, cls: hero.cls, traits: hero.traits || []}, t); if (!talkFault(v, h.name, awake, asleep)) text = v; } }
           if (h.rest === 'sit' && aw.length === 1 && Math.random() < .5){ h.anim.work = 'light'; h.workT = 2; text = null; }
-          if (text && hero){ text = speak({name: h.name, cls: hero.cls, traits: hero.traits || []}, text); run.bubbles.push({id: h.id, text, t: Math.min(5, 2 + text.length*.05)}); } } } } }
+          if (text){ this.said(h.name, text, asleep, H); run.bubbles.push({id: h.id, text, t: Math.min(5, 2 + text.length*.05)}); } } } } }
+  /* every line said at the camp, with who was awake and asleep (read by the policing: tools/police/camp144.mjs) */
+  said(name, text, asleep, H){ if (!this.log) return; this.log.push({name, text, asleep: asleep.slice(), awake: H.filter(h => !h.sleep).map(h => h.name)}); }
   /* what the renderer draws: the sleepers lying in their beds (in a tent they are out of sight), the wounded on their
      litters, those sitting by the fire seated; the camp's sky and lights over all */
   view(g, sky, ambient){ const run = this.run; if (!run) return null; const fight = run.scene.phase === 'fight', d = run.d;
@@ -50,7 +57,8 @@ export class CampWatch {
     // a new one a frame would start every pose afresh)
     const PX = this.px || (this.px = new Map()), OWN = ['downed', 'bed', 'talks', 'x', 'px', 'y', 'py', 'facing', 'seatView', 'dk', 'seated', 'anim'];
     const heroes = run.heroes.filter(h => !(h.sleep && h.inTent)).map(h => { let p = PX.get(h); if (!p){ p = Object.create(h); PX.set(h, p); } for (const k of OWN) p[k] = h[k];
-      if (h.sleep){ p.downed = true; p.bed = this.bedOf.get(h.bedI) || null; if (!p.bed){ p.downed = false; p.anim = Object.assign({}, h.anim, {work: 'sit'}); } }
+      if (h.sleep){ p.downed = true; p.bed = this.bedOf.get(h.bedI) || null;
+        if (!p.bed){ const b = (d.spots.beds || [])[h.bedI], c = b && b.cell; p.bed = {cx: c ? c[0] + .5 : h.x, cy: c ? c[1] + .5 : h.y, dx: 1, dy: 0, look: (h.bedI || 0) % 4, type: 'bedroll'}; } }      // (never sat up: a sleeper lies down, iq-m5-144)
       else if (h.carried){ p.downed = true; p.talks = true; }
       else if (h.rest === 'sit' && Math.hypot(h.x - h.px, h.y - h.py) < .001){ const q = (d.spots.seatSpots || []).find(z => Math.hypot(z.ap[0] - h.x, z.ap[1] - h.y) < .45);
         // sat on the log or the stump whose approach they stand at, facing the fire (src/world/seats.js); a moment's work
