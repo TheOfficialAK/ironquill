@@ -153,14 +153,15 @@ export function planTarget(run, h, list, role){
     audit('order', run, f, list); return f; }
   return null;
 }
-/* the tank's line (build 1): the foe coming at the hold point, else the focus when it is near, else null (his old pick) */
+/* the tank's line (build 1): holding a passage (Hold the doorways, or a Careful Charter, in a crowded fight), the foes
+   come to him ('wait'); else null, and he takes the called foe when it is close, else the nearest, as the front always
+   has. (The line in front of the back line, the pull and the cut-off are build 2's: measured here, a tank keeping to a
+   point lost more fights than he saved.) */
 export function holdTarget(run, h, list){
-  const P = run.tac && run.tac.plan; if (!P || !P.hold || P.jobs[h.id] !== 'hold' || !TAC.use.hold || run.scene) return null;      // (on the open road there is no line to hold: build 3)
-  const on = list.filter(f => !ranged(run, f) && f.kind !== 'cage' && f.alive && f.target === h && D(f, h) < 1.7).sort((a, b) => D(a, h) - D(b, h) || byId(a, b))[0]; if (on) return on;      // a foe already at him: he fights it where he stands
-  const hp = {x: P.hold[0], y: P.hold[1]}, mel = list.filter(f => !ranged(run, f) && f.kind !== 'cage' && D(f, hp) < TAC.holdNear).sort((a, b) => D(a, hp) - D(b, hp) || byId(a, b));
-  if (mel.length) return mel[0];
-  if (P.door) return 'wait';      // holding the passage: the foes come to him
-  const foc = list.find(f => f.id === P.focus); return foc && D(h, foc) < 4.5 ? foc : null;
+  const P = run.tac && run.tac.plan; if (!P || P.jobs[h.id] !== 'hold' || !TAC.use.hold || run.scene) return null;      // (on the open road there is no line to hold: build 3)
+  if (!P.door) return null;
+  const on = list.filter(f => !ranged(run, f) && f.kind !== 'cage' && f.alive && D(f, h) < 1.7).sort((a, b) => D(a, h) - D(b, h) || byId(a, b))[0];
+  return on || 'wait';      // holding the passage: he fights what reaches him, and the rest come to him
 }
 /* the guard (the second at the front, a berserker or a rogue): a melee foe at someone of the back line, close by, first */
 export function guardTarget(run, h, list){
