@@ -20,6 +20,7 @@ import { heroLayers } from './world.js';
 import { itemIcon, drawPortrait } from './gearart.js';
 import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse } from '../sim/items.js';
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
+import { figureStill } from './rig.js';      // (the hero page's figure as the world draws it, iq-m5-137)
 import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey, fullName } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage } from '../sim/vault.js';
@@ -797,7 +798,8 @@ export class Hud {
       // the hero, twice the size, on a patch of floor
       const fx = Math.round(x + w/2 - 26), fy = by + 20; g.fillStyle = '#2a2418'; g.fillRect(fx + 6, fy + 70, 40, 6);
       g.save(); g.imageSmoothingEnabled = false; if (hurt) g.globalAlpha = .75;
-      for (const L of heroLayers({cls: hh.cls, gear, name: n, sub: hh.sub})){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0], mm[1], mm[2], mm[3], fx + (13 - mm[4])*2, fy + (34 - mm[5])*2, mm[2]*2, mm[3]*2); } g.restore();      // by each layer's anchor (gloves and boots are cropped)
+      { const LY = heroLayers({cls: hh.cls, gear, name: n, sub: hh.sub}), still = figureStill(LY); if (still) g.drawImage(still, fx, fy, 52, 80);      // as the world draws them (view/rig.js figureStill: the sturdier proportions, iq-m5-137)
+        else for (const L of LY){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0], mm[1], mm[2], mm[3], fx + (13 - mm[4])*2, fy + (34 - mm[5])*2, mm[2]*2, mm[3]*2); } } g.restore();      // by each layer's anchor (gloves and boots are cropped)
       this.tipT(g, `GEAR ${gearPower(hh)}`, x + w/2, by + 5*30 - 14, DIM, 'center', 'gearPower'); }});
     // the hero's numbers at their own level: health, damage per blow, armour, and a healer's prayer
     { const S0 = heroSheetStats(Object.assign({}, hh, {gear})), parts = [`HEALTH ${S0.hp}`, `DAMAGE ${S0.dmg} A BLOW`, `ARMOUR ${S0.armour}%`].concat(S0.heal ? [`HEALS ${S0.heal} A PRAYER`] : []);
@@ -905,7 +907,7 @@ export class Hud {
     let ly = y + 28; const R = G.recruits || [];
     if (!R.length) ly = para('Nobody is looking for work today. New faces come in every few days.', x + 10, ly, w - 20, FAINT) + 6;
     R.forEach((p, i) => { nine(g, 'slate', x + 8, ly, w - 16, 52);
-      g.fillStyle = '#16131e'; g.fillRect(x + 14, ly + 6, 22, 40); for (const L of heroLayers({cls: p.cls, gear: {}, name: p.name})){ const mm = META[L]; if (mm) spr(g, L, x + 25, ly + 44, false, 1); }
+      g.fillStyle = '#16131e'; g.fillRect(x + 14, ly + 6, 22, 40); { const LY = heroLayers({cls: p.cls, gear: {}, name: p.name}), still = figureStill(LY); if (still) g.drawImage(still, x + 25 - 13, ly + 44 - 34); else for (const L of LY){ const mm = META[L]; if (mm) spr(g, L, x + 25, ly + 44, false, 1); } }
       T(g, p.name, x + 44, ly + 6, CREAM); { const s0 = `${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  `, aw = T(g, s0, x + 44, ly + 16, DIM); this.tipT(g, `ACUMEN ${p.acumen.toFixed(2)}`, x + 44 + aw, ly + 16, DIM, 'left', 'acumen'); }
       { let tx = x + 44; p.traits.forEach((t, j) => { const nm = TRAITS[t][0] + (j < p.traits.length - 1 ? ' · ' : ''); this.tipT(g, nm, tx, ly + 27, GOLD, 'left', 'trait:' + t); tx += textWidth(nm + ' '); }); }
       this.button(g, x + w - 84, ly + 26, 70, `${p.fee} GOLD`, null); this.hits[this.hits.length - 1].fn = () => { const r = hire(G, i); save();

@@ -22,9 +22,10 @@
    the body; what is held (weapons and off-hands) is moved with the hand, never squashed. FAMILY's rows below are the
    figure as drawn; the rig maps them through squatY. Sat, the hip comes down to a seat at its own height (sitDrop), and a
    kneel drops less. src/world/rules.js PERSON and BODY are measured on the figure as now drawn (tools/proportions137.mjs). */
-export const PROP = {on: true, cut: [-17, -15, -7, -5, -3], fams: new Set(['hero', 'person']), sitDrop: 1, kneel: 3};
+export const PROP = {on: true, cut: [-17, -15, -7, -5, -3], cuts: {hero: [-17, -15, -7, -5, -3], person: [-17, -15, -7, -5, -3], child: [-11, -9, -4, -2]}, sitDrop: 1, kneel: 3,      // (a child, 21 px, two rows of the body and two of the leg: about two thirds to four fifths of a grown person)
+  get fams(){ return new Set(Object.keys(this.cuts)); }};
 /* where a row of the figure as drawn lands once the rows are cut (rows above a cut come down; a cut row itself is gone) */
-export const squatY = y => y + PROP.cut.filter(c => c > y).length;
+export const squatY = (y, fam) => y + (PROP.cuts[fam || 'hero'] || []).filter(c => c > y).length;
 /* how far a person's crown comes down (what is drawn over their head follows it: bars, bubbles, a hood) */
 export const headDrop = () => PROP.on ? squatY(-30) + 30 : 0;
 export const FAMILY = {

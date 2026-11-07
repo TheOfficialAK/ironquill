@@ -49,7 +49,10 @@ const want = n => !ONLY || ONLY.some(o => n.startsWith(o));
       const D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + 11*D/24; q.advance(1); g.realm.rank = 'A'; q.run = null;
       q.hud.modal = null; q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 900)); const rm = q.hall.L.rooms.trophy; q.hall.cam = [rm.x + rm.w/2, rm.y + rm.h/2 - .5]; q.zoom(2.4, 'hall'); q.setSpeed(1); await new Promise(r => setTimeout(r, 3000)); q.setSpeed(0); });
     if (want('trophies')) await shot('trophies');
-    if (want('prop_hall')){ await p.evaluate(() => { const q = window.__iq, rm = q.hall.L.rooms.great || q.hall.L.rooms.trophy; q.hall.cam = [rm.x + rm.w/2, rm.y + rm.h/2]; q.zoom(2.6, 'hall'); }); await p.waitForTimeout(800); await pair('prop_hall'); } }
+    if (want('prop_hall')){ await p.evaluate(async () => { const q = window.__iq, G = q.guild, DAY = 1800; G.realm.welcomed = true;
+        G.realm.trip = Object.assign(G.realm.trip || {}, {phase: 'home', place: 'hall', party: Object.keys(G.heroes).slice(0, 4), carry: [], arrived: G.clock, readyAt: G.clock + 20*DAY}); for (const h of Object.values(G.heroes)){ h.duty = 'rest'; h.injuredUntil = 0; }
+        G.clock = (Math.floor(G.clock / DAY) + 1)*DAY + 13*DAY/24; q.hud.modal = null; q.hud.open({k: 'hallmap'}); q.setSpeed(1); await new Promise(r => setTimeout(r, 7000)); q.setSpeed(0);
+        const ws = [...q.hall.walkers.values()].filter(w => !w.staff && !w.animal && w.cls), w = ws[0] || [...q.hall.walkers.values()][0]; if (w) q.hall.cam = [w.x, w.y]; q.zoom(2.8, 'hall'); }); await p.waitForTimeout(900); await pair('prop_hall'); } }
   if (want('prop_town')){
     await p.evaluate(async () => { const q = window.__iq, G = q.guild, DAY = 1800; q.run = null; q.setSpeed(1);
       G.realm.trip = Object.assign(G.realm.trip || {}, {phase: 'home', place: 'town', party: Object.keys(G.heroes).slice(0, 4), carry: [], arrived: G.clock, readyAt: G.clock + 20*DAY});

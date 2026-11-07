@@ -64,9 +64,9 @@ function rebuild(c, dy, dx, AX, cutY){
   return p;
 }
 /* the sturdier figure (iq-m5-137, view/rigdata.js PROP): the rows cut taken out, everything above them brought down */
-function squat(c, AY, on){
-  if (!on || !c) return c; const W = c.width, H = c.height, o = cv(W, H), q = o.getContext('2d'), cut = new Set(PROP.cut.map(r => AY + r));
-  for (let y = 0; y < H; ){ if (cut.has(y)){ y++; continue; } let e = y; while (e + 1 < H && !cut.has(e + 1)) e++; const d = y - AY, to = AY + squatY(d); q.drawImage(c, 0, y, W, e - y + 1, 0, to, W, e - y + 1); y = e + 1; }
+function squat(c, AY, rows, fam){
+  if (!rows || !c) return c; const W = c.width, H = c.height, o = cv(W, H), q = o.getContext('2d'), cut = new Set(rows.map(r => AY + r));
+  for (let y = 0; y < H; ){ if (cut.has(y)){ y++; continue; } let e = y; while (e + 1 < H && !cut.has(e + 1)) e++; const d = y - AY, to = AY + squatY(d, fam); q.drawImage(c, 0, y, W, e - y + 1, 0, to, W, e - y + 1); y = e + 1; }
   return o;
 }
 const STIFF = /^(tf_guard|tf_farmer|tf_lamplighter|tf_priest|tf_elder|tf_beggar|hs_scout)/;
@@ -79,8 +79,8 @@ function buildLook(layers, key, build){
   const comp = names => { if (!names.length) return null; const c = cv(CW, CH), q = rd(c); for (const n of names){ const m = META[n]; if (m) q.drawImage(atlas, m[0], m[1], m[2], m[3], AX - m[4], AY - m[5], m[2], m[3]); } return c; };
   const bodyN = layers.filter(n => !WEAP.test(n) && !OFF.test(n)), weapN = layers.filter(n => WEAP.test(n)), offN = layers.filter(n => OFF.test(n));
   const B0 = (fam === 'hero' || fam === 'person') && BUILDS[build] || [0, 0], cutY = AY - 10;
-  const sq = PROP.on && PROP.fams.has(fam), dw = sq ? Math.round(squatY(-13) + 13) : 0, dof = sq ? Math.round(squatY(-11) + 11) : 0;      // (iq-m5-137: the people sturdier; what is held moves with the hand)
-  const body = squat(rebuild(comp(bodyN), B0[0], B0[1], AX, cutY), AY, sq), weap = shift(comp(weapN), B0[1], -B0[0] + dw), off = shift(comp(offN), 0, -B0[0] + dof);
+  const sq = PROP.on && !!PROP.cuts[fam], F0 = FAMILY[fam] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11, dw = sq ? Math.round(squatY(hy, fam) - hy) : 0, dof = sq ? Math.round(squatY(fy, fam) - fy) : 0;      // (iq-m5-137: the people sturdier; what is held moves with the hand)
+  const body = squat(rebuild(comp(bodyN), B0[0], B0[1], AX, cutY), AY, sq && PROP.cuts[fam], fam), weap = shift(comp(weapN), B0[1], -B0[0] + dw), off = shift(comp(offN), 0, -B0[0] + dof);
   const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
   const D = rd(body).getImageData(0, 0, CW, CH);
   let top = CH, bot = 0, x0 = CW, x1 = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (D.data[(y*CW + x)*4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
@@ -91,8 +91,8 @@ function buildLook(layers, key, build){
     if (!F){ const H = Math.max(10, AY - top), k = H/30, P = FAMILY.person; F = {head: Math.round(P.head*k), arm: [Math.round(4*k), Math.round(-16*k), Math.round(-9*k)], pivot: [5*k, -16*k], back: [Math.round(-6*k), Math.round(-16*k), Math.round(-9*k)], legs: Math.round(-7*k), split: -1}; }
     if (fam === 'mon' && !weapN.length) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a monster with nothing held: its arms stay with its body
     if (B0[0] || B0[1]){ const dy = -B0[0], dx = B0[1]; F = Object.assign({}, F, {head: F.head + dy, arm: [F.arm[0] + dx, F.arm[1] + dy, F.arm[2] + dy], pivot: [F.pivot[0] + dx, F.pivot[1] + dy], back: [F.back[0], F.back[1] + dy, F.back[2] + dy], hand: F.hand && [F.hand[0] + dx, F.hand[1] + dy], far: F.far && [F.far[0], F.far[1] + dy], near: F.near && [F.near[0] + dx, F.near[1] + dy]}); }
-    if (sq){ const m = squatY; F = Object.assign({}, F, {head: m(F.head), arm: [F.arm[0], m(F.arm[1]), m(F.arm[2])], pivot: [F.pivot[0], m(F.pivot[1])], back: [F.back[0], m(F.back[1]), m(F.back[2])], legs: m(F.legs),
-      hand: F.hand && [F.hand[0], m(F.hand[1])], far: F.far && [F.far[0], m(F.far[1])], near: F.near && [F.near[0], m(F.near[1])], sitDrop: PROP.sitDrop, kneel: PROP.kneel}); }      // the rig's rows on the sturdier figure
+    if (sq){ const m = y => squatY(y, fam); F = Object.assign({}, F, {head: m(F.head), arm: [F.arm[0], m(F.arm[1]), m(F.arm[2])], pivot: [F.pivot[0], m(F.pivot[1])], back: [F.back[0], m(F.back[1]), m(F.back[2])], legs: m(F.legs),
+      hand: F.hand && [F.hand[0], m(F.hand[1])], far: F.far && [F.far[0], m(F.far[1])], near: F.near && [F.near[0], m(F.near[1])], sitDrop: fam === 'child' ? Math.max(1, (F.sitDrop || 2) - 1) : PROP.sitDrop, kneel: fam === 'child' ? 2 : PROP.kneel}); }      // the rig's rows on the sturdier figure
     if (fam === 'person' && STIFF.test(layers[0])) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a long thing held (a spear, a pole, a fork, a staff) keeps the arm still, so it never breaks at the shoulder
     L.F = F; L.B = backData(L, D); L.back = !!L.B;
   }
@@ -417,6 +417,17 @@ function castFor(e, L){
   return 'cast';
 }
 /* for the policing and the debug handle */
+/* a figure standing still, composited as the world draws it (the proportions of view/rigdata.js PROP, what is held moved
+   with the hand) on a 26 x 40 canvas with its feet at (13, 34), for the hero page's paper doll and the recruits' list, so
+   a hero looks the same there as in the world (iq-m5-137); cached by its layers */
+const STILL = new PixelLru('rig stills', 4e5, c => c ? c.width*c.height : 1);
+export function figureStill(layers){
+  const key = keyOf(layers); let c = STILL.get(key); if (c) return c; if (!atlas.complete || !atlas.width) return null;
+  const fam = familyOf(layers), W = 26, H = 40, AX = 13, AY = 34, sq = PROP.on && !!PROP.cuts[fam], F0 = FAMILY[fam] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11;
+  const comp = (names, dy) => { const o = cv(W, H), q = o.getContext('2d'); for (const n of names){ const m = META[n]; if (m) q.drawImage(atlas, m[0], m[1], m[2], m[3], AX - m[4], AY - m[5] + dy, m[2], m[3]); } return o; };
+  const body = squat(comp(layers.filter(n => !WEAP.test(n) && !OFF.test(n)), 0), AY, sq && PROP.cuts[fam], fam);
+  c = cv(W, H); const q = c.getContext('2d'); q.drawImage(comp(layers.filter(n => OFF.test(n)), sq ? Math.round(squatY(fy, fam) - fy) : 0), 0, 0); q.drawImage(body, 0, 0); q.drawImage(comp(layers.filter(n => WEAP.test(n)), sq ? Math.round(squatY(hy, fam) - hy) : 0), 0, 0);
+  STILL.set(key, c); return c; }
 /* every look and frame made again (the shots' before and after of the proportions, tools/shots137.cjs) */
-export function rigReset(){ LOOKS.clear(); FRAMES.clear(); TINTS.clear(); BYARR = new WeakMap(); }
+export function rigReset(){ LOOKS.clear(); FRAMES.clear(); TINTS.clear(); STILL.clear(); BYARR = new WeakMap(); }
 export const rigStats = () => ({looks: LOOKS.size, frames: FRAMES.size, built: ANIM.built, drawn: ANIM.drawn});

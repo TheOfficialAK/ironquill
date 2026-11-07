@@ -415,7 +415,7 @@ export async function scale(){
   // one-cell sprite: each is drawn as its 3D model (src/world/catalogue.js in3d), and that model held to SCALE
   { const AM = await imp('src/gfx/atlas-meta.js'), META = AM.META;
     for (const [id, [lo, hi]] of Object.entries(R.SPRITE_SCALE || {})){ const m = META[id]; if (!m){ out.push(F('error', 'world', `The furniture sprite "${id}" in SPRITE_SCALE has no art.`, 'src/world/rules.js')); continue; }
-      const p = (m[5] - 8)/R.PERSON; if (p < lo - 1e-6 || p > hi + 1e-6) out.push(F('error', 'world', `The furniture sprite "${id}" stands ${p.toFixed(2)} people tall; the rule is ${lo} to ${hi}.`, 'tools/art', 'Redraw it to a person\'s scale, or draw it as a 3D model.')); }
+      const p = (m[5] - 8)/R.PERSON/(R.WORLD_K || 1); if (p < lo - 1e-6 || p > hi + 1e-6) out.push(F('error', 'world', `The furniture sprite "${id}" stands ${p.toFixed(2)} people tall; the rule is ${lo} to ${hi}.`, 'tools/art', 'Redraw it to a person\'s scale, or draw it as a 3D model.')); }
     for (const id of R.LIE_IN3D || []){ const e = C.entry(id), m = e && e.in3d && e.in3d[0];
       if (!m){ out.push(F('error', 'world', `"${id}" is something a person lies on (or an anvil) but is drawn as a one-cell sprite, too small for a person.`, 'src/world/catalogue.js', 'Give it in3d: its 3D model at a person\'s scale.')); continue; }
       if (!PA.MODELS[m]) out.push(F('error', 'world', `"${id}" is drawn as the 3D model "${m}", which does not exist.`, 'src/view/propart.js'));
