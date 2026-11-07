@@ -2228,7 +2228,80 @@ The user wants to wipe the save and play the first half for real (ranks F to C, 
 - **Measured** (see the report): rank E by day 20 (six guilds) to 50 (seed 4100), D by about 150, C by about 400 (about 8 real days of casual play); at-level wins over 48 runs on every site: Grade I 90%, II 88%, III 79%, IV 90%; four guilds, 60 days: 31 quests done, 24 lapsed, every tracked one worked within 6 days; the start page's first paint 1.2 to 2.1 s and BEGIN 3 to 5 s (headless, a busy machine); a town's first open 19 s (Greywater) and 27 s (Highmoor) on this busy machine, mostly painting behind the cover.
 - **For the user**: the deploy and iq-m5-131's wipe (every device's app closed first, the phone first); the OAuth client's auth handler and origin for the live site; a proposal to build the Company's current or next town in the background so its first open is quick; the six "grand floors as built" errors (Grades V to VIII, iq-m5-126) to clear before any release; keep the town quests' soft limits.
 
-## iq-m5-130 (released as iq-m5-138): camping inside long dungeons, and the grand dungeons a little harder (4 Nov, branch `work-camp130`, from main at iq-m5-128, merged with main at iq-m5-132)
+## iq-m5-134 (built as iq-m5-131): saves that survive every update, the cloud save fixed, and the launch wipe (4 to 7 Nov, branch `work-save131`, from main at iq-m5-128, merged with main at iq-m5-132)
+
+The user soft-launches now: the test save is wiped, the guild starts from zero and is played for real while builds keep
+shipping. So before the wipe there is proof that every future build loads and plays on any save an earlier build wrote.
+
+**How a save works (what was found).** The game keeps two things in local storage: `ironquill.guild` (the guild, the
+realm, everything) and `ironquill.m1.run` (the live contract as its seed, ticks and options `ropts`, the guild as the
+contract began `guildStart`, what the guild knows, and a second copy of the guild); the cloud keeps one document with the
+same. On load, `fixGuild` fills what is missing (the `fix*` functions in each module, one-time flags such as `brynja66c`,
+`callings66`, `godhand67e`); a save without a realm becomes a veteran guild. A live contract is replayed from its seed to
+its tick with the new code, so after an update it plays out differently from the old build (accepted: it is a new run of
+the same contract, and settles once). The service worker installs a new build in the background and takes over at the
+next launch; a running page keeps the modules it loaded, so a session never mixes builds (only the start page's lazily
+loaded hero art could, and that failure is caught).
+
+**Breaks found and fixed.**
+- A save that could not be read (cut short, bad JSON) was silently replaced by a new guild, which the next save then
+  wrote over, and the cloud then took it as the newer save. Now `src/sim/save.js loadGuild` tries the contract's copy of
+  the guild, and only when both fail starts a new guild, with the save light red and a line saying so, the old save kept
+  in the backup slot, and the cloud asking which guild to keep (no base version is claimed).
+- A contract the new build cannot replay from its options threw inside `restore()`, so the game never started (a black
+  screen). Now it begins again at the dungeon's door (`resumeRun`, `replaySlices`, `resumeDelve`), and if the dungeon is
+  gone the Company comes out and makes camp; any other failure while picking up still lets the game start.
+- The cloud's save left out the contract's options and site, so a device that took a mid-contract save from the cloud
+  could not replay it and the Company stood in its dungeon with no run, for good. The payload carries `ropts` and `site`
+  now, and an adopted save in a dungeon without its run begins the contract at the door.
+- A failed cloud write set `this.retry` to a timer, replacing the error card's RETRY method (renamed `retryT`).
+- A guild adopted from the cloud skipped any migration; it goes through `adoptGuild` now.
+
+**The live cloud failure (7 Nov: the user's save light red, "The cloud did not take the last save").** Reproduced in
+the Firestore emulator under `firestore.rules`: every save the game sent was refused, `invalid-argument: Nested arrays
+are not supported`: the guild went up as a nested map, and it holds arrays inside arrays (the Company's road,
+`realm.trip.path`, a list of [x, y] points; in every save in the corpus, fresh ones included). Past about day 120 it would
+also pass Firestore's 40,000 index entries a document (each field of a map is indexed: about 43,000 at day 120). Fixed in
+`src/net/cloudform.js`: the save's body (the guild, the contract's options and start, what the guild knows) travels as
+one string, gzipped (CompressionStream) in base64 (a day-120 save about 87 KB; the end game's about 2 MB guild some
+400 KB), beside the few plain fields the sync decides by; a body over 600,000 characters is cut into part documents
+(`lanes/run_p1`, ...) written in one atomic batch with the head, each carrying the head's version so a half-written save
+is never adopted. Reading takes both forms, so an old nested-map save (if any reached the cloud) is still read. The
+backup lanes (`run_backup`, `run_prelaunch`) use the same form. A read the game cannot unpack never counts as an empty
+cloud (it reads again in three seconds). **No Firestore rules deploy is needed**: every document stays under the rules'
+40 fields and 1 MiB (the hosting deploy carries the fix). A guest or other account is refused by the rules
+(`permission-denied`), which the save light now says in plain words: tapping it reads "The cloud said: <plain words>
+(<code>, <time>)", from the last error kept in `cloud.lastErr` (and in local storage, so it survives a reload). Checked:
+all 35 corpus saves written and read back the same through the emulator under the rules, a save cut into two parts
+too; `tools/savecompat.mjs` and the policing's data layer fail any save whose cloud documents break Firestore's limits
+(arrays in arrays, depth, index entries, size, field count) or do not read back the same.
+
+**Save versions and the backup.** Saves carry `g.saveVer` (1 from this build) and `g.build` (the build that last loaded
+them); `MIGRATIONS` brings an older one up a step at a time before `fixGuild` (an added field needs none). Before a build
+changes a save from another build, or migrates or mends one, the save as it was goes into the backup slot (IndexedDB,
+`src/net/backup.js`, one slot, never local storage, whose few megabytes the live save needs); `__iq.backup()` says what
+it holds and `__iq.restoreBackup()` puts it back.
+
+**The harness, `tools/savecompat.mjs`.** The corpus `tools/savecorpus/` holds real saves written by the real game of
+iq-m5-106, 120, 125 and 128 (checked out into temporary worktrees, run in a headless browser): fresh, day 3,
+mid-contract, day 30, a quest taken up, mid-road-scene, mid-raid, day 120, a forward camp, a Company of five, a late
+veteran. Each is loaded by this build twice: in node (the sim: load, the contract resumed and settled, days played on
+under the continuity engine every half hour) and in the browser (the real game boots it, the backup is checked, it plays
+a day, saves, and boots again). It fails on a throw, NaN, a hero, item, gold or renown lost, a reset, a contract that
+cannot resume, a continuity break, "undefined" in text, a page error, or a save that does not come back the same.
+Negative tests (a cut-short save, NaN, a broken trip, contract options the build cannot read) are each caught.
+`node tools/savecompat.mjs --make .` adds a release's own saves.
+
+**The launch wipe** is written in `docs/launch-wipe.md` (`?newguild=launch`, type NEW GUILD; the old guild kept on the
+device and in the cloud's `run_prelaunch`; other devices give way to the new guild). Not run.
+
+**Found, not fixed (for the user):** a guild's save grows about 40 KB a hundred game days (rivals, the life engine,
+trophies, couriers): about 0.8 MB at day 1,500 (rank B) and about 2 MB by the end game's ~4,500 days. The cloud now takes
+that (compressed, in parts); local storage keeps the guild twice (the guild and the contract snapshot's copy), about
+4 MB at the end game, near a phone's 5 MB. Proposed next: keep one copy locally, and trim what grows without end
+(the couriers' and rivals' records).
+
+## iq-m5-130 (released as iq-m5-138): camping inside long dungeons, and the grand dungeons a little harder (4 Nov, branch `work-camp130`, from main at iq-m5-128, merged with main at iq-m5-134)
 The user's two answers of 4 Nov. (1) At-level wins at the great places ran 92 to 100% against the 75 to 95% band: "yes, but dont bother remeasuring, it shouldn't be so precise, thats the point of the game no". (2) "in very long extended dungeons that days pass in-game, they should stop midway and camp to rest as they would". The night's happenings are kept private, as the camp's above ground: this section counts them and names none.
 - **The grand guardians a tenth stronger** (`sim/realm.js GRAND_BOSS` [1, 1.1, 1.14]): a grand floor's guardians and its master through the boss strength (`run.bossF`, which sets every guardian in its halls; `sim/run.js newRun`, only on real contracts and never over a tool's own `bossF`), read the same by the summary model (`sim/away.js`, the guardian's odds). Not re-measured, on purpose; one quick sanity check (below). The balance guidance in CLAUDE.md now says balance is meant to be rough.
 - **When they camp** (`sim/dungeoncamp.js nightWant`): after a day's waking hours inside (`DCAMP.wake` 16 hours: 1,200 of the run's seconds, about twenty minutes of a watched contract), or from 10 hours once worn (the standing below half their health on average, two draughts and bandages or fewer left, low spirits, or someone down). Never in a fight, at the lair door, in the Deathmark arena, during a puzzle, a quest's work or the ladder's rush, nor while others met inside are with them or in sight; on the last floor a party that has seen the master's lair and is not worn presses on to finish. Real contracts only (test runs keep the M1 tuning).
