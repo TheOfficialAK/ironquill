@@ -18,7 +18,7 @@ import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added
 import { RARE, skillOf } from '../sim/skills.js';
 const TAU = Math.PI*2, r0 = Math.round;
 /* caps (the policing reads them): particles a layer, the whole-view flash, a single glow's strength, casts at full glow */
-export const FXCAP = {parts: 40, flash: .04, glow: .5, live: 3, sprites: true};
+export const FXCAP = {parts: 40, flash: .04, glow: .5, live: 3, sprites: true, onlyLayers: false};      // (onlyLayers: the checks draw a skill's own layers alone, without the beats every cast shares, tools/police/skillanim137.mjs)
 /* what was drawn, for the policing (tools/police/skillfx98.mjs): calls of the friend, harm and theirs languages, by layer */
 export const FXSTAT = {friend: 0, harm: 0, theirs: 0, layers: {}, on: false};
 const TIER = {}; for (const cls in RARE) for (const id in RARE[cls]) TIER[id] = RARE[cls][id][1];
@@ -161,8 +161,10 @@ export function drawSpell(g, f, S, run, now, pos){
     FR: theirs ? SIDE_COL.theirs.ramp : SIDE_COL.friend.ramp};
   if (!C.foes.length && side !== 'friend' && side !== 'theirs' && T && !gone(T) && T !== caster) C.foes = [[tx, ty, T]];
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
-  if (C.kind !== 'passive'){ gather(C); if (tier || (f.rank || 1) >= 4) circle(C); }
+  const own = FXCAP.onlyLayers;
+  if (C.kind !== 'passive' && !own){ gather(C); if (tier || (f.rank || 1) >= 4) circle(C); }
   for (const [name, o] of L[1]){ const fn = LAYERS[name]; if (fn){ fn(C, o || {}); if (FXSTAT.on) FXSTAT.layers[name] = (FXSTAT.layers[name] || 0) + 1; } }
+  if (own){ g.restore(); return true; }
   if (side === 'friend' || side === 'theirs' || side === 'mixed') friendSign(C);
   if (side === 'harm' || side === 'mixed') harmSign(C);
   scar(C, L);
@@ -457,7 +459,7 @@ LAYERS.vortex = (C, o) => { const {g, R, now} = C, [x, y] = o.k === 'gate' || o.
 /* still: time held (a clock on the floor, the dust stopped), terror (eyes over every foe, a dark wave), the siren's song,
    winter's storm, a lullaby */
 LAYERS.still = (C, o) => { const {g, R, now, hx, hy} = C; C.I = Math.max(C.I, C.W + .15); const q = u(C, C.W, C.W + .4), live = 1 - u(C, .7, 1); if (q <= 0 || live <= 0) return; const r = 20 + ease(q)*70*Math.min(1.2, C.grand), a = live;
-  add(g); ell(g, hx, hy, r, r*.47, R[1], .7*a*(1 - q*.5), 2);
+  add(g); if (o.k !== 'terror' && o.k !== 'lullaby') ell(g, hx, hy, r, r*.47, R[1], .7*a*(1 - q*.5), 2);      // (iq-m5-137: terror and a lullaby have no ring of their own on the floor)
   if (o.k === 'clock'){ for (let i = 0; i < 12; i++){ const an = i/12*TAU; px(g, hx + Math.cos(an)*r*.92, hy + Math.sin(an)*r*.43, 2, 1, R[0], a); } const hand = q < .5 ? q*TAU*3 : TAU*1.5; line(g, hx, hy, hx + Math.cos(hand - 1.57)*r*.6, hy + Math.sin(hand - 1.57)*r*.28, R[1], a, 1.5); line(g, hx, hy, hx + r*.35, hy, R[1], a, 1.5); }
   if (o.k === 'winter') for (let i = 0; i < 24; i++){ const ph = (now*.5 + i/24) % 1, an = i*2.4 + now*.6; part(g, 'flake', hx + Math.cos(an)*r*ph, hy - 30 + Math.sin(an)*r*.4*ph + ph*30, 1, R, a*(1 - ph*.5), 0); }
   if (o.k === 'siren') for (let i = 0; i < 3; i++){ const rr = ((q*1.4 + i/3) % 1)*r; g.setLineDash([3, 3]); ell(g, hx, hy - 6, rr, rr*.47, R[1], a*.7, 1.5); g.setLineDash([]); }
@@ -469,6 +471,7 @@ LAYERS.still = (C, o) => { const {g, R, now, hx, hy} = C; C.I = Math.max(C.I, C.
   if (q < .35 && o.k !== 'lullaby') glow(g, hx, hy - 20, 30, R[1], .3*(1 - q/.35)); };
 /* shell: a ward (a friend's): iron, a honeycomb of arcane, gold, a rampart of stone, a dome, mercy, the divine bubble, the
    red shell of fury, a shadow ward, the deep's eye, a tower shield, a line of spears, a bastion, feathers, foresight */
+const SHELL_SHAPE = {hex: 'hex', foresight: 'hex', faith: 'kite', sacred: 'kite', divine: 'round', iron: 'box', gold: 'box', shadow: 'ragged', deep: 'ragged', feathers: 'wings', undying: 'flame', deathless: 'flame'};
 LAYERS.shell = (C, o) => { const {g, R, now} = C; C.I = Math.max(C.I, C.W + .06); const q = u(C, C.W, C.W + .2), live = 1 - u(C, .7, 1); if (q <= 0 || live <= 0) return;
   const FR = C.FR, list = o.who === 'party' ? (C.allies.length ? C.allies : [[C.hx, C.hy]]) : o.who === 't' ? [[C.tx, C.ty]] : [[C.hx, C.hy]];
   if (o.k === 'dome' || o.k === 'rampart' || o.k === 'bastion'){ const x = C.hx, y = C.hy, R0 = (o.k === 'dome' ? 40 : 46)*ease(q);
@@ -480,8 +483,17 @@ LAYERS.shell = (C, o) => { const {g, R, now} = C; C.I = Math.max(C.I, C.W + .06)
     if (o.k === 'tower' || o.k === 'line'){ const sx = x + C.fc*9; paint(g); poly(g, [[sx - 5, cy - 12], [sx + 5, cy - 12], [sx + 5, cy + 8], [sx, cy + 12], [sx - 5, cy + 8]], '110,120,140', .85*a); add(g); poly(g, [[sx - 5, cy - 12], [sx + 5, cy - 12], [sx + 5, cy + 8], [sx, cy + 12], [sx - 5, cy + 8]], R[0], a, 1); px(g, sx - 1, cy - 10, 2, 20, R[1], .6*a);
       if (o.k === 'line') for (let i = -1; i <= 1; i++) line(g, sx + 6, cy + i*5, sx + 18, cy + i*5 - 4, '200,206,220', .8*a); return; }
     const tint = /shadow|deep/.test(o.k) ? R : /undying|deathless/.test(o.k) ? R : C.theirs ? FR : o.k === 'iron' || o.k === 'hex' ? R : FR;
-    add(g); g.fillStyle = rgba(tint[1], .1*a); g.beginPath(); g.ellipse(x, cy, r, r*1.08, 0, 0, TAU); g.fill(); ell(g, x, cy, r, r*1.08, tint[1], .9*a, 1.4);
-    line(g, x - r*.5, cy - r*.75, x - r*.15, cy - r*.95, '255,255,255', .6*a); const sw = (now*1.3) % 1; ell(g, x, cy, Math.max(1, r*Math.abs(Math.cos(sw*Math.PI))), r*1.08, tint[2], .3*a, 1);
+    const shp = SHELL_SHAPE[o.k] || 'round', path = () => { g.beginPath();      // (iq-m5-137: each ward its own outline: a bubble, a hexagon, a kite shield, an iron box, ragged dark, folded wings, a flame)
+      if (shp === 'round') g.ellipse(x, cy, r, r*1.08, 0, 0, TAU);
+      else { const P2 = shp === 'hex' ? [0, 1, 2, 3, 4, 5].map(i => [x + Math.cos(i/6*TAU + Math.PI/6)*r*1.05, cy + Math.sin(i/6*TAU + Math.PI/6)*r*1.1])
+        : shp === 'kite' ? [[x, cy - r*1.15], [x + r, cy - r*.45], [x + r*.75, cy + r*.55], [x, cy + r*1.15], [x - r*.75, cy + r*.55], [x - r, cy - r*.45]]
+        : shp === 'box' ? [[x - r*.9, cy - r], [x + r*.9, cy - r], [x + r, cy - r*.85], [x + r, cy + r*.9], [x + r*.9, cy + r], [x - r*.9, cy + r], [x - r, cy + r*.9], [x - r, cy - r*.85]]
+        : shp === 'flame' ? Array.from({length: 10}, (_, i) => { const an = i/10*TAU - Math.PI/2, k2 = i % 2 ? .78 : 1.08 + .1*Math.sin(now*9 + i); return [x + Math.cos(an)*r*k2, cy + Math.sin(an)*r*k2*1.12 - (Math.sin(an) < -.5 ? 4 : 0)]; })
+        : shp === 'wings' ? [[x, cy - r*.4], [x + r*1.3, cy - r*1.2], [x + r*1.1, cy + r*.3], [x + r*.4, cy + r*1.05], [x, cy + r*.6], [x - r*.4, cy + r*1.05], [x - r*1.1, cy + r*.3], [x - r*1.3, cy - r*1.2]]
+        : Array.from({length: 14}, (_, i) => { const an = i/14*TAU, k2 = 1 + .16*Math.sin(i*2.7 + now*5); return [x + Math.cos(an)*r*k2, cy + Math.sin(an)*r*k2*1.08]; });
+        P2.forEach(([px2, py2], i) => i ? g.lineTo(px2, py2) : g.moveTo(px2, py2)); g.closePath(); } };
+    add(g); if (shp === 'round'){ g.fillStyle = rgba(tint[1], .1*a); path(); g.fill(); } g.strokeStyle = rgba(tint[1], .9*a); g.lineWidth = shp === 'round' ? 1.4 : 2; path(); g.stroke();
+    if (shp === 'round'){ line(g, x - r*.5, cy - r*.75, x - r*.15, cy - r*.95, '255,255,255', .6*a); const sw = (now*1.3) % 1; ell(g, x, cy, Math.max(1, r*Math.abs(Math.cos(sw*Math.PI))), r*1.08, tint[2], .3*a, 1); }
     if (o.k === 'hex' || o.k === 'foresight') for (let i = 0; i < 7; i++){ const an = i/7*TAU + now*.6, hx2 = x + Math.cos(an)*r*.65, hy2 = cy + Math.sin(an)*r*.7; g.strokeStyle = rgba(tint[0], .7*a); g.lineWidth = 1; g.beginPath(); for (let s = 0; s <= 6; s++){ const b = s/6*TAU; s ? g.lineTo(hx2 + Math.cos(b)*2.5, hy2 + Math.sin(b)*2.5) : g.moveTo(hx2 + 2.5, hy2); } g.stroke(); }
     if (o.k === 'iron' || o.k === 'gold' || o.k === 'faith') for (let i = 0; i < 8; i++){ const an = i/8*TAU + now*.4; px(g, x + Math.cos(an)*r, cy + Math.sin(an)*r*1.08, 2, 2, tint[0], a); }
     if (o.k === 'divine' || o.k === 'sacred'){ px(g, x - 1, cy - r - 8, 3, 9, tint[0], a); px(g, x - 4, cy - r - 5, 9, 3, tint[0], a); }
@@ -495,7 +507,10 @@ LAYERS.bloom = (C, o) => { const {g, now} = C; C.I = Math.max(C.I, C.W + .08); c
   const R = o.k === 'leaf' || o.k === 'hymn' || o.k === 'chorus2' ? ELEM.nature.ramp : o.k === 'blood' ? ELEM.blood.ramp : o.k === 'song' || o.k === 'chorus' ? ELEM.song.ramp : o.k === 'dawn' || o.k === 'ember' ? ELEM.dawn.ramp : C.theirs ? C.FR : ELEM.holy.ramp;
   const list = o.who === 'party' ? (C.allies.length ? C.allies : [[C.hx, C.hy]]) : o.who === 'self' ? [[C.hx, C.hy]] : [[C.tx, C.ty]];
   list.forEach(([x, y], j) => { const a = bell(clamp(q*1.2 - j*.05))*live + (q > .8 ? .2*live : 0); add(g);
-    column(g, x, y - 70, 10, 70, R[1], .2*a);      // light coming down
+    if (o.k === 'holy' || o.k === 'hands' || o.k === 'choir') column(g, x, y - 70, 10, 70, R[1], .2*a);      // light coming down (a prayer's; iq-m5-137: a song mends in rings of notes, the dawn in a sunburst at the feet, the wild in a ring of leaves)
+    else if (o.k === 'song' || o.k === 'chorus') for (let i = 0; i < 2; i++){ const t = (q*1.6 + i*.5) % 1; ell(g, x, y - 16, 6 + t*14, (6 + t*14)*.8, R[1], .5*a*(1 - t), 1); }
+    else if (o.k === 'dawn' || o.k === 'ember') for (let i = 0; i < 7; i++){ const an = Math.PI + (i + .5)/7*Math.PI; line(g, x + Math.cos(an)*5, y + Math.sin(an)*3, x + Math.cos(an)*(9 + 8*a), y + Math.sin(an)*(6 + 6*a), R[1], .7*a, 1); }
+    else ell(g, x, y, 10 + 4*a, 4.5 + 2*a, R[1], .5*a, 1);
     const pr = rand(C.f.seed + j*5), pk = o.k === 'leaf' || o.k === 'hymn' || o.k === 'chorus2' ? 'leaf' : o.k === 'song' || o.k === 'chorus' || o.k === 'choir' ? 'note' : o.k === 'blood' ? 'drop' : o.k === 'dawn' || o.k === 'ember' ? 'ember' : o.k === 'hands' ? 'feather' : 'mote';
     for (let i = 0; i < 6; i++){ const ph = (q*1.2 + pr()) % 1; part(g, pk, x + (pr() - .5)*16 + Math.sin(now*2 + i)*2, y - 2 - ph*34, 1, R, a*(1 - ph), -Math.PI/2, i); }
     glow(g, x, y - 14, 14, R[1], .35*a); }); };
@@ -614,7 +629,10 @@ LAYERS.quake = (C, o) => { const {g, R, hx, hy, now} = C, q = u(C, 0, .5), live 
 LAYERS.revive = (C, o) => { const {g, now} = C, q = u(C, C.W, C.W + .6), live = 1 - u(C, .78, 1); C.I = Math.max(C.I, C.W + .2); if (q <= 0 || live <= 0) return;
   const R = o.k === 'stars' ? ELEM.moon.ramp : o.k === 'sunrise' ? ELEM.dawn.ramp : C.theirs ? C.FR : ELEM.holy.ramp, list = o.all && C.allies.length ? C.allies.filter(a => a[2] !== C.caster) : [[C.tx, C.ty]];
   (list.length ? list : [[C.tx, C.ty]]).forEach(([x, y], j) => { const t = clamp(q - j*.05), a = live*clamp(t*3); add(g);
-    const w = 8 + 4*bell(t); for (const [ww, al] of [[1.4, .1], [.8, .2], [.35, .3]]) column(g, x, y - 130, w*ww*2, 130, R[1], al*a);
+    const w = 8 + 4*bell(t); if (!/^(hands|stars|sunrise)$/.test(o.k)) for (const [ww, al] of [[1.4, .1], [.8, .2], [.35, .3]]) column(g, x, y - 130, w*ww*2, 130, R[1], al*a);      // (iq-m5-137: each raising its own: a pillar from above, hands laid on, stars wheeling down, the sun coming up)
+    if (o.k === 'hands') for (const s2 of [-1, 1]){ const hx2 = x + s2*8, hy2 = y - 40 + 22*ease(clamp(t*1.6)); ell(g, hx2, hy2, 4, 5, R[1], .8*a, 1, true); for (let f2 = 0; f2 < 4; f2++) line(g, hx2 - 3 + f2*2, hy2 - 4, hx2 - 3 + f2*2 + s2, hy2 - 9, R[0], .8*a, 1); if (t > .55) ell(g, x, y - 18, 6 + (t - .55)*40, (6 + (t - .55)*40)*.6, R[2], a*(1 - t), 1.5); }
+    if (o.k === 'stars') for (let i = 0; i < 7; i++){ const an = i/7*TAU + t*6, rr = 26*(1 - ease(t)) + 4, sy2 = y - 64 + 50*ease(t) - i*2; part(g, 'star', x + Math.cos(an)*rr, sy2 + Math.sin(an)*rr*.4, 1, R, a, 0); }
+    if (o.k === 'sunrise') for (let i = 0; i < 9; i++){ const an = Math.PI + (i + .5)/9*Math.PI, L = 10 + 22*ease(t); line(g, x + Math.cos(an)*8, y - 2 + Math.sin(an)*6, x + Math.cos(an)*L, y - 2 + Math.sin(an)*L*.8, R[i % 2 ? 2 : 1], a, 1.4); }
     const sy = y - 6 - 30*(1 - ease(t)); paint(g); ell(g, x, sy - 8, 4, 8, R[3], .3*a*(1 - t), 1, true); add(g); ell(g, x, sy - 8, 4, 8, R[1], .6*a*(1 - t), 1);      // their spirit, sinking back into them
     for (let i = 0; i < 10; i++){ const ph = (now*.6 + i/10) % 1; part(g, o.k === 'angel' || o.k === 'hands' ? 'feather' : o.k === 'stars' ? 'star' : 'mote', x + (i - 5)*2.4 + Math.sin(now + i)*2, y - 60 + ph*50, 0, R, a*(1 - ph)*.9, 0); }
     if (o.k === 'angel' || o.k === 'intervention') for (const s of [-1, 1]) for (let i = 0; i < 5; i++){ g.strokeStyle = rgba(R[1], a*(.8 - i*.12)); g.lineWidth = 1; g.beginPath(); g.moveTo(x + s*3, y - 30); g.quadraticCurveTo(x + s*14, y - 44 + i*3, x + s*22, y - 32 + i*4); g.stroke(); }
@@ -642,9 +660,11 @@ LAYERS.drops = (C, o) => { const {g, tx, ty} = C, q = u(C, C.I, C.I + .5), live 
     if (o.k === 'mist'){ const t = q; for (let i = 0; i < 4; i++) part(g, 'drop', x + (C.hx - x)*t + i*2, y - 14 + (C.hy - y)*t - Math.sin(t*Math.PI)*14, 1, R, live, 0); }
     paint(g); ell(g, x, y, 3 + q*6, (3 + q*6)*.4, o.k === 'poison' ? '60,100,30' : '100,12,18', .5*live*q, 1, true); }); };
 /* form: taking a form (it grows huge, it rises on light, wings unfold, it burns like the sun; blades and arrows ring it) */
+const FORM_RINGS = {titan: 3, rampage: 1, wrath: 2, blades: 0, cuts: 0, hunt: 1, archon: 0, saga: 1, dawnwings: 0, goldwings: 1, sun: 0, demonlord: 2}, FORM_PILLAR = new Set(['archon', 'dawnwings', 'sun', 'saga', 'hunt']);
 LAYERS.form = (C, o) => { const {g, R, hx, hy, now} = C, q = u(C, C.W, C.W + .5), live = 1 - u(C, .72, 1); C.I = Math.max(C.I, C.W + .15); if (q <= 0 || live <= 0) return; const x = hx, y = hy;
-  add(g); for (let i = 0; i < 3; i++){ const t = clamp(q*1.3 - i*.15); ell(g, x, y, 8 + ease(t)*46, (8 + ease(t)*46)*.47, R[i % 2 ? 2 : 1], (1 - t)*live, 2); }
-  column(g, x, y - 90, 24, 90, R[1], .3*live*bell(q));
+  const nr = FORM_RINGS[o.k] == null ? 3 : FORM_RINGS[o.k];      // (iq-m5-137: grounded forms ring the floor, risen ones stand in a pillar of light, each its own)
+  add(g); for (let i = 0; i < nr; i++){ const t = clamp(q*1.3 - i*.15); ell(g, x, y, 8 + ease(t)*46, (8 + ease(t)*46)*.47, R[i % 2 ? 2 : 1], (1 - t)*live, 2); }
+  if (FORM_PILLAR.has(o.k)) column(g, x, y - 90, o.k === 'archon' ? 14 : 24, 90, R[1], .3*live*bell(q));
   const pr = rand(C.f.seed + 17), pk = {titan: 'chunk', rampage: 'ember', wrath: 'ember', demonlord: 'ember', blades: 'spark', cuts: 'drop', hunt: 'leaf', archon: 'rune', saga: 'rune', dawnwings: 'feather', goldwings: 'feather', sun: 'ember'}[o.k] || 'mote';
   for (let i = 0; i < 10; i++){ const an = pr()*TAU, ph = (q*1.1 + pr()) % 1; part(g, pk, x + Math.cos(an)*(6 + ph*20), y - 6 - ph*44 + Math.sin(an)*4, 1, pk === 'chunk' ? ELEM.earth.ramp : R, live*(1 - ph), an, i); }
   if (o.k === 'dawnwings' || o.k === 'goldwings' || o.k === 'archon') for (const s of [-1, 1]) for (let i = 0; i < 6; i++){ const sp = 12 + ease(q)*16; g.strokeStyle = rgba(i % 2 ? R[2] : R[1], live*(1 - i*.1)); g.lineWidth = i < 2 ? 2 : 1; g.beginPath(); g.moveTo(x + s*3, y - 26); g.quadraticCurveTo(x + s*sp*.6, y - 44 + i*3, x + s*sp, y - 34 + i*4.5); g.stroke(); }
@@ -652,6 +672,63 @@ LAYERS.form = (C, o) => { const {g, R, hx, hy, now} = C, q = u(C, C.W, C.W + .5)
   if (o.k === 'demonlord') for (const s of [-1, 1]){ paint(g); poly(g, [[x + s*3, y - 34], [x + s*10, y - 46 - 4*bell(q)], [x + s*6, y - 32]], '60,30,30', live); }
   if (o.k === 'sun') for (let i = 0; i < 12; i++){ const an = i/12*TAU + now*.5; line(g, x + Math.cos(an)*12, y - 22 + Math.sin(an)*10, x + Math.cos(an)*(18 + 6*bell(q)), y - 22 + Math.sin(an)*(14 + 4*bell(q)), R[1], .6*live, 1.5); }
   glow(g, x, y - 18, 22 + 8*bell(q), R[1], .4*live); if (q < .25) flash(g, R[1], .02*(1 - q/.25)); };
+/* sig: each skill's own release and impact (iq-m5-137, the user's point 13: "every skill its own unique animation"). Laid
+   on top of a skill's layers so no two skills move alike in another colour: o.rel is how the power leaves the hand (or
+   gathers round the caster), o.hit how it lands (on the target, or on the caster for what a hero does for himself). In the
+   skill's element; a friend's rises and opens, a harm's comes down and in. view/spellbook.js SIG names the pair for each
+   skill (no two the same); tools/police/skillanim137.mjs draws every cast and fails two whose shapes move alike. */
+const SIG_SELF = /^(ward|frenzy|deathless|last|evade|vanish|form|pact|tauntall|echo|spirits|fiendfury|buff|avenge|choir|wardall|rampart|mercy|miracle|heal)$/;
+const SIG_REL = {
+  lob: (C, q, a, x0, y0, x1, y1) => { add(C.g); for (let i = 0; i < 7; i++){ const t = clamp(q*1.2 - i*.06); if (t <= 0) continue; const x = x0 + (x1 - x0)*t, y = y0 + (y1 - y0)*t - Math.sin(t*Math.PI)*34; px(C.g, x - 1, y - 1, 3 - (i > 3 ? 1 : 0), 3 - (i > 3 ? 1 : 0), C.R[i ? 1 : 0], a*(1 - i*.11)); } },
+  helix: (C, q, a, x0, y0, x1, y1) => { add(C.g); const n = 14; for (let i = 0; i < n; i++){ const t = i/n*q, x = x0 + (x1 - x0)*t, y = y0 + (y1 - y0)*t, w = Math.sin(t*14 + C.now*6)*5; px(C.g, x, y + w, 2, 2, C.R[1], a); px(C.g, x, y - w, 2, 2, C.R[2], a*.8); } },
+  zig: (C, q, a, x0, y0, x1, y1) => { add(C.g); const n = 7, ex = x0 + (x1 - x0)*q, ey = y0 + (y1 - y0)*q; const pts = []; for (let i = 0; i <= n; i++){ const t = i/n; pts.push([x0 + (ex - x0)*t + (i % 2 ? 4 : -4)*(i < n ? 1 : 0), y0 + (ey - y0)*t + (i % 2 ? -5 : 5)*(i < n ? 1 : 0)]); }
+    for (let i = 1; i < pts.length; i++){ line(C.g, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], C.R[2], a*.6, 3); line(C.g, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], C.R[0], a, 1); } },
+  twin: (C, q, a, x0, y0, x1, y1) => { add(C.g); const d = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0)/d*4, ny = (x1 - x0)/d*4, t0 = Math.max(0, q - .35); for (const s of [-1, 1]) line(C.g, x0 + (x1 - x0)*t0 + nx*s, y0 + (y1 - y0)*t0 + ny*s, x0 + (x1 - x0)*q + nx*s, y0 + (y1 - y0)*q + ny*s, C.R[1], a, 2); },
+  fan: (C, q, a, x0, y0, x1, y1) => { add(C.g); const d0 = Math.atan2(y1 - y0, x1 - x0); for (const o of [-.5, 0, .5]){ const L = 8 + 26*ease(q); line(C.g, x0, y0, x0 + Math.cos(d0 + o)*L, y0 + Math.sin(d0 + o)*L*.7, C.R[o ? 2 : 1], a, o ? 1 : 2); } },
+  rise: (C, q, a) => { add(C.g); const {hx, hy} = C; for (let i = 0; i < 9; i++){ const ph = (q*1.4 + i/9) % 1; px(C.g, hx - 9 + (i*7) % 19, hy - ph*46, 2, 3, C.R[i % 3 ? 1 : 0], a*(1 - ph)); } },
+  ripple: (C, q, a) => { add(C.g); const {hx, hy} = C; for (let i = 0; i < 3; i++){ const t = clamp(q*1.4 - i*.2); if (t <= 0 || t >= 1) continue; const r = 6 + t*30; ell(C.g, hx, hy, r, r*.45, C.R[1 + i % 2], a*(1 - t), 1.5); } },
+  orbit: (C, q, a) => { add(C.g); const {hx, hy} = C, r = 10 + 8*bell(q); for (let i = 0; i < 6; i++){ const an = i/6*TAU + q*9; px(C.g, hx + Math.cos(an)*r - 1, hy - 18 + Math.sin(an)*r*.45 - 1, 3, 3, C.R[i % 2 ? 1 : 0], a); } },
+  skyfall: (C, q, a, x0, y0, x1, y1) => { add(C.g); const y = y1 - 96 + 80*easeIn(q); line(C.g, x1, y - 22, x1, y, C.R[2], a*.5, 4); line(C.g, x1, y - 22, x1, y, C.R[0], a, 1); px(C.g, x1 - 2, y - 2, 4, 4, C.R[0], a); },
+  furrow: (C, q, a, x0, y0, x1, y1) => { add(C.g); const fx0 = C.hx, fy0 = C.hy, fx1 = fx0 + (C.tx - fx0)*q, fy1 = fy0 + (C.ty - fy0)*q; line(C.g, fx0, fy0, fx1, fy1, C.R[2], a, 2);
+    for (let i = 1; i < 6; i++){ const t = i/6*q, x = fx0 + (C.tx - fx0)*t, y = fy0 + (C.ty - fy0)*t; line(C.g, x, y, x + (i % 2 ? 4 : -4), y - 3, C.R[1], a, 1); } },
+  ribbon: (C, q, a, x0, y0, x1, y1) => { add(C.g); let lx = x0, ly = y0; for (let i = 1; i <= 16; i++){ const t = i/16*q, x = x0 + (x1 - x0)*t, y = y0 + (y1 - y0)*t + Math.sin(t*12)*7; line(C.g, lx, ly, x, y, C.R[1], a, 2); lx = x; ly = y; } },
+  beads: (C, q, a, x0, y0, x1, y1) => { add(C.g); for (let i = 0; i < 5; i++){ const t = clamp(q - i*.08); if (t <= 0) continue; const x = x0 + (x1 - x0)*t, y = y0 + (y1 - y0)*t; px(C.g, x - 2, y - 2, 4, 4, C.R[i % 2], a*(1 - i*.12)); } },
+  slashX: (C, q, a) => { add(C.g); const x = C.hx + C.fc*12, y = C.hy - 18, L = 12*ease(q); line(C.g, x - L, y - L*.8, x + L, y + L*.8, C.R[1], a, 2); line(C.g, x - L, y + L*.8, x + L, y - L*.8, C.R[1], a*clamp(q*2 - .5), 2); },
+  star5: (C, q, a) => { add(C.g); const x = C.hx, y = C.hy - 52, r = 11; const pts = []; for (let i = 0; i < 5; i++){ const an = -Math.PI/2 + i*2*TAU/5; pts.push([x + Math.cos(an)*r, y + Math.sin(an)*r*.8]); } const n = Math.ceil(q*5);
+    for (let i = 0; i < n; i++){ const A = pts[i], B = pts[(i + 1) % 5]; line(C.g, A[0], A[1], B[0], B[1], C.R[1], a, 1.4); } },
+  spokes: (C, q, a) => { add(C.g); const {hx, hy} = C; for (let i = 0; i < 8; i++){ const an = i/8*TAU + q*2, r0b = 8 + q*8; line(C.g, hx + Math.cos(an)*r0b, hy - 10 + Math.sin(an)*r0b*.5, hx + Math.cos(an)*(r0b + 8), hy - 10 + Math.sin(an)*(r0b + 8)*.5, C.R[i % 2 ? 2 : 1], a, 1.5); } },
+  hook: (C, q, a, x0, y0, x1, y1) => { add(C.g); const mx = (x0 + x1)/2, my = Math.min(y0, y1) - 40; let lx = x0, ly = y0; for (let i = 1; i <= 14; i++){ const t = i/14*q, x = (1 - t)*(1 - t)*x0 + 2*(1 - t)*t*(mx + 30) + t*t*x1, y = (1 - t)*(1 - t)*y0 + 2*(1 - t)*t*my + t*t*y1; line(C.g, lx, ly, x, y, C.R[i > 10 ? 0 : 1], a, 2); lx = x; ly = y; } },
+  stomp: (C, q, a) => { add(C.g); const {hx, hy} = C; chev(C.g, hx, hy - 30 + 18*ease(q), 7, C.R[1], a, true); chev(C.g, hx, hy - 38 + 18*ease(q), 5, C.R[2], a*.7, true); paint(C.g); for (const s of [-1, 1]) ell(C.g, hx + s*(6 + q*10), hy - 1, 4, 2, C.R[3], a*.5, 1, true); },
+  shroud: (C, q, a) => { add(C.g); const {hx, hy} = C, w = 18 - 8*ease(q); ell(C.g, hx, hy - 18, w, 24, C.R[2], a*.8, 1.5); ell(C.g, hx, hy - 18, w*.6, 18, C.R[1], a*.5, 1); }
+};
+const SIG_HIT = {
+  spikes: (C, q, a, x, y) => { add(C.g); const L = 6 + 16*ease(q); for (let i = 0; i < 8; i++){ const an = i/8*TAU + .2; line(C.g, x, y, x + Math.cos(an)*L*(i % 2 ? .6 : 1), y + Math.sin(an)*L*(i % 2 ? .45 : .75), C.R[i % 2 ? 2 : 0], a, i % 2 ? 1 : 2); } },
+  quake: (C, q, a, x, y0) => { add(C.g); const y = y0 + 14; for (let i = 0; i < 2; i++){ const r = 8 + ease(q)*(16 + i*10); ell(C.g, x, y, r, r*.4, C.R[2 - i], a*(1 - q*.5), 1.5); } for (let i = 0; i < 4; i++){ const an = i/4*TAU + .7; line(C.g, x, y, x + Math.cos(an)*14*ease(q), y + Math.sin(an)*6*ease(q), C.R[1], a, 1); } },
+  needle: (C, q, a, x, y) => { add(C.g); const top = y + 12 - 70*ease(q); line(C.g, x, y + 12, x, top, C.R[2], a*.5, 3); line(C.g, x, y + 12, x, top, C.R[0], a, 1); poly(C.g, [[x, top - 6], [x + 4, top], [x, top + 6], [x - 4, top]], C.R[1], a); },
+  crater: (C, q, a, x, y0) => { const y = y0 + 14; paint(C.g); ell(C.g, x, y, 12 + 4*q, 5 + 2*q, C.R[3], a*.6, 1, true); add(C.g); ell(C.g, x, y, 13 + 4*q, 5.5 + 2*q, C.R[1], a, 1.2);
+    for (let i = 0; i < 5; i++){ const an = -Math.PI*(.15 + .7*i/4), v = 18*q; px(C.g, x + Math.cos(an)*v, y - 6 + Math.sin(an)*v*1.4 + 20*q*q, 3, 3, C.R[2], a); } },
+  rune: (C, q, a, x, y0) => { add(C.g); const y = y0 + 14, r = 6 + 10*ease(q), an = q*2; const pts = [0, 1, 2, 3].map(i => [x + Math.cos(an + i*TAU/4)*r, y + Math.sin(an + i*TAU/4)*r*.45]); poly(C.g, pts, C.R[1], a, 1.5); px(C.g, x - 1, y - 1, 3, 3, C.R[0], a); },
+  plus: (C, q, a, x, y) => { add(C.g); const L = 4 + 14*bell(q); line(C.g, x - L, y, x + L, y, C.R[1], a, 2); line(C.g, x, y - L, x, y + L, C.R[1], a, 2); px(C.g, x - 1, y - 1, 3, 3, C.R[0], a); },
+  shatter: (C, q, a, x, y) => { add(C.g); for (let i = 0; i < 7; i++){ const an = i/7*TAU + .3, v = 4 + 20*ease(q), cx = x + Math.cos(an)*v, cy = y + Math.sin(an)*v*.7; poly(C.g, [[cx, cy - 3], [cx + 3, cy + 2], [cx - 2, cy + 2]], C.R[i % 2 ? 1 : 2], a); } },
+  implode: (C, q, a, x, y) => { add(C.g); for (let i = 0; i < 10; i++){ const an = i/10*TAU + q*5, r = (1 - q)*26; px(C.g, x + Math.cos(an)*r - 1, y + Math.sin(an)*r*.6 - 1, 2, 2, C.R[i % 3 ? 1 : 0], a); } },
+  petals: (C, q, a, x, y) => { add(C.g); const r = 4 + 10*ease(q); for (let i = 0; i < 6; i++){ const an = i/6*TAU; ell(C.g, x + Math.cos(an)*r, y - 4 + Math.sin(an)*r*.5, 4, 2.4, C.R[i % 2 ? 1 : 0], a, 1); } },
+  bars: (C, q, a, x, y0) => { add(C.g); const y = y0 + 12, h = 30*ease(q); for (let i = 0; i < 5; i++){ const an = i/5*TAU, bx = x + Math.cos(an)*12, by = y + Math.sin(an)*5; line(C.g, bx, by, bx, by - h, C.R[i % 2 ? 2 : 1], a, 1.5); } ell(C.g, x, y - h, 12, 5, C.R[1], a*.7, 1); },
+  crownup: (C, q, a, x, y) => { add(C.g); const yy = y - 30 - 10*ease(q); for (let i = 0; i < 7; i++){ const an = i/7*TAU, bx = x + Math.cos(an)*11, by = yy + Math.sin(an)*4; line(C.g, bx, by, bx, by - 5 - 2*(i % 2), C.R[1], a, 1.2); } ell(C.g, x, yy, 11, 4, C.R[2], a*.8, 1); },
+  rain: (C, q, a, x, y) => { add(C.g); for (let i = 0; i < 6; i++){ const ph = clamp(q*1.5 - i*.08), dx = (i - 2.5)*5, yy = y - 50 + 46*ph; if (ph <= 0 || ph >= 1) continue; line(C.g, x + dx, yy - 6, x + dx, yy, C.R[1], a, 1.4); } },
+  tri: (C, q, a, x, y) => { add(C.g); const r = 4 + 9*ease(q), yy = y - 34, d = C.side === 'harm' ? 1 : -1; poly(C.g, [[x, yy - d*r], [x + r, yy + d*r*.7], [x - r, yy + d*r*.7]], C.R[1], a, 1.5); },
+  stack: (C, q, a, x, y) => { add(C.g); const down = C.side === 'harm'; for (let i = 0; i < 3; i++){ const t = clamp(q*1.4 - i*.15); chev(C.g, x, y - 26 - i*6 + (down ? 1 : -1)*8*t, 6, C.R[i ? 2 : 1], a*t, down); } },
+  ringhalo: (C, q, a, x, y) => { add(C.g); const yy = y - 44 + (C.side === 'harm' ? 8 : -6)*ease(q); ell(C.g, x, yy, 9, 3.2, C.R[1], a, 1.6); ell(C.g, x, yy, 6, 2, C.R[0], a*.6, 1); },
+  splashcrown: (C, q, a, x, y0) => { add(C.g); const y = y0 + 10; for (let i = 0; i < 8; i++){ const an = -Math.PI + i/7*Math.PI, v = 16*q; px(C.g, x + Math.cos(an)*v, y + Math.sin(an)*v*.9 + 18*q*q, 2, 3, C.R[i % 2 ? 1 : 2], a); } },
+  eye: (C, q, a, x, y) => { add(C.g); const yy = y - 38, w = 10, h = 5*ease(q); C.g.strokeStyle = rgba(C.R[1], a); C.g.lineWidth = 1.4; C.g.beginPath(); C.g.moveTo(x - w, yy); C.g.quadraticCurveTo(x, yy - h*2, x + w, yy); C.g.quadraticCurveTo(x, yy + h*2, x - w, yy); C.g.stroke(); px(C.g, x - 1, yy - 1, 3, 3, C.R[0], a); },
+  twister: (C, q, a, x, y0) => { add(C.g); const y = y0 + 12; for (let i = 0; i < 6; i++){ const r = 3 + i*2.2, yy = y - i*7*ease(q), sw = Math.sin(C.now*8 + i)*2; ell(C.g, x + sw, yy, r, r*.35, C.R[i % 2 ? 2 : 1], a*(1 - i*.08), 1.2); } }
+};
+export const SIG_RELS = Object.keys(SIG_REL), SIG_HITS = Object.keys(SIG_HIT);
+LAYERS.sig = (C, o) => { const self = C.side !== 'harm' && SIG_SELF.test(C.kind), [x0, y0] = C.hand, x1 = self ? C.hx : C.tx, y1 = (self ? C.hy : C.ty) - 14;
+  const qr = u(C, C.W, C.W + .32), lr = 1 - u(C, C.W + .34, C.W + .46), qh = u(C, C.W + .26, C.W + .62), lh = 1 - u(C, C.W + .6, .92);
+  const big = (x, y, k, fn) => { const g = C.g; g.save(); g.translate(x, y); g.scale(k, k); g.translate(-x, -y); fn(); g.restore(); }, Z = Math.min(1.9, 1.5*Math.max(1, C.grand*.9));      // (drawn large enough to be the cast's own, not a detail of it)
+  if (qr > 0 && lr > 0 && SIG_REL[o.rel]){ const go = () => SIG_REL[o.rel](C, qr, .9*lr*C.live, x0, y0, x1, y1); if (SIG_ROUND.has(o.rel)) big(C.hx, C.hy - 14, Z*.9, go); else go(); }
+  if (qh > 0 && lh > 0 && SIG_HIT[o.hit]) big(x1, y1, Z, () => SIG_HIT[o.hit](C, qh, .9*lh*C.live, x1, y1)); };
+const SIG_ROUND = new Set(['rise', 'ripple', 'orbit', 'slashX', 'star5', 'spokes', 'stomp', 'shroud']);
 LAYERS.aura = () => {};
 export const LAYER_NAMES = Object.keys(LAYERS);      // passives are never cast; their quiet marks are drawn with what lasts (view/skillfx.js drawLasting)
 

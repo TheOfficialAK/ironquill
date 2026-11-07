@@ -11,7 +11,7 @@ import { CATALOGUE, footOf, frontOf, rotOf, DIRS } from './catalogue.js';
 
 /* A seat: spots [[u, v], ...] in the thing's cells as built; ring {c: [u, v], r, n} for a round rim (n spots round it);
    face 'front' (the way its front faces), 'out' (away from its middle), 'any' (turned at the time to what is near);
-   h the seat's height in pixels, at a sitter's hip (src/world/rules.js BODY.seat: 7 of a 30 pixel person; a stool,
+   h the seat's height in pixels, at a sitter's hip (src/world/rules.js BODY.seat: 7 of a 30 pixel person, 6 of the 25 pixel one since iq-m5-137; a stool,
    a log or a rim a pixel or two either side); what it is, in words for the checks */
 export const SEATS = {
   // the 3D street and garden seats (src/view/propart.js), built facing -y (their backs to +y)

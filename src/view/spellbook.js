@@ -143,14 +143,14 @@ export const SPELLS = {
   c_miracle:  ['holy', [['revive', {k: 'miracle', all: 1}]], ['star8', 'figure', 'holy']],
   // ---- the paladin: gold and white light, hammers of light, the sun on the ground
   p_smite:    ['holy', [['sweep', {span: 1.5, r: 22, k: 'radiant', down: 1}], ['burst', {k: 'holy', cross: 1}]], ['sword', 'rays', 'holy']],
-  p_aura:     ['holy', [['aura', {k: 'devotion'}]], ['circle', 'cross', 'holy']],
+  p_charge:   ['holy', [['dash', {k: 'charge'}], ['burst', {k: 'holy', ring: 1}]], ['towershield', 'speed', 'holy']],      // iq-m5-137: the paladin a holy warrior (a charge, a radiant sweep, a hammer of judgement)
+  p_radiant:  ['holy', [['sweep', {span: 2.6, r: 28, heavy: 1, k: 'radiant'}], ['burst', {k: 'holy'}]], ['greatsword', 'rays', 'holy']],
   p_light:    ['holy', [['beam', {k: 'holylight', w: 4}], ['bloom', {k: 'holy', who: 't'}]], ['hand', 'rays', 'holy']],
   p_shield:   ['holy', [['shell', {k: 'divine', who: 'self'}]], ['bubble', 'cross', 'holy']],
   p_consec:   ['holy', [['erupt', {k: 'consecrate', at: 'h'}]], ['sun', 'rings', 'holy']],
-  p_hammer:   ['holy', [['missile', {k: 'hammer'}], ['bind', {k: 'stars'}]], ['hammer', '', 'holy']],
+  p_hammer:   ['holy', [['missile', {k: 'hammer'}], ['burst', {k: 'holy', big: 1, cross: 1}]], ['hammer', 'scales', 'holy']],
   p_storm:    ['holy', [['sweep', {span: T, r: 32, spin: 2, k: 'radiant'}], ['nova', {k: 'holy', r: 44}]], ['spiral', 'cross', 'holy']],
   p_lay:      ['holy', [['revive', {k: 'hands'}]], ['hands', 'rays', 'holy']],
-  p_oath:     ['dawn', [['emblem', {k: 'sunsword'}], ['surge', {k: 'oath'}]], ['sword', 'sun', 'dawn']],
   p_avenger:  ['holy', [['chain', {k: 'shield', n: 2}]], ['shield', 'arc', 'holy']],
   p_wings:    ['holy', [['form', {k: 'goldwings'}]], ['wings', '', 'holy']],
   p_bulwark:  ['holy', [['taunt', {}], ['shell', {k: 'faith', who: 'self'}]], ['towershield', '', 'holy']],
@@ -292,6 +292,33 @@ export const SPELLS = {
   s_lull:     ['moon', [['still', {k: 'lullaby'}]], ['moon', 'stars', 'moon']],
   s_chorus:   ['nature', [['notes', {k: 'chorus2'}], ['bloom', {k: 'chorus2', who: 'party'}]], ['notes', 'heart', 'nature']]
 };
+/* each skill's own release and impact (iq-m5-137, the user's point 13: "every skill its own unique animation"): [how the
+   power leaves the hand or gathers round the caster, how it lands], drawn by view/spells.js LAYERS.sig on top of the
+   skill's layers. Given to every skill whose cast moved like another's in another colour (tools/police/skillanim137.mjs),
+   and to the reworked paladin's; no two the same. Friends' rise and open, harms' come down and in. */
+export const SIG = {
+  k_titan: ['stomp', 'quake'], b_rampage: ['slashX', 'splashcrown'], b_wrath: ['rise', 'spikes'], c_avatar: ['rise', 'crownup'], g_blades: ['spokes', 'shatter'],
+  g_cuts: ['slashX', 'shatter'], m_archon: ['star5', 'rune'], p_avatar: ['spokes', 'crownup'], p_wings: ['orbit', 'crownup'], r_eternal: ['ripple', 'petals'], v_saga: ['star5', 'shatter'],
+  w_lord: ['stomp', 'tri'], b_roar: ['ripple', 'spikes'], b_thirst: ['shroud', 'splashcrown'], b_undying: ['rise', 'bars'], b_wolf: ['ripple', 'eye'], c_aegis: ['shroud', 'ringhalo'],
+  c_choir: ['star5', 'petals'], c_dawn: ['spokes', 'petals'], c_mend: ['skyfall', 'petals'], c_miracle: ['star5', 'crownup'], c_sanct: ['shroud', 'rune'], g_evade: ['slashX', 'twister'],
+  g_smoke: ['stomp', 'twister'], g_vanish: ['shroud', 'implode'], k_banner: ['stomp', 'stack'], k_bulwark: ['shroud', 'bars'], k_last: ['rise', 'plus'], k_oath: ['slashX', 'ringhalo'],
+  k_rally: ['ripple', 'stack'], k_unbroken: ['twin', 'bars'], m_haste: ['orbit', 'stack'], m_images: ['star5', 'twister'], m_shield: ['orbit', 'rune'], p_bulwark: ['stomp', 'rune'],
+  p_interv: ['shroud', 'plus'], p_lay: ['beads', 'plus'], c_rise: ['lob', 'ringhalo'], c_raise: ['skyfall', 'crownup'], s_dawn: ['fan', 'petals'], s_return: ['helix', 'rune'],
+  p_sacred: ['twin', 'ringhalo'], p_shield: ['shroud', 'crownup'], s_alpha: ['stomp', 'eye'], s_bless: ['orbit', 'petals'], s_chorus: ['stomp', 'petals'], s_drink: ['orbit', 'splashcrown'],
+  s_drum: ['ripple', 'quake'], s_feed: ['spokes', 'implode'], s_fore: ['skyfall', 'eye'], s_hawk: ['orbit', 'spikes'], s_hold: ['stomp', 'bars'], s_imps: ['orbit', 'shatter'],
+  s_press: ['slashX', 'spikes'], s_banner: ['stomp', 'crownup'], s_saga: ['star5', 'ringhalo'], s_smoke: ['ripple', 'twister'], v_anthem: ['ripple', 'crownup'],
+  v_ballad: ['orbit', 'ringhalo'], v_chorus: ['rise', 'ringhalo'], v_epic: ['rise', 'stack'], v_inspire: ['star5', 'plus'], v_legend: ['shroud', 'stack'], v_mend: ['orbit', 'plus'],
+  w_deep: ['stomp', 'implode'], w_fury: ['spokes', 'spikes'], w_pact: ['rise', 'implode'], w_ward: ['shroud', 'eye'], b_cleave: ['fan', 'crater'], b_gore: ['slashX', 'crater'],
+  b_whirl: ['spokes', 'splashcrown'], c_smite: ['skyfall', 'needle'], g_death: ['hook', 'tri'], g_reaper: ['hook', 'crater'], k_cleave: ['fan', 'spikes'],
+  k_kingfall: ['skyfall', 'crater'], k_wbreak: ['twin', 'shatter'], k_whirl: ['spokes', 'quake'], m_arc: ['zig', 'spikes'], m_hex: ['ribbon', 'tri'], m_nova: ['ripple', 'shatter'],
+  m_soul: ['helix', 'needle'], m_unmake: ['beads', 'implode'], p_storm: ['spokes', 'rune'], r_ghost: ['beads', 'spikes'], r_mark: ['twin', 'eye'], r_rite: ['fan', 'tri'],
+  s_brand: ['skyfall', 'rune'], s_dead: ['twin', 'plus'], s_lance: ['beads', 'shatter'], s_lull: ['ribbon', 'ringhalo'], s_mark: ['lob', 'tri'], s_pack: ['furrow', 'eye'],
+  s_ruin: ['furrow', 'crater'], s_smite: ['skyfall', 'plus'], s_thunder: ['zig', 'quake'], s_wave: ['furrow', 'splashcrown'], s_winter: ['ripple', 'rain'], s_wither: ['ribbon', 'rain'],
+  v_charm: ['hook', 'petals'], v_chord: ['furrow', 'stack'], v_discord: ['zig', 'tri'], w_curse: ['helix', 'rain'], w_doom: ['skyfall', 'bars'], w_hex: ['hook', 'bars'],
+  w_siphon: ['helix', 'implode'], w_terror: ['hook', 'eye'], w_void: ['furrow', 'implode'], p_smite: ['skyfall', 'spikes'], p_charge: ['furrow', 'shatter'], p_radiant: ['fan', 'plus'],
+  p_hammer: ['hook', 'needle'], p_consec: ['ripple', 'rune'], p_light: ['beads', 'petals'], c_renew: ['ribbon', 'petals'], g_step: ['twin', 'twister'], s_hymn: ['lob', 'plus']
+};
+for (const [id, [rel, hit]] of Object.entries(SIG)) if (SPELLS[id] && !SPELLS[id][1].some(l => l[0] === 'sig')) SPELLS[id][1].push(['sig', {rel, hit}]);
 /* Raise the Fallen (iq-m5-063) and the rest are in SPELLS above; a skill id's look, or null */
 export const lookOf = id => SPELLS[id] || null;
 /* the side a skill's cast is on, by its kind ('friend', 'harm' or 'mixed') */
