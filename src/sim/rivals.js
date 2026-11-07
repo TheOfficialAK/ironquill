@@ -55,6 +55,7 @@ export function rivalsHour(g){
     const T = q.trip;
     if (T && g.clock >= T.end){ finishTrip(g, q, T, r); q.trip = null; continue; }
     if (T || !isOnline(q, hour) || q.heroes.length < 3) continue;
+    if (((R.raids || {}).plan || {}).by === q.id) continue;      // a guild whose scouts are watching the hall stays home for its raid (iq-m5-136: its party set out on a contract and the raid was put off again and again)
     if (r() > ({raider: .5, trader: .3, builder: .25, glory: .45})[q.style]) continue;
     // pick a site for the party's level and rank, and an entrance
     const lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);

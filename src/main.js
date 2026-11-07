@@ -7,7 +7,7 @@ import { tally, since, reconcile } from './sim/ledger.js';
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
 import { as3d, dungeon3d, inside3d } from './world/catalogue.js';
 import { SEASON, viewSeason } from './world/rules.js';
-import { seasonAt, today as todayOf } from './sim/calendar.js';
+import { seasonAt, today as todayOf, onDay } from './sim/calendar.js';
 import { worksOf, worksKey, WORK_KINDS } from './world/works.js';
 import { grownOf } from './world/grow.js';
 import { placeById as placeOf, PLACES } from './sim/world.js';      // (a guild village's stage keys its town scene, Treasury II)
@@ -37,7 +37,7 @@ import { CityMap } from './view/citymap.js';
 import { perfWords } from './view/perform.js';      // the follow card's words from what is seen (iq-m5-083)
 import { lifeHour } from './sim/life.js';
 import { worldDay, postHour } from './sim/changes.js';
-import { raidHour, vaultDay, fixVault } from './sim/vault.js';
+import { raidHour, vaultDay, fixVault, raidReplay } from './sim/vault.js';
 import { forgeDay } from './sim/forge.js';
 import { stewardDay } from './sim/steward.js';
 import { housesDay, housesHour } from './sim/houses.js';
@@ -190,10 +190,19 @@ function raidNews(){
   if (R.live && raidSeen.start !== R.live.start){ raidSeen.start = R.live.start; hud.banner = {text: 'RAID ON THE HALL', sub: `${R.live.name} at the gate`, t: 0}; hud.note = {text: `${R.live.name} raid the hall! Tap the RAID chip or the Guild tab to watch.`, t: 0}; }
   if (R.last && R.last.at !== raidSeen.end && raidSeen.start != null){ raidSeen.end = R.last.at; hud.note = {text: R.last.won ? `The hall held against ${R.last.by}.` : `${R.last.by} got away with ${R.last.gold.toLocaleString('en')} gold and ${R.last.items.length} items.`, t: 0}; }
 }
-function raidView(){
-  const L = guild.realm.raids && guild.realm.raids.live; if (!L){ raidRun = null; return null; }
-  if (!raidRun || raidRun.seed !== (L.inputs.seed >>> 0)){ raidRun = newRaid(L.inputs); hallView.cam = null; }
-  const want = Math.floor(Math.max(0, (guild.clock || 0) - L.start) / DT);
+/* a raid watched again (iq-m5-136, the user's point 18: a missed raid can be watched afterwards): the kept inputs replay
+   it exactly as it was fought (sim/vault.js raidReplays); its own clock runs with the game's speed (paused, it waits). A
+   raid under way comes first; leaving the hall ends the replay */
+let raidAgain = null;
+function watchRaid(at){ const E = raidReplay(guild, at); if (!E || (guild.realm.raids || {}).live) return false;
+  raidAgain = {E, t: 0, over: 0}; raidRun = null; hud.open({k: 'hallmap'}); hud.banner = {text: 'THE RAID AGAIN', sub: `${E.name} at the gate, ${onDay(E.day, guild)}`, t: 0}; return true; }
+function raidView(dt = 0){
+  const L = guild.realm.raids && guild.realm.raids.live; if (L) raidAgain = null;
+  const src = L ? L.inputs : raidAgain ? raidAgain.E.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null;
+  if (!src){ raidRun = null; return null; }
+  if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = newRaid(src); hallView.cam = null; hallView.dead = new Map(); }
+  if (raidAgain){ raidAgain.t += dt * (speed || 0) * PACE; if (raidRun.result && (raidAgain.over += dt) > 4){ raidAgain = null; hud.raidAgain = null; raidRun = null; hud.note = {text: 'The replay is over.', t: 0}; return null; } }
+  const want = Math.floor(Math.max(0, L ? (guild.clock || 0) - L.start : raidAgain.t) / DT);
   for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ raidStep(raidRun); if (want - raidRun.tick < 40) hallView.ingest(raidRun); }
   for (const f of raidRun.foes) if (!f.alive && !hallView.dead.has(f.id)) hallView.dead.set(f.id, 2);          // fell while nobody was watching
   // the camera follows the raiders, or the defenders once the raiders are gone
@@ -441,9 +450,10 @@ function frame(now){
   { const m = seasonAt(todayOf(guild)).month, P = mode === 'town' ? placeOf(hud.townPlace || 'town') : null, reg = mode === 'scene' && sv && sv.d ? sv.d.region : P ? P.region : 'vellmarch';
     SEASON.month = m; SEASON.now = mode === 'run' || mode === 'realm' || sv && sv.d && sv.d.map === 'bivouac' ? null : viewSeason(m, reg); }
   const s = sceneScale(mode, dt), k = s / dev.us; fitWorld(s); dev.s = s;
+  if (mode !== 'hall' && raidAgain){ raidAgain = null; raidRun = null; hud.raidAgain = null; }      // a replay ends when the hall is left (iq-m5-136)
   if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.zoom = zoomC.hall; hall.sync(guild, new Set(outNames())); hall.vnow = vt*1000; hall.tick(guild, vdt); hallView.tick(vdt);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
-    const rv = raidView(); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
+    const rv = raidView(vdt); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
     hall.peekId = hud.modal && hud.modal.k === 'room' ? hud.modal.id : null;      // a room's sheet open: its building stands open
     hall.skyMix = theSky(); let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall'); } else { rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient(); rv.buildings = hall.raidDressing(rv); }
     if (!rv) followIn('hall', [...hall.walkers.values()].filter(w => typeof w.id === 'string' && w.id.startsWith('h_')), w => hallDoing(w), w => null, dt, hall);
@@ -650,6 +660,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     if (hud.mode === 'town'){ const tw = curTown(), w = tw.walkers.get('h_' + n); if (w){ tw.cam = [w.x, w.y]; w.found = now; } }
     else if (hud.mode === 'hall'){ for (const w of hall.walkers.values()) if (w.name === n){ hall.cam = [w.x, w.y]; w.found = now; } } };
   hud.onWatchBeyond = e => watchBeyond(e);
+  hud.onWatchRaid = at => watchRaid(at);      // a past raid watched again (iq-m5-136)
   // FIND THE COMPANY (iq-m5-084, the user, 3 Nov: "tap to bring us to where the company is ... instead of having to pan all
   // the way back"): from anywhere, the realm map opens, eases back to its usual zoom and glides to the Company (the frame
   // keeps easing, following it on the road); a small card then offers its town, the hall, the camp or the dungeon

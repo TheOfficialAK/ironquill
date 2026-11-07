@@ -143,6 +143,7 @@ export const TIPS = {
   guards: {title: 'Guards', what: 'Heroes set to guard the treasure room, in shifts.', forWhat: 'On post, they defend the hall and raise its defence. They earn a guard\'s wage; a Greedy one may skim.'},
   raids: {title: 'Raids', what: 'A rival guild, or the Cult, attacking the hall to take gold, gear and a trophy.', forWhat: 'Scouts watch the hall a day before. A raid beaten off wins renown; one lost costs gold, items, a trophy and some renown.'},
   scouts: {title: 'Scouts', what: 'Riders from a raider guild watching the hall.', forWhat: 'A raid is likely within a day. Put guards on post and call the squads home.'},
+  raidReplay: {title: 'Watch a raid again', what: 'A raid on the hall, fought again exactly as it went: the same raiders, defenders, blows and ending.', forWhat: 'So a raid that came while you were away or elsewhere can still be seen.'},
   protection: {title: 'Protection', what: 'Two days after a raid when no guild may raid the hall again.', forWhat: 'Time to mend, rebuild and take back what was stolen.'},
   stolen: {title: 'Stolen goods', what: 'What raiders carried off, held in their hall.', forWhat: 'There are three days to take it back with a revenge raid.'},
   // the realm's powers
@@ -525,6 +526,7 @@ const HOW = {
   guards: 'Put heroes on the Guard job on the HEROES list, or use SET GUARDS on the treasure room\'s sheet.',
   raids: 'Raise the treasure room, set guards and lock your best pieces; when scouts are seen keep the Company and squads home. The fight plays out by itself.',
   scouts: 'Nothing stops them; household scouts see them a day sooner. Set guards, and the squads come home by themselves.',
+  raidReplay: 'Tap WATCH REPLAY beside the raid\'s line in the realm feed, or on the treasure room\'s sheet (VAULT on the hall card). The last three raids are kept; leaving the hall ends the replay.',
   protection: 'Comes by itself after every raid.',
   stolen: 'Taking it back means raiding the thieves\' hall, which is not open yet: after three days it is gone for good.',
   cult: 'Clear Grade III and harder sites, stirring ones most of all, answer urgent notices, and keep the Cinderfield Brand on a podium.',
