@@ -26,7 +26,7 @@ import { fxFrame, fxGovern } from './fxbudget.js';
 const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling', 'f_autumn', 'f_autumn2']), treeHash = (x, y) => { const v = Math.sin(Math.floor(x)*12.9898 + Math.floor(y)*78.233)*43758.5453; return v - Math.floor(v); };
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
 import { rigDraw, ANIM, figureStill } from './rig.js';
-import { gaitOf, depthOf, posOf } from './steady.js';      // steady figures in towns, the hall and camp (iq-m5-083)
+import { gaitOf, depthOf, posOf, leanOf } from './steady.js';      // steady figures in towns, the hall and camp (iq-m5-083)
 import { GREAT_LOOK, GREAT_K, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
 import { drawRock, rockLook, ROCK } from './rockart.js';
 import { UNITLIGHT, beginUnitLight, sampleFeet, notePerson, noteCover, covers as coversOne, finishUnitLight } from './unitlight.js';      // a person lit as a whole by the light where they stand (iq-m5-113)
@@ -156,7 +156,7 @@ const ARMS = {
   bind: (g, x, y, fc, now) => { g.fillStyle = '#b08a52'; const a = Math.sin(now*8)*2; g.fillRect(Math.round(x + fc*6), Math.round(y - 12 + a), 2, 2); },
   bandage: (g, x, y, fc, now) => { g.fillStyle = '#f0ece0'; g.fillRect(Math.round(x + fc*6), Math.round(y - 12 + Math.sin(now*7)), 3, 2); },
   light: (g, x, y, fc, now) => { const fl = Math.sin(now*14) > 0; g.fillStyle = fl ? '#ffe08a' : '#ffb04a'; g.fillRect(x + fc*7, y - 15, 1, 2); }};
-/* the focus mark (iq-m5-157, the battle AI's 5A): a small gold chevron over the foe the party's leader has called, that
+/* the focus mark (iq-m5-158, the battle AI's 5A): a small gold chevron over the foe the party's leader has called, that
    everyone turns on together; it bobs a pixel, outlined dark so it reads on any floor (view only: run.tac.mark) */
 function focusMark(g, x, y, now){ const b = Math.floor(now*3) % 2, yy = y - 4 - b;
   g.fillStyle = '#2a1a08'; g.fillRect(x - 4, yy - 1, 9, 2); g.fillRect(x - 3, yy + 1, 7, 1); g.fillRect(x - 2, yy + 2, 5, 1); g.fillRect(x - 1, yy + 3, 3, 1); g.fillRect(x, yy + 4, 1, 1);
@@ -743,7 +743,7 @@ export class WorldView {
     // units
     const unit = (e, foe) => {
       if (e.kind === 'cage' || LITDBG && LITDBG.nounits) return; const skipMe = LITDBG && LITDBG.skip === e.id;      // (tools: one person left out, but still counted for the see-through below, so nothing else in the frame changes, iq-m5-129)
-      let x0 = lerp(e, 'x'), y0 = lerp(e, 'y'); if (run.home && !e.art) [x0, y0] = posOf(e, x0, y0);      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
+      let x0 = lerp(e, 'x'), y0 = lerp(e, 'y'); if (run.home && !e.art){ [x0, y0] = posOf(e, x0, y0); if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } }      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
       const [x, y1] = S(x0, y0), y = y1 - (d.elev && d.elev[Math.floor(y0)*d.W + Math.floor(x0)] ? EL : 0);      // (stood on a dais or a gallery, iq-m5-057)
       const dead = foe && !e.alive; const fade = dead ? this.dead.get(e.id) || 0 : 0; if (dead && fade > 1.2) return;
       // who counts: the guild's heroes, rival heroes, the people in a scene, and foes in sight; not townsfolk, staff or animals

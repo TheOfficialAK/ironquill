@@ -208,6 +208,9 @@ const TOOL = {
   book: (q, x, y, ext) => { ext(x - 3, y - 1, 8, 6); q.fillStyle = '#4a2416'; q.fillRect(x - 3, y, 8, 5); q.fillStyle = '#efe6cc'; q.fillRect(x - 2, y, 6, 4); q.fillStyle = '#c9bc98'; q.fillRect(x + 1, y, 1, 4); q.fillStyle = '#7a3a22'; q.fillRect(x - 3, y + 4, 8, 1); q.fillStyle = '#fff8e4'; q.fillRect(x - 2, y, 2, 1); },
   bread: (q, x, y, ext) => { ext(x - 1, y - 1, 5, 4); q.fillStyle = '#7a4a1e'; q.fillRect(x - 1, y, 5, 3); q.fillStyle = '#c4843e'; q.fillRect(x - 1, y - 1, 4, 3); q.fillStyle = '#e8b06a'; q.fillRect(x, y - 1, 2, 1); },
   coin: (q, x, y, ext) => { ext(x, y, 3, 3); q.fillStyle = '#a8781e'; q.fillRect(x, y + 1, 3, 2); q.fillStyle = '#f2c55e'; q.fillRect(x, y, 2, 2); q.fillStyle = '#fff2a8'; q.fillRect(x, y, 1, 1); },
+  // using the furniture (iq-m5-155): a hatchet for splitting logs, a cloth for wiping a table or a counter
+  axe: (q, x, y, ext) => { ext(x - 2, y - 9, 6, 11); q.fillStyle = '#5a3a1e'; q.fillRect(x, y - 7, 1, 9); q.fillStyle = '#8a6238'; q.fillRect(x, y - 7, 1, 3); q.fillStyle = '#4a4a52'; q.fillRect(x + 1, y - 9, 3, 4); q.fillStyle = '#b8bcc6'; q.fillRect(x + 3, y - 9, 1, 4); q.fillStyle = '#6a6a74'; q.fillRect(x - 1, y - 8, 1, 2); },
+  cloth: (q, x, y, ext) => { ext(x - 2, y, 6, 4); q.fillStyle = '#9a8c70'; q.fillRect(x - 2, y + 1, 6, 3); q.fillStyle = '#e8dfc6'; q.fillRect(x - 1, y, 5, 3); q.fillStyle = '#c9bc98'; q.fillRect(x, y + 2, 3, 1); },
   sack: (q, x, y, ext) => { ext(x - 4, y - 9, 9, 9); q.fillStyle = '#5a4022'; q.fillRect(x - 4, y - 7, 9, 7); q.fillStyle = '#9a7a46'; q.fillRect(x - 3, y - 8, 7, 7); q.fillStyle = '#b8955a'; q.fillRect(x - 3, y - 8, 3, 2); q.fillStyle = '#4a3a20'; q.fillRect(x, y - 9, 2, 2); }
 };
 function paint(L, view, flip, P, mode){
@@ -249,6 +252,11 @@ function paint(L, view, flip, P, mode){
   }
   if (view === 'back') arm();
   if (P.stow && L.weap && L.F){ const F = L.F, px = L.AX + F.pivot[0], py = L.AY + F.pivot[1]; q.save(); q.translate(-4 + g[0], uy - 3); q.translate(px, py); q.rotate(-.75); q.translate(-px, -py); Mt = q.getTransform(); put(L.weap, 0, 0); q.restore(); Mt = BASE; }      // slung across the back
+  // a stool under one sat at their work (iq-m5-155: a loom, a spinning wheel): three legs and a round seat at the hip's
+  // height, drawn before the legs so the thighs lie over it
+  if (P.stool && body && L.F){ const sx = L.AX + g[0] - 3, sy = legY + sd + 1, fy = L.AY; ext(sx - 1, sy - 1, 9, fy - sy + 2);
+    q.fillStyle = '#3a2414'; q.fillRect(sx, sy + 1, 1, fy - sy); q.fillRect(sx + 6, sy + 1, 1, fy - sy); q.fillStyle = '#4a3320'; q.fillRect(sx + 3, sy + 2, 1, fy - sy - 1);
+    q.fillStyle = '#4a3320'; q.fillRect(sx - 1, sy, 9, 2); q.fillStyle = '#8a6238'; q.fillRect(sx - 1, sy - 1, 8, 1); q.fillStyle = '#a87c48'; q.fillRect(sx, sy - 1, 4, 1); }
   // the legs: knelt, sat or crouched they fold; otherwise they step, stretched to meet the body when it rises
   const la = R(P.la), lb = R(P.lb), air = P.air ? g[1] : 0;
   if (P.kneel && L.F && L.F.kneel){ put(S.la, g[0] - 3, 0, legY + 8, L.CH); put(S.la, g[0], kd, legY, legY + 4); put(S.lb, g[0] + 4, 0, legY + 5, L.CH); for (let k = 0; k <= 3; k++) put(S.lb, g[0] + k, kd, legY, legY + 2); }      // on one knee (iq-m5-082): the far knee down, its shin back along the ground; the near thigh forward, its shin upright

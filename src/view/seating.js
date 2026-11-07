@@ -8,6 +8,7 @@
    the eye: w.dk, view/world.js). Purely the view's: nothing here reaches the sim. */
 import { seatsOf, SeatBook } from '../world/seats.js';
 import { SIT_WORK } from './rigdata.js';
+import { noteUse } from '../world/uses.js';
 
 export const SIT = {on: true, glide: .45, sweep: 2};
 export const sitStats = {sat: 0, rose: 0, booked: 0, freed: 0};
@@ -19,7 +20,7 @@ export const seatBook = (d, objs, o) => new SeatBook(seatsOf(d, objs, o));
 export function book(w, s, B){ if (!B || !s || !B.claim(s, w.id)) return false; w.seatGo = s; sitStats.booked++; return true; }
 /* w is at the seat's approach: it settles onto the seat */
 export function land(w, B){ const s = w.seatGo; if (!s) return false; w.seatGo = null; w.seated = s; w.path = null;
-  w.glide = {fx: w.x, fy: w.y, tx: s.sx, ty: s.sy, t: 0, up: false}; w.facing = s.fc; sitStats.sat++; return true; }
+  w.glide = {fx: w.x, fy: w.y, tx: s.sx, ty: s.sy, t: 0, up: false}; w.facing = s.fc; sitStats.sat++; noteUse(s.type, w.hero ? 'hero' : 'sitter'); if (s.focus) noteUse(s.focusType, 'sitter'); return true; }
 /* w gets up: back to the approach, the spot let go when it stands there */
 export function rise(w){ const s = w.seated; if (!s || w.glide) return false; w.anim.work = null; w.sitWork = null; w.seatView = null; w.dk = 0;
   w.glide = {fx: w.x, fy: w.y, tx: s.ap[0], ty: s.ap[1], t: 0, up: true}; return true; }
