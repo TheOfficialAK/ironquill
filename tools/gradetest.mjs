@@ -21,7 +21,10 @@ for (const kv of (process.env.BOSSF || '').split(',').filter(Boolean)){ const [a
 // PARTY=old plays the founding four's old callings (knight, ranger, mage, cleric); PARTY=a,b,c,d any four callings (iq-m5-066)
 const NAMES4 = ['Brann', 'Wren', 'Odrin', 'Brynja'], LINE = !process.env.PARTY ? [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']]
   : process.env.PARTY === 'old' ? [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']] : process.env.PARTY.split(',').map((c, i) => [NAMES4[i] || 'Hero' + i, c]);
-for (const gr of grades){
+// DEALT=1 prints each calling's share of the damage dealt and of the healing done (iq-m5-137, the paladin's rework)
+if (process.env.DEALT) globalThis.__IQ_DEALT = {};
+const HEALT = {};
+for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; for (const k in HEALT) delete HEALT[k]; }
   const pool0 = SITES.filter(s => s.grade === gr && !s.dyn), great = pool0.filter(isGreat), pool = process.env.SITES === 'great' && great.length ? great : pool0, G = GRADES[gr], one = pool[+(process.env.SITE || 1)] || pool[0];      // SITES=great: only the great places (the grand dungeons, iq-m5-126)
   let won = 0, t = 0, w = 0, lv = 0, dead = 0, gold = 0, items = 0, kn = 0, kf = 0;
   for (let s = 1 + S0; s <= n + S0; s++){
@@ -35,6 +38,8 @@ for (const gr of grades){
     const run = newRun({seed: s*7919 + gr, level: site.level, grade: gr, floors: NF, big, grand,      // the grand dungeons (iq-m5-126): GRAND=0 plays them as before
       finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ, ladder: process.env.MON && !process.env.NOLAD ? planLadder({grade: gr, floors: NF, seed: s*7919 + gr, site: site.id}) : null});
     while (!run.result && run.t < 12000){ step(run);
+      if (process.env.DEALT) for (const e of run.events) if (e.type === 'heal' && e.src != null && e.n > 0){ const by = run.heroes.find(q => q.id === e.src); if (by) HEALT[by.cls] = (HEALT[by.cls] || 0) + e.n; }
+      if (process.env.DEALT) for (const e of run.events) if (e.type === 'leech' && e.style === 'smite' && e.n > 0) HEALT['paladin (his blows)'] = (HEALT['paladin (his blows)'] || 0) + e.n;
       if (process.env.KITE) for (const h of run.heroes){ if (h.downed || h.dead || !['ranger', 'mage', 'warlock', 'bard'].includes(h.cls)) continue; const fo = run.foes.filter(f => f.alive && f.aware && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 8); if (!fo.length) continue;
         kf++; if (fo.some(f => !(f.k || {}).proj && Math.hypot(f.x - h.x, f.y - h.y) < 2)) kn++; } }
     if (!run.result) continue;
@@ -42,5 +47,7 @@ for (const gr of grades){
   }
   const site = process.env.SITES === 'all' ? {name: 'every site', level: '~'} : process.env.SITES === 'great' ? {name: 'the great places', level: '~'} : one;
   if (process.env.KITE) console.log(`  the ranged within two paces of a melee foe: ${(100*kn/Math.max(1, kf)).toFixed(1)}% of fighting time`);
+  if (process.env.DEALT){ const D = globalThis.__IQ_DEALT, tot = Object.values(D).reduce((a, b) => a + b, 0) || 1, th = Object.values(HEALT).reduce((a, b) => a + b, 0) || 1;
+    console.log(`  damage dealt: ${Object.entries(D).sort((a, b) => b[1] - a[1]).map(([c, v]) => `${c} ${(100*v/tot).toFixed(1)}%`).join(', ')}`); console.log(`  healing done: ${Object.entries(HEALT).sort((a, b) => b[1] - a[1]).map(([c, v]) => `${c} ${(100*v/th).toFixed(1)}%`).join(', ')}`); }
   console.log(`grade ${gr} (${site.name}, L${site.level}, ${G.floors} floors): won ${won}/${n}  ${(t/n/60).toFixed(1)} min  xp-weight ${(w/n).toFixed(0)}  levels/run ${(lv/n).toFixed(1)}  fallen ${dead}  gold ${(gold/n).toFixed(0)}  items ${(items/n).toFixed(1)}`);
 }
