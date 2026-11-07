@@ -92,7 +92,7 @@ export async function live(o){
       let fl = -1, last = '', still = 0;
       while (!run.result && run.t < 9000){ R.step(run);
         if (run.floorIdx !== fl){ fl = run.floorIdx; }
-        if (run.tick % 1800 === 0){ const L = run.heroes.find(h => !h.downed), p = L ? `${Math.round(L.x*2)},${Math.round(L.y*2)}` : ''; still = p === last && !run.door && !(run.busy && run.busy.kind === 'camp') ? still + 1 : 0; last = p; if (still >= 2) break; }
+        if (run.tick % 1800 === 0){ const L = run.heroes.find(h => !h.downed), p = L ? `${Math.round(L.x*2)},${Math.round(L.y*2)}` : ''; still = p === last && !run.door && !(run.busy && (run.busy.kind === 'camp' || run.busy.kind === 'night')) ? still + 1 : 0; last = p; if (still >= 2) break; }
         if (run.d && run.d.puzzles && run.tick % 200 === 0) for (const l of run.log.slice(-6)) if (COUNTS.test(l.text)) out.push(F('error', 'puzzles', `The chronicle counts rooms: "${l.text}"`, at)); }
       runs++;
       if (!run.result) out.push(F('error', 'puzzles', `A grade ${gr} contract at ${site.name} never finished (seed ${7300 + gr*53 + s}, floor ${run.floorIdx + 1}): a dead end.`, at, `goal ${run.goal && run.goal.why}, puzzles ${(run.d.puzzles || []).map(p => p.kind + '/' + p.role + '/' + p.state).join(' ')}`));
