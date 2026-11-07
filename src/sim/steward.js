@@ -109,6 +109,10 @@ export const matPrice = (g, k) => Math.round((MAT_PRICE[k] || 0) * hhFx(g).mat);
 const shortOf = (g, c) => { const o = {}; for (const k in c.mats){ const n = c.mats[k] + (c.extra[k] || 0) - (g.materials[k] || 0); if (n > 0) o[k] = n; } return o; };
 /* what the Steward would start next and what it needs in the coffers first: {room, tier, cost, want, why, urgent, buy} */
 export function stewardPlan(g){
+  if (!g.realm) return null; { const q = queuePlan(g); if (q) return q; }      // the player's queue first (iq-m5-144)
+  return ownPlan(g); }
+/* the Steward's own pick by the Purse (the queue empty) */
+export function ownPlan(g){
   if (!g.realm) return null; const purse = (g.charter || {}).purse || 'Arm', res = reserve(g), opts = {materials: purse !== 'Arm' || (g.materials.scrap || 0) > 200};      // Arm keeps salvage for the forge until the pile is large
   let first = null;
   for (const w of wishList(g)){
@@ -122,6 +126,52 @@ export function stewardPlan(g){
   }
   return first;
 }
+
+/* ---------------------------------------------------------------- the player's build queue (iq-m5-144, the user's point 15)
+   "The player can queue builds (rooms) as well as letting the Steward choose." g.hallQueue: [{room, tier}], in the
+   player's order, each a room's next tier (or one after it). The Steward builds from it first, by the Purse's way of
+   paying (salvage under Build, sim/hall.js projectCost; short materials sent for at MAT_PRICE) and never below the
+   reserve; only when it is empty does the Steward fall back to its own pick, and only while the Charter lets it (with
+   building kept in the player's hands the queue is still built, and nothing else). The head waits until the coffers hold
+   its cost and the reserve; nothing behind it jumps ahead. Entries already built fall away; a room's tiers are kept in
+   rising order whatever the order the entries are moved into. Deterministic: no dice. */
+export const QUEUE_MAX = 8;
+export function fixQueue(g){ if (!g) return []; if (!Array.isArray(g.hallQueue)) g.hallQueue = []; const Q = g.hallQueue, rooms = g.rooms || {};
+  for (let i = Q.length - 1; i >= 0; i--){ const e = Q[i]; if (!e || !ROOMS[e.room] || !(e.tier >= 1) || e.tier > maxTier(e.room) || e.tier <= (rooms[e.room] || 0) || (g.project && g.project.room === e.room && g.project.tier === e.tier)) Q.splice(i, 1); }      // (built, or being built now)
+  // a room's tiers in rising order down the queue, and never the same tier twice
+  const seen = new Set(); for (let i = Q.length - 1; i >= 0; i--){ const k = Q[i].room + ':' + Q[i].tier; if (seen.has(k)) Q.splice(i, 1); else seen.add(k); }
+  for (const id of new Set(Q.map(e => e.room))){ const at = Q.map((e, i) => e.room === id ? i : -1).filter(i => i >= 0), ts = at.map(i => Q[i].tier).sort((a, b) => a - b); at.forEach((i, k) => { Q[i].tier = ts[k]; }); }
+  return Q; }
+/* the tier the next entry for a room would ask for: one past what is built, being built and already queued */
+export function queueTier(g, room){ const Q = fixQueue(g), built = (g.rooms || {})[room] || 0, busy = g.project && g.project.room === room ? g.project.tier : 0;
+  return Math.max(built, busy, ...Q.filter(e => e.room === room).map(e => e.tier)) + 1; }
+export function queueRoom(g, room){ const Q = fixQueue(g); if (!ROOMS[room]) return 'none'; if (Q.length >= QUEUE_MAX) return 'full';
+  const tier = queueTier(g, room); if (tier > maxTier(room)) return 'max'; Q.push({room, tier}); return 'ok'; }
+export function unqueue(g, i){ const Q = fixQueue(g); if (i < 0 || i >= Q.length) return false; const e = Q[i];
+  // taking out a tier takes out the ones above it too (they cannot be built before it)
+  for (let k = Q.length - 1; k >= 0; k--) if (Q[k].room === e.room && Q[k].tier >= e.tier) Q.splice(k, 1); return true; }
+export function moveQueued(g, i, d){ const Q = fixQueue(g), j = i + d; if (i < 0 || i >= Q.length || j < 0 || j >= Q.length) return false; [Q[i], Q[j]] = [Q[j], Q[i]]; fixQueue(g); return true; }
+const tierName = (room, t) => `${the(ROOMS[room].name)}${room === 'vault' ? ' (level ' + t + ')' : t > 1 ? ' (tier ' + t + ')' : ''}`;
+/* each entry and what it waits on: {room, tier, name, cost, want, wait: 'build' | 'site' | 'gold' | 'reserve' | 'turn' |
+   'tier', ok, why}: 'build' means the Steward starts it tomorrow; 'site' that the builders are on another room; 'gold'
+   that the coffers do not yet hold its cost; 'reserve' that they hold its cost but not the week's reserve beside it;
+   'turn' that it waits for the entries before it; 'tier' that the tier below must be built first */
+export function queueState(g){
+  const Q = fixQueue(g), purse = (g.charter || {}).purse || 'Arm', res = reserve(g), opts = {materials: purse !== 'Arm' || ((g.materials || {}).scrap || 0) > 200};
+  return Q.map((e, i) => { const built = (g.rooms || {})[e.room] || 0, nm = tierName(e.room, e.tier), o = {i, room: e.room, tier: e.tier, name: nm, opts, reserve: res};
+    let cost, gold, short = {}, buy = 0;
+    if (e.tier === built + 1){ const c = projectCost(g, e.room, opts); short = shortOf(g, c); buy = Object.entries(short).reduce((a, [k, n]) => a + n*matPrice(g, k), 0); gold = c.gold; cost = c.gold + buy; }
+    else { gold = ROOMS[e.room].cost[e.tier - 1][0]; cost = gold; }
+    Object.assign(o, {cost, gold, short, buy, want: res + cost});
+    if (i > 0){ o.wait = 'turn'; o.why = `After ${tierName(Q[i - 1].room, Q[i - 1].tier)}.`; return o; }
+    if (e.tier > built + 1 && !(g.project && g.project.room === e.room && g.project.tier === e.tier - 1)){ o.wait = 'tier'; o.why = `Tier ${e.tier - 1} must stand first.`; return o; }
+    if (g.project){ o.wait = 'site'; o.why = g.project.room === e.room ? `Starts once tier ${e.tier - 1} is finished.` : `Waits for the builders: ${tierName(g.project.room, g.project.tier)} is going up.`; return o; }
+    if ((g.gold || 0) < cost){ o.wait = 'gold'; o.why = `Waits on gold: ${money(cost)} for the work${buy ? ' and the materials sent for' : ''}, and ${money(res)} kept back as the reserve.`; return o; }
+    if ((g.gold || 0) < res + cost){ o.wait = 'reserve'; o.why = `Waits on the reserve: the coffers cover the ${money(cost)}, but the Steward keeps ${money(res)} back for a week of wages and upkeep.`; return o; }
+    o.wait = 'build'; o.ok = true; o.why = 'The Steward starts it tomorrow.'; return o; }); }
+/* the head of the queue as a plan the Steward can start (the shape stewardPlan returns), or null when the queue is empty */
+function queuePlan(g){ const S = queueState(g); if (!S.length) return null; const h = S[0];
+  return {room: h.room, tier: h.tier, why: 'it is first in your queue', urgent: false, queued: true, cost: h.cost, gold: h.gold, short: h.short, buy: h.buy, want: h.want, opts: h.opts, ok: !!h.ok, wait: h.wait}; }
 
 /* ---------------------------------------------------------------- recruits */
 export const STEWARD_HEAL_LEAN = .8;     // (iq-m5-127 proposed, the user signed it off 4 Nov, on since iq-m5-129: a healer for the squads, while none of them can heal; squads setting out with a healer 55% to 98%)
@@ -151,16 +201,20 @@ function stewardDay0(g){
   const up = Math.min(upkeepDue(g), Math.max(0, g.gold)); if (up > 0){ spend(g, up, 'upkeep'); b.upkeep += up; }
   // the household: its wages, the novice who asks to train, the Steward's hires by the Purse, the day's errands (sim/household.js)
   householdDay(g, {reserve: reserve(g)});
-  if (!g.charter.stewardBuilds) return;
-  // building
-  if (!g.project){ const p = stewardPlan(g);
+  // building: the player's queue first, built whatever the Charter's switch (the player chose it); then, while the
+  // Charter lets the Steward build, its own pick by the Purse (iq-m5-144)
+  const qp = queuePlan(g);
+  if (!g.charter.stewardBuilds && !qp) return;
+  if (!g.project){ const p = qp || stewardPlan(g);
     if (p && p.ok){ const before = g.gold, keep = Object.assign({}, g.materials);
       g.gold -= p.buy; for (const k in p.short) g.materials[k] = (g.materials[k] || 0) + p.short[k];
       if (startProject(g, p.room, p.opts) === 'ok'){ const spent = before - g.gold; b.build += spent; if (p.buy){ g.gold += p.buy; spend(g, p.buy, 'building'); }      // the materials sent for, on the books
         const nm = the(ROOMS[p.room].name), lvl = p.room === 'vault' ? ' (level ' + p.tier + ')' : p.tier > 1 ? ' (tier ' + p.tier + ')' : '';
         const bought = Object.entries(p.short).map(([k, n]) => `${n} ${MATERIALS[k].toLowerCase()}`), list = bought.length > 1 ? bought.slice(0, -1).join(', ') + ' and ' + bought[bought.length - 1] : bought[0];
-        S.last = {day, text: `The Steward began work on ${nm}${lvl}, ${money(spent)} gold${list ? `, with ${list} sent for from Greywater` : ''}${p.why ? ': ' + p.why : ''}.`}; feed(g, S.last.text); }
+        S.last = {day, text: `The Steward began work on ${nm}${lvl}, ${money(spent)} gold${list ? `, with ${list} sent for from Greywater` : ''}${p.why ? ': ' + p.why : ''}.`}; feed(g, S.last.text);
+        if (p.queued){ const Q = fixQueue(g), k = Q.findIndex(e => e.room === p.room && e.tier === p.tier); if (k >= 0) Q.splice(k, 1); } }
       else { g.gold = before; g.materials = keep; } } }
+  if (!g.charter.stewardBuilds) return;
   // hiring: a bed free, one a week at most, a calling the guild lacks
   const beds = rosterCap(g) + ((g.perks || {}).barracks || 0), purse = g.charter.purse || 'Arm';
   if (Object.keys(g.heroes).length + pendingRecruits(g).length < beds && day - S.hired >= 7){ const c = pickRecruit(g);
@@ -193,7 +247,7 @@ export const MAT_STOCK = {scrap: 30, dust: 14, essence: 4, ember: 1};
 export function matNeed(g){
   const want = {}, purse = (g.charter || {}).purse || 'Arm', ft = (g.rooms || {}).forge || 0;
   for (const k in MAT_STOCK) want[k] = MAT_STOCK[k]*(1 + ft);
-  for (const w of wishList(g).slice(0, 2)){ const c = projectCost(g, w.room, {materials: true}); if (!c) continue; for (const k in c.mats) want[k] = Math.max(want[k] || 0, (c.mats[k] || 0) + (c.extra[k] || 0) + (k in MAT_STOCK ? MAT_STOCK[k] : 0)); }
+  for (const w of (fixQueue(g).length ? fixQueue(g).filter(e => e.tier === ((g.rooms || {})[e.room] || 0) + 1) : wishList(g)).slice(0, 2)){ const c = projectCost(g, w.room, {materials: true}); if (!c) continue; for (const k in c.mats) want[k] = Math.max(want[k] || 0, (c.mats[k] || 0) + (c.extra[k] || 0) + (k in MAT_STOCK ? MAT_STOCK[k] : 0)); }
   const out = {}; for (const k in want){ const n = Math.ceil(want[k] - ((g.materials || {})[k] || 0)); if (n > 0) out[k] = n; }
   return out; }
 /* the player buys materials in Greywater at the price the Steward pays (2.5 times their worth) */

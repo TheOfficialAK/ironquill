@@ -23,7 +23,8 @@ import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/g
 import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage } from '../sim/vault.js';
-import { fixSteward, stewardPlan, weekBooks, MAT_PRICE, matPrice, buyMat } from '../sim/steward.js';
+import { fixSteward, stewardPlan, weekBooks, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX } from '../sim/steward.js';
+import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine } from '../sim/rejoin.js';
 import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
@@ -559,7 +560,7 @@ export class Hud {
           this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C[key] = nm; save(); }, tip: `${key}:${nm}`}); });
         dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
     // who builds and hires (round 3, 28 Oct): the Steward by the Purse, or the player alone
-    { const on = C.stewardBuilds !== false, dl = wrap(on ? 'The Steward builds rooms and hires recruits by the Purse, keeping a week of wages and upkeep in hand.' : 'Only you start building work and hire recruits. Wages, upkeep and repairs are still paid.', w - 20);
+    { const on = C.stewardBuilds !== false, dl = wrap(on ? 'The Steward builds rooms (your queue first) and hires recruits by the Purse, keeping a week of wages and upkeep in hand.' : 'Only you start building work and hire recruits; the Steward builds only what you queue. Wages, upkeep and repairs are still paid.', w - 20);
       B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'BUILDING AND HIRING', x + 10, by, DIM, 'left', 'buildHire'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
         [['THE STEWARD', true], ['IN YOUR HANDS', false]].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = on === v;
           nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
@@ -627,6 +628,7 @@ export class Hud {
       ly += 2;
     } else { ly = para('Nothing is being built. Tap a room to start work on it.', x + 10, ly, w - 20, FAINT) + 6; }
     ly = this.stewardLines(g, x, ly, w, para);
+    { const qb = queuePlate(this, g, x, w); qb.draw(ly); ly += qb.h + 2; }      // the player's build queue (iq-m5-144)
     // the rooms, three to a row
     const cols = 3, cw = Math.floor((w - 20 - (cols - 1)*4) / cols), two = ROOM_ORDER.some(id => wrap(ROOMS[id].name, cw - 10).length > 1), ch = two ? 38 : 30;     // names wrap rather than shorten
     ROOM_ORDER.forEach((id, i) => { const R = ROOMS[id], t = G.rooms[id] || 0, bx = x + 10 + (i % cols)*(cw + 4), by = ly + Math.floor(i / cols)*(ch + 4), busy = P && P.room === id, nl = wrap(R.name, cw - 10);
@@ -645,10 +647,13 @@ export class Hud {
     const n = v => Math.round(v).toLocaleString('en'), out = W.wages + W.guards + W.upkeep + W.repairs, net = W.inc - out;
     this.tipT(g, 'THIS WEEK', x + 10, ly, FAINT, 'left', 'thisWeek'); T(g, `${net >= 0 ? '+' : '-'}${n(Math.abs(net))} AFTER COSTS`, x + w - 10, ly, net >= 0 ? GREEN : '#ffb070', 'right'); ly += 11;
     ly = para(`In: ${n(W.inc)} from contracts. Out: wages ${n(W.wages + W.guards)}, upkeep ${n(W.upkeep)}, repairs ${n(W.repairs)}.${W.build + W.hire ? ` Building and hiring: ${n(W.build + W.hire)}.` : ''}${W.tre ? ` The Treasury: ${n(W.tre)}.` : ''}`, x + 10, ly, w - 20, DIM) + 4;
-    if (G.charter.stewardBuilds === false) return para('The Charter keeps building in your hands: the Steward builds nothing and hires nobody.', x + 10, ly, w - 20, FAINT) + 6;
+    const queued = fixQueue(G).length;
+    if (G.charter.stewardBuilds === false && !queued) return para('The Charter keeps building in your hands: the Steward builds only what you queue, and hires nobody.', x + 10, ly, w - 20, FAINT) + 6;
     const day = dayOf(G), recent = [S.last, S.lastHire].filter(e => e && day - e.day < 7).sort((a, b) => b.day - a.day)[0];
     if (recent) ly = para(`${onDay(recent.day, G)}: ${recent.text}`, x + 10, ly, w - 20, DIM);
     const p = stewardPlan(G), nm = p && `${the(ROOMS[p.room].name)}${p.room === 'vault' ? ' (level ' + p.tier + ')' : p.tier > 1 ? ' (tier ' + p.tier + ')' : ''}`;
+    if (p && p.queued){ const qx = G.project ? `once this work is done, the Steward builds ${nm}${p.wait === 'gold' || p.wait === 'reserve' ? `, if the coffers hold ${n(p.want)} gold` : ''}.` : p.ok ? `the Steward starts ${nm} tomorrow.` : `the Steward builds ${nm} when the coffers hold ${n(p.want)} gold.`;
+      this.tipHit(x + 8, ly - 2, w - 16, 12, 'buildQueue'); return para(`From your queue, ${qx}`, x + 10, ly, w - 20, FAINT) + 6; }
     const nx = !p ? 'every room the Steward wants is built.' : G.project ? `the Steward builds ${nm} once this work is done${p.ok ? '' : `, if the coffers hold ${n(p.want)} gold`}.`
       : p.ok ? `the Steward starts ${nm} tomorrow.` : `the Steward builds ${nm} next, when the coffers hold ${n(p.want)} gold.`;
     this.tipHit(x + 8, ly - 2, w - 16, 12, 'steward'); return para(`By the Purse (${G.charter.purse}), ${nx}`, x + 10, ly, w - 20, FAINT) + 6;
@@ -679,9 +684,14 @@ export class Hud {
     ly = para('Each project also offers two optional objectives once work starts.', x + 10, ly, w - 20, FAINT) + 8;
     const busy = !!G.project, ok = !busy && canAfford(G, c), why = busy ? `Busy: ${the(ROOMS[G.project.room].name)} is being built` : !ok ? 'Not enough gold or materials yet' : null;
     const bw = 150, bx = Math.round(x + w/2 - bw/2);
-    this.button(g, bx, ly, bw, ok ? 'START BUILDING' : 'CAN\'T START', null, ok ? GOLD : FAINT);
+    const bw2 = Math.floor((w - 28)/2), bx1 = x + 10, bx2 = x + 18 + bw2;
+    this.button(g, bx1, ly, bw2, ok ? 'START BUILDING' : 'CAN\'T START', null, ok ? GOLD : FAINT);
     this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: why, t: 0}; return; } startProject(G, m.id, m.opt); save(); this.open(m.prev || (m.back ? {k: m.back} : {k: 'guild', tab: 'hall'})); };
-    if (why) para(why + '.', x + 10, ly + 24, w - 20, FAINT);
+    // or queue it, in an order of the player's own (iq-m5-144, point 15: the Steward builds the queue first)
+    const qt = queueTier(G, m.id), qn = fixQueue(G).filter(e => e.room === m.id).length, qok = qt <= maxTier(m.id) && fixQueue(G).length < QUEUE_MAX;
+    this.button(g, bx2, ly, bw2, qok ? 'ADD TO YOUR QUEUE' : qn ? 'QUEUED' : 'QUEUE FULL', null, qok ? GOLD : FAINT); this.withTip('buildQueue');
+    this.hits[this.hits.length - 1].fn = () => { if (!qok){ this.open({k: 'buildq', prev: m}); return; } queueRoom(G, m.id); save(); this.note = {text: `${R.name}${qt > 1 ? (m.id === 'vault' ? ', level ' : ', tier ') + qt : ''} is added to your build queue.`, t: 0}; };
+    { const ql = qn ? `In your build queue: ${qn === 1 ? 'the next tier' : qn + ' tiers'}. Open the queue on the HALL tab.` : null, wl = [why ? why + '.' : null, ql].filter(Boolean).join(' '); if (wl) para(wl, x + 10, ly + 24, w - 20, FAINT); }
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   /* the roster: everyone in the guild, their duty at home, and the tavern */
@@ -1112,6 +1122,7 @@ export class Hud {
       this.rosterScreen(g, run, x, y, w, h, closeBtn, para);
     } else if (m.k === 'room'){
       this.roomSheet(g, run, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'buildq'){ buildQueueSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'vault'){
       this.vaultSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'forge'){
