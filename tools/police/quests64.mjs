@@ -15,7 +15,7 @@ const word = (out, area, at, k, s) => { const v = String(s || '');
   if (/[^\x20-\x7e]/.test(v.replace(/·|«G»|«g\^?»|«O»/g, 'x'))) out.push(F('error', area, `${k} has a letter the font may lack: "${v.slice(0, 60)}"`, at));
   if (/\bnatural (20|1)\b|\bDC ?\d|\bd20\b/i.test(v)) out.push(F('error', area, `${k} uses dice jargon: "${v.slice(0, 60)}"`, at)); };
 const ACTS = new Set(['pray', 'dance', 'rummage', 'smash', 'pry', 'browse', 'kneel', 'bind', 'give', 'lift', 'bandage', 'wave', 'salute', 'cheer', 'mourn', 'search', 'light', 'sit']);
-const BEATS = new Set(['walk', 'say', 'act', 'npc', 'wait', 'fx', 'fight', 'duel', 'flee', 'if', 'go']);
+const BEATS = new Set(['walk', 'say', 'act', 'npc', 'wait', 'fx', 'fight', 'duel', 'flee', 'if', 'go', 'ferry']);      // (ferry: the Company poled over a river, iq-m5-146)
 
 export async function data(){
   const out = [], SC = await imp('src/sim/scene.js'), E = await imp('src/sim/events.js'), WL = await imp('src/sim/wall.js'), QL = await imp('src/sim/questlog.js'), LF = await imp('src/sim/life.js'), TP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');

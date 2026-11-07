@@ -3038,7 +3038,7 @@ function ferryBeat(run, S){
     crew.forEach((e, i) => { const [tx, ty] = seat(e, i); e.x = tx; e.y = ty; });
     if (B.f >= 1){ B.ph = 'off'; B.t = 0; if (man) man.pole = false; } return false; }
   // off onto the far landing and the bank beyond it, a pace apart; the ferryman stays with his boat
-  let all = true; H.forEach((e, i) => { const tx = run.d.spots.land[0] + .1 + Math.floor(i/2)*.75, ty = run.d.spots.land[1] + (i % 2 ? .42 : -.42), via = e.x < headB - .05 && Math.abs(e.y - ty) > .05; if (!step(e, via ? Math.max(e.x, headB) : tx, ty, FERRY.off)) all = false; });
+  let all = true; H.forEach((e, i) => { const tx = run.d.spots.land[0] + .1 + Math.floor(i/2)*1.25, ty = run.d.spots.land[1] + (i % 2 ? .55 : -.55), via = e.x < headB - .05 && Math.abs(e.y - ty) > .05; if (!step(e, via ? Math.max(e.x, headB) : tx, ty, FERRY.off)) all = false; });
   if (all || B.t > 6){ B.ph = 'moored'; for (const h of H){ h.px = h.x; h.py = h.y; } return true; } return false; }
 /* a foe in a scene: fights the nearest of the Company (in a duel, only the one who stepped up), runs when it is beaten */
 function sceneFoe(run, f){

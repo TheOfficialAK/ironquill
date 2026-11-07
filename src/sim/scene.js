@@ -68,7 +68,8 @@ export function buildArea(seed, map, land){
     d0.bank = bank; d0.crossing = map;
     const yc = ry(mid) + 1, cx = streamX(St, yc), xWe = cx - St.hw, xEe = cx + St.hw, land = (x, y) => { const i = at(x, y); if (i >= 0){ tiles[i] = T.FLOOR; used[i] = 0; fk[i] = ground; } };
     // reeds along both banks, here and there, off the road and its landings
-    for (let y = 0; y < H; y++) for (const sg of [-1, 1]){ if (Math.abs(y - yc + .5) < 3) continue; const x = Math.floor(streamX(St, y + .5) + sg*(St.hw + .2)); if (hashSeed('reed', seed, y*2 + (sg > 0 ? 1 : 0)) % 5 < 2) put('f_reeds', x, y); }
+    for (let y = 0; y < H && !ashy; y++) for (const sg of [-1, 1]){ if (Math.abs(y - yc + .5) < 3) continue;      // (no reed beds in the Cinder Reach's ash)
+      const x = Math.floor(streamX(St, y + .5) + sg*(St.hw + .2)); if (hashSeed('reed', seed, y*2 + (sg > 0 ? 1 : 0)) % 5 < 2) put('f_reeds', x, y); }
     if (map === 'ford'){ spots.set = [mid + .5, yc]; for (let y = yc - 3; y <= yc + 2; y++) for (let x = Math.floor(xWe) - 2; x <= Math.ceil(xEe) + 1; x++){ const i = at(x, y); if (i >= 0 && !road[i] && tiles[i] === T.FLOOR) used[i] = 1; } }
     if (map === 'ferry'){
       // the landing stages: each two cells square, its bank end on dry ground and its head out over the water; the boat
