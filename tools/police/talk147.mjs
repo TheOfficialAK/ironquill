@@ -23,7 +23,7 @@ const CALLING = /\b(knight|paladin|berserker|ranger|rogue|mage|warlock|cleric|ba
 const FNAMES = FOUNDERS.map(f => f[0]);
 const hero = (name, cls, traits) => ({name, cls, traits: traits || []});
 /* the fairness a share must reach: of an even share, at least this much (talk, barks and battle banter left out) */
-export const SHARE = {talk: .55, convo: .4, views: .6, newcomer: 1};
+export const SHARE = {talk: .55, convo: .4, views: .6, newcomer: 1, big: 150};
 
 export async function data(){
   const out = [], N = await imp('src/sim/newtalk.js'), B = await imp('src/sim/banter.js'), T = await imp('src/sim/talk.js'), Cl = await imp('src/sim/classes.js'), R = await imp('src/sim/rng.js'), at = 'src/sim/newtalk.js';
@@ -100,9 +100,10 @@ export async function live(o = {}){
     const talk = M.dungeon.filter(L => L.kind !== 'bark' && L.kind !== 'battle'), conv = M.dungeon.filter(L => L.kind === 'convo' || L.kind === 'newcomer');
     const S = shares(talk, M.names), SC = shares(conv, M.names), SV = shares(M.views, M.names);
     for (const x of M.names){
-      if (talk.length >= 40 && S[x].share < even*SHARE.talk) out.push(F('error', 'talk147', `${k}: ${x} says ${(S[x].share*100).toFixed(1)}% of the dungeon's talk (an even share ${(even*100).toFixed(0)}%).`, at));
+      // (a short contract's talk is a small sample: a share under the bar is an error from SHARE.big lines, a warning below)
+      if (talk.length >= 40 && S[x].share < even*SHARE.talk) out.push(F(talk.length >= SHARE.big ? 'error' : 'warn', 'talk147', `${k}: ${x} says ${(S[x].share*100).toFixed(1)}% of the dungeon's talk (an even share ${(even*100).toFixed(0)}%).`, at));
       if (conv.length >= 30 && SC[x].share < even*SHARE.convo) out.push(F('warn', 'talk147', `${k}: ${x} has ${(SC[x].share*100).toFixed(1)}% of the written conversations' lines.`, at));
-      if (M.views.length >= 60 && SV[x].share < even*SHARE.views) out.push(F('error', 'talk147', `${k}: ${x} says ${(SV[x].share*100).toFixed(1)}% of the Company's chatter at the hall, in town and by the fire.`, at)); }
+      if (M.views.length >= 60 && SV[x].share < even*SHARE.views) out.push(F(M.views.length >= SHARE.big ? 'error' : 'warn', 'talk147', `${k}: ${x} says ${(SV[x].share*100).toFixed(1)}% of the Company's chatter at the hall, in town and by the fire.`, at)); }
     for (const x of news){ const d = M.dungeon.filter(L => L.kind === 'newcomer' && L.who === x).length, v = M.views.filter(L => L.kind === 'newcomer' && (L.who === x || new RegExp('\\b' + x + '\\b').test(L.text))).length;
       if (!d) out.push(F('error', 'talk147', `${k}: ${x}, new to the Company, has no conversation of their own in a contract of their first weeks.`, at));
       if (!v) out.push(F('error', 'talk147', `${k}: ${x}, new to the Company, has nothing of their own said at the hall, in town or by the fire.`, at)); }
