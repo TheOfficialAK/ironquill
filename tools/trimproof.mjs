@@ -19,7 +19,8 @@ if (args[0] === '--play'){
   while (Re.dayNo(g) < +days){ advance(Re.HOUR); const d = Re.dayNo(g); if (d === last) continue; last = d;
     if (mode === 'trim') trimSave(g, ONLY);
     while (at.length && d >= at[0]){ const m = at.shift(), s = JSON.stringify(g), t = JSON.parse(s); trimSave(t); const u = JSON.stringify(t); sizes[m] = {raw: s.length, gz: zlib.gzipSync(s).length, trimmedRaw: u.length, trimmedGz: zlib.gzipSync(u).length}; } }      // (late on a day can pass in one step: a mark is taken on the first day at or past it)
-  const end = JSON.stringify(g); writeFileSync(out, JSON.stringify({end, sizes})); process.exit(0); }
+  const raw = JSON.stringify(g); if (mode !== 'trim') trimSave(g, ONLY);      // (the untrimmed guild trimmed once at the end, in its own process: the realm's live list is the one it played with)
+  const end = JSON.stringify(g); writeFileSync(out, JSON.stringify({end, raw, sizes})); process.exit(0); }
 
 const DAYS = +(args[0] || 1500), SEED = +(args[1] || 4100), MARKS = args[2] || '60,1000', dir = mkdtempSync(join(tmpdir(), 'trimproof-')), self = fileURLToPath(import.meta.url);
 const play = mode => new Promise((res, rej) => { const f = join(dir, mode + '.json'), p = spawn(process.execPath, [self, '--play', mode, String(DAYS), String(SEED), f, MARKS], {stdio: ['ignore', 'inherit', 'inherit']});
@@ -27,9 +28,9 @@ const play = mode => new Promise((res, rej) => { const f = join(dir, mode + '.js
 const t0 = Date.now(), [A, B] = await Promise.all([play('plain'), play('trim')]);
 // (the wall clock's stamps, Date.now() on a new item, differ between any two runs: left out of the comparison)
 const wall = (k, v) => typeof v === 'number' && v > 1e12 ? 0 : v;
-const { trimSave } = await import('../src/sim/trim.js'), gA = JSON.parse(A.end), took = trimSave(gA, process.env.TRIM_ONLY ? new Set(process.env.TRIM_ONLY.split(',')) : null), a = JSON.stringify(gA, wall), b = JSON.stringify(JSON.parse(B.end), wall);
+const a = JSON.stringify(JSON.parse(A.end), wall), b = JSON.stringify(JSON.parse(B.end), wall);
 for (const [d, s] of Object.entries(A.sizes)) console.log(`day ${d}: ${(s.raw/1024).toFixed(0)} KB raw, ${(s.gz/1024).toFixed(0)} KB gzipped; trimmed ${(s.trimmedRaw/1024).toFixed(0)} KB raw, ${(s.trimmedGz/1024).toFixed(0)} KB gzipped`);
-console.log(`at the end the trim took out ${JSON.stringify(took)}; ${((A.end.length)/1024).toFixed(0)} KB untrimmed, ${(b.length/1024).toFixed(0)} KB trimmed`);
+console.log(`at the end: ${(A.raw.length/1024).toFixed(0)} KB untrimmed, ${(B.end.length/1024).toFixed(0)} KB trimmed`);
 if (a === b) console.log(`trimproof: ${DAYS} days, seed ${SEED}: same (${((Date.now() - t0)/1000).toFixed(0)} s)`);
 else { let i = 0; while (i < a.length && a[i] === b[i]) i++; console.log(`trimproof: ${DAYS} days, seed ${SEED}: DIFFERENT at ${i}:\n  plain: ${a.slice(Math.max(0, i - 160), i + 160)}\n  trim : ${b.slice(Math.max(0, i - 160), i + 160)}`); }
 rmSync(dir, {recursive: true, force: true}); process.exit(a === b ? 0 : 1);

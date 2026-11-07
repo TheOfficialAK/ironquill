@@ -11,7 +11,7 @@ const look = (find, z) => `const L = q.town.L, B = L.bld; const c = (${find})(L,
 const MINE = k => `L => { const m = L.d.props.filter(p => p.type === 'f_minehead' && p.y < 26).sort((a, b) => a.x - b.x); const p = m[${2*k + 1}]; return p && [p.x, p.y + 2]; }`;      // (the yard's second head: the same spot before and after)
 const FORGE = `L => [137, 62]`;      // (beside a forge east of the square, where its slag heap is tipped: the same spot before and after)
 const STALLS = `L => { const s = L.d.objs.filter(o => o.type === 'stall' || o.type === 'marketcart' || o.type === 'booth'); const p = s[0]; return p ? [p.x + 1, p.y + 1] : L.square.slice(); }`;
-const realm = (x, y, Z, day, hour) => `q.hud.modal = {k: 'realm'}; const g = q.guild; g.clock = (${day} - 1)*1800 + Math.round(${hour}*75); const M = q.realm; M.clouds.length = 0; M.rain.length = 0; M.zoom = ${Z}; M.cam = [${x}, ${y}]; M.follow = false; if (q.hud.banner) q.hud.banner = null; await wait(900); for (let k = 0; k < 60 && !M.warm; k++) await wait(200); await wait(2500);`;
+const realm = (x, y, Z, day, hour) => `q.hud.modal = {k: 'realm'}; const g = q.guild; g.clock = (${day} - 1)*1800 + Math.round(${hour}*75); const M = q.realm; M.clouds.length = 0; M.rain.length = 0; if (M.setZoom) M.setZoom(${Z}); M.zoom = ${Z}; M.cam = [${x}, ${y}]; M.follow = false; if (q.hud.banner) q.hud.banner = null; q.hud.arrived = null; await wait(900); q.hud.arrived = null; for (let k = 0; k < 60 && !M.warm; k++) await wait(200); await wait(2500);`;
 const placeAt = id => `(await import('/src/sim/realm.js')).NODES[(await import('/src/sim/world.js')).PLACES.find(p => p.id === '${id}').node]`;
 const SHOTS = [
   ['mine0', at(11) + open('cinderhold') + look(MINE(0), 1.6)],
@@ -21,8 +21,8 @@ const SHOTS = [
   ['stalls', look(STALLS, 1.8)],
   ['mines-night', at(21.5) + `await wait(1500);` + look(MINE(1), 1.6)],
   // the realm map: one realm (seed 1), the days of each month by the calendar (28 a month, Thawmoot first)
-  ['realm-cinder', `q.setSpeed(1); q.hud.open({k: 'realm'}); await wait(1200); const n = ${placeAt('cinderhold')};` + realm('n[0]', 'n[1] - 30', 3, 3, 11)],
-  ['realm-cinder-night', `const n = ${placeAt('cinderhold')};` + realm('n[0]', 'n[1] - 30', 3, 3, 22.5)],
+  ['realm-cinder', `q.setSpeed(1); q.hud.open({k: 'realm'}); await wait(1200);` + realm(2190, 690, 4, 3, 11)],      // (Cinderhold's north side, where its foundries stand)
+  ['realm-cinder-night', realm(2190, 690, 4, 3, 22.5)],
   ['realm-hrimgard-summer', `const n = ${placeAt('hrimgard')};` + realm('n[0]', 'n[1]', 3, 4*28 + 3, 11)],
   ['realm-hrimgard-spring', `const n = ${placeAt('hrimgard')};` + realm('n[0]', 'n[1]', 3, 3, 11)],
   ['realm-hrimgard-winter', `const n = ${placeAt('hrimgard')};` + realm('n[0]', 'n[1]', 3, 10*28 + 3, 11)],
@@ -30,7 +30,12 @@ const SHOTS = [
   ['realm-farms', realm(2250, 1950, 4, 4*28 + 3, 11)],
   ['realm-farms2', realm(620, 2560, 4, 4*28 + 3, 11)],
   ['realm-farms-winter', realm(2250, 1950, 4, 10*28 + 3, 11)],
-  ['realm-rumour', `const g = q.guild, R = await import('/src/sim/realm.js'); const s = R.SITES.find(s => !s.dyn && !g.realm.sites[s.id] && Math.hypot(s.x - R.HALL.x, s.y - R.HALL.y) < 700) || R.SITES.find(s => !g.realm.sites[s.id]);` + realm('s.x', 's.y', 3, 3, 11)],
+  // the fog over everything that stands (the user, 7 Nov: "the trees clip above the fog"): woods, pines, a town, the roads' travellers
+  ['realm-fog-woods', `const R9 = await import('/src/sim/realm.js'); let fd = 0; for (let d = 3; d < 300 && !fd; d++) if (R9.weatherAt(q.guild, d).k === 'fog') fd = d;` + realm(620, 2560, 2, 'fd', 8)],
+  ['realm-fog-pines', `const R9 = await import('/src/sim/realm.js'); let fd = 0; for (let d = 3; d < 300 && !fd; d++) if (R9.weatherAt(q.guild, d).k === 'fog') fd = d;` + realm(900, 1300, 2, 'fd', 8)],
+  ['realm-fog-fen', `const R9 = await import('/src/sim/realm.js'); let fd = 0; for (let d = 3; d < 300 && !fd; d++) if (R9.weatherAt(q.guild, d).k === 'fog') fd = d;` + realm(1850, 2980, 2, 'fd', 8)],
+  ['realm-fog-town', `const R9 = await import('/src/sim/realm.js'); let fd = 0; for (let d = 3; d < 300 && !fd; d++) if (R9.weatherAt(q.guild, d).k === 'fog') fd = d;` + realm(2250, 1950, 2, 'fd', 8)],
+  ['realm-rumour', `const G0 = q.guild, R = await import('/src/sim/realm.js'); const s = R.SITES.find(s => !s.dyn && !G0.realm.sites[s.id] && Math.hypot(s.x - R.HALL.x, s.y - R.HALL.y) < 700) || R.SITES.find(s => !G0.realm.sites[s.id]);` + realm('s.x', 's.y', 3, 3, 11)],
 ];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
@@ -40,7 +45,7 @@ const SHOTS = [
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500);
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForFunction(() => window.__iq, null, {timeout: 120000}); await p.waitForTimeout(2500);
   await p.evaluate(async () => { const q = window.__iq, R = await import('/src/sim/realm.js'); try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {}
-    q.hud.modal = null; const g = q.guild; g.realm.seed = 1; for (let s = 1; s < 400; s++){ g.realm.seed = s; if (R.weatherAt(g).k === 'clear') break; } q.setSpeed(1); });
+    q.hud.modal = null; const g = q.guild; g.realm.welcomed = true; g.realm.seed = 1; for (let s = 1; s < 400; s++){ g.realm.seed = s; if (R.weatherAt(g).k === 'clear') break; } q.setSpeed(1); });
   for (const [name, js] of SHOTS){ const want = !ONLY || ONLY.some(o => name.startsWith(o)); if (!want && !(name === 'mine0' && ONLY.some(o => /^(mine|forge|stalls)/.test(o)))) continue;
     try {
       await p.evaluate(async js => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); await (new Function('q', 'wait', 'return (async () => {' + js + '})()'))(q, wait); }, js);
