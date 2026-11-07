@@ -66,7 +66,7 @@ export const roundOf = P => !P || P.dyn ? null : P.kind === 'capital' ? ROUND.ca
    quarters, plots and yards the room they had) */
 /* a place grown past its kind's size (iq-m5-076b, the World Builder's standing rule: when buildings grow the place grows,
    so no place loses a work it was offered: Fenwick lost its gatehouse and craft hall to 076's roomier inn) */
-export const PLACE_SIZE = {fenwick: 86, town: 130, ashby: 96, gullhaven: 86, hrimgard: 148, millbrook: 84, coldwater: 85};      // (iq-m5-115: Greywater, Ashby, Gullhaven and Hrimgard grown round their bigger gathering places, so every work they were offered still fits; iq-m5-143: Millbrook, Coldwater, Ashby and Fenwick a little more round their bigger shops; Fenwick laid out afresh at 84, the size at which its bigger inn leaves every work room: tools/police/world.mjs keep76b, growth)      // (84 to 88, iq-m5-086: room round its shrine and its own buildings, and every work kept)
+export const PLACE_SIZE = {fenwick: 86, town: 130, ashby: 93, gullhaven: 86, hrimgard: 148, coldwater: 85, saltmere: 232};      // (iq-m5-115: Greywater, Ashby, Gullhaven and Hrimgard grown round their bigger gathering places, so every work they were offered still fits; iq-m5-143: Coldwater, Fenwick and Saltmere a little more round their bigger shops, so every work and district building keeps to the core; Fenwick laid out afresh at 84, the size at which its bigger inn leaves every work room: tools/police/world.mjs keep76b, growth)      // (84 to 88, iq-m5-086: room round its shrine and its own buildings, and every work kept)
 const SIZE = {capital: 352, port: 228, mining: 212, hold: 140, stilt: 110, town: 122, village: 78, camp: 48, fair: 48};
 /* the great cities (the user, 30 Oct: "the capital or larger cities can be larger than you'd think ... being expansive is
    good and creates a sense of awe when visiting"): Highmoor a metropolis of quarters, each reading differently (the old
@@ -196,8 +196,11 @@ const SIT_IN = {inn: 'sat at a table in {b} with something hot', tavern: 'sat at
   courthall: 'sat on the benches of {b}', guild: 'sat talking shop in {b}', manor: 'sat with the household at {b}', barracks: 'sat with the watch in {b}', library: 'sat reading in {b}',
   spa: 'sat in the warmth of {b}', bathhouse: 'sat in the steam of {b}', lodge: 'sat by the fire in {b}', prizebooth: 'sat watching the bouts at {b}'};
 const EAT = new Set(['inn', 'tavern', 'longhouse', 'meadhall', 'parlour', 'taleroom']);
-const VILLAGE_SVC = {inn: [17, 13], smithy: [10, 9], shrine: [6, 6], stables: [9, 7], apothecary: [8, 8], tradepost: [10, 9], parlour: [9, 8], barn: [8, 6],
+const VILLAGE_SVC = {inn: [17, 13], smithy: [10, 8], shrine: [6, 6], stables: [9, 7], apothecary: [8, 8], tradepost: [10, 9], parlour: [9, 8], barn: [8, 6],
   watchhut: [5, 5], coltbarn: [7, 6], wisphouse: [5, 5], bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [9, 7]};
+/* a village's shop sized for its own ground (iq-m5-143: the World Builder's call): Millbrook's smithy a little smaller
+   than a village smithy elsewhere, so its market hall keeps its plot and no household is moved off the map */
+export const SHOP_FIT = {millbrook: {smithy: [9, 8]}};
 export const SVC_SIZE = Object.fromEntries(Object.entries(SVC).map(([k, v]) => [k, [v[0], v[1]]])), VILLAGE_SIZE = VILLAGE_SVC;      // (the policing: tools/police/peek115.mjs)
 const fpOf = footOf;          // a 3D thing's footprint, turned with its variant (src/world/catalogue.js)
 /* a weighted pick by a hash (h), for the cosmetic dressing: [[id, weight]...] */
@@ -223,6 +226,14 @@ export function* buildCitySteps(placeId, works){
       for (let k = objs.length - 1; k >= 0; k--){ const o = objs[k]; if (x < o.x || x >= o.x + o.w || y < o.y || y >= o.y + o.h) continue; for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++){ const j = at(xx, yy); used[j] = 0; block[j] = 0; } objs.splice(k, 1); }
       used[i] = 0; block[i] = 0; } };
   const wall = (x, y, k) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.VOID; sky[i] = 0; if (k != null) wk[i] = k; };
+  /* (iq-m5-143) nothing grows through a deck, nor a reed up out of the water just in front of one, whatever was laid after
+     it (a yard's work deck, a new work's deck): the placer's soil rule (PLG.soil), applied again over what stands */
+  const fenSweep = () => { const plankAt = j => j >= 0 && tiles[j] === T.FLOOR && fk[j] === FK.plank;
+    for (let k = props.length - 1; k >= 0; k--){ const q = props[k], e = entry(q.type); if (!e || e.g !== 'nature') continue; const x = Math.floor(q.x), y = Math.floor(q.y), i = at(x, y); if (i < 0) continue;
+      let bad = plankAt(i) && sky[i]; if (!bad && tiles[i] === T.WATER && /reed/.test(q.type)) for (let dy = 0; dy <= 2 && !bad; dy++) for (let dx = 0; dx <= 2; dx++){ if (!dx && !dy || dx > x) continue; if (plankAt(i - dy*W - dx)){ bad = true; break; } }
+      if (bad){ props.splice(k, 1); used[i] = 0; } }
+    for (let k = objs.length - 1; k >= 0; k--){ const o = objs[k], e = entry(o.type); if (!e || e.g !== 'nature') continue; let on = false; for (let y = o.y; y < o.y + o.h && !on; y++) for (let x = o.x; x < o.x + o.w; x++){ const i = at(x, y); if (plankAt(i) && sky[i]){ on = true; break; } }
+      if (on){ objs.splice(k, 1); for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ const i = at(x, y); if (i >= 0){ used[i] = 0; block[i] = 0; } } } } };
   /* everything stands through the World Builder engine's placer (src/world/place.js), by its catalogue: what blocks,
      what gives light, the footprint of a 3D thing turned with its variant. Nothing skips the checks: where a thing must
      stand by something (a brazier at a gate, the notice board on the green), it takes the nearest free cell (near) */
@@ -343,7 +354,7 @@ export function* buildCitySteps(placeId, works){
      sensible edge (growTown); only what the core truly has no room for goes out to the new quarter */
   let growth = null;
   if (works && works.length){ const razed = [], squares = () => [market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2]].concat(metro ? metro.squares.map(q => [q.rect.x + q.rect.w/2, q.rect.y + q.rect.h/2]) : []);
-    const mkApi = () => ({P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork: noWorkOf(), ground, deco, razed, yards: yardsAll, deck: kind === 'stilt' ? R => { for (let y = R.y - 1; y < R.y + R.h + 1; y++) for (let x = R.x - 1; x < R.x + R.w + 1; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.WATER){ water(x, y); open(x, y, FK.plank, true); } } } : null,      // (iq-m5-143: a work in a town on stilts stands on a deck laid over the water)
+    const mkApi = () => ({P, W, H, at, tiles, sky, street, fk, used, block, props, objs, bld, decals, market, gate: gateAt || [W/2, H - 3], PL, FK, noWork: noWorkOf(), ground, deco, razed, yards: yardsAll, deck: kind === 'stilt' ? R => { for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.WATER){ water(x, y); open(x, y, FK.plank, true); } } fenSweep(); } : null,      /* (nothing grows through the new deck or pokes up before it) */      // (iq-m5-143: a work in a town on stilts stands on a deck laid over the water)
       openPlace: (svc, R, name) => openPlace(svc, R, name),
       core: coreOf(kind, squares(), [x0, y0, x1, y1]),
       building: (x, y, w, h, svc, o) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 0; } const b = building(x, y, w, h, svc, o);
@@ -1267,7 +1278,7 @@ export function* buildCitySteps(placeId, works){
        stand (the second batch, iq-m5-047), so their boats go down to real water */
     { let bw = null, bd = 1e9; const c0 = kind === 'port' && near.harbour ? near.harbour : SQC; for (let i = 0; i < W*H; i++) if (tiles[i] === T.WATER){ const dd = Math.hypot(i % W - c0[0], ((i / W) | 0) - c0[1]); if (dd < bd){ bd = dd; bw = [i % W, (i / W) | 0]; } } near.wet = bw || near.water; }
     for (const s of queue){ yield 'service'; const rj = BUILDINGS[s] ? sigR : r;
-      if (BUILDINGS[s]) for (const k of ['tavern', 'inn']){ const tb = bld.find(q => q.svc === k); if (tb) near[k] = [tb.x + tb.w/2, tb.y + tb.h/2]; }      /* the tale room behind the tavern, the parlour by the inn */ const sp = SVC[s] || [6, 6, {r: [1, 2, 3, 3, 3]}], vs = village && VILLAGE_SVC[s], f = vs ? vs[0] : sp[0], d = vs ? vs[1] : sp[1], want = QNEAR[s] ? Object.assign({}, sp[2], {near: QNEAR[s][0], k: QNEAR[s][1]}) : sp[2];
+      if (BUILDINGS[s]) for (const k of ['tavern', 'inn']){ const tb = bld.find(q => q.svc === k); if (tb) near[k] = [tb.x + tb.w/2, tb.y + tb.h/2]; }      /* the tale room behind the tavern, the parlour by the inn */ const sp = SVC[s] || [6, 6, {r: [1, 2, 3, 3, 3]}], vs = village && ((SHOP_FIT[P.id] || {})[s] || VILLAGE_SVC[s]), f = vs ? vs[0] : sp[0], d = vs ? vs[1] : sp[1], want = QNEAR[s] ? Object.assign({}, sp[2], {near: QNEAR[s][0], k: QNEAR[s][1]}) : sp[2];
       let best = null, dry = null; const wetS = /^(shipwrights|boathouse|lifeboathouse)$/.test(s);
       /* how far each cell is from water (counted once, from every water cell out): the boat-builders and boathouses
          take a plot within 12 cells of it when there is one */
@@ -1524,6 +1535,7 @@ export function* buildCitySteps(placeId, works){
     // the landing at Reedmarsh; the jetty at a fishing village
     if (stilt && has('docks')){ const ly = y1 + 1; for (let y = ly; y < ly + 4; y++) for (let x = sx - 4; x < sx + MW + 4; x++) open(x, y, FK.plank, true);
       openRoom('docks', sx - 4, ly, MW + 8, 4, 'The landing'); for (let k = 0; k < 3; k++) putOn('f_boat', sx - 6 + k*5, ly + 5); obj('cargo', sx - 3, ly + 1, 2); obj('cargo', sx + MW + 2, ly + 2, 1); }
+    if (stilt) fenSweep();      // (after the landing's boards: nothing growing through them)
     if (stilt && has('fishmarket')){ const nm = nameFor('fishmarket'); rooms[nm.id] = {id: nm.id, name: 'Fish stalls', x: market.x, y: market.y + market.h - 2, w: market.w, h: 2, service: 'fishmarket'};
       bld.push({svc: 'fishmarket', id: nm.id, name: 'Fish stalls', x: market.x, y: market.y + market.h - 2, w: market.w, h: 2, ix: market.x, iy: market.y + market.h - 2, iw: market.w, ih: 2, open: true}); }
     if (village){ if (has('board')){ const g = green || {x: sx + MW, y: wy + MW}, b0 = nearPut('noticeboard', g.x + 1, g.y + 1, 0, null, 2) || nearPut('f_lectern', g.x + 1, g.y + 1, 0, null, 2), bx = b0 ? Math.floor(b0.x) : g.x + 1, by = b0 ? Math.floor(b0.y) : g.y + 1;
@@ -2712,6 +2724,7 @@ export class CityMap {
   burnSet(){ if (this._burn) return this._burn; const L = this.L, sq = L.square, P = this.P;
     const reach = {capital: 26, port: 22, mining: 18, hold: 14, town: 17, stilt: 12, village: 11}[L.kind] || 12, bld = new Set(), objs = new Set();
     for (const b of this.closed) if (!b.chapter && scorchedAt(P.id, b.x, b.y, b.w, b.h, sq, reach)) bld.add(b);      // (the guild's own chapter house is kept: its steward and the Company's friends put the fire out)
+    if (bld.size < 2){ const d0 = b => Math.hypot(b.x + b.w/2 - sq[0], b.y + b.h/2 - sq[1]); for (const b of this.closed.filter(q => !q.chapter && !bld.has(q) && d0(q) < reach).sort((p, q) => d0(p) - d0(q)).slice(0, 2 - bld.size)) bld.add(b); }      // (iq-m5-143: a raid always reads as one: at least two buildings burn near the square, whatever the lots fall to)
     for (const o of L.objs) if ((entry(o.type) || {}).cond && !o.in && scorchedAt(P.id, o.x, o.y, o.w, o.h, sq, reach*1.15)) objs.add(o);
     return (this._burn = {bld, objs}); }
   pan(sx, sy){ if (!this.cam) return; this.stage.follow = false; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2, d = this.L.d;

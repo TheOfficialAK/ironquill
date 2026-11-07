@@ -53,7 +53,7 @@ export async function events(){
     if (e.at === 'town' && !P.start) out.push(F('warn', 'happen', `Town event "${e.id}" has no hours of the day: it starts at midnight.`, at));
     for (const k of HP.piecesFor(key)){ if (!TS.STAGED.includes(k)) out.push(F('error', 'happen', `Event "${key}" is played as "${k}", which is not a set piece.`, at));
       else if (!(TS.SCRIPTED[k] || []).includes(e.id)) out.push(F('error', 'happen', `Event "${key}" is played as a ${k}, but the ${k} has no staging of its own for it.`, 'src/view/townstage.js')); } }
-  for (const key of Object.keys(HP.PIECES)) if (!key.startsWith('sig:') && !E.EVENTS.some(e => e.at + ':' + e.id === key)) out.push(F('warn', 'happen', `A set piece for "${key}", which is not an event.`, 'src/sim/happen.js'));
+  for (const key of Object.keys(HP.PIECES)) if (!key.startsWith('sig:') && !key.startsWith('gather:') && !E.EVENTS.some(e => e.at + ':' + e.id === key)) out.push(F('warn', 'happen', `A set piece for "${key}", which is not an event.`, 'src/sim/happen.js'));
   return out; }
 
 export async function arcs(){

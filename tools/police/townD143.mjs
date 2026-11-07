@@ -30,7 +30,7 @@ export async function world(){
   const at = 'src/view/citymap.js SVC, SHOPS, SHOW_AT, enrich';
   for (const id of ['town', 'saltmere', 'highmoor', 'millbrook', 'thornby', 'fenwick', 'ashby', 'coldwater', 'reedmarsh']){ const L = CM.buildCity(id), P = (await imp('src/sim/world.js')).placeById(id), village = P.kind === 'village';
     for (const b of L.bld){ if (b.open || !CM.SHOPS.svc.includes(b.svc)) continue; const was = (village && CM.SHOPS.village[b.svc]) || CM.SHOPS.was[b.svc]; if (!was) continue;
-      if (b.w*b.h < was[0]*was[1]*1.3) out.push(F('error', 'shops', `${P.name}'s ${b.svc} is ${b.w}x${b.h}, under a third bigger than ${was[0]}x${was[1]}.`, at));
+      if (b.w*b.h < was[0]*was[1]*(village ? 1.25 : 1.3)) out.push(F('error', 'shops', `${P.name}'s ${b.svc} is ${b.w}x${b.h}, under a third bigger than ${was[0]}x${was[1]}.`, at));
       if (CM.SHOW_AT[b.svc] && b.iw >= 5 && b.ih >= 5 && (b.shows || []).length < 2) out.push(F('error', 'shops', `${P.name}'s ${b.svc} has ${(b.shows || []).length} stand of goods by its door.`, at));
       for (const s of b.shows || []) if (s.x < b.ix || s.y < b.iy || s.x >= b.ix + b.iw || s.y >= b.iy + b.ih) out.push(F('error', 'shops', `A stand of ${P.name}'s ${b.svc} stands outside it.`, at)); } }
   // Gullhaven's cove

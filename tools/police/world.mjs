@@ -78,7 +78,7 @@ function check(S, C, out, seen){
     if (!e){ say('error', `"${o.type}" is placed but the catalogue does not know it.`); continue; }
     const [w, h] = C.footOf(o.type, o.v); if (o.w !== w || o.h !== h) say('error', `${o.type} (variant ${o.v}) at ${o.x},${o.y} takes ${o.w}x${o.h} cells, but turned it is ${w}x${h}.`);
     for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ if (x < 0 || y < 0 || x >= W || y >= H){ say('error', `${o.type} at ${o.x},${o.y} hangs off the map.`); continue; }
-      const i = at(x, y); if (!groundOk(i, e.water)) say('error', `${o.type} at ${o.x},${o.y} stands on ${d.tiles[i] === 2 ? 'water' : 'a wall'}.`);
+      const i = at(x, y); if (!groundOk(i, e.water) && !(e.wet && d.tiles[i] === 2)) say('error', `${o.type} at ${o.x},${o.y} stands on ${d.tiles[i] === 2 ? 'water' : 'a wall'}.`);      // (a wet thing, a boat afloat or drawn up, a trap sunk or stacked, stands in the water or on the shore, as the sprites do: iq-m5-143)
       const other = take(i, o.type); if (other && !(e.b === 'walk')) say('error', `${o.type} at ${o.x},${o.y} overlaps ${other}.`); }
     things += o.w*o.h; }
   // the sprite things
