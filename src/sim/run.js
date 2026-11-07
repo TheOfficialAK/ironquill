@@ -2858,7 +2858,7 @@ export function newScene(o){
   const seed = o.seed >>> 0, S = o.spec || sceneSpec(o.id) || {beats: {any: []}}, d = buildArea(o.areaSeed != null ? o.areaSeed >>> 0 : seed, o.map || S.map || 'road', o.land); d.vobjs = sceneDress(o.id, d);      // (what the scene brings for the eye: a toll's chain, a wedding's arch; view only, iq-m5-116)
   const bk = o.branch != null && S.beats[o.branch] ? o.branch : S.beats[o.luck > 0 ? 'ok' : 'bad'] ? (o.luck > 0 ? 'ok' : 'bad') : 'any';
   const beats = closeBeats(S, bk, (o.branch != null && S.beats[o.branch]) || S.beats[o.luck > 0 ? 'ok' : 'bad'] || S.beats.any || []);      // every scene ends properly (iq-m5-064): its closing beats
-  const run = {seed, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, downed: new Set(), endT: 0, yields: S.yields || 0},
+  const run = {seed, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, downed: new Set(), endT: 0, yields: S.yields || 0},
     grade: o.grade || 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the road',
     r: rng(hashSeed(seed, 'scene')), br: rng(hashSeed(seed, 'scenetalk')), heroes: [], foes: [], npcs: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: o.potions != null ? o.potions : 2, pot_mp: 0, bandage: 4, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},
@@ -3095,7 +3095,7 @@ export function sceneStep(run){
     run.shots = run.shots.filter(s => !s.done);
     skillFx(run);
   }
-  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (sceneWalk(run, sceneSpot(run, 'end')) || S.leaveT > 16){ S.endT = 1; } }
+  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (sceneWalk(run, sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : 'end')) || S.leaveT > 16){ S.endT = 1; } }      // a Company that will not or cannot pass (a toll it will not pay, or the toll men's beating) turns back the way it came (iq-m5-136, the user's point 12)
   for (const f of run.foes) if (f.fleeing && f.alive && S.phase !== 'fight') sceneFoe(run, f);
   run.foes = run.foes.filter(f => f.alive || !f.fled);
   npcStep(run);

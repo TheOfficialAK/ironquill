@@ -11,6 +11,7 @@
    wrapped the way a typesetter would and never cut short; the title and every word below the iOS top fade; the
    frame rate capped at 30 a second; reduce motion (the system setting) shows one still frame and only redraws when the
    bar moves. Cosmetic: nothing here reads the random streams or changes the guild. */
+import { topFade } from './topfade.js';      // the gentle fade at the top (iq-m5-136)
 import { MAKERS, BUILDERS, SCENE_KINDS, SW, SH } from './startscenes.js';
 import { TITLE, titleImage, canvasOf, R } from './startkit.js';
 import { text, textWidth, wrap } from '../gfx/font.js';
@@ -160,6 +161,7 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   text(ug, 'A GUILD THAT RUNS ITSELF', W/2, tagY, (sc && sc.tag) || DIM, 'center');
   if (!S.bare) card(ug, L.card, W, ready, p);      // (bare: the launch screen's picture, tools/launchshots.cjs: the card's words differ by save)
   ctx.drawImage(ug.canvas, 0, 0, ug.canvas.width*dev.us, ug.canvas.height*dev.us);
+  topFade(ctx, dev.W, dev.us);      // the scene eased in under iOS's black status bar, never cut hard against it (the user's point 14, iq-m5-136)
   if (S.exit >= 0){ ctx.fillStyle = `rgba(7,6,10,${Math.min(1, S.exit/START_TUNE.fadeOut).toFixed(3)})`; ctx.fillRect(0, 0, dev.W, dev.H); }
   S.cost = S.cost == null ? performance.now() - c0 : S.cost*.8 + (performance.now() - c0)*.2;
   if (!S.shown){ S.shown = now; START.marks.first = START.marks.first || performance.now(); }
