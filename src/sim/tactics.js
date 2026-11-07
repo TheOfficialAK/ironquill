@@ -42,6 +42,7 @@ export const TAC = {
   flank: 1.7,                // how far round the tank's flank a pack goes
   doorHold: 9,               // seconds the holder keeps a passage before he presses on (no stand-off without end)
   use: {focus: true, hold: true, taunt: true, foes: true, ranged: true, brute: true, pack: true},      // the dials, each part of the plan on or off (for the measuring tools; all on in play)
+  scene: .6,                 // a road fight is a quick, confused skirmish: the foes there aim by role at this share of their sharpness (build 3 brings road fights and raids to the full plan)
   allyHp: .3                 // a teamed party worn below this share of its strength drops out of the foes' reckoning
 };
 /* the foes' plan by role: a hero's softness to a foe archer or caster (healers first, the armoured last) */
@@ -54,7 +55,7 @@ export const FAM_STYLE = {undead: 'press', barrow: 'press', drowned: 'press', tr
   beast: 'pack', sylvan: 'pack', gloom: 'pack', lurker: 'pack', cultist: 'ranks', crone: 'ranks', demon: 'ranks', fey: 'swarm', fungal: 'swarm', wraith: 'swarm', brood: 'swarm'};
 /* how sharp the foes are by grade (4A): I and II by role only and softly, III and IV sharper (packs flank, ranks guard
    their casters), V and up at full sharpness; people (raiders, a rival's brawlers, the road's bandits) think as people */
-export const sharpOf = (run, f) => { const g = run.grade || 1, s = g <= 2 ? .55 : g <= 4 ? .8 : 1; return f && (f.stranger || f.meetOf != null || (f.kind && f.kind.startsWith('r_'))) ? Math.max(s, .8) : s; };
+export const sharpOf = (run, f) => { const g = run.grade || 1, s = (g <= 2 ? .55 : g <= 4 ? .8 : 1)*(run.scene ? TAC.scene : 1); return f && (f.stranger || f.meetOf != null || (f.kind && f.kind.startsWith('r_'))) ? Math.max(s, .8) : s; };
 export const styleOf = f => (f.m && FAM_STYLE[f.m.fam]) || (f.stranger || (f.kind && f.kind.startsWith('r_')) ? 'ranks' : 'press');
 
 const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -139,7 +140,9 @@ export function planTarget(run, h, list, role){
   if (cur && cur.hp < cur.maxHp*TAC.low && !falling(cur)) return cur;
   // already on one of the first two of the order, in reach: stay on it (no turning about every half second)
   if (cur && !falling(cur) && P.order.slice(0, 2).includes(cur.id) && D(h, cur) <= ((CLASSES[h.cls] || {}).range || 1.2) + .4) return cur;
-  const melee = role === 'tank' || role === 'bruiser' || role === 'skirmisher' || role === 'healer', reach = ((CLASSES[h.cls] || {}).range || 1.2) + .3;
+  const melee = role === 'tank' || role === 'bruiser' || role === 'skirmisher' || role === 'healer';
+  if (melee && run.scene) return null;      // a road fight: the blades fight what is in front of them, the bows and spells take the call (build 3 brings the rest)
+  const reach = ((CLASSES[h.cls] || {}).range || 1.2) + .3;
   // a blade already in a foe stays in it unless the called foe is as close (no walking off a foe mid-swing)
   if (melee && cur && !falling(cur) && D(h, cur) <= reach){ const foc = byid.get(P.focus); if (!foc || D(h, foc) > reach) return cur; }
   const blowOf = o => { const c = CLASSES[o.cls] || {}; return c.dmg ? (c.dmg[0] + c.dmg[1])/2*(o.mult || 1) : 0; };
@@ -152,7 +155,7 @@ export function planTarget(run, h, list, role){
 }
 /* the tank's line (build 1): the foe coming at the hold point, else the focus when it is near, else null (his old pick) */
 export function holdTarget(run, h, list){
-  const P = run.tac && run.tac.plan; if (!P || !P.hold || P.jobs[h.id] !== 'hold' || !TAC.use.hold) return null;
+  const P = run.tac && run.tac.plan; if (!P || !P.hold || P.jobs[h.id] !== 'hold' || !TAC.use.hold || run.scene) return null;      // (on the open road there is no line to hold: build 3)
   const on = list.filter(f => !ranged(run, f) && f.kind !== 'cage' && f.alive && f.target === h && D(f, h) < 1.7).sort((a, b) => D(a, h) - D(b, h) || byId(a, b))[0]; if (on) return on;      // a foe already at him: he fights it where he stands
   const hp = {x: P.hold[0], y: P.hold[1]}, mel = list.filter(f => !ranged(run, f) && f.kind !== 'cage' && D(f, hp) < TAC.holdNear).sort((a, b) => D(a, hp) - D(b, hp) || byId(a, b));
   if (mel.length) return mel[0];
