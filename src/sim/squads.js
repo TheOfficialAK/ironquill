@@ -44,7 +44,8 @@ const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day
 /* who may serve in a squad: party-duty heroes outside the Company and not standing in with it */
 function eligible(g){
   const C = fixCompany(g);
-  return Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && h.duty === 'party' && !postBound(h)).map(([n]) => n);
+  const lent = new Set(((g.realm && g.realm.loans) || []).map(L => L.name));      // (away, lent to another guild: sim/loans.js)
+  return Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && h.duty === 'party' && !postBound(h) && !lent.has(n)).map(([n]) => n);
 }
 /* heroes out with the Company as stand-ins: still in their squad, but not free to go with it */
 const withCompany = g => new Set([...((g.realm.trip && g.realm.trip.party) || []), ...((g.realm.trip && g.realm.trip.carry) || []),

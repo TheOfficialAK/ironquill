@@ -1816,7 +1816,7 @@ export class Hud {
       T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { this.watchScene = true; this.modal = null; }}); return 18; }
     { const BE = this.guild && this.guild.realm && beyondNow(this.guild, this.beyondSeen || (this.beyondSeen = new Set()));      // what happened beyond the dungeon (sim/beyond.js, iq-m5-067)
       if (BE && this.onWatchBeyond){ const txt = `${(BE.sub || 'Beyond the dungeon').toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
-        g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#1e2a26'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = BE.won ? '#7ac87a' : '#d86a4a'; g.fillRect(x + 1, ry, 3, 14);
+        g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#1e2a26'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = ((this.guild.realm.loans || []).some(L => L.beyond === BE.id && L.phase === 'job')) ? '#e8b04a' : BE.won ? '#7ac87a' : '#d86a4a'; g.fillRect(x + 1, ry, 3, 14);      // (a lent hero still at it: no colour of the outcome yet, iq-m5-144)
         T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { if (!this.onWatchBeyond(BE)) this.beyondSeen.add(BE.id); }}); return 18; } }
     const E = this.guild && this.guild.realm && gathering(this.guild); if (!E) return this.companyChip(g, W, ry);
     const txt = E.kind === 'ball' ? `${HOUSES[E.host].name.replace('House ', '').toUpperCase()} GUILD BALL IN GREYWATER  ·  WATCH` : 'HARVEST FAIR IN GREYWATER  ·  WATCH', tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;

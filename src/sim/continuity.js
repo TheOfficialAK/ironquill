@@ -45,6 +45,7 @@ import { isCamp, campStands, chapterAt, theCamp } from './camps.js';
 import { ledgerFaults } from './ledger.js';
 import { chapterOpen } from './chapter.js';
 import { rejoinPt } from './rejoin.js';
+import { loanAt } from './loans.js';
 import { packFaults, companyAway } from './pack.js';
 import { members as householdOf, beds as householdBeds, errandsOut } from './household.js';
 import { pickWait, readyFor } from './trip.js';
@@ -67,6 +68,8 @@ export function whereAll(g){
   }
   // a hero mending away from the Company, or on the road back to it (sim/rejoin.js): where they really are
   for (const q of (g.realm && g.realm.rejoin) || []) if (g.heroes[q.name]){ if (out[q.name] && out[q.name].with) out[q.name].dup = (out[q.name].dup || []).concat('a journey of their own'); else out[q.name] = {k: 'rejoin', at: q.to, pt: rejoinPt(g, q), with: null, phase: q.phase}; }
+  // a hero lent to another guild (sim/loans.js, iq-m5-144): on the road there or back, or at the dungeon with them
+  for (const q of (g.realm && g.realm.loans) || []) if (g.heroes[q.name]){ const A = loanAt(g, q); put(q.name, {k: 'loan', at: q.phase === 'back' ? 'hall' : q.site, pt: A.pt || [HALL.x, HALL.y], with: 'a loan to ' + q.guild, phase: q.phase}); }
   for (const q of (g.squads && g.squads.list) || []){ if (!q.trip) continue; const a = squadAt(g, q); if (!a) continue;
     const pt = squadPt(g, q), at = q.trip.dest || q.trip.site;      // a contract's site, or where a quest of its own takes it (iq-m5-071)
     for (const n of q.trip.party || q.members) put(n, {k: a.phase === 'delve' ? (q.trip.sq && q.trip.sq.kind !== 'lair' ? 'squad-work' : 'squad-dungeon') : 'squad-road', at, pt, with: 'squad ' + q.name}); }

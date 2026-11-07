@@ -11,7 +11,7 @@ import { earn, spend } from './ledger.js';
 import { dateWord } from './calendar.js';
 import { nightLegs, legAt, hourOfClock } from './travel.js';
 import { wallThread, wallEvents } from './wall.js';
-import { noteBeyond, snapParty } from './beyond.js';      // a hero lent to another guild, to watch (iq-m5-067)
+import { startLoan, LOAN_TUNE } from './loans.js';      // a hero lent to another guild goes there and back (iq-m5-144; watched through sim/beyond.js)
 import { arcById } from './arcs.js';
 import { feastsAhead } from './places.js';
 
@@ -195,10 +195,10 @@ export function answerRequest(g, yes, intoStash, makeChest){
   const R = g.realm, Q = R.request; if (!Q) return; R.request = null;
   const q = R.rivals.list.find(z => z.id === Q.from), say = t => R.feed.push({day: dayNo(g), text: t, col: Q.col});
   if (!yes){ if (q) touchRival(g, q, -(Q.kind === 'truce' ? 10 : 3), 'request', `The «G» turned down their ${({lend: 'request for a hero', trade: 'offer of a chest', tip: 'tip', truce: 'truce'})[Q.kind]}.`); say(`The guild turned down ${Q.name}.`); return; }
-  if (Q.kind === 'lend'){ const free = Object.entries(g.heroes).filter(([, h]) => h.duty !== 'party' || true).map(([n]) => n).filter(n => !(R.trip && R.trip.party.includes(n)));
-    if (!free.length){ say(`No hero was free to lend ${Q.name}.`); return; } const n = free[free.length - 1]; g.heroes[n].injuredUntil = Math.max(g.heroes[n].injuredUntil || 0, g.clock + DAY); earn(g, Q.gold, 'other');
-    noteBeyond(g, {kind: 'lend', seed: (Q.gold | 0) + (q ? q.id*977 : 0), party: snapParty(g, [n]).concat(q ? (q.heroes || []).filter(h => h.name).slice(0, 3).map(h => ({name: h.name, cls: h.cls || 'knight', lv: h.lv || (g.heroes[n].lv || 1)})) : []), lv: g.heroes[n].lv || 1, grade: 2, won: true, rival: Q.name, sub: `${n} with ${Q.name}`, line: `${n} spent a day fighting beside ${Q.name}.`});
-    if (q) touchRival(g, q, 15, 'request', `${n} of the «G» spent a day with them.`); say(`${n} spends a day with ${Q.name}: +${Q.gold} gold, and a favour owed.`); }
+  if (Q.kind === 'lend'){      // the hero really goes: by the roads, a day's work, home; paid at the end (iq-m5-144, sim/loans.js)
+    const L = startLoan(g, {kind: 'rival', from: Q.from, guild: Q.name, col: Q.col, site: Q.site, gold: Q.gold});
+    if (!L){ say(`No hero was free to lend ${Q.name}.`); return; }
+    if (q) touchRival(g, q, LOAN_TUNE.favour.asked, 'request', `The «G» said yes to their request for a hero.`); }
   else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } spend(g, Q.gold, 'purchases'); const it = makeChest(Q); intoStash(it); if (q) touchRival(g, q, 5, 'request', 'The «G» bought a chest from them.'); say(`Bought ${Q.name}'s chest: ${it.name}.`); }
   else if (Q.kind === 'tip'){ const s = siteById(Q.site), st = R.sites[s.id]; if (st){ st.grown = Math.max(st.grown || 0, 1); } if (q) touchRival(g, q, 8, 'request', 'The «G» took their tip.'); say(`${Q.name}'s tip: ${s.name} is richer than it looks.`); }
   else if (Q.kind === 'truce'){ if (q) touchRival(g, q, Math.max(0, 25 - (q.stand || 0)), 'request', 'A truce with the «G».'); say(`A truce with ${Q.name}.`); }

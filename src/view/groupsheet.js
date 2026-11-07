@@ -7,6 +7,8 @@
      fastest clear; where its party is now; its deeds; what has passed between it and the guild, and where that leaves
      its standing; the same ambush button.
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
+import { loanLine } from '../sim/loans.js';
+import { beyondList } from '../sim/beyond.js';
 import { CLASS_INFO } from '../sim/classes.js';
 import { nine } from '../gfx/draw.js';
 import { onDay } from '../sim/calendar.js';
@@ -78,6 +80,12 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       B.push(h.tb(g, 'Heroes outside the Company serve in squads on their own contracts and their own quests, a little under their level; they bring the guild a share of gold and renown. Call them home from the Company sheet\'s SQUADS tab.', x + 10, w - 20, FAINT, 2, 'squads')); } }
   else if (U.k === 'courier'){ const c = ((R.couriers || []).find ? R.couriers : []).find(z => z.id === U.id); title = 'THE GUILD\'S RIDER';
     B.push(h.tb(g, c ? courierLine(G, c) : 'Home again.', x + 10, w - 20, CREAM, 3, 'couriers')); }
+  else if (U.k === 'loan'){ const q = ((R.loans || []).find ? R.loans : []).find(z => z.id === U.id), hh = q && G.heroes[q.name]; title = 'A HERO LENT OUT';      // (sim/loans.js, iq-m5-144)
+    if (!q || !hh) B.push(h.tb(g, 'Home again at the hall.', x + 10, w - 20, FAINT));
+    else { B.push(h.tb(g, `${q.name} (${hh.cls}, level ${hh.lv || 1})`, x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, loanLine(G, q) + '.', x + 10, w - 20, CREAM, 3, 'loan'));
+      B.push(h.tb(g, `${q.guild} asked the guild for a hero for a day. The pay and the favour come when ${q.name} is home.`, x + 10, w - 20, DIM, 3, 'loan'));
+      const e = q.beyond && beyondList(G).find(z => z.id === q.beyond);
+      if (e && q.phase === 'job' && h.onWatchBeyond) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WATCH THEM WORK', null); h.hits[h.hits.length - 1].fn = () => { h.modal = null; h.onWatchBeyond(e); }; h.withTip('watchBeyond'); }}); } }
   else if (U.k === 'errand'){ const e = errandsOut(G).find(z => z.id === U.id); title = 'THE HOUSEHOLD';
     B.push(h.tb(g, e ? `${(HROLES[e.role] || {one: 'A helper'}).one} of the guild's household, ${whereWord(G, {id: e.who})}. Helpers never fight; every errand is a journey on the roads.` : 'Back in the Quarter.', x + 10, w - 20, CREAM, 3, 'household')); }
   else if (U.k === 'company'){ const T0 = R.trip, names = ((T0 && T0.party) || []).filter(n => G.heroes[n]); title = 'THE COMPANY';
