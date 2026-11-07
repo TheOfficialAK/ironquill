@@ -97,6 +97,12 @@ set('clamp', {aff: ['bothy'], foot: [2, 2], light: {k: 'hearth', z: 16, sched: '
 // round 6 (31 Oct): a town's bridge, built a cell at a time down each side of its deck (view/citymap.js bridges); the
 // new districts' things outside: the bellfoundry's bell in its frame, the tannery's hides on their racks
 M('wall', 'bridgewall'); set('bridgewall', {aff: ['bridge', 'river']});
+// the waterside (iq-m5-143, the user's point 20): a fisher's net drying on its rack, wicker creels stacked, an open boathouse
+// over a slip with its boat, a fen punt; the pick of a shop's goods on show (point 8): a plinth, a stand, a glazed case
+M('street', 'netrack creels'); M('vehicle', 'punt'); M('building', 'boatshed'); M('furniture', 'plinth showstand showcase');
+set('netrack', {aff: ['docks', 'water', 'weirs'], foot: [2, 1]}); set('creels', {aff: ['docks', 'water', 'weirs'], wet: true}); set('punt', {aff: ['water', 'weirs', 'docks'], foot: [2, 1], wet: true});
+set('skiff', {wet: true}); set('eeltrap', {wet: true});      // (a boat afloat or drawn up, a trap or a creel sunk at the stilts or stacked on the shore)
+set('boatshed', {aff: ['docks', 'water'], foot: [3, 3], solo: true}); set('plinth', {aff: ['market', 'armoury', 'forge', 'arms', 'jeweller', 'tradepost']}); set('showstand', {aff: ['market', 'armoury', 'forge', 'arms', 'smithy']}); set('showcase', {aff: ['market', 'jeweller', 'tradepost', 'armoury']});
 // a road scene's crossings (iq-m5-146, the user, 7 Nov: "the bridge is just some plank"): a ferry's landing stage on its
 // piles (look 1: its rope post on the other side, so both posts stand upstream once the far one is turned), a washed-out
 // bridge's stub at each bank, and the ferry boat itself (drawn where the 'ferry' beat has it, view/crossart.js)
@@ -286,7 +292,8 @@ const FRONT = {
   landing: [1, 'free'], bridgestub: [1, 'free'], ferryboat: [1, 'free'],      // (iq-m5-146: set by the crossing, out over the water)
   bridgewall: [1, 'free'], bellframe: [0, 'lane'], hiderack: [0, 'free'], kiln: [0, 'free'],
   leanto: [0, 'centre'], litter: [0, 'free'], packmule: [1, 'free'], overhang: [0, 'centre'], delvemouth: [0, 'centre'],
-  stack: [0, 'free'], strongtower: [0, 'lane'], castpit: [0, 'free'], shipgoods: [0, 'lane'], ropebay: [0, 'free'], tanvat: [0, 'free'], firepit: [0, 'free'], anchor: [0, 'free']};
+  stack: [0, 'free'], strongtower: [0, 'lane'], castpit: [0, 'free'], shipgoods: [0, 'lane'], ropebay: [0, 'free'], tanvat: [0, 'free'], firepit: [0, 'free'], anchor: [0, 'free'],
+  netrack: [0, 'free'], creels: [0, 'free'], punt: [0, 'free'], boatshed: [0, 'free'], plinth: [0, 'free'], showstand: [0, 'wall'], showcase: [0, 'wall']};
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});
 
 /* ------------------------------------------------------------------ the reading side */

@@ -462,6 +462,37 @@ function water(I, wc, wr, X, Y, shallow){
   return WATER[Math.max(0, Math.min(4, Math.floor(t*5)))];
 }
 
+/* ------------------------------------------------------------------ decks and quays over water (iq-m5-143)
+   The user (7 Nov): "Gullhaven's jetty and Reedmarsh look poorly and unrealistically built". A boardwalk, a jetty or a
+   house's platform over the water stands on piles, its deck a hand above the water; a quay is a wall of dressed stone.
+   Painted into the water just below the edge it meets (the faces that look towards the eye: the deck up-left or
+   up-right of the water), so it costs nothing a frame: the deck's lit lip, the face of its edge board (in shade where it
+   looks away from the sun), a post every pace going down into the water with its ripple, and the deck's shadow on the
+   water under it. A quay's face is coursed stone with a weed line. Off with EDGES.on = false. */
+export const EDGES = {on: true, face: 3, piles: 9, shade: 10, quay: 5};
+const deckKind = m => m === M_PLANK ? 1 : m === M_STONE || m === M_FLAG || m === M_COBBLE || m === M_RING ? 2 : -1;
+const PILE = ramp(['#6a4c34', '#4e3624', '#3a281c', '#2a1d16']), QUAYS = ramp(['#9a968a', '#7e7a70', '#625f58', '#4a4844']), WEED = P('#3e5a3a');
+function deckFace(I, c, r, fu, fv, dW, dN, col){
+  // which edge is straight above this pixel (the deck up-left across the west edge, or up-right across the north edge)
+  const west = fu <= fv, kind = west ? dW : dN; if (kind < 0) return col;
+  const d = (west ? fu : fv)*16, t = west ? fv - fu : fu - fv, lit = west ? .66 : .86, along = west ? c*7 + r*131 + t : r*7 + c*131 + t, s = I.seed;
+  if (kind === 2){ const H = EDGES.quay;
+    if (d < 1) return scale(QUAYS[0], lit + .1);
+    if (d < H){ const row = Math.floor(d/2.5), bw = 1.1 + h2(row, Math.floor(along), s + 301)*.5, u = (along + row*.47)/bw, fr = u - Math.floor(u);
+      if (fr < .06 || (d % 2.5) < .5) return scale(QUAYS[3], lit); return scale(QUAYS[1 + Math.floor(h2(Math.floor(u), row, s + 302)*2)], lit); }
+    if (d < H + 1) return mix(scale(col, .7), WEED, .55);
+    if (d < H + EDGES.shade*.6) return scale(col, .72 + (d - H)/(EDGES.shade*.6)*.22);
+    return col; }
+  const T = PLANK[Math.floor(h2(Math.floor(along*.5), 7, s + 303)*3)];
+  if (d < 1) return scale(T[0], lit + .12);                                // the deck's lip, catching the light
+  if (d < EDGES.face) return scale(d < 2 ? T[1] : T[2], lit*.86);          // the edge board
+  const pp = along - Math.floor(along), post = pp < .14 || (h2(Math.floor(along), 9, s + 304) < .45 && Math.abs(pp - .55) < .07);
+  if (post && d < EDGES.piles){ const k = (d - EDGES.face)/(EDGES.piles - EDGES.face), sh = pp < .07 || (pp > .5 && pp < .55) ? 0 : 1;
+    if (d > EDGES.piles - 1.2) return mix(col, WATER[5], .4);             // the ripple round the post
+    return mix(scale(PILE[Math.min(3, sh + Math.floor(k*2))], lit + .1), col, k*.35); }
+  if (d < EDGES.shade) return scale(col, .62 + (d - EDGES.face)/(EDGES.shade - EDGES.face)*.34);      // the deck's shadow on the water
+  return col;
+}
 /* a scene's river banks (iq-m5-146, the user, 7 Nov: the river's banks were flat edges): the light comes from the upper
    left, so the bank on the water's west side shows its cut face to the eye: earth in the shade, roots and stones in it,
    darker down to a wet line where it meets the water, and the bank's shadow lying on the water beside it; the east bank's
@@ -516,6 +547,8 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
   // the stream: its banks follow its winding middle rather than the cells
   let nearStream = false; const St = I.stream;
   if (St && own !== M_PLANK && SOFT[own]){ streamAt(St, c + .5, r + .5, I.seed); nearStream = Math.abs(STRS) < St.hw + 2.2; if (nearStream){ edge = true; if (Ln && !nearRoad){ roadAt(Ln, c + .5, r + .5, I.seed); nearRoad = Math.abs(ROADS) < Ln.hw + 2.4; } } }
+  // a deck or a quay up against this water (iq-m5-143): its face shows, standing above the water on its piles
+  let deckW = -1, deckN = -1; if (EDGES.on && own === M_WATER && I.fk){ deckW = c > 0 ? deckKind(matOf(I, i - 1)) : -1; deckN = r > 0 ? deckKind(matOf(I, i - W)) : -1; }
   NEED.fill(0); corners(I, c, r, NEEDS[own]); if (I.cinder){ corners(I, c, r, STONE_F); corners(I, c, r, DIRT_F); } if (rag){ corners(I, c, r, STONE_F); corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); }
   if (edge || nearRoad){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
   for (let n = 0; n < TINA.length; n++){ const k = TINA[n], px = k & 31, py = k >> 5, x = bx + px, y = by + py; if (x < 0 || y < 0 || x >= w || y >= h) continue;
@@ -551,6 +584,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       case M_WATER: col = water(I, wc, wr, X, Y, false); break;
       case M_FORD: col = water(I, wc, wr, X, Y, true); break;
       default: col = 0; }
+    if ((deckW >= 0 || deckN >= 0) && m === M_WATER && col) col = deckFace(I, c, r, TU[k], TV[k], deckW, deckN, col);
     if (bank && col) col = bankAt(I, col, bank, bankS, bankE, wc, wr, X, Y);
     if (m === M_FORD && nearStream && Ln){ const t = (Math.abs(ROADS) - (ROADHW - .4))/.55; if (t > 0 && t + B4[(Y & 3)*4 + (X & 3)]*.9 > .45) col = water(I, wc, wr, X, Y, false); }      // the ford's shallows run off into the deep at its sides, never a hard edge
     if (I.cinder && m === M_PLANK && col && (!I.d.sky || I.d.sky[i])) col = mix(scale(col, .7), TAR, .28);      // the Cinder Reach's bridge decks, weathered dark and tarred (iq-m5-085)
