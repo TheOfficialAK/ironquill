@@ -2,7 +2,8 @@
 // (tools/realopts.mjs: a fresh bestiary, Steady, nothing remembered), and counts what the fighters do, the same counts the
 // proposal's audit took on 7 Nov, so every build of the battle AI is compared like for like with the one before.
 // Reads only: nothing in the game changes.
-//   node tools/tactics_measure.mjs [lineup] [--root=<checkout>] [--json=<out>]     one line-up (default founders)
+//   node tools/tactics_measure.mjs [lineup] [--root=<checkout>] [--json=<out>] [--off=a,b]   one line-up (default founders);
+//        --off switches parts of the plan off (sim/tactics.js TAC.use: focus, hold, taunt, foes, ranged, brute, pack)
 //   node tools/tactics_measure.mjs --sum a.json b.json ...                          the table, before against after
 // Line-ups (the audit's four): founders (paladin, ranger, mage, berserker; Grades II, IV, VI, three each), krwc (knight,
 // rogue, warlock, cleric; II, IV, VI, three each), krbc (knight, ranger, bard, cleric; III, V, VII, two each), krmc (knight,
@@ -18,9 +19,11 @@ if (argv.includes('--sum')){ sum(argv.filter(a => !a.startsWith('--'))); process
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ROOT = path.resolve(val('root', HERE)), U = p => pathToFileURL(path.join(ROOT, p)).href;
 const { newRun, step } = await import(U('src/sim/run.js'));
 const { realOpts, gradeSites } = await import(U('tools/realopts.mjs'));
+// --off=focus,taunt...: parts of the plan switched off (sim/tactics.js TAC.use), to see what each does
+if (val('off', null)){ const T = await import(U('src/sim/tactics.js')); for (const k of val('off').split(',')) T.TAC.use[k] = false; }
 const { isTank, isFront, isRanged, isHealer } = await import(U('src/sim/classes.js'));
 const name = argv.find(a => !a.startsWith('--')) || 'founders', L = LINEUPS[name];
-const PARTY = (L ? L[0] : name).split(','), grades = L ? L[1] : (process.env.GRADES || '2,4,6').split(',').map(Number), n = L ? L[2] : +(process.env.N || 2);
+const PARTY = (L ? L[0] : name).split(','), grades = process.env.GRADES ? process.env.GRADES.split(',').map(Number) : L ? L[1] : [2, 4, 6], n = process.env.N ? +process.env.N : L ? L[2] : 2;
 const NAMES = ['Brann', 'Wren', 'Odrin', 'Brynja', 'Ivo', 'Tam'];
 const A = {}, add = (k, v = 1) => { A[k] = (A[k] || 0) + v; };
 const melee = f => !(f.k && f.k.proj) && f.kind !== 'cage' && !String(f.kind || '').match(/archer|ranger|mage/);

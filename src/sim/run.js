@@ -27,7 +27,7 @@ import { siteById } from './realm.js';
 import { BODY, bodyR, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
-import { heroPlan, planTarget, holdTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC } from './tactics.js';      // the fight plan for both sides (iq-m5-153, the battle AI's build 1)
+import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC } from './tactics.js';      // the fight plan for both sides (iq-m5-153, the battle AI's build 1)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight } from './dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
@@ -1406,7 +1406,7 @@ function heroAct(run, h, foesNear){
     else if (c.role === 'ranged' || c.role === 'caster' || c.role === 'support') tgt = pt || list.slice().sort((a, b) => (a.hp - b.hp) + (dist(h, a) - dist(h, b))*20)[0];
     else if (c.role === 'bruiser'){ const bp = bruiserPick(run, h, list), onBack = bp && bp.target && bp.target.team === 0 && !isFront(bp.target) && dist(bp, bp.target) < 2.2;      // the berserker goes for a knot of foes, or whatever is on the back line
       tgt = onBack ? bp : pt || bp; }
-    else tgt = pt || list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];
+    else tgt = (c.role === 'skirmisher' && guardTarget(run, h, list)) || pt || list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];      // a rogue guarding the back line cuts off what reaches it
   }
   // held up by a foe in the way (bodies, iq-m5-065b): a melee hero fights the one in front of them
   if (!cage && !BACKLINE.has(c.role) && h.bkBy && h.bkBy.team === 1 && h.bkBy.alive && h.bkT > .5 && h.bkTick >= run.tick - 2 && pool.includes(h.bkBy)) tgt = h.bkBy;
@@ -1645,7 +1645,7 @@ function foeAct(run, f){
   if (f.m && monsterAct(run, f, k, heroes, tgt)) return;
   const fr = f.affixes && f.affixes.includes('frenzied') && f.hp < f.maxHp*.5, spd = k.speed*(fr ? 1.25 : 1);
   const dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
-  if (k.proj){ const nh = heroes.reduce((a, b) => dist(b, f) < dist(a, f) ? b : a, tgt); if (dist(nh, f) < 2.4){ moveToward(run, f, f.x - (nh.x - f.x), f.y - (nh.y - f.y), spd); return; } }      // (a hero at arm's length: back off from that one, whoever it aims at)
+  if (k.proj && dd < 2.4){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), spd); return; }
   const kr = k.proj ? k.range*WX(run).range : k.range;            // in fog, archers must come closer to see what they shoot
   if (dd > kr - .05 || !sees){
     if (!k.proj && !f.kit){ const fp = tacFlank(run, f, tgt, heroes); if (fp && passable(run.d, Math.floor(fp[0]), Math.floor(fp[1]), run.gateOpen) && !solidAt(run, fp[0], fp[1])){ moveToward(run, f, fp[0], fp[1], spd, {near: .5}); return; } }      // from Grade III a pack goes round the tank's flank (sim/tactics.js)
@@ -3117,7 +3117,7 @@ function sceneFoe(run, f){
   const T0 = f.taunt > 0 && f.target && f.target.team === 0 && !f.target.downed && H.includes(f.target) ? f.target : null;
   const tgt = T0 || (D ? null : foeTarget(run, f, H, {los: (a, b) => los(run.d, a.x, a.y, b.x, b.y)})) || H.slice().sort((a, b) => dist(a, f) - dist(b, f))[0]; f.target = tgt;      // by role (iq-m5-153)
   const dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
-  if (k.proj){ const nh = H.reduce((a, b) => dist(b, f) < dist(a, f) ? b : a, tgt); if (dist(nh, f) < 2.2){ moveToward(run, f, f.x - (nh.x - f.x), f.y - (nh.y - f.y), k.speed); return; } }
+  if (k.proj && dd < 2.2){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), k.speed); return; }
   if (dd > (k.range || 1.1) - .05 || !sees){ moveToward(run, f, tgt.x, tgt.y, (k.speed || 1.6)*(D ? 1.35 : 1), {near: (k.range || 1.1)*.8}); return; }
   f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1;
   if (f.cd <= 0){ f.cd = (k.rate || 1.3)*(.9 + run.r()*.25); const dmg = roll(run, k.dmg)*(f.scale || 1);

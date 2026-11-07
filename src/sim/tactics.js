@@ -33,17 +33,19 @@ export const TAC = {
   callGap: 7, foeCallGap: 13,      // seconds between the leader's calls, and the foes'
   hold: 2.6,                 // paces in front of the back line the tank holds
   holdNear: 4,               // a foe this close to the hold point is the tank's to meet; further off, he goes for the focus
+  keep: 1.4,                 // how much worse a new foe must be before the called one is let go
   low: .3,                   // a foe under this share of its health is being finished: whoever is on it stays on it
   reach: {Bold: .06, Steady: .1, Careful: .16},      // how much distance from the party counts against a foe in the kill order
   casters: 1.5,              // "Casters first": what the edict weighs the healers, casters, summoners and archers up by
-  soft: 1.55,                // how many paces of distance a foe archer gives up for a soft target, at full sharpness
+  soft: 1.1,                 // how many paces of distance a foe archer gives up for a soft target, at full sharpness
   screen: .3,                // a soft target behind the tank's body keeps this share of its pull
   flank: 1.7,                // how far round the tank's flank a pack goes
   doorHold: 9,               // seconds the holder keeps a passage before he presses on (no stand-off without end)
+  use: {focus: true, hold: true, taunt: true, foes: true, ranged: true, brute: true, pack: true},      // the dials, each part of the plan on or off (for the measuring tools; all on in play)
   allyHp: .3                 // a teamed party worn below this share of its strength drops out of the foes' reckoning
 };
 /* the foes' plan by role: a hero's softness to a foe archer or caster (healers first, the armoured last) */
-export const SOFT = {cleric: 3, mage: 2.4, warlock: 2.2, bard: 1.8, ranger: 1.6, rogue: 1, paladin: .35, berserker: .3, knight: 0};
+export const SOFT = {cleric: 2.4, mage: 2.1, warlock: 1.9, bard: 1.5, ranger: 1.3, rogue: .8, paladin: .3, berserker: .25, knight: 0};
 /* the heroes' plan: what each kind of foe is worth bringing down first, beyond the harm it deals */
 export const ROLE_W = {healer: 2.3, summoner: 1.9, caster: 1.7, archer: 1.35, skirmisher: 1.05, brute: 1, minion: .65, boss: 1.15, lieutenant: 1.25};
 /* each family in its own character (4A): press straight on, hold the ground, hunt as a pack, keep ranks round their
@@ -102,6 +104,8 @@ export function heroPlan(run, heroes, near){
   const B = heroes.filter(backOf), from = L || heroes[0];
   const sc = new Map(pool.map(f => [f.id, threat(run, f, pool, from, E, q, T0)]));
   const order = pool.slice().sort((a, b) => sc.get(b.id) - sc.get(a.id) || byId(a, b)).map(f => f.id);
+  // the focus held: a called foe still standing stays called unless another is clearly worse to leave (TAC.keep)
+  if (old && old.focus !== order[0] && sc.has(old.focus) && sc.get(order[0]) < sc.get(old.focus)*TAC.keep){ order.splice(order.indexOf(old.focus), 1); order.unshift(old.focus); }
   // the line to hold: a little in front of the back line, towards the melee foes
   const mel = pool.filter(f => !ranged(run, f)), fc = (mel.length ? mel : pool), cx = fc.reduce((a, f) => a + f.x, 0)/fc.length, cy = fc.reduce((a, f) => a + f.y, 0)/fc.length;
   let hold = null, door = false; if (B.length){ const bx = B.reduce((a, h) => a + h.x, 0)/B.length, by = B.reduce((a, h) => a + h.y, 0)/B.length, l = Math.hypot(cx - bx, cy - by) || 1, s = Math.min(1, TAC.hold/l); hold = [bx + (cx - bx)*s, by + (cy - by)*s]; }
@@ -116,7 +120,7 @@ export function heroPlan(run, heroes, near){
   // jobs: the tank holds (else the first at the front), a second at the front guards the flank, the rest strike, shoot or heal
   const jobs = {}, holder = heroes.filter(isTank).sort(byId)[0] || heroes.filter(isFront).sort(byId)[0] || heroes.filter(h => !backOf(h)).sort(byId)[0];
   for (const h of heroes.slice().sort(byId)){ const role = (CLASSES[h.cls] || {}).role;
-    jobs[h.id] = h === holder ? 'hold' : role === 'healer' ? 'heal' : isFront(h) && !jobs.guard ? (jobs.guard = h.id, 'guard') : backOf(h) ? 'shoot' : 'strike'; }
+    jobs[h.id] = h === holder ? 'hold' : role === 'healer' ? 'heal' : !backOf(h) && !jobs.guard ? (jobs.guard = h.id, 'guard') : backOf(h) ? 'shoot' : 'strike'; }
   delete jobs.guard;
   const P = {tick: run.tick, leader: L ? L.id : null, lname: L ? L.name : null, q, order, focus: order[0], jobs, hold, door: !!door, n: pool.length, allies: alliesOf(run).map(s => s.id)};
   R.plan = P; R.mark = P.focus;
@@ -127,12 +131,14 @@ export function heroPlan(run, heroes, near){
    boss's servants first, a bulwark held off): the focus, or the next in the kill order; a foe already falling to blows
    in flight, or about to fall to another hero's next blow, is left to them */
 export function planTarget(run, h, list, role){
-  const P = run.tac && run.tac.plan; if (!P || !list.length) return null;
+  const P = run.tac && run.tac.plan; if (!P || !list.length || !TAC.use.focus) return null;
   const live = list.filter(f => f.alive), inc = incoming(run), avail = new Set(live.map(f => f.id)), byid = new Map(live.map(f => [f.id, f]));      // (a foe felled earlier this tick is still in the tick's list: never ordered onto)
   const falling = f => (inc.get(f.id) || 0) >= f.hp;
   // a foe nearly dead that this hero is already on: finish it
   const cur = h.target && h.target.alive && avail.has(h.target.id) ? h.target : null;
   if (cur && cur.hp < cur.maxHp*TAC.low && !falling(cur)) return cur;
+  // already on one of the first two of the order, in reach: stay on it (no turning about every half second)
+  if (cur && !falling(cur) && P.order.slice(0, 2).includes(cur.id) && D(h, cur) <= ((CLASSES[h.cls] || {}).range || 1.2) + .4) return cur;
   const melee = role === 'tank' || role === 'bruiser' || role === 'skirmisher' || role === 'healer';
   const blowOf = o => { const c = CLASSES[o.cls] || {}; return c.dmg ? (c.dmg[0] + c.dmg[1])/2*(o.mult || 1) : 0; };
   const claimed = f => run.heroes.some(o => o !== h && o.alive && !o.downed && o.target === f && o.cd <= .6 && D(o, f) <= ((CLASSES[o.cls] || {}).range || 1.2) + .2 && blowOf(o) >= f.hp);
@@ -144,16 +150,21 @@ export function planTarget(run, h, list, role){
 }
 /* the tank's line (build 1): the foe coming at the hold point, else the focus when it is near, else null (his old pick) */
 export function holdTarget(run, h, list){
-  const P = run.tac && run.tac.plan; if (!P || !P.hold || P.jobs[h.id] !== 'hold') return null;
+  const P = run.tac && run.tac.plan; if (!P || !P.hold || P.jobs[h.id] !== 'hold' || !TAC.use.hold) return null;
   const hp = {x: P.hold[0], y: P.hold[1]}, mel = list.filter(f => !ranged(run, f) && f.kind !== 'cage' && D(f, hp) < TAC.holdNear).sort((a, b) => D(a, hp) - D(b, hp) || byId(a, b));
   if (mel.length) return mel[0];
   if (P.door) return 'wait';      // holding the passage: the foes come to him
   const foc = list.find(f => f.id === P.focus); return foc && D(h, foc) < 4.5 ? foc : null;
 }
+/* the guard (the second at the front, a berserker or a rogue): a melee foe at someone of the back line, close by, first */
+export function guardTarget(run, h, list){
+  const P = run.tac && run.tac.plan; if (!P || P.jobs[h.id] !== 'guard' || !TAC.use.hold) return null;
+  return list.filter(f => f.alive && !ranged(run, f) && f.kind !== 'cage' && f.target && f.target.team === 0 && backOf(f.target) && D(f, f.target) < 2.4 && D(h, f) < 5).sort((a, b) => D(h, a) - D(h, b) || byId(a, b))[0] || null;
+}
 /* the tank's taunt is kept for when it matters (build 1): a foe close by that has turned on someone else, or the
    opening of a crowded fight; a green leader with no plan spends it as soon as it is ready, as before */
 export function tauntNow(run, h, foesNear){
-  const P = run.tac && run.tac.plan; if (!P || (h.acumen || .6) < .55) return true;
+  const P = run.tac && run.tac.plan; if (!P || (h.acumen || .6) < .55 || !TAC.use.taunt) return true;
   const close = foesNear.filter(f => f.kind !== 'cage' && f.alive && D(h, f) < 4);
   if (close.filter(f => f.target && f.target !== h && f.target.team === 0).length >= 1) return true;
   return close.length >= 3 && run.t - (run.fightT0 || 0) < 4;
@@ -196,10 +207,10 @@ function audit(k, run, a, b, c){ const A = globalThis.__IQ_TAC; if (!A) return;
 /* a foe's pick among the heroes (and a teamed party's fighters) it can reach, by role, grade and family. `cands` are the
    heroes standing (already narrowed by what hides from it); returns null to keep the old pick (nearest) */
 export function foeTarget(run, f, cands, o){
-  if (!cands.length || f.kit || f.boss || f.lt || f.rank === 'champion') return null;      // masters, lieutenants, champions and guardians keep their scripts (build 3)
+  if (!cands.length || !TAC.use.foes || f.kit || f.boss || f.lt || f.rank === 'champion') return null;      // masters, lieutenants, champions and guardians keep their scripts (build 3)
   const k = kf(run, f), r = foeRole(run, f), sh = sharpOf(run, f), st = styleOf(f), los = o && o.los;
   const tank = cands.filter(isTank).sort(byId)[0] || null;
-  if (k.proj){
+  if (k.proj && TAC.use.ranged){
     // archers and casters: the softest they can see, the tank's body in the line of the shot weighing against it
     const rng = (k.range || 5)*((o && o.rangeK) || 1) + 2, n0 = cands.reduce((a, b) => D(b, f) < D(a, f) || (D(b, f) === D(a, f) && byId(b, a) < 0) ? b : a);
     const pick = cands.map(h => { const d = D(f, h); if (d > rng && h !== n0) return null; if (los && !los(f, h)) return {h, s: d + 6};
@@ -207,15 +218,16 @@ export function foeTarget(run, f, cands, o){
       return {h, s: d - soft - (h.maxHp - h.hp)*.004}; }).filter(Boolean).sort((a, b) => a.s - b.s || byId(a.h, b.h));
     const got = pick.length ? pick[0].h : null; if (got) audit('foe', run, 'ranged', got === tank ? 'tank' : isFront(got) || got.cls === 'rogue' ? 'front' : 'back'); return got; }
   const near = cands.slice().sort((a, b) => D(a, f) - D(b, f) || byId(a, b)), n0 = near[0], d0 = D(n0, f);
-  if (r === 'brute' || r === 'lieutenant'){
+  if (k.proj) return null;
+  if ((r === 'brute' || r === 'lieutenant') && TAC.use.brute){
     // brutes hold the front: the nearest at the front when not much further than the nearest of all
     const ranks = st === 'ranks' && (run.grade || 1) >= 3 ? guardCaster(run, f, cands) : null; if (ranks) return ranks;
     const fr = near.find(h => isFront(h)), got = fr && D(fr, f) < d0 + 1.8 ? fr : n0; audit('foe', run, 'brute', isFront(got) ? 'front' : 'back'); return got; }
-  if (r === 'skirmisher' || r === 'minion'){
-    if (st === 'press' || st === 'hold') return null;      // the undead and the constructs press on at whatever is nearest
+  if ((r === 'skirmisher' || r === 'minion') && TAC.use.pack){
+    if (st === 'press' || st === 'hold' || (run.grade || 1) <= 2) return null;      // the undead and the constructs press on at whatever is nearest; at Grades I and II a pack goes for whoever is not the tank (by role only, 4A)
     const back = near.filter(h => !isTank(h)); if (!back.length) return null;
     // a pack or a swarm hunts the soft: the softest within a few paces of the nearest, sharper by grade
-    const sc = h => D(h, f) - (SOFT[h.cls] || 0)*.8*sh, got = back.slice().sort((a, b) => sc(a) - sc(b) || byId(a, b))[0]; audit('foe', run, 'pack', backOf(got) ? 'back' : 'front'); return got; }
+    const sc = h => D(h, f) - (SOFT[h.cls] || 0)*.5*sh, got = back.slice().sort((a, b) => sc(a) - sc(b) || byId(a, b))[0]; audit('foe', run, 'pack', backOf(got) ? 'back' : 'front'); return got; }
   return null;
 }
 function screened(f, h, tank){ const dx = h.x - f.x, dy = h.y - f.y, l = Math.hypot(dx, dy); if (l < 1.2) return false;
