@@ -18,7 +18,6 @@ import { META, atlas } from '../gfx/draw.js';
 import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
-import { paceOf } from '../sim/bases.js';
 import { PROP, squatY, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
@@ -348,7 +347,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     if (L.fam === 'swarm'){ const j = Math.floor((now*8 + s.ph) % 4); P = {la: [j % 2, j < 2 ? -1 : 0], lb: [-(j % 2), j < 2 ? 0 : -1]}; pk = 'sw' + j; }
   } else {
     const style = o.style || styleFor(e, L), cstyle = o.castStyle || castFor(e, L);
-    const tempo = e.gear && e.team !== 1 ? blowTempo(e.gear) : 1;      // a blow's timing by its weapon's base: a dirk flickers, a war axe falls slow and heavy (iq-m5-151, sim/bases.js)
+    const tempo = e.bt && e.bt.pace && e.team !== 1 ? blowTempo(e.bt.pace) : 1;      // a blow's timing by its weapon's base: a dirk flickers, a war axe falls slow and heavy (iq-m5-151, sim/bases.js)
     const ak = (now - s.atk)/((ATTACKS[s.bashNow ? 'bash' : style] || ATTACKS.slash).dur*(s.bashNow ? 1 : tempo)), ck = (now - s.cast)/((ATTACKS[cstyle] || ATTACKS.cast).dur*Math.max(1, (s.castDur || .5)/.6));
     const work = WORK_POSE[o.work || A.work] || (e.bound ? 'kneel' : null);
     if (e.leapZ > 0){ P = Object.assign({}, CYCLES[s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'][0]); pk = s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'; if (pk === 'tuck') P.air = 1; }
@@ -407,8 +406,8 @@ function holdOf(L, P, flip, ox, oy, sc){
   return {far, near, tip, mid: tip ? [(tip[0] + near[0])/2, (tip[1] + near[1])/2] : near};
 }
 const mulPose = (W, k) => { const P = {}; for (const n in W){ P[n] = Array.isArray(W[n]) ? W[n].map(v => v*k) : n === 'pull' ? Math.round(W[n]*k) : W[n]; } return P; };
-/* a blow's tempo by the weapon hand's pace: quick bases a little quicker to watch, slow ones heavier (never past the swing itself) */
-const blowTempo = gear => { const p = paceOf(gear); return p < 1 ? .55 + .45*p : 1 + .6*(p - 1); };
+/* a blow's tempo by the weapon hand's pace (the unit's own, sim/bases.js via h.bt): quick bases a little quicker to watch, slow ones heavier */
+const blowTempo = p => p < 1 ? .55 + .45*p : 1 + .6*(p - 1);
 /* a unit's attack and cast styles, kept on it while its look is the same (cosmetic) */
 function styleFor(e, L){
   if (e.gear || e.cls && L.fam === 'hero') return heroStyle(e.cls, e.gear);
