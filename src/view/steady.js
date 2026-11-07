@@ -29,6 +29,14 @@ export function posOf(e, x, y){
   return [s.dx, s.dy];
 }
 
+/* leaning in to use a piece of furniture (iq-m5-155, src/world/uses.js): once at their work, a user is drawn eased a
+   little towards the piece (its lean, a few tenths of a tile), so the hands meet it: on the anvil, in the basin, on the
+   windlass; back on their own spot as they turn to go. Drawn only: where they stand (and every check on it) is unchanged */
+export function leanOf(e, now){
+  const J = e.task || (e.job && !(e.path && e.path.length) ? e.job : null), L = (J && J.lean) || e.useLean || null, walking = e.path && e.path.length || e.glide || e.seated;
+  const s = st(e), dt = s.lt == null ? 0 : Math.max(0, Math.min(.1, now - s.lt)); s.lt = now; if (!s.lean) s.lean = [0, 0];
+  const tx = L && !walking ? L[0] : 0, ty = L && !walking ? L[1] : 0, k = Math.min(1, dt*5);
+  s.lean[0] += (tx - s.lean[0])*k; s.lean[1] += (ty - s.lean[1])*k; return s.lean; }
 /* whether e is drawn walking (true) or standing (false): by its speed over the last tenth of a second, starting to walk
    past STEADY.go tiles a second and stopping under STEADY.stop; a walker with a path of its own (e.path) or stepping
    aside (e._shuf, view/crowd.js) walks; one seated, gliding onto a seat or held at its work stands. raw: the old test

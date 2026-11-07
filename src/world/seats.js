@@ -29,7 +29,9 @@ export const SEATS = {
   f_stool: {spots: [[.5, .5]], face: 'any', h: 6, what: 'a stool'},
   f_sauna_bench: {spots: [[.5, .5]], face: 'front', h: 8, what: 'a sauna bench'},
   f_log: {spots: [[.5, .5]], face: 'any', h: 6, what: 'a fallen log'},
-  f_stump: {spots: [[.5, .5]], face: 'any', h: 7, what: 'a stump'}};
+  f_stump: {spots: [[.5, .5]], face: 'any', h: 7, what: 'a stump'},
+  // a seat of state (iq-m5-155: every piece of furniture used): the lord's throne in a castle or a court, the great hall's high seat
+  f_throne: {spots: [[.5, .5]], face: 'any', h: 8, what: 'a throne'}};
 /* what a sitter turns to when the seat has no front of its own: the nearest of these within reach */
 export const FOCUS = /^(f_table|f_desk|f_maptable|longtable|f_hearth|f_stove|campfire|f_cookfire|firepit|fountain|fountain_small|fountain_grand|well|f_altar|cookpot|loom|spinwheel)$/;
 export const SEAT_TUNE = {fwd: .1, focusR: 2.6};
@@ -74,12 +76,12 @@ export function seatsOf(d, objs, o){
   for (const t of objs || []) if (SEATS[t.type]) for (const s of spotsOf(t, true)) add(s);
   for (const p of d.props || []) if (SEATS[p.type] && !p.r3) for (const s of spotsOf(p, false)) add(s);
   // a seat with no front of its own turns to what is near it (a table, the hearth, a fire, a fountain), else to the eye
-  const foci = []; for (const p of d.props || []) if (FOCUS.test(p.type)) foci.push([Math.floor(p.x) + .5, Math.floor(p.y) + .5]);
-  for (const t of objs || []) if (FOCUS.test(t.type)) foci.push([t.x + t.w/2, t.y + t.h/2]);
+  const foci = []; for (const p of d.props || []) if (FOCUS.test(p.type)) foci.push([Math.floor(p.x) + .5, Math.floor(p.y) + .5, p.type]);
+  for (const t of objs || []) if (FOCUS.test(t.type)) foci.push([t.x + t.w/2, t.y + t.h/2, t.type]);
   if (o.foci) for (const f of o.foci) foci.push(f);
   for (const s of out){ if (s.dir != null) continue; let best = null, bd = SEAT_TUNE.focusR;
-    for (const [fx, fy] of foci){ const dd = Math.hypot(fx - s.x, fy - s.y); if (dd > .3 && dd < bd){ bd = dd; best = [fx, fy]; } }
-    s.focus = best; if (best){ const dx = best[0] - s.x, dy = best[1] - s.y; s.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2); } else s.dir = ((s.cell[0]*7 + s.cell[1]*13) >>> 0) % 2; }
+    for (const [fx, fy, ft] of foci){ const dd = Math.hypot(fx - s.x, fy - s.y); if (dd > .3 && dd < bd){ bd = dd; best = [fx, fy, ft]; } }
+    s.focus = best; s.focusType = best && best[2] || null; if (best){ const dx = best[0] - s.x, dy = best[1] - s.y; s.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2); } else s.dir = ((s.cell[0]*7 + s.cell[1]*13) >>> 0) % 2; }
   // where the sitter is drawn: a little forward of the seat's middle, towards its front (the knees over the edge)
   for (const s of out){ const [dx, dy] = DIRS[s.dir]; s.sx = s.x + dx*SEAT_TUNE.fwd; s.sy = s.y + dy*SEAT_TUNE.fwd;
     s.dk = (backOf(s.dir) && !s.out ? s.key - .03 : s.key + .03) - (s.sx + s.sy); s.fc = fcOf(s.dir); s.back = backOf(s.dir); }

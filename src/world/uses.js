@@ -1,0 +1,199 @@
+/* Furniture people use (iq-m5-155, the user, 7 Nov: "every furniture should be designed to be interacted with and have
+   drawn with people using it"). One registry beside the seats' (src/world/seats.js), read by every view that walks
+   people (the towns, view/perform.js and view/citymap.js; the Guild Quarter, view/hallmap.js; the forward camp,
+   view/campmap.js) and by the policing (tools/police/furn155.mjs): for each piece of furniture and each worked thing in
+   the World Builder's catalogue, how a person uses it (the rig's pose), from which side, where their hands meet it (in
+   people, src/world/rules.js BODY), and who does (the townsfolk's trades by their role, the Guild Quarter's staff and
+   household by their work, anyone on an errand, the heroes, sleepers, the party searching a dungeon). What only stands
+   to be looked at is in EXEMPT with the reason.
+
+   A user stands on a free cell beside the piece on its working side, turned to it, and leans in (USE_TUNE.lean: drawn a
+   little towards it, view/world.js, so the hands meet it); a seat's sitter is the seats' (SEATS); a bed's sleeper lies in
+   it (view/world.js sleeper). Nothing here is random and nothing reaches the sim. No DOM. */
+import { CATALOGUE, footOf, frontOf, DIRS } from './catalogue.js';
+import { SEATS } from './seats.js';
+
+/* how far a user is drawn towards the piece once at it (tiles): their hands on it, their feet still on their own cell */
+export const USE_TUNE = {lean: .3, reach: 1.6, folkR: 14, folk: .16, hallUse: .45, rot: [10, 22]};
+
+/* the poses' reach: where the hands are, in people (a 25 px person: knee .12, seat .24, waist .36, chest .48, shoulder .6,
+   eye .8), so a pose is only used at a piece whose working height it meets */
+export const REACH = {pry: [.2, .55], stir: [.05, .5], wipe: [.25, .5], wash: [.05, .45], tap: [.15, .55], grind: [.25, .55], crank: [.2, .6], pump: [.2, .55], chop: [0, .4],
+  scatter: [0, .3], rummage: [0, .4], read: [.3, .7], browse: [.25, .65], point: [.25, .7], hold: [.25, .75], mend: [.3, .7], leanon: [.3, .55], sort: [.35, .95], hang: [.4, 1],
+  lift: [.3, 1], pray: [.2, .55], bow: [0, .4], brush: [.3, .7], warm: [.05, .6], weavesit: [.25, .5], spinsit: [.15, .5], strike: [.3, .8], shoot: [.2, 1], look: [0, 1.2], kneel: [0, .3]};
+
+/* a use: pose, side ('front': its working face, else any free side the eye can see first; 'any'), h where the hands meet
+   it (people), by: the townsfolk's roles who use it at their work (a pattern), folk: anyone on an errand out of doors,
+   hall: the Guild Quarter's people who use it (staff and household by their work, 'hero' the heroes at home), camp: the
+   forward camp's, what: in words (the audit and the policing) */
+const U = (pose, h, what, o) => Object.assign({pose, side: 'any', h, what}, o || {});
+const SMITH = 'smith|armourer|fitter|farrier|forgemaster|founder|striker', SHOP = 'trader|stallholder|seller|merchant|tinker|factor|jeweller|gem|apothecary|herb|tailor|seamstress|baker|moneychanger|clerk|chandler';
+export const USES = {
+  // the smith's
+  ianvil: U('pry', .4, 'hammered on by the smith, a blade held on it', {by: SMITH, hall: ['smith', 'apprentice', 'heroSmith']}), anvil: U('pry', .4, 'hammered on by the smith', {by: SMITH, hall: ['smith', 'apprentice'], camp: ['smith']}),
+  iforge: U('pump', .4, 'its bellows worked, its coals stoked', {by: 'bellows|striker|apprentice|smith|forgemaster', hall: ['smith', 'apprentice']}),
+  quench: U('stir', .35, 'hot iron plunged in it with the tongs', {by: SMITH + '|apprentice', hall: ['smith', 'apprentice']}), f_quench: U('stir', .35, 'hot iron plunged in it with the tongs', {by: SMITH + '|apprentice', hall: ['smith', 'apprentice']}),
+  grindstone: U('grind', .45, 'a blade held to the wheel, the treadle worked', {by: SMITH + '|apprentice|cutler|soldier|watch', hall: ['smith', 'apprentice', 'hero'], camp: ['smith'], folk: true}),
+  f_rack: U('sort', .55, 'tools hung up and taken down', {by: SMITH + '|apprentice|ostler|groom|shipwright|trader|factor', hall: ['smith', 'apprentice', 'groom']}),
+  f_orepile: U('rummage', .2, 'ore shovelled', {search: true}), f_beam: U('pry', .4, 'a beam dressed with the adze', {by: 'shipwright|trader|carpenter'}),
+  // food and drink
+  f_hearth: U('stir', .3, 'the fire made up, a pot stirred', {side: 'front', by: 'cook|pot-boy|innkeeper|chambermaid|widow|noble|steward|footman|watch', hall: ['cook', 'novice', 'hero']}),
+  f_stove: U('stir', .4, 'its fire fed, its stones watered', {side: 'front', by: 'bath|masseu|spa|cook', hall: ['spa', 'cook']}),
+  oven: U('stir', .35, 'loaves slid in and out on the peel', {side: 'front', by: 'baker|trader'}),
+  cookpot: U('stir', .3, 'stirred, tasted', {by: 'cook|pot-boy|innkeeper|chambermaid|keeper', hall: ['cook'], camp: ['keeper']}),
+  f_cookfire: U('stir', .2, 'the pot over it stirred', {by: 'cook|soldier|sailor|carter', camp: ['keeper'], folk: true}), campfire: U('warm', .2, 'hands warmed, the fire fed', {camp: ['keeper', 'smith', 'hero'], folk: true}),
+  firepit: U('warm', .2, 'hands warmed at it, a log put on', {by: 'cook|steward|trader|innkeeper', folk: true}),
+  brazier: U('warm', .45, 'hands warmed at it, coals stirred', {by: SMITH + '|watch|guard|apprentice', hall: ['smith', 'gate', 'hero'], folk: true}), f_brazier_stone: U('warm', .45, 'hands warmed at it', {by: 'watch|guard', hall: ['gate', 'hero']}),
+  f_kegs: U('tap', .35, 'a tankard filled at the tap', {by: 'barkeep|cellar|innkeeper|serving|trader|pot-boy|factor', hall: ['cook', 'porter']}),
+  f_barrels: U('rummage', .35, 'a lid lifted and a measure drawn', {by: 'barkeep|cellar|innkeeper|baker|trader|factor|smith|apprentice|cooper', hall: ['cook', 'porter'], folk: true}),
+  barrelstack: U('lift', .5, 'casks taken down and stacked', {by: 'cellar|cooper|docker|porter|trader|factor|baker|chandler|smith|apprentice', hall: ['porter', 'cook'], folk: true}),
+  counter: U('wipe', .38, 'wiped down, goods and coin laid on it', {side: 'front', by: 'barkeep|innkeeper|serving|cellar|' + SHOP, hall: ['cook'], folk: true}),
+  f_table: U('wipe', .38, 'wiped and laid, cleared after the meal', {by: 'serving|pot-boy|chambermaid|innkeeper|barkeep|cook|footman|guild|clerk|quartermaster|noble|watch', hall: ['cook', 'novice', 'clerk']}),
+  longtable: U('wipe', .38, 'laid for the meal and cleared', {by: 'farmer|priest|serving|steward', hall: ['cook', 'novice']}),
+  itable0: U('rummage', .38, 'searched in a dungeon', {search: true}), itable1: U('rummage', .38, 'searched in a dungeon', {search: true}),
+  dresser: U('sort', .7, 'plates and jugs taken down and put back', {side: 'front', by: 'innkeeper|chambermaid|serving|cook|pot-boy', hall: ['cook', 'novice']}),
+  breadrack: U('sort', .55, 'loaves set out and handed over', {by: 'baker|trader'}), f_sacks: U('rummage', .3, 'flour or grain scooped out', {by: 'baker|miller|ostler|groom|trader|factor|farmer|porter', hall: ['porter', 'cook', 'groom'], folk: true}),
+  sacks: U('rummage', .3, 'grain scooped, a sack tied off', {by: 'trader|stallholder|seller|miller|porter|factor', hall: ['porter'], folk: true}),
+  fishslab: U('wipe', .38, 'fish gutted and laid out on it', {by: 'fish|trader|seller|stallholder', folk: true}),
+  // shops, stalls and goods
+  stall: U('browse', .4, 'its goods set out by the stallholder', {side: 'front', by: SHOP + '|fruit|cloth', folk: true}), booth: U('browse', .4, 'its goods set out', {side: 'front', by: SHOP + '|fruit|cloth|fish', folk: true}),
+  marketcart: U('browse', .4, 'its goods set out on the tailboard', {by: SHOP + '|fruit|carter', folk: true}),
+  f_stall_r: U('browse', .4, 'its goods set out', {by: SHOP + '|fish|sailor', folk: true}), f_stall_g: U('browse', .4, 'its goods set out', {by: SHOP + '|fish', folk: true}), f_stall_b: U('browse', .4, 'its goods set out', {by: SHOP + '|fish|sailor', folk: true}), f_stall_y: U('browse', .4, 'its goods set out', {by: SHOP + '|fish', folk: true}),
+  baskets: U('rummage', .25, 'picked through', {by: SHOP + '|fruit|stallholder', folk: true}),
+  showstand: U('sort', .5, 'the piece on show set straight', {by: SHOP + '|' + SMITH}), plinth: U('sort', .55, 'the piece on show dusted', {by: SHOP + '|' + SMITH}), showcase: U('sort', .5, 'opened to show a piece', {side: 'front', by: SHOP + '|' + SMITH}),
+  istand: U('browse', .45, 'goods taken off it and shown', {by: SHOP, hall: ['porter', 'clerk']}),
+  icrate: U('rummage', .35, 'opened and unpacked', {by: SHOP + '|porter|docker|factor|smith', hall: ['porter'], folk: true}), crate: U('rummage', .35, 'opened and unpacked', {by: SHOP + '|porter|docker|factor|smith|apprentice', hall: ['porter', 'smith'], folk: true}),
+  cratestack: U('lift', .55, 'crates taken down and stacked', {by: SHOP + '|porter|docker|factor|smith|apprentice', folk: true}), cargo: U('lift', .5, 'loaded and unloaded', {by: 'docker|sailor|porter|customs|harbourmaster|carter|trader', folk: true}),
+  shipgoods: U('rummage', .35, 'ropes and stores sorted under the awning', {by: 'chandler|sailor|trader|docker', folk: true}),
+  ichest: U('rummage', .3, 'opened and gone through', {by: SHOP + '|guild|quartermaster|priest|acolyte|armourer|arms|noble|steward', hall: ['qm', 'clerk', 'porter']}),
+  gearchest: U('rummage', .3, 'opened, kit put in and taken out', {hall: ['qm', 'porter', 'hero', 'healer', 'nurse', 'smith']}),
+  strongbox: U('rummage', .3, 'unlocked and counted into', {by: 'moneychanger|counting|clerk|guild|quartermaster|baker|apothecary|trader|tailor|librarian|scholar', hall: ['qm', 'clerk']}),
+  f_gold: U('rummage', .25, 'coin counted out', {by: 'moneychanger|jeweller|gem|factor|counting', hall: ['qm'], search: true}),
+  // learning and business
+  f_desk: U('read', .4, 'written at, ledgers kept', {by: 'clerk|guild|quartermaster|librarian|scholar|copyist|moneychanger|counting|factor|apothecary|jeweller|gem|tailor|armourer', hall: ['scribe', 'clerk', 'qm', 'healer', 'maps', 'hero'], search: true}),
+  f_lectern: U('read', .55, 'the book on it read aloud', {by: 'priest|librarian|scholar|guildmaster|herald|copyist', hall: ['priest', 'scribe', 'hero'], search: true}),
+  f_bookcase_l: U('sort', .7, 'books taken down and put back', {by: 'librarian|scholar|copyist|clerk|guild|quartermaster|noble|steward|banker|moneychanger', hall: ['scribe', 'clerk', 'hero'], search: true}),
+  f_bookcase_r: U('sort', .7, 'books taken down and put back', {by: 'librarian|scholar|copyist|clerk|guild|quartermaster|trader|apothecary|jeweller|baker|moneychanger', hall: ['scribe', 'clerk', 'hero'], search: true}),
+  f_maptable: U('browse', .45, 'maps spread out and pored over', {by: 'guild|quartermaster|clerk', hall: ['maps', 'scout', 'hero']}), f_globe: U('point', .5, 'turned, a road traced with a finger', {by: 'guild|scholar|factor|castellan|noble|innkeeper|clerk', hall: ['scribe', 'maps', 'hero']}),
+  curio_cabinet: U('sort', .6, 'a curio taken out and turned in the light', {side: 'front', hall: ['scribe', 'hero']}),
+  noticeboard: U('read', .55, 'its notices read and pinned', {side: 'front', by: 'crier', folk: true}), heraldboard: U('look', .55, 'the champions\' names read at the crowning of the Lists', {hero: true}),
+  // faith
+  f_altar: U('pray', .4, 'knelt at in prayer', {side: 'front', by: 'priest|acolyte|sister|almoner|verger|hermit', hall: ['priest', 'hero'], search: true}),
+  f_candles: U('hold', .35, 'lit with a taper', {by: 'priest|acolyte|verger|sexton|sister|almoner|chambermaid', hall: ['priest', 'novice']}), candles: U('hold', .3, 'lit with a taper', {hall: ['priest', 'novice']}),
+  f_candelabra: U('hold', .65, 'its candles lit and trimmed', {by: 'priest|acolyte|verger|innkeeper|chambermaid|pot-boy|librarian|clerk|footman|apprentice|baker|apothecary|guild', hall: ['novice', 'priest', 'scribe']}),
+  f_spa_candles: U('kneel', .2, 'lit and set by the bath', {by: 'bath|masseu|spa', hall: ['spa']}),
+  shrine: U('pray', .4, 'knelt at, a candle left', {side: 'front', folk: true}), grave: U('bow', .2, 'stood at with head bowed, tended', {by: 'gravedigger|sexton|verger|widow', folk: true}),
+  // care
+  washstand: U('wash', .38, 'face and hands washed at its basin', {by: 'chambermaid|innkeeper|widow', hall: ['hero', 'nurse', 'healer', 'novice', 'aide']}),
+  f_basin: U('wash', .35, 'cloths wrung out in it', {hall: ['nurse', 'healer', 'aide']}), f_bandages: U('sort', .45, 'bandages rolled and taken', {hall: ['nurse', 'healer', 'aide']}),
+  f_apothecary: U('sort', .65, 'jars taken down, a draught mixed', {side: 'front', by: 'apothecary|herb', hall: ['healer', 'nurse', 'aide']}),
+  f_towels: U('sort', .45, 'warm towels folded and handed out', {by: 'bath|masseu|spa', hall: ['spa']}), f_tub: U('wash', .3, 'hot water poured in, the bather scrubbed', {by: 'bath|masseu|spa', hall: ['spa']}),
+  f_spa_bucket: U('wash', .2, 'water ladled out over the stones', {by: 'bath|masseu|spa', hall: ['spa']}), spapool: U('wash', .2, 'the water tried and stirred', {by: 'bath|masseu|spa'}),
+  f_bucket: U('wash', .2, 'filled, carried, a floor scrubbed', {by: 'ostler|groom|farrier|almoner|sister|smith|apprentice|chambermaid|washer', hall: ['novice', 'groom', 'aide'], folk: true}),
+  rainbarrel: U('wash', .4, 'a bucket dipped in it', {folk: true}), trough: U('wash', .3, 'filled for the horses, hands rinsed', {by: 'ostler|groom|farrier|carter', hall: ['groom', 'gardener'], folk: true}),
+  hotspring: U('wash', .15, 'hands and feet bathed in it', {folk: true}), fountain: U('wash', .35, 'a jug filled at its basin', {folk: true}), fountain_grand: U('wash', .35, 'a jug filled at its basin', {folk: true}),
+  f_fountain: U('wash', .35, 'a jug filled at its basin', {folk: true, hall: ['novice', 'gardener']}),
+  // water, wood and the yard
+  well: U('crank', .4, 'water wound up in its bucket', {folk: true, hall: ['novice', 'cook', 'gardener', 'groom']}), f_well: U('crank', .4, 'water wound up in its bucket', {folk: true, hall: ['novice', 'cook', 'gardener', 'groom']}),
+  pump: U('pump', .4, 'its handle worked for a bucket of water', {folk: true}),
+  woodstack: U('chop', .2, 'logs split on the block and stacked', {by: 'woodcutter|farmer|smith|apprentice|bellows|charcoal|cook|shipwright|pot-boy', hall: ['apprentice', 'porter', 'smith'], folk: true}),
+  firewood: U('chop', .2, 'kindling split, an armful taken in', {by: 'woodcutter|farmer|cook|pot-boy|widow', hall: ['novice', 'porter'], folk: true}),
+  f_woodpile: U('chop', .2, 'an armful taken for the fire', {by: 'woodcutter|farmer|cook|pot-boy|smith|apprentice|bellows|ostler|baker|widow', hall: ['novice', 'porter', 'apprentice'], folk: true}),
+  f_washline: U('hang', .7, 'washing hung out and taken in', {by: 'washer', folk: true}), washline: U('hang', .7, 'washing hung out and taken in', {by: 'washer', folk: true}),
+  haystack: U('lift', .5, 'hay forked down', {by: 'farmer|groom|ostler|shepherd|carter', hall: ['groom'], folk: true}), f_hay: U('lift', .45, 'hay forked into the rack', {by: 'groom|ostler|farrier|farmer', hall: ['groom']}),
+  hitchrail: U('leanon', .4, 'a horse tied, someone leaning on it', {by: 'ostler|groom|carter|farrier', hall: ['groom', 'courier', 'gate'], camp: ['messenger'], folk: true}),
+  coop: U('scatter', .1, 'the hens fed, eggs taken', {by: 'farmer|widow|child|urchin|cook', folk: true}), kennel: U('scatter', .1, 'the dog fed and its straw changed', {folk: true}),
+  dovecote: U('scatter', .1, 'grain scattered for the doves', {folk: true}), beehives: U('browse', .4, 'smoked and the honey taken', {by: 'beekeeper|farmer', hall: ['gardener'], folk: true}),
+  planter: U('rummage', .25, 'watered and weeded', {by: 'gardener|groundskeeper|widow|footman', hall: ['gardener', 'novice'], folk: true}), f_planter: U('rummage', .25, 'watered and weeded', {by: 'gardener|groundskeeper|acolyte|footman|bath|spa', hall: ['gardener', 'novice'], folk: true}),
+  pot: U('rummage', .25, 'watered, a dead leaf picked off', {by: 'footman|acolyte|guild|clerk|gardener|steward', hall: ['gardener', 'novice']}),
+  flowerbed: U('kneel', .1, 'weeded on hands and knees', {by: 'gardener|groundskeeper|widow', hall: ['gardener'], folk: true}), topiary: U('browse', .55, 'clipped into shape', {by: 'gardener|groundskeeper', folk: true}),
+  handcart: U('rummage', .4, 'loaded and unloaded', {by: 'porter|carter|ostler|trader|farmer|docker|baker', camp: ['keeper'], folk: true}), barrow: U('rummage', .3, 'loaded, its handles taken up', {by: 'farmer|woodcutter|gravedigger|sexton|porter|gardener', folk: true}),
+  f_cart: U('rummage', .4, 'loaded at its tail', {folk: true}), haywain: U('lift', .55, 'hay forked up onto it', {by: 'farmer|carter|groom', folk: true}), wagon: U('lift', .45, 'loaded at its tail', {by: 'carter|porter|trader', camp: ['keeper'], folk: true}), f_wagon: U('lift', .45, 'loaded at its tail', {camp: ['keeper'], folk: true}),
+  orecart: U('rummage', .4, 'ore shovelled in', {by: 'miner|smelter|carter|assayer', folk: true}), f_orecart: U('rummage', .4, 'ore shovelled in', {by: 'miner|smelter|carter|assayer', folk: true}),
+  chainwinch: U('crank', .4, 'wound to bring the cage up', {by: 'miner|mine captain|smelter|assayer', folk: true}), crane: U('crank', .4, 'wound to swing a load ashore', {by: 'docker|sailor|harbourmaster|customs', folk: true}),
+  bollard: U('leanon', .35, 'a mooring rope made fast', {by: 'docker|sailor|fisher|harbourmaster', folk: true}), f_bollard: U('leanon', .35, 'a mooring rope made fast', {by: 'docker|sailor|fisher|harbourmaster', folk: true}),
+  netrack: U('mend', .5, 'nets mended on it', {by: 'net-mender|fisher|fishwife|sailor', folk: true}), creels: U('rummage', .3, 'the catch sorted into them', {by: 'fisher|fishwife|net-mender', folk: true}),
+  eeltrap: U('rummage', .25, 'emptied and set again', {by: 'fisher|net-mender', folk: true}),
+  // the district yards and trades (iq-m5-049b)
+  hiderack: U('hang', .7, 'hides hung to dry and turned', {by: 'tanner', folk: true}), tanvat: U('stir', .35, 'hides stirred in the liquor', {by: 'tanner', folk: true}),
+  castpit: U('stir', .2, 'the mould watched as the bronze runs in', {by: 'founder|smelter|bellfounder'}), ropebay: U('mend', .5, 'yarn twisted into rope', {by: 'rope-maker', folk: true}),
+  // training
+  dummy: U('strike', .55, 'struck at in drill (the heroes, the arms masters)', {by: 'arms master|sergeant|fencing|pit fighter', hall: ['hero'], hero: true}), f_dummy: U('strike', .55, 'struck at in drill', {by: 'arms master|sergeant|fencing|pit fighter', hall: ['hero']}),
+  target: U('shoot', .55, 'shot at from the line (the heroes)', {hall: ['hero'], hero: true}), f_butt: U('shoot', .55, 'shot at from the line (the heroes)', {hall: ['hero'], hero: true}),
+  weaponrack: U('sort', .55, 'a blade taken down and put back', {by: 'arms master|sergeant|fencing|armourer|fitter|smith|watch|guard|knight|pit fighter', hall: ['hero', 'smith', 'qm']}),
+  armourstand: U('sort', .65, 'its harness buckled on and off', {by: 'armourer|fitter|journeyman|knight|footman|watch|castellan', hall: ['hero', 'smith', 'qm']}),
+  shieldrack: U('sort', .5, 'a shield taken down and hung back', {hall: ['hero', 'qm']}), tiltrail: U('strike', .5, 'fought along in the Lists\' bouts', {hero: true}),
+  ringrope: U('leanon', .4, 'leant on by the crowd, ducked under by the fighters', {hall: ['hero'], hero: true}), stand: U('look', .3, 'stood on by the crowd to watch', {folk: true, hero: true}),
+  gamepole: U('hang', .75, 'the day\'s game hung on it', {by: 'hunter|ranger', folk: true}),
+  // the tailor's
+  loom: U('weavesit', .35, 'sat at, the shuttle thrown', {side: 'front', by: 'weaver|tailor|seamstress|widow'}), spinwheel: U('spinsit', .3, 'sat at, the wheel turned and the yarn drawn', {by: 'weaver|tailor|seamstress|widow'}),
+  dressform: U('hold', .55, 'cloth pinned on it', {by: 'tailor|seamstress|armourer|fitter|journeyman'}), clothtable: U('wipe', .38, 'cloth measured and cut on it', {by: 'tailor|seamstress|cloth|trader'}),
+  // the lamps (the lamplighter's round, view/citymap.js nextLamp)
+  f_lamp: U('lift', .9, 'lit at dusk by the lamplighter\'s pole', {lighter: true, hall: ['novice']}), lamp: U('lift', .9, 'lit at dusk by the lamplighter\'s pole', {lighter: true, hall: ['novice']}), lamppost: U('lift', .95, 'lit at dusk by the lamplighter\'s pole', {lighter: true}),
+  // the stair (climbed: view/citymap.js goUp)
+  innstair: U('look', 1, 'climbed to the rooms upstairs and down again', {climb: true}),
+  // the dungeon's searched things (sim/run.js searches them; the party is drawn rummaging)
+  f_sarc: U('rummage', .35, 'searched in a dungeon', {search: true}), f_coffin: U('rummage', .25, 'searched in a dungeon', {search: true}), f_urn: U('browse', .3, 'searched in a dungeon; in the chapel and the trophy room its flowers changed', {search: true, hall: ['priest', 'novice']}),
+  f_urn_s: U('rummage', .25, 'searched in a dungeon', {search: true}), f_dead: U('rummage', .1, 'searched in a dungeon', {search: true}),
+  pz_stash: U('rummage', .3, 'opened when its puzzle is solved', {search: true}), pz_lever: U('lift', .5, 'pulled in its order (sim/puzzles.js)', {search: true}), pz_sluice: U('crank', .45, 'wound to let the water out (sim/puzzles.js)', {search: true}),
+  f_cache: U('rummage', .25, 'the thieves\' cache searched (sim/questrun.js)', {search: true})};
+/* beds: a sleeper lies in it (view/world.js sleeper; the hall's barracks, lodge and infirmary, a camp's bedrolls) */
+export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'lain in by the sick and the hurt', f_bedroll: 'slept in round the fire, or by the poor', bed: 'slept in (the 3D bunk)',
+  cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
+/* drawn things only to look at (nobody would use them; the reasons said) */
+export const EXEMPT = {
+  statue: 'a statue, looked at', statue_small: 'a statue, looked at', monument: 'a monument, looked at', column: 'a column holding up the roof', ipillar: 'a pillar holding up the roof', pillar: 'kept back (unused art)',
+  f_pillar_broken: 'a fallen pillar', f_banner_torn: 'a torn banner hanging', f_standard: 'a standard on its pole', bannerpole: 'a banner flying', f_cityflag: 'a flag flying', f_skulls: 'a dungeon\'s bones, never touched',
+  f_bones: 'a dungeon\'s bones, never touched', f_bonepile: 'an ossuary\'s heap, never touched', f_cage: 'an empty cage in a dungeon', f_shackles: 'shackles on a dungeon wall', f_web: 'a cobweb', f_rack_rust: 'a rusted rack in a dungeon',
+  f_stalag: 'rock grown up from a cave floor', f_rubble: 'loose stones', f_rubble_heap: 'fallen masonry', f_brokentable: 'a broken table in a ruin', f_crate_broken: 'a broken crate', f_sarc_broken: 'a broken tomb',
+  f_sarc_open: 'an opened tomb (after its search)', f_coffin_open: 'an opened coffin (after its search)', f_urn_broken: 'a broken urn (after its search)', f_urn_s_broken: 'a broken urn (after its search)', f_dead_looted: 'a searched body',
+  f_cache_open: 'an opened cache (after its search)', pz_stash_open: 'an opened strongbox (after its puzzle)', itomb: 'a tomb in a crypt (its lid sealed)', pedestal: 'a podium holding a relic or a key (shown, not handled)',
+  f_scaffold: 'a scaffold the builders stand on (the works\' builders hammer at the building)', scaffold: 'a works\' scaffold (the builders hammer at the building, view/citymap.js workers)', stonepile: 'a works\' stone pile (the builders carry from it)',
+  f_screen: 'a screen standing between the infirmary\'s beds', f_sign: 'a waymark read in passing', signpost: 'a waymark read in passing', milestone: 'a waymark read in passing', innsign: 'a sign hung over the door',
+  cross: 'a market cross people meet by', buttercross: 'a market cross people meet by', pillory: 'kept empty: no punishment on screen', gallows: 'kept empty: no hanging on screen',
+  bellframe: 'a bell shown in its frame', anchor: 'an anchor shown in the chandler\'s yard', slagheap: 'a heap of slag', pitprop: 'a timber holding up the gallery', tollchain: 'a road scene\'s chain (the toll men stand by it, sim/scene.js)',
+  weddingarch: 'a road scene\'s arch (the couple stand under it, sim/scene.js)', lychgate: 'a gate walked through', weir: 'a weir in the water (the eel men work the traps beside it)', landing: 'a landing stage walked on',
+  bridgestub: 'a bridge\'s stub', bridgewall: 'a bridge\'s parapet',
+  f_boat: 'a boat afloat (crewed by the scenes that sail it)', f_ship: 'a ship afloat', skiff: 'a boat drawn up (taken out by the regatta and the lifeboat, out of sight)', punt: 'a punt moored', hull: 'a hull on the stocks (the shipwrights work round it)',
+  ferryboat: 'the ferry (worked by the crossing\'s beats, view/crossart.js)', cartgo: 'drawn only as a moving cart', f_minehead: 'a mine\'s shaft head (a building)', f_fence_u: 'a fence', f_fence_v: 'a fence (the stables\' rail)',
+  stack: 'a chimney stack', kiln: 'a kiln (a building)', strongtower: 'a strongroom tower (a building)', clamp: 'a charcoal clamp (minded from the bothy: the burners\' activity)', barrowmound: 'a barrow on the downs (watched from the watch hut)',
+  headframe: 'a pithead\'s frame (a building)', minehead: 'a mine\'s shaft head (a building)', boatshed: 'an open boathouse (a building)', overhang: 'a rock overhang', delvemouth: 'a dungeon\'s way in', packmule: 'an animal', tent: 'a tent (a building)', gone: 'nothing: what a searched thing leaves'};
+
+/* every catalogue entry a person could be expected to use: the groups of things that stand in rooms, yards and streets
+   (furniture, decor, street things, lights, homes of animals, vehicles, set pieces); nature, walls, buildings, decals
+   and ground are not furniture */
+export const FURN_GROUPS = new Set(['furniture', 'decor', 'street', 'light', 'home', 'vehicle', 'set']);
+export const isFurn = id => { const e = CATALOGUE[id]; return !!e && FURN_GROUPS.has(e.g) && !e.unused && e.k !== 'wall' && e.k !== 'wd'; };
+/* how a kind is used: 'seat', 'bed', 'use', 'exempt' or null (a gap: the policing fails it) */
+export function useClass(id){ if (SEATS[id]) return 'seat'; if (BEDS[id]) return 'bed'; if (USES[id]) return 'use'; if (EXEMPT[id] || (CATALOGUE[id] && CATALOGUE[id].unused)) return 'exempt'; return null; }
+const rx = new Map(); const reOf = s => { let r = rx.get(s); if (!r){ r = new RegExp(s); rx.set(s, r); } return r; };
+/* the kinds a townsperson of this role uses at their work */
+export function kindsFor(role){ const out = []; if (!role) return out; for (const [k, u] of Object.entries(USES)) if (u.by && reOf(u.by).test(role)) out.push(k); return out; }
+/* the pose a person of this role (or anyone) uses a kind of thing in */
+export const poseOf = (type) => (USES[type] && USES[type].pose) || null;
+/* the kinds anyone on an errand out of doors may use (wells, pumps, troughs, the washing line, woodstacks, coops...) */
+export const FOLK = new Set(Object.entries(USES).filter(([, u]) => u.folk).map(([k]) => k));
+/* the kinds the Guild Quarter's people of a work use */
+export function hallKinds(key){ const out = new Set(); for (const [k, u] of Object.entries(USES)) if (u.hall && u.hall.includes(key)) out.add(k); return out; }
+
+/* the free cells round a placed thing {type, x, y, w, h, v} (a model) or a sprite prop {type, x, y} a user stands on to
+   use it, each [{at, face, type, dir, lean}]: on its working side when it has one (its front, src/world/catalogue.js
+   frontOf), else every free side the eye sees first (+y, +x, then -x, -y). free(x, y): a floor cell nobody stands on */
+export function useSpots(t, free, model){
+  const u = USES[t.type]; if (!u) return [];
+  const [w, h] = model ? [t.w || footOf(t.type, t.v)[0], t.h || footOf(t.type, t.v)[1]] : [1, 1], x0 = Math.floor(t.x), y0 = Math.floor(t.y), cx = x0 + w/2, cy = y0 + h/2, out = [];
+  let dirs = [0, 1, 3, 2];
+  if (u.side === 'front'){ const f = model ? frontOf(t.type, t.v) : t.face != null ? t.face : null; if (f != null) dirs = [f]; }
+  if (u.pose === 'shoot'){ for (const d of dirs){ const [dx, dy] = DIRS[d]; for (const k of [4, 5, 3]){ const x = x0 + (dx > 0 ? w - 1 : 0) + dx*k, y = y0 + (dy > 0 ? h - 1 : 0) + dy*k; if (free(x, y)){ out.push({at: [x + .5, y + .5], face: {x: cx, y: cy}, type: t.type, dir: (d + 2) & 3, lean: null, h: u.h}); break; } } } return out; }      // (an archer some paces back from the butts)
+  for (const d of dirs){ const [dx, dy] = DIRS[d], cells = [];
+    if (dx) for (let y = y0; y < y0 + h; y++) cells.push([dx > 0 ? x0 + w : x0 - 1, y]); else for (let x = x0; x < x0 + w; x++) cells.push([x, dy > 0 ? y0 + h : y0 - 1]);
+    for (const [x, y] of cells){ if (!free(x, y)) continue; const fx = dx ? x0 + (dx > 0 ? w - .5 : .5) : x + .5, fy = dy ? y0 + (dy > 0 ? h - .5 : .5) : y + .5;
+      out.push({at: [x + .5, y + .5], face: {x: dx ? fx : x + .5, y: dy ? fy : y + .5}, type: t.type, dir: (d + 2) & 3, lean: [-dx*USE_TUNE.lean, -dy*USE_TUNE.lean], h: u.h}); }
+    if (out.length >= 3) break; }
+  return out; }
+/* the lean towards a face point from where the user stands (for spots found by other means: a perform's furniture spot) */
+export function leanOf(at, face){ if (!at || !face) return null; const dx = face.x - at[0], dy = face.y - at[1], l = Math.hypot(dx, dy); if (l < .4 || l > USE_TUNE.reach) return null; return [dx/l*USE_TUNE.lean, dy/l*USE_TUNE.lean]; }
+
+/* the tally of what was used (the policing reads it; views note each use as it starts): kind -> {n, who} */
+export const USED = {on: false, by: new Map()};
+export function noteUse(type, who){ if (!USED.on || !type) return; let e = USED.by.get(type); if (!e){ e = {n: 0, who: new Set()}; USED.by.set(type, e); } e.n++; if (who) e.who.add(who); }

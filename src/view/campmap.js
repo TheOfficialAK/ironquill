@@ -29,6 +29,7 @@ const SAY = {
 const pick = a => a[Math.floor(Math.random()*a.length)];
 
 import { seatBook, book as bookSeat, land, rise, unseat, seatStep } from './seating.js';
+import { USES, useSpots, noteUse } from '../world/uses.js';      // the furniture in use (iq-m5-155)
 export class CampMap {
   constructor(camp){
     this.id = camp.id; this.place = camp.place; const P = placeById(camp.place) || {region: 'vellmarch'}, R = REGIONS[P.region] || REGIONS.vellmarch;
@@ -45,6 +46,11 @@ export class CampMap {
     // the bedrolls round the fire, each a 3D bed at a person's length (inside3d gave its prop p.bed): who sleeps where at
     // night, nearest the fire first; anyone past them sleeps in the guild's tent (iq-m5-144, the user's point 10)
     const F = this.S.fire; this.beds = d.props.filter(p => p.bed).map(p => p.bed).sort((a, b) => Math.hypot(a.cx - F[0], a.cy - F[1]) - Math.hypot(b.cx - F[0], b.cy - F[1]) || a.cx - b.cx);
+    // what the camp's people use (iq-m5-155, src/world/uses.js camp): the keeper the wagon, the pot and the fire; the smith
+    // the anvil and the grindstone; the messenger the rail
+    { const free = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x]; this.U = [];
+      for (const p of d.props) if (USES[p.type] && USES[p.type].camp) this.U.push(...useSpots(p, free, false).map(q => Object.assign(q, {who: USES[p.type].camp})));
+      for (const o of d.objs) if (USES[o.type] && USES[o.type].camp) this.U.push(...useSpots(o, free, true).map(q => Object.assign(q, {who: USES[o.type].camp}))); }
     this.buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, v: o.v}));
   }
   /* who is here: the Company when it rests at the camp; the messenger and the horse when no messenger is on the road */
@@ -75,12 +81,13 @@ export class CampMap {
       if (w.glide){ seatStep(w, dt, this.seats); continue; }      // onto a seat or up from it (view/seating.js)
       if (w.seatGo && !(w.path && w.path.length)){ land(w, this.seats); continue; }
       if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), sp = (w.animal ? .5 : 1.2)*dt;
-        if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); } else { w.x += dx/dist*sp; w.y += dy/dist*sp; } turnTo(w, dx, dy); w.anim.walk += dt; continue; }
+        if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); if (!w.path.length && w.useAt) this.atUse(w); } else { w.x += dx/dist*sp; w.y += dy/dist*sp; } turnTo(w, dx, dy); w.anim.walk += dt; continue; }
       if ((w.wait -= dt) > 0) continue;
       if (w.seated){ rise(w); continue; }
-      const tgt = this.goal(w); w.anim.work = w.role === 'smith' && tgt === this.S.anvil ? 'pry' : null;
+      w.useLean = null; w.useAt = null; const tgt = this.goal(w); w.anim.work = w.role === 'smith' && tgt === this.S.anvil ? 'pry' : null;
       if (tgt && Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(d, w.x, w.y, tgt[0], tgt[1]); if (p) w.path = p; else if (w.seatGo) unseat(w, this.seats); }
       if (w.role === 'smith' && Math.hypot(this.S.anvil[0] - w.x, this.S.anvil[1] - w.y) < .8) w.anim.work = 'pry';
+      if (w.useAt && !(w.path && w.path.length)) this.atUse(w);
       w.wait = w.animal ? 6 + Math.random()*10 : w.seatGo ? 12 + Math.random()*16 : 5 + Math.random()*9; }
     crowdStep(d, [...this.walkers.values()].filter(w => !w.lying && !w.inTent && !w.away), dt, this._crowd || (this._crowd = {}));      // bodies (iq-m5-065b, view/crowd.js); a sleeper is never shoved
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
@@ -120,7 +127,13 @@ export class CampMap {
   getUp(w){ const b = w.bed; w.lying = false; w.downed = false; w.bed = null; w.bedI = null; if (b){ w.x = w.px = b.cx - b.dy*.9; w.y = w.py = b.cy + b.dx*.9; } w.wait = 1 + Math.random()*4; }
   /* where each goes next: the Company sits by the fire (the wounded lie by it), the smith works the anvil, the keeper goes
      between the wagon, the fire and the tents, the messenger sees to the horse */
+  /* at the piece they came to use: turned to it, leant in, at its work (iq-m5-155) */
+  atUse(w){ const q = w.useAt; if (!q || Math.hypot(q.at[0] - w.x, q.at[1] - w.y) > .8) return; w.facing = (q.face.x - w.x - (q.face.y - w.y)) >= 0 ? 1 : -1; w.anim.work = USES[q.type].pose; w.useLean = q.lean; if (!q.noted){ q.noted = true; noteUse(q.type, w.role || 'hero'); } }
+  /* a piece of the camp's furniture w's role uses, free of anyone else: its spot (and w.useAt), or null */
+  useGoal(w, key){ const taken = new Set([...this.walkers.values()].filter(o => o !== w && o.useAt).map(o => o.useAt.at.join())), C = (this.U || []).filter(q => q.who.includes(key) && !taken.has(q.at.join()) && q.type !== w.lastUse);
+    const q = C.length ? C[Math.floor(Math.random()*C.length)] : null; if (!q) return null; w.lastUse = q.type; w.useAt = Object.assign({}, q); return q.at.slice(); }
   goal(w){ const S = this.S, r = Math.random();
+    if (!w.animal && !w.hurt && r < .3){ const u = this.useGoal(w, w.hero ? 'hero' : w.role); if (u) return u; }
     if (w.hero){ if (w.hurt) return null; if (r < .75){ const s = this.sit(w); if (s) return s; } return r < .7 ? S.seats[w.seat] : r < .85 ? S.tentA : S.wagon; }
     if (w.role === 'smith'){ if (r > .8){ const s = this.sit(w); if (s) return s; } return r < .8 ? S.anvil : S.fire; }
     if (w.role === 'keeper'){ if (r > .55 && r < .75){ const s = this.sit(w); if (s) return s; } return r < .4 ? S.wagon : r < .7 ? S.fire : r < .85 ? S.tentB : S.tentA; }
