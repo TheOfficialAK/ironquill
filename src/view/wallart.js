@@ -130,7 +130,7 @@ function paint(S, style, pc, pr, h, dress, fx){
       const t = hh(id, 7, 41, 1), e = b - a; let i0 = base + (t < .3 ? -1 : t > .75 ? 1 : 0);
       if (e < .45) i0 += 2; else if (e < .9) i0 += 1; else if (e < 1.3 && F.f === 'L' && t < .6) i0 -= 1;
       col = tone(i0);
-      if (S.ore && hh(F.u, Math.floor(F.v), 43, dress) < .012) { col = hx(S.ore[Math.floor(hh(F.u, F.v | 0, 47, 1)*3)]); }
+      if (S.ore && hh(F.u, Math.floor(F.v), 43, dress) < .004) { col = hx(S.ore[Math.floor(hh(F.u, F.v | 0, 47, 1)*3)]); }
     } else if (S.strata){      // a quarry's face: beds of stone, each its own tone, the cut steps between them
       const band = Math.floor(F.v / 4), t = hh(band, F.f === 'L' ? 1 : 2, 51, 1); let i0 = base + (t < .3 ? -1 : t > .7 ? 1 : 0);
       if (F.v % 4 < .9) i0 = base + 2; else if (F.v % 4 > 3.1 && F.f === 'L') i0 -= 1;
@@ -257,8 +257,9 @@ function fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow
       break; }
     case 'carve': {      // a carved panel in relief: its frame lit above and left, shaded below and right, a figure in it
       const u0 = cxF - 5, v0 = 14, w = 11, hP = 13;
-      for (let dv = 0; dv < hP; dv++) for (let du = 0; du < w; du++){ const edge = du === 0 || dv === hP - 1 ? 0 : du === w - 1 || dv === 0 ? 4 : -1; if (edge >= 0) P(u0 + du, v0 + dv, R[edge === 0 ? (L ? 0 : 1) : 4]); else T(u0 + du, v0 + dv, [20, 16, 34], .12); }
-      const m = (du, dv, hi) => { P(u0 + du, v0 + dv, R[hi ? (L ? 0 : 1) : 3]); };
+      for (let dv = 0; dv < hP; dv++) for (let du = 0; du < w; du++){ const edge = du === 0 || dv === hP - 1 ? 0 : du === w - 1 || dv === 0 ? 4 : -1; if (edge >= 0) P(u0 + du, v0 + dv, R[edge === 0 ? (L ? 0 : 1) : 4]); else P(u0 + du, v0 + dv, mix(R[L ? 2 : 3], [20, 16, 34], .18)); }
+      // the figure stands proud: its lit face, and its shadow a pixel below and to the right
+      const m = (du, dv, hi) => { const [sx, sy] = at(u0 + du + 1, v0 + dv - 1); if (ON(sx, sy) && du + 1 < w - 1 && dv - 1 > 0) put(sx, sy, R[4]); P(u0 + du, v0 + dv, R[hi ? 0 : (L ? 1 : 2)]); };
       if (style === 'crypt' || style === 'fey' && (dress & 1)){      // a skull over crossed bones
         for (const [a, b] of [[4, 9], [5, 9], [6, 9], [4, 8], [6, 8], [5, 7]]) m(a, b, b > 8 || a === 4);
         P(u0 + 4, v0 + 8, R[4]); P(u0 + 6, v0 + 8, R[4]);
