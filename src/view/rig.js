@@ -315,14 +315,14 @@ const legCode = (dx, dy, st) => ((dx + 32)*64 + dy + 32)*8 + Math.min(7, st);
 function legPair(L, view, flip, a, b, st, now){
   const M = L.legC || (L.legC = new Map()), key = (((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*262144 + legCode(a[0], a[1], st))*262144 + legCode(b[0], b[1], st);      // (a number: no string made a draw)
   let c = M.get(key); if (c !== undefined) return c;
-  const A = legOf(L, view, flip, a[2], a[0], a[1], st, now), B = A && legOf(L, view, flip, b[2], b[0], b[1], st, now); if (!A || !B) return null;
-  if (!spend(now)) return null;
+  if (!spend(now)) return null; const t0 = performance.now();
+  const A = legOf(L, view, flip, a[2], a[0], a[1], st, now), B = A && legOf(L, view, flip, b[2], b[0], b[1], st, now); if (!A || !B){ ANIM.legMs = (ANIM.legMs || 0) + performance.now() - t0; return null; }
   const x0 = Math.min(A.x, B.x), y0 = Math.min(A.y, B.y), w = Math.max(A.x + A.w, B.x + B.w) - x0, h = Math.max(A.y + A.h, B.y + B.h) - y0;
   if (y0 < 0 || y0 + h > L.CH){ M.set(key, null); return null; }
   const pk = 'P' + view + (flip ? 'f' : ''), PG = L.pages || (L.pages = {}); let sh = PG[pk]; if (!sh || sh.x + w + 1 > 512) sh = PG[pk] = {c: cv(512, L.CH), x: 0, frames: []};      // (pages of a fixed size, never grown: a new pair painted sends only its page to the screen again, not a long sheet)
   const sx = sh.x, q = sh.c.getContext('2d'); sh.x += w + 1;
   for (const l of [A, B]) q.drawImage(l.c, l.sx, l.sy, l.w, l.h, sx + l.x - x0, l.y, l.w, l.h);      // (the far leg first, as the figure is painted)
-  c = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; M.set(key, c); L.px += w*h; ANIM.pairs = (ANIM.pairs || 0) + 1; return c;
+  c = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; M.set(key, c); L.px += w*h; ANIM.pairs = (ANIM.pairs || 0) + 1; const dt = performance.now() - t0; ANIM.legMs = (ANIM.legMs || 0) + dt; RIG_BUDGET.left -= dt; return c;
 }
 function legOf(L, view, flip, which, dx, dy, st, now){
   const M = L.legO || (L.legO = new Map()), key = ((((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*2 + (which === 'la' ? 0 : 1)))*1e6 + legCode(dx, dy, st);
