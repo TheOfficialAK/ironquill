@@ -33,6 +33,11 @@ The camp's and the dungeon nights' happenings and the heroes' lines stay private
 8. **The checkpoint says "R1–R4"** for the M6 Treasury items. The Treasury spec lists R1 to R3 plus P4. **check** whether
    an R4 exists on the Treasury page (https://claude.ai/artifact/9Gi5jskCyj4s3345jKz3GD).
 
+## Answered and done (7 Nov)
+
+- **The user's answers, 7 Nov:** no Paladin tweak: the user will hire a cleric when a seat opens (the Paladin's prayers already hold back beside a cleric, `CLASS_TUNE.aura.priest`); keep the figures' new height (build B's shorter legs and torso) as long as the detail holds. Chat, 7 Nov.
+- **Done, iq-m5-147 (`work-talkH147`):** conversations between the founders and any heroes who join them are accounted for in the language engines: a newcomer's own story over their first weeks, a cleric with the Paladin, talk for five and six together, and a fair share of lines for everyone in a Company of five or six (`docs/m5-living.md`). The user, 7 Nov.
+
 ## 1. In flight (the user's 23 points of 7 Nov)
 
 | Build | Points | Plain words | Branch |

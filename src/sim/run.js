@@ -224,6 +224,7 @@ export function newRun(opts){
     const gh = opts.guild && opts.guild.heroes && opts.guild.heroes[p.name];
     h.mood = gh && gh.mood != null ? gh.mood : restingMood(h);
     if (gh && gh.settling > 0) h.settling = true;      // a newcomer to the Company, settling in (sim/people.js SETTLE)
+    if (p.join) h.join = p.join;      // a newcomer's place in the Company, for their own talk (sim/newtalk.js joinStage; cosmetic, iq-m5-147)
     if (gh && (gh.injuredUntil || 0) > 0 && opts.guild.woundedIn && opts.guild.woundedIn.includes(p.name)){ h.mood -= .2; h.hpStart = .7; }
     refresh(run, h); h.hp = Math.round(h.maxHp*(h.hpStart || 1));
     run.heroes.push(h);

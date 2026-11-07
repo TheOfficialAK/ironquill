@@ -5,7 +5,7 @@
    (away riding to the hall while a messenger is on the road, sim/couriers.js) and their horse; and the Company when it
    rests here (sim/camps.js), round the fire. The guild's own camp is always open to the player, like the hall.
    Cosmetic only: it reads the guild and changes nothing in it. */
-import { heroChat, heroExchange } from '../sim/chitchat.js';
+import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
 import { buildArea } from '../sim/scene.js';
 import { hashSeed } from '../sim/rng.js';
 import { placeById, REGIONS } from '../sim/world.js';
@@ -100,7 +100,10 @@ export class CampMap {
           if (!talkFault(t, w.name, awakeN, asleepN) && !(a && a.reply && talkFault(a.reply.text, a.reply.name, awakeN, asleepN))){ text = t; ans = a; } }
         if (!text) return; this.bubbles.push({id: w.id, text, t: 0}); this.said(w.name, text, awakeN, asleepN);
         if (ans && ans.reply){ const m = [...this.walkers.values()].find(q => q.hero && q.name === ans.reply.name && !this.bubbles.some(b => b.id === q.id)), h2 = m && g.heroes[m.name];
-          if (h2){ const rt = speak({name: m.name, cls: h2.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}); this.bubbles.push({id: m.id, text: rt, t: -(1.4 + text.length*.035)}); this.said(m.name, rt, awakeN, asleepN); } } } }
+          if (h2){ const rt = speak({name: m.name, cls: h2.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}); this.bubbles.push({id: m.id, text: rt, t: -(1.4 + text.length*.035)}); this.said(m.name, rt, awakeN, asleepN); }
+          // the rest of a full Company round the fire (iq-m5-147): only those awake were asked, and a line that faults (iq-m5-144) is left unsaid
+          for (const f of followOn(ans, text)){ const q3 = [...this.walkers.values()].find(q => q.hero && q.name === f.name && up(q) && !this.bubbles.some(b => b.id === q.id)), h3 = q3 && g.heroes[q3.name]; if (!h3) continue;
+            const ft = speak({name: q3.name, cls: h3.cls, traits: h3.traits || []}, f.text, null, null, {names: Object.keys(g.heroes)}); if (talkFault(ft, q3.name, awakeN, asleepN)) continue; this.bubbles.push({id: q3.id, text: ft, t: -f.at}); this.said(q3.name, ft, awakeN, asleepN); } } } }
   }
   /* every line said, with who was awake and asleep at the time (read by the policing: tools/police/camp144.mjs) */
   said(name, text, awake, asleep){ if (this.log) this.log.push({name, text, awake: awake.slice(), asleep: asleep.slice()}); }

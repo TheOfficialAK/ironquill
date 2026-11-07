@@ -69,11 +69,35 @@ export const PARTS = {knight: ['K'], paladin: ['K', 'C'], berserker: ['B', 'K'],
 export const FOUNDER_PART = {Brann: 'K', Wren: 'R', Odrin: 'M', Brynja: 'B'};
 export const partsOf = h => { const own = FOUNDER_PART[h.name], p = PARTS[h.cls] || ['K']; return own ? [own].concat(p.filter(x => x !== own)) : p; };
 export const letterOf = h => partsOf(h)[0];
-/* cast a conversation: each part to a different hero who can play it, or null (a small search; four heroes at most) */
-export function castParts(heroes, letters){
-  const out = {}, used = new Set();
-  const go = i => { if (i >= letters.length) return true; const L = letters[i];
-    const can = heroes.filter(h => !used.has(h) && partsOf(h).includes(L)).sort((a, b) => partsOf(a).indexOf(L) - partsOf(b).indexOf(L));      // a hero's own part first
+/* cast a conversation: each part to a different hero who can play it, or null (a small search over the party).
+   o (iq-m5-147, a Company of five or six; the user, 7 Nov): optional
+     r     the run's banter stream: the order each part's candidates are tried in is drawn, weighted, so a hero who can
+           play a part but would never come first is sometimes chosen (without r: a hero's own part first, as before)
+     said  lines each hero has said lately ({name: n}): who has said little is weighted up, so a newcomer gets a fair
+           share; a founder keeps the lead in their own part (FAIR_CAST.own)
+     fit   {part: [callings, or '@' and a founder's name]} who a part's lines suit (a line about arrows wants a ranger,
+           one about prayers a healer, a founder's own story the founder: talk.js partFit), so the fairer cast never
+           hands a rogue the bow
+     must  a hero who must be in the cast (the quietest, to bring them in)
+   'X' and 'Y' (groups of five and six) may be played by anyone, those who are no founder first */
+export const FAIR_CAST = {own: 4, ownNew: 3, other: 1, any: 1.6, anyFounder: .7, lo: .35, hi: 4, pow: 1.5};
+const canPlay = (h, L) => L === 'X' || L === 'Y' || partsOf(h).includes(L);
+export function castParts(heroes, letters, o){
+  const out = {}, used = new Set(), O = o || {}, fit = O.fit || {}, said = O.said || null, N = heroes.length || 1;
+  const mean = said ? heroes.reduce((a, h) => a + (said[h.name] || 0), 0) / N : 0;
+  const ok = (h, L) => !used.has(h) && canPlay(h, L) && (!fit[L] || fit[L].includes(h.cls) || fit[L].includes('@' + h.name));
+  const weight = (h, L) => { const F = FAIR_CAST, own = !!FOUNDER_PART[h.name], i = partsOf(h).indexOf(L);
+    const base = L === 'X' || L === 'Y' ? (own ? F.anyFounder : F.any) : i === 0 ? (own ? F.own : F.ownNew) : F.other;
+    const fair = said ? Math.max(F.lo, Math.min(F.hi, Math.pow((mean + 3)/((said[h.name] || 0) + 3), F.pow))) : 1;
+    return base * fair; };
+  const order = (L, can) => {
+    if (!O.r) return L === 'X' || L === 'Y' ? can.sort((a, b) => !!FOUNDER_PART[a.name] - !!FOUNDER_PART[b.name]) : can.sort((a, b) => partsOf(a).indexOf(L) - partsOf(b).indexOf(L));      // a hero's own part first
+    const left = can.map(h => [h, weight(h, L)]), res = [];      // a weighted draw without putting back
+    while (left.length){ let t = O.r()*left.reduce((a, x) => a + x[1], 0), k = left.length - 1; for (let j = 0; j < left.length; j++){ t -= left[j][1]; if (t <= 0){ k = j; break; } } res.push(left[k][0]); left.splice(k, 1); }
+    return res; };
+  const go = i => { if (i >= letters.length) return !O.must || used.has(O.must); const L = letters[i];
+    let can = order(L, heroes.filter(h => ok(h, L)));
+    if (O.must && can.includes(O.must)) can = [O.must, ...can.filter(h => h !== O.must)];      // (the one who must speak tried first in any part they can take)
     for (const h of can){ used.add(h); out[L] = h; if (go(i + 1)) return true; used.delete(h); delete out[L]; }
     return false; };
   return go(0) ? out : null;

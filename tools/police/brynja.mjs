@@ -34,7 +34,7 @@ export async function data(){
     if (!B.SOLO[L]) out.push(F('error', 'brynja', `A ${cls} plays ${L} first, which has no muttering lines.`, at));
     for (const k of ['self', 'give', 'thanks']) if (!B.EQUIP[k][L]) out.push(F('error', 'brynja', `A ${cls} plays ${L} first, which has no ${k} gear lines (run.js would bubble nothing).`, at)); }
   for (const [i, t] of B.THEMES.entries()) if (!t.ans.B || t.ans.B.length < 3) out.push(F('error', 'brynja', `Theme ${i} has no answers for the wild heart.`, at));
-  const party = P.FOUNDERS.map(f => ({name: f.name, cls: f.cls})), mine = B.CONVOS.filter(c => c.cast.includes('B'));
+  const party = P.FOUNDERS.map(f => ({name: f.name, cls: f.cls})), mine = B.CONVOS.filter(c => c.cast.includes('B') && c.cast.length <= 4 && !c.tags.some(t => t.startsWith('is:')));      // (a Company of five or six's own and a cleric's, iq-m5-147, are cast with more than the founders)
   let cast = 0, old = 0; for (const c of B.CONVOS){ const r = C.castParts(party, c.cast); if (r){ if (c.cast.includes('B')){ cast++; if (r.B.name !== 'Brynja') out.push(F('error', 'brynja', `Conversation ${c.id} gives Brynja's part to ${r.B.name}.`, at)); } else old++;
       if (r.C && r.C.name === 'Brynja') out.push(F('error', 'brynja', `Conversation ${c.id} casts Brynja as the healer.`, at)); } }
   if (cast < mine.length) out.push(F('error', 'brynja', `${mine.length - cast} of Brynja's conversations cannot be cast with the founders.`, at));
