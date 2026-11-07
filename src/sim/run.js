@@ -2603,7 +2603,7 @@ function finish(run){
   if (run.state === 'won') earn(run, XPW.floor + XPW.win);
   if (run.rival && run.rival.kind === 'help' && run.state === 'won'){ const cut = Math.round(run.gold*.25); run.gold -= cut; logLine(run, `${run.rival.name} take their share: ${cut} gold.`); }
   if (run.rival && run.rival.kind === 'race'){ const cut = Math.round(run.gold*.15); run.gold -= cut; logLine(run, `${run.rival.name} got to some of it first.`); }
-  if (run.state === 'won') gatherDrops(run);      // the master's hoard gathered before they leave (iq-m5-082)
+  gatherDrops(run);      // the master's hoard gathered before they leave (iq-m5-082); on a retreat, what lies near is snatched up by whoever still stands (the scramble out still loses its share, iq-m5-158)
   if (run.meet) meetEnd(run, mApi(run));      // others in the dungeon: the finds split, the beaten carried out (sim/meet.js, iq-m5-110)
   // what the guild will remember of this contract
   const mem = [];
