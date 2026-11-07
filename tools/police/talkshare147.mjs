@@ -56,10 +56,14 @@ async function viewsOne(party, o){
       if (!g.company.members.includes(name)) g.company.members.push(name);
       if (o.stage){ g.heroes[name].settling = {welcome: 6, settling: 3, friends: 0, belong: 0}[o.stage]; g.heroes[name].joined = (g.clock || 0) - {welcome: 1, settling: 6, friends: 16, belong: 30}[o.stage]*Re.DAY;
         g.bonds = g.bonds || {}; for (const [f] of FOUNDERS) g.bonds[[name, f].sort().join('|')] = o.stage === 'belong' ? .4 : o.stage === 'friends' ? .3 : o.stage === 'settling' ? .12 : 0; } }
-    const mates = party.map(p => p[0]).filter(n => g.heroes[n]), pick = a => a[Math.floor(Math.random()*a.length)];
+    const all = party.map(p => p[0]).filter(n => g.heroes[n]), pick = a => a[Math.floor(Math.random()*a.length)];
     const town = W.PLACES.find(p => p.kind === 'town') || W.PLACES[0];
     for (let h = 0; h < (o.hours || 48); h++){
-      for (const where of ['hall', 'town', 'camp']) for (let i = 0; i < (o.perHour || 3); i++){
+      for (const where of ['hall', 'town', 'camp']){
+       // round the fire one of them may be asleep (o.sleepers): the views pass only those awake (iq-m5-144), so the sleeper
+       // must neither speak, nor answer, nor be spoken to by name
+       const asleep = where === 'camp' && o.sleepers && Math.random() < .5 ? [pick(all)] : [], mates = all.filter(n => !asleep.includes(n));
+       for (let i = 0; i < (o.perHour || 3); i++){
         const name = pick(mates), H = g.heroes[name], who = {name, cls: H.cls, traits: H.traits || []}; let text = null, ans = null, kind = 'own';
         if (CC.LAST) CC.LAST.kind = null;
         if (where === 'hall'){ const act = pick(['idle', 'rest', 'rest', 'train', 'build']), v = V.voiceFor(who);
@@ -75,9 +79,9 @@ async function viewsOne(party, o){
         const names = Object.keys(g.heroes); text = V.speak(who, text, null, ans && ans.mood, {names});      // (as the views say it: remembered, so not said again inside the span)
         if (ans && ans.reply) ans.reply.text = V.speak({name: ans.reply.name, cls: g.heroes[ans.reply.name].cls, traits: g.heroes[ans.reply.name].traits || []}, ans.reply.text, null, ans.mood, {names});
         for (const m of (ans && ans.more) || []) m.text = V.speak({name: m.name, cls: g.heroes[m.name].cls, traits: g.heroes[m.name].traits || []}, m.text, null, null, {names});
-        out.push({who: name, kind: nk || kind, where, text, mates: mates.slice()});
-        if (ans && ans.reply && g.heroes[ans.reply.name]) out.push({who: ans.reply.name, kind: nk || 'answer', where, text: ans.reply.text, to: name, mates: mates.slice()});
-        for (const m of (ans && ans.more) || []) out.push({who: m.name, kind: 'chorus', where, text: m.text, to: name, mates: mates.slice()}); }
+        out.push({who: name, kind: nk || kind, where, text, asleep});
+        if (ans && ans.reply && g.heroes[ans.reply.name]) out.push({who: ans.reply.name, kind: nk || 'answer', where, text: ans.reply.text, to: name, asleep});
+        for (const m of (ans && ans.more) || []) out.push({who: m.name, kind: 'chorus', where, text: m.text, to: name, asleep}); } }
       P.advance(Re.HOUR); } }
   finally { Math.random = keep; }
   return out; }

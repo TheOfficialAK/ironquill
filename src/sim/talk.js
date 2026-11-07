@@ -975,7 +975,7 @@ export const suits = (h, L, text) => { const F = FIT_RE[L], lock = FOUNDER_OF[L]
   return true; };
 /* fairness (iq-m5-147): who has said little in this contract is brought into a conversation now and then; the cast is
    drawn by the banter stream, a founder keeping the lead in their own part (sim/classes.js FAIR_CAST) */
-export const FAIR_TUNE = {low: .7, pull: .55, min: 2};
+export const FAIR_TUNE = {low: .7, pull: .55, min: 2, group: .3};
 const saidOf = run => run.talk.said || (run.talk.said = {});
 function quietOne(run, st){ if (st.length < 3) return null; const S = saidOf(run), mean = st.reduce((a, h) => a + (S[h.name] || 0), 0) / st.length; if (mean < FAIR_TUNE.min) return null;
   const q = st.slice().sort((a, b) => (S[a.name] || 0) - (S[b.name] || 0))[0]; return (S[q.name] || 0) < mean*FAIR_TUNE.low ? q : null; }
@@ -1010,6 +1010,7 @@ function fromLibrary(run, B, st){
     // the quietest, when well behind the others, brought in (iq-m5-147): a conversation they have a part in
     const q = quietOne(run, st); let use = pool, must = null;
     if (q && B() < FAIR_TUNE.pull){ const mine = pool.filter(c => castOf(st, c, {must: q})); if (mine.length){ use = mine; must = q; } }
+    else if (st.length >= 5 && B() < FAIR_TUNE.group){ const all = pool.filter(c => c.cast.length >= 5); if (all.length) use = all; }      // a full Company talking together, now and then
     const c = pick(B, use), cast = castOf(st, c, {r: B, said: saidOf(run), must}) || castOf(st, c);
     return {id: c.id, pri, lines: c.lines.map(([L, t]) => ({h: cast[L], text: fillNames(run, t, cast)}))};
   };

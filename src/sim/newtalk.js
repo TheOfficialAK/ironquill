@@ -52,17 +52,17 @@ const HOME = [
   ['Greywater, by the mill race. You\'ve probably walked past our door.', 'Not much. It\'s a day\'s walk from the hall.'],
   ['Nowhere, really. We moved with the harvests.', 'The road, I suppose. I still miss the road.']];
 const TAUGHT = {
-  knight: ['A sergeant in the Highmoor watch. He hit hard and said little.', 'My uncle. He held a bridge for a lord once and never let us forget it.', 'The drill yard in Saltmere. Six years of it.'],
-  paladin: ['The temple at Highmoor took me in. They taught the sword and the prayer side by side.', 'An old paladin who kept a shrine on the north road. One eye and no patience.', 'My mother. She swore the same oath before me.'],
-  berserker: ['My aunt, in the hill country. She said anger is a tool, so keep it sharp.', 'Nobody. I had six cousins and one axe.', 'A wrestler at the Cinderhold fairs. I lost to her nine times.'],
-  ranger: ['My grandfather. He could shoot a candle out at sixty paces.', 'A gamekeeper. Then a poacher. I learnt from both sides.', 'The woods. And a lot of missed rabbits.'],
+  knight: ['A sergeant in the Highmoor watch. He hit hard and said little.', 'My uncle. He held a bridge for a lord once. We heard about it daily.', 'The drill yard in Saltmere. Six years of it.'],
+  paladin: ['The temple at Highmoor. Sword in the morning, prayers at night.', 'An old paladin on the north road. One eye, no patience.', 'My mother. She swore the same oath before me.'],
+  berserker: ['My aunt, in the hills. Anger\'s a tool, she said. Keep it sharp.', 'Nobody. I had six cousins and one axe.', 'A wrestler at the Cinderhold fairs. I lost to her nine times.'],
+  ranger: ['My grandfather. He could shoot out a candle at sixty paces.', 'A gamekeeper. Then a poacher. I learnt from both sides.', 'The woods. And a lot of missed rabbits.'],
   rogue: ['A locksmith in Saltmere. An honest man. Mostly.', 'Older children in the Highmoor markets. Quick hands or no supper.', 'I\'d rather not say. They might still be looking.'],
-  mage: ['The college at Highmoor, until they asked me to leave.', 'An old hedge-witch in the fens. She taught me fire by setting my sleeve alight.', 'Books. Borrowed ones, at first. Then stolen ones.'],
-  warlock: ['Nobody taught me. Something offered, and I said yes.', 'A scholar who went too far into the old texts. I followed, then stopped.', 'I found a name in a book and said it out loud. Never do that.'],
-  cleric: ['The sisters at the temple in Greywater. I scrubbed floors for a year before they let me near a wound.', 'A field surgeon with the river patrols. Needle first, prayer second.', 'My father kept a wayside shrine. I grew up bandaging travellers.'],
-  bard: ['A travelling troupe. I played the back end of a horse for two summers.', 'My grandmother. She knew every song from here to the coast.', 'Taverns. Every one I could get thrown out of.']};
-const WHY = ['A guild that comes home together. I wanted that.', 'The pay. Then the people. In that order, at first.', 'I saw you come back through Greywater once, all of you, singing. I wanted in.',
-  'My last guild broke up over a purse of silver. I wanted one that wouldn\'t.', 'Someone told me you never leave anyone behind.', 'I needed somewhere to be useful.', 'Honestly? You were hiring.',
+  mage: ['The college at Highmoor, until they asked me to leave.', 'A hedge-witch in the fens. She taught me fire by lighting my sleeve.', 'Books. Borrowed ones, at first. Then stolen ones.'],
+  warlock: ['Nobody taught me. Something offered, and I said yes.', 'A scholar who went too deep into old texts. I followed, then stopped.', 'I said a name from a book out loud. Never do that.'],
+  cleric: ['The temple sisters in Greywater. A year of floors before any wounds.', 'A field surgeon on the river patrols. Needle first, prayer second.', 'My father kept a wayside shrine. I grew up bandaging travellers.'],
+  bard: ['A travelling troupe. Two summers as the back end of a horse.', 'My grandmother. She knew every song from here to the coast.', 'Taverns. Every one I could get thrown out of.']};
+const WHY = ['A guild that comes home together. I wanted that.', 'The pay. Then the people. In that order, at first.', 'I saw you all come through Greywater once, singing. I wanted in.',
+  'My last guild broke up over a purse of silver. Not this one.', 'Someone told me you never leave anyone behind.', 'I needed somewhere to be useful.', 'Honestly? You were hiring.',
   'I owed a debt, and this is how I mean to pay it.', 'My brother said I\'d never last a month with a real guild.', 'I heard the founders still ride out themselves. That\'s rare.'];
 const BEFORE = ['Mending nets.', 'I sold pies at the Highmoor market.', 'Guarding a merchant who never paid on time.', 'I worked a ferry on the Grey.', 'Carrying letters between towns. A lot of walking.',
   'Shoeing horses.', 'I kept bees. Badly.', 'Copying ledgers for a moneylender.', 'Hauling stone at the quarries.', 'Herding goats. They herded me, mostly.'];
@@ -96,8 +96,8 @@ export const NEW_CONVOS = [
   C('welcome', 'B: Rule one. Nobody touches my lot. You\'re my lot now.', 'N: Since when?', 'B: Since you walked through the door. Keep up.'),
   C('welcome', 'N: Where do you want me when it starts?', 'K: Where you can see me.', 'R: Where I can see you.', 'M: And nowhere near my fire.'),
   // a newcomer of each calling
-  C('welcome,n:cleric', 'K: A cleric. Thank the saints.', 'N: I hear you were managing without one.', 'K: Managing. Holding the shield and the healing both. My arms have opinions.', 'N: Then let me take the healing.', 'K: Gladly.'),
-  C('welcome,n:cleric', 'B: You\'re the one who stitches people back up?', 'N: Among other things.', 'B: Good. I\'ll try to keep it to small holes.', 'N: Try to keep it to no holes.'),
+  C('welcome,n:cleric', 'K: A cleric. Thank the saints.', 'N: I hear you were managing without one.', 'K: Managing. The shield and the healing both. My arms have opinions.', 'N: Then let me take the healing.', 'K: Gladly.'),
+  C('welcome,n:cleric', 'B: You\'re the one who patches us up?', 'N: Among other things.', 'B: Good. I\'ll try to keep it to small holes.', 'N: Try to keep it to no holes.'),
   C('welcome,n:cleric', 'R: Fair warning. Brynja won\'t sit still to be bandaged.', 'N: Everyone sits still for me in the end.', 'R: Oh, I like you.'),
   C('welcome,n:knight', 'B: Another shield! Now I can charge twice as often.', 'N: That\'s not how shields work.', 'K: It\'s how she thinks they work.'),
   C('welcome,n:knight', 'K: Two shields at the front. I\'ve waited years for that.', 'N: Which side do you want?', 'K: Left. Always left.', 'N: Then I\'ve got the right.'),
@@ -115,14 +115,14 @@ export const NEW_CONVOS = [
   C('history', 'N: How did you four meet?', 'K: A tavern in Greywater, a bad contract and a worse roof.', 'R: The roof fell in. We all ran the same way.', 'M: And we\'ve been running the same way since.'),
   C('history', 'N: Was the hall really a ruin?', 'R: Roofless. We slept in the one corner that still had walls.', 'B: Brann put a tent up inside a hall. Inside!', 'K: It kept the rain off.', 'B: It kept some of the rain off.'),
   C('history', 'M: When we first came to the old seat, a fox was living in the great hall.', 'N: What happened to it?', 'M: It moved out when Brynja moved in.', 'B: We had words. It lost.'),
-  C('history', 'N: Who was Oswin?', 'M: The man who swore to keep the Ashgate shut. This guild\'s old oath is his.', 'K: We picked it up where he dropped it.', 'R: It\'s heavier than it looks.'),
+  C('history', 'N: Who was Oswin?', 'M: The man who swore to keep the Ashgate shut. His oath is ours now.', 'K: We picked it up where he dropped it.', 'R: It\'s heavier than it looks.'),
   C('history', 'N: What was your first contract together?', 'R: Rats.', 'K: Big rats.', 'B: Very big rats.', 'M: The cellar of an inn. The landlord paid us in pies.', 'B: Best pay we ever had.'),
-  C('history', 'B: Ask Odrin about the first winter.', 'N: What happened the first winter?', 'M: We don\'t speak of the first winter.', 'R: The well froze, the roof fell in again, and we lived on turnips for a month.', 'M: We don\'t speak of it.'),
+  C('history', 'B: Ask Odrin about the first winter.', 'N: What happened the first winter?', 'M: We don\'t speak of the first winter.', 'R: The well froze, the roof fell in again, and we lived on turnips.', 'M: We don\'t speak of it.'),
   C('history', 'N: Have you ever lost anyone?', 'K: Come close, a few times. Nobody for good.', 'R: Brann carried me out of the Ridge on his back.', 'K: You weighed nothing.', 'R: I weighed plenty. He just won\'t say.'),
   C('history', 'N: Why a Company, and not just a party?', 'M: A party ends when the wine runs out.', 'B: A Company goes and finds more wine.', 'K: We come and go together. That\'s all it means.'),
   C('history', 'R: The first time Brynja met Brann, she challenged him to an arm-wrestle.', 'N: Who won?', 'K: Nobody. The table broke.', 'B: The table lost. So I won.'),
   C('history', 'K: When we started, there was one good sword between the four of us.', 'N: Whose?', 'K: Mine.', 'R: Mine.', 'M: Mine, strictly. I paid for it.', 'B: I used it most.'),
-  C('history', 'M: Every room you see at the hall, we raised from a foundation in the weeds.', 'N: All of them?', 'M: Stone by stone. Brann laid most of the floors.', 'K: Badly. Mind the step by the kitchen.'),
+  C('history', 'M: Every room at the hall, we raised from a foundation in the weeds.', 'N: All of them?', 'M: Stone by stone. Brann laid most of the floors.', 'K: Badly. Mind the step by the kitchen.'),
   C('history', 'N: Is it true you once walked to Hrimgard in the snow?', 'B: Ran, the last bit.', 'R: She ran. We crawled.', 'M: I was carried for a mile and I\'ll hear no more about it.'),
   C('history', 'R: You should have seen us the first year. Four people and one cooking pot.', 'N: What happened to the pot?', 'R: Brynja hit a ghoul with it.', 'B: It was a good pot.', 'R: It\'s a hat now.'),
   C('history', 'N: Who painted the banner over the hall door?', 'R: We argued about it for a week.', 'M: Nine days.', 'B: Then I painted it in the night, and nobody dared change it.'),
@@ -134,7 +134,7 @@ export const NEW_CONVOS = [
   C('past', 'M: Why us, of all the guilds?', 'N: {why}', 'M: As good a reason as any. Better than mine.', 'B: His was the library.', 'M: It was a very good library.'),
   C('past', 'B: What did you do before this?', 'N: {before}', 'B: Ha! And now you do this.', 'N: And now I do this.'),
   C('past', 'N: You never asked where I learnt my trade.', 'K: I was waiting for you to tell me.', 'N: {taught}', 'K: It shows. In the good way.'),
-  C('past', 'M: Do you ever think of home, down here?', 'N: All the time. {miss}', 'M: Hold on to that. It keeps you climbing back up the stairs.'),
+  C('past', 'M: Do you ever think of home, down here?', 'N: All the time.', 'N: {miss}', 'M: Hold on to that. It keeps you climbing back up the stairs.'),
   C('past', 'R: You\'ve gone quiet.', 'N: Thinking about home.', 'R: Where\'s that?', 'N: {home}', 'R: Tell me about it on the way up.'),
   // ---------------------------------------------------------------- settling in: the first weeks
   C('settling', 'N: Which bunk is mine? I\'ve slept in a different one every night.', 'R: Any that isn\'t Brann\'s.', 'K: Not the one by the door. It squeaks.', 'B: That\'s why nobody wants it.'),
@@ -160,24 +160,24 @@ export const NEW_CONVOS = [
   C('friends', 'R: Here. Try this. Smoked eel.', 'N: Is it good?', 'R: No. But it\'s mine, and I\'m sharing it. Don\'t tell the others.'),
   C('friends', 'N: You keep looking back at me.', 'R: Habit. I count everyone.', 'N: And?', 'R: And you\'re on the list now. Don\'t fall off it.'),
   C('friends', 'R: You laughed at my joke this morning.', 'N: It was funny.', 'R: Nobody laughs at my jokes. I\'m keeping you.'),
-  C('friends', 'M: I\'ve something for you. A book.', 'N: For me?', 'M: Lent, not given. The first thing I read at your age. Bring it back with no jam on it.'),
+  C('friends', 'M: I\'ve something for you. A book.', 'N: For me?', 'M: Lent, not given. The first thing I ever read.', 'M: Bring it back with no jam on it.'),
   C('friends', 'N: You know a lot about these old places.', 'M: I know a great deal about a great many things.', 'N: Teach me some?', 'M: ...Gladly. Nobody has asked in years.'),
   C('friends', 'M: You\'ve been reading my notes.', 'N: Only the bit about me.', 'M: And?', 'N: You spelt my name wrong.', 'M: I\'ll mend it. In ink, this time.'),
   C('friends', 'B: Arm-wrestle me at the hall.', 'N: I\'ll lose.', 'B: Everyone loses. That\'s not the point. The point is the mead after.'),
   C('friends', 'N: Your gran sounds like a wonder.', 'B: She\'d like you. She likes anyone who doesn\'t run.', 'N: I nearly ran yesterday.', 'B: Nearly is fine. Nearly is human.'),
   C('friends', 'B: You stood your ground when the big one came. I saw.', 'N: I was too frightened to move.', 'B: Ha! Same thing, from the outside.'),
-  C('friends', 'R: Walk with me up front for a bit.', 'N: Is that allowed?', 'R: It is if I say so. Brann won\'t mind.', 'K: Brann minds.', 'R: Brann always minds.'),
+  C('friends', 'R: Walk with me up front for a bit.', 'N: Is that allowed?', 'R: It\'s allowed if I say so. Brann won\'t mind.', 'K: Brann minds.', 'R: Brann always minds.'),
   C('friends', 'N: Thank you. For the other night.', 'K: For what?', 'N: For taking my watch when I was dead on my feet.', 'K: You\'d have done the same.', 'N: I would.', 'K: Then we\'re square.'),
   // ---------------------------------------------------------------- belonging, later
   C('belong', 'K: You\'re one of us now, {N}. You know that?', 'N: Am I?', 'K: You\'ve bled in the same dirt. That\'s the whole test.', 'B: And you\'ve eaten my cooking. That\'s harder.'),
   C('belong', 'R: I stopped thinking of you as the new one.', 'N: When?', 'R: Somewhere on the last stair. Didn\'t notice till now.'),
   C('belong', 'B: Hear that, everyone? {N}\'s family now. I\'ve decided.', 'M: She decides these things.', 'K: She\'s right, though.'),
   C('belong', 'M: I\'ve moved your page in my notes.', 'N: Where to?', 'M: Beside ours. Where it belongs.'),
-  C('belong', 'N: When we get home, can I carve my name on the beam in the great hall? Beside yours?', 'K: It\'s been waiting for you.', 'R: There\'s a space. We left one.'),
+  C('belong', 'N: Can I carve my name on the great hall\'s beam? Beside yours?', 'K: It\'s been waiting for you.', 'R: There\'s a space. We left one.'),
   C('belong', 'K: The Company comes and goes together. That means you too.', 'N: I know.', 'K: Good. Then I needn\'t say it again.', 'B: He\'ll say it again.'),
-  C('belong', 'N: It\'s odd. I don\'t think of myself as the new one any more.', 'M: You aren\'t. One day you\'ll be telling someone else about the first winter.', 'N: I wasn\'t there for the first winter.', 'M: Nobody will check.'),
-  C('belong', 'B: Our first winter, we ate turnips. Your first winter, you\'ll eat whatever I cook.', 'N: Is that a threat?', 'B: It\'s a welcome. A late one. You\'re one of us.'),
-  C('belong', 'R: When we lose our way, I look for the faces in the dark. Yours is one of them now.', 'N: Only now?', 'R: Don\'t push your luck.'),
+  C('belong', 'N: It\'s odd. I don\'t think of myself as the new one any more.', 'M: You aren\'t. One day you\'ll tell someone else about the first winter.', 'N: I wasn\'t there for the first winter.', 'M: Nobody will check.'),
+  C('belong', 'B: Our first winter, we ate turnips. Yours, you eat whatever I cook.', 'N: Is that a threat?', 'B: It\'s a welcome. A late one. You\'re one of us.'),
+  C('belong', 'R: When we lose our way, I look for faces in the dark. Yours is one now.', 'N: Only now?', 'R: Don\'t push your luck.'),
   C('belong', 'K: I\'d trust you with my back.', 'N: And Brynja\'s?', 'K: Nobody\'s trusted with Brynja\'s back. It looks after itself.', 'B: Ha!'),
   // ---------------------------------------------------------------- by the newcomer's traits
   C('settling,nt:pious', 'M: Do you pray every night?', 'N: Every night. For all of you.', 'M: Even me?', 'N: Especially you.'),
@@ -231,7 +231,8 @@ export const NEW_EX = {
     E('hall,town,camp', 'F', 'How are the boots?', 'Finally broken in. Or I\'m broken in. One of us is.'),
     E('hall', 'N', 'Does it get easier, the coming back?', 'The coming back is the best part. You\'ll see.'),
     E('town', 'F', 'You\'ve got the look of the Company now. People step aside.', 'I noticed. I don\'t mind it.'),
-    E('camp', 'N', 'I\'ve got the fire going.', 'First try? You\'re getting good at this.')],
+    E('camp', 'N', 'I\'ve got the fire going.', 'First try? You\'re getting good at this.'),
+    E('town', 'N', 'I\'m starting to know my way round {place}.', 'Then you can lead us to the baker\'s.')],
   friends: [
     E('hall,town,camp', 'F', 'Walk with me a bit, {new}.', 'Gladly.'),
     E('hall,camp', 'N', 'Save me a seat at supper?', 'Already did.'),
@@ -246,13 +247,15 @@ export const NEW_EX = {
     E('hall', 'N', 'Funny. This place feels like mine now.', 'It is yours. Has been for a while.'),
     E('hall,camp', 'F', 'Remember your first night with us?', 'I remember getting lost by the forge.'),
     E('hall', 'N', 'I\'ve got a peg for my cloak by the door now.', 'Then you\'re staying. Them\'s the rules.'),
-    E('town', 'F', 'Folk here know your face now, {new}.', 'Only because I\'m always with you lot.')]};
+    E('town', 'F', 'Folk here know your face now, {new}.', 'Only because I\'m always with you lot.'),
+    E('town,camp', 'N', 'Strange. I can\'t remember the road before I walked it with you.', 'That\'s how it goes. Then it\'s just the road.'),
+    E('camp', 'N', 'I\'ll take first watch. Get some sleep.', 'You sure?')]};
 /* single lines: the newcomer's own (by stage) and a founder's about them ({new}); 'hall|' and the like: only there */
 const at = (...l) => l.map(x => { const i = x.indexOf('|'); return i > 0 && /^[a-z,]+$/.test(x.slice(0, i)) ? [x.slice(i + 1), x.slice(0, i).split(',')] : [x, null]; });
 export const NEW_SAY = {
   welcome: at('hall|Still learning where everything is.', 'hall|Which door was the kitchen again?', 'hall|Everyone keeps telling me where the good bench is.', 'The Steward gave me a list. A long one.', 'town,camp|First time out with the Company. It feels different.', 'camp|Which side of the fire do I take?'),
   settling: at('hall|I\'ve stopped getting lost. Mostly.', 'hall,camp|I\'m starting to know whose snoring is whose.', 'My boots are finally broken in.', 'hall|I know where the bread\'s kept now. Dangerous.', 'Same faces every morning. I could get used to that.'),
-  friends: at('Somebody saved me a seat at supper. Nobody\'s done that in years.', 'I was lent a book. I\'m frightened to open it.', 'I\'ve been promised an arm-wrestle. I\'m going to lose.'),
+  friends: at('Somebody saved me a seat at supper. Nobody\'s done that in years.', 'I was lent a book. I daren\'t open it.', 'I\'ve been promised an arm-wrestle. I\'m going to lose.'),
   belong: at('Home. Odd how quickly that word stuck.', 'hall|I\'ve a peg for my cloak now. My own peg.', 'The Company. My Company. Still sounds strange to say.')};
 export const ABOUT_NEW = {
   welcome: at('{new} found the kitchen on the first day. Good sign.', 'hall|Has anyone shown {new} the roof yet?', 'Go easy on {new}. First week.', 'hall,camp|Somebody give {new} a better blanket.'),
@@ -269,7 +272,7 @@ const W = (w, ...lines) => ({w: w.split(','), lines});
 export const CHORUS = [
   W('hall,camp,town', 'Who\'s hungry?', 'Me.', 'Always.', 'Is that a real question?', 'Whoever cooks, it isn\'t me.'),
   W('hall,camp', 'Right. One good thing about today. Go.', 'Nobody fell.', 'Dry socks.', 'The bread was still warm.', 'All of us, here, at once.'),
-  W('hall,camp', 'Same time tomorrow?', 'Same time.', 'Later, if I\'m honest.', 'Earlier, if the Steward has his way.', 'Whenever the rest of you are up.'),
+  W('hall,camp', 'Same time tomorrow?', 'Same time.', 'Later, if I\'m honest.', 'Earlier, if the Steward has his way.', 'Whenever everyone else is up.'),
   W('hall,camp,town', 'Anyone seen my other glove?', 'No.', 'Which one?', 'Check the stew.', 'It\'s on your hand.'),
   W('camp', 'Six of us round one fire. When did that happen?', 'Gradually.', 'Then all at once.', 'Shove up, then.', 'There\'s room if nobody breathes.'),
   W('camp', 'Who\'s on first watch?', 'Not me.', 'Not me either.', 'Somebody\'s got to.', 'Fine. Me. Again.'),
@@ -277,5 +280,5 @@ export const CHORUS = [
   W('hall,camp,town', 'A toast. To all of us.', 'All of us.', 'Every last one.', 'Even the new ones?', 'Especially the new ones. Your round.'),
   W('hall,camp', 'What\'s the plan for tomorrow?', 'Walk.', 'Eat.', 'Walk some more.', 'Hit something, with luck.'),
   W('hall,camp,town', 'Count off. Who\'s here?', 'Here.', 'Here.', 'Here, and hungry.', 'Here. Obviously.'),
-  W('town', 'Where first? Market or tavern?', 'Market.', 'Tavern.', 'Tavern, then market.', 'Wherever the rest of you aren\'t arguing.'),
+  W('town', 'Where first? Market or tavern?', 'Market.', 'Tavern.', 'Tavern, then market.', 'Wherever nobody\'s arguing.'),
   W('hall', 'The hall\'s never been this full of us.', 'About time.', 'More boots in the hall.', 'More hands for the chores.', 'More mouths at supper. I\'d noticed.')];
