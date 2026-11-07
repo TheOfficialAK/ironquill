@@ -1207,8 +1207,16 @@ export function* buildCitySteps(placeId, works){
     const yardOf = (R, p, f, d, yd, zone, B) => { if (yd <= 0) return; let Y = behind(R, p, f, d, yd);
       // as deep as the ground allows
       let ok = yd; for (let k = 1; k <= yd; k++){ const t = behind(R, p, f, d, k); if (!isFree(t.x, t.y, t.w, t.h)){ ok = k - 1; break; } } if (ok <= 0) return; Y = behind(R, p, f, d, ok);
-      mark(Y.x, Y.y, Y.w, Y.h, 3); if (stilt){ fill(Y, FK.plank, true); return; } fill(Y, ground, true);
+      mark(Y.x, Y.y, Y.w, Y.h, 3); if (stilt){ fenYard(Y, B); return; } fill(Y, ground, true);
       yards.push({...Y, R, zone, B, depth: ok, f}); yardsAll.push({x: Y.x, y: Y.y, w: Y.w, h: Y.h, b: B}); };
+    /* a fen household's yard (iq-m5-143, the user: Reedmarsh "poorly and unrealistically built": every yard was planks,
+       so the town stood on one floor of boards): the water behind the house left open, the household's punt tied up in
+       it, an eel trap or a creel sunk at the stilts, reeds where the boards are far enough off; by hashes only */
+    const fenYard = (Y, B) => { const h = hashSeed('fy', P.id, Y.x, Y.y), cells = [];
+      for (let y = Y.y; y < Y.y + Y.h; y++) for (let x = Y.x; x < Y.x + Y.w; x++) cells.push([x, y]);
+      if (h % 3 !== 2) for (const [x, y] of cells){ if (PL.put('punt', x, y, faced(h % 4, (h >> 3) & 1), {water: true})) break; }
+      for (const [x, y] of cells.slice().reverse()){ if (PL.put(h % 2 ? 'eeltrap' : 'creels', x, y, h % 3, {water: true})) break; }
+      for (const [x, y] of cells) if (hashSeed('fr', x, y) % 3 === 0) PL.put('f_reeds', x, y, 0, {water: true}); };
     // the square's near sides (south and east, between it and the eye) are kept low, so the square is seen
     // (and so is the ground between the square and the eye: band())
     const front = (R, Rt) => R.rank === 4 && (R.dy < 0 || R.dx < 0) || band(Rt);
@@ -1364,7 +1372,7 @@ export function* buildCitySteps(placeId, works){
     yield 'yards';
     for (const c of comps()){ yield 'greens'; const big = c.n >= 24, kindL = snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : big ? (hashSeed('lf', c.x, c.y) % 3 === 0 ? 'allot' : 'orchard') : 'green';
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0; ZN[i] = 3; if (stilt) continue; open(x, y, ground, true); }
-      if (stilt){ for (const i of c.cells) if (hashSeed('st', i) % 9 === 0) PL.put(hashSeed('st2', i) % 3 ? 'f_reeds' : 'f_boat', i % W, (i / W) | 0, 0, {water: true}); continue; }
+      if (stilt){ for (const i of c.cells){ const h0 = hashSeed('st', i) % 12, x = i % W, y = (i / W) | 0; if (h0 < 4) PL.put('f_reeds', x, y, 0, {water: true}); else if (h0 === 4) PL.put('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1), {water: true}); else if (h0 === 5 && c.n >= 20 && hashSeed('st3', i) % 3 === 0) PL.put('weir', x, y, (i & 1) ? 0 : 4, {water: true}); } continue; }      // (iq-m5-143: the open water between the houses: reed beds, a punt, now and then a weir across a channel)
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0, h0 = hashSeed('lo', P.id, x, y) % 100;
         if (kindL === 'orchard'){ if ((x + y*2) % 3 === 0 && y % 2 === 0) obj('fruittree', x, y, h0 % 8); else if (h0 < 12) decal('d_leaves', x, y); }
         else if (kindL === 'allot'){ if (h0 < 55) decal('g_veg', x, y, h0); else if (h0 < 60) obj('shed', x, y, h0 % 8); else if (h0 < 64) put('f_bucket', x, y); }
@@ -1481,6 +1489,15 @@ export function* buildCitySteps(placeId, works){
       if (!snowy && !ashy && !fen && kind !== 'hold') for (let mi = 0, mn = 0; mi < (BIG && BIG.mills || 1) && mn < (BIG && BIG.mills || 1); mi++){ for (let t = 0; t < 60; t++){ const x = r.int(2, W - 6), y = r.int(cliff + 2, H - 6); let ok = true; for (let yy = y - 1; yy < y + 4 && ok; yy++) for (let xx = x - 1; xx < x + 4 && ok; xx++){ const i = at(xx, yy); if (i < 0 || ZN[i] !== 9 || street[i] || used[i] || tiles[i] !== T.FLOOR || walled && inside(xx, yy)) ok = false; if (!walled && xx >= x0 - 2 && xx < x1 + 2 && yy >= cy0 - 2 && yy < y1 + 2) ok = false; }
           if (ok && obj('windmill', x, y, r.int(0, 1))){ obj('haywain', x + 3, y + 3, 0); mn++; break; } } } }
     yield 'fields';
+    /* the fen round a town on stilts (iq-m5-143): open water was all there was beyond the last boardwalk; now reed beds in
+       broad drifts, mud banks with a willow or an alder on them, and the channels left open between (smooth noise from
+       the cell, so it reads as country, not a pattern) */
+    if (stilt) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (tiles[i] !== T.WATER || used[i] || ZN[i] !== 9) continue;
+      let nearDeck = false; for (let dy = -2; dy <= 2 && !nearDeck; dy++) for (let dx = -2; dx <= 2; dx++){ const j = at(x + dx, y + dy); if (j >= 0 && tiles[j] === T.FLOOR && fk[j] === FK.plank){ nearDeck = true; break; } }
+      if (nearDeck) continue;
+      const n = Math.sin(x*.21 + Math.sin(y*.13)*1.7) + Math.sin(y*.19 + Math.sin(x*.11)*1.9) + (hashSeed('fn', P.id, x, y) % 100)/180;
+      if (n > 1.25){ open(x, y, FK.grass, true); ZN[i] = 9; if (hashSeed('fw', P.id, x, y) % 9 === 0) tree(x, y, 'wild', hashSeed('fw2', x, y)); else if (hashSeed('fw3', x, y) % 3 === 0) put('f_reeds', x, y); }
+      else if (n > .55 && hashSeed('fb', P.id, x, y) % 3) PL.put('f_reeds', x, y, 0, {water: true}); }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (tiles[i] !== T.FLOOR || !sky[i] || street[i] || used[i] || ZN[i] !== 9) continue;
       if (walled && inside(x, y) || !walled && x >= x0 && x < x1 && y >= cy0 && y < y1) continue;
       const h0 = hashSeed('c', P.id, x, y) % 1000, edgeD = Math.min(x, y - (cliff || 0), W - 1 - x, H - 1 - y), wood = edgeD < 3 ? 260 : 40;
@@ -1500,10 +1517,34 @@ export function* buildCitySteps(placeId, works){
     if (village){ if (has('board')){ const g = green || {x: sx + MW, y: wy + MW}, b0 = nearPut('noticeboard', g.x + 1, g.y + 1, 0, null, 2) || nearPut('f_lectern', g.x + 1, g.y + 1, 0, null, 2), bx = b0 ? Math.floor(b0.x) : g.x + 1, by = b0 ? Math.floor(b0.y) : g.y + 1;
         const nm = nameFor('board'); rooms[nm.id] = {id: nm.id, name: 'Notice board', x: bx, y: by, w: 1, h: 1, service: 'board'}; bld.push({svc: 'board', id: nm.id, name: 'Notice board', x: bx - 1, y: by - 1, w: 3, h: 3, ix: bx - 1, iy: by - 1, iw: 3, ih: 3, open: true}); }
       if (has('shrine')){ const sB = bld.find(b => b.svc === 'shrine'); if (sB) for (let k = 0; k < 6; k++){ const gx = sB.x - 2 + (k % 3)*2 + (k > 2 ? sB.w : 0), gy = sB.y + sB.h + 1 + (k % 2); obj('grave', gx, gy, k); } }
-      if (has('docks')){ const c = wy; for (let y = 0; y < H; y++) for (let x = W - 6; x < W; x++) water(x, y);
-        for (let x = W - 7; x < W - 1; x++) for (let t = 0; t < SW_; t++){ open(x, c + t, FK.plank, true); street[at(x, c + t)] = 2; } putOn('f_boat', W - 3, c - 2); putOn('f_boat', W - 4, c + 3);
-        openRoom('docks', W - 6, c, 5, 2, 'The jetty');
-        if (has('fishmarket')){ nearPut('f_stall_b', W - 9, c - 1, 0, null, 1); nearPut('f_stall_b', W - 9, c + 2, 0, null, 1); const nm2 = nameFor('fishmarket'); rooms[nm2.id] = {id: nm2.id, name: 'Fish stalls', x: W - 9, y: c - 1, w: 1, h: 4, service: 'fishmarket'}; bld.push({svc: 'fishmarket', id: nm2.id, name: 'Fish stalls', x: W - 10, y: c - 1, w: 2, h: 4, ix: W - 10, iy: c - 1, iw: 2, ih: 4, open: true}); } } }
+      if (has('docks')) cove(wy); }
+    /* a fishing village's cove (iq-m5-143, the user, 7 Nov: "Gullhaven's jetty ... looks poorly and unrealistically
+       built"; it was a square of planks laid flat on a straight strip of sea): the shore winds, a shingle beach above it,
+       the jetty two planks wide out over the water on its piles (view/ground.js paints the piles and the deck's face)
+       with a landing at its head and bollards, boats moored alongside and one drawn up on the shingle, nets drying on
+       their racks, creels stacked, an open boathouse over its slip, the fish stalls at the jetty's foot. The shore keeps
+       clear of every building; all by hashes and geometry, so the rest of the village is laid out as it was */
+    function cove(c){
+      const wall = (x, y) => { const i = at(x, y); return i >= 0 && (tiles[i] !== T.FLOOR && tiles[i] !== T.WATER || !sky[i]); };
+      const shoreOf = []; for (let y = 0; y < H; y++){ let s0 = W - 10 + Math.round(1.5*Math.sin(y*.17 + 1.3) + .8*Math.sin(y*.43 + .4)); for (let x = W - 1; x >= W - 16; x--) if (wall(x, y)){ s0 = Math.max(s0, x + 3); break; } shoreOf.push(Math.min(W - 6, s0)); }
+      for (let y = 0; y < H; y++){ const s0 = shoreOf[y]; for (let x = s0; x < W; x++){ water(x, y); street[at(x, y)] = 0; }
+        for (let x = s0 - 3; x < s0; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && sky[i] && !used[i] && (x >= s0 - 2 || hashSeed('sh', P.id, x, y) % 3)) fk[i] = FK.sand; } }
+      const jy = c + Math.max(0, Math.floor((SW_ - 2)/2)), root = Math.min(shoreOf[jy], shoreOf[jy + 1]) - 1, head = W - 3;
+      for (let x = root; x <= head + 1; x++) for (const y of [jy, jy + 1]){ open(x, y, FK.plank, true); street[at(x, y)] = 2; }
+      for (let x = head - 1; x <= head + 1; x++) for (const y of [jy - 1, jy + 2]){ open(x, y, FK.plank, true); street[at(x, y)] = 2; }      // the landing at its head
+      openRoom('docks', root + 1, jy, head - root + 1, 2, 'The jetty');
+      obj('bollard', head + 1, jy - 1, 0); obj('bollard', head + 1, jy + 2, 1); obj('bollard', Math.floor((root + head)/2), jy + 1, 0);
+      // boats moored alongside, bows out; a punt at the landing
+      for (const [x, y, v] of [[root + 2, jy - 1, 0], [root + 5, jy + 2, 1], [head - 4, jy - 2, 3], [head - 3, jy + 3, 2]]) PL.put('skiff', x, y, faced(v, 1), {water: true});
+      PL.put('punt', root + 6, jy - 1, faced(0, 0), {water: true});
+      // the shingle: a boat drawn up, nets on their racks, creels, the boathouse over its slip, bow and slip to the water
+      const by = jy + 4; nearPut('boatshed', shoreOf[by] - 3, by, faced(0, 1), null, 2);
+      nearPut('skiff', shoreOf[jy - 4] - 3, jy - 4, faced(2, 1), null, 2);
+      for (const [dy, v] of [[-7, 0], [9, 1], [-11, 0], [13, 1]]) if (inB(0, jy + dy)) nearPut('netrack', shoreOf[jy + dy] - 3, jy + dy, faced(v, 0), null, 4);
+      nearPut('creels', root - 1, jy - 2, 5, null, 2); nearPut('creels', root - 1, jy + 3, 2, null, 2); nearPut('barrelstack', root - 3, jy + 3, 0, null, 2);
+      if (has('fishmarket')){ const fx = root - 4; nearPut('f_stall_b', fx, jy - 2, 0, null, 1); nearPut('f_stall_b', fx, jy + 3, 0, null, 1); nearPut('fishslab', fx - 1, jy, 0, {face: 'lane'}, 2);
+        const nm2 = nameFor('fishmarket'); rooms[nm2.id] = {id: nm2.id, name: 'Fish stalls', x: fx, y: jy - 2, w: 1, h: 6, service: 'fishmarket'}; bld.push({svc: 'fishmarket', id: nm2.id, name: 'Fish stalls', x: fx - 1, y: jy - 2, w: 2, h: 6, ix: fx - 1, iy: jy - 2, iw: 2, ih: 6, open: true}); }
+    }
 
     /* ---------------- the round market's furniture (ROUND): the centrepiece (and a port's market cross), benches
        round it facing it, the notice board, the ring of stalls, booths and market carts each facing the middle with its

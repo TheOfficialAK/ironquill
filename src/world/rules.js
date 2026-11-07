@@ -279,7 +279,7 @@ export const SCALE = {
   pitprop: {h: [1.1, 1.5]}, gamepole: {h: [1.1, 1.5]}, tiltrail: {h: [.45, .7]}, stand: {h: [1.6, 2.2]}, heraldboard: {h: [1.8, 2.4]}, headframe: {h: [3, 4.2]},
   // the second batch (iq-m5-047): a cog's hull (its sterncastle well over a man; a little higher on the stocks), a rowing
   // boat's gunwale and stem post up to a man's thigh, a charcoal clamp to the waist, a barrow a little over the waist
-  hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
+  hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, netrack: {h: [.8, 1.1]}, creels: {h: [.2, .6]}, punt: {h: [.1, .4], across: [2, 2]}, boatshed: {h: [1.4, 2.2]}, plinth: {h: [.5, .75]}, showstand: {h: [.65, 1]}, showcase: {h: [.55, .8]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
   // round 6: a bridge's parapet at a man's hip (its newels at the ends to his shoulder); a cast bell in its frame a head
   // over a man; a tanner's rack of hides at about his height
   bridgewall: {h: [.45, 1.15]}, bellframe: {h: [1.3, 1.8]}, hiderack: {h: [.8, 1.2]}, kiln: {h: [2.6, 3.3], across: [3, 3]},

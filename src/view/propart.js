@@ -542,6 +542,7 @@ function scaleXY(S, f, cx, cy){ const X = cx*K, Y = cy*K; return S.map(q => { co
     t.p = P; t.L = L; t.a = D.map(v => v/L); t.r = q.r*Math.sqrt(f); }
   if (q.cut) t.cut = scaleXY(q.cut, f, cx, cy); return t; }); }
 /* every model: (variant, seed) -> {w, h, solids, jets?, chim?} (footprint in tiles) */
+const creelIn = (x, y) => box(x - .14, y - .12, 3.5, x + .14, y + .12, 8, 'straw');
 export const MODELS = {
   // the grand fountain of a capital's square (6x6, 30 Oct: grander, "a realistic sense of grandeur"): a wide octagonal
   // basin on a step, a raised inner basin with four bronze spouts, a three-tiered centrepiece on a pedestal well over a
@@ -991,6 +992,47 @@ export const MODELS = {
     s.push(box(.2, .2, 3, 1.8, .8, 4, 'wood', {noLine: true}), box(.66, .14, 5, .82, .86, 6.5, 'oak'), box(1.22, .14, 5, 1.38, .86, 6.5, 'oak'), rod([1.92, .5, 8], [2.02, .5, 13], 1, 'oak'));
     for (const x of [.74, 1.3]) for (const sd of [-1, 1]) s.push(rod([x, .5 + sd*.34, 8.5], [x - .3, .5 + sd*1.05, 2], .55, 'oak', {noLine: true}), obox([x - .32, .5 + sd*1.08, 1.6], [.42, sd*.9, 0], [-sd*.9, .42, 0], [0, 0, 1], .1*K, .03*K, .6, 'oak', {noLine: true}));
     return {w: 2, h: 1, solids: s}; },
+  /* the waterside (iq-m5-143, the user, 7 Nov: "Gullhaven's jetty and Reedmarsh look poorly and unrealistically built"):
+     a fisher's net hung to dry on its rack (two posts, a pole, the mesh with its cork floats and its lead line), a stack of
+     wicker creels, an open boathouse of timber and thatch with a boat drawn up inside on its slip, a fen punt with its pole */
+  netrack: (v) => { const s = [], m = v % 2 ? 'oak' : 'wood';
+    for (const x of [.14, 1.86]) s.push(rod([x, .5, 0], [x, .5, 27], 1.3, m));
+    s.push(rod([.06, .5, 25.5], [1.94, .5, 25.5], .9, m));
+    // the mesh: strands down from the pole, a few across, sagging between the posts (thin: no outline)
+    for (let i = 0; i <= 9; i++){ const x = .2 + i*.16, sag = Math.sin(Math.PI*i/9)*2.2; s.push(rod([x, .5, 25], [x + .03, .52, 6 + sag], .45, 'rope', {noLine: true, noShadow: true})); }
+    for (const z of [21, 16, 11]) for (let i = 0; i < 9; i++){ const x0 = .2 + i*.16, x1 = x0 + .16, sg = Math.sin(Math.PI*(i + .5)/9)*(26 - z)*.08; s.push(rod([x0, .51, z + sg*.2], [x1, .51, z - sg*.2], .4, 'rope', {noLine: true, noShadow: true})); }
+    for (let i = 0; i < 6; i++) s.push(ell(.3 + i*.28, .5, 7 + Math.sin(Math.PI*i/5)*2, .06, .05, 1.2, 'ochre', {noLine: true}));      // the corks
+    if (v & 2) s.push(ell(1.55, .82, 1.4, .24, .14, 1.6, 'rope', {noLine: true}));      // a coil of rope at the post's foot
+    return {w: 2, h: 1, solids: s}; },
+  creels: (v) => { const s = [], n = 2 + (v % 3);
+    const pot = (x, y, z) => { s.push(box(x - .17, y - .14, z, x + .17, y + .14, z + 5.5, 'straw', {noLine: false}), ell(x, y, z + 5.5, .17, .14, 2.4, 'straw', {cut: [box(x - 1, y - 1, z - 20, x + 1, y + 1, z + 5.5, 'straw')]}), box(x - .05, y - .15, z + 2, x + .05, y - .13, z + 4, 'soot', {noLine: true})); };
+    pot(.3, .32, 0); pot(.68, .34, 0); if (n > 2) pot(.48, .7, 0); if (n > 3) pot(.48, .38, 7.4);
+    if (v & 4) s.push(ell(.78, .76, 1, .16, .14, 1.4, 'rope', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  boatshed: (v) => { const s = [], rf = v % 2 ? 'thatch' : 'wood', H0 = 30;
+    // posts along the sides and the back, a back wall of boards, the gable roof over, the front open to the water (+y)
+    for (const y of [.2, 1.5, 2.8]) for (const x of [.12, 2.88]) s.push(box(x - .07, y - .07, 0, x + .07, y + .07, H0, 'oak'));
+    s.push(box(.06, .06, 0, 2.94, .2, H0, 'wood'), box(.06, .2, 0, .14, 2.86, 11, 'wood'), box(2.86, .2, 0, 2.94, 2.86, 11, 'wood'));
+    s.push(gable(-.12, -.12, 3.12, 3.02, H0, H0 + 18, 'y', rf));
+    s.push(box(.3, .3, 0, 2.7, 2.95, 1, 'oak', {noLine: true}));      // the slip's boards
+    // the boat on its slip, bow to the water, oars across it; nets and a lantern on the back wall
+    s.push(ell(1.5, 1.6, 7, .4, .95, 7, 'black', {cut: [box(0, 0, 7, 3, 3, 40, 'wood'), ell(1.5, 1.6, 8, .32, .86, 6, 'wood')]}), ell(1.5, 1.6, 7, .41, .96, 7, v & 2 ? 'blue' : 'red', {noLine: true, cut: [box(0, 0, 7, 3, 3, 40, 'wood'), box(0, 0, -5, 3, 3, 5, 'wood'), ell(1.5, 1.6, 8, .33, .87, 6, 'wood')]}));
+    s.push(rod([1.1, 1.4, 8], [1.95, 1.9, 9], .7, 'oak'));
+    for (let i = 0; i < 5; i++) s.push(rod([.5 + i*.18, .22, 22], [.55 + i*.18, .24, 10], .45, 'rope', {noLine: true}));
+    return {w: 3, h: 3, solids: s}; },
+  punt: (v) => { const s = [], m = v % 2 ? 'oak' : 'wood';
+    s.push(box(.08, .2, 0, 1.92, .8, 3.5, m), box(.14, .26, 2.5, 1.86, .74, 3.6, 'soot', {noLine: true}), box(.2, .3, 1, 1.8, .7, 3, m, {noLine: true}));
+    s.push(rod([.3, .64, 4], [1.9, .3, 6], .6, 'oak', {noLine: true}));
+    if (v & 2) s.push(creelIn(1.2, .5));
+    return {w: 2, h: 1, solids: s}; },
+  /* the pick of a shop's goods on show (iq-m5-143, the user's point 8): a stone plinth with a cushion for a piece, a
+     timber stand with a crossbar for a blade, a glazed case on legs for small things; what stands on it is drawn by the
+     town (view/citymap.js showGoods) from the shop's own shelf */
+  plinth: (v) => { const m = v % 2 ? 'marble' : 'stone';
+    return {w: 1, h: 1, solids: [box(.24, .24, 0, .76, .76, 2.5, m), box(.3, .3, 2.5, .7, .7, 14, m), box(.22, .22, 14, .78, .78, 16.5, m), box(.32, .32, 16.5, .68, .68, 18, v & 2 ? 'blue' : 'red', {noLine: true})]}; },
+  showstand: (v) => ({w: 1, h: 1, solids: [box(.18, .4, 0, .82, .6, 1.5, 'oak'), rod([.22, .5, 1], [.22, .5, 24], 1.1, 'oak'), rod([.78, .5, 1], [.78, .5, 24], 1.1, 'oak'), rod([.16, .5, 22], [.84, .5, 22], .9, 'oak'), box(.22, .44, 9, .78, .56, 10.5, 'oak', {noLine: true})]}),
+  showcase: (v) => ({w: 1, h: 1, solids: [box(.14, .2, 0, .24, .3, 11, 'oak'), box(.76, .2, 0, .86, .3, 11, 'oak'), box(.14, .7, 0, .24, .8, 11, 'oak'), box(.76, .7, 0, .86, .8, 11, 'oak'),
+    box(.1, .16, 11, .9, .84, 13, 'oak'), box(.12, .18, 13, .88, .82, 19, 'lampglass', {noLine: true}), box(.1, .16, 19, .9, .84, 20, 'oak'), box(.16, .22, 13, .84, .78, 13.6, v % 2 ? 'blue' : 'red', {noLine: true})]}),
   clamp: (v) => { const s = [ell(1, 1, 0, .88, .88, 15, 'earth', {cut: [box(-1, -1, -30, 3, 3, 0, 'earth')]})];
     for (let i = 0; i < 7; i++){ const a = i*.9 + (v & 3)*.7, r = .3 + (i % 3)*.18, z = 13 - (i % 3)*3.6; s.push(ell(1 + Math.cos(a)*r, 1 + Math.sin(a)*r, z, .26, .22, 2.2, i % 4 === 3 ? 'soot' : 'turf', {noLine: true})); }
     for (let i = 0; i < 3; i++){ const a = i*2.1 + 1 + (v & 1); s.push(ell(1 + Math.cos(a)*.74, 1 + Math.sin(a)*.74, 3.5, .14, .12, 2.6, 'soot', {noLine: true})); }
