@@ -139,18 +139,21 @@ export function planTarget(run, h, list, role){
   if (cur && cur.hp < cur.maxHp*TAC.low && !falling(cur)) return cur;
   // already on one of the first two of the order, in reach: stay on it (no turning about every half second)
   if (cur && !falling(cur) && P.order.slice(0, 2).includes(cur.id) && D(h, cur) <= ((CLASSES[h.cls] || {}).range || 1.2) + .4) return cur;
-  const melee = role === 'tank' || role === 'bruiser' || role === 'skirmisher' || role === 'healer';
+  const melee = role === 'tank' || role === 'bruiser' || role === 'skirmisher' || role === 'healer', reach = ((CLASSES[h.cls] || {}).range || 1.2) + .3;
+  // a blade already in a foe stays in it unless the called foe is as close (no walking off a foe mid-swing)
+  if (melee && cur && !falling(cur) && D(h, cur) <= reach){ const foc = byid.get(P.focus); if (!foc || D(h, foc) > reach) return cur; }
   const blowOf = o => { const c = CLASSES[o.cls] || {}; return c.dmg ? (c.dmg[0] + c.dmg[1])/2*(o.mult || 1) : 0; };
   const claimed = f => run.heroes.some(o => o !== h && o.alive && !o.downed && o.target === f && o.cd <= .6 && D(o, f) <= ((CLASSES[o.cls] || {}).range || 1.2) + .2 && blowOf(o) >= f.hp);
   for (const id of P.order){ const f = byid.get(id); if (!f) continue;
     if (falling(f) || claimed(f)) continue;
-    if (melee && D(h, f) > (role === 'skirmisher' ? 7 : 5.5)) continue;      // the front does not run the length of the room past other foes
+    if (melee && D(h, f) > (role === 'skirmisher' ? 4.5 : role === 'healer' ? 3 : 4)) continue;      // the front does not run the length of the room past other foes
     audit('order', run, f, list); return f; }
   return null;
 }
 /* the tank's line (build 1): the foe coming at the hold point, else the focus when it is near, else null (his old pick) */
 export function holdTarget(run, h, list){
   const P = run.tac && run.tac.plan; if (!P || !P.hold || P.jobs[h.id] !== 'hold' || !TAC.use.hold) return null;
+  const on = list.filter(f => !ranged(run, f) && f.kind !== 'cage' && f.alive && f.target === h && D(f, h) < 1.7).sort((a, b) => D(a, h) - D(b, h) || byId(a, b))[0]; if (on) return on;      // a foe already at him: he fights it where he stands
   const hp = {x: P.hold[0], y: P.hold[1]}, mel = list.filter(f => !ranged(run, f) && f.kind !== 'cage' && D(f, hp) < TAC.holdNear).sort((a, b) => D(a, hp) - D(b, hp) || byId(a, b));
   if (mel.length) return mel[0];
   if (P.door) return 'wait';      // holding the passage: the foes come to him
@@ -166,8 +169,8 @@ export function guardTarget(run, h, list){
 export function tauntNow(run, h, foesNear){
   const P = run.tac && run.tac.plan; if (!P || (h.acumen || .6) < .55 || !TAC.use.taunt) return true;
   const close = foesNear.filter(f => f.kind !== 'cage' && f.alive && D(h, f) < 4);
-  if (close.filter(f => f.target && f.target !== h && f.target.team === 0).length >= 1) return true;
-  return close.length >= 3 && run.t - (run.fightT0 || 0) < 4;
+  if (close.some(f => f.target && f.target !== h && f.target.team === 0)) return true;      // someone else is being hit
+  return close.length >= 2;      // a crowd at him: hold them all (one foe already on him needs no taunt)
 }
 /* an ally of another party, fighting beside the Company: the same kill order, the nearest when it is far */
 export function allyTarget(run, s, foes){
