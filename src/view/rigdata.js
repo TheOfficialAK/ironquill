@@ -13,6 +13,20 @@
    - the torso: the rest.
    Four-legged beasts, birds, crawlers and swarms have gaits of their own (their legs the bottom rows, split front and
    back). */
+/* the people's proportions (iq-m5-137, the user's point 6, 7 Nov: "people, heroes included, look too tall: back to the
+   proportions first intended"). The figures of iq-m5-082 stand about 30 px with a head of seven rows (4.3 heads); the
+   first ones (M1 to M4) were sturdier. Every person (heroes, rivals, townsfolk, the household, nurses, strangers) is
+   drawn about a head shorter in the legs and the torso: the rows `cut` (counted up from the feet, 0 the soles) are taken
+   out of the figure as it is composited (view/rig.js buildLook), two across the chest and belly and three through the
+   thigh, the knee and the shin, so the head, the hands and the feet keep their size and every piece of gear its place on
+   the body; what is held (weapons and off-hands) is moved with the hand, never squashed. FAMILY's rows below are the
+   figure as drawn; the rig maps them through squatY. Sat, the hip comes down to a seat at its own height (sitDrop), and a
+   kneel drops less. src/world/rules.js PERSON and BODY are measured on the figure as now drawn (tools/proportions137.mjs). */
+export const PROP = {on: true, cut: [-17, -15, -7, -5, -3], fams: new Set(['hero', 'person']), sitDrop: 1, kneel: 3};
+/* where a row of the figure as drawn lands once the rows are cut (rows above a cut come down; a cut row itself is gone) */
+export const squatY = y => y + PROP.cut.filter(c => c > y).length;
+/* how far a person's crown comes down (what is drawn over their head follows it: bars, bubbles, a hood) */
+export const headDrop = () => PROP.on ? squatY(-30) + 30 : 0;
 export const FAMILY = {
   // heroes (iq-m5-082: redrawn person-sized like the monsters, about 30 px with a head of seven rows; tools/art/heroes82.py):
   // the head above the chin (row 11), the near arm from the shoulder (17.5, 14.5) through the elbow to the fist at (21, 21)
