@@ -14,7 +14,7 @@
 import { folkLook, COMMON } from './folklook.js';
 import { keeperMarks } from '../sim/keepers.js';      // the marks over heads (iq-m5-111)
 import { guildCols, heraldryOf, heraldryKey } from '../sim/livery.js';      // a chapter house in the guild's colours and banner (iq-m5-066e)
-import { heroChat, heroExchange, folkMood } from '../sim/chitchat.js';
+import { heroChat, heroExchange, folkMood, followOn } from '../sim/chitchat.js';
 import { raidedNow } from '../sim/changes.js';
 import { T } from '../sim/dungeon.js';
 import { findPath } from '../sim/path.js';
@@ -2453,7 +2453,9 @@ export class CityMap {
         this.bubbles.push({id: w.id, text: String(text).replace('{h}', E && E.host ? HOUSES[E.host].name : this.P.name), t: 0});
         // the answer (iq-m5-078), a moment later, from the friend who heard it (a bubble waits while its t is below nought)
         if (answer && answer.by === w.name && answer.reply){ const m = [...this.walkers.values()].find(q => q.hero && q.name === answer.reply.name && !this.bubbles.some(b => b.id === q.id)), H2 = m && g.heroes[m.name];
-          if (H2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: H2.cls, traits: H2.traits || []}, answer.reply.text, null, answer.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + String(text).length*.035)}); } } }
+          if (H2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: H2.cls, traits: H2.traits || []}, answer.reply.text, null, answer.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + String(text).length*.035)});
+          for (const f of followOn(answer, text)){ const q3 = [...this.walkers.values()].find(q => q.hero && q.name === f.name && !this.bubbles.some(b => b.id === q.id)), H3 = q3 && g.heroes[q3.name];      // the rest of a full Company joining in (iq-m5-147)
+            if (H3) this.bubbles.push({id: q3.id, text: speak({name: q3.name, cls: H3.cls, traits: H3.traits || []}, f.text, null, null, {names: Object.keys(g.heroes)}), t: -f.at}); } } } }
   }
   /* a cart's way: along the wide streets only, turning at corners (never cutting across), its stops kept in the middle */
   /* the cart's lane (the user's point 17: carts stay on the road): the wide streets' cells at least two in from their

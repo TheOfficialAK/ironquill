@@ -5,7 +5,7 @@
    (away riding to the hall while a messenger is on the road, sim/couriers.js) and their horse; and the Company when it
    rests here (sim/camps.js), round the fire. The guild's own camp is always open to the player, like the hall.
    Cosmetic only: it reads the guild and changes nothing in it. */
-import { heroChat, heroExchange } from '../sim/chitchat.js';
+import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
 import { buildArea } from '../sim/scene.js';
 import { hashSeed } from '../sim/rng.js';
 import { placeById, REGIONS } from '../sim/world.js';
@@ -76,7 +76,9 @@ export class CampMap {
         let ans = null; if (H && Math.random() < .4){ ans = heroExchange(g, w.name, 'camp', {road: true, mates: [...this.walkers.values()].filter(q => q.hero && !q.away && g.heroes[q.name]).map(q => q.name)}); if (ans && ans.by === w.name) text = ans.text; else ans = null; }
         if (!text) return; if (H) text = speak({name: w.name, cls: H.cls, traits: H.traits || []}, text, null, ans && ans.mood, {names: Object.keys(g.heroes)}); this.bubbles.push({id: w.id, text, t: 0});
         if (ans && ans.reply){ const m = [...this.walkers.values()].find(q => q.hero && q.name === ans.reply.name && !this.bubbles.some(b => b.id === q.id)), h2 = m && g.heroes[m.name];
-          if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + text.length*.035)}); } } }
+          if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + text.length*.035)});
+          for (const f of followOn(ans, text)){ const q3 = [...this.walkers.values()].find(q => q.hero && q.name === f.name && !this.bubbles.some(b => b.id === q.id)), h3 = q3 && g.heroes[q3.name];      // the rest of a full Company round the fire (iq-m5-147)
+            if (h3) this.bubbles.push({id: q3.id, text: speak({name: q3.name, cls: h3.cls, traits: h3.traits || []}, f.text, null, null, {names: Object.keys(g.heroes)}), t: -f.at}); } } } }
   }
   /* where each goes next: the Company sits by the fire (the wounded lie by it), the smith works the anvil, the keeper goes
      between the wagon, the fire and the tents, the messenger sees to the horse */

@@ -9,8 +9,9 @@
    4. Lines are built from pieces with slots (names, items, bosses, numbers), so the same moment rarely sounds the same.
    5. Turn-taking: two to four turns; a fight cuts a conversation off and it may pick back up afterwards.
    6. Memory: heroes bring up earlier contracts. How they talk to each other nudges their bonds when the contract ends. */
-import { CONVOS, SOLO, THEMES } from './banter.js';
+import { CONVOS, SOLO, THEMES, SOLO_CLS } from './banter.js';
 import { letterOf, castParts, partsOf, FOUNDER_PART } from './classes.js';
+import { NEW_CONVOS, JOIN_TUNE, fitsNew, fillNew } from './newtalk.js';
 import { hasTrait } from './people.js';
 import { voiceFor, speak, newTalkMem, saidLately, noteSaid } from './voices.js';
 import { moodExchange } from './mood.js';
@@ -948,30 +949,81 @@ function fromPeople(run, B, st){
    (banter.js keys these by class letter; a table keyed by voice id is used first if it has the hero's voice) */
 const FAM_CONVOS = new Set(CONVOS.flatMap(c => c.tags.filter(t => t.startsWith('f:')).map(t => t.slice(2))));
 const keyOf = (tbl, h) => tbl[voiceOf(h)] ? voiceOf(h) : tbl[letterOf(h)] ? letterOf(h) : partsOf(h).find(L => tbl[L]) || 'K';
+/* what a part's lines ask of whoever says them (iq-m5-147, a Company of five or six): a line about a bow, spells,
+   prayers or a shield wants the calling that carries one, when its part's own calling would; a founder's own story (the
+   Ridge, Reedmarsh, Odrin's years, Brynja's gran and the north) and the founding (the first winter, the old seat) wants
+   the founder, while they are there; so does a line that calls someone he or she (heroes are never gendered otherwise) */
+const FIT_RE = {R: [/\b(arrows?|bows?|bowstring|string|quiver|fletch\w*|shoot|shot)\b/i, ['ranger']], M: [/\b(spells?|staff|robes?|fireballs?|cantrips?|mana|incantations?|wand|arcane|my magic|my fire|the fire was mine)\b/i, ['mage', 'warlock']],
+  C: [/\b(heal\w*|bandag\w*|stitch\w*|salves?|pray\w*|bless\w*|prayers?|poultice|wounds?)\b/i, ['cleric', 'paladin']], K: [/\b(shields?|my mail|my plate)\b/i, ['knight', 'paladin']]};
+const LORE_RE = {K: /\b(Millbrook|goose|the Ridge)\b/, R: /\b(Reedmarsh|stilts|my aunt)\b/, M: /\b(my knees|my age|your age|forty years|my treatise|the archivist|my tutors)\b/i, B: /\b(gran|mother|brothers|Hrimgard|the fells|the north|northern)\b/i};
+const FOUNDING = /\b(first winter|the old seat|when we started|first year|the four of us|founded)\b/i, GENDERED = /\b(he|him|his|she|her|hers|himself|herself)\b/i;
+const FOUNDER_OF = Object.fromEntries(Object.entries(FOUNDER_PART).map(([n, L]) => [L, n]));
+export function partFit(c){
+  if (c.fit) return c.fit; const fit = {}, all = c.lines.map(l => l[1]).join(' '), lockAll = FOUNDING.test(all) || GENDERED.test(all);
+  for (const L of c.cast){ const own = c.lines.filter(l => l[0] === L).map(l => l[1]).join(' '), F = FIT_RE[L], is = c.tags.find(t => t.startsWith('is:' + L + ':'));
+    const cls = is ? [is.split(':')[2]] : F && F[0].test(own) ? F[1] : null, lock = FOUNDER_OF[L] && (lockAll || (LORE_RE[L] && LORE_RE[L].test(all))) ? FOUNDER_OF[L] : null;      // (a founder's story told by anyone in it: "You grew up on stilts")
+    if (cls || lock) fit[L] = {cls, own: lock}; }
+  return (c.fit = fit); }
+/* the casting's own test with the founders present: {part: [callings or the founder's name]} as castParts reads it */
+const fitFor = (c, st) => { const F = partFit(c), out = {};
+  for (const [L, f] of Object.entries(F)){ if (f.own && st.some(h => h.name === f.own)) out[L] = ['@' + f.own]; else if (f.cls) out[L] = f.cls; }
+  return out; };
+/* may this hero say this line of this part? (theme answers and muttering: the same tests as a conversation's cast) */
+export const suits = (h, L, text) => { const F = FIT_RE[L], lock = FOUNDER_OF[L];
+  if (F && F[0].test(text) && !F[1].includes(h.cls)) return false;
+  if (lock && h.name !== lock && ((LORE_RE[L] && LORE_RE[L].test(text)) || FOUNDING.test(text))) return false;
+  return true; };
+/* fairness (iq-m5-147): who has said little in this contract is brought into a conversation now and then; the cast is
+   drawn by the banter stream, a founder keeping the lead in their own part (sim/classes.js FAIR_CAST) */
+export const FAIR_TUNE = {low: .7, pull: .55, min: 2};
+const saidOf = run => run.talk.said || (run.talk.said = {});
+function quietOne(run, st){ if (st.length < 3) return null; const S = saidOf(run), mean = st.reduce((a, h) => a + (S[h.name] || 0), 0) / st.length; if (mean < FAIR_TUNE.min) return null;
+  const q = st.slice().sort((a, b) => (S[a.name] || 0) - (S[b.name] || 0))[0]; return (S[q.name] || 0) < mean*FAIR_TUNE.low ? q : null; }
 /* the conversation's parts, each to a hero who can play it (sim/classes.js: a founder plays their own part, iq-m5-066) */
-const castOf = (st, letters) => castParts(st, letters);
+const castOf = (st, c, o) => castParts(st, c.cast, Object.assign({fit: fitFor(c, st)}, o || {}));
 /* names in a line: {K} and the like are the heroes cast in this conversation (else the party's one of that calling);
    an old line that names a founder names whoever of that calling is here instead, when the founder is not */
 const FOUNDER = FOUNDER_PART;
 function fillNames(run, text, cast){ const who = L => (cast && cast[L]) || run.heroes.find(q => letterOf(q) === L) || run.heroes.find(q => partsOf(q).includes(L));
-  let t = text.replace(/\{([KRMCB])\}/g, (m, L) => { const h = who(L); return h ? h.name : 'friend'; });
+  let t = text.replace(/\{([KRMCBNXY])\}/g, (m, L) => { const h = who(L); return h ? h.name : 'friend'; });
   for (const [n, L] of Object.entries(FOUNDER)) if (t.includes(n) && (!run.heroes.some(q => q.name === n) || (cast && cast[L] && cast[L].name !== n))){ const h = who(L); t = t.replace(new RegExp('\\b' + n + '\\b', 'g'), h ? h.name : 'friend'); }      // (a founder here but cast in another part, as a Company of six can: the line names whoever plays the part it was written for, never its own speaker; iq-m5-093)
   return t; }
+/* a newcomer's story (iq-m5-147, sim/newtalk.js): a hero new to the Company (h.join: welcome, settling, friends,
+   belong) and the founders, each strictly in their own part; a conversation that names a founder waits for them */
+const FOUNDER_NAMES = Object.keys(FOUNDER_PART);
+function fromNewcomer(run, B, st){
+  const news = st.filter(h => h.join && JOIN_TUNE.dungeon[h.join]); if (!news.length || st.length < 2) return null;
+  const n = pick(B, news), stage = n.join; if (B() >= JOIN_TUNE.dungeon[stage]) return null;
+  const here = new Set(st.map(h => h.name)), pool = NEW_CONVOS.filter(c => !run.heard.has(c.id) && fitsNew(c, n, stage) && c.cast.every(L => L === 'N' || here.has(FOUNDER_OF[L]))
+    && FOUNDER_NAMES.every(f => here.has(f) || !c.lines.some(l => new RegExp('\\b' + f + '\\b').test(l[1]))));
+  if (!pool.length) return null;
+  // once friends are made, a founder the newcomer is close to comes up first (sim/people.js bonds)
+  let use = pool; if (stage === 'friends' || stage === 'belong'){ const best = FOUNDER_NAMES.filter(f => here.has(f)).sort((a, b) => bondOf(run, n, {name: b}) - bondOf(run, n, {name: a}))[0];
+    const mine = pool.filter(c => c.cast.includes(FOUNDER_PART[best])); if (mine.length && B() < .6) use = mine; }
+  const c = pick(B, use), cast = {N: n}; for (const L of c.cast) if (L !== 'N') cast[L] = st.find(h => h.name === FOUNDER_OF[L]);
+  return {id: c.id, pri: 0, newcomer: stage, lines: c.lines.map(([L, t]) => ({h: cast[L], text: fillNew(fillNames(run, t, cast), n)}))};
+}
 function fromLibrary(run, B, st){
   const tryTag = (tag, pri) => {
-    const pool = CONVOS.filter(c => c.tags.includes(tag) && !run.heard.has(c.id) && castOf(st, c.cast));
-    if (!pool.length) return null; const c = pick(B, pool); const cast = castOf(st, c.cast);
+    const pool = CONVOS.filter(c => c.tags.includes(tag) && !run.heard.has(c.id) && castOf(st, c));
+    if (!pool.length) return null;
+    // the quietest, when well behind the others, brought in (iq-m5-147): a conversation they have a part in
+    const q = quietOne(run, st); let use = pool, must = null;
+    if (q && B() < FAIR_TUNE.pull){ const mine = pool.filter(c => castOf(st, c, {must: q})); if (mine.length){ use = mine; must = q; } }
+    const c = pick(B, use), cast = castOf(st, c, {r: B, said: saidOf(run), must}) || castOf(st, c);
     return {id: c.id, pri, lines: c.lines.map(([L, t]) => ({h: cast[L], text: fillNames(run, t, cast)}))};
   };
   const tags = run.ctx.slice().sort((a, b) => b.pri - a.pri);
   for (const c of tags){ if (c.pri >= 2 || B() < .75){ const t = tryTag(c.tag, c.pri); if (t){ run.ctx = run.ctx.filter(q => q !== c); return t; } } }
+  { const t = fromNewcomer(run, B, st); if (t) return t; }      // a newcomer's own story (iq-m5-147)
   const roll = B();
   if (roll < .3){
     const free = THEMES.filter(t => !run.talk.themes.has(t.i));
     if (free.length && st.length >= 2){
       for (let k = 0; k < 6; k++){
         const th = pick(B, free), asker = pick(B, st), others = st.filter(h => h !== asker), n = Math.min(others.length, B() < .5 ? 2 : 1);
-        const ai = B.int(0, th.ask.length - 1), ans = B.shuffle(others.slice()).slice(0, n).map(h => { const L = keyOf(th.ans, h); const j = B.int(0, th.ans[L].length - 1); return {h, j, L}; });
+        const ai = B.int(0, th.ask.length - 1), ans = B.shuffle(others.slice()).slice(0, n).map(h => { const L = keyOf(th.ans, h), ok = th.ans[L].map((t, j) => j).filter(j => suits(h, L, th.ans[L][j])); if (!ok.length) return null; const j = ok[B.int(0, ok.length - 1)]; return {h, j, L}; }).filter(Boolean);
+        if (!ans.length) continue;
         const id = `t${th.i}.${ai}.` + ans.map(a => a.L + a.j).join('');
         if (run.heard.has(id)) continue;
         run.talk.themes.add(th.i);
@@ -979,7 +1031,8 @@ function fromLibrary(run, B, st){
       }
     }
   }
-  if (roll < .45){ const h = pick(B, st); if (h){ const lines = (SOLO[keyOf(SOLO, h)] || []).filter(t => !run.talk.solo.has(t)); if (lines.length){ const t = pick(B, lines); run.talk.solo.add(t); return {id: null, pri: 0, lines: [{h, text: t}]}; } } }
+  if (roll < .45){ const h = pick(B, st); if (h){ const L = keyOf(SOLO, h), own = !FOUNDER_PART[h.name] && SOLO_CLS[h.cls];      // (a calling with no part of its own mutters its own, iq-m5-147)
+      const lines = (own || (SOLO[L] || []).filter(t => suits(h, L, t))).filter(t => !run.talk.solo.has(t)); if (lines.length){ const t = pick(B, lines); run.talk.solo.add(t); return {id: null, pri: 0, lines: [{h, text: t}]}; } } }
   // a written conversation for the place, the weather or the moment (tagged f:family, iq-m5-078) before an ordinary one
   if (B() < .5){ const M = runMood(run), fs = Object.keys(M.fams).filter(f => FAM_CONVOS.has(f)); if (fs.length){ const t = tryTag('f:' + pick(B, fs), 0); if (t) return t; } }
   return tryTag(run.floorIdx > 0 && B() < .3 ? 'deep' : 'walk', 0) || tryTag('walk', 0);
@@ -1030,7 +1083,8 @@ export function chooseTalk(run, st){
   const down = friendDown(run), M = vmem(run);
   if (down && (CHEERY.has(c.topic) || (c.mood && ['merry', 'lively', 'wry', 'triumphant'].includes(c.mood)) || (!c.topic && !c.mood && c.pri === 0))) return null;
   if (c.lines.some(ln => saidLately(M, ln.text))) return null;
-  for (const ln of c.lines){ noteSaid(M, ln.text); if (ln.h) ln.text = inVoice(run, ln.h, ln.text, c.mood || (down ? 'tense' : null)); }
+  const S = saidOf(run);
+  for (const ln of c.lines){ noteSaid(M, ln.text); if (ln.h){ ln.text = inVoice(run, ln.h, ln.text, c.mood || (down ? 'tense' : null)); S[ln.h.name] = (S[ln.h.name] || 0) + 1; } }      // (who has spoken, for a fair cast)
   return c;
 }
 /* a fight breaks into a conversation: whoever was about to speak cuts it short */

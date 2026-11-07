@@ -928,6 +928,70 @@ export const EQUIP = {
     B: ['Ha! Thanks!', 'Oh, I like you.', 'You are a good one.', 'I owe you a drink. A big one.', 'Grand. Thank you.', 'Now I have to break something with it.']}
 };
 
+/* a cleric with the Company (iq-m5-147; the user, 7 Nov: "I plan to hire a cleric"): the Paladin glad of someone at his
+   back, who heals now, their faith side by side, and the cleric with the others. is:K:paladin and is:C:cleric hold a
+   part to that calling (sim/talk.js partFit), so a bard never says a cleric's prayers. Appended, so older ids hold */
+CONVOS.push(
+  C('walk,is:K:paladin,is:C:cleric', 'K: With you at the back, I can keep both hands on the shield.', 'C: That\'s what I\'m here for.', 'K: You\'ve no idea how long I\'ve wanted to say that.'),
+  C('afterfight,is:K:paladin,is:C:cleric', 'C: You were praying mid-swing again.', 'K: Habit. From when nobody else could.', 'C: Somebody can now. You hit things. I\'ll do the praying.'),
+  C('hurt,is:K:paladin,is:C:cleric', 'C: Hold still, {K}.', 'K: It\'s a scratch.', 'C: It\'s a scratch you\'ve ignored for two rooms.', 'K: ...Two and a half.'),
+  C('camp,is:K:paladin,is:C:cleric', 'K: Do you pray to the same saints I do?', 'C: Saint Orra, mostly. And whoever\'s listening on a bad day.', 'K: Orra kept me alive more than once.', 'C: Then she and I have the same job.'),
+  C('boss,is:K:paladin,is:C:cleric', 'C: I\'ve got you. Go.', 'K: I know. First time in years I haven\'t had to look back.'),
+  C('walk,is:K:paladin,is:C:cleric', 'C: Your prayers are rougher than mine.', 'K: I learnt them in a ditch.', 'C: They work, though.', 'K: They work.'),
+  C('afterfight,is:K:paladin,is:C:cleric', 'K: You mended me before I asked.', 'C: You never ask. I\'ve stopped waiting.'),
+  C('camp,is:K:paladin,is:C:cleric', 'C: Who looked after you, before me?', 'K: Me. Badly.', 'C: Then let me do it properly.', 'K: ...Thank you.'),
+  C('walk,is:K:paladin,is:C:cleric', 'K: My light\'s a hammer. Yours is a lamp.', 'C: A lamp\'s more use in the dark.', 'K: Fair. You win.'),
+  C('hurt,is:K:paladin,is:C:cleric', 'K: Mind yourself first.', 'C: That\'s not how it works.', 'K: It is if you\'re the only one who can mend us.', 'C: Then stand in front of me, and we\'re both safe.'),
+  C('descend,is:K:paladin,is:C:cleric', 'C: Saint Orra, bring us all back up these stairs.', 'K: All of us.', 'C: It\'s the only prayer I say down here.'),
+  C('afterfight,is:K:paladin,is:C:cleric', 'R: You two pray like you\'re arguing.', 'K: We are.', 'C: Gently.', 'K: About who sees to {B} first.', 'C: {B} never holds still.'),
+  C('camp,is:K:paladin,is:C:cleric', 'K: When I took my oath, I swore to heal as well as fight.', 'C: And now?', 'K: Now I swear to hit very hard and leave the healing to you.', 'C: I\'ll hold you to it.'),
+  C('boss,is:K:paladin,is:C:cleric', 'K: If I go down...', 'C: You won\'t.', 'K: If I do.', 'C: Then I\'ll have you up before you hit the floor. Go.'),
+  C('walk,is:K:paladin,is:C:cleric', 'K: I used to count the potions every room.', 'C: And now?', 'K: Now I count you. One. Still there. Good.'),
+  C('camp,is:K:paladin,is:C:cleric', 'C: Your hands are shaking.', 'K: Cold.', 'C: It isn\'t cold.', 'K: ...Long day. Sit with me a while.', 'C: That\'s what I\'m for.'),
+  // the cleric with the others
+  C('walk,is:C:cleric', 'B: You never shout at us.', 'C: Shouting doesn\'t close a wound.', 'B: It helps me.', 'C: That isn\'t helping. That\'s just shouting.'),
+  C('walk,is:C:cleric', 'M: Do you believe all of it? The saints, the old prayers?', 'C: Most days.', 'M: And the other days?', 'C: The other days I believe in all of you. It does the same work.'),
+  C('hurt,is:C:cleric', 'R: It\'s nothing.', 'C: Show me.', 'R: ...It\'s a small something.', 'C: Sit.'),
+  C('camp,is:C:cleric', 'C: Everyone\'s feet. Now.', 'B: My feet are fine.', 'C: Then it won\'t take long.'),
+  C('afterfight,is:C:cleric', 'C: Nobody lost more than they could spare. Good.', 'R: Was that a joke?', 'C: That was relief.'),
+  C('walk,is:C:cleric', 'M: Your hands are steadier than mine ever were.', 'C: Yours were holding fire. Mine only hold thread.'),
+  C('afterfight,is:C:cleric', 'B: Ha! Did you see that? Right through the middle!', 'C: I saw. Now let me see your arm.', 'B: What arm?', 'C: The one that\'s bleeding.'),
+  C('camp,is:C:cleric', 'R: Do you ever sleep?', 'C: When everyone else is breathing easy.', 'R: So never.', 'C: So rarely.'),
+  // ---------------------------------------------------------------- a full Company (iq-m5-147): five and six together.
+  // X and Y anyone (sim/classes.js castParts: those who are no founder first), so their lines fit any calling
+  C('camp', 'B: Right. Everyone says one good thing about today.', 'K: Nobody fell.', 'R: I found my spare string.', 'M: The stew. Surprisingly.', 'X: All of us, round one fire.', 'B: Ha! That counts.'),
+  C('walk', 'X: Does it ever get easier?', 'K: The walking? No.', 'R: The dark? A bit.', 'M: The stairs? Never.', 'B: The fighting? Oh, it gets better.'),
+  C('camp', 'M: A toast. To the Company.', 'K: All of it.', 'R: Every last one.', 'X: Even the new ones?', 'B: Especially the new ones. You\'re buying the next round.'),
+  C('descend', 'K: Down we go. Same order.', 'R: Me first, then you.', 'B: Then me.', 'M: Then whoever\'s holding the lamp.', 'X: That\'s me, isn\'t it?', 'M: It\'s always whoever asks.'),
+  C('afterfight', 'B: Who got the most?', 'R: Me.', 'K: Me.', 'M: The fire got most of them, and the fire was mine.', 'X: Are we really doing this every time?', 'B: Every time.'),
+  C('camp', 'R: Shh. Listen.', 'K: What?', 'R: Nothing. Just all of us breathing. I like the sound of it.', 'X: That\'s oddly lovely.', 'B: {R} goes soft at camp.', 'R: Tell anyone and you\'re on watch for a week.'),
+  C('boss', 'K: Whatever\'s through there, we go together.', 'R: Together.', 'M: Together, regrettably.', 'B: Together!', 'X: Together.'),
+  C('walk', 'X: How did you all end up in one guild?', 'K: Stubbornness.', 'R: Bad luck.', 'M: Destiny, I prefer to think.', 'B: Somebody had to keep you lot alive.'),
+  C('camp', 'K: Who\'s on first watch?', 'X: I\'ll take it.', 'R: You took it last night.', 'X: I like the quiet.', 'B: Then you\'ll hate the second half. Odrin snores.', 'M: I breathe with conviction.'),
+  C('afterfight', 'C: Everyone, sound off. Who\'s hurt?', 'K: Not me.', 'R: Not me.', 'M: My pride, a little.', 'B: Not me! Ha!', 'X: Not me.'),
+  C('camp', 'C: Everyone\'s boots off. Feet out.', 'B: Mine stay on.', 'C: Then I\'ll come to you.', 'R: Do as you\'re told. It\'s quicker.', 'M: I\'ve done as I\'m told for years. It\'s restful.', 'K: Boots off, {B}.'),
+  C('walk', 'M: There are rather a lot of us now.', 'K: Good.', 'R: Harder to sneak.', 'B: Easier to win.', 'X: More to carry the loot.', 'M: Splendid point. I withdraw my objection.'),
+  // six together
+  C('camp', 'B: Six of us round one fire. My gran would call that a proper hearth.', 'K: It\'s a crowded one.', 'R: Someone\'s elbow is in my soup.', 'X: Sorry.', 'Y: That was me, actually.', 'M: Nobody move. I\'ve only just got warm.'),
+  C('walk', 'Y: How do six people sneak?', 'R: They don\'t.', 'K: They walk loud and look sure of themselves.', 'B: Or they run.', 'X: Do we run?', 'M: Only {B} runs. The rest of us proceed.'),
+  C('afterfight', 'X: Everyone up?', 'K: Up.', 'R: Up.', 'B: Up, and wanting more!', 'M: Up, under protest.', 'Y: Up. Mostly.'),
+  C('camp', 'M: Six of us. When we started, we had a tent and four bowls.', 'R: Three bowls. {B} used a helmet.', 'B: Still the best bowl.', 'X: Do we have six bowls now?', 'K: We have six bowls.', 'Y: Five. I broke one. Sorry.'),
+  C('descend', 'K: Six down the stairs. Six back up. That\'s the count.', 'R: I\'ll be counting.', 'X: So will I.', 'Y: And me.', 'B: Count louder!', 'M: Please don\'t.'),
+  C('walk', 'R: Single file. Six of us, single file, in this.', 'Y: I can see the back of everyone\'s head.', 'X: I can see the back of yours.', 'K: Eyes front, the lot of you.', 'B: Eyes front, says {K}, as if there\'s anything to look at.', 'M: There\'s a fascinating frieze, actually.'),
+  C('boss', 'K: Six of us. One door. Ready?', 'R: Ready.', 'X: Ready.', 'Y: Ready.', 'M: As I\'ll ever be.', 'B: Born ready. Open it.')
+);
+/* muttering of their own for the callings with no part of their own (sim/talk.js: a rogue, a warlock or a bard mutters
+   these before the part they share, so a rogue never counts arrows), and a newcomer of any calling (iq-m5-147) */
+export const SOLO_CLS = {
+  rogue: ['Loose flagstone. Noted.', 'Nobody moves till I say.', 'That lock\'s older than I am.', 'Soft feet. Soft feet.', 'Somebody\'s been here before us.', 'Pockets checked. Twice.',
+    'Wire at ankle height. Charming.', 'Shadows are deeper on the left.', 'Too easy. I hate easy.', 'Hinges oiled. Interesting.', 'I could pick that in my sleep.', 'Keep your voices down.'],
+  warlock: ['Quiet. It\'s listening.', 'Not now. Not here.', 'The air tastes of old bargains.', 'Something down here knows my name.', 'Patience. You\'ll be fed.', 'Cold hands, cold heart, cold stone.',
+    'Every door is a deal, if you ask it right.', 'I\'ll pay for that later.', 'Whispering again. Ignore it.', 'Old power. Very old.', 'Mind the shadows. Mine bite.', 'Dark down here. Good.'],
+  bard: ['There\'s a verse in this.', 'Lovely echo. Wasted on goblins.', 'Hum low. Hum low.', 'Rhymes with crypt. Hm. Script. Gripped.', 'Somebody write this down for me.', 'A minor key, this place.',
+    'One more verse, then the next room.', 'Strings in tune. Good.', 'This would sound better with drums.', 'Tap your foot. Keeps the heart going.', 'Note to self: never sing in a crypt again.', 'Steady time, everyone.'],
+  cleric: ['Stay close.', 'Steady breaths.', 'Everyone still here. Good.', 'Bandages, salve, thread. Good.', 'Rest well, whoever you were.', 'Everyone where I can see you.', 'Saint Orra, keep them.',
+    'Nobody hurt. Thank you.', 'Mind the worn steps.', 'Hands steady.', 'Peace on this place.', 'One step at a time.']};
+
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 CONVOS.forEach(c => { c.id = hash(c.lines.map(l => l[1]).join('|')); c.cast = [...new Set(c.lines.map(l => l[0]))]; });
 /* the parts are cast by calling and founder in sim/classes.js (PARTS, castParts; iq-m5-066): K the front, R the scout or

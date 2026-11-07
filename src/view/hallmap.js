@@ -5,7 +5,7 @@
    the scribe, the healer, the quartermaster, the gate wardens, the gardener). Daylight follows the hall clock.
    Cosmetic only: it reads the guild and never changes it, so it can use Math.random freely. */
 import { isRanged } from '../sim/classes.js';
-import { heroChat, heroExchange } from '../sim/chitchat.js';
+import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
 import { shelf } from '../sim/curios.js';
 import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
@@ -592,7 +592,9 @@ export class HallMap {
           let ans = null; if ((act === 'idle' || act === 'rest') && mw !== 'Shaken' && !(w.job && w.job.below) && Math.random() < .3){ ans = heroExchange(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed && !q.path && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 7).map(q => q.name)}); if (ans && ans.by === w.name) text = ans.text; else ans = null; }
           if (!text) return; text = speak(who, text, null, ans && ans.mood, {names: Object.keys(g.heroes)});
           if (ans && ans.reply){ const m = [...this.walkers.values()].find(q => q.name === ans.reply.name && !this.bubbles.some(b => b.id === q.id)), h2 = m && g.heroes[m.name];
-            if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls || m.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + text.length*.035)}); } }
+            if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls || m.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + text.length*.035)}); } 
+          for (const f of followOn(ans, text)){ const m = [...this.walkers.values()].find(q => q.name === f.name && !this.bubbles.some(b => b.id === q.id)), h3 = m && g.heroes[m.name];      // the rest of a full Company joining in (iq-m5-147)
+            if (h3) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h3.cls || m.cls, traits: h3.traits || []}, f.text, null, null, {names: Object.keys(g.heroes)}), t: -f.at}); } }
         this.bubbles.push({id: w.id, text, t: 0}); } }
   }
   /* daylight in the hall by the hour; the vault level is always dark */

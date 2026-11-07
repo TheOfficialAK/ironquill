@@ -124,6 +124,7 @@ export function promote(g, n, out){
   else if (C.members.length < seatsFor(g)) C.members.push(n); else return false;
   const left = C.left || (C.left = {}); delete left[n]; if (out) left[out] = n; for (const k of Object.keys(left)) if (!g.heroes[k] || C.members.includes(k)) delete left[k];      // (who took whose place: the hand-over's words)
   g.heroes[n].settling = SETTLE.contracts;      // settling in: bonds grow half again faster for a few contracts (sim/people.js)
+  g.heroes[n].joined = g.clock || 0;      // when they joined, for a newcomer's own talk over their first weeks (sim/newtalk.js joinStage, iq-m5-147)
   // the journeys follow: the newcomer comes to the Company (not home), the one leaving goes home (not to the Company)
   for (const q of RJ){ if (q.name === n) q.home = false; if (q.name === out) q.home = true; }
   // who keeps the newcomer's seat until they arrive: the one leaving, if with the Company (else the one who kept the
