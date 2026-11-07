@@ -86,18 +86,24 @@ ev({id: 'rockfall', at: 'road', w: 6, cool: 3, danger: true, terrain: ['peaks'],
    pay in full, and the toll men draw first), least when Careful (it pays, and the toll men want the whole purse); a
    fight is a real one on the road, and the lordling's house hears of it (TOLL_FIGHT the odds; else they pay) */
 export const TOLL_FIGHT = {Bold: {p: .95, branch: 'fight'}, Steady: {p: .5, branch: 'refused'}, Careful: {p: .25, branch: 'greed'}};   // round 9 (31 Oct): more often
+/* no deal and no fight (iq-m5-136, the user's point 12, 7 Nov: "if the Company won't pay a toll, it should realistically
+   turn back or go round"): the share of the rest in which the Company will not pay a lordling for a king's road and goes
+   round by another way (sim/trip.js tollRound: a real detour on the map, with the hours it takes), by the Charter; it
+   always goes round when the purse is thin. Else it pays in full. The fight's odds above are untouched */
+export const TOLL_ROUND = {Bold: 1, Steady: .6, Careful: .35, thin: 60};
 ev({id: 'toll', at: 'road', w: 6, cool: 3, region: ['heartland', 'vellmarch'], say: 'A toll? On this road?', fight: true,
   pick: (c, r) => { const hero = bestFor(c, {who: ['knight', 'cleric'], trait: ['cheerful', 'brave', 'loyal']}, r), h = c.g.heroes[hero] || {}, tr = traitsOf(h);
     const hk = r.pick(Object.keys(HOUSES)), rep = (fixHouses(c.g).rep || {})[hk] || 0; c.houseKey0 = hk;
     const roll = r.int(1, 20), bonus = (like(h.cls, ['knight', 'cleric']) ? 2 : 0) + (tr.some(t => ['cheerful', 'brave', 'loyal'].includes(t)) ? 3 : 0) + Math.min(3, Math.floor((h.lv || 1)/25)) + repTier(rep) + Math.min(2, Math.floor(rankIndex(c.g.realm.rank)/2));
     const tot = roll === 20 ? 99 : roll === 1 ? 0 : roll + bonus, TF = TOLL_FIGHT[(c.g.charter || {}).temperament] || TOLL_FIGHT.Steady;
-    const b = tot >= 18 ? 'free' : tot >= 14 ? 'bargain' : tot >= 11 && rep >= 100 ? 'deal' : r() < TF.p ? TF.branch : 'pay';
+    const b = tot >= 18 ? 'free' : tot >= 14 ? 'bargain' : tot >= 11 && rep >= 100 ? 'deal' : r() < TF.p ? TF.branch : (c.g.gold || 0) < TOLL_ROUND.thin || r() < (TOLL_ROUND[(c.g.charter || {}).temperament] ?? TOLL_ROUND.Steady) ? 'round' : 'pay';
     return Object.assign({hero, branch: b}, TOLL[b]); }});
 const TOLL = {
   free: {text: 'TALKED THEM DOWN! A lordling\'s men have chained the road to {dest} for a toll. {hero} names the guild and the lordling\'s own debts to it, and the chain comes down for nothing.', fx: {mood: .04, renown: 1}, luck: 1},
   bargain: {text: 'A BARGAIN! A lordling\'s men have chained the road to {dest}. {hero} haggles the toll down to half, and the Company walks on grumbling but richer than it might be.', fx: {gold: -.25, mood: .01}, luck: 1},
   deal: {text: 'A DEAL! The lordling at the toll chain on the road to {dest} knows {house}\'s regard for the guild. He waives the toll if the Company carries his sealed writ on, and pays for the trouble.', fx: {gold: .4, rep: 5}, luck: 1},
   pay: {text: 'NO DEAL. A lordling\'s men have chained the road to {dest} and will not bargain. The Company pays in full rather than spill blood over coin.', fx: {gold: -.5, mood: -.02}, luck: -1},
+  round: {text: 'NO DEAL. A lordling\'s men have chained the road to {dest} and will not bargain, and {hero} will not pay a lordling for a king\'s road. The Company turns back and goes round by another way.', fx: {mood: -.01}, luck: 0},
   fight: {text: 'NO DEAL, AND NO TOLL. The lordling\'s men at the chain on the road to {dest} will not bargain, and the Charter is Bold: {hero} cuts the chain and the toll men draw steel.', fx: {}, luck: 0, fightWon: {text: ' The toll men are beaten and run; the chain stays down. {house} will hear the guild broke its lord\'s toll.', fx: {renown: 2, mood: .04, rep: -6}}},
   refused: {text: 'NO DEAL, AND BLOWS. The lordling\'s men at the chain on the road to {dest} will not bargain, and {hero} will not pay the full toll. The toll men draw first.', fx: {}, luck: 0, fightWon: {text: ' The toll men are beaten and run, and the Company walks on without paying. {house} hears its lord\'s men started it.', fx: {renown: 1, mood: .03, rep: -2}}},
   greed: {text: 'NO DEAL, AND WORSE. The lordling\'s men at the chain on the road to {dest} will not bargain, so the Company pays in full, and then the toll men want the whole purse and draw steel.', fx: {gold: -.5}, luck: 0, fightWon: {text: ' The toll men are beaten and run, and {hero} takes the toll back from the chain post. {house} hears its lord\'s men robbed travellers.', fx: {gold: .5, renown: 1, mood: .02}}}};
@@ -376,8 +382,11 @@ function stageScenes(g, out, c, dest, r){
       hpStart = Object.assign({}, res.hpOf); }
     if (R.duelWon != null && E && E.ok && E.bad){ const q = R.duelWon ? E.ok : E.bad; res.text = q.text; res.fx = Object.assign({}, q.fx); delete res.fx.hp; res.luck = R.duelWon ? 1 : -1; e.detour = (res.fx.detour) || 0; }
     // beaten on the road: nobody dies there; their attackers take what they can and go, and the Company comes to
+    // a scene whose Company turns back (iq-m5-136: a toll it will not pay, or beaten by the toll men): it goes round by
+    // another way, a real detour on the map (sim/trip.js tollRound), never walking past them
+    e.turnBack = !!(S.turnBack && (S.turnBack.includes(res.branch) || (R.lost && S.backLost)));
     if (R.lost){ res.fx = Object.assign({}, res.fx); res.fx.gold = (res.fx.gold || 0) - 1.2; res.fx.detour = (res.fx.detour || 0) + 1.5; res.luck = -1; e.detour = res.fx.detour;
-      res.text = res.text.replace(/\s*$/, '') + ' The whole Company went down; their attackers took what they could and left them. They came to an hour later, bruised and their purses lighter, and limped on.'; }
+      res.text = res.text.replace(/\s*$/, '') + ` The whole Company went down; their attackers took what they could and left them. They came to an hour later, bruised and their purses lighter, and ${e.turnBack ? 'turned back to go round by another way' : 'limped on'}.`; }
     // the ambush: what it brings (their purses, renown unless they were friends) or costs (sim/rivals.js AMBUSH)
     if (id === 'waylay' && rv){ const friendly = (rv.stand || 0) >= 20, ri = rankIndex(rv.rank);
       if (R.lost){ res.text = WAYLAY.lost + res.text.slice(res.text.indexOf(' The whole Company')); res.fx = Object.assign({}, res.fx, {rep: Math.round(AMBUSH.rep/2)}); }

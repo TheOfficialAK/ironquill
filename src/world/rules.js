@@ -230,13 +230,21 @@ export const winShare = h => h >= 17 && h < 19 ? .4 + (h - 17)*.17 : h >= 19 && 
    (tools/police/world.mjs scale) and flags outliers and any model with no rule; view/buildart.js DOOR is held to
    DOORWAY. Grandeur by place: a capital's centrepiece is a grand fountain several cells across with a tiered column
    well over a man, a port's a fountain, a town's a roofed market cross with a head of room, a village's a well. */
-export const PERSON = 30;
+export const PERSON = 25;
+/* iq-m5-137 (the user's point 6, 7 Nov: "people, heroes included, look too tall: back to the proportions first intended"):
+   every person is drawn a head shorter in the legs and the torso (view/rigdata.js PROP, five rows), so a person stands
+   25 px, crown to sole (tools/proportions137.py measures it). The world was measured against the 30 px person of
+   iq-m5-065 and kept its size: a thing's whole height in SCALE, the furniture sprites' (SPRITE_SCALE) and the wall
+   pieces' (WALL_SCALE) stay in that old person (WORLD_K below turns them into today's people), while what a body uses
+   (a seat at the hip, a counter or a cart's bed at the waist, headroom, a doorway, a bed's length) is measured against
+   the person as now drawn. */
+export const PERSON0 = 30, WORLD_K = PERSON0/PERSON;
 /* iq-m5-065 (the user's point 13): PERSON measured from the sprites as drawn, from the soles to the crown (heroes 29 to 31
    px without a hat, townsfolk 28 to 32, the median 30; tools/art); and where a body bends, measured the same way, in
    people: the figures are drawn a little short in the leg (about 1:2.5, src/view/rig.js), so a seat stands at their hip,
    not at a tall man's knee, and a table's top at their belt */
-export const BODY = {knee: .1, seat: .22, waist: .37, chest: .5, shoulder: .6, eye: .72};
-const WAIST = [.5, .82], HEAD = [1.02, 1.6], LIE = [1.05, 1.45], SEAT = [.2, .28];      // a seat at the sitter's hip (BODY.seat)
+export const BODY = {knee: .12, seat: .24, waist: .36, chest: .48, shoulder: .6, eye: .8};      // (iq-m5-137: measured again on the sturdier figure, 25 px: tools/proportions137.py)
+const WAIST = [.5, .86], HEAD = [1.02, 1.6], LIE = [1.05, 1.45], SEAT = [.2, .3];      // (iq-m5-137: a seat may stand a row over the shorter sitter's hip, a cart's bed at a short man's chest)      // a seat at the sitter's hip (BODY.seat)
 export const DOORWAY = [.92, 1.2];
 export const SCALE = {
   // the square's centrepieces, by the place's size
@@ -311,7 +319,8 @@ export const LIE_IN3D = ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage', 'ianvil'];
    when the model has none) */
 export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what: 'rule', got: null, want: null}]; const out = [];
   let hz = 0; for (const s of md.solids) hz = Math.max(hz, s.bb[5]); const h = hz/PERSON, a = Math.max(md.w, md.h);
-  if (h < R.h[0] - 1e-6 || h > R.h[1] + 1e-6) out.push({what: 'height', got: +h.toFixed(2), want: R.h});
+  const RH = R.h.map(v => +(v*WORLD_K).toFixed(3));      // (the whole height in the old person: the world kept its size, iq-m5-137)
+  if (h < RH[0] - 1e-6 || h > RH[1] + 1e-6) out.push({what: 'height', got: +h.toFixed(2), want: RH});
   if (R.across && (a < R.across[0] || a > R.across[1])) out.push({what: 'across', got: a, want: R.across});
   for (const k of ['bed', 'counter', 'clear', 'door', 'long', 'lie', 'seat']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
   return out; }

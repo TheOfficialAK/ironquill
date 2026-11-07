@@ -69,7 +69,7 @@ export async function readStreams(streams, o = {}){
       const ctx = L.ctx || {};
       if (ctx.battle && t.length > BATTLE_LEN) hit(src, 'battle-long', t);
       if (ctx.battle && ctx.way === 'bad' && ctx.light) hit(src, 'battle-mood', t);
-      if ((ctx.down || ctx.lost || ctx.raided) && CHEER.test(t) && !/\b(get up|up you get|on your feet|hold on|stay with)\b/i.test(t)) hit(src, 'mood-cheer', t);
+      if ((ctx.down || ctx.lost || ctx.raided) && CHEER.test(t) && !/\b(get up|up you get|on your feet|hold on|stay with)\b/i.test(t) && !/\bnot (my|the|a|our) best\b/i.test(t)) hit(src, 'mood-cheer', t);      // ("Not my best day." is a grumble, not cheer: iq-m5-141)
       if (L.ex != null){ const E = exs.get(L.ex) || []; E.push(L); exs.set(L.ex, E); } }
     for (const E of exs.values()){
       if (E.length >= 2){ const a = topics(E[0].text), b = topics(E[1].text); if (a.size && b.size && ![...b].some(k => a.has(k)) && [...b].some(k => SPECIFIC.has(k))) hit(S.src, 'reply-offtopic', `${E[0].text} / ${E[1].text}`); }

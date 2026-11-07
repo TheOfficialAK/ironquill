@@ -68,7 +68,7 @@ export function svcsSheet(h, g, x, y, w, ht, closeBtn){
     if (no && K.lines.length) B.push(h.tb(g, no, x + 10, w - 20, '#ffb070', 4));
     B.push({h: 26, draw: by => { const bw = Math.floor((w - 30)/2);
       btn(h, g, x + 10, by + 2, bw, 'SEND COURIER', () => { const c = sendCourier(G, m.place, K.lines.slice(), 'you'); if (!c){ say(h, whyNoCourier(G, m.place, K.lines) || 'The courier cannot go.'); return; }
-        h.basket = null; h.onGuild && h.onGuild(); say(h, `The courier rides for ${P.name}: home in about ${Math.round(c.out.hours + COURIER.shop + c.back.hours)} hours.`); h.modal = m.prev || (m.back ? {k: m.back} : null); }, no ? FAINT : GOLD); h.withTip && h.withTip('courierFee');
+        h.basket = null; h.onGuild && h.onGuild(); say(h, `The courier rides for ${P.name}: home in about ${Math.round(c.out.hours + COURIER.shop + c.back.hours)} hours.`); h.modal = m.prev || (m.back ? h.backOf(m) : null); }, no ? FAINT : GOLD); h.withTip && h.withTip('courierFee');
       btn(h, g, x + 20 + bw, by + 2, bw, 'CLEAR', () => { K.lines.length = 0; }, DIM); }}); }
   h.pagedBlocks(g, 'svcs', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});

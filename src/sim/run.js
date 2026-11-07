@@ -40,9 +40,9 @@ export const LEECH_SOURCES = {gear: 'gear', rage: 'blood', thirst: 'blood', bloo
 function leechFx(run, from, to, n, style){ if (!LEECH_FX.on || !(n > 0) || !from || !to) return; run.events.push({type: 'leech', from: from.id, to: to.id, x: from.x, y: from.y, n, style}); }
 const drainStyle = h => h.cls === 'rogue' ? 'rogue' : h.cls === 'berserker' ? 'blood' : 'drain';
 /* the paladin's smite heals the most hurt ally near him (iq-m5-066b) */
-function smiteHeal(run, h, from, dmg){ const S = CLASS_TUNE.smite;
+function smiteHeal(run, h, from, dmg){ const S = CLASS_TUNE.smite, k = run.heroes.some(a => a !== h && a.alive && !a.downed && CLASSES[a.cls].role === 'healer') ? S.kc : S.k;      // (beside a cleric his light gives less: iq-m5-141)
   let best = null; for (const a of run.heroes){ if (a === h || !a.alive || a.downed || a.hp >= a.maxHp || dist(a, h) > S.r) continue; if (!best || a.hp/a.maxHp < best.hp/best.maxHp) best = a; }
-  const to = best || (h.hp < h.maxHp ? h : null); if (!to) return; const n = dmg*S.k; to.hp = Math.min(to.maxHp, to.hp + n); leechFx(run, from, to, n, 'smite'); }
+  const to = best || (h.hp < h.maxHp ? h : null); if (!to) return; const n = dmg*k; to.hp = Math.min(to.maxHp, to.hp + n); leechFx(run, from, to, n, 'smite'); }
 /* the floors' guardians on a sprawling contract (iq-m5-057): the wear of puzzles failed and side wings taken comes off them */
 export const SPRAWL_TUNE = {get boss(){ return SPRAWL_BOSS; }};      // (the number lives in sim/realm.js so the summary model reads the same)
 
@@ -50,9 +50,9 @@ export const SPRAWL_TUNE = {get boss(){ return SPRAWL_BOSS; }};      // (the num
 /* the new callings' own moves (iq-m5-066): the berserker's leap (from 2.6 to 7 paces, onto the foe, a shockwave where it
    lands: the target takes k of a blow, those within r a share, lesser foes stagger), its rage (a stack for every wound,
    per stack more damage, a share of every blow she lands back as health (never anyone else's), fading when nobody has hit it for a while), and the paladin's aura (every hero within r takes a
-   share less damage; Aura of Devotion adds to it) */
+   share less damage) */
 export const CLASS_TUNE = {leap: {min: 2.6, max: 7, cd: 9, dur: .5, k: 1.15, splash: .5, r: 1.7, stun: .5},
-  rage: {max: 10, per: .03, fade: 4, drop: .6, low: .1, leech: .1, dr: .02}, aura: {r: 3.5, dr: .05, self: 1.3, low: .4, mine: .15},      // (self: his heal on himself; low: below this a paladin lets another at the front draw the foes)
+  rage: {max: 10, per: .03, fade: 4, drop: .6, low: .1, leech: .1, dr: .02}, aura: {r: 3.5, dr: .05, self: 1.3, low: .4, mine: .15, pray: .64, priest: .38},      // (pray: below this share of health a paladin prays for an ally, .66 before iq-m5-137; priest: the same when a cleric stands with him)      // (self: his heal on himself; low: below this a paladin lets another at the front draw the foes)
   /* part B: the rogue (a blow on a foe turned to someone else lands for back times, a poison on every blade, hidden for
      the first moments of a fight with her first blow open times), the warlock (his bolts drain a share back to him and
      curse the foe a little; his lesser fiend bites the nearest foe every few seconds), the bard (a verse every few seconds:
@@ -60,7 +60,7 @@ export const CLASS_TUNE = {leap: {min: 2.6, max: 7, cd: 9, dur: .5, k: 1.15, spl
   rogue: {back: 1.8, poison: .2, hide: 2.5, open: 2, steal: .15},      // (steal: iq-m5-066b, a blow from behind or a critical one gives her back this share as health)
   /* iq-m5-066b: the paladin's smite: a share of every blow he lands heals the most hurt ally within r paces (himself only
      when nobody near him is hurt); not the slow burns of his dots */
-  smite: {k: .2, r: 6},
+  smite: {k: .2, kc: .08, r: 6},      // (kc: beside a cleric, iq-m5-141; alone, the party's only healer, as before)      // (iq-m5-137: from .2, the paladin a warrior first; his light still finds the hurt)
   warlock: {drain: .25, curse: .15, fiend: {every: 1.3, k: .55, reach: 7}},
   bard: {every: 9, r: 6, v: .07, dur: 9, mend: .04, order: ['dmg', 'armour', 'aspd']}};
 const FOES = {
@@ -290,7 +290,7 @@ function heroOffense(run, h){
   return heroOffense0(run, h) * (1 + skillOffense(h));        // bosses match the skills too: they make a fight faster, never safer
 }
 /* how much a hero's active skills add to their damage, roughly */
-const skillOffense = h => (h.skills || []).reduce((a, q) => a + (q.rare ? .05*q.rm : 0) + (['strike', 'splash', 'chain', 'whirl', 'blast', 'multi', 'dot', 'dash', 'mark', 'leapin', 'line'].includes(q.kind) || ((q.kind === 'buff' || q.kind === 'frenzy') && (q.k === 'dmg' || q.k === 'aspd')) ? .03*q.rm : 0), 0);
+const skillOffense = h => (h.skills || []).reduce((a, q) => a + (q.rare ? .05*q.rm : 0) + (['strike', 'splash', 'chain', 'whirl', 'blast', 'multi', 'dot', 'dash', 'mark', 'leapin', 'line', 'judge'].includes(q.kind) || ((q.kind === 'buff' || q.kind === 'frenzy') && (q.k === 'dmg' || q.k === 'aspd')) ? .03*q.rm : 0), 0);
 function heroOffense0(run, h){
   const st = h.st || {}, c = CLASSES[h.cls];
   const crit = .18 + (st.crit || 0) + (has(h, 'unwritten') ? .1 : 0), cm = (has(h, 'gauntlets') ? 2.4 : 1.9) + (st.critDmg || 0);
@@ -1163,6 +1163,7 @@ function hurt(run, src, tgt, amount, kind){
   let gate = false;
   if (tgt.gates && tgt.gates.length && tgt.hp - dmg < tgt.maxHp*tgt.gates[0]){ dmg = Math.max(0, tgt.hp - Math.round(tgt.maxHp*tgt.gates[0])); gate = true; }
   if (tgt.spare && dmg >= tgt.hp) dmg = Math.max(0, tgt.hp - 1);      // (others who turn on the party yield, they are never killed: sim/meet.js, iq-m5-110)
+  if (globalThis.__IQ_DEALT && hero && tgt.team === 1 && dmg > 0){ const D = globalThis.__IQ_DEALT; D[hero.cls] = (D[hero.cls] || 0) + Math.min(dmg, Math.max(0, tgt.hp)); }      // (a tool's tally of who deals the damage, tools/gradetest.mjs DEALT=1, iq-m5-137; never read by the game)
   tgt.hp -= dmg; tgt.anim.hit = .25;
   if (tgt.aura === 'thorns' && run.lad && kind !== 'thorns') thornsBack(run, src, tgt, dmg, lApi(run));
   if (tgt.team === 0 && tgt.cls === 'berserker' && dmg > 0 && !raw){ tgt.rage = Math.min(CLASS_TUNE.rage.max, (tgt.rage || 0) + 1); tgt.rageT = run.t; }
@@ -1329,7 +1330,8 @@ function heroAct(run, h, foesNear){
       for (const a of allies) if (dist(h, a) < 7){ a.ward = Math.round(a.maxHp*.22*(1 + stat(h, 'ward'))); a.wardT = 4; run.events.push({type: 'ward', id: a.id}); } }
     const hk = cleric ? 'cd2' : 'healCD';                        // a paladin's prayers keep their own clock (his taunt uses cd2)
     if (h[hk] <= 0){
-      const hurtAlly = allies.filter(a => a.hp < a.maxHp*((cleric ? .68 : .66) + .1*Math.max(0, bond(run, h, a)))).sort((a, b) => (a.hp/a.maxHp + (!cleric && a === h ? CLASS_TUNE.aura.mine : 0)) - (b.hp/b.maxHp + (!cleric && b === h ? CLASS_TUNE.aura.mine : 0)))[0];      // a paladin sees to the others first, himself when it is bad
+      const priest = !cleric && allies.some(a => a !== h && CLASSES[a.cls].role === 'healer');      // a paladin leaves the mending to a cleric who stands, and prays only when it is bad (iq-m5-137)
+      const hurtAlly = allies.filter(a => a.hp < a.maxHp*((cleric ? .68 : priest ? CLASS_TUNE.aura.priest : CLASS_TUNE.aura.pray) + .1*Math.max(0, bond(run, h, a)))).sort((a, b) => (a.hp/a.maxHp + (!cleric && a === h ? CLASS_TUNE.aura.mine : 0)) - (b.hp/b.maxHp + (!cleric && b === h ? CLASS_TUNE.aura.mine : 0)))[0];      // a paladin sees to the others first, himself when it is bad
       if (hurtAlly && dist(h, hurtAlly) < 6.5){ const n = Math.round(roll(run, c.heal) * (.55 + .45*h.mult) * (h.lvF || 1) * (1 + stat(h, 'heal') + stat(hurtAlly, 'mend') + (hasTrait(h, 'pious') ? .05 : 0)) * (!cleric && hurtAlly === h ? CLASS_TUNE.aura.self : 1)); /* a paladin's light on himself burns brighter (iq-m5-066) */ /* heals keep pace with health, not weapon power */ bondEvent(run, h, hurtAlly, .0006); hurtAlly.hp = Math.min(hurtAlly.maxHp, hurtAlly.hp + n);
         if (has(h, 'dawnbreak')) for (const a of allies) if (a !== hurtAlly && dist(a, hurtAlly) < 2.2){ const m2 = Math.round(n*.4); a.hp = Math.min(a.maxHp, a.hp + m2); run.events.push({type: 'heal', x: a.x, y: a.y, n: m2, id: a.id, src: h.id}); } h[hk] = c.healRate; h.anim.cast = .5; if (!cleric) run.events.push({type: 'holylight', id: h.id, to: hurtAlly.id});
         run.events.push({type: 'heal', x: hurtAlly.x, y: hurtAlly.y, n, id: hurtAlly.id, src: h.id}); }
@@ -1480,6 +1482,11 @@ function rareCast(run, h, q, X, P, inReach){
       const hit = near.filter(f => { const px = f.x - h.x, py = f.y - h.y, al = px*ux + py*uy; return al > 0 && al <= (q.len || 5) && Math.abs(px*uy - py*ux) < .8; });
       if (hit.length < (great(tgt) ? 1 : 2)) return false; const dm = blow()*P;
       for (const f of hit){ const arm = q.pierce ? Math.min(.6, KF(f).armour || 0) : 0; hurt(run, h, f, dm/(1 - arm), kindOf); if (q.stun && f.alive) f.stunT = t + (great(f) ? q.stun*.3 : q.stun); } return true; }
+    case 'judge': {      // the paladin's Hammer of Judgement (iq-m5-137): the mightiest foe in sight (a master, a lieutenant, a champion, else the strongest), struck and laid open to everyone's blows
+      const might = f => (f.kit ? 4 : 0) + (f.boss || f.lt ? 3 : 0) + (f.elite || f.rank === 'champion' ? 2 : 0) + f.hp/Math.max(1, f.maxHp);
+      const J = near.filter(f => seen(f, q.reach || 6)).sort((a, b) => might(b) - might(a) || b.hp - a.hp)[0];
+      if (!J || (!great(J) && !J.lt && !J.elite && J.rank !== 'champion' && J.hp < J.maxHp*.5 && near.length > 1)) return false;
+      hurt(run, h, J, blow()*P, 'melee'); if (J.alive) J.vuln = {v: q.mark || .15, until: t + (q.dur || 6)}; X.at = J; return true; }
     case 'shatter': if (!inReach || !(great(tgt) || tgt.elite || tgt.rank === 'champion' || tgt.shield > 0)) return false;
       if (tgt.shield > 0){ tgt.shield = 0; run.events.push({type: 'shieldbreak', id: tgt.id}); }
       if (tgt.kit) tgt.stagger = Math.max(tgt.stagger || 0, 1.5); else tgt.stunT = t + 1.5;
@@ -1497,7 +1504,7 @@ function rareCast(run, h, q, X, P, inReach){
       const dm = blow()*P; for (const z of near.filter(z => seen(z, 7)).sort((a, b) => dist(h, a) - dist(h, b)).slice(0, q.n || 3)) hurt(run, h, z, dm, 'shot'); return true; }
     case 'zone': { const holy = !!q.holy, cx = holy ? h.x : tgt && tgt.x, cy = holy ? h.y : tgt && tgt.y;
       if (holy ? !(hurtAllies.length >= 2 || crowd(h.x, h.y, q.r || 2).length >= 3) : !(inReach && (crowd(tgt.x, tgt.y, q.r || 2).length >= 2 || great(tgt)))) return false;
-      (run.hzones = run.hzones || []).push({x: cx, y: cy, r: q.r || 2, until: t + (q.dur || 5), next: t, dm: holy ? blow()*T.dmg*q.rm*.4 : blow()*P, hp: holy ? heal()*P : 0, src: h.id, kind: holy ? 'fire' : kindOf, sid: q.id}); return true; }
+      (run.hzones = run.hzones || []).push({x: cx, y: cy, r: q.r || 2, until: t + (q.dur || 5), next: t, dm: holy ? blow()*T.dmg*q.rm*(q.burnK || .4) : blow()*P, hp: holy ? heal()*P : 0, src: h.id, kind: holy ? 'fire' : kindOf, sid: q.id}); return true; }
     case 'spirits': if (near.length < 2 && !near.some(great)) return false; h.spirits = {until: t + (q.dur || 10), next: t + .4, dm: blow()*P}; return true;
     case 'vanish': { const on = near.filter(f => f.target === h && dist(f, h) < 3); if (!on.length && h.hp > h.maxHp*.5) return false;
       h.hidden = t + 4; h.nextShot = q.power*q.rm; for (const f of on){ f.target = null; f.taunt = 0; } return true; }
@@ -2851,7 +2858,7 @@ export function newScene(o){
   const seed = o.seed >>> 0, S = o.spec || sceneSpec(o.id) || {beats: {any: []}}, d = buildArea(o.areaSeed != null ? o.areaSeed >>> 0 : seed, o.map || S.map || 'road', o.land); d.vobjs = sceneDress(o.id, d);      // (what the scene brings for the eye: a toll's chain, a wedding's arch; view only, iq-m5-116)
   const bk = o.branch != null && S.beats[o.branch] ? o.branch : S.beats[o.luck > 0 ? 'ok' : 'bad'] ? (o.luck > 0 ? 'ok' : 'bad') : 'any';
   const beats = closeBeats(S, bk, (o.branch != null && S.beats[o.branch]) || S.beats[o.luck > 0 ? 'ok' : 'bad'] || S.beats.any || []);      // every scene ends properly (iq-m5-064): its closing beats
-  const run = {seed, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, downed: new Set(), endT: 0, yields: S.yields || 0},
+  const run = {seed, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, downed: new Set(), endT: 0, yields: S.yields || 0},
     grade: o.grade || 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the road',
     r: rng(hashSeed(seed, 'scene')), br: rng(hashSeed(seed, 'scenetalk')), heroes: [], foes: [], npcs: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: o.potions != null ? o.potions : 2, pot_mp: 0, bandage: 4, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},
@@ -3088,7 +3095,7 @@ export function sceneStep(run){
     run.shots = run.shots.filter(s => !s.done);
     skillFx(run);
   }
-  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (sceneWalk(run, sceneSpot(run, 'end')) || S.leaveT > 16){ S.endT = 1; } }
+  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (sceneWalk(run, sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : 'end')) || S.leaveT > 16){ S.endT = 1; } }      // a Company that will not or cannot pass (a toll it will not pay, or the toll men's beating) turns back the way it came (iq-m5-136, the user's point 12)
   for (const f of run.foes) if (f.fleeing && f.alive && S.phase !== 'fight') sceneFoe(run, f);
   run.foes = run.foes.filter(f => f.alive || !f.fled);
   npcStep(run);
