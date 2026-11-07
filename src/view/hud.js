@@ -229,7 +229,7 @@ export class Hud {
     if (isSheet(v)){ this.anim.sheet = isSheet(o) ? .35 : 0; this.anim.dimHeld = isSheet(o); }      // sheet to sheet: a shorter slide, and the dim behind stays put (31 Oct)
     this.anim.out = isSheet(o) && !isSheet(v) ? {m: o, t: 0} : null; this.anim.tabKey = null; }
   open(m){ if (m && m.back === 'town' && !m.townAt) m.townAt = this.townPlace;      // the town it was opened in, so closing it goes back there (iq-m5-136)
-    this.modal = m; this.sel = null; if (m) this.watchScene = false; }
+    this.modal = m; this.sel = null; if (m) this.watchScene = false; if (m && m.k !== 'hallmap') this.npc = null; }
   /* where a sheet goes back to when it closes without a sheet under it: the scene it was opened from. A sheet opened in a
      town goes back to that town (iq-m5-136, the user's point 23: closing a place's sheet in another town sent the view to
      Greywater, the plain {k: 'town'} meaning Greywater) */
@@ -471,16 +471,16 @@ export class Hud {
     if (!RR && !P) this.tipHit(8, y0 + 4, w - 8, rows.length*10 + 2, 'stage:' + hallStage(G)); else if (P) this.tipHit(8, y0 + 4, w - 8, rows.length*10 + 2, 'building');
     this.headerB = y0 + ph;
     const out = awayNames(G).filter(n => G.heroes[n]).length, home = Object.keys(G.heroes).length - out;
-    const fTop = this.followCard(g, W, navY - 4); this.footerT = Math.min(fTop, navY - 14);
-    const away = !RR && companyPlace(G) !== 'hall', fw = findW(), fx = W - 12 - fw, fy = this.follow ? fTop - 18 : navY - 22;      // the Company away: FIND THE COMPANY (iq-m5-084)
+    const fTop = this.npcCard(g, W, this.followCard(g, W, navY - 4)); this.footerT = Math.min(fTop, navY - 14);
+    const away = !RR && companyPlace(G) !== 'hall', fw = findW(), fx = W - 12 - fw, fy = this.follow || this.npc ? fTop - 18 : navY - 22;      // the Company away: FIND THE COMPANY (iq-m5-084)
     if (away){ findBtn(g, fx, fy, 16, guildCols(G)); this.hits.push({x: fx - 4, y: fy - 4, w: fw + 8, h: 22, fn: () => { this.onFindCompany && this.onFindCompany(); }, tip: 'findCompany'}); this.footerT = Math.min(this.footerT, fy - 2); }
-    if (!this.follow){ const msg = `${home} at home${out ? `  ·  ${out} out` : ''}`, ls = wrap(msg, W - 28 - (away ? fw + 8 : 0)), tw = Math.max(...ls.map(l => textWidth(l))) + 14, bh = ls.length*10 + 4, by = navY - 17 - (ls.length - 1)*10;      // on a plate like the rest of the HUD, never bare on the grass (iq-m5-062)
+    if (!this.follow && !this.npc){ const msg = `${home} at home${out ? `  ·  ${out} out` : ''}`, ls = wrap(msg, W - 28 - (away ? fw + 8 : 0)), tw = Math.max(...ls.map(l => textWidth(l))) + 14, bh = ls.length*10 + 4, by = navY - 17 - (ls.length - 1)*10;      // on a plate like the rest of the HUD, never bare on the grass (iq-m5-062)
       const mx = away ? Math.min(W/2, fx - 6 - tw/2) : W/2;      // (stepping left of the button when it is there)
       nine(g, 'slate', Math.round(mx - tw/2), by, tw, bh, 4); ls.forEach((l, i) => T(g, l, mx, by + 3 + i*10, DIM, 'center')); }
-    const cy = Math.min(navY - 34, fTop - 20) - (away && this.follow ? 20 : 0);
+    const cy = Math.min(navY - 34, fTop - 20) - (away && (this.follow || this.npc) ? 20 : 0);
     this.threatChip(g, W, cy, 'hallmap'); const ey = cy - (this.threat() ? 18 : 0), eh = this.eventChip(g, W, ey) || 0;
     const chipTop = eh ? ey - 1 : this.threat() ? cy - 1 : null;      // the note sits clear above the chips (iq-m5-076: the raid's note lay over them on a Pro Max)
-    for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n)}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
+    for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('hallnpc:')){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onNpc && this.onNpc(id), tip: 'hallPeople'}); } else if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n)}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
     this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); this.welcomeCard(g, W, H, y0 + ph + 6);
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('hall', 'Drag to look around. Tap a hero to follow them.');
@@ -1270,6 +1270,20 @@ export class Hud {
   /* following a hero (the user, 29 Oct): the card at the bottom says what they are up to now (main.js fills
      this.followInfo from the life engine, the walker and any happening they are in), with STOP FOLLOWING and NEXT HERO.
      Returns the top of what it drew (bottom when nobody is followed) */
+  /* someone of the Guild Quarter tapped (iq-m5-143, the user's point 16): who they are, what they do, what they are doing
+     now; CLOSE and NEXT PERSON. Only for someone doing something worth seeing (main.js onNpc): else their name shows over
+     them for a moment. Returns the top of what it drew (bottom when there is none) */
+  npcCard(g, W, bottom){
+    const N = this.npc; if (!N) return bottom; const I = this.npcInfo ? this.npcInfo(N.id) : null; if (!I){ this.npc = null; return bottom; }
+    const w = W - 16, A = wrap(I.who, w - 16), B = wrap(I.what, w - 16), C = wrap(I.now, w - 16), ch = 16 + (A.length + B.length + C.length)*10 + 26, y = bottom - ch;
+    panel(g, 8, y, w, ch); T(g, I.name.toUpperCase(), 16, y + 5, GOLD); let ly = y + 16;
+    A.forEach(l => { T(g, l, 16, ly, DIM); ly += 10; }); C.forEach(l => { T(g, l, 16, ly, CREAM); ly += 10; }); B.forEach(l => { T(g, l, 16, ly, FAINT); ly += 10; });
+    const by = y + ch - 20, bw = Math.floor((w - 28)/2);
+    [['CLOSE', () => { this.npc = null; }], ['NEXT PERSON', () => this.onNpc && this.onNpc(N.id, true)]].forEach(([t, fn], i) => { const bx = 16 + i*(bw + 12);
+      nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn}); });
+    this.hits.push({x: 8, y, w, h: ch, fn: () => {}, tip: 'hallPeople'});
+    return y - 2;
+  }
   followCard(g, W, bottom){
     const F = this.follow, I = this.followInfo; if (!F) return bottom;
     const w = W - 16, L = wrap(I && I.doing ? I.doing : 'Looking for them...', w - 16), Wh = I && I.where ? wrap(I.where, w - 16) : [], ch = 16 + (L.length + Wh.length)*10 + 22, y = bottom - ch;
@@ -1834,7 +1848,7 @@ export class Hud {
     const E = this.guild && this.guild.realm && gathering(this.guild); if (!E) return this.companyChip(g, W, ry);
     const txt = E.kind === 'ball' ? `${HOUSES[E.host].name.replace('House ', '').toUpperCase()} GUILD BALL IN GREYWATER  ·  WATCH` : 'HARVEST FAIR IN GREYWATER  ·  WATCH', tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
     g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#262236'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = E.kind === 'ball' ? HOUSES[E.host].cols[1] : '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
-    T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => this.open({k: 'town', place: 'town'})}); return 18; }
+    T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { if (this.onWatchHappen) this.onWatchHappen(`town:${E.from/HOUR}:gather:${E.kind}`, 'town'); else this.open({k: 'town', place: 'town'}); }}); return 18; }      // (iq-m5-143: to the square, watching the great day itself)
   /* the Company's town has something going on (view/townstage.js): IN THORNBY: A BRAWL  ·  WATCH */
   companyChip(g, W, ry){
     const C = this.companyHappen; if (!C) return this.bivouacChip(g, W, ry); const txt = `IN ${String(placeName(C.place)).toUpperCase()}: ${C.title}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;

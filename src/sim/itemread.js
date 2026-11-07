@@ -62,10 +62,11 @@ export function stewardWord(G, it, where){
   if (keptFor(G, it)) return {text: `Kept for ${it.keepFor}: the Steward will not sell it or give it to anyone else.`, tip: 'keepFor'};
   if (it.forHero && G.heroes[it.forHero]) return {text: `Made for ${it.forHero}: it waits at the forge for them.`, tip: 'tre:commission'};
   if (it.locked) return {text: 'Locked in the treasure room: the Steward leaves it there.', tip: 'locked'};
-  const away = new Set(awayNames(G)), mode = (G.charter || {}).fitGear || 'all', loose = where === 'shop' || where === 'floor' || where === 'auction';
+  const inStash = (G.stash || []).includes(it), inPack = ((((G.company || {}).pack || {}).items) || []).includes(it);
+  const away = new Set(awayNames(G)), mode = (G.charter || {}).fitGear || 'all', loose = where === 'shop' || where === 'floor' || where === 'auction' || (!inStash && !inPack);      // (a piece on a shelf, the floor or the block is not the guild's yet)
   // who the Steward's own rule would fit it on: more than 2% better by his reckoning, a slot he may fit, the biggest gain
   let pick = null;
-  for (const [n, h] of Object.entries(G.heroes || {})){ if (!canUse(h.cls, it, h.lv || 1)) continue; if (where === 'stash' && away.has(n)) continue;
+  for (const [n, h] of Object.entries(G.heroes || {})){ if (!canUse(h.cls, it, h.lv || 1)) continue; if (inStash && away.has(n)) continue;
     const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
     if (!loose && !stewardMayFit(G, cur)) continue;
     const s0 = score(cur, h.cls), s1 = score(it, h.cls); if (!(s1 > s0*1.02)) continue;

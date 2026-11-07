@@ -796,6 +796,14 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onFindHero = n => { const now = performance.now()/1000;
     if (hud.mode === 'town'){ const tw = curTown(), w = tw.walkers.get('h_' + n); if (w){ tw.cam = [w.x, w.y]; w.found = now; } }
     else if (hud.mode === 'hall'){ for (const w of hall.walkers.values()) if (w.name === n){ hall.cam = [w.x, w.y]; w.found = now; } } };
+  hud.onErrand = (n, place, svc, what) => { const tw = hud.mode === 'town' ? curTown() : null; if (tw && tw.place === place) tw.errand(n, svc, what); };      // a hero sent to buy a piece on show walks to it (iq-m5-143)
+  // someone of the Guild Quarter tapped (iq-m5-143): a card when they are doing something worth seeing, else their name over
+  // them for a moment; NEXT PERSON goes on to the next named person who is
+  hud.npcInfo = id => hall.personInfo(id, guild);
+  hud.onNpc = (id, next) => { const now = performance.now()/1000;
+    if (next){ const L = hall.namedPeople().map(w => hall.personInfo(w.id, guild)).filter(I => I && I.worth); const i = L.findIndex(I => I.id === id), n = L[(i + 1) % Math.max(1, L.length)]; if (!n) return; id = n.id; }
+    const I = hall.personInfo(id, guild), w = hall.walkers.get(id); if (!I || !w) return; hud.follow = null; hud.followInfo = null;
+    if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
   hud.onWatchBeyond = e => watchBeyond(e);
   hud.onWatchRaid = at => watchRaid(at);      // a past raid watched again (iq-m5-136)
   // FIND THE COMPANY (iq-m5-084, the user, 3 Nov: "tap to bring us to where the company is ... instead of having to pan all
