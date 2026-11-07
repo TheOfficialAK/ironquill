@@ -72,7 +72,7 @@ const M = (g, list, base) => def('model', g, list, base);
 M('street', 'fountain_grand fountain fountain_small buttercross cross pillory gallows monument statue_small well pump trough noticeboard signpost milestone innsign shrine stonebench lamp lamppost bench settle stall booth marketcart');
 M('vehicle', 'handcart haywain wagon cartgo');
 M('street', 'crane cargo barrelstack cratestack rainbarrel planter pot barrow firewood woodstack haystack sacks crate washline bollard orecart baskets');
-M('street', 'slagheap chainwinch'); set('chainwinch', {turn: 4});      // a mining and forge town's industry (iq-m5-145: view/citymap.js industry)
+M('street', 'slagheap chainwinch'); set('chainwinch', {turn: 4}); set('slagheap', {foot: [2, 2]});      // a mining and forge town's industry (iq-m5-145: view/citymap.js industry)
 M('home', 'dovecote beehives kennel coop');
 M('building', 'privy shed tower windmill tent lychgate lighthouse');
 M('wall', 'hedge hedgetall wall_lo wall_post fence paling');
