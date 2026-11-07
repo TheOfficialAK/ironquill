@@ -2367,3 +2367,80 @@ The fixes of the user's 23 points (`docs/points-7nov.md`): 1, 12, 14, 17, 18, 22
 - **(23) Closing a sheet in another town** went back to `{k: 'town'}`, which means Greywater. Now a sheet opened in a town remembers it (`hud.js open`, `m.townAt`) and closes back to it (`backOf`, used by every sheet's foot, the X, the services' courier, the talk card's GOODBYE); Greywater's gathering chip names Greywater outright.
 - **Small**: `rivals.js answerRequest` no longer breaks when a headless tool gives no chest for a bought one (the harnesses' `() => null`).
 - **Checks**: `tools/police/fixA136.mjs` (sim "the next stop holds", sim "raids come when they say", live "a toll not paid goes round", data "the Cult's last chapter said plainly"), `PORT=... node tools/fixA136.cjs [shots]` (the browser: FIND THE COMPANY inside, camped and on the road with a rival arriving; three sheets closed in Millbrook; a raid missed, WATCH REPLAY from the feed to its end, and on the treasure room; prints "fixes A hold"; on main it fails eight ways), the UI audit's top-fade check and opaque-bar phone; the rules ledger's `p23-fixes`.
+
+## iq-m5-146: the World Builder's crossings (7 Nov, branch `work-worldG146`, from main at iq-m5-140, merged with main at iq-m5-141)
+The user, 7 Nov, with a phone shot of THE FERRYMAN: "Check for any map irregularities, like you see the bridge is just some
+plank... the World Builder is not doing its job". The crossing was a flat square of brown planks laid on the stream (the
+road's cells over the water given the plank floor), the ferryman standing on it: no boat, no hull, no rope or landing, no
+shadow or wet line; the banks flat edges. The same map served A BRIDGE WASHED OUT, whose Company said "Bridge is out" and
+then walked over the planks.
+- **The ferry** (map `ferry`, `sim/scene.js`): a broad river (`src/world/streams.js STREAMS.ferry`, about nine cells), two
+  landing stages each half on the bank and half out over the water (`view/propart.js landing`: a stone-filled crib at the
+  bank, two rows of piles tarred dark at the waterline, the outer pair standing proud as mooring posts, bearers and deck
+  boards, a coil of rope, and the tall rope post with its iron ring and stay), the ferry rope from post to post, and the
+  ferry boat (`ferryboat`: a flat-bottomed scow with raised planked sides, raked aprons at both ends, a tarred wet band, a
+  rubbing strake, the gunwale capped, a plank floor and knees, the rope post amidships with its ring, its pole stowed while
+  it waits). The scene's new beat `ferry` (`sim/run.js ferryBeat`, `FERRY`): the Company and the ferryman step aboard over the
+  landing's head, he poles them over along the rope at a walking pace and a half, they step off onto the far landing a pace
+  apart, and the boat stays there with him; the fare is paid at the far side (the closing beats). Drawn by
+  `view/crossart.js crossStage` (from `main.js sceneFrame` as `run.stage`/`run.stageGround`): the boat where `S.boat` has it,
+  a pixel up and down on the water, its cast shadow, a broken ring of light where the hull meets the water, ripples running
+  off it, a wake behind its stern while it crosses, the rope through its ring sagging between the posts with its faint
+  shadow on the water, and the ferryman's pole set, pushed and swung forward again with a ring where it goes in; anyone on
+  the boat or a landing's deck stands at its height (`e.lift`).
+- **The washed-out bridge** (map `bridge`): the road's cells over the river are water; a stub at each bank (`bridgestub`:
+  the stone abutment, one trestle bent still standing, the stringers snapped off, the last boards hanging into the stream,
+  two poles crossed over the way); a ford upstream two rows wide with a trodden track up one bank and down the other; the
+  Company walks to the stub, then up to the ford, over it and back down to the road.
+- **The water and the cells agree** (`src/world/streams.js`): the sim's water cells come from the same course the ground
+  paints (`streamS`), so nothing is dry to the sim and painted as river (29 cells across seven countries on main) or the
+  reverse; the river's banks are kept clear (the placer's `soil`: nothing but reeds within about a cell, a tree's crown
+  nearly two back), so no trunk stands in the water; reeds grow along both banks off the road (none in the Cinder Reach's
+  ash); no mud or puddle is laid on the water or the ford; near a crossing the road's wander eases out so it meets the water
+  straight and square (`flatK`, `roadY`, read by both the layout and `view/ground.js roadAt`).
+- **Banks with relief** (`view/ground.js bankAt`, `BANK`): the light comes from the upper left, so the west bank shows its cut
+  face (earth in the shade, stones and roots in it, darker down to a wet line), the bank's shadow lies on the water beside
+  it, the east bank's lip catches the light with a thin bright line of wet where the water laps, gravel and stones at the
+  edge on both sides, the water darker towards its middle. A fen's pools and a camp's lake or sea shore get the same from
+  a signed distance to the water's edge (`wdist`), the side from its slope.
+- **The ford**: its stones stand up out of the water (a wet dark rim, the top lit on its upper left and shaded on its lower
+  right), white water breaking just below each, and its shallows feather off into the deep at their sides instead of a pale
+  rectangle with a hard edge.
+- **Early-style leftovers**: reeds and tall grass were flat sprites standing like blocks of green posts; outdoors they are
+  now 3D clumps (`reeds`: stems at their own heights and leans, green and some dry, bulrush heads; look 8 the tall grass,
+  arching blades, no heads), everywhere `as3d` is drawn. The churchyard's chest tomb was a plain pale cube and a grave's
+  mound an outlined flat green oval: the tomb now has a moulded plinth, sunk side panels, a cross cut in the lid and lichen,
+  the mound a soft hump of the grass.
+- **The audit** (every SCENES entry in the farmland and the first scene of every map in the snow, the ash, the fen and the
+  hills, before and after: `node tools/sceneshots146.cjs <dir> [port]`; shots in the task's scratchpad `worldG146/`):
+
+  | Found | Done |
+  |---|---|
+  | THE FERRYMAN's crossing a flat plank square pasted on the stream | fixed: a ferry (above) |
+  | A BRIDGE WASHED OUT walked over on planks | fixed: the stubs and the ford upstream |
+  | River cells and painted water disagree; people walking on the painted river | fixed: one course for both |
+  | Trees and rocks in the river or on its edge | fixed: banks kept clear |
+  | River and pool banks flat edges | fixed: cut banks, lips, wet lines, shadows |
+  | The ford a pale rectangle with flat discs | fixed |
+  | The road crossing the water at a slant | fixed: straight and square near it |
+  | Mud and puddles painted on the water | fixed |
+  | Reeds and tall grass flat sprites (early style) | fixed: 3D clumps |
+  | The chest tomb a plain cube, a grave's mound a flat green oval | fixed |
+  | Reed beds in the Cinder Reach's ash | fixed: none there |
+  | Two test scenes with one seed showed the first again (the harness) | fixed: rebuilt by id, map and country |
+  | The realm map's crossings | checked: bridges bank to bank, ferries with their slipways, rope and raft, causeways, all already built and policed (iq-m5-067b, `tools/police/realm67b.mjs`); no change |
+  | The pass's cliff foot reads blocky (`view/cliffart.js`) | left: not a crossing; for the lushness pass |
+  | The snow's trodden road a broad grey band | left: the snow painter's (iq-m5-116) |
+  | Dead trees rooted at a fen pool's edge | left on purpose: the fen's own trees stand in the wet |
+  | The battlefield asks "whose banner?" with no banner on the ground | left: a proposal (a torn banner on a broken pole) |
+  | Fences or walls cut off at a map's edge, things facing the wrong way, props side by side | none found (the new check notes a fence that runs into the edge) |
+
+- **Checks**: `tools/police/crossings146.mjs` in the world layer ("scene crossings and the water": every scene map in seven
+  countries, three seeds each: a road that meets water crosses on a ford or a structure at each bank, nobody walks on the
+  painted river, the road reaches both edges, the sim's water and the painted water agree, nothing in the water that does
+  not belong, no tree or rock at the edge, no flat sprite where a 3D model is wanted, nothing past the map's edge, a fence
+  running into it noted; run on main it finds 169 faults in the quick pass) and the advisor ("the scenes' crossings": a
+  ferryman's hut and bell, a ford's depth post and wayside cross, the washed-out bridge mended a week later, reed beds and
+  waterfowl where water is thin of them, the scene's ferry drawn at the realm map's own ferry). The world layer's samples now
+  include the `ferry` map; a crossing's landing or stub stands half on each (`bank` in the catalogue, the reason `crossing`).
+  `quests64.mjs` knows the `ferry` beat; the rules ledger's `cross146` and CLAUDE.md's "Crossings and water" rule.

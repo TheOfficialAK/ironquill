@@ -45,6 +45,17 @@ The camp's and the dungeon nights' happenings and the heroes' lines stay private
 
 Source: `docs/points-7nov.md`; chat, 7 Nov.
 
+**Done (7 Nov, iq-m5-146, branch `work-worldG146`, pushed, not on main):** the user's note with the phone shot of THE
+FERRYMAN, "Check for any map irregularities, like you see the bridge is just some plank... the World Builder is not doing
+its job". The ferry is a real ferry (a flat-bottomed boat in 3D between two landing stages on piles, the rope from post to
+post, the Company boards and is poled over); the washed-out bridge has its stubs and a ford upstream the Company really goes
+round by; river banks have relief (a cut face, a lit lip, a wet line, the bank's shadow on the water), and so do fen pools
+and shores; the ford's stones stand up out of the water; the river's cells and its painted water agree, with no tree in it;
+reeds and tall grass in 3D; the graves' chest tomb and mound redrawn. Every scene kind and country was shot and audited (the
+list is in `docs/m5-living.md`); `tools/police/crossings146.mjs` holds it. The realm map's crossings were checked and are
+already built (iq-m5-067b). Proposals for the user: a ferryman's hut and bell, a ford's depth post, the washed-out bridge
+mended a week later, the scene's ferry drawn at the realm map's own ferry.
+
 ## 2. Waiting on the user
 
 | Item | Agreed | Source |
