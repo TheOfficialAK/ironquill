@@ -177,6 +177,12 @@ function sprawl(d, seed, floor, opts, attempt, k){
       if (N8.some(([dx, dy]) => cut.has(id(x + dx, y + dy)))) continue;
       out.push([i, dd]); }
     return out.sort((a, b) => a[1] - b[1]).map(([i]) => i); };
+  // a statue in a grand floor's set piece never parts its hall in two (iq-m5-130): the hall's own floor still one piece
+  const splits = (i, more) => { const rm = R[d.roomOf[i]]; if (!rm || !rm.set) return false; const off = new Set([i, ...more]), cells = [];
+    for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const k = id(x, y); if (d.roomOf[k] === rm.id && (t[k] === T.FLOOR || t[k] === T.STAIRS) && !solidAt[k] && !off.has(k)) cells.push(k); }
+    if (!cells.length) return false; const S = new Set(cells), seen = new Set([cells[0]]), st = [cells[0]];
+    while (st.length){ const k = st.pop(); for (const j of [k + 1, k - 1, k + W, k - W]) if (S.has(j) && !seen.has(j)){ seen.add(j); st.push(j); } }
+    return seen.size < cells.length; };
   const tryPlace = (q, role, slot) => {
     const P = PUZZLES[q.kind], pid = d.puzzles.length, p = {id: pid, kind: q.kind, variant: q.variant, role, look: P.look, state: 'shut', dc: pzDC(grade, floor), cells: [], devs: []};
     if (q.riddle != null) p.riddle = (q.riddle + floor*5) % RIDDLES.length;
@@ -200,7 +206,7 @@ function sprawl(d, seed, floor, opts, attempt, k){
     d.puzzles.push(p);
     // the devices: three levers or statues, a sluice wheel
     if (P.device){ const want = P.device === 'pz_sluice' ? 1 : (grade >= 5 ? 4 : 3) - (P.device === 'statue' ? 1 : 0), spots = near(p, P.device), got = [];
-      for (const i of spots){ if (got.length >= want) break; if (got.some(j => Math.abs((j % W) - (i % W)) + Math.abs(((j / W) | 0) - ((i / W) | 0)) < 2)) continue; got.push(i); }
+      for (const i of spots){ if (got.length >= want) break; if (got.some(j => Math.abs((j % W) - (i % W)) + Math.abs(((j / W) | 0) - ((i / W) | 0)) < 2)) continue; if (P.device === 'statue' && splits(i, got)) continue; got.push(i); }
       if (got.length < want) return undo();
       for (const i of got){ const [x, y] = xy(i); p.devs.push(put(P.device, x, y, {dev: pid, i: p.devs.length})); } }
     // a lost key: on a dead warden in a room the party can reach before it

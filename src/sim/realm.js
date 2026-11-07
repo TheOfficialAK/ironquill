@@ -58,6 +58,12 @@ export const levelFactor = (hl, sl) => Math.max(.5, Math.min(1.4, Math.pow(1.035
 /* the guardians on a sprawling contract are a little lighter for the wear of puzzles and side passages (iq-m5-057): read by
    sim/run.js SPRAWL_TUNE and the summary model (sim/away.js) */
 export const SPRAWL_BOSS = .88;
+/* a grand place's guardians and its master a little stronger (iq-m5-130; the user, 4 Nov: at-level wins at the great places
+   ran 92 to 100% against the 75 to 95% band, "yes, but dont bother remeasuring, it shouldn't be so precise, thats the
+   point of the game no"): a tenth at a grand place, a little more at the grandest, through the boss strength (run.bossF,
+   which sets every guardian in its halls) and read the same by the summary model (sim/away.js). Not re-measured on
+   purpose: balance is meant to be roughly right, never tuned to the point */
+export const GRAND_BOSS = [1, 1.1, 1.14];
 /* bossF: the masters' strength by grade, an at-level party winning about four in five; raised by .05 to .06 from Grade III
    in iq-m5-063, when Raise the Fallen and the ranged keeping their distance lifted at-level wins from 116 to 133 of 144
    (every site, MON=1, 24 a grade); back to 121 with this */

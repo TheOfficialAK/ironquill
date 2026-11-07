@@ -2228,7 +2228,94 @@ The user wants to wipe the save and play the first half for real (ranks F to C, 
 - **Measured** (see the report): rank E by day 20 (six guilds) to 50 (seed 4100), D by about 150, C by about 400 (about 8 real days of casual play); at-level wins over 48 runs on every site: Grade I 90%, II 88%, III 79%, IV 90%; four guilds, 60 days: 31 quests done, 24 lapsed, every tracked one worked within 6 days; the start page's first paint 1.2 to 2.1 s and BEGIN 3 to 5 s (headless, a busy machine); a town's first open 19 s (Greywater) and 27 s (Highmoor) on this busy machine, mostly painting behind the cover.
 - **For the user**: the deploy and iq-m5-131's wipe (every device's app closed first, the phone first); the OAuth client's auth handler and origin for the live site; a proposal to build the Company's current or next town in the background so its first open is quick; the six "grand floors as built" errors (Grades V to VIII, iq-m5-126) to clear before any release; keep the town quests' soft limits.
 
-## iq-m5-136: the 23 points of 7 Nov, build A (7 Nov, branch `work-fixA136`, from main at e5aebad, iq-m5-132)
+## iq-m5-134 (built as iq-m5-131): saves that survive every update, the cloud save fixed, and the launch wipe (4 to 7 Nov, branch `work-save131`, from main at iq-m5-128, merged with main at iq-m5-132)
+
+The user soft-launches now: the test save is wiped, the guild starts from zero and is played for real while builds keep
+shipping. So before the wipe there is proof that every future build loads and plays on any save an earlier build wrote.
+
+**How a save works (what was found).** The game keeps two things in local storage: `ironquill.guild` (the guild, the
+realm, everything) and `ironquill.m1.run` (the live contract as its seed, ticks and options `ropts`, the guild as the
+contract began `guildStart`, what the guild knows, and a second copy of the guild); the cloud keeps one document with the
+same. On load, `fixGuild` fills what is missing (the `fix*` functions in each module, one-time flags such as `brynja66c`,
+`callings66`, `godhand67e`); a save without a realm becomes a veteran guild. A live contract is replayed from its seed to
+its tick with the new code, so after an update it plays out differently from the old build (accepted: it is a new run of
+the same contract, and settles once). The service worker installs a new build in the background and takes over at the
+next launch; a running page keeps the modules it loaded, so a session never mixes builds (only the start page's lazily
+loaded hero art could, and that failure is caught).
+
+**Breaks found and fixed.**
+- A save that could not be read (cut short, bad JSON) was silently replaced by a new guild, which the next save then
+  wrote over, and the cloud then took it as the newer save. Now `src/sim/save.js loadGuild` tries the contract's copy of
+  the guild, and only when both fail starts a new guild, with the save light red and a line saying so, the old save kept
+  in the backup slot, and the cloud asking which guild to keep (no base version is claimed).
+- A contract the new build cannot replay from its options threw inside `restore()`, so the game never started (a black
+  screen). Now it begins again at the dungeon's door (`resumeRun`, `replaySlices`, `resumeDelve`), and if the dungeon is
+  gone the Company comes out and makes camp; any other failure while picking up still lets the game start.
+- The cloud's save left out the contract's options and site, so a device that took a mid-contract save from the cloud
+  could not replay it and the Company stood in its dungeon with no run, for good. The payload carries `ropts` and `site`
+  now, and an adopted save in a dungeon without its run begins the contract at the door.
+- A failed cloud write set `this.retry` to a timer, replacing the error card's RETRY method (renamed `retryT`).
+- A guild adopted from the cloud skipped any migration; it goes through `adoptGuild` now.
+
+**The live cloud failure (7 Nov: the user's save light red, "The cloud did not take the last save").** Reproduced in
+the Firestore emulator under `firestore.rules`: every save the game sent was refused, `invalid-argument: Nested arrays
+are not supported`: the guild went up as a nested map, and it holds arrays inside arrays (the Company's road,
+`realm.trip.path`, a list of [x, y] points; in every save in the corpus, fresh ones included). Past about day 120 it would
+also pass Firestore's 40,000 index entries a document (each field of a map is indexed: about 43,000 at day 120). Fixed in
+`src/net/cloudform.js`: the save's body (the guild, the contract's options and start, what the guild knows) travels as
+one string, gzipped (CompressionStream) in base64 (a day-120 save about 87 KB; the end game's about 2 MB guild some
+400 KB), beside the few plain fields the sync decides by; a body over 600,000 characters is cut into part documents
+(`lanes/run_p1`, ...) written in one atomic batch with the head, each carrying the head's version so a half-written save
+is never adopted. Reading takes both forms, so an old nested-map save (if any reached the cloud) is still read. The
+backup lanes (`run_backup`, `run_prelaunch`) use the same form. A read the game cannot unpack never counts as an empty
+cloud (it reads again in three seconds). **No Firestore rules deploy is needed**: every document stays under the rules'
+40 fields and 1 MiB (the hosting deploy carries the fix). A guest or other account is refused by the rules
+(`permission-denied`), which the save light now says in plain words: tapping it reads "The cloud said: <plain words>
+(<code>, <time>)", from the last error kept in `cloud.lastErr` (and in local storage, so it survives a reload). Checked:
+all 35 corpus saves written and read back the same through the emulator under the rules, a save cut into two parts
+too; `tools/savecompat.mjs` and the policing's data layer fail any save whose cloud documents break Firestore's limits
+(arrays in arrays, depth, index entries, size, field count) or do not read back the same.
+
+**Save versions and the backup.** Saves carry `g.saveVer` (1 from this build) and `g.build` (the build that last loaded
+them); `MIGRATIONS` brings an older one up a step at a time before `fixGuild` (an added field needs none). Before a build
+changes a save from another build, or migrates or mends one, the save as it was goes into the backup slot (IndexedDB,
+`src/net/backup.js`, one slot, never local storage, whose few megabytes the live save needs); `__iq.backup()` says what
+it holds and `__iq.restoreBackup()` puts it back.
+
+**The harness, `tools/savecompat.mjs`.** The corpus `tools/savecorpus/` holds real saves written by the real game of
+iq-m5-106, 120, 125 and 128 (checked out into temporary worktrees, run in a headless browser): fresh, day 3,
+mid-contract, day 30, a quest taken up, mid-road-scene, mid-raid, day 120, a forward camp, a Company of five, a late
+veteran. Each is loaded by this build twice: in node (the sim: load, the contract resumed and settled, days played on
+under the continuity engine every half hour) and in the browser (the real game boots it, the backup is checked, it plays
+a day, saves, and boots again). It fails on a throw, NaN, a hero, item, gold or renown lost, a reset, a contract that
+cannot resume, a continuity break, "undefined" in text, a page error, or a save that does not come back the same.
+Negative tests (a cut-short save, NaN, a broken trip, contract options the build cannot read) are each caught.
+`node tools/savecompat.mjs --make .` adds a release's own saves.
+
+**The launch wipe** is written in `docs/launch-wipe.md` (`?newguild=launch`, type NEW GUILD; the old guild kept on the
+device and in the cloud's `run_prelaunch`; other devices give way to the new guild). Not run.
+
+**Found, not fixed (for the user):** a guild's save grows about 40 KB a hundred game days (rivals, the life engine,
+trophies, couriers): about 0.8 MB at day 1,500 (rank B) and about 2 MB by the end game's ~4,500 days. The cloud now takes
+that (compressed, in parts); local storage keeps the guild twice (the guild and the contract snapshot's copy), about
+4 MB at the end game, near a phone's 5 MB. Proposed next: keep one copy locally, and trim what grows without end
+(the couriers' and rivals' records).
+
+## iq-m5-130 (released as iq-m5-138): camping inside long dungeons, and the grand dungeons a little harder (4 Nov, branch `work-camp130`, from main at iq-m5-128, merged with main at iq-m5-134)
+The user's two answers of 4 Nov. (1) At-level wins at the great places ran 92 to 100% against the 75 to 95% band: "yes, but dont bother remeasuring, it shouldn't be so precise, thats the point of the game no". (2) "in very long extended dungeons that days pass in-game, they should stop midway and camp to rest as they would". The night's happenings are kept private, as the camp's above ground: this section counts them and names none.
+- **The grand guardians a tenth stronger** (`sim/realm.js GRAND_BOSS` [1, 1.1, 1.14]): a grand floor's guardians and its master through the boss strength (`run.bossF`, which sets every guardian in its halls; `sim/run.js newRun`, only on real contracts and never over a tool's own `bossF`), read the same by the summary model (`sim/away.js`, the guardian's odds). Not re-measured, on purpose; one quick sanity check (below). The balance guidance in CLAUDE.md now says balance is meant to be rough.
+- **When they camp** (`sim/dungeoncamp.js nightWant`): after a day's waking hours inside (`DCAMP.wake` 16 hours: 1,200 of the run's seconds, about twenty minutes of a watched contract), or from 10 hours once worn (the standing below half their health on average, two draughts and bandages or fewer left, low spirits, or someone down). Never in a fight, at the lair door, in the Deathmark arena, during a puzzle, a quest's work or the ladder's rush, nor while others met inside are with them or in sight; on the last floor a party that has seen the master's lair and is not worn presses on to finish. Real contracts only (test runs keep the M1 tuning).
+- **Where** (`campSpot`): a room they have seen and cleared, within about 48 cells, a dead end first, then a room with two ways, a small room before a great hall; never the lair, the vault, the stairs' room or a flooded room; its middle the floor cell with most room round it and furthest from the doorways (a back wall to sleep against); no bed on a trap (or beside one), a puzzle's cells, a chasm or bridge, a solid or searchable thing, deep water or near the stairs; reachable. A bedroll for each (the escort and anyone down too), two cells long, head towards the light.
+- **How, by the dungeon's kind** (`CAMP_STYLE`): built halls (crypts, abbeys, temples, forts, vaults, gates, towers, barrows, fey halls, forges) barricade their doorway with what lies about (crates and sacks, when the room has two ways in at most) and keep a shuttered lantern (no smoke under a low roof; a torch's oil); mines, quarries, digs, caves, dens and giants' halls keep a small fire of what wood is found, the cook pot and the firewood by it; wet places (sewers, wrecks, a flooded or dripping dungeon) take the lantern. Always one on watch at the main doorway, facing out, turn and turn about (`DCAMP.watch` 2 hours; the sharpest eyes first).
+- **The night** (busy `night`: go, pitch, sleep, strike): they walk to their beds, lay them out and eat (bread, half a loaf each, rounded up; hungry if short, a little lower in spirit), dress the worst wounds (two bandages at most, a tenth of health each), bank the light and sleep 7 to 8.5 hours, the dungeon's clock and the realm's four times faster while they sleep (`nightPace`, main.js: the run's ticks and the hall clock alike, as the camp clock above ground); then morning by the dungeon's reckoning, the beds rolled up, the barricade cleared, on they go. Mending: 60% of what is missing over the night (`DCAMP.mend`), a quiet night a tenth more of what is left; a disturbed night never mends less; anyone down (never the gravely wounded) is on their feet after it at a quarter of their health at least. Spirits: +.02 a quiet night, -.01 a disturbed one, -.01 hungry, never past .06 (the road camp's cap). The escort or captive (`sim/questrun.js`) sleeps with them and mends a little. The others met inside rest while the Company does (their clock held, `sim/meet.js`). The floor's timer does not run while they camp.
+- **What happens in the night** (`DISTURB`, private): ten happenings in nine kinds, two or three wordings each, weighted by the place (its kind, country, the weather felt below, the family below), one night in about two at Grade IV and more often deeper and in the wild, sometimes a second later in the night, the last few met less likely again. Most are heard or felt (a small effect: the night counts as disturbed, a loaf lost, a touch of spirits). Now and then something wanders in from the passage: one or two of the floor's own kind, fought for real on the combat engine; the watch's dice say whether it is heard in time (HEARD IT: the camp up at once) or the sleepers wake to it a moment late (DOZED OFF); after the fight they lie down again if an hour or more of night is left, else break camp.
+- **Shown** (`view/dungeoncamp.js`): on the dungeon's own pixel art, with the camp's kit from above ground as lit solids in the depth order with cast and contact shadows (`campBuildings`: the bedrolls at a person's length, the barricade's crates and sacks, the firewood, cook pot and packs; `main.js` adds them to the run's 3D pieces); the fire (the camp's fire with its flicker, glow and embers) or a shuttered lantern drawn by hand (an iron foot, posts and hood with its ring, the lit horn pane, one shutter drawn across, its contact shadow and the light it throws on the floor), each a light through the soft light (`campLight` in `view/world.js`); sleepers lie in their bedrolls (`view/world.js sleeper`, `h.asleep`), their breath a small z drifting up; the watch stands at the doorway. The dungeon's card says Making camp, Asleep, one on watch, Roused in the night or Packing up to go on (its tip `dungeonCamp`), and a banner CAMPED FOR THE NIGHT says time runs four times faster.
+- **Words**: the chronicle's lines (The Company makes camp for the night; a line as they lie down; morning, by the dungeon's reckoning), one plain line in the realm's feed after the contract ("Deep in ... the Company made camp to sleep before going on"), never a count of nights, rooms or floors; the tip `dungeonCamp` with its HOW and the handbook's camp page (the dungeon's camp in its first and last parts).
+- **Time away** (`sim/away.js NIGHT_AWAY`): the summary model counts the nights a contract's waking hours hold (`nightsIn`: one each 16.5 hours) and adds each night's length (`nightLen`) and its spirits, so a contract played while away takes as long as a watched one.
+- **A set piece's hall never parted in two** (the readiness audit: the full-length world check "grand floors as built" failed with 6 errors on main, from iq-m5-126): a library's stacks or a cavern's lake had cut a cross-shaped hall into pieces joined only by a corridor running past its cut corner, and once a puzzle's statue closed the last gap. Now, in a set piece's hall only, the walkability rule walks the room's own floor from one doorway (`sim/dungeon.js ownCell`, `roomOk`, `whole`), and a puzzle's statue is never set where it would part the hall (`sim/sprawl.js splits`). Every other room is laid exactly as before. The full-length check: 322 grand floors at 22 great places, 0 errors (569 set pieces, as many as before).
+- **Checks**: `tools/police/nightcamp130.mjs` (data and live layers, in `tools/police.mjs` and the rules ledger's camp and grand entries), `tools/determinism.mjs` (a long grand contract that camps, four and six), `tools/nightcamp130.mjs` (when and how often), shots `node tools/campshots130.cjs <dir> [port]` (neutral names `camp130_01.png` on, `index.txt`).
+
+## iq-m5-140 (built as iq-m5-136): the 23 points of 7 Nov, build A (7 Nov, branch `work-fixA136`, from main at e5aebad, iq-m5-132, merged with main at iq-m5-138)
 The fixes of the user's 23 points (`docs/points-7nov.md`): 1, 12, 14, 17, 18, 22 and 23. Each was reproduced on main first, fixed at its cause, and given a check that would have caught it.
 - **(1) The NEXT line flickered** between two places the Steward picks. Cause: the realm card names the Steward's next contract by `pickContract`, seeded by `T.readyAt` only while the Company rested; on the road, in a dungeon and at a camp it was seeded by the clock, so the pick changed every second of a contract and every hour of a wait (a Company waiting for someone to rejoin it re-set `readyAt` each hour). Now one salt a leg, `realm.js pickSalt` (the leg's start), for the pick named and the pick made (`trip.js`, `company.js stewardPreview`, `smithNext`). Reproduced with `node tools/nextflicker136.mjs 3 10` (the line read every five in-game minutes and through an hour of each contract second by second): 12 flickers on main, 0 now (6 guilds, 20 days: 0); changes that are real (a story step falling due, a level, a cleared site) still show, once.
 - **(12) A toll the Company will not pay.** The toll's branches were a deal, paying, or a fight; after a lost fight the scene's last beat walked the beaten Company on past the toll men to the far end. Now, with no deal and no fight (the Charter's fight odds `TOLL_FIGHT` untouched), the Company will not pay a lordling for a king's road and goes round (`events.js TOLL_ROUND`: Bold always, Steady 60%, Careful 35%, always when the purse is under 60 gold; else it pays): the scene's new `round` branch ends with the Company turning back the way it came (`run.js` leave phase to `start`, the spec's `turnBack`), and a Company beaten by the toll men turns back too (`backLost`; the words after the fight only when it held). On the road `trip.js tollRound` turns the journey where the Company stands: back to the last crossroads and round by another road (`travel.js planAround`, the quickest way on foot that never uses the tolled stretch), or where no other road goes there within reason (2.5 times the way left, or 8 hours more), by a track off the road round the chain (slower going); a coach, boat or ship further on keeps its plan after the track. The clock starts again from there (the scene's halt first; what is still to come on the road keeps its order), the feed says by which way and about how many hours more, and the scene's closing card shows the detour. Measured (`tools/police/fixA136.mjs`): 15 toll scenes where the Company would not or could not pay, every one turned back, none past the chain; 24 tolls forced on real journeys, all turned where the Company stood (no jump), 10 by another road and 14 by a track, 0 to 11 hours more, all reached where they were going. The continuity engine finds no break (`node tools/tollround136.mjs`).
