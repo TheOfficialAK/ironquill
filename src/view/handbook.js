@@ -317,7 +317,7 @@ export const HANDBOOK = [
   P('cult', 'The Ashen Cult',
     'A cult gathering in the realm\'s shadows. Its threat runs from 0 to 100: at 40 it raids the roads, at 70 prices rise, at 90 it gathers, and at 100 it assaults the hall.',
     'Clear Grade III and harder sites, stirring ones most of all, and answer urgent notices. Guard the hall when it gathers.',
-    'The threat rises a little every day, faster as the guild\'s rank grows. Other guilds fight it too. Beaten off at the hall, it falls to 35; if it gets in, only to 60. At a threat of 50 (35 while the Treasury\'s crusade fund runs) the hunt for its leader, the Ash Preacher, opens in the quest log: the last chapter of the Cult\'s story.',
+    'The threat rises a little every day, faster as the guild\'s rank grows. Other guilds fight it too. Beaten off at the hall, it falls to 35; if it gets in, only to 60. At a threat of 50 (35 with the crusade fund) the hunt for its leader, the Ash Preacher, opens in the quest log: the last chapter of the Cult\'s story.',
     'It is pushed back, never gone for good, though one realm\'s own mark may ask the guild to break it.',
     'THE ASHEN CULT line on the realm card.'),
   P('rivals', 'Rival guilds',
