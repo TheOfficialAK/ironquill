@@ -172,7 +172,7 @@ function teamStep(run, M, A, heroes, fighting, D, S, dt){
   const foes = run.foes.filter(f => f.alive && f.aware && !f.hidden && f.team === 1);
   S.forEach((s, i) => { s.doing = fighting ? 'fight' : 'walk';
     if (fighting && foes.length){ const f = allyTarget(run, s, foes), ranged = s.cls === 'ranger' || s.cls === 'mage' || s.cls === 'warlock', reach = ranged ? 3.6 : 1.3;      // the Company's kill order, shared (iq-m5-159, sim/tactics.js)
-      const lane = ranged ? laneStep(run, s) : null;      // out of the Company's firing lanes
+      const lane = ranged || Math.hypot(f.x - s.x, f.y - s.y) > reach + .5 ? laneStep(run, s) : null;      // out of the Company's firing lanes (a blade on its way in too; one at the foe is past the line)
       if (lane && A.free(lane[0], lane[1])) A.moveE(s, lane[0], lane[1], A.speed, .2);
       else if (Math.hypot(f.x - s.x, f.y - s.y) > reach) A.moveE(s, f.x, f.y, A.speed, reach*.85); else { s.cd -= dt; s.facing = f.x > s.x ? 1 : -1; if (s.cd <= 0){ s.cd = MEET.helpEvery; if (ranged) s.anim.cast = .3; else s.anim.atk = .3;
         const pct = f.boss || f.kit ? MEET.helpBoss : f.lt || f.elite || f.rank === 'champion' ? MEET.helpBig : MEET.helpHit; A.hurt(f, Math.max(1, Math.round(f.maxHp*pct*M.str))); M.hits++; } } }
