@@ -43,7 +43,7 @@ import { stewardDay } from './sim/steward.js';
 import { housesDay, housesHour } from './sim/houses.js';
 import { cultDay } from './sim/cult.js';
 import { nameRivals } from './sim/names.js';
-import { awayNames, companyPlace, fixCompany, placePt } from './sim/company.js';
+import { awayNames, companyPlace, fixCompany, placePt, nextStop } from './sim/company.js';
 import { squadsHour, squadPt } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
 import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
@@ -76,22 +76,63 @@ const curTown = () => townOf(hud.townPlace || 'town');
 /* the realm map draws a town's grown quarter from its built layout (src/world/grow.js grownOf): a lasting place whose
    works include a building heroes use, not yet laid out for its works as they stand, is built in the background about
    3 ms a frame while the map is open (the same staged builder as an arrival; kept for when the town is opened) */
-const growWarm = () => { if (hud.arriving) return; for (const P of PLACES){ if (P.dyn) continue; const W = worksOf(guild, P.id); if (!W.some(w => WORK_KINDS[w.kind] && WORK_KINDS[w.kind].use)) continue;
+const growWarm = () => { if (hud.arriving) return false; for (const P of PLACES){ if (P.dyn) continue; const W = worksOf(guild, P.id); if (!W.some(w => WORK_KINDS[w.kind] && WORK_KINDS[w.kind].use)) continue;
     const k = worksKey(W); if (grownOf(P.id, k) !== undefined) continue; const c = towns.get(P.id); if (c && c.worksKey === k) continue;
-    let b = building.get(P.id); if (!b || b.k !== k){ b = {k, B: CityMap.builder(P.id, W)}; building.set(P.id, b); } b.B.step(3); return; } };
+    let b = building.get(P.id); if (!b || b.k !== k){ b = {k, B: CityMap.builder(P.id, W)}; building.set(P.id, b); } b.B.step(3); return true; } return false; };
+/* a town warmed before it is asked for (iq-m5-135, the readiness audit's gap C: a town's first open took 6 to 8 s here
+   and half a minute to a minute and a half on a phone-slow CPU, all of it the layout and the painting): the town most
+   likely to be opened next (warmTarget: the one the Company is in, else the one it is bound for, the player's pick or
+   the road it is on, else the one nearest it) is laid out (the arrival's staged builder), then its buildings, things and
+   ground about its square painted in the looks they will be drawn in (CityMap.warmStep), a few milliseconds a frame
+   while the realm map or the hall is open, from WARM.delay seconds after either shows. The budget is what the frame
+   leaves under WARM.frame ms, between WARM.min and WARM.max, and never more than WARM.share of the time on the whole (a
+   building's painting cannot be cut short: after a long one the next frames are left alone), and nothing while a finger
+   is on the screen or the map glides, so the map keeps its pace on a slow phone. View only: the
+   sim is read (where the Company is, a town's works and season), never written. Kept: at most WARM.keep towns warmed and
+   not yet opened (the paintings stay in their own LRU caches, view/buildart.js and view/ground.js) */
+const WARM = {on: true, delay: 3, frame: 12, min: 1.5, max: 8, share: .25, keep: 2};
+const warmS = {idle: 0, id: null, warmed: [], ms: 0, t0: 0, done: {}, for: null, credit: 0};
+const isTown = id => !!id && id !== 'hall' && !!placeOf(id);
+function warmTarget(){ if (warmS.for) return warmS.for;
+  const T = trip(), cp = companyPlace(guild); if (isTown(cp)) return cp;
+  const nx = (nextStop(guild) || {}).place; if (isTown(nx)) return nx;
+  if (T && T.kind === 'move' && isTown(T.dest) && (T.phase === 'out' || T.phase === 'back')) return T.dest;
+  // else the town nearest the Company (from the hall, Greywater)
+  const at = placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); if (!at) return null; let best = null, bd = 1e9;
+  for (const P of PLACES){ if (P.dyn) continue; const q = placePt(P.id); if (!q) continue; const dd = Math.hypot(q[0] - at[0], q[1] - at[1]); if (dd < bd){ bd = dd; best = P.id; } } return best; }
+function townWarm(mode, dt, frameT0){
+  if (!WARM.on || hud.arriving || catchUp || START.on || (mode !== 'realm' && mode !== 'hall')){ warmS.idle = 0; return; }
+  if ((warmS.idle += dt) < WARM.delay) return;
+  warmS.credit = Math.min(WARM.max, warmS.credit + dt*1000*WARM.share); if (warmS.credit <= 0 || pts.size || pinch || realm.glide) return;
+  const id = warmTarget(); if (!id) return; if (warmS.id !== id){ warmS.id = id; warmS.t0 = performance.now(); warmS.ms = 0; }
+  const W = worksOf(guild, id), k = worksKey(W), st = stageOf(id); let c = towns.get(id);
+  if (c && c.worksKey === k && (c._stage ?? null) === st && c.ready){ if (!warmS.done[id]) warmS.done[id] = Math.round(performance.now() - warmS.t0); return; }
+  const ms = Math.max(WARM.min, Math.min(warmS.credit, WARM.frame - (performance.now() - frameT0))), t1 = performance.now();
+  if (!c || c.worksKey !== k || (c._stage ?? null) !== st){      // laid out, as the arrival does it (finish() makes the CityMap: its people and their places)
+    let b = building.get(id); if (!b || b.k !== k){ b = {k, B: CityMap.builder(id, W)}; building.set(id, b); }
+    if (b.B.step(ms)){ c = b.B.finish(); c._stage = st; building.delete(id); towns.set(id, c);
+      warmS.warmed = warmS.warmed.filter(q => q !== id); warmS.warmed.push(id);
+      while (warmS.warmed.length > WARM.keep){ const old = warmS.warmed.shift(), oc = towns.get(old); if (oc && oc !== lastTown) towns.delete(old); } } }
+  else { const P = placeOf(id), was = SEASON.now; SEASON.now = viewSeason(SEASON.month, P.region);      // painted in the town's season, as it will be drawn
+    try { c.warmStep(ms, guild); } finally { SEASON.now = was; } }
+  const took = performance.now() - t1; warmS.ms += took; warmS.credit -= took; if (took > ms + 12) (warmS.long = warmS.long || []).push([c && c.L && c.worksKey === k ? (c.warmList ? 'paint' + c.warmI : 'ground') : 'layout', Math.round(took)]); }
 /* a city not seen before is built one frame after its cover shows, then painted about 20 ms a frame until ready */
 /* (a great city's layout takes a quarter of a second and more: it is built about 12 ms a frame, view/citymap.js
    CityMap.builder, so no frame stalls; then painted as before) */
+const PREBAKE = {ms: 40, lit: 32};
 const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
   if (c && c.ready && c.prebaked) return false;
   if (!c){ if (hud.arriving !== id){ hud.arriving = id; return true; }
     const W = worksOf(guild, id), k = worksKey(W); let b = building.get(id); if (!b || b.k !== k){ b = {k, B: CityMap.builder(id, W)}; building.set(id, b); }
     if (b.B.step(12)){ towns.set(id, b.B.finish()); building.delete(id); } return true; }
-  hud.arriving = id; if (!c.warmStep(20)) return true;
+  hud.arriving = id; warmS.warmed = warmS.warmed.filter(q => q !== id); if (!c.warmStep(20, guild)) return true;      // (opened: no longer one of the warmed, main.js townWarm)
   // then the first frames drawn behind the cover, so the ground's chunks and the buildings' shadows are baked a few a
   // frame (run.warming in view/world.js) and the city opens on a frame that only stamps them
-  if (!c.prebaked){ c.sync(guild, townAway(id)); const tv = c.view(guild); tv.sky = skyAt(id, null, true); tv.ambient = daylight(hourF(), tv.sky); tv.warming = 8;
-    DEPTH.left = 8; DEPTH.skipped = false; try { townView.draw(wg, tv, 1, performance.now()/1000); } finally { DEPTH.left = Infinity; }
+  // (a frame drawn behind the cover costs a whole draw, its light and people, whatever is baked in it: so each bakes for
+  // PREBAKE ms, as much as the cover allows, and the city opens in a few frames, not a dozen; iq-m5-135)
+  if (!c.prebaked){ c.sync(guild, townAway(id)); const tv = c.view(guild); tv.sky = skyAt(id, null, true); tv.ambient = daylight(hourF(), tv.sky); tv.warming = PREBAKE.ms;
+    DEPTH.left = PREBAKE.lit; DEPTH.skipped = false; const tb0 = performance.now(); try { townView.draw(wg, tv, 1, performance.now()/1000); } finally { DEPTH.left = Infinity; }
+    { const PB = globalThis.__IQ_PREBAKE; if (PB) PB.push({ms: Math.round(performance.now() - tb0), pending: !!townView.pending, depth: !!DEPTH.skipped, view: !!c.skipped}); }      // (tools/townopen135.cjs)
     if (!townView.pending && !DEPTH.skipped && !c.skipped) c.prebaked = true; return true; }
   return false; };
 let run = null, speed = 1, acc = 0, last = performance.now(), vclock = performance.now()/1000, dev = {}, safeTop = 0, paused = false, base = {v: 0, seed: null};
@@ -435,7 +476,7 @@ function frame(now){
   hud.sceneRun = sv; hud.sceneLive = sv && !(hud.sceneCard && hud.sceneCard.run === sv && !sceneRun) ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
   if (!sv && hud.watchScene){ hud.watchScene = false; if (sceneAuto || !hud.modal) hud.open(hud.sceneBack || {k: 'realm'}); sceneAuto = false; hud.sceneBack = null; }
   const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inCamp ? 'camp' : hud.inBivouac ? 'bivouac' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
-  hud.mode = mode; realm.zoom = 1;
+  hud.mode = mode; realm.zoom = 1; let grew = false;
   // the season the town, the hall or a scene is drawn in, by the calendar's month and the country (iq-m5-116; cosmetic)
   { const m = seasonAt(todayOf(guild)).month, P = mode === 'town' ? placeOf(hud.townPlace || 'town') : null, reg = mode === 'scene' && sv && sv.d ? sv.d.region : P ? P.region : 'vellmarch';
     SEASON.month = m; SEASON.now = mode === 'run' || mode === 'realm' || sv && sv.d && sv.d.map === 'bivouac' ? null : viewSeason(m, reg); }
@@ -478,7 +519,7 @@ function frame(now){
     if (realm.glide){ const p = realm.partyPt(guild) || realm.glide.to, c = realm.cam || p, e = Math.min(1, dt*5);      // gliding to the Company (FIND THE COMPANY), on to it if it walks
       realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); if (Math.hypot(p[0] - realm.cam[0], p[1] - realm.cam[1]) < 1.5) realm.glide = null; }
     realm.draw(wg, guild, world.width, world.height, vt);
-    growWarm();      // a town whose works grew it is laid out in the background, so the map can draw its new quarter (src/world/grow.js)
+    grew = growWarm();      // a town whose works grew it is laid out in the background, so the map can draw its new quarter (src/world/grow.js)
     { const T = trip(), pt = realm.partyWorld || placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); hud.realmPlace = pt ? regionAt(pt[0], pt[1]) : 'vellmarch'; }
     hud.realmMap = realm; hud.realmK = k;
   } else if (mode === 'scene'){                               // an event on the road, played out where it happens
@@ -492,6 +533,7 @@ function frame(now){
   }
   bgLife(mode, vdt);
   hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
+  if (!warming && !grew) townWarm(mode, dt, now);      // the town likely opened next, built in the background on the realm map and in the hall (iq-m5-135)
   if (warming) return;      // (the start page's last step: the game's first frame laid out unseen, so CONTINUE opens at once)
   ctx.imageSmoothingEnabled = false;
   { const AW = globalThis.__IQ_AWAY; if (AW && AW.begin && !AW.end) AW.world = (AW.world || 0) + 1; }      // the policing: a scene drawn while time away is being settled would be a visible fast-forward (tools/awaycheck.cjs)
@@ -724,7 +766,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     startTest: o => { if (!o){ START.on = false; START.test = false; START.bare = false; START.sc = null; START.pend = null; return null; }
       const info = Object.assign(startSummary(guild), o.info || {}); openStart(o.reason || 'cold', info); START.test = true; START.sc = null; START.pend = null; startInfo(info);
       for (const st of STEPS) START.p[st.id] = o.ready ? 1 : (o.p && o.p[st.id]) ?? (st.id === 'books' || st.id === 'art' ? 1 : .4);
-      START.gate = o.gate ? Object.assign({on: true, mode: 'signedout', busy: false, error: '', signIn: () => {}, retry: () => {}}, o.gate) : null; if (o.t != null) START.t = o.t; START.bare = !!o.bare; if (o.still != null) START.still = !!o.still; return START; }, get start(){ return START; }, hall, realm, get town(){ return curTown(); }, townOf, get worldCanvas(){ return world; }, get views(){ return {town: townView, hall: hallView, camp: campView, scene: sceneWV, run: view, bivouac: bivView}; }, get scale(){ return dev.s; }, startRun, know: () => know};
+      START.gate = o.gate ? Object.assign({on: true, mode: 'signedout', busy: false, error: '', signIn: () => {}, retry: () => {}}, o.gate) : null; if (o.t != null) START.t = o.t; START.bare = !!o.bare; if (o.still != null) START.still = !!o.still; return START; }, get start(){ return START; }, hall, realm, get town(){ return curTown(); }, townOf, warmTo: (id, on) => { warmS.for = id || null; if (on != null) WARM.on = !!on; return warmS.for; }, warmState: () => { const id = warmS.id, c = id && towns.get(id); return {id, ready: !!(c && c.ready), laid: !!c, ms: Math.round(warmS.ms), wall: id ? Math.round(performance.now() - warmS.t0) : 0, done: Object.assign({}, warmS.done), warmed: warmS.warmed.slice(), long: (warmS.long || []).slice(-40), towns: [...towns.keys()], on: WARM.on}; }, WARM, arrivalOf: id => { const c = towns.get(id); return c ? {phase: !c.ready ? 'paint' : !c.prebaked ? 'prebake' : 'open'} : {phase: building.has(id) ? 'layout' : 'none'}; }, get worldCanvas(){ return world; }, get views(){ return {town: townView, hall: hallView, camp: campView, scene: sceneWV, run: view, bivouac: bivView}; }, get scale(){ return dev.s; }, startRun, know: () => know};
   START.owner = 'main'; START.marks.main = performance.now();      // the start page is drawn by the game's frame from here (src/boot.js lets go)
   requestAnimationFrame(t => { last = t; frame(t); });
 });
