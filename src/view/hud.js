@@ -1831,7 +1831,7 @@ export class Hud {
     const E = this.guild && this.guild.realm && gathering(this.guild); if (!E) return this.companyChip(g, W, ry);
     const txt = E.kind === 'ball' ? `${HOUSES[E.host].name.replace('House ', '').toUpperCase()} GUILD BALL IN GREYWATER  ·  WATCH` : 'HARVEST FAIR IN GREYWATER  ·  WATCH', tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
     g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#262236'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = E.kind === 'ball' ? HOUSES[E.host].cols[1] : '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
-    T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => this.open({k: 'town', place: 'town'})}); return 18; }
+    T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { if (this.onWatchHappen) this.onWatchHappen(`town:${E.from/HOUR}:gather:${E.kind}`, 'town'); else this.open({k: 'town', place: 'town'}); }}); return 18; }      // (iq-m5-143: to the square, watching the great day itself)
   /* the Company's town has something going on (view/townstage.js): IN THORNBY: A BRAWL  ·  WATCH */
   companyChip(g, W, ry){
     const C = this.companyHappen; if (!C) return this.bivouacChip(g, W, ry); const txt = `IN ${String(placeName(C.place)).toUpperCase()}: ${C.title}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
