@@ -58,7 +58,7 @@ export const HANDBOOK = [
   P('tactics', 'How the party fights',
     'Each side has a plan. The party\'s leader (the tank, or the sharpest hero) calls the foe to bring down first: a healer, caster or summoner before the brutes, a foe nearly dead finished off. A gold mark sits over it. Foes fight by kind: archers aim at the softest hero they can see, brutes hold the front, packs hunt the back line.',
     'Set the temperament on the CHARTER tab (Bold reaches for the foes\' back line, Careful fights what is close and holds a passage) and give edicts: Casters first, or Hold the doorways (in a crowded fight the front holds the passage it stands in). Seat someone at the front and someone who heals.',
-    'The leader calls the plan in the chronicle and aloud; everyone follows it, still dodging marked ground on their own. The tank holds a line and keeps his taunt for a foe that turns on someone else. A sharper leader plans better. Another party fighting beside the Company takes the same foe and keeps out of its line of fire.',
+    'The leader calls the plan in the chronicle and aloud; everyone follows it, still dodging marked ground on their own. The tank keeps his taunt for a foe that turns on someone else; a second fighter guards the back line. Another party fighting beside the Company takes the same foe and keeps out of its line of fire.',
     'Nothing to finish: it is how every fight is fought, in dungeons, on the road and in the hall when raiders come. Heroes grow sharper with every fight.',
     'ADVENTURE while a contract is under way: the chronicle, the leader\'s words over his head, and the gold mark over the foe he called.'),
   P('deeper', 'What deeper dungeons hold',
