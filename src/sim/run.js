@@ -2996,6 +2996,7 @@ function beatStep(run){
       if (a2 === 'bandage'){ const w = run.npcs.find(q => q.downed); if (w && Math.hypot(w.x - h.x, w.y - h.y) < 2.6){ w.bandaged = true; w.downed = false; } run.events.push({type: 'heal', x: h.x + (h.facing || 1)*.6, y: h.y, n: 0, id: h.id}); }
       if (a2 === 'give') run.events.push({type: 'give', id: h.id, x: h.x, y: h.y}); }
     S.wait = a3; S.acting = who; return; }
+  if (k === 'ferry'){ if (ferryBeat(run, S)) S.bi++; return; }
   if (k === 'npc'){ const w = run.npcs[a1]; if (w) w.goal = standAt(run, sceneSpot(run, a2, a1), a1 + 1, othersAt(run, w)); S.bi++; return; }
   if (k === 'flee'){ const w = run.npcs[a1]; if (w){ w.goal = [run.d.W - 1, 1]; w.leaving = true; } S.bi++; return; }
   if (k === 'wait'){ S.wait = a1; return; }
@@ -3018,6 +3019,27 @@ function beatStep(run){
     S.bi++; return; }
   S.bi++;
 }
+/* the ferry (iq-m5-146, the user, 7 Nov: "the bridge is just some plank"): the Company and the ferryman step aboard the
+   boat moored at the west landing's head, he poles them over along his rope at a walking pace and a half, and they step
+   off onto the far landing; the boat stays there with him. Positions are set directly (the boat is over water no path
+   crosses); S.boat is where the boat is, read by the view (view/crossart.js). true when the beat is done */
+export const FERRY = {board: 1.5, speed: .62, off: 1.6, seats: [[.62, -.34], [.62, .34], [-.12, -.34], [-.12, .34], [1.05, 0], [-.55, 0]], stern: [-1.08, .06]};
+function ferryBeat(run, S){
+  const F = run.d.ferry; if (!F) return true;
+  const B = S.boat || (S.boat = {x: F.a[0], y: F.a[1], ph: 'board', t: 0, f: 0}), H = standing(run), man = run.npcs[0] && run.npcs[0].alive ? run.npcs[0] : null;
+  const crew = man ? [...H, man] : H, seat = (e, i) => e === man ? [B.x + FERRY.stern[0], B.y + FERRY.stern[1]] : [B.x + FERRY.seats[i % FERRY.seats.length][0], B.y + FERRY.seats[i % FERRY.seats.length][1]];
+  const step = (e, tx, ty, v) => { const dx = tx - e.x, dy = ty - e.y, L = Math.hypot(dx, dy); if (L < .03){ e.x = tx; e.y = ty; return true; } const m = Math.min(L, v*DT); e.x += dx/L*m; e.y += dy/L*m; e.facing = dx - dy > 0 ? 1 : dx - dy < 0 ? -1 : e.facing; return false; };
+  B.t += DT; if (man) man.goal = null;
+  const headA = F.a[0] - F.len/2 + .15, headB = F.b[0] + F.len/2 - .15;      // the landings' heads: everyone steps aboard and ashore over them, never through the water
+  if (B.ph === 'board'){ let all = true; crew.forEach((e, i) => { const [tx, ty] = seat(e, i), via = e.x < headA - .2; if (!step(e, via ? headA : tx, ty, FERRY.board)) all = false; });
+    if (all || B.t > 8){ B.ph = 'cross'; B.t = 0; for (const e of crew) e.facing = 1; } return false; }
+  if (B.ph === 'cross'){ const L = Math.hypot(F.b[0] - F.a[0], F.b[1] - F.a[1]) || 1; B.f = Math.min(1, B.f + FERRY.speed*DT/L); const q = B.f*B.f*(3 - 2*B.f);
+    B.x = F.a[0] + (F.b[0] - F.a[0])*q; B.y = F.a[1] + (F.b[1] - F.a[1])*q; if (man) man.pole = B.f < 1;
+    crew.forEach((e, i) => { const [tx, ty] = seat(e, i); e.x = tx; e.y = ty; });
+    if (B.f >= 1){ B.ph = 'off'; B.t = 0; if (man) man.pole = false; } return false; }
+  // off onto the far landing and the bank beyond it, a pace apart; the ferryman stays with his boat
+  let all = true; H.forEach((e, i) => { const tx = run.d.spots.land[0] + .1 + Math.floor(i/2)*.75, ty = run.d.spots.land[1] + (i % 2 ? .42 : -.42), via = e.x < headB - .05 && Math.abs(e.y - ty) > .05; if (!step(e, via ? Math.max(e.x, headB) : tx, ty, FERRY.off)) all = false; });
+  if (all || B.t > 6){ B.ph = 'moored'; for (const h of H){ h.px = h.x; h.py = h.y; } return true; } return false; }
 /* a foe in a scene: fights the nearest of the Company (in a duel, only the one who stepped up), runs when it is beaten */
 function sceneFoe(run, f){
   const k = KF(f); f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
@@ -3051,7 +3073,7 @@ export function sceneStep(run){
   if (S.endT > 0){ S.endT -= DT; if (S.endT <= 0) finishScene(run); return; }
   for (const h of run.heroes){ if (h.dance > 0){ h.dance -= DT; if (run.tick % 8 === 0) h.facing = -h.facing; } if (S.wait <= 0 && h.anim.work && S.phase === 'beats' && S.beats[S.bi] && S.beats[S.bi][0] !== 'act') h.anim.work = 0; }
   for (const e of [...run.npcs, ...run.foes]) if (e.anim.work && !e.yielded && S.wait <= 0 && S.phase === 'beats' && !(S.beats[S.bi] && S.beats[S.bi][0] === 'act')) e.anim.work = 0;      // (the people of the scene stop waving once the beat is over)
-  if (S.phase === 'beats'){ beatStep(run); if (!(S.beats[S.bi] && S.beats[S.bi][0] === 'walk')) nudgeStep(run); }
+  if (S.phase === 'beats'){ beatStep(run); if (!(S.beats[S.bi] && (S.beats[S.bi][0] === 'walk' || S.beats[S.bi][0] === 'ferry'))) nudgeStep(run); }
   else if (S.phase === 'fight' || S.phase === 'duel'){
     const D = S.duel, live = run.foes.filter(f => f.alive && !f.fleeing && !f.yielded), H = standing(run);
     run.inFight = live.length > 0;

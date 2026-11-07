@@ -18,6 +18,7 @@ import { rng, hashSeed } from './rng.js';
 import { isSolid, lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { sceneFlora, campFlora } from '../world/rules.js';
+import { streamOf, streamS, streamX, roadY } from '../world/streams.js';
 import { seatsOf } from '../world/seats.js';
 
 export const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
@@ -28,7 +29,7 @@ export const SW = 46, SH = 32;      // big enough that the edge of the world is 
 /* the country's trees and undergrowth (tools/art/flora.py), by kind of land: the World Builder engine's one nature
    table (src/world/rules.js NATURE), drawn here as sprites */
 /* ------------------------------------------------------------------ the area */
-/* map: road | woods | camp | ford | bridge | shrine | crossroads | ruin | pass | fen | farm | battle | barn | base (a forward camp)
+/* map: road | woods | camp | ford | bridge (washed out) | ferry | shrine | crossroads | ruin | pass | fen | farm | battle | barn | base (a forward camp)
    land: {terrain, region}; night: a fire is lit at a camp */
 export function buildArea(seed, map, land){
   const W = map === 'bivouac' ? 56 : SW, H = map === 'bivouac' ? 44 : SH, r = rng(hashSeed('area', seed, map));      // (the Company's camp a little bigger, so its country runs off past the screen's edge)
@@ -38,7 +39,7 @@ export function buildArea(seed, map, land){
   const snowy = region === 'frostspine' || terrain === 'peaks', ashy = region === 'cinder' || terrain === 'ash', fen = region === 'gloamfen' || terrain === 'marsh' || map === 'fen';
   const ground = snowy || ashy ? SFK.sand : SFK.grass; fk.fill(ground);
   // the road: two cells wide, wandering a little, from the left edge (where the Company comes in) to the right
-  const s0 = r.range(0, 6), mid = Math.floor(W/2), ry = x => Math.round(H/2 - 1 + Math.sin(x*.21 + s0)*1.3 + (map === 'crossroads' && x > mid ? 0 : 0));
+  const s0 = r.range(0, 6), mid = Math.floor(W/2), St = streamOf(map, mid, s0), RL = {y0: H/2, amp: 1.3, f: .21, ph: s0, flat: St ? {x: mid + .5, r: St.flat} : null}, ry = x => Math.round(roadY(RL, x + .5) - 1);      // (a river's crossing: the road runs straight and square to the water near it, iq-m5-146)
   const road = new Uint8Array(W*H);
   for (let x = 0; x < W; x++){ const y = ry(x); for (const yy of [y, y + 1]){ const i = at(x, yy); if (i >= 0){ road[i] = 1; fk[i] = map === 'pass' || snowy ? SFK.sand : SFK.sand; } } }
   if (map === 'crossroads') for (let y = 0; y < H; y++) for (const xx of [mid, mid + 1]){ const i = at(xx, y); road[i] = 1; fk[i] = SFK.sand; }
@@ -54,12 +55,40 @@ export function buildArea(seed, map, land){
   const spots = {}, ford = [], d0 = {};          // ford: the road's cells in the stream (shallow water over stones, drawn by view/ground.js)
   // the set piece, beside the road at the middle
   const sideY = (x, k) => ry(x) + (k < 0 ? k : k + 1);           // k cells off the road: negative above (north), positive below
-  if (map === 'ford' || map === 'bridge'){
-    // a stream across the road: the road fords it on stepping stones, or crosses on planks
-    for (let y = 0; y < H; y++){ const xc = mid + Math.round(Math.sin(y*.5 + s0)*.8); for (const xx of [xc - 1, xc, xc + 1]){ const i = at(xx, y); if (i < 0) continue;
-      if (road[i]){ if (map === 'bridge') fk[i] = SFK.plank; else ford.push(i); } else water(xx, y); } }
-    for (let k = 0; k < 8; k++){ const y = r.int(0, H - 1), xx = mid + r.int(-3, 3); if (!onRoad(xx, y) && tiles[at(xx, y)] === T.FLOOR) put('f_reeds', xx, y); }
-    spots.set = [mid + .5, ry(mid) + 1];
+  // a river across the road (iq-m5-146, the user, 7 Nov: "the bridge is just some plank"): its cells from the same course
+  // the ground paints (src/world/streams.js), so what is water to the sim is the water you see; its banks kept clear of
+  // trees and rocks (only reeds grow at the water's edge); and a real crossing: a ford's stepping stones, a washed-out
+  // bridge's stubs at both banks with a ford upstream for the long way round, or a ferry boat between two landing stages
+  // on its rope (3D models from view/propart.js, the boat itself played by the 'ferry' beat in sim/run.js)
+  if (St){
+    const bank = new Float32Array(W*H), sd = (x, y) => streamS(St, x + .5, y + .5);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y), e = Math.abs(sd(x, y)) - St.hw; bank[i] = e;      // (e: cells from the water's edge, < 0 in it)
+      if (e >= .1) continue; if (road[i] && map === 'ford'){ ford.push(i); continue; } tiles[i] = T.WATER; used[i] = 1; }
+    PL.G.soil = (i, E) => E.wet ? bank[i] > -.45 : bank[i] > (E.tree ? 1.8 : 1.1);      // (nothing but reeds at the water's edge; a tree's crown stands back from it)
+    d0.bank = bank; d0.crossing = map;
+    const yc = ry(mid) + 1, cx = streamX(St, yc), xWe = cx - St.hw, xEe = cx + St.hw, land = (x, y) => { const i = at(x, y); if (i >= 0){ tiles[i] = T.FLOOR; used[i] = 0; fk[i] = ground; } };
+    // reeds along both banks, here and there, off the road and its landings
+    for (let y = 0; y < H; y++) for (const sg of [-1, 1]){ if (Math.abs(y - yc + .5) < 3) continue; const x = Math.floor(streamX(St, y + .5) + sg*(St.hw + .2)); if (hashSeed('reed', seed, y*2 + (sg > 0 ? 1 : 0)) % 5 < 2) put('f_reeds', x, y); }
+    if (map === 'ford'){ spots.set = [mid + .5, yc]; for (let y = yc - 3; y <= yc + 2; y++) for (let x = Math.floor(xWe) - 2; x <= Math.ceil(xEe) + 1; x++){ const i = at(x, y); if (i >= 0 && !road[i] && tiles[i] === T.FLOOR) used[i] = 1; } }
+    if (map === 'ferry'){
+      // the landing stages: each two cells square, its bank end on dry ground and its head out over the water; the boat
+      // moored at the west one's head; the ferry rope from the post on one landing to the post on the other
+      const x0 = Math.round(xWe - .5), x1 = Math.round(xEe + .5) - 2;
+      for (let y = yc - 1; y <= yc; y++) for (let x = x0; x < x0 + 2; x++) land(x, y); for (let y = yc - 1; y <= yc; y++) for (let x = x1; x < x1 + 2; x++) land(x, y);
+      obj('landing', x0, yc - 1, faced(0, 0), {road: true, why: 'crossing'}); obj('landing', x1, yc - 1, faced(1, 2), {road: true, why: 'crossing'});
+      const L = 3, a = [x0 + 2 + L/2 - .05, yc], b = [x1 - L/2 + .05, yc];
+      d0.ferry = {a, b, len: L, beam: 1.5, posts: [[x0 + .3, yc - .9], [x1 + 1.7, yc - .9]], rope: 26};
+      spots.set = [x0 + 1.1, yc]; spots.boat = a.slice(); spots.land = [x1 + 1.2, yc]; spots.mid = [x0 - 1.5, yc];
+      const keep = (xa, ya, xb, yb) => { const cells = []; for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) cells.push([x, y]); PL.reserve(cells, 'set'); }; keep(x0 - 3, yc - 2, x0 - 1, yc + 1); keep(x1 + 2, yc - 2, x1 + 4, yc + 1); }
+    if (map === 'bridge'){
+      // the bridge the flood took: a stub at each bank (an abutment, a trestle, the stringers broken off), a ford upstream
+      const x0 = Math.round(xWe - .5), x1 = Math.round(xEe + .5) - 2, yF = Math.max(3, yc - 8);
+      obj('bridgestub', x0, yc - 1, faced(0, 0), {road: true, why: 'crossing'}); obj('bridgestub', x1, yc - 1, faced(1, 2), {road: true, why: 'crossing'});
+      for (let y = yF - 1; y <= yF; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.WATER){ tiles[i] = T.FLOOR; fk[i] = ground; ford.push(i); } }
+      // the long way round: a trodden track up the west bank to the ford and back down the east to the road
+      for (let y = yF - 1; y <= yc - 1; y++) for (const xx of [Math.floor(streamX(St, y + .5) - St.hw - 1.6), Math.floor(streamX(St, y + .5) + St.hw + 1.2)]){ const i = at(xx, y); if (i >= 0 && tiles[i] === T.FLOOR){ used[i] = 1; if ((y + xx) % 3 === 0) decal('d_mud', xx, y); } }
+      for (let x = Math.floor(xWe) - 2; x <= Math.ceil(xEe) + 2; x++){ const i = at(x, yF - 1); if (i >= 0 && tiles[i] === T.FLOOR) used[i] = 1; const j = at(x, yF); if (j >= 0 && tiles[j] === T.FLOOR) used[j] = 1; }
+      d0.fordAt = yF; spots.mid = [x0 - .6, yc]; spots.set = spots.mid; spots.north = [Math.floor(xWe) - 1.5, yF - .5]; }
   }
   // the set piece's ground is kept for it (iq-m5-034): no tree grows in a camp's clearing, a ruined chapel or a shrine's
   // little green, and nothing stands where the scene is staged
@@ -227,11 +256,11 @@ export function buildArea(seed, map, land){
     const q = r(); if (q < dens*open) put(tree(x, y), x, y);
     else if (q < dens + lush) put(under(x, y, open), x, y);
     else if (q < dens + lush + .055 && !(CC && CC.snow)) decal(snowy ? r.pick(['d_snow0', 'd_snow1', 'd_snow2']) : ashy ? r.pick(['d_ash', 'd_dirt']) : r.pick(['d_weeds', 'd_leaves', 'd_moss', 'd_dirt']), x, y); }
-  for (let x = 0; x < W && map !== 'lists'; x++) if (r() < .3){ const y = ry(x) + (r() < .5 ? 0 : 1); decal(isGal ? r.pick(['d_rubble', 'd_puddle']) : snowy ? 'd_snow1' : ashy ? 'd_ash' : r.pick(['d_mud', 'd_dirt', 'd_puddle']), x, y); }
+  for (let x = 0; x < W && map !== 'lists'; x++) if (r() < .3){ const y = ry(x) + (r() < .5 ? 0 : 1); if (tiles[at(x, y)] !== T.FLOOR || ford.includes(at(x, y))) continue; decal(isGal ? r.pick(['d_rubble', 'd_puddle']) : snowy ? 'd_snow1' : ashy ? 'd_ash' : r.pick(['d_mud', 'd_dirt', 'd_puddle']), x, y); }
   // where people stand: the way in and out, the middle of the road, the verges, cover by the road for an ambush
-  if (map !== 'lists'){ spots.start = [7.5, ry(7) + 1]; spots.end = isGal ? spots.beyond : [W - 7.5, ry(W - 8) + 1]; spots.mid = [mid + .5, ry(mid) + 1]; }
+  if (map !== 'lists'){ spots.start = [7.5, ry(7) + 1]; spots.end = isGal ? spots.beyond : [W - 7.5, ry(W - 8) + 1]; spots.mid = (St && map !== 'ford' && spots.mid) || [mid + .5, ry(mid) + 1]; }
   spots.set = spots.set || spots.mid;
-  if (map !== 'lists'){ spots.north = [mid + .5, ry(mid) - (isGal ? -.4 : 2.5)]; spots.south = [mid + .5, ry(mid) + (isGal ? 2.2 : 3.5)]; }
+  if (map !== 'lists'){ spots.north = (map === 'bridge' && spots.north) || [mid + .5, ry(mid) - (isGal ? -.4 : 2.5)]; spots.south = [mid + .5, ry(mid) + (isGal ? 2.2 : 3.5)]; }
   const cover = []; for (let y = 1; y < H - 1; y++) for (let x = mid - 7; x < mid + 8; x++){ const i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR || block[i] || road[i]) continue; const d0 = roadD(x, y); if (d0 >= 2 && d0 < 5.5) cover.push([x + .5, y + .5]); }
   // underground, what breaks through comes from the dark beyond the face; in the tiltyard, nobody hides
   if (isGal){ cover.length = 0; for (let y = 1; y < H - 1; y++) for (let x = mid + 10; x < W - 2; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) cover.push([x + .5, y + .5]); } }
@@ -242,8 +271,8 @@ export function buildArea(seed, map, land){
     rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road,
     // how the road looks (cosmetic, view/ground.js): ry's wander unrounded, so it is drawn as a smooth band at any angle
     // while the sim walks the rounded cells; a crossroads' second road runs down the middle
-    line: isGal || map === 'lists' ? null : {y0: H/2, amp: 1.3, f: .21, ph: s0, hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground}, ford,
-    stream: map === 'ford' || map === 'bridge' ? {x0: mid + .5, amp: .8, f: .5, ph: s0, hw: 1.5} : null};
+    line: isGal || map === 'lists' ? null : {y0: H/2, amp: 1.3, f: .21, ph: s0, hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground, flat: RL.flat}, ford,
+    stream: St};
   // snow lying on a snowbound scene, soft over the ground (view/ground.js d.snow: 1 lying, 2 trodden on the road and the
   // camp), in place of the old flat drifts stamped as diamonds (iq-m5-116; the audit: "the Long Hunt ... flat snow")
   if (snowy && !isGal && !d0.snow){ const sn = new Uint8Array(W*H), keep = new Set(Object.values(spots).filter(p => Array.isArray(p) && typeof p[0] === 'number').map(p => Math.floor(p[1])*W + Math.floor(p[0])));
@@ -378,9 +407,10 @@ export const SCENES = {
     beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'hero', 'He likes you. Come on, boy.'), B('say', 'lead', 'We are not keeping a dog.'), B('npc', 0, 'end'), B('say', 'other', 'We are keeping the dog.')]}},
   oldsoldier: {map: 'road', npcs: () => [{look: 'tf_elder', at: 'set', name: 'Old soldier'}],
     beats: {any: [B('walk', 'set'), B('say', 'npc0', 'You are the guild. I know the look.'), B('say', 'npc0', 'A dungeon took my leg. Listen.'), B('say', 'hero', 'Tell us about it, old man.'), B('wait', 3)]}},
-  ferryman: {map: 'bridge', npcs: () => [{look: 'tf_sailor', at: 'set'}],
-    beats: {0: [B('walk', 'set'), B('say', 'hero', 'How much to cross?'), B('say', 'npc0', 'A fair coin and a long story.'), B('walk', 'end')],
-      1: [B('walk', 'set'), B('say', 'hero', 'How much to cross?'), B('say', 'npc0', 'Halfway over, the price goes up.'), B('say', 'lead', 'You will be remembered for this.'), B('walk', 'end')]}},
+  // (iq-m5-146: a broad river and a real ferry: the Company boards at the landing, the ferryman poles them over on his rope)
+  ferryman: {map: 'ferry', npcs: () => [{look: 'tf_sailor', at: 'set', name: 'Ferryman'}],
+    beats: {0: [B('walk', 'set'), B('say', 'hero', 'How much to cross?'), B('say', 'npc0', 'A fair coin and a long story.'), B('ferry'), B('walk', 'end')],
+      1: [B('walk', 'set'), B('say', 'hero', 'How much to cross?'), B('say', 'npc0', 'Halfway over, the price goes up.'), B('ferry'), B('say', 'lead', 'You will be remembered for this.'), B('walk', 'end')]}},
   // story arcs on the road (sim/arcs.js), staged by arc
   'arc:main3': {map: 'pass', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'Did you hear that?'), B('fx', 'ash', 'mid'), B('say', 'other', 'The gate. It breathed.'), B('say', 'lead', 'Sleep. We go on at dawn.')]}},
   'arc:v_roots': {map: 'woods', npcs: () => [{look: 'tf_man_d', at: 'set', name: 'Woodcutter'}], beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'The old oak has roots that move.'), B('say', 'npc0', 'My brother went to look.'), B('say', 'hero', 'We will find him.')]}},
@@ -511,7 +541,7 @@ const CLOSE = {
   seer: {0: [B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'set'), B('act', 'npc0', 'wave', 2)], 1: [B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'set'), B('act', 'other', 'cheer', 1.5)]},
   dog: {any: [B('act', 'hero', 'kneel', 2), B('act', 'other', 'cheer', 1.5)]},
   oldsoldier: {any: [B('act', 'hero', 'salute', 2), B('act', 'npc0', 'salute', 2), B('say', 'npc0', 'Mind the left flank. Always the left.')]},
-  ferryman: {0: [B('act', 'lead', 'give', 1.5), B('fx', 'coins', 'set'), B('act', 'npc0', 'wave', 2)], 1: [B('act', 'lead', 'give', 2), B('fx', 'coins', 'set'), B('say', 'npc0', 'Pleasure doing business.')]}};
+  ferryman: {0: [B('act', 'lead', 'give', 1.5), B('fx', 'coins', 'land'), B('act', 'npc0', 'wave', 2)], 1: [B('act', 'lead', 'give', 2), B('fx', 'coins', 'land'), B('say', 'npc0', 'Pleasure doing business.')]}};
 for (const [id, c] of Object.entries(CLOSE)) if (SCENES[id]) SCENES[id].close = c;
 // the foes who kneel when the fight turns, instead of running (a bandit, a deserter, a toll man)
 for (const id of ['ambush', 'banditcamp', 'deserters', 'toll']) SCENES[id].yields = 1;
