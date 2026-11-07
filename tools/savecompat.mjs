@@ -17,7 +17,8 @@
 //
 // A save fails on: a throw (load, replay, play), NaN anywhere in the guild, a hero, item, gold or renown lost in the load,
 // a reset (the guild started over), a mid-contract run that cannot resume, a continuity break (src/sim/continuity.js: a
-// teleport, a double, the wounded fighting, ...), "undefined" or "NaN" new in any text the player reads, a page error in
+// teleport, a double, the wounded fighting, ...), "undefined" or "NaN" new in any text the player reads, the cloud's form
+// of the save past Firestore's limits (src/net/cloudform.js: arrays in arrays, index entries, size), a page error in
 // the browser, or a save that does not come back the same after the game saves it and starts again.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, rmSync, mkdtempSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -163,6 +164,22 @@ function lossCheck(before, after, fail, when){
   if (after.clock < before.clock - 1 || (before.contracts > 0 && after.contracts === 0)) fail(`${when}: the guild was reset (clock ${before.clock | 0} -> ${after.clock | 0}, contracts ${before.contracts} -> ${after.contracts})`);
 }
 
+/* ------------------------------------------------------------------ the cloud: the save as src/net/cloud.js sends it */
+// every document of the save as the cloud would get it (head and parts) within Firestore's limits (no array inside an
+// array, depth, 40,000 index entries, 1 MiB, the rules' 40 fields), and read back the same
+export async function cloudCheck(S){
+  const fails = [], {pack, unpack, firestoreLimits} = await import('../src/net/cloudform.js'), L = JSON.parse(S.keys['ironquill.m1.run'] || 'null');
+  if (!L) return {fails, notes: []};
+  const save = JSON.parse(JSON.stringify({seed: L.seed, ticks: L.ticks, ropts: L.ropts || null, site: L.site || null, speed: L.speed, at: L.at, know: L.know || {}, growth: L.growth || {}, guildStart: L.guildStart || null, guild: L.guild || null, v: 3, editedBy: 'dev'}));
+  const {head, parts} = await pack(save); head.serverAt = 'ts';
+  const docs = [['head', head], ...parts.map((z, i) => [`part ${i + 1}`, {v: head.v, i: i + 1, n: parts.length, z}])];
+  for (const [name, d] of docs){ const F = firestoreLimits(d); for (const p of F.problems) fails.push(`cloud ${name}: ${p}`); }
+  const back = await unpack(head, async i => docs[i][1]);
+  if (JSON.stringify(back.guild) !== JSON.stringify(save.guild) || back.seed !== save.seed || JSON.stringify(back.ropts) !== JSON.stringify(save.ropts)) fails.push('cloud: the save does not read back the same');
+  const old = firestoreLimits(Object.assign({}, save, {v: 3}));
+  return {fails, notes: [`cloud ${Math.round(JSON.stringify(head).length/1024)} KB in ${docs.length} document${docs.length > 1 ? 's' : ''}${old.problems.length ? ' (the old nested map: refused)' : ''}`]};
+}
+
 /* ------------------------------------------------------------------ the node half: this build's sim on the save */
 export async function nodeCheck(S, days){
   const fails = [], fail = m => fails.push(m), notes = [];
@@ -173,6 +190,7 @@ export async function nodeCheck(S, days){
   const SQ = await import('../src/sim/squads.js'), RL = await import('../src/sim/relics.js'), CT = await import('../src/sim/continuity.js'), CA = await import('../src/sim/camps.js');
   const RUN = await import('../src/sim/run.js'), SV = await import('../src/sim/save.js');
   const raw = S.keys['ironquill.guild'], snap = JSON.parse(S.keys['ironquill.m1.run'] || 'null');
+  { const C = await cloudCheck(S); fails.push(...C.fails); notes.push(...C.notes); }
   let raw0 = null; try { raw0 = JSON.parse(raw); } catch (e) { raw0 = snap && snap.guild; }      // (a save the game cannot read: measured by its other copy)
   if (!raw0){ fail('neither copy of the guild can be read'); return {fails, notes}; }
   const before = stats(raw0), words0 = new Set(badWords(raw0).map(s => s.split(':')[0]));

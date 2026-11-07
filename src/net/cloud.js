@@ -7,11 +7,15 @@
    - the local base version is adopted only after the write commits
    - every payload is JSON round-tripped
    - when two saves really disagree the player picks, and the other one is kept as a backup, never deleted
+   - (iq-m5-131) the save travels as one compressed string (src/net/cloudform.js): as a nested map Firestore refused
+     every save (arrays inside arrays; and later its 40,000 index entries); both forms are read; the last error is kept
+     (lastErr) and said in plain words on the save light
    - (iq-m5-131) the payload carries the live contract's options and site, so a device that adopts it can replay the
      contract (before, a contract adopted from the cloud could not be picked up and the Company stood in its dungeon);
      a guild started over for the launch (g.wipe, ?newguild=) wins over every older guild on another device, which is
      kept as the cloud's backup; a save near Firestore's 1 MiB cap is noted, never cut */
 import { firebaseConfig, OWNER_EMAIL } from './firebase-config.js';
+import { pack, unpack, plainError } from './cloudform.js';      // the save as one string, never a nested map (iq-m5-131)
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 const LEASE_MS = 150000, RENEW_MS = 60000;
@@ -24,8 +28,22 @@ export class Cloud {
   /* hooks: getLocal() -> save, adopt(save), setBase(v, seed), pause(bool) */
   constructor(hooks){
     this.h = hooks; this.mode = firebaseConfig ? 'connecting' : 'off'; this.status = ''; this.overlay = null; this.user = null;
-    this.confirmed = false; this.queued = false; this.timer = 0; this.backoff = 5000; this.remote = null; this.leaseHeld = false; this.unsubs = [];
+    this.confirmed = false; this.queued = false; this.timer = 0; this.backoff = 5000; this.remote = null; this.leaseHeld = false; this.unsubs = []; this.readSeq = 0;
+    this.lastErr = null; try { const d = JSON.parse(localStorage.getItem(DIAG) || 'null'); if (d && (d.kind === 'push' || d.kind === 'read')) this.lastErr = {code: d.msg, at: d.at, kind: d.kind}; } catch (e) {}
   }
+  /* the last cloud error, in plain words (view/header.js saveState) */
+  get errorLine(){ const E = this.lastErr; if (!E) return null; const t = new Date(E.at), hh = String(t.getHours()).padStart(2, '0'), mm = String(t.getMinutes()).padStart(2, '0');
+    return `${plainError(E.code)} (${String(E.code || '').replace(/^firestore\//, '').slice(0, 60)}, ${hh}:${mm})`; }
+  lane(name){ return this.F.doc(this.db, 'guilds', this.user.uid, 'lanes', name); }
+  /* a save into a lane: the head and, for a long one, its parts, in one atomic batch */
+  async writeSave(lane, save, stamp){
+    const {head, parts} = await pack(save); if (stamp) head.serverAt = this.F.serverTimestamp();
+    if (!parts.length){ await this.F.setDoc(lane === 'run' && this.runRef ? this.runRef : this.lane(lane), head); return head; }
+    const B = this.F.writeBatch(this.db);
+    parts.forEach((z, i) => B.set(this.lane(`${lane}_p${i + 1}`), {v: head.v, i: i + 1, n: parts.length, z}));
+    B.set(lane === 'run' && this.runRef ? this.runRef : this.lane(lane), head); await B.commit(); return head;
+  }
+  readSave(data, lane){ return unpack(data, async i => { const s = await this.F.getDoc(this.lane(`${lane || 'run'}_p${i}`)); return s.exists() ? s.data() : null; }); }
   get label(){
     if (this.mode === 'off') return 'LOCAL SAVE';
     if (this.mode === 'connecting') return 'CONNECTING...';
@@ -88,8 +106,12 @@ export class Cloud {
     this.unsubs.push(onSnapshot(this.runRef, s => {
       if (s.metadata.hasPendingWrites) return;                    // our own write echo
       if (s.metadata.fromCache && first && navigator.onLine) return; // wait for the server's answer before trusting it
-      this.remote = s.exists() ? s.data() : null;
-      if (first){ first = false; this.firstRead(); }
+      // (the save unpacked first; a read that fails never counts as an empty cloud: read again in a few seconds)
+      const seq = ++this.readSeq, data = s.exists() ? s.data() : null;
+      const take = R => { if (seq !== this.readSeq) return; this.remote = R; if (first){ first = false; this.firstRead(); } };
+      const retry = e => { if (seq !== this.readSeq) return; note('read', e && e.message); this.lastErr = {code: 'read: ' + (e && e.message), at: Date.now(), kind: 'read'};
+        setTimeout(async () => { if (seq !== this.readSeq || !this.user) return; try { const s2 = await this.F.getDoc(this.runRef); take(await this.readSave(s2.exists() ? s2.data() : null)); } catch (e2){ retry(e2); } }, 3000); };
+      this.readSave(data).then(take, retry);
     }, e => { this.status = 'OFFLINE'; note('listen', e.code || e.message); }));
     this.unsubs.push(onSnapshot(this.leaseRef, s => {
       if (s.metadata.hasPendingWrites || !this.confirmed) return;
@@ -125,14 +147,14 @@ export class Cloud {
   async resolve(which){
     const o = this.overlay; if (!o || o.kind !== 'conflict') return;
     const keep = which === 'cloud' ? o.remote : o.local, other = which === 'cloud' ? o.local : o.remote;
-    try { await this.F.setDoc(this.backupRef, wire({...other, keptAt: Date.now(), from: which === 'cloud' ? 'device' : 'cloud'})); } catch (e){ note('backup', e.code || e.message); }
+    try { await this.writeSave('run_backup', wire({...other, keptAt: Date.now(), from: which === 'cloud' ? 'device' : 'cloud'})); } catch (e){ note('backup', e.code || e.message); }
     if (which === 'cloud') this.h.adopt(o.remote);
     this.h.setBase(o.remote.v, o.remote.seed);
     this.overlay = null; this.h.pause(false); this.confirm();
   }
   async takeOver(){
     this.overlay = null; this.status = 'SYNCING';
-    try { const s = await this.F.getDoc(this.runRef); this.remote = s.exists() ? s.data() : null; } catch (e) {}
+    try { const s = await this.F.getDoc(this.runRef); this.remote = await this.readSave(s.exists() ? s.data() : null); } catch (e) { note('read', e.message); }
     const R = this.remote;
     if (R){ this.h.adopt(R); this.h.setBase(R.v, R.seed); }
     this.h.pause(false); this.confirm();
@@ -155,19 +177,18 @@ export class Cloud {
     this.queued = false; this.status = 'SYNCING';
     const v = Math.max(L.baseV || 0, this.remote ? this.remote.v : 0) + 1;
     const payload = wire({seed: L.seed, ticks: L.ticks, ropts: L.ropts || null, site: L.site || null, speed: L.speed, at: L.at, know: L.know || {}, growth: L.growth || {}, guildStart: L.guildStart || null, guild: L.guild || null, v, editedBy: DEVICE});
-    const bytes = JSON.stringify(payload).length; this.bytes = bytes; if (bytes > 900000) note('size', `the cloud save is ${Math.round(bytes/1024)} KB, near Firestore's 1 MiB cap`);
     try {
-      await this.F.setDoc(this.runRef, {...payload, serverAt: this.F.serverTimestamp()});
-      this.h.setBase(v, L.seed); this.remote = payload; this.status = 'SAVED'; this.backoff = 5000;
+      await this.writeSave('run', payload, true);
+      this.h.setBase(v, L.seed); this.remote = payload; this.status = 'SAVED'; this.backoff = 5000; this.lastErr = null;
     } catch (e){
-      this.queued = true; this.status = 'RETRYING'; note('push', e.code || e.message);
+      this.queued = true; this.status = 'RETRYING'; note('push', e.code || e.message); this.lastErr = {code: e.code || e.message, at: Date.now(), kind: 'push'};
       clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); this.backoff = Math.min(120000, this.backoff*2);      // (its own name: it once took the place of retry(), the error card's button)
     }
   }
   /* a save kept aside in the cloud (never deleted): 'run_backup' (the save a choice did not keep) or 'run_prelaunch' */
   async keepAside(lane, save, from){
     if (!this.user || !this.F) return false;
-    try { await this.F.setDoc(this.F.doc(this.db, 'guilds', this.user.uid, 'lanes', lane), wire({...save, keptAt: Date.now(), from: from || 'device'})); return true; }
+    try { await this.writeSave(lane, wire({...save, keptAt: Date.now(), from: from || 'device'})); return true; }
     catch (e){ note('aside', e.code || e.message); return false; }
   }
   async signIn(){

@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
 import { ROOT, F } from './lib.mjs';
-import { readCorpus, nodeCheck } from '../savecompat.mjs';
+import { readCorpus, nodeCheck, cloudCheck } from '../savecompat.mjs';
 import { SAVE_VER, MIGRATIONS } from '../../src/sim/save.js';
 
 export async function data(){
@@ -15,6 +15,8 @@ export async function data(){
   if (builds.length < 2) out.push(F('warn', 'saves', `The save corpus holds saves from ${builds.length} build only; it should span several releases.`, 'tools/savecorpus/'));
   for (const L of ['contract', 'raid', 'scene', 'camp', 'veteran']) if (!all.some(S => S.label === L && S.reached !== false)) out.push(F('warn', 'saves', `No save in the corpus caught the moment "${L}".`, 'tools/savecorpus/'));
   if (!builds.includes(ver)) out.push(F('info', 'saves', `This build's own saves are not in the corpus yet (${ver}); add them at release: node tools/savecompat.mjs --make .`, 'tools/savecorpus/'));
+  // the cloud's form of every save within Firestore's limits (iq-m5-131: as a nested map every save was refused)
+  for (const S of all){ const C = await cloudCheck(S); for (const f of C.fails) out.push(F('error', 'saves', `${S.file}: ${f}`, 'src/net/cloudform.js', 'The guild travels as one string; keep every document of it within Firestore\'s limits.')); }
   for (let v = 1; v <= SAVE_VER; v++) if (typeof MIGRATIONS[v] !== 'function') out.push(F('error', 'saves', `Save version ${v} has no migration.`, 'src/sim/save.js MIGRATIONS'));
   return out;
 }

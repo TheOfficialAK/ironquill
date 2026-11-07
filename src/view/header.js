@@ -29,7 +29,8 @@ export function saveState(h, cloud){
   if (mode === 'connecting') return {col: AMBER, where: 'Saved on this device; connecting to the cloud.'};
   if (mode === 'google'){ const who = (cloud.user && (cloud.user.displayName || cloud.user.email)) || 'your account';
     if (st === 'OFFLINE') return {col: RED, problem: 'Offline: saved on this device until the connection is back.', where: `Saved on this device. The cloud copy for ${who} catches up when you are online.`};
-    if (st === 'RETRYING') return {col: RED, problem: 'The cloud did not take the last save; trying again.', where: `Saved on this device; the cloud copy for ${who} is being retried.`};
+    if (st === 'RETRYING'){ const why = cloud.errorLine;      // (iq-m5-131: the real error, in plain words, with its code and time)
+      return {col: RED, problem: 'The cloud did not take the last save; trying again.', where: `Saved on this device; the cloud copy for ${who} is being retried.${why ? ` The cloud said: ${why}.` : ''}`}; }
     if (st === 'SYNCING' || saving) return {col: AMBER, where: `Saving to the cloud for ${who}.`};
     return {col: GREEN, where: `Saved in the cloud for ${who}, and on this device.`}; }
   return {col: saving ? AMBER : GREEN, where: 'Saved on this device.'};
@@ -41,7 +42,7 @@ export function statusStrip(h, g, W, top, o){
   const G = h.guild; if (!G) return top;
   const place = String(o.place || '').toUpperCase(), gold = (G.gold || 0).toLocaleString('en'), clock = clockLine(G), S = saveState(h, o.cloud);
   const pw = textWidth(place), gw = textWidth(gold) + 8, cw = textWidth(clock), need = 8 + pw + 10 + gw + 10 + cw + 12 + 8;
-  const one = need <= W, rows = (one ? 1 : 2) + (S.problem ? 1 : 0), H0 = STRIP_H + (rows - 1)*10;
+  const PL = S.problem ? wrap(S.problem, W - 16) : [], one = need <= W, rows = (one ? 1 : 2) + PL.length, H0 = STRIP_H + (rows - 1)*10;      // (a problem in full, never cut short)
   g.fillStyle = 'rgba(16,13,22,.94)'; g.fillRect(0, 0, W, top + H0); g.fillStyle = '#4a4460'; g.fillRect(0, top + H0, W, 1);      // (its ground runs up behind the status bar to the screen's top edge, iq-m5-113; the words stay below the fade)
   if (globalThis.__IQ_AUDIT) globalThis.__IQ_AUDIT.boxes.push({n: 'strip', x: 0, y: top, w: W, h: H0});
   const ty = top + 3;
@@ -50,7 +51,7 @@ export function statusStrip(h, g, W, top, o){
   const lx = W - 12; g.fillStyle = '#0c0a12'; g.fillRect(lx - 1, ty, 6, 6); g.fillStyle = S.col; g.fillRect(lx, ty + 1, 4, 4);
   const lineY = one ? ty : ty + 10, gx = one ? W - 18 - cw - 10 - gw : 8, cx = one ? W - 18 - cw : 8 + gw + 10;
   coin(g, gx, lineY + 1); T(g, gold, gx + 8, lineY, GOLD); T(g, clock, cx, lineY, DIM);
-  if (S.problem){ const L = wrap(S.problem, W - 16)[0]; T(g, L, 8, top + 3 + (rows - 1)*10, RED); }
+  PL.forEach((L, i) => T(g, L, 8, top + 3 + (rows - PL.length + i)*10, RED));
   h.hits.unshift({x: W - 40, y: top, w: 40, h: H0 + 4, fn: () => { if (!h.tip || !h.tip({title: S.problem ? 'A problem saving' : 'Saved', what: S.problem ? `${S.problem} ${S.where}` : S.where, forWhat: 'The light: green saved, amber saving, red a problem, with a line saying what.'}, {x: W - 40, y: top, w: 40, h: H0})) h.note = {text: S.where, t: 0}; }});
   // the strip's words have tips too (the user, 30 Oct): where you are, the gold, the day and the weather
   { const W0 = weatherAt(G), at = (x, y, w, hh, tip) => { if (tip) h.hits.unshift({x, y, w, h: hh, tip}); };      // first, so a sheet under the strip never takes the tap
