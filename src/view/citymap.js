@@ -468,6 +468,17 @@ export function* buildCitySteps(placeId, works){
       if (tiles[j] === T.WATER) water(x, y); else open(x, y, ground, true); }
     if (ox || oy) shiftAll(ox, oy);
     Object.assign(PLG, {W, H, tiles, used, block}); }
+  /* a mining and forge town's forges (iq-m5-145, Cinderhold's proposal of iq-m5-085): each forge and smithy's slag tipped
+     beside it, a small heap on open ground off every street and clear of every door (the World Builder's placer, its
+     own hashes, nothing else in the town moves); none in a village's smithy, which never had the furnace for it */
+  if (kind === 'mining'){ const offWay = own => (x, y, w, h) => { for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++){ const i = at(xx, yy); if (i < 0) return 'out'; if (street[i] && yy >= y && yy < y + h && xx >= x && xx < x + w) return 'street'; }
+      for (const B of bld){ if (x < B.x + B.w && B.x < x + w && y < B.y + B.h && B.y < y + h) return 'building';      // (never inside a building or a walled yard)
+        if (x + 1 < B.x + B.w && B.x < x + w + 2 && y + 1 < B.y + B.h && B.y < y + h + 2) return 'hidden';      // (nor just behind one, where it would never be seen)
+        if (B !== own && x - 1 < B.x + B.w && B.x < x + w + 1 && y - 1 < B.y + B.h && B.y < y + h + 1) return 'house';      // (nor against another's walls)
+        for (const d of B.doors || []){ const dx = d[0] + d[2], dy = d[1] + d[3]; if (dx >= x - 1 && dx <= x + w && dy >= y - 1 && dy <= y + h) return 'door'; } } return null; };
+    for (const b of bld){ if (b.open || (b.svc !== 'forge' && b.svc !== 'smithy')) continue; const d0 = (b.doors || [])[0]; if (!d0) continue;
+      const bx = d0[2] ? b.x + 1 : b.x + b.w, by = d0[2] ? b.y + b.h : b.y + 1;      // beside it, on the side towards the viewer that is not its door's
+      PL.near('slagheap', bx, by, hashSeed('slag', P.id, b.x, b.y) % 4, {test: offWay(b)}, 3); } }
   function shiftAll(ox, oy){ const seen = new Set(), xy = q => { if (!q || seen.has(q)) return; seen.add(q); q.x += ox; q.y += oy; }, cr = q => { if (!q || seen.has(q)) return; seen.add(q); q.c += ox; q.r += oy; }, pt = a => { if (!a || seen.has(a)) return; seen.add(a); a[0] += ox; a[1] += oy; };
     props.forEach(xy); objs.forEach(xy); decals.forEach(cr); deco.forEach(cr); Object.values(rooms).forEach(xy); horses.forEach(pt); bridgesL.forEach(xy); yardsAll.forEach(xy);
     for (const b of bld){ if (seen.has(b)) continue; seen.add(b); b.x += ox; b.y += oy; if (b.ix != null){ b.ix += ox; b.iy += oy; } for (const d of b.doors || []){ d[0] += ox; d[1] += oy; } }
@@ -1051,8 +1062,19 @@ export function* buildCitySteps(placeId, works){
       else { if (!isFree(b.x, b.y, b.w, b.h) && !isFree(b.x + 4, b.y, b.w, b.h)) continue; if (!isFree(b.x, b.y, b.w, b.h)) b.x += 4; }
       fill(b, FK.sand, true); mark(b.x, b.y, b.w, b.h, 1); for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) street[at(x, y)] = 2;
       openRoom('mine', b.x, b.y, b.w, b.h);
-      for (let x = b.x + 2; x < b.x + b.w - 2; x += 6) nearPut('f_minehead', x, b.y, 0, null, 1);
-      for (let q = 0; q < 4; q++){ put('f_orecart', b.x + 1 + r.int(0, b.w - 3), b.y + 2 + r.int(0, Math.max(0, b.h - 4))); put(r.pick(['f_rubble', 'f_woodpile', 'icrate', 'f_barrels']), b.x + r.int(0, b.w - 1), b.y + r.int(1, b.h - 1)); }
+      const heads = []; for (let x = b.x + 2; x < b.x + b.w - 2; x += 6){ const m = nearPut('f_minehead', x, b.y, 0, null, 1); if (m) heads.push([Math.floor(m.x), Math.floor(m.y)]); }
+      /* the yard's industry (iq-m5-145, Cinderhold's proposal of iq-m5-085, laid by the World Builder): the slag tipped at
+         the yard's far end; a line of rails across the yard below the heads and a spur up to each, the ore tubs standing on
+         it, nothing else set down on the track; a hand winch with its chain beside each head, turned to the shaft. On the
+         yard's own ground (it is no street: the way out is carved below), never across the way out. Its own hashes, so
+         no other draw of the town's stream moves */
+      const trow = b.y + 3, tip = obj('slagheap', b.x + b.w - 3, trow - 1, hashSeed('slag', P.id, k) % 4), tEnd = tip ? b.x + b.w - 4 : b.x + b.w - 2, track = new Set();
+      for (let x = b.x + 1; x <= tEnd; x++){ const i = at(x, trow); if (i >= 0 && tiles[i] === T.FLOOR && !used[i]){ decal('d_rails_u', x, trow); track.add(i); } }
+      for (const [hx, hy] of heads){ for (let y = hy + 1; y < trow; y++){ const i = at(hx, y); if (i >= 0 && tiles[i] === T.FLOOR && !used[i]){ decal('d_rails_v', hx, y); track.add(i); } }
+        const side = hashSeed('winch', P.id, hx) % 2 ? 1 : -1; nearPut('chainwinch', hx + side, hy + 1, hashSeed('winch', hx, hy) % 4, {face: [hx + .5, hy + .5], test: (x, y, w, h) => track.has(at(x, y)) ? 'track' : null}, 1); }
+      const offTrack = {test: (x, y, w, h) => track.has(at(x, y)) ? 'track' : null};
+      for (let q = 0; q < 4; q++){ const cx = b.x + 1 + r.int(0, b.w - 3); r.int(0, Math.max(0, b.h - 4)); put('f_orecart', Math.min(cx, tEnd), trow); put(r.pick(['f_rubble', 'f_woodpile', 'icrate', 'f_barrels']), b.x + r.int(0, b.w - 1), b.y + r.int(1, b.h - 1), offTrack); }      // (the tubs' row drawn as before, so the town's stream is the same; they stand on the track)
+      for (const i of track) used[i] = 1;      // (nothing else set down on the rails; they are walked over)
       obj('cargo', b.x + b.w - 2, b.y + b.h - 2, 3); put('brazier', b.x + 1, b.y + b.h - 1); put('brazier', b.x + b.w - 2, b.y + b.h - 1);
       carve(b.x + Math.floor(b.w/2) - 1, b.y + b.h, SW_, 3, 2, null, true); }
     // the noble houses: big plots, set back behind a court, walled gardens behind

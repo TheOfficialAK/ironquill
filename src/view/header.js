@@ -21,7 +21,7 @@ export function clockLine(G){ const DAYS = 1800, s = (G.clock || 0) % DAYS, hr =
 export function saveState(h, cloud){
   const now = performance.now()/1000, saving = h.savedAt && now - h.savedAt < .6, err = h.saveErr;
   if (err) return {col: RED, problem: err, where: 'The guild could not be saved on this device. Free some space in the browser\'s storage, then it saves again.'};
-  if (h.loadErr) return {col: RED, problem: h.loadErr, where: 'The save on this device could not be read, so a new guild began. The old save is kept aside on this device, and the cloud asks which guild to keep.'};      // (iq-m5-131, src/sim/save.js)
+  if (h.loadErr) return {col: RED, problem: h.loadErr, where: h.loadWhere || 'The save on this device could not be read, so a new guild began. The old save is kept aside on this device, and the cloud asks which guild to keep.'};      // (iq-m5-131, src/sim/save.js; iq-m5-145: picked up from the copy kept on the device, main.js recoverLocal)
   if (!cloud) return {col: saving ? AMBER : GREEN, where: 'Saved on this device.'};
   const st = cloud.status, mode = cloud.mode;
   if (mode === 'error') return {col: RED, problem: 'No connection: saved on this device until it is back.', where: 'Saved on this device. The cloud cannot be reached.'};

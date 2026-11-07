@@ -243,7 +243,8 @@ export const SCALE = {
   fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
   buttercross: {h: [2.4, 3.4], across: [4, 5], clear: HEAD}, cross: {h: [1.4, 2.2], across: [2, 2]}, well: {h: [1.1, 1.6], across: [1, 1]},
   monument: {h: [2.15, 3.2], across: [2, 3]}, statue_small: {h: [1.3, 1.9]}, pillory: {h: [1, 1.4]}, gallows: {h: [1.6, 2.2]},
-  tollchain: {h: [.6, 1.1]}, weddingarch: {h: [1.25, 2]},      // (a toll's chain posts to a man's chest; a wedding's arch walked under, iq-m5-116)
+  tollchain: {h: [.6, 1.1]}, weddingarch: {h: [1.25, 2]},
+  slagheap: {h: [.9, 1.8]}, chainwinch: {h: [.6, 1.1]},      // (a slag heap a little over a man's height, its skip at his head; a winch's drum at his chest, iq-m5-145)      // (a toll's chain posts to a man's chest; a wedding's arch walked under, iq-m5-116)
   // the street's furniture
   pump: {h: [1, 1.5]}, trough: {h: [.18, .4]}, noticeboard: {h: [1.1, 1.6]}, signpost: {h: [1.2, 1.8]}, milestone: {h: [.3, .9]}, innsign: {h: [1.3, 1.9]},
   // iq-m5-068: seats and a home's things, at a person's scale (the chair's and the pew's seat at the hip, their backs to the
