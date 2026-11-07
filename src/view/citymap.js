@@ -1762,7 +1762,8 @@ function furnish(b, C){
       put('iforge', ix, iy) || back('iforge'); put('ianvil', cx, cy); if (svc === 'forge'){ put('iforge', X1, iy); put('ianvil', cx + 2, cy); put('brazier', ix, Y1); }
       put('f_rack', X1, Y1) || any('f_rack'); any('f_barrels'); any('f_woodpile'); put('brazier', X1, iy + 1);
       for (let k = 0; k < 3; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_ash'});
-      wallDeco(['iswords', 'itorch', 'ishelf']); break; }
+      if (iw*ih >= 80) put('f_quench', cx + 1, cy + 1) || put('f_quench', cx - 1, cy + 1);      // (iq-m5-143: the quench tub by the anvil in a smithy big enough for it)
+      wallDeco(['iswords', 'itorch', 'chains']); break; }
     case 'armoury': {       // an armourer's: suits on their stands, racks of blades, the anvil and a small hearth for fitting
       for (let x = ix; x <= X1; x += 2) inObj('armourstand', x, iy, (x - ix)/2 % 3) || put('istand', x, iy); put('ianvil', cx, cy + 1); put('brazier', X1, cy + 1); put('f_rack', ix, Y1); put('f_rack', X1, Y1); anyObj('dressform', 1, 3); put('f_desk', cx - 1, Y1 - 1);
       wallDeco(['iswords', 'ibanner', 'itorch']); break; }
@@ -1930,7 +1931,7 @@ const KIT = {
   hall: {wall: [['f_kegs', 3], ['barrelstack', 2], ['f_barrels', 2], ['ichest', 1], ['f_woodpile', 1], ['cratestack', 1]], floor: [['f_stool', 3], ['f_bench', 2], ['pot', 1], ['baskets', 1], ['f_bucket', 1]],
     hang: [['ibanner', 2], ['iherbs', 2], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
   craft: {wall: [['weaponrack', 2], ['f_rack', 2], ['woodstack', 2], ['cratestack', 1], ['barrelstack', 1], ['f_barrels', 1]], floor: [['grindstone', 2], ['crate', 2], ['f_bucket', 2], ['icrate', 2], ['f_woodpile', 1], ['sacks', 1]],
-    hang: [['iswords', 2], ['chains', 2], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_ash', fill: .42},
+    hang: [['iswords', 2], ['chains', 3], ['itorch', 1]], light: 'f_candelabra', rug: 'd_ash', fill: .42},      // (iq-m5-143: no shelf of books in a smithy)
   holy: {wall: [['f_candelabra', 2], ['f_planter', 2], ['ichest', 1]], floor: [['f_bench', 3], ['f_candles', 2], ['pot', 2], ['f_planter', 1]],
     hang: [['icross', 2], ['itapestry', 2], ['ibanner', 1]], light: 'f_candles', rug: 'd_runner', fill: .32},
   learned: {wall: [['f_bookcase_l', 3], ['f_bookcase_r', 3], ['strongbox', 1], ['ichest', 1]], floor: [['f_desk', 2], ['f_stool', 2], ['f_globe', 1], ['f_lectern', 1], ['pot', 1], ['f_planter', 1]],

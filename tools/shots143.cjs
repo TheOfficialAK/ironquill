@@ -55,7 +55,8 @@ require('fs').mkdirSync(OUT, {recursive: true});
         Hs.ball = kind === 'ball' ? {host: 'varrow', day: Math.floor(g.clock/R.DAY), from: D + 18*R.HOUR, to: D + 24*R.HOUR - 1, guests} : null;
         await new Promise(r => setTimeout(r, 9000)); const t = q.town, L = t.stage && t.stage.live ? t.stage.live(g) : []; const f = L.find(o => o.q.at === 'gather');
         if (f){ t.stage.focus(f.key); t.cam = (f.at || t.L.square).slice(); } else t.cam = t.L.square.slice(); q.zoom(1.2, 'town'); await new Promise(r => setTimeout(r, 6000)); return L.map(o => o.title).join(', '); }, [hour, kind]);
-      console.log(name, at); await shot(name); } }
+      console.log(name, at); await shot(name);
+      if (name !== 'fair_morning'){ await p.evaluate(async () => { const q = window.__iq; q.zoom(2.2, 'town'); await new Promise(r => setTimeout(r, 3500)); }); await shot(name + '_close'); } } }
   if (VIEWS.includes('hall')){
     // a weekday morning at the hall with the Company at home: someone of the Quarter tapped (the Steward at his books,
     // then the next person worth a card); a visitor from another guild when one calls
