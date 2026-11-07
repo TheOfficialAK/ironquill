@@ -12,7 +12,7 @@ import { rng, hashSeed } from './rng.js';
 import { speak } from './voices.js';
 import { entrances, pickEntrance, entState } from './realm.js';
 import { planLadder, ladderRecent } from './ladder.js';
-import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, travelHours, tripPath, dayNo, weatherAt, chart, blocked, floorsOf } from './realm.js';
+import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, pickSalt, travelHours, tripPath, dayNo, weatherAt, chart, blocked, floorsOf } from './realm.js';
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
@@ -305,7 +305,7 @@ export function tripStep(g){
     const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
     const qsite = dest ? null : questSite(g, lv);      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060)
-    const cw = dest || qsite ? null : campWork(g, lv), site = dest ? siteById(dest) : qsite || cw || pickContract(g, lv, null, placePt(place), T && T.phase === 'home' ? T.readyAt : null);      // working from a forward camp: work near it first (sim/camps.js)
+    const cw = dest || qsite ? null : campWork(g, lv), site = dest ? siteById(dest) : qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T));      // working from a forward camp: work near it first (sim/camps.js)
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
     const sWhy = !site ? null : dest ? (pick ? null : why) : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract to suit the Company's level (${lv}) near ${placeName(place)}`;      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)

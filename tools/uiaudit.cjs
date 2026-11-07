@@ -13,7 +13,7 @@ const OUT = process.argv[2] || '/tmp/uiaudit', ONLY = process.env.ONLY ? new Set
 // (the installed app, iq-m5-113, iq-m5-123: an iPhone 17 Pro added to the home screen with the old translucent status bar,
 // whose window ends a status bar short of the screen on iOS 26 (WebKit bug 301108, the user's screenshots of 3 Nov): what
 // is drawn past the window never shows, so the canvas must be the window's height and every button whole above its foot)
-const PHONES = [['iPhone 17 Pro', 402, 874, 3, 62, 34], ['iPhone SE', 375, 667, 2, 20, 0], ['Pro Max', 440, 956, 3, 62, 34], ['Android small', 360, 780, 3, 24, 0], ['iPhone 17 Pro installed', 402, 874, 3, 62, 34, 63]];
+const PHONES = [['iPhone 17 Pro', 402, 874, 3, 62, 34], ['iPhone SE', 375, 667, 2, 20, 0], ['Pro Max', 440, 956, 3, 62, 34], ['Android small', 360, 780, 3, 24, 0], ['iPhone 17 Pro installed', 402, 874, 3, 62, 34, 63], ['iPhone 17 Pro app', 402, 874, 3, 0, 34, 62]];      // (iq-m5-136: added again since iq-m5-123's opaque status bar: the window starts under iOS's black bar, no inset, the game's own fade at its top)
 const STATES = [
   ['hud', `q.hud.modal = null;`],
   ['hud+toast', `q.hud.modal = null; const it = q.run.heroes[1].gear.weapon; q.hud.toast = {drop: Object.assign({}, it, {rar: 'leg', name: 'Heart of Hollowmere'}), up: 120, who: 'Wren', t: 0};`],
@@ -343,6 +343,9 @@ const STATES = [
           if (!backed) edge.push(`"${t.str}" is faint text on the bare scene, with no plate under it`); }
         // nothing is drawn under the iOS top fade (the header sits below the inset plus a margin)
         const top = q.safeTop || 0, fade = T.filter(t => t.y < top - 1).map(t => t.str);
+        // the game's own gentle fade at the top (iq-m5-136, the user's point 14): drawn on every screen, and no word under it
+        // (the strip and the cards under it start below it)
+        { const tf = A.topFade || 0; if (!tf) fade.push('(the fade at the top of the screen was not drawn)'); else { for (const t of T) if (t.y < tf + 1) fade.push(`${t.str} (under the fade at the top)`); if (top < tf + 2) fade.push(`(the header starts at ${top}, inside the fade at the top, ${tf})`); } }
         // a sample of the screen's tooltips (the user, 30 Oct): the first, a middle and the last thing with a tip, each
         // opened in turn; its card must sit on screen below the top fade, with every line in full and nothing overlapping
         const tipsBad = [], TH = TIPS_ON && !q.hud.arriving ? q.hud.hits.filter(z => z.tip) : [], pick = [...new Set([TH[0], TH[Math.floor(TH.length/2)], TH[TH.length - 1]].filter(Boolean))];

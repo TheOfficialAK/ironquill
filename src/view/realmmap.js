@@ -12,7 +12,7 @@ import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default 
 import { isTank } from '../sim/classes.js';
 import { arcMarks } from '../sim/arcs.js';
 import { questMarks, pursuedBanner } from '../sim/questlog.js';      // the quest marks by kind and the pursued road (iq-m5-111)
-import { pathBetween, legHours } from '../sim/company.js';
+import { pathBetween, legHours, placePt } from '../sim/company.js';
 import { squadAt } from '../sim/squads.js';
 import { glow } from '../gfx/draw.js';
 import { text as ftext, textWidth } from '../gfx/font.js';
@@ -69,6 +69,9 @@ const TINT = {early: [1.02, 1, .92], spring: [.97, 1.07, .9], summer: [1, 1, 1],
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const RGB = {}; for (const [k, v] of Object.entries(P)) if (Array.isArray(v)) RGB[k] = v.map(hex);
 const IX = (x, y) => x - y, IY = (x, y) => (x + y)/2;
+/* a map point a few screen pixels off another (the screen's x and y back into the map's): the Company's camp beside a
+   dungeon and its banner by the way in while it is inside (iq-m5-136) */
+const offPt = ([x, y], dx, dy) => [x + dy + dx/2, y + dy - dx/2], CO_CAMP = [-14, 8], CO_INSIDE = [16, 10];
 /* a sprite's cast shadow: its own silhouette laid on the ground away from a light at the upper left (each pixel moved
    right and down by how high it stands above the sprite's foot), drawn soft and dark; cached per sprite */
 const SHADOWS = new WeakMap();
@@ -897,6 +900,15 @@ export class RealmMap {
   /* where the Company is on the road now, in map pixels, as draw() puts it (null when it is not travelling): FIND THE
      COMPANY glides there (main.js onFindCompany, iq-m5-084) */
   partyPt(g){ const pa = partyAt(g); if (!pa) return null; let [x, y] = along(pa.back ? pa.p.slice().reverse() : pa.p, pa.f); if (pa.mode === 'ship') [x, y] = seaward(x, y); return [x, y]; }
+  /* where the Company is drawn now, in map pixels, wherever it is (iq-m5-136, the user's point 22: FIND THE COMPANY went to
+     the middle of a dungeon where another guild's party was arriving, the Company being inside and not drawn): on the road
+     as partyPt; camped by a dungeon or at the forward camp, round its fire (campScene's spot); inside a dungeon, at its
+     banner by the way in (drawn below); in a town, at its tag; home, the hall */
+  companyPt(g){ const p = this.partyPt(g); if (p) return p; const T = g.realm && g.realm.trip; if (!T) return placePt('hall');
+    const s = T.phase === 'delve' ? siteById(T.site) : T.phase === 'home' && T.place && T.place !== 'hall' && !placeById(T.place) ? siteById(T.place) : null;
+    if (s) return offPt([s.x, s.y], ...(T.phase === 'delve' ? CO_INSIDE : CO_CAMP));
+    const C = theCamp(g); if (C && T.phase === 'home' && T.place === C.id) return offPt(C.pt, ...CO_CAMP);
+    return placePt(T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); }
   setZoom(z){ this.zoom = Math.max(1, Math.min(2, z)); this.clamp(); }
   clamp(){ if (!this.cam) return; this.cam[0] = Math.max(80, Math.min(MAP_W - 80, this.cam[0])); this.cam[1] = Math.max(80, Math.min(MAP_H - 60, this.cam[1])); }
   focus(x, y){ this.cam = [x, y]; this.clamp(); }
@@ -1232,6 +1244,11 @@ export class RealmMap {
       if (tag) this.labels.push({unit: true, own: true, x: x + 4, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); };
     if (T && T.phase === 'home' && T.place && T.place !== 'hall' && !placeById(T.place)){ const s = siteById(T.place); if (s){ const [x0, y0] = S(s.x, s.y); campScene(x0, y0, x0 - 18, y0 + 14); unitHit(this, x0 - 18, y0 + 14, {k: 'company', mode: 'camp'}); } }      // (a tap watches the camp: view/campwatch.js)
     { const C = theCamp(g); if (C && T && T.phase === 'home' && T.place === C.id){ const [x0, y0] = S(C.pt[0], C.pt[1]); campScene(x0, y0, x0 - 18, y0 + 14); } }      // resting at the forward camp
+    // the Company inside a dungeon (iq-m5-136): its banner planted by the way in, its tag over it, so the map shows where
+    // the Company is and FIND THE COMPANY lands on it (never on another guild's party arriving at the same dungeon)
+    if (T && T.phase === 'delve' && T.site){ const s = siteById(T.site); if (s){ const [x0, y0] = S(s.x, s.y), x = x0 + CO_INSIDE[0], y = y0 + CO_INSIDE[1];
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x - 2, y, 6, 2); c.fillStyle = P.out; c.fillRect(x, y - 22, 1, 22); c.fillStyle = '#e8c860'; c.fillRect(x, y - 23, 1, 1); gflag(c, g, x + 1, y - 21, 7, 5, Math.floor(t*3) & 1);
+      this.labels.push({unit: true, own: true, x, y: y - 26, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY, INSIDE`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'company', mode: 'delve'}); } }
     // the Company on the road: on foot in file behind the knight with the banner, a wounded member in a handcart, dust at
     // their heels; or riding a coach, riverboat or ship
     this.partyWorld = party ? [party.x, party.y] : null;

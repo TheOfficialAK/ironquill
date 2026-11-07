@@ -223,13 +223,18 @@ export class Hud {
     if (this._ghost) return;
     if (isSheet(v)){ this.anim.sheet = isSheet(o) ? .35 : 0; this.anim.dimHeld = isSheet(o); }      // sheet to sheet: a shorter slide, and the dim behind stays put (31 Oct)
     this.anim.out = isSheet(o) && !isSheet(v) ? {m: o, t: 0} : null; this.anim.tabKey = null; }
-  open(m){ this.modal = m; this.sel = null; if (m) this.watchScene = false; }
+  open(m){ if (m && m.back === 'town' && !m.townAt) m.townAt = this.townPlace;      // the town it was opened in, so closing it goes back there (iq-m5-136)
+    this.modal = m; this.sel = null; if (m) this.watchScene = false; }
+  /* where a sheet goes back to when it closes without a sheet under it: the scene it was opened from. A sheet opened in a
+     town goes back to that town (iq-m5-136, the user's point 23: closing a place's sheet in another town sent the view to
+     Greywater, the plain {k: 'town'} meaning Greywater) */
+  backOf(m){ return !m || !m.back ? null : m.back === 'town' ? {k: 'town', place: m.townAt || this._townPlace || 'town'} : {k: m.back}; }
   /* true while the hall map, or a sheet opened from it, is showing */
   get inHall(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'hallmap' || m.back === 'hallmap') return true; return false; }
   /* true while the town, or a sheet opened from it, is showing */
   get inTown(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'town' || m.back === 'town') return true; return false; }
   /* which city, town or village the town scene shows (a town modal's place; Greywater is 'town'), kept while its sheets are open */
-  get townPlace(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'town'){ this._townPlace = m.place || 'town'; break; } return this._townPlace || 'town'; }
+  get townPlace(){ for (let m = this.modal; m; m = m.prev){ if (m.k === 'town'){ this._townPlace = m.place || 'town'; break; } if (m.back === 'town' && m.townAt){ this._townPlace = m.townAt; break; } } return this._townPlace || 'town'; }
   /* true while the forward camp, or a sheet opened from it, is showing */
   get inCamp(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'camp' || m.back === 'camp') return true; return false; }
   get inBivouac(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'bivouac' || m.back === 'bivouac') return true; return false; }      // the Company's camp, watched (view/campwatch.js)
@@ -677,7 +682,7 @@ export class Hud {
     const busy = !!G.project, ok = !busy && canAfford(G, c), why = busy ? `Busy: ${the(ROOMS[G.project.room].name)} is being built` : !ok ? 'Not enough gold or materials yet' : null;
     const bw = 150, bx = Math.round(x + w/2 - bw/2);
     this.button(g, bx, ly, bw, ok ? 'START BUILDING' : 'CAN\'T START', null, ok ? GOLD : FAINT);
-    this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: why, t: 0}; return; } startProject(G, m.id, m.opt); save(); this.open(m.prev || (m.back ? {k: m.back} : {k: 'guild', tab: 'hall'})); };
+    this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: why, t: 0}; return; } startProject(G, m.id, m.opt); save(); this.open(m.prev || (m.back ? this.backOf(m) : {k: 'guild', tab: 'hall'})); };
     if (why) para(why + '.', x + 10, ly + 24, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
@@ -1029,14 +1034,14 @@ export class Hud {
   sheetFoot(g, W, fy, m){
     nine(g, 'slate', 8, fy, W - 16, SHEET_FOOT - 2);
     const inner = m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; } : null;
-    const close = () => { this.modal = m.prev ? m.prev : m.back ? {k: m.back} : null; };
+    const close = () => { this.modal = m.prev ? m.prev : m.back ? this.backOf(m) : null; };
     const label = inner || m.prev || (m.back && m.back !== 'hallmap' && m.back !== 'realm' && m.back !== 'town') ? 'BACK' : 'CLOSE';
     const bw = 96, bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, SHEET_FOOT - 6, 4); T(g, label, W/2, fy + 2 + Math.round((SHEET_FOOT - 6)/2) - 3, GOLD, 'center');
     this.hits.push({x: 8, y: fy - 2, w: W - 16, h: SHEET_FOOT + 2, fn: inner || close});
   }
   drawSheet(g, run, W, H, y0, navY){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered
-    const m = this.modal, close = () => { this.modal = m.prev ? m.prev : m.back ? {k: m.back} : null; };
+    const m = this.modal, close = () => { this.modal = m.prev ? m.prev : m.back ? this.backOf(m) : null; };
     this.hits = [];
     if (!this._dimDone){ g.fillStyle = 'rgba(7,6,10,.74)'; g.fillRect(0, 0, W, H); }      // (drawModal dims once for a sheet on screen)
     const [x, y, w, h] = this._geo || [8, y0 + 14, W - 16, navY - 10 - (y0 + 14)];
@@ -1807,7 +1812,7 @@ export class Hud {
     const E = this.guild && this.guild.realm && gathering(this.guild); if (!E) return this.companyChip(g, W, ry);
     const txt = E.kind === 'ball' ? `${HOUSES[E.host].name.replace('House ', '').toUpperCase()} GUILD BALL IN GREYWATER  ·  WATCH` : 'HARVEST FAIR IN GREYWATER  ·  WATCH', tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
     g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#262236'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = E.kind === 'ball' ? HOUSES[E.host].cols[1] : '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
-    T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => this.open({k: 'town'})}); return 18; }
+    T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => this.open({k: 'town', place: 'town'})}); return 18; }
   /* the Company's town has something going on (view/townstage.js): IN THORNBY: A BRAWL  ·  WATCH */
   companyChip(g, W, ry){
     const C = this.companyHappen; if (!C) return this.bivouacChip(g, W, ry); const txt = `IN ${String(placeName(C.place)).toUpperCase()}: ${C.title}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;

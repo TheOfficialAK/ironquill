@@ -44,6 +44,7 @@ import { housesDay, housesHour } from './sim/houses.js';
 import { cultDay } from './sim/cult.js';
 import { nameRivals } from './sim/names.js';
 import { awayNames, companyPlace, fixCompany, placePt } from './sim/company.js';
+import { TOP_FADE, TOP_GAP, topFade } from './view/topfade.js';      // the fade at the top of the screen (iq-m5-136)
 import { squadsHour, squadPt } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
 import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
@@ -365,7 +366,7 @@ function layout(){
   // iOS paints a soft fade below the status bar; keep every panel clear of it (inset + a 20pt band), and clear of the home indicator
   const probe = document.getElementById('safe'), probeB = document.getElementById('safeb');
   const insetTop = probe.getBoundingClientRect().height, insetBottom = probeB ? probeB.getBoundingClientRect().height : 0;
-  safeTop = Math.ceil((insetTop + (insetTop > 0 ? 20 : 8)) * dpr / us);
+  safeTop = Math.max(Math.ceil((insetTop + (insetTop > 0 ? 20 : 8)) * dpr / us), TOP_FADE + TOP_GAP);      // (and below the game's own fade at the top, iq-m5-136: view/header.js topFade)
   hud.bottom = Math.ceil(insetBottom * dpr / us);
   wg.imageSmoothingEnabled = false; ug.imageSmoothingEnabled = false;
 }
@@ -475,7 +476,7 @@ function frame(now){
     realm.tick(guild, vdt * Math.max(1, speed), hour); realm.uiK = k;
     if (hud.followSquad){ const q = ((guild.squads || {}).list || []).find(z => z.id === hud.followSquad.id);      // a squad followed (iq-m5-071): the map keeps it in the middle, easing there
       if (!q) hud.followSquad = null; else { const p = squadPt(guild, q), c = realm.cam || p, e = Math.min(1, dt*4); realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); } }
-    if (realm.glide){ const p = realm.partyPt(guild) || realm.glide.to, c = realm.cam || p, e = Math.min(1, dt*5);      // gliding to the Company (FIND THE COMPANY), on to it if it walks
+    if (realm.glide){ const p = realm.companyPt(guild) || realm.glide.to, c = realm.cam || p, e = Math.min(1, dt*5);      // gliding to the Company (FIND THE COMPANY), on to it if it walks
       realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); if (Math.hypot(p[0] - realm.cam[0], p[1] - realm.cam[1]) < 1.5) realm.glide = null; }
     realm.draw(wg, guild, world.width, world.height, vt);
     growWarm();      // a town whose works grew it is laid out in the background, so the map can draw its new quarter (src/world/grow.js)
@@ -497,6 +498,7 @@ function frame(now){
   { const AW = globalThis.__IQ_AWAY; if (AW && AW.begin && !AW.end) AW.world = (AW.world || 0) + 1; }      // the policing: a scene drawn while time away is being settled would be a visible fast-forward (tools/awaycheck.cjs)
   ctx.drawImage(world, 0, 0, world.width * s, world.height * s);
   ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
+  topFade(ctx, canvas.width, dev.us);      // a gentle fade under iOS's black status bar, the header below it (the user's point 14, iq-m5-136)
   startFadeIn(ctx, dev, dt);      // the game comes up out of the dark after the start page
   requestAnimationFrame(frame);
 }
@@ -651,8 +653,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   // FIND THE COMPANY (iq-m5-084, the user, 3 Nov: "tap to bring us to where the company is ... instead of having to pan all
   // the way back"): from anywhere, the realm map opens, eases back to its usual zoom and glides to the Company (the frame
   // keeps easing, following it on the road); a small card then offers its town, the hall, the camp or the dungeon
-  hud.onFindCompany = () => { const T = guild.realm.trip; let p = realm.partyPt(guild);
-    if (!p) p = !T ? placePt('hall') : T.phase === 'home' ? placePt(T.place || 'hall') : T.site && siteById(T.site) ? [siteById(T.site).x, siteById(T.site).y] : T.dest ? placePt(T.dest) : null;
+  hud.onFindCompany = () => { const p = realm.companyPt(guild);      // where the Company itself is drawn, never only the place it is at (iq-m5-136: the middle of a dungeon showed another guild's party)
     if (!p) return; hud.followSquad = null; hud.follow = null; if (!hud.modal || hud.modal.k !== 'realm') hud.open({k: 'realm'});
     if (!realm.cam) realm.focus(p[0], p[1]); realm.glide = {to: p}; realm.follow = true;
     zoomT.realm = ZOOM.realm[2]; focus.realm = [dev.W/2, dev.H/2];      // back to the map's usual zoom, about the middle of the screen
