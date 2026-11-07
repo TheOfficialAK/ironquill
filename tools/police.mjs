@@ -23,6 +23,7 @@
 //   (nobody left behind in a dungeon, iq-m5-062: tools/police/straggle.mjs in the live layer)
 //   (bodies take up space, iq-m5-065b: tools/police/collide.mjs in the live layer: overlaps, units held up, crowds)
 //   (the party walks like people, iq-m5-070: tools/police/walk.mjs in the live layer: bunched, lockstep, paths crossing, starting together)
+//   (furniture in use, iq-m5-155: tools/police/furn155.mjs: every catalogue piece a seat, a bed, used (pose, side, reach, users) or exempt; a free side to use it from in towns, the Quarter and a camp; every kind used in a played day)
 //   (the hall's rooms, iq-m5-073: tools/police/hallrooms.mjs: the armoury, every room furnished, wall pieces on the back walls, back walls standing, doorways clear)
 //   (seats, iq-m5-068: tools/police/seats.mjs: every seat's spots and facing, one sitter a spot, sat the seat's way, never inside furniture)
 //   (town life, iq-m5-083: tools/police/townlife.mjs: every activity has a performance and every pose frames; no flicker in towns (order, facing, pose, jitter);
@@ -124,6 +125,7 @@ import * as UL113 from './police/unitlight.mjs';      // people lit as a whole, 
 import * as A116 from './police/audit116.mjs';
 import * as C144 from './police/camp144.mjs';      // sleepers in every camp, the build queue, a lent hero there and back (iq-m5-144)
 import * as NC130 from './police/nightcamp130.mjs';      // camping inside a long dungeon, the grand guardians a tenth stronger (iq-m5-130)
+import * as FU155 from './police/furn155.mjs';      // every piece of furniture a person would use is used and drawn in use (iq-m5-155)
 import * as T147 from './police/talk147.mjs';      // a Company of five or six talks: newcomers, a cleric, groups, a fair cast (iq-m5-147)
 import * as G126 from './police/grand126.mjs';      // the grand dungeons and corridors that fit them (iq-m5-126)      // the realism and World Builder audit's leftovers (iq-m5-116): fire on its source, and the rest
 
@@ -172,6 +174,7 @@ const CHECKS = [
   ['world', 'fire on its source', () => A116.flames()], ['data', 'the audit\'s leftovers held', () => A116.leftovers()], ['live', 'never a white-out in a fight', () => A116.washout()],
   ['data', 'camps, the build queue, loans: rules and words', () => C144.data()], ['sim', 'the build queue and loans over weeks', () => C144.sim({days: quick ? 40 : 70, guilds: quick ? 1 : 2, ldays: quick ? 12 : 24})], ['live', 'sleepers in every camp', () => C144.live({secs: quick ? 30 : 60})],
   ['data', 'camping inside a long dungeon: numbers, words, the model', () => NC130.data()], ['live', 'camping inside a long dungeon: every night played', () => NC130.live({grades: quick ? [6] : [4, 6, 7]})],
+  ['data', 'furniture in use: every piece used or exempt', () => FU155.data()], ['world', 'furniture in use: a free side to use it from', () => FU155.world()], ['live', 'furniture in use: every piece used in a day', () => FU155.live({secs: quick ? 15 : 30})],
   ['data', 'a Company of five or six talks', () => T147.data()], ['live', 'everyone in a Company of five or six speaks', () => T147.live(quick ? {companies: ['cleric'], hours: 16, secs: 900} : {})],
   ['data', 'grand dungeons: widths, art, words', () => G126.data()], ['world', 'grand floors as built', () => G126.world({quick})], ['live', 'grand contracts with four and six', () => G126.live({grades: quick ? [6] : [4, 6, 8]})],
   ['live', 'the room peeked into, seen', () => F127.live({secs: quick ? 4 : 8})], ['data', 'keepers\' rumours charted', () => F127.data()], ['sim', 'the Steward\'s relic bid under Save', () => F127.relicBid({days: quick ? 40 : 70})],

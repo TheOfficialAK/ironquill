@@ -41,7 +41,8 @@ import { warmGround } from './ground.js';
 import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
-import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff, shutNow } from './perform.js';      // doing what they say (iq-m5-083)
+import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff, shutNow, choreGoal } from './perform.js';
+import { USE_TUNE, leanOf, noteUse } from '../world/uses.js';      // the furniture in use (iq-m5-155)      // doing what they say (iq-m5-083)
 import { crowdStep, CROWD } from './crowd.js';
 import { SIT, seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep } from './seating.js';
 import { BUILDINGS, sigBuildings, YARD_SIZE, feastAt } from '../sim/places.js';
@@ -2368,13 +2369,16 @@ export class CityMap {
     { const LB = !night && !shelter && w.person && !w.pub && !w.hero && !w.work && !w.trade ? this.launchAt() : null; if (LB && rnd < .45){ w.anim.work = 'look'; return this.near(LB); } }      // a ship's launch draws a crowd to the slip (iq-m5-116)
     if (w.porter){ if (shelter || night){ w.anim.work = null; return this.near(r0(taverns) || null); } w.load = !w.load; w.anim.work = w.load ? 'sack' : null; const B = r0(this.goods); return B ? this.doorstep(B) : this.street(w.x, w.y, 30); }      // a sack on the shoulder one way (iq-m5-083)
     if (w.crowd){ if (shelter || night || evening && rnd < .3) return null; if (w.sq) return pick(w.sq.cells).slice(); if (w.stall && !evening) return this.atStall(w.stall); if (this.L.round) return this.shop(w); return this.mcells.length ? pick(this.mcells).slice() : null; }
-    if (w.lighter != null){ const lamp = this.nextLamp(w); if (lamp) return [lamp.x + .6, lamp.y + .6]; return night || shelter ? this.near(r0(taverns)) : this.street(w.x, w.y, 20); }
+    if (w.lighter != null){ w.useLean = null; w.anim.work = null; const lamp = this.nextLamp(w); if (lamp) return [lamp.x + .6, lamp.y + .6]; return night || shelter ? this.near(r0(taverns)) : this.street(w.x, w.y, 20); }
     const role = w.role;
     { const S = staffGoal(this, w, o); if (S !== undefined) return S; }      // at work through its opening hours, then closing up and home (view/perform.js, iq-m5-083)
     if (shelter) return this.near(w.work || w.home || r0(taverns));
+    if (w.sleepBed && !night){ w.downed = false; w.bed = null; w.sleepBed = null; }      // up at dawn and out
+    if (night && /beggar|pilgrim|widow/.test(role || '') && !w.work){ const b = this.poorBed(w); if (b) return b; }      // the poor asleep in the poorhouse's cots and bedrolls (iq-m5-155)
     if (night) return role === 'guard' ? this.street(w.x, w.y, 30) : evening && rnd < .3 ? this.near(r0(taverns)) : this.near(w.home);
     if (evening) return rnd < .4 ? this.near(r0(taverns)) : rnd < .65 ? this.street(w.x, w.y, 14) : rnd < .8 && this.mcells.length && this.sqRoom(w) ? this.toSquare(w) : this.near(w.home);
     if ((w.person || w.vkeep) && !w.pub && rnd < .72){ const t = tradeGoal(this, w); if (t) return t; }      // at their trade (view/perform.js, iq-m5-083): the smith at the anvil, the baker at the oven, the washerwoman at the line, the watch on its round
+    if (w.person && !w.pub && !w.cast && Math.random() < (w.work ? USE_TUNE.folk : USE_TUNE.folk*2.2)){ const c = choreGoal(this, w); if (c) return c; }      // a chore out of doors: water from the well, a log split, the hens fed (iq-m5-155, src/world/uses.js)
     if (w.stall && rnd < .85) return this.atStall(w.stall);      // behind the counter of a round market's stall
     if (w.work && w.work.pub && /barkeep|innkeeper|cellar/.test(role) && rnd < .8){ w.anim.work = 'browse'; const q = w.work.pub.bar; return [q[0] + (Math.random() - .5)*1.2, q[1]]; }      // behind the bar (iq-m5-076)
     if (w.work && w.work.spec){ if (rnd < .4) return this.near(w.work); if (rnd < .7) return this.doorstep(w.work); }
@@ -2437,7 +2441,13 @@ export class CityMap {
     return b;
   }
   /* up the stair to a room (out of sight till they come down) */
-  goUp(w, b){ if (w.seated || w.seatGo) unseat(w, this.seats); const t = b.pub.stair.top; w.upstairs = true; w.lodge = b.name; w.away = true; w.path = null; w.x = w.px = t[0]; w.y = w.py = t[1]; w.upFor = 40 + Math.random()*50; w.wait = 4; if (w.hero) w.doing = `asleep in a room upstairs at ${b.name}`; }
+  /* a free bed in the poorhouse for the night (a cot or a bedroll, laid in 3D with its sleeper's place: inside3d p.bed),
+     booked: where to go to lie down, or null */
+  poorBed(w){ if (w.sleepBed) return w.downed ? null : [w.sleepBed.cx, w.sleepBed.cy]; const A = this.bySvc.poorhouse; if (!A || !A.length) return null;
+    const taken = new Set([...this.walkers.values()].filter(q => q.sleepBed).map(q => q.sleepBed));
+    const C = []; for (const B of A){ if (Math.abs(B.x - w.x) + Math.abs(B.y - w.y) > 70) continue; for (const p of this.L.d.props || []) if (p.bed && !taken.has(p.bed) && p.x >= B.ix && p.x < B.ix + B.iw && p.y >= B.iy && p.y < B.iy + B.ih) C.push(p); }
+    if (!C.length) return null; const p = C[Math.floor(Math.random()*C.length)]; w.sleepBed = p.bed; w.sleepType = p.type; return [p.bed.cx, p.bed.cy]; }
+  goUp(w, b){ if (w.seated || w.seatGo) unseat(w, this.seats); noteUse('innstair', w.hero ? 'hero' : 'patron'); const t = b.pub.stair.top; w.upstairs = true; w.lodge = b.name; w.away = true; w.path = null; w.x = w.px = t[0]; w.y = w.py = t[1]; w.upFor = 40 + Math.random()*50; w.wait = 4; if (w.hero) w.doing = `asleep in a room upstairs at ${b.name}`; }
   comeDown(w, doing){ const b = w.pub || this.lodgeFor(w), f = b && b.pub.stair ? b.pub.stair.foot : null; w.upstairs = false; w.away = false; if (f){ w.x = w.px = f[0]; w.y = w.py = f[1]; } if (w.hero && doing) w.doing = doing; }
   /* the town's seats (iq-m5-068): every bench, settle, chair, pew, stool, log, stump and small fountain's rim, from the
      World Builder's seat registry (src/world/seats.js); a seat in a home is left out (homes stay shut) */
@@ -2611,7 +2621,7 @@ export class CityMap {
       const things = [...(d.props || []).map(p => ({type: p.type, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1})), ...(d.objs || []).map(o => ({type: o.type, x: o.x, y: o.y, w: o.w || 1, h: o.h || 1}))].filter(q => inB(q.x, q.y));
       const spots = list => { const out = []; for (const q of things){ const k = list.find(t => t[0].includes(q.type)); if (!k) continue;
         // beside it; an archer a few paces back from the butts
-        for (const [dx, dy] of k[1] === 'shoot' ? [[-3, 0], [0, -3], [-3, -1], [-2, -2], [-4, 0], [0, -4]] : [[0, q.h], [q.w, 0], [-1, 0], [0, -1]]){ const x = q.x + dx, y = q.y + dy; if (free(x, y)){ out.push({at: [x + .5, y + .5], face: {x: q.x + q.w/2, y: q.y + q.h/2}, act: k[1], doing: k[2].replace('{b}', b.name || 'the building')}); break; } } }
+        for (const [dx, dy] of k[1] === 'shoot' ? [[-3, 0], [0, -3], [-3, -1], [-2, -2], [-4, 0], [0, -4]] : [[0, q.h], [q.w, 0], [-1, 0], [0, -1]]){ const x = q.x + dx, y = q.y + dy; if (free(x, y)){ const at = [x + .5, y + .5], face = {x: q.x + q.w/2, y: q.y + q.h/2}; out.push({at, face, act: k[1], doing: k[2].replace('{b}', b.name || 'the building'), type: q.type, lean: k[1] === 'shoot' ? null : leanOf(at, face)}); break; } } }
         return out; };
       b._tasks = spots(T0); if (!b._tasks.length && T0 !== TASKS._) b._tasks = spots(TASKS._); }      // what the building is for first; any furniture only when it has none of that
     const S = b._tasks; if (!S.length) return null;
@@ -2631,8 +2641,9 @@ export class CityMap {
     if (w.danceNext){ w.danceNext = false; w.dance = 1; w.wait = 10 + Math.random()*14; if (w.hero) w.doing = 'dancing in the common room'; return; }
     if (w.pubAct === 'dance'){ w.dance = 1; return; } if (w.pubAct === 'up' && w.pub){ this.goUp(w, w.pub); return; }
     if (w.hero && w.bedAt && !w.upstairs){ const f = w.bedAt.pub.stair.foot; if (Math.hypot(w.x - f[0], w.y - f[1]) < 2.2){ this.goUp(w, w.bedAt); w.bedAt = null; return; } }      // up the stair on reaching its foot (iq-m5-076)
-    if (w.hero && w.next){ w.task = w.next; w.next = null; w.doing = w.task.doing; w.wait = 12 + Math.random()*14; return; }
-    if (w.worker){ w.anim.work = 'pry'; w.wait = 4 + Math.random()*6; return; } if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ p.lit = this.day; p.claim = null; } }
+    if (w.hero && w.next){ w.task = w.next; w.next = null; w.doing = w.task.doing; w.wait = 12 + Math.random()*14; noteUse(w.task.type, 'hero'); return; }
+    if (w.sleepBed && !w.downed && Math.hypot(w.x - w.sleepBed.cx, w.y - w.sleepBed.cy) < 1.8){ w.x = w.px = w.sleepBed.cx; w.y = w.py = w.sleepBed.cy; w.downed = true; w.bed = w.sleepBed; w.path = null; w.anim.work = null; w.wait = 40 + Math.random()*30; noteUse(w.sleepType, 'the poor'); return; }      // lain down for the night (iq-m5-155)
+    if (w.worker){ w.anim.work = 'pry'; w.wait = 4 + Math.random()*6; return; } if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ w.anim.work = 'lift'; w.useLean = leanOf([w.x, w.y], {x: p.x + .5, y: p.y + .5}); w.wait = Math.max(w.wait || 0, 1.6); noteUse(p.type || 'lamp', 'lamplighter'); p.lit = this.day; p.claim = null; } }
   /* which closed buildings are open now (by index): the followed hero's (inside, or within a step of its door) and every
      building a Company hero is inside */
   openFor(){

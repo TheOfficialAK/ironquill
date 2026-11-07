@@ -21,6 +21,7 @@ import { findPath } from '../sim/path.js';
 import { T } from '../sim/dungeon.js';
 import { book as bookSeat } from './seating.js';
 import { SIT_WORK } from './rigdata.js';
+import { USES, BEDS, USE_TUNE, FOLK, kindsFor, poseOf, useSpots, leanOf, noteUse } from '../world/uses.js';
 
 /* how a performance is played:
    sit    a seat inside the building (sat with `pose`), else stood at its furniture `at` with the standing pose
@@ -109,7 +110,7 @@ export const PERF = {
   spar: W('at', 'yard arms arena', 'strike', 'sparring at {b}', 'on the way to {b} to spar', {at: DUMMY}),
   // watching (now and then a cheer)
   wager: W('stand', 'arena', 'look', 'betting on the fights at {b}, cheering the underdog', 'on the way to {b} to bet on the fights', {}),
-  crowning: W('stand', 'tiltyard', 'look', 'watching the crowning of the King\'s Lists at {b}', 'on the way to the crowning at {b}', {}),
+  crowning: W('at', 'tiltyard', 'look', 'watching the crowning of the King\'s Lists at {b}', 'on the way to the crowning at {b}', {at: ['heraldboard', 'stand', 'tiltrail']}),
   race: W('stand', 'stables', 'look', 'watching the horse races at {b}', 'on the way to the races', {}),
   launch: W('stand', 'shipwrights docks', 'look', 'watching a ship\'s launch at {b}', 'on the way to the launch at {b}', {}),
   stiltraces: W('stand', 'stiltloft', 'look', 'at the stilt races by {b}', 'on the way to the stilt races', {}),
@@ -308,7 +309,7 @@ function spotsAt(map, B, types, shoot){
   const G = thingGrid(map), things = []; for (let y = B.iy; y < B.iy + B.ih; y++) for (let x = B.ix; x < B.ix + B.iw; x++){ const L = G.get(y*d.W + x); if (L) for (const q of L) if (types.includes(q.type)) things.push(q); }
   const seen = new Set();
   for (const q of things){ const dirs = shoot ? [[-3, 0], [0, -3], [-3, -1], [-2, -2], [-4, 0], [0, -4]] : [[0, q.h], [q.w, 0], [-1, 0], [0, -1], [q.w, q.h - 1], [q.w - 1, q.h]];
-    for (const [dx, dy] of dirs){ const x = q.x + dx, y = q.y + dy, k = x + ',' + y; if (seen.has(k) || !free(x, y)) continue; seen.add(k); out.push({at: [x + .5, y + .5], face: {x: q.x + q.w/2, y: q.y + q.h/2}, type: q.type}); if (shoot) break; } }      // (every free side of it: two at an anvil, the smith and the one waiting on it)
+    for (const [dx, dy] of dirs){ const x = q.x + dx, y = q.y + dy, k = x + ',' + y; if (seen.has(k) || !free(x, y)) continue; seen.add(k); const at = [x + .5, y + .5], face = {x: q.x + q.w/2, y: q.y + q.h/2}; out.push({at, face, type: q.type, lean: shoot ? null : leanOf(at, face)}); if (shoot) break; } }      // (every free side of it: two at an anvil, the smith and the one waiting on it)
   return (M[key] = out);
 }
 /* the spots in use (a performance's, a task's, a trade's): a great city has a thousand people */
@@ -405,7 +406,7 @@ export function beginPerf(map, w){
   if (pf.pose === 'dance'){ w.dance = 1; w.anim.work = null; return true; }
   if (w.seated) return true;      // (sat: seating.js has set the pose)
   const short = Math.hypot(w.x - pf.spot.at[0], w.y - pf.spot.at[1]) < 1.8;      // (stopped a step short (view/crowd.js near, stuck), someone on the very spot: done from where they stand)
-  w.task = {at: short ? [w.x, w.y] : pf.spot.at, face: pf.spot.face, act: pf.pose, doing: null}; faceTo(w, pf.spot.face);
+  w.task = {at: short ? [w.x, w.y] : pf.spot.at, face: pf.spot.face, act: pf.pose, doing: null, type: pf.spot.type, lean: short ? leanOf([w.x, w.y], pf.spot.face) : pf.spot.lean}; faceTo(w, pf.spot.face); noteUse(pf.spot.type, 'hero');
   if (P.keeper) attend(map, w, pf);
   if (P.solo && !pf.keeper){ pf.pose = P.solo.pose; pf.now = P.solo.now; w.task.act = pf.pose; }      // nobody to do it for them: they do it themselves, and the card says so
   return true;
@@ -502,21 +503,50 @@ export function tradeGoal(map, w){
   const T0 = tradeOf(w.role); w.trade = null; if (!T0) return null;
   const [, where, pose, types] = T0, d = map.L.d;
   let sp = null;
-  if (where === 'work' && w.work){ const S = spotsAt(map, w.work, types, pose === 'shoot'); sp = S.length ? freeSpot(map, w, S) : null; if (!sp && w.work.round && w.stall) sp = {at: map.atStall(w.stall), face: {x: w.stall.front[0], y: w.stall.front[1]}}; }
+  if (where === 'work' && w.work){ const T1 = tradeKinds(T0, w.role), S0 = spotsAt(map, w.work, T1, pose === 'shoot'), S = S0.length > 1 && w.lastUse ? S0.filter(q => q.type !== w.lastUse).concat(S0.length > 3 ? [] : S0) : S0; sp = S.length ? freeSpot(map, w, S) : null; if (!sp && w.work.round && w.stall) sp = {at: map.atStall(w.stall), face: {x: w.stall.front[0], y: w.stall.front[1]}}; }
   else if (where === 'stage' || where === 'board'){ const A = map.bySvc[where]; const B = A && A.length ? nearestB(A, w) : null; const S = B ? spotsAt(map, B, types || ['f_bench', 'stonebench', 'f_standard'], false) : []; sp = S.length ? freeSpot(map, w, S) : B ? standIn(map, w, B) : null; }
   else if (where === 'line' || where === 'wood'){ const objs = map.objsOf(types); let best = null, bd = 1e9; for (const o of objs){ const dd = Math.abs(o.x - w.x) + Math.abs(o.y - w.y) + Math.random()*8; if (dd < bd && dd < 60){ bd = dd; best = o; } }
-    if (best){ for (const [dx, dy] of [[0, best.h || 1], [best.w || 1, 0], [-1, 0], [0, -1]]){ const x = best.x + dx, y = best.y + dy, i = y*d.W + x; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[i] === T.FLOOR && !d.block[i]){ sp = {at: [x + .5, y + .5], face: {x: best.x + (best.w || 1)/2, y: best.y + (best.h || 1)/2}}; break; } } } }
+    if (best){ for (const [dx, dy] of [[0, best.h || 1], [best.w || 1, 0], [-1, 0], [0, -1]]){ const x = best.x + dx, y = best.y + dy, i = y*d.W + x; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[i] === T.FLOOR && !d.block[i]){ const at = [x + .5, y + .5], face = {x: best.x + (best.w || 1)/2, y: best.y + (best.h || 1)/2}; sp = {at, face, type: best.type, lean: leanOf(at, face)}; break; } } } }
   else if (where === 'dock'){ const A = map.bySvc.docks || map.bySvc.fishmarket; const B = A && A.length ? nearestB(A, w) : null; if (B) sp = standIn(map, w, B); }
   else if (where === 'door'){ const b = w.work || w.home; const at = b ? map.doorstep(b) : null; if (at) sp = {at, face: {x: at[0] + .7, y: at[1] + .7}}; }
   else if (where === 'patrol'){ const at = map.street(w.x, w.y, 24); if (at){ w.trade = {at, face: {x: at[0] + 1, y: at[1]}, act: pose, patrol: true}; return at; } return null; }
   else if (where === 'play'){ const c = map.squareCells(); if (!c.length) return null; const near = c.filter(p => Math.abs(p[0] - w.x) + Math.abs(p[1] - w.y) < 5), at = (near.length ? near : c)[Math.floor(Math.random()*(near.length || c.length))].slice(); w.speed = 2.2; w.trade = {at, face: {x: at[0] + 1, y: at[1]}, act: pose, play: true}; return at; }
   if (!sp) return null;
-  w.trade = {at: sp.at, face: sp.face, act: pose}; claim(map, sp); return sp.at.slice();
+  w.trade = {at: sp.at, face: sp.face, act: (sp.type && USES[sp.type] && !/^(strike|shoot)$/.test(pose) ? poseOf(sp.type) : sp.type && BEDS[sp.type] ? 'bandage' : null) || pose, type: sp.type, lean: sp.lean}; claim(map, sp); return sp.at.slice();
 }
 /* a townsperson arriving at their trade's place: at it for a while, facing it */
 export function tradeArrive(map, w){
   const t = w.trade; if (!t) return false;
   if (t.play){ w.anim.work = Math.random() < .5 ? 'cheer' : null; w.wait = .8 + Math.random()*2.2; return true; }      // a game of tag: a hop, then off again
   if (t.patrol){ w.anim.work = 'look'; faceTo(w, t.face); w.wait = 3 + Math.random()*5; return true; }      // a pause on the watch's round, looking about
-  w.task = {at: t.at, face: t.face, act: t.act}; faceTo(w, t.face); w.wait = t.closing ? 4 + Math.random()*4 : 14 + Math.random()*26; return true;
+  w.task = {at: t.at, face: t.face, act: t.act, type: t.type, lean: t.lean}; faceTo(w, t.face); if (t.type){ w.lastUse = t.type; noteUse(t.type, t.chore ? 'folk' : 'staff'); }
+  w.wait = t.closing ? 4 + Math.random()*4 : t.chore ? 8 + Math.random()*12 : 14 + Math.random()*26; return true;
 }
+
+/* ------------------------------------------------------------------ the furniture in use (iq-m5-155) */
+/* the furniture a trade works at: its own list and every piece src/world/uses.js says its role uses (the innkeeper at the
+   dresser, the washstand and the candles as well as the counter; the smith at the quench tub and the grindstone too) */
+const TK = new Map();
+export function tradeKinds(T0, role){ const k = T0[0].source + '|' + (role || ''); let L = TK.get(k); if (!L){ L = [...new Set((T0[3] || []).concat(kindsFor(role)))]; TK.set(k, L); } return L; }
+/* the pieces anyone may use on an errand out of doors (a well, a pump, a trough, the washing line, a woodstack, a coop,
+   a handcart, a noticeboard...), each with its free spots, found once a town and kept on a coarse grid */
+function folkSpots(map){
+  if (map._folk) return map._folk; const d = map.L.d, G = new Map(), seen = new Set();
+  const free = (x, y) => { if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = y*d.W + x; return d.tiles[i] === T.FLOOR && !d.block[i] && !(map.owner && map.owner[i] >= 0 && map.L.bld[map.owner[i]] && map.L.bld[map.owner[i]].spec); };
+  const add = (t, model) => { if (!FOLK.has(t.type)) return; const i = Math.floor(t.y)*d.W + Math.floor(t.x); if (map.owner && map.owner[i] >= 0 && map.L.bld[map.owner[i]] && map.L.bld[map.owner[i]].spec) return;      // (a building's things are its people's: these are out of doors)
+    const k = t.type + ':' + Math.floor(t.x) + ',' + Math.floor(t.y); if (seen.has(k)) return; seen.add(k);
+    const S = useSpots(t, free, model); if (!S.length) return; const q = {type: t.type, x: Math.floor(t.x), y: Math.floor(t.y), S}, g = (q.x >> 3) + ',' + (q.y >> 3); let L = G.get(g); if (!L) G.set(g, L = []); L.push(q); };
+  for (const p of d.props || []) add(p, false);
+  for (const o of (d.objs || []).concat(map.L.objs || [])) add(o, true);
+  return (map._folk = G); }
+/* a townsperson with a moment by day goes to use something out of doors near them: their own trade's things first (the
+   washerwoman's line, the fisher's net rack), else what anyone uses (water from the well or the pump, a log split, the
+   hens fed, the notices read). Sets w.trade (a chore) and returns where to go, or null */
+export function choreGoal(map, w){
+  const G = folkSpots(map), R = USE_TUNE.folkR, mine = new Set(kindsFor(w.role)), used = usedSpots(map), gx0 = Math.floor(w.x - R) >> 3, gx1 = Math.floor(w.x + R) >> 3, gy0 = Math.floor(w.y - R) >> 3, gy1 = Math.floor(w.y + R) >> 3;
+  const C = [];
+  for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++){ const L = G.get(gx + ',' + gy); if (!L) continue;
+    for (const q of L){ const u = USES[q.type]; if (u.by && !mine.has(q.type) && (/^(strike|shoot)$/.test(u.pose) || Math.random() < .5)) continue; const dd = Math.abs(q.x - w.x) + Math.abs(q.y - w.y); if (dd > R) continue;
+      const sp = q.S.find(s => !used.has(s.at.join())); if (!sp) continue; C.push([dd + Math.random()*6 - (mine.has(q.type) ? 8 : 0) + (q.type === w.lastUse ? 10 : 0), sp]); } }
+  if (!C.length) return null; C.sort((a, b) => a[0] - b[0]); const best = C[Math.floor(Math.random()*Math.min(4, C.length))][1];      // (one of the few nearest: a town's people go to its well, its woodstack and its coops in turn)
+  w.trade = {at: best.at, face: best.face, act: poseOf(best.type), type: best.type, lean: best.lean, chore: true}; claim(map, best); return best.at.slice(); }
