@@ -19,7 +19,8 @@ import { hashSeed } from '../sim/rng.js';
 import { SIT_WORK } from './rigdata.js';
 
 export const CROWD = {on: true, hz: 30, pad: 4, thru: 1.3, thruDur: 1, give: 1.4, push: .7, maxBodies: 220,
-  look: 1.5, dodge: .9, side: .8, sideHold: .8, near: 1.1, stuck: .12};      // passing: someone coming the other way within `look` tiles makes both keep to their right for `dodge` s, `side` of a step aside
+  look: 1.5, dodge: .9, side: .8, sideHold: .8, near: 1.1, stuck: .12,
+  pin: {deep: .06, after: .15, rings: [.35, .7, 1.05], speed: 2.4}};      // pinned: past this much overlap for this long, a step towards the nearest free spot (stage 3)      // passing: someone coming the other way within `look` tiles makes both keep to their right for `dodge` s, `side` of a step aside
 export const crowdStats = {frames: 0, bodies: 0, moved: 0, thru: 0, gave: 0, ms: 0};
 
 const bid = w => w._bid || (w._bid = (hashSeed('body', String(w.id)) & 0x7fffffff) || 1);
@@ -97,6 +98,19 @@ export function crowdStep(d, list, dt, o){
       const wa = a._fx ? 0 : a._mv && !b._mv && !b._fx ? .35 : 1, wb = b._fx ? 0 : b._mv && !a._mv && !a._fx ? .35 : 1, k = (min - l)*CROWD.push/(wa + wb || 1);
       if (wa){ const x = a.x - ux*k*wa, y = a.y - uy*k*wa; if (open(x, y)){ a.x = x; a.y = y; } }
       if (wb){ const x = b.x + ux*k*wb, y = b.y + uy*k*wb; if (open(x, y)){ b.x = x; b.y = y; } } } }
+  // 3. pinned (iq-m5-156): someone standing about whom the pushes above cannot free, pressed between a wall, a stall or a
+  // cart and the people on the other side (the pushes act along the line between two bodies, so two from opposite sides
+  // cancel out), steps to the nearest spot round them where nobody stands, a little at a time. The bodies check found a
+  // browser pressed against a shop wall and a cart pinning a passer-by to a wall, each for over half a second
+  for (let i = 0; i < B.length; i++){ const w = B[i]; if (w._fx || w._thru > 0 || w.cart) { w._pinT = 0; continue; }
+    H.near(w.x, w.y, w._r + BODY.max + 1, near); const deepAt = (x, y) => { let s = 0; for (const q of near){ if (q === w || q._thru > 0) continue; const m = opts.minOf(w, q) - BODY.tol, l = Math.hypot(q.x - x, q.y - y); if (l < m) s += m - l; } return s; };
+    const now = deepAt(w.x, w.y); if (now < CROWD.pin.deep){ w._pinT = 0; continue; }
+    w._pinT = (w._pinT || 0) + dt; if (w._pinT < CROWD.pin.after) continue;
+    let best = null; for (const r of CROWD.pin.rings) for (let k = 0; k < 12; k++){ const a = k*Math.PI/6 + (bid(w) % 7)*.13, x = w.x + Math.cos(a)*r, y = w.y + Math.sin(a)*r;
+      if (!open(x, y) || !open(x + Math.cos(a)*w._r, y + Math.sin(a)*w._r)) continue; const sc = deepAt(x, y) + .04*r; if (!best || sc < best[2]) best = [x, y, sc]; }
+    if (!best || best[2] >= now) continue;
+    const dx = best[0] - w.x, dy = best[1] - w.y, l = Math.hypot(dx, dy), m = Math.min(l, CROWD.pin.speed*dt);
+    w.x += dx/l*m; w.y += dy/l*m; w._shuf = .35; if (w.anim) w.anim.walk = (w.anim.walk || 0) + m; crowdStats.pinned = (crowdStats.pinned || 0) + 1; }
   for (let i = 0; i < B.length; i++){ const w = B[i]; if (w._mv){ w._vx = w.x - w._cx; w._vy = w.y - w._cy; } w._cx = w.x; w._cy = w.y; }
   crowdStats.frames++; crowdStats.bodies += B.length; if (t0) crowdStats.ms += performance.now() - t0;
 }

@@ -104,17 +104,24 @@ export async function live(o){
   out.push(F('info', 'bodies', `Sim runs watched: ${tally.runs}; overlaps past ${HOLD} s: ${tally.overlap}; held up too long: ${tally.stuck}; the last resort (walked through): ${tally.thru}; squeezed past a friend: ${tally.swaps}; the longest overlap: ${tally.worst.toFixed(2)} s.`, at));
   // the view's crowds: Highmoor's busiest street, Greywater, and the Guild Quarter
   if (o.view !== false){ const CM = await imp('src/view/citymap.js'), HM = await imp('src/view/hallmap.js'), C = await imp('src/view/crowd.js');
+    // (the views walk by Math.random and time errands and marks by performance.now: both seeded here, the clock a frame a
+    // tick, so a crowd that fails fails again the same way, iq-m5-156; it once failed in one run in five, never to be seen twice)
+    const R0 = Math.random, P0 = performance.now.bind(performance); let fake = 1e6, sd = (o.viewSeed || 4)*7919;
+    Math.random = () => { sd |= 0; sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; };
+    performance.now = () => fake; const tickClock = () => { fake += 1000/30; };
+    try {
     const vt = {places: 0, overlap: 0, stuck: 0}; C.crowdStats.thru = 0; C.crowdStats.gave = 0;
-    for (const id of o.towns || ['greywater', 'highmoor']){ let c; try { c = new CM.CityMap(id); let k = 0; while (c.step && !c.ready && k++ < 800) c.step(50); c.sync(g, false); c.ready = true; } catch (e){ out.push(F('warn', 'bodies', `The crowd check could not build ${id}: ${e.message}`, 'src/view/crowd.js')); continue; }
+    for (const id of o.towns || ['greywater', 'highmoor']){ let c; try { c = new CM.CityMap(id); let k = 0; while (c.step && !c.ready && k++ < 800){ fake += 1000; c.step(50); } c.sync(g, false); c.ready = true; } catch (e){ out.push(F('warn', 'bodies', `The crowd check could not build ${id}: ${e.message}`, 'src/view/crowd.js')); continue; }
       // the camera on the square, as a phone shows it (citymap.js win), so only those in view walk their streets
       const sq = c.L.square || [c.L.d.W/2, c.L.d.H/2]; c.cam = [sq[0], sq[1]]; c.setWin();
-      const W = await watchView(c, g, o.secs || 90, w => c.inWin(w.x, w.y, 0), () => c.sync(g, false)); vt.places++;
+      const W = await watchView(c, g, o.secs || 90, w => c.inWin(w.x, w.y, 0), () => { tickClock(); c.sync(g, false); }); vt.places++;
       for (const b of W.bad){ vt[b.kind]++; if (vt[b.kind] > 8) continue; out.push(F('error', 'bodies', b.kind === 'overlap' ? `In ${id}: ${b.a} and ${b.b} stood ${b.deep} tiles inside each other for over ${HOLD} s.` : `In ${id}: ${b.a} was held up by the crowd for ${b.t} s.`, 'src/view/crowd.js', `${b.x},${b.y}`)); }
       out.push(F('info', 'bodies', `${id}: about ${W.avg.toFixed(0)} people in view, the longest overlap ${W.worst.toFixed(2)} s.`, 'src/view/crowd.js')); }
-    try { const h = new HM.HallMap(); h.sync(g, new Set()); const W = await watchView(h, g, o.secs || 90, null, () => h.sync(g, new Set())); vt.places++;
+    try { const h = new HM.HallMap(); h.sync(g, new Set()); const W = await watchView(h, g, o.secs || 90, null, () => { tickClock(); h.sync(g, new Set()); }); vt.places++;
       for (const b of W.bad){ vt[b.kind]++; if (vt[b.kind] > 8) continue; out.push(F('error', 'bodies', b.kind === 'overlap' ? `In the Guild Quarter: ${b.a} and ${b.b} stood ${b.deep} tiles inside each other for over ${HOLD} s.` : `In the Guild Quarter: ${b.a} was held up for ${b.t} s.`, 'src/view/crowd.js', `${b.x},${b.y}`)); }
       out.push(F('info', 'bodies', `The Guild Quarter: about ${W.avg.toFixed(0)} people, the longest overlap ${W.worst.toFixed(2)} s.`, 'src/view/crowd.js')); }
     catch (e){ out.push(F('warn', 'bodies', `The crowd check could not build the Guild Quarter: ${e.message}`, 'src/view/crowd.js')); }
+    } finally { Math.random = R0; performance.now = P0; }
     out.push(F('info', 'bodies', `Crowds watched: ${vt.places}; overlaps past ${HOLD} s: ${vt.overlap}; held up too long: ${vt.stuck}; stepped aside: ${C.crowdStats.gave}; slipped through (last resort): ${C.crowdStats.thru}.`, 'src/view/crowd.js')); }
   return out;
 }
