@@ -26,8 +26,14 @@ export const PERSONA = {
   Brynja: {traits: ['brave', 'cheerful'], voice: 'B'}      // once Sefa (renamed iq-m5-066c, the user's pick); Brave for Pious (iq-m5-066d, the user)
 };
 /* the guild's first four */
-export const FOUNDERS = [{name: 'Brann', cls: 'paladin', lv: 100, acumen: .74}, {name: 'Wren', cls: 'ranger', lv: 94, acumen: .78},
-  {name: 'Odrin', cls: 'mage', lv: 97, acumen: .6}, {name: 'Brynja', cls: 'berserker', lv: 91, acumen: .7}];      // round 11 (1 Nov): Brann a paladin, Sefa a berserker (faces kept); before, a knight and a cleric. iq-m5-066c: Sefa renamed Brynja, with a berserker's voice of her own
+export const FOUNDERS = [{name: 'Brann', surname: 'Ashford', cls: 'paladin', lv: 100, acumen: .74}, {name: 'Wren', surname: 'Hollowell', cls: 'ranger', lv: 94, acumen: .78},
+  {name: 'Odrin', surname: 'Vale', cls: 'mage', lv: 97, acumen: .6}, {name: 'Brynja', surname: 'Stormhald', cls: 'berserker', lv: 91, acumen: .7}];      // round 11 (1 Nov): Brann a paladin, Sefa a berserker (faces kept); before, a knight and a cleric. iq-m5-066c: Sefa renamed Brynja, with a berserker's voice of her own
+/* the founders' family names (iq-m5-137; the user's pick, 7 Nov): Brann Ashford, Wren Hollowell, Odrin Vale, Brynja
+   Stormhald. A founder is keyed by the first name everywhere (the Company, bonds, the feed, the conversations); the full
+   name is shown where a full name belongs (the hero page's title, the Heroes list), the short one in bubbles, the feed and
+   chatter, as people speak. An old save gets the family name on load (sim/guild.js). */
+export const SURNAMES = Object.fromEntries(FOUNDERS.map(f => [f.name, f.surname]));
+export const fullName = (n, h) => { const s = (h && h.surname) || SURNAMES[n]; return s && !String(n).includes(' ') ? `${n} ${s}` : String(n); };
 /* scars (round 3, 28 Oct): a hero who falls in a Deathmark battle is gravely wounded, never killed, and keeps a scar for
    good: a mark with an upside and a downside (st: stats added in a fight, like gear) */
 /* drilling at the towns' training yards (iq-m5-052, the user's point 2): each session a small lasting gain by calling,
