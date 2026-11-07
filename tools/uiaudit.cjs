@@ -44,6 +44,10 @@ const STATES = [
   ['stash', `const G = q.guild; q.hud.open({k: 'stash', page: 0}); q.hud.sel = G.stash.slice().sort((a, b) => (b.affixes || []).length - (a.affixes || []).length)[0]?.uid;`],
   ['stash-p2', `q.hud.open({k: 'stash', page: 1}); q.hud.sel = null;`],
   ['realm', `q.hud.open({k: 'realm'}); q.realm.cam = null; await new Promise(r => setTimeout(r, 900));`],
+  // a new guild's welcome card (iq-m5-132), on the map and in the hall
+  ['welcome', `q.guild.realm.welcomed = false; const c0 = q.guild.contracts; q.guild.contracts = 0; q.hud.open({k: 'realm'}); q.realm.cam = null; await new Promise(r => setTimeout(r, 900)); q.guild._c0 = c0;`],
+  ['welcome-hall', `q.hud.open({k: 'hallmap'}); q.hall.cam = null; await new Promise(r => setTimeout(r, 1500));`],
+  ['welcome-done', `q.guild.realm.welcomed = true; q.guild.contracts = q.guild._c0; delete q.guild._c0; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 300));`],
   ['realm-zoom1', `q.realm.setZoom(1); await new Promise(r => setTimeout(r, 600));`],
   ['realm-north', `q.realm.setZoom(2); q.realm.cam = [300, 380]; q.realm.follow = false; await new Promise(r => setTimeout(r, 600));`],
   // the great cities on the map: their names against the regions' (the user, 30 Oct: "HIGHMOOR EARTLAND")
@@ -301,7 +305,7 @@ const STATES = [
           return F.call(this, x, y, w, h); }; }
       window.dispatchEvent(new Event('resize')); try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {} }); await p.waitForTimeout(1300);
     // play one contract so the stash has items, then start the next
-    await p.evaluate(() => { const q = window.__iq; q.setSpeed(0); let k = 0; while (!q.run && k++ < 300) q.advance(300);
+    await p.evaluate(() => { const q = window.__iq; q.setSpeed(0); q.guild.realm.welcomed = true; let k = 0; while (!q.run && k++ < 300) q.advance(300);      // (the new guild's welcome card has its own states, iq-m5-132)
       while (q.run && !q.run.result) q.step(200); let j = 0; while ((!q.run || q.run.result) && j++ < 600) q.advance(300); q.step(600); q.hud.modal = null; q.hud.showResult = null; });
     for (const [name, js] of STATES){ if (ONLY && !ONLY.has(name)) continue;
       let res; try { res = await p.evaluate(async ([js, TIPS_ON]) => {

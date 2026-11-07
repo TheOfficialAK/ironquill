@@ -432,7 +432,7 @@ export class Hud {
     ['guild', 'roster', 'realm', 'delve', 'stash'].forEach((n, i) => { const cx = Math.round(W/10 + i*W/5);
       const fn = n === 'stash' ? () => this.open({k: 'stash', page: 0}) : n === 'guild' ? () => this.open({k: 'hallmap'}) : n === 'roster' ? () => this.open({k: 'roster'}) : n === 'realm' ? () => this.open({k: 'realm'})
         : () => { if (this.live) this.modal = null; else { this.open({k: 'realm'}); this.note = {text: this.delveNote(), t: 0}; } };
-      this.navHits.push({x: cx - W/10, y: navY, w: W/5, h: H - navY, fn}); });
+      this.navHits.push({x: cx - W/10, y: navY, w: W/5, h: H - navY, fn: () => { this.showResult = null; fn(); }}); });      // (a tab puts a contract's result card away, as CONTINUE does: HEROES, the Guild screen or the STASH tapped under it showed nothing, iq-m5-132)
   }
   /* the hall view: the map fills the screen; a slim card on top, room plates to tap, the tabs below */
   hallHud(g, run, W, H, top, cloud){
@@ -468,7 +468,7 @@ export class Hud {
     this.threatChip(g, W, cy, 'hallmap'); const ey = cy - (this.threat() ? 18 : 0), eh = this.eventChip(g, W, ey) || 0;
     const chipTop = eh ? ey - 1 : this.threat() ? cy - 1 : null;      // the note sits clear above the chips (iq-m5-076: the raid's note lay over them on a Pro Max)
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n)}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
-    this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6);
+    this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); this.welcomeCard(g, W, H, y0 + ph + 6);
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('hall', 'Drag to look around. Tap a hero to follow them.');
     if (this.note){ const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), ny = (chipTop != null ? chipTop - 4 : Math.min(fTop - 4, navY - 24)) - th;
@@ -1368,6 +1368,30 @@ export class Hud {
       this.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn}); });
     return y + 8 + ch;
   }
+  /* a new guild's welcome (iq-m5-132, the soft-launch audit: a new player landed on the map with the Company already on
+     the road and nothing saying what the game is or what is theirs to do): once, on the realm map or the hall, until GOT
+     IT; HOW IT PLAYS opens the handbook's first page. Never on a guild that has already taken a few contracts, never over
+     another card, never while time away is being read. Cosmetic: the flag is the view's, the sim never reads it */
+  welcomeCard(g, W, H, y){
+    const G = this.guild, R = G && G.realm; if (!R || R.welcomed || (G.contracts || 0) > 2 || this.catchUp || nextNote(G) || (R.campAsk && !R.campAsk.answer) || (R.seatAsk && !R.seatAsk.answer)) return y;
+    if (this.mode === 'realm' && this.arrived && this.live && this.arrived.t < 7) return y;      // (the arrival's WATCH banner first: the card waits a few seconds rather than hide it)
+    const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), rows = [];
+    const add = (t, c) => { for (const l of wrap(t, w - 20)) rows.push([l, c]); };
+    add(`${G.name || DEFAULT_NAME} starts from nothing: four founders camped in a ruined hall, no gold, rank F.`, CREAM); rows.push([null]);
+    add('The Company fights and travels on its own, and the Steward runs the guild by the Charter while you are away.', DIM); rows.push([null]);
+    add('What is yours: where the Company goes next (CHANGE on the Heroes page, or a place on the map), the rooms raised at the hall, who wears what, and the cards that ask you to decide.', DIM); rows.push([null]);
+    add('Tap any word, stat or chip to learn what it is and how to get it.', DIM);
+    const ch = 18 + rows.reduce((a, r) => a + (r[0] == null ? 4 : 10), 0) + 26;
+    { const A = globalThis.__IQ_AUDIT; if (A && A.on){ const hit = q => q.x < x + w && x < q.x + q.w && q.y < y + 8 + ch && y + 8 < q.y + q.h;      // (the UI audit: what the card covers is hidden under it, as the result card does)
+      A.texts = A.texts.filter(t => !hit(t)); A.boxes = A.boxes.filter(b => !hit(b)); } }
+    panel(g, x, y + 8, w, ch, 'WELCOME TO THE GUILD');
+    let ly = y + 18; for (const [l, c] of rows){ if (l == null){ ly += 4; continue; } T(g, l, x + 10, ly, c); ly += 10; }
+    const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
+    this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});      // (the card behind its buttons)
+    [['HOW IT PLAYS', () => this.openHandbook('play')], ['GOT IT', () => { R.welcomed = true; this.onGuild && this.onGuild(); }]].forEach(([t, fn], i) => { const bx = x + 10 + i*(bw + 10); nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, i ? GOLD : DIM, 'center');
+      this.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn}); });
+    return y + 8 + ch;
+  }
   /* one short tip the first time a screen is seen on this device, then never again */
   firstTip(key, text){ if (this.note || this.catchUp) return; let seen = {}; try { seen = JSON.parse(localStorage.getItem('ironquill.tips') || '{}'); } catch (e) {}
     if (seen[key]) return; seen[key] = 1; try { localStorage.setItem('ironquill.tips', JSON.stringify(seen)); } catch (e) {} this.note = {text, t: 0}; }
@@ -1714,7 +1738,7 @@ export class Hud {
     // the feed: the latest line; tap for the rest
     if (fLast){ const col = fLast.bad ? '#ff9a8a' : fLast.good ? GREEN : '#cfc6e4'; g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach((l, i) => T(g, l, 8, navY - fh + 3 + i*10, col)); this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
     if (sqC) this.squadCard(g, W, sqB);
-    if (!this.catchUp){ this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); }
+    if (!this.catchUp){ this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); this.welcomeCard(g, W, H, cardB + 4); }
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.drawNote(g, W, Math.min(sqC ? sqC.y - 4 : 1e9, navY - 4 - fh - (this.threat() ? 18 : 0) - (R.request ? 18 : 0) - (gathering(G) ? 18 : 0), fc ? fc.y - 4 : fb ? fb.y - 4 : 1e9));      // (above a followed squad's card, and the FIND THE COMPANY button)
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);

@@ -143,8 +143,10 @@ export function stewardDay(g){ stewardDay0(g); subsDay(g);      // a path for a 
 function stewardDay0(g){
   const S = fixSteward(g); if (!S) return; const b = book(g), day = dayNo(g);
   // wages and upkeep come first; a hero left unpaid sulks, an unkept hall waits for better days
-  const unpaid = [];
-  for (const [n, h] of Object.entries(g.heroes)){ const w = owed(h); if (!w) continue; if (g.gold >= w){ spend(g, w, 'wages'); b.wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .1); } }
+  // iq-m5-132 (the soft-launch audit): a new guild starts with empty coffers, and its founders draw no wage until the
+  // first contract has paid (a fresh guild's first lines in the feed were two days of unpaid wages and sour moods)
+  const unpaid = [], founding = !(g.contracts > 0);
+  for (const [n, h] of Object.entries(g.heroes)){ if (founding) break; const w = owed(h); if (!w) continue; if (g.gold >= w){ spend(g, w, 'wages'); b.wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .1); } }
   if (unpaid.length) feed(g, `The coffers could not cover ${unpaid.length === 1 ? unpaid[0] + '\'s wage' : unpaid.length + ' heroes\' wages'} today.`, {bad: true});
   const up = Math.min(upkeepDue(g), Math.max(0, g.gold)); if (up > 0){ spend(g, up, 'upkeep'); b.upkeep += up; }
   // the household: its wages, the novice who asks to train, the Steward's hires by the Purse, the day's errands (sim/household.js)
