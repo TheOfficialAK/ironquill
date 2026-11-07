@@ -637,7 +637,7 @@ export class Hud {
       if (busy) T(g, 'BUILDING', bx + cw - 5, by + ch - 12, GOLD, 'right');
       this.hits.push({x: bx, y: by, w: cw, h: ch, fn: () => this.open({k: id === 'vault' ? 'vault' : 'room', id, prev: this.modal}), tip: 'room:' + id}); });
     ly += Math.ceil(ROOM_ORDER.length / cols)*(ch + 4) + 4;
-    this.tipHit(x + 8, ly - 2, w - 16, 12, 'materials'); ly = para(`Scrap ${G.materials.scrap}  ·  dust ${G.materials.dust}  ·  essence ${G.materials.essence}  ·  shards ${G.materials.ember}`, x + 10, ly, w - 20, FAINT) + 2;
+    if (ly < y + h - 14){ this.tipHit(x + 8, ly - 2, w - 16, 12, 'materials'); ly = para(`Scrap ${G.materials.scrap}  ·  dust ${G.materials.dust}  ·  essence ${G.materials.essence}  ·  shards ${G.materials.ember}`, x + 10, ly, w - 20, FAINT) + 2; }      // (on the smallest phones the materials line gives way to the rooms: they show on each room's sheet, iq-m5-144)
     const last = (G.notes || []).slice(-1)[0]; if (last && ly < y + h - 24) para(last.text, x + 10, ly, w - 20, DIM);
   }
   /* the week's books and the Steward's building (round 3, 28 Oct): income against wages, upkeep and repairs, what the

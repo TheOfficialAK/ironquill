@@ -22,13 +22,11 @@ export function queueRule(G){
   return mine ? 'Building is in your hands (the Charter): the Steward builds only what you queue, first to last, and nothing of its own.'
     : `The Steward builds your queue first, top to bottom, by the Purse (${G.charter.purse}) and never below the reserve; when it is empty, it picks by the Purse again.`; }
 
-/* the HALL tab's plate: a block of the given width */
+/* the HALL tab's plate, one line (the HALL tab's own line says what the first waits on): a block of the given width */
 export function queuePlate(h, g, x, w){
-  const G = h.guild, S = queueState(G), head = S[0], line = !S.length ? 'Empty. Open it to queue rooms in an order of your own.' : `${S.length} queued. First: ${head.name}. ${head.why}`, L = wrap(line, w - 20);
-  const bh = 14 + L.length*10 + 4;
-  return {h: bh + 4, draw: by => { nine(g, 'plate', x + 6, by, w - 12, bh, 4); h.tipT(g, 'YOUR BUILD QUEUE', x + 12, by + 4, GOLD, 'left', 'buildQueue'); T(g, 'OPEN', x + w - 12, by + 4, CREAM, 'right');
-    L.forEach((l, i) => T(g, l, x + 12, by + 15 + i*10, head ? (WAIT_COL[head.wait] || DIM) : FAINT));
-    h.hits.push({x: x + 6, y: by, w: w - 12, h: bh, fn: () => h.open({k: 'buildq', prev: h.modal})}); }}; }
+  const G = h.guild, S = queueState(G), right = `${S.length ? S.length + ' QUEUED' : 'EMPTY'}  ·  OPEN`;
+  return {h: 18, draw: by => { nine(g, 'plate', x + 6, by, w - 12, 15, 4); h.tipT(g, 'YOUR BUILD QUEUE', x + 12, by + 4, GOLD, 'left', 'buildQueue'); T(g, right, x + w - 12, by + 4, S.length ? CREAM : DIM, 'right');
+    h.hits.push({x: x + 6, y: by, w: w - 12, h: 15, fn: () => h.open({k: 'buildq', prev: h.modal})}); }}; }
 
 /* the queue's own sheet */
 export function buildQueueSheet(h, g, x, y, w, ht, closeBtn){
