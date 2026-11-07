@@ -159,16 +159,18 @@ export async function staff(o){
   // (as perform: the views' talk memory starts empty, so what an earlier check had the town say cannot change this one; iq-m5-122)
   { const V = await imp('src/sim/voices.js'); if (V.VIEW_MEM && V.newTalkMem) Object.assign(V.VIEW_MEM, V.newTalkMem()); }
   try { for (const id of ['town', 'highmoor']){ const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0;
+      // (gone home counts as gone even where home is the house beside the shop: iq-m5-132, Highmoor's market folk live by it)
+      const atHome = w => !!(w.home && w.x >= w.home.x - .2 && w.x <= w.home.x + w.home.w + .2 && w.y >= w.home.y - .2 && w.y <= w.home.y + w.home.h + .2 && !w.path?.length);
       const c = await town(id, 11, g), near = (B, w) => w.x >= B.x - 2 && w.x <= B.x + B.w + 2 && w.y >= B.y - 2 && w.y <= B.y + B.h + 2, staff = [...c.walkers.values()].filter(w => w.person && w.work && PF.hoursOf(w.work) && !w.pub);
       let n = 0, inn = 0; for (let i = 0; i < 90*15; i++){ c.tick(g, 1/15); if (i < 45*15 || i % 15) continue; for (const w of staff){ if (!PF.isOpen(w.work, c.hour)) continue; n++; if (near(w.work, w) && !(w.path && w.path.length > 6)) inn++; } }
       const A = inn/(n || 1); if (A < STAFF_IN) out.push(F('error', 'town life', `${id === 'town' ? 'Greywater' : 'Highmoor'} at eleven: the staff of open buildings were at their work ${Math.round(A*100)}% of the time (at least ${Math.round(STAFF_IN*100)}%).`, at));
       // closing time as it comes (the clock running from half past five): by half past seven those whose building shut by
       // seven have closed up and gone
       g.clock = 1800*4 + 17.5*75; let m2 = 0, gone2 = 0;
-      for (let i = 0; i < 150*15; i++){ g.clock += 1/15; c.tick(g, 1/15); if (i < 125*15 || i % 15) continue; for (const w of staff){ const H = PF.hoursOf(w.work); if (!H || H[1] > 19 || PF.isOpen(w.work, c.hour)) continue; m2++; if (!near(w.work, w) || w.away) gone2++; } }
+      for (let i = 0; i < 150*15; i++){ g.clock += 1/15; c.tick(g, 1/15); if (i < 125*15 || i % 15) continue; for (const w of staff){ const H = PF.hoursOf(w.work); if (!H || H[1] > 19 || PF.isOpen(w.work, c.hour)) continue; m2++; if (!near(w.work, w) || w.away || atHome(w)) gone2++; } }
       const G2 = gone2/(m2 || 1); if (G2 < STAFF_OUT) out.push(F('error', 'town life', `${id === 'town' ? 'Greywater' : 'Highmoor'} at closing time: the staff of buildings shut by seven had closed up and gone by half past ${Math.round(G2*100)}% of the time (at least ${Math.round(STAFF_OUT*100)}%).`, at));
       g.clock = 1800*5 + 2*75; let m = 0, gone = 0, lit = 0, dark = 0;
-      for (let i = 0; i < 150*15; i++){ c.tick(g, 1/15); if (i < 120*15 || i % 15) continue; for (const w of staff){ if (PF.isOpen(w.work, c.hour)) continue; m++; if (!near(w.work, w) || w.away) gone++; } }
+      for (let i = 0; i < 150*15; i++){ c.tick(g, 1/15); if (i < 120*15 || i % 15) continue; for (const w of staff){ if (PF.isOpen(w.work, c.hour)) continue; m++; if (!near(w.work, w) || w.away || atHome(w)) gone++; } }
       for (const B of c.closed){ if (!B.shut) continue; dark++; if ((B._lights || []).some(p => !p.off) || (B._olights || []).some(q => !q.off)) lit++; }
       const G = gone/(m || 1); if (G < STAFF_OUT) out.push(F('error', 'town life', `${id === 'town' ? 'Greywater' : 'Highmoor'} at two in the night: the staff of shut buildings had gone home ${Math.round(G*100)}% of the time (at least ${Math.round(STAFF_OUT*100)}%).`, at));
       if (lit) out.push(F('error', 'town life', `${lit} shut buildings in ${id} still had a light on at two in the night.`, at));

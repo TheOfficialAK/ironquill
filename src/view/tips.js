@@ -110,7 +110,7 @@ export const TIPS = {
   edicts: {title: 'Edicts', what: 'Up to three standing orders for every fight, like Guard the cleric.', forWhat: 'The Steward weighs them in every fight. Some clash: giving one drops the other.'},
   buildHire: {title: 'Building and hiring', what: 'Who starts building work and hires recruits: the Steward, or only you.', forWhat: 'With the Steward, rooms rise and beds fill by the Purse, always keeping a week of wages and upkeep in hand.'},
   steward: {title: 'The Steward', what: 'The guild\'s keeper, who runs things while you are not deciding.', forWhat: 'Picks contracts, builds, hires, shops, pays wages and answers requests by the Charter. You can always take a decision back.'},
-  wages: {title: 'Wages', what: 'Each hero\'s daily pay, more for higher levels; guards earn a guard\'s wage.', forWhat: 'A daily cost on the books. Unpaid wages sour moods.'},
+  wages: {title: 'Wages', what: 'Each hero\'s daily pay, more for higher levels; guards earn a guard\'s wage.', forWhat: 'A daily cost on the books, from the day the first contract pays. Unpaid wages sour moods.'},
   upkeep: {title: 'Upkeep', what: 'The hall\'s daily keep: fires, food, repairs to the roofs and walls.', forWhat: 'Grows as more rooms are raised. Shown on the Guild screen and in the ledger.'},
   repairs: {title: 'Repairs', what: 'Mending the Company\'s gear after a contract.', forWhat: 'Paid from the coffers when the Company comes back. Shown in the ledger.'},
   reserve: {title: 'The reserve', what: 'A week of wages and upkeep the Steward always keeps in hand.', forWhat: 'The Steward never spends below it, so the guild can always pay its people.'},

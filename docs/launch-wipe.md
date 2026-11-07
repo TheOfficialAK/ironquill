@@ -32,7 +32,7 @@ the confirmation.
 
 ## Step by step, for the user to confirm
 
-1. Make sure the release with this (iq-m5-131 or later) is deployed: `firebase deploy --only hosting,firestore:rules`.
+1. Make sure the release with this (iq-m5-134 or later: it also fixes the cloud save) is deployed: `firebase deploy --only hosting` (the rules are unchanged; `--only hosting,firestore:rules` does no harm). Check the save light is green after a minute of play: the old guild must have reached the cloud before it can be kept aside there.
 2. On the iPhone, close the home-screen app fully (swipe it away), so it does not hold the guild while the wipe runs.
 3. In Safari (not the home-screen app), open
    `https://ironquill-eaa9f.web.app/?newguild=launch`

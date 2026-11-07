@@ -24,6 +24,10 @@ const DEVICE = (() => { try { let d = localStorage.getItem('ironquill.device'); 
 const DIAG = 'ironquill.cloud.last';
 function note(kind, msg){ try { localStorage.setItem(DIAG, JSON.stringify({kind, msg: String(msg).slice(0, 300), at: Date.now()})); } catch (e) {} }
 
+/* a local save that has never been synced and is still a new guild's first day or two (no contract settled); never a
+   guild started over on purpose for the launch (g.wipe, iq-m5-131's ?newguild=), which must win over the older one */
+const freshLocal = L => !(L.baseV > 0) && (!L.guild || (!L.guild.wipe && !(L.guild.contracts > 0) && (L.guild.clock || 0) < 3600));
+
 export class Cloud {
   /* hooks: getLocal() -> save, adopt(save), setBase(v, seed), pause(bool) */
   constructor(hooks){
@@ -133,8 +137,11 @@ export class Cloud {
     // the guild was started over for the launch on another device: that one is the guild now; this device's is kept
     const rw = R.guild && R.guild.wipe, lw = L && L.guild && L.guild.wipe;
     if (rw && rw !== lw){ if (L) this.keepAside('run_backup', L, 'device'); this.h.adopt(R); this.h.setBase(R.v, R.seed); this.confirm(); return; }
-    if (!L){ this.h.adopt(R); this.h.setBase(R.v, R.seed); this.confirm(); return; }
-    if (R.seed === L.seed){                                          // same contract: progress only grows, take the furthest
+    // a device that has never synced and holds only a new guild (a second device, a cleared browser) takes the cloud's
+    // guild: a fresh device never overwrites a good save (iq-m5-132: with no contract under way on
+    // either side, both seeds were null, "the same contract", and the fresh guild was pushed over the real one)
+    if (!L || freshLocal(L)){ this.h.adopt(R); this.h.setBase(R.v, R.seed); this.confirm(); return; }
+    if (R.seed != null && R.seed === L.seed){                        // same contract: progress only grows, take the furthest
       if (R.ticks > L.ticks) this.h.adopt(R);
       this.h.setBase(R.v, R.seed); this.confirm(); return; }
     if ((L.baseV || 0) === R.v){ this.confirm(); return; }           // cloud unchanged since we last synced: ours is newer

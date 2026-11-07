@@ -2214,7 +2214,21 @@ The user, 4 Nov, on the two choices iq-m5-127 left open: "1. Yes 2. Yes".
 - **Proof**: main at iq-m5-127, the tool run 12 times: 3 failed on a hero (Wren, Miller's Barrow in play; Wren, the crypt in play; Brynja, the camp) and 1 died at the start. This build, the policing's own check (`frames()` of `tools/police/unitlight.mjs`) 10 times in a row on a busy machine: 10 passed, 46 to 48 people measured across 12 lit frames each, 23 to 25 of them cut by an edge when lit the old way. The same build with the people lit the old way (`UNITLIGHT.on` false, the light as before iq-m5-113): the check fails with 27 errors (every staged dungeon frame, along the walls and in the doorways, by 13% to 47% of a body's pixels at a hard edge; the town and camp at night), so it still guards what it was made for.
 - **Checks**: police static, data and sim 0 errors (4 warnings, the language audit's and the giant bosses, as on main); determinism 19 "same"; continuity 20 30 "no breaks"; the UI audit "no overlaps or clipped text"; the engine pass below.
 
-## iq-m5-131: saves that survive every update, and the launch wipe (4 Nov, branch `work-save131`, from main at iq-m5-128, merged with main at iq-m5-129)
+## iq-m5-132: soft-launch readiness, the first half (4 Nov, branch `work-ready132`, from main at iq-m5-128, merged with main at iq-m5-129 and 860efec)
+The user wants to wipe the save and play the first half for real (ranks F to C, Grades I to IV, the first acts, the towns, the hall from its ruin, the Company of four, an hour a day plus time away): every gap a new player would meet cleared first. The full checklist with the evidence is `docs/readiness-early.md`; the phone shots of the first-time flow are in the session's scratchpad (`ready132/final/`).
+- **Audited**: a new guild headless (`tools/balance.mjs 6 60`, `tools/roadlog.mjs 700 50 4100`, `tools/questlogtest.mjs 4 60`, `MON=1 SITES=all tools/gradetest.mjs 48 1,2,3,4`) and through the real UI on the iPhone 17 Pro and SE shapes (`tools/firstrun132.cjs`, new: a fresh browser, BEGIN by a real tap, the first minutes, every tab, the first contract, the first town, eight hours away; no console errors), the sign-in gate, the offline shell, the rules ledger and the policing's warnings.
+- **A fresh device never pushes a new guild over the real one** (`cloud.js settle`, `freshLocal`): with no contract under way on either side both saves had a null seed, `settle` read that as "the same contract" and kept the furthest by ticks (0 against 0), so a device that had never synced pushed its brand-new guild over the cloud's (a second device, a cleared browser). Now a device that has never synced and holds only a new guild (no contract settled, under two days, never a guild started over on purpose, `g.wipe`) takes the cloud's guild; the same contract needs a real seed; a device out of step asks with the existing conflict card. `node tools/cloudfresh132.mjs` (a stub Firestore: five cases).
+- **The cloud's retry timer** (`cloud.js flush`): stored in `this.retry`, the TRY AGAIN method's own name; now `retryT` (the same line iq-m5-131 has, so the two merge clean).
+- **The launch wipe**: the rule had no mechanism on main; an automatic epoch wipe was built here first, then taken out when iq-m5-131 (`work-save131`, the launch wipe as an explicit confirmed step, `?newguild=<id>`) was seen to own it, so the two never overlap.
+- **A new guild's welcome** (`hud.js welcomeCard`, on the realm map and in the hall): the first screen was the map with the Company already on the road and nothing saying what the game is or what is the player's to do. WELCOME TO THE GUILD, once until GOT IT (`g.realm.welcomed`, read by the view only), never on a guild past two contracts, never over another card, the arrival's WATCH banner or time away; HOW IT PLAYS opens the handbook's first page. The UI audit has `welcome`, `welcome-hall` and `welcome-done` and keeps the card away elsewhere.
+- **No wages before the first contract pays** (`steward.js stewardDay0`): a new guild's first two feed lines were unpaid wages, and each founder's mood fell, before any contract could pay; the wages tip and the handbook's money page say so.
+- **A tab puts the result card away** (`hud.js drawNav`): HEROES, the Guild screen or STASH tapped while a contract's result card was up opened nothing visible until CONTINUE.
+- **Staff down tools at closing** (the coordinator's note: the live check "town life: staff keep their hours" flipped at 83 to 84% against 85%): two causes, both fixed, the threshold kept. A real linger: a shopkeeper at a task of their trade when the shop shut worked on until the task's time ran out (up to half an hour of the clock) before closing up (`perform.js shutNow`, read in `citymap.js` tick: the task ends on the hour). And the check counted a trader at home in the house beside the market as still at work (`townlife.mjs atHome`). Greywater 90.7% to 100% and Highmoor 82.5% to 93.1% from the code alone, 99.4% with home read as home; the check now reads 100% and 98%.
+- **Small**: the rules ledger's stale gap (towns keeping summer, built in iq-m5-116 and held by its seasons check) taken out; `tools/roadlog.mjs` read the Map Room's tier under the wrong key; `main.js __iq.townReady(id)` for the tools.
+- **Measured** (see the report): rank E by day 20 (six guilds) to 50 (seed 4100), D by about 150, C by about 400 (about 8 real days of casual play); at-level wins over 48 runs on every site: Grade I 90%, II 88%, III 79%, IV 90%; four guilds, 60 days: 31 quests done, 24 lapsed, every tracked one worked within 6 days; the start page's first paint 1.2 to 2.1 s and BEGIN 3 to 5 s (headless, a busy machine); a town's first open 19 s (Greywater) and 27 s (Highmoor) on this busy machine, mostly painting behind the cover.
+- **For the user**: the deploy and iq-m5-131's wipe (every device's app closed first, the phone first); the OAuth client's auth handler and origin for the live site; a proposal to build the Company's current or next town in the background so its first open is quick; the six "grand floors as built" errors (Grades V to VIII, iq-m5-126) to clear before any release; keep the town quests' soft limits.
+
+## iq-m5-134 (built as iq-m5-131): saves that survive every update, the cloud save fixed, and the launch wipe (4 to 7 Nov, branch `work-save131`, from main at iq-m5-128, merged with main at iq-m5-132)
 
 The user soft-launches now: the test save is wiped, the guild starts from zero and is played for real while builds keep
 shipping. So before the wipe there is proof that every future build loads and plays on any save an earlier build wrote.
@@ -2243,6 +2257,25 @@ loaded hero art could, and that failure is caught).
 - A failed cloud write set `this.retry` to a timer, replacing the error card's RETRY method (renamed `retryT`).
 - A guild adopted from the cloud skipped any migration; it goes through `adoptGuild` now.
 
+**The live cloud failure (7 Nov: the user's save light red, "The cloud did not take the last save").** Reproduced in
+the Firestore emulator under `firestore.rules`: every save the game sent was refused, `invalid-argument: Nested arrays
+are not supported`: the guild went up as a nested map, and it holds arrays inside arrays (the Company's road,
+`realm.trip.path`, a list of [x, y] points; in every save in the corpus, fresh ones included). Past about day 120 it would
+also pass Firestore's 40,000 index entries a document (each field of a map is indexed: about 43,000 at day 120). Fixed in
+`src/net/cloudform.js`: the save's body (the guild, the contract's options and start, what the guild knows) travels as
+one string, gzipped (CompressionStream) in base64 (a day-120 save about 87 KB; the end game's about 2 MB guild some
+400 KB), beside the few plain fields the sync decides by; a body over 600,000 characters is cut into part documents
+(`lanes/run_p1`, ...) written in one atomic batch with the head, each carrying the head's version so a half-written save
+is never adopted. Reading takes both forms, so an old nested-map save (if any reached the cloud) is still read. The
+backup lanes (`run_backup`, `run_prelaunch`) use the same form. A read the game cannot unpack never counts as an empty
+cloud (it reads again in three seconds). **No Firestore rules deploy is needed**: every document stays under the rules'
+40 fields and 1 MiB (the hosting deploy carries the fix). A guest or other account is refused by the rules
+(`permission-denied`), which the save light now says in plain words: tapping it reads "The cloud said: <plain words>
+(<code>, <time>)", from the last error kept in `cloud.lastErr` (and in local storage, so it survives a reload). Checked:
+all 35 corpus saves written and read back the same through the emulator under the rules, a save cut into two parts
+too; `tools/savecompat.mjs` and the policing's data layer fail any save whose cloud documents break Firestore's limits
+(arrays in arrays, depth, index entries, size, field count) or do not read back the same.
+
 **Save versions and the backup.** Saves carry `g.saveVer` (1 from this build) and `g.build` (the build that last loaded
 them); `MIGRATIONS` brings an older one up a step at a time before `fixGuild` (an added field needs none). Before a build
 changes a save from another build, or migrates or mends one, the save as it was goes into the backup slot (IndexedDB,
@@ -2263,8 +2296,7 @@ Negative tests (a cut-short save, NaN, a broken trip, contract options the build
 device and in the cloud's `run_prelaunch`; other devices give way to the new guild). Not run.
 
 **Found, not fixed (for the user):** a guild's save grows about 40 KB a hundred game days (rivals, the life engine,
-trophies, couriers): about 0.8 MB at day 1,500 (rank B), so Firestore's 1 MiB document cap is reached near game day
-2,000 (some 40 casual real days), and the end game's ~4,500 days would be about 2 MB, near local storage's 5 MB with the
-guild kept twice. The cloud notes a save over 900 KB; a write it refuses shows the red RETRYING light, and the local save
-goes on. Proposed next: compress the cloud payload (brotli takes a day-120 save from 300 KB to 55 KB) or split it into
-lanes, and keep only one copy of the guild locally.
+trophies, couriers): about 0.8 MB at day 1,500 (rank B) and about 2 MB by the end game's ~4,500 days. The cloud now takes
+that (compressed, in parts); local storage keeps the guild twice (the guild and the contract snapshot's copy), about
+4 MB at the end game, near a phone's 5 MB. Proposed next: keep one copy locally, and trim what grows without end
+(the couriers' and rivals' records).
