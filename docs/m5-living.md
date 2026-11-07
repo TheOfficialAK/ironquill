@@ -2564,11 +2564,11 @@ a planted foot's drift on the screen over its step):
 - Dungeons: the walk went by the sim's `anim.walk` (a cycle every 1.14 tiles) with the feet a pixel either side of the
   hips. Heroes exploring move 1.29 sim tiles a second at the median (1.9 a real second at the game's pace 1.5; 0.7 to
   2.8 between the 10th and 90th centiles), 1.9 in a fight (2.8 real), foes 1.5 (2.2 real): a step carried the body 13
-  to 18 px across the screen while the foot moved 2: the foot slid 16 px a step at the median (95th 22) exploring, 10
-  (21) in a fight, foes 7 (19).
+  to 18 px across the screen while the foot moved 2: the foot slid 17.5 px a step at the median (95th 22) exploring, 12
+  (20) in a fight, foes 7.6 (20), beasts 6 (18).
 - Towns, the Guild Quarter, the forward camp and a town's happenings: `anim.walk += dt`, a cycle every 1.14 s whatever
   the pace: townsfolk at 1.4 tiles a second (2.2 m/s for a person of 25 px, a tile about 1.6 m across the screen) slid
-  24 px a step (95th 31), the Quarter's people 28 (35), the animals 14 to 20.
+  15.5 px a step (95th 30), the Quarter's people 28 (35), the animals 14 to 20 (33 to 47).
 - Road scenes and raids as the dungeons: 14 to 18 px a step.
 - The realm map: every walker, rider and mule on seven frames a second whatever its pace (a traveller covers under two
   map pixels a second): their feet ran on the spot, 3 to 4.5 px of drift for every map pixel covered.
@@ -2597,10 +2597,12 @@ a planted foot's drift on the screen over its step):
   frames go by the map pixels it covers (a person's cycle 8 px, a horse's or mule's 4, a wagon's 10), from an odometer
   of its own with the camera taken out (a pan never walks anyone).
 
-**After**: a planted foot drifts 0 px a step on every surface and kind (95th and worst 0); the feet at most 6 to 8 px
-from the hips (99th); the realm map's 0.24 to 0.31 px for every pixel covered (four frames cannot do better). Cost: a
-striding figure about 10 microseconds more than before on this machine (one more drawImage; the rig's 2 ms paint
-budget unchanged), the first sight of a new pair of steps a pair of small drawImages.
+**After**: a planted foot drifts 0 px a step on every surface and kind (95th and worst 0, over 18,000 steps); the feet at
+most 4.7 to 6.3 px from the hips (99th); the realm map's 0.24 to 0.31 px for every pixel covered (four frames cannot do better). Cost: a
+striding figure about 10 microseconds more than before (one more drawImage; the rig's 2 ms paint budget unchanged, a
+new pair of legs painted within it); the world's draw time in one session with the stride and the old walk switched
+every two seconds (`tools/strideab154.cjs`): Highmoor's market 31 ms against 35.5 at the median, a fight 8.0 against
+10.8 (the machine heavily loaded: the same within its noise).
 
 **Checks**: `tools/police/stride154.mjs` (live layer "feet never slide": dungeons, a road scene, a raid, Greywater and
 Highmoor, the Guild Quarter; the realm map's walkers and riders; the cadences; fails a planted foot's drift past 1.5 px a
