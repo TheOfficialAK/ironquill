@@ -186,7 +186,7 @@ function tidyNeighbours(api, R){ const PL = api.PL, list = neighbourYard({objs: 
     let ok = false; for (const [x, y] of cand){ if (PL.put(type, x, y, v, obj ? {} : undefined)){ ok = true; break; } }
     if (ok) moved++; else cleared++; }
   return {moved, cleared}; }
-function applyWork(api, w, K, R, keepOut){ const {at, tiles} = api, m = K.use ? 0 : 1; if (api.deck) api.deck(R);
+function applyWork(api, w, K, R, keepOut){ const {at, tiles} = api, m = K.use ? 0 : 1; if (api.deck) api.deck(R, m);      // (a building on a deck of its own size, never a one-cell slot of boards beside it; a work out of doors with room round it for its builders)
   if (K.use) razeHomes(api, R);
   if (!keepOut){ keepOut = new Set(); for (const o of api.objs) if (!clearable(o.type)) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) keepOut.add(at(x, y)); for (const p of api.props) if (!clearable(p.type)) keepOut.add(at(Math.floor(p.x), Math.floor(p.y))); }
   // clear the plot of what stood there (a yard's things, a hedge, a tree)
