@@ -7,6 +7,7 @@ import { loadout, skillOf, rankMul } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { generateFloor, T, GRAND } from './dungeon.js';
 import { findPath, passable, los, barred } from './path.js';
+import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
 import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR } from './classes.js';
@@ -176,7 +177,7 @@ export function newRun(opts){
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
     heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3},
-    gold: 0, slain: 0, items: [], upgrades: 0, state: 'run', busy: null, lastCamp: -999, fade: 0, nextId: 1, keyHeld: false, gateOpen: false,
+    gold: 0, slain: 0, items: [], haul: [], upgrades: 0, state: 'run', busy: null, lastCamp: -999, fade: 0, nextId: 1, keyHeld: false, gateOpen: false,
     stance: opts.stance || 'Steady', deathmark: false, result: null,
     heard: new Set(opts.heard || []), talk: {cur: null, next: 6, themes: new Set(), solo: new Set()}, ctx: [],
     know: Object.assign({}, opts.know || {}), met: new Set(), zones: [], nextZone: 1,
@@ -271,6 +272,7 @@ function refresh(run, h){
   for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }      // scars from a Deathmark fall (one tended at a temple keeps only its upside: the Treasury's scar care, sim/town.js)
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;      // drilled at the towns' training yards (sim/people.js DRILL)
   for (const q of h.skills || []) if (q.kind === 'passive'){ st[q.k] = (st[q.k] || 0) + q.power*q.rm; if (q.also) st[q.also] = (st[q.also] || 0) + q.power*q.rm; }      // passive skills
+  h.bt = gearTraits(h.gear); addTraitStats(st, h.bt);      // the bases' pace and traits (iq-m5-151, sim/bases.js)
   h.lvF = levelFactor(h.lv || run.level, run.level);
   h.mult = m; h.maxHp = Math.round(CLASSES[h.cls].hp * (.55 + .45*m) * (1 + st.hp) * (hasTrait(h, 'strong') ? 1.05 : 1) * h.lvF); h.hp = Math.round(h.maxHp * frac); h.power = Math.round(gearScore(h));
 }
@@ -281,10 +283,37 @@ export function heroSheetStats(h){
   const lv = h.lv || 1, c = CLASSES[h.cls], m = gearScore(h) / (powerAt(lv)*.82), ns = numScale(lv), {st} = gearStats(h);
   for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }
   const hp = c.hp * (.55 + .45*m) * (1 + (st.hp || 0)) * ((h.traits || []).includes('strong') ? 1.05 : 1);
-  const dmg = (c.dmg[0] + c.dmg[1])/2 * m * (1 + (st.dmg || 0));
+  const dmg = (c.dmg[0] + c.dmg[1])/2 * m * paceOf(h.gear) * (1 + (st.dmg || 0));      // (a blow by its base's pace, iq-m5-151)
   const out = {hp: Math.round(hp*ns), dmg: Math.round(dmg*ns), armour: Math.round(100*Math.min(.6, c.armour + (st.armour || 0)))};
   if (c.heal) out.heal = Math.round((c.heal[0] + c.heal[1])/2 * (.55 + .45*m) * (1 + (st.heal || 0)) * ns);
   return out;
+}
+/* the item card's three numbers (iq-m5-151, the equipment spec's 1A): what a hero in this gear does in a fight at their
+   own level, by the same formulas as refresh, the swing, hurt and the heal (reads only; no dice). dps: damage a second
+   on one lesser foe with no armour (their blows, and what their blades leave: a rogue's poison, a curved dagger's bleed,
+   a warlock's curse and fiend; no skills, no opening blow, no rage); tough: how much it takes to bring them down
+   (health against armour, blocks, a rogue's slips and plate); hps: healing a second while they heal (healers). In the
+   fight's own units (tools/police/gearG1.mjs measures dps against a real fight); times ns for the numbers shown. */
+export function heroFight(h, gear){
+  const G = gear || h.gear || {}, H = {cls: h.cls, gear: G}, lv = h.lv || 1, c = CLASSES[h.cls], m = gearScore(H) / (powerAt(lv)*.82), {st, uq} = gearStats(H);
+  for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }
+  for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }
+  if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;
+  const bt = gearTraits(G); addTraitStats(st, bt); const pc = bt.pace || 1, u = k => uq.has(k);
+  const caster = isCaster(h.cls) && !!c.proj, cc = Math.min(1, .18 + (st.crit || 0) + (bt.keen || 0) + (bt.arming || 0) + (u('unwritten') && caster ? .15 : 0));
+  const cm = (u('gauntlets') ? 2.4 : 1.9) + (st.critDmg || 0), hitK = (1 + cc*(cm - 1)) * (1 + (st.dmg || 0) + (st.adds || 0));
+  const song = h.cls === 'bard' ? CLASS_TUNE.bard.v/3 : 0, base = (c.dmg[0] + c.dmg[1])/2 * m;
+  const period = c.rate * pc / (1 + (st.aspd || 0) + (u('endless') ? .15 : 0) + song), blow = base * pc;
+  let dps = blow/period * (!c.proj && u('ravenbite') ? 4/3 : 1) * (1 + song);
+  if (bt.bleed) dps += blow*bt.bleed/period;
+  if (h.cls === 'rogue') dps += 2*base*CLASS_TUNE.rogue.poison/4;
+  if (h.cls === 'warlock'){ const W = CLASS_TUNE.warlock; dps += base*W.curse/4 * 4/(4 + period/2) + base*W.fiend.k/W.fiend.every; }
+  dps *= hitK;
+  const arm = Math.min(.6, c.armour + (st.armour || 0)), blk = u('orra') ? .2 + .8*Math.min(1, st.block || 0)*.6 : Math.min(1, st.block || 0)*.6;
+  const hp = c.hp * (.55 + .45*m) * (1 + (st.hp || 0)) * (hasTrait(h, 'strong') ? 1.05 : 1);
+  const tough = hp / (1 - arm) / (1 - blk*.5) / (1 - (c.dodge || 0)) / (1 - (bt.plate || 0)*.5);      // (blocks and plate count against blows, about half of what lands)
+  const hps = c.heal ? (c.heal[0] + c.heal[1])/2 * (.55 + .45*m) * (1 + (st.heal || 0) + (hasTrait(h, 'pious') ? .05 : 0)) / c.healRate : 0;
+  return {dps, tough, hps, blow, period, pace: pc, cc, ns: numScale(lv)};
 }
 /* what a hero's gear is worth in a fight, as two numbers a boss can match: how hard they hit and how much they can take.
    1.0 is a hero in plain gear at the contract's grade. */
@@ -862,6 +891,7 @@ function moveToward(run, e, tx, ty, speed, opts){
   const d = run.d;
   if (e.rooted) return false;                                  // holding just outside a marked area
   if (e.chill > 0 && e.team === 0) speed *= .7;                 // frost slows
+  if (e.hookT > run.t && e.team === 1) speed *= BT.hookK;         // hooked by a bearded axe (iq-m5-151)
   speed *= WX(run).move;                                          // frost underfoot
   if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= run.wx.wade; }      // wading through a flooded room
   const need = !(opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty)) && (!e.path || e.pathT <= 0) || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
@@ -1067,6 +1097,7 @@ function obtain(run, finder, it){
   if (mine && (mine.up >= pick.up*.6 || run.r() < .3)) pick = mine;
   const h = pick.h, old = h.gear[pick.sl];
   h.gear[pick.sl] = it; if (old) run.items.push(old); refresh(run, h); run.upgrades++;
+  (run.haul || (run.haul = [])).push({it, who: h.name, slot: pick.sl, old: old || null});      // THE HAUL's record (sim/haul.js, iq-m5-151): no dice, nothing read back by the fight
   run.events.push({type: 'equip', id: h.id, n: pick.up, ic: it.ic, rar: it.rar, drop: it, from: finder.id});
   note(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]}); moodEvent(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', h);
   if (h !== finder) bondEvent(run, finder, h, .012);
@@ -1140,17 +1171,20 @@ function hurt(run, src, tgt, amount, kind){
   let blocked = false, crit = false;
   if (raw && tgt.team === 0 && kind === 'rot' && has(tgt, 'mantle')) dmg = Math.round(dmg*.5);
   if (!raw){
-    if (k.block && run.r() < k.block){ dmg = Math.round(dmg*.3); blocked = true; }
+    if (k.block && run.r() < k.block*(hero && hero.bt && hero.bt.flail ? 1 - hero.bt.flail : 1)){ dmg = Math.round(dmg*.3); blocked = true; }      // (a flail comes round the shield, iq-m5-151)
+    if (hero && hero.bt && hero.bt.hunt && tgt.k && tgt.k.fam === 'beast') dmg = Math.round(dmg*(1 + hero.bt.hunt));      // a hunting bow on a grave beast
+    if (tgt.team === 0 && tgt.bt){ if (tgt.bt.plate && kind === 'melee') dmg = Math.round(dmg*(1 - tgt.bt.plate)); if (tgt.bt.kite_sh && kind === 'shot') dmg = Math.round(dmg*(1 - tgt.bt.kite_sh)); }      // plate against blows, a kite shield against arrows
     // a hero's shield: a share of melee blows turned aside, and the Wall of Saint Orra turns one in five completely
     if (tgt.team === 0 && kind === 'melee' && src){ if (has(tgt, 'orra') && run.r() < .2){ dmg = 0; blocked = true; } else if (stat(tgt, 'block') && run.r() < stat(tgt, 'block')){ dmg = Math.round(dmg*.4); blocked = true; }
+      if (blocked && tgt.bt && tgt.bt.counter && src.alive && src.team === 1 && !run.countering){ run.countering = true; tgt.anim.atk = .3; hurt(run, tgt, src, (CLASSES[tgt.cls].dmg[0] + CLASSES[tgt.cls].dmg[1])/2*(tgt.mult || 1)*tgt.bt.counter, 'melee'); run.countering = false; }      // a buckler strikes back (iq-m5-151)
       if (stat(tgt, 'thorns') && dmg > 0) src.thornsDue = (src.thornsDue || 0) + dmg*stat(tgt, 'thorns'); }
     if (hero){
-      const cc = (.18 + stat(hero, 'crit'))*(has(hero, 'nightfang') && tgt.target && tgt.target !== hero ? 1.5 : 1) + (has(hero, 'unwritten') && (kind === 'shot' || kind === 'fire') && isCaster(hero) ? .15 : 0);
+      const cc = (.18 + stat(hero, 'crit') + ((hero.bt || {}).keen || 0) + ((hero.bt || {}).arming || 0))*(has(hero, 'nightfang') && tgt.target && tgt.target !== hero ? 1.5 : 1) + (has(hero, 'unwritten') && (kind === 'shot' || kind === 'fire') && isCaster(hero) ? .15 : 0);
       crit = run.r() < cc; if (tgt.vuln && tgt.vuln.crit && tgt.vuln.until > run.t) crit = true; if (crit) dmg = Math.round(dmg*((has(hero, 'gauntlets') ? 2.4 : 1.9) + stat(hero, 'critDmg')));
       const big = tgt.kit || tgt.boss;
-      dmg = Math.round(dmg*(1 + stat(hero, 'dmg') + (big ? stat(hero, 'boss') + (has(hero, 'kingsbane') ? .3 : 0) + (hasTrait(hero, 'glory') ? .05 : 0) : stat(hero, 'adds')) + (tgt.stagger > 0 ? stat(hero, 'stagger') : 0) + ((hero.mood || 0) > .55 ? .03 : 0)));
+      dmg = Math.round(dmg*(1 + stat(hero, 'dmg') + (big ? stat(hero, 'boss') + (has(hero, 'kingsbane') ? .3 : 0) + (hasTrait(hero, 'glory') ? .05 : 0) : stat(hero, 'adds')) + (tgt.stagger > 0 || tgt.reelT > run.t ? stat(hero, 'stagger') : 0) + ((hero.mood || 0) > .55 ? .03 : 0)));
     }
-    if (tgt.stagger > 0) dmg = Math.round(dmg*1.6);
+    if (tgt.stagger > 0 || tgt.reelT > run.t) dmg = Math.round(dmg*1.6);      // (a lesser foe reeling from a mace, iq-m5-151)
     if (tgt.kit === 'gravecaller' && run.foes.filter(q => q.alive && q.summoned === tgt.id).length >= 2) dmg = Math.round(dmg*.5);   // its servants soak the blows
     if (tgt.mode === 'bulwark' && src && src.team === 0){ dmg = Math.round(dmg*.5); if (!(src.bulT > run.t)){ src.bulT = run.t + .4; hurt(run, null, src, src.maxHp*.06, 'thorns'); } teach(run, src, 'bulwark', .5); }      // (it bites once a blow: a sweep through a crowd or a leap's shockwave counts once, iq-m5-066)
   }
@@ -1228,8 +1262,8 @@ function dropAt(run, it, x, y){
   let lx = x, ly = y; if (!passable(run.d, Math.floor(lx), Math.floor(ly), run.gateOpen) || solidAt(run, lx, ly)){ for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]) if (passable(run.d, Math.floor(lx) + dx, Math.floor(ly) + dy, run.gateOpen) && !solidAt(run, lx + dx, ly + dy)){ lx = Math.floor(lx) + dx + .5; ly = Math.floor(ly) + dy + .5; break; } }
   run.drops.push(Object.assign(it, {x: lx, y: ly, taken: false}));
 }
-function shoot(run, src, tgt, kind, dmg, aoe){
-  run.shots.push({x: src.x, y: src.y, z: .8, tx: tgt.x, ty: tgt.y, target: tgt.id, kind, dmg, aoe, team: src.team, src: src.id, speed: kind === 'fireball' ? 7 : 11, life: 2});
+function shoot(run, src, tgt, kind, dmg, aoe, pace){
+  run.shots.push({x: src.x, y: src.y, z: .8, tx: tgt.x, ty: tgt.y, target: tgt.id, kind, dmg, aoe, pace: pace || 1, team: src.team, src: src.id, speed: kind === 'fireball' ? 7 : 11, life: 2});
 }
 
 /* ------------------------------------------------------------------ the new callings' own moves (iq-m5-066) */
@@ -1380,8 +1414,10 @@ function heroAct(run, h, foesNear){
   const branded = !BACKLINE.has(c.role) && run.zones.some(z => z.follow === h.id && noticed(run, h, z, 'brand'));      // a melee hero who knows a mark is on them steps away from friends (iq-m5-066: two in the front got caught together)
   const moved = (BACKLINE.has(c.role) || branded) && !cage ? backline(run, h, c, tgt, foesNear) : false;
   if (!moved && sideStep(run, h, c, tgt)) return true;      // the berserker fights a great foe from its flank, out of what it swings at the front (iq-m5-066)
-  if (!moved && (dd > c.range - .1 || !sees)){ moveToward(run, h, tgt.x, tgt.y, c.speed, {near: c.range*.8}); return true; }
-  if (dd > c.range - .1 || !sees) return true;
+  const B = h.bt || {}, rg = c.range + (B.reach || 0) + (B.far || 0);      // a longsword's reach, a longbow's draw (iq-m5-151)
+  if (!moved && B.throw && sees && dd > rg && dd < 6 && run.t - (h.throwT == null ? -999 : h.throwT) > BT.throwCD && tgt.kind !== 'cage'){ h.throwT = run.t; h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); hurt(run, h, tgt, (c.dmg[0] + c.dmg[1])/2*h.mult*BT.throw, 'melee'); }      // a throwing axe at a foe out of reach (iq-m5-151)
+  if (!moved && (dd > rg - .1 || !sees)){ moveToward(run, h, tgt.x, tgt.y, c.speed, {near: rg*.8}); return true; }
+  if (dd > rg - .1 || !sees) return true;
   h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1;
   // the mage's Emberlance: a mage who knows the Warden can be broken saves it for the opening; one who doesn't fires it when ready
   if (h.cls === 'mage' && h.burstCD <= 0 && h.cd <= .2){
@@ -1391,13 +1427,21 @@ function heroAct(run, h, foesNear){
       if (tgt.stagger > 0) say(run, h, 'burst'); shoot(run, h, tgt, 'fireball', roll(run, c.dmg) * h.mult * 3.2, 1.6); run.events.push({type: 'emberlance', id: h.id}); return true; }
   }
   if (h.cd <= 0){
-    h.cd = c.rate * (.9 + run.r()*.2) / (1 + stat(h, 'aspd') + buffV(run, h, 'aspd') + (has(h, 'endless') ? .15 : 0));
-    let dmg = roll(run, c.dmg) * h.mult;
+    const pc = B.pace || 1, kiting = B.kite && foesNear.some(f => f.alive && f.kind !== 'cage' && dist(f, h) < KITE.near + 1);      // a base's pace: quicker blows, each smaller (iq-m5-151, sim/bases.js)
+    h.cd = c.rate * pc * (.9 + run.r()*.2) / (1 + stat(h, 'aspd') + buffV(run, h, 'aspd') + (has(h, 'endless') ? .15 : 0) + (kiting ? B.kite : 0));
+    let dmg = roll(run, c.dmg) * h.mult * pc;
+    if (B.behind && tgt.target && tgt.target !== h) dmg *= 1 + B.behind;      // a long knife from behind
+    if (B.lts && tgt.lt) dmg *= 1 + B.lts;      // a war axe on a lieutenant
+    h.blows = (h.blows || 0) + 1;
     if (h.cls === 'rogue' && tgt.target && tgt.target !== h && !tgt.kit){ dmg *= CLASS_TUNE.rogue.back; run.events.push({type: 'backstab', id: h.id, x: tgt.x, y: tgt.y}); }      // from behind (part B)
     else if (h.cls === 'rogue' && tgt.target && tgt.target !== h){ dmg *= 1 + (CLASS_TUNE.rogue.back - 1)*.5; run.events.push({type: 'backstab', id: h.id, x: tgt.x, y: tgt.y}); }
-    if (h.cls === 'rogue'){ tgt.dots = tgt.dots || []; if (tgt.dots.filter(d => d.src === h.id && d.poison).length < 2) tgt.dots.push({dps: dmg*CLASS_TUNE.rogue.poison/4, until: run.t + 4, src: h.id, poison: true}); }
-    if (c.proj){ shoot(run, h, tgt, c.proj, dmg, c.aoe); h.anim.cast = .35; }
+    if (h.cls === 'rogue'){ tgt.dots = tgt.dots || []; if (tgt.dots.filter(d => d.src === h.id && d.poison).length < 2) tgt.dots.push({dps: dmg/pc*CLASS_TUNE.rogue.poison/4, until: run.t + 4, src: h.id, poison: true}); }      // (the poison by the calling's own blow, whatever the pace)
+    if (B.bleed && tgt.kind !== 'cage'){ tgt.dots = tgt.dots || []; if (tgt.dots.filter(d => d.src === h.id && d.bleed).length < 8) tgt.dots.push({dps: dmg*B.bleed/4, until: run.t + 4, src: h.id, bleed: true}); }      // a curved dagger's bleed
+    if (B.stagger && !tgt.kit && !tgt.boss && !tgt.lt && h.blows % 12 === 0){ tgt.reelT = run.t + BT.staggerT; tgt.cd = Math.max(tgt.cd || 0, BT.staggerT); }      // a mace's flanged head: every so often a lesser foe reels a moment
+    if (B.hook && !tgt.kit && !tgt.boss && h.blows % 4 === 0) tgt.hookT = run.t + BT.hookT;      // a bearded axe hooks
+    if (c.proj){ shoot(run, h, tgt, c.proj, dmg, c.aoe && c.aoe*(B.wide || 1), pc); h.anim.cast = .35; }
     else { h.anim.atk = .3; hurt(run, h, tgt, dmg, 'melee'); run.events.push({type: 'swing', id: h.id});
+      if (B.clip){ const nb = foesNear.filter(f => f !== tgt && f.alive && f.kind !== 'cage' && dist(f, tgt) < BT.clipR).sort((a, b) => dist(a, tgt) - dist(b, tgt))[0]; if (nb) hurt(run, h, nb, dmg*B.clip, 'melee'); }      // a broad blade clips the foe beside
       if (has(h, 'emberwake') && (h.swings = (h.swings || 0) + 1) % 4 === 0){ run.events.push({type: 'burst', x: tgt.x, y: tgt.y}); for (const f of foesNear) if (f !== tgt && f.alive && dist(f, tgt) < 1.6) hurt(run, h, f, dmg*1.5, 'fire'); }
       if (has(h, 'ravenbite') && tgt.alive && (h.rbSwing = (h.rbSwing || 0) + 1) % 3 === 0) hurt(run, h, tgt, dmg, 'melee');      // Ravenbite: every third swing strikes twice
       if (has(h, 'gravesplit') && !tgt.kit) for (const f of foesNear) if (f !== tgt && f.alive && !f.kit && f.kind !== 'cage' && dist(f, tgt) < 1.3) hurt(run, h, f, dmg*.6, 'melee'); }
@@ -2035,7 +2079,7 @@ function pickSpot(run, h, c, tgt, foesNear){
   const d = run.d, threats = foesNear.filter(f => f.kind !== 'cage' && !KF(f).proj && dist(f, h) < 7);
   const K = standing(run).find(q => isTank(q) && q !== h) || standing(run).find(q => isFront(q) && q !== h);
   const Cl = run.charter.edicts.includes('cleric') ? standing(run).find(q => isHealer(q) && q !== h) : null;
-  const healer = c.role === 'healer', range = healer ? 6.5 : c.range, pref = PREF[h.cls] || 4;
+  const far = (h.bt && h.bt.far) || 0, healer = c.role === 'healer', range = healer ? 6.5 : c.range + far, pref = (PREF[h.cls] || 4) + far;      // (a longbow shoots from further back, iq-m5-151)
   const ranged = isRanged(h), kite = ranged ? Math.max(KITE.floor, .6 + .9*h.acumen) : .6 + .9*h.acumen;      // even a novice archer or mage keeps their distance (the user's point 23)
   const seenZ = run.zones.filter(z => noticed(run, h, z, zm(z)) && z.follow !== h.id);
   const branded = run.zones.some(z => z.follow === h.id && noticed(run, h, z, 'brand'));
@@ -2266,7 +2310,7 @@ export function step(run){
         for (const f of run.foes) if (f.alive && Math.hypot(f.x - s.tx, f.y - s.ty) < s.aoe) hurt(run, run.heroes.find(h => h.id === s.src), f, s.dmg, 'fire'); }
       else if (tgt){ const src = [...run.heroes, ...run.foes].find(e => e.id === s.src); hurt(run, src, tgt, s.dmg, 'shot');
         if (s.kind === 'shadowbolt' && src && src.team === 0 && !src.downed){ const W = CLASS_TUNE.warlock, n = Math.round(s.dmg*W.drain*(src.lvF || 1)); src.hp = Math.min(src.maxHp, src.hp + n); leechFx(run, tgt, src, n, 'drain');      // the warlock drains and curses (part B)
-          if (tgt.alive && tgt.team === 1){ tgt.dots = tgt.dots || []; if (!tgt.dots.some(d => d.src === src.id && d.curse)) tgt.dots.push({dps: s.dmg*W.curse/4, until: run.t + 4, src: src.id, curse: true}); } } }
+          if (tgt.alive && tgt.team === 1){ tgt.dots = tgt.dots || []; if (!tgt.dots.some(d => d.src === src.id && d.curse)) tgt.dots.push({dps: s.dmg/(s.pace || 1)*W.curse/4, until: run.t + 4, src: src.id, curse: true}); } } }
     } else { s.x += dx/l*stp; s.y += dy/l*stp; }
     if (s.life <= 0) s.done = true;
   }

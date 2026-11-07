@@ -18,6 +18,7 @@ import { META, atlas } from '../gfx/draw.js';
 import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
+import { paceOf } from '../sim/bases.js';
 import { PROP, squatY, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
@@ -347,14 +348,15 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     if (L.fam === 'swarm'){ const j = Math.floor((now*8 + s.ph) % 4); P = {la: [j % 2, j < 2 ? -1 : 0], lb: [-(j % 2), j < 2 ? 0 : -1]}; pk = 'sw' + j; }
   } else {
     const style = o.style || styleFor(e, L), cstyle = o.castStyle || castFor(e, L);
-    const ak = (now - s.atk)/(ATTACKS[s.bashNow ? 'bash' : style] || ATTACKS.slash).dur, ck = (now - s.cast)/((ATTACKS[cstyle] || ATTACKS.cast).dur*Math.max(1, (s.castDur || .5)/.6));
+    const tempo = e.gear && e.team !== 1 ? blowTempo(e.gear) : 1;      // a blow's timing by its weapon's base: a dirk flickers, a war axe falls slow and heavy (iq-m5-151, sim/bases.js)
+    const ak = (now - s.atk)/((ATTACKS[s.bashNow ? 'bash' : style] || ATTACKS.slash).dur*(s.bashNow ? 1 : tempo)), ck = (now - s.cast)/((ATTACKS[cstyle] || ATTACKS.cast).dur*Math.max(1, (s.castDur || .5)/.6));
     const work = WORK_POSE[o.work || A.work] || (e.bound ? 'kneel' : null);
     if (e.leapZ > 0){ P = Object.assign({}, CYCLES[s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'][0]); pk = s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'; if (pk === 'tuck') P.air = 1; }
     else if (ak >= 0 && ak < 1){ const st = s.bashNow ? 'bash' : e.gear && e.gear.offhand && PAIRED[e.gear.offhand.kind] && s.n % 2 === 0 ? 'dual' : style, i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES));
       P = atPose(ATTACKS[st] || ATTACKS.slash, (i + .5)/ATK_FRAMES); pk = 'a' + st + i; if (P.sq){ sq = P.sq; } }
     else if (ck >= 0 && ck < 1){ const i = Math.min(ATK_FRAMES - 1, Math.floor(ck*ATK_FRAMES)); P = atPose(ATTACKS[cstyle] || ATTACKS.cast, (i + .5)/ATK_FRAMES); pk = 'c' + cstyle + i; }
     else if (e.cast && e.cast.dur){ const k = Math.max(0, Math.min(1, 1 - e.cast.t/e.cast.dur)), i = Math.min(3, Math.floor(k*4)); P = mulPose(WINDUP.over, ease((i + 1)/4)); P.up = 1; pk = 'tw' + i; }      // a boss's telegraph: drawn back and rising for the whole cast
-    else if (o.fight && e.target && e.cd > 0 && e.cd < .22 && WINDUP[style]){ const i = e.cd < .11 ? 1 : 0; P = mulPose(WINDUP[style], i ? 1 : .5); pk = 'w' + style + i; }
+    else if (o.fight && e.target && e.cd > 0 && e.cd < .22*tempo && WINDUP[style]){ const i = e.cd < .11*tempo ? 1 : 0; P = mulPose(WINDUP[style], i ? 1 : .5); pk = 'w' + style + i; }
     else if (o.carrying) P = Object.assign({}, CYCLES.lift[0]), pk = 'carry';
     else if (work && !moving) P = (cyc(work, 0, (now*(WORK_RATE[work] || .8) + s.ph) % 1));      // (each work at its own pace, iq-m5-083)
     else if (e.dance > 0 && !moving){ const i = Math.floor(now*3.2 + s.ph) % 4; P = CYCLES.dance[i]; pk = 'dance' + i; }      // a country dance, each dancer on their own beat (iq-m5-076)
@@ -405,6 +407,8 @@ function holdOf(L, P, flip, ox, oy, sc){
   return {far, near, tip, mid: tip ? [(tip[0] + near[0])/2, (tip[1] + near[1])/2] : near};
 }
 const mulPose = (W, k) => { const P = {}; for (const n in W){ P[n] = Array.isArray(W[n]) ? W[n].map(v => v*k) : n === 'pull' ? Math.round(W[n]*k) : W[n]; } return P; };
+/* a blow's tempo by the weapon hand's pace: quick bases a little quicker to watch, slow ones heavier (never past the swing itself) */
+const blowTempo = gear => { const p = paceOf(gear); return p < 1 ? .55 + .45*p : 1 + .6*(p - 1); };
 /* a unit's attack and cast styles, kept on it while its look is the same (cosmetic) */
 function styleFor(e, L){
   if (e.gear || e.cls && L.fam === 'hero') return heroStyle(e.cls, e.gear);

@@ -11,6 +11,8 @@ import { affixText, UNIQUE } from '../sim/items.js';
 import { gearSpot, slotChoices, wearPiece, takeOff, takersOf, givePiece, allowUpgrades, SPOT_WORD, STORE_WORD } from '../sim/gear.js';
 import { tipOf } from './tips.js';
 import { the, The } from '../sim/words.js';
+import { cardRows } from './itemcard.js';
+import { readFor, MAIN_WORD, pctWord } from '../sim/itemread.js';
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
@@ -34,9 +36,7 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
       rows.push({h: 24, draw: (by, H) => { let bx = px + 8; for (const [b, bw0] of r){ const bw = Math.floor(bw0 + spare); nine(g, 'plate', bx, by, bw, 20, 4); T(g, fit(b.label, bw - 6), bx + bw/2, by + 7, b.col || GOLD, 'center'); H.push({x: bx, y: by, w: bw, h: 20, fn: b.fn, tip: b.tip}); bx += bw + 4; } }}); }
     if (gap) rows.push({h: gap, draw: () => {}}); };
   // the worn piece
-  if (it){ line(`${it.name}  ·  ${it.power}`, RCOL[it.rar] || CREAM, {item: it}); const tp = tipOf({item: it}); if (tp) line(tp.what, FAINT);
-    for (const a of (it.affixes || []).slice(0, 4)) line(affixText(a), DIM); if (it.unique) line(UNIQUE[it.unique][2], '#f3a85a');
-    if (it.pinned) line('Chosen by you: the Steward fits nothing over it.', GOLD, 'chosen'); }
+  if (it){ for (const r of cardRows(h, g, G, it, {who: n, where: 'worn', slot: sl}, px, pw)) rows.push(r); }      // the worn piece's card (view/itemcard.js, iq-m5-151)
   else line(`Nothing worn as ${hh.cls === 'ranger' && sl === 'offhand' ? 'a quiver' : 'the ' + SLOT_WORD[sl]}.`, FAINT);
   rows.push({h: 3, draw: () => {}});
   if (!here){ line(`${n} is ${SPOT_WORD[spot]}: gear changes hands only between heroes in the same place${spot === 'dungeon' ? ', once they are out' : ''}.`, FAINT, 'slotList'); }
@@ -61,11 +61,11 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
     const C = slotChoices(G, n, sl);
     line(C.length ? `WHAT FITS HERE  ·  ${C.length}` : 'WHAT FITS HERE', GOLD, 'slotList');
     if (!C.length) line(`Nothing in ${STORE_WORD[spot]} or worn by anyone ${SPOT_WORD[spot]} fits ${n}'s ${SLOT_WORD[sl]}.`, FAINT);
-    for (const c of C){ const cl = changeLine(hh, sl, c.it), from = c.from === 'stash' ? 'in the stash' : c.from === 'pack' ? 'in the pack' : `worn by ${c.from}`;
+    for (const c of C){ const R0 = readFor(hh, c.it, sl), d0 = R0.ch[R0.main], cl = Math.abs(d0) >= .0005 ? `${pctWord(d0)} ${MAIN_WORD[R0.main]}` : '', from = c.from === 'stash' ? 'in the stash' : c.from === 'pack' ? 'in the pack' : `worn by ${c.from}`;
       const nl = wrap(`${c.it.name}  ·  ${c.it.power}`, iw - 92), dl = wrap(`${cl || 'no change'}  ·  ${from}${c.it.keepFor === n ? ', kept for ' + n : ''}`, iw - 92), lab = c.from === 'stash' || c.from === 'pack' ? 'WEAR' : c.swap ? 'SWAP' : 'TAKE';
       rows.push({h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: (by, H) => { blit(g, 'sslot', px + 8, by); if (c.it.rar !== 'com') blit(g, 'sring_' + c.it.rar, px + 8, by); blit(g, itemIcon(c.it), px + 9, by + 1);
         nl.forEach((l, i) => T(g, l, px + 32, by + 1 + i*10, RCOL[c.it.rar] || CREAM)); dl.forEach((l, i) => T(g, l, px + 32, by + 1 + (nl.length + i)*10, better(cl) ? GREEN : cl ? RED : FAINT));
-        H.push({x: px + 6, y: by - 1, w: iw - 60, h: 22, tip: {item: c.it}});
+        H.push({x: px + 6, y: by - 1, w: iw - 60, h: 22, tip: {item: c.it, who: n}});
         const bx = px + pw - 66; nine(g, 'plate', bx, by, 58, 20, 4); T(g, lab, bx + 29, by + 7, lab === 'WEAR' ? GREEN : GOLD, 'center');
         H.push({x: bx, y: by, w: 58, h: 20, fn: () => done(wearPiece(G, n, sl, c.it), lab === 'SWAP' ? `${n} and ${c.from} swap: ${n} wears ${the(c.it.name)}.` : lab === 'TAKE' ? `${n} takes ${the(c.it.name)} from ${c.from}.` : `${n} now wears ${the(c.it.name)}.`), tip: 'slotList'}); }}); } }
   // the popup's box: up to most of the page, paged when the rows will not fit (the UI engine: never a scroll bar)
@@ -77,7 +77,7 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
   { const A = globalThis.__IQ_AUDIT; if (A){ const inside = t => t && t.x != null && t.x + (t.w || 0) > px && t.x < px + pw && t.y + (t.h || 10) > py && t.y < py + ph;      // the page under the popup is covered (the UI audit)
       for (const k of ['texts', 'boxes', 'fills']) if (A[k]) for (let i = A[k].length - 1; i >= 0; i--) if (inside(A[k][i])) A[k].splice(i, 1); } }
   nine(g, 'slate', px, py, pw, ph, 4); const H = []; let by = py + 6;
-  for (const r of P){ r.draw(by, H); by += r.h; }
+  { const n0 = h.hits.length; for (const r of P){ r.draw(by, H); by += r.h; } H.unshift(...h.hits.splice(n0)); }      // (the card's lines' tips, ahead of the popup's catch-all)
   const Hh = h.hits; h.hits = [];
   if (pages.length > 1) h.pager(g, px, py + ph - PAGER - 2, pw, pg, pages.length, v => { m.pop.pg = v; });
   const pagerHits = h.hits; h.hits = Hh;

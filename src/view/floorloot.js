@@ -55,3 +55,36 @@ export function drawPickup(g, f, S, run, now, at){
   g.save(); g.globalAlpha = 1 - k*.6; blit(g, itemIcon(f.it), Math.round(px - 8), Math.round(py - 8));
   g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${LOOT_RGB[f.it.rar] || '255,220,140'},${(.5*(1 - k)).toFixed(2)})`; g.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3); g.restore();
 }
+
+/* ------------------------------------------------------------------ the loot moment (iq-m5-151, the equipment spec's 6A)
+   A beam for every rarity from rare up, taller and brighter as the rarity climbs (blue rare, violet epic, orange
+   legendary, gold ancestral), with a ring of light on the ground from legendary up; an epic or finer piece shows its
+   name on a flat plate at its foot while it lies (drawn with the labels, view/world.js drawLabels); a tap on a lying
+   piece opens its card (view/itemcard.js) and the game runs on; a legendary or ancestral piece gets a short call over it
+   ("ANCESTRAL!") as it falls or is found (the finder's word and the chronicle's gold line are the sim's own, sim/run.js
+   obtain). All view only. Common and uncommon pieces keep their small sparkle (view/world.js 'equip'). */
+export const BEAM = {rar: {h: 30, w: 3, a: .5}, epi: {h: 48, w: 5, a: .62}, leg: {h: 64, w: 7, a: .72}, anc: {h: 80, w: 9, a: .82}};
+export const CALL = {leg: 'LEGENDARY!', anc: 'ANCESTRAL!'}, CALL_T = 1.9;
+/* the beam over a lying piece: a column of its colour, brighter at the foot, banded in its ramp, slowly pulsing; a ring of
+   light on the ground under the finest */
+export function drawBeam(g, it, x, y, now){
+  const B = BEAM[it.rar]; if (!B) return; const c = LOOT_RGB[it.rar], seed = (it.id || 7)*1.37, p = .82 + .18*Math.sin(now*2.4 + seed);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const H = Math.round(B.h*(.94 + .06*Math.sin(now*1.3 + seed)));
+  for (const [w, a] of [[B.w + 6, .1], [B.w + 2, .2], [B.w, .34], [Math.max(1, B.w - 4), .55], [1, .9]]){
+    const gr = g.createLinearGradient(0, y - H, 0, y); gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(.55, `rgba(${c},${(a*B.a*.55*p).toFixed(3)})`); gr.addColorStop(1, `rgba(${c},${(a*B.a*p).toFixed(3)})`);
+    g.fillStyle = gr; g.fillRect(Math.round(x - w/2), y - H, w, H); }
+  if (it.rar === 'leg' || it.rar === 'anc'){      // a ring of light on the ground, an ellipse in the floor's plane
+    const r = it.rar === 'anc' ? 11 : 9, k2 = .5 + .5*Math.sin(now*2 + seed);
+    g.strokeStyle = `rgba(${c},${(.35 + .25*k2).toFixed(3)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r, r*.45, 0, 0, 7); g.stroke();
+    g.strokeStyle = `rgba(${c},${(.14*k2).toFixed(3)})`; g.beginPath(); g.ellipse(x, y, r + 3, (r + 3)*.45, 0, 0, 7); g.stroke(); }
+  g.restore();
+}
+/* the name plate at a lying piece's foot (UI pixels): a flat dark plate with a rule in the rarity's colour */
+export function drawLootPlate(g, T, textWidth, it, x, y){
+  const name = it.name.length > 26 ? it.name.split(',')[0].split(' of ')[0] : it.name, tw = textWidth(name) + 8, th = 11, bx = Math.round(x - tw/2), by = Math.round(y);
+  const R = {epi: ['#432862', '#d08af0'], leg: ['#5a2c22', '#f39a48'], anc: ['#664218', '#ffcf5a']}[it.rar] || ['#22355e', '#6aaef4'];
+  g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = '#1c1826'; g.fillRect(bx, by, tw, th); g.fillStyle = R[0]; g.fillRect(bx, by + th - 1, tw, 1); g.fillStyle = R[1]; g.fillRect(bx + 2, by + th - 1, tw - 4, 1);
+  T(g, name, bx + tw/2, by + 2, R[1], 'center', false);
+  return {x: bx - 1, y: by - 1, w: tw + 2, h: th + 2};
+}

@@ -1,13 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-139`, 2026-11-07 10:38 UTC, 0 s. Layers: static.
+Build `iq-m5-151`, 2026-11-07 15:49 UTC, 0 s. Layers: static.
 
-**1 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 1 notes · 0 proposals (what to build or change next).
-
-## Errors
-
-- **rules** · p7nov-camps is manual and its shots tool: tools/shots144.cjs does not exist.  
-  _where:_ tools/police/rules.mjs
+**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 1 notes · 0 proposals (what to build or change next).
 
 ## Warnings
 
@@ -16,6 +11,6 @@ Build `iq-m5-139`, 2026-11-07 10:38 UTC, 0 s. Layers: static.
 
 ## Notes
 
-- **rules** · 97 rule lines in CLAUDE.md, 116 ledger entries: 107 held by checks (7 with a gap noted), 1 by eye only, 9 about the work, 1 not built yet.  
+- **rules** · 101 rule lines in CLAUDE.md, 120 ledger entries: 111 held by checks (8 with a gap noted), 1 by eye only, 9 about the work, 1 not built yet.  
   _where:_ tools/police/rules.mjs
 

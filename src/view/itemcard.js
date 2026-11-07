@@ -1,0 +1,183 @@
+/* The item card (iq-m5-151, the equipment spec's decision 1A, signed off 7 Nov: "one full item card everywhere"). One
+   component for every place a piece is shown: a hero's slot and its popup, the stash, the gear sheet's choices, shops,
+   the pack, the forge, loot in the feed and on the floor, the auction and THE HAUL. Whatever opens a piece's tip
+   ({item}) opens this card instead (view/hud.js tip), so every place has it at once.
+   Top to bottom: the name in the rarity's colour in the big letters with its icon in its ring; rarity, base and slot;
+   item power. The main number for the hero the card is for (damage a second, toughness or healing a second: sim/
+   itemread.js, from the fight's own formulas) with its change against what they wear now, green or red with an arrow;
+   for a weapon the blow and the pace. The base's trait after a diamond (sim/bases.js). The affixes, each with a small
+   mark by kind (red offence, blue defence, green support, gold utility; a greater one gold with a star), room kept on
+   the right for their ranges (the spec's 4A, a later build). The power of a legendary or ancestral piece. Sockets as
+   round settings, empty or holding their gem, and the forge's marks. Who can wear it, what it sells and salvages for,
+   and the wearer's gear condition. BEST FOR: every hero who could wear it with their own change (a tap makes the card
+   theirs). The Steward's line. Tabs THIS PIECE and WORN NOW flip to the piece it would replace.
+   The frame grows with the rarity, drawn in canvas: none for common, a thin rule for uncommon, studs for rare, corner
+   brackets for epic, a crest for legendary, a double frame with crest, gem and glow for ancestral. It takes the
+   sheet's width, pages itself when it runs past the screen (never a scroll bar), and every line opens its tip. View
+   only: reading it changes nothing. */
+import { nine, blit, big } from '../gfx/draw.js';
+import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
+import { itemIcon } from './gearart.js';
+import { affixText, UNIQUE, STATS, canUse, sellPrice, salvageYield, MATERIALS, KIT } from '../sim/items.js';
+import { baseOf, paceWord, traitOf, TRAIT_WORDS, TRAIT_NAME, BASES } from '../sim/bases.js';
+import { readFor, bestForAll, stewardWord, conditionOf, wearerOf, MAIN_WORD, pctWord, levelFor } from '../sim/itemread.js';
+import { CLASSES, className } from '../sim/classes.js';
+import { gemName, gemText, GEMS } from '../sim/forge.js';
+import { the } from '../sim/words.js';
+
+export const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
+export const RNAME = {com: 'Common', anc: 'Ancestral', leg: 'Legendary', epi: 'Epic', rar: 'Rare', unc: 'Uncommon'};
+/* each rarity's ramp, lightest first (hue-shifted: warm lights, cool darks; never black) */
+export const RAMP = {com: ['#e8e2f2', '#bdb6cc', '#6f6888', '#3a3448'], unc: ['#d4f4b0', '#7fd06a', '#4a8a3e', '#26422c'], rar: ['#d0e6ff', '#6aaef4', '#3a6ab0', '#22355e'],
+  epi: ['#f4d8ff', '#d08af0', '#8a4ab0', '#432862'], leg: ['#ffdcaa', '#f39a48', '#b0582a', '#5a2c22'], anc: ['#fff2bc', '#ffcf5a', '#c08a2a', '#664218']};
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', POW = '#f3a85a';
+const SLOTW = {weapon: 'weapon hand', offhand: 'off hand', helm: 'head', chest: 'body', gloves: 'hands', boots: 'feet', amulet: 'neck', ring: 'finger', ring2: 'finger', trinket: 'trinket'};
+const KINDW = {sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'hand axe', dagger: 'dagger', lute: 'lute', plate: 'plate', leather: 'leather', cloth: 'cloth', ring: 'ring', amulet: 'amulet', trinket: 'trinket'};
+/* an affix's kind, for its mark: offence, defence, support or utility */
+const AKIND = {dmg: 'o', aspd: 'o', crit: 'o', critDmg: 'o', boss: 'o', adds: 'o', pierce: 'o', stagger: 'o', vs_undead: 'o', vs_cultist: 'o', vs_beast: 'o',
+  hp: 'd', armour: 'd', block: 'd', thorns: 'd', save: 'd', leech: 's', potion: 's', mend: 's', heal: 's', ward: 's', cdr: 's', move: 'u', spot: 'u', gold: 'u', find: 'u', search: 'u'};
+const AKCOL = {o: ['#ff9a7a', '#c84a3a', '#5e2222'], d: ['#a8d0ff', '#4a7ad0', '#22305e'], s: ['#b8f0a0', '#4aa84a', '#1e4a2a'], u: ['#ffe08a', '#c8962a', '#5a3a18']};
+/* who can wear a piece, in words ("Knights, paladins and berserkers") */
+function whoWears(it){ const c = Object.keys(KIT).filter(k => canUse(k, it)).map(k => className(k).toLowerCase() + 's');
+  if (c.length >= Object.keys(KIT).length) return 'Anyone'; if (!c.length) return 'Nobody'; const s = c.length === 1 ? c[0] : c.slice(0, -1).join(', ') + ' and ' + c[c.length - 1]; return s[0].toUpperCase() + s.slice(1); }
+const num = v => Math.round(v).toLocaleString('en');
+const temperWord = n => n === 1 ? 'Tempered once' : n === 2 ? 'Tempered twice' : `Tempered ${['', '', '', 'three', 'four', 'five'][n] || n} times`;
+
+/* ------------------------------------------------------------------ the frame, by rarity (drawn in canvas) */
+export function drawFrame(g, x, y, w, h, rar, now){
+  nine(g, 'slate', x, y, w, h, 4);
+  const R = RAMP[rar] || RAMP.com, px = (c, a, b, ww, hh) => { g.fillStyle = c; g.fillRect(Math.round(a), Math.round(b), ww || 1, hh || 1); };
+  if (rar === 'com') return;
+  // a thin rule inside the slate: lit along the top and left, its shade along the bottom and right
+  const rule = (k, c0, c1) => { px(c0, x + k, y + k, w - 2*k, 1); px(c0, x + k, y + k, 1, h - 2*k); px(c1, x + k, y + h - k - 1, w - 2*k, 1); px(c1, x + w - k - 1, y + k, 1, h - 2*k); };
+  rule(3, R[2], R[3]);
+  if (rar === 'anc') rule(5, R[1], R[2]);
+  if (rar === 'rar'){ for (const [sx, sy] of [[x + 2, y + 2], [x + w - 4, y + 2], [x + 2, y + h - 4], [x + w - 4, y + h - 4], [x + w/2 - 1, y + 2], [x + w/2 - 1, y + h - 4]]){ px(R[3], sx, sy, 2, 2); px(R[0], sx, sy); px(R[1], sx + 1, sy); } }
+  if (rar === 'epi' || rar === 'leg' || rar === 'anc'){      // corner brackets, an L of two tones with a lit edge
+    const L = rar === 'epi' ? 8 : 10;
+    for (const [cx, cy, dx, dy] of [[x + 1, y + 1, 1, 1], [x + w - 2, y + 1, -1, 1], [x + 1, y + h - 2, 1, -1], [x + w - 2, y + h - 2, -1, -1]]){
+      for (let i = 0; i < L; i++){ px(R[3], cx + dx*i, cy); px(R[3], cx, cy + dy*i); px(i < 3 ? R[0] : R[1], cx + dx*i, cy + dy); px(i < 3 ? R[0] : R[1], cx + dx, cy + dy*i); } } }
+  if (rar === 'leg' || rar === 'anc'){      // a crest at the top: a small pointed shield over the rule
+    const cx = Math.round(x + w/2), cy = y - 3;
+    for (let r = 0; r < 9; r++){ const half = r < 5 ? 4 : 8 - r; for (let c = -half; c <= half; c++) px(c === -half || c === half || r === 0 ? R[3] : c < 0 ? R[1] : R[2], cx + c, cy + r); }
+    px(R[0], cx - 2, cy + 1, 2, 1); px(R[0], cx - 3, cy + 2, 1, 2);
+    if (rar === 'anc'){ px('#7a2a3a', cx - 1, cy + 3, 3, 3); px('#e0505a', cx - 1, cy + 3, 2, 2); px('#ffd0d0', cx - 1, cy + 3); }      // the crest's gem
+  }
+  if (rar === 'anc' && now != null){      // a slow glow along the top edge
+    const a = .1 + .06*Math.sin(now*1.6); g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(0, y, 0, y + 22); gr.addColorStop(0, `rgba(255,207,90,${a.toFixed(3)})`); gr.addColorStop(1, 'rgba(255,207,90,0)'); g.fillStyle = gr; g.fillRect(x + 6, y + 6, w - 12, 16); g.restore(); }
+}
+/* a small arrow, up (green) or down (red) */
+function arrow(g, x, y, up, col){ g.fillStyle = col; for (let i = 0; i < 4; i++) g.fillRect(x + 3 - i, up ? y + i : y + 3 - i, 1 + 2*i, 1); g.fillRect(x + 2, up ? y + 4 : y - 2, 3, 2); }
+/* an affix's mark: a small square in its kind's ramp, a star for a greater one */
+function amark(g, x, y, a){ const C = AKCOL[AKIND[a.st] || 'u']; g.fillStyle = C[2]; g.fillRect(x, y, 5, 5); g.fillStyle = a.greater ? '#ffcf5a' : C[1]; g.fillRect(x + 1, y + 1, 3, 3); g.fillStyle = a.greater ? '#fff2bc' : C[0]; g.fillRect(x + 1, y + 1, 1, 1); }
+/* a socket: a round setting, empty or holding its gem */
+function socket(g, x, y, q){ g.fillStyle = '#2a2436'; g.fillRect(x + 1, y, 5, 7); g.fillRect(x, y + 1, 7, 5); g.fillStyle = '#7a7090'; g.fillRect(x + 1, y + 1, 5, 1); g.fillRect(x + 1, y + 1, 1, 4);
+  if (!q){ g.fillStyle = '#120e1a'; g.fillRect(x + 2, y + 2, 3, 3); return; }
+  const c = (GEMS[q.k] || {}).col || '#ccc'; g.fillStyle = c; g.fillRect(x + 2, y + 2, 3, 3); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(x + 2, y + 2, 1, 1); }
+
+/* ------------------------------------------------------------------ the rows
+   cardRows(hud, g, G, it, o, x, w): the card's rows [{h, draw(by)}] for a piece, for the hero o.who (else its wearer,
+   else the one it suits best). o.where: 'stash', 'pack', 'shop', 'floor', 'auction', 'haul' (said by the opener);
+   o.other: the piece it is set against (the WORN NOW tab); o.pick(name): BEST FOR's tap. Tips through hud.tipHit. */
+export function cardRows(hud, g, G, it, o, x, w){
+  o = o || {}; const rows = [], iw = w - 20, X = x + 10, tip = (a, b, c, d, k) => hud && hud.tipHit && hud.tipHit(a, b, c, d, k);
+  const line = (t, col, k, ind, gap) => { const L = wrap(t, iw - (ind || 0)); rows.push({h: L.length*10 + (gap || 0), draw: by => { L.forEach((l, i) => T(g, l, X + (ind || 0), by + i*10, col)); if (k) tip(X - 2, by - 2, iw + 4, L.length*10 + 2, k); }}); };
+  const gap = n => rows.push({h: n, draw: () => {}});
+  const rule = () => rows.push({h: 6, draw: by => { g.fillStyle = '#3a3448'; g.fillRect(X, by + 2, iw, 1); }});
+  const W = wearerOf(G, it), who = o.who && G.heroes[o.who] ? o.who : W ? W.name : (bestForAll(G, it).find(b => b.lvOk && b.d > 0) || bestForAll(G, it)[0] || {}).name, hh = who && G.heroes[who];
+  // the name, its icon in its ring, rarity, base and slot, power
+  { const NL = []; let cur = ''; for (const wd of it.name.split(' ')){ const t = cur ? cur + ' ' + wd : wd; if (cur && textWidth(t)*1.9 > iw - 30) { NL.push(cur); cur = wd; } else cur = t; } if (cur) NL.push(cur);
+    const base = baseOf(it), kw = base ? base.toLowerCase() : KINDW[it.kind] || it.kind, sub = `${RNAME[it.rar]} ${kw}  ·  ${SLOTW[it.slot] || it.slot}`;
+    rows.push({h: Math.max(26, NL.length*15 + 2), draw: by => { blit(g, 'sslot', X, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, X, by); blit(g, itemIcon(it), X + 1, by + 1);
+      NL.forEach((l, i) => big(g, l, X + 28, by - 2 + i*15, RCOL[it.rar])); tip(X - 2, by - 2, iw + 4, NL.length*15 + 2, 'itemCard'); }});
+    rows.push({h: 10, draw: by => { const a = T(g, sub, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, 'rarity:' + it.rar); }});
+    rows.push({h: 12, draw: by => { const a = T(g, `Item power ${num(it.power)}`, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, 'power'); if (it.locked){ T(g, 'LOCKED', X + iw, by, GOLD, 'right'); tip(X + iw - 40, by - 2, 42, 12, 'locked'); } }}); }
+  // the main number for the hero the card is for, with its change; a weapon's blow and pace
+  if (hh && canUse(hh.cls, it)){
+    const R = readFor(hh, it, o.slot), d = R.ch[R.main], val = R.now[R.main], same = R.cur === it, canNow = canUse(hh.cls, it, hh.lv || 1);
+    rule();
+    rows.push({h: 10, draw: by => { const a = T(g, `FOR ${who.toUpperCase()}${same ? ', WORN NOW' : R.cur ? ', AGAINST ' + (R.cur.name.length > 26 ? 'WHAT THEY WEAR' : the(R.cur.name).toUpperCase()) : ', AN EMPTY SLOT'}`, X, by, FAINT); tip(X - 2, by - 2, a + 4, 12, same ? 'wornNow' : 'cardChange'); }});
+    rows.push({h: 18, draw: by => { const vs = num(val), bw = big(g, vs, X, by - 1, CREAM); const wx = X + bw + 6; const ww = T(g, MAIN_WORD[R.main], wx, by + 5, DIM); tip(X - 2, by - 2, bw + ww + 12, 18, R.main);
+      if (!same && Math.abs(d) >= .0005){ const up = d > 0, c = up ? GREEN : RED, ax = wx + ww + 8; arrow(g, ax, by + 5, up, c); T(g, pctWord(d), ax + 9, by + 5, c); tip(ax - 2, by, 50, 14, 'cardChange'); }
+      else if (!same) T(g, 'no change', wx + ww + 8, by + 5, FAINT); }});
+    if (!canNow) line(`${who} can wear it from level ${levelFor(it.power)}.`, '#ffb070', 'power');
+    if (it.slot === 'weapon'){ const c = CLASSES[hh.cls], B = R.now, lo = c.dmg[0]/((c.dmg[0] + c.dmg[1])/2)*B.blow, hi = c.dmg[1]/((c.dmg[0] + c.dmg[1])/2)*B.blow, pw = paceWord(it);
+      line(`${num(lo)} to ${num(hi)} a blow  ·  ${(1/B.period).toFixed(1)} a second${pw ? '  ·  ' + pw : ''}`, DIM, pw ? 'pace:' + (BASES[baseOf(it)] || {}).pace : 'dps'); }
+    const others = ['dps', 'tough', 'hps'].filter(k => k !== R.main && R.now[k] > 0 && Math.abs(R.ch[k]) >= .005).map(k => `${pctWord(R.ch[k])} ${MAIN_WORD[k]}`);
+    if (others.length && !same) line(others.join('  ·  '), DIM, 'cardChange');
+  }
+  // the base's trait (weapon, shield, the body's armour kind)
+  { const t = traitOf(it); if (t){ const L = wrap(TRAIT_WORDS[t], iw - 10); rows.push({h: L.length*10 + 2, draw: by => { g.fillStyle = '#c8962a'; g.fillRect(X + 2, by + 1, 1, 5); g.fillRect(X + 1, by + 2, 3, 3); g.fillStyle = '#ffe08a'; g.fillRect(X + 2, by + 2, 1, 1);
+      L.forEach((l, i) => T(g, l, X + 10, by + i*10, '#e8d29a')); tip(X - 2, by - 2, iw + 4, L.length*10 + 2, 'base:' + t); }}); } }
+  // the affixes, each with its mark; room on the right for its range (a later build)
+  if ((it.affixes || []).length){ rule();
+    for (const a of it.affixes){ const L = wrap(affixText(a), iw - 12 - (a.range ? 50 : 0)), diff = o.other && !(o.other.affixes || []).some(b => b.st === a.st);
+      rows.push({h: L.length*10, draw: by => { amark(g, X, by + 1, a); L.forEach((l, i) => T(g, l, X + 10, by + i*10, a.greater ? GOLD : CREAM)); if (a.greater) T(g, '*', X + iw - (diff ? 8 : 0), by, GOLD, 'right');
+        if (diff){ g.fillStyle = GOLD; g.fillRect(X + iw - 2, by + 3, 2, 2); }
+        tip(X - 2, by - 2, iw + 4, L.length*10 + 2, 'stat:' + a.st); }}); } }
+  // a legendary or ancestral piece's power
+  if (it.unique && UNIQUE[it.unique]){ const U = UNIQUE[it.unique], L = wrap(U[2], iw); rule();
+    rows.push({h: 10 + L.length*10, draw: by => { T(g, U[0].toUpperCase(), X, by, POW); L.forEach((l, i) => T(g, l, X, by + 10 + i*10, '#f6c896')); tip(X - 2, by - 2, iw + 4, 12 + L.length*10, 'unique:' + it.unique); }}); }
+  // sockets and the forge's marks
+  { const S = it.sockets || []; if (S.length){ rule();
+      for (const q of S){ const t = q ? `${gemName(q)}: ${gemText(q)}` : 'An empty socket', L = wrap(t, iw - 12);
+        rows.push({h: L.length*10, draw: by => { socket(g, X, by, q); L.forEach((l, i) => T(g, l, X + 11, by + i*10, q ? CREAM : FAINT)); tip(X - 2, by - 2, iw + 4, L.length*10 + 2, q ? 'gem:' + q.k : 'socket'); }}); } }
+    if (it.temper) line(temperWord(it.temper) + ' at the forge.', '#c8b890', 'forgeMark');
+    if (it.made && it.made.line) line(it.made.line, '#c8b890', 'tre:commission'); }
+  // who can wear it and what it is worth; the wearer's condition
+  rule();
+  { const y0 = salvageYield(it) || {}, sv = Object.entries(y0).map(([k, v]) => `${v} ${MATERIALS[k].toLowerCase()}`).join(', ');
+    line(`${whoWears(it)}, from level ${levelFor(it.power)}.`, DIM, 'itemWho');
+    line(`Sells for ${num(sellPrice(it))} gold  ·  salvages into ${sv}`, DIM, 'worth');
+    const C = conditionOf(G, it); if (C) line(C.text, C.text.includes('being mended') ? '#ffb070' : DIM, C.tip); }
+  // BEST FOR: every hero who could wear it, with their own change; a tap makes the card theirs
+  { const BF = bestForAll(G, it, W && W.name).slice(0, 8); if (BF.length){ rule(); rows.push({h: 10, draw: by => { const a = T(g, 'BEST FOR', X, by, FAINT); tip(X - 2, by - 2, a + 4, 12, 'bestFor'); }});
+      for (const b of BF){ const t = b.worn ? `${b.name}: wears it` : !b.lvOk ? `${b.name}: from level ${b.from}` : `${b.name}: ${pctWord(b.d)} ${MAIN_WORD[b.main]}`, col = b.worn ? GOLD : !b.lvOk ? FAINT : b.d > .0005 ? GREEN : b.d < -.0005 ? RED : DIM;
+        rows.push({h: 11, draw: by => { const mine = b.name === who; if (mine){ g.fillStyle = 'rgba(242,197,94,.12)'; g.fillRect(X - 2, by - 2, iw + 4, 11); } T(g, fit(t, iw - 6), X + 4, by, col);
+          if (hud && o.pick) hud.hits.push({x: X - 2, y: by - 2, w: iw + 4, h: 11, fn: () => o.pick(b.name), tip: 'bestFor'}); }}); } } }
+  // the Steward's line
+  { const S = stewardWord(G, it, o.where); rule(); line(S.text, '#cfc6e4', S.tip); }
+  return rows;
+}
+
+/* ------------------------------------------------------------------ the card open over the screen
+   hud.cardOpen = {it, who, where, tab, pg}: drawn last (after the sheets), the game running behind it. A tap outside
+   closes it; CLOSE closes it; THIS PIECE / WORN NOW flip; the pager turns pages; each line opens its tip over it. */
+export function drawCardOpen(hud, g, W, H, top, bottom){
+  const O = hud.cardOpen, G = hud.guild; if (!O || !G) return;
+  if (globalThis.__IQ_AUDIT){ const A = globalThis.__IQ_AUDIT; A.texts.length = 0; A.boxes.length = 0; if (A.fills) A.fills.length = 0; }      // what was drawn underneath is covered
+  const now = performance.now()/1000;
+  g.fillStyle = 'rgba(7,6,10,.66)'; g.fillRect(0, 0, W, H);
+  const keep = hud.hits; hud.hits = [];
+  const x = 12, w = W - 24, it0 = O.it, Wr = wearerOf(G, it0), who = O.who && G.heroes[O.who] ? O.who : Wr ? Wr.name : null;
+  // what it would replace on the card's hero (for the WORN NOW tab)
+  const hh = (who && G.heroes[who]) || null; let cur = null, sl = null;
+  if (!hh){ const b = bestForAll(G, it0).find(q => q.lvOk && q.d > 0) || bestForAll(G, it0)[0]; if (b){ const R = b.R || readFor(G.heroes[b.name], it0); cur = R.cur; sl = R.slot; O.who = b.name; } }
+  else if (!Wr || Wr.name !== who){ const R = readFor(hh, it0); cur = R.cur; sl = R.slot; }
+  const tabs = cur && cur !== it0, it = tabs && O.tab === 'worn' ? cur : it0;
+  const rows = cardRows(hud, g, G, it, {who: O.who || who, where: it === it0 ? O.where : 'worn', other: tabs ? (it === it0 ? cur : it0) : null, slot: sl, pick: n => { O.who = n; O.tab = null; O.pg = 0; }}, x, w);
+  hud.hits = [];      // (rows were made, not drawn: their hits come as they draw)
+  const TAB = tabs ? 22 : 0, FOOT = 28, PAGER = 24, room = Math.max(120, H - top - bottom - 20) - TAB - FOOT - 14;
+  const pages = []; { let cur2 = [], ch = 0; const need = rows.reduce((a, r) => a + r.h, 0), lim = need > room ? room - PAGER : room;
+    for (const r of rows){ if (ch + r.h > lim && cur2.length){ pages.push(cur2); cur2 = []; ch = 0; } cur2.push(r); ch += r.h; } if (cur2.length) pages.push(cur2); }
+  const pg = Math.min(O.pg || 0, pages.length - 1), bodyH = pages.length > 1 ? Math.max(...pages.map(p => p.reduce((a, r) => a + r.h, 0))) + PAGER : pages[0].reduce((a, r) => a + r.h, 0);
+  const ph = bodyH + TAB + FOOT + 14, py = Math.max(top + 8, H - bottom - ph - 8);
+  drawFrame(g, x, py, w, ph, it.rar, now);
+  if (globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.boxes) globalThis.__IQ_AUDIT.boxes.push({x, y: py, w, h: ph, solid: true, kind: 'card'});
+  let by = py + 10;
+  if (tabs){ const tw = Math.floor((w - 24)/2);
+    for (const [i, k, lab] of [[0, null, 'THIS PIECE'], [1, 'worn', 'WORN NOW']]){ const bx = x + 10 + i*(tw + 4), on = (O.tab || null) === k;
+      nine(g, 'plate', bx, by, tw, 18, 4); T(g, fit(lab, tw - 8), bx + tw/2, by + 6, on ? GOLD : FAINT, 'center'); if (on){ g.fillStyle = GOLD; g.fillRect(bx + 6, by + 15, tw - 12, 1); }
+      hud.hits.push({x: bx, y: by, w: tw, h: 18, fn: () => { O.tab = k; O.pg = 0; }, tip: k ? 'wornNow' : 'itemCard'}); }
+    by += TAB; }
+  for (const r of pages[pg]){ r.draw(by); by += r.h; }
+  if (pages.length > 1) hud.pager(g, x, py + 10 + TAB + bodyH - PAGER + 2, w, pg, pages.length, v => { O.pg = v; });
+  const bw = 120, bx = Math.round(x + w/2 - bw/2), fy = py + ph - FOOT;
+  nine(g, 'plate', bx, fy, bw, 20, 4); T(g, 'CLOSE', bx + bw/2, fy + 7, GOLD, 'center');
+  hud.hits.push({x: bx, y: fy, w: bw, h: 20, fn: () => { hud.cardOpen = null; }});
+  hud.hits.push({x, y: py, w, h: ph, fn: () => {}}, {x: 0, y: 0, w: W, h: H, fn: () => { hud.cardOpen = null; }});
+  const mine = hud.hits; hud.hits = keep; hud.hits.unshift(...mine);
+  hud.cardBox = {x, y: py, w, h: ph};
+}
+/* a card's rows drawn in place (a slot's popup, THE HAUL's open row): returns the height used */
+export function drawCardInline(hud, g, G, it, o, x, y, w){ const rows = cardRows(hud, g, G, it, o, x, w); let by = y; for (const r of rows){ r.draw(by); by += r.h; } return by - y; }
