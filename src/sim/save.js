@@ -1,0 +1,66 @@
+/* Loading a save (iq-m5-131): every build loads and plays on any save an earlier build wrote (tools/savecompat.mjs).
+   - a save carries its version (g.saveVer); MIGRATIONS bring an older one up, a step at a time, before fixGuild fills
+     whatever else is missing with its defaults (each module's fix* functions, as before)
+   - a save from a newer build (a phone still on an older shell) is loaded as it is and keeps its higher version
+   - a guild that cannot be read or loaded is never silently replaced: the other copy the game keeps (the contract's
+     snapshot holds the guild too) is tried, and only when both fail does a new guild start, with the problem said and
+     the unreadable save kept aside (src/main.js keeps it in the backup slot and the save light turns red)
+   - a contract under way that this build cannot replay from its seed and ticks is ended cleanly: it begins again at
+     the dungeon's door (src/main.js startRun), never lost and never a stuck Company
+   Pure: no DOM, so the harness runs it in node. */
+import { fixGuild } from './guild.js';
+
+export const SAVE_VER = 1;
+/* each migration brings a save to its version; it takes the parsed guild before fixGuild and changes it in place.
+   Write one whenever a field changes meaning or moves (an added field needs none: fixGuild and the fix* functions give
+   it its default). Never remove one */
+export const MIGRATIONS = {
+  // 1 (iq-m5-131): the version is recorded from here on. Saves before it were kept up to date by fixGuild's one-time
+  // flags (brynja66c, callings66, gname66e, godhand67e, ...), which stay as they are
+  1: () => {},
+};
+export function migrate(g){
+  const from = +g.saveVer || 0;
+  for (let v = from + 1; v <= SAVE_VER; v++) if (MIGRATIONS[v]) MIGRATIONS[v](g);
+  g.saveVer = Math.max(from, SAVE_VER);
+  return from;
+}
+const parse = s => { if (s == null || s === '') return {ok: true, v: null}; try { return {ok: true, v: JSON.parse(s)}; } catch (e) { return {ok: false, err: e.message}; } };
+const isGuild = o => !!(o && typeof o === 'object' && !Array.isArray(o) && (o.heroes == null || typeof o.heroes === 'object'));
+/* raw: the stored guild (a string); snapRaw: the stored contract snapshot, which keeps a copy of the guild too.
+   Returns {guild, source: 'guild' | 'snapshot' | 'new', from, to, migrated, newer, problem} */
+export function loadGuild(raw, snapRaw){
+  const tries = [], A = parse(raw), B = parse(snapRaw), snapG = B.ok && B.v && B.v.guild;
+  if (!A.ok) tries.push('the guild could not be read (' + A.err + ')');
+  const cands = [];
+  if (A.ok && A.v != null) cands.push(['guild', A.v]);
+  if (isGuild(snapG)) cands.push(['snapshot', snapG]);      // (tried only when the first fails)
+  if (A.ok && A.v == null && !snapG) return {guild: Object.assign(fixGuild(null), {saveVer: SAVE_VER}), source: 'new', from: SAVE_VER, to: SAVE_VER, migrated: false, newer: false, problem: null};
+  for (const [source, g0] of cands){
+    if (!isGuild(g0)){ tries.push(`the ${source} copy is not a guild`); continue; }
+    try {
+      const from = migrate(g0), guild = fixGuild(g0);
+      return {guild, source, from, to: guild.saveVer, migrated: from < SAVE_VER, newer: from > SAVE_VER, problem: tries.length ? tries.join('; ') + `; loaded from the ${source} copy` : null};
+    } catch (e){ tries.push(`the ${source} copy did not load (${e.message})`); }
+  }
+  return {guild: fixGuild(null), source: 'new', from: 0, to: SAVE_VER, migrated: false, newer: false, problem: (tries.join('; ') || 'no save could be loaded') + '; a new guild was started and the old save kept aside'};
+}
+/* the contract under way: replayed from its seed to the tick it was saved at, within a time budget (src/main.js steps it
+   in slices behind the start page). Returns {run, ticks, problem}: run null when it cannot be replayed (the caller begins
+   the contract again at its door) */
+export function resumeRun(s, ctx, newRun, step, budgetMs = 6000){
+  if (!s || s.seed == null || !s.ropts) return {run: null, ticks: 0, problem: null};
+  let run = null;
+  try {
+    run = newRun(Object.assign({seed: s.seed, heard: ctx.heard || [], know: s.know || ctx.know || {}, growth: s.growth || ctx.growth || {}, guild: s.guildStart}, s.ropts));
+    run.site = s.site; run.ropts = s.ropts; run.guildStart = s.guildStart || null; run.knowAtStart = s.know || Object.assign({}, ctx.know || {}); run.growthAtStart = s.growth || Object.assign({}, ctx.growth || {});
+    const t0 = Date.now(); while (run.tick < s.ticks && !run.result && Date.now() - t0 < budgetMs) step(run);
+    if (run.events) run.events.length = 0;
+    return {run, ticks: run.tick, problem: null};
+  } catch (e){ return {run: null, ticks: 0, problem: `the contract could not be picked up where it was (${e.message}); it begins again at the dungeon's door`}; }
+}
+/* a guild from the cloud (src/net/cloud.js adopt), brought up to date like a local one */
+export function adoptGuild(g0){ migrate(g0); return fixGuild(g0); }
+/* the launch's new guild from zero (src/main.js wipeForLaunch): from nothing, marked with the wipe's id so every other
+   device's older guild gives way to it (src/net/cloud.js settle) */
+export function newGuildFromZero(id){ const g = fixGuild(null); g.saveVer = SAVE_VER; g.wipe = id; g.wipedAt = Date.now(); return g; }

@@ -5,9 +5,11 @@
 globalThis.localStorage = {d: {}, getItem(k){ return this.d[k] ?? null; }, setItem(k, v){ this.d[k] = String(v); }, removeItem(k){ delete this.d[k]; }};
 Object.defineProperty(globalThis, 'navigator', {value: {onLine: true}, configurable: true}); globalThis.document = {hidden: false, addEventListener(){}}; globalThis.window = {addEventListener(){}};
 const { Cloud } = await import('../src/net/cloud.js');
+const { unpack } = await import('../src/net/cloudform.js');      // (iq-m5-134: the cloud keeps the guild packed in one string)
+const gold = async d => (await unpack(d, async () => null)).guild.gold;
 const docs = {}, log = [], bad = [];
 const mk = L0 => { const c = new Cloud({getLocal: () => L0, adopt: s => log.push('adopt'), setBase: v => log.push('base ' + v), pause: p => log.push('pause ' + p)});
-  c.F = {getDoc: async r => ({exists: () => !!docs[r], data: () => docs[r]}), setDoc: async (r, d) => { docs[r] = d; log.push('set ' + r + ' gold ' + (d.guild && d.guild.gold)); }, serverTimestamp: () => 0};
+  c.F = {getDoc: async r => ({exists: () => !!docs[r], data: () => docs[r]}), setDoc: async (r, d) => { docs[r] = d; log.push('set ' + r); }, serverTimestamp: () => 0, doc: (db, ...p) => p[p.length - 1]};
   c.user = {uid: 'u'}; c.runRef = 'run'; c.leaseRef = 'lease'; c.backupRef = 'run_backup'; c.claim = async function(){ this.leaseHeld = true; this.flush(); }; return c; };
 const settle = async (L) => { log.length = 0; const c = mk(L); c.remote = docs.run; c.settle(c.remote, L); await new Promise(r => setTimeout(r, 50)); return c; };
 docs.run = {seed: null, ticks: 0, v: 9, guild: {gold: 2468, contracts: 6, clock: 40000}};
@@ -17,10 +19,10 @@ console.log('second device:', log.join(' | ')); if (!log.includes('adopt')) bad.
 // 2: a device out of step (synced before, at an older version), no contract on either side: it asks, never overwrites
 docs.run = {seed: null, ticks: 0, v: 9, guild: {gold: 2468, contracts: 6, clock: 40000}};
 c = await settle({seed: null, ticks: 0, baseV: 4, guild: {gold: 10, contracts: 3, clock: 30000}});
-console.log('out of step:', log.join(' | ')); if (!(c.overlay && c.overlay.kind === 'conflict') || docs.run.guild.gold !== 2468) bad.push('a device out of step did not ask');
+console.log('out of step:', log.join(' | ')); if (!(c.overlay && c.overlay.kind === 'conflict') || await gold(docs.run) !== 2468) bad.push('a device out of step did not ask');
 // 3: the same device, in step: ours is newer, pushed
 c = await settle({seed: null, ticks: 0, baseV: 9, guild: {gold: 3000, contracts: 7, clock: 41000}});
-console.log('in step:', log.join(' | ')); if (c.overlay || docs.run.guild.gold !== 3000) bad.push('a device in step did not push');
+console.log('in step:', log.join(' | ')); if (c.overlay || await gold(docs.run) !== 3000) bad.push('a device in step did not push');
 // 4: the same contract on both: the furthest kept
 docs.run = {seed: 77, ticks: 500, v: 10, guild: {gold: 3100, contracts: 7, clock: 42000}};
 c = await settle({seed: 77, ticks: 200, baseV: 8, guild: {gold: 2900, contracts: 7, clock: 41500}});

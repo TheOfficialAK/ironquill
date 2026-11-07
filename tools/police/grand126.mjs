@@ -84,7 +84,7 @@ export async function live(o){
       opts.party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker'], ...(six ? [['Ash', 'cleric'], ['Tam', 'rogue']] : [])].map(([name, cls]) => ({name, cls, lv: site.level}));
       const run = R.newRun(opts); let last = '', still = 0;
       while (!run.result && run.t < 12000){ R.step(run);
-        if (run.tick % 1800 === 0){ const L = run.heroes.find(h => !h.downed), p = L ? `${Math.round(L.x*2)},${Math.round(L.y*2)}` : ''; still = p === last && !run.door && !(run.busy && run.busy.kind === 'camp') ? still + 1 : 0; last = p; if (still >= 3) break; }
+        if (run.tick % 1800 === 0){ const L = run.heroes.find(h => !h.downed), p = L ? `${Math.round(L.x*2)},${Math.round(L.y*2)}` : ''; still = p === last && !run.door && !(run.busy && (run.busy.kind === 'camp' || run.busy.kind === 'night')) ? still + 1 : 0; last = p; if (still >= 3) break; }
         if (run.tick % 400 === 0) for (const l of run.log.slice(-6)) if (/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(more\s+)?(rooms|floors|halls)\s+(left|to go|remain|deep)\b|\b(rooms|floors) (left|to go)\b|\b\d+ of \d+ (rooms|floors)\b/i.test(l.text)) out.push(F('error', 'grand', `The chronicle counts rooms or floors: "${l.text}"`, at)); }
       runs++; mins += run.t/60;
       if (!run.result) out.push(F('error', 'grand', `A grade ${gr} grand contract at ${site.name} with ${six ? 'six' : 'four'} never finished (floor ${run.floorIdx + 1}): a dead end.`, at, `goal ${run.goal && run.goal.why}, puzzles ${(run.d.puzzles || []).map(p => p.kind + '/' + p.role + '/' + p.state).join(' ')}`)); } }

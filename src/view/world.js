@@ -34,7 +34,8 @@ import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawS
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 import { floorLook } from './settinglook.js';      // a dungeon's setting's walls, floor and sky (iq-m5-067)
 import { drawWallPiece, pieceFlame } from './walldeco.js';
-import { drawMythic } from './mythicart.js';      // the mythic masters drawn by hand (iq-m5-077)
+import { drawMythic } from './mythicart.js';
+import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';      // the camp inside a long dungeon (iq-m5-130)      // the mythic masters drawn by hand (iq-m5-077)
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
 /* the floor's puzzles by cell (iq-m5-057): which puzzle a barrier cell belongs to, kept on the floor */
 const pzAt = d => { if (!d.puzzles) return null; if (!d._pzAt){ d._pzAt = new Map(); for (const p of d.puzzles) for (const i of p.cells) d._pzAt.set(i, p); } return d._pzAt; };
@@ -655,6 +656,7 @@ export class WorldView {
     // the party's campfire
     const camp = run.busy && run.busy.kind === 'camp' ? run.busy : null;
     if (camp){ const [x, y] = S(camp.x, camp.y); add(camp.x + camp.y - .2, () => { spr(g, 'campfire', x, y); spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 1); }); }
+    drawCampPieces(run, S, add, g, now, spr, (x, y, n) => this.ember(x, y, n));      // a night's camp inside the dungeon: its fire or lantern, the sleepers' breath (iq-m5-130)
     // loot on the floor
     const SD = this.seenDrops || (this.seenDrops = new WeakSet()); for (const dr of run.drops) if (!dr.taken){ SD.add(dr); const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => drawFloorItem(g, dr, x, y, now)); }      // laid on the ground, glowing (view/floorloot.js)
     // relics on their podiums in the hall, glowing
@@ -729,7 +731,7 @@ export class WorldView {
       if (!dead && !e.hidden && (foe || e.lead || !(e.staff || e.animal || e.crowd || e.cart || e.porter || e.lighter || e.person || e.extra)) && (!run.town || e.company || e.id === run.follow || e.lead)){ const s0 = e.kind === 'boss' ? 2 : e.big || 1; focusR.push([x - 9*s0, y - 34*s0, x + 9*s0, y + 2, x0 + y0, e]); }
       if (skipMe) return;
       const fc = this.faceOf(e, now);      // the facing as shown: changed only on a real change of direction (the user's point 9)
-      const key0 = x0 + y0 + (e.downed && e.bed ? .52 : 0) + (e.dk || 0), key = run.home && !e.art ? depthOf(e, key0) : key0;      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
+      const key0 = x0 + y0 + ((e.downed || e.asleep) && e.bed ? .52 : 0) + (e.dk || 0), key = run.home && !e.art ? depthOf(e, key0) : key0;      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
       const su = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')] ? GREAT_K : 1), up = (e.lift || 0) + (e.leapZ ? e.leapZ*22 : 0) + 6;
       const um = {u: e, x, y, box: [x - 30*su - 6, y - 60*su - up, x + 30*su + 6, y + 10*su]};      // where they stand on the screen, their weapon's reach and their bar above (view/unitlight.js)
       add(key, () => {      // (dk: a sitter drawn just in front of their seat, or behind a back turned to the eye, view/seating.js)
@@ -747,7 +749,7 @@ export class WorldView {
           drawMythic(g, e.mythArt, bx, by, sc, fc, now, {moving, hit: e.anim.hit}); if (!dead && e.aura) drawAuraFront(g, e, bx, by, sc*.9, now); if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now); g.restore(); return; }      // the part-based rig (view/rig.js, iq-m5-065): its own steps, swings and poses
         if (rigged){ if (e.lift) by -= e.lift; if (e.leapZ) by -= Math.round(e.leapZ*22); const cr = run.qnpc === e && e.downed && run.qd && run.qd.carrier; if (cr) by -= 15;      // (a captive carried over a shoulder, sim/questrun.js)
           const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e);
-          if (e.downed && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
+          if ((e.downed || e.asleep) && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
           if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]) subCape(g, e, bx, by, fc);      // (a path's cape is drawn as a layer now, iq-m5-082)
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
           const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving: moving && !stoop, work: stoop ? 'rummage' : undefined, dx: e.x - e.px, dy: e.y - e.py, fight: !!run.inFight, carrying: run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed});
@@ -761,7 +763,7 @@ export class WorldView {
         if (e.lift) by -= e.lift;      // stood on a box, a ladder or a scaffold (a town's happening)
         if (e.leapZ) by -= Math.round(e.leapZ*22);      // a berserker in the air (iq-m5-066: the leap's arc)
         const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e);                // raiders are heroes of another guild; built monsters are layered
-        if (e.downed && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
+        if ((e.downed || e.asleep) && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
         if (e.downed){
           g.translate(Math.round(x), Math.round(y - 3)); g.rotate(-Math.PI/2*fc); for (const n of layers) spr(g, n, 0, 0, fc < 0); g.restore(); return;
         }
@@ -817,6 +819,7 @@ export class WorldView {
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y), f = fire(dc.c*2.3 + dc.r*5.1), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; light(ox, oy, fx, fy - 3, 78*f, 78, '255,150,70', .8*f, 't' + dc.c + ',' + dc.r, .2); }      // a wall torch lights from just in front of its wall
     for (const dc of d.deco) if (dc.type === 'wd_sconce' && dc.shown){ const [x, y] = S(dc.c, dc.r), F = pieceFlame(dc, x, y), f = fire(dc.c*1.9 + dc.r*4.3, .6), [ox, oy] = dc.face === 'L' ? [dc.c + .5, dc.r + 1.08] : [dc.c + 1.08, dc.r + .5]; light(ox, oy, F[0], F[1] - 2, 48*f, 48, '255,180,100', .6*f, 's' + dc.c + ',' + dc.r, .2); }      // a candle sconce (view/walldeco.js, iq-m5-073)
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); light(camp.x, camp.y, x, y - 6, 120*f, 120, '255,160,80', Math.min(1, f), 'camp' + camp.x + ',' + camp.y, .4); }
+    { const CL = campLight(run, now); if (CL){ const [x, y] = S(CL.x, CL.y); if (soft) light(CL.x, CL.y, x, y - CL.z, CL.r, CL.rBase, CL.c, CL.a, null, CL.rad); else plainLight(x, y - CL.z, CL.r*.7, CL.c, CL.a); } }      // the night camp's fire or lantern (iq-m5-130)
     // what moves and gives light: a town's happening (a burning roof, lanterns), a fireball in flight, a burst, a staff
     // or a holy symbol while its skill is cast, a lamplighter's lantern at dusk; plain pools in the old light
     for (const [ftx, fty, fx, fy, ph] of furnL){ if (fx < -160 || fx > W + 160 || fy < -160 || fy > H + 160) continue; const f = fire(ph*3.1, 1.2); if (soft) light(ftx, fty, fx, fy, 120*f, 120, '255,140,60', Math.min(1, .95*f), 'fu' + ftx + ',' + fty, .3); else plainLight(fx, fy, 70*f, '255,140,60', .8*f); }      // a furnace mouth's light on the street (iq-m5-085)
@@ -974,6 +977,7 @@ export class WorldView {
       if (D.some(([k, , bx]) => k > F.k + .001 && bx && (bx.many ? bx.many.some(b => b[4] > F.k + .001 && covers(b, tx, ty)) : covers(bx, tx, ty)))) continue;
       candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, 5, '255,190,90', .55); }
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
+    drawCampGlow(run, S, g, now, (x, y, n) => this.ember(x, y, n));
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame
       spr(g, 'flame' + (Math.floor(now*(6 + (dc.c % 4)) + dc.c) & 1), fx + lean + (f > 1.08 ? 1 : f < .93 ? -1 : 0), fy - (f > 1.04 ? 1 : 0)); glow(g, fx, fy - 3, 9*f, '255,170,80', .5*f); this.ember(fx, fy - 5, .5); }

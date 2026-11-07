@@ -147,7 +147,7 @@ export async function sim(opts){
     // renown from the Treasury within the season's cap
     const room = TR.renownRoom(g); if (room.got > room.cap) add('error', `Renown from the Treasury this season (${room.got}) is over its cap (${room.cap}).`, where);
     // no work funded twice; a place being rebuilt never raided
-    for (const [pl, L] of Object.entries(g.realm.works || {})){ const ks = L.map(w => w.kind); if (new Set(ks).size !== ks.length) add('error', `${pl}: a work was funded twice (${ks.join(', ')}).`, where);
+    for (const [pl, L] of Object.entries(g.realm.works || {})){ const ks = L.filter(w => w.kind !== 'rebuild' || w.done == null).map(w => w.kind); if (new Set(ks).size !== ks.length)      /* (a place burned again after its rebuilding was done is rebuilt again: only an open rebuilding counts, iq-m5-130) */ add('error', `${pl}: a work was funded twice (${ks.join(', ')}).`, where);
       for (const w of L.filter(q => q.kind === 'rebuild')) for (const rd of ((g.realm.dyn || {}).raids || []).slice(D0)) if (rd.place === pl && (rd.day - 1)*24 > w.begin && (w.done == null || (rd.day - 1)*24 < w.done)) add('error', `${pl} was raided while being rebuilt.`, where); }
     // a commissioned piece exists once
     const cids = []; const look = it => { if (it && it.cid) cids.push(it.cid); };
