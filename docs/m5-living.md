@@ -2950,6 +2950,13 @@ The engine pass run on `work-gearG1` (iq-m5-151) reported five errors; each was 
   the line between two bodies and cancel out from opposite sides. The crowd's new third stage (`view/crowd.js`, `CROWD.pin`):
   someone overlapped past `pin.deep` for `pin.after` seconds steps a little at a time to the nearest spot round them where
   nobody stands. The worst overlap there 1.47 s to 0.23 s; the cart's case is the same press against a wall.
+- **Found after the merge with iq-m5-158, on main too (not fixed here):** the engine pass also failed on "the party walks
+  like people" (walking heroes' paths cross 0.55 to 0.56 times a minute against 0.4, the same on main), "camping inside a
+  long dungeon: every night played" (Hollowmere Deep, six, seed 8879: the watch 3.1 cells from the doorway an hour into
+  the night, the same on main) and "furniture in use: every piece used in a day" (nobody at the Guild Quarter's
+  shieldrack; on main one run in three under the machine's load, a candle or the curio cabinet other times). That check
+  timed its views by the real clock, so it changed with the load: it now reads a clock that moves with each reading
+  (`tools/police/furn155.mjs`), and the shieldrack fails every run, on main and here alike, so it can be fixed.
 - Why items 3 and 4 passed alone and failed in the long run: the long run was on `work-gearG1`, whose weapon pace
   changes every fight; the checks themselves are seeded. Sim change in scenes only (the ferry and toll fights); talk
   text only otherwise; determinism the same; old saves load and play on.
