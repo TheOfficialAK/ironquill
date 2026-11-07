@@ -7,7 +7,7 @@
    fighting role (the AI's: tank, bruiser, skirmisher, ranged, caster, healer, support), what it shoots, its heal */
 export const CLASSES = {
   knight:    {sprite: 'knight', hp: 560, dmg: [34, 48], range: 1.15, rate: 1.0, speed: 1.9, armour: .30, role: 'tank'},
-  paladin:   {sprite: 'knight', hp: 580, dmg: [36, 50], range: 1.15, rate: 1.05, speed: 1.85, armour: .3, role: 'tank', heal: [66, 86], healRate: 2.8, selfHeal: true},      // iq-m5-137: a holy warrior (a blow from 31-43, his prayers from 84-108 every 2.2 s)
+  paladin:   {sprite: 'knight', hp: 580, dmg: [36, 50], range: 1.15, rate: 1.05, speed: 1.85, armour: .3, role: 'tank', heal: [84, 108], healRate: 2.2, selfHeal: true},      // iq-m5-137: a holy warrior (a blow from 31-43 before); his prayers as strong as before when no cleric is there, held back when one is (sim/run.js CLASS_TUNE.aura.priest)
   berserker: {sprite: 'knight', hp: 580, dmg: [44, 62], range: 1.2, rate: 1.0, speed: 2.15, armour: .2, role: 'bruiser'},
   ranger:    {sprite: 'ranger', hp: 360, dmg: [26, 38], range: 6.0, rate: 1.05, speed: 2.0, armour: .10, role: 'ranged', proj: 'arrow'},
   rogue:     {sprite: 'ranger', hp: 450, dmg: [32, 46], range: 1.1, rate: .8, speed: 2.25, armour: .14, role: 'skirmisher', dodge: .2},

@@ -52,7 +52,7 @@ export const SPRAWL_TUNE = {get boss(){ return SPRAWL_BOSS; }};      // (the num
    per stack more damage, a share of every blow she lands back as health (never anyone else's), fading when nobody has hit it for a while), and the paladin's aura (every hero within r takes a
    share less damage) */
 export const CLASS_TUNE = {leap: {min: 2.6, max: 7, cd: 9, dur: .5, k: 1.15, splash: .5, r: 1.7, stun: .5},
-  rage: {max: 10, per: .03, fade: 4, drop: .6, low: .1, leech: .1, dr: .02}, aura: {r: 3.5, dr: .05, self: 1.3, low: .4, mine: .15, pray: .6, priest: .38},      // (pray: below this share of health a paladin prays for an ally, .66 before iq-m5-137; priest: the same when a cleric stands with him)      // (self: his heal on himself; low: below this a paladin lets another at the front draw the foes)
+  rage: {max: 10, per: .03, fade: 4, drop: .6, low: .1, leech: .1, dr: .02}, aura: {r: 3.5, dr: .05, self: 1.3, low: .4, mine: .15, pray: .64, priest: .38},      // (pray: below this share of health a paladin prays for an ally, .66 before iq-m5-137; priest: the same when a cleric stands with him)      // (self: his heal on himself; low: below this a paladin lets another at the front draw the foes)
   /* part B: the rogue (a blow on a foe turned to someone else lands for back times, a poison on every blade, hidden for
      the first moments of a fight with her first blow open times), the warlock (his bolts drain a share back to him and
      curse the foe a little; his lesser fiend bites the nearest foe every few seconds), the bard (a verse every few seconds:
@@ -60,7 +60,7 @@ export const CLASS_TUNE = {leap: {min: 2.6, max: 7, cd: 9, dur: .5, k: 1.15, spl
   rogue: {back: 1.8, poison: .2, hide: 2.5, open: 2, steal: .15},      // (steal: iq-m5-066b, a blow from behind or a critical one gives her back this share as health)
   /* iq-m5-066b: the paladin's smite: a share of every blow he lands heals the most hurt ally within r paces (himself only
      when nobody near him is hurt); not the slow burns of his dots */
-  smite: {k: .08, r: 6},      // (iq-m5-137: from .2, the paladin a warrior first; his light still finds the hurt)
+  smite: {k: .12, r: 6},      // (iq-m5-137: from .2, the paladin a warrior first; his light still finds the hurt)
   warlock: {drain: .25, curse: .15, fiend: {every: 1.3, k: .55, reach: 7}},
   bard: {every: 9, r: 6, v: .07, dur: 9, mend: .04, order: ['dmg', 'armour', 'aspd']}};
 const FOES = {
