@@ -34,6 +34,7 @@ import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawS
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 import { floorLook } from './settinglook.js';      // a dungeon's setting's walls, floor and sky (iq-m5-067)
 import { drawWallPiece, pieceFlame } from './walldeco.js';
+import { WALLART, wallBlock, wallStyle, caveRock } from './wallart.js';      // dungeon walls built, not painted (iq-m5-142)
 import { drawMythic } from './mythicart.js';
 import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';      // the camp inside a long dungeon (iq-m5-130)      // the mythic masters drawn by hand (iq-m5-077)
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
@@ -109,7 +110,11 @@ export const CUT = 14;
 /* a guild building's standing back wall (iq-m5-073) lays a short shade along the floor at its foot, not a whole wall's
    shadow across the room: the rooms are roofed and lit within, so the shade reads as the wall standing, not as the sun */
 const BACK_SHADE = 18;
-function cutWall(g, n, x, y){ g.save(); g.beginPath(); g.moveTo(x - 16, y + 8 - CUT); g.lineTo(x, y - CUT); g.lineTo(x + 16, y + 8 - CUT); g.lineTo(x + 16, y + 40); g.lineTo(x - 16, y + 40); g.closePath(); g.clip(); spr(g, n, x, y - WALL); g.restore();
+/* the cells the floor's own wall dressing hangs on (torches, banners, niches...): the built walls keep their fixtures off
+   them (view/wallart.js, iq-m5-142) */
+const DECO_AT = new WeakMap();
+function decoCells(d){ let S = DECO_AT.get(d); if (!S){ S = new Set((d.deco || []).map(dc => dc.r*d.W + dc.c)); DECO_AT.set(d, S); } return S; }
+function cutWall(g, n, x, y, own){ g.save(); g.beginPath(); g.moveTo(x - 16, y + 8 - CUT); g.lineTo(x, y - CUT); g.lineTo(x + 16, y + 8 - CUT); g.lineTo(x + 16, y + 40); g.lineTo(x - 16, y + 40); g.closePath(); g.clip(); if (!(own && own())) spr(g, n, x, y - WALL); g.restore();
   const T = y - CUT, dia = (k, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - 16, T + 8 + k); g.lineTo(x, T + k); g.lineTo(x + 16, T + 8 + k); g.lineTo(x, T + 16 + k); g.closePath(); g.fill(); };
   dia(1, '#4e4856'); dia(0, '#b4aeb8');      // the capstone: its edge in shade, then its lit top
   g.fillStyle = '#d2ccd4'; for (let k = 0; k < 16; k += 2){ g.fillRect(x - 16 + k, T + 8 - (k >> 1), 2, 1); g.fillRect(x + k, T + (k >> 1), 2, 1); }      // the light along its upper edges
@@ -431,7 +436,12 @@ export class WorldView {
     const ox = Math.round(W/2 - this.cam[0]), oy = Math.round(H*.47 - this.cam[1]); this.ox = ox; this.oy = oy;      // (tools: the screen's offset, tools/weathershots94.cjs)
     const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
     const MG = marginOf(d); if (MG) g.drawImage(MG.cv, Math.round(ox - MG.ox), Math.round(oy - MG.oy));      // the country past a scene's edge (view/margin.js, iq-m5-116)
-    const LK = floorLook(run, d), OPEN = !!(LK && LK.open); curD = d;      // (a dungeon under the open sky stands in its country, iq-m5-067)
+    const LK = floorLook(run, d), OPEN = !!(LK && LK.open); curD = d;
+    // a dungeon's walls built stone by stone (view/wallart.js, iq-m5-142): its look by the setting or the site's kind and
+    // country; a cave or a den's raw rock (view/cliffart.js); a barrow keeps its dry-stone
+    const DUN = WALLART.on && !run.home && !run.raid && !d.bg, WST = DUN && !(LK && LK.rock) ? wallStyle(run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? caveRock(run.where) : null;
+    const DECO = WST ? decoCells(d) : null, fixAt = DECO ? (c, r) => DECO.has(r*d.W + c) : null;
+    const wallAt = (c, r, x, y, tall) => { const cv = wallBlock(WST, c, r, tall, isFloor(c, r + 1), isFloor(c + 1, r), fixAt); if (!cv) return false; g.drawImage(cv, Math.round(x - 16), Math.round(y)); return true; };      // (a dungeon under the open sky stands in its country, iq-m5-067)
     // who carries the party's light this frame (iq-m5-082: drawn in their hand, view/heldlight.js): whoever lit the torch,
     // else the first of them standing, with a lantern; and where every unit's hands were drawn (view/rig.js holdOf)
     { const lit0 = (run.torchT || 0) > run.t, dark = !((!!run.home || OPEN) && !run.raid), B = dark && LIGHTCAST.on && LIGHTCAST.soft ? (lit0 && st.find(h => h.id === this.torchBy)) || st[0] : null;
@@ -596,11 +606,11 @@ export class WorldView {
       const st = d.stand && d.stand.get(r*d.W + c);      // the old seat's standing corner: tall, broken along its top (view/hallmap.js)
       if (bk){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => spr(g, n, x, y - WALL), boxOf(n, x, y - WALL)); }      // (faint where it hides someone, like any tall wall)
       else if (st){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (st >= WALL) return spr(g, n, x, y - WALL); g.save(); g.beginPath(); g.moveTo(x - 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y - 90); g.lineTo(x - 16, y - 90); g.closePath(); g.clip(); spr(g, n, x, y - st); g.restore(); }, boxOf(n, x, y - st)); }
-      else if (front && !behind && ((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]))){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y), null, {ob: [x - 16, y - 40, x + 16, y + 16]}); }      // walls down: cut, with its capstone (iq-m5-055); a ruin under the sky, broken low (iq-m5-067)
-      else if (LK ? LK.rock : hw === 4){ const rv = (c*7 + r*13 + (c*r) % 5) & 7, look = (LK && LK.rock) || d.rock || 'plain';      // natural rock: a scene's cliffs, a gallery's face (view/cliffart.js, iq-m5-116)
+      else if (front && !behind && ((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]))){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y, WST ? () => wallAt(c, r, x, y - WALL, true) : null), null, {ob: [x - 16, y - 40, x + 16, y + 16]}); }      // walls down: cut, with its capstone (iq-m5-055); a ruin under the sky, broken low (iq-m5-067)
+      else if (CAVE || (LK ? LK.rock : hw === 4)){ const rv = (c*7 + r*13 + (c*r) % 5) & 7, look = CAVE || (LK && LK.rock) || d.rock || 'plain';      // natural rock: a scene's cliffs, a gallery's face, a cave's or a den's hollow (view/cliffart.js, iq-m5-116, iq-m5-142)
         if (front && !behind) add(c + r + 1, () => drawCliff(g, look, rv, x, y - WALL, true, WALL), boxOf('iw_0', x, y - WALL)); else add(c + r + 1, () => drawCliff(g, look, rv, x, y - 8, false, WALL)); }
-      else if (front && !behind){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => spr(g, n, x, y - WALL), boxOf(n, x, y - WALL)); }
-      else add(c + r + 1, () => spr(g, low + ((c + r) % 2), x, y - 8), null, {ob: [x - 16, y - 24, x + 16, y + 16]});
+      else if (front && !behind){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - WALL, true))) spr(g, n, x, y - WALL); }, boxOf(n, x, y - WALL)); }
+      else add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - 8, false))) spr(g, low + ((c + r) % 2), x, y - 8); }, null, {ob: [x - 16, y - 24, x + 16, y + 16]});
     }
     // gates: iron bars standing on the gate cells until opened
     if (!run.gateOpen) for (const [c, r] of d.gates){ if (!exp[r*d.W + c]) continue; const [x, y] = S(c, r);
