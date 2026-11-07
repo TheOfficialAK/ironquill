@@ -35,6 +35,7 @@ The camp's and the dungeon nights' happenings and the heroes' lines stay private
 
 ## Answered and done (7 Nov)
 
+- **Equipment depth signed off (the user, 7 Nov: "eight equip choices, all as recommended"):** 1A a full item card everywhere, 2A weapon bases set pace and a trait, 3B bosses match the expected kit plus half the gap (capped), 4A affix ranges, top rolls and ten new fight affixes, 5A about 45 legendary powers with the Armourer's Roll and imprinting, 6A beams, plates, the call and THE HAUL, 7A item sets brought forward (bad-luck protection on set quests only), 8A no durability, condition on the card. Spec `docs/m5-equipment-spec.md`. Builds: G1 the card and weapons that differ with G4 the loot moment riding along, then G2 affixes and bosses, G3 the powers and their art, G5 sets; G1 started 7 Nov after the 23 points' builds.
 - **The user's answers, 7 Nov:** no Paladin tweak: the user will hire a cleric when a seat opens (the Paladin's prayers already hold back beside a cleric, `CLASS_TUNE.aura.priest`); keep the figures' new height (build B's shorter legs and torso) as long as the detail holds. Chat, 7 Nov.
 - **Done, iq-m5-147 (`work-talkH147`):** conversations between the founders and any heroes who join them are accounted for in the language engines: a newcomer's own story over their first weeks, a cleric with the Paladin, talk for five and six together, and a fair share of lines for everyone in a Company of five or six (`docs/m5-living.md`). The user, 7 Nov.
 
