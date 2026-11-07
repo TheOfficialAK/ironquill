@@ -244,6 +244,7 @@ export class Hud {
       if (SEEN[e.type]){ this.seen.add(SEEN[e.type]); const bf = run.foes.find(q => q.bspec && q.alive && q.kit); if (bf) this.seen.add(bf.bspec.moves[SEENKEY[e.type]] || ''); }      // (a built boss's own name for the move)
       if (e.type === 'floor') this.seen.clear();
       if (e.type === 'deathmark') this.banner = {text: 'DEATHMARK BATTLE', sub: 'Anyone who falls here is gravely wounded', t: 0};
+      if (e.type === 'nightsleep') this.banner = {text: 'CAMPED FOR THE NIGHT', sub: 'Time runs four times faster while they sleep', t: 0};      // a night's rest inside a long dungeon (sim/dungeoncamp.js, iq-m5-130)
       if (e.type === 'floor' && e.floor > 0) this.banner = {text: 'FLOOR ' + (e.floor + 1), sub: run.d.lastFloor ? `${run.bossName} waits` : 'Deeper into the dark', t: 0};
       if (e.type === 'levelup'){ const h = run.heroes.find(q => q.id === e.id); if (h) this.banner = {text: 'LEVEL ' + e.lv, sub: e.perk ? `${h.name} takes ${LV_PERKS[e.perk][0]}` : `${h.name} grows stronger`, t: 0}; }
     }
@@ -345,12 +346,14 @@ export class Hud {
     // the dungeon keeps its mystery, 29 Oct)
     const l2 = wrap(run.deathmarkOn ? (run.d.lastFloor ? 'Deathmark on this floor' : 'Deathmark below') : `Lv ${run.level}  ·  ${run.bossName} waits`, cw - 16);
     // the time keeps one place, at the right of the top line (the user, 31 Oct: it jumped between lines as it grew)
-    const l3 = packLine([run.weather && run.weather.k !== 'clear' ? WEATHER_NAME[run.weather.k] : null, `${run.slain} slain`], cw - 16); cardH = 16 + (l2.length + l3.length)*10;
+    const NC = run.busy && run.busy.kind === 'night' ? run.busy : null, nl = NC ? (NC.phase === 'sleep' ? (NC.inFight ? 'Roused in the night' : 'Asleep, one on watch') : NC.phase === 'strike' ? 'Packing up to go on' : 'Making camp') : null;      // (camped inside the dungeon, iq-m5-130)
+    const l3 = packLine([nl, run.weather && run.weather.k !== 'clear' ? WEATHER_NAME[run.weather.k] : null, `${run.slain} slain`], cw - 16); cardH = 16 + (l2.length + l3.length)*10;
     panel(g, 4, y0 + 8, cw, cardH);
     const tRoom = textWidth('00:00') + 8, gl = 'GRADE ' + roman(run.grade), fl = textWidth(gl) + textWidth(`  ·  FLOOR ${run.floorIdx + 1}`) <= cw - 16 - tRoom ? `·  FLOOR ${run.floorIdx + 1}` : `·  F${run.floorIdx + 1}`;      // the floor you are on, never of how many (the user, 3 Nov: dungeons keep their depth a mystery)
     T(g, gl, 12, y0 + 14, GOLD); T(g, fl, 12 + textWidth(gl) + 6, y0 + 14, DIM); T(g, mmss(run.t), 4 + cw - 8, y0 + 14, FAINT, 'right');
     l2.forEach((l, i) => T(g, l, 12, y0 + 24 + i*10, run.deathmarkOn ? RED : DIM)); const y3 = y0 + 24 + l2.length*10;
     l3.forEach((l, i) => T(g, l, 12, y3 + i*10, FAINT));
+    if (NC) this.tipHit(8, y3 - 2, cw - 8, 12, 'dungeonCamp');      // (what a camp inside the dungeon is: its tip, iq-m5-130)
     }
     // speed, then the map, at the right
     speedBox(this, g, W - 107, y0 + 8, 103);

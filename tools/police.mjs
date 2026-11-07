@@ -118,6 +118,7 @@ import * as O110 from './police/others110.mjs';      // others in the dungeon th
 import * as F127 from './police/follow127.mjs';      // the faded building before a peeked room, keepers' rumours charted, the Save relic bid, squads' healers, rivals drawn (iq-m5-127)
 import * as UL113 from './police/unitlight.mjs';      // people lit as a whole, the whole screen (iq-m5-113)
 import * as A116 from './police/audit116.mjs';
+import * as NC130 from './police/nightcamp130.mjs';      // camping inside a long dungeon, the grand guardians a tenth stronger (iq-m5-130)
 import * as G126 from './police/grand126.mjs';      // the grand dungeons and corridors that fit them (iq-m5-126)      // the realism and World Builder audit's leftovers (iq-m5-116): fire on its source, and the rest
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
@@ -163,6 +164,7 @@ const CHECKS = [
   ['data', 'others the whole way', () => O110.data()], ['live', 'others the whole way', () => O110.live({n: 1, grades: quick ? [1, 5] : [1, 4, 7]})],
   ['static', 'people lit as a whole, the whole screen', () => UL113.stat()], ['live', 'people lit as a whole', () => UL113.frames()], ['live', 'decision cards\' buttons pressed', () => UL113.cards()],
   ['world', 'fire on its source', () => A116.flames()], ['data', 'the audit\'s leftovers held', () => A116.leftovers()], ['live', 'never a white-out in a fight', () => A116.washout()],
+  ['data', 'camping inside a long dungeon: numbers, words, the model', () => NC130.data()], ['live', 'camping inside a long dungeon: every night played', () => NC130.live({grades: quick ? [6] : [4, 6, 7]})],
   ['data', 'grand dungeons: widths, art, words', () => G126.data()], ['world', 'grand floors as built', () => G126.world({quick})], ['live', 'grand contracts with four and six', () => G126.live({grades: quick ? [6] : [4, 6, 8]})],
   ['live', 'the room peeked into, seen', () => F127.live({secs: quick ? 4 : 8})], ['data', 'keepers\' rumours charted', () => F127.data()], ['sim', 'the Steward\'s relic bid under Save', () => F127.relicBid({days: quick ? 40 : 70})],
   ['sim', 'squads prefer a healer seat', () => F127.squads()], ['sim', 'rivals drawn to the Company\'s dungeon', () => F127.rivals({guilds: quick ? 1 : 2, days: quick ? 45 : 90})],

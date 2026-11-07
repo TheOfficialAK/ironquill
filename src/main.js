@@ -27,6 +27,8 @@ import { Cloud } from './net/cloud.js';
 import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
 import { tickHall } from './sim/hall.js';
 import { tripStep, tripBack, contractOpts, sceneNow, partyAt, readyFor } from './sim/trip.js';
+import { nightPace } from './sim/dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)
+import { campBuildings } from './view/dungeoncamp.js';
 import { art } from './view/propart.js';
 import { siteById, realmDay, dayNo, DAY, weatherAt, HALL } from './sim/realm.js';
 import { resolveContract } from './sim/away.js';
@@ -283,7 +285,8 @@ function hallTime(){
    screen, like time away (the user, 31 Oct): only the pace of the clock changes, never what happens; not while a scene
    on its road plays, the hall is raided or a contract is being watched */
 const CAMP_PACE = 4;
-function campPace(){ const T = trip(); if (!T || !speed || live() || sceneNow(guild) || (guild.realm.raids && guild.realm.raids.live)) return 1;
+function campPace(){ const T = trip(); if (live() && speed && !hud.deciding) return nightPace(run);      // asleep in a camp inside the dungeon (iq-m5-130): the dungeon's clock and the realm's run together, four times faster
+  if (!T || !speed || live() || sceneNow(guild) || (guild.realm.raids && guild.realm.raids.live)) return 1;
   if ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp') return CAMP_PACE;
   return T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place) ? CAMP_PACE : 1; }
 function saveHeard(){ try { localStorage.setItem(HEARD, JSON.stringify(heard)); } catch (e) {} }
@@ -463,7 +466,7 @@ function frame(now){
   const still = speed === 0, vdt = still ? 0 : dt; if (!still) vclock += dt; const vt = vclock;
   SKY = skyNow(guild, vdt);      // the sky, eased once a frame for every view (view/wxmix.js)
   const L = live();
-  if (L && !paused && !catchUp && !hud.deciding) acc += dt * speed * PACE;      // a decision card open: the fight waits for the answer
+  if (L && !paused && !catchUp && !hud.deciding) acc += dt * speed * PACE * nightPace(run);      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
   let n = 0;
   if (L) while (acc >= DT && n < 40){ step(run); noteHeard(run); view.ingest(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
   else acc = 0;
@@ -539,6 +542,7 @@ function frame(now){
   } else {
     if (run && run.d){ const d = run.d; if (!d._d3) d._d3 = dungeon3d(d.props).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js)
       run.buildings = d._d3.length ? d._d3.filter(q => run.explored[q.y*d.W + q.x]).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
+    if (run && run.d){ const CB = campBuildings(run); if (CB.length) run.buildings = (run.buildings || []).concat(CB); }      // a night's camp inside the dungeon: its bedrolls, barricade and kit (view/dungeoncamp.js, iq-m5-130)
     if (run && run.d){ const LK = floorLook(run, run.d); if (LK){ const st = run.site && siteById(run.site), sk = LK.open ? skyAt(null, st ? [st.x, st.y, regionAt(st.x, st.y)] : null) : null; run.ambient = LK.open ? daylight(hourF(), sk).replace(/\d+/g, v => Math.round(+v*.74)) : LK.air || undefined; run.sky = sk || undefined; } }      // a dungeon's own air, or the day (a little under the open day's, so a fight's flashes never wash it out) and the sky over a ruin (view/settinglook.js, iq-m5-067; view only)
     view.draw(wg, run, alpha, vt);
     view.drawLabels(ug, k, ui.width);
