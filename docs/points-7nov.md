@@ -11,14 +11,14 @@ Builds (each: its related engines, checks, docs; no suggested-task cards):
 1. The quest NEXT line often flickers between two places the Steward picks.
 2. The Paladin's skills lean too much on healing and not enough on damage: rework.
 3. Heroes lighting the dungeon should be seen holding the torch.
-4. Boss rooms should not sit in the middle of a dungeon you walk past (unseen, then unlocked, then walked back to): at the end, or somewhere logical.
+4. Boss rooms should not sit in the middle of a dungeon you walk past (unseen, then unlocked, then walked back to): at the end, or somewhere logical. **Done in iq-m5-142** (branch `work-dunC142`; see `docs/m5-living.md`).
 5. The four founders should have last names too.
 6. People, heroes included, look too tall: back to the proportions first intended.
 7. Things happening in town should really happen and be worth watching: the Harvest Fair grand, the guilds and other people visibly there.
 8. A smith or shop's rare goods on pedestals or racks, and the player able to ask heroes to buy them.
 9. Shops and every building the player visits larger, realistically fitted out with the right space; towns should not look like empty boxes.
 10. Camps realistic: sleepers properly in bedrolls; no hero asking a sleeper to pass something.
-11. Dungeon walls with more detail, so they don't look painted.
+11. Dungeon walls with more detail, so they don't look painted. **Done in iq-m5-142** (branch `work-dunC142`; see `docs/m5-living.md`).
 12. Road encounters: if the Company won't pay a toll, it should turn back or go round, realistically.
 13. Every skill its own unique animation.
 14. With the app filled to the bottom, a gentle fade at the top so it isn't cut hard to black, and the top bar moved down clear of the fade.

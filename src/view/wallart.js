@@ -19,7 +19,7 @@
    dressing and its fixture, then drawn as a sprite was. View only: nothing here touches the run. */
 import { PixelLru } from '../gfx/lru.js';
 
-export const WALLART = {on: true};      // false brings back the old wall sprites (tools: before and after from the same frame)
+export const WALLART = {on: true, budget: 3, left: 3};      // on false brings back the old wall sprites (tools: before and after from the same frame); budget: the milliseconds a frame may spend painting new blocks (the rest drawn as the old sprites until a later frame, world.js resets left)
 const W = 32, TOP = 16, PER = 4;        // a block's width, its diamond top, the bond's repeat in blocks
 const hx = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const hh = (a, b, c, d) => { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177) + Math.imul(d | 0, 2246822519)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0)/4294967296; };
@@ -64,14 +64,20 @@ export const wallStats = {painted: 0, ms: 0};
 
 /* the block for wall cell (c, r) in look `style`: tall (a full wall) or the low stub; L/R: which faces open onto the
    floor (a fixture goes on one of those); fixAt(c, r): whether the floor's own dressing hangs there (none of ours near) */
+let MEMO = new Map(), MEMO_D = null;
+/* the floor being drawn: each cell's key is worked out once a floor (view/world.js calls this every frame) */
+export function wallFloor(d){ if (d !== MEMO_D){ MEMO_D = d; MEMO = new Map(); } }
 export function wallBlock(style, c, r, tall, faceL, faceR, fixAt){
   const S = STYLES[style]; if (!S) return null;
+  const mk = ((r*4096 + c)*2 + (tall ? 1 : 0))*4 + (faceL ? 2 : 0) + (faceR ? 1 : 0), mkey = MEMO.get(mk);
+  if (mkey !== undefined && mkey.s === style){ const got = CACHE.get(mkey.k); if (got !== undefined) return got; }
   const h = tall ? 44 : 8, pc = mod(c, PER), pr = mod(r, PER), dress = Math.floor(hh(c, r, 5, 7)*4);
   const fx = tall ? fixtureAt(style, c, r, faceL, faceR, fixAt) : null;
-  const key = style + (tall ? 'T' : 'l') + pc + pr + dress + (fx ? fx.k + fx.f : '');
+  const key = style + (tall ? 'T' : 'l') + pc + pr + dress + (fx ? fx.k + fx.f : ''); MEMO.set(mk, {s: style, k: key});
   const got = CACHE.get(key); if (got !== undefined) return got;
-  const t0 = performance.now(), cv = paint(S, style, pc, pr, h, dress, fx);
-  wallStats.painted++; wallStats.ms += performance.now() - t0;
+  if (WALLART.left <= 0) return null;      // painted on a later frame: the old sprite stands in till then
+  const t0 = performance.now(), cv = paint(S, style, pc, pr, h, dress, fx), dt = performance.now() - t0;
+  wallStats.painted++; wallStats.ms += dt; WALLART.left -= dt;
   return CACHE.set(key, cv);
 }
 /* a fixture here? candidates are scattered by a hash; one stands only where it is the first among the candidates within
