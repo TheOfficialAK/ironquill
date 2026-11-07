@@ -17,6 +17,8 @@ function skyOf(g, o){ const W = weatherAt(g); if (W.k !== 'rain' && W.k !== 'sto
 import { moodExchange, moodLine, FOLK, MINSTREL, PATRON } from './mood.js';
 import { questLog } from './questlog.js';
 import { saidLately, VIEW_MEM } from './voices.js';
+import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
+import { FOUNDER_PART } from './classes.js';
 
 const PLACE_KIND = {
   capital: ['I have never seen so many people in one street.', 'The palace looks taller every time.', 'Everything in {place} costs twice what it should.', 'You could get lost in {place} for a week.', 'The cathedral bells again. Every hour, on the hour.', 'Half the realm\'s gold walks these streets.'],
@@ -64,19 +66,26 @@ export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, H
 export function heroChat(g, name, where, o, rnd){
   const r = rnd || Math.random, pick = a => a[Math.floor(r()*a.length)], P = o && o.place ? placeById(o.place) : null, mates = ((o && o.mates) || []).filter(n => n !== name && g.heroes[n]);
   const pool = [];
-  const add = (lines, w, v) => { if (lines && lines.length) pool.push([lines, w, v || {}]); };
+  const add = (lines, w, v, kind) => { if (lines && lines.length) pool.push([lines, w, v || {}, kind || null]); };
   if (mates.length && !VIEW_MEM.names.slice(-3).some(Boolean)) add(MATE_SAY, 2, {mate: pick(mates)});      // (not straight after a line that named someone, iq-m5-114)
   const W = skyOf(g, o), wx = o && o.night ? 'night' : W.k === 'cloud' ? null : W.k; if (wx) add(WX_SAY[wx], wx === 'clear' ? .8 : 1.6);
   const q = questLog(g).find(e => e.state === 'inhand' || e.tracked) || questLog(g).find(e => e.state === 'accepted'); if (q) add(QUEST_SAY, where === 'town' ? 1.2 : .8, {quest: q.title});
   if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
   if (where === 'hall') add(HALL_SAY, 2);
   if (where === 'camp') add(CAMP_SAY, 2);
+  // a newcomer's own weeks (iq-m5-147, sim/newtalk.js): their own lines while they find their feet, and a founder's word
+  // about one of them who is there (a founder only: the newcomer's friends at the hall are the founders)
+  LAST.kind = null; const st = joinStage(g, name), newMate = FOUNDER_PART[name] ? mates.find(n => joinStage(g, n)) : null;
+  if (st && NEW_SAY[st]) add(sayHere(NEW_SAY[st], where), 6*JOIN_TUNE.views[st], {}, 'newcomer');
+  else if (newMate){ const ns = joinStage(g, newMate); if (ABOUT_NEW[ns]) add(sayHere(ABOUT_NEW[ns], where), 3*JOIN_TUNE.views[ns], {new: newMate}, 'newcomer'); }
   if (!pool.length) return null;
   // a line said lately (by anyone) is not said again inside the span (iq-m5-114); a pool with nothing fresh steps aside
   for (const p of pool) p[0] = p[0].filter(t => !saidLately(null, fill(t, p[2]))); const live = pool.filter(p => p[0].length); if (!live.length) return null;
-  let t = r()*live.reduce((a, p) => a + p[1], 0); for (const [lines, w, v] of live){ t -= w; if (t <= 0) return fill(pick(lines), v); }
-  const [lines, , v] = live[live.length - 1]; return fill(pick(lines), v);
+  let t = r()*live.reduce((a, p) => a + p[1], 0); for (const [lines, w, v, kind] of live){ t -= w; if (t <= 0){ LAST.kind = kind; return fill(pick(lines), v); } }
+  const [lines, , v, kind] = live[live.length - 1]; LAST.kind = kind; return fill(pick(lines), v);
 }
+/* what kind of line heroChat last gave ('newcomer' or null), for the policing's count (tools/police/talkshare147.mjs) */
+export const LAST = {kind: null};
 
 /* ---------------------------------------------------------------- the mood of the place (iq-m5-078, sim/mood.js)
    What a town, the hall or a camp is like now, as the mood engine's families: the sky (storm, rain, fog, snow, night,
@@ -111,10 +120,49 @@ export function heroExchange(g, name, where, o, rnd){
   const r = rnd || Math.random, me = asHero(g, name); if (!me) return null;
   const mates = ((o && o.mates) || []).filter(n => n !== name).map(n => asHero(g, n)).filter(Boolean), ctx = townMood(g, where, o);
   if (!mates.length){ const s = moodLine(ctx, me, r); return s ? {text: s.text, by: name, mood: s.mood, fam: s.fam, reply: null} : null; }
-  // the speaker opens (else another of them, when nothing fits the speaker); one of the others answers
-  const c = moodExchange(ctx, [me, ...mates.slice(0, 3)], r, null, true); if (!c) return null;
+  // a newcomer's weeks, and a full Company together (iq-m5-147)
+  const nx = newcomerExchange(g, name, mates, where, o, r); if (nx) return nx;
+  const ch = chorus(name, mates, where, r); if (ch) return ch;
+  // the speaker opens (else another of them, when nothing fits the speaker); one of the others answers. Those who may
+  // answer are drawn from everyone there (iq-m5-147: before, only the first three, so a fifth or sixth never answered)
+  const pool = mates.slice(); for (let i = pool.length - 1; i > 0; i--){ const j = Math.floor(r()*(i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const c = moodExchange(ctx, [me, ...pool.slice(0, 3)], r, null, true); if (!c) return null;
   const [a, b] = c.lines; return {text: a.text, by: a.h.name, mood: c.mood, fam: c.fam, reply: b ? {name: b.h.name, text: b.text} : null};
 }
+/* a newcomer's two-line exchange (sim/newtalk.js NEW_EX): the newcomer opens to a founder, or a founder to the newcomer,
+   by their stage; once bonds grow, the founder they are closest to answers first. Null when none fits or by chance */
+const bondIn = (g, a, b) => ((g && g.bonds) || {})[[a, b].sort().join('|')] || 0;
+function newcomerExchange(g, name, mates, where, o, r){
+  const fresh = (t, v) => !saidLately(null, fill(t, v));
+  const myStage = joinStage(g, name);
+  if (myStage){ const fs = mates.filter(m => FOUNDER_PART[m.name]); if (!fs.length || r() >= JOIN_TUNE.views[myStage]) return null;
+    const v = {new: name, place: o && o.place && placeById(o.place) ? placeById(o.place).name : null};
+    const L = (NEW_EX[myStage] || []).filter(e => e[0] === 'N' && e[3].includes(where) && (v.place || !/\{place\}/.test(e[1] + e[2])) && fresh(e[1], v)); if (!L.length) return null;
+    const e = L[Math.floor(r()*L.length)], f = fs.slice().sort((a, b) => bondIn(g, name, b.name) - bondIn(g, name, a.name))[myStage === 'welcome' ? Math.floor(r()*fs.length) : 0];
+    return {text: fill(e[1], v), by: name, mood: null, fam: 'newcomer', newcomer: myStage, reply: {name: f.name, text: fill(e[2], v)}}; }
+  if (!FOUNDER_PART[name]) return null;
+  const nm = mates.filter(m => joinStage(g, m.name)); if (!nm.length) return null;
+  const n = nm[Math.floor(r()*nm.length)], st = joinStage(g, n.name); if (r() >= JOIN_TUNE.views[st]) return null;
+  const v = {new: n.name, place: o && o.place && placeById(o.place) ? placeById(o.place).name : null};
+  const L = (NEW_EX[st] || []).filter(e => e[0] === 'F' && e[3].includes(where) && (v.place || !/\{place\}/.test(e[1] + e[2])) && fresh(e[1], v)); if (!L.length) return null;
+  const e = L[Math.floor(r()*L.length)];
+  return {text: fill(e[1], v), by: name, mood: null, fam: 'newcomer', newcomer: st, reply: {name: n.name, text: fill(e[2], v)}}; }
+/* a full Company together (five or six there, sim/newtalk.js CHORUS): the speaker opens, then one after another of the
+   others answers, each once; {text, by, reply, more: [{name, text}]} */
+export const CHORUS_TUNE = {chance: .14, min: 4};
+function chorus(name, mates, where, r){
+  if (mates.length < CHORUS_TUNE.min || r() >= CHORUS_TUNE.chance) return null;
+  const n = mates.length + 1, L = CHORUS.filter(x => x.w.includes(where) && (!/\bSix\b/.test(x.lines[0]) || n >= 6) && !saidLately(null, x.lines[0])).map(x => x.lines); if (!L.length) return null;
+  const c = L[Math.floor(r()*L.length)], who = mates.slice(); for (let i = who.length - 1; i > 0; i--){ const j = Math.floor(r()*(i + 1)); [who[i], who[j]] = [who[j], who[i]]; }
+  const ans = c.slice(1, 1 + who.length).map((t, i) => ({name: who[i].name, text: t}));
+  return {text: c[0], by: name, mood: null, fam: 'chorus', reply: ans[0], more: ans.slice(1)}; }
+/* the bubbles after an exchange's answer: [{name, text, at}] each a moment after the one before (the views push them with
+   a negative age, as the answer); at counts from the opening line */
+export function followOn(ans, text){
+  const out = []; let at = 1.4 + String(text || '').length*.035;
+  if (ans && ans.reply) at += 1.4 + String(ans.reply.text).length*.035;
+  for (const m of (ans && ans.more) || []){ out.push({name: m.name, text: m.text, at}); at += 1.2 + String(m.text).length*.035; }
+  return out; }
 /* what the townsfolk say by the mood of the place: a line for 'folk', 'minstrel' or 'patron', or null (their usual) */
 export function folkMood(g, role, o, rnd){
   const r = rnd || Math.random, H = hour(g), W = skyOf(g, o), cult = ((((g.realm && g.realm.cult) || {}).threat) || 0) >= 60;

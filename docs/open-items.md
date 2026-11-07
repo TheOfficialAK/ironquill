@@ -33,6 +33,13 @@ The camp's and the dungeon nights' happenings and the heroes' lines stay private
 8. **The checkpoint says "R1–R4"** for the M6 Treasury items. The Treasury spec lists R1 to R3 plus P4. **check** whether
    an R4 exists on the Treasury page (https://claude.ai/artifact/9Gi5jskCyj4s3345jKz3GD).
 
+## Answered and done (7 Nov)
+
+- **Battle AI, more strategic (the user, 7 Nov: "redesign or fix the battle AI, it's to be more realistically strategic not just reactive. for both range and melee"):** answers: both sides (heroes and foes) fight strategically; a proposal first; keep at-level difficulty (wins about 75 to 95%, rough). Proposal https://claude.ai/artifact/Ve1EqhX2T63uxX5EZwVaEu (audit, six decisions, four builds). **Signed off 7 Nov, "all as recommended"** (1A the leader calls the plan, 2A doorways and pulls only for crowded or archer-heavy rooms with a cleared passage behind, 3A step back a few paces and regroup, 4A foes smarter by grade and family, 5A calls and a focus mark, 6A the Charter's temperament and edicts feed the plan plus two new edicts "Hold the doorways" and "Casters first"), **with two additions:** (a) it must hold when several groups or guilds fight together or near each other (an allied guild's party teaming up in a dungeon, others met inside, joint fights, road scenes, raids on the hall, squads): every side's plan reckons with the others (allies share a kill order and keep out of each other's lanes, foes reckon with every party in reach, rivals' parties fight to their own plan); (b) it covers every calling (knight, paladin, berserker, ranger, rogue, mage, warlock, cleric, bard, and their paths), since any two can join the four founders when seats 5 and 6 open. Four builds, after the in-flight builds touching `sim/run.js` land.
+- **Equipment depth signed off (the user, 7 Nov: "eight equip choices, all as recommended"):** 1A a full item card everywhere, 2A weapon bases set pace and a trait, 3B bosses match the expected kit plus half the gap (capped), 4A affix ranges, top rolls and ten new fight affixes, 5A about 45 legendary powers with the Armourer's Roll and imprinting, 6A beams, plates, the call and THE HAUL, 7A item sets brought forward (bad-luck protection on set quests only), 8A no durability, condition on the card. Spec `docs/m5-equipment-spec.md`. Builds: G1 the card and weapons that differ with G4 the loot moment riding along, then G2 affixes and bosses, G3 the powers and their art, G5 sets; G1 started 7 Nov after the 23 points' builds.
+- **The user's answers, 7 Nov:** no Paladin tweak: the user will hire a cleric when a seat opens (the Paladin's prayers already hold back beside a cleric, `CLASS_TUNE.aura.priest`); keep the figures' new height (build B's shorter legs and torso) as long as the detail holds. Chat, 7 Nov.
+- **Done, iq-m5-147 (`work-talkH147`):** conversations between the founders and any heroes who join them are accounted for in the language engines: a newcomer's own story over their first weeks, a cleric with the Paladin, talk for five and six together, and a fair share of lines for everyone in a Company of five or six (`docs/m5-living.md`). The user, 7 Nov.
+
 ## 1. In flight (the user's 23 points of 7 Nov)
 
 | Build | Points | Plain words | Branch |
@@ -45,6 +52,17 @@ The camp's and the dungeon nights' happenings and the heroes' lines stay private
 
 Source: `docs/points-7nov.md`; chat, 7 Nov.
 
+**Done (7 Nov, iq-m5-146, branch `work-worldG146`, pushed, not on main):** the user's note with the phone shot of THE
+FERRYMAN, "Check for any map irregularities, like you see the bridge is just some plank... the World Builder is not doing
+its job". The ferry is a real ferry (a flat-bottomed boat in 3D between two landing stages on piles, the rope from post to
+post, the Company boards and is poled over); the washed-out bridge has its stubs and a ford upstream the Company really goes
+round by; river banks have relief (a cut face, a lit lip, a wet line, the bank's shadow on the water), and so do fen pools
+and shores; the ford's stones stand up out of the water; the river's cells and its painted water agree, with no tree in it;
+reeds and tall grass in 3D; the graves' chest tomb and mound redrawn. Every scene kind and country was shot and audited (the
+list is in `docs/m5-living.md`); `tools/police/crossings146.mjs` holds it. The realm map's crossings were checked and are
+already built (iq-m5-067b). Proposals for the user: a ferryman's hut and bell, a ford's depth post, the washed-out bridge
+mended a week later, the scene's ferry drawn at the realm map's own ferry.
+
 ## 2. Waiting on the user
 
 | Item | Agreed | Source |
@@ -53,11 +71,11 @@ Source: `docs/points-7nov.md`; chat, 7 Nov.
 | **The launch wipe.** After the deploy, once the save light is green, open `?newguild=launch` in Safari, type NEW GUILD, then open the home-screen app. Not run. | 27 Oct rule; built iq-m5-134 | `docs/launch-wipe.md` |
 | **Google sign-in settings** on the OAuth web client: the `/__/auth/handler` redirect and the `web.app` origin. Probably done (see the flag above). **check** | 3 Nov | checkpoint "Added 3 Nov (evening)"; readiness gap B |
 | **Town quests lapsing:** about two in five lapse in the first 60 days by their soft limits. Recommendation: keep it. Never answered. | 4 Nov | readiness gap E |
-| **The save's size:** two copies of the guild in local storage (about 4 MB at the end game, near a phone's 5 MB). Proposed: keep one copy locally, and trim what grows without end (the couriers' and rivals' records). Still two copies on main (`main.js saveGuild` and `save`). Never answered. | proposed in iq-m5-134 | m5-living "Found, not fixed" (iq-m5-134) |
+| ~~**The save's size**~~ **Answered by the user on 7 Nov ("saves: ok trim") and done in iq-m5-148 (built as iq-m5-145)** (branch `work-buildF145`): local storage keeps the guild once (the contract's snapshot no longer carries a copy); a save that cannot be read is picked up from the rolling copy in IndexedDB, then the copy before the update, then the cloud; what grows without end and nothing reads is trimmed at every save and by the save's migration 2 (`src/sim/trim.js`; `tools/trimproof.mjs`: the same guild with and without). Local storage at the end game about 2.7 M characters to 1.1 M. | 7 Nov | m5-living iq-m5-145 |
 | **iq-m5-115's held choices:** whether the chapter house, the mead hall and the merchant companies' hall stay at their old plots; the view's own keepers without work; the cathedral's size. (The fade and the rumours were answered on 4 Nov.) Build D's bigger shops may touch these. **check** | 3 Nov | checkpoint, iq-m5-120 addendum; m5-living iq-m5-115 |
 | **Crones and bound spirits** won 16 of 16 as Grade IV masters. A trim is ready if they should be harder. | 3 Nov | m5-living iq-m5-081 open choices |
-| **Cinderhold's proposals:** the Cinder Reach's own darker stall cloths; slag heaps, rails and chains in the town (a layout change, so it needs the nod); darker forge smoke over the town on the realm map. **check** whether iq-m5-086 or 116 covered any of them. | 3 Nov | m5-living iq-m5-085 "Not done (proposed)" |
-| **The realm map's proposals:** snow on the Frostspine's roofs by the month; the rumoured sites' grey cloud redrawn the new fog's way; a farmstead's beasts in its yard and a track to its door. (`SEASON.now` from this list was done in iq-m5-116.) | 3 Nov | m5-living iq-m5-087 "Proposed next" |
+| ~~**Cinderhold's proposals**~~ **Answered by the user on 7 Nov ("older proposals: yes") and done in iq-m5-148 (built as iq-m5-145)**: the Reach's own darker stall cloths; slag heaps, rails with the ore tubs on them and chain winches in the mine yards, a slag heap beside a forge (the World Builder's placer, off the streets); the forge smoke over the town on the realm map (iq-m5-087 had written it, but Cinderhold's foundries never found a free spot, so none rose). | 7 Nov | m5-living iq-m5-145 |
+| ~~**The realm map's proposals**~~ **Answered by the user on 7 Nov ("older proposals: yes") and done in iq-m5-148 (built as iq-m5-145)**: snow on the roofs by the month (the Frostspine's and, in the depth of winter, the lowland's); the uncharted sites' grey cloud and the rumoured ones' dim look in the new fog's way; a farmstead's beasts in its yard and a track to its door. With the user's addition (7 Nov, "the trees clip above the fog"): the fog laid over everything that stands. | 7 Nov | m5-living iq-m5-145 |
 | **The dungeon camp shots** (iq-m5-130), for the user's look. | 4 Nov | checkpoint iq-m5-130 addendum |
 | **The roads' meander** (about 9% longer than straight, hours kept) never had its own answer. Low priority. **check** | 1 Nov | checkpoint, Round 13 notes; m5-living iq-m5-067 |
 

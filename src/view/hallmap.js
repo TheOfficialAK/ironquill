@@ -5,7 +5,7 @@
    the scribe, the healer, the quartermaster, the gate wardens, the gardener). Daylight follows the hall clock.
    Cosmetic only: it reads the guild and never changes it, so it can use Math.random freely. */
 import { isRanged } from '../sim/classes.js';
-import { heroChat, heroExchange } from '../sim/chitchat.js';
+import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
 import { shelf } from '../sim/curios.js';
 import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
@@ -147,8 +147,8 @@ const STAFF = [
   {id: 's_spa2', name: 'Odette', cls: 'cleric', layers: ['np_spa_b'], room: 'infirmary', act: 'spa', tier: 3, say: ['Lavender or pine?', 'Every knot has a story.', 'Stay as long as you like.', 'Birch twigs. Trust me.', 'The heat draws the dungeon out.', 'Sit as long as you can bear.', 'A towel, warm from the stones.', 'Nobody talks business in here.', 'There. Feel lighter?']},
   {id: 's_qm', name: 'Dunmore, quartermaster', cls: 'ranger', room: 'vault', act: 'count', say: ['Four hundred and... start again.', 'Nobody touches the chests.', 'Counted twice. Short once.', 'Sign here. And here.', 'Every coin gets a ledger line.', 'Who opened chest four?', 'Rations for six, not sixty.', 'Locks oiled, keys counted.', 'Short again. Somebody\'s pocket.']},
   {id: 's_maps', name: 'Tobiah the cartographer', cls: 'mage', room: 'maproom', act: 'read', say: ['The fen has moved again.', 'Ink. More ink.', 'North is up. Usually.', 'Here be bogs. Literally.', 'A new road? Since Tuesday?', 'Hold this corner down.', 'The coast is wrong on every map.', 'I need a sketch of that pass.', 'Here be... something. Hold on.']},
-  {id: 's_ward1', name: 'Gate warden', cls: 'knight', room: 'gate', act: 'stand', say: ['Halt. Oh, it\'s you.', 'All quiet.', 'Long watch.', 'Papers? Only joking.', 'Wind\'s from the north.', 'Saw a fox on the road.', 'Shift change soon.', 'Gate stays shut after dark.', 'Rider coming. False alarm.']},
-  {id: 's_ward2', name: 'Gate warden', cls: 'knight', room: 'gate', act: 'stand', say: ['Nothing on the road.', 'Rain later.', 'Keep moving.', 'Cart\'s late from Greywater.', 'Crows on the wall again.', 'My feet are frozen.', 'Any word from the Company?', 'Stand clear of the hinges.', 'Torch wants changing.']},
+  {id: 's_ward1', name: 'Gareth, gate warden', cls: 'knight', room: 'gate', act: 'stand', say: ['Halt. Oh, it\'s you.', 'All quiet.', 'Long watch.', 'Papers? Only joking.', 'Wind\'s from the north.', 'Saw a fox on the road.', 'Shift change soon.', 'Gate stays shut after dark.', 'Rider coming. False alarm.']},
+  {id: 's_ward2', name: 'Wynn, gate warden', cls: 'knight', room: 'gate', act: 'stand', say: ['Nothing on the road.', 'Rain later.', 'Keep moving.', 'Cart\'s late from Greywater.', 'Crows on the wall again.', 'My feet are frozen.', 'Any word from the Company?', 'Stand clear of the hinges.', 'Torch wants changing.']},
   {id: 's_garden', name: 'Pell the gardener', cls: 'ranger', room: 'garden', act: 'tend', say: ['The roses are up.', 'Mind the beds!', 'Weeds. Always weeds.', 'Slugs. Everywhere, slugs.', 'Herbs for the infirmary.', 'Don\'t pick the sage!', 'Rain tonight. Good for the beans.', 'This soil wants manure.', 'The apple tree\'s budding.']}
 ];
 /* the animals about the place: chickens in a hall still finding its feet, a dog always, the tavern's cat */
@@ -173,6 +173,19 @@ const HWORK = {
   gardener: {rooms: ['garden', 'orchard', 'court', 'pond'], act: 'tend', look: 'gardener', say: ['Weeds, weeds.', 'Yarrow for the healers.', 'Apples soon.', 'Mind the beds!', 'Rain\'s good for the beans.', 'Pruned the lot.']},
   chapter: {rooms: ['great'], act: 'read', look: 'steward', say: ['Off to the chapter house soon.', 'All in order.']}};
 const HH_SEEN = 14;
+/* the people of the Quarter named and tapped (iq-m5-143, the user's point 16 of 7 Nov: "NPCs and other guilds' members named
+   in the guild hall, and tappable when there is something worth seeing"): who each is and what they do there (WHO), what
+   they are doing now (personInfo, from their job), and whether that is worth a card (else a tap shows their name) */
+const WHO = {s_steward: ['The Steward of the Guild Quarter', 'Keeps the books, pays the wages and the upkeep, raises rooms and hires by the Charter\'s Purse, and tells a hero with nothing to do what is wanted.'],
+  s_smith: ['The guild\'s smith', 'Works the forge: tempering, gems and sockets, new pieces, and the heroes\' blades honed.'], s_cook: ['The cook', 'Feeds everyone at home from the tavern\'s kitchen.'],
+  s_priest: ['The chaplain', 'Keeps the chapel: prayers for the guild, candles for the fallen, and scars tended.'], s_scribe: ['The scribe', 'Keeps the guild\'s papers, the archive and the Cabinet of Curiosities.'],
+  s_healer: ['The healer', 'Mends the wounded at home in the infirmary.'], s_nurse1: ['A nurse', 'Tends the wounded in the infirmary.'], s_nurse2: ['A nurse', 'Tends the wounded in the infirmary.'], s_nurse3: ['A nurse', 'Tends the wounded in the infirmary.'],
+  s_spa1: ['A bath attendant', 'Eases sore muscles in the infirmary\'s steam room.'], s_spa2: ['A bath attendant', 'Eases sore muscles in the infirmary\'s steam room.'],
+  s_qm: ['The quartermaster', 'Keeps the count of the treasure room\'s gold and goods.'], s_maps: ['The cartographer', 'Charts the realm in the Map Room: new roads, places and dungeons.'],
+  s_ward1: ['A gate warden', 'Keeps the gate: who comes and who goes.'], s_ward2: ['A gate warden', 'Keeps the gate: who comes and who goes.'], s_garden: ['The gardener', 'Keeps the beds, the herbs for the healers and the grounds.']};
+const VISIT = {p: 22, from: 10, to: 16, why: ['to talk over a shared contract with Osric', 'with a letter from their guild master', 'to see the guild\'s trophies for themselves', 'to settle a wager over a dungeon\'s master', 'to ask after a recruit who came to the guild', 'to sound out the Steward on the next Guild Ball'],
+  say: ['Fine hall you keep.', 'Is the Steward in?', 'We hear you cleared the crypt.', 'Our master sends his regards.', 'Quite a trophy wall.', 'We\'ll not stay long.']};
+const hsh = (a, b) => ((a*2654435761 ^ b*40503) >>> 0) % 1000;
 const hhStaff = m => { const W0 = HWORK[m.role] || HWORK.novice; return {id: 'hm_' + m.id, name: m.name.split(' ')[0] + ', ' + HROLES[m.role].one, cls: 'cleric', hh: m.role, rooms: W0.rooms, room: W0.rooms[0], act: W0.act, say: W0.say, layers: ['hs_' + W0.look + (m.id % 2 ? '_b' : '')]}; };
 const footprintOf = footOf;
 const night = hr => hr < 6 || hr >= 22;
@@ -355,6 +368,11 @@ export class HallMap {
     if (w.staff && w.staff.hh) return this.hhJob(g, w, hr);
     if (w.staff){ const st = w.staff, room = R[st.room] ? st.room : 'great';
       if (st.act === 'steward'){ const ts = S.table.filter(s => this.inRoom(s.at, 'great')); const sj = ts.length && this.seatJob(w, 'great', 40, ts[0].at); if (sj) return sj; return ts.length ? {spot: ts[0], act: 'count', dur: 40} : {room: 'great', act: 'stand', dur: 40}; }      // at the table with the ledgers (sat at it when it has a seat, iq-m5-068)
+      if (st.act === 'visit'){ if (w.leaving) return {room: 'gate', act: 'stand', dur: 600}; const sw = [...this.walkers.values()].find(o => o.staff && o.staff.act === 'steward');      // a visitor: to the Steward, then the square and the trophies
+        if (sw && !w.metSteward && Math.hypot(sw.x - w.x, sw.y - w.y) < 2.2){ w.metSteward = true; return {spot: {at: [w.x, w.y], face: {x: sw.x, y: sw.y}}, act: 'stand', dur: 14}; }
+        if (sw && !w.metSteward){ const d = this.L.d; for (const [dx, dy] of [[1, 1], [1, 0], [0, 1], [-1, 1], [1, -1], [2, 1], [1, 2], [-1, 0], [0, -1]]){ const x = Math.floor(sw.x) + dx, y = Math.floor(sw.y) + dy, i = y*d.W + x; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[i] === 1 && !d.block[i]) return {spot: {at: [x + .5, y + .5], face: {x: sw.x, y: sw.y}}, act: 'stand', dur: 3}; }
+          w.metSteward = true; }
+        return {room: pick(['court', 'great', R.trophy && R.trophy.tier > 0 ? 'trophy' : 'court'].filter(id => R[id])), act: 'idle', dur: 8 + Math.random()*10}; }
       if (st.act === 'hammer' && S.anvil.length) return {spot: any(S.anvil), act: 'hammer', dur: 12};
       if (st.act === 'hearth'){ const hs = S.hearth.filter(s => this.inRoom(s.at, 'tavern')); if (hs.length) return {spot: pick(hs), act: 'idle', dur: 10}; }
       if (st.act === 'pray' && S.altar.length) return {spot: any(S.altar), act: 'pray', dur: 14};
@@ -515,6 +533,14 @@ export class HallMap {
       if (!on){ if (w0) this.walkers.delete(id); continue; } if (w0) continue;
       const room = R.paddock ? 'paddock' : R.yard ? 'yard' : 'court', A = {id, sprite: ['a_horse_c', 'a_horse', 'a_horse_b', 'a_horse_b'][h.colt.coat] || 'a_horse', kind: 'horse', rooms: [room], speed: .8, colt: h.colt.name};
       const [x, y] = this.spot(room); const w = this.walker(id, h.colt.name, 'knight', {}, x, y); w.animal = A; w.layers = [A.sprite]; w.small = false; w.speed = A.speed; this.walkers.set(id, w); }
+    // another guild's people calling at the Quarter (iq-m5-143): now and then, by day, one or two of a guild that is at home
+    // walk in at the gate, see the Steward, look round the square and leave the way they came (view only, from the day)
+    { const day = Math.floor((g.clock || 0)/DAY), RV = ((g.realm && g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive && !q.trip && (q.heroes || []).some(x => x.name));
+      const q = RV.length && hsh(day, 7) % 100 < VISIT.p ? RV[hsh(day, 11) % RV.length] : null, on = q && hr >= VISIT.from && hr < VISIT.to, want = new Set();
+      if (q) for (const x of q.heroes.filter(x => x.name).slice(0, 1 + hsh(day, 13) % 2)){ const id = 'v_' + x.name; if (!on){ continue; } want.add(id);
+        if (!this.walkers.has(id)){ const [gx, gy] = gate(), st = {id, name: x.name, cls: x.cls || 'knight', room: 'great', act: 'visit', say: VISIT.say, visitor: q.name, why: VISIT.why[hsh(day, q.id || 1) % VISIT.why.length]};
+          const w = this.walker(id, x.name, st.cls, {}, gx, gy); w.staff = st; w.rival = q.name; w.banner = q.banner && q.banner.cols; w.wait = 0; this.walkers.set(id, w); } }
+      for (const [k, w] of [...this.walkers]) if (k.startsWith('v_') && !want.has(k)){ const [gx, gy] = gate(); if (Math.hypot(w.x - gx, w.y - gy) < 1.6 || !w.leaving && hr >= VISIT.to + 2) this.walkers.delete(k); else if (!w.leaving){ w.leaving = true; w.job = {room: 'gate', act: 'stand', dur: 600, go: [gx, gy]}; w.t = 0; w.path = this.route(w, gx, gy); } } }
     // the household: everyone in the Quarter now (one on an errand or walking in is on the road, not here)
     // (at most HH_SEEN about the grounds at once: the rest are at work inside the workshops and the lodge; who is out and
     // about changes day by day, so nobody pops in or out of sight while the Quarter is awake)
@@ -585,14 +611,16 @@ export class HallMap {
         if (w.staff) text = speak(w.staff, pick(w.staff.say));
         else { const h = g.heroes[w.name]; if (!h) return; const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
-          text = freshPick(LINES[act][v] || LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name]).map(q => q.name)}) || text;      // (sim/chitchat.js, iq-m5-064)
+          text = freshPick(LINES[act][v] || LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
           const mw = moodWord(h.mood || 0); if (mw === 'Shaken' || mw === 'Uneasy') text = freshPick(SHAKEN); else if (mw === 'Inspired' && Math.random() < .4) text = freshPick(INSPIRED);
           if (w.job && w.job.below && Math.random() < .5) text = freshPick(BELOW);
           // an exchange in the hall's mood (iq-m5-078, sim/mood.js): the weather, the guild's purse, a friend away mending
           let ans = null; if ((act === 'idle' || act === 'rest') && mw !== 'Shaken' && !(w.job && w.job.below) && Math.random() < .3){ ans = heroExchange(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed && !q.path && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 7).map(q => q.name)}); if (ans && ans.by === w.name) text = ans.text; else ans = null; }
           if (!text) return; text = speak(who, text, null, ans && ans.mood, {names: Object.keys(g.heroes)});
           if (ans && ans.reply){ const m = [...this.walkers.values()].find(q => q.name === ans.reply.name && !this.bubbles.some(b => b.id === q.id)), h2 = m && g.heroes[m.name];
-            if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls || m.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + text.length*.035)}); } }
+            if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls || m.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + text.length*.035)}); } 
+          for (const f of followOn(ans, text)){ const m = [...this.walkers.values()].find(q => q.name === f.name && !q.downed && !this.bubbles.some(b => b.id === q.id)), h3 = m && g.heroes[m.name];      // the rest of a full Company joining in (iq-m5-147)
+            if (h3) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h3.cls || m.cls, traits: h3.traits || []}, f.text, null, null, {names: Object.keys(g.heroes)}), t: -f.at}); } }
         this.bubbles.push({id: w.id, text, t: 0}); } }
   }
   /* daylight in the hall by the hour; the vault level is always dark */
@@ -671,10 +699,23 @@ export class HallMap {
     const at = new Set(); for (const e of run.heroes.concat(run.foes)) if (e.alive !== false || e.downed) at.add(Math.floor(e.y)*W + Math.floor(e.x));
     return objs.map(o => { let a = 1; for (let y = o.y - 1; y <= o.y + o.h && a === 1; y++) for (let x = o.x - 1; x <= o.x + o.w; x++) if (at.has(y*W + x) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h){ a = .35; break; }
       return {x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v), a, birds: 0, baked: false}; }); }
+  /* who someone of the Quarter is, what they do, what they are doing now, and whether that is worth a card (iq-m5-143) */
+  personInfo(id, g){ const w = this.walkers.get(id); if (!w || !w.staff) return null; const st = w.staff, J = w.job || {}, H = g.heroes || {};
+    const out = {id, name: w.name, who: '', what: '', now: '', worth: false};
+    if (st.visitor){ out.who = `Of ${st.visitor}, another guild`; out.what = 'Visiting the Guild Quarter.'; out.now = w.leaving ? 'Leaving by the gate.' : `Here ${st.why}.`; out.worth = true; return out; }
+    if (st.id === 's_trainer'){ out.who = `A famous ${st.cls} trainer, staying the week`; out.what = 'Gives each hero of that calling at home a lesson a day (two a hero at most).'; out.now = 'Teaching in the training field.'; out.worth = true; return out; }
+    if (st.hh){ const R0 = HROLES[st.hh] || {}; out.who = `One of the household: ${R0.one || st.hh}`; out.what = R0.fx || 'Helps about the Quarter.'; out.now = night(this.hour) ? 'Asleep in the lodge.' : `At work: ${({sweep: 'sweeping', carry: 'carrying stores', cook: 'cooking', read: 'at the books', stand: 'waiting on orders', nurse: 'helping in the infirmary', hammer: 'at the forge', tend: 'tending'})[st.act] || 'busy'}.`; return out; }
+    const [who, what] = WHO[st.id] || ['Of the Quarter', 'Works about the Guild Quarter.']; out.who = who; out.what = what;
+    if (st.act === 'steward'){ out.now = J.act === 'sit' || J.act === 'count' ? 'At the great table with the day books: wages, upkeep and what to raise next.' : 'About the hall, seeing what is wanted.'; out.worth = true; return out; }
+    if (J.patient){ const p = this.walkers.get(J.patient), h = p && H[p.name]; out.now = p ? `Tending ${p.name}${h && h.injuredUntil > (g.clock || 0) ? ', who is mending' : ''}.` : 'Tending the wounded.'; out.worth = true; return out; }
+    if (st.act === 'hammer'){ const Q = (g.forge && g.forge.queue) || []; out.now = Q.length ? `At the anvil on the forge's orders (${Q.length === 1 ? 'one' : Q.length} in hand).` : 'At the anvil.'; out.worth = Q.length > 0; return out; }
+    out.now = J.act === 'sit' ? 'Sat down for a moment.' : J.act === 'pray' ? 'At prayer in the chapel.' : J.act === 'read' ? 'Reading at a desk.' : J.act === 'stand' ? 'Keeping watch.' : 'About their work.'; return out; }
+  /* everyone of the Quarter named, nearest the camera first: for NEXT PERSON */
+  namedPeople(){ const c = this.cam || [0, 0]; return [...this.walkers.values()].filter(w => w.staff && !this.inside(w)).sort((a, b) => Math.hypot(a.x - c[0], a.y - c[1]) - Math.hypot(b.x - c[0], b.y - c[1])); }
   /* the stand-in run the world view draws */
   view(focus){
     const L = this.L, heroes = [...this.walkers.values()].filter(w => !this.inside(w)), d = L.d, co = new Set(((this.g && this.g.company) || {}).members || []);
-    for (const w of heroes) w.nameTag = typeof w.id === 'string' && w.id.startsWith('h_') && co.has(w.name);      // the Company is named over its heads
+    const nowS = performance.now()/1000; for (const w of heroes) w.nameTag = typeof w.id === 'string' && w.id.startsWith('h_') && co.has(w.name) || !!(w.staff && w.nameUntil && nowS < w.nameUntil);      // the Company is named over its heads; someone of the Quarter tapped, for a moment (iq-m5-143)
     heroes.push(...squiresFor(this, heroes, this.g));      // each hero's squire a step behind (round 6; view only)
     if (!this.cam){ const r = L.rooms.great; this.cam = [r.x + r.w/2, r.y + r.h - 3]; }
     if (focus && L.rooms[focus]){ const r = L.rooms[focus]; this.cam = [r.x + r.w/2, r.y + r.h/2]; }

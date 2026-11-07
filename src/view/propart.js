@@ -61,6 +61,14 @@ const MAT = {
   // the Cinder Reach's dark stone (iq-m5-085), as its buildings' (view/buildart.js darkstone)
   basalt: {r: R5('#7e7873', '#666160', '#534e51', '#413d44', '#28252d'), tex: 'block'}, rbasalt: {r: R5('#78726e', '#625d5b', '#4f4a4c', '#3e3a40', '#29262c'), tex: 'rough'},
   trimstone: {r: R5('#aea494', '#958c7e', '#7c7569', '#625c55', '#403b39'), tex: 'block'},
+  // the Cinder Reach's own stall cloths (iq-m5-145, Cinderhold's proposal of iq-m5-085): dyes that keep in a soot-laden
+  // air, madder, bottle green, woad, plum, rust and an ash-grey linen, a step or two darker than the lowland's (cindered)
+  cred: {r: R5('#a4584a', '#844034', '#642e28', '#46201e', '#2c1416')}, cgreen: {r: R5('#6a8058', '#4c6240', '#384a30', '#283624', '#1a2418')},
+  cblue: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c')}, cpurple: {r: R5('#82688c', '#644e70', '#4a3a54', '#34283c', '#221a28')},
+  cochre: {r: R5('#b08650', '#8e6838', '#6c4e2a', '#4c3620', '#302214')}, ccream: {r: R5('#b8b0a2', '#9a9284', '#7c766a', '#5e5952', '#3e3b38')},
+  // a forge's and a smelter's slag (iq-m5-145): glassy blue-black clinker, its cooled skin catching the light, and the
+  // rust of the iron left in it
+  slag: {r: R5('#7a7e8c', '#5a5c6a', '#42434e', '#2e2e37', '#1c1b22'), tex: 'rough'}, slagrust: {r: R5('#b8805a', '#94603e', '#70462e', '#4e3022', '#301c16'), tex: 'rough'},
   fish: {r: R5('#eef4f8', '#c8d6e0', '#9eb2c2', '#788ea0', '#4e6274')}, steel: {r: R5('#e6eaf2', '#c0c6d2', '#969cab', '#6e7482', '#484c58')},
   // the polish sweep (30 Oct): old dry stone in the tones of the ruined hall walls (tools/art/hallart.py RCORE), each stone
   // its own; the mortar and rubble core between them; moss; a weathered limestone for statues; fallen petals; a dark
@@ -542,6 +550,7 @@ function scaleXY(S, f, cx, cy){ const X = cx*K, Y = cy*K; return S.map(q => { co
     t.p = P; t.L = L; t.a = D.map(v => v/L); t.r = q.r*Math.sqrt(f); }
   if (q.cut) t.cut = scaleXY(q.cut, f, cx, cy); return t; }); }
 /* every model: (variant, seed) -> {w, h, solids, jets?, chim?} (footprint in tiles) */
+const creelIn = (x, y) => box(x - .14, y - .12, 3.5, x + .14, y + .12, 8, 'straw');
 export const MODELS = {
   // the grand fountain of a capital's square (6x6, 30 Oct: grander, "a realistic sense of grandeur"): a wide octagonal
   // basin on a step, a raised inner basin with four bronze spouts, a three-tiered centrepiece on a pedestal well over a
@@ -673,11 +682,16 @@ export const MODELS = {
     return {w: 2, h: 1, solids: turn(s, v >= 4), gate: true, dims: {clear: 33}}; },
   // the churchyard: a headstone (rounded or square), a cross, a tomb chest, a mound
   grave: (v) => { const s = [], k = v % 6, m = k === 4 ? 'dark' : 'stone';
-    if (k !== 3) s.push(ell(.5, .58, 0, .22, .36, 2.6, 'turf', {noShadow: true}));
+    // (iq-m5-146: the mound a soft hump of the grass, never an outlined green oval laid on it; the chest tomb panelled,
+    // moulded and lichened, never a plain pale cube)
+    if (k !== 3) s.push(ell(.5, .58, 0, .22, .36, 3.2, 'grass', {noLine: true}), ell(.46, .52, 2.4, .1, .16, 1, 'turf', {noLine: true, noShadow: true}));
     if (k === 0 || k === 4) s.push(box(.3, .2, 0, .7, .3, 12, m), rod([.3, .25, 12], [.7, .25, 12], 3.6, m));
     else if (k === 1) s.push(box(.32, .18, 0, .68, .3, 14, m));
     else if (k === 2) s.push(box(.45, .2, 0, .55, .3, 18, m), box(.32, .2, 11, .68, .3, 14, m));
-    else if (k === 3) s.push(box(.18, .2, 0, .82, .8, 8, 'pale'), box(.14, .16, 8, .86, .84, 10.5, 'stone'));
+    else if (k === 3){ s.push(box(.14, .16, 0, .86, .84, 1.6, 'rstone2'), box(.2, .22, 1.6, .8, .78, 8, 'pale'), box(.14, .16, 8, .86, .84, 10.5, 'stone'), box(.17, .19, 10.5, .83, .81, 11.3, 'stone', {noLine: true}));
+      for (const [x0, x1] of [[.27, .47], [.53, .73]]) s.push(box(x0, .77, 3, x1, .79, 6.6, 'rstone3', {noLine: true}));      // the side's sunk panels
+      s.push(box(.47, .3, 11.3, .53, .7, 12, 'pale', {noLine: true}), box(.36, .44, 11.3, .64, .5, 12, 'pale', {noLine: true}));      // a cross cut on the lid
+      for (const [x, y, z] of [[.24, .8, 4], [.8, .5, 6], [.62, .25, 9]]) s.push(ell(x, y, z, .07, .05, 1.2, 'moss', {noLine: true, noShadow: true})); }
     else s.push(box(.36, .2, 0, .64, .28, 9, 'dark'), ell(.5, .6, 0, .2, .3, 3.5, 'earth'));
     return {w: 1, h: 1, solids: s}; },
   yew: (v) => ({w: 1, h: 1, solids: [cyl(.5, .5, .1, 0, 8, 'oak'), ell(.5, .5, 18, .42, .42, 14, 'yew'), ell(.5, .5, 30, .3, .3, 10, 'yew'), ell(.5, .5, 39, .16, .16, 6, 'yew')]}),
@@ -991,11 +1005,107 @@ export const MODELS = {
     s.push(box(.2, .2, 3, 1.8, .8, 4, 'wood', {noLine: true}), box(.66, .14, 5, .82, .86, 6.5, 'oak'), box(1.22, .14, 5, 1.38, .86, 6.5, 'oak'), rod([1.92, .5, 8], [2.02, .5, 13], 1, 'oak'));
     for (const x of [.74, 1.3]) for (const sd of [-1, 1]) s.push(rod([x, .5 + sd*.34, 8.5], [x - .3, .5 + sd*1.05, 2], .55, 'oak', {noLine: true}), obox([x - .32, .5 + sd*1.08, 1.6], [.42, sd*.9, 0], [-sd*.9, .42, 0], [0, 0, 1], .1*K, .03*K, .6, 'oak', {noLine: true}));
     return {w: 2, h: 1, solids: s}; },
+  /* the waterside (iq-m5-143, the user, 7 Nov: "Gullhaven's jetty and Reedmarsh look poorly and unrealistically built"):
+     a fisher's net hung to dry on its rack (two posts, a pole, the mesh with its cork floats and its lead line), a stack of
+     wicker creels, an open boathouse of timber and thatch with a boat drawn up inside on its slip, a fen punt with its pole */
+  netrack: (v) => { const s = [], m = v % 2 ? 'oak' : 'wood';
+    for (const x of [.14, 1.86]) s.push(rod([x, .5, 0], [x, .5, 27], 1.3, m));
+    s.push(rod([.06, .5, 25.5], [1.94, .5, 25.5], .9, m));
+    // the mesh: strands down from the pole, a few across, sagging between the posts (thin: no outline)
+    for (let i = 0; i <= 9; i++){ const x = .2 + i*.16, sag = Math.sin(Math.PI*i/9)*2.2; s.push(rod([x, .5, 25], [x + .03, .52, 6 + sag], .45, 'rope', {noLine: true, noShadow: true})); }
+    for (const z of [21, 16, 11]) for (let i = 0; i < 9; i++){ const x0 = .2 + i*.16, x1 = x0 + .16, sg = Math.sin(Math.PI*(i + .5)/9)*(26 - z)*.08; s.push(rod([x0, .51, z + sg*.2], [x1, .51, z - sg*.2], .4, 'rope', {noLine: true, noShadow: true})); }
+    for (let i = 0; i < 6; i++) s.push(ell(.3 + i*.28, .5, 7 + Math.sin(Math.PI*i/5)*2, .06, .05, 1.2, 'ochre', {noLine: true}));      // the corks
+    if (v & 2) s.push(ell(1.55, .82, 1.4, .24, .14, 1.6, 'rope', {noLine: true}));      // a coil of rope at the post's foot
+    return {w: 2, h: 1, solids: s}; },
+  creels: (v) => { const s = [], n = 2 + (v % 3);
+    const pot = (x, y, z) => { s.push(box(x - .17, y - .14, z, x + .17, y + .14, z + 5.5, 'straw', {noLine: false}), ell(x, y, z + 5.5, .17, .14, 2.4, 'straw', {cut: [box(x - 1, y - 1, z - 20, x + 1, y + 1, z + 5.5, 'straw')]}), box(x - .05, y - .15, z + 2, x + .05, y - .13, z + 4, 'soot', {noLine: true})); };
+    pot(.3, .32, 0); pot(.68, .34, 0); if (n > 2) pot(.48, .7, 0); if (n > 3) pot(.48, .38, 7.4);
+    if (v & 4) s.push(ell(.78, .76, 1, .16, .14, 1.4, 'rope', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  boatshed: (v) => { const s = [], rf = v % 2 ? 'thatch' : 'wood', H0 = 30;
+    // posts along the sides and the back, a back wall of boards, the gable roof over, the front open to the water (+y)
+    for (const y of [.2, 1.5, 2.8]) for (const x of [.12, 2.88]) s.push(box(x - .07, y - .07, 0, x + .07, y + .07, H0, 'oak'));
+    s.push(box(.06, .06, 0, 2.94, .2, H0, 'wood'), box(.06, .2, 0, .14, 2.86, 11, 'wood'), box(2.86, .2, 0, 2.94, 2.86, 11, 'wood'));
+    s.push(gable(-.12, -.12, 3.12, 3.02, H0, H0 + 18, 'y', rf));
+    s.push(box(.3, .3, 0, 2.7, 2.95, 1, 'oak', {noLine: true}));      // the slip's boards
+    // the boat on its slip, bow to the water, oars across it; nets and a lantern on the back wall
+    s.push(ell(1.5, 1.6, 7, .4, .95, 7, 'black', {cut: [box(0, 0, 7, 3, 3, 40, 'wood'), ell(1.5, 1.6, 8, .32, .86, 6, 'wood')]}), ell(1.5, 1.6, 7, .41, .96, 7, v & 2 ? 'blue' : 'red', {noLine: true, cut: [box(0, 0, 7, 3, 3, 40, 'wood'), box(0, 0, -5, 3, 3, 5, 'wood'), ell(1.5, 1.6, 8, .33, .87, 6, 'wood')]}));
+    s.push(rod([1.1, 1.4, 8], [1.95, 1.9, 9], .7, 'oak'));
+    for (let i = 0; i < 5; i++) s.push(rod([.5 + i*.18, .22, 22], [.55 + i*.18, .24, 10], .45, 'rope', {noLine: true}));
+    return {w: 3, h: 3, solids: s}; },
+  punt: (v) => { const s = [], m = v % 2 ? 'oak' : 'wood';
+    s.push(box(.08, .2, 0, 1.92, .8, 3.5, m), box(.14, .26, 2.5, 1.86, .74, 3.6, 'soot', {noLine: true}), box(.2, .3, 1, 1.8, .7, 3, m, {noLine: true}));
+    s.push(rod([.3, .64, 4], [1.9, .3, 6], .6, 'oak', {noLine: true}));
+    if (v & 2) s.push(creelIn(1.2, .5));
+    return {w: 2, h: 1, solids: s}; },
+  /* the pick of a shop's goods on show (iq-m5-143, the user's point 8): a stone plinth with a cushion for a piece, a
+     timber stand with a crossbar for a blade, a glazed case on legs for small things; what stands on it is drawn by the
+     town (view/citymap.js showGoods) from the shop's own shelf */
+  plinth: (v) => { const m = v % 2 ? 'marble' : 'stone';
+    return {w: 1, h: 1, solids: [box(.24, .24, 0, .76, .76, 2.5, m), box(.3, .3, 2.5, .7, .7, 14, m), box(.22, .22, 14, .78, .78, 16.5, m), box(.32, .32, 16.5, .68, .68, 18, v & 2 ? 'blue' : 'red', {noLine: true})]}; },
+  showstand: (v) => ({w: 1, h: 1, solids: [box(.18, .4, 0, .82, .6, 1.5, 'oak'), rod([.22, .5, 1], [.22, .5, 24], 1.1, 'oak'), rod([.78, .5, 1], [.78, .5, 24], 1.1, 'oak'), rod([.16, .5, 22], [.84, .5, 22], .9, 'oak'), box(.22, .44, 9, .78, .56, 10.5, 'oak', {noLine: true})]}),
+  showcase: (v) => ({w: 1, h: 1, solids: [box(.14, .2, 0, .24, .3, 11, 'oak'), box(.76, .2, 0, .86, .3, 11, 'oak'), box(.14, .7, 0, .24, .8, 11, 'oak'), box(.76, .7, 0, .86, .8, 11, 'oak'),
+    box(.1, .16, 11, .9, .84, 13, 'oak'), box(.12, .18, 13, .88, .82, 19, 'lampglass', {noLine: true}), box(.1, .16, 19, .9, .84, 20, 'oak'), box(.16, .22, 13, .84, .78, 13.6, v % 2 ? 'blue' : 'red', {noLine: true})]}),
   clamp: (v) => { const s = [ell(1, 1, 0, .88, .88, 15, 'earth', {cut: [box(-1, -1, -30, 3, 3, 0, 'earth')]})];
     for (let i = 0; i < 7; i++){ const a = i*.9 + (v & 3)*.7, r = .3 + (i % 3)*.18, z = 13 - (i % 3)*3.6; s.push(ell(1 + Math.cos(a)*r, 1 + Math.sin(a)*r, z, .26, .22, 2.2, i % 4 === 3 ? 'soot' : 'turf', {noLine: true})); }
     for (let i = 0; i < 3; i++){ const a = i*2.1 + 1 + (v & 1); s.push(ell(1 + Math.cos(a)*.74, 1 + Math.sin(a)*.74, 3.5, .14, .12, 2.6, 'soot', {noLine: true})); }
     s.push(cyl(1, 1, .09, 13.5, 16.5, 'char'), cyl(1, 1, .06, 16, 16.8, 'ember', {noLine: true}));
     return {w: 2, h: 2, solids: s, chim: [[1, 1, 17, 1]]}; },
+  /* a road scene's crossings (iq-m5-146, the user, 7 Nov: "the bridge is just some plank... the World Builder is not doing
+     its job"), built with the bank at x = 0 and the water towards +x, turned by the crossing for the far bank; a person
+     stands 30 high, the water at z 0:
+     - a ferry's landing stage: a stone-filled crib at the bank, two rows of piles out into the water (tarred dark where
+       the river wets them, the outer pair standing proud as mooring posts), bearers and deck boards across them, a coil
+       of rope; and the tall post the ferry rope runs from, with its iron ring (look 1: the post on the other side);
+     - a washed-out bridge's stub: the stone abutment, one trestle bent still standing, the stringers snapped off, the
+       last deck boards hanging into the stream, two poles crossed over the way to say it is out;
+     - the ferry boat: a flat-bottomed scow with raised planked sides and raked ends (the aprons let down onto a landing),
+       a tarred wet band at the waterline, a rubbing strake, the gunwale capped, a floor of planks, knees inside, the rope
+       post amidships on the upstream side with its iron ring the ferry rope runs through; look 1 its pole stowed */
+  // reeds at the water's edge (iq-m5-146: the old flat sprite stood like a block of green posts): a clump of thin stems at
+  // their own heights and leans, green and some dry, a few bulrush heads, and the tuft they grow from
+  reeds: (v) => { const grass = v & 8, s = [ell(.5, .5, .8, .3, .24, 1.6, 'turf', {noLine: true})], n = (grass ? 16 : 13) + (v & 3);      // (look 8 on: tall grass, the same way: more blades, lower, arching, no heads)
+    for (let k = 0; k < n; k++){ const a = k*2.39996 + (v & 3)*.7, r = .06 + ((k*37 + v*11) % 10)/10*.22, x = .5 + Math.cos(a)*r, y = .5 + Math.sin(a)*r*.8, h = 12 + ((k*53 + v*7) % 11), lean = .05 + r*.35;
+      const hh = grass ? h*.62 : h, tx = x + Math.cos(a)*lean*(grass ? 2.2 : 1), ty = y + Math.sin(a)*lean*.8*(grass ? 2.2 : 1), m = k % 5 === 4 ? (grass ? 'hay' : 'straw') : k % 3 === 1 ? 'willow' : grass && k % 2 ? 'turf' : 'grass';
+      if (grass){ const mx = (x + tx)/2, my = (y + ty)/2; s.push(rod([x, y, 1], [mx, my, hh*.8], .55, m, {noLine: true}), rod([mx, my, hh*.8], [tx, ty, hh], .45, m, {noLine: true})); }
+      else s.push(rod([x, y, 1], [tx, ty, h], .5, m, {noLine: true}));
+      if (!grass && k % 4 === 2) s.push(ell(x + (tx - x)*.86, y + (ty - y)*.86, h*.86, .04, .04, 2.4, 'leather', {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
+  landing: (v) => { const s = [], py = (v & 1) ? 1.86 : .14, D = 5;
+    s.push(box(0, .06, 0, .4, 1.94, D - .8, 'rstone2'), box(0, .04, D - 2, .42, 1.96, D - .8, 'oak', {noLine: true}));
+    for (const [x, y, z] of [[.18, .4, D - .4], [.3, 1.5, D - .5], [.12, 1.1, D - .6]]) s.push(ell(x, y, z - 1, .1, .08, 1.4, 'rstone3', {noLine: true}));
+    for (const x of [.95, 1.84]) for (const y of [.16, 1.84]){ const tall = x > 1.5; s.push(cyl(x, y, .085, 0, D + (tall ? 5 : 0), 'oak'), cyl(x, y, .094, 0, 1.8, 'soot', {noLine: true})); if (tall) s.push(cyl(x, y, .1, D + 5, D + 6, 'oak')); }
+    for (const x of [.95, 1.84]) s.push(box(x - .07, .08, D - 2.4, x + .07, 1.92, D - 1.2, 'oak', {noLine: true}));
+    for (const y of [.42, 1.58]) s.push(box(.36, y - .06, D - 2.4, 1.96, y + .06, D - 1.2, 'oak', {noLine: true}));
+    for (let k = 0; k < 9; k++){ const x = .24 + k*.195; s.push(box(x, .08, D - 1.2, x + .17, 1.92, D, k % 4 === 1 ? 'grey' : k % 3 === 2 ? 'oak' : 'wood')); }
+    s.push(ell(.66, 1.5, D + .9, .2, .17, 1.1, 'rope', {cut: [cyl(.66, 1.5, .07, 0, 20, 'rope')]}));
+    s.push(cyl(.28, py, .1, 0, 34, 'oak'), cyl(.28, py, .12, 34, 35.4, 'iron', {noLine: true}), rod([.28, py - .1, 31], [.28, py + .1, 31], 2.6, 'iron', {cut: [rod([.28, py - .2, 31], [.28, py + .2, 31], 1.5, 'iron')]}), cyl(.28, py, .115, 0, 2.2, 'soot', {noLine: true}));
+    s.push(rod([.28, py, 20], [.62, py + (py < 1 ? .3 : -.3), D], .55, 'wood', {noLine: true}));      // a stay
+    return {w: 2, h: 2, solids: s}; },
+  bridgestub: (v) => { const s = [], D = 11;
+    s.push(box(0, .02, 0, .52, 1.98, D - 1.4, 'rstone'), box(-.02, 0, D - 1.4, .54, 2, D, 'rstone2'));
+    for (const y of [.22, 1.78]) s.push(box(.02, y - .1, D, .14, y + .1, D + 5, 'rstone3'));      // the abutment's end stones
+    for (const y of [.32, 1.68]) s.push(cyl(1.2, y, .09, 0, D - 2.4, 'oak'), cyl(1.2, y, .1, 0, 2, 'soot', {noLine: true}));
+    s.push(box(1.1, .14, D - 2.4, 1.3, 1.86, D - 1.1, 'oak'), rod([1.2, .32, 1.6], [1.2, 1.68, D - 2.6], .5, 'oak', {noLine: true}));
+    s.push(rod([.45, .48, D - .6], [1.86, .48, D - 1.4], 1, 'oak'), rod([.45, 1.52, D - .6], [1.52, 1.52, D - .9], 1, 'oak'));      // the stringers, snapped off
+    for (let k = 0; k < 7; k++){ const x = .56 + k*.17, y1 = k > 4 ? 1.1 + (k - 5)*.2 : 1.86; if (k === 3) continue; s.push(box(x, .14, D, x + .15, y1, D + 1.1, k % 2 ? 'grey' : 'wood')); }
+    s.push(obox([1.68, 1.1, D - 4], [.62, 0, -.785], [0, 1, 0], [.785, 0, .62], 4.6, 6, .55, 'grey'), obox([1.6, .5, D - 5.5], [.4, .1, -.91], [-.24, .97, 0], [.88, .21, .42], 5.5, 3.2, .55, 'wood', {noLine: true}));      // boards hanging into the stream
+    s.push(rod([.66, .3, D + 1], [.66, 1.7, D + 16], .7, 'wood'), rod([.66, 1.7, D + 1], [.66, .3, D + 16], .7, 'wood'), rod([.62, .3, D + 13], [.7, 1.7, D + 4], .2, 'rope', {noLine: true}));      // the way barred
+    return {w: 2, h: 2, solids: s}; },
+  ferryboat: (v) => { const s = [], T = 9, inner = box(.56, .33, 2.4, 2.44, 1.67, 60, 'oak');
+    s.push(box(.45, .22, 0, 2.55, 1.78, T, 'oak', {cut: [inner]}));
+    for (const sg of [-1, 1]){ const x0 = sg > 0 ? 2.55 : .45, dx = .4*sg, dz = 6.4, L = Math.hypot(dx*K, dz), u = [dx*K/L, 0, dz/L];
+      s.push(obox([x0 + dx/2, 1, 1.3 + dz/2], u, [0, 1, 0], [-u[2], 0, u[0]], L/2, .74*K, .9, 'wood'));
+      s.push(obox([x0 + dx/2, 1, 1.3 + dz/2 - .9], u, [0, 1, 0], [-u[2], 0, u[0]], L/2, .78*K, .6, 'soot', {noLine: true})); }
+    s.push(box(.44, .21, 0, 2.56, 1.79, 2, 'soot', {noLine: true, cut: [box(.54, .31, -1, 2.46, 1.69, 60, 'soot')]}));      // the tarred band, wet
+    s.push(box(.42, .19, 5.2, 2.58, 1.81, 6.3, 'char', {noLine: true, cut: [box(.5, .27, 0, 2.5, 1.73, 60, 'char')]}));      // the rubbing strake
+    s.push(box(.43, .2, T, 2.57, 1.8, T + 1.1, 'wood', {cut: [box(.58, .35, 0, 2.42, 1.65, 60, 'wood')]}));      // the gunwale's cap
+    s.push(box(.56, .33, 2.4, 2.44, 1.67, 3.1, 'wood', {noLine: true}));      // the floor boards
+    for (const x of [.95, 1.5, 2.05]) for (const y of [.36, 1.6]) s.push(box(x - .04, y, 3, x + .04, y + .04, T, 'oak', {noLine: true}));      // knees
+    s.push(cyl(1.5, .3, .07, 3, 20, 'oak'), rod([1.5, .22, 20], [1.5, .38, 20], 2.6, 'iron', {cut: [rod([1.5, .14, 20], [1.5, .46, 20], 1.5, 'iron')]}));      // the rope post and its ring
+    for (const x of [.62, 2.38]) s.push(box(x - .05, 1.5, T + 1, x + .05, 1.62, T + 2.4, 'iron', {noLine: true}));      // cleats
+    if (v & 1) s.push(rod([.62, 1.55, T + 1.8], [2.7, 1.5, T + 2.6], .6, 'wood', {noLine: true}));      // the pole, stowed
+    return {w: 3, h: 2, solids: s}; },
   barrowmound: (v) => { const pass = box(1.3, 1.45, -1, 1.7, 2.4, 11, 'turf'), s = [ell(1.5, 1, 0, 1.46, .86, 21, 'turf', {cut: [box(-1, -1, -40, 4, 3, 0, 'turf'), pass]}), box(1.3, 1.45, 0, 1.7, 1.52, 11, 'soot', {noLine: true})];
     for (let i = 0; i < 5; i++){ const x = .5 + i*.5, y = .45 + (i % 2)*.12; s.push(ell(x, y, 19 - Math.abs(i - 2)*3.5, .3, .2, 2.4, i % 2 ? 'moss' : 'grass', {noLine: true})); }
     s.push(box(1.16, 1.76, 0, 1.3, 1.92, 13, 'dark'), box(1.7, 1.76, 0, 1.84, 1.92, 13, 'dark'), box(1.1, 1.72, 12.5, 1.9, 1.96, 16, 'dark'));
@@ -1240,6 +1350,34 @@ export const MODELS = {
     for (let k = 0; k < 14; k++){ const a = at(k/14), b = at((k + 1)/14); s.push(rod(a, b, .8, 'iron', {noLine: true})); if (k % 2) s.push(sph(...at((k + .5)/14), 1.3, 'iron', {noLine: true})); }
     s.push(box(.42, Y0 + .1, 18, .44, Y0 + .62, 22, 'oak'), box(.41, Y0 + .14, 18.6, .42, Y0 + .58, 21.4, 'cream', {noLine: true}));
     return {w: 1, h: 4, solids: turn(s, v >= 4)}; },
+  /* a mining and forge town's industry (iq-m5-145, Cinderhold's proposal of iq-m5-085), set by the World Builder in the
+     mine yards and the forges' yards (view/citymap.js industry), never on a street:
+     a slag heap (2x2): the clinker tipped from the forges and the smelters, a mound of lumps fused into a ragged crest
+     a little over a man's height, a cooled tongue run down its front, rusted lumps in its skin, loose clinker about its
+     foot; v % 4 its lumps and height */
+  slagheap: (v, sd) => { const s = [], k = v % 4;
+    s.push(ell(1, 1.02, 0, .86, .78, 1.6, 'slag', {noShadow: true, noLine: true, keep: 1}));      // the clinker spread at its foot
+    const hi = k === 3 ? .82 : 1; s.push(ell(1, 1.02, 0, .8, .72, 24*hi, 'slag', {cut: [box(-.5, -.5, -60, 2.5, 2.5, 0, 'slag')]}));      // the mound, broad and low (its dome above the ground only)
+    const lumps = [[.84, .9, 20, .36, .32, 11], [1.16, 1.08, 17, .34, .36, 9], [.98, .96, 27, .22, .2, 7], [1.3, .76, 8, .3, .26, 8], [.68, 1.28, 6, .3, .26, 7], [1.32, 1.3, 6, .26, .24, 6]];
+    lumps.forEach(([x, y, z, rx, ry, rz], i) => s.push(ell(x + (hh(i, sd, 41) - .5)*.1, y + (hh(i, sd, 42) - .5)*.1, z*hi, rx, ry, rz*hi, 'slag')));
+    for (let i = 0; i < 5; i++){ const a = hh(i, sd, 47)*Math.PI*2, d = .2 + hh(i, sd, 48)*.4, z = 24*hi*Math.sqrt(Math.max(0, 1 - d*d/.55)); s.push(sph(1 + Math.cos(a)*d, 1.02 + Math.sin(a)*d*.9, z, 1.6 + hh(i, sd, 49), 'slagrust', {noLine: true})); }      // rusted lumps in its skin
+    s.push(ell(1.2, 1.56, 3.5, .34, .2, 4, 'slag'), ell(1.34, 1.78, 1.5, .2, .12, 2, 'slag', {noLine: true}));      // the tongue of slag that ran down its front and cooled
+    for (let i = 0; i < 9; i++){ const a = hh(i, sd, 43)*Math.PI*2, d = .74 + hh(i, sd, 44)*.18, x = 1 + Math.cos(a)*d*.95, y = 1.02 + Math.sin(a)*d*.85; if (x < .08 || x > 1.92 || y < .08 || y > 1.92) continue;
+      s.push(sph(x, y, 1.4, 1.6 + hh(i, sd, 45)*1.4, hh(i, sd, 46) < .25 ? 'slagrust' : 'slag', {noLine: true})); }
+    return {w: 2, h: 2, solids: s}; },
+  /* a hand winch (1x1) at a mine's head or a forge's door: two timber cheeks on a sill, an iron drum wound with chain on
+     its axle, a crank each side, the chain run down to a heavy coil on the ground with its hook. Turned to its work */
+  chainwinch: (v, sd) => { const s = [], dz = 15, dy = .5;
+    s.push(box(.12, .22, 0, .88, .3, 2.6, 'oak'), box(.12, .7, 0, .88, .78, 2.6, 'oak'));      // the sill
+    for (const x of [.2, .8]) s.push(box(x - .05, .22, 2.6, x + .05, .78, 4.6, 'oak'), rod([x, .26, 2.6], [x, dy, dz + 2], 1.4, 'oak'), rod([x, .74, 2.6], [x, dy, dz + 2], 1.4, 'oak'));      // the cheeks, A-framed
+    s.push(rod([.18, dy, dz], [.82, dy, dz], 2.4, 'iron'), rod([.28, dy, dz], [.72, dy, dz], 5.2, 'iron'));      // the axle and the drum
+    for (let k = 0; k < 6; k++){ const x = .32 + k*.072; s.push(rod([x, dy, dz], [x + .05, dy, dz], 5.9, 'dark', {noLine: true})); }      // the chain wound on it, turn by turn
+    for (const [x, sgn] of [[.12, -1], [.88, 1]]) s.push(rod([x, dy, dz], [x, dy - .16, dz - 4.5], .6, 'iron', {noLine: true}), rod([x, dy - .16, dz - 4.5], [x + sgn*.06, dy - .16, dz - 4.5], .7, 'oak', {noLine: true}));      // the cranks
+    const at = t => [.5 + .02*Math.sin(t*9), dy + .06 + t*.3, dz - 2 - t*(dz - 3)];      // the chain hung down to its coil
+    for (let k = 0; k < 6; k++){ const a = at(k/6), b = at((k + 1)/6); s.push(rod(a, b, .7, 'iron', {noLine: true})); if (k % 2) s.push(sph(...at((k + .5)/6), 1, 'iron', {noLine: true})); }
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 12; k++){ const a = k/12*Math.PI*2 + r*.3, rr = .22 - r*.06; s.push(sph(.5 + Math.cos(a)*rr, .86 + Math.sin(a)*rr*.55, 1.1 + r*1.5, 1.3, k % 2 ? 'dark' : 'iron', {noLine: true})); }      // the coil on the ground, three turns
+    s.push(rod([.66, .9, 1.4], [.74, .94, 1.4], .9, 'iron', {noLine: true}), sph(.76, .95, 2, 1.1, 'iron', {noLine: true}));      // its hook
+    return {w: 1, h: 1, solids: s}; },
   // a wedding's arch of green boughs and white blossom over the way the couple walk, ribbons hanging from it; v >= 4 along x
   weddingarch: (v) => { const s = [], Y0 = .15, Y1 = 1.85;
     for (const y of [Y0, Y1]) s.push(cyl(.5, y, .06, 0, 34, 'oak'), cyl(.5, y, .1, 4, 32, 'leaf', {dots: ['cream', .3]}));
@@ -1450,7 +1588,7 @@ export function art(type, v, cond, season){ const g = artSteps(type, v, cond, se
 export function* artSteps(type, v, cond, season){ v = v | 0; type = modelOf(type); const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;
   const c = cond === 'burned' || cond === 'ruined' ? cond : '', cin = season === 'cinder', se = !cin && season && SEASONAL.has(type) && season !== 'summer' ? season : '';
   const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : ''); let A = ART.get(k);      // one painting per look and turn, however the variant says it
-  if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids); if (off) md.solids = unlit(md.solids, type);
+  if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type);
     turnModel(md, rotOf(type, v)); A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
     A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); ART.set(k, A); }
   return A; }
@@ -1552,5 +1690,8 @@ function unlit(S, type){ const to = /lamp|lantern/.test(type) ? 'lampglass' : 's
    stone its houses are built of, its limestone the paler dressed stone of their quoins, mortar and rubble grey with ash,
    a tiled roof slated; the same model otherwise (the state is a material swap, never a redrawing) */
 const CINDER_MAT = {stone: 'basalt', pale: 'trimstone', lime: 'trimstone', rstone: 'rbasalt', rstone2: 'rbasalt', rstone3: 'rbasalt', rnew: 'rbasalt', mortar: 'ash', tile: 'slate'};
-function cindered(S){ return S.map(q => { const m = CINDER_MAT[q.m]; if (!m && !q.cut) return q; const t = Object.assign({}, q); if (m) t.m = m; if (q.cut) t.cut = cindered(q.cut); return t; }); }
+/* (iq-m5-145) the stalls', booths' and market carts' cloths in the Reach's own darker dyes: their awnings, skirts, hems
+   and trader's boards; the goods on them keep their colours */
+const CINDER_CLOTH = Object.assign({red: 'cred', green: 'cgreen', blue: 'cblue', purple: 'cpurple', ochre: 'cochre', cream: 'ccream'}, CINDER_MAT), CLOTHED = new Set(['stall', 'booth', 'marketcart']);
+function cindered(S, cloth){ const T = cloth ? CINDER_CLOTH : CINDER_MAT; return S.map(q => { const m = T[q.m]; if (!m && !q.cut) return q; const t = Object.assign({}, q); if (m) t.m = m; if (q.cut) t.cut = cindered(q.cut, cloth); return t; }); }
 export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);

@@ -2,10 +2,12 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
+import { crossStage } from './view/crossart.js';
 import { GUILD_NAME, setGuildName, renameGuild, DEFAULT_NAME, FOUNDER, setFounderName } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
 import { loadGuild, resumeRun, adoptGuild, newGuildFromZero } from './sim/save.js';      // loading any earlier build's save (iq-m5-131)
-import { keepBackup, readBackup, launchWipe } from './net/backup.js';
+import { keepBackup, readBackup, keepLast, launchWipe } from './net/backup.js';
+import { trimSave } from './sim/trim.js';      // what grows without end, kept to what the player and the sim read (iq-m5-145)
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
 import { as3d, dungeon3d, inside3d } from './world/catalogue.js';
 import { SEASON, viewSeason } from './world/rules.js';
@@ -170,12 +172,20 @@ function noteHeard(run){ for (const e of run.events){
    undone (__iq.restoreBackup) */
 const LOAD = (() => { let raw = null, snapRaw = null; try { raw = localStorage.getItem('ironquill.guild'); snapRaw = localStorage.getItem(SAVE); } catch (e) {}
   const L = loadGuild(raw, snapRaw), was = L.guild.build || null, build = window.APP_VERSION || null;
-  if ((raw || snapRaw) && (L.migrated || L.problem || was !== build)) keepBackup({build: was, by: build, at: Date.now(), why: L.problem ? 'problem' : L.migrated ? 'migration' : 'update', problem: L.problem, guild: raw, run: snapRaw});
+  // (iq-m5-145) a save that could not be read is kept aside as 'damaged', never in 'prev''s place: 'last' and 'prev'
+  // are the copies it is picked up from (restore, recoverLocal)
+  if ((raw || snapRaw) && (L.migrated || L.problem || was !== build)) keepBackup({build: was, by: build, at: Date.now(), why: L.problem ? 'problem' : L.migrated ? 'migration' : 'update', problem: L.problem, guild: raw, run: snapRaw}, L.problem ? 'damaged' : 'prev');
   L.guild.build = build; return L; })();
 let guild = LOAD.guild;
 let loadNote = LOAD.problem || null;      // what went wrong picking the save up (__iq.loadNote); a guild that could not be loaded also turns the save light red
 hud.loadErr = LOAD.problem && LOAD.source === 'new' ? 'The save on this device could not be loaded, so a new guild began. The old save is kept aside.' : null;      // (recovered from the contract's copy: kept quiet, the backup holds the damaged save)
-function saveGuild(){ try { localStorage.setItem('ironquill.guild', JSON.stringify(guild)); hud.saveErr = null; try { localStorage.setItem('ironquill.start', JSON.stringify(startSummary(guild))); } catch (e) {} } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
+/* (iq-m5-145, the user's "saves: ok trim") the guild is kept once in local storage, trimmed of what grows without end
+   (src/sim/trim.js); the rolling copy in IndexedDB (src/net/backup.js keepLast, at most once a minute and whenever the
+   game is put away) is what a save that cannot be read is picked up from. Not before a failed load has been picked up
+   (lastOk), so a new guild never takes the copy's place */
+let lastOk = LOAD.source !== 'new', lastForce = false;
+function saveGuild(){ try { trimSave(guild); const str = JSON.stringify(guild); localStorage.setItem('ironquill.guild', str); hud.saveErr = null;
+  if (lastOk){ keepLast({build: guild.build || null, by: window.APP_VERSION || null, at: Date.now(), why: 'last', guild: str}, lastForce); lastForce = false; } try { localStorage.setItem('ironquill.start', JSON.stringify(startSummary(guild))); } catch (e) {} } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
 /* the launch's new guild from zero (iq-m5-131, docs/launch-wipe.md): only when the game is opened with ?newguild=<id>,
    signed in with the cloud read (or with no cloud), and only once per id; the player types NEW GUILD to confirm. The
    old guild is kept aside first (this device's backup slot, and the cloud's run_prelaunch); if the cloud cannot keep
@@ -301,7 +311,8 @@ function sceneView(){
   // country), played while the Company stays in a place: from the realm map or that town you are brought to it
   const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
   const o = N.e.scene.o; hud.scenePlace = N.place || null;
-  if (!sceneRun || sceneRun.seed !== (o.seed >>> 0)){ sceneRun = newScene(o); sceneWV.cam = null; sceneWV.dead = new Map();
+  const sceneKey = (o.seed >>> 0) + '|' + o.id + '|' + (o.map || '') + '|' + (o.land ? o.land.terrain + '/' + o.land.region : '');      // (two test scenes may share a seed: iq-m5-146)
+  if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = newScene(o); sceneRun.key = sceneKey; sceneWV.cam = null; sceneWV.dead = new Map();
     if (sceneSeen !== o.seed){ sceneSeen = o.seed; const m = hud.modal, inTown = N.place && m && m.k === 'town' && (m.place || 'town') === N.place && !m.prev;
       if (m && ((m.k === 'realm' && !m.prev) || inTown)){ hud.sceneBack = inTown ? {k: 'town', place: N.place} : {k: 'realm'}; hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
   const want = Math.floor(N.at / DT);
@@ -327,7 +338,8 @@ function sceneFrame(sr){
   const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low).concat(d._r3, d.vobjs || []).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
   if (d.under) return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'});
-  return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky)}); }
+  const XS = crossStage(sr) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
+  return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: XS.stageGround || null}); }
 /* the hall's clock: in-game days pass while you play, not while paused */
 function hallTime(){
   const now = Date.now(), d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
@@ -344,9 +356,12 @@ function campPace(){ const T = trip(); if (live() && speed && !hud.deciding) ret
   if ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp') return CAMP_PACE;
   return T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place) ? CAMP_PACE : 1; }
 function saveHeard(){ try { localStorage.setItem(HEARD, JSON.stringify(heard)); } catch (e) {} }
-const snapshot = () => ({seed: run ? run.seed : null, ticks: run ? run.tick : 0, ropts: run ? run.ropts : null, site: run ? run.site : null, speed, at: Date.now(), baseV: base.v, baseSeed: base.seed,
-  know: run ? run.knowAtStart : know, growth: run ? run.growthAtStart : growth, guildStart: run ? run.guildStart : null, guild});
-function save(){ if (paused) return; saveGuild(); try { localStorage.setItem(SAVE, JSON.stringify(snapshot())); } catch (e) {} saveHeard(); cloud.push(); }
+/* the save as the cloud takes it (src/net/cloud.js getLocal): the contract's snapshot and the guild. Local storage keeps
+   the snapshot without the guild (iq-m5-145: localSnap), the guild being in ironquill.guild once */
+const snapshot = (noGuild) => ({seed: run ? run.seed : null, ticks: run ? run.tick : 0, ropts: run ? run.ropts : null, site: run ? run.site : null, speed, at: Date.now(), baseV: base.v, baseSeed: base.seed,
+  know: run ? run.knowAtStart : know, growth: run ? run.growthAtStart : growth, guildStart: run ? run.guildStart : null, ...(noGuild ? {} : {guild})});
+const localSnap = () => JSON.stringify(snapshot(true));
+function save(){ if (paused) return; saveGuild(); try { localStorage.setItem(SAVE, localSnap()); } catch (e) {} saveHeard(); cloud.push(); }
 function load(){ try { return JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { return null; } }
 /* replay a save's contract from its seed up to where it was */
 function replayStart(s){
@@ -436,19 +451,37 @@ function presentNow(){
 const cloud = new Cloud({
   getLocal: () => snapshot(),
   // (iq-m5-131: the cloud's guild migrated like a local one; a contract its save cannot replay begins again at its door)
-  adopt: s => { if (s.guild) { const fresh = s.guild.wipe && s.guild.wipe !== guild.wipe; guild = adoptGuild(s.guild); guild.build = window.APP_VERSION || null; hud.loadErr = null;
+  adopt: s => { if (s.guild) { const fresh = s.guild.wipe && s.guild.wipe !== guild.wipe; guild = adoptGuild(s.guild); guild.build = window.APP_VERSION || null; hud.loadErr = null; hud.loadWhere = null;
       if (fresh){ know = Object.assign({}, s.know || {}); growth = Object.assign({}, s.growth || {}); heard = []; saveKnow(); saveHeard(); try { localStorage.setItem('ironquill.growth', JSON.stringify(growth)); } catch (e) {} }      // (the launch's new guild: none of the old one's lessons)
-      saveGuild(); } replay(s); if (run && run.result) settleRun(); resumeDelve(); beginAway((Date.now() - s.at)/1000); try { localStorage.setItem(SAVE, JSON.stringify(snapshot())); } catch (e) {} },
-  setBase: (v, seed) => { base = {v, seed}; try { const s = load(); if (s){ s.baseV = v; s.baseSeed = seed; localStorage.setItem(SAVE, JSON.stringify(s)); } } catch (e) {} },
+      saveGuild(); } replay(s); if (run && run.result) settleRun(); resumeDelve(); beginAway((Date.now() - s.at)/1000); try { localStorage.setItem(SAVE, localSnap()); } catch (e) {} },
+  setBase: (v, seed) => { base = {v, seed}; try { const s = load(); if (s){ delete s.guild; s.baseV = v; s.baseSeed = seed; localStorage.setItem(SAVE, JSON.stringify(s)); } } catch (e) {} },      // (an older build's snapshot loses its copy of the guild here too, iq-m5-145)
   pause: p => { paused = p; acc = 0; last = performance.now(); },
   flushLocal: () => save()
 });
 /* a run is its seed plus how far it has played: replay to restore, then catch up the time spent away */
+/* (iq-m5-145) local storage keeps the guild once, so a save that cannot be read (and an older build's snapshot copy that
+   cannot either: src/sim/save.js loadGuild) is picked up from the copies kept in IndexedDB, the newest first: 'last'
+   (the guild as last saved, at most a minute old, or as the game was put away), then 'prev' (the save before this
+   build's update); only when none loads does a new guild begin, which takes the cloud's guild (src/net/cloud.js settle,
+   freshLocal). A guild picked up from a copy claims no base version: the cloud asks which to keep when they differ, and
+   the save light says what happened */
+async function recoverLocal(){
+  if (LOAD.source === 'new' && LOAD.problem) for (const key of ['last', 'prev']){ const B = await readBackup(key); if (!B || !B.guild) continue;
+    let L = null; try { L = loadGuild(B.guild, null); } catch (e) { continue; } if (!L || L.source === 'new') continue;
+    guild = L.guild; guild.build = window.APP_VERSION || null; LOAD.source = 'copy'; LOAD.copy = key;
+    const t = new Date(B.at || Date.now()), hm = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+    loadNote = `${String(LOAD.problem).replace(/; a new guild was started and the old save kept aside$/, '')}; picked up from the copy kept on this device ('${key}', ${t.toISOString()}), the damaged save kept aside`;
+    hud.loadErr = `The save on this device could not be read, so the guild was picked up from the copy kept at ${hm}${key === 'prev' ? ', before the last update' : ''}.`;
+    hud.loadWhere = 'The damaged save is kept aside on this device. If the cloud holds a newer guild, it asks which to keep.';
+    break; }
+  lastOk = true;
+}
 async function restore(){
+  await recoverLocal();
   const s = load();
   // (iq-m5-131) a guild started new because the save could not be loaded has no base in the cloud: the cloud asks
-  // which to keep (src/net/cloud.js settle) instead of taking this one as newer
-  if (s && LOAD.source !== 'new'){ base = {v: s.baseV || 0, seed: s.baseSeed ?? null}; if (s.ropts) await replaySlices(s); else run = null; }
+  // which to keep (src/net/cloud.js settle) instead of taking this one as newer; nor does one picked up from a copy
+  if (s && LOAD.source !== 'new'){ if (LOAD.source !== 'copy') base = {v: s.baseV || 0, seed: s.baseSeed ?? null}; if (s.ropts) await replaySlices(s); else run = null; }
   startDone('hearths');
   try {
     // a save from before the realm: its contract is not tied to a trip, so the guild starts the realm from the hall
@@ -747,7 +780,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   canvas.addEventListener('pointerdown', press); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', tap);
   canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', cancel);
   document.addEventListener('gesturestart', e => e.preventDefault());
-  document.addEventListener('visibilitychange', () => { if (document.hidden){ save(); guild.leftAt = Date.now(); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden){ lastForce = true; save(); guild.leftAt = Date.now(); }
     else if (!paused){ const away = (Date.now() - (guild.leftAt || Date.now())) / 1000; guild.at = Date.now();
       if (away > START_TUNE.resume && !START.on){ openStart('resume', Object.assign(startSummary(guild), {at: guild.leftAt || Date.now()})); }      // back after a while: the start page, while the chronicle is read
       if (away > 30 && !catchUp) beginAway(away); last = performance.now(); } });
@@ -761,6 +794,14 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onFindHero = n => { const now = performance.now()/1000;
     if (hud.mode === 'town'){ const tw = curTown(), w = tw.walkers.get('h_' + n); if (w){ tw.cam = [w.x, w.y]; w.found = now; } }
     else if (hud.mode === 'hall'){ for (const w of hall.walkers.values()) if (w.name === n){ hall.cam = [w.x, w.y]; w.found = now; } } };
+  hud.onErrand = (n, place, svc, what) => { const tw = hud.mode === 'town' ? curTown() : null; if (tw && tw.place === place) tw.errand(n, svc, what); };      // a hero sent to buy a piece on show walks to it (iq-m5-143)
+  // someone of the Guild Quarter tapped (iq-m5-143): a card when they are doing something worth seeing, else their name over
+  // them for a moment; NEXT PERSON goes on to the next named person who is
+  hud.npcInfo = id => hall.personInfo(id, guild);
+  hud.onNpc = (id, next) => { const now = performance.now()/1000;
+    if (next){ const L = hall.namedPeople().map(w => hall.personInfo(w.id, guild)).filter(I => I && I.worth); const i = L.findIndex(I => I.id === id), n = L[(i + 1) % Math.max(1, L.length)]; if (!n) return; id = n.id; }
+    const I = hall.personInfo(id, guild), w = hall.walkers.get(id); if (!I || !w) return; hud.follow = null; hud.followInfo = null;
+    if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
   hud.onWatchBeyond = e => watchBeyond(e);
   hud.onWatchRaid = at => watchRaid(at);      // a past raid watched again (iq-m5-136)
   // FIND THE COMPANY (iq-m5-084, the user, 3 Nov: "tap to bring us to where the company is ... instead of having to pan all
@@ -788,7 +829,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     const done = () => { const v = inp.value.replace(/[^A-Za-z0-9 '&-]/g, '').replace(/\s+/g, ' ').trim(); inp.remove(); if (v && v !== guild.name){ renameGuild(guild, v); hud.note = {text: `The guild is now ${v}.`, t: 0}; saveGuild(); save(); } };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); }); inp.addEventListener('blur', done);
     document.body.appendChild(inp); inp.focus(); inp.select(); };
-  window.__iq = {get view(){ return view; }, get guild(){ return guild; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
+  window.__iq = {get view(){ return view; }, get guild(){ return guild; }, get realmMap(){ return realm; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
     advance: secs => advance(secs), away: secs => beginAway(secs), townReady: id => { const c = towns.get(id); return !!(c && c.ready && c.prebaked); },      // (the first-open timing, tools/firstrun132.cjs) get catching(){ return catchUp; }, get sceneRun(){ return sceneRun; }, get raidRun(){ return raidRun; },
     // the light (view/lightcast.js): on = stopped by walls, soft = the soft light (off: the old banded pools)
     lightcast: async (on, soft) => { const {LIGHTCAST} = await import('./view/lightcast.js'); if (on != null) LIGHTCAST.on = !!on; if (soft != null) LIGHTCAST.soft = !!soft; return Object.assign({}, LIGHTCAST); },
@@ -798,11 +839,11 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       R.protectUntil = 0; R.live = null; R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: guild.clock + (hours ?? 1)*DAY/24, seen: guild.clock, tries: 0}; return R.plan; },
     // test harness: play a road scene now (sim/scene.js) with the Company, as if it had happened on the road
     watchBeyond: e => watchBeyond(e),
-    testScene: async (id, luck, branch, card) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
+    testScene: async (id, luck, branch, card, land) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
       const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);
       const party = names.map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });
       const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0)/party.length)), sc = {luck: luck ?? 1, branch: branch ?? null, grade: 2};
-      const o = {seed: 1000 + id.length*77 + (luck ?? 1), id, map: S.map, land: {terrain: 'farm', region: 'vellmarch'}, level, party, luck: sc.luck, branch: sc.branch, grade: 2, foes: S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [],
+      const o = {seed: 1000 + id.length*77 + (luck ?? 1), id, map: S.map, land: land || {terrain: 'farm', region: 'vellmarch'}, level, party, luck: sc.luck, branch: sc.branch, grade: 2, foes: S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [],
         vars: {hero: names[1] || names[0], dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn', rivalCols: ['#c43a3a', '#f2c55e']}};
       forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}, card: card || null}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
     // test harness: play one of the places' own scenes now (iq-m5-043): __iq.testPlaceScene('seam', {branch: 'breach'}),
@@ -840,8 +881,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       for (const st of STEPS) START.p[st.id] = o.ready ? 1 : (o.p && o.p[st.id]) ?? (st.id === 'books' || st.id === 'art' ? 1 : .4);
       START.gate = o.gate ? Object.assign({on: true, mode: 'signedout', busy: false, error: '', signIn: () => {}, retry: () => {}}, o.gate) : null; if (o.t != null) START.t = o.t; START.bare = !!o.bare; if (o.still != null) START.still = !!o.still; return START; }, get start(){ return START; }, hall, realm, get town(){ return curTown(); }, townOf, warmTo: (id, on) => { warmS.for = id || null; if (on != null) WARM.on = !!on; return warmS.for; }, warmState: () => { const id = warmS.id, c = id && towns.get(id); return {id, ready: !!(c && c.ready), laid: !!c, ms: Math.round(warmS.ms), wall: id ? Math.round(performance.now() - warmS.t0) : 0, done: Object.assign({}, warmS.done), warmed: warmS.warmed.slice(), long: (warmS.long || []).slice(-40), towns: [...towns.keys()], on: WARM.on}; }, WARM, arrivalOf: id => { const c = towns.get(id); return c ? {phase: !c.ready ? 'paint' : !c.prebaked ? 'prebake' : 'open'} : {phase: building.has(id) ? 'layout' : 'none'}; }, get worldCanvas(){ return world; }, get views(){ return {town: townView, hall: hallView, camp: campView, scene: sceneWV, run: view, bivouac: bivView}; }, get scale(){ return dev.s; }, startRun, know: () => know,
     // the save's backup slot (iq-m5-131, src/net/backup.js): what it holds, and putting it back (the game starts again on it)
-    get loadNote(){ return loadNote; }, backup: async () => { const B = await readBackup(); return B && {build: B.build, by: B.by, at: new Date(B.at).toISOString(), why: B.why, problem: B.problem || null, kb: Math.round(((B.guild || '').length + (B.run || '').length)/1024)}; },
-    restoreBackup: async () => { const B = await readBackup(); if (!B || !B.guild) return 'There is no backup on this device.'; paused = true;
+    get loadNote(){ return loadNote; }, backup: async (key) => { const B = await readBackup(key || 'prev'); return B && {build: B.build, by: B.by, at: new Date(B.at).toISOString(), why: B.why, problem: B.problem || null, kb: Math.round(((B.guild || '').length + (B.run || '').length)/1024)}; },
+    restoreBackup: async (key) => { const B = await readBackup(key || 'prev'); if (!B || !B.guild) return 'There is no backup on this device.'; paused = true;      // (key: 'prev', 'last' or 'damaged', iq-m5-145)
       try { localStorage.setItem('ironquill.guild', B.guild); if (B.run){ const r = JSON.parse(B.run); r.baseV = base.v; r.baseSeed = base.seed; localStorage.setItem(SAVE, JSON.stringify(r)); } else localStorage.removeItem(SAVE); }
       catch (e){ paused = false; return 'Could not put the backup back: ' + e.message; }
       location.reload(); return 'restored'; }};

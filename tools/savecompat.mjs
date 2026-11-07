@@ -170,7 +170,7 @@ function lossCheck(before, after, fail, when){
 export async function cloudCheck(S){
   const fails = [], {pack, unpack, firestoreLimits} = await import('../src/net/cloudform.js'), L = JSON.parse(S.keys['ironquill.m1.run'] || 'null');
   if (!L) return {fails, notes: []};
-  const save = JSON.parse(JSON.stringify({seed: L.seed, ticks: L.ticks, ropts: L.ropts || null, site: L.site || null, speed: L.speed, at: L.at, know: L.know || {}, growth: L.growth || {}, guildStart: L.guildStart || null, guild: L.guild || null, v: 3, editedBy: 'dev'}));
+  const save = JSON.parse(JSON.stringify({seed: L.seed, ticks: L.ticks, ropts: L.ropts || null, site: L.site || null, speed: L.speed, at: L.at, know: L.know || {}, growth: L.growth || {}, guildStart: L.guildStart || null, guild: L.guild || (() => { try { return JSON.parse(S.keys['ironquill.guild']); } catch (e) { return null; } })(), v: 3, editedBy: 'dev'}));      // (iq-m5-145: the snapshot no longer carries the guild; the cloud's payload takes the guild's own)
   const {head, parts} = await pack(save); head.serverAt = 'ts';
   const docs = [['head', head], ...parts.map((z, i) => [`part ${i + 1}`, {v: head.v, i: i + 1, n: parts.length, z}])];
   for (const [name, d] of docs){ const F = firestoreLimits(d); for (const p of F.problems) fails.push(`cloud ${name}: ${p}`); }

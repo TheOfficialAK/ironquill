@@ -15,6 +15,7 @@ export const REASONS = {
   dressing: {lifts: [], text: 'a dungeon\'s dressing, placed by its own corner rule'},
   setpiece: {lifts: ['reserved'], text: 'the set piece the clearing was kept for'},
   works: {lifts: ['reserved'], text: 'a work site on the ground kept for it'},
+  crossing: {lifts: ['ground', 'road', 'taken'], text: 'a crossing\'s landing stage or a bridge\'s abutment stands half on the bank and half out over the water, at the road\'s end (iq-m5-146)'},
   // places grow (src/world/grow.js, 30 Oct): the two ways out of the rule that what heroes use stands in the core and
   // every household moved for it is rehoused (they lift no placing check: they explain a layout the policing reads)
   outskirts: {lifts: [], text: 'a building heroes use stands in the grown quarter because the core had no plot for it at all, free or bought'},
@@ -251,7 +252,8 @@ export const SCALE = {
   fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
   buttercross: {h: [2.4, 3.4], across: [4, 5], clear: HEAD}, cross: {h: [1.4, 2.2], across: [2, 2]}, well: {h: [1.1, 1.6], across: [1, 1]},
   monument: {h: [2.15, 3.2], across: [2, 3]}, statue_small: {h: [1.3, 1.9]}, pillory: {h: [1, 1.4]}, gallows: {h: [1.6, 2.2]},
-  tollchain: {h: [.6, 1.1]}, weddingarch: {h: [1.25, 2]},      // (a toll's chain posts to a man's chest; a wedding's arch walked under, iq-m5-116)
+  tollchain: {h: [.6, 1.1]}, weddingarch: {h: [1.25, 2]},
+  slagheap: {h: [.9, 1.8]}, chainwinch: {h: [.6, 1.1]},      // (a slag heap a little over a man's height, its skip at his head; a winch's drum at his chest, iq-m5-145)      // (a toll's chain posts to a man's chest; a wedding's arch walked under, iq-m5-116)
   // the street's furniture
   pump: {h: [1, 1.5]}, trough: {h: [.18, .4]}, noticeboard: {h: [1.1, 1.6]}, signpost: {h: [1.2, 1.8]}, milestone: {h: [.3, .9]}, innsign: {h: [1.3, 1.9]},
   // iq-m5-068: seats and a home's things, at a person's scale (the chair's and the pew's seat at the hip, their backs to the
@@ -287,7 +289,8 @@ export const SCALE = {
   pitprop: {h: [1.1, 1.5]}, gamepole: {h: [1.1, 1.5]}, tiltrail: {h: [.45, .7]}, stand: {h: [1.6, 2.2]}, heraldboard: {h: [1.8, 2.4]}, headframe: {h: [3, 4.2]},
   // the second batch (iq-m5-047): a cog's hull (its sterncastle well over a man; a little higher on the stocks), a rowing
   // boat's gunwale and stem post up to a man's thigh, a charcoal clamp to the waist, a barrow a little over the waist
-  hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
+  reeds: {h: [.4, .8]}, landing: {h: [.9, 1.4], across: [2, 2]}, bridgestub: {h: [.6, 1.2], across: [2, 2]}, ferryboat: {h: [.25, .8], across: [3, 3]},      // (iq-m5-146: a road scene's crossings; the ferry's rope post a head over a man, the boat's sides to his knee)
+  hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, netrack: {h: [.8, 1.1]}, creels: {h: [.2, .6]}, punt: {h: [.1, .4], across: [2, 2]}, boatshed: {h: [1.4, 2.2]}, plinth: {h: [.5, .75]}, showstand: {h: [.65, 1]}, showcase: {h: [.55, .8]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
   // round 6: a bridge's parapet at a man's hip (its newels at the ends to his shoulder); a cast bell in its frame a head
   // over a man; a tanner's rack of hides at about his height
   bridgewall: {h: [.45, 1.15]}, bellframe: {h: [1.3, 1.8]}, hiderack: {h: [.8, 1.2]}, kiln: {h: [2.6, 3.3], across: [3, 3]},

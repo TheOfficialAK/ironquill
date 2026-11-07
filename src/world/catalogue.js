@@ -72,6 +72,7 @@ const M = (g, list, base) => def('model', g, list, base);
 M('street', 'fountain_grand fountain fountain_small buttercross cross pillory gallows monument statue_small well pump trough noticeboard signpost milestone innsign shrine stonebench lamp lamppost bench settle stall booth marketcart');
 M('vehicle', 'handcart haywain wagon cartgo');
 M('street', 'crane cargo barrelstack cratestack rainbarrel planter pot barrow firewood woodstack haystack sacks crate washline bollard orecart baskets');
+M('street', 'slagheap chainwinch'); set('chainwinch', {turn: 4}); set('slagheap', {foot: [2, 2]});      // a mining and forge town's industry (iq-m5-145: view/citymap.js industry)
 M('home', 'dovecote beehives kennel coop');
 M('building', 'privy shed tower windmill tent lychgate lighthouse');
 M('wall', 'hedge hedgetall wall_lo wall_post fence paling');
@@ -96,6 +97,18 @@ set('clamp', {aff: ['bothy'], foot: [2, 2], light: {k: 'hearth', z: 16, sched: '
 // round 6 (31 Oct): a town's bridge, built a cell at a time down each side of its deck (view/citymap.js bridges); the
 // new districts' things outside: the bellfoundry's bell in its frame, the tannery's hides on their racks
 M('wall', 'bridgewall'); set('bridgewall', {aff: ['bridge', 'river']});
+// the waterside (iq-m5-143, the user's point 20): a fisher's net drying on its rack, wicker creels stacked, an open boathouse
+// over a slip with its boat, a fen punt; the pick of a shop's goods on show (point 8): a plinth, a stand, a glazed case
+M('street', 'netrack creels'); M('vehicle', 'punt'); M('building', 'boatshed'); M('furniture', 'plinth showstand showcase');
+set('netrack', {aff: ['docks', 'water', 'weirs'], foot: [2, 1]}); set('creels', {aff: ['docks', 'water', 'weirs'], wet: true}); set('punt', {aff: ['water', 'weirs', 'docks'], foot: [2, 1], wet: true});
+set('skiff', {wet: true}); set('eeltrap', {wet: true});      // (a boat afloat or drawn up, a trap or a creel sunk at the stilts or stacked on the shore)
+set('boatshed', {aff: ['docks', 'water'], foot: [3, 3], solo: true}); set('plinth', {aff: ['market', 'armoury', 'forge', 'arms', 'jeweller', 'tradepost']}); set('showstand', {aff: ['market', 'armoury', 'forge', 'arms', 'smithy']}); set('showcase', {aff: ['market', 'jeweller', 'tradepost', 'armoury']});
+// a road scene's crossings (iq-m5-146, the user, 7 Nov: "the bridge is just some plank"): a ferry's landing stage on its
+// piles (look 1: its rope post on the other side, so both posts stand upstream once the far one is turned), a washed-out
+// bridge's stub at each bank, and the ferry boat itself (drawn where the 'ferry' beat has it, view/crossart.js)
+M('nature', 'reeds'); set('reeds', {aff: ['water', 'fen'], wet: true, b: 'soft'});      // (the bank's reeds in 3D, drawn for f_reeds outdoors)
+M('set', 'landing bridgestub', {b: 'walk', bank: true}); set('landing', {aff: ['ferry', 'river'], foot: [2, 2]}); set('bridgestub', {aff: ['bridge', 'river'], foot: [2, 2]});      // (bank: half on the bank, half out over the water; walked onto, never in the way)
+M('vehicle', 'ferryboat'); set('ferryboat', {aff: ['ferry', 'water'], foot: [3, 2], afloat: true}); set('skiff', {afloat: true}); set('hull', {afloat: true});
 M('street', 'bellframe hiderack'); set('bellframe', {aff: ['bellfoundry']}); set('hiderack', {aff: ['tannery']});
 // (iq-m5-049b: each district building made unmistakable: the glassworks' cone kiln, the bellfoundry's casting pit and
 // chimney stack, the assay house's strongroom tower, the chandler's yard under its awning, the ropewalk's bays, the
@@ -141,7 +154,7 @@ for (const id of ['fountain_grand', 'fountain', 'fountain_small', 'buttercross',
 for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'settle', 0], ['f_lamp', 'lamp', 0], ['f_cart', 'handcart', 0, 4], ['f_fence_u', 'fence', 0], ['f_fence_v', 'fence', 4],
   ['f_hay', 'haystack', 0], ['f_sign', 'signpost', 0], ['f_woodpile', 'firewood', 0],
   ['f_stall_r', 'booth', 0], ['f_stall_g', 'booth', 1], ['f_stall_b', 'booth', 2], ['f_stall_y', 'booth', 3], ['f_barrels', 'barrelstack', 0, 3], ['f_kegs', 'barrelstack', 1], ['icrate', 'crate', 0, 3],
-  ['f_sacks', 'sacks', 0, 3], ['f_washline', 'washline', 0, 2], ['f_bollard', 'bollard', 0, 2], ['f_orecart', 'orecart', 0], ['f_minehead', 'minehead', 0], ['f_planter', 'planter', 0, 4], ['statue', 'statue_small', 0, 2], ['f_wagon', 'wagon', 0]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
+  ['f_sacks', 'sacks', 0, 3], ['f_washline', 'washline', 0, 2], ['f_bollard', 'bollard', 0, 2], ['f_orecart', 'orecart', 0], ['f_minehead', 'minehead', 0], ['f_planter', 'planter', 0, 4], ['statue', 'statue_small', 0, 2], ['f_wagon', 'wagon', 0], ['f_reeds', 'reeds', 0, 4], ['f_tallgrass', 'reeds', 8, 4]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
 // depth everywhere (30 Oct, the user: "this should be done for all assets across all surfaces"): a town's and the hall's
 // trees drawn as flat sprites stand as the 3D trees of their kind (src/world/rules.js SPECIES: the oak for the broad
 // tree, the birch for the light one, the fir for the pines, snowy where the sprite was), a few variants from cell to
@@ -263,7 +276,7 @@ const FRONT = {
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
   innstair: [0, 'wall'], chair: [2, 'free'], pew: [2, 'free'], logseat: [0, 'free'], stumpseat: [0, 'free'], cookpot: [0, 'free'], spinwheel: [0, 'free'], loom: [0, 'wall'], washstand: [0, 'wall'], dresser: [0, 'wall'],
   hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
-  orecart: [0, 'free'], counter: [0, 'free'], fishslab: [0, 'centre'], eeltrap: [0, 'wall'], curio_cabinet: [0, 'wall'], weir: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
+  orecart: [0, 'free'], slagheap: [0, 'free'], chainwinch: [0, 'centre'], counter: [0, 'free'], fishslab: [0, 'centre'], eeltrap: [0, 'wall'], curio_cabinet: [0, 'wall'], weir: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
   // the sprites drawn as a 3D model outdoors take their model's (as3d); mirrored sprites back onto a wall
   f_bench: [2, 'centre'], f_cart: [0, 'lane'], f_stall_r: [0, 'centre'], f_stall_g: [0, 'centre'], f_stall_b: [0, 'centre'], f_stall_y: [0, 'centre'], f_wagon: [0, 'lane'],
   f_bunk: [1, 'wall', 1], f_cot: [1, 'wall', 1], f_throne: [0, 'wall', 1], f_hearth: [0, 'wall', 1], f_stove: [0, 'wall', 1], f_altar: [0, 'wall', 1], f_screen: [0, 'wall', 1], f_apothecary: [0, 'wall', 1],
@@ -276,9 +289,11 @@ const FRONT = {
   hull: [1, 'free'], skiff: [1, 'free'], barrowmound: [0, 'free'], clamp: [0, 'free'],
   // round 6: a bridge's sides run with its deck (set by the bridge, each piece built for its place); the bell faces the
   // street it is shown to, the hides are hung along the yard
+  landing: [1, 'free'], bridgestub: [1, 'free'], ferryboat: [1, 'free'],      // (iq-m5-146: set by the crossing, out over the water)
   bridgewall: [1, 'free'], bellframe: [0, 'lane'], hiderack: [0, 'free'], kiln: [0, 'free'],
   leanto: [0, 'centre'], litter: [0, 'free'], packmule: [1, 'free'], overhang: [0, 'centre'], delvemouth: [0, 'centre'],
-  stack: [0, 'free'], strongtower: [0, 'lane'], castpit: [0, 'free'], shipgoods: [0, 'lane'], ropebay: [0, 'free'], tanvat: [0, 'free'], firepit: [0, 'free'], anchor: [0, 'free']};
+  stack: [0, 'free'], strongtower: [0, 'lane'], castpit: [0, 'free'], shipgoods: [0, 'lane'], ropebay: [0, 'free'], tanvat: [0, 'free'], firepit: [0, 'free'], anchor: [0, 'free'],
+  netrack: [0, 'free'], creels: [0, 'free'], punt: [0, 'free'], boatshed: [0, 'free'], plinth: [0, 'free'], showstand: [0, 'wall'], showcase: [0, 'wall']};
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});
 
 /* ------------------------------------------------------------------ the reading side */

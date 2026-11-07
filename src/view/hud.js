@@ -24,7 +24,8 @@ import { figureStill } from './rig.js';      // (the hero page's figure as the w
 import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey, fullName } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage, raidCountdown, raidReplays, raidReplay } from '../sim/vault.js';
-import { fixSteward, stewardPlan, weekBooks, MAT_PRICE, matPrice, buyMat } from '../sim/steward.js';
+import { fixSteward, stewardPlan, weekBooks, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX } from '../sim/steward.js';
+import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine } from '../sim/rejoin.js';
 import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
@@ -225,7 +226,7 @@ export class Hud {
     if (isSheet(v)){ this.anim.sheet = isSheet(o) ? .35 : 0; this.anim.dimHeld = isSheet(o); }      // sheet to sheet: a shorter slide, and the dim behind stays put (31 Oct)
     this.anim.out = isSheet(o) && !isSheet(v) ? {m: o, t: 0} : null; this.anim.tabKey = null; }
   open(m){ if (m && m.back === 'town' && !m.townAt) m.townAt = this.townPlace;      // the town it was opened in, so closing it goes back there (iq-m5-136)
-    this.modal = m; this.sel = null; if (m) this.watchScene = false; }
+    this.modal = m; this.sel = null; if (m) this.watchScene = false; if (m && m.k !== 'hallmap') this.npc = null; }
   /* where a sheet goes back to when it closes without a sheet under it: the scene it was opened from. A sheet opened in a
      town goes back to that town (iq-m5-136, the user's point 23: closing a place's sheet in another town sent the view to
      Greywater, the plain {k: 'town'} meaning Greywater) */
@@ -464,16 +465,16 @@ export class Hud {
     if (!RR && !P) this.tipHit(8, y0 + 4, w - 8, rows.length*10 + 2, 'stage:' + hallStage(G)); else if (P) this.tipHit(8, y0 + 4, w - 8, rows.length*10 + 2, 'building');
     this.headerB = y0 + ph;
     const out = awayNames(G).filter(n => G.heroes[n]).length, home = Object.keys(G.heroes).length - out;
-    const fTop = this.followCard(g, W, navY - 4); this.footerT = Math.min(fTop, navY - 14);
-    const away = !RR && companyPlace(G) !== 'hall', fw = findW(), fx = W - 12 - fw, fy = this.follow ? fTop - 18 : navY - 22;      // the Company away: FIND THE COMPANY (iq-m5-084)
+    const fTop = this.npcCard(g, W, this.followCard(g, W, navY - 4)); this.footerT = Math.min(fTop, navY - 14);
+    const away = !RR && companyPlace(G) !== 'hall', fw = findW(), fx = W - 12 - fw, fy = this.follow || this.npc ? fTop - 18 : navY - 22;      // the Company away: FIND THE COMPANY (iq-m5-084)
     if (away){ findBtn(g, fx, fy, 16, guildCols(G)); this.hits.push({x: fx - 4, y: fy - 4, w: fw + 8, h: 22, fn: () => { this.onFindCompany && this.onFindCompany(); }, tip: 'findCompany'}); this.footerT = Math.min(this.footerT, fy - 2); }
-    if (!this.follow){ const msg = `${home} at home${out ? `  ·  ${out} out` : ''}`, ls = wrap(msg, W - 28 - (away ? fw + 8 : 0)), tw = Math.max(...ls.map(l => textWidth(l))) + 14, bh = ls.length*10 + 4, by = navY - 17 - (ls.length - 1)*10;      // on a plate like the rest of the HUD, never bare on the grass (iq-m5-062)
+    if (!this.follow && !this.npc){ const msg = `${home} at home${out ? `  ·  ${out} out` : ''}`, ls = wrap(msg, W - 28 - (away ? fw + 8 : 0)), tw = Math.max(...ls.map(l => textWidth(l))) + 14, bh = ls.length*10 + 4, by = navY - 17 - (ls.length - 1)*10;      // on a plate like the rest of the HUD, never bare on the grass (iq-m5-062)
       const mx = away ? Math.min(W/2, fx - 6 - tw/2) : W/2;      // (stepping left of the button when it is there)
       nine(g, 'slate', Math.round(mx - tw/2), by, tw, bh, 4); ls.forEach((l, i) => T(g, l, mx, by + 3 + i*10, DIM, 'center')); }
-    const cy = Math.min(navY - 34, fTop - 20) - (away && this.follow ? 20 : 0);
+    const cy = Math.min(navY - 34, fTop - 20) - (away && (this.follow || this.npc) ? 20 : 0);
     this.threatChip(g, W, cy, 'hallmap'); const ey = cy - (this.threat() ? 18 : 0), eh = this.eventChip(g, W, ey) || 0;
     const chipTop = eh ? ey - 1 : this.threat() ? cy - 1 : null;      // the note sits clear above the chips (iq-m5-076: the raid's note lay over them on a Pro Max)
-    for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n)}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
+    for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('hallnpc:')){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onNpc && this.onNpc(id), tip: 'hallPeople'}); } else if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n)}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
     this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); this.welcomeCard(g, W, H, y0 + ph + 6);
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('hall', 'Drag to look around. Tap a hero to follow them.');
@@ -565,7 +566,7 @@ export class Hud {
           this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C[key] = nm; save(); }, tip: `${key}:${nm}`}); });
         dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
     // who builds and hires (round 3, 28 Oct): the Steward by the Purse, or the player alone
-    { const on = C.stewardBuilds !== false, dl = wrap(on ? 'The Steward builds rooms and hires recruits by the Purse, keeping a week of wages and upkeep in hand.' : 'Only you start building work and hire recruits. Wages, upkeep and repairs are still paid.', w - 20);
+    { const on = C.stewardBuilds !== false, dl = wrap(on ? 'The Steward builds rooms (your queue first) and hires recruits by the Purse, keeping a week of wages and upkeep in hand.' : 'Only you start building work and hire recruits; the Steward builds only what you queue. Wages, upkeep and repairs are still paid.', w - 20);
       B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'BUILDING AND HIRING', x + 10, by, DIM, 'left', 'buildHire'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
         [['THE STEWARD', true], ['IN YOUR HANDS', false]].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = on === v;
           nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
@@ -633,6 +634,7 @@ export class Hud {
       ly += 2;
     } else { ly = para('Nothing is being built. Tap a room to start work on it.', x + 10, ly, w - 20, FAINT) + 6; }
     ly = this.stewardLines(g, x, ly, w, para);
+    { const qb = queuePlate(this, g, x, w); qb.draw(ly); ly += qb.h + 2; }      // the player's build queue (iq-m5-144)
     // the rooms, three to a row
     const cols = 3, cw = Math.floor((w - 20 - (cols - 1)*4) / cols), two = ROOM_ORDER.some(id => wrap(ROOMS[id].name, cw - 10).length > 1), ch = two ? 38 : 30;     // names wrap rather than shorten
     ROOM_ORDER.forEach((id, i) => { const R = ROOMS[id], t = G.rooms[id] || 0, bx = x + 10 + (i % cols)*(cw + 4), by = ly + Math.floor(i / cols)*(ch + 4), busy = P && P.room === id, nl = wrap(R.name, cw - 10);
@@ -641,7 +643,7 @@ export class Hud {
       if (busy) T(g, 'BUILDING', bx + cw - 5, by + ch - 12, GOLD, 'right');
       this.hits.push({x: bx, y: by, w: cw, h: ch, fn: () => this.open({k: id === 'vault' ? 'vault' : 'room', id, prev: this.modal}), tip: 'room:' + id}); });
     ly += Math.ceil(ROOM_ORDER.length / cols)*(ch + 4) + 4;
-    this.tipHit(x + 8, ly - 2, w - 16, 12, 'materials'); ly = para(`Scrap ${G.materials.scrap}  ·  dust ${G.materials.dust}  ·  essence ${G.materials.essence}  ·  shards ${G.materials.ember}`, x + 10, ly, w - 20, FAINT) + 2;
+    if (ly < y + h - 14){ this.tipHit(x + 8, ly - 2, w - 16, 12, 'materials'); ly = para(`Scrap ${G.materials.scrap}  ·  dust ${G.materials.dust}  ·  essence ${G.materials.essence}  ·  shards ${G.materials.ember}`, x + 10, ly, w - 20, FAINT) + 2; }      // (on the smallest phones the materials line gives way to the rooms: they show on each room's sheet, iq-m5-144)
     const last = (G.notes || []).slice(-1)[0]; if (last && ly < y + h - 24) para(last.text, x + 10, ly, w - 20, DIM);
   }
   /* the week's books and the Steward's building (round 3, 28 Oct): income against wages, upkeep and repairs, what the
@@ -651,10 +653,13 @@ export class Hud {
     const n = v => Math.round(v).toLocaleString('en'), out = W.wages + W.guards + W.upkeep + W.repairs, net = W.inc - out;
     this.tipT(g, 'THIS WEEK', x + 10, ly, FAINT, 'left', 'thisWeek'); T(g, `${net >= 0 ? '+' : '-'}${n(Math.abs(net))} AFTER COSTS`, x + w - 10, ly, net >= 0 ? GREEN : '#ffb070', 'right'); ly += 11;
     ly = para(`In: ${n(W.inc)} from contracts. Out: wages ${n(W.wages + W.guards)}, upkeep ${n(W.upkeep)}, repairs ${n(W.repairs)}.${W.build + W.hire ? ` Building and hiring: ${n(W.build + W.hire)}.` : ''}${W.tre ? ` The Treasury: ${n(W.tre)}.` : ''}`, x + 10, ly, w - 20, DIM) + 4;
-    if (G.charter.stewardBuilds === false) return para('The Charter keeps building in your hands: the Steward builds nothing and hires nobody.', x + 10, ly, w - 20, FAINT) + 6;
+    const queued = fixQueue(G).length;
+    if (G.charter.stewardBuilds === false && !queued) return para('The Charter keeps building in your hands: the Steward builds only what you queue, and hires nobody.', x + 10, ly, w - 20, FAINT) + 6;
     const day = dayOf(G), recent = [S.last, S.lastHire].filter(e => e && day - e.day < 7).sort((a, b) => b.day - a.day)[0];
     if (recent) ly = para(`${onDay(recent.day, G)}: ${recent.text}`, x + 10, ly, w - 20, DIM);
     const p = stewardPlan(G), nm = p && `${the(ROOMS[p.room].name)}${p.room === 'vault' ? ' (level ' + p.tier + ')' : p.tier > 1 ? ' (tier ' + p.tier + ')' : ''}`;
+    if (p && p.queued){ const qx = G.project ? `once this work is done, the Steward builds ${nm}${p.wait === 'gold' || p.wait === 'reserve' ? `, if the coffers hold ${n(p.want)} gold` : ''}.` : p.ok ? `the Steward starts ${nm} tomorrow.` : `the Steward builds ${nm} when the coffers hold ${n(p.want)} gold.`;
+      this.tipHit(x + 8, ly - 2, w - 16, 12, 'buildQueue'); return para(`From your queue, ${qx}`, x + 10, ly, w - 20, FAINT) + 6; }
     const nx = !p ? 'every room the Steward wants is built.' : G.project ? `the Steward builds ${nm} once this work is done${p.ok ? '' : `, if the coffers hold ${n(p.want)} gold`}.`
       : p.ok ? `the Steward starts ${nm} tomorrow.` : `the Steward builds ${nm} next, when the coffers hold ${n(p.want)} gold.`;
     this.tipHit(x + 8, ly - 2, w - 16, 12, 'steward'); return para(`By the Purse (${G.charter.purse}), ${nx}`, x + 10, ly, w - 20, FAINT) + 6;
@@ -685,9 +690,14 @@ export class Hud {
     ly = para('Each project also offers two optional objectives once work starts.', x + 10, ly, w - 20, FAINT) + 8;
     const busy = !!G.project, ok = !busy && canAfford(G, c), why = busy ? `Busy: ${the(ROOMS[G.project.room].name)} is being built` : !ok ? 'Not enough gold or materials yet' : null;
     const bw = 150, bx = Math.round(x + w/2 - bw/2);
-    this.button(g, bx, ly, bw, ok ? 'START BUILDING' : 'CAN\'T START', null, ok ? GOLD : FAINT);
+    const bw2 = Math.floor((w - 28)/2), bx1 = x + 10, bx2 = x + 18 + bw2;
+    this.button(g, bx1, ly, bw2, ok ? 'START BUILDING' : 'CAN\'T START', null, ok ? GOLD : FAINT);
     this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: why, t: 0}; return; } startProject(G, m.id, m.opt); save(); this.open(m.prev || (m.back ? this.backOf(m) : {k: 'guild', tab: 'hall'})); };
-    if (why) para(why + '.', x + 10, ly + 24, w - 20, FAINT);
+    // or queue it, in an order of the player's own (iq-m5-144, point 15: the Steward builds the queue first)
+    const qt = queueTier(G, m.id), qn = fixQueue(G).filter(e => e.room === m.id).length, qok = qt <= maxTier(m.id) && fixQueue(G).length < QUEUE_MAX;
+    this.button(g, bx2, ly, bw2, qok ? 'ADD TO YOUR QUEUE' : qn ? 'QUEUED' : 'QUEUE FULL', null, qok ? GOLD : FAINT); this.withTip('buildQueue');
+    this.hits[this.hits.length - 1].fn = () => { if (!qok){ this.open({k: 'buildq', prev: m}); return; } queueRoom(G, m.id); save(); this.note = {text: `${R.name}${qt > 1 ? (m.id === 'vault' ? ', level ' : ', tier ') + qt : ''} is added to your build queue.`, t: 0}; };
+    { const ql = qn ? `In your build queue: ${qn === 1 ? 'the next tier' : qn + ' tiers'}. Open the queue on the HALL tab.` : null, wl = [why ? why + '.' : null, ql].filter(Boolean).join(' '); if (wl) para(wl, x + 10, ly + 24, w - 20, FAINT); }
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   /* the roster: everyone in the guild, their duty at home, and the tavern */
@@ -1119,6 +1129,7 @@ export class Hud {
       this.rosterScreen(g, run, x, y, w, h, closeBtn, para);
     } else if (m.k === 'room'){
       this.roomSheet(g, run, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'buildq'){ buildQueueSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'vault'){
       this.vaultSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'forge'){
@@ -1253,6 +1264,20 @@ export class Hud {
   /* following a hero (the user, 29 Oct): the card at the bottom says what they are up to now (main.js fills
      this.followInfo from the life engine, the walker and any happening they are in), with STOP FOLLOWING and NEXT HERO.
      Returns the top of what it drew (bottom when nobody is followed) */
+  /* someone of the Guild Quarter tapped (iq-m5-143, the user's point 16): who they are, what they do, what they are doing
+     now; CLOSE and NEXT PERSON. Only for someone doing something worth seeing (main.js onNpc): else their name shows over
+     them for a moment. Returns the top of what it drew (bottom when there is none) */
+  npcCard(g, W, bottom){
+    const N = this.npc; if (!N) return bottom; const I = this.npcInfo ? this.npcInfo(N.id) : null; if (!I){ this.npc = null; return bottom; }
+    const w = W - 16, A = wrap(I.who, w - 16), B = wrap(I.what, w - 16), C = wrap(I.now, w - 16), ch = 16 + (A.length + B.length + C.length)*10 + 26, y = bottom - ch;
+    panel(g, 8, y, w, ch); T(g, I.name.toUpperCase(), 16, y + 5, GOLD); let ly = y + 16;
+    A.forEach(l => { T(g, l, 16, ly, DIM); ly += 10; }); C.forEach(l => { T(g, l, 16, ly, CREAM); ly += 10; }); B.forEach(l => { T(g, l, 16, ly, FAINT); ly += 10; });
+    const by = y + ch - 20, bw = Math.floor((w - 28)/2);
+    [['CLOSE', () => { this.npc = null; }], ['NEXT PERSON', () => this.onNpc && this.onNpc(N.id, true)]].forEach(([t, fn], i) => { const bx = 16 + i*(bw + 12);
+      nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn}); });
+    this.hits.push({x: 8, y, w, h: ch, fn: () => {}, tip: 'hallPeople'});
+    return y - 2;
+  }
   followCard(g, W, bottom){
     const F = this.follow, I = this.followInfo; if (!F) return bottom;
     const w = W - 16, L = wrap(I && I.doing ? I.doing : 'Looking for them...', w - 16), Wh = I && I.where ? wrap(I.where, w - 16) : [], ch = 16 + (L.length + Wh.length)*10 + 22, y = bottom - ch;
@@ -1437,7 +1462,7 @@ export class Hud {
     if (!C) add('The forward camp has packed up. Its last loads went to the hall with the messenger.', FAINT);
     else { const here = T0 && T0.phase === 'home' && T0.place === C.id, d = dayOf(G) - (Math.floor(C.at / DAY) + 1);
       add(`Set up ${d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'} by ${C.by === 'steward' ? 'the Steward' : 'your order'}  ·  ${C.daily.toLocaleString('en')} gold a day`, DIM);
-      add(here ? 'The Company is here, resting by the fire.' : `The Company is ${coWhere(G)}.`, here ? CREAM : FAINT);
+      add(here ? (((G.clock || 0) % DAY)/(DAY/24) >= 22 || ((G.clock || 0) % DAY)/(DAY/24) < 5 ? 'The Company is here, asleep in their bedrolls round the fire, one of them on watch.' : 'The Company is here, resting by the fire.') : `The Company is ${coWhere(G)}.`, here ? CREAM : FAINT);      // (the night, iq-m5-144)
       add(`${C.stash.length ? `${C.stash.length} piece${C.stash.length === 1 ? '' : 's'} in the camp's stash` : 'The camp\'s stash is empty'}. The messenger rides to the hall once a day.`, FAINT);
       add(`It packs up when the Company moves on, or after ${CAMP_TUNE.idle} days unused.`, FAINT); }
     const ph = 8 + rows.length*10 + (C ? 18 : 0) + 2; panel(g, 4, y0, w, ph); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c));
@@ -1812,12 +1837,12 @@ export class Hud {
       T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { this.watchScene = true; this.modal = null; }}); return 18; }
     { const BE = this.guild && this.guild.realm && beyondNow(this.guild, this.beyondSeen || (this.beyondSeen = new Set()));      // what happened beyond the dungeon (sim/beyond.js, iq-m5-067)
       if (BE && this.onWatchBeyond){ const txt = `${(BE.sub || 'Beyond the dungeon').toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
-        g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#1e2a26'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = BE.won ? '#7ac87a' : '#d86a4a'; g.fillRect(x + 1, ry, 3, 14);
+        g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#1e2a26'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = ((this.guild.realm.loans || []).some(L => L.beyond === BE.id && L.phase === 'job')) ? '#e8b04a' : BE.won ? '#7ac87a' : '#d86a4a'; g.fillRect(x + 1, ry, 3, 14);      // (a lent hero still at it: no colour of the outcome yet, iq-m5-144)
         T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { if (!this.onWatchBeyond(BE)) this.beyondSeen.add(BE.id); }}); return 18; } }
     const E = this.guild && this.guild.realm && gathering(this.guild); if (!E) return this.companyChip(g, W, ry);
     const txt = E.kind === 'ball' ? `${HOUSES[E.host].name.replace('House ', '').toUpperCase()} GUILD BALL IN GREYWATER  ·  WATCH` : 'HARVEST FAIR IN GREYWATER  ·  WATCH', tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
     g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#262236'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = E.kind === 'ball' ? HOUSES[E.host].cols[1] : '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
-    T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => this.open({k: 'town', place: 'town'})}); return 18; }
+    T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { if (this.onWatchHappen) this.onWatchHappen(`town:${E.from/HOUR}:gather:${E.kind}`, 'town'); else this.open({k: 'town', place: 'town'}); }}); return 18; }      // (iq-m5-143: to the square, watching the great day itself)
   /* the Company's town has something going on (view/townstage.js): IN THORNBY: A BRAWL  ·  WATCH */
   companyChip(g, W, ry){
     const C = this.companyHappen; if (!C) return this.bivouacChip(g, W, ry); const txt = `IN ${String(placeName(C.place)).toUpperCase()}: ${C.title}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;

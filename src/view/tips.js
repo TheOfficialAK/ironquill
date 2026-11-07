@@ -42,6 +42,7 @@ import { GEAR_TIPS } from '../sim/gear.js';
 import { QUEST_TIPS } from '../sim/questkinds.js';
 import { BANNER_TIPS } from './bannerart.js';
 import { CARE_TIPS } from '../sim/care.js';
+import { DISPLAY_TIPS } from '../sim/displaytips.js';
 import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
 import { WEAR_TIPS } from '../sim/wear.js';
@@ -110,6 +111,8 @@ export const TIPS = {
   care: {title: 'Care', what: 'How careful the heroes are with their lives: Push, Balanced or Protect.', forWhat: 'Sets when they rest, drink and pull out of a dungeon, and when the Steward brings the Company home.'},
   edicts: {title: 'Edicts', what: 'Up to three standing orders for every fight, like Guard the cleric.', forWhat: 'The Steward weighs them in every fight. Some clash: giving one drops the other.'},
   buildHire: {title: 'Building and hiring', what: 'Who starts building work and hires recruits: the Steward, or only you.', forWhat: 'With the Steward, rooms rise and beds fill by the Purse, always keeping a week of wages and upkeep in hand.'},
+  buildQueue: {title: 'Your build queue', what: 'Rooms and upgrades lined up in an order of your own.', forWhat: 'The Steward builds your queue first, top to bottom, never below the reserve; when it is empty it picks by the Purse. With building in your hands it builds only the queue.'},
+  loan: {title: 'A lent hero', what: 'One of your heroes gone to fight beside another guild at its asking.', forWhat: 'They walk to the other guild\'s dungeon by the roads, work there for most of a day and walk home; the pay and the favour come when they are back.'},
   steward: {title: 'The Steward', what: 'The guild\'s keeper, who runs things while you are not deciding.', forWhat: 'Picks contracts, builds, hires, shops, pays wages and answers requests by the Charter. You can always take a decision back.'},
   wages: {title: 'Wages', what: 'Each hero\'s daily pay, more for higher levels; guards earn a guard\'s wage.', forWhat: 'A daily cost on the books, from the day the first contract pays. Unpaid wages sour moods.'},
   upkeep: {title: 'Upkeep', what: 'The hall\'s daily keep: fires, food, repairs to the roofs and walls.', forWhat: 'Grows as more rooms are raised. Shown on the Guild screen and in the ledger.'},
@@ -263,7 +266,7 @@ const EDICT = {servants: ['Clear servants first', 'Kill a boss\'s summoned serva
   search: ['Search everything', 'Stop for every chest, shelf and coffin.'], nosearch: ['No detours', 'Only search what is on the way.'], potions: ['Drink early', 'Heroes drink draughts sooner.']};
 for (const [k, [title, what]] of Object.entries(EDICT)) TIPS['edict:' + k] = {title: `Edict: ${title}`, what, forWhat: 'A standing order the Steward weighs in every fight. Up to three at once.'};
 TIPS['steward:on'] = {title: 'The Steward builds', what: 'The Steward builds rooms and hires recruits by the Purse.', forWhat: 'It always keeps a week of wages and upkeep in hand, and a recruit a week at most.'};
-TIPS['steward:off'] = {title: 'In your hands', what: 'Only you start building work and hire recruits.', forWhat: 'Wages, upkeep and repairs are still paid.'};
+TIPS['steward:off'] = {title: 'In your hands', what: 'Only you start building work and hire recruits; the Steward builds only what you queue.', forWhat: 'Wages, upkeep and repairs are still paid.'};
 export const SUPPLY_TIPS = {
   pot_hp: ['Healing draught', 'Bottled healing: restores 45% of a hero\'s health.', 'A hero drinks one on their own when they drop below 30%.'],
   pot_mp: ['Mana draught', 'Restores a caster\'s strength at once.', 'In a boss fight or against a big pack, the mage or cleric drinks one so their strongest skill is ready again.'],
@@ -495,6 +498,8 @@ const HOW = {
   temperament: CHARTER_TAB, purse: CHARTER_TAB, care: CHARTER_TAB,
   edicts: 'Tap an edict on the CHARTER tab to give it or drop it; three at most, and some clash.',
   buildHire: 'Switch BUILDING AND HIRING on the CHARTER tab.',
+  buildQueue: 'Open a room (ROOMS on the hall card, or its plate on the hall map) and choose ADD TO YOUR QUEUE; reorder or remove entries in YOUR BUILD QUEUE on the ROOMS tab, which says what each waits on.',
+  loan: 'Say yes to another guild\'s request for a hero (or let the Charter answer it). Watch the day\'s fight with WATCH on the realm card while it is on; tap the hero on the realm map for where they are.',
   steward: 'Set how it works on the CHARTER tab; whatever you decide yourself, it follows.',
   wages: 'Paid by itself every day; fewer heroes and helpers cost less. Greedy guards may skim, and it shows in the ledger.',
   upkeep: 'Paid by itself every day, and it grows with the rooms; household novices cut it by a tenth.',
@@ -707,7 +712,7 @@ export function tipOf(s){
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(GEAR_TIPS); addTips(CARE_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS);      // the Company's camp (iq-m5-100)
+addTips(GEAR_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
 addTips(puzzleTips()); addTips(qdTips()); addTips(QUEST_TIPS);      // the quest rework (iq-m5-111)      // quest dungeons (iq-m5-058)

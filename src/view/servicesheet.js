@@ -28,6 +28,7 @@ import { lifeNow, fixLife, population, relWord } from '../sim/life.js';
 import { heroLayers } from './world.js';
 import { itemIcon } from './gearart.js';
 import { the, The } from '../sim/words.js';
+import { notable, askers, askBuy, askLine, ASK_WORD } from '../sim/display.js';
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
@@ -82,7 +83,22 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
   B.push(h.tb(g, sub, x + 10, w - 44, FAINT, 4, 'svc:' + m.svc));
   const act = (o, label) => person ? () => { if (!here){ say(h, why('away')); return; } const r = buyHere(G, m.place, m.svc, o, it => goods(G, it, 'bought', q => addToStash(G, q)), rec => walkHome(G, m.place, rec)); /* bought in person: it travels in the Company's pack (sim/pack.js) */ save(); say(h, r === 'ok' ? label : why(r)); } : null;
   const add = (line, test, label) => () => { toggle(h, m.place, line, test); say(h, inBasket(h, m.place, test) ? `${label} goes on the courier's order.` : `${label} comes off the order.`); };
-  if (U.what === 'gear' || U.what === 'post'){ const items = shelf(G, m.place, m.svc);
+  if (U.what === 'gear' || U.what === 'post'){ const items = shelf(G, m.place, m.svc), shows = notable(G, m.place, m.svc);
+    // on show (iq-m5-143, the user's point 8): the pick of the shelf on its stands, and one of the Company asked to buy a
+    // piece for themselves (in person only; sim/display.js)
+    if (shows.length){ B.push({h: 14, draw: by => { T(g, 'ON SHOW', x + 10, by + 2, GOLD); h.tipHit && h.tipHit(x + 7, by - 1, textWidth('ON SHOW') + 6, 13, 'notable'); }});
+      B.push(h.tb(g, person && here ? 'The best of the shop, set out by the door. Ask one of the Company to buy a piece for themselves: they pay from the purse and put it on.' : `The best of the shop, set out by the door. Asking one of the Company to buy is for when the Company is in ${P.name}.`, x + 10, w - 20, DIM, 4, 'askBuy'));
+      for (const it of shows){ const nl = wrap(it.name, w - 50), dl = wrap(`${it.power}  ·  ${n(it.price)} gold${it.show === 'rare' ? '' : '  ·  the shop\'s best'}`, w - 50);
+        const A = person && here ? askers(G, m.place, it).filter(a => a.fits).slice(0, 4) : [], bw = A.map(a => Math.max(64, textWidth('ASK ' + a.name.split(' ')[0].toUpperCase()) + 18));
+        const rows = []; { let cx = 0, row = []; A.forEach((a, i) => { if (row.length && cx + bw[i] > w - 44){ rows.push(row); row = []; cx = 0; } row.push(i); cx += bw[i] + 6; }); if (row.length) rows.push(row); }
+        const noFit = person && here && !A.length ? wrap('Nobody with the Company can use it yet.', w - 50) : [];
+        const hh = Math.max(24, (nl.length + dl.length)*10 + 4) + rows.length*24 + noFit.length*10;
+        B.push({h: hh + 4, draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1); h.tipHit && h.tipHit(x + 8, by - 2, w - 20, (nl.length + dl.length)*10 + 2, {item: it});
+          nl.forEach((l, i) => T(g, l, x + 34, by + i*10, RCOL[it.rar] || CREAM)); dl.forEach((l, i) => T(g, l, x + 34, by + (nl.length + i)*10, FAINT));
+          let ry = by + Math.max(24, (nl.length + dl.length)*10 + 4); noFit.forEach((l, i) => T(g, l, x + 34, ry + i*10, FAINT)); ry += noFit.length*10;
+          for (const row of rows){ let bx = x + 34; for (const i of row){ const a = A[i], nm = a.name.split(' ')[0].toUpperCase();
+              btn(h, g, bx, ry, bw[i], 'ASK ' + nm, () => { const r = askBuy(G, m.place, m.svc, it.uid, a.name, (pl, sv, o, into) => buyHere(G, pl, sv, o, into, () => {})); save(); say(h, askLine(a.name, it, r)); if (r === 'ok' || r === 'kept') h.onErrand && h.onErrand(a.name, m.place, m.svc, the(it.name)); }, a.up > 0 ? GREEN : GOLD); h.withTip && h.withTip('askBuy'); bx += bw[i] + 6; }
+            ry += 24; } }}); } }
     if (!items.length) B.push(h.tb(g, 'The shelves are bare until the next delivery.', x + 10, w - 20, FAINT));
     for (const it of items){ const up = upgradeFor(G, it), nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up ? `+${Math.round(up.up)} for ${up.name}` : 'no upgrade'}${it.seller ? `  ·  from ${it.seller}` : ''}`, w - 130);
       const test = q => q.k === 'item' && q.uid === it.uid, on = !person && inBasket(h, m.place, test);

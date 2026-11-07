@@ -28,6 +28,7 @@
    first out), never per frame. Cosmetic only: reads the map, never changes it. */
 import { T as TILE } from '../sim/dungeon.js';
 import { isTree, isBush } from '../world/catalogue.js';
+import { flatK } from '../world/streams.js';
 
 /* on: painted ground (off: the old tiles); budget: milliseconds a frame for painting ground, first: the first frame a
    place is seen; bufPx, cvPx: the pixels kept painted (ground) and stamped (world.js chunks) before the oldest go */
@@ -163,7 +164,16 @@ function info(d){
   if (d.snow){ snowF = new Float32Array(N); trodF = new Float32Array(N); for (let i = 0; i < N; i++){ snowF[i] = d.snow[i] === 3 ? .52 : d.snow[i] ? 1 : 0; trodF[i] = d.snow[i] === 2 ? 1 : 0; }      // (3: paving, only dusted)
     const tmp = new Float32Array(N); for (const F of [snowF, trodF]) for (let pass = 0; pass < 2; pass++){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let a = 0, n = 0; for (let dx = -1; dx <= 1; dx++){ const xx = x + dx; if (xx < 0 || xx >= W) continue; a += F[y*W + xx]; n++; } tmp[y*W + x] = a/n; }
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let a = 0, n = 0; for (let dy = -1; dy <= 1; dy++){ const yy = y + dy; if (yy < 0 || yy >= H) continue; a += tmp[yy*W + x]; n++; } F[y*W + x] = a/n; } } }
-  I = {d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, ashF, snowF, trodF, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
+  // a road scene's pools and shores (a fen's pools, a camp's lake or sea; not a river, which has its own course): a signed
+  // distance from the water's edge at each cell, so their banks get the same relief as a river's (iq-m5-146)
+  let wdist = null;
+  if (d.kind === 'scene' && !d.stream){ let any = false; for (let i = 0; i < N; i++) if (tiles[i] === TILE.WATER){ any = true; break; }
+    if (any){ const dl = new Float32Array(N), dw = new Float32Array(N); for (let i = 0; i < N; i++){ const w = tiles[i] === TILE.WATER; dl[i] = w ? 0 : 4; dw[i] = w ? 4 : 0; }
+      for (const D of [dl, dw]) for (let pass = 0; pass < 2; pass++){
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; let v = D[i]; if (!v) continue; if (x > 0) v = Math.min(v, D[i - 1] + 1); if (y > 0) v = Math.min(v, D[i - W] + 1); if (x > 0 && y > 0) v = Math.min(v, D[i - W - 1] + 1.41); if (x < W - 1 && y > 0) v = Math.min(v, D[i - W + 1] + 1.41); D[i] = v; }
+        for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--){ const i = y*W + x; let v = D[i]; if (!v) continue; if (x < W - 1) v = Math.min(v, D[i + 1] + 1); if (y < H - 1) v = Math.min(v, D[i + W] + 1); if (x < W - 1 && y < H - 1) v = Math.min(v, D[i + W + 1] + 1.41); if (x > 0 && y < H - 1) v = Math.min(v, D[i + W - 1] + 1.41); D[i] = v; } }
+      wdist = new Float32Array(N); for (let i = 0; i < N; i++) wdist[i] = tiles[i] === TILE.WATER ? -(dw[i] - .5) : dl[i] - .5; } }
+  I = {wdist, d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, ashF, snowF, trodF, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
   INFO.set(d, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -205,7 +215,7 @@ function flagEdge(I, wc, wr, X, Y){
 /* signed distance (cells) across the nearest road from its centreline, and the band's half width there; ROADN: along */
 let ROADS = 0, ROADHW = 0;
 function roadAt(L, wc, wr, s){
-  const a = (wc - .5)*L.f + L.ph, cy = L.y0 + Math.sin(a)*L.amp, slope = Math.cos(a)*L.amp*L.f;
+  const a = (wc - .5)*L.f + L.ph, k = flatK(L, wc), cy = L.y0 + Math.sin(a)*L.amp*k, slope = Math.cos(a)*L.amp*L.f*k;      // (straight and square to a river near its crossing, iq-m5-146)
   let sd = (wr - cy)/Math.sqrt(1 + slope*slope), along = wc;
   if (L.cross != null){ const b = wr*.3 + L.ph*1.7, cx = L.cross + Math.sin(b)*.22, s2 = (wc - cx)/Math.sqrt(1 + (Math.cos(b)*.066)**2); if (Math.abs(s2) < Math.abs(sd)){ sd = s2; along = wr + 500; } }
   ROADS = sd; ROADHW = L.hw + (vn(along*.55, 3.7, s + 71) - .5)*.34 + (vn(along*2.3, 9.1, s + 72) - .5)*.14;
@@ -437,7 +447,12 @@ function snowOver(I, col, wc, wr, X, Y){
   return SNOW[Math.max(0, Math.min(4, Math.floor((1 - n)*2.4 + near*1.6 + B*.7 + .6)))]; }
 function water(I, wc, wr, X, Y, shallow){
   const s = I.seed, B = B4[(Y & 3)*4 + (X & 3)];
-  if (shallow){ vor(wc*1.6, wr*1.6, s + 91); if (V2 - V1 > .16 && V1 < .3) return V1 < .16 && (-VOX - VOY) > 0 ? PEB[2] : PEB[1];       // stepping stones
+  if (shallow){ vor(wc*1.6, wr*1.6, s + 91);
+    // stepping stones (iq-m5-146: stood up out of the water, not pasted on it): a wet dark rim, the top lit on its upper
+    // left and shaded on its lower right; white water breaking just below each, where the stream runs past it
+    if (V2 - V1 > .16 && V1 < .3){ if (V1 > .25) return PEB[0]; const lt = -VOX - VOY; return lt > .04 ? PEB[2] : lt < -.1 ? PEB[0] : PEB[1]; }
+    vor(wc*1.6, (wr - .2)*1.6, s + 91); if (V2 - V1 > .16 && V1 < .3 && h2(X, Y, s + 92) < .7) return V1 < .2 ? SHALLOW[4] : SHALLOW[3];
+    vor(wc*1.6, wr*1.6, s + 91);
     const t = .45 + (L(F_WAT) - .5)*.5 + B*.3; if (Math.sin((wc + wr)*7 + L(F_WAT)*8) > .88 && vn(wc*2, wr*2, s + 93) > .5 && h2(X, Y, s + 94) < .6) return SHALLOW[4];
     return SHALLOW[Math.max(0, Math.min(3, Math.floor(t*4)))]; }
   const t = .5 + (L(F_WAT) - .5)*.6 + (vn(wc*1.5, wr*1.5, s + 96) - .5)*.3 + B*.25;
@@ -446,6 +461,62 @@ function water(I, wc, wr, X, Y, shallow){
   if (h2(X, Y, s + 99) < .004) return WATER[6];
   return WATER[Math.max(0, Math.min(4, Math.floor(t*5)))];
 }
+
+/* ------------------------------------------------------------------ decks and quays over water (iq-m5-143)
+   The user (7 Nov): "Gullhaven's jetty and Reedmarsh look poorly and unrealistically built". A boardwalk, a jetty or a
+   house's platform over the water stands on piles, its deck a hand above the water; a quay is a wall of dressed stone.
+   Painted into the water just below the edge it meets (the faces that look towards the eye: the deck up-left or
+   up-right of the water), so it costs nothing a frame: the deck's lit lip, the face of its edge board (in shade where it
+   looks away from the sun), a post every pace going down into the water with its ripple, and the deck's shadow on the
+   water under it. A quay's face is coursed stone with a weed line. Off with EDGES.on = false. */
+export const EDGES = {on: true, face: 3, piles: 9, shade: 10, quay: 5};
+const deckKind = m => m === M_PLANK ? 1 : m === M_STONE || m === M_FLAG || m === M_COBBLE || m === M_RING ? 2 : -1;
+const PILE = ramp(['#6a4c34', '#4e3624', '#3a281c', '#2a1d16']), QUAYS = ramp(['#9a968a', '#7e7a70', '#625f58', '#4a4844']), WEED = P('#3e5a3a');
+function deckFace(I, c, r, fu, fv, dW, dN, col){
+  // which edge is straight above this pixel (the deck up-left across the west edge, or up-right across the north edge)
+  const west = fu <= fv, kind = west ? dW : dN; if (kind < 0) return col;
+  const d = (west ? fu : fv)*16, t = west ? fv - fu : fu - fv, lit = west ? .66 : .86, along = west ? c*7 + r*131 + t : r*7 + c*131 + t, s = I.seed;
+  if (kind === 2){ const H = EDGES.quay;
+    if (d < 1) return scale(QUAYS[0], lit + .1);
+    if (d < H){ const row = Math.floor(d/2.5), bw = 1.1 + h2(row, Math.floor(along), s + 301)*.5, u = (along + row*.47)/bw, fr = u - Math.floor(u);
+      if (fr < .06 || (d % 2.5) < .5) return scale(QUAYS[3], lit); return scale(QUAYS[1 + Math.floor(h2(Math.floor(u), row, s + 302)*2)], lit); }
+    if (d < H + 1) return mix(scale(col, .7), WEED, .55);
+    if (d < H + EDGES.shade*.6) return scale(col, .72 + (d - H)/(EDGES.shade*.6)*.22);
+    return col; }
+  const T = PLANK[Math.floor(h2(Math.floor(along*.5), 7, s + 303)*3)];
+  if (d < 1) return scale(T[0], lit + .12);                                // the deck's lip, catching the light
+  if (d < EDGES.face) return scale(d < 2 ? T[1] : T[2], lit*.86);          // the edge board
+  const pp = along - Math.floor(along), post = pp < .14 || (h2(Math.floor(along), 9, s + 304) < .45 && Math.abs(pp - .55) < .07);
+  if (post && d < EDGES.piles){ const k = (d - EDGES.face)/(EDGES.piles - EDGES.face), sh = pp < .07 || (pp > .5 && pp < .55) ? 0 : 1;
+    if (d > EDGES.piles - 1.2) return mix(col, WATER[5], .4);             // the ripple round the post
+    return mix(scale(PILE[Math.min(3, sh + Math.floor(k*2))], lit + .1), col, k*.35); }
+  if (d < EDGES.shade) return scale(col, .62 + (d - EDGES.face)/(EDGES.shade - EDGES.face)*.34);      // the deck's shadow on the water
+  return col;
+}
+/* a scene's river banks (iq-m5-146, the user, 7 Nov: the river's banks were flat edges): the light comes from the upper
+   left, so the bank on the water's west side shows its cut face to the eye: earth in the shade, roots and stones in it,
+   darker down to a wet line where it meets the water, and the bank's shadow lying on the water beside it; the east bank's
+   face is turned away, its lip catching the light, a thin bright line of wet where the water laps it. Gravel and the odd
+   stone at the edge on both sides; the water darker towards its deep middle. where: 1 a water pixel, 2 a land pixel at
+   the edge; side: -1 west, 1 east; e: cells from the water's edge (< 0 in the water) */
+const BANK = {face: .32, wet: .07, shadow: .5, lip: .08, gravel: .16, deep: 1.6};
+function bankAt(I, col, where, side, e, wc, wr, X, Y){
+  const s = I.seed, B = B4[(Y & 3)*4 + (X & 3)];
+  if (where === 1){ const d = -e;
+    if (side < 0 && d < BANK.face){ const t = d/BANK.face;      // the cut face: lit a little at its top, dark at its foot
+      vor(wc*5.2, wr*5.2, s + 151); if (V1 < .2 && V2 - V1 > .1) return PEB[V1 < .1 && (-VOX - VOY) > 0 ? 1 : 0];      // stones in the face
+      if (h2(X, Y, s + 152) < .05) return DIRT[0];                                                                  // a root, a crack
+      if (t > 1 - BANK.wet/BANK.face) return mix(DIRT[0], WATER[1], .35);                                          // the wet line
+      return DIRT[Math.max(0, Math.min(3, Math.floor((1 - t)*3.2 + B*.8 + (vn(wc*3, wr*3, s + 153) - .5)*.8)))]; }
+    if (side < 0 && d < BANK.face + BANK.shadow) return scale(col, .72 + Math.min(1, (d - BANK.face)/BANK.shadow)*.28 + B*.04);      // the bank's shadow on the water
+    if (side > 0 && d < BANK.wet && vn(wc*4, wr*4, s + 154) > .3) return SHALLOW[4];      // the lit side's wet line, lapping
+    if (side > 0 && d < .28){ vor(wc*4.6, wr*4.6, s + 155); if (V1 < .14 && V2 - V1 > .12) return PEB[V1 < .07 ? 1 : 0]; }      // stones in the shallows
+    const k = Math.min(1, Math.max(0, (d - .2)/BANK.deep)); return k > .02 ? scale(col, 1 - k*.2 + B*.03) : col; }      // deeper in the middle
+  // the edge on land: the lit lip of the east bank, the turf's dark edge over the west one's face, gravel at the water's edge
+  if (side > 0 && e < BANK.lip) return scale(col, 1.2);
+  if (side < 0 && e < BANK.lip*.7) return scale(col, .72);
+  if (e < BANK.gravel){ vor(wc*6, wr*6, s + 156); if (V1 < .17 && V2 - V1 > .08 && vn(wc*1.4, wr*1.4, s + 157) > .4) return PEB[V1 < .08 && (-VOX - VOY) > 0 ? 2 : 1]; }
+  return col; }
 
 /* ------------------------------------------------------------------ chunks */
 /* a small least-recently-used store with a pixel budget; drop(entry) frees what it holds */
@@ -476,15 +547,24 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
   // the stream: its banks follow its winding middle rather than the cells
   let nearStream = false; const St = I.stream;
   if (St && own !== M_PLANK && SOFT[own]){ streamAt(St, c + .5, r + .5, I.seed); nearStream = Math.abs(STRS) < St.hw + 2.2; if (nearStream){ edge = true; if (Ln && !nearRoad){ roadAt(Ln, c + .5, r + .5, I.seed); nearRoad = Math.abs(ROADS) < Ln.hw + 2.4; } } }
+  // a deck or a quay up against this water (iq-m5-143): its face shows, standing above the water on its piles
+  let deckW = -1, deckN = -1; if (EDGES.on && own === M_WATER && I.fk){ deckW = c > 0 ? deckKind(matOf(I, i - 1)) : -1; deckN = r > 0 ? deckKind(matOf(I, i - W)) : -1; }
   NEED.fill(0); corners(I, c, r, NEEDS[own]); if (I.cinder){ corners(I, c, r, STONE_F); corners(I, c, r, DIRT_F); } if (rag){ corners(I, c, r, STONE_F); corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); }
   if (edge || nearRoad){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
   for (let n = 0; n < TINA.length; n++){ const k = TINA[n], px = k & 31, py = k >> 5, x = bx + px, y = by + py; if (x < 0 || y < 0 || x >= w || y >= h) continue;
     const wc = c + TU[k], wr = r + TV[k], X = X0 + px, Y = Y0 + py; Q0 = QA[k]; Q1 = QB[k]; Q2 = QC[k]; Q3 = QD[k];
     let m = own, wear = 0;
     if (edge){ m = softMat(I, own, wc, wr); if (m === M_GRASS) wear = Math.min(1, WEAR*1.3); }
-    if (nearStream){ streamAt(St, wc, wr, I.seed); const a = Math.abs(STRS);
-      if (a < STRHW){ m = M_WATER; if (Ln){ roadAt(Ln, wc, wr, I.seed); if (Math.abs(ROADS) < ROADHW) m = I.d.map === 'bridge' ? I.ground : M_FORD; } }
-      else { if (m === M_WATER || m === M_FORD) m = I.ground; if (m === M_GRASS) wear = Math.max(wear, a < STRHW + .3 ? .55 : 0); } }
+    let bank = 0, bankE = 0, bankS = 0;      // (iq-m5-146: the cut bank, the lip, the bank's shadow on the water)
+    if (I.wdist && (m === M_WATER || m === M_GRASS || m === M_SAND)){ const e0 = field(I, I.wdist, wc, wr); if (e0 < 1.6 && e0 > -1.6){      // a pool's or a shore's edge, by its own distance field
+      const e = e0 + (vn(wc*1.3, wr*1.3, I.seed + 161) - .5)*.5 + (vn(wc*3.1, wr*3.1, I.seed + 162) - .5)*.16;
+      if (e < 0){ m = M_WATER; bank = 1; } else { if (m === M_WATER) m = I.ground; bank = e < .2 ? 2 : 0; }
+      bankE = e; bankS = field(I, I.wdist, wc + .3, wr) - field(I, I.wdist, wc - .3, wr) + field(I, I.wdist, wc, wr + .3) - field(I, I.wdist, wc, wr - .3) < 0 ? -1 : 1; } }
+    if (nearStream){ streamAt(St, wc, wr, I.seed); const a = Math.abs(STRS), fc = I.ford && wc >= 0 && wr >= 0 && wc < W && wr < H ? I.ford[Math.floor(wr)*W + Math.floor(wc)] : 0;
+      let onRoad = false; if (Ln){ roadAt(Ln, wc, wr, I.seed); onRoad = Math.abs(ROADS) < ROADHW; }
+      bankS = STRS < 0 ? -1 : 1; bankE = a - STRHW;
+      if (a < STRHW){ m = fc || onRoad && I.d.map === 'ford' ? M_FORD : M_WATER; bank = m === M_WATER ? 1 : 0; }      // (only a ford's road wades; a ferry's and a broken bridge's road meets deep water at its landing)
+      else { if (m === M_WATER || m === M_FORD) m = I.ground; if (m === M_GRASS) wear = Math.max(wear, a < STRHW + .3 ? .55 : 0); bank = bankE < .2 && !(onRoad && I.d.map === 'ford') && !fc ? 2 : 0; } }
     let col = -1;
     if (rag){ const q = flagEdge(I, wc, wr, X, Y);
       if (q >= 0) col = q;
@@ -504,6 +584,9 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       case M_WATER: col = water(I, wc, wr, X, Y, false); break;
       case M_FORD: col = water(I, wc, wr, X, Y, true); break;
       default: col = 0; }
+    if ((deckW >= 0 || deckN >= 0) && m === M_WATER && col) col = deckFace(I, c, r, TU[k], TV[k], deckW, deckN, col);
+    if (bank && col) col = bankAt(I, col, bank, bankS, bankE, wc, wr, X, Y);
+    if (m === M_FORD && nearStream && Ln){ const t = (Math.abs(ROADS) - (ROADHW - .4))/.55; if (t > 0 && t + B4[(Y & 3)*4 + (X & 3)]*.9 > .45) col = water(I, wc, wr, X, Y, false); }      // the ford's shallows run off into the deep at its sides, never a hard edge
     if (I.cinder && m === M_PLANK && col && (!I.d.sky || I.d.sky[i])) col = mix(scale(col, .7), TAR, .28);      // the Cinder Reach's bridge decks, weathered dark and tarred (iq-m5-085)
     if (I.snowF && col && m !== M_WATER && m !== M_FORD && (!I.d.sky || I.d.sky[i])) col = snowOver(I, col, wc, wr, X, Y);      // (never snow indoors, iq-m5-086)
     if (RELIEF.on && (m === M_GRASS || m === M_SAND) && col) col = scale(col, 1 + L(F_RL));

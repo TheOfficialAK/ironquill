@@ -98,9 +98,10 @@ export function auraTick(run, heroes, A){
       else if (Au.fx === 'mend'){ const kin = run.foes.filter(q => q.alive && q !== f && q.team === 1 && !q.kit && q.kind !== 'cage' && dist(q, f) < Au.r && q.hp < q.maxHp);
         for (const q of kin){ const n = Math.round(q.maxHp*Au.pct); q.hp = Math.min(q.maxHp, q.hp + n); run.events.push({type: 'heal', x: q.x, y: q.y, n, id: q.id}); }
         if (kin.length) run.events.push({type: 'auramend', x: f.x, y: f.y}); }
-      else { const far = offSpan(run, heroes).filter(h => dist(f, h) < Au.r && dist(f, h) > 2.2).sort((a, b) => dist(f, b) - dist(f, a))[0];
+      else {      // (a pull lands only where the hero could walk about as directly, iq-m5-150: it once dragged the mage through a wall's corner, the policing's straggle check)
+        const far = offSpan(run, heroes).filter(h => dist(f, h) < Au.r && dist(f, h) > 2.2).sort((a, b) => dist(f, b) - dist(f, a))[0];
         if (far){ const dx = f.x - far.x, dy = f.y - far.y, l = Math.hypot(dx, dy) || 1, s = Math.min(2, l - 1.2), nx = far.x + dx/l*s, ny = far.y + dy/l*s;
-          if (A.free(nx, ny) && !onSpan(run, nx, ny) && A.reach([far.x, far.y], [nx, ny])){ run.events.push({type: 'pull', x: far.x, y: far.y, tx: nx, ty: ny}); far.x = nx; far.y = ny; far.path = null; A.log(`${f.name} drags ${far.name} across the floor to its side.`, 'warn'); } } } } }
+          if (A.free(nx, ny) && !onSpan(run, nx, ny) && A.walk(far, nx, ny)){ run.events.push({type: 'pull', x: far.x, y: far.y, tx: nx, ty: ny}); far.x = nx; far.y = ny; far.path = null; A.log(`${f.name} drags ${far.name} across the floor to its side.`, 'warn'); } } } } }
 }
 /* a blow's worth, by the ladder: a shrine's blessing or chill on the party's blows, false-hallowed light round monsters */
 export function hitK(run, src, tgt){
