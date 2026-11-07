@@ -130,7 +130,7 @@ import * as NC130 from './police/nightcamp130.mjs';      // camping inside a lon
 import * as FU155 from './police/furn155.mjs';      // every piece of furniture a person would use is used and drawn in use (iq-m5-155)
 import * as LP142 from './police/lairplace142.mjs';      // the lair at the end of the way, the walls built (iq-m5-142)
 import * as T147 from './police/talk147.mjs';      // a Company of five or six talks: newcomers, a cleric, groups, a fair cast (iq-m5-147)
-import * as TAC from './police/tactics.mjs';      // the battle AI's fight plan, build 1 (iq-m5-158): every calling, several parties
+import * as TAC from './police/tactics.mjs';      // the battle AI's fight plan, build 1 (iq-m5-159): every calling, several parties
 import * as G126 from './police/grand126.mjs';      // the grand dungeons and corridors that fit them (iq-m5-126)      // the realism and World Builder audit's leftovers (iq-m5-116): fire on its source, and the rest
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
