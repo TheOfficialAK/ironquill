@@ -2368,7 +2368,100 @@ The fixes of the user's 23 points (`docs/points-7nov.md`): 1, 12, 14, 17, 18, 22
 - **Small**: `rivals.js answerRequest` no longer breaks when a headless tool gives no chest for a bought one (the harnesses' `() => null`).
 - **Checks**: `tools/police/fixA136.mjs` (sim "the next stop holds", sim "raids come when they say", live "a toll not paid goes round", data "the Cult's last chapter said plainly"), `PORT=... node tools/fixA136.cjs [shots]` (the browser: FIND THE COMPANY inside, camped and on the road with a rival arriving; three sheets closed in Millbrook; a raid missed, WATCH REPLAY from the feed to its end, and on the treasure room; prints "fixes A hold"; on main it fails eight ways), the UI audit's top-fade check and opaque-bar phone; the rules ledger's `p23-fixes`.
 
-## iq-m5-147: a Company of five or six talks (7 Nov, branch `work-talkH147`, from main at iq-m5-141)
+## iq-m5-144: camps where sleepers sleep, the player's build queue, a lent hero there and back (7 Nov, branch `work-campE144`, build E of the user's 23 points: 10, 15, 21)
+- **10, camps realistic** (the user: "sleepers properly in bedrolls; no hero asking a sleeper to pass something"):
+  - **Who is awake, and talk that knows it** (`src/sim/awake.js`): one rule for every camp. A sleeper says nothing but a murmur or a snore (`MURMURS`); a line put to someone (a question, "pass the bread", "shove up", "you", a name called) needs someone awake besides the speaker, so a lone watch keeps to what is said to the night; a sleeper is named only in a line about their sleep ("snores like a bear"). `talkFault(text, speaker, awake, asleep)`.
+  - **The forward camp sleeps** (`view/campmap.js`): from about 21:00 to 23:00 each of the Company turns in (`campSleeps`, by name and night, never all at once) and walks to a bedroll round the fire (the four 3D bedrolls at a person's length from `catalogue.js inside3d`, nearest the fire first; anyone past them in the guild's tent), lies down and does not stir, stand or speak until morning (up between 05:00 and 06:30); one of them keeps the watch (changed at 02:00); the smith and the messenger sleep in the hands' tent from 22:00 to 05:00, the keeper stays up by the banked fire. Sleepers breathe a drifting z; nobody shoves a sleeper (`crowdStep` leaves them out). The camp's card says "asleep in their bedrolls round the fire, one of them on watch" at night.
+  - **The Company's camp** (`view/campwatch.js`): a sleeper with no 3D bed found is laid on its bedroll's cell (was sat up by the fire); talk goes through the rule (four tries, else nothing said); a sleeper now and then murmurs. Its happenings (`sim/run.js sceneSay`): a cast member asleep only murmurs, a line to or of a sleeper is held back (`run.unsaid`; 24 of 146 lines in the night's happenings).
+  - **The camp inside a long dungeon** (`sim/dungeoncamp.js`): the one off watch walks back to their bed awake and lies down there (was laid down at the doorway and slid across the room asleep, up to 4.5 cells); barks and talk never from a sleeper (`run.js say`/`speak`).
+  - **The realm map** (`view/realmart.js sleeping`, `view/realmmap.js roadCamp`): from 22:00 to 05:00 everyone camped by the road (squads, rivals, travellers, couriers, the household's errands, a hero on a journey of their own, a lent hero) lies asleep in a bedroll by the banked fire, one sat up on watch; the Company's own camp at a site or the forward camp too. The bedroll sprite: four cloths (the scenes' bedroll colours), lit top and shaded edge, the rolled end as a pillow, the blanket turned back, the sleeper's head and hand, the coloured outline.
+  - **The hall at night** (`view/hallmap.js`): the hall's chatter never names a mate asleep in their bed.
+- **15, the player's build queue** (`src/sim/steward.js`: `fixQueue`, `queueRoom`, `queueTier`, `unqueue`, `moveQueued`, `queueState`, `QUEUE_MAX` 8; `g.hallQueue` [{room, tier}], an old save loads with an empty one via `fixGuild`): ADD TO YOUR QUEUE beside START BUILDING on a room's sheet (each press the next tier); YOUR BUILD QUEUE on the ROOMS tab (`view/buildqsheet.js queuePlate`) and its own sheet (`buildQueueSheet`): each entry with what it waits on (the builders on another room, gold for its cost and the materials sent for, the reserve beside it, the tier below, the entries before it), UP, DOWN and REMOVE (a tier taken out takes the tiers above it). The Steward builds the head first, every day, by the Purse's way of paying and never below the reserve, nothing behind it jumping ahead; only an empty queue falls back to its own pick (`ownPlan`); with BUILDING AND HIRING in the player's hands the queue is still built and nothing else. `stewardPlan` returns the queue's head first, so the Treasury's floor and the HALL tab's line ("From your queue, the Steward builds ...") follow it. Tip `buildQueue`, the hall's handbook page.
+- **21, a lent hero there and back** (`src/sim/loans.js`; before, a yes paid at once and marked the hero hurt for a day at the hall): `startLoan` picks a fit hero at the hall outside the Company (not a guard, a squad or a journey; the best by level) and sends them by the roads, coaches and boats to the other guild's dungeon (`rejoin.js trek`, nights camped by the road); there `settleJob` settles the day on its own seeded stream (won about 84%; a knock of 2 to 14 hours at most) and notes it to watch (`noteBeyond`: the realm card's WATCH chip, its colour neutral until they are done; WATCH THEM WORK on their card); after 8 to 13 hours they come out and walk home; only then the pay (a lost day pays 60%), the favour (standing +15, or +8), a little XP and the knock. Away from the hall the whole time: `awayNames`, `heroWhere` ("LENT: ON THE ROAD", "LENT: AT MILLER'S BARROW", "LENT: CAMPED BY THE ROAD"), `whereAll` (k `loan`), never a squad (`squads.js eligible`), a stand-in (`companyParty`) or a guard; on the realm map walking with a lantern by night, camped asleep, or at the dungeon's mouth by the other guild's pennant, with a card (`groupsheet.js`, unit `loan`). Hourly from `camps.js basesHour` (`loansHour`), the same live and away. Tip `loan`; the handbook's Beyond the dungeon page.
+- **Checks** (`tools/police/camp144.mjs`): data "camps, the build queue, loans: rules and words"; sim "the build queue and loans over weeks" (the queue built in order, never below the reserve, nothing of the Steward's own in the player's hands; 8 loans out and home, never at the hall, on a squad or with the Company, paid only at the end, continuity holding); live "sleepers in every camp" (the forward camp from 20:00 to 06:30, the Company's camp on two nights and every happening of the night, a night inside Hollowmere Deep: every sleeper in a bed, never moving, only murmuring, every line said passing the rule). A rules-ledger entry `p7nov-camps` and the CLAUDE.md rule line. Shots: `node tools/shots144.cjs <dir> [port]` (`ONLY=1,2` for some).
+- View and talk only for 10 (the dungeon's watch change moves a hero awake rather than asleep: a contract's positions differ a little); 15 and 21 are sim changes (the loans' own stream; the queue only when the player has queued).
+
+## iq-m5-146: the World Builder's crossings (7 Nov, branch `work-worldG146`, from main at iq-m5-140, merged with main at iq-m5-144)
+The user, 7 Nov, with a phone shot of THE FERRYMAN: "Check for any map irregularities, like you see the bridge is just some
+plank... the World Builder is not doing its job". The crossing was a flat square of brown planks laid on the stream (the
+road's cells over the water given the plank floor), the ferryman standing on it: no boat, no hull, no rope or landing, no
+shadow or wet line; the banks flat edges. The same map served A BRIDGE WASHED OUT, whose Company said "Bridge is out" and
+then walked over the planks.
+- **The ferry** (map `ferry`, `sim/scene.js`): a broad river (`src/world/streams.js STREAMS.ferry`, about nine cells), two
+  landing stages each half on the bank and half out over the water (`view/propart.js landing`: a stone-filled crib at the
+  bank, two rows of piles tarred dark at the waterline, the outer pair standing proud as mooring posts, bearers and deck
+  boards, a coil of rope, and the tall rope post with its iron ring and stay), the ferry rope from post to post, and the
+  ferry boat (`ferryboat`: a flat-bottomed scow with raised planked sides, raked aprons at both ends, a tarred wet band, a
+  rubbing strake, the gunwale capped, a plank floor and knees, the rope post amidships with its ring, its pole stowed while
+  it waits). The scene's new beat `ferry` (`sim/run.js ferryBeat`, `FERRY`): the Company and the ferryman step aboard over the
+  landing's head, he poles them over along the rope at a walking pace and a half, they step off onto the far landing a pace
+  apart, and the boat stays there with him; the fare is paid at the far side (the closing beats). Drawn by
+  `view/crossart.js crossStage` (from `main.js sceneFrame` as `run.stage`/`run.stageGround`): the boat where `S.boat` has it,
+  a pixel up and down on the water, its cast shadow, a broken ring of light where the hull meets the water, ripples running
+  off it, a wake behind its stern while it crosses, the rope through its ring sagging between the posts with its faint
+  shadow on the water, and the ferryman's pole set, pushed and swung forward again with a ring where it goes in; anyone on
+  the boat or a landing's deck stands at its height (`e.lift`).
+- **The washed-out bridge** (map `bridge`): the road's cells over the river are water; a stub at each bank (`bridgestub`:
+  the stone abutment, one trestle bent still standing, the stringers snapped off, the last boards hanging into the stream,
+  two poles crossed over the way); a ford upstream two rows wide with a trodden track up one bank and down the other; the
+  Company walks to the stub, then up to the ford, over it and back down to the road.
+- **The water and the cells agree** (`src/world/streams.js`): the sim's water cells come from the same course the ground
+  paints (`streamS`), so nothing is dry to the sim and painted as river (29 cells across seven countries on main) or the
+  reverse; the river's banks are kept clear (the placer's `soil`: nothing but reeds within about a cell, a tree's crown
+  nearly two back), so no trunk stands in the water; reeds grow along both banks off the road (none in the Cinder Reach's
+  ash); no mud or puddle is laid on the water or the ford; near a crossing the road's wander eases out so it meets the water
+  straight and square (`flatK`, `roadY`, read by both the layout and `view/ground.js roadAt`).
+- **Banks with relief** (`view/ground.js bankAt`, `BANK`): the light comes from the upper left, so the west bank shows its cut
+  face (earth in the shade, stones and roots in it, darker down to a wet line), the bank's shadow lies on the water beside
+  it, the east bank's lip catches the light with a thin bright line of wet where the water laps, gravel and stones at the
+  edge on both sides, the water darker towards its middle. A fen's pools and a camp's lake or sea shore get the same from
+  a signed distance to the water's edge (`wdist`), the side from its slope.
+- **The ford**: its stones stand up out of the water (a wet dark rim, the top lit on its upper left and shaded on its lower
+  right), white water breaking just below each, and its shallows feather off into the deep at their sides instead of a pale
+  rectangle with a hard edge.
+- **Early-style leftovers**: reeds and tall grass were flat sprites standing like blocks of green posts; outdoors they are
+  now 3D clumps (`reeds`: stems at their own heights and leans, green and some dry, bulrush heads; look 8 the tall grass,
+  arching blades, no heads), everywhere `as3d` is drawn. The churchyard's chest tomb was a plain pale cube and a grave's
+  mound an outlined flat green oval: the tomb now has a moulded plinth, sunk side panels, a cross cut in the lid and lichen,
+  the mound a soft hump of the grass.
+- **The audit** (every SCENES entry in the farmland and the first scene of every map in the snow, the ash, the fen and the
+  hills, before and after: `node tools/sceneshots146.cjs <dir> [port]`; shots in the task's scratchpad `worldG146/`):
+
+  | Found | Done |
+  |---|---|
+  | THE FERRYMAN's crossing a flat plank square pasted on the stream | fixed: a ferry (above) |
+  | A BRIDGE WASHED OUT walked over on planks | fixed: the stubs and the ford upstream |
+  | River cells and painted water disagree; people walking on the painted river | fixed: one course for both |
+  | Trees and rocks in the river or on its edge | fixed: banks kept clear |
+  | River and pool banks flat edges | fixed: cut banks, lips, wet lines, shadows |
+  | The ford a pale rectangle with flat discs | fixed |
+  | The road crossing the water at a slant | fixed: straight and square near it |
+  | Mud and puddles painted on the water | fixed |
+  | Reeds and tall grass flat sprites (early style) | fixed: 3D clumps |
+  | The chest tomb a plain cube, a grave's mound a flat green oval | fixed |
+  | Reed beds in the Cinder Reach's ash | fixed: none there |
+  | Two test scenes with one seed showed the first again (the harness) | fixed: rebuilt by id, map and country |
+  | The realm map's crossings | checked: bridges bank to bank, ferries with their slipways, rope and raft, causeways, all already built and policed (iq-m5-067b, `tools/police/realm67b.mjs`); no change |
+  | The pass's cliff foot reads blocky (`view/cliffart.js`) | left: not a crossing; for the lushness pass |
+  | The snow's trodden road a broad grey band | left: the snow painter's (iq-m5-116) |
+  | Dead trees rooted at a fen pool's edge | left on purpose: the fen's own trees stand in the wet |
+  | The battlefield asks "whose banner?" with no banner on the ground | left: a proposal (a torn banner on a broken pole) |
+  | Fences or walls cut off at a map's edge, things facing the wrong way, props side by side | none found (the new check notes a fence that runs into the edge) |
+
+- **Checks**: `tools/police/crossings146.mjs` in the world layer ("scene crossings and the water": every scene map in seven
+  countries, three seeds each: a road that meets water crosses on a ford or a structure at each bank, nobody walks on the
+  painted river, the road reaches both edges, the sim's water and the painted water agree, nothing in the water that does
+  not belong, no tree or rock at the edge, no flat sprite where a 3D model is wanted, nothing past the map's edge, a fence
+  running into it noted; run on main it finds 169 faults in the quick pass) and the advisor ("the scenes' crossings": a
+  ferryman's hut and bell, a ford's depth post and wayside cross, the washed-out bridge mended a week later, reed beds and
+  waterfowl where water is thin of them, the scene's ferry drawn at the realm map's own ferry). The world layer's samples now
+  include the `ferry` map; a crossing's landing or stub stands half on each (`bank` in the catalogue, the reason `crossing`).
+  `quests64.mjs` knows the `ferry` beat; the rules ledger's `cross146` and CLAUDE.md's "Crossings and water" rule.
+- **Found, not mine** (the engine pass, quick): "the callings in a fight" fails on main at iq-m5-141 too: the grade 5 contract
+  with paladin, ranger, mage and berserker (seed 905) never finishes in 9,000 seconds, its party standing at the same cells
+  on main and on this branch (the same positions hash): from build B's Paladin, for its owner.
+
+## iq-m5-147: a Company of five or six talks (7 Nov, branch `work-talkH147`, from main at iq-m5-141, merged with main at iq-m5-146)
 The user, 7 Nov: "Once additional hero slots are unlocked I plan to hire a cleric. Please ensure conversations between the 4 founders and any additional heroes are accounted for in the language engines."
 - **The audit first** (`tools/talkshare147.mjs`, built on `tools/police/talkshare147.mjs measure`): Companies of the four founders and a cleric (five), and the founders with a second knight and a rogue, or a bard and a warlock (six), played on real contracts (grades 2, 4 and 6, two each) and through the hall's, a town's and the camp's chatter as the views pick it (48 hours), every line counted by who said it and of what kind. On main: the warlock and the rogue never spoke one line of the written conversations (0%: the founders always came first in the parts they share, M and R), the second knight 8%; in the views nobody past the first three of the others ever answered an exchange (`heroExchange` took `mates.slice(0, 3)`: the cleric, the knight, the rogue, the bard and the warlock answered 0 times); no conversation was written for five or six, nothing for a newcomer, and the rogue, warlock and bard muttered the lines of the part they share (a rogue counting arrows). Conversations that do not fit five or six: none say "the four of us" where it would be wrong; the 21 that call someone he or she, and those about a founder's own past, would have gone to whoever got the part under a fairer cast, so they now stay with the founder.
 - **A newcomer's story** (`src/sim/newtalk.js`): `joinStage` reads when the hero joined (`h.joined`, now set by `company.js promote`), the contracts left settling in (`h.settling`) and the bonds with the founders: **welcome** (the first contract or two), **settling** (the first week or so), **friends** (bonds growing), **belong** (from a fortnight, settled in and Friendly with two founders; ends after 60 days). The dungeon's conversations (`NEW_CONVOS`, 108: welcome 31, of them 15 by calling, the founders' history 16, the newcomer's own past 7, settling 28, friends 16, belonging 10, and 15 by trait) cast the newcomer in part N and the founders strictly in their own parts (Brann K, Wren R, Odrin M, Brynja B; a founder away or down and the conversation waits, as does one that names them). A newcomer's past (`pastOf`: home and what they miss of it, who taught them by calling, why they came, what they did before) is drawn from their name, so a hero always tells the same story. They come up by stage (`JOIN_TUNE.dungeon`, welcome 60% of quiet moments down to 35%) and are heard once (the player's heard list). Carried into a contract as the party's `join` (`guild.js startOf`, `run.js h.join`).

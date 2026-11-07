@@ -585,7 +585,7 @@ export class HallMap {
         if (w.staff) text = speak(w.staff, pick(w.staff.say));
         else { const h = g.heroes[w.name]; if (!h) return; const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
-          text = freshPick(LINES[act][v] || LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name]).map(q => q.name)}) || text;      // (sim/chitchat.js, iq-m5-064)
+          text = freshPick(LINES[act][v] || LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
           const mw = moodWord(h.mood || 0); if (mw === 'Shaken' || mw === 'Uneasy') text = freshPick(SHAKEN); else if (mw === 'Inspired' && Math.random() < .4) text = freshPick(INSPIRED);
           if (w.job && w.job.below && Math.random() < .5) text = freshPick(BELOW);
           // an exchange in the hall's mood (iq-m5-078, sim/mood.js): the weather, the guild's purse, a friend away mending
@@ -593,7 +593,7 @@ export class HallMap {
           if (!text) return; text = speak(who, text, null, ans && ans.mood, {names: Object.keys(g.heroes)});
           if (ans && ans.reply){ const m = [...this.walkers.values()].find(q => q.name === ans.reply.name && !this.bubbles.some(b => b.id === q.id)), h2 = m && g.heroes[m.name];
             if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls || m.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + text.length*.035)}); } 
-          for (const f of followOn(ans, text)){ const m = [...this.walkers.values()].find(q => q.name === f.name && !this.bubbles.some(b => b.id === q.id)), h3 = m && g.heroes[m.name];      // the rest of a full Company joining in (iq-m5-147)
+          for (const f of followOn(ans, text)){ const m = [...this.walkers.values()].find(q => q.name === f.name && !q.downed && !this.bubbles.some(b => b.id === q.id)), h3 = m && g.heroes[m.name];      // the rest of a full Company joining in (iq-m5-147)
             if (h3) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h3.cls || m.cls, traits: h3.traits || []}, f.text, null, null, {names: Object.keys(g.heroes)}), t: -f.at}); } }
         this.bubbles.push({id: w.id, text, t: 0}); } }
   }

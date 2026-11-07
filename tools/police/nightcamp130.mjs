@@ -63,6 +63,7 @@ function watch(R, D, run, out, name, o){
       if (run.qnpc && N.bedOf[run.qnpc.id] != null && !run.qnpc.asleep && !run.qnpc.downed) out.push(F('error', 'nightcamp', `${name}: the escort never lay down.`, 'src/sim/questrun.js')); }
     if (N && cur && N.phase === 'sleep' && !N.inFight && N.t > 60 && N.t < 140 && !cur.watched){ cur.watched = true; const w = run.heroes.find(h => h.id === N.sentry);      // (a while into the night: the watch has walked to the doorway)
       if (w && !w.downed && Math.hypot(w.x - N.watch[0], w.y - N.watch[1]) > 2) out.push(F('error', 'nightcamp', `${name}: the watch stands ${Math.hypot(w.x - N.watch[0], w.y - N.watch[1]).toFixed(1)} cells from the doorway an hour into the night.`, at)); }
+    if (!N && cur && before && before.cancelled){ cur = null; continue; }      // (a camp given up before it was made: the party pressed on, iq-m5-144)
     if (!N && cur){ const len = (run.t - cur.at)/HOUR, K = D.DCAMP; cur.len = len; nights.push(cur);
       if (len < K.night[0]*.9 && !before.fought) out.push(F('error', 'nightcamp', `${name}: a night of only ${len.toFixed(1)} hours.`, at));
       if (len > K.night[1] + 3) out.push(F('error', 'nightcamp', `${name}: a night of ${len.toFixed(1)} hours.`, at));

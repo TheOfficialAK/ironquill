@@ -57,7 +57,8 @@ export function fixGuild(g){
   const d = blank(); n.materials = Object.assign(d.materials, n.materials || {}); n.charter = Object.assign(d.charter, n.charter || {});
   if (!Array.isArray(n.charter.edicts)) n.charter.edicts = [];
   brynja66c(n); brave66d(n);
-  n.rooms = n.rooms || {}; n.perks = n.perks || {}; n.recruits = n.recruits || []; n.clock = n.clock || 0;
+  n.rooms = n.rooms || {}; n.perks = n.perks || {}; if (!Array.isArray(n.hallQueue)) n.hallQueue = [];      // the player's build queue (iq-m5-144, point 15: sim/steward.js); an old save starts with an empty one
+  n.recruits = n.recruits || []; n.clock = n.clock || 0;
   // a new guild starts from nothing: the four founders at level 1, in whatever rags the first contract hands them
   const veteran = !n.realm && Object.keys(n.heroes).length > 0;                    // a save from before the realm existed
   if (!Object.keys(n.heroes).length && !n.contracts && !n.clock) n.clock = 8 * RDAY / 24;                     // a new guild wakes at eight in the morning

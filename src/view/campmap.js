@@ -17,6 +17,8 @@ import { art } from './propart.js';
 import { speak, freshPick } from '../sim/voices.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
+import { campSleeps, talkFault, murmur } from '../sim/awake.js';      // the camp's night: who sleeps, and talk that knows it (iq-m5-144)
+import { DAY, HOUR } from '../sim/realm.js';
 
 const SAY = {
   keeper: ['Fire\'s banked. Kettle\'s on.', 'Mind the guy ropes.', 'Wagon\'s loaded, if we have to move.', 'Rain\'s coming. Peg it down.', 'Another day\'s keep paid.', 'Quiet night, by the look of it.'],
@@ -40,6 +42,9 @@ export class CampMap {
     mk('horse', '', ['a_horse_b'], this.S.horse, {animal: 'horse', small: false, role: 'horse'});
     if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055)
     this.seats = seatBook(d, d.objs.concat(d._r3));      // the log and the stumps round the fire (iq-m5-068)
+    // the bedrolls round the fire, each a 3D bed at a person's length (inside3d gave its prop p.bed): who sleeps where at
+    // night, nearest the fire first; anyone past them sleeps in the guild's tent (iq-m5-144, the user's point 10)
+    const F = this.S.fire; this.beds = d.props.filter(p => p.bed).map(p => p.bed).sort((a, b) => Math.hypot(a.cx - F[0], a.cy - F[1]) - Math.hypot(b.cx - F[0], b.cy - F[1]) || a.cx - b.cx);
     this.buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, v: o.v}));
   }
   /* who is here: the Company when it rests at the camp; the messenger and the horse when no messenger is on the road */
@@ -47,10 +52,16 @@ export class CampMap {
     const T = g.realm && g.realm.trip, here = T && T.phase === 'home' && T.place === this.id, names = here ? [...(T.party || []), ...(T.carry || [])].filter(n => g.heroes[n]) : [];
     names.forEach((n, i) => { const h = g.heroes[n]; let w = this.walkers.get('h_' + n);
       if (!w){ const at = this.S.seats[i % this.S.seats.length]; w = {id: 'h_' + n, name: n, cls: h.cls, gear: h.gear, x: at[0], y: at[1], px: at[0], py: at[1], alive: true, downed: false, hp: 1, maxHp: 1, facing: i % 2 ? -1 : 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 2 + i, hero: true, seat: i % 4}; this.walkers.set(w.id, w); }
-      w.gear = h.gear; w.cls = h.cls; w.nameTag = true; w.hurt = (T.carry || []).includes(n); w.downed = w.hurt; });
+      w.gear = h.gear; w.cls = h.cls; w.nameTag = true; w.hurt = (T.carry || []).includes(n); w.downed = w.hurt || !!w.lying; });
     for (const k of [...this.walkers.keys()]) if (k.startsWith('h_') && !names.includes(k.slice(2))){ unseat(this.walkers.get(k), this.seats); this.walkers.delete(k); }
     const away = ((g.realm.couriers && g.realm.couriers.list) || []).some(c => c.kind === 'messenger' && c.from === this.id && c.state !== 'done');
     for (const k of ['messenger', 'horse']){ const w = this.walkers.get(k); if (w) w.away = away; }
+    // the night (iq-m5-144): the Company turns in one by one to the bedrolls round the fire (or the guild's tent), one of
+    // them keeping the watch; the smith and the messenger sleep in the hands' tent; the keeper banks the fire and stays up
+    const hr = ((g.clock || 0) % DAY)/HOUR, Z = campSleeps(g.clock, names.filter(n => !((T && T.carry) || []).includes(n)));
+    this.night = hr >= 21 || hr < 6;
+    names.forEach(n => { const w = this.walkers.get('h_' + n); if (!w || w.hurt) return; const want = Z.has(n); if (want !== !!w.sleepy){ w.sleepy = want; w.wait = 0; } });
+    const hands = hr >= 22 || hr < 5; for (const k of ['smith', 'messenger']){ const w = this.walkers.get(k); if (w && !(k === 'messenger' && away)){ if (hands !== !!w.abed){ w.abed = hands; w.wait = 0; } } }
     this.g = g;
     // the camp's standard flies the guild's banner, its design in its livery's colours (iq-m5-066e, view/bannerart.js)
     const gk = heraldryKey(g) + guildCols(g).join(''); if (this._gk !== gk){ this._gk = gk; for (const b of this.buildings) if (b.type === 'bannerpole') b.B = guildPole(art('bannerpole', b.v), heraldryOf(g), guildCols(g)); }
@@ -58,6 +69,9 @@ export class CampMap {
   tick(g, dt){
     const d = this.d;
     for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y; if (w.away){ if (w.seated || w.seatGo) unseat(w, this.seats); continue; }
+      if (w.inTent) { if (!w.sleepy && !w.abed){ w.inTent = false; w.wait = 1 + Math.random()*3; } else continue; }      // asleep under canvas: out of sight until morning
+      if (w.lying){ if (w.sleepy) continue; this.getUp(w); }      // asleep in a bedroll: never stands, walks or talks until they wake
+      if ((w.sleepy || w.abed) && !w.glide && !(w.path && w.path.length)){ if (w.seated || w.seatGo){ unseat(w, this.seats); w.seatGo = false; } if (this.toBed(w)) continue; }
       if (w.glide){ seatStep(w, dt, this.seats); continue; }      // onto a seat or up from it (view/seating.js)
       if (w.seatGo && !(w.path && w.path.length)){ land(w, this.seats); continue; }
       if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), sp = (w.animal ? .5 : 1.2)*dt;
@@ -68,18 +82,42 @@ export class CampMap {
       if (tgt && Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(d, w.x, w.y, tgt[0], tgt[1]); if (p) w.path = p; else if (w.seatGo) unseat(w, this.seats); }
       if (w.role === 'smith' && Math.hypot(this.S.anvil[0] - w.x, this.S.anvil[1] - w.y) < .8) w.anim.work = 'pry';
       w.wait = w.animal ? 6 + Math.random()*10 : w.seatGo ? 12 + Math.random()*16 : 5 + Math.random()*9; }
-    crowdStep(d, this.walkers.values(), dt, this._crowd || (this._crowd = {}));      // bodies (iq-m5-065b, view/crowd.js)
+    crowdStep(d, [...this.walkers.values()].filter(w => !w.lying && !w.inTent && !w.away), dt, this._crowd || (this._crowd = {}));      // bodies (iq-m5-065b, view/crowd.js); a sleeper is never shoved
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
-    if ((this.chat -= dt) <= 0){ this.chat = 2 + Math.random()*3; const all = [...this.walkers.values()].filter(w => !w.animal && !w.away && !this.bubbles.some(b => b.id === w.id));
-      const w = all.length ? pick(all) : null; if (w){ const H = w.hero && g.heroes[w.name]; let text = w.hero ? freshPick(SAY.hero) : pick(SAY[w.role] || SAY.keeper); if (w.hero && Math.random() < .6) text = heroChat(g, w.name, 'camp', {mates: [...this.walkers.values()].filter(q => q.hero).map(q => q.name)}) || text;      // (sim/chitchat.js, iq-m5-064)
-        // an exchange round the fire in the camp's mood (iq-m5-078, sim/mood.js): the night, the weather, the road, a wound
-        let ans = null; if (H && Math.random() < .4){ ans = heroExchange(g, w.name, 'camp', {road: true, mates: [...this.walkers.values()].filter(q => q.hero && !q.away && g.heroes[q.name]).map(q => q.name)}); if (ans && ans.by === w.name) text = ans.text; else ans = null; }
-        if (!text) return; if (H) text = speak({name: w.name, cls: H.cls, traits: H.traits || []}, text, null, ans && ans.mood, {names: Object.keys(g.heroes)}); this.bubbles.push({id: w.id, text, t: 0});
+    if ((this.chat -= dt) <= 0){ this.chat = (this.night ? 4 : 2) + Math.random()*3;
+      // who is awake and who asleep (sim/awake.js): a sleeper only murmurs now and then; a line put to someone needs
+      // someone awake to hear it, and nobody speaks to or of a sleeper as if awake (iq-m5-144, the user's point 10)
+      const up = q => !q.animal && !q.away && !q.inTent && !q.lying, awakeN = [...this.walkers.values()].filter(q => up(q) && q.name).map(q => q.name), asleepN = [...this.walkers.values()].filter(q => q.hero && (q.lying || q.inTent)).map(q => q.name);
+      const sl = [...this.walkers.values()].filter(q => q.hero && q.lying && !this.bubbles.some(b => b.id === q.id));
+      if (sl.length && Math.random() < .12){ const z = pick(sl), m = murmur(); this.bubbles.push({id: z.id, text: m, t: 0}); this.said(z.name, m, awakeN, asleepN); return; }
+      const all = [...this.walkers.values()].filter(w => up(w) && !this.bubbles.some(b => b.id === w.id));
+      const w = all.length ? pick(all) : null; if (w){ const H = w.hero && g.heroes[w.name], mates = [...this.walkers.values()].filter(q => q.hero && up(q) && g.heroes[q.name]).map(q => q.name);
+        let text = null, ans = null;
+        for (let k = 0; k < 4 && !text; k++){ let t = w.hero ? freshPick(SAY.hero) : pick(SAY[w.role] || SAY.keeper); if (w.hero && Math.random() < .6) t = heroChat(g, w.name, 'camp', {mates, night: this.night}) || t;      // (sim/chitchat.js, iq-m5-064)
+          // an exchange round the fire in the camp's mood (iq-m5-078, sim/mood.js): the night, the weather, the road, a wound
+          let a = null; if (H && mates.length > 1 && Math.random() < .4){ a = heroExchange(g, w.name, 'camp', {road: true, mates}); if (a && a.by === w.name) t = a.text; else a = null; }
+          if (!t) continue; if (H) t = speak({name: w.name, cls: H.cls, traits: H.traits || []}, t, null, a && a.mood, {names: Object.keys(g.heroes)});
+          if (!talkFault(t, w.name, awakeN, asleepN) && !(a && a.reply && talkFault(a.reply.text, a.reply.name, awakeN, asleepN))){ text = t; ans = a; } }
+        if (!text) return; this.bubbles.push({id: w.id, text, t: 0}); this.said(w.name, text, awakeN, asleepN);
         if (ans && ans.reply){ const m = [...this.walkers.values()].find(q => q.hero && q.name === ans.reply.name && !this.bubbles.some(b => b.id === q.id)), h2 = m && g.heroes[m.name];
-          if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + text.length*.035)});
-          for (const f of followOn(ans, text)){ const q3 = [...this.walkers.values()].find(q => q.hero && q.name === f.name && !this.bubbles.some(b => b.id === q.id)), h3 = q3 && g.heroes[q3.name];      // the rest of a full Company round the fire (iq-m5-147)
-            if (h3) this.bubbles.push({id: q3.id, text: speak({name: q3.name, cls: h3.cls, traits: h3.traits || []}, f.text, null, null, {names: Object.keys(g.heroes)}), t: -f.at}); } } } }
+          if (h2){ const rt = speak({name: m.name, cls: h2.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}); this.bubbles.push({id: m.id, text: rt, t: -(1.4 + text.length*.035)}); this.said(m.name, rt, awakeN, asleepN); }
+          // the rest of a full Company round the fire (iq-m5-147): only those awake were asked, and a line that faults (iq-m5-144) is left unsaid
+          for (const f of followOn(ans, text)){ const q3 = [...this.walkers.values()].find(q => q.hero && q.name === f.name && up(q) && !this.bubbles.some(b => b.id === q.id)), h3 = q3 && g.heroes[q3.name]; if (!h3) continue;
+            const ft = speak({name: q3.name, cls: h3.cls, traits: h3.traits || []}, f.text, null, null, {names: Object.keys(g.heroes)}); if (talkFault(ft, q3.name, awakeN, asleepN)) continue; this.bubbles.push({id: q3.id, text: ft, t: -f.at}); this.said(q3.name, ft, awakeN, asleepN); } } } }
   }
+  /* every line said, with who was awake and asleep at the time (read by the policing: tools/police/camp144.mjs) */
+  said(name, text, awake, asleep){ if (this.log) this.log.push({name, text, awake: awake.slice(), asleep: asleep.slice()}); }
+  /* to bed: walk to the bedroll (or the tent's door) and lie down in it; true while on the way or once lying */
+  toBed(w){ const S = this.S;
+    if (w.abed){ const tgt = S.tentB; if (Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(this.d, w.x, w.y, tgt[0], tgt[1]); if (p){ w.path = p; return true; } } w.inTent = true; return true; }
+    const i = this.bedFor(w), b = i == null ? null : this.beds[i];
+    if (!b){ const tgt = S.tentA; if (Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(this.d, w.x, w.y, tgt[0], tgt[1]); if (p){ w.path = p; return true; } } w.inTent = true; return true; }
+    const side = [b.cx - b.dy*.9, b.cy + b.dx*.9]; if (Math.hypot(side[0] - w.x, side[1] - w.y) > .55){ const p = findPath(this.d, w.x, w.y, side[0], side[1]); if (p && p.length){ w.path = p; return true; } }
+    w.lying = true; w.downed = true; w.bed = b; w.bedI = i; w.x = w.px = b.cx; w.y = w.py = b.cy; w.anim.work = null; w.anim.walk = 0; return true; }
+  /* a bed for a sleeper: theirs from before, else the nearest free one to the fire */
+  bedFor(w){ if (w.bedI != null && this.beds[w.bedI]) return w.bedI; const used = new Set([...this.walkers.values()].filter(q => q !== w && q.bedI != null).map(q => q.bedI));
+    for (let i = 0; i < this.beds.length; i++) if (!used.has(i)){ w.bedI = i; return i; } return null; }
+  getUp(w){ const b = w.bed; w.lying = false; w.downed = false; w.bed = null; w.bedI = null; if (b){ w.x = w.px = b.cx - b.dy*.9; w.y = w.py = b.cy + b.dx*.9; } w.wait = 1 + Math.random()*4; }
   /* where each goes next: the Company sits by the fire (the wounded lie by it), the smith works the anvil, the keeper goes
      between the wagon, the fire and the tents, the messenger sees to the horse */
   goal(w){ const S = this.S, r = Math.random();
@@ -91,8 +129,13 @@ export class CampMap {
     return null; }
   /* a free seat by the fire (the log or a stump), booked: its approach (iq-m5-068) */
   sit(w){ const s = this.seats.near(this.S.fire[0], this.S.fire[1], 4); return s && bookSeat(w, s, this.seats) ? s.ap.slice() : null; }
-  view(){ return {d: this.d, explored: this.explored, visible: this.visible, heroes: [...this.walkers.values()].filter(w => !w.away), foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags: [], buildings: this.buildings}; }
+  view(){ const sl = [...this.walkers.values()].filter(w => w.lying);
+    return {d: this.d, explored: this.explored, visible: this.visible, heroes: [...this.walkers.values()].filter(w => !w.away && !w.inTent), foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags: [], buildings: this.buildings,
+      overlay: sl.length ? (G, S, now) => { for (const w of sl) zees(G, S, w, now); } : null}; }
   pan(sx, sy){ const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2, d = this.d; this.cam[0] = Math.max(2, Math.min(d.W - 2, this.cam[0] - dX)); this.cam[1] = Math.max(2, Math.min(d.H - 2, this.cam[1] - dY)); }
 }
 
 export { SAY as CAMP_SAY };      // (read by the language engine's natural talk check, iq-m5-114)
+/* a sleeper's slow breath over their bedroll: a small z drifting up and fading, each on their own phase */
+function zees(g, S, w, now){ const ph = (now*.4 + (w.name || '').length*.37) % 1, a = Math.sin(ph*Math.PI)*.7; if (a < .05) return; const [x, y] = S(w.x, w.y), X = Math.round(x + 3 + ph*5), Y = Math.round(y - 12 - ph*10), s = ph < .5 ? 2 : 3;
+  g.fillStyle = `rgba(214,226,255,${a.toFixed(2)})`; g.fillRect(X, Y, s, 1); g.fillRect(X + s - 2, Y + 1, 1, 1); if (s > 2) g.fillRect(X, Y + 2, 1, 1); g.fillRect(X, Y + s, s, 1); }
