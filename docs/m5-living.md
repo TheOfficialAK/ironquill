@@ -2554,7 +2554,7 @@ dice, and the run fell into an old trap.
   charge and leap keeps (`sim/delve.js`, through the quest api's `walk`, `run.js walkTo`).
 - Sim change (results of other contracts may move where a close foe had no way round, or a pull would have gone through
   a wall); determinism the same; old saves load and play on.
-## iq-m5-142: the lair at the end of the way, and dungeon walls built (7 Nov, branch `work-dunC142`, from main at iq-m5-139)
+## iq-m5-152 (built as iq-m5-142): the lair at the end of the way, and dungeon walls built (7 Nov, branch `work-dunC142`, from main at iq-m5-139, merged with main at iq-m5-149)
 The user's points 4 and 11 of 7 Nov (`docs/points-7nov.md`, build C).
 
 ### Point 4: boss rooms in a logical place
@@ -2581,3 +2581,4 @@ Played (`live`, 32 contracts on main, 4 seeds of every grade; the same 32 contra
 **Frame time** (`tools/wallperf142.cjs`, the Ashgate at Grade VIII, a grand floor, on the iPhone shape, old and built turn about from the same frame; the machine under a load of 9 to 17 from other sessions, so medians swing by half): the world's draw 10 to 18 ms with the old walls and 7 to 16 ms built at the resting zoom and 1.6x once the blocks are painted (the same within the noise); the first frames over new walls paint up to 3 ms of blocks a frame. SLOW=4 not measured in time (the machine's load); to do on a quiet machine.
 **Shots**: `node tools/wallshots142.cjs <dir> [port] [names]` (before_ and after_ from the same frame, 13 places), `node tools/wallsheet142.cjs <out.png> [port]` (every look as an L of wall, old and new), `node tools/wallperf142.cjs [port] [sites]` (frame and draw times, old against built, turn about).
 **Checks**: `tools/police/lairplace142.mjs` (world: the end never a gateway, on a loop or with rooms deeper; live: the end never passed and walked back to; data: every site's walls a built look or rock, five-tone ramps, the fixtures spaced and off the floor's dressing), registered in `tools/police.mjs` and the rules ledger (`lair142`).
+**Also (the coordinator's report of a failing check on main):** the bodies check (`live:bodies take up space`) failed in Grade V rescue and escort quest dungeons and once at Oswin's Tomb: in a dungeon night camp the hero coming off watch walked to bed already asleep, and sleepers were not bodies (`run.js bodyList` left them out), so the walker passed through a sleeper for over 0.6 s. Sleepers are bodies now, lying still (`rankOf` fixed: never asked to step aside), and the one off watch walks back awake (main's iq-m5-144 made the same walk; kept as main has it). The check: 0 errors. The night camp check forces its visitor into the first night any contract makes (a contract may now finish before it camps).
