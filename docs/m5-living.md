@@ -2444,3 +2444,6 @@ then walked over the planks.
   waterfowl where water is thin of them, the scene's ferry drawn at the realm map's own ferry). The world layer's samples now
   include the `ferry` map; a crossing's landing or stub stands half on each (`bank` in the catalogue, the reason `crossing`).
   `quests64.mjs` knows the `ferry` beat; the rules ledger's `cross146` and CLAUDE.md's "Crossings and water" rule.
+- **Found, not mine** (the engine pass, quick): "the callings in a fight" fails on main at iq-m5-141 too: the grade 5 contract
+  with paladin, ranger, mage and berserker (seed 905) never finishes in 9,000 seconds, its party standing at the same cells
+  on main and on this branch (the same positions hash): from build B's Paladin, for its owner.
