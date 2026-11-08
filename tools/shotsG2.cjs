@@ -19,12 +19,13 @@ const STASH = `const g = q.guild, I = await import('/src/sim/items.js'), R = awa
   add('offhand', 'tome', 'rar', null, 'Ashen Grimoire').base = 'Grimoire';
   g.bonds = Object.assign(g.bonds || {}, {'Brann|Wren': .55, 'Brann|Odrin': .4});`;
 const FIGHT = `const g = q.guild, I = await import('/src/sim/items.js');
-  for (const n of Object.keys(g.heroes).slice(0, 4)){ const h = g.heroes[n]; if (!h.gear || !h.gear.weapon) continue; const put = (sl, st, v, sk) => { if (h.gear[sl]) h.gear[sl].affixes = (h.gear[sl].affixes || []).concat([{st, v, tier: 4, sk}]); };
+  const Rg = await import('/src/sim/rng.js'), rr = Rg.rng(31); for (const n of Object.keys(g.heroes).slice(0, 4)){ const h = g.heroes[n]; if (!h.gear || !h.gear.weapon) h.gear = Object.assign(I.starterKit(rr, h.cls, Math.max(h.lv || 1, 20)), h.gear || {}); const put = (sl, st, v, sk) => { if (h.gear[sl]) h.gear[sl].affixes = (h.gear[sl].affixes || []).concat([{st, v, tier: 4, sk}]); };
     put('weapon', 'bleed', .3); put('weapon', 'sear', .3); put('amulet', 'chill', .3); put('chest', 'shoulder', .12); put('chest', 'wind', .3); put('weapon', 'finisher', .3); }
   q.hud.cardOpen = null; q.hud.modal = null; const run = q.testRun({seed: 31, site: 'palewatch'}); q.setSpeed(0);
-  let k = 0; const want = new Set(['bleed', 'sear', 'chill']);
-  while (k++ < 4000 && !run.result){ q.step(1); const ks = new Set((q.view.fx || []).filter(f => f.k === 'afx').map(f => f.a)); const marks = run.foes.filter(f => f.alive && (f.bleedT > run.t || f.searT > run.t || f.chillT > run.t)).length; if (marks >= 2 && [...want].filter(w => ks.has(w)).length >= 2) break; }
-  q.zoom(2.6, 'run'); await wait(700);`;
+  const marked = () => { const L = run.heroes.find(h => h.alive && !h.downed) || run.heroes[0]; return run.foes.filter(f => f.alive && Math.hypot(f.x - L.x, f.y - L.y) < 3.5 && [f.bleedT, f.searT, f.chillT].filter(t => t > run.t + 1).length >= 2).length; };
+  let k = 0; while (k++ < 6000 && !run.result){ q.step(1); if (marked() >= 2) break; }
+  const settle = async () => { q.view.fx = []; q.view.nums = []; for (let j = 0; j < 10; j++){ q.step(1); await wait(45); } };      // (only the last moment's cues, as play shows them)
+  q.zoom(3, 'run'); await wait(1500); await settle(); await wait(300);`;
 const SHOTS = [
   ['card-ranges', `${HOME} ${STASH} const it = g.stash.find(z => z.name === 'Flail of the Drowned Moon'), n = Object.keys(g.heroes).find(k => g.heroes[k].cls === 'paladin'); q.hud.modal = null; q.hud.open({k: 'stash', page: 0}); await wait(200); q.hud.tip({item: it, who: n}); await wait(600);`],
   ['card-greater', `const g = q.guild, it = g.stash.find(z => z.rar === 'anc' && z.slot === 'weapon'); q.hud.tip({item: it}); await wait(600);`],
@@ -33,8 +34,8 @@ const SHOTS = [
   ['card-chest', `const g = q.guild, it = g.stash.find(z => z.slot === 'chest' && z.rar === 'epi'); q.hud.tip({item: it, who: 'Brann'}); await wait(600);`],
   ['card-grimoire', `const g = q.guild, it = g.stash.find(z => z.name === 'Ashen Grimoire'), n = Object.keys(g.heroes).find(k => g.heroes[k].cls === 'mage'); q.hud.tip({item: it, who: n}); await wait(600);`],
   ['fight-cues', FIGHT],
-  ['fight-cues2', `for (let k = 0; k < 30; k++) q.step(1); await wait(500);`],
-  ['fight-cues3', `const run = q.run; let k = 0; while (k++ < 3000 && run && !run.result){ q.step(1); if ((q.view.fx || []).some(f => f.k === 'afx' && (f.a === 'wind' || f.a === 'link' || f.a === 'fin'))) break; } await wait(300);`]
+  ['fight-cues2', `for (let k = 0; k < 60; k++) q.step(1); q.view.fx = []; q.view.nums = []; for (let j = 0; j < 12; j++){ q.step(1); await wait(45); } await wait(200);`],
+  ['fight-cues3', `const run = q.run; let k = 0; while (k++ < 3000 && run && !run.result){ q.step(1); if (run.events.some(e => e.type === 'afx' && (e.k === 'wind' || e.k === 'fin'))) break; } q.view.fx = (q.view.fx || []).filter(f => f.k === 'afx' && f.t < .2); for (let j = 0; j < 3; j++){ q.step(1); await wait(45); } await wait(100);`]
 ];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
