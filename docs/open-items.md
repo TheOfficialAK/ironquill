@@ -119,7 +119,7 @@ pilot; **7B, the story epics are added on top of Acts III to V's steps, so the s
 | Armour tiers reading clearly on the heroes. **check** what is still wanted after iq-m5-063 and 082. | 1 Nov | checkpoint queue (3 Nov) |
 | (Path skill icons, once on this list, were done in iq-m5-098; dropped.) | | |
 
-### 3c. Places as scenes, with portraits
+### 3c. Places as scenes, with portraits (built as iq-m5-192, branch `work-scenes192`: shops, the tavern's recruits, the boards, busts with expressions, conversations with portraits either side; still open: other places' interiors as scenes, rivals' busts on their page)
 | Item | Agreed | Source |
 |---|---|---|
 | Shops, the guild board and the tavern as designed scenes: the merchant behind the counter with wares on shelves and racks (tap an item for its tip), the board as a corkboard of notices with seals and grade stamps, recruits at tavern tables you can tap. | 25 Oct decision (NPC art) | design plan "NPCs and interface scenes"; `docs/m5-world-spec.md` (iq-m5-019) |

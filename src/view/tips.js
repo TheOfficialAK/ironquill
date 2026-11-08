@@ -45,6 +45,7 @@ import { CARE_TIPS } from '../sim/care.js';
 import { DISPLAY_TIPS } from '../sim/displaytips.js';
 import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
+import { SCENE_TIPS } from './scenetips.js';      // places as scenes, with portraits (iq-m5-192)
 import { WEAR_TIPS } from '../sim/wear.js';
 import { READ_TIPS } from '../sim/itemread.js';
 import { CAMP_TIPS } from '../sim/campnight.js';
@@ -730,6 +731,7 @@ export function tipOf(s){
   if (s.title && s.what) return s;
   return null;
 }
+addTips(SCENE_TIPS);
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)

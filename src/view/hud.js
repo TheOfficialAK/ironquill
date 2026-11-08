@@ -18,6 +18,11 @@ import { T as TILE } from '../sim/dungeon.js';
 import { CLASSES, heroSheetStats } from '../sim/run.js';
 import { heroLayers } from './world.js';
 import { itemIcon, drawPortrait } from './gearart.js';
+import { heroPortrait } from './portrait.js';      // busts (iq-m5-192)
+import { boardScene, shopScene, stallSpec, SCENE_H } from './placescene.js';
+import { folkSpec } from './portrait.js';
+import { keeperOf } from '../sim/keepers.js';
+import { exprOfMood } from './bustrig.js';
 import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse } from '../sim/items.js';
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
 import { figureStill } from './rig.js';      // (the hero page's figure as the world draws it, iq-m5-137)
@@ -49,7 +54,7 @@ import { drawRelic } from './relicart.js';
 import { WEATHER_NAME, pickWait, pickWhen, readyFor } from '../sim/trip.js';
 import { questsSheet, questCard } from './questsheet.js';
 import { questTitle, questAsk, chooseFork } from '../sim/questlog.js';
-import { questsMode, lifeNow } from '../sim/life.js';
+import { questsMode, lifeNow, companyHere } from '../sim/life.js';
 import { talkCard } from './talkcard.js';
 import { SCENE_MEANS } from '../sim/scene.js';
 import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
@@ -836,9 +841,11 @@ export class Hud {
     const out = new Set(awayNames(G)), lv = hh.lv || 1, hurt = injured(G, hh), q = squadOf(G, n), inCo = fixCompany(G).members.includes(n);
     panel(g, x, y, w, h, fullName(n, hh).toUpperCase()); closeBtn(); const B = [];      // the founders' full names (iq-m5-137)
     // class, level and the bar to the next
-    B.push({h: 18, draw: by => { const cl = hh.cls[0].toUpperCase() + hh.cls.slice(1); this.tipT(g, cl, x + 10, by, CREAM, 'left', 'class:' + hh.cls); this.tipT(g, `LV ${lv}`, x + 16 + textWidth(cl), by, GOLD, 'left', 'level');      // the calling's word opens its tip (iq-m5-066)
-      if (lv < 100) this.tipT(g, `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% TO LV ${lv + 1}`, x + w - 26, by, DIM, 'right', 'xp');
-      g.fillStyle = '#121018'; g.fillRect(x + 10, by + 11, w - 20, 4); g.fillStyle = '#8fd46a'; g.fillRect(x + 11, by + 12, Math.round((w - 22)*(lv >= 100 ? 1 : Math.min(1, (hh.xp || 0)/xpNeed(lv)))), 2); }});
+    // their portrait (iq-m5-192): the bust, blinking and breathing, its face by their mood; then the calling and level
+    B.push({h: 40, draw: by => { const bx = x + 50, cl = hh.cls[0].toUpperCase() + hh.cls.slice(1); heroPortrait(g, Object.assign({name: n}, hh), heroLayers(Object.assign({name: n}, hh)), x + 10, by, 1, {expr: hurt ? 'worried' : exprOfMood(hh.mood)}); this.tipHit(x + 8, by - 2, 36, 40, 'portraits');
+      this.tipT(g, cl, bx, by + 4, CREAM, 'left', 'class:' + hh.cls); this.tipT(g, `LV ${lv}`, bx + 6 + textWidth(cl), by + 4, GOLD, 'left', 'level');      // the calling's word opens its tip (iq-m5-066)
+      if (lv < 100) this.tipT(g, `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% TO LV ${lv + 1}`, x + w - 26, by + 4, DIM, 'right', 'xp');
+      g.fillStyle = '#121018'; g.fillRect(bx, by + 15, x + w - 10 - bx, 4); g.fillStyle = '#8fd46a'; g.fillRect(bx + 1, by + 16, Math.round((x + w - 12 - bx)*(lv >= 100 ? 1 : Math.min(1, (hh.xp || 0)/xpNeed(lv)))), 2); }});
     // the hero's path (iq-m5-066, part B): the subclass taken, or the choice once at level 10
     { const sb = heroSub(hh), two = SUBS_OF[hh.cls] || [];
       if (sb) B.push({h: 14, draw: by => { const t = `PATH: ${SUBS[sb][0].toUpperCase()}`; this.tipT(g, t, x + 10, by, '#e8c0ff', 'left', 'sub:' + sb); }});
@@ -1640,17 +1647,20 @@ export class Hud {
     if (tab === 'beasts'){ this.bestiary(g, x, y, w, h, ly, para); return; }
     if (tab === 'houses'){ this.housesTab(g, x, y, w, h, ly); return; }
     const B = [], hd = (t, col) => B.push({h: 11, draw: by => this.tipT(g, t, x + 10, by, col || FAINT, 'left', {'THE STEWARD': 'steward', URGENT: 'urgent', RUMOURS: 'rumours', NEWS: 'feed'}[t])});
-    hd('THE STEWARD');
-    const [line] = this.partyLine(); B.push(this.tb(g, line, x + 10, w - 20, CREAM, 2));
-    B.push(this.tb(g, `${this.nextStopText().text} The Charter's temperament is ${G.charter.temperament}.`, x + 10, w - 20, DIM, 8));      // named with why (31 Oct)
-    hd('URGENT', '#ff8a6a');
-    if (Tn.urgent){ const s2 = siteById(Tn.urgent.site), left = Math.max(0, (Tn.urgent.until - G.clock) / DAY), a = wrap(`${s2.name}  ·  Grade ${roman(s2.grade)}`, w - 30), b = wrap(`${Tn.urgent.why} Cleared within ${left.toFixed(1)} days: half again the gold and renown.`, w - 30);
+    // the board as a scene (iq-m5-192): the Steward's note under the guild's seal, an urgent notice under a red one with
+    // its grade stamped, travellers' rumours pinned up; tap one to read it below
+    const rum = SITES.filter(s2 => R.sites[s2.id] && R.sites[s2.id].state === 'rumour'), notes = [{id: 'steward', seal: 'gold', tip: 'steward'}];
+    if (Tn.urgent){ const s2 = siteById(Tn.urgent.site); if (s2) notes.unshift({id: 'urgent', grade: s2.grade, seal: 'red', tip: 'urgent'}); }
+    for (const s2 of rum) notes.push({id: 'rum:' + s2.id, grade: s2.grade, mark: '?', tip: 'rumours'});
+    const nsel = notes.some(q => q.id === m.sel) ? m.sel : notes[0].id;
+    B.push({h: SCENE_H.board + 6, draw: by => boardScene(this, g, x + 8, by, w - 16, {notes, sel: nsel, page: m.bay || 0, onPick: q => { m.sel = q.id; }, onPage: pg => { m.bay = pg; }})});
+    if (nsel === 'steward'){ hd('THE STEWARD'); const [line] = this.partyLine(); B.push(this.tb(g, line, x + 10, w - 20, CREAM, 2));
+      B.push(this.tb(g, `${this.nextStopText().text} The Charter's temperament is ${G.charter.temperament}.`, x + 10, w - 20, DIM, 8)); }      // named with why (31 Oct)
+    else if (nsel === 'urgent' && Tn.urgent){ hd('URGENT', '#ff8a6a'); const s2 = siteById(Tn.urgent.site), left = Math.max(0, (Tn.urgent.until - G.clock) / DAY), a = wrap(`${s2.name}  ·  Grade ${roman(s2.grade)}`, w - 30), b = wrap(`${Tn.urgent.why} Cleared within ${left.toFixed(1)} days: half again the gold and renown.`, w - 30);
       B.push({h: (a.length + b.length)*10 + 8, draw: by => { g.fillStyle = '#7a1e1a'; g.fillRect(x + 10, by, 3, (a.length + b.length)*10); a.forEach((l, i) => T(g, l, x + 18, by + i*10, CREAM)); b.forEach((l, i) => T(g, l, x + 18, by + (a.length + i)*10, DIM)); }}); }
-    else B.push(this.tb(g, 'Nothing urgent pinned up today. Notices go up every few days.', x + 10, w - 20, FAINT, 8));
-    hd('RUMOURS');
-    const rum = SITES.filter(s2 => R.sites[s2.id] && R.sites[s2.id].state === 'rumour');
-    const lines = rum.length ? rum.map(s2 => `Travellers talk of a Grade ${roman(s2.grade)} site out past ${s2.terrain === 'marsh' ? 'the fen' : s2.terrain === 'wood' ? 'the woods' : s2.terrain === 'hills' ? 'the hills' : s2.terrain === 'ash' ? 'the ash fields' : s2.terrain === 'peaks' ? 'the peaks' : 'the farms'}. The guild needs rank ${GRADES[s2.grade].rank} to be offered it.`) : ['Nothing new on the roads.'];
-    for (const l of lines) B.push(this.tb(g, l, x + 10, w - 20, DIM, 3));
+    else { const s2 = rum.find(q => 'rum:' + q.id === nsel); hd('RUMOURS');
+      if (s2) B.push(this.tb(g, `Travellers talk of a Grade ${roman(s2.grade)} site out past ${s2.terrain === 'marsh' ? 'the fen' : s2.terrain === 'wood' ? 'the woods' : s2.terrain === 'hills' ? 'the hills' : s2.terrain === 'ash' ? 'the ash fields' : s2.terrain === 'peaks' ? 'the peaks' : 'the farms'}. The guild needs rank ${GRADES[s2.grade].rank} to be offered it.`, x + 10, w - 20, DIM, 3)); }
+    if (!Tn.urgent) B.push(this.tb(g, 'Nothing urgent pinned up today. Notices go up every few days.', x + 10, w - 20, FAINT, 4));
     B.push({h: 4, draw: () => {}}); hd('NEWS');
     for (const f of R.feed.slice(-12).reverse()) B.push(this.tb(g, `${onDay(f.day, G)}: ${f.text}`, x + 10, w - 20, f.bad ? '#ff9a8a' : f.good ? GREEN : FAINT, 1));
     this.pagedBlocks(g, 'board', B, x, ly, w, y + h - 8);
@@ -1728,11 +1738,16 @@ export class Hud {
       mk.forEach((k, i) => { const bx = x + 10 + i*(bw + 4); this.tipT(g, MATERIALS[k].split(' ')[1].replace(/^./, c => c.toUpperCase()), bx, ly, FAINT, 'left', 'mat:' + k); T(g, `${G.materials[k] || 0} held`, bx, ly + 10, DIM);
         this.button(g, bx, ly + 21, bw, `1 · ${matPrice(G, k)}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = buyMat(G, k, 1); save(); this.note = {text: r === 'ok' ? `One ${MATERIALS[k].toLowerCase()} bought.` : 'Not enough gold.', t: 0}; }; }); ly += 44; }
     ly = para(`The Steward buys draughts and clear upgrades here before each contract when the Purse is set to Arm, and materials when a room is short of them. New stock every two days.`, x + 10, ly, w - 20, FAINT) + 6;
-    const blocks = Tn.stock.map(it => { const b = bestFor(G, it), up = b && b.up > 0 ? `+${Math.round(b.up)} ${b.name}` : 'no upgrade', nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up}`, w - 130);
+    // the shop as a scene (iq-m5-192): the merchant behind the counter, the stock on the shelves; a tap brings a piece's row below
+    const msel = Tn.stock.some(q => q.uid === this.modal.sel) ? this.modal.sel : (Tn.stock[0] || {}).uid, kp = keeperOf('greywater', 'market'), mm = this.modal;
+    const scene = Tn.stock.length ? [{h: SCENE_H.shop + 6, draw: by => shopScene(this, g, x + 8, by, w - 16, {seed: 'greywater:market', items: Tn.stock, shows: [], sel: msel, page: mm.bay || 0,
+      keeperSpec: kp ? folkSpec(kp) : stallSpec('greywater:market'), keeperId: kp ? kp.id : 'greywater:market', onPick: it => { mm.sel = it.uid; this.tip({item: it}); }, onPage: pg => { mm.bay = pg; },
+      onKeeper: () => { if (kp && this.openTalk && companyHere(G) === 'greywater') this.openTalk(kp.id); else this.note = {text: 'The merchant nods and goes back to the ledger.', t: 0}; }})}] : [];
+    const blocks = scene.concat(Tn.stock.filter(q => q.uid === msel).map(it => { const b = bestFor(G, it), up = b && b.up > 0 ? `+${Math.round(b.up)} ${b.name}` : 'no upgrade', nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up}`, w - 130);
       return {h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => {
         blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1); this.tipHit(x + 8, by - 2, w - 100, Math.max(22, (nl.length + dl.length)*10 + 2), {item: it});
         nl.forEach((l, i) => T(g, l, x + 34, by + i*10, RCOL[it.rar])); dl.forEach((l, i) => T(g, l, x + 34, by + (nl.length + i)*10, b && b.up > 0 ? GREEN : FAINT));
-        this.button(g, x + w - 84, by, 74, `${it.price.toLocaleString('en')}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = buyItem(G, it.uid, q => addToStash(G, q)); save(); this.note = {text: r === 'ok' ? `${The(it.name)} goes to the stash.` : r === 'cost' ? 'Not enough gold.' : 'Already sold.', t: 0}; }; }}; });
+        this.button(g, x + w - 84, by, 74, `${it.price.toLocaleString('en')}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = buyItem(G, it.uid, q => addToStash(G, q)); save(); this.note = {text: r === 'ok' ? `${The(it.name)} goes to the stash.` : r === 'cost' ? 'Not enough gold.' : 'Already sold.', t: 0}; }; }}; }));
     if (blocks.length) this.pagedBlocks(g, 'stock', blocks, x, ly, w, y + h - 8);
     if (!Tn.stock.length) para('The shelves are bare until the next delivery.', x + 10, ly, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});

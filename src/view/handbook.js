@@ -205,7 +205,7 @@ export const HANDBOOK = [
     'The Company lives its stay on its own: each thing it does gently moves its heroes, the gold, quests, the town\'s regard and now and then turns up a curio.',
     'Visits and good deeds raise a town\'s standing: prices fall at each step, and Heroes of the town brings its own best reward. Brawls, lost bouts and smuggling lower it, and it slips when left alone.',
     'Every town and city has a training yard, a village a small one. A Company hero with nothing else wanted drills there and grows a little: knights, paladins and clerics in health and armour, berserkers in power and health, rangers in aim, mages in power. It is slow, and stops after 24 sessions.',
-    'Tap a town on the realm map; the town\'s card (standing bar, SERVICES); THE COMPANY HERE.'),
+    'Tap a town on the realm map; the town\'s card (standing bar, SERVICES); THE COMPANY HERE. A shop, tavern or board is drawn as the place: tap a ware, a recruit or a notice.'),
   P('keepers', 'Peeking in and the people in charge',
     'Every place heroes can visit has someone who runs it: the barkeep, the innkeeper, the trader, the smith, the priest, or the keeper of a tale room or a barn. Inns, taverns, temples and guild halls are big rooms where the town gathers, and you can look inside them.',
     'Pan over a building heroes can visit: its roof and front walls come down so you see who is in and what they do (homes stay shut). Tap the person in charge: whoever runs an inn, a shop or a temple opens their card (NEWS, WORK, their service); the keeper of a tale room or a barn talks and passes on a rumour.',
