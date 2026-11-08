@@ -459,7 +459,7 @@ act('threads', 'following a thread in the rolls', 'rollsroom', [2, 3], 'day', {l
 act('beggarking', 'at the Beggar King\'s court', 'ragcourt', [2, 3], 'night', {lore: .8, faith: .4, fame: .2}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.hr >= 19 && c.pu.beggarOk, trait: {pious: .4, curious: .5, greedy: -.6}, say: ['Alms for the king.', 'What have your children seen?', 'Mind your purse.', 'He is blind, not deaf.', 'Sit, sit.']});
 // Saltmere: a day's sail to Gull Rock (a scene of its own, sim/placescenes.js); the night shore
-act('gullrock', 'on a day\'s sail to Gull Rock', 'smackhouse', [8, 10], 'day', {fun: 1.6, lore: .7, coin: .7, fame: .3}, [[1, {ps: 1}, '{ps}']],
+act('gullrock', 'on a day\'s sail to Gull Rock', 'smackhouse', [6, 8], 'day', {fun: 1.3, lore: .6, coin: .6, fame: .3}, [[1, {ps: 1}, '{ps}']],
   {ps: true, group: 'all', away: true, cond: c => !c.hurt && !c.sceneOn && c.hr >= 6 && c.hr < 11 && !c.storm && c.pu.gullOk, say: ['Cast off!', 'Seals on the rocks!', 'Mind the swell.', 'There is the wreck.', 'Who brought the bread?']});
 act('freetrade', 'on the night shore', 'customhouse', [3, 4], 'night', {coin: .8, fame: .5}, [[1, {pu: 1}, '{pu}']],
   {cond: c => (c.hr >= 21 || c.hr < 2) && c.pu.tradeOk, trait: {greedy: .5, vigilant: .5}, say: ['Douse that light.', 'A boat. Listen.', 'Not a sound.', 'Who goes there?', 'Down the steps, quick.']});

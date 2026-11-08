@@ -103,7 +103,7 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
     forWhat: 'A bout or a contest for the town\'s pride: won, the rival town thinks better of the guild. The cooling never takes a town down a step of its standing.',
     how: 'Win a run of good deeds in one of those towns, then stay in its rival within three weeks: a hero answers the champion there on their own.'}; }
 // a day's sail to Gull Rock (iq-m5-193, sim/gullrock.js): a scene of its own, watched from Saltmere or the map
-{ const GH = 'Make Saltmere the Company\'s next stop (tap it on the MAP). Once a stay, on a morning with no storm, the fit heroes take a smack out to Gull Rock on their own; while they are out, IN SALTMERE: A DAY\'S SAIL TO GULL ROCK  ·  WATCH shows the day as it happens, and the Company waits for them before it sets out.';
+{ const GH = 'Make Saltmere the Company\'s next stop (tap it on the MAP). Once a stay, on a morning with no storm, the fit heroes take a smack out to Gull Rock on their own; WATCH shows the day as it happens; the Company waits for them before setting out.';
   if (T['sig:sm-island-run']) T['sig:sm-island-run'].how = `${GH} Each sail searches the wreck; now and then something in the sea cave is fought for the Bestiary, or the hermit has a lead on a relic. A rough crossing costs a little mood, and a hero may come back soaked for an hour or two.`;
   if (T['svc:smackhouse']){ T['svc:smackhouse'].how = `${GH}`; T['bld:smackhouse'] = T['svc:smackhouse']; }
   if (T['curio:pz_gullrock']) T['curio:pz_gullrock'].how = 'Picked up on the first day\'s sail to Gull Rock from Saltmere; after it, a sail now and then turns up another curio of the coast.'; }

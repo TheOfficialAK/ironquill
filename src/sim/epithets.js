@@ -18,6 +18,7 @@ export const EPI_TUNE = {need: 9, step: 2, renown: 1, luck: 1.15, mood: .03};
 /* the forms by what was done most there: 'the X' (Brann the Eel-Catcher), 'of the X' (Wren of the Long Hunt), or a byname
    that follows the name as it is (Odrin Long-Legs) */
 const BY_ACT = {
+  gullrock: ['Seal-Friend', 'of Gull Rock'],      // (a day's sail to Gull Rock, iq-m5-193)
   eelrun: ['the Eel-Catcher', 'Lantern of the Weirs'], weirs: ['the Weir-Hand', 'Eel-Bitten'], stiltraces: ['Long-Legs', 'the Stilt-Walker'], boat: ['the Boatman', 'Oar-Hand'], fishing: ['the Angler', 'Net-Hand'],
   nightmarket: ['the Night Haggler', 'Ice-Hands'], docks: ['Dock-Hand', 'the Quay-Walker'], launch: ['Ship-Friend', 'the Shipwright\'s Friend'], smugglers: ['the Moonless', 'of the Night Shore'], tattoo: ['Quill-Arm'],
   talltales: ['the Teller', 'Silver-Tongue'], yarns: ['the Yarn-Spinner'], quay: ['Barge-Hand', 'of the Quay'], regatta: ['the Oar', 'of the Regatta'],
