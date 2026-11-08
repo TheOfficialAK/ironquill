@@ -46,7 +46,7 @@ export function ownOf(P){ if (!P) return []; return [...new Set([...(OWN[P.id] |
 export const PLACE_TUNE = {on: true, home: 1.6, block: 3,
   // the weight by place, measured (tools/lifetest.mjs) so each lands in the 20 to 30% band: a capital has a dozen things
   // of its own and needs little help; a village one or two, and its stay is short and mostly asleep
-  homeOf: {highmoor: .85, coldwater: 1, hrimgard: 1.05, cinderhold: .7, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.0, gullhaven: 1.8, varrowmill: 2.3, ashcombe: 2.1, morrandt: 1.1},
+  homeOf: {saltmere: .9, highmoor: .85, coldwater: 1, hrimgard: 1.05, cinderhold: .7, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.0, gullhaven: 1.8, varrowmill: 2.3, ashcombe: 2.1, morrandt: 1.1},
   blockOf: {village: 2, highmoor: 8, coldwater: 4, hrimgard: 4, cinderhold: 4}};
 
 /* ------------------------------------------------------------------ the signatures and their buildings */

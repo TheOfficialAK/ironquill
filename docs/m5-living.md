@@ -3604,3 +3604,61 @@ These rows were measured with the cap at a fifth. A party at the expected kit wi
 **The engine pass** (`--since origin/main --engines=logic,continuity,ui,language`, quick), first run before the merge with iq-m5-168: three errors, each looked into. Bodies take up space (the Long Hunt's dog): fixed, the check now 0 errors. Camping inside a long dungeon (Hollowmere Deep with six, seed 8879, the watch 2.1 cells from the doorway): main at iq-m5-167 fails the same check on the same camp (2.7 and 2.2 cells), not this build's. Everyone in a Company of five or six speaks (the cleric newcomer had no conversation of her own in the check's one 900-second contract): main passes on its contract; over six seeds the newcomer had 4, 1, 5, 6, 2, 4 conversations on main and 0, 5, 2, 2, 5, 1 here: the same mechanism, a sample of one contract that this build's different fights happened to leave empty.
 
 Before the merge with iq-m5-171, "the party walks like people" read 0.40 path crossings a minute against its limit of 0.4 (main at iq-m5-168 0.31): a rate at its edge that moves with how many contracts end early. After the merge with iq-m5-171 (its walk formation changed) the engine pass ran again: language, ui and logic failed on one check only, "life in the Quarter: a played day" (up to 95% of the Quarter's people on the move at once), which passes run alone on this build and on main at iq-m5-171 alike (0 errors each): it failed only in the long pass's order on a loaded machine; continuity passed; walking, nobody left behind, bodies, the camp nights and the Company's talk all passed.
+
+## iq-m5-193: the rest of the place ideas (8 Nov, branch `work-places193`, from main at iq-m5-178)
+The 32 place ideas left from rounds 4 and 5 ("all the other ideas after the first batch, plus many more special buildings
+and things heroes can do in town"; specs `docs/m5-places-ideas.json`, `docs/m5-places-spec.md`), built as the second
+batch was: each a signature with a building of its own (`sim/places.js` SIGS, BUILDINGS; the burners' word and the caravan's
+tales and the war camp's drill share a building with their neighbour), an activity of the life engine (`sim/life.js`, out
+`{pu: 1}`) worked out in `sim/pursuits.js` (the dispatcher, `IDEAS`, `PURSUITS`), and a set piece in its town.
+
+**The great places** (`sim/pursuits1.js`, hooks the other engines read in `sim/puhooks.js`, state `g.realm.pu`):
+threads in Highmoor's rolls (a thread over about three visits ends in a hidden way in, `addHiddenWay`, or a lead the next
+contract there reads as a survey; can run cold); the Beggar King (alms buy three weeks' watching: a rival's scouts seen a
+day sooner, `vault.js scout`; the raid's odds never change); the Free Traders or the customs men by the Charter's temperament
+(`R.pu.shore`; gold and a ship's writ, or regard and the Cult's threat a little lower; caught: a fine); the cutters' marks
+(Apprentice, Journeyman, Master over visits; one recut a visit of a gem the Company carries, a grade finer, cheaper than
+the forge's fuse, it can crack); Furnace Night (feast `furnace`, the Ember charm); ice-fishing outside the summer months
+(the larder); holmgang (the hold's respect, now and then a recruit); the knot-cords (among Reedmarsh's friends: the next
+Gloamfen contract's first traps known); low water at the bell tower (feast `lowwater`: the clapper, the bell's legend, a
+rare relic lead); Greywater's militia (front fighters drill it; steady, it beats off a Cult raid on Greywater while the
+Company is away, `changes.js cultRaids`; it slackens if left; never the hall's raids). **The villages:** the mill wheel in
+flood (bread and supplies 10% cheaper in Greywater and Highmoor for five days, `services.js priceK`), the hedge-laying match
+(feast `hedgelay`), drovers' night (feast `drovers`: a northern dungeon charted, a guard stretch by the dice), a thatching
+bee, the herb-wife's round (a fen tonic, used once in a dungeon's fog, `run.js`), what the burners see (a Cult camp broken
+up), the ash-road cairns (ten days of quicker, safer ash roads, `roads.js roadK`, `events.js weightOf`), the pass log (six
+days of safer Frostspine roads), the last hearth (a pilgrim's blessing, a rival's goodwill, a recruit), the moon tide
+(feast `moontide`: salvage, a message in a bottle and its legend), egging on the cliffs (Seedtide to Highsun).
+
+**A day's sail to Gull Rock** (`sim/gullrock.js`, the map `sim/gullmap.js`, played as the places' scenes are,
+`sim/placescenes.js`): the smack sails from Saltmere's quay to the island (seals, a wreck, a hermit's cell, a sea cave with
+water lurkers); never in a storm; at most once a stay, four or five hours; finds from the wreck, the shell, a rare relic
+lead, renown only for clearing the cave and once a festival month. Models `gullsmack`, `seal`, `wreck`, `hermitcell`,
+`seacave` in `view/propart.js`.
+
+**On the road** (`sim/wayfare.js`, `sim/fitting.js`, state `g.realm.wayfare`): the mummers play the guild's deeds once a
+fair; the beast show (bought free into the menagerie when it is built, or a chase); signing on with a caravan (a guard's
+pay, its market a tenth cheaper while it stays; travel untouched); tales by its fire (a far dungeon charted); a house's
+sortie from its war camp (a lair nearby cleared, the house's regard) and its dawn drill; a new village's first year (hands
+lent grow its next service, the founding stone); local crafts in five places (`localfit`: one fitting a piece against one
+dungeon weather, 40% of that weather's bite on its wearer, `run.js wxFit`; a line on the item card, a trim on the hero);
+towns that compete (a great deed in one cools its rival a little; its champion may come to the next stay, `challenge`).
+
+**The houses' seats** (`sim/houseseats.js`): Varrow Mill, Ashcombe and Morrandt, three villages added at the end of
+`PLACES` round each house's manor and its great hall (`seathall`, in the house's colours), on spurs added at the end of the
+roads (older journeys' hours unchanged): court with the house, a patron contract asked in person (paid by the patron rules
+as they were), each house's feast (`loafmass`, `roadfeast`, `holdnight`), Morrandt's hunt; the perk shown on the hall's sheet.
+
+**The view:** 27 buildings drawn, placed and furnished (`view/buildart.js`, `view/citymap.js`, `world/catalogue.js`,
+`view/perform.js`, `sim/keepertalk.js`), 11 new props (`cutwheel`, `icehole`, `hazelring`, `slagrun`, `cairn`,
+`cagewagon`, `stagewagon`, `smack`, `cattlepen`, `sluicegate`, `reedstack`); 30 set pieces (`sim/happen.js`, staged by
+`view/townstage3.js`); 29 prizes on the cabinet's prizes shelf; tips with a HOW and the handbook page "Still more in every
+place" (`places3`). Shots in `docs/shots/places193/`; tools `tools/shots193bld.cjs`, `tools/pieceshots193.cjs`.
+
+**Conservative calls:** riding with a caravan leaves travel untouched (pay and a discount only); the pass log's warned
+slide saves no hours (dangers rarer only); the knot-cords mark traps, not flooded rooms; the militia's bell when raiders
+pass towards the hall is not built (the Beggar King gives the early word); recuts only for gems the Company carries; the
+seats are villages with a `seat` field, no new kind; no price nudge between competing towns; Saltmere's sharkskin grip is
+against the wet (Highmoor's silk takes drafts); the summary model does not read tonics or fittings (small).
+
+**Checks:** see the release report (police, lifetest, continuity, determinism, savecompat, the long road).
