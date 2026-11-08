@@ -2961,6 +2961,24 @@ The engine pass run on `work-gearG1` (iq-m5-151) reported five errors; each was 
   changes every fight; the checks themselves are seeded. Sim change in scenes only (the ferry and toll fights); talk
   text only otherwise; determinism the same; old saves load and play on.
 
+## iq-m5-165 (built as iq-m5-161): furniture in use, drawn in front and used naturally (7 Nov, branch `work-furnK161`, from main at iq-m5-159, merged with main at iq-m5-162)
+The user's notes of 7 Nov on the furniture contact sheet (iq-m5-155): "for those assets you shown with people interacting, kindly ensure that the object itself doesn't appear ON TOP of the person. visually. like the trough wash"; the answers on inns and taverns (busy from dusk), the training things (heroes and the town watch, never ordinary townsfolk) and homes (no change); then "the furniture doesn't have to ALL be used and ALWAYS be used. just naturally so. comes and goes".
+
+**Why the piece was drawn over its user.** A 3D piece is drawn in the depth order of the front-most cell of its footprint under each tile-column of the screen (`view/propart.js` strips); a piece of up to two cells (a trough, a hitch rail, a net rack, a two-cell counter) is one image at its front-most cell. A user standing on the near side of the far cell of such a piece stands on a cell whose middle is exactly that key, so who was drawn first hung on hundredths, and two things took the user behind: their depth came from where they were drawn, eased .3 of a tile towards the piece (the lean, iq-m5-155: on a near side that is .3 back, behind the piece), and the depth followed with a little slack (`view/steady.js depthOf`, .06, which ends behind for someone who walked up from behind). The contact sheet had the same rule (the lean in its depth). On longer pieces cut into strips the strip beside the user's column can carry the same key (the strips do not fall on the tile grid), so the hands reaching in were drawn under it.
+
+**The fix** (`view/steady.js useKey`, read by `view/world.js`): a person's depth is the cell they stand on, never their lean (the lean is drawn only); a user at a piece who stands on its near side (it lies up the screen from them) is a hair in front of everything of it over them (`USE_DEPTH.near`), one behind it a hair behind their own cell, so only what truly stands in front of them covers them, and anything a cell nearer still does. Users go to a piece's near sides first and to its far sides only when neither near side is free (`world/uses.js useSpots`, `view/perform.js spotsAt`; a piece with a working front facing away keeps it: a barkeep behind the bar is seen behind it). The contact sheet (`tools/furnstrip155.html`) orders each piece and user the same way. View only.
+
+Counted over every placed piece people use in Greywater, Highmoor, Saltmere, Cinderhold and Millbrook, the Guild Quarter at rank A and a forward camp (`tools/police/furn155.mjs drawnOver`, the depth worked out as the renderer does with the slack either way and every way a piece's columns can fall): before, 167 of 27,262 places a user could stand would have the piece drawn over them (and many more far-side places, where the piece rightly hides them but the user is not seen at work); now 0 of 18,002 (the far sides used only where no near side is free).
+
+**Used naturally, coming and going.** Nothing is forced into use. The policing reads a natural rhythm instead of "every kind used in a day" (`NATURAL`): at least three in five kinds present used some time in a played day (101 to 103 of 111 used, the rest idle that day and listed), a workplace's own tools used while it is open, at most half of the pieces in sight in use at once (5 to 6% at the busiest look), nobody across the room or off their spot. The shieldrack failure of iq-m5-159 is gone on that basis (some days nobody takes a shield down). Its forced pass (the camera at each piece nobody came to, its nearest people sent to it) is gone too.
+
+**Inns and taverns busy from dusk** (`view/citymap.js PUB_EVE`, `patronHours`): each patron comes in at an hour of their own between half past four and eight (most early: half in by about six) and goes home at an hour of their own from half past ten until closing (never past the house's hours); a room has up to 20 patrons (30 in a room of a hundred cells or more; it was 12); of an evening four in five take a seat when they choose again; a regular whose hour passed while the room was out of view is already in their place, not queueing at the door. The Grey Heron in Greywater (a headless day, the camera on it): in the room at 17:30 / 18:30 / 19:30 / 20:30 / 22:00 / 00:00 / 01:00, 23 / 33 / 40 / 40 / 47 / 28 / 20 people (before: 19 / 18 / 31 / 24 / 27 / 18 / 19, 12 patrons at most); at half past seven in five towns 23 to 30 of their patrons in, 32 to 41 in the room.
+
+**The watch at drill** (`view/perform.js drillGoal`, `DRILL_USE`): a watchman, a gate guard, the watch captain or a knight of the keep on their rounds by day now and then (a sixth of the times a round's pause ends) goes to the nearest dummy, tilt rail or heralds' board within 90 cells whose building is open, drills there (or reads the champions' names) for 16 to 40 seconds and takes up the round again. Ordinary townsfolk never go to them (they are not errands); the check fails anyone else seen there. In a headless day Saltmere's and Cinderhold's watch drilled 61 to 91 looks (none before), Highmoor's too; Greywater has no watch.
+
+**People at a piece never pushed off it** (`view/crowd.js`): the Guild Quarter's people at their furniture and the camp's are held still like the towns' (`fixedOf`); a walker bound for a piece or a seat is never stopped short of it when someone stands near its spot, nor stepped off its last step by the pinned stage (`toPiece`): it slips through instead. In a played day, 467 to 520 of about 68,000 looks found a user off their spot (under 1%, the check's bar 2%); the crowd's overlaps stay fixed (bodies take up space: 0 past .6 s).
+
+**Checks**: `tools/police/furn155.mjs` (data: the renderer and the contact sheet order users by `useKey`; world "a free side, never drawn over its user"; live "used naturally, coming and going": the rhythm, the workplace tools, an inn at half past seven, the watch at drill and nobody else, nobody off their spot). Shots `node tools/shots161.cjs <dir> [port] [names]` (the trough, a counter, a coop, a well and the kegs in use, an inn at half past seven, a watchman at a dummy; the world canvas cropped round the user at 4x as `crop161_*`). Standing rule "Furniture in use (7 Nov" amended ("used naturally, coming and going, never forced"; "never drawn over the person using it") with its ledger entry `furn-use`.
 
 ## iq-m5-162: one way out (the UI redesign, build 1 of 4) (8 Nov, branch `work-uiA162`, from main at iq-m5-159)
 The user, 7 Nov, on the navigation proposal (https://claude.ai/artifact/CaTkRLK8239XwFqMxSGtL7): "ok, all as proposed"
@@ -3005,7 +3023,7 @@ balance untouched (determinism the same; old saves load as they are).
 - **Words**: the Handbook's first page says how a sheet is left. No tip named the X.
 - Shots: `node tools/shots162.cjs <dir> [port] [prefix]` (the hero page in a dungeon, the stash, the Treasury from the
   Guild screen, a room from the hall map, the quest log, a town's services by courier), run on main and here.
-## iq-m5-163: Godhand grows, G1: the roster and the lodgings in the game's rules (8 Nov, branch `work-guildG163`, from main at iq-m5-159)
+## iq-m5-166 (built as iq-m5-163): Godhand grows, G1: the roster and the lodgings in the game's rules (8 Nov, branch `work-guildG163`, from main at iq-m5-159, merged with main at iq-m5-165)
 The user signed off the guild growth proposal on 7 Nov ("ok, all as proposed": https://claude.ai/artifact/GFoHKwTwyNsrDb4vNgTCNF).
 This is the first of its five builds. What it builds:
 - **Beds** (`sim/hall.js BEDS`, `roomBeds`, `guildBeds`, `ROSTER_MAX` 100): the barracks through five tiers for gold alone
@@ -3034,10 +3052,12 @@ This is the first of its five builds. What it builds:
   35% of the week's takings (`carries`, `CARRY`): the guild keeps the roster its income carries. The new beds come last in
   each Purse's order (`BEDS_ORDER`) and only when the beds are nearly full (`BEDS_WANT` 2 free or fewer).
 - **Held until the later builds** (so the road does not shorten): the squads take only the heroes the old barracks held
-  (`oldBeds`, `pastOldBeds`: the first 6, 8 or 10 and the perks to join, founders first), at today's cap (`squadCap` reads
+  (`oldBeds`, `pastOldBeds`: a hero who joins into a bed the old barracks did not have is marked `extra` in `hire` and
+  `joinGuild`; the squads take everyone else and the earliest extras while the old roster is short, so an older save or a
+  volunteer changes nothing), at today's cap (`squadCap` reads
   the barracks to tier 3); a raid is fought by as many (`vault.js raidDefenders`: the guards on post first). G2 (captains,
   orders, squads paying their own way, the renown pool) and G5 (raids that scale) lift these.
-- **The guild's level** (`guildLevel`): the middle of the old roster, the first `oldBeds` heroes to join, so a crowd past
+- **The guild's level** (`guildLevel`): the middle of the roster without the extras past the old beds, so a crowd past
   them never makes the world cheaper. Not the Company alone, as the brief had it before captains: measured on seed 4100 the
   Company alone took rank A 254 days sooner (2,371 against 2,625) and renown at day 4,500 15% higher (its recruits came at the
   Company's level, its forge and prices with them; gold near zero for years). The sign-off's Company and captains come with
@@ -3061,4 +3081,5 @@ Checks: `tools/police/guild163.mjs` (data: beds by tier and rank, the cap, close
 the holds, the corpus's beds, tips and the page; sim: no hero without a bed, never past 100, hires never below the reserve
 and within the week's count, squads within the cap); UI audit states `lodgings`, `room-lodging`, `lodgings-built`,
 `room-keep`. Open choices: the brief's Company-only level (above); whether the Steward should hire past the old beds at all
-before G2 (the extras rest at home and cost wages for nothing until squads can take them).
+before G2 (the extras rest at home and cost wages for nothing until squads can take them). The engine pass's two other
+errors (the party's walk, a dungeon camp's watch at Hollowmere Deep) read the same on main at iq-m5-162 (run there by hand).

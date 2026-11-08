@@ -25,7 +25,8 @@ export const REACH = {pry: [.2, .55], stir: [.05, .5], wipe: [.25, .5], wash: [.
 /* a use: pose, side ('front': its working face, else any free side the eye can see first; 'any'), h where the hands meet
    it (people), by: the townsfolk's roles who use it at their work (a pattern), folk: anyone on an errand out of doors,
    hall: the Guild Quarter's people who use it (staff and household by their work, 'hero' the heroes at home), camp: the
-   forward camp's, what: in words (the audit and the policing) */
+   forward camp's, watch: the town watch at drill on its rounds (view/perform.js drillGoal, iq-m5-161), what: in words (the
+   audit and the policing) */
 const U = (pose, h, what, o) => Object.assign({pose, side: 'any', h, what}, o || {});
 const SMITH = 'smith|armourer|fitter|farrier|forgemaster|founder|striker', SHOP = 'trader|stallholder|seller|merchant|tinker|factor|jeweller|gem|apothecary|herb|tailor|seamstress|baker|moneychanger|clerk|chandler';
 export const USES = {
@@ -76,7 +77,7 @@ export const USES = {
   f_bookcase_r: U('sort', .7, 'books taken down and put back', {by: 'librarian|scholar|copyist|clerk|guild|quartermaster|trader|apothecary|jeweller|baker|moneychanger', hall: ['scribe', 'clerk', 'hero'], search: true}),
   f_maptable: U('browse', .45, 'maps spread out and pored over', {by: 'guild|quartermaster|clerk', hall: ['maps', 'scout', 'hero']}), f_globe: U('point', .5, 'turned, a road traced with a finger', {by: 'guild|scholar|factor|castellan|noble|innkeeper|clerk', hall: ['scribe', 'maps', 'hero']}),
   curio_cabinet: U('sort', .6, 'a curio taken out and turned in the light', {side: 'front', hall: ['scribe', 'hero']}),
-  noticeboard: U('read', .55, 'its notices read and pinned', {side: 'front', by: 'crier', folk: true}), heraldboard: U('look', .55, 'the champions\' names read at the crowning of the Lists', {hero: true}),
+  noticeboard: U('read', .55, 'its notices read and pinned', {side: 'front', by: 'crier', folk: true}), heraldboard: U('look', .55, 'the champions\' names read at the crowning of the Lists', {hero: true, watch: true}),
   // faith
   f_altar: U('pray', .4, 'knelt at in prayer', {side: 'front', by: 'priest|acolyte|sister|almoner|verger|hermit', hall: ['priest', 'hero'], search: true}),
   f_candles: U('hold', .35, 'lit with a taper', {by: 'priest|acolyte|verger|sexton|sister|almoner|chambermaid', hall: ['priest', 'novice']}), candles: U('hold', .3, 'lit with a taper', {hall: ['priest', 'novice']}),
@@ -118,11 +119,11 @@ export const USES = {
   hiderack: U('hang', .7, 'hides hung to dry and turned', {by: 'tanner', folk: true}), tanvat: U('stir', .35, 'hides stirred in the liquor', {by: 'tanner', folk: true}),
   castpit: U('stir', .2, 'the mould watched as the bronze runs in', {by: 'founder|smelter|bellfounder'}), ropebay: U('mend', .5, 'yarn twisted into rope', {by: 'rope-maker', folk: true}),
   // training
-  dummy: U('strike', .55, 'struck at in drill (the heroes, the arms masters)', {by: 'arms master|sergeant|fencing|pit fighter', hall: ['hero'], hero: true}), f_dummy: U('strike', .55, 'struck at in drill', {by: 'arms master|sergeant|fencing|pit fighter', hall: ['hero']}),
+  dummy: U('strike', .55, 'struck at in drill (the heroes, the arms masters, the watch)', {by: 'arms master|sergeant|fencing|pit fighter', hall: ['hero'], hero: true, watch: true}), f_dummy: U('strike', .55, 'struck at in drill', {by: 'arms master|sergeant|fencing|pit fighter', hall: ['hero'], watch: true}),
   target: U('shoot', .55, 'shot at from the line (the heroes)', {hall: ['hero'], hero: true}), f_butt: U('shoot', .55, 'shot at from the line (the heroes)', {hall: ['hero'], hero: true}),
   weaponrack: U('sort', .55, 'a blade taken down and put back', {by: 'arms master|sergeant|fencing|armourer|fitter|smith|watch|guard|knight|pit fighter', hall: ['hero', 'smith', 'qm']}),
   armourstand: U('sort', .65, 'its harness buckled on and off', {by: 'armourer|fitter|journeyman|knight|footman|watch|castellan', hall: ['hero', 'smith', 'qm']}),
-  shieldrack: U('sort', .5, 'a shield taken down and hung back', {hall: ['hero', 'qm']}), tiltrail: U('strike', .5, 'fought along in the Lists\' bouts', {hero: true}),
+  shieldrack: U('sort', .5, 'a shield taken down and hung back', {hall: ['hero', 'qm']}), tiltrail: U('strike', .5, 'fought along in the Lists\' bouts, and at drill by the watch', {hero: true, watch: true}),
   ringrope: U('leanon', .4, 'leant on by the crowd, ducked under by the fighters', {hall: ['hero'], hero: true}), stand: U('look', .3, 'stood on by the crowd to watch', {folk: true, hero: true}),
   gamepole: U('hang', .75, 'the day\'s game hung on it', {by: 'hunter|ranger', folk: true}),
   // the tailor's
@@ -178,7 +179,8 @@ export function hallKinds(key){ const out = new Set(); for (const [k, u] of Obje
 
 /* the free cells round a placed thing {type, x, y, w, h, v} (a model) or a sprite prop {type, x, y} a user stands on to
    use it, each [{at, face, type, dir, lean}]: on its working side when it has one (its front, src/world/catalogue.js
-   frontOf), else every free side the eye sees first (+y, +x, then -x, -y). free(x, y): a floor cell nobody stands on */
+   frontOf), else the free sides the eye sees (+y, +x; -x and -y only when neither of those is free, iq-m5-161). free(x, y):
+   a floor cell nobody stands on */
 export function useSpots(t, free, model){
   const u = USES[t.type]; if (!u) return [];
   const [w, h] = model ? [t.w || footOf(t.type, t.v)[0], t.h || footOf(t.type, t.v)[1]] : [1, 1], x0 = Math.floor(t.x), y0 = Math.floor(t.y), cx = x0 + w/2, cy = y0 + h/2, out = [];
@@ -186,6 +188,7 @@ export function useSpots(t, free, model){
   if (u.side === 'front'){ const f = model ? frontOf(t.type, t.v) : t.face != null ? t.face : null; if (f != null) dirs = [f]; }
   if (u.pose === 'shoot'){ for (const d of dirs){ const [dx, dy] = DIRS[d]; for (const k of [4, 5, 3]){ const x = x0 + (dx > 0 ? w - 1 : 0) + dx*k, y = y0 + (dy > 0 ? h - 1 : 0) + dy*k; if (free(x, y)){ out.push({at: [x + .5, y + .5], face: {x: cx, y: cy}, type: t.type, dir: (d + 2) & 3, lean: null, h: u.h}); break; } } } return out; }      // (an archer some paces back from the butts)
   for (const d of dirs){ const [dx, dy] = DIRS[d], cells = [];
+    if (u.side !== 'front' && (d === 3 || d === 2) && out.length) break;      // (the far sides only when neither near side is free: a user is seen at work, never behind it, iq-m5-161)
     if (dx) for (let y = y0; y < y0 + h; y++) cells.push([dx > 0 ? x0 + w : x0 - 1, y]); else for (let x = x0; x < x0 + w; x++) cells.push([x, dy > 0 ? y0 + h : y0 - 1]);
     for (const [x, y] of cells){ if (!free(x, y)) continue; const fx = dx ? x0 + (dx > 0 ? w - .5 : .5) : x + .5, fy = dy ? y0 + (dy > 0 ? h - .5 : .5) : y + .5;
       out.push({at: [x + .5, y + .5], face: {x: dx ? fx : x + .5, y: dy ? fy : y + .5}, type: t.type, dir: (d + 2) & 3, lean: [-dx*USE_TUNE.lean, -dy*USE_TUNE.lean], h: u.h}); }

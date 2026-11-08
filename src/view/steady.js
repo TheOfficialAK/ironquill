@@ -33,10 +33,29 @@ export function posOf(e, x, y){
    little towards the piece (its lean, a few tenths of a tile), so the hands meet it: on the anvil, in the basin, on the
    windlass; back on their own spot as they turn to go. Drawn only: where they stand (and every check on it) is unchanged */
 export function leanOf(e, now){
-  const J = e.task || (e.job && !(e.path && e.path.length) ? e.job : null), L = (J && J.lean) || e.useLean || null, walking = e.path && e.path.length || e.glide || e.seated;
+  const L = useLean(e);
   const s = st(e), dt = s.lt == null ? 0 : Math.max(0, Math.min(.1, now - s.lt)); s.lt = now; if (!s.lean) s.lean = [0, 0];
-  const tx = L && !walking ? L[0] : 0, ty = L && !walking ? L[1] : 0, k = Math.min(1, dt*5);
+  const tx = L ? L[0] : 0, ty = L ? L[1] : 0, k = Math.min(1, dt*5);
   s.lean[0] += (tx - s.lean[0])*k; s.lean[1] += (ty - s.lean[1])*k; return s.lean; }
+/* the lean e is at a piece of furniture with (towards it), or null: walking, seated or at nothing */
+export function useLean(e){
+  const J = e.task || (e.job && !(e.path && e.path.length) ? e.job : null), L = (J && J.lean) || e.useLean || null;
+  return L && !(e.path && e.path.length || e.glide || e.seated) && (L[0] || L[1]) ? L : null; }
+/* the depth a person at a piece of furniture is drawn at (iq-m5-161, the user, 7 Nov: "ensure that the object itself
+   doesn't appear ON TOP of the person"). A 3D piece is drawn in the order of the front-most cell of its footprint under
+   each column of the screen (view/propart.js strips; a piece of two cells as one image at its front-most cell), so a
+   user standing on the near side of a long piece (a trough, a counter, a hitch rail) is level with it: their own cell's
+   middle is the piece's key for that column. Before, their depth came from where they were drawn, eased .3 of a tile
+   towards the piece (their lean) and followed with a little slack (depthOf), and both took them behind it, so the
+   trough was drawn over the person washing at it. Now a user's depth is the cell they stand on: on the near side of
+   the piece (it lies up the screen from them, their lean towards -x or -y) a hair in front of everything of it there
+   (USE_DEPTH.near), on the far side (behind it) a hair behind their own cell, so only what truly stands in front of them
+   covers them; anything else in front of them stands at least a cell nearer (a key a whole step on) and still does.
+   raw: the depth they would have had; (x, y) where they stand (not the lean) */
+export const USE_DEPTH = {near: .02, far: .005};
+export function useKey(e, x, y, raw){
+  const L = useLean(e); if (!L) return raw; const c = Math.floor(x) + Math.floor(y) + 1, s = L[0] + L[1];
+  return s < 0 ? Math.max(raw, c + USE_DEPTH.near) : s > 0 ? Math.min(raw, c - USE_DEPTH.far) : raw; }
 /* whether e is drawn walking (true) or standing (false): by its speed over the last tenth of a second, starting to walk
    past STEADY.go tiles a second and stopping under STEADY.stop; a walker with a path of its own (e.path) or stepping
    aside (e._shuf, view/crowd.js) walks; one seated, gliding onto a seat or held at its work stands. raw: the old test

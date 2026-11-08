@@ -2136,6 +2136,16 @@ const PORT_LOOKS = ['tf_porter', 'tf_man_d', 'tf_docker'];
 export const CITY = {closed: true};
 /* the common rooms' own people (iq-m5-076); off for a speed comparison (tools/townperf.cjs PUB=0) */
 export const PUB = {on: true};
+/* a common room's evening (iq-m5-161, the user, 7 Nov: inns and taverns busy from dusk, the regulars already in by early
+   evening, the room full and lively through the night, emptying towards closing): each patron comes in at an hour of
+   their own between `come` (most of them early: the first by half past four, half in by about six) and goes home at an
+   hour of their own between `go` (and never past the house's closing). most: patrons a room has at most (a room as
+   big as a hundred cells or more the second); sit: the share who take a seat of an evening when they choose again; late:
+   hours after their own hour a regular not yet seen (the room out of view) is already in their place, not at the door */
+export const PUB_EVE = {come: [16.5, 20], early: 1.6, go: [22.5, 25.4], most: [20, 30], sit: .82, late: .4};
+const hsh01 = (a, b) => { let h = 2166136261; for (const ch of a + '|' + b){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return (h % 10007)/10007; };
+export function patronHours(place, id, b){ const [c0, c1] = PUB_EVE.come, [g0, g1] = PUB_EVE.go, H = hoursOf(b), shut = H ? H[1] - .3 : 99;
+  const inAt = c0 + Math.pow(hsh01(place, id), PUB_EVE.early)*(c1 - c0), outAt = Math.min(shut, g0 + hsh01(place, id + 'o')*(g1 - g0)); return [inAt, Math.max(inAt + 2, outAt)]; }
 /* lodging by temperament (iq-m5-076b): a lean towards the lively tavern (above 0) or the quieter inn (below 0) from the
    hero's traits and calling; lodgeChoice settles it, a tie by a seeded coin for the hero, the place and the stay */
 export { LODGE_LEAN, lodgeLean, lodgeChoice } from '../sim/lodging.js';      // (moved to the sim, iq-m5-077)
@@ -2270,7 +2280,7 @@ export class CityMap {
       const at = P.barFront[0] || P.stage, add = (id, look, o) => this.walkers.set(id, this.walker(id, '', [look], at[0], at[1], Object.assign({pub: b, away: true, gone: true, wait: R(id)*4}, o)));
       for (let k = 0; k < (big ? 2 : 1); k++) add(`pb${n}m${k}`, 'tf_wench', {barmaid: true, role: 'barmaid', speed: 1.5});
       add(`pb${n}s`, 'tf_bard', {minstrel: true, role: 'minstrel'});
-      const np = Math.min(12, 3 + P.tables.length*2); for (let k = 0; k < np; k++) add(`pb${n}p${k}`, looks[(k + n) % looks.length], {patron: k, role: 'patron'});
+      const np = Math.min(big ? PUB_EVE.most[1] : PUB_EVE.most[0], 4 + P.tables.length*2); for (let k = 0; k < np; k++){ const id = `pb${n}p${k}`, [inAt, outAt] = patronHours(this.place, id, b); add(id, looks[(k + n) % looks.length], {patron: k, role: 'patron', inAt, outAt}); }      // (each with the hour they come in and the hour they go home, iq-m5-161)
       if (L.kind !== 'village' && (b.svc === 'tavern' || b.svc === 'inn' && !(bySvc.tavern || []).length) && (L.kind !== 'capital' || n % 2 === 0)) for (let k = 0; k < (big && L.kind === 'capital' ? 2 : 1); k++) add(`pb${n}c${k}`, k % 2 ? 'tf_courtesan_b' : 'tf_courtesan', {companion: true, role: 'courtesan'}); });
     this.goods = [...(bySvc.market || []), ...(bySvc.docks || []), ...(bySvc.tradepost || []), ...(bySvc.inn || []), ...(bySvc.tavern || []), ...(bySvc.smithy || []), ...(bySvc.fishmarket || []), ...(bySvc.mine || [])];
   }
@@ -2407,11 +2417,12 @@ export class CityMap {
   pubGoal(w, o){
     const b = w.pub, P = b.pub, h = this.hour, eve = h >= 17 || h < 1, day = h >= 8 && h < 17, rnd = Math.random(), inWin = this.inWin(b.x + b.w/2, b.y + b.h/2, 12);
     w.anim.work = null; w.pubAct = null;
-    const on = w.barmaid ? isOpen(b, h) : w.minstrel ? eve || (h >= 13 && b.svc !== 'inn') : w.companion ? h >= 19 || h < 2 : eve ? true : day && w.patron < 3;
+    const hh = h < 6 ? h + 24 : h, regular = w.inAt != null && hh >= w.inAt && hh < w.outAt;      // (a patron's evening: in from dusk, gone home by closing, iq-m5-161)
+    const on = w.barmaid ? isOpen(b, h) : w.minstrel ? eve || (h >= 13 && b.svc !== 'inn') : w.companion ? h >= 19 || h < 2 : w.inAt != null ? regular || day && w.patron < 3 : eve ? true : day && w.patron < 3;
     if (!on || !inWin){ if (w.upstairs) this.comeDown(w); if (w.gone || !inWin){ w.gone = true; w.x = w.px = P.barFront[0][0]; w.y = w.py = P.barFront[0][1]; return null; }
       if (w.leaving && Math.hypot(w.x - w.leaving[0], w.y - w.leaving[1]) < 1.2){ w.gone = true; w.leaving = null; return null; } w.leaving = this.doorstep(b); return w.leaving; }
     let enter = false;
-    if (w.gone){ w.gone = false; w.away = false; if (b.openK > .3){ const o0 = this.doorstep(b); if (o0){ w.x = w.px = o0[0]; w.y = w.py = o0[1]; } } else enter = true; }      // in at the door when the room is seen; else already in their place
+    if (w.gone){ w.gone = false; w.away = false; if (b.openK > .3 && !(w.inAt != null && hh - w.inAt > PUB_EVE.late)){ const o0 = this.doorstep(b); if (o0){ w.x = w.px = o0[0]; w.y = w.py = o0[1]; } } else enter = true; }      // in at the door when the room is seen; else already in their place (and so a regular who came in a while ago, before the room was in view, iq-m5-161)
     if (w.upstairs){ if ((w.upFor -= 4) > 0) return null; this.comeDown(w); }
     const t = this.pubAim(w, b, P, h, rnd); if (enter && t){ w.x = w.px = t[0]; w.y = w.py = t[1]; } return t; }
   pubAim(w, b, P, h, rnd){
@@ -2421,7 +2432,7 @@ export class CityMap {
       const st = rnd < .85 && this.seatIn(w, b); if (st){ w.sitFor = SIT_TUNE.eat; w.sitWork = 'talksit'; return st; } return pick(P.barFront).slice(); }
     // a patron: a table with friends, the bar, a dance when the music is up
     if ((h >= 19 || h < 1) && P.dance.length && rnd < .28){ w.pubAct = 'dance'; return pick(P.dance).slice(); }
-    if (rnd < .7){ const st = this.seatIn(w, b); if (st){ w.sitFor = SIT_TUNE.eat; w.sitWork = Math.random() < .6 ? 'sipsit' : Math.random() < .5 ? 'talksit' : 'eatsit'; return st; } }      // (a drink, a word, a meal: iq-m5-083)
+    if (rnd < ((h >= 17 || h < 1) ? PUB_EVE.sit : .7)){ const st = this.seatIn(w, b); if (st){ w.sitFor = SIT_TUNE.eat; w.sitWork = Math.random() < .6 ? 'sipsit' : Math.random() < .5 ? 'talksit' : 'eatsit'; return st; } }      // (a drink, a word, a meal: iq-m5-083)
     if (rnd < .5){ w.anim.work = 'toast'; return pick(P.barFront).slice(); }
     return pick(P.barFront).slice(); }
   /* where a hero of the Company lodges: the nearest inn with a stair (else any common room with one) */

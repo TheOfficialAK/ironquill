@@ -25,7 +25,11 @@ export const crowdStats = {frames: 0, bodies: 0, moved: 0, thru: 0, gave: 0, ms:
 
 const bid = w => w._bid || (w._bid = (hashSeed('body', String(w.id)) & 0x7fffffff) || 1);
 /* held to its spot: at work at furniture, seated, at an anvil or stall, or held by a set piece */
-export const fixedOf = w => !!(w.glide || w.task || w.hold || w.seated || (w.anim && (SIT_WORK.has(w.anim.work) || w.anim.work === 'pray')) || (w.anim && w.anim.work === 'pry' && !w.path));
+export const fixedOf = w => !!(w.glide || w.task || w.hold || w.seated || (w.anim && (SIT_WORK.has(w.anim.work) || w.anim.work === 'pray')) || (w.anim && w.anim.work === 'pry' && !w.path)
+  || !(w.path && w.path.length) && ((w.job && w.job.spot && w.job.lean) || w.useLean));      // (the Guild Quarter's people and the camp's at their furniture too, iq-m5-161)
+/* bound for a piece of furniture or a seat (iq-m5-161): a walker nearly there is never stopped short of it, nor stepped
+   off the way to it by the pinned stage; it slips through instead, so whoever uses a piece stands at it */
+const toPiece = w => !!(w.seatGo || w.next || (w.trade && w.trade.type) || (w.pf && w.pf.spot) || (w.job && w.job.spot && w.job.lean) || w.useAt);
 /* not a body at all: lying down (asleep, hurt, carried), gone, out of sight indoors, in the air */
 const noBody = (w, o) => !w || w.away || w.downed || w.outOfTown || w.dead || w.alive === false || w.ghost || (o.skip && o.skip(w));
 
@@ -76,7 +80,7 @@ export function crowdStep(d, list, dt, o){
       else if (hit._mv && !hit._fx && w._bkT > .25 && !(w._sqT > 0)){ w._sq = hit; hit._sq = w; w._sqT = hit._sqT = 1; crowdStats.sq = (crowdStats.sq || 0) + 1; }      // two walking into each other: squeeze past
       // nearly there and someone stands on the very spot: stop here (iq-m5-083: a trader pressed into the shopper at their
       // stall for ever, creeping in and pushed back out, a flicker); the map arrives them where they stand
-      const P = w.path; if (P && P.length === 1 && w._bkT > .25 && Math.hypot(P[0][0] - w.x, P[0][1] - w.y) < CROWD.near){ P[0] = [w.x, w.y]; w._bkT = 0; crowdStats.near = (crowdStats.near || 0) + 1; }
+      const P = w.path; if (P && P.length === 1 && w._bkT > .25 && Math.hypot(P[0][0] - w.x, P[0][1] - w.y) < CROWD.near && !toPiece(w)){ P[0] = [w.x, w.y]; w._bkT = 0; crowdStats.near = (crowdStats.near || 0) + 1; }
       else if (w._bkT > CROWD.thru){ w._thru = CROWD.thruDur; w._bkT = 0; crowdStats.thru++; } }
     else w._bkT = 0;
     // getting nowhere (iq-m5-083): a walker that slides a hair this way and that against a knot of people, never held up
@@ -85,7 +89,7 @@ export function crowdStep(d, list, dt, o){
     if (w.path && w.path.length){ if (w._pgT == null || w._pgT <= 0){ const far = w._pgX == null ? 1 : Math.hypot(w.x - w._pgX, w.y - w._pgY);
         w._stk = far < CROWD.stuck ? (w._stk || 0) + 1 : 0; w._pgX = w.x; w._pgY = w.y; w._pgT = .5;
         if (w._stk >= 2){ const P = w.path, L = P[P.length - 1]; w._stk = 0;
-          if (Math.hypot(L[0] - w.x, L[1] - w.y) < CROWD.near*1.6){ w.path = [[w.x, w.y]]; crowdStats.near = (crowdStats.near || 0) + 1; } else { w._thru = CROWD.thruDur; crowdStats.thru++; } } }
+          if (Math.hypot(L[0] - w.x, L[1] - w.y) < CROWD.near*1.6 && !toPiece(w)){ w.path = [[w.x, w.y]]; crowdStats.near = (crowdStats.near || 0) + 1; } else { w._thru = CROWD.thruDur; crowdStats.thru++; } } }
       else w._pgT -= dt; }
     else { w._pgX = null; w._stk = 0; }
   }
@@ -102,7 +106,7 @@ export function crowdStep(d, list, dt, o){
   // cart and the people on the other side (the pushes act along the line between two bodies, so two from opposite sides
   // cancel out), steps to the nearest spot round them where nobody stands, a little at a time. The bodies check found a
   // browser pressed against a shop wall and a cart pinning a passer-by to a wall, each for over half a second
-  for (let i = 0; i < B.length; i++){ const w = B[i]; if (w._fx || w._thru > 0 || w.cart) { w._pinT = 0; continue; }
+  for (let i = 0; i < B.length; i++){ const w = B[i]; if (w._fx || w._thru > 0 || w.cart || toPiece(w) && w.path && w.path.length === 1 && Math.hypot(w.path[0][0] - w.x, w.path[0][1] - w.y) < 1.2) { w._pinT = 0; continue; }      // (in place at a piece, or the last step to it: never moved off it, iq-m5-161)
     H.near(w.x, w.y, w._r + BODY.max + 1, near); const deepAt = (x, y) => { let s = 0; for (const q of near){ if (q === w || q._thru > 0) continue; const m = opts.minOf(w, q) - BODY.tol, l = Math.hypot(q.x - x, q.y - y); if (l < m) s += m - l; } return s; };
     const now = deepAt(w.x, w.y); if (now < CROWD.pin.deep){ w._pinT = 0; continue; }
     w._pinT = (w._pinT || 0) + dt; if (w._pinT < CROWD.pin.after) continue;

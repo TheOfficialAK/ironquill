@@ -308,8 +308,9 @@ function spotsAt(map, B, types, shoot){
   const free = (x, y) => { const i = Math.floor(y)*d.W + Math.floor(x); return inB(Math.floor(x), Math.floor(y)) && d.tiles[i] === T.FLOOR && !d.block[i]; };
   const G = thingGrid(map), things = []; for (let y = B.iy; y < B.iy + B.ih; y++) for (let x = B.ix; x < B.ix + B.iw; x++){ const L = G.get(y*d.W + x); if (L) for (const q of L) if (types.includes(q.type)) things.push(q); }
   const seen = new Set();
-  for (const q of things){ const dirs = shoot ? [[-3, 0], [0, -3], [-3, -1], [-2, -2], [-4, 0], [0, -4]] : [[0, q.h], [q.w, 0], [-1, 0], [0, -1], [q.w, q.h - 1], [q.w - 1, q.h]];
-    for (const [dx, dy] of dirs){ const x = q.x + dx, y = q.y + dy, k = x + ',' + y; if (seen.has(k) || !free(x, y)) continue; seen.add(k); const at = [x + .5, y + .5], face = shoot ? {x: q.x + q.w/2, y: q.y + q.h/2} : nearCell(q, at); out.push({at, face, type: q.type, lean: shoot ? null : leanOf(at, face)}); if (shoot) break; } }      // (every free side of it: two at an anvil, the smith and the one waiting on it)
+  for (const q of things){ const dirs = shoot ? [[-3, 0], [0, -3], [-3, -1], [-2, -2], [-4, 0], [0, -4]] : [[0, q.h], [q.w, 0], [q.w, q.h - 1], [q.w - 1, q.h], [-1, 0], [0, -1]], n0 = out.length;
+    for (const [dx, dy] of dirs){ const x = q.x + dx, y = q.y + dy, k = x + ',' + y; if (!shoot && (dx < 0 || dy < 0) && out.length > n0) break;      // (behind it only when no near side is free: seen at work, iq-m5-161)
+      if (seen.has(k) || !free(x, y)) continue; seen.add(k); const at = [x + .5, y + .5], face = shoot ? {x: q.x + q.w/2, y: q.y + q.h/2} : nearCell(q, at); out.push({at, face, type: q.type, lean: shoot ? null : leanOf(at, face)}); if (shoot) break; } }      // (every free side of it: two at an anvil, the smith and the one waiting on it)
   return (M[key] = out);
 }
 /* the middle of the cell of a thing (q: x, y, w, h) nearest a point: what a user beside a long thing (a stall, a bench, a trough) turns to and reaches (iq-m5-155) */
@@ -511,7 +512,7 @@ export function tradeGoal(map, w){
     if (best){ for (const [dx, dy] of [[0, best.h || 1], [best.w || 1, 0], [-1, 0], [0, -1]]){ const x = best.x + dx, y = best.y + dy, i = y*d.W + x; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[i] === T.FLOOR && !d.block[i]){ const at = [x + .5, y + .5], face = nearCell(best, at); sp = {at, face, type: best.type, lean: leanOf(at, face)}; break; } } } }
   else if (where === 'dock'){ const A = map.bySvc.docks || map.bySvc.fishmarket; const B = A && A.length ? nearestB(A, w) : null; if (B) sp = standIn(map, w, B); }
   else if (where === 'door'){ const b = w.work || w.home; const at = b ? map.doorstep(b) : null; if (at) sp = {at, face: {x: at[0] + .7, y: at[1] + .7}}; }
-  else if (where === 'patrol'){ const at = map.street(w.x, w.y, 24); if (at){ w.trade = {at, face: {x: at[0] + 1, y: at[1]}, act: pose, patrol: true}; return at; } return null; }
+  else if (where === 'patrol'){ const dr = drillGoal(map, w); if (dr) return dr; const at = map.street(w.x, w.y, 24); if (at){ w.trade = {at, face: {x: at[0] + 1, y: at[1]}, act: pose, patrol: true}; return at; } return null; }
   else if (where === 'play'){ const c = map.squareCells(); if (!c.length) return null; const near = c.filter(p => Math.abs(p[0] - w.x) + Math.abs(p[1] - w.y) < 5), at = (near.length ? near : c)[Math.floor(Math.random()*(near.length || c.length))].slice(); w.speed = 2.2; w.trade = {at, face: {x: at[0] + 1, y: at[1]}, act: pose, play: true}; return at; }
   if (!sp) return null;
   w.trade = {at: sp.at, face: sp.face, act: (sp.type && USES[sp.type] && !/^(strike|shoot)$/.test(pose) ? poseOf(sp.type) : sp.type && BEDS[sp.type] ? 'bandage' : null) || pose, type: sp.type, lean: sp.lean}; claim(map, sp); return sp.at.slice();
@@ -521,9 +522,30 @@ export function tradeArrive(map, w){
   const t = w.trade; if (!t) return false;
   if (t.play){ w.anim.work = Math.random() < .5 ? 'cheer' : null; w.wait = .8 + Math.random()*2.2; return true; }      // a game of tag: a hop, then off again
   if (t.patrol){ w.anim.work = 'look'; faceTo(w, t.face); w.wait = 3 + Math.random()*5; return true; }      // a pause on the watch's round, looking about
-  w.task = {at: t.at, face: t.face, act: t.act, type: t.type, lean: t.lean}; faceTo(w, t.face); if (t.type){ w.lastUse = t.type; noteUse(t.type, t.chore ? 'folk' : 'staff'); }
-  w.wait = t.closing ? 4 + Math.random()*4 : t.chore ? 8 + Math.random()*12 : 14 + Math.random()*26; return true;
+  w.task = {at: t.at, face: t.face, act: t.act, type: t.type, lean: t.lean}; faceTo(w, t.face); if (t.type){ w.lastUse = t.type; noteUse(t.type, t.chore ? 'folk' : t.drill ? 'watch' : 'staff'); }
+  w.wait = t.closing ? 4 + Math.random()*4 : t.chore ? 8 + Math.random()*12 : t.drill ? DRILL_USE.dur[0] + Math.random()*(DRILL_USE.dur[1] - DRILL_USE.dur[0]) : 14 + Math.random()*26; return true;
 }
+
+/* the watch at drill (iq-m5-161, the user, 7 Nov: "training dummies, the tilt rail and the heralds' board used by heroes
+   and the town watch; guards practise at them, ordinary townsfolk leave them alone"): a watchman, a gate guard or the
+   watch captain on their rounds by day now and then (p, each time a round's pause ends) goes to the nearest of these
+   within R cells, where its building is open, and drills at the dummy or along the rail for a while (dur, seconds), or
+   reads the champions' names on the heralds' board, then takes up the round again. Nobody else in the town goes to
+   them (they are not errands, src/world/uses.js FOLK) */
+export const DRILL_USE = {kinds: ['dummy', 'f_dummy', 'tiltrail', 'heraldboard'], p: .16, hours: [8, 19], R: 90, dur: [16, 40]};
+function drillSpots(map){
+  if (map._drill) return map._drill; const d = map.L.d, out = [], seen = new Set();
+  const add = (t, model) => { if (!DRILL_USE.kinds.includes(t.type)) return; const i = Math.floor(t.y)*d.W + Math.floor(t.x), own = map.owner ? map.owner[i] : -1, k = t.type + ':' + i; if (seen.has(k)) return; seen.add(k);
+    const free = (x, y) => { if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const j = y*d.W + x; return d.tiles[j] === T.FLOOR && !d.block[j] && (!map.owner || map.owner[j] === own); };
+    const S = useSpots(t, free, model); if (S.length) out.push({type: t.type, x: Math.floor(t.x), y: Math.floor(t.y), S, B: own >= 0 && map.L.bld ? map.L.bld[own] : null}); };
+  for (const p of d.props || []) add(p, false); for (const o of (d.objs || []).concat(map.L.objs || [])) add(o, true);
+  return (map._drill = out); }
+export function drillGoal(map, w){
+  const h = map.hour; if (h == null || h < DRILL_USE.hours[0] || h >= DRILL_USE.hours[1] || !(map.drillBias || Math.random() < DRILL_USE.p)) return null;
+  const used = usedSpots(map); let best = null, bd = 1e9;
+  for (const q of drillSpots(map)){ if (q.B && !isOpen(q.B, h)) continue; const dd = Math.abs(q.x - w.x) + Math.abs(q.y - w.y) + Math.random()*6; if (dd > DRILL_USE.R*(map.drillBias ? 3 : 1) || dd >= bd) continue; const sp = q.S.find(s => !used.has(s.at.join())); if (sp){ best = sp; bd = dd; } }
+  if (!best) return null; const pose = USES[best.type].pose;
+  w.trade = {at: best.at, face: best.face, act: pose, type: best.type, lean: best.lean, drill: true}; claim(map, best); return best.at.slice(); }
 
 /* ------------------------------------------------------------------ the furniture in use (iq-m5-155) */
 /* the furniture a trade works at: its own list and every piece src/world/uses.js says its role uses (the innkeeper at the

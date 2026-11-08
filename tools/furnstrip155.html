@@ -15,6 +15,7 @@ import { art } from './src/view/propart.js';
 import { rigDraw } from './src/view/rig.js';
 import { CATALOGUE, DIRS, footOf } from './src/world/catalogue.js';
 import { USES, BEDS, useSpots, USE_TUNE } from './src/world/uses.js';
+import { useKey } from './src/view/steady.js';
 import { SEATS, seatsOf } from './src/world/seats.js';
 await ready;
 const q = new URLSearchParams(location.search), only = q.get('only') ? q.get('only').split(',') : null, Z = +(q.get('z') || 3), COLS = +(q.get('cols') || 10), CELL = [96, 84];
@@ -34,14 +35,14 @@ kinds.forEach((k, i) => {
   const fig = FIG[i % FIG.length], who = {id: 'w' + i, layers: [fig], anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: null}, x: 0, y: 0, px: 0, py: 0, facing: 1, alive: true, downed: false};
   let draw = null, depth = 0, label = k;
   if (USES[k]){ const sp = useSpots(t, free, model)[0]; const u = USES[k]; label += ' ' + u.pose;
-    if (sp){ const ln = sp.lean || [0, 0], ux = sp.at[0] - 2 + ln[0], uy = sp.at[1] - 2 + ln[1], [x, y] = S(ux, uy); depth = ux + uy; const fx = sp.face.x - sp.at[0], fy = sp.face.y - sp.at[1]; who.facing = (fx - fy) >= 0 ? 1 : -1;
+    if (sp){ const ln = sp.lean || [0, 0], ux = sp.at[0] - 2 + ln[0], uy = sp.at[1] - 2 + ln[1], [x, y] = S(ux, uy); depth = useKey({task: {lean: sp.lean}}, sp.at[0] - 2, sp.at[1] - 2, sp.at[0] + sp.at[1] - 4);      // (the depth as the game draws it: the cell they stand on, view/steady.js useKey, iq-m5-161) const fx = sp.face.x - sp.at[0], fy = sp.face.y - sp.at[1]; who.facing = (fx - fy) >= 0 ? 1 : -1;
       const strike = u.pose === 'strike' || u.pose === 'shoot'; who.anim.work = strike ? null : u.pose;
       draw = () => rigDraw(g, who, who.layers, x, y, who.facing, 1, 10 + i*.37, strike ? {} : {}); } }
   else if (SEATS[k]){ label += ' sit'; const D = {W: 6, H: 6, tiles: new Uint8Array(36).fill(1), block: new Uint8Array(36), props: model ? [] : [{type: k, x: 2.5, y: 2.5}]}; const objs = model ? [Object.assign({}, t)] : [];
     if (!model) D.block[2*6 + 2] = 1; else for (let y = 2; y < 2 + fh; y++) for (let x = 2; x < 2 + fw; x++) D.block[y*6 + x] = 1;
     const s = seatsOf(D, objs)[0]; if (s){ const [x, y] = S(s.sx - 2, s.sy - 2); who.anim.work = 'sit'; depth = s.sx + s.sy - 4 + s.dk; draw = () => rigDraw(g, who, who.layers, x, y, s.fc, 1, 10, {view: s.back ? 'back' : undefined}); } }
   else if (BEDS[k]){ label += ' lie'; }
-  if (draw && depth < fw + fh - 1){ draw(); piece(); } else { piece(); if (draw) draw(); }
+  if (draw && depth < fw + fh - 1 - .01){ draw(); piece(); } else { piece(); if (draw) draw(); }      // (the piece at its front-most cell's key, as view/world.js draws a piece of up to two cells)
   g.fillStyle = '#e8e2c8'; g.fillText(label, cx + 2, cy + CELL[1] - 3);
 });
 G.drawImage(tmp, 0, 0, W*Z, H*Z);
