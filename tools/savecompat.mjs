@@ -109,7 +109,10 @@ const CHAINS = [
     {label: 'camp', note: 'level 24, rank C, at Highmoor far from the hall: a forward camp', act: SEASON(24, 'C', 16000) + ` window.__sc.mods.company.setNext(g, 'highmoor');`, pre: ANSWER,
       play: {days: 20, until: '!!(g.realm.camp && (g.realm.camp.state === "up" || g.realm.camp.place || g.realm.camp.at))'}},
     {label: 'company5', note: 'rank C opened a fifth seat: a Company of five', pre: ANSWER, play: {days: 12, until: '(g.company && g.company.members.length >= 5)'}},
-    {label: 'veteran', note: 'a late veteran: level 80, rank S, the vault and rooms built up', act: SEASON(80, 'S', 650000) + ` for (const k of Object.keys(g.rooms)) g.rooms[k] = Math.max(g.rooms[k] || 0, 3); g.gold = 450000;`, pre: ANSWER, play: {days: 3}}]},
+    {label: 'veteran', note: 'a late veteran: level 80, rank S, the vault and rooms built up', act: SEASON(80, 'S', 650000) + ` for (const k of Object.keys(g.rooms)) g.rooms[k] = Math.max(g.rooms[k] || 0, 3); g.gold = 450000;`, pre: ANSWER, play: {days: 3}},
+    // (iq-m5-190) mid-epic: the Company on The Long Dark of Karrowdeep, in its first deep (the cards answered by the Charter)
+    {label: 'epic', note: 'mid-epic: on The Long Dark of Karrowdeep, in the Lamp Road', act: `const I = window.__iq; if (!I.testEpic) return false; return I.testEpic('karrow', {gear: false}).then(() => { I.guild.realm.epics.watching = true; return true; });`,
+      pre: ANSWER + ` const O = g.realm.epics && g.realm.epics.on; if (O && O.cur && O.cur.k === 'card' && !O.cur.answer) O.cur.answer = O.cur.def; if (g.realm.epics) g.realm.epics.watching = true;`, play: {days: 4, dt: 20, until: '!!(I.run && I.run.epic && !I.run.result)'}}]},
 ];
 async function make(ref){
   const local = ref === '.', wt = local ? ROOT : mkdtempSync(join(tmpdir(), 'iq-savecompat-'));
@@ -301,7 +304,7 @@ async function check(){
   const nd = +opt('--days', 6), bd = +opt('--days', 2), rows = [];
   // the browser half takes the four most telling saves of each build (all of them with --all-browser): a mid-contract,
   // a raid, a road scene, day 120, then the rest; the node half takes every save
-  const PRI = ['contract', 'raid', 'scene', 'day120', 'veteran', 'camp', 'company5', 'quest', 'day30', 'day3', 'fresh'], perBuild = flag('--all-browser') ? 99 : +opt('--per-build', 4);
+  const PRI = ['contract', 'raid', 'scene', 'epic', 'day120', 'veteran', 'camp', 'company5', 'quest', 'day30', 'day3', 'fresh'], perBuild = flag('--all-browser') ? 99 : +opt('--per-build', 4);
   const inBrowser = new Set(); for (const b of new Set(all.map(S => S.build))) all.filter(S => S.build === b).sort((x, y) => PRI.indexOf(x.label) - PRI.indexOf(y.label)).slice(0, perBuild).forEach(S => inBrowser.add(S.file));
   let br = null, srv = null;
   if (!QUICK){ srv = await serve(ROOT, PORT); br = await playwright().chromium.launch(); }
