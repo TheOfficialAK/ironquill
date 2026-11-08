@@ -136,7 +136,7 @@ export const USES = {
   // the dungeon's searched things (sim/run.js searches them; the party is drawn rummaging)
   f_sarc: U('rummage', .35, 'searched in a dungeon', {search: true}), f_coffin: U('rummage', .25, 'searched in a dungeon', {search: true}), f_urn: U('browse', .3, 'searched in a dungeon; in the chapel and the trophy room its flowers changed', {search: true, hall: ['priest', 'novice']}),
   f_urn_s: U('rummage', .25, 'searched in a dungeon', {search: true}), f_dead: U('rummage', .1, 'searched in a dungeon', {search: true}),
-  pz_stash: U('rummage', .3, 'opened when its puzzle is solved', {search: true}), pz_lever: U('lift', .5, 'pulled in its order (sim/puzzles.js)', {search: true}), pz_sluice: U('crank', .45, 'wound to let the water out (sim/puzzles.js)', {search: true}),
+  pz_stash: U('rummage', .3, 'opened when its puzzle is solved', {search: true}), pz_lever: U('lift', .5, 'pulled in its order (sim/puzzles.js)', {search: true}), pz_lamp: U('stir', .4, 'lit in its order (sim/puzzles.js relight, E4)', {search: true}), pz_weight: U('lift', .45, 'its blocks shifted to balance the cage lift (sim/puzzles.js cagelift, E4)', {search: true}), pz_sluice: U('crank', .45, 'wound to let the water out (sim/puzzles.js)', {search: true}),
   f_cache: U('rummage', .25, 'the thieves\' cache searched (sim/questrun.js)', {search: true})};
 /* beds: a sleeper lies in it (view/world.js sleeper; the hall's barracks, lodge and infirmary, a camp's bedrolls) */
 export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'lain in by the sick and the hurt', f_bedroll: 'slept in round the fire, or by the poor', bed: 'slept in (the 3D bunk)',

@@ -174,7 +174,7 @@ export function scholarBlocks(h, g, x, w){
   if (!treOpen(G, 'scholars')) return B.concat([locked(h, g, x, w, rk('scholars'))]);
   const T0 = _ft(G) || {}, S = T0.studies || {}, cur = Object.entries(S).find(([, q]) => q.done == null);
   if (cur) B.push(card(h, g, x, w, [[`A study of ${FAMILIES[cur[0]].plural}`, CREAM], [`${dayWord(daysLeft(G, cur[1].until))} to go.`, DIM]], {bar: (hourNow(G) - cur[1].start)/Math.max(1, cur[1].until - cur[1].start), tip: 'tre:scholars'}));
-  else { const fams = Object.keys(FAMILIES).filter(f => studyGain(G, f) > 0).sort((a, b) => ((G.bestiary || {}).kills || {})[b] - ((G.bestiary || {}).kills || {})[a] || (a < b ? -1 : 1)).slice(0, 3);
+  else { const fams = Object.keys(FAMILIES).filter(f => !FAMILIES[f].epic && studyGain(G, f) > 0).sort((a, b) => ((G.bestiary || {}).kills || {})[b] - ((G.bestiary || {}).kills || {})[a] || (a < b ? -1 : 1)).slice(0, 3);
     for (const f of fams){ const c = studyCost(G, f), why = whyNotStudy(G, f), say2 = why && why !== 'Not enough gold.' ? why : 'Worth ' + studyGain(G, f) + ' of the guild\'s own kills in the Bestiary.'; B.push(card(h, g, x, w, [[`Study the ${FAMILIES[f].plural}`, CREAM], [`${n(c)} gold, ${studyDays(G)} days. ${say2}`, DIM]], {btn: 'STUDY', bw: 60, fn: act(h, () => orderStudy(G, f, 'you'), 'The scholars set to work.'), col: col(G, c, why), tip: 'tre:scholars'})); } }
   const sv = Object.entries(T0.surveys || {}).filter(([id, q]) => siteById(id) && hourNow(G) < q.until);
   for (const [id, q] of sv){ const d = Math.max(1, Math.round((q.ready - hourNow(G))/24)), st = hourNow(G) < q.ready ? 'surveyed in about ' + d + (d > 1 ? ' days' : ' day') : 'surveyed, good for ' + dayWord(daysLeft(G, q.until));
