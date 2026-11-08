@@ -32,6 +32,7 @@ import { happenNow } from '../sim/happen.js';
 let itemIcon = () => 'ic_sword', notable = () => []; if (typeof document !== 'undefined'){ import('./gearart.js').then(m => { itemIcon = m.itemIcon; }).catch(() => {}); import('../sim/display.js').then(m => { notable = m.notable; }).catch(() => {}); }      // (the item icons and the goods on show: browser only and late, the layout is also built in node and display.js reads the services, which read the towns)
 import { epithetHere, withEpithet } from '../sim/epithets.js';
 import { friendAt } from '../sim/friends.js';
+import { lapLayer } from './waterlap.js';
 import { footOf, lightSpec, lightOf, as3d, inside3d, entry, faced, rotsToward, rotToward, frontOf, DIRS } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR } from '../world/rules.js';
@@ -242,6 +243,22 @@ export function* buildCitySteps(placeId, works){
   const put = (type, x, y, o) => PL.put(type, x, y, 0, o);
   const nearPut = (type, x, y, v, o, R) => PL.near(type, x, y, v, o, R || 2);
   const putOn = (type, x, y) => PL.put(type, x, y, 0, {water: true});      // on water: a boat, a ship
+  /* a boat moored at (x, y) (iq-m5-191, the lushness pass: depth at the water's edge): a rowing boat in 3D lying along
+     the water, its bow (east) on a line to whatever is nearest north of it: a post put on a soft bank (post: a mooring
+     post, through the placer, never on a street), a ring in a quay's face or a cleat at a deck's edge; the old flat boat
+     where the 3D one has no room */
+  const allWet = (type, x, y, v) => { const [w, h] = footOf(type, v); for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0 || tiles[i] !== T.WATER) return false; } return true; };      // (a boat afloat lies wholly on the water, never half on a deck, iq-m5-191)
+  const moorBoat = (x, y, k, post) => { const v = faced(k & 3, 0); const b = allWet('skiff', x, y, v) ? PL.put('skiff', x, y, v, {water: true}) : null; if (!b) return putOn('f_boat', x, y);
+    for (let yy = y - 1; yy >= y - 4; yy--){ const i = at(x + 1, yy); if (i < 0) break; if (tiles[i] === T.WATER) continue; if (tiles[i] !== T.FLOOR) break;
+      if (fk[i] === FK.grass || fk[i] === FK.sand){ if (post && !street[i] && y - yy <= 3 && PL.put('mooring', x + 1, yy, (x + yy) & 1 && fk[i] === FK.sand ? 1 : 0)) moor.push([[x + 1.5, yy + .5, 11], [x + 1.85, y + .5, 7]]); }
+      else moor.push([[x + 1.85, yy + .97, 2], [x + 1.85, y + .5, 7]]);
+      break; }
+    return b; };
+  /* a boat lying alongside a pier, a mole or a landing whose edge runs along the line y = ey (north or south of it): its
+     line to the cleat on that edge */
+  const moorTo = (x, y, ey) => { const b = allWet('skiff', x, y, 0) ? PL.put('skiff', x, y, faced((x + y) & 3, 0), {water: true}) : null; if (!b) return putOn('f_boat', x, y);
+    const ay = ey + (ey > y ? .03 : -.03); if (Math.abs(y + .5 - ey) <= 3) for (const ax of [x + 1.85, x + .2]){ const i = at(Math.floor(ax), Math.floor(ay)); if (i >= 0 && tiles[i] === T.FLOOR){ moor.push([[ax, ay, 2], [ax, y + .5, 7]]); break; } }      // (bow or stern, whichever lies off the deck)
+    return b; };
   /* (iq-m5-086, the audit: "dark puddles on dry ground"): no standing mud or puddle laid for good under the sky: puddles
      come with the rain (view/weather.js drawSky) and dry with it; the tracks are worn into the ground itself (view/ground.js) */
   const decal = (type, x, y, v) => { if ((type === 'd_mud' || type === 'd_puddle' || type === 'd_stain') && sky[at(x, y)]) return;      // (a stain is spilt ale on a floor, never a dark blot on a dry lane)
@@ -269,6 +286,7 @@ export function* buildCitySteps(placeId, works){
   let x1 = W - m - (walled ? 2 : 0), y1 = H - m - (walled ? 2 : 0);
   const cliff = kind === 'mining' ? (BIG ? BIG.cliff : 12) : 0; let street = new Uint8Array(W*H);
   let market = null, midX = Math.floor(W/2) - 1, gateAt = null, roundInfo = null, metro = null;
+  const moor = [];      // the mooring lines at the water's edge (iq-m5-191): [[x, y, z] on the bank or the edge, [x, y, z] at the boat], drawn by view/waterlap.js
   const bridgesL = [];      // the town's bridges (round 6): {x, y, w, h, ax (the way the deck runs), rank, n (its span), mat}      // metro: a great city's plan (METRO): its quarters, squares, river and landmarks
   const fill = (b, f, isSky) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) open(x, y, f, isSky); };
   const NAMES = {inn: r.shuffle(INN_NAMES.slice()), tavern: r.shuffle(TAV_NAMES.slice())}, count = {};
@@ -503,7 +521,7 @@ export function* buildCitySteps(placeId, works){
       const bx = d0[2] ? b.x + 1 : b.x + b.w, by = d0[2] ? b.y + b.h : b.y + 1;      // beside it, on the side towards the viewer that is not its door's
       PL.near('slagheap', bx, by, hashSeed('slag', P.id, b.x, b.y) % 4, {test: offWay(b)}, 3); } }
   function shiftAll(ox, oy){ const seen = new Set(), xy = q => { if (!q || seen.has(q)) return; seen.add(q); q.x += ox; q.y += oy; }, cr = q => { if (!q || seen.has(q)) return; seen.add(q); q.c += ox; q.r += oy; }, pt = a => { if (!a || seen.has(a)) return; seen.add(a); a[0] += ox; a[1] += oy; };
-    props.forEach(xy); objs.forEach(xy); decals.forEach(cr); deco.forEach(cr); Object.values(rooms).forEach(xy); horses.forEach(pt); bridgesL.forEach(xy); yardsAll.forEach(xy);
+    props.forEach(xy); objs.forEach(xy); decals.forEach(cr); deco.forEach(cr); Object.values(rooms).forEach(xy); horses.forEach(pt); bridgesL.forEach(xy); yardsAll.forEach(xy); moor.forEach(m => { pt(m[0]); pt(m[1]); });
     for (const b of bld){ if (seen.has(b)) continue; seen.add(b); b.x += ox; b.y += oy; if (b.ix != null){ b.ix += ox; b.iy += oy; } for (const d of b.doors || []){ d[0] += ox; d[1] += oy; } }
     xy(market); if (gateAt) pt(gateAt); midX += ox; x0 += ox; x1 += ox; y0 += oy; y1 += oy;
     if (roundInfo){ pt(roundInfo.c); pt(roundInfo.crier); for (const q of roundInfo.stalls){ if (seen.has(q)) continue; seen.add(q); q.x += ox; q.y += oy; pt(q.front); pt(q.back); } }
@@ -627,6 +645,8 @@ export function* buildCitySteps(placeId, works){
     // was widened into a plot a house then stood beside)
     const SWk = STREETW[kind] || STREETW.town, wantW = [0, SWk[2], SWk[1], SWk[0]], fringe = i => { const x = i % W; for (const j of [i - 1, i + 1, i - W, i + W]){ if (j < 0 || j >= W*H || (j === i - 1 && x === 0) || (j === i + 1 && x === W - 1)) continue; if (opn(j) && !street[j]) return true; } return false; };
     for (let pass = 0; pass < 3; pass++){ let n = 0; for (let i = 0; i < W*H; i++){ if (!(street[i] >= 1 && street[i] <= 3 && opn(i))) continue; const w = Math.min(hr[i], vr[i]); if (w <= 2 || w < wantW[street[i]] && fringe(i)){ street[i] = 0; n++; } } if (!n) break; } }
+  // (iq-m5-191) a boat afloat that a deck laid after it now lies half over is taken back out: no boat lies half on a deck
+  for (const o of objs.filter(o => (o.type === 'punt' || o.type === 'skiff') && !o.in)){ let w = 0, n = 0; for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ n++; if (tiles[at(x, y)] === T.WATER) w++; } if (w && w < n) PL.undo(o); }
   props.forEach((p, i) => p.id = i);
   for (const p of props){ if (p.solid){ const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0 && tiles[i] === T.FLOOR) block[i] = 1; } const ls = lightSpec(p.type); if (ls && ls.street && sky[at(Math.floor(p.x), Math.floor(p.y))]) p.street = true; }
   for (const o of objs) if (o.type !== 'lychgate') for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++){ const i = at(xx, yy); if (i >= 0) block[i] = 1; }
@@ -636,7 +656,13 @@ export function* buildCitySteps(placeId, works){
   for (const o of objs) if (LOWT.test(o.type) && !o.in && o.w === 1 && o.h === 1){ let ok = true;
     for (const [dx, dy] of [[-1, 0], [0, -1], [-1, -1], [1, -1], [-1, 1]]){ const j = at(o.x + dx, o.y + dy); if (j >= 0 && street[j] && tiles[j] === T.FLOOR && !block[j]) ok = false; } o.low = ok; }
   const d = {W, H, tiles, block, props, deco, decals, sky, fk, wk, traps: [], gates: [], rooms: Object.values(rooms), lastFloor: false, low: objs.filter(o => !o.in), objs};      // (the low ones drawn there, every outdoor one's shadow; objs: the grass is shaded under the trees, view/ground.js)
-  if (roundInfo) d.plaza = {x: roundInfo.c[0], y: roundInfo.c[1], R: roundInfo.R};      // the round market's rings and kerb (view/ground.js)
+  if (roundInfo) d.plaza = {x: roundInfo.c[0], y: roundInfo.c[1], R: roundInfo.R};
+  /* the waterside (iq-m5-191, the lushness pass: depth at every water's edge): the faces of what is built at the water
+     (view/ground.js townFace), the bridges left to their own art (span: their decks and sides), the fen's houses on
+     stilts, the mooring lines and the lap along the edges each frame (view/waterlap.js) */
+  if (tiles.some(t => t === T.WATER)){ const span = new Uint8Array(W*H);
+    for (const b of bridgesL){ const ax = b.ax === 'y'; for (let y = b.y - (ax ? 0 : 1); y < b.y + b.h + (ax ? 0 : 1); y++) for (let x = b.x - (ax ? 1 : 0); x < b.x + b.w + (ax ? 1 : 0); x++){ const i = at(x, y); if (i >= 0) span[i] = 1; } }
+    d.waterside = {span, stilt: kind === 'stilt', moor}; }      // the round market's rings and kerb (view/ground.js)
   /* the Cinder Reach (iq-m5-085, the user: "looks cheaply drawn"): its ground painted as cinder and sooted stone, and the
      ash that lay about it as black blots (d_ash, d_dirt decals under the sky) laid into the ground as drifts instead
      (view/ground.js ash); its air carries ash (view/weather.js ashAir). View only: the layout is unchanged */
@@ -821,6 +847,12 @@ export function* buildCitySteps(placeId, works){
     if (TX) for (let y = cy0; y < y1; y++){ const xc = riverX(y); carve(xc - LW_, y, LW_, 1, 1, FK.flag, true); carve(xc + TX.w, y, LW_, 1, 1, FK.flag, true); }
     if (BIG) metroFrame();
     buildBridges();
+    /* boats moored along a town's river (iq-m5-191): a few on Highmoor's Sallow against its embankments, and on a village's
+       young river by its bank, each on its line to a ring in the embankment's face or a post on the bank; clear of the
+       bridges, by hashes, so the rest of the town lays out as it did */
+    { const clearOfBridges = x => bridgesL.every(b => x + 2 < b.x - 3 || x > b.x + b.w + 3);
+      if (RV) for (let x = x0 + 6; x < x1 - 6; x++){ if (hashSeed('rb', P.id, x) % 23 || !clearOfBridges(x)) continue; const y = riverAt(x) - (RV.w - 1)/2 + 1; if (tiles[at(x, y)] === T.WATER && tiles[at(x, y - 1)] === T.WATER) moorBoat(x, y, x, false); x += 6; }
+      if (TRV && TRV.edge && kind === 'village') for (let x = 4; x < W - 6; x++){ if (hashSeed('rb', P.id, x) % 17 || !clearOfBridges(x)) continue; const yy = H - 10 + Math.round(Math.sin(x*.15 + 1)*1.1); if (tiles[at(x, yy)] === T.WATER && tiles[at(x + 1, yy)] === T.WATER) moorBoat(x, yy, x, true); x += 9; } }
 
     yield 'frame';
     // ---------------- the castle in its bailey, against the north wall, the main street rising to its gate
@@ -1059,7 +1091,7 @@ export function* buildCitySteps(placeId, works){
       hedgeRing(R, 'hedgetall', gaps);
       // reeds at the water's edge, boats on the lake, willows leaning over it
       for (let y = R.y + 1; y < R.y + R.h - 1; y++) for (let x = R.x + 1; x < R.x + R.w - 1; x++){ const i = at(x, y); if (tiles[i] !== T.WATER) continue; const q = e(x, y), h0 = hashSeed('lk', P.id, x, y) % 100;
-        if (q > .82 && h0 < 22) PL.put('f_reeds', x, y, 0, {water: true}); else if (q < .6 && h0 < 3) putOn('f_boat', x, y); }
+        if (q > .82 && h0 < 22) PL.put('f_reeds', x, y, 0, {water: true}); else if (q < .6 && h0 < 3) moorBoat(x, y, h0, true); }
       // benches round the lake, just off the walk, each facing the water; lamps along the walks
       PL.within({centre: [cx, cy], tag: 'gardens'}, () => { for (let k = 0; k < 10; k++){ const a = (k + .5)/10*Math.PI*2, d = 1 + ew*2.2, x = Math.floor(cx + Math.cos(a)*rx*d), y = Math.floor(cy + Math.sin(a)*ry*d); nearPut('bench', x, y, 0, null, 1); } });
       for (let k = 0; k < 8; k++){ const a = k/8*Math.PI*2, x = Math.floor(cx + Math.cos(a)*rx*(1 + ew*1.9)), y = Math.floor(cy + Math.sin(a)*ry*(1 + ew*1.9)); nearPut('f_lamp', x, y, 0, null, 1); }
@@ -1122,12 +1154,15 @@ export function* buildCitySteps(placeId, works){
     let quay = null;
     yield 'manors';
     if (kind === 'port'){ const qx0 = shore - QW;
-      for (let y = 0; y < H; y++) for (let x = qx0; x < shore + 2; x++){ const i = at(x, y); if (y < oy0 || y > oy1) continue; if (tiles[i] === T.WATER && x >= shore - 1) continue; open(x, y, FK.plank, true); street[i] = 2; ZN[i] = 1; }
+      // (iq-m5-191: a stone quay with a straight front at the shore, its face built in coursed stone down into the water,
+      // view/ground.js townFace; the piers timber on their piles)
+      for (let y = 0; y < H; y++) for (let x = qx0; x < shore + 2; x++){ const i = at(x, y); if (y < oy0 || y > oy1) continue; if (x >= shore){ if (tiles[i] !== T.WATER){ water(x, y); street[i] = 0; } continue; } open(x, y, lane, true); street[i] = 2; ZN[i] = 1; }
       quay = {x: qx0, y: cy0, w: QW, h: y1 - cy0}; openRoom('docks', qx0, cy0, QW, y1 - cy0, 'The quays');
       let longest = null; const piers = [];
       for (let y = cy0 + (BIG ? BIG.piers0 : 3); y < y1 - (BIG ? 9 : 2); y += r.int(8, 12)){ const len = r.int(7, 13); for (let x = shore; x < shore + len; x++) for (let t = 0; t < 2; t++) open(x, y + t, FK.plank, true);
         put('f_bollard', shore + len - 1, y); if (!longest || len > longest.len) longest = {y, len}; piers.push({y, len});
-        for (let k = 0; k < 2; k++){ const bx = shore + r.int(1, len - 1), byy = y + (k ? 3 : -2); if (inB(bx, byy) && tiles[at(bx, byy)] === T.WATER) putOn('f_boat', bx, byy); } }
+        for (let k = 0; k < 2; k++){ const bx = shore + r.int(1, len - 1), byy = y + (k ? 3 : -2); if (inB(bx, byy) && tiles[at(bx, byy)] === T.WATER){ moorTo(bx, byy, k ? y + 2 : y); } }
+        nearPut('creels', shore - 1, y + 3, (y >> 1) % 3, null, 1); }
       if (longest) putOn('f_ship', shore + longest.len + 3, longest.y + 1);
       { const mid = (cy0 + y1)/2, pm = piers.filter(q => q !== longest).sort((a, b) => Math.abs(a.y - mid) - Math.abs(b.y - mid))[0]; if (pm) putOn('f_ship', shore + pm.len + 2, pm.y + 3); }      // (iq-m5-086, the audit: "no moored ship": one lying alongside a pier in the middle of the quays, by the fish market)
       for (let y = cy0 + (BIG ? BIG.piers0 : 4), n = 0; y < y1 - 4; y += r.int(11, 15), n++) obj('crane', shore - 2, y, n);
@@ -1152,11 +1187,11 @@ export function* buildCitySteps(placeId, works){
       const my = y1 - 5, ml = 16;
       for (let x = shore - 1; x < shore + ml; x++) for (let y = my; y < my + SW_; y++){ open(x, y, FK.stone, true); street[at(x, y)] = Math.max(street[at(x, y)], 2); }
       for (let y = my - 1; y < my + 3; y++) for (let x = shore + ml; x < shore + ml + 4; x++){ open(x, y, FK.stone, true); street[at(x, y)] = Math.max(street[at(x, y)], 1); }
-      for (let x = shore + 2; x < shore + ml; x += 4) put('f_bollard', x, my + 1);
+      for (let x = shore + 2; x < shore + ml; x += 4) put('f_bollard', x, my);      // (on the mole's edge, over the water, iq-m5-191)
       if (obj('lighthouse', shore + ml, my - 1, 0)){ plan.lighthouse = true; plan.landmarks.push('lighthouse'); }
-      putOn('f_boat', shore + 6, my + 3); putOn('f_boat', shore + 11, my - 2); }
+      moorTo(shore + 6, my + SW_ + 1, my + SW_); moorTo(shore + 11, my - 2, my); }
     // Greywater's river: boats on the Grey, reeds and a landing stage
-    if (kind === 'town'){ for (let k = 0; k < 5; k++){ const x = r.int(2, W - 3), y = H - 9 + r.int(0, 3); if (Math.abs(x - sx) > 4 && tiles[at(x, y)] === T.WATER) putOn('f_boat', x, y); }
+    if (kind === 'town'){ for (let k = 0; k < 5; k++){ const x = r.int(2, W - 3), y = H - 9 + r.int(0, 3); if (Math.abs(x - sx) > 4 && tiles[at(x, y)] === T.WATER) moorBoat(x, y, k, true); }
       for (let x = 0; x < W; x += 2){ const yy = H - 11 + Math.round(Math.sin(x*.13)*1.3); if (tiles[at(x, yy)] === T.FLOOR && r() < .4) put(r.pick(['f_reeds', 'f_weeds', 'f_reeds']), x, yy); }
       // willows leaning over the Grey, off the road (iq-m5-029)
       for (let x = 1; x < W - 3; x++){ if (hashSeed('wl', P.id, x) % 7) continue; const yy = H - 13 + Math.round(Math.sin(x*.13)*1.3); let ok = true;
@@ -1260,7 +1295,7 @@ export function* buildCitySteps(placeId, works){
     const fenYard = (Y, B) => { const h = hashSeed('fy', P.id, Y.x, Y.y), cells = [];
       if (h % 3 === 1){ fill(Y, FK.plank, true); for (let y = Y.y; y < Y.y + Y.h; y++) for (let x = Y.x; x < Y.x + Y.w; x++) if (PL.put(h % 2 ? 'netrack' : 'creels', x, y, faced(0, (h >> 2) & 1))) return; return; }      // (a third keep a work deck of boards out back: nets drying, creels stacked)
       for (let y = Y.y; y < Y.y + Y.h; y++) for (let x = Y.x; x < Y.x + Y.w; x++) cells.push([x, y]);
-      if (h % 3 === 0) for (const [x, y] of cells){ if (PL.put('punt', x, y, faced(h % 4, (h >> 3) & 1), {water: true})) break; }
+      if (h % 3 === 0) for (const [x, y] of cells){ if (allWet('punt', x, y, faced(h % 4, (h >> 3) & 1)) && PL.put('punt', x, y, faced(h % 4, (h >> 3) & 1), {water: true})) break; }
       if (h % 4 < 2) for (const [x, y] of cells.slice().reverse()){ if (PL.put(h % 2 ? 'eeltrap' : 'creels', x, y, h % 3, {water: true})) break; }
       for (const [x, y] of cells) if (hashSeed('fr', x, y) % 3 === 0) PL.put('f_reeds', x, y, 0, {water: true}); };
     // the square's near sides (south and east, between it and the eye) are kept low, so the square is seen
@@ -1418,7 +1453,7 @@ export function* buildCitySteps(placeId, works){
     yield 'yards';
     for (const c of comps()){ yield 'greens'; const big = c.n >= 24, kindL = snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : big ? (hashSeed('lf', c.x, c.y) % 3 === 0 ? 'allot' : 'orchard') : 'green';
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0; ZN[i] = 3; if (stilt) continue; open(x, y, ground, true); }
-      if (stilt){ for (const i of c.cells){ const h0 = hashSeed('st', i) % 12, x = i % W, y = (i / W) | 0; if (h0 < 4) PL.put('f_reeds', x, y, 0, {water: true}); else if (h0 === 4 && hashSeed('st4', i) % 2) PL.put('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1), {water: true}); else if (h0 === 5 && c.n >= 20 && (PL.wn || 0) < 6 && hashSeed('st3', i) % 3 === 0 && PL.put('weir', x, y, (i & 1) ? 0 : 4, {water: true})) PL.wn = (PL.wn || 0) + 1; } continue; }      // (iq-m5-143: the open water between the houses: reed beds, a punt, now and then a weir across a channel)
+      if (stilt){ for (const i of c.cells){ const h0 = hashSeed('st', i) % 12, x = i % W, y = (i / W) | 0; if (h0 < 4) PL.put('f_reeds', x, y, 0, {water: true}); else if (h0 === 4 && hashSeed('st4', i) % 2 && allWet('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1))) PL.put('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1), {water: true}); else if (h0 === 5 && c.n >= 20 && (PL.wn || 0) < 6 && hashSeed('st3', i) % 3 === 0 && PL.put('weir', x, y, (i & 1) ? 0 : 4, {water: true})) PL.wn = (PL.wn || 0) + 1; } continue; }      // (iq-m5-143: the open water between the houses: reed beds, a punt, now and then a weir across a channel)
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0, h0 = hashSeed('lo', P.id, x, y) % 100;
         if (kindL === 'orchard'){ if ((x + y*2) % 3 === 0 && y % 2 === 0) obj('fruittree', x, y, h0 % 8); else if (h0 < 12) decal('d_leaves', x, y); }
         else if (kindL === 'allot'){ if (h0 < 55) decal('g_veg', x, y, h0); else if (h0 < 60) obj('shed', x, y, h0 % 8); else if (h0 < 64) put('f_bucket', x, y); }
@@ -1557,7 +1592,7 @@ export function* buildCitySteps(placeId, works){
     for (let i = 0; i < W*H; i++) if (street[i] && ZN[i] === 9 && tiles[i] === T.FLOOR && hashSeed('rd', P.id, i) % 100 < 18) decal(snowy ? 'd_snow2' : 'd_mud', i % W, (i / W) | 0);
     // the landing at Reedmarsh; the jetty at a fishing village
     if (stilt && has('docks')){ const ly = y1 + 1; for (let y = ly; y < ly + 4; y++) for (let x = sx - 4; x < sx + MW + 4; x++) open(x, y, FK.plank, true);
-      openRoom('docks', sx - 4, ly, MW + 8, 4, 'The landing'); for (let k = 0; k < 3; k++) putOn('f_boat', sx - 6 + k*5, ly + 5); obj('cargo', sx - 3, ly + 1, 2); obj('cargo', sx + MW + 2, ly + 2, 1); }
+      openRoom('docks', sx - 4, ly, MW + 8, 4, 'The landing'); for (let k = 0; k < 3; k++) moorTo(sx - 6 + k*5, ly + 5, ly + 4); obj('cargo', sx - 3, ly + 1, 2); obj('cargo', sx + MW + 2, ly + 2, 1); }
     if (stilt) fenSweep();      // (after the landing's boards: nothing growing through them)
     if (stilt && has('fishmarket')){ const nm = nameFor('fishmarket'); rooms[nm.id] = {id: nm.id, name: 'Fish stalls', x: market.x, y: market.y + market.h - 2, w: market.w, h: 2, service: 'fishmarket'};
       bld.push({svc: 'fishmarket', id: nm.id, name: 'Fish stalls', x: market.x, y: market.y + market.h - 2, w: market.w, h: 2, ix: market.x, iy: market.y + market.h - 2, iw: market.w, ih: 2, open: true}); }
@@ -1582,7 +1617,7 @@ export function* buildCitySteps(placeId, works){
       openRoom('docks', root + 1, jy, head - root + 1, 2, 'The jetty');
       obj('bollard', head + 1, jy - 1, 0); obj('bollard', head + 1, jy + 2, 1); obj('bollard', Math.floor((root + head)/2), jy + 1, 0);
       // boats moored alongside, bows out; a punt at the landing
-      for (const [x, y, v] of [[root + 2, jy - 1, 0], [root + 5, jy + 2, 1], [head - 4, jy - 2, 3], [head - 3, jy + 3, 2]]) PL.put('skiff', x, y, faced(v, 1), {water: true});
+      for (const [x, y, v] of [[root + 2, jy - 2, 0], [root + 5, jy + 2, 1], [head - 4, jy - 2, 3], [head - 3, jy + 3, 2]]) if (allWet('skiff', x, y, faced(v, 1))) PL.put('skiff', x, y, faced(v, 1), {water: true});
       PL.put('punt', root + 6, jy - 1, faced(0, 0), {water: true});
       // the shingle: a boat drawn up, nets on their racks, creels, the boathouse over its slip, bow and slip to the water
       const by = jy + 4; nearPut('boatshed', shoreOf[by] - 3, by, faced(0, 1), null, 2);
@@ -2761,8 +2796,12 @@ export class CityMap {
       const lift = b && b.painted ? Math.round(b.spec.hz*.9 + 14) : 0, sx = (x - y)*16, sy = (x + y)*8 - lift;
       if (placed.some(([px, py]) => Math.abs(px - sx) < 96 && Math.abs(py - sy) < 22)) continue;        // labels that would sit on each other: the first wins
       placed.push([sx, sy]); tags.push({id: rm.id, name: rm.name, tier: -1, x, y, lift, service: rm.service}); }
-    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, town: true, follow: this.followId, place: this.place, raided: raidedNow(g, this.place), burnAge: this.burnAge, burning, buildings, stage: SV.stage, stageGround: SV.ground, stageLights: SV.lights};
+    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, town: true, follow: this.followId, place: this.place, raided: raidedNow(g, this.place), burnAge: this.burnAge, burning, buildings, stage: SV.stage, stageGround: this.lapGround(SV.ground), stageLights: SV.lights};
   }
+  /* the ground layer's own: a happening's (flood water, soot) and the water lapping at the built edges with the boats'
+     lines (iq-m5-191, view/waterlap.js) */
+  lapGround(G){ if (this._lap === undefined){ this._lap = lapLayer(this.L.d); this._lapA = this._lap ? [this._lap] : null; }
+    return !this._lap ? G : G && G.length ? G.concat(this._lapA) : this._lapA; }
   /* a town the Ashen Cult raided burns about its square (src/world/rules.js scorchedAt): which buildings, stalls and carts,
      worked out once for the layout; null while the town is not scorched */
   scorched(g){ const st = placeState(g, this.place, raidedNow(g, this.place)); this.renewed = st.renewed && !st.scorched; this.burnAge = st.scorched ? st.since : null; if (!st.scorched && !this.renewed) return null;
