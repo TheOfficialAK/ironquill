@@ -79,6 +79,15 @@ export async function sim({quick} = {}){
       for (const [id, day] of Object.entries(B.done)){ was[id] = day; if (day > dayNo(g)) err(`The deed ${id} is dated after today.`, 'src/sim/deeds.js'); }
       for (const [n, q] of Object.entries((g.fame || {}).heroes || {})){ const p = fame0[n]; if (p && (q.c < p.c || q.m < p.m)) err(`Day ${dayNo(g)}: ${n}'s record in the Hall of Fame went down.`, 'src/sim/fame.js'); fame0[n] = {c: q.c, m: q.m}; } }
     deeds += Object.keys((g.deeds || {}).done || {}).length; }
+  // the honours on the great hall's wall: a new honour re-hangs the board, and nobody in the Quarter is reset
+  try { const HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js'), now0 = Date.now; Date.now = () => 1.7e12; const g = G.newGuild(); Date.now = now0;
+    for (const id of Object.keys(H.ROOMS)) g.rooms[id] = 3; g.realm.rank = 'B'; g.project = null; FA.fixFame(g);
+    const hm = new HM.HallMap(); hm.sync(g, new Set()); for (let t = 0; t < 40; t++){ g.clock += .15; hm.tick(g, .1); }
+    const boards = () => hm.L.d.deco.filter(q => q.type === 'wd_honours').length; if (boards()) err('An honours board hangs before there is an honour to show.', 'src/view/hallrooms.js');
+    const L0 = hm.L, jobs = [...hm.walkers.values()].map(w => w.job); g.fame.firsts[1] = {day: 1, site: 'millers', name: 'Miller\'s Barrow'}; hm.sync(g, new Set());
+    if (!boards()) err('The great hall\'s honours board did not go up for the guild\'s first clear.', 'src/view/hallmap.js');
+    if (hm.L !== L0 || [...hm.walkers.values()].some((w, i) => w.job !== jobs[i])) err('A new honour rebuilt the Guild Quarter and reset everyone in it.', 'src/view/hallmap.js'); }
+  catch (e) { err('The Quarter could not be played headless for the honours: ' + e.message, 'src/view/hallmap.js'); }
   if (!compared) out.push(F('warn', AREA, 'No contract was settled to compare the boons against.', 'tools/police/collections.mjs'));
   if (!deeds) out.push(F('warn', AREA, 'Guilds played for weeks did no deed at all.', 'src/sim/deeds.js'));
   return out;
