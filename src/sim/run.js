@@ -2264,13 +2264,15 @@ function curiosity(run, heroes, L){
     if (h.act || h.downed) continue;
     const lead = h === L;
     if (lead && run.r() > .25) continue;          // the leader mostly keeps walking
+    if (!lead && L && Math.hypot(h.x - L.x, h.y - L.y) > 6) continue;      // one already left behind by the others catches up before the next shelf (iq-m5-160: a mage in a library read book after book while the party walked on)
     const like = CURIOUS[h.cls]; let best = null; const E = run.charter.edicts, keen = (hasTrait(h, 'curious') ? 1.3 : 1) * (E.includes('search') ? 1.5 : E.includes('nosearch') ? .35 : 1) * (run.focus.search || run.focus.caches ? 1.3 : 1);
     for (const p of run.d.props){
       if (!p.search || p.searched || p.claim || (p.gaveUp && run.t - (p.gaveUp[h.id] ?? -99) < 30) || !run.explored[Math.floor(p.y)*run.d.W + Math.floor(p.x)]) continue;
       const dd = Math.hypot(p.x - h.x, p.y - h.y); if (dd > (lead ? 2.2 : 3.8)) continue;
       const w = (p.search === 'cache' || p.search === 'stash' ? 1.3 : p.pzKey != null ? 1.5 : like[p.search] || .15) * (hasTrait(h, 'greedy') && (p.search === 'gold' || p.search === 'dead' || p.search === 'cache') ? 1.4 : 1) * keen * (1.4 - dd/4); if (!best || w > best.w) best = {p, w};
     }
-    if (best && run.r() < best.w*.42*hurry && los(run.d, h.x, h.y, best.p.x, best.p.y)){ if (startSearch(run, h, best.p)) return; }
+    if (best && run.r() < best.w*.42*hurry && los(run.d, h.x, h.y, best.p.x, best.p.y)){ const at = standBy(run, h, best.p), fp = at && findPath(run.d, h.x, h.y, at.x, at.y, {gateOpen: run.gateOpen});      // (seen across a wall but a long walk round: not worth leaving the others for, iq-m5-160)
+      if (fp && fp.length <= 9 && startSearch(run, h, best.p)) return; }
   }
 }
 
@@ -2286,7 +2288,7 @@ function talkStep(run, fighting){
       if (h && tk.cur.i + 1 < tk.cur.lines.length){ bubble(run, h, cutLine(run, h), 2.2); tk.paused = {lines: tk.cur.lines.slice(tk.cur.i + 1), at: run.t, who: h, prev: tk.cur.lines[tk.cur.i]}; } tk.cur = null; }
     tk.next = Math.max(tk.next, run.t + 3);
     // battle banter (iq-m5-114, the user: "small talk during battle is fine"): short quips that fit how the fight goes
-    battleTalk(run, standing(run), (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); logLine(run, `${h.name}: ${t}`, 'talk'); (run.talk.blog || (run.talk.blog = [])).push(Object.assign({text: t}, run.talk.bmeta || {})); if (run.talk.blog.length > 30) run.talk.blog.shift(); });
+    battleTalk(run, standing(run), (h, text) => { if (run.bubbles.some(b => b.id === h.id) || h.asleep || h.sleep) return; /* (an answer queued in a fight is not said by one who has since gone to sleep, iq-m5-160) */ const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); logLine(run, `${h.name}: ${t}`, 'talk'); (run.talk.blog || (run.talk.blog = [])).push(Object.assign({text: t}, run.talk.bmeta || {})); if (run.talk.blog.length > 30) run.talk.blog.shift(); });
     return; }
   if (tk.cur){
     tk.cur.t -= DT;
