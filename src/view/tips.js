@@ -264,8 +264,10 @@ const OPT = {
 for (const [k, [what, forWhat]] of Object.entries(OPT)){ const [a, b] = k.split(':'); TIPS[k] = {title: `${cap(a === 'purse' ? 'The Purse' : a)}: ${b}`, what, forWhat}; }
 const EDICT = {servants: ['Clear servants first', 'Kill a boss\'s summoned servants before the boss.'], leader: ['Go for the leader', 'Ignore servants and strike the boss.'],
   cleric: ['Guard the cleric', 'The back line never strays far from the cleric.'], interrupts: ['Save interrupts', 'Shield Bash is kept for boss casts, always.'],
-  search: ['Search everything', 'Stop for every chest, shelf and coffin.'], nosearch: ['No detours', 'Only search what is on the way.'], potions: ['Drink early', 'Heroes drink draughts sooner.']};
+  search: ['Search everything', 'Stop for every chest, shelf and coffin.'], nosearch: ['No detours', 'Only search what is on the way.'], potions: ['Drink early', 'Heroes drink draughts sooner.'],
+  doors: ['Hold the doorways', 'In a crowded fight, or one full of archers, the front holds the passage it stands in and lets the foes come to it.'], casters: ['Casters first', 'The leader calls healers, casters, summoners and archers first, before the brutes in front of them.']};      // (iq-m5-167, the battle AI)
 for (const [k, [title, what]] of Object.entries(EDICT)) TIPS['edict:' + k] = {title: `Edict: ${title}`, what, forWhat: 'A standing order the Steward weighs in every fight. Up to three at once.'};
+TIPS.tacMark = {title: 'The focus mark', what: 'The small gold mark over a foe in a fight: the one the party\'s leader has called, that everyone turns on together.', forWhat: 'The leader (the tank, or the sharpest hero when there is none) calls the foe that matters most: their healer, a caster or a summoner before the brutes, a foe nearly dead finished off.'};
 TIPS['steward:on'] = {title: 'The Steward builds', what: 'The Steward builds rooms and hires recruits by the Purse.', forWhat: 'It always keeps a week of wages and upkeep in hand, and a recruit a week at most.'};
 TIPS['steward:off'] = {title: 'In your hands', what: 'Only you start building work and hire recruits; the Steward builds only what you queue.', forWhat: 'Wages, upkeep and repairs are still paid.'};
 export const SUPPLY_TIPS = {
@@ -498,6 +500,7 @@ const HOW = {
   charter: 'Set it on the Guild screen\'s CHARTER tab, and change it whenever you like.',
   temperament: CHARTER_TAB, purse: CHARTER_TAB, care: CHARTER_TAB,
   edicts: 'Tap an edict on the CHARTER tab to give it or drop it; three at most, and some clash.',
+  tacMark: 'Nothing to do: the leader calls it in every fight. "Casters first" on the CHARTER tab has him call healers, casters, summoners and archers first; a sharper leader picks better, and heroes grow sharper with every fight.',
   buildHire: 'Switch BUILDING AND HIRING on the CHARTER tab.',
   buildQueue: 'Open a room (ROOMS on the hall card, or its plate on the hall map) and choose ADD TO YOUR QUEUE; reorder or remove entries in YOUR BUILD QUEUE on the ROOMS tab, which says what each waits on.',
   loan: 'Say yes to another guild\'s request for a hero (or let the Charter answer it). Watch the day\'s fight with WATCH on the realm card while it is on; tap the hero on the realm map for where they are.',
