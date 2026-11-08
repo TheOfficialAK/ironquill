@@ -11,13 +11,13 @@
    same way every time. */
 
 /* the wall pieces two cells long (view/walldeco.js pieceSpan says the same; the policing holds them together) */
-export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_map: 2};
+export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_map: 2, wd_honours: 2};
 /* what hangs on each building's back walls, by room: L the north wall's inside, R the west wall's; gap the cells left
    between pieces (the wall's dressing never twice running, src/world/place.js). itorch: a wall torch (it gives light),
    wd_*: a hand-drawn piece with its look [type, v]. From tier: [type, v, tier] */
 export const HANG = {
   // (the great hall's tier is its condition, 1 patched up to 5 proud: a bare hall gets its finery as it is mended)
-  great:     {L: [['wd_banner', 0, 2], ['itorch'], ['wd_tapestry', 0, 3], ['itorch'], ['wd_window', 0], ['wd_arms', 0, 2], ['itorch'], ['wd_banner', 1, 2], ['wd_tapestry', 1, 4], ['itorch'], ['wd_window', 0], ['wd_board', 0]],
+  great:     {L: [['wd_banner', 0, 2], ['itorch'], ['wd_honours', 0, 0, 'fame'], ['wd_tapestry', 0, 3], ['itorch'], ['wd_window', 0], ['wd_arms', 0, 2], ['itorch'], ['wd_banner', 1, 2], ['wd_tapestry', 1, 4], ['itorch'], ['wd_window', 0], ['wd_board', 0]],
               R: [['wd_window', 0], ['itorch'], ['wd_portrait', 0, 3], ['wd_banner', 0, 2], ['itorch'], ['wd_portrait', 5, 4], ['wd_window', 0], ['wd_pegs', 1]]},
   barracks:  {L: [['wd_pegs', 0], ['itorch'], ['wd_shield', 0], ['wd_board', 0]], R: [['wd_rack', 0], ['itorch'], ['wd_pegs', 1], ['wd_window', 0], ['wd_shield', 0]]},
   tavern:    {L: [['wd_shelf', 2], ['itorch'], ['wd_herbs', 1], ['wd_window', 0], ['wd_board', 0], ['itorch'], ['wd_shelf', 3]], R: [['wd_shelf', 0], ['itorch'], ['wd_portrait', 2], ['wd_window', 0]]},
@@ -35,18 +35,25 @@ export const HANG = {
   stables:   {L: [['wd_pegs', 1], ['itorch'], ['wd_tools', 0], ['wd_window', 0]], R: [['itorch'], ['wd_pegs', 2]]},
   library:   {L: [['wd_window', 0], ['itorch']], R: [['wd_shelf', 1], ['wd_portrait', 4], ['itorch']]},
   observatory: {L: [['wd_map', 2]], R: [['wd_window', 0], ['itorch']]},
-  heroes:    {L: [['wd_arms', 0], ['wd_banner', 0], ['itorch'], ['wd_portrait', 8], ['wd_banner', 1]], R: [['wd_portrait', 9], ['itorch']]},
+  heroes:    {L: [['wd_arms', 0], ['wd_banner', 0], ['itorch'], ['wd_portrait', 8, 0, 'face0'], ['wd_honours', 0, 0, 'fame'], ['wd_portrait', 9, 0, 'face1'], ['wd_banner', 1]], R: [['wd_portrait', 9, 0, 'face2'], ['itorch'], ['wd_portrait', 10, 0, 'face3']]},
   menagerie: {L: [['wd_tools', 0], ['itorch'], ['wd_pegs', 1]], R: [['itorch'], ['wd_herbs', 1]]},
   bathhouse: {L: [['wd_shelf', 3], ['itorch'], ['wd_window', 0], ['wd_pegs', 2]], R: [['wd_herbs', 0], ['itorch']]}};
 
 /* the wall pieces hung on a building's two back walls: the sim's old dressing on those walls (its torches and banners,
    sim/hallgrid.js) taken down first, so every piece is drawn one way. B: the building (L.bld), t its tier */
+/* the Hall of Fame on the walls (iq-m5-196; sim/fame.js wallOf, set by view/hallmap.js before it dresses the hall): the
+   honours board's rows, and the portrait looks of the heroes with honours for the hall of heroes wing. A 'fame' piece
+   hangs only once there is an honour to show; a 'faceN' portrait shows the Nth such hero (else the wing's own look) */
+let FAME = {rows: 0, faces: []};
+export function setFameWall(W){ FAME = W || {rows: 0, faces: []}; }
+const fameEntry = q => { if (q[3] === 'fame') return FAME.rows ? [q[0], FAME.rows, q[2]] : null;
+  if (/^face\d$/.test(q[3] || '')){ const f = FAME.faces[+q[3].slice(4)]; return [q[0], f != null ? f : q[1], q[2]]; } return q; };
 export function hangWalls(d, B, t){
   const H = HANG[B.id]; if (!H || !d.back) return 0; const W = d.W, gap = H.gap || 1;
   const wall = (c, r) => c >= 0 && r >= 0 && c < W && r < d.H && d.back[r*W + c] && d.tiles[r*W + c] === 0;
   const runs = {L: [], R: []}; for (let c = B.ix; c < B.ix + B.iw; c++) runs.L.push([c, B.y]); for (let r = B.iy; r < B.iy + B.ih; r++) runs.R.push([B.x, r]);
   let n = 0;
-  for (const face of ['L', 'R']){ const list = (H[face] || []).filter(q => (q[2] || 0) <= t), cells = runs[face]; if (!list.length) continue;
+  for (const face of ['L', 'R']){ const list = (H[face] || []).map(fameEntry).filter(q => q && (q[2] || 0) <= t), cells = runs[face]; if (!list.length) continue;
     let i = face === 'L' ? 1 : 0, k = 0, last = null, tries = 0;
     while (i < cells.length && tries++ < 64){ let q = list[k % list.length]; if (q[0] === last && list.length > 1){ k++; q = list[k % list.length]; }
       const span = SPAN[q[0]] || 1, ok = cells.slice(i, i + span).length === span && cells.slice(i, i + span).every(([c, r]) => wall(c, r));

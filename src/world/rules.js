@@ -316,7 +316,7 @@ export const SPRITE_SCALE = {f_table: [.4, .65], f_desk: [.4, .65], f_maptable: 
 export const WALL_SCALE = {wd_shield: {h: [.3, .6], top: [1.05, 1.3]}, wd_arms: {h: [.6, 1], top: [1.15, 1.35]}, wd_banner: {h: [.8, 1.1], top: [1.2, 1.4]}, wd_tapestry: {h: [.65, 1], top: [1.15, 1.35]},
   wd_window: {h: [.55, .8], top: [1, 1.2]}, wd_rack: {h: [.4, .65], top: [1, 1.25]}, wd_armour: {h: [.8, 1.05], top: [1.1, 1.3]}, wd_tools: {h: [.4, .65], top: [1, 1.2]}, wd_shelf: {h: [.5, .75], top: [.95, 1.15]},
   wd_map: {h: [.55, .8], top: [1.1, 1.3]}, wd_portrait: {h: [.45, .65], top: [1, 1.2]}, wd_pegs: {h: [.65, .85], top: [1, 1.2]}, wd_board: {h: [.45, .65], top: [.95, 1.15]}, wd_sconce: {h: [.3, .5], top: [.95, 1.15]},
-  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}};
+  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}, wd_honours: {h: [1, 1.35], top: [1.3, 1.5]}};      // (the Hall of Fame's honours board, iq-m5-196: a tall board, as in old halls)
 export const LIE_IN3D = ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage', 'ianvil'];
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */

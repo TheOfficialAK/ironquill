@@ -47,7 +47,10 @@ const STATES = [
   ['hallmap-npc', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 1500)); const H = q.hall, w = [...H.walkers.values()].filter(w => w.staff && !w.upstairs).sort((a, b) => (H.doingOf(b).length) - (H.doingOf(a).length)).find(w => { const I = H.personInfo(w.id, q.guild); return I && I.worth; }); if (w){ H.cam = [w.x, w.y]; q.hud.onNpc(w.id); } await new Promise(r => setTimeout(r, 800));`],      // someone of the Quarter tapped: their card, their day in its words (iq-m5-168)
   ['hallmap-room', `q.hud.npc = null; q.hud.open({k: 'room', id: 'tavern', back: 'hallmap'});`],
   ['ladder-note', `const L = await import('/src/sim/ladder.js'); L.fixLadder(q.guild); q.guild.realm.ladder.notes = [{grade: 6, items: L.ladderAt(6).map(x => ({name: x.name, what: x.what}))}]; q.hud.open({k: 'hallmap'}); q.hall.cam = null; await new Promise(r => setTimeout(r, 1500));`],      // the what's-new note (iq-m5-077)
-  ['curios', `if (q.guild.realm.ladder) q.guild.realm.ladder.notes = []; q.hud.open({k: 'curios', back: 'hallmap'});`],      // the cabinet of curiosities (its words clear of the X)
+  ['curios', `if (q.guild.realm.ladder) q.guild.realm.ladder.notes = []; q.hud.open({k: 'curios', back: 'hallmap'});`],
+  ['collections', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'collections', prev: q.hud.modal});`],      // the five books and the boons together (iq-m5-196)
+  ['deeds', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'collections', prev: q.hud.modal}); const D = await import('/src/sim/deeds.js'); D.checkDeeds(q.guild); q.hud.open({k: 'deeds', prev: q.hud.modal});`],
+  ['fame', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'collections', prev: q.hud.modal}); q.hud.open({k: 'fame', prev: q.hud.modal});`],      // the cabinet of curiosities (its words clear of the X)
   ['hallmap-note', `q.hud.open({k: 'hallmap'}); q.hud.note = {text: 'The Steward will work towards it.', t: 0};`],
   ['hero-note', `q.hud.open({k: 'hero', id: q.run.heroes[1].id}); q.hud.note = {text: 'Vigilant: better at spotting traps and hidden things.', t: 0};`],
   ['stash', `const G = q.guild; q.hud.open({k: 'stash', page: 0}); q.hud.sel = G.stash.slice().sort((a, b) => (b.affixes || []).length - (a.affixes || []).length)[0]?.uid;`],

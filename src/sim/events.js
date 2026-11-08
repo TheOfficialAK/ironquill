@@ -14,6 +14,7 @@
 
    Entry points: roadEvents(g, dest, leg) when the Company sets out (fired along the way by fireRoad), streetEvent(...)
    each hour the Company is in a place, townEvent(...) once a day for each known place. Seeded and deterministic. */
+import { markDeed } from './deeds.js';
 import { like, isHealer } from './classes.js';
 import { touchRival, ambushFor, ambushAfter, ambushParty, AMBUSH } from './rivals.js';
 import { houseOf } from './houses.js';
@@ -519,4 +520,5 @@ function applyFx(g, c, res, o){
   if (F.rumour && R.feed){ /* the rumour itself is told by the life engine in town; on the road it is part of the line */ }
   return null;
 }
-function logEv(g, at, id, text){ const D = fixEvents(g); D.log.push({day: dayNo(g), at, id, text}); if (D.log.length > 60) D.log.splice(0, D.log.length - 60); }
+function logEv(g, at, id, text){ if (id === 'toll' && /^TALKED THEM DOWN/.test(text || '')) markDeed(g, 'toll');      // the Book of Deeds (iq-m5-196)
+  const D = fixEvents(g); D.log.push({day: dayNo(g), at, id, text}); if (D.log.length > 60) D.log.splice(0, D.log.length - 60); }

@@ -16,6 +16,9 @@ import { notePuzzles } from './puzzles.js';
 import { noteLadder, ladderNotes, topGradeOf, LAD } from './ladder.js';      // the unlock ladder (iq-m5-077)
 import { openDeep } from './changes.js';
 import { curioBoon, siteRegion } from './curios.js';
+import { collBoon } from './collections.js';      // the books' boons under one cap (iq-m5-196)
+import { checkDeeds, markDeed } from './deeds.js';
+import { fameAfter } from './fame.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
@@ -142,7 +145,7 @@ export function startOf(g, site, names){
   const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n)}; }) : null;
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
-  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * 100) / 100,
+  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * 100) / 100,
     site: site ? site.id : null, mods: g.realm && g.realm.trip && g.realm.trip.mods ? clone(g.realm.trip.mods) : null};
 }
 
@@ -165,7 +168,7 @@ export function settle(g, run){
     const gr = (R.grow || {})[h.name] || {lv: h.lv, xp: was.xp || 0, perks: was.perks || []};
     g.heroes[h.name] = Object.assign(was, {cls: h.cls, gear: clone(h.gear), mood: R.moods ? R.moods[h.name] : 0, traits: traitsOf(h), lv: gr.lv, xp: gr.xp, perks: gr.perks.slice(), acumen: was.acumen, duty: was.duty || 'party'});
     // the wounded stay home to mend; the infirmary shortens it
-    if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')); }
+    if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')); }
   // gravely wounded in a Deathmark battle (round 3: never killed): home for about a week, and a scar for good
   for (const h of run.heroes) if (h.grave && !h.dead && g.heroes[h.name]) graveWound(g, g.heroes[h.name], h.name, run);
   // fallen for good (nothing kills a hero any more; kept for old saves)
@@ -188,13 +191,16 @@ export function settle(g, run){
   const ck = run.squadName ? 'squads' : 'contracts';      // the hall's ledger (sim/ledger.js)
   earn(g, run.result.gold, ck);
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ earn(g, rg, ck); run.result.gold += rg; }      // the Crown of the Low Kings
-  const cs = run.site && siteById(run.site), cbo = cs && !run.squadName ? curioBoon(g, siteRegion(cs)) : {gold: 0, renown: 0}, cg = Math.round(run.result.gold*cbo.gold); if (cg){ earn(g, cg, ck); run.result.gold += cg; }      // a full set of curios (sim/curios.js), capped
+  const cs = run.site && siteById(run.site), cbg = cs && !run.squadName ? collBoon(g, 'gold', siteRegion(cs)) : 0, cg = Math.round(run.result.gold*cbg); if (cg){ earn(g, cg, ck); run.result.gold += cg; }      // the books' gold (a full set of curios, a whole chapter of deeds, the guild's fame), under one cap (sim/collections.js, iq-m5-196)
   stewardSettle(g, run);      // the contract's gold in the day books; the Company's gear mended (sim/steward.js)
   wearAfter(g, run);      // the party's gear worn by how hard it was: mended before its next contract (sim/wear.js, iq-m5-067j)
   settleSite(g, run);
   if (!run.squadName) qdSettle(g, run);      // a quest dungeon's aim met or not (sim/questdungeons.js): its quest moves on
   if (!run.squadName){ lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
   if (!run.squadName) rareDeeds(g, run);      // deeds that open legendary skills
+  fameAfter(g, run);      // the Hall of Fame's records (sim/fame.js, iq-m5-196)
+  if (!run.squadName && R.won){ const gs0 = cs && GRADES[cs.grade]; if (gs0 && gs0.deathmark && R.flawlessBoss) markDeed(g, 'deathmark'); if (run.grand || (run.ropts && run.ropts.grand)) markDeed(g, 'grand'); }
+  checkDeeds(g);      // the Book of Deeds (sim/deeds.js)
   { const tm = rollTome(g, run, run.seed); }
   { const br = rollBook(g, run, run.seed); if (br){ const s = run.site && siteById(run.site); gainBook(g, br, `${run.squadName || 'The Company'} found it in ${s ? s.name : 'the dark'}`); } }
   { const id = rollRelic(g, run, run.seed); if (id){ const s = run.site && siteById(run.site), from = `${run.squadName || 'The Company'} brought it out of ${s ? s.name : 'the dark'}`; if (run.squadName) gainRelic(g, id, from); else relicFound(g, id, from); if (run.result) run.result.relic = id; } }

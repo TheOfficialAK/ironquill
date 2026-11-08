@@ -48,7 +48,10 @@ export const SHEETS = {
   couriers: {name: 'COURIERS', tab: 'guild', from: ['guild'], often: true},
   notices: {name: 'NOTICES', tab: 'guild', from: ['guild', 'town'], often: true},
   wall: {name: 'THE WALL', tab: 'guild', from: ['guild'], often: true},
-  bestiary: {name: 'THE BESTIARY', tab: 'guild', from: ['guild'], often: true},
+  bestiary: {name: 'THE BESTIARY', tab: 'guild', from: ['collections']},      // (a book of COLLECTIONS since iq-m5-196, 7A)
+  collections: {name: 'COLLECTIONS', tab: 'guild', from: ['guild'], often: true},      // the five books (iq-m5-196)
+  deeds: {name: 'THE BOOK OF DEEDS', tab: 'guild', from: ['collections']},
+  fame: {name: 'THE HALL OF FAME', tab: 'guild', from: ['collections', 'room']},
   houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guild', 'treasury>power'], often: true},
   handbook: {name: 'THE HANDBOOK', tab: 'guild', from: ['guild'], often: true},
   banner: {name: 'THE BANNER', tab: 'guild', from: ['guild']},
@@ -65,7 +68,7 @@ export const SHEETS = {
   lodgings: {name: 'LODGINGS', tab: 'hall', from: ['build']},      // the beds and the lodgings (iq-m5-163)
   vault: {name: 'THE TREASURE ROOM', tab: 'hall', from: ['hallmap', 'build'], often: true},
   forge: {name: 'THE FORGE', tab: 'hall', from: ['hallmap', 'room'], often: true},
-  curios: {name: 'THE CABINET', tab: 'guild', from: ['guild', 'room']},      // (its one home the Guild screen's CABINET; the archive's door where it stands, iq-m5-176)
+  curios: {name: 'THE CABINET', tab: 'guild', from: ['collections', 'room']},      // (a book of COLLECTIONS since iq-m5-196; the archive's door where it stands)
   // heroes (the HEROES tab: HEROES · STASH · TAVERN · RELICS, tabs of one sheet)
   roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'vault'], often: true},
   ghero: {name: null, tab: 'heroes', from: ['roster'], often: true},
@@ -115,10 +118,9 @@ export const GUILD_TILES = [
   ['quests', 'THE STORY', 'Tales, legends, the end game', 'journal', {tab: 'story'}],
   ['notices', 'NOTICES', 'Work and news', 'notices'],
   ['wall', 'THE WALL', 'What the guilds say', 'wall'],
-  ['bestiary', 'BESTIARY', 'Foes and masters', 'bestiary'],
   ['houses', 'NOBLE HOUSES', 'Favour and the crusade', 'houses'],
   ['ranks', 'OTHER GUILDS', 'Rankings and rivals', 'rivals'],
-  ['curios', 'CABINET', 'Curios from the road', 'cabinet'],
+  ['collections', 'COLLECTIONS', 'Bestiary, cabinet, deeds, fame', 'collections'],
   ['banner', 'BANNER', 'The name and the design', 'banner'],
   ['handbook', 'HANDBOOK', 'How to play', 'handbook'],
 ];
