@@ -39,7 +39,8 @@ const STATES = [
   ['roster-full', `const G = q.guild; G.heroes.Kestrel = {cls: 'ranger', traits: ['cautious', 'strong'], acumen: .51, lv: 72, gear: {}, duty: 'train', mood: 0}; G.heroes.Thessaly = {cls: 'mage', traits: ['superstitious', 'glory'], acumen: .66, lv: 88, gear: {}, duty: 'build', mood: -.3, injuredUntil: G.clock + 2000}; q.hud.open({k: 'roster'});`],
   ['hallmap', `q.hud.open({k: 'hallmap'}); q.hall.cam = null; await new Promise(r => setTimeout(r, 2500));`],
   ['hallmap-pan', `q.hall.pan(-120, 60); await new Promise(r => setTimeout(r, 600));`],
-  ['hallmap-room', `q.hud.open({k: 'room', id: 'tavern', back: 'hallmap'});`],
+  ['hallmap-npc', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 1500)); const H = q.hall, w = [...H.walkers.values()].filter(w => w.staff && !w.upstairs).sort((a, b) => (H.doingOf(b).length) - (H.doingOf(a).length)).find(w => { const I = H.personInfo(w.id, q.guild); return I && I.worth; }); if (w){ H.cam = [w.x, w.y]; q.hud.onNpc(w.id); } await new Promise(r => setTimeout(r, 800));`],      // someone of the Quarter tapped: their card, their day in its words (iq-m5-168)
+  ['hallmap-room', `q.hud.npc = null; q.hud.open({k: 'room', id: 'tavern', back: 'hallmap'});`],
   ['ladder-note', `const L = await import('/src/sim/ladder.js'); L.fixLadder(q.guild); q.guild.realm.ladder.notes = [{grade: 6, items: L.ladderAt(6).map(x => ({name: x.name, what: x.what}))}]; q.hud.open({k: 'hallmap'}); q.hall.cam = null; await new Promise(r => setTimeout(r, 1500));`],      // the what's-new note (iq-m5-077)
   ['curios', `if (q.guild.realm.ladder) q.guild.realm.ladder.notes = []; q.hud.open({k: 'curios', back: 'hallmap'});`],      // the cabinet of curiosities (its words clear of the X)
   ['hallmap-note', `q.hud.open({k: 'hallmap'}); q.hud.note = {text: 'The Steward will work towards it.', t: 0};`],
