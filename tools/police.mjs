@@ -95,6 +95,7 @@ import * as CN from './police/content.mjs';
 import * as PZ from './police/puzzles.mjs';
 import * as LD from './police/ladder.mjs';      // the unlock ladder (iq-m5-077)
 import * as B81 from './police/bestiary81.mjs';      // more kinds of monsters and masters (iq-m5-081)
+import * as E190 from './police/foes190.mjs';      // the epic quests' foes and puzzles (E4)
 import * as QDP from './police/questdungeons.mjs';
 import * as SG from './police/straggle.mjs';
 import * as H82 from './police/heroes82.mjs';      // heroes, people and gear redrawn; floor loot; held lights (iq-m5-082)
@@ -167,6 +168,7 @@ const CHECKS = [
   ['data', 'places, the second batch', () => PC.batch2()], ['world', 'the second batch\'s buildings', () => PC.batch2World()], ['sim', 'places, the second batch', () => PC.batch2Sim({stays: quick ? 5 : 10})],
   ['data', 'the sites\' masters', () => CN.bosses()], ['live', 'scenes: people apart', () => CN.spacing()], ['sim', 'transient dungeons and rivals', () => CN.sim({days: quick ? 10 : 20})],
   ['data', 'the new monster families', () => B81.data()], ['live', 'contracts against the new families', () => B81.live({n: 1})],
+  ['data', 'the epic quests\' foes and puzzles', () => E190.data()], ['live', 'the epic quests\' foes in their settings', () => E190.live({n: 1})],
   ['data', 'the unlock ladder', () => LD.data()], ['sim', 'the ladder\'s variety', () => LD.sim()], ['live', 'contracts with the ladder', () => LD.live({n: quick ? 1 : 2})],
   ['data', 'dungeon puzzles', () => PZ.data()], ['world', 'sprawling floors', () => PZ.world()], ['live', 'puzzles never a dead end', () => PZ.live({n: quick ? 1 : 3})], ['live', 'the callings in a fight', () => CL.live()], ['data', 'life steal, seen', () => CL.leechData()], ['live', 'life steal shown, never changing a fight', () => CL.leechLive()],
   ['data', 'a fuller world: roads, dungeons, families', () => W67.data()], ['live', 'meetings inside, beyond the dungeon', () => W67.live({n: quick ? 1 : 2})],

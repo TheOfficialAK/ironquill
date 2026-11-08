@@ -37,7 +37,22 @@ export const SETTINGS = {
   wreck:   {name: 'Wreck at low tide', open: true, fams: ['drowned', 'beast', 'undead', 'lurker', 'wraith'], famW: [3, 2, 1, 2, 1], kind: 'wreck', walls: 'wreck', fk: [2, 5], bg: '#5a5a48',
     what: 'A great ship broken on the shore, her decks and holds open to the sky when the tide is out: the drowned crew still keep her.', enter: 'across the wet sand at low tide'},
   giant:   {name: 'Giant\'s barrow', open: true, fams: ['undead', 'construct', 'beast', 'barrow', 'giant'], famW: [3, 2, 1, 2, 2], kind: 'giant', walls: 'giant', fk: [1, 4], bg: '#3e5230', bossBig: 1.25,
-    what: 'A barrow raised for a giant, its roof long fallen in so its stone chambers lie open to the sky: everything in it is built to a giant\'s size.', enter: 'down between the great kerb stones'}};
+    what: 'A barrow raised for a giant, its roof long fallen in so its stone chambers lie open to the sky: everything in it is built to a giant\'s size.', enter: 'down between the great kerb stones'},
+  /* the epic quests' own (E4; docs/designs/epic-quests.md): met only on an epic's stretches, never at a realm site (epic:
+     true; no SITE_SET entry names them), so no ordinary contract changes. The puzzles that belong to them fit only here
+     (sim/puzzles.js PUZZLES[].only) */
+  karrow:  {name: 'The Mattock Kings\' halls', open: false, epic: true, fams: ['lightless', 'construct', 'drowned'], famW: [4, 2, 1], kind: 'karrow', walls: 'karrow', floor: [92, 84, 76, .2],
+    what: 'The Mattock Kings\' under-kingdom: halls cut from the living rock in great square blocks, lamp niches by the hundred, iron doors and deep sluices. The Lightless hunt it now; the kings\' iron guardians still keep watch.', enter: 'down the great stair under the mountain',
+    how: 'Only on Karrowdeep\'s epic (The Long Dark): when the Company takes it up and reaches the halls, the Long Dark\'s stretches are of this setting.'},
+  rimeice: {name: 'The blue ice caves', open: false, epic: true, frost: true, fams: ['rimeborn', 'crag'], famW: [3, 2], kind: 'icecave', walls: 'ice', floor: [150, 176, 206, .26],
+    what: 'Caves in a glacier, their walls blue ice you can see a little way into, the floor frozen meltwater and drifted snow, icicles over every opening.', enter: 'in under a lip of blue ice',
+    how: 'Only on the epics of the snowfields and the High Fells: a stretch through the ice.'},
+  weald:   {name: 'The blighted weald', open: true, epic: true, fams: ['blight', 'fungal'], famW: [4, 2], kind: 'weald', walls: 'weald', fk: [1, 4], bg: '#2a3022',
+    what: 'The ruins of an old forest hall half swallowed by the Deepweald: broken walls held in roots as thick as a man, grey moss, rot on the stones and the light coming down green and dim.', enter: 'in between two roots the height of a house',
+    how: 'Only on the Deepweald\'s epic: its stretches through the blighted ruins.'},
+  fells:   {name: 'The high ledges', open: true, epic: true, fams: ['crag', 'rimeborn'], famW: [4, 2], kind: 'fells', walls: 'fells', fk: [5, 5], bg: '#9aa6b4',
+    what: 'Ledges, passes and shelves of the High Fells under the open sky: bare grey rock in beds, snow lying in the hollows, cairns where the old roads went, and the drop never far.', enter: 'up the last of the path onto the ledges',
+    how: 'Only on the High Fells\' epic: its stretches over the ledges and passes.'}};
 export const settingOf = s => SETTINGS[(s && s.set) || 'crypt'] || SETTINGS.crypt;
 export const isOpenAir = s => !!settingOf(s).open;
 /* the sites and their settings: the new ones (iq-m5-067) breed their setting's families; older ones keep the families they
