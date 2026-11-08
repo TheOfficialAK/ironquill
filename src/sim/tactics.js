@@ -27,6 +27,7 @@
    Determinism: the plan is made from what is on the floor, every list in a fixed order with ties broken by id, and no
    dice at all (the calls' words use the run's banter stream, which never touches the fight). */
 import { CLASSES, isTank, isFront, isHealer, isRanged } from './classes.js';
+import { passable, los } from './path.js';
 
 export const TAC = {
   every: 10,                 // ticks between rethinks (half a second)
@@ -37,11 +38,21 @@ export const TAC = {
   low: .3,                   // a foe under this share of its health is being finished: whoever is on it stays on it
   reach: {Bold: .06, Steady: .1, Careful: .16},      // how much distance from the party counts against a foe in the kill order
   casters: 1.5,              // "Casters first": what the edict weighs the healers, casters, summoners and archers up by
-  soft: 1.1,                 // how many paces of distance a foe archer gives up for a soft target, at full sharpness
-  screen: .3,                // a soft target behind the tank's body keeps this share of its pull
+  soft: 1.35,                // how many paces of distance a foe archer gives up for a soft target, at full sharpness (1.1 in build 1; raised with cover and the guard, iq-m5-171)
+  shield: .3,                // a soft target behind the tank's body keeps this share of its pull
   flank: 1.7,                // how far round the tank's flank a pack goes
-  doorHold: 9,               // seconds the holder keeps a passage before he presses on (no stand-off without end)
-  use: {focus: true, hold: true, taunt: true, foes: true, ranged: true, brute: true, pack: true},      // the dials, each part of the plan on or off (for the measuring tools; all on in play)
+  doorHold: 12,              // seconds the holder keeps a passage before he presses on (no stand-off without end)
+  /* the ground (iq-m5-171, build 2 of 4) */
+  pullBack: 6,               // the most paces the line steps back into a passage for a pull (a few: never a retreat from the floor)
+  crowd: {Careful: [1, 2], Steady: [3, 3], Bold: null},      // a pull for a room with this many foes more than heroes, or this many archers and casters (2A); Bold presses in (6A); the edict "Hold the doorways" pulls as Careful does
+  standoff: 7,               // seconds the foes hang back from a held passage before they come on (no stand-off without end)
+  regroup: {secs: 3.5, gap: 14, max: 2, hurt: .35, chased: 1.5, back: 2.2, far: 5},      // stepping back to regroup (3A): how long, how often, the line broken (two badly hurt, the healer chased so long, a second pack), how far
+  pocket: 2.3,               // paces behind the tank, away from the foes, the healer keeps to (her safe pocket)
+  lane: 3, cover: 1.3, spread: 1, kite: .7,      // the ranged: a friend in the firing lane, cover from foe archers (a wall or the tank), room from a friend while a foe caster is about, kiting towards the tank
+  leash: 4.6,                // the tank keeps within this of his back line while the foes come on (the line in front of the back line, build 1's measured step, now with cover and the regroup)
+  screen: 1.4,               // paces behind its own brute a foe archer or caster keeps (4A's formations, from Grade III)
+  flee: {hp: .22, secs: 3.5, p: .35},      // a badly hurt beast of a hunting family may break off and circle back (from Grade III; about one in three, by the beast)
+  use: {focus: true, hold: true, taunt: true, foes: true, ranged: true, brute: true, pack: true, pull: true, regroup: true, ground: true, line: true, form: true, flee: true},      // the dials, each part of the plan on or off (for the measuring tools; all on in play)
   scene: .6,                 // a road fight is a quick, confused skirmish: the foes there aim by role at this share of their sharpness (build 3 brings road fights and raids to the full plan)
   allyHp: .3                 // a teamed party worn below this share of its strength drops out of the foes' reckoning
 };
@@ -97,9 +108,9 @@ function threat(run, f, P, from, E, q, T0){
 }
 export function heroPlan(run, heroes, near){
   const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null, calls: 0, foeCalls: 0, lastKind: null});
-  const pool = near.filter(f => f.alive && f.team !== 0 && f.kind !== 'cage' && !f.yielded && !f.fleeing && !f.hidden).sort(byId);
+  const pool = near.filter(f => f.alive && f.team !== 0 && f.kind !== 'cage' && !f.yielded && !f.fleeing && !f.hidden && !(f.flight > run.t)).sort(byId);
   if (!heroes.length || !pool.length){ R.plan = null; R.mark = null; return null; }
-  const old = R.plan, due = !old || run.tick - old.tick >= TAC.every || !pool.some(f => f.id === old.focus);
+  const old = R.plan, due = !old || run.tick - old.tick >= TAC.every || !pool.some(f => f.id === old.focus) || (old.held && old.held.until <= run.t) || (old.regroup && old.regroup.until <= run.t);      // (a passage held or a regroup ends on its second, not at the next rethink)
   if (!due) return old;
   const L = leaderOf(heroes), q = qOf(L), E = (run.charter && run.charter.edicts) || [], T0 = (run.charter && run.charter.temperament) || run.stance || 'Steady';
   const B = heroes.filter(backOf), from = L || heroes[0];
@@ -110,23 +121,153 @@ export function heroPlan(run, heroes, near){
   // the line to hold: a little in front of the back line, towards the melee foes
   const mel = pool.filter(f => !ranged(run, f)), fc = (mel.length ? mel : pool), cx = fc.reduce((a, f) => a + f.x, 0)/fc.length, cy = fc.reduce((a, f) => a + f.y, 0)/fc.length;
   let hold = null, door = false; if (B.length){ const bx = B.reduce((a, h) => a + h.x, 0)/B.length, by = B.reduce((a, h) => a + h.y, 0)/B.length, l = Math.hypot(cx - bx, cy - by) || 1, s = Math.min(1, TAC.hold/l); hold = [bx + (cx - bx)*s, by + (cy - by)*s]; }
-  // "Hold the doorways" (6A), or a Careful Charter: when the line's holder stands in a passage as a crowded or archer-heavy
-  // fight begins (2A), he holds the passage itself, and the foes come to him through it (build 2 adds the pull)
-  const holder0 = heroes.filter(isTank).sort(byId)[0] || heroes.filter(isFront).sort(byId)[0];
-  if (holder0 && (E.includes('doors') || T0 === 'Careful') && run.d && run.d.roomOf){ const no = run.fightNo || 0;
-    if (R.door && R.door.no === no) door = R.door.until > run.t ? R.door : null;
-    else { const c = run.d.roomOf[Math.floor(holder0.y)*run.d.W + Math.floor(holder0.x)], crowd = pool.length > heroes.length || pool.filter(f => ranged(run, f)).length >= 2;
-      R.door = {no, until: c < 0 && crowd ? run.t + TAC.doorHold : -1, at: [holder0.x, holder0.y]}; door = R.door.until > run.t ? R.door : null; }
-    if (door) hold = door.at.slice(); }
+  // the ground (iq-m5-171, build 2): a held passage or a pull (2A, 6A), stepping back to regroup (3A)
+  const holder0 = heroes.filter(isTank).sort(byId)[0] || heroes.filter(isFront).sort(byId)[0], no = run.fightNo || 0;
+  if (R.door && R.door.no === no) door = R.door.until > run.t && (!holder0 || R.door.by === holder0.id) ? R.door : null;
+  else { R.door = doorPlan(run, holder0, heroes, pool, E, T0, no, cx, cy); door = R.door && R.door.until > run.t ? R.door : null; if (door) audit('door', run, door, heroes, pool); }
+  if (door && pool.every(f => !door.foes.includes(f.id))){ door.until = run.t; door = null; }      // (the room the passage was held against is empty: on)
+  if (door) hold = door.at.slice();
+  const rg = regroupPlan(run, R, heroes, pool, holder0, door, B, cx, cy, no);
+  if (rg) hold = rg.at.slice();
   // jobs: the tank holds (else the first at the front), a second at the front guards the flank, the rest strike, shoot or heal
   const jobs = {}, holder = heroes.filter(isTank).sort(byId)[0] || heroes.filter(isFront).sort(byId)[0] || heroes.filter(h => !backOf(h)).sort(byId)[0];
   for (const h of heroes.slice().sort(byId)){ const role = (CLASSES[h.cls] || {}).role;
     jobs[h.id] = h === holder ? 'hold' : role === 'healer' ? 'heal' : !backOf(h) && !jobs.guard ? (jobs.guard = h.id, 'guard') : backOf(h) ? 'shoot' : 'strike'; }
   delete jobs.guard;
-  const P = {tick: run.tick, leader: L ? L.id : null, lname: L ? L.name : null, q, order, focus: order[0], jobs, hold, door: !!door, n: pool.length, allies: alliesOf(run).map(s => s.id)};
+  const backC = B.length ? [B.reduce((a, h) => a + h.x, 0)/B.length, B.reduce((a, h) => a + h.y, 0)/B.length] : null;
+  const P = {tick: run.tick, back: backC, leader: L ? L.id : null, lname: L ? L.name : null, q, order, focus: order[0], jobs, hold, door: !!door, pull: door && door.kind === 'pull' ? door : null, held: door || null, regroup: rg || null, n: pool.length, allies: alliesOf(run).map(s => s.id)};
+  if (door && !door.slotted){ door.slotted = true; slotsFor(run, door, heroes, jobs); }
   R.plan = P; R.mark = P.focus;
   audit('plan', run, P, pool, heroes);
   return P;
+}
+/* ------------------------------------------------------------------ the ground (iq-m5-171, build 2 of 4)
+   Doorways and pulls (2A): a room more crowded than the party, or full of archers, with a cleared passage behind: the
+   line's holder shows himself (the fight has begun), steps back a pace or two into the passage, and the foes come
+   through the doorway a few at a time; the rest stand behind him in the passage, the ranged shooting through the gap.
+   Never a hero drawn off alone (everyone within a few paces of the holder), never with an uncleared passage behind,
+   never against a master in its own lair; held at most TAC.doorHold seconds, and the foes hang back at most
+   TAC.standoff before they come on (no stand-off without end). Bold presses in; Careful, or "Hold the doorways", pulls
+   when the room is a little crowded; Steady only when it is badly so (6A). */
+const cellRoom = (run, x, y) => run.d.roomOf[Math.floor(y)*run.d.W + Math.floor(x)];
+const open = (run, x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !(run.d.chasm && run.d.chasm[Math.floor(y)*run.d.W + Math.floor(x)]);
+function doorPlan(run, H, heroes, pool, E, T0, no, cx, cy){
+  const none = {no, until: -1, foes: []}, no_ = why => { audit('why', run, why); return none; };
+  if (!H || !TAC.use.hold || run.scene || run.raid || !run.d || !run.d.roomOf || run.arena || run.night) return no_('none');
+  if (pool.some(f => f.kit || f.boss)) return no_('master');      // a master's own fight keeps its own ground
+  const rule = E.includes('doors') ? TAC.crowd.Careful : (T0 in TAC.crowd ? TAC.crowd[T0] : TAC.crowd.Steady); if (!rule) return no_('bold');
+  const archers = pool.filter(f => ranged(run, f)).length;
+  if (!(pool.length - heroes.length >= rule[0] || archers >= rule[1])) return no_('small');
+  const ids = pool.map(f => f.id);
+  if (cellRoom(run, H.x, H.y) < 0){ const l = Math.hypot(H.x - cx, H.y - cy) || 1;      // already in a passage: he holds it where he stands
+    return {no, kind: 'hold', at: [H.x, H.y], mouth: null, dir: [(H.x - cx)/l, (H.y - cy)/l], room: null, by: H.id, t0: run.t, until: run.t + TAC.doorHold, standoff: run.t + TAC.standoff, foes: ids}; }
+  if (!TAC.use.pull) return no_('off');
+  const room = cellRoom(run, H.x, H.y), P = passageBehind(run, H, room); if (!P) return no_('nopassage');
+  if (heroes.some(h => h.caged || h.leap || h.act || Math.hypot(h.x - H.x, h.y - H.y) > TAC.pullBack)) return no_('spread');      // never a hero drawn off alone
+  if (pool.some(f => Math.hypot(f.x - H.x, f.y - H.y) < 2.6)) return no_('close');      // already at blows: no stepping back under them
+  if (run.foes.some(f => f.alive && f.kind !== 'cage' && !ids.includes(f.id) && Math.hypot(f.x - P.at[0], f.y - P.at[1]) < 7 && cellRoom(run, f.x, f.y) !== room)) return no_('uncleared');      // the passage behind not cleared: no pull
+  return {no, kind: 'pull', at: P.at, mouth: P.mouth, dir: P.dir, room, by: H.id, t0: run.t, until: run.t + TAC.doorHold, standoff: run.t + TAC.standoff, foes: ids};
+}
+/* the passage the party came in by: back along the leader's trail from the holder, out of his room and a pace and a
+   half into the passage beyond its mouth, within TAC.pullBack paces (null: none that near, or it runs into another room) */
+export function passageBehind(run, H, room){
+  const T = run.trail || []; let i0 = -1, best = 1.6;
+  for (let i = T.length - 1; i >= 0 && i >= T.length - 60; i--){ const e = Math.hypot(T[i].x - H.x, T[i].y - H.y); if (e < best){ best = e; i0 = i; } }
+  if (i0 < 0) return null;
+  let walked = best, px = T[i0].x, py = T[i0].y, mouth = null;
+  for (let i = i0; i >= 0; i--){ const q = T[i]; walked += Math.hypot(q.x - px, q.y - py); px = q.x; py = q.y; if (walked > TAC.pullBack) return null;
+    const r = cellRoom(run, q.x, q.y);
+    if (r >= 0){ if (mouth || r !== room) return null; continue; }
+    if (!open(run, q.x, q.y) || !run.explored[Math.floor(q.y)*run.d.W + Math.floor(q.x)]) return null;
+    if (!mouth){ mouth = [q.x, q.y]; continue; }
+    const l = Math.hypot(q.x - mouth[0], q.y - mouth[1]); if (l >= 1.5) return {at: [q.x, q.y], mouth, dir: [(q.x - mouth[0])/l, (q.y - mouth[1])/l]}; }
+  return null;
+}
+/* where each of the others stands while the passage is held: the guard just behind the holder at his shoulder, the rest
+   down the passage behind him, the healer furthest back */
+function slotsFor(run, door, heroes, jobs){
+  const u = door.dir, px = -u[1], py = u[0], out = {}, rank = {guard: 0, strike: 1, shoot: 2, heal: 3};
+  const list = heroes.filter(h => jobs[h.id] !== 'hold').sort((a, b) => (rank[jobs[a.id]] - rank[jobs[b.id]]) || byId(a, b));
+  let k = 0;
+  for (const h of list){ let at = null;
+    for (let tries = 0; tries < 4 && !at; tries++, k++){ const b = 1.05 + .95*k, side = k % 2 ? -1 : 1;
+      for (const lat of [.6*side, -.6*side, 0]){ const x = door.at[0] + u[0]*b + px*lat, y = door.at[1] + u[1]*b + py*lat;
+        if (open(run, x, y) && !Object.values(out).some(q => Math.hypot(q[0] - x, q[1] - y) < .9)){ at = [x, y]; break; } } }
+    if (at){ out[h.id] = at; k++; } }
+  door.slot = out;
+}
+/* stepping back to regroup (3A): when the line breaks (two badly hurt, the healer chased, a second pack joining), the party
+   gives a few paces, back to the passage it came by or to the tank, and the fight goes on from there (never a retreat
+   from the floor: the lair's fall-back is its own) */
+function regroupPlan(run, R, heroes, pool, H, door, B, cx, cy, no){
+  const G = TAC.regroup;
+  if (R.regroup && (R.regroup.no !== no || R.regroup.until <= run.t)) R.regroup = null;
+  if (R.rgNo !== no){ R.rgNo = no; R.rgN = 0; R.rooms0 = new Set(pool.map(f => f.room)); R.ids0 = new Set(pool.map(f => f.id)); R.chase = null; }
+  const healer = heroes.filter(h => (CLASSES[h.cls] || {}).role === 'healer').sort(byId)[0], on = healer && pool.find(f => !ranged(run, f) && D(f, healer) < 1.8);
+  if (on){ if (!R.chase || R.chase.id !== healer.id) R.chase = {id: healer.id, since: run.t, by: on.id}; } else R.chase = null;
+  if (R.regroup) return R.regroup;
+  if (!TAC.use.regroup || run.scene || run.raid || run.arena || pool.some(f => f.kit || f.boss) || heroes.length < 3 || R.rgN >= G.max || run.t - (R.rgT == null ? -99 : R.rgT) < G.gap || run.t - (run.fightT0 || 0) < 3) return null;
+  const hurt = heroes.filter(h => h.hp < h.maxHp*G.hurt).length >= 2, chased = !!R.chase && run.t - R.chase.since >= G.chased,
+    joined = pool.filter(f => !R.ids0.has(f.id) && !R.rooms0.has(f.room) && !f.minion && !f.summoned).length >= 2;      // a second pack: foes from another room come into the fight
+  if (!(hurt || chased || joined)) return null;
+  const A = H || heroes.slice().sort(byId)[0]; let at = null;
+  const held = door || (R.door && R.door.no === no && R.door.at ? R.door : null);
+  if (held && Math.hypot(A.x - held.at[0], A.y - held.at[1]) < G.far) at = held.at.slice();
+  if (!at && H && cellRoom(run, H.x, H.y) >= 0){ const pb = passageBehind(run, H, cellRoom(run, H.x, H.y));
+    if (pb && Math.hypot(H.x - pb.at[0], H.y - pb.at[1]) < G.far && !run.foes.some(f => f.alive && f.kind !== 'cage' && !pool.includes(f) && Math.hypot(f.x - pb.at[0], f.y - pb.at[1]) < 6)) at = pb.at; }
+  if (!at){ const l = Math.hypot(A.x - cx, A.y - cy) || 1;
+    for (const k of [G.back, G.back*.6]){ const x = A.x + (A.x - cx)/l*k, y = A.y + (A.y - cy)/l*k; if (open(run, x, y) && run.explored[Math.floor(y)*run.d.W + Math.floor(x)] && los(run.d, A.x, A.y, x, y)){ at = [x, y]; break; } } }
+  if (!at) return null;
+  R.rgN++; R.rgT = run.t;
+  R.regroup = {no, at, until: run.t + G.secs, why: hurt ? 'hurt' : chased ? 'chased' : 'joined', from: [A.x, A.y], by: A.id};
+  audit('regroup', run, R.regroup, heroes);
+  return R.regroup;
+}
+/* the others while the passage is held or the party regroups: a melee hero with no foe at them goes to their place
+   behind the holder (or to the regroup) and waits there; null: fight as usual */
+export function groundGoal(run, h, list){
+  const P = run.tac && run.tac.plan; if (!P || !TAC.use.ground || run.scene) return null;
+  const reach = ((CLASSES[h.cls] || {}).range || 1.2) + .7;
+  if (list.some(f => f.alive && f.kind !== 'cage' && D(f, h) < reach)) return null;      // a foe at them: they fight it
+  if (P.jobs[h.id] === 'hold') return !isTank(h) && (P.door || P.regroup) && P.hold ? P.hold : null;      // (a line-up with no tank: the first at the front holds; the tank's own way is holdTarget)
+  if (P.regroup){ const a = P.regroup.at; return Math.hypot(a[0] - h.x, a[1] - h.y) > TAC.regroup.back*.8 ? a : null; }
+  const S = P.held && P.held.slot && P.held.slot[h.id]; return S || null;
+}
+/* a back-liner's spot (sim/run.js pickSpot adds this): a firing lane clear of friends to the kill target, cover from foe
+   archers behind a wall or the tank, room from friends while a foe caster is about, kiting towards the tank rather than
+   into ground nobody has seen, the healer's safe pocket behind the tank, and the place held or the regroup */
+export function spotCtx(run, h, tgt, foes){
+  if (!TAC.use.ground || run.scene) return null;
+  const P = run.tac && run.tac.plan, d = run.d, healer = (CLASSES[h.cls] || {}).role === 'healer';
+  const others = run.heroes.filter(o => o !== h && o.alive && !o.downed), bodies = [...others, ...alliesOf(run)];
+  const tank = others.filter(isTank).sort(byId)[0] || others.filter(isFront).sort(byId)[0] || null;
+  const live = foes.filter(f => f.alive && f.kind !== 'cage'), archers = live.filter(f => ranged(run, f) && D(f, h) < 10), melee = live.filter(f => !ranged(run, f));
+  const casting = live.some(f => foeRole(run, f) === 'caster');
+  let pocket = null; if (healer && tank && melee.length){ const mx = melee.reduce((a, f) => a + f.x, 0)/melee.length, my = melee.reduce((a, f) => a + f.y, 0)/melee.length, l = Math.hypot(tank.x - mx, tank.y - my) || 1;
+    pocket = [tank.x + (tank.x - mx)/l*TAC.pocket, tank.y + (tank.y - my)/l*TAC.pocket]; }
+  const anchor = P && P.regroup ? P.regroup.at : null, slot = P && P.held && P.held.slot ? P.held.slot[h.id] : null, room = P && P.held && P.held.kind === 'pull' ? P.held.room : null;
+  const pressed = melee.some(f => D(f, h) < 2.6), aim = tgt && tgt.alive && tgt.team !== 0 && !healer ? tgt : null, lanes = aim ? bodies.filter(o => D(o, aim) > 1.3) : [];      // (a friend at blows with the foe is past the line, not in it)
+  return (x, y) => {
+    let s = 0; const a = {x, y};
+    if (aim && inLane(a, aim, lanes)) s -= TAC.lane;
+    if (archers.length){ let c = 0; for (const f of archers) if (!los(d, f.x, f.y, x, y) || (tank && screened(f, a, tank))) c++; s += TAC.cover*c/archers.length; }
+    if (casting) for (const o of others) if (Math.hypot(o.x - x, o.y - y) < 1.5) s -= TAC.spread;
+    if (pocket) s -= .7*Math.hypot(pocket[0] - x, pocket[1] - y);
+    if (pressed && tank) s -= TAC.kite*Math.max(0, Math.hypot(tank.x - x, tank.y - y) - 2);
+    if (!run.explored[Math.floor(y)*d.W + Math.floor(x)]) s -= 3;
+    if (anchor){ const e = Math.hypot(anchor[0] - x, anchor[1] - y); if (e > TAC.regroup.back) s -= 2*(e - TAC.regroup.back); }
+    if (slot){ const e = Math.hypot(slot[0] - x, slot[1] - y); if (e > .9) s -= 1.6*(e - .9); }
+    if (room != null && d.roomOf[Math.floor(y)*d.W + Math.floor(x)] === room) s -= 3;
+    return s; };
+}
+/* an ally of another party while the passage is held or the party regroups: behind the Company's people in the passage,
+   or by the regroup (null: as before) */
+export function allySpot(run, s, i){
+  const P = run.tac && run.tac.plan; if (!P || !TAC.use.ground) return null;
+  if (P.regroup){ const a = P.regroup.at; return [a[0] - .8 + (i % 3)*.8, a[1] + .9]; }
+  const H = P.held; if (!H || !H.dir) return null;
+  const k = Object.keys(H.slot || {}).length + 1 + i, x = H.at[0] + H.dir[0]*(1.05 + .95*k), y = H.at[1] + H.dir[1]*(1.05 + .95*k);
+  return open(run, x, y) ? [x, y] : null;
 }
 /* the plan's next foe for a hero, from those the hero can act on (`list`, already filtered by what the hero has read: the
    boss's servants first, a bulwark held off): the focus, or the next in the kill order; a foe already falling to blows
@@ -153,15 +294,16 @@ export function planTarget(run, h, list, role){
     audit('order', run, f, list); return f; }
   return null;
 }
-/* the tank's line (build 1): holding a passage (Hold the doorways, or a Careful Charter, in a crowded fight), the foes
-   come to him ('wait'); else null, and he takes the called foe when it is close, else the nearest, as the front always
-   has. (The line in front of the back line, the pull and the cut-off are build 2's: measured here, a tank keeping to a
-   point lost more fights than he saved.) */
+/* the tank's line: holding a passage (a pull, or one he already stands in) or the regroup, the foes come to him ('wait');
+   else, while the foes come on and none is at him, he keeps within a few paces of his back line rather than running
+   out to meet them (build 1 measured this alone as worse; with cover, the pocket and the regroup beside it, it is
+   build 2's); else null, and he takes the called foe when it is close, else the nearest, as the front always has */
 export function holdTarget(run, h, list){
   const P = run.tac && run.tac.plan; if (!P || P.jobs[h.id] !== 'hold' || !TAC.use.hold || run.scene) return null;      // (on the open road there is no line to hold: build 3)
-  if (!P.door) return null;
   const on = list.filter(f => !ranged(run, f) && f.kind !== 'cage' && f.alive && D(f, h) < 1.7).sort((a, b) => D(a, h) - D(b, h) || byId(a, b))[0];
-  return on || 'wait';      // holding the passage: he fights what reaches him, and the rest come to him
+  if (P.door || P.regroup) return on || 'wait';      // holding the passage: he fights what reaches him, and the rest come to him
+  if (TAC.use.line && P.back && !on && !list.some(f => f.kit || f.boss || f.lt) && Math.hypot(h.x - P.back[0], h.y - P.back[1]) > TAC.leash && list.some(f => f.alive && f.kind !== 'cage' && !ranged(run, f) && D(f, h) < 7)) return 'wait';      // (a master or a lieutenant: he goes to meet it, as its script expects)
+  return null;
 }
 /* the guard (the second at the front, a berserker or a rogue): a melee foe at someone of the back line, close by, first */
 export function guardTarget(run, h, list){
@@ -208,6 +350,14 @@ function audit(k, run, a, b, c){ const A = globalThis.__IQ_TAC; if (!A) return;
     for (const h of c) if (!a.jobs[h.id]) (A.bad || (A.bad = [])).push(`${h.cls} with no job in the plan`);
     const key = c.map(h => h.cls).sort().join(','); (A.lineups || (A.lineups = {}))[key] = (A.lineups[key] || 0) + 1; }
   if (k === 'order'){ A.orders = (A.orders || 0) + 1; if (!a.alive || !b.includes(a)) (A.bad || (A.bad = [])).push('an order onto a foe fallen or out of reach'); }
+  if (k === 'door'){ const n = A.doors || (A.doors = []), E = (run.charter && run.charter.edicts) || [], T0 = (run.charter && run.charter.temperament) || 'Steady';
+    n.push({kind: a.kind, at: a.at.slice(), t: run.t, until: a.until, standoff: a.standoff, room: a.room, by: a.by, heroes: b.map(h => [h.id, h.x, h.y]), foes: c.length, archers: c.filter(f => ranged(run, f)).length, n: b.length, temper: T0, doors: E.includes('doors'), master: c.some(f => f.kit || f.boss),
+      uncleared: a.kind === 'pull' ? run.foes.filter(f => f.alive && f.kind !== 'cage' && !c.includes(f) && Math.hypot(f.x - a.at[0], f.y - a.at[1]) < 7 && cellRoom(run, f.x, f.y) !== a.room).length : 0, grade: run.grade || 1});
+    if (a.kind === 'pull' && b.some(h => Math.hypot(h.x - a.at[0], h.y - a.at[1]) > TAC.pullBack + 1.5)) (A.bad || (A.bad = [])).push('a pull with a hero left more than a few paces off'); }
+  if (k === 'regroup'){ (A.regroups || (A.regroups = [])).push({at: a.at.slice(), from: a.from, why: a.why, t: run.t, grade: run.grade || 1});
+    if (a.from && Math.hypot(a.at[0] - a.from[0], a.at[1] - a.from[1]) > TAC.regroup.far + .5) (A.bad || (A.bad = [])).push('a regroup further back than a few paces'); }
+  if (k === 'why'){ const w = A.why || (A.why = {}); w[a] = (w[a] || 0) + 1; }
+  if (k === 'flee' || k === 'hang' || k === 'screen'){ A[k] = (A[k] || 0) + 1; if (k === 'hang' && b && run.t > b.standoff + .1) (A.bad || (A.bad = [])).push('archers hanging back past the stand-off'); }
   if (k === 'foe'){ const g = (run.grade || 1) <= 2 ? 'low' : (run.grade || 1) <= 4 ? 'mid' : 'high', key = `${g}.${a}.${b}`; (A.foe || (A.foe = {}))[key] = (A.foe[key] || 0) + 1; }
 }
 /* ------------------------------------------------------------------ the foes' plan */
@@ -221,7 +371,7 @@ export function foeTarget(run, f, cands, o){
     // archers and casters: the softest they can see, the tank's body in the line of the shot weighing against it
     const rng = (k.range || 5)*((o && o.rangeK) || 1) + 2, n0 = cands.reduce((a, b) => D(b, f) < D(a, f) || (D(b, f) === D(a, f) && byId(b, a) < 0) ? b : a);
     const pick = cands.map(h => { const d = D(f, h); if (d > rng && h !== n0) return null; if (los && !los(f, h)) return {h, s: d + 6};
-      let soft = (SOFT[h.cls] != null ? SOFT[h.cls] : 1)*TAC.soft*sh; if (tank && h !== tank && screened(f, h, tank)) soft *= TAC.screen;
+      let soft = (SOFT[h.cls] != null ? SOFT[h.cls] : 1)*TAC.soft*sh; if (tank && h !== tank && screened(f, h, tank)) soft *= TAC.shield;
       return {h, s: d - soft - (h.maxHp - h.hp)*.004}; }).filter(Boolean).sort((a, b) => a.s - b.s || byId(a.h, b.h));
     const got = pick.length ? pick[0].h : null; if (got) audit('foe', run, 'ranged', got === tank ? 'tank' : isFront(got) || got.cls === 'rogue' ? 'front' : 'back'); return got; }
   const near = cands.slice().sort((a, b) => D(a, f) - D(b, f) || byId(a, b)), n0 = near[0], d0 = D(n0, f);
@@ -257,6 +407,51 @@ export function flankPoint(run, f, tgt, cands){
   const side = ((T.x - f.x)*(-dy) + (T.y - f.y)*dx) >= 0 ? -1 : 1;      // the side away from the tank
   return [tgt.x - dx/l*1.2 - dy/l*side*TAC.flank, tgt.y - dy/l*1.2 + dx/l*side*TAC.flank];
 }
+/* the foes on the ground (iq-m5-171, 4A): a badly hurt beast of a hunting family breaks off and circles back; their
+   answer to a held passage (archers hang back out of its lane until the stand-off ends, casters drop their blasts into
+   it, brutes force the doorway); and from Grade III their archers and casters keep a brute or a minion between
+   themselves and the heroes' blades. `mv(f, x, y)` walks the foe; returns true when the tick is spent on it */
+export function foeGround(run, f, k, tgt, heroes, mv){
+  if (!TAC.use.foes || f.kit || f.boss || f.lt || f.rank === 'champion' || run.scene || run.raid || f.meetOf != null || !run.d.roomOf) return false;
+  const d = run.d, g = run.grade || 1, st = styleOf(f), sh = sharpOf(run, f), R = run.tac || {};
+  // flight by family: a hunting family's beast, badly hurt, breaks off a few seconds and circles back (the undead and the
+  // constructs never; from Grade III)
+  if (TAC.use.flee && g >= 3 && st === 'pack' && !f.elite && !f.minion && !f.fledOnce && f.hp > 0 && f.hp < f.maxHp*TAC.flee.hp){ f.fledOnce = true; if (((f.id | 0)*7919 % 100) >= TAC.flee.p*100) return false; f.flight = run.t + TAC.flee.secs; audit('flee', run, f); (R.flees || (R.flees = [])).push(f.id); }
+  if (f.flight > run.t){ const n = heroes.slice().sort((a, b) => D(a, f) - D(b, f) || byId(a, b))[0];
+    if (n){ const l = D(n, f) || 1; for (const a of [0, .7, -.7, 1.4, -1.4]){ const ca = Math.cos(a), sa = Math.sin(a), ux = (f.x - n.x)/l, uy = (f.y - n.y)/l, x = f.x + (ux*ca - uy*sa)*2, y = f.y + (ux*sa + uy*ca)*2;
+      if (open(run, x, y)){ mv(f, x, y); return true; } } }
+    return false; }
+  const P = R.plan, H = P && P.held;
+  // archers hang back out of a held passage's lane until the stand-off ends (from Grade III; I and II come on)
+  if (H && k.proj && sh >= .8 && run.t < H.standoff && cellRoom(run, f.x, f.y) >= 0 && H.foes.includes(f.id)){
+    const rng = (k.range || 5) + .5, out = heroes.filter(h => cellRoom(run, h.x, h.y) >= 0 && D(h, f) <= rng && los(d, f.x, f.y, h.x, h.y));
+    if (!out.length){ const seen = (x, y) => los(d, x, y, H.at[0], H.at[1]) || (H.mouth && los(d, x, y, H.mouth[0], H.mouth[1]));
+      if (!seen(f.x, f.y)){ f.facing = (H.at[0] - f.x - (H.at[1] - f.y)) > 0 ? 1 : -1; audit('hang', run, f, H); return true; }
+      if (!f.hideAt || f.hideT < run.t){ f.hideT = run.t + 1.5; f.hideAt = null; const r0 = cellRoom(run, f.x, f.y); let best = null;
+        for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++){ const x = Math.floor(f.x) + dx + .5, y = Math.floor(f.y) + dy + .5; if (cellRoom(run, x, y) !== r0 || !open(run, x, y) || seen(x, y)) continue;
+          const c = Math.abs(dx) + Math.abs(dy); if (!best || c < best[2]) best = [x, y, c]; }
+        f.hideAt = best; }
+      if (f.hideAt){ mv(f, f.hideAt[0], f.hideAt[1]); audit('hang', run, f, H); return true; } } }
+  // formations: an archer or caster keeps one of its own blades between itself and the heroes' (from Grade III, the
+  // families that think; between shots)
+  if (TAC.use.form && k.proj && g >= 3 && st !== 'press' && st !== 'hold' && f.cd > .3){
+    if ((run.tick + f.id) % 10 === 0){ f.screenAt = null;
+      const blade = heroes.filter(h => !isRanged(h) && h.cls !== 'cleric').sort((a, b) => D(a, f) - D(b, f) || byId(a, b))[0];
+      if (blade && D(blade, f) < 5.5){
+        const mates = run.foes.filter(q => q !== f && q.alive && q.aware && q.team === f.team && q.kind !== 'cage' && !ranged(run, q) && !q.kit && D(q, f) < 4.5).sort((a, b) => D(a, f) - D(b, f) || byId(a, b));
+        const shielded = mates.some(q => screened(blade, f, q));
+        if (mates.length && !shielded){ const m = mates[0], l = D(m, blade) || 1, x = m.x + (m.x - blade.x)/l*TAC.screen, y = m.y + (m.y - blade.y)/l*TAC.screen, rng = (k.range || 5)*.95;
+          if (open(run, x, y) && tgt && Math.hypot(tgt.x - x, tgt.y - y) < rng && los(d, x, y, tgt.x, tgt.y) && Math.hypot(blade.x - x, blade.y - y) > D(blade, f) - .3) f.screenAt = [x, y]; } } }
+    if (f.screenAt && Math.hypot(f.screenAt[0] - f.x, f.screenAt[1] - f.y) > .3){ mv(f, f.screenAt[0], f.screenAt[1]); audit('screen', run, f); return true; } }
+  return false;
+}
+/* a foe caster's mark while a passage is held: the hero in it with the most friends about them (a blast into the passage) */
+export function passTarget(run, f, heroes){
+  const H = run.tac && run.tac.plan && run.tac.plan.held; if (!H || !TAC.use.foes || f.kit || f.boss || f.lt || foeRole(run, f) !== 'caster' || sharpOf(run, f) < .8) return null;
+  const seen = heroes.filter(h => D(h, f) < 7 && los(run.d, f.x, f.y, h.x, h.y)); if (!seen.length) return null;
+  const crowd = h => heroes.filter(o => o !== h && D(o, h) < 1.6).length;
+  return seen.sort((a, b) => crowd(b) - crowd(a) || D(a, f) - D(b, f) || byId(a, b))[0];
+}
 /* the foes' plan, one per side of theirs (the dungeon's own, and a rival guild's brawlers fighting to their own): who they
    are going for now, for their calls; rethought with the heroes' */
 export function foePlans(run, heroes){
@@ -289,7 +484,20 @@ export const CALLS = {
   ally:     {log: ['{A} take the same foe as the party, at {L}\'s call.', '{A} follow {L}\'s call.']},
   foe:      {say: ['Go for the healer!', 'The healer! Cut them down!', 'Take the soft ones!', 'Get past the shield!', 'Kill the mage!', 'Behind the big one!'],
              log: ['Their side turns on {H}.', 'They go for {H}, past the shields.', 'Their blows and shots turn to {H}.']},
-  pack:     {log: ['The pack turns on {H}.', 'They circle round towards {H}.', 'They hunt {H}, away from the shields.']}
+  pack:     {log: ['The pack turns on {H}.', 'They circle round towards {H}.', 'They hunt {H}, away from the shields.']},
+  /* the ground (iq-m5-171) */
+  pull:     {say: ['Back to the door!', 'Into the passage, let them come!', 'Back! Make them come to us!', 'Pull back, hold the doorway!'],
+             log: ['{L} draws the foes out, then pulls back into the passage: they must come through the doorway.', 'At {L}\'s word the party steps back into the passage to meet them at the doorway.', '{L} draws them out and back into the passage, to take them a few at a time.']},
+  hold:     {say: ['Hold here!', 'Let them come to us!', 'Hold the passage!'],
+             log: ['{L} holds the passage and lets them come.', 'The party holds the passage: the foes must come to them.']},
+  regroup:  {say: ['Back to me!', 'On me, pull together!', 'Fall in on me!', 'Give ground, to me!'],
+             log: ['{L} calls the party back a few paces to regroup.', 'The line gives a little ground and pulls together round {L}.', 'At {L}\'s word they step back together, then press on again.']},
+  help:     {say: ['Help me!', 'Get it off me!', 'I\'m beset, help!', 'On me, quickly!']},
+  door:     {say: ['Break through!', 'Force the door!', 'Through them!', 'Drag them out!'],
+             log: ['They throw themselves at the doorway.', 'The brutes try to force their way through the doorway.']},
+  hang:     {log: ['Their archers hang back out of sight of the doorway.', 'Their archers will not show themselves to the passage.']},
+  blast:    {log: ['Their caster sends a blast into the passage.', 'A spell comes down the passage at the party.']},
+  flee:     {log: ['{F} breaks off, badly hurt, and circles out of reach.', '{F} limps off, then turns back to the fight.', 'Badly hurt, {F} breaks away to circle back.']}
 };
 /* what kind of call a new focus earns (null: none: a plain foe close by needs no call) */
 export function callKind(run, f){ const r = foeRole(run, f); return r === 'healer' || r === 'caster' || r === 'summoner' || r === 'archer' ? r : (f.rank === 'champion' || f.elite) ? 'focus' : null; }
