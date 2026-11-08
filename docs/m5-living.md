@@ -2960,3 +2960,61 @@ The engine pass run on `work-gearG1` (iq-m5-151) reported five errors; each was 
 - Why items 3 and 4 passed alone and failed in the long run: the long run was on `work-gearG1`, whose weapon pace
   changes every fight; the checks themselves are seeded. Sim change in scenes only (the ferry and toll fights); talk
   text only otherwise; determinism the same; old saves load and play on.
+
+## iq-m5-163: Godhand grows, G1: the roster and the lodgings in the game's rules (8 Nov, branch `work-guildG163`, from main at iq-m5-159)
+The user signed off the guild growth proposal on 7 Nov ("ok, all as proposed": https://claude.ai/artifact/GFoHKwTwyNsrDb4vNgTCNF).
+This is the first of its five builds. What it builds:
+- **Beds** (`sim/hall.js BEDS`, `roomBeds`, `guildBeds`, `ROSTER_MAX` 100): the barracks through five tiers for gold alone
+  (4 before it is built, then 8, 12, 16, 20, 24; tiers IV and V 6,000 and 12,000 gold), and four lodgings that rank opens
+  (rooms with `lodging`, `rank`, `rankTier`; `tierOpen`/`tierRank`; `startProject` and `queueRoom` answer 'rank' before it):
+  the Bunkhouse at D (8 · 12 · 16; 2,000 / 4,500 / 9,000 gold), Captains' Row at C (4 · 8 · 12; 3,000 / 7,000 / 14,000),
+  the Long Barracks at B (10 · 15 · 20; 5,000 / 11,000 / 22,000), the Garrison Keep at A (10 · 18 · 28, its tier 3 at S;
+  8,000 / 18,000 / 36,000). The most open at each rank: 24 at F and E, 40 at D, 52 at C, 72 at B, 90 at A, 100 at S; each
+  barracks perk one more, never past 100. Every reader of the old `rosterCap + perks` (hiring, couriers, squires, a rebuilt
+  town's or a rescue's recruit, the HEROES list, the Guild screen) reads `guildBeds`. The upkeep follows what is built.
+- **The lodgings in the rules only:** they are not drawn on the estate yet (no foundations, no Garrison Ward): G4 lays the
+  ward out by the World Builder. The great hall's condition counts the barracks to tier 3 and the lodgings not at all, so the
+  Quarter looks as it did (`hallstage.js`). Until G4 a hero with no bunk drawn sits up by the great hall's fire at night,
+  never two to a bunk (`hallmap.js freeBed(list, strict)`).
+- **On screen** (`view/lodgesheet.js`): LODGINGS, the twelfth place on the ROOMS tab's grid (beds taken of the beds there
+  are), opens a sheet with the barracks and each lodging (tier, beds now and next, the rank that opens it, a tap to the room's
+  sheet), the beds in all, who is on the retainer and how the squads take heroes; a lodging's room sheet says when it opens
+  and its buttons wait for the rank (`AT RANK D`). The THIS WEEK line says how many are at home on half a wage. Tips `beds`,
+  `lodgings`, `retainer`, `room:<lodging>` (each with its HOW); the handbook page "Beds, lodgings and the retainer".
+- **The retainer** (`sim/steward.js RETAINER` .5, `working`, `onRetainer`, `wagesOf`): a hero at home outside the Company and
+  the squads draws half a wage (a guard topped up to it from the post's pay); the Company, its stand-ins and carried, the
+  squads, lent heroes and anyone on a journey of their own draw the full wage.
+- **The Steward hires to fill** (`HIRE_WEEK` Build 3, Arm 2, Save 1 a week, one a day, never below the reserve). A bed past
+  the old barracks' (a hero no squad can take until G2) is filled only from gold to spare (twice the reserve and the next
+  room's want kept back) and only while the week's running costs, with the newcomer's retainer counted twice, stay within
+  35% of the week's takings (`carries`, `CARRY`): the guild keeps the roster its income carries. The new beds come last in
+  each Purse's order (`BEDS_ORDER`) and only when the beds are nearly full (`BEDS_WANT` 2 free or fewer).
+- **Held until the later builds** (so the road does not shorten): the squads take only the heroes the old barracks held
+  (`oldBeds`, `pastOldBeds`: the first 6, 8 or 10 and the perks to join, founders first), at today's cap (`squadCap` reads
+  the barracks to tier 3); a raid is fought by as many (`vault.js raidDefenders`: the guards on post first). G2 (captains,
+  orders, squads paying their own way, the renown pool) and G5 (raids that scale) lift these.
+- **The guild's level** (`guildLevel`): the middle of the old roster, the first `oldBeds` heroes to join, so a crowd past
+  them never makes the world cheaper. Not the Company alone, as the brief had it before captains: measured on seed 4100 the
+  Company alone took rank A 254 days sooner (2,371 against 2,625) and renown at day 4,500 15% higher (its recruits came at the
+  Company's level, its forge and prices with them; gold near zero for years). The sign-off's Company and captains come with
+  G2's captains.
+- **Saves:** version 3 (`sim/save.js`): a barracks tier keeps its number and so its beds grow (6, 8, 10 became 8, 12, 16),
+  the lodgings start unbuilt, the beds it had kept as `g.bedsWere`. Every save in the corpus keeps at least its beds.
+
+Numbers (before = main at iq-m5-159, after = this build; one guild each, no input, Arm; `measure.mjs` in the session's scratch):
+| seed | rank A day | renown at day 4,500 | heroes at 4,500 | wages to 4,500 | upkeep to 4,500 | building | the Treasury | gold at 4,500 |
+|---|---|---|---|---|---|---|---|---|
+| 4100 | 2,625 → 2,520 | 460,609 → 469,468 | 10 → 90 | 450,014 → 1,071,653 | 1.87M → 2.92M | 125,269 → 181,355 | 5.04M → 3.51M | 3.25M → 52,655 |
+| 5200 | 2,715 → 2,684 | 426,363 → 435,303 | 10 → 90 | 451,537 → 1,134,457 | 1.83M → 3.12M | 137,339 → 196,450 | 4.72M → 3.36M | 2.68M → 32,597 |
+| 6100 | 2,669 → 2,623 | 458,818 → 445,664 | 10 → 90 | 463,405 → 1,164,579 | 1.88M → 3.14M | 131,266 → 192,356 | 4.76M → 2.82M | 2.05M → 16,143 |
+| 7300 | 2,520 → 2,673 | (run ended early) → 440,222 | 10 → 90 | | | 134,269 → 183,672 | | |
+Rank A mean 2,632 before, 2,625 after (no seed reached rank S in 4,500 days on either). Squads 1 throughout on both (held).
+The roster: about 16 by day 500, 30 to 36 by day 1,000, 72 at rank B, 90 at rank A. The gold that piled up unspent (two to
+three million by day 4,500) and a third of the Treasury's now go on the bigger roster's wages and the lodgings' upkeep.
+`node tools/balance.mjs 6 60` (day 60, mean of six): renown 906 → 853, Company level 12.5 → 12.1, heroes 7.5 → 8.2, gold
+3,500 → 2,495, building 13,144 → 12,486, hiring 500 → 567 (rough: within a few guilds' luck).
+Checks: `tools/police/guild163.mjs` (data: beds by tier and rank, the cap, closed lodgings, the guild's level, the retainer,
+the holds, the corpus's beds, tips and the page; sim: no hero without a bed, never past 100, hires never below the reserve
+and within the week's count, squads within the cap); UI audit states `lodgings`, `room-lodging`, `lodgings-built`,
+`room-keep`. Open choices: the brief's Company-only level (above); whether the Steward should hire past the old beds at all
+before G2 (the extras rest at home and cost wages for nothing until squads can take them).

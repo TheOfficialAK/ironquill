@@ -23,7 +23,7 @@ export function clockText(g){ const s = (g.clock || 0) % DAY, hh = Math.floor(s 
    tiers 0 (not built) to 3. cost: [gold, {materials}, days] to reach each tier. */
 const M = (scrap, dust, essence, ember) => ({scrap, dust, essence, ember});
 export const ROOMS = {
-  barracks: {name: 'Barracks', what: 'Beds for heroes', eff: t => `Room for ${[4, 6, 8, 10][t]} heroes`, cost: [[500, M(10, 0, 0, 0), 2], [1400, M(20, 6, 0, 0), 4], [3200, M(30, 12, 4, 0), 8]]},
+  barracks: {name: 'Barracks', what: 'Beds for heroes', eff: t => `Room for ${BEDS.barracks[t]} heroes`, cost: [[500, M(10, 0, 0, 0), 2], [1400, M(20, 6, 0, 0), 4], [3200, M(30, 12, 4, 0), 8], [6000, M(40, 16, 5, 1), 10], [12000, M(54, 22, 8, 2), 12]]},
   tavern: {name: 'Tavern', what: 'Recruits and a warm fire', eff: t => t ? `${t + 1} recruits on offer, new faces every ${[0, 3, 2.5, 2][t]} days; resting heroes cheer up faster` : 'No recruits yet', cost: [[400, M(8, 0, 0, 0), 2], [1200, M(16, 4, 0, 0), 4], [3000, M(24, 10, 3, 0), 7]]},
   infirmary: {name: 'Infirmary', what: 'Wounds mend here', eff: t => `Wounded heroes recover in ${MEND[t] === 1 ? 'a day' : Math.round(MEND[t]*24) + ' hours'}`, cost: [[600, M(6, 4, 0, 0), 3], [1600, M(12, 10, 2, 0), 5], [3600, M(20, 16, 6, 1), 8]]},
   yard: {name: 'Training yard', what: 'Heroes at home sharpen up', eff: t => t ? `Heroes training at home gain acumen (+${[0, .002, .0035, .005][t]} a day) and ${[0, 2, 4, 6][t]}% of a contract's XP a day` : 'Heroes at home only rest', cost: [[700, M(14, 0, 0, 0), 3], [1800, M(24, 6, 0, 0), 5], [4000, M(36, 12, 4, 0), 9]]},
@@ -35,8 +35,41 @@ export const ROOMS = {
   vault: {name: 'Treasure room', what: 'The stash and the coffers', eff: t => t ? `${VAULT_LV[t]}: the stash holds ${STASH[t]} items, ${lockSlotsAt(t)} lock slots, a safe gold reserve. ${VAULT_DEF[t]}` : `A plain store room: the stash holds ${STASH[0]} items, ${lockSlotsAt(0)} lock slots, no safe reserve and nothing to slow a raider`,
     cost: [[900, M(20, 0, 0, 0), 3], [2200, M(30, 8, 2, 0), 6], [4800, M(44, 16, 6, 2), 10], [9600, M(60, 24, 10, 4), 12], [18000, M(80, 36, 16, 8), 14]]},
   maproom: {name: 'Map Room', what: 'Charts the realm', eff: t => `Sites up to Grade ${roman([2, 4, 6, 8][t])} are charted`, cost: [[1500, M(12, 8, 0, 0), 4], [9000, M(30, 24, 6, 0), 7], [40000, M(60, 50, 20, 6), 10]]},
-  trophy: {name: 'Trophy hall', what: 'Boss trophies on the walls', eff: t => (t ? `Each boss trophy lifts everyone's resting mood (${[0, 3, 5, 8][t]}% each, up to 25%)` : 'Trophies gather dust in a corner') + `; ${2 + 2*t} relic podiums`, cost: [[800, M(10, 4, 0, 0), 3], [2000, M(16, 8, 2, 0), 5], [4400, M(24, 14, 6, 2), 9]]}
+  trophy: {name: 'Trophy hall', what: 'Boss trophies on the walls', eff: t => (t ? `Each boss trophy lifts everyone's resting mood (${[0, 3, 5, 8][t]}% each, up to 25%)` : 'Trophies gather dust in a corner') + `; ${2 + 2*t} relic podiums`, cost: [[800, M(10, 4, 0, 0), 3], [2000, M(16, 8, 2, 0), 5], [4400, M(24, 14, 6, 2), 9]]},
+  // the lodgings (iq-m5-163, the guild growth's G1, signed off 7 Nov: "ok, all as proposed"): beds past the barracks, each
+  // raised for gold once rank opens it (rank: the rank that opens it; rankTier: a tier that waits for a later rank)
+  bunkhouse:    {name: 'Bunkhouse', what: 'A long timber-and-stone house of bunks', lodging: true, rank: 'D', eff: t => t ? `Room for ${BEDS.bunkhouse[t]} heroes` : 'Not raised yet', cost: [[2000, M(24, 6, 1, 0), 5], [4500, M(34, 10, 3, 0), 7], [9000, M(46, 16, 5, 1), 9]]},
+  captains:     {name: 'Captains\' Row', what: 'A terrace of small houses for the guild\'s seasoned hands', lodging: true, rank: 'C', eff: t => t ? `Room for ${BEDS.captains[t]} heroes` : 'Not raised yet', cost: [[3000, M(28, 8, 2, 0), 6], [7000, M(40, 12, 4, 1), 8], [14000, M(54, 18, 6, 2), 10]]},
+  longbarracks: {name: 'Long Barracks', what: 'Two storeys of coursed stone with a stair tower', lodging: true, rank: 'B', eff: t => t ? `Room for ${BEDS.longbarracks[t]} heroes` : 'Not raised yet', cost: [[5000, M(36, 10, 3, 1), 8], [11000, M(50, 16, 5, 2), 10], [22000, M(66, 24, 8, 3), 12]]},
+  keep:         {name: 'Garrison Keep', what: 'A gate tower and hall over the guild\'s own gate', lodging: true, rank: 'A', rankTier: {3: 'S'}, eff: t => t ? `Room for ${BEDS.keep[t]} heroes` : 'Not raised yet', cost: [[8000, M(44, 14, 4, 1), 10], [18000, M(60, 20, 7, 2), 12], [36000, M(80, 30, 10, 4), 14]]}
 };
+/* ---------------------------------------------------------------- beds (iq-m5-163, G1 of the guild growth)
+   The roster climbs to a hundred by beds and rank: the barracks through five tiers for gold alone (8, 12, 16, 20, 24;
+   four before it is built, the founders' camp), and the four lodgings as rank opens them (the Bunkhouse at rank D, Captains'
+   Row at C, the Long Barracks at B, the Garrison Keep at A, its top tier at S), each objective's perk one bed more, and
+   never past ROSTER_MAX. At the top of each rank: 24 at F and E (and the perks), 40 at D, 52 at C, 72 at B, 90 at A, 100
+   at S. A tier built keeps its beds for good: an older save's barracks tier keeps its number and so has more beds now
+   (6, 8, 10 became 8, 12, 16); beds only grow (src/sim/save.js, migration 3) */
+export const BEDS = {barracks: [4, 8, 12, 16, 20, 24], bunkhouse: [0, 8, 12, 16], captains: [0, 4, 8, 12], longbarracks: [0, 10, 15, 20], keep: [0, 10, 18, 28]};
+export const LODGINGS = ['bunkhouse', 'captains', 'longbarracks', 'keep'];
+export const ROSTER_MAX = 100;
+/* the beds the rooms give (the barracks and the lodgings), before the perks */
+export const roomBeds = g => { const R = (g && g.rooms) || {}; let n = 0; for (const id in BEDS) n += BEDS[id][Math.min(R[id] || 0, BEDS[id].length - 1)]; return n; };
+/* every bed in the hall: the rooms', and one for each barracks perk, never past a hundred */
+export const guildBeds = g => Math.min(ROSTER_MAX, roomBeds(g) + (((g && g.perks) || {}).barracks || 0));
+/* the beds the hall had before iq-m5-163 (the old barracks, three tiers of 6, 8 and 10, and its perks): until the guild
+   growth's G2 (captains, standing orders, the squads' own wages and their renown in one capped pool) the squads draw on as
+   many heroes as these beds held and the raids are fought by as many, so a bigger roster rests at home on the retainer
+   and never shortens the road to rank S (sim/squads.js, sim/vault.js) */
+export const OLD_BEDS = [4, 6, 8, 10];
+export const oldBeds = g => OLD_BEDS[Math.min(3, ((g && g.rooms) || {}).barracks || 0)] + (((g && g.perks) || {}).barracks || 0);
+/* the heroes past the old beds, by the order they joined (the first oldBeds names on the roster, founders first, are the
+   old roster): resting at home on the retainer until G2 */
+export function pastOldBeds(g){ const names = Object.keys((g && g.heroes) || {}), n = oldBeds(g); return new Set(names.slice(n)); }
+/* the rank a room's tier waits for (null when nothing does) and whether the guild has it */
+export const RANK_ORDER = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
+export function tierRank(id, tier){ const R = ROOMS[id]; if (!R || !R.rank) return null; return (R.rankTier && R.rankTier[tier]) || R.rank; }
+export function tierOpen(g, id, tier){ const need = tierRank(id, tier); if (!need) return true; const have = RANK_ORDER.indexOf(((g && g.realm) || {}).rank || (g && g.rank) || 'F'); return have >= RANK_ORDER.indexOf(need); }
 /* the treasure room's five levels (the plan's table): what each holds and what stands in a raider's way */
 export const VAULT_LV = ['Store room', 'Strongroom', 'Vault', 'Warded vault', 'Labyrinth', 'Deep vault'];
 export const VAULT_DEF = ['', 'One iron door.', 'An iron door; spike traps in the approach.', 'Door and traps; a ward that alerts the guards.',
@@ -44,7 +77,7 @@ export const VAULT_DEF = ['', 'One iron door.', 'An iron door; spike traps in th
 const STASH = [60, 80, 100, 120, 140, 160];
 /* 2 lock slots per level; the store room before any treasure room is built still has a strongbox for two */
 export const lockSlotsAt = t => Math.max(2, 2*t);
-/* rooms go to tier 3; the treasure room to level 5 */
+/* rooms go to tier 3; the treasure room to level 5, the barracks to tier 5 (iq-m5-163), the lodgings to tier 3 */
 export const maxTier = id => ROOMS[id].cost.length;
 /* how long a wound keeps a hero out, in in-game days, by Infirmary tier: a day at most (the user's rule, 28 Oct) */
 export const MEND = [1, .75, .55, .4];
@@ -66,7 +99,8 @@ export const ARMOURY = {mend: .15, forge: 2, bill: .05, perk: .05};
 export function armouryMend(g){ const t = ((g && g.rooms) || {}).armoury || 0; if (!t) return 0; return ARMOURY.mend*t*(((g.rooms || {}).forge || 0) > 0 ? ARMOURY.forge : 1); }
 /* what the repairs bill is multiplied by (sim/steward.js stewardSettle) */
 export function armouryBill(g){ const t = ((g && g.rooms) || {}).armoury || 0; if (!t) return 1; return 1 - ARMOURY.bill*t - (((g.perks || {}).armoury || 0) ? ARMOURY.perk : 0); }
-export const rosterCap = g => [4, 6, 8, 10][g.rooms.barracks || 0];
+/* the beds from the barracks alone (kept for older readers; every bed in the hall is guildBeds) */
+export const rosterCap = g => BEDS.barracks[Math.min(5, (g.rooms || {}).barracks || 0)];
 export const stashCap = g => STASH[g.rooms.vault || 0];
 
 /* ---------------------------------------------------------------- objectives: optional, opt-in, never expire */
@@ -102,7 +136,7 @@ export function projectCost(g, room, opts){
 export function canAfford(g, c){ if (!c || g.gold < c.gold) return false; for (const k in c.mats) if ((g.materials[k] || 0) < c.mats[k] + (c.extra[k] || 0)) return false; return true; }
 export function startProject(g, room, opts){
   if (g.project) return 'busy';
-  const c = projectCost(g, room, opts); if (!c) return 'max'; if (!canAfford(g, c)) return 'cost';
+  const c = projectCost(g, room, opts); if (!c) return 'max'; if (!tierOpen(g, room, c.tier)) return 'rank'; if (!canAfford(g, c)) return 'cost';
   spend(g, c.gold, 'building'); for (const k in c.mats) g.materials[k] -= c.mats[k] + (c.extra[k] || 0);
   g.project = {room, tier: c.tier, days: c.days, done: 0, craftsmen: !!(opts && opts.craftsmen), startDay: dayOf(g), objectives: offerObjectives(g, room, c.tier)};
   note(g, `Work begins on ${the(ROOMS[room].name)}${c.tier > 1 ? ' (tier ' + c.tier + ')' : ''}.`);
@@ -171,12 +205,16 @@ function freshRecruits(g){
   }
   return out;
 }
-/* the level the guild works at: the middle of its roster */
-export function guildLevel(g){ const l = Object.values(g.heroes || {}).map(h => h.lv || 1).sort((a, b) => a - b); return l.length ? l[Math.floor(l.length/2)] : 1; }
+/* the level the guild works at: the middle of its roster as the old barracks held it (iq-m5-163): the first heroes to join,
+   as many as the old barracks' beds (founders first), so the crowd a bigger roster brings never makes the world cheaper.
+   The guild growth's sign-off reads it from the Company and the squads' captains: that comes with the captains (G2), as
+   the Company alone ran the road to rank A 254 days sooner on seed 4100 (its recruits came at the Company's level) */
+const midLv = hs => { const l = hs.map(h => h.lv || 1).sort((a, b) => a - b); return l.length ? l[Math.floor(l.length/2)] : 1; };
+export function guildLevel(g){ const H = g.heroes || {}; return midLv(Object.keys(H).slice(0, oldBeds(g)).map(n => H[n])); }
 export const recruitFee = (acumen, lv) => Math.round((150 + acumen*500) * (.3 + .7*powerAt(lv)/720) + lv*4);
 export function hire(g, i){
   const p = (g.recruits || [])[i]; if (!p) return 'none';
-  if (Object.keys(g.heroes).length >= rosterCap(g) + ((g.perks || {}).barracks || 0)) return 'full';
+  if (Object.keys(g.heroes).length >= guildBeds(g)) return 'full';
   if (g.gold < p.fee) return 'cost';
   spend(g, p.fee, 'hiring'); g.recruits.splice(i, 1);
   g.heroes[p.name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, p.name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g), came: {by: 'tavern', at: g.clock || 0}};      // came: how they reached the hall (sim/continuity.js)

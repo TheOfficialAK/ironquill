@@ -337,8 +337,8 @@ export class HallMap {
   }
   /* a bed nobody is asleep in (two in one bed only when every bed is taken) */
   bedTaken(q){ for (const o of this.walkers.values()) if (o.job && o.job.act === 'sleep' && o.job.spot === q) return true; return false; }
-  freeBed(list){ const taken = new Set(); for (const o of this.walkers.values()) if (o.job && o.job.act === 'sleep' && o.job.spot) taken.add(o.job.spot);
-    const free = list.filter(s => !taken.has(s)); return pick(free.length ? free : list); }
+  freeBed(list, strict){ const taken = new Set(); for (const o of this.walkers.values()) if (o.job && o.job.act === 'sleep' && o.job.spot) taken.add(o.job.spot);
+    const free = list.filter(s => !taken.has(s)); return free.length ? pick(free) : strict ? null : pick(list); }      // (strict: none when every bunk is taken, iq-m5-163)
   /* activity spots, found from the furniture once per layout */
   spots(){
     const d = this.L.d, S = {dummy: [], butt: [], anvil: [], hearth: [], altar: [], desk: [], bunk: [], table: [], bench: [], ward: [], spa: [], couch: [], post: (d.raid.posts || []).map(([x, y]) => [x + .5, y + .5])};
@@ -410,7 +410,8 @@ export class HallMap {
     if (injured(g, h)){ const b = S.bunk.filter(s => this.inRoom(s.at, 'infirmary')); return b.length ? {spot: this.freeBed(b), act: 'sleep', dur: 30} : {room: built('barracks') ? 'barracks' : 'great', act: 'hurt', dur: 12}; }
     if (h.duty === 'guard'){ const sh = this.shift; if (sh && sh.post.includes(w.name) && S.post.length) return {spot: {at: pick(S.post)}, act: 'stand', dur: 20 + Math.random()*20, below: true};
       const b = S.bunk.filter(s => this.inRoom(s.at, 'barracks')); return b.length ? {spot: this.freeBed(b), act: 'sleep', dur: 40} : {room: 'great', act: 'idle', dur: 10}; }
-    if (night(hr) && h.duty !== 'build'){ const b = S.bunk.filter(s => this.inRoom(s.at, 'barracks')); if (b.length) return {spot: this.freeBed(b), act: 'sleep', dur: 40}; }
+    if (night(hr) && h.duty !== 'build'){ const b = S.bunk.filter(s => this.inRoom(s.at, 'barracks')), sp = b.length ? this.freeBed(b, true) : null; if (sp) return {spot: sp, act: 'sleep', dur: 40};
+      if (b.length) return {room: 'great', act: 'idle', dur: 20}; }      // (every bunk drawn is taken: until the guild growth's G4 draws a bed for every hero, the rest sit up by the great hall's fire, never two to a bunk)
     if (hr >= 6 && hr < 8 && !w.washed){ w.washed = true; const uj = this.useJob(w, 'hero', ['barracks', 'lodge', 'great'], ['washstand']); if (uj) return Object.assign(uj, {dur: 8 + Math.random()*6}); }      // up, and a wash at the barracks' stand (iq-m5-155)
     if (hr >= 9) w.washed = false;
     if (h.duty === 'smith' && built('forge') && S.anvil.length) return {spot: any(S.anvil), act: 'hammer', dur: 12};

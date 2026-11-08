@@ -34,6 +34,11 @@ const STATES = [
   ['room', `q.hud.open({k: 'room', id: 'archive'});`],
   ['hall-queued', `const G = q.guild, S = await import('/src/sim/steward.js'); G.hallQueue = []; for (const r of ['chapel', 'forge', 'chapel', 'yard', 'archive', 'trophy']) S.queueRoom(G, r); q.hud.open({k: 'guild', tab: 'hall'});`],      // (the player's build queue, iq-m5-144)
   ['buildq', `q.hud.open({k: 'buildq'});`],
+  ['lodgings', `q.hud.open({k: 'lodgings'});`],      // the beds and the lodgings (iq-m5-163)
+  ['room-lodging', `q.hud.open({k: 'room', id: 'bunkhouse'});`],
+  ['lodgings-built', `const G = q.guild; window.__lodgeWas = JSON.stringify({rank: G.realm.rank, rooms: G.rooms, perks: G.perks}); G.realm.rank = 'A'; Object.assign(G.rooms, {barracks: 5, bunkhouse: 3, captains: 2, longbarracks: 1, keep: 2}); G.perks.barracks = 2; for (let k = 0; k < 30; k++) G.heroes['Lodger ' + k] = {cls: 'knight', lv: 20, traits: ['brave', 'strong'], acumen: .6, xp: 0, perks: [], gear: {}, mood: 0, duty: k % 3 ? 'party' : 'train'}; q.hud.open({k: 'lodgings'});`],
+  ['room-keep', `q.hud.open({k: 'room', id: 'keep'});`],
+  ['lodgings-back', `const G = q.guild, W = JSON.parse(window.__lodgeWas || 'null'); for (const n of Object.keys(G.heroes)) if (n.startsWith('Lodger ')) delete G.heroes[n]; if (W){ G.realm.rank = W.rank; G.rooms = W.rooms; G.perks = W.perks; } q.hud.open({k: 'guild', tab: 'hall'});`],
   ['room-queued', `q.hud.open({k: 'room', id: 'chapel'});`],
   ['recruits', `const G = q.guild; G.recruits = [{name: 'Thessaly', cls: 'mage', traits: ['superstitious', 'glory'], acumen: .66, lv: 88, fee: 1246}, {name: 'Kestrel', cls: 'ranger', traits: ['cautious', 'strong'], acumen: .51, lv: 72, fee: 1047}, {name: 'Hilde', cls: 'cleric', traits: ['pious', 'grumpy'], acumen: .6, lv: 80, fee: 1160}]; q.hud.open({k: 'recruits'});`],
   ['roster-full', `const G = q.guild; G.heroes.Kestrel = {cls: 'ranger', traits: ['cautious', 'strong'], acumen: .51, lv: 72, gear: {}, duty: 'train', mood: 0}; G.heroes.Thessaly = {cls: 'mage', traits: ['superstitious', 'glory'], acumen: .66, lv: 88, gear: {}, duty: 'build', mood: -.3, injuredUntil: G.clock + 2000}; q.hud.open({k: 'roster'});`],

@@ -132,7 +132,9 @@ export const TIPS = {
   inPerson: {title: 'In person', what: 'The Company is in this town, so its services are open over the counter.', forWhat: 'Some things, like mending and honing, can only be done in person.'},
   draughts: {title: 'Healing draughts', what: 'Bottled healing the Company carries into a dungeon.', forWhat: 'A hero drinks one when badly hurt: it restores 45% of their health.'},
   recruits: {title: 'Recruits', what: 'People looking for a guild to join, in a tavern, inn or longhouse.', forWhat: 'Hire them for a fee if a bed is free at the hall. They start in plain gear at about the guild\'s level.'},
-  beds: {title: 'Beds', what: 'How many heroes the hall can house, set by the Barracks.', forWhat: 'No free bed, no new recruit. Raise the Barracks for more.'},
+  beds: {title: 'Beds', what: 'How many heroes the hall can house: the Barracks\' beds, the lodgings\' and one for each barracks perk, a hundred at most.', forWhat: 'No free bed, no new recruit. Raise the Barracks and the lodgings for more.'},
+  lodgings: {title: 'Lodgings', what: 'Where the guild\'s heroes sleep: the Barracks, then the Bunkhouse, Captains\' Row, the Long Barracks and the Garrison Keep.', forWhat: 'Beds for a roster that climbs to a hundred: 24 at ranks F and E, 40 at D, 52 at C, 72 at B, 90 at A and 100 at S.'},
+  retainer: {title: 'The retainer', what: 'Half a wage, paid to a hero at home outside the Company and the squads.', forWhat: 'A big roster costs less while it waits at the hall to train, guard or build: the Company and the squads draw a full wage.'},
   mounts: {title: 'Mounts', what: 'Ways to carry the guild faster: a mule, a wagon, a coach.', forWhat: 'The Company travels faster on every road, so more contracts a day and fewer hours for ambushes.'},
   hone: {title: 'Honing', what: 'A town smith\'s quick work on one piece.', forWhat: 'Five in a hundred more power, once per piece. Deeper work is the guild forge\'s.'},
   mend: {title: 'Mending', what: 'Healers treating a wounded hero.', forWhat: 'Gets them back on their feet sooner. Temples halve the rest a wound needs.'},
@@ -518,7 +520,9 @@ const HOW = {
   inPerson: 'Make the town the Company\'s next stop; while it stays there, SERVICES opens over the counter.',
   draughts: 'Buy them at an apothecary or the Greywater merchant, in person or by courier; the Steward stocks up before each contract.',
   recruits: 'Hire them from the HEROES list once a Tavern stands, or at a town\'s tavern, inn or longhouse, in person or by courier. A free bed is needed; the Steward hires by the Purse too.',
-  beds: 'Raise the Barracks: 4 beds, then 6, 8 and 10 (and one more with its perk).',
+  beds: 'Raise the Barracks for gold: 4 beds, then 8, 12, 16, 20 and 24 (one more with each perk). Then the lodgings as rank opens them, from LODGINGS on the ROOMS tab. The Steward builds and fills them by the Purse.',
+  lodgings: 'Open LODGINGS on the hall card\'s ROOMS tab: the Bunkhouse opens at rank D, Captains\' Row at C, the Long Barracks at B, the Garrison Keep at A (its top tier at S). Raise one or queue it; the Steward builds them by the Purse.',
+  retainer: 'Nothing to do: the Steward pays it every day. A hero leaves it for a full wage by joining the Company or a squad (party duty); the squads take heroes as the old barracks held them, in the order they joined.',
   mounts: 'Buy one at a stables (Greywater\'s, or a town\'s in person or by courier). House Ashcombe lends a coach once it trusts the guild.',
   hone: 'At a town\'s smithy, in person, while the Company is there; once per piece.',
   mend: 'At a temple or shrine, in person, while the Company is in town. With Care set to Protect, the Steward takes the wounded there.',
@@ -671,7 +675,8 @@ export function howFor(key, t){
     case 'svc': case 'bld': { const U = SERVICE_USE[a];
       if (!SERVICES[a] && t && t.what) return 'Opens while a hero of the Company is in it or at its door; the Company uses it on its own while it stays.';
       return U ? (U.personal ? 'Open it from SERVICES on the town\'s card while the Company is there.' : 'Open it from SERVICES while the Company is in town, or send a courier from the Guild screen\'s COURIERS tab.') : 'The Company\'s heroes go there on their own while it stays.'; }
-    case 'room': return `Raise it on its old foundation from ROOMS on the hall card, or tap its plate on the hall map: gold, with materials paying up to 40%. It goes to ${a === 'vault' ? 'level' : 'tier'} ${maxTier(a)}.`;
+    case 'room': if (ROOMS[a] && ROOMS[a].lodging) return `Opens at rank ${ROOMS[a].rank}${ROOMS[a].rankTier ? ` (tier ${Object.keys(ROOMS[a].rankTier)[0]} at rank ${Object.values(ROOMS[a].rankTier)[0]})` : ''}: raise it from LODGINGS on the hall card's ROOMS tab, for gold, with materials paying up to 40%. It goes to tier ${maxTier(a)}.`;
+      return `Raise it on its old foundation from ROOMS on the hall card, or tap its plate on the hall map: gold, with materials paying up to 40%. It goes to ${a === 'vault' ? 'level' : 'tier'} ${maxTier(a)}.`;
     case 'trait': return 'A hero has it from the start, and it never changes.';
     case 'scar': return 'Only from a fall in a Deathmark battle, and it stays for good.';
     case 'stat': return 'Rolled on gear found, bought or forged. A reforge at the forge (tier 2) rerolls the affix its wearer wants least.';

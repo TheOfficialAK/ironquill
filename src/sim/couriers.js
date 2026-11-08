@@ -15,7 +15,7 @@
 import { isFront, isHealer } from './classes.js';
 import { placeById } from './world.js';
 import { DAY, HOUR, dayNo, along } from './realm.js';
-import { rosterCap, guildLevel } from './hall.js';
+import { rosterCap, guildBeds, guildLevel } from './hall.js';
 import { anyCls } from './classes.js';
 import { TRAITS } from './people.js';
 import { priceScale, fixTown } from './town.js';
@@ -183,7 +183,7 @@ function arrive(g, c){
   for (const id of K.masters || []){ const F = fixForge(g); if (!F.masters.includes(id)){ F.masters.push(id); done.push(`${MASTERS[id].name}, who takes the forge`); } }
   if (K.mount && (g.realm.stable || 0) < K.mount.tier){ g.realm.stable = K.mount.tier; done.push(K.mount.name.toLowerCase()); }
   const joined = [];
-  for (const p of (K.recruits || []).concat(c.recruits || [])){ if (Object.keys(g.heroes).length >= rosterCap(g) + ((g.perks || {}).barracks || 0)){ feed(g, `${p.name} reaches the hall, finds no bed free and goes home again.`, {bad: true}); continue; }
+  for (const p of (K.recruits || []).concat(c.recruits || [])){ if (Object.keys(g.heroes).length >= guildBeds(g)){ feed(g, `${p.name} reaches the hall, finds no bed free and goes home again.`, {bad: true}); continue; }
     joined.push(joinGuild(g, p, {by: c.kind, id: c.id, from: c.place, at: now})); }
   if ((K.items || []).length) tidy(g);      // the stash keeps only upgrades (the rest to market or the salvage pile)
   c.state = 'done'; c.doneAt = now;

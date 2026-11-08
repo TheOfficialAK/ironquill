@@ -39,7 +39,7 @@ import { trePrice, trePay, treNote, treFeed, treRenown, stewardMay, stewardActed
 import { courierPlan, walkHome } from './couriers.js';
 import { heroName, namesInUse } from './names.js';
 import { TRAITS } from './people.js';
-import { guildLevel, rosterCap, injured } from './hall.js';
+import { guildLevel, rosterCap, guildBeds, injured } from './hall.js';
 import { companyPlace, pathBetween, legHours, placeName } from './company.js';
 import { fixCompany } from './company.js';
 import { offerThanks } from './life.js';
@@ -258,7 +258,7 @@ function rebuildSnub(g, placeId, w, rec){
 /* a rebuilt place's gift: a local who asks to join the guild, when a bed is free (they walk to the hall) */
 function rebuildRecruit(g, placeId, w){
   const used = Object.keys(g.heroes || {}).length + (((g.realm.couriers || {}).list || []).filter(c => c.state !== 'done' && c.recruits && c.recruits.length).length);
-  if (used >= rosterCap(g) + ((g.perks || {}).barracks || 0)) return '';
+  if (used >= guildBeds(g)) return '';
   const r = rng(hashSeed('rebuiltrecruit', g.realm.seed, placeId, w.id)), cls = anyCls(r), name = heroName(r, cls, namesInUse(g)), T = Object.keys(TRAITS).filter(t => ['brave', 'loyal', 'cheerful', 'pious', 'vigilant', 'strong', 'curious'].includes(t));
   const rec = {key: `rebuilt:${placeId}:${w.id}`, name, cls, traits: [r.pick(T.length ? T : ['loyal'])], acumen: Math.round((.5 + r()*.2)*100)/100, lv: Math.max(1, guildLevel(g) - 2), fee: 0};
   walkHome(g, placeId, rec); return `${name}, a ${cls} of the town, asks to serve the guild that rebuilt it, and sets out for the hall.`;

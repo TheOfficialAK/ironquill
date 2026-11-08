@@ -9,12 +9,12 @@
    dice, and none of it touches a contract, so replays stay exact. */
 import { subsDay } from './subclasses.js';
 import { isFront, isHealer, fillCls } from './classes.js';
-import { ROOMS, projectCost, canAfford, startProject, rosterCap, hire, guildLevel, maxTier, armouryBill } from './hall.js';
+import { ROOMS, projectCost, canAfford, startProject, rosterCap, guildBeds, oldBeds, tierOpen, tierRank, LODGINGS, hire, guildLevel, maxTier, armouryBill } from './hall.js';
 import { powerAt, dayNo, mapReach, rankIndex, gradeOfLevel, roman, RANKS } from './realm.js';
 import { MATERIALS } from './items.js';
 import { guardWage } from './vault.js';
 import { the } from './words.js';
-import { books, page, spend, addInto } from './ledger.js';
+import { books, page, spend, addInto, period } from './ledger.js';
 import { campRepair } from './camps.js';
 import { stewardCourier } from './couriers.js';
 import { pendingRecruits } from './services.js';
@@ -45,8 +45,22 @@ function book(g){ fixSteward(g); return page(g); }
 const topLevel = g => { const l = Object.values(g.heroes || {}).map(h => h.lv || 1).sort((a, b) => b - a).slice(0, 4); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : 1; };
 /* a hero's daily wage by level (guards are paid their guard wage in vault.js; the Steward tops it up to this) */
 export const heroWage = h => Math.max(2, Math.round(STEWARD_TUNE.wage * powerAt(h.lv || 1) / 720));
-const owed = h => h.duty === 'guard' ? Math.max(0, heroWage(h) - guardWage(h)) : heroWage(h);
-export const wagesDue = g => Object.values(g.heroes || {}).reduce((a, h) => a + owed(h), 0);
+/* the retainer (iq-m5-163, the guild growth's D1, signed off 7 Nov): a hero at home outside the Company and outside a squad
+   draws half a wage while they train, guard, build or rest. The Company's members, anyone out with it as a stand-in or
+   carried with it, the squads' members, a hero lent to another guild or on a journey of their own draw the full wage */
+export const RETAINER = .5;
+export function working(g){ const W = new Set(((g.company && g.company.members) || []).filter(n => g.heroes && g.heroes[n])), R = g.realm || {}, T = R.trip || {};
+  for (const n of (T.party || []).concat(T.carry || [])) W.add(n);
+  for (const q of (g.squads && g.squads.list) || []) for (const n of q.members || []) W.add(n);
+  for (const L of R.loans || []) W.add(L.name);
+  for (const q of R.rejoin || []) W.add(q.name);
+  return W; }
+/* who is on the retainer today: every hero not working (the heroes' names) */
+export const onRetainer = g => { const W = working(g); return Object.keys(g.heroes || {}).filter(n => !W.has(n)); };
+const owed = (h, half) => { const w = half ? Math.round(heroWage(h)*RETAINER) : heroWage(h); return h.duty === 'guard' ? Math.max(0, w - guardWage(h)) : w; };
+/* each hero's wage today: {name: gold} */
+export function wagesOf(g){ const W = working(g), out = {}; for (const [n, h] of Object.entries(g.heroes || {})) out[n] = owed(h, !W.has(n)); return out; }
+export const wagesDue = g => Object.values(wagesOf(g)).reduce((a, w) => a + w, 0);
 /* the hall's upkeep: 0.25% a day of what every built tier cost, by the level of the guild's best four */
 export function upkeepDue(g){
   let s = 0; for (const [id, t] of Object.entries(g.rooms || {})) for (let i = 0; i < Math.min(t || 0, maxTier(id)); i++) s += ROOMS[id].cost[i][0];
@@ -74,6 +88,11 @@ const ORDER = {
     ['barracks', 3], ['forge', 3], ['armoury', 2], ['yard', 3], ['vault', 2], ['archive', 2], ['infirmary', 3], ['tavern', 3], ['chapel', 2], ['trophy', 2], ['vault', 3], ['archive', 3], ['chapel', 3], ['trophy', 3], ['armoury', 3], ['vault', 4], ['vault', 5]],
   Save: [['barracks', 1], ['tavern', 1], ['infirmary', 1], ['vault', 1], ['forge', 1], ['yard', 1], ['barracks', 2], ['vault', 2], ['infirmary', 2], ['tavern', 2], ['chapel', 1], ['archive', 1], ['trophy', 1], ['yard', 2], ['forge', 2], ['armoury', 1],
     ['vault', 3], ['barracks', 3], ['infirmary', 3], ['yard', 3], ['tavern', 3], ['chapel', 2], ['archive', 2], ['trophy', 2], ['forge', 3], ['armoury', 2], ['vault', 4], ['chapel', 3], ['archive', 3], ['trophy', 3], ['armoury', 3], ['vault', 5]]};
+/* the barracks' tiers 4 and 5 and the lodgings (iq-m5-163) come after every other room in each Purse's order, each lodging
+   once rank opens it, so the first two hundred days build as they did */
+const BEDS_WANT = 2;
+const BEDS_ORDER = [['barracks', 4], ['barracks', 5], ['bunkhouse', 1], ['bunkhouse', 2], ['captains', 1], ['bunkhouse', 3], ['captains', 2], ['longbarracks', 1], ['captains', 3], ['longbarracks', 2], ['keep', 1], ['longbarracks', 3], ['keep', 2], ['keep', 3]];
+for (const k of Object.keys(ORDER)) ORDER[k].push(...BEDS_ORDER);
 /* how much more than the price the Purse wants in the coffers before it builds */
 const MARGIN = {Build: 1, Arm: 1.5, Save: 3};
 const REACH = [2, 4, 6, 8];
@@ -88,7 +107,7 @@ const raidsThreaten = g => { const R = g.realm.raids || {}, L = R.last; return !
 /* the Steward's list for today: the next tier of each room the Purse wants, most wanted first */
 export function wishList(g){
   const purse = (g.charter || {}).purse || 'Arm', rooms = g.rooms || {}, out = [], has = (id, t) => (rooms[id] || 0) >= t;
-  const add = (id, t, why, urgent) => { if (has(id, t) || (rooms[id] || 0) + 1 !== t || t > maxTier(id) || out.some(o => o.room === id) || (g.project && g.project.room === id)) return; out.push({room: id, tier: t, why, urgent: !!urgent}); };
+  const add = (id, t, why, urgent) => { if (has(id, t) || (rooms[id] || 0) + 1 !== t || t > maxTier(id) || !tierOpen(g, id, t) || out.some(o => o.room === id) || (g.project && g.project.room === id)) return; out.push({room: id, tier: t, why, urgent: !!urgent}); };
   const M = mapNeed(g);
   if (M.urgent) for (let t = (rooms.maproom || 0) + 1; t <= M.tier; t++) add('maproom', t, `the Company has outgrown the charted sites, and the Map Room will chart them up to Grade ${roman(REACH[t])}`, true);
   if (raidsThreaten(g)) add('vault', (rooms.vault || 0) + 1, 'raiders have their eye on the hall');
@@ -99,6 +118,11 @@ export function wishList(g){
     add(id, t, '');
   }
   if ((rooms.maproom || 0) < M.tier) add('maproom', (rooms.maproom || 0) + 1, `so the Company can find contracts up to Grade ${roman(REACH[(rooms.maproom || 0) + 1])}`);
+  // the new beds (iq-m5-163) wait until every other room the Purse wants is built: they never jump ahead of a dearer room
+  // the coffers are still filling for
+  // and only when the beds are nearly full (BEDS_WANT free or fewer): a bed nobody can be carried in is upkeep for nothing
+  const isBeds = o => LODGINGS.includes(o.room) || (o.room === 'barracks' && o.tier > 3);
+  if (out.some(o => !isBeds(o)) || guildBeds(g) - Object.keys(g.heroes || {}).length - pendingRecruits(g).length > BEDS_WANT) return out.filter(o => !isBeds(o));
   return out;
 }
 /* salvage is the only source of grave essence and ember shards, and the Arm Purse sells the epics that give them: when the
@@ -146,7 +170,7 @@ export function fixQueue(g){ if (!g) return []; if (!Array.isArray(g.hallQueue))
 export function queueTier(g, room){ const Q = fixQueue(g), built = (g.rooms || {})[room] || 0, busy = g.project && g.project.room === room ? g.project.tier : 0;
   return Math.max(built, busy, ...Q.filter(e => e.room === room).map(e => e.tier)) + 1; }
 export function queueRoom(g, room){ const Q = fixQueue(g); if (!ROOMS[room]) return 'none'; if (Q.length >= QUEUE_MAX) return 'full';
-  const tier = queueTier(g, room); if (tier > maxTier(room)) return 'max'; Q.push({room, tier}); return 'ok'; }
+  const tier = queueTier(g, room); if (tier > maxTier(room)) return 'max'; if (!tierOpen(g, room, tier)) return 'rank'; Q.push({room, tier}); return 'ok'; }
 export function unqueue(g, i){ const Q = fixQueue(g); if (i < 0 || i >= Q.length) return false; const e = Q[i];
   // taking out a tier takes out the ones above it too (they cannot be built before it)
   for (let k = Q.length - 1; k >= 0; k--) if (Q[k].room === e.room && Q[k].tier >= e.tier) Q.splice(k, 1); return true; }
@@ -165,6 +189,7 @@ export function queueState(g){
     Object.assign(o, {cost, gold, short, buy, want: res + cost});
     if (i > 0){ o.wait = 'turn'; o.why = `After ${tierName(Q[i - 1].room, Q[i - 1].tier)}.`; return o; }
     if (e.tier > built + 1 && !(g.project && g.project.room === e.room && g.project.tier === e.tier - 1)){ o.wait = 'tier'; o.why = `Tier ${e.tier - 1} must stand first.`; return o; }
+    if (!tierOpen(g, e.room, e.tier)){ o.wait = 'rank'; o.why = `Opens at rank ${tierRank(e.room, e.tier)}.`; return o; }      // (a lodging queued before a rank was lost: it waits)
     if (g.project){ o.wait = 'site'; o.why = g.project.room === e.room ? `Starts once tier ${e.tier - 1} is finished.` : `Waits for the builders: ${tierName(g.project.room, g.project.tier)} is going up.`; return o; }
     if ((g.gold || 0) < cost){ o.wait = 'gold'; o.why = `Waits on gold: ${money(cost)} for the work${buy ? ' and the materials sent for' : ''}, and ${money(res)} kept back as the reserve.`; return o; }
     if ((g.gold || 0) < res + cost){ o.wait = 'reserve'; o.why = `Waits on the reserve: the coffers cover the ${money(cost)}, but the Steward keeps ${money(res)} back for a week of wages and upkeep.`; return o; }
@@ -174,6 +199,15 @@ function queuePlan(g){ const S = queueState(g); if (!S.length) return null; cons
   return {room: h.room, tier: h.tier, why: 'it is first in your queue', urgent: false, queued: true, cost: h.cost, gold: h.gold, short: h.short, buy: h.buy, want: h.want, opts: h.opts, ok: !!h.ok, wait: h.wait}; }
 
 /* ---------------------------------------------------------------- recruits */
+/* does the last week's income carry another `daily` gold a day (iq-m5-163)? The running costs (wages, the household, the
+   upkeep and the repairs) with the newcomer's retainer counted twice must stay within CARRY.share of the week's takings,
+   so the rest is still there for the rooms and the Treasury */
+export const CARRY = {margin: 2, share: .35};
+export function carries(g, daily){ const P = period(g, 'week'); if (!P || P.days < 7) return false; const o = P.o || {};
+  const run = (o.wages || 0) + (o.household || 0) + (o.upkeep || 0) + (o.repairs || 0);
+  return run + 7*daily*CARRY.margin <= P.inT*CARRY.share; }
+/* how many the Steward hires in a week to fill the beds, by the Purse (iq-m5-163; one a week before) */
+export const HIRE_WEEK = {Build: 3, Arm: 2, Save: 1};
 export const STEWARD_HEAL_LEAN = .8;     // (iq-m5-127 proposed, the user signed it off 4 Nov, on since iq-m5-129: a healer for the squads, while none of them can heal; squads setting out with a healer 55% to 98%)
 const GOOD = {vigilant: .25, loyal: .25, strong: .2, brave: .15, cheerful: .15, pious: .1, curious: .1}, BAD = {lazy: -.35, greedy: -.25, grumpy: -.2, superstitious: -.05};
 function pickRecruit(g){
@@ -195,8 +229,8 @@ function stewardDay0(g){
   // wages and upkeep come first; a hero left unpaid sulks, an unkept hall waits for better days
   // iq-m5-132 (the soft-launch audit): a new guild starts with empty coffers, and its founders draw no wage until the
   // first contract has paid (a fresh guild's first lines in the feed were two days of unpaid wages and sour moods)
-  const unpaid = [], founding = !(g.contracts > 0);
-  for (const [n, h] of Object.entries(g.heroes)){ if (founding) break; const w = owed(h); if (!w) continue; if (g.gold >= w){ spend(g, w, 'wages'); b.wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .1); } }
+  const unpaid = [], founding = !(g.contracts > 0), due = wagesOf(g);
+  for (const [n, h] of Object.entries(g.heroes)){ if (founding) break; const w = due[n] || 0; if (!w) continue; if (g.gold >= w){ spend(g, w, 'wages'); b.wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .1); } }
   if (unpaid.length) feed(g, `The coffers could not cover ${unpaid.length === 1 ? unpaid[0] + '\'s wage' : unpaid.length + ' heroes\' wages'} today.`, {bad: true});
   const up = Math.min(upkeepDue(g), Math.max(0, g.gold)); if (up > 0){ spend(g, up, 'upkeep'); b.upkeep += up; }
   // the household: its wages, the novice who asks to train, the Steward's hires by the Purse, the day's errands (sim/household.js)
@@ -215,14 +249,24 @@ function stewardDay0(g){
         if (p.queued){ const Q = fixQueue(g), k = Q.findIndex(e => e.room === p.room && e.tier === p.tier); if (k >= 0) Q.splice(k, 1); } }
       else { g.gold = before; g.materials = keep; } } }
   if (!g.charter.stewardBuilds) return;
-  // hiring: a bed free, one a week at most, a calling the guild lacks
-  const beds = rosterCap(g) + ((g.perks || {}).barracks || 0), purse = g.charter.purse || 'Arm';
-  if (Object.keys(g.heroes).length + pendingRecruits(g).length < beds && day - S.hired >= 7){ const c = pickRecruit(g);
-    if (c && g.gold >= reserve(g) + c.p.fee * (purse === 'Save' ? 3 : 1)){ const {name, cls, fee} = c.p;
-      if (hire(g, c.i) === 'ok'){ S.hired = day; b.hire += fee; S.lastHire = {day, text: `The Steward hired ${name}, a ${cls}, for ${money(fee)} gold.`}; feed(g, S.lastHire.text); } }
+  // hiring to fill the beds (iq-m5-163): a few a week by the Purse (HIRE_WEEK), one a day at most, never below the reserve;
+  // a calling the guild lacks first
+  const beds = guildBeds(g), purse = g.charter.purse || 'Arm';
+  if (!Array.isArray(S.hires)) S.hires = S.hired > -99 ? [S.hired] : [];      // (an older save: its one hire of the week)
+  S.hires = S.hires.filter(d => day - d < 7);
+  if (Object.keys(g.heroes).length + pendingRecruits(g).length < beds && S.hired !== day && S.hires.length < (HIRE_WEEK[purse] || 1)){ const c = pickRecruit(g);
+    // a bed past the old barracks' (a hero the squads cannot take yet, who rests at home on the retainer) is filled only
+    // from gold to spare: twice the reserve and the next room's want kept back, as the Treasury keeps them
+    // and only while the last week's takings, after the wages, the household, the upkeep and the repairs, pay the newcomer's
+    // retainer twice over: until G2 sends them out in squads that pay their own way, the guild keeps only the roster its
+    // income carries (the user's rule: the hall must never be starved)
+    const past = Object.keys(g.heroes).length + pendingRecruits(g).length >= oldBeds(g), plan = past ? ownPlan(g) : null, floor = past ? 2*reserve(g) + (plan ? plan.want || 0 : 0) : reserve(g);
+    const carried = !past || !c || carries(g, Math.round(heroWage({lv: c.p.lv})*RETAINER));
+    if (c && carried && g.gold >= floor + c.p.fee * (purse === 'Save' ? 3 : 1)){ const {name, cls, fee} = c.p;
+      if (hire(g, c.i) === 'ok'){ S.hired = day; S.hires.push(day); b.hire += fee; S.lastHire = {day, text: `The Steward hired ${name}, a ${cls}, for ${money(fee)} gold.`}; feed(g, S.lastHire.text); } }
     // a calling the guild lacks that the hall's tavern cannot supply: a courier to a town that has one (sim/couriers.js)
     if (S.hired !== day){ const lack = lacking(g); if (lack && !(g.recruits || []).some(p => p.cls === lack)){ const sent = stewardCourier(g, lack);
-      if (sent){ S.hired = day; S.lastHire = {day, text: `The Steward sent a courier to ${placeName(sent.place)} to hire ${sent.orders[0].name}, a ${lack}.`}; } } } }
+      if (sent){ S.hired = day; S.hires.push(day); S.lastHire = {day, text: `The Steward sent a courier to ${placeName(sent.place)} to hire ${sent.orders[0].name}, a ${lack}.`}; } } } }
 }
 /* the calling the guild most lacks: nobody for the front or nobody who heals first (a knight or a cleric; a paladin when
    both), then a calling nobody has (iq-m5-066: the seats, sim/classes.js) */

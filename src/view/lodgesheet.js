@@ -1,0 +1,50 @@
+/* The beds and the lodgings on screen (iq-m5-163, the guild growth's G1, signed off 7 Nov: "ok, all as proposed"). The
+   sim is sim/hall.js (BEDS, LODGINGS, guildBeds, tierOpen) and sim/steward.js (the retainer, the Steward's hiring).
+   - lodgeCell: the twelfth place in the HALL tab's grid of rooms: LODGINGS with the beds taken and the beds there are;
+   - lodgingsSheet: the barracks and the four lodgings, each with its tier, its beds and the rank that opens it (a tap opens
+     the room's own sheet, to raise it or queue it), the beds in all, who is on the retainer, and how the squads take heroes.
+   Drawn in the HUD's style by the UI engine's rules: one page when it fits, else pages with arrows; every line in full. */
+import { nine } from '../gfx/draw.js';
+import { text as T, textWidth, wrap } from '../gfx/font.js';
+import { ROOMS, BEDS, LODGINGS, guildBeds, oldBeds, tierOpen, tierRank, maxTier, ROSTER_MAX } from '../sim/hall.js';
+import { onRetainer, RETAINER } from '../sim/steward.js';
+import { pendingRecruits } from '../sim/services.js';
+
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h);
+  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const ALL = ['barracks', ...LODGINGS];
+
+/* the grid's cell: LODGINGS, and the beds taken of the beds there are */
+export function lodgeCell(h, g, bx, by, cw, ch){
+  const G = h.guild, n = Object.keys(G.heroes || {}).length, beds = guildBeds(G), nl = wrap('Lodgings', cw - 10);
+  nine(g, 'slate', bx, by, cw, ch); nl.forEach((l, j) => T(g, l, bx + 5, by + 5 + j*9, CREAM));
+  const bl = `${n} OF ${beds}`; T(g, bl, bx + 5, by + ch - 12, n >= beds ? GOLD : DIM);
+  h.hits.push({x: bx, y: by, w: cw, h: ch, fn: () => h.open({k: 'lodgings', prev: h.modal}), tip: 'lodgings'}); }
+
+/* what a lodging's line says: its tier, its beds now and next, or the rank that opens it */
+function lineOf(G, id){
+  const R = ROOMS[id], t = (G.rooms || {})[id] || 0, top = maxTier(id), busy = G.project && G.project.room === id;
+  const head = t ? `TIER ${t} OF ${top}` : busy ? 'BEING RAISED' : 'NOT BUILT';
+  let say;
+  if (t >= top) say = `${BEDS[id][t]} beds. Fully built.`;
+  else if (!tierOpen(G, id, t + 1)) say = `${t ? BEDS[id][t] + ' beds now; ' : ''}${t ? 'tier ' + (t + 1) : 'it'} opens at rank ${tierRank(id, t + 1)}, with ${BEDS[id][t + 1]} beds.`;
+  else say = `${t ? BEDS[id][t] + ' beds now; ' : ''}${t ? 'tier ' + (t + 1) : 'raised'}, ${BEDS[id][t + 1]} beds, for ${ROOMS[id].cost[t][0].toLocaleString('en')} gold.`;
+  return {name: R.name, head, say, on: t > 0}; }
+
+export function lodgingsSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, B = [], n = Object.keys(G.heroes || {}).length, beds = guildBeds(G), perks = (G.perks || {}).barracks || 0, comes = pendingRecruits(G).length;
+  panel(g, x, y, w, ht, 'LODGINGS'); closeBtn();
+  B.push(h.tb(g, `${n} of ${beds} beds taken${comes ? `, and ${comes} on the way to the hall` : ''}. The barracks gives beds through five tiers for gold alone; each lodging opens at its rank. ${perks ? `The barracks' perk adds ${perks} more. ` : ''}A guild houses ${ROSTER_MAX} heroes at most.`, x + 10, w - 20, DIM, 6, 'beds'));
+  for (const id of ALL){ const L = lineOf(G, id), SL = wrap(L.say, w - 30), bh = 12 + SL.length*10 + 4;
+    B.push({h: bh + 4, draw: by => { g.fillStyle = L.on ? '#221d2c' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
+      h.tipT(g, L.name, x + 14, by + 1, L.on ? GOLD : CREAM, 'left', 'room:' + id); T(g, L.head, x + w - 14, by + 1, L.on ? GOLD : FAINT, 'right');
+      SL.forEach((l, k) => T(g, l, x + 14, by + 12 + k*10, L.on ? CREAM : DIM));
+      h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => h.open({k: 'room', id, prev: h.modal}), tip: 'room:' + id}); }}); }
+  const R = onRetainer(G).length;
+  B.push(h.tb(g, R ? `${R} hero${R === 1 ? '' : 'es'} at home outside the Company and the squads draw${R === 1 ? 's' : ''} ${RETAINER === .5 ? 'half a' : 'part of a'} wage: the retainer.` : 'Nobody is on the retainer: every hero rides with the Company or a squad.', x + 10, w - 20, DIM, 4, 'retainer'));
+  B.push(h.tb(g, `The squads take heroes as the old barracks held them (${oldBeds(G)} in all, in the order they joined); the rest stay at home to train, guard and build.`, x + 10, w - 20, FAINT, 4, 'squads'));
+  B.push(h.tb(g, 'Open one to raise it or add it to your build queue.', x + 10, w - 20, FAINT, 4));
+  h.pagedBlocks(g, 'lodgings', B, x, y + 24, w, y + ht - 8);      // (clear of the close button)
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}

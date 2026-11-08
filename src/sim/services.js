@@ -15,7 +15,7 @@ import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { placeById, SERVICES, REGIONS } from './world.js';
 import { DAY, HOUR, siteById, siteLevel, SITES, blocked, powerAt, powerCap, gradeOfLevel } from './realm.js';
-import { guildLevel, recruitFee, injured, rosterCap, dayOf } from './hall.js';
+import { guildLevel, recruitFee, injured, rosterCap, guildBeds, dayOf } from './hall.js';
 import { priceMult } from './cult.js';
 import { standing, priceScale, draughtPrice, mendCost, STABLE, fixTown, restock, buyItem } from './town.js';
 import { makeItem, sellPrice, SLOTS, canUse, score, slotFor, starterKit, KIT } from './items.js';
@@ -135,7 +135,7 @@ export function recruitsAt(g, placeId, svc){
   return out;
 }
 /* beds: the guild's heroes plus everyone already on the way to the hall must fit */
-export const bedsFree = g => rosterCap(g) + ((g.perks || {}).barracks || 0) - Object.keys(g.heroes || {}).length - pendingRecruits(g).length;
+export const bedsFree = g => guildBeds(g) - Object.keys(g.heroes || {}).length - pendingRecruits(g).length;
 export const pendingRecruits = g => { const out = []; for (const c of ((g.realm && g.realm.couriers && g.realm.couriers.list) || [])){ if (c.state === 'done') continue;
   for (const p of c.recruits || []) out.push(p); if (c.cargo) for (const p of c.cargo.recruits || []) out.push(p); else for (const o of c.orders || []) if (o.k === 'recruit' && o.rec) out.push(o.rec); } return out; };
 /* a recruit arrives at the hall and joins the guild (by courier or on their own two feet); came: how they came */
