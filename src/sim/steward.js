@@ -271,12 +271,14 @@ function stewardDay0(g){
   if (!Array.isArray(S.hires)) S.hires = S.hired > -99 ? [S.hired] : [];      // (an older save: its one hire of the week)
   S.hires = S.hires.filter(d => day - d < 7);
   if (Object.keys(g.heroes).length + pendingRecruits(g).length < beds && S.hired !== day && S.hires.length < (HIRE_WEEK[purse] || 1)){ const c = pickRecruit(g);
-    // a bed past the old barracks' (a hero the squads cannot take yet, who rests at home on the retainer) is filled only
-    // from gold to spare: twice the reserve and the next room's want kept back, as the Treasury keeps them
+    // a bed past the old barracks' is filled only from gold to spare: the reserve and the next room's want kept back (G1 kept
+    // twice the reserve back, as the Treasury does, while those heroes waited at home; since G2 they go out in squads that
+    // pay their own way, so a bed comes before the Treasury's spending: measured on seed 4100, 21 heroes by day 1,000 with
+    // twice the reserve, 39 with it once, the brief's 30 to 36)
     // and only while the last week's takings, after the wages, the household, the upkeep and the repairs, pay the newcomer's
     // retainer twice over: until G2 sends them out in squads that pay their own way, the guild keeps only the roster its
     // income carries (the user's rule: the hall must never be starved)
-    const past = Object.keys(g.heroes).length + pendingRecruits(g).length >= oldBeds(g), plan = past ? ownPlan(g) : null, floor = past ? 2*reserve(g) + (plan ? plan.want || 0 : 0) : reserve(g);
+    const past = Object.keys(g.heroes).length + pendingRecruits(g).length >= oldBeds(g), plan = past ? ownPlan(g) : null, floor = past ? reserve(g) + (plan ? plan.want || 0 : 0) : reserve(g);
     const carried = !past || !c || carries(g, Math.round(heroWage({lv: c.p.lv})*RETAINER));
     if (c && carried && g.gold >= floor + c.p.fee * (purse === 'Save' ? 3 : 1)){ const {name, cls, fee} = c.p;
       if (hire(g, c.i) === 'ok'){ S.hired = day; S.hires.push(day); b.hire += fee; S.lastHire = {day, text: `The Steward hired ${name}, a ${cls}, for ${money(fee)} gold.`}; feed(g, S.lastHire.text); } }
