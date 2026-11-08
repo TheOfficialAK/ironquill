@@ -9,7 +9,7 @@
 import { fills } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, blocked, entrances, dayNo, roman } from './realm.js';
-import { injured, postBound } from './hall.js';
+import { injured, postBound, pastOldBeds } from './hall.js';
 import { startOf, settle } from './guild.js';
 import { contractOpts } from './trip.js';
 import { resolveContract } from './away.js';
@@ -25,7 +25,9 @@ import { placePt, placeName } from './company.js';
 
 const KIND = ['Lance', 'Band', 'Blades', 'Watch', 'Spears', 'Lanterns', 'Wardens', 'Hounds', 'Shields', 'Ravens'];
 const PENNANT = [['#2a4a7a', '#e8d070'], ['#6a2a2a', '#f0e0c0'], ['#2a5a3a', '#e8e0b0'], ['#4a2a6a', '#e0c8f0'], ['#5a4a1a', '#f0d890'], ['#1a4a4a', '#c8f0e8']];
-export const squadCap = g => Math.min(4, 1 + ((g.rooms || {}).barracks || 0));
+/* (iq-m5-163: the barracks now rises to tier 5; until the guild growth's G2 the squads keep today's cap, one and one for
+   each of its first three tiers, at most four) */
+export const squadCap = g => Math.min(4, 1 + Math.min(3, (g.rooms || {}).barracks || 0));
 const REST = {Push: 1.5, Balanced: 3, Protect: 5};
 /* the share of a squad's gold that goes to the guild (tuned so the guild's gold per day matches iq-m5-011's) */
 export const SQ_TUNE = {share: .1, renown: .25};      // and a quarter of the renown, so the squads never outpace the Company (28 Oct)
@@ -45,7 +47,8 @@ const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day
 function eligible(g){
   const C = fixCompany(g);
   const lent = new Set(((g.realm && g.realm.loans) || []).map(L => L.name));      // (away, lent to another guild: sim/loans.js)
-  return Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && h.duty === 'party' && !postBound(h) && !lent.has(n)).map(([n]) => n);
+  const past = pastOldBeds(g);      // (iq-m5-163: until G2, the heroes past the old barracks' beds rest at home on the retainer, sim/hall.js)
+  return Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && h.duty === 'party' && !postBound(h) && !lent.has(n) && !past.has(n)).map(([n]) => n);
 }
 /* heroes out with the Company as stand-ins: still in their squad, but not free to go with it */
 const withCompany = g => new Set([...((g.realm.trip && g.realm.trip.party) || []), ...((g.realm.trip && g.realm.trip.carry) || []),

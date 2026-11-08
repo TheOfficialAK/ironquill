@@ -15,7 +15,7 @@
 import { isFront, isHealer } from './classes.js';
 import { placeById } from './world.js';
 import { DAY, HOUR, dayNo, along } from './realm.js';
-import { rosterCap, guildLevel } from './hall.js';
+import { rosterCap, guildBeds, guildLevel } from './hall.js';
 import { anyCls } from './classes.js';
 import { TRAITS } from './people.js';
 import { priceScale, fixTown } from './town.js';
@@ -26,7 +26,7 @@ import { reserve } from './steward.js';
 import { addGems } from './forge.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
-import { shelf, recruitsAt, gemsAt, bookAt, mountAt, draughtCost, DRAUGHT_CAP, fixSvc, joinGuild, bedsFree, knownPlaces, servicesAt, SERVICE_USE } from './services.js';
+import { shelf, recruitsAt, gemsAt, bookAt, mountAt, draughtCost, DRAUGHT_CAP, fixSvc, joinGuild, bedsFree, autoBedsFree, knownPlaces, servicesAt, SERVICE_USE } from './services.js';
 import { tidy } from './guild.js';
 import { STABLE } from './town.js';
 import { order as logOrder } from './camps.js';
@@ -134,7 +134,7 @@ export function rescueJoinHour(g){
   const Q = g.realm && g.realm.qd; if (!Q || !Array.isArray(Q.join) || !Q.join.length) return; const now = g.clock || 0;
   for (const j of Q.join.slice()){
     if (now > j.until){ Q.join.splice(Q.join.indexOf(j), 1); feed(g, `${j.name} waited a month in ${placeName(j.home)} for a bed at the hall, and has taken work at home instead.`); continue; }
-    if (bedsFree(g) <= 0) continue;
+    if (autoBedsFree(g) <= 0) continue;      // (within the old barracks' beds until G2, sim/hall.js autoBeds)
     Q.join.splice(Q.join.indexOf(j), 1);
     const r = rng(hashSeed('rescuerec', (g.realm && g.realm.seed) | 0, j.q)), cls = anyCls(r), T = Object.keys(TRAITS), a = r.pick(T), b = r.pick(T.filter(t => t !== a));
     const rec = {name: j.name, cls, traits: [a, b], acumen: Math.round((.5 + r()*.25)*100)/100, lv: Math.max(1, guildLevel(g) - 2 + r.int(0, 2)), key: 'rescue' + j.q, rescued: true};
@@ -183,7 +183,7 @@ function arrive(g, c){
   for (const id of K.masters || []){ const F = fixForge(g); if (!F.masters.includes(id)){ F.masters.push(id); done.push(`${MASTERS[id].name}, who takes the forge`); } }
   if (K.mount && (g.realm.stable || 0) < K.mount.tier){ g.realm.stable = K.mount.tier; done.push(K.mount.name.toLowerCase()); }
   const joined = [];
-  for (const p of (K.recruits || []).concat(c.recruits || [])){ if (Object.keys(g.heroes).length >= rosterCap(g) + ((g.perks || {}).barracks || 0)){ feed(g, `${p.name} reaches the hall, finds no bed free and goes home again.`, {bad: true}); continue; }
+  for (const p of (K.recruits || []).concat(c.recruits || [])){ if (Object.keys(g.heroes).length >= guildBeds(g)){ feed(g, `${p.name} reaches the hall, finds no bed free and goes home again.`, {bad: true}); continue; }
     joined.push(joinGuild(g, p, {by: c.kind, id: c.id, from: c.place, at: now})); }
   if ((K.items || []).length) tidy(g);      // the stash keeps only upgrades (the rest to market or the salvage pile)
   c.state = 'done'; c.doneAt = now;
@@ -225,7 +225,7 @@ export function courierLine(g, c){
    and no more than one hire a week (with its own hiring, sim/steward.js) */
 export function stewardCourier(g, lackCls){
   const purse = (g.charter || {}).purse || 'Arm'; if (!lackCls || (purse === 'Save' && !isFront(lackCls) && !isHealer(lackCls))) return null;
-  if (bedsFree(g) <= 0 || couriersOut(g).some(c => c.by === 'steward')) return null;
+  if (autoBedsFree(g) <= 0 || couriersOut(g).some(c => c.by === 'steward')) return null;
   let best = null;
   for (const pl of knownPlaces(g)){ for (const s of servicesAt(pl).filter(q => SERVICE_USE[q.svc].what === 'recruits')){ for (const p of recruitsAt(g, pl, s.svc)){ if (p.cls !== lackCls) continue;
     const P = courierPlan(g, pl), cost = P.fee + p.fee; if (g.gold < reserve(g) + cost * (purse === 'Save' ? 3 : 1.5)) continue;

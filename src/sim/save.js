@@ -13,7 +13,7 @@
 import { fixGuild } from './guild.js';
 import { trimSave } from './trim.js';
 
-export const SAVE_VER = 2;
+export const SAVE_VER = 3;
 /* each migration brings a save to its version; it takes the parsed guild before fixGuild and changes it in place.
    Write one whenever a field changes meaning or moves (an added field needs none: fixGuild and the fix* functions give
    it its default). Never remove one */
@@ -26,6 +26,12 @@ export const MIGRATIONS = {
   // guilds' last trips); main.js keeps trimming at every save. The local snapshot's second copy of the guild goes at the
   // next save (src/main.js localSnap)
   2: g => { trimSave(g); },
+  // 3 (iq-m5-163, the guild growth's G1): the barracks rises through five tiers and the lodgings open by rank. A barracks
+  // tier built keeps its number, so it keeps its beds and gains more (6, 8 and 10 became 8, 12 and 16; beds only grow); a
+  // barracks being raised goes on to the same tier; the lodgings start unbuilt. The beds the save had are kept beside it
+  // (g.bedsWere) so the policing can hold that none were lost
+  3: g => { const R = g.rooms || (g.rooms = {}), t = Math.max(0, Math.min(3, +R.barracks || 0)); R.barracks = t;
+    if (g.bedsWere == null) g.bedsWere = [4, 6, 8, 10][t] + (((g.perks || {}).barracks) || 0); },
 };
 export function migrate(g){
   const from = +g.saveVer || 0;

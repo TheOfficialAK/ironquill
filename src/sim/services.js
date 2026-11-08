@@ -15,7 +15,7 @@ import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { placeById, SERVICES, REGIONS } from './world.js';
 import { DAY, HOUR, siteById, siteLevel, SITES, blocked, powerAt, powerCap, gradeOfLevel } from './realm.js';
-import { guildLevel, recruitFee, injured, rosterCap, dayOf } from './hall.js';
+import { guildLevel, recruitFee, injured, rosterCap, guildBeds, autoBeds, joinsExtra, dayOf } from './hall.js';
 import { priceMult } from './cult.js';
 import { standing, priceScale, draughtPrice, mendCost, STABLE, fixTown, restock, buyItem } from './town.js';
 import { makeItem, sellPrice, SLOTS, canUse, score, slotFor, starterKit, KIT } from './items.js';
@@ -135,13 +135,17 @@ export function recruitsAt(g, placeId, svc){
   return out;
 }
 /* beds: the guild's heroes plus everyone already on the way to the hall must fit */
-export const bedsFree = g => rosterCap(g) + ((g.perks || {}).barracks || 0) - Object.keys(g.heroes || {}).length - pendingRecruits(g).length;
+export const bedsFree = g => guildBeds(g) - Object.keys(g.heroes || {}).length - pendingRecruits(g).length;
+/* the beds the guild fills on its own initiative (a rescued fighter, a rebuilt town's gift, the Steward's courier): within
+   the old barracks' until G2 (sim/hall.js autoBeds) */
+export const autoBedsFree = g => autoBeds(g) - Object.keys(g.heroes || {}).length - pendingRecruits(g).length;
 export const pendingRecruits = g => { const out = []; for (const c of ((g.realm && g.realm.couriers && g.realm.couriers.list) || [])){ if (c.state === 'done') continue;
   for (const p of c.recruits || []) out.push(p); if (c.cargo) for (const p of c.cargo.recruits || []) out.push(p); else for (const o of c.orders || []) if (o.k === 'recruit' && o.rec) out.push(o.rec); } return out; };
 /* a recruit arrives at the hall and joins the guild (by courier or on their own two feet); came: how they came */
 export function joinGuild(g, p, came){
   const used = namesInUse(g); let name = p.name; if (used.has(name)) name = heroName(rng(hashSeed('rename', p.key || name, g.realm.seed)), p.cls, used);
-  g.heroes[name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g), came};
+  const extra = joinsExtra(g);      // (a bed the old barracks did not have: sim/hall.js pastOldBeds, iq-m5-163)
+  g.heroes[name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g), came}; if (extra) g.heroes[name].extra = true;
   return name;
 }
 
