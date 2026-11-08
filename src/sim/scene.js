@@ -465,7 +465,7 @@ const GULL = {in: [B('walk', 'set'), B('say', 'npc0', 'In you get. Mind the gunw
   seals: [B('walk', 'seals'), B('say', 'hero', 'Seals! Look at them all.'), B('act', 'all', 'sit', 3), B('say', 'other', 'That big one is staring at me.')],
   wreck: [B('walk', 'wreck'), B('act', 'hero', 'rummage', 3), B('act', 'other', 'pry', 3), B('fx', 'gold', 'wreck'), B('say', 'hero', 'Something wedged under the ribs!')],
   cell: [B('walk', 'cell'), B('say', 'npc1', 'Few come out to the rock. Sit a while.'), B('act', 'all', 'sit', 3)],
-  lead: [B('say', 'npc1', 'A holy thing was kept here once, till raiders took it.'), B('say', 'lead', 'Where did they take it?'), B('say', 'npc1', 'Ask in the harbour. Someone there remembers.')],
+  lead: [B('say', 'npc1', 'Something holy was kept here once.'), B('say', 'lead', 'What became of it?'), B('say', 'npc1', 'Raiders. Ask in the harbour who remembers.')],
   empty: [B('walk', 'cavemouth'), B('act', 'hero', 'search', 2), B('say', 'other', 'Nothing in there but the sea.')],
   cave: [B('walk', 'cavemouth'), B('say', 'hero', 'Back! Something in the water!'), B('fight', {flee: .8}), ifW('say', 'lead', 'That is the last of them.'), ifW('act', 'all', 'rummage', 2), ifL('say', 'lead', 'To the boat! Leave the cave be!')],
   home: [B('walk', 'end')]};
