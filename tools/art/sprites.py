@@ -744,6 +744,7 @@ exec(open('/home/claude/ironquill/tools/art/monsters80.py').read())  # every mon
 exec(open('/home/claude/ironquill/tools/art/heroes82.py').read())   # heroes, people and gear redrawn at the monsters' realism (iq-m5-082), last so nothing moves (run it after any later monster file)
 exec(open('/home/claude/ironquill/tools/art/bestiary81.py').read())  # ten new monster families and the beasts' and crawlers' masters drawn at their own size (iq-m5-081), appended after the heroes (iq-m5-082) so neither set moves
 exec(open('/home/claude/ironquill/tools/art/grand126.py').read())   # the grand dungeons' set pieces (iq-m5-126), last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/gear182.py').read())    # the generic legendaries and ancestrals by base (iq-m5-182), last so nothing moves
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}

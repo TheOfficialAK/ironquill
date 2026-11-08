@@ -24,7 +24,7 @@ import { FAMILIES, ROLES, ROLE_NAME, AFFIX, BEST_TIERS, BEST_DONE, BEST_CHAMPS, 
 import { SETTINGS } from '../sim/settings.js';      // the dungeons' settings (iq-m5-067)
 import { TRAITS, SCARS } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, PERKS, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
-import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice } from '../sim/items.js';
+import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice, powerLine } from '../sim/items.js';
 import { IN_KINDS, OUT_KINDS, KIND_NOTE } from '../sim/ledger.js';
 import { HOUSES, REP_TIERS } from '../sim/houses.js';
 import { RANKS, GRADES, WEATHER, SITES, siteById, powerCap, provingSite } from '../sim/realm.js';
@@ -340,9 +340,9 @@ const levelOfPower = p => { for (let L = 1; L <= 100; L++) if (powerCap(L) >= p)
 export function itemTip(it){
   if (!it) return null;
   const rar = RAR_WORD[it.rar] || 'plain', kind = KIND_WORD[it.kind] || KIND_WORD[it.slot] || 'piece', who = whoWears(it.slot === 'ring2' ? 'ring' : it.slot, it.kind), lv = levelOfPower(it.power || 1);
-  const n = (it.affixes || []).length, u = it.unique && UNIQUE[it.unique];
+  const n = (it.affixes || []).length, PL = powerLine(it), u = PL ? [PL.name, null, PL.text] : null;      // (a unique's power, or a library power: iq-m5-182)
   return {title: it.name, what: `${/^[aeiou]/.test(rar) ? 'An' : 'A'} ${rar} ${kind} for the ${SLOT_WORD[it.slot] || it.slot}, worn by ${who}. Power ${it.power}: ${lv > 1 ? `heroes of level ${lv} and up can wear it` : 'any level can wear it'}.`,
-    forWhat: `${n ? `Its ${n} affix${n === 1 ? '' : 'es'} add${n === 1 ? 's' : ''} to the wearer` : 'It adds its power to the wearer'}${u ? ', with a unique power' : ''}. Spare, it sells for ${sellPrice(it)} gold or salvages into materials.`,
+    forWhat: `${n ? `Its ${n} affix${n === 1 ? '' : 'es'} add${n === 1 ? 's' : ''} to the wearer` : 'It adds its power to the wearer'}${u ? (PL.own ? ', with a unique power' : ', with a legendary power') : ''}. Spare, it sells for ${sellPrice(it)} gold or salvages into materials.`,
     more: u ? `${u[0]}: ${dot(u[2])}` : undefined,
     how: `Worn at once by a hero it betters; spare, it waits in the STASH, where you can lock, sell or salvage it. The forge can temper${['rar', 'epi', 'leg', 'anc'].includes(it.rar) ? ', socket' : ''} and reforge it.`, page: 'gear'};
 }

@@ -18,7 +18,7 @@ import { T as TILE } from '../sim/dungeon.js';
 import { CLASSES, heroSheetStats } from '../sim/run.js';
 import { heroLayers } from './world.js';
 import { itemIcon, drawPortrait } from './gearart.js';
-import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse } from '../sim/items.js';
+import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse, powerLine } from '../sim/items.js';
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
 import { figureStill } from './rig.js';      // (the hero page's figure as the world draws it, iq-m5-137)
 import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey, fullName } from '../sim/people.js';
@@ -42,7 +42,8 @@ import { HOUSES, REP_TIERS, repTier, fixHouses, gathering, patronFor } from '../
 import { beyondNow, beyondList, BEYOND } from '../sim/beyond.js';
 import { packStrip } from './packstrip.js';      // beyond the dungeon, to watch (iq-m5-067)
 import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
-import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman } from '../sim/forge.js';
+import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled } from '../sim/forge.js';
+import { POWERS, pageOf } from '../sim/powers.js';
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
@@ -109,7 +110,7 @@ function itemLines(g, it, x, y, w, cmp, H){
   if (H){ H.tipHit(x - 3, y - 3, tw + 6, 13, {item: it}); const r0 = `${RNAME[it.rar]}  ·  ${SLOTNAME[it.slot]}  ·  `, r1 = textWidth(r0); H.tipHit(x - 3, y + 7, textWidth(RNAME[it.rar]) + 6, 13, 'rarity:' + it.rar); H.tipHit(x + r1 - 3, y + 7, textWidth(`POWER ${it.power}`) + 6, 13, 'power'); }
   T(g, `${RNAME[it.rar]}  ·  ${SLOTNAME[it.slot]}  ·  POWER ${it.power}`, x, y + 10, DIM); y += 22;
   for (const a of it.affixes || []){ const aw = T(g, (a.greater ? '* ' : '· ') + affixText(a), x, y, a.greater ? GOLD : CREAM); if (H) H.tipHit(x - 3, y - 3, aw + 6, 13, 'stat:' + a.st); y += 10; }
-  if (it.unique){ const L = wrap(UNIQUE[it.unique][2], w); if (H) H.tipHit(x - 3, y - 3, w + 6, L.length*10 + 2, 'unique:' + it.unique); for (const ln of L){ T(g, ln, x, y, '#f3a85a'); y += 10; } }
+  { const PL = powerLine(it); if (PL){ const L = wrap((PL.own ? '' : PL.name + ': ') + PL.text, w); if (H) H.tipHit(x - 3, y - 3, w + 6, L.length*10 + 2, PL.tip); for (const ln of L){ T(g, ln, x, y, '#f3a85a'); y += 10; } } }      // a unique's power or a library power (iq-m5-182)
   if (it.made){ const L = wrap(it.made.line, w); if (H) H.tipHit(x - 3, y - 3, w + 6, L.length*10 + 2, 'tre:commission'); for (const ln of L){ T(g, ln, x, y, '#c8b890'); y += 10; } }      // a commission's line of history (the Treasury, sim/forge.js)
   if (cmp) { for (const ln of wrap(cmp.text, w)){ T(g, ln, x, y + 2, cmp.col); y += 10; } y += 2; }
   return y + 2;
@@ -393,7 +394,7 @@ export class Hud {
     const navY = H - 40 - (this.bottom || 0), beltY = navY - 34, partyY = beltY - 72;
     // the chronicle ticker: the latest entries in full, newest at the bottom, up to 3 lines
     const tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < 3; i--){ const l = run.log[i]; if (l.kind === 'talk') continue;
-      const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
+      const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'power' ? '#f3a85a' : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
       if (tick.length && tick.length + ls.length > 3) break; const older = tick.length > 0; for (let j = ls.length - 1; j >= 0; j--) tick.unshift([ls[j], col, older ? .6 : 1]); }
     if (tick.length){ const th = tick.length*10 + 4; g.fillStyle = 'rgba(12,10,18,.6)'; g.fillRect(4, partyY - th - 4, W - 8, th);
       tick.forEach(([ln, col, al], i) => { g.globalAlpha = al; T(g, ln, 8, partyY - th - 2 + i*10, col); }); g.globalAlpha = 1; }
@@ -1010,7 +1011,7 @@ export class Hud {
     let rows = 5; { const it0 = G.stash.find(q => q.uid === this.sel);
       if (it0){ const ww = w - 20, wr = t => wrap(t, ww).length*10, nWho = Object.values(G.heroes).filter(hh => canUse(hh.cls, it0)).length;
         let per0 = Math.min(nWho, 4); const bwOf = n => Math.floor((ww - (n - 1)*4) / n); while (per0 > 1 && Object.entries(G.heroes).filter(([, hh]) => canUse(hh.cls, it0)).some(([nm]) => textWidth(nm.toUpperCase()) > bwOf(per0) - 6)) per0--;
-        const card = 4 + 22 + (it0.affixes || []).length*10 + (it0.unique ? wr(UNIQUE[it0.unique][2]) : 0) + (it0.made ? wr(it0.made.line) : 0) + 24 + 4;
+        const card = 4 + 22 + (it0.affixes || []).length*10 + (powerLine(it0) ? wr((powerLine(it0).own ? '' : powerLine(it0).name + ': ') + powerLine(it0).text) : 0) + (it0.made ? wr(it0.made.line) : 0) + 24 + 4;
         const lower = card + 24 + (nWho ? 24*Math.min(3, Math.ceil(nWho / Math.max(1, per0))) : 0) + 24 + 22;      // (a long roster pages its heroes, below: three rows reckoned at most)
         for (rows = 5; rows > 1; rows--){ const pg = Math.ceil(items.length / (cols6*rows)) > 1 ? 24 : 0; if (gy + rows*30 + 2 + pg + lower <= y + h - 4) break; } } }
     const cols = cols6, per = cols*rows, pages = Math.max(1, Math.ceil(items.length / per)), page = Math.min(m.page || 0, pages - 1);
@@ -1192,7 +1193,7 @@ export class Hud {
       this.hits.push({x, y, w, h, fn: () => {}});
     } else if (m.k === 'item'){
       const it = m.it, owner = run.heroes.find(q => Object.values(q.gear).includes(it));
-      const lines = 2 + (it.affixes || []).length + (it.unique ? wrap(UNIQUE[it.unique][2], w - 20).length : 0);
+      const lines = 2 + (it.affixes || []).length + (powerLine(it) ? wrap((powerLine(it).own ? '' : powerLine(it).name + ': ') + powerLine(it).text, w - 20).length : 0);
       const ph = 52 + lines*10, py = y;      // the sheet sits at the bottom, sized to this panel
       panel(g, x, py, w, ph, 'ITEM'); closeBtn.call(this);
       const ly = itemLines(g, it, x + 10, py + 12, w - 20, null, this);
@@ -1235,7 +1236,7 @@ export class Hud {
       this.hits.push({x, y, w, h, fn: () => {}});
     } else if (m.k === 'log'){
       panel(g, x, y, w, h, 'CHRONICLE'); closeBtn();
-      const rows = []; for (const l of run.log){ const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'warn' ? '#ffb070' : l.kind === 'talk' ? FAINT : '#cfc6e4';
+      const rows = []; for (const l of run.log){ const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'power' ? '#f3a85a' : l.kind === 'warn' ? '#ffb070' : l.kind === 'talk' ? FAINT : '#cfc6e4';
         for (const ln of wrap(l.text, w - 20)) rows.push([ln, col]); }
       const fit = Math.floor((h - 26) / 10), show = rows.slice(-fit);
       show.forEach(([ln, col], i) => T(g, ln, x + 10, y + 14 + i*10, col));
@@ -1885,7 +1886,7 @@ export class Hud {
     this.headerB = y0 + Math.max(ph, 18);
     const navY = H - 34 - (this.bottom || 0), partyY = navY - 66;
     const tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < 3; i--){ const l = run.log[i];
-      const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
+      const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'power' ? '#f3a85a' : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
       if (tick.length && tick.length + ls.length > 3) break; const older = tick.length > 0; for (let j = ls.length - 1; j >= 0; j--) tick.unshift([ls[j], col, older ? .6 : 1]); }
     if (tick.length){ const tk = tick.length*10 + 4; g.fillStyle = 'rgba(12,10,18,.6)'; g.fillRect(4, partyY - tk - 4, W - 8, tk);
       tick.forEach(([ln, col, al], i) => { g.globalAlpha = al; T(g, ln, 8, partyY - tk - 2 + i*10, col); }); g.globalAlpha = 1; }
@@ -1998,7 +1999,7 @@ export class Hud {
     const G = this.guild, F = fixForge(G), m = this.modal, tab = m.tab || 'items', save = () => this.onGuild && this.onGuild(), t = forgeTier(G);
     const say = why => { this.note = {text: why, t: 0}; };
     panel(g, x, y, w, h, 'FORGE'); closeBtn(); let ly = y + 10;
-    this.tabs(g, x + 10, ly, w - 54, [['items', 'GEAR', 'forge'], ['gems', 'GEMS', 'gems'], ['new', 'NEW', 'recipe:forge'], ['smiths', 'SMITHS', 'smiths'], ['queue', 'QUEUE', 'forgeQueue']], tab, k => { m.tab = k; this.sel = null; });
+    this.tabs(g, x + 10, ly, w - 54, [['items', 'GEAR', 'forge'], ['gems', 'GEMS', 'gems'], ['new', 'NEW', 'recipe:forge'], ['smiths', 'SMITHS', 'smiths'], ['queue', 'QUEUE', 'forgeQueue'], ['roll', 'ROLL', 'roll']], tab, k => { m.tab = k; this.sel = null; });
     ly += 22;
     const away = new Set(awayNames(G)), sp = smithSpeed(G, [...away]);
     T(g, fit(`TIER ${t}  ·  QUEUE ${F.queue.length}/6  ·  ${sp ? `SMITHS X${sp.toFixed(1)}` : 'NO SMITH'}`, w - 20), x + 10, ly, t ? DIM : FAINT); ly += 10;
@@ -2039,6 +2040,27 @@ export class Hud {
           else { order(G, k, it, {who: e.who}); say(`${RECIPES[k].name}: ${the(it.name)} goes on the queue.`); } save(); }; });
       ly += 24;
       for (const k of ['temper', 'reforge', 'socket']) ly = para(`${RECIPES[k].name}: ${costTxt(costOf(G, k, it))}`, x + 10, ly, w - 20, FAINT);
+      { const RP = t >= 2 ? reforgePlan(G, it, e.who ? G.heroes[e.who] : null) : null; if (RP){ const ly0 = ly; ly = para(RP.text, x + 10, ly + 2, w - 20, DIM); this.tipHit(x + 8, ly0, w - 16, ly - ly0, 'reforgePlan'); } }      // what a reforge would roll, before you pay (iq-m5-182)
+    }
+    if (tab === 'roll'){      // the Armourer's Roll: the powers learned, by calling, and imprinting one on an epic piece (iq-m5-182)
+      const E = rollEntries(G), blocks = [], C = imprintable(G);
+      blocks.push({h: 11, draw: by => this.tipT(g, 'THE ARMOURER\'S ROLL', x + 10, by, FAINT, 'left', 'roll')});
+      if (!E.length){ const L = wrap('No powers learned yet. Salvage a legendary or ancestral piece and the forge learns its power; the Steward salvages one nobody wants rather than selling it. The named uniques keep their powers to themselves.', w - 20); blocks.push({h: L.length*10 + 4, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT))}); }
+      let cls0 = null;
+      for (const q of E){ if (q.cls !== cls0){ cls0 = q.cls; const head = q.cls === 'any' ? 'FOR ANY CALLING' : `${q.cls.toUpperCase()}${pageFilled(G, q.cls) ? '  ·  PAGE FILLED' : ''}`; blocks.push({h: 13, draw: by => T(g, head, x + 10, by + 3, pageFilled(G, q.cls) ? GOLD : DIM)}); }
+        const L = wrap(q.text, w - 20); blocks.push({h: 10 + L.length*10 + 2, draw: by => { this.tipT(g, q.name.toUpperCase(), x + 10, by, '#f3a85a', 'left', 'power:' + q.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, CREAM)); }}); }
+      blocks.push({h: 13, draw: by => this.tipT(g, 'IMPRINT', x + 10, by + 3, FAINT, 'left', 'imprint')});
+      if (t < 3){ const L = wrap('A tier 3 forge imprints a learned power on an epic piece, making it legendary.', w - 20); blocks.push({h: L.length*10 + 2, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT))}); }
+      else if (!C.length){ const L = wrap(E.length ? 'No epic piece at home that a learned power suits: one in the stash or worn by a hero at the hall.' : 'Learn a power first.', w - 20); blocks.push({h: L.length*10 + 2, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT))}); }
+      else { const ci = Math.min(m.ipc || 0, C.length - 1), cand = C[ci], pi = Math.min(m.ipp || 0, cand.pids.length - 1), pid = cand.pids[pi], bw = Math.floor((w - 24)/2);
+        blocks.push({h: 24, draw: by => { this.button(g, x + 10, by, bw, fit(`PIECE: ${cand.it.name.toUpperCase()}`, bw - 8), null); this.hits[this.hits.length - 1].fn = () => { m.ipc = (ci + 1) % C.length; m.ipp = 0; }; this.withTip({item: cand.it});
+          this.button(g, x + 14 + bw, by, bw, fit(`POWER: ${POWERS[pid][0].toUpperCase()}`, bw - 8), null); this.hits[this.hits.length - 1].fn = () => { m.ipp = (pi + 1) % cand.pids.length; }; this.withTip('power:' + pid); }});
+        const L = wrap(`${cand.who ? cand.who + ' wears it' : 'In the stash'}. Cost: ${costTxt(costOf(G, 'imprint', cand.it))}. Takes a day.`, w - 20);
+        blocks.push({h: L.length*10 + 2, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, DIM))});
+        const why = whyNot(G, 'imprint', cand.it, cand.who, {pid});
+        blocks.push({h: 26, draw: by => { const fb = 150, fx = Math.round(x + w/2 - fb/2); this.button(g, fx, by + 2, fb, why ? 'CAN\'T IMPRINT' : 'IMPRINT', null, why ? FAINT : GOLD); this.withTip('imprint');
+          this.hits[this.hits.length - 1].fn = () => { if (why){ say(why); return; } order(G, 'imprint', cand.it, {who: cand.who, pid}); save(); say(`The forge takes the order: ${POWERS[pid][0]} on ${the(cand.it.name)}.`); m.ipc = 0; m.ipp = 0; }; }}); }
+      this.pagedBlocks(g, 'roll', blocks, x, ly, w, y + h - 8);
     }
     if (tab === 'gems'){
       const stacks = []; for (const q of G.gems){ const s = stacks.find(z => z.k === q.k && z.t === q.t && z.fam === q.fam); if (s) s.n++; else stacks.push({k: q.k, t: q.t, fam: q.fam, n: 1, q}); }
