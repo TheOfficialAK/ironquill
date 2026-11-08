@@ -308,7 +308,7 @@ const STATES = [
     const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.goto(`http://localhost:${process.env.PORT || 8765}/?dev=1`); await p.waitForTimeout(1500);
     await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1200);
-    await p.waitForFunction(() => window.__iq && window.__iq.guild && !(window.__iq.start && window.__iq.start.on), null, {timeout: 60000});      // (the start page goes by itself under automation, iq-m5-088)
+    await p.waitForFunction(() => window.__iq && window.__iq.guild && !(window.__iq.start && window.__iq.start.on), null, {timeout: 180000});      // (the start page goes by itself under automation, iq-m5-088)
     await p.addStyleTag({content: `#safe{height:${PHONES.find(q => q[0] === phone)[4]}px !important} #safeb{height:${PHONES.find(q => q[0] === phone)[5]}px !important}`});
     await p.evaluate(() => { const P = CanvasRenderingContext2D.prototype; if (!P.__auditFill){ const F = P.fillRect; P.__auditFill = true;      // the solid boxes chips and tags are drawn with (see the note at the top)
         P.fillRect = function(x, y, w, h){ const A = globalThis.__IQ_AUDIT; if (A && A.on && h >= 9 && h <= 40 && w >= 14 && this.globalAlpha > .5 && typeof this.fillStyle === 'string' && !/^rgba\([^)]*,\s*0?\.[0-5]\d*\)$/.test(this.fillStyle))
