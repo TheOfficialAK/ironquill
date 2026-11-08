@@ -45,6 +45,7 @@ import { CARE_TIPS } from '../sim/care.js';
 import { DISPLAY_TIPS } from '../sim/displaytips.js';
 import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
+import { SCENE_TIPS } from './scenetips.js';      // places as scenes, with portraits (iq-m5-185)
 import { WEAR_TIPS } from '../sim/wear.js';
 import { READ_TIPS } from '../sim/itemread.js';
 import { CAMP_TIPS } from '../sim/campnight.js';
@@ -186,6 +187,7 @@ export const TIPS = {
   tabHeroes: {title: 'HEROES', what: 'The tab for the guild\'s people: everyone in the guild with what they are doing, and beside it the STASH, the TAVERN and the RELICS.', forWhat: 'Jobs, gear, recruits and relics in one place, each one tap.'},
   tabMap: {title: 'MAP', what: 'The realm map to look round: places, dungeons, roads and who is on them.', forWhat: 'To find a place or dungeon and send the Company there, and to see the realm\'s news.'},
   tabHall: {title: 'HALL', what: 'The Guild Quarter, the guild\'s seat, with its card: what is being built, a room that can be started now, and BUILD, FORGE, TREASURE ROOM and TROPHIES.', forWhat: 'The hall grows the guild: rooms, gear, the treasure and the trophies.'},
+  waits: {title: 'Something waits for you', what: 'A dot on a tab, and on the chip or tile that leads there: a quest offered, a room to raise, a rival\'s request, an urgent notice, a path to choose, a lent hero\'s day or a haul to read. The tab\'s card leads with a line.', forWhat: 'Seeing at a glance where to look next, without counting anything.'},
   tabGuild: {title: 'GUILD', what: 'The Guild screen: rank, gold and renown, then a tile for each part of the guild, from the Charter and the Treasury to the story, the Bestiary, the other guilds and the Handbook.', forWhat: 'Running the guild as a whole.'},
   captain: {title: 'Captains', what: 'A hero of level 20 or more with the knack for leading (sharp wits and the traits others follow) who leads a squad. Captains lodge on Captains\' Row once it is raised.', forWhat: 'Every squad past the first few needs one, so the captains decide how many squads the guild can run, up to about twenty-three at a hundred heroes.'},
   muster: {title: 'The Muster board', what: 'One sheet with every squad on a line: its captain, its standing order, where it is, its record and its purse.', forWhat: 'To see the squads at a glance and change any squad\'s order without running it by hand.'},
@@ -480,7 +482,7 @@ TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, 
 export const NO_HOW = ['weather:', 'dwx:', 'el:', 'maffix:', 'in:', 'out:'];
 const CHARTER_TAB = 'Set it on the CHARTER (a tile of the Guild screen); it counts from the next contract.';
 const HOW = {
-  gold: 'Contracts bring most of it; the squads\' share, sales, events and quests add more. You spend it on rooms, recruits, the forge, couriers and shops; the Steward pays wages and upkeep by itself.',
+  gold: 'Contracts bring most of it; the squads\' share, sales, events and quests add more. You spend it on rooms, recruits, the forge, couriers and shops; the Steward pays wages and upkeep by itself. Tap the gold at the top for the ledger.',
   renown: 'Clear contracts, harder grades and first clears above all; deeds, events and the squads (a quarter of theirs) add more. It only grows, though a lost raid costs a little.',
   rank: 'Earn the renown and clear the proving site the next rank asks for; the guild then rises by itself. The Guild screen shows what the next rank needs.',
   leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Open OTHER GUILDS on the Guild screen to see the list.',
@@ -579,6 +581,7 @@ const HOW = {
   tabHeroes: 'Tap HEROES at the bottom, then a hero for their page, or STASH, TAVERN or RELICS at its top.',
   tabMap: 'Tap MAP at the bottom; drag to look round, pinch to zoom, and tap a place or dungeon for its sheet.',
   tabHall: 'Tap HALL at the bottom; drag to look round, tap a room\'s name plate on the map for its sheet, or a plate on the card.',
+  waits: 'Tap the button on the line: it goes straight there. The dot goes when it is dealt with (the request answered, the room started, the path chosen, the haul read), or once you have opened the quest book or NOTICES.',
   tabGuild: 'Tap GUILD at the bottom; each tile on it opens one part of the guild, and the gold opens the ledger.',
   captain: 'Nothing to appoint: a hero on the Squads job becomes a captain at level 20 with the knack (good wits, steady traits; rarely the lazy or greedy). Hire sharp recruits and level them; raise Captains\' Row (rank C) to house them.',
   muster: 'Open THE MUSTER BOARD on the HEROES list, the MUSTER tile on the Guild screen, the Charter or LODGINGS. Tap CHANGE ORDER by a squad to give it a standing order.',
@@ -636,7 +639,7 @@ const HOW = {
   speed: 'Tap the speed box at the right of a card.',
   save: 'Nothing to do: the guild saves by itself. Tap the light to read where it is saved.',
   sinceYouLeft: 'Opens by itself when you come back.',
-  feed: 'Open it from the news line at the foot of the realm card.',
+  feed: 'Open it from the news line at the foot of the map. A line with an arrow at its end opens what it names: the dungeon, the town, the rival guild, the hero or the quest book.',
   hall: 'Raise rooms from BUILD on the HALL card, or tap a room\'s plate on the hall map.',
   hallStage: 'Rooms mend the great hall; rank restores the grounds: the hall restored up to rank D, the grounds at C and B, the seat at A and S, as far as the great hall is mended.',
   building: 'Start it from BUILD on the HALL card; heroes on the Build job and town craftsmen speed it up.',
@@ -752,6 +755,7 @@ export function tipOf(s){
   if (s.title && s.what) return s;
   return null;
 }
+addTips(SCENE_TIPS);
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
