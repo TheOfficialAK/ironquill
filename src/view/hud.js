@@ -483,7 +483,8 @@ export class Hud {
     // else the first in the hall's order); its line opens the room
     const RZ = !RR && !P ? raiseNow(G) : null, rz = RZ ? wrap(RZ.text, w - 26) : [];
     const below = !RR && this.hallBelow, bl = below ? wrap('Below the treasure house: the vault level.', w - 26 - textWidth('UP TO THE HALL') - 16) : [];
-    const ph = 8 + rows.length*10 + (bar ? 8 : 0) + (rz.length ? rz.length*10 + 6 : 0) + (bl.length ? Math.max(16, bl.length*10 + 4) : 0) + 22; panel(g, 4, y0, w, ph);
+    const twoRows = ['BUILD', 'FORGE', 'TREASURE ROOM', 'TROPHIES'].reduce((a, nm) => a + textWidth(nm) + 10, 0) > w - 16 - 12;      // (the plates in two rows on a narrow phone)
+    const ph = 8 + rows.length*10 + (bar ? 8 : 0) + (rz.length ? rz.length*10 + 6 : 0) + (bl.length ? Math.max(16, bl.length*10 + 4) : 0) + 22 + (twoRows ? 20 : 0); panel(g, 4, y0, w, ph);
     let ly = y0 + 6;
     rows.forEach((r, i) => { T(g, r.l, 12, ly, r.col); if (bar && i === 0) T(g, `${bar.left.toFixed(1)} DAYS LEFT`, 4 + w - 8, ly, DIM, 'right'); ly += 10; });
     if (bar){ g.fillStyle = '#121018'; g.fillRect(12, ly, w - 16, 4); g.fillStyle = '#c9a24a'; g.fillRect(13, ly + 1, Math.round((w - 18)*bar.f), 2); ly += 8; }
@@ -495,8 +496,9 @@ export class Hud {
     // Guild screen, the Charter and the ledger are on the GUILD tab, the heroes on HEROES
     const PLATES = [['BUILD', () => this.open({k: 'build', back: 'hallmap'}), 'building'], ['FORGE', () => this.open((G.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: 'forge', back: 'hallmap'}), 'room:forge'],
       ['TREASURE ROOM', () => this.open({k: 'vault', back: 'hallmap'}), 'treasureRoom'], ['TROPHIES', () => this.open({k: 'room', id: 'trophy', back: 'hallmap'}), 'room:trophy']];
-    const bw = Math.floor((w - 16 - (PLATES.length - 1)*4) / PLATES.length);
-    PLATES.forEach(([nm, fn, tip], i) => { const bx = 12 + i*(bw + 4); nine(g, 'plate', bx, ly, bw, 16, 4); T(g, fit(nm, bw - 4), bx + bw/2, ly + 5, CREAM, 'center'); this.hits.push({x: bx, y: ly, w: bw, h: 16, fn, tip}); });
+    { const need = PLATES.map(([nm]) => textWidth(nm) + 10), avail = w - 16 - (PLATES.length - 1)*4, sum = need.reduce((a, b) => a + b, 0), one = sum <= avail, extra = one ? (avail - sum)/PLATES.length : 0;      // (plates as wide as their words, never shortened; two to a row where four do not fit)
+      let bx = 12, by = ly; PLATES.forEach(([nm, fn, tip], i) => { const bw = one ? Math.floor(need[i] + extra) : Math.floor((w - 20)/2); if (!one && i === 2){ bx = 12; by += 20; }
+        nine(g, 'plate', bx, by, bw, 16, 4); T(g, nm, bx + bw/2, by + 5, CREAM, 'center'); this.hits.push({x: bx, y: by, w: bw, h: 16, fn, tip}); bx += bw + 4; }); }
     if (!RR && !P) this.tipHit(8, y0 + 4, w - 8, rows.length*10 + 2, 'stage:' + hallStage(G)); else if (P) this.tipHit(8, y0 + 4, w - 8, rows.length*10 + 2, 'building');
     this.headerB = y0 + ph;
     const out = awayNames(G).filter(n => G.heroes[n]).length, home = Object.keys(G.heroes).length - out;
@@ -570,8 +572,8 @@ export class Hud {
     { const bw = textWidth('GUILD BOARD') + 12, tw = textWidth('TREASURY') + 12, bx = x + w - 10 - bw - 6 - tw; nine(g, 'plate', bx, y + 7, tw, 13, 4); T(g, 'TREASURY', bx + tw/2, y + 10, GOLD, 'center'); this.hits.push({x: bx - 2, y: y + 4, w: tw + 4, h: 19, fn: () => this.open({k: 'treasury', prev: this.modal}), tip: 'treasury'}); }      // the Treasury (iq-m5-045, view/treasurysheet.js)
     { const hw = textWidth('HANDBOOK') + 12, hx = x + w - 10 - (textWidth('GUILD BOARD') + 12) - 6 - (textWidth('TREASURY') + 12) - 6 - hw; nine(g, 'plate', hx, y + 7, hw, 13, 4); T(g, 'HANDBOOK', hx + hw/2, y + 10, GOLD, 'center');      // the Guild's Handbook (iq-m5-044): how to play, a page per feature
       this.hits.push({x: hx - 2, y: y + 4, w: hw + 4, h: 19, fn: () => this.open({k: 'handbook', prev: this.modal}), tip: 'handbook'});
-      const lw = textWidth('LEDGER') + 12, lx = hx - 6 - lw; nine(g, 'plate', lx, y + 7, lw, 13, 4); T(g, 'LEDGER', lx + lw/2, y + 10, GOLD, 'center');      // the hall's ledger (iq-m5-172: from the hall card to the Guild screen)
-      this.hits.push({x: lx - 2, y: y + 4, w: lw + 4, h: 19, fn: () => this.open({k: 'ledger', prev: this.modal}), tip: 'ledger'}); }
+      const lw = textWidth('LEDGER') + 12, lx = x + w - 10 - lw; nine(g, 'plate', lx, y + 21, lw, 13, 4); T(g, 'LEDGER', lx + lw/2, y + 24, GOLD, 'center');      // the hall's ledger, on the gold's line (iq-m5-172: from the hall card to the Guild screen)
+      this.hits.push({x: lx - 2, y: y + 19, w: lw + 4, h: 17, fn: () => this.open({k: 'ledger', prev: this.modal}), tip: 'ledger'}); }
     { const gs = `GOLD ${G.gold.toLocaleString('en')}`, gw = this.tipT(g, gs, x + 10, y + 22, CREAM, 'left', 'gold'), sw = textWidth('  ·  '); T(g, '  ·  ', x + 10 + gw, y + 22, CREAM); this.tipT(g, `RENOWN ${R.renown.toLocaleString('en')}`, x + 10 + gw + sw, y + 22, CREAM, 'left', 'renown'); }
     const ps = nx && provingSite(ri + 1), req = nx ? wrap(`Rank ${nx[0]} needs ${Math.max(0, nx[1] - R.renown).toLocaleString('en')} more renown${ps && R.sites[ps.id] && R.sites[ps.id].clears ? '' : ` and a clear of ${ps.name}`}.`, w - 20) : wrap('The guild holds the highest rank.', w - 20);
     if (nx){ const lo = RANKS[ri][1], v = Math.min(1, (R.renown - lo) / (nx[1] - lo)); g.fillStyle = '#121018'; g.fillRect(x + 10, y + 32, w - 20, 4); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, y + 33, Math.round((w - 22)*v), 2); }
