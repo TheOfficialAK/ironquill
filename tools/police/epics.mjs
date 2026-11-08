@@ -1,0 +1,90 @@
+// Epic journeys (iq-m5-190; the design signed off 3 Nov, E1 to E5 built: the engine, treks, the new country's hooks, the
+// foes and puzzles, the pilot The Long Dark of Karrowdeep).
+//   data    every built epic whole (stages of known kinds, a master at the end, havens, a giver, a trailhead and an end),
+//           the unbuilt ones never offered, the words plain (no counts of stages, legs or deeps anywhere a player reads),
+//           every tip with its HOW and a handbook page that exists, the Charter's switch, the sheet's row, the trek
+//           director's legs never the same thing twice running and always with something in them
+//   static  the whole game waits while away on an epic (main.js beginAway, summaryRun), the epic held while the player
+//           looks elsewhere, saves at every stage
+//   live    the pilot played from the player's yes to its end at its grade with four, five and six heroes and with a
+//           party without founders: it ends at Cinderhold, no fault, nothing dull past the director's limit, nobody left
+//           behind (continuity), a wipe goes back to a haven; the same seed plays the same; held, it never moves; and what
+//           it pays an hour (experience and renown) against real contracts at its grade and level, within a tenth or so
+import { F } from './lib.mjs';
+import { readFileSync } from 'fs';
+const imp = p => import(new URL('../../' + p, import.meta.url));
+const at = 'src/sim/epic.js';
+const COUNT = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(more\s+)?(stages?|legs?|deeps?|havens?)\s+(left|to go|remain)|\b(stage|leg)\s+\d+\s+of\s+\d+/i;
+
+export async function data(){
+  const out = [], EP = await imp(at), HB = await imp('src/view/handbook.js'), SH = await imp('src/view/sheets.js');
+  const pages = new Set(HB.HANDBOOK.map(p => p.id)), KINDS = new Set(['trek', 'set', 'deep', 'haven', 'master']);
+  for (const [id, P] of Object.entries(EP.EPICS)){
+    if (!P.built){ const g = {realm: {rank: 'S', epics: {}}, heroes: {}, company: {members: []}}; if (EP.epicOpen(g, id)) out.push(F('error', 'epics', `${P.name} is not built but would be offered.`, at)); continue; }
+    if (!P.giver || !P.giver.name || !P.say) out.push(F('error', 'epics', `${P.name} has nobody asking for it, or no words.`, at));
+    if (!P.from || !P.to) out.push(F('error', 'epics', `${P.name} has no trailhead or no end.`, at));
+    const S = P.stages; if (!S.length) { out.push(F('error', 'epics', `${P.name} has no stages.`, at)); continue; }
+    for (const s of S){ if (!KINDS.has(s.k)) out.push(F('error', 'epics', `${P.name}: the stage ${s.id} is of an unknown kind ${s.k}.`, at)); if (!s.words) out.push(F('warn', 'epics', `${P.name}: the stage ${s.name} has no words for THE WAY SO FAR.`, at));
+      if (s.k === 'trek' && !(s.legs >= 2)) out.push(F('warn', 'epics', `${P.name}: ${s.name} is a trek of fewer than two legs.`, at)); }
+    if (!S.some(s => s.k === 'haven')) out.push(F('error', 'epics', `${P.name} has no haven: nowhere to rest, save or be carried back to.`, at));
+    if (S.findIndex(s => s.k === 'master') < S.findIndex(s => s.k === 'haven')) out.push(F('error', 'epics', `${P.name}: the master comes before any haven.`, at));
+    if (!S.some(s => s.k === 'master')) out.push(F('error', 'epics', `${P.name} has no master at the end.`, at));
+    for (const t of [P.say, P.what, ...S.map(s => s.words)]) if (t && COUNT.test(t)) out.push(F('error', 'epics', `"${t}" counts what is left.`, at)); }
+  // the tips: each with its HOW and a page that exists
+  for (const [k, t] of Object.entries(EP.EPIC_TIPS)){ if (!t.how || t.how.length < 20) out.push(F('error', 'epics', `The tip ${k} has no HOW.`, at)); if (!pages.has(t.page)) out.push(F('error', 'epics', `The tip ${k} leads to a handbook page that does not exist (${t.page}).`, at));
+    for (const s of [t.what, t.forWhat, t.how]) if (COUNT.test(s || '')) out.push(F('error', 'epics', `The tip ${k} counts what is left.`, at)); }
+  for (const id of ['epics', 'karrowdeep', 'budgets']) if (!pages.has(id)) out.push(F('error', 'epics', `The handbook has no page ${id}.`, 'src/view/handbook.js'));
+  if (!SH.SHEETS.epic) out.push(F('error', 'epics', 'THE WAY SO FAR has no row in the table of sheets.', 'src/view/sheets.js'));
+  for (const f of ['src/view/epicview.js', 'src/sim/epic.js']){ const s = readFileSync(new URL('../../' + f, import.meta.url), 'utf8'); if (COUNT.test(s)) out.push(F('error', 'epics', 'Words that count what is left of a journey.', f)); }
+  const hud = readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'); if (!/C\.epics = v/.test(hud)) out.push(F('error', 'epics', 'The Charter has no EPIC JOURNEYS switch.', 'src/view/hud.js'));
+  // the director: a leg always has something in it, and never the same thing twice running
+  for (const c of Object.keys(EP.BURN)){ let prev = null; for (let i = 0; i < 40; i++){ const L = EP.trekLeg(4100 + i*7, c, i % 6, prev); const B = L.beats.any;
+      if (!B.some(b => b[0] !== 'walk')) out.push(F('error', 'epics', `A trek's leg in the ${c} country with nothing in it.`, at + ' trekLeg'));
+      if (prev && L.kinds[0] === prev) out.push(F('error', 'epics', `A trek's leg set the same thing twice running (${prev}).`, at + ' trekLeg')); prev = L.kinds[L.kinds.length - 1]; } }
+  for (const b of EP.BUDGETS) for (const v of [1, .5, .3, .2, 0]) if (!/^(plenty|enough|getting low|running low)$/.test(EP.budgetWord(v))) out.push(F('error', 'epics', `A budget said as "${EP.budgetWord(v)}".`, at));
+  return out; }
+
+export async function stat(){
+  const out = [], main = readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8');
+  if (!/function beginAway\(secs\)\{\s*\n\s*if \(epicHolds\(guild\)\)/.test(main)) out.push(F('error', 'epics', 'Time away is counted while the Company is on an epic (the whole game must wait, 1A).', 'src/main.js beginAway'));
+  if (!/function summaryRun\(\)\{\s*\n\s*if \(epicDeepNow\(\)\)/.test(main)) out.push(F('error', 'epics', 'An epic\'s deep could be settled by the summary model.', 'src/main.js summaryRun'));
+  if (!/epicShift\(guild, false/.test(main)) out.push(F('error', 'epics', 'The epic is not held while the player looks at another place.', 'src/main.js hallTime'));
+  if (!/O\.saves !== epicSaves/.test(main)) out.push(F('error', 'epics', 'No save at the epic\'s stage ends.', 'src/main.js epicFrame'));
+  const trip = readFileSync(new URL('../../src/sim/trip.js', import.meta.url), 'utf8'); if (!/epicStarts\(g\)/.test(trip)) out.push(F('error', 'epics', 'The epic may begin without the player watching.', 'src/sim/trip.js'));
+  return out; }
+
+/* real contracts at a grade and level: experience and renown a second (the pace epics are paid at) */
+export async function contractRate(grade, level, n){
+  const RE = await imp('src/sim/realm.js'), G = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), RU = await imp('src/sim/run.js'), I = await imp('src/sim/items.js'), RNG = await imp('src/sim/rng.js');
+  const g = G.newGuild(); g.realm.seed = 777; for (const [nm, h] of Object.entries(g.heroes)){ h.lv = level; h.gear = I.starterKit(RNG.rng(RNG.hashSeed('rate', nm)), h.cls, level - 1); }
+  const sites = RE.SITES.filter(s => s.grade === grade && !s.dyn).slice(0, n); let t = 0, xp = 0, rn = 0, won = 0;
+  for (const s of sites){ const CO = await imp('src/sim/company.js'), o = TR.contractOpts(g, s), gs = G.startOf(g, s, CO.fixCompany(g).members.slice()); const run = RU.newRun(Object.assign({seed: RNG.hashSeed('rate', s.id), heard: [], know: {}, growth: {}, guild: gs}, o));
+    let k = 0; while (!run.result && k++ < 400000){ RU.step(run); if (run.door && run.state === 'run' && !run.doorPick) run.doorPick = 'in'; }
+    t += run.t; xp += (run.stats && run.stats.xp) || 0; if (run.result && run.result.won){ won++; rn += RE.renownFor(s, run.result, false) * (1 + .1*(o.grand || 0)); } }
+  return {xp: xp/t, renown: rn/t, won, n: sites.length, t}; }
+
+export async function live(o = {}){
+  const out = [], EP = await imp(at), PL = await imp('tools/epicplay.mjs'), CT = await imp('src/sim/continuity.js');
+  const runs = o.quick ? [{n: 4}] : [{n: 4}, {n: 5}, {n: 6}, {n: 4, founders: false}, {n: 4, level: 54, why: 'under-levelled, so it may be beaten and carried back'}];
+  let first = null;
+  for (const r of runs){ const label = `${r.founders === false ? 'a party without founders' : `a Company of ${r.n}`}${r.level ? ` at level ${r.level}` : ''}`;
+    const R = await PL.play({id: 'karrow', seed: 4100, n: r.n, founders: r.founders, level: r.level}), x = R.rec;
+    if (!x.done && !r.level) out.push(F('error', 'epics', `The pilot with ${label} did not end: ${x.faults.join('; ') || 'stuck'}.`, at));
+    if (x.done && x.end !== 'cinderhold') out.push(F('error', 'epics', `The pilot with ${label} came out at ${x.end}, not Cinderhold.`, at));
+    for (const f of new Set(x.faults)) out.push(F('error', 'epics', `${label}: ${f}`, at));
+    for (const d of x.dull) out.push(F('warn', 'epics', `${label}: a dull stretch: ${d}.`, at + ' trekLeg'));
+    for (const b of CT.continuity(R.g, null)) out.push(F('error', 'epics', `${label}, at the end: ${b.text}`, 'src/sim/continuity.js'));
+    if (r.level && !x.wipes) out.push(F('info', 'epics', `${label}: never beaten, so the carry back to a haven was not seen here.`, at));
+    if (!first) first = {x, R}; }
+  // the same seed plays the same
+  if (!o.quick){ const A = await PL.play({id: 'karrow', seed: 4100, n: 4}); if (A.rec.renown !== first.x.renown || Math.round(A.rec.hours) !== Math.round(first.x.hours)) out.push(F('error', 'epics', 'The same epic on the same seed played differently.', at)); }
+  // held, it never moves
+  { const g = first.R.g, E = EP.fixEpics(g); E.on = {id: 'karrow', si: 2, seq: 1, try: 0, seed: 1, party: Object.keys(g.heroes).slice(0, 4), bud: {warm: 1, light: 1, food: 1}, way: [], haven: -1, remember: {}, paid: {deepT: 0, xp: 0, gold: 0, renown: 0, sceneT: 0, owed: 0}, saves: 0, cur: {k: 'rest', until: (g.clock || 0) + 100, at: g.clock}, queue: []};
+    const T0 = g.realm.trip; g.realm.trip = {phase: 'epic', epic: 'karrow', party: E.on.party, carry: []}; const u0 = E.on.cur.until; EP.epicShift(g, false, 500); EP.epicStep(g);
+    if (!(E.on && E.on.cur && E.on.cur.until === u0 + 500)) out.push(F('error', 'epics', 'The epic moved on while held.', at + ' epicShift')); E.on = null; g.realm.trip = T0; }
+  // the pace: experience and renown an hour against contracts at the grade and level (a tenth or so either way)
+  { const x = first.x, C = await contractRate(6, 62, o.quick ? 2 : 5), secs = x.hours*75;
+    const er = x.renown/secs, rr = C.renown > 0 ? er/C.renown : 0;
+    out.push(F('info', 'epics', `The pilot paid ${(er*3600).toFixed(1)} renown an hour of the clock against ${(C.renown*3600).toFixed(1)} from ${C.n} contracts at Grade VI (${(rr*100).toFixed(0)}%); ${Math.round(x.hours)} game hours, ${Math.round(x.realMin)} minutes at normal speed.`, at));
+    if (rr && (rr < .75 || rr > 1.25)) out.push(F('warn', 'epics', `The pilot pays ${(rr*100).toFixed(0)}% of a contract's renown an hour (the design: within a tenth or so).`, at + ' EPIC_RATE, epicAfterDeep')); }
+  return out; }

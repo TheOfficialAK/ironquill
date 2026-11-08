@@ -8,6 +8,7 @@
    Every frame adds the living layer: the sites and the hall, the light of the hour, clouds and their shadows, rain,
    smoke, turning windmills, bobbing ships, carts, pilgrims and patrols, other guilds' parties, the guild's squads and
    the Company under its banner. Cosmetic only: it reads the guild, never changes it, and uses Math.random freely. */
+import { epicPt } from '../sim/epic.js';
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { isTank } from '../sim/classes.js';
 import { arcMarks } from '../sim/arcs.js';
@@ -965,6 +966,7 @@ export class RealmMap {
      as partyPt; camped by a dungeon or at the forward camp, round its fire (campScene's spot); inside a dungeon, at its
      banner by the way in (drawn below); in a town, at its tag; home, the hall */
   companyPt(g){ const p = this.partyPt(g); if (p) return p; const T = g.realm && g.realm.trip; if (!T) return placePt('hall');
+    if (T.phase === 'epic'){ const ep = epicPt(g); if (ep) return ep; }      // on an epic journey (iq-m5-190)
     const s = T.phase === 'delve' ? siteById(T.site) : T.phase === 'home' && T.place && T.place !== 'hall' && !placeById(T.place) ? siteById(T.place) : null;
     if (s) return offPt([s.x, s.y], ...(T.phase === 'delve' ? CO_INSIDE : CO_CAMP));
     const C = theCamp(g); if (C && T.phase === 'home' && T.place === C.id) return offPt(C.pt, ...CO_CAMP);

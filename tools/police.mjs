@@ -136,7 +136,8 @@ import * as S154 from './police/stride154.mjs';      // feet that never slide: s
 import * as UL113 from './police/unitlight.mjs';      // people lit as a whole, the whole screen (iq-m5-113)
 import * as A116 from './police/audit116.mjs';
 import * as C144 from './police/camp144.mjs';      // sleepers in every camp, the build queue, a lent hero there and back (iq-m5-144)
-import * as NC130 from './police/nightcamp130.mjs';      // camping inside a long dungeon, the grand guardians a tenth stronger (iq-m5-130)
+import * as NC130 from './police/nightcamp130.mjs';
+import * as EPX from './police/epics.mjs';      // epic journeys, the engine and the pilot (iq-m5-190)      // camping inside a long dungeon, the grand guardians a tenth stronger (iq-m5-130)
 import * as FU155 from './police/furn155.mjs';      // every piece of furniture a person would use is used and drawn in use (iq-m5-155)
 import * as Q168 from './police/quarter168.mjs';      // life in the Guild Quarter: everyone's day (iq-m5-168)
 import * as LP142 from './police/lairplace142.mjs';      // the lair at the end of the way, the walls built (iq-m5-142)
@@ -190,6 +191,7 @@ const CHECKS = [
   ['static', 'people lit as a whole, the whole screen', () => UL113.stat()], ['live', 'people lit as a whole', () => UL113.frames()], ['live', 'decision cards\' buttons pressed', () => UL113.cards()],
   ['world', 'fire on its source', () => A116.flames()], ['data', 'the audit\'s leftovers held', () => A116.leftovers()], ['live', 'never a white-out in a fight', () => A116.washout()],
   ['data', 'camps, the build queue, loans: rules and words', () => C144.data()], ['sim', 'the build queue and loans over weeks', () => C144.sim({days: quick ? 40 : 70, guilds: quick ? 1 : 2, ldays: quick ? 12 : 24})], ['live', 'sleepers in every camp', () => C144.live({secs: quick ? 30 : 60})],
+  ['data', 'epic journeys: the epics, words, tips, the director', () => EPX.data()], ['static', 'epic journeys: the game waits, held, saved', () => EPX.stat()], ['live', 'epic journeys: the pilot played to its end', () => EPX.live({quick})],
   ['data', 'camping inside a long dungeon: numbers, words, the model', () => NC130.data()], ['live', 'camping inside a long dungeon: every night played', () => NC130.live({grades: quick ? [6] : [4, 6, 7]})],
   ['data', 'furniture in use: every piece used or exempt', () => FU155.data()], ['world', 'furniture in use: a free side, never drawn over its user', () => FU155.world()], ['live', 'furniture in use: used naturally, coming and going', () => FU155.live({secs: quick ? 12 : 20})],
   ['data', 'life in the Quarter: days, kinds, words', () => Q168.data()], ['live', 'life in the Quarter: a played day', () => Q168.live({hours: 24})],

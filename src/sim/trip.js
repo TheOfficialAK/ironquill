@@ -3,6 +3,7 @@
    dungeon, makes camp and rests. A move stop (the hall or Greywater): it walks there and rests. Every step is driven by
    the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
    Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
+import { epicStep, epicStarts, epicBegin, fixEpics, EPICS } from './epic.js';      // epic journeys (iq-m5-190)
 import { lacking, fills } from './classes.js';
 import { setOut, fareWithWrits } from './pastimes.js';
 import { arcSites } from './arcs.js';
@@ -299,6 +300,7 @@ export const NEAR_JOIN = 8;
 /* advance the journey to the hall clock; returns 'delve' when a party reaches its dungeon (the caller starts the run) */
 export function tripStep(g){
   const R = g.realm; let T = R.trip;
+  if (T && T.phase === 'epic') return epicStep(g);      // on an epic journey: its own stages (sim/epic.js, iq-m5-190)
   if (!T || T.phase === 'home'){
     // a fair or a camp that packs up while the Company stays there: they pack up with it and move on (found by the
     // policing engine's long run: the place vanished under them)
@@ -311,6 +313,10 @@ export function tripStep(g){
     // quickened since (a master hired, the hall's forge at work): light wear never holds (iq-m5-092)
     if (T && T.gearWait && g.clock < T.readyAt && T.readyAt <= T.gearWait + 1 && !gearHold(g, T.party || [])) T.readyAt = g.clock;
     if (T && g.clock < readyFor(g, T)) return null;
+    // an epic the player took on (sim/epic.js): rested at its trailhead, it sets out while the player watches; until then
+    // the Company waits there (never begun while away, nor by the Steward: the design's 3A)
+    { const EG = (R.epics || {}).go; if (EG && T && T.place === EG.from){ if (epicStarts(g)){ epicBegin(g); return null; }
+        const P = EPICS[EG.id]; T.readyAt = g.clock + HOUR/2; T.restUntil = null; T.why = `waits in ${placeName(EG.from)} to set out on ${P.name}`; return null; } }
     const place = T ? (T.place || 'hall') : 'hall', C = fixCompany(g);
     ensureClasses(g);
     releaseLeavers(g);      // anyone no longer of the Company hands over before it sets out (sim/rejoin.js, iq-m5-093)

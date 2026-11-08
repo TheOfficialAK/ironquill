@@ -131,6 +131,7 @@ export function questCard(h, g, x, y, w, ht, closeBtn){
   // the buttons, by state
   if (live){ const L = [];
     if (m.confirm){ B.push(h.tb(g, giveUpCost(G, e.key) || '', x + 10, w - 20, AMBER, 4)); L.push(['GIVE IT UP', () => { m.confirm = false; return dropQuest(G, e.key); }, 'questGiveUp', AMBER], ['KEEP IT', () => { m.confirm = false; return null; }, 'questGiveUp']); }
+    else if (e.src === 'epic'){ if (e.state !== 'inhand') L.push(['TAKE IT ON', () => acceptQuest(G, e.key), 'epicAsk']); if (e.state === 'offered') L.push(['NOT YET', () => declineQuest(G, e.key), 'epicAsk', DIM]); if (e.state === 'inhand') L.push(['THE WAY SO FAR', () => { h.open({k: 'epic', prev: h.modal}); return null; }, 'epicWay']); }      // an epic journey (iq-m5-190): only your yes begins one
     else if (e.state === 'offered'){ L.push(['ACCEPT', () => acceptQuest(G, e.key), 'questAccept']);
       if (e.src === 'life' && !e.haggled && e.terms && e.terms.some(s => / gold$/.test(s))) L.push(['HAGGLE', () => haggle(G, e.key), 'questHaggle'], ['FOR GOODWILL', () => haggle(G, e.key, 'goodwill'), 'questHaggle']);
       L.push(['NOT FOR US', () => declineQuest(G, e.key), 'questDecline', DIM]); }

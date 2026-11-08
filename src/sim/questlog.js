@@ -21,6 +21,7 @@
    rest by worth against the journey), and questVisit and the contracts (sim/company.js) follow that order.
    Never a count of steps or of quests. State: g.qlog = {acc, drop, track, seen, work, visitDay}; keys 'arc:<id>' and
    'life:<id>'. Deterministic: nothing here draws from a random stream (haggling and choices roll in sim/life.js). */
+import { epicEntries, answerEpic } from './epic.js';      // epic journeys in the quest book (iq-m5-190)
 import { fixArcs, arcById, journal, KIND_WORD, arcTaken, storyPaced, storyWhen, arcBeats, arcAsk, answerArc, arcAskHour, ownAway, ownWaitWords } from './arcs.js';
 import { fixLife, QUESTS, stepText, personById, takeUpLife, QL_TUNE, questsMode, stewardTakes, questWorth, haggleQuest, answerFork, relWord, termsGold, beat } from './life.js';
 import { QK, askLine, lateWords, hasLimit } from './questkinds.js';
@@ -134,6 +135,7 @@ const lifeQ = (g, key) => key && key.startsWith('life:') ? ((g.life || {}).quest
 
 /* the Steward's line on a card: what he will do and when, or why not and what would let him (in his voice) */
 function osricLine(g, e, order){
+  if (e.src === 'epic') return e.state === 'done' ? null : e.state === 'inhand' ? 'The Company is on its way. It waits while you are away, so nothing is missed.' : e.ready ? 'I think the Company is ready for this. TAKE IT ON and we make for the trailhead. I never begin one on my own.' : `Not yet: ${(e.why || [])[0] || 'the Company is not ready'}. I will say when it is.`;
   const t = e.target || {}, m = questsMode(g);
   if (e.state === 'offered'){ const q = lifeQ(g, e.key);
     if (e.src === 'arc') return 'The Charter leaves this tale to you. Take it up and I will work it in at its own pace.';
@@ -180,6 +182,7 @@ export function questLog(g){
       ahead: K.fork && !q.fork && !q.ask && live ? K.fork.say : null, noFork: K.noFork || null,
       ask: q.ask && !q.fork ? {text: K.fork.say, opts: K.fork.opts.map(o => ({id: o.id, label: o.label, means: o.means})), def: q.ask.def} : null,
       chosen: q.fork && K.fork ? ((K.fork.opts.find(o => o.id === q.fork.id) || {}).label || null) : null}); }
+  for (const e of epicEntries(g)) out.push(e);
   for (const d of J.done) out.push({key: 'arc:' + d.id, src: 'arc', kind: KIND_WORD[d.kind], tip: 'journal', main: d.kind === 'main', title: d.title, state: 'done', tracked: false, need: d.end, where: null, why: KIND_WHY[d.kind], target: null, day: d.day, beats: [], terms: [], needs: []});
   const order = stewardOrder(g, out);
   for (const e of out){ e.osric = osricLine(g, e, order); e.group = groupOf(e); e.chip = (e.target && e.target.chip) || null; }
@@ -193,6 +196,7 @@ export const isLive = e => e && ['inhand', 'accepted', 'offered'].includes(e.sta
 
 /* ---------------------------------------------------------------- the player's hand; each returns a line for the note */
 export function acceptQuest(g, key){
+  if (key.startsWith('epic:')) return answerEpic(g, true, key.slice(5));      // TAKE IT ON (sim/epic.js): only the player's yes begins an epic
   const Q = fixQlog(g), e = questEntry(g, key); if (!e || e.state !== 'offered') return 'That quest is no longer offered.';
   if (e.src === 'arc'){ Q.acc[key] = true; delete Q.drop[key]; }
   else { const q = lifeQ(g, key), why = takeUpLife(g, q, 'you'); if (why) return why; }
@@ -200,6 +204,7 @@ export function acceptQuest(g, key){
   return `"${e.title}" is taken up.`; }
 /* NOT FOR US: an offered quest turned down (a town quest is gone; a tale stays in the quest book, to take up later) */
 export function declineQuest(g, key){
+  if (key.startsWith('epic:')) return answerEpic(g, false, key.slice(5));
   const Q = fixQlog(g), e = questEntry(g, key); if (!e || e.state !== 'offered') return 'That quest is no longer offered.';
   if (e.src === 'arc'){ Q.drop[key] = true; delete Q.acc[key]; feedLine(g, `You leave "${e.title}" for now. It stays in the quest book.`); return `"${e.title}" is left for now.`; }
   const q = lifeQ(g, key); if (q){ q.state = 'dropped'; q.end = hourOf(g); q.why = 'you turned it down'; beat(q, hourOf(g), 'The guild turns it down, politely.'); }
@@ -221,6 +226,7 @@ export function dropQuest(g, key){
 /* PURSUE NOW: one quest at a time is the Company's next stop once the hall and the wounded are seen to (taken up first
    when only offered); the banner under the status strip shows it */
 export function pursueQuest(g, key){
+  if (key.startsWith('epic:')) return answerEpic(g, true, key.slice(5));
   const Q = fixQlog(g), e = questEntry(g, key); if (!e) return 'That quest is gone.';
   if (e.state === 'offered'){ const why = acceptQuest(g, key); if (!/taken up/.test(why)) return why; }
   else if (!['accepted', 'inhand'].includes(e.state)) return 'Only a quest in hand can be pursued.';

@@ -32,6 +32,7 @@
      never left unreckoned, nor longer than the slowest pace allows.
    It changes nothing (it only reads), so it can run in the game (window.__iq.continuity()) and in tools/continuity.mjs,
    which plays guilds for weeks and must report no breaks before a release. */
+import { epicPt, epicFaults } from './epic.js';
 import { HALL, SITES, siteById, along, DAY, HOUR, dayNo, blocked } from './realm.js';
 import { placePt, fixCompany, keptWith, seatsFor } from './company.js';
 import { FOUNDERS } from './people.js';
@@ -63,6 +64,7 @@ export function whereAll(g){
     let k, at, pt;
     if (T.phase === 'out' || T.phase === 'back'){ const p = partyAt(g); k = 'road'; at = T.dest || T.site || 'hall'; pt = p ? along(p.p, p.f).slice(0, 2) : placePt(T.from || 'hall'); }
     else if (T.phase === 'delve'){ const s = siteById(T.site); k = 'dungeon'; at = T.site; pt = s ? [s.x, s.y] : [HALL.x, HALL.y]; }
+    else if (T.phase === 'epic'){ k = 'epic'; at = 'epic:' + T.epic; pt = epicPt(g) || placePt(T.from || 'hall'); }      // on an epic journey (sim/epic.js, iq-m5-190)
     else { at = T.place || 'hall'; k = at === 'hall' ? 'hall' : siteById(at) ? 'camp' : 'place'; pt = placePt(at); }
     if (!(k === 'hall')){ for (const n of T.party) put(n, {k, at, pt, with: 'company'}); for (const n of T.carry || []) put(n, {k: k === 'dungeon' ? 'camp' : k, at, pt, with: 'company', hurt: true}); }
   }
@@ -90,6 +92,7 @@ export function continuity(g, prev){
     if (w.ghost) add('ghost', n.slice(1), `${n.slice(1)} is with ${w.with} but is not a hero of the guild`);
     if (w.dup) add('double', n, `${n} is with ${w.with} and with ${w.dup.join(', ')} at once`);
   }
+  for (const f of epicFaults(g)) add('epic', 'the Company', f);      // an epic journey's state (sim/epic.js, iq-m5-190)
   if (prev){ const hrs = Math.max(0, ((g.clock || 0) - prev.clock)/HOUR);
     for (const [n, w] of Object.entries(W)){ const p = prev.where[n]; if (!p || w.ghost) continue;
       const d = Math.hypot(w.pt[0] - p.pt[0], w.pt[1] - p.pt[1]); if (d > SPEED*hrs + 40) add('teleport', n, `${n} went from ${p.k} (${p.at}) to ${w.k} (${w.at}), ${Math.round(d)} map px in ${hrs.toFixed(1)} h`); }

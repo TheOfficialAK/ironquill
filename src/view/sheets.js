@@ -42,6 +42,7 @@ export const SHEETS = {
   // the guild as a whole (the GUILD tab: the Guild screen and its tiles, iq-m5-176, D1; each tile one tap)
   guild: {name: 'THE GUILD', tab: 'guild', from: ['tab:guild', 'realm'], often: true},
   charter: {name: 'THE CHARTER', tab: 'guild', from: ['guild'], often: true},
+  epic: {name: 'THE WAY SO FAR', tab: 'company', from: ['run', 'quest']},      // an epic journey's route as walked (iq-m5-190, view/epicview.js)
   ledger: {name: 'THE LEDGER', tab: 'guild', from: ['guild'], often: true},
   treasury: {name: 'THE TREASURY', tab: 'guild', from: ['guild'], often: true},
   household: {name: 'THE HOUSEHOLD', tab: 'guild', from: ['guild'], often: true},
