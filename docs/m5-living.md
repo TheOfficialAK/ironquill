@@ -3647,7 +3647,7 @@ logic engine (`--engines=logic`, with a server up) ran 80 of its checks with no 
 "contracts with five and six" under a load of about 50 on 4 cores.
 
 
-## iq-m5-193: the rest of the place ideas (8 Nov, branch `work-places193`, from main at iq-m5-178)
+## iq-m5-193: the rest of the place ideas (8 Nov, branch `work-places193`, from main at iq-m5-178, merged with main at iq-m5-180)
 The 32 place ideas left from rounds 4 and 5 ("all the other ideas after the first batch, plus many more special buildings
 and things heroes can do in town"; specs `docs/m5-places-ideas.json`, `docs/m5-places-spec.md`), built as the second
 batch was: each a signature with a building of its own (`sim/places.js` SIGS, BUILDINGS; the burners' word and the caravan's
