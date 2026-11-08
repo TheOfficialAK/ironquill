@@ -262,7 +262,8 @@ function sceneDone(g, O, C){ const P = EPICS[O.id], S = P.stages[O.si] || {}; O.
   if (C.kind === 'walkout'){ epicLeft(g); return; }
   if (C.kind !== 'walkin') noteWay(g, O, S); }
 function noteWay(g, O, S){ if (!S || O.way.some(w => w.id === S.id)) return; O.way.push({id: S.id, name: S.name, k: S.k, day: dayNo(g), words: S.words || ''}); O.saves++; }
-function restDone(g, O, C){ O.saves++; restAfter(g, O); payScene(g, O, C.h || 0);      // (the haven's hours are the journey's as much as the walking: paid at the same pace) if (C.why === 'wipe') feed(g, `The Company is back on its feet at ${O.havenAt || 'the haven'}, and ready to try again.`); }
+/* (a haven's hours are the journey's as much as the walking: paid at the same pace) */
+function restDone(g, O, C){ O.saves++; restAfter(g, O); payScene(g, O, C.h || 0); if (C.why === 'wipe') feed(g, `The Company is back on its feet at ${O.havenAt || 'the haven'}, and ready to try again.`); }
 function cardDefault(g, O, card){ const temp = (g.charter || {}).temperament || 'Steady';
   if (card === 'lair'){ const careful = temp === 'Careful' && (O.remember[O.si] || 0) >= 2; return careful ? 'back' : 'in'; }
   if (card === 'stop') return 'on';
@@ -303,7 +304,7 @@ export function epicDeepOpts(g){
     monsters: monsters || undefined, weather: W, bosses: final ? {final, lts: []} : null, daylight: false,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, O.remember[O.si] || 0), survey: false, meet: null,
     where: {kind: 'mine', set, terrain: 'peaks', region: 'frostspine'}, pzAvoid: [], ladder: null, quest: null,
-    epic: {id: O.id, stage: S.id, master: S.k === 'master', light: O.bud.light}};
+    epic: {id: O.id, stage: S.id, master: S.k === 'master', light: O.bud.light, kit: kitOf(P, S)}};
 }
 /* a deep has been played and settled (main.js settleRun then sim/trip.js tripBack hands it here) */
 export function epicAfterDeep(g, run){
@@ -414,6 +415,7 @@ const TREK_EV = {
   snow: [
     {k: 'view', w: 3, beats: [B('say', 'hero', ['Look back. You can see the whole valley.', 'Hrimgard\'s smoke, way down there.', 'That\'s the pass. Small from up here.']), B('wait', 2), B('say', 'other', ['Don\'t look down, they said.', 'Worth the climb.', 'Keep moving or we\'ll freeze to it.'])]},
     {k: 'wild', w: 3, npcs: [{look: 'bear', at: 'north', big: .7, tint: '#e8eef4'}], beats: [B('say', 'hero', ['Tracks. Fresh ones.', 'Something white moved, up on the rocks.']), B('npc', 0, 'south'), B('say', 'other', ['Let it go. It\'s only hungry.', 'Easy. Let it pass.'])]},
+    {k: 'mule', w: 2, npcs: [{look: 'horse', at: 'set', name: 'A pack mule', big: .8, tint: '#8a7258'}], beats: [B('say', 'other', ['The mule won\'t go another step.', 'Come on, you stubborn beast.']), B('act', 'hero', 'lift', 3), B('say', 'lead', ['Take what it carries. It goes back down from here.', 'Let it rest, then on.'])]},
     {k: 'cold', w: 3, beats: [B('say', 'other', ['I can\'t feel my fingers.', 'This wind goes straight through the furs.']), B('act', 'all', 'warm', 3), B('say', 'lead', ['Keep close. Share the warmth.', 'Hoods up. Keep walking.'])]},
     {k: 'cross', w: 2, beats: [B('say', 'lead', ['Ice on the step. One at a time.', 'Rope up here. It\'s slick.']), B('act', 'hero', 'lift', 3), B('fx', 'rocks', 'north'), B('say', 'other', ['That was close.', 'Steady... and over.'])]},
     {k: 'fight', w: 2, foes: [{kind: 'e_cat', n: 2, at: 'north'}], beats: [B('say', 'hero', ['On the ledge! Cats!', 'Above us!']), B('fight', {flee: .5}), B('say', 'other', ['They\'ll not try that twice.', 'Everyone still on their feet?'])]},
@@ -423,6 +425,7 @@ const TREK_EV = {
     {k: 'sound', w: 3, beats: [B('say', 'other', ['Quiet. Did you hear that?', 'Something\'s moving below us.']), B('wait', 3), B('say', 'lead', ['Keep the lanterns up. They hate the light.', 'Soft steps. Don\'t give it a reason.'])]},
     {k: 'drip', w: 2, beats: [B('say', 'hero', ['Water, all the way down.', 'Mind the edge. It drops away.']), B('fx', 'dust', 'mid'), B('say', 'other', ['How deep do you think it goes?', 'Don\'t answer that.'])]},
     {k: 'fight', w: 2, foes: [{kind: 'e_lightless', n: 3, at: 'cover'}], beats: [B('say', 'hero', ['They\'re here! In the dark!', 'Lights up! Now!']), B('fight', {flee: .5}), B('say', 'other', ['They ran from the lanterns.', 'Keep the light high.'])]},
+    {k: 'hunters', w: 2, npcs: [{look: 'tf_man_b', at: 'set', name: 'A treasure hunter'}, {look: 'tf_man_c', at: 'set', name: 'A treasure hunter'}], beats: [B('say', 'npc0', ['Lamps! Thank the stone. We thought you were them.', 'Easy. We\'re only after what the kings left.']), B('say', 'lead', ['Keep your lights high and your voices low.', 'Go back while you still can.']), B('say', 'npc1', ['Same to you. The deep\'s no place to linger.', 'We\'ll take our chances.']), B('npc', 0, 'start'), B('npc', 1, 'start')]},
     {k: 'tale', w: 2, beats: [B('say', 'lead', ['Gunnhild said the kings dug after skyiron.', 'Every hall bigger than the last.']), B('say', 'other', ['Too deep, in the end.', 'And then they sealed it and left.'])]}],
   ash: [
     {k: 'view', w: 3, beats: [B('say', 'hero', ['Daylight. Real daylight.', 'Smoke on the hills. That\'s Cinderhold.']), B('act', 'all', 'look', 2), B('say', 'other', ['My eyes. Give me a moment.', 'I never thought I\'d miss the sun.'])]},
@@ -476,7 +479,9 @@ export function sceneOpts(g, O, N){
   const hpStart = N.kind === 'carried' ? Object.fromEntries(names.map(n => [n, .4])) : Object.assign({}, O.hp || {});
   return {seed: hashSeed('epicscene', O.seed, O.si, N.kind, N.i || 0, O.try, O.seq) >>> 0, id: 'epic:' + O.id + ':' + S.id + ':' + N.kind, map, land, level, party, hpStart,
     luck: 1, branch: null, grade: P.grade, night: false, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
-    foes, npcs, vars: {hero: N.kind === 'set' ? (setHero(O) || names[0]) : names[Math.floor(r()*names.length)] || names[0]}, spec, title: S.name.toUpperCase(), sub: P.name, kinds}; }
+    kit: kitOf(P, S), foes, npcs, vars: {hero: N.kind === 'set' ? (setHero(O) || names[0]) : names[Math.floor(r()*names.length)] || names[0]}, spec, title: S.name.toUpperCase(), sub: P.name, kinds}; }
+/* the kit as the view draws it on the heroes (view/epickit.js): furs in the snow and the high country, rope, the lantern underground */
+const kitOf = (P, S) => { const has = k => (P.kit || []).includes(k), c = S.country; return {fur: has('furs') && (c === 'snow' || c === 'fells'), rope: has('rope'), lantern: has('lantern') && c === 'under'}; };
 const setHero = O => { const p = (O.puz || [])[O.puz ? O.puz.length - 1 : 0]; return p ? p.by : null; };
 
 /* ------------------------------------------------------------------ checks (the policing and the continuity engine) */
