@@ -54,6 +54,8 @@ import { noteHappen } from './happen.js';
 import { goods, gemsFound, relicFound } from './pack.js';
 import { beginScene, endScene, placesHour, listsPlace, woundOf, siteNearPlace, listsTable } from './placescenes.js';
 import { legendsOf, legendById, truthOf, keepsakeOf, legendRec, REGION_BEAST, HOW_WORD } from './legends.js';
+import { tellTale, keeperSrc, openTale } from './tales.js';      // rumours that are sometimes wrong (iq-m5-198)
+import { newsLine } from './refill.js';      // new tenants in the towns' news (iq-m5-198)
 import { findCurioId } from './curios.js';
 import { addHiddenWay, entrances } from './realm.js';
 import { SCENES } from './scene.js';
@@ -632,11 +634,18 @@ function siteNear(g, place, r, terrains){
   const pool = (ok.length ? ok : SITES.filter(s => s.grade === 1 && !s.dyn)).map(s => [s, Math.hypot(s.x - px, s.y - py)]).sort((a, b) => a[1] - b[1]).slice(0, 4);
   return pool.length ? r.pick(pool)[0] : SITES[0];
 }
-function rumourText(g, L, place, r){
+function rumourText(g, L, place, r, src){
   const R = g.realm, kinds = [];
   const unknown = SITES.filter(s => !s.gone && (!R.sites[s.id] || R.sites[s.id].state === 'rumour'));
   if (unknown.length) kinds.push(() => { const s = r.pick(unknown); if (!R.sites[s.id] && s.grade <= rankIndex(R.rank) + 3) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0};
-    return `there's a place called ${s.name} in ${REGIONS[regionOfSite(s)].name}. ${s.blurb}`; });
+    return `there's a place called ${s.name} in ${REGIONS[regionOfSite(s)].name}. ${s.blurb}${R.sites[s.id] ? tellTale(g, s, src || 'talk', place) : ''}`; });      // (with a tale of what is inside, true or not: sim/tales.js, iq-m5-198)
+  // a tale of a charted dungeon near by, true or not (sim/tales.js, iq-m5-198): how well it is held, or a hoard in it
+  { const P0 = placeById(place), at = P0 && NODES[P0.node], ri = rankIndex(R.rank);
+    const near = at ? SITES.filter(s => !s.gone && s.x != null && R.sites[s.id] && R.sites[s.id].state === 'charted' && s.grade <= ri + 1 && !openTale(g, s.id)).map(s => [s, Math.hypot(s.x - at[0], s.y - at[1])]).sort((a, b) => a[1] - b[1] || (a[0].id < b[0].id ? -1 : 1)).slice(0, 4).map(q => q[0]) : [];
+    if (near.length) kinds.push(() => { const s = r.pick(near); return `${s.name} is not far from here.${tellTale(g, s, src || 'talk', place)}`; }); }
+  // new tenants on the move or settled (sim/refill.js, iq-m5-198): the world's own news, only while there is some
+  { const ten = SITES.filter(s => R.sites[s.id] && R.sites[s.id].state === 'charted' && newsLine(g, s));
+    if (ten.length) kinds.push(() => `${newsLine(g, r.pick(ten))}.`); }
   const grown = SITES.filter(s => !s.gone && R.sites[s.id] && R.sites[s.id].grown);
   if (grown.length) kinds.push(() => { const s = r.pick(grown); return `${s.name} has grown bolder since nobody went; it's level ${s.level + R.sites[s.id].grown} now.`; });
   const named = ((g.monsters && g.monsters.named) || []).filter(n => !n.slain);
@@ -771,7 +780,7 @@ function finish(g, L, name, a, H){
     else v.itemname = it.name.toLowerCase().replace(/^(an?|the) /, ''); }
   if (fx.item === 'trinket'){ v.ware = pick(r, W.ware); }
   if (fx.recruit){ const R0 = g.recruits || (g.recruits = []); if (R0.length < 6){ const cls = v.cls, lv = Math.max(1, (h.lv || 1) - r.int(4, 12)); const nm = `${pick(r, FIRST)} ${pick(r, FAMILY)}`; if (!g.heroes[nm] && !R0.some(p => p.name === nm)){ R0.push({name: nm, cls, traits: [pick(r, Object.keys({brave: 1, cautious: 1, curious: 1, loyal: 1, strong: 1, cheerful: 1}))], acumen: Math.round((.45 + r()*.3)*100)/100, lv, fee: Math.round(U*(6 + lv/2))}); done.push(`${nm}, a ${cls}, will come to the hall to join.`); } } }
-  if (fx.rumour && !v.rumour) v.rumour = rumourText(g, L, place, r);
+  if (fx.rumour && !v.rumour) v.rumour = rumourText(g, L, place, r, a.id === 'friendwalk' ? 'friend' : /listen|coaching|docks|carters|passwatch|pilgrims/.test(a.id) ? 'traveller' : 'talk');
   if (fx.quest) offerQuest(g, L, place, a.npc, H, r, v);
   if (fx.questStep) v.questline = questStep(g, L, place, name, H, r) || `${name} asks around ${P.name}, without luck.`;
   // a curio (sim/curios.js): the places' own things now and then turn one up; it goes in the Company's pack
@@ -941,7 +950,7 @@ function finishQuest(g, L, q, H, r){
 /* a legend heard from a keeper of the view's own (iq-m5-127, sim/keepertalk.js hearKeeper): into the journal's LEGENDS, as
    NEWS puts one there (and looked into this stay when heard in its own place while the Company is there) */
 export function hearLegendFrom(g, q, place){ const L = fixLife(g); if (legendRec(L, q.id)) return null; return hearLegend(g, L, q, place, hourOf(g)); }
-export function keeperNews(g, pid){ const L = fixLife(g), place = pid.slice(0, pid.lastIndexOf(':')); return rumourText(g, L, place, rng(hashSeed('keepernews', g.realm.seed, pid, L.since))); }
+export function keeperNews(g, pid){ const L = fixLife(g), place = pid.slice(0, pid.lastIndexOf(':')), p = personById(pid); return rumourText(g, L, place, rng(hashSeed('keepernews', g.realm.seed, pid, L.since)), keeperSrc(p && p.work)); }
 /* WORK asked of a keeper in person: a quest of their own trade, offered to the player (never taken up by the Steward:
    the player asked), or null when they have none */
 export function offerFrom(g, pid){ const L = fixLife(g), place = pid.slice(0, pid.lastIndexOf(':')), H = hourOf(g); return offerQuest(g, L, place, pid, H, rng(hashSeed('keeperwork', g.realm.seed, pid, L.since)), {only: true, offer: true}) || null; }

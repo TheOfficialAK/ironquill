@@ -43,6 +43,8 @@ import { companyAway, packGear, gemsFound, relicFound } from './pack.js';
 import { awayNames } from './company.js';
 import { qdSettle } from './questdungeons.js';
 import { stewardMayFit, keptFrom, keptFor, gearSpot } from './gear.js';
+import { refillAfter } from './refill.js';
+import { taleGold, settleTale } from './tales.js';
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -186,6 +188,7 @@ export function settle(g, run){
   { const camp = campTakes(g, run), pack = !run.squadName && !camp && companyAway(g); for (const it of run.items) camp ? toCamp(g, it) : pack ? packGear(g, it, 'haul') : intoStash(g, it); }
   if (!run.squadName && run.supplies) fixShort(g, run);      // what the Company ran out of, for the porters (sim/household.js)
   const ck = run.squadName ? 'squads' : 'contracts';      // the hall's ledger (sim/ledger.js)
+  { const tk = taleGold(run.ropts && !run.squadName ? run.ropts.tale : null); if (tk !== 1) run.result.gold = Math.round(run.result.gold*tk); }      // a hoard as the tale had it, true or not (sim/tales.js, iq-m5-198)
   earn(g, run.result.gold, ck);
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ earn(g, rg, ck); run.result.gold += rg; }      // the Crown of the Low Kings
   const cs = run.site && siteById(run.site), cbo = cs && !run.squadName ? curioBoon(g, siteRegion(cs)) : {gold: 0, renown: 0}, cg = Math.round(run.result.gold*cbo.gold); if (cg){ earn(g, cg, ck); run.result.gold += cg; }      // a full set of curios (sim/curios.js), capped
@@ -249,6 +252,8 @@ function settleSite(g, run){
   if (bRec && bRec.kills === 1) RL.feed.push({day: dayNo(g), text: `The Bestiary records a new master: ${BS.name}, ${({undead: 'one of the undead', cultist: 'of the Ashen Cult', beast: 'a great beast', construct: 'an engine of the old smiths', fungal: 'a great growth of the dark', drowned: 'one of the drowned', fey: 'one of the Old Folk', demon: 'a demon out of the pit', barrow: 'a king of the barrow dead', sylvan: 'an old spirit of the woods', bound: 'a spirit that broke its bindings', troll: 'a troll grown old and huge', giant: 'a lord of the giants', gloom: 'a seer of the Sightless', crone: 'a mother of the rook-crones', wraith: 'a queen of the pale spirits', brood: 'a brood queen of the spiders', lurker: 'a lurker grown huge in the dark'})[BS.fam] || 'a great foe'}, the lord of ${s.name}.`, good: true});
   if (R.won && !R.summary && R.time > 0 && !run.squadName){ const mn = Math.round(R.time/60*10)/10; if (st.fast == null || mn < st.fast) st.fast = mn; }      // the guild's fastest clear here, played out (the leaderboards, sim/rivals.js boards)
   if (R.won){ st.clears++; st.grown = 0; st.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; }
+  refillAfter(g, s, R.won);
+  if (!run.squadName) settleTale(g, run);      // the Company has seen for itself: the rumour settled in the quest book (sim/tales.js)      // a clear empties it until it fills again; a fall back leaves it whole (sim/refill.js, iq-m5-198)
   // a Deathmark call: turned back at the lair door, or fell back out of the arena (the boss heals, and remembers them)
   if (R.won) st.remember = 0;
   else if (R.fellBack){ st.remember = Math.min(3, (st.remember || 0) + 1); RL.feed.push({day: dayNo(g), text: `The party fell back out of the lair at ${s.name}, leaving part of the haul behind. ${run.bossName ? The(run.bossName) : 'Its master'} will be ready for them next time.`, bad: true}); }

@@ -42,7 +42,7 @@ export function keeperSheet(h, g, x, y, w, ht, closeBtn){
     for (const l of S.lines) B.push(h.tb(g, `"${l}"`, x + 10, iw, CREAM, 3));
     B.push({h: 15, draw: by => T(g, 'RUMOUR', x + 10, by + 3, FAINT)});
     const heard = hearKeeper(G, K), said = chartedLine(heard);      // heard in person: what it names is charted, once a stay (iq-m5-127)
-    B.push(h.tb(g, `"${heard ? heard.heard : S.rumour}"`, x + 10, iw, DIM, said ? 2 : 4));
+    B.push(h.tb(g, `"${heard ? heard.heard + (heard.tale ? ' ' + heard.tale : '') : S.rumour}"`, x + 10, iw, DIM, said ? 2 : 4));      // (with its tale of what is inside, sim/tales.js, iq-m5-198)
     if (said) B.push(h.tb(g, said, x + 10, iw, GOLD, 4, heard.charted === 'legend' ? 'legends' : 'rumours'));
     B.push(h.tb(g, '"I keep the place; I\'ve no work to give. Ask at the inn, or whoever runs the shops."', x + 10, iw, FAINT, 4));
   }

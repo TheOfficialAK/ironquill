@@ -1096,7 +1096,7 @@ export class RealmMap {
       if (!st){ if (!this.fog) this.fog = makeFog(); const dx = Math.sin(t*.13 + x*.01)*3, dy = Math.sin(t*.09 + y*.013)*1.5; c.save(); c.imageSmoothingEnabled = true; c.drawImage(this.fog, x - 84 + dx, y - 62 + dy, 168, 92); c.globalAlpha = .55; c.drawImage(this.fog, x - 70 - dx*1.5, y - 52, 140, 74); c.restore(); continue; }      // (two layers drifting apart a little, iq-m5-145)
       // the site as a small scene of its own (30 Oct): its kind, its grade's dread, calm once cleared (and not grown back),
       // dim while only rumoured; its pieces cast their own shadows, so only the soft light is added here
-      const sp = A.siteSprite(siteKind(s), st.state === 'rumour', strHash(s.id) % 7, {grade: s.grade, cleared: !!st.clears && !st.grown, terrain: s.terrain}); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
+      const sp = A.siteSprite(siteKind(s), st.state === 'rumour', strHash(s.id) % 7, {grade: s.grade, cleared: !!st.clears && !st.grown && !st.fill, terrain: s.terrain}); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
       if (st.state === 'rumour'){ if (!this.fog) this.fog = makeFog(); const dx = Math.sin(t*.13 + x*.01)*2; c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = .7; c.drawImage(this.fog, x - 44 + dx, y - 34, 88, 46); c.restore(); }      // (iq-m5-145: a rumoured site seen through a veil of the map's own fog, as the haze over the uncharted)
       // its torches and braziers flicker, a tower's glow and a dread place's red light breathe
       for (const [lx, ly, r, rgb, k] of sp.lights){ const X = x + lx, Y = y + ly, f = Math.sin(t*13 + lx*3 + s.x) + Math.sin(t*7.3 + ly);
@@ -1107,6 +1107,7 @@ export class RealmMap {
       if (st.state === 'charted' && st.clears){ c.fillStyle = P.out; c.fillRect(fx, fy - 14, 1, 14); gflag(c, g, fx + 1, fy - 14, 6, 4, Math.sin(t*4 + s.x) > 0 ? 1 : 0); }
       const mid = y + sp.box[1] + Math.round(sp.box[3]*.6);
       if (st.grown && Math.sin(t*3) > -.2) glow(c, x, mid, 24, '230,70,50', .25 + .1*Math.sin(t*3));
+      else if (st.fill && st.fill.k === 'new' && st.fill.told) glow(c, x, mid, 20, '190,130,255', .18 + .08*Math.sin(t*2));      // new tenants hold it (sim/refill.js, iq-m5-198): it stirs in their colour
       if (here && T.phase === 'delve') glow(c, x, mid, 28, '255,200,90', .35 + .15*Math.sin(t*5));
       this.labels.push({x, y: y + sp.label, text: st.state === 'rumour' ? 'Rumoured site' : s.name, grade: s.grade, lv: siteLevel(g, s), why, rumour: st.state === 'rumour', here, deathmark: s.grade >= 3, grown: st.grown});
       const bw = Math.max(36, sp.box[2]), bh = Math.max(40, sp.box[3]); this.hits.push({id: s.id, x: x + sp.box[0] + Math.round((sp.box[2] - bw)/2), y: y + sp.box[1] + sp.box[3] - bh + 8, w: bw, h: bh});
