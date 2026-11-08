@@ -2961,7 +2961,7 @@ The engine pass run on `work-gearG1` (iq-m5-151) reported five errors; each was 
   changes every fight; the checks themselves are seeded. Sim change in scenes only (the ferry and toll fights); talk
   text only otherwise; determinism the same; old saves load and play on.
 
-## iq-m5-161: furniture in use, drawn in front and used naturally (7 Nov, branch `work-furnK161`, from main at iq-m5-159)
+## iq-m5-165 (built as iq-m5-161): furniture in use, drawn in front and used naturally (7 Nov, branch `work-furnK161`, from main at iq-m5-159, merged with main at iq-m5-162)
 The user's notes of 7 Nov on the furniture contact sheet (iq-m5-155): "for those assets you shown with people interacting, kindly ensure that the object itself doesn't appear ON TOP of the person. visually. like the trough wash"; the answers on inns and taverns (busy from dusk), the training things (heroes and the town watch, never ordinary townsfolk) and homes (no change); then "the furniture doesn't have to ALL be used and ALWAYS be used. just naturally so. comes and goes".
 
 **Why the piece was drawn over its user.** A 3D piece is drawn in the depth order of the front-most cell of its footprint under each tile-column of the screen (`view/propart.js` strips); a piece of up to two cells (a trough, a hitch rail, a net rack, a two-cell counter) is one image at its front-most cell. A user standing on the near side of the far cell of such a piece stands on a cell whose middle is exactly that key, so who was drawn first hung on hundredths, and two things took the user behind: their depth came from where they were drawn, eased .3 of a tile towards the piece (the lean, iq-m5-155: on a near side that is .3 back, behind the piece), and the depth followed with a little slack (`view/steady.js depthOf`, .06, which ends behind for someone who walked up from behind). The contact sheet had the same rule (the lean in its depth). On longer pieces cut into strips the strip beside the user's column can carry the same key (the strips do not fall on the tile grid), so the hands reaching in were drawn under it.
@@ -2979,3 +2979,47 @@ Counted over every placed piece people use in Greywater, Highmoor, Saltmere, Cin
 **People at a piece never pushed off it** (`view/crowd.js`): the Guild Quarter's people at their furniture and the camp's are held still like the towns' (`fixedOf`); a walker bound for a piece or a seat is never stopped short of it when someone stands near its spot, nor stepped off its last step by the pinned stage (`toPiece`): it slips through instead. In a played day, 467 to 520 of about 68,000 looks found a user off their spot (under 1%, the check's bar 2%); the crowd's overlaps stay fixed (bodies take up space: 0 past .6 s).
 
 **Checks**: `tools/police/furn155.mjs` (data: the renderer and the contact sheet order users by `useKey`; world "a free side, never drawn over its user"; live "used naturally, coming and going": the rhythm, the workplace tools, an inn at half past seven, the watch at drill and nobody else, nobody off their spot). Shots `node tools/shots161.cjs <dir> [port] [names]` (the trough, a counter, a coop, a well and the kegs in use, an inn at half past seven, a watchman at a dummy; the world canvas cropped round the user at 4x as `crop161_*`). Standing rule "Furniture in use (7 Nov" amended ("used naturally, coming and going, never forced"; "never drawn over the person using it") with its ledger entry `furn-use`.
+
+## iq-m5-162: one way out (the UI redesign, build 1 of 4) (8 Nov, branch `work-uiA162`, from main at iq-m5-159)
+The user, 7 Nov, on the navigation proposal (https://claude.ai/artifact/CaTkRLK8239XwFqMxSGtL7): "ok, all as proposed"
+(A1 to F1). This is its first build, E1 with the table the others read. View only: saves, the simulation and the
+balance untouched (determinism the same; old saves load as they are).
+
+- **The table of sheets** (`src/view/sheets.js`): every sheet (48) and scene (6) with the name the path and the bar use,
+  the tab that owns it (`TABS`: guild, heroes, realm, adventure, stash; null where it belongs to what opened it, such as
+  the rankings, the Company, a quest, a town's services) and what opens it (`from`: a sheet or scene, `kind>tab` on a
+  sheet's tab, `tab:<tab>` the tab bar). `tabOf`, `nameOf`, `barOf`, `titled`/`pathOf`, `reach`. The later builds and
+  the checks read it.
+- **One way out**: every sheet has the bar at its foot (`hud.js sheetFoot`), named for where it goes: BACK TO and the
+  sheet under it (BACK TO THE GUILD, BACK TO THE TREASURY, a room's or a hero's own name), or CLOSE back to the scene or
+  the dungeon; a choice inside the sheet (a duty, a seat being swapped, a popup on the hero page) is put away first,
+  and the bar then says BACK TO the sheet itself. The X is gone from every sheet (`closeBtn` draws nothing), the hero
+  page in a dungeon, the stash, the dungeon's map and the chronicle included (`FULL_SHEETS` still fill the screen, now
+  above the bar; the dungeon's map is measured like the rest). The bar is wider when its words are (`textWidth + 24`,
+  at least 96). The Guild screen's HANDBOOK, TREASURY and GUILD BOARD plates moved into the X's corner.
+- **Taps**: the bar's tap target is first in the list, and a tap on the dim round a sheet does what its bar does
+  (before, it closed the sheet past any choice inside it); the dim's tap now stops above the tab bar, so a tab works
+  with a sheet open (before, a tab tapped under a sheet only closed the sheet).
+- **Titles show the path**: the first titled panel of a sheet takes the names of the sheets under it
+  (GUILD › THE TREASURY, QUESTS › A QUEST), dropping the first steps when too wide, never cut short; the font gained a
+  `›`. Decision cards and popups keep their own titles.
+- **The tab lit**: `drawNav` lights `tabOf(modal, mode)`: the sheet's own tab, else what opened it, else the screen
+  behind. Fixed on the way: the Guild Board lit REALM; the Treasury and its sheets, the build queue, the forge,
+  the Cabinet, the Handbook's pages opened from a tip and every other sheet missing from the old `TABK` lit by the
+  mode (ADVENTURE in the hall).
+- **Checks**: the UI audit's `nav:` lines (`tools/uiaudit.cjs`): a sheet with no bar at its foot, an X left on a sheet, a
+  bar that goes somewhere other than it says (it is pressed and the sheet put back), a sheet missing from the table, the
+  wrong tab lit (read from the tab words drawn, or the tab bar's own record under a sheet; skipped while a town opens or
+  a road scene plays, which draw no tab bar). Tried against a build with an X put back, a bar mislabelled and a wrong
+  tab: all three caught. The policing's reach check (`tools/police/reach.mjs`, static layer, "the table of sheets and
+  their reach"): every sheet drawSheet draws and the code opens has its row, every row's tab and openers known, every
+  sheet reached; it records today's taps from the tab bar (5: the Games, commissions; 4: the banner, works, the
+  auction, the Company here, a building, a keeper, a talk, services and a service, the old Greywater sheets, the camp's
+  stash; 3: the Treasury, the Board, the Handbook, a rival guild, the build queue, the Cabinet). The budgets (two taps
+  for what is used often, three for anything) apply after build 3. The rules ledger's `nav-way`.
+- **The stash** keeps clear of its new bar: its grid gives up rows (five down to three) when a chosen piece's card, KEEP
+  FOR, the heroes who can wear it and the buttons would run into the bar (caught by the UI audit on the iPhone SE, the
+  Pro Max and the small Android).
+- **Words**: the Handbook's first page says how a sheet is left. No tip named the X.
+- Shots: `node tools/shots162.cjs <dir> [port] [prefix]` (the hero page in a dungeon, the stash, the Treasury from the
+  Guild screen, a room from the hall map, the quest log, a town's services by courier), run on main and here.
