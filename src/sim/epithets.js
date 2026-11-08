@@ -31,10 +31,19 @@ const BY_ACT = {
   almsgiving: ['the Open-Handed'], counting: ['the Coin-Counter'], tailor: ['the Well-Dressed'], song: ['the Singer'], play: ['the Player'], wager: ['the Lucky'], race: ['the Lucky'],
   masterwork: ['Anvil-Friend', 'the Forge-Blessed'], mine: ['Deep-Delver', 'Black-Lung'], seam: ['the Seam-Breaker', 'Deep-Delver'], jeweller: ['Gem-Eye'], slaghills: ['the Slag-Picker'], anviltrial: ['Anvil-Hand', 'the Hammer of the Trial'],
   longhouse: ['Mead-Friend', 'the Skald\'s Friend'], longhunt: ['of the Long Hunt', 'Beast-Bringer'], lodge: ['the Tracker'], furs: ['Fur-Trader'], saga: ['Saga-Sung', 'the Verse-Worthy'],
-  harvesthome: ['Last-Sheaf', 'of the Harvest'], wake: ['the Tug-Puller', 'of the Rope'], fortune: ['the Far-Seer'], prizering: ['the Unthrown', 'Ring-Breaker']};
+  harvesthome: ['Last-Sheaf', 'of the Harvest'], wake: ['the Tug-Puller', 'of the Rope'], fortune: ['the Far-Seer'], prizering: ['the Unthrown', 'Ring-Breaker'],
+  // the third batch, the lasting places' own (iq-m5-193, sim/pursuits1.js)
+  threads: ['Thread-Finder', 'of the Rolls'], beggarking: ['the Warrens\' Friend', 'Copper-Giver'], freetrade: ['of the Shore Steps', 'Lantern-Dark'], cutters: ['Steady-Hand', 'Grain-Reader'],
+  furnacenight: ['Fire-Foot', 'of the Fire-Path'], icefish: ['Ice-Sitter', 'the Patient'], holmgang: ['First-Blood', 'of the Hazel Poles'], knotcords: ['Cord-Reader', 'Knot-Wise'],
+  lowwater: ['Bell-Diver', 'of the Drowned Tower'], militia: ['Pike-Master', 'Captain of the Green'], millwheel: ['Wheel-Freer', 'of the Millrace'], hedgelay: ['the Hedger', 'Billhook'],
+  drovers: ['the Drovers\' Friend', 'Herd-Guard'], thatchbee: ['Reed-Bearer', 'of the Ladder'], herbround: ['Basket-Bearer', 'Leech-Bitten'], burnerstale: ['Night-Ear', 'the Burners\' Friend'],
+  cairns: ['Cairn-Raiser', 'of the Ash Road'], passlog: ['Snow-Reader', 'of the Col'], lasthearth: ['of the Last Hearth', 'the Fire-Keeper'], moontide: ['Tide-Comber', 'of the Moon Tide'], eggs: ['Cliff-Walker', 'Gull-Robber'],
+  localfit: ['the Well-Fitted', 'of the Fitters'], challenge: ['the Champion\'s Match', 'the Answerer'], mummers: ['the Laughing'], beastshow: ['Beast-Freer'], signon: ['the Caravan Guard'], fartales: ['the Far-Listener'],
+  sortie: ['the House\'s Blade'], housedrill: ['the Drill-Master'], firstyear: ['the Settler\'s Friend']};      // (iq-m5-193, sim/wayfare.js: names are given only in lasting places, so the fitters and the champions count)
 /* a place's own, when what was done most has no form of its own */
 const BY_PLACE = {highmoor: 'the Highmoor Blade', saltmere: 'the Saltmere Lantern', cinderhold: 'Ash-Hand', hrimgard: 'Frost-Friend', reedmarsh: 'Reed-Walker', town: 'the Grey\'s Own',
-  millbrook: 'of the Mill Road', thornby: 'of the Hedges', fenwick: 'Fen-Friend', ashby: 'Soot-Brow', coldwater: 'of the Pass', gullhaven: 'of the Cove'};
+  millbrook: 'of the Mill Road', thornby: 'of the Hedges', fenwick: 'Fen-Friend', ashby: 'Soot-Brow', coldwater: 'of the Pass', gullhaven: 'of the Cove',
+  varrowmill: 'Bread-Friend', ashcombe: 'of the Long Road', morrandt: 'of the North Wall'};
 /* a name with its local title: "Brann the Eel-Catcher", "Wren of the Long Hunt", "Odrin Long-Legs" */
 export const withEpithet = (name, form) => `${name} ${form}`;
 /* the hero's local titles: [{place, form, act, day}] */

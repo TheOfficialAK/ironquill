@@ -77,7 +77,7 @@ let campMap = null;                                           // the forward cam
 // a town's view, built again when a work there begins or is finished (src/world/works.js)
 // (a city being built a stage at a time behind the arrival's cover: building, by place; townOf finishes one at once if it
 // is wanted before it is done)
-const stageOf = id => { const P = placeOf(id); return P && P.guild ? `${P.stage || 0}.${(P.endow || []).length}` : null; };      // (and its endowments, round 6)      // (the guild's own village grows: its scene with it, sim/villages.js)
+const stageOf = id => { const P = placeOf(id); return P && P.guild ? `${P.stage || 0}.${(P.endow || []).length}` : P && P.dyn === 'village' && P.services.length > 3 ? 'v' + P.services.length : null; };      // (a world's new village that grew a service with the guild's hands, sim/wayfare.js, iq-m5-193)      // (and its endowments, round 6)      // (the guild's own village grows: its scene with it, sim/villages.js)
 const towns = new Map(), building = new Map(), townOf = id => { const W = worksOf(guild, id), k = worksKey(W), st = stageOf(id); let c = towns.get(id);
   if (!c || c.worksKey !== k || (c._stage ?? null) !== st){ const b = building.get(id); c = b && b.k === k && !c ? b.B.finish() : new CityMap(id, W); c._stage = st; building.delete(id); towns.set(id, c); } return c; };
 const curTown = () => townOf(hud.townPlace || 'town');
@@ -855,6 +855,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       if (k === 'seam'){ place = 'cinderhold'; const S = PS.seamOf(guild, place); if (o.branch && o.branch !== 'shift' && o.branch !== 'prop') S.m = 99; sc = PS.seamShift(guild, guild.life || {}, place, H + (o.k || 0), names.slice(0, o.n || 3)); }
       else if (k === 'longhunt'){ place = 'hrimgard'; sc = PS.huntBegin(guild, {}, place, H + (o.k || 0), names); }
       else if (k === 'lists'){ place = 'highmoor'; sc = PS.listsBout(guild, {}, place, H + (o.k || 0), names[0]); }
+      else if (k === 'gullrock'){ place = 'saltmere'; const GR = await import('./sim/gullrock.js'); for (let j = 0; j < 400 && !sc; j++){ sc = GR.gullBegin(guild, {}, place, H + (o.k || 0) + j*24, names); if (sc && o.branch && sc.o.branch !== o.branch) sc = null; } }      // (iq-m5-193: o.branch 'calm', 'cave', 'lead', 'rcalm'...)
       else if (k === 'legend'){ const q = LG.legendById(o.id || 'rm-wyrm', guild.realm.seed); place = q.place; const P = (await import('./sim/world.js')).placeById(place), region = P.region;
         const party = names.slice(0, 3).map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });
         const lv = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0)/party.length)), br = o.branch || 'beast';

@@ -10,6 +10,7 @@
    shared SITES and PLACES lists (syncDyn); a site that goes stays listed as gone for a while, so any contract, notice
    or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
 import { raidCheck, afterRaid } from './works.js';
+import { militiaTurns } from './puhooks.js';      // Greywater's militia (iq-m5-193)
 import { arcDay } from './arcs.js';
 import { endDay } from './endgame.js';
 import { relicsDay } from './relics.js';
@@ -219,6 +220,9 @@ function cultRaids(g, D, r, day){
   // the Treasury's works (sim/works.js): a place being rebuilt is never raided again until it is done, and a gatehouse or
   // a watchtower the guild built turns some raids away
   { const no = raidCheck(g, P.id, day); if (no){ if (no === 'guarded') feed(g, `The Ashen Cult came for ${P.name} in the night, found the watch the guild paid for on the walls, and melted back into the dark.`, {good: true}); return; } }
+  // a steady militia the guild drilled beats off a raid on Greywater while the Company is away (iq-m5-193, sim/puhooks.js)
+  if (here !== P.id && militiaTurns(g, P.id, day)){
+    feed(g, `The Ashen Cult came for ${P.name} in the night; the militia the guild drilled rang the watch bell, levelled its pikes on the green and drove them off. The stalls stand.`, {good: true}); return; }
   const L = fixLife(g), rec = L.places[P.id] || (L.places[P.id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}), H = Math.floor((g.clock || 0)/HOUR);
   rec.raided = H + 24;
   if (here === P.id){

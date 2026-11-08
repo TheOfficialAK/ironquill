@@ -16,6 +16,7 @@
    State: g.realm.roads[stretch] = {pave, bridge, inn}, each {start, until, done, by, cost} (inn also {shut, unpaid,
    paidDay}); g.realm.roadsV counts finished works (travel plans are cached by it). Seeded nothing: no dice. */
 import { causewayK, causewayOn } from './pastimes.js';
+import { cairnK, cairnOn } from './puhooks.js';      // the ash-road cairns (iq-m5-193)
 import { NODES, ROADS, HOUR, dayNo, MAP_H } from './realm.js';
 import { rawLine as roadLine } from './roadline.js';      // the roads' own lines (iq-m5-067): a bridge stands where the line meets the water (rawLine, iq-m5-067b: as reckoned before, so the bridges' speeds hold; the map lays the bridge on its own crossing)
 import { PLACES, placeById, RIVERS, COAST } from './world.js';
@@ -128,7 +129,7 @@ export function roadsDay(g){
 /* ---------------------------------------------------------------- what the roads do (sim/travel.js, sim/events.js) */
 /* the factor on an edge's hours by mode: paved and bridged stretches are quicker */
 export function roadK(g, a, b, mode){
-  const cw = a != null && b != null ? causewayK(g, a, b, mode) : 1;      // an old causeway the wisps showed (sim/pastimes.js, iq-m5-047)
+  const cw = a != null && b != null ? causewayK(g, a, b, mode)*cairnK(g, a, b, mode) : 1;      // an old causeway the wisps showed (sim/pastimes.js, iq-m5-047); the ash-road cairns raised (sim/puhooks.js, iq-m5-193)
   if (!g || !g.realm || !g.realm.roads || (mode !== 'foot' && mode !== 'coach') || a == null || b == null) return cw;
   const r = g.realm.roads[keyOf(a, b)]; if (!r) return cw; let k = cw;
   if (r.pave && r.pave.done != null && !r.pave.shut) k *= mode === 'foot' ? ROAD_TUNE.pave.foot : ROAD_TUNE.pave.coach;
@@ -136,7 +137,7 @@ export function roadK(g, a, b, mode){
   return k;
 }
 /* the roads' state for the travel plans' cache */
-export const roadsKey = g => ((g && g.realm && g.realm.roadsV) || 0) + (causewayOn(g) ? ':c' : '');
+export const roadsKey = g => ((g && g.realm && g.realm.roadsV) || 0) + (causewayOn(g) ? ':c' : '') + (cairnOn(g) ? ':a' : '');
 /* does a journey's way pass an open waystation (1) or not (0): both ends of the inn's stretch on the path */
 export function roadSafe(g, pts){
   if (!g || !g.realm || !g.realm.roads || !pts || pts.length < 2) return 0;

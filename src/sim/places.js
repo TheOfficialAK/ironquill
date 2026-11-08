@@ -21,17 +21,21 @@ import { hashSeed } from './rng.js';
 /* ------------------------------------------------------------------ place first: each place's own things to do */
 export const OWN = {
   town: ['yarns', 'talltales', 'quay', 'regatta', 'militia'],
-  highmoor: ['study', 'lore', 'noble', 'gardens', 'feast', 'play', 'song', 'tourney', 'duel', 'wager', 'race', 'arena', 'tailor', 'counting', 'almsgiving', 'lists', 'crowning', 'courtday', 'threads', 'beggarking', 'fitting'],
-  saltmere: ['docks', 'boat', 'smugglers', 'tattoo', 'fishing', 'nightmarket', 'launch', 'gullrock', 'freetrade', 'fitting'],
-  cinderhold: ['masterwork', 'mine', 'jeweller', 'slaghills', 'seam', 'anviltrial', 'cutters', 'furnacenight', 'fitting'],
-  hrimgard: ['longhouse', 'hunt', 'feast', 'furs', 'longhunt', 'lodge', 'saga', 'icefish', 'holmgang', 'fitting'],
-  reedmarsh: ['boat', 'fishing', 'weirs', 'eelrun', 'stiltraces', 'knotcords', 'lowwater', 'fitting'],
+  highmoor: ['study', 'lore', 'noble', 'gardens', 'feast', 'play', 'song', 'tourney', 'duel', 'wager', 'race', 'arena', 'tailor', 'counting', 'almsgiving', 'lists', 'crowning', 'courtday', 'threads', 'beggarking', 'localfit'],
+  saltmere: ['docks', 'boat', 'smugglers', 'tattoo', 'fishing', 'nightmarket', 'launch', 'gullrock', 'freetrade', 'localfit'],
+  cinderhold: ['masterwork', 'mine', 'jeweller', 'slaghills', 'seam', 'anviltrial', 'cutters', 'furnacenight', 'localfit'],
+  hrimgard: ['longhouse', 'hunt', 'feast', 'furs', 'longhunt', 'lodge', 'saga', 'icefish', 'holmgang', 'localfit'],
+  reedmarsh: ['boat', 'fishing', 'weirs', 'eelrun', 'stiltraces', 'knotcords', 'lowwater', 'localfit'],
   millbrook: ['notables', 'mill', 'barrowwatch', 'millwheel'],
   thornby: ['coaching', 'stables', 'colt', 'hedgelay', 'drovers'],
   fenwick: ['reedcut', 'eelpots', 'wisps', 'thatchbee', 'herbround'],
   ashby: ['charcoal', 'carters', 'clamp', 'burnerstale', 'cairns'],
   coldwater: ['passwatch', 'hunt', 'flock', 'passlog', 'lasthearth'],
-  gullhaven: ['nets', 'fishing', 'docks', 'boat', 'lifeboat', 'moontide', 'eggs']
+  gullhaven: ['nets', 'fishing', 'docks', 'boat', 'lifeboat', 'moontide', 'eggs'],
+  // the houses' seats (iq-m5-193, sim/houseseats.js): court with the house, its feast day, a patron contract asked in person; Morrandt's hunt
+  varrowmill: ['seatcourt', 'loafmass', 'patronask', 'mill'],
+  ashcombe: ['seatcourt', 'roadfeast', 'patronask', 'coaching'],
+  morrandt: ['seatcourt', 'holdnight', 'patronask', 'seathunt', 'hunt']
 };
 const KIND_OWN = {village: ['harvesthome', 'wake'], fair: ['fortune', 'arena', 'wager', 'duel', 'play', 'song', 'prizering', 'mummers', 'beastshow']};
 /* the places the world makes and unmakes, by what they are (iq-m5-193): a caravan's camp, a house's war camp, a new village */
@@ -42,7 +46,7 @@ export function ownOf(P){ if (!P) return []; return [...new Set([...(OWN[P.id] |
 export const PLACE_TUNE = {on: true, home: 1.6, block: 3,
   // the weight by place, measured (tools/lifetest.mjs) so each lands in the 20 to 30% band: a capital has a dozen things
   // of its own and needs little help; a village one or two, and its stay is short and mostly asleep
-  homeOf: {highmoor: .9, coldwater: 1, hrimgard: 1.05, cinderhold: .95, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.9, gullhaven: 1.8},
+  homeOf: {highmoor: .85, coldwater: 1, hrimgard: 1.05, cinderhold: .7, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.0, gullhaven: 1.8, varrowmill: 2.3, ashcombe: 2.1, morrandt: 1.1},
   blockOf: {village: 2, highmoor: 8, coldwater: 4, hrimgard: 4, cinderhold: 4}};
 
 /* ------------------------------------------------------------------ the signatures and their buildings */
@@ -132,10 +136,10 @@ export const SIGS = {
     forWhat: 'Finds from the wreck, a curio, now and then a lead on a relic; the Bestiary\'s sea beasts if something lives in the cave; the fishers\' regard. Never in a storm.'},
   'sm-free-traders': {name: 'The Free Traders or the Customs House', place: 'saltmere', bld: 'customhouse',
     what: 'Smugglers work Saltmere\'s night shore. A Bold guild helps the Free Traders land their boats; a Careful one walks the shore with the customs men.',
-    forWhat: 'The Free Traders pay in gold and now and then a cheap passage; the customs men in thanks and a reward, and fewer Cult arms on the coast. Caught smuggling: a fine and lost standing.'},
+    forWhat: 'The Free Traders pay in gold and now and then a free passage by ship; the customs men in thanks and a reward, and fewer Cult arms on the coast. Caught smuggling: a fine and lost standing.'},
   'ch-cutters-mark': {name: 'The gem-cutters\' marks', place: 'cinderhold', bld: 'cuttershall',
     what: 'The cutters\' guild takes a hero as an apprentice over several visits: an Apprentice\'s mark, a Journeyman\'s, then a Master\'s.',
-    forWhat: 'With a mark, the guild may bring one of its own gems to the benches each visit to be recut a grade finer. A recut can crack: the gem keeps its grade and the fee is lost.'},
+    forWhat: 'With a mark, one of the gems the Company carries may be recut a grade finer on the benches each visit, once a gem and for a fee. A recut can crack: the gem keeps its grade and the fee is lost.'},
   'ch-furnace-night': {name: 'Furnace Night', place: 'cinderhold', bld: 'furnacehouse',
     what: 'Each festival month the great furnaces are relit, iron runs through the square in a glowing channel, and the bold walk the fire-path barefoot over the cooling slag.',
     forWhat: 'Spirits, bonds and the town\'s regard; a hero who walks it through unscathed wins an Ember charm. Scorched feet cost an hour or two and some pride.'},
@@ -147,7 +151,7 @@ export const SIGS = {
     forWhat: 'Won: the hold\'s respect, and a warrior from the longhouse may ask to join. Lost: pride, and a wound of an hour or two.'},
   'rm-knot-cords': {name: 'The knot-cord keepers', place: 'reedmarsh', bld: 'cordhouse',
     what: 'The stilt-folk keep their records in knotted cords. Once the guild is among Reedmarsh\'s friends, the elders untie the old cords for it.',
-    forWhat: 'What the cords tell of the drowned places of the Gloamfen: on the Company\'s next contract there, its first traps and flooded rooms are known before it goes in.'},
+    forWhat: 'What the cords tell of the drowned places of the Gloamfen, where the floors flood and which doors are false: on the Company\'s next contract there, its first traps are known before it goes in.'},
   'rm-low-water': {name: 'The bell tower at low water', place: 'reedmarsh', bld: 'bellhut',
     what: 'Each festival month the water drops far enough to reach the top room of the old bell tower, sunk when the marsh rose, and a boatman takes a hero in for an hour.',
     forWhat: 'A curio, now and then a lead on a relic, a part of the drowned bell\'s story. If the water comes back early, anything dropped is fished out the next month.'},
@@ -174,10 +178,10 @@ export const SIGS = {
     forWhat: 'Once a visit: a Cult cell found and broken up (the Cult\'s threat a little lower), word of the other guilds. Acting on it can mean a fight.'},
   'ab-ash-cairns': {name: 'Raising the ash-road cairns', place: 'ashby', bld: 'cartyard',
     what: 'Ash and wind knock down the cairns that mark the road to Cinderhold, and the carters ask the Company to raise the fallen ones on its way.',
-    forWhat: 'For some days the ash roads are a little quicker and the dangers on them a little rarer; the carters\' regard. It costs hours on the road.'},
+    forWhat: 'For some days the ash roads are a little quicker and the dangers on them a little rarer; the carters\' regard. It costs a few hours\' work.'},
   'cw-pass-log': {name: 'Reading the pass', place: 'coldwater', bld: 'passhouse',
     what: 'Coldwater keeps the log of the pass. A hero climbs to the col with the pass-keeper to look at the snow, and the log says open, heavy or shut for the next days.',
-    forWhat: 'For a few days the Frostspine\'s roads hold fewer surprises for the Company; a slide warned of saves hours. Coldwater\'s regard; a small slide costs an hour or two.'},
+    forWhat: 'For a few days the Frostspine\'s roads hold fewer surprises for the Company, slides and wolves among them. Coldwater\'s regard; a small slide costs an hour or two.'},
   'cw-last-hearth': {name: 'The last hearth', place: 'coldwater', bld: 'refuge',
     what: 'Travellers come down from the pass half-frozen, and the Company carries them in to the fire of the pass refuge: a pedlar, a pilgrim, sometimes a hurt hero of a rival guild.',
     forWhat: 'A rival guild\'s goodwill if it is one of theirs, a pilgrim\'s blessing, now and then a recruit.'},
@@ -208,6 +212,9 @@ export const SIGS = {
   'nv-first-year': {name: 'The first year', dyn: 'village', bld: 'settlerhut',
     what: 'A new village needs everything at once: a well dug, a barn raised, a fence set. Each time the Company stops there it lends a hand.',
     forWhat: 'The village\'s regard; with enough hands it grows its next service sooner, and a founding stone names the guild that helped it stand.'},
+  'house-seats': {name: 'The houses\' seats', places: ['varrowmill', 'ashcombe', 'morrandt'], bld: 'seathall',
+    what: 'Each of the three noble houses keeps its seat in a village of its own: Varrow Mill, Ashcombe and Morrandt, a manor and its great hall where the house holds court, feasts and, in the north, hunts.',
+    forWhat: 'Court with the house raises its regard for the guild; the house\'s own feast day; once a week a patron contract asked for in person; and the house\'s perk is told where it comes from.'},
   'local-craft': {name: 'Local crafts against the weather', places: ['hrimgard', 'reedmarsh', 'cinderhold', 'saltmere', 'highmoor'], bld: 'fitter',
     what: 'Each of five places has craftsmen who make one thing nobody else does: fur linings, oilcloth, ash veils, sharkskin grips and silk padding.',
     forWhat: 'One fitting a piece of gear, fitted in a few hours of a stay: it blunts one dungeon weather (frost, flood, ash, the wet or drafts) for its wearer. A new fitting replaces the old.'}};
@@ -264,6 +271,7 @@ export const BUILDINGS = {
   masterwagon: {name: 'The caravan master\'s wagon', sig: 'car-ride-along', what: 'The great covered wagon at the head of the ring, the caravan\'s banner on its pole and its fire before it.', forWhat: 'The Company signs on as the caravan\'s guards here, and at night the merchants tell their tales round its fire.'},
   commandtent: {name: 'The command tent', sig: 'war-sortie', what: 'The house\'s great tent at the head of the camp, its banner on a tall pole, the drill ground before it.', forWhat: 'The house musters its sorties here, and its sergeants drill on the ground before it at dawn.'},
   settlerhut: {name: 'The settlers\' common hut', sig: 'nv-first-year', what: 'The first hut the settlers raised, where they eat together while their own homes go up.', forWhat: 'Each time the Company stops here it lends the settlers a hand.'},
+  seathall: {name: 'The house\'s great hall', sig: 'house-seats', what: 'The house\'s long hall of audience beside its manor, its banners in the house\'s colours down both walls and the lord\'s chair at the high table.', forWhat: 'The house holds court here while the Company is in the village, and its feast is laid here on the house\'s own feast day.'},
   fitter: {name: 'The fitters\' shop', sig: 'local-craft', what: 'A craftsman\'s shop of the place\'s own trade: fur linings, oilcloth, ash veils, sharkskin grips or silk padding.', forWhat: 'A piece of the Company\'s gear is fitted here against one dungeon weather while the Company stays.'}};
 /* the signature buildings a place has, beside its services */
 export const sigHere = (S, P) => !!P && (S.place ? S.place === P.id : S.places ? S.places.includes(P.id) : S.dyn ? P.dyn === S.dyn && !P.guild : S.kind === P.kind);
@@ -319,7 +327,15 @@ export const FEASTS = {
   drovers: {sig: 'th-drovers-night', name: 'drovers\' night', at: P => P.id === 'thornby', from: 17, len: 8, cycle: () => 14, steer: false,
     for: 'the drovers bring their herds down from the north: stories of northern dungeons and a paid stretch guarding the herds'},
   moontide: {sig: 'gh-moon-tide', name: 'the moon tide', at: P => P.id === 'gullhaven', from: 21, len: 5, cycle: () => 28, steer: false,
-    for: 'the lowest tide of the month and the cove goes beachcombing with lanterns: a curio, salvage, now and then a message in a bottle'}};
+    for: 'the lowest tide of the month and the cove goes beachcombing with lanterns: a curio, salvage, now and then a message in a bottle'},
+  // the houses' seats (iq-m5-193): each house keeps its own feast day each festival month in its great hall. The Steward
+  // never takes the Company there for them (steer: false), so the road is the player's to choose
+  loafmass: {sig: 'house-seats', name: 'Loaf Mass at Varrow Mill', at: P => P.id === 'varrowmill', from: 12, len: 8, cycle: () => 28, steer: false,
+    for: 'House Varrow blesses the first loaves of the new flour and feeds the whole village in its great hall: spirits and the house\'s regard'},
+  roadfeast: {sig: 'house-seats', name: 'the Wayfarers\' Feast at Ashcombe', at: P => P.id === 'ashcombe', from: 17, len: 7, cycle: () => 28, steer: false,
+    for: 'House Ashcombe sets its tables for everyone on the road that day, as it has since the Kingsroad was cut: spirits, bonds and the house\'s regard'},
+  holdnight: {sig: 'house-seats', name: 'Hold Night at the Morrandt Keep', at: P => P.id === 'morrandt', from: 18, len: 7, cycle: () => 28, steer: false,
+    for: 'House Morrandt drinks to everyone who has held the north, by name, under its banners: spirits and the house\'s regard, and a toast to the guild when its deeds are worth it'}};
 const feastDays = (seed, k, id) => { const F = FEASTS[k], c = F.cycle(seed >>> 0, id), off = hashSeed('feastday', seed >>> 0, k, id) % c; return [c, off]; };
 /* the feast on in a place at hour H (or null): {k, start, end, name} */
 export function feastAt(seed, placeId, H){

@@ -18,6 +18,7 @@ import { META, atlas } from '../gfx/draw.js';
 import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
+import { FIT_BY_K } from '../sim/fitting.js';
 import { PROP, squatY, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
@@ -43,7 +44,7 @@ const rd = c => c.getContext('2d', {willReadFrequently: true});      // canvases
 export const RIG_BUDGET = {ms: 2, left: 2, at: -1};
 const spend = (now) => { if (globalThis.__IQ_RIG_NOBUDGET) return true; if (now !== RIG_BUDGET.at){ RIG_BUDGET.at = now; RIG_BUDGET.left = RIG_BUDGET.ms; } return RIG_BUDGET.left > 0; };
 const lum = (d, i) => .3*d[i] + .59*d[i + 1] + .11*d[i + 2];
-const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '');
+const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '') + (layers.fit && layers.fit.length ? '^' + layers.fit.join(',') : '');      // (a hero's fittings, iq-m5-193)
 function lookOf(layers){
   const key = keyOf(layers); let L = LOOKS.get(key); if (L !== undefined) return L;
   L = null; try { L = buildLook(layers, key, layers.build); } catch (e) { L = null; if (globalThis.__IQ_RIGERR) globalThis.__IQ_RIGERR.push(String(e && e.stack || e)); }      // (a tool may ask what failed)
@@ -71,6 +72,24 @@ function squat(c, AY, rows, fam){
 }
 const STIFF = /^(tf_guard|tf_farmer|tf_lamplighter|tf_priest|tf_elder|tf_beggar|hs_scout)/;
 const shift = (c, dx, dy) => { if (!c || !dx && !dy) return c; const o = cv(c.width, c.height); o.getContext('2d').drawImage(c, dx, dy); return o; };
+/* a fitting worn (iq-m5-193, sim/fitting.js FIT): a few pixels of the craft in its own three tones, laid only over the
+   figure's own pixels so it hugs the body: a fur collar (frost), oilcloth boot tops (flooded halls), an ash veil over the
+   mouth (sifting ash), a silk sash at the waist (cold drafts), a sharkskin wrap at the grip (rain seeping in). m: a row of
+   the figure (from the feet) to the composite's row; wdx, wdy: the weapon's shift */
+function fitTrim(body, weap, kinds, AX, AY, m, wdx, wdy){
+  const paint = (c, rows, x0, x1, col) => { if (!c) return; const q = rd(c), W = c.width, D = q.getImageData(0, 0, W, c.height), d = D.data;
+    rows.forEach((y, ri) => { if (y < 0 || y >= c.height) return; for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++){ const i = (y*W + x)*4; if (d[i + 3] < 128) continue;
+      const edge = x === x0 || x === x1 || d[i - 4 + 3] < 128 || d[i + 4 + 3] < 128, hx = col[ri === 0 ? (((x + y) & 1) ? 0 : 1) : edge ? 2 : 1].slice(1);
+      d[i] = parseInt(hx.slice(0, 2), 16); d[i + 1] = parseInt(hx.slice(2, 4), 16); d[i + 2] = parseInt(hx.slice(4, 6), 16); } });
+    q.putImageData(D, 0, 0); };
+  const row = y => AY + Math.round(m(y));
+  for (const k of kinds){ const F = FIT_BY_K[k]; if (!F) continue; const C = F.col;
+    if (k === 'frost') paint(body, [row(-22), row(-21)], AX - 6, AX + 6, C);
+    else if (k === 'flood') paint(body, [row(-5), row(-4)], AX - 7, AX + 7, C);
+    else if (k === 'ash') paint(body, [row(-25), row(-24)], AX - 2, AX + 3, C);
+    else if (k === 'draft') paint(body, [row(-10), row(-9)], AX - 6, AX + 6, C);
+    else if (k === 'drip' && weap){ const hx = AX + 8 + wdx, hy = AY - 13 + wdy; paint(weap, [hy - 1, hy, hy + 1], hx - 1, hx + 1, C); } }
+}
 function buildLook(layers, key, build){
   const fam = familyOf(layers); if (!fam || !atlas.complete || !atlas.width) return null;
   let up = 34, down = 6, wide = 26;
@@ -81,6 +100,7 @@ function buildLook(layers, key, build){
   const B0 = (fam === 'hero' || fam === 'person') && BUILDS[build] || [0, 0], cutY = AY - 10;
   const sq = PROP.on && !!PROP.cuts[fam], F0 = FAMILY[fam] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11, dw = sq ? Math.round(squatY(hy, fam) - hy) : 0, dof = sq ? Math.round(squatY(fy, fam) - fy) : 0;      // (iq-m5-137: the people sturdier; what is held moves with the hand)
   const body = squat(rebuild(comp(bodyN), B0[0], B0[1], AX, cutY), AY, sq && PROP.cuts[fam], fam), weap = shift(comp(weapN), B0[1], -B0[0] + dw), off = shift(comp(offN), 0, -B0[0] + dof);
+  if (fam === 'hero' && layers.fit && layers.fit.length) fitTrim(body, weap, layers.fit, AX, AY, y => (sq ? squatY(y, fam) : y) - B0[0], B0[1], -B0[0] + dw);      // a local craft's trim on the figure (sim/fitting.js)
   const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
   const D = rd(body).getImageData(0, 0, CW, CH);
   let top = CH, bot = 0, x0 = CW, x1 = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (D.data[(y*CW + x)*4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }

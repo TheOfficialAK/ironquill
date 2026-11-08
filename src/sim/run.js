@@ -246,7 +246,7 @@ export function newRun(opts){
   // the monster builder's roster for this contract (none in test runs, which keep the M1 skeletons exactly)
   run.roster = opts.monsters || null;
   // the visit's weather (contractOpts; none for test runs and raids): fog shortens sight, rain damps fire, ash feeds it, snow slows, wind spoils arrows
-  run.weather = opts.weather && opts.weather.k !== 'clear' && !opts.raid ? opts.weather : null; run.wx = wxMods(run.weather); run.mr = rng(hashSeed(seed, 'monsters')); run.mendDays = (opts.guild && opts.guild.mendDays) || 1;
+  run.weather = opts.weather && opts.weather.k !== 'clear' && !opts.raid ? opts.weather : null; run.wx = wxMods(run.weather); if (mods && mods.tonic && run.wx.sight < 1){ run.wx = Object.assign({}, run.wx, {sight: 1, range: 1}); run.tonic = true; }      /* a fen tonic from Fenwick's herb-wife clears the fog from their eyes (sim/puhooks.js, iq-m5-193) */ run.mr = rng(hashSeed(seed, 'monsters')); run.mendDays = (opts.guild && opts.guild.mendDays) || 1;
   run.gemR = rng(hashSeed(seed, 'gems')); run.gems = [];                                  // gems from Grade III (a stream of their own)
   run.famB = (opts.guild && opts.guild.bestiary) || {}; run.mon = {seen: new Set(), slain: [], champion: null};
   if (run.roster && run.roster.champ) run.champFloor = run.mr.int(0, Math.max(0, run.floors - 1));
@@ -276,6 +276,7 @@ function refresh(run, h){
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;      // drilled at the towns' training yards (sim/people.js DRILL)
   for (const q of h.skills || []) if (q.kind === 'passive'){ st[q.k] = (st[q.k] || 0) + q.power*q.rm; if (q.also) st[q.also] = (st[q.also] || 0) + q.power*q.rm; }      // passive skills
   h.bt = gearTraits(h.gear); addTraitStats(st, h.bt);      // the bases' pace and traits (iq-m5-158, sim/bases.js)
+  h.fitW = SLOTS.map(sl => h.gear && h.gear[sl] && h.gear[sl].fit && h.gear[sl].fit.k).filter(Boolean);      // fitted against a dungeon weather (sim/wayfare.js FIT, iq-m5-193): never a stat
   h.lvF = levelFactor(h.lv || run.level, run.level);
   h.mult = m; h.maxHp = Math.round(CLASSES[h.cls].hp * (.55 + .45*m) * (1 + st.hp) * (hasTrait(h, 'strong') ? 1.05 : 1) * h.lvF); h.hp = Math.round(h.maxHp * frac); h.power = Math.round(gearScore(h));
 }
@@ -558,6 +559,12 @@ export function floodedRooms(run){
 }
 const WX0 = wxMods(null);
 const WX = run => run.wx || WX0;
+/* a hero's fittings (sim/wayfare.js, local crafts: a fur lining against frost, oilcloth against flooded halls, an ash veil
+   against sifting ash, a sharkskin grip against rain seeping in, silk padding against cold drafts) blunt that weather's
+   effect for its wearer by WX_FIT; one a weather, never stacking (h.fitW, refresh) */
+export const WX_FIT = {soft: .4, key: {frost: 'move', flood: 'wade', ash: 'cult', drip: 'fire', draft: 'shot'}};
+function wxFit(run, e, key){ const v = WX(run)[key]; if (v === 1 || !e || e.team !== 0 || !e.fitW || !e.fitW.length || !run.weather) return v;
+  const k = WX_OLD[run.weather.k] || run.weather.k; return WX_FIT.key[k] === key && e.fitW.includes(k) ? 1 + (v - 1)*(1 - WX_FIT.soft) : v; }
 /* ------------------------------------------------------------------ the pack in use: torches, old scrolls, powder bombs, mana draughts
    Each waits for the moment it suits and is decided by plain thresholds, never a dice roll of its own, so the fight's
    dice stay where they were. Contracts only: raids and road scenes pack none of these. */
@@ -969,8 +976,8 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (e.rooted) return false;                                  // holding just outside a marked area
   if (e.chill > 0 && e.team === 0) speed *= .7;                 // frost slows
   if (e.hookT > run.t && e.team === 1) speed *= BT.hookK;         // hooked by a bearded axe (iq-m5-158)
-  speed *= WX(run).move;                                          // frost underfoot
-  if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= run.wx.wade; }      // wading through a flooded room
+  speed *= wxFit(run, e, 'move');                                // frost underfoot (a fur lining blunts it)
+  if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= wxFit(run, e, 'wade'); }      // wading through a flooded room
   const need = !(opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty)) && (!e.path || e.pathT <= 0) || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
   if (need){
     const knownTraps = run.d.traps.filter(t => t.seen), occ = e.occT > run.t ? occupied(run, e, tx, ty) : null;
@@ -1266,7 +1273,7 @@ function hurt(run, src, tgt, amount, kind){
     if (src.k.el === 'shadow') amount *= 1.1;
     if (run.foes.some(q => q.alive && q !== src && q.affixes && q.affixes.includes('commander') && dist(q, src) < 5)) amount *= 1.15; }
   // the weather: rain damps fire and ash feeds it (and the Cult), wind spoils arrows
-  if (!raw && run.wx){ const X = run.wx; if (kind === 'fire' || (src && src.k && src.k.el === 'fire')) amount *= X.fire; if (kind === 'shot') amount *= X.shot; if (src && src.k && src.k.fam === 'cultist' && tgt.team === 0) amount *= X.cult; }
+  if (!raw && run.wx){ const X = run.wx; if (kind === 'fire' || (src && src.k && src.k.el === 'fire')) amount *= hero ? wxFit(run, hero, 'fire') : X.fire; if (kind === 'shot') amount *= hero ? wxFit(run, hero, 'shot') : X.shot; if (src && src.k && src.k.fam === 'cultist' && tgt.team === 0) amount *= wxFit(run, tgt, 'cult'); }      // (a hero's fittings, wxFit)
   // skills: the party's damage buffs, a marked foe, the party's guard
   if (!raw && hero && hero.buffs) amount *= 1 + buffV(run, hero, 'dmg');
   if (!raw && tgt.team === 1 && tgt.vuln && tgt.vuln.until > run.t) amount *= 1 + tgt.vuln.v;
@@ -3048,6 +3055,9 @@ const SCENE_FOE = {
   tunnelrats: {mon: {fam: 'beast', look: 'rats', role: 'skirmisher', el: 'physical'}, hp: 2.4, dmg: .9, name: 'Tunnel rats'},
   delver: {mon: {fam: 'undead', look: 'crawler', role: 'skirmisher', el: 'shadow'}, hp: 3.2, dmg: 1.2, name: 'Drowned delver'},
   emberbeetle: {mon: {fam: 'beast', look: 'beetle', role: 'caster', el: 'fire'}, hp: 3.6, dmg: 1.3, name: 'Ember beetle'},
+  // what lives in Gull Rock's sea cave (iq-m5-193): the water lurkers of the Bestiary, a gulper and its snapping fry
+  lurker: {mon: {fam: 'lurker', look: 'lurker', role: 'brute', el: 'physical'}, hp: 3.6, dmg: 1.3, name: 'Gulper'},
+  lurkfry: {mon: {fam: 'lurker', look: 'fry', role: 'skirmisher', el: 'physical'}, hp: 2, dmg: .8, name: 'Snapper fry'},
   // the King's Lists: a champion on the heralds' board (a rival guild's hero or a knight of the city), in single combat
   champion: {kinds: ['r_knight'], hp: 2, dmg: 1.15, name: null},
   // the creatures of the local legends, one for each region (sim/legends.js names each its own)
@@ -3169,7 +3179,7 @@ export function newScene(o){
     if (o.duelK){ f.maxHp = f.hp = Math.round(f.hp*o.duelK); f.scale *= Math.sqrt(o.duelK); } }      // a champion higher on the King's Lists is a little harder
   if (o.foeK) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*o.foeK); f.scale = (f.scale || 1)*Math.sqrt(o.foeK); }
   run.scene.total = run.foes.length;
-  logLine(run, run.scene.title.charAt(0) + run.scene.title.slice(1).toLowerCase() + '.');
+  logLine(run, o.logTitle || run.scene.title.charAt(0) + run.scene.title.slice(1).toLowerCase() + '.');      // (o.logTitle: a title with a name in it, kept as written: iq-m5-193)
   return run;
 }
 /* who a beat means: the hero the event falls to, the cleric, the leader, another of the Company, someone in the scene */

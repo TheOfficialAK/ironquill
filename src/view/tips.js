@@ -698,7 +698,7 @@ export function howFor(key, t){
     case 'unique': return `Only on legendary and ancestral pieces: legendary from Grade ${ROMAN[firstGradeOf('leg')]}, ancestral from Grade ${ROMAN[firstGradeOf('anc')]}.`;
     case 'recipe': return `Raise the Forge to tier ${RECIPES[a].tier} and have a smith; order it on the forge's tabs. The Steward orders some by the Purse.`;
     case 'master': return 'Met by chance once the Forge stands: lodging in Greywater, in Millbrook\'s parlour or by a fire on the road. Employ them when they offer; they stay while they are paid.';
-    case 'house': return `Clear its Grade ${HOUSES[a].band.map(n => ROMAN[n]).join(', ')} sites, answer its patron contracts and go to its balls. At 600 favour its perk is the guild's.`;
+    case 'house': return `Clear its Grade ${HOUSES[a].band.map(n => ROMAN[n]).join(', ')} sites, answer its patron contracts, go to its balls and attend its court at its own seat. At 600 favour its perk is the guild's.`;
     case 'rep': return +a ? `At ${REP_TIERS[+a][0]} favour: clear the house's sites, answer its patron contracts, go to its balls.` : 'Where every house starts.';
     case 'rank': { const i = RANKS.findIndex(r => r[0] === a), ps = i > 0 && provingSite(i); return i > 0 ? `${RANKS[i][1].toLocaleString('en')} renown and a clear of ${ps ? ps.name : 'the proving site'}, the hardest Grade ${ROMAN[i]} site.` : 'Every guild starts here.'; }
     case 'grade': { const Gr = GRADES[+a]; return `Reach rank ${Gr.rank}${Gr.map ? ` and raise the Map Room to tier ${Gr.map}` : ''}, then make one of its sites the next stop.`; }
