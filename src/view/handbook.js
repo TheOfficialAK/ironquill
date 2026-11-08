@@ -154,7 +154,7 @@ export const HANDBOOK = [
   P('lodgings', 'Beds, lodgings and the retainer',
     'Every hero needs a bed. The Barracks gives 8 to 24 over five tiers, for gold alone; the lodgings open by rank: the Bunkhouse at D, Captains\' Row at C, the Long Barracks at B, the Garrison Keep at A (its top tier at S). At most 24 beds at F and E, 40 at D, 52 at C, 72 at B, 90 at A, 100 at S.',
     'Open LODGINGS on the ROOMS tab to see every bed, raise a lodging or add it to your build queue. Hire recruits from the HEROES list or a town while beds are free.',
-    'The Steward raises the lodgings by the Purse once every other room is built and the beds are nearly full, and hires to fill them, a few a week, never below the reserve. A hero at home outside the Company and the squads draws half a wage: the retainer.',
+    'The Steward raises the lodgings by the Purse once every other room is built and the beds are nearly full. He hires on his own up to the old barracks\' beds (10 and its perks), never below the reserve; the beds past them are yours to fill. Heroes at home outside the Company and the squads draw half a wage: the retainer.',
     'Every lodging at its top tier: a hundred beds at rank S.',
     'GUILD at the bottom, ROOMS on the hall card, then LODGINGS.'),
   P('household', 'The household',

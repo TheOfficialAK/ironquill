@@ -6,7 +6,7 @@
    Drawn in the HUD's style by the UI engine's rules: one page when it fits, else pages with arrows; every line in full. */
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
-import { ROOMS, BEDS, LODGINGS, guildBeds, oldBeds, tierOpen, tierRank, maxTier, ROSTER_MAX } from '../sim/hall.js';
+import { ROOMS, BEDS, LODGINGS, guildBeds, oldBeds, tierOpen, tierRank, maxTier, ROSTER_MAX, HIRE_PAST } from '../sim/hall.js';
 import { onRetainer, RETAINER } from '../sim/steward.js';
 import { pendingRecruits } from '../sim/services.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
@@ -45,6 +45,7 @@ export function lodgingsSheet(h, g, x, y, w, ht, closeBtn){
   const R = onRetainer(G).length;
   B.push(h.tb(g, R ? `${R} hero${R === 1 ? '' : 'es'} at home outside the Company and the squads draw${R === 1 ? 's' : ''} ${RETAINER === .5 ? 'half a' : 'part of a'} wage: the retainer.` : 'Nobody is on the retainer: every hero rides with the Company or a squad.', x + 10, w - 20, DIM, 4, 'retainer'));
   B.push(h.tb(g, `The squads take heroes as the old barracks held them (${oldBeds(G)} in all, in the order they joined); the rest stay at home to train, guard and build.`, x + 10, w - 20, FAINT, 4, 'squads'));
+  if (!HIRE_PAST) B.push(h.tb(g, `The Steward, and anyone who asks to join, fill only those ${oldBeds(G)} beds for now: the beds past them are yours to fill, hiring in person.`, x + 10, w - 20, FAINT, 4, 'beds'));
   B.push(h.tb(g, 'Open one to raise it or add it to your build queue.', x + 10, w - 20, FAINT, 4));
   h.pagedBlocks(g, 'lodgings', B, x, y + 24, w, y + ht - 8);      // (clear of the close button)
   h.hits.push({x, y, w, h: ht, fn: () => {}});

@@ -9,7 +9,7 @@
    dice, and none of it touches a contract, so replays stay exact. */
 import { subsDay } from './subclasses.js';
 import { isFront, isHealer, fillCls } from './classes.js';
-import { ROOMS, projectCost, canAfford, startProject, rosterCap, guildBeds, oldBeds, tierOpen, tierRank, LODGINGS, hire, guildLevel, maxTier, armouryBill } from './hall.js';
+import { ROOMS, projectCost, canAfford, startProject, rosterCap, guildBeds, oldBeds, autoBeds, HIRE_PAST, tierOpen, tierRank, LODGINGS, hire, guildLevel, maxTier, armouryBill } from './hall.js';
 import { powerAt, dayNo, mapReach, rankIndex, gradeOfLevel, roman, RANKS } from './realm.js';
 import { MATERIALS } from './items.js';
 import { guardWage } from './vault.js';
@@ -206,6 +206,7 @@ export const CARRY = {margin: 2, share: .35};
 export function carries(g, daily){ const P = period(g, 'week'); if (!P || P.days < 7) return false; const o = P.o || {};
   const run = (o.wages || 0) + (o.household || 0) + (o.upkeep || 0) + (o.repairs || 0);
   return run + 7*daily*CARRY.margin <= P.inT*CARRY.share; }
+export { HIRE_PAST };      // (sim/hall.js: does the guild fill a bed past the old barracks' on its own? Not until G2; then the gold to spare and `carries` below govern the Steward's)
 /* how many the Steward hires in a week to fill the beds, by the Purse (iq-m5-163; one a week before) */
 export const HIRE_WEEK = {Build: 3, Arm: 2, Save: 1};
 export const STEWARD_HEAL_LEAN = .8;     // (iq-m5-127 proposed, the user signed it off 4 Nov, on since iq-m5-129: a healer for the squads, while none of them can heal; squads setting out with a healer 55% to 98%)
@@ -251,7 +252,9 @@ function stewardDay0(g){
   if (!g.charter.stewardBuilds) return;
   // hiring to fill the beds (iq-m5-163): a few a week by the Purse (HIRE_WEEK), one a day at most, never below the reserve;
   // a calling the guild lacks first
-  const beds = guildBeds(g), purse = g.charter.purse || 'Arm';
+  // (until the guild growth's G2, the coordinator's call of 8 Nov: the Steward hires on his own only up to the old barracks'
+  // beds; the beds past them stay built and buildable, and the player may hire into them in person: HIRE_PAST)
+  const beds = autoBeds(g), purse = g.charter.purse || 'Arm';
   if (!Array.isArray(S.hires)) S.hires = S.hired > -99 ? [S.hired] : [];      // (an older save: its one hire of the week)
   S.hires = S.hires.filter(d => day - d < 7);
   if (Object.keys(g.heroes).length + pendingRecruits(g).length < beds && S.hired !== day && S.hires.length < (HIRE_WEEK[purse] || 1)){ const c = pickRecruit(g);

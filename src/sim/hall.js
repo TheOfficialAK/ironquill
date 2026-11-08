@@ -70,6 +70,11 @@ export const oldBeds = g => OLD_BEDS[Math.min(3, ((g && g.rooms) || {}).barracks
    extras, so nothing changes for them */
 export function pastOldBeds(g){ const H = (g && g.heroes) || {}, names = Object.keys(H), ex = names.filter(n => H[n] && H[n].extra);
   const room = Math.max(0, oldBeds(g) - (names.length - ex.length)); return new Set(ex.slice(room)); }
+/* until G2 (the coordinator's call of 8 Nov), nobody fills a bed past the old barracks' on the guild's own initiative: the
+   Steward's hires, a rescued fighter who asks to join, a rebuilt town's gift and a squire raised wait for a bed within them;
+   the beds past them stay built and buildable, and the player may hire into them in person. HIRE_PAST lifts it */
+export const HIRE_PAST = false;
+export const autoBeds = g => HIRE_PAST ? guildBeds(g) : Math.min(guildBeds(g), oldBeds(g));
 /* a hero joining now: an extra when the old beds are full */
 export const joinsExtra = g => Object.keys((g && g.heroes) || {}).length >= oldBeds(g);
 /* the rank a room's tier waits for (null when nothing does) and whether the guild has it */

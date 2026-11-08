@@ -523,7 +523,7 @@ const HOW = {
   inPerson: 'Make the town the Company\'s next stop; while it stays there, SERVICES opens over the counter.',
   draughts: 'Buy them at an apothecary or the Greywater merchant, in person or by courier; the Steward stocks up before each contract.',
   recruits: 'Hire them from the HEROES list once a Tavern stands, or at a town\'s tavern, inn or longhouse, in person or by courier. A free bed is needed; the Steward hires by the Purse too.',
-  beds: 'Raise the Barracks for gold: 4 beds, then 8, 12, 16, 20 and 24 (one more with each perk). Then the lodgings as rank opens them, from LODGINGS on the ROOMS tab. The Steward builds and fills them by the Purse.',
+  beds: 'Raise the Barracks for gold: 4 beds, then 8, 12, 16, 20 and 24 (one more with each perk). Then the lodgings as rank opens them, from LODGINGS on the ROOMS tab. The Steward hires up to 10 beds (and the perks); past them, hire in person.',
   lodgings: 'Open LODGINGS on the hall card\'s ROOMS tab: the Bunkhouse opens at rank D, Captains\' Row at C, the Long Barracks at B, the Garrison Keep at A (its top tier at S). Raise one or queue it; the Steward builds them by the Purse.',
   retainer: 'Nothing to do: the Steward pays it every day. A hero leaves it for a full wage by joining the Company or a squad (party duty); the squads take heroes as the old barracks held them, in the order they joined.',
   mounts: 'Buy one at a stables (Greywater\'s, or a town\'s in person or by courier). House Ashcombe lends a coach once it trusts the guild.',

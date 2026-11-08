@@ -17,7 +17,7 @@ import { rng, hashSeed } from './rng.js';
 import { HOUR, dayNo } from './realm.js';
 import { heroName, namesInUse } from './names.js';
 import { TRAITS } from './people.js';
-import { guildLevel, rosterCap, guildBeds, injured } from './hall.js';
+import { guildLevel, rosterCap, guildBeds, autoBeds, injured } from './hall.js';
 import { fixCompany, heroWhere } from './company.js';
 import { walkHome } from './couriers.js';
 import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen, fixTreasury } from './treasury.js';
@@ -52,7 +52,7 @@ export function squiresDay(g){
     const C = fixCompany(g), inCo = C.members.includes(n), home = !T || T.phase === 'home', wh = heroWhere(g, n), place = !wh ? 'hall' : inCo && home && /^IN /.test(wh) ? T.place : null;      // (never while on the road, in a dungeon or with the healers)
     if (!place) continue;
     const used = Object.keys(g.heroes).length + (((g.realm.couriers || {}).list || []).filter(c => c.state !== 'done' && c.recruits && c.recruits.length).length);
-    if (used >= guildBeds(g)){ if (!s.waits){ s.waits = true; treFeed(g, `${s.name} has learned all ${n} can teach, and will join the guild as soon as a bed is free in the barracks.`); } continue; }
+    if (used >= autoBeds(g)){ if (!s.waits){ s.waits = true; treFeed(g, `${s.name} has learned all ${n} can teach, and will join the guild as soon as a bed is free in the barracks.`); } continue; }
     const r = rng(hashSeed('squireraised', g.realm.seed, n, s.name)), mine = (h.traits || []).filter(t => TRAITS[t] && !/^scar_/.test(t)), trait = mine.length ? r.pick(mine) : 'loyal';
     const rec = {key: `squire:${n}:${s.since}`, name: s.name, cls: h.cls, traits: [trait], acumen: Math.round((.55 + r()*.15)*100)/100, lv: Math.max(1, guildLevel(g) - SQUIRE_TUNE.under), fee: 0};
     h.squire = null; const TT = fixTreasury(g); TT.squired = (TT.squired || 0) + 1;

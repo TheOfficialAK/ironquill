@@ -3209,7 +3209,12 @@ This is the first of its five builds. What it builds:
 - **The retainer** (`sim/steward.js RETAINER` .5, `working`, `onRetainer`, `wagesOf`): a hero at home outside the Company and
   the squads draws half a wage (a guard topped up to it from the post's pay); the Company, its stand-ins and carried, the
   squads, lent heroes and anyone on a journey of their own draw the full wage.
-- **The Steward hires to fill** (`HIRE_WEEK` Build 3, Arm 2, Save 1 a week, one a day, never below the reserve). A bed past
+- **The Steward hires to fill** (`HIRE_WEEK` Build 3, Arm 2, Save 1 a week, one a day, never below the reserve), **but on his
+  own only up to the old barracks' beds until G2** (the coordinator's call, 8 Nov: `sim/hall.js HIRE_PAST` false, `autoBeds`;
+  a rescued fighter who asks to join, a rebuilt town's gift, a squire raised and the Steward's courier wait for a bed within
+  them too, `services.js autoBedsFree`; the beds past them stay built and buildable and the player may hire into them in
+  person; the lodgings sheet says so; the numbers below the next paragraph are from before
+  this call, with `HIRE_PAST` on, and the one re-run after it follows them). With `HIRE_PAST` on, a bed past
   the old barracks' (a hero no squad can take until G2) is filled only from gold to spare (twice the reserve and the next
   room's want kept back) and only while the week's running costs, with the newcomer's retainer counted twice, stay within
   35% of the week's takings (`carries`, `CARRY`): the guild keeps the roster its income carries. The new beds come last in
@@ -3242,6 +3247,10 @@ seeds with both, 441,377 before and 450,082 after (+2%). No seed reached rank S 
 on both (held). The roster: about 16 by day 500, 30 to 36 by day 1,000, 72 at rank B, 90 at rank A. The gold that piled up
 unspent (two to three million by day 4,500) and a third of the Treasury's now go on the bigger roster's wages and the
 lodgings' upkeep.
+**After the coordinator's call (`HIRE_PAST` false), seed 4100 again** (main at iq-m5-167 → this build): rank A day 2,594 →
+2,542; at day 4,000 renown 397,483 → 405,618, heroes 10 → 10 (16 beds: the barracks stays at tier 3, the new beds never
+nearly full), wages 391,100 → 384,361, upkeep 1.57M → 1.61M, building 122,455 → 134,728, the Treasury 4.17M → 3.75M, gold
+1.90M → 2.35M (the Treasury and the coffers together 6.07M → 6.09M): gold and the Treasury are back with main's.
 `node tools/balance.mjs 6 60` on iq-m5-167 (day 60, mean of six): renown 861 → 860, Company level 12.1 → 12.1, heroes 7.5 →
 8.8, gold 3,330 → 2,882, building 13,261 → 12,538, hiring 519 → 686.
 Checks: `tools/police/guild163.mjs` (data: beds by tier and rank, the cap, closed lodgings, the guild's level, the retainer,

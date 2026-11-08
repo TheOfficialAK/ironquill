@@ -1,5 +1,5 @@
 // The guild growth's G1 (iq-m5-163; signed off 7 Nov, "ok, all as proposed"): the roster and the lodgings in the game's
-// rules. The policing's pass:
+// rules. The policing's pass (and, until G2, nobody joins past the old barracks' beds but by the player's hand):
 //   data  the beds: the barracks through five tiers (8, 12, 16, 20, 24; four before it is built) and the four lodgings by
 //         rank (the Bunkhouse at D, Captains' Row at C, the Long Barracks at B, the Garrison Keep at A, its top tier at S);
 //         the most a guild can house at each rank (24 at F and E, 40 at D, 52 at C, 72 at B, 90 at A, 100 at S) and never
@@ -94,5 +94,8 @@ export async function sim(o){
     if (worst) err(`Seed ${seed} (${purse}): the Steward hired below the reserve on day ${worst}.`);
     const wk = {}; for (const d of hires){ const w = Math.floor(d/7); wk[w] = (wk[w] || 0) + 1; }
     const most = Math.max(0, ...Object.values(wk)); if (most > ST.HIRE_WEEK[purse]) err(`Seed ${seed} (${purse}): ${most} hires by the Steward in one week (at most ${ST.HIRE_WEEK[purse]} a week).`);
-    if (over > 24) err(`Seed ${seed}: heroes without a bed for ${over} hours.`, 'src/sim/hall.js'); }
+    if (over > 24) err(`Seed ${seed}: heroes without a bed for ${over} hours.`, 'src/sim/hall.js');
+    // until G2 the Steward hires on his own only up to the old barracks' beds (nobody plays these guilds: a tavern hire past
+    // them is his)
+    if (!ST.HIRE_PAST){ const past = Object.entries(g.heroes).filter(([, h]) => h.extra).map(([n, h]) => `${n} (${(h.came || {}).by || '?'})`); if (past.length) err(`Seed ${seed}: ${past.length} joined past the old barracks' beds on the guild's own before G2: ${past.slice(0, 4).join(', ')}.`); } }
   return out; }
