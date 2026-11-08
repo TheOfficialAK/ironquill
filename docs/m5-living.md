@@ -3605,7 +3605,7 @@ These rows were measured with the cap at a fifth. A party at the expected kit wi
 
 Before the merge with iq-m5-171, "the party walks like people" read 0.40 path crossings a minute against its limit of 0.4 (main at iq-m5-168 0.31): a rate at its edge that moves with how many contracts end early. After the merge with iq-m5-171 (its walk formation changed) the engine pass ran again: language, ui and logic failed on one check only, "life in the Quarter: a played day" (up to 95% of the Quarter's people on the move at once), which passes run alone on this build and on main at iq-m5-171 alike (0 errors each): it failed only in the long pass's order on a loaded machine; continuity passed; walking, nobody left behind, bodies, the camp nights and the Company's talk all passed.
 
-## iq-m5-192: places as scenes, with portraits (8 Nov, branch `work-scenes192`, from main at iq-m5-178)
+## iq-m5-185: places as scenes, with portraits (8 Nov, branch `work-scenes192`, from main at iq-m5-178)
 Open items 3c, agreed 25 Oct (the design plan's "NPCs and interface scenes"). View only: the sim is untouched.
 
 **The scenes** (`src/view/placescene.js`, drawn; `src/view/scenelayout.js`, the pure layouts). Each sits at the top of the sheet it belongs to, a fixed height that fits every phone, never scrolling:
@@ -3623,3 +3623,112 @@ Open items 3c, agreed 25 Oct (the design plan's "NPCs and interface scenes"). Vi
 **Words.** Tips `shopScene`, `tavernScene`, `boardScene`, `portraits` (`src/view/scenetips.js`); the handbook's "Towns, services and standing" says how each counter is drawn and what a tap does.
 
 **Not done / open.** Temples, stables, the apothecary and the other counters keep their sheets (no scene yet); rivals' busts are ready (`rivalSpec`) but no sheet shows one yet; the tavern draws recruits as their world figure (the bust shows below).
+## iq-m5-180: the time-away check's "never finished" explained and mended (8 Nov, branch `work-awayfix180`, from main at iq-m5-176, merged with main at iq-m5-178)
+The time-away check (`tools/awaycheck.cjs`) had failed on main for several builds with "time away never finished" on four to
+six of its seven absences, put down each time to the machine's load. Live players are on the soft launch, so it was looked
+into: does the catch-up behind the WHILE YOU WERE AWAY cover ever fail to finish, or is it only slow?
+
+**Not a game bug.** Timed by reading `__IQ_AWAY.end` directly (a scratch copy of the check with a four-minute limit), every
+absence settles in every build measured, from iq-m5-132 (just before the cause) through 140, 150, 159, 169 and 176, on this
+machine under a load of 26 to 40 on 4 cores (frames of 100 to 800 ms):
+
+| build | 30 min | 1 hour | 1 day | 3 days | 7 days | mid-contract | mid-contract, long |
+|---|---|---|---|---|---|---|---|
+| iq-m5-132 (e062b91) | 2.0 s | 0.6 s | 0.9 s | 2.8 s | 2.3 s | 3.3 s | 0.6 s |
+| iq-m5-140 | 0.1 s | 0.8 s | 0.2 s | 2.0 s | 3.0 s | 2.3 s | 0.1 s |
+| iq-m5-150 | 0.2 s | 1.4 s | 1.4 s | 1.3 s | 3.3 s | 3.8 s | 0.6 s |
+| iq-m5-159 | 0.4 s | 0.9 s | 0.6 s | 1.9 s | 6.8 s | 1.6 s | 1.0 s |
+| iq-m5-169 | 0.5 s | 2.1 s | 2.7 s | 2.4 s | 2.9 s | 2.4 s | 0.8 s |
+| iq-m5-176 | 0.8 s | 0.9 s | 2.5 s | 3.3 s | 8.0 s | 4.3 s | 0.2 s |
+
+4 to 38 frames each (the catch-up works `AWAY_BUDGET` 45 ms a frame), no trend across the builds: the spread follows how many
+of the contract under way's ticks are played unseen (up to `AWAY_TICKS`) and how many contracts the summary model settles,
+not the build. The Node sim layer (`tools/police/away.mjs`, two guilds, twelve absences each) settles every absence to its end
+with no errors.
+
+**The cause.** iq-m5-132 (f1f2dfd) appended a line comment to the `townReady` entry of `window.__iq` in `main.js`, and the
+getters after it on the same line (`catching`, `sceneRun`, `raidRun`) went inside the comment. `__iq.catching` read
+undefined, so the check's wait broke at once, it waited 0.4 s, and every catch-up slower than that read "never finished",
+its report the one before ("settled in 0 ms"). The raid-behind check read no raid, and `savecompat`'s browser half,
+`tools/firstrun132.cjs` and `tools/startperf.cjs` waited on nothing too.
+
+**The fix** (tools and the debug handle only; nothing the player sees, the sim untouched): the three getters back on a line of
+their own; the static check "time away settled unseen" fails a `window.__iq` getter for `catching`, `sceneRun` or `raidRun`
+that is missing or inside a comment (main at iq-m5-176 fails it); `tools/awaycheck.cjs` waits by frames rather than the clock,
+since the catch-up settles a slice a frame and a loaded machine is slower in seconds but not in frames: only 300 frames in a
+row with nothing settled (`catchUp.left` unmoved), or 20 minutes, is "never finished", said with what was left; each line now
+gives the frames it took.
+
+**Checks.** `tools/awaycheck.cjs` "away checks pass" with the getters back (0.1 to 3.5 s, 7 to 27 frames, load about 35);
+`tools/police/away.mjs` data, static and sim with no errors; determinism the same; saves load and play on
+(`savecompat --quick`, 46 saves); the merged build's check passes too (0.1 to 3.1 s, 7 to 30 frames). The engine pass on the
+logic engine (`--engines=logic`, with a server up) ran 80 of its checks with no errors before a 50-minute limit cut it at
+"contracts with five and six" under a load of about 50 on 4 cores.
+
+## iq-m5-184: what waits for you, and shortcuts (the UI redesign, build 4 of 4) (8 Nov, branch `work-uiD195`, from main at iq-m5-178, merged with main at iq-m5-180)
+The user signed off the navigation proposal on 7 Nov ("ok, all as proposed", https://claude.ai/artifact/CaTkRLK8239XwFqMxSGtL7).
+This is its fourth and last build, B1 and F1. View only: saves, the simulation and the balance untouched (determinism the same;
+old saves load as they are; nothing new is kept on the guild; three words changed in sim text: the urgent notice is "on the
+notice board", Greywater's board "The notice board", as build 3 renamed its label).
+
+- **What waits for you** (`src/view/waits.js`, B1): one list, read a few times a second (`hud.waits`, about 0.2 ms), each
+  thing owned by a tab: a contract's haul to read (its result card waits while you look elsewhere; COMPANY), a quest offered
+  (COMPANY, or the map's card while the Company is in a dungeon; its QUESTS chip), a lent hero's day to watch (MAP; its
+  WATCH chip), a room to raise now with the gold in hand (HALL; its BUILD plate), a rival's request (GUILD), an urgent notice
+  (GUILD; its NOTICES tile), a hero's path to choose at level 10 (HEROES; their row). Decision cards still come to you and
+  stop time, as before.
+- **The dots**: a small orange dot (`drawDot`, the mock-ups' colour) on the tab and on the chip, plate or tile that leads
+  there; never a number, never a count of anything (`tools/police/waits.mjs` fails a dot that draws words).
+- **The leading line**: the tab's card opens with one gold line saying what, in full, with its button at the right
+  (`hud.waitLine`, `goWait`): the Company's card on the map, in its town and at its forward camp; the map's card; the hall's
+  card (it replaces the old "can be raised now" strip, with RAISE IT); the Guild screen (it replaces build 3's request or
+  urgent line, with ANSWER or NOTICES); HEROES (CHOOSE).
+- **Clearing**: a dot goes when its thing is dealt with, read from the guild as it is (the request answered or lapsed, the
+  room started or out of reach, the path chosen, the haul's card put away); an offered quest's once the quest book has been
+  opened, an urgent notice's once NOTICES has been read, a lent hero's day once watched, kept on this device only
+  (localStorage `ironquill.seen`, never in the guild or the cloud).
+- **Shortcuts** (F1):
+  - a town the Company is not in says its services are open by courier and has ORDER BY COURIER there and then (the courier
+    sheet for that town); a town's services sheet the Company has left the same;
+  - the gold in the status strip opens the ledger on every screen (`hud.openLedger`, over whatever sheet is open; its tip on a
+    long press, its HOW saying so);
+  - RANK on the map's card opens the Guild screen (since build 3);
+  - a line of the realm feed marked › opens what it names (`feedSubject`: a rival's open request, a dungeon, a rival guild, a
+    town, one of the guild's heroes, the quest book for a quest or tale, NOTICES for an urgent notice), over the feed;
+  - a building on the hall map tapped on its floor or walls opens its sheet (`main.js hallBuildingAt`, `hud.openBuilding`: a
+    room's sheet, the forge, the treasure room, the great hall BUILD, the household's lodge the household);
+  - every line on a sheet that points elsewhere has its button beside it (`hud.tbGo`, `goPara`): a room's hero labour
+    SET DUTIES, a queued room YOUR QUEUE, the empty queue THE ROOMS, the forge with no smith SET DUTIES, a squad's card SQUADS,
+    the banner's colours LIVERY; the treasure room's guard line names SET GUARDS below it; the raid note and the new seat's
+    note no longer name a tab.
+- **The dead-end check** (the language engine, `tools/police/language.mjs`): `deadEnds` (static, "language: no dead ends") fails
+  any line in the view's source that names a place on screen by its name and kind (the Guild screen, the HEROES tab, the
+  Company sheet, a tile or plate, "(HOLDINGS tab)") unless it is drawn with its button (`tbGo`, `goPara`, `waitLine`) or is a
+  tip's or the Handbook's (they explain, with the HANDBOOK line); naming the tab bar itself ("COMPANY at the bottom") is
+  fine. `deadRendered` does the same on every screen the UI audit draws: a paragraph that points needs a button marked `go`
+  beside it (`dead end:` in the audit). The old-path rule (build 3) still fails any tab or plate that no longer exists.
+- **The table of sheets**: the new ways in as openers (the ledger from every scene, a feed line's sheets, the household from
+  the hall map, HEROES from a room and the forge, the Treasury from the banner, BUILD from the queue); every sheet still within
+  three taps, every `often` sheet within two (the reach check).
+- **The rules ledger**: `nav-way` holds the dead-end check, the waits check and the audit's `dead end:`; its gap ("build 4 not
+  built") gone.
+- **Tools**: `node tools/shotsD195.cjs <dir> [port] [prefix]` brings each kind about, takes the shots (`docs/shots/uiD195/`)
+  and presses every shortcut as the player would (a real tap on the great hall and the gold), printing "shortcuts work"; the UI
+  audit's new states `waits-guild`, `waits-guild-map`, `waits-hall`, `waits-heroes`, `waits-done`, `town-away`, `svcs-courier`,
+  `ledger-strip`; the police's data layer "what waits for you" (`tools/police/waits.mjs`: each kind brought about and dealt
+  with on a new guild and one played 20 days, its dot cleared; no counts; buttons and sheets known).
+- **Found on the way** (the UI audit, ALL=1): the arrival banner ("THE COMPANY REACHES ...") sat over the map's card once its
+  leading line made it taller on the iPhone SE: it now sits below the card; the forge's list of a piece's affixes did not wrap,
+  and the longer fight affixes of iq-m5-178 ran off the SE's screen whenever one rolled (main too, by the dice): wrapped now
+  (`hud.js itemLines`), held by the audit's new state `forge-long`, which fails on the old code; the Handbook's "where to look"
+  explains (as tips do) and is left out of the audit's dead-end check. The stash's commission line crossing its panel on a
+  narrow phone, by the dice, is main's too (seen on main side by side) and left for its own fix.
+- **Checks**: the UI audit (ALL=1) on every phone shape, then the SE and the small Android again after the fixes above, and the
+  new states on the SE and the 17 Pro: "no overlaps or clipped text" with no `nav:` or `dead end:` line, but the stash's line
+  above; the reach check within its budgets; the dead-end check (static) with no errors; what waits (`tools/police/waits.mjs`)
+  with no errors; `tools/shotsD195.cjs` "shortcuts work"; GO HERE works; the cards' buttons work; fixes A hold; the first-run
+  tool with no errors; time away "away checks pass" after the merge with iq-m5-180 (before it, two of seven absences "never
+  finished" here against four of seven on main side by side); determinism the same; saves load and play on (`savecompat
+  --quick`, 46 saves); the police's static and data layers with no errors; the engine pass (ui, language) passes with warnings
+  only (a voice's stamp three times in 2,626 lines, no night in Hollowmere Deep to watch, the giant bosses not built, an
+  unplayed path in the tactics check, the cleric's share of lines).

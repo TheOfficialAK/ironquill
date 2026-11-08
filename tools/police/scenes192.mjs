@@ -1,4 +1,4 @@
-// Checks for iq-m5-192: places as scenes, with portraits (agreed 25 Oct; open items 3c).
+// Checks for iq-m5-185: places as scenes, with portraits (agreed 25 Oct; open items 3c).
 //   data    the portrait rig: every expression of a spread of looks (heroes of every calling, townsfolk of every trade,
 //           rivals) paints a bust that fills its box, with no pure black, no half-transparent pixel and a small palette;
 //           a blink changes only the eyes, speaking only the mouth, a breath only the shoulders; a bust turned the other

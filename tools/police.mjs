@@ -77,6 +77,7 @@ import * as DA from './police/data.mjs';
 import * as SI from './police/sim.mjs';
 import * as LI from './police/live.mjs';
 import * as AD from './police/advise.mjs';
+import * as WTS from './police/waits.mjs';      // what waits for you: the dots clear when dealt with, never a count (iq-m5-184)
 import * as LG from './police/language.mjs';      // the language engine: every word rule on every line the player reads (iq-m5-099)
 import * as RC from './police/rulechecks.mjs';      // standing rules no other check held (iq-m5-099)
 import * as RUL from './police/rules.mjs';      // the rules ledger and its meta-check (iq-m5-099)
@@ -120,7 +121,7 @@ import * as SVC from './police/savecompat.mjs';      // every earlier build's sa
 import * as WR92 from './police/wear92.mjs';
 import * as GG1 from './police/gearG1.mjs';
 import * as GG2 from './police/gearG2.mjs';      // the equipment spec's G2 (iq-m5-170)
-import * as SC192 from './police/scenes192.mjs';      // places as scenes, with portraits (iq-m5-192)
+import * as SC192 from './police/scenes192.mjs';      // places as scenes, with portraits (iq-m5-185)
 import * as SA137 from './police/skillanim137.mjs';
 import * as HB137 from './police/heroB137.mjs';      // the founders' family names, the Paladin, the light held, the sturdier people, the trophies (iq-m5-137)      // every skill its own animation (iq-m5-137, the user's point 13)
 import * as SFX98 from './police/skillfx98.mjs';      // every skill and foe move its own, its side told apart, never a white-out (iq-m5-098)      // worn gear fit to fight: light wear never holds a contract (iq-m5-092)
@@ -155,6 +156,7 @@ const CHECKS = [
   ['data', 'numbers the user signed off', () => RC.signed()], ['static', 'time waits for decisions', () => RC.clock()], ['static', 'the realm map\'s crowd budget', () => RC.crowd()], ['static', 'a native app\'s feel', () => RC.feel()], ['static', 'no model identifiers', () => RC.modelIds()], ['live', 'buildings stay shut', () => RC.shut({secs: quick ? 6 : 12})],
   ['static', 'the table of sheets and their reach', () => RCH.stat()],
   ['data', 'scenes and portraits: the rig, the layouts, the tips', () => SC192.data()], ['static', 'scenes and portraits: drawn where they belong', () => SC192.statics()],
+  ['static', 'the table of sheets and their reach', () => RCH.stat()], ['static', 'language: no dead ends', () => LG.deadEnds()], ['data', 'what waits for you', () => WTS.data()],
   ['static', 'text rules', () => ST.textRules()], ['static', 'art references', () => ST.artRefs()], ['static', 'offline shell and version', () => ST.shell()], ['static', 'every file parses', () => ST.syntax()], ['static', 'handoff code map', () => ST.docs()],
   ['data', 'events and scenes', () => DA.events()], ['data', 'tooltips', () => TI.data()], ['data', 'how and the handbook', () => HB.data()], ['static', 'tooltip keys', () => TI.keys()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'household and pack', () => HS.data()], ['data', 'gear and care', () => GC.data()], ['data', 'worn gear fit to fight', () => WR92.data()], ['data', 'skill and foe effects', () => SFX98.data()], ['data', 'every skill its own animation', () => SA137.data()], ['data', 'heroes and fights (iq-m5-137)', () => HB137.data()], ['data', 'the rig and scale', () => RIG.data()], ['data', 'the callings', () => CL.data()], ['data', 'places, curios, signatures', () => PC.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()], ['data', 'heroes, people and gear (iq-m5-082)', () => H82.data()],
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],

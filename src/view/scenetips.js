@@ -1,4 +1,4 @@
-/* The words for places as scenes and portraits (iq-m5-192): the tips the scenes and busts open (view/tips.js addTips).
+/* The words for places as scenes and portraits (iq-m5-185): the tips the scenes and busts open (view/tips.js addTips).
    Pure data, so the policing reads it in Node. */
 export const SCENE_TIPS = {
   shopScene: {title: 'The shop', what: 'The shop as it stands: its keeper behind the counter, the wares on the shelves and the rack, the best of them on stands on the counter.',

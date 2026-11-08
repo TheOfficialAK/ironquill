@@ -1,4 +1,4 @@
-// A contact sheet of the portrait rig (iq-m5-192): busts across looks and garbs, every expression, a blink, a breath,
+// A contact sheet of the portrait rig (iq-m5-185): busts across looks and garbs, every expression, a blink, a breath,
 // speaking, and both facings, at 1x and enlarged. node tools/bustsheet192.mjs <out.png> [scale]
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';

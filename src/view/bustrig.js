@@ -1,4 +1,4 @@
-/* The portrait rig (iq-m5-192, places as scenes, with portraits; agreed 25 Oct): a person's bust drawn large, head and
+/* The portrait rig (iq-m5-185, places as scenes, with portraits; agreed 25 Oct): a person's bust drawn large, head and
    shoulders, from their real look (view/herolook.js lookOf: skin, face, hair and its colour, beard; view/folklook.js for
    the townsfolk's trade), built in parts the way a person is built: the hair behind, the shoulders and the clothes of
    their calling or trade, the neck, the head lit as a solid, the face, the beard, the hair, the headgear. Expressions

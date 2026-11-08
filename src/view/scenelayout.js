@@ -1,4 +1,4 @@
-/* The scenes' layouts (iq-m5-192, places as scenes): where the wares, the seats and the notices go, as pure functions of
+/* The scenes' layouts (iq-m5-185, places as scenes): where the wares, the seats and the notices go, as pure functions of
    the scene's width, so the policing checks them in Node (view/placescene.js draws them). */
 const hs = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 export const SCENE_H = {shop: 132, tavern: 120, board: 124};

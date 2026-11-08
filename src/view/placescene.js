@@ -1,4 +1,4 @@
-/* Places as scenes (iq-m5-192; agreed 25 Oct, "NPCs and interface scenes"): a shop, the tavern's recruits and a notice
+/* Places as scenes (iq-m5-185; agreed 25 Oct, "NPCs and interface scenes"): a shop, the tavern's recruits and a notice
    board drawn as small rooms at the top of their sheets, in the game's pixel style, instead of plain lists.
    - The shop: the keeper behind the counter (their bust, view/portrait.js; tap them to talk while the Company is in the
      town), wares on the shelves and the weapon rack, the pick of the shop on stands on the counter (sim/display.js

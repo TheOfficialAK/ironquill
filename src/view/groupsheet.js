@@ -7,7 +7,7 @@
      fastest clear; where its party is now; its deeds; what has passed between it and the guild, and where that leaves
      its standing; the same ambush button.
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
-import { bust, rivalSpec } from './portrait.js';      // a rival leader's bust (iq-m5-192)
+import { bust, rivalSpec } from './portrait.js';      // a rival leader's bust (iq-m5-185)
 import { loanLine } from '../sim/loans.js';
 import { beyondList } from '../sim/beyond.js';
 import { CLASS_INFO } from '../sim/classes.js';
@@ -79,7 +79,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       if (q.trip && q.trip.sq) B.push(h.tb(g, `Their own work: ${q.trip.sq.title}. It pays the guild a share and moves none of the Company's quests.`, x + 10, w - 20, DIM, 3, 'squadQuests'));      // (iq-m5-071)
       { const QQ = q.quests || {done: 0, gold: 0}; B.push(h.tb(g, `${q.record.won} contracts cleared, ${q.record.lost} fell back, ${plural(QQ.done, 'quest')} of their own done; ${(q.record.gold + QQ.gold).toLocaleString('en')} gold to the guild.`, x + 10, w - 20, FAINT, 3)); }
       B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'FOLLOW THEM ON THE MAP', null); h.hits[h.hits.length - 1].fn = () => { h.modal = null; h.followSquadOn(q.id); }; h.withTip('followSquad'); }});
-      B.push(h.tb(g, 'Heroes outside the Company serve in squads on their own contracts and their own quests, a little under their level; they bring the guild a share of gold and renown. Call them home from the Company sheet\'s SQUADS tab.', x + 10, w - 20, FAINT, 2, 'squads')); } }
+      B.push(h.tbGo(g, 'Heroes outside the Company serve in squads on their own contracts and their own quests, a little under their level; they bring the guild a share of gold and renown. You can call them home.', x + 10, w - 20, FAINT, 2, 'SQUADS', () => h.open({k: 'company', tab: 'squads', prev: h.modal}), 'company', 'squads')); } }
   else if (U.k === 'courier'){ const c = ((R.couriers || []).find ? R.couriers : []).find(z => z.id === U.id); title = 'THE GUILD\'S RIDER';
     B.push(h.tb(g, c ? courierLine(G, c) : 'Home again.', x + 10, w - 20, CREAM, 3, 'couriers')); }
   else if (U.k === 'loan'){ const q = ((R.loans || []).find ? R.loans : []).find(z => z.id === U.id), hh = q && G.heroes[q.name]; title = 'A HERO LENT OUT';      // (sim/loans.js, iq-m5-144)
@@ -111,7 +111,7 @@ export function rivalSheet(h, g, x, y, w, ht, closeBtn){
   panel(g, x, y, w, ht, 'A GUILD'); closeBtn();
   if (!q){ B.push(h.tb(g, 'That guild is no more.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'rival', B, x, y + 12, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
   nameBlock(h, g, x, w, q, B);
-  // their leader's bust (iq-m5-192): their look, the guild's colour on the tabard, a face by how the guilds stand
+  // their leader's bust (iq-m5-185): their look, the guild's colour on the tabard, a face by how the guilds stand
   { const lead = wrap(`${q.alive ? '' : 'Disbanded. '}Led by ${q.leader}, from ${q.home === 'town' ? 'Greywater' : (nearestPlace(NODES[q.home]) || {name: 'the north'}).name}. ${STYLE_WORD[q.style] || ''}`, w - 64), st = q.stand || 0;
     B.push({h: Math.max(40, lead.length*10 + 4), draw: by => { bust(g, rivalSpec(q.leader, q.banner && q.banner.cols ? q.banner.cols[0] : null), q.leader, x + 10, by, 1, {expr: st <= -40 ? 'angry' : st <= -15 ? 'wary' : st >= 30 ? 'smile' : 'neutral'}); h.tipHit(x + 8, by - 2, 36, 40, 'portraits');
       lead.forEach((l, i) => T(g, l, x + 52, by + i*10, CREAM)); }}); }

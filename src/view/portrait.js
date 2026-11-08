@@ -1,4 +1,4 @@
-/* Portraits (iq-m5-111, the quest rework; iq-m5-192, places as scenes, with portraits): a person's bust, head and
+/* Portraits (iq-m5-111, the quest rework; iq-m5-185, places as scenes, with portraits): a person's bust, head and
    shoulders, drawn by the portrait rig (view/bustrig.js) from their real look: a hero's from view/herolook.js lookOf and
    their calling and helm, one of the townsfolk's from their name and their trade's look (view/folklook.js), a rival's
    with their guild's colour on the tabard. They blink, breathe and, while speaking, move their lips; their face takes an

@@ -1,4 +1,4 @@
-// Shots for places as scenes, with portraits (iq-m5-192): a shop (Highmoor's armoury, the keeper behind the counter),
+// Shots for places as scenes, with portraits (iq-m5-185): a shop (Highmoor's armoury, the keeper behind the counter),
 // Greywater's merchant, the tavern's recruits, a town's notice board, the Guild screen's NOTICES, a keeper's talk card
 // (portraits either side), a quest's giver, the hero page's bust.
 // Usage: python3 -m http.server <port>, then node tools/shots192.cjs <dir> [port] [prefix] [names]   (PHONE= iPhone SE)

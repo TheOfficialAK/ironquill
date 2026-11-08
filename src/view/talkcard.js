@@ -5,7 +5,7 @@
    Company's first free hero. GOODBYE closes it. Time stands still while it is up (hud.deciding). Reads sim/keepers.js
    and calls its askKeeper; decides nothing itself. Opened by hud.openTalk(pid): a keeper's name on a building's sheet,
    or the mark over their head in town.
-   iq-m5-192 (places as scenes, with portraits): a conversation, the keeper's bust on the left and the Company's speaker
+   iq-m5-185 (places as scenes, with portraits): a conversation, the keeper's bust on the left and the Company's speaker
    (its first hero in the party) on the right facing them; the keeper's face by what they remember of the guild and the
    town's standing, the hero's by mood; whoever has just spoken moves their lips. */
 import { nine } from '../gfx/draw.js';
