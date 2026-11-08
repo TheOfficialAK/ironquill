@@ -22,6 +22,11 @@ const { realOpts, gradeSites } = await import(U('tools/realopts.mjs'));
 // --off=focus,taunt...: parts of the plan switched off (sim/tactics.js TAC.use), to see what each does
 if (val('off', null)){ const T = await import(U('src/sim/tactics.js')); for (const k of val('off').split(',')) T.TAC.use[k] = false; }
 const { isTank, isFront, isRanged, isHealer } = await import(U('src/sim/classes.js'));
+const { los } = await import(U('src/sim/path.js'));
+// the ground's measures (iq-m5-171, build 2): a friend in a ranged hero's firing lane, the back line in cover from foe
+// archers (a wall or the tank between), the healer's distance from the tank, foe archers and casters behind one of their
+// own blades, and the passages held, pulls and regroups
+const across = (a, b, c) => { const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy); if (l < 1.2) return false; const u = ((c.x - a.x)*dx + (c.y - a.y)*dy)/(l*l); if (u <= .1 || u >= .95) return false; return Math.hypot(c.x - (a.x + dx*u), c.y - (a.y + dy*u)) < .6; };
 const name = argv.find(a => !a.startsWith('--')) || 'founders', L = LINEUPS[name];
 const PARTY = (L ? L[0] : name).split(','), grades = process.env.GRADES ? process.env.GRADES.split(',').map(Number) : L ? L[1] : [2, 4, 6], n = process.env.N ? +process.env.N : L ? L[2] : 2;
 const NAMES = ['Brann', 'Wren', 'Odrin', 'Brynja', 'Ivo', 'Tam'];
@@ -32,7 +37,7 @@ for (const gr of grades){ const pool = gradeSites(gr);
   for (let s = 1; s <= n; s++){ const site = pool[s % pool.length], seed = s*7919 + gr*13;
     const o = realOpts(site, seed, s); o.seed = seed; o.party = PARTY.map((c, i) => ({name: NAMES[i], cls: c, lv: site.level}));
     const c0 = process.cpuUsage(), run = newRun(o);
-    const hpH = new Map(), hpF = new Map(), tgtOf = new Map(); let lastFight = false, fightStart = 0, lastFocus = null, lastCall = null; const bossSeen = new Set(), pend = [];
+    const hpH = new Map(), hpF = new Map(), tgtOf = new Map(); let lastFight = false, fightStart = 0, lastFocus = null, lastCall = null; const bossSeen = new Set(), pend = [], seenG = new Set();
     while (!run.result && run.t < 12000){ step(run);
       // a foe left under 35%: was it left on a sliver (still standing a second on), or handed to the blow that felled it?
       for (let i = pend.length - 1; i >= 0; i--) if (run.t - pend[i].t >= 1){ if (pend[i].f.alive) add('switch.leftLowAlive'); pend.splice(i, 1); }
@@ -60,6 +65,15 @@ for (const gr of grades){ const pool = gradeSites(gr);
       for (const f of F) if (f.kit && !bossSeen.has(f.id)){ bossSeen.add(f.id); for (const h of H) for (const q of h.skills || []) if (q.kind !== 'passive'){ add('bossStart.skills'); if (q.cdT > 0) add('bossStart.spent'); } }
       // the plan (this build on): its focus never a dead foe, held between rethinks
       const P = run.tac && run.tac.plan;
+      if (P && P.held && !seenG.has(P.held)){ seenG.add(P.held); add('ground.held'); if (P.held.kind === 'pull') add('ground.pull'); }
+      if (P && P.regroup && !seenG.has(P.regroup)){ seenG.add(P.regroup); add('ground.regroup'); }
+      { const Hs = H.filter(h => !h.downed && !h.dead), T0 = Hs.find(h => isTank(h)), arch = F.filter(f => !melee(f));
+        for (const h of Hs){ if (isRanged(h) && h.target && h.target.alive && h.target.team === 1){ add('lane.ticks'); if (Hs.some(o => o !== h && Math.hypot(o.x - o.px, o.y - o.py) < .01 && Math.hypot(o.x - h.target.x, o.y - h.target.y) > 1.3 && across(h, h.target, o))) add('lane.blocked'); }
+          if ((isRanged(h) || h.cls === 'cleric') && arch.length) for (const f of arch) if (Math.hypot(f.x - h.x, f.y - h.y) < 10){ add('cover.ticks'); if (!los(run.d, f.x, f.y, h.x, h.y) || (T0 && T0 !== h && across(f, h, T0))) add('cover.yes'); }
+          if (h.cls === 'cleric' && T0){ add('pocket.ticks'); add('pocket.d', Math.hypot(T0.x - h.x, T0.y - h.y)); } }
+        const blades = Hs.filter(h => !isRanged(h) && h.cls !== 'cleric');
+        for (const f of arch){ const b = blades.slice().sort((a, c) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(c.x - f.x, c.y - f.y))[0]; if (!b || Math.hypot(b.x - f.x, b.y - f.y) > 5.5) continue; add('fscreen.ticks');
+          if (F.some(q => q !== f && melee(q) && across(b, f, q))) add('fscreen.yes'); } }
       if (P){ add('plan.ticks'); const fo = run.foes.find(q => q.id === P.focus); if (!fo || !fo.alive) add('plan.deadFocus'); if (lastFocus != null && P.focus !== lastFocus){ add('plan.switch'); const pf = run.foes.find(q => q.id === lastFocus); if (pf && pf.alive) add('plan.switchLive'); } lastFocus = P.focus; }
       const tgts = new Set(); let attackers = 0, onFocus = 0;
       for (const h of H){ if (h.downed || h.dead) continue;
@@ -118,6 +132,12 @@ function sum(files){
       ['the plan\'s focus a fallen foe', g('plan.ticks') ? pc(g('plan.deadFocus'), g('plan.ticks')).toFixed(2) + '%' : 'no plan'],
       ['a hero\'s target already fallen', pc(g('tgt.dead'), g('fightTicks')).toFixed(2) + '% of ticks'],
       ['the leader\'s calls per fight', (g('calls')/g('fights')).toFixed(2)],
+      ['passages held per 10 fights (of them pulls)', A['ground.held'] == null && !g('plan.ticks') ? 'no plan' : `${(10*g('ground.held')/g('fights')).toFixed(2)} (${(10*g('ground.pull')/g('fights')).toFixed(2)})`],
+      ['regroups per 10 fights', (10*g('ground.regroup')/g('fights')).toFixed(2)],
+      ['a friend standing in a ranged hero\'s firing lane (not at the foe)', pc(g('lane.blocked'), g('lane.ticks')).toFixed(1) + '%'],
+      ['the back line in cover from foe archers', pc(g('cover.yes'), g('cover.ticks')).toFixed(1) + '%'],
+      ['the cleric\'s distance from the tank (paces)', g('pocket.ticks') ? (g('pocket.d')/g('pocket.ticks')).toFixed(2) : 'no cleric'],
+      ['foe archers and casters behind one of their blades', pc(g('fscreen.yes'), g('fscreen.ticks')).toFixed(1) + '%'],
       ['computer time per minute of contract (ms)', (g('cpu.ms')/(g('sim.s')/60)).toFixed(0)]]}; };
   const keys = Object.keys(groups), cols = keys.map(k => M(groups[k]));
   console.log('| measure | ' + keys.map(k => path.basename(k)).join(' | ') + ' |'); console.log('|---|' + keys.map(() => '---').join('|') + '|');

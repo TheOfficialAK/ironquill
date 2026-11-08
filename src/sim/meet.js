@@ -22,7 +22,7 @@ import { rng, hashSeed } from './rng.js';
 import { isHealer } from './classes.js';
 import { the, The } from './words.js';
 import { rivalAt, rivalSays } from './rivals.js';
-import { allyTarget, laneStep } from './tactics.js';      // a party teamed up with the Company takes its kill order and keeps out of its lanes (iq-m5-167)
+import { allyTarget, laneStep, allySpot } from './tactics.js';      // a party teamed up with the Company takes its kill order and keeps out of its lanes (iq-m5-167)
 import { WORK, est, offFloor, onFloor, onWork, othersFoe, turnBack, follow, idleWatch, spawnParty } from './others.js';
 import { LADDER_HOOKS } from './ladder.js';      // the ladder's ambush, played here (iq-m5-116/122)
 
@@ -173,7 +173,10 @@ function teamStep(run, M, A, heroes, fighting, D, S, dt){
   S.forEach((s, i) => { s.doing = fighting ? 'fight' : 'walk';
     if (fighting && foes.length){ const f = allyTarget(run, s, foes), ranged = s.cls === 'ranger' || s.cls === 'mage' || s.cls === 'warlock', reach = ranged ? 3.6 : 1.3;      // the Company's kill order, shared (iq-m5-167, sim/tactics.js)
       const lane = ranged || Math.hypot(f.x - s.x, f.y - s.y) > reach + .5 ? laneStep(run, s) : null;      // out of the Company's firing lanes (a blade on its way in too; one at the foe is past the line)
-      if (lane && A.free(lane[0], lane[1])) A.moveE(s, lane[0], lane[1], A.speed, .2);
+      const held = Math.hypot(f.x - s.x, f.y - s.y) > reach + .6 ? allySpot(run, s, i) : null;      // a passage held or a regroup: they share it, behind the Company's people (iq-m5-171)
+      if (held && Math.hypot(held[0] - s.x, held[1] - s.y) > .5 && A.free(held[0], held[1])) A.moveE(s, held[0], held[1], A.speed, .3);
+      else if (held) s.facing = f.x > s.x ? 1 : -1;
+      else if (lane && A.free(lane[0], lane[1])) A.moveE(s, lane[0], lane[1], A.speed, .2);
       else if (Math.hypot(f.x - s.x, f.y - s.y) > reach) A.moveE(s, f.x, f.y, A.speed, reach*.85); else { s.cd -= dt; s.facing = f.x > s.x ? 1 : -1; if (s.cd <= 0){ s.cd = MEET.helpEvery; if (ranged) s.anim.cast = .3; else s.anim.atk = .3;
         const pct = f.boss || f.kit ? MEET.helpBoss : f.lt || f.elite || f.rank === 'champion' ? MEET.helpBig : MEET.helpHit; A.hurt(f, Math.max(1, Math.round(f.maxHp*pct*M.str))); M.hits++; } } }
     else { const T = A.trail(3.9 + i*.9); if (Math.hypot(T.x - s.x, T.y - s.y) > .8) A.moveE(s, T.x, T.y, A.speed*1.05, .6); else s.doing = 'talk'; } });
