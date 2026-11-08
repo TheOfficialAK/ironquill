@@ -3604,3 +3604,56 @@ These rows were measured with the cap at a fifth. A party at the expected kit wi
 **The engine pass** (`--since origin/main --engines=logic,continuity,ui,language`, quick), first run before the merge with iq-m5-168: three errors, each looked into. Bodies take up space (the Long Hunt's dog): fixed, the check now 0 errors. Camping inside a long dungeon (Hollowmere Deep with six, seed 8879, the watch 2.1 cells from the doorway): main at iq-m5-167 fails the same check on the same camp (2.7 and 2.2 cells), not this build's. Everyone in a Company of five or six speaks (the cleric newcomer had no conversation of her own in the check's one 900-second contract): main passes on its contract; over six seeds the newcomer had 4, 1, 5, 6, 2, 4 conversations on main and 0, 5, 2, 2, 5, 1 here: the same mechanism, a sample of one contract that this build's different fights happened to leave empty.
 
 Before the merge with iq-m5-171, "the party walks like people" read 0.40 path crossings a minute against its limit of 0.4 (main at iq-m5-168 0.31): a rate at its edge that moves with how many contracts end early. After the merge with iq-m5-171 (its walk formation changed) the engine pass ran again: language, ui and logic failed on one check only, "life in the Quarter: a played day" (up to 95% of the Quarter's people on the move at once), which passes run alone on this build and on main at iq-m5-171 alike (0 errors each): it failed only in the long pass's order on a loaded machine; continuity passed; walking, nobody left behind, bodies, the camp nights and the Company's talk all passed.
+
+## iq-m5-195: what waits for you, and shortcuts (the UI redesign, build 4 of 4) (8 Nov, branch `work-uiD195`, from main at iq-m5-178)
+The user signed off the navigation proposal on 7 Nov ("ok, all as proposed", https://claude.ai/artifact/CaTkRLK8239XwFqMxSGtL7).
+This is its fourth and last build, B1 and F1. View only: saves, the simulation and the balance untouched (determinism the same;
+old saves load as they are; nothing new is kept on the guild; three words changed in sim text: the urgent notice is "on the
+notice board", Greywater's board "The notice board", as build 3 renamed its label).
+
+- **What waits for you** (`src/view/waits.js`, B1): one list, read a few times a second (`hud.waits`, about 0.2 ms), each
+  thing owned by a tab: a contract's haul to read (its result card waits while you look elsewhere; COMPANY), a quest offered
+  (COMPANY, or the map's card while the Company is in a dungeon; its QUESTS chip), a lent hero's day to watch (MAP; its
+  WATCH chip), a room to raise now with the gold in hand (HALL; its BUILD plate), a rival's request (GUILD), an urgent notice
+  (GUILD; its NOTICES tile), a hero's path to choose at level 10 (HEROES; their row). Decision cards still come to you and
+  stop time, as before.
+- **The dots**: a small orange dot (`drawDot`, the mock-ups' colour) on the tab and on the chip, plate or tile that leads
+  there; never a number, never a count of anything (`tools/police/waits.mjs` fails a dot that draws words).
+- **The leading line**: the tab's card opens with one gold line saying what, in full, with its button at the right
+  (`hud.waitLine`, `goWait`): the Company's card on the map, in its town and at its forward camp; the map's card; the hall's
+  card (it replaces the old "can be raised now" strip, with RAISE IT); the Guild screen (it replaces build 3's request or
+  urgent line, with ANSWER or NOTICES); HEROES (CHOOSE).
+- **Clearing**: a dot goes when its thing is dealt with, read from the guild as it is (the request answered or lapsed, the
+  room started or out of reach, the path chosen, the haul's card put away); an offered quest's once the quest book has been
+  opened, an urgent notice's once NOTICES has been read, a lent hero's day once watched, kept on this device only
+  (localStorage `ironquill.seen`, never in the guild or the cloud).
+- **Shortcuts** (F1):
+  - a town the Company is not in says its services are open by courier and has ORDER BY COURIER there and then (the courier
+    sheet for that town); a town's services sheet the Company has left the same;
+  - the gold in the status strip opens the ledger on every screen (`hud.openLedger`, over whatever sheet is open; its tip on a
+    long press, its HOW saying so);
+  - RANK on the map's card opens the Guild screen (since build 3);
+  - a line of the realm feed marked › opens what it names (`feedSubject`: a rival's open request, a dungeon, a rival guild, a
+    town, one of the guild's heroes, the quest book for a quest or tale, NOTICES for an urgent notice), over the feed;
+  - a building on the hall map tapped on its floor or walls opens its sheet (`main.js hallBuildingAt`, `hud.openBuilding`: a
+    room's sheet, the forge, the treasure room, the great hall BUILD, the household's lodge the household);
+  - every line on a sheet that points elsewhere has its button beside it (`hud.tbGo`, `goPara`): a room's hero labour
+    SET DUTIES, a queued room YOUR QUEUE, the empty queue THE ROOMS, the forge with no smith SET DUTIES, a squad's card SQUADS,
+    the banner's colours LIVERY; the treasure room's guard line names SET GUARDS below it; the raid note and the new seat's
+    note no longer name a tab.
+- **The dead-end check** (the language engine, `tools/police/language.mjs`): `deadEnds` (static, "language: no dead ends") fails
+  any line in the view's source that names a place on screen by its name and kind (the Guild screen, the HEROES tab, the
+  Company sheet, a tile or plate, "(HOLDINGS tab)") unless it is drawn with its button (`tbGo`, `goPara`, `waitLine`) or is a
+  tip's or the Handbook's (they explain, with the HANDBOOK line); naming the tab bar itself ("COMPANY at the bottom") is
+  fine. `deadRendered` does the same on every screen the UI audit draws: a paragraph that points needs a button marked `go`
+  beside it (`dead end:` in the audit). The old-path rule (build 3) still fails any tab or plate that no longer exists.
+- **The table of sheets**: the new ways in as openers (the ledger from every scene, a feed line's sheets, the household from
+  the hall map, HEROES from a room and the forge, the Treasury from the banner, BUILD from the queue); every sheet still within
+  three taps, every `often` sheet within two (the reach check).
+- **The rules ledger**: `nav-way` holds the dead-end check, the waits check and the audit's `dead end:`; its gap ("build 4 not
+  built") gone.
+- **Tools**: `node tools/shotsD195.cjs <dir> [port] [prefix]` brings each kind about, takes the shots (`docs/shots/uiD195/`)
+  and presses every shortcut as the player would (a real tap on the great hall and the gold), printing "shortcuts work"; the UI
+  audit's new states `waits-guild`, `waits-guild-map`, `waits-hall`, `waits-heroes`, `waits-done`, `town-away`, `svcs-courier`,
+  `ledger-strip`; the police's data layer "what waits for you" (`tools/police/waits.mjs`: each kind brought about and dealt
+  with on a new guild and one played 20 days, its dot cleared; no counts; buttons and sheets known).
