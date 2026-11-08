@@ -996,7 +996,7 @@ export class Hud {
       if (it0){ const ww = w - 20, wr = t => wrap(t, ww).length*10, nWho = Object.values(G.heroes).filter(hh => canUse(hh.cls, it0)).length;
         let per0 = Math.min(nWho, 4); const bwOf = n => Math.floor((ww - (n - 1)*4) / n); while (per0 > 1 && Object.entries(G.heroes).filter(([, hh]) => canUse(hh.cls, it0)).some(([nm]) => textWidth(nm.toUpperCase()) > bwOf(per0) - 6)) per0--;
         const card = 4 + 22 + (it0.affixes || []).length*10 + (it0.unique ? wr(UNIQUE[it0.unique][2]) : 0) + (it0.made ? wr(it0.made.line) : 0) + 24 + 4;
-        const lower = card + 24 + (nWho ? 24*Math.ceil(nWho / Math.max(1, per0)) : 0) + 24 + 22;
+        const lower = card + 24 + (nWho ? 24*Math.min(3, Math.ceil(nWho / Math.max(1, per0))) : 0) + 24 + 22;      // (a long roster pages its heroes, below: three rows reckoned at most)
         for (rows = 5; rows > 1; rows--){ const pg = Math.ceil(items.length / (cols6*rows)) > 1 ? 24 : 0; if (gy + rows*30 + 2 + pg + lower <= y + h - 4) break; } } }
     const cols = cols6, per = cols*rows, pages = Math.max(1, Math.ceil(items.length / per)), page = Math.min(m.page || 0, pages - 1);
     for (let i = 0; i < per; i++){
@@ -1022,10 +1022,17 @@ export class Hud {
         this.hits[this.hits.length - 1].fn = act(() => { if (kf){ keepPiece(G, it.uid, null); this.keepMode = null; this.note = {text: `${The(it.name)} is no longer kept for anyone.`, t: 0}; } else this.keepMode = this.keepMode === it.uid ? null : it.uid; }); this.withTip('keepFor');
         ly += 24; }
       // who can wear it, with what it would change; tap a name to put it on them for the next contract (only heroes at the hall, where the stash is)
-      const keeping = this.keepMode === it.uid, who = Object.entries(G.heroes).filter(([, hh]) => canUse(hh.cls, it));
+      const keeping = this.keepMode === it.uid; let who = Object.entries(G.heroes).filter(([, hh]) => canUse(hh.cls, it));
       if (who.length){ let per = Math.min(who.length, 4); const bwOf = n => Math.floor((w - 20 - (n - 1)*4) / n);
         while (per > 1 && who.some(([name]) => textWidth(name.toUpperCase()) > bwOf(per) - 6)) per--;      // fewer to a row rather than shortened names
         const bw = bwOf(per);   // four to a row, so names stay readable on a big roster
+        // a long roster pages: as many rows as the room above the buttons holds, the last a MORE HEROES plate (iq-m5-172:
+        // the HEROES tabs above the stash took a row's room on the small phones)
+        const fitRows = Math.max(2, Math.floor((y + h - 4 - 24 - 22 - ly) / 24)), allRows = Math.ceil(who.length / per), pages = allRows > fitRows ? Math.ceil(who.length / ((fitRows - 1)*per)) : 1;
+        const wp = pages > 1 ? ((this.whoPg && this.whoPg.uid === it.uid ? this.whoPg.p : 0) % pages) : 0, all = who; let shownRows = allRows;
+        if (pages > 1){ const n = (fitRows - 1)*per; who = all.slice(wp*n, wp*n + n); shownRows = fitRows;
+          const my = ly + (fitRows - 1)*24; nine(g, 'plate', x + 10, my, w - 20, 20, 4); T(g, `MORE HEROES  ·  ${wp + 1} OF ${pages}`, x + w/2, my + 7, GOLD, 'center');
+          this.hits.push({x: x + 10, y: my, w: w - 20, h: 20, fn: () => { this.whoPg = {uid: it.uid, p: wp + 1}; }}); }
         who.forEach(([name, hh], i) => { const sl = it.slot === 'ring' ? (score(hh.gear.ring, hh.cls) <= score(hh.gear.ring2, hh.cls) ? 'ring' : 'ring2') : it.slot;
           const up = score(it, hh.cls) - score(hh.gear[sl], hh.cls), bx = x + 10 + (i % per)*(bw + 4), ly2 = ly + Math.floor(i / per)*24;
           const home = gearSpot(G, name) === 'hall', ok = keeping || home;
@@ -1033,7 +1040,7 @@ export class Hud {
           this.hits.push({x: bx, y: ly2, w: bw, h: 20, fn: act(() => { if (keeping){ keepPiece(G, it.uid, name); this.keepMode = null; this.note = {text: `${The(it.name)} is kept for ${name}: the Steward will not sell it or give it to anyone else.`, t: 0}; return; }
             if (!home){ this.note = {text: `${name} is ${SPOT_WORD[gearSpot(G, name)]}: the stash is at the hall.`, t: 0}; return; }
             equipFrom(G, it.uid, name); this.sel = null; this.note = {text: `${name} will wear it from the next contract.`, t: 0}; }), tip: keeping ? 'keepFor' : null}); });
-        ly += 24*Math.ceil(who.length / per); }
+        ly += 24*shownRows; }
       const bw = Math.floor((w - 28) / 3), y2 = ly;
       const sp = sellPrice(it), sy = Object.entries(salvageYield(it)).map(([k, n]) => `${n} ${MATERIALS[k].split(' ')[1].toLowerCase()}`).join(', ');
       if (!it.locked){

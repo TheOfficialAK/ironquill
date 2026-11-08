@@ -287,8 +287,8 @@ const STATES = [
   // road, at the hall and in its town; a town browsed from the map; HEROES and its STASH, TAVERN and RELICS; MAP; HALL
   // with its card, BUILD and the Trophy hall; GUILD
   ['tab-company-dungeon', `q.cloud.overlay = null; q.hud.tabTo('company'); await new Promise(r => setTimeout(r, 600));`],
-  ['tab-heroes', `q.hud.tabTo('heroes');`],
-  ['tab-heroes-stash', `q.hud.open({k: 'stash', page: 0}); q.hud.sel = null;`],
+  ['tab-heroes', `q.hud.note = null; q.hud.tabTo('heroes');`],
+  ['tab-heroes-stash', `q.hud.note = null; q.hud.open({k: 'stash', page: 0}); q.hud.sel = null;`],
   ['tab-heroes-tavern', `q.hud.open({k: 'recruits'});`],
   ['tab-heroes-relics', `q.hud.open({k: 'relics'});`],
   ['tab-map', `q.hud.tabTo('map'); q.realm.cam = [600, 500]; q.realm.follow = false; await new Promise(r => setTimeout(r, 900));`],
