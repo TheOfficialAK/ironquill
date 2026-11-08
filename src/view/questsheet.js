@@ -14,10 +14,11 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { questLog, questEntry, acceptQuest, declineQuest, dropQuest, giveUpCost, pursueQuest, whenSuits, haggle, chooseFork, GROUPS } from '../sim/questlog.js';
 import { personById } from '../sim/life.js';
 import { portrait } from './portrait.js';
+import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', SILVER = '#c8d0e0';
 const GROUP_COL = {pursuing: GOLD, inhand: GREEN, waiting: AMBER, offered: SILVER, past: FAINT};
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h);
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
 /* a small chip at the right: the reason a quest waits, or the day to answer by */
 function chipR(g, x, y, label, col){ const w = textWidth(label) + 8; g.fillStyle = '#121018'; g.fillRect(x - w, y - 2, w, 11); g.fillStyle = col; g.fillRect(x - w, y - 2, 2, 11); T(g, label, x - 4, y, col, 'right'); return w; }

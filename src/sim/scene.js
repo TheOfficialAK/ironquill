@@ -361,7 +361,7 @@ export const SCENES = {
   // the toll chain (iq-m5-054): bargained by the dice and the guild's standing, or broken in a fight (sim/events.js TOLL)
   // round (iq-m5-136, the user's point 12): no deal, no fight and no toll paid: the Company turns back the way it came and
   // goes round by another road (sim/trip.js tollRound); beaten by the toll men it turns back too, never walking past them
-  toll: {map: 'road', branches: ['free', 'bargain', 'deal', 'pay', 'fight', 'refused', 'greed', 'round'], turnBack: ['round'], backLost: true,      // (round 8: a fight under any Charter; refused under a Steady one, greed under a Careful one)
+  toll: {map: 'road', branches: ['free', 'bargain', 'deal', 'pay', 'fight', 'refused', 'greed', 'round'], turnBack: ['round'], backLost: true, line: 1.2,      // (round 8: a fight under any Charter; refused under a Steady one, greed under a Careful one)
     foes: c => ['fight', 'refused', 'greed'].includes(c.branch) ? [{kind: 'tollman', n: 3, at: 'set'}] : [],
     npcs: c => c.branch === 'fight' ? [{look: 'tf_noble_m', at: 'north'}] : [{look: 'tf_guard', at: 'set'}, {look: 'tf_guard_b', at: 'set'}, {look: 'tf_noble_m', at: 'north'}],
     beats: {free: [B('walk', 'mid'), B('say', 'npc0', 'Toll. Two silver a head.'), B('say', 'hero', 'Two silver? You know whose banner this is?'), B('say', 'hero', 'Your lord owes our guild for the barrows. Ask him.'), B('say', 'npc2', 'The «G»? Let them through. Let them through!'), B('npc', 0, 'south'), B('walk', 'end')],

@@ -12,9 +12,10 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { DIVISIONS, PLAYER_EMBLEMS, cloth, flagAt, divName, emName } from './bannerart.js';
 import { guildCols, heraldryOf, setHeraldry, liveryName } from '../sim/livery.js';
 import { treOpen } from '../sim/treasury.js';
+import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h);
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
 /* the design in words: "Per pale, a wolf's head" */
 export const bannerWords = G => { const H = heraldryOf(G), e = H.em === 'none' ? '' : emName(H.em).replace(/^A /, 'a ').replace(/^An /, 'an ');

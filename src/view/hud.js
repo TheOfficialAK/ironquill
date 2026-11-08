@@ -89,15 +89,17 @@ import { findLive, FATE_WORD } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
 import { friendsOf, friendName } from '../sim/friends.js';
 import { COATS } from '../sim/pastimes.js';
+import { TABS, tabOf, barOf, titled, PATH } from './sheets.js';      // every sheet, its tab and what opens it (iq-m5-162)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
-/* sheets: the bar under them, the height they are measured in, and the ones that always fill the screen */
-const SHEET_FOOT = 24, SHEET_BIG = 3000, FULL_SHEETS = new Set(['map', 'stash', 'hero', 'log']);
+/* sheets: the bar under them, the height they are measured in, and the ones that always fill the screen (they get the
+   bar too, iq-m5-162: one way out of every sheet, the X gone; the dungeon's map is measured like the rest) */
+const SHEET_FOOT = 24, SHEET_BIG = 3000, FULL_SHEETS = new Set(['stash', 'hero', 'log']);
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const RNAME = {com: 'COMMON', anc: 'ANCESTRAL', leg: 'LEGENDARY', epi: 'EPIC', rar: 'RARE', unc: 'UNCOMMON'};
 
 function panel(g, x, y, w, h, title){
-  nine(g, 'slate', x, y, w, h);
+  nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);      // a sheet's title shows its path (iq-m5-162)
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
 }
 /* an item's full description: name, rarity, slot and power, every affix, and its unique power. Returns the next free line. */
@@ -320,7 +322,7 @@ export class Hud {
   }
   drawScreen(g, run, W, H, top, speed, cloud){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered
-    this.hits = [];
+    this.hits = []; this.navLit = null;      // (set again by drawNav when the tab bar is drawn this frame)
     if (this.mode === 'scene' && this.sceneRun) return this.sceneHud(g, this.sceneRun, W, H, top);
     // a sheet over a map (the town, the realm, the hall, the forward camp): the map stays behind it, the strip on top
     const sheetOver = (place) => { const navY = H - 40 - (this.bottom || 0); this.drawNav(g, W, H, navY); this.drawModal(g, run, W, H, top + 4 + (this.stripH || STRIP_H), navY); this.hits.push(...this.navHits);
@@ -437,7 +439,9 @@ export class Hud {
   /* the tab bar along the bottom; also sets the tab tap targets (this.navHits) */
   drawNav(g, W, H, navY){
     nine(g, 'slate', 0, navY, W, H - navY + 6);
-    const TABK = {life: 2, building: 2, svcs: 2, svc: 2, camp: 2, campstash: 2, ledger: 0, hallmap: 0, guild: 0, handbook: 0, banner: 0, room: 0, vault: 0, roster: 1, recruits: 1, stash: 4, realm: 2, site: 2, feed: 2, away: 2, town: 2, board: 2, merchant: 2, temple: 2, stables: 2, ranks: 2, request: 2, group: 2, rival: 2}, act = this.modal && TABK[this.modal.k] != null ? TABK[this.modal.k] : this.mode === 'realm' ? 2 : 3;
+    // the tab that owns what is on screen, from the table of sheets (view/sheets.js, iq-m5-162): the sheet's own, else
+    // what opened it, else the screen behind
+    const act = TABS.indexOf(tabOf(this.modal, this.mode)); this.navLit = TABS[act];
     ['Guild', 'Heroes', 'Realm', 'Adventure', 'Stash'].forEach((n, i) => { const cx = Math.round(W/10 + i*W/5), on = i === act, tab = 'tab_' + (n === 'Stash' ? 'market' : n === 'Realm' ? 'quests' : n === 'Adventure' ? 'delve' : n.toLowerCase());      // ADVENTURE (the user, 31 Oct: was DELVE)
       const [, , w] = META[tab]; g.drawImage(tinted(tab, on ? GOLD : FAINT), Math.round(cx - w/2), navY + 8);
       T(g, n.toUpperCase(), cx, navY + 24, on ? GOLD : FAINT, 'center'); if (on){ g.fillStyle = GOLD; g.fillRect(cx - 10, navY + 2, 20, 1); } });
@@ -540,9 +544,9 @@ export class Hud {
     // the guild's standing: rank (tap for what the next one asks), gold and renown, and what the next rank needs
     const R = G.realm, ri = rankIndex(R.rank), nx = RANKS[ri + 1], rk = `RANK ${R.rank}`;
     T(g, rk, x + 10, y + 12, GOLD); this.hits.push({x, y: y + 6, w: textWidth(rk) + 20, h: 18, fn: () => this.open({k: 'ranks', prev: this.modal}), tip: 'rank:' + R.rank});
-    { const bw = textWidth('GUILD BOARD') + 12, bx = x + w - 30 - bw; nine(g, 'plate', bx, y + 7, bw, 13, 4); T(g, 'GUILD BOARD', bx + bw/2, y + 10, GOLD, 'center'); this.hits.push({x: bx - 2, y: y + 4, w: bw + 4, h: 19, fn: () => this.open({k: 'board', prev: this.modal})}); }      // notices, the wall, the Bestiary and the houses
-    { const bw = textWidth('GUILD BOARD') + 12, tw = textWidth('TREASURY') + 12, bx = x + w - 30 - bw - 6 - tw; nine(g, 'plate', bx, y + 7, tw, 13, 4); T(g, 'TREASURY', bx + tw/2, y + 10, GOLD, 'center'); this.hits.push({x: bx - 2, y: y + 4, w: tw + 4, h: 19, fn: () => this.open({k: 'treasury', prev: this.modal}), tip: 'treasury'}); }      // the Treasury (iq-m5-045, view/treasurysheet.js)
-    { const hw = textWidth('HANDBOOK') + 12, hx = x + w - 30 - (textWidth('GUILD BOARD') + 12) - 6 - (textWidth('TREASURY') + 12) - 6 - hw; nine(g, 'plate', hx, y + 7, hw, 13, 4); T(g, 'HANDBOOK', hx + hw/2, y + 10, GOLD, 'center');      // the Guild's Handbook (iq-m5-044): how to play, a page per feature
+    { const bw = textWidth('GUILD BOARD') + 12, bx = x + w - 10 - bw; nine(g, 'plate', bx, y + 7, bw, 13, 4); T(g, 'GUILD BOARD', bx + bw/2, y + 10, GOLD, 'center'); this.hits.push({x: bx - 2, y: y + 4, w: bw + 4, h: 19, fn: () => this.open({k: 'board', prev: this.modal})}); }      // notices, the wall, the Bestiary and the houses
+    { const bw = textWidth('GUILD BOARD') + 12, tw = textWidth('TREASURY') + 12, bx = x + w - 10 - bw - 6 - tw; nine(g, 'plate', bx, y + 7, tw, 13, 4); T(g, 'TREASURY', bx + tw/2, y + 10, GOLD, 'center'); this.hits.push({x: bx - 2, y: y + 4, w: tw + 4, h: 19, fn: () => this.open({k: 'treasury', prev: this.modal}), tip: 'treasury'}); }      // the Treasury (iq-m5-045, view/treasurysheet.js)
+    { const hw = textWidth('HANDBOOK') + 12, hx = x + w - 10 - (textWidth('GUILD BOARD') + 12) - 6 - (textWidth('TREASURY') + 12) - 6 - hw; nine(g, 'plate', hx, y + 7, hw, 13, 4); T(g, 'HANDBOOK', hx + hw/2, y + 10, GOLD, 'center');      // the Guild's Handbook (iq-m5-044): how to play, a page per feature
       this.hits.push({x: hx - 2, y: y + 4, w: hw + 4, h: 19, fn: () => this.open({k: 'handbook', prev: this.modal}), tip: 'handbook'}); }
     { const gs = `GOLD ${G.gold.toLocaleString('en')}`, gw = this.tipT(g, gs, x + 10, y + 22, CREAM, 'left', 'gold'), sw = textWidth('  ·  '); T(g, '  ·  ', x + 10 + gw, y + 22, CREAM); this.tipT(g, `RENOWN ${R.renown.toLocaleString('en')}`, x + 10 + gw + sw, y + 22, CREAM, 'left', 'renown'); }
     const ps = nx && provingSite(ri + 1), req = nx ? wrap(`Rank ${nx[0]} needs ${Math.max(0, nx[1] - R.renown).toLocaleString('en')} more renown${ps && R.sites[ps.id] && R.sites[ps.id].clears ? '' : ` and a clear of ${ps.name}`}.`, w - 20) : wrap('The guild holds the highest rank.', w - 20);
@@ -607,7 +611,7 @@ export class Hud {
     const ED = [['servants', 'Clear servants first', 'Kill a boss\'s summoned servants before the boss.', 'leader'], ['leader', 'Go for the leader', 'Ignore servants and strike the boss.', 'servants'],
       ['cleric', 'Guard the healer', 'The back line never strays far from the cleric or paladin.'], ['interrupts', 'Save interrupts', 'Shield Bash is kept for boss casts, always.'],
       ['search', 'Search everything', 'Stop for every chest, shelf and coffin.', 'nosearch'], ['nosearch', 'No detours', 'Only search what is on the way.', 'search'], ['potions', 'Drink early', 'Heroes drink draughts sooner.'],
-      ['doors', 'Hold the doorways', 'In a crowded fight, or one full of archers, the front holds the passage it stands in and lets the foes come.'], ['casters', 'Casters first', 'The leader calls healers, casters, summoners and archers first, before the rest.']];      // (iq-m5-160, the battle AI's 6A)
+      ['doors', 'Hold the doorways', 'In a crowded fight, or one full of archers, the front holds the passage it stands in and lets the foes come.'], ['casters', 'Casters first', 'The leader calls healers, casters, summoners and archers first, before the rest.']];      // (iq-m5-164, the battle AI's 6A)
     const cw2 = Math.floor((w - 24) / 2), eh = ED.some(([, nm]) => wrap(nm.toUpperCase(), cw2 - 8).length > 1) ? 26 : 18;      // names that need two lines get taller buttons
     B.push({h: 13 + Math.ceil(ED.length / 2)*(eh + 3) + 2, draw: by => { this.tipT(g, 'EDICTS', x + 10, by + 2, FAINT, 'left', 'edicts'); T(g, `${C.edicts.length} OF 3`, x + w - 10, by + 2, C.edicts.length >= 3 ? GOLD : DIM, 'right'); const yy = by + 13;
       ED.forEach(([id, nm, desc, clash], i) => { const bx = x + 10 + (i % 2)*(cw2 + 4), by2 = yy + Math.floor(i / 2)*(eh + 3), on = C.edicts.includes(id), nl2 = wrap(nm.toUpperCase(), cw2 - 8);
@@ -953,10 +957,19 @@ export class Hud {
       T(g, a + sep + b, rx, y + 12, DIM, 'right'); this.tipHit(rx - bw2 - aw - 3, y + 9, textWidth(a) + 6, 13, 'stash'); this.tipHit(rx - bw2 - 3, y + 9, bw2 + 6, 13, 'lockSlots'); }
     { let mx = x + 10; Object.entries(MATERIALS).forEach(([k, nm], i) => { const t0 = `${nm.split(' ')[1]} ${G.materials[k] || 0}`, tw = T(g, t0, mx, y + 24, FAINT); this.tipHit(mx - 2, y + 21, tw + 4, 13, 'mat:' + k);      // each material its own tip
       mx += tw; if (i < 3) mx += T(g, '  ·  ', mx, y + 24, FAINT); }); }
-    const RANK = {anc: 5, leg: 4, epi: 3, rar: 2, unc: 1, com: 0};
+    const RANK = {anc: 5, leg: 4, epi: 3, rar: 2, unc: 1, com: 0}, cols6 = 6;
     const items = G.stash.slice().sort((a, b) => (RANK[b.rar] - RANK[a.rar]) || (b.power - a.power));
-    const cols = 6, rows = 5, per = cols*rows, pages = Math.max(1, Math.ceil(items.length / per)), page = Math.min(m.page || 0, pages - 1);
-    const cw = Math.floor((w - 20) / cols), gy = y + 38;
+    const cw = Math.floor((w - 20) / cols6), gy = y + 38;
+    // the grid gives up rows when a chosen piece's card and buttons would run into the bar at the sheet's foot (iq-m5-162:
+    // the stash has the bar now, so its room is shorter): the card's lines, KEEP FOR, the heroes who can wear it, the
+    // buttons and a line under them, worked out as they are drawn below
+    let rows = 5; { const it0 = G.stash.find(q => q.uid === this.sel);
+      if (it0){ const ww = w - 20, wr = t => wrap(t, ww).length*10, nWho = Object.values(G.heroes).filter(hh => canUse(hh.cls, it0)).length;
+        let per0 = Math.min(nWho, 4); const bwOf = n => Math.floor((ww - (n - 1)*4) / n); while (per0 > 1 && Object.entries(G.heroes).filter(([, hh]) => canUse(hh.cls, it0)).some(([nm]) => textWidth(nm.toUpperCase()) > bwOf(per0) - 6)) per0--;
+        const card = 4 + 22 + (it0.affixes || []).length*10 + (it0.unique ? wr(UNIQUE[it0.unique][2]) : 0) + (it0.made ? wr(it0.made.line) : 0) + 24 + 4;
+        const lower = card + 24 + (nWho ? 24*Math.ceil(nWho / Math.max(1, per0)) : 0) + 24 + 22;
+        for (rows = 5; rows > 2; rows--){ const pg = Math.ceil(items.length / (cols6*rows)) > 1 ? 24 : 0; if (gy + rows*30 + 2 + pg + lower <= y + h - 4) break; } } }
+    const cols = cols6, per = cols*rows, pages = Math.max(1, Math.ceil(items.length / per)), page = Math.min(m.page || 0, pages - 1);
     for (let i = 0; i < per; i++){
       const it = items[page*per + i], cx = x + 10 + (i % cols)*cw + Math.floor((cw - 26)/2), cy = gy + Math.floor(i / cols)*30;
       blit(g, 'bslot', cx, cy); if (!it) continue;
@@ -1029,15 +1042,15 @@ export class Hud {
      it), with a bar under it to go back; one that holds more than the screen fills it and pages as before */
   drawModalBody(g, run, W, H, y0, navY){
     const m = this.modal, top0 = y0 + 14, full = navY - 8 - SHEET_FOOT - top0;
-    // one too tall for the room above the bar fills the screen as before (it pages, or its X is the way out)
-    let h = navY - 10 - top0, foot = false;
+    // every sheet has the bar at its foot (iq-m5-162, one way out): one that fills the screen fills it above the bar
+    let h = full, foot = true;
     // a sheet is as tall as what it holds, up to the room above its BACK bar (then it pages there); the UI engine eases
     // the height when a tab or page changes it, so the sheet grows or shrinks instead of snapping
-    if (!this._measuring && !FULL_SHEETS.has(m.k)){ const need = this.measureSheet(run, W, H, y0, navY, top0); if (need){ h = Math.min(need, full); foot = true; } }
+    if (!this._measuring && !FULL_SHEETS.has(m.k)){ const need = this.measureSheet(run, W, H, y0, navY, top0); if (need) h = Math.min(need, full); }
     const hc = this._measuring ? h : sheetHeight(this.anim, m, h), bottom = foot ? navY - 8 - SHEET_FOOT : top0 + h;
     this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc;
     if (hc !== h){ g.save(); g.beginPath(); g.rect(0, bottom - hc - 16, W, hc + 16); g.clip(); }
-    this.drawSheet(g, run, W, H, y0, navY); this._geo = null; this._pageSlack = 0;
+    PATH.m = m; try { this.drawSheet(g, run, W, H, y0, navY); } finally { PATH.m = null; } this._geo = null; this._pageSlack = 0;
     if (hc !== h) g.restore();
     if (foot && this.modal === m) this.sheetFoot(g, W, navY - 8 - SHEET_FOOT + 3, m);
     if (!this._measuring && this.modal === m) this.firstTip('tips', 'Tap a word, a stat or a chip to learn what it is and what it is for. Hold a tile or a button for the same.');
@@ -1047,19 +1060,22 @@ export class Hud {
     const keep = {hits: this.hits, note: this.note, modal: this._modal, sel: this.sel}, AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null;
     const MS = globalThis.__IQ_MEASURE = {max: top0, tail: false, lim: top0 + SHEET_BIG - 150};
     const ghost = this._ghost; this._measuring = true; this._ghost = true; this._geo = [8, top0, W - 16, SHEET_BIG];
-    try { this.drawSheet(mg, run, W, H, y0, navY); } catch (e) { MS.fail = true; }
+    PATH.m = this._modal; try { this.drawSheet(mg, run, W, H, y0, navY); } catch (e) { MS.fail = true; } PATH.m = null;
     this._measuring = false; this._ghost = ghost; this._geo = null; globalThis.__IQ_MEASURE = null; globalThis.__IQ_AUDIT = AU;
     this.hits = keep.hits; this.note = keep.note; this._modal = keep.modal; this.sel = keep.sel;
     return MS.fail ? 0 : Math.max(70, MS.max - top0 + 16 + (MS.tail ? 30 : 0), MS.need || 0);
   }
-  /* the bar under a sheet: back to where it came from (or out of a choice made inside it), within reach of a thumb */
+  /* the bar under a sheet, the one way out of it (iq-m5-162, the user's E1: the X gone from every sheet): back to the
+     sheet under it, else to the scene it was opened from, or out of a choice made inside it first; it says where it goes
+     ("BACK TO THE TREASURY", or CLOSE back to the scene), within reach of a thumb */
   sheetFoot(g, W, fy, m){
     nine(g, 'slate', 8, fy, W - 16, SHEET_FOOT - 2);
-    const inner = m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; } : null;
-    const close = () => { this.modal = m.prev ? m.prev : m.back ? this.backOf(m) : null; };
-    const label = inner || m.prev || (m.back && m.back !== 'hallmap' && m.back !== 'realm' && m.back !== 'town') ? 'BACK' : 'CLOSE';
-    const bw = 96, bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, SHEET_FOOT - 6, 4); T(g, label, W/2, fy + 2 + Math.round((SHEET_FOOT - 6)/2) - 3, GOLD, 'center');
-    this.hits.push({x: 8, y: fy - 2, w: W - 16, h: SHEET_FOOT + 2, fn: inner || close});
+    const inner = m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; } : m.pop ? () => { m.pop = null; } : null;
+    const dest = m.prev ? m.prev : m.back ? this.backOf(m) : null, close = () => { this.modal = dest; };
+    const B = barOf(m, dest, inner), label = B.label;
+    const bw = Math.min(W - 24, Math.max(96, textWidth(label) + 24)), bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, SHEET_FOOT - 6, 4); T(g, label, W/2, fy + 2 + Math.round((SHEET_FOOT - 6)/2) - 3, GOLD, 'center');
+    const fn = inner || close; this.hits.unshift({x: 8, y: fy - 2, w: W - 16, h: SHEET_FOOT + 2, fn});      // (first, so the tap round the sheet never takes it)
+    this.footInfo = Object.assign({fn, y: fy, of: m}, B);      // (the UI audit presses it and checks it goes where it says)
   }
   drawSheet(g, run, W, H, y0, navY){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered
@@ -1067,7 +1083,8 @@ export class Hud {
     this.hits = [];
     if (!this._dimDone){ g.fillStyle = 'rgba(7,6,10,.74)'; g.fillRect(0, 0, W, H); }      // (drawModal dims once for a sheet on screen)
     const [x, y, w, h] = this._geo || [8, y0 + 14, W - 16, navY - 10 - (y0 + 14)];
-    const closeBtn = () => { const bx = x + w - 20, by = y + 4; g.fillStyle = '#2c2839'; g.fillRect(bx, by, 14, 12); T(g, 'X', bx + 7, by + 3, CREAM, 'center'); this.hits.push({x: bx - 6, y: by - 6, w: 26, h: 24, fn: close}); };
+    // (the X in a sheet's corner is gone, iq-m5-162: the bar at the foot is the one way out; sheets still call this)
+    const closeBtn = () => {};
     const para = (text, px, py, pw, col) => { const lines = wrap(text, pw); lines.forEach((l, i) => T(g, l, px, py + i*10, col || DIM)); return py + lines.length*10; };
     if (m.k === 'hero'){
       const heroes = run.heroes, idx = Math.max(0, heroes.findIndex(q => q.id === m.id)), hr = heroes[idx], c = CLASSES[hr.cls];
@@ -1208,7 +1225,9 @@ export class Hud {
     } else if (m.k === 'auction'){ auctionSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'games'){ gamesSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'commission'){ commissionSheet(this, g, x, y, w, h, closeBtn); }
-    this.hits.push({x: 0, y: 0, w: W, h: H, fn: close});
+    // a tap on the dim round the sheet does what its bar does (iq-m5-162: one way out, the same everywhere); the tab bar
+    // below stays live, so a tab is one tap from any sheet
+    this.hits.push({x: 0, y: 0, w: W, h: navY, fn: () => { const F = this.footInfo; if (F && F.of === m) F.fn(); else close(); }});
   }
 
 

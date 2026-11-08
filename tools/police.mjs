@@ -124,6 +124,7 @@ import * as CMP from './police/campnight.mjs';      // the Company's camp, watch
 import * as O110 from './police/others110.mjs';      // others in the dungeon the whole way (iq-m5-110)
 import * as D143 from './police/townD143.mjs';      // the great days in the square, goods on show, the Quarter's people, shops bigger, the waterside (iq-m5-143)
 import * as F127 from './police/follow127.mjs';      // the faded building before a peeked room, keepers' rumours charted, the Save relic bid, squads' healers, rivals drawn (iq-m5-127)
+import * as RCH from './police/reach.mjs';      // the table of sheets: every sheet in it, its tab, what opens it, taps from the tab bar (iq-m5-162)
 import * as A136 from './police/fixA136.mjs';      // the next stop held, raids that come when they say, tolls gone round, the Cult's last chapter said plainly (iq-m5-136)
 import * as S154 from './police/stride154.mjs';      // feet that never slide: steps match the ground covered (iq-m5-154)
 import * as UL113 from './police/unitlight.mjs';      // people lit as a whole, the whole screen (iq-m5-113)
@@ -133,7 +134,7 @@ import * as NC130 from './police/nightcamp130.mjs';      // camping inside a lon
 import * as FU155 from './police/furn155.mjs';      // every piece of furniture a person would use is used and drawn in use (iq-m5-155)
 import * as LP142 from './police/lairplace142.mjs';      // the lair at the end of the way, the walls built (iq-m5-142)
 import * as T147 from './police/talk147.mjs';      // a Company of five or six talks: newcomers, a cleric, groups, a fair cast (iq-m5-147)
-import * as TAC from './police/tactics.mjs';      // the battle AI's fight plan, build 1 (iq-m5-160): every calling, several parties
+import * as TAC from './police/tactics.mjs';      // the battle AI's fight plan, build 1 (iq-m5-164): every calling, several parties
 import * as G126 from './police/grand126.mjs';      // the grand dungeons and corridors that fit them (iq-m5-126)      // the realism and World Builder audit's leftovers (iq-m5-116): fire on its source, and the rest
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
@@ -144,6 +145,7 @@ const pick = val('checks', null) ? new Set(argv.find(x => x.startsWith('--checks
 const CHECKS = [
   ['static', 'the rules ledger', () => RUL.ledger()], ['static', 'language: the source\'s words', () => LG.stat()], ['data', 'language: every table and tip', () => LG.tables()], ['sim', 'language: the save as read', () => LG.sim({days: quick ? 8 : 16})], ['sim', 'language: natural talk', () => LG.natural(quick ? {grades: [1, 3], secs: 900, days: 4, scenes: 4} : {})],
   ['data', 'numbers the user signed off', () => RC.signed()], ['static', 'time waits for decisions', () => RC.clock()], ['static', 'the realm map\'s crowd budget', () => RC.crowd()], ['static', 'a native app\'s feel', () => RC.feel()], ['static', 'no model identifiers', () => RC.modelIds()], ['live', 'buildings stay shut', () => RC.shut({secs: quick ? 6 : 12})],
+  ['static', 'the table of sheets and their reach', () => RCH.stat()],
   ['static', 'text rules', () => ST.textRules()], ['static', 'art references', () => ST.artRefs()], ['static', 'offline shell and version', () => ST.shell()], ['static', 'every file parses', () => ST.syntax()], ['static', 'handoff code map', () => ST.docs()],
   ['data', 'events and scenes', () => DA.events()], ['data', 'tooltips', () => TI.data()], ['data', 'how and the handbook', () => HB.data()], ['static', 'tooltip keys', () => TI.keys()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'household and pack', () => HS.data()], ['data', 'gear and care', () => GC.data()], ['data', 'worn gear fit to fight', () => WR92.data()], ['data', 'skill and foe effects', () => SFX98.data()], ['data', 'every skill its own animation', () => SA137.data()], ['data', 'heroes and fights (iq-m5-137)', () => HB137.data()], ['data', 'the rig and scale', () => RIG.data()], ['data', 'the callings', () => CL.data()], ['data', 'places, curios, signatures', () => PC.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()], ['data', 'heroes, people and gear (iq-m5-082)', () => H82.data()],
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],

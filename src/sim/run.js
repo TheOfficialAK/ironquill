@@ -28,7 +28,7 @@ import { siteById } from './realm.js';
 import { BODY, bodyR, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
-import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC } from './tactics.js';      // the fight plan for both sides (iq-m5-160, the battle AI's build 1)
+import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC } from './tactics.js';      // the fight plan for both sides (iq-m5-164, the battle AI's build 1)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight } from './dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
@@ -1366,7 +1366,7 @@ function classCore(run, h, foesNear, allies){
       const silver = has(h, 'silverstring'); for (const a of allies) if (dist(h, a) < (silver ? 20 : B.r)){ a.buffs = (a.buffs || []).filter(b => !(b.song && b.until > t && b.k === k)); a.buffs.push({k, v: B.v, until: t + B.dur*(silver ? 1.5 : 1), song: true}); if (a.hp < a.maxHp){ const n = Math.round(a.maxHp*B.mend); a.hp = Math.min(a.maxHp, a.hp + n); run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); } }
       run.events.push({type: 'song', id: h.id, k, x: h.x, y: h.y}); } }
 }
-/* the fight plan for both sides, made once a tick before anyone acts (iq-m5-160, sim/tactics.js: rethought every ten
+/* the fight plan for both sides, made once a tick before anyone acts (iq-m5-164, sim/tactics.js: rethought every ten
    ticks), and the calls it makes: the leader's in a bubble and the chronicle when the party's focus turns to a foe that
    matters, the foes' when they turn on someone at the back. Words only, from the banter stream */
 function tacStep(run, heroes, near){
@@ -1455,7 +1455,7 @@ function heroAct(run, h, foesNear){
     const E = run.charter.edicts, addsFirst = boss && !E.includes('leader') && adds.length >= (boss.kit === "gravecaller" ? 2 : 3) - (lesson(run, h, 'adds') >= 1 || E.includes('servants') ? 1 : 0) && noticed(run, h, boss, 'adds');
     const cand = addsFirst ? adds : pool.filter(f => f.kind !== 'cage');
     const list = cand.length ? cand : pool;
-    // the fight plan (iq-m5-160): the kill order the leader called, a nearly dead foe finished, the line held; each
+    // the fight plan (iq-m5-164): the kill order the leader called, a nearly dead foe finished, the line held; each
     // calling's own pick when the plan has nothing for them
     const pt = planTarget(run, h, list, c.role);
     if (c.role === 'tank'){ const ht = holdTarget(run, h, list); tgt = (ht && ht !== 'wait' ? ht : null) || pt || list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];
@@ -1700,7 +1700,7 @@ function foeAct(run, f){
     if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); return; }      // (a foe another party is fighting turns on them, sim/others.js)
   }
   let tgt = (f.taunt > 0 && f.target && f.target.alive && !f.target.downed) ? f.target : null;
-  if (!tgt) tgt = foeTarget(run, f, heroes, {los: (a, b) => los(run.d, a.x, a.y, b.x, b.y), rangeK: WX(run).range});      // by role, grade and family (iq-m5-160, sim/tactics.js)
+  if (!tgt) tgt = foeTarget(run, f, heroes, {los: (a, b) => los(run.d, a.x, a.y, b.x, b.y), rangeK: WX(run).range});      // by role, grade and family (iq-m5-164, sim/tactics.js)
   if (!tgt && f.role === 'skirmisher'){ const back = heroes.filter(h => !isTank(h)); if (back.length) tgt = back.sort((a, b) => dist(f, a) - dist(f, b))[0]; }      // skirmishers go round the shield wall
   if (!tgt) tgt = heroes.slice().sort((a, b) => (dist(f, a) - (k.proj ? a.maxHp - a.hp : 0)*.004) - (dist(f, b) - (k.proj ? b.maxHp - b.hp : 0)*.004))[0];
   { const B = f.bkBy; if (!k.proj && !(f.taunt > 0) && B && B.team === 0 && f.bkT > .5 && f.bkTick >= run.tick - 2 && heroes.includes(B)) tgt = B; }      // held up by a hero in the way: that one (bodies, iq-m5-065b)
@@ -2159,6 +2159,7 @@ function pickSpot(run, h, c, tgt, foesNear){
   const far = (h.bt && h.bt.far) || 0, healer = c.role === 'healer', range = healer ? 6.5 : c.range + far, pref = (PREF[h.cls] || 4) + far;      // (a longbow shoots from further back, iq-m5-158)
   const ranged = isRanged(h), kite = ranged ? Math.max(KITE.floor, .6 + .9*h.acumen) : .6 + .9*h.acumen;      // even a novice archer or mage keeps their distance (the user's point 23)
   const seenZ = run.zones.filter(z => noticed(run, h, z, zm(z)) && z.follow !== h.id);
+  const LN = run.scene && run.scene.line;
   const branded = run.zones.some(z => z.follow === h.id && noticed(run, h, z, 'brand'));
   const soon = foesNear.filter(f => (f.kit === 'warden' && lesson(run, h, 'slam') >= 1 && f.tm && f.tm.slam != null && f.tm.slam < 2) ||
     (f.kit === 'sentinel' && f.phase === 2 && lesson(run, h, 'stomp') >= 1 && f.tm && f.tm.stomp != null && f.tm.stomp < 2));
@@ -2166,6 +2167,7 @@ function pickSpot(run, h, c, tgt, foesNear){
   const score = (x, y) => {
     if (!passable(d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y)) return -1e9;
     let s = 0;
+    if (LN){ const a = (x - LN.sx)*LN.ux + (y - LN.sy)*LN.uy; if (a > LN.at - .3) s -= 30 + 30*(a - LN.at + .3); }      // never back off over the line the Company holds (a toll's chain, iq-m5-156)
     let dmin = 9; for (const f of threats) dmin = Math.min(dmin, Math.hypot(f.x - x, f.y - y));
     s += kite*2.2*Math.min(dmin, 4); if (dmin < 1.6) s -= 6*kite;
     if (ranged && dmin < KITE.near) s -= KITE.pen*(KITE.near - dmin);      // never within arm's length of a melee foe by choice: only when cornered
@@ -2264,14 +2266,14 @@ function curiosity(run, heroes, L){
     if (h.act || h.downed) continue;
     const lead = h === L;
     if (lead && run.r() > .25) continue;          // the leader mostly keeps walking
-    if (!lead && L && Math.hypot(h.x - L.x, h.y - L.y) > 6) continue;      // one already left behind by the others catches up before the next shelf (iq-m5-160: a mage in a library read book after book while the party walked on)
+    if (!lead && L && Math.hypot(h.x - L.x, h.y - L.y) > 6) continue;      // one already left behind by the others catches up before the next shelf (iq-m5-164: a mage in a library read book after book while the party walked on)
     const like = CURIOUS[h.cls]; let best = null; const E = run.charter.edicts, keen = (hasTrait(h, 'curious') ? 1.3 : 1) * (E.includes('search') ? 1.5 : E.includes('nosearch') ? .35 : 1) * (run.focus.search || run.focus.caches ? 1.3 : 1);
     for (const p of run.d.props){
       if (!p.search || p.searched || p.claim || (p.gaveUp && run.t - (p.gaveUp[h.id] ?? -99) < 30) || !run.explored[Math.floor(p.y)*run.d.W + Math.floor(p.x)]) continue;
       const dd = Math.hypot(p.x - h.x, p.y - h.y); if (dd > (lead ? 2.2 : 3.8)) continue;
       const w = (p.search === 'cache' || p.search === 'stash' ? 1.3 : p.pzKey != null ? 1.5 : like[p.search] || .15) * (hasTrait(h, 'greedy') && (p.search === 'gold' || p.search === 'dead' || p.search === 'cache') ? 1.4 : 1) * keen * (1.4 - dd/4); if (!best || w > best.w) best = {p, w};
     }
-    if (best && run.r() < best.w*.42*hurry && los(run.d, h.x, h.y, best.p.x, best.p.y)){ const at = standBy(run, h, best.p), fp = at && findPath(run.d, h.x, h.y, at.x, at.y, {gateOpen: run.gateOpen});      // (seen across a wall but a long walk round: not worth leaving the others for, iq-m5-160)
+    if (best && run.r() < best.w*.42*hurry && los(run.d, h.x, h.y, best.p.x, best.p.y)){ const at = standBy(run, h, best.p), fp = at && findPath(run.d, h.x, h.y, at.x, at.y, {gateOpen: run.gateOpen});      // (seen across a wall but a long walk round: not worth leaving the others for, iq-m5-164)
       if (fp && fp.length <= 9 && startSearch(run, h, best.p)) return; }
   }
 }
@@ -2288,7 +2290,7 @@ function talkStep(run, fighting){
       if (h && tk.cur.i + 1 < tk.cur.lines.length){ bubble(run, h, cutLine(run, h), 2.2); tk.paused = {lines: tk.cur.lines.slice(tk.cur.i + 1), at: run.t, who: h, prev: tk.cur.lines[tk.cur.i]}; } tk.cur = null; }
     tk.next = Math.max(tk.next, run.t + 3);
     // battle banter (iq-m5-114, the user: "small talk during battle is fine"): short quips that fit how the fight goes
-    battleTalk(run, standing(run), (h, text) => { if (run.bubbles.some(b => b.id === h.id) || h.asleep || h.sleep) return; /* (an answer queued in a fight is not said by one who has since gone to sleep, iq-m5-160) */ const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); logLine(run, `${h.name}: ${t}`, 'talk'); (run.talk.blog || (run.talk.blog = [])).push(Object.assign({text: t}, run.talk.bmeta || {})); if (run.talk.blog.length > 30) run.talk.blog.shift(); });
+    battleTalk(run, standing(run), (h, text) => { if (run.bubbles.some(b => b.id === h.id) || h.asleep || h.sleep) return; /* (an answer queued in a fight is not said by one who has since gone to sleep, iq-m5-164) */ const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); logLine(run, `${h.name}: ${t}`, 'talk'); (run.talk.blog || (run.talk.blog = [])).push(Object.assign({text: t}, run.talk.bmeta || {})); if (run.talk.blog.length > 30) run.talk.blog.shift(); });
     return; }
   if (tk.cur){
     tk.cur.t -= DT;
@@ -2331,7 +2333,7 @@ export function step(run){
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
   if (run.state === 'won' || run.state === 'lost'){ run.endT -= DT; if (run.endT <= 0 && !run.result) finish(run); return; }
   if (run.fade > 0){ run.fade -= DT; if (run.fade <= 0){ if (run.drops.some(dr => !dr.taken)) gatherDrops(run); enterFloor(run, run.floorIdx + 1); } return; }      // (a piece that fell the moment they went down, an arrow or a burn landing that tick, is carried down with them: iq-m5-158)
-  if (run.door){ doorStep(run); return; }
+  if (run.door && !run.inFight){ doorStep(run); return; }      // (a fight under way when the lair's door is reached, a leap that came in sight of it: the party fights it out first and gathers after, iq-m5-156; it froze the fight and kept a berserker standing in a foe)
   // asleep in a camp inside the dungeon, nothing awake on the floor (iq-m5-130): the night alone (the others down here rest too)
   const N = run.busy && run.busy.kind === 'night' ? run.busy : null;
   if (N) run.floorStart += DT; else run.awake = (run.awake || 0) + DT;
@@ -2356,7 +2358,7 @@ export function step(run){
     if (run.busy.kind === 'quest'){ questBreak(run); logLine(run, 'They break off to fight.', 'warn'); }
     if (run.busy.kind === 'ladder') for (const h of run.heroes) h.anim.work = 0;      // (the shrine or the scout waits for them, iq-m5-077)      // (the quest's work starts again once the fight is done)
     run.busy = null; run.events.push({type: 'camp_end'}); }
-  tacStep(run, heroes, fighting ? near : []);      // the fight plan, both sides (iq-m5-160)
+  tacStep(run, heroes, fighting ? near : []);      // the fight plan, both sides (iq-m5-164)
   for (const h of heroes) if (!h.asleep) heroAct(run, h, near);
   if (run.quest && (!N || N.phase === 'go' || fighting)) questTick(run, heroes, fighting, qApi(run));
   if (run.meet){ if (N){ if (run.meet.O) run.meet.O.lastT = run.t; } else meetTick(run, heroes, fighting, mApi(run)); }      // (the others rest while the Company does)
@@ -2788,7 +2790,7 @@ function raiderAct(run, f){
   if (k.heal && f.cd2 <= 0){ const mate = run.foes.filter(q => q !== f && q.alive && q.hp < q.maxHp*.65 && dist(q, f) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
     if (mate){ const n = Math.round(roll(run, k.heal)*f.scale); mate.hp = Math.min(mate.maxHp, mate.hp + n); f.cd2 = k.healRate; f.anim.cast = .5; run.events.push({type: 'heal', x: mate.x, y: mate.y, n, id: mate.id}); } }
   // a defender close by and in sight: fight (a raider running for the gate only fights what blocks the way)
-  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => dist(h, f) < (f.phase === 'out' ? 1.6 : 4.5) && sees(h)), foe = (k.proj && f.phase !== 'out' ? foeTarget(run, f, inSight, {}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-160)
+  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => dist(h, f) < (f.phase === 'out' ? 1.6 : 4.5) && sees(h)), foe = (k.proj && f.phase !== 'out' ? foeTarget(run, f, inSight, {}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-164)
   const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && sees(f.target) ? f.target : null;
   const struck = T0 && dist(T0, f) < 7 && f.phase !== 'out' ? T0 : null;
   // an empty-handed raider running for it fights what blocks the way only for a few seconds, then shoves past
@@ -2855,7 +2857,7 @@ export function raidStep(run){
   // the defenders
   const seenBy = h => raiders.filter(f => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
   run.inFight = false;
-  { const up = heroes.filter(h => respond(run, h) || h.post === 'guard'); tacStep(run, up, raiders.filter(f => up.some(h => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y))))); }      // the defenders' plan (iq-m5-160)
+  { const up = heroes.filter(h => respond(run, h) || h.post === 'guard'); tacStep(run, up, raiders.filter(f => up.some(h => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y))))); }      // the defenders' plan (iq-m5-164)
   for (const h of heroes){
     const near = respond(run, h) || h.post === 'guard' ? seenBy(h) : raiders.filter(f => dist(f, h) < 2);
     if (near.length) run.inFight = true;
@@ -2995,6 +2997,10 @@ export function newScene(o){
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}, inFight: false, d, useSkills: true,
     explored: new Uint8Array(d.W*d.H).fill(1), visible: new Uint8Array(d.W*d.H).fill(1), trail: [], heading: [1, 0], order: []};
   run.gs = powerAt(run.level) / 720; run.ns = numScale(run.level); run.mr = rng(hashSeed(seed, 'scenemon'));
+  // a line the Company does not cross while it will not or cannot pass (a toll's chain: iq-m5-156): along the road from
+  // its start, S.line paces past the scene's middle; the branch the Company turns back on, or any fight it might lose
+  if (S.line != null && (run.scene.back || (run.scene.backLost && beats.some(b => b && b[0] === 'fight')))){ const a = d.spots.start, b = d.spots.end, m = d.spots.mid;
+    if (a && b && m){ const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0])/L, uy = (b[1] - a[1])/L; run.scene.line = {sx: a[0], sy: a[1], ux, uy, at: (m[0] - a[0])*ux + (m[1] - a[1])*uy + S.line}; } }
   // set dressing a scene brings (a cart, a fire): never on top of what is already there (iq-m5-034)
   for (const [type, at] of S.props || []){ const p = sceneSpot(run, at); for (let k = 0; k < 6; k++){ const [x, y] = around(p, k + 1), i = Math.floor(y)*d.W + Math.floor(x); if (i < 0 || i >= d.W*d.H || d.tiles[i] !== T.FLOOR || d.block[i] || d.road[i] || d.props.some(o => Math.floor(o.x) === Math.floor(x) && Math.floor(o.y) === Math.floor(y))) continue; const q = {type, x: Math.floor(x) + .5, y: Math.floor(y) + .5, solid: true}; if (type === 'campfire') q.light = 1; d.props.push(q); d.block[i] = 1; break; } }
   // the Company comes up the road
@@ -3161,25 +3167,56 @@ function beatStep(run){
    boat moored at the west landing's head, he poles them over along his rope at a walking pace and a half, and they step
    off onto the far landing; the boat stays there with him. Positions are set directly (the boat is over water no path
    crosses); S.boat is where the boat is, read by the view (view/crossart.js). true when the beat is done */
-export const FERRY = {board: 1.5, speed: .62, off: 1.6, seats: [[.62, -.34], [.62, .34], [-.12, -.34], [-.12, .34], [1.05, 0], [-.55, 0]], stern: [-1.08, .06]};
+export const FERRY = {board: 1.5, speed: .62, off: 1.6, rows: [.6, -.15, -.9], lane: .36, stern: [-1.35, 0], aside: [-.55, -.92], gap: .66, offLane: .55, offStep: 1.25, boardT: 16, offT: 12};
+/* (iq-m5-156: the Company boards and leaves in two files, one each side of the boat, each file front seat first, so nobody
+   walks through anyone already seated or still stepping aboard: a hero's seat by where they stand as the beat begins (the
+   northern half the north file, the furthest on the front row), a follower waits until the one ahead has gone a pace on,
+   and every step slides round the others (sim/bodies.js stepAround, never deeper into anyone). The ferryman stands aside
+   on the landing until they are aboard, then takes the stern; ashore the front row walks furthest, so nobody passes
+   anyone. Before, everyone walked straight to a seat at once: two heroes in one file walked through each other) */
+function ferrySeats(run, B, H){
+  const n = H.length, half = Math.ceil(n/2), byY = H.slice().sort((a, b) => (a.y - b.y) || (a.id - b.id)), seats = {};
+  [byY.slice(0, half), byY.slice(half)].forEach((L, side) => L.sort((a, b) => (b.x - a.x) || (a.id - b.id)).forEach((h, r) => {
+    seats[h.id] = {r: Math.min(r, FERRY.rows.length - 1), side, dx: FERRY.rows[Math.min(r, FERRY.rows.length - 1)], dy: (side ? 1 : -1)*FERRY.lane}; }));
+  B.seats = seats; B.files = [byY.slice(0, half).map(h => h.id), byY.slice(half).map(h => h.id)].map((f, side) => f.sort((a, b) => seats[a].r - seats[b].r));
+}
 function ferryBeat(run, S){
   const F = run.d.ferry; if (!F) return true;
   const B = S.boat || (S.boat = {x: F.a[0], y: F.a[1], ph: 'board', t: 0, f: 0}), H = standing(run), man = run.npcs[0] && run.npcs[0].alive ? run.npcs[0] : null;
-  const crew = man ? [...H, man] : H, seat = (e, i) => e === man ? [B.x + FERRY.stern[0], B.y + FERRY.stern[1]] : [B.x + FERRY.seats[i % FERRY.seats.length][0], B.y + FERRY.seats[i % FERRY.seats.length][1]];
-  const step = (e, tx, ty, v) => { const dx = tx - e.x, dy = ty - e.y, L = Math.hypot(dx, dy); if (L < .03){ e.x = tx; e.y = ty; return true; } const m = Math.min(L, v*DT); e.x += dx/L*m; e.y += dy/L*m; e.facing = dx - dy > 0 ? 1 : dx - dy < 0 ? -1 : e.facing; return false; };
+  const crew = man ? [...H, man] : H, rOf = bodyR;
+  if (!B.seats) ferrySeats(run, B, H);
+  const seatOf = e => { const s = B.seats[e.id]; return s ? s : (B.seats[e.id] = {r: FERRY.rows.length - 1, side: e.id % 2, dx: FERRY.rows[FERRY.rows.length - 1], dy: (e.id % 2 ? 1 : -1)*FERRY.lane}); };
+  // one step towards (tx, ty), slid round everyone else on the ferry; true once there
+  const step = (e, tx, ty, v) => { const dx = tx - e.x, dy = ty - e.y, L = Math.hypot(dx, dy); if (L < .03){ e.x = tx; e.y = ty; return true; }
+    const m = Math.min(L, v*DT), [mx, my] = stepAround(e, dx/L*m, dy/L*m, crew, {rOf}); e.x += mx; e.y += my;
+    if (Math.abs(mx) + Math.abs(my) > 1e-4) e.facing = mx - my > 0 ? 1 : mx - my < 0 ? -1 : e.facing; return false; };
+  // a file's follower waits for the one ahead of it to be a pace on (east, the way the files go), or settled
+  const ahead = (e, done) => { const s = B.seats[e.id]; if (!s) return true; const f = B.files[s.side], i = f.indexOf(e.id); if (i <= 0) return true;
+    const p = H.find(h => h.id === f[i - 1]); return !p || done.has(p.id) || p.x >= e.x + FERRY.gap; };
   B.t += DT; if (man) man.goal = null;
   const headA = F.a[0] - F.len/2 + .15, headB = F.b[0] + F.len/2 - .15;      // the landings' heads: everyone steps aboard and ashore over them, never through the water
-  if (B.ph === 'board'){ let all = true; crew.forEach((e, i) => { const [tx, ty] = seat(e, i), via = e.x < headA - .2;
-      if (via && crew.slice(0, i).some((o, j) => o.x < headA + .35 && Math.abs(seat(o, j)[1] - ty) < .3 && Math.hypot(o.x - e.x, o.y - e.y) < .9)){ all = false; return; }      // one at a time over the landing's head: never two through the same spot (the bodies check, iq-m5-158)
-      if (!step(e, via ? headA : tx, ty, FERRY.board)) all = false; });
-    if (all || B.t > 8){ B.ph = 'cross'; B.t = 0; for (const e of crew) e.facing = 1; } return false; }
+  if (B.ph === 'board'){
+    B.sat = B.sat || {}; const sat = new Set(Object.keys(B.sat).map(Number)), aside = [headA + FERRY.aside[0], B.y + FERRY.aside[1]];
+    // the ferryman out of the way first, on the landing beside the gangway; aboard to the stern once they are all seated
+    let manOk = true; if (man){ const allIn = H.every(h => sat.has(h.id));
+      if (!allIn){ if (!B.manAside){ B.manAside = step(man, aside[0], aside[1], FERRY.board); manOk = B.manAside; } else manOk = true; }
+      else { const via = man.x < headA - .4 && Math.abs(man.y - B.y) > .05; manOk = step(man, via ? headA - .35 : B.x + FERRY.stern[0], via ? B.y : B.y + FERRY.stern[1], FERRY.board); } }
+    let all = true; if (B.manAside || !man) for (const e of H){ if (sat.has(e.id)) continue; all = false; if (!ahead(e, sat)) continue;
+      const s = seatOf(e), ty = B.y + s.dy, onBoard = e.x >= headA - .4 && Math.abs(e.y - ty) < .08;
+      if (step(e, onBoard ? B.x + s.dx : headA - .35, ty, FERRY.board) && onBoard){ B.sat[e.id] = 1; e.facing = 1; } }
+    else all = false;
+    if ((all && manOk) || B.t > FERRY.boardT){ B.ph = 'cross'; B.t = 0; for (const e of crew) e.facing = 1; } return false; }
+  const seatAt = e => e === man ? [B.x + FERRY.stern[0], B.y + FERRY.stern[1]] : [B.x + seatOf(e).dx, B.y + seatOf(e).dy];
   if (B.ph === 'cross'){ const L = Math.hypot(F.b[0] - F.a[0], F.b[1] - F.a[1]) || 1; B.f = Math.min(1, B.f + FERRY.speed*DT/L); const q = B.f*B.f*(3 - 2*B.f);
     B.x = F.a[0] + (F.b[0] - F.a[0])*q; B.y = F.a[1] + (F.b[1] - F.a[1])*q; if (man) man.pole = B.f < 1;
-    crew.forEach((e, i) => { const [tx, ty] = seat(e, i); e.x = tx; e.y = ty; });
-    if (B.f >= 1){ B.ph = 'off'; B.t = 0; if (man) man.pole = false; } return false; }
-  // off onto the far landing and the bank beyond it, a pace apart; the ferryman stays with his boat
-  let all = true; H.forEach((e, i) => { const tx = run.d.spots.land[0] + .1 + Math.floor(i/2)*1.25, ty = run.d.spots.land[1] + (i % 2 ? .55 : -.55), via = e.x < headB - .05 && Math.abs(e.y - ty) > .05; if (!step(e, via ? Math.max(e.x, headB) : tx, ty, FERRY.off)) all = false; });
-  if (all || B.t > 6){ B.ph = 'moored'; for (const h of H){ h.px = h.x; h.py = h.y; } return true; } return false; }
+    for (const e of crew){ const [tx, ty] = seatAt(e); e.x = tx; e.y = ty; }
+    if (B.f >= 1){ B.ph = 'off'; B.t = 0; B.ash = {}; if (man) man.pole = false; } return false; }
+  // off onto the far landing and the bank beyond it, a pace apart, the front row furthest; the ferryman stays with his boat
+  B.ash = B.ash || {}; const ash = new Set(Object.keys(B.ash).map(Number)), rows = Math.max(1, ...H.map(h => seatOf(h).r + 1));
+  let all = true; for (const e of H){ if (ash.has(e.id)) continue; all = false; if (!ahead(e, ash)) continue;
+    const s = seatOf(e), lane = B.y + s.dy, tx = run.d.spots.land[0] + .1 + (rows - 1 - s.r)*FERRY.offStep, ty = run.d.spots.land[1] + (s.side ? 1 : -1)*FERRY.offLane, out = e.x >= headB + .3;
+    if (step(e, out ? tx : headB + .35, out ? ty : lane, FERRY.off) && out) B.ash[e.id] = 1; }
+  if (all || B.t > FERRY.offT){ B.ph = 'moored'; for (const h of H){ h.px = h.x; h.py = h.y; } return true; } return false; }
 /* a foe in a scene: fights the nearest of the Company (in a duel, only the one who stepped up), runs when it is beaten */
 function sceneFoe(run, f){
   const k = KF(f); f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
@@ -3190,7 +3227,7 @@ function sceneFoe(run, f){
     if (mate){ const n = Math.round(roll(run, k.heal)); mate.hp = Math.min(mate.maxHp, mate.hp + n); f.cd2 = k.healRate || 2.4; f.anim.cast = .5; run.events.push({type: 'heal', x: mate.x, y: mate.y, n, id: mate.id}); } }
   const D = run.scene.duel, H = D ? [D.hero].filter(h => !h.downed) : standing(run); if (!H.length) return;
   const T0 = f.taunt > 0 && f.target && f.target.team === 0 && !f.target.downed && H.includes(f.target) ? f.target : null;
-  const tgt = T0 || (D ? null : foeTarget(run, f, H, {los: (a, b) => los(run.d, a.x, a.y, b.x, b.y)})) || H.slice().sort((a, b) => dist(a, f) - dist(b, f))[0]; f.target = tgt;      // by role (iq-m5-160)
+  const tgt = T0 || (D ? null : foeTarget(run, f, H, {los: (a, b) => los(run.d, a.x, a.y, b.x, b.y)})) || H.slice().sort((a, b) => dist(a, f) - dist(b, f))[0]; f.target = tgt;      // by role (iq-m5-164)
   const dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
   if (k.proj && dd < 2.2){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), k.speed); return; }
   if (dd > (k.range || 1.1) - .05 || !sees){ moveToward(run, f, tgt.x, tgt.y, (k.speed || 1.6)*(D ? 1.35 : 1), {near: (k.range || 1.1)*.8}); return; }
@@ -3221,7 +3258,7 @@ export function sceneStep(run){
     // up"): of what either of the two heals between one moment and the next, DUEL_MEND keeps a share, so a healer's bout runs
     // about as long as a fighter's; the heralds' dice still decide it (sim/placescenes.js listsBout)
     if (D) for (const u of [D.hero, D.foe]){ if (!u) continue; if (u._dhp != null && u.hp > u._dhp) u.hp = u._dhp + (u.hp - u._dhp)*DUEL_MEND; u._dhp = u.hp; }
-    tacStep(run, H, D ? [] : live.filter(f => H.some(h => dist(f, h) < 14)));      // the fight plan (iq-m5-160); a duel is one against one
+    tacStep(run, H, D ? [] : live.filter(f => H.some(h => dist(f, h) < 14)));      // the fight plan (iq-m5-164); a duel is one against one
     for (const h of H){ const near = D ? (h === D.hero ? live : []) : live.filter(f => dist(f, h) < 14); if (heroAct(run, h, near)) continue;
       if (D && h !== D.hero){ const [tx, ty] = around(sceneSpot(run, 'north'), h.slot); if (Math.hypot(tx - h.x, ty - h.y) > .5) moveToward(run, h, tx, ty, CLASSES[h.cls].speed*WALK, {near: .3}); } }
     for (const f of run.foes) if (f.alive) sceneFoe(run, f);
@@ -3251,12 +3288,16 @@ export function sceneStep(run){
     run.shots = run.shots.filter(s => !s.done);
     skillFx(run);
   }
-  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (sceneWalk(run, sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : 'end')) || S.leaveT > 16){ S.endT = 1; } }      // a Company that will not or cannot pass (a toll it will not pay, or the toll men's beating) turns back the way it came (iq-m5-136, the user's point 12)
+  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (S.line && !(S.back || (S.lost && S.backLost))) S.line = null; if (sceneWalk(run, sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : 'end')) || S.leaveT > 16){ S.endT = 1; } }      // a Company that will not or cannot pass (a toll it will not pay, or the toll men's beating) turns back the way it came (iq-m5-136, the user's point 12)
   for (const f of run.foes) if (f.fleeing && f.alive && S.phase !== 'fight') sceneFoe(run, f);
   run.foes = run.foes.filter(f => f.alive || !f.fled);
   npcStep(run);
+  if (S.line) holdLine(run, S.line);
   if (run.t > 170 && !S.endT){ sceneRally(run); S.endT = 1; }
 }
+/* the Company keeps to its side of the line (a toll's chain it will not or cannot pass, iq-m5-156): whoever a fight carries
+   past it (a healer backing away from the toll men, a blow's knock) steps back to it */
+function holdLine(run, L){ for (const h of run.heroes){ if (h.carried) continue; const a = (h.x - L.sx)*L.ux + (h.y - L.sy)*L.uy; if (a > L.at){ h.x -= (a - L.at)*L.ux; h.y -= (a - L.at)*L.uy; } } }
 function finishScene(run){
   const S = run.scene, hp = {}; let min = 1;
   for (const h of run.heroes){ const f = Math.round(h.hp/h.maxHp*100)/100; hp[h.name] = f; min = Math.min(min, f); }

@@ -156,7 +156,7 @@ const ARMS = {
   bind: (g, x, y, fc, now) => { g.fillStyle = '#b08a52'; const a = Math.sin(now*8)*2; g.fillRect(Math.round(x + fc*6), Math.round(y - 12 + a), 2, 2); },
   bandage: (g, x, y, fc, now) => { g.fillStyle = '#f0ece0'; g.fillRect(Math.round(x + fc*6), Math.round(y - 12 + Math.sin(now*7)), 3, 2); },
   light: (g, x, y, fc, now) => { const fl = Math.sin(now*14) > 0; g.fillStyle = fl ? '#ffe08a' : '#ffb04a'; g.fillRect(x + fc*7, y - 15, 1, 2); }};
-/* the focus mark (iq-m5-160, the battle AI's 5A): a small gold chevron over the foe the party's leader has called, that
+/* the focus mark (iq-m5-164, the battle AI's 5A): a small gold chevron over the foe the party's leader has called, that
    everyone turns on together; it bobs a pixel, outlined dark so it reads on any floor (view only: run.tac.mark) */
 function focusMark(g, x, y, now){ const b = Math.floor(now*3) % 2, yy = y - 4 - b;
   g.fillStyle = '#2a1a08'; g.fillRect(x - 4, yy - 1, 9, 2); g.fillRect(x - 3, yy + 1, 7, 1); g.fillRect(x - 2, yy + 2, 5, 1); g.fillRect(x - 1, yy + 3, 3, 1); g.fillRect(x, yy + 4, 1, 1);

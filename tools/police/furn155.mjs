@@ -83,7 +83,9 @@ export async function world(o){
 
 export async function live(o){
   o = o || {}; const out = [], U = await imp(AT), secs = o.secs || 40;
-  const R0 = Math.random; Math.random = seeded(1550); U.USED.on = true; U.USED.by.clear();
+  // (the views time errands, marks and builds by performance.now too: a clock that moves a fifth of a millisecond a
+  // reading here, so a day played is the same day every run, whatever the machine's load; iq-m5-156)
+  const R0 = Math.random, P0 = performance.now.bind(performance); let fake = 1e6; Math.random = seeded(1550); performance.now = () => (fake += .2); U.USED.on = true; U.USED.by.clear();
   const present = new Map(), bad = {far: 0, n: 0}, notePresent = (t, where) => { const u = U.USES[t] || (U.BEDS[t] ? {bed: true} : null); if (!u) return; let e = present.get(t); if (!e) present.set(t, e = new Set()); e.add(where); };
   // anyone at a piece: standing beside it (within reach of its cells), never across the room
   const check = (view, d, name) => { for (const w of view.walkers.values()){ const J = w.task || (w.job && !(w.path && w.path.length) ? w.job : null); const ty = J && (J.type || (J.spot && J.spot.type)); if (!ty || !U.USES[ty] || U.USES[ty].pose === 'shoot') continue;
@@ -110,7 +112,7 @@ export async function live(o){
       for (const hr of [6.5, 9, 12, 15, 18, 20, 23]){ P.g2.clock = Math.floor(P.g2.clock/H.DAY)*H.DAY + hr/24*H.DAY; hm.sync(P.g2, new Set()); for (let k = 0; k < secs*100; k++){ hm.tick(P.g2, .05); if (k % 8 === 0) check(hm, d, 'The Guild Quarter'); } } }
     // a forward camp, its keeper, smith and messenger
     if (P.camp && !P.camp.err){ for (const q of P.camp.U || []) notePresent(q.type, 'a forward camp'); for (let k = 0; k < secs*40; k++){ P.camp.tick(P.g, .05); if (k % 8 === 0) check(P.camp, P.camp.d, 'A forward camp'); } }
-  } finally { Math.random = R0; U.USED.on = false; }
+  } finally { Math.random = R0; performance.now = P0; U.USED.on = false; }
   const heroOnly = t => { const u = U.USES[t]; return u && u.hero && !u.by && !u.folk; };
   let used = 0, miss = 0; for (const [t, where] of present){ if (U.USED.by.has(t)){ used++; continue; } if (heroOnly(t)) continue; miss++;
     out.push(F('error', 'furniture in use', `Nobody used a ${t} in a played day (present in ${[...where].join(', ')}): ${U.USES[t] ? `it is for ${U.USES[t].what}` : 'it is slept in'}, but no one came to it.`, AT)); }

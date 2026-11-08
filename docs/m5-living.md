@@ -2910,7 +2910,103 @@ The engine pass (`--since origin/main --engines=ui,language,logic,continuity`, q
 
 After the merge with iq-m5-155 the floor-loot check found two old gaps that this build's different fight timings exposed, both fixed in `sim/run.js`: a piece that falls on the tick the party goes down the stairs (an arrow or a burn landing then) is carried down with them (gathered as the fade ends), and on a retreat whoever still stands snatches up what lies on the floor (the scramble out still loses its share). The check is history-dependent when run after other checks in one process (it passed alone and in the same order once more; one run in that order flagged one piece); determinism stays the same.
 
-## iq-m5-160: the battle AI, build 1 of 4: the fight plan and who to hit (7 Nov, branch `work-tacticsA153`, from main at iq-m5-150, merged with main at iq-m5-158)
+## iq-m5-159 (built as iq-m5-156): the policing's failures on the engine pass of 7 Nov (7 Nov, branch `work-mainfix156`, from main at iq-m5-150, merged with main at iq-m5-162)
+The engine pass run on `work-gearG1` (iq-m5-151) reported five errors; each was reproduced and traced:
+- **The ferry: heroes walked through each other** (`live:bodies take up space`, road scene `ferryman`). Not a seed's luck:
+  over 40 seeds, four and six heroes and both branches, 218 of 240 crossings had two heroes inside each other for over
+  0.6 s. The `ferry` beat (iq-m5-146) set every hero straight to a seat at once, so two heroes in one file walked through
+  each other aboard (one seated at the back while the other passed to the front), and ashore the front row stopped first
+  while the row behind walked through it. Now (`sim/run.js ferryBeat`, `ferrySeats`, `FERRY`) the Company boards in two
+  files, one each side of the boat, front seat first (a hero's seat by where they stand as the beat begins), a follower
+  waits until the one ahead is a pace on, every step slides round the others (`bodies.js stepAround`, never deeper into
+  anyone), the seats are a pace apart in three rows, the ferryman stands aside on the landing until they are aboard and
+  then takes the stern, and ashore the front row walks furthest. 0 of 240 after; boarding takes 5 to 8 s (the old
+  timeout never reached). (iq-m5-158 on main had its own lighter fix, one at a time over the landing's head; the merge
+  keeps this one, which also covers the landing on the far side and a Company of six.)
+- **A toll not paid: a hero past the chain** (`live:a toll not paid goes round`). Over 12 seeds, four and six heroes, 8 of
+  120 such scenes had a hero past the chain: in a toll fight going badly the last healer standing backed away from the
+  toll men, the only way open being on along the road, past the chain to the far end. The toll now has a line the
+  Company holds while it will not or cannot pass (`sim/scene.js` toll `line`, `run.js newScene` `scene.line`, `holdLine`,
+  and `pickSpot` never backs off over it); it lifts when a fight is won and the Company walks on. 0 of 120 after.
+- **Two lines too long for a bubble** (`sim:language: natural talk`, in dungeons). One conversation line was too long
+  however it fell (shortened in its own voice, `sim/banter.js`); the other was a great find's line, too long only with a
+  long item name: a line that would run past what a bubble takes calls the find by what it is ("the longsword") instead
+  of its full name (`sim/talk.js build`, `TALK_FIT` 84). The lines kept private. On `work-gearG1`'s sim (the same talk
+  files) the sample read 0 long lines after, against 2 before; on main the sample had none either way.
+- **The grade 6 grand contract with six "never finished"** (`live:grand contracts with four and six`). Not a stall: on
+  main at iq-m5-150 it finishes at 8,628 s; on `work-gearG1` (iq-m5-158 since; its weapons' pace makes fights slower) at
+  12,111 s, still exploring its last floor, two nights' camps behind it, when the check's 12,000 s cap cut it off. Grand dungeons may run as long as they
+  need (4 Nov), so the cap is 20,000 s (`tools/police/grand126.mjs GRAND_CAP`); a party standing still is still caught at
+  once, and the finding now says which it was. Nothing in the game changed for it.
+- **A berserker standing in a foe at the lair door** (`live:bodies take up space`, after the merge with build C: a grade 3
+  contract at Ashfen Barrows, seed 4301). Her leap brought the lair into sight mid-fight, the lair's door was called at
+  once, and while the party gathers at the door the whole step waits (`run.js doorStep`): the fight froze with her landed
+  a third of a pace inside the foe that had stepped towards her. Now the door waits while a fight is under way (`step`:
+  `run.door && !run.inFight`); the party fights it out, then gathers. Seed 4301 then clean.
+- **A crowd pinned at a pinch** (`live:bodies take up space`, the view's crowds in Highmoor: a townsperson inside a cart,
+  then two townsfolk). The crowd check was not repeatable at all (the views walk by `Math.random` and time errands by
+  `performance.now`): it now seeds both during its watch (a frame's time a tick; `tools/police/collide.mjs`), and seed 4
+  showed it again and again: someone standing about pressed between a shop wall and the passers-by, whose pushes act along
+  the line between two bodies and cancel out from opposite sides. The crowd's new third stage (`view/crowd.js`, `CROWD.pin`):
+  someone overlapped past `pin.deep` for `pin.after` seconds steps a little at a time to the nearest spot round them where
+  nobody stands. The worst overlap there 1.47 s to 0.23 s; the cart's case is the same press against a wall.
+- **Found after the merge with iq-m5-158, on main too (not fixed here):** the engine pass also failed on "the party walks
+  like people" (walking heroes' paths cross 0.55 to 0.56 times a minute against 0.4, the same on main), "camping inside a
+  long dungeon: every night played" (Hollowmere Deep, six, seed 8879: the watch 3.1 cells from the doorway an hour into
+  the night, the same on main) and "furniture in use: every piece used in a day" (nobody at the Guild Quarter's
+  shieldrack; on main one run in three under the machine's load, a candle or the curio cabinet other times). That check
+  timed its views by the real clock, so it changed with the load: it now reads a clock that moves with each reading
+  (`tools/police/furn155.mjs`), and the shieldrack fails every run, on main and here alike, so it can be fixed.
+- Why items 3 and 4 passed alone and failed in the long run: the long run was on `work-gearG1`, whose weapon pace
+  changes every fight; the checks themselves are seeded. Sim change in scenes only (the ferry and toll fights); talk
+  text only otherwise; determinism the same; old saves load and play on.
+
+
+## iq-m5-162: one way out (the UI redesign, build 1 of 4) (8 Nov, branch `work-uiA162`, from main at iq-m5-159)
+The user, 7 Nov, on the navigation proposal (https://claude.ai/artifact/CaTkRLK8239XwFqMxSGtL7): "ok, all as proposed"
+(A1 to F1). This is its first build, E1 with the table the others read. View only: saves, the simulation and the
+balance untouched (determinism the same; old saves load as they are).
+
+- **The table of sheets** (`src/view/sheets.js`): every sheet (48) and scene (6) with the name the path and the bar use,
+  the tab that owns it (`TABS`: guild, heroes, realm, adventure, stash; null where it belongs to what opened it, such as
+  the rankings, the Company, a quest, a town's services) and what opens it (`from`: a sheet or scene, `kind>tab` on a
+  sheet's tab, `tab:<tab>` the tab bar). `tabOf`, `nameOf`, `barOf`, `titled`/`pathOf`, `reach`. The later builds and
+  the checks read it.
+- **One way out**: every sheet has the bar at its foot (`hud.js sheetFoot`), named for where it goes: BACK TO and the
+  sheet under it (BACK TO THE GUILD, BACK TO THE TREASURY, a room's or a hero's own name), or CLOSE back to the scene or
+  the dungeon; a choice inside the sheet (a duty, a seat being swapped, a popup on the hero page) is put away first,
+  and the bar then says BACK TO the sheet itself. The X is gone from every sheet (`closeBtn` draws nothing), the hero
+  page in a dungeon, the stash, the dungeon's map and the chronicle included (`FULL_SHEETS` still fill the screen, now
+  above the bar; the dungeon's map is measured like the rest). The bar is wider when its words are (`textWidth + 24`,
+  at least 96). The Guild screen's HANDBOOK, TREASURY and GUILD BOARD plates moved into the X's corner.
+- **Taps**: the bar's tap target is first in the list, and a tap on the dim round a sheet does what its bar does
+  (before, it closed the sheet past any choice inside it); the dim's tap now stops above the tab bar, so a tab works
+  with a sheet open (before, a tab tapped under a sheet only closed the sheet).
+- **Titles show the path**: the first titled panel of a sheet takes the names of the sheets under it
+  (GUILD › THE TREASURY, QUESTS › A QUEST), dropping the first steps when too wide, never cut short; the font gained a
+  `›`. Decision cards and popups keep their own titles.
+- **The tab lit**: `drawNav` lights `tabOf(modal, mode)`: the sheet's own tab, else what opened it, else the screen
+  behind. Fixed on the way: the Guild Board lit REALM; the Treasury and its sheets, the build queue, the forge,
+  the Cabinet, the Handbook's pages opened from a tip and every other sheet missing from the old `TABK` lit by the
+  mode (ADVENTURE in the hall).
+- **Checks**: the UI audit's `nav:` lines (`tools/uiaudit.cjs`): a sheet with no bar at its foot, an X left on a sheet, a
+  bar that goes somewhere other than it says (it is pressed and the sheet put back), a sheet missing from the table, the
+  wrong tab lit (read from the tab words drawn, or the tab bar's own record under a sheet; skipped while a town opens or
+  a road scene plays, which draw no tab bar). Tried against a build with an X put back, a bar mislabelled and a wrong
+  tab: all three caught. The policing's reach check (`tools/police/reach.mjs`, static layer, "the table of sheets and
+  their reach"): every sheet drawSheet draws and the code opens has its row, every row's tab and openers known, every
+  sheet reached; it records today's taps from the tab bar (5: the Games, commissions; 4: the banner, works, the
+  auction, the Company here, a building, a keeper, a talk, services and a service, the old Greywater sheets, the camp's
+  stash; 3: the Treasury, the Board, the Handbook, a rival guild, the build queue, the Cabinet). The budgets (two taps
+  for what is used often, three for anything) apply after build 3. The rules ledger's `nav-way`.
+- **The stash** keeps clear of its new bar: its grid gives up rows (five down to three) when a chosen piece's card, KEEP
+  FOR, the heroes who can wear it and the buttons would run into the bar (caught by the UI audit on the iPhone SE, the
+  Pro Max and the small Android).
+- **Words**: the Handbook's first page says how a sheet is left. No tip named the X.
+- Shots: `node tools/shots162.cjs <dir> [port] [prefix]` (the hero page in a dungeon, the stash, the Treasury from the
+  Guild screen, a room from the hall map, the quest log, a town's services by courier), run on main and here.
+
+## iq-m5-164: the battle AI, build 1 of 4: the fight plan and who to hit (7 Nov, branch `work-tacticsA153`, from main at iq-m5-150, merged with main at iq-m5-162)
 The user, 7 Nov: "redesign or fix the battle AI, it's to be more realistically strategic not just reactive. for both range
 and melee". The proposal (https://claude.ai/artifact/Ve1EqhX2T63uxX5EZwVaEu: the audit, six decisions, four builds) was
 signed off "all as recommended", with two additions: it must hold when several groups or guilds fight together or near
@@ -3043,7 +3139,7 @@ of reach, the focus held, no fight without end, the foes' targets by role and sh
 (friendly and needy, hunters and a rival guild, Grades I and IV) out of the lanes and reckoned with, a rival's brawl, five
 road fights at two levels and two raids, all planned and none run to their limit). `tools/tactics_measure.mjs` takes the
 audit's counts (28 contracts, the audit's four line-ups) on this checkout or another (`--root`), and `--sum` prints the
-table. Shots: `tools/shots160.cjs`. The edicts' tips and the handbook page "How the party fights" (`tactics`).
+table. Shots: `tools/shots164.cjs`. The edicts' tips and the handbook page "How the party fights" (`tactics`).
 Sim change: results of contracts, scenes and raids move; determinism the same; old saves load and play on (a contract
 mid-way replays under the new plan, as after every change to the fight).
 
