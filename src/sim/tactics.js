@@ -190,8 +190,8 @@ export function laneStep(run, s){
   for (const h of run.heroes){ if (!h.alive || h.downed || !isRanged(h) || !h.target || !h.target.alive) continue;
     const t = h.target, dx = t.x - h.x, dy = t.y - h.y, l = Math.hypot(dx, dy); if (l < 1) continue;
     const u = ((s.x - h.x)*dx + (s.y - h.y)*dy)/(l*l); if (u <= .08 || u >= .92) continue;
-    const px = h.x + dx*u, py = h.y + dy*u, off = Math.hypot(s.x - px, s.y - py); if (off >= .65) continue;
-    const side = ((s.x - px)*(-dy) + (s.y - py)*dx) >= 0 ? 1 : -1; return [s.x - dy/l*side*1.3, s.y + dx/l*side*1.3]; }
+    const px = h.x + dx*u, py = h.y + dy*u, off = Math.hypot(s.x - px, s.y - py); if (off >= .8) continue;
+    const side = ((s.x - px)*(-dy) + (s.y - py)*dx) >= 0 ? 1 : -1; return [s.x - dy/l*side*1.5, s.y + dx/l*side*1.5]; }
   return null;
 }
 /* in the lane: a body of the given side standing within half a pace of the line between a shooter and its target */

@@ -95,10 +95,10 @@ export async function several(){
     const {run, S} = await play(o, 14000, (run, S, P) => { const Md = run.meet && run.meet.mode; if (!Md || Md.k !== 'team') return;
       for (const s of run.strangers || []){ if (!s.alive || s.downed) continue; team++; }
       for (const f of run.foes) if (f.alive && f.vsAlly) vsAlly++;
-      for (const h of run.heroes){ if (h.downed || !h.alive || !['ranger', 'mage', 'warlock', 'bard'].includes(h.cls) || !h.target || !h.target.alive) continue; laneT++; if (inLane(h, h.target, (run.strangers || []).filter(s => s.alive && !s.downed && Math.hypot(s.x - h.target.x, s.y - h.target.y) > 1.8))) laneIn++; } });      // (one of theirs at the foe with a blade is in every line to it: only those standing off it count)
+      for (const h of run.heroes){ if (h.downed || !h.alive || !['ranger', 'mage', 'warlock', 'bard'].includes(h.cls) || !h.target || !h.target.alive) continue; laneT++; if (inLane(h, h.target, (run.strangers || []).filter(s => s.alive && !s.downed && !run.foes.some(f => f.alive && f.team === 1 && Math.hypot(s.x - f.x, s.y - f.y) < 1.8)))) laneIn++; } });      // (one of theirs at a foe with a blade is in the thick of it, wherever the line runs: only those free to stand aside count)
     if (!run.result) out.push(F('warn', 'tactics', `A contract with ${temper} others at Grade ${gr} did not end.`, at));
     if (S.longest > 240) out.push(F('warn', 'tactics', `A fight beside another party ran ${S.longest.toFixed(0)} s without end (Grade ${gr}, ${temper}).`, at)); }
-  if (laneT && laneIn/laneT > .12) out.push(F('error', 'tactics', `Another party fighting beside the Company stands in its firing lanes ${(100*laneIn/laneT).toFixed(0)}% of the time (12% at most).`, at));
+  if (laneT && laneIn/laneT > .12) out.push(F('error', 'tactics', `Another party fighting beside the Company, free to stand aside, stands in its firing lanes ${(100*laneIn/laneT).toFixed(0)}% of the time (12% at most).`, at));
   // a rival's brawlers fight to their own plan
   { const site = RO.gradeSites(2)[0], seed = 1777; const M = {temper: 'cutthroat', who: 'rival', id: 1, name: 'The Silver Keys', cols: ['#3a5a9a', '#e8d8a0'], n: 4, cls: ['knight', 'ranger', 'mage', 'cleric'], lv: site.level, siteLv: site.level, head: -.3, pace: 1};
     const o = Object.assign(RO.realOpts(site, seed, 1), {seed, party: ['paladin', 'ranger', 'mage', 'berserker'].map((c, i) => ({name: NAMES[i], cls: c, lv: site.level})), heard: new Set(), meet: M});
