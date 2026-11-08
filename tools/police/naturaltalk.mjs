@@ -39,7 +39,7 @@ export const MAX_LEN = 72, BATTLE_LEN = 40;
    returns {n, bySrc: {src: {n, kinds}}, kinds: {kind: n}, ex: {kind: [{src, text}]}, named, stamped, stiff} */
 export async function readStreams(streams, o = {}){
   const V = await imp('src/sim/voices.js'), span = o.span || 60;
-  const R = {n: 0, kinds: {}, bySrc: {}, ex: {}, named: 0, stamped: 0, stiff: 0, nameLines: {}, perHero: {}};
+  const R = {n: 0, kinds: {}, bySrc: {}, ex: {}, named: 0, stamped: 0, stiff: 0, nameLines: {}, perHero: {}, replies: 0, topical: 0};      // (replies: answers read; topical: those where both lines have a topic to compare, iq-m5-194)
   const hit = (src, kind, text) => { R.kinds[kind] = (R.kinds[kind] || 0) + 1; const S = R.bySrc[src] || (R.bySrc[src] = {n: 0, kinds: {}}); S.kinds[kind] = (S.kinds[kind] || 0) + 1;
     const E = R.ex[kind] || (R.ex[kind] = []); if (E.length < (o.examples || 12) && !E.some(e => e.text === text)) E.push({src, text}); };
   for (const S of streams){
@@ -72,7 +72,7 @@ export async function readStreams(streams, o = {}){
       if ((ctx.down || ctx.lost || ctx.raided) && CHEER.test(t) && !/\b(get up|up you get|on your feet|hold on|stay with)\b/i.test(t) && !/\bnot (my|the|a|our) best\b/i.test(t)) hit(src, 'mood-cheer', t);      // ("Not my best day." is a grumble, not cheer: iq-m5-141)
       if (L.ex != null){ const E = exs.get(L.ex) || []; E.push(L); exs.set(L.ex, E); } }
     for (const E of exs.values()){
-      if (E.length >= 2){ const a = topics(E[0].text), b = topics(E[1].text); if (a.size && b.size && ![...b].some(k => a.has(k)) && [...b].some(k => SPECIFIC.has(k))) hit(S.src, 'reply-offtopic', `${E[0].text} / ${E[1].text}`); }
+      if (E.length >= 2){ const a = topics(E[0].text), b = topics(E[1].text); R.replies++; if (a.size && b.size) R.topical++; if (a.size && b.size && ![...b].some(k => a.has(k)) && [...b].some(k => SPECIFIC.has(k))) hit(S.src, 'reply-offtopic', `${E[0].text} / ${E[1].text}`); }
       if (E.length >= 3 && E.every(L => [...names].some(n => n !== L.who.name && new RegExp('\\b' + n + '\\b').test(L.text)))) hit(S.src, 'names-every-line', E.map(L => L.text).join(' / '));
       if (E.length >= 6 && [0, 2, 4].every(i => /\?$/.test(E[i].text) && !/\?$/.test(E[i + 1].text) && E[i].who.name === E[0].who.name && E[i + 1].who.name === E[1].who.name)) hit(S.src, 'ping-pong', E.slice(0, 6).map(L => L.text).join(' / ')); } }
   return R; }

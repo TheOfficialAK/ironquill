@@ -453,16 +453,23 @@ function haulStart(map, w, B){
 }
 function haulBeat(w){ w.anim.work = 'rummage'; }
 
+/* where the keeper stands to serve a hero at a piece of furniture f (iq-m5-194): across it from the hero; where that is
+   wall (a counter against the wall) at one of its ends, on the far side of the line through it, facing the hero over its
+   corner; beside the hero only when neither is free. Returns [x, y] with .how ('across', 'end' or 'beside'), or null */
+export function keeperSpot(d, w, f){
+  const ux = f.x - w.x, uy = f.y - w.y, l = Math.hypot(ux, uy) || 1, nx = ux/l, ny = uy/l, free = (x, y) => { if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = Math.floor(y)*d.W + Math.floor(x); return d.tiles[i] === T.FLOOR && !d.block[i]; };
+  const mark = (x, y, how) => { const a = [x, y]; a.how = how; return a; };
+  for (const k of [1.1, .9, 1.4]){ const x = f.x + nx*k*.8, y = f.y + ny*k*.8; if (free(x, y)) return mark(x, y, 'across'); }
+  for (const [s, b] of [[1.1, .35], [-1.1, .35], [1.1, 0], [-1.1, 0], [1.9, .35], [-1.9, .35], [1.9, 0], [-1.9, 0]]){      // the ends, along the piece, a touch beyond its line
+    const x = f.x - ny*s + nx*b, y = f.y + nx*s + ny*b; if (free(x, y) && Math.hypot(x - w.x, y - w.y) > .9) return mark(x, y, 'end'); }
+  const x = w.x - uy/l*1.1, y = w.y + ux/l*1.1; return free(x, y) ? mark(x, y, 'beside') : null; }
 /* the building's own keeper comes to serve: across the furniture from the hero, facing them, at their trade's motion */
 function attend(map, w, pf){
   const B = pf.B, re = B && KEEP[B.svc]; if (!re) return;
   let q = null, bd = 1e9; for (const p of map.walkers.values()){ if (!p.person || p.cast || p.attend || p.away || !re.test(p.role || '') || p.work !== B && !(B.round && p.stall)) continue; const dd = Math.abs(p.x - w.x) + Math.abs(p.y - w.y); if (dd < bd){ bd = dd; q = p; } }
   if (!q || bd > 40) return;
   if (!pf.spot || !pf.spot.face) return;
-  const f = pf.spot.face, ux = f.x - w.x, uy = f.y - w.y, l = Math.hypot(ux, uy) || 1, d = map.L.d;
-  let at = null; for (const k of [1.1, .9, 1.4]){ const x = f.x + ux/l*k*.8, y = f.y + uy/l*k*.8, i = Math.floor(y)*d.W + Math.floor(x); if (d.tiles[i] === T.FLOOR && !d.block[i]){ at = [x, y]; break; } }
-  if (!at){ const x = w.x - uy/l*1.1, y = w.y + ux/l*1.1, i = Math.floor(y)*d.W + Math.floor(x); if (d.tiles[i] === T.FLOOR && !d.block[i]) at = [x, y]; }
-  if (!at) return;
+  const at = keeperSpot(map.L.d, w, pf.spot.face); if (!at) return;
   if (map.seats && (q.seated || q.seatGo)) map.unseatW(q);
   q.attend = w; q.trade = null; q.task = null; pf.keeper = q; q.wait = 1e9; q.anim.work = null;
   const pose = pf.P.keeper === 'pry' ? 'pry' : pf.P.keeper === 'serve' ? 'serve' : 'talk';

@@ -257,7 +257,7 @@ export const GREAT_K = .6;
    in the built monsters' parts, so they move on the monsters' rig and match the rest */
 export const OLD_LOOK = {skel: ['mb_undead_skel', 'mh_undead_skull', 'mw_daggers'], skel_archer: ['mb_undead_skel', 'mh_undead_skull', 'mw_bow'], skel_elite: ['mb_undead_skel', 'mh_undead_helm', 'mw_maul']};
 /* a champion's crown on a beast's, a crawler's or a swarm's own head: [forward, down] from the bipeds' crown, in pixels */
-export const CROWN_AT = {mq_undead_hound: [10, 6], mq_beast_wolf: [10, 6], mq_beast_boar: [8, 10], mq_beast_bear: [8, 9], mq_fey_stag: [12, 1], mq_demon_hound: [10, 6],
+export const CROWN_AT = {mq_undead_hound: [10, 6], mq_beast_wolf: [10, 6], mq_beast_boar: [8, 10], mq_beast_bear: [8, 9], mq_fey_stag: [12, 1], mq_beast_elk: [12, 3], mq_demon_hound: [10, 6],
   mc_undead_crawler: [8, 20], mc_beast_beetle: [6, 20], mc_beast_centipede: [10, 16], mc_construct_cog: [8, 18], mc_fungal_slug: [9, 17], mc_drowned_crab: [6, 16],
   ms_undead_mites: [0, 17], ms_beast_rats: [0, 20], ms_beast_bats: [0, 12], ms_construct_shards: [0, 12], ms_fungal_spores: [0, 13], ms_drowned_eels: [0, 19], ms_fey_wisps: [0, 12], ms_demon_imps: [0, 12],
   mq_giant_tusker: [8, 8], mc_gloom_chitterer: [8, 18], ms_crone_rooks: [0, 12], mc_wraith_ice: [10, 16], ms_wraith_motes: [0, 12], mc_brood_spider: [6, 18], mc_brood_weaver: [6, 18], ms_brood_young: [0, 19], mc_lurker_fish: [9, 17], ms_lurker_fry: [0, 19]};      // (iq-m5-081)

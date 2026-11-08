@@ -48,6 +48,9 @@
 //   the foot and top of every screen on the installed iPhone in the UI audit)
 //   (skill and foe effects, iq-m5-098: tools/police/skillfx98.mjs in the data layer: every skill its own look and icon, friend and
 //   harm told apart, no white-out, nothing outliving its caster or the fight; every foe move drawn, its warnings red and orange)
+//   (small agreed follow-ups, iq-m5-194: tools/police/follow194.mjs in the static, data, world and sim layers: the frost elk, a giant's
+//   furniture and doors in the Howe, WATCH AGAIN, the keeper's spot, the ground's plain stand-in, book skills hidden, the Company's
+//   rows on one page, squads' quests leaving standing alone)
 //   (the equipment spec's G1 and G4, iq-m5-158: tools/police/gearG1.mjs in the data layer: the bases within 5%, the card's
 //   damage a second against a real fight, its tips and handbook page, THE HAUL, the loot moment view only)
 //   (the equipment spec's G2, iq-m5-170: tools/police/gearG2.mjs in the data and live layers: affix ranges and top rolls, the
@@ -128,7 +131,8 @@ import * as SWP from './police/swap.mjs';      // a Company of six: the founders
 import * as PK115 from './police/peek115.mjs';      // gathering places bigger, peeking in, the keepers' card (iq-m5-115)
 import * as CMP from './police/campnight.mjs';      // the Company's camp, watchable (iq-m5-100)
 import * as O110 from './police/others110.mjs';      // others in the dungeon the whole way (iq-m5-110)
-import * as D143 from './police/townD143.mjs';      // the great days in the square, goods on show, the Quarter's people, shops bigger, the waterside (iq-m5-143)
+import * as D143 from './police/townD143.mjs';
+import * as F194 from './police/follow194.mjs';      // small agreed follow-ups: the elk, the Howe at a giant's size, WATCH AGAIN, the keeper's spot, the ground's stand-in, the rules ledger's gaps (iq-m5-194)      // the great days in the square, goods on show, the Quarter's people, shops bigger, the waterside (iq-m5-143)
 import * as F127 from './police/follow127.mjs';      // the faded building before a peeked room, keepers' rumours charted, the Save relic bid, squads' healers, rivals drawn (iq-m5-127)
 import * as RCH from './police/reach.mjs';      // the table of sheets: every sheet in it, its tab, what opens it, taps from the tab bar (iq-m5-162)
 import * as A136 from './police/fixA136.mjs';      // the next stop held, raids that come when they say, tolls gone round, the Cult's last chapter said plainly (iq-m5-136)
@@ -203,6 +207,8 @@ const CHECKS = [
   ['data', 'the save corpus and migrations', () => SVC.data()], ['sim', 'earlier builds\' saves load and play on', () => SVC.sim({days: quick ? 2 : 4})], ['tools', 'earlier builds\' saves in the real game', () => SVC.tools()],
   ['data', 'great days, goods on show, the Quarter\'s people', () => D143.data()], ['world', 'shops bigger and fitted out, the waterside', () => D143.world()],
   ['data', 'the fight plan: callings, families, calls, edicts', () => TAC.data()], ['live', 'the fight plan: every calling, several parties', () => TAC.live(quick ? {grades: [5], secs: 240} : {})],
+  ['data', 'follow-ups: the elk, the Howe, watch again, keepers', () => F194.data()], ['world', 'a giant\'s furniture in the Howe', () => F194.world()],
+  ['sim', 'squads\' quests never move standing', () => F194.sim()], ['static', 'the ground\'s stand-in while it bakes', () => F194.stat()],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
   { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }

@@ -310,6 +310,19 @@ export const SCALE = {
    checks both (tools/police/world.mjs scale) */
 export const SPRITE_SCALE = {f_table: [.4, .65], f_desk: [.4, .65], f_maptable: [.4, .65], f_stool: [.25, .45], f_bench: [.25, .5], f_kegs: [.45, .75], f_tub: [.3, .55], f_sauna_bench: [.3, .55],
   f_lectern: [.5, .75], f_altar: [.6, 1], f_bookcase_l: [1, 1.4], f_bookcase_r: [1, 1.4], f_apothecary: [1, 1.4], f_screen: [.7, 1.1], f_stove: [.6, 1]};
+/* a giant's place built to a giant's size (iq-m5-194; the realism audit of 3 Nov: the Frost Giants' Howe "at a giant's
+   scale: furniture and doors scaled up in its rooms"): in a dungeon of these settings (sim/settings.js: the giant's
+   barrow, the Howe) the furniture a giant uses is drawn at the giants' own size against a person (k, the same as the
+   monster builder's giants, sim/monsters.js B.giant.big), and its gates and barriers stand that much taller. What is
+   the dead's or the delvers' own (bones, skulls, candles, webs, gold, chests, shackles, cages, the puzzles' pieces and a
+   key's pedestal) keeps a person's size: the giants did not leave it. The view only (src/view/world.js giantK); the
+   floor's layout, its cells and its paths are unchanged, so no fight or contract changes. The policing holds it
+   (tools/police/follow194.mjs: every kind in it a known sprite, scaled pieces never overlapping one another) */
+export const GIANT_SCALE = {k: 1.45, sets: ['giant'],
+  kinds: ['f_table', 'f_stool', 'f_bench', 'f_throne', 'f_sarc', 'f_sarc_broken', 'f_coffin', 'f_rack', 'f_rack_rust', 'f_barrels', 'f_urn', 'f_urn_s', 'f_desk', 'f_lectern', 'f_bookcase_l', 'f_bookcase_r',
+    'f_altar', 'f_candelabra', 'f_brazier_stone', 'f_sacks', 'statue', 'brazier', 'icrate', 'istand', 'ianvil'],
+  doors: 1.45,
+  beds: ['f_bunk']};      // (a giant's bunk is no person's bed: drawn as the setting's own graves at a giant's size, view/world.js bunkAs, never a bed in 3D)
 /* the Guild Quarter's wall pieces (iq-m5-073, view/walldeco.js), in people: h how tall the piece is, top how high its top
    hangs off the floor. The wall stands about a man and a half (44 of 30 px). Banners, tapestries and windows hang over
    a man's head; shelves, racks, pegs and the notice board at a reach; a sconce at the shoulder */
