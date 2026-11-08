@@ -433,6 +433,8 @@ export class HallMap {
   ringOf(at, r0, r1, taken){ const d = this.L.d, out = []; if (!at) return out; const [cx, cy] = at;
     for (let y = Math.floor(cy - r1); y <= cy + r1; y++) for (let x = Math.floor(cx - r1); x <= cx + r1; x++){ const D = Math.hypot(x + .5 - cx, y + .5 - cy), i = y*d.W + x; if (D < r0 || D > r1 || x < 0 || y < 0 || x >= d.W || y >= d.H || d.tiles[i] !== 1 || d.block[i]) continue; if (taken && taken.has(x + ',' + y)) continue; out.push([x + .5, y + .5]); }
     return out; }
+  /* one of the two nearest of some spots (never across the fire when a step will do) */
+  nearOf(L, w){ const S = L.slice().sort((a, b) => Math.hypot(a[0] - w.x, a[1] - w.y) - Math.hypot(b[0] - w.x, b[1] - w.y)); return S[Math.floor(Math.random()*Math.min(2, S.length))]; }
   spotsTaken(w){ const t = new Set(); for (const o of this.walkers.values()) if (o !== w && o.job && o.job.spot && o.job.spot.at) t.add(Math.floor(o.job.spot.at[0]) + ',' + Math.floor(o.job.spot.at[1])); return t; }
   /* a seat in one of rooms for w, at a table when asked (a bench or a chair by one), near a point when given; the job */
   seatIn(w, rooms, o){ const SB = this.seats; if (!SIT.on || !SB || !SB.size) return null; o = o || {};
@@ -448,7 +450,7 @@ export class HallMap {
     for (const room of rooms){ if (!this.built(room)) continue; const b = S.bunk.filter(q => this.inRoom(q.at, room) && !this.bedTaken(q)); if (b.length) return {spot: pick(b), act: 'sleep', dur: 1e4, words: `Asleep in ${roomName(room)}.`}; }
     if (Q.loft) return {spot: {at: Q.loft.foot.slice()}, act: 'loft', dur: 1e4, words: 'Going up to bed in the lodge\'s loft.'};
     const fire = Q.camp || (S.hearth.find(q => this.inRoom(q.at, 'great')) || {}).at, R0 = this.ringOf(fire, 1.4, 3.6, this.spotsTaken(w));
-    if (R0.length){ const at = pick(R0); return {spot: {at}, act: 'sleep', ground: true, dur: 1e4, words: Q.camp ? 'Asleep by the campfire, rolled in a blanket.' : 'Asleep by the hearth, rolled in a blanket.'}; }
+    if (R0.length){ const at = this.nearOf(R0, w); return {spot: {at}, act: 'sleep', ground: true, dur: 1e4, words: Q.camp ? 'Asleep by the campfire, rolled in a blanket.' : 'Asleep by the hearth, rolled in a blanket.'}; }
     return {spot: {at: this.spot('great')}, act: 'sleep', ground: true, dur: 1e4, words: 'Asleep, rolled in a blanket.'}; }
   /* up: a wash at a washstand (else water from the well), then about until the meal */
   wakeJob(g, w, h){ const day = Math.floor((g.clock || 0)/DAY);
@@ -458,7 +460,7 @@ export class HallMap {
   /* at the meal: the guild at the great hall's tables, the household at the kitchen's table in the tavern room (else the
      great hall), the Steward at his own; at the ruin standing round the campfire with a bowl */
   mealJob(g, w, h, B){ const Q = this.QS || {}, ruin = !(this.L.cond > 0), tag = B.tag;
-    if (ruin){ const R0 = this.ringOf(Q.camp, 1.2, 2.6, this.spotsTaken(w)); const at = R0.length ? pick(R0) : this.spot('great'); return {spot: {at, face: Q.camp ? {x: Q.camp[0], y: Q.camp[1]} : null}, act: 'meal', pose: 'eat', meal: tag, dur: 1e4, words: mealWords(tag, 'great', true)}; }
+    if (ruin){ const R0 = this.ringOf(Q.camp, 1.6, 2.8, this.spotsTaken(w)); const at = R0.length ? this.nearOf(R0, w) : this.spot('great'); return {spot: {at, face: Q.camp ? {x: Q.camp[0], y: Q.camp[1]} : null}, act: 'meal', pose: 'eat', meal: tag, dur: 1e4, words: mealWords(tag, 'great', true)}; }
     const rooms = w.staff && w.staff.hh ? (tag === 'breakfast' ? ['lodge', 'tavern', 'great'] : ['tavern', 'great']) : ['great', 'tavern'];      // (the household's breakfast at the lodge's own table, where they slept)
     if (!(w.staff && w.staff.hh) && this.built('tavern') && Math.random() < .5){ const dG = this.distTo(w, 'great'), dT = this.distTo(w, 'tavern'); if (dT < dG*.6) rooms.reverse(); }      // (one coming in from the far side eats in the nearer)
     if (w.staff && w.staff.act === 'steward'){ const ts = this.S.table.filter(s => this.inRoom(s.at, 'great')); const sj = ts.length && this.seatIn(w, ['great'], {near: ts[0].at, pose: 'eatsit', table: true}); if (sj) return Object.assign(sj, {meal: tag, words: mealWords(tag, 'great')}); }
@@ -501,16 +503,16 @@ export class HallMap {
     if (kind === 'chat'){ const J = this.chatJob(g, w, h); return J ? Object.assign(J, {dur: Math.min(J.dur, dur)}) : null; }
     if (kind === 'read'){ const sj = this.seatIn(w, ['archive'], {pose: 'readsit'}) || this.seatIn(w, ['garden', 'orchard', 'court', 'trophy', 'great'].filter(id => wet ? !OUT.has(id) && this.built(id) : this.built(id)), {out: !wet, pose: 'readsit'});
       if (sj) return Object.assign(sj, {dur, words: freeWords('read', sj.room)}); if (wet) return null; const room = this.built('orchard') ? 'orchard' : 'garden'; return {spot: {at: this.spot(room)}, act: 'read', pose: 'read', room, dur, words: `A book, stood reading in ${roomName(room)}.`}; }
-    if (kind === 'hens'){ if (!this.coopAt || wet >= 2) return null; const R0 = this.ringOf(this.coopAt, .9, 2, taken); if (!R0.length) return null; return {spot: {at: pick(R0), face: {x: this.coopAt[0], y: this.coopAt[1]}}, act: 'pet', pose: 'scatter', dur: dur*.6, words: freeWords('hens')}; }
+    if (kind === 'hens'){ if (!this.coopAt || wet >= 2) return null; const R0 = this.ringOf(this.coopAt, .9, 2, taken); if (!R0.length) return null; return {spot: {at: this.nearOf(R0, w), face: {x: this.coopAt[0], y: this.coopAt[1]}}, act: 'pet', pose: 'scatter', dur: dur*.6, words: freeWords('hens')}; }
     if (kind === 'dog'){ const dog = this.walkers.get('a_dog'); if (!dog || dog.path || (wet && OUT.has(this.roomAt(dog.x, dog.y)))) return null; if ([...this.walkers.values()].some(q => q.job && q.job.pet === dog.id)) return null; const at = this.bedside(dog); if (!at) return null;
       return {spot: {at, face: dog}, act: 'pet', pose: 'kneel', pet: dog.id, dur: 12 + Math.random()*10, words: freeWords('dog')}; }
     if (kind === 'horses'){ const P = (Q.rail || []).filter(q => !taken.has(Math.floor(q.at[0]) + ',' + Math.floor(q.at[1]))); if (!P.length || wet) return null; const sp = pick(P); return {spot: {at: sp.at, face: sp.face}, act: 'watch', pose: 'leanon', dur, words: freeWords('horses')}; }
     if (kind === 'watch'){ const P = (Q.field || []).filter(q => !taken.has(Math.floor(q.at[0]) + ',' + Math.floor(q.at[1]))); if (!P.length || wet) return null; const sp = pick(P); return {spot: {at: sp.at, face: sp.face}, act: 'watch', pose: 'look', dur, words: freeWords('watch')}; }
     if (kind === 'drink'){ const sj = this.seatIn(w, ['tavern', 'great'], {pose: 'sipsit'}); return sj ? Object.assign(sj, {dur, words: freeWords('drink', sj.room)}) : null; }
-    if (kind === 'fire'){ if (ruin && Q.camp){ const R0 = this.ringOf(Q.camp, 1.2, 2.6, taken); if (!R0.length) return null; return {spot: {at: pick(R0), face: {x: Q.camp[0], y: Q.camp[1]}}, act: 'warm', pose: 'warm', dur, words: freeWords('fire', 'campfire')}; }
+    if (kind === 'fire'){ if (ruin && Q.camp){ const R0 = this.ringOf(Q.camp, 1.6, 2.8, taken); if (!R0.length) return null; return {spot: {at: this.nearOf(R0, w), face: {x: Q.camp[0], y: Q.camp[1]}}, act: 'warm', pose: 'warm', dur, words: freeWords('fire', 'campfire')}; }
       const hs = S.hearth.filter(q => this.inRoom(q.at, 'great') || this.inRoom(q.at, 'tavern')); if (!hs.length) return null; const hq = pick(hs), room = this.inRoom(hq.at, 'great') ? 'great' : 'tavern';
       const sj = this.seatIn(w, [room], {near: hq.at, r: 5, pose: 'talksit'}); if (sj) return Object.assign(sj, {dur, words: freeWords('fire', room)});
-      const R0 = this.ringOf(hq.at, .9, 2.2, taken); return R0.length ? {spot: {at: pick(R0), face: hq.face}, act: 'warm', pose: 'warm', dur, words: freeWords('fire', room)} : null; }
+      const R0 = this.ringOf(hq.at, .9, 2.2, taken); return R0.length ? {spot: {at: this.nearOf(R0, w), face: hq.face}, act: 'warm', pose: 'warm', dur, words: freeWords('fire', room)} : null; }
     if (kind === 'pray'){ const sj = this.seatIn(w, ['chapel'], {pose: 'sit'}); if (sj) return Object.assign(sj, {dur, words: freeWords('pray')}); if (S.altar.length) return {spot: pick(S.altar), act: 'pray', pose: 'pray', dur, words: freeWords('pray')}; return null; }
     return null; }
   distTo(w, id){ const r = this.L.rooms[id]; return r ? Math.hypot(r.x + r.w/2 - w.x, r.y + r.h/2 - w.y) : 1e9; }
@@ -521,7 +523,7 @@ export class HallMap {
   doingOf(w){ if (w.upstairs) return 'Asleep upstairs in the lodge\'s loft.'; const J = w.job; if (!J) return 'About the Quarter.';
     const mates = J.act === 'chat' ? ((J.host && J.host.job && J.host.job.group) || J.group || []).filter(q => q !== w && q.job && q.job.act === 'chat' && !(q.path && q.path.length)).map(q => (q.name || '').split(/[ ,]/)[0]) : null;
     const words = J.act === 'chat' && !J.lingered ? (J.words && !(w.path && w.path.length) && !mates.length ? J.words : freeWords('chat', J.room, mates)) : J.words || (J.act === 'use' ? useWords(J.spot && J.spot.type, J.pose) : ACT_WORDS[J.act]) || 'About the Quarter.';
-    if (w.path && w.path.length && J.act !== 'stroll' && !J.carry && !J.leg){ const to = J.spot && J.spot.at ? this.roomAt(J.spot.at[0], J.spot.at[1]) : J.room; return J.phase === 'meal' ? `On the way to ${MEAL_GO[J.meal] || 'eat'} in ${roomName(to)}.` : J.phase === 'sleep' ? `Off to bed${to ? ' in ' + roomName(to) : ''}.` : `On the way to ${roomName(to)}: ${words.charAt(0).toLowerCase() + words.slice(1)}`; }
+    if (w.path && w.path.length && J.act !== 'stroll' && !J.carry && !J.leg){ const to = J.spot && J.spot.at ? this.roomAt(J.spot.at[0], J.spot.at[1]) : J.room; if (J.below) return 'On the way down to the vault level to stand guard.'; if (!to) return words; return J.phase === 'meal' ? `On the way to ${MEAL_GO[J.meal] || 'eat'} in ${roomName(to)}.` : J.phase === 'sleep' ? `Off to bed${to ? ' in ' + roomName(to) : ''}.` : `On the way to ${roomName(to)}: ${words.charAt(0).toLowerCase() + words.slice(1)}`; }
     return words; }
   /* the work of someone's working hours (staff by their trade, heroes by their duty): the day's other hours are the
      Quarter's day's (jobFor) */
