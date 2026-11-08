@@ -30,15 +30,15 @@ const STATES = [
   ['map', `q.hud.open({k: 'map'});`],
   ['guild', `q.hud.open({k: 'guild'}); q.guild.charter.edicts = ['servants', 'cleric', 'potions']; q.hud.edictInfo = 'Clear servants first: Kill a boss\\'s summoned servants before the boss.';`],
   ['roster', `q.hud.open({k: 'roster'});`],
-  ['hall', `const G = q.guild; G.gold = 9000; G.materials = {scrap: 40, dust: 20, essence: 4, ember: 1}; G.rooms = {barracks: 1, tavern: 2, vault: 1}; if (!G.project){ const m = await import('/src/sim/hall.js'); m.startProject(G, 'infirmary', {materials: true}); G.project.objectives[0].accepted = true; } q.hud.open({k: 'guild', tab: 'hall'});`],
+  ['hall', `const G = q.guild; G.gold = 9000; G.materials = {scrap: 40, dust: 20, essence: 4, ember: 1}; G.rooms = {barracks: 1, tavern: 2, vault: 1}; if (!G.project){ const m = await import('/src/sim/hall.js'); m.startProject(G, 'infirmary', {materials: true}); G.project.objectives[0].accepted = true; } q.hud.open({k: 'build', back: 'hallmap'});`],
   ['room', `q.hud.open({k: 'room', id: 'archive'});`],
-  ['hall-queued', `const G = q.guild, S = await import('/src/sim/steward.js'); G.hallQueue = []; for (const r of ['chapel', 'forge', 'chapel', 'yard', 'archive', 'trophy']) S.queueRoom(G, r); q.hud.open({k: 'guild', tab: 'hall'});`],      // (the player's build queue, iq-m5-144)
+  ['hall-queued', `const G = q.guild, S = await import('/src/sim/steward.js'); G.hallQueue = []; for (const r of ['chapel', 'forge', 'chapel', 'yard', 'archive', 'trophy']) S.queueRoom(G, r); q.hud.open({k: 'build', back: 'hallmap'});`],      // (the player's build queue, iq-m5-144; the HALL tab's BUILD since iq-m5-176)
   ['buildq', `q.hud.open({k: 'buildq'});`],
   ['lodgings', `q.hud.open({k: 'lodgings'});`],      // the beds and the lodgings (iq-m5-163)
   ['room-lodging', `q.hud.open({k: 'room', id: 'bunkhouse'});`],
   ['lodgings-built', `const G = q.guild; window.__lodgeWas = JSON.stringify({rank: G.realm.rank, rooms: G.rooms, perks: G.perks}); G.realm.rank = 'A'; Object.assign(G.rooms, {barracks: 5, bunkhouse: 3, captains: 2, longbarracks: 1, keep: 2}); G.perks.barracks = 2; for (let k = 0; k < 30; k++) G.heroes['Lodger ' + k] = {cls: 'knight', lv: 20, traits: ['brave', 'strong'], acumen: .6, xp: 0, perks: [], gear: {}, mood: 0, duty: k % 3 ? 'party' : 'train'}; q.hud.open({k: 'lodgings'});`],
   ['room-keep', `q.hud.open({k: 'room', id: 'keep'});`],
-  ['lodgings-back', `const G = q.guild, W = JSON.parse(window.__lodgeWas || 'null'); for (const n of Object.keys(G.heroes)) if (n.startsWith('Lodger ')) delete G.heroes[n]; if (W){ G.realm.rank = W.rank; G.rooms = W.rooms; G.perks = W.perks; } q.hud.open({k: 'guild', tab: 'hall'});`],
+  ['lodgings-back', `const G = q.guild, W = JSON.parse(window.__lodgeWas || 'null'); for (const n of Object.keys(G.heroes)) if (n.startsWith('Lodger ')) delete G.heroes[n]; if (W){ G.realm.rank = W.rank; G.rooms = W.rooms; G.perks = W.perks; } q.hud.open({k: 'build', back: 'hallmap'});`],
   ['room-queued', `q.hud.open({k: 'room', id: 'chapel'});`],
   ['recruits', `const G = q.guild; G.recruits = [{name: 'Thessaly', cls: 'mage', traits: ['superstitious', 'glory'], acumen: .66, lv: 88, fee: 1246}, {name: 'Kestrel', cls: 'ranger', traits: ['cautious', 'strong'], acumen: .51, lv: 72, fee: 1047}, {name: 'Hilde', cls: 'cleric', traits: ['pious', 'grumpy'], acumen: .6, lv: 80, fee: 1160}]; q.hud.open({k: 'recruits'});`],
   ['roster-full', `const G = q.guild; G.heroes.Kestrel = {cls: 'ranger', traits: ['cautious', 'strong'], acumen: .51, lv: 72, gear: {}, duty: 'train', mood: 0}; G.heroes.Thessaly = {cls: 'mage', traits: ['superstitious', 'glory'], acumen: .66, lv: 88, gear: {}, duty: 'build', mood: -.3, injuredUntil: G.clock + 2000}; q.hud.open({k: 'roster'});`],
@@ -73,7 +73,7 @@ const STATES = [
   ['town', `q.guild.gold = 5000; q.guild.realm.renown = 400; q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 1500));`],
   ['town-happen', `await q.testHappen('brawl', {luck: -1}); await new Promise(r => setTimeout(r, 1200));`],
   ['town-happen-caption', `q.hud.happenWatch = q.hud.townHappen && q.hud.townHappen[0] && q.hud.townHappen[0].key; await new Promise(r => setTimeout(r, 300));`],
-  ['board', `q.hud.open({k: 'board', back: 'town'});`],
+  ['board', `q.hud.open({k: 'notices', back: 'town'});`],      // (the Board's parts are sheets of their own, iq-m5-176)
   ['merchant', `q.hud.open({k: 'merchant', back: 'town'});`],
   ['temple', `const n = Object.keys(q.guild.heroes)[0]; q.guild.heroes[n].injuredUntil = q.guild.clock + 3000; q.hud.open({k: 'temple', back: 'town'});`],
   ['stables', `q.hud.open({k: 'stables', back: 'town'});`],
@@ -94,9 +94,10 @@ const STATES = [
   ['group-travellers', `q.hud.open({k: 'group', unit: {k: 'travellers', kind: 'pilgrims', n: 4, to: [1200, 1400], from: [900, 900]}, back: 'realm'});`],
   ['group-company', `q.hud.open({k: 'group', unit: {k: 'company', mode: 'camp'}, back: 'realm'});`],
   ['realm-rivals', `q.hud.open({k: 'realm'}); q.realm.setZoom(1); q.realm.cam = [320, 700]; q.realm.follow = false; await new Promise(r => setTimeout(r, 700));`],
-  ['wall', `q.hud.open({k: 'board', back: 'town', tab: 'wall'});`],
+  ['wall', `q.hud.open({k: 'wall', prev: {k: 'guild'}});`],
   ['request', `q.guild.realm.request = {from: 1, name: 'Sable Lantern', col: '#7a1e1a', kind: 'lend', until: q.guild.clock + 400, site: 'sexton', gold: 400, text: 'Sable Lantern asks to borrow a hero for a day for a run at Sexton Cellar. They offer 400 gold and owe the guild a favour.'}; q.hud.open({k: 'request', back: 'realm'});`],
   ['realm-request', `q.hud.open({k: 'realm'});`],
+  ['guild-request', `q.hud.open({k: 'guild'});`],      // the Guild screen's waiting line: a request to answer (iq-m5-176)
   ['vault', `const G = q.guild; G.rooms.vault = 2; const n = Object.keys(G.heroes); G.heroes[n[0]].duty = 'guard'; G.heroes[n[1]].duty = 'guard'; q.raidSoon(20); q.hud.open({k: 'vault', back: 'hallmap'});`],
   ['roster-guards', `q.hud.open({k: 'roster'});`],
   ['realm-scouts', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 300));`],
@@ -107,7 +108,7 @@ const STATES = [
   ['raid-realm', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 300));`],
   ['bestiary', `const G = q.guild; G.bestiary = {seen: {'undead|skel|brute|physical': {n: 3, kills: 9}, 'beast|wolf|skirmisher|poison': {n: 1, kills: 2}}, roles: {undead: ['brute', 'skirmisher', 'archer', 'caster', 'healer', 'summoner'], cultist: ['brute', 'archer'], beast: ['skirmisher']}, champs: {undead: 3, cultist: 1}, kills: {undead: 3412, cultist: 517, beast: 64}, done: {undead: true}};
     G.monsters = {recent: ['undead|skel|brute|physical', 'beast|wolf|skirmisher|poison'], next: 3, named: [{id: 1, given: 'Grakkavul', title: 'Bane of Brann, Twice-Returned', spec: {fam: 'cultist', look: 'red', role: 'caster', el: 'fire', head: 0, affixes: ['vampiric', 'blinking']}, returns: 2, dueAt: 9, downed: ['Brann', 'Brynja'], slain: false},
-      {id: 2, given: 'Morith', title: 'the Hollow', spec: {fam: 'undead', look: 'ghoul', role: 'brute', el: 'frost', head: 0, affixes: ['splitting', 'shielded']}, returns: 0, dueAt: 4, downed: ['Wren'], slain: true}]}; q.hud.open({k: 'board', back: 'town', tab: 'beasts'});`],
+      {id: 2, given: 'Morith', title: 'the Hollow', spec: {fam: 'undead', look: 'ghoul', role: 'brute', el: 'frost', head: 0, affixes: ['splitting', 'shielded']}, returns: 0, dueAt: 4, downed: ['Wren'], slain: true}]}; q.hud.open({k: 'bestiary', prev: {k: 'guild'}});`],
   ['monsters', `q.hud.open(null); q.hud.modal = null; q.testRun({seed: 4247, site: 'palewatch'}); q.step(20); q.hud.modal = null; const H = q.run.heroes[0], ms = q.run.foes.filter(f => f.m && f.alive).slice(0, 4);
     ms.forEach((f, i) => { f.x = f.px = H.x + 1.5 + (i % 2)*2.2; f.y = f.py = H.y + (i >> 1)*2.2 - 1; f.aware = true; f.path = null; });
     if (ms[0]){ ms[0].rank = 'champion'; ms[0].crown = true; ms[0].name = 'Grakkavul the Hero-Breaker'; } if (ms[3]){ ms[3].rank = 'elite'; ms[3].elite = true; ms[3].name = 'Shielded bone brute'; ms[3].shieldMax = 40; ms[3].shield = 40; }
@@ -122,8 +123,8 @@ const STATES = [
   ['forge-queue', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'queue'});`],
   ['forge-master', `const m = await import('/src/sim/forge.js'); m.hireMaster(q.guild); q.hud.open({k: 'forge', back: 'hallmap', tab: 'smiths'}); q.hud.note = null;`],
   ['roster-smith', `q.hud.open({k: 'roster'});`],
-  ['charter', `q.guild.name = 'The Lantern Wardens of Highmoor Vale'; q.hud.open({k: 'guild', tab: 'charter'});`],
-  ['houses', `const G = q.guild, H = G.realm.houses, C = G.realm.cult; C.threat = 74; C.assaults = 2; C.held = 1; H.rep = {varrow: 640, ashcombe: 180, morrandt: 20}; H.patron = {ashcombe: {site: 'thornfield', until: G.clock + 4000, posted: 3}}; H.nextBall = 25; H.nextFair = 31; q.hud.open({k: 'board', back: 'town', tab: 'houses'});`],
+  ['charter', `q.guild.name = 'The Lantern Wardens of Highmoor Vale'; q.hud.open({k: 'charter', prev: {k: 'guild'}});`],
+  ['houses', `const G = q.guild, H = G.realm.houses, C = G.realm.cult; C.threat = 74; C.assaults = 2; C.held = 1; H.rep = {varrow: 640, ashcombe: 180, morrandt: 20}; H.patron = {ashcombe: {site: 'thornfield', until: G.clock + 4000, posted: 3}}; H.nextBall = 25; H.nextFair = 31; q.hud.open({k: 'houses', prev: {k: 'guild'}});`],
   ['town-ball', `const G = q.guild, H = G.realm.houses, t = G.clock; H.ball = {host: 'morrandt', day: 9, from: t - 100, to: t + 4000, guests: G.realm.rivals.list.filter(z => z.alive).slice(0, 6).map(z => z.id)}; q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 2500));`],
   ['realm-cult', `const G = q.guild; G.realm.raids.live = null; G.realm.raids.plan = {by: 'cult', name: 'The Ashen Cult', cols: ['#3a0e0e', '#ff7a3a'], at: G.clock + 600, seen: G.clock, tries: 0, cult: true}; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
   ['company', `const G = q.guild, sq = await import('/src/sim/squads.js'), co = await import('/src/sim/company.js'); G.rooms.barracks = 2; const C = [['knight', 'Gerrit Holloway-Marchbanks'], ['cleric', 'Frideswide Penhallow'], ['mage', 'Hieronymus Coldharbour'], ['ranger', 'Bracken Fairweather'], ['knight', 'Halvard Stroud'], ['cleric', 'Columba Dallow'], ['mage', 'Peregrine Esk']];
@@ -156,14 +157,17 @@ const STATES = [
   ['bivouac-busy', `q.testCamp({loc: 'fen', n: 6, carry: Object.keys(q.guild.heroes).slice(4, 6), id: 'pedlar', kit: {shelter: 'tent', fire: 2, banner: true, cart: 'wagon', mules: 2}, wx: 'fog'}); await new Promise(r => setTimeout(r, 4000));`],
   ['bivouac-off', `q.testCamp(null); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 500));`],
   ['relics', `const G = q.guild, R = await import('/src/sim/relics.js'); R.gainRelic(G, 'lantern', "The Company brought it out of Sexton's Cellar"); R.gainRelic(G, "phylactery", "Holt's Lance brought it out of the Greywater Catacombs"); R.gainRelic(G, 'banner', 'Found in the Ashen Court'); R.seedRivalRelics(G); q.hud.open({k: 'relics', back: 'realm'});`],
-  ['journal', `const A = await import('/src/sim/arcs.js'); A.fixArcs(q.guild); q.guild.arcs.lastStart = -9; A.arcDay(q.guild); q.guild.arcs.on.v_millers = {step: 1, since: 0, hours: 0}; q.guild.arcs.on.house_varrow = {step: 2, since: 0, hours: 0}; q.guild.arcs.done.v_roots = 3; q.guild.arcs.done.main1 = 5; q.hud.open({k: 'guild', tab: 'journal'});`],
+  ['journal', `const A = await import('/src/sim/arcs.js'); A.fixArcs(q.guild); q.guild.arcs.lastStart = -9; A.arcDay(q.guild); q.guild.arcs.on.v_millers = {step: 1, since: 0, hours: 0}; q.guild.arcs.on.house_varrow = {step: 2, since: 0, hours: 0}; q.guild.arcs.done.v_roots = 3; q.guild.arcs.done.main1 = 5; q.hud.open({k: 'quests', page: 'story', prev: {k: 'guild'}});`],
   // the quest log (iq-m5-064): the story's tales from the journal state above, a town quest taken up and one offered; the log, a card each, the journal's page, the tracked line on the realm card
   ['quests', `const L = await import('/src/sim/life.js'), lf = L.fixLife(q.guild); lf.quests.push({id: 991, kind: 'letter', name: 'A Letter to Deliver', giver: 'town:3', place: 'town', steps: [{k: 'visit', place: 'saltmere'}], step: 0, state: 'open', start: 0, until: 1e9, by: 'steward', text: 'A sealed letter for someone in Saltmere, the long way down the river.'},
       {id: 992, kind: 'feud', name: 'Bad Blood', giver: 'town:4', place: 'town', steps: [{k: 'talk', npc: 'town:5'}], step: 0, state: 'offered', start: 0, until: 1e9, text: 'An old feud in Greywater is about to turn to blood.'}); q.hud.open({k: 'quests', back: 'realm'});`],
   ['quest-card', `q.hud.open({k: 'quest', key: 'life:991', prev: {k: 'quests', back: 'realm'}});`],
   ['quest-card-offered', `q.hud.open({k: 'quest', key: 'life:992', prev: {k: 'quests', back: 'realm'}});`],
   ['quest-card-story', `q.hud.open({k: 'quest', key: 'arc:v_millers', prev: {k: 'quests', back: 'realm'}});`],
-  ['journal-quests', `q.hud.journalPage = 'quests'; q.hud.open({k: 'guild', tab: 'journal'});`],
+  ['book-legends', `q.hud.open({k: 'quests', page: 'legends', prev: {k: 'guild'}});`],      // the one quest book's tabs (iq-m5-176)
+  ['book-endgame', `q.hud.open({k: 'quests', page: 'endgame', prev: {k: 'guild'}});`],
+  ['book-town', `q.hud.open({k: 'quests', place: 'town', back: 'town'});`],
+  ['journal-quests', `q.hud.open({k: 'quests', page: 'quests', prev: {k: 'guild'}});`],
   ['realm-tracked', `const QL = await import('/src/sim/questlog.js'); QL.trackQuest(q.guild, 'life:991'); QL.goQuest(q.guild, 'life:991'); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 700)); q.guild.realm.next = null; q.guild.qlog.track = null;`],
   // the quest rework (iq-m5-111): a choice on its card and on the decision card, the pursued banner, a keeper's card
   ['quest-card-choice', `const L = await import('/src/sim/life.js'), q0 = L.fixLife(q.guild).quests.find(x => x.id === 991); q0.ask = {at: 0, def: 'sealed'}; q.hud.open({k: 'quest', key: 'life:991', prev: {k: 'quests', back: 'realm'}});`],
@@ -204,8 +208,8 @@ const STATES = [
   ['ledger-today', `q.hud.open({k: 'ledger', back: 'hallmap', tab: 'today'});`],
   ['ledger-season', `q.hud.open({k: 'ledger', back: 'hallmap', tab: 'season'});`],
   // the Guild's Handbook (iq-m5-044): the contents on both pages, and pages of every length
-  ['banner', `q.hud.open({k: 'banner', prev: {k: 'guild', tab: 'charter'}});`],
-  ['banner-renamed', `const GN = await import('/src/sim/guildname.js'), LV = await import('/src/sim/livery.js'); GN.renameGuild(q.guild, 'The Lantern Wardens of Highmoor Vale'); LV.setHeraldry(q.guild, 'bordure', 'raven'); q.hud.open({k: 'banner', prev: {k: 'guild', tab: 'charter'}});`],
+  ['banner', `q.hud.open({k: 'banner', prev: {k: 'guild'}});`],
+  ['banner-renamed', `const GN = await import('/src/sim/guildname.js'), LV = await import('/src/sim/livery.js'); GN.renameGuild(q.guild, 'The Lantern Wardens of Highmoor Vale'); LV.setHeraldry(q.guild, 'bordure', 'raven'); q.hud.open({k: 'banner', prev: {k: 'guild'}});`],
   ['handbook-banner', `q.hud.open({k: 'handbook', page: 'banner', back: 'hallmap'});`],
   ['handbook', `q.hud.open({k: 'handbook', back: 'hallmap'});`],
   ['handbook-p2', `q.hud.open({k: 'handbook', back: 'hallmap'}); q.hud.modal.pg = {hb_contents: 1};`],
@@ -213,11 +217,11 @@ const STATES = [
   ['handbook-skills', `q.hud.open({k: 'handbook', page: 'skills', back: 'realm'});`],
   ['handbook-vault', `q.hud.open({k: 'handbook', page: 'vault', back: 'hallmap'});`],
   ['handbook-endgame', `q.hud.open({k: 'handbook', page: 'endgame', back: 'hallmap'});`],
-  ['guild-couriers', `q.hud.open({k: 'guild', tab: 'couriers'});`],
+  ['guild-couriers', `q.hud.open({k: 'couriers', prev: {k: 'guild'}});`],
   ['guild-household', `const G = q.guild, H = await import('/src/sim/household.js'); G.realm.rank = 'C'; G.realm.renown = 16000; for (const r of ['barracks', 'tavern', 'infirmary', 'forge', 'archive', 'maproom', 'chapel', 'yard']) G.rooms[r] = 2; G.gold = 20000; G.charter.stewardBuilds = true;
-    for (const r of H.ROLE_ORDER) for (let i = H.countOf(G, r); i < H.wantOf(G, r); i++) H.hireHelper(G, r, 'steward'); q.advance(75*20); q.hud.open({k: 'guild', tab: 'household'}); q.hud.note = null;`],
-  ['guild-household-hands', `q.guild.charter.stewardBuilds = false; q.hud.open({k: 'guild', tab: 'household'});`],
-  ['guild-household-tip', `q.guild.charter.stewardBuilds = true; q.hud.open({k: 'guild', tab: 'household'}); q.hud.modal.tip = 'scout';`],
+    for (const r of H.ROLE_ORDER) for (let i = H.countOf(G, r); i < H.wantOf(G, r); i++) H.hireHelper(G, r, 'steward'); q.advance(75*20); q.hud.open({k: 'household', prev: {k: 'guild'}}); q.hud.note = null;`],
+  ['guild-household-hands', `q.guild.charter.stewardBuilds = false; q.hud.open({k: 'household', prev: {k: 'guild'}});`],
+  ['guild-household-tip', `q.guild.charter.stewardBuilds = true; q.hud.open({k: 'household', prev: {k: 'guild'}}); q.hud.modal.tip = 'scout';`],
   ['highmoor', `const G = q.guild, R = G.realm, M = await import('/src/sim/realm.js'), I = await import('/src/sim/items.js'), rng = (await import('/src/sim/rng.js')).rng; q.run.result = q.run.result || null;
     for (const [n, h] of Object.entries(G.heroes)){ h.lv = 24; h.gear = I.starterKit(rng(n.length*7), h.cls, 24); } R.renown = 16000; R.rank = 'C'; G.rooms.maproom = 3; G.rooms.barracks = 3; M.chart(G); G.gold = 9000;
     const L = (await import('/src/sim/life.js')).fixLife(G); L.places.highmoor = Object.assign(L.places.highmoor || {}, {visits: 1, regard: 5, price: 1, fest: -1, last: 0, name: 'Highmoor'});
@@ -248,7 +252,7 @@ const STATES = [
   ['courier-svcs', `Object.assign(q.guild.realm.trip, {place: 'hall'}); q.hud.basket = null; q.hud.open({k: 'svcs', place: 'highmoor', via: 'courier', back: 'hallmap'});`],
   ['courier-tavern', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'tavern', via: 'courier', back: 'hallmap'}); const S = await import('/src/sim/services.js'); const r = S.recruitsAt(q.guild, 'highmoor', 'tavern')[0]; if (r) q.hud.basket = {place: 'highmoor', lines: [{k: 'recruit', svc: 'tavern', key: r.key, name: r.name, rec: r}]};`],
   ['courier-basket', `const S = await import('/src/sim/services.js'); const it = S.shelf(q.guild, 'highmoor', 'market')[0]; q.hud.basket = q.hud.basket || {place: 'highmoor', lines: []}; if (it) q.hud.basket.lines.push({k: 'item', svc: 'market', uid: it.uid, name: it.name}); q.hud.basket.lines.push({k: 'draughts', n: 4}); q.hud.open({k: 'svcs', place: 'highmoor', via: 'courier', back: 'hallmap'});`],
-  ['courier-sent', `const C = await import('/src/sim/couriers.js'); C.sendCourier(q.guild, 'highmoor', q.hud.basket.lines.slice(), 'you'); q.hud.basket = null; q.advance(75*10); q.hud.open({k: 'guild', tab: 'couriers'});`],
+  ['courier-sent', `const C = await import('/src/sim/couriers.js'); C.sendCourier(q.guild, 'highmoor', q.hud.basket.lines.slice(), 'you'); q.hud.basket = null; q.advance(75*10); q.hud.open({k: 'couriers', prev: {k: 'guild'}});`],
   ['follow-hall', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 600)); const w = [...q.hall.walkers.values()].find(z => typeof z.id === 'string' && z.id.startsWith('h_')); if (w) q.hud.onFollow(w.name); await new Promise(r => setTimeout(r, 800));`],
   // iq-m5-045: the Treasury, part I (its sheet, a town's works in person and by letter, the auction, the Games, commissions, the crusade fund)
   ['treasury', `const G = q.guild, FO = await import('/src/sim/forge.js'), WK = await import('/src/sim/works.js'), CH = await import('/src/sim/chapter.js'), GA = await import('/src/sim/games.js'), CU = await import('/src/sim/cult.js'), TO = await import('/src/sim/town.js');
@@ -278,16 +282,32 @@ const STATES = [
   ['games', `q.hud.open({k: 'games', back: 'hallmap'});`],
   ['games-host', `const GA = await import('/src/sim/games.js'), GM = GA.fixGames(q.guild); GM.next = null; GM.held = []; q.hud.open({k: 'games', back: 'hallmap'});`],
   ['commission', `q.hud.open({k: 'commission', back: 'hallmap'});`],
-  ['houses-crusade', `q.hud.open({k: 'board', tab: 'houses', back: 'hallmap'});`],
+  ['houses-crusade', `q.hud.open({k: 'houses', back: 'hallmap'});`],
   ['header-dungeon', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'palewatch'}); q.step(40); q.hud.modal = null;`],
   ['dungeon-camp', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'palewatch'}); q.step(400); q.run.awake = 99999; let k = 0; while (!(q.run.busy && q.run.busy.kind === 'night' && q.run.busy.phase === 'sleep') && !q.run.result && k++ < 600) q.step(10); q.hud.modal = null;`],      // a night's camp inside the dungeon: the card's line and the banner (iq-m5-130)
   ['conflict', `q.run.result = null; q.cloud.overlay = {kind: 'conflict', local: {seed: 1, ticks: 9000, at: Date.now() - 3600e3}, remote: {seed: 2, ticks: 30000, at: Date.now() - 86400e3*3}};`],
   ['elsewhere', `q.cloud.overlay = {kind: 'elsewhere'};`],
-  // FIND THE COMPANY (iq-m5-084): the map dragged far off, then the button tapped (the card: the dungeon under way, WATCH); on the HEROES page; in the hall and a town while the Company is away
-  ['find-realm', `q.cloud.overlay = null; q.hud.open({k: 'realm'}); q.realm.cam = [600, 500]; q.realm.follow = false; await new Promise(r => setTimeout(r, 600)); q.hud.onFindCompany(); await new Promise(r => setTimeout(r, 1800));`],
-  ['find-heroes', `q.hud.findCard = null; q.hud.open({k: 'roster', back: 'realm'});`],
-  ['find-hall', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 1500));`],
-  ['find-town', `q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 1500));`],
+  // the tab bar (iq-m5-172, the UI redesign's A1: COMPANY · HEROES · MAP · HALL · GUILD): COMPANY in the dungeon, on the
+  // road, at the hall and in its town; a town browsed from the map; HEROES and its STASH, TAVERN and RELICS; MAP; HALL
+  // with its card, BUILD and the Trophy hall; GUILD
+  ['tab-company-dungeon', `q.cloud.overlay = null; q.hud.tabTo('company'); await new Promise(r => setTimeout(r, 600));`],
+  ['tab-heroes', `q.hud.note = null; q.hud.tabTo('heroes');`],
+  ['tab-heroes-stash', `q.hud.note = null; q.hud.open({k: 'stash', page: 0}); q.hud.sel = null;`],
+  ['tab-heroes-tavern', `q.hud.open({k: 'recruits'});`],
+  ['tab-heroes-relics', `q.hud.open({k: 'relics'});`],
+  ['tab-map', `q.hud.tabTo('map'); q.realm.cam = [600, 500]; q.realm.follow = false; await new Promise(r => setTimeout(r, 900));`],
+  ['tab-hall', `q.hud.tabTo('hall'); await new Promise(r => setTimeout(r, 1500));`],
+  ['tab-hall-build', `q.hud.open({k: 'build', back: 'hallmap'});`],
+  ['tab-hall-trophies', `q.hud.open({k: 'room', id: 'trophy', back: 'hallmap'});`],
+  ['tab-guild', `q.hud.tabTo('guild');`],
+  ['tab-company-road', `const G = q.guild, RE = await import('/src/sim/realm.js'), CO = await import('/src/sim/company.js'), s = RE.SITES.find(z => !RE.blocked(G, z) && z.id !== 'sexton') || RE.SITES[0], path = CO.pathBetween('hall', s.id, G);
+    window.__tripWas = window.__tripWas || JSON.stringify(G.realm.trip); G.realm.trip = {phase: 'out', kind: 'contract', site: s.id, party: G.company.members.slice(), carry: [], stand: {}, start: G.clock - 75, end: G.clock + 75*Math.max(3, CO.legHours(G, path)), events: [], mods: {}, path, legs: path.legs || null, seed: 1};
+    q.hud.tabTo('company'); await new Promise(r => setTimeout(r, 2200));`],
+  ['tab-company-hall', `const G = q.guild; G.realm.trip = {phase: 'home', place: 'hall', party: G.company.members.slice(), carry: [], stand: {}, start: G.clock - 3000, arrived: G.clock, readyAt: G.clock + 20*75, events: [], mods: {}, why: 'rests at the hall'}; q.hud.tabTo('company'); await new Promise(r => setTimeout(r, 1500));`],
+  ['town-away', `q.hud.open({k: 'town'}); await new Promise(r => { let n = 0; const f = () => q.townReady('town') || n++ > 600 ? r() : setTimeout(f, 100); f(); }); await new Promise(r => setTimeout(r, 800));`],
+  ['tab-company-town', `const G = q.guild; G.realm.trip = {phase: 'home', place: 'town', party: G.company.members.slice(), carry: [], stand: {}, start: G.clock - 3000, arrived: G.clock, readyAt: G.clock + 20*75, events: [], mods: {}, why: 'rests at the Drowned Lantern'}; q.hud.tabTo('company'); await new Promise(r => { let n = 0; const f = () => q.townReady('town') || n++ > 600 ? r() : setTimeout(f, 100); f(); }); await new Promise(r => setTimeout(r, 1200));`],
+  ['tab-company-town-quests', `q.hud.open({k: 'quests', place: 'town', back: 'town'});`],
+  ['tab-company-back', `if (window.__tripWas){ q.guild.realm.trip = JSON.parse(window.__tripWas); window.__tripWas = null; } q.hud.open({k: 'realm'});`],
   // the start page (iq-m5-088): each backdrop with its card, the bar part way, the account's card, a new guild, a long place name
   ['start-dawn', `q.startTest({info: {scene: 'dawn', stage: 2}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-night', `q.startTest({info: {scene: 'night', stage: 1}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
@@ -382,6 +402,11 @@ const STATES = [
               if (F.inner){ if (now !== M) nav.push(`the bar on '${M.k}' says ${F.label} (putting a choice away) but left the sheet for ${now ? now.k : 'the scene'}`); }
               else if (now && SH.isSheetKind(now.k)){ const want = 'BACK TO ' + SH.nameOf(now); if (F.label !== want) nav.push(`the bar on '${M.k}' says ${F.label} but goes to '${now.k}' (${want})`); }
               else if (F.label !== 'CLOSE') nav.push(`the bar on '${M.k}' says ${F.label} but goes to ${now ? 'the scene ' + now.k : 'the screen behind'}`); } }
+          // the Guild screen's tiles (iq-m5-176, D1): each drawn, and pressed, opens the sheet it names
+          if (SH && shown && M.k === 'guild' && SH.GUILD_TILES) for (const t of SH.GUILD_TILES){ const hit = q.hud.hits.find(z => z.tip === t[3] && z.fn && z.w > 60);
+            if (!hit){ nav.push(`the Guild screen has no ${t[1]} tile`); continue; } if (!T.some(t2 => t2.str === t[1])) nav.push(`the Guild screen's ${t[1]} tile is not drawn in full`);
+            const ghost = q.hud._ghost; q.hud._ghost = true; let now; try { hit.fn(); now = q.hud.modal; } finally { q.hud._ghost = ghost; q.hud._modal = M; q.hud.modal = M; }
+            if (!now || now.k !== t[0] || now.prev !== M) nav.push(`the Guild screen's ${t[1]} tile opens ${now ? "'" + now.k + "'" : 'nothing'}, not '${t[0]}' over the Guild screen`); }
           if (SH && !(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving){ const want = SH.tabOf(M, q.hud.mode), words = Object.values(SH.TAB_WORD);
             const tabs = T.filter(t => words.includes(t.str)), low = tabs.length ? Math.max(...tabs.map(t => t.y)) : 0, row = tabs.filter(t => t.y >= low - 2), lit = row.filter(t => t.col === '#f2c55e').map(t => t.str);
             const litNow = row.length >= 5 ? lit : q.hud.navLit ? [SH.TAB_WORD[q.hud.navLit]] : [];      // (a sheet covers the tab words the audit saw drawn; the tab bar's own record then)

@@ -147,7 +147,7 @@ export function hearKeeper(g, K){
   return rec;
 }
 /* what the card says the rumour did, in plain words (never a count) */
-export const chartedLine = rec => !rec || !rec.charted ? null : rec.charted === 'legend' ? `Now in the journal's LEGENDS: ${cap(rec.name)}.` : rec.charted === 'chart' ? `Now on the realm map, charted by the Map Room: ${rec.name}.` : `Now on the realm map, as a rumour: ${rec.name}.`;
+export const chartedLine = rec => !rec || !rec.charted ? null : rec.charted === 'legend' ? `Now in the quest book's LEGENDS: ${cap(rec.name)}.` : rec.charted === 'chart' ? `Now on the realm map, charted by the Map Room: ${rec.name}.` : `Now on the realm map, as a rumour: ${rec.name}.`;
 
 /* who runs it, by person id (a population keeper) or a view keeper's own record ({name, role, svc, place}) */
 export function keeperWho(pid, view){ if (view) return view; const p = personById(pid); return p ? {name: p.name, role: p.role, svc: p.work, place: placeOf(pid), pid, head: !!p.head, cls: p.cls, traits: p.traits} : null; }
@@ -177,7 +177,7 @@ export function keeperTalk(g, K, o = {}){
 
 /* the keepers' own words for what the card can do, for the tips and the handbook */
 export const KEEPER_TIPS = {
-  placeKeeper: {title: 'The keeper of the place', what: 'Whoever looks after a place the town\'s own people do not run: the tale room, the parlour, the weirs, a barn or a hut. They talk about their town and pass on a rumour.', forWhat: 'News of the town and the roads. A dungeon near by they name goes on the realm map as a rumour (the Map Room charts it if its reach takes it in); a legend of the place goes in the journal\'s LEGENDS.',
+  placeKeeper: {title: 'The keeper of the place', what: 'Whoever looks after a place the town\'s own people do not run: the tale room, the parlour, the weirs, a barn or a hut. They talk about their town and pass on a rumour.', forWhat: 'News of the town and the roads. A dungeon near by they name goes on the realm map as a rumour (the Map Room charts it if its reach takes it in); a legend of the place goes in the quest book\'s LEGENDS.',
     how: 'Tap them in a town while the Company is there (pan over the building to see inside): the Company hears their rumour, once each stay. They have no work to give; for work ask the people who run the inns, shops and temples.'},
   peek: {title: 'Peeking in', what: 'Pan over a building heroes can visit and its roof and front walls come down, so you can see who is inside and what they are doing; a building in front that hides part of the room is drawn faint while you look. Homes stay shut.', forWhat: 'Seeing who is in an inn, a shop or a temple and what they are doing, and finding the person in charge to talk to.',
     how: 'Drag the town so the building is in the middle of the screen. It closes again when you pan away.'}};

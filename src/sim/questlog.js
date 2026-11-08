@@ -198,10 +198,10 @@ export function acceptQuest(g, key){
   else { const q = lifeQ(g, key), why = takeUpLife(g, q, 'you'); if (why) return why; }
   feedLine(g, `You take up "${e.title}". The Steward fits it in when it suits; PURSUE NOW to have it done next.`);
   return `"${e.title}" is taken up.`; }
-/* NOT FOR US: an offered quest turned down (a town quest is gone; a tale stays in the journal, to take up later) */
+/* NOT FOR US: an offered quest turned down (a town quest is gone; a tale stays in the quest book, to take up later) */
 export function declineQuest(g, key){
   const Q = fixQlog(g), e = questEntry(g, key); if (!e || e.state !== 'offered') return 'That quest is no longer offered.';
-  if (e.src === 'arc'){ Q.drop[key] = true; delete Q.acc[key]; feedLine(g, `You leave "${e.title}" for now. It stays in the journal.`); return `"${e.title}" is left for now.`; }
+  if (e.src === 'arc'){ Q.drop[key] = true; delete Q.acc[key]; feedLine(g, `You leave "${e.title}" for now. It stays in the quest book.`); return `"${e.title}" is left for now.`; }
   const q = lifeQ(g, key); if (q){ q.state = 'dropped'; q.end = hourOf(g); q.why = 'you turned it down'; beat(q, hourOf(g), 'The guild turns it down, politely.'); }
   feedLine(g, `You turn down "${e.title}".`); return `"${e.title}" is turned down.`; }
 /* what giving a quest up costs, said before it is done */

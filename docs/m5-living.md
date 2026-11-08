@@ -3432,8 +3432,144 @@ Sim change: results of contracts, scenes and raids move; determinism the same; o
 calling targets, the full plan on the road and in raids (build 3); the band at every grade and the time-away model fitted
 again to the new fights (build 4).
 
+## iq-m5-172: the new tab bar (the UI redesign, build 2 of 4) (8 Nov, branch `work-uiB172`, from main at iq-m5-169, merged with main at iq-m5-171)
+The user signed off the navigation proposal on 7 Nov ("ok, all as proposed", https://claude.ai/artifact/CaTkRLK8239XwFqMxSGtL7).
+This is its second build, A1. View only: saves, the simulation and the balance untouched (determinism the same; old saves
+load as they are; nothing new is kept on the guild).
 
-## iq-m5-174 (built as iq-m5-170): affixes and the bosses, the equipment spec's G2 (8 Nov, branch `work-gearG2`, from main at iq-m5-167, merged with main at iq-m5-171)
+- **The tab bar** (`hud.js drawNav`, `tabTo`): COMPANY · HEROES · MAP · HALL · GUILD (was GUILD · HEROES · REALM ·
+  ADVENTURE · STASH). The marks: the old ADVENTURE mark for COMPANY, REALM's for MAP, GUILD's hall for HALL, and a banner
+  drawn in code for GUILD (`bannerIcon`). Each tab has a tip with a HOW (`findCompany`, `tabHeroes`, `tabMap`, `tabHall`,
+  `tabGuild`), opened by a long press.
+- **COMPANY** (`hud.companyView`; it replaces ADVENTURE and FIND THE COMPANY, whose button is gone from the realm map, the
+  HEROES list, the hall, towns and the forward camp): the dungeon while a contract plays; the Company's town or forward camp
+  while it stays in one; else the realm map with `{k: 'realm', co: true}`, easing back to its usual zoom and gliding to the
+  Company (`main.js onCompanyMap`, following it on the road), with the Company's card: THE COMPANY and where it is (ON THE
+  ROAD, CAMPED, IN A DUNGEON, AT THE HALL), what it is doing with the road's bar, the next stop, and CHANGE NEXT STOP,
+  QUESTS, PACK and SQUADS (the Company sheet on its tab), with WATCH while it is in a dungeon and THE HALL (or its town or
+  camp) while it rests there. The game opens on it. In the Company's own town the town's card is the Company's: THE COMPANY
+  IN GREYWATER with its standing, what it is doing, NOW (each member at what, from the life engine; tap for THE COMPANY
+  HERE), the next stop, and SERVICES, QUESTS HERE, PEOPLE, CHANGE NEXT STOP (and FORWARD CAMP, WORKS, AUCTION where they
+  are); THE COMPANY HERE's button and BACK TO MAP give way there. A sheet opened over the Company's map goes back to it
+  (`m.realmCo`, `hud.backOf`); the Company's camp watched goes back to it too.
+- **MAP**: the realm to browse, its card as before without the COMPANY chip (the Company's line opens COMPANY).
+- **HALL**: the Guild Quarter's card: what is being built (or the hall's state), a gold line when a room can be started with
+  the gold and materials in hand (`raiseNow`: the queue's first, else the hall's order; tap for the room), and BUILD, FORGE,
+  TREASURE ROOM, TROPHIES (was ROOMS, CHARTER, HEROES, VAULT, LEDGER). BUILD is a sheet of its own (`build`: what is being
+  built, the week's books, the queue, the rooms); FORGE the forge (its room while unbuilt); TROPHIES the Trophy hall, whose
+  sheet now has RELICS ON THEIR PODIUMS. The way down to the vault level moved to the treasure room's sheet (GO DOWN, GO UP),
+  and the card says UP TO THE HALL while below. The ledger moved to the Guild screen (a LEDGER plate by HANDBOOK).
+- **GUILD** opens the Guild screen as it is today (its tiles are build 3) over the scene behind; HEROES the same.
+- **HEROES**: HEROES · STASH · TAVERN · RELICS as tabs at the top of the four sheets when opened as the tab (`heroTabs`); a tab
+  swaps the sheet in place, keeping the scene it goes back to. The stash's RELICS plate and the HEROES list's TAVERN button
+  gave way to them (the button stays when the list is opened from another sheet, as SET GUARDS does); the TAVERN tab says how
+  to raise a Tavern when there is none.
+- **The table of sheets** (`view/sheets.js`): `TABS` and `TAB_WORD` the new five; `CO` (where the Company is, set by the HUD
+  each frame) and `sceneTab`: a town or forward camp the Company stays in is COMPANY's, any other MAP's; the realm map is
+  COMPANY's while it follows the Company; the dungeon and the Company's camp COMPANY's; the hall HALL's. Rows moved: the
+  hall's sheets to HALL, the stash and relics to HEROES, the dungeon's sheets to COMPANY, THE COMPANY HERE to COMPANY, and the
+  realm's and a town's sheets to whatever opened them. The reach check's budgets still apply from build 3; today's deepest
+  are the Games and commissions (4) and the banner, a rival guild, the build queue, the lodgings and the Cabinet (3).
+- **Words**: every tip and handbook page that named an old tab or plate (REALM, ADVENTURE, STASH at the bottom, FIND THE
+  COMPANY, ROOMS, VAULT and LEDGER on the hall card) rewritten; the welcome card says COMPANY shows the Company wherever it
+  is. The Handbook check's list of places on screen follows the new names.
+- **Tools**: the UI audit's FIND THE COMPANY states became `tab-*` states (COMPANY in a dungeon, on the road, at the hall, in
+  its town and its QUESTS HERE; a town browsed from the map; HEROES and its three tabs; MAP; HALL, BUILD and the Trophy hall;
+  GUILD); `tools/firstrun132.cjs` presses the tabs; `tools/fixA136.cjs` checks COMPANY lands on the Company where FIND THE
+  COMPANY did; shots `node tools/shots172.cjs <dir> [port] [prefix]` (each tab; on an older build the same screens the old
+  way, for before and after).
+- **Found on the way** (the UI audit): the Guild screen's LEDGER plate sits on the gold's line (it ran into RANK on the
+  iPhone SE); the hall card's plates go two to a row where four do not fit, never shortened; under the HEROES tabs the
+  stash's grid may give up to its last row, and a long roster pages its heroes under a chosen piece (MORE HEROES) so the
+  buttons never run under the bar (KEEP FOR with eighteen heroes and long names on every phone).
+- **Checks**: the UI audit (ALL=1) on every phone shape, "no overlaps or clipped text" with no `nav:` line (the iPhone 17
+  Pro, installed and app on the first run; the SE, the Pro Max and the small Android again after the fixes above); GO HERE
+  works; the cards' buttons work; COMPANY lands on the Company inside a dungeon, at its camp and on the road (`tools/fixA136.cjs`, "fixes A hold"); the first-run tool with no errors (it opens on COMPANY, presses each tab, watches the first
+  contract under COMPANY and opens the first town by it); determinism the same; saves load and play on (`savecompat
+  --quick`, 46 saves); the police's tips, handbook, language and reach checks with no errors; the engine pass (ui,
+  language) passes with warnings only (a voice's stamp twice in 2,729 lines, the giant bosses not built, an unplayed path
+  in the tactics check). The time-away check fails four of seven absences "never finished" under the machine's load, as
+  main at iq-m5-171 does side by side (the same four kinds: the settling read as 0 ms).
+
+## iq-m5-176: one place for each thing (the UI redesign, build 3 of 4) (8 Nov, branch `work-uiC176`, from main at iq-m5-172)
+The user signed off the navigation proposal on 7 Nov ("ok, all as proposed", https://claude.ai/artifact/CaTkRLK8239XwFqMxSGtL7).
+This is its third build, C1 and D1. View only: saves, the simulation and the balance untouched (determinism the same; old saves
+load as they are; nothing new is kept on the guild; two feed lines and a tip say "the quest book" where they said "the journal").
+
+- **The Guild screen as one-tap tiles** (`hud.js guildScreen`, D1): the standing on top (RANK, its tip the next rank's ask; GOLD,
+  underlined, opens the ledger, its tip on a long press; RENOWN; the week's net when it fits; the bar and what the next rank
+  needs), then one line when something waits for the guild (a rival's request with ANSWER, else an urgent notice with
+  NOTICES), then the tiles two to a row, each a name and a line: CHARTER, TREASURY, LEDGER, HOUSEHOLD, COURIERS, THE STORY,
+  NOTICES, THE WALL, BESTIARY, NOBLE HOUSES, OTHER GUILDS, CABINET, BANNER, HANDBOOK (`GUILD_TILES` in `view/sheets.js`, one
+  list for the HUD, the UI audit and the reach check; paged with arrows on a short screen). Its old tabs and plates went: THE
+  HALL (the rooms, the queue and the week's books are on the HALL tab's BUILD since iq-m5-172), HOUSEHOLD, CHARTER, JOURNAL,
+  COURIERS, and the HANDBOOK, TREASURY, GUILD BOARD and LEDGER plates. The MUSTER board (guild growth G2, iq-m5-173) had not
+  landed on main when this was built.
+- **Sheets of their own**: the Charter (`charter`, `hud.charterSheet`: the dials, switches and edicts as before), the household
+  (`household`), couriers (`couriers`). The guild's NAME with RENAME moved to the banner's sheet (the proposal's BANNER: "the
+  name and the design"), so the Charter keeps only how the Steward works.
+- **The Guild Board split up** (`notices`, `wall`, `bestiary`, `houses`, drawn by `hud.boardSheet` by the sheet's kind; the old
+  `board` and its tab row gone). Greywater's notice board (its label "Guild board" now "Notice board") opens NOTICES.
+- **One home each**: the crusade fund on NOBLE HOUSES (beside the Ashen Cult it fights; the Treasury's POWER keeps a line and
+  OPEN leading there); the Cabinet on the CABINET tile (its buttons on the journal's LEGENDS and the Company's PACK gone; the
+  archive's own door, where the cabinet stands, kept); the rankings on OTHER GUILDS (RANK on the realm card opens the Guild
+  screen; the rank on the Guild screen shows its tip).
+- **One quest book** (`view/questsheet.js questsSheet`, `BOOK_TABS`, C1): QUESTS (the log in its groups, as before), THE STORY
+  (the tales under way and the tale so far, `hud.storyPage`; town quests only on QUESTS), LEGENDS (`hud.legendsPage`, and the
+  hidden ways in) and THE END GAME (the marks, `hud.endGamePage`) as tabs of one sheet. The journal is gone. QUESTS on the
+  Company's and the map's cards, the pursued banner and a keeper's card open it on QUESTS; THE STORY on the Guild screen opens it
+  on THE STORY. A town's QUESTS HERE (and THE COMPANY HERE's QUESTS tab) opens the same book kept to that town (`m.place`: the
+  quests given there or wanting it, its legends; titled QUESTS HERE), with EVERY QUEST for the rest.
+- **Three taps at most**: the Treasury's BOOKS tab (the one it opens on) has AUCTION, GAMES and COMMISSIONS buttons, so the
+  Games and commissions are three taps from the tab bar (four before, behind a tab).
+- **Words**: every tip and handbook page that named the Guild screen's old tabs, the Guild Board's, the journal's pages, the
+  Treasury tab or "tap the rank" rewritten (about forty tips and twenty-five page lines, the Treasury's, quests', keepers' and
+  the banner's own tips, two feed lines). The language engine has a rule `old-path` (an error for any line naming a tab or
+  plate that no longer exists: the Guild Board, the CHARTER/HOUSEHOLD/COURIERS/JOURNAL/BESTIARY/HOUSES/WALL/NOTICES/TREASURY/
+  ROOMS tab, THE HALL tab, JOURNAL, "tap the rank on the Guild screen"), owned by the rules ledger's `nav-way`; the handbook
+  check fails a tip or page with one, and its list of places on screen follows the tiles.
+- **The reach check's budgets** (`tools/police/reach.mjs`): a row marked `often` (the proposal's daily and every-few-days
+  things: the Guild screen and its tiles, the quest book and a quest, the Company and THE COMPANY HERE, HEROES, a hero, the
+  stash, BUILD, the forge, the treasure room, the services) fails past two taps from the tab bar, any sheet past three; every
+  tile must open a sheet whose row says the Guild screen opens it.
+
+Depths from the tab bar (counting the tab), main at iq-m5-172 against this build, by the table of sheets:
+
+| What | Before | After |
+|---|---|---|
+| The Charter | 2 (GUILD › CHARTER tab) | 2 (GUILD › CHARTER) |
+| The household, couriers | 2 (tabs) | 2 (tiles) |
+| Notices | 2 (GUILD › GUILD BOARD) | 2 (GUILD › NOTICES) |
+| The wall, the Bestiary, noble houses and the crusade | 3 (GUILD › GUILD BOARD › its tab) | 2 (a tile each) |
+| The story | 3 (GUILD › JOURNAL › THE STORY) | 2 (GUILD › THE STORY) |
+| Legends, the end game | 3 | 3 (GUILD › THE STORY › its tab; or COMPANY › QUESTS › its tab) |
+| The Cabinet | 3 (the archive, the journal, the pack) | 2 (GUILD › CABINET) |
+| The banner and the guild's name | 3 (GUILD › CHARTER tab › DESIGN) | 2 (GUILD › BANNER) |
+| The Handbook, the Treasury, the ledger | 2 (plates) | 2 (tiles; the gold opens the ledger) |
+| The rankings | 2 (MAP › RANK) | 2 (GUILD › OTHER GUILDS) |
+| A rival guild's page | 3 | 3 |
+| The Games, a commission | 4 (GUILD › TREASURY › a tab › the item) | 3 (GUILD › TREASURY › GAMES or COMMISSIONS) |
+| A town's quests | 2 (its card's QUESTS HERE) | 2 (the book kept to the town) |
+
+Every sheet is within three taps; every sheet marked used often within two (the reach check).
+
+- **Tools**: the UI audit's states follow the new kinds (the Board's parts, the Charter, the household, couriers, the journal's
+  pages as the book's tabs, `book-legends`, `book-endgame`, `book-town`, `guild-request`), and on the Guild screen it presses
+  every tile and fails one that is missing, not drawn in full, or opens anything but its sheet over the Guild screen
+  (`nav:`); `tools/firstrun132.cjs` presses THE STORY and HANDBOOK tiles; shots `node tools/shots176.cjs <dir> [port] [prefix]`
+  (the Guild screen, the Charter, the banner, the household, couriers, the Treasury, the book's four tabs, the Board's four
+  parts, OTHER GUILDS, a town's QUESTS HERE; on an older build the same things the old way, for before and after).
+- **Checks**: the UI audit (ALL=1) on every phone shape (the iPhone 17 Pro, the SE, the Pro Max, the small Android): "no
+  overlaps or clipped text" with no `nav:` line (every tile pressed opens its sheet); the reach check within its budgets
+  (every sheet at three taps or fewer, every `often` sheet at two or fewer); GO HERE works; the cards' buttons work; fixes A
+  hold; the first-run tool with no errors (it presses THE STORY and HANDBOOK tiles); determinism the same; saves load and play
+  on (`savecompat --quick`, 46 saves); the police's static and data layers with no errors (the tips, the handbook, the
+  language engine's new `old-path` rule); the engine pass (ui, language) passes with warnings only (a voice's stamp twice in
+  2,729 lines, the giant bosses not built). The time-away check fails five of seven absences "never finished" under the
+  machine's load, as main at iq-m5-172 does side by side (six of seven, the same kind: the settling read as 0 ms).
+
+
+## iq-m5-178 (built as iq-m5-170): affixes and the bosses, the equipment spec's G2 (8 Nov, branch `work-gearG2`, from main at iq-m5-167, merged with main at iq-m5-176)
 
 The equipment spec's second build (`docs/m5-equipment-spec.md`, signed off 7 Nov: "eight equip choices, all as recommended"): decisions 4A (affix ranges, decimals, top rolls and ten affixes that act in the fight) and 3B (masters meet the expected kit plus half the gap, capped), with the Steward fitting by the card's numbers (G1 left it for this build because it changes the sim), traits for the six off-hand bases that had none (the user, 8 Nov: "all as proposed") and the crones' and bound spirits' trim (the user's yes, 8 Nov).
 

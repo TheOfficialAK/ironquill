@@ -8,7 +8,7 @@
    - Costs grow with the guild: every price is a base times priceScale (sim/town.js), so a sink that matters at day 300
      still matters at day 4,000 (trePrice).
    - Every spend is booked in the ledger as The Treasury (sim/ledger.js OUT_KINDS.treasury) and, by item, here
-     (g.realm.tre.spent), for the Guild screen's TREASURY tab and the policing engine.
+     (g.realm.tre.spent), for the Treasury's sheet and the policing engine.
    - The Steward spends only by the Purse (Build: works, rebuilding, chapter houses, the Games; Arm: commissions, scar
      care, the auction; Save: the crusade fund), only while the Charter lets it build (BUILDING AND HIRING), never below
      the floor (twice the reserve, plus whatever the next room on its list wants: the hall comes first), one new
@@ -96,7 +96,7 @@ export function stewardMayAny(g, item, cost){
 }
 /* the Steward has acted today (one Treasury act a day) */
 export const stewardActed = g => { fixTreasury(g).lastAct = dayNo(g); };
-/* what the Steward does with the Treasury by the Purse, in a line (the TREASURY tab) */
+/* what the Steward does with the Treasury by the Purse, in a line (the Treasury's sheet) */
 export function purseLine(g){
   const C = g.charter || {}, p = C.purse || 'Arm';
   if (C.stewardBuilds === false) return 'The Charter keeps the Treasury in your hands: the Steward spends nothing on it.';
@@ -133,10 +133,10 @@ export { DAY };
 /* ---------------------------------------------------------------- the glossary's words (view/tips.js addTips) */
 export const TREASURY_TIPS = {
   treasury: {title: 'The Treasury', what: 'What the guild\'s spare gold can buy: works, statues, villages, roads, wings, estates, livery, commissions, trainers, squires, wishes, the auction, the Games, patronage, scholars, ventures and the crusade.',
-    forWhat: 'Late in the game gold piles up; these turn it into regard, gear, comfort and a safer realm, never into levels.', how: 'Pay from the TREASURY tab or a town\'s WORKS; the Steward spends by the Purse out of what is left over.'},
+    forWhat: 'Late in the game gold piles up; these turn it into regard, gear, comfort and a safer realm, never into levels.', how: 'Pay from TREASURY on the Guild screen or a town\'s WORKS; the Steward spends by the Purse out of what is left over.'},
   treFloor: {title: 'What the Steward keeps', what: 'Twice the reserve, plus what the next room on the Steward\'s list needs (or, by the Arm Purse, the price of hiring the next master who comes by).', forWhat: 'The Steward never spends Treasury gold below it, so the hall and wages always come first.', how: 'It rises with wages, upkeep and the guild\'s level.'},
   treRenown: {title: 'Renown from the Treasury', what: 'The Games and a rebuilt town the Company helped with give a little renown, capped each season at 2% of what the guild earned the season before.', forWhat: 'Gold never shortens the road to the end game.', how: 'Nothing to do: the cap is kept for you.'},
-  'out:treasury': {title: 'The Treasury', what: 'Gold spent from the Treasury: works, villages, roads, wings, estates, livery, commissions, trainers, squires, wishes, the auction, the Games, patronage, scholars, ventures and the crusade fund.', forWhat: 'One line in the ledger; the TREASURY tab shows it item by item.', how: 'Spent by you, or by the Steward by the Purse.'},
+  'out:treasury': {title: 'The Treasury', what: 'Gold spent from the Treasury: works, villages, roads, wings, estates, livery, commissions, trainers, squires, wishes, the auction, the Games, patronage, scholars, ventures and the crusade fund.', forWhat: 'One line in the ledger; the Treasury\'s BOOKS show it item by item.', how: 'Spent by you, or by the Steward by the Purse.'},
   'tre:works': {title: 'Town works', what: 'A well, a fountain, paved streets, a new chapel or temple roof, a watchtower, a gatehouse, a market or craft hall, built by the town\'s own workers over days.',
     forWhat: 'Regard in that town, lower prices there, a new service where it fits, fewer Cult raids behind a gatehouse or watchtower.', how: 'Fund one from the town\'s WORKS; in person while the Company is there, else by courier. One at a time per town.'},
   'tre:rebuild': {title: 'Rebuilding', what: 'A town the Ashen Cult burned stays scorched until rebuilt: by itself over weeks, or in days with the guild\'s gold.',
@@ -145,15 +145,15 @@ export const TREASURY_TIPS = {
   'tre:chapter': {title: 'Chapter houses', what: 'A guildhouse the guild owns in a city, always open to the Company, with a chapter steward to keep it.',
     forWhat: 'The Company rests and mends there as at the hall instead of the long road home; no forward camp is needed in that city.', how: 'Buy one from a city\'s WORKS (one per city); it costs a little each day to keep.'},
   'tre:commission': {title: 'Commissions', what: 'A named piece made by one of the guild\'s masters for one hero and one slot, over two weeks or more.',
-    forWhat: 'The best rarity the hero\'s grade allows, at the most power their level can wear, with a name and a story.', how: 'Order one from the TREASURY tab once a master works the forge; one at a time per master.'},
+    forWhat: 'The best rarity the hero\'s grade allows, at the most power their level can wear, with a name and a story.', how: 'Order one from the Treasury (TREASURY on the Guild screen, then COMMISSIONS) once a master works the forge; one at a time per master.'},
   'tre:scar': {title: 'Scar care', what: 'Days of tending at a temple, or the hall\'s chapel, for a hero scarred in a Deathmark fall.',
-    forWhat: 'The scar\'s downside fades for good; its upside stays.', how: 'Begin it from the TREASURY tab or a temple town\'s WORKS; the hero must stay there to be tended.'},
+    forWhat: 'The scar\'s downside fades for good; its upside stays.', how: 'Begin it from the Treasury (TREASURY on the Guild screen) or a temple town\'s WORKS; the hero must stay there to be tended.'},
   'tre:auction': {title: 'The auction house', what: 'A weekly sale in Highmoor of four to six rare lots: relics, mastery tomes, perfect gems, unique pieces, a master\'s contract.',
     forWhat: 'Rival guilds bid too; what is won travels to the hall by the auction house\'s carrier.', how: 'Set a highest bid on the auction sheet before sale day; you pay only if you win. The Steward bids by the Purse: Arm, on what heroes can use; Save, on one relic lot a season, only from gold above the reserve and the next room.'},
   'tre:games': {title: 'The «G» Games', what: 'Two days of tourney, archery, a melee and a fair the guild hosts in a city, once a season. Rival guilds take part.',
-    forWhat: 'Regard in every town, more in the host city, a little renown, trophies and a story. The tourney\'s final is fought in the tiltyard on the last afternoon.', how: 'Host from the TREASURY tab; the Company competes if it is there when the Games open, and you can watch the final while it is in the city.'},
+    forWhat: 'Regard in every town, more in the host city, a little renown, trophies and a story. The tourney\'s final is fought in the tiltyard on the last afternoon.', how: 'Host from the Treasury (TREASURY on the Guild screen, then GAMES); the Company competes if it is there when the Games open, and you can watch the final while it is in the city.'},
   'tre:crusade': {title: 'The crusade fund', what: 'The guild\'s purse for a realm-wide campaign against the Ashen Cult: soldiers on the roads, wardens at temples, spies.',
-    forWhat: 'While it holds gold, the Cult rises more slowly and raids the roads less, and the spies find its leader, the Ash Preacher, sooner: the hunt for him, the last chapter of the Ashen Cult\'s story, opens at a lower threat.', how: 'Give to it from the TREASURY tab or the board\'s HOUSES; it is spent a little each day.'},
+    forWhat: 'While it holds gold, the Cult rises more slowly and raids the roads less, and the spies find its leader, the Ash Preacher, sooner: the hunt for him, the last chapter of the Ashen Cult\'s story, opens at a lower threat.', how: 'Give to it on NOBLE HOUSES (a tile of the Guild screen), beside the Cult it fights; it is spent a little each day.'},
   // Treasury II (iq-m5-046)
   'use:g_library': {title: 'The library', what: 'A new wing beside the archive: shelves, desks and a lectern for the guild\'s books and the scholars it pays.', forWhat: 'The scholars\' studies take two thirds of the time and cost a fifth less.', how: 'Raise it from TREASURY, HOLDINGS tab, WINGS (rank B). It costs a little a day to keep.'},
   'use:g_observatory': {title: 'The observatory', what: 'A new tower east of the map room, its great glass turned to the sky and the weather.', forWhat: 'The Steward reads the weather ahead: storms bring no more ambushes, and weather\'s mishaps on the road are rarer.', how: 'Raise it from TREASURY, HOLDINGS tab, WINGS (rank B).'},
@@ -181,6 +181,6 @@ export const TREASURY_TIPS = {
   'tre:scholars': {title: 'Scholars and cartographers', what: 'Scholars who study a family of monsters, and cartographers who survey a charted site before the Company goes in.',
     forWhat: 'A study adds to the Bestiary; a survey marks the first two traps of each floor for 45 days and makes the Steward\'s read of the odds at the lair door surer, while you watch or while you are away.', how: 'From rank D: TREASURY, POWER tab, SCHOLARS AND CARTOGRAPHERS.'},
   'tre:patron': {title: 'Patronage', what: 'Gifts, a sponsored Guild Ball or a dowry for a house that counts the guild as Sworn.',
-    forWhat: 'At 1,000 patronage the house grants a title, a perk and a seat at its table.', how: 'Once a house is Sworn: TREASURY, POWER tab, PATRONAGE, or the board\'s HOUSES tab.'},
+    forWhat: 'At 1,000 patronage the house grants a title, a perk and a seat at its table.', how: 'Once a house is Sworn: TREASURY, POWER tab, PATRONAGE, or NOBLE HOUSES on the Guild screen.'},
   'tre:ventures': {title: 'Trade ventures', what: 'A share in a caravan between two towns or a ship\'s cargo between two ports, on the real roads and sea lanes.',
     forWhat: 'Usually a modest return, sometimes a loss or a windfall; on average a little under the stake once the broker is paid. A story either way.', how: 'From rank C: TREASURY, POWER tab, TRADE VENTURES. At most two under way.'}};

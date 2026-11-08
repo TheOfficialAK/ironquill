@@ -1,7 +1,7 @@
 /* The life engine's sheets (iq-m5-017), drawn in the HUD's own style and by the UI engine's rules (concise, sized to
    what they hold, paged when long; the HUD adds the BACK bar). Two sheets:
    - lifeSheet: the Company in a place. Tabs NOW (what each member is doing and with whom, today's story, the talk of
-     the town), QUESTS (the journal: open quests with their next step, then the finished and lapsed), PEOPLE (who the
+     the town), QUESTS (opens the one quest book, kept to this town, iq-m5-176), PEOPLE (who the
      guild knows, where, and how they feel about each hero).
    - buildingSheet: one building in a city: who works there, what the Company is doing there now, and what happened
      there lately.
@@ -43,7 +43,7 @@ export function lifeSheet(h, g, x, y, w, ht, closeBtn, para){
   const G = h.guild, m = h.modal, L = fixLife(G), N = lifeNow(G), place = m.place || (N && N.place) || L.place, P = placeById(place);
   panel(g, x, y, w, ht, P ? P.name.toUpperCase() : 'ON THE ROAD'); closeBtn();
   let ly = y + 10; const tab = m.tab || 'now', open = L.quests.filter(q => q.state === 'open');
-  h.tabs(g, x + 10, ly, w - 54, [['now', 'NOW'], ['quests', 'QUESTS'], ['people', 'PEOPLE']], tab, k => { m.tab = k; }); ly += 22;
+  h.tabs(g, x + 10, ly, w - 54, [['now', 'NOW'], ['quests', 'QUESTS'], ['people', 'PEOPLE']], tab, k => { if (k === 'quests') h.open({k: 'quests', place, prev: m}); else m.tab = k; }); ly += 22;      // (QUESTS opens the one quest book kept to this town, iq-m5-176)
   const B = [], H = hourOf(G);
   if (tab === 'now'){
     if (!P || !N){ B.push(h.tb(g, P ? `The Company is not in ${P.name} now. It last stayed ${L.places[place] && L.places[place].last >= 0 ? `${Math.max(1, Math.round((H - L.places[place].last)/24))} days ago` : 'never'}.` : 'The Company is not staying in a town or city now. When it does, you can watch what each of them gets up to here.', x + 10, w - 20, DIM, 6)); }
@@ -60,8 +60,8 @@ export function lifeSheet(h, g, x, y, w, ht, closeBtn, para){
       if (news.length){ B.push(head(h, g, x + 10, w - 20, 'TALK OF THE TOWN')); for (const e of news) B.push(h.tb(g, e.text, x + 10, w - 20, DIM, 3)); }
       const rec = L.places[place]; if (rec) B.push(h.tb(g, `${P.name} thinks ${rec.regard > 20 ? 'the world of' : rec.regard > 5 ? 'well of' : rec.regard > -5 ? 'little either way of' : 'poorly of'} the guild${rec.price > 1.05 ? '; prices are up this week' : rec.price < .95 ? '; prices are down this week' : ''}.`, x + 10, w - 20, FAINT, 2));
     }
-  } else if (tab === 'quests'){      // the one QUESTS sheet's groups (iq-m5-111, the quest rework): the same log everywhere
-    B.push(...questBlocks(h, g, x, w, m));
+  } else if (tab === 'quests'){      // the one quest book's QUESTS kept to this town (iq-m5-176: the tab opens the book itself)
+    B.push(...questBlocks(h, g, x, w, m, place));
   } else {
     const C = Object.keys(G.heroes), known = Object.entries(L.npcs).filter(([id, n]) => personById(id) && Object.keys(n.rel).length).map(([id, n]) => [personById(id), n])
       .sort((a, b) => Math.max(...Object.values(b[1].rel).map(Math.abs)) - Math.max(...Object.values(a[1].rel).map(Math.abs)));
