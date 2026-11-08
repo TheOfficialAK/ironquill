@@ -294,9 +294,9 @@ function pwSet(run, h, pw){ h.pw = pw || {}; h.pwSk = null; h.pwK = null;
     if (P[4]) ((h.pwSk || (h.pwSk = {}))[P[4]] || (h.pwSk[P[4]] = [])).push([id, v]); else { const K = h.pwK || (h.pwK = {}); K[P[3]] = Math.max(K[P[3]] || 0, v); } }
   if (h.pwK && h.pwK.bell) run.pwBell = true; }
 function pwFire(run, h, id, o){ const P = POWERS[id]; if (!P) return; const t = run.t, L = h.pwLk || (h.pwLk = {}); if ((L[id] || -99) > t && !(o && o.force)) return; L[id] = t + PWT.look;
-  const nm = !(h.pwNm > t); if (nm) h.pwNm = t + PWT.name;
+  const S = run.pwSaid || (run.pwSaid = new Set()), first = !S.has(id + '|' + h.id), nm = first || !(h.pwNm > t); if (nm) h.pwNm = t + PWT.name;      // (the first time it fires, its name always shows)
   run.events.push(Object.assign({type: 'power', id: h.id, pid: id, look: P[9], name: P[0], nm, x: h.x, y: h.y}, o || {}));
-  const S = run.pwSaid || (run.pwSaid = new Set()); if (!S.has(id + '|' + h.id)){ S.add(id + '|' + h.id); const a = o && o.to != null ? run.heroes.find(q => q.id === o.to) : null;
+  if (first){ S.add(id + '|' + h.id); const a = o && o.to != null ? run.heroes.find(q => q.id === o.to) : null;
     if (!run.scene) logLine(run, `${h.name}'s ${P[0]} ${P[8].replace('{a}', a ? a.name : 'an ally')}.`, 'power'); } }
 /* a skill as a power changes it before it is cast: its power, its time, one more target, its reach */
 function pwPre(h, q, L){ const qq = Object.assign({}, q);

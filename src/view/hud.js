@@ -2053,8 +2053,11 @@ export class Hud {
       if (t < 3){ const L = wrap('A tier 3 forge imprints a learned power on an epic piece, making it legendary.', w - 20); blocks.push({h: L.length*10 + 2, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT))}); }
       else if (!C.length){ const L = wrap(E.length ? 'No epic piece at home that a learned power suits: one in the stash or worn by a hero at the hall.' : 'Learn a power first.', w - 20); blocks.push({h: L.length*10 + 2, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT))}); }
       else { const ci = Math.min(m.ipc || 0, C.length - 1), cand = C[ci], pi = Math.min(m.ipp || 0, cand.pids.length - 1), pid = cand.pids[pi], bw = Math.floor((w - 24)/2);
-        blocks.push({h: 24, draw: by => { this.button(g, x + 10, by, bw, fit(`PIECE: ${cand.it.name.toUpperCase()}`, bw - 8), null); this.hits[this.hits.length - 1].fn = () => { m.ipc = (ci + 1) % C.length; m.ipp = 0; }; this.withTip({item: cand.it});
-          this.button(g, x + 14 + bw, by, bw, fit(`POWER: ${POWERS[pid][0].toUpperCase()}`, bw - 8), null); this.hits[this.hits.length - 1].fn = () => { m.ipp = (pi + 1) % cand.pids.length; }; this.withTip('power:' + pid); }});
+        { const L1 = wrap(`Piece: ${cand.it.name}`, w - 20), L2 = wrap(`Power: ${POWERS[pid][0]}`, w - 20);      // (the names in full, never cut short; the buttons below turn them)
+          blocks.push({h: L1.length*10, draw: by => { L1.forEach((l, i) => T(g, l, x + 10, by + i*10, '#d08af0')); this.tipHit(x + 8, by - 2, w - 16, L1.length*10 + 2, {item: cand.it}); }});
+          blocks.push({h: L2.length*10 + 2, draw: by => { L2.forEach((l, i) => T(g, l, x + 10, by + i*10, '#f3a85a')); this.tipHit(x + 8, by - 2, w - 16, L2.length*10 + 2, 'power:' + pid); }}); }
+        if (C.length > 1 || cand.pids.length > 1) blocks.push({h: 24, draw: by => { this.button(g, x + 10, by, bw, 'OTHER PIECE', null, C.length > 1 ? GOLD : FAINT); this.hits[this.hits.length - 1].fn = () => { m.ipc = (ci + 1) % C.length; m.ipp = 0; }; this.withTip('imprint');
+          this.button(g, x + 14 + bw, by, bw, 'OTHER POWER', null, cand.pids.length > 1 ? GOLD : FAINT); this.hits[this.hits.length - 1].fn = () => { m.ipp = (pi + 1) % cand.pids.length; }; this.withTip('roll'); }});
         const L = wrap(`${cand.who ? cand.who + ' wears it' : 'In the stash'}. Cost: ${costTxt(costOf(G, 'imprint', cand.it))}. Takes a day.`, w - 20);
         blocks.push({h: L.length*10 + 2, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, DIM))});
         const why = whyNot(G, 'imprint', cand.it, cand.who, {pid});
