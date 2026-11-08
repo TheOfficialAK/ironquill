@@ -55,7 +55,7 @@ export function statusStrip(h, g, W, top, o){
   h.hits.unshift({x: W - 40, y: top, w: 40, h: H0 + 4, fn: () => { if (!h.tip || !h.tip({title: S.problem ? 'A problem saving' : 'Saved', what: S.problem ? `${S.problem} ${S.where}` : S.where, forWhat: 'The light: green saved, amber saving, red a problem, with a line saying what.'}, {x: W - 40, y: top, w: 40, h: H0})) h.note = {text: S.where, t: 0}; }});
   // the strip's words have tips too (the user, 30 Oct): where you are, the gold, the day and the weather
   { const W0 = weatherAt(G), at = (x, y, w, hh, tip) => { if (tip) h.hits.unshift({x, y, w, h: hh, tip}); };      // first, so a sheet under the strip never takes the tap
-    at(4, top, pw + 8, ty + 8 - top, o.tip); at(gx - 3, lineY - 3, gw + 6, 13, 'gold');
+    at(4, top, pw + 8, ty + 8 - top, o.tip); h.hits.unshift({x: gx - 3, y: lineY - 3, w: gw + 6, h: 13, tip: 'gold', fn: h.openLedger ? () => h.openLedger() : undefined});      // the gold opens the ledger (iq-m5-195, F1; its tip on a long press)
     at(cx - 3, lineY - 3, textWidth(clock.replace(/  ·  [^·]*$/, '')) + 6, 13, 'day'); at(cx + textWidth(clock.replace(/[^·]*$/, '')), lineY - 3, textWidth(wxWord(W0)) + 6, 13, 'weather:' + wxKey(W0)); }
   h.stripH = H0;
   // the pursued quest (iq-m5-111, the quest rework): a slim banner under the strip on the realm map, in town and at the

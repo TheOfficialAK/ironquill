@@ -278,7 +278,7 @@ function advance(secs){
 let raidRun = null, raidSeen = {start: null, end: null};
 function raidNews(){
   const R = fixVault(guild); if (!R || catchUp) return;
-  if (R.live && raidSeen.start !== R.live.start){ raidSeen.start = R.live.start; hud.banner = {text: 'RAID ON THE HALL', sub: `${R.live.name} at the gate`, t: 0}; hud.note = {text: `${R.live.name} raid the hall! Tap the RAID chip or the Guild tab to watch.`, t: 0}; }
+  if (R.live && raidSeen.start !== R.live.start){ raidSeen.start = R.live.start; hud.banner = {text: 'RAID ON THE HALL', sub: `${R.live.name} at the gate`, t: 0}; hud.note = {text: `${R.live.name} raid the hall! WATCH it from the chip below.`, t: 0}; }
   if (R.last && R.last.at !== raidSeen.end && raidSeen.start != null){ raidSeen.end = R.last.at; hud.note = {text: R.last.won ? `The hall held against ${R.last.by}.` : `${R.last.by} got away with ${R.last.gold.toLocaleString('en')} gold and ${R.last.items.length} items.`, t: 0}; }
 }
 /* a raid watched again (iq-m5-136, the user's point 18: a missed raid can be watched afterwards): the kept inputs replay
@@ -773,7 +773,17 @@ function tap(ev){
     if (h.act === 'keep_cloud') cloud.resolve('cloud');
     ev.preventDefault(); return;
   }
+  // a building on the hall map, tapped on its walls or floor (iq-m5-195, F1: "a building on the hall map opens its
+  // sheet"): the cell under the finger, between the card and the foot of the screen
+  if (hud.mode === 'hall' && hud.modal && hud.modal.k === 'hallmap' && !raidRun && !hud.follow && y > (hud.headerB || 0) && y < (hud.footerT || 1e9)){ const B = hallBuildingAt(x, y); if (B && hud.openBuilding(B.id)){ ev.preventDefault(); return; } }
 }
+/* the hall's building under a point on the screen (UI units): the world pixel, then the cell (view/world.js iso: a cell's
+   corner at ((x - y)*16, (x + y)*8) from the view's origin), tried a little down the screen too, for a tap on a wall */
+function hallBuildingAt(x, y){ const L = hall.L, k = dev.s / dev.us; if (!L || !L.bld || hallView.ox == null || !k) return null;
+  const wx = x / k - hallView.ox, wy = y / k - hallView.oy;
+  for (const dz of [0, 8, 16, 24]){ const a = wx / 16, b = (wy + dz) / 8, cx = Math.floor((a + b)/2), cy = Math.floor((b - a)/2);
+    const B = L.bld.find(B => cx >= B.x && cx < B.x + B.w && cy >= B.y && cy < B.y + B.h); if (B) return B; }
+  return null; }
 
 ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   startDone('art');

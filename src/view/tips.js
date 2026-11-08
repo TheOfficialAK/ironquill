@@ -186,6 +186,7 @@ export const TIPS = {
   tabHeroes: {title: 'HEROES', what: 'The tab for the guild\'s people: everyone in the guild with what they are doing, and beside it the STASH, the TAVERN and the RELICS.', forWhat: 'Jobs, gear, recruits and relics in one place, each one tap.'},
   tabMap: {title: 'MAP', what: 'The realm map to look round: places, dungeons, roads and who is on them.', forWhat: 'To find a place or dungeon and send the Company there, and to see the realm\'s news.'},
   tabHall: {title: 'HALL', what: 'The Guild Quarter, the guild\'s seat, with its card: what is being built, a room that can be started now, and BUILD, FORGE, TREASURE ROOM and TROPHIES.', forWhat: 'The hall grows the guild: rooms, gear, the treasure and the trophies.'},
+  waits: {title: 'Something waits for you', what: 'A dot on a tab, and on the chip, plate or tile that leads to it, means something waits there for you: a quest offered, a room you can raise, a rival\'s request, an urgent notice, a hero\'s path to choose, a lent hero\'s day to watch, or a contract\'s haul to read. The tab\'s card leads with a line saying what.', forWhat: 'Seeing at a glance where to look next, without counting anything.'},
   tabGuild: {title: 'GUILD', what: 'The Guild screen: rank, gold and renown, then a tile for each part of the guild, from the Charter and the Treasury to the story, the Bestiary, the other guilds and the Handbook.', forWhat: 'Running the guild as a whole.'},
   followSquad: {title: 'Following a squad', what: 'The realm map keeps one of the guild\'s squads in the middle, with a card saying what it is doing.', forWhat: 'To see where a squad is and what it is at: on the road, camped, in a dungeon, at work of its own or resting at the hall.'},
   squadQuests: {title: 'A squad\'s own quests', what: 'Work a squad takes up by itself from a town\'s notice board: a bounty on a beast, an escort for a merchant\'s wagons, goods to deliver, a lair to clear.', forWhat: 'A smaller share of gold and renown for the guild and a little XP for the squad. It never moves the Company\'s quests or story.'},
@@ -469,7 +470,7 @@ TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, 
 export const NO_HOW = ['weather:', 'dwx:', 'el:', 'maffix:', 'in:', 'out:'];
 const CHARTER_TAB = 'Set it on the CHARTER (a tile of the Guild screen); it counts from the next contract.';
 const HOW = {
-  gold: 'Contracts bring most of it; the squads\' share, sales, events and quests add more. You spend it on rooms, recruits, the forge, couriers and shops; the Steward pays wages and upkeep by itself.',
+  gold: 'Contracts bring most of it; the squads\' share, sales, events and quests add more. You spend it on rooms, recruits, the forge, couriers and shops; the Steward pays wages and upkeep by itself. Tap the gold in the strip at the top, on any screen, for the ledger.',
   renown: 'Clear contracts, harder grades and first clears above all; deeds, events and the squads (a quarter of theirs) add more. It only grows, though a lost raid costs a little.',
   rank: 'Earn the renown and clear the proving site the next rank asks for; the guild then rises by itself. The Guild screen shows what the next rank needs.',
   leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Open OTHER GUILDS on the Guild screen to see the list.',
@@ -568,6 +569,7 @@ const HOW = {
   tabHeroes: 'Tap HEROES at the bottom, then a hero for their page, or STASH, TAVERN or RELICS at its top.',
   tabMap: 'Tap MAP at the bottom; drag to look round, pinch to zoom, and tap a place or dungeon for its sheet.',
   tabHall: 'Tap HALL at the bottom; drag to look round, tap a room\'s name plate on the map for its sheet, or a plate on the card.',
+  waits: 'Tap the button on the line: it goes straight there. The dot goes when it is dealt with: the request answered, the room started, the path chosen, the haul read; an offered quest\'s dot once you have opened the quest book, an urgent notice\'s once you have read NOTICES.',
   tabGuild: 'Tap GUILD at the bottom; each tile on it opens one part of the guild, and the gold opens the ledger.',
   followSquad: 'Tap FOLLOW by a squad on the HEROES list or the Company sheet\'s SQUADS tab, or a squad\'s pennant on the realm map. A drag or STOP FOLLOWING lets go.',
   squadQuests: 'Nothing to set: squads choose their own from the boards of towns the guild knows. More squads (Barracks tiers) and more known towns mean more of it.',
@@ -614,7 +616,7 @@ const HOW = {
   speed: 'Tap the speed box at the right of a card.',
   save: 'Nothing to do: the guild saves by itself. Tap the light to read where it is saved.',
   sinceYouLeft: 'Opens by itself when you come back.',
-  feed: 'Open it from the news line at the foot of the realm card.',
+  feed: 'Open it from the news line at the foot of the map. A line marked › opens what it names: the dungeon, the town, the rival guild, the hero or the quest book.',
   hall: 'Raise rooms from BUILD on the HALL card, or tap a room\'s plate on the hall map.',
   hallStage: 'Rooms mend the great hall; rank restores the grounds: the hall restored up to rank D, the grounds at C and B, the seat at A and S, as far as the great hall is mended.',
   building: 'Start it from BUILD on the HALL card; heroes on the Build job and town craftsmen speed it up.',

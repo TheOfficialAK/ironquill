@@ -49,7 +49,8 @@ export function bannerSheet(h, g, x, y, w, ht, closeBtn){
   grid('EMBLEM', 'banner:emblem', PLAYER_EMBLEMS, q => q.id === H.em, q => set(null, q.id), q => ({div: H.div, em: q.id}));
   // the name of the tile last chosen, and the colours (the livery's)
   B.push(h.tb(g, `Division: ${divName(H.div)}. Emblem: ${emName(H.em)}.`, x + 10, w - 20, CREAM, 4));
-  B.push(h.tb(g, `Colours: ${liveryName(G).toLowerCase()}, the guild's livery. ${treOpen(G, 'livery') ? 'New colours are sewn through the Treasury\'s livery (HOLDINGS tab).' : 'New colours can be sewn through the Treasury once the guild reaches rank D.'}`, x + 10, w - 20, FAINT, 4, 'tre:livery'));
+  B.push(treOpen(G, 'livery') ? h.tbGo(g, `Colours: ${liveryName(G).toLowerCase()}, the guild's livery. New colours are sewn through the Treasury's livery.`, x + 10, w - 20, FAINT, 4, 'LIVERY', () => h.open({k: 'treasury', tab: 'holdings', prev: h.modal}), 'treasury', 'tre:livery')      // (its button there and then, iq-m5-195)
+    : h.tb(g, `Colours: ${liveryName(G).toLowerCase()}, the guild's livery. New colours can be sewn through the Treasury once the guild reaches rank D.`, x + 10, w - 20, FAINT, 4, 'tre:livery'));
   h.pagedBlocks(g, 'banner', B, x, y + 14, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
   void m;
