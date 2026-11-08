@@ -3206,18 +3206,22 @@ This is the first of its five builds. What it builds:
 - **Saves:** version 3 (`sim/save.js`): a barracks tier keeps its number and so its beds grow (6, 8, 10 became 8, 12, 16),
   the lodgings start unbuilt, the beds it had kept as `g.bedsWere`. Every save in the corpus keeps at least its beds.
 
-Numbers (before = main at iq-m5-159, after = this build; one guild each, no input, Arm; `measure.mjs` in the session's scratch):
-| seed | rank A day | renown at day 4,500 | heroes at 4,500 | wages to 4,500 | upkeep to 4,500 | building | the Treasury | gold at 4,500 |
+Numbers, measured again on main at iq-m5-167 (its battle AI changes every fight; before = main at iq-m5-167, after = this
+build merged with it; one guild each, no input, Arm, 4,500 game days; `measure.mjs` in the session's scratch):
+| seed | rank A day | renown at day 4,500 | heroes | wages to 4,500 | upkeep to 4,500 | building | the Treasury | gold at 4,500 |
 |---|---|---|---|---|---|---|---|---|
-| 4100 | 2,625 → 2,520 | 460,609 → 469,468 | 10 → 90 | 450,014 → 1,071,653 | 1.87M → 2.92M | 125,269 → 181,355 | 5.04M → 3.51M | 3.25M → 52,655 |
-| 5200 | 2,715 → 2,684 | 426,363 → 435,303 | 10 → 90 | 451,537 → 1,134,457 | 1.83M → 3.12M | 137,339 → 196,450 | 4.72M → 3.36M | 2.68M → 32,597 |
-| 6100 | 2,669 → 2,623 | 458,818 → 445,664 | 10 → 90 | 463,405 → 1,164,579 | 1.88M → 3.14M | 131,266 → 192,356 | 4.76M → 2.82M | 2.05M → 16,143 |
-| 7300 | 2,520 → 2,673 | (run ended early) → 440,222 | 10 → 90 | | | 134,269 → 183,672 | | |
-Rank A mean 2,632 before, 2,625 after (no seed reached rank S in 4,500 days on either). Squads 1 throughout on both (held).
-The roster: about 16 by day 500, 30 to 36 by day 1,000, 72 at rank B, 90 at rank A. The gold that piled up unspent (two to
-three million by day 4,500) and a third of the Treasury's now go on the bigger roster's wages and the lodgings' upkeep.
-`node tools/balance.mjs 6 60` (day 60, mean of six): renown 906 → 853, Company level 12.5 → 12.1, heroes 7.5 → 8.2, gold
-3,500 → 2,495, building 13,144 → 12,486, hiring 500 → 567 (rough: within a few guilds' luck).
+| 4100 | 2,594 → 2,613 | 466,774 → 459,606 | 10 → 90 | 458,028 → 1,186,914 | 1.89M → 3.22M | 122,455 → 192,801 | 5.07M → 3.41M | 2.29M → 52,339 |
+| 5200 | 2,855 → 2,737 | 417,001 → 442,041 | 10 → 90 | 449,964 → 1,145,597 | 1.82M → 3.09M | 140,744 → 186,990 | 4.74M → 3.37M | 2.52M → 81,552 |
+| 6100 | 2,772 → 2,628 | 440,355 → 448,598 | 10 → 90 | 455,612 → 1,184,522 | 1.81M → 3.20M | 134,063 → 193,449 | 4.64M → 2.78M | 3.16M → 43,116 |
+| 7300 | 2,830 → 2,574 | (356,091 at day 4,000) → 473,256 | 10 → 90 | | | 140,209 → 195,471 | | |
+Rank A mean 2,763 before, 2,638 after (125 days sooner, inside the four seeds' own spread of 261 days; on main at
+iq-m5-159, before the battle AI, the same build measured 2,632 before and 2,625 after); renown at day 4,500 on the three
+seeds with both, 441,377 before and 450,082 after (+2%). No seed reached rank S in 4,500 days either way. Squads 1 throughout
+on both (held). The roster: about 16 by day 500, 30 to 36 by day 1,000, 72 at rank B, 90 at rank A. The gold that piled up
+unspent (two to three million by day 4,500) and a third of the Treasury's now go on the bigger roster's wages and the
+lodgings' upkeep.
+`node tools/balance.mjs 6 60` on iq-m5-167 (day 60, mean of six): renown 861 → 860, Company level 12.1 → 12.1, heroes 7.5 →
+8.8, gold 3,330 → 2,882, building 13,261 → 12,538, hiring 519 → 686.
 Checks: `tools/police/guild163.mjs` (data: beds by tier and rank, the cap, closed lodgings, the guild's level, the retainer,
 the holds, the corpus's beds, tips and the page; sim: no hero without a bed, never past 100, hires never below the reserve
 and within the week's count, squads within the cap); UI audit states `lodgings`, `room-lodging`, `lodgings-built`,
