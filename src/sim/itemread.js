@@ -5,10 +5,11 @@
      second for a healer (the paladin weighs both), whichever the piece moves most in their seat; with its change
      against what they wear now.
    - BEST FOR: every hero who could wear it, with their own change.
-   - The Steward's line: what he would do with it and why, in plain words (by his real rule: a piece more than 2% better
-     by his reckoning is fitted, never over one you chose; what nobody wants is sold or salvaged; a kept piece is kept).
+   - The Steward's line: what he would do with it and why, in plain words (by his real rule, since iq-m5-170 by the card's
+     own numbers: a piece that raises the number the hero's seat is judged by more than about 2% is fitted (sim/run.js
+     fitGain), never over one you chose; what nobody wants is sold or salvaged; a kept piece is kept).
    - Condition: the wearer's gear condition from the mending (sim/wear.js), never per piece (the 1 Nov decision). */
-import { heroFight } from './run.js';
+import { heroFight, fitGain } from './run.js';
 import { SLOTS, canUse, score, slotFor, gearStats } from './items.js';
 import { isHealer, isTank } from './classes.js';
 import { powerCap } from './realm.js';
@@ -69,18 +70,21 @@ export function stewardWord(G, it, where){
   for (const [n, h] of Object.entries(G.heroes || {})){ if (!canUse(h.cls, it, h.lv || 1)) continue; if (inStash && away.has(n)) continue;
     const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
     if (!loose && !stewardMayFit(G, cur)) continue;
-    const s0 = score(cur, h.cls), s1 = score(it, h.cls); if (!(s1 > s0*1.02)) continue;
-    if (!pick || s1 - s0 > pick.up) pick = {n, up: s1 - s0}; }
+    const F = fitGain(h, it, sl); if (!F.ok) continue;      // (his rule, by the card's numbers: iq-m5-170, sim/run.js fitGain)
+    if (!pick || F.gain > pick.up) pick = {n, up: F.gain}; }
   if (pick){ const R = readFor(G.heroes[pick.n], it), d = R.ch[R.main], tail = d > 0 ? `: ${pct(d)} ${MAIN_WORD[R.main]}` : '';
     if (loose) return {text: `It would suit ${pick.n}${tail}, more than anyone else here.`, tip: 'bestFor'};
     if (mode === 'none') return {text: `The Steward leaves gear to you; it would suit ${pick.n}${tail}.`, tip: 'fitGear:none'};
-    return {text: `The Steward would put it on ${pick.n}${tail}, and nobody else gains more.`, tip: 'stewardLine'}; }
+    return {text: `The Steward would put it on ${pick.n}${tail}: the biggest gain in what any hero's seat is judged by.`, tip: 'stewardLine'}; }
   const later = Object.entries(G.heroes || {}).find(([, h]) => canUse(h.cls, it, (h.lv || 1) + 5) && !canUse(h.cls, it, h.lv || 1) && score(it, h.cls) > score((h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)], h.cls));
   if (later) return {text: `${loose ? 'Worth keeping in mind' : 'The Steward keeps it'}: ${later[0]} can wear it from level ${levelFor(it.power)}.`, tip: 'stewardLine'};
   if (loose) return {text: 'Nobody here would wear it better than what they have.', tip: 'stewardLine'};
   const smith = ((G.rooms || {}).forge || 0) > 0, rank = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5}[it.rar], bar = (G.charter || {}).purse === 'Save' ? 0 : (G.charter || {}).purse === 'Build' ? 3 : 2;
   return {text: smith ? 'The Steward would salvage it if the forge needs what it gives, else sell it: nobody here wears it better.' : `The Steward would ${rank <= bar ? 'salvage' : 'sell'} it: nobody here wears it better.`, tip: 'stashRule'};
 }
+/* a hero's close friends (Friendly or better, sim/people.js bonds): who a sworn friend affix fights for */
+export function swornOf(G, name){ const out = []; for (const [k, v] of Object.entries((G && G.bonds) || {})){ if (!(v > .25)) continue; const ab = k.split('|'); if (ab.length !== 2) continue;
+  const o = ab[0] === name ? ab[1] : ab[1] === name ? ab[0] : null; if (o && G.heroes && G.heroes[o]) out.push(o); } return out.sort(); }
 /* the wearer's gear condition (the 1 Nov decision: no durability; the mending of sim/wear.js), or the plain word */
 export function conditionOf(G, it){
   const W = wearerOf(G, it); if (!W) return null;
@@ -101,7 +105,7 @@ export const READ_TIPS = {
   tough: {title: 'Toughness', what: 'How much it takes to bring the hero down: their health against their armour, blocks, a rogue\'s slips and plate.', forWhat: 'Comparing gear for whoever holds the front.', how: 'It rises with item power, vitality, armour and block affixes, sapphires and emeralds, and plate on the body.'},
   hps: {title: 'Healing a second', what: 'How much the hero heals each second while they are healing someone.', forWhat: 'Comparing gear for a healer.', how: 'It rises with item power and healing power affixes. A crook adds a little more.'},
   bestFor: {title: 'Best for', what: 'Every hero of the guild who could wear the piece, with the change in their own main number. Those it betters are green; a hero not yet strong enough shows the level they can wear it from.', forWhat: 'Finding the hero a piece suits best.', how: 'Tap a name to see the card for that hero. To put it on them, open their page, tap the slot and WEAR it (gear changes hands only in one place).'},
-  stewardLine: {title: 'The Steward\'s line', what: 'What the Steward would do with the piece and why: put it on the hero it betters most by his reckoning, keep it for someone who will soon wear it, or sell or salvage it.', forWhat: 'Knowing what will happen to a piece if you leave it to him.', how: 'He fits a piece only when it is clearly better for a hero, never over one you chose, and as the Charter\'s GEAR switch allows. Keep a piece for a hero or put it on yourself to decide.'},
+  stewardLine: {title: 'The Steward\'s line', what: 'What the Steward would do with the piece and why: put it on the hero it betters most, keep it for someone who will soon wear it, or sell or salvage it.', forWhat: 'Knowing what will happen to a piece if you leave it to him.', how: 'He fits a piece when it raises the hero\'s seat number (damage, toughness or healing a second) by more than about 2%, never over one you chose, as the Charter\'s GEAR switch allows. Keep a piece for a hero or put it on yourself to decide.'},
   condition: {title: 'Condition', what: 'The wear on the wearer\'s gear after hard fights. Gear never breaks: light wear is mended as they go and never holds a contract; heavier wear is mended first.', forWhat: 'Knowing whether the hero\'s gear is fit to fight.', how: 'Mending goes faster with a smith: the hall\'s forge, a town\'s smithy or the forward camp\'s smith.'},
   socket: {title: 'An empty socket', what: 'A setting cut into the piece that can hold a gem.', forWhat: 'A little more from a piece: a ruby for damage, a sapphire for armour, an emerald for health, a topaz for critical hits, an onyx against one family of foes.', how: 'Sockets are cut at the forge (tier 2). Gems are set from the forge\'s GEMS tab, or by the Steward when the Purse is Arm.'},
   forgeMark: {title: 'Forge marks', what: 'What the forge has done to the piece: each tempering raises its power a little.', forWhat: 'Knowing how much more a piece can be improved.', how: 'Temper it at the forge, up to three times (four with a master smith of its kind).'},
@@ -109,8 +113,28 @@ export const READ_TIPS = {
   itemWho: {title: 'Who can wear it', what: 'The callings whose kit takes this kind of piece, and the level from which a hero can wear its power.', forWhat: 'Knowing who a piece is for.', how: 'A hero can wear gear up to the power of their level and five more. Levels come from contracts.'},
   stashRule: {title: 'The stash keeps only upgrades', what: 'A piece nobody in the guild would wear better, now or within five levels, is sold or salvaged by the Steward.', forWhat: 'Keeping the stash to what matters.', how: 'Keep a piece for a hero, or lock it in the treasure room, to keep it whatever the Steward reckons.'},
   haul: {title: 'The haul', what: 'Every piece a contract brought out, finest first: who wears it and what it changed, and what went to the stash or the pack, or was sold or salvaged.', forWhat: 'Seeing what came of a contract in gear.', how: 'It closes each contract. After time away, Since you left keeps the same list folded under each contract: tap HAUL to open it. Tap a piece for its card.'},
+  affixRange: {title: 'An affix\'s range', what: 'The faint numbers on the right of an affix are the range its tier rolls in; the small bar under them shows where this roll sits, low on the left and high on the right.', forWhat: 'Telling a good roll from a poor one of the same affix.', how: 'The tier follows the piece\'s power: finer and deeper finds roll higher tiers. A reforge at the forge (tier 2) rolls the affix its wearer wants least again, in the range of its tier.'},
+  topRoll: {title: 'A top roll', what: 'A gold pip beside an affix: its value is in the top tenth of its range.', forWhat: 'A piece worth keeping and tempering rather than replacing.', how: 'Any affix can roll one. Only luck brings it, so a reforge may lose it as well as find it.'},
+  greaterRoll: {title: 'A greater roll', what: 'An ancestral piece\'s first affix is greater: half again its tier\'s value, drawn in gold with a star.', forWhat: 'The strongest affix a piece can carry.', how: 'Only ancestral pieces roll one: the finest finds, likeliest deep in the hardest grades. A reforge never touches it.'},
+  fightAffix: {title: 'Affixes that act in the fight', what: 'Ten affixes do something you can see the party do on its own: a finisher, close quarters, far shot, bleeding, searing and chilling blows, a skill-tied affix, shoulder to shoulder, second wind, sworn friend and road-hardened.', forWhat: 'Gear that changes how a hero fights, not only how hard.', how: 'They roll on gear found, bought or forged, beside the older affixes, each on the slots that suit it. Watch a fight to see them work.'},
+  swornWho: {title: 'Sworn friends', what: 'The heroes this one is close to: Friendly or better. A sworn friend affix adds its damage while one of them fights in the same party.', forWhat: 'Knowing whether the affix will work in the Company.', how: 'Bonds grow from fights side by side, heals and rescues on contracts. Put close friends in the same party.'},
   lootBeam: {title: 'Loot on the floor', what: 'A rare or finer piece lies where it fell under a beam of its rarity\'s colour, taller and brighter as the rarity climbs; epic and finer show their name on a plate.', forWhat: 'Seeing a fine find at once.', how: 'Tap a lying piece to read its card while the fight goes on. The party picks it up on its own once it is safe.'}
 };
-for (const [id, w] of Object.entries(TW)){ const B = Object.entries(BS).filter(([, b]) => b.trait === id).map(([n]) => n), arm = ['plate', 'leather', 'cloth'].includes(id);
-  READ_TIPS['base:' + id] = {title: TN[id], what: `${w}.`, forWhat: arm ? 'A small trait every piece of body armour of this kind gives its wearer.' : `A small trait of the ${B.join(' and ')}, the base of the piece.`, how: arm ? 'It comes from the chest piece a hero wears; the other pieces of armour do not add to it.' : (BS[B[0]] || {}).kind === 'shield' ? 'It works while the shield is in the off hand.' : 'It works while the weapon is in the weapon hand. Look for the base in a piece\'s name.'}; }
+for (const [id, w] of Object.entries(TW)){ const B = Object.entries(BS).filter(([, b]) => b.trait === id).map(([n]) => n), arm = ['plate', 'leather', 'cloth'].includes(id), K = (BS[B[0]] || {}).kind;
+  const off = ['shield', 'hatchet', 'quiver', 'tome', 'lute'].includes(K), what = id === 'parry' ? 'A small trait of any dagger carried in the off hand.' : arm ? 'A small trait every piece of body armour of this kind gives its wearer.' : `A small trait of the ${B.join(' and ')}, the base of the piece.`;
+  READ_TIPS['base:' + id] = {title: TN[id], what: `${w}.`, forWhat: what, how: arm ? 'It comes from the chest piece a hero wears; the other pieces of armour do not add to it.' : id === 'parry' ? 'It works while a dagger is in the off hand: a rogue carries one there. In the weapon hand a dagger has its own base\'s trait instead.' : K === 'shield' ? 'It works while the shield is in the off hand.' : off ? 'It works while the piece is in the off hand. Look for the base in a piece\'s name.' : 'It works while the weapon is in the weapon hand. Look for the base in a piece\'s name.'}; }
 for (const [k, w] of Object.entries(PW)) READ_TIPS['pace:' + k] = {title: `${w} pace`, what: `A ${w.toLowerCase()} weapon strikes ${k === 'steady' ? 'at the calling\'s own pace' : k === 'slow' ? 'less often, each blow heavier' : 'more often, each blow lighter'}: damage a second stays about the same across a calling\'s weapons.`, forWhat: 'How a weapon fights, not how strong it is.', how: 'Each base has its pace: a dirk is very fast, an arming sword or a recurve fast, a broadsword steady, a mace or a war axe slow. Look for the base in a piece\'s name.'};
+/* the ten fight affixes' own tips (iq-m5-170), each with what it does, how it is seen and how to get it */
+const AFX_TIP = {
+  finisher: ['Finisher', 'Extra damage to a foe below a third of its health. A killing blow it helped lands with a sharper spark.', 'Finishing off what the party has worn down, faster.', 'Rolls on weapons and gloves.'],
+  close: ['Close quarters', 'Extra damage to a foe within two paces.', 'The front line and the berserker\'s axe: anyone who fights up close.', 'Rolls on weapons and body armour. A ranger or a caster keeps their distance and gets little from it.'],
+  far: ['Far shot', 'Extra damage to a foe more than four paces away.', 'Archers and casters, who already keep their distance.', 'Rolls on weapons and gloves. A fighter in the thick of it gets little from it.'],
+  bleed: ['Bleeding blows', 'A chance each blow opens a bleed: half the blow again over four seconds, shown as red drips on the foe.', 'Harm that keeps working while the hero turns to the next foe.', 'Rolls on weapons and rings.'],
+  sear: ['Searing blows', 'A chance each blow sets the foe burning for two fifths of the blow over three seconds, shown as flame on the foe.', 'More harm over time; fire also stops a troll\'s wounds knitting.', 'Rolls on weapons and amulets.'],
+  chill: ['Chilling blows', 'A chance each blow chills the foe: it moves slower a moment and a lesser foe\'s next blow comes later, shown as frost on the foe.', 'Holding foes back from the healers and the back line.', 'Rolls on weapons and amulets.'],
+  skill: ['Skill-tied', 'One named skill recovers faster. It works only for a hero of that skill\'s calling who carries it.', 'More of a hero\'s best skill in every fight.', 'Rolls on helms, amulets and off-hand pieces, naming a skill of a calling that can wear the piece.'],
+  shoulder: ['Shoulder to shoulder', 'The hero takes less while an ally stands beside them, shown as a faint link between the two.', 'A front line that holds together.', 'Rolls on body armour and boots. Keep the hero close to the others: the party\'s walk and its plan do.'],
+  wind: ['Second wind', 'Once a fight, when the hero falls below 30% of their health, they heal a share of it over three seconds, shown as a green breath rising.', 'Coming back from the brink without a healer\'s help.', 'Rolls on body armour and amulets.'],
+  sworn: ['Sworn friend', 'Extra damage while a close friend (Friendly or better) fights in the same party. The card names who.', 'Rewarding friends who fight together.', 'Rolls on rings and trinkets. Bonds grow from fights, heals and rescues side by side.'],
+  road: ['Road-hardened', 'The hero\'s gear wears slower after hard fights, so it needs less mending: the card\'s condition line shows it.', 'Less time held at camp for mending.', 'Rolls on boots and gloves. A smith still mends faster.']};
+for (const [k, [title, what, forWhat, how]] of Object.entries(AFX_TIP)) READ_TIPS['stat:' + k] = {title, what, forWhat, how, page: 'reading'};

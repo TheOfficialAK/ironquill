@@ -4,6 +4,7 @@
    have learned of each boss, the Charter) and the same dice source, and it is calibrated against real runs
    (tools/awaycal.mjs). It returns a stand-in run that settle() takes exactly like a real one. */
 import { seats } from './classes.js';
+import { fitGain } from './run.js';      // the card's numbers (iq-m5-170)
 import { qdSummary } from './questdungeons.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, gearScore, starterKit, SLOTS, canUse, score, slotFor } from './items.js';
@@ -175,7 +176,7 @@ export function resolveContract(gs, opts, seed, know){
 }
 /* a found item goes on whoever it suits best, as the party does in a real run; the rest is carried home */
 function upgrade(party, it, items, haul){
-  let best = null; for (const h of party){ if (!canUse(h.cls, it, h.lv)) continue; const sl = slotFor(h, it), up = score(it, h.cls) - score(h.gear[sl], h.cls); if (up > 0 && (!best || up > best.up)) best = {h, sl, up}; }
+  let best = null; for (const h of party){ if (!canUse(h.cls, it, h.lv)) continue; const sl = slotFor(h, it), up = fitGain(h, it, sl).gain; if (up > 0 && (!best || up > best.up)) best = {h, sl, up}; }      // (by the card's numbers, as the party does in a real run, iq-m5-170)
   if (best){ const old = best.h.gear[best.sl]; best.h.gear[best.sl] = it; if (old) items.push(old); if (haul) haul.push({it, who: best.h.name, slot: best.sl, old: old || null}); } else items.push(it);      // (THE HAUL's record, sim/haul.js)
 }
 /* meeting a boss teaches the party a little of every move, as a real fight does */
