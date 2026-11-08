@@ -43,8 +43,9 @@ export const SHEETS = {
   games: {name: 'THE GAMES', tab: null, from: ['treasury>power']},
   commission: {name: 'THE COMMISSIONS', tab: 'guild', from: ['treasury>company']},
   // the hall
-  room: {name: null, tab: 'guild', from: ['guild', 'hallmap']},
+  room: {name: null, tab: 'guild', from: ['guild', 'hallmap', 'lodgings']},
   buildq: {name: 'YOUR BUILD QUEUE', tab: 'guild', from: ['guild', 'room']},
+  lodgings: {name: 'LODGINGS', tab: 'guild', from: ['guild']},      // the beds and the lodgings (iq-m5-163)
   vault: {name: 'THE TREASURE ROOM', tab: 'guild', from: ['hallmap']},
   forge: {name: 'THE FORGE', tab: 'guild', from: ['room', 'hallmap']},
   curios: {name: 'THE CABINET', tab: 'guild', from: ['room', 'guild>journal', 'guild>household']},

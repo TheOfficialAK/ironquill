@@ -12,7 +12,7 @@ import { hasPerk } from './houses.js';
 import { DAY, HOUR, dayNo, powerAt, gradeOfLevel, xpNeed, gainXp, capRarity, siteById, GRADES, renownFor } from './realm.js';
 /* a lost raid's renown: at most this many wins' worth at the guild's grade (iq-m5-060) */
 export const RAID_RENOWN_WINS = 8;
-import { guildLevel, injured, lockSlotsAt, VAULT_LV, postBound } from './hall.js';
+import { guildLevel, injured, lockSlotsAt, VAULT_LV, postBound, oldBeds } from './hall.js';
 import { hasTrait } from './people.js';
 import { sellPrice, makeItem } from './items.js';
 import { resolveRaid } from './run.js';
@@ -157,7 +157,12 @@ function scout(g, q, r){
 export function raidDefenders(g, hour, away){
   const out = new Set(away || []), sh = guardShift(g, hour, away), night = hour < 6 || hour >= 22, P = g.project, rooms = g.rooms || {};
   const built = id => (rooms[id] || 0) > 0;
-  return Object.entries(g.heroes).filter(([n, h]) => !out.has(n) && !injured(g, h)).map(([n, h]) => {
+  // (iq-m5-163: until the guild growth's G5 brings the watch and up to eight who answer the bell, a raid is fought by as
+  // many as the old barracks held: the guards on post first, then by the order they joined; the rest keep to their lodgings)
+  const home = Object.entries(g.heroes).filter(([n, h]) => !out.has(n) && !injured(g, h)), cap = oldBeds(g);
+  const fight = home.length > cap ? home.filter(([n]) => sh.post.includes(n)).concat(home.filter(([n]) => !sh.post.includes(n))).slice(0, cap) : home;
+  const keepOrder = new Set(fight.map(([n]) => n));
+  return home.filter(([n]) => keepOrder.has(n)).map(([n, h]) => {
     const post = sh.post.includes(n) ? 'guard' : sh.sleep.includes(n) || night ? 'sleep' : 'home';
     const room = post === 'sleep' ? (built('barracks') ? 'barracks' : 'great') : h.duty === 'train' && built('yard') ? 'yard' : h.duty === 'build' && P ? P.room : h.duty === 'rest' && built('tavern') ? 'tavern' : 'great';
     return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits || [], mood: h.mood || 0, gear: clone(h.gear || {}), post, room};

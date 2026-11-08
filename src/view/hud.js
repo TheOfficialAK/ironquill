@@ -22,10 +22,11 @@ import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse } 
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
 import { figureStill } from './rig.js';      // (the hero page's figure as the world draws it, iq-m5-137)
 import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey, fullName } from '../sim/people.js';
-import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
+import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, guildBeds, LODGINGS, BEDS, tierOpen, tierRank, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage, raidCountdown, raidReplays, raidReplay } from '../sim/vault.js';
-import { fixSteward, stewardPlan, weekBooks, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX } from '../sim/steward.js';
+import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX } from '../sim/steward.js';
 import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
+import { lodgingsSheet, lodgeCell } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine } from '../sim/rejoin.js';
 import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
@@ -611,7 +612,7 @@ export class Hud {
     const ED = [['servants', 'Clear servants first', 'Kill a boss\'s summoned servants before the boss.', 'leader'], ['leader', 'Go for the leader', 'Ignore servants and strike the boss.', 'servants'],
       ['cleric', 'Guard the healer', 'The back line never strays far from the cleric or paladin.'], ['interrupts', 'Save interrupts', 'Shield Bash is kept for boss casts, always.'],
       ['search', 'Search everything', 'Stop for every chest, shelf and coffin.', 'nosearch'], ['nosearch', 'No detours', 'Only search what is on the way.', 'search'], ['potions', 'Drink early', 'Heroes drink draughts sooner.'],
-      ['doors', 'Hold the doorways', 'In a crowded fight, or one full of archers, the front holds the passage it stands in and lets the foes come.'], ['casters', 'Casters first', 'The leader calls healers, casters, summoners and archers first, before the rest.']];      // (iq-m5-167, the battle AI's 6A)
+      ['doors', 'Hold the doorways', 'A crowded room, or one full of archers: the front steps back into a clear passage and the foes come through the doorway.'], ['casters', 'Casters first', 'The leader calls healers, casters, summoners and archers first, before the rest.']];      // (iq-m5-167, the battle AI's 6A)
     const cw2 = Math.floor((w - 24) / 2), eh = ED.some(([, nm]) => wrap(nm.toUpperCase(), cw2 - 8).length > 1) ? 26 : 18;      // names that need two lines get taller buttons
     B.push({h: 13 + Math.ceil(ED.length / 2)*(eh + 3) + 2, draw: by => { this.tipT(g, 'EDICTS', x + 10, by + 2, FAINT, 'left', 'edicts'); T(g, `${C.edicts.length} OF 3`, x + w - 10, by + 2, C.edicts.length >= 3 ? GOLD : DIM, 'right'); const yy = by + 13;
       ED.forEach(([id, nm, desc, clash], i) => { const bx = x + 10 + (i % 2)*(cw2 + 4), by2 = yy + Math.floor(i / 2)*(eh + 3), on = C.edicts.includes(id), nl2 = wrap(nm.toUpperCase(), cw2 - 8);
@@ -648,12 +649,14 @@ export class Hud {
     { const qb = queuePlate(this, g, x, w); qb.draw(ly); ly += qb.h + 2; }      // the player's build queue (iq-m5-144)
     // the rooms, three to a row
     const cols = 3, cw = Math.floor((w - 20 - (cols - 1)*4) / cols), two = ROOM_ORDER.some(id => wrap(ROOMS[id].name, cw - 10).length > 1), ch = two ? 38 : 30;     // names wrap rather than shorten
+    { const i = ROOM_ORDER.length, bx = x + 10 + (i % cols)*(cw + 4), by = ly + Math.floor(i / cols)*(ch + 4);      // the lodgings, in the twelfth place (iq-m5-163)
+      lodgeCell(this, g, bx, by, cw, ch); }
     ROOM_ORDER.forEach((id, i) => { const R = ROOMS[id], t = G.rooms[id] || 0, bx = x + 10 + (i % cols)*(cw + 4), by = ly + Math.floor(i / cols)*(ch + 4), busy = P && P.room === id, nl = wrap(R.name, cw - 10);
       nine(g, 'slate', bx, by, cw, ch); nl.forEach((l, j) => T(g, l, bx + 5, by + 5 + j*9, t ? CREAM : FAINT));
       for (let k = 0; k < maxTier(id); k++){ g.fillStyle = k < t ? GOLD : '#3a3448'; g.fillRect(bx + 6 + k*7, by + ch - 11, 5, 4); }
       if (busy) T(g, 'BUILDING', bx + cw - 5, by + ch - 12, GOLD, 'right');
       this.hits.push({x: bx, y: by, w: cw, h: ch, fn: () => this.open({k: id === 'vault' ? 'vault' : 'room', id, prev: this.modal}), tip: 'room:' + id}); });
-    ly += Math.ceil(ROOM_ORDER.length / cols)*(ch + 4) + 4;
+    ly += Math.ceil((ROOM_ORDER.length + 1) / cols)*(ch + 4) + 4;
     if (ly < y + h - 14){ this.tipHit(x + 8, ly - 2, w - 16, 12, 'materials'); ly = para(`Scrap ${G.materials.scrap}  ·  dust ${G.materials.dust}  ·  essence ${G.materials.essence}  ·  shards ${G.materials.ember}`, x + 10, ly, w - 20, FAINT) + 2; }      // (on the smallest phones the materials line gives way to the rooms: they show on each room's sheet, iq-m5-144)
     const last = (G.notes || []).slice(-1)[0]; if (last && ly < y + h - 24) para(last.text, x + 10, ly, w - 20, DIM);
   }
@@ -663,7 +666,8 @@ export class Hud {
     const G = this.guild, S = fixSteward(G), W = weekBooks(G); if (!S || !W) return ly;
     const n = v => Math.round(v).toLocaleString('en'), out = W.wages + W.guards + W.upkeep + W.repairs, net = W.inc - out;
     this.tipT(g, 'THIS WEEK', x + 10, ly, FAINT, 'left', 'thisWeek'); T(g, `${net >= 0 ? '+' : '-'}${n(Math.abs(net))} AFTER COSTS`, x + w - 10, ly, net >= 0 ? GREEN : '#ffb070', 'right'); ly += 11;
-    ly = para(`In: ${n(W.inc)} from contracts. Out: wages ${n(W.wages + W.guards)}, upkeep ${n(W.upkeep)}, repairs ${n(W.repairs)}.${W.build + W.hire ? ` Building and hiring: ${n(W.build + W.hire)}.` : ''}${W.tre ? ` The Treasury: ${n(W.tre)}.` : ''}`, x + 10, ly, w - 20, DIM) + 4;
+    const onR = onRetainer(G).length;
+    ly = para(`In: ${n(W.inc)} from contracts. Out: wages ${n(W.wages + W.guards)}${onR ? ` (${onR} at home on half a wage)` : ''}, upkeep ${n(W.upkeep)}, repairs ${n(W.repairs)}.${W.build + W.hire ? ` Building and hiring: ${n(W.build + W.hire)}.` : ''}${W.tre ? ` The Treasury: ${n(W.tre)}.` : ''}`, x + 10, ly, w - 20, DIM) + 4;
     const queued = fixQueue(G).length;
     if (G.charter.stewardBuilds === false && !queued) return para('The Charter keeps building in your hands: the Steward builds only what you queue, and hires nobody.', x + 10, ly, w - 20, FAINT) + 6;
     const day = dayOf(G), recent = [S.last, S.lastHire].filter(e => e && day - e.day < 7).sort((a, b) => b.day - a.day)[0];
@@ -680,7 +684,7 @@ export class Hud {
     const G = this.guild, m = this.modal, R = ROOMS[m.id], t = G.rooms[m.id] || 0, save = () => { this.onGuild && this.onGuild(); };
     panel(g, x, y, w, h, R.name.toUpperCase()); closeBtn();
     let ly = y + 12; const tl = t ? `${m.id === 'vault' ? 'LEVEL' : 'TIER'} ${t} OF ${maxTier(m.id)}` : 'NOT BUILT'; T(g, tl, x + w - 30, ly, t ? GOLD : FAINT, 'right'); ly = para(R.what, x + 10, ly, w - 50 - textWidth(tl), DIM) + 4;
-    if (!t && !(G.project && G.project.room === m.id)) ly = para('Its old foundation stands in the grounds, roofless and overgrown, ready to be raised again.', x + 10, ly, w - 20, FAINT) + 4;
+    if (!t && !(G.project && G.project.room === m.id)) ly = para(R.lodging ? (tierOpen(G, m.id, 1) ? 'Not raised yet: new ground for the guild\'s growing roster.' : `Opens at rank ${tierRank(m.id, 1)}: new ground for the guild's growing roster.`) : 'Its old foundation stands in the grounds, roofless and overgrown, ready to be raised again.', x + 10, ly, w - 20, FAINT) + 4;
     this.tipT(g, 'NOW', x + 10, ly, FAINT, 'left', 'room:' + m.id); ly = para(R.eff(t), x + 46, ly, w - 56, CREAM) + 4;
     if ((G.perks || {})[m.id]) { this.tipT(g, 'PERK', x + 10, ly, FAINT, 'left', 'roomPerk'); ly = para(PERKS[m.id], x + 46, ly, w - 56, GREEN) + 4; }
     if (m.id === 'forge' && t){ this.button(g, x + 10, ly, w - 20, 'OPEN THE FORGE', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'forge', prev: m, back: m.back}); ly += 26; }
@@ -699,15 +703,15 @@ export class Hud {
     const workers = Object.values(G.heroes).filter(hh => hh.duty === 'build').length;
     ly = para(`Hero labour: ${workers} on building duty (+30% speed each; Strong more, Lazy less). Set duties in the Heroes tab.`, x + 10, ly + 2, w - 20, FAINT) + 2;
     ly = para('Each project also offers two optional objectives once work starts.', x + 10, ly, w - 20, FAINT) + 8;
-    const busy = !!G.project, ok = !busy && canAfford(G, c), why = busy ? `Busy: ${the(ROOMS[G.project.room].name)} is being built` : !ok ? 'Not enough gold or materials yet' : null;
+    const shut = !tierOpen(G, m.id, t + 1), busy = !!G.project, ok = !shut && !busy && canAfford(G, c), why = shut ? `Opens at rank ${tierRank(m.id, t + 1)}` : busy ? `Busy: ${the(ROOMS[G.project.room].name)} is being built` : !ok ? 'Not enough gold or materials yet' : null;
     const bw = 150, bx = Math.round(x + w/2 - bw/2);
     const bw2 = Math.floor((w - 28)/2), bx1 = x + 10, bx2 = x + 18 + bw2;
     this.button(g, bx1, ly, bw2, ok ? 'START BUILDING' : 'CAN\'T START', null, ok ? GOLD : FAINT);
     this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: why, t: 0}; return; } startProject(G, m.id, m.opt); save(); this.open(m.prev || (m.back ? this.backOf(m) : {k: 'guild', tab: 'hall'})); };
     // or queue it, in an order of the player's own (iq-m5-144, point 15: the Steward builds the queue first)
-    const qt = queueTier(G, m.id), qn = fixQueue(G).filter(e => e.room === m.id).length, qok = qt <= maxTier(m.id) && fixQueue(G).length < QUEUE_MAX;
-    this.button(g, bx2, ly, bw2, qok ? 'ADD TO YOUR QUEUE' : qn ? 'QUEUED' : 'QUEUE FULL', null, qok ? GOLD : FAINT); this.withTip('buildQueue');
-    this.hits[this.hits.length - 1].fn = () => { if (!qok){ this.open({k: 'buildq', prev: m}); return; } queueRoom(G, m.id); save(); this.note = {text: `${R.name}${qt > 1 ? (m.id === 'vault' ? ', level ' : ', tier ') + qt : ''} is added to your build queue.`, t: 0}; };
+    const qt = queueTier(G, m.id), qn = fixQueue(G).filter(e => e.room === m.id).length, qshut = qt <= maxTier(m.id) && !tierOpen(G, m.id, qt), qok = qt <= maxTier(m.id) && fixQueue(G).length < QUEUE_MAX && !qshut;
+    this.button(g, bx2, ly, bw2, qok ? 'ADD TO YOUR QUEUE' : qshut ? `AT RANK ${tierRank(m.id, qt)}` : qn ? 'QUEUED' : 'QUEUE FULL', null, qok ? GOLD : FAINT); this.withTip('buildQueue');
+    this.hits[this.hits.length - 1].fn = () => { if (qshut){ this.note = {text: `${R.name}${qt > 1 ? ', tier ' + qt : ''} opens at rank ${tierRank(m.id, qt)}.`, t: 0}; return; } if (!qok){ this.open({k: 'buildq', prev: m}); return; } queueRoom(G, m.id); save(); this.note = {text: `${R.name}${qt > 1 ? (m.id === 'vault' ? ', level ' : ', tier ') + qt : ''} is added to your build queue.`, t: 0}; };
     { const ql = qn ? `In your build queue: ${qn === 1 ? 'the next tier' : qn + ' tiers'}. Open the queue on the HALL tab.` : null, wl = [why ? why + '.' : null, ql].filter(Boolean).join(' '); if (wl) para(wl, x + 10, ly + 24, w - 20, FAINT); }
     this.hits.push({x, y, w, h, fn: () => {}});
   }
@@ -728,7 +732,7 @@ export class Hud {
       this.hits.push({x, y, w, h, fn: () => {}}); return; }
     panel(g, x, y, w, h, 'HEROES'); closeBtn();
     // the header: beds, who is ready and who is wounded, the clock
-    const nHurt = names.filter(n => injured(G, G.heroes[n])).length, chips = [[`${names.length} OF ${rosterCap(G) + ((G.perks || {}).barracks || 0)} BEDS`, DIM, '#16131e'], [`${names.length - nHurt} READY`, GREEN, '#1e2a1a']];
+    const nHurt = names.filter(n => injured(G, G.heroes[n])).length, chips = [[`${names.length} OF ${guildBeds(G)} BEDS`, DIM, '#16131e'], [`${names.length - nHurt} READY`, GREEN, '#1e2a1a']];
     if (nHurt) chips.push([`${nHurt} WOUNDED`, '#ffb070', '#2e2016']);
     { let cx = x + 10; chips.forEach(([t, col, bg], i) => { const tw = textWidth(t) + 8; g.fillStyle = bg; g.fillRect(cx, y + 9, tw, 12); T(g, t, cx + 4, y + 12, col); this.tipHit(cx, y + 7, tw, 16, ['beds', 'ready', 'wounded'][i]); cx += tw + 4; }); }
     T(g, clockText(G).split('  ·  ').pop(), x + w - 30, y + 12, FAINT, 'right');      // the hour (the date is in the strip above)
@@ -934,7 +938,7 @@ export class Hud {
   recruitSheet(g, run, x, y, w, h, closeBtn, para){
     const G = this.guild, save = () => { this.onGuild && this.onGuild(); };
     panel(g, x, y, w, h, 'TAVERN'); closeBtn();
-    this.tipT(g, `GOLD  ${G.gold.toLocaleString('en')}`, x + 10, y + 12, GOLD, 'left', 'gold'); this.tipT(g, `${Object.keys(G.heroes).length} OF ${rosterCap(G) + ((G.perks || {}).barracks || 0)} BEDS`, x + w - 30, y + 12, DIM, 'right', 'beds');
+    this.tipT(g, `GOLD  ${G.gold.toLocaleString('en')}`, x + 10, y + 12, GOLD, 'left', 'gold'); this.tipT(g, `${Object.keys(G.heroes).length} OF ${guildBeds(G)} BEDS`, x + w - 30, y + 12, DIM, 'right', 'beds');
     let ly = y + 28; const R = G.recruits || [];
     if (!R.length) ly = para('Nobody is looking for work today. New faces come in every few days.', x + 10, ly, w - 20, FAINT) + 6;
     R.forEach((p, i) => { nine(g, 'slate', x + 8, ly, w - 16, 52);
@@ -1156,6 +1160,7 @@ export class Hud {
     } else if (m.k === 'room'){
       this.roomSheet(g, run, x, y, w, h, closeBtn, para);
     } else if (m.k === 'buildq'){ buildQueueSheet(this, g, x, y, w, h, closeBtn);
+    } else if (m.k === 'lodgings'){ lodgingsSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'vault'){
       this.vaultSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'forge'){

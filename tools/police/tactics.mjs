@@ -81,7 +81,61 @@ export async function live({grades = [2, 5], secs = 420} = {}){
   for (const b of new Set(A.bad || [])) out.push(F('error', 'tactics', `The plan: ${b} (${(A.bad || []).filter(x => x === b).length} times).`, at));
   out.push(F('info', 'tactics', `Line-ups ${LINEUPS.length} at Grades ${grades.join(', ')}: ${plans} plans, ${(100*share).toFixed(0)}% of blows on the called foe, ${(100*sw).toFixed(0)}% of rethinks leave a living focus, longest fight ${longest.toFixed(0)} s; foe archers at the back line ${(100*lo).toFixed(0)}% (I, II) and ${(100*hi).toFixed(0)}% (V up), brutes at the front ${(100*bf).toFixed(0)}%; ${Object.keys(A.lineups || {}).length} line-ups planned for, ${paths.size} paths.`, at));
   out.push(...await several());
+  out.push(...await ground());
   delete globalThis.__IQ_TAC;
+  return out;
+}
+/* the ground (iq-m5-171, build 2 of 4): doorways and pulls, firing lanes and cover, the healer's pocket, the regroup, the
+   foes' formations and their answer to a held passage, flight by family. Line-ups under a Careful Charter with "Hold the
+   doorways" (pulls when a room is a little crowded) and under the default Steady one, at Grades III and V */
+export async function ground({grades = [3, 5], secs = 900} = {}){
+  const out = [], RO = await imp('tools/realopts.mjs'), T = await imp(AT), P0 = await imp('src/sim/path.js'), C = await imp('src/sim/classes.js'), at = AT, inLane = T.inLane;
+  const A0 = globalThis.__IQ_TAC; const A = globalThis.__IQ_TAC = {};
+  const W = {heldT: 0, alone: 0, aloneLong: 0, overLong: 0, rgFloor: 0, lane: 0, laneT: 0, cover: 0, coverT: 0, pocket: 0, pocketT: 0, held: new Set(), lineups: new Set(), rgSeen: new Set(), fights: 0};
+  const lineups = [LINEUPS[0], LINEUPS[1], LINEUPS[3], LINEUPS[7]];      // the founders, no tank, five, six with nobody at the front
+  for (const gr of grades) for (const [li, L] of lineups.entries()) for (const temper of ['Careful', 'Steady']){
+    const site = RO.gradeSites(gr)[li % 2] || RO.gradeSites(gr)[0], seed = 5200 + gr*29 + li*11 + (temper === 'Careful' ? 1 : 0);
+    const o = Object.assign(RO.realOpts(site, seed, 2), {seed, party: L.map((cls, i) => ({name: NAMES[i], cls, lv: site.level})), guild: {charter: {temperament: temper, edicts: temper === 'Careful' ? ['doors'] : []}}});
+    const aloneT = new Map(); let rgAt = null;
+    const {S} = await play(o, secs, (run, S, P) => {
+      const H = run.heroes.filter(h => h.alive && !h.downed), foes = run.foes.filter(f => f.alive && f.aware && f.kind !== 'cage' && f.team === 1);
+      if (P.held){ W.heldT += .05; W.held.add(P.held); W.lineups.add(L.join(','));
+        if (run.t > P.held.until + .2) W.overLong++;
+        for (const h of H){ const lone = !H.some(o => o !== h && Math.hypot(o.x - h.x, o.y - h.y) < 3.5) && foes.some(f => Math.hypot(f.x - h.x, f.y - h.y) < 2) && Math.hypot(h.x - P.held.at[0], h.y - P.held.at[1]) > 7;
+          const t = lone ? (aloneT.get(h.id) || 0) + .05 : 0; aloneT.set(h.id, t); if (lone) W.alone++; if (t > 2 && t < 2.06) W.aloneLong++; } }
+      if (P.regroup){ if (!W.rgSeen.has(P.regroup)){ W.rgSeen.add(P.regroup); rgAt = {floor: run.floorIdx, rg: P.regroup}; } else if (rgAt && rgAt.rg === P.regroup && run.floorIdx !== rgAt.floor) W.rgFloor++; }
+      const tank = H.filter(C.isTank)[0], arch = foes.filter(f => f.k && f.k.proj);
+      for (const h of H){ if (C.isRanged(h) && !P.held && h.target && h.target.alive && h.target.team === 1){ W.laneT++; if (inLane(h, h.target, H.filter(o => o !== h && Math.hypot(o.x - o.px, o.y - o.py) < .01 && Math.hypot(o.x - h.target.x, o.y - h.target.y) > 1.3))) W.lane++; }      // (a friend standing in it: one at blows with the foe is past the line, one walking through is gone in a moment)
+        if (C.isRanged(h) || h.cls === 'cleric') for (const f of arch) if (Math.hypot(f.x - h.x, f.y - h.y) < 10){ W.coverT++; if (!P0.los(run.d, f.x, f.y, h.x, h.y) || (tank && tank !== h && inLane(f, h, [tank]))) W.cover++; }
+        if (h.cls === 'cleric' && tank){ W.pocketT++; W.pocket += Math.hypot(tank.x - h.x, tank.y - h.y); } } });
+    W.fights += S.fights;
+    if (S.longest > 240) out.push(F('warn', 'tactics', `A fight ran ${S.longest.toFixed(0)} s without end (${L.join(', ')}, Grade ${gr}, ${temper}).`, at)); }
+  const doors = A.doors || [], pulls = doors.filter(d => d.kind === 'pull'), holds = doors.filter(d => d.kind === 'hold'), rg = A.regroups || [];
+  // pulls only where allowed (2A): a crowded or archer-heavy room, the passage behind cleared, never a master's lair, never under a Bold Charter without the edict
+  for (const d of pulls){ const rule = d.doors ? T.TAC.crowd.Careful : T.TAC.crowd[d.temper] || null;
+    if (!rule || !(d.foes - d.n >= rule[0] || d.archers >= rule[1])) out.push(F('error', 'tactics', `A pull into a passage for a room that was neither crowded nor full of archers (${d.foes} foes, ${d.archers} archers, ${d.n} heroes, ${d.temper}${d.doors ? ', Hold the doorways' : ''}).`, at));
+    if (d.uncleared) out.push(F('error', 'tactics', `A pull back into a passage with ${d.uncleared} foe${d.uncleared > 1 ? 's' : ''} still behind it.`, at));
+    if (d.master) out.push(F('error', 'tactics', 'A pull from a master\'s own fight.', at));
+    const far = d.heroes.filter(([, x, y]) => Math.hypot(x - d.at[0], y - d.at[1]) > T.TAC.pullBack + 2.5).length; if (far) out.push(F('error', 'tactics', `A pull with ${far} hero${far > 1 ? 'es' : ''} further off than a few paces (drawn off alone).`, at)); }
+  if (!pulls.length) out.push(F('error', 'tactics', 'No pull into a passage in any of the line-ups under a Careful Charter with "Hold the doorways".', at));
+  if (W.aloneLong) out.push(F('error', 'tactics', `A hero was drawn off alone while the passage was held (${W.aloneLong} time${W.aloneLong > 1 ? 's' : ''}: no friend within a few paces, a foe at them, far from the passage, over two seconds).`, at));
+  if (W.overLong) out.push(F('error', 'tactics', `A passage held past its limit (${T.TAC.doorHold} s): a stand-off without end.`, at));
+  // the regroup is a few paces, never a retreat from the floor
+  for (const r of rg) if (r.from && Math.hypot(r.at[0] - r.from[0], r.at[1] - r.from[1]) > T.TAC.regroup.far + .5) out.push(F('error', 'tactics', `A regroup ${Math.hypot(r.at[0] - r.from[0], r.at[1] - r.from[1]).toFixed(1)} paces back (a few at most: never a retreat).`, at));
+  if (W.rgFloor) out.push(F('error', 'tactics', 'A regroup took the party off the floor.', at));
+  if (!rg.length) out.push(F('warn', 'tactics', 'No regroup in any of the line-ups: the line never broke, or the regroup never comes.', at));
+  // lanes, cover, the pocket
+  const lane = W.lane/Math.max(1, W.laneT), cover = W.cover/Math.max(1, W.coverT), pocket = W.pocket/Math.max(1, W.pocketT);
+  if (lane > .1) out.push(F('error', 'tactics', `A friend stands still in a ranged hero's firing lane (not at blows with the foe, out of a held passage) ${(100*lane).toFixed(0)}% of the time (a tenth at most).`, at));
+  if (W.coverT > 200 && cover < .25) out.push(F('error', 'tactics', `The back line is in cover from foe archers only ${(100*cover).toFixed(0)}% of the time (a quarter at least).`, at));
+  if (W.pocketT && pocket > 6) out.push(F('error', 'tactics', `The cleric keeps ${pocket.toFixed(1)} paces from the tank on average (her pocket is behind him).`, at));
+  // the foes: formations, the answer to a held passage, flight by family
+  if (!(A.screen > 0)) out.push(F('error', 'tactics', 'No foe archer or caster ever kept one of its own blades between itself and the heroes (formations, from Grade III).', at));
+  if (doors.some(d => d.grade >= 3 && d.archers) && !(A.hang > 0)) out.push(F('error', 'tactics', 'Foe archers never hung back out of a held passage\'s lane (their answer to a held door).', at));
+  if (!(A.flee > 0)) out.push(F('warn', 'tactics', 'No badly hurt beast broke off and circled back (flight by family) in these fights.', at));
+  for (const b of new Set(A.bad || [])) out.push(F('error', 'tactics', `The ground: ${b} (${(A.bad || []).filter(x => x === b).length} times).`, at));
+  out.push(F('info', 'tactics', `The ground: ${lineups.length} line-ups at Grades ${grades.join(', ')}, Careful with Hold the doorways and Steady, ${W.fights} fights: ${pulls.length} pulls and ${holds.length} passages held (${W.lineups.size} line-ups), ${W.heldT.toFixed(0)} s held, ${rg.length} regroups (${[...new Set(rg.map(r => r.why))].join(', ') || 'none'}); a friend standing in the firing lane ${(100*lane).toFixed(1)}%, the back line in cover ${(100*cover).toFixed(1)}%, the cleric ${pocket.toFixed(1)} paces from the tank; foes: ${A.screen || 0} ticks screened, ${A.hang || 0} ticks hanging back, ${A.flee || 0} flights.`, at));
+  if (A0) globalThis.__IQ_TAC = Object.assign(A0, {plans: (A0.plans || 0) + (A.plans || 0)}); else delete globalThis.__IQ_TAC;
   return out;
 }
 /* fights of several parties: a party teamed up with the Company, a rival's brawlers, a road scene, a raid on the hall */
@@ -128,5 +182,5 @@ export async function several(){
 }
 
 if (process.argv[1] && process.argv[1].endsWith('tactics.mjs')){ const w = process.argv[2] || 'data';
-  const r = w === 'data' ? await data() : w === 'several' ? await several() : await live();
+  const r = w === 'data' ? await data() : w === 'several' ? await several() : w === 'ground' ? await ground() : await live();
   for (const f of r) console.log(f.sev.toUpperCase().padEnd(5), f.text); console.log(r.filter(f => f.sev === 'error').length ? 'tactics: FAIL' : 'tactics: pass'); }

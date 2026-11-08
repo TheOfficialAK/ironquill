@@ -3185,8 +3185,255 @@ The user, 8 Nov: "NPCs can wander around the guild compound and naturally like l
 **Measured** (`tools/police/quarter168.mjs`, everyone's looks through a played day; sleep / meals / work / their own time): the old seat in ruins (8 people) 34 / 12 / 29 / 25%; a restored hall at rank D (25) 33 / 10 / 31 / 25%; the seat at rank A with a full household and eight more heroes (46, two days) 32 / 11 / 34 / 23% (heroes 29/9/23/38, staff 34/11/37/19, household 33/11/41/15); a stormy day at rank B from 8:00 (36) meals 16, work 61, own time 23%, nobody at their own time out of doors. Free time in a day at rank A in eleven kinds (chat, walk, the chapel, a drink, reading, the fire, the horses, cards, the field, the pond, a pipe); 37 of 38 people spent theirs differently from one day to the next. Meals: at rank A 28 to 34 at table for dinner and supper, sitting down over 76 to 166 minutes; at most 29% of the Quarter's seats taken at once. Nobody stood about with nothing shown, walked through a wall, jumped across the map, or was said to be doing what was not drawn. On the move while awake: heroes 40%, staff 35%, the household 55% at rank A (the Quarter is large and an hour of its day is under a minute of play; at most 93% on the move at once, the busiest twentieth of the day under 85%).
 
 **Frame times** (rank S, every room at its top, 40 helpers and 12 more heroes at home, `tools/hallperf168.cjs`, before on main's tree and after, back to back on a loaded shared machine; p50 / p95 ms): stood still 48.4 / 67.1 before, 50.0 / 122.7 after; panned 39.2 / 44.1, 41.4 / 58.3; panned at 1.6x 27.1 / 32.1, 31.1 / 73.9; zoomed out whole 60.8 / 109.4, 61.3 / 132.2 (the p95s swing with the machine's load). The Quarter's own time a frame (its sync and tick run headless, 51 people through a day, before and after alternately): 0.59 to 1.12 ms before, 1.17 to 1.59 ms after, about half a millisecond more, mostly the walking and the crowd for more people on their feet.
+## iq-m5-169 (built as iq-m5-163): Godhand grows, G1: the roster and the lodgings in the game's rules (8 Nov, branch `work-guildG163`, from main at iq-m5-159, merged with main at iq-m5-168)
+The user signed off the guild growth proposal on 7 Nov ("ok, all as proposed": https://claude.ai/artifact/GFoHKwTwyNsrDb4vNgTCNF).
+This is the first of its five builds. What it builds:
+- **Beds** (`sim/hall.js BEDS`, `roomBeds`, `guildBeds`, `ROSTER_MAX` 100): the barracks through five tiers for gold alone
+  (4 before it is built, then 8, 12, 16, 20, 24; tiers IV and V 6,000 and 12,000 gold), and four lodgings that rank opens
+  (rooms with `lodging`, `rank`, `rankTier`; `tierOpen`/`tierRank`; `startProject` and `queueRoom` answer 'rank' before it):
+  the Bunkhouse at D (8 · 12 · 16; 2,000 / 4,500 / 9,000 gold), Captains' Row at C (4 · 8 · 12; 3,000 / 7,000 / 14,000),
+  the Long Barracks at B (10 · 15 · 20; 5,000 / 11,000 / 22,000), the Garrison Keep at A (10 · 18 · 28, its tier 3 at S;
+  8,000 / 18,000 / 36,000). The most open at each rank: 24 at F and E, 40 at D, 52 at C, 72 at B, 90 at A, 100 at S; each
+  barracks perk one more, never past 100. Every reader of the old `rosterCap + perks` (hiring, couriers, squires, a rebuilt
+  town's or a rescue's recruit, the HEROES list, the Guild screen) reads `guildBeds`. The upkeep follows what is built.
+- **The lodgings in the rules only:** they are not drawn on the estate yet (no foundations, no Garrison Ward): G4 lays the
+  ward out by the World Builder. The great hall's condition counts the barracks to tier 3 and the lodgings not at all, so the
+  Quarter looks as it did (`hallstage.js`). Until G4 draws a bed for every hero, a hero with no bunk drawn sleeps rolled in
+  a blanket by the hearth, never two to a bunk (iq-m5-168's `hallmap.js sleepJob`, kept in the merge over this build's own
+  stopgap).
+- **On screen** (`view/lodgesheet.js`): LODGINGS, the twelfth place on the ROOMS tab's grid (beds taken of the beds there
+  are), opens a sheet with the barracks and each lodging (tier, beds now and next, the rank that opens it, a tap to the room's
+  sheet), the beds in all, who is on the retainer and how the squads take heroes; a lodging's room sheet says when it opens
+  and its buttons wait for the rank (`AT RANK D`). The THIS WEEK line says how many are at home on half a wage. Tips `beds`,
+  `lodgings`, `retainer`, `room:<lodging>` (each with its HOW); the handbook page "Beds, lodgings and the retainer".
+- **The retainer** (`sim/steward.js RETAINER` .5, `working`, `onRetainer`, `wagesOf`): a hero at home outside the Company and
+  the squads draws half a wage (a guard topped up to it from the post's pay); the Company, its stand-ins and carried, the
+  squads, lent heroes and anyone on a journey of their own draw the full wage.
+- **The Steward hires to fill** (`HIRE_WEEK` Build 3, Arm 2, Save 1 a week, one a day, never below the reserve), **but on his
+  own only up to the old barracks' beds until G2** (the coordinator's call, 8 Nov: `sim/hall.js HIRE_PAST` false, `autoBeds`;
+  a rescued fighter who asks to join, a rebuilt town's gift, a squire raised and the Steward's courier wait for a bed within
+  them too, `services.js autoBedsFree`; the beds past them stay built and buildable and the player may hire into them in
+  person; the lodgings sheet says so; the numbers below the next paragraph are from before
+  this call, with `HIRE_PAST` on, and the one re-run after it follows them). With `HIRE_PAST` on, a bed past
+  the old barracks' (a hero no squad can take until G2) is filled only from gold to spare (twice the reserve and the next
+  room's want kept back) and only while the week's running costs, with the newcomer's retainer counted twice, stay within
+  35% of the week's takings (`carries`, `CARRY`): the guild keeps the roster its income carries. The new beds come last in
+  each Purse's order (`BEDS_ORDER`) and only when the beds are nearly full (`BEDS_WANT` 2 free or fewer).
+- **Held until the later builds** (so the road does not shorten): the squads take only the heroes the old barracks held
+  (`oldBeds`, `pastOldBeds`: a hero who joins into a bed the old barracks did not have is marked `extra` in `hire` and
+  `joinGuild`; the squads take everyone else and the earliest extras while the old roster is short, so an older save or a
+  volunteer changes nothing), at today's cap (`squadCap` reads
+  the barracks to tier 3); a raid is fought by as many (`vault.js raidDefenders`: the guards on post first). G2 (captains,
+  orders, squads paying their own way, the renown pool) and G5 (raids that scale) lift these.
+- **The guild's level** (`guildLevel`): the middle of the roster without the extras past the old beds, so a crowd past
+  them never makes the world cheaper. Not the Company alone, as the brief had it before captains: measured on seed 4100 the
+  Company alone took rank A 254 days sooner (2,371 against 2,625) and renown at day 4,500 15% higher (its recruits came at the
+  Company's level, its forge and prices with them; gold near zero for years). The sign-off's Company and captains come with
+  G2's captains.
+- **Saves:** version 3 (`sim/save.js`): a barracks tier keeps its number and so its beds grow (6, 8, 10 became 8, 12, 16),
+  the lodgings start unbuilt, the beds it had kept as `g.bedsWere`. Every save in the corpus keeps at least its beds.
 
-## iq-m5-170: affixes and the bosses, the equipment spec's G2 (8 Nov, branch `work-gearG2`, from main at iq-m5-167, merged with main at iq-m5-168)
+Numbers, measured again on main at iq-m5-167 (its battle AI changes every fight; before = main at iq-m5-167, after = this
+build merged with it; one guild each, no input, Arm, 4,500 game days; `measure.mjs` in the session's scratch):
+| seed | rank A day | renown at day 4,500 | heroes | wages to 4,500 | upkeep to 4,500 | building | the Treasury | gold at 4,500 |
+|---|---|---|---|---|---|---|---|---|
+| 4100 | 2,594 → 2,613 | 466,774 → 459,606 | 10 → 90 | 458,028 → 1,186,914 | 1.89M → 3.22M | 122,455 → 192,801 | 5.07M → 3.41M | 2.29M → 52,339 |
+| 5200 | 2,855 → 2,737 | 417,001 → 442,041 | 10 → 90 | 449,964 → 1,145,597 | 1.82M → 3.09M | 140,744 → 186,990 | 4.74M → 3.37M | 2.52M → 81,552 |
+| 6100 | 2,772 → 2,628 | 440,355 → 448,598 | 10 → 90 | 455,612 → 1,184,522 | 1.81M → 3.20M | 134,063 → 193,449 | 4.64M → 2.78M | 3.16M → 43,116 |
+| 7300 | 2,830 → 2,574 | (356,091 at day 4,000) → 473,256 | 10 → 90 | | | 140,209 → 195,471 | | |
+Rank A mean 2,763 before, 2,638 after (125 days sooner, inside the four seeds' own spread of 261 days; on main at
+iq-m5-159, before the battle AI, the same build measured 2,632 before and 2,625 after); renown at day 4,500 on the three
+seeds with both, 441,377 before and 450,082 after (+2%). No seed reached rank S in 4,500 days either way. Squads 1 throughout
+on both (held). The roster: about 16 by day 500, 30 to 36 by day 1,000, 72 at rank B, 90 at rank A. The gold that piled up
+unspent (two to three million by day 4,500) and a third of the Treasury's now go on the bigger roster's wages and the
+lodgings' upkeep.
+**After the coordinator's call (`HIRE_PAST` false), seed 4100 again** (main at iq-m5-167 → this build): rank A day 2,594 →
+2,542; at day 4,000 renown 397,483 → 405,618, heroes 10 → 10 (16 beds: the barracks stays at tier 3, the new beds never
+nearly full), wages 391,100 → 384,361, upkeep 1.57M → 1.61M, building 122,455 → 134,728, the Treasury 4.17M → 3.75M, gold
+1.90M → 2.35M (the Treasury and the coffers together 6.07M → 6.09M): gold and the Treasury are back with main's.
+`node tools/balance.mjs 6 60` on iq-m5-167 (day 60, mean of six): renown 861 → 860, Company level 12.1 → 12.1, heroes 7.5 →
+8.8, gold 3,330 → 2,882, building 13,261 → 12,538, hiring 519 → 686.
+Checks: `tools/police/guild163.mjs` (data: beds by tier and rank, the cap, closed lodgings, the guild's level, the retainer,
+the holds, the corpus's beds, tips and the page; sim: no hero without a bed, never past 100, hires never below the reserve
+and within the week's count, squads within the cap); UI audit states `lodgings`, `room-lodging`, `lodgings-built`,
+`room-keep`. Open choices: the brief's Company-only level (above); whether the Steward should hire past the old beds at all
+before G2 (the extras rest at home and cost wages for nothing until squads can take them). The engine pass (logic, continuity,
+language, ui) on the build merged with iq-m5-167: its only errors are a dungeon camp's watch at Hollowmere Deep (six, seed
+8879), which main at iq-m5-167 reads the same when run there by hand (and the party's walk, seen once on an earlier run under
+heavy load, read the same on main too).
+## iq-m5-171: the battle AI, build 2 of 4: the ground (8 Nov, branch `work-tacticsB171`, from main at iq-m5-167, merged with main at iq-m5-169)
+The second of the four builds the user signed off on 7 Nov ("all as recommended", with the two additions: several parties
+fighting together or near each other, and every calling and path). Build 1 gave each side a plan and a kill order; this
+build gives the plan its ground, for both sides at once (the proposal's rule: no build makes only one side smarter).
+
+**Doorways and pulls (2A, 6A)** (`sim/tactics.js doorPlan`, `passageBehind`, `slotsFor`). At the first plan of a fight:
+- **The passage held.** When the line's holder (the tank, else the first at the front) already stands in a passage as a
+  crowded or archer-heavy fight begins, he holds it where he stands and the foes come to him, as in build 1.
+- **The pull.** When he stands in the room instead, the room is crowded or full of archers, and the passage the party came
+  in by is a few paces behind him (back along the leader's own steps, out of the room and a pace and a half past the
+  doorway, `TAC.pullBack` 6 paces at most), the party pulls: the fight has begun, so the foes have seen him; he steps back
+  into the passage and the foes come through the doorway a few at a time (the bodies queue in it). The others take their
+  places behind him in the passage: the guard (a berserker or rogue) at his shoulder, the blades behind, the ranged and the
+  healer furthest back (`slotsFor`), the ranged shooting through the gap; the berserker does not leap out of a held
+  passage into the room.
+- **Only where allowed.** Never a hero drawn off alone (everyone within a few paces of the holder, nobody caged, leaping or
+  busy), never with an uncleared passage behind (a foe of another room within seven paces of the spot: no pull), never
+  against a master in its own lair, never with a foe already at blows with him. The Charter decides how crowded (6A,
+  `TAC.crowd`): Careful, or the edict "Hold the doorways", when the room holds one more foe than the party or two archers
+  and casters; Steady only when it holds three more or three archers; Bold presses in.
+- **No stand-off without end.** The foes hang back at most `TAC.standoff` (7 s), then come on; the passage is held at most
+  `TAC.doorHold` (12 s, was 9), then the party presses on; and once every foe of the room it was held against is down.
+- The fight stays a fight while the party is out of sight in the passage (`sim/run.js step`: the plan's foes within twelve
+  paces still count as near while a passage is held or the party regroups), so nobody sits down to bandages mid-pull.
+
+**The ranged: firing lanes, cover, kiting towards the tank, room from a blast** (`spotCtx`, added to `run.js pickSpot`).
+A back-liner's spot now weighs a lane to the kill target clear of friends (`TAC.lane`), cover from every foe archer in
+reach (a wall in the way or the tank's body, `TAC.cover`), a pace and a half from friends while a foe caster is in the
+fight (`TAC.spread`), and when a blade is at them, kiting towards the tank rather than away (`TAC.kite`), never onto
+ground nobody has seen. Held to the place behind the holder while a passage is held, and out of the room during a pull.
+
+**The healer's safe pocket.** The healer keeps to a point behind the tank, away from the foes (`TAC.pocket` 2.3 paces);
+when a blade is on her she calls for help ("Help me!") and the tank's peel goes to her first, whether or not he had read
+that foe himself.
+
+**Stepping back to regroup (3A)** (`regroupPlan`). When the line breaks (two heroes under a third of their health, the
+healer chased for a second and a half, or a second pack from another room joining), the leader calls "Back to me!" and the
+party gives a few paces: back into the passage it came by when it is within five paces and clear, else a couple of paces
+behind the tank away from the foes; for 3.5 s the tank waits there for what reaches him, the blades come in to him, the
+back line keeps within reach of him, and the hurt drink sooner; then the fight goes on from there. Twice a fight at
+most, fourteen seconds apart, never in a master's fight, a road scene or a raid, never more than five paces: never a
+retreat from the floor (the lair's fall-back is its own).
+
+**The tank's line in front of the back line** (build 1's measured step). While the foes come on and none is at him, the
+tank keeps within `TAC.leash` (4.6 paces) of his back line instead of running out to meet them; never against a master or
+a lieutenant, whose scripts expect him at them.
+
+**The foes (4A)** (`foeGround`, `passTarget`).
+- **Formations.** From Grade III, the families that think (all but the undead, the drowned, trolls, giants, constructs and
+  bound spirits, who press on or hold their ground) keep one of their own blades between an archer or caster and the
+  heroes' nearest blade, stepping behind it between shots (`TAC.screen` 1.4 paces).
+- **Their answer to a held passage.** Archers hang back where the passage cannot see them until the stand-off ends (from
+  Grade III; at I and II they come on), casters drop their blasts on the hero in the passage with the most friends about
+  them, brutes force the doorway; each told once in the chronicle (and shouted by the families that speak).
+- **Flight by family.** From Grade III a badly hurt beast of a hunting family (beasts, forest spirits, the Sightless,
+  lurkers) may break off for a few seconds and circle back (about one in three, by the beast; `TAC.flee`).
+- **The pull to the soft back line raised** (`TAC.soft` 1.1 to 1.35), now that cover, the pocket and the guard make it fair.
+
+**Several parties (the user's first addition).** A party teamed up with the Company shares the passage held (its people
+behind the Company's, `allySpot`) and the regroup, as well as the kill order and the lanes (build 1).
+
+**Every calling and path (the second addition).** The places come from the jobs, not the names: with no tank the first at
+the front holds the passage and the regroup (`groundGoal`), with nobody at the front there is no pull and the regroup is
+behind the sharpest hero; two healers both keep to pockets.
+
+**Calls and marks (5A).** The pull ("Back to the door!"), the passage held ("Hold here!"), the regroup ("Back to me!"), the
+healer's call for help, and the foes' answer, in bubbles in the speaker's voice and once each in the chronicle; a small
+gold shield over the hero holding a passage and a gold pennant over the one the party regroups on (`view/world.js
+holdMark`, `rallyMark`, view only), with their tips (`tacHold`, `tacRally`), the edict's tip and the handbook's page "How
+the party fights" rewritten.
+
+**The two errors on main.**
+- **The watch stood a night three cells from the doorway** (`live:camping inside a long dungeon: every night played`,
+  Hollowmere Deep, six, seed 8879). Seen frame by frame: the watch's way to the doorway ran head on into a sleeper in his
+  bedroll; going round a body she meets head on, a walker picks a side by which side of her line it lies, and with the
+  sleeper exactly on the line the side flipped every tick, so she slid right, then left, and the push that keeps two
+  bodies apart undid each slide; the held-up clock never ran because each tick's step was not cut. The root: in the sim, a
+  walker going round a body that does not move (asleep, seated, at work: `RANK.fixed`) now keeps the side it chose for
+  `BODY.sideT` (0.8 s), as the town views already did (`view/crowd.js`); `sim/run.js bodyOpts side`. The night check then
+  passes on main's own contracts with only this change.
+- **Walking heroes' paths crossing 0.55 to 0.56 a minute** (`live:the party walks like people`, the engine pass's quick
+  sample: Miller's Barrow, Low Kings' Rest, Crypt of Ash). On main at iq-m5-167 it read 0.31 a minute (quick) and 0.22
+  (full), under the limit but close; this build's fights end with the party in new places (a passage, a pocket, a
+  regroup) and pushed the quick reading to 0.47. Every crossing traced came from the formation (`sim/run.js formation`),
+  not the fight: (1) taking up the walk after a fight, the order was chosen by the least walking for all, so a hero
+  standing further back could be placed ahead of one in front and had to pass them; (2) afterwards each hero's place in
+  the order drifts back to their role's (a ranger to the front as a scout), and when two walking on the same side swapped
+  places in the order the one behind walked through the one ahead, often in a passage. Now the order is taken up as they
+  stand (`WALK_TUNE.order`, `pass`: someone further from the leader is placed ahead only when it saves real walking), the
+  drift back to the role's place happens only in a room, and never past someone on the same side. Crypt of Ash went from
+  20 crossings to 6, Low Kings' Rest from 9 to 3; the check reads 0.16 a minute (quick) and 0.10 (full; main 0.22), bunched 4.5% (main 8.4%), lockstep 0.7% (1.1%), starting or stopping together 18.6% (20.6%).
+
+**Measured** (main at iq-m5-167 against this build, the same seeds; rough, as the user wants it). At-level wins, the
+founders, `MON=1 node tools/gradetest.mjs 24`:
+
+| grade | I | II | III | IV | V | VI | VII | VIII |
+|---|---|---|---|---|---|---|---|---|
+| main (iq-m5-167) | 21/24 | 19/24 | 19/24 | 20/24 | 21/24 | 21/24 | 21/24 | 23/24 |
+| this build | 20/24 | 22/24 | 15/24 | 18/24 | 23/24 | 21/24 | 22/24 | 24/24 |
+
+165 of 192 against 165. Grade III's 15 was played again on 24 more seeds (`SEED0=24`): this build 24 of 24, main 23 of
+24, so 39 of 48 (81%) against 42 of 48 (88%); on the same 24 seeds with single parts changed the grade read 15 to 22
+(the tank's line off 22, cover and the pocket off 19, formations and flight off 19, the regroup off 15, the old walk
+order 18, no lane term 21, the old pull to the soft target 21): the spread of 24 runs, not one part. Every grade in or about
+the band (75 to 95%; Grade VIII 24 of 24, main 23). Nothing tuned for it: rough, as the user wants it.
+
+The audit's counts, `tools/tactics_measure.mjs` on its 28 contracts (main at iq-m5-167 against this build):
+
+| measure | main (iq-m5-167) | this build |
+|---|---|---|
+| wins | 21 of 28 | 22 of 28 |
+| fight length (s) | 10.9 | 11.2 |
+| the back line within arm's reach of a melee foe | 8.3% | 7.6% |
+| melee foes in contact with the back line | 10.5% | 9.0% |
+| foe archers and casters aiming at the tank | 70.5% | 63.6% |
+| foe archers and casters aiming at the back line | 10.0% | 16.1% |
+| melee foes aiming at the back line | 5.1% | 4.1% |
+| heroes on the same foe (attackers per target) | 2.68 | 2.66 |
+| heroes on the called foe | 85.3% | 85.2% |
+| target switches per kill | 1.51 | 1.61 |
+| switches leaving a foe under 35% | 38.9% | 37.1% |
+|   of them, the foe still standing a second on | 18.2% | 19.6% |
+| damage wasted on foes already dead | 10.7% | 10.8% |
+| damage taken: tank / front / back | 45% / 23% / 32% | 46% / 24% / 30% |
+| damage taken from marked ground | 52.1% | 50.2% |
+| boss casts cut short (of the cuttable) | 84.8% | 87.3% |
+| skills recovering when the boss is met | 17.1% | 16.4% |
+| the tank in a passage or doorway | 17.4% | 20.5% |
+| healing wasted on full health | 3.0% | 3.6% |
+| taunts per fight | 1.65 | 1.69 |
+| heroes downed per contract | 2.86 | 2.93 |
+| the plan's focus a fallen foe | 1.56% | 1.57% |
+| a hero's target already fallen | 10.24% of ticks | 9.48% of ticks |
+| the leader's calls per fight | 0.49 | 0.56 |
+| passages held per 10 fights (of them pulls) | 0.00 (0.00) | 0.34 (0.03) |
+| regroups per 10 fights | 0.00 | 0.22 |
+| a friend standing in a ranged hero's firing lane (not at the foe) | 11.3% | 8.8% |
+| the back line in cover from foe archers | 41.3% | 50.3% |
+| the cleric's distance from the tank (paces) | 4.20 | 3.49 |
+| foe archers and casters behind one of their blades | 27.7% | 32.6% |
+| computer time per minute of contract (ms) | 532 | 544 |
+
+Read: the party fights from better ground (the back line in cover from foe archers half the time, from 41%; a friend
+standing in a firing lane 8.8% of the time, from 11.3%; the cleric 3.5 paces from the tank, from 4.2; the tank in a
+passage a fifth of the time, from 17%), and the foes push harder at it (archers and casters on the back line 16% of the
+time, from 10%; their own blades screening them a third of the time). Passages held and pulls are rare by design (a
+crowded room and a passage behind, Steady here: about one fight in thirty, a pull one in three hundred; under Careful or
+Hold the doorways several times as often), and regroups rarer still. Fights about the same length, damage into the dead
+the same, the computer's time the same within the machine's noise.
+
+**Checks.** `tools/police/tactics.mjs` gains `ground()` (live): four line-ups (the founders, no tank, five, six with nobody at
+the front) at Grades III and V under a Careful Charter with "Hold the doorways" and under Steady: every pull only for a
+crowded or archer-heavy room, with the passage behind cleared, never from a master's fight, nobody further off than a few
+paces; at least one pull; nobody drawn off alone while a passage is held (no friend within a few paces, a foe at them,
+far from the passage, over two seconds); no passage held past its limit and no archer hanging back past the stand-off;
+every regroup a few paces and on the same floor; a friend in a ranged hero's firing lane a fifth of the time at most, the
+back line in cover from foe archers a quarter at least, the cleric's distance from the tank; foe archers and casters
+screened by their own, hanging back from a held passage, beasts' flight. `tools/tactics_measure.mjs` counts passages held,
+pulls, regroups, lanes, cover, the cleric's distance and foes screened. Shots: `tools/shots171.cjs`.
+Run on this build: determinism the same (contracts, rosters, weather, quests, the ladder, night camps), raid replays the
+same and both raid pass bands PASS, `scenetest 4 3,15,40,80` with no road fight lost or run to its limit, `savecompat
+--quick` all load and play on, `continuity 20 30` no breaks; the engine pass (logic, continuity, language, ui; quick) passes
+every engine with no rule broken: the fight plan (every calling, several parties, the ground), the callings in a fight,
+contracts with five and six, nobody left behind, the party walks like people, bodies take up space, road scenes, others
+the whole way and camping inside a long dungeon all without error.
+Sim change: results of contracts, scenes and raids move; determinism the same; old saves load and play on.
+
+**Open, for later builds:** saved and combined skills, stuns kept for real danger, healing ahead of the blow, masters
+calling targets, the full plan on the road and in raids (build 3); the band at every grade and the time-away model fitted
+again to the new fights (build 4).
+
+
+## iq-m5-174 (built as iq-m5-170): affixes and the bosses, the equipment spec's G2 (8 Nov, branch `work-gearG2`, from main at iq-m5-167, merged with main at iq-m5-171)
 
 The equipment spec's second build (`docs/m5-equipment-spec.md`, signed off 7 Nov: "eight equip choices, all as recommended"): decisions 4A (affix ranges, decimals, top rolls and ten affixes that act in the fight) and 3B (masters meet the expected kit plus half the gap, capped), with the Steward fitting by the card's numbers (G1 left it for this build because it changes the sim), traits for the six off-hand bases that had none (the user, 8 Nov: "all as proposed") and the crones' and bound spirits' trim (the user's yes, 8 Nov).
 
