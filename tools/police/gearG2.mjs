@@ -102,6 +102,16 @@ export async function live(){
     while (!run.result && run.t < 12000){ run.events.length = 0; Run.step(run); for (const e of run.events) if (e.type === 'afx') seen[e.k] = (seen[e.k] || 0) + 1; } }
   for (const k of ['fin', 'bleed', 'sear', 'chill', 'link', 'wind', 'skill']) if (!seen[k]) out.push(F('error', A, `The fight affix cue "${k}" never showed in two contracts with it on every hero.`, 'src/sim/run.js cue'));
   out.push(F('info', A, `Fight affix cues in two contracts: ${Object.entries(seen).map(([k, v]) => k + ' ' + v).join(', ')}.`, 'src/sim/run.js'));
+  // found on the way (savecompat's day-30 save hung in the browser): a party that has pressed on and stands in the lair
+  // already must decide there, never wait at it for ever (sim/run.js pickGoal)
+  { const { realOpts, gradeSites } = await imp('tools/realopts.mjs'); let stuck = 0, tried = 0;
+    for (const [gr, k] of [[2, 0], [3, 1], [5, 0]]){ const site = gradeSites(gr)[k], o = Object.assign(realOpts(site, 1710 + gr, 3), {floors: 1, lts: []});
+      const run = Run.newRun(Object.assign({seed: 1710 + gr, party: cls.map((c, i) => ({name: names[i], cls: c, lv: site.level}))}, o)); const d = run.d, X = d.rooms[d.exit]; if (!X) continue; tried++;
+      run.pushOn = true; run.arenaSeen = true; run.heroes.forEach((h, i) => { h.x = h.px = X.cx + (i % 2)*.6 - .3; h.y = h.py = X.cy + Math.floor(i/2)*.6 - .3; });
+      for (let i = 0; i < 400 && !(run.engaging || run.door || run.doorDone || run.inFight || run.result); i++) Run.step(run);
+      if (!(run.engaging || run.door || run.doorDone || run.inFight || run.result)) stuck++; }
+    if (stuck) out.push(F('error', A, `${stuck} of ${tried} parties standing in the lair after pressing on never decided to face its master.`, 'src/sim/run.js pickGoal'));
+    else out.push(F('info', A, `${tried} parties set down in the lair after pressing on each decide at once.`, 'src/sim/run.js pickGoal')); }
   // close quarters and far shot on a training foe: the measured gain against the affix's value
   const G1 = await imp('tools/police/gearG1.mjs');
   for (const [cls0, st, dd] of [['knight', 'close', .9], ['mage', 'far', 5]]){ const base = await trainer(Run, I, Rg, cls0, null, dd), more = await trainer(Run, I, Rg, cls0, st, dd);

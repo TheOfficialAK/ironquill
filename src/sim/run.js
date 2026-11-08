@@ -934,7 +934,9 @@ function pickGoal(run){
   if ((run.descending || run.engaging || run.pushOn) && d.puzzles && d.puzzles.some(p => p.state === 'shut' && (p.role === 'way' || p.role === 'bridge'))){
     const tgt = (run.descending || run.pushOn) && d.stairs ? [d.stairs[0] + .5, d.stairs[1]] : (() => { const rm = d.rooms.find(q => q.type === 'boss'); return rm ? [rm.cx, rm.cy] : null; })();
     if (tgt && !gridPath(run, [L.x, L.y], tgt)){ const pg = barredGoal(run, L); if (pg) return pg; } }
-  if (run.pushOn && !run.descending && !run.engaging){ const g = pushGoal(run); if (g) return g; }
+  if (run.pushOn && !run.descending && !run.engaging){ const g = pushGoal(run);
+    if (g && Math.hypot(L.x - g.x, L.y - g.y) <= g.near){ decide(run, true); if (run.door) return null; }      // (already there, its end already known: decide now, never stand at the lair for ever; iq-m5-170)
+    else if (g) return g; }
   if (run.descending && d.stairs) return {x: d.stairs[0] + .5, y: d.stairs[1], why: 'stairs', near: .8};
   if (run.engaging) return arenaGoal(run);
   const f = frontier(run, L);
