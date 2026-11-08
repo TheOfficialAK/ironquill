@@ -360,6 +360,26 @@ const STATES = [
         // the game's own gentle fade at the top (iq-m5-136, the user's point 14): drawn on every screen, and no word under it
         // (the strip and the cards under it start below it)
         { const tf = A.topFade || 0; if (!tf) fade.push('(the fade at the top of the screen was not drawn)'); else { for (const t of T) if (t.y < tf + 1) fade.push(`${t.str} (under the fade at the top)`); if (top < tf + 2) fade.push(`(the header starts at ${top}, inside the fade at the top, ${tf})`); } }
+        // one way out (iq-m5-162, the UI redesign's E1, signed off 7 Nov): every sheet on screen has the bar at its foot and no X;
+        // the bar, pressed, goes where it says (BACK TO a sheet's name lands on that sheet, CLOSE on the scene behind, a choice
+        // inside the sheet put away first); and the tab bar lights the tab that owns what is on screen by the table of sheets
+        // (src/view/sheets.js). Every sheet opened must be in that table. Printed as "nav:"
+        const nav = []; { let SH = null; try { SH = await import('/src/view/sheets.js'); } catch (e) {}
+          const M = q.hud.modal, shown = M && !(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving && !(q.hud.mode === 'run' && q.run && q.run.result);
+          if (SH && shown && !SH.isScene(M.k)){
+            if (!SH.isSheetKind(M.k)) nav.push(`the sheet '${M.k}' is not in the table of sheets (src/view/sheets.js)`);
+            if (T.some(t => t.str.trim() === 'X')) nav.push(`an X is drawn on the sheet '${M.k}': the bar at its foot is the one way out`);
+            const F = q.hud.footInfo;
+            if (!F || F.of !== M || !T.some(t => t.str === F.label && t.y >= F.y - 2)) nav.push(`the sheet '${M.k}' has no bar at its foot`);
+            else { const keep = {duty: M.duty, swap: M.swap, pop: M.pop}, ghost = q.hud._ghost; q.hud._ghost = true; let now;
+              try { F.fn(); now = q.hud.modal; } finally { q.hud._ghost = ghost; Object.assign(M, keep); q.hud._modal = M; }
+              if (F.inner){ if (now !== M) nav.push(`the bar on '${M.k}' says ${F.label} (putting a choice away) but left the sheet for ${now ? now.k : 'the scene'}`); }
+              else if (now && SH.isSheetKind(now.k)){ const want = 'BACK TO ' + SH.nameOf(now); if (F.label !== want) nav.push(`the bar on '${M.k}' says ${F.label} but goes to '${now.k}' (${want})`); }
+              else if (F.label !== 'CLOSE') nav.push(`the bar on '${M.k}' says ${F.label} but goes to ${now ? 'the scene ' + now.k : 'the screen behind'}`); } }
+          if (SH && !(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving){ const want = SH.tabOf(M, q.hud.mode), words = Object.values(SH.TAB_WORD);
+            const tabs = T.filter(t => words.includes(t.str)), low = tabs.length ? Math.max(...tabs.map(t => t.y)) : 0, row = tabs.filter(t => t.y >= low - 2), lit = row.filter(t => t.col === '#f2c55e').map(t => t.str);
+            const litNow = row.length >= 5 ? lit : q.hud.navLit ? [SH.TAB_WORD[q.hud.navLit]] : [];      // (a sheet covers the tab words the audit saw drawn; the tab bar's own record then)
+            if (row.length >= 5 || q.hud.navLit){ if (litNow.length !== 1 || litNow[0] !== SH.TAB_WORD[want]) nav.push(`the tab bar lights ${litNow.join(', ') || 'nothing'} on ${M ? "'" + M.k + "'" : 'the screen'}; ${SH.TAB_WORD[want]} owns it`); } } }
         // a sample of the screen's tooltips (the user, 30 Oct): the first, a middle and the last thing with a tip, each
         // opened in turn; its card must sit on screen below the top fade, with every line in full and nothing overlapping
         const tipsBad = [], TH = TIPS_ON && !q.hud.arriving ? q.hud.hits.filter(z => z.tip && !z.tip.item) : []      /* (a piece opens its card, iq-m5-158: the card has screens of its own here) */, pick = [...new Set([TH[0], TH[Math.floor(TH.length/2)], TH[TH.length - 1]].filter(Boolean))];
@@ -387,12 +407,12 @@ const STATES = [
             for (const h of q.start.hits || []){ const y1 = (h.y + h.h)*us/dpr; if (y1 > Math.min(ch, ih) - ib + .5) foot.push(`a start page button is cut by the screen's foot: it ends at ${Math.round(y1)}px, the window ${ih}px, the home indicator ${Math.round(ib)}px`); } }
           if (!q.hud.arriving && !q.hud.catchUp){ const g2 = cv.getContext('2d'), bare = y => { const D = g2.getImageData(0, y, cv.width, 1).data; let n = 0; for (let i = 0; i < D.length; i += 4) if (Math.abs(D[i] - 7) <= 1 && Math.abs(D[i + 1] - 6) <= 1 && Math.abs(D[i + 2] - 10) <= 1) n++; return n/(D.length/4); };
             if (bare(cv.height - 1) > .9) foot.push('black band at the foot: the last row is bare page black'); } }      // (the top: the strip's ground to the edge is held by the static check; a sheet's dim over it reads near black on purpose)
-        return {foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str)};
+        return {nav, foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str)};
       }, [js, process.env.TIPS !== '0']); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));
       res.words = await LGM.rendered(res.said || []);
-      if (res.foot.length || res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length || res.words.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.foot) console.log('   screen: ' + o); for (const o of res.words) console.log('   words: ' + o); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
+      if (res.nav.length || res.foot.length || res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length || res.words.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.nav) console.log('   nav: ' + o); for (const o of res.foot) console.log('   screen: ' + o); for (const o of res.words) console.log('   words: ' + o); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
         await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`}); }
       else if (process.env.ALL) await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`});
     }

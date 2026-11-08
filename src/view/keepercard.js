@@ -13,10 +13,11 @@ import { placeById } from '../sim/world.js';
 import { keeperWho, keeperCan, keeperTalk, hearKeeper, chartedLine } from '../sim/keepertalk.js';
 import { hoursOf, isOpen } from './perform.js';
 import { HOUR } from '../sim/realm.js';
+import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#e8c870';
 function panel(g, x, y, w, h, title){
-  nine(g, 'slate', x, y, w, h);
+  nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
 }
 const hourNow = G => ((G.clock || 0) % (HOUR*24))/HOUR;

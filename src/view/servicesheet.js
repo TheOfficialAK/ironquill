@@ -29,12 +29,13 @@ import { heroLayers } from './world.js';
 import { itemIcon } from './gearart.js';
 import { the, The } from '../sim/words.js';
 import { notable, askers, askBuy, askLine, ASK_WORD } from '../sim/display.js';
+import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 function panel(g, x, y, w, h, title){
-  nine(g, 'slate', x, y, w, h);
+  nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
 }
 const n = v => Math.round(v).toLocaleString('en');
