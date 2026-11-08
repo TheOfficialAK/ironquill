@@ -156,6 +156,13 @@ const ARMS = {
   bind: (g, x, y, fc, now) => { g.fillStyle = '#b08a52'; const a = Math.sin(now*8)*2; g.fillRect(Math.round(x + fc*6), Math.round(y - 12 + a), 2, 2); },
   bandage: (g, x, y, fc, now) => { g.fillStyle = '#f0ece0'; g.fillRect(Math.round(x + fc*6), Math.round(y - 12 + Math.sin(now*7)), 3, 2); },
   light: (g, x, y, fc, now) => { const fl = Math.sin(now*14) > 0; g.fillStyle = fl ? '#ffe08a' : '#ffb04a'; g.fillRect(x + fc*7, y - 15, 1, 2); }};
+/* the focus mark (iq-m5-167, the battle AI's 5A): a small gold chevron over the foe the party's leader has called, that
+   everyone turns on together; it bobs a pixel, outlined dark so it reads on any floor (view only: run.tac.mark) */
+function focusMark(g, x, y, now){ const b = Math.floor(now*3) % 2, yy = y - 4 - b;
+  g.fillStyle = '#2a1a08'; g.fillRect(x - 4, yy - 1, 9, 2); g.fillRect(x - 3, yy + 1, 7, 1); g.fillRect(x - 2, yy + 2, 5, 1); g.fillRect(x - 1, yy + 3, 3, 1); g.fillRect(x, yy + 4, 1, 1);
+  g.fillStyle = '#ffd36a'; g.fillRect(x - 3, yy, 7, 1); g.fillRect(x - 2, yy + 1, 5, 1); g.fillRect(x - 1, yy + 2, 3, 1); g.fillRect(x, yy + 3, 1, 1);
+  g.fillStyle = '#fff3c4'; g.fillRect(x - 2, yy, 2, 1); }
+
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -405,7 +412,8 @@ export class WorldView {
       if (e.found && now - e.found >= 0 && now - e.found < 2.6){ const k2 = (now - e.found) % .8 / .8; g.strokeStyle = `rgba(255,214,120,${(1 - k2).toFixed(2)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + k2*18, (8 + k2*18)*.5, 0, 0, 7); g.stroke(); }      // a hero just found by tapping their name      // the Company's heroes are named over their heads in the hall and in towns
       if ((!run.home || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
         g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(Math.round(x - w/2), top, Math.round(w*v), 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(Math.round(x - w/2), top + 1, Math.round(w*v), 1);
-        if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } } }
+        if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } }
+      if (foe && e.aware && run.inFight && run.tac && run.tac.mark === e.id && !run.home && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)) focusMark(g, Math.round(x), top - 3, now); }
   }
   heroOverlay(g, run, h, x, y, now){
     // what a monster's element left on them: flames, plague bubbles, frost

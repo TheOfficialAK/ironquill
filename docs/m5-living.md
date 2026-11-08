@@ -2910,7 +2910,7 @@ The engine pass (`--since origin/main --engines=ui,language,logic,continuity`, q
 
 After the merge with iq-m5-155 the floor-loot check found two old gaps that this build's different fight timings exposed, both fixed in `sim/run.js`: a piece that falls on the tick the party goes down the stairs (an arrow or a burn landing then) is carried down with them (gathered as the fade ends), and on a retreat whoever still stands snatches up what lies on the floor (the scramble out still loses its share). The check is history-dependent when run after other checks in one process (it passed alone and in the same order once more; one run in that order flagged one piece); determinism stays the same.
 
-## iq-m5-159 (built as iq-m5-156): the policing's failures on the engine pass of 7 Nov (7 Nov, branch `work-mainfix156`, from main at iq-m5-150, merged with main at iq-m5-158)
+## iq-m5-159 (built as iq-m5-156): the policing's failures on the engine pass of 7 Nov (7 Nov, branch `work-mainfix156`, from main at iq-m5-150, merged with main at iq-m5-165)
 The engine pass run on `work-gearG1` (iq-m5-151) reported five errors; each was reproduced and traced:
 - **The ferry: heroes walked through each other** (`live:bodies take up space`, road scene `ferryman`). Not a seed's luck:
   over 40 seeds, four and six heroes and both branches, 218 of 240 crossings had two heroes inside each other for over
@@ -3023,7 +3023,148 @@ balance untouched (determinism the same; old saves load as they are).
 - **Words**: the Handbook's first page says how a sheet is left. No tip named the X.
 - Shots: `node tools/shots162.cjs <dir> [port] [prefix]` (the hero page in a dungeon, the stash, the Treasury from the
   Guild screen, a room from the hall map, the quest log, a town's services by courier), run on main and here.
-## iq-m5-166 (built as iq-m5-163): Godhand grows, G1: the roster and the lodgings in the game's rules (8 Nov, branch `work-guildG163`, from main at iq-m5-159, merged with main at iq-m5-165)
+
+## iq-m5-167: the battle AI, build 1 of 4: the fight plan and who to hit (7 Nov, branch `work-tacticsA153`, from main at iq-m5-150, merged with main at iq-m5-165)
+The user, 7 Nov: "redesign or fix the battle AI, it's to be more realistically strategic not just reactive. for both range
+and melee". The proposal (https://claude.ai/artifact/Ve1EqhX2T63uxX5EZwVaEu: the audit, six decisions, four builds) was
+signed off "all as recommended", with two additions: it must hold when several groups or guilds fight together or near
+each other, and it must cover every calling and path, since any two can join the four founders. This is the first build.
+
+**What it does (`src/sim/tactics.js`).** Each side of a fight keeps a shared plan, rethought every ten ticks (half a
+second) while the fight is on, made from what is on the floor with every list in a fixed order and ties broken by id (no
+dice; the calls' words come from the banter stream).
+- **The heroes' plan (1A, 6A).** The leader is the tank standing, else the sharpest hero (`leaderOf`). A threat table
+  weighs each foe by the harm it deals, its role (`ROLE_W`: a healer, a summoner and a caster first, then archers), whether
+  it is on someone at the back, how near death it is and how far away; the leader's acumen sets how much the role counts (a
+  green leader goes for whatever is close and hitting hard). The Charter feeds it: Bold reaches further for the foes' back
+  line, Careful fights what is close (`TAC.reach`); the new edict **Casters first** weighs healers, casters, summoners and
+  archers up half again; "Clear servants first" and "Go for the leader" keep their meaning (the boss's adds filter comes
+  before the plan). The kill order, a job for each hero (hold, guard, strike, shoot, heal) and a hold point a little in
+  front of the back line come out of it.
+- **Focus fire and finishing blows** (`planTarget`). Every hero takes the first foe in the kill order they can act on; a
+  foe under 30% that a hero is already on is finished by them; a foe falling to blows already in flight, or to another
+  hero's next blow, is left alone (fewer blows into the dead); a foe already fallen this tick is never ordered onto. The
+  front does not run the length of a room past other foes for it; each calling keeps its own pick when the plan has
+  nothing for it (the berserker still leaps on whatever is on the back line).
+- **The tank and his taunt** (`holdTarget`, `tauntNow`). The tank takes the called foe when it is close to him, else the
+  nearest; a blade already in a foe stays in it unless the called foe is as close (every melee hero). His taunt is held
+  only when the one foe near him is already his; any foe close by on someone else, or two or more at him, and it goes; his
+  peel says so ("Over here!"). A green tank (acumen under .55) spends it as before. The second at the front (a berserker
+  or a rogue) guards: a melee foe at someone of the back line close by is theirs first (`guardTarget`, the berserker's own
+  pick already did it). Measured and dropped from this build: the tank keeping to a point in front of the back line (a
+  Grade III party lost a quarter more fights with it), so the line itself waits for build 2 with the pull; the plan still
+  works the point out (`P.hold`).
+- **Hold the doorways** (the new edict, 6A, and a Careful Charter). In build 1: when the line's holder stands in a passage
+  as a crowded or archer-heavy fight begins (2A's test), he holds the passage for up to nine seconds, fights what reaches
+  him and lets the rest come to him, then presses on (no stand-off without end). The pull, the step back into the passage and the firing lanes
+  through it are build 2.
+- **The foes' plan (4A)** (`foeTarget`, `sharpOf`, `FAM_STYLE`). Archers and casters aim at the softest hero they can see
+  (`SOFT`: the cleric, then a mage or warlock, a bard, a ranger; the armoured last), the tank's body in the line of the
+  shot taking most of the pull away, so a back line kept behind him is rewarded; brutes hold the front (the nearest at the
+  front, unless much further than the nearest of all); skirmishers and swarms of the hunting families go for the soft at
+  the back. Sharper by grade: Grades I and II at a little over half strength and by role only; from Grade III the packs
+  and swarms go round the tank's flank (`flankPoint`) and the ranks (cultists, crones, demons, a rival's people) guard
+  their casters (a brute turns on the hero at their caster); from Grade V at full strength. Each family in character: the
+  undead and the drowned, trolls and giants press straight on at whatever is nearest, constructs and bound spirits hold
+  their ground. An archer still backs off from a hero at arm's length, whoever it is aiming at. Masters, lieutenants,
+  champions and the floor's guardians keep their own scripts (build 3 gives the masters their calls).
+- **Calls and the mark (5A).** When the party's focus turns to a foe that matters (a healer, caster, summoner, archer, a
+  champion) and it is not simply the nearest foe, the leader calls it in a bubble in his own voice and, once a fight, in
+  the chronicle ("Brann calls the caster first."); never the same line twice running. A small gold chevron sits over the
+  called foe (`view/world.js focusMark`, view only). The foes call too: a cultist, a raider, a bandit or a rival's brawler
+  shouts when their side turns on someone at the back, and from Grade III a pack's turn is told in the chronicle.
+- **Several parties (the user's first addition).** A party teamed up with the Company in a dungeon (`sim/meet.js`
+  `teamStep`: a friendly guild or treasure hunters helping on a floor or at the master) takes the Company's kill order
+  (`allyTarget`) and a ranged one of theirs steps a pace out of the Company's firing lanes (`laneStep`); the foes reckon
+  with them (a melee foe with one of theirs much closer than its mark turns on them, through `sim/others.js othersFoe`,
+  while they still have the strength). A rival's brawlers (`meet.js turnOn`) are a side of their own with their own plan
+  and calls. Road scenes (`sceneStep`/`sceneFoe`), the scenes beyond the dungeon and raids on the hall (`raidStep`, the
+  raiders' archers and mages by `foeTarget`) all run the same plan; a road fight being a quick, confused skirmish, its
+  foes aim by role at three fifths of their sharpness (`TAC.scene`) and the blades there fight what is in front of them
+  while the bows and spells take the call (the full plan on the road is build 3's).
+- **Every calling and path (the second addition).** The jobs come from each calling's place (tank, front, back, healer),
+  not names; with no tank the first at the front holds, with nobody at the front everyone shoots the focus; two healers
+  both heal and strike the focus when nobody is hurt. The paths change nothing in the plan; their skills fire as before.
+
+**Measured** (main against this build, the same seeds; rough, as the user wants it). At-level wins, the founders,
+`MON=1 node tools/gradetest.mjs 24` by grade, on main at iq-m5-162:
+
+| grade | I | II | III | IV | V | VI | VII | VIII |
+|---|---|---|---|---|---|---|---|---|
+| main | 20/24 | 21/24 | 22/24 | 19/24 | 21/24 | 20/24 | 23/24 | 22/24 |
+| this build | 21/24 | 19/24 | 19/24 | 20/24 | 21/24 | 21/24 | 21/24 | 23/24 |
+
+Every grade in the band (79 to 96%; 165 of 192 against 168). On the way two parts were measured and taken out or softened:
+the tank keeping to a point in front of the back line (Grade III fell to 15 of 24; with it off, 11 of 12) and an archer
+backing off from whichever hero was nearest rather than from its mark (archers kited away from the knight and rogue for
+good; the knight, rogue, warlock and cleric fell from 9 of 12 to 6 at Grade II). The foes' pull to the soft target was
+set to about two thirds of the first draft (`TAC.soft` 1.1; the cleric's softness 2.4). The other line-ups (12 a grade,
+Grades II to IV, the knight, rogue, warlock and cleric): about level with main (22 of 36 against 20 of 36 across three
+grades), noisy as always at twelve.
+
+The audit's counts, `tools/tactics_measure.mjs` on the audit's 28 contracts (on main at iq-m5-158, the last change to the
+fight before 162 being 159's lair door and ferry) (the founders; knight, rogue, warlock, cleric;
+knight, ranger, bard, cleric; knight, rogue, mage, cleric; a fresh guild, Steady, nothing learned):
+
+| measure | main (iq-m5-158) | this build |
+|---|---|---|
+| wins | 21 of 28 | 17 of 28 |
+| fight length (s) | 10.9 | 10.2 |
+| the back line within arm's reach of a melee foe | 6.8% | 8.6% |
+| melee foes in contact with the back line | 8.6% | 11.8% |
+| foe archers and casters aiming at the tank | 76.0% | 68.2% |
+| foe archers and casters aiming at the back line | 3.4% | 12.1% |
+| melee foes aiming at the back line | 7.3% | 6.3% |
+| heroes on the same foe (attackers per target) | 2.35 | 2.70 |
+| heroes on the called foe | no plan | 85.4% |
+| target switches per kill | 1.42 | 1.58 |
+| switches leaving a foe under 35% | 19.3% | 39.6% |
+|   of them, the foe still standing a second on | 54.5% | 17.1% |
+| damage wasted on foes already dead | 9.8% | 10.6% |
+| damage taken: tank / front / back | 47% / 26% / 28% | 45% / 23% / 32% |
+| damage taken from marked ground | 55.5% | 52.9% |
+| boss casts cut short (of the cuttable) | 84.3% | 80.1% |
+| skills recovering when the boss is met | 17.6% | 16.1% |
+| the tank in a passage or doorway | 18.1% | 18.6% |
+| healing wasted on full health | 2.9% | 2.5% |
+| taunts per fight | 1.73 | 1.57 |
+| heroes downed per contract | 3.18 | 3.75 |
+| the plan's focus a fallen foe | no plan | 1.51% |
+| a hero's target already fallen | 8.01% of ticks | 10.42% of ticks |
+| the leader's calls per fight | 0.00 | 0.50 |
+| computer time per minute of contract (ms) | 511 | 500 |
+
+Read: the party works as one (85% of blows on the called foe; more heroes on one foe), foe archers and casters aim at the
+back line three times as often as before (12% from 3%; the full step comes with build 2's cover and build 3's healing
+ahead, its counterweights), foes left on a sliver are fewer (a foe left under 35% and still standing a second later: 7%
+of switches against 10.5%; the rest of the "switches leaving a foe under 35%" are hand-overs to the blow already falling),
+damage into the dead about the same, computer time the same. Wins on these 28 (a new guild's knowledge, not the balance
+measure) 17 against 21: the knight, rogue, warlock and cleric lost three more of nine here, but level with main over 36
+grade-test runs above.
+
+Also fixed on the way, found by the policing on this build (both old, brought out by fights that now go differently): a
+hero left behind by the others no longer stops at the next shelf (a mage read a library's books one after another while
+the party walked on, `curiosity` in `sim/run.js`), a search seen across a wall but a long walk round is let be; an answer
+queued in a fight's banter is not said by a hero who has since gone to sleep in a dungeon camp. Not this build's: the
+"camping inside a long dungeon" check's watch three cells from the doorway in Hollowmere Deep fails on main too; "bodies
+take up space" fails on main as well (nine overlaps in its contracts on main against twelve here, the same kinds).
+
+**Checks.** `tools/police/tactics.mjs` (data: every calling's softness, every family's character, the calls' words, the
+two edicts on the Charter with their tips, the handbook's page "How the party fights", the foes sharper by grade; live:
+eight line-ups of four, five and six covering all nine callings and both paths of each (no tank, two healers, two tanks,
+nobody at the front) at Grades II and V: every plan with a leader and a job for everyone, no order onto a foe fallen or out
+of reach, the focus held, no fight without end, the foes' targets by role and sharper with the grade; a party teamed up
+(friendly and needy, hunters and a rival guild, Grades I and IV) out of the lanes and reckoned with, a rival's brawl, five
+road fights at two levels and two raids, all planned and none run to their limit). `tools/tactics_measure.mjs` takes the
+audit's counts (28 contracts, the audit's four line-ups) on this checkout or another (`--root`), and `--sum` prints the
+table. Shots: `tools/shots167.cjs`. The edicts' tips and the handbook page "How the party fights" (`tactics`).
+Sim change: results of contracts, scenes and raids move; determinism the same; old saves load and play on (a contract
+mid-way replays under the new plan, as after every change to the fight).
+
+**Open, for later builds:** doorways and pulls, firing lanes and cover for the Company, the healer's safe pocket and
+regrouping (build 2); saved and combined skills, stuns kept for real danger, healing ahead of the blow, masters calling
+targets (build 3); the band at every grade and the time-away model fitted again to the new fights (build 4).
+## iq-m5-169 (built as iq-m5-163): Godhand grows, G1: the roster and the lodgings in the game's rules (8 Nov, branch `work-guildG163`, from main at iq-m5-159, merged with main at iq-m5-167)
 The user signed off the guild growth proposal on 7 Nov ("ok, all as proposed": https://claude.ai/artifact/GFoHKwTwyNsrDb4vNgTCNF).
 This is the first of its five builds. What it builds:
 - **Beds** (`sim/hall.js BEDS`, `roomBeds`, `guildBeds`, `ROSTER_MAX` 100): the barracks through five tiers for gold alone

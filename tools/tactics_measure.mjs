@@ -1,0 +1,125 @@
+// The battle AI's measures (iq-m5-167, build 1 of 4): plays real contracts headless, built as the game builds them
+// (tools/realopts.mjs: a fresh bestiary, Steady, nothing remembered), and counts what the fighters do, the same counts the
+// proposal's audit took on 7 Nov, so every build of the battle AI is compared like for like with the one before.
+// Reads only: nothing in the game changes.
+//   node tools/tactics_measure.mjs [lineup] [--root=<checkout>] [--json=<out>] [--off=a,b]   one line-up (default founders);
+//        --off switches parts of the plan off (sim/tactics.js TAC.use: focus, hold, taunt, foes, ranged, brute, pack)
+//   node tools/tactics_measure.mjs --sum a.json b.json ...                          the table, before against after
+// Line-ups (the audit's four): founders (paladin, ranger, mage, berserker; Grades II, IV, VI, three each), krwc (knight,
+// rogue, warlock, cleric; II, IV, VI, three each), krbc (knight, ranger, bard, cleric; III, V, VII, two each), krmc (knight,
+// rogue, mage, cleric; III, V, two each): 28 contracts. Or a list of callings and N=, GRADES= in the environment.
+// --root points at another checkout (main) so the same counts are taken there.
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
+const argv = process.argv.slice(2), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
+const LINEUPS = {founders: ['paladin,ranger,mage,berserker', [2, 4, 6], 3], krwc: ['knight,rogue,warlock,cleric', [2, 4, 6], 3], krbc: ['knight,ranger,bard,cleric', [3, 5, 7], 2], krmc: ['knight,rogue,mage,cleric', [3, 5], 2]};
+
+if (argv.includes('--sum')){ sum(argv.filter(a => !a.startsWith('--'))); process.exit(0); }
+const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ROOT = path.resolve(val('root', HERE)), U = p => pathToFileURL(path.join(ROOT, p)).href;
+const { newRun, step } = await import(U('src/sim/run.js'));
+const { realOpts, gradeSites } = await import(U('tools/realopts.mjs'));
+// --off=focus,taunt...: parts of the plan switched off (sim/tactics.js TAC.use), to see what each does
+if (val('off', null)){ const T = await import(U('src/sim/tactics.js')); for (const k of val('off').split(',')) T.TAC.use[k] = false; }
+const { isTank, isFront, isRanged, isHealer } = await import(U('src/sim/classes.js'));
+const name = argv.find(a => !a.startsWith('--')) || 'founders', L = LINEUPS[name];
+const PARTY = (L ? L[0] : name).split(','), grades = process.env.GRADES ? process.env.GRADES.split(',').map(Number) : L ? L[1] : [2, 4, 6], n = process.env.N ? +process.env.N : L ? L[2] : 2;
+const NAMES = ['Brann', 'Wren', 'Odrin', 'Brynja', 'Ivo', 'Tam'];
+const A = {}, add = (k, v = 1) => { A[k] = (A[k] || 0) + v; };
+const melee = f => !(f.k && f.k.proj) && f.kind !== 'cage' && !String(f.kind || '').match(/archer|ranger|mage/);
+let wins = 0, runs = 0;
+for (const gr of grades){ const pool = gradeSites(gr);
+  for (let s = 1; s <= n; s++){ const site = pool[s % pool.length], seed = s*7919 + gr*13;
+    const o = realOpts(site, seed, s); o.seed = seed; o.party = PARTY.map((c, i) => ({name: NAMES[i], cls: c, lv: site.level}));
+    const c0 = process.cpuUsage(), run = newRun(o);
+    const hpH = new Map(), hpF = new Map(), tgtOf = new Map(); let lastFight = false, fightStart = 0, lastFocus = null, lastCall = null; const bossSeen = new Set(), pend = [];
+    while (!run.result && run.t < 12000){ step(run);
+      // a foe left under 35%: was it left on a sliver (still standing a second on), or handed to the blow that felled it?
+      for (let i = pend.length - 1; i >= 0; i--) if (run.t - pend[i].t >= 1){ if (pend[i].f.alive) add('switch.leftLowAlive'); pend.splice(i, 1); }
+      const H = run.heroes, F = run.foes.filter(f => f.alive && f.aware && f.kind !== 'cage');
+      const healIn = {}; let dmgOut = 0;
+      for (const e of run.events){
+        if (e.type === 'heal' && e.id != null){ healIn[e.id] = (healIn[e.id] || 0) + (e.n || 0); const h = run.heroes.find(q => q.id === e.id); if (h && e.src != null && run.inFight){ add('heal.n', e.n || 0); add('heal.over', Math.max(0, (e.n || 0) - Math.max(0, (hpH.get(h.id) ?? h.hp) < h.maxHp ? h.maxHp - (hpH.get(h.id) ?? h.hp) : 0))); } if (e.potion) add('potions'); }
+        if (e.type === 'down') add('downs');
+        if (e.type === 'dmg' && e.team === 1) dmgOut += e.n || 0;
+        if (e.type === 'dmg' && e.team === 0 && e.n > 0) add('heroDmgKind.' + (e.kind === 'mech' || e.kind === 'rot' ? 'marked' : e.kind === 'shot' ? 'shots' : e.kind === 'melee' ? 'melee' : e.kind || 'other'), e.n);
+        if (e.type === 'cast'){ const f = run.foes.find(q => q.id === e.id); if (f && f.cast && f.cast.inter) add('cast.interruptible'); if (f && f.cast) add('cast.any'); }
+        if (e.type === 'interrupt') add('cast.cut');
+        if (e.type === 'skill'){ add('skill.cast'); const h = H.find(q => q.id === e.id); if (h && h.target && h.target.alive === false) add('skill.onDead'); }
+        if (e.type === 'taunt') add('taunt');
+        if (e.type === 'die' && run.foes.find(q => q.id === e.id && q.team === 1)) add('kills');
+      }
+      if (run.tac && run.tac.callT != null && run.tac.callT !== lastCall){ lastCall = run.tac.callT; add('calls'); }
+      for (const h of H){ const p = hpH.get(h.id); if (p != null){ const d = p - h.hp + (healIn[h.id] || 0); if (d > 0) add('taken.' + (isTank(h) ? 'tank' : isRanged(h) || isHealer(h) && !isFront(h) ? 'back' : 'front'), d); } hpH.set(h.id, h.hp); }
+      let lost = 0; for (const f of run.foes){ const p = hpF.get(f.id); if (p != null && f.team === 1) lost += Math.max(0, p - Math.max(0, f.hp)); hpF.set(f.id, f.hp); }
+      add('dealt.raw', dmgOut); add('dealt.landed', Math.min(dmgOut, lost));
+      if (!run.inFight){ if (lastFight){ add('fights'); add('fightSecs', run.t - fightStart); } lastFight = false; continue; }
+      if (!lastFight){ fightStart = run.t; lastFight = true; add('fightStart.awake', F.length); }
+      add('fightTicks'); { const T = H.find(h => !h.downed && isTank(h)); if (T){ add('tankT'); if (run.d.roomOf[Math.floor(T.y)*run.d.W + Math.floor(T.x)] < 0) add('tankT.corr'); } }
+      add('foesEngaged', F.length);
+      for (const f of F) if (f.kit && !bossSeen.has(f.id)){ bossSeen.add(f.id); for (const h of H) for (const q of h.skills || []) if (q.kind !== 'passive'){ add('bossStart.skills'); if (q.cdT > 0) add('bossStart.spent'); } }
+      // the plan (this build on): its focus never a dead foe, held between rethinks
+      const P = run.tac && run.tac.plan;
+      if (P){ add('plan.ticks'); const fo = run.foes.find(q => q.id === P.focus); if (!fo || !fo.alive) add('plan.deadFocus'); if (lastFocus != null && P.focus !== lastFocus){ add('plan.switch'); const pf = run.foes.find(q => q.id === lastFocus); if (pf && pf.alive) add('plan.switchLive'); } lastFocus = P.focus; }
+      const tgts = new Set(); let attackers = 0, onFocus = 0;
+      for (const h of H){ if (h.downed || h.dead) continue;
+        const nearMelee = F.some(f => melee(f) && Math.hypot(f.x - h.x, f.y - h.y) < 2);
+        const pl = isTank(h) ? 'tank' : isRanged(h) || (isHealer(h) && !isFront(h)) ? 'back' : 'front'; add('ft.' + pl); if (nearMelee) add('inReach.' + pl);
+        const tg = h.target && h.target.alive && h.target.team === 1 ? h.target : null;
+        if (tg && !(isHealer(h) && !isFront(h))){ attackers++; tgts.add(tg.id); if (P && tg.id === P.focus) onFocus++; }
+        const prev = tgtOf.get(h.id); if (tg && prev && prev !== tg && prev.alive && prev.aware && prev.hp > 0){ add('switch'); if (prev.hp < prev.maxHp*.35){ add('switch.leftLow'); pend.push({f: prev, t: run.t}); } }
+        if (tg) tgtOf.set(h.id, tg);
+        if (h.target && h.target.team === 1 && !h.target.alive) add('tgt.dead');
+        if (tg) add('tgt.' + (tg.kit ? 'boss' : tg.lt ? 'lt' : tg.minion || tg.summoned ? 'minion' : (tg.k && tg.k.proj) ? 'archer/caster' : tg.role === 'healer' ? 'foe healer' : 'melee'));
+      }
+      if (attackers >= 2){ add('focus.ticks'); add('focus.attackers', attackers); add('focus.targets', tgts.size); add('focus.foes', F.length); add('focus.onPlan', onFocus); }
+      for (const f of F){ const t = f.target; if (!t || t.team !== 0) continue; const r = f.kit ? 'master' : f.lt ? 'lieutenant' : f.minion || f.summoned ? 'minion' : (f.k && f.k.proj) ? 'ranged' : 'melee';
+        const tc = isTank(t) ? 'tank' : isFront(t) || t.cls === 'rogue' ? 'front' : 'back'; add('frt.' + r + '.' + tc);
+        const dd = Math.hypot(t.x - f.x, t.y - f.y), rng = (f.k && f.k.range) || 1.2;
+        if (dd < rng + .4 && melee(f)) add('contact.melee.' + tc);
+        if (!melee(f)){ const nh = Math.min(9, ...H.filter(h => !h.downed).map(h => Math.hypot(h.x - f.x, h.y - f.y))); add('archerDist', nh); add('archerTicks'); if (nh < 2) add('archerPressed'); }
+      }
+    }
+    const cpu = process.cpuUsage(c0); add('cpu.ms', (cpu.user + cpu.system)/1000); add('sim.s', run.t);
+    runs++; if (run.result && run.result.won) wins++;
+    process.stderr.write(`g${gr} s${s} ${site.name}: ${run.result && run.result.won ? 'won' : 'lost'} ${(run.t/60).toFixed(1)} min\n`);
+  } }
+const out = JSON.stringify({lineup: name, party: PARTY, grades, n, runs, wins, root: ROOT, A});
+if (val('json', null)) fs.writeFileSync(val('json'), out); else console.log(out);
+
+/* ------------------------------------------------------------------ the table */
+function sum(files){
+  const J = files.map(f => JSON.parse(fs.readFileSync(f, 'utf8'))), groups = {};
+  for (const j of J){ const k = path.basename(path.dirname(j.root)) === 'iq' ? j.root : j.root; (groups[k] = groups[k] || []).push(j); }
+  const M = (js) => { const A = {}; let runs = 0, wins = 0; for (const j of js){ runs += j.runs; wins += j.wins; for (const k in j.A) A[k] = (A[k] || 0) + j.A[k]; } const g = k => A[k] || 0, pc = (a, b) => b ? 100*a/b : 0;
+    const ra = ['tank', 'front', 'back'].map(x => g('frt.ranged.' + x)), rs = ra[0] + ra[1] + ra[2], ma = ['tank', 'front', 'back'].map(x => g('frt.melee.' + x)), ms = ma[0] + ma[1] + ma[2], cm = ['tank', 'front', 'back'].map(x => g('contact.melee.' + x)), cs = cm[0] + cm[1] + cm[2], tk = ['tank', 'front', 'back'].map(x => g('taken.' + x)), ts = tk[0] + tk[1] + tk[2];
+    return {runs, wins, rows: [
+      ['wins', `${wins} of ${runs}`],
+      ['fight length (s)', (g('fightSecs')/g('fights')).toFixed(1)],
+      ['the back line within arm\'s reach of a melee foe', pc(g('inReach.back'), g('ft.back')).toFixed(1) + '%'],
+      ['melee foes in contact with the back line', pc(cm[2], cs).toFixed(1) + '%'],
+      ['foe archers and casters aiming at the tank', pc(ra[0], rs).toFixed(1) + '%'],
+      ['foe archers and casters aiming at the back line', pc(ra[2], rs).toFixed(1) + '%'],
+      ['melee foes aiming at the back line', pc(ma[2], ms).toFixed(1) + '%'],
+      ['heroes on the same foe (attackers per target)', (g('focus.attackers')/Math.max(1, g('focus.targets'))).toFixed(2)],
+      ['heroes on the called foe', g('plan.ticks') ? pc(g('focus.onPlan'), g('focus.attackers')).toFixed(1) + '%' : 'no plan'],
+      ['target switches per kill', (g('switch')/g('kills')).toFixed(2)],
+      ['switches leaving a foe under 35%', pc(g('switch.leftLow'), g('switch')).toFixed(1) + '%'],
+      ['  of them, the foe still standing a second on', A['switch.leftLowAlive'] == null ? 'not counted' : pc(g('switch.leftLowAlive'), g('switch.leftLow')).toFixed(1) + '%'],
+      ['damage wasted on foes already dead', pc(g('dealt.raw') - g('dealt.landed'), g('dealt.raw')).toFixed(1) + '%'],
+      ['damage taken: tank / front / back', tk.map(x => pc(x, ts).toFixed(0) + '%').join(' / ')],
+      ['damage taken from marked ground', pc(g('heroDmgKind.marked'), ['marked', 'shots', 'melee', 'other', 'trap', 'fire'].reduce((a, k) => a + g('heroDmgKind.' + k), 0)).toFixed(1) + '%'],
+      ['boss casts cut short (of the cuttable)', pc(g('cast.cut'), g('cast.interruptible')).toFixed(1) + '%'],
+      ['skills recovering when the boss is met', pc(g('bossStart.spent'), g('bossStart.skills')).toFixed(1) + '%'],
+      ['the tank in a passage or doorway', pc(g('tankT.corr'), g('tankT')).toFixed(1) + '%'],
+      ['healing wasted on full health', pc(g('heal.over'), g('heal.n')).toFixed(1) + '%'],
+      ['taunts per fight', (g('taunt')/g('fights')).toFixed(2)],
+      ['heroes downed per contract', (g('downs')/runs).toFixed(2)],
+      ['the plan\'s focus a fallen foe', g('plan.ticks') ? pc(g('plan.deadFocus'), g('plan.ticks')).toFixed(2) + '%' : 'no plan'],
+      ['a hero\'s target already fallen', pc(g('tgt.dead'), g('fightTicks')).toFixed(2) + '% of ticks'],
+      ['the leader\'s calls per fight', (g('calls')/g('fights')).toFixed(2)],
+      ['computer time per minute of contract (ms)', (g('cpu.ms')/(g('sim.s')/60)).toFixed(0)]]}; };
+  const keys = Object.keys(groups), cols = keys.map(k => M(groups[k]));
+  console.log('| measure | ' + keys.map(k => path.basename(k)).join(' | ') + ' |'); console.log('|---|' + keys.map(() => '---').join('|') + '|');
+  cols[0].rows.forEach((r, i) => console.log(`| ${r[0]} | ${cols.map(c => c.rows[i][1]).join(' | ')} |`));
+}
