@@ -13,7 +13,7 @@
 import { fixGuild } from './guild.js';
 import { trimSave } from './trim.js';
 
-export const SAVE_VER = 3;
+export const SAVE_VER = 4;
 /* each migration brings a save to its version; it takes the parsed guild before fixGuild and changes it in place.
    Write one whenever a field changes meaning or moves (an added field needs none: fixGuild and the fix* functions give
    it its default). Never remove one */
@@ -32,6 +32,9 @@ export const MIGRATIONS = {
   // (g.bedsWere) so the policing can hold that none were lost
   3: g => { const R = g.rooms || (g.rooms = {}), t = Math.max(0, Math.min(3, +R.barracks || 0)); R.barracks = t;
     if (g.bedsWere == null) g.bedsWere = [4, 6, 8, 10][t] + (((g.perks || {}).barracks) || 0); },
+  // 4 (iq-m5-197, stress and earned traits): every hero starts at rest, calm, with nothing earned yet; nobody is shaken
+  // at the guild (Shaken ends at a camp, sim/stress.js)
+  4: g => { for (const h of Object.values(g.heroes || {})){ if (!h || typeof h !== 'object') continue; if (typeof h.stress !== 'number') h.stress = 0; if (!h.earned) h.earned = {honours: [], fear: null, kept: null, found: {}, deeds: {}}; delete h.shaken; } },
 };
 export function migrate(g){
   const from = +g.saveVer || 0;
