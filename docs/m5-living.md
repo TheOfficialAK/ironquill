@@ -3698,3 +3698,18 @@ notice board", Greywater's board "The notice board", as build 3 renamed its labe
   audit's new states `waits-guild`, `waits-guild-map`, `waits-hall`, `waits-heroes`, `waits-done`, `town-away`, `svcs-courier`,
   `ledger-strip`; the police's data layer "what waits for you" (`tools/police/waits.mjs`: each kind brought about and dealt
   with on a new guild and one played 20 days, its dot cleared; no counts; buttons and sheets known).
+- **Found on the way** (the UI audit, ALL=1): the arrival banner ("THE COMPANY REACHES ...") sat over the map's card once its
+  leading line made it taller on the iPhone SE: it now sits below the card; the forge's list of a piece's affixes did not wrap,
+  and the longer fight affixes of iq-m5-178 ran off the SE's screen whenever one rolled (main too, by the dice): wrapped now
+  (`hud.js itemLines`), held by the audit's new state `forge-long`, which fails on the old code; the Handbook's "where to look"
+  explains (as tips do) and is left out of the audit's dead-end check. The stash's commission line crossing its panel on a
+  narrow phone, by the dice, is main's too (seen on main side by side) and left for its own fix.
+- **Checks**: the UI audit (ALL=1) on every phone shape, then the SE and the small Android again after the fixes above, and the
+  new states on the SE and the 17 Pro: "no overlaps or clipped text" with no `nav:` or `dead end:` line, but the stash's line
+  above; the reach check within its budgets; the dead-end check (static) with no errors; what waits (`tools/police/waits.mjs`)
+  with no errors; `tools/shotsD195.cjs` "shortcuts work"; GO HERE works; the cards' buttons work; fixes A hold; the first-run
+  tool with no errors; time away "away checks pass" after the merge with iq-m5-180 (before it, two of seven absences "never
+  finished" here against four of seven on main side by side); determinism the same; saves load and play on (`savecompat
+  --quick`, 46 saves); the police's static and data layers with no errors; the engine pass (ui, language) passes with warnings
+  only (a voice's stamp three times in 2,626 lines, no night in Hollowmere Deep to watch, the giant bosses not built, an
+  unplayed path in the tactics check, the cleric's share of lines).

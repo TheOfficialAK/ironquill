@@ -109,7 +109,7 @@ function itemLines(g, it, x, y, w, cmp, H){
   const tw = T(g, it.name, x, y, RCOL[it.rar]); if (it.locked){ T(g, 'LOCKED', x + w, y, GOLD, 'right'); if (H) H.tipHit(x + w - textWidth('LOCKED') - 3, y - 3, textWidth('LOCKED') + 6, 13, 'locked'); }
   if (H){ H.tipHit(x - 3, y - 3, tw + 6, 13, {item: it}); const r0 = `${RNAME[it.rar]}  ·  ${SLOTNAME[it.slot]}  ·  `, r1 = textWidth(r0); H.tipHit(x - 3, y + 7, textWidth(RNAME[it.rar]) + 6, 13, 'rarity:' + it.rar); H.tipHit(x + r1 - 3, y + 7, textWidth(`POWER ${it.power}`) + 6, 13, 'power'); }
   T(g, `${RNAME[it.rar]}  ·  ${SLOTNAME[it.slot]}  ·  POWER ${it.power}`, x, y + 10, DIM); y += 22;
-  for (const a of it.affixes || []){ const aw = T(g, (a.greater ? '* ' : '· ') + affixText(a), x, y, a.greater ? GOLD : CREAM); if (H) H.tipHit(x - 3, y - 3, aw + 6, 13, 'stat:' + a.st); y += 10; }
+  for (const a of it.affixes || []){ const L = wrap((a.greater ? '* ' : '· ') + affixText(a), w); L.forEach((l, i) => T(g, l, x, y + i*10, a.greater ? GOLD : CREAM)); if (H) H.tipHit(x - 3, y - 3, Math.min(w, Math.max(...L.map(l => textWidth(l)))) + 6, L.length*10 + 3, 'stat:' + a.st); y += L.length*10; }      // (wrapped: the longer fight affixes ran off a narrow phone, iq-m5-195)
   if (it.unique){ const L = wrap(UNIQUE[it.unique][2], w); if (H) H.tipHit(x - 3, y - 3, w + 6, L.length*10 + 2, 'unique:' + it.unique); for (const ln of L){ T(g, ln, x, y, '#f3a85a'); y += 10; } }
   if (it.made){ const L = wrap(it.made.line, w); if (H) H.tipHit(x - 3, y - 3, w + 6, L.length*10 + 2, 'tre:commission'); for (const ln of L){ T(g, ln, x, y, '#c8b890'); y += 10; } }      // a commission's line of history (the Treasury, sim/forge.js)
   if (cmp) { for (const ln of wrap(cmp.text, w)){ T(g, ln, x, y + 2, cmp.col); y += 10; } y += 2; }
@@ -1866,7 +1866,7 @@ export class Hud {
     // the map's labels: the site's grade and level always, its name where there is room
     const seatUp = !!(G.realm.seatAsk && !G.realm.seatAsk.answer);      // (the new seat's card waits: the arrival banner keeps out of its way)
     const banner = this.arrived && this.live && this.arrived.t < 7 && !this.catchUp && !seatUp ? (() => { const al = wrap(`THE COMPANY REACHES ${this.arrived.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24));      // (the arrival banner as it is drawn below, wider for a long name)
-      return {x: Math.round(W/2 - bw/2) - 4, y: Math.round(H*.36) - 8, w: bw + 8, h: 38 + al.length*10 + 4}; })() : null;
+      return {x: Math.round(W/2 - bw/2) - 4, y: Math.max(Math.round(H*.36), cardB + 8) - 8, w: bw + 8, h: 38 + al.length*10 + 4}; })() : null;
     const cuBox = this.catchUp ? {x: Math.round(W/2 - 130), y: Math.round(H*.42) - 14, w: 260, h: 62} : null;
     if (M){ const placed = [banner, cuBox, this.catchUp ? null : this.campAskGeom(W, cardB + 4) || this.seatAskGeom(W, cardB + 4), fb, fc].filter(Boolean); M.keepOut = (M.keepOut || []).slice(0, 1).concat(placed); const free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
       const AU = globalThis.__IQ_AUDIT; if (AU && AU.on && M.regionText) for (const t of M.regionText) if (t.y >= cardB && t.y + t.h <= navY && free(t)){ const x0 = Math.max(0, t.x), x1 = Math.min(W, t.x + t.w); if (x1 > x0) AU.texts.push(Object.assign({}, t, {x: x0, w: x1 - x0, c: W})); }      // the regions' names written on the map under the labels (a name running off the map's edge is cut at it; one under a card is hidden by it), for the UI audit
@@ -1913,7 +1913,7 @@ export class Hud {
     { const c0 = chip(this, g, cx, ly + 2, 'QUESTS', () => this.open({k: 'quests', back: 'realm'})); this.withTip('quests'); this.dotIf(g, '*', 'QUESTS', cx + c0, ly + 2); }      // the quest log, one tap away (iq-m5-064)
     }
     // the arrival banner: tap to watch the dungeon
-    if (this.arrived && this.live && !this.catchUp && !seatUp){ const a = this.arrived; a.t += 1/60; if (a.t < 7){ const al = wrap(`THE COMPANY REACHES ${a.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24)), bx2 = Math.round(W/2 - bw/2), by = Math.round(H*.36), bh = 30 + al.length*10;
+    if (this.arrived && this.live && !this.catchUp && !seatUp){ const a = this.arrived; a.t += 1/60; if (a.t < 7){ const al = wrap(`THE COMPANY REACHES ${a.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24)), bx2 = Math.round(W/2 - bw/2), by = Math.max(Math.round(H*.36), cardB + 8), bh = 30 + al.length*10;      // (below the card, however tall its leading line makes it, iq-m5-195)
       panel(g, bx2, by, bw, bh); al.forEach((l, i) => T(g, l, W/2, by + 8 + i*10, GOLD, 'center')); nine(g, 'plate', W/2 - 40, by + bh - 20, 80, 14, 4); T(g, 'WATCH', W/2, by + bh - 17, GOLD, 'center');
       this.hits.push({x: bx2, y: by, w: bw, h: bh, fn: () => { this.modal = null; this.arrived = null; }}); } }
     // an open request from another guild
