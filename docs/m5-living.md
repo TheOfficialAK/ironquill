@@ -3431,3 +3431,62 @@ Sim change: results of contracts, scenes and raids move; determinism the same; o
 **Open, for later builds:** saved and combined skills, stuns kept for real danger, healing ahead of the blow, masters
 calling targets, the full plan on the road and in raids (build 3); the band at every grade and the time-away model fitted
 again to the new fights (build 4).
+
+## iq-m5-172: the new tab bar (the UI redesign, build 2 of 4) (8 Nov, branch `work-uiB172`, from main at iq-m5-169, merged with main at iq-m5-171)
+The user signed off the navigation proposal on 7 Nov ("ok, all as proposed", https://claude.ai/artifact/CaTkRLK8239XwFqMxSGtL7).
+This is its second build, A1. View only: saves, the simulation and the balance untouched (determinism the same; old saves
+load as they are; nothing new is kept on the guild).
+
+- **The tab bar** (`hud.js drawNav`, `tabTo`): COMPANY · HEROES · MAP · HALL · GUILD (was GUILD · HEROES · REALM ·
+  ADVENTURE · STASH). The marks: the old ADVENTURE mark for COMPANY, REALM's for MAP, GUILD's hall for HALL, and a banner
+  drawn in code for GUILD (`bannerIcon`). Each tab has a tip with a HOW (`findCompany`, `tabHeroes`, `tabMap`, `tabHall`,
+  `tabGuild`), opened by a long press.
+- **COMPANY** (`hud.companyView`; it replaces ADVENTURE and FIND THE COMPANY, whose button is gone from the realm map, the
+  HEROES list, the hall, towns and the forward camp): the dungeon while a contract plays; the Company's town or forward camp
+  while it stays in one; else the realm map with `{k: 'realm', co: true}`, easing back to its usual zoom and gliding to the
+  Company (`main.js onCompanyMap`, following it on the road), with the Company's card: THE COMPANY and where it is (ON THE
+  ROAD, CAMPED, IN A DUNGEON, AT THE HALL), what it is doing with the road's bar, the next stop, and CHANGE NEXT STOP,
+  QUESTS, PACK and SQUADS (the Company sheet on its tab), with WATCH while it is in a dungeon and THE HALL (or its town or
+  camp) while it rests there. The game opens on it. In the Company's own town the town's card is the Company's: THE COMPANY
+  IN GREYWATER with its standing, what it is doing, NOW (each member at what, from the life engine; tap for THE COMPANY
+  HERE), the next stop, and SERVICES, QUESTS HERE, PEOPLE, CHANGE NEXT STOP (and FORWARD CAMP, WORKS, AUCTION where they
+  are); THE COMPANY HERE's button and BACK TO MAP give way there. A sheet opened over the Company's map goes back to it
+  (`m.realmCo`, `hud.backOf`); the Company's camp watched goes back to it too.
+- **MAP**: the realm to browse, its card as before without the COMPANY chip (the Company's line opens COMPANY).
+- **HALL**: the Guild Quarter's card: what is being built (or the hall's state), a gold line when a room can be started with
+  the gold and materials in hand (`raiseNow`: the queue's first, else the hall's order; tap for the room), and BUILD, FORGE,
+  TREASURE ROOM, TROPHIES (was ROOMS, CHARTER, HEROES, VAULT, LEDGER). BUILD is a sheet of its own (`build`: what is being
+  built, the week's books, the queue, the rooms); FORGE the forge (its room while unbuilt); TROPHIES the Trophy hall, whose
+  sheet now has RELICS ON THEIR PODIUMS. The way down to the vault level moved to the treasure room's sheet (GO DOWN, GO UP),
+  and the card says UP TO THE HALL while below. The ledger moved to the Guild screen (a LEDGER plate by HANDBOOK).
+- **GUILD** opens the Guild screen as it is today (its tiles are build 3) over the scene behind; HEROES the same.
+- **HEROES**: HEROES · STASH · TAVERN · RELICS as tabs at the top of the four sheets when opened as the tab (`heroTabs`); a tab
+  swaps the sheet in place, keeping the scene it goes back to. The stash's RELICS plate and the HEROES list's TAVERN button
+  gave way to them (the button stays when the list is opened from another sheet, as SET GUARDS does); the TAVERN tab says how
+  to raise a Tavern when there is none.
+- **The table of sheets** (`view/sheets.js`): `TABS` and `TAB_WORD` the new five; `CO` (where the Company is, set by the HUD
+  each frame) and `sceneTab`: a town or forward camp the Company stays in is COMPANY's, any other MAP's; the realm map is
+  COMPANY's while it follows the Company; the dungeon and the Company's camp COMPANY's; the hall HALL's. Rows moved: the
+  hall's sheets to HALL, the stash and relics to HEROES, the dungeon's sheets to COMPANY, THE COMPANY HERE to COMPANY, and the
+  realm's and a town's sheets to whatever opened them. The reach check's budgets still apply from build 3; today's deepest
+  are the Games and commissions (4) and the banner, a rival guild, the build queue, the lodgings and the Cabinet (3).
+- **Words**: every tip and handbook page that named an old tab or plate (REALM, ADVENTURE, STASH at the bottom, FIND THE
+  COMPANY, ROOMS, VAULT and LEDGER on the hall card) rewritten; the welcome card says COMPANY shows the Company wherever it
+  is. The Handbook check's list of places on screen follows the new names.
+- **Tools**: the UI audit's FIND THE COMPANY states became `tab-*` states (COMPANY in a dungeon, on the road, at the hall, in
+  its town and its QUESTS HERE; a town browsed from the map; HEROES and its three tabs; MAP; HALL, BUILD and the Trophy hall;
+  GUILD); `tools/firstrun132.cjs` presses the tabs; `tools/fixA136.cjs` checks COMPANY lands on the Company where FIND THE
+  COMPANY did; shots `node tools/shots172.cjs <dir> [port] [prefix]` (each tab; on an older build the same screens the old
+  way, for before and after).
+- **Found on the way** (the UI audit): the Guild screen's LEDGER plate sits on the gold's line (it ran into RANK on the
+  iPhone SE); the hall card's plates go two to a row where four do not fit, never shortened; under the HEROES tabs the
+  stash's grid may give up to its last row, and a long roster pages its heroes under a chosen piece (MORE HEROES) so the
+  buttons never run under the bar (KEEP FOR with eighteen heroes and long names on every phone).
+- **Checks**: the UI audit (ALL=1) on every phone shape, "no overlaps or clipped text" with no `nav:` line (the iPhone 17
+  Pro, installed and app on the first run; the SE, the Pro Max and the small Android again after the fixes above); GO HERE
+  works; the cards' buttons work; COMPANY lands on the Company inside a dungeon, at its camp and on the road (`tools/fixA136.cjs`, "fixes A hold"); the first-run tool with no errors (it opens on COMPANY, presses each tab, watches the first
+  contract under COMPANY and opens the first town by it); determinism the same; saves load and play on (`savecompat
+  --quick`, 46 saves); the police's tips, handbook, language and reach checks with no errors; the engine pass (ui,
+  language) passes with warnings only (a voice's stamp twice in 2,729 lines, the giant bosses not built, an unplayed path
+  in the tactics check). The time-away check fails four of seven absences "never finished" under the machine's load, as
+  main at iq-m5-171 does side by side (the same four kinds: the settling read as 0 ms).

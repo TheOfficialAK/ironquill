@@ -283,11 +283,27 @@ const STATES = [
   ['dungeon-camp', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'palewatch'}); q.step(400); q.run.awake = 99999; let k = 0; while (!(q.run.busy && q.run.busy.kind === 'night' && q.run.busy.phase === 'sleep') && !q.run.result && k++ < 600) q.step(10); q.hud.modal = null;`],      // a night's camp inside the dungeon: the card's line and the banner (iq-m5-130)
   ['conflict', `q.run.result = null; q.cloud.overlay = {kind: 'conflict', local: {seed: 1, ticks: 9000, at: Date.now() - 3600e3}, remote: {seed: 2, ticks: 30000, at: Date.now() - 86400e3*3}};`],
   ['elsewhere', `q.cloud.overlay = {kind: 'elsewhere'};`],
-  // FIND THE COMPANY (iq-m5-084): the map dragged far off, then the button tapped (the card: the dungeon under way, WATCH); on the HEROES page; in the hall and a town while the Company is away
-  ['find-realm', `q.cloud.overlay = null; q.hud.open({k: 'realm'}); q.realm.cam = [600, 500]; q.realm.follow = false; await new Promise(r => setTimeout(r, 600)); q.hud.onFindCompany(); await new Promise(r => setTimeout(r, 1800));`],
-  ['find-heroes', `q.hud.findCard = null; q.hud.open({k: 'roster', back: 'realm'});`],
-  ['find-hall', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 1500));`],
-  ['find-town', `q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 1500));`],
+  // the tab bar (iq-m5-172, the UI redesign's A1: COMPANY · HEROES · MAP · HALL · GUILD): COMPANY in the dungeon, on the
+  // road, at the hall and in its town; a town browsed from the map; HEROES and its STASH, TAVERN and RELICS; MAP; HALL
+  // with its card, BUILD and the Trophy hall; GUILD
+  ['tab-company-dungeon', `q.cloud.overlay = null; q.hud.tabTo('company'); await new Promise(r => setTimeout(r, 600));`],
+  ['tab-heroes', `q.hud.note = null; q.hud.tabTo('heroes');`],
+  ['tab-heroes-stash', `q.hud.note = null; q.hud.open({k: 'stash', page: 0}); q.hud.sel = null;`],
+  ['tab-heroes-tavern', `q.hud.open({k: 'recruits'});`],
+  ['tab-heroes-relics', `q.hud.open({k: 'relics'});`],
+  ['tab-map', `q.hud.tabTo('map'); q.realm.cam = [600, 500]; q.realm.follow = false; await new Promise(r => setTimeout(r, 900));`],
+  ['tab-hall', `q.hud.tabTo('hall'); await new Promise(r => setTimeout(r, 1500));`],
+  ['tab-hall-build', `q.hud.open({k: 'build', back: 'hallmap'});`],
+  ['tab-hall-trophies', `q.hud.open({k: 'room', id: 'trophy', back: 'hallmap'});`],
+  ['tab-guild', `q.hud.tabTo('guild');`],
+  ['tab-company-road', `const G = q.guild, RE = await import('/src/sim/realm.js'), CO = await import('/src/sim/company.js'), s = RE.SITES.find(z => !RE.blocked(G, z) && z.id !== 'sexton') || RE.SITES[0], path = CO.pathBetween('hall', s.id, G);
+    window.__tripWas = window.__tripWas || JSON.stringify(G.realm.trip); G.realm.trip = {phase: 'out', kind: 'contract', site: s.id, party: G.company.members.slice(), carry: [], stand: {}, start: G.clock - 75, end: G.clock + 75*Math.max(3, CO.legHours(G, path)), events: [], mods: {}, path, legs: path.legs || null, seed: 1};
+    q.hud.tabTo('company'); await new Promise(r => setTimeout(r, 2200));`],
+  ['tab-company-hall', `const G = q.guild; G.realm.trip = {phase: 'home', place: 'hall', party: G.company.members.slice(), carry: [], stand: {}, start: G.clock - 3000, arrived: G.clock, readyAt: G.clock + 20*75, events: [], mods: {}, why: 'rests at the hall'}; q.hud.tabTo('company'); await new Promise(r => setTimeout(r, 1500));`],
+  ['town-away', `q.hud.open({k: 'town'}); await new Promise(r => { let n = 0; const f = () => q.townReady('town') || n++ > 600 ? r() : setTimeout(f, 100); f(); }); await new Promise(r => setTimeout(r, 800));`],
+  ['tab-company-town', `const G = q.guild; G.realm.trip = {phase: 'home', place: 'town', party: G.company.members.slice(), carry: [], stand: {}, start: G.clock - 3000, arrived: G.clock, readyAt: G.clock + 20*75, events: [], mods: {}, why: 'rests at the Drowned Lantern'}; q.hud.tabTo('company'); await new Promise(r => { let n = 0; const f = () => q.townReady('town') || n++ > 600 ? r() : setTimeout(f, 100); f(); }); await new Promise(r => setTimeout(r, 1200));`],
+  ['tab-company-town-quests', `q.hud.open({k: 'life', place: 'town', tab: 'quests', back: 'town'});`],
+  ['tab-company-back', `if (window.__tripWas){ q.guild.realm.trip = JSON.parse(window.__tripWas); window.__tripWas = null; } q.hud.open({k: 'realm'});`],
   // the start page (iq-m5-088): each backdrop with its card, the bar part way, the account's card, a new guild, a long place name
   ['start-dawn', `q.startTest({info: {scene: 'dawn', stage: 2}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-night', `q.startTest({info: {scene: 'night', stage: 1}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],

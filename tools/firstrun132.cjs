@@ -45,10 +45,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const state = await p.evaluate(() => { const q = window.__iq, g = q.guild; return {gold: g.gold, heroes: Object.keys(g.heroes), day: g.realm && g.realm.lastDay, trip: g.realm.trip && {phase: g.realm.trip.phase, site: g.realm.trip.site, place: g.realm.trip.place}, rank: g.realm.rank, renown: g.realm.renown, mode: q.hud.mode, modal: q.hud.modal && q.hud.modal.k, note: q.hud.note && q.hud.note.text}; });
   console.log('after BEGIN', JSON.stringify(state));
   const open = async (o, name, ms = 1500) => { await p.evaluate(o => { window.__iq.hud.open(o); }, o); await wait(ms); await shot(name); };
-  await open({k: 'hallmap'}, 'hall', 3000);
-  await open({k: 'realm'}, 'realm', 2500);
-  await open({k: 'roster'}, 'heroes');
-  await open({k: 'guild'}, 'guild');
+  // the tab bar (iq-m5-172, A1: COMPANY · HEROES · MAP · HALL · GUILD), pressed as the tab's own tap does
+  const tab = async (n, name, ms = 1500) => { await p.evaluate(n => { const h = window.__iq.hud; h.showResult = null; h.tabTo(n); }, n); await wait(ms); await shot(name); };
+  await tab('company', 'company', 2500);
+  await tab('hall', 'hall', 3000);
+  await tab('map', 'realm', 2500);
+  await tab('heroes', 'heroes');
+  await open({k: 'stash', page: 0}, 'heroes_stash');
+  await tab('guild', 'guild');
   await open({k: 'handbook'}, 'handbook');
   await open({k: 'quests'}, 'quests');
   await open({k: 'site', id: 'thornfield', back: 'realm'}, 'site');
@@ -60,16 +64,16 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   console.log('a little later', JSON.stringify(after));
   await open({k: 'realm'}, 'realm_later', 2500);
   await open({k: 'feed', back: 'realm'}, 'feed');
-  // the first contract, watched (the ADVENTURE tab while the Company is inside)
+  // the first contract, watched (the COMPANY tab while the Company is inside)
   { const inRun = await p.evaluate(() => { const q = window.__iq; for (let k = 0; k < 400 && !(q.run && !q.run.result); k++) q.advance(30); if (!q.run) return false; q.hud.modal = null; q.hud.mode = 'run'; return true; });
-    if (inRun){ await p.evaluate(() => window.__iq.step(600)); await wait(1500); await shot('first_contract'); } else console.log('GAP: no contract to watch'); }
+    if (inRun){ await p.evaluate(() => { window.__iq.step(600); window.__iq.hud.tabTo('company'); }); await wait(1500); await shot('first_contract'); } else console.log('GAP: no contract to watch'); }
   // the first contract's end, and on to the first town (the story's first step goes to Greywater)
   const town = await p.evaluate(() => { const q = window.__iq, g = q.guild; let k = 0; while (q.run && !q.run.result && k++ < 200) q.step(400);
     for (k = 0; k < 2000; k++){ const T = g.realm.trip; if (T && T.phase === 'home' && T.place === 'town') break; q.advance(30); if (q.run && !q.run.result) q.step(4000); }
     const T = g.realm.trip; return {k, place: T && T.place, phase: T && T.phase, gold: g.gold, contracts: g.contracts, renown: g.realm.renown, lv: Object.values(g.heroes).map(h => h.lv), feed: g.realm.feed.slice(-5).map(f => f.text)}; });
   console.log('first town', JSON.stringify(town));
-  await p.evaluate(() => { window.__iq.hud.modal = null; window.__iq.hud.showResult = null; }); await open({k: 'realm'}, 'realm_in_town', 2000);
-  await open({k: 'town'}, 'first_town', 1000); await p.waitForFunction(() => window.__iq.townReady('town'), null, {timeout: 180000}); await wait(1500); await shot('first_town_open');
+  await p.evaluate(() => { window.__iq.hud.modal = null; window.__iq.hud.showResult = null; }); await tab('map', 'realm_in_town', 2000);
+  await tab('company', 'first_town', 1000); await p.waitForFunction(() => window.__iq.townReady('town'), null, {timeout: 180000}); await wait(1500); await shot('first_town_open');
   await open({k: 'quests'}, 'quests_later');
   await open({k: 'guild'}, 'guild_later');
   // time away: eight hours, then "Since you left"

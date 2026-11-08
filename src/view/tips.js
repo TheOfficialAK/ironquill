@@ -182,7 +182,11 @@ export const TIPS = {
   founder: {title: 'A founder', what: 'One of the four who founded the guild. They ride with the Company for good and cannot be swapped out.', forWhat: 'The Company\'s heart: their voices, their tales, their bonds.'},
   standIn: {title: 'Stand-ins', what: 'A hero who fills an empty seat in the Company.', forWhat: 'Only fills empty seats: the Company waits for its own wounded rather than replace them.'},
   squads: {title: 'Squads', what: 'Parties of three or four heroes outside the Company, on the Squads job.', forWhat: 'They take their own contracts, a touch under their level and never a Deathmark battle, and now and then quests of their own, and hand the guild a share.'},
-  findCompany: {title: 'Find the Company', what: 'Takes you to the Company wherever it is: the realm map opens, eases back to its usual zoom and glides to it.', forWhat: 'So you never have to drag the map all the way back. A card then offers the place it is in: its town, the hall, the forward camp, or the dungeon to watch.'},
+  findCompany: {title: 'COMPANY', what: 'The tab that shows the Company where it is: the dungeon while a contract plays, its town or forward camp while it stays in one, else the realm map gliding to it, with its card.', forWhat: 'Watching the Company is the game: from anywhere it is one tap. Its card says what it is doing and what comes next, with CHANGE NEXT STOP, QUESTS, PACK and SQUADS.'},
+  tabHeroes: {title: 'HEROES', what: 'The tab for the guild\'s people: everyone in the guild with what they are doing, and beside it the STASH, the TAVERN and the RELICS.', forWhat: 'Jobs, gear, recruits and relics in one place, each one tap.'},
+  tabMap: {title: 'MAP', what: 'The realm map to look round: places, dungeons, roads and who is on them.', forWhat: 'To find a place or dungeon and send the Company there, and to see the realm\'s news.'},
+  tabHall: {title: 'HALL', what: 'The Guild Quarter, the guild\'s seat, with its card: what is being built, a room that can be started now, and BUILD, FORGE, TREASURE ROOM and TROPHIES.', forWhat: 'The hall grows the guild: rooms, gear, the treasure and the trophies.'},
+  tabGuild: {title: 'GUILD', what: 'The Guild screen: rank, gold and renown, the Charter, the household, the journal, couriers, the ledger, the Treasury, the Guild Board and the Handbook.', forWhat: 'Running the guild as a whole.'},
   followSquad: {title: 'Following a squad', what: 'The realm map keeps one of the guild\'s squads in the middle, with a card saying what it is doing.', forWhat: 'To see where a squad is and what it is at: on the road, camped, in a dungeon, at work of its own or resting at the hall.'},
   squadQuests: {title: 'A squad\'s own quests', what: 'Work a squad takes up by itself from a town\'s notice board: a bounty on a beast, an escort for a merchant\'s wagons, goods to deliver, a lair to clear.', forWhat: 'A smaller share of gold and renown for the guild and a little XP for the squad. It never moves the Company\'s quests or story.'},
   nextStop: {title: 'Next stop', what: 'Where the Company goes when it next sets out. Unless you pick, the Steward chooses, and the line names the place and why.', forWhat: 'Nothing to answer each time: leave it to the Steward, or pick a site, a town or the hall when you want a say.'},
@@ -443,7 +447,7 @@ TIPS.setting = {title: 'A dungeon\'s setting', what: 'What a dungeon is made of:
 TIPS.grand = {title: 'A grand dungeon', what: 'A great place built on a grand scale: broad corridors and processional ways, larger floors, rooms of every shape, and halls of its own: a throne hall, an ossuary, a library, a great forge, a flooded cistern or a cavern lake.', forWhat: 'More to explore and to watch, more to fight and to find: a contract there runs longer.',
   how: 'Some of the great crypts, abbeys, mines, gates, forts, temples, giants\' halls, vaults, forges and the Old Folk\'s halls in the higher grades are grand; a dungeon\'s tip says so. Take one as any contract.', page: 'settings'};      // (iq-m5-126)
 TIPS.openSky = {title: 'Under the open sky', what: 'A dungeon above ground: a ruined fort, an open quarry, a temple court, a wreck at low tide or a giant\'s barrow, its walls broken low.', forWhat: 'Fought by daylight or moonlight, in the sky\'s own weather.', how: 'Five settings are open to the sky, two dungeons of each spread through the grades; take one as any contract.', page: 'settings'};
-TIPS.meeting = {title: 'Others in the dungeon', what: 'Another guild\'s party, or a treasure hunter or two, working the same dungeon from end to end: their own way in, halls, foes and chests.', forWhat: 'Where the paths cross they may team up, trade, ask for help, keep their distance, race for a chest, or turn on the party. It moves standing with them.', how: 'Nothing to do: it happens on its own, more often in bigger dungeons. Watch under ADVENTURE: they work by their own torchlight in halls the party has seen. The Charter\'s temperament decides whether the Company races them for a chest.', page: 'meetings'};
+TIPS.meeting = {title: 'Others in the dungeon', what: 'Another guild\'s party, or a treasure hunter or two, working the same dungeon from end to end: their own way in, halls, foes and chests.', forWhat: 'Where the paths cross they may team up, trade, ask for help, keep their distance, race for a chest, or turn on the party. It moves standing with them.', how: 'Nothing to do: it happens on its own, more often in bigger dungeons. Watch under COMPANY: they work by their own torchlight in halls the party has seen. The Charter\'s temperament decides whether the Company races them for a chest.', page: 'meetings'};
 TIPS.hunter = {title: 'Treasure hunters', what: 'Free hands who work the dungeons for themselves: some decent, some cutthroats.', forWhat: 'Met where their path crosses the Company\'s: they help, trade or ask for help, keep their distance, race the party for a chest, or try to rob it.', how: 'Met by chance on real contracts; the bigger the dungeon, the likelier. Beaten, they yield and limp out without their purses.', page: 'meetings'};
 TIPS.beyond = {title: 'Beyond the dungeon', what: 'What happened where the Company was not: a squad\'s fight, a hero lent to another guild, a rescue, a Cult raid on a town.', forWhat: 'Watch it as it happened; watching changes nothing.', how: 'Tap WATCH on the realm card while the chip shows, for some hours after the event.', page: 'beyond'};
 TIPS.roadLine = {title: 'The roads', what: 'Roads follow the land: they wind with the country, keep to the valleys by the rivers, meet a river square at its bridge or ford, round the lakes and climb the mountains in switchbacks.', forWhat: 'Everyone on the road walks the road you see; a curve costs no extra hours.', how: 'Nothing to do; the Treasury can pave a stretch or bridge a river (rank C).', page: 'travel'};
@@ -510,15 +514,15 @@ const HOW = {
   tacCalled: 'Nothing to do: the foes do it from Grade V. Seat a tank to taunt the servants back and someone who heals to ward the one called; a hero with a stun keeps it for the foe about to do harm.',
   tacMark: 'Nothing to do: the leader calls it in every fight. "Casters first" on the CHARTER tab has him call healers, casters, summoners and archers first; a sharper leader picks better, and heroes grow sharper with every fight.',
   buildHire: 'Switch BUILDING AND HIRING on the CHARTER tab.',
-  buildQueue: 'Open a room (ROOMS on the hall card, or its plate on the hall map) and choose ADD TO YOUR QUEUE; reorder or remove entries in YOUR BUILD QUEUE on the ROOMS tab, which says what each waits on.',
+  buildQueue: 'Open a room (BUILD on the HALL card, or its plate on the hall map) and choose ADD TO YOUR QUEUE; reorder or remove entries in YOUR BUILD QUEUE under BUILD, which says what each waits on.',
   loan: 'Say yes to another guild\'s request for a hero (or let the Charter answer it). Watch the day\'s fight with WATCH on the realm card while it is on; tap the hero on the realm map for where they are.',
   steward: 'Set how it works on the CHARTER tab; whatever you decide yourself, it follows.',
   wages: 'Paid by itself every day; fewer heroes and helpers cost less. Greedy guards may skim, and it shows in the ledger.',
   upkeep: 'Paid by itself every day, and it grows with the rooms; household novices cut it by a tenth.',
   repairs: 'Paid by itself when the Company comes back; a forward camp\'s smith mends for less.',
   reserve: 'Kept by itself: nothing to set. It grows with the wages and upkeep.',
-  ledger: 'Open LEDGER on the hall card: today, this week and this month.',
-  thisWeek: 'Open LEDGER on the hall card for the full books.',
+  ledger: 'Open LEDGER on the Guild screen: today, this week and this month.',
+  thisWeek: 'Open LEDGER on the Guild screen for the full books.',
   couriers: 'On the Guild screen\'s COURIERS tab pick a town the guild knows, choose what to buy or hire and send one. Three can ride at once.',
   courierFee: 'Paid when the courier sets out. Household couriers make it a quarter less; clerks make the order 5% cheaper.',
   forwardCamp: 'When the Company stays in a city or town far from the hall, a card asks whether to set one up; farther still the Steward sets one up and tells you.',
@@ -529,8 +533,8 @@ const HOW = {
   inPerson: 'Make the town the Company\'s next stop; while it stays there, SERVICES opens over the counter.',
   draughts: 'Buy them at an apothecary or the Greywater merchant, in person or by courier; the Steward stocks up before each contract.',
   recruits: 'Hire them from the HEROES list once a Tavern stands, or at a town\'s tavern, inn or longhouse, in person or by courier. A free bed is needed; the Steward hires by the Purse too.',
-  beds: 'Raise the Barracks for gold: 4 beds, then 8, 12, 16, 20 and 24 (one more with each perk). Then the lodgings as rank opens them, from LODGINGS on the ROOMS tab. The Steward hires up to 10 beds (and the perks); past them, hire in person.',
-  lodgings: 'Open LODGINGS on the hall card\'s ROOMS tab: the Bunkhouse opens at rank D, Captains\' Row at C, the Long Barracks at B, the Garrison Keep at A (its top tier at S). Raise one or queue it; the Steward builds them by the Purse.',
+  beds: 'Raise the Barracks for gold: 4 beds, then 8, 12, 16, 20 and 24 (one more with each perk). Then the lodgings as rank opens them (LODGINGS under BUILD, on HALL). The Steward hires up to 10 beds (and the perks); past them, hire in person.',
+  lodgings: 'Open LODGINGS under BUILD on the HALL card: the Bunkhouse opens at rank D, Captains\' Row at C, the Long Barracks at B, the Garrison Keep at A (its top tier at S). Raise one or queue it; the Steward builds them by the Purse.',
   retainer: 'Nothing to do: the Steward pays it every day. A hero leaves it for a full wage by joining the Company or a squad (party duty); the squads take heroes as the old barracks held them, in the order they joined.',
   mounts: 'Buy one at a stables (Greywater\'s, or a town\'s in person or by courier). House Ashcombe lends a coach once it trusts the guild.',
   hone: 'At a town\'s smithy, in person, while the Company is there; once per piece.',
@@ -539,14 +543,14 @@ const HOW = {
   urgent: 'Make the site the Company\'s next stop before the time runs out.',
   rumours: 'Heard in towns and on the road. The Map Room charts the site, and the right rank opens it.',
   skillBook: 'Found in dungeons (where champions or named monsters fall, and in caches), sold now and then at a library, or given in towns. It goes to a hero by itself.',
-  treasureRoom: 'Build it and raise it from VAULT on the hall card: five levels, for gold and materials.',
+  treasureRoom: 'Build it and raise it from TREASURE ROOM on the HALL card: five levels, for gold and materials.',
   defence: 'Raise the treasure room, put guards on post and keep spirits high.',
   homeAdvantage: 'More guards on post, good spirits, the Drowned Bell on a podium and House Morrandt\'s ward raise it.',
   safeGold: 'Raise the treasure room: each level keeps more gold safe.',
   guards: 'Put heroes on the Guard job on the HEROES list, or use SET GUARDS on the treasure room\'s sheet.',
   raids: 'Raise the treasure room, set guards and lock your best pieces; when scouts are seen keep the Company and squads home. The fight plays out by itself.',
   scouts: 'Nothing stops them; household scouts see them a day sooner. Set guards, and the squads come home by themselves.',
-  raidReplay: 'Tap WATCH REPLAY beside the raid\'s line in the realm feed, or on the treasure room\'s sheet (VAULT on the hall card). The last three raids are kept; leaving the hall ends the replay.',
+  raidReplay: 'Tap WATCH REPLAY beside the raid\'s line in the realm feed, or on the treasure room\'s sheet (TREASURE ROOM on the HALL card). The last three raids are kept; leaving the hall ends the replay.',
   protection: 'Comes by itself after every raid.',
   stolen: 'Taking it back means raiding the thieves\' hall, which is not open yet: after three days it is gone for good.',
   cult: 'Clear Grade III and harder sites, stirring ones most of all, answer urgent notices, and keep the Cinderfield Brand on a podium.',
@@ -557,12 +561,16 @@ const HOW = {
   rivals: 'Nothing to set: outdo them. Tap the rank on the Guild screen to see every guild.',
   wall: 'Read it on the Guild Board\'s WALL tab.',
   request: 'Open it from the realm card and accept or decline within six hours, or the Charter answers.',
-  company: 'Fill the extra seats on the Company sheet (COMPANY on the realm card); pick its next stop there or from READY. A newcomer travels to the Company; one who leaves a seat keeps it until then, then goes home.',
+  company: 'Fill the extra seats on the Company sheet (a chip on the COMPANY card, or ADD on the HEROES list); pick its next stop there or from READY. A newcomer travels to the Company; one who leaves a seat keeps it until then, then goes home.',
   seats: 'Raise the guild\'s rank: C opens the fifth seat, A the sixth. The Steward suggests who should fill a new seat; ADD, CHANGE or EMPTY it on the Company sheet. An empty seat stays empty.',
   founder: 'Nothing to do: they stay. While one mends, the fittest free hero stands in for them.',
   standIn: 'Comes by itself when a seat is empty: the fittest free hero, of the same calling first.',
   squads: 'Put heroes on the Squads job on the HEROES list. One squad at a time, and one more for each Barracks tier.',
-  findCompany: 'Tap FIND THE COMPANY: bottom right of the realm map, beside THE COMPANY on the HEROES list, and in a town, the hall or a camp while the Company is away. The card that follows takes you into its town, the hall or the camp, or its dungeon.',
+  findCompany: 'Tap COMPANY at the bottom, or THE COMPANY on the HEROES list. In a town its card has SERVICES, QUESTS HERE and PEOPLE; on the road CHANGE NEXT STOP, QUESTS, PACK and SQUADS.',
+  tabHeroes: 'Tap HEROES at the bottom, then a hero for their page, or STASH, TAVERN or RELICS at its top.',
+  tabMap: 'Tap MAP at the bottom; drag to look round, pinch to zoom, and tap a place or dungeon for its sheet.',
+  tabHall: 'Tap HALL at the bottom; drag to look round, tap a room\'s name plate on the map for its sheet, or a plate on the card.',
+  tabGuild: 'Tap GUILD at the bottom; its tabs and the plates at its top lead to every part of the guild.',
   followSquad: 'Tap FOLLOW by a squad on the HEROES list or the Company sheet\'s SQUADS tab, or a squad\'s pennant on the realm map. A drag or STOP FOLLOWING lets go.',
   squadQuests: 'Nothing to set: squads choose their own from the boards of towns the guild knows. More squads (Barracks tiers) and more known towns mean more of it.',
   nextStop: 'CHANGE beside it on the Heroes page, the Company sheet\'s NEXT STOP tab, or GO HERE NEXT on a place\'s sheet; STEWARD hands it back.',
@@ -589,7 +597,7 @@ const HOW = {
   waysIn: 'Read them on a site\'s sheet. A hidden way in can be found by the deep seam\'s miners or by a true legend.',
   stirring: 'Clear it to settle it, and the Cult\'s threat falls too.',
   quiet: 'Wait a while, or pick another site.',
-  mapRoom: 'Raise it from ROOMS: tier 1 charts Grade IV, tier 2 Grade VI, tier 3 Grade VIII.',
+  mapRoom: 'Raise it from BUILD on the HALL card: tier 1 charts Grade IV, tier 2 Grade VI, tier 3 Grade VIII.',
   journal: 'Guild screen, JOURNAL tab. Send the Company where a tale wants it, or let the Steward follow tales by the temperament.',
   endGame: 'Read the marks on the JOURNAL tab; each is ticked the day it is met.',
   townQuest: 'Asked in the towns where the Company stays, or ask a keeper for WORK. The Steward takes them up by the Charter\'s QUESTS switch while there is room; the rest wait in the QUESTS sheet for your answer.',
@@ -609,13 +617,13 @@ const HOW = {
   save: 'Nothing to do: the guild saves by itself. Tap the light to read where it is saved.',
   sinceYouLeft: 'Opens by itself when you come back.',
   feed: 'Open it from the news line at the foot of the realm card.',
-  hall: 'Raise rooms from ROOMS on the hall card, or tap a room\'s plate on the hall map.',
+  hall: 'Raise rooms from BUILD on the HALL card, or tap a room\'s plate on the hall map.',
   hallStage: 'Rooms mend the great hall; rank restores the grounds: the hall restored up to rank D, the grounds at C and B, the seat at A and S, as far as the great hall is mended.',
-  building: 'Start it from ROOMS; heroes on the Build job and town craftsmen speed it up.',
+  building: 'Start it from BUILD on the HALL card; heroes on the Build job and town craftsmen speed it up.',
   objectives: 'Tap ACCEPT on one in the room\'s sheet; the Company meets it on a contract.',
   craftsmen: 'Choose HIRE TOWN CRAFTSMEN when you start the building work.',
   roomPerk: 'Accept the room\'s perk objective while it is being built, and meet it on a contract.',
-  forge: 'Raise the Forge from ROOMS, then open it from its sheet or the hall map.',
+  forge: 'Raise the Forge from BUILD on the HALL card, then open it from FORGE there or the hall map.',
   forgeQueue: 'Order work on the forge\'s tabs; six jobs at most.',
   journeyman: 'Hire one on the forge\'s SMITHS tab, for a daily wage.',
   smiths: 'Put a hero on the Smith job, hire a journeyman, or employ a master when one offers.',
@@ -685,7 +693,7 @@ export function howFor(key, t){
       if (!SERVICES[a] && t && t.what) return 'Opens while a hero of the Company is in it or at its door; the Company uses it on its own while it stays.';
       return U ? (U.personal ? 'Open it from SERVICES on the town\'s card while the Company is there.' : 'Open it from SERVICES while the Company is in town, or send a courier from the Guild screen\'s COURIERS tab.') : 'The Company\'s heroes go there on their own while it stays.'; }
     case 'room': if (ROOMS[a] && ROOMS[a].lodging) return `Opens at rank ${ROOMS[a].rank}${ROOMS[a].rankTier ? ` (tier ${Object.keys(ROOMS[a].rankTier)[0]} at rank ${Object.values(ROOMS[a].rankTier)[0]})` : ''}: raise it from LODGINGS on the hall card's ROOMS tab, for gold, with materials paying up to 40%. It goes to tier ${maxTier(a)}.`;
-      return `Raise it on its old foundation from ROOMS on the hall card, or tap its plate on the hall map: gold, with materials paying up to 40%. It goes to ${a === 'vault' ? 'level' : 'tier'} ${maxTier(a)}.`;
+      return `Raise it on its old foundation from BUILD on the HALL card, or tap its plate on the hall map: gold, with materials paying up to 40%. It goes to ${a === 'vault' ? 'level' : 'tier'} ${maxTier(a)}.`;
     case 'trait': return 'A hero has it from the start, and it never changes.';
     case 'scar': return 'Only from a fall in a Deathmark battle, and it stays for good.';
     case 'stat': return 'Rolled on gear found, bought or forged. A reforge at the forge (tier 2) rerolls the affix its wearer wants least.';
@@ -701,7 +709,7 @@ export function howFor(key, t){
     case 'end': return a === 'extra' ? EXTRA_HOW[b] || null : END_HOW[a] || null;
     case 'stage': return ['Where every guild starts.', 'Raise rooms to mend the great hall.', 'Reach rank C, with the great hall well mended.', 'Reach rank A, with the great hall mended near its best.'][+a] || null;
     case 'condition': return +a ? 'Raise or improve any room: the great hall mends as the rooms and the rank add up.' : 'Where every guild starts.';
-    case 'vault': return +a ? `Raise the treasure room to level ${a} from VAULT on the hall card.` : 'Build the treasure room from VAULT on the hall card.';
+    case 'vault': return +a ? `Raise the treasure room to level ${a} from TREASURE ROOM on the HALL card.` : 'Build the treasure room from TREASURE ROOM on the HALL card.';
     case 'job': return `Tap the hero's job on the HEROES list and pick it${a === 'train' ? '; it needs a Training yard' : a === 'smith' ? '; it needs a Forge' : ''}.`;
     case 'pstanding': return +a ? 'Visits and good deeds in this town raise it a step at a time.' : 'Where every guild starts in a new town.';
     case 'ptop': return 'Raise this town\'s standing to Heroes of the town: many stays of good work.';

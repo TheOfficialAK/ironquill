@@ -315,7 +315,7 @@ function sceneView(){
   const sceneKey = (o.seed >>> 0) + '|' + o.id + '|' + (o.map || '') + '|' + (o.land ? o.land.terrain + '/' + o.land.region : '');      // (two test scenes may share a seed: iq-m5-146)
   if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = newScene(o); sceneRun.key = sceneKey; sceneWV.cam = null; sceneWV.dead = new Map();
     if (sceneSeen !== o.seed){ sceneSeen = o.seed; const m = hud.modal, inTown = N.place && m && m.k === 'town' && (m.place || 'town') === N.place && !m.prev;
-      if (m && ((m.k === 'realm' && !m.prev) || inTown)){ hud.sceneBack = inTown ? {k: 'town', place: N.place} : {k: 'realm'}; hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
+      if (m && ((m.k === 'realm' && !m.prev) || inTown)){ hud.sceneBack = inTown ? {k: 'town', place: N.place} : {k: 'realm', co: !!m.co}; hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
   const want = Math.floor(N.at / DT);
   for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 4000; n++){ sceneStep(sceneRun); if (want - sceneRun.tick < 40) sceneWV.ingest(sceneRun); }
   for (const f of sceneRun.foes) if (!f.alive && !sceneWV.dead.has(f.id)) sceneWV.dead.set(f.id, 2);          // fell while nobody was watching
@@ -493,7 +493,7 @@ async function restore(){
     resumeDelve();
     if (away > 30) beginAway(away);
   } catch (e){ loadNote = `the save loaded, but picking up where it was failed (${e.message})`; console.error(e); }      // (the game still starts: never a black screen)
-  if (!live()) hud.open({k: 'realm'});
+  if (!live()) hud.open({k: 'realm', co: true});      // the game opens on COMPANY: the map following the Company, its card on top (iq-m5-172, the UI redesign's A1)
 }
 
 function layout(){
@@ -620,7 +620,7 @@ function frame(now){
     realm.tick(guild, vdt * Math.max(1, speed), hour); realm.uiK = k;
     if (hud.followSquad){ const q = ((guild.squads || {}).list || []).find(z => z.id === hud.followSquad.id);      // a squad followed (iq-m5-071): the map keeps it in the middle, easing there
       if (!q) hud.followSquad = null; else { const p = squadPt(guild, q), c = realm.cam || p, e = Math.min(1, dt*4); realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); } }
-    if (realm.glide){ const p = realm.companyPt(guild) || realm.glide.to, c = realm.cam || p, e = Math.min(1, dt*5);      // gliding to the Company (FIND THE COMPANY), on to it if it walks
+    if (realm.glide){ const p = realm.companyPt(guild) || realm.glide.to, c = realm.cam || p, e = Math.min(1, dt*5);      // gliding to the Company (COMPANY), on to it if it walks
       realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); if (Math.hypot(p[0] - realm.cam[0], p[1] - realm.cam[1]) < 1.5) realm.glide = null; }
     realm.draw(wg, guild, world.width, world.height, vt);
     grew = growWarm();      // a town whose works grew it is laid out in the background, so the map can draw its new quarter (src/world/grow.js)
@@ -745,7 +745,6 @@ function move(ev){
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'bivouac') bivouac.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.follow) hud.follow = null;      // looking around lets go of the hero being followed
   if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
-  if (drag.moved > 6 && hud.findCard && hud.modal && hud.modal.k === 'realm') hud.findCard = null;      // and puts away the card of where the Company is
 }
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
 function cancel(ev){ clearTimeout(holdT); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
@@ -808,14 +807,13 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
   hud.onWatchBeyond = e => watchBeyond(e);
   hud.onWatchRaid = at => watchRaid(at);      // a past raid watched again (iq-m5-136)
-  // FIND THE COMPANY (iq-m5-084, the user, 3 Nov: "tap to bring us to where the company is ... instead of having to pan all
-  // the way back"): from anywhere, the realm map opens, eases back to its usual zoom and glides to the Company (the frame
-  // keeps easing, following it on the road); a small card then offers its town, the hall, the camp or the dungeon
-  hud.onFindCompany = () => { const p = realm.companyPt(guild);      // where the Company itself is drawn, never only the place it is at (iq-m5-136: the middle of a dungeon showed another guild's party)
-    if (!p) return; hud.followSquad = null; hud.follow = null; if (!hud.modal || hud.modal.k !== 'realm') hud.open({k: 'realm'});
+  // COMPANY (iq-m5-172, the UI redesign's A1; it took over FIND THE COMPANY, iq-m5-084, the user, 3 Nov: "tap to bring us
+  // to where the company is ... instead of having to pan all the way back"): with the realm map following the Company, the
+  // map eases back to its usual zoom and glides to it (the frame keeps easing, following it on the road)
+  hud.onCompanyMap = () => { const p = realm.companyPt(guild);      // where the Company itself is drawn, never only the place it is at (iq-m5-136: the middle of a dungeon showed another guild's party)
+    if (!p) return; hud.followSquad = null; hud.follow = null;
     if (!realm.cam) realm.focus(p[0], p[1]); realm.glide = {to: p}; realm.follow = true;
-    zoomT.realm = ZOOM.realm[2]; focus.realm = [dev.W/2, dev.H/2];      // back to the map's usual zoom, about the middle of the screen
-    hud.findCard = hud.findWhere(); if (hud.findCard) hud.findCard.at = performance.now()/1000; };
+    zoomT.realm = ZOOM.realm[2]; focus.realm = [dev.W/2, dev.H/2]; };      // back to the map's usual zoom, about the middle of the screen
   hud.onAnswer = yes => answer(yes);
   // follow a hero (the user, 29 Oct): tap them anywhere in a town or the hall; null stops following
   hud.onFollow = n => { if (!n){ hud.follow = null; hud.followInfo = null; return; } hud.follow = {name: n, mode: hud.mode, at: performance.now()/1000}; if (hud.mode === 'town') curTown().stage.follow = false; };

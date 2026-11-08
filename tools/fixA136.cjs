@@ -1,6 +1,6 @@
 // The live checks of iq-m5-136 (the user's points 22, 23 and 18, 7 Nov), in the real game at phone size. Needs the local
 // server (python3 -m http.server, PORT=...) and Playwright. Prints "fixes A hold" when every case passes; exits 1 otherwise.
-//   22  FIND THE COMPANY lands on the Company: inside a dungeon, camped by one and on the road, with another guild's party
+//   22  FIND THE COMPANY (since iq-m5-172 the COMPANY tab) lands on the Company: inside a dungeon, camped by one and on the road, with another guild's party
 //       arriving at the same dungeon: once the map has glided, the Company's own mark is the group nearest the middle
 //   23  a sheet opened in another town and closed (its foot's CLOSE) goes back to that town, never Greywater
 //   18  a raid on the hall that came while you were elsewhere: WATCH REPLAY beside its line in the realm feed plays it
@@ -31,7 +31,7 @@ const OUT = process.argv[2] || null, PORT = process.env.PORT || 8765;
       const rv = G.realm.rivals.list.find(z => z.alive); if (rv) rv.trip = {site: s.id, ent: 'main', start: G.clock - 74*5, end: G.clock + 75*20, travel: 5, oh: 5.1, ih: 3, lo: null, lb: null};
       q.hud.modal = null; q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 300));
       const M = q.hud.realmMap; if (M){ M.cam = [M.cam[0] + 500, M.cam[1] + 300]; M.glide = null; M.follow = false; }
-      q.hud.onFindCompany(); await new Promise(r => setTimeout(r, 2500));
+      q.hud.tabTo('company'); await new Promise(r => setTimeout(r, 2500));      // (COMPANY took over FIND THE COMPANY, iq-m5-172)
       const M2 = q.hud.realmMap, vw = M2.vw, vh = M2.vh, units = M2.hits.filter(h => String(h.id).startsWith('unit:')).map(h => ({k: h.unit.k, d: Math.hypot(h.x + h.w/2 - vw/2, h.y + h.h/2 - vh/2)})).sort((a, b) => a.d - b.d);
       return {units: units.slice(0, 3), rival: !!rv, phase: G.realm.trip.phase}; }, where);
     const near = r.units[0]; cases.push(`FIND THE COMPANY (${where}): nearest the middle ${near ? `${near.k} at ${Math.round(near.d)} px` : 'nothing'}${r.units[1] ? `, then ${r.units[1].k} at ${Math.round(r.units[1].d)} px` : ''}`);
