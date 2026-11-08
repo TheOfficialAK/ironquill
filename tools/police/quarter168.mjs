@@ -71,6 +71,7 @@ export async function playQuarter(g, n, o){
       // the card's words against what is seen: at their spot a while, the pose the job is (a meal's three at table)
       if (!moving && !w.glide && J && J.pose && w.t > 1.5 && !w.downed){ T.poseLooks++; const want = J.meal && w.seated ? ['eatsit', 'talksit', 'sipsit'] : J.act === 'chat' ? ['talk', 'look'] : [J.pose];
         if (!want.includes(w.anim.work)){ T.wrong++; if (T.wrongAt.length < 4) T.wrongAt.push(`${w.name}: "${hm.doingOf(w)}" but drawn ${w.anim.work || 'standing'} (${J.act}/${J.pose})`); } }
+      if (!moving && J && J.act === 'sleep' && w.t > 3){ T.poseLooks++; if (!w.downed){ T.wrong++; if (T.wrongAt.length < 4) T.wrongAt.push(`${w.name}: "${hm.doingOf(w)}" but drawn standing`); } }      // (said asleep, lying in the bed)
       const words = hm.doingOf(w); T.words++; if (!words || /undefined|NaN|null/.test(words)){ if (T.wordBad.length < 4) T.wordBad.push(`${w.name}: "${words}"`); }
       if (J && J.meal && (w.seated || (J.act === 'meal' && !moving)) && J.phase === 'meal' && !w.glide){ const k = J.meal + '@' + Math.floor(g.clock/H.DAY), M = T.mealSit[k] || (T.mealSit[k] = {first: new Map()}); if (!M.first.has(w.id)) M.first.set(w.id, hr); } }
     if (people > 6 && t*dt*PACE > perH) (T.walkS || (T.walkS = [])).push(walking/people);

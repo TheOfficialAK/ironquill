@@ -759,7 +759,7 @@ export class HallMap {
       if (w.seated && J && w.t + dt > J.dur){ w.t += dt; rise(w); continue; }      // up from the seat first
       if (!J || (w.t += dt) > J.dur){ if (w.seatGo) unseat(w, this.seats);
         // the next thing to do, and the walk there
-        w.t = 0; w.downed = false; w.bed = null; w.hold = false; w.anim.work = null; if (J && J.mate) J.mate = null;
+        w.t = 0; w.downed = false; w.bed = null; w.lying = false; w.anim.work = null; if (J && J.mate) J.mate = null;
         const nj = J && J.then && J.dur > 0 ? Object.assign(J.then, {phase: J.phase}) : J && J.chain && J.chain.length && J.dur > 0 ? Object.assign({}, J, {spot: {at: J.chain.shift()}, chain: J.chain, noted: false, cd: 0, there: false, leg: true}) : this.jobFor(g, w, h); w.job = nj;      // (a walk's or a sweep's next stop, a delivery's second leg)
         const [tx, ty] = nj.spot ? nj.spot.at : this.spot(nj.room); nj.go = [tx, ty];
         w.path = this.route(w, tx, ty); continue; }
@@ -771,8 +771,8 @@ export class HallMap {
       if (J.meal && w.seated){ if ((J.mt = (J.mt || 0) - dt) <= 0){ J.mt = 5 + Math.random()*7; const r = Math.random(); w.anim.work = r < .55 ? 'eatsit' : r < .8 ? 'talksit' : 'sipsit'; } continue; }      // at the meal: eating, a word across the table, a drink (iq-m5-168)
       if (J.kind && w.seated){ if (/^(pipesit)$/.test(w.anim.work) && (J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 3 + Math.random()*3; this.events.push({type: 'puff', x: w.x, y: w.y, z: 17, dx: w.facing*3}); } continue; }      // sat at their own time (a pipe's smoke now and then)
       if (J.spot && J.spot.face && J.act !== 'sleep') face(J.spot.face);
-      if (J.act === 'sleep' && J.spot) w.hold = true;      // (held still by the crowd: lying down and asleep, never pushed off the bed)
-      if (J.act === 'sleep' && J.spot && !w.downed){ const dx = J.spot.at[0] - w.x, dy = J.spot.at[1] - w.y, dist = Math.hypot(dx, dy), sp = 1.2*dt; if (dist > sp){ w.x += dx/dist*sp; w.y += dy/dist*sp; turnTo(w, dx, dy); w.anim.walk += dt*.6; continue; } }      // (into the bed from beside it, never a jump: iq-m5-168)
+      if (J.act === 'sleep' && J.spot) w.lying = true;      // (held still by the crowd: lying down and asleep, never pushed off the bed)
+      if (J.act === 'sleep' && J.spot && !w.downed){ const dx = J.spot.at[0] - w.x, dy = J.spot.at[1] - w.y, dist = Math.hypot(dx, dy), sp = 1.2*dt; J.gl = (J.gl || 0) + dt; if (dist > sp && J.gl < .9 && dist < 3){ w.x += dx/dist*sp; w.y += dy/dist*sp; turnTo(w, dx, dy); w.anim.walk += dt*.6; continue; } }      // (into the bed from beside it, never a jump: iq-m5-168)
       if (J.act === 'sleep' && J.spot){ w.x = w.px = J.spot.at[0]; w.y = w.py = J.spot.at[1]; w.downed = true; w.bed = (J.spot.face && J.spot.face.bed) || (J.ground ? {type: 'bedroll', cx: J.spot.at[0], cy: J.spot.at[1], dx: 1, dy: 0, look: hsh(J.spot.at[0] | 0, J.spot.at[1] | 0) % 4} : null); continue; }      // (rolled in a blanket on the ground where there is no bed: the old seat in ruins, iq-m5-168)
       if (J.act === 'build') w.anim.work = 'pry';
       else if (J.act === 'read' || J.act === 'count' || J.act === 'tend'){ w.anim.work = J.pose || (Math.random() < .02 ? null : 'browse');
@@ -795,7 +795,8 @@ export class HallMap {
       else if (J.act === 'idle' || J.act === 'rest' || J.act === 'stand'){ if (Math.random() < dt*.15) w.facing = -w.facing; }
     }
     if (this.seats && (this._sweep = (this._sweep || 0) - dt) <= 0){ this._sweep = SIT.sweep; sweep(this.seats, id => { for (const w of this.walkers.values()) if (w.id === id) return w; return (this._squires && this._squires.get(id)) || null; }); }
-    crowdStep(this.L.d, [...this.walkers.values()].filter(q => !q.upstairs), dt, this._crowd || (this._crowd = {}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
+    const live = this._live || (this._live = []); live.length = 0; for (const q of this.walkers.values()) if (!q.upstairs) live.push(q);      // (one array, kept: nothing new a frame)
+    crowdStep(this.L.d, live, dt, this._crowd || (this._crowd = {}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
     // steam off the sauna's hot stones and the tub (cosmetic: puffs the world view draws rising)
     if ((this.steamT = (this.steamT || 0) - dt) <= 0){ this.steamT = .5 + Math.random()*.6;
       const src = (this.L.d.props || []).filter(p => p.type === 'f_stove' || p.type === 'f_tub');
