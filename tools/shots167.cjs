@@ -1,11 +1,11 @@
-// Screenshots for iq-m5-164 (the battle AI's build 1: the fight plan) at phone size (402x874 at 3x): a fight in a real
+// Screenshots for iq-m5-167 (the battle AI's build 1: the fight plan) at phone size (402x874 at 3x): a fight in a real
 // contract at the moment the leader's call goes up, with the gold focus mark over the foe he called, and the chronicle's
 // line; then a moment later with the party on it.
 //   call_<site>      the call in a bubble over the leader, the mark over the called foe, the chronicle
 //   focus_<site>     a second on: the party turned on the called foe
-// Usage: node tools/shots164.cjs <outdir> [port] [sites e.g. palewatch,millers]   (serve the folder first)
+// Usage: node tools/shots167.cjs <outdir> [port] [sites e.g. palewatch,millers]   (serve the folder first)
 const { chromium } = require('playwright');
-const OUT = process.argv[2] || '/tmp/shots164', PORT = process.argv[3] || '19300', SITES = (process.argv[4] || 'palewatch,millers,emberdeep').split(',');
+const OUT = process.argv[2] || '/tmp/shots167', PORT = process.argv[3] || '19300', SITES = (process.argv[4] || 'palewatch,millers,emberdeep').split(',');
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();

@@ -15,7 +15,7 @@ import { planLadder } from '../src/sim/ladder.js';      // NOLAD=1 plays without
 // BOSSF=3:.86,4:.9 tries other boss strengths by grade (GRADES[].bossF) without editing realm.js (iq-m5-060)
 // PARTYK=hp:dmg:boss:bossDmg:heal tries other exponents for a Company of five or six (PARTY_TUNE in src/sim/run.js, iq-m5-093); PARTY=paladin,ranger,mage,berserker,cleric plays five
 if (process.env.PARTYK){ const [a, b, c, d, e] = process.env.PARTYK.split(':').map(Number); Object.assign(PARTY_TUNE, {hp: a, dmg: b, boss: c != null ? c : a, bossDmg: d != null ? d : b, heal: e || 0}); }
-// TACOFF=focus,taunt,... switches parts of the battle AI's plan off (sim/tactics.js TAC.use, iq-m5-164), to see what each does
+// TACOFF=focus,taunt,... switches parts of the battle AI's plan off (sim/tactics.js TAC.use, iq-m5-167), to see what each does
 if (process.env.TACOFF){ const T = await import('../src/sim/tactics.js'); for (const k of process.env.TACOFF.split(',')) T.TAC.use[k] = false; }
 const S0 = +(process.env.SEED0 || 0);      // SEED0=k starts the runs k seeds on (two processes of 24 make 48, iq-m5-093)
 const n = +(process.argv[2] || 12), grades = (process.argv[3] || '1,2,3,4,5,6,7,8').split(',').map(Number), gap = +(process.argv[4] || 0);
