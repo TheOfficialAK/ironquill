@@ -230,7 +230,7 @@ function start(g, a, r){
   if (a.id === 'own_debts') st.own = heroWith(g, ['greedy', 'proud', 'lucky']);
   if (a.id === 'rival_feud'){ const q = ((g.realm.rivals || {}).list || []).filter(x => x.alive && (x.stand || 0) <= -30).sort((x, y) => (x.stand || 0) - (y.stand || 0))[0]; if (q){ st.rival = q.name; st.rivalId = q.id; } }
   A.on[a.id] = st; A.lastStart = dayNo(g); st.beats = [{h: hourNow(g), text: `Word comes to the guild. ${words(g, a, st, a.steps[0].text)}`}];
-  feed(g, a.kind === 'main' ? `The story goes on: ${a.title}. ${words(g, a, st, a.steps[0].text)}` : `A new quest for the journal: "${a.title}". ${words(g, a, st, a.steps[0].text)}`, {good: true, quest: a.id});
+  feed(g, a.kind === 'main' ? `The story goes on: ${a.title}. ${words(g, a, st, a.steps[0].text)}` : `A new tale for the quest book: "${a.title}". ${words(g, a, st, a.steps[0].text)}`, {good: true, quest: a.id});
   begin(g, a);
 }
 /* a step that settles itself as soon as it comes up (a rank already held, a choice) */

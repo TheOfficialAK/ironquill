@@ -1,6 +1,6 @@
 /* The guild's colours and its banner's design, read without the rest of the game (iq-m5-088: the start page draws the
    guild's own banner before anything else has loaded). The livery's eight pairs (bought through the Treasury, H4,
-   sim/livery.js) and the design (free, the CHARTER tab, view/bannerart.js). livery.js re-exports all of this. Pure. */
+   sim/livery.js) and the design (free, the BANNER tile, view/bannerart.js). livery.js re-exports all of this. Pure. */
 export const LIVERY = [
   {id: 'blue', name: 'Blue and gold', cols: ['#1e2a5a', '#e8b04a']}, {id: 'crimson', name: 'Crimson and silver', cols: ['#7a1e24', '#d8dce4']},
   {id: 'green', name: 'Green and gold', cols: ['#24502c', '#e8c860']}, {id: 'black', name: 'Black and gold', cols: ['#1c1a22', '#e0b040']},

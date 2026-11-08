@@ -114,7 +114,7 @@ const CAMP_NAMES = {inn: 'Mess tent', tavern: 'Ale tent', barracks: 'Barracks te
   market: 'Market', stage: 'The stage', arena: 'The ring', board: 'Notice board', stables: 'Horse lines', apothecary: 'Herb tent', armoury: 'Armourer\'s tent', bakery: 'Bake tent', tailor: 'Tailor\'s tent'};
 /* Greywater's buildings keep the tag ids its shop sheets open by */
 const GREYWATER_IDS = {tavern: 'tavern', market: 'merchant', temple: 'temple', stables: 'stables', board: 'board'};
-const GREYWATER_NAMES = {tavern: 'The Drowned Lantern', merchant: 'Merchant', temple: 'Temple', stables: 'Stables', board: 'Guild board', inn: 'The Grey Heron'};
+const GREYWATER_NAMES = {tavern: 'The Drowned Lantern', merchant: 'Merchant', temple: 'Temple', stables: 'Stables', board: 'Notice board', inn: 'The Grey Heron'};
 /* the square, the main streets' width and the plots of each quarter: front (along the street), depth of the house,
    depth of the yard behind it, and how often a gap (a passage to the yards) is left between houses */
 const SQUARE = {capital: [28, 22], port: [22, 18], mining: [19, 16], hold: [18, 15], town: [19, 15], stilt: [15, 13], village: [13, 11]};      // (iq-m5-053: grown with the streets that meet them)

@@ -25,7 +25,7 @@ const SHOTS = [
   ['yard-poles-quarterly-wolf', design('quarterly', 'wolf', ['#7a1e24', '#d8dce4']) + hall('yard', 1.6)],
   ['realm-hall-quarterly-wolf', design('quarterly', 'wolf', ['#7a1e24', '#d8dce4']) + realmAtHall],
   ['realm-hall-pale-stag', design('pale', 'stag', ['#1e2a5a', '#e8b04a']) + realmAtHall],
-  ['realm-company-standard', `q.hud.modal = null; q.hud.open({k: 'realm'}); await wait(500); q.hud.onFindCompany && q.hud.onFindCompany(); q.zoom(4, 'realm'); await wait(2200);`],
+  ['realm-company-standard', `q.hud.modal = null; q.hud.open({k: 'realm'}); await wait(500); q.hud.tabTo ? q.hud.tabTo('company') : q.hud.onFindCompany && q.hud.onFindCompany(); q.zoom(4, 'realm'); await wait(2200);`],
   ['ranks', `q.hud.open({k: 'ranks'}); await wait(700);`],
   // a rename, then where the name is read
   // lines that name the guild, written under its first name by the game's own calls (a rival's change of heart, wall posts

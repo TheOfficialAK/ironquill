@@ -162,7 +162,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
 
-/* ---------------------------------------------------------------- the Guild screen's COURIERS tab */
+/* ---------------------------------------------------------------- the couriers (the Guild screen's COURIERS tile) */
 export function couriersTab(h, g, x, y, w, ht){
   const G = h.guild, B = [], out = couriersOut(G), C = fixCouriers(G);
   B.push(h.tb(g, 'ON THE ROAD', x + 10, w - 20, FAINT, 2, 'couriers'));

@@ -5,97 +5,148 @@
                sheet's title as its path (titled);
      the UI audit (tools/uiaudit.cjs, "nav:") fails a sheet without the bar, an X left on a sheet, a bar that goes
                somewhere other than it says, or the wrong tab lit;
-     the reach check (tools/police/reach.mjs) fails a sheet the code opens with no entry here, and records how many
-               taps each one is from the tab bar today (the tap budgets apply in full after build 3).
+     the reach check (tools/police/reach.mjs) fails a sheet the code opens with no entry here, and holds the tap budgets
+               (iq-m5-176, build 3): two taps from the tab bar for what is used often (often: true), three for anything.
    A row: name   how the path and the bar name it (null: the title the sheet drew, a room's or a hero's own name);
           tab    the tab that owns it (one of TABS), or null when it belongs to what opened it (the rankings from the
                  realm card are the realm's, from the Guild screen the guild's);
           from   what opens it: another sheet or scene, 'kind>tab' when it sits on a tab of that sheet (a tap more),
-                 'tab:<tab>' for the tab bar itself.
+                 'tab:<tab>' for the tab bar itself;
+          often  used most sessions or every few days (the proposal's table): within two taps of the tab bar.
    View only: nothing here touches the guild or the simulation. */
 
-/* the tab bar, left to right (its labels stay as they are until build 2) */
-export const TABS = ['guild', 'heroes', 'realm', 'adventure', 'stash'];
-export const TAB_WORD = {guild: 'GUILD', heroes: 'HEROES', realm: 'REALM', adventure: 'ADVENTURE', stash: 'STASH'};
+/* the tab bar, left to right (iq-m5-172, the UI redesign's second build, A1: COMPANY · HEROES · MAP · HALL · GUILD).
+   COMPANY shows the Company where it is (the dungeon while a contract plays, its town, its forward camp, else the realm
+   map following it with its card); MAP is the realm to browse; HALL is the Guild Quarter with its own card; GUILD opens
+   the Guild screen; the stash, the tavern and relics are tabs of HEROES */
+export const TABS = ['company', 'heroes', 'map', 'hall', 'guild'];
+export const TAB_WORD = {company: 'COMPANY', heroes: 'HEROES', map: 'MAP', hall: 'HALL', guild: 'GUILD'};
 
-/* the scenes a sheet goes back to (closing onto one says CLOSE) */
+/* where the Company is, as the HUD read it this frame (sim/company.js companyPlace: 'hall', a town's id, 'camp:...', a
+   site's camp, or null on the road and in a dungeon): a town or forward camp the Company stays in is the COMPANY tab's,
+   any other is the map's */
+export const CO = {place: null};
+
+/* the scenes a sheet goes back to (closing onto one says CLOSE); a scene's tab here is the one it has when it is not the
+   Company's (sceneTab says when it is) */
 export const SCENES = {
-  hallmap: {name: 'THE GUILD QUARTER', tab: 'guild', from: ['tab:guild', 'realm', 'vault']},
-  realm: {name: 'THE REALM', tab: 'realm', from: ['tab:realm', 'tab:adventure']},
-  town: {name: 'THE TOWN', tab: 'realm', from: ['realm>find', 'place']},
-  camp: {name: 'THE FORWARD CAMP', tab: 'realm', from: ['realm>find', 'town']},
-  bivouac: {name: 'THE CAMP', tab: 'realm', from: ['realm', 'group']},
-  run: {name: 'THE DUNGEON', tab: 'adventure', from: ['tab:adventure']},
+  hallmap: {name: 'THE GUILD QUARTER', tab: 'hall', from: ['tab:hall', 'realm', 'vault']},
+  realm: {name: 'THE REALM', tab: 'map', from: ['tab:map', 'tab:company']},
+  town: {name: 'THE TOWN', tab: 'map', from: ['tab:company', 'place']},
+  camp: {name: 'THE FORWARD CAMP', tab: 'map', from: ['tab:company', 'town']},
+  bivouac: {name: 'THE CAMP', tab: 'company', from: ['realm', 'group']},
+  run: {name: 'THE DUNGEON', tab: 'company', from: ['tab:company']},
 };
 
 export const SHEETS = {
-  // the guild as a whole (the GUILD tab's hall card: ROOMS, CHARTER, LEDGER)
-  guild: {name: 'THE GUILD', tab: 'guild', from: ['hallmap', 'room']},
-  ledger: {name: 'THE LEDGER', tab: 'guild', from: ['hallmap']},
-  treasury: {name: 'THE TREASURY', tab: 'guild', from: ['guild']},
-  board: {name: 'THE GUILD BOARD', tab: 'guild', from: ['guild']},
-  handbook: {name: 'THE HANDBOOK', tab: 'guild', from: ['guild']},
-  banner: {name: 'THE BANNER', tab: 'guild', from: ['guild>charter']},
-  ranks: {name: 'THE RANKINGS', tab: null, from: ['realm', 'guild']},
+  // the guild as a whole (the GUILD tab: the Guild screen and its tiles, iq-m5-176, D1; each tile one tap)
+  guild: {name: 'THE GUILD', tab: 'guild', from: ['tab:guild', 'realm'], often: true},
+  charter: {name: 'THE CHARTER', tab: 'guild', from: ['guild'], often: true},
+  ledger: {name: 'THE LEDGER', tab: 'guild', from: ['guild'], often: true},
+  treasury: {name: 'THE TREASURY', tab: 'guild', from: ['guild'], often: true},
+  household: {name: 'THE HOUSEHOLD', tab: 'guild', from: ['guild'], often: true},
+  couriers: {name: 'COURIERS', tab: 'guild', from: ['guild'], often: true},
+  notices: {name: 'NOTICES', tab: 'guild', from: ['guild', 'town'], often: true},
+  wall: {name: 'THE WALL', tab: 'guild', from: ['guild'], often: true},
+  bestiary: {name: 'THE BESTIARY', tab: 'guild', from: ['guild'], often: true},
+  houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guild', 'treasury>power'], often: true},
+  handbook: {name: 'THE HANDBOOK', tab: 'guild', from: ['guild'], often: true},
+  banner: {name: 'THE BANNER', tab: 'guild', from: ['guild']},
+  ranks: {name: 'OTHER GUILDS', tab: 'guild', from: ['guild']},
   rival: {name: null, tab: null, from: ['ranks', 'group']},
   works: {name: 'THE WORKS', tab: null, from: ['treasury>world', 'town']},
-  auction: {name: 'THE AUCTION', tab: null, from: ['treasury>power', 'town']},
-  games: {name: 'THE GAMES', tab: null, from: ['treasury>power']},
-  commission: {name: 'THE COMMISSIONS', tab: 'guild', from: ['treasury>company']},
-  // the hall
-  room: {name: null, tab: 'guild', from: ['guild', 'hallmap', 'lodgings']},
-  buildq: {name: 'YOUR BUILD QUEUE', tab: 'guild', from: ['guild', 'room']},
-  lodgings: {name: 'LODGINGS', tab: 'guild', from: ['guild']},      // the beds and the lodgings (iq-m5-163)
-  vault: {name: 'THE TREASURE ROOM', tab: 'guild', from: ['hallmap']},
-  forge: {name: 'THE FORGE', tab: 'guild', from: ['room', 'hallmap']},
-  curios: {name: 'THE CABINET', tab: 'guild', from: ['room', 'guild>journal', 'guild>household']},
-  // heroes
-  roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'hallmap']},
-  ghero: {name: null, tab: 'heroes', from: ['roster']},
-  muster: {name: 'THE MUSTER BOARD', tab: 'heroes', from: ['roster', 'guild>charter', 'lodgings']},      // every squad, its captain and its orders (iq-m5-173)
+  auction: {name: 'THE AUCTION', tab: null, from: ['treasury', 'town']},
+  games: {name: 'THE GAMES', tab: null, from: ['treasury']},
+  commission: {name: 'THE COMMISSIONS', tab: 'guild', from: ['treasury']},
+  // the hall (the HALL tab's card: BUILD, FORGE, TREASURE ROOM, TROPHIES)
+  build: {name: 'BUILD', tab: 'hall', from: ['hallmap'], often: true},
+  room: {name: null, tab: 'hall', from: ['build', 'hallmap', 'lodgings']},
+  buildq: {name: 'YOUR BUILD QUEUE', tab: 'hall', from: ['build', 'room']},
+  lodgings: {name: 'LODGINGS', tab: 'hall', from: ['build']},      // the beds and the lodgings (iq-m5-163)
+  vault: {name: 'THE TREASURE ROOM', tab: 'hall', from: ['hallmap', 'build'], often: true},
+  forge: {name: 'THE FORGE', tab: 'hall', from: ['hallmap', 'room'], often: true},
+  curios: {name: 'THE CABINET', tab: 'guild', from: ['guild', 'room']},      // (its one home the Guild screen's CABINET; the archive's door where it stands, iq-m5-176)
+  // heroes (the HEROES tab: HEROES · STASH · TAVERN · RELICS, tabs of one sheet)
+  roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'vault'], often: true},
+  ghero: {name: null, tab: 'heroes', from: ['roster'], often: true},
+  muster: {name: 'THE MUSTER BOARD', tab: 'heroes', from: ['roster', 'guild', 'charter', 'lodgings']},      // every squad, its captain and its orders (iq-m5-173)
   recruits: {name: 'THE TAVERN', tab: 'heroes', from: ['roster']},
-  company: {name: 'THE COMPANY', tab: null, from: ['realm', 'roster']},
-  stash: {name: 'THE STASH', tab: 'stash', from: ['tab:stash']},
-  relics: {name: 'RELICS', tab: 'stash', from: ['stash']},
-  // the realm
-  site: {name: null, tab: 'realm', from: ['realm', 'place']},
-  place: {name: null, tab: 'realm', from: ['realm']},
-  group: {name: null, tab: 'realm', from: ['realm']},
-  feed: {name: 'THE REALM FEED', tab: 'realm', from: ['realm']},
-  request: {name: 'THE REQUEST', tab: 'realm', from: ['realm']},
+  stash: {name: 'THE STASH', tab: 'heroes', from: ['roster'], often: true},
+  relics: {name: 'RELICS', tab: 'heroes', from: ['roster', 'room']},
+  company: {name: 'THE COMPANY', tab: null, from: ['realm', 'roster', 'town'], often: true},
+  // the realm (a sheet opened from the map is the map's; from the Company's view, the Company's)
+  site: {name: null, tab: null, from: ['realm', 'place']},
+  place: {name: null, tab: null, from: ['realm']},
+  group: {name: null, tab: null, from: ['realm']},
+  feed: {name: 'THE REALM FEED', tab: null, from: ['realm']},
+  request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild']},
   away: {name: 'SINCE YOU LEFT', tab: null, from: ['realm']},
-  quests: {name: 'QUESTS', tab: 'realm', from: ['realm', 'life']},
-  quest: {name: 'THE QUEST', tab: null, from: ['quests', 'guild>journal', 'talk', 'realm']},
-  // a town and a camp
-  life: {name: 'THE COMPANY HERE', tab: 'realm', from: ['town']},
-  building: {name: null, tab: 'realm', from: ['town']},
-  keeper: {name: null, tab: 'realm', from: ['town']},
+  quests: {name: 'QUESTS', tab: null, from: ['realm', 'town', 'life', 'guild'], often: true},      // the one quest book (iq-m5-176, C1): QUESTS, THE STORY, LEGENDS, THE END GAME
+  quest: {name: 'THE QUEST', tab: null, from: ['quests', 'talk', 'realm'], often: true},
+  // a town and a camp (the Company's town is the COMPANY tab's, any other the map's)
+  life: {name: 'THE COMPANY HERE', tab: 'company', from: ['town'], often: true},
+  building: {name: null, tab: null, from: ['town']},
+  keeper: {name: null, tab: null, from: ['town']},
   talk: {name: null, tab: null, from: ['town', 'svcs']},
-  svcs: {name: 'THE SERVICES', tab: null, from: ['town', 'guild>couriers']},
+  svcs: {name: 'THE SERVICES', tab: null, from: ['town', 'couriers'], often: true},
   svc: {name: null, tab: null, from: ['svcs', 'town', 'talk']},
-  merchant: {name: 'THE MERCHANT', tab: 'realm', from: ['town']},
-  temple: {name: 'THE TEMPLE', tab: 'realm', from: ['town']},
-  stables: {name: 'THE STABLES', tab: 'realm', from: ['town']},
-  campstash: {name: 'THE CAMP\'S STASH', tab: 'realm', from: ['camp']},
+  merchant: {name: 'THE MERCHANT', tab: null, from: ['town']},
+  temple: {name: 'THE TEMPLE', tab: null, from: ['town']},
+  stables: {name: 'THE STABLES', tab: null, from: ['town']},
+  campstash: {name: 'THE CAMP\'S STASH', tab: null, from: ['camp']},
   // a contract under way
-  hero: {name: null, tab: 'adventure', from: ['run']},
-  item: {name: 'THE ITEM', tab: 'adventure', from: ['run']},
-  supply: {name: 'SUPPLIES', tab: 'adventure', from: ['run']},
-  contract: {name: 'THE CONTRACT', tab: 'adventure', from: ['run']},
-  boss: {name: null, tab: 'adventure', from: ['run']},
-  map: {name: 'THE MAP', tab: 'adventure', from: ['run']},
-  log: {name: 'THE CHRONICLE', tab: 'adventure', from: ['run']},
+  hero: {name: null, tab: 'company', from: ['run']},
+  item: {name: 'THE ITEM', tab: 'company', from: ['run']},
+  supply: {name: 'SUPPLIES', tab: 'company', from: ['run']},
+  contract: {name: 'THE CONTRACT', tab: 'company', from: ['run']},
+  boss: {name: null, tab: 'company', from: ['run']},
+  map: {name: 'THE MAP', tab: 'company', from: ['run']},
+  log: {name: 'THE CHRONICLE', tab: 'company', from: ['run']},
 };
+
+/* the Guild screen's tiles, in order (iq-m5-176, the UI redesign's D1: the Guild screen as one-tap tiles; the user, 7 Nov,
+   "all as proposed"): [the sheet it opens, its name, a line under it, its tip, what else the sheet is opened with]. The
+   HUD draws them (hud.js guildScreen), the UI audit presses each, the reach check reads them */
+export const GUILD_TILES = [
+  ['charter', 'CHARTER', 'How the Steward works', 'charter'],
+  ['treasury', 'TREASURY', 'Spend for the long road', 'treasury'],
+  ['ledger', 'LEDGER', 'Money in and out', 'ledger'],
+  ['household', 'HOUSEHOLD', 'Helpers of the Quarter', 'household'],
+  ['couriers', 'COURIERS', 'Order from far towns', 'couriers'],
+  ['muster', 'MUSTER', 'Squads, captains, orders', 'muster'],      // the Muster board (iq-m5-173)
+  ['quests', 'THE STORY', 'Tales, legends, the end game', 'journal', {tab: 'story'}],
+  ['notices', 'NOTICES', 'Work and news', 'notices'],
+  ['wall', 'THE WALL', 'What the guilds say', 'wall'],
+  ['bestiary', 'BESTIARY', 'Foes and masters', 'bestiary'],
+  ['houses', 'NOBLE HOUSES', 'Favour and the crusade', 'houses'],
+  ['ranks', 'OTHER GUILDS', 'Rankings and rivals', 'rivals'],
+  ['curios', 'CABINET', 'Curios from the road', 'cabinet'],
+  ['banner', 'BANNER', 'The name and the design', 'banner'],
+  ['handbook', 'HANDBOOK', 'How to play', 'handbook'],
+];
 
 export const isScene = k => !!SCENES[k];
 export const isSheetKind = k => !!SHEETS[k];
 const rowOf = k => SHEETS[k] || SCENES[k] || null;
 
+/* a scene's tab: the realm map is the Company's while it follows the Company (opened by COMPANY: m.co), else the map's;
+   a town or the forward camp is the Company's while the Company stays there; the hall is the hall's; the dungeon and the
+   Company's own camp are the Company's. q: the scene's modal, or what a sheet over it remembers of it (realmCo, townAt) */
+export function sceneTab(k, q){
+  if (k === 'realm') return q && q.co ? 'company' : 'map';
+  if (k === 'town') return CO.place && (((q && q.place) || 'town') === CO.place) ? 'company' : 'map';
+  if (k === 'camp') return CO.place && String(CO.place).startsWith('camp:') ? 'company' : 'map';
+  return SCENES[k] ? SCENES[k].tab : null;
+}
 /* the tab that owns what is on screen: the sheet's own, else what opened it (down the sheets under it, then the scene
-   it goes back to), else the screen behind it (the realm map's, or the dungeon's) */
+   it goes back to), else the screen behind it (the hall's, the realm map's, or the Company's) */
 export function tabOf(m, mode){
-  for (let q = m; q; q = q.prev){ const R = rowOf(q.k); if (R && R.tab) return R.tab; if (q.back){ const B = rowOf(q.back); if (B && B.tab) return B.tab; } }
-  return mode === 'realm' ? 'realm' : mode === 'hall' ? 'guild' : 'adventure';
+  for (let q = m; q; q = q.prev){
+    if (SCENES[q.k]) return sceneTab(q.k, q);
+    const R = SHEETS[q.k]; if (R && R.tab) return R.tab;
+    if (q.back && SCENES[q.back]) return sceneTab(q.back, {k: q.back, place: q.townAt, co: q.realmCo});
+  }
+  return mode === 'hall' ? 'hall' : mode === 'realm' ? 'map' : mode === 'town' || mode === 'camp' ? sceneTab(mode, null) : 'company';
 }
 
 /* how a sheet is named in a path or on the bar: the table's name, else the title it drew last (a room, a hero, a site) */
