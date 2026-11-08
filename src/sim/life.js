@@ -61,6 +61,7 @@ import { resolveScene } from './run.js';
 import { rareFor } from './skills.js';
 import { fixVault } from './vault.js';
 import { pastime, pastimeCtx, PASTIMES } from './pastimes.js';
+import { pursuit, pursuitCtx } from './pursuits.js';
 import { noteDeed, luckK, knownAs, knownArrive } from './epithets.js';
 import { friendAt, friendCheck, friendOfWhom, friendName, FRIEND_TUNE } from './friends.js';
 import { weatherAt } from './realm.js';
@@ -448,6 +449,88 @@ act('wake', 'at the village wake', 'churchhouse', [4, 6], 'day', {fun: 1.8, fait
 // every fair: the prize ring, once a day for each hero
 act('prizering', 'in the prize ring', 'prizebooth', [1, 2], 'day', {fame: 1.2, coin: .8, fun: .6}, [[1, {pt: 1}, '{pt}']],
   {cond: c => !c.hurt && c.pt.ringOk, cls: {knight: .6}, trait: {strong: 1.2, glory: .6, cautious: -.8}, say: ['Come on then, big man!', 'Three minutes. I can do three minutes.', 'Ow.', 'Again!', 'Is he made of stone?']});
+// ---- the third batch (iq-m5-193, sim/pursuits.js and sim/wayfare.js): the rest of the place ideas, each in a building
+// of its own; pu: what it comes to is worked out there (pursuits.js pursuit), c.pu: who may take part now (pursuitCtx)
+// Highmoor: a thread through the rolls of the Great Library; the Beggar King's court in the Warrens
+act('threads', 'following a thread in the rolls', 'rollsroom', [2, 3], 'day', {lore: 1.4, quest: .6}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.pu.threadOk, cls: {mage: .6, cleric: .4}, trait: {bookish: 1.2, curious: .6, lazy: -.6}, say: ['Here, this one.', 'Who wrote this?', 'The ink is faded.', 'One more roll.', 'Hold the lamp closer.']});
+act('beggarking', 'at the Beggar King\'s court', 'ragcourt', [2, 3], 'night', {lore: .8, faith: .4, fame: .2}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.hr >= 19 && c.pu.beggarOk, trait: {pious: .4, curious: .5, greedy: -.6}, say: ['Alms for the king.', 'What have your children seen?', 'Mind your purse.', 'He is blind, not deaf.', 'Sit, sit.']});
+// Saltmere: a day's sail to Gull Rock (a scene of its own, sim/placescenes.js); the night shore
+act('gullrock', 'on a day\'s sail to Gull Rock', 'smackhouse', [8, 10], 'day', {fun: 1.2, lore: .6, coin: .6, fame: .3}, [[1, {ps: 1}, '{ps}']],
+  {ps: true, group: 'all', away: true, cond: c => !c.hurt && !c.sceneOn && c.hr < 9 && !c.storm && c.pu.gullOk, say: ['Cast off!', 'Seals on the rocks!', 'Mind the swell.', 'There is the wreck.', 'Who brought the bread?']});
+act('freetrade', 'on the night shore', 'customhouse', [3, 4], 'night', {coin: .8, fame: .5}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => (c.hr >= 21 || c.hr < 2) && c.pu.tradeOk, trait: {greedy: .5, vigilant: .5}, say: ['Douse that light.', 'A boat. Listen.', 'Not a sound.', 'Who goes there?', 'Down the steps, quick.']});
+// Cinderhold: the cutters' marks; Furnace Night each festival month
+act('cutters', 'at the cutters\' benches', 'cuttershall', [2, 3], 'day', {gear: 1, train: .5, lore: .3}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.pu.cutOk, trait: {cautious: .4, bookish: .3, lazy: -.6}, say: ['Steady hand.', 'Follow the grain.', 'Slower.', 'Hold it to the light.', 'That facet is off.']});
+act('furnacenight', 'at Furnace Night', 'furnacehouse', [3, 4], 'night', {fun: 1.6, fame: .6, bond: .5}, [[1, {pu: 1}, '{pu}']],
+  {feast: 'furnace', say: ['Here it comes!', 'Feel that heat.', 'Who walks first?', 'Barefoot? You are mad.', 'Count! Count!']});
+// Hrimgard: ice-fishing on cold mornings; holmgang now and then
+act('icefish', 'ice-fishing on the lake', 'icehut', [2, 3], 'day', {fun: 1, bond: .5}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.hr >= 5 && c.hr < 10 && c.pu.iceOk, trait: {lazy: .8, cautious: .4, glory: -.4}, say: ['Shh. Something bit.', 'My feet are ice.', 'Patience.', 'Mind the crack.', 'Pass the flask.']});
+act('holmgang', 'called to holmgang', 'lawhouse', [1, 2], 'day', {fame: 1.2, train: .6}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.pu.holmOk, trait: {brave: .6, glory: .8, cautious: -.6}, say: ['First blood, then.', 'Inside the poles.', 'I accept.', 'Let them watch.', 'Come on, then.']});
+// Reedmarsh: the knot-cord keepers, once among its friends; the bell tower at low water each festival month
+act('knotcords', 'with the knot-cord keepers', 'cordhouse', [2, 3], 'day', {lore: 1.4}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.step >= 2 && c.pu.cordOk, trait: {bookish: .6, curious: .6}, say: ['Read that knot again.', 'A false door, there.', 'Which crypt is that?', 'Slowly, elder.', 'I will remember.']});
+act('lowwater', 'in the drowned bell tower', 'bellhut', [2, 3], 'day', {lore: 1, fun: .8}, [[1, {pu: 1}, '{pu}']],
+  {feast: 'lowwater', cond: c => !c.hurt, trait: {curious: .8, superstitious: -.4}, say: ['Row steady.', 'Is that the bell?', 'Quick, before the water.', 'Mind the beam.', 'What a place.']});
+// Greywater: drilling the militia (heroes of the front)
+act('militia', 'drilling the militia', 'militiahall', [2, 3], 'day', {train: 1, fame: .6}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.pu.militiaOk, trait: {brave: .4, loyal: .4, lazy: -.8}, say: ['Shields up!', 'Hold the line!', 'Pikes, level!', 'Again!', 'Better. Again.']});
+// Millbrook: the mill wheel in flood, in heavy rain
+act('millwheel', 'freeing the mill wheel', 'sluicehouse', [2, 3], 'any', {fame: .8, train: .4}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.storm && c.pu.millOk, trait: {strong: 1, brave: .4, cautious: -.4}, say: ['Get a rope on it!', 'Mind the race!', 'Heave!', 'It is jammed solid.', 'There she goes!']});
+// Thornby: the hedge-laying match each festival month; drovers' night twice a month
+act('hedgelay', 'at the hedge-laying match', 'hedgeshed', [4, 6], 'day', {fun: 1.2, train: .4}, [[1, {pu: 1}, '{pu}']],
+  {feast: 'hedgelay', cond: c => !c.hurt, trait: {strong: .6}, say: ['Cut low, lay it over.', 'Mind your hands.', 'Stakes!', 'Look at that length.', 'Judges are coming.']});
+act('drovers', 'on drovers\' night', 'droveyard', [3, 4], 'night', {lore: .8, coin: .6, fun: .6}, [[1, {pu: 1}, '{pu}']],
+  {feast: 'drovers', say: ['Where from, friend?', 'All the way from the north?', 'Another round.', 'How many head?', 'Rustlers, you say?']});
+// Fenwick: a thatching bee now and then; the herb-wife's round in the mornings
+act('thatchbee', 'at a thatching bee', 'reedstore', [4, 6], 'day', {bond: 1, fun: .8}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.pu.beeOk, trait: {strong: .5, cheerful: .6, lazy: -.6}, say: ['Another bundle!', 'Pass it up.', 'Steady the ladder.', 'Nearly there.', 'Supper soon.']});
+act('herbround', 'on the herb-wife\'s round', 'herbhouse', [2, 3], 'day', {lore: .8, faith: .3}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.hr >= 5 && c.hr < 9 && c.pu.herbOk, trait: {curious: .5, pious: .3}, say: ['Which one is this?', 'Not that one, then.', 'A leech!', 'Smells like mint.', 'Basket is full.']});
+// Ashby: what the burners see, once a visit; raising the ash-road cairns after a dry, windy spell
+act('burnerstale', 'listening to the burners', 'bothy', [2, 3], 'night', {lore: 1, fame: .4}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.hr >= 20 && c.pu.burnerOk, trait: {vigilant: .8, curious: .4}, say: ['Hooded, you say?', 'Which hollow?', 'How many carts?', 'Go on.', 'When was this?']});
+act('cairns', 'raising the ash-road cairns', 'cartyard', [2, 3], 'day', {fame: .6, train: .4}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.pu.cairnOk, trait: {strong: .6, loyal: .3}, say: ['Big stones at the bottom.', 'There, that one is down.', 'Ash in my eyes.', 'Next one.', 'That will stand.']});
+// Coldwater: reading the pass each stay; the last hearth now and then
+act('passlog', 'reading the pass', 'passhouse', [2, 3], 'day', {lore: .8, train: .5}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.pu.passOk, cls: {ranger: .6}, trait: {vigilant: .6, lazy: -.6}, say: ['Look at that cornice.', 'Heavy on the north side.', 'Open, I think.', 'Mark it in the log.', 'Wind is turning.']});
+act('lasthearth', 'at the last hearth', 'refuge', [2, 3], 'night', {faith: .6, fame: .4, bond: .3}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.pu.hearthOk, trait: {pious: .6, loyal: .4}, say: ['Bring them in!', 'Blankets!', 'Closer to the fire.', 'Easy now.', 'Something hot to drink.']});
+// Gullhaven: the moon tide each festival month; egging on the cliffs while the gulls nest
+act('moontide', 'beachcombing at the moon tide', 'driftstore', [3, 4], 'night', {fun: 1, coin: .6, lore: .4}, [[1, {pu: 1}, '{pu}']],
+  {feast: 'moontide', say: ['Lantern here!', 'What is that?', 'Tide is turning!', 'Coins!', 'Wet boots again.']});
+act('eggs', 'egging on the cliffs', 'eggerhut', [2, 3], 'day', {fun: .8, coin: .4}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.pu.eggOk, cls: {ranger: 1}, trait: {brave: .4, cautious: -.6}, say: ['Lower me down.', 'Gulls! Mind your head.', 'Got one.', 'Hold that rope.', 'Do not look down.']});
+// every fair: the mummers play the guild, once a fair; the beast show now and then
+act('mummers', 'watching the mummers play the guild', 'mummerscart', [2, 3], 'any', {fun: 1.4, fame: .4}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.hr >= 16 && c.hr < 23 && c.pu.mummerOk, say: ['Is that meant to be me?', 'I never said that!', 'Look at the dragon!', 'Bravo!', 'That was not how it went.']});
+act('beastshow', 'at the beast show', 'beastwagon', [1, 2], 'day', {fun: .8, lore: .4}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.pu.beastOk, trait: {curious: .6, pious: .3}, say: ['Poor thing.', 'Look at those eyes.', 'How much for it?', 'Stand back.', 'It wants out.']});
+// a caravan's camp: signing on as its guards; tales round its fire at night
+act('signon', 'signing on with the caravan', 'masterwagon', [2, 3], 'day', {coin: 1.2}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.pu.signOk, trait: {greedy: .6, loyal: .3}, say: ['Which road?', 'How many wagons?', 'Half now, half there.', 'We will see you through.', 'Bandits on that stretch?']});
+act('fartales', 'by the caravan\'s fire', 'masterwagon', [2, 3], 'night', {lore: 1.2, fun: .6}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.hr >= 19 && c.pu.taleOk, trait: {curious: 1, bookish: .4}, say: ['Further than the Frostspine?', 'Tell it again.', 'Is that true?', 'What did you trade there?', 'More wood on the fire.']});
+// a house's war camp: its sortie against a lair nearby; drill at dawn
+act('sortie', 'riding out on the house\'s sortie', 'commandtent', [5, 7], 'day', {fame: 1.4, train: 1}, [[1, {pu: 1}, '{pu}']],
+  {group: 'free', cond: c => !c.hurt && c.hr < 12 && c.pu.sortieOk, trait: {brave: .6, glory: .6, cautious: -.4}, say: ['For the house!', 'Form up!', 'Stay with the banner.', 'Into them!', 'Hold the flank!']});
+act('housedrill', 'drilling with the house\'s men', 'commandtent', [2, 3], 'day', {train: 1.2}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.hr >= 5 && c.hr < 10 && c.pu.drillOk, trait: {loyal: .4, lazy: -.8}, say: ['On my count!', 'Again.', 'Shields!', 'Better.', 'Watch the sergeant.']});
+// a new village: lending a hand in its first year
+act('firstyear', 'lending the settlers a hand', 'settlerhut', [3, 5], 'day', {fame: .6, bond: .5, faith: .3}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.pu.firstOk, trait: {strong: .5, loyal: .4, cheerful: .4, lazy: -.8}, say: ['Where do you want it?', 'Dig here?', 'Lift on three.', 'Fine work.', 'That post is crooked.']});
+// five places: local crafts against the weather, a fitting for a piece of gear
+act('fitting', 'at the fitters\' shop', 'fitter', [2, 3], 'day', {gear: 1.2}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.pu.fitOk, trait: {cautious: .4}, say: ['Will it keep the cold out?', 'A good fit.', 'How long?', 'Try it on.', 'Neat stitching.']});
+// any town: a rival town's champion comes to answer a deed of the guild's for its neighbour (towns that compete)
+act('challenge', 'answering a rival town\'s champion', null, [1, 2], 'day', {fame: 1, fun: .6}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.pu.challengeOk, trait: {glory: .8, brave: .4, cautious: -.4}, say: ['From where, you say?', 'Name the contest.', 'Your town or mine?', 'Done.', 'Best of three.']});
 // every place: walking with a friend (sim/friends.js), once a stay
 act('friendwalk', 'walking with a friend', null, [1, 2], 'day', {bond: .8, fun: .8}, [[1, {mood: .08, rel: .06}, '{hero} walks the lanes of {place} with {npc}, an old friend now, and hears all the news.'],
   [.35, {mood: .06, rel: .05, rumour: 1}, '{npc} tells {hero}, as a friend and in confidence: {rumour}'], [.2, {mood: .1, rel: .04, item: 'trinket'}, '{npc} presses {ware} on {hero} for the road, and will not hear a word against it.']],
@@ -568,7 +651,7 @@ function ctxFor(g, L, name, h, place, H){
   // the second batch (iq-m5-047): what its things need (sim/pastimes.js), the weather (a storm today or tomorrow, a still
   // night), and the hero's own friend here (sim/friends.js)
   const d1 = Math.floor(H/24) + 1, wx = weatherAt(g, d1), wx2 = weatherAt(g, d1 + 1), stormy = W => W.k === 'storm' || (W.k === 'rain' && W.sev >= 3);
-  const more = {pt: pastimeCtx(g, L, name, place, H), storm: stormy(wx), stormDue: stormy(wx) || stormy(wx2), still: wx.k === 'clear' || wx.k === 'cloud' || wx.k === 'fog', friend: friendAt(L, name, place), friendDone: !!(L.fwalk && L.fwalk[name] === L.since)};
+  const more = {pt: pastimeCtx(g, L, name, place, H), pu: pursuitCtx(g, L, name, place, H), storm: stormy(wx), stormDue: stormy(wx) || stormy(wx2), still: wx.k === 'clear' || wx.k === 'cloud' || wx.k === 'fog', friend: friendAt(L, name, place), friendDone: !!(L.fwalk && L.fwalk[name] === L.since)};
   return {...more, P, place, cls: h.cls, mood: h.mood || 0, gold: g.gold, greedy: tr.includes('greedy'), hurt: injured(g, h), temperable, mate: mates.length ? mates : null, rival,
     regard: rec.regard, step: stepOf(rec.regard), rebuilding: ((g.realm.works || {})[place] || []).some(w => w.kind === 'rebuild' && w.done == null && w.begin <= H && H < w.until), called: ((g.realm.works || {})[place] || []).some(w => w.kind === 'rebuild' && w.done == null && w.called != null && w.begin <= H && H < w.until), fest: rec.fest >= H, event: rec.event && rec.event.until > H ? rec.event.k : null, hr: H % 24,
     feast: (f => f ? f.k : null)(feastAt(g.realm.seed, place, H)), sceneOn: sceneBusy(g, L, H), listsOk: listsOk(g, L, name, place, H), legend: legendHere(g, L, place), readThisFair: !!(L.read && L.read[place + ':' + name]), cult: (g.realm.cult && g.realm.cult.threat) || 0, draughts: FT.draughts || 0, recruitRoom: (g.recruits || []).length < 6,
@@ -740,6 +823,10 @@ function finish(g, L, name, a, H){
   if (fx.pt){ const X = {P, U, step, top, party: ((T && T.party) || []).filter(n => g.heroes[n]), population, placeRec: id => placeRec(L, id), offerKind: kind => offerKind(g, L, place, kind, H, r),
       spend: c => { spend(g, c, 'purchases'); L.tally.gold -= c; }, feed: (t, good) => feed(g, t, good ? {good: true} : {})};
     const R1 = pastime(g, L, a.id, name, place, H, r, X); if (R1){ fx = Object.assign({}, R1.fx); text = R1.text; luck2 = R1.luck; done.push(...(R1.done || [])); } else { fx = {mood: .02}; text = '{hero} spends a while about {place}.'; } }
+  // the third batch (iq-m5-193, sim/pursuits.js and sim/wayfare.js): the rest of the place ideas
+  if (fx.pu){ const X = {P, U, step, top, party: ((T && T.party) || []).filter(n => g.heroes[n]), population, placeRec: id => placeRec(L, id), offerKind: kind => offerKind(g, L, place, kind, H, r),
+      spend: c => { spend(g, c, 'purchases'); L.tally.gold -= c; }, feed: (t, good) => feed(g, t, good ? {good: true} : {})};
+    const R1 = pursuit(g, L, a.id, name, place, H, r, X); if (R1){ fx = Object.assign({}, R1.fx); text = R1.text; luck2 = R1.luck; done.push(...(R1.done || [])); } else { fx = {mood: .02}; text = '{hero} spends a while about {place}.'; } }
   if (fx.keep){ const c = findCurioId(g, fx.keep, place, name, `Won by ${name} ${tpl.title} in ${P.name}`); if (c) done.push(`${c.name.replace(/^./, m => m.toUpperCase())} goes in the Company's pack for the cabinet.`); }
   // effects
   if (fx.mood) h.mood = clamp((h.mood || 0) + fx.mood, -1, 1);
