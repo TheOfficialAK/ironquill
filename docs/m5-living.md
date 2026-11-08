@@ -2961,6 +2961,50 @@ The engine pass run on `work-gearG1` (iq-m5-151) reported five errors; each was 
   changes every fight; the checks themselves are seeded. Sim change in scenes only (the ferry and toll fights); talk
   text only otherwise; determinism the same; old saves load and play on.
 
+
+## iq-m5-162: one way out (the UI redesign, build 1 of 4) (8 Nov, branch `work-uiA162`, from main at iq-m5-159)
+The user, 7 Nov, on the navigation proposal (https://claude.ai/artifact/CaTkRLK8239XwFqMxSGtL7): "ok, all as proposed"
+(A1 to F1). This is its first build, E1 with the table the others read. View only: saves, the simulation and the
+balance untouched (determinism the same; old saves load as they are).
+
+- **The table of sheets** (`src/view/sheets.js`): every sheet (48) and scene (6) with the name the path and the bar use,
+  the tab that owns it (`TABS`: guild, heroes, realm, adventure, stash; null where it belongs to what opened it, such as
+  the rankings, the Company, a quest, a town's services) and what opens it (`from`: a sheet or scene, `kind>tab` on a
+  sheet's tab, `tab:<tab>` the tab bar). `tabOf`, `nameOf`, `barOf`, `titled`/`pathOf`, `reach`. The later builds and
+  the checks read it.
+- **One way out**: every sheet has the bar at its foot (`hud.js sheetFoot`), named for where it goes: BACK TO and the
+  sheet under it (BACK TO THE GUILD, BACK TO THE TREASURY, a room's or a hero's own name), or CLOSE back to the scene or
+  the dungeon; a choice inside the sheet (a duty, a seat being swapped, a popup on the hero page) is put away first,
+  and the bar then says BACK TO the sheet itself. The X is gone from every sheet (`closeBtn` draws nothing), the hero
+  page in a dungeon, the stash, the dungeon's map and the chronicle included (`FULL_SHEETS` still fill the screen, now
+  above the bar; the dungeon's map is measured like the rest). The bar is wider when its words are (`textWidth + 24`,
+  at least 96). The Guild screen's HANDBOOK, TREASURY and GUILD BOARD plates moved into the X's corner.
+- **Taps**: the bar's tap target is first in the list, and a tap on the dim round a sheet does what its bar does
+  (before, it closed the sheet past any choice inside it); the dim's tap now stops above the tab bar, so a tab works
+  with a sheet open (before, a tab tapped under a sheet only closed the sheet).
+- **Titles show the path**: the first titled panel of a sheet takes the names of the sheets under it
+  (GUILD › THE TREASURY, QUESTS › A QUEST), dropping the first steps when too wide, never cut short; the font gained a
+  `›`. Decision cards and popups keep their own titles.
+- **The tab lit**: `drawNav` lights `tabOf(modal, mode)`: the sheet's own tab, else what opened it, else the screen
+  behind. Fixed on the way: the Guild Board lit REALM; the Treasury and its sheets, the build queue, the forge,
+  the Cabinet, the Handbook's pages opened from a tip and every other sheet missing from the old `TABK` lit by the
+  mode (ADVENTURE in the hall).
+- **Checks**: the UI audit's `nav:` lines (`tools/uiaudit.cjs`): a sheet with no bar at its foot, an X left on a sheet, a
+  bar that goes somewhere other than it says (it is pressed and the sheet put back), a sheet missing from the table, the
+  wrong tab lit (read from the tab words drawn, or the tab bar's own record under a sheet; skipped while a town opens or
+  a road scene plays, which draw no tab bar). Tried against a build with an X put back, a bar mislabelled and a wrong
+  tab: all three caught. The policing's reach check (`tools/police/reach.mjs`, static layer, "the table of sheets and
+  their reach"): every sheet drawSheet draws and the code opens has its row, every row's tab and openers known, every
+  sheet reached; it records today's taps from the tab bar (5: the Games, commissions; 4: the banner, works, the
+  auction, the Company here, a building, a keeper, a talk, services and a service, the old Greywater sheets, the camp's
+  stash; 3: the Treasury, the Board, the Handbook, a rival guild, the build queue, the Cabinet). The budgets (two taps
+  for what is used often, three for anything) apply after build 3. The rules ledger's `nav-way`.
+- **The stash** keeps clear of its new bar: its grid gives up rows (five down to three) when a chosen piece's card, KEEP
+  FOR, the heroes who can wear it and the buttons would run into the bar (caught by the UI audit on the iPhone SE, the
+  Pro Max and the small Android).
+- **Words**: the Handbook's first page says how a sheet is left. No tip named the X.
+- Shots: `node tools/shots162.cjs <dir> [port] [prefix]` (the hero page in a dungeon, the stash, the Treasury from the
+  Guild screen, a room from the hall map, the quest log, a town's services by courier), run on main and here.
 ## iq-m5-163: Godhand grows, G1: the roster and the lodgings in the game's rules (8 Nov, branch `work-guildG163`, from main at iq-m5-159)
 The user signed off the guild growth proposal on 7 Nov ("ok, all as proposed": https://claude.ai/artifact/GFoHKwTwyNsrDb4vNgTCNF).
 This is the first of its five builds. What it builds:
