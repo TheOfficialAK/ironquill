@@ -3248,5 +3248,7 @@ Checks: `tools/police/guild163.mjs` (data: beds by tier and rank, the cap, close
 the holds, the corpus's beds, tips and the page; sim: no hero without a bed, never past 100, hires never below the reserve
 and within the week's count, squads within the cap); UI audit states `lodgings`, `room-lodging`, `lodgings-built`,
 `room-keep`. Open choices: the brief's Company-only level (above); whether the Steward should hire past the old beds at all
-before G2 (the extras rest at home and cost wages for nothing until squads can take them). The engine pass's two other
-errors (the party's walk, a dungeon camp's watch at Hollowmere Deep) read the same on main at iq-m5-162 (run there by hand).
+before G2 (the extras rest at home and cost wages for nothing until squads can take them). The engine pass (logic, continuity,
+language, ui) on the build merged with iq-m5-167: its only errors are a dungeon camp's watch at Hollowmere Deep (six, seed
+8879), which main at iq-m5-167 reads the same when run there by hand (and the party's walk, seen once on an earlier run under
+heavy load, read the same on main too).
