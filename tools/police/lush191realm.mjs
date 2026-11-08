@@ -84,7 +84,9 @@ export async function world({quick = false} = {}){
       // the bake's time: the same chunks of one world baked with the pass on and off in turn, the least of the rounds kept
       // (the machine is shared; a fresh world's first bakes are warming its caches, not the pass's cost)
       const tm = {on: 1e9, off: 1e9}, sub = on.chunks.filter((c, k) => k % 3 === 0).map(c => [Math.floor(c.X0/192), Math.floor(c.Y0/192)]);
-      for (let rd = 0; rd < (quick ? 2 : 3); rd++) for (const o of [true, false]){ M.LUSH_TUNE.on = o; let t = 0; for (const [i, j] of sub){ const t0 = performance.now(); W.bake(i, j); t += performance.now() - t0; } tm[o ? 'on' : 'off'] = Math.min(tm[o ? 'on' : 'off'], t/sub.length); }
+      { let son = 0, soff = 0; for (const [i, j] of sub){ let bon = 1e9, boff = 1e9;      // (each chunk on and off in turn, its least time of each kept: a busy machine's spikes fall out)
+          for (let rd = 0; rd < 4; rd++) for (const o of rd & 1 ? [false, true] : [true, false]){ M.LUSH_TUNE.on = o; const t0 = performance.now(); W.bake(i, j); const d = performance.now() - t0; if (o) bon = Math.min(bon, d); else boff = Math.min(boff, d); }
+          son += bon; soff += boff; } tm.on = son/sub.length; tm.off = soff/sub.length; }
       M.LUSH_TUNE.on = true; on.ms = tm.on; off.ms = tm.off;
       if (on.ms > off.ms*LUSH_LIMIT.timeK + LUSH_LIMIT.timeAdd) err(`${MONTH(month)}: a chunk's placing takes ${on.ms.toFixed(0)} ms with the pass, ${off.ms.toFixed(0)} ms without (bound ${LUSH_LIMIT.timeK}x + ${LUSH_LIMIT.timeAdd} ms).`);
       // the seasons
