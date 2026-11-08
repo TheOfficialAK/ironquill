@@ -565,7 +565,7 @@ export class Hud {
      the guild's standing on top (rank, gold and renown; the gold opens the ledger), anything waiting next, then a tile for
      each part of the guild, one tap each (GUILD_TILES in view/sheets.js). Its old tabs went: the hall's rooms are on the
      HALL tab's BUILD (iq-m5-172), the Charter, the household and the couriers are sheets of their own, the journal is the
-     quest book's THE STORY, and the Guild Board's four parts are tiles */
+     quest book's THE STORY, and the four parts of the old board are tiles */
   guildScreen(g, run, x, y, w, h, closeBtn){
     const G = this.guild, m = this.modal;
     panel(g, x, y, w, h, 'GUILD'); closeBtn();
@@ -1621,7 +1621,7 @@ export class Hud {
     para('Green: friendly. Red: hostile. Tap a guild for its page.', x + 10, y + h - 16, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
-  /* the Guild Board's four parts, each a tile of the Guild screen and a sheet of its own (iq-m5-176, D1: the Board split
+  /* the four parts of the old board, each a tile of the Guild screen and a sheet of its own (iq-m5-176, D1: the Board split
      up): NOTICES (the Steward's word, urgent notices, rumours, the news), THE WALL, THE BESTIARY, NOBLE HOUSES (with the
      Ashen Cult and the crusade fund, its one home) */
   boardSheet(g, x, y, w, h, closeBtn, para){

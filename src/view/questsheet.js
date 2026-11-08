@@ -68,9 +68,9 @@ export function questBlocks(h, g, x, w, back, place){
    that town (m.place: its quests and legends; EVERY QUEST shows the whole book) */
 export const BOOK_TABS = [['quests', 'QUESTS', 'quests'], ['story', 'THE STORY', 'journal'], ['legends', 'LEGENDS', 'legends'], ['endgame', 'THE END GAME', 'endGame']];
 export function questsSheet(h, g, x, y, w, ht, closeBtn){
-  const m = h.modal, pg = BOOK_TABS.some(t => t[0] === m.page) ? m.page : 'quests', place = m.place || null;
+  const m = h.modal, want = m.tab || m.page, pg = BOOK_TABS.some(t => t[0] === want) ? want : 'quests', place = m.place || null;      // (m.tab: the sheet's height eases between the tabs, as every sheet's)
   panel(g, x, y, w, ht, place ? 'QUESTS HERE' : 'QUESTS'); closeBtn();
-  h.tabs(g, x + 10, y + 10, w - 20, BOOK_TABS, pg, k => { m.page = k; }); const y1 = y + 32, h1 = ht - 32;
+  h.tabs(g, x + 10, y + 10, w - 20, BOOK_TABS, pg, k => { m.tab = k; m.page = null; }); const y1 = y + 32, h1 = ht - 32;
   if (pg === 'story') h.storyPage(g, x, y1, w, h1);
   else if (pg === 'legends') h.legendsPage(g, x, y1, w, h1, place);
   else if (pg === 'endgame') h.endGamePage(g, x, y1, w, h1);

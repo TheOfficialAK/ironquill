@@ -112,7 +112,7 @@ export const GUILD_TILES = [
   ['ledger', 'LEDGER', 'Money in and out', 'ledger'],
   ['household', 'HOUSEHOLD', 'Helpers of the Quarter', 'household'],
   ['couriers', 'COURIERS', 'Order from far towns', 'couriers'],
-  ['quests', 'THE STORY', 'Tales, legends, the end game', 'journal', {page: 'story'}],
+  ['quests', 'THE STORY', 'Tales, legends, the end game', 'journal', {tab: 'story'}],
   ['notices', 'NOTICES', 'Work and news', 'notices'],
   ['wall', 'THE WALL', 'What the guilds say', 'wall'],
   ['bestiary', 'BESTIARY', 'Foes and masters', 'bestiary'],
