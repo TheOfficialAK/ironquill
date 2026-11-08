@@ -1783,5 +1783,133 @@ export function campfire(fr){
 export function glowSprite(r, rgb){
   return memo(`o${r}|${rgb}`, () => { const c = cv(r*2, r*2), g = c.getContext('2d'), gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(.45, `rgba(${rgb},.35)`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(0, 0, r*2, r*2); return S(c, r, r); });
 }
+/* ---------------------------------------------------------------- the country's lushness (iq-m5-191)
+   What the open land between the places was missing (the user's lushness pass, agreed 27 Oct): the fields' bounds standing
+   up out of the ground (hedgerows in the lowland, drystone walls in the uplands and the north, wattle hurdles in the fen),
+   windmills out on the rises, wells in the farmyards, ruins in the open country (a broken tower, a roofless chapel, a ring
+   of standing stones, a tumbled wall, a cairn on the tops) and the wild things (deer, hares, herons). Every one a lit solid:
+   its faces to the light pale, the far faces dark, an outline in the map's own dark (not on the thin parts), and the cast
+   and contact shadows the map lays under everything that stands (view/realmmap.js shadowOf). Sizes from REALM_SCALE.lush
+   (src/world/rules.js), against a person 9 pixels tall. */
+const LUSH = REALM_SCALE.lush || {};
+// a hedge's leaves by the map's month (REALM_SEASON's leaf): summer's deep green, spring's fresh green and first leaves,
+// autumn's russet and gold, winter's bare twigs (hawthorn and blackthorn without their leaves)
+const HEDGE = {summer: [PAL.leaf[1]], fresh: [PAL.leaf[11]], bud: [PAL.leaf[14], PAL.leaf[1]], turn: [PAL.leaf[1], PAL.leaf[10]], autumn: [PAL.leaf[10], PAL.leaf[7]], fall: [PAL.leaf[10], ['#3a2e26', '#54443a', '#6e5c4c', '#8a7660']],
+  bare: [['#2e2622', '#463a32', '#5e4e42', '#786654']]};
+const WALLSTONE = {grey: STONE.stone, dark: STONE.dark, moss: STONE.moss, frost: STONE.frost};
+/* a run's outline: the map's dark along its foot, a deep shade of what it wraps along its top, nothing at its two ends, so
+   the pieces of a run join with no seam (the selective outline of the pixel-world-design rules) */
+function runOutline(c, top){
+  const g = c.getContext('2d'), w = c.width, h = c.height, im = g.getImageData(0, 0, w, h), d = im.data, op = new Uint8Array(w*h), T = rgbOf(top), O = rgbOf(OUT);
+  for (let i = 0; i < w*h; i++) op[i] = d[i*4 + 3] > 60 ? 1 : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = y*w + x; if (op[i]) continue; const below = y < h - 1 && op[i + w], above = y > 0 && op[i - w]; if (!below && !above) continue;
+    const col = above ? O : T; d[i*4] = col[0]; d[i*4 + 1] = col[1]; d[i*4 + 2] = col[2]; d[i*4 + 3] = 255; }
+  g.putImageData(im, 0, 0); return c;
+}
+/* a run of a field's bound, len map pixels along the map's x (axis 0) or y (axis 1), anchored at its middle on the ground:
+   kind hedge (leaf: the month's look; bloom: the hawthorn in flower), wall (look grey, dark, moss, frost: drystone with
+   its cope stones on edge; tumbled: a stretch fallen low, its stones in the grass), wattle (woven hurdles between posts);
+   snow lying on its top where snow lies on the land */
+export function bound(kind, axis, v, o = {}){
+  const len = o.len || 8, leaf = o.leaf || 'summer', snow = !!o.snow, bloom = !!o.bloom, look = o.look || 'grey', tumbled = !!o.tumbled;
+  return memo(`~bd${kind}|${axis}|${v % 6}|${len}|${kind === 'hedge' ? leaf + (bloom ? 'b' : '') : kind === 'wall' ? look + (tumbled ? 't' : '') : ''}|${snow ? 1 : 0}`, () => {
+    const H = kind === 'hedge' ? (LUSH.hedge || [4, 5.5])[1] : kind === 'wall' ? LUSH.wall || 3 : LUSH.wattle || 3.5, r = rnd(v*7919 + axis*31 + len*7 + kind.length);
+    const w = len + 8, h = Math.ceil(len/2 + H + 8), c = cv(w, h), g = c.getContext('2d'), ox = axis ? len + 4 : 4, oy = Math.ceil(H + 4), Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
+    const at = (t, s, z) => axis ? Q(s, t, z) : Q(t, s, z), mid = at(len/2, 0, 0);
+    if (kind === 'hedge'){ // a mounded row of clumps: the dark mass, then the lit tops towards the light, flecks of light on the crown
+      const pals = HEDGE[leaf] || HEDGE.summer, bare = leaf === 'bare', cl = [];
+      for (let t = -.3; t < len + .3; t += .9){ const hz = H*(.62 + r()*.38), rr = (bare ? 1.4 : 1.8) + r()*.6, P = pals[Math.floor(r()*pals.length)]; cl.push({t, hz, rr, P}); }
+      for (const q of cl){ const [a, b] = at(q.t, 0, q.hz*.5); disc(g, a, b, q.rr, q.P[0]); }
+      for (const q of cl){ const [a, b] = at(q.t, 0, q.hz*.5); disc(g, a - .7, b - .9, q.rr - .6, q.P[1]); }
+      for (const q of cl){ if (q.rr < 1.9) continue; const [a, b] = at(q.t, 0, q.hz*.5); disc(g, a - 1.1, b - 1.5, q.rr - 1.3, q.P[2]); }
+      for (const q of cl){ const [a, b] = at(q.t, 0, q.hz*.5); if (r() < .7) px(g, Math.round(a - 1.2), Math.round(b - q.rr + .2), q.P[3]); if (bare && r() < .8) px(g, Math.round(a + (r() - .5)*3), Math.round(b + (r() - .5)*2), q.P[0]); }
+      if (bloom) for (const q of cl){ if (r() < .75){ const [a, b] = at(q.t, 0, q.hz*.5); px(g, Math.round(a - 1 + r()*2), Math.round(b - q.rr + r()*1.5), r() < .7 ? '#fbf6ee' : '#f2d8e0'); } }
+      runOutline(c, pals[0][0]); }
+    else if (kind === 'wall'){ // drystone: a low box of stone, the long face to the light paler, its stones in courses, cope stones on edge
+      const P = WALLSTONE[look] || WALLSTONE.grey, hs = []; for (let t = 0; t < len; t++) hs.push(tumbled && t > len*.25 && t < len*.8 ? 1 : H - (r() < .2 ? 1 : 0));
+      for (let t = 0; t < len; t++){ const x = axis ? -.6 : t, y = axis ? t : -.6; boxQ(g, Q, x, y, axis ? 1.2 : 1, axis ? 1 : 1.2, 0, hs[t], [P[0], P[1], P[2]], P[3]); }
+      for (let t = 0; t < len; t++) for (let z = .8; z < hs[t] - .3; z += 1.1){ if (r() < .45){ const [a, b] = at(t + .5 + (z % 2 ? .4 : 0), .6, z); px(g, Math.round(a), Math.round(b), P[0]); } }      // the joints between the stones
+      for (let t = 0; t < len; t += 1){ const [a, b] = at(t + .5, 0, hs[t] + .6); if (hs[t] > 1) px(g, Math.round(a), Math.round(b), (t & 1) ? P[4] : P[2]); }      // the cope stones
+      if (tumbled) for (let k = 0; k < 6; k++){ const [a, b] = at(len*.3 + r()*len*.5, .8 + r()*1.6, 0); px(g, Math.round(a), Math.round(b), P[r() < .5 ? 2 : 1]); }
+      if (look === 'moss') for (let k = 0; k < len; k++){ const [a, b] = at(r()*len, 0, hs[0]); if (r() < .5) px(g, Math.round(a), Math.round(b), '#5e7a3a'); }
+      runOutline(c, P[0]); }
+    else { // wattle: hazel hurdles woven between stakes, the weave lit along its top (thin: no outline)
+      const Wd = ['#3a2818', '#5e4428', '#8a6a40', '#a8865a'];
+      for (let row = 0; row < 3; row++){ const z = .9 + row*.85; for (let t = 0; t < len; t += .5){ const [a, b] = at(t, 0, z); px(g, Math.round(a), Math.round(b), ((Math.floor(t*2) + row) & 1) ? Wd[row === 2 ? 3 : 2] : Wd[1]); } }
+      for (let t = 0; t <= len + .01; t += len/3){ const [a, b] = at(t, 0, 0); g.fillStyle = Wd[0]; g.fillRect(Math.round(a), Math.round(b - H - .5), 1, Math.round(H + 1)); px(g, Math.round(a), Math.round(b - H - .5), Wd[3]); } }
+    if (snow){ // snow along the top: the topmost pixel of each column, now and then the one under it
+      const im = g.getImageData(0, 0, w, h), D = im.data; for (let x = 0; x < w; x++) for (let y = 0; y < h; y++){ const i = (y*w + x)*4; if (D[i + 3] < 200) continue; if (D[i] + D[i + 1] + D[i + 2] < 90 && y > 0 && D[i - w*4 + 3] < 200 && kind !== 'wattle') continue;
+        const set = (k, col) => { D[k] = col[0]; D[k + 1] = col[1]; D[k + 2] = col[2]; }; set(i, [242, 245, 251]); if (hh(x, v) < .45 && y + 1 < h && D[i + w*4 + 3] > 200) set(i + w*4, [216, 223, 238]); break; }
+      g.putImageData(im, 0, 0); }
+    return Object.assign(S(c, Math.round(mid[0]), Math.round(mid[1])), {run: true}); });
+}
+/* a tower mill out on a rise (the country's own, not a village's): a round tapering tower, whitewashed in the lowland,
+   of stone in the north, tarred black in the fen, its stone foot, door and windows, a boat-shaped cap; the sails turn and
+   are drawn live by the map at hub (screen pixels from the anchor) */
+const MILLWALL = {white: ['#9a8c76', '#cfc3aa', '#ece4d0'], stone: ['#5e5864', '#7e7884', '#a09aa6'], tar: ['#1e1a18', '#2e2a26', '#46403a']};
+export function towerMill(v, look = 'white', snow = 0){
+  return memo(`~tm${v % 4}|${look}|${snow ? 1 : 0}`, () => {
+    const Hm = (LUSH.mill || 22) - 4, R0 = 3.8, R1 = 2.6, c = cv(16, Hm + 12), g = c.getContext('2d'), ax = 8, ay = Hm + 8, W = MILLWALL[look] || MILLWALL.white, base = STONE.stone, cap = look === 'tar' ? PAL.roofs.dark : PAL.roofs.brown;
+    for (let z = 0; z <= Hm; z += .5){ const rr = R0 + (R1 - R0)*z/Hm; for (let sx = -Math.floor(rr); sx <= Math.floor(rr); sx++){ const u = sx/rr, y = Math.round(ay - z + Math.sqrt(Math.max(0, 1 - u*u))*rr*.45);
+      const P = z < 2.5 ? [base[0], base[1], base[3]] : W, tone = u < -.3 ? 2 : u < .45 ? 1 : 0; px(g, ax + sx, y, z < 2.5 && ((sx + Math.floor(z)) & 1) ? P[Math.max(0, tone - 1)] : P[tone]); } }
+    // the door at the foot facing the viewer, a window halfway up and one under the cap, a stage's rail round the waist
+    g.fillStyle = '#1a1414'; g.fillRect(ax - 1, ay - 3, 2, 3); g.fillRect(ax - 2, ay - Math.round(Hm*.55), 1, 2); g.fillRect(ax, ay - Hm + 3, 1, 2);
+    for (let sx = -4; sx <= 4; sx++) px(g, ax + sx, ay - Math.round(Hm*.35) + Math.round(Math.sqrt(Math.max(0, 1 - (sx/4.4)**2))*2), sx < 0 ? '#7a5432' : '#4a3220');
+    // the cap: a boat-shaped hood over the top, lit on its left, its ridge along the sails' axle
+    for (let k = 0; k < 4; k++){ const rr = R1 + .8 - k*.7, y = ay - Hm - k; for (let sx = -Math.round(rr); sx <= Math.round(rr); sx++) px(g, ax + sx, y, sx < -rr*.3 ? cap[3] : sx < rr*.4 ? cap[2] : cap[1]); }
+    px(g, ax, ay - Hm - 4, cap[3]); if (snow) for (let sx = -2; sx <= 1; sx++) px(g, ax + sx, ay - Hm - 3 + (sx === -2 || sx === 1 ? 1 : 0), '#f2f5fb');
+    outline(c, OUT); return Object.assign(S(c, ax, ay), {hub: [1, -Hm - 1]}); });
+}
+/* ruins out in the open country: tower a broken round tower; chapel a roofless chapel, its gable end standing with its
+   window, the side wall with another, the near walls fallen to their footings; ring standing stones in a circle, one
+   fallen; wall a tumbled stretch of an old field or boundary wall with its fallen blocks; cairn a heap of stones on the tops.
+   pk the stone (stone, dark, moss, sand, frost) */
+export function ruin(kind, v, pk = 'stone'){
+  return memo(`~ru${kind}|${v % 5}|${pk}`, () => {
+    const hs = (n, lo, hi, s) => { const a = Array.from({length: n}, (_, i) => lo + (hi - lo)*hh(i + s, v)); return a.map((q, i) => Math.round((q + (a[i - 1] ?? q) + (a[i + 1] ?? q))/3)); };
+    if (kind === 'tower') return roundTower(3, 13 + (v % 3)*2, pk, v % 5);
+    if (kind === 'chapel'){ const L = 11, D = 7, gable = Array.from({length: D}, (_, i) => Math.round(7 + (1 - Math.abs(i - (D - 1)/2)/((D - 1)/2))*4 - (i === D - 1 ? 3 : 0)));
+      return compose([
+        {s: ruinWall(D, gable, pk, 1, [[2.2, 4.6, 4, 8]], v), x: -L/2, y: -D/2},                                   // the gable end with its window, the east end
+        {s: ruinWall(L, hs(L, 3, 8, 3).map((h, i) => i > L - 3 ? Math.min(h, 3) : h), pk, 0, [[4, 5.5, 3, 6]], v + 1), x: -L/2 + 2, y: -D/2},     // the far side wall
+        {s: ruinWall(D, hs(D, 0, 3, 11), pk, 1, [], v + 2), x: L/2 - 2, y: -D/2},                                  // the west end, fallen low
+        {s: ruinWall(L, hs(L, 0, 2, 17).map((h, i) => i > 3 && i < 6 ? 0 : h), pk, 0, [], v + 3), x: -L/2 + 2, y: D/2 - 2},     // the near wall to its footings, the door's gap
+        {s: menhir(5, v + 4, true), x: L/2 + 2, y: D/2 + 1}]); }
+    if (kind === 'ring'){ const n = 7 + (v % 3), R = 5.5, parts = [];
+      for (let k = 0; k < n; k++){ const a = k/n*Math.PI*2 + v, fallen = k === (v % n); parts.push({s: menhir(4 + Math.round(hh(k, v)*3), v*7 + k, fallen), x: Math.cos(a)*R, y: Math.sin(a)*R*.95}); }
+      parts.sort((p, q) => (p.x + p.y) - (q.x + q.y)); return compose(parts); }
+    if (kind === 'wall'){ const L = 12, ax = v & 1;
+      return compose([{s: ruinWall(L, hs(L, 0, 6, 5).map((h, i) => i > 4 && i < 7 ? 0 : h), pk, ax, [], v), x: ax ? 0 : -L/2, y: ax ? -L/2 : 0},
+        {s: sbox(2, 2, 1, pk, v + 1, 20), x: ax ? 2.5 : -1, y: ax ? 0 : 2.5}, {s: sbox(1, 2, 1, pk, v + 2, 20), x: ax ? 3 : 1.5, y: ax ? -3 : 3.5}]); }
+    // a cairn: courses of stones stepping in, a capstone
+    return compose([{s: sbox(5, 5, 2, pk, v, 8), x: -2.5, y: -2.5}, {s: sbox(4, 4, 2, pk, v + 1, 8), x: -2, y: -2, z: 2}, {s: sbox(3, 3, 2, pk, v + 2, 8), x: -1.5, y: -1.5, z: 4},
+      {s: sbox(2, 2, 2, pk, v + 3, 8), x: -1, y: -1, z: 6}, {s: sbox(1, 1, 1, pk, v + 4, 0), x: -.5, y: -.5, z: 8}]);
+  });
+}
+/* the wild things, facing right (the map flips them): a red deer (frame 0 head up, 1 grazing; a stag with his antlers one
+   in three), a hare (0 sat up, ears tall; 1 crouched), a heron (0 standing tall, 1 hunched to the water); v picks the coat */
+export function deer(v, fr){
+  return memo(`~dr${v % 3}|${fr}`, () => { const c = cv(12, 11), g = c.getContext('2d'), ax = 5, ay = 10, C = ['#b07a4a', '#8a5a36', '#5e3c24'], R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); }, stag = v % 3 === 0;
+    for (const [lx, col] of [[ax - 3, C[2]], [ax - 2, C[1]], [ax + 2, C[2]], [ax + 3, C[1]]]) R(lx, ay - 3, 1, 3, col);      // the legs, slender, the far ones darker
+    R(ax - 4, ay - 6, 8, 3, C[1]); R(ax - 4, ay - 6, 8, 1, C[0]); R(ax - 3, ay - 4, 6, 1, C[2]); R(ax - 4, ay - 6, 1, 2, '#e8d8bc');      // the body lit along its back, the pale rump
+    if (fr === 1){ R(ax + 4, ay - 5, 1, 2, C[1]); R(ax + 5, ay - 3, 2, 2, C[1]); R(ax + 6, ay - 2, 1, 1, '#2a1a10'); }      // grazing: the neck down, the muzzle in the grass
+    else { R(ax + 3, ay - 8, 2, 3, C[1]); R(ax + 3, ay - 8, 1, 3, C[0]); R(ax + 4, ay - 9, 3, 2, C[1]); R(ax + 6, ay - 8, 1, 1, '#2a1a10'); R(ax + 4, ay - 10, 1, 1, C[2]);      // the neck up, the head turned to look, an ear
+      if (stag){ R(ax + 3, ay - 10, 1, 1, '#d8c8a8'); R(ax + 2, ay - 11, 1, 1, '#d8c8a8'); R(ax + 5, ay - 10, 1, 1, '#d8c8a8'); R(ax + 6, ay - 11, 1, 1, '#d8c8a8'); } }
+    outline(c, OUT); return S(c, ax, ay); });
+}
+export function hare(v, fr){
+  return memo(`~hr${v % 2}|${fr}`, () => { const c = cv(7, 7), g = c.getContext('2d'), ax = 3, ay = 6, C = v % 2 ? ['#e8ecf2', '#c4cad6', '#8a92a2'] : ['#a8845a', '#8a6a48', '#5e4630'], R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    if (fr === 1){ R(ax - 2, ay - 2, 4, 2, C[1]); R(ax - 2, ay - 2, 3, 1, C[0]); R(ax + 2, ay - 2, 1, 1, C[1]); R(ax, ay - 3, 2, 1, C[2]); }      // crouched in its form, the ears laid back
+    else { R(ax - 2, ay - 2, 3, 2, C[1]); R(ax - 2, ay - 2, 2, 1, C[0]); R(ax, ay - 4, 2, 2, C[1]); R(ax, ay - 4, 1, 1, C[0]); R(ax, ay - 6, 1, 2, C[1]); R(ax + 1, ay - 6, 1, 2, C[2]); R(ax + 1, ay - 3, 1, 1, '#2a1a10'); }      // sat up, the long ears tall
+    outline(c, OUT); return S(c, ax, ay); });
+}
+export function heron(fr){
+  return memo(`~hn${fr}`, () => { const c = cv(8, 12), g = c.getContext('2d'), ax = 3, ay = 11, C = ['#c4ccd8', '#8e96a4', '#5a6270'], R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    R(ax - 1, ay - 3, 1, 3, '#b89a50'); R(ax + 1, ay - 3, 1, 3, '#8a7038');      // the long legs
+    R(ax - 2, ay - 6, 4, 3, C[1]); R(ax - 2, ay - 6, 3, 1, C[0]); R(ax - 3, ay - 4, 2, 1, C[2]);      // the body, the folded wing's dark tips
+    if (fr === 1){ R(ax + 2, ay - 6, 1, 2, C[0]); R(ax + 3, ay - 5, 1, 2, C[0]); R(ax + 4, ay - 4, 2, 1, '#d8b040'); }      // hunched, the bill at the water
+    else { R(ax + 1, ay - 9, 1, 3, C[0]); R(ax + 2, ay - 10, 1, 2, C[0]); R(ax + 2, ay - 11, 2, 1, C[0]); R(ax + 1, ay - 11, 1, 1, '#2a2a34'); R(ax + 4, ay - 11, 2, 1, '#d8b040'); }      // the neck up, the crest, the dagger bill
+    outline(c, OUT); return S(c, ax, ay); });
+}
 /* a soft shadow on the ground under a unit, w pixels wide */
 export function shadow(w){ return memo(`s${w}`, () => { const c = cv(w + 2, 4), g = c.getContext('2d'); g.fillStyle = 'rgba(10,8,4,.22)'; g.fillRect(2, 0, w - 2, 3); g.fillRect(1, 1, w, 1); g.fillStyle = 'rgba(10,8,4,.16)'; g.fillRect(3, 1, w - 4, 1); return S(c, Math.floor((w + 2)/2), 1); }); }
