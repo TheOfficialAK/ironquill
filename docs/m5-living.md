@@ -3604,8 +3604,50 @@ These rows were measured with the cap at a fifth. A party at the expected kit wi
 **The engine pass** (`--since origin/main --engines=logic,continuity,ui,language`, quick), first run before the merge with iq-m5-168: three errors, each looked into. Bodies take up space (the Long Hunt's dog): fixed, the check now 0 errors. Camping inside a long dungeon (Hollowmere Deep with six, seed 8879, the watch 2.1 cells from the doorway): main at iq-m5-167 fails the same check on the same camp (2.7 and 2.2 cells), not this build's. Everyone in a Company of five or six speaks (the cleric newcomer had no conversation of her own in the check's one 900-second contract): main passes on its contract; over six seeds the newcomer had 4, 1, 5, 6, 2, 4 conversations on main and 0, 5, 2, 2, 5, 1 here: the same mechanism, a sample of one contract that this build's different fights happened to leave empty.
 
 Before the merge with iq-m5-171, "the party walks like people" read 0.40 path crossings a minute against its limit of 0.4 (main at iq-m5-168 0.31): a rate at its edge that moves with how many contracts end early. After the merge with iq-m5-171 (its walk formation changed) the engine pass ran again: language, ui and logic failed on one check only, "life in the Quarter: a played day" (up to 95% of the Quarter's people on the move at once), which passes run alone on this build and on main at iq-m5-171 alike (0 errors each): it failed only in the long pass's order on a loaded machine; continuity passed; walking, nobody left behind, bodies, the camp nights and the Company's talk all passed.
+## iq-m5-180: the time-away check's "never finished" explained and mended (8 Nov, branch `work-awayfix180`, from main at iq-m5-176, merged with main at iq-m5-178)
+The time-away check (`tools/awaycheck.cjs`) had failed on main for several builds with "time away never finished" on four to
+six of its seven absences, put down each time to the machine's load. Live players are on the soft launch, so it was looked
+into: does the catch-up behind the WHILE YOU WERE AWAY cover ever fail to finish, or is it only slow?
 
-## iq-m5-194: small agreed follow-ups (8 Nov, branch `work-follow194`, from main at iq-m5-178)
+**Not a game bug.** Timed by reading `__IQ_AWAY.end` directly (a scratch copy of the check with a four-minute limit), every
+absence settles in every build measured, from iq-m5-132 (just before the cause) through 140, 150, 159, 169 and 176, on this
+machine under a load of 26 to 40 on 4 cores (frames of 100 to 800 ms):
+
+| build | 30 min | 1 hour | 1 day | 3 days | 7 days | mid-contract | mid-contract, long |
+|---|---|---|---|---|---|---|---|
+| iq-m5-132 (e062b91) | 2.0 s | 0.6 s | 0.9 s | 2.8 s | 2.3 s | 3.3 s | 0.6 s |
+| iq-m5-140 | 0.1 s | 0.8 s | 0.2 s | 2.0 s | 3.0 s | 2.3 s | 0.1 s |
+| iq-m5-150 | 0.2 s | 1.4 s | 1.4 s | 1.3 s | 3.3 s | 3.8 s | 0.6 s |
+| iq-m5-159 | 0.4 s | 0.9 s | 0.6 s | 1.9 s | 6.8 s | 1.6 s | 1.0 s |
+| iq-m5-169 | 0.5 s | 2.1 s | 2.7 s | 2.4 s | 2.9 s | 2.4 s | 0.8 s |
+| iq-m5-176 | 0.8 s | 0.9 s | 2.5 s | 3.3 s | 8.0 s | 4.3 s | 0.2 s |
+
+4 to 38 frames each (the catch-up works `AWAY_BUDGET` 45 ms a frame), no trend across the builds: the spread follows how many
+of the contract under way's ticks are played unseen (up to `AWAY_TICKS`) and how many contracts the summary model settles,
+not the build. The Node sim layer (`tools/police/away.mjs`, two guilds, twelve absences each) settles every absence to its end
+with no errors.
+
+**The cause.** iq-m5-132 (f1f2dfd) appended a line comment to the `townReady` entry of `window.__iq` in `main.js`, and the
+getters after it on the same line (`catching`, `sceneRun`, `raidRun`) went inside the comment. `__iq.catching` read
+undefined, so the check's wait broke at once, it waited 0.4 s, and every catch-up slower than that read "never finished",
+its report the one before ("settled in 0 ms"). The raid-behind check read no raid, and `savecompat`'s browser half,
+`tools/firstrun132.cjs` and `tools/startperf.cjs` waited on nothing too.
+
+**The fix** (tools and the debug handle only; nothing the player sees, the sim untouched): the three getters back on a line of
+their own; the static check "time away settled unseen" fails a `window.__iq` getter for `catching`, `sceneRun` or `raidRun`
+that is missing or inside a comment (main at iq-m5-176 fails it); `tools/awaycheck.cjs` waits by frames rather than the clock,
+since the catch-up settles a slice a frame and a loaded machine is slower in seconds but not in frames: only 300 frames in a
+row with nothing settled (`catchUp.left` unmoved), or 20 minutes, is "never finished", said with what was left; each line now
+gives the frames it took.
+
+**Checks.** `tools/awaycheck.cjs` "away checks pass" with the getters back (0.1 to 3.5 s, 7 to 27 frames, load about 35);
+`tools/police/away.mjs` data, static and sim with no errors; determinism the same; saves load and play on
+(`savecompat --quick`, 46 saves); the merged build's check passes too (0.1 to 3.1 s, 7 to 30 frames). The engine pass on the
+logic engine (`--engines=logic`, with a server up) ran 80 of its checks with no errors before a 50-minute limit cut it at
+"contracts with five and six" under a load of about 50 on 4 cores.
+
+
+## iq-m5-194: small agreed follow-ups (8 Nov, branch `work-follow194`, from main at iq-m5-178, merged with main at iq-m5-180)
 
 The open items' section 4 (`docs/open-items.md`), each agreed earlier and not yet built. The engines that ran: the World Builder (the elk, the Howe, the ground, the keeper), the UI engine (WATCH AGAIN, the Company's rows, the lair door's card), logic (squads and standing, skills hidden), language (the new words, natural talk's replies), continuity (determinism, continuity, saves).
 

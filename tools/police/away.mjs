@@ -44,6 +44,10 @@ export function stat(){
   if (!/fitsAway\(catchUp/.test(m)) out.push(F('error', 'away', 'A contract settled while away can run past the time away (fitsAway).', f));
   if (!/presentNow\(\)/.test(m)) out.push(F('error', 'away', 'The scenes in step with the clock are not brought to now when time away is settled (presentNow).', f));
   if (!/if \(this\.catchUp\)\{ A\.mode = 0; this\.hits = \[\]/.test(read('src/view/hud.js'))) out.push(F('error', 'away', 'The HUD draws more than the cover while time away is settled.', 'src/view/hud.js'));
+  // the debug handle's getters the live checks wait on (iq-m5-180: from iq-m5-132 to 176 they sat inside a line comment, so
+  // __iq.catching read undefined, tools/awaycheck.cjs waited 0.4 s and called every slower catch-up "never finished")
+  for (const k of ['catching', 'sceneRun', 'raidRun']){ const ln = m.split('\n').find(l => l.includes(`get ${k}(){`));
+    if (!ln || /\/\//.test(ln.slice(0, ln.indexOf(`get ${k}(){`)))) out.push(F('error', 'away', `window.__iq has no live ${k} getter (missing or inside a comment): the time-away check and the save checks cannot see time away being settled.`, f)); }
   return out; }
 
 /* guilds sent away again and again through the game's own settling loop */
