@@ -1,7 +1,7 @@
 /* The Muster board (iq-m5-173, the guild growth's G2; the user signed off the proposal on 7 Nov, "ok, all as proposed": C1
    "one sheet: every squad on a line with its captain, where it is, its record and its standing order"). The sim is
    sim/muster.js (captains, the orders, the renown pool, the purses) and sim/squads.js (the squads and the Steward's
-   orders). Reached from HEROES, from the Guild screen's CHARTER tab and from the lodgings (view/sheets.js row 'muster').
+   orders). Reached from HEROES, from the Guild screen's MUSTER tile, the Charter and the lodgings (view/sheets.js row 'muster').
    - each squad: its pennant and name, its captain (or the hand that leads one of the first squads), its standing order
      (yours or the Steward's), where it is, its record and its purse; CHANGE ORDER opens the orders for that squad in the
      same sheet (the bar at the foot goes back to the board first);
