@@ -27,7 +27,7 @@ const OUT = process.argv[2] || '/tmp/shots171', PORT = process.argv[3] || '19300
           const at = (x, y) => { if (q.view && q.view.cam) q.view.cam = [x, y]; };
           if (kinds.includes('pull') && P.pull && run.t - P.pull.t0 > 2.5){ const H = run.heroes.find(h => h.id === P.pull.by); if (H && Math.hypot(H.x - P.pull.at[0], H.y - P.pull.at[1]) < .6){ at(P.pull.mouth[0], P.pull.mouth[1]); return {k: 'pull'}; } }
           if (kinds.includes('held') && P.held && P.held.kind === 'hold' && run.foes.some(f => f.alive && Math.hypot(f.x - P.held.at[0], f.y - P.held.at[1]) < 2)){ at(P.held.at[0], P.held.at[1]); return {k: 'held'}; }
-          if (kinds.includes('regroup') && P.regroup && run.t - (P.regroup.until - 3.5) > 1.2){ at(P.regroup.at[0], P.regroup.at[1]); return {k: 'regroup'}; }
+          if (kinds.includes('regroup') && P.regroup && run.t - (P.regroup.until - 3.5) > 1.2 && run.t - run.floorStart > 8){ at(P.regroup.at[0], P.regroup.at[1]); return {k: 'regroup'}; }
           if (kinds.includes('screen') && (run.grade || 1) >= 3){ const f = run.foes.find(f => f.alive && f.screenAt && Math.hypot(f.screenAt[0] - f.x, f.screenAt[1] - f.y) < .35); if (f){ at(f.x, f.y); return {k: 'screen'}; } } }
         return {k: null}; }, [...want]);
       if (got.end || !got.k){ if (got.end) break; continue; }

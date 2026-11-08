@@ -3280,11 +3280,60 @@ the party fights" rewritten.
 **Measured** (main at iq-m5-167 against this build, the same seeds; rough, as the user wants it). At-level wins, the
 founders, `MON=1 node tools/gradetest.mjs 24`:
 
-GRADETABLE
+| grade | I | II | III | IV | V | VI | VII | VIII |
+|---|---|---|---|---|---|---|---|---|
+| main (iq-m5-167) | 21/24 | 19/24 | 19/24 | 20/24 | 21/24 | 21/24 | 21/24 | 23/24 |
+| this build | 20/24 | 22/24 | 15/24 | 18/24 | 23/24 | 21/24 | 22/24 | 24/24 |
+
+165 of 192 against 165. Grade III's 15 was played again on 24 more seeds (`SEED0=24`): this build 24 of 24, main 23 of
+24, so 39 of 48 (81%) against 42 of 48 (88%); on the same 24 seeds with single parts changed the grade read 15 to 22
+(the tank's line off 22, cover and the pocket off 19, formations and flight off 19, the regroup off 15, the old walk
+order 18, no lane term 21, the old pull to the soft target 21): the spread of 24 runs, not one part. Every grade in or about
+the band (75 to 95%; Grade VIII 24 of 24, main 23). Nothing tuned for it: rough, as the user wants it.
 
 The audit's counts, `tools/tactics_measure.mjs` on its 28 contracts (main at iq-m5-167 against this build):
 
-MEASURETABLE
+| measure | main (iq-m5-167) | this build |
+|---|---|---|
+| wins | 21 of 28 | 22 of 28 |
+| fight length (s) | 10.9 | 11.2 |
+| the back line within arm's reach of a melee foe | 8.3% | 7.6% |
+| melee foes in contact with the back line | 10.5% | 9.0% |
+| foe archers and casters aiming at the tank | 70.5% | 63.6% |
+| foe archers and casters aiming at the back line | 10.0% | 16.1% |
+| melee foes aiming at the back line | 5.1% | 4.1% |
+| heroes on the same foe (attackers per target) | 2.68 | 2.66 |
+| heroes on the called foe | 85.3% | 85.2% |
+| target switches per kill | 1.51 | 1.61 |
+| switches leaving a foe under 35% | 38.9% | 37.1% |
+|   of them, the foe still standing a second on | 18.2% | 19.6% |
+| damage wasted on foes already dead | 10.7% | 10.8% |
+| damage taken: tank / front / back | 45% / 23% / 32% | 46% / 24% / 30% |
+| damage taken from marked ground | 52.1% | 50.2% |
+| boss casts cut short (of the cuttable) | 84.8% | 87.3% |
+| skills recovering when the boss is met | 17.1% | 16.4% |
+| the tank in a passage or doorway | 17.4% | 20.5% |
+| healing wasted on full health | 3.0% | 3.6% |
+| taunts per fight | 1.65 | 1.69 |
+| heroes downed per contract | 2.86 | 2.93 |
+| the plan's focus a fallen foe | 1.56% | 1.57% |
+| a hero's target already fallen | 10.24% of ticks | 9.48% of ticks |
+| the leader's calls per fight | 0.49 | 0.56 |
+| passages held per 10 fights (of them pulls) | 0.00 (0.00) | 0.34 (0.03) |
+| regroups per 10 fights | 0.00 | 0.22 |
+| a friend standing in a ranged hero's firing lane (not at the foe) | 11.3% | 8.8% |
+| the back line in cover from foe archers | 41.3% | 50.3% |
+| the cleric's distance from the tank (paces) | 4.20 | 3.49 |
+| foe archers and casters behind one of their blades | 27.7% | 32.6% |
+| computer time per minute of contract (ms) | 532 | 544 |
+
+Read: the party fights from better ground (the back line in cover from foe archers half the time, from 41%; a friend
+standing in a firing lane 8.8% of the time, from 11.3%; the cleric 3.5 paces from the tank, from 4.2; the tank in a
+passage a fifth of the time, from 17%), and the foes push harder at it (archers and casters on the back line 16% of the
+time, from 10%; their own blades screening them a third of the time). Passages held and pulls are rare by design (a
+crowded room and a passage behind, Steady here: about one fight in thirty, a pull one in three hundred; under Careful or
+Hold the doorways several times as often), and regroups rarer still. Fights about the same length, damage into the dead
+the same, the computer's time the same within the machine's noise.
 
 **Checks.** `tools/police/tactics.mjs` gains `ground()` (live): four line-ups (the founders, no tank, five, six with nobody at
 the front) at Grades III and V under a Careful Charter with "Hold the doorways" and under Steady: every pull only for a
@@ -3295,6 +3344,12 @@ every regroup a few paces and on the same floor; a friend in a ranged hero's fir
 back line in cover from foe archers a quarter at least, the cleric's distance from the tank; foe archers and casters
 screened by their own, hanging back from a held passage, beasts' flight. `tools/tactics_measure.mjs` counts passages held,
 pulls, regroups, lanes, cover, the cleric's distance and foes screened. Shots: `tools/shots171.cjs`.
+Run on this build: determinism the same (contracts, rosters, weather, quests, the ladder, night camps), raid replays the
+same and both raid pass bands PASS, `scenetest 4 3,15,40,80` with no road fight lost or run to its limit, `savecompat
+--quick` all load and play on, `continuity 20 30` no breaks; the engine pass (logic, continuity, language, ui; quick) passes
+every engine with no rule broken: the fight plan (every calling, several parties, the ground), the callings in a fight,
+contracts with five and six, nobody left behind, the party walks like people, bodies take up space, road scenes, others
+the whole way and camping inside a long dungeon all without error.
 Sim change: results of contracts, scenes and raids move; determinism the same; old saves load and play on.
 
 **Open, for later builds:** saved and combined skills, stuns kept for real danger, healing ahead of the blow, masters
