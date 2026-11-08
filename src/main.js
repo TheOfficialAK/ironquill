@@ -700,7 +700,9 @@ function townWhere(town, w){ if (w.upstairs) return `Upstairs at ${w.lodge}, in 
   if (w.outOfTown) return `Out beyond the gate of ${town.P.name}; back when it is done.`; if (w.inBld) return `In ${w.inBld.name || 'a building'}, out of sight.`;      /* ("in the smithy": iq-m5-083) */ const b = town.buildingOf(w); if (b) return b.inside ? `In ${b.the || b.name}.` : `At the door of ${b.the || b.name}.`; return w.path && w.path.length ? `Walking the streets of ${town.P.name}.` : `Out in ${town.P.name}.`; }
 const HALL_ACT = {strike: 'Striking the training dummy.', shoot: 'Shooting at the butts.', spar: 'Sparring in the yard.', sleep: 'Asleep in the bunks.', read: 'Reading in the archive.', pray: 'Praying in the chapel.', hammer: 'Working at the forge.',
   spa: 'Soaking in the baths.', ask: 'Asking the Steward what needs doing.', rest: 'Resting.', hearth: 'Warming up by the hearth.', count: 'Counting the coffers.', stand: 'On guard.', idle: 'Taking it easy in the hall.', hurt: 'Laid up in the infirmary.', tend: 'Tending the wounded.', nurse: 'Being nursed.'};
-function hallDoing(w){ const J = w.job, h = guild.heroes[w.name]; if (h && h.injuredUntil > guild.clock) return 'Mending a wound.'; if (w.staff && w.staff.act === 'steward') return 'Keeping the guild\'s books at the great hall\'s table.'; return (J && HALL_ACT[J.act]) || (w.path && w.path.length ? 'Crossing the hall.' : 'At the hall.'); }
+function hallDoing(w){ const J = w.job, h = guild.heroes[w.name]; if (h && h.injuredUntil > guild.clock) return 'Mending a wound.'; if (w.staff && w.staff.act === 'steward' && J && J.phase === 'work') return 'Keeping the guild\'s books at the great hall\'s table.';
+  if (J && (J.words || J.phase)) return hall.doingOf(w);      // the Quarter's day (iq-m5-168): a meal, their own time, asleep, at work, as it is seen
+  return (J && HALL_ACT[J.act]) || (w.path && w.path.length ? 'Crossing the hall.' : 'At the hall.'); }
 
 /* on the hall and the realm maps, a drag looks around; a drag never counts as a tap */
 let drag = null, lastTap = 0;

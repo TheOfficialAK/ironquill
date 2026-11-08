@@ -78,7 +78,7 @@ export const FURNISH = {
   chapel: [['pew', 1, 6, 0, {face: [5, 0]}], ['pew', 7, 6, 1, {face: [5, 0]}], ['f_lectern', 2, 1, 0], ['candles', 8, 1, 0], ['f_urn', 0, 3, 0], ['f_urn', 9, 3, 0]],
   trophy: [['f_candelabra', 0, -1, 0], ['f_candelabra', 12, -2, 0], ['f_urn', 1, 3, 0], ['f_urn', 11, 3, 1], ['shieldrack', 12, 1, 0], ['armourstand', 12, 5, 0, null, 2], ['f_bench', 9, 5, 0], ['f_bench', 3, 5, 0]],
   maproom: [['chair', 3, 2, 0, {face: [2, 2]}], ['candles', 3, 4, 0]],
-  lodge: [['cookpot', 1, 3, 0], ['f_stool', 2, 2, 0], ['f_stool', 5, 2, 0], ['gearchest', 9, 4, 0]],
+  lodge: [['loftladder', 8, 0, 0], ['cookpot', 1, 3, 0], ['f_stool', 2, 2, 0], ['f_stool', 5, 2, 0], ['gearchest', 9, 4, 0]],
   guest: [['chair', 2, 3, 0, {face: [1, 3]}], ['washstand', 3, 4, 0]],
   gatelodge: [['weaponrack', 0, 0, 0], ['gearchest', 0, 2, 0], ['f_candelabra', 3, 2, 0]],
   stables: [['trough', 5, 2, 0], ['sacks', 0, 3, 0], ['f_rack', 7, 2, 0], ['f_bucket', 0, 1, 0]],
