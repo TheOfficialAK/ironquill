@@ -21,7 +21,7 @@ import { openBy } from './changes.js';      // something on the road or a rumour
 import { rng, hashSeed } from './rng.js';
 import { dayNo, weatherAt, rankIndex, siteById, HOUR, DAY, NODES } from './realm.js';
 const ptOf = P => !P ? null : P.x != null ? [P.x, P.y] : NODES[P.node] || null;
-import { placeById, REGIONS } from './world.js';
+import { placeById, REGIONS, regionsAt } from './world.js';
 import { roadMult, shiftThreat } from './cult.js';
 import { HOUSES, addRep, fixHouses, repTier } from './houses.js';
 import { offerMaster } from './forge.js';
@@ -402,7 +402,7 @@ export function fitScenes(events, span){
   let t = 0; for (const e of events){ const want = Math.max(e.at*span, t); e.at = Math.min(.97, want/span); t = e.at*span + (e.halt || 0) + 30; }
   return events;
 }
-function regionNear(site){ let best = null, bd = 1e9; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(site.x - R.at[0], site.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
+function regionNear(site){ let best = null, bd = 1e9; for (const [k, R] of regionsAt(site.x, site.y)){ const d = Math.hypot(site.x - R.at[0], site.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 /* a road event happening, part way along: effects on the trip (T.mods), the party and the guild; returns the feed line */
 export function fireRoad(g, T, e){
   e.firedAt = g.clock;

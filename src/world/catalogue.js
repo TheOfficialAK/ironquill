@@ -55,11 +55,11 @@ def('sprite', 'light', 'campfire', {light: LIGHT.campfire});
 def('sprite', 'water', 'f_boat f_ship', {b: 'walk', water: true});
 // nature: trees, undergrowth and rocks (tools/art/flora.py), by the countries they grow in
 const TREE_SPRITES = {f_pine_snow: ['snow'], f_birch_snow: ['snow'], f_spruce: ['snow', 'hills', 'wood'], f_pine: ['snow', 'hills', 'wood'], f_charred: ['ash'], f_deadtree: ['ash', 'fen'],
-  f_willow: ['fen'], f_birch: ['fen', 'hills', 'wood'], f_tree2: ['fen', 'hills', 'wood', 'field'], f_oak: ['hills', 'field', 'wood'], f_poplar: ['field', 'wood'], f_tree: ['field', 'wood'],
+  f_willow: ['fen'], f_birch: ['fen', 'hills', 'wood'], f_tree2: ['fen', 'hills', 'wood', 'field', 'weald', 'alpine'], f_oak: ['hills', 'field', 'wood', 'weald'], f_poplar: ['field', 'wood'], f_tree: ['field', 'wood', 'weald', 'alpine'],
   f_autumn: ['field', 'wood'], f_autumn2: ['field', 'wood'], f_sapling: ['hills', 'field', 'wood']};
 for (const [id, biomes] of Object.entries(TREE_SPRITES)) def('sprite', 'nature', id, {tree: 1, biomes, season: true});
 const UNDER_SPRITES = {f_rock_snow: [['snow'], 1], f_rocks: [['snow', 'ash', 'hills', 'field', 'wood', 'fen'], 1], f_log: [['snow', 'fen', 'wood', 'hills'], 1], f_deadbush: [['snow', 'ash'], 0], boulder: [['ash', 'hills', 'snow', 'wood', 'field', 'fen'], 1],
-  f_reeds: [['fen', 'wood', 'field', 'hills', 'snow'], 0], f_tallgrass: [['fen', 'hills', 'field', 'wood'], 0], f_shrooms: [['fen', 'wood'], 0], f_rock_moss: [['fen', 'hills', 'wood', 'field'], 1], f_bracken: [['hills', 'wood'], 0],
+  f_reeds: [['fen', 'wood', 'field', 'hills', 'snow'], 0], f_tallgrass: [['fen', 'hills', 'field', 'wood', 'alpine', 'weald'], 0], f_shrooms: [['fen', 'wood', 'weald'], 0], f_rock_moss: [['fen', 'hills', 'wood', 'field'], 1], f_bracken: [['hills', 'wood'], 0],
   f_bush: [['hills', 'field', 'wood'], 0], f_bush_berry: [['wood'], 0], f_bush_flower: [['field', 'wood'], 0], f_stump: [['wood', 'ash', 'field', 'hills'], 1]};
 for (const [id, [biomes, solid]] of Object.entries(UNDER_SPRITES)) def('sprite', 'nature', id, {b: solid ? 'solid' : 'soft', biomes, bush: /^f_(bush|bush_berry|bush_flower|bracken|tallgrass)$/.test(id) || undefined});
 set('f_fern', {bush: true, biomes: ['wood', 'fen', 'hills']}); set('f_reeds', {aff: ['water', 'fen'], wet: true});        // reeds grow in the shallows as well as on the bank set('f_weeds2', {biomes: ['field', 'wood', 'hills', 'fen']});
@@ -110,6 +110,23 @@ M('nature', 'reeds'); set('reeds', {aff: ['water', 'fen'], wet: true, b: 'soft'}
 M('set', 'landing bridgestub', {b: 'walk', bank: true}); set('landing', {aff: ['ferry', 'river'], foot: [2, 2]}); set('bridgestub', {aff: ['bridge', 'river'], foot: [2, 2]});      // (bank: half on the bank, half out over the water; walked onto, never in the way)
 M('vehicle', 'ferryboat'); set('ferryboat', {aff: ['ferry', 'water'], foot: [3, 2], afloat: true}); set('skiff', {afloat: true}); set('hull', {afloat: true});
 M('street', 'bellframe hiderack'); set('bellframe', {aff: ['bellfoundry']}); set('hiderack', {aff: ['tannery']});
+// the new country (iq-m5-190, the epic quests' E3; src/view/propart.js): the havens and the ways of the High Fells, the
+// Mattock Kings' halls under the mountains, the Wealdkin's city, and the three countries' nature (src/world/rules.js
+// NATURE alpine, glacier, weald). The bellframe's great look (8 on) is the Brothers' frame on Whitecrown's ridge
+M('building', 'stormhut shieling treehall'); set('stormhut', {aff: ['haven', 'pass', 'camp'], foot: [2, 2], solo: true, biomes: ['alpine', 'glacier', 'snow']}); set('shieling', {aff: ['haven', 'meadow', 'camp'], foot: [2, 2], biomes: ['alpine']});
+set('treehall', {aff: ['weald', 'tiers', 'haven'], foot: [3, 3], light: {k: 'lamp', z: 66, sched: 'dusk', street: true}});
+M('set', 'ropebridge chainpath walkway'); set('ropebridge', {b: 'walk', aff: ['gorge', 'river', 'pass'], foot: [3, 1], turn: 4}); set('chainpath', {aff: ['cliff', 'pass'], turn: 4}); set('walkway', {b: 'walk', aff: ['weald', 'tiers'], turn: 4});
+M('decor', 'minepillar lampniche'); set('minepillar', {aff: ['deep', 'hall'], foot: [2, 2], opaque: true}); set('lampniche', {aff: ['deep', 'hall', 'wall'], light: {k: 'lamp', z: 20, sched: 'always'}, space: 3});
+M('vehicle', 'oreboat'); set('oreboat', {aff: ['water', 'deep'], foot: [3, 1], turn: 4, afloat: true, wet: true});
+M('set', 'bellows'); set('bellows', {aff: ['forge', 'deep', 'water'], foot: [3, 2], solo: true});
+M('light', 'lanternpost'); set('lanternpost', {aff: ['weald', 'tiers', 'lane', 'square'], light: {k: 'lamp', z: 38, sched: 'dusk', street: true}, space: 3});
+M('decor', 'cairn'); set('cairn', {aff: ['pass', 'summit', 'trail'], biomes: ['alpine', 'glacier', 'snow', 'hills']});
+M('nature', 'gianttree larch krummholz juniper'); set('gianttree', {foot: [4, 4], tree: 3, biomes: ['weald'], aff: ['weald', 'tiers']}); set('larch', {tree: 1, biomes: ['alpine', 'snow', 'hills'], season: true});
+set('krummholz', {foot: [2, 1], biomes: ['alpine', 'glacier'], bush: true}); set('juniper', {b: 'soft', biomes: ['alpine', 'hills'], bush: true});
+M('nature', 'meadow scree drift windcrust fern foxglove', {b: 'soft'}); for (const id of ['meadow', 'scree']) set(id, {biomes: ['alpine']}); for (const id of ['drift', 'windcrust']) set(id, {biomes: ['glacier', 'snow']}); for (const id of ['fern', 'foxglove']) set(id, {biomes: ['weald', 'wood'], bush: true});
+M('nature', 'serac crevasse cornice icefall buttress nurselog waterfall'); for (const [id, w, h] of [['serac', 2, 2], ['crevasse', 2, 1], ['cornice', 2, 1], ['icefall', 2, 2], ['buttress', 2, 2], ['nurselog', 3, 1], ['waterfall', 3, 2]]) set(id, {foot: [w, h]});
+for (const id of ['serac', 'crevasse', 'cornice', 'icefall']) set(id, {biomes: ['glacier']}); for (const id of ['buttress', 'nurselog']) set(id, {biomes: ['weald']}); set('waterfall', {aff: ['falls', 'river', 'weald'], solo: true});      // (on the bank, its falls pouring into the water below its front)
+for (const id of ['crevasse', 'cornice', 'nurselog']) set(id, {turn: 4});
 // (iq-m5-049b: each district building made unmistakable: the glassworks' cone kiln, the bellfoundry's casting pit and
 // chimney stack, the assay house's strongroom tower, the chandler's yard under its awning, the ropewalk's bays, the
 // tannery's vats, the mead hall's fire pit)
@@ -131,8 +148,8 @@ for (const id of ['tiltrail', 'gamepole', 'stand', 'heraldboard', 'pitprop', 'be
 // walked under or through; low enough to be drawn into the ground; trees and their crowns
 set('lychgate', {b: 'walk', aff: ['churchyard']});
 for (const id of ['hedge', 'fence', 'paling', 'wall_lo', 'wall_post', 'grave', 'flowerbed']) set(id, {low: true});
-for (const [id, crown, biomes] of [['oak', 1, ['field', 'wood', 'hills']], ['birch', 1, ['fen', 'snow', 'hills', 'wood', 'field']], ['willow', 1, ['fen', 'field', 'wood']], ['poplar', 1, ['field', 'wood', 'ash']],
-  ['autumntree', 1, ['ash', 'field', 'wood']], ['blossomtree', 1, ['field', 'fen', 'wood']], ['fir', 1, ['snow', 'hills', 'ash']], ['yew', 1, ['field', 'wood', 'hills', 'snow', 'fen', 'ash']], ['fruittree', 1, ['field', 'wood', 'fen', 'hills']]])
+for (const [id, crown, biomes] of [['oak', 1, ['field', 'wood', 'hills', 'weald']], ['birch', 1, ['fen', 'snow', 'hills', 'wood', 'field', 'weald', 'alpine']], ['willow', 1, ['fen', 'field', 'wood', 'weald']], ['poplar', 1, ['field', 'wood', 'ash']],
+  ['autumntree', 1, ['ash', 'field', 'wood']], ['blossomtree', 1, ['field', 'fen', 'wood', 'weald']], ['fir', 1, ['snow', 'hills', 'ash', 'alpine', 'glacier', 'weald']], ['yew', 1, ['field', 'wood', 'hills', 'snow', 'fen', 'ash', 'weald']], ['fruittree', 1, ['field', 'wood', 'fen', 'hills', 'alpine', 'weald']]])      /* (the new country's, iq-m5-190: rowan and crab apple in the hamlets' gardens) */
   set(id, {tree: crown, biomes, season: true});
 // lights in 3D (phase 2): the lamps and lanterns, the wayside shrine's candles, the baker's oven
 set('lamp', {light: LIGHT.lamp3d, space: 4}); set('lighthouse', {light: LIGHT.beacon, aff: ['docks']}); set('lamppost', {light: LIGHT.lantern, space: 4}); set('shrine', {light: LIGHT.shrine}); set('oven', {light: LIGHT.oven});
@@ -295,6 +312,11 @@ const FRONT = {
   bridgewall: [1, 'free'], bellframe: [0, 'lane'], hiderack: [0, 'free'], kiln: [0, 'free'],
   leanto: [0, 'centre'], litter: [0, 'free'], packmule: [1, 'free'], overhang: [0, 'centre'], delvemouth: [0, 'centre'],
   stack: [0, 'free'], strongtower: [0, 'lane'], castpit: [0, 'free'], shipgoods: [0, 'lane'], ropebay: [0, 'free'], tanvat: [0, 'free'], firepit: [0, 'free'], anchor: [0, 'free'],
+  // the new country (iq-m5-190): the huts face their path, a tree-hall its square, a niche and a cliff path put their backs
+  // to the rock, the ways run along their span (set by the trek's map), the rest is round or set by its own lie
+  stormhut: [0, 'lane'], shieling: [0, 'lane'], treehall: [0, 'centre'], chainpath: [0, 'wall'], lampniche: [0, 'wall'], ropebridge: [1, 'free'], walkway: [1, 'free'], oreboat: [1, 'free'],
+  bellows: [0, 'free'], waterfall: [0, 'free'], lanternpost: [0, 'free'], cairn: [0, 'free'], minepillar: [0, 'free'], gianttree: [0, 'free'], larch: [0, 'free'], krummholz: [0, 'free'], juniper: [0, 'free'],
+  meadow: [0, 'free'], scree: [0, 'free'], drift: [0, 'free'], windcrust: [0, 'free'], serac: [0, 'free'], crevasse: [0, 'free'], cornice: [0, 'free'], icefall: [0, 'free'], fern: [0, 'free'], foxglove: [0, 'free'], buttress: [0, 'free'], nurselog: [0, 'free'],
   netrack: [0, 'free'], creels: [0, 'free'], punt: [0, 'free'], boatshed: [0, 'free'], plinth: [0, 'free'], showstand: [0, 'wall'], showcase: [0, 'wall']};
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});
 

@@ -13,7 +13,7 @@
    everywhere else. Reading the offers changes nothing (no state is written), so looking never changes what happens. */
 import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
-import { placeById, SERVICES, REGIONS } from './world.js';
+import { placeById, SERVICES, REGIONS, regionsAt } from './world.js';
 import { DAY, HOUR, siteById, siteLevel, SITES, blocked, powerAt, powerCap, gradeOfLevel } from './realm.js';
 import { guildLevel, recruitFee, injured, rosterCap, guildBeds, autoBeds, joinsExtra, dayOf } from './hall.js';
 import { priceMult } from './cult.js';
@@ -184,7 +184,7 @@ export function honeable(g, placeId){
 }
 export const honeCost = (g, placeId) => Math.round(Math.max(2, Math.round(25*priceScale(g))) * 2.5 * priceK(g, placeId, 'smithy'));
 /* the region a point of the map lies in (the nearest heart, by each region's reach) */
-export function regionAt(x, y){ let best = 'vellmarch', bd = Infinity; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
+export function regionAt(x, y){ let best = 'vellmarch', bd = Infinity; for (const [k, R] of regionsAt(x, y)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 /* the notice board: work posted in the region, charted and open to the guild, nearest level first */
 export function noticesAt(g, placeId){
   const P = placeById(placeId); if (!P) return []; const lv = guildLevel(g);

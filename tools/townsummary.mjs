@@ -18,7 +18,8 @@ const canBuild = id => { const ok = [];
     const A = buildCity(id, ws), B = buildCity(id, ws.map(w => Object.assign({}, w, {done: true})));
     if (ws.every(w => A.works.some(q => q.work.kind === w.kind) && B.works.some(q => q.work.kind === w.kind))) ok.push(k); }
   return ok; };
-for (const P of PLACES.filter(p => !p.dyn)) out[P.id] = Object.assign(layoutSummary(buildCity(P.id)), {canBuild: canBuild(P.id)});
+const { HIDDEN_PLACES } = await import(path.join(ROOT, 'src/sim/world.js'));
+for (const P of [...PLACES, ...HIDDEN_PLACES].filter(p => !p.dyn)) out[P.id] = Object.assign(layoutSummary(buildCity(P.id)), {canBuild: canBuild(P.id)});
 const body = Object.entries(out).map(([id, s]) => `  ${JSON.stringify(id)}: ${JSON.stringify(s)}`).join(',\n');
 fs.writeFileSync(path.join(ROOT, 'src/world/towns.js'), `/* Every lasting place's layout in brief (iq-m5-034): what view/citymap.js builds, summed up by src/world/rules.js
    layoutSummary, so the realm map draws each town as the town you walk into (its buildings, landmarks, roofs and

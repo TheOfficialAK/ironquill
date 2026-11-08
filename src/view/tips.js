@@ -18,7 +18,7 @@ import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
 import { RELICS } from '../sim/relics.js';
 import { SKILLS, RARE, skillOf, TIER_WORD, DEED_WORD } from '../sim/skills.js';
 import { GEMS, GEM_TIER, RECIPES, MASTERS } from '../sim/forge.js';
-import { SERVICES, PLACES, REGIONS, placeById } from '../sim/world.js';
+import { SERVICES, PLACES, REGIONS, placeById, HIDDEN_PLACES } from '../sim/world.js';
 import { SERVICE_USE } from '../sim/services.js';
 import { FAMILIES, ROLES, ROLE_NAME, AFFIX, BEST_TIERS, BEST_DONE, BEST_CHAMPS, ELEMENT, bossSpec } from '../sim/monsters.js';
 import { SETTINGS } from '../sim/settings.js';      // the dungeons' settings (iq-m5-067)
@@ -383,10 +383,12 @@ for (const [k, E] of Object.entries(ELEMENT)) TIPS['el:' + k] = {title: E.name |
 for (let i = 0; i < BEST_TIERS.length; i++) TIPS['btier:' + i] = {title: `Bestiary tier: ${BEST_TIERS[i].name}`, what: `${BEST_TIERS[i].kills.toLocaleString('en')} kills of one family.`, forWhat: `+${pc(BEST_TIERS[i].b)} damage and armour against that family.`};
 /* places, services, rooms, traits */
 const KIND_PLACE = {capital: 'The capital', port: 'A port city', town: 'A town', village: 'A village', mining: 'A mining town', hold: 'A northern hold', stilt: 'A fen town on stilts', camp: 'A camp', fair: 'A travelling fair', ruin: 'A ruin'};
-export function placeTip(id){ const P = placeById(id); if (!P) return null; const R = REGIONS[P.region];
+export function placeTip(id){ const P = placeById(id) || HIDDEN_PLACES.find(q => q.id === id); if (!P) return null; const R = REGIONS[P.region];
   return {title: P.name, what: `${KIND_PLACE[P.kind] || 'A place'}${R ? ' in ' + R.name.replace(/^The /, 'the ') : ''}. ${P.blurb ? dot(P.blurb) : ''}`.trim(), forWhat: `Its services: ${list((P.services || []).map(s => (SERVICES[s] || s).toLowerCase()).slice(0, 7))}. The Company can stay, shop and hire here.`,
     how: `Make it the next stop: tap it on the realm map and pick GO HERE NEXT. Its services open while the Company stays; once it has stayed, couriers can ride there.`, page: 'towns'}; }
 for (const P of PLACES) TIPS['place:' + P.id] = placeTip(P.id);
+for (const P of HIDDEN_PLACES) TIPS['place:' + P.id] = placeTip(P.id);      // (a place kept back until reached, iq-m5-190: its tip is only ever opened from its own label, shown once it is reached)
+TIPS.trail = {title: 'Trails', what: 'Footpaths into the high country and the old forest, thinner than the roads on the map.', forWhat: 'Walked on foot or with mules only: no coach, boat or ship runs on them, and no mount quickens them. Scree, snow and deep forest each make the going slower.', how: 'The Company takes a trail when its next stop lies at the end of one: Cragfoot from Hrimgard, Karrowdeep\'s gates above Hrimgard and Cinderhold, the Greenway from Fernhythe.', page: 'travel'};
 for (const [k, R] of Object.entries(REGIONS)) TIPS['region:' + k] = {title: R.name, what: 'A region of the continent, with its own towns, sites and tales.', forWhat: 'The Company can travel there by road, coach, riverboat or ship.'};
 const SVC_TEXT = {
   inn: ['Rooms, meals and travellers\' talk.', 'A traveller or two may want to join the guild.'], tavern: ['Ale, a fire and people looking for work.', 'Hire recruits here.'], market: ['Stalls of gear of every kind.', 'Buy upgrades for the stash.'],

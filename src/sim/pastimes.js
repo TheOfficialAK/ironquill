@@ -31,7 +31,7 @@
    exactly. Shared outcomes (one ruling a court day, one result a regatta) are kept in g.life.pt for a few days. */
 import { like, isFront } from './classes.js';
 import { rng, hashSeed } from './rng.js';
-import { placeById, PLACES, REGIONS, TRAVEL } from './world.js';
+import { placeById, PLACES, REGIONS, TRAVEL, regionsAt } from './world.js';
 import { dayNo, gradeOfLevel, SITES, NODES, powerCap } from './realm.js';
 import { addRep, HOUSES } from './houses.js';
 import { smiths, offerMaster } from './forge.js';
@@ -76,7 +76,7 @@ export function fareWithWrits(g, path){ if (!path || !(path.fare > 0)) return 0;
 
 /* ------------------------------------------------------------------ the old causeways of the fen (the wisps) */
 /* while it lasts, the fen's roads are quicker (sim/roads.js roadK reads causewayK): both ends of a stretch in the Gloamfen */
-const inFen = node => { const p = NODES[node]; if (!p) return false; let best = null, bd = 1e9; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(p[0] - R.at[0], p[1] - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best === 'gloamfen'; };
+const inFen = node => { const p = NODES[node]; if (!p) return false; let best = null, bd = 1e9; for (const [k, R] of regionsAt(p[0], p[1])){ const d = Math.hypot(p[0] - R.at[0], p[1] - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best === 'gloamfen'; };
 export const causewayOn = g => { const C = g && g.realm && g.realm.causeway; return !!(C && C.until >= dayNo(g)); };
 export const causewayK = (g, a, b, mode) => (mode === 'foot' || mode === 'coach') && causewayOn(g) && inFen(a) && inFen(b) ? PT_TUNE.wisps.k : 1;
 
