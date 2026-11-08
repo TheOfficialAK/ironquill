@@ -59,7 +59,7 @@ const TREE_SPRITES = {f_pine_snow: ['snow'], f_birch_snow: ['snow'], f_spruce: [
   f_autumn: ['field', 'wood'], f_autumn2: ['field', 'wood'], f_sapling: ['hills', 'field', 'wood']};
 for (const [id, biomes] of Object.entries(TREE_SPRITES)) def('sprite', 'nature', id, {tree: 1, biomes, season: true});
 const UNDER_SPRITES = {f_rock_snow: [['snow'], 1], f_rocks: [['snow', 'ash', 'hills', 'field', 'wood', 'fen'], 1], f_log: [['snow', 'fen', 'wood', 'hills'], 1], f_deadbush: [['snow', 'ash'], 0], boulder: [['ash', 'hills', 'snow', 'wood', 'field', 'fen'], 1],
-  f_reeds: [['fen', 'wood', 'field', 'hills', 'snow'], 0], f_tallgrass: [['fen', 'hills', 'field', 'wood', 'alpine', 'weald'], 0], f_shrooms: [['fen', 'wood', 'weald'], 0], f_rock_moss: [['fen', 'hills', 'wood', 'field'], 1], f_bracken: [['hills', 'wood'], 0],
+  f_reeds: [['fen', 'wood', 'field', 'hills', 'snow'], 0], f_tallgrass: [['fen', 'hills', 'field', 'wood', 'alpine', 'weald'], 0], f_shrooms: [['fen', 'wood', 'weald'], 0], f_rock_moss: [['fen', 'hills', 'wood', 'field'], 1], f_bracken: [['hills', 'wood', 'weald'], 0],
   f_bush: [['hills', 'field', 'wood'], 0], f_bush_berry: [['wood'], 0], f_bush_flower: [['field', 'wood'], 0], f_stump: [['wood', 'ash', 'field', 'hills'], 1]};
 for (const [id, [biomes, solid]] of Object.entries(UNDER_SPRITES)) def('sprite', 'nature', id, {b: solid ? 'solid' : 'soft', biomes, bush: /^f_(bush|bush_berry|bush_flower|bracken|tallgrass)$/.test(id) || undefined});
 set('f_fern', {bush: true, biomes: ['wood', 'fen', 'hills']}); set('f_reeds', {aff: ['water', 'fen'], wet: true});        // reeds grow in the shallows as well as on the bank set('f_weeds2', {biomes: ['field', 'wood', 'hills', 'fen']});
