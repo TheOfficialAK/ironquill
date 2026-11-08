@@ -3604,3 +3604,64 @@ These rows were measured with the cap at a fifth. A party at the expected kit wi
 **The engine pass** (`--since origin/main --engines=logic,continuity,ui,language`, quick), first run before the merge with iq-m5-168: three errors, each looked into. Bodies take up space (the Long Hunt's dog): fixed, the check now 0 errors. Camping inside a long dungeon (Hollowmere Deep with six, seed 8879, the watch 2.1 cells from the doorway): main at iq-m5-167 fails the same check on the same camp (2.7 and 2.2 cells), not this build's. Everyone in a Company of five or six speaks (the cleric newcomer had no conversation of her own in the check's one 900-second contract): main passes on its contract; over six seeds the newcomer had 4, 1, 5, 6, 2, 4 conversations on main and 0, 5, 2, 2, 5, 1 here: the same mechanism, a sample of one contract that this build's different fights happened to leave empty.
 
 Before the merge with iq-m5-171, "the party walks like people" read 0.40 path crossings a minute against its limit of 0.4 (main at iq-m5-168 0.31): a rate at its edge that moves with how many contracts end early. After the merge with iq-m5-171 (its walk formation changed) the engine pass ran again: language, ui and logic failed on one check only, "life in the Quarter: a played day" (up to 95% of the Quarter's people on the move at once), which passes run alone on this build and on main at iq-m5-171 alike (0 errors each): it failed only in the long pass's order on a loaded machine; continuity passed; walking, nobody left behind, bodies, the camp nights and the Company's talk all passed.
+## iq-m5-177 (built as iq-m5-173): Godhand grows, G2: squads at scale (8 Nov, branch `work-guildH173`, from main at iq-m5-169, merged with main at iq-m5-176)
+The second of the guild growth's five builds (signed off 7 Nov, "ok, all as proposed": C1 squads of four under captains on
+standing orders, the Steward, the Muster board; D1 squads pay their own way, the reserve on half a wage; E1 the squads'
+renown in one pooled share with a ceiling). Warbands of eight are M6's. What it builds:
+- **Captains** (`sim/muster.js CAPTAIN`, `knack`, `canCaptain`): a hero of level 20 or more with the knack for leading
+  (acumen, and the traits others follow: brave, loyal, vigilant, cheerful a little more; lazy, greedy, grumpy less) leads
+  a squad, and lodges on Captains' Row once it is raised (`captainLodges`, a house a bed, the earliest squads first).
+- **The squads' cap** (`sim/squads.js oldCap`, `squadCap`): as many squads as the old barracks gave (one, and one for each
+  of its first three tiers), formed under their own best hand as before; past them one squad for each hero who could
+  captain one, as the beds allow (a squad to every four beds), never past `SQUAD_MAX` 23. A squad past the first few
+  whose captain leaves takes another captain among its own, or breaks up at home (`form`).
+- **Standing orders** (`ORDERS`): take contracts (as squads always did), hunt for the Bestiary (contracts leaning to the
+  families the guild has met least, `bestNeed`), work the roads (escorts and bounties from the boards, `findQuest` with
+  `force`; a contract only when the boards have none), guard the hall (they stay home, a guard's quiet XP, `atHome`; next
+  to answer the raid bell after the guards on post, `vault.js raidDefenders`), train (at home, the training yard's XP),
+  follow the Company a day behind (`companyMark`, `pickNear`: the contract nearest where it went, its own site allowed, so
+  a squad there carries it out if it all goes down, `guild.js rescue`). The player sets one on the Muster board
+  (`setOrder`, `q.order`), else the Steward each morning by the Charter (`stewardOrders`, `q.steward`): under three squads
+  every one takes contracts (the guild's early road as it was); past that one guards while raiders or the Cult threaten
+  (two from eight squads), his strongest free squad follows the Company while it is away under Care: Protect, one in
+  three or four hunts for the Bestiary while it is unfinished, one in four works the roads under Build and Save (one in six
+  under Arm), a squad no contract suits trains. A change of the Steward's order is said in the feed.
+- **Squads pay their own way** (`q.purse`, `sim/steward.js squadPays`, `guildWagesDue`): what a squad keeps of its
+  contracts and quests (all but the guild's tenth, as before) goes into its purse; its heroes' wages come from it first,
+  the guild paying only the rest (booked as wages as before; the reserve counts only what the guild pays). A purse holds
+  a month of wages (`PURSE.days`), the rest going on the squad's own kit and keep. A squad home from a loss with less than
+  three days of wages in its purse rests two days longer on half a wage (`restIfPoor`, `q.resting`; `working`).
+- **The renown pool** (`POOL.squads` 1, `earners`, `poolK`): the squads' renown is one pooled share: with more squads out
+  earning than one (guard and train never count), each brings that part of its quarter share (`renownShare`), and the
+  same part of its kills for the Bestiary (half, as before), of its haul and gems for the stash and of its chance at a
+  book, a tome or a relic (`poolKeeps` on the contract's seed, `guild.js settle`; the rest stays with the squad as its own
+  kit); a squad's quest's renown too (`settleQuest`). A squad's champion that gets away becomes a named monster only within its
+  share (`monsters.js settleMonsters`), and the named monsters' clock counts a squad's contract as its share
+  (`beastClock`, `g.beastClock`, kept in `guild.js settle`): the named came back after so many of the guild's contracts,
+  squads' included, so a dozen squads brought them back to the Company several times as often (measured below: the
+  Company's renown a contract at the same grade and level 30 to 38% above main at day 750 before this, 3 to 16% after). Twenty squads bring what one
+  brought. The pool's renown of the last 28 days is kept for the board (`notePool`, `poolSeason`).
+- **The holds lifted** (`sim/hall.js HIRE_PAST` true): the Steward hires to fill by the Purse, a few a week, never below
+  the reserve; a bed past the old barracks' ten is filled only from gold to spare with the reserve and the next room's
+  want kept back (G1 kept twice the reserve back; on seed 4100 that left 21 heroes at day 1,000, with it once 39), and
+  while the week's takings carry the newcomer (`carries`); rescues, a rebuilt town's gift and squires join into any free
+  bed; the `extra` mark is retired (save version 4, `sim/save.js`); raids are still fought by as many as the old barracks
+  held (`oldBeds`) until G5.
+- **The guild's level** (`sim/hall.js guildLevel`, `coreRoster`): the middle of the Company and the guild's longest-serving
+  hands, as many as the old barracks held (ten and the perks, in the order they joined): for a guild within the old beds
+  the whole roster, as it always was. The sign-off reads it from the Company and the captains; measured on seed 4100
+  (main at iq-m5-169: the guild's level 28 at day 500, 32 at day 1,000) that ran away (the Tavern's recruits come at the
+  guild's level and the captains from them: 40 by day 500, 46 by day 1,000, renown 17 to 19% above main from day 500 to
+  1,000). The whole roster's middle fell behind as the roster grew (30 to 32 from day 1,000 to 1,500 against main's 33 to
+  36), and a lower level made the raids come more often (`vault.js raidHour` reads the worth against the guild's level)
+  and the prices cheaper: renown at day 750 about a fifth above main on seeds 4100 and 7300. An open question for the user.
+- **On screen** (`view/mustersheet.js`, row `muster` in `view/sheets.js`, reached from HEROES, the Guild screen's MUSTER
+  tile in `GUILD_TILES`, the Charter and LODGINGS): THE MUSTER BOARD: how many squads the beds and the captains allow, how the squads pay their way, the
+  renown pool; every squad with its pennant, its captain (or the hand leading one of the first squads), its order (yours or
+  the Steward's, "once it is home" for a stay-home order given while it is out), where it is, its record and its purse;
+  CHANGE ORDER opens the orders in the same sheet (the bar goes BACK TO THE MUSTER BOARD first). HEROES gains THE MUSTER
+  BOARD under SQUADS, the Charter a SQUADS block, LODGINGS the line on captains. Tips `captain`, `muster`, `orders`,
+  `order:<each>`, `squadPurse`, `renownPool` (each with its HOW), `squads` and `beds` reworded; the handbook page
+  "Captains, standing orders and the Muster board" (`muster`) and "Squads" updated.
+
+LONGROAD_SECTION
