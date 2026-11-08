@@ -109,6 +109,12 @@ set('boatshed', {aff: ['docks', 'water'], foot: [3, 3], solo: true}); set('plint
 M('nature', 'reeds'); set('reeds', {aff: ['water', 'fen'], wet: true, b: 'soft'});      // (the bank's reeds in 3D, drawn for f_reeds outdoors)
 M('set', 'landing bridgestub', {b: 'walk', bank: true}); set('landing', {aff: ['ferry', 'river'], foot: [2, 2]}); set('bridgestub', {aff: ['bridge', 'river'], foot: [2, 2]});      // (bank: half on the bank, half out over the water; walked onto, never in the way)
 M('vehicle', 'ferryboat'); set('ferryboat', {aff: ['ferry', 'water'], foot: [3, 2], afloat: true}); set('skiff', {afloat: true}); set('hull', {afloat: true});
+// Gull Rock (iq-m5-193, sm-island-run): the fishing smack that takes the Company over (drawn where the 'ferry' beat has
+// it, view/crossart.js), the grey seals hauled out on the island's rocks, the wreck on its reef, the hermit's beehive cell
+M('vehicle', 'gullsmack'); set('gullsmack', {aff: ['sea', 'docks', 'water'], foot: [4, 2], afloat: true});
+M('animal', 'seal'); set('seal', {aff: ['sea', 'shore'], foot: [2, 1]}); M('set', 'wreck'); set('wreck', {aff: ['sea', 'shore'], foot: [4, 2], solo: true});
+M('nature', 'seacave'); set('seacave', {aff: ['shore', 'sea'], foot: [3, 2], solo: true});
+M('building', 'hermitcell'); set('hermitcell', {aff: ['shore', 'shrine'], foot: [2, 2], solo: true});
 M('street', 'bellframe hiderack'); set('bellframe', {aff: ['bellfoundry']}); set('hiderack', {aff: ['tannery']});
 // (iq-m5-049b: each district building made unmistakable: the glassworks' cone kiln, the bellfoundry's casting pit and
 // chimney stack, the assay house's strongroom tower, the chandler's yard under its awning, the ropewalk's bays, the
@@ -119,6 +125,19 @@ M('building', 'ropebay'); set('ropebay', {aff: ['ropewalk'], foot: [1, 3]});
 M('street', 'tanvat'); set('tanvat', {aff: ['tannery'], foot: [2, 1], turn: 4});
 M('street', 'anchor'); set('anchor', {aff: ['chandlery']});
 M('light', 'firepit'); set('firepit', {aff: ['meadhall'], light: {k: 'fire', z: 10, sched: 'always'}});
+// the third batch (iq-m5-193): the gem-cutters' benches, the ice-fishers' holes, the holmgang ground, Furnace Night's
+// channel, the ash road's cairns, the beast show's cage wagon and the mummers' stage wagon, a fishing smack, a drovers'
+// pen, the millrace's sluice gate, a stack of cut reed
+M('furniture', 'cutwheel'); set('cutwheel', {aff: ['cuttershall', 'jeweller']});
+M('street', 'icehole', {b: 'soft'}); set('icehole', {aff: ['icehut', 'water'], wet: true});
+M('set', 'hazelring', {b: 'walk'}); set('hazelring', {aff: ['lawhouse'], foot: [3, 3], solo: true});
+M('street', 'slagrun', {b: 'walk'}); set('slagrun', {aff: ['furnacehouse']});
+M('street', 'cairn'); set('cairn', {aff: ['cartyard', 'road']});
+M('vehicle', 'cagewagon stagewagon'); set('cagewagon', {aff: ['beastwagon', 'fair'], foot: [2, 1], solo: true}); set('stagewagon', {aff: ['mummerscart', 'fair', 'stage'], foot: [2, 1], solo: true});
+M('vehicle', 'smack'); set('smack', {aff: ['smackhouse', 'docks', 'water'], foot: [3, 1], afloat: true, wet: true});
+M('set', 'cattlepen'); set('cattlepen', {aff: ['droveyard'], foot: [2, 2]});
+M('street', 'sluicegate'); set('sluicegate', {aff: ['sluicehouse', 'water'], wet: true});
+M('street', 'reedstack'); set('reedstack', {aff: ['reedstore', 'fen'], foot: [2, 1]});
 // footprints (cells across x and y), and the variant from which a model is turned a quarter (its footprint swaps)
 for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['fountain_small', 2, 2], ['cross', 2, 2], ['buttercross', 4, 4], ['trough', 2, 1], ['gallows', 2, 3], ['monument', 2, 2],
   ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
@@ -238,6 +257,10 @@ const USES = {home: [4, 4], inn: [8, 6], tavern: [7, 6], smithy: [6, 5], forge: 
   // the second batch (iq-m5-047, sim/places.js BUILDINGS)
   courthall: [9, 7], shipwrights: [12, 8], anvilhall: [11, 8], sagahouse: [8, 7], stiltloft: [7, 6], boathouse: [9, 6], watchhut: [5, 5], coltbarn: [8, 6], wisphouse: [5, 5],
   bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [8, 6], prizebooth: [7, 6],
+  // the third batch (iq-m5-193, sim/places.js BUILDINGS)
+  rollsroom: [9, 7], ragcourt: [8, 6], smackhouse: [7, 5], customhouse: [8, 6], cuttershall: [9, 7], furnacehouse: [9, 7], icehut: [5, 5], lawhouse: [9, 7], cordhouse: [6, 6],
+  bellhut: [5, 5], militiahall: [9, 7], sluicehouse: [6, 5], hedgeshed: [7, 4], droveyard: [6, 5], reedstore: [8, 5], herbhouse: [5, 5], cartyard: [6, 5], passhouse: [6, 5], refuge: [7, 6],
+  driftstore: [6, 4], eggerhut: [5, 4], mummerscart: [6, 5], beastwagon: [6, 5], masterwagon: [7, 6], commandtent: [8, 6], settlerhut: [7, 5], fitter: [6, 6], seathall: [11, 7],
   // the new districts (round 6, sim/districts.js): found only in a city's new district, raised with its hall
   mcompanies: [9, 7], glassworks: [8, 7], chandlery: [7, 6], ropewalk: [14, 4], assayhouse: [7, 6], bellfoundry: [9, 7], meadhall: [12, 7], tannery: [9, 6]};
 for (const [use, foot] of Object.entries(USES)) C['bld_' + use] = {id: 'bld_' + use, k: 'building', g: 'building', b: 'solid', art: use, foot, cond: true, season: true, aff: [use]};
@@ -295,7 +318,10 @@ const FRONT = {
   bridgewall: [1, 'free'], bellframe: [0, 'lane'], hiderack: [0, 'free'], kiln: [0, 'free'],
   leanto: [0, 'centre'], litter: [0, 'free'], packmule: [1, 'free'], overhang: [0, 'centre'], delvemouth: [0, 'centre'],
   stack: [0, 'free'], strongtower: [0, 'lane'], castpit: [0, 'free'], shipgoods: [0, 'lane'], ropebay: [0, 'free'], tanvat: [0, 'free'], firepit: [0, 'free'], anchor: [0, 'free'],
-  netrack: [0, 'free'], creels: [0, 'free'], punt: [0, 'free'], boatshed: [0, 'free'], plinth: [0, 'free'], showstand: [0, 'wall'], showcase: [0, 'wall']};
+  netrack: [0, 'free'], creels: [0, 'free'], punt: [0, 'free'], boatshed: [0, 'free'], plinth: [0, 'free'], showstand: [0, 'wall'], showcase: [0, 'wall'],
+  // the third batch (iq-m5-193): a cutter's bench backs onto its wall, the cage's barred side and the stage face the fair's clearing, a
+  // smack its bow to the water like a skiff (set by the caller), a channel runs its way (set by the caller)
+  cutwheel: [0, 'wall'], icehole: [0, 'free'], hazelring: [0, 'free'], slagrun: [0, 'free'], cairn: [0, 'free'], cagewagon: [0, 'centre'], stagewagon: [0, 'centre'], smack: [1, 'free'], cattlepen: [0, 'free'], sluicegate: [0, 'free'], reedstack: [0, 'free']};
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});
 
 /* ------------------------------------------------------------------ the reading side */

@@ -43,7 +43,10 @@ const GROUP = {tavern: 'drink', inn: 'drink', longhouse: 'drink', taleroom: 'dri
   stables: 'horse', coltbarn: 'horse', fold: 'horse', barn: 'horse',
   library: 'learned', courthall: 'learned', guild: 'learned', castle: 'learned', manor: 'learned',
   barracks: 'watch', arms: 'watch', watchhut: 'watch', lodge: 'watch', wisphouse: 'watch', bothy: 'watch',
-  bathhouse: 'bath', spa: 'bath'};
+  bathhouse: 'bath', spa: 'bath',
+  rollsroom: 'learned', cordhouse: 'learned', passhouse: 'learned', customhouse: 'watch', militiahall: 'watch', lawhouse: 'watch', commandtent: 'watch', refuge: 'faith', ragcourt: 'drink', droveyard: 'drink', masterwagon: 'trade',
+  smackhouse: 'trade', bellhut: 'trade', driftstore: 'trade', icehut: 'trade', eggerhut: 'trade', cuttershall: 'smith', furnacehouse: 'smith', fitter: 'trade', herbhouse: 'trade', mummerscart: 'trade', beastwagon: 'trade',
+  sluicehouse: 'horse', hedgeshed: 'horse', reedstore: 'horse', cartyard: 'horse', settlerhut: 'horse'};
 export const groupOf = svc => GROUP[svc] || 'other';
 
 /* who runs a building the life engine's people do not staff (a signature building, a work): what they are called, and the
@@ -53,7 +56,13 @@ export const KEEPER_ROLE = {taleroom: ['keeper of the tale room', 'innkeeper'], 
   barn: ['farmer', 'farmer'], fold: ['shepherd', 'farmer'], coltbarn: ['horse-breaker', 'ostler'], watchhut: ['barrow-watcher', 'watchman'], wisphouse: ['causeway-keeper', 'watchman'], bothy: ['charcoal-burner', 'woodcutter'],
   churchhouse: ['churchwarden', 'priest'], courthall: ['clerk of the court', 'scholar'], pithead: ['pit captain', 'smith'], anvilhall: ['master of the Anvil Hall', 'smith'], lodge: ['master of the hunt', 'watchman'],
   fortune: ['fortune-teller', 'trader'], prizebooth: ['ringmaster', 'trader'], markethall: ['warden of the market hall', 'trader'], crafthall: ['master of the craft hall', 'smith'],
-  glassworks: ['master glassmaker', 'trader'], chandlery: ['ship chandler', 'trader'], tannery: ['master tanner', 'trader'], assayhouse: ['assay master', 'scholar'], bellfoundry: ['bellfounder', 'smith'], mcompanies: ['warden of the merchant companies', 'scholar']};
+  glassworks: ['master glassmaker', 'trader'], chandlery: ['ship chandler', 'trader'], tannery: ['master tanner', 'trader'], assayhouse: ['assay master', 'scholar'], bellfoundry: ['bellfounder', 'smith'], mcompanies: ['warden of the merchant companies', 'scholar'],
+  // the third batch (iq-m5-193)
+  rollsroom: ['keeper of the rolls', 'scholar'], ragcourt: ['king of the beggars', 'woodcutter'], smackhouse: ['smack-master', 'trader'], customhouse: ['customs officer', 'watchman'], cuttershall: ['master cutter', 'smith'],
+  furnacehouse: ['furnace master', 'smith'], icehut: ['ice-fisher', 'trader'], lawhouse: ['lawspeaker', 'scholar'], cordhouse: ['knot-cord elder', 'scholar'], bellhut: ['bell boatman', 'trader'], militiahall: ['militia captain', 'watchman'],
+  sluicehouse: ['miller', 'farmer'], hedgeshed: ['hedger', 'farmer'], droveyard: ['drove master', 'farmer'], reedstore: ['reed-cutter', 'farmer'], herbhouse: ['herb-wife', 'trader'], cartyard: ['carter', 'farmer'],
+  passhouse: ['pass-keeper', 'watchman'], refuge: ['refuge keeper', 'priest'], driftstore: ['beachcomber', 'trader'], eggerhut: ['cliff-man', 'farmer'], mummerscart: ['mummers\' master', 'trader'], beastwagon: ['showman', 'trader'],
+  masterwagon: ['caravan master', 'trader'], commandtent: ['sergeant', 'watchman'], settlerhut: ['headman', 'farmer'], fitter: ['fitter', 'trader']};
 const FIRST = ['Aldo', 'Bertil', 'Cora', 'Dunstan', 'Edda', 'Fenn', 'Greta', 'Hob', 'Ilsa', 'Jory', 'Katrin', 'Lowe', 'Mabel', 'Nell', 'Osgar', 'Petra', 'Quill', 'Rowan', 'Sabine', 'Tobin', 'Ulla', 'Wat', 'Yolanda', 'Elric'];
 const FAMILY = ['Ashdown', 'Brightwater', 'Coppersmith', 'Dunmore', 'Fallow', 'Gorse', 'Hartwell', 'Kettle', 'Larkin', 'Marsh', 'Oakes', 'Pell', 'Reed', 'Sallow', 'Thatcher', 'Underhill', 'Wren', 'Yarrow'];
 /* a view keeper's name: the same for the building every time */

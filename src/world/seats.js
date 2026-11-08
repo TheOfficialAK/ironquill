@@ -36,7 +36,7 @@ export const SEATS = {
 export const FOCUS = /^(f_table|f_desk|f_maptable|longtable|f_hearth|f_stove|campfire|f_cookfire|firepit|fountain|fountain_small|fountain_grand|well|f_altar|cookpot|loom|spinwheel)$/;
 export const SEAT_TUNE = {fwd: .1, focusR: 2.6};
 /* a thing that looks like a seat by its name must be in SEATS (the policing's check) */
-export const SEAT_LIKE = /bench|stool|settle|chair|pew|seat|f_log$|f_stump$/;
+export const SEAT_LIKE = /bench|stool|settle(?!r)|chair|pew|seat|f_log$|f_stump$/;
 export const isSeat = id => !!SEATS[id];
 
 const turnPt = (u, v, rot, W, H) => rot === 1 ? [v, W - u] : rot === 2 ? [W - u, H - v] : rot === 3 ? [H - v, u] : [u, v];

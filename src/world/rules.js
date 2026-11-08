@@ -298,6 +298,12 @@ export const SCALE = {
   // awning over a man's head, the ropewalk's low roof a head over a man, the tan vats at the waist, the bell mould in its
   // pit a little under the waist, a fire pit's flames knee high
   leanto: {h: [.7, 1.05], across: [2, 2], clear: [.65, 1]}, litter: {h: [.12, .35], across: [2, 2], long: LIE, lie: [.1, .25]}, packmule: {h: [.8, 1.25], across: [2, 2]}, overhang: {h: [1.3, 1.8], across: [3, 3], clear: [1, 1.4]}, delvemouth: {h: [.6, 1.6], across: [3, 3]},
+  // the third batch (iq-m5-193): a cutter's bench at the waist, an ice-fisher's stool and rod at the knee, the holmgang
+  // poles to a man's chest, the cooling channel barely off the ground, a cairn to the waist, the cage wagon's roof and the
+  // stage's frame over a man's head, a smack's mast twice a man, a drovers' pen and its beasts to the waist, the sluice's
+  // wheel over a man's head, a stack of reed to the waist
+  cutwheel: {h: [.5, .9]}, icehole: {h: [.2, .6]}, hazelring: {h: [.7, 1.1], across: [3, 3]}, slagrun: {h: [.03, .2]}, cairn: {h: [.5, 1]}, cagewagon: {h: [1.1, 1.7], across: [2, 2]}, stagewagon: {h: [1.4, 2.1], across: [2, 2]},
+  smack: {h: [1.5, 2.4], across: [3, 3]}, cattlepen: {h: [.5, 1], across: [2, 2]}, sluicegate: {h: [1, 1.7]}, reedstack: {h: [.35, .8], across: [2, 2]},
   stack: {h: [3.2, 3.9]}, strongtower: {h: [2.6, 3.2], across: [2, 2]}, shipgoods: {h: [1.4, 1.8], clear: [1.02, 1.4]}, ropebay: {h: [1, 1.3]}, tanvat: {h: [.45, .65]}, castpit: {h: [.5, .8]}, firepit: {h: [.3, .6]}, anchor: {h: [1.4, 1.9]},
   // what a person lies on (iq-m5-055, the user: "the beds' sizes are not proportionate to the size of the persons"): long
   // enough for a grown man and a pillow (LIE), its mattress about knee high (a bedroll on the ground, a couch at the hip)
