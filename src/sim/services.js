@@ -15,7 +15,7 @@ import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { placeById, SERVICES, REGIONS } from './world.js';
 import { DAY, HOUR, siteById, siteLevel, SITES, blocked, powerAt, powerCap, gradeOfLevel } from './realm.js';
-import { guildLevel, recruitFee, injured, rosterCap, guildBeds, dayOf } from './hall.js';
+import { guildLevel, recruitFee, injured, rosterCap, guildBeds, joinsExtra, dayOf } from './hall.js';
 import { priceMult } from './cult.js';
 import { standing, priceScale, draughtPrice, mendCost, STABLE, fixTown, restock, buyItem } from './town.js';
 import { makeItem, sellPrice, SLOTS, canUse, score, slotFor, starterKit, KIT } from './items.js';
@@ -141,7 +141,8 @@ export const pendingRecruits = g => { const out = []; for (const c of ((g.realm 
 /* a recruit arrives at the hall and joins the guild (by courier or on their own two feet); came: how they came */
 export function joinGuild(g, p, came){
   const used = namesInUse(g); let name = p.name; if (used.has(name)) name = heroName(rng(hashSeed('rename', p.key || name, g.realm.seed)), p.cls, used);
-  g.heroes[name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g), came};
+  const extra = joinsExtra(g);      // (a bed the old barracks did not have: sim/hall.js pastOldBeds, iq-m5-163)
+  g.heroes[name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g), came}; if (extra) g.heroes[name].extra = true;
   return name;
 }
 

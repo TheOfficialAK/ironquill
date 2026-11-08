@@ -63,9 +63,15 @@ export const guildBeds = g => Math.min(ROSTER_MAX, roomBeds(g) + (((g && g.perks
    and never shortens the road to rank S (sim/squads.js, sim/vault.js) */
 export const OLD_BEDS = [4, 6, 8, 10];
 export const oldBeds = g => OLD_BEDS[Math.min(3, ((g && g.rooms) || {}).barracks || 0)] + (((g && g.perks) || {}).barracks || 0);
-/* the heroes past the old beds, by the order they joined (the first oldBeds names on the roster, founders first, are the
-   old roster): resting at home on the retainer until G2 */
-export function pastOldBeds(g){ const names = Object.keys((g && g.heroes) || {}), n = oldBeds(g); return new Set(names.slice(n)); }
+/* the heroes past the old beds (iq-m5-163): a hero who joined into a bed the old barracks did not have is marked `extra`
+   (hire, joinGuild); the squads and the raids take every other hero and, while the old roster is short of the old beds
+   (someone left), the earliest extras to fill them; the rest (later extras, in the order they joined) rest at home on the
+   retainer until G2. An older save, a volunteer the Steward takes on to fill a seat and the tools' made-up guilds have no
+   extras, so nothing changes for them */
+export function pastOldBeds(g){ const H = (g && g.heroes) || {}, names = Object.keys(H), ex = names.filter(n => H[n] && H[n].extra);
+  const room = Math.max(0, oldBeds(g) - (names.length - ex.length)); return new Set(ex.slice(room)); }
+/* a hero joining now: an extra when the old beds are full */
+export const joinsExtra = g => Object.keys((g && g.heroes) || {}).length >= oldBeds(g);
 /* the rank a room's tier waits for (null when nothing does) and whether the guild has it */
 export const RANK_ORDER = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
 export function tierRank(id, tier){ const R = ROOMS[id]; if (!R || !R.rank) return null; return (R.rankTier && R.rankTier[tier]) || R.rank; }
@@ -205,19 +211,20 @@ function freshRecruits(g){
   }
   return out;
 }
-/* the level the guild works at: the middle of its roster as the old barracks held it (iq-m5-163): the first heroes to join,
-   as many as the old barracks' beds (founders first), so the crowd a bigger roster brings never makes the world cheaper.
+/* the level the guild works at: the middle of its roster as the old barracks held it (iq-m5-163): every hero but those past
+   the old beds (pastOldBeds), so the crowd a bigger roster brings never makes the world cheaper.
    The guild growth's sign-off reads it from the Company and the squads' captains: that comes with the captains (G2), as
    the Company alone ran the road to rank A 254 days sooner on seed 4100 (its recruits came at the Company's level) */
 const midLv = hs => { const l = hs.map(h => h.lv || 1).sort((a, b) => a - b); return l.length ? l[Math.floor(l.length/2)] : 1; };
-export function guildLevel(g){ const H = g.heroes || {}; return midLv(Object.keys(H).slice(0, oldBeds(g)).map(n => H[n])); }
+export function guildLevel(g){ const H = g.heroes || {}, past = pastOldBeds(g); return midLv(Object.keys(H).filter(n => !past.has(n)).map(n => H[n])); }
 export const recruitFee = (acumen, lv) => Math.round((150 + acumen*500) * (.3 + .7*powerAt(lv)/720) + lv*4);
 export function hire(g, i){
   const p = (g.recruits || [])[i]; if (!p) return 'none';
   if (Object.keys(g.heroes).length >= guildBeds(g)) return 'full';
   if (g.gold < p.fee) return 'cost';
   spend(g, p.fee, 'hiring'); g.recruits.splice(i, 1);
-  g.heroes[p.name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, p.name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g), came: {by: 'tavern', at: g.clock || 0}};      // came: how they reached the hall (sim/continuity.js)
+  const extra = joinsExtra(g);
+  g.heroes[p.name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, p.name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g), came: {by: 'tavern', at: g.clock || 0}}; if (extra) g.heroes[p.name].extra = true;      // came: how they reached the hall (sim/continuity.js)
   note(g, `${p.name} the ${p.cls} joins the guild.`); return 'ok';
 }
 /* every party needs someone at the front and someone who heals (iq-m5-066: a knight, paladin or berserker; a cleric or
