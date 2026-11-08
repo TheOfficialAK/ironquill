@@ -88,8 +88,7 @@ function buildLook(layers, key, build){
   const D = rd(body).getImageData(0, 0, CW, CH);
   // the true back (iq-m5-191): the same layers' backs, built the same way (the build's rows and columns, the sturdier cut)
   const backN = !GAITS.includes(fam) && (fam === 'hero' || fam === 'person' || fam === 'child') ? backLayers(bodyN) : null, offB = backN && offN.length ? backLayers(offN) : null;
-  const DB = backN ? rd(squat(rebuild(comp(backN), B0[0], B0[1], AX, cutY), AY, sq && PROP.cuts[fam], fam)).getImageData(0, 0, CW, CH) : null;
-  let top = CH, bot = 0, x0 = CW, x1 = 0; for (const DD of DB ? [D, DB] : [D]) for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (DD.data[(y*CW + x)*4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }      // (the box holds the back too)
+  let top = CH, bot = 0, x0 = CW, x1 = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (D.data[(y*CW + x)*4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
   L.box = [x0 - AX, top - AY, x1 - AX, bot - AY]; L.darkRow = Math.floor((top - AY)*.36);      // the lower third a little darker (as gfx/depth.js lights a figure)
   L.D = D; L.sets = {};      // the lit parts for each view and facing, cut when first wanted (setOf)
   if (!L.gait){
@@ -100,11 +99,15 @@ function buildLook(layers, key, build){
     if (sq){ const m = y => squatY(y, fam); F = Object.assign({}, F, {head: m(F.head), arm: [F.arm[0], m(F.arm[1]), m(F.arm[2])], pivot: [F.pivot[0], m(F.pivot[1])], back: [F.back[0], m(F.back[1]), m(F.back[2])], legs: m(F.legs),
       hand: F.hand && [F.hand[0], m(F.hand[1])], far: F.far && [F.far[0], m(F.far[1])], near: F.near && [F.near[0], m(F.near[1])], sitDrop: fam === 'child' ? Math.max(1, (F.sitDrop || 2) - 1) : PROP.sitDrop, kneel: fam === 'child' ? 2 : PROP.kneel}); }      // the rig's rows on the sturdier figure
     if (fam === 'person' && STIFF.test(layers[0])) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a long thing held (a spear, a pole, a fork, a staff) keeps the arm still, so it never breaks at the shoulder
-    L.F = F; L.B = DB || backData(L, D); L.back = !!L.B; L.trueBack = !!DB;
+    // the back is composed only when first seen from behind (backOf), so a look never seen walking away costs nothing more
+    L.F = F; L.B = backN ? true : backData(L, D); L.back = !!L.B; L.trueBack = !!backN;
+    if (backN) L.mkB = () => { const DB = rd(squat(rebuild(comp(backN), B0[0], B0[1], AX, cutY), AY, sq && PROP.cuts[fam], fam)).getImageData(0, 0, CW, CH), b = L.box;
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (DB.data[(y*CW + x)*4 + 3] > 40){ b[0] = Math.min(b[0], x - AX); b[2] = Math.max(b[2], x - AX); b[1] = Math.min(b[1], y - AY); b[3] = Math.max(b[3], y - AY); }      // (the box holds the back too)
+      if (off && offB && offB.join() !== offN.join()) L.OB = rd(shift(comp(offB), 0, -B0[0] + dof)).getImageData(0, 0, CW, CH);      // an off-hand seen from behind (a quiver on the back, a shield's back)
+      L.mkB = null; return DB; };
   }
   L.weap = weap && crop(weap);
   if (off) L.OD = rd(off).getImageData(0, 0, CW, CH);
-  if (off && offB && offB.join() !== offN.join()) L.OB = rd(shift(comp(offB), 0, -B0[0] + dof)).getImageData(0, 0, CW, CH);      // an off-hand seen from behind (a quiver on the back, a shield's back)
   // the frame's box: the figure with room round it for a swung weapon (frames are painted straight into it)
   L.fr = [Math.max(0, x0 - 16), Math.max(0, top - 14), Math.min(CW, x1 + 17), Math.min(CH, bot + 6)];
   if (L.weap && weapN.some(n => /_bow_|mw_bow|_u_whisper_/.test(n))) L.bow = bowOf(L, weap);
@@ -118,7 +121,9 @@ function buildLook(layers, key, build){
    wanted; null when the frame's budget is spent (the figure is drawn the old way this frame) */
 function setOf(L, view, flip, now){
   const k = (view === 'back' && L.B ? 'b' : 'f') + (flip ? '1' : '0'); if (L.sets[k]) return L.sets[k];
-  if (!spend(now)) return null; const t0 = performance.now(), src = k[0] === 'b' ? L.B : L.D, lit = lightData(L, src, flip);
+  if (!spend(now)) return null; const t0 = performance.now();
+  if (k[0] === 'b' && L.B === true) L.B = L.mkB();      // (the true back, composed the first time it is wanted)
+  const src = k[0] === 'b' ? L.B : L.D, lit = lightData(L, src, flip);
   const S = L.gait ? gaitParts(L, lit) : figureParts(L, lit, L.F);
   const OD = k[0] === 'b' && L.OB ? L.OB : L.OD;
   S.off = OD ? part(L, lightData(L, OD, flip), () => true, true) : null;

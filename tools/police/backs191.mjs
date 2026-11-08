@@ -55,7 +55,7 @@ export async function data(){
     else if (B.some(n => /^hk_|^hb_/.test(n) && !/_bk$/.test(n))) out.push(F('error', 'backs', `A ${cls} from behind is drawn with its front body (${B.join(', ')}).`, 'src/view/backs.js'));
   }
   const rig = read('src/view/rig.js');
-  if (!/backLayers\(bodyN\)/.test(rig) || !/L\.B = DB \|\|/.test(rig)) out.push(F('error', 'backs', 'The rig no longer takes the drawn back for view \'back\' (backLayers in buildLook, L.B from it).', 'src/view/rig.js'));
+  if (!/backLayers\(bodyN\)/.test(rig) || !/L\.B = L\.mkB\(\)/.test(rig)) out.push(F('error', 'backs', 'The rig no longer takes the drawn back for view \'back\' (backLayers in buildLook, composed by L.mkB when first seen from behind).', 'src/view/rig.js'));
   if (!/crowd && !L\.trueBack/.test(rig)) out.push(F('error', 'backs', 'The people (a crowd) are never seen from behind though their backs are drawn.', 'src/view/rig.js'));
   out.push(F('info', 'backs', `${drawn} backs drawn of ${want.length} wanted; ${looks} composed looks checked; the atlas ${A.W} x ${A.H}.`, ART));
   return out;
