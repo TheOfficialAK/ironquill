@@ -587,7 +587,7 @@ function frame(now){
   const still = speed === 0, vdt = still ? 0 : dt; if (!still) vclock += dt; const vt = vclock;
   SKY = skyNow(guild, vdt);      // the sky, eased once a frame for every view (view/wxmix.js)
   const L = live();
-  if (L && !paused && !catchUp && !hud.deciding && !(run.epic && !epicWatched)) acc += dt * speed * PACE * nightPace(run);      // (an epic's deep waits while the player looks elsewhere, iq-m5-190)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
+  if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding) acc += dt * speed * PACE * nightPace(run);      // (an epic's deep waits while the player looks elsewhere, iq-m5-190)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
   let n = 0;
   if (L) while (acc >= DT && n < 40){ step(run); noteHeard(run); view.ingest(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
   else acc = 0;
