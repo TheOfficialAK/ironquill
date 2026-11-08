@@ -160,13 +160,14 @@ export function heroPlan(run, heroes, near){
   return P;
 }
 /* ------------------------------------------------------------------ the ground (iq-m5-171, build 2 of 4)
-   Doorways and pulls (2A): a room more crowded than the party, or full of archers, with a cleared passage behind: the
+   Doorways and pulls (2A): foes that outweigh the party (by health and harm, not heads: iq-m5-175, the user's "real world
+   battle logic"), or archers and casters shooting from out of reach, with a cleared passage behind: the
    line's holder shows himself (the fight has begun), steps back a pace or two into the passage, and the foes come
    through the doorway a few at a time; the rest stand behind him in the passage, the ranged shooting through the gap.
    Never a hero drawn off alone (everyone within a few paces of the holder), never with an uncleared passage behind,
    never against a master in its own lair; held at most TAC.doorHold seconds, and the foes hang back at most
-   TAC.standoff before they come on (no stand-off without end). Bold presses in; Careful, or "Hold the doorways", pulls
-   when the room is a little crowded; Steady only when it is badly so (6A). */
+   TAC.standoff before they come on (no stand-off without end). Careful, or "Hold the doorways", at a small margin, Steady
+   at a clear one, Bold only when badly outmatched (6A, TAC.crowd). */
 const cellRoom = (run, x, y) => run.d.roomOf[Math.floor(y)*run.d.W + Math.floor(x)];
 const open = (run, x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !(run.d.chasm && run.d.chasm[Math.floor(y)*run.d.W + Math.floor(x)]);
 function doorPlan(run, H, heroes, pool, E, T0, no, cx, cy){
@@ -708,7 +709,7 @@ export function callKind(run, f){ const r = foeRole(run, f); return r === 'heale
 export const speaks = f => !!(f.stranger || f.meetOf != null || f.sceneKind || (f.kind && f.kind.startsWith('r_')) || (f.m && ['cultist', 'crone', 'demon', 'gloom'].includes(f.m.fam)));
 /* words for a tip, the handbook and the Charter (the two new edicts, the focus mark) */
 export const TACTICS_TIPS = {
-  doors: 'A standing order to the Company: when a room is crowded or full of archers, stop at the doorway and fight the foes as they come through.',
+  doors: 'A standing order to the Company: when the foes are a little stronger than the party, or their archers shoot from out of reach, stop at the doorway and fight them as they come through.',
   casters: 'A standing order to the Company: the leader calls healers, casters, summoners and archers first, before the brutes in front of them.',
   mark: 'The small gold mark over a foe in a fight: the one the party\'s leader has called, that everyone turns on together.'
 };
