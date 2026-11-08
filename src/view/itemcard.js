@@ -18,7 +18,8 @@
 import { nine, blit, big } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { itemIcon } from './gearart.js';
-import { affixText, UNIQUE, STATS, canUse, sellPrice, salvageYield, MATERIALS, KIT } from '../sim/items.js';
+import { affixText, UNIQUE, STATS, canUse, sellPrice, salvageYield, MATERIALS, KIT, affixRange, topRoll, rollAt, pc, skillCalling } from '../sim/items.js';
+import { swornOf } from '../sim/itemread.js';
 import { baseOf, paceWord, traitOf, TRAIT_WORDS, TRAIT_NAME, BASES } from '../sim/bases.js';
 import { readFor, bestForAll, stewardWord, conditionOf, wearerOf, MAIN_WORD, pctWord, levelFor } from '../sim/itemread.js';
 import { CLASSES, className } from '../sim/classes.js';
@@ -35,12 +36,15 @@ const SLOTW = {weapon: 'weapon hand', offhand: 'off hand', helm: 'head', chest: 
 const KINDW = {sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'hand axe', dagger: 'dagger', lute: 'lute', plate: 'plate', leather: 'leather', cloth: 'cloth', ring: 'ring', amulet: 'amulet', trinket: 'trinket'};
 /* an affix's kind, for its mark: offence, defence, support or utility */
 const AKIND = {dmg: 'o', aspd: 'o', crit: 'o', critDmg: 'o', boss: 'o', adds: 'o', pierce: 'o', stagger: 'o', vs_undead: 'o', vs_cultist: 'o', vs_beast: 'o',
-  hp: 'd', armour: 'd', block: 'd', thorns: 'd', save: 'd', leech: 's', potion: 's', mend: 's', heal: 's', ward: 's', cdr: 's', move: 'u', spot: 'u', gold: 'u', find: 'u', search: 'u'};
+  hp: 'd', armour: 'd', block: 'd', thorns: 'd', save: 'd', leech: 's', potion: 's', mend: 's', heal: 's', ward: 's', cdr: 's', move: 'u', spot: 'u', gold: 'u', find: 'u', search: 'u',
+  finisher: 'o', close: 'o', far: 'o', bleed: 'o', sear: 'o', sworn: 'o', chill: 'd', shoulder: 'd', skill: 's', wind: 's', road: 'u'};      // (the fight affixes, iq-m5-170)
 const AKCOL = {o: ['#ff9a7a', '#c84a3a', '#5e2222'], d: ['#a8d0ff', '#4a7ad0', '#22305e'], s: ['#b8f0a0', '#4aa84a', '#1e4a2a'], u: ['#ffe08a', '#c8962a', '#5a3a18']};
 /* who can wear a piece, in words ("Knights, paladins and berserkers") */
 function whoWears(it){ const c = Object.keys(KIT).filter(k => canUse(k, it)).map(k => className(k).toLowerCase() + 's');
   if (c.length >= Object.keys(KIT).length) return 'Anyone'; if (!c.length) return 'Nobody'; const s = c.length === 1 ? c[0] : c.slice(0, -1).join(', ') + ' and ' + c[c.length - 1]; return s[0].toUpperCase() + s.slice(1); }
 const num = v => Math.round(v).toLocaleString('en');
+/* an affix's range in words for the card's right edge: "15-22%" */
+const rangeText = R => `${pc(R[0]).replace('%', '')}-${pc(R[1])}`;
 const temperWord = n => n === 1 ? 'Tempered once' : n === 2 ? 'Tempered twice' : `Tempered ${['', '', '', 'three', 'four', 'five'][n] || n} times`;
 
 /* ------------------------------------------------------------------ the frame, by rarity (drawn in canvas) */
@@ -109,12 +113,22 @@ export function cardRows(hud, g, G, it, o, x, w){
   // the base's trait (weapon, shield, the body's armour kind)
   { const t = traitOf(it); if (t){ const L = wrap(TRAIT_WORDS[t], iw - 10); rows.push({h: L.length*10 + 2, draw: by => { g.fillStyle = '#c8962a'; g.fillRect(X + 2, by + 1, 1, 5); g.fillRect(X + 1, by + 2, 3, 3); g.fillStyle = '#ffe08a'; g.fillRect(X + 2, by + 2, 1, 1);
       L.forEach((l, i) => T(g, l, X + 10, by + i*10, '#e8d29a')); tip(X - 2, by - 2, iw + 4, L.length*10 + 2, 'base:' + t); }}); } }
-  // the affixes, each with its mark; room on the right for its range (a later build)
+  // the affixes, each with its mark, its range on the right with a small bar for where the roll sits, a gold pip for a
+  // top roll, a star for a greater one (iq-m5-170, the spec's 4A); a skill-tied one names its calling, a sworn friend who
   if ((it.affixes || []).length){ rule();
-    for (const a of it.affixes){ const L = wrap(affixText(a), iw - 12 - (a.range ? 50 : 0)), diff = o.other && !(o.other.affixes || []).some(b => b.st === a.st);
-      rows.push({h: L.length*10, draw: by => { amark(g, X, by + 1, a); L.forEach((l, i) => T(g, l, X + 10, by + i*10, a.greater ? GOLD : CREAM)); if (a.greater) T(g, '*', X + iw - (diff ? 8 : 0), by, GOLD, 'right');
+    for (const a of it.affixes){ const R = affixRange(a), rt = R ? rangeText(R) : null, rw = rt ? textWidth(rt) + 12 : 0, top = topRoll(a), diff = o.other && !(o.other.affixes || []).some(b => b.st === a.st);
+      const sc = a.st === 'skill' && a.sk ? skillCalling(a.sk) : null, tail = sc && (!hh || hh.cls !== sc) ? ` (a ${className(sc).toLowerCase()}'s skill)` : '';
+      const L = wrap(affixText(a) + tail, iw - 12 - rw - 8), sw = a.st === 'sworn' && who ? swornOf(G, who) : null;
+      rows.push({h: Math.max(L.length*10, R ? 12 : 10), draw: by => { amark(g, X, by + 1, a); L.forEach((l, i) => T(g, l, X + 10, by + i*10, a.greater ? GOLD : CREAM));
+        let rx = X + iw - (diff ? 6 : 0);
+        if (a.greater){ T(g, '*', rx, by, GOLD, 'right'); rx -= 7; }
+        if (top){ g.fillStyle = '#7a5418'; g.fillRect(rx - 4, by + 2, 4, 4); g.fillStyle = GOLD; g.fillRect(rx - 4, by + 2, 3, 3); g.fillStyle = '#fff2bc'; g.fillRect(rx - 4, by + 2, 1, 1); tip(rx - 6, by - 1, 8, 9, 'topRoll'); rx -= 7; }
+        if (rt){ const tw = T(g, rt, rx, by, FAINT, 'right'), bx = rx - tw, bwid = tw, at = Math.round(rollAt(a)*(bwid - 2));
+          g.fillStyle = '#3a3448'; g.fillRect(bx, by + 9, bwid, 1); g.fillStyle = top ? GOLD : '#a39cba'; g.fillRect(bx + at, by + 8, 2, 3);
+          tip(bx - 2, by - 2, tw + 4, 14, 'affixRange'); }
         if (diff){ g.fillStyle = GOLD; g.fillRect(X + iw - 2, by + 3, 2, 2); }
-        tip(X - 2, by - 2, iw + 4, L.length*10 + 2, 'stat:' + a.st); }}); } }
+        tip(X - 2, by - 2, iw - rw - 4, L.length*10 + 2, a.greater ? 'greaterRoll' : 'stat:' + a.st); }});
+      if (sw) line(sw.length ? `Sworn friends: ${sw.join(', ')}` : 'No close friend yet: the affix waits for one.', sw.length ? DIM : FAINT, 'swornWho', 10); } }
   // a legendary or ancestral piece's power
   if (it.unique && UNIQUE[it.unique]){ const U = UNIQUE[it.unique], L = wrap(U[2], iw); rule();
     rows.push({h: 10 + L.length*10, draw: by => { T(g, U[0].toUpperCase(), X, by, POW); L.forEach((l, i) => T(g, l, X, by + 10 + i*10, '#f6c896')); tip(X - 2, by - 2, iw + 4, 12 + L.length*10, 'unique:' + it.unique); }}); }

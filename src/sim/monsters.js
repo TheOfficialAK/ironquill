@@ -29,14 +29,16 @@ export const FAMILIES = {
   /* iq-m5-081 (the user, 2 Nov: "more types of monsters/bosses (and their skills)", after the great bestiaries of fantasy;
      every design and name our own). grade: the first grade of dungeon they are met in (sim/settings.js says where);
      trait: what each does in a fight (sim/run.js famTrait); x: what that trick is worth, so the slot-cost scaling keeps
-     every monster costing what its slot did (statsFor); what and how: the tip's words */
+     every monster costing what its slot did (statsFor); what and how: the tip's words. The crones' and bound spirits'
+     tricks costed a little lower since iq-m5-170 (the user's yes, 8 Nov: they won 16 of 16 as Grade IV masters), so their
+     own are a little harder */
   barrow:  {name: 'Barrow dead', plural: 'barrow dead', elements: [['frost', 3], ['physical', 3], ['shadow', 1]], weak: {fire: .15}, grade: 1, trait: 'wake', x: 1.03,
     what: 'Old warriors laid in the wall-niches of their barrows, mail rusting on dried flesh. They sleep in their alcoves until someone walks close, then wake: some breathe frost, the biggest give a shout that staggers.',
     how: 'They lie in barrows, ruined forts, frost vaults and giants\' barrows, and in the hills and farmland\'s older crypts. A sleeping one wakes when a hero comes near: the party fights them as they rise.'},
   sylvan:  {name: 'Forest spirits', plural: 'forest spirits', elements: [['physical', 3], ['poison', 2], ['frost', 1]], weak: {fire: .25}, grade: 1, trait: 'sun', x: 1.03,
     what: 'Spirits of bark, root and moss that keep the old woods and the courts the trees took back. Under the open sky by day the sun mends them; their callers bring wolves out of the trees.',
     how: 'Met in the Old Folk\'s halls, overgrown temple courts and the woods\' older dungeons. Fight them below ground, at night or in the rain, or bring them down fast: fire hurts them more.'},
-  bound:   {name: 'Bound spirits', plural: 'bound spirits', elements: [['fire', 2], ['frost', 2], ['physical', 2]], weak: {}, grade: 4, trait: 'burst', x: 1.02,
+  bound:   {name: 'Bound spirits', plural: 'bound spirits', elements: [['fire', 2], ['frost', 2], ['physical', 2]], weak: {}, grade: 4, trait: 'burst', x: 1,
     what: 'Spirits of flame, frost and storm bound into a shape by old sorcery, iron cuffs on their wrists. Each fights in its own element, and bursts in it when it falls: step away from one about to die.',
     how: 'Met from Grade IV dungeons in the ashen forges and the Ash Reach\'s older dungeons, where the forge-sorcerers bound them.'},
   troll:   {name: 'Trolls', plural: 'trolls', elements: [['physical', 4], ['frost', 1]], weak: {fire: .25}, grade: 3, trait: 'regen', x: 1.08,
@@ -48,7 +50,7 @@ export const FAMILIES = {
   gloom:   {name: 'The Sightless', plural: 'Sightless', elements: [['poison', 4], ['physical', 2]], weak: {}, grade: 3, trait: 'venom', x: 1.08,
     what: 'Pale folk of the deep who lost their eyes to the dark ages ago, in chitin armour, with the insect beasts they breed. Every blow of theirs carries venom, and the dark does not trouble them.',
     how: 'Met from Grade III dungeons in the deep mines and sunken sewers and the Ash Reach\'s older dungeons.'},
-  crone:   {name: 'Rook-crones', plural: 'rook-crones', elements: [['shadow', 3], ['physical', 2], ['poison', 1]], weak: {fire: .1}, grade: 3, trait: 'hex', x: 1.03,
+  crone:   {name: 'Rook-crones', plural: 'rook-crones', elements: [['shadow', 3], ['physical', 2], ['poison', 1]], weak: {fire: .1}, grade: 3, trait: 'hex', x: 1,
     what: 'Hags in cloaks of black feathers, half bird, with their rooks about them. Their hexes slow a hero\'s hands and feet, and their rook-mothers call the flocks down.',
     how: 'Met from Grade III dungeons in the Old Folk\'s halls, temple courts and the woods\' and marshes\' older dungeons.'},
   wraith:  {name: 'Pale spirits', plural: 'pale spirits', elements: [['frost', 3], ['shadow', 2], ['physical', 1]], weak: {}, grade: 4, trait: 'split', x: 1.02,

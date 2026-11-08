@@ -22,7 +22,7 @@ export const BASES = {
   'Flail':         {kind: 'mace', pace: 'slow', trait: 'flail'},
   'War Axe':       {kind: 'axe', pace: 'slow', trait: 'lts'},
   'Bearded Axe':   {kind: 'axe', pace: 'slow', trait: 'hook'},
-  'Hand Axe':      {kind: 'hatchet', pace: 'fast', trait: null},
+  'Hand Axe':      {kind: 'hatchet', pace: 'fast', trait: 'chop'},
   'Throwing Axe':  {kind: 'hatchet', pace: 'fast', trait: 'throw'},
   'Longbow':       {kind: 'bow', pace: 'slow', trait: 'far'},
   'Hunting Bow':   {kind: 'bow', pace: 'steady', trait: 'hunt'},
@@ -32,12 +32,21 @@ export const BASES = {
   'Crook':         {kind: 'staff', pace: 'steady', trait: 'crook'},
   'Shield':        {kind: 'shield', trait: 'block'},
   'Buckler':       {kind: 'shield', trait: 'counter'},
-  'Kite Shield':   {kind: 'shield', trait: 'kite_sh'}
+  'Kite Shield':   {kind: 'shield', trait: 'kite_sh'},
+  // the off hand's other pieces (iq-m5-170, the user, 8 Nov: "all as proposed"): each a small trait of its own
+  'Quiver':        {kind: 'quiver', trait: 'nock'},
+  'Tome':          {kind: 'tome', trait: 'lore'},
+  'Grimoire':      {kind: 'tome', trait: 'dark'},
+  'Lute':          {kind: 'lute', trait: 'lute'},
+  'Harp':          {kind: 'lute', trait: 'harp'}
 };
+/* a dagger in the off hand parries, whatever its base (its own trait is the weapon hand's) */
+export const OFF_DAGGER = 'parry';
 /* the traits' numbers (small on purpose: within about 5% of damage a second on one foe) */
 export const BASE_TUNE = {keen: .05, arming: .04, bleed: .05, behind: .1, clip: .2, clipR: 1.3, reach: .5, stagger: .08, staggerT: .4, flail: .5, lts: .1,
   hook: .25, hookT: .8, hookK: .6, throw: 1, throwCD: 20, far: 2, hunt: .1, kite: .05, wide: 1.2, quick: .05, crook: .05,
-  block: .04, counter: .5, kite_sh: .15, plate: .03, leather: .04, cloth: .04};
+  block: .04, counter: .5, kite_sh: .15, plate: .03, leather: .04, cloth: .04,
+  chop: .03, nock: .03, lore: .03, dark: .03, lute: .04, harp: .05, parry: .04};
 /* the words of each trait, for the card and the tips (plain English; numbers tinted where they are drawn) */
 export const TRAIT_WORDS = {
   keen: '+5% critical chance', arming: '+4% critical chance', bleed: 'Blows open a bleed for a twentieth more over 4 seconds',
@@ -47,13 +56,16 @@ export const TRAIT_WORDS = {
   far: 'Shoots from two paces further', hunt: '+10% damage to grave beasts', kite: '+5% attack speed while keeping a foe at bay',
   wide: 'Spells strike a little wider', quick: 'Skills recover 5% faster', crook: '+5% healing done',
   block: '+4% chance to block a melee blow', counter: 'Strikes back after a block, for half a blow', kite_sh: 'Takes 15% less from arrows and bolts',
-  plate: 'Plate: takes 3% less from blows', leather: 'Leather: moves 4% faster', cloth: 'Cloth: skills recover 4% faster'};
+  plate: 'Plate: takes 3% less from blows', leather: 'Leather: moves 4% faster', cloth: 'Cloth: skills recover 4% faster',
+  chop: '+3% damage from the second blade', nock: '+3% attack speed', lore: 'Skills recover 3% faster', dark: '+3% critical chance',
+  lute: 'Skills recover 4% faster', harp: '+5% healing done', parry: 'Turns aside 4% of melee blows'};
 export const TRAIT_NAME = {keen: 'Keen point', arming: 'Quick blade', bleed: 'Curved edge', behind: 'Long reach in close', clip: 'Broad blade', reach: 'Reach',
   stagger: 'Flanged head', flail: 'Around the shield', lts: 'Heavy head', hook: 'Bearded hook', throw: 'Thrown', far: 'Long draw', hunt: 'Hunter\'s bow',
   kite: 'Light draw', wide: 'Broad head', quick: 'Quick rod', crook: 'Shepherd\'s crook', block: 'Full shield', counter: 'Buckler', kite_sh: 'Kite shield',
-  plate: 'Plate', leather: 'Leather', cloth: 'Cloth'};
+  plate: 'Plate', leather: 'Leather', cloth: 'Cloth', chop: 'Second blade', nock: 'Quick nock', lore: 'Well read', dark: 'Dark pages',
+  lute: 'Lute', harp: 'Harp', parry: 'Parrying blade'};
 /* a unique's own base (its art), and a base for kinds whose pieces never name one */
-const UNIQUE_BASE = {emberwake: 'Longsword', gravesplit: 'War Axe', whisper: 'Recurve', emberheart: 'Staff', dawnbreak: 'Mace', orra: 'Shield', ravenbite: 'Hand Axe', nightfang: 'Dirk', kingsbane: 'War Axe'};
+const UNIQUE_BASE = {emberwake: 'Longsword', gravesplit: 'War Axe', whisper: 'Recurve', emberheart: 'Staff', dawnbreak: 'Mace', orra: 'Shield', ravenbite: 'Hand Axe', nightfang: 'Dirk', kingsbane: 'War Axe', endless: 'Quiver', unwritten: 'Tome', silverstring: 'Lute'};
 const NAMES = Object.keys(BASES).sort((a, b) => b.length - a.length);      // the longest first ("Hand Axe" before "Axe")
 /* the base of a piece: its own, its unique's, else read from its name; null for pieces without one (rings, tomes...) */
 export function baseOf(it){
@@ -72,7 +84,8 @@ export function traitOf(it, slot){
   if (s === 'chest' && ['plate', 'leather', 'cloth'].includes(it.kind)) return it.kind;
   const b = baseOf(it), B = b && BASES[b]; if (!B || !B.trait) return null;
   if (s === 'weapon' && B.kind !== 'shield' && B.kind !== 'hatchet') return B.trait;
-  if (s === 'offhand' && (B.kind === 'shield' || B.kind === 'hatchet')) return B.trait;
+  if (s === 'offhand' && B.kind === 'dagger') return OFF_DAGGER;      // (a dagger in the off hand parries, iq-m5-170)
+  if (s === 'offhand' && ['shield', 'hatchet', 'quiver', 'tome', 'lute'].includes(B.kind)) return B.trait;
   return null;
 }
 /* every trait a hero's gear gives, as {id: value} (sim/run.js reads it once a refresh as h.bt) */
@@ -87,6 +100,8 @@ export function addTraitStats(st, bt){
   if (!bt) return st;
   if (bt.quick) st.cdr = (st.cdr || 0) + bt.quick; if (bt.cloth) st.cdr = (st.cdr || 0) + bt.cloth;
   if (bt.crook) st.heal = (st.heal || 0) + bt.crook; if (bt.block) st.block = (st.block || 0) + bt.block; if (bt.leather) st.move = (st.move || 0) + bt.leather;
+  if (bt.chop) st.dmg = (st.dmg || 0) + bt.chop; if (bt.nock) st.aspd = (st.aspd || 0) + bt.nock; if (bt.lore) st.cdr = (st.cdr || 0) + bt.lore; if (bt.dark) st.crit = (st.crit || 0) + bt.dark;
+  if (bt.lute) st.cdr = (st.cdr || 0) + bt.lute; if (bt.harp) st.heal = (st.heal || 0) + bt.harp; if (bt.parry) st.block = (st.block || 0) + bt.parry;      // the off hand's pieces (iq-m5-170)
   return st;
 }
 /* a new piece's base, kept on it (sim/items.js makeItem): never a die rolled, so nothing that follows changes */

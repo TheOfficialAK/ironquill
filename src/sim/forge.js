@@ -9,7 +9,7 @@
 import { dateWord } from './calendar.js';
 import { awayNames } from './company.js';
 import { rng, hashSeed } from './rng.js';
-import { makeItem, STATS, SLOTS, ARMOUR, score, canUse, slotFor, KIT } from './items.js';
+import { makeItem, STATS, SLOTS, ARMOUR, score, canUse, slotFor, KIT, POOL, skillFor } from './items.js';
 import { powerAt, powerCap, dayNo, capRarity, gradeOfLevel } from './realm.js';
 import { trePay, treNote } from './treasury.js';
 import { matPrice, MAT_STOCK } from './steward.js';
@@ -174,17 +174,14 @@ function finish(g, job){
   if (job.kind === 'reforge'){ reforge(g, it, at.where === 'stash' ? null : g.heroes[at.where], r); say(`${The(it.name)} is reforged.`); }
 }
 /* reroll the affix the wearer wants least (by the Steward's own weighing), from the slot's pool */
-const POOLS = {weapon: ['dmg', 'aspd', 'crit', 'critDmg', 'boss', 'adds', 'pierce', 'leech', 'stagger'], offhand: ['block', 'armour', 'hp', 'cdr', 'ward', 'heal', 'crit', 'thorns'],
-  helm: ['hp', 'armour', 'save', 'spot', 'cdr', 'mend'], chest: ['hp', 'armour', 'mend', 'thorns', 'potion', 'block'], gloves: ['aspd', 'crit', 'critDmg', 'leech', 'search', 'pierce'],
-  boots: ['move', 'hp', 'armour', 'save', 'potion'], amulet: ['dmg', 'cdr', 'heal', 'ward', 'hp', 'gold', 'find', 'stagger'], ring: ['crit', 'critDmg', 'dmg', 'find', 'gold', 'leech', 'save', 'boss'],
-  trinket: ['spot', 'save', 'find', 'gold', 'search', 'potion', 'move', 'adds']};
+const POOLS = POOL;      // (the slots' pools, sim/items.js: the new fight affixes too, iq-m5-170)
 const TIERV = [1, 1.6, 2.3, 3.1, 4, 5.2];
 function reforge(g, it, wearer, r){
   const cls = wearer ? wearer.cls : 'knight', val = a => score({power: it.power, affixes: [a]}, cls) - it.power;
   const idx = it.affixes.map((a, i) => [i, val(a)]).filter(([i]) => !it.affixes[i].greater).sort((a, b) => a[1] - b[1])[0]; if (!idx) return;
   const i = idx[0], old = it.affixes[i], have = new Set(it.affixes.map(a => a.st)), pool = POOLS[it.slot === 'ring2' ? 'ring' : it.slot].filter(s => !have.has(s) || s === old.st);
   const tier = Math.max(1, Math.min(5, Math.ceil(it.power / 180))), rune = has(g, 'runesmith');
-  const roll = () => { const st = r.pick(pool), t = rune ? tier : Math.max(1, tier - (r() < .35 ? 1 : 0)); return {st, v: Math.round(STATS[st][1] * TIERV[t] * (.8 + r()*.4) * 1000)/1000, tier: t}; };
+  const roll = () => { const st = r.pick(pool), t = rune ? tier : Math.max(1, tier - (r() < .35 ? 1 : 0)); const A = {st, v: Math.round(STATS[st][1] * TIERV[t] * (.8 + r()*.4) * 1000)/1000, tier: t}; if (st === 'skill'){ A.sk = skillFor(r, it.slot, it.kind); if (!A.sk) A.st = 'cdr'; } return A; };
   let best = roll(); if (rune) for (let k = 0; k < 2; k++){ const c = roll(); if (val(c) > val(best)) best = c; }
   it.affixes[i] = best;
 }

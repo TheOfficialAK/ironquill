@@ -17,7 +17,15 @@ import { planLadder } from '../src/sim/ladder.js';      // NOLAD=1 plays without
 if (process.env.PARTYK){ const [a, b, c, d, e] = process.env.PARTYK.split(':').map(Number); Object.assign(PARTY_TUNE, {hp: a, dmg: b, boss: c != null ? c : a, bossDmg: d != null ? d : b, heal: e || 0}); }
 // TACOFF=focus,taunt,... switches parts of the battle AI's plan off (sim/tactics.js TAC.use, iq-m5-167), to see what each does
 if (process.env.TACOFF){ const T = await import('../src/sim/tactics.js'); for (const k of process.env.TACOFF.split(',')) T.TAC.use[k] = false; }
-const S0 = +(process.env.SEED0 || 0);      // SEED0=k starts the runs k seeds on (two processes of 24 make 48, iq-m5-093)
+const S0 = +(process.env.SEED0 || 0);
+// GEARK=k multiplies the starter kit's item power by k (a better or poorer kit than plain gear); GEARK=exp gives the kit a
+// master expects at the grade (sim/run.js BOSS_KIT.exp, the long road's own, iq-m5-170): the plain kit reads about .97
+const { expectedKit } = await import('../src/sim/run.js');
+// BOSSKIT=off: masters match the whole kit as before 3B (the same as a party carrying exactly the expected kit);
+// BOSSKIT=well: the party reads far above the expected kit (a master at its cap the other way); unset: the plain kit
+// against the long road's expected kit, a poorly kitted party (iq-m5-170)
+if (process.env.BOSSKIT){ const { BOSS_KIT } = await import('../src/sim/run.js'); if (process.env.BOSSKIT === 'off') BOSS_KIT.on = false; else if (process.env.BOSSKIT === 'well'){ BOSS_KIT.exp.off = BOSS_KIT.exp.off.map(() => .01); BOSS_KIT.exp.def = BOSS_KIT.exp.def.map(() => .01); } }
+const GK = gr => !process.env.GEARK ? undefined : process.env.GEARK === 'exp' ? expectedKit(gr).off / .97 : +process.env.GEARK;      // SEED0=k starts the runs k seeds on (two processes of 24 make 48, iq-m5-093)
 const n = +(process.argv[2] || 12), grades = (process.argv[3] || '1,2,3,4,5,6,7,8').split(',').map(Number), gap = +(process.argv[4] || 0);
 for (const kv of (process.env.BOSSF || '').split(',').filter(Boolean)){ const [a, b] = kv.split(':'); GRADES[+a].bossF = +b; }
 // PARTY=old plays the founding four's old callings (knight, ranger, mage, cleric); PARTY=a,b,c,d any four callings (iq-m5-066)
@@ -38,7 +46,7 @@ for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; fo
     if (process.env.MON){ const g = {contracts: s}; fixMonsters(g); const ros = directorRoster(g, site, s*31 + gr); monsters = {list: ros.list, champ: championSpec(g, ros)}; }
     const weather = process.env.WX ? (process.env.WX === 'site' ? visitWeather(null, site, s*7919 + gr) : {k: process.env.WX, strength: 1}) : null;
     const run = newRun({seed: s*7919 + gr, level: site.level, grade: gr, floors: NF, big, grand,      // the grand dungeons (iq-m5-126): GRAND=0 plays them as before
-      finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ, ladder: process.env.MON && !process.env.NOLAD ? planLadder({grade: gr, floors: NF, seed: s*7919 + gr, site: site.id}) : null});
+      finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ, gearBoost: GK(gr), ladder: process.env.MON && !process.env.NOLAD ? planLadder({grade: gr, floors: NF, seed: s*7919 + gr, site: site.id}) : null});
     while (!run.result && run.t < 12000){ step(run);
       if (process.env.DEALT) for (const e of run.events) if (e.type === 'heal' && e.src != null && e.n > 0){ const by = run.heroes.find(q => q.id === e.src); if (by) HEALT[by.cls] = (HEALT[by.cls] || 0) + e.n; }
       if (process.env.DEALT) for (const e of run.events) if (e.type === 'leech' && e.style === 'smite' && e.n > 0) HEALT['paladin (his blows)'] = (HEALT['paladin (his blows)'] || 0) + e.n;

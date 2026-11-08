@@ -62,36 +62,77 @@ export const STATS = {
   gold:    ['Greed', .05, v => `+${pc(v)} gold found`],
   find:    ['Fortune', .04, v => `+${pc(v)} chance of finer loot`],
   search:  ['Quick hands', .06, v => `Searches ${pc(v)} faster`],
+  // the ten that act in the fight and show when they do (iq-m5-170, the equipment spec's 4A): at the same tier values
+  finisher: ['Finisher', .06, v => `+${pc(v)} damage to foes below a third of their health`],
+  close:   ['Close quarters', .04, v => `+${pc(v)} damage to foes within two paces`],
+  far:     ['Far shot', .045, v => `+${pc(v)} damage to foes over four paces away`],
+  bleed:   ['Bleeding blows', .04, v => `${pc(v)} chance a blow opens a bleed for half of it over 4 seconds`],
+  sear:    ['Searing blows', .04, v => `${pc(v)} chance a blow sets the foe burning for two fifths of it`],
+  chill:   ['Chilling blows', .05, v => `${pc(v)} chance a blow chills the foe, slowing it a moment`],
+  skill:   ['Skill-tied', .07, v => `One skill recovers ${pc(v)} faster`],
+  shoulder: ['Shoulder to shoulder', .02, v => `Takes ${pc(v)} less while an ally stands beside them`],
+  wind:    ['Second wind', .06, v => `Once a fight, below 30% health, heals ${pc(v)} of it over 3 seconds`],
+  sworn:   ['Sworn friend', .045, v => `+${pc(v)} damage while a close friend fights in the party`],
+  road:    ['Road-hardened', .06, v => `Their gear wears ${pc(v)} slower`],
   // from onyx gems only (never rolled as affixes): damage against one monster family
   vs_undead:  ['Bane of the dead', .05, v => `+${pc(v)} damage to the undead`],
   vs_cultist: ['Bane of the cult', .05, v => `+${pc(v)} damage to cultists`],
   vs_beast:   ['Bane of beasts', .05, v => `+${pc(v)} damage to grave beasts`]
 };
-function pc(v){ return Math.round(v*100) + '%'; }
+/* a percentage: small values keep one decimal (1.6%, not 2%: the spec's 4A), larger ones are whole */
+export function pc(v){ const p = v*100; return (Math.abs(p) < 9.95 ? String(Math.round(p*10)/10) : String(Math.round(p))) + '%'; }
 const TIER = [1, 1.6, 2.3, 3.1, 4, 5.2];               // tier I..V (index 1..5); the ancestral greater affix reaches past V
 /* which stats each slot can roll */
-const POOL = {
-  weapon: ['dmg', 'aspd', 'crit', 'critDmg', 'boss', 'adds', 'pierce', 'leech', 'stagger'],
-  offhand: ['block', 'armour', 'hp', 'cdr', 'ward', 'heal', 'crit', 'thorns'],
-  helm: ['hp', 'armour', 'save', 'spot', 'cdr', 'mend'],
-  chest: ['hp', 'armour', 'mend', 'thorns', 'potion', 'block'],
-  gloves: ['aspd', 'crit', 'critDmg', 'leech', 'search', 'pierce'],
-  boots: ['move', 'hp', 'armour', 'save', 'potion'],
-  amulet: ['dmg', 'cdr', 'heal', 'ward', 'hp', 'gold', 'find', 'stagger'],
-  ring: ['crit', 'critDmg', 'dmg', 'find', 'gold', 'leech', 'save', 'boss'],
-  trinket: ['spot', 'save', 'find', 'gold', 'search', 'potion', 'move', 'adds']
+export const POOL = {
+  weapon: ['dmg', 'aspd', 'crit', 'critDmg', 'boss', 'adds', 'pierce', 'leech', 'stagger', 'finisher', 'close', 'far', 'bleed', 'sear', 'chill'],
+  offhand: ['block', 'armour', 'hp', 'cdr', 'ward', 'heal', 'crit', 'thorns', 'skill'],
+  helm: ['hp', 'armour', 'save', 'spot', 'cdr', 'mend', 'skill'],
+  chest: ['hp', 'armour', 'mend', 'thorns', 'potion', 'block', 'close', 'shoulder', 'wind'],
+  gloves: ['aspd', 'crit', 'critDmg', 'leech', 'search', 'pierce', 'finisher', 'far', 'road'],
+  boots: ['move', 'hp', 'armour', 'save', 'potion', 'shoulder', 'road'],
+  amulet: ['dmg', 'cdr', 'heal', 'ward', 'hp', 'gold', 'find', 'stagger', 'sear', 'chill', 'skill', 'wind'],
+  ring: ['crit', 'critDmg', 'dmg', 'find', 'gold', 'leech', 'save', 'boss', 'bleed', 'sworn'],
+  trinket: ['spot', 'save', 'find', 'gold', 'search', 'potion', 'move', 'adds', 'sworn']
 };
+/* the new affixes (iq-m5-170): the ten that act in the fight */
+export const FIGHT_AFFIXES = ['finisher', 'close', 'far', 'bleed', 'sear', 'chill', 'skill', 'shoulder', 'wind', 'sworn', 'road'];
+/* the skills a skill-tied affix can name: each calling's own with a cooldown (sim/skills.js SKILLS, level-gated and not
+   passive; written here so items.js stays free of the skills module; tools/police/gearG2.mjs holds the two together) */
+export const TIED = {
+  knight: [['k_cleave', 'Cleave'], ['k_rally', 'Rallying Cry'], ['k_bulwark', 'Bulwark'], ['k_charge', 'Shield Charge'], ['k_whirl', 'Whirlwind'], ['k_sunder', 'Sunder'], ['k_last', 'Last Stand']],
+  ranger: [['r_double', 'Double Shot'], ['r_mark', 'Hunter\'s Mark'], ['r_volley', 'Volley'], ['r_snare', 'Snare'], ['r_barbs', 'Barbed Arrows'], ['r_tumble', 'Tumble'], ['r_rain', 'Arrow Rain']],
+  mage: [['m_arc', 'Arc Spark'], ['m_nova', 'Frost Nova'], ['m_shield', 'Mana Shield'], ['m_meteor', 'Meteor'], ['m_blink', 'Blink'], ['m_hex', 'Hex of Frailty'], ['m_storm', 'Ember Storm']],
+  cleric: [['c_mend', 'Prayer of Mending'], ['c_smite', 'Smite'], ['c_bless', 'Blessing'], ['c_renew', 'Renew'], ['c_sanct', 'Sanctuary'], ['c_rise', 'Raise the Fallen'], ['c_judge', 'Judgement'], ['c_beacon', 'Beacon of Light']],
+  paladin: [['p_smite', 'Radiant Smite'], ['p_charge', 'Crusader\'s Charge'], ['p_light', 'Holy Light'], ['p_radiant', 'Radiant Strike'], ['p_storm', 'Divine Storm'], ['p_consec', 'Consecration'], ['p_hammer', 'Hammer of Judgement'], ['p_lay', 'Lay on Hands']],
+  berserker: [['b_cleave', 'Great Cleave'], ['b_roar', 'Battle Roar'], ['b_quake', 'Earthshaker'], ['b_frenzy', 'Frenzy'], ['b_whirl', 'Whirling Axes'], ['b_gore', 'Bloodletting'], ['b_undying', 'Undying Rage']],
+  rogue: [['g_backstab', 'Backstab'], ['g_poison', 'Envenom'], ['g_smoke', 'Smoke Bomb'], ['g_fan', 'Fan of Knives'], ['g_cheap', 'Cheap Shot'], ['g_step', 'Shadowstep'], ['g_death', 'Death Mark']],
+  warlock: [['w_curse', 'Curse of Agony'], ['w_drain', 'Drain Life'], ['w_fury', 'Fiend\'s Fury'], ['w_hex', 'Hex of Weakness'], ['w_pact', 'Blood Pact'], ['w_rain', 'Rain of Fire'], ['w_terror', 'Terror'], ['w_doom', 'Doom']],
+  bard: [['v_ballad', 'Ballad of Valour'], ['v_lull', 'Lullaby'], ['v_mend', 'Song of Mending'], ['v_discord', 'Discord'], ['v_charm', 'Charm'], ['v_anthem', 'Anthem of the Guild'], ['v_requiem', 'Requiem']]
+};
+/* a skill-tied affix names one skill of a calling that can wear the piece (its own pick from the item's stream) */
+export function skillFor(r, slot, kind){
+  const cl = Object.keys(KIT).filter(c => slot === 'offhand' ? KIT[c].offhand.includes(kind) : ARMOUR.includes(slot) ? KIT[c].armour === kind : true);
+  const c = cl.length ? cl[r.int(0, cl.length - 1)] : 'knight', ids = (TIED[c] || []).map(q => q[0]);
+  return ids.length ? ids[r.int(0, ids.length - 1)] : null;
+}
+/* an affix's range for its tier (the spec's 4A): every roll lies within ±20% of its tier's value, a greater one half again */
+export function affixRange(a){ const S = STATS[a.st]; if (!S || !a.tier || a.st === 'save' || a.st === 'spot') return null;      // (luck reads in plain words, never a range of numbers)
+  const m = S[1] * TIER[a.tier] * (a.greater ? 1.5 : 1); return [m*.8, m*1.2]; }
+/* a top roll: in the top tenth of its range (a gold pip on the card) */
+export function topRoll(a){ const R = affixRange(a); return !!R && a.v >= R[0] + (R[1] - R[0])*.9 - 1e-6; }
+/* where the roll sits in its range, 0 to 1 */
+export function rollAt(a){ const R = affixRange(a); return R ? Math.max(0, Math.min(1, (a.v - R[0]) / ((R[1] - R[0]) || 1))) : .5; }
 /* what each class wants from a stat when the Steward weighs one item against another */
 const WANT = {
-  knight: {dmg: 1, aspd: .8, crit: .6, critDmg: .5, boss: .8, adds: .7, pierce: .6, leech: 1, stagger: .5, hp: 1.3, armour: 1.3, block: 1.2, thorns: 1, potion: .8, mend: 1, heal: 0, ward: 0, cdr: .9, move: .6, save: 1, spot: .3, gold: .3, find: .4, search: .2},
-  ranger: {dmg: 1.2, aspd: 1.2, crit: 1, critDmg: .9, boss: 1, adds: .9, pierce: .9, leech: .5, stagger: .7, hp: .8, armour: .5, block: 0, thorns: .2, potion: .6, mend: .6, heal: 0, ward: 0, cdr: .9, move: .9, save: 1, spot: 1, gold: .3, find: .5, search: .5},
-  mage:   {dmg: 1.3, aspd: .9, crit: 1.1, critDmg: 1, boss: 1, adds: .9, pierce: .7, leech: .4, stagger: 1.3, hp: .9, armour: .5, block: 0, thorns: .1, potion: .6, mend: .7, heal: 0, ward: 0, cdr: 1.1, move: .7, save: 1, spot: .5, gold: .3, find: .5, search: .3},
-  cleric: {dmg: .4, aspd: .4, crit: .3, critDmg: .2, boss: .3, adds: .3, pierce: .2, leech: .3, stagger: .2, hp: 1, armour: .7, block: .6, thorns: .2, potion: .6, mend: .6, heal: 1.4, ward: 1.3, cdr: 1.2, move: .7, save: 1, spot: .4, gold: .3, find: .4, search: .4},
-  paladin: {dmg: .8, aspd: .7, crit: .5, critDmg: .4, boss: .7, adds: .6, pierce: .5, leech: .8, stagger: .5, hp: 1.3, armour: 1.2, block: 1.1, thorns: .8, potion: .7, mend: .9, heal: 1.1, ward: .5, cdr: 1, move: .6, save: 1, spot: .3, gold: .3, find: .4, search: .2},
-  rogue: {dmg: 1.3, aspd: 1.1, crit: 1.3, critDmg: 1.2, boss: .9, adds: 1, pierce: 1, leech: .8, stagger: 1, hp: .9, armour: .6, block: 0, thorns: .2, potion: .7, mend: .7, heal: 0, ward: 0, cdr: .9, move: 1, save: 1, spot: 1.2, gold: .5, find: .6, search: .8},
-  warlock: {dmg: 1.3, aspd: .9, crit: 1, critDmg: 1, boss: 1, adds: .9, pierce: .7, leech: 1, stagger: 1, hp: 1, armour: .5, block: 0, thorns: .2, potion: .6, mend: .7, heal: 0, ward: .3, cdr: 1.2, move: .7, save: 1, spot: .4, gold: .3, find: .5, search: .3},
-  bard: {dmg: .9, aspd: 1, crit: .8, critDmg: .7, boss: .8, adds: .8, pierce: .5, leech: .5, stagger: .6, hp: 1, armour: .7, block: 0, thorns: .2, potion: .7, mend: .8, heal: .8, ward: .5, cdr: 1.3, move: .9, save: 1, spot: .6, gold: .5, find: .6, search: .5},
-  berserker: {dmg: 1.4, aspd: 1.2, crit: 1, critDmg: 1, boss: .9, adds: 1, pierce: .8, leech: 1.4, stagger: .9, hp: 1.1, armour: .7, block: 0, thorns: .6, potion: .7, mend: .8, heal: 0, ward: 0, cdr: .8, move: .8, save: .9, spot: .3, gold: .3, find: .4, search: .3}
+  knight: {dmg: 1, aspd: .8, crit: .6, critDmg: .5, boss: .8, adds: .7, pierce: .6, leech: 1, stagger: .5, hp: 1.3, armour: 1.3, block: 1.2, thorns: 1, potion: .8, mend: 1, heal: 0, ward: 0, cdr: .9, move: .6, save: 1, spot: .3, gold: .3, find: .4, search: .2, finisher: .7, close: 1, far: 0, bleed: .7, sear: .6, chill: .8, skill: .8, shoulder: 1.3, wind: 1.2, sworn: .8, road: .3},
+  ranger: {dmg: 1.2, aspd: 1.2, crit: 1, critDmg: .9, boss: 1, adds: .9, pierce: .9, leech: .5, stagger: .7, hp: .8, armour: .5, block: 0, thorns: .2, potion: .6, mend: .6, heal: 0, ward: 0, cdr: .9, move: .9, save: 1, spot: 1, gold: .3, find: .5, search: .5, finisher: 1, close: 0, far: 1.2, bleed: .9, sear: .8, chill: .8, skill: .9, shoulder: .3, wind: .8, sworn: 1, road: .3},
+  mage:   {dmg: 1.3, aspd: .9, crit: 1.1, critDmg: 1, boss: 1, adds: .9, pierce: .7, leech: .4, stagger: 1.3, hp: .9, armour: .5, block: 0, thorns: .1, potion: .6, mend: .7, heal: 0, ward: 0, cdr: 1.1, move: .7, save: 1, spot: .5, gold: .3, find: .5, search: .3, finisher: 1.1, close: 0, far: 1.2, bleed: .6, sear: 1, chill: .9, skill: 1, shoulder: .3, wind: .9, sworn: 1, road: .3},
+  cleric: {dmg: .4, aspd: .4, crit: .3, critDmg: .2, boss: .3, adds: .3, pierce: .2, leech: .3, stagger: .2, hp: 1, armour: .7, block: .6, thorns: .2, potion: .6, mend: .6, heal: 1.4, ward: 1.3, cdr: 1.2, move: .7, save: 1, spot: .4, gold: .3, find: .4, search: .4, finisher: .3, close: .2, far: .3, bleed: .2, sear: .2, chill: .4, skill: 1.1, shoulder: .5, wind: 1, sworn: .4, road: .3},
+  paladin: {dmg: .8, aspd: .7, crit: .5, critDmg: .4, boss: .7, adds: .6, pierce: .5, leech: .8, stagger: .5, hp: 1.3, armour: 1.2, block: 1.1, thorns: .8, potion: .7, mend: .9, heal: 1.1, ward: .5, cdr: 1, move: .6, save: 1, spot: .3, gold: .3, find: .4, search: .2, finisher: .6, close: .8, far: 0, bleed: .6, sear: .6, chill: .7, skill: 1, shoulder: 1.2, wind: 1.1, sworn: .7, road: .3},
+  rogue: {dmg: 1.3, aspd: 1.1, crit: 1.3, critDmg: 1.2, boss: .9, adds: 1, pierce: 1, leech: .8, stagger: 1, hp: .9, armour: .6, block: 0, thorns: .2, potion: .7, mend: .7, heal: 0, ward: 0, cdr: .9, move: 1, save: 1, spot: 1.2, gold: .5, find: .6, search: .8, finisher: 1.3, close: 1.2, far: 0, bleed: 1.2, sear: .9, chill: .8, skill: .9, shoulder: .5, wind: .9, sworn: 1.1, road: .3},
+  warlock: {dmg: 1.3, aspd: .9, crit: 1, critDmg: 1, boss: 1, adds: .9, pierce: .7, leech: 1, stagger: 1, hp: 1, armour: .5, block: 0, thorns: .2, potion: .6, mend: .7, heal: 0, ward: .3, cdr: 1.2, move: .7, save: 1, spot: .4, gold: .3, find: .5, search: .3, finisher: 1.1, close: 0, far: 1.1, bleed: .7, sear: 1, chill: .9, skill: 1.1, shoulder: .3, wind: 1, sworn: 1, road: .3},
+  bard: {dmg: .9, aspd: 1, crit: .8, critDmg: .7, boss: .8, adds: .8, pierce: .5, leech: .5, stagger: .6, hp: 1, armour: .7, block: 0, thorns: .2, potion: .7, mend: .8, heal: .8, ward: .5, cdr: 1.3, move: .9, save: 1, spot: .6, gold: .5, find: .6, search: .5, finisher: .8, close: .8, far: .2, bleed: .7, sear: .6, chill: .6, skill: 1.2, shoulder: .6, wind: .9, sworn: 1.2, road: .3},
+  berserker: {dmg: 1.4, aspd: 1.2, crit: 1, critDmg: 1, boss: .9, adds: 1, pierce: .8, leech: 1.4, stagger: .9, hp: 1.1, armour: .7, block: 0, thorns: .6, potion: .7, mend: .8, heal: 0, ward: 0, cdr: .8, move: .8, save: .9, spot: .3, gold: .3, find: .4, search: .3, finisher: 1.2, close: 1.3, far: 0, bleed: 1.1, sear: .8, chill: .7, skill: .8, shoulder: .8, wind: 1.1, sworn: 1, road: .3}
 };
 /* ---------------------------------------------------------------- unique powers (legendary and ancestral) */
 export const UNIQUE = {
@@ -122,14 +163,15 @@ for (const [id, [, kind]] of Object.entries(UNIQUE)) if (id !== 'kingsbane') UNI
 export function itemPower(level, floor, rar, r){ const k = powerAt(level) / 720; return Math.round((720 + floor*12) * k * MULT[rar] + r.int(-12, 12) * k); }
 /* the affix tier an item of this power rolls: grade VIII gear sits at tier IV */
 function tierOf(power){ return Math.max(1, Math.min(5, Math.ceil(power / 180))); }
-function rollAffixes(r, slot, rar, power){
+function rollAffixes(r, slot, rar, power, kind){
   const n = AFFIXES_BY_RARITY[rar], pool = POOL[slot === 'ring2' ? 'ring' : slot].slice(), out = [];
   const t = tierOf(power);
   for (let i = 0; i < n && pool.length; i++){
     const st = pool.splice(r.int(0, pool.length - 1), 1)[0], greater = rar === 'anc' && i === 0;
     const tier = greater ? t : Math.max(1, t - (r.chance(.35) ? 1 : 0));
-    const v = STATS[st][1] * TIER[tier] * (greater ? 1.5 : 1) * (.8 + r() * .4);
-    out.push({st, v: Math.round(v*1000)/1000, tier, greater});
+    const v = STATS[st][1] * TIER[tier] * (greater ? 1.5 : 1) * (.8 + r() * .4), A = {st, v: Math.round(v*1000)/1000, tier, greater};
+    if (st === 'skill'){ A.sk = skillFor(r, slot, kind); if (!A.sk) A.st = 'cdr'; }      // (the skill it names)
+    out.push(A);
   }
   return out;
 }
@@ -147,14 +189,14 @@ export function makeItem(r, level, floor, rar, want){
   if (rar === 'leg' || rar === 'anc'){ unique = UNIQUE_FOR[key]; name = UNIQUE[unique][0]; }
   else if (rar === 'epi') name = `${base} of ${r.pick(OF)}`;
   else name = `${r.pick(ADJ[rar] || ADJ.unc)} ${base}`;
-  const it = {slot, kind, rar, name, ic: ICON[key], power, affixes: rollAffixes(r, slot, rar, power), unique};
+  const it = {slot, kind, rar, name, ic: ICON[key], power, affixes: rollAffixes(r, slot, rar, power, kind), unique};
   if (!unique && KNOWN_BASES.has(base)) it.base = base;      // its base, kept (iq-m5-158, sim/bases.js): its pace and trait
   return it;
 }
 /* the boss's own blade */
 export function kingsbane(r, level){
   const power = Math.round(powerAt(level)*1.1);
-  return {slot: 'weapon', kind: 'axe', rar: 'anc', name: UNIQUE.kingsbane[0], ic: 'axe', power, affixes: rollAffixes(r, 'weapon', 'anc', power), unique: 'kingsbane'};
+  return {slot: 'weapon', kind: 'axe', rar: 'anc', name: UNIQUE.kingsbane[0], ic: 'axe', power, affixes: rollAffixes(r, 'weapon', 'anc', power, 'axe'), unique: 'kingsbane'};
 }
 /* class and level: a hero can wear gear up to the power of their level + 5 */
 export function canUse(cls, it, lv){
@@ -177,7 +219,8 @@ export function score(it, cls){
   if (!it) return 0;
   let s = it.power;
   const AW = globalThis.__IQ_AFFW || .1;
-  for (const a of it.affixes || []) s += it.power * AW * (a.v / STATS[a.st][1]) / 3 * (WANT[cls] ? WANT[cls][a.st] : .6);
+  for (const a of it.affixes || []){ if (!STATS[a.st]) continue; const w = a.st === 'skill' ? (skillCalling(a.sk) === cls ? (WANT[cls] || {}).skill || .6 : 0) : WANT[cls] ? WANT[cls][a.st] || 0 : .6;      // (a skill-tied affix is worth something only to its own calling)
+    s += it.power * AW * (a.v / STATS[a.st][1]) / 3 * w; }
   if (it.unique) s += it.power * .15;
   for (const q of it.sockets || []) if (q) s += it.power * .03 * (q.t + 1);                    // a set gem
   return Math.round(s);
@@ -186,13 +229,13 @@ export function score(it, cls){
 const GEM_ST = {ruby: 'dmg', sapphire: 'armour', emerald: 'hp', topaz: 'crit'}, GEM_V = {ruby: [.03, .06, .10], sapphire: [.015, .03, .05], emerald: [.04, .08, .13], topaz: [.012, .025, .04], onyx: [.05, .10, .16]};
 /* everything a hero's gear adds up to */
 export function gearStats(h){
-  const st = {}; for (const k in STATS) st[k] = 0; const uq = new Set();
+  const st = {}; for (const k in STATS) st[k] = 0; const uq = new Set(), sk = {};
   for (const slot of SLOTS){ const it = h.gear[slot]; if (!it) continue;
-    for (const a of it.affixes || []) st[a.st] += a.v;
+    for (const a of it.affixes || []){ if (a.st === 'skill'){ if (a.sk) sk[a.sk] = (sk[a.sk] || 0) + a.v; continue; } if (st[a.st] != null) st[a.st] += a.v; }
     for (const q of it.sockets || []) if (q) st[GEM_ST[q.k] || 'vs_' + q.fam] += GEM_V[q.k][q.t];      // gems set at the forge
     if (it.unique) uq.add(it.unique); }
   st.save = Math.min(2, Math.round(st.save)); st.spot = Math.min(3, Math.round(st.spot));   // gear can tip a roll, never decide it
-  return {st, uq};
+  return {st, uq, sk};
 }
 /* a starting kit for a hero: common and uncommon pieces around their level */
 export function starterKit(r, cls, level){
@@ -213,5 +256,8 @@ export function salvageYield(it){
   return {com: {scrap: 2}, unc: {scrap: 3}, rar: {scrap: 3, dust: 2}, epi: {dust: 4, essence: 1}, leg: {essence: 3, ember: 1}, anc: {essence: 5, ember: 3}}[it.rar];
 }
 export const MATERIALS = {scrap: 'Iron scrap', dust: 'Arcane dust', essence: 'Grave essence', ember: 'Ember shard'};
-export function affixText(a){ return STATS[a.st][2](a.v); }
+export function affixText(a){ if (a.st === 'skill' && a.sk){ const q = skillById(a.sk); return `${q ? q[0] : 'One skill'} recovers ${pc(a.v)} faster`; } return STATS[a.st] ? STATS[a.st][2](a.v) : ''; }
+/* a skill's row by id ([name, level, kind, ...]) and its calling */
+export function skillById(id){ for (const c in TIED) for (const q of TIED[c]) if (q[0] === id) return [q[1]]; return null; }
+export function skillCalling(id){ for (const c in TIED) if (TIED[c].some(q => q[0] === id)) return c; return null; }
 export { KIT, ARMOUR };

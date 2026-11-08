@@ -36,7 +36,7 @@ export async function data(){
   const IR = await imp('src/sim/itemread.js'), T = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), G = await imp('src/sim/guild.js');
   // the bases: paces, traits, words, tips
   for (const [n, b] of Object.entries(B.BASES)){
-    if (b.kind !== 'shield' && b.kind !== 'hatchet' && !B.PACE[b.pace]) out.push(F('error', 'gear G1', `The base ${n} has no pace.`, at));
+    if (!['shield', 'hatchet', 'quiver', 'tome', 'lute'].includes(b.kind) && !B.PACE[b.pace]) out.push(F('error', 'gear G1', `The base ${n} has no pace.`, at));
     if (b.trait && (!B.TRAIT_WORDS[b.trait] || !B.TRAIT_NAME[b.trait] || B.BASE_TUNE[b.trait] == null)) out.push(F('error', 'gear G1', `The trait of ${n} (${b.trait}) lacks its words, its name or its number.`, at));
     if (b.trait && !T.tipOf('base:' + b.trait)) out.push(F('error', 'gear G1', `The trait of ${n} has no tip.`, 'src/sim/itemread.js READ_TIPS')); }
   for (const p of Object.keys(B.PACE)) if (!T.tipOf('pace:' + p)) out.push(F('error', 'gear G1', `The ${p} pace has no tip.`, 'src/sim/itemread.js READ_TIPS'));
