@@ -29,7 +29,7 @@ export function talkCard(h, g, x, y, w, ht, closeBtn){
   const N = ((G.life || {}).npcs || {})[m.pid], M = (N && N.mem) || {}, kx = M.against ? 'angry' : M.letdown ? 'wary' : M.helped || /Friends|Freemen|Heroes/.test(S.standing) ? 'smile' : 'neutral';
   const TR = (G.realm && G.realm.trip) || {}, who = ((TR.party || (G.company || {}).members || []).filter(n => G.heroes && G.heroes[n]))[0], hh = who ? G.heroes[who] : null;
   const z = w >= 260 ? 2 : 1, PW = 32*z, PH = 36*z, mw = w - 20 - (hh ? 2 : 1)*(PW + 8), talking = t - (m.said ? m.saidAt : m.openAt) < 1.8;
-  const sub = wrap([`${S.p.role}${S.runs ? `, keeps the ${S.runs.toLowerCase()}` : ''}`, `${S.placeName}: ${S.standing}`, S.feel].filter(Boolean).join(' · '), mw), gl = wrap(S.greet, w - 20);
+  const sub = wrap([`${S.p.role}${S.runs ? `, keeps the ${S.runs.toLowerCase()}` : ''}`, `${S.placeName}: ${S.standing}`, S.feel].filter(Boolean).join(' · '), mw), gl = wrap(S.greet, w - 30);
   const hl = hh ? wrap(`with ${who}`, mw) : [];
   B.push({h: Math.max(PH + 4, 12 + sub.length*10 + hl.length*10) + 4, draw: by => { portrait(g, S.p, x + 10, by, 2*z, null, {expr: kx, talk: talking && !!S.here, dir: 1}); h.tipHit(x + 8, by - 2, PW + 4, PH + 4, 'keeper');
     if (hh){ const L = heroLayers({cls: hh.cls, gear: hh.gear || {}, name: who}), hx0 = x + w - 10 - PW; heroPortrait(g, Object.assign({name: who}, hh), L, hx0, by, z, {expr: exprOfMood(hh.mood), dir: -1}); h.tipHit(hx0 - 2, by - 2, PW + 4, PH + 4, 'portraits'); }
