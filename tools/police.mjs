@@ -163,6 +163,7 @@ const CHECKS = [
   ['data', 'the Treasury', () => TS.data()], ['data', 'relics', () => RL.data()], ['sim', 'relics on a late realm', () => RL.sim()], ['sim', 'the Treasury', () => TS.sim({days: quick ? 30 : 45})],
   ['data', 'places\' scenes and legends', () => PC.scenes()], ['world', 'the scenes\' maps', () => PC.sceneMaps()], ['sim', 'places\' scenes and legends', () => PC.simScenes({stays: quick ? 8 : 16})],
   ['data', 'places, the second batch', () => PC.batch2()], ['world', 'the second batch\'s buildings', () => PC.batch2World()], ['sim', 'places, the second batch', () => PC.batch2Sim({stays: quick ? 5 : 10})],
+  ['data', 'places, the third batch', () => PC.batch3()], ['world', 'the third batch\'s buildings', () => PC.batch3World()], ['sim', 'places, the third batch', () => PC.batch3Sim({stays: quick ? 5 : 10})],
   ['data', 'the sites\' masters', () => CN.bosses()], ['live', 'scenes: people apart', () => CN.spacing()], ['sim', 'transient dungeons and rivals', () => CN.sim({days: quick ? 10 : 20})],
   ['data', 'the new monster families', () => B81.data()], ['live', 'contracts against the new families', () => B81.live({n: 1})],
   ['data', 'the unlock ladder', () => LD.data()], ['sim', 'the ladder\'s variety', () => LD.sim()], ['live', 'contracts with the ladder', () => LD.live({n: quick ? 1 : 2})],

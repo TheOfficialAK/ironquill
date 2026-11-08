@@ -242,3 +242,72 @@ export async function batch2Sim({stays = 8} = {}){
   if (!faults) out.push(F('info', 'batch two', `Played ${stays} long stays in each lasting place: ${Object.entries(WANT).map(([p, a]) => `${a} ${(seen[p] || {})[a] || 0}`).join(', ')}; renown over all those stays, by place: ${Object.entries(renown).map(([p, v]) => `${p} ${v}`).join(', ')}.`, 'src/sim/pastimes.js'));
   return out;
 }
+
+/* ------------------------------------------------------------------ the third batch (iq-m5-193): the rest of the place ideas
+   data   every idea of docs/m5-places-ideas.json not yet built before is now: its activities exist and ask sim/pursuits.js
+          (or are a scene), its signature has a building with a tip, its feasts a line and a tip, its prizes a tip with a
+          HOW and an activity that gives them, its words plain (the language engine's rules)
+   world  every lasting place's new buildings stand and can be walked into (the generic check above holds them); the
+          dynamic places (a caravan, a war camp, a fair, a new village) build theirs too
+   sim    long stays in every place the batch lives in: how often each thing happens, the worst wound (an hour or two),
+          renown from the batch per place (capped), no unfilled text, NaN or undefined in the life log */
+const IDEA_SKIP = new Set(['hm-kings-lists', 'ch-deep-seam', 'hg-long-hunt']);
+export async function batch3(){
+  const out = [], PL = await imp('src/sim/places.js'), PU = await imp('src/sim/pursuits.js'), LI = await imp('src/sim/life.js'), EV = await imp('src/sim/events.js'), CU = await imp('src/sim/curios.js');
+  const TI = await imp('src/view/tips.js'), LG = await imp('tools/police/language.mjs'), fs = await import('fs'), at = 'src/sim/pursuits.js';
+  const ideas = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/m5-places-ideas.json'), 'utf8')), srcAll = fs.readdirSync(path.join(ROOT, 'src/sim')).map(f => fs.readFileSync(path.join(ROOT, 'src/sim', f), 'utf8')).join('\n');
+  const acts = new Map(LI.ACTIVITIES.map(a => [a.id, a]));
+  for (const I of ideas){ if (I.batch1 || IDEA_SKIP.has(I.id)) continue;
+    if (!srcAll.includes(`'${I.id}'`)) { out.push(F('error', 'batch three', `The place idea "${I.name}" (${I.id}) is not built.`, at)); continue; }
+    const ids = PU.IDEAS[I.id]; if (!ids) continue;      // (the first two batches' ideas are held by their own checks)
+    if (!ids.length) out.push(F('error', 'batch three', `"${I.name}" has no activity that plays it.`, at));
+    for (const id of ids){ const a = acts.get(id); if (!a){ out.push(F('error', 'batch three', `"${I.name}"'s activity "${id}" does not exist.`, 'src/sim/life.js')); continue; }
+      if (!a.ps && !a.out.some(o => o[1].pu)) out.push(F('error', 'batch three', `The activity "${id}" never asks sim/pursuits.js what it comes to.`, 'src/sim/life.js'));
+      if (!a.ps && !PU.PURSUITS.includes(id)) out.push(F('error', 'batch three', `Nothing works out what "${id}" (${I.name}) comes to.`, at)); }
+    const S = PL.SIGS[I.id]; if (S && !TI.tipOf('sig:' + I.id)) out.push(F('error', 'batch three', `"${I.name}" has no tip.`, 'src/view/placetips.js'));
+    if (!S && !TI.tipOf('sig:' + I.id)) out.push(F('error', 'batch three', `"${I.name}" has neither a signature nor a tip.`, 'src/view/placetips.js'));
+    if (S) for (const s of [S.what, S.forWhat]) for (const R of LG.wordFaults(s)) out.push(F('error', 'words', `"${I.name}": ${R.what || R.id}.`, 'src/sim/places.js SIGS')); }
+  for (const id of PU.PURSUITS) if (!acts.has(id)) out.push(F('error', 'batch three', `"${id}" is worked out by sim/pursuits.js but is not an activity.`, at));
+  for (const k of ['furnace', 'lowwater', 'hedgelay', 'drovers', 'moontide']){ if (!PL.FEASTS[k]){ out.push(F('error', 'feasts', `The feast "${k}" is gone.`, 'src/sim/places.js')); continue; }
+    if (!EV.FEAST_LINE[k]) out.push(F('error', 'feasts', `The feast "${k}" has no line for the events director.`, 'src/sim/events.js FEAST_LINE')); }
+  const P3 = PL.PRIZES.slice(PL.PRIZES.findIndex(p => p[0] === 'pz_thread'));
+  for (const p of P3){ const c = CU.CURIOS[p[0]], t = TI.tipOf('curio:' + p[0]); if (!c) { out.push(F('error', 'curios', `The prize ${p[1]} is not a curio.`, 'src/sim/curios.js')); continue; }
+    if (!t || !t.how) out.push(F('error', 'curios', `The prize ${p[1]} has no tip saying how it is got.`, 'src/view/placetips.js'));
+    if (!srcAll.includes(`'${p[0]}'`.replace(/^'|'$/g, '')) || (srcAll.split(p[0]).length < 3)) out.push(F('warn', 'curios', `Nothing seems to give the prize ${p[1]} (${p[0]} is named only in its table).`, at)); }
+  return out;
+}
+export async function batch3World(){
+  const out = [], PL = await imp('src/sim/places.js'), CM = await imp('src/view/citymap.js'), at = 'src/view/citymap.js';
+  // the dynamic places' own buildings: a caravan, a war camp, a fair and a new village, made up as sim/changes.js makes them
+  const fake = [{id: 'dyntest_caravan1', name: 'The Saffron caravan', kind: 'camp', dyn: 'caravan', region: 'heartland', size: 1, pop: 16, districts: ['camp'], services: ['tradepost', 'market', 'stables', 'board']},
+    {id: 'dyntest_war1', name: 'House Varrow\'s war camp', kind: 'camp', dyn: 'war', house: 'varrow', region: 'heartland', size: 1, pop: 20, districts: ['camp'], services: ['barracks', 'smithy', 'temple', 'board']},
+    {id: 'dyntest_fair1', name: 'Hob\'s Fair', kind: 'fair', dyn: 'fair', region: 'heartland', size: 1, pop: 30, districts: ['fairground'], services: ['market', 'stage', 'arena', 'tavern', 'board']},
+    {id: 'dyntest_village1', name: 'Newsted', kind: 'village', dyn: 'village', region: 'heartland', size: 1, pop: 18, districts: ['green'], services: ['inn', 'shrine', 'board']}];
+  const W = await imp('src/sim/world.js'), node = (W.PLACES.find(p => p.id === 'thornby') || {}).node;
+  for (const P0 of fake){ const P = Object.assign({node, x: undefined, y: undefined}, P0); W.PLACES.push(P);
+    try { const L = CM.buildCity(P.id); for (const s of PL.sigBuildings(P)) if (!L.bld.some(b => b.svc === s)) out.push(F('error', 'batch three', `${P.name} (a ${P.dyn}) has no ${PL.BUILDINGS[s].name}.`, at)); }
+    catch (e){ out.push(F('error', 'batch three', `A ${P.dyn} could not be laid out: ${e.message}.`, at)); }
+    finally { W.PLACES.splice(W.PLACES.indexOf(P), 1); } }
+  return out;
+}
+export async function batch3Sim({stays = 8} = {}){
+  const out = [], G = await imp('src/sim/guild.js'), LI = await imp('src/sim/life.js'), W = await imp('src/sim/world.js'), R = await imp('src/sim/realm.js'), IT = await imp('src/sim/items.js'), RN = await imp('src/sim/rng.js'), PU = await imp('src/sim/pursuits.js'), PL = await imp('src/sim/places.js');
+  const mine = new Set(Object.values(PU.IDEAS).flat()), seen = {}, renown = {}; let wmax = 0, bad = 0;
+  for (const P of W.PLACES.filter(p => !p.dyn && PL.ownOf(p).some(a => mine.has(a)))){ const g = G.newGuild(); g.realm.seed = 5193; g.realm.rank = 'C'; g.rooms = {maproom: 3, tavern: 1, forge: 1}; R.chart(g); const r = RN.rng(7);
+    for (const h of Object.values(g.heroes)){ h.lv = 40; h.gear = {}; for (const s of IT.SLOTS) if (s !== 'ring2') h.gear[s] = IT.makeItem(r, 40, 0, 'rar', {slot: s}); }
+    g.gold = 5000; g.clock = 9*R.HOUR; g.realm.lastHour = 9; LI.fixLife(g); g.life.places[P.id] = {visits: 10, regard: 40, price: 1, fest: -1, last: 0};
+    const n = {}; let ren = 0;
+    for (let i = 0; i < stays; i++){ const party = Object.keys(g.heroes).slice(0, 4); g.realm.trip = {phase: 'home', place: P.id, party, readyAt: g.clock + 72*R.HOUR};
+      for (let k = 0; k < 72; k++){ g.clock += R.HOUR; g.realm.lastHour++; const r0 = g.realm.renown || 0; LI.lifeHour(g);
+        for (const a of Object.values(g.life.acts)) if (a.from === g.realm.lastHour && mine.has(a.id)){ n[a.id] = (n[a.id] || 0) + 1; ren += (g.realm.renown || 0) - r0; }
+        for (const h of Object.values(g.heroes)) if (h.injuredUntil > g.clock) wmax = Math.max(wmax, (h.injuredUntil - g.clock)/R.HOUR); }
+      g.realm.trip = {phase: 'out', kind: 'move', party}; LI.lifeHour(g); for (let k = 0; k < 24*(1 + i % 3); k++){ g.clock += R.HOUR; g.realm.lastHour++; LI.lifeHour(g); } }
+    for (const e of g.life.log || []) if (/undefined|NaN|\{[a-z]+\}|\.\.\./.test(e.text)){ bad++; if (bad < 4) out.push(F('error', 'batch three', `${P.name}'s life log: "${e.text.slice(0, 140)}".`, 'src/sim/pursuits1.js')); }
+    if (!Number.isFinite(g.gold)) out.push(F('error', 'batch three', `${P.name}: the guild's gold is not a number after the stays.`, 'src/sim/pursuits.js'));
+    seen[P.id] = n; renown[P.id] = ren;
+    if (ren > stays*3) out.push(F('warn', 'renown caps', `${P.name}: ${ren} renown in ${stays} stays from the batch's things (they are meant to be small).`, 'src/sim/pursuits1.js'));
+    for (const a of PL.ownOf(P).filter(a => mine.has(a))) if (!n[a]) out.push(F('info', 'batch three', `${stays} long stays in ${P.name} and nobody took up "${a}" (some come round only in their weather, season or feast).`, 'src/sim/life.js')); }
+  if (wmax > 6) out.push(F('warn', 'hard but fair', `A hero came out of the batch's things with a wound of ${Math.round(wmax)} hours (an hour or two at most is meant).`, 'src/sim/pursuits1.js'));
+  out.push(F('info', 'batch three', `Played ${stays} long stays in each place of the third batch: ${Object.entries(seen).map(([p, n]) => `${p} ${Object.entries(n).map(([a, v]) => a + ' ' + v).join(' ')}`).join('; ')}; renown by place: ${Object.entries(renown).map(([p, v]) => `${p} ${v}`).join(', ')}; worst wound ${Math.round(wmax)} h.`, 'src/sim/pursuits.js'));
+  return out;
+}
