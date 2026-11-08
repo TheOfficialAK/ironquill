@@ -366,7 +366,7 @@ function heroDefense(run, h){
    measures it on four seeds). Skills are matched in full, as before:
    they make a fight faster, never safer. Other foes that match the party (a rival's party in a dungeon, a road scene's)
    still match the whole kit. */
-export const BOSS_KIT = {on: true, half: .5, cap: .2,
+export const BOSS_KIT = {on: true, half: .5, cap: .12,
   exp: {off: [1, 1.4, 1.65, 1.9, 2.7, 4.1, 5.2, 5.9, 6.6], def: [1, 1.35, 1.55, 1.85, 2.6, 4.05, 4.6, 5.1, 5.6]}};      // (Grades I to VI the long road's own on four seeds to day 3,000; VII and VIII carried on, roughly)
 export function expectedKit(grade){ const g = Math.max(1, Math.min(8, Math.round(grade || 1))); return {off: BOSS_KIT.exp.off[g], def: BOSS_KIT.exp.def[g]}; }
 /* the party's kit on its own (gear, gems, perks and scars; no skills), as the two numbers a master matches, read against
