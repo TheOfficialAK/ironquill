@@ -20,9 +20,19 @@ const CASES = [['30min', 1800], ['1hour', 3600], ['1day', 86400], ['3days', 3*86
   for (const [name, secs, mid] of CASES){
     if (mid) await p.evaluate(() => { const q = window.__iq; for (let k = 0; k < 400 && !(q.run && !q.run.result); k++) q.advance(60); if (q.run && !q.run.result) q.step(300); });
     await p.evaluate(n => { globalThis.__IQ_AWAY_TICKS = typeof n === 'number' ? n : 0; }, mid);
+    await p.evaluate(() => { if (globalThis.__AWF) return; globalThis.__AWF = {n: 0}; const f = () => { globalThis.__AWF.n++; requestAnimationFrame(f); }; requestAnimationFrame(f); });      // frames counted
+    const f0 = await p.evaluate(() => globalThis.__AWF.n);
     const r0 = await p.evaluate(async secs => { const q = window.__iq, M = await import('/src/sim/awaytime.js'); globalThis.__IQ_AWAY = {};
       const clock0 = q.guild.clock; q.away(secs); return {clock0, lived: M.awayLived(secs), cap: M.AWAY_CAP}; }, secs);
-    for (let i = 0; i < 600; i++){ const busy = await p.evaluate(() => !!window.__iq.catching); if (!busy) break;
+    // wait while the catch-up is under way, by frames rather than the clock (iq-m5-180): it settles AWAY_BUDGET ms a frame,
+    // so a loaded machine takes longer in seconds but not in frames; only STUCK frames in a row with nothing settled (or
+    // the hard cap) mean it never finishes. (Until iq-m5-180 __iq.catching sat inside a comment, so this waited 0.4 s.)
+    const STUCK = 300, w0 = Date.now(); let lastLeft = Infinity, at = 0, wait = null;
+    for (;;){ const s = await p.evaluate(() => { const q = window.__iq, A = globalThis.__IQ_AWAY, C = q.catching; return {busy: !!C || !!(A.begin && !A.end), left: C ? C.left : 0, n: globalThis.__AWF.n}; });
+      if (!s.busy) break;
+      if (s.left < lastLeft - 1e-9){ lastLeft = s.left; at = s.n; }
+      else if (s.n - at > STUCK){ wait = `${STUCK} frames in a row with nothing settled (${(s.left/3600).toFixed(2)} sim h left)`; break; }
+      if (Date.now() - w0 > 20*60e3){ wait = 'still settling after 20 minutes'; break; }
       await p.waitForTimeout(25); }
     await p.waitForTimeout(400);
     const r = await p.evaluate(() => { const q = window.__iq, A = globalThis.__IQ_AWAY, g = q.guild, Rp = g.realm.report || {}, DT = .05;
@@ -31,7 +41,8 @@ const CASES = [['30min', 1800], ['1hour', 3600], ['1day', 86400], ['3days', 3*86
         sheet: q.hud.modal && q.hud.modal.k, opened: !!(A.end && A.end.opened), shouldOpen: !!(A.end && (A.end.lived > 600 || Rp.inside || Rp.door || (Rp.log || []).length || (Rp.levels || []).length)), ticks: A.ticks || 0, inside: !!Rp.inside, door: !!Rp.door, days: Rp.days, contracts: (Rp.log || []).length, levels: (Rp.levels || []).map(([n, a, z]) => `${n} ${a}>${z}`).join(', '), hours: Rp.hours, livedH: Rp.lived,
         raidBehind: L && rr && !rr.result ? Math.floor(Math.max(0, g.clock - L.start)/DT) - rr.tick : 0}; });
     const PACE = 1.5, allowed = r0.lived*PACE;
-    if (r.livedClock == null) fails.push(`${name}: time away never finished`);
+    const frames = await p.evaluate(f0 => globalThis.__AWF.n - f0, f0);
+    if (r.livedClock == null) fails.push(`${name}: time away never finished${wait ? ` (${wait})` : ''}`);
     else if (r.livedClock > allowed + 1e-3 + 0.05) fails.push(`${name}: the realm lived ${(r.livedClock/PACE/3600).toFixed(3)} h, the rule allows ${(r0.lived/3600).toFixed(3)} h`);
     if (r0.lived > r0.cap + 1e-6) fails.push(`${name}: the rule's own worth passes its cap`);
     if (r.world) fails.push(`${name}: a scene was drawn ${r.world} times while time away was being settled (a visible fast-forward)`);
@@ -40,7 +51,7 @@ const CASES = [['30min', 1800], ['1hour', 3600], ['1day', 86400], ['3days', 3*86
     if (r.shouldOpen && !r.opened) fails.push(`${name}: Since you left did not open`);
     if (r.opened && r.sheet !== 'away') console.log(`  (${name}: Since you left opened, and ${r.sheet ? 'the ' + r.sheet + ' sheet' : 'a scene'} was showing ${'0.4 s'} later)`);
     await p.screenshot({path: `${OUT}/${name}-since.png`});
-    console.log(`${name.padEnd(6)} away ${(secs/3600).toFixed(1)} h: lived ${(r0.lived/3600).toFixed(2)} h (clock ${(r.livedClock/PACE/3600).toFixed(2)} h), ${r.days} in-game day(s), ${r.contracts} contract(s), levels ${r.levels || 'none'}; settled in ${Math.round(r.settleMs)} ms${r.ticks ? ` (${r.ticks} ticks of the contract under way)` : ""}${r.inside ? '; still in the dungeon' : ''}${r.door ? '; at a dungeon door' : ''}`);
+    console.log(`${name.padEnd(6)} away ${(secs/3600).toFixed(1)} h: lived ${(r0.lived/3600).toFixed(2)} h (clock ${(r.livedClock/PACE/3600).toFixed(2)} h), ${r.days} in-game day(s), ${r.contracts} contract(s), levels ${r.levels || 'none'}; settled in ${r.settleMs == null ? '-' : Math.round(r.settleMs)} ms over ${frames} frames${r.ticks ? ` (${r.ticks} ticks of the contract under way)` : ""}${r.inside ? '; still in the dungeon' : ''}${r.door ? '; at a dungeon door' : ''}`);
     await p.evaluate(() => { window.__iq.hud.open({k: 'realm'}); }); await p.waitForTimeout(500);
   }
   // the cover as it looks while a long absence settles (it rarely shows for long: held here for the shot)
