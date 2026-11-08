@@ -355,7 +355,11 @@ export const REALM_SCALE = {
   house: {wall: [7, 9], roof: [4, 6], foot: [8, 14], city: 3},         // a town's houses on the map (city: the storey a great city's houses in its heart rise over a town's, iq-m5-087)
   // a great city's landmarks on the map (view/citymap.js METRO): their tops (screen pixels) by grandeur, the capital's
   // cathedral spire highest, then its palace, the port's lighthouse, the mining guilds' hall; all far over the houses
-  landmark: {spire: 62, palace: 50, lighthouse: 40, guildhall: 32}
+  landmark: {spire: 62, palace: 50, lighthouse: 40, guildhall: 32},
+  // the open country's own (iq-m5-191, the lushness pass; screen pixels, a person 9): a hedge's height (a young one, a
+  // grown one), a drystone wall and a wattle hurdle (under a person's waist and chest), a tower mill to its cap (twice
+  // a farmhouse's ridge), the wild things to the shoulder or the crown
+  lush: {hedge: [4, 5.5], wall: 3, wattle: 3.5, mill: 22, deer: 6, hare: 3, heron: 6}
 };
 /* the rules the realism engine holds the realm map to: each says what it keeps in proportion */
 export const SCALE_RULES = {
@@ -368,6 +372,9 @@ export const SCALE_RULES = {
   personHouse: 'a person stands lower than the ridge of the smallest house',
   landmarks: 'a great city\'s landmarks stand by grandeur: the capital\'s spire over its palace, over the port\'s lighthouse, over the mining guilds\' hall, all over the tallest house',
   horsePerson: 'a horse stands taller than a person, but less than half as tall again',
+  lushBounds: 'a field\'s bound stands lower than a person: a hedge under head height, a drystone wall and a wattle hurdle under the waist and chest, lower than a hedge',
+  lushMill: 'a tower mill out in the country stands taller than a farmhouse\'s ridge and lower than a great city\'s lowest landmark',
+  lushGame: 'the wild things stand lower than a person: a deer and a heron to about two thirds of one, a hare to a third',
   cartRoad: 'a wagon and a coach are narrower than the road they travel',
   cartBridge: 'a bridge\'s deck takes a wagon and a coach'
 };
