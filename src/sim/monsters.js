@@ -12,6 +12,7 @@
    The Bestiary records every combination and counts each family's kills: 100, 400, 1200 and 3000 kills raise its tier
    (+1%, +2%, +3%, +4% damage and armour against it); the top tier with every role beaten and 3 of its champions slain
    completes the chapter: +10% damage and armour, and +10% gold and loot chance from that family. Everything here is seeded, so contracts replay exactly. */
+import { poolKeeps } from './muster.js';
 import { rng, hashSeed } from './rng.js';
 import { famsOf, leanOf, SITE_SET, SETTINGS } from './settings.js';
 import { SIGNATURES, SIG_OF_FAM, LAD, AURAS } from './ladder.js';      // the mythic masters (iq-m5-077)      // the families each dungeon's setting breeds (iq-m5-067)
@@ -245,7 +246,7 @@ export function directorRoster(g, site, seed){
   for (const [fam, role] of [[main, r.pick(FRONT)], [main, r.pick(FRONT)], [second, r.pick(FRONT)], [main, r.pick(RANGED)], [second, r.pick(RANGED)]]){
     const m = buildOne(r, fam, role, elW(fam), recent.concat(list.map(monKey))); list.push(m); }
   let champion = null;
-  const due = (M.named || []).filter(n => (n.dueAt || 0) <= (g.contracts || 0)).sort((a, b) => a.dueAt - b.dueAt)[0];
+  const due = (M.named || []).filter(n => (n.dueAt || 0) <= beastClock(g)).sort((a, b) => a.dueAt - b.dueAt)[0];
   if (site.grade >= 2 && due) champion = {named: due.id};
   else if (site.grade >= 2 && r() < .25){ const fam = r.pick([main, second]), m = buildOne(r, fam, r.pick(ROLES), null, recent);
     const aff = r.shuffle(Object.keys(AFFIX).slice()).slice(0, 2); champion = Object.assign(m, {rank: 'champion', affixes: aff, given: r.pick(SYL1) + r.pick(SYL2)}); }
@@ -282,6 +283,10 @@ export const champName = c => c.title ? `${c.given} ${c.title}` : `${c.given} th
 
 /* the menagerie wing stands and is kept (sim/wings.js wingOn; read here from the state, to keep this file's imports few) */
 const menagerieOn = g => { const w = ((((g || {}).realm || {}).tre || {}).wings || {}).menagerie; return !!(w && w.done != null && !w.shut); };
+/* the named monsters' clock (iq-m5-173): the guild's contracts, a squad's counting as its share of the renown pool
+   (sim/muster.js poolK), so many squads never bring the named back sooner than one did; an older save starts it at its
+   contracts (g.beastClock, kept in sim/guild.js settle) */
+export const beastClock = g => (g && g.beastClock != null) ? g.beastClock : ((g && g.contracts) || 0);
 /* ---------------------------------------------------------------- after a contract: the Bestiary and the named */
 export function settleMonsters(g, run, feed, trophy){
   const M = fixMonsters(g), BZ = g.bestiary, R = run.result, mon = R.monsters; if (!mon) return;
@@ -308,18 +313,18 @@ export function settleMonsters(g, run, feed, trophy){
   if (C.slain){
     if (named){ const was = `${named.given} ${named.title}`, met = (named.met || named.returns + 1);
       trophy({name: `The head of ${was}`, grade: run.grade || 1, fam: named.spec.fam});
-      named.deaths = (named.deaths || 0) + 1; named.slainOn = g.contracts; named.dueAt = (g.contracts || 0) + 8 + rr.int(0, 7); named.title = namedTitle(named);
+      named.deaths = (named.deaths || 0) + 1; named.slainOn = beastClock(g); named.dueAt = beastClock(g) + 8 + rr.int(0, 7); named.title = namedTitle(named);
       feed(`The guild settles the score: ${was} is slain after ${met} meeting${met > 1 ? 's' : ''}. ${RETURN_LINE[named.spec.fam]}`, true, 2*Math.min(4, named.returns + named.deaths)); }      // capped like their strength: a monster slain for the tenth time is no greater a deed than the fourth (the policing engine's long road: uncapped, it gave 95% of all renown)
     else feed(`${C.name}, a champion, is cut down.`, true, 1);
     return;
   }
-  if (named){ named.returns++; named.dueAt = (g.contracts || 0) + 3 + rr.int(0, 5); named.last = g.contracts; if (C.downed.length) named.downed = (named.downed || []).concat(C.downed).slice(-6);
+  if (named){ named.returns++; named.dueAt = beastClock(g) + 3 + rr.int(0, 5); named.last = beastClock(g); if (C.downed.length) named.downed = (named.downed || []).concat(C.downed).slice(-6);
     named.title = namedTitle(named);
     feed(`${named.given} ${named.title} escapes again, stronger (${Math.round(namedPower(named)*100)}% of its first strength). It will be back.`, false); return; }
-  if (C.downed.length){
+  if (C.downed.length && (!run.squadName || run.poolK == null || poolKeeps((run.seed >>> 0) + 31337, run.poolK))){      // (a squad's champion who gets away shares the renown pool, iq-m5-173)
     const hero = C.downed[0], title = rr() < .5 ? 'the Hero-Breaker' : rr() < .5 ? `Bane of ${hero}` : rr.pick(EPITHET);
     const spec = {fam: C.spec.fam, look: C.spec.look, role: C.spec.role, el: C.spec.el, head: C.spec.head, affixes: C.spec.affixes};
-    M.named.push({id: M.next++, given: C.spec.given, title, base: title, spec, returns: 0, deaths: 0, dueAt: (g.contracts || 0) + 3 + rr.int(0, 5), downed: C.downed.slice(), first: g.contracts});
+    M.named.push({id: M.next++, given: C.spec.given, title, base: title, spec, returns: 0, deaths: 0, dueAt: beastClock(g) + 3 + rr.int(0, 5), downed: C.downed.slice(), first: beastClock(g)});
     feed(`${C.spec.given} downed ${hero} and got away. They call it ${C.spec.given} ${title} now. It will be back.`, false);
   }
 }

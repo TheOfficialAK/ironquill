@@ -176,6 +176,7 @@ export function settle(g, run){
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
   if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: R.won}, R.stats));
   g.contracts = (g.contracts || 0) + 1;
+  g.beastClock = Math.round(((g.beastClock != null ? g.beastClock : g.contracts - 1) + (run.squadName && run.poolK != null ? run.poolK : 1))*1000)/1000;      // the named monsters' clock (sim/monsters.js beastClock, iq-m5-173)
   for (const m of R.memory || []) g.memory.push({text: m.text, n: g.contracts});
   if (g.memory.length > 30) g.memory.splice(0, g.memory.length - 30);
   // the whole party down: nobody walks out on their own, so someone has to carry them out (the user, 28 Oct: "if heroes
