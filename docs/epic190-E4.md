@@ -81,3 +81,11 @@ meant only as a sanity check (balance is rough by design); the coordinator's epi
 - Lieutenants of the epic families are their kind drawn big (no great forms of their own); masters are the great beasts.
 - The rime's "fire" is a mage near by; a camp fire or a torch could lift it too if the epic's kit carries one.
 - The Lightless's noise call wakes only kin already placed on the floor (no extra spawns).
+
+## Checks run
+- `node tools/determinism.mjs`: "same" everywhere, and its whole output identical to the base commit's (diffed).
+- `MON=1 node tools/gradetest.mjs 6 3,5`: identical to the base commit's (Grade III 5/6, Grade V 6/6).
+- `node tools/police.mjs --only=static,data`: 0 errors (the one warning, M6's giant bosses, is the base's).
+- `tools/police/foes190.mjs` live: all four great beasts' runs finish; every trick and own move shows in the chronicle.
+- The shots' header names the Pale Watch: the shots tool stages the epic settings through `__iq.testRun` on a realm
+  site with `where` overridden (the epic engine will give its own header).
