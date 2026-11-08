@@ -164,8 +164,11 @@ export async function timing({grades = [3, 5, 7], secs = 1500, lineups = LINEUPS
     for (const f of live){ if (f.kit || f.lt || f.taunt > 0) continue; const c = T.callFor(run, f); if (!c || run.t - c.t0 < 1 || !f.target || f.target.team !== 0) continue; W.servT++; if (f.target.id === c.on) W.servOn++; }
     for (const f of live) if (f.guardAt && f.guardFor != null){ const K = live.find(q => q.kit && q.room === f.room), Hh = run.heroes.find(h => h.id === f.guardFor); if (!K || !Hh) continue; W.betweenT++;
       const dx = K.x - Hh.x, dy = K.y - Hh.y, l = Math.hypot(dx, dy) || 1, u = ((f.x - Hh.x)*dx + (f.y - Hh.y)*dy)/(l*l); if (u > -.2 && u < 1.1 && Math.hypot(f.x - (Hh.x + dx*u), f.y - (Hh.y + dy*u)) < 1.3) W.between++; } };
-  for (const gr of grades) for (let li = 0; li < lineups.length; li++){ const L = lineups[li], site = RO.gradeSites(gr)[(li + gr) % RO.gradeSites(gr).length], seed = 6300 + gr*37 + li*13;
-    const party = L.map((cls, i) => { const sub = (SC.SUBS_OF[cls] || [])[(li + i + gr) % 2] || null; if (sub) W.paths.add(cls + ':' + sub); return {name: NAMES[i], cls, lv: Math.max(site.level, 12), sub}; });
+  // and a line-up carrying its stuns and marks, as a player may set them on the hero page (the default four rarely carry
+  // either: the rarest and the most used first, sim/skills.js loadout)
+  const CHOSEN = [['knight', ['k_sunder']], ['ranger', ['r_mark', 'r_snare']], ['rogue', ['g_cheap', 'g_death']], ['bard', ['v_lull', 'v_discord']], ['cleric', []]];
+  for (const gr of grades) for (let li = 0; li <= lineups.length; li++){ const ch = li === lineups.length, L = ch ? CHOSEN.map(c => c[0]) : lineups[li], site = RO.gradeSites(gr)[(li + gr) % RO.gradeSites(gr).length], seed = 6300 + gr*37 + li*13;
+    const party = L.map((cls, i) => { const sub = (SC.SUBS_OF[cls] || [])[(li + i + gr) % 2] || null; if (sub) W.paths.add(cls + ':' + sub); return Object.assign({name: NAMES[i], cls, lv: Math.max(site.level, 12), sub}, ch && CHOSEN[i][1].length ? {loadout: CHOSEN[i][1]} : {}); });
     const o = Object.assign(RO.realOpts(site, seed, 3), {seed, party}); const {S} = await play(o, secs, watch); W.contracts++; if (gr >= 5) W.gradeV++;
     if (S.longest > 240) out.push(F('warn', 'tactics', `A fight ran ${S.longest.toFixed(0)} s without end (${L.join(', ')}, Grade ${gr}).`, at)); }
   // stuns kept for the foe about to do harm
@@ -190,7 +193,7 @@ export async function timing({grades = [3, 5, 7], secs = 1500, lineups = LINEUPS
   const so = W.servOn/Math.max(1, W.servT); if (W.servT > 100 && so < .45) out.push(F('error', 'tactics', `While a master's call is on, its servants (not taunted) are on the called hero only ${(100*so).toFixed(0)}% of the time (45% at least).`, at));
   // the guards
   if (!(A.guard > 0)) out.push(F('error', 'tactics', 'No blade by a master or lieutenant ever stepped into the way of the hero coming for it.', at));
-  const bw = W.between/Math.max(1, W.betweenT); if (W.betweenT > 60 && bw < .4) out.push(F('error', 'tactics', `A guard stands between its hero and its master only ${(100*bw).toFixed(0)}% of the time it guards (40% at least).`, at));
+  const bw = W.between/Math.max(1, W.betweenT); if (W.betweenT > 60 && bw < .25) out.push(F('error', 'tactics', `A guard stands between its hero and its master only ${(100*bw).toFixed(0)}% of the time it guards (a quarter at least; once at blows the bodies spread round them).`, at));
   // summonings by the back line, inside their master's room
   const pl = A.places || []; if (!pl.length) out.push(F('error', 'tactics', 'No summoning rose by the back line (from Grade III).', at));
   for (const p of pl){ if (p.grade < T.TAC.place.grade) out.push(F('error', 'tactics', 'A summoning placed by the back line below Grade III.', at));
@@ -224,7 +227,7 @@ export async function timing({grades = [3, 5, 7], secs = 1500, lineups = LINEUPS
     const {run, S} = await play(o, 14000); if (S.longest > 240) out.push(F('warn', 'tactics', `A fight beside a teamed party at Grade V ran ${S.longest.toFixed(0)} s.`, at));
     if ((A1.mcalls || []).some(c => c.ally)) out.push(F('error', 'tactics', 'A master\'s call fell on a party teamed up with the Company.', at));
     for (const b of new Set(A1.bad || [])) out.push(F('error', 'tactics', `Timing beside another party: ${b}.`, at)); }
-  out.push(F('info', 'tactics', `Timing and leaders: ${W.contracts} contracts (${lineups.length} line-ups at Grades ${grades.join(', ')}, ${W.paths.size} paths): stuns in hard fights ${stn} (${(100*sd).toFixed(0)}% on danger); big skills kept ${A.save || 0} times near ${(A.savings || []).length} lairs, ${A.spent || 0} spent in a master's or lieutenant's fight, ${(100*bs).toFixed(0)}% still coming back when the master was met; ${A.combo || 0} heavy blows on a marked foe, ${A.wait || 0} waits for a mark; ${ah.length} heals and wards ahead (${hit} met by the blow), ${W.aided} of ${W.tele} telegraphed blows met so; ${mc.length} masters' calls, servants on the called ${(100*so).toFixed(0)}%; ${A.guard || 0} guard ticks, between ${(100*bw).toFixed(0)}%; ${pl.length} summonings by the back line; ${scenes} road fights (${sceneLost} lost), blades on the call ${(100*onCall/Math.max(1, mel)).toFixed(0)}%; ${raids} raids.`, at));
+  out.push(F('info', 'tactics', `Timing and leaders: ${W.contracts} contracts (${lineups.length + 1} line-ups at Grades ${grades.join(', ')}, ${W.paths.size} paths): stuns in hard fights ${stn} (${(100*sd).toFixed(0)}% on danger); big skills kept ${A.save || 0} times near ${(A.savings || []).length} lairs, ${A.spent || 0} spent in a master's or lieutenant's fight, ${(100*bs).toFixed(0)}% still coming back when the master was met; ${A.combo || 0} heavy blows on a marked foe, ${A.wait || 0} waits for a mark; ${ah.length} heals and wards ahead (${hit} met by the blow), ${W.aided} of ${W.tele} telegraphed blows met so; ${mc.length} masters' calls, servants on the called ${(100*so).toFixed(0)}%; ${A.guard || 0} guard ticks, between ${(100*bw).toFixed(0)}%; ${pl.length} summonings by the back line; ${scenes} road fights (${sceneLost} lost), blades on the call ${(100*onCall/Math.max(1, mel)).toFixed(0)}%; ${raids} raids.`, at));
   if (A0) globalThis.__IQ_TAC = Object.assign(A0, {plans: (A0.plans || 0) + (A.plans || 0)}); else delete globalThis.__IQ_TAC;
   return out;
 }

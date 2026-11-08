@@ -13,7 +13,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 const argv = process.argv.slice(2), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-const LINEUPS = {founders: ['paladin,ranger,mage,berserker', [2, 4, 6], 3], krwc: ['knight,rogue,warlock,cleric', [2, 4, 6], 3], krbc: ['knight,ranger,bard,cleric', [3, 5, 7], 2], krmc: ['knight,rogue,mage,cleric', [3, 5], 2]};
+const LINEUPS = {founders: ['paladin,ranger,mage,berserker', [2, 4, 6], 3], krwc: ['knight,rogue,warlock,cleric', [2, 4, 6], 3], krbc: ['knight,ranger,bard,cleric', [3, 5, 7], 2], krmc: ['knight,rogue,mage,cleric', [3, 5], 2],
+  marks: ['knight:k_sunder,ranger:r_mark+r_snare,rogue:g_cheap+g_death,bard:v_lull+v_discord', [3, 5, 7], 2]};      // (iq-m5-175: a line-up carrying its stuns and marks, as a player may set them; calling:skill+skill sets the first of its four)
 
 if (argv.includes('--sum')){ sum(argv.filter(a => !a.startsWith('--'))); process.exit(0); }
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ROOT = path.resolve(val('root', HERE)), U = p => pathToFileURL(path.join(ROOT, p)).href;
@@ -46,7 +47,7 @@ const melee = f => !(f.k && f.k.proj) && f.kind !== 'cage' && !String(f.kind || 
 let wins = 0, runs = 0;
 for (const gr of grades){ const pool = gradeSites(gr);
   for (let s = 1; s <= n; s++){ const site = pool[s % pool.length], seed = s*7919 + gr*13;
-    const o = realOpts(site, seed, s); o.seed = seed; o.party = PARTY.map((c, i) => ({name: NAMES[i], cls: c, lv: site.level}));
+    const o = realOpts(site, seed, s); o.seed = seed; o.party = PARTY.map((c, i) => { const [cls, lo] = c.split(':'); return Object.assign({name: NAMES[i], cls, lv: site.level}, lo ? {loadout: lo.split('+')} : {}); });
     const c0 = process.cpuUsage(), run = newRun(o);
     const hpH = new Map(), hpF = new Map(), tgtOf = new Map(); let lastFight = false, fightStart = 0, lastFocus = null, lastCall = null; const bossSeen = new Set(), pend = [], seenG = new Set(), aid = new Map();
     while (!run.result && run.t < 12000){ step(run);
