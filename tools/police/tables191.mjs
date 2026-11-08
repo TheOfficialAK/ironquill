@@ -45,3 +45,35 @@ export async function tables(){
   out.push(F('info', 'world', 'Tables and desks at the belt: ' + Object.entries(tops).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ') + ` (band ${lo} to ${hi}).`, AT));
   return out;
 }
+
+// A dungeon's view-only dressing (iq-m5-191, view/dundress.js): floors of every kind and several grades dressed twice,
+// the same both times; never on a doorway, stairs, a gate or seal, a trap, a puzzle, a chasm or bridge, a dais, a key or
+// a chest; a standing piece never within two cells of a doorway nor beside a prop; the floor itself left untouched.
+export async function dressing(){
+  const out = [], DG = await imp('src/sim/dungeon.js'), DD = await imp('src/view/dundress.js'), AT2 = 'src/view/dundress.js';
+  const wheres = [{kind: 'crypt', terrain: 'farm', set: 'crypt'}, {kind: 'mine', terrain: 'hills', set: 'mine'}, {kind: 'crypt', terrain: 'fen', set: 'sewer'}, {kind: 'cave', terrain: 'hills'}, {kind: 'den', terrain: 'wood'},
+    {kind: 'crypt', terrain: 'wood', set: 'feyhall'}, {kind: 'crypt', terrain: 'ash', set: 'forge'}, {kind: 'crypt', terrain: 'snow', set: 'frost'}, {kind: 'tower', terrain: 'farm', set: 'fort'}, {kind: 'abbey', terrain: 'farm', set: 'temple'}];
+  let floors = 0, decals = 0, stands = 0;
+  for (const where of wheres) for (const grade of [1, 4, 7]){ let d;
+    try { d = DG.generateFloor(9100 + grade*13 + floors, 0, {floors: 3, grade, where, sprawl: true}); } catch (e){ continue; }
+    floors++; const before = JSON.stringify([d.decals.length, d.props.length]), A = DD.dungeonDress(d, where), B = JSON.stringify(A.decals) + JSON.stringify(A.props);
+    if (JSON.stringify([d.decals.length, d.props.length]) !== before) out.push(F('error', 'world', 'The dungeon\'s dressing changed the floor the sim plays on.', AT2));
+    decals += A.decals.length; stands += A.props.length;
+    const W = d.W, bad = [], door = new Set();
+    for (const rm of d.rooms) for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ if (d.roomOf[y*W + x] !== rm.id) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = x + dx, ny = y + dy, j = ny*W + nx; if (nx >= 0 && ny >= 0 && nx < W && ny < d.H && d.tiles[j] !== 0 && d.roomOf[j] !== rm.id){ door.add(y*W + x); break; } } }
+    const forbid = i => d.tiles[i] !== 1 || (d.chasm && d.chasm[i]) || (d.bridge && d.bridge[i]) || (d.elev && d.elev[i]) || (d.block && d.block[i]) || door.has(i);
+    const traps = new Set((d.traps || []).map(t => Math.floor(t.y)*W + Math.floor(t.x))), keys = new Set(d.props.filter(p => p.key || p.chest).map(p => Math.floor(p.y)*W + Math.floor(p.x)));
+    for (const dc of A.decals){ const i = dc.r*W + dc.c; if (forbid(i) || traps.has(i) || keys.has(i)) bad.push(`${dc.type} at ${dc.c},${dc.r}`); }
+    for (const p of A.props){ const x = Math.floor(p.x), y = Math.floor(p.y), i = y*W + x; if (forbid(i)) bad.push(`${p.type} at ${x},${y}`);
+      for (let yy = y - 2; yy <= y + 2; yy++) for (let xx = x - 2; xx <= x + 2; xx++) if (door.has(yy*W + xx)){ bad.push(`${p.type} at ${x},${y} by a doorway`); yy = 1e9; break; }
+      if (d.props.some(q => Math.abs(Math.floor(q.x) - x) <= 1 && Math.abs(Math.floor(q.y) - y) <= 1)) bad.push(`${p.type} at ${x},${y} beside a prop`); }
+    if (bad.length) out.push(F('error', 'world', `A ${DD.dressKind(where)} floor (Grade ${grade}) has dressing where it must not lie: ${bad.slice(0, 4).join('; ')}.`, AT2));
+    // the same floor dressed again gives the same dressing (seeded by the floor and the cell)
+    const d2 = DG.generateFloor(9100 + grade*13 + floors - 1, 0, {floors: 3, grade, where, sprawl: true}), A2 = DD.dungeonDress(d2, where);
+    if (JSON.stringify(A2.decals) + JSON.stringify(A2.props) !== B) out.push(F('error', 'world', `A ${DD.dressKind(where)} floor is dressed differently the second time.`, AT2)); }
+  if (!floors) out.push(F('error', 'world', 'No dungeon floor could be built to dress.', AT2));
+  else if (decals/floors < 20) out.push(F('warn', 'world', `The dungeons' dressing is thin: ${(decals/floors).toFixed(0)} pieces a floor.`, AT2));
+  out.push(F('info', 'world', `Dungeon dressing (view only): ${floors} floors, ${(decals/floors).toFixed(0)} flat pieces and ${(stands/floors).toFixed(1)} standing a floor.`, AT2));
+  return out;
+}
