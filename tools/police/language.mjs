@@ -37,6 +37,7 @@ export const WORD_RULES = [
   {id: 'rank-more', re: /\btap the rank for more\b/i, says: 'says "Tap the rank for more" (reworded)', sev: 'error', src: 'round 6 (31 Oct)'},
   {id: 'mark-left', re: /«[^»]*»/, says: 'leaves a mark unfilled', sev: 'error', src: 'the guild\'s name (1 Nov)'},
   {id: 'cult-tale', re: /\b(its|the Cult's|the cult's|Cult's) last tale\b/i, says: 'calls the Ashen Cult\'s final chapter "its last tale" (say plainly: the hunt for its leader, the Ash Preacher, the last chapter of the Cult\'s story)', sev: 'error', src: 'the user\'s point 17 (7 Nov)'},
+  {id: 'old-path', re: /\bGuild Board\b|\bGUILD BOARD\b|\b(CHARTER|HOUSEHOLD|COURIERS|JOURNAL|BESTIARY|HOUSES|WALL|NOTICES|TREASURY|ROOMS) tab\b|\bTHE HALL tab\b|\bJOURNAL\b|\bboard's (HOUSES|WALL|NOTICES|BESTIARY)\b|\bjournal's (LEGENDS|QUESTS)\b|\b[Tt]ap the rank on the Guild screen\b/, says: 'names a tab or plate that no longer exists (the Guild screen is tiles since iq-m5-176: CHARTER, THE STORY in the quest book, NOTICES, THE WALL, BESTIARY, NOBLE HOUSES, OTHER GUILDS...)', sev: 'error', src: 'finding your way (7 Nov): no line may name a tab or plate that no longer exists'},
   {id: 'american', re: /\b(armor|honor|colors?|favor|gray|neighbor|theater|defense|traveler|marveled|center)\b/, says: 'uses American spelling', sev: 'warn', src: 'English (British) only'},
 ];
 /* the words the typesetter's rule names (31 Oct): none of them may end a line */
@@ -54,7 +55,7 @@ export function wordFaults(text, only){
 
 /* the rules the older static checks (static.mjs textRules, handbook.mjs, guildname.mjs) do not already hold for
    literals in src/ */
-const STATIC_NEW = new Set(['guild-article', 'year-one', 'floors', 'steps', 'sefa', 'delve', 'rank-more', 'cult-tale']);
+const STATIC_NEW = new Set(['guild-article', 'year-one', 'floors', 'steps', 'sefa', 'delve', 'rank-more', 'cult-tale', 'old-path']);
 /* files whose words are about the words (the rules' own lists, the mark's machinery) */
 const STATIC_SKIP = new Set(['src/sim/guildname.js']);
 /* text that is not prose but still read: the start page's name in capitals, a header's place */

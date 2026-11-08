@@ -1,18 +1,20 @@
 /* The guild's banner designer (iq-m5-066e; the user, 1 Nov: "We should be able to change the guild banner design as
-   well"). Opened from the Guild screen's CHARTER tab (the BANNER row under the guild's name, bannerRow). One sheet under
+   well"). Opened from the Guild screen's BANNER tile (iq-m5-176; the Charter's BANNER row before). One sheet under
    the UI engine's rules (sized to its content, paged with arrows when the screen is short, a BACK bar, nothing cut):
    - the banner as it is now, large, and at its real sizes: on the hall's walls, on the realm map, the Company's standard;
    - DIVISION: eight ways to lay the two colours out (plain, per pale, per fess, quarterly, per bend, per chevron, a
      saltire, a bordure), each tile the banner drawn that way;
    - EMBLEM: twelve hand-drawn emblems or none, each tile the banner with it;
    - the colours: the livery's (bought in the Treasury from rank D, never here: that gold sink is kept).
+   - the guild's NAME with RENAME at its top (iq-m5-176: the name and the banner in one place, the proposal's BANNER).
    A tap on a tile changes the design at once, for nothing (sim/livery.js setHeraldry). Cosmetic only. */
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { DIVISIONS, PLAYER_EMBLEMS, cloth, flagAt, divName, emName } from './bannerart.js';
 import { guildCols, heraldryOf, setHeraldry, liveryName } from '../sim/livery.js';
 import { treOpen } from '../sim/treasury.js';
-import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
+import { titled } from './sheets.js';
+import { DEFAULT_NAME } from '../sim/guildname.js';      // a sheet's title shows its path (iq-m5-162)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
@@ -22,17 +24,13 @@ export const bannerWords = G => { const H = heraldryOf(G), e = H.em === 'none' ?
   return H.div === 'plain' ? (e ? e.charAt(0).toUpperCase() + e.slice(1) + ' on a plain field' : 'A plain field') : divName(H.div) + (e ? ', ' + e : ''); };
 /* a big banner, scaled up by whole pixels */
 function bigBanner(g, G, x, y, k){ const cv = cloth(heraldryOf(G), guildCols(G), 15, 18, 'hang'); g.imageSmoothingEnabled = false; g.drawImage(cv, x, y, cv.width*k, cv.height*k); }
-/* the CHARTER tab's row: the banner now, its words, and DESIGN */
-export function bannerRow(h, g, x, w){
-  const G = h.guild, L = wrap(bannerWords(G) + '.', w - 150);
-  return {h: Math.max(42, L.length*10 + 14), draw: by => { h.tipT(g, 'BANNER', x + 10, by + 6, DIM, 'left', 'banner');
-    bigBanner(g, G, x + 50, by, 2); L.forEach((l, i) => T(g, l, x + 88, by + 6 + i*10, CREAM));
-    h.button(g, x + w - 84, by, 74, 'DESIGN', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'banner', prev: h.modal}); }};
-}
 export function bannerSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, H = heraldryOf(G), cols = guildCols(G), B = [], m = h.modal;
   panel(g, x, y, w, ht, 'THE GUILD\'S BANNER'); closeBtn();
   const set = (div, em) => { setHeraldry(G, div, em); h.onGuild && h.onGuild(); };
+  // the guild's name: tap RENAME to change it (iq-m5-176, from the Charter)
+  { const nl = wrap(G.name || DEFAULT_NAME, w - 130); B.push({h: Math.max(24, nl.length*10 + 8), draw: by => { h.tipT(g, 'NAME', x + 10, by + 6, DIM, 'left', 'banner'); nl.forEach((l, i) => T(g, l, x + 50, by + 6 + i*10, GOLD));
+    h.button(g, x + w - 84, by, 74, 'RENAME', null); h.hits[h.hits.length - 1].fn = () => { h.onRename && h.onRename(); }; }}); }
   B.push(h.tb(g, 'Lay the guild\'s two colours out as you like: a division of the field and an emblem. It costs nothing and can be changed any time; the hall, the map, the Company\'s standard and every flag of the guild follow at once.', x + 10, w - 44, FAINT, 6, 'banner'));
   // the banner now: large, then at the sizes it flies at
   B.push({h: 70, draw: by => { bigBanner(g, G, x + 12, by, 3); const words = wrap(bannerWords(G) + '.', w - 90); words.forEach((l, i) => T(g, l, x + 70, by + 2 + i*10, GOLD));

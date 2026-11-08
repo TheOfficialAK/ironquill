@@ -186,7 +186,7 @@ export const TIPS = {
   tabHeroes: {title: 'HEROES', what: 'The tab for the guild\'s people: everyone in the guild with what they are doing, and beside it the STASH, the TAVERN and the RELICS.', forWhat: 'Jobs, gear, recruits and relics in one place, each one tap.'},
   tabMap: {title: 'MAP', what: 'The realm map to look round: places, dungeons, roads and who is on them.', forWhat: 'To find a place or dungeon and send the Company there, and to see the realm\'s news.'},
   tabHall: {title: 'HALL', what: 'The Guild Quarter, the guild\'s seat, with its card: what is being built, a room that can be started now, and BUILD, FORGE, TREASURE ROOM and TROPHIES.', forWhat: 'The hall grows the guild: rooms, gear, the treasure and the trophies.'},
-  tabGuild: {title: 'GUILD', what: 'The Guild screen: rank, gold and renown, the Charter, the household, the journal, couriers, the ledger, the Treasury, the Guild Board and the Handbook.', forWhat: 'Running the guild as a whole.'},
+  tabGuild: {title: 'GUILD', what: 'The Guild screen: rank, gold and renown, then a tile for each part of the guild, from the Charter and the Treasury to the story, the Bestiary, the other guilds and the Handbook.', forWhat: 'Running the guild as a whole.'},
   followSquad: {title: 'Following a squad', what: 'The realm map keeps one of the guild\'s squads in the middle, with a card saying what it is doing.', forWhat: 'To see where a squad is and what it is at: on the road, camped, in a dungeon, at work of its own or resting at the hall.'},
   squadQuests: {title: 'A squad\'s own quests', what: 'Work a squad takes up by itself from a town\'s notice board: a bounty on a beast, an escort for a merchant\'s wagons, goods to deliver, a lair to clear.', forWhat: 'A smaller share of gold and renown for the guild and a little XP for the squad. It never moves the Company\'s quests or story.'},
   nextStop: {title: 'Next stop', what: 'Where the Company goes when it next sets out. Unless you pick, the Steward chooses, and the line names the place and why.', forWhat: 'Nothing to answer each time: leave it to the Steward, or pick a site, a town or the hall when you want a say.'},
@@ -215,8 +215,8 @@ export const TIPS = {
   stirring: {title: 'Stirring', what: 'A site left alone grows a level or more.', forWhat: 'Richer pickings, but a harder fight. The Cult\'s threat also rises while it stirs.'},
   quiet: {title: 'Quiet', what: 'A site picked clean not long ago.', forWhat: 'Thin pickings until it fills up again.'},
   mapRoom: {title: 'The Map Room', what: 'The hall room that charts the realm.', forWhat: 'Charted sites can be taken; each tier charts two grades more.'},
-  // the journal and the end game
-  journal: {title: 'The journal', what: 'The guild\'s tales: the main story, regional tales, the houses, the Cult, rivals and the Company\'s own.', forWhat: 'Says what each tale wants next and where. The road to the end stays unknown.'},
+  // the story (the quest book's THE STORY, iq-m5-176) and the end game
+  journal: {title: 'The story', what: 'The guild\'s tales: the main story, regional tales, the houses, the Cult, rivals and the Company\'s own.', forWhat: 'Says what each tale wants next and where. The road to the end stays unknown.'},
   endGame: {title: 'The end game', what: 'Five great marks the guild must one day meet; one is drawn for this realm alone.', forWhat: 'Meet them all to finish the realm, and go on to Ascension and a new realm.'},
   townQuest: {title: 'Town quests', what: 'A person in a town asks the guild for help: a lost child, a letter, a feud, a cellar thief. Each has a giver, terms and often a day to be done by.', forWhat: 'Gold, goodwill and the town\'s regard, and sometimes a choice that changes who greets the Company next time.'},
   // the quest log (iq-m5-064)
@@ -467,12 +467,12 @@ TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, 
    room counts, unlearned rare skills, how many legends there are) is never told: the line says how to look for it.
    NO_HOW: the kinds of tip that only describe (the weather, an element, a monster's trait, a ledger line). */
 export const NO_HOW = ['weather:', 'dwx:', 'el:', 'maffix:', 'in:', 'out:'];
-const CHARTER_TAB = 'Set it on the Guild screen\'s CHARTER tab; it counts from the next contract.';
+const CHARTER_TAB = 'Set it on the CHARTER (a tile of the Guild screen); it counts from the next contract.';
 const HOW = {
   gold: 'Contracts bring most of it; the squads\' share, sales, events and quests add more. You spend it on rooms, recruits, the forge, couriers and shops; the Steward pays wages and upkeep by itself.',
   renown: 'Clear contracts, harder grades and first clears above all; deeds, events and the squads (a quarter of theirs) add more. It only grows, though a lost raid costs a little.',
   rank: 'Earn the renown and clear the proving site the next rank asks for; the guild then rises by itself. The Guild screen shows what the next rank needs.',
-  leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Tap the rank on the Guild screen to see the list.',
+  leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Open OTHER GUILDS on the Guild screen to see the list.',
   standing: `Greywater\'s grows by itself with renown, from Strangers to Legendary at ${STANDING[STANDING.length - 1].toLocaleString('en')}. Every other town keeps a standing of its own, shown on its card.`,
   provingClear: 'Make the named site the Company\'s next stop and clear it once. The Guild screen names it under the rank bar.',
   level: 'Experience from contracts (harder grades give more), the road, quests and the Training yard raises it by itself. Nothing to buy.',
@@ -501,33 +501,33 @@ const HOW = {
   relics: 'Never a sure drop: a Grade II or harder boss, a champion or a named monster may carry one; quests, true legends and now and then the Highmoor auction may bring one. What rivals and the Cult lose goes back into the realm. Podiums: RELICS.',
   podium: 'Raise the Trophy hall: two more podiums each tier. Choose what stands on them on the RELICS sheet.',
   trophies: 'Clear a site for the first time and its boss\'s head is hung in the hall; named monsters slain, the Long Hunt and the King\'s Lists add more. Raise the Trophy hall to make them count.',
-  bestiary: 'Fight: every kill counts, the squads\' at half. Read each chapter on the Guild Board\'s BESTIARY tab.',
+  bestiary: 'Fight: every kill counts, the squads\' at half. Read each chapter on the BESTIARY (a tile of the Guild screen).',
   champion: 'They come by themselves, about one contract in four from Grade II. Slaying three of a family is part of its chapter.',
   named: 'It always comes back, a while later and stronger: slay it with the Company when it does. A slain named monster may carry a relic and counts as a deed of legend.',
-  roles: 'Beat at least one of each role of a family; the BESTIARY tab marks those beaten.',
-  charter: 'Set it on the Guild screen\'s CHARTER tab, and change it whenever you like.',
+  roles: 'Beat at least one of each role of a family; the BESTIARY marks those beaten.',
+  charter: 'Set it on the CHARTER (a tile of the Guild screen), and change it whenever you like.',
   temperament: CHARTER_TAB, purse: CHARTER_TAB, care: CHARTER_TAB,
-  edicts: 'Tap an edict on the CHARTER tab to give it or drop it; three at most, and some clash.',
-  tacHold: 'Nothing to do: the party chooses its ground in every fight. A Careful temperament or the edict Hold the doorways on the CHARTER tab has it pull back into a passage sooner; Bold presses into the room.',
+  edicts: 'Tap an edict on the CHARTER to give it or drop it; three at most, and some clash.',
+  tacHold: 'Nothing to do: the party chooses its ground in every fight. A Careful temperament or the edict Hold the doorways on the CHARTER has it pull back into a passage sooner; Bold presses into the room.',
   tacRally: 'Nothing to do: the leader calls it when the line breaks, twice a fight at most, and never more than a few paces back. Seat someone who heals and keep draughts in the packs.',
-  tacMark: 'Nothing to do: the leader calls it in every fight. "Casters first" on the CHARTER tab has him call healers, casters, summoners and archers first; a sharper leader picks better, and heroes grow sharper with every fight.',
-  buildHire: 'Switch BUILDING AND HIRING on the CHARTER tab.',
+  tacMark: 'Nothing to do: the leader calls it in every fight. "Casters first" on the CHARTER has him call healers, casters, summoners and archers first; a sharper leader picks better, and heroes grow sharper with every fight.',
+  buildHire: 'Switch BUILDING AND HIRING on the CHARTER.',
   buildQueue: 'Open a room (BUILD on the HALL card, or its plate on the hall map) and choose ADD TO YOUR QUEUE; reorder or remove entries in YOUR BUILD QUEUE under BUILD, which says what each waits on.',
   loan: 'Say yes to another guild\'s request for a hero (or let the Charter answer it). Watch the day\'s fight with WATCH on the realm card while it is on; tap the hero on the realm map for where they are.',
-  steward: 'Set how it works on the CHARTER tab; whatever you decide yourself, it follows.',
+  steward: 'Set how it works on the CHARTER; whatever you decide yourself, it follows.',
   wages: 'Paid by itself every day; fewer heroes and helpers cost less. Greedy guards may skim, and it shows in the ledger.',
   upkeep: 'Paid by itself every day, and it grows with the rooms; household novices cut it by a tenth.',
   repairs: 'Paid by itself when the Company comes back; a forward camp\'s smith mends for less.',
   reserve: 'Kept by itself: nothing to set. It grows with the wages and upkeep.',
-  ledger: 'Open LEDGER on the Guild screen: today, this week and this month.',
+  ledger: 'Open LEDGER on the Guild screen, or tap the gold there: today, this week and this month.',
   thisWeek: 'Open LEDGER on the Guild screen for the full books.',
-  couriers: 'On the Guild screen\'s COURIERS tab pick a town the guild knows, choose what to buy or hire and send one. Three can ride at once.',
+  couriers: 'On COURIERS (a tile of the Guild screen) pick a town the guild knows, choose what to buy or hire and send one. Three can ride at once.',
   courierFee: 'Paid when the courier sets out. Household couriers make it a quarter less; clerks make the order 5% cheaper.',
   forwardCamp: 'When the Company stays in a city or town far from the hall, a card asks whether to set one up; farther still the Steward sets one up and tells you.',
   campStash: 'It fills by itself from dungeons near the camp; open STASH on the camp\'s card to see it.',
   messenger: 'Comes with every forward camp and rides by itself.',
-  chapterHouse: 'Buy one on the Treasury sheet (TREASURY on the Guild screen): one each in Highmoor, Saltmere, Cinderhold and Hrimgard, fitted out in 10 days. The Steward may buy one by the Build purse.',
-  services: 'Open SERVICES on a town\'s card while the Company stays there, or send a courier from the Guild screen\'s COURIERS tab.',
+  chapterHouse: 'Buy one in the Treasury (TREASURY on the Guild screen): one each in Highmoor, Saltmere, Cinderhold and Hrimgard, fitted out in 10 days. The Steward may buy one by the Build purse.',
+  services: 'Open SERVICES on a town\'s card while the Company stays there, or send a courier from COURIERS on the Guild screen.',
   inPerson: 'Make the town the Company\'s next stop; while it stays there, SERVICES opens over the counter.',
   draughts: 'Buy them at an apothecary or the Greywater merchant, in person or by courier; the Steward stocks up before each contract.',
   recruits: 'Hire them from the HEROES list once a Tavern stands, or at a town\'s tavern, inn or longhouse, in person or by courier. A free bed is needed; the Steward hires by the Purse too.',
@@ -537,7 +537,7 @@ const HOW = {
   mounts: 'Buy one at a stables (Greywater\'s, or a town\'s in person or by courier). House Ashcombe lends a coach once it trusts the guild.',
   hone: 'At a town\'s smithy, in person, while the Company is there; once per piece.',
   mend: 'At a temple or shrine, in person, while the Company is in town. With Care set to Protect, the Steward takes the wounded there.',
-  notices: 'Read them on a town\'s notice board in person, or on the Guild Board\'s NOTICES tab; pick one to make it the next stop.',
+  notices: 'Read them on a town\'s notice board in person, or on NOTICES (a tile of the Guild screen); pick one to make it the next stop.',
   urgent: 'Make the site the Company\'s next stop before the time runs out.',
   rumours: 'Heard in towns and on the road. The Map Room charts the site, and the right rank opens it.',
   skillBook: 'Found in dungeons (where champions or named monsters fall, and in caches), sold now and then at a library, or given in towns. It goes to a hero by itself.',
@@ -552,12 +552,12 @@ const HOW = {
   protection: 'Comes by itself after every raid.',
   stolen: 'Taking it back means raiding the thieves\' hall, which is not open yet: after three days it is gone for good.',
   cult: 'Clear Grade III and harder sites, stirring ones most of all, answer urgent notices, and keep the Cinderfield Brand on a podium.',
-  houses: 'Clear sites in their bands, answer their patron contracts and go to their balls. See the Guild Board\'s HOUSES tab.',
+  houses: 'Clear sites in their bands, answer their patron contracts and go to their balls. See NOBLE HOUSES on the Guild screen.',
   patron: 'Clear the named site before the time runs out: make it the Company\'s next stop.',
   ball: 'Heroes at home go by themselves whenever a house holds one, about every ten days.',
   fair: 'Heroes at home go by themselves when the fair comes to Greywater.',
-  rivals: 'Nothing to set: outdo them. Tap the rank on the Guild screen to see every guild.',
-  wall: 'Read it on the Guild Board\'s WALL tab.',
+  rivals: 'Nothing to set: outdo them. Open OTHER GUILDS on the Guild screen to see every guild.',
+  wall: 'Read it on THE WALL (a tile of the Guild screen).',
   request: 'Open it from the realm card and accept or decline within six hours, or the Charter answers.',
   company: 'Fill the extra seats on the Company sheet (a chip on the COMPANY card, or ADD on the HEROES list); pick its next stop there or from READY. A newcomer travels to the Company; one who leaves a seat keeps it until then, then goes home.',
   seats: 'Raise the guild\'s rank: C opens the fifth seat, A the sixth. The Steward suggests who should fill a new seat; ADD, CHANGE or EMPTY it on the Company sheet. An empty seat stays empty.',
@@ -568,7 +568,7 @@ const HOW = {
   tabHeroes: 'Tap HEROES at the bottom, then a hero for their page, or STASH, TAVERN or RELICS at its top.',
   tabMap: 'Tap MAP at the bottom; drag to look round, pinch to zoom, and tap a place or dungeon for its sheet.',
   tabHall: 'Tap HALL at the bottom; drag to look round, tap a room\'s name plate on the map for its sheet, or a plate on the card.',
-  tabGuild: 'Tap GUILD at the bottom; its tabs and the plates at its top lead to every part of the guild.',
+  tabGuild: 'Tap GUILD at the bottom; each tile on it opens one part of the guild, and the gold opens the ledger.',
   followSquad: 'Tap FOLLOW by a squad on the HEROES list or the Company sheet\'s SQUADS tab, or a squad\'s pennant on the realm map. A drag or STOP FOLLOWING lets go.',
   squadQuests: 'Nothing to set: squads choose their own from the boards of towns the guild knows. More squads (Barracks tiers) and more known towns mean more of it.',
   nextStop: 'CHANGE beside it on the Heroes page, the Company sheet\'s NEXT STOP tab, or GO HERE NEXT on a place\'s sheet; STEWARD hands it back.',
@@ -596,10 +596,10 @@ const HOW = {
   stirring: 'Clear it to settle it, and the Cult\'s threat falls too.',
   quiet: 'Wait a while, or pick another site.',
   mapRoom: 'Raise it from BUILD on the HALL card: tier 1 charts Grade IV, tier 2 Grade VI, tier 3 Grade VIII.',
-  journal: 'Guild screen, JOURNAL tab. Send the Company where a tale wants it, or let the Steward follow tales by the temperament.',
-  endGame: 'Read the marks on the JOURNAL tab; each is ticked the day it is met.',
+  journal: 'THE STORY in the quest book (on the Guild screen, or QUESTS on the Company\'s card). Send the Company where a tale wants it, or let the Steward follow tales by the temperament.',
+  endGame: 'Read the marks on THE END GAME in the quest book; each is ticked the day it is met.',
   townQuest: 'Asked in the towns where the Company stays, or ask a keeper for WORK. The Steward takes them up by the Charter\'s QUESTS switch while there is room; the rest wait in the QUESTS sheet for your answer.',
-  quests: 'QUESTS on the realm card, the pursued banner, THE COMPANY HERE or the JOURNAL tab. Tap a quest for its card: ACCEPT, HAGGLE or NOT FOR US an offer; PURSUE NOW or WHEN IT SUITS one in hand; GIVE IT UP.',
+  quests: 'QUESTS on the Company\'s card, the pursued banner, a town\'s QUESTS HERE or THE STORY on the Guild screen. Tap a quest for its card: ACCEPT, HAGGLE or NOT FOR US an offer; PURSUE NOW or WHEN IT SUITS one in hand; GIVE IT UP.',
   'questState:inhand': 'It is in hand while the Company is on the road to it, there or in its dungeon.',
   'questState:accepted': 'ACCEPT an offered quest on its card, or let the Steward take quests up by the Charter\'s QUESTS switch. PURSUE NOW on its card puts it first.',
   'questState:offered': 'ACCEPT on its card (or HAGGLE first). The Company works on four town quests at most: give one up to make room.',
@@ -630,24 +630,24 @@ const HOW = {
   gems: 'Dropped from Grade III, found in towns, quests and the deep seam, or bought at a jeweller.',
   curio: 'Only found while the Company stays in a place and takes part in its own trades and feasts, such as tale night at the Drowned Lantern or the Eel Run; each curio belongs to one place or region. You cannot buy one.',
   curios: 'Only found while the Company stays in a place and takes part in its own trades and feasts, such as tale night at the Drowned Lantern or the Eel Run; each curio belongs to one place or region. You cannot buy one.',
-  cabinet: 'Open THE CABINET OF CURIOSITIES on the Archive\'s sheet in the hall.',
+  cabinet: 'Open CABINET on the Guild screen (or THE CABINET OF CURIOSITIES on the Archive\'s sheet in the hall). The Company finds curios on its stays; they ride home in its pack.',
   curioSet: 'Stay in the places of its region and take part in their trades and feasts; the cabinet shows which are still out there.',
-  household: 'The Steward hires within the Purse; with BUILDING AND HIRING in your hands, HIRE and LET GO on the Guild screen\'s HOUSEHOLD tab.',
+  household: 'The Steward hires within the Purse; with BUILDING AND HIRING in your hands, HIRE and LET GO on the HOUSEHOLD (a tile of the Guild screen).',
   householdLodge: 'Raised by itself once the hall is restored; more beds come as the seat grows.',
   lodge: 'Raised by itself once the hall is restored; more beds come as the seat grows.',
-  householdWages: 'Paid by itself each day; let helpers go on the HOUSEHOLD tab to pay less.',
+  householdWages: 'Paid by itself each day; let helpers go on the HOUSEHOLD to pay less.',
   pack: 'Nothing to do: read it on the Company sheet\'s PACK tab.',
   packLoad: 'Nothing to do: when it is full the Company sells or sends a carrier by itself.',
   wornAtOnce: 'Happens by itself.',
   road: 'A mount or a coach makes it quicker; the Company travels by day.',
   pstanding: 'Stay and do good: visits and deeds raise it; brawls, lost bouts and smuggling lower it, and it slips when the town is left alone.',
-  feasts: 'Switch FEASTS AND FESTIVALS on the Guild screen\'s CHARTER tab.',
+  feasts: 'Switch FEASTS AND FESTIVALS on the CHARTER (a tile of the Guild screen).',
   seamMeter: 'Stay in Cinderhold: the Company takes shifts down the seam on its own.',
   kingsLists: 'Stay in Highmoor: a hero of the Company fights a bout each visit on their own.',
   champLaurel: 'Win first place at a crowning of the King\'s Lists in Highmoor.',
   longHunt: 'Be in Hrimgard when the hunt rides, each festival month; the Steward may take the Company there.',
   hiddenWay: 'Found by the deep seam at Cinderhold or by a true legend.',
-  legends: 'Let the Company stay in the place. Read those heard on the JOURNAL\'s LEGENDS page.',
+  legends: 'Let the Company stay in the place. Read those heard on LEGENDS in the quest book.',
   fortune: 'Stay at a travelling fair: each hero may have their palm read once a fair.',
   handbook: 'Open HANDBOOK on the Guild screen; the handbook line of a tip opens its own page.'};
 /* the helpers: [what brings them] (sim/household.js ROLES.arrive) */
@@ -655,11 +655,11 @@ const HELPER_KEY = {novice: 'novice', porter: 'porter', cook: 'cook', clerk: 'cl
 const SUPPLY_HOW = {pot_hp: 'Bought at an apothecary or the Greywater merchant; the Steward stocks up before each contract.', key: 'Found on the floor: one for each gated vault.', scroll: 'Found in libraries and on desks in the dungeon.'};
 const END_HOW = {rank: 'Earn the renown and the proving clears, rank by rank; the Guild screen shows what the next rank asks.',
   ash: 'The Crypt of Ash is a Grade VIII site: reach rank S, raise the Map Room to tier 3, and make it the Company\'s next stop.',
-  top: 'Outdo every rival in renown and stay ahead for seven days; tap the rank on the Guild screen to see the list.',
+  top: 'Outdo every rival in renown and stay ahead for seven days; open OTHER GUILDS on the Guild screen to see the list.',
   boss: 'It has not walked the realm yet; the feed will say when it comes.'};
-const EXTRA_HOW = {bestiary: 'Complete the undead, cultists and grave beasts (top tier, every role, three champions); bring the five newer families to their top tier with every role beaten in the dungeons that breed them. See the BESTIARY tab.', houses: 'Win 600 favour with each house: clear its sites, answer its patron contracts, go to its balls.',
+const EXTRA_HOW = {bestiary: 'Complete the undead, cultists and grave beasts (top tier, every role, three champions); bring the five newer families to their top tier with every role beaten in the dungeons that breed them. See the BESTIARY.', houses: 'Win 600 favour with each house: clear its sites, answer its patron contracts, go to its balls.',
   hall: 'Raise every room to its best tier; the great hall mends with them.', relics: 'Win relics from bosses, champions, named monsters and leads, and keep raiders from them.',
-  regions: 'Follow every regional tale in the journal to its end.', cult: 'Finish the Cult\'s tales in the journal and push its threat right down by clearing sites and answering urgent notices.',
+  regions: 'Follow every regional tale in the quest book to its end.', cult: 'Finish the Cult\'s tales in the quest book and push its threat right down by clearing sites and answering urgent notices.',
   legend: 'Take one hero to level 100, on the hardest grades.'};
 const firstGradeOf = r => { const i = RARITIES.indexOf(r); for (let n = 1; n <= 8; n++) if (RARITIES.indexOf(GRADES[n].best) >= i) return n; return 8; };
 const RAR_HOW = r => r === 'com' || r === 'unc' ? 'Dropped everywhere, and sold in every market.' : `Dropped from Grade ${ROMAN[firstGradeOf(r)]} up, sold now and then in better shops${['rar', 'epi', 'leg', 'anc'].includes(r) ? ', and forged at the forge (tier 3)' : ''}.`;
@@ -670,27 +670,27 @@ export function howFor(key, t){
   if (NO_HOW.includes(p + ':')) return null;
   switch (p){
     case 'temperament': case 'purse': case 'care': return CHARTER_TAB;
-    case 'edict': return 'Tap it on the CHARTER tab to give it or drop it; three at most.';
-    case 'steward': return 'Switch BUILDING AND HIRING on the Guild screen\'s CHARTER tab.';
-    case 'feasts': return 'Switch FEASTS AND FESTIVALS on the Guild screen\'s CHARTER tab.';
+    case 'edict': return 'Tap it on the CHARTER to give it or drop it; three at most.';
+    case 'steward': return 'Switch BUILDING AND HIRING on the CHARTER (a tile of the Guild screen).';
+    case 'feasts': return 'Switch FEASTS AND FESTIVALS on the CHARTER (a tile of the Guild screen).';
     case 'supply': return SUPPLY_HOW[a] || 'The party packs these by itself; household porters add one more of each it ran short of.';
     case 'mat': return 'Salvage spare gear (a Forge gives more), or buy it from the Greywater merchant at 2.5 times its worth.';
     case 'use': if (ROOMS[String(a).slice(2)]) return howFor('room:' + String(a).slice(2)); return {g_great: 'Raise and improve rooms: the great hall mends with them.', g_gatelodge: 'Raised by itself when the guild reaches rank D.', g_lodge: 'Raised by itself once the hall is restored.',
       g_stables: 'Raised by itself when the guild reaches rank B.', g_guest: 'Raised by itself when the guild reaches rank A.'}[a] || null;
-    case 'helper': { const R = HROLES[HELPER_KEY[a] || a]; return R ? `Comes with ${R.arrive}. The Steward hires within the Purse; with BUILDING AND HIRING in your hands, use HIRE on the HOUSEHOLD tab.` : null; }
+    case 'helper': { const R = HROLES[HELPER_KEY[a] || a]; return R ? `Comes with ${R.arrive}. The Steward hires within the Purse; with BUILDING AND HIRING in your hands, use HIRE on the HOUSEHOLD.` : null; }
     case 'rarity': return RAR_HOW(a);
     case 'kind': return 'Dropped in dungeons, sold in markets and armouries, or forged at the forge.';
     case 'gem': return gemTip({k: a, t: +(b || 0), fam: 'undead'}).how;
     case 'relic': return HOW.relics;
     case 'skilltier': return {M: 'Read a mastery tome at level 60 to 80; tomes drop rarely from Grade VII and VIII final bosses.', L: 'From level 50, a deed of legend: a named monster slain, a Deathmark battle won, a Bestiary chapter, a crowning, or a relic on a podium.', A: 'Level 100, and the rite at the Ashgate at the main story\'s end.'}[a] || null;
-    case 'fam': return 'Met in dungeons of every grade; kills by the Company and the squads (at half) raise the chapter. See the BESTIARY tab.';
-    case 'role': return 'Beat one in a fight against each family; the BESTIARY tab marks the roles beaten.';
+    case 'fam': return 'Met in dungeons of every grade; kills by the Company and the squads (at half) raise the chapter. See the BESTIARY.';
+    case 'role': return 'Beat one in a fight against each family; the BESTIARY marks the roles beaten.';
     case 'btier': return `At ${BEST_TIERS[+a].kills.toLocaleString('en')} kills of one family, counted by itself.`;
     case 'region': return 'Make one of its places the Company\'s next stop; the quickest way by road, coach, riverboat or ship is taken.';
     case 'svc': case 'bld': { const U = SERVICE_USE[a];
       if (!SERVICES[a] && t && t.what) return 'Opens while a hero of the Company is in it or at its door; the Company uses it on its own while it stays.';
-      return U ? (U.personal ? 'Open it from SERVICES on the town\'s card while the Company is there.' : 'Open it from SERVICES while the Company is in town, or send a courier from the Guild screen\'s COURIERS tab.') : 'The Company\'s heroes go there on their own while it stays.'; }
-    case 'room': if (ROOMS[a] && ROOMS[a].lodging) return `Opens at rank ${ROOMS[a].rank}${ROOMS[a].rankTier ? ` (tier ${Object.keys(ROOMS[a].rankTier)[0]} at rank ${Object.values(ROOMS[a].rankTier)[0]})` : ''}: raise it from LODGINGS on the hall card's ROOMS tab, for gold, with materials paying up to 40%. It goes to tier ${maxTier(a)}.`;
+      return U ? (U.personal ? 'Open it from SERVICES on the town\'s card while the Company is there.' : 'Open it from SERVICES while the Company is in town, or send a courier from COURIERS on the Guild screen.') : 'The Company\'s heroes go there on their own while it stays.'; }
+    case 'room': if (ROOMS[a] && ROOMS[a].lodging) return `Opens at rank ${ROOMS[a].rank}${ROOMS[a].rankTier ? ` (tier ${Object.keys(ROOMS[a].rankTier)[0]} at rank ${Object.values(ROOMS[a].rankTier)[0]})` : ''}: raise it from LODGINGS on the HALL tab's BUILD, for gold, with materials paying up to 40%. It goes to tier ${maxTier(a)}.`;
       return `Raise it on its old foundation from BUILD on the HALL card, or tap its plate on the hall map: gold, with materials paying up to 40%. It goes to ${a === 'vault' ? 'level' : 'tier'} ${maxTier(a)}.`;
     case 'trait': return 'A hero has it from the start, and it never changes.';
     case 'scar': return 'Only from a fall in a Deathmark battle, and it stays for good.';

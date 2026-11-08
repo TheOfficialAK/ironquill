@@ -69,8 +69,8 @@ export function cultAfterContract(g, site, R){
 }
 
 /* ---------------------------------------------------------------- the crusade fund (Treasury P2, iq-m5-045) */
-/* A realm-wide campaign against the Ashen Cult the guild pays into, any amount (the player from the TREASURY tab or the
-   board's HOUSES; the Steward under the Save Purse, out of what is left over). The fund pays soldiers on the roads,
+/* A realm-wide campaign against the Ashen Cult the guild pays into, any amount (the player from NOBLE HOUSES, its one home since
+   iq-m5-176; the Steward under the Save Purse, out of what is left over). The fund pays soldiers on the roads,
    wardens at the temples and spies in the hills, and is spent a little each day (by the guild's price scale). While it
    holds gold: the Cult's daily rise is slowed by two fifths, its road raids are fewer (half again instead of twice the
    ambushes), its raids on towns a third rarer (the wardens), and the spies bring on sooner the hunt for its leader, the

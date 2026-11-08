@@ -2,8 +2,8 @@
    rework, its pretty vague in terms of management and what can or should be done for the quest", "accept all").
    - questBlocks: the log in groups, PURSUING (one at most), IN HAND, WAITING (each with its reason in a chip), OFFERED
      (with the giver's day), then DONE AND GONE folded away; each entry one tap from its card. Never a count.
-   - questsSheet: the log as its own sheet (the realm card's QUESTS, the pursued banner, a keeper's card, THE COMPANY HERE
-     and the JOURNAL tab all lead here).
+   - questsSheet: the one quest book (iq-m5-176): the log, THE STORY, LEGENDS and THE END GAME as its tabs (the
+     Company's card, the pursued banner, a keeper's card, the Guild screen's THE STORY and a town's QUESTS HERE lead here).
    - questCard: the giver with a portrait and their own words, NOW, WHAT IT TAKES, THE TERMS, BY WHEN, THE STORY SO FAR,
      a choice ahead or waiting, the Steward's line (OSRIC), and one main button by state: ACCEPT, HAGGLE, FOR GOODWILL,
      NOT FOR US; PURSUE NOW or WHEN IT SUITS; GIVE IT UP (its cost said first).
@@ -44,11 +44,11 @@ function entryBlock(h, g, x, w, e, back){
     h.hits.push({x: x + 8, y: by + 12, w: w - 16, h: ht - 12, fn: () => h.open({k: 'quest', key: e.key, prev: back})}); }};
 }
 /* the log as blocks, in its groups */
-export function questBlocks(h, g, x, w, back){
-  const G = h.guild, log = questLog(G), B = [];
+export function questBlocks(h, g, x, w, back, place){
+  const G = h.guild, here = e => !place || (e.giver && e.giver.place === place) || (e.target && e.target.place === place), log = questLog(G).filter(here), B = [];
   const head = (t, sub, tip) => B.push({h: 16, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); if (sub) T(g, sub, x + 16 + textWidth(t), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   const live = log.filter(e => e.group !== 'past');
-  if (!live.length){ head('QUESTS', '', 'quests'); B.push(h.tb(g, 'Nothing yet. People ask the guild for help when the Company stays in their towns, and the story comes with the guild\'s first days.', x + 10, w - 20, FAINT, 4, 'quests')); }
+  if (!live.length){ head('QUESTS', '', 'quests'); B.push(h.tb(g, place ? 'Nothing in hand here. People ask the guild for help when the Company stays in their town.' : 'Nothing yet. People ask the guild for help when the Company stays in their towns, and the story comes with the guild\'s first days.', x + 10, w - 20, FAINT, 4, 'quests')); }
   for (const [k, word] of GROUPS){ if (k === 'past') continue; const L = log.filter(e => e.group === k); if (!L.length) continue;
     const sub = {inhand: 'the Steward fits these in', waiting: 'nothing to do yet', offered: 'answer, or let them lapse'}[k] || '';
     head(word, textWidth(word) + textWidth(sub) + 26 <= w ? sub : '', 'questGroup:' + k);
@@ -62,9 +62,21 @@ export function questBlocks(h, g, x, w, back){
     if (open) for (const e of past.slice(0, 8)) B.push(entryBlock(h, g, x, w, e, back)); }
   return B;
 }
+/* the one quest book (iq-m5-176, the UI redesign's C1; the user, 7 Nov, "all as proposed"): QUESTS, THE STORY, LEGENDS and
+   THE END GAME as tabs of one sheet (the journal's pages before). Opened by QUESTS on the Company's card, the pursued
+   banner, a keeper's card, THE STORY on the Guild screen (on its STORY tab) and a town's QUESTS HERE, where it is kept to
+   that town (m.place: its quests and legends; EVERY QUEST shows the whole book) */
+export const BOOK_TABS = [['quests', 'QUESTS', 'quests'], ['story', 'THE STORY', 'journal'], ['legends', 'LEGENDS', 'legends'], ['endgame', 'THE END GAME', 'endGame']];
 export function questsSheet(h, g, x, y, w, ht, closeBtn){
-  panel(g, x, y, w, ht, 'QUESTS'); closeBtn();
-  h.pagedBlocks(g, 'quests', questBlocks(h, g, x, w, h.modal), x, y + 12, w, y + ht - 8);
+  const m = h.modal, pg = BOOK_TABS.some(t => t[0] === m.page) ? m.page : 'quests', place = m.place || null;
+  panel(g, x, y, w, ht, place ? 'QUESTS HERE' : 'QUESTS'); closeBtn();
+  h.tabs(g, x + 10, y + 10, w - 20, BOOK_TABS, pg, k => { m.page = k; }); const y1 = y + 32, h1 = ht - 32;
+  if (pg === 'story') h.storyPage(g, x, y1, w, h1);
+  else if (pg === 'legends') h.legendsPage(g, x, y1, w, h1, place);
+  else if (pg === 'endgame') h.endGamePage(g, x, y1, w, h1);
+  else { const B = questBlocks(h, g, x, w, m, place);
+    if (place) B.push({h: 26, draw: by => { h.button(g, x + 10, by + 2, w - 20, 'EVERY QUEST', null); h.hits[h.hits.length - 1].fn = () => { m.place = null; }; h.hits[h.hits.length - 1].tip = 'quests'; }});
+    h.pagedBlocks(g, 'quests', B, x, y1, w, y + ht - 8); }
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
 
