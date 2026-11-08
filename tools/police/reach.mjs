@@ -4,8 +4,9 @@
 // title. This check (static layer, "the table of sheets and their reach"):
 //   fails  a sheet the code opens or draws with no row in the table (a new sheet must say where it lives); a row whose
 //          tab is not on the tab bar, or that names an opener the table does not know; a row nothing reaches
-//   records how many taps each sheet is from the tab bar today, counting the tab (the proposal's budgets, two taps for
-//          what is used often and three for anything, apply in full after build 3: then a sheet past three fails)
+//   holds the proposal's budgets (since iq-m5-176, build 3): two taps from the tab bar, counting the tab, for what is
+//          used often (a row with often: true) and three at most for anything; a Guild screen tile that opens a sheet the
+//          table does not reach from the Guild screen; and records how many taps each sheet is
 // Run on its own: node tools/police/reach.mjs
 import { F, read, srcFiles } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -31,9 +32,16 @@ export async function stat(){
   // reach: taps from the tab bar, counting the tab
   const D = S.reach(), rows = Object.keys(S.SHEETS).map(k => [k, D[k]]);
   for (const [k, d] of rows) if (d == null) out.push(F('error', 'sheets', `Nothing on the tab bar reaches '${k}' by the table.`, at));
+  // the budgets (iq-m5-176, build 3): two taps for what is used often, three at most for anything
+  for (const [k, d] of rows){ if (d == null) continue;
+    if (d > 3) out.push(F('error', 'sheets', `'${k}' is ${d} taps from the tab bar: three at most for anything.`, at, 'Give it a way in from a sheet nearer the tab bar (and its row a from that says so).'));
+    else if (S.SHEETS[k].often && d > 2) out.push(F('error', 'sheets', `'${k}' is used often but ${d} taps from the tab bar: two at most.`, at)); }
+  // the Guild screen's tiles: each opens a sheet with a row reached from the Guild screen
+  for (const t of S.GUILD_TILES || []){ const R = S.SHEETS[t[0]]; if (!R) out.push(F('error', 'sheets', `The Guild screen's ${t[1]} tile opens '${t[0]}', which has no row.`, at));
+    else if (!(R.from || []).includes('guild')) out.push(F('error', 'sheets', `The Guild screen's ${t[1]} tile opens '${t[0]}', whose row does not say the Guild screen opens it.`, at)); }
   const deep = rows.filter(([, d]) => d != null).sort((a, b) => b[1] - a[1]), by = {};
   for (const [k, d] of deep) (by[d] = by[d] || []).push(k);
-  out.push(F('info', 'sheets', `${rows.length} sheets and ${Object.keys(S.SCENES).length} scenes in the table. Taps from the tab bar today: ${Object.keys(by).sort((a, b) => b - a).map(d => `${d}: ${by[d].join(', ')}`).join('; ')}.`, at, 'The budgets (two taps for what is used often, three for anything) apply after build 3.'));
+  out.push(F('info', 'sheets', `${rows.length} sheets and ${Object.keys(S.SCENES).length} scenes in the table. Taps from the tab bar today: ${Object.keys(by).sort((a, b) => b - a).map(d => `${d}: ${by[d].join(', ')}`).join('; ')}.`, at, `Within the budgets: ${rows.filter(([k]) => S.SHEETS[k].often).length} sheets used often at two taps or fewer, every sheet at three or fewer.`));
   return out;
 }
 

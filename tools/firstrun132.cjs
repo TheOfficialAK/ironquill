@@ -53,7 +53,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await tab('heroes', 'heroes');
   await open({k: 'stash', page: 0}, 'heroes_stash');
   await tab('guild', 'guild');
-  await open({k: 'handbook'}, 'handbook');
+  // the Guild screen's tiles (iq-m5-176, D1), pressed as a finger's tap does: THE STORY (the quest book) and HANDBOOK
+  const tile = async (word, name, ms = 1500) => { const ok = await p.evaluate(async word => { const S = await import('/src/view/sheets.js'), h = window.__iq.hud, t = S.GUILD_TILES.find(z => z[1] === word), hit = t && h.hits.find(z => z.tip === t[3] && z.fn && z.w > 60); if (!hit) return false; hit.fn(); return h.modal && h.modal.k === t[0]; }, word);
+    if (!ok) console.log('GAP: the Guild screen\'s ' + word + ' tile did not open its sheet'); await wait(ms); await shot(name); };
+  await tile('THE STORY', 'guild_story'); await tab('guild', 'guild_again', 600);
+  await tile('HANDBOOK', 'handbook');
   await open({k: 'quests'}, 'quests');
   await open({k: 'site', id: 'thornfield', back: 'realm'}, 'site');
   await open({k: 'town'}, 'town', 4000);

@@ -7,7 +7,7 @@
    - auctionSheet: this week's lots in Highmoor, the guild's highest bids, the last sale;
    - gamesSheet: calling the guild's Games in a city, and the last Games' results;
    - commissionSheet: a commission from each master the guild employs, for the hero it helps most;
-   - crusadeBlocks: the crusade fund's meter and gifts (the TREASURY tab and the board's HOUSES tab).
+   - crusadeBlocks: the crusade fund's meter and gifts (on NOBLE HOUSES, its one home since iq-m5-176; POWER leads there).
    Nothing here changes the guild except through the sim's own calls (fundWork, buyChapter, orderCommission,
    beginScarCare, setBid, hostGames, giveCrusade), each of which books its gold. */
 import { onDay, dateWord } from '../sim/calendar.js';
@@ -31,7 +31,7 @@ import { CREAM, DIM, FAINT, GOLD, GREEN, ORANGE, n, cap, say, save, panel, btn, 
 import { villageBlocks, roadBlocks, monumentBlocks, wishBlocks, trainerBlocks, squireBlocks, wingBlocks, estateBlocks, liveryBlocks, patronBlocks, scholarBlocks, ventureBlocks, statueCard } from './treasury2sheet.js';
 const known = G => Object.entries((G.life && G.life.places) || {}).filter(([id, rec]) => placeById(id) && !placeById(id).dyn && (rec.visits || 0) > 0).map(([id]) => id).concat(['town']).filter((v, i, a) => a.indexOf(v) === i);
 
-/* ---------------------------------------------------------------- the Guild screen's TREASURY tab */
+/* ---------------------------------------------------------------- the Treasury (the Guild screen's TREASURY tile) */
 /* five tabs (Treasury II, iq-m5-046): BOOKS (the season's spending, the Steward's floor, the last acts), WORLD (town works,
    villages, roads, statues), COMPANY (commissions, scar care, wishes, trainers, squires), HOLDINGS (chapter houses, wings,
    estates, livery), POWER (patronage, scholars, ventures, the auction, the Games, the crusade fund) */
@@ -45,6 +45,9 @@ export function treasuryTab(h, g, x, y, w, ht){
 function booksBlocks(h, g, x, w){
   const G = h.guild, B = [], books = treBooks(G), total = books.reduce((a, [, v]) => a + v, 0), room = renownRoom(G);
   B.push(h.tb(g, purseLine(G), x + 10, w - 20, DIM, 4, 'treasury'));
+  // straight to what is bought or bid on in person at the hall (iq-m5-176: three taps at most from the tab bar)
+  { const L = [rankIndex(G.realm.rank) >= AUCTION.rank ? ['AUCTION', 'auction', 'tre:auction'] : null, ['GAMES', 'games', 'tre:games'], fixForge(G).masters.length ? ['COMMISSIONS', 'commission', 'tre:commission'] : null].filter(Boolean), bw = Math.floor((w - 20 - (L.length - 1)*6)/L.length);
+    B.push({h: 26, draw: by => L.forEach(([label, k, tip], i) => { btn(h, g, x + 10 + i*(bw + 6), by, bw, label, () => h.open({k, prev: h.modal})); h.hits[h.hits.length - 1].tip = tip; })}); }
   B.push(head(h, g, x, w, 'THIS SEASON', 'out:treasury', `${n(total)} GOLD`, total ? CREAM : FAINT));
   if (!books.length) B.push(h.tb(g, 'Nothing spent from the Treasury this season.', x + 10, w - 20, FAINT, 2));
   for (const [k, v] of books.sort((a, b) => b[1] - a[1])) B.push({h: 10, draw: by => { h.tipT(g, TRE_ITEMS[k].name, x + 18, by, CREAM, 'left', 'tre:' + k); T(g, n(v), x + w - 10, by, DIM, 'right'); }});
@@ -106,7 +109,9 @@ function powerBlocks(h, g, x, w){
   B.push(card(h, g, x, w, [[rankIndex(G.realm.rank) < AUCTION.rank ? 'The Highmoor auctioneers deal with guilds of rank C and up.' : `The next sale in Highmoor is ${soon(hoursToSale(G))}; ${lotsFor(G).length} lots.`, DIM]], rankIndex(G.realm.rank) < AUCTION.rank ? {} : {btn: 'OPEN', bw: 56, fn: () => h.open({k: 'auction', prev: h.modal})}));
   B.push(head(h, g, x, w, 'THE «G» GAMES', 'tre:games'));
   { const GM = fixGames(G), N = GM.next, last = lastGames(G); B.push(card(h, g, x, w, [[N ? `Called in ${placeById(N.place).name}: ${hourNow(G) < N.start ? `they open in about ${Math.ceil((N.start - hourNow(G))/24)} day${Math.ceil((N.start - hourNow(G))/24) === 1 ? '' : 's'}` : 'on now'}.` : last ? `Last held in ${(placeById(last.place) || {name: 'a city'}).name} on ${onDay(last.day, G)}: ${last.wins} laurel${last.wins === 1 ? '' : 's'} for the guild.` : 'Never held yet. Once a season the guild may host them in a city.', DIM]], {btn: 'GAMES', bw: 64, fn: () => h.open({k: 'games', prev: h.modal})})); }
-  B.push(...crusadeBlocks(h, g, x, w));
+  // the crusade fund's one home is NOBLE HOUSES, beside the Cult it fights (iq-m5-176); a way there from here
+  B.push(head(h, g, x, w, 'THE CRUSADE FUND', 'tre:crusade'));
+  B.push(card(h, g, x, w, [[crusadeOn(G) ? `Running: ${crusadeDays(G)} day${crusadeDays(G) === 1 ? '' : 's'} left. Given and followed on NOBLE HOUSES, beside the Cult it fights.` : 'Given and followed on NOBLE HOUSES, beside the Cult it fights.', DIM]], {btn: 'OPEN', bw: 56, fn: () => h.open({k: 'houses', prev: h.modal}), tip: 'tre:crusade'}));
   return B;
 }
 /* the crusade fund: the meter (a season of campaign), what it does, and the gifts */

@@ -47,7 +47,7 @@ import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BES
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
 import { WEATHER_NAME, pickWait, pickWhen, readyFor } from '../sim/trip.js';
-import { questsSheet, questCard, questBlocks } from './questsheet.js';
+import { questsSheet, questCard } from './questsheet.js';
 import { questTitle, questAsk, chooseFork } from '../sim/questlog.js';
 import { questsMode, lifeNow } from '../sim/life.js';
 import { talkCard } from './talkcard.js';
@@ -76,7 +76,7 @@ import { careLine } from '../sim/care.js';
 import { slotChoices, keepPiece, gearSpot, SPOT_WORD, FIT_WORD, fitMode } from '../sim/gear.js';
 import { cabinetSheet } from './cabinetsheet.js';
 import { handbookSheet } from './handbooksheet.js';
-import { bannerSheet, bannerRow } from './bannersheet.js';      // the guild's banner designer (iq-m5-066e)
+import { bannerSheet } from './bannersheet.js';      // the guild's banner designer (iq-m5-066e)
 import { flagAt } from './bannerart.js';
 import { guildCols, heraldryOf } from '../sim/livery.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
@@ -90,7 +90,7 @@ import { findLive, FATE_WORD } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
 import { friendsOf, friendName } from '../sim/friends.js';
 import { COATS } from '../sim/pastimes.js';
-import { TABS, TAB_WORD, CO, tabOf, barOf, titled, PATH } from './sheets.js';      // every sheet, its tab and what opens it (iq-m5-162; the tab bar A1, iq-m5-172)
+import { TABS, TAB_WORD, CO, tabOf, barOf, titled, PATH, GUILD_TILES } from './sheets.js';      // every sheet, its tab and what opens it (iq-m5-162; the tab bar A1, iq-m5-172)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
 /* sheets: the bar under them, the height they are measured in, and the ones that always fill the screen (they get the
@@ -454,7 +454,7 @@ export class Hud {
     if (n === 'map') return this.open({k: 'realm'});
     if (n === 'hall') return this.open({k: 'hallmap'});
     const back = this.sceneKey();
-    this.open(Object.assign(n === 'guild' ? {k: 'guild', tab: 'hall'} : {k: 'roster'}, back ? {back} : {}));
+    this.open(Object.assign(n === 'guild' ? {k: 'guild'} : {k: 'roster'}, back ? {back} : {}));
   }
   /* the scene on screen behind any sheet: 'hallmap', 'realm', 'town', 'camp', 'bivouac', or null in the dungeon */
   sceneKey(){ return {hall: 'hallmap', realm: 'realm', town: 'town', camp: 'camp', bivouac: 'bivouac'}[this.mode] || null; }
@@ -519,77 +519,90 @@ export class Hud {
 
   /* ---------------------------------------------------------------- the guild: the Charter and the Edicts the Steward works by */
   /* the quest journal (sim/arcs.js, and the town quests of sim/life.js): the story first, then the rest, then what is done */
-  journalTab(g, x, y, w, h){
-    // two pages: the story and the quests, and the local legends heard (iq-m5-043); neither ever counts
-    const jt = this.journalPage || 'quests'; this.tabs(g, x + 10, y - 2, Math.min(w - 20, 270), [['quests', 'QUESTS', 'quests'], ['story', 'THE STORY', 'journal'], ['legends', 'LEGENDS', 'legends']], jt, k => { this.journalPage = k; }); y += 20; h -= 20;
-    if (jt === 'legends') return this.legendsPage(g, x, y, w, h);
-    if (jt === 'quests') return this.pagedBlocks(g, 'jquests', questBlocks(this, g, x, w, this.modal), x, y, w, y + h - 8);      // the quest log (iq-m5-064)
-    const G = this.guild, J = journal(G), B = [], TQ = ((G.life || {}).quests || []).filter(q => q.state === 'open' && q.kind !== 'legend');
+  /* the quest book's THE STORY (iq-m5-176, C1: the journal became tabs of the one quest book, view/questsheet.js): the
+     tales under way, the story first, and the tale so far; never a count of what is left */
+  storyPage(g, x, y, w, h){
+    const G = this.guild, J = journal(G), B = [];      // (town quests are on the QUESTS tab, iq-m5-176)
     const head = (t, sub) => B.push({h: 16, draw: by => { this.tipT(g, t, x + 10, by + 3, GOLD, 'left', t === 'THE END GAME' ? 'endGame' : 'journal'); if (sub) T(g, sub, x + 16 + textWidth(t), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
-    head('UNDER WAY', J.open.length + TQ.length ? '' : 'nothing yet: word will come');      // no counts: the road to the end stays unknown (the user, 28 Oct)
+    head('UNDER WAY', J.open.length ? '' : 'nothing yet: word will come');      // no counts: the road to the end stays unknown (the user, 28 Oct)
     for (const q of J.open){ const tl = wrap(q.title, w - 28), nl = wrap(q.now, w - 28), wl = wrap(`${q.where ? q.where + '. ' : ''}${q.taken ? 'The Steward follows it.' : 'The Steward leaves it to you: send the Company there.'}`, w - 28);
       B.push({h: 14 + tl.length*10 + nl.length*10 + wl.length*10 + 8, draw: by => { g.fillStyle = q.kind === 'main' ? '#2a2418' : '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + wl.length*10 + 6);
         this.tipT(g, KIND_WORD[q.kind], x + 14, by + 3, q.kind === 'main' ? GOLD : FAINT, 'left', 'journal'); 
         tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, q.kind === 'main' ? GOLD : CREAM)); const y1 = by + 13 + tl.length*10;
         nl.forEach((l, i) => T(g, l, x + 14, y1 + i*10, CREAM)); wl.forEach((l, i) => T(g, l, x + 14, y1 + nl.length*10 + i*10, FAINT));
         this.hits.push({x: x + 8, y: by + 12, w: w - 16, h: tl.length*10 + nl.length*10 + wl.length*10, fn: () => this.open({k: 'quest', key: 'arc:' + q.id, prev: this.modal})}); }}); }      // its card (iq-m5-064)
-    for (const q of TQ){ const tl = wrap(`${q.name}`, w - 28), nl = wrap(q.text || '', w - 28);
-      B.push({h: 14 + tl.length*10 + nl.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + 4);
-        this.tipT(g, 'A TOWN QUEST', x + 14, by + 3, FAINT, 'left', 'townQuest'); tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, CREAM)); nl.forEach((l, i) => T(g, l, x + 14, by + 13 + tl.length*10 + i*10, DIM));
-        this.hits.push({x: x + 8, y: by + 12, w: w - 16, h: tl.length*10 + nl.length*10, fn: () => this.open({k: 'quest', key: 'life:' + q.id, prev: this.modal})}); }}); }
-    // the end game's marks (sim/endgame.js): ticked when met, never counted
-    const EM = endMarks(G); if (EM.length){ head('THE END GAME', 'what the guild must one day do');
-      for (const m of EM){ const tl = wrap(m.text, w - 40); B.push({h: tl.length*10 + 4, draw: by => { g.fillStyle = m.met ? GOLD : '#3a3448'; g.fillRect(x + 14, by + 2, 7, 7); if (!m.met){ g.fillStyle = '#1c1924'; g.fillRect(x + 15, by + 3, 5, 5); }
-        tl.forEach((l, i) => T(g, l, x + 28, by + i*10, m.met ? GOLD : CREAM)); this.tipHit(x + 12, by - 2, w - 24, tl.length*10 + 2, m.key === 'extra' ? 'end:extra:' + ((G.realm.end || {}).extra || '') : 'end:' + m.key); }}); } }
     if (J.done.length){ head('THE TALE SO FAR', '');
       for (const q of J.done){ const tl = wrap(q.end.startsWith(q.title) ? q.end : `${q.title}: ${q.end}`, w - 28); B.push({h: tl.length*10 + 4, draw: by => tl.forEach((l, i) => T(g, l, x + 14, by + i*10, i ? FAINT : DIM))}); } }
     this.pagedBlocks(g, 'journal', B, x, y, w, y + h - 8);
   }
-  /* the journal's LEGENDS page: every local legend the guild has heard, where, and what it turned out to be; never a
-     count of how many there are or are left (sim/legends.js) */
-  legendsPage(g, x, y, w, h){
-    const G = this.guild, Lg = heardLegends(G), B = [];
-    if (!Lg.length) B.push(this.tb(g, 'No legends heard yet. Every place has its own; the Company hears them in the inns and on the quays, and looks into them when it stays.', x + 10, w - 20, DIM, 4, 'legends'));
+  /* the quest book's THE END GAME (iq-m5-176, was under THE STORY): the marks the guild must one day meet (sim/endgame.js),
+     each ticked when met, never counted */
+  endGamePage(g, x, y, w, h){
+    const G = this.guild, B = [];
+    B.push(this.tb(g, 'What the guild must one day do. Each mark is ticked the day it is met, and kept.', x + 10, w - 20, FAINT, 6, 'endGame'));
+    const EM = endMarks(G); if (!EM.length) B.push(this.tb(g, 'The road to the end is not yet clear: word will come as the guild grows.', x + 10, w - 20, DIM, 4, 'endGame'));
+    { for (const m of EM){ const tl = wrap(m.text, w - 40); B.push({h: tl.length*10 + 4, draw: by => { g.fillStyle = m.met ? GOLD : '#3a3448'; g.fillRect(x + 14, by + 2, 7, 7); if (!m.met){ g.fillStyle = '#1c1924'; g.fillRect(x + 15, by + 3, 5, 5); }
+        tl.forEach((l, i) => T(g, l, x + 28, by + i*10, m.met ? GOLD : CREAM)); this.tipHit(x + 12, by - 2, w - 24, tl.length*10 + 2, m.key === 'extra' ? 'end:extra:' + ((G.realm.end || {}).extra || '') : 'end:' + m.key); }}); } }
+    this.pagedBlocks(g, 'endgame', B, x, y, w, y + h - 8);
+  }
+  /* the quest book's LEGENDS (iq-m5-176; the journal's LEGENDS page before): every local legend the guild has heard,
+     where, and what it turned out to be, kept to one town when the book is (place); never a count of how many there are
+     or are left (sim/legends.js) */
+  legendsPage(g, x, y, w, h, place){
+    const G = this.guild, Lg = heardLegends(G).filter(({q}) => !place || q.place === place), B = [];
+    if (!Lg.length) B.push(this.tb(g, place ? 'No legend of this place heard yet. The Company hears them in the inns and on the quays, and looks into them when it stays.' : 'No legends heard yet. Every place has its own; the Company hears them in the inns and on the quays, and looks into them when it stays.', x + 10, w - 20, DIM, 4, 'legends'));
     for (const {q, rec} of Lg){ const tl = wrap(q.name, w - 28), nl = wrap(legendLine(G, q, rec), w - 28), done = !['heard', 'looking'].includes(rec.state), col = rec.state === 'true' ? GOLD : done ? DIM : CREAM;
       B.push({h: 14 + tl.length*10 + nl.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + 4);
         this.tipT(g, (placeById(q.place) || {name: rec.name || 'A place now gone'}).name.toUpperCase(), x + 14, by + 3, FAINT, 'left', 'legend:' + rec.state);
         tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, col)); nl.forEach((l, i) => T(g, l, x + 14, by + 13 + tl.length*10 + i*10, done ? FAINT : DIM)); }}); }
     // the hidden ways in the guild knows (iq-m5-116; the audit: only on each site's own sheet), and the cabinet, from here
-    const ways = SITES.map(s => [s, ((G.realm.sites || {})[s.id] || {}).hidden || []]).filter(([, H]) => H.length);
+    const ways = place ? [] : SITES.map(s => [s, ((G.realm.sites || {})[s.id] || {}).hidden || []]).filter(([, H]) => H.length);
     if (ways.length){ B.push({h: 14, draw: by => this.tipT(g, 'HIDDEN WAYS IN', x + 10, by + 3, GOLD, 'left', 'hiddenWay')});
       for (const [s, H] of ways) B.push(this.tb(g, `${s.name}: ${H.map(w => w.name).join('; ')}.`, x + 14, w - 24, DIM, 3, 'hiddenWay')); }
-    B.push({h: 26, draw: by => { this.button(g, x + 10, by + 2, w - 20, 'THE CABINET OF CURIOSITIES', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'curios', prev: this.modal}); }});
-    this.pagedBlocks(g, 'legends', B, x, y, w, y + h - 8);
+    this.pagedBlocks(g, 'legends', B, x, y, w, y + h - 8);      // (the Cabinet's one home is the Guild screen's CABINET, iq-m5-176)
   }
+  /* the Guild screen as one-tap tiles (iq-m5-176, the UI redesign's third build, D1; the user, 7 Nov, "all as proposed"):
+     the guild's standing on top (rank, gold and renown; the gold opens the ledger), anything waiting next, then a tile for
+     each part of the guild, one tap each (GUILD_TILES in view/sheets.js). Its old tabs went: the hall's rooms are on the
+     HALL tab's BUILD (iq-m5-172), the Charter, the household and the couriers are sheets of their own, the journal is the
+     quest book's THE STORY, and the four parts of the old board are tiles */
   guildScreen(g, run, x, y, w, h, closeBtn){
-    const G = this.guild, C = G.charter, save = () => { this.onGuild && this.onGuild(); };
-    const para = (text, px, py, pw, col) => { const lines = wrap(text, pw); lines.forEach((l, i) => T(g, l, px, py + i*10, col || DIM)); return py + lines.length*10; };
+    const G = this.guild, m = this.modal;
     panel(g, x, y, w, h, 'GUILD'); closeBtn();
-    // the guild's standing: rank (tap for what the next one asks), gold and renown, and what the next rank needs
+    // the guild's standing: rank (tap for what the next one asks), gold (tap for the ledger) and renown, the week's net,
+    // and what the next rank needs
     const R = G.realm, ri = rankIndex(R.rank), nx = RANKS[ri + 1], rk = `RANK ${R.rank}`;
-    T(g, rk, x + 10, y + 12, GOLD); this.hits.push({x, y: y + 6, w: textWidth(rk) + 20, h: 18, fn: () => this.open({k: 'ranks', prev: this.modal}), tip: 'rank:' + R.rank});
-    { const bw = textWidth('GUILD BOARD') + 12, bx = x + w - 10 - bw; nine(g, 'plate', bx, y + 7, bw, 13, 4); T(g, 'GUILD BOARD', bx + bw/2, y + 10, GOLD, 'center'); this.hits.push({x: bx - 2, y: y + 4, w: bw + 4, h: 19, fn: () => this.open({k: 'board', prev: this.modal})}); }      // notices, the wall, the Bestiary and the houses
-    { const bw = textWidth('GUILD BOARD') + 12, tw = textWidth('TREASURY') + 12, bx = x + w - 10 - bw - 6 - tw; nine(g, 'plate', bx, y + 7, tw, 13, 4); T(g, 'TREASURY', bx + tw/2, y + 10, GOLD, 'center'); this.hits.push({x: bx - 2, y: y + 4, w: tw + 4, h: 19, fn: () => this.open({k: 'treasury', prev: this.modal}), tip: 'treasury'}); }      // the Treasury (iq-m5-045, view/treasurysheet.js)
-    { const hw = textWidth('HANDBOOK') + 12, hx = x + w - 10 - (textWidth('GUILD BOARD') + 12) - 6 - (textWidth('TREASURY') + 12) - 6 - hw; nine(g, 'plate', hx, y + 7, hw, 13, 4); T(g, 'HANDBOOK', hx + hw/2, y + 10, GOLD, 'center');      // the Guild's Handbook (iq-m5-044): how to play, a page per feature
-      this.hits.push({x: hx - 2, y: y + 4, w: hw + 4, h: 19, fn: () => this.open({k: 'handbook', prev: this.modal}), tip: 'handbook'});
-      const lw = textWidth('LEDGER') + 12, lx = x + w - 10 - lw; nine(g, 'plate', lx, y + 21, lw, 13, 4); T(g, 'LEDGER', lx + lw/2, y + 24, GOLD, 'center');      // the hall's ledger, on the gold's line (iq-m5-172: from the hall card to the Guild screen)
-      this.hits.push({x: lx - 2, y: y + 19, w: lw + 4, h: 17, fn: () => this.open({k: 'ledger', prev: this.modal}), tip: 'ledger'}); }
-    { const gs = `GOLD ${G.gold.toLocaleString('en')}`, gw = this.tipT(g, gs, x + 10, y + 22, CREAM, 'left', 'gold'), sw = textWidth('  ·  '); T(g, '  ·  ', x + 10 + gw, y + 22, CREAM); this.tipT(g, `RENOWN ${R.renown.toLocaleString('en')}`, x + 10 + gw + sw, y + 22, CREAM, 'left', 'renown'); }
+    this.tipT(g, rk, x + 10, y + 12, GOLD, 'left', 'rank:' + R.rank);
+    { const gs = `GOLD ${G.gold.toLocaleString('en')}`, gw = textWidth(gs), sw = textWidth('  ·  '); T(g, gs, x + 10, y + 24, GOLD); g.fillStyle = '#6f5a2a'; g.fillRect(x + 10, y + 32, gw, 1);
+      this.hits.push({x: x + 4, y: y + 20, w: gw + 12, h: 14, fn: () => this.open({k: 'ledger', prev: m}), tip: 'gold'});      // the gold opens the ledger (D1)
+      T(g, '  ·  ', x + 10 + gw, y + 24, CREAM); const rw = this.tipT(g, `RENOWN ${R.renown.toLocaleString('en')}`, x + 10 + gw + sw, y + 24, CREAM, 'left', 'renown');
+      const W = weekBooks(G); if (W){ const net = Math.round(W.inc - (W.wages + W.guards + W.upkeep + W.repairs)), nt = `${net >= 0 ? '+' : '-'}${Math.abs(net).toLocaleString('en')} THIS WEEK`;
+        if (x + 10 + gw + sw + rw + 12 + textWidth(nt) <= x + w - 10) this.tipT(g, nt, x + w - 10, y + 24, net >= 0 ? GREEN : '#ffb070', 'right', 'thisWeek'); } }
     const ps = nx && provingSite(ri + 1), req = nx ? wrap(`Rank ${nx[0]} needs ${Math.max(0, nx[1] - R.renown).toLocaleString('en')} more renown${ps && R.sites[ps.id] && R.sites[ps.id].clears ? '' : ` and a clear of ${ps.name}`}.`, w - 20) : wrap('The guild holds the highest rank.', w - 20);
-    if (nx){ const lo = RANKS[ri][1], v = Math.min(1, (R.renown - lo) / (nx[1] - lo)); g.fillStyle = '#121018'; g.fillRect(x + 10, y + 32, w - 20, 4); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, y + 33, Math.round((w - 22)*v), 2); }
-    req.forEach((l, i) => T(g, l, x + 10, y + 40 + i*10, FAINT)); const oy = 30 + req.length*10;
-    const m = this.modal, tab = m.tab || 'hall';
-    this.tabs(g, x + 10, y + 25 + oy, w - 20, [['hall', 'THE HALL', 'hall'], ['household', 'HOUSEHOLD', 'household'], ['charter', 'CHARTER', 'charter'], ['journal', 'JOURNAL', 'journal'], ['couriers', 'COURIERS', 'couriers']], tab, k => { m.tab = k; m.tip = null; });
-    if (tab === 'hall'){ this.hallTab(g, run, x, y + 48 + oy, w, h - 48 - oy, para, save); this.hits.push({x, y, w, h, fn: () => {}}); return; }
-    if (tab === 'journal'){ this.journalTab(g, x, y + 48 + oy, w, h - 48 - oy); this.hits.push({x, y, w, h, fn: () => {}}); return; }
-    if (tab === 'couriers'){ couriersTab(this, g, x, y + 50 + oy, w, h - 50 - oy); this.hits.push({x, y, w, h, fn: () => {}}); return; }
-    if (tab === 'household'){ householdTab(this, g, x, y + 48 + oy, w, h - 48 - oy); householdPop(this, g, x, y, w, h); this.hits.push({x, y, w, h, fn: () => {}}); return; }      // the household of the Guild Quarter (sim/household.js)
+    if (nx){ const lo = RANKS[ri][1], v = Math.min(1, (R.renown - lo) / (nx[1] - lo)); g.fillStyle = '#121018'; g.fillRect(x + 10, y + 36, w - 20, 4); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, y + 37, Math.round((w - 22)*v), 2); }
+    req.forEach((l, i) => T(g, l, x + 10, y + 44 + i*10, FAINT)); let ly = y + 46 + req.length*10;
+    // anything waiting for the guild: a rival's request to answer, else an urgent notice (one line, with its button)
+    const Q = R.request, Tn = fixTown(G), U = !Q && Tn.urgent ? siteById(Tn.urgent.site) : null;
+    const wt = Q ? [`${Q.name} asks a favour of the guild. Answer within ${Math.max(1, Math.ceil((Q.until - G.clock)/HOUR))} hours.`, 'ANSWER', () => this.open({k: 'request', prev: m}), 'request'] : U ? [`An urgent notice: ${U.name}, while it lasts.`, 'NOTICES', () => this.open({k: 'notices', prev: m}), 'urgent'] : null;
+    if (wt){ const bw = textWidth(wt[1]) + 16, wl = wrap(wt[0], w - 36 - bw), wh = Math.max(20, wl.length*10 + 6);
+      g.fillStyle = '#2c2416'; g.fillRect(x + 8, ly, w - 16, wh); g.fillStyle = '#e8b04a'; g.fillRect(x + 8, ly, 2, wh);
+      wl.forEach((l, i) => T(g, l, x + 16, ly + Math.round((wh - wl.length*10)/2) + 1 + i*10, CREAM)); this.tipHit(x + 14, ly, w - 30 - bw, wh, wt[3]);
+      this.button(g, x + w - 12 - bw, ly + Math.round((wh - 20)/2), bw, wt[1], null); this.hits[this.hits.length - 1].fn = wt[2]; ly += wh + 4; }
+    // the tiles, two to a row
+    const cw = Math.floor((w - 24)/2), B = [];
+    for (let i = 0; i < GUILD_TILES.length; i += 2){ const row = GUILD_TILES.slice(i, i + 2).map(t => [t, wrap(t[1], cw - 12), wrap(t[2], cw - 12)]), th = Math.max(...row.map(([, a, b]) => a.length + b.length))*10 + 8;
+      B.push({h: th + 4, draw: by => row.forEach(([t, nl, sl], j) => { const bx = x + 10 + j*(cw + 4); nine(g, 'plate', bx, by, cw, th, 4);
+        nl.forEach((l, k) => T(g, l, bx + 6, by + 4 + k*10, GOLD)); sl.forEach((l, k) => T(g, l, bx + 6, by + 4 + (nl.length + k)*10, DIM));
+        this.hits.push({x: bx, y: by, w: cw, h: th, fn: () => this.open(Object.assign({k: t[0], prev: m}, t[4] || {})), tip: t[3]}); })}); }
+    this.pagedBlocks(g, 'guildtiles', B, x, ly, w, y + h - 8);
+    this.hits.push({x, y, w, h, fn: () => {}});
+  }
+  /* the Charter (iq-m5-176: a tile of the Guild screen, was its CHARTER tab): the temperament, the Purse and Care, who
+     builds and hires, gear, feasts, quests and the edicts. The guild's name and banner are on BANNER */
+  charterSheet(g, x, y, w, h){
+    const G = this.guild, C = G.charter, save = () => { this.onGuild && this.onGuild(); };
+    panel(g, x, y, w, h, 'THE CHARTER');
     const B = [];
-    // the guild's name: tap to change it
-    const nl = wrap(G.name || DEFAULT_NAME, w - 130);
-    B.push({h: Math.max(24, nl.length*10 + 8), draw: by => { T(g, 'NAME', x + 10, by + 6, DIM); nl.forEach((l, i) => T(g, l, x + 50, by + 6 + i*10, GOLD));
-      this.button(g, x + w - 84, by, 74, 'RENAME', null); this.hits[this.hits.length - 1].fn = () => { this.onRename && this.onRename(); }; }});
-    B.push(bannerRow(this, g, x, w));      // the guild's banner: its design, free and changed any time (iq-m5-066e, view/bannersheet.js)
     const DIALS = [
       ['temperament', 'TEMPERAMENT', [['Bold', 'Presses on to the stairs and the boss sooner; rests less.'], ['Steady', 'Explores most of a floor, then moves on.'], ['Careful', 'Clears more of each floor and patches up before big fights.']]],
       ['purse', 'PURSE', [['Arm', 'Gear first. A full stash is salvaged from the bottom up.'], ['Build', 'Materials first: a full stash is salvaged deeper, for the hall.'], ['Save', 'Gold first: a full stash is sold rather than salvaged.']]],
@@ -650,7 +663,7 @@ export class Hud {
     B.push(this.tb(g, this.edictInfo || 'Tap an edict to give it as a standing order. The Steward weighs it in every fight.', x + 10, w - 20, FAINT, 6));
     B.push(this.tb(g, 'Changes take effect from the next contract.', x + 10, w - 20, DIM, 4));
     for (const n of G.notes.slice(-2).reverse()) B.push(this.tb(g, n.text, x + 10, w - 20, FAINT, 2));
-    this.pagedBlocks(g, 'charter', B, x, y + 50 + oy, w, y + h - 8);
+    this.pagedBlocks(g, 'charter', B, x, y + 12, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
 
@@ -733,7 +746,7 @@ export class Hud {
     const bw = 150, bx = Math.round(x + w/2 - bw/2);
     const bw2 = Math.floor((w - 28)/2), bx1 = x + 10, bx2 = x + 18 + bw2;
     this.button(g, bx1, ly, bw2, ok ? 'START BUILDING' : 'CAN\'T START', null, ok ? GOLD : FAINT);
-    this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: why, t: 0}; return; } startProject(G, m.id, m.opt); save(); this.open(m.prev || (m.back ? this.backOf(m) : {k: 'guild', tab: 'hall'})); };
+    this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: why, t: 0}; return; } startProject(G, m.id, m.opt); save(); this.open(m.prev || (m.back ? this.backOf(m) : {k: 'build', back: 'hallmap'})); };
     // or queue it, in an order of the player's own (iq-m5-144, point 15: the Steward builds the queue first)
     const qt = queueTier(G, m.id), qn = fixQueue(G).filter(e => e.room === m.id).length, qshut = qt <= maxTier(m.id) && !tierOpen(G, m.id, qt), qok = qt <= maxTier(m.id) && fixQueue(G).length < QUEUE_MAX && !qshut;
     this.button(g, bx2, ly, bw2, qok ? 'ADD TO YOUR QUEUE' : qshut ? `AT RANK ${tierRank(m.id, qt)}` : qn ? 'QUEUED' : 'QUEUE FULL', null, qok ? GOLD : FAINT); this.withTip('buildQueue');
@@ -1245,7 +1258,10 @@ export class Hud {
     } else if (m.k === 'talk'){ talkCard(this, g, x, y, w, h, closeBtn);      // the keeper's card (view/talkcard.js, iq-m5-111)
     } else if (m.k === 'group'){ groupSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'rival'){ rivalSheet(this, g, x, y, w, h, closeBtn);
-    } else if (m.k === 'board'){ this.boardSheet(g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'notices' || m.k === 'wall' || m.k === 'bestiary' || m.k === 'houses'){ this.boardSheet(g, x, y, w, h, closeBtn, para);      // the Board's four parts (iq-m5-176)
+    } else if (m.k === 'charter'){ this.charterSheet(g, x, y, w, h);      // the Guild screen's tiles (iq-m5-176): the Charter, the household, the couriers
+    } else if (m.k === 'household'){ panel(g, x, y, w, h, 'THE HOUSEHOLD'); householdTab(this, g, x, y + 12, w, h - 12); householdPop(this, g, x, y, w, h); this.hits.push({x, y, w, h, fn: () => {}});
+    } else if (m.k === 'couriers'){ panel(g, x, y, w, h, 'COURIERS'); couriersTab(this, g, x, y + 12, w, h - 12); this.hits.push({x, y, w, h, fn: () => {}});
     } else if (m.k === 'merchant'){ this.merchantSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'temple'){ this.templeSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'stables'){ this.stablesSheet(g, x, y, w, h, closeBtn, para);
@@ -1289,7 +1305,7 @@ export class Hud {
     const chips = []; if (here) chips.push(['SERVICES', () => this.open({k: 'svcs', place, via: 'person', back: 'town'})]);
     // the Company's town (iq-m5-172, A1: COMPANY shows it here): THE COMPANY HERE's content on the card, its QUESTS and
     // PEOPLE one tap, and the next stop
-    if (here) chips.push(['QUESTS HERE', () => this.open({k: 'life', place, tab: 'quests', back: 'town'})], ['PEOPLE', () => this.open({k: 'life', place, tab: 'people', back: 'town'})], ['CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', back: 'town'})]);
+    if (here) chips.push(['QUESTS HERE', () => this.open({k: 'quests', place, back: 'town'})], ['PEOPLE', () => this.open({k: 'life', place, tab: 'people', back: 'town'})], ['CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', back: 'town'})]);
     if (campHere) chips.push(['FORWARD CAMP', () => this.open({k: 'camp', back: 'town'})]);
     if (!PL.dyn && TOWNS[place]) chips.push(['WORKS', () => this.open({k: 'works', place, back: 'town'})]);      // the Treasury's town works (view/treasurysheet.js)
     if (place === AUCTION.place && rankIndex(G.realm.rank) >= AUCTION.rank) chips.push(['AUCTION', () => this.open({k: 'auction', back: 'town'})]);
@@ -1316,7 +1332,7 @@ export class Hud {
       if (String(t.id).startsWith('keeper:')){ const info = t.info; if (info) this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.openKeeper(place, info), tip: 'keeper'}); continue; }      // the person in charge, tapped anywhere on them (iq-m5-115): a staffed keeper's talk card (openTalk), else theirs
       if (String(t.id).startsWith('npc:')){ const pid = t.id.slice(4); this.hits.unshift({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.openTalk(pid), tip: 'keeper'}); continue; }      // the mark over a keeper's head (iq-m5-111)
       if (!here) continue; const svc = t.service || String(t.id).split('-')[0];
-      const GW = {market: 'merchant', temple: 'temple', stables: 'stables', board: 'board'};      // Greywater keeps its own counters (sim/town.js)
+      const GW = {market: 'merchant', temple: 'temple', stables: 'stables', board: 'notices'};      // (the notice board: NOTICES, iq-m5-176)      // Greywater keeps its own counters (sim/town.js)
       const fn = home && GW[svc] ? () => this.open({k: GW[svc], back: 'town'}) : SERVICE_USE[svc] ? () => this.open({k: 'svc', place, svc, via: 'person', back: 'town'}) : () => this.open({k: 'building', place, id: t.id, service: svc, back: 'town'});
       if (fn) this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn, tip: SERVICES[svc] || BUILDINGS[svc] ? 'svc:' + svc : null}); }
     if (!here){ nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 26, w: 96, h: 22, fn: () => this.open({k: 'realm'})}); }      // (a town browsed from the map; the Company's own town is the COMPANY tab's, iq-m5-172)
@@ -1605,11 +1621,12 @@ export class Hud {
     para('Green: friendly. Red: hostile. Tap a guild for its page.', x + 10, y + h - 16, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
+  /* the four parts of the old board, each a tile of the Guild screen and a sheet of its own (iq-m5-176, D1: the Board split
+     up): NOTICES (the Steward's word, urgent notices, rumours, the news), THE WALL, THE BESTIARY, NOBLE HOUSES (with the
+     Ashen Cult and the crusade fund, its one home) */
   boardSheet(g, x, y, w, h, closeBtn, para){
-    const G = this.guild, R = G.realm, TR = R.trip, Tn = fixTown(G);
-    panel(g, x, y, w, h, 'GUILD BOARD'); closeBtn(); let ly = y + 10; const m = this.modal, tab = m.tab || 'board', tw = Math.floor((w - 58) / 3);
-    this.tabs(g, x + 10, ly, w - 54, [['board', 'NOTICES', 'notices'], ['wall', 'WALL', 'wall'], ['beasts', 'BESTIARY', 'bestiary'], ['houses', 'HOUSES', 'houses']], tab, k => { m.tab = k; });
-    ly += 24;
+    const G = this.guild, R = G.realm, TR = R.trip, Tn = fixTown(G), m = this.modal, tab = {notices: 'board', wall: 'wall', bestiary: 'beasts', houses: 'houses'}[m.k] || 'board';
+    panel(g, x, y, w, h, {board: 'NOTICES', wall: 'THE WALL', beasts: 'THE BESTIARY', houses: 'NOBLE HOUSES'}[tab]); closeBtn(); let ly = y + 12;
     if (tab === 'wall'){ const all = R.wall || [], ids = new Set(all.map(p => p.id)), top = all.filter(p => !p.re || !ids.has(p.re)).reverse(), blocks = [];
       if (!all.length) blocks.push(this.tb(g, 'Nobody has posted yet.', x + 10, w - 20, FAINT));
       // threads (iq-m5-064): a post, then the answers to it, indented under it
@@ -1826,7 +1843,7 @@ export class Hud {
       for (const row of coRows){ let cx = 12; for (const [t, fn, tip] of row){ cx += chip(this, g, cx, ly + 2, t, fn) + 6; this.withTip(tip); } ly += 18; } }
     else {
     let ly = y0 + 6; const ri = rankIndex(R.rank), next = RANKS[ri + 1];
-    T(g, `RANK ${R.rank}`, 12, ly, GOLD); this.hits.push({x: 4, y: ly - 4, w: 80, h: 16, fn: () => this.open({k: 'ranks', back: 'realm'}), tip: 'rank:' + R.rank});
+    T(g, `RANK ${R.rank}`, 12, ly, GOLD); this.hits.push({x: 4, y: ly - 4, w: 80, h: 16, fn: () => this.open({k: 'guild', back: 'realm'}), tip: 'rank:' + R.rank});      // RANK opens the Guild screen (iq-m5-176, D1: the rankings in one place, OTHER GUILDS)
     const bx = 12 + textWidth(`RANK ${R.rank}`) + 6; if (next){ const lo = RANKS[ri][1]; hbar(g, bx, ly + 2, 32, (R.renown - lo) / (next[1] - lo)); }
     if (rkOne) this.tipT(g, rkText, bx + 38, ly, FAINT, 'left', 'renown'); else { ly += 10; this.tipT(g, rkText, 12, ly, FAINT, 'left', 'renown'); }
     ly += 10; pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM));

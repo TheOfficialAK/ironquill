@@ -1,6 +1,6 @@
 /* The household and the pack on screen (iq-m5-041), drawn in the HUD's own style by the UI engine's rules (one page when
    it fits, else pages with arrows; every line in full; numbers tinted by font.text):
-   - householdTab: the Guild screen's HOUSEHOLD tab: the lodge and its beds, who hires (the Steward by the Purse, or you),
+   - householdTab: the household's sheet (the Guild screen's HOUSEHOLD tile, iq-m5-176): the lodge and its beds, who hires (the Steward by the Purse, or you),
      each kind of helper with how many, their wage and what they give, HIRE and LET GO when hiring is in your hands, who
      is out on an errand, the wages in the ledger;
    - packBlocks: the Company sheet's PACK tab: what the Company carries home, who each piece is for, the gems, relics and
@@ -38,7 +38,7 @@ export function tipBlock(h, g, tip, x, w, close){
   const ph = rows.length*10 + 12;
   return {h: ph + 6, draw: by => { nine(g, 'slate', x + 12, by, pw, ph, 4); rows.forEach(([l, c], i) => T(g, l, x + 20, by + 6 + i*10, c)); h.hits.unshift({x: x + 12, y: by, w: pw, h: ph, fn: close}); }};
 }
-/* ---------------------------------------------------------------- the Guild screen's HOUSEHOLD tab */
+/* ---------------------------------------------------------------- the household (the Guild screen's HOUSEHOLD tile) */
 export function householdTab(h, g, x, y, w, ht){
   if (h.modal.tip && HOUSEHOLD_TIPS[h.modal.tip]){ const m = h.modal; h.pagedBlocks(g, 'householdtip', [tipBlock(h, g, withHowOf(HOUSEHOLD_TIPS[m.tip], HH_KEY[m.tip]), x, w, () => { m.tip = null; })], x, y, w, y + ht - 8); return; }      // the brief popup, alone on the page
   const G = h.guild, m = h.modal, B = [], save = () => h.onGuild && h.onGuild(), mine = G.charter && G.charter.stewardBuilds === false, L = members(G), st = hallStage(G);
@@ -85,7 +85,7 @@ export function packBlocks(h, g, x, w, B){
   if (P.gems.length) B.push(h.tb(g, `Gems: ${P.gems.map(q => gemName(q.gem)).join(', ')}.`, x + 10, w - 20, DIM, 4));
   for (const r of P.relics) B.push(h.tb(g, `A relic for a podium in the hall: ${RELICS[r.id][0]} (${r.from}).`, x + 10, w - 20, GOLD, 4));
   if (cur.length) B.push(tipRow('cabinet', `Curios for the archive's cabinet: ${cur.map(c => c.name).join(', ')}.`, DIM, 4));
-  B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THE CABINET OF CURIOSITIES', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'curios', prev: h.modal}); }});      // where the curios go (iq-m5-116: found from the pack too, not only the archive)
+      // (the Cabinet's one home is the Guild screen's CABINET, iq-m5-176; its tip says so)
   const log = P.log.slice(-4).reverse(); if (log.length){ B.push({h: 12, draw: by => T(g, 'LATELY', x + 10, by + 2, FAINT)}); for (const e of log) B.push(h.tb(g, `${onDay(e.day, G)}: ${e.text}`, x + 10, w - 20, FAINT, 2)); }
 }
 export function packPop(h, g, x, y, w, ht){ const m = h.modal; if (m.tip) h.hits.push({x, y, w, h: ht, fn: () => { m.tip = null; }}); }
