@@ -3478,3 +3478,15 @@ load as they are; nothing new is kept on the guild).
   GUILD); `tools/firstrun132.cjs` presses the tabs; `tools/fixA136.cjs` checks COMPANY lands on the Company where FIND THE
   COMPANY did; shots `node tools/shots172.cjs <dir> [port] [prefix]` (each tab; on an older build the same screens the old
   way, for before and after).
+- **Found on the way** (the UI audit): the Guild screen's LEDGER plate sits on the gold's line (it ran into RANK on the
+  iPhone SE); the hall card's plates go two to a row where four do not fit, never shortened; under the HEROES tabs the
+  stash's grid may give up to its last row, and a long roster pages its heroes under a chosen piece (MORE HEROES) so the
+  buttons never run under the bar (KEEP FOR with eighteen heroes and long names on every phone).
+- **Checks**: the UI audit (ALL=1) on every phone shape, "no overlaps or clipped text" with no `nav:` line (the iPhone 17
+  Pro, installed and app on the first run; the SE, the Pro Max and the small Android again after the fixes above); GO HERE
+  works; the cards' buttons work; COMPANY lands on the Company inside a dungeon, at its camp and on the road (`tools/fixA136.cjs`, "fixes A hold"); the first-run tool with no errors (it opens on COMPANY, presses each tab, watches the first
+  contract under COMPANY and opens the first town by it); determinism the same; saves load and play on (`savecompat
+  --quick`, 46 saves); the police's tips, handbook, language and reach checks with no errors; the engine pass (ui,
+  language) passes with warnings only (a voice's stamp twice in 2,729 lines, the giant bosses not built, an unplayed path
+  in the tactics check). The time-away check fails four of seven absences "never finished" under the machine's load, as
+  main at iq-m5-171 does side by side (the same four kinds: the settling read as 0 ms).
