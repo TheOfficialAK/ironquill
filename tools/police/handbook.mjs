@@ -31,7 +31,7 @@ const FEATURE_FILES = {'find the Company': 'src/main.js', 'peeking in': 'src/vie
   'named ships': 'src/sim/pastimes.js', forgemarks: 'src/sim/pastimes.js', 'the barrow watch': 'src/sim/pastimes.js', colts: 'src/sim/pastimes.js', 'the wisps': 'src/sim/pastimes.js', 'the charcoal clamp': 'src/sim/pastimes.js',
   'the flock': 'src/sim/pastimes.js', 'the lifeboat': 'src/sim/pastimes.js', 'village wakes': 'src/sim/pastimes.js', 'the prize ring': 'src/sim/pastimes.js', 'local names': 'src/sim/epithets.js', 'friends in town': 'src/sim/friends.js'};
 /* the screens, tabs and buttons a player is sent to: each must be named where a page says where to look */
-const PLACES_ON_SCREEN = ['GUILD', 'HEROES', 'REALM', 'ADVENTURE', 'STASH', 'ROOMS', 'CHARTER', 'VAULT', 'LEDGER', 'HOUSEHOLD', 'JOURNAL', 'COURIERS', 'BESTIARY', 'HOUSES', 'WALL', 'PACK', 'SQUADS',
+const PLACES_ON_SCREEN = ['COMPANY', 'HEROES', 'MAP', 'HALL', 'GUILD', 'STASH', 'TAVERN', 'BUILD', 'TREASURE ROOM', 'TROPHIES', 'CHARTER', 'LEDGER', 'HOUSEHOLD', 'JOURNAL', 'COURIERS', 'BESTIARY', 'HOUSES', 'WALL', 'PACK', 'SQUADS',
   'SERVICES', 'LEGENDS', 'RELICS', 'COMPANY', 'READY', 'WATCH', 'FORWARD CAMP', 'THE CABINET OF CURIOSITIES', 'OPEN THE FORGE'];
 const COUNTS = /\b\d+\s*(of|\/)\s*\d+\s*(steps?|rooms?|acts?)\b|\b(rooms?|steps?) (left|to go|remain)|\bhow many (rooms|steps) (are )?(left|remain)|\bstep \d+ of\b/i;
 const AMERICAN = /\b(armor|honor|colors?|favor|gray|neighbor|theater|defense|traveler|marveled|center)\b/;

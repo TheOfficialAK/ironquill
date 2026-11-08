@@ -958,7 +958,7 @@ export class RealmMap {
   /* a drag on screen moves the camera across the map: screen (a, b) is map (a/2 + b, b - a/2) */
   pan(dx, dy){ if (!this.cam) return; const z = this.zoom || 1; this.cam[0] -= (dx/2 + dy)/z; this.cam[1] -= (dy - dx/2)/z; this.clamp(); this.follow = false; this.glide = null; }      // (a drag lets go of a glide to the Company, iq-m5-084)
   /* where the Company is on the road now, in map pixels, as draw() puts it (null when it is not travelling): FIND THE
-     COMPANY glides there (main.js onFindCompany, iq-m5-084) */
+     COMPANY glides there (main.js onCompanyMap, iq-m5-084, iq-m5-172) */
   partyPt(g){ const pa = partyAt(g); if (!pa) return null; let [x, y] = along(pa.back ? pa.p.slice().reverse() : pa.p, pa.f); if (pa.mode === 'ship') [x, y] = seaward(x, y); return [x, y]; }
   /* where the Company is drawn now, in map pixels, wherever it is (iq-m5-136, the user's point 22: FIND THE COMPANY went to
      the middle of a dungeon where another guild's party was arriving, the Company being inside and not drawn): on the road
