@@ -21,6 +21,10 @@ const S0 = +(process.env.SEED0 || 0);
 // GEARK=k multiplies the starter kit's item power by k (a better or poorer kit than plain gear); GEARK=exp gives the kit a
 // master expects at the grade (sim/run.js BOSS_KIT.exp, the long road's own, iq-m5-170): the plain kit reads about .97
 const { expectedKit } = await import('../src/sim/run.js');
+// BOSSKIT=off: masters match the whole kit as before 3B (the same as a party carrying exactly the expected kit);
+// BOSSKIT=well: the party reads far above the expected kit (a master at its cap the other way); unset: the plain kit
+// against the long road's expected kit, a poorly kitted party (iq-m5-170)
+if (process.env.BOSSKIT){ const { BOSS_KIT } = await import('../src/sim/run.js'); if (process.env.BOSSKIT === 'off') BOSS_KIT.on = false; else if (process.env.BOSSKIT === 'well'){ BOSS_KIT.exp.off = BOSS_KIT.exp.off.map(() => .01); BOSS_KIT.exp.def = BOSS_KIT.exp.def.map(() => .01); } }
 const GK = gr => !process.env.GEARK ? undefined : process.env.GEARK === 'exp' ? expectedKit(gr).off / .97 : +process.env.GEARK;      // SEED0=k starts the runs k seeds on (two processes of 24 make 48, iq-m5-093)
 const n = +(process.argv[2] || 12), grades = (process.argv[3] || '1,2,3,4,5,6,7,8').split(',').map(Number), gap = +(process.argv[4] || 0);
 for (const kv of (process.env.BOSSF || '').split(',').filter(Boolean)){ const [a, b] = kv.split(':'); GRADES[+a].bossF = +b; }
