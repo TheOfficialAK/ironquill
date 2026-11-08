@@ -52,6 +52,7 @@ export const SHEETS = {
   // heroes
   roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'hallmap']},
   ghero: {name: null, tab: 'heroes', from: ['roster']},
+  muster: {name: 'THE MUSTER BOARD', tab: 'heroes', from: ['roster', 'guild>charter', 'lodgings']},      // every squad, its captain and its orders (iq-m5-173)
   recruits: {name: 'THE TAVERN', tab: 'heroes', from: ['roster']},
   company: {name: 'THE COMPANY', tab: null, from: ['realm', 'roster']},
   stash: {name: 'THE STASH', tab: 'stash', from: ['tab:stash']},

@@ -44,7 +44,9 @@ export function lodgingsSheet(h, g, x, y, w, ht, closeBtn){
       h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => h.open({k: 'room', id, prev: h.modal}), tip: 'room:' + id}); }}); }
   const R = onRetainer(G).length;
   B.push(h.tb(g, R ? `${R} hero${R === 1 ? '' : 'es'} at home outside the Company and the squads draw${R === 1 ? 's' : ''} ${RETAINER === .5 ? 'half a' : 'part of a'} wage: the retainer.` : 'Nobody is on the retainer: every hero rides with the Company or a squad.', x + 10, w - 20, DIM, 4, 'retainer'));
-  B.push(h.tb(g, `The squads take heroes as the old barracks held them (${oldBeds(G)} in all, in the order they joined); the rest stay at home to train, guard and build.`, x + 10, w - 20, FAINT, 4, 'squads'));
+  if (!HIRE_PAST) B.push(h.tb(g, `The squads take heroes as the old barracks held them (${oldBeds(G)} in all, in the order they joined); the rest stay at home to train, guard and build.`, x + 10, w - 20, FAINT, 4, 'squads'));
+  else B.push(h.tb(g, 'Every hero outside the Company on the Squads job serves in a squad of four, the first few under their best hand and the rest under captains, who lodge on Captains\' Row once it is raised.', x + 10, w - 20, FAINT, 4, 'captain'));
+  if (HIRE_PAST) B.push({h: 26, draw: by => { const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2); h.button(g, bx, by + 2, bw, 'THE MUSTER BOARD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'muster', prev: h.modal}); h.withTip('muster'); }});
   if (!HIRE_PAST) B.push(h.tb(g, `The Steward, and anyone who asks to join, fill only those ${oldBeds(G)} beds for now: the beds past them are yours to fill, hiring in person.`, x + 10, w - 20, FAINT, 4, 'beds'));
   B.push(h.tb(g, 'Open one to raise it or add it to your build queue.', x + 10, w - 20, FAINT, 4));
   h.pagedBlocks(g, 'lodgings', B, x, y + 24, w, y + ht - 8);      // (clear of the close button)

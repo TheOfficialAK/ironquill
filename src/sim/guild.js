@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { poolKeeps } from './muster.js';
 import { FATES, noteFate, haulOf } from './haul.js';
 import { tokenise, founderSweep, setFounderName, DEFAULT_NAME, OLD_DEFAULT } from './guildname.js';
 import { touchRival } from './rivals.js';
@@ -194,9 +195,10 @@ export function settle(g, run){
   if (!run.squadName) qdSettle(g, run);      // a quest dungeon's aim met or not (sim/questdungeons.js): its quest moves on
   if (!run.squadName){ lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
   if (!run.squadName) rareDeeds(g, run);      // deeds that open legendary skills
-  { const tm = rollTome(g, run, run.seed); }
-  { const br = rollBook(g, run, run.seed); if (br){ const s = run.site && siteById(run.site); gainBook(g, br, `${run.squadName || 'The Company'} found it in ${s ? s.name : 'the dark'}`); } }
-  { const id = rollRelic(g, run, run.seed); if (id){ const s = run.site && siteById(run.site), from = `${run.squadName || 'The Company'} brought it out of ${s ? s.name : 'the dark'}`; if (run.squadName) gainRelic(g, id, from); else relicFound(g, id, from); if (run.result) run.result.relic = id; } }
+  const finds = !run.squadName || poolKeeps(run.seed, run.poolK == null ? 1 : run.poolK);      // a squad's chance at a find shares the renown pool (sim/muster.js, iq-m5-173)
+  if (finds){ const tm = rollTome(g, run, run.seed); }
+  if (finds){ const br = rollBook(g, run, run.seed); if (br){ const s = run.site && siteById(run.site); gainBook(g, br, `${run.squadName || 'The Company'} found it in ${s ? s.name : 'the dark'}`); } }
+  if (finds){ const id = rollRelic(g, run, run.seed); if (id){ const s = run.site && siteById(run.site), from = `${run.squadName || 'The Company'} brought it out of ${s ? s.name : 'the dark'}`; if (run.squadName) gainRelic(g, id, from); else relicFound(g, id, from); if (run.result) run.result.relic = id; } }
   settleBeasts(g, run);
   if ((R.gems || []).length){ if (!run.squadName && companyAway(g)) gemsFound(g, R.gems, `out of ${(siteById(run.site) || {}).name || 'the dark'}`); else { addGems(g, R.gems); g.realm.feed.push({day: dayNo(g), text: `The Company brought home ${R.gems.length === 1 ? 'a gem' : R.gems.length + ' gems'} for the forge.`, good: true}); } }
   tidy(g);
