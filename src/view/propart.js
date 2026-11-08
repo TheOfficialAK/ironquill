@@ -1550,6 +1550,13 @@ export const MODELS = {
      flight of nine oak treads on a boarded body against the side wall, a stringer, balusters and a handrail on the open
      side with a newel post at its foot, a landing at the back wall and the door to the rooms on it (iron straps and a
      ring). Built with its foot to +y and its landing at y = 0, one cell wide and three long; a person stands 30 high */
+  // a ladder up to a loft (iq-m5-168, the Guild Quarter's lodge): two rails leant against the back wall from a pace out,
+  // rungs a hand apart, up to an open hatch framed in oak in the wall above head height (its dark mouth the loft beyond)
+  loftladder: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [], top = 50, foot = .86, head = .1;
+    for (const x of [.24, .76]) s.push(rod([x, foot, 0], [x, head, top], .9, m));
+    for (let z = 7; z < top - 2; z += 6.5){ const y = foot + (head - foot)*z/top; s.push(rod([.24, y, z], [.76, y, z], .55, 'wood', {noLine: true})); }
+    s.push(box(.1, 0, top - 6, .9, .06, top + 16, 'iron'), box(.06, 0, top - 8, .94, .1, top - 6, m), box(.06, 0, top + 16, .94, .1, top + 18, m), box(.06, 0, top - 6, .14, .1, top + 16, m), box(.86, 0, top - 6, .94, .1, top + 16, m));      // the hatch: a dark mouth in an oak frame
+    return {w: 1, h: 1, solids: s}; },
   innstair: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [], N = 9, top = 33, y0 = .42, step = (3 - y0)/N;
     for (let k = 0; k < N; k++){ const ya = 3 - (k + 1)*step, z = (k + 1)*top/N; s.push(box(.04, ya, 0, .92, ya + step, z - 1.2, 'wood'), box(.02, ya - .02, z - 1.2, .94, ya + step, z, m)); }
     s.push(box(.04, 0, 0, .92, y0, top - 1.2, 'wood'), box(.02, 0, top - 1.2, .94, y0, top, m));      // the landing

@@ -1,9 +1,9 @@
 /* The tips for the pick of a shop on show, asking a hero to buy, and the people of the Guild Quarter (iq-m5-143): kept in
    a file of their own with no imports, so the glossary (view/tips.js) reads them without pulling in the services */
 export const DISPLAY_TIPS = {
-  hallPeople: {title: 'The people of the Quarter', what: 'Everyone who works at the Guild Quarter has a name: Osric the Steward, the smith, the cook, the healers, the gate wardens, the household, a trainer staying the week, and now and then people of another guild calling.',
+  hallPeople: {title: 'The people of the Quarter', what: 'Everyone at the Guild Quarter has a name: the Steward, the staff, the household, the gate wardens, a trainer or a visiting guild. They live a day there: work, meals together, their own time, sleep.',
     forWhat: 'Seeing who keeps the hall going and what they are about.',
-    how: 'Tap someone in the Quarter. When they are doing something worth seeing (the Steward at his books, a nurse with a wounded hero, the smith on an order, a visitor) a card says who they are and what they are doing; otherwise their name shows.'},
+    how: 'Tap someone in the Quarter. When they are doing something worth seeing (at their books or a wounded hero, on an order, at a meal or their own time) a card says who they are and what they are doing; otherwise their name shows.'},
   notable: {title: 'On show', what: 'The best of a shop\'s shelf this week, set out on a plinth, a stand or in a glazed case by the door, and on a table in front of the shop on a market day: anything rare or better, else the shop\'s best piece.',
     forWhat: 'Seeing at a glance what is worth having in a town, and having one of the Company buy it.',
     how: 'Shops that sell gear show theirs: a merchant, an armourer, the great forge, a trading post. Open the shop\'s sheet (SERVICES in the town): the pieces on show are at the top. New stock comes in every few days, and the show changes with it.'},

@@ -132,7 +132,7 @@ export const USES = {
   // the lamps (the lamplighter's round, view/citymap.js nextLamp)
   f_lamp: U('lift', .9, 'lit at dusk by the lamplighter\'s pole', {lighter: true, hall: ['novice']}), lamp: U('lift', .9, 'lit at dusk by the lamplighter\'s pole', {lighter: true, hall: ['novice']}), lamppost: U('lift', .95, 'lit at dusk by the lamplighter\'s pole', {lighter: true}),
   // the stair (climbed: view/citymap.js goUp)
-  innstair: U('look', 1, 'climbed to the rooms upstairs and down again', {climb: true}),
+  innstair: U('look', 1, 'climbed to the rooms upstairs and down again', {climb: true}), loftladder: U('look', 1, 'climbed to the loft\'s beds at night and down again in the morning', {climb: true}),
   // the dungeon's searched things (sim/run.js searches them; the party is drawn rummaging)
   f_sarc: U('rummage', .35, 'searched in a dungeon', {search: true}), f_coffin: U('rummage', .25, 'searched in a dungeon', {search: true}), f_urn: U('browse', .3, 'searched in a dungeon; in the chapel and the trophy room its flowers changed', {search: true, hall: ['priest', 'novice']}),
   f_urn_s: U('rummage', .25, 'searched in a dungeon', {search: true}), f_dead: U('rummage', .1, 'searched in a dungeon', {search: true}),
