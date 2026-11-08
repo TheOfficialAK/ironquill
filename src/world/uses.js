@@ -143,6 +143,10 @@ export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'la
   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
+  // the new country (iq-m5-190): ways walked over, the deep's dressing, lights and marks looked at
+  ropebridge: 'a bridge walked over (the walkers are its use)', chainpath: 'a ledge walked along, the chain held in passing', walkway: 'a walkway walked over between the halls',
+  minepillar: 'a pillar holding up the hall\'s rock', lampniche: 'a lamp burning in the wall, lit by the trek when it is relit', oreboat: 'a barge left in the flooded workings',
+  bellows: 'a water-wheel bellows working on its own', lanternpost: 'a lantern lit at dusk, looked at', cairn: 'a cairn, read for the way and added to in passing',
   statue: 'a statue, looked at', statue_small: 'a statue, looked at', monument: 'a monument, looked at', column: 'a column holding up the roof', ipillar: 'a pillar holding up the roof', pillar: 'kept back (unused art)',
   f_pillar_broken: 'a fallen pillar', f_banner_torn: 'a torn banner hanging', f_standard: 'a standard on its pole', bannerpole: 'a banner flying', f_cityflag: 'a flag flying', f_skulls: 'a dungeon\'s bones, never touched',
   f_bones: 'a dungeon\'s bones, never touched', f_bonepile: 'an ossuary\'s heap, never touched', f_cage: 'an empty cage in a dungeon', f_shackles: 'shackles on a dungeon wall', f_web: 'a cobweb', f_rack_rust: 'a rusted rack in a dungeon',

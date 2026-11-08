@@ -76,7 +76,7 @@ export async function data(){
     for (const [t, [x2, y2], r2] of spots) if (t !== s && t.id > s.id && Math.hypot(x - x2, y - y2) < r + r2) err(`${s.name} and ${t.name} stand on one another on the map.`);
     for (const rd of R.MAP_ROADS) for (let i = 0; i + 1 < rd.length; i++){ if (rd[i] === s.node || rd[i + 1] === s.node) continue;      // (a road that ends at the site arrives at its door)
       const p = RL.roadLine(rd[i], rd[i + 1]); if (lineDist(p, x, y) < r*.45){ err(`The road ${rd[i]} to ${rd[i + 1]} runs through ${s.name}'s picture.`, 'src/sim/roadline.js'); break; } } }
-  const STR = new Set(R.ROADS.flatMap(rd => rd.slice(0, -1).map((a, i) => [a, rd[i + 1]].sort().join('|'))));
+  const STR = new Set(R.ROADS.concat(W.NORTH_ROADS || [])      /* (the new country's road: its coach runs on it, iq-m5-190) */.flatMap(rd => rd.slice(0, -1).map((a, i) => [a, rd[i + 1]].sort().join('|'))));
   for (const ln of W.COACH_LINES) for (let i = 0; i + 1 < ln.length; i++) if (!STR.has([ln[i], ln[i + 1]].sort().join('|'))) err(`The coach line's stretch ${ln[i]} to ${ln[i + 1]} is no road on the map: the coach would drive across country.`, 'src/sim/world.js COACH_LINES');
   // the painted coast (its line wanders by the realm's seed) gives way to the roads along the shore: held in the source
   { const fs = await import('fs'), src = fs.readFileSync(new URL('../../src/view/realmmap.js', import.meta.url), 'utf8'); if (!/return 'sea'/.test(src) || !/roadNear\(x, y,/.test(src)) err('The painted coast no longer gives way to the roads (view/realmmap.js makeBiome, roadNear): a shore road can run into the sea on some realms.', 'src/view/realmmap.js'); }
