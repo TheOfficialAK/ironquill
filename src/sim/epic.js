@@ -42,6 +42,7 @@ import { earn, spend } from './ledger.js';
 import { injured } from './hall.js';
 import { rareFor } from './skills.js';
 import { seasonAt, MONTHS } from './calendar.js';
+import * as WORLD from './world.js';      // (Karrowdeep's gates on the map, the new country's E3)
 import { gearHold } from './wear.js';
 
 /* ------------------------------------------------------------------ the tuning */
@@ -374,7 +375,7 @@ export const epicCard = g => { const O = epicOn(g); return O && O.cur && O.cur.k
 export function stageNow(g){ const O = epicOn(g); if (!O) return null; const P = EPICS[O.id], S = P.stages[Math.max(0, O.si)]; return S ? {name: S.name, k: S.k, word: stageWord(S.k), epic: P.name} : null; }
 /* the realm map's point for the Company on the epic: along the line from the trailhead to where it comes out, by the
    stages walked (underground, only the gates are drawn) */
-export function epicPt(g){ const O = epicOn(g); if (!O) return null; const P = EPICS[O.id], a = placeNode(P.from), b = placeNode(P.to); if (!a || !b) return null;
+export function epicPt(g){ const O = epicOn(g); if (!O) return null; const P = EPICS[O.id], K = O.id === 'karrow' && WORLD.KARROW, a = K ? K.west : placeNode(P.from), b = K ? K.east : placeNode(P.to); if (!a || !b) return null;      // (under the mountain: between its two gates)
   const f = Math.max(0, Math.min(1, (O.si + .5)/Math.max(1, P.stages.length))); return [a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f]; }
 const placeNode = id => { const k = 'c_' + id; return NODES[k] || NODES['v_' + id] || null; };
 /* THE WAY SO FAR: only what has been walked; the companions and the kit; never what is left */
