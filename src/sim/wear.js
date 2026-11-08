@@ -75,12 +75,14 @@ function reckon(g, n, h){
   W.rate = mendSpot(g, n).rate;
 }
 /* a contract has ended (sim/guild.js settle): the party's gear takes its wear */
+/* road-hardened (iq-m5-170, a fight affix of boots and gloves): the share by which a hero's gear wears slower, capped */
+export function roadHard(h){ let v = 0; for (const it of Object.values((h && h.gear) || {})) for (const a of (it && it.affixes) || []) if (a.st === 'road') v += a.v; return Math.min(.5, v); }
 export function wearAfter(g, run){
   const R = run && run.result; if (!R || !g.heroes) return;
   // everyone's mending brought up to now first: a contract settled while away moves the clock on by its length, and those
   // not in it (a squad, the hall) were left unreckoned until the next hour (iq-m5-069: the policing's late guild, seed 7077)
   wearHour(g);
-  for (const h of run.heroes || []){ const H = g.heroes[h.name]; if (!H || h.dead) continue; const w = wearOf(R, h); if (w <= 0) continue;
+  for (const h of run.heroes || []){ const H = g.heroes[h.name]; if (!H || h.dead) continue; const w = wearOf(R, h)*(1 - roadHard(H)); if (w <= 0) continue;      // (road-hardened gear wears slower, iq-m5-170)
     reckon(g, h.name, H); const W = H.worn || (H.worn = {left: 0, at: g.clock || 0, rate: RATE.field});
     W.left = Math.min(WEAR.cap, Math.round((W.left + w)*100)/100); W.at = g.clock || 0; W.rate = mendSpot(g, h.name).rate; W.from = run.squadName ? 'squad' : 'company'; }
 }

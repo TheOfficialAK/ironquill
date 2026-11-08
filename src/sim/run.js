@@ -193,6 +193,7 @@ export function newRun(opts){
   run.ns = numScale(run.level);                                       // the size of the numbers on screen
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
   run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(8, run.grade))].bossF : 1;
+  run.kitMatch = !!opts.level;      // masters meet the expected kit and half the gap (3B, iq-m5-170); test runs without a site keep the M1 tuning
   run.useSkills = !!opts.level && !opts.noSkills;                    // skills (iq-m5-015) on real contracts; test runs keep the M1 tuning
   // sprawling floors and puzzles (iq-m5-057) on real contracts; test runs without a level keep the M1 floors exactly.
   // where: the site's kind and country (the puzzles that fit it); pzAvoid: the puzzles the guild met lately (settle)
@@ -269,7 +270,7 @@ function kitFor(opts, p, gr, level){
 }
 function refresh(run, h){
   const m = gearScore(h) / (powerAt(run.level)*.82), frac = h.maxHp ? h.hp / h.maxHp : 1;
-  const {st, uq} = gearStats(h); h.st = st; h.uq = uq;
+  const {st, uq, sk} = gearStats(h); h.st = st; h.uq = uq; h.skT = sk;      // (skill-tied affixes by the skill they name, iq-m5-170)
   for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }    // milestone perks: part of the hero, not the gear
   for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }      // scars from a Deathmark fall (one tended at a temple keeps only its upside: the Treasury's scar care, sim/town.js)
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;      // drilled at the towns' training yards (sim/people.js DRILL)
@@ -303,20 +304,41 @@ export function heroFight(h, gear){
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;
   const bt = gearTraits(G); addTraitStats(st, bt); const pc = bt.pace || 1, u = k => uq.has(k);
   const caster = isCaster(h.cls) && !!c.proj, cc = Math.min(1, .18 + (st.crit || 0) + (bt.keen || 0) + (bt.arming || 0) + (u('unwritten') && caster ? .15 : 0));
-  const cm = (u('gauntlets') ? 2.4 : 1.9) + (st.critDmg || 0), hitK = (1 + cc*(cm - 1)) * (1 + (st.dmg || 0) + (st.adds || 0));
+  const gx = (st.finisher || 0)/3 + (c.proj ? (st.far || 0) : (st.close || 0));      // the fight affixes on one foe: a finisher over its last third, close quarters or far shot by the calling's reach (iq-m5-170)
+  const cm = (u('gauntlets') ? 2.4 : 1.9) + (st.critDmg || 0), hitK = (1 + cc*(cm - 1)) * (1 + (st.dmg || 0) + (st.adds || 0) + gx);
   const song = h.cls === 'bard' ? CLASS_TUNE.bard.v/3 : 0, base = (c.dmg[0] + c.dmg[1])/2 * m;
   const period = c.rate * pc / (1 + (st.aspd || 0) + (u('endless') ? .15 : 0) + song), blow = base * pc;
   let dps = blow/period * (!c.proj && u('ravenbite') ? 4/3 : 1) * (1 + song);
   if (bt.bleed) dps += blow*bt.bleed/period;
+  if (st.bleed) dps += blow*Math.min(AFX.cap.proc, st.bleed)*AFX.bleedK/period; if (st.sear) dps += blow*Math.min(AFX.cap.proc, st.sear)*AFX.searK/period;      // bleeding and searing blows (iq-m5-170)
   if (h.cls === 'rogue') dps += 2*base*CLASS_TUNE.rogue.poison/4;
   if (h.cls === 'warlock'){ const W = CLASS_TUNE.warlock; dps += base*W.curse/4 * 4/(4 + period/2) + base*W.fiend.k/W.fiend.every; }
   dps *= hitK;
   const arm = Math.min(.6, c.armour + (st.armour || 0)), blk = u('orra') ? .2 + .8*Math.min(1, st.block || 0)*.6 : Math.min(1, st.block || 0)*.6;
   const hp = c.hp * (.55 + .45*m) * (1 + (st.hp || 0)) * (hasTrait(h, 'strong') ? 1.05 : 1);
-  const tough = hp / (1 - arm) / (1 - blk*.5) / (1 - (c.dodge || 0)) / (1 - (bt.plate || 0)*.5);      // (blocks and plate count against blows, about half of what lands)
+  const tough = hp / (1 - arm) / (1 - blk*.5) / (1 - (c.dodge || 0)) / (1 - (bt.plate || 0)*.5) / (1 - Math.min(AFX.cap.shoulder, st.shoulder || 0)*.7) * (1 + Math.min(AFX.cap.wind, st.wind || 0)*.5);      // (shoulder to shoulder most of a fight; a second wind once, iq-m5-170)      // (blocks and plate count against blows, about half of what lands)
   const hps = c.heal ? (c.heal[0] + c.heal[1])/2 * (.55 + .45*m) * (1 + (st.heal || 0) + (hasTrait(h, 'pious') ? .05 : 0)) / c.healRate : 0;
   return {dps, tough, hps, blow, period, pace: pc, cc, ns: numScale(lv)};
 }
+/* The Steward's choice by the card's numbers (iq-m5-170, the equipment spec's "Steward's choice"): a piece is judged by
+   the number the hero's seat is judged by, from heroFight (the card's own): damage a second for a fighter, toughness
+   for the front, healing a second for a healer; the paladin weighs all three, and each seat a little of the others. It
+   is fitted when that number rises by more than FIT.bar (about 2%). A piece that moves no fight number at all (a
+   trinket of fortune, a ring of greed) is weighed by the older reckoning (sim/items.js score). Reads only. */
+export const FIT = {bar: .02, flat: .0015};
+export function seatWeights(cls){ return cls === 'cleric' ? {hps: 1, tough: .2} : cls === 'paladin' ? {tough: .5, dps: .5, hps: .2} : isTank(cls) ? {tough: 1, dps: .35} : {dps: 1, tough: .2}; }
+export function fitGain(h, it, sl){
+  const G0 = h.gear || {}, slot = sl || slotFor({cls: h.cls, gear: G0}, it), cur = G0[slot] || null;
+  const A = heroFight(h, G0), B = heroFight(h, Object.assign({}, G0, {[slot]: it})), W = seatWeights(h.cls), ch = {};
+  let sum = 0, wsum = 0, main = null, best = -1, moved = false;
+  for (const k of ['dps', 'tough', 'hps']){ ch[k] = A[k] > 0 ? B[k]/A[k] - 1 : B[k] > 0 ? 1 : 0; if (Math.abs(ch[k]) > FIT.flat) moved = true;      // (from nothing, a whole gain)
+    if (!W[k] || !(A[k] > 0 || B[k] > 0)) continue; sum += W[k]*ch[k]; wsum += W[k]; if (W[k]*Math.abs(ch[k]) > best){ best = W[k]*Math.abs(ch[k]); main = k; } }
+  let gain = wsum ? sum/wsum : 0; const s0 = score(cur, h.cls), s1 = score(it, h.cls), sr = s0 > 0 ? s1/s0 - 1 : s1 > 0 ? 1 : 0;
+  if (!moved){ gain = sr; main = null; }
+  // fitted: the seat's number up by more than the bar; or up at all when the piece is clearly better all round (a
+  // healer's healing and the front's toughness move little with one piece, so their upgrades still come)
+  const ok = gain > FIT.bar || (moved && gain > FIT.flat && sr > FIT.bar);
+  return {slot, cur, gain, ch, main, ok, sr}; }
 /* what a hero's gear is worth in a fight, as two numbers a boss can match: how hard they hit and how much they can take.
    1.0 is a hero in plain gear at the contract's grade. */
 function heroOffense(run, h){
@@ -327,16 +349,40 @@ const skillOffense = h => (h.skills || []).reduce((a, q) => a + (q.rare ? .05*q.
 function heroOffense0(run, h){
   const st = h.st || {}, c = CLASSES[h.cls];
   const crit = .18 + (st.crit || 0) + (has(h, 'unwritten') ? .1 : 0), cm = (has(h, 'gauntlets') ? 2.4 : 1.9) + (st.critDmg || 0);
-  return h.mult * (1 + (st.dmg || 0) + .7*(st.boss || 0) + .2*(st.adds || 0) + .2*(st.stagger || 0) + .5*(st.pierce || 0)*(1 - (c.role === 'healer' ? 1 : 0)))
+  return h.mult * (1 + (st.dmg || 0) + .7*(st.boss || 0) + .2*(st.adds || 0) + .2*(st.stagger || 0) + .5*(st.pierce || 0)*(1 - (c.role === 'healer' ? 1 : 0))
+      + .33*(st.finisher || 0) + .8*(c.proj ? (st.far || 0) : (st.close || 0)) + .25*(st.bleed || 0) + .2*(st.sear || 0) + .5*(st.sworn || 0))      // (the fight affixes, iq-m5-170)
     * (1 + (st.aspd || 0) + (has(h, 'endless') ? .15 : 0)) * (1 + crit*(cm - 1)) / (1 + .18*.9) * (has(h, 'kingsbane') ? 1.2 : 1) * (1 + .5*(st.cdr || 0));
 }
 function heroDefense(run, h){
   const st = h.st || {}, c = CLASSES[h.cls], arm = Math.min(.6, c.armour + (st.armour || 0));
-  return (h.maxHp / (c.hp * (h.lvF || 1))) / .95 * (1 - c.armour) / (1 - arm) * (1 + 4*(st.leech || 0) + .6*(st.mend || 0) + .6*(st.block || 0) + (has(h, 'orra') ? .25 : 0) + .3*(st.thorns || 0) + .25*(st.potion || 0) + .4*(st.heal || 0) + .3*(st.ward || 0) + (has(h, 'hollowmere') ? .15 : 0));
+  return (h.maxHp / (c.hp * (h.lvF || 1))) / .95 * (1 - c.armour) / (1 - arm) * (1 + 4*(st.leech || 0) + .6*(st.mend || 0) + .6*(st.block || 0) + (has(h, 'orra') ? .25 : 0) + .3*(st.thorns || 0) + .25*(st.potion || 0) + .4*(st.heal || 0) + .3*(st.ward || 0) + (has(h, 'hollowmere') ? .15 : 0) + .7*(st.shoulder || 0) + .5*(st.wind || 0) + .3*(st.chill || 0));
 }
-function partyStrength(run){
+/* Good gear against bosses (iq-m5-170, the equipment spec's 3B, signed off 7 Nov): a master or lieutenant matches the kit
+   expected at the contract's grade plus half of the party's lead or lag over it, never more than BOSS_KIT.cap away
+   from the party's own kit either way (about ten points of win chance at the most), so a well-kitted Company wins more
+   often and a poorly kitted one less. The kit is read against each hero's own level (kitRead), so being above the
+   contract's level is matched in full as before and only the gear's quality counts half. The expected kit
+   (BOSS_KIT.exp, by grade) is what Companies carry into contracts of that grade on the long road (tools/kitread170.mjs
+   measures it on four seeds). Skills are matched in full, as before:
+   they make a fight faster, never safer. Other foes that match the party (a rival's party in a dungeon, a road scene's)
+   still match the whole kit. */
+export const BOSS_KIT = {on: true, half: .5, cap: .2,
+  exp: {off: [1, .96, .98, 1.02, 1.06, 1.1, 1.14, 1.18, 1.22], def: [1, .97, .99, 1.02, 1.05, 1.08, 1.11, 1.14, 1.17]}};
+export function expectedKit(grade){ const g = Math.max(1, Math.min(8, Math.round(grade || 1))); return {off: BOSS_KIT.exp.off[g], def: BOSS_KIT.exp.def[g]}; }
+/* the party's kit on its own (gear, gems, perks and scars; no skills), as the two numbers a master matches, read against
+   each hero's own level: how good their gear is for who they are (a hero above the contract's level carries finer gear
+   for it, and that the master still matches in full: only the kit's quality counts half) */
+export function kitRead(run){ const hs = standing(run).length ? standing(run) : run.heroes; let o = 0, d = 0;
+  for (const h of hs){ const own = gearScore(h) / (powerAt(h.lv || run.level)*.82), m = h.mult || 1e-6, k = own/m;
+    o += heroOffense0(run, h)*k; d += heroDefense(run, h)*(.55 + .45*own)/(.55 + .45*m); }
+  return {off: o/hs.length, def: d/hs.length}; }
+function partyStrength(run, master){
   const hs = standing(run).length ? standing(run) : run.heroes;
-  const off = hs.reduce((a, h) => a + heroOffense(run, h), 0) / hs.length, def = hs.reduce((a, h) => a + heroDefense(run, h), 0) / hs.length;
+  let off = hs.reduce((a, h) => a + heroOffense(run, h), 0) / hs.length, def = hs.reduce((a, h) => a + heroDefense(run, h), 0) / hs.length;
+  if (master && BOSS_KIT.on && run.kitMatch && !run.scene && !run.raid){      // a master meets the expected kit and half the gap (3B)
+    const K = kitRead(run), E = expectedKit(run.grade), lo = 1/(1 + BOSS_KIT.cap), hi = 1 + BOSS_KIT.cap;
+    const ko = Math.max(lo, Math.min(hi, (E.off + BOSS_KIT.half*(K.off - E.off)) / K.off)), kd = Math.max(lo, Math.min(hi, (E.def + BOSS_KIT.half*(K.def - E.def)) / K.def));
+    off *= ko; def *= kd; }
   // gear's offence compounds (faster kills mean fewer mechanics and no enrage), so the boss leans a little further into it
   return {off: Math.max(.5, Math.pow(off, 1.35)), def: Math.max(.5, Math.pow(def, 1.1)), adds: Math.max(.5, Math.sqrt(off*def))};
 }
@@ -462,7 +508,7 @@ function spawnFoe(run, kind, x, y, room, o){
   if (k.kit){
     // a boss grows with the contract's grade and depth, and matches the party's gear: its health follows how hard the party
     // hits, its blows follow how much the party can take. Gear makes the fight faster; it never makes it safer.
-    const grade = run.bossF, P = partyStrength(run);
+    const grade = run.bossF, P = partyStrength(run, true);
     hp = k.hp * grade * (1 + .3*run.dep) * P.off * tune(k.kit, 'hp'); sc = grade * (1 + .15*run.dep) * P.def * tune(k.kit, 'dmg');
     o.p0 = P; f0gear = P.adds;
     if (o.boss && run.remember){ hp *= 1 + .06*run.remember; sc *= 1 + .04*run.remember; }      // it saw them off before, and is ready for them
@@ -1120,14 +1166,14 @@ function gatherDrops(run){
 }
 /* a hero comes by an item: wear it if it is better, hand it to whoever it suits best, or bag it for the guild */
 function obtain(run, finder, it){
-  const cands = standing(run).filter(h => canUse(h.cls, it, h.lv)).map(h => { const sl = slotFor(h, it); return {h, sl, up: score(it, h.cls) - score(h.gear[sl], h.cls)}; }).filter(c => c.up > 0).sort((a, b) => b.up - a.up);
+  const cands = standing(run).filter(h => canUse(h.cls, it, h.lv)).map(h => { const sl = slotFor(h, it); return {h, sl, up: fitGain(h, it, sl).gain}; }).filter(c => c.up > 0).sort((a, b) => b.up - a.up);
   if (!cands.length){ run.items.push(it); logLine(run, `${finder.name} bags ${the(it.name)} for the guild.`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : ''); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }
   let pick = cands[0]; const mine = cands.find(c => c.h === finder);
   if (mine && (mine.up >= pick.up*.6 || run.r() < .3)) pick = mine;
   const h = pick.h, old = h.gear[pick.sl];
   h.gear[pick.sl] = it; if (old) run.items.push(old); refresh(run, h); run.upgrades++;
   (run.haul || (run.haul = [])).push({it, who: h.name, slot: pick.sl, old: old || null});      // THE HAUL's record (sim/haul.js, iq-m5-158): no dice, nothing read back by the fight
-  run.events.push({type: 'equip', id: h.id, n: pick.up, ic: it.ic, rar: it.rar, drop: it, from: finder.id});
+  run.events.push({type: 'equip', id: h.id, n: Math.round(pick.up*1000)/10, ic: it.ic, rar: it.rar, drop: it, from: finder.id});
   note(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]}); moodEvent(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', h);
   if (h !== finder) bondEvent(run, finder, h, .012);
   if ((it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc') && hasTrait(h, 'greedy')) for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, -.025);   // nobody likes watching the greedy one gloat
@@ -1158,6 +1204,40 @@ function levelUp(run, h){
   logLine(run, `${h.name} reaches level ${h.lv}!` + (perk ? ` They take ${LV_PERKS[perk][0]}.` : ''), 'gold');
   run.later = run.later || []; run.later.push({t: run.t + .6, id: h.id, text: run.br.pick(['I can feel it. Stronger.', 'Something just clicked.', 'Getting the hang of this.', 'Ha! Better.', 'That one counted.'])});
 }
+
+/* ------------------------------------------------------------------ the fight affixes (iq-m5-170, the equipment spec's 4A)
+   Ten affixes that act in the fight and show when they do: finisher (foes below a third), close quarters (within two
+   paces), far shot (over four), sworn friend (a close friend fighting beside them); bleeding, searing and chilling
+   blows (a chance a blow opens a bleed, sets the foe burning or slows it); skill-tied (one skill recovers faster);
+   shoulder to shoulder (less taken with an ally beside); second wind (once a fight, below 30%, a heal over 3 s);
+   road-hardened (gear wears slower, sim/wear.js). Each leaves a cue for the view ('afx' events), never more than one
+   of a kind a hero a second or so. Values from the item's affixes (sim/items.js STATS), capped here. */
+export const AFX = {close: 2, far: 4, bleedK: .5, bleedT: 4, searK: .4, searT: 3, chillT: 1.5, chillCD: .3, windAt: .3, windT: 3, link: 1.6, cap: {shoulder: .25, wind: .4, sworn: .3, proc: .5}, swornBond: .25, cue: 1.1};
+function cue(run, h, k, o){ const at = h.afxT || (h.afxT = {}); if ((at[k] || -99) > run.t) return; at[k] = run.t + AFX.cue; run.events.push(Object.assign({type: 'afx', k, id: h.id, x: h.x, y: h.y}, o || {})); }
+/* a close friend fighting in the party: a bond of Friendly or more with someone standing (checked once a second) */
+function swornNow(run, h){ if (h.swT != null && run.t - h.swT < 1) return h.swV; h.swT = run.t;
+  h.swV = run.heroes.some(o => o !== h && o.alive && !o.downed && bond(run, h, o) > AFX.swornBond); return h.swV; }
+function fightAffix(run, h, tgt, kind){
+  const A = h.st || {}; let gx = 0; if (kind === 'rot2') return 0;      // (not on a bleed's own ticks)
+  if (A.finisher && tgt.maxHp && tgt.hp < tgt.maxHp/3){ gx += A.finisher; h.finHit = tgt.id; }
+  if ((A.close || A.far) && tgt.team === 1){ const d = dist(h, tgt); if (A.close && d <= AFX.close) gx += A.close; if (A.far && d > AFX.far) gx += A.far; }
+  if (A.sworn && swornNow(run, h)) gx += Math.min(AFX.cap.sworn, A.sworn);
+  return gx; }
+function blowAffix(run, h, tgt, dmg){
+  const A = h.st || {};
+  if (h.finHit === tgt.id){ h.finHit = null; if (tgt.hp <= 0) cue(run, h, 'fin', {x: tgt.x, y: tgt.y, fid: tgt.id}); }
+  if (!tgt.alive || tgt.hp <= 0) return;
+  if (A.bleed && run.r() < Math.min(AFX.cap.proc, A.bleed)){ tgt.dots = tgt.dots || []; if (tgt.dots.filter(d => d.src === h.id && d.gbleed).length < 4){ tgt.dots.push({dps: dmg*AFX.bleedK/AFX.bleedT, until: run.t + AFX.bleedT, src: h.id, gbleed: true}); tgt.bleedT = run.t + AFX.bleedT; cue(run, h, 'bleed', {x: tgt.x, y: tgt.y, fid: tgt.id}); } }
+  if (A.sear && run.r() < Math.min(AFX.cap.proc, A.sear)){ tgt.dots = tgt.dots || []; if (tgt.dots.filter(d => d.src === h.id && d.sear).length < 3){ tgt.dots.push({dps: dmg*AFX.searK/AFX.searT, until: run.t + AFX.searT, src: h.id, sear: true}); tgt.searT = run.t + AFX.searT; cue(run, h, 'sear', {x: tgt.x, y: tgt.y, fid: tgt.id}); } }
+  if (A.chill && run.r() < Math.min(AFX.cap.proc, A.chill)){ tgt.hookT = Math.max(tgt.hookT || 0, run.t + AFX.chillT); tgt.chillT = run.t + AFX.chillT; if (!tgt.kit && !tgt.boss) tgt.cd = (tgt.cd || 0) + AFX.chillCD; cue(run, h, 'chill', {x: tgt.x, y: tgt.y, fid: tgt.id}); }
+}
+function shoulderTo(run, h, dmg){
+  const by = run.heroes.find(o => o !== h && o.alive && !o.downed && dist(o, h) < AFX.link); if (!by) return dmg;
+  cue(run, h, 'link', {to: by.id}); return Math.max(0, Math.round(dmg*(1 - Math.min(AFX.cap.shoulder, stat(h, 'shoulder'))))); }
+function secondWind(run, h){
+  h.windFight = run.fightNo; const k = Math.min(AFX.cap.wind, stat(h, 'wind'));
+  h.dots = h.dots || []; h.dots.push({hps: h.maxHp*k/AFX.windT, until: run.t + AFX.windT, src: h.id, wind: true});
+  cue(run, h, 'wind'); if (!(run.windSaid || (run.windSaid = new Set())).has(h.id)){ run.windSaid.add(h.id); logLine(run, `${h.name} finds a second wind.`, 'gold'); } }
 
 /* ------------------------------------------------------------------ combat */
 function hurt(run, src, tgt, amount, kind){
@@ -1210,13 +1290,14 @@ function hurt(run, src, tgt, amount, kind){
     if (hero){
       const cc = (.18 + stat(hero, 'crit') + ((hero.bt || {}).keen || 0) + ((hero.bt || {}).arming || 0))*(has(hero, 'nightfang') && tgt.target && tgt.target !== hero ? 1.5 : 1) + (has(hero, 'unwritten') && (kind === 'shot' || kind === 'fire') && isCaster(hero) ? .15 : 0);
       crit = run.r() < cc; if (tgt.vuln && tgt.vuln.crit && tgt.vuln.until > run.t) crit = true; if (crit) dmg = Math.round(dmg*((has(hero, 'gauntlets') ? 2.4 : 1.9) + stat(hero, 'critDmg')));
-      const big = tgt.kit || tgt.boss;
-      dmg = Math.round(dmg*(1 + stat(hero, 'dmg') + (big ? stat(hero, 'boss') + (has(hero, 'kingsbane') ? .3 : 0) + (hasTrait(hero, 'glory') ? .05 : 0) : stat(hero, 'adds')) + (tgt.stagger > 0 || tgt.reelT > run.t ? stat(hero, 'stagger') : 0) + ((hero.mood || 0) > .55 ? .03 : 0)));
+      const big = tgt.kit || tgt.boss, gx = fightAffix(run, hero, tgt, kind);      // the fight affixes: finisher, close quarters, far shot, sworn friend (iq-m5-170)
+      dmg = Math.round(dmg*(1 + gx + stat(hero, 'dmg') + (big ? stat(hero, 'boss') + (has(hero, 'kingsbane') ? .3 : 0) + (hasTrait(hero, 'glory') ? .05 : 0) : stat(hero, 'adds')) + (tgt.stagger > 0 || tgt.reelT > run.t ? stat(hero, 'stagger') : 0) + ((hero.mood || 0) > .55 ? .03 : 0)));
     }
     if (tgt.stagger > 0 || tgt.reelT > run.t) dmg = Math.round(dmg*1.6);      // (a lesser foe reeling from a mace, iq-m5-158)
     if (tgt.kit === 'gravecaller' && run.foes.filter(q => q.alive && q.summoned === tgt.id).length >= 2) dmg = Math.round(dmg*.5);   // its servants soak the blows
     if (tgt.mode === 'bulwark' && src && src.team === 0){ dmg = Math.round(dmg*.5); if (!(src.bulT > run.t)){ src.bulT = run.t + .4; hurt(run, null, src, src.maxHp*.06, 'thorns'); } teach(run, src, 'bulwark', .5); }      // (it bites once a blow: a sweep through a crowd or a leap's shockwave counts once, iq-m5-066)
   }
+  if (!raw && tgt.team === 0 && dmg > 0 && stat(tgt, 'shoulder')) dmg = shoulderTo(run, tgt, dmg);      // an ally beside them (iq-m5-170)
   if (tgt.team === 0 && tgt.ward > 0){ const a = Math.min(tgt.ward, dmg); tgt.ward -= a; dmg -= a; }
   if (hero && !raw && dmg > 0 && hero.alive && !hero.downed){ const gear = stat(hero, 'leech'), buf = hero.buffs ? buffV(run, hero, 'leech') : 0;
     const steal = hero.cls === 'rogue' && kind === 'melee' && (crit || (tgt.target && tgt.target !== hero)) ? CLASS_TUNE.rogue.steal : 0;      // a rogue's blow from behind or a critical one steals (iq-m5-066b)
@@ -1233,6 +1314,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.aura === 'thorns' && run.lad && kind !== 'thorns') thornsBack(run, src, tgt, dmg, lApi(run));
   if (tgt.team === 0 && tgt.cls === 'berserker' && dmg > 0 && !raw){ tgt.rage = Math.min(CLASS_TUNE.rage.max, (tgt.rage || 0) + 1); tgt.rageT = run.t; }
   run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: dmg, crit, blocked, team: tgt.team, kind});
+  if (hero && !raw && kind !== 'rot2' && tgt.team === 1 && dmg > 0 && tgt.kind !== 'cage') blowAffix(run, hero, tgt, dmg);      // bleeding, searing and chilling blows; the finisher's spark (iq-m5-170)
   // a monster's element lingers on the hero it hits; a vampiric one drinks
   if (src && src.k && src.k.fam && tgt.team === 0 && dmg > 0 && !raw){ const el = src.k.el;
     if (el === 'fire') tgt.burn = {t: 2.5, dps: Math.max((tgt.burn || {}).dps || 0, dmg*.07)};
@@ -1401,6 +1483,7 @@ function tacPeel(run, h){ const R = run.tac || (run.tac = {plan: null, foes: {},
 function heroAct(run, h, foesNear){
   const c = CLASSES[h.cls];
   for (const q of h.skills || []) q.cdT -= DT; h.skG = (h.skG || 0) - DT;
+  if (stat(h, 'wind') && h.windFight !== run.fightNo && h.hp > 0 && h.hp < h.maxHp*AFX.windAt && foesNear && foesNear.length) secondWind(run, h);      // once a fight (iq-m5-170)
   h.cd -= DT; h.cd2 -= DT; h.cd3 -= DT; h.bashCD -= DT; h.pinCD -= DT; h.burstCD -= DT; h.cleanseCD -= DT; h.wardCD -= DT; h.healCD = (h.healCD || 0) - DT; h.leapCD = (h.leapCD || 0) - DT;
   if (h.rage > 0 && run.t - (h.rageT || 0) > CLASS_TUNE.rage.fade) h.rage = Math.max(0, h.rage - CLASS_TUNE.rage.drop*DT);      // a berserker's rage cools when nothing has hit it a while
   if (h.leap) return leapFly(run, h);                          // in the air: nothing else until it lands
@@ -1577,7 +1660,8 @@ function skillStep(run, h, tgt, foesNear, allies){
   for (const q of h.skills){
     if (q.kind === 'passive' || q.kind === 'intercept' || q.kind === 'miracle' && !(standing(run).length <= run.heroes.length - 2) || q.cdT > 0) continue;
     const used = castOne(run, h, q, X);
-    if (used){ q.cdT = q.cd*T.cd*cdMul(h)*(q.kind !== 'form' && h.form && h.form.pulse === 'archon' && h.form.until > run.t ? 0 : 1); h.skG = 1.2; h.anim.cast = .4;
+    if (used && (h.skT || {})[q.id]) cue(run, h, 'skill', {sid: q.id});      // a skill-tied affix at work (iq-m5-170)
+    if (used){ q.cdT = q.cd*T.cd*cdMul(h)*(1 - Math.min(.4, (h.skT || {})[q.id] || 0))*(q.kind !== 'form' && h.form && h.form.pulse === 'archon' && h.form.until > run.t ? 0 : 1); h.skG = 1.2; h.anim.cast = .4;
       { const at = X.at || X.tgt; run.events.push({type: 'skill', id: h.id, name: q.name, sid: q.id, x: h.x, y: h.y, tx: at ? at.x : h.x, ty: at ? at.y : h.y}); }      // (a revive's mark is on the one it raised)
       if (q.kind !== 'echo' && q.kind !== 'form') run.lastCast = {q, hid: h.id, t: run.t};
       const act = !FREEK.has(q.kind);
@@ -2007,7 +2091,7 @@ function spawnAdds(run, f, n, kinds){
 function bossAct(run, f, k, heroes, tgt){
   f.ft += DT; f.stagger = Math.max(0, f.stagger - DT);
   // the party may have found better gear since the floor began: the boss matches what they bring to the fight
-  if (!f.scaled){ f.scaled = true; const P = partyStrength(run), p0 = f.p0 || P, ro = P.off / p0.off, rd = P.def / p0.def;
+  if (!f.scaled){ f.scaled = true; const P = partyStrength(run, true), p0 = f.p0 || P, ro = P.off / p0.off, rd = P.def / p0.def;
     if (ro > 1.001){ f.hp = Math.round(f.hp*ro); f.maxHp = Math.round(f.maxHp*ro); } if (rd > 1.001) f.scale *= rd; f.gearF = P.adds; }
   if (f.downsAt == null) f.downsAt = run.downs || 0;
   if (!run.met.has(f.kit)){ run.met.add(f.kit); note(run, 'boss_seen', {boss: f.name}); run.events.push({type: 'bossmet', kit: f.kit}); ctx(run, 'boss', 5, 10); logLine(run, `${f.name} stirs.`, 'warn'); }
