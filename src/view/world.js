@@ -163,6 +163,16 @@ function focusMark(g, x, y, now){ const b = Math.floor(now*3) % 2, yy = y - 4 - 
   g.fillStyle = '#ffd36a'; g.fillRect(x - 3, yy, 7, 1); g.fillRect(x - 2, yy + 1, 5, 1); g.fillRect(x - 1, yy + 2, 3, 1); g.fillRect(x, yy + 3, 1, 1);
   g.fillStyle = '#fff3c4'; g.fillRect(x - 2, yy, 2, 1); }
 
+/* the ground's marks (iq-m5-171, 5A for build 2): over the hero holding a passage, a small gold shield; over the one the
+   party regroups on, a small gold pennant (view only: run.tac.plan.held, .regroup) */
+function holdMark(g, x, y, now){ const b = Math.floor(now*3) % 2, yy = y - 6 - b;
+  g.fillStyle = '#2a1a08'; g.fillRect(x - 3, yy - 1, 7, 6); g.fillRect(x - 2, yy + 5, 5, 1); g.fillRect(x - 1, yy + 6, 3, 1);
+  g.fillStyle = '#ffd36a'; g.fillRect(x - 2, yy, 5, 4); g.fillRect(x - 1, yy + 4, 3, 1); g.fillRect(x, yy + 5, 1, 1);
+  g.fillStyle = '#8a5a1a'; g.fillRect(x, yy + 1, 1, 3); g.fillStyle = '#fff3c4'; g.fillRect(x - 2, yy, 2, 1); }
+function rallyMark(g, x, y, now){ const b = Math.floor(now*3) % 2, yy = y - 7 - b;
+  g.fillStyle = '#2a1a08'; g.fillRect(x - 1, yy - 1, 3, 9); g.fillRect(x + 1, yy - 1, 5, 5);
+  g.fillStyle = '#c9a25a'; g.fillRect(x, yy, 1, 7); g.fillStyle = '#ffd36a'; g.fillRect(x + 1, yy, 4, 3); g.fillStyle = '#fff3c4'; g.fillRect(x + 1, yy, 2, 1); }
+
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -414,7 +424,9 @@ export class WorldView {
       if ((!run.home || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
         g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(Math.round(x - w/2), top, Math.round(w*v), 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(Math.round(x - w/2), top + 1, Math.round(w*v), 1);
         if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } }
-      if (foe && e.aware && run.inFight && run.tac && run.tac.mark === e.id && !run.home && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)) focusMark(g, Math.round(x), top - 3, now); }
+      if (foe && e.aware && run.inFight && run.tac && run.tac.mark === e.id && !run.home && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)) focusMark(g, Math.round(x), top - 3, now);
+      { const TP = !foe && run.inFight && !run.home && run.tac && run.tac.plan && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars) ? run.tac.plan : null;
+        if (TP && TP.regroup && TP.regroup.by === e.id) rallyMark(g, Math.round(x), top - 3, now); else if (TP && TP.held && TP.held.by === e.id) holdMark(g, Math.round(x), top - 3, now); } }
   }
   heroOverlay(g, run, h, x, y, now){
     // what a monster's element left on them: flames, plague bubbles, frost

@@ -271,8 +271,10 @@ for (const [k, [what, forWhat]] of Object.entries(OPT)){ const [a, b] = k.split(
 const EDICT = {servants: ['Clear servants first', 'Kill a boss\'s summoned servants before the boss.'], leader: ['Go for the leader', 'Ignore servants and strike the boss.'],
   cleric: ['Guard the cleric', 'The back line never strays far from the cleric.'], interrupts: ['Save interrupts', 'Shield Bash is kept for boss casts, always.'],
   search: ['Search everything', 'Stop for every chest, shelf and coffin.'], nosearch: ['No detours', 'Only search what is on the way.'], potions: ['Drink early', 'Heroes drink draughts sooner.'],
-  doors: ['Hold the doorways', 'In a crowded fight, or one full of archers, the front holds the passage it stands in and lets the foes come to it.'], casters: ['Casters first', 'The leader calls healers, casters, summoners and archers first, before the brutes in front of them.']};      // (iq-m5-167, the battle AI)
+  doors: ['Hold the doorways', 'In a crowded room, or one full of archers, the front steps back into the passage behind, if it is clear, and the foes come through the doorway a few at a time.'], casters: ['Casters first', 'The leader calls healers, casters, summoners and archers first, before the brutes in front of them.']};      // (iq-m5-167, the battle AI)
 for (const [k, [title, what]] of Object.entries(EDICT)) TIPS['edict:' + k] = {title: `Edict: ${title}`, what, forWhat: 'A standing order the Steward weighs in every fight. Up to three at once.'};
+TIPS.tacHold = {title: 'The shield mark', what: 'The small gold shield over a hero in a fight: the one holding a passage, the rest of the party behind them.', forWhat: 'When a room is crowded or full of archers and the way behind is clear, the front draws the foes out and steps back into the passage, so they come through the doorway a few at a time.'};
+TIPS.tacRally = {title: 'The pennant mark', what: 'The small gold pennant over a hero in a fight: the one the party has stepped back a few paces to, to regroup.', forWhat: 'When the line breaks (two badly hurt, the healer chased, a second pack joining), the party gives a little ground, drinks and pulls together, then fights on from there.'};      // (iq-m5-171, the battle AI's ground)
 TIPS.tacMark = {title: 'The focus mark', what: 'The small gold mark over a foe in a fight: the one the party\'s leader has called, that everyone turns on together.', forWhat: 'The leader (the tank, or the sharpest hero when there is none) calls the foe that matters most: their healer, a caster or a summoner before the brutes, a foe nearly dead finished off.'};
 TIPS['steward:on'] = {title: 'The Steward builds', what: 'The Steward builds rooms and hires recruits by the Purse.', forWhat: 'It always keeps a week of wages and upkeep in hand, and a recruit a week at most.'};
 TIPS['steward:off'] = {title: 'In your hands', what: 'Only you start building work and hire recruits; the Steward builds only what you queue.', forWhat: 'Wages, upkeep and repairs are still paid.'};
@@ -506,6 +508,8 @@ const HOW = {
   charter: 'Set it on the Guild screen\'s CHARTER tab, and change it whenever you like.',
   temperament: CHARTER_TAB, purse: CHARTER_TAB, care: CHARTER_TAB,
   edicts: 'Tap an edict on the CHARTER tab to give it or drop it; three at most, and some clash.',
+  tacHold: 'Nothing to do: the party chooses its ground in every fight. A Careful temperament or the edict Hold the doorways on the CHARTER tab has it pull back into a passage sooner; Bold presses into the room.',
+  tacRally: 'Nothing to do: the leader calls it when the line breaks, twice a fight at most, and never more than a few paces back. Seat someone who heals and keep draughts in the packs.',
   tacMark: 'Nothing to do: the leader calls it in every fight. "Casters first" on the CHARTER tab has him call healers, casters, summoners and archers first; a sharper leader picks better, and heroes grow sharper with every fight.',
   buildHire: 'Switch BUILDING AND HIRING on the CHARTER tab.',
   buildQueue: 'Open a room (BUILD on the HALL card, or its plate on the hall map) and choose ADD TO YOUR QUEUE; reorder or remove entries in YOUR BUILD QUEUE under BUILD, which says what each waits on.',
@@ -527,7 +531,7 @@ const HOW = {
   inPerson: 'Make the town the Company\'s next stop; while it stays there, SERVICES opens over the counter.',
   draughts: 'Buy them at an apothecary or the Greywater merchant, in person or by courier; the Steward stocks up before each contract.',
   recruits: 'Hire them from the HEROES list once a Tavern stands, or at a town\'s tavern, inn or longhouse, in person or by courier. A free bed is needed; the Steward hires by the Purse too.',
-  beds: 'Raise the Barracks for gold: 4 beds, then 8, 12, 16, 20 and 24 (one more with each perk). Then the lodgings as rank opens them (LODGINGS under BUILD on the HALL card). The Steward hires up to 10 beds (and the perks); past them, hire in person.',
+  beds: 'Raise the Barracks for gold: 4 beds, then 8, 12, 16, 20 and 24 (one more with each perk). Then the lodgings as rank opens them (LODGINGS under BUILD, on HALL). The Steward hires up to 10 beds (and the perks); past them, hire in person.',
   lodgings: 'Open LODGINGS under BUILD on the HALL card: the Bunkhouse opens at rank D, Captains\' Row at C, the Long Barracks at B, the Garrison Keep at A (its top tier at S). Raise one or queue it; the Steward builds them by the Purse.',
   retainer: 'Nothing to do: the Steward pays it every day. A hero leaves it for a full wage by joining the Company or a squad (party duty); the squads take heroes as the old barracks held them, in the order they joined.',
   mounts: 'Buy one at a stables (Greywater\'s, or a town\'s in person or by courier). House Ashcombe lends a coach once it trusts the guild.',

@@ -29,7 +29,8 @@ export const BODY = {
   ghostAllT: 5,      // and this long: through anyone
   fightGhostT: 10,   // in a fight a monster held behind its own waits much longer (it takes a free side meanwhile)
   ghostDur: 1.2,     // how long the last resort lasts
-  occCost: 7         // a cell where someone stands still, when planning round them
+  occCost: 7,        // a cell where someone stands still, when planning round them
+  sideT: .8          // head on round someone, the side chosen is kept this long (the sim's walkers, iq-m5-171; the view keeps its own)
 };
 
 /* the drawn size of a unit, as view/world.js draws it (1 a grown person) */
