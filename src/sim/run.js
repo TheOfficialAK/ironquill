@@ -2553,7 +2553,7 @@ function walkStep(run, heroes){
    Each walker's own ways (from their own stream, so nothing else's dice move): where they stand while waiting (dz), how
    quickly they set off (react) and get up to pace (acc), the drift of their pace (rate, ph), their heading (hd) and
    current speed (v). The formation: a slot for each by role, set along the leader's trail and kept apart by GAP. */
-export const WALK_TUNE = {settle: .08, gain: 1.3, gap: 1.15, margin: .38, wide: 2.6, room: 1.35, push: .9, turn: 5.5, ease: 3.5, drift: .07, breathe: .22, sway: .16, look: .004};
+export const WALK_TUNE = {settle: .08, gain: 1.3, gap: 1.15, margin: .38, wide: 2.6, room: 1.35, push: .9, turn: 5.5, ease: 3.5, drift: .07, breathe: .22, sway: .16, look: .004, order: .6, pass: 2.5};      // order, pass: taking up the walk, one more than `order` further from the leader than another is not placed ahead of them unless it saves `pass` paces of walking (iq-m5-171)
 const FAN = {scout: [.55, 1.3], front: [1.3, 1.0], ranged: [2.35, .8], healer: [2.75, .35], other: [2.1, .8]};
 const fanOf = h => isScout(h) ? FAN.scout : isFront(h) ? FAN.front : isHealer(h) ? FAN.healer : isRanged(h) ? FAN.ranged : FAN.other;
 function walker(run, h){ const f = h.fol || (h.fol = {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0});
@@ -2582,16 +2582,19 @@ function formation(run, L, mates, regroup){
   // with the least walking to everyone's place, so nobody has to cross another to reach it (the shortest way for all
   // never crosses); then each drifts slowly back to their role's place in the order, overtaking on their own side only
   if (regroup || list.some(s => s.w.key == null || s.w.out)){
-    const bs = list.map(s => s.b).sort((a, b) => a - b), perms = [], flex = list.filter(s => s.l >= .5);
+    const bs = list.map(s => s.b).sort((a, b) => a - b), perms = [], flex = list.filter(s => s.l >= .5), dL = new Map(list.map(s => [s, Math.hypot(s.h.x - L.x, s.h.y - L.y)]));
     const permute = (a, k) => { if (k === a.length){ perms.push(a.slice()); return; } for (let i = k; i < a.length; i++){ [a[k], a[i]] = [a[i], a[k]]; permute(a, k + 1); [a[k], a[i]] = [a[i], a[k]]; } };
     permute(list.slice(), 0); if (perms.length > 24) perms.length = 24;
     let best = null;
     for (const P of perms) for (let m = 0; m < (1 << flex.length); m++){
       const sides = new Map(); flex.forEach((s, j) => sides.set(s, m & (1 << j) ? -1 : 1)); list.forEach((s, j) => { if (!sides.has(s)) sides.set(s, j % 2 ? -s0 : s0); });
       const pos = place(run, L, P.map((s, j) => ({s, b: bs[j], side: sides.get(s), l: s.l})), true); let c = 0; P.forEach(s => { const q = pos.get(s.h.id); c += Math.hypot(q.x - s.h.x, q.y - s.h.y); });
+      for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) if (dL.get(P[a]) > dL.get(P[b]) + T.order) c += T.pass;      // (one further back placed ahead of one in front must pass them: the order taken up as they stand, iq-m5-171; the role's place comes back by the slow drift below)
       if (!best || c < best.c - 1e-6) best = {c, P, sides}; }
     best.P.forEach((s, j) => { s.w.key = bs[j]; s.w.side = best.sides.get(s); s.w.out = false; });
-  } else for (const s of list) s.w.key += (s.b - s.w.key)*Math.min(1, DT*T.settle);
+  } else { const old = list.map(s => s.w.key), nk = list.map((s, i) => cellRoom(run, s.h.x, s.h.y) >= 0 ? old[i] + (s.b - old[i])*Math.min(1, DT*T.settle) : old[i]);      // (back to the role's place only where there is room to pass side by side: in a passage the order holds, iq-m5-171)
+    for (let i = 0; i < list.length; i++) for (let j = 0; j < list.length; j++) if (i !== j && list[i].w.side === list[j].w.side && old[i] < old[j] && nk[i] >= nk[j]){ nk[i] = old[i]; nk[j] = old[j]; }      // (and never past one walking on the same side: that is through them, iq-m5-171)
+    list.forEach((s, i) => { s.w.key = nk[i]; }); }
   list.sort((p, q) => p.w.key - q.w.key || p.h.id - q.h.id);
   return place(run, L, list.map(s => ({s, b: s.b, side: s.w.side, l: s.l})), false);
 }

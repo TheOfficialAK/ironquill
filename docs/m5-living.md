@@ -3164,3 +3164,119 @@ mid-way replays under the new plan, as after every change to the fight).
 **Open, for later builds:** doorways and pulls, firing lanes and cover for the Company, the healer's safe pocket and
 regrouping (build 2); saved and combined skills, stuns kept for real danger, healing ahead of the blow, masters calling
 targets (build 3); the band at every grade and the time-away model fitted again to the new fights (build 4).
+
+## iq-m5-171: the battle AI, build 2 of 4: the ground (8 Nov, branch `work-tacticsB171`, from main at iq-m5-167)
+The second of the four builds the user signed off on 7 Nov ("all as recommended", with the two additions: several parties
+fighting together or near each other, and every calling and path). Build 1 gave each side a plan and a kill order; this
+build gives the plan its ground, for both sides at once (the proposal's rule: no build makes only one side smarter).
+
+**Doorways and pulls (2A, 6A)** (`sim/tactics.js doorPlan`, `passageBehind`, `slotsFor`). At the first plan of a fight:
+- **The passage held.** When the line's holder (the tank, else the first at the front) already stands in a passage as a
+  crowded or archer-heavy fight begins, he holds it where he stands and the foes come to him, as in build 1.
+- **The pull.** When he stands in the room instead, the room is crowded or full of archers, and the passage the party came
+  in by is a few paces behind him (back along the leader's own steps, out of the room and a pace and a half past the
+  doorway, `TAC.pullBack` 6 paces at most), the party pulls: the fight has begun, so the foes have seen him; he steps back
+  into the passage and the foes come through the doorway a few at a time (the bodies queue in it). The others take their
+  places behind him in the passage: the guard (a berserker or rogue) at his shoulder, the blades behind, the ranged and the
+  healer furthest back (`slotsFor`), the ranged shooting through the gap; the berserker does not leap out of a held
+  passage into the room.
+- **Only where allowed.** Never a hero drawn off alone (everyone within a few paces of the holder, nobody caged, leaping or
+  busy), never with an uncleared passage behind (a foe of another room within seven paces of the spot: no pull), never
+  against a master in its own lair, never with a foe already at blows with him. The Charter decides how crowded (6A,
+  `TAC.crowd`): Careful, or the edict "Hold the doorways", when the room holds one more foe than the party or two archers
+  and casters; Steady only when it holds three more or three archers; Bold presses in.
+- **No stand-off without end.** The foes hang back at most `TAC.standoff` (7 s), then come on; the passage is held at most
+  `TAC.doorHold` (12 s, was 9), then the party presses on; and once every foe of the room it was held against is down.
+- The fight stays a fight while the party is out of sight in the passage (`sim/run.js step`: the plan's foes within twelve
+  paces still count as near while a passage is held or the party regroups), so nobody sits down to bandages mid-pull.
+
+**The ranged: firing lanes, cover, kiting towards the tank, room from a blast** (`spotCtx`, added to `run.js pickSpot`).
+A back-liner's spot now weighs a lane to the kill target clear of friends (`TAC.lane`), cover from every foe archer in
+reach (a wall in the way or the tank's body, `TAC.cover`), a pace and a half from friends while a foe caster is in the
+fight (`TAC.spread`), and when a blade is at them, kiting towards the tank rather than away (`TAC.kite`), never onto
+ground nobody has seen. Held to the place behind the holder while a passage is held, and out of the room during a pull.
+
+**The healer's safe pocket.** The healer keeps to a point behind the tank, away from the foes (`TAC.pocket` 2.3 paces);
+when a blade is on her she calls for help ("Help me!") and the tank's peel goes to her first, whether or not he had read
+that foe himself.
+
+**Stepping back to regroup (3A)** (`regroupPlan`). When the line breaks (two heroes under a third of their health, the
+healer chased for a second and a half, or a second pack from another room joining), the leader calls "Back to me!" and the
+party gives a few paces: back into the passage it came by when it is within five paces and clear, else a couple of paces
+behind the tank away from the foes; for 3.5 s the tank waits there for what reaches him, the blades come in to him, the
+back line keeps within reach of him, and the hurt drink sooner; then the fight goes on from there. Twice a fight at
+most, fourteen seconds apart, never in a master's fight, a road scene or a raid, never more than five paces: never a
+retreat from the floor (the lair's fall-back is its own).
+
+**The tank's line in front of the back line** (build 1's measured step). While the foes come on and none is at him, the
+tank keeps within `TAC.leash` (4.6 paces) of his back line instead of running out to meet them; never against a master or
+a lieutenant, whose scripts expect him at them.
+
+**The foes (4A)** (`foeGround`, `passTarget`).
+- **Formations.** From Grade III, the families that think (all but the undead, the drowned, trolls, giants, constructs and
+  bound spirits, who press on or hold their ground) keep one of their own blades between an archer or caster and the
+  heroes' nearest blade, stepping behind it between shots (`TAC.screen` 1.4 paces).
+- **Their answer to a held passage.** Archers hang back where the passage cannot see them until the stand-off ends (from
+  Grade III; at I and II they come on), casters drop their blasts on the hero in the passage with the most friends about
+  them, brutes force the doorway; each told once in the chronicle (and shouted by the families that speak).
+- **Flight by family.** From Grade III a badly hurt beast of a hunting family (beasts, forest spirits, the Sightless,
+  lurkers) may break off for a few seconds and circle back (about one in three, by the beast; `TAC.flee`).
+- **The pull to the soft back line raised** (`TAC.soft` 1.1 to 1.35), now that cover, the pocket and the guard make it fair.
+
+**Several parties (the user's first addition).** A party teamed up with the Company shares the passage held (its people
+behind the Company's, `allySpot`) and the regroup, as well as the kill order and the lanes (build 1).
+
+**Every calling and path (the second addition).** The places come from the jobs, not the names: with no tank the first at
+the front holds the passage and the regroup (`groundGoal`), with nobody at the front there is no pull and the regroup is
+behind the sharpest hero; two healers both keep to pockets.
+
+**Calls and marks (5A).** The pull ("Back to the door!"), the passage held ("Hold here!"), the regroup ("Back to me!"), the
+healer's call for help, and the foes' answer, in bubbles in the speaker's voice and once each in the chronicle; a small
+gold shield over the hero holding a passage and a gold pennant over the one the party regroups on (`view/world.js
+holdMark`, `rallyMark`, view only), with their tips (`tacHold`, `tacRally`), the edict's tip and the handbook's page "How
+the party fights" rewritten.
+
+**The two errors on main.**
+- **The watch stood a night three cells from the doorway** (`live:camping inside a long dungeon: every night played`,
+  Hollowmere Deep, six, seed 8879). Seen frame by frame: the watch's way to the doorway ran head on into a sleeper in his
+  bedroll; going round a body she meets head on, a walker picks a side by which side of her line it lies, and with the
+  sleeper exactly on the line the side flipped every tick, so she slid right, then left, and the push that keeps two
+  bodies apart undid each slide; the held-up clock never ran because each tick's step was not cut. The root: in the sim, a
+  walker going round a body that does not move (asleep, seated, at work: `RANK.fixed`) now keeps the side it chose for
+  `BODY.sideT` (0.8 s), as the town views already did (`view/crowd.js`); `sim/run.js bodyOpts side`. The night check then
+  passes on main's own contracts with only this change.
+- **Walking heroes' paths crossing 0.55 to 0.56 a minute** (`live:the party walks like people`, the engine pass's quick
+  sample: Miller's Barrow, Low Kings' Rest, Crypt of Ash). On main at iq-m5-167 it read 0.31 a minute (quick) and 0.22
+  (full), under the limit but close; this build's fights end with the party in new places (a passage, a pocket, a
+  regroup) and pushed the quick reading to 0.47. Every crossing traced came from the formation (`sim/run.js formation`),
+  not the fight: (1) taking up the walk after a fight, the order was chosen by the least walking for all, so a hero
+  standing further back could be placed ahead of one in front and had to pass them; (2) afterwards each hero's place in
+  the order drifts back to their role's (a ranger to the front as a scout), and when two walking on the same side swapped
+  places in the order the one behind walked through the one ahead, often in a passage. Now the order is taken up as they
+  stand (`WALK_TUNE.order`, `pass`: someone further from the leader is placed ahead only when it saves real walking), the
+  drift back to the role's place happens only in a room, and never past someone on the same side. Crypt of Ash went from
+  20 crossings to 6, Low Kings' Rest from 9 to 3; the check reads 0.16 a minute (quick) and 0.10 (full; main 0.22), bunched 4.5% (main 8.4%), lockstep 0.7% (1.1%), starting or stopping together 18.6% (20.6%).
+
+**Measured** (main at iq-m5-167 against this build, the same seeds; rough, as the user wants it). At-level wins, the
+founders, `MON=1 node tools/gradetest.mjs 24`:
+
+GRADETABLE
+
+The audit's counts, `tools/tactics_measure.mjs` on its 28 contracts (main at iq-m5-167 against this build):
+
+MEASURETABLE
+
+**Checks.** `tools/police/tactics.mjs` gains `ground()` (live): four line-ups (the founders, no tank, five, six with nobody at
+the front) at Grades III and V under a Careful Charter with "Hold the doorways" and under Steady: every pull only for a
+crowded or archer-heavy room, with the passage behind cleared, never from a master's fight, nobody further off than a few
+paces; at least one pull; nobody drawn off alone while a passage is held (no friend within a few paces, a foe at them,
+far from the passage, over two seconds); no passage held past its limit and no archer hanging back past the stand-off;
+every regroup a few paces and on the same floor; a friend in a ranged hero's firing lane a fifth of the time at most, the
+back line in cover from foe archers a quarter at least, the cleric's distance from the tank; foe archers and casters
+screened by their own, hanging back from a held passage, beasts' flight. `tools/tactics_measure.mjs` counts passages held,
+pulls, regroups, lanes, cover, the cleric's distance and foes screened. Shots: `tools/shots171.cjs`.
+Sim change: results of contracts, scenes and raids move; determinism the same; old saves load and play on.
+
+**Open, for later builds:** saved and combined skills, stuns kept for real danger, healing ahead of the blow, masters
+calling targets, the full plan on the road and in raids (build 3); the band at every grade and the time-away model fitted
+again to the new fights (build 4).
