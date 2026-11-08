@@ -1,4 +1,4 @@
-// Shots of what waits for you and the shortcuts (iq-m5-195, the UI redesign's build 4: B1 dots and a leading line, F1
+// Shots of what waits for you and the shortcuts (iq-m5-184, the UI redesign's build 4: B1 dots and a leading line, F1
 // shortcuts), and a check that each shortcut goes where it says, pressed as the player presses it (a real tap on the
 // canvas for the hall's buildings and the gold, the HUD's own buttons for the rest). Prints "shortcuts work" or what failed.
 // Usage: node tools/shotsD195.cjs <dir> [port] [prefix]   (the local server: python3 -m http.server <port>)

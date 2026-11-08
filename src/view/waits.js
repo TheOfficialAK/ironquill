@@ -1,4 +1,4 @@
-/* What waits for you (iq-m5-195, the UI redesign's fourth build, B1; the user signed off the navigation proposal on
+/* What waits for you (iq-m5-184, the UI redesign's fourth build, B1; the user signed off the navigation proposal on
    7 Nov, "ok, all as proposed": "a dot on the tab and chip where something waits, and that tab's card opens with one
    line saying what, with its button"). One list of the things that wait for the player, read once and drawn three
    ways: a dot on the tab that owns it (hud.js drawNav), a dot on the chip, plate or tile that leads to it, and the

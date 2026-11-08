@@ -137,7 +137,7 @@ export async function since(ref){
   out.push(F('info', 'language', `${n} lines added since ${ref} read by every word rule.`, 'git diff'));
   return out; }
 
-/* no dead ends (iq-m5-195, the UI redesign's build 4; the user signed off the proposal on 7 Nov, "ok, all as proposed": "a
+/* no dead ends (iq-m5-184, the UI redesign's build 4; the user signed off the proposal on 7 Nov, "ok, all as proposed": "a
    line that sends you somewhere ("from the Guild screen", "on the HALL tab") must sit beside a button that goes there,
    and no line may name a tab or plate that no longer exists"; the second half is the old-path rule above). A line that
    points: it names a place on screen by a capitalised name and what it is (the Guild screen, the HEROES tab, the Company

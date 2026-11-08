@@ -1,4 +1,4 @@
-// What waits for you (iq-m5-195, the UI redesign's build 4, B1; the user signed off the proposal on 7 Nov, "ok, all as
+// What waits for you (iq-m5-184, the UI redesign's build 4, B1; the user signed off the proposal on 7 Nov, "ok, all as
 // proposed": a dot on the tab and the chip where something waits, the tab's card leading with one line and its button).
 // src/view/waits.js holds the one list; this check (data layer, "what waits for you"):
 //   fails  a kind owned by a tab not on the tab bar; a dot that draws a number or any word (a dot is a dot, never a count);

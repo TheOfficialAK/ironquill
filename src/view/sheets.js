@@ -13,7 +13,7 @@
           from   what opens it: another sheet or scene, 'kind>tab' when it sits on a tab of that sheet (a tap more),
                  'tab:<tab>' for the tab bar itself;
           often  used most sessions or every few days (the proposal's table): within two taps of the tab bar.
-   iq-m5-195 (build 4, F1): the shortcuts from where things happen are rows' openers too: the gold in the strip opens the
+   iq-m5-184 (build 4, F1): the shortcuts from where things happen are rows' openers too: the gold in the strip opens the
    ledger on every screen, a feed line what it is about, a building on the hall map its sheet, ORDER BY COURIER a far
    town's services, SET DUTIES the heroes. What waits for you (B1) is view/waits.js.
    View only: nothing here touches the guild or the simulation. */
@@ -45,9 +45,9 @@ export const SHEETS = {
   // the guild as a whole (the GUILD tab: the Guild screen and its tiles, iq-m5-176, D1; each tile one tap)
   guild: {name: 'THE GUILD', tab: 'guild', from: ['tab:guild', 'realm'], often: true},
   charter: {name: 'THE CHARTER', tab: 'guild', from: ['guild'], often: true},
-  ledger: {name: 'THE LEDGER', tab: 'guild', from: ['guild', 'hallmap', 'realm', 'town', 'run'], often: true},      // (the gold in the strip opens it on every screen, iq-m5-195)
+  ledger: {name: 'THE LEDGER', tab: 'guild', from: ['guild', 'hallmap', 'realm', 'town', 'run'], often: true},      // (the gold in the strip opens it on every screen, iq-m5-184)
   treasury: {name: 'THE TREASURY', tab: 'guild', from: ['guild', 'banner'], often: true},
-  household: {name: 'THE HOUSEHOLD', tab: 'guild', from: ['guild', 'hallmap'], often: true},      // (the lodge on the hall map, iq-m5-195)
+  household: {name: 'THE HOUSEHOLD', tab: 'guild', from: ['guild', 'hallmap'], often: true},      // (the lodge on the hall map, iq-m5-184)
   couriers: {name: 'COURIERS', tab: 'guild', from: ['guild'], often: true},
   notices: {name: 'NOTICES', tab: 'guild', from: ['guild', 'town', 'feed'], often: true},
   wall: {name: 'THE WALL', tab: 'guild', from: ['guild'], often: true},
@@ -70,7 +70,7 @@ export const SHEETS = {
   forge: {name: 'THE FORGE', tab: 'hall', from: ['hallmap', 'room'], often: true},
   curios: {name: 'THE CABINET', tab: 'guild', from: ['guild', 'room']},      // (its one home the Guild screen's CABINET; the archive's door where it stands, iq-m5-176)
   // heroes (the HEROES tab: HEROES · STASH · TAVERN · RELICS, tabs of one sheet)
-  roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'vault', 'room', 'forge'], often: true},      // (SET DUTIES on a room and the forge, iq-m5-195)
+  roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'vault', 'room', 'forge'], often: true},      // (SET DUTIES on a room and the forge, iq-m5-184)
   ghero: {name: null, tab: 'heroes', from: ['roster', 'feed'], often: true},
   recruits: {name: 'THE TAVERN', tab: 'heroes', from: ['roster']},
   stash: {name: 'THE STASH', tab: 'heroes', from: ['roster'], often: true},

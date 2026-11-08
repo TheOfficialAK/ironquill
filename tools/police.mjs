@@ -77,7 +77,7 @@ import * as DA from './police/data.mjs';
 import * as SI from './police/sim.mjs';
 import * as LI from './police/live.mjs';
 import * as AD from './police/advise.mjs';
-import * as WTS from './police/waits.mjs';      // what waits for you: the dots clear when dealt with, never a count (iq-m5-195)
+import * as WTS from './police/waits.mjs';      // what waits for you: the dots clear when dealt with, never a count (iq-m5-184)
 import * as LG from './police/language.mjs';      // the language engine: every word rule on every line the player reads (iq-m5-099)
 import * as RC from './police/rulechecks.mjs';      // standing rules no other check held (iq-m5-099)
 import * as RUL from './police/rules.mjs';      // the rules ledger and its meta-check (iq-m5-099)

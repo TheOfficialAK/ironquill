@@ -77,7 +77,7 @@ const STATES = [
   ['merchant', `q.hud.open({k: 'merchant', back: 'town'});`],
   ['temple', `const n = Object.keys(q.guild.heroes)[0]; q.guild.heroes[n].injuredUntil = q.guild.clock + 3000; q.hud.open({k: 'temple', back: 'town'});`],
   ['stables', `q.hud.open({k: 'stables', back: 'town'});`],
-  // what waits for you (iq-m5-195, B1): a request and an urgent notice on GUILD, a room to raise on HALL, a path on HEROES;
+  // what waits for you (iq-m5-184, B1): a request and an urgent notice on GUILD, a room to raise on HALL, a path on HEROES;
   // the shortcuts (F1): a town the Company is not in with ORDER BY COURIER, the gold opening the ledger
   ['waits-guild', `const G = q.guild, RE = await import('/src/sim/realm.js'), TW = await import('/src/sim/town.js'); window.__wq = G.realm.request; G.realm.request = {id: 'x', name: 'The Ashen Pact', until: G.clock + 6*RE.HOUR, site: 'thornfield', col: '#a04040', kind: 'help'}; TW.fixTown(G).urgent = {site: 'thornfield', until: G.clock + 2*RE.DAY, why: 'Hurry.'}; (await import('/src/view/waits.js')).forgetSeen(); q.hud.open({k: 'guild'});`],
   ['waits-guild-map', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
@@ -127,7 +127,7 @@ const STATES = [
     G.gems = [{id: 'a', k: 'ruby', t: 0}, {id: 'b', k: 'ruby', t: 0}, {id: 'c', k: 'ruby', t: 0}, {id: 'd', k: 'onyx', t: 1, fam: 'undead'}, {id: 'e', k: 'sapphire', t: 2}];
     const it = Object.values(G.heroes[n[0]].gear).find(q => q && q.rar !== 'com') || G.heroes[n[0]].gear.weapon; it.rar = it.rar === 'com' ? 'rar' : it.rar; it.sockets = [{k: 'onyx', t: 1, fam: 'undead'}, null]; it.temper = 2;
     q.hud.open({k: 'forge', back: 'hallmap'}); q.hud.sel = it.uid || it.fid || n[0] + it.slot + it.name;`],
-  ['forge-long', `const G = q.guild, n = Object.keys(G.heroes), it = Object.values(G.heroes[n[0]].gear).find(z => z && z.rar !== 'com') || G.heroes[n[0]].gear.weapon; window.__fa = it.affixes; it.affixes = [{st: 'sear', v: .065}, {st: 'bleed', v: .077, greater: true}].concat(it.affixes || []).slice(0, 4); q.hud.open({k: 'forge', back: 'hallmap'}); q.hud.sel = it.uid || it.fid || n[0] + it.slot + it.name;`],      // (the longest fight affixes, wrapped on a narrow phone, iq-m5-195)
+  ['forge-long', `const G = q.guild, n = Object.keys(G.heroes), it = Object.values(G.heroes[n[0]].gear).find(z => z && z.rar !== 'com') || G.heroes[n[0]].gear.weapon; window.__fa = it.affixes; it.affixes = [{st: 'sear', v: .065}, {st: 'bleed', v: .077, greater: true}].concat(it.affixes || []).slice(0, 4); q.hud.open({k: 'forge', back: 'hallmap'}); q.hud.sel = it.uid || it.fid || n[0] + it.slot + it.name;`],      // (the longest fight affixes, wrapped on a narrow phone, iq-m5-184)
   ['forge-long-back', `const G = q.guild, n = Object.keys(G.heroes), it = Object.values(G.heroes[n[0]].gear).find(z => z && z.rar !== 'com') || G.heroes[n[0]].gear.weapon; it.affixes = window.__fa; q.hud.open({k: 'forge', back: 'hallmap'});`],
   ['forge-gems', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'gems'});`],
   ['forge-new', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'new'});`],
@@ -370,7 +370,7 @@ const STATES = [
         const below = t => A.texts.some(u => u !== t && Math.abs(u.y - t.y - 10) <= 1 && (Math.abs(u.x - t.x) <= 1 || Math.abs(u.x + u.w/2 - t.x - t.w/2) <= 2)), dangle = [...new Set(A.texts.filter(t => t.str !== t.str.toUpperCase() && /\s(a|an|the|of|to|in|on|at|by|and|or|for|&)$/i.test(t.str.trim()) && below(t)).map(t => `line ends on "${t.str.trim().split(' ').pop()}": ${t.str.trim()}`))];
         const seen = [...new Set(FD.filter(f => !f.poi).map(f => `faded for ${f.who}, who is not with the Company nor followed`))]; A.on = false; const W = A.texts.length ? A.texts[0].c : 0;
         const T = A.texts.filter(t => t.str.trim());
-        const HS = (q.hud.hits || []).map(z => ({x: z.x, y: z.y, w: z.w, h: z.h, go: z.go || null}));      // (the buttons beside the words, for the dead-end check, iq-m5-195)
+        const HS = (q.hud.hits || []).map(z => ({x: z.x, y: z.y, w: z.w, h: z.h, go: z.go || null}));      // (the buttons beside the words, for the dead-end check, iq-m5-184)
         const over = [], off = [];
         for (let i = 0; i < T.length; i++){ const a = T[i];
           if (a.x < 0 || a.x + a.w > W) off.push(a.str);
@@ -456,7 +456,7 @@ const STATES = [
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));
       res.words = await LGM.rendered(res.said || []);
-      // no dead ends (iq-m5-195, the UI redesign's build 4): a line that sends you somewhere sits beside a button that goes there
+      // no dead ends (iq-m5-184, the UI redesign's build 4): a line that sends you somewhere sits beside a button that goes there
       res.dead = res.book ? [] : LGM.deadRendered(res.deadT || [], res.deadH || []);      // (the Handbook's pages explain where things are, as tips do)
       if (res.nav.length || res.foot.length || res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length || res.words.length || res.dead.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.nav) console.log('   nav: ' + o); for (const o of res.foot) console.log('   screen: ' + o); for (const o of res.words) console.log('   words: ' + o); for (const o of res.dead) console.log('   dead end: ' + o); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
         await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`}); }

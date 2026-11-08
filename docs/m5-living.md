@@ -3646,7 +3646,7 @@ gives the frames it took.
 logic engine (`--engines=logic`, with a server up) ran 80 of its checks with no errors before a 50-minute limit cut it at
 "contracts with five and six" under a load of about 50 on 4 cores.
 
-## iq-m5-195: what waits for you, and shortcuts (the UI redesign, build 4 of 4) (8 Nov, branch `work-uiD195`, from main at iq-m5-178, merged with main at iq-m5-180)
+## iq-m5-184: what waits for you, and shortcuts (the UI redesign, build 4 of 4) (8 Nov, branch `work-uiD195`, from main at iq-m5-178, merged with main at iq-m5-180)
 The user signed off the navigation proposal on 7 Nov ("ok, all as proposed", https://claude.ai/artifact/CaTkRLK8239XwFqMxSGtL7).
 This is its fourth and last build, B1 and F1. View only: saves, the simulation and the balance untouched (determinism the same;
 old saves load as they are; nothing new is kept on the guild; three words changed in sim text: the urgent notice is "on the

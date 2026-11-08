@@ -773,7 +773,7 @@ function tap(ev){
     if (h.act === 'keep_cloud') cloud.resolve('cloud');
     ev.preventDefault(); return;
   }
-  // a building on the hall map, tapped on its walls or floor (iq-m5-195, F1: "a building on the hall map opens its
+  // a building on the hall map, tapped on its walls or floor (iq-m5-184, F1: "a building on the hall map opens its
   // sheet"): the cell under the finger, between the card and the foot of the screen
   if (hud.mode === 'hall' && hud.modal && hud.modal.k === 'hallmap' && !raidRun && !hud.follow && y > (hud.headerB || 0) && y < (hud.footerT || 1e9)){ const B = hallBuildingAt(x, y); if (B && hud.openBuilding(B.id)){ ev.preventDefault(); return; } }
 }

@@ -35,7 +35,7 @@ export function buildQueueSheet(h, g, x, y, w, ht, closeBtn){
   panel(g, x, y, w, ht, 'YOUR BUILD QUEUE'); closeBtn();
   const B = [], S = queueState(G);
   B.push(h.tb(g, queueRule(G), x + 10, w - 20, DIM, 6, 'buildQueue'));
-  if (!S.length) B.push(h.tbGo(g, 'Nothing is queued. Open a room and choose ADD TO YOUR QUEUE.', x + 10, w - 20, FAINT, 6, 'THE ROOMS', () => h.open(m.prev && m.prev.k === 'build' ? m.prev : {k: 'build', back: 'hallmap'}), 'build'));      // (the rooms, a button away, iq-m5-195)
+  if (!S.length) B.push(h.tbGo(g, 'Nothing is queued. Open a room and choose ADD TO YOUR QUEUE.', x + 10, w - 20, FAINT, 6, 'THE ROOMS', () => h.open(m.prev && m.prev.k === 'build' ? m.prev : {k: 'build', back: 'hallmap'}), 'build'));      // (the rooms, a button away, iq-m5-184)
   S.forEach((e, i) => { const R = ROOMS[e.room], L = wrap(e.why, w - 30), cost = `Cost ${Math.round(e.cost).toLocaleString('en')} gold${e.buy ? ', the short materials sent for included' : ''}.`, CL = wrap(cost, w - 30);
     const bh = 12 + (L.length + CL.length)*10 + 26;
     B.push({h: bh + 4, draw: by => { g.fillStyle = i ? '#1c1924' : '#221d2c'; g.fillRect(x + 8, by - 2, w - 16, bh);

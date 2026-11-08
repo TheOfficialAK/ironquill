@@ -52,7 +52,7 @@ const why = r => ({cost: 'Not enough gold.', gone: 'Someone else got there first
 export function svcsSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, P = placeById(m.place), person = m.via === 'person' && inPerson(G, m.place), B = [];
   panel(g, x, y, w, ht, `${P.name.toUpperCase()}${person ? '' : '  ·  BY COURIER'}`); closeBtn();
-  if (m.via === 'person' && !person) B.push(h.tbGo(g, `The Company is not in ${P.name} any more. Its services are open to you by courier, slower and for a fee.`, x + 10, w - 44, FAINT, 6, 'ORDER BY COURIER', () => { m.via = 'courier'; }, 'svcs', 'couriers'));      // (there and then, iq-m5-195, F1)
+  if (m.via === 'person' && !person) B.push(h.tbGo(g, `The Company is not in ${P.name} any more. Its services are open to you by courier, slower and for a fee.`, x + 10, w - 44, FAINT, 6, 'ORDER BY COURIER', () => { m.via = 'courier'; }, 'svcs', 'couriers'));      // (there and then, iq-m5-184, F1)
   else if (person) B.push(h.tb(g, `The Company is here: buy, hire and have things done in person.`, x + 10, w - 44, DIM, 6, 'inPerson'));
   else { const C = courierPlan(G, m.place); B.push(h.tb(g, `A courier rides from the hall: about ${Math.round(C.out.hours)} h there and ${Math.round(C.back.hours)} h back, for a fee of ${n(C.fee)} gold. Goods are paid for in ${P.name} if they are still there, and travel back with the courier; recruits ride beside it.`, x + 10, w - 44, DIM, 6)); }
   for (const S of servicesAt(m.place, G)){ if (!person && S.personal) continue;
