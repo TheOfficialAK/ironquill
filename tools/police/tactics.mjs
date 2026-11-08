@@ -121,7 +121,7 @@ export async function ground({grades = [3, 5], secs = 900} = {}){
   const doors = A.doors || [], pulls = doors.filter(d => d.kind === 'pull'), holds = doors.filter(d => d.kind === 'hold'), rg = A.regroups || [];
   // pulls only where allowed (2A): a crowded or archer-heavy room, the passage behind cleared, never a master's lair, never under a Bold Charter without the edict
   for (const d of pulls){ const rule = d.doors ? T.TAC.crowd.Careful : T.TAC.crowd[d.temper] || null;
-    if (!rule || !(d.foes - d.n >= rule[0] || d.archers >= rule[1])) out.push(F('error', 'tactics', `A pull into a passage for a room that was neither crowded nor full of archers (${d.foes} foes, ${d.archers} archers, ${d.n} heroes, ${d.temper}${d.doors ? ', Hold the doorways' : ''}).`, at));
+    if (!rule || !(d.ratio >= rule[0] - 1e-9 || d.far >= rule[1])) out.push(F('error', 'tactics', `A pull into a passage for a room whose foes neither outweighed the party (${d.ratio.toFixed(2)} of its weight) nor shot from out of reach (${d.far}; ${d.foes} foes, ${d.n} heroes, ${d.temper}${d.doors ? ', Hold the doorways' : ''}).`, at));
     if (d.uncleared) out.push(F('error', 'tactics', `A pull back into a passage with ${d.uncleared} foe${d.uncleared > 1 ? 's' : ''} still behind it.`, at));
     if (d.master) out.push(F('error', 'tactics', 'A pull from a master\'s own fight.', at));
     const far = d.heroes.filter(([, x, y]) => Math.hypot(x - d.at[0], y - d.at[1]) > T.TAC.pullBack + 2.5).length; if (far) out.push(F('error', 'tactics', `A pull with ${far} hero${far > 1 ? 'es' : ''} further off than a few paces (drawn off alone).`, at)); }

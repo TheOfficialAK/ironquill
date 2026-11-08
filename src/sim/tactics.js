@@ -44,7 +44,9 @@ export const TAC = {
   doorHold: 12,              // seconds the holder keeps a passage before he presses on (no stand-off without end)
   /* the ground (iq-m5-171, build 2 of 4) */
   pullBack: 6,               // the most paces the line steps back into a passage for a pull (a few: never a retreat from the floor)
-  crowd: {Careful: [1, 2], Steady: [3, 3], Bold: null},      // a pull for a room with this many foes more than heroes, or this many archers and casters (2A); Bold presses in (6A); the edict "Hold the doorways" pulls as Careful does
+  crowd: {Careful: [1.15, 2], Steady: [1.5, 2], Bold: [2, 3]},      // a pull or a passage held (2A) when the foes' weight clearly outweighs the party's (health × harm on each side: two great brutes count for more than three rats), or so many of their archers and casters stand beyond a few paces' reach; Careful (and the edict "Hold the doorways") at a small margin, Steady at a clear one, Bold only when badly outmatched (6A; the user, 8 Nov: "based on real world battle logic", iq-m5-175; heads in builds 1 and 2)
+  far: 7,                    // a foe archer or caster this far from the line's holder, or behind one of its own blades, shoots from where the party cannot reach it in a few paces
+  even: .3,                  // the bare reckoning of weight (health × harm a second) leaves out armour, healing, draughts and skills, which at level make a party some three times what the bare numbers say: a room weighing this much against the party is an even fight (set on the first plans of real contracts at Grades II to VII so that Steady uses a chokepoint about once in twenty to forty fights, as the user asked: the foes weighed .055 at the median, .3 to .38 at the 97th)
   standoff: 7,               // seconds the foes hang back from a held passage before they come on (no stand-off without end)
   regroup: {secs: 3.5, gap: 14, max: 2, hurt: .35, chased: 1.5, back: 2.2, far: 5},      // stepping back to regroup (3A): how long, how often, the line broken (two badly hurt, the healer chased so long, a second pack), how far
   pocket: 2.3,               // paces behind the tank, away from the foes, the healer keeps to (her safe pocket)
@@ -172,8 +174,9 @@ function doorPlan(run, H, heroes, pool, E, T0, no, cx, cy){
   if (!H || !TAC.use.hold || run.scene || run.raid || !run.d || !run.d.roomOf || run.arena || run.night) return no_('none');
   if (pool.some(f => f.kit || f.boss)) return no_('master');      // a master's own fight keeps its own ground
   const rule = E.includes('doors') ? TAC.crowd.Careful : (T0 in TAC.crowd ? TAC.crowd[T0] : TAC.crowd.Steady); if (!rule) return no_('bold');
-  const archers = pool.filter(f => ranged(run, f)).length;
-  if (!(pool.length - heroes.length >= rule[0] || archers >= rule[1])) return no_('small');
+  const ratio = weightRatio(run, heroes, pool), archers = shootersOut(run, H, heroes, pool);
+  audit('ratio', run, ratio, T0);
+  if (!(ratio >= rule[0] || archers >= rule[1])) return no_('small');
   const ids = pool.map(f => f.id);
   if (cellRoom(run, H.x, H.y) < 0){ const l = Math.hypot(H.x - cx, H.y - cy) || 1;      // already in a passage: he holds it where he stands
     return {no, kind: 'hold', at: [H.x, H.y], mouth: null, dir: [(H.x - cx)/l, (H.y - cy)/l], room: null, by: H.id, t0: run.t, until: run.t + TAC.doorHold, standoff: run.t + TAC.standoff, foes: ids}; }
@@ -183,6 +186,21 @@ function doorPlan(run, H, heroes, pool, E, T0, no, cx, cy){
   if (pool.some(f => Math.hypot(f.x - H.x, f.y - H.y) < 2.6)) return no_('close');      // already at blows: no stepping back under them
   if (run.foes.some(f => f.alive && f.kind !== 'cage' && !ids.includes(f.id) && Math.hypot(f.x - P.at[0], f.y - P.at[1]) < 7 && cellRoom(run, f.x, f.y) !== room)) return no_('uncleared');      // the passage behind not cleared: no pull
   return {no, kind: 'pull', at: P.at, mouth: P.mouth, dir: P.dir, room, by: H.id, t0: run.t, until: run.t + TAC.doorHold, standoff: run.t + TAC.standoff, foes: ids};
+}
+/* the foes' weight against the party's (iq-m5-175, the user's "real world battle logic"): each side's standing health
+   times the harm it deals a second (a Lanchester reckoning: what wears the other side down), so two great brutes outweigh
+   three rats, and a hurt party weighs less */
+export function weightRatio(run, heroes, pool){
+  let FH = 0, FD = 0, HH = 0, HD = 0;
+  for (const f of pool){ const k = kf(run, f); FH += Math.max(0, f.hp); FD += (k.dmg ? (k.dmg[0] + k.dmg[1])/2 : 20)*(f.scale || 1)/Math.max(.4, k.rate || 1.3); }
+  for (const h of heroes){ const c = CLASSES[h.cls] || {}; HH += Math.max(0, h.hp); HD += (c.dmg ? (c.dmg[0] + c.dmg[1])/2 : 15)*(h.mult || 1)*(h.lvF || 1)/Math.max(.4, c.rate || 1.2); }
+  return FH*FD/Math.max(1, HH*HD)/TAC.even;
+}
+/* their archers and casters shooting from where the party cannot reach them in a few paces: far from the line's holder,
+   or behind one of their own blades */
+export function shootersOut(run, H, heroes, pool){
+  const blades = pool.filter(f => !ranged(run, f));
+  return pool.filter(f => ranged(run, f) && (D(f, H) > TAC.far || blades.some(b => screened(H, f, b)))).length;
 }
 /* the passage the party came in by: back along the leader's trail from the holder, out of his room and a pace and a
    half into the passage beyond its mouth, within TAC.pullBack paces (null: none that near, or it runs into another room) */
@@ -513,11 +531,13 @@ function audit(k, run, a, b, c){ const A = globalThis.__IQ_TAC; if (!A) return;
     const key = c.map(h => h.cls).sort().join(','); (A.lineups || (A.lineups = {}))[key] = (A.lineups[key] || 0) + 1; }
   if (k === 'order'){ A.orders = (A.orders || 0) + 1; if (!a.alive || !b.includes(a)) (A.bad || (A.bad = [])).push('an order onto a foe fallen or out of reach'); }
   if (k === 'door'){ const n = A.doors || (A.doors = []), E = (run.charter && run.charter.edicts) || [], T0 = (run.charter && run.charter.temperament) || 'Steady';
-    n.push({kind: a.kind, at: a.at.slice(), t: run.t, until: a.until, standoff: a.standoff, room: a.room, by: a.by, heroes: b.map(h => [h.id, h.x, h.y]), foes: c.length, archers: c.filter(f => ranged(run, f)).length, n: b.length, temper: T0, doors: E.includes('doors'), master: c.some(f => f.kit || f.boss),
+    const Hh = b.find(h => h.id === a.by) || b[0];
+    n.push({kind: a.kind, at: a.at.slice(), t: run.t, until: a.until, standoff: a.standoff, room: a.room, by: a.by, heroes: b.map(h => [h.id, h.x, h.y]), foes: c.length, archers: c.filter(f => ranged(run, f)).length, ratio: weightRatio(run, b, c), far: Hh ? shootersOut(run, Hh, b, c) : 0, n: b.length, temper: T0, doors: E.includes('doors'), master: c.some(f => f.kit || f.boss),
       uncleared: a.kind === 'pull' ? run.foes.filter(f => f.alive && f.kind !== 'cage' && !c.includes(f) && Math.hypot(f.x - a.at[0], f.y - a.at[1]) < 7 && cellRoom(run, f.x, f.y) !== a.room).length : 0, grade: run.grade || 1});
     if (a.kind === 'pull' && b.some(h => Math.hypot(h.x - a.at[0], h.y - a.at[1]) > TAC.pullBack + 1.5)) (A.bad || (A.bad = [])).push('a pull with a hero left more than a few paces off'); }
   if (k === 'regroup'){ (A.regroups || (A.regroups = [])).push({at: a.at.slice(), from: a.from, why: a.why, t: run.t, grade: run.grade || 1});
     if (a.from && Math.hypot(a.at[0] - a.from[0], a.at[1] - a.from[1]) > TAC.regroup.far + .5) (A.bad || (A.bad = [])).push('a regroup further back than a few paces'); }
+  if (k === 'ratio'){ (A.ratios || (A.ratios = [])).push([Math.round(a*100)/100, b]); }
   if (k === 'why'){ const w = A.why || (A.why = {}); w[a] = (w[a] || 0) + 1; }
   if (k === 'flee' || k === 'hang' || k === 'screen'){ A[k] = (A[k] || 0) + 1; if (k === 'hang' && b && run.t > b.standoff + .1) (A.bad || (A.bad = [])).push('archers hanging back past the stand-off'); }
   // build 3 (iq-m5-175): the skills' timing, the masters' calls, the guards, the summonings placed
