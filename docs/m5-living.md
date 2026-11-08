@@ -3645,3 +3645,24 @@ gives the frames it took.
 (`savecompat --quick`, 46 saves); the merged build's check passes too (0.1 to 3.1 s, 7 to 30 frames). The engine pass on the
 logic engine (`--engines=logic`, with a server up) ran 80 of its checks with no errors before a 50-minute limit cut it at
 "contracts with five and six" under a load of about 50 on 4 cores.
+
+## iq-m5-199: the Heat dial and daily and weekly commissions (8 Nov, branch `work-heat199`, from main at iq-m5-178, merged with main at iq-m5-180)
+The design of 8 Nov (`docs/designs/m5-designs.md`, sections 4 and 5), signed off "all as recommended": 10A, 11A, 12A, 13A, 14A.
+
+**The Heat dial** (`src/sim/heat.js`):
+- On the Charter (the CHARTER tile): HEAT 0 to 5, each step's words, the modifiers the guild's deepest grade allows as tiles (tap to bar; Tyrant shown faint until the boss mechanics register `HEAT_HOOKS.tyrant`). Opens at rank E (`HEAT_TUNE.rank`).
+- Steps by grade (`STEPS`): 1 at II, 2 at III and IV, 3 at V and VI, 4 at VII, 5 at VIII.
+- Modifiers (`ALL_MODS`): the ladder's floor conditions (`mod:<k>`, laid on every floor in turn, collapsing never the last), the elites' auras (`aura:<k>`, every elite carries one), Fortified (foes a tenth tougher and harder-hitting), Short rations (the packs at three fifths), Hunted (an aware elite with an aura stalks one floor, `delve.js hunter`), Tyrant (a hook). Drawn from the contract's own stream, no more floor conditions than floors, never the last contract's set (`drawMods`, `g.realm.heat.last`).
+- The Steward (`heatFor`, called as the Company sets out in `trip.js`, kept as `T.heat`): set aside for a quest, a story step, a quest dungeon and a first clear; one step dropped after a loss (`g.realm.heat.drop`); capped by the grade; squads never (`contractOpts(..., noHeat)`); `contractOpts` lays it on the ladder's plan (`applyHeat`) and passes `opts.heat` to the run.
+- Each step also stands the floor's guardians a little stronger (`HEAT_TUNE.guard`): measured, the modifiers alone barely moved a Grade VIII contract (21 of 24 at Heat 0, 2 and 5).
+- Pays (`heatSettle`, from `guild.js settle`, the Company's only): 12% more gold a step (booked as Contracts), 12% a step of what the haul would salvage as materials, finer finds within the grade's limit (`findK`, in `run.js lootRarity`/`dropLoot` and the summary model), Heat deeds (`g.realm.heat.deeds`: a first win at each step, a step with nobody down, Heat 5 at Grade VIII; for the Book of Deeds when Collections is built). Never XP, levels or renown.
+- Time away: the summary model reads `opts.heat` (finer finds; the master's fight `HEAT_AWAY.fight` a step).
+- Seen: "Heat 2: Cursed, Hunted" in gold on the dungeon's header, on the contract's card with its pay, on the Company's card while on the road; the floor's condition named as before.
+
+**Commissions** (`src/sim/commissions.js`, `src/view/commsheet.js`):
+- Posted by `commissionsDay` (from `stewardDay`) on their own stream: three dailies a day (a contract in the rain, a dungeon cleared, a puzzle solved, elites put down, a gem, a curio, an evening at a tavern, a squad's contract, a contract won under Heat) and two weeklies each seventh day (a master of a family slain with nobody down, a town's standing raised a step, four dungeons cleared, the deepest grade's work, five puzzles, three squads' contracts); only kinds the guild can meet now. A daily stays seven days, a weekly fourteen; then it comes down.
+- Filled only by real work (`commContract` from `settle`, watched or settled while away; `commCurio` from `findCurio`; `commAct` from the life engine's `finish`). A met daily pays at once; a met weekly offers three rewards (yours on the board, else the Steward's by the Purse after two days). Gold (Quests and events in the ledger), materials, a gem, field dressings and mending draughts, a skill book now and then; scaled by `priceScale`. Never XP or renown. A feed line when one is met.
+- The Steward's lean (`commLean` in `realm.js pickContract`: +1.2 for a site that would serve one, +2.6 for the pinned one) and his reason says so; only in his own ordinary pick, never over the player's pick, the story, the hall's defence or the wounded. PIN on the board.
+- Seen: pinned notes on NOTICES and the first three in the quest book after the quests; the tips `commissions`, `commPin`; the handbook pages "The Heat dial" and "Commissions".
+
+**Saves:** the Charter's `heat` 0 and `heatBar` [] by default, `g.realm.heat` and `g.realm.comm` made on first use; no migration (savecompat: every corpus save loads and plays on).

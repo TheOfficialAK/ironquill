@@ -19,7 +19,7 @@ import { rankIndex } from './ranks.js';
 export const HEAT_MAX = 5;
 /* steps the grade allows (index = grade): 1 at II, 2 at III and IV, 3 at V and VI, 4 at VII, 5 at VIII */
 export const STEPS = [0, 0, 1, 2, 2, 3, 3, 4, 5];
-export const HEAT_TUNE = {gold: .12, mats: .12, find: .1, rank: 'E', fort: .1, rations: .6, hunted: 1};
+export const HEAT_TUNE = {gold: .12, mats: .12, find: .1, rank: 'E', fort: .1, rations: .6, hunted: 1, guard: .06};      // guard: each step the floor's guardians (lieutenants and the master) stand that much stronger, so a step costs about five points of at-level wins at every grade (the modifiers alone barely touched a Grade VIII master)
 /* Heat's own modifiers (grade: from which grade it can be drawn) */
 export const OWN = {
   fortified: {name: 'Fortified', grade: 2, what: 'The foes have dug in and armed themselves: every foe is a tenth tougher, and hits a tenth harder.'},
@@ -99,7 +99,7 @@ export function applyHeat(plan, heat, floors, seed){
 /* the run's Heat (sim/run.js reads it): multipliers for the foes, the packs and the finds */
 export function heatRun(heat){
   if (!heat || !heat.n) return null; const M = heat.mods || [];
-  return {n: heat.n, mods: M.slice(), fort: M.includes('fortified') ? 1 + HEAT_TUNE.fort : 1, rations: M.includes('rations') ? HEAT_TUNE.rations : 1, findK: 1 + HEAT_TUNE.find*heat.n, tyrant: M.includes('tyrant')};
+  return {n: heat.n, mods: M.slice(), guard: 1 + HEAT_TUNE.guard*heat.n, fort: M.includes('fortified') ? 1 + HEAT_TUNE.fort : 1, rations: M.includes('rations') ? HEAT_TUNE.rations : 1, findK: 1 + HEAT_TUNE.find*heat.n, tyrant: M.includes('tyrant')};
 }
 export const goldK = n => 1 + HEAT_TUNE.gold*(n || 0);
 export const findK = n => 1 + HEAT_TUNE.find*(n || 0);
