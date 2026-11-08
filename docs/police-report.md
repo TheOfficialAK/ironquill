@@ -1,26 +1,13 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-195`, 2026-11-08 13:35 UTC, 58 s. Layers: static, data.
+Build `iq-m5-195`, 2026-11-08 14:30 UTC, 54 s. Layers: static, data.
 
-**2 errors** (bugs a player can meet) · **4 warnings** (wrong, inconsistent, or against a standing rule) · 106 notes · 0 proposals (what to build or change next).
-
-## Errors
-
-- **how** · The HOW of "feed" has a letter the font lacks: "›".  
-  _where:_ src/view/tips.js
-- **tooltips** · The tip "feed" has a letter the font lacks: "›".  
-  _where:_ src/view/tips.js
+**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 107 notes · 0 proposals (what to build or change next).
 
 ## Warnings
 
 - **rules** · giant-bosses: M6: the giant bosses are not built yet; the monster builder's masters are held now.  
   _where:_ tools/police/rules.mjs
-- **tooltips** · The tip "gold": its how is 259 letters (at most 240).  
-  _where:_ src/view/tips.js
-- **tooltips** · The tip "waits": its what is 306 letters (at most 230).  
-  _where:_ src/view/tips.js
-- **tooltips** · The tip "waits": its how is 266 letters (at most 240).  
-  _where:_ src/view/tips.js
 
 ## Notes
 
@@ -34,9 +21,6 @@ Build `iq-m5-195`, 2026-11-08 13:35 UTC, 58 s. Layers: static, data.
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
 - **docs** · src/sim/lodging.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/view/waits.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
 - **furniture in use** · Catalogue furniture: 148 used at their work, 12 seats, 10 beds, 60 only looked at (EXEMPT, each with its reason).  
@@ -179,6 +163,8 @@ Build `iq-m5-195`, 2026-11-08 13:35 UTC, 58 s. Layers: static, data.
   _where:_ tools/police/handbook.mjs
 - **heroes** · People: 6 skin tones, 8 faces, 10 hair styles in 9 colours, 6 beards; 658 weapons and off-hands, 251 icons, 136 floor sprites.  
   _where:_ tools/art/heroes82.py
+- **how** · 1304 tips say how to get, use or complete their thing (44 only describe); 59 handbook pages, 119 features each with a page; 1339 tips lead to their page.  
+  _where:_ src/view/tips.js
 - **iq-m5-137** · The founders' family names, the Paladin a holy warrior, the light held, the sturdier people and the modelled trophies hold.  
   _where:_ tools/police/heroB137.mjs
 - **keeper** · 21 keepers' talk read in person (Saltmere's and a weir-keeper), none away; 71 buildings to visit checked, each with someone in charge (20 keepers of the view's own, the rest the town's people, who open the talk card).  
@@ -236,6 +222,8 @@ Build `iq-m5-195`, 2026-11-08 13:35 UTC, 58 s. Layers: static, data.
   _where:_ src/sim/banter.js
 - **talk147** · A Company of five or six: 108 newcomer conversations (welcome 31, history 16, past 7, settling 28, friends 16, belong 10), 24 a cleric's (16 with the Paladin), 18 for five or six; views: 38 newcomer exchanges, 28 single lines, 12 group exchanges; muttering for rogue, warlock, bard, cleric.  
   _where:_ src/sim/newtalk.js
+- **tooltips** · 1348 tips in the glossary, every one complete and within the card.  
+  _where:_ src/view/tips.js
 - **town life** · 127 performances for 125 activities; 25 trades for the townsfolk.  
   _where:_ src/view/perform.js
 - **waits** · What waits: 7 kinds (haul on company, offer on company, lend on map, raise on hall, request on guild, urgent on guild, path on heroes); 6 brought about and dealt with; each dot cleared.  
