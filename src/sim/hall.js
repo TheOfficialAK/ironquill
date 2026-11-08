@@ -220,14 +220,19 @@ function freshRecruits(g){
   }
   return out;
 }
-/* the level the guild works at: the middle of its roster (iq-m5-173, the guild growth's G2). The sign-off read it from the
-   Company and the squads' captains; measured on seed 4100 that ran away (the Tavern's recruits come at the guild's level,
-   and the captains came from them: the guild's level 40 against main's 28 by day 500, renown 17 to 19% higher from day 500
-   to day 1,000, rank B before day 1,000 against main's day 1,000 and more), so it stays the whole roster's middle, as it
-   always was. A crowd never drags it down: recruits join at about the guild's level (the Tavern's at its level -1 to +3,
-   a volunteer at -2). The extras G1 left out (pastOldBeds) are none since the hold was lifted */
+/* the level the guild works at (iq-m5-173, the guild growth's G2): the middle of the Company and the guild's longest-serving
+   hands, as many as the old barracks held (OLD_BEDS and the perks, in the order they joined): the roster as it was before
+   the guild grew, so neither a crowd of new recruits nor a few high captains moves the world's prices, recruits and raids.
+   The sign-off read it from the Company and the captains; measured on seed 4100 (main at iq-m5-169: the guild's level 28
+   at day 500, 32 at day 1,000) that ran away, the Tavern's recruits coming at the guild's level and the captains from
+   them (40 by day 500, 46 by day 1,000; renown 17 to 19% above main); the whole roster's middle fell behind as the
+   roster grew (30 to 32 from day 1,000 to 1,500, against main's 33 to 36). For a guild within the old beds it is the
+   whole roster's middle, as it always was */
 const midLv = hs => { const l = hs.map(h => h.lv || 1).sort((a, b) => a - b); return l.length ? l[Math.floor(l.length/2)] : 1; };
-export function guildLevel(g){ const H = g.heroes || {}, past = pastOldBeds(g); return midLv(Object.keys(H).filter(n => !past.has(n)).map(n => H[n])); }
+export function coreRoster(g){ const H = g.heroes || {}, past = pastOldBeds(g), names = Object.keys(H).filter(n => H[n] && !past.has(n));
+  const C = new Set((((g.company || {}).members) || []).filter(n => H[n])), room = Math.max(0, oldBeds(g) - C.size);
+  return [...C, ...names.filter(n => !C.has(n)).slice(0, room)]; }
+export function guildLevel(g){ const H = g.heroes || {}; return midLv(coreRoster(g).map(n => H[n])); }
 export const recruitFee = (acumen, lv) => Math.round((150 + acumen*500) * (.3 + .7*powerAt(lv)/720) + lv*4);
 export function hire(g, i){
   const p = (g.recruits || [])[i]; if (!p) return 'none';

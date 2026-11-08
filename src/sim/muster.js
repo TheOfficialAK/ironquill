@@ -51,7 +51,7 @@ export function setOrder(g, id, order){ const q = ((g.squads && g.squads.list) |
 /* ---------------------------------------------------------------- the renown pool */
 /* the squads' renown and Bestiary kills in one pooled share: all the squads earning together bring what `squads` squads'
    quarter shares would */
-export const POOL = {squads: globalThis.process && process.env && process.env.IQ_POOL ? +process.env.IQ_POOL : 1};
+export const POOL = {squads: 1};
 export const earners = g => ((g && g.squads && g.squads.list) || []).filter(q => ORDERS[orderOf(q)].earns).length;
 export const poolK = g => Math.min(1, POOL.squads / Math.max(1, earners(g)));
 /* what the pool has brought in (the Muster board): the renown of the last 28 days, by day */

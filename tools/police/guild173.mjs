@@ -1,7 +1,7 @@
 // The guild growth's G2 (iq-m5-173; signed off 7 Nov, "ok, all as proposed"): squads at scale. The policing's pass:
 //   data  captains (level 20 and the knack) and the squads' cap by the beds and the captains, never past twenty-three;
-//         the guild's level the roster's middle (the Company and the captains were measured and ran away), a crowd of
-//         recruits at about its level never dragging it down; the six standing orders, the Steward's by
+//         the guild's level from the Company and the longest-serving hands as many as the old barracks held (the Company
+//         and the captains were measured and ran away), never moved by a crowd; the six standing orders, the Steward's by
 //         the Charter (every squad on contracts below three squads, a guard while raiders come, the player's order kept);
 //         the renown pool (one squad's share among however many earn, guard and train never counted); the squads' purses
 //         paying their wages first, the guild only the rest; the G1 holds lifted (no `extra` left after loading any save
@@ -45,11 +45,12 @@ export async function data(){
     if (L.length < 10) err(`Sixty seasoned heroes formed only ${L.length} squads.`);
     L.forEach((q, i) => { if (i >= SQ.oldCap(g) && !MU.canCaptain(g.heroes[q.leader])) err(`${q.name}, past the first ${SQ.oldCap(g)}, is led by ${q.leader}, no captain.`);
       for (const n of q.members){ if (seen.has(n)) err(`${n} is in two squads.`); seen.add(n); if (g.company.members.includes(n)) err(`${n} is in a squad and the Company.`); } });
-    // the guild's level: the roster's middle (measured: the Company and the captains ran away, sim/hall.js guildLevel);
-    // a crowd of recruits at about the guild's level never drags it down
-    { const lv0 = H.guildLevel(g); for (let k = 0; k < 12; k++) g.heroes['Green' + k] = {cls: 'knight', lv: lv0 - 1 + (k % 5), traits: [], gear: {}, duty: 'train'};
-      if (H.guildLevel(g) < lv0) err(`Twelve recruits at about the guild's level dragged its level from ${lv0} to ${H.guildLevel(g)}.`, 'src/sim/hall.js');
-      for (let k = 0; k < 12; k++) delete g.heroes['Green' + k]; }
+    // the guild's level: the middle of the Company and the longest-serving hands, as many as the old barracks held
+    // (sim/hall.js guildLevel; the Company and the captains were measured and ran away): a crowd never moves it
+    { const lv0 = H.guildLevel(g); for (let k = 0; k < 40; k++) g.heroes['Green' + k] = {cls: 'knight', lv: 1, traits: [], gear: {}, duty: 'train'};
+      if (H.guildLevel(g) !== lv0) err(`Forty green recruits moved the guild's level from ${lv0} to ${H.guildLevel(g)}.`, 'src/sim/hall.js');
+      for (let k = 0; k < 40; k++) delete g.heroes['Green' + k];
+      const b = G.newGuild(); b.heroes = {A: {lv: 3}, B: {lv: 9}, C: {lv: 5}}; b.company = {members: []}; if (H.guildLevel(b) !== 5) err('A guild within the old beds does not read the middle of its whole roster.', 'src/sim/hall.js'); }
     // the Steward's orders
     SQ.stewardOrders(g); const ord = L.map(q => MU.orderOf(q));
     if (!ord.every(o => MU.ORDERS[o])) err('A squad\'s order is none of the six.', 'src/sim/muster.js');
