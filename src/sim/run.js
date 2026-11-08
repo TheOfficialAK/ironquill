@@ -19,6 +19,7 @@ import { buildHall } from './hallgrid.js';
 import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP, MASTER_HP } from './monsters.js';
 import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-m5-081)
 import { rollGem, gemName } from './forge.js';
+import { heatRun, HEAT_HOOKS } from './heat.js';
 import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, hitK, thornsBack, ladderMark, ladderHeal, ladderDown, ladderLtDown, twistBegin, twistDone, ladderResult } from './delve.js';      // the unlock ladder in the dungeon (iq-m5-077)
 import { buildArea, sceneSpec, sceneTitle, sceneDress } from './scene.js';
 import { the, The } from './words.js';
@@ -233,6 +234,8 @@ export function newRun(opts){
     refresh(run, h); h.hp = Math.round(h.maxHp*(h.hpStart || 1));
     run.heroes.push(h);
   });
+  run.heat = heatRun(opts.heat);      // the Heat dial (sim/heat.js, iq-m5-199): Fortified foes, Short rations, finer finds
+  if (run.heat && run.heat.rations < 1) for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'bomb']) run.supplies[k] = Math.floor(run.supplies[k]*run.heat.rations);
   partySize(run);      // a Company of five or six: the foes grow with it, and the packs carry more (iq-m5-093)
   // the road: an ambush leaves the party bruised, a pedlar sells them draughts
   const mods = opts.guild && opts.guild.mods;
@@ -431,6 +434,7 @@ function enterFloor(run, idx){
 /* a boss or lieutenant the monster builder made for this site (sim/monsters.js bossSpec): its look and size, its name,
    its element's glow and its signature; it keeps its frame's kit (f.kit), so it fights as tuned */
 function dressBoss(run, f){
+  if (f && f.boss && run.heat && run.heat.tyrant && HEAT_HOOKS.tyrant) HEAT_HOOKS.tyrant(run, f);      // Heat: Tyrant, one more of the master's mechanics (sim/heat.js; the hook the boss mechanics build registers)
   if (!f || !f.kit || !run.bosses) return f; const sp = f.boss ? run.bosses.final : (run.bosses.lts || [])[run.floorIdx];
   if (!sp || sp.kind !== f.kind) return f;
   f.bspec = sp; f.name = sp.name; f.layers = sp.layers.slice(); f.big = sp.size; f.tint = sp.tint; f.glow = sp.glow; f.fam = sp.fam;
@@ -514,7 +518,8 @@ function spawnFoe(run, kind, x, y, room, o){
     if (o.boss && run.remember){ hp *= 1 + .06*run.remember; sc *= 1 + .04*run.remember; }      // it saw them off before, and is ready for them
   }
   if (run.useSkills){ const t = Math.max(0, Math.min(1, (SKILL_TUNE.fadeLv - (run.level || 1)) / 45)); hp *= 1 + SKILL_TUNE.foeHp*t; sc *= 1 + SKILL_TUNE.foeDmg*t; }
-  if (run.pk > 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; }      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
+  if (run.pk > 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; }
+  if (run.heat && run.heat.fort > 1 && !run.scene && !run.raid){ hp *= run.heat.fort; sc *= run.heat.fort; }      // Heat: Fortified (sim/heat.js)      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
     hp: Math.round(hp), maxHp: Math.round(hp), scale: sc, cd: run.r.range(0, 1), cd2: 4, alive: true, aware: !!o.aware, facing: -1,
     boss: !!o.boss, elite: !!o.elite, lt: !!o.lt, kit: k.kit, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0};
@@ -1150,7 +1155,7 @@ function trailAt(run, L, back){
 
 /* ------------------------------------------------------------------ gear */
 function lootRarity(run, table){
-  const bump = run.floorIdx*.04 + standing(run).reduce((a, h) => a + stat(h, 'find'), 0)/4, r = run.r();
+  const bump = run.floorIdx*.04 + standing(run).reduce((a, h) => a + stat(h, 'find'), 0)/4, r = run.r()/(run.heat ? run.heat.findK : 1);      // (Heat: finer finds within the grade's limit)
   for (const [rar, p] of table){ if (r < p + (rar === 'unc' ? -bump : 0) + (rar === 'leg' || rar === 'epi' ? bump/2 : 0)) return capRarity(run.grade, rar); }
   return capRarity(run.grade, 'rar');
 }
@@ -1366,7 +1371,7 @@ function dropLoot(run, foe){
   let rar = null;
   if (foe.boss) rar = 'anc';
   else if (foe.rank === 'champion') rar = foe.m && foe.m.named ? (run.r() < .5 ? 'leg' : 'epi') : (run.r() < .3 ? 'epi' : 'rar');      // a champion always leaves something good
-  else { const r = run.r()/lm; if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
+  else { const r = run.r()/lm/(run.heat ? run.heat.findK : 1); if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
   if (!rar) return;
   rar = capRarity(run.grade, rar);                                    // a dungeon's grade sets the best it can drop
   const it = rar === 'anc' && foe.kind === 'boss' && run.grade >= 7 ? Object.assign(kingsbane(run.r, run.level), {id: run.nextId++}) : newItem(run, rar);

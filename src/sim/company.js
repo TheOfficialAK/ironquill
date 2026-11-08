@@ -5,6 +5,7 @@
    next stop, going home when the hall needs it, someone is hurt, or it has been out a while.
    A Company hero who is wounded stays behind to mend and the best fit hero of the guild (same class first) stands in
    until they are fit again; then the stand-in goes back to their squad. Seeded and deterministic like every trip. */
+import { commLean, leanWords } from './commissions.js';
 import { loanOf, loanWhere } from './loans.js';      // a hero lent to another guild (iq-m5-144)
 import { isFront, isHealer, lacking, fills, seatScore } from './classes.js';
 import { arcVisit } from './arcs.js';
@@ -342,6 +343,7 @@ export function stewardPreview(g){
   const cw = campWork(g, lv); if (cw) return {place: cw.id, name: cw.name, why: 'work near the forward camp'};
   const s = pickContract(g, lv, null, placePt(from), pickSalt(T)); if (!s) return null;
   const st = R.sites[s.id] || {}, urgent = g.town && g.town.urgent && g.town.urgent.site === s.id;
-  return {place: s.id, name: s.name, why: urgent ? 'the urgent notice on the guild board' : !st.clears ? `a first clear near the party's level (site level ${siteLevel(g, s)})` : `a good fit for the party's level (site level ${siteLevel(g, s)})`};
+  const cl = commLean(g, s), cw2 = cl.c ? ', ' + leanWords(cl.c) : '';      // says so when a commission swayed him (sim/commissions.js)
+  return {place: s.id, name: s.name, why: (urgent ? 'the urgent notice on the guild board' : !st.clears ? `a first clear near the party's level (site level ${siteLevel(g, s)})` : `a good fit for the party's level (site level ${siteLevel(g, s)})`) + cw2};
 }
 export { SITES, GRADES, NODES };

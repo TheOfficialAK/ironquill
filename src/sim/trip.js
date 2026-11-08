@@ -3,6 +3,7 @@
    dungeon, makes camp and rests. A move stop (the hall or Greywater): it walks there and rests. Every step is driven by
    the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
    Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
+import { commLean, leanWords } from './commissions.js';
 import { lacking, fills } from './classes.js';
 import { setOut, fareWithWrits } from './pastimes.js';
 import { arcSites } from './arcs.js';
@@ -12,6 +13,7 @@ import { rng, hashSeed } from './rng.js';
 import { speak } from './voices.js';
 import { entrances, pickEntrance, entState } from './realm.js';
 import { planLadder, ladderRecent } from './ladder.js';
+import { heatFor, applyHeat } from './heat.js';      // the Heat dial (iq-m5-199)
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, pickSalt, travelHours, tripPath, dayNo, weatherAt, chart, blocked, floorsOf, ROADS, NODES, pathLen } from './realm.js';
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
@@ -56,7 +58,7 @@ export const bigOf = (site, n) => n >= 5 && isGreat(site) ? (n >= 6 ? 2 : 1) : 0
 export const grandOf = site => isGreat(site) ? (site.grade >= 6 ? 2 : 1) : 0;
 /* the grandest go a floor deeper, whoever goes (iq-m5-126, the user's answer of 4 Nov) */
 export const GRAND_FLOOR = site => grandOf(site) >= 2;
-export function contractOpts(g, site, entK){
+export function contractOpts(g, site, entK, noHeat){
   if (entK == null && g.realm.trip && g.realm.trip.site === site.id) entK = g.realm.trip.ent;
   const EN = entrances(site, g), E = EN.find(e => e.k === (entK || 0)) || EN[0];
   // a Company of five or six (iq-m5-093, the user: "dungeons larger and more in-depth for some"): the great built places from
@@ -74,12 +76,13 @@ export function contractOpts(g, site, entK){
   let ros2 = ros;
   if (quest && quest.kind === 'lair'){ const sp = lairBoss(site, {src: 'q' + quest.id, id: quest.id, boss: quest.boss}); if (sp) bosses.final = sp; }
   if (quest && quest.kind === 'relic') ros2 = directorRoster(g, Object.assign({}, site, {family: 'cultist'}), seed);
+  const HT = !noHeat && !quest && T && T.site === site.id && T.kind === 'contract' && T.heat && T.heat.n ? {n: T.heat.n, mods: T.heat.mods.slice()} : null;      // the Company's Heat (sim/heat.js): never a squad's, never a quest's
   return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, big: big || 0, grand: grandOf(site), finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
     monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses, daylight: (h => h >= 6 && h < 20)(hourOfClock(g.clock)),      /* (the forest spirits mend only in the sun, iq-m5-081) */
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0),
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
     where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span),
-    ladder: planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep})};      // the unlock ladder's plan (sim/ladder.js, iq-m5-077)      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
+    heat: HT, ladder: applyHeat(planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}), HT, NF, seed)};      // the unlock ladder's plan (sim/ladder.js, iq-m5-077)      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
 }
 /* what the weather is like underground this visit: the sky's weather felt below, by the site's terrain; seeded by the
    visit. Nothing falls from the sky in a dungeon:
@@ -358,7 +361,7 @@ export function tripStep(g){
     const qsite = dest ? null : questSite(g, lv);      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060)
     const cw = dest || qsite ? null : campWork(g, lv), site = dest ? siteById(dest) : qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T));      // working from a forward camp: work near it first (sim/camps.js)
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
-    const sWhy = !site ? null : dest ? (pick ? null : why) : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract to suit the Company's level (${lv}) near ${placeName(place)}`;      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
+    const sWhy = !site ? null : dest ? (pick ? null : why) : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract to suit the Company's level (${lv}) near ${placeName(place)}` + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c));      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
     qdDepart(g, place, site.id);      // whoever travels with the Company and is not needed there goes home from here (sim/questdungeons.js)
     const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)
@@ -368,6 +371,8 @@ export function tripStep(g){
     const ent = pickEntrance(g, site);
     R.trip = {phase: 'out', kind: 'contract', why: pick && dest ? 'your pick' : sWhy, quest: (pick && pick.quest) || (sn0 && sn0.quest) || null, from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);
+    { const st = R.sites[site.id] || {}, q = !!(qsite || R.trip.quest || questOpts(g, site) || arcSites(g).includes(site.id)), Hh = heatFor(g, site, R.trip.seed, floorsOf(site), {quest: q, first: !st.clears});      // the Heat dial (sim/heat.js, iq-m5-199): the Steward applies it to ordinary contracts
+      if (Hh.n || Hh.why) R.trip.heat = Hh; }
     if (surveyOn(g, site.id)) R.trip.mods.survey = true;      // the first traps of each floor known, the lair read surer (sim/scholars.js, sim/run.js)
     // a fortune told at a fair (sim/life.js, fair-fortune) goes with the hero it was told to: a true warning of a trap is a
     // trap known before it is walked into (sim/run.js)

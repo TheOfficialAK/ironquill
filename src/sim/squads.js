@@ -166,7 +166,7 @@ function finishQuest(g, q, know){
 /* a squad's contract, settled by the summary model; the feed says who it was; returns whether it was won */
 function settleSquad(g, q, know, forQuest){
   const T = q.trip, site = siteById(T.site), names = T.party.filter(n => g.heroes[n]); T.settled = true; if (names.length < 2) return false;
-  const opts = contractOpts(g, site, T.ent), gs = startOf(g, site, names); gs.mods = null;
+  const opts = contractOpts(g, site, T.ent, true), gs = startOf(g, site, names); gs.mods = null;      // (a squad never carries the Company's Heat, iq-m5-199)
   const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id; res.squadName = q.name; res.renownShare = SQ_TUNE.renown;
   // a squad's kills count half towards the Bestiary: the chapters are the Company's to earn
   const M = res.result.monsters; if (M && M.kills) for (const k in M.kills) M.kills[k] = Math.round(M.kills[k] / 2);
