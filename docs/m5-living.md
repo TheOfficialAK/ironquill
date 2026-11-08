@@ -3559,3 +3559,11 @@ Every sheet is within three taps; every sheet marked used often within two (the 
   (`nav:`); `tools/firstrun132.cjs` presses THE STORY and HANDBOOK tiles; shots `node tools/shots176.cjs <dir> [port] [prefix]`
   (the Guild screen, the Charter, the banner, the household, couriers, the Treasury, the book's four tabs, the Board's four
   parts, OTHER GUILDS, a town's QUESTS HERE; on an older build the same things the old way, for before and after).
+- **Checks**: the UI audit (ALL=1) on every phone shape (the iPhone 17 Pro, the SE, the Pro Max, the small Android): "no
+  overlaps or clipped text" with no `nav:` line (every tile pressed opens its sheet); the reach check within its budgets
+  (every sheet at three taps or fewer, every `often` sheet at two or fewer); GO HERE works; the cards' buttons work; fixes A
+  hold; the first-run tool with no errors (it presses THE STORY and HANDBOOK tiles); determinism the same; saves load and play
+  on (`savecompat --quick`, 46 saves); the police's static and data layers with no errors (the tips, the handbook, the
+  language engine's new `old-path` rule); the engine pass (ui, language) passes with warnings only (a voice's stamp twice in
+  2,729 lines, the giant bosses not built). The time-away check fails five of seven absences "never finished" under the
+  machine's load, as main at iq-m5-172 does side by side (six of seven, the same kind: the settling read as 0 ms).
