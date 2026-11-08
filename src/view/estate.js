@@ -10,6 +10,7 @@
    tree, rocks at the meadow's edge. */
 import { LANES } from '../sim/hallgrid.js';
 import { SEASON } from '../world/rules.js';
+import { isSolid } from '../world/catalogue.js';
 
 export const ESTATE = {
   ruinWeeds: [.2, .14, .08, .05, .04, .03, .03],      // the share of a roofless foundation's free floor overgrown, by rank (F to S)
@@ -22,8 +23,11 @@ export function dressEstate(x, o){
   const {d, W, R, L, c, rk, put, held, inB, keep, used, hv, zx} = o, H = d.H, stats = {};
   const n = k => { stats[k] = (stats[k] || 0) + 1; };
   const free = (cx, cy) => { const i = cy*W + cx; return cx >= 1 && cy >= 1 && cx < zx - 6 && cy < H - 1 && d.tiles[i] === 1 && !d.block[i] && !keep.has(i) && !held.has(i) && !used[i]; };
-  const soft = (type, cx, cy) => { const i = cy*W + cx; d.props.push({type, x: cx + .5 + (hv(cx, cy, 91) - .5)*.3, y: cy + .5 + (hv(cx, cy, 92) - .5)*.3, view: true}); held.add(i); n(type); };
-  const tryPut = (type, cx, cy, v, oo) => { const g = put(type, cx, cy, v, oo); if (g) n(type); return g; };
+  const soft = (type, cx, cy) => { if (isSolid(type)){ tryPut(type, cx, cy, 0); return; } const i = cy*W + cx; used[i] = 1; viewAt.add(i); d.props.push({type, x: cx + .5 + (hv(cx, cy, 91) - .5)*.3, y: cy + .5 + (hv(cx, cy, 92) - .5)*.3, view: true}); held.add(i); n(type); };
+  const viewAt = new Set(); for (const p of d.props) if (p.view) viewAt.add(Math.floor(p.y)*W + Math.floor(p.x));      // the soft things already laid (the kept lawns' shrubs, iq-m5-116)
+  const tryPut = (type, cx, cy, v, oo) => { const g = put(type, cx, cy, v, oo); if (!g) return null;
+    if (g.w){ for (let yy = g.y; yy < g.y + g.h; yy++) for (let xx = g.x; xx < g.x + g.w; xx++) if (viewAt.has(yy*W + xx)){ x.PL.undo(g); for (let y2 = g.y; y2 < g.y + g.h; y2++) for (let x2 = g.x; x2 < g.x + g.w; x2++){ held.delete(y2*W + x2); used[y2*W + x2] = 0; } return null; } }      // never over a shrub laid before
+    n(type); return g; };
   const month = ((SEASON.month | 0) % 12 + 12) % 12, winter = month >= 9 && month <= 11, bloom = month >= 1 && month <= 7;
   // ---- the ruin's foundations: overgrown floors, brambles at their walls' feet, saplings in their corners
   const dens = ESTATE.ruinWeeds[rk] ?? .03;
