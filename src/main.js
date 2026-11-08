@@ -842,7 +842,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); }); inp.addEventListener('blur', done);
     document.body.appendChild(inp); inp.focus(); inp.select(); };
   window.__iq = {get view(){ return view; }, get guild(){ return guild; }, get realmMap(){ return realm; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
-    advance: secs => advance(secs), away: secs => beginAway(secs), townReady: id => { const c = towns.get(id); return !!(c && c.ready && c.prebaked); },      // (the first-open timing, tools/firstrun132.cjs) get catching(){ return catchUp; }, get sceneRun(){ return sceneRun; }, get raidRun(){ return raidRun; },
+    advance: secs => advance(secs), away: secs => beginAway(secs), townReady: id => { const c = towns.get(id); return !!(c && c.ready && c.prebaked); },      // (the first-open timing, tools/firstrun132.cjs)
+    get catching(){ return catchUp; }, get sceneRun(){ return sceneRun; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
     // the light (view/lightcast.js): on = stopped by walls, soft = the soft light (off: the old banded pools)
     lightcast: async (on, soft) => { const {LIGHTCAST} = await import('./view/lightcast.js'); if (on != null) LIGHTCAST.on = !!on; if (soft != null) LIGHTCAST.soft = !!soft; return Object.assign({}, LIGHTCAST); },
     zoom: (z, mode) => { const m = mode || hud.mode; if (z != null) zoomT[m] = clampZ(m, z); return zoomC[m]; },
