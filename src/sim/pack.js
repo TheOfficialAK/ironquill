@@ -12,6 +12,7 @@
    Curiosities, docs/m5-places-spec.md) will: an entry of kind 'curio' unpacks to the archive's cabinet (g.cabinet).
    Deterministic: nothing here rolls dice except the robbers, from their own seeded stream. */
 import { rng, hashSeed } from './rng.js';
+import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
 import { dayNo, siteById } from './realm.js';
 import { canUse, score, slotFor, sellPrice } from './items.js';
 import { placeById } from './world.js';
@@ -54,7 +55,7 @@ const clean = it => { const c = JSON.parse(JSON.stringify(it)); delete c.x; dele
 /* is this piece a clear upgrade for this hero (the stash rule's own test, sim/guild.js stewardEquip) */
 function better(g, n, it){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1) || keptFrom(g, it, n)) return null; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
   if (!stewardMayFit(g, cur)) return null;      // the Charter's GEAR switch and the player's choices (sim/gear.js)
-  const a = score(it, h.cls), b = score(cur, h.cls); return a > b*1.02 ? {sl, gain: a - b} : null; }
+  const F = fitGain(h, it, sl); return F.ok ? {sl, gain: F.gain} : null; }      // (by the card's numbers, iq-m5-170)
 /* a member travelling with the Company puts on what is better than what they wear; returns who, or null */
 function wearNow(g, it){
   let best = null; for (const n of withCompany(g)){ const q = better(g, n, it); if (q && (!best || q.gain > best.gain)) best = Object.assign({n}, q); }

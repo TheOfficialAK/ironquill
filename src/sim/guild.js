@@ -3,6 +3,7 @@
    (startOf); the guild takes the contract's results once, when it ends (settle). */
 import { poolKeeps } from './muster.js';
 import { FATES, noteFate, haulOf } from './haul.js';
+import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
 import { tokenise, founderSweep, setFounderName, DEFAULT_NAME, OLD_DEFAULT } from './guildname.js';
 import { touchRival } from './rivals.js';
 import { meetSettle } from './meet.js';
@@ -21,7 +22,7 @@ import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND } f
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
 import { joinStage } from './newtalk.js';      // a newcomer's place in the Company, for their talk (iq-m5-147)
 import { entState, GRADES } from './realm.js';
-import { The } from './words.js';
+import { The, the } from './words.js';
 import { freshRealm, chart, rankUp, renownFor, siteById, SITES, dayNo, DAY as RDAY, RANKS } from './realm.js';
 import { fixTown, urgentBonus } from './town.js';
 import { fixVault, addTrophy, lockSlots, lockedCount } from './vault.js';
@@ -215,7 +216,7 @@ export function settle(g, run){
 const SHORTABLE = ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'scroll', 'bomb'];
 function fixShort(g, run){ const C = g.company || (g.company = {}); C.short = SHORTABLE.filter(k => (run.supplies[k] ?? 1) <= 0); }
 export const wantedBy = (g, it) => wanted(g, it);
-const wanted = (g, it) => Object.values(g.heroes).some(h => canUse(h.cls, it, (h.lv || 1) + 5) && score(it, h.cls) > score(h.gear[slotFor({cls: h.cls, gear: h.gear || {}}, it)], h.cls));
+const wanted = (g, it) => Object.values(g.heroes).some(h => canUse(h.cls, it, (h.lv || 1) + 5) && fitGain(h, it).gain > 0);      // (by the card's numbers, iq-m5-170)
 export function clearStash(g){
   let salvaged = 0, sold = 0, gold = 0;
   // with a smith on site (the forge built, or someone at the anvil) the logic engine salvages what yields materials the
@@ -353,18 +354,27 @@ export function equip(g, uid, name){
   return sl;
 }
 /* before each contract the Steward puts clear upgrades from the stash on the heroes (never over a piece you chose) */
+/* the feed's line for what the Steward fitted, naming the gain in the card's own words (iq-m5-170) */
+const MAINW = {dps: 'damage a second', tough: 'toughness', hps: 'healing a second'};
+const gainWord = F => { if (!F.main) return ''; const v = F.ch[F.main]*100; if (!(v > 0)) return ''; return ` (+${v < 9.95 ? Math.round(v*10)/10 : Math.round(v)}% ${MAINW[F.main]})`; };
+export function fitLine(done){
+  const one = d => `${the(d.nm)} on ${d.name}${gainWord(d.F)}`;
+  if (done.length === 1) return `The Steward fitted ${one(done[0])}${done[0].old ? `; ${the(done[0].old)} went to the stash` : ''}.`;
+  const shown = done.slice().sort((a, b) => b.F.gain - a.F.gain).slice(0, 3).map(one), more = done.length - shown.length;
+  return `The Steward fitted ${done.length} upgrades from the stash before the contract: ${shown.length > 1 ? shown.slice(0, -1).join(', ') + ' and ' + shown[shown.length - 1] : shown[0]}${more ? `, and ${more} more` : ''}.`; }
 export function stewardEquip(g){
-  let n = 0; const away = new Set(awayNames(g));      // the stash is at the hall: nobody away from it is fitted from it (goods travel, sim/pack.js)
+  let n = 0; const done = []; const away = new Set(awayNames(g));      // the stash is at the hall: nobody away from it is fitted from it (goods travel, sim/pack.js)
   for (const [name, hero] of Object.entries(g.heroes)){
     if (away.has(name)) continue;
     for (const it of g.stash.slice().sort((a, b) => b.power - a.power)){
       if (!canUse(hero.cls, it, hero.lv) || (it.forHero && it.forHero !== name && g.heroes[it.forHero]) || keptFrom(g, it, name)) continue;      // (a commissioned piece is its hero's; a piece kept for a hero too)
       const h = {cls: hero.cls, gear: hero.gear}, sl = slotFor(h, it), cur = hero.gear[sl];
       if (!stewardMayFit(g, cur)) continue;      // the Charter's GEAR switch, and never over a piece you chose (sim/gear.js)
-      if (score(it, hero.cls) > score(cur, hero.cls) * 1.02){ equip(g, it.uid, name); delete hero.gear[sl].pinned; n++; }
+      const F = fitGain(hero, it, sl);      // by the card's numbers: the number the hero's seat is judged by, more than about 2% (iq-m5-170)
+      if (F.ok){ const nm = it.name; equip(g, it.uid, name); delete hero.gear[sl].pinned; n++; done.push({nm, name, F, old: cur && cur.name}); }
     }
   }
-  if (n){ note(g, `The Steward fitted ${n} upgrade${n > 1 ? 's' : ''} from the stash before the contract.`); clearStash(g); }      // what came off goes straight to the market or the salvage pile (the stash keeps only upgrades)
+  if (n){ note(g, fitLine(done)); clearStash(g); }      // what came off goes straight to the market or the salvage pile (the stash keeps only upgrades)
   return n;
 }
 /* the best hero in the guild for an item, and how much better it is than what they wear */
