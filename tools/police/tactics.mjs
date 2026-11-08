@@ -38,6 +38,13 @@ export async function data(){
     if (!hud.includes(`['${id}', '${nm}'`)) out.push(F('error', 'tactics', `The edict "${nm}" is not on the Charter's EDICTS.`, 'src/view/hud.js'));
     const t = TI.tipOf('edict:' + id); if (!t || !t.how || !t.what) out.push(F('error', 'tactics', `The edict "${nm}" has no tip with a HOW.`, 'src/view/tips.js')); }
   { const t = TI.tipOf('tacMark'); if (!t || !t.how) out.push(F('error', 'tactics', 'The focus mark has no tip with a HOW.', 'src/view/tips.js')); }
+  { const t = TI.tipOf('tacCalled'); if (!t || !t.how) out.push(F('error', 'tactics', 'The crimson mark (a master\'s call) has no tip with a HOW.', 'src/view/tips.js')); if (HB.pageFor('tacCalled') !== 'tactics') out.push(F('error', 'tactics', 'The crimson mark does not lead to the handbook\'s page on how the party fights.', 'src/view/handbook.js')); }
+  // timing and leaders (iq-m5-175): the big skills, the heavy blows, the stuns read the same for every calling; each
+  // calling has something to spend for a reason (a stun, a mark, a heavy blow or a big one) or heals
+  { const SK = await imp('src/sim/skills.js'); for (const c of C.CALLINGS){ const qs = Object.keys(SK.SKILLS[c] || {}).map(id => SK.skillOf(id));
+      if (!qs.some(q => T.bigSkill(q) || T.heavySkill(q) || T.STUNK.has(q.kind) || q.kind === 'mark' || ['heal', 'hot', 'beacon', 'wardall', 'ward'].includes(q.kind))) out.push(F('warn', 'tactics', `The ${c} has no skill the plan times (no stun, mark, heavy blow, big skill or heal).`, AT)); }
+    for (const k of ['combo', 'stun', 'ahead', 'save', 'spend', 'mcall', 'guard', 'place']) if (!T.CALLS[k]) out.push(F('error', 'tactics', `The call ${k} has no words.`, AT));
+    if (!(T.TAC.call.grade === 5)) out.push(F('error', 'tactics', 'The masters\' calls do not begin at Grade V (the user\'s 4A).', AT)); }
   if (!HB.HANDBOOK.some(p => p.id === 'tactics') || HB.pageFor('tacMark') !== 'tactics') out.push(F('error', 'tactics', 'The handbook has no page for how the party fights, or the focus mark does not lead to it.', 'src/view/handbook.js'));
   return out;
 }
@@ -82,6 +89,7 @@ export async function live({grades = [2, 5], secs = 420} = {}){
   out.push(F('info', 'tactics', `Line-ups ${LINEUPS.length} at Grades ${grades.join(', ')}: ${plans} plans, ${(100*share).toFixed(0)}% of blows on the called foe, ${(100*sw).toFixed(0)}% of rethinks leave a living focus, longest fight ${longest.toFixed(0)} s; foe archers at the back line ${(100*lo).toFixed(0)}% (I, II) and ${(100*hi).toFixed(0)}% (V up), brutes at the front ${(100*bf).toFixed(0)}%; ${Object.keys(A.lineups || {}).length} line-ups planned for, ${paths.size} paths.`, at));
   out.push(...await several());
   out.push(...await ground());
+  out.push(...await timing(grades.length === 1 ? {grades: [5], secs: 900, lineups: [LINEUPS[0], LINEUPS[1], LINEUPS[3], LINEUPS[7]]} : {}));
   delete globalThis.__IQ_TAC;
   return out;
 }
@@ -138,6 +146,88 @@ export async function ground({grades = [3, 5], secs = 900} = {}){
   if (A0) globalThis.__IQ_TAC = Object.assign(A0, {plans: (A0.plans || 0) + (A.plans || 0)}); else delete globalThis.__IQ_TAC;
   return out;
 }
+/* timing and leaders (iq-m5-175, build 3 of 4): skills spent for a reason (stuns kept for the foe about to do harm, the
+   big ones kept near a lair and spent in its fight, a mark then the heavy blow), heals and wards ahead of a telegraphed
+   blow, a master's call followed by its servants (from Grade V, never on an ally), guards stepping into the tank's way,
+   summonings by the back line inside their master's room; every calling and path; road fights and raids on the full plan
+   with no stall; a party teamed up with the Company */
+export async function timing({grades = [3, 5, 7], secs = 1500, lineups = LINEUPS} = {}){
+  const out = [], RO = await imp('tools/realopts.mjs'), T = await imp(AT), RN = await imp('src/sim/run.js'), SK = await imp('src/sim/skills.js'), SC = await imp('src/sim/subclasses.js'), C = await imp('src/sim/classes.js'), SCN = await imp('src/sim/scene.js'), at = AT;
+  const A0 = globalThis.__IQ_TAC; const A = globalThis.__IQ_TAC = {};
+  const W = {servT: 0, servOn: 0, cast: {}, paths: new Set(), tele: 0, aided: 0, bossBig: 0, bossBigSpent: 0, afterHit: 0, aheadT: 0, betweenT: 0, between: 0, contracts: 0, gradeV: 0};
+  const watch = (run, S, P) => {
+    for (const e of run.events){ if (e.type === 'skill'){ const h = run.heroes.find(q => q.id === e.id); if (h) W.cast[h.cls] = (W.cast[h.cls] || 0) + 1; }
+      if ((e.type === 'mechhit' || e.type === 'bolt') && e.id != null){ W.tele++; for (const a of A.aheads || []) if (a.seed === run.seed && a.id === e.id && run.t - a.t >= 0 && run.t - a.t < T.TAC.ahead + 1.2){ W.aided++; a.hit = true; break; } } }
+    const live = run.foes.filter(f => f.alive && f.aware && f.team === 1);
+    for (const K of live.filter(f => f.boss && f.kit)) if (!K._seenBig){ K._seenBig = true; for (const h of run.heroes) for (const q of h.skills || []) if (T.bigSkill(q)){ W.bossBig++; if (q.cdT > 0) W.bossBigSpent++; } }
+    const MC = run.tac && run.tac.mcalls || {};
+    for (const f of live){ if (f.kit || f.lt || f.taunt > 0) continue; const c = T.callFor(run, f); if (!c || run.t - c.t0 < 1 || !f.target || f.target.team !== 0) continue; W.servT++; if (f.target.id === c.on) W.servOn++; }
+    for (const f of live) if (f.guardAt && f.guardFor != null){ const K = live.find(q => q.kit && q.room === f.room), Hh = run.heroes.find(h => h.id === f.guardFor); if (!K || !Hh) continue; W.betweenT++;
+      const dx = K.x - Hh.x, dy = K.y - Hh.y, l = Math.hypot(dx, dy) || 1, u = ((f.x - Hh.x)*dx + (f.y - Hh.y)*dy)/(l*l); if (u > -.2 && u < 1.1 && Math.hypot(f.x - (Hh.x + dx*u), f.y - (Hh.y + dy*u)) < 1.3) W.between++; } };
+  for (const gr of grades) for (let li = 0; li < lineups.length; li++){ const L = lineups[li], site = RO.gradeSites(gr)[(li + gr) % RO.gradeSites(gr).length], seed = 6300 + gr*37 + li*13;
+    const party = L.map((cls, i) => { const sub = (SC.SUBS_OF[cls] || [])[(li + i + gr) % 2] || null; if (sub) W.paths.add(cls + ':' + sub); return {name: NAMES[i], cls, lv: Math.max(site.level, 12), sub}; });
+    const o = Object.assign(RO.realOpts(site, seed, 3), {seed, party}); const {S} = await play(o, secs, watch); W.contracts++; if (gr >= 5) W.gradeV++;
+    if (S.longest > 240) out.push(F('warn', 'tactics', `A fight ran ${S.longest.toFixed(0)} s without end (${L.join(', ')}, Grade ${gr}).`, at)); }
+  // stuns kept for the foe about to do harm
+  const st = A.stuns || {danger: 0, focus: 0}, stn = st.danger + st.focus, sd = st.danger/Math.max(1, stn);
+  if (!stn) out.push(F('error', 'tactics', 'No stun or snare was cast in a hard fight by any line-up.', at));
+  else if (sd < .45) out.push(F('error', 'tactics', `Stuns and snares in hard fights went on the foe about to do harm only ${(100*sd).toFixed(0)}% of the time (the rest held to their limit and spent on the focus; 45% at least).`, at));
+  // the big skills: kept near a lair, spent in its fight, never held in a hard one
+  if (!(A.save > 0)) out.push(F('error', 'tactics', 'The big skills were never kept back as a master\'s or lieutenant\'s door neared.', at));
+  if (!(A.spent > 0)) out.push(F('error', 'tactics', 'No big skill was spent in a master\'s or lieutenant\'s fight.', at));
+  const bs = W.bossBigSpent/Math.max(1, W.bossBig); if (W.bossBig && bs > .35) out.push(F('error', 'tactics', `${(100*bs).toFixed(0)}% of the big skills were still coming back when the master was met (a third at most: they are kept for it).`, at));
+  // a mark, then the heavy blow while it is on
+  if (!(A.combo > 0)) out.push(F('error', 'tactics', 'No heavy blow ever went in on a foe laid open by a mark (skills combined).', at));
+  // heals and wards ahead of a telegraphed blow
+  const ah = A.aheads || [], hit = ah.filter(a => a.hit).length;
+  if (!ah.length) out.push(F('error', 'tactics', 'No heal or ward went on ahead of a telegraphed blow.', at));
+  // a master's call and its servants
+  const mc = A.mcalls || [];
+  if (W.gradeV && !mc.length) out.push(F('error', 'tactics', 'No master or lieutenant called a target at Grade V or deeper.', at));
+  if (mc.some(c => c.grade < T.TAC.call.grade)) out.push(F('error', 'tactics', 'A master called a target below Grade V (the user\'s 4A: from Grade V).', at));
+  if (mc.some(c => c.ally)) out.push(F('error', 'tactics', 'A master\'s call fell on someone outside the Company.', at));
+  if (mc.some(c => c.tank)) out.push(F('error', 'tactics', 'A master called its servants onto the tank (it calls the soft).', at));
+  const so = W.servOn/Math.max(1, W.servT); if (W.servT > 100 && so < .45) out.push(F('error', 'tactics', `While a master's call is on, its servants (not taunted) are on the called hero only ${(100*so).toFixed(0)}% of the time (45% at least).`, at));
+  // the guards
+  if (!(A.guard > 0)) out.push(F('error', 'tactics', 'No blade by a master or lieutenant ever stepped into the way of the hero coming for it.', at));
+  const bw = W.between/Math.max(1, W.betweenT); if (W.betweenT > 60 && bw < .4) out.push(F('error', 'tactics', `A guard stands between its hero and its master only ${(100*bw).toFixed(0)}% of the time it guards (40% at least).`, at));
+  // summonings by the back line, inside their master's room
+  const pl = A.places || []; if (!pl.length) out.push(F('error', 'tactics', 'No summoning rose by the back line (from Grade III).', at));
+  for (const p of pl){ if (p.grade < T.TAC.place.grade) out.push(F('error', 'tactics', 'A summoning placed by the back line below Grade III.', at));
+    if (p.want >= 0 && p.room !== p.want) out.push(F('error', 'tactics', 'A summoning rose outside its master\'s room.', at));
+    if (p.d > 4.6) out.push(F('error', 'tactics', `A summoning meant for the back line rose ${p.d.toFixed(1)} paces from it.`, at)); }
+  // every calling and path
+  for (const c of C.CALLINGS) if (lineups.some(L => L.includes(c)) && !W.cast[c]) out.push(F('error', 'tactics', `The ${c} cast no skill in any fight the check played.`, at));
+  for (const b of new Set(A.bad || [])) out.push(F('error', 'tactics', `Timing: ${b} (${(A.bad || []).filter(x => x === b).length} times).`, at));
+  // road fights and raids on the full plan: no stall, the blades on the call
+  const A1 = {}; globalThis.__IQ_TAC = A1; let scenes = 0, stuck = 0, sceneLost = 0, onCall = 0, mel = 0;
+  for (const id of ['ambush', 'wolves', 'banditcamp', 'deserters', 'waylay']) for (const lv of [8, 40, 80]){ const Sx = SCN.SCENES[id]; if (!Sx) continue;
+    const c = {luck: -1, branch: Sx.branches ? Sx.branches[0] : Sx.beats[0] ? 0 : null, grade: Math.min(8, 1 + Math.floor(lv/12)), cult: false};
+    const party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv}));
+    const run = RN.newScene({seed: 77 + lv*5 + scenes, id, map: Sx.map, land: Sx.land || {terrain: 'farm', region: 'vellmarch'}, level: lv, party, luck: c.luck, branch: c.branch, grade: c.grade, foes: Sx.foes ? Sx.foes(c) : [], npcs: Sx.npcs ? Sx.npcs(c) : [], vars: Object.assign({hero: 'Wren', dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn'}, Sx.vars || {})});
+    let n = 0; while (!run.result && n++ < 4000){ RN.sceneStep(run); const P = run.tac && run.tac.plan; if (!P || !run.inFight) continue;
+      for (const h of run.heroes) if (!h.downed && ['paladin', 'berserker'].includes(h.cls) && h.target && h.target.alive && h.target.team === 1){ mel++; if (h.target.id === P.focus) onCall++; } }
+    scenes++; if (!run.result || run.result.time >= 170) stuck++; if (run.result && run.result.lost) sceneLost++; }
+  if (stuck) out.push(F('error', 'tactics', `${stuck} of ${scenes} road fights on the full plan ran to the scene's limit.`, at));
+  if (mel > 200 && onCall/mel < .3) out.push(F('error', 'tactics', `On the road the blades are on the called foe only ${(100*onCall/mel).toFixed(0)}% of the time (the full plan: 30% at least).`, at));
+  const { starterKit } = await imp('src/sim/items.js'), { rng } = await imp('src/sim/rng.js'), r = rng(9), kit = (c, lv) => starterKit(r, c, lv); let raids = 0, raidStuck = 0, raidPlans0 = A1.plans || 0;
+  for (const seed of [303, 4049, 777]){ const vt = seed % 6, o = {seed, level: 30, rooms: {vault: vt, barracks: 1, yard: 1}, vt,
+      defenders: [{name: 'Brann', cls: 'paladin', lv: 30, acumen: .74, traits: ['loyal'], post: 'guard', gear: kit('paladin', 30)}, {name: 'Ivo', cls: 'cleric', lv: 29, acumen: .7, traits: ['pious'], post: 'sleep', room: 'barracks', gear: kit('cleric', 29)},
+        {name: 'Wren', cls: 'ranger', lv: 31, acumen: .78, traits: ['vigilant'], post: 'home', room: 'yard', gear: kit('ranger', 31)}],
+      raiders: [{cls: 'knight', lv: 31}, {cls: 'mage', lv: 30}, {cls: 'cleric', lv: 29}, {cls: 'rogue', lv: 32}], rival: {name: 'Test', cols: ['#a00', '#ff0']}};
+    const run = RN.resolveRaid(o); raids++; if (run.result.time >= 420) raidStuck++; }
+  if (!((A1.plans || 0) - raidPlans0)) out.push(F('error', 'tactics', 'No fight plan was made for the hall\'s defenders in a raid on the full plan.', at));
+  if (raidStuck) out.push(F('error', 'tactics', `${raidStuck} raid${raidStuck > 1 ? 's' : ''} on the full plan ran to the bells.`, at));
+  // a party teamed up with the Company at Grade V: the plan holds, no call on them
+  { globalThis.__IQ_TAC = A1; const site = RO.gradeSites(5)[0], seed = 919; const M = {temper: 'friendly', who: 'rival', id: 1, name: 'The Silver Keys', cols: ['#3a5a9a', '#e8d8a0'], n: 4, cls: ['knight', 'ranger', 'mage', 'cleric'], lv: site.level, siteLv: site.level, head: -.3, pace: 1};
+    const o = Object.assign(RO.realOpts(site, seed, 2), {seed, party: ['paladin', 'ranger', 'mage', 'berserker'].map((c, i) => ({name: NAMES[i], cls: c, lv: site.level})), heard: new Set(), meet: M});
+    const {run, S} = await play(o, 14000); if (S.longest > 240) out.push(F('warn', 'tactics', `A fight beside a teamed party at Grade V ran ${S.longest.toFixed(0)} s.`, at));
+    if ((A1.mcalls || []).some(c => c.ally)) out.push(F('error', 'tactics', 'A master\'s call fell on a party teamed up with the Company.', at));
+    for (const b of new Set(A1.bad || [])) out.push(F('error', 'tactics', `Timing beside another party: ${b}.`, at)); }
+  out.push(F('info', 'tactics', `Timing and leaders: ${W.contracts} contracts (${lineups.length} line-ups at Grades ${grades.join(', ')}, ${W.paths.size} paths): stuns in hard fights ${stn} (${(100*sd).toFixed(0)}% on danger); big skills kept ${A.save || 0} times near ${(A.savings || []).length} lairs, ${A.spent || 0} spent in a master's or lieutenant's fight, ${(100*bs).toFixed(0)}% still coming back when the master was met; ${A.combo || 0} heavy blows on a marked foe, ${A.wait || 0} waits for a mark; ${ah.length} heals and wards ahead (${hit} met by the blow), ${W.aided} of ${W.tele} telegraphed blows met so; ${mc.length} masters' calls, servants on the called ${(100*so).toFixed(0)}%; ${A.guard || 0} guard ticks, between ${(100*bw).toFixed(0)}%; ${pl.length} summonings by the back line; ${scenes} road fights (${sceneLost} lost), blades on the call ${(100*onCall/Math.max(1, mel)).toFixed(0)}%; ${raids} raids.`, at));
+  if (A0) globalThis.__IQ_TAC = Object.assign(A0, {plans: (A0.plans || 0) + (A.plans || 0)}); else delete globalThis.__IQ_TAC;
+  return out;
+}
 /* fights of several parties: a party teamed up with the Company, a rival's brawlers, a road scene, a raid on the hall */
 export async function several(){
   const out = [], RO = await imp('tools/realopts.mjs'), RN = await imp('src/sim/run.js'), SC = await imp('src/sim/scene.js'), inLane = await lane(), at = AT;
@@ -182,5 +272,5 @@ export async function several(){
 }
 
 if (process.argv[1] && process.argv[1].endsWith('tactics.mjs')){ const w = process.argv[2] || 'data';
-  const r = w === 'data' ? await data() : w === 'several' ? await several() : w === 'ground' ? await ground() : await live();
+  const r = w === 'data' ? await data() : w === 'several' ? await several() : w === 'ground' ? await ground() : w === 'timing' ? await timing(process.argv[3] === 'quick' ? {grades: [5], secs: 900, lineups: [LINEUPS[0], LINEUPS[1], LINEUPS[3], LINEUPS[7]]} : {}) : await live();
   for (const f of r) console.log(f.sev.toUpperCase().padEnd(5), f.text); console.log(r.filter(f => f.sev === 'error').length ? 'tactics: FAIL' : 'tactics: pass'); }
