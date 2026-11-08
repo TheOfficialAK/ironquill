@@ -304,7 +304,7 @@ export function epicDeepOpts(g){
     deathmark: S.k === 'master', lts: NF > 1 ? lts : null, name: S.name, site: null, ent: 0, entName: S.name,
     monsters: monsters || undefined, weather: W, bosses: final ? {final, lts: []} : null, daylight: false,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, O.remember[O.si] || 0), survey: false, meet: null,
-    where: {kind: 'mine', set, terrain: 'peaks', region: 'frostspine'}, pzAvoid: [], ladder: null, quest: null,
+    where: {kind: set === 'karrow' ? 'karrow' : 'mine', set, terrain: 'peaks', region: 'frostspine'}, pzAvoid: [], ladder: null, quest: null, lantern: O.bud.light >= EPIC_TUNE.low && (P.kit || []).includes('lantern'),      // (the epic's own setting and puzzles, sim/settings.js; lanterns up, the Lightless pull their blows: sim/epicfoes.js)
     epic: {id: O.id, stage: S.id, master: S.k === 'master', light: O.bud.light, kit: kitOf(P, S)}};
 }
 /* a deep has been played and settled (main.js settleRun then sim/trip.js tripBack hands it here) */
@@ -320,7 +320,7 @@ export function epicAfterDeep(g, run){
   burn(g, O, secs);
   if (R.won){ if (S.relight) O.bud.light = Math.min(1, O.bud.light + S.relight); if (S.relight) O.lit = (O.lit || 0) + 1;
     feed(g, `${P.name}: ${S.name} is behind the Company${rn ? `, +${rn} renown` : ''}.`, {good: true});
-    if (S.k === 'master'){ O.slain = true; O.saves++; }
+    if (S.k === 'master'){ O.slain = true; O.saves++; if (S.beast && MON.recordGreat) try { MON.recordGreat(g, S.beast, dayNo(g)); } catch (e) {} }      // (the Bestiary records the great beast)
     noteWay(g, O, S); O.cur = null; payOwed(g, O); return; }
   // beaten: carried back to the last haven by those who would be there; the master heals and remembers them
   O.remember[O.si] = (O.remember[O.si] || 0) + 1; O.try++; O.cur = null;
@@ -404,9 +404,9 @@ function epicTerms(id){ const Rw = EPICS[id].rewards || {}, out = ['gold, experi
    added to the scenes' foes once, from the families the monster builder has (sim/monsters.js), else their nearest kin */
 function ensureFoes(){ if (SCENE_FOE.e_lightless) return; const F = MON.FAMILIES || {}, has = f => !!F[f];
   const mk = (fam, look, role, el, name, hp, dmg, alt) => ({mon: {fam: has(fam) ? fam : alt[0], look: has(fam) ? look : alt[1], role, el}, hp, dmg, name});
-  SCENE_FOE.e_lightless = mk('lightless', 'hunter', 'skirmisher', 'physical', 'Lightless hunter', 3.4, 1.25, ['gloom', 'gloom']);
+  SCENE_FOE.e_lightless = mk('lightless', 'pale', 'skirmisher', 'physical', 'Lightless hunter', 3.4, 1.25, ['gloom', 'gloom']);
   SCENE_FOE.e_guardian = {mon: {fam: 'construct', look: 'golem', role: 'brute', el: 'physical'}, hp: 4.2, dmg: 1.3, name: 'Iron guardian'};
-  SCENE_FOE.e_cat = mk('crag', 'cat', 'skirmisher', 'physical', 'Snow cat', 3, 1.2, ['beast', 'wolf']);
+  SCENE_FOE.e_cat = mk('crag', 'snowcat', 'skirmisher', 'physical', 'Snow cat', 3, 1.2, ['beast', 'wolf']);
   SCENE_FOE.e_drowned = {mon: {fam: 'drowned', look: 'drowned', role: 'brute', el: 'physical'}, hp: 3.2, dmg: 1.15, name: 'Drowned miner'}; }
 const B = (...a) => a;
 /* what can happen on a trek's leg, by its country: short pieces of beats the director lays along the way, each with
