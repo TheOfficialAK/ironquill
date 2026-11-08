@@ -3068,16 +3068,15 @@ dice; the calls' words come from the banter stream).
   not names; with no tank the first at the front holds, with nobody at the front everyone shoots the focus; two healers
   both heal and strike the focus when nobody is hurt. The paths change nothing in the plan; their skills fire as before.
 
-**Measured** (all on main at iq-m5-158 against this build, the same seeds; rough, as the user wants it).
-At-level wins, the founders, `MON=1 node tools/gradetest.mjs 24` by grade (Grade III's branch figure from two runs of twelve,
-seeds 1 to 24):
+**Measured** (main against this build, the same seeds; rough, as the user wants it). At-level wins, the founders,
+`MON=1 node tools/gradetest.mjs 24` by grade, on main at iq-m5-162:
 
 | grade | I | II | III | IV | V | VI | VII | VIII |
 |---|---|---|---|---|---|---|---|---|
 | main | 20/24 | 21/24 | 22/24 | 19/24 | 21/24 | 20/24 | 23/24 | 22/24 |
-| this build | 20/24 | 20/24 | 20/24 | 21/24 | 22/24 | 23/24 | 22/24 | 22/24 |
+| this build | 21/24 | 19/24 | 19/24 | 20/24 | 21/24 | 21/24 | 21/24 | 23/24 |
 
-Every grade in the band (75 to 95%, VI at 96% by one fight). On the way two parts were measured and taken out or softened:
+Every grade in the band (79 to 96%; 165 of 192 against 168). On the way two parts were measured and taken out or softened:
 the tank keeping to a point in front of the back line (Grade III fell to 15 of 24; with it off, 11 of 12) and an archer
 backing off from whichever hero was nearest rather than from its mark (archers kited away from the knight and rogue for
 good; the knight, rogue, warlock and cleric fell from 9 of 12 to 6 at Grade II). The foes' pull to the soft target was
@@ -3085,7 +3084,8 @@ set to about two thirds of the first draft (`TAC.soft` 1.1; the cleric's softnes
 Grades II to IV, the knight, rogue, warlock and cleric): about level with main (22 of 36 against 20 of 36 across three
 grades), noisy as always at twelve.
 
-The audit's counts, `tools/tactics_measure.mjs` on the audit's 28 contracts (the founders; knight, rogue, warlock, cleric;
+The audit's counts, `tools/tactics_measure.mjs` on the audit's 28 contracts (on main at iq-m5-158, the last change to the
+fight before 162 being 159's lair door and ferry) (the founders; knight, rogue, warlock, cleric;
 knight, ranger, bard, cleric; knight, rogue, mage, cleric; a fresh guild, Steady, nothing learned):
 
 | measure | main (iq-m5-158) | this build |
