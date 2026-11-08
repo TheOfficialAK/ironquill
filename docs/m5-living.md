@@ -3664,4 +3664,39 @@ renown in one pooled share with a ceiling). Warbands of eight are M6's. What it 
   `order:<each>`, `squadPurse`, `renownPool` (each with its HOW), `squads` and `beds` reworded; the handbook page
   "Captains, standing orders and the Muster board" (`muster`) and "Squads" updated.
 
-LONGROAD_SECTION
+**Measured** (`measure.mjs` in the session's scratch: one guild each, no input, Arm, the four usual seeds; renown at the day):
+| main at | seed | day 500 | day 1,000 | day 1,500 | main's rank B / A |
+|---|---|---|---|---|---|
+| iq-m5-178 | 4100 | 23,110 → 21,313 | 66,122 → 54,519 | 107,213 → 90,673 | 941 / 2,493 |
+| iq-m5-178 | 5200 | 18,439 → 20,358 | 52,484 → 49,786 | 91,316 → 82,929 | 1,103 / 2,769 |
+| iq-m5-178 | 6100 | 18,196 → 17,240 | 48,735 → 45,137 | 93,451 → 72,989 | 1,131 / 2,623 |
+| iq-m5-178 | 7300 | 19,798 → 19,995 | 63,403 → 49,691 | 110,795 → 82,717 | 971 / 2,449 |
+On main at iq-m5-178 (the gear's G2 made the Company stronger) this build keeps pace to day 500 (+0%) and then falls behind:
+10% at day 1,000 and 18% at day 1,500 (mean 100,694 against 82,327): the road gets longer, not shorter. Main reached rank A
+on days 2,493, 2,769, 2,623 and 2,449 (mean 2,584) and held 433,561 to 481,306 renown at day 4,500; this build's runs were
+stopped at day 1,500 to 1,750 when the release was called (the machine's load let a 4,500-day run of a roster of fifty take
+about five hours), so its rank A and S days are not measured. The gold is the likeliest cause, not measured apart: the
+bigger roster's wages and the lodgings' upkeep leave the coffers at 8,000 to 28,000 gold at day 1,500 (main's: hundreds of
+thousands), so less goes to the forge, the commissions and the Treasury that the Company's gear rides on since iq-m5-178.
+On main at iq-m5-171 (before the gear's G2) the same build was 5% ahead at day 250 and 9% behind at day 1,000 to 1,250.
+What it took to get here, each measured: the Company and the captains for the guild's level ran away (+17 to 19% by day
+1,000); the whole roster's middle fell behind and brought more raids; a dozen squads brought the named monsters back to the
+Company several times as often (the Company's renown a contract at the same grade and level 30 to 38% above main at day 750
+on seeds 5200 and 7300; with the named monsters' clock, 3 to 16%), the four-seed mean at day 750 +18 to 19% before it; the
+pool at 0.7 of a squad, the purses off (D1) and the squads' haul unpooled each changed nothing beyond a seed's luck; with
+G1's hold on (no beds past the old ones) the build matched main. The roster: 16 by day 250 to 500, 25 to 44 by day 1,000,
+46 to 55 by day 1,500, 72 at rank B on main at iq-m5-171 (the brief's 16, 30 to 36, 70 and more).
+Checks on the build merged with iq-m5-178: determinism 23 same; continuity 20 30 no breaks; `tools/police/guild173.mjs`
+data and sim, `guild163.mjs` sim, the reach check, the tooltips and the handbook: 0 errors; `tools/squadtest.mjs 3 200`
+no breaks; `tools/raiddet.mjs` same three times; savecompat (before the user's call that every release resets the save):
+46 saves all load and play on, and this build's saves made; the UI audit on the Muster board, its picker, the Guild screen's
+tiles, HEROES, the Charter and LODGINGS on every phone: no overlaps or clipped text (the full audit's one finding, the
+stash's KEEP FOR list over the bar on a small phone, shows on main at iq-m5-171 too); the time-away check fails "never
+finished" under the machine's load as main does side by side (four of seven on main at iq-m5-171, seven of seven here);
+four days away with a hundred heroes and twenty-one squads settle in about 1.3 s in node (14 ms a game hour, 9 with none).
+The engine pass (logic, continuity, language, ui; quick) failed one check, "life in the Quarter: a played day" (everyone on
+the move at once at rank F), which passed on a second run here and on main.
+Open questions: the guild's level (the sign-off's Company and captains ran away; the build reads the Company and the
+longest-serving hands as many as the old barracks held); the road now longer on main at iq-m5-178 (a lever: hiring past the
+old beds only while the gold carries the Company's gear, or the lodgings' upkeep, measured to day 4,500 first); whether a
+squad's haul should share the pool (it changed nothing measurable).
