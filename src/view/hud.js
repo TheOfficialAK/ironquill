@@ -956,10 +956,19 @@ export class Hud {
       T(g, a + sep + b, rx, y + 12, DIM, 'right'); this.tipHit(rx - bw2 - aw - 3, y + 9, textWidth(a) + 6, 13, 'stash'); this.tipHit(rx - bw2 - 3, y + 9, bw2 + 6, 13, 'lockSlots'); }
     { let mx = x + 10; Object.entries(MATERIALS).forEach(([k, nm], i) => { const t0 = `${nm.split(' ')[1]} ${G.materials[k] || 0}`, tw = T(g, t0, mx, y + 24, FAINT); this.tipHit(mx - 2, y + 21, tw + 4, 13, 'mat:' + k);      // each material its own tip
       mx += tw; if (i < 3) mx += T(g, '  ·  ', mx, y + 24, FAINT); }); }
-    const RANK = {anc: 5, leg: 4, epi: 3, rar: 2, unc: 1, com: 0};
+    const RANK = {anc: 5, leg: 4, epi: 3, rar: 2, unc: 1, com: 0}, cols6 = 6;
     const items = G.stash.slice().sort((a, b) => (RANK[b.rar] - RANK[a.rar]) || (b.power - a.power));
-    const cols = 6, rows = 5, per = cols*rows, pages = Math.max(1, Math.ceil(items.length / per)), page = Math.min(m.page || 0, pages - 1);
-    const cw = Math.floor((w - 20) / cols), gy = y + 38;
+    const cw = Math.floor((w - 20) / cols6), gy = y + 38;
+    // the grid gives up rows when a chosen piece's card and buttons would run into the bar at the sheet's foot (iq-m5-162:
+    // the stash has the bar now, so its room is shorter): the card's lines, KEEP FOR, the heroes who can wear it, the
+    // buttons and a line under them, worked out as they are drawn below
+    let rows = 5; { const it0 = G.stash.find(q => q.uid === this.sel);
+      if (it0){ const ww = w - 20, wr = t => wrap(t, ww).length*10, nWho = Object.values(G.heroes).filter(hh => canUse(hh.cls, it0)).length;
+        let per0 = Math.min(nWho, 4); const bwOf = n => Math.floor((ww - (n - 1)*4) / n); while (per0 > 1 && Object.entries(G.heroes).filter(([, hh]) => canUse(hh.cls, it0)).some(([nm]) => textWidth(nm.toUpperCase()) > bwOf(per0) - 6)) per0--;
+        const card = 4 + 22 + (it0.affixes || []).length*10 + (it0.unique ? wr(UNIQUE[it0.unique][2]) : 0) + (it0.made ? wr(it0.made.line) : 0) + 24 + 4;
+        const lower = card + 24 + (nWho ? 24*Math.ceil(nWho / Math.max(1, per0)) : 0) + 24 + 22;
+        for (rows = 5; rows > 2; rows--){ const pg = Math.ceil(items.length / (cols6*rows)) > 1 ? 24 : 0; if (gy + rows*30 + 2 + pg + lower <= y + h - 4) break; } } }
+    const cols = cols6, per = cols*rows, pages = Math.max(1, Math.ceil(items.length / per)), page = Math.min(m.page || 0, pages - 1);
     for (let i = 0; i < per; i++){
       const it = items[page*per + i], cx = x + 10 + (i % cols)*cw + Math.floor((cw - 26)/2), cy = gy + Math.floor(i / cols)*30;
       blit(g, 'bslot', cx, cy); if (!it) continue;

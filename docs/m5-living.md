@@ -2999,6 +2999,9 @@ balance untouched (determinism the same; old saves load as they are).
   auction, the Company here, a building, a keeper, a talk, services and a service, the old Greywater sheets, the camp's
   stash; 3: the Treasury, the Board, the Handbook, a rival guild, the build queue, the Cabinet). The budgets (two taps
   for what is used often, three for anything) apply after build 3. The rules ledger's `nav-way`.
+- **The stash** keeps clear of its new bar: its grid gives up rows (five down to three) when a chosen piece's card, KEEP
+  FOR, the heroes who can wear it and the buttons would run into the bar (caught by the UI audit on the iPhone SE, the
+  Pro Max and the small Android).
 - **Words**: the Handbook's first page says how a sheet is left. No tip named the X.
 - Shots: `node tools/shots162.cjs <dir> [port] [prefix]` (the hero page in a dungeon, the stash, the Treasury from the
   Guild screen, a room from the hall map, the quest log, a town's services by courier), run on main and here.
