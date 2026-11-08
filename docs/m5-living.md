@@ -3642,4 +3642,6 @@ gives the frames it took.
 
 **Checks.** `tools/awaycheck.cjs` "away checks pass" with the getters back (0.1 to 3.5 s, 7 to 27 frames, load about 35);
 `tools/police/away.mjs` data, static and sim with no errors; determinism the same; saves load and play on
-(`savecompat --quick`).
+(`savecompat --quick`, 46 saves); the merged build's check passes too (0.1 to 3.1 s, 7 to 30 frames). The engine pass on the
+logic engine (`--engines=logic`, with a server up) ran 80 of its checks with no errors before a 50-minute limit cut it at
+"contracts with five and six" under a load of about 50 on 4 cores.
