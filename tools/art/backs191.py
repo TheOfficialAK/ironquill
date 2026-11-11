@@ -17,7 +17,7 @@
 #   none  hidden from behind (a beard)
 #   same  the same either side (gloves: a hand of two or three pixels; the paths' crests; tomes, hatchets, daggers and a
 #         harp held at the side; a buckler on the fist; the old weapon-only names)
-# Monsters keep the old way (backData) where they show a face at all. Exec'd last by sprites.py, so nothing before it
+# The monsters' backs are drawn by tools/art/monbacks209.py (iq-m5-209), exec'd near the end of this file. Exec'd last by sprites.py, so nothing before it
 # moves in the atlas; tools/police/backs191.mjs holds it.
 def _B191():
     K = _H82_KIT; seg, ell, polyp, band, limb, blob, poly, lit, dots, line, rows, new, reg82, hexmix, ramp4 = (K[k] for k in
@@ -143,6 +143,7 @@ try:
     _H82_PEOPLE.clear(); _H82_PEOPLE.update(_front_people)
 finally:
     _BK[0] = False
+exec(open('/home/claude/ironquill/tools/art/monbacks209.py').read())   # the monsters seen from behind (iq-m5-209), before the check for copies below
 # what reads the same from behind and what is hidden (view/rig.js backName); a back drawn the same as its front by
 # accident is dropped and must be listed here, or the police (tools/police/backs191.mjs) fail it
 def _B191_meta():
@@ -154,5 +155,6 @@ def _B191_meta():
             dup.append(n)
     for n in dup: del SPR[n]
     _H82_META['backs'] = {'none': '^hd_', 'same': '^(hgl_|hp_|ho_[a-z]+_(tome|hatchet|dagger)_|ho_[a-z]+_lute_harp_|ho_[a-z]+_shield_buckler_|ho_[a-z]+_u_(unwritten|ravenbite|nightfang)_)',
+                          'side': '^(mq_|mc_|ms_|mgq_|mgc_|a_|mg_crag_stormroc$)',      # (iq-m5-209) side-on on their gaits, mirrored by the rig: the same whichever way they go
                           'dup': sorted(dup)}
 _B191_meta()

@@ -811,6 +811,21 @@ def _H82c():
         B = bk(); kf, kn = (0, 1) if B else (1, 0)                                                     # (from behind the far shoulder is the near one)
         if cls in ('knight', 'paladin'):
             if cls == 'paladin' and r in ('leg', 'anc'): M = STEEL['epi']
+            if cls == 'knight':                                                                           # iq-m5-209 (the user, 11 Nov): band 2 on
+                # a coloured base under the steel: a brigandine of velvet over riveted plates (its own hue, not the steel's or
+                # the surcoat's), the gorget, spaulders and couters over it; from behind its back panel with the rivets in rows
+                Bg = ramp4({'anc': '#2e4a7e', 'epi': '#8a2a3a', 'leg': '#3a4f8e'}.get(r, '#9a3036'))      # crimson velvet against the surcoat's blue and purple; royal blue under the gold, deep blue on the ancient (its surcoat crimson)
+                bp = polyp([(9.8, 12.8), (17.2, 12.8), (17.8, 16.4), (17.2, 21.8), (9.8, 21.8), (9.2, 16.4)]); Pb = set(bp)
+                band(s, bp, Bg, 0, (.32, .7))
+                for (x, y) in Pb:
+                    if (x, y + 1) not in Pb: s.p(x, y, Bg[3])                                              # its hem in shadow
+                    elif y % 3 == 1 and x % 2 == (0 if B else 1) and 10 <= x <= 17: s.p(x, y, T[0] if x < 13 else T[1])   # the plates' rivets in rows
+                if B:
+                    for y in range(14, 21): s.p(13, y, Bg[2])                                              # the back panel's seam
+                else:
+                    for y in range(14, 21): s.p(14, y, Bg[3]); s.p(13, y, Bg[1] if y < 17 else Bg[2])          # the two fronts meeting
+                    for y in (15, 18): s.p(14, y, T[1]); s.p(15, y, Bg[3])                                   # buckled shut
+                    for x in range(10, 17): s.p(x, 21, Bg[3] if x % 2 else Bg[2])                            # the skirt's lappets below
             band(s, [(x, y) for y in (11, 12) for x in range(11, 17)], P5(M))                             # the gorget
             if B:
                 for x in range(11, 17): s.p(x, 12, M[3] if x % 2 else M[2])                              # from behind: its lames over the nape
