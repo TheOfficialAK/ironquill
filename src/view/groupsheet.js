@@ -72,7 +72,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       B.push(h.tb(g, rivalNow(G, q), x + 10, w - 20, CREAM, 3));
       B.push(h.tb(g, heroesLine(q), x + 10, w - 20, DIM, 3));
       const sw = standWord(q.stand || 0); B.push(h.tb(g, `Standing with the guild: ${sw}. ${STAND_WORD_LINE[sw]}`, x + 10, w - 20, (q.stand || 0) <= -20 ? RED : (q.stand || 0) >= 20 ? GREEN : DIM, 4, 'rivalStanding'));
-      B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, back: m}); }});
+      B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, prev: m}); }});
       ambushBlocks(h, g, x, w, q, B); } }
   else if (U.k === 'raiders'){ const RD = R.raids || {}, P = RD.plan || RD.live, q = P && raidParty(G, P); title = P && P.cult ? 'THE ASHEN CULT' : 'RAIDERS';      // (iq-m5-197, the user's point 7)
     if (!P || !q) B.push(h.tb(g, 'They have gone.', x + 10, w - 20, FAINT));
@@ -84,8 +84,8 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       if (!RD.live) B.push(h.tb(g, `Up to ${n} raiders${P.cult ? '' : `, led by ${q.leader}`}. They reach the gate ${CD && CD.hours >= 1 ? `in about ${CD.hours} hour${CD.hours === 1 ? '' : 's'}` : 'any moment'}.`, x + 10, w - 20, CREAM, 3));
       if (!P.cult) B.push(h.tb(g, heroesLine(q), x + 10, w - 20, DIM, 3));
       { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 3, 'raidCall')); }
-      B.push({h: 24, draw: by => { const bw = P.cult ? w - 20 : Math.floor((w - 24)/2); h.button(g, x + 10, by, bw, RD.live ? 'WATCH THE RAID' : 'TREASURE ROOM', null); h.hits[h.hits.length - 1].fn = () => RD.live ? (h.onWatchLive ? h.onWatchLive() : h.open({k: 'hallmap'})) : h.open({k: 'vault', back: m});
-        if (!P.cult){ h.button(g, x + 14 + bw, by, bw, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, back: m}); } }}); } }
+      B.push({h: 24, draw: by => { const bw = P.cult ? w - 20 : Math.floor((w - 24)/2); h.button(g, x + 10, by, bw, RD.live ? 'WATCH THE RAID' : 'TREASURE ROOM', null); h.hits[h.hits.length - 1].fn = () => RD.live ? (h.onWatchLive ? h.onWatchLive() : h.open({k: 'hallmap'})) : h.open({k: 'vault', prev: m});
+        if (!P.cult){ h.button(g, x + 14 + bw, by, bw, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, prev: m}); } }}); } }
   else if (U.k === 'squad'){ const q = ((G.squads || {}).list || []).find(z => z.id === U.id); title = 'ONE OF THE GUILD\'S SQUADS';
     if (!q) B.push(h.tb(g, 'They are home again.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, String(q.name), x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, `${squadLine(G, q)}.`, x + 10, w - 20, CREAM, 3));
@@ -108,7 +108,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
     B.push(h.tb(g, U.mode === 'delve' && T0 && T0.phase === 'delve' ? `Inside ${(siteById(T0.site) || {}).name || 'a dungeon'} on a contract; its banner stands by the way in.` : T0 && T0.phase === 'home' ? `${T0.why ? 'The Company ' + T0.why : 'At rest'}.` : T0 ? `On the road to ${T0.kind === 'move' ? placeName(T0.dest) : (siteById(T0.site) || {}).name || 'a dungeon'}${U.mode === 'camp' ? ', camped by the road for the night' : U.mode && U.mode !== 'foot' ? `, by ${U.mode}` : ''}.` : 'On the road.', x + 10, w - 20, CREAM, 3));
     if (names.length) B.push(h.tb(g, listOf(names.map(n => `${n} (${G.heroes[n].cls}, level ${G.heroes[n].lv || 1})`)) + '.', x + 10, w - 20, DIM, 3));
     if (campWatch(G)) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WATCH THE CAMP', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'bivouac'}); h.withTip('companyCamp'); }});      // (view/campwatch.js, iq-m5-100)
-    B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THE COMPANY', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'company', back: m}); }}); }
+    B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THE COMPANY', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'company', prev: m}); }}); }
   else if (U.k === 'ship'){ title = 'A SHIP'; B.push(h.tb(g, `${The(U.name)}, a ${U.big ? 'great carrack' : 'trading cog'} under sail along the coast. The Company can take passage on ships between the ports.`, x + 10, w - 20, CREAM, 3, 'ships')); }
   else { const [t0, line] = TRAVEL[U.kind] || ['TRAVELLERS', 'Travellers of the realm.'], to = nearestPlace(U.to), from = nearestPlace(U.from); title = t0;
     B.push(h.tb(g, `${line}${U.n > 1 && !['coach', 'cart', 'rider', 'drover'].includes(U.kind) ? ` ${U.n} of them.` : ''}`, x + 10, w - 20, CREAM, 3));

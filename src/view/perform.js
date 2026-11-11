@@ -209,6 +209,13 @@ export const PERF = {
   signon: W('at', 'masterwagon', 'talk', 'signing on with the caravan master at {b}', 'on the way to {b} to sign on', {at: ['f_table', 'wagon', 'f_standard'], keeper: 'talk'}),
   fartales: W('sit', 'masterwagon', 'sipsit', 'hearing tales by the caravan\'s fire at {b}', 'on the way to the caravan\'s fire at {b}', {at: ['campfire', 'f_bench', 'f_stool', 'logseat', 'f_table']}),
   sortie: W('gate', '', null, 'riding out on the house\'s sortie', 'riding out of {p} with the house\'s men', {}),
+  // the trailhead hamlets (iq-m5-208, sim/pursuits2.js)
+  fellguide: W('gate', '', null, 'out on the scree with the fell guides, testing the snow bridges', 'on the way up the fell with the guides', {}),
+  mulestring: W('gate', '', null, 'leading the mule string up to the shielings', 'on the way out of {p} with the mule string', {}),
+  felllamp: W('at', 'guidehut', 'warm', 'sitting up with the fell lamp at {b}', 'on the way to {b} to keep the lamp', {at: ['f_hearth', 'f_bench', 'f_stool', 'stonebench']}),
+  felling: W('at', 'fellerslodge', 'chop', 'felling with the woodcutters by {b}', 'on the way to {b} to fell', {at: ['woodstack', 'f_woodpile', 'f_beam']}),
+  firstloaf: W('gate', '', null, 'carrying the woodcutters\' loaf out to the Greenway', 'on the way out of {p} with the woodcutters\' loaf', {}),
+  wealdmoot: W('sit', 'mootlodge', 'talksit', 'sitting with a Wealdkin envoy in {b}', 'on the way to {b} to meet the Wealdkin', {at: TABLE.concat(['f_hearth', 'f_bench']), keeper: 'talk'}),
   housedrill: W('at', 'commandtent barracks', 'strike', 'drilling with the house\'s men at {b}', 'on the way to the drill ground at {b}', {at: DUMMY.concat(['weaponrack'])}),
   firstyear: W('haul', 'settlerhut', 'sack', 'lending the settlers a hand by {b}', 'on the way to {b} to lend a hand', {}),
   challenge: W('at', 'yard arena square', 'strike', 'answering a rival town\'s champion at {b}', 'on the way to meet the rival town\'s champion', {at: DUMMY.concat(['weaponrack'])}),
@@ -246,8 +253,8 @@ export const HOURS = {tavern: [11, 25], longhouse: [11, 25], taleroom: [17, 25],
   // watch, the furnace, the bell boatman's tide, the sluice in a flood, the drovers, the refuge, the moon tide, a
   // caravan's and a war camp's tents, the settlers' hut)
   rollsroom: [9, 18], cuttershall: [8, 18], smackhouse: [5, 20], icehut: [5, 16], lawhouse: [8, 20], cordhouse: [8, 18], militiahall: [7, 20], hedgeshed: [6, 19], reedstore: [6, 20],
-  herbhouse: [5, 19], cartyard: [5, 20], passhouse: [6, 20], eggerhut: [5, 20], mummerscart: [12, 23], beastwagon: [9, 21], fitter: [8, 18],
-  ragcourt: null, customhouse: null, furnacehouse: null, bellhut: null, sluicehouse: null, droveyard: null, refuge: null, driftstore: null, masterwagon: null, commandtent: null, settlerhut: null};
+  herbhouse: [5, 19], cartyard: [5, 20], passhouse: [6, 20], eggerhut: [5, 20], mulefold: [5, 19], fellerslodge: [5, 19], mootlodge: [8, 19], mummerscart: [12, 23], beastwagon: [9, 21], fitter: [8, 18],
+  ragcourt: null, customhouse: null, furnacehouse: null, bellhut: null, sluicehouse: null, droveyard: null, refuge: null, driftstore: null, masterwagon: null, commandtent: null, settlerhut: null, guidehut: null};
 export const hoursOf = B => !B || B.sq ? null : B.chapter || B.guildHall ? null : B.svc in HOURS ? HOURS[B.svc] : B.spec ? [8, 18] : null;
 export function isOpen(B, hour){ const H = hoursOf(B); if (!H) return true; const h = hour < H[0] ? hour + 24 : hour; return h >= H[0] && h < H[1]; }
 const atB = (B, w, m) => w.x >= B.x - m && w.x <= B.x + B.w + m && w.y >= B.y - m && w.y <= B.y + B.h + m;

@@ -11,7 +11,7 @@ import { fills } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, blocked, entrances, dayNo, roman, xpNeed, perLevel, gainXp } from './realm.js';
 import { injured, postBound, pastOldBeds, guildBeds } from './hall.js';
-import { canCaptain, captainsOf, SQUAD_MAX, ORDERS, orderOf, poolK, notePool, PURSE } from './muster.js';      // captains, standing orders, the renown pool, the squads' purses (iq-m5-173, the guild growth's G2)
+import { canCaptain, captainsOf, SQUAD_MAX, ORDERS, orderOf, poolK, poolKeeps, notePool, PURSE } from './muster.js';      // captains, standing orders, the renown pool, the squads' purses (iq-m5-173, the guild growth's G2)
 import { famsOf } from './settings.js';
 import { FAMILIES, familyProgress } from './monsters.js';
 import { cultThreat } from './cult.js';
@@ -206,11 +206,19 @@ function finishQuest(g, q, know){
   if (o.keep > 0) q.purse = (q.purse || 0) + o.keep; notePool(g, o.renown); if (!o.ok) restIfPoor(g, q);
   return T.sq.kind === 'lair';
 }
+/* a squad's roster: a named monster that is due kept only as the pool's share (iq-m5-209; the policing reads it) */
+export const squadMonsters = (M0, seed, k) => M0 && M0.champ && M0.champ.named && !poolKeeps((seed >>> 0) + 4999, k) ? Object.assign({}, M0, {champ: null}) : M0;
 /* a squad's contract, settled by the summary model; the feed says who it was; returns whether it was won */
 function settleSquad(g, q, know, forQuest){
   const T = q.trip, site = siteById(T.site), names = T.party.filter(n => g.heroes[n]); T.settled = true; if (names.length < 2) return false;
   const opts = contractOpts(g, site, T.ent, true), gs = startOf(g, site, names); gs.mods = null;      // (a squad never carries the Company's Heat, iq-m5-203)
   const k = poolK(g);      // the renown pool (iq-m5-173, the guild growth's E1): every squad earning shares one pooled share
+  // a named monster that is due meets a squad only as the pool's share (iq-m5-209): the named are the guild's old scores,
+  // and their fall the biggest renown a contract brings; with a dozen squads at work a named one came back in a squad's
+  // contract four times in five, settled for the pool's sliver, and the Company met its own nemeses a third as often as
+  // before G2 (measured: the gap of a sixth in renown was almost all of it). Many squads now meet them as often as one
+  // did; the rest wait for the Company's next contract
+  opts.monsters = squadMonsters(opts.monsters, T.seed, k);
   const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id; res.squadName = q.name; res.renownShare = SQ_TUNE.renown*k; res.poolK = k;
   // a squad's kills count half towards the Bestiary: the chapters are the Company's to earn (and the pool shares them)
   const M = res.result.monsters; if (M && M.kills) for (const f in M.kills) M.kills[f] = Math.round(M.kills[f] / 2 * k);
