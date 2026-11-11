@@ -12,7 +12,7 @@ import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats
 import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR } from './classes.js';
 import { hasTrait, restingMood, moodEvent, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
-import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark } from './talk.js';
+import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine } from './talk.js';
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS, GRAND_BOSS } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
@@ -711,7 +711,7 @@ function pzApi(run){ let A = PZA.get(run); if (A) return A;
     move: (h, x, y, near, k) => moveToward(run, h, x, y, CLASSES[h.cls].speed*WALK*k, {near}),
     check: (h, dc, bonus, words) => { const ok = check(run, h, 'puzzle', null, dc, Math.round(bonus)); for (let i = run.events.length - 1; i >= 0; i--) if (run.events[i].type === 'roll'){ run.events[i].word = ok ? words[0] : words[1]; break; } return ok; },
     hurtPct: (h, pct) => { if (pct > 0) hurt(run, null, h, h.maxHp*pct, 'mech'); },
-    say: (h, text) => { const t = freshLine(run, h, text); if (t) bubble(run, h, t); }, log: (text, kind) => logLine(run, text, kind),
+    say: (h, text) => { const t = freshLine(run, h, text); if (t) bubble(run, h, t); }, talk: (h, kind) => { const t = h && puzzleLine(run, h, kind); if (t) bubble(run, h, t); }, log: (text, kind) => logLine(run, text, kind),
     earn: w => earn(run, w), mood: (k, h) => moodEvent(run, k, h), prop: i => d0().props[i], twistDone: (p, ok, h) => { if (run.lad) twistDone(run, p, ok, h, lApi(run)); },
     standBy: p => standBy(run, leader(run) || run.heroes[0], p) || {x: p.x, y: p.y},
     rise: (p, n) => { const d = d0(); for (let k = 0; k < n; k++){ const c = p.cells[k % p.cells.length], x = (c % d.W) + .5 + (k > 1 ? .3 : 0), y = ((c / d.W) | 0) + .5;
@@ -807,7 +807,7 @@ function puzzleGoal(run, L, any){
     if (p.role === 'shortcut' && run.explored[cell(p.far)] && run.explored[cell(p.at)] && !any) continue;      // both sides known: nothing to gain
     if (p.kind === 'key' && !p.haveKey && p.needKey && !p.forceNow){ const k = d.props[p.keyProp]; if (p.needT == null) p.needT = run.t;
       const gone = !k || k.searched, all = k && k.gaveUp && run.heroes.filter(h => h.alive && !h.downed).every(h => k.gaveUp[h.id] != null && run.t - k.gaveUp[h.id] < 60);
-      if (gone || all || run.t - p.needT > PZ.keyWait){ p.forceNow = true; logLine(run, gone ? `The key is not where it should be. ${L.name} means to break the lock instead.` : all ? `Nobody can get at the key. ${L.name} means to break the lock instead.` : `Still no key. ${L.name} will not waste the day on it: they will break the lock.`, 'warn'); }      // (never a dead end: a lock held a party for a quarter of an hour, the user's point 20, iq-m5-202)
+      if (gone || all || run.t - p.needT > PZ.keyWait){ p.forceNow = true; { const t = puzzleLine(run, L, 'broke'); if (t) bubble(run, L, t); } logLine(run, gone ? `The key is not where it should be. ${L.name} means to break the lock instead.` : all ? `Nobody can get at the key. ${L.name} means to break the lock instead.` : `Still no key. ${L.name} will not waste the day on it: they will break the lock.`, 'warn'); }      // (never a dead end: a lock held a party for a quarter of an hour, the user's point 20, iq-m5-202)
       else if (k && !k.searched && !k.claim && run.explored[cell([k.x, k.y])]){ const at = standBy(run, L, k); if (at && gridPath(run, [L.x, L.y], [at.x, at.y])) return {x: at.x, y: at.y, why: 'pzkey', p, near: .7}; }
       continue; }
     let A = p.at, B = p.far;
@@ -1895,7 +1895,7 @@ function niche(run, f){
 function dormantStep(run, f, heroes){
   const near = heroes.find(h => dist(f, h) < 2.3);
   if (!near) return false;
-  f.dormant = false; f.aware = true; f.anim.cast = .6; run.events.push({type: 'wake', x: f.x, y: f.y, id: f.id, el: f.k.trait === 'lurk' ? 'water' : 'frost'});
+  f.dormant = false; f.aware = true; f.anim.cast = .6; if (run.talk) run.talk.woke = run.t; run.events.push({type: 'wake', x: f.x, y: f.y, id: f.id, el: f.k.trait === 'lurk' ? 'water' : 'frost'});
   if (!run.wokeLog || run.t - run.wokeLog > 6){ run.wokeLog = run.t; logLine(run, WAKE_WORDS[f.k.trait] ? WAKE_WORDS[f.k.trait](f.name.toLowerCase().replace(/^an? /, 'a ')) : f.k.trait === 'lurk' ? `The water stirs: ${f.name.toLowerCase().replace(/^an? /, '')} lunges up at ${near.name}!` : `Something stirs in a wall-niche: ${f.name.toLowerCase().replace(/^an? /, '')} wakes and climbs down.`, 'warn'); }
   return true;
 }
