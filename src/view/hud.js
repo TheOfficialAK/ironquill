@@ -4,8 +4,8 @@ import { stressWord, earnedOf, VIRTUES } from '../sim/stress.js';
 import { epicLine, epicCards, epicAskCard, epicChip, epicSheet } from './epicview.js';
 import { EPICS, stageNow } from '../sim/epic.js';      // epic journeys (iq-m5-187)
 import { nextNote, dropNote, topGradeOf } from '../sim/ladder.js';
-import { commBlocks } from './commsheet.js';      // the guild board's commissions (iq-m5-199)
-import { fixHeat, heatOpen, setHeat, barMod, heatInfo, heatWords, stepsAt, ALL_MODS, STEP_WORDS, HEAT_TUNE, HEAT_MAX, HEAT_HOOKS } from '../sim/heat.js';      // the Heat dial (iq-m5-199)      // the what's-new note (iq-m5-077)
+import { commBlocks } from './commsheet.js';      // the guild board's commissions (iq-m5-203)
+import { fixHeat, heatOpen, setHeat, barMod, heatInfo, heatWords, stepsAt, ALL_MODS, STEP_WORDS, HEAT_TUNE, HEAT_MAX, HEAT_HOOKS } from '../sim/heat.js';      // the Heat dial (iq-m5-203)      // the what's-new note (iq-m5-077)
 import { AWAY_WORDS } from '../sim/awaytime.js';      // time away's worth in plain words (iq-m5-072)
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { SUBS, SUBS_OF, heroSub, subReady, takeSub } from '../sim/subclasses.js';
@@ -439,7 +439,7 @@ export class Hud {
     const l2 = wrap(run.deathmarkOn ? (run.d.lastFloor ? 'Deathmark on this floor' : 'Deathmark below') : `Lv ${run.level}  ·  ${run.bossName} waits`, cw - 16);
     // the time keeps one place, at the right of the top line (the user, 31 Oct: it jumped between lines as it grew)
     const NC = run.busy && run.busy.kind === 'night' ? run.busy : null, nl = NC ? (NC.phase === 'sleep' ? (NC.inFight ? 'Roused in the night' : 'Asleep, one on watch') : NC.phase === 'strike' ? 'Packing up to go on' : 'Making camp') : null;      // (camped inside the dungeon, iq-m5-130)
-    const l3 = packLine([nl, run.weather && run.weather.k !== 'clear' ? WEATHER_NAME[run.weather.k] : null, `${run.slain} slain`], cw - 16); const lh = run.heat ? wrap(heatWords(run.heat), cw - 16) : []; cardH = 16 + (lh.length ? 3 : 0) + (l2.length + lh.length + l3.length)*10;      // the contract's Heat (sim/heat.js, iq-m5-199)
+    const l3 = packLine([nl, run.weather && run.weather.k !== 'clear' ? WEATHER_NAME[run.weather.k] : null, `${run.slain} slain`], cw - 16); const lh = run.heat ? wrap(heatWords(run.heat), cw - 16) : []; cardH = 16 + (lh.length ? 3 : 0) + (l2.length + lh.length + l3.length)*10;      // the contract's Heat (sim/heat.js, iq-m5-203)
     panel(g, 4, y0 + 8, cw, cardH);
     const tRoom = textWidth('00:00') + 8, gl = 'GRADE ' + roman(run.grade), fl = textWidth(gl) + textWidth(`  ·  FLOOR ${run.floorIdx + 1}`) <= cw - 16 - tRoom ? `·  FLOOR ${run.floorIdx + 1}` : `·  F${run.floorIdx + 1}`;      // the floor you are on, never of how many (the user, 3 Nov: dungeons keep their depth a mystery)
     T(g, gl, 12, y0 + 14, GOLD); T(g, fl, 12 + textWidth(gl) + 6, y0 + 14, DIM); T(g, mmss(run.t), 4 + cw - 8, y0 + 14, FAINT, 'right');
@@ -749,7 +749,7 @@ export class Hud {
           T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
           this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.quests = v; save(); }, tip: 'questsCharter:' + v}); });
         dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // the Heat dial (iq-m5-199, sim/heat.js; the design's 10A and 11A): 0 to 5 steps, each a modifier the grade allows; bar any
+    // the Heat dial (iq-m5-203, sim/heat.js; the design's 10A and 11A): 0 to 5 steps, each a modifier the grade allows; bar any
     { fixHeat(G); const open = heatOpen(G), n = C.heat | 0, tg = topGradeOf(G.realm.rank, GRADES, rankIndex), cap = stepsAt(tg);
       const dl = wrap(!open ? `The Heat dial opens at rank ${HEAT_TUNE.rank}: harder contracts for more gold, materials and finer finds, never XP or renown.` : `${STEP_WORDS[n]}.${n ? ` Each step about ${Math.round(HEAT_TUNE.gold*100)}% more gold and materials. The Steward sets it aside for quests, story steps and first clears, and drops a step after a loss.` : ''}${n > cap ? ` The deepest grade the guild may take allows ${cap === 1 ? 'one step' : cap + ' steps'}.` : ''}`, w - 20);
       const pool = ALL_MODS.filter(k => { const I = heatInfo(k); return I && I.grade <= Math.max(2, tg); }), cw3 = Math.floor((w - 24) / 2), rows = Math.ceil(pool.length / 2);
@@ -1797,7 +1797,7 @@ export class Hud {
     else { const s2 = rum.find(q => 'rum:' + q.id === nsel); hd('RUMOURS');
       if (s2) B.push(this.tb(g, `Travellers talk of a Grade ${roman(s2.grade)} site out past ${s2.terrain === 'marsh' ? 'the fen' : s2.terrain === 'wood' ? 'the woods' : s2.terrain === 'hills' ? 'the hills' : s2.terrain === 'ash' ? 'the ash fields' : s2.terrain === 'peaks' ? 'the peaks' : 'the farms'}. The guild needs rank ${GRADES[s2.grade].rank} to be offered it.`, x + 10, w - 20, DIM, 3)); }
     if (!Tn.urgent) B.push(this.tb(g, 'Nothing urgent pinned up today. Notices go up every few days.', x + 10, w - 20, FAINT, 4));
-    for (const b of commBlocks(this, g, x, w, () => { this.onGuild && this.onGuild(); })) B.push(b);      // the board's commissions, pinned notes (iq-m5-199)
+    for (const b of commBlocks(this, g, x, w, () => { this.onGuild && this.onGuild(); })) B.push(b);      // the board's commissions, pinned notes (iq-m5-203)
     B.push({h: 4, draw: () => {}}); hd('NEWS');
     for (const f of R.feed.slice(-12).reverse()) B.push(this.tb(g, `${onDay(f.day, G)}: ${f.text}`, x + 10, w - 20, f.bad ? '#ff9a8a' : f.good ? GREEN : FAINT, 1));
     this.pagedBlocks(g, 'board', B, x, ly, w, y + h - 8);

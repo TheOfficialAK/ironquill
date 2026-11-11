@@ -1,4 +1,4 @@
-/* Talk for the Heat dial and the commissions (iq-m5-199; the user's standing rule of 11 Nov, "talk for every new
+/* Talk for the Heat dial and the commissions (iq-m5-203; the user's standing rule of 11 Nov, "talk for every new
    feature"). Cosmetic: tables only, read by the conversation engine (talk.js: the topics heat_on and heat_guard, noted
    by run.js), the chronicle (run.js), the chit-chat of towns, the hall and camps (chitchat.js) and the guild wall
    (wall.js). Kept private like all talk: counts and kinds only in reports. */

@@ -1,4 +1,4 @@
-// The summary model under Heat (iq-m5-199): at-level contracts as the game builds them, settled by the model, won at each
+// The summary model under Heat (iq-m5-203): at-level contracts as the game builds them, settled by the model, won at each
 // Heat step, to set against the played numbers of MON=1 HEAT=n tools/gradetest.mjs.
 // Usage: node tools/heataway199.mjs [runs=200] [grades=2,3,5,8]
 import { resolveContract } from '../src/sim/away.js';

@@ -1,4 +1,4 @@
-// The Heat dial and the commissions on the long road (iq-m5-199): one guild played with no input, as time away plays it,
+// The Heat dial and the commissions on the long road (iq-m5-203): one guild played with no input, as time away plays it,
 // with the dial at HEAT (default 0) and the commissions on (COMM=0 turns them off, for the line before). Prints the day
 // each rank came, renown, the best level, gold, and what Heat and the commissions paid.
 // Usage: HEAT=2 COMM=1 node tools/heat199.mjs [days=4500] [seed=4100]

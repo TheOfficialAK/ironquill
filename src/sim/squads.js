@@ -207,7 +207,7 @@ function finishQuest(g, q, know){
 /* a squad's contract, settled by the summary model; the feed says who it was; returns whether it was won */
 function settleSquad(g, q, know, forQuest){
   const T = q.trip, site = siteById(T.site), names = T.party.filter(n => g.heroes[n]); T.settled = true; if (names.length < 2) return false;
-  const opts = contractOpts(g, site, T.ent, true), gs = startOf(g, site, names); gs.mods = null;      // (a squad never carries the Company's Heat, iq-m5-199)
+  const opts = contractOpts(g, site, T.ent, true), gs = startOf(g, site, names); gs.mods = null;      // (a squad never carries the Company's Heat, iq-m5-203)
   const k = poolK(g);      // the renown pool (iq-m5-173, the guild growth's E1): every squad earning shares one pooled share
   const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id; res.squadName = q.name; res.renownShare = SQ_TUNE.renown*k; res.poolK = k;
   // a squad's kills count half towards the Bestiary: the chapters are the Company's to earn (and the pool shares them)

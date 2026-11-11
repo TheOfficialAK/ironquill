@@ -16,7 +16,7 @@ import { NEW_CONVOS, JOIN_TUNE, fitsNew, fillNew } from './newtalk.js';
 import { hasTrait } from './people.js';
 import { voiceFor, speak, newTalkMem, saidLately, noteSaid } from './voices.js';
 import { moodExchange } from './mood.js';
-import { HEAT_T, HEAT_LIFE, HEAT_W } from './heattalk.js';      // the Heat dial's topics (iq-m5-199)
+import { HEAT_T, HEAT_LIFE, HEAT_W } from './heattalk.js';      // the Heat dial's topics (iq-m5-203)
 
 /* ---------------------------------------------------------------- blackboard */
 const LIFE = {power_find: 120, power_fired: 50, equip: 60, great_loot: 120, gold: 40, cache: 60, trap_spotted: 40, trap_hit: 50, rise: 50, hurt: 60, ally_down: 120,

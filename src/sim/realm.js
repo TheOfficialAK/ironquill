@@ -320,7 +320,7 @@ export function pickContract(g, partyLv, focus, from, salt){
     if (focus && Object.keys(focus).length) sc += 1.5;                               // any contract can serve an objective; deeper ones more
     if (st.last && dayNo(g) - st.last < 1) sc -= 3;                                  // a change of scene
     if (from) sc -= .3 * Math.hypot(s.x - from[0], s.y - from[1]) / 95;            // hours on the road: nearer work first (realism, 28 Oct)
-    sc += commLean(g, s).sc;      // a commission it would serve on the guild board, a pinned one more (sim/commissions.js, iq-m5-199)
+    sc += commLean(g, s).sc;      // a commission it would serve on the guild board, a pinned one more (sim/commissions.js, iq-m5-203)
     sc += r()*1.5;
     if (!best || sc > best.sc) best = {s, sc};
   }

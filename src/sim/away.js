@@ -115,7 +115,7 @@ export function resolveContract(gs, opts, seed, know){
   const items = [], haul = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
   let gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
   const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
-  const HN = opts.heat && opts.heat.n || 0, HK = {find: findK(HN), fight: Math.pow(HEAT_AWAY.fight, HN)};      // the Heat dial (sim/heat.js, iq-m5-199): finer finds, a harder fight on every floor
+  const HN = opts.heat && opts.heat.n || 0, HK = {find: findK(HN), fight: Math.pow(HEAT_AWAY.fight, HN)};      // the Heat dial (sim/heat.js, iq-m5-203): finer finds, a harder fight on every floor
   const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L);
     for (const h of party){ if (h.dead) continue; h.xp += wt*u*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
       while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; stats.levels++; if (h.lv % 10 === 0) h.perks.push(pickPerk(h, h.lv)); } } };

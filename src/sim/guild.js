@@ -207,11 +207,11 @@ export function settle(g, run){
   earn(g, run.result.gold, ck);
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ earn(g, rg, ck); run.result.gold += rg; }      // the Crown of the Low Kings
   const cs = run.site && siteById(run.site), cbg = cs && !run.squadName ? collBoon(g, 'gold', siteRegion(cs)) : 0, cg = Math.round(run.result.gold*cbg); if (cg){ earn(g, cg, ck); run.result.gold += cg; }      // the books' gold (a full set of curios, a whole chapter of deeds, the guild's fame), under one cap (sim/collections.js, iq-m5-191)
-  heatSettle(g, run, earn, dayNo, salvageYield);      // the Heat dial's extra gold and materials, its deeds (sim/heat.js, iq-m5-199): never XP or renown
+  heatSettle(g, run, earn, dayNo, salvageYield);      // the Heat dial's extra gold and materials, its deeds (sim/heat.js, iq-m5-203): never XP or renown
   stewardSettle(g, run);      // the contract's gold in the day books; the Company's gear mended (sim/steward.js)
   wearAfter(g, run);      // the party's gear worn by how hard it was: mended before its next contract (sim/wear.js, iq-m5-067j)
   settleSite(g, run);
-  commContract(g, run);      // the guild board's commissions (sim/commissions.js, iq-m5-199): filled only by work done
+  commContract(g, run);      // the guild board's commissions (sim/commissions.js, iq-m5-203): filled only by work done
   if (!run.squadName) qdSettle(g, run);      // a quest dungeon's aim met or not (sim/questdungeons.js): its quest moves on
   if (!run.squadName){ lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
   if (!run.squadName) rareDeeds(g, run);      // deeds that open legendary skills

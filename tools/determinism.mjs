@@ -45,7 +45,7 @@ for (const gr of [4, 6, 7]){
   const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;
   console.log('ladder', gr, sig(a) === sig(b) ? 'same' : 'DIFFERENT', sig(a).slice(0, 50));
 }
-// and the Heat dial (iq-m5-199): Fortified, Short rations, Hunted and the Heat's floor conditions and auras replay exactly
+// and the Heat dial (iq-m5-203): Fortified, Short rations, Hunted and the Heat's floor conditions and auras replay exactly
 import { applyHeat } from '../src/sim/heat.js';
 for (const [gr, mods] of [[5, ['fortified', 'rations', 'hunted']], [7, ['mod:cursed', 'aura:storm', 'hunted', 'fortified']]]){
   const site = gradeSites(gr)[1], opts = realOpts(site, 7177 + gr, 3), heat = {n: mods.length, mods}, plan = applyHeat(JSON.parse(JSON.stringify(opts.ladder)), heat, opts.floors, 7177 + gr);

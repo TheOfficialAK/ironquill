@@ -1,4 +1,4 @@
-// The Heat dial and the commissions (iq-m5-199; the design of 8 Nov, sections 4 and 5, signed off "all as recommended").
+// The Heat dial and the commissions (iq-m5-203; the design of 8 Nov, sections 4 and 5, signed off "all as recommended").
 // The policing's pass:
 //   data  the dial's numbers (0 to 5, opening at rank E, the steps by grade, about an eighth more gold and materials a
 //         step); the Steward's rules (set aside for quests, story steps and first clears, a step dropped after a loss, capped
@@ -16,7 +16,7 @@ const read = p => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8'
 const AT = 'src/sim/heat.js', AC = 'src/sim/commissions.js';
 
 export async function data(){
-  const out = [], err = (t, w) => out.push(F('error', 'heat and commissions (iq-m5-199)', t, w || AT));
+  const out = [], err = (t, w) => out.push(F('error', 'heat and commissions (iq-m5-203)', t, w || AT));
   const H = await imp('src/sim/heat.js'), C = await imp('src/sim/commissions.js'), G = await imp('src/sim/guild.js'), Re = await imp('src/sim/realm.js'), Tr = await imp('src/sim/trip.js'), TIPS = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   if (!same(H.STEPS, [0, 0, 1, 2, 2, 3, 3, 4, 5]) || H.HEAT_MAX !== 5) err(`The steps by grade are ${H.STEPS}, not 1 at II, 2 at III and IV, 3 at V and VI, 4 at VII, 5 at VIII.`);
@@ -78,12 +78,12 @@ export async function data(){
     if (long.length) err(`${long.length} Heat or commission lines are longer than a bubble takes.`, 'src/sim/heattalk.js');
     if (!/note\(run, 'heat_on'/.test(read('src/sim/run.js')) || !/note\(run, 'heat_guard'/.test(read('src/sim/run.js'))) err('The run never notes a floor under Heat or a guardian made stronger.', 'src/sim/run.js');
     if (!/COMM_SAY/.test(read('src/sim/chitchat.js')) || !/WALL_HEAT/.test(read('src/sim/wall.js'))) err('Chit-chat or the wall never reads the Heat and commission lines.');
-    out.push(F('info', 'heat and commissions (iq-m5-199)', `Talk: ${Object.keys(HT.HEAT_T).length} dungeon topics in ${VOICES.length} voices, ${all.length} lines in all (chronicle, chit-chat, wall).`, 'src/sim/heattalk.js')); }
+    out.push(F('info', 'heat and commissions (iq-m5-203)', `Talk: ${Object.keys(HT.HEAT_T).length} dungeon topics in ${VOICES.length} voices, ${all.length} lines in all (chronicle, chit-chat, wall).`, 'src/sim/heattalk.js')); }
   return out;
 }
 
 export async function sim(o){
-  const out = [], err = (t, w) => out.push(F('error', 'heat and commissions (iq-m5-199)', t, w || AT));
+  const out = [], err = (t, w) => out.push(F('error', 'heat and commissions (iq-m5-203)', t, w || AT));
   const { player } = await import('./sim.mjs'), H = await imp('src/sim/heat.js'), C = await imp('src/sim/commissions.js');
   const DAYS = o && o.quick ? 400 : 900, {g, advance, M, hooks} = await player(4417); const { dayNo, siteById, DAY } = M.Re;
   H.setHeat(g, 5); let heatRuns = 0, bad = 0, firsts = 0, checked = 0;
@@ -95,6 +95,6 @@ export async function sim(o){
   if (bad) err(`${bad} contracts carried more Heat than their grade allows.`);
   if (firsts) err(`${firsts} first clears carried Heat.`);
   const CM = C.fixComm(g);
-  out.push(F('info', 'heat and commissions (iq-m5-199)', `${DAYS} days at the dial's top: ${checked} contracts, ${heatRuns} under Heat; commissions posted ${CM.n - 1}, met ${CM.met}, gold paid ${CM.paidGold}; Heat deeds ${Object.keys(g.realm.heat.deeds).join(', ') || 'none'}.`, AT));
+  out.push(F('info', 'heat and commissions (iq-m5-203)', `${DAYS} days at the dial's top: ${checked} contracts, ${heatRuns} under Heat; commissions posted ${CM.n - 1}, met ${CM.met}, gold paid ${CM.paidGold}; Heat deeds ${Object.keys(g.realm.heat.deeds).join(', ') || 'none'}.`, AT));
   return out;
 }

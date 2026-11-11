@@ -1,4 +1,4 @@
-// Shots for the Heat dial and the commissions (iq-m5-199): the Charter's pages (the dial with its modifiers), a contract
+// Shots for the Heat dial and the commissions (iq-m5-203): the Charter's pages (the dial with its modifiers), a contract
 // under Heat (the dungeon's header and the contract's card), the guild board's commissions as pinned notes and the quest
 // book's COMMISSIONS group, a met weekly's choice of three.
 // Usage: python3 -m http.server <port> (in the checkout), then node tools/shots199.cjs <dir> [port]

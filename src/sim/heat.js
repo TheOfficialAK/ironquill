@@ -1,4 +1,4 @@
-/* The Heat dial (iq-m5-199; the design of 8 Nov, docs/designs/m5-designs.md section 4, signed off "all as recommended":
+/* The Heat dial (iq-m5-203; the design of 8 Nov, docs/designs/m5-designs.md section 4, signed off "all as recommended":
    10A, 11A, 12A). The player's own say in how hard the Company's contracts are: a dial on the Charter from 0 to 5. Each
    step adds one modifier the grade allows, drawn from the grade's list and never the same set twice running; the player can
    bar any. The modifiers are the unlock ladder's own floor conditions (sim/ladder.js MODS) and elites' auras (AURAS), and

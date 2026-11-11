@@ -1,4 +1,4 @@
-/* Daily and weekly commissions (iq-m5-199; the design of 8 Nov, docs/designs/m5-designs.md section 5, signed off "all as
+/* Daily and weekly commissions (iq-m5-203; the design of 8 Nov, docs/designs/m5-designs.md section 5, signed off "all as
    recommended": 13A, 14A). Small optional tasks on the guild board, read from what the guild does anyway: three a day,
    two larger a week. A daily stays up seven days, a weekly two weeks; nothing is lost by skipping days, and nothing is
    kept past its time (the board's limits: COMM.keepD, COMM.keepW). They fill only from work the guild truly does, watched

@@ -12,7 +12,7 @@ import { SITES, GRADES } from '../src/sim/realm.js';
 import { visitWeather, bigOf, isGreat, grandOf } from '../src/sim/trip.js';      // BIG=auto grows the great places for a party of five or six as contracts do (iq-m5-093); BIG=1|2 forces it
 import { placeWhere } from '../src/sim/puzzles.js';
 import { planLadder } from '../src/sim/ladder.js';
-// HEAT=n plays every contract with the Heat dial at n (capped by the grade, sim/heat.js, iq-m5-199); HEATMODS=fortified,mod:cursed forces the set
+// HEAT=n plays every contract with the Heat dial at n (capped by the grade, sim/heat.js, iq-m5-203); HEATMODS=fortified,mod:cursed forces the set
 import { heatPool, drawMods, applyHeat, stepsAt, HEAT_TUNE } from '../src/sim/heat.js'; if (process.env.HGUARD) HEAT_TUNE.guard = +process.env.HGUARD;      // HGUARD=k tries another guardians' toll a step and grade      // NOLAD=1 plays without the unlock ladder (iq-m5-077)
 // BOSSF=3:.86,4:.9 tries other boss strengths by grade (GRADES[].bossF) without editing realm.js (iq-m5-060)
 // PARTYK=hp:dmg:boss:bossDmg:heal tries other exponents for a Company of five or six (PARTY_TUNE in src/sim/run.js, iq-m5-093); PARTY=paladin,ranger,mage,berserker,cleric plays five

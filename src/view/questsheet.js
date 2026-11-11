@@ -54,7 +54,7 @@ export function questBlocks(h, g, x, w, back, place){
     const sub = {inhand: 'the Steward fits these in', waiting: 'nothing to do yet', offered: 'answer, or let them lapse'}[k] || '';
     head(word, textWidth(word) + textWidth(sub) + 26 <= w ? sub : '', 'questGroup:' + k);
     for (const e of L) B.push(entryBlock(h, g, x, w, e, back)); }
-  if (!place) for (const b of commBlocks(h, g, x, w, () => { h.onGuild && h.onGuild(); }, {max: 3})) B.push(b);      // COMMISSIONS, the board's small work, after the quests (iq-m5-199)
+  if (!place) for (const b of commBlocks(h, g, x, w, () => { h.onGuild && h.onGuild(); }, {max: 3})) B.push(b);      // COMMISSIONS, the board's small work, after the quests (iq-m5-203)
   const past = log.filter(e => e.group === 'past');
   if (past.length){      // done and lapsed quests folded away until asked for (the user, 1 Nov: they took up too much room); never a count
     const open = !!h.questPastOpen;

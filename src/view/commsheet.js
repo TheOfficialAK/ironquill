@@ -1,4 +1,4 @@
-/* The guild board's commissions (iq-m5-199, sim/commissions.js; the design's 13A and 14A): a COMMISSIONS group in the
+/* The guild board's commissions (iq-m5-203, sim/commissions.js; the design's 13A and 14A): a COMMISSIONS group in the
    quest book and pinned notes on the board's NOTICES, each with its reward and when it comes down; PIN puts one first
    among the Steward's own picks; a met weekly offers its three rewards to choose from. Never a count of what is left:
    "partly done" is all a note says of its progress. Reads the board (commBoard) and calls its actions; decides nothing. */
