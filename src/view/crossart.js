@@ -31,7 +31,8 @@ export function crossStage(sr){
   for (const e of [...sr.heroes, ...(sr.npcs || [])]) e.lift = deckUnder(sr, e, B);
   // a boat under sail (Gull Rock's smack, iq-m5-189, sim/gullmap.js): its sail set while it crosses, furled on the boom
   // moored; no rope across open sea and no pole: the skipper sits at the tiller
-  const sail = !!F.sail, A = sail ? art(F.boat || 'gullsmack', faced(crossing ? 0 : 1, 0)) : art(F.boat || 'ferryboat', faced(poling ? 0 : 1, 0)), ox = B.x - F.len/2, oy = B.y - 1;
+  // (B.back: the crossing home, the boat turned bow to the near landing, its wake behind it to the east; iq-m5-216)
+  const sail = !!F.sail, rot = B.back ? 2 : 0, A = sail ? art(F.boat || 'gullsmack', faced(crossing ? 0 : 1, rot)) : art(F.boat || 'ferryboat', faced(poling ? 0 : 1, rot)), ox = B.x - F.len/2, oy = B.y - 1;
   const bob = now => Math.round(Math.sin(now*1.6 + 1.1)*.9);
   const ringPt = now => [B.x, B.y - .7, 20 + bob(now)];
   const stage = [], stageGround = [];
@@ -57,7 +58,7 @@ export function crossStage(sr){
       g.strokeStyle = FOAM + a + ')'; g.lineWidth = 1; g.setLineDash(dash); g.lineDashOffset = -now*6; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(Math.round(x) + .5, Math.round(y) + .5) : g.moveTo(Math.round(x) + .5, Math.round(y) + .5)); g.closePath(); g.stroke(); g.setLineDash([]); };
     ring(.06, .55, [5, 2, 2, 3]);
     for (let k = 0; k < 2; k++){ const t = ((now*.35 + k*.5) % 1); ring(.12 + t*.55, (.32*(1 - t)).toFixed(3), [3, 4]); }
-    if (crossing){ for (let k = 0; k < 6; k++){ const t = ((now*.8 + k/6) % 1), u = B.x - F.len/2 - .2 - t*2.2, w = .35 + t*.9, a = (.38*(1 - t)).toFixed(3);
+    if (crossing){ for (let k = 0; k < 6; k++){ const t = ((now*.8 + k/6) % 1), u = B.back ? B.x + F.len/2 + .2 + t*2.2 : B.x - F.len/2 - .2 - t*2.2, w = .35 + t*.9, a = (.38*(1 - t)).toFixed(3);
         for (const sg of [-1, 1]){ const [x, y] = S(u, B.y + sg*w); g.fillStyle = FOAM + a + ')'; g.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); } } }
     if (man && poling && !sail){ const ph = (now*.55) % 1; if (ph < .7){ const push = ph/.7, [x, y] = S(man.x - .35 - push*.75, man.y + .55), r = 2 + push*5; g.strokeStyle = FOAM + (.5*(1 - push)).toFixed(3) + ')'; g.beginPath(); g.ellipse(x, y + 2, r, r/2, 0, 0, 7); g.stroke(); } }
     // the rope's shadow on the water, faint, cast along the sun

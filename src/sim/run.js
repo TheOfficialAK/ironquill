@@ -3142,7 +3142,7 @@ export function newScene(o){
   // met by coach (iq-m5-196, the user's point 4): the coach pulls up and the Company climbs down one by one before anything
   // else happens (RIDE.alight); at the end they climb back in as it comes up behind them (drawn by view/sceneride.js)
   const beats = o.ride === 'coach' ? [['wait', alightTime((o.party || []).length)], ...beats0] : beats0;
-  const run = {seed, ride: o.ride || null, epicKit: o.kit || null, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, downed: new Set(), endT: 0, yields: S.yields || 0},
+  const run = {seed, ride: o.ride || null, epicKit: o.kit || null, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, downed: new Set(), endT: 0, yields: S.yields || 0, cap: S.cap || SCENE_CAP},
     grade: o.grade || 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the road',
     r: rng(hashSeed(seed, 'scene')), br: rng(hashSeed(seed, 'scenetalk')), heroes: [], foes: [], npcs: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: o.potions != null ? o.potions : 2, pot_mp: 0, bandage: 4, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},
@@ -3295,7 +3295,7 @@ function beatStep(run){
       if (a2 === 'bandage'){ const w = run.npcs.find(q => q.downed); if (w && Math.hypot(w.x - h.x, w.y - h.y) < 2.6){ w.bandaged = true; w.downed = false; } run.events.push({type: 'heal', x: h.x + (h.facing || 1)*.6, y: h.y, n: 0, id: h.id}); }
       if (a2 === 'give') run.events.push({type: 'give', id: h.id, x: h.x, y: h.y}); }
     S.wait = a3; S.acting = who; return; }
-  if (k === 'ferry'){ if (ferryBeat(run, S)) S.bi++; return; }
+  if (k === 'ferry'){ if (ferryBeat(run, S, a1 === 'back' ? -1 : 1)) S.bi++; return; }      // ['ferry', 'back']: the crossing home, far landing to near (Gull Rock's evening tide, iq-m5-216)
   if (k === 'npc'){ const w = run.npcs[a1]; if (w) w.goal = standAt(run, sceneSpot(run, a2, a1), a1 + 1, othersAt(run, w)); S.bi++; return; }
   if (k === 'flee'){ const w = run.npcs[a1]; if (w){ w.goal = [run.d.W - 1, 1]; w.leaving = true; } S.bi++; return; }
   if (k === 'wait'){ S.wait = a1; return; }
@@ -3322,6 +3322,9 @@ function beatStep(run){
    boat moored at the west landing's head, he poles them over along his rope at a walking pace and a half, and they step
    off onto the far landing; the boat stays there with him. Positions are set directly (the boat is over water no path
    crosses); S.boat is where the boat is, read by the view (view/crossart.js). true when the beat is done */
+/* a scene's time limit (seconds), past which it is wound up; a scene may have its own (SCENES[id].cap: Gull Rock's day,
+   out and back across the water, iq-m5-216) */
+export const SCENE_CAP = 170;
 export const FERRY = {board: 1.5, speed: .62, off: 1.6, rows: [.6, -.15, -.9], lane: .36, stern: [-1.35, 0], aside: [-.55, -.92], gap: .66, offLane: .55, offStep: 1.25, boardT: 16, offT: 12};
 /* (iq-m5-156: the Company boards and leaves in two files, one each side of the boat, each file front seat first, so nobody
    walks through anyone already seated or still stepping aboard: a hero's seat by where they stand as the beat begins (the
@@ -3329,48 +3332,51 @@ export const FERRY = {board: 1.5, speed: .62, off: 1.6, rows: [.6, -.15, -.9], l
    and every step slides round the others (sim/bodies.js stepAround, never deeper into anyone). The ferryman stands aside
    on the landing until they are aboard, then takes the stern; ashore the front row walks furthest, so nobody passes
    anyone. Before, everyone walked straight to a seat at once: two heroes in one file walked through each other) */
-function ferrySeats(run, B, H){
+function ferrySeats(run, B, H, sd = 1){
   const n = H.length, half = Math.ceil(n/2), byY = H.slice().sort((a, b) => (a.y - b.y) || (a.id - b.id)), seats = {};
-  [byY.slice(0, half), byY.slice(half)].forEach((L, side) => L.sort((a, b) => (b.x - a.x) || (a.id - b.id)).forEach((h, r) => {
-    seats[h.id] = {r: Math.min(r, FERRY.rows.length - 1), side, dx: FERRY.rows[Math.min(r, FERRY.rows.length - 1)], dy: (side ? 1 : -1)*FERRY.lane}; }));
+  [byY.slice(0, half), byY.slice(half)].forEach((L, side) => L.sort((a, b) => sd*(b.x - a.x) || (a.id - b.id)).forEach((h, r) => {
+    seats[h.id] = {r: Math.min(r, FERRY.rows.length - 1), side, dx: sd*FERRY.rows[Math.min(r, FERRY.rows.length - 1)], dy: (side ? 1 : -1)*FERRY.lane}; }));
   B.seats = seats; B.files = [byY.slice(0, half).map(h => h.id), byY.slice(half).map(h => h.id)].map((f, side) => f.sort((a, b) => seats[a].r - seats[b].r));
 }
-function ferryBeat(run, S){
+/* sd: 1 the crossing out (a to b, east), -1 the crossing back (b to a, west: the boat moored at b is boarded again) */
+function ferryBeat(run, S, sd = 1){
   const F = run.d.ferry; if (!F) return true;
+  if (sd < 0 && S.boat && !S.boat.back) S.boat = {x: S.boat.x, y: S.boat.y, ph: 'board', t: 0, f: 0, back: true};
+  const A0 = sd > 0 ? F.a : F.b, A1 = sd > 0 ? F.b : F.a;
   const B = S.boat || (S.boat = {x: F.a[0], y: F.a[1], ph: 'board', t: 0, f: 0}), H = standing(run), man = run.npcs[0] && run.npcs[0].alive ? run.npcs[0] : null;
   const crew = man ? [...H, man] : H, rOf = bodyR;
-  if (!B.seats) ferrySeats(run, B, H);
-  const seatOf = e => { const s = B.seats[e.id]; return s ? s : (B.seats[e.id] = {r: FERRY.rows.length - 1, side: e.id % 2, dx: FERRY.rows[FERRY.rows.length - 1], dy: (e.id % 2 ? 1 : -1)*FERRY.lane}); };
+  if (!B.seats) ferrySeats(run, B, H, sd);
+  const seatOf = e => { const s = B.seats[e.id]; return s ? s : (B.seats[e.id] = {r: FERRY.rows.length - 1, side: e.id % 2, dx: sd*FERRY.rows[FERRY.rows.length - 1], dy: (e.id % 2 ? 1 : -1)*FERRY.lane}); };
   // one step towards (tx, ty), slid round everyone else on the ferry; true once there
   const step = (e, tx, ty, v) => { const dx = tx - e.x, dy = ty - e.y, L = Math.hypot(dx, dy); if (L < .03){ e.x = tx; e.y = ty; return true; }
     const m = Math.min(L, v*DT), [mx, my] = stepAround(e, dx/L*m, dy/L*m, crew, {rOf}); e.x += mx; e.y += my;
     if (Math.abs(mx) + Math.abs(my) > 1e-4) e.facing = mx - my > 0 ? 1 : mx - my < 0 ? -1 : e.facing; return false; };
-  // a file's follower waits for the one ahead of it to be a pace on (east, the way the files go), or settled
+  // a file's follower waits for the one ahead of it to be a pace on (the way the files go: east out, west back), or settled
   const ahead = (e, done) => { const s = B.seats[e.id]; if (!s) return true; const f = B.files[s.side], i = f.indexOf(e.id); if (i <= 0) return true;
-    const p = H.find(h => h.id === f[i - 1]); return !p || done.has(p.id) || p.x >= e.x + FERRY.gap; };
+    const p = H.find(h => h.id === f[i - 1]); return !p || done.has(p.id) || (sd > 0 ? p.x >= e.x + FERRY.gap : p.x <= e.x - FERRY.gap); };
   B.t += DT; if (man) man.goal = null;
-  const headA = F.a[0] - F.len/2 + .15, headB = F.b[0] + F.len/2 - .15;      // the landings' heads: everyone steps aboard and ashore over them, never through the water
+  const nearHead = F.a[0] - F.len/2 + .15, farHead = F.b[0] + F.len/2 - .15, headA = sd > 0 ? nearHead : farHead, headB = sd > 0 ? farHead : nearHead;      // the landings' heads (boarding, then landing): everyone steps aboard and ashore over them, never through the water
   if (B.ph === 'board'){
-    B.sat = B.sat || {}; const sat = new Set(Object.keys(B.sat).map(Number)), aside = [headA + FERRY.aside[0], B.y + FERRY.aside[1]];
+    B.sat = B.sat || {}; const sat = new Set(Object.keys(B.sat).map(Number)), aside = [headA + sd*FERRY.aside[0], B.y + FERRY.aside[1]];
     // the ferryman out of the way first, on the landing beside the gangway; aboard to the stern once they are all seated
     let manOk = true; if (man){ const allIn = H.every(h => sat.has(h.id));
       if (!allIn){ if (!B.manAside){ B.manAside = step(man, aside[0], aside[1], FERRY.board); manOk = B.manAside; } else manOk = true; }
-      else { const via = man.x < headA - .4 && Math.abs(man.y - B.y) > .05; manOk = step(man, via ? headA - .35 : B.x + FERRY.stern[0], via ? B.y : B.y + FERRY.stern[1], FERRY.board); } }
+      else { const via = (sd > 0 ? man.x < headA - .4 : man.x > headA + .4) && Math.abs(man.y - B.y) > .05; manOk = step(man, via ? headA - sd*.35 : B.x + sd*FERRY.stern[0], via ? B.y : B.y + FERRY.stern[1], FERRY.board); } }
     let all = true; if (B.manAside || !man) for (const e of H){ if (sat.has(e.id)) continue; all = false; if (!ahead(e, sat)) continue;
-      const s = seatOf(e), ty = B.y + s.dy, onBoard = e.x >= headA - .4 && Math.abs(e.y - ty) < .08;
-      if (step(e, onBoard ? B.x + s.dx : headA - .35, ty, FERRY.board) && onBoard){ B.sat[e.id] = 1; e.facing = 1; } }
+      const s = seatOf(e), ty = B.y + s.dy, onBoard = (sd > 0 ? e.x >= headA - .4 : e.x <= headA + .4) && Math.abs(e.y - ty) < .08;
+      if (step(e, onBoard ? B.x + s.dx : headA - sd*.35, ty, FERRY.board) && onBoard){ B.sat[e.id] = 1; e.facing = sd; } }
     else all = false;
-    if ((all && manOk) || B.t > FERRY.boardT){ B.ph = 'cross'; B.t = 0; for (const e of crew) e.facing = 1; } return false; }
-  const seatAt = e => e === man ? [B.x + FERRY.stern[0], B.y + FERRY.stern[1]] : [B.x + seatOf(e).dx, B.y + seatOf(e).dy];
-  if (B.ph === 'cross'){ const L = Math.hypot(F.b[0] - F.a[0], F.b[1] - F.a[1]) || 1; B.f = Math.min(1, B.f + FERRY.speed*DT/L); const q = B.f*B.f*(3 - 2*B.f);
-    B.x = F.a[0] + (F.b[0] - F.a[0])*q; B.y = F.a[1] + (F.b[1] - F.a[1])*q; if (man) man.pole = B.f < 1;
+    if ((all && manOk) || B.t > FERRY.boardT){ B.ph = 'cross'; B.t = 0; for (const e of crew) e.facing = sd; } return false; }
+  const seatAt = e => e === man ? [B.x + sd*FERRY.stern[0], B.y + FERRY.stern[1]] : [B.x + seatOf(e).dx, B.y + seatOf(e).dy];
+  if (B.ph === 'cross'){ const L = Math.hypot(A1[0] - A0[0], A1[1] - A0[1]) || 1; B.f = Math.min(1, B.f + FERRY.speed*DT/L); const q = B.f*B.f*(3 - 2*B.f);
+    B.x = A0[0] + (A1[0] - A0[0])*q; B.y = A0[1] + (A1[1] - A0[1])*q; if (man) man.pole = B.f < 1;
     for (const e of crew){ const [tx, ty] = seatAt(e); e.x = tx; e.y = ty; }
     if (B.f >= 1){ B.ph = 'off'; B.t = 0; B.ash = {}; if (man) man.pole = false; } return false; }
   // off onto the far landing and the bank beyond it, a pace apart, the front row furthest; the ferryman stays with his boat
   B.ash = B.ash || {}; const ash = new Set(Object.keys(B.ash).map(Number)), rows = Math.max(1, ...H.map(h => seatOf(h).r + 1));
   let all = true; for (const e of H){ if (ash.has(e.id)) continue; all = false; if (!ahead(e, ash)) continue;
-    const s = seatOf(e), lane = B.y + s.dy, tx = run.d.spots.land[0] + .1 + (rows - 1 - s.r)*FERRY.offStep, ty = run.d.spots.land[1] + (s.side ? 1 : -1)*FERRY.offLane, out = e.x >= headB + .3;
-    if (step(e, out ? tx : headB + .35, out ? ty : lane, FERRY.off) && out) B.ash[e.id] = 1; }
+    const LD = sd > 0 ? run.d.spots.land : (run.d.spots.quay || run.d.spots.set), s = seatOf(e), lane = B.y + s.dy, tx = sd > 0 ? LD[0] + .1 + (rows - 1 - s.r)*FERRY.offStep : LD[0] - .1 - (rows - 1 - s.r)*FERRY.offStep, ty = LD[1] + (s.side ? 1 : -1)*FERRY.offLane, out = sd > 0 ? e.x >= headB + .3 : e.x <= headB - .3;
+    if (step(e, out ? tx : headB + sd*.35, out ? ty : lane, FERRY.off) && out) B.ash[e.id] = 1; }
   if (all || B.t > FERRY.offT){ B.ph = 'moored'; for (const h of H){ h.px = h.x; h.py = h.y; } return true; } return false; }
 /* a foe in a scene: fights the nearest of the Company (in a duel, only the one who stepped up), runs when it is beaten */
 function sceneFoe(run, f){
@@ -3448,7 +3454,7 @@ export function sceneStep(run){
   run.foes = run.foes.filter(f => f.alive || !f.fled);
   npcStep(run);
   if (S.line) holdLine(run, S.line);
-  if (run.t > 170 && !S.endT){ sceneRally(run); S.endT = 1; }
+  if (run.t > (S.cap || SCENE_CAP) && !S.endT){ sceneRally(run); S.endT = 1; }
 }
 /* the Company keeps to its side of the line (a toll's chain it will not or cannot pass, iq-m5-156): whoever a fight carries
    past it (a healer backing away from the toll men, a blow's knock) steps back to it */
@@ -3461,5 +3467,5 @@ function finishScene(run){
   run.events.push({type: 'end', result: run.result});
 }
 /* play a scene out in one go (when the Company sets out): what it settles on */
-export function resolveScene(o){ const run = newScene(o); let n = 0; while (!run.result && n++ < 4000) sceneStep(run); if (!run.result) finishScene(run); return run; }
+export function resolveScene(o){ const run = newScene(o), most = Math.max(4000, Math.ceil(((run.scene && run.scene.cap) || SCENE_CAP)/DT) + 400); let n = 0; while (!run.result && n++ < most) sceneStep(run); if (!run.result) finishScene(run); return run; }      // (most: a scene with a longer limit, Gull Rock's, iq-m5-216)
 export { CLASSES, FOES, frontier, pickGoal, stageBoss, SCENE_FOE };

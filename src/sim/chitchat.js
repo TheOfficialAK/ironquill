@@ -7,7 +7,8 @@
    heroChat(g, name, where, o, rnd): where 'town' | 'hall' | 'camp'; o: {place, mates: [names], night, wet}. Returns a
    line or null (the caller then uses its old lines). */
 import { placeById } from './world.js';
-import { weatherAt, DAY, HOUR, powerAt, NODES, HALL } from './realm.js';
+import { weatherAt, DAY, HOUR, powerAt, NODES, HALL, dayNo } from './realm.js';
+import { bellNow } from './militiabell.js';      // the bell rung when raiders passed (iq-m5-216)
 import { seasonAt } from './calendar.js';
 import { precipFalls } from '../world/rules.js';
 /* the sky as it is said where they are (iq-m5-094): a wet day falls as snow in the cold country in the depth of winter
@@ -58,10 +59,22 @@ const CAMP_SAY = ['Who\'s got first watch?', 'Pass the bread, and the salt.', 'A
   'Shove up, you\'re in the smoke.', 'Who packed the onions? Thank you.', 'That log\'s too wet. It\'ll only spit.', 'My back\'s going to hate this ground.', 'Somebody stir the pot.', 'Listen to the wind in those trees.',
   'Don\'t sit on my bedroll.', 'Is that owl following us?', 'I\'ll sleep in my boots tonight.'];
 
+/* what has just happened where they are (iq-m5-216, the history audit's partial pieces): the bell rung when raiders passed
+   on their road to the hall (sim/militiabell.js), the Company back off the evening tide from Gull Rock (sim/gullrock.js),
+   a piece of the speaker's own just fitted by a local craft (sim/wayfare.js), a village wake's mark on the speaker's
+   pilgrim's scrip (sim/pilgrims.js). Each only while it is fresh, and only where it happened */
+const NOW_SAY = {
+  bell: ['That bell. Whoever it was, they were riding for our hall.', 'Raiders on the road home, and us stood here.', 'I hope the guards heard the bell too.', 'Did anyone see their colours?', 'They rang it for us, that bell. Decent of them.', 'If they want the hall, they can come through the gate like everyone else.'],
+  gull: ['My legs still think they are on the boat.', 'Solid ground. I will never take it for granted again.', 'Those seals were the best thing I have seen all year.', 'I can still taste the salt.', 'The skipper never stopped humming, the whole way back.', 'Gull Rock from the quay looks so small now.'],
+  gullRough: ['I am never getting in a boat again. Until the next time.', 'Somebody hold my head. The ground is still moving.', 'That crossing back was worse than the one out.'],
+  gullCave: ['Whatever was in that cave, I am glad we left it.', 'We should have stayed out of that cave.', 'The tide brought us home, and I have never been so glad of it.'],
+  fitted: ['Feel this. They did a proper job on it.', 'Fitted for the weather down there. Let us hope it is worth the coin.', 'It sits better already.', 'The fitters here know their trade.', 'I will think kindly of this town when it is cold and wet below.'],
+  bellHall: ['A bell rang for us down the road. They are coming.', 'Word from the bell: they will be at the gate soon.', 'Shutters up, blades out. The bell has rung.', 'Let them come. We heard them coming.'],
+  wake: ['Another mark on my scrip. A wake counts for something.', 'The procession was lovely. The saint\'s mark is on my scrip.', 'I walked behind the saint today. It felt right.', 'Small shrines are holy too.', 'The priest marked my scrip and wished me a good road.']};
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 /* the count of lines it can say (for the notes and the policing) */
-export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length;
-export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY};
+export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY, NOW_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length;
+export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY, NOW_SAY};
 
 export function heroChat(g, name, where, o, rnd){
   const r = rnd || Math.random, pick = a => a[Math.floor(r()*a.length)], P = o && o.place ? placeById(o.place) : null, mates = ((o && o.mates) || []).filter(n => n !== name && g.heroes[n]);
@@ -70,8 +83,15 @@ export function heroChat(g, name, where, o, rnd){
   if (mates.length && !VIEW_MEM.names.slice(-3).some(Boolean)) add(MATE_SAY, 2, {mate: pick(mates)});      // (not straight after a line that named someone, iq-m5-114)
   const W = skyOf(g, o), wx = o && o.night ? 'night' : W.k === 'cloud' ? null : W.k; if (wx) add(WX_SAY[wx], wx === 'clear' ? .8 : 1.6);
   const q = questLog(g).find(e => e.state === 'inhand' || e.tracked) || questLog(g).find(e => e.state === 'accepted'); if (q) add(QUEST_SAY, where === 'town' ? 1.2 : .8, {quest: q.title});
-  if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
-  if (where === 'hall') add(HALL_SAY, 2);
+  if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6);
+    // what has just happened here (iq-m5-216)
+    const day = dayNo(g), h = g.heroes[name];
+    if (bellNow(g, P.id)) add(NOW_SAY.bell, 2.6, {}, 'bell');
+    const GR = g.realm && g.realm.gull, last = GR && GR.finds && GR.finds[GR.finds.length - 1];
+    if (P.id === 'saltmere' && last && last.day === day) add(last.k === 'cave' && !last.won ? NOW_SAY.gullCave : last.rough ? NOW_SAY.gullRough.concat(NOW_SAY.gull) : NOW_SAY.gull, 2, {}, 'gullback');
+    if (h && Object.values(h.gear || {}).some(it => it && it.fit && it.fit.place === P.id && it.fit.day === day)) add(NOW_SAY.fitted, 2.2, {}, 'fitted');
+    const wm = h && h.scrip && h.scrip.wakes && h.scrip.wakes[h.scrip.wakes.length - 1]; if (wm && wm.place === P.id && wm.day === day) add(NOW_SAY.wake, 2.2, {}, 'wakemark'); }
+  if (where === 'hall'){ add(HALL_SAY, 2); const RP = g.realm && g.realm.raids && g.realm.raids.plan; if (RP && RP.bells && RP.bells.length) add(NOW_SAY.bellHall, 3, {}, 'bell'); }      // the bell's word reached the hall (iq-m5-216)
   if (where === 'camp') add(CAMP_SAY, 2);
   // a newcomer's own weeks (iq-m5-147, sim/newtalk.js): their own lines while they find their feet, and a founder's word
   // about one of them who is there (a founder only: the newcomer's friends at the hall are the founders)
@@ -167,6 +187,7 @@ export function followOn(ans, text){
 export function folkMood(g, role, o, rnd){
   const r = rnd || Math.random, H = hour(g), W = skyOf(g, o), cult = ((((g.realm && g.realm.cult) || {}).threat) || 0) >= 60;
   const T = role === 'minstrel' ? MINSTREL : role === 'patron' ? PATRON : FOLK, keys = [];
+  if (o && o.place && bellNow(g, o.place)) keys.push('bell', 'bell');      // raiders passed on their road to the hall (iq-m5-216)
   if (o && o.raided) keys.push('burned', 'burned'); if (o && o.feast) keys.push('feast', 'feast'); if (W.k === 'storm') keys.push('storm'); if (W.k === 'fog') keys.push('fog'); if (W.k === 'snow') keys.push('snow');
   if (cult) keys.push('cult'); if (H >= 5 && H < 8) keys.push('dawn'); if (H >= 23 || H < 3) keys.push('late'); if (o && o.hardship) keys.push('hardship');
   const ok = keys.filter(k => T[k]); if (!ok.length || r() < .45) return null;

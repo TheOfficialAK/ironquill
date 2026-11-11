@@ -172,6 +172,21 @@ export function thirdBatch(CROWD, K){
   // ---- Greywater: the militia on the green with pikes, the sergeant calling
   CROWD.militia = (S, A, g, x, y) => ranks(S, A, x, y, {looks: ['tf_man_a', 'tf_farmer', 'tf_man_b', 'tf_porter', 'tf_man_c', 'tf_smith', 'tf_docker', 'tf_man_d'], shield: false, watch: 5,
     calls: ['Pikes, level!', 'Hold the line!', 'Step! And step!', 'Again!', 'Better. Again.', 'Shoulder to shoulder!'], watchers: ['That is my lad on the end.', 'They are getting better.', 'Look at them go.', 'Mind his feet!']});
+  // ---- any town or village on a raid's road (iq-m5-216, sim/militiabell.js): the bell rung as raiders ride by towards the
+  // hall: a bell in its frame by the drill hall (or the church, or the square), the watch at the rope, folk out at their
+  // doors looking up the road, a runner off towards the hall
+  CROWD.militiabell = (S, A, g, x, y) => { const d = at(S, A, x, y), c0 = S.clear(d[0] + 1.5, d[1] + 1.5, 4) || S.near(d[0] + 1, d[1] + 1, 3, true) || d; A.focus = c0.slice();
+    const fr = placeProp(S, A, 'bellframe', 0, Math.floor(c0[0]), Math.floor(c0[1]), 1, 1, 3), bp = fr ? [fr.x + .5, fr.y + .5] : c0.slice(), gate = S.c.L.gate || [c0[0] + 8, c0[1] + 8];
+    A.rg = mk(S, A, 'tf_guard', d); A.waitFor = A.rg; const rp = S.near(bp[0] + 1.1, bp[1] + .6, 2, true) || c0; S.go(A.rg, rp[0], rp[1], 1.3); A.rg.look = bp.slice();
+    A.sg = mk(S, A, 'tf_guard', d); A.sg.hold = holdSpear; const sp = S.near(bp[0] - .9, bp[1] + 1.6, 2, true) || c0; S.go(A.sg, sp[0], sp[1], 1.3); A.sg.look = gate.slice();
+    A.run0 = mk(S, A, 'tf_man_b', S.entry(c0[0], c0[1])); S.go(A.run0, gate[0], gate[1], 1.9);      // a runner off towards the hall with the word
+    gather(S, A, 7, c0[0] + 1.2, c0[1] + 2.4, 2.2, FRONT); for (const w of A.crowd) w.look = gate.slice(); A.crowd.push(A.sg);
+    A.talk = [[() => A.sg, ['Riders on the road! Bar the doors!', 'Let them pass. They want the hall, not us.', 'Count them as they go.', 'Somebody run and tell the guild!'], 2],
+      [() => pick(A.crowd), ['Whose colours are those?', 'They are making for the guild\'s hall.', 'Get the children in.', 'That bell has not rung like that in years.', 'Are they coming back this way?'], 2]];
+    A.tick = dt => { if (!S.there(A.rg, 1)) return; if ((A.rt = (A.rt == null ? .2 : A.rt) - dt) <= 0){ A.rt = .9 + rnd()*.3; A.rg.anim.atk = .4; S.moved.add(A.rg); A.rg.facing = bp[0] >= A.rg.x ? 1 : -1; } };
+    A.draws.push({x: bp[0], y: bp[1], dk: .2, draw: (g2, sx, sy, now) => { if (!S.there(A.rg, 1)) return; const X = Math.round(sx), Y = Math.round(sy), t = (now*1.1) % 1;
+      g2.strokeStyle = `rgba(242,220,150,${(.5*(1 - t)).toFixed(3)})`; g2.lineWidth = 1; g2.beginPath(); g2.ellipse(X, Y - 26, 6 + t*14, 3 + t*6, 0, 0, 7); g2.stroke(); }});      // the toll of it, a ring of sound spreading from the bell
+    A.centre = c0.slice(); A.ready = true; };
   // ---- Millbrook: the mill wheel jammed in the flood, men heaving on a rope from the bank, the race in spate
   CROWD.millwheel = (S, A, g, x, y) => { const d = at(S, A, x, y), wat = nearWater(S, d[0], d[1], 14) || [d[0] + 2, d[1] + 2], bank = S.near(wat[0], wat[1], 3, true) || d; A.focus = bank.slice(); A.wheel = wat.slice();
     const ax = bank[0] - wat[0], ay = bank[1] - wat[1], L0 = Math.hypot(ax, ay) || 1; A.team = [];
@@ -377,7 +392,7 @@ export function thirdBatch(CROWD, K){
     A.tick = dt => { if (!A.us || !S.there(A.us, 1) || !S.there(A.ch, 1) || A.bn >= 12) return; if ((A.bt = (A.bt == null ? 3 : A.bt) - dt) > 0) return; A.bt = .8 + rnd()*.6; A.bn = (A.bn || 0) + 1; if (A.bn === 12){ S.say(A.jd, 'That is the contest. Shake hands, the pair of you.', A.g); return; } const [p, q] = rnd() < .5 ? [A.us, A.ch] : [A.ch, A.us]; S.swing(p, q); };
     A.talk = [[() => A.ch, ['I come for my town\'s honour!', 'Name your contest.', 'Best of three!', 'Your guild is all talk.'], 2], [() => A.jd, ['Fair play, both!', 'The first round!', 'Again!'], 1], [() => pick(A.crowd), ['Go on!', 'Send him home!', 'Our town!', 'Ooh!'], 3]];
     A.centre = c0.slice(); A.ready = true; };
-  return ['threads', 'beggarking', 'freetrade', 'cutters', 'furnace', 'icefish', 'holmgang', 'knotcords', 'lowwater', 'militia', 'millwheel', 'hedgelay', 'drovers', 'thatchbee', 'herbround',
+  return ['threads', 'beggarking', 'freetrade', 'cutters', 'furnace', 'icefish', 'holmgang', 'knotcords', 'lowwater', 'militia', 'militiabell', 'millwheel', 'hedgelay', 'drovers', 'thatchbee', 'herbround',
     'burnerstale', 'cairns', 'passlog', 'lasthearth', 'moontide', 'eggs', 'mummers', 'beastshow', 'signon', 'fartales', 'sortie', 'housedrill', 'firstyear', 'fitting', 'challenge'];
 }
 /* how the third batch's great nights are dressed (view/townstage.js FESTOON): bunting or lanterns round them */

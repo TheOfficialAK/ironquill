@@ -403,7 +403,8 @@ export const FOLK = {
   snow: ['Mind the ice on the steps!', 'Snow on the roofs again.', 'Shovel, anyone?', 'Hot chestnuts! Warm your hands!', 'The children will be out sledging.'],
   cult: ['Bar the door tonight.', 'They say the Cult is in the hills.', 'Ash marks on the chapel door. Again.', 'Keep the children in after dark.', 'The guilds should do something.', 'I heard they burned another village.'],
   dawn: ['Morning! Early start?', 'Bread is still warm.', 'First cart of the day!', 'Up with the lark, I see.'],
-  hardship: ['Prices up again.', 'The harvest was poor this year.', 'Taxes, taxes.', 'Can you spare a little work?']
+  hardship: ['Prices up again.', 'The harvest was poor this year.', 'Taxes, taxes.', 'Can you spare a little work?'],
+  bell: ['Did you hear the bell?', 'Riders, going for the guild\'s hall.', 'Bar the door, just in case.', 'They did not even stop for water.', 'The watch counted them as they went.', 'Poor guild. I hope they are ready.']      // raiders passed on their road to the hall (iq-m5-216, sim/militiabell.js)
 };
 export const MINSTREL = {
   burned: ['A slow air for the houses that burned...', 'And the ash fell soft on the roofs of home...', 'This one is for the ones we lost.', 'Sing low, sing low, the fires are out...'],
@@ -416,7 +417,8 @@ export const PATRON = {
   late: ['To absent friends. Every one.', 'One more. Then I go. Then one more.', 'My wife will have words.', 'Sing the sad one again.', 'Where did the night go?', 'I love you all. Every one of you.'],
   feast: ['To the harvest!', 'Another for the table!', 'Who knows the chorus?', 'Hats in the air!'],
   burned: ['To the houses. To the people in them.', 'Drink to Hob. He went back in for the dog.', 'We rebuild tomorrow. Tonight we drink.'],
-  cult: ['Keep your voice down about the Cult.', 'If they come here, we fight.', 'The guilds will see us right.']
+  cult: ['Keep your voice down about the Cult.', 'If they come here, we fight.', 'The guilds will see us right.'],
+  bell: ['A round for whoever rang that bell.', 'Riders on the road and here we sit.', 'To the guild. May their gate hold.']      // (iq-m5-216)
 };
 /* how many lines the mood engine has (the notes and the policing) */
 export function moodCounts(){

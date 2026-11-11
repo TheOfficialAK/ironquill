@@ -17,7 +17,8 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { avgLv, standWord, STYLE_WORD, STAND_WORD_LINE, rivalNow, ambushWhyNot, ambushFor, layAmbush, callOffAmbush, AMBUSH } from '../sim/rivals.js';
 import { squadLine } from '../sim/squads.js';
 import { raidersAt, raidCountdown } from '../sim/vault.js';
-import { callLine, raidParty } from '../sim/raidcall.js';      // the raiders on the road and the Steward's call (iq-m5-197)
+import { callLine, raidParty } from '../sim/raidcall.js';
+import { bellLine } from '../sim/militiabell.js';      // the raiders on the road and the Steward's call (iq-m5-197)
 import { courierLine } from '../sim/couriers.js';
 import { errandsOut, whereWord, ROLES as HROLES } from '../sim/household.js';
 import { holders, RELICS } from '../sim/relics.js';
@@ -83,6 +84,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       B.push(h.tb(g, where, x + 10, w - 20, '#ff9a8a', 3, 'raiders'));
       if (!RD.live) B.push(h.tb(g, `Up to ${n} raiders${P.cult ? '' : `, led by ${q.leader}`}. They reach the gate ${CD && CD.hours >= 1 ? `in about ${CD.hours} hour${CD.hours === 1 ? '' : 's'}` : 'any moment'}.`, x + 10, w - 20, CREAM, 3));
       if (!P.cult) B.push(h.tb(g, heroesLine(q), x + 10, w - 20, DIM, 3));
+      { const bl = bellLine(G); if (bl) B.push(h.tb(g, bl, x + 10, w - 20, DIM, 3, 'militiaBell')); }      // the towns that rang their bells as they passed (iq-m5-216)
       { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 3, 'raidCall')); }
       B.push({h: 24, draw: by => { const bw = P.cult ? w - 20 : Math.floor((w - 24)/2); h.button(g, x + 10, by, bw, RD.live ? 'WATCH THE RAID' : 'TREASURE ROOM', null); h.hits[h.hits.length - 1].fn = () => RD.live ? (h.onWatchLive ? h.onWatchLive() : h.open({k: 'hallmap'})) : h.open({k: 'vault', back: m});
         if (!P.cult){ h.button(g, x + 14 + bw, by, bw, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, back: m}); } }}); } }

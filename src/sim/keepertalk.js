@@ -29,6 +29,7 @@ import { companyPlace } from './company.js';
 import { seasonAt, today } from './calendar.js';
 import { the } from './words.js';
 import { tellTale, keeperSrc } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
+import { bellNow } from './militiabell.js';      // the bell rung when raiders passed (iq-m5-216)
 
 /* every: hours a keeper's talk stays the same */
 export const KEEPER_TUNE = {every: 2};
@@ -113,6 +114,7 @@ const ON = {raided: ['The Cult came through here. You can still smell the smoke.
   cultHigh: ['People whisper about the Ashen Cult on every corner now.', 'Folk lock their doors at dusk these days. The Cult, you know.'],
   cultLow: ['Quiet times, touch wood.', 'Nothing much happens here, and we like it that way.'],
   rankLow: ['«G»? Can\'t say I\'ve heard of you. Yet.', 'Your guild\'s new, isn\'t it? Everyone starts somewhere.'],
+  bell: ['You heard the bell? Riders in {c} colours, going hell for leather towards your hall.', 'The bell went up when they rode by, {c} colours on every one of them. You\'ll want to get home.', 'We rang the bell for your sake. Riders in {c} colours, on the road to your hall.', 'Haven\'t heard the bell like that since the old war. Those {c} riders were not out for the air.'],
   rankHigh: ['«G», here! Wait till I tell my sister.', 'Everyone knows «G» now. You\'re in the songs.']};
 
 /* the rumour (iq-m5-127, the user, 4 Nov: "chart keepers' rumours on the map", as the quest rework's NEWS does): a local
@@ -123,7 +125,7 @@ const ON = {raided: ['The Cult came through here. You can still smell the smoke.
    at once when its reach takes it in (sim/realm.js chart); a legend of the place goes in the journal's LEGENDS page (and is
    looked into this stay, sim/life.js hearLegendFrom). Nothing is counted. Weighted towards what the guild does not know
    yet, so a keeper is worth asking. Returns {text, site?, legend?} and changes nothing */
-const RUMOUR_W = {legend: 3, dungeon: 3, known: 1, heard: 1, rival: 2, cult: 1};
+const RUMOUR_W = {legend: 3, dungeon: 3, known: 1, heard: 1, rival: 2, cult: 1, bell: 3};
 const stayOf = g => (g.life && g.life.since) || 0;
 export function keeperRumour(g, K){
   const R = g.realm || {}, place = K.place, P = placeById(place), r = rng(hashSeed('keeperrumour', R.seed || 0, place, K.name || K.pid || '', stayOf(g))), opts = [];
@@ -137,6 +139,7 @@ export function keeperRumour(g, K){
   const rv = ((R.rivals && R.rivals.list) || []).filter(q => q.alive && q.name).slice(0, 12);
   if (rv.length) opts.push(['rival', () => { const q = rv[Math.floor(r()*rv.length)], d = (q.deeds || []).slice(-1)[0];
     return {text: d && d.text ? `Word is: ${d.text.replace(/\.$/, '')}.` : `${q.name} came through last month, ${q.leader ? `${q.leader} at their head` : 'loud as anything'}. Watch your purse around them.`}; }]);
+  const bl = bellNow(g, place); if (bl) opts.push(['bell', () => ({text: `Riders in ${bl.name} colours went by not long since, towards your hall. We rang the bell; I hope somebody heard it.`})]);      // (iq-m5-216: only while it is fresh)
   const th = (R.cult && R.cult.threat) || 0;
   opts.push(['cult', () => ({text: th > 60 ? 'The Ashen Cult are bold as brass now. Ash on the doorsteps, and folk going missing on the roads.' : th > 30 ? 'There\'s talk of the Ashen Cult on the roads east. Hooded folk, buying lamp oil by the barrel.' : 'The Ashen Cult? Old wives\' tales, mostly. Mostly.'})]);
   let tot = 0; for (const [k] of opts) tot += RUMOUR_W[k] || 1; let x = r()*tot;
@@ -175,7 +178,7 @@ export function keeperTalk(g, K, o = {}){
   const lines = [fill(pick(OP[tier]) || pick(OP.s))];
   // what is going on: a raid, a feast, the Cult, the guild's name
   const hr = (H % 24 + 24) % 24, f = feastAt((g.realm && g.realm.seed) || 0, place, H), th = (g.realm && g.realm.cult && g.realm.cult.threat) || 0, ri = rankIndex((g.realm && g.realm.rank) || 'F');
-  const on = raidedNow(g, place) ? pick(ON.raided) : f ? pick(ON.feast).replace('{f}', f.name) : th > 55 ? pick(ON.cultHigh) : ri >= 4 && st.step < 2 ? pick(ON.rankHigh) : ri <= 0 && tier === 's' && r() < .35 ? pick(ON.rankLow) : r() < .5 ? pick(ON.cultLow) : null;
+  const bell = bellNow(g, place), on = raidedNow(g, place) ? pick(ON.raided) : bell ? pick(ON.bell).replace(/\{c\}/g, bell.name) : f ? pick(ON.feast).replace('{f}', f.name) : th > 55 ? pick(ON.cultHigh) : ri >= 4 && st.step < 2 ? pick(ON.rankHigh) : ri <= 0 && tier === 's' && r() < .35 ? pick(ON.rankLow) : r() < .5 ? pick(ON.cultLow) : null;
   if (on) lines.push(fill(on));
   // the weather and the hour, said indoors
   const wx = weatherAt(g).k, sea = seasonAt(today(g)).season, closing = o.closesIn != null && o.closesIn <= 1;

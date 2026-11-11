@@ -107,6 +107,7 @@ export const PIECES = {
   'sig:knotcords': {k: 'crowd', svc: ['cordhouse'], dur: 2, title: 'the knot-cord keepers'},
   'sig:lowwater': {k: 'crowd', svc: ['bellhut'], dur: 5, title: 'low water at the bell tower'},
   'sig:militia': {k: 'crowd', svc: ['militiahall'], dur: 2.5, title: 'the militia at drill'},
+  'sig:militiabell': {k: 'crowd', svc: ['militiahall', 'churchhouse', 'temple', 'shrine'], dur: 1, title: 'the bell rung'},      // raiders passing on their road to the hall (iq-m5-216, sim/militiabell.js)
   'sig:millwheel': {k: 'crowd', svc: ['sluicehouse'], dur: 2.5, title: 'the mill wheel in flood'},
   'sig:hedgelay': {k: 'crowd', svc: ['hedgeshed'], dur: 6, title: 'the hedge-laying match'},
   'sig:drovers': {k: 'crowd', svc: ['droveyard'], dur: 6, title: 'drovers\' night'},
