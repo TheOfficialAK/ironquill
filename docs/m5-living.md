@@ -4112,3 +4112,39 @@ The pass agreed between 27 Oct and 2 Nov (`docs/open-items.md` 3b), built in fou
 | weather | 5 | 24 of 26 | 0 | 1 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
 
 **Open questions** (for the user): the knight's band 2 is still the smallest step (steel on steel; a coloured brigandine instead?); Saltmere's quay made stone (keep, or the timber wharf back?); a moving lap on soft banks and boats bobbing; the fen and the Cinder Reach still the barest ground (peat cuttings, eel traps, slag tips want a sign-off); the hedges' bocage over the Heartland (lighter?); a pack or bedroll layer on the Company on the road; monsters' backs; more standing dressing in dungeons.
+
+## iq-m5-212: talk for every new feature (11 Nov, branch `work-talk212`, from main at iq-m5-197)
+The user's standing rule of 11 Nov ("for any of the new builds and features, ensure the language and conversations engines updates and improves its bank so it encompasses every reaction and change in situation accordingly"), applied to the sixteen builds from iq-m5-167 to iq-m5-197 that came before the rule. Cosmetic only. **The lines stay private:** counts and kinds below, never a line.
+
+**One bank of situations** (`src/sim/talkbank.js`). A situation is something going on that people would talk about, with a read-only test of the save (`live(g, o)`, the slots to fill or null) and lines for whoever would speak: 20 situations, 135 lines for heroes, 56 exchanges (an opener and the reply that follows it), 14 for townsfolk, 11 for keepers across the counter, 20 for the Quarter's household (and the reunions below). A line may lead with a sub-key and a mood; light moods are never said while a friend of the speaker is hurt or away mending. Drawn by the views' own calls: `chitchat.js heroChat` (a pool weighted up when something is going on), `heroExchange` (the reply from one of the others, never the friend it is about), `folkMood`, `keepertalk.js keeperTalk`, the household in `hallmap.js`; every line put in the speaker's voice and remembered, so nothing comes round inside a stay. The situations, by build:
+- the battle AI's plan, doorways, pulls and regrouping (167, 171): talked over at the hall, in camp and in town;
+- Godhand growing (169, 186): the beds and lodgings, the retainer, captains, squads' orders and the Muster board, with townsfolk, keepers and the household;
+- what waits (184): a guild's favour asked, a hero's path to choose;
+- places as scenes (185): the shelves, the stand by the door, the board's seals, the recruits at the tables;
+- epic journeys (187): Osric's offer, the road under way (the budgets running low), remembered after;
+- dungeons filling again and rumours that are wrong (188): new tenants on the move or in, a tale heard, a tale proved worse or better;
+- the place ideas (189): a friend off at one of the third batch's own things (named by the activity's own title);
+- stress (190): a hero worn thin, a friend worn thin, a fear, an honour, a virtue kept;
+- collections (191): a deed for the book, the honours board, the Hall of Fame;
+- the follow-ups (192): the Long Hunt's beast on the wall, the Frost Giants' Howe;
+- the lushness pass (195): the country by the month on the road and in town (a port's wharves too);
+- coaches, riverboats and ships (196): the ride just taken;
+- raids (197): the raid scouted, squads called home, the raiders on the road; after the raid, won or lost, in its two days' grace.
+
+**Battle banter** (`src/sim/talk.js BATTLE`): nine new kinds in every one of the thirteen voices (351 short lines): the leader's call answered (the focus, the pull to the doorway or the passage held, the regroup; `answerCall` from `run.js tacCalls`), a shaken friend steadied and their answer, courage found and a friend's word (`battleTalk` watches `h.shaken` and `h.virtue`), the hall defended against raiders (`raidTalk` from `run.js raidStep`, the raid's own banter stream). Never light.
+
+**The dungeon's own exchanges** (`src/sim/talkrun.js RUN_BANK`, `talk.js fromBank`): 6 situations, 28 exchanges (the rejoin's three among them), once a contract each: a doorway or regroup talked over after the fight, the tale of the place proved off (`run.tale`), new tenants on the floors (`opts.tenants`, read by the talk only), an epic's deep stretch and its failing light, a friend shaken or one who found their nerve.
+
+**Leaving together** (194): 29 lines as a group gathers, waits for the last, sets out (helping the wounded) and arrives, and a rival party's own (`LEAVE_SAY`; `view/leave.js talk`, once a group and a kind, through each map's `say`: towns, the Quarter, the forward camp, the camp by the road).
+
+**The wall** (`src/sim/wall.js`): 10 new subjects, 53 parts, posted when it happens (squads called home before a raid, an epic set out, a dungeon filled again, a tale proved worse, the squads growing, a new name on the honours board) and in the old timer's chatter (the place ideas, the country, the coaches), with the answers each draws.
+
+**A Company of five or six** (`src/sim/newtalk.js NEW_EX`): 9 more exchanges for a newcomer's weeks about the grown guild (the Muster board, the honours board, the new lodgings, who calls a fight, the last fight in their head, a deed in the book, being steadied).
+
+**The chronicle and the feed:** the passage held and the regroup each have more ways of being told (`tactics.js CALLS`), a squad going back to its orders after a raid three (`raidcall.js`).
+
+**Reunions** (asked by the parent session for the user, 11 Nov): talk when a hero comes back. `src/sim/backs.js` keeps a short record of who came back and from what, written where it happens and read only by the talk: mended and back with the Company or home (`rejoin.js`), home from a lent day (`loans.js`), a squad home to the Quarter (`squads.js`, with whether its last contract was won), a member back in their seat as the stand-in steps down (`trip.js standLines`), the Company home after two days or more away (`noteLeft`/`noteHome`) or from an epic (`epic.js`); the Party Finder's rejoin inside a dungeon has its exchange waiting (`talkrun.js rejoin`, `run.rejoined`). Two sides, by where it came from and its tone (glad, teasing, worried when they come back hurt or worn, sober when it went badly): 21 welcome or returner lines, 19 exchanges, 4 for the household; then the news since, from what the save holds (a newcomer, a dungeon cleared, a friend hurt, a raid, else a quiet word), said by one of the others (`reunionExchange`, `backNews`; 10 news lines). In a 40-day played guild the records came from squads and long trips, and every one of them was talked about while still fresh (`BACK.fresh` ten game hours).
+
+**Found on the way, fixed at its root:** the ladder's ambush (`sim/delve.js ambush`) picked which hero the ambushers caught from the talk's own random stream, so any change in how much was said changed who was hurt (one contract in eight of the comparison). It now draws from a stream of its own, seeded by the contract and the floor. With that, 24 contracts (Grades I to VIII) end exactly as on main with the same fix, with all the new talk on.
+
+**Checks:** `data:language: talk for every new feature` (`tools/police/language.mjs situations`): every build in `SITUATION_BUILDS` has its situations in `FEATURES`, and each, forced on in a played guild (`tools/police/naturaltalk.mjs sampleSituations`, slots from `SAMPLES`), gives heroes lines and exchanges, reaches the views' own `heroChat`, and its test never throws; battle kinds in all thirteen voices, the dungeon's entries, the wall's subjects and leaving's lines present. A situation stripped of its talk fails (tried). The sampled lines are read by natural talk's rules with the rest (`natural`, `tools/talkaudit114.mjs`, source 'situations').

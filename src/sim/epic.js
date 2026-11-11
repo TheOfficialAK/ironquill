@@ -31,6 +31,7 @@
 
    Never a count: nothing says how many stages, legs or deeps are left; THE WAY SO FAR lists only what was walked.
    State: g.realm.epics = {on, done, walked, reached, left, ask, said, go, lit, kit}. Deterministic and seeded. */
+import { noteBack } from './backs.js';
 import { rng, hashSeed } from './rng.js';
 import { dayNo, GRADES, renownFor, gainXp, NODES, rankIndex } from './realm.js';
 const DAY = 1800, HOUR = DAY/24;      // (sim/realm.js's own, written here: this module is read while realm.js is still loading)
@@ -347,6 +348,7 @@ function epicLeft(g){ const E = fixEpics(g), O = E.on, P = EPICS[O.id]; payOwed(
   g.realm.trip = {phase: 'home', place: P.from, party: T.party, carry: T.carry || [], arrived: g.clock || 0, restUntil: (g.clock || 0) + 2*HOUR, readyAt: (g.clock || 0) + 3*HOUR, why: `rests in ${trailheadName(P.from)}, back from ${P.name} for now`};
   feed(g, `The Company walks back out of ${P.name} to ${trailheadName(P.from)}. The way to ${O.havenAt || 'the furthest haven'} is known: TAKE IT ON again in the quest book to go back in.`); }
 function epicEnd(g){ const E = fixEpics(g), O = E.on, P = EPICS[O.id], Rw = P.rewards || {}; payOwed(g, O, true);
+  noteBack(g, {names: (O.party || []).filter(n => g.heroes[n]), from: 'epic', since: O.t0});      // (for the talk, iq-m5-212)
   E.done[O.id] = dayNo(g); E.walked[O.id] = true; E.on = null; E.lit[O.id] = (O.lit || 0);
   const lines = [];
   if (O.slain && Rw.trophy){ g.trophies = g.trophies || []; if (!g.trophies.some(t => t.site === 'epic:' + O.id)) g.trophies.push({site: 'epic:' + O.id, name: Rw.trophy, grade: P.grade, day: dayNo(g), fam: (P.fams || [])[0], look: 'fam:' + ((P.fams || [])[0] || 'beast')}); lines.push(Rw.trophy.replace(/^The /, 'the ') + ' for the trophy hall'); }

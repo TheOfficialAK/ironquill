@@ -7,6 +7,8 @@
    a real journey with its own hours (sim/travel.js via pathBetween). Deterministic: no random numbers.
    State g.realm.rejoin: [{name, phase: 'healers' (on the way to the healers) | 'mend' | 'road' | 'wait', from, to,
    start, end, path, home (go to the hall, not the Company)}]. Called hourly from basesHour (sim/camps.js). */
+import { noteBack } from './backs.js';      // who came back, for the talk (iq-m5-212)
+const backFrom = (g, q, h) => noteBack(g, {names: [q.name], from: q.mend ? 'mend' : 'company', since: q.start, hurt: injured(g, h), where: q.to});
 import { hasTemple, templePlaces } from './works.js';
 import { chapterOpen, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
 import { DAY, HOUR, dayNo, siteById } from './realm.js';
@@ -44,7 +46,7 @@ export function sendToMend(g, n, from, home){
   const L = fixRejoin(g); if (L.some(q => q.name === n)) return null;
   const H = healers(g, from) || {place: 'hall', path: pathBetween(from, 'hall', g), h: legHours(g, pathBetween(from, 'hall', g))};
   if (H.path){ const J = nightsOf(g, H.path); H.path = J.path; H.h = J.h; }      // (nights by the road on the way)
-  const q = {name: n, phase: H.h ? 'healers' : 'mend', from, to: H.place, start: g.clock, end: g.clock + H.h*HOUR, path: H.path, home: !!home};
+  const q = {name: n, phase: H.h ? 'healers' : 'mend', from, to: H.place, start: g.clock, end: g.clock + H.h*HOUR, path: H.path, home: !!home, mend: true};
   L.push(q);
   feed(g, H.h ? `${n} is too badly hurt to go on and sets out for the healers at ${where(H.place)} (${Math.max(1, Math.round(H.h))} hours away)${home ? '' : '; the Company will see them again when they are mended'}.`
     : `${n} stays with the healers at ${where(H.place)} to mend.`);
@@ -101,8 +103,8 @@ export function rejoinHour(g){
       feed(g, `${q.name} reaches the healers at ${where(q.to)}.`); }
     if (q.phase === 'mend'){
       // the Company came to them: they join it where it rests, still mending (they travel together from here)
-      if (!q.home && restsAt(g, q.to) && q.to !== 'hall'){ if (!T.carry) T.carry = []; if (!T.carry.includes(q.name) && !(T.party || []).includes(q.name)) (injured(g, h) ? T.carry : T.party).push(q.name); L.splice(L.indexOf(q), 1); continue; }
-      if (q.to === 'hall' && (q.home || restsAt(g, 'hall') || !out)){ L.splice(L.indexOf(q), 1); continue; }          // at the hall: home
+      if (!q.home && restsAt(g, q.to) && q.to !== 'hall'){ if (!T.carry) T.carry = []; if (!T.carry.includes(q.name) && !(T.party || []).includes(q.name)) (injured(g, h) ? T.carry : T.party).push(q.name); L.splice(L.indexOf(q), 1); backFrom(g, q, h); continue; }
+      if (q.to === 'hall' && (q.home || restsAt(g, 'hall') || !out)){ L.splice(L.indexOf(q), 1); backFrom(g, q, h); continue; }          // at the hall: home
       if (injured(g, h)) continue;
       const to = q.home ? 'hall' : companyGoal(g); if (to === q.to){ q.phase = 'wait'; continue; }
       const {path, h: hrs} = trek(g, q.to, to);
@@ -113,8 +115,8 @@ export function rejoinHour(g){
     if (q.phase === 'wait'){
       if (q.home && q.to !== 'hall'){ const {path, h: hrs} = trek(g, q.to, 'hall');      // (no longer of the Company: home, iq-m5-093)
         Object.assign(q, {phase: 'road', from: q.to, to: 'hall', start: g.clock, end: g.clock + hrs*HOUR, path}); continue; }
-      if (q.to === 'hall' && (q.home || restsAt(g, 'hall') || !out)){ L.splice(L.indexOf(q), 1); if (!q.home) feed(g, `${q.name} is home at the hall.`); continue; }
-      if (restsAt(g, q.to)){ if (!T.carry) T.carry = []; (injured(g, h) ? T.carry : T.party).push(q.name); L.splice(L.indexOf(q), 1);
+      if (q.to === 'hall' && (q.home || restsAt(g, 'hall') || !out)){ L.splice(L.indexOf(q), 1); if (!q.home) feed(g, `${q.name} is home at the hall.`); backFrom(g, q, h); continue; }
+      if (restsAt(g, q.to)){ if (!T.carry) T.carry = []; (injured(g, h) ? T.carry : T.party).push(q.name); L.splice(L.indexOf(q), 1); backFrom(g, q, h);
         feed(g, `${q.name} rejoins the Company at ${where(q.to)}.`, true); continue; }
       // the Company has moved on (or is in the dungeon here): follow it, or wait at its camp until it comes out
       const T2 = g.realm.trip; if (T2 && T2.phase === 'delve' && T2.site === q.to) continue;

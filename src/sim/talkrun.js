@@ -1,0 +1,52 @@
+/* The dungeon's share of the talk bank (iq-m5-212; the user, 11 Nov: the language and conversation engines take in every
+   new situation). Between fights the party talks about what is going on in this contract: a doorway held or a regroup
+   that saved them (the battle AI, iq-m5-167 and 171), a tale of the place that proved wrong or new tenants on its floors
+   (iq-m5-188), the long dark of an epic's deep stretch (iq-m5-187), a friend shaken or one who found their nerve
+   (iq-m5-190). Each is an exchange of two: an opener and the reply that follows it, cast from those standing (sim/talk.js
+   fromBank). Once a contract each, never while a friend is down unless it fits a grave moment. No imports: the run reads
+   it, and nothing here touches the sim. The lines stay private (counts only in reports). */
+const X = (...a) => a;
+/* live(run): the slots when it is going on, else null. a / b: who opens and who answers ('any', 'about' the hero it is
+   about, 'other' anyone else) */
+export const RUN_BANK = [
+  {id: 'tactics', feat: ['iq-m5-167', 'iq-m5-171'], a: 'any', b: 'other',
+    live: run => { const c = run.talk && run.talk.called; return c && !run.inFight && run.t - c.t < 120 ? {k: c.kind} : null; },
+    ex: X(['pull|That doorway saved our skins.', 'Ten of them, one at a time. That\'s the trick of it.'], ['pull|Good call, pulling back to the door.', 'Better than standing in the middle of them.'],
+      ['hold|We held that passage well.', 'Nothing got past. Let\'s keep doing that.'], ['regroup|Stepping back was the right thing.', 'Felt wrong. Worked, though.'],
+      ['regroup|tense|That nearly came apart.', 'It didn\'t, because we pulled together.'], ['call|Taking their healer first paid off.', 'Always does. Nobody likes it, but it does.'],
+      ['call|You called that one well.', 'Somebody has to say which one. Best it\'s quick.'])},
+  {id: 'tale', feat: ['iq-m5-188'], a: 'any', b: 'other',
+    live: run => { const T = run.tale; return T && T.truth && T.truth !== 'told' && (T.spot || run.floorIdx >= 1) ? {k: T.truth, kind: T.kind} : null; },
+    ex: X(['worse|tense|This place is worse than they said.', 'Much worse. Remind me who told us that tale.'], ['worse|wry|Lightly held, the barkeep said.', 'Barkeeps say a lot of things.'],
+      ['better|wry|All that talk, and it\'s half empty.', 'Don\'t complain. I\'ll take empty.'], ['better|Easier than the tale, this.', 'Good. Let\'s not count on it lasting.'],
+      ['worse|Somebody\'s been through here before us.', 'And taken the best of it, by the look.'])},
+  {id: 'tenants', feat: ['iq-m5-188'], a: 'any', b: 'other',
+    live: run => run.tenants ? {k: 'new'} : null,
+    ex: X(['These aren\'t the ones we cleared out.', 'No. Something new moved in while we were gone.'], ['tense|Different tracks on this floor.', 'Different tenants. Keep your eyes open.'],
+      ['wry|You\'d think they\'d leave a place we cleared.', 'Empty rooms always fill. Same as an inn.'])},
+  {id: 'epic', feat: ['iq-m5-187'], a: 'any', b: 'other',
+    live: run => { const E = run.epic && typeof run.epic === 'object' ? run.epic : null; return E ? {k: E.light != null && E.light < .35 ? 'dark' : 'deep'} : null; },
+    ex: X(['dark|tense|The lamps won\'t last much longer.', 'Then we walk faster and talk less.'], ['dark|tense|Keep close. I can barely see you.', 'Hand on my shoulder. Don\'t let go.'],
+      ['deep|awed|Nobody\'s walked these halls in an age.', 'And they built them for something bigger than us.'], ['deep|weary|How far down does this go?', 'Far enough to tell our grandchildren about.'],
+      ['deep|awed|Listen. Nothing. Not even water.', 'I\'d rather the water, to be honest.'])},
+  /* a hero rejoining the party inside the dungeon mid-contract (the Party Finder, iq-m5-211, sets run.rejoined = {name}) */
+  {id: 'rejoin', feat: ['iq-m5-212'], a: 'other', b: 'about',
+    live: run => { const J = run.rejoined; return J && J.name && run.t - (J.t || 0) < 90 && !run.inFight ? {k: 'in', b: J.name} : null; },
+    ex: X(['in|There you are, {b}. Took your time.', 'The way down was longer than they said.'], ['in|Welcome back, {b}. Grab a torch.', 'Good to be back. What have I missed?'],
+      ['in|tense|You found us. Anything follow you down?', 'Nothing I didn\'t deal with on the stairs.'])},
+  {id: 'stress', feat: ['iq-m5-190'], a: 'other', b: 'about',
+    live: run => { const S = (run.heroes || []).find(h => h.alive && !h.downed && h.shaken); if (S) return {k: 'shaken', b: S.name};
+      const V = (run.heroes || []).find(h => h.alive && !h.downed && h.virtue); return V ? {k: 'virtue', b: V.name, swap: true} : null; },
+    ex: X(['shaken|You all right, {b}? Truly?', 'No. But I\'m still walking.'], ['shaken|Stay by me for a bit, {b}.', 'I will. Just till my hands stop.'],
+      ['shaken|Take a breath. We\'ve got time.', 'Thank you. I needed that.'], ['virtue|Where did that come from, back there?', 'I don\'t know. I just stopped being afraid.'],
+      ['virtue|You stood when the rest of us wavered.', 'Somebody had to. It happened to be me.'])}
+];
+const LIGHTM = new Set(['merry', 'lively', 'wry', 'triumphant']), MOODS = new Set(['lively', 'merry', 'wry', 'tense', 'weary', 'gloomy', 'awed', 'grieving', 'triumphant']);
+/* an opener's parts: its keys (the k it fits) and its mood, then the text */
+export function runLine(s){ const P = String(s).split('|'), text = P.pop(); let mood = null; const keys = []; for (const p of P) (MOODS.has(p) ? (mood = p) : keys.push(p)); return {text, mood, keys}; }
+/* the exchanges that fit the run now, once a contract each: [{E, v, open, reply, mood}] */
+export function runTopics(run, down){ const out = [], done = (run.talk && run.talk.bank) || new Set();
+  for (const E of RUN_BANK){ if (done.has(E.id)) continue; let v = null; try { v = E.live(run); } catch (e) { v = null; } if (!v) continue;
+    for (const [a, b] of E.ex){ const P = runLine(a); if (P.keys.length && !P.keys.includes(v.k)) continue; if (down && P.mood && LIGHTM.has(P.mood)) continue; out.push({E, v, open: P.text, reply: runLine(b).text, mood: P.mood}); } }
+  return out; }
+export const runBankCounts = () => ({entries: RUN_BANK.length, ex: RUN_BANK.reduce((a, E) => a + E.ex.length, 0)});

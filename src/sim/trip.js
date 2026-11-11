@@ -3,6 +3,7 @@
    dungeon, makes camp and rests. A move stop (the hall or Greywater): it walks there and rests. Every step is driven by
    the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
    Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
+import { noteBack, noteHome, noteLeft } from './backs.js';
 import { epicStep, epicStarts, epicBegin, fixEpics, EPICS } from './epic.js';      // epic journeys (iq-m5-187)
 import { lacking, fills } from './classes.js';
 import { setOut, fareWithWrits } from './pastimes.js';
@@ -77,14 +78,16 @@ export function contractOpts(g, site, entK){
   const quest = entK == null || (T && T.site === site.id && entK === T.ent) ? questOpts(g, site) : null;
   let ros2 = ros;
   if (quest && quest.kind === 'lair'){ const sp = lairBoss(site, {src: 'q' + quest.id, id: quest.id, boss: quest.boss}); if (sp) bosses.final = sp; }
+  let ten = null;
   if (quest && quest.kind === 'relic') ros2 = directorRoster(g, Object.assign({}, site, {family: 'cultist'}), seed);
-  else if (!quest){ const ten = tenantsOf(g, site); if (ten) ros2 = directorRoster(g, Object.assign({}, site, {family: ten}), seed); }      // new tenants walk its floors under its own master (sim/refill.js, iq-m5-188; a quest's own dungeon keeps its roster)
+  else if (!quest){ ten = tenantsOf(g, site); if (ten) ros2 = directorRoster(g, Object.assign({}, site, {family: ten}), seed); }      // new tenants walk its floors under its own master (sim/refill.js, iq-m5-188; a quest's own dungeon keeps its roster)
   return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, big: big || 0, grand: grandOf(site), finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
     monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses, daylight: (h => h >= 6 && h < 20)(hourOfClock(g.clock)),      /* (the forest spirits mend only in the sun, iq-m5-081) */
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0),
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
     where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span),
     ladder: planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}),
+    tenants: ten || null,      // (the talk's only: new tenants on its floors, sim/talkrun.js, iq-m5-212)
     tale: !quest && (entK == null || (T && T.site === site.id && entK === T.ent)) ? taleFor(g, site, T && T.site === site.id ? T.party : null, !!(T && T.site === site.id && T.mods && T.mods.survey)) : null};      // a rumour of what is inside, true or not (sim/tales.js, iq-m5-188): the Company's own contract only      // the unlock ladder's plan (sim/ladder.js, iq-m5-077)      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
 }
 /* what the weather is like underground this visit: the sky's weather felt below, by the site's terrain; seeded by the
@@ -152,7 +155,7 @@ function standText(g, tpls, says, m, n, speaker){
 function standLines(g, T, stand){
   const was = (T && T.stand) || {};
   for (const [m, n] of Object.entries(stand || {})) if (was[m] !== n) g.realm.feed.push({day: dayNo(g), text: standText(g, STAND_IN, STAND_SAY, m, n, n)});
-  for (const m of Object.keys(was)) if (!(stand || {})[m] && g.heroes[was[m]]) g.realm.feed.push({day: dayNo(g), text: standText(g, REJOIN, REJOIN_SAY, m, was[m], m), good: true});
+  for (const m of Object.keys(was)) if (!(stand || {})[m] && g.heroes[was[m]]){ g.realm.feed.push({day: dayNo(g), text: standText(g, REJOIN, REJOIN_SAY, m, was[m], m), good: true}); noteBack(g, {names: [m], from: 'standin', standin: was[m]}); }      // (for the talk, iq-m5-212)
 }
 
 /* a scene of the place still being played out by members of the Company (down the deep seam, out on the Long Hunt, a
@@ -377,6 +380,7 @@ export function tripStep(g){
     pinRides(fitScenes(events, end - g.clock), end - g.clock);
     const pot = takeDraughts(g), sup0 = porterSupplies(g, place), lard = takeLarder(g), sup = lard ? Object.assign({}, sup0 || {}, {bread: ((sup0 || {}).bread || 0) + lard}) : sup0;      // a meal or two from the camps in the packs (sim/campnight.js)      // the household's porters pack one more of what ran short (sim/household.js)
     const ent = pickEntrance(g, site);
+    if (place === 'hall') noteLeft(g);      // (for the talk: how long the Company is away, iq-m5-212)
     R.trip = {phase: 'out', kind: 'contract', why: pick && dest ? 'your pick' : sWhy, quest: (pick && pick.quest) || (sn0 && sn0.quest) || null, from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);
     if (surveyOn(g, site.id)) R.trip.mods.survey = true;      // the first traps of each floor known, the lair read surer (sim/scholars.js, sim/run.js)
@@ -407,6 +411,7 @@ export function tripStep(g){
     // mended (a contract waits for that on its own); a stay in the town is for another time
     const smith = T.smith && !turned && (placeById(place) || isCamp(place));      // (T.smith 'rest': it broke camp, so it rests here instead)
     const stay = T.mend || turned || smith ? 0 : base && base.stay != null ? base.stay : stayHours(place), rest = turned || (smith && T.smith !== 'rest') ? 0 : REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest'));
+    if (place === 'hall') noteHome(g, (T.party || []).concat(T.carry || []));      // (home after a long trip: for the talk, iq-m5-212)
     Object.assign(T, {phase: 'home', place, arrived: g.clock, restUntil: g.clock + rest*HOUR, readyAt: g.clock + (rest + stay)*HOUR, why: base && !smith ? base.why : T.mend ? `rests at ${placeName(place)} while the wounded are tended` : smith ? 'has its gear mended' : stay ? `stays in ${placeName(place)}${(w => w ? ' ' + w : '')(purposeWords(g, T.purpose))}` : `rests at ${placeName(place)}`});
     if (smith){ wearHour(g); const sp = mendSpot(g, (T.party || [])[0]); T.why = `has its gear mended by ${sp.by}`; }      // the smith's pace from now
     if (base && base.tended.length) R.feed.push({day: dayNo(g), text: `At ${isCamp(place) ? 'the forward camp' : 'the chapter house'} the wounds of ${listNames(base.tended)} are cleaned and dressed.`, good: true});
@@ -450,6 +455,7 @@ function moveTo(g, place, dest, party, carry, stand, why, asked, mend){
   const R = g.realm, path = withNights(groomed(g, place, pathBetween(place, dest, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party, path);
   let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);
   pinRides(fitScenes(events, end - g.clock), end - g.clock);
+  if (place === 'hall') noteLeft(g);
   R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why: why || (asked ? 'your pick' : null)};
   if (mend) R.trip.mend = true;      // to the healers: the stay there is the rest and the mending, no more
   payFare(g, path);

@@ -102,7 +102,8 @@ export function raidCallHour(g){
   const R = g.realm.raids || {}, on = !!(R.plan || R.live) || (g.clock || 0) < (R.protectUntil || 0);
   if (on) return;
   for (const q of (g.squads && g.squads.list) || []) if (q.raidCall){ delete q.raidCall;
-    feed(g, `${q.name} goes back to its own orders: ${ORDERS[orderOf(q)].say}.`); }
+    { const o = ORDERS[orderOf(q)].say, L = [`${q.name} goes back to its own orders: ${o}.`, `${q.name} stands down from guarding the hall and goes back to its orders: ${o}.`, `The raid behind it, ${q.name} returns to its own orders: ${o}.`];      // (a few ways of saying it, iq-m5-212)
+      feed(g, L[(String(q.id).length + dayNo(g)) % L.length]); } }
 }
 /* the Muster board's and the treasure room's line on the call (null with no plan) */
 export function callLine(g){ const R = g.realm.raids || {}, P = R.plan || R.live, I = P && P.read; if (!I || I.none) return null;

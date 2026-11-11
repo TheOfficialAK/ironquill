@@ -148,5 +148,44 @@ export async function sampleCampBeats(){
   const walk = v => { if (Array.isArray(v)){ if (v[0] === 'say' && v.length >= 3){ for (const t of [].concat(v[2])) if (typeof t === 'string') lines.push({who, text: V.natural(t, 'stoic')}); return; } for (const x of v) walk(x); } else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x); };
   walk(CS.HAPPEN); for (const k of Object.keys(CS)) if (k !== 'HAPPEN') walk(CS[k]);
   return [{src: 'camp happenings', where: 'the camp', names: [], lines}]; }
+/* the situations the builds since natural talk added (iq-m5-212, src/sim/talkbank.js, src/sim/talkrun.js, the battle
+   kinds in src/sim/talk.js BATTLE, src/sim/newtalk.js): each forced on in turn in a played guild with every sample of its
+   slots, and what heroes, townsfolk, keepers and the household say read like the rest; the battle kinds with ctx.battle,
+   the dungeon's exchanges as exchanges. Returns the streams; `cover` (passed in) gets what each situation gave */
+export async function sampleSituations(o = {}){
+  const TB = await imp('src/sim/talkbank.js'), TR = await imp('src/sim/talkrun.js'), T = await imp('src/sim/talk.js'), V = await imp('src/sim/voices.js'), CC = await imp('src/sim/chitchat.js'), RNG = await imp('src/sim/rng.js');
+  const { player } = await imp('tools/police/sim.mjs'), P = await player(o.seed || 5150), g = P.g, cover = o.cover || {}, out = [], keep = Math.random;
+  { const Re = await imp('src/sim/realm.js'); for (let h = 0; h < 24*(o.days || 3); h++) P.advance(Re.HOUR); }      // (a little of the guild's life first)
+  const names = Object.keys(g.heroes), C = ((g.company && g.company.members) || []).filter(n => g.heroes[n]), mates = C.length >= 2 ? C : names.slice(0, 4), who = n => ({name: n, cls: g.heroes[n].cls, traits: g.heroes[n].traits || []});
+  const folkWho = {name: 'Tobin Reed', cls: null, traits: []};
+  try { Math.random = RNG.rng(RNG.hashSeed(o.seed || 5150, 'situations'));
+    for (const Tp of TB.TOPICS){ const S = {src: 'situations', where: Tp.id, names, lines: []}, cv = cover[Tp.id] = {say: 0, ex: 0, folk: 0, keeper: 0, house: 0, wired: 0, feat: Tp.feat};
+      (TB.SAMPLES[Tp.id] || [{}]).map(x => x.who && !mates.includes(x.who) ? Object.assign({}, x, {who: mates[0], rec: Object.assign({}, x.rec, {names: [mates[0]]})}) : x).forEach((slots, si) => { TB.TOPIC_FORCE.on = {[Tp.id]: slots};
+        for (const where of Tp.where.split(',')){ const ctx = {mates, place: where === 'town' ? 'town' : null}, heard = new Set();
+          // wired: the views' own call (heroChat) gives this situation's talk now and then (asked first, before its lines are said)
+          for (let i = 0; i < 40; i++){ const t = CC.heroChat(g, mates[i % mates.length], where, ctx); if (t && CC.LAST.kind === 'topic:' + Tp.id) cv.wired++; }
+          for (let i = 0; i < (o.tries || 4); i++){ const sp = mates[i % mates.length], x = TB.topicChat(g, sp, where, ctx, Math.random, t => V.saidLately(null, t));
+            if (x){ cv.say++; S.lines.push({who: who(sp), text: V.speak(who(sp), x.text, null, x.mood, {names}), ctx: {}}); }
+            if (Tp.id === 'reunion'){ const sp2 = slots.side === 'me' ? slots.who : mates.find(n => n !== slots.who) || sp, rx = TB.reunionExchange(g, sp2, Object.assign({}, ctx, {mates: mates.filter(n => n !== sp2)}), Math.random, t => V.saidLately(null, t));
+              if (rx){ cv.ex++; const id = `${Tp.id}.${si}.${where}.${i}`; for (const [n, t] of [[rx.by, rx.text], [rx.reply.name, rx.reply.text], ...(rx.more || []).map(m => [m.name, m.text])]) if (g.heroes[n]) S.lines.push({who: who(n), text: V.speak(who(n), t, null, rx.mood, {names}), ex: id, ctx: {}}); } }
+            const e = Tp.id === 'reunion' ? null : TB.topicExchange(g, sp, where, ctx, Math.random, t => V.saidLately(null, t));
+            if (e){ cv.ex++; const b = mates.find(n => n !== sp && n !== e.about) || mates.find(n => n !== sp), id = `${Tp.id}.${si}.${where}.${i}`; S.lines.push({who: who(sp), text: V.speak(who(sp), e.text, null, e.mood, {names}), ex: id, ctx: {}});
+              if (b) S.lines.push({who: who(b), text: V.speak(who(b), e.reply, null, e.mood, {names}), ex: id, ctx: {}}); }
+            for (const k of ['folk', 'keeper', 'house']){ const L = TB.otherLine(g, k, k === 'house' ? 'hall' : 'town', {place: ctx.place || 'town'}, Math.random, t => V.saidLately(null, t)); if (L && L.topic === Tp.id){ cv[k]++; if (!heard.has(L.text)){ heard.add(L.text); S.lines.push({who: folkWho, text: V.speak(folkWho, L.text, null, L.mood), ctx: {}}); } } } } } });
+      TB.TOPIC_FORCE.on = null; out.push(S); }
+    // the dungeon's exchanges: each entry's openers and replies, read as exchanges
+    { const S = {src: 'situations', where: 'dungeon', names, lines: []}; for (const E of TR.RUN_BANK){ const cv = cover['run:' + E.id] = {ex: E.ex.length, feat: E.feat};
+      E.ex.forEach(([a, b], i) => { const A = mates[i % mates.length], B = mates[(i + 1) % mates.length], fl = t => TR.runLine(t).text.replace(/\{b\}/g, B); S.lines.push({who: who(A), text: V.speak(who(A), fl(a), null, TR.runLine(a).mood, {names}), ex: 'r' + E.id + i, ctx: {}}, {who: who(B), text: V.speak(who(B), fl(b), null, null, {names}), ex: 'r' + E.id + i, ctx: {}}); }); }
+      out.push(S); }
+    // the battle kinds: every voice's lines, as battle banter (short, never light)
+    { const S = {src: 'situations', where: 'battle', names, lines: []}; for (const k of ['callBack', 'pullBack', 'regroupBack', 'steady', 'steadyBack', 'brave', 'braveBack', 'raid', 'raidBack']){ const B = T.BATTLE[k]; cover['battle:' + k] = {n: B ? Object.values(B).flat().length : 0, voices: B ? Object.keys(B).length : 0};
+      const seenB = new Set(); for (const [v, L] of Object.entries(B || {})) L.forEach((t, j) => { if (seenB.has(t)) return; seenB.add(t); const hh = {name: 'Halvard', cls: 'knight', traits: []}; S.lines.push({who: hh, text: t.replace(/\{b\}/g, j ? 'friend' : mates[0]), ctx: {battle: true, way: k === 'steady' || k === 'steadyBack' ? 'bad' : 'even', light: false}}); }); }      // (a line two voices share read once; the friend named in one line in three, as a fight would)
+      out.push(S); }
+    // leaving together
+    { const S = {src: 'situations', where: 'leaving', names, lines: []}; for (const [k, L] of Object.entries(TB.LEAVE_SAY)){ cover['leave:' + k] = {n: L.length}; for (const t of L) S.lines.push({who: who(mates[0]), text: V.speak(who(mates[0]), t, null, null, {names}), ctx: {}}); } out.push(S); } }
+  finally { Math.random = keep; TB.TOPIC_FORCE.on = null; }
+  // the live tests never throw on a played guild, and say what is going on in it now (counts)
+  for (const Tp of TB.TOPICS){ try { Tp.live(g, {name: mates[0], mates, place: 'town'}); } catch (e){ (cover[Tp.id] || (cover[Tp.id] = {})).threw = e.message; } }
+  return out; }
 export async function sampleAll(o = {}){
-  return [...await sampleContracts(o.contracts || {}), ...await sampleScenes(o.scenes || {}), ...await sampleViews(o.views || {}), ...(o.camp === false ? [] : await sampleCampBeats())]; }
+  return [...await sampleContracts(o.contracts || {}), ...await sampleScenes(o.scenes || {}), ...await sampleViews(o.views || {}), ...(o.situations === false ? [] : await sampleSituations(o.situations || {})), ...(o.camp === false ? [] : await sampleCampBeats())]; }

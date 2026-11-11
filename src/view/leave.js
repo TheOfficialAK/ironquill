@@ -15,6 +15,7 @@
    A map hands an adapter A: {d (the grid), gate [x, y] (the entrance), inward [x, y] (towards the place's heart), from [a, b] (steps in from the gate, else LEAVE.from), has(w) (still on the map), remove(w), prep(w) (break off what
    they are doing), inView(x, y) (on screen; off it a walker is simply where it is going, as the town's own rule), speed}.
    The map calls leaveTick(map, A, dt) once a tick and skips its own steps for walkers with w.leave. */
+import { leaveLine } from '../sim/talkbank.js';
 import { findPath } from '../sim/path.js';
 import { T } from '../sim/dungeon.js';
 import { turnTo } from './steady.js';
@@ -94,6 +95,7 @@ export function beginLeave(map, A, ws, o){
     w.leave = {grp, k, slot: slots[k % slots.length], state: 'go', words: LEAVE_WORDS.break}; w.path = null; w.wait = 0; w.task = null; w.next = null; w.dance = 0; if (w.anim){ w.anim.work = null; w.anim.atk = 0; } });
   grp.pace = Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk));      // (after breaking off: a carried hero is on their feet now, helped along)
   list.push(grp); if (LEAVE_LOG.on) LEAVE_LOG.groups.push({id: grp.id, who: grp.who, n: order.length, kind: 'leave', gatheredAt: null, outAt: null});
+  if (order.length > 1) talk(A, grp, 'gather', order[0]);
   return true;
 }
 /* a group comes in by the entrance (the members just made at the gate): in, a moment gathered, then their own way */
@@ -133,6 +135,11 @@ function stepAlong(w, sp, dt){
 const faceGate = (w, G) => { const f = G.gate; w.facing = (f[0] - w.x - (f[1] - w.y)) >= 0 ? 1 : -1; };
 
 /* every leaving and arriving group moved one tick */
+/* a word as they go (iq-m5-212, the talk bank's LEAVE_SAY): once a group and a kind at most, now and then, never from
+   someone asleep; the map's adapter puts it in a bubble in the speaker's voice (A.say). Cosmetic: the views' random */
+export const LEAVE_TALK = {gather: .55, wait: .5, go: .6, hurt: .8, arrive: .5, waitAfter: 4};
+function talk(A, grp, kind, w){ if (!A.say || !w || w.asleep || w.lying) return; const S = grp.said || (grp.said = {}); if (S[kind]) return; S[kind] = true;
+  if (Math.random() >= (LEAVE_TALK[kind] || .5)) return; const k = String(grp.who || '').startsWith('r') && kind !== 'hurt' ? 'rival' : kind; try { A.say(w, leaveLine(k)); } catch (e) {} }
 export function leaveTick(map, A, dt){
   const list = map._leave; if (!list || !list.length) return;
   const seen = looking(map), inView = A.inView || (() => true);
@@ -150,7 +157,8 @@ export function leaveTick(map, A, dt){
           else { if (!w.path){ w.path = pathTo(A, w, L.slot[0], L.slot[1]); if (!inView(w.x, w.y)) skipAhead(w, inView); } L.words = Math.hypot(w.x - L.slot[0], w.y - L.slot[1]) > 6 ? LEAVE_WORDS.break : LEAVE_WORDS.gather; if (stepAlong(w, hurry ? LEAVE.run : w.hurt ? LEAVE.hurt : LEAVE.walk, dt) || Math.hypot(w.x - L.slot[0], w.y - L.slot[1]) < .2){ L.state = 'there'; w.path = null; } } }
         if (L.state === 'there'){ faceGate(w, G); L.words = LEAVE_WORDS.wait; if (w.anim) w.anim.work = null; }
         if (L.state !== 'there' || Math.hypot(w.x - L.slot[0], w.y - L.slot[1]) > LEAVE.near + .8) all = false; }
-      if (all){ grp.ready = (grp.ready || 0) + dt; if (grp.ready >= grp.holdFor){ grp.phase = 'out'; grp.tOut = 0; if (LEAVE_LOG.on){ const R = LEAVE_LOG.groups.find(q => q.id === grp.id); if (R){ R.gatheredAt = grp.t - grp.ready; R.outAt = grp.t; R.spread = Math.max(...M.map(w => Math.hypot(w.x - G.at[0], w.y - G.at[1]))); } }
+      if (!all && grp.t > LEAVE_TALK.waitAfter){ const there = M.find(w => w.leave && w.leave.state === 'there'); if (there) talk(A, grp, 'wait', there); }
+      if (all){ grp.ready = (grp.ready || 0) + dt; if (grp.ready >= grp.holdFor){ grp.phase = 'out'; { const hurt = M.find(w => w.hurt), by = M.find(w => !w.hurt); if (hurt && by) talk(A, grp, 'hurt', by); else talk(A, grp, 'go', M[0]); } grp.tOut = 0; if (LEAVE_LOG.on){ const R = LEAVE_LOG.groups.find(q => q.id === grp.id); if (R){ R.gatheredAt = grp.t - grp.ready; R.outAt = grp.t; R.spread = Math.max(...M.map(w => Math.hypot(w.x - G.at[0], w.y - G.at[1]))); } }
           M.forEach((w, k) => { w.leave.state = 'wait'; w.leave.at = k*LEAVE.gap; }); } }
       continue; }
     // out: each in turn through the gate, at the group's pace (the slowest), gone once through it
@@ -171,7 +179,7 @@ function arriveTick(map, A, grp, dt, pace, inView){
     for (const w of M){ const L = w.leave; if (L.state === 'wait'){ if (grp.tIn < L.at){ all = false; continue; } L.state = 'walk'; w.path = pathTo(A, w, L.slot[0], L.slot[1]); }
       if (L.state === 'walk'){ if (!inView(w.x, w.y) && !inView(L.slot[0], L.slot[1])){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; w.path = null; L.state = 'there'; } else if (stepAlong(w, pace, dt)){ L.state = 'there'; w.path = null; } }
       if (L.state === 'there'){ L.words = LEAVE_WORDS.arriveWait; faceGate(w, {gate: [G.at[0]*2 - G.gate[0], G.at[1]*2 - G.gate[1]]}); } else all = false; }
-    if (all){ grp.ready = (grp.ready || 0) + dt; if (grp.ready >= grp.holdFor) grp.phase = 'done'; } }
+    if (all){ grp.ready = (grp.ready || 0) + dt; if (grp.ready >= grp.holdFor){ grp.phase = 'done'; if (M.length > 1) talk(A, grp, 'arrive', M[0]); } } }
   if (grp.phase === 'done'){ for (const w of M){ w.leave = null; w.path = null; w.wait = Math.random()*.8; } map._leave.splice(map._leave.indexOf(grp), 1); }
 }
 function finish(map, A, grp, w, how){
