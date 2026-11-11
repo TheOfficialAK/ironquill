@@ -102,10 +102,12 @@ HEAT_HOOKS.tyrant = (run, f) => { f.tyrant = true; };
 /* ------------------------------------------------------------------ in the fight */
 /* a master dressed (sim/run.js dressBoss, once its spec is on it) */
 export function mechDress(run, f){
-  if (!f || !f.boss || !f.bspec || f.lt || run.epic || f.great || run.scene || run.raid) return;
-  const keys = mechDraw(run.grade, f.bspec.fam, {site: run.site, name: f.bspec.name, mythic: !!f.mythic, tyrant: !!f.tyrant}); if (!keys.length) return;
-  const W = famWords(f.bspec.fam);
-  f.mech = {keys, seen: [], W, ground: groundOf(f.bspec.fam, run.where && run.where.set), el: f.bspec.el || 'physical', tm: {}, n: 0};
+  if (!f || !f.boss || f.lt || run.epic || f.great || run.scene || run.raid || f.mech) return;
+  if (!f.bspec && !run.site) return;      // (a test run with no site keeps the M1 tuning exactly)
+  const fam = f.bspec ? f.bspec.fam : 'undead', nm = f.bspec ? f.bspec.name : f.name;      // (the Bone Warden keeps its name and lore, and walks the same ladder as the dead)
+  const keys = mechDraw(run.grade, fam, {site: run.site, name: nm, mythic: !!f.mythic, tyrant: !!f.tyrant}); if (!keys.length) return;
+  const W = famWords(fam);
+  f.mech = {keys, seen: [], W, fam, ground: groundOf(fam, run.where && run.where.set), el: (f.bspec && f.bspec.el) || 'physical', tm: {}, n: 0};
   f.hp = f.maxHp = Math.round(f.maxHp*(1 - MECH.hp*Math.min(3, keys.length)));      // (at most three: a mythic's two more come on top)
   f.furyK = MECH.fury[run.grade] || 1; }
 const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w, An = w => an(w).replace(/^a/, 'A');
@@ -155,7 +157,7 @@ export function mechStep(run, f, heroes, tgt, e, A){
   // two bodies: at half health it splits, or its twin rises
   if (has(f, 'twin') && !M.twin && !M.split && frac < .5){ M.split = true; const t = A.twin(f, S.twin.hp); if (t){ M.twin = t; A.log(`${f.name} ${M.W.split}! Bring both down together.`, 'warn'); seen(run, f, 'twin', A); return true; } }
   // the great rite: long and warned
-  if (has(f, 'rite') && T('rite', S.rite.first)){ M.tm.rite = S.rite.every*(M.last ? .7 : 1); const howl = A.fam(f) === 'beast';
+  if (has(f, 'rite') && T('rite', S.rite.first)){ M.tm.rite = S.rite.every*(M.last ? .7 : 1); const howl = M.fam === 'beast';
     M.riteLive = true; A.cast(f, M.W.rite.replace(/^the /, '').replace(/^./, c => c.toUpperCase()), S.rite.cast, true, () => { M.riteLive = false;
       for (const h of A.standing()) A.hurt(f, h, h.maxHp*(howl ? S.rite.howl : S.rite.pct)*e*A.save(h, 'rite', S.rite.dc));
       run.events.push({type: 'shout', x: f.x, y: f.y, el: M.el}); if (howl) A.adds(f, 2);

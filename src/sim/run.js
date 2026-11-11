@@ -513,8 +513,8 @@ function enterFloor(run, idx){
    its element's glow and its signature; it keeps its frame's kit (f.kit), so it fights as tuned */
 function dressBoss(run, f){
   if (f && f.boss && run.heat && run.heat.tyrant && HEAT_HOOKS.tyrant) HEAT_HOOKS.tyrant(run, f);      // Heat: Tyrant, one more of the master's mechanics (sim/heat.js; the hook the boss mechanics build registers)
-  if (!f || !f.kit || !run.bosses) return f; const sp = f.boss ? run.bosses.final : (run.bosses.lts || [])[run.floorIdx];
-  if (!sp || sp.kind !== f.kind) return f;
+  if (!f || !f.kit) return f; const sp = run.bosses ? (f.boss ? run.bosses.final : (run.bosses.lts || [])[run.floorIdx]) : null;
+  if (!sp || sp.kind !== f.kind){ if (f.boss) mechDress(run, f); return f; }      // (a master the builder did not make, the Bone Warden: its ways by grade all the same, sim/bossmech.js)
   f.bspec = sp; f.name = sp.name; f.layers = sp.layers.slice(); f.big = sp.size; f.tint = sp.tint; f.glow = sp.glow; f.fam = sp.fam;
   const S = SIGS[sp.sig] || {}; if (S.hp){ f.hp = f.maxHp = Math.round(f.maxHp*S.hp); } if (S.dmg) f.scale *= S.dmg;
   f.mechK = S.mech || 1; f.cdK = S.cd || 1; f.addN = S.adds || 0; f.addHp = S.addHp || 1;
@@ -852,7 +852,9 @@ const BA = new WeakMap();
 function bApi(run){ let A = BA.get(run); if (A) return A;
   const open = (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y);
   const near = f => { for (let k = 0; k < 16; k++){ const a = run.r()*6.28, rr = 1.4 + run.r()*1.2, x = f.x + Math.cos(a)*rr, y = f.y + Math.sin(a)*rr; if (open(x, y)) return [x, y]; } return open(f.x + .6, f.y) ? [f.x + .6, f.y] : null; };
-  const built = (f, slot, hpK, o) => { const at = near(f); if (!at || !f.bspec) return null; const m = bossAdd(f.bspec, slot, run.mr || run.r), st = statsFor(m, slot); st.hp = Math.round(st.hp*hpK); st.sprite = layersFor(m)[0];
+  const built = (f, slot, hpK, o) => { const at = near(f); if (!at) return null;
+    if (!f.bspec){ const sc = (1 + .28*run.dep)*(f.gearF || 1), a = spawnFoe(run, 'skel_elite', at[0], at[1], f.room, {aware: true, elite: true, scale: sc}); a.hp = a.maxHp = Math.round(a.maxHp*hpK);      // (a master with no built spec, the Bone Warden: its own dead)
+      Object.assign(a, {minion: true, summoned: f.id}, o || {}); run.events.push({type: 'summon', x: at[0], y: at[1]}); return a; } const m = bossAdd(f.bspec, slot, run.mr || run.r), st = statsFor(m, slot); st.hp = Math.round(st.hp*hpK); st.sprite = layersFor(m)[0];
     const sc = (1 + .28*run.dep)*(f.gearF || 1), a = spawnFoe(run, 'mon', at[0], at[1], f.room, {aware: true, elite: true, scale: sc, k: st});
     Object.assign(a, {m, rank: 'elite', affixes: [], layers: layersFor(m), tint: ELEMENT[m.el].tint, glow: ELEMENT[m.el].glow, role: m.role, name: st.name, small: st.body === 'swarm' || st.body === 'crawl', roleCD: 3 + run.r()*2, blinkCD: 99, lastHit: 0, minion: true, summoned: f.id}, o || {});
     run.events.push({type: 'summon', x: at[0], y: at[1]}); return a; };
@@ -861,7 +863,7 @@ function bApi(run){ let A = BA.get(run); if (A) return A;
     cast: (f, name, dur, inter, done, o) => startCast(run, f, name, dur, inter, done, o), fam: f => f.bspec && f.bspec.fam, kill: (f, src) => hurt(run, src, f, f.hp*10 + 10, 'mech'),
     tint: (f, el) => { const E = ELEMENT[el] || ELEMENT.shadow; if (E.tint) f.tint = E.tint; if (E.glow) f.glow = E.glow; },
     servant: (f, kind) => { const W = f.mech.W, s = built(f, 'elite', MECH.servant.hp, {}); if (s) s.name = (kind === 'mend' ? W.mend : W.guard).replace(/^./, c => c.toUpperCase()); return s; },
-    twin: (f, share) => { const W = f.mech.W, t = built(f, 'elite', 1, {}); if (!t) return null; t.hp = t.maxHp = Math.round(f.maxHp*share); t.layers = (f.layers || t.layers).slice(); t.big = f.big; t.tint = f.tint; t.glow = f.glow; t.twinOf = f.id; t.name = `${f.name.replace(/^The /, 'the ')}'s ${W.twin}`.replace(/^./, c => c.toUpperCase()); t.scale *= 1.3; run.events.push({type: 'rise', x: t.x, y: t.y}); return t; },
+    twin: (f, share) => { const W = f.mech.W, t = built(f, 'elite', 1, {}); if (!t) return null; t.hp = t.maxHp = Math.round(f.maxHp*share); if (f.layers) t.layers = f.layers.slice(); t.big = f.big; t.tint = f.tint; t.glow = f.glow; t.twinOf = f.id; t.name = `${f.name.replace(/^The /, 'the ')}'s ${W.twin}`.replace(/^./, c => c.toUpperCase()); t.scale *= 1.3; run.events.push({type: 'rise', x: t.x, y: t.y}); return t; },
     talk: (f, key, phase, why) => mechSay(run, f, key, phase, why)};
   BA.set(run, A); return A; }
 /* the heroes on a master's way (sim/mechtalk.js): a bubble now and then and a friend's answer; cosmetic (the banter stream) */
