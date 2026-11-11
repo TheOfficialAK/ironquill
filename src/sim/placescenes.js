@@ -37,12 +37,14 @@ export const PS_TUNE = {
   // the Long Hunt (round 6, 31 Oct: "a little tougher"): settled by the odds first (a loss about one hunt in six with the
   // whole Company, more often with fewer), then played on the combat engine as a close fight that ends the same way: the
   // beast at its own strength (beastK) a rung at a time down the ladder for a kill, up it for one that gets away
-  hunt: {beasts: ['cavebear', 'whitewolf', 'tusker'], foeK: 1, beastK: {cavebear: 6.5, whitewolf: 4.4, tusker: 6.5}, odds: [.42, .58, .72, .84],
+  // (iq-m5-192: the frost elk the hunt was always meant to bring to bay, drawn at last; the old tusker stood in for it and
+  // keeps its name, look and head for a hunt saved under it)
+  hunt: {beasts: ['cavebear', 'whitewolf', 'elk'], foeK: 1, beastK: {cavebear: 6.5, whitewolf: 4.4, elk: 6.5, tusker: 6.5}, odds: [.42, .58, .72, .84],
     win: [1, .88, .76, .65, .55, .45, .36, .28], lose: [1.25, 1.6, 2, 2.6, 3.4, 4.5, 6]},
   lists: {size: 16, renownCap: 8, laurel: 1, k: [.7, 1.4], odds: [.66, .022]}};
 export const SEAM_FOES = ['burrower', 'tunnelrats', 'delver', 'emberbeetle'];
-export const BEAST_NAME = {cavebear: 'the cave bear of the Frostspine', whitewolf: 'the white wolf of the pass', tusker: 'the old tusker of the high woods'};
-export const BEAST_LOOK = {cavebear: 'hunt:bear', whitewolf: 'hunt:wolf', tusker: 'hunt:boar'};
+export const BEAST_NAME = {cavebear: 'the cave bear of the Frostspine', whitewolf: 'the white wolf of the pass', tusker: 'the old tusker of the high woods', elk: 'the frost elk of the Frostspine'};
+export const BEAST_LOOK = {cavebear: 'hunt:bear', whitewolf: 'hunt:wolf', tusker: 'hunt:boar', elk: 'hunt:elk'};
 
 /* ------------------------------------------------------------------ the guild's records */
 export function fixPS(g){

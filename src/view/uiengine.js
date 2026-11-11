@@ -17,3 +17,17 @@ export function sheetHeight(A, m, target){
   const d = target - S.h; if (Math.abs(d) < 1){ S.h = target; return target; }
   S.h += d*Math.min(1, (A.dt || 1/60)*SPEED); return Math.round(S.h);
 }
+
+/* pages from blocks of known heights (iq-m5-192, moved from hud.js pagedBlocks so a check can hold it): a page takes
+   blocks while they fit in room; blocks sharing a keep mark (b.keep: the Company's rows, a list that always fits) go to
+   the next page together rather than split, unless the group alone is taller than a page. Returns the pages, each a list
+   of blocks in order. tools/police/follow194.mjs */
+export function pageSplit(blocks, room){
+  const pages = [[]]; let hh = 0;
+  for (let i = 0; i < blocks.length; i++){ const b = blocks[i];
+    let gh = b.h; if (b.keep && (i === 0 || blocks[i - 1].keep !== b.keep)) for (let j = i + 1; j < blocks.length && blocks[j].keep === b.keep; j++) gh += blocks[j].h;      // the whole group, at its first block
+    const lead = b.keep && (i === 0 || blocks[i - 1].keep !== b.keep), need = lead && gh <= room ? gh : b.h;
+    if (hh + need > room && pages[pages.length - 1].length && (lead || !b.keep || hh + b.h > room)){ pages.push([]); hh = 0; }
+    pages[pages.length - 1].push(b); hh += b.h; }
+  return pages; }
+
