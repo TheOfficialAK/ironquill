@@ -74,7 +74,7 @@ export function finderSheet(h, g, x, y, w, ht){
       B.push({h: bh + 3, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by - 2, w - 16, bh);
         NL.forEach((l, i) => T(g, l, x + 14, by + 1 + i*10, ok ? CREAM : DIM)); SL.forEach((l, i) => T(g, l, x + 14, by + 1 + (NL.length + i)*10, ok ? FAINT : AMBER)); h.tipHit(x + 8, by - 2, w - 22 - tw, bh, co ? 'finderCompany' : 'finderQueue');
         chip(h, g, x + w - 12 - tw, by + 1, 'PUT ON', () => { if (!ok){ say(`${c.n} cannot go now: ${c.why}.`); return; } if (putOnFinder(G, c.n, true)){ save(); say(`${c.n} is on the Party Finder.`); } else say(`${c.n} cannot go on the Party Finder now.`); }, ok ? GOLD : FAINT); h.withTip('finderQueue'); }}); }
-    B.push(h.tbGo(g, 'Heroes in a squad, on a guard post or away from the hall cannot go; change a hero\'s job on the HEROES list.', x + 10, w - 20, FAINT, 4, 'SET DUTIES', () => h.open({k: 'roster', page: 0}), 'roster', 'jobs')); }
+    B.push(h.tbGo(g, 'Heroes in a squad, on a guard post or away from the hall cannot go; change a hero\'s job on the HEROES list.', x + 10, w - 20, FAINT, 4, 'SET DUTIES', () => h.open({k: 'roster', page: 0, prev: h.modal}), 'roster', 'jobs')); }
   // ASKS ON THE WALL
   head('ASKS ON THE WALL', 'finder');
   if (!V.asks.length) B.push(h.tb(g, mode === 'off' ? 'None open now.' : 'None open now: guilds post their asks on the wall as they plan their trips.', x + 10, w - 20, FAINT, 4));

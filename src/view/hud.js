@@ -804,17 +804,17 @@ export class Hud {
     // the Heat dial (iq-m5-203, sim/heat.js; the design's 10A and 11A): 0 to 5 steps, each a modifier the grade allows; bar any
     { fixHeat(G); const open = heatOpen(G), n = C.heat | 0, tg = topGradeOf(G.realm.rank, GRADES, rankIndex), cap = stepsAt(tg);
       const dl = wrap(!open ? `The Heat dial opens at rank ${HEAT_TUNE.rank}: harder contracts for more gold, materials and finer finds, never XP or renown.` : `${STEP_WORDS[n]}.${n ? ` Each step about ${Math.round(HEAT_TUNE.gold*100)}% more gold and materials. The Steward sets it aside for quests, story steps and first clears, and drops a step after a loss.` : ''}${n > cap ? ` The deepest grade the guild may take allows ${cap === 1 ? 'one step' : cap + ' steps'}.` : ''}`, w - 20);
-      const pool = ALL_MODS.filter(k => { const I = heatInfo(k); return I && I.grade <= Math.max(2, tg); }), cw3 = Math.floor((w - 24) / 2), rows = Math.ceil(pool.length / 2);
-      B.push({h: 31 + dl.length*10 + 6 + (open ? 12 + rows*16 : 0), draw: by => { this.tipT(g, 'HEAT', x + 10, by, DIM, 'left', 'heat'); if (open) T(g, `HEAT ${n}`, x + w - 10, by, n ? GOLD : DIM, 'right'); const yy = by + 10, bw = Math.floor((w - 20 - 5*3) / 6);
+      const pool = ALL_MODS.filter(k => { const I = heatInfo(k); return I && I.grade <= Math.max(2, tg); }), cw3 = Math.floor((w - 24) / 2), rows = Math.ceil(pool.length / 2), DH = Math.max(18, this.thumb(0)), MP = Math.max(16, this.thumb(0));      /* (a thumb's tap, iq-m5-230) */
+      B.push({h: 13 + DH + dl.length*10 + 6 + (open ? 12 + rows*MP : 0), draw: by => { this.tipT(g, 'HEAT', x + 10, by, DIM, 'left', 'heat'); if (open) T(g, `HEAT ${n}`, x + w - 10, by, n ? GOLD : DIM, 'right'); const yy = by + 10, bw = Math.floor((w - 20 - 5*3) / 6);
         for (let i = 0; i <= HEAT_MAX; i++){ const bx = x + 10 + i*(bw + 3), sel = n === i;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, String(i), bx + bw/2, yy + 6, !open ? FAINT : sel ? GOLD : i > cap ? FAINT : DIM, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { if (!open){ this.note = {text: `The Heat dial opens at rank ${HEAT_TUNE.rank}.`, t: 0}; return; } setHeat(G, i); save(); }, tip: 'heat'}); }
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT));
-        if (!open) return; const ly = yy + 21 + dl.length*10 + 4; this.tipT(g, 'MODIFIERS (TAP TO BAR)', x + 10, ly, FAINT, 'left', 'heatBar');
-        pool.forEach((k, i) => { const I = heatInfo(k), bx = x + 10 + (i % 2)*(cw3 + 4), by2 = ly + 11 + Math.floor(i / 2)*16, barred = C.heatBar.includes(k), wait = I.hook && !HEAT_HOOKS[I.hook];
-          nine(g, 'plate', bx, by2, cw3, 14, 3); T(g, fit((barred ? 'BARRED: ' : '') + I.name.toUpperCase(), cw3 - 6), bx + cw3/2, by2 + 4, barred ? RED : wait ? FAINT : DIM, 'center');
-          this.hits.push({x: bx, y: by2, w: cw3, h: 14, fn: () => { barMod(G, k, !barred); save(); }, tip: 'heat:' + k}); }); }}); }
+          const dy = yy + Math.round((DH - 18)/2); nine(g, 'plate', bx, dy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, dy + .5, bw - 1, 17); }
+          T(g, String(i), bx + bw/2, dy + 6, !open ? FAINT : sel ? GOLD : i > cap ? FAINT : DIM, 'center');
+          this.hits.push({x: bx, y: yy, w: bw, h: DH, fn: () => { if (!open){ this.note = {text: `The Heat dial opens at rank ${HEAT_TUNE.rank}.`, t: 0}; return; } setHeat(G, i); save(); }, tip: 'heat'}); }
+        dl.forEach((l, i) => T(g, l, x + 10, yy + DH + 3 + i*10, FAINT));
+        if (!open) return; const ly = yy + DH + 3 + dl.length*10 + 4; this.tipT(g, 'MODIFIERS (TAP TO BAR)', x + 10, ly, FAINT, 'left', 'heatBar');
+        pool.forEach((k, i) => { const I = heatInfo(k), bx = x + 10 + (i % 2)*(cw3 + 4), by2 = ly + 11 + Math.floor(i / 2)*MP, barred = C.heatBar.includes(k), wait = I.hook && !HEAT_HOOKS[I.hook];
+          const py2 = by2 + Math.round((MP - 16)/2); nine(g, 'plate', bx, py2, cw3, 14, 3); T(g, fit((barred ? 'BARRED: ' : '') + I.name.toUpperCase(), cw3 - 6), bx + cw3/2, py2 + 4, barred ? RED : wait ? FAINT : DIM, 'center');
+          this.hits.push({x: bx, y: by2, w: cw3, h: MP - 2, fn: () => { barMod(G, k, !barred); save(); }, tip: 'heat:' + k}); }); }}); }
     // epic journeys (iq-m5-187): Osric suggests one when the Company is ready (ASK ME), or never; only your yes begins one
     { const on = (C.epics || 'ask') !== 'never', dl = wrap(on ? 'When the Company is ready for an epic journey, Osric asks you on a card: TAKE IT ON or NOT YET. Only your yes begins one, and you watch it.' : 'Osric never suggests an epic journey. They wait in the quest book: TAKE IT ON there when you want one.', w - 20);
       B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'EPIC JOURNEYS', x + 10, by, DIM, 'left', 'epicsCharter'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
@@ -827,7 +827,7 @@ export class Hud {
       ['cleric', 'Guard the healer', 'The back line never strays far from the cleric or paladin.'], ['interrupts', 'Save interrupts', 'Shield Bash is kept for boss casts, always.'],
       ['search', 'Search everything', 'Stop for every chest, shelf and coffin.', 'nosearch'], ['nosearch', 'No detours', 'Only search what is on the way.', 'search'], ['potions', 'Drink early', 'Heroes drink draughts sooner.'],
       ['doors', 'Hold the doorways', 'Foes a little stronger than the party, or archers out of reach: the front steps back into a clear passage and the foes come through the doorway.'], ['casters', 'Casters first', 'The leader calls healers, casters, summoners and archers first, before the rest.']];      // (iq-m5-167, the battle AI's 6A)
-    const cw2 = Math.floor((w - 24) / 2), eh = ED.some(([, nm]) => wrap(nm.toUpperCase(), cw2 - 8).length > 1) ? 26 : 18;      // names that need two lines get taller buttons
+    const cw2 = Math.floor((w - 24) / 2), eh = Math.max(ED.some(([, nm]) => wrap(nm.toUpperCase(), cw2 - 8).length > 1) ? 26 : 18, this.thumb(0) - 3);      /* (a thumb's tap, iq-m5-230) */      // names that need two lines get taller buttons
     B.push({h: 13 + Math.ceil(ED.length / 2)*(eh + 3) + 2, draw: by => { this.tipT(g, 'EDICTS', x + 10, by + 2, FAINT, 'left', 'edicts'); T(g, `${C.edicts.length} OF 3`, x + w - 10, by + 2, C.edicts.length >= 3 ? GOLD : DIM, 'right'); const yy = by + 13;
       ED.forEach(([id, nm, desc, clash], i) => { const bx = x + 10 + (i % 2)*(cw2 + 4), by2 = yy + Math.floor(i / 2)*(eh + 3), on = C.edicts.includes(id), nl2 = wrap(nm.toUpperCase(), cw2 - 8);
         nine(g, 'plate', bx, by2, cw2, eh, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, by2 + .5, cw2 - 1, eh - 1); }
@@ -1838,15 +1838,16 @@ export class Hud {
     add(`Ignored, the Charter will ${def} it in ${left.toFixed(1)} hours.`, FAINT, 'request');
     // the picks: a row of names (wrapped into rows), the chosen one lit
     const rows = []; if (picks.length > 1){ let cur = [], cw = 0; for (const n of picks){ const c0 = textWidth(n) + 12; if (cur.length && cw + c0 > iw){ rows.push(cur); cur = []; cw = 0; } cur.push(n); cw += c0 + 6; } if (cur.length) rows.push(cur); }
-    const ph = 12 + 13 + lines.reduce((a, q) => a + q.L.length*10 + 4, 0) + (rows.length ? 12 + rows.length*18 : 0) + 30;
+    const ph = 12 + 13 + lines.reduce((a, q) => a + q.L.length*10 + 4, 0) + (rows.length ? 12 + rows.length*18 : 0) + Math.max(30, this.thumb(0) + 10);
     panel(g, x, y, w, Math.min(h, ph), 'A REQUEST'); let ly = y + 12;
     g.fillStyle = Q.col; g.fillRect(x + 10, ly, 4, 7); this.tipT(g, Q.name, x + 18, ly, GOLD, 'left', 'rivals'); ly += 13;
     for (const q of lines){ q.L.forEach((l, i) => T(g, l, x + 10, ly + i*10, q.col)); this.tipHit(x + 8, ly - 2, w - 16, q.L.length*10 + 2, q.tip); ly += q.L.length*10 + 4; }
     if (rows.length){ this.tipT(g, 'OR CHOOSE ANOTHER WHO FITS', x + 10, ly, FAINT, 'left', 'finderQueue'); ly += 12;
       for (const r of rows){ let cx = x + 10; for (const n of r){ const on = n === Q.hero; cx += chip(this, g, cx, ly, n, () => { if (pickHero(G, n)){ this.onGuild && this.onGuild(); this.note = {text: `${n} would go with ${Q.name}.`, t: 0}; } }, on ? GOLD : FAINT) + 6; this.withTip('finderQueue'); } ly += 18; } }
     const bw = Math.floor((w - 30) / 2); ly += 4;
-    this.button(g, x + 10, ly, bw, 'ACCEPT', null, hero ? GOLD : FAINT); this.hits[this.hits.length - 1].fn = () => done(true);
-    this.button(g, x + 20 + bw, ly, bw, 'DECLINE', null, DIM); this.hits[this.hits.length - 1].fn = () => done(false);
+    ly += Math.round((this.thumb(0) - 20)/2);      // (a thumb's tap, iq-m5-215)
+    this.button(g, x + 10, ly, bw, 'ACCEPT', null, hero ? GOLD : FAINT); this.hits[this.hits.length - 1].fn = () => done(true); this.tallLast();
+    this.button(g, x + 20 + bw, ly, bw, 'DECLINE', null, DIM); this.hits[this.hits.length - 1].fn = () => done(false); this.tallLast();
     this.hits.push({x, y, w, h: Math.min(h, ph), fn: () => {}});
   }
   ranksSheet(g, x, y, w, h, closeBtn, para){
