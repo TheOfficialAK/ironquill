@@ -4112,3 +4112,66 @@ The pass agreed between 27 Oct and 2 Nov (`docs/open-items.md` 3b), built in fou
 | weather | 5 | 24 of 26 | 0 | 1 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
 
 **Open questions** (for the user): the knight's band 2 is still the smallest step (steel on steel; a coloured brigandine instead?); Saltmere's quay made stone (keep, or the timber wharf back?); a moving lap on soft banks and boats bobbing; the fen and the Cinder Reach still the barest ground (peat cuttings, eel traps, slag tips want a sign-off); the hedges' bocage over the Heartland (lighter?); a pack or bedroll layer on the Company on the road; monsters' backs; more standing dressing in dungeons.
+
+
+## iq-m5-203: the user's notes of 11 Nov on the installed app (11 Nov, branch `work-uifix203`, from main at iq-m5-186)
+The user's points 2, 3, 8, 10, 11, 14, 16 and 19 (their numbers kept), each found at its root and held by a check
+(`tools/police/uifix203.mjs`; pressed in the real game by `node tools/uifix203.cjs [port] [shotdir]`, which prints "the 11 Nov
+notes work").
+- **(2) Numbers one colour, whole.** The tint for numbers in body text (`gfx/legible.js numMask`) read "12-18%" (the item
+  card's affix range, `view/itemcard.js rangeText`) as a code like iq-m5-014, so "-18%" stayed plain, and left the joiner of
+  "+12–18%" and "12% to 18%" untinted. A range is now one number: the joiner between two numbers takes their tint (`RANGE`),
+  and a dash is a code's only when the token before it has a letter (`codeBefore`). `gfx/font.js wrap` never breaks a range
+  over two lines (`keepRanges`), so a number never changes colour at a line break. Checked: eight range shapes, three codes,
+  wrapping, and all 180 of the item card's ranges tinted whole.
+- **(3) The realm feed scrolls.** Oldest first, newest at the foot, opening at its foot and staying there as lines arrive
+  (`hud.js feedSheet`, `scrollBlocks`: a clipped window, an offset, no scroll bar); a finger on the list moves it, a fling
+  glides to a stop (`SCROLL`, `hud.tick`), a drag is never a tap, the page never moves (`main.js press`, `move`, `tap`:
+  `drag.scroll`, `scrollBy`, `scrollFling`). The sheet-measuring pass leaves the list's state alone. Lines half out of the
+  window are not recorded for the UI audit (`globalThis.__IQ_CLIP` in `gfx/font.js text`). The Text rule amended in
+  CLAUDE.md and its ledger entry; every other sheet keeps its pages (the static check fails any other `scrollBlocks`).
+- **(8) Where each hero is.** A pin on each portrait on the HEROES list; the portrait tapped shows the hero (`hud.showHero`): a
+  Company member in its town or camp with the view following them (or the dungeon, or the realm map gliding to the Company),
+  a squad's on the realm map with its card, one at the hall in the Quarter followed, one on the road alone, mending or lent
+  out at their point on the realm map (`rejoinPt`, `loanAt`; `main.js onRealmPoint`, a glide that does not snap back to the
+  Company, `glide.fixed`). The rest of the row still opens their page; THE COMPANY line and each squad's FOLLOW as before.
+  Tip `heroWhere`.
+- **(10) The HALL tab from the vault level.** `hud.tabTo('hall')` in the Quarter now calls `onHallHome` (`main.js`): up from
+  the vault level as UP TO THE HALL does, letting go of anyone followed.
+- **(11) A raid never locks the camera.** The raid's camera followed the raiders every frame and a drag panned the hall's own
+  camera, which a raid does not use. Now a drag moves the raid's camera freely (`main.js raidCam`, `panRaid`, also by a
+  pinch), a tap on anyone in the raid follows them (`world.js` hit labels `unit:`, `hud.onRaidFollow`), the card says
+  "Looking around" or "Following ..." with FOLLOW THE RAID to go back to the camera that follows the raiders. Live raids and
+  replays alike; view only.
+- **(14) "(+0.029947372828 power)".** A hero fitting a find in a dungeon logged the raw share from `fitGain` (`run.js
+  obtain`). It now reads as the Steward's fit line does, "(+3% damage a second)" (`sim/items.js gainText`, shared with
+  `guild.js fitLine`); the stash's "Best on" line rounds its power; the gear sheet's changes go through `num` (whole, one
+  decimal under 10). The language engine's new word rule `long-decimal` fails any line the player reads with a number past
+  two decimals; the sim check plays contracts and reads every chronicle line with it.
+- **(16) The screen kept awake, and the screensaver** (`view/saver.js`). The Screen Wake Lock is asked for when the game
+  opens and again whenever it comes back into view (silent where unsupported). After 30 minutes untouched the screen eases
+  dark over six seconds into the screensaver: the Company where it is (shown as the COMPANY tab shows it), at 16%, the
+  interface hidden, the time and where the Company is in the middle, four frames a second, the whole picture drifting up to
+  six pixels every 90 seconds (no burn-in). The game runs on underneath at its own pace (each frame carries the time since
+  the last). Any touch wakes it and does nothing else; the screen comes back as it was left. **The wake lock is let go after
+  an hour in the screensaver** (90 minutes untouched), so a phone left for hours dims and locks itself as it would anyway;
+  `SAVER.release` holds that. Off under automated browsers (the tools), unless a tool turns it on.
+- **From the user's photos (relayed 11 Nov).** (2) On the item card the roll bar's tick sat just under the range's digits,
+  against their shadow, so "2.6–3.8%" looked broken: the bar now lies under the range clear of the digits (the row 15 tall,
+  the bar at `by + 11`), the range keeps one colour, and the room kept for it counts the gold pip, the star and the change
+  mark, so it never runs into the words on the narrowest phone. (14) The line in the photo was the dungeon's chronicle,
+  "Brann puts on the Shield of Quiet Bells (+0.0373... power)": the same `run.js obtain` line fixed above. **New: speech
+  bubbles in the dungeon** went under the minimap and off the screen's left edge. The dungeon HUD now records its boxes
+  each frame (`hud.runBoxes`: the strip and the left card, the speed buttons and the map, the chronicle down to the tab
+  bar), the dungeon view keeps speech clear of them (`world.js avoid`, set by `main.js`), and a bubble past the edge is
+  nudged in up to `BUBBLE_NUDGE` (40 px) with its tail still on its speaker, else left unsaid for now. `tools/uifix203.cjs`
+  plays three contracts and reads every bubble drawn (about 300 a contract): none under a box, none cut by the edge.
+- **SETTINGS (the user's answer, 11 Nov: "Yes, with ability to change settings").** A SETTINGS tile on the Guild screen
+  (`view/sheets.js` row `settings`, `hud.settingsSheet`): SCREENSAVER AFTER 15 MIN, 30 MIN (the default), 1 HOUR or NEVER,
+  and LET THE PHONE LOCK after an hour in the screensaver (the default) or NEVER. Kept in the save (`g.settings`, read by
+  `view/saver.js settingsOf`, applied each frame by `applySettings`); tips `settings`, `saverAfter`, `phoneLock`; a line on
+  the handbook's time page.
+- **(19) Closing a rival guild's page showed a blank sheet.** OTHER GUILDS' rows and a realm group card's THEIR GUILD (and THE
+  COMPANY) opened the next sheet with `back: m`, the sheet object itself; `hud.backOf` made that `{k: <the sheet>}`, which
+  draws nothing. They use `prev: m` now, and `backOf` takes a sheet object as itself. The reach check fails any sheet opened
+  with the sheet object as its back, or a back name the table of sheets does not know.

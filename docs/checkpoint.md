@@ -486,3 +486,12 @@ The user's point 7: the Steward calls just enough squads home for a raid (`sim/r
 ## Addendum, 11 Nov: iq-m5-195, the lushness and realism pass
 - Built on `work-lush191` (from main at iq-m5-178, merged with main at iq-m5-186; the coordinator renumbers the token at release): the realm map's open country, the water's edges in towns, true back views and armour bands, tables at the belt, the Guild Quarter's grounds and dungeon dressing. View only. Details in `docs/m5-living.md` and `docs/lush191/`.
 - Waiting on the user: the open questions at the end of that section (the knight's band 2, Saltmere's stone quay, bobbing boats and soft-bank laps, the fen's and the Cinder Reach's bare ground, the hedges' density, a pack layer, monsters' backs).
+
+
+## Addendum, 11 Nov: iq-m5-203 (branch `work-uifix203`, from main at iq-m5-186)
+The user's notes of 11 Nov on the installed app, points 2, 3, 8, 10, 11, 14, 16 and 19: ranges tinted whole and never broken
+over a line; the realm feed scrolling, newest at the foot (the Text rule amended); a pin on each hero's portrait showing where
+they are; the HALL tab up from the vault level; a free raid camera with tap to follow; no raw decimals ("+3% damage a
+second"); the screen kept awake with a screensaver after 30 minutes (the wake lock let go after an hour in it); a rival
+guild's page going back where it came from. Checks `tools/police/uifix203.mjs`, `tools/uifix203.cjs`; details in
+`docs/m5-living.md`. Not merged to main; the parent may renumber the token at release.
