@@ -37,6 +37,16 @@ export const FEATURES = {
     'The muster field is mud again. Every squad tramps it to porridge.',
     'I like watching the squads come home through the ward gate. Tired and loud.'],
     reply: ['Our turn soon enough.', 'Better them than us, in this weather.', 'The guild\'s grown, that\'s certain.', 'They\'ll be back by supper.']},
+  /* G5: the warden on watch at the gate meets the raiders (a bubble, raid) */
+  wardGate: {at: 'raid', lines: ['Raiders on the road! Bar the gate!', 'To me! They\'re at the gate!', 'Not past this gate, you won\'t.', 'Ring the bell! Raiders!', 'Hold here. Make them pay for every step.', 'Wake the hall! Steel at the gate!']},
+  /* G5: the Steward or a warden, nearly spent, falls back to the great hall (a bubble, raid) */
+  wardFall: {at: 'raid', lines: ['Back to the hall! I\'ve done what I can.', 'I\'m spent. Falling back!', 'To the great hall. Hold them, the rest of you!', 'That\'s all I have. Back, back!', 'I\'ll bar the hall door behind me.', 'Leave them to the heroes now.']},
+  /* G5: heroes at home talk over a raid the Steward's party fought in ({who}) */
+  wardAfter: {at: 'hall', lines: ['Did you see {who} at the gate? I didn\'t know they had it in them.', '{who} held the gate long enough for the rest of us. Buy them a drink.', 'Osric with a sword in his hand. I\'ll not forget that.', 'The wardens bled for the hall last night. They\'re all right, thank the gods.'],
+    reply: ['They knew when to fall back, too. Wise.', 'The Steward says he\'s too old for it. He isn\'t.', 'I\'ll stand them a round.', 'Next time we\'ll be quicker to the gate.']},
+  /* G5: the rankings' new guilds, great and small (the wall and the hall) */
+  rivalsGrow: {at: 'hall', lines: ['They say {guild} took on twenty new hands this season.', 'Have you seen the size of {guild} now? A small army.', '{guild} has more members than some villages have people.', 'Little bands come and go. It\'s the great guilds you watch.'],
+    reply: ['Numbers aren\'t everything.', 'More mouths to feed, more wages to pay.', 'Let them grow. We know our trade.', 'Big guilds raid in big warbands. Keep the watch sharp.']},
   /* G3: the great hall at its proudest (condition 5) */
   hallProud: {at: 'hall', lines: [
     'The great hall has never looked better. Not even in the old days, I would wager.',

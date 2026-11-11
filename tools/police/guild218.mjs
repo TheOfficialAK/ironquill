@@ -57,3 +57,35 @@ export async function g4(){
   for (const k of ['lodgingRaised', 'muster']) if (!TB.FEATURES[k] || !(TB.FEATURES[k].lines || []).length) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
   return out;
 }
+//   g5    rivals and raids: every rival's roll within five to eighty and its wage never ruining a great guild; the warband
+//         four to ten, never more than the rival has; the defence the watch on post and at most eight more; the Steward
+//         and the gate wardens in every raid, never downed, falling back to the hall, never settled as heroes; a raid
+//         with them replays exactly; the rankings' MEMBERS column and its tip; the talk for each new situation
+export async function g5(o){
+  const out = [], err = (t, w) => out.push(F('error', NAME, t, w || 'src/sim/vault.js'));
+  const G = await imp('src/sim/guild.js'), V = await imp('src/sim/vault.js'), RN = await imp('src/sim/run.js'), RV = await imp('src/sim/rivals.js'), TB = await imp('src/sim/talkbank.js'), TP = await imp('src/view/tips.js').catch(() => null);
+  for (const style of ['builder', 'raider', 'trader', 'glory']) for (const rank of ['F', 'C', 'S']) for (let id = 1; id < 30; id += 7){ const w = RV.rivalWant({id, style, rank}); if (w < 5 || w > RV.MEMBERS.max) err(`A ${style} guild of rank ${rank} wants ${w} members (five to eighty).`, 'src/sim/rivals.js'); }
+  if (RV.rivalWant({id: 3, style: 'builder', rank: 'S'}) < 60) err('A great builder guild at rank S wants fewer than sixty.', 'src/sim/rivals.js');
+  if (RV.rivalWant({id: 3, style: 'glory', rank: 'F'}) > 12) err('A young band wants more than twelve.', 'src/sim/rivals.js');
+  // the warband and the defence's limit
+  const g = G.newGuild(); g.realm.rank = 'B'; g.rank = 'B'; Object.assign(g.rooms, {barracks: 5, vault: 3});
+  for (let k = 0; k < 40; k++) g.heroes['H' + k] = {cls: ['knight', 'cleric', 'ranger', 'mage'][k % 4], lv: 40, acumen: .6, traits: [], xp: 0, perks: [], gear: {}, mood: 0, duty: k < 3 ? 'guard' : 'party'};
+  for (const n of [3, 5, 12, 40, 80]){ const q = {heroes: Array.from({length: n}, () => ({cls: 'knight', lv: 40}))}; for (let s = 0; s < 4; s++){ const r = {int: (a, b) => s % 2 ? b : a}, k = V.warbandSize(g, q, r);
+    if (k > n || k > V.RAID_TUNE.max || (n >= V.RAID_TUNE.min && k < V.RAID_TUNE.min)) err(`A rival of ${n} sends a warband of ${k} (four to ten, never more than it has).`); } }
+  for (const hr of [3, 10, 16, 23]){ const D = V.raidDefenders(g, hr, []), post = D.filter(d => d.post === 'guard').length; if (D.length - post > V.RAID_TUNE.bell) err(`At ${hr}:00 ${D.length - post} answer the bell, past ${V.RAID_TUNE.bell}.`);
+    const W = V.wardensAt(g, hr); if (W.length !== 3 || !W.some(w => w.name === 'Osric')) err('The Steward and the two gate wardens are not all in the defence party.');
+    if (hr >= 6 && hr < 22 && !W.some(w => w.post === 'gate')) err(`At ${hr}:00 no warden is on watch at the gate.`);
+    if (W.some(w => g.heroes[w.name])) err('A warden is taken for a hero.'); }
+  // played: never downed, falling back, an exact replay
+  const defs = V.raidDefenders(g, 12, []), W = V.wardensAt(g, 12), N = o && o.quick ? 6 : 16; let down = 0, back = 0;
+  for (let s = 0; s < N; s++){ const inp = {seed: 500 + s, level: 40, rank: 'B', rooms: {...g.rooms}, hall: {}, vt: 3, defenders: JSON.parse(JSON.stringify(defs)), wardens: JSON.parse(JSON.stringify(W)), raiders: Array.from({length: 10}, (_, i) => ({cls: ['knight', 'ranger', 'mage', 'cleric'][i % 4], lv: 46, name: 'R' + i})), rival: {id: 1, name: 'X', cols: ['#a00', '#fff']}, potions: 4, home: {mult: 1.1}};
+    const a = RN.resolveRaid(JSON.parse(JSON.stringify(inp))), b = RN.resolveRaid(JSON.parse(JSON.stringify(inp)));
+    if (JSON.stringify(a.result) !== JSON.stringify(b.result)) err('A raid with the Steward\'s party does not replay the same.', 'src/sim/run.js');
+    const ws = a.heroes.filter(h => h.warden); down += ws.filter(h => h.downed || !h.alive).length; back += ws.filter(h => h.safe).length;
+    if (a.result.downed.some(n => W.some(w => w.name === n))) err('A warden is settled as a downed defender.', 'src/sim/run.js'); }
+  if (down) err(`The Steward's party was downed ${down} times in ${N} raids (never).`, 'src/sim/run.js');
+  if (!back) err(`In ${N} hard raids the Steward's party never fell back (they fight until nearly spent).`, 'src/sim/run.js');
+  if (TP && !(TP.TIPS || {}).members) err('No tip for the rankings\' MEMBERS column.', 'src/view/tips.js');
+  for (const k of ['wardGate', 'wardFall', 'wardAfter', 'rivalsGrow']) if (!TB.FEATURES[k] || !(TB.FEATURES[k].lines || []).length) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
+  return out;
+}

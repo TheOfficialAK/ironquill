@@ -83,6 +83,8 @@ export function heroChat(g, name, where, o, rnd){
   if (where === 'hall' && g.hallNews && ROOMS[g.hallNews.room] && Math.floor((g.clock || 0)/DAY) + 1 - (g.hallNews.day || 0) <= TIER_NEWS_DAYS) add(FEATURES[g.hallNews.lodging ? 'lodgingRaised' : 'tierRaised'].lines, 2.5, {room: g.hallNews.room === 'captains' ? ROOMS.captains.name : the(ROOMS[g.hallNews.room].name)});      // (Captains' Row takes no article)      // a room raised past tier III (iq-m5-218)
   if (where === 'hall' && hallCondition(g) >= 5) add(FEATURES.hallProud.lines, .5);
   if (where === 'hall' && ((g.squads || {}).list || []).length >= 3 && Object.keys(g.rooms || {}).some(id => ['bunkhouse', 'captains', 'longbarracks', 'keep'].includes(id) && g.rooms[id] > 0)) add(FEATURES.muster.lines, .8);      // (iq-m5-218: the Garrison Ward's muster field)
+  { const RL = g.realm && g.realm.raids && g.realm.raids.last; if (where === 'hall' && RL && (RL.wardens || []).length && Math.floor((g.clock || 0)/DAY) + 1 - (RL.day || 0) <= 2) add(FEATURES.wardAfter.lines, 2, {who: pick(RL.wardens)}); }      // the Steward's party in the last raid (iq-m5-218)
+  { const big = ((g.realm && g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive && (q.heroes || []).length >= 40); if (where === 'hall' && big.length) add(FEATURES.rivalsGrow.lines, .4, {guild: pick(big).name}); }      // the great guilds (iq-m5-218)
   if (where === 'camp') add(CAMP_SAY, 2);
   // a newcomer's own weeks (iq-m5-147, sim/newtalk.js): their own lines while they find their feet, and a founder's word
   // about one of them who is there (a founder only: the newcomer's friends at the hall are the founders)

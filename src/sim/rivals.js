@@ -24,6 +24,16 @@ const STYLES = ['raider', 'trader', 'builder', 'glory'];
 const HOMES = ['town', 's13', 's10', 's20', 's7', 's14'];
 const CLS = CALLINGS;      // rivals take on every calling a guild can (iq-m5-066)
 
+/* how many a guild keeps on its roll (iq-m5-218, the guild growth's G5, signed off 7 Nov, F1: "Rivals range from bands of
+   five to twelve, through companies of a few dozen, to a handful of great guilds of sixty to eighty at the top of the
+   rankings"): by its rank and its style (builders many, glory hunters few), each guild a little its own (its id), never
+   past MEMBERS.max. They recruit towards it a few a day while the gold allows; only the first MEMBERS.core draw a full
+   wage, the rest a retainer, as the guild's own reserve does */
+export const MEMBERS = {byRank: [5, 6, 8, 12, 20, 34, 56], style: {builder: 1.3, raider: 1, trader: .9, glory: .8}, min: 4, max: 80, core: 7, retainer: .25, great: 4, greatMin: 60, greatBase: 66};      // (great: the guilds at the top of the rankings by renown that grow into great guilds)
+export function rivalWant(q){ const ri = Math.max(0, rankIndex(q.rank || 'F')), j = .8 + .45*(((q.id || 0)*2654435761 >>> 0) % 1000)/1000;
+  if (q.great) return Math.max(MEMBERS.greatMin, Math.min(MEMBERS.max, Math.round(MEMBERS.greatBase*(MEMBERS.style[q.style] || 1)*j)));
+  return Math.max(MEMBERS.min + 1, Math.min(MEMBERS.max, Math.round(MEMBERS.byRank[ri]*(MEMBERS.style[q.style] || 1)*j))); }
+export const rivalWage = (q, lv) => Math.round(12 * powerAt(lv) / 720 * (Math.min(q.heroes.length, MEMBERS.core) + MEMBERS.retainer*Math.max(0, q.heroes.length - MEMBERS.core)));
 /* a new guild: fresh, or a splinter of an older one */
 function makeRival(R, r, lv, day){
   const used = new Set(R.rivals.list.map(q => q.name)); let name;
@@ -31,6 +41,8 @@ function makeRival(R, r, lv, day){
   const style = r.pick(STYLES), n = style === 'builder' ? 5 + r.int(0, 3) : 4 + r.int(0, 2), heroes = [];
   for (let i = 0; i < n; i++) heroes.push({cls: CLS[i % 4], lv: Math.max(1, lv + r.int(-2, 1))});
   const avg = heroes.reduce((a, h) => a + h.lv, 0) / n, rank = Math.max(0, Math.min(6, gradeOfLevel(avg) - 1));
+  // (iq-m5-218: an established guild of a higher rank begins nearer its size; a young band as it was)
+  const want = rivalWant({id: R.rivals.next, rank: RANKS[rank][0], style}); for (let i = n, more = Math.round((want - n)*(.5 + .4*r())); i < n + more; i++) heroes.push({cls: CLS[i % 4], lv: Math.max(1, lv + r.int(-4, 0))});
   return {id: R.rivals.next++, name, leader: r.pick(LEADERS), style, banner: {cols: r.pick(COLS), charge: r.pick(CHARGE)}, home: r.pick(HOMES),
     heroes, gold: Math.round(200 * powerAt(avg) / 720 * (2 + r() * 4)), renown: rank ? RANKS[rank][1] + r.int(0, 50) : r.int(0, 40), rank: RANKS[rank][0], know: Math.min(.9, avg/120 + r()*.2),
     online: r.int(0, 23), founded: day, stand: 0, trip: null, best: 0, kills: 0, lost: 0, alive: true};
@@ -126,12 +138,13 @@ function finishTrip(g, q, T, r){
 }
 function rivalsDay(g, r){
   const R = g.realm, L = R.rivals.list, day = dayNo(g);
+  { const top = new Set(L.filter(q => q.alive).sort((a, b) => b.renown - a.renown || a.id - b.id).slice(0, MEMBERS.great).map(q => q.id)); for (const q of L) q.great = top.has(q.id); }      // (iq-m5-218: the top of the rankings grows into great guilds)
   for (const q of L){ if (!q.alive) continue;
     // now and then a hero walks out: poached, homesick, or tired of the life
     for (let i = q.heroes.length - 1; i >= 0; i--) if (r() < .006) q.heroes.splice(i, 1);
-    const lv = avgLv(q) || 1, wage = Math.round(12 * powerAt(lv) / 720) * q.heroes.length; q.gold -= wage;
-    const want = q.style === 'builder' ? 7 : q.style === 'raider' ? 5 : 6, fee = Math.round(300 * powerAt(lv) / 720);
-    if (q.heroes.length < want && q.gold > fee * 3){ q.gold -= fee; q.heroes.push({cls: CLS[r.int(0, CLS.length - 1)], lv: Math.max(1, Math.round(lv) - r.int(1, 4))}); }
+    const lv = avgLv(q) || 1, wage = rivalWage(q, lv); q.gold -= wage;
+    const want = rivalWant(q), fee = Math.round(300 * powerAt(lv) / 720);
+    for (let k = 0, most = 1 + Math.floor(want/30); k < most && q.heroes.length < want && q.gold > fee * 3; k++){ q.gold -= fee; q.heroes.push({cls: CLS[r.int(0, CLS.length - 1)], lv: Math.max(1, Math.round(lv) - r.int(1, 4))}); }
     // collapse: too few heroes for too long, or deep in debt
     q.weak = q.heroes.length < 3 ? (q.weak || 0) + 1 : 0;
     const stale = day - (q.lastWin ?? q.founded ?? 0) > 12 && r() < .12;          // a guild that keeps failing loses heart
