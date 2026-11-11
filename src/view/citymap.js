@@ -180,7 +180,7 @@ const TASKS = {
   temple: [[['f_altar'], 'stand', 'praying at the altar in {b}'], [['f_bench'], 'stand', 'kneeling at a pew in {b}']], shrine: [[['f_altar'], 'stand', 'praying at {b}']],
   library: [[['f_desk', 'f_lectern'], 'browse', 'reading at a desk in {b}'], [['f_bookcase_l', 'f_globe'], 'browse', 'looking through the shelves of {b}']],
   arms: [[['f_dummy'], 'strike', 'drilling at the dummies in {b}'], [['f_butt'], 'shoot', 'shooting at the butts in {b}']],
-  yard: [[['dummy'], 'strike', 'drilling at the dummies of the training yard'], [['target'], 'shoot', 'shooting at the butts of the training yard'], [['weaponrack'], 'browse', 'choosing a practice blade at the training yard']],
+  yard: [[['dummy'], 'strike', 'drilling at the dummies of the training yard'], [['target'], 'shoot', 'shooting at the butts of the training yard'], [['weaponrack'], 'browse', 'choosing a practice weapon at the training yard']],
   apothecary: [[['f_apothecary', 'f_desk'], 'browse', 'looking over the remedies at {b}']], jeweller: [[['f_desk', 'istand', 'ichest'], 'browse', 'looking at stones in {b}']],
   tailor: [[['clothtable', 'dressform', 'f_desk'], 'browse', 'being measured at {b}']], bakery: [[['breadrack', 'oven', 'f_table'], 'browse', 'choosing a loaf at {b}']],
   bank: [[['counter', 'strongbox'], 'browse', 'at the counter of {b}']], stables: [[['f_hay', 'f_bucket', 'f_fence_v', 'handcart'], 'browse', 'seeing to the horses at {b}']],

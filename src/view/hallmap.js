@@ -34,6 +34,7 @@ import { placer, keepLedger } from '../world/place.js';
 import { USES, USE_TUNE, hallKinds, useSpots, noteUse, leanOf } from '../world/uses.js';      // the furniture in use (iq-m5-155)
 import { members as householdOf, stateOf, ROLES as HROLES, hhFx, shelterOf } from '../sim/household.js';
 import { dayPlan, phaseAt, dayKind, pickFree, freeWords, mealWords, roomName, useWords, QDAY } from './quarterday.js';      // life in the Guild Quarter: everyone's day (iq-m5-168)
+import { lineFits, grindWords } from './kitwords.js';      // words that fit what a hero carries (iq-m5-204)
 
 
 /* the zoom under which the Guild Quarter's buildings stand whole (main.js ZOOM.hall: the usual view rests at .8; the
@@ -522,8 +523,9 @@ export class HallMap {
   /* what someone of the Quarter is doing, as the cards say it: from their job, and on the way there, where they are going */
   doingOf(w){ if (w.upstairs) return 'Asleep upstairs in the lodge\'s loft.'; const J = w.job; if (!J) return 'About the Quarter.';
     const mates = J.act === 'chat' ? ((J.host && J.host.job && J.host.job.group) || J.group || []).filter(q => q !== w && q.job && q.job.act === 'chat' && !(q.path && q.path.length)).map(q => (q.name || '').split(/[ ,]/)[0]) : null;
-    const words = J.act === 'chat' && !J.lingered ? (J.words && !(w.path && w.path.length) && !mates.length ? J.words : freeWords('chat', J.room, mates)) : J.words || (J.act === 'use' ? useWords(J.spot && J.spot.type, J.pose) : ACT_WORDS[J.act]) || 'About the Quarter.';
-    if (w.path && w.path.length && J.act !== 'stroll' && !J.carry && !J.leg){ const to = J.spot && J.spot.at ? this.roomAt(J.spot.at[0], J.spot.at[1]) : J.room; if (J.below) return 'On the way down to the vault level to stand guard.'; if (!to) return words; return J.phase === 'meal' ? `On the way to ${MEAL_GO[J.meal] || 'eat'} in ${roomName(to)}.` : J.phase === 'sleep' ? `Off to bed${to ? ' in ' + roomName(to) : ''}.` : `On the way to ${roomName(to)}: ${words.charAt(0).toLowerCase() + words.slice(1)}`; }
+    const words = J.act === 'chat' && !J.lingered ? (J.words && !(w.path && w.path.length) && !mates.length ? J.words : freeWords('chat', J.room, mates)) : J.words || (J.act === 'use' ? (this.g && this.g.heroes[w.name] && (J.pose === 'grind' || (J.spot && J.spot.type) === 'grindstone') ? grindWords(this.g.heroes[w.name]) : useWords(J.spot && J.spot.type, J.pose)) : ACT_WORDS[J.act]) || 'About the Quarter.';
+    // (on the way only while going somewhere else: within the room they are bound for, they are there, iq-m5-204, the user's point 9)
+    if (w.path && w.path.length && J.act !== 'stroll' && !J.carry && !J.leg){ const to = J.spot && J.spot.at ? this.roomAt(J.spot.at[0], J.spot.at[1]) : J.room; if (J.below) return 'On the way down to the vault level to stand guard.'; if (!to || to === this.roomAt(w.x, w.y)) return words; return J.phase === 'meal' ? `On the way to ${MEAL_GO[J.meal] || 'eat'} in ${roomName(to)}.` : J.phase === 'sleep' ? `Off to bed${to ? ' in ' + roomName(to) : ''}.` : `On the way to ${roomName(to)}: ${words.charAt(0).toLowerCase() + words.slice(1)}`; }
     return words; }
   /* the work of someone's working hours (staff by their trade, heroes by their duty): the day's other hours are the
      Quarter's day's (jobFor) */
@@ -815,7 +817,7 @@ export class HallMap {
         if (w.staff) text = speak(w.staff, pick(w.staff.say));
         else { const h = g.heroes[w.name]; if (!h) return; const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
-          text = freshPick(LINES[act][v] || LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
+          { const pool = (LINES[act][v] || LINES[act].stoic).filter(l => lineFits(l, h)); text = freshPick(pool.length ? pool : LINES[act].stoic); }      // (a line naming a weapon or a calling only from one it fits, iq-m5-204) if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
           const mw = moodWord(h.mood || 0); if (mw === 'Shaken' || mw === 'Uneasy') text = freshPick(SHAKEN); else if (mw === 'Inspired' && Math.random() < .4) text = freshPick(INSPIRED);
           if (w.job && w.job.below && Math.random() < .5) text = freshPick(BELOW);
           // an exchange in the hall's mood (iq-m5-078, sim/mood.js): the weather, the guild's purse, a friend away mending

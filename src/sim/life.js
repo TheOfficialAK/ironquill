@@ -1249,7 +1249,7 @@ function endStay(g, L, H){
 /* what each Company member is doing now, for the city scene and the HUD */
 export function lifeNow(g){
   const place = stayingAt(g); if (!place || !g.life || g.life.place !== place) return null;
-  const out = {}; for (const [n, a] of Object.entries(g.life.acts)) out[n] = {act: a.id, title: a.title, service: a.service, npc: a.npc, say: a.say, away: !!a.away, why: a.why || null};
+  const out = {}; for (const [n, a] of Object.entries(g.life.acts)) out[n] = {act: a.id, title: a.title, service: a.service, npc: a.npc, say: a.say, away: !!a.away, why: a.why || null, from: a.from};      // (from: the hour it began, so the view tells one stint from the next, iq-m5-204)
   return {place, acts: out};
 }
 
