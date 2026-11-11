@@ -80,7 +80,8 @@ export class CampMap {
   leaveA(){ if (this._la) return this._la; const d = this.d, R = d.road; let gate = null;
     for (let x = d.W - 1; x > d.W - 6 && !gate; x--) for (let y = 0; y < d.H; y++){ const i = y*d.W + x; if (R && R[i] && d.tiles[i] === 1 && !d.block[i]){ gate = [x + .5, y + .5]; break; } }
     return (this._la = {d, gate: gate || [d.W - 1.5, d.H/2], inward: this.S.fire, from: [Math.max(3, Math.round(Math.hypot(gate ? gate[0] - this.S.fire[0] : 0, gate ? gate[1] - this.S.fire[1] : 0)) - 10), Math.max(6, Math.round(Math.hypot(gate ? gate[0] - this.S.fire[0] : 0, gate ? gate[1] - this.S.fire[1] : 0)) - 6)], key: 'camp', has: w => this.walkers.get(w.id) === w, remove: w => { if (this.walkers.get(w.id) === w){ unseat(w, this.seats); this.walkers.delete(w.id); } },
-      prep: w => { if (w.lying) this.getUp(w); w.inTent = false; w.sleepy = false; w.useAt = null; w.useLean = null; if (w.anim) w.anim.work = null; if (w.seated && !w.glide){ if (!rise(w)) unseat(w, this.seats); } else if (w.seatGo) unseat(w, this.seats); w.downed = false; }}); }
+      prep: w => { if (w.lying) this.getUp(w); w.inTent = false; w.sleepy = false; w.useAt = null; w.useLean = null; if (w.anim) w.anim.work = null; if (w.seated && !w.glide){ if (!rise(w)) unseat(w, this.seats); } else if (w.seatGo) unseat(w, this.seats); w.downed = false; },
+      say: (w, t) => { if (!this.bubbles.some(b => b.id === w.id)) this.bubbles.push({id: w.id, text: w.hero ? speak({name: w.name, cls: w.cls, traits: []}, t) : t, t: 0}); }}); }      // (a word as they go, iq-m5-202)
   doing(w){ return leaveWords(w); }
   tick(g, dt){
     const d = this.d;

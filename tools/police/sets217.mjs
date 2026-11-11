@@ -9,7 +9,7 @@
 //          comes by the sure run; a contract elsewhere never draws on it; the plan is the same for the same visit; the
 //          quest opens with the first piece and closes with the last; the Steward keeps the only copy, salvages a second
 //          for its seal, and four seals at a forge make a missing piece; nothing counts runs or pieces left
-//   talk   every situation the sets add has its bank in every voice (src/sim/talkbank.js FEATURES)
+//   talk   the sets' own talk in every voice (src/sim/settalk.js), and their situation in the talk bank (src/sim/talkbank.js FEATURES)
 //   live   a contract with a set drop planned leaves the piece beside the master and someone carries it out; a party
 //          wearing whole sets fights with every four-piece power going off
 import path from 'path';
@@ -103,15 +103,22 @@ export async function sim(){
 }
 
 export async function talk(){
-  const out = [], TB = await imp('src/sim/talkbank.js'), ST = await imp('src/sim/settalk.js'), CH = await imp('src/sim/chitchat.js'), talkSrc = read('src/sim/talk.js');
-  for (const f of TB.bankFaults()) out.push(F('error', 'talk banks', `${f.feature}: ${f.situation} has ${f.why}.`, 'src/sim/talkbank.js'));
-  for (const k of Object.keys(ST.SET_TALK)) if (!new RegExp(`\\b${k}\\b`).test(talkSrc) || !read('src/sim/run.js').includes(`'${k}'`)) out.push(F('error', 'talk banks', `The set topic ${k} is not laid into talk.js or never noted by the fight.`, 'src/sim/talk.js'));
+  const out = [], TB = await imp('src/sim/talkbank.js'), ST = await imp('src/sim/settalk.js'), CH = await imp('src/sim/chitchat.js'), talkSrc = read('src/sim/talk.js'), runSrc = read('src/sim/run.js');
+  const VOICES = ['gruff', 'dry', 'grand', 'warm', 'eager', 'nervous', 'blunt', 'poetic', 'devout', 'sly', 'cheerful', 'stoic'], at2 = 'src/sim/settalk.js';
+  // the dungeon's word: every topic in every voice, an opening and a reply, the fierce voice too, laid into talk.js and noted by the fight
+  for (const [k, T] of Object.entries(ST.SET_TALK)){
+    for (const v of VOICES){ if (!(T.open[v] || []).length) out.push(F('error', 'talk banks', `${k} has no opening line for the ${v} voice.`, at2)); if (!(T.reply[v] || []).length) out.push(F('error', 'talk banks', `${k} has no reply for the ${v} voice.`, at2)); }
+    if (!((ST.SET_FIERCE[k] || {}).open || []).length) out.push(F('error', 'talk banks', `${k} has no line for the fierce voice.`, at2));
+    if (!new RegExp(`\\b${k}\\b`).test(talkSrc) || !runSrc.includes(`'${k}'`)) out.push(F('error', 'talk banks', `The set topic ${k} is not laid into talk.js or never noted by the fight.`, 'src/sim/talk.js')); }
+  for (const [k, L] of Object.entries(ST.SET_SAY)) if (L.length < 3) out.push(F('error', 'talk banks', `The views' ${k} news has ${L.length} lines.`, at2));
   if (!CH.CHITCHAT.SET_SAY) out.push(F('error', 'talk banks', 'The views never say the sets\' news.', 'src/sim/chitchat.js'));
-  // the language engine's word rules on every line: the guild's name, "the The", counts
+  // the talk bank's situation (iq-m5-202's registry): registered for this build, every slot set it can stand in
+  const E = TB.FEATURES['iq-m5-217']; if (!E || !(E.topics || []).includes('sets') || !TB.TOPICS.some(t => t.id === 'sets') || !(TB.SAMPLES.sets || []).length) out.push(F('error', 'talk banks', 'Item sets have no situation in the talk bank (FEATURES iq-m5-217).', 'src/sim/talkbank.js'));
+  // the word rules on every line: "the The", counts
   const lines = []; const walk = o => { if (typeof o === 'string') lines.push(o); else if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') Object.values(o).forEach(walk); };
-  walk(ST.SET_TALK); walk(ST.SET_FIERCE); walk(ST.SET_SAY);
-  for (const l of lines){ if (/\bThe \{item\}/.test(l) && /set_dry/.test('')) continue; if (/\bthe The\b|\bThe The\b/.test(l) || /\b\d+ (runs?|pieces? left)\b/i.test(l)) out.push(F('error', 'talk banks', `A set line breaks a word rule: "${l}".`, 'src/sim/settalk.js')); }
-  if (!out.length) out.push(F('info', 'talk banks', `Every feature's situations have their banks in every voice (${Object.entries(TB.bankCounts()).map(([k, v]) => `${k} ${v.situations}`).join(', ')}); ${ST.setTalkCount()} lines for the sets, kept private.`, 'src/sim/talkbank.js'));
+  walk(ST.SET_TALK); walk(ST.SET_FIERCE); walk(ST.SET_SAY); walk((TB.TOPICS.find(t => t.id === 'sets') || {}).say); walk((TB.TOPICS.find(t => t.id === 'sets') || {}).ex);
+  for (const l of lines) if (/\bthe The\b|\bThe The\b/.test(l) || /\b\d+ (runs?|pieces? left)\b/i.test(l)) out.push(F('error', 'talk banks', `A set line breaks a word rule: "${l}".`, at2));
+  if (!out.length) out.push(F('info', 'talk banks', `Item sets' talk: ${ST.setTalkCount()} lines in the dungeon and the views, and the talk bank's situation for iq-m5-217; kept private.`, at2));
   return out;
 }
 

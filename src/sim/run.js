@@ -13,7 +13,7 @@ import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS } from './stress.js';
-import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark } from './talk.js';
+import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, answerCall, raidTalk } from './talk.js';
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS, GRAND_BOSS } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
@@ -25,7 +25,7 @@ import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, 
 import { buildArea, sceneSpec, sceneTitle, sceneDress } from './scene.js';
 import { the, The } from './words.js';
 import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from './away.js';
-import { PUZZLES, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
+import { PUZZLES, PZ, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
 import { siteById } from './realm.js';
 import { BODY, bodyR, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
@@ -181,7 +181,7 @@ export function newRun(opts){
   const run = {
     seed, epic: opts.epic || null, epicKit: (opts.epic && opts.epic.kit) || null, grade: opts.grade || 8, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0, grand: opts.grand || 0,
     level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
-    best: opts.best || null, setDrop: opts.setDrop || null, setQuest: opts.setQuest || null, setGot: null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, tale: opts.tale || null,
+    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, tale: opts.tale || null, tenants: opts.tenants || null, setDrop: opts.setDrop || null, setQuest: opts.setQuest || null, setGot: null,
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
     heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3},
@@ -251,7 +251,7 @@ export function newRun(opts){
     if (mods.survey) run.survey = true;      // a cartographer's survey (Treasury II, sim/scholars.js): the first two traps of each floor known, the lair door read surer
     if (mods.hpOf) for (const h of run.heroes) if (mods.hpOf[h.name] != null) h.hp = Math.min(h.hp, Math.max(1, Math.round(h.maxHp*mods.hpOf[h.name]))); }      // a fight on the road (sim/scene.js): each hero's own hurts
   if (!run.best && opts.guild && opts.guild.best) run.best = opts.guild.best;
-  run.order = run.heroes.slice(1).map(h => h.id);
+  run.order = run.heroes.slice(1).concat(run.heroes.slice(0, 1)).map(h => h.id);      // (everyone: the leader is skipped as it walks, whoever it is. It was everyone but the first, as if the first always led: a party listed Brynja, Brann, Wren is led by Brann, and Brynja, never in the order, never followed, and a search she began never ended; the party stood on the Greywater Catacombs' third floor for an hour, the user's point 20, iq-m5-200)
   // the monster builder's roster for this contract (none in test runs, which keep the M1 skeletons exactly)
   run.roster = opts.monsters || null;
   // the visit's weather (contractOpts; none for test runs and raids): fog shortens sight, rain damps fire, ash feeds it, snow slows, wind spoils arrows
@@ -595,7 +595,7 @@ function spawnFoe(run, kind, x, y, room, o){
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
     hp: Math.round(hp), maxHp: Math.round(hp), scale: sc, cd: run.r.range(0, 1), cd2: 4, alive: true, aware: !!o.aware, facing: -1,
     boss: !!o.boss, elite: !!o.elite, lt: !!o.lt, kit: k.kit, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0};
-  f.gearF = f0gear; if (o.p0) f.p0 = o.p0; if (k.kit || o.boss) f.home = [x, y]; if (o.k) f.k = o.k;
+  f.gearF = f0gear; if (o.p0) f.p0 = o.p0; if (k.kit || o.boss) f.home = [x, y]; f.post = [x, y]; if (o.k) f.k = o.k;
   if (k.kit){ f.ft = 0; f.tm = {}; f.cast = null; f.stagger = 0; f.immune = false; f.shield = 0; f.mode = null; f.phase = 1;
     f.gates = k.kit === 'warden' ? [.7, .4] : []; }
   run.foes.push(f); return f;
@@ -788,7 +788,7 @@ function pzApi(run){ let A = PZA.get(run); if (A) return A;
     move: (h, x, y, near, k) => moveToward(run, h, x, y, CLASSES[h.cls].speed*WALK*k, {near}),
     check: (h, dc, bonus, words) => { const ok = check(run, h, 'puzzle', null, dc, Math.round(bonus)); for (let i = run.events.length - 1; i >= 0; i--) if (run.events[i].type === 'roll'){ run.events[i].word = ok ? words[0] : words[1]; break; } return ok; },
     hurtPct: (h, pct) => { if (pct > 0) hurt(run, null, h, h.maxHp*pct, 'mech'); },
-    say: (h, text) => { const t = freshLine(run, h, text); if (t) bubble(run, h, t); }, log: (text, kind) => logLine(run, text, kind),
+    say: (h, text) => { const t = freshLine(run, h, text); if (t) bubble(run, h, t); }, talk: (h, kind) => { const t = h && puzzleLine(run, h, kind); if (t) bubble(run, h, t); }, log: (text, kind) => logLine(run, text, kind),
     earn: w => earn(run, w), mood: (k, h) => moodEvent(run, k, h), prop: i => d0().props[i], twistDone: (p, ok, h) => { if (run.lad) twistDone(run, p, ok, h, lApi(run)); },
     standBy: p => standBy(run, leader(run) || run.heroes[0], p) || {x: p.x, y: p.y},
     rise: (p, n) => { const d = d0(); for (let k = 0; k < n; k++){ const c = p.cells[k % p.cells.length], x = (c % d.W) + .5 + (k > 1 ? .3 : 0), y = ((c / d.W) | 0) + .5;
@@ -816,6 +816,7 @@ const MA = new WeakMap();
 function mApi(run){ let A = MA.get(run); if (A) return A;
   A = Object.create(qApi(run));
   Object.assign(A, {lead: () => leader(run), bubble: (h, t, sec) => bubble(run, h, t, sec), bark: (h, k) => say(run, h, k), hurt: (f, n) => hurt(run, null, f, n, 'mech'),
+    shoot: (s, f, kind, n) => shoot(run, s, f, kind, n), los: (a, b) => los(run.d, a.x, a.y, b.x, b.y),      // (an archer of theirs looses a real arrow, the user's point 13, iq-m5-200)
     sees: (h, p) => !!run.visible[Math.floor(p[1])*run.d.W + Math.floor(p[0])],
     kit: (cls, lv, i) => starterKit(rng(hashSeed(run.seed >>> 0, 'stranger', i)), cls, lv),
     cache: at => { const d = run.d; let best = null; for (const p of d.props){ if (!p.search || p.searched || p.claim || p.hidden || !['cache', 'stash', 'coffin', 'tomb', 'chest'].includes(p.search)) continue; if (!gridPath(run, at, [p.x, p.y], true)) continue;
@@ -881,8 +882,10 @@ function puzzleGoal(run, L, any){
     if (EZ && p.role === 'way' && p.cells.some(i => EZ[i])){ if (rest === undefined){ const f = frontier(run, L); rest = !!(f && !EZ[f.i]); } if (rest) continue; }
     if (p.role === 'room' && ft > .7 && !any){ p.pass = true; logLine(run, `${L.name} leaves the sealed door be: there is no time for side rooms.`); continue; }
     if (p.role === 'shortcut' && run.explored[cell(p.far)] && run.explored[cell(p.at)] && !any) continue;      // both sides known: nothing to gain
-    if (p.kind === 'key' && !p.haveKey && p.needKey && !p.forceNow){ const k = d.props[p.keyProp];
-      if (k && !k.searched && !k.claim && run.explored[cell([k.x, k.y])]){ const at = standBy(run, L, k); if (at && gridPath(run, [L.x, L.y], [at.x, at.y])) return {x: at.x, y: at.y, why: 'pzkey', p, near: .7}; }
+    if (p.kind === 'key' && !p.haveKey && p.needKey && !p.forceNow){ const k = d.props[p.keyProp]; if (p.needT == null) p.needT = run.t;
+      const gone = !k || k.searched, all = k && k.gaveUp && run.heroes.filter(h => h.alive && !h.downed).every(h => k.gaveUp[h.id] != null && run.t - k.gaveUp[h.id] < 60);
+      if (gone || all || run.t - p.needT > PZ.keyWait){ p.forceNow = true; { const t = puzzleLine(run, L, 'broke'); if (t) bubble(run, L, t); } logLine(run, gone ? `The key is not where it should be. ${L.name} means to break the lock instead.` : all ? `Nobody can get at the key. ${L.name} means to break the lock instead.` : `Still no key. ${L.name} will not waste the day on it: they will break the lock.`, 'warn'); }      // (never a dead end: a lock held a party for a quarter of an hour, the user's point 20, iq-m5-200)
+      else if (k && !k.searched && !k.claim && run.explored[cell([k.x, k.y])]){ const at = standBy(run, L, k); if (at && gridPath(run, [L.x, L.y], [at.x, at.y])) return {x: at.x, y: at.y, why: 'pzkey', p, near: .7}; }
       continue; }
     let A = p.at, B = p.far;
     if (!gridPath(run, [L.x, L.y], A)){ if (p.role === 'room' || p.kind === 'levers' || p.kind === 'statues' || p.kind === 'flood' || !gridPath(run, [L.x, L.y], B)) continue; [A, B] = [B, A]; p.at = A; p.far = B; const al = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; p.away = [(B[0] - A[0])/al, (B[1] - A[1])/al]; }
@@ -1578,14 +1581,14 @@ function tacCalls(run, heroes, P){
     const nearest = L && run.foes.filter(q => q.alive && q.aware && q.team === 1 && q.kind !== 'cage').sort((a, b) => dist(a, L) - dist(b, L) || a.id - b.id)[0];
     if (kind && L && P.n >= 2 && nearest !== f && run.t - (R.callT == null ? -99 : R.callT) > TAC.callGap && (kind !== R.lastKind || run.t - R.callT > 24)){
       R.callT = run.t; R.lastKind = kind; const C = CALLS[kind];
-      if (!run.bubbles.some(b => b.id === L.id) && !L.asleep){ const t = freshBark(run, C.say); if (t) bubble(run, L, voiceLine(run, L, t), 2.4); }
+      if (!run.bubbles.some(b => b.id === L.id) && !L.asleep){ const t = freshBark(run, C.say); if (t){ bubble(run, L, voiceLine(run, L, t), 2.4); answerCall(run, L, 'call'); } }      // (answered by one of the others, iq-m5-202)
       if (R.logNo !== run.fightNo && (P.n >= 3 || kind === 'healer' || kind === 'summoner')){ R.logNo = run.fightNo; logLine(run, run.br.pick(C.log).replace('{L}', L.name).replace('{F}', foeWord(f))); }
       if (P.allies.length && run.meet && R.allyNo !== run.fightNo){ R.allyNo = run.fightNo; logLine(run, run.br.pick(CALLS.ally.log).replace('{A}', run.meet.They || 'The others').replace('{L}', L.name)); } } }
   // the ground (iq-m5-171): the pull or the passage held, the regroup, the healer's call for help, and the foes' answer
   const Lh = heroes.find(h => h.id === P.leader), HD = P.held, RG = P.regroup, speak = (h, C, t) => { if (h && !h.asleep && !run.bubbles.some(b => b.id === h.id)){ const w = freshBark(run, C.say); if (w) bubble(run, h, voiceLine(run, h, w), t || 2.2); } };
   if (HD && !HD.called){ HD.called = true; const C = CALLS[HD.kind === 'pull' ? 'pull' : 'hold'], by = heroes.find(h => h.id === HD.by) || Lh;
-    speak(by, C, 2.4); if (by) logLine(run, run.br.pick(C.log).replace('{L}', by.name)); }
-  if (RG && !RG.called){ RG.called = true; const by = heroes.find(h => h.id === RG.by) || Lh; speak(by, CALLS.regroup, 2.2); if (by) logLine(run, run.br.pick(CALLS.regroup.log).replace('{L}', by.name), 'warn'); }
+    speak(by, C, 2.4); if (by){ logLine(run, run.br.pick(C.log).replace('{L}', by.name)); answerCall(run, by, HD.kind === 'pull' ? 'pull' : 'hold'); } }
+  if (RG && !RG.called){ RG.called = true; const by = heroes.find(h => h.id === RG.by) || Lh; speak(by, CALLS.regroup, 2.2); if (by){ logLine(run, run.br.pick(CALLS.regroup.log).replace('{L}', by.name), 'warn'); answerCall(run, by, 'regroup'); } }
   { const ch = R.chase; if (ch && run.t - ch.since > .4 && run.t - (R.helpT == null ? -99 : R.helpT) > 8){ const c = heroes.find(h => h.id === ch.id); if (c){ R.helpT = run.t; R.help = {id: c.id, t: run.t}; speak(c, CALLS.help, 1.8); } } }
   if (HD){ const D0 = HD.answer || (HD.answer = {});
     if (!D0.door){ const b = run.foes.find(f => f.alive && f.team === 1 && !KF(f).proj && HD.foes.includes(f.id) && Math.hypot(f.x - HD.at[0], f.y - HD.at[1]) < 2.2); if (b){ D0.door = true; if (speaks(b)) speak(b, CALLS.door, 2); logLine(run, run.br.pick(CALLS.door.log), 'warn'); } }
@@ -1898,6 +1901,12 @@ function skillFx(run){
   for (const f of run.foes) if (f.alive && f.dots && f.dots.length){ f.dots = f.dots.filter(d => d.until > run.t); for (const d of f.dots) if (d.dps){ const src = run.heroes.find(q => q.id === d.src); f.dotAcc = (f.dotAcc || 0) + d.dps*DT; if (f.dotAcc >= 1){ const n = Math.floor(f.dotAcc); f.dotAcc -= n; hurt(run, src, f, n, 'rot2'); } } }
   for (const h of run.heroes) if (h.alive && !h.downed && h.dots && h.dots.length){ h.dots = h.dots.filter(d => d.until > run.t); for (const d of h.dots) if (d.hps){ h.hotAcc = (h.hotAcc || 0) + d.hps*DT; if (h.hotAcc >= 1){ const n = Math.floor(h.hotAcc); h.hotAcc -= n; h.hp = Math.min(h.maxHp, h.hp + n); } } }
 }
+/* noticing the party (iq-m5-200): past the party's own light by this much, heard within `hear` with a walk of `walk` steps */
+export const NOTICE = {past: .3, hear: 3.2, walk: 5};
+/* another party in reach of a foe: one fighting beside the Company, or one standing off from its fight (sim/meet.js standOff) */
+const fairGame = run => { const S = alliesOf(run); if (S.length) return S; const M = run.meet; return M && M.standT != null && M.standT >= run.tick - 1 ? (run.strangers || []).filter(s => s.alive && !s.downed) : []; };
+/* a foe that lost the party walks back to where it stood */
+function backToPost(run, f, k){ const P = f.post; f.backT = (f.backT || 0) + DT; if (!P || f.backT > 25 || Math.hypot(P[0] - f.x, P[1] - f.y) < .7){ f.back = false; f.backT = 0; return; } if (moveToward(run, f, P[0], P[1], (k.speed || 1.2)*.7, {near: .5})) f.back = false; }
 function foeAct(run, f){
   if (f.kind === 'cage'){ cageStep(run, f); return; }
   if (f.stunT && f.stunT > run.t) return;                                  // snared or staggered by a skill
@@ -1910,9 +1919,12 @@ function foeAct(run, f){
   if (f.dormant && !dormantStep(run, f, heroes)) return;      // a barrow-wight asleep in its alcove, a lurker still under the water (iq-m5-081)
   if (!f.aware){
     if (f.room >= 0 && run.d.rooms[f.room].type === 'boss' && !run.arena) return;   // the arena sleeps until the party comes for it
-    for (const h of heroes) if (dist(f, h) < (f.boss ? 7 : 5.2)*WX(run).sight && los(run.d, f.x, f.y, h.x, h.y)){
-      f.aware = true; for (const o of run.foes) if (o.alive && o.room === f.room && f.room >= 0) o.aware = true; break; }
-    if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); return; }      // (a foe another party is fighting turns on them, sim/others.js)
+    // noticed: in sight as far as the party itself sees them, or heard close by round a corner (the user's point 1, iq-m5-200:
+    // a party saw a room of cultists standing about and walked past them, the foes' notice shorter than the party's light)
+    const seeR = Math.max((f.boss ? 7 : 5.2)*WX(run).sight, 5.5*lightOf(run) + NOTICE.past);
+    for (const h of heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk))){
+      f.aware = true; f.back = false; for (const o of run.foes) if (o.alive && o.room === f.room && f.room >= 0){ o.aware = true; o.back = false; } break; } }
+    if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); else if (f.back) backToPost(run, f, k); return; }      // (a foe another party is fighting turns on them, sim/others.js)
   }
   let tgt = (f.taunt > 0 && f.target && f.target.alive && !f.target.downed) ? f.target : null;
   if (!tgt) tgt = foeTarget(run, f, heroes, {los: (a, b) => los(run.d, a.x, a.y, b.x, b.y), rangeK: WX(run).range});      // by role, grade and family (iq-m5-167, sim/tactics.js)
@@ -1922,9 +1934,9 @@ function foeAct(run, f){
   f.target = tgt;
   // a party fighting beside the Company is fair game too (the user's addition, 7 Nov): a melee foe with one of theirs much
   // closer than its mark turns on them (sim/others.js othersFoe; their hurt is the party's own share of strength)
-  if (!f.kit && !f.boss && !f.lt && !k.proj && f.vsO == null && run.meet){ const S = alliesOf(run); if (S.length && run.meet.O && run.meet.O.hp > TAC.allyHp){ const s = S.slice().sort((a, b) => dist(a, f) - dist(b, f) || a.id - b.id)[0];
+  if (!f.kit && !f.boss && !f.lt && !k.proj && f.vsO == null && run.meet){ const S = fairGame(run); if (S.length && run.meet.O && run.meet.O.hp > TAC.allyHp){ const s = S.slice().sort((a, b) => dist(a, f) - dist(b, f) || a.id - b.id)[0];
     if (dist(s, f) < 2.2 && dist(s, f) + .4 < dist(tgt, f) && !(f.taunt > 0)){ f.vsO = s.id; f.vsAlly = true; } } }
-  if (f.vsAlly){ const S = alliesOf(run), s = S.find(q => q.id === f.vsO);
+  if (f.vsAlly){ const S = fairGame(run), s = S.find(q => q.id === f.vsO);
     if (s && run.meet && run.meet.O && run.meet.O.hp > TAC.allyHp && !(f.taunt > 0) && dist(s, f) < 3.4){ meetFoe(run, f, mApi(run)); return; }
     f.vsO = null; f.vsAlly = false; }
   if (!(f.taunt > 0) && run.tac && run.tac.plan && run.tac.plan.held){ const pt = passTarget(run, f, heroes); if (pt){ tgt = pt; f.target = pt; } }      // a held passage: a caster's blast into it (iq-m5-171, sim/tactics.js)
@@ -1983,7 +1995,7 @@ function niche(run, f){
 function dormantStep(run, f, heroes){
   const near = heroes.find(h => dist(f, h) < 2.3);
   if (!near) return false;
-  f.dormant = false; f.aware = true; f.anim.cast = .6; run.events.push({type: 'wake', x: f.x, y: f.y, id: f.id, el: f.k.trait === 'lurk' ? 'water' : 'frost'});
+  f.dormant = false; f.aware = true; f.anim.cast = .6; if (run.talk) run.talk.woke = run.t; run.events.push({type: 'wake', x: f.x, y: f.y, id: f.id, el: f.k.trait === 'lurk' ? 'water' : 'frost'});
   if (!run.wokeLog || run.t - run.wokeLog > 6){ run.wokeLog = run.t; logLine(run, WAKE_WORDS[f.k.trait] ? WAKE_WORDS[f.k.trait](f.name.toLowerCase().replace(/^an? /, 'a ')) : f.k.trait === 'lurk' ? `The water stirs: ${f.name.toLowerCase().replace(/^an? /, '')} lunges up at ${near.name}!` : `Something stirs in a wall-niche: ${f.name.toLowerCase().replace(/^an? /, '')} wakes and climbs down.`, 'warn'); }
   return true;
 }
@@ -2443,7 +2455,9 @@ function actStep(run, h){
   if (a.phase === 'go'){
     a.go += DT;
     const there = moveToward(run, h, a.at.x, a.at.y, CLASSES[h.cls].speed*WALK*1.1, {near: .3});
-    if (there || Math.hypot(a.at.x - h.x, a.at.y - h.y) < .45){ a.phase = 'do'; a.t = 0; h.path = null;
+    const rd = Math.hypot(a.at.x - h.x, a.at.y - h.y); if (a.best == null || rd < a.best - .02){ a.best = rd; a.held = 0; } else a.held = (a.held || 0) + DT;
+    const reach = a.held > .8 && Math.hypot(p.x - h.x, p.y - h.y) < (p.solid ? 1.3 : 1.05);      // (held up a hair short of the spot, but within arm's reach of it: a body in a one-cell nook beside a solid prop, its spot closer to the wall than anyone can stand; every hero walked up, stopped half a pace short and gave up, and the party stood at a lost key's lock for a quarter of an hour, iq-m5-200)
+    if (there || rd < .45 || reach){ a.phase = 'do'; a.t = 0; h.path = null;
       if (a.how === 'smash'){ h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); } }
     else if (a.go > 6){ p.claim = 0; (p.gaveUp || (p.gaveUp = {}))[h.id] = run.t; h.act = null; h.path = null; }     // could not get there: give up quietly, and not try it again for a while (iq-m5-062: the archer tried the same crate over and over while the party walked on)
     return;
@@ -2567,7 +2581,7 @@ export function step(run){
   const foesAware = run.foes.filter(f => f.alive && f.aware);
   const TP = run.tac && run.tac.plan && run.inFight && (run.tac.plan.held || run.tac.plan.regroup) ? run.tac.plan : null;      // (a passage held or a regroup: the foes they stepped back from are still the fight, seen or not, iq-m5-171)
   const near = foesAware.filter(f => heroes.some(h => dist(f, h) < 9 && (los(d, h.x, h.y, f.x, f.y) || (dist(f, h) < 2.5 && !barred(d, h.x, h.y, f.x, f.y) && nearWalk(d, h.x, h.y, f.x, f.y, run.gateOpen)))) || (TP && TP.order.includes(f.id) && heroes.some(h => dist(f, h) < 12)));      // (close round a corner only with a short walk there, iq-m5-150)
-  for (const f of foesAware){ if (near.includes(f)) f.lost = 0; else if ((f.lost = (f.lost || 0) + DT) > 12) f.aware = false; }
+  for (const f of foesAware){ if (near.includes(f)) f.lost = 0; else if ((f.lost = (f.lost || 0) + DT) > 12){ f.aware = false; f.back = !f.kit && !f.boss && !!f.post; } }      // (lost the party: back to its post, never standing about where the chase ended, iq-m5-200)
   const fighting = near.length > 0;
   // a stalemate in the Deathmark arena (its knight fell there and the rest will not go back in): the Steward calls it
   if (!fighting && run.state === 'run' && run.arena && run.deathmark){ run.stallT = (run.stallT || 0) + DT;
@@ -3076,6 +3090,7 @@ export function raidStep(run){
   const R = run.raid, d = run.d; if (R.done) return;
   if (R.endT > 0){ R.endT -= DT; if (R.endT <= 0) finishRaid(run); return; }
   const heroes = standing(run), raiders = run.foes.filter(f => f.alive);
+  if (raiders.length && run.br && !run.noTalk) raidTalk(run, heroes, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); });      // the defenders' shouts (sim/talk.js, iq-m5-202; the raid's banter stream only)
   // the alarm: a guard on post makes a perception check now and then (Vigilant guards are sharper); a raider seen by a
   // hero at home (or heard close by through a wall or a window: the Guild Quarter's houses stand apart) raises it; so does the first blow; the ward (Warded vault and up) raised it the moment they came in
   if (R.alarm == null && heroes.some(h => h.hp < h.maxHp)) raiseAlarm(run, 'Steel in the hall: the raiders are found!');
