@@ -65,11 +65,12 @@ function bridgeLift(sr){
 }
 export function crossStage(sr){
   const d = sr.d, F = d.ferry; if (!F){ bridgeLift(sr); const st = [], gr = []; laps(sr, gr); return gr.length ? {stage: st, stageGround: gr} : null; }
-  const B = boatOf(sr), man = sr.npcs && sr.npcs[0] && sr.npcs[0].alive ? sr.npcs[0] : null, poling = !!(man && man.pole), crossing = B.ph === 'cross' || B.ph === 'come', dir = B.ph === 'come' ? -1 : 1;      // (come: fetched over by the bell, the other way, iq-m5-216)
+  const B = boatOf(sr), man = sr.npcs && sr.npcs[0] && sr.npcs[0].alive ? sr.npcs[0] : null, poling = !!(man && man.pole), crossing = B.ph === 'cross' || B.ph === 'come', dir = B.ph === 'come' || B.back ? -1 : 1;      // (come: fetched over by the bell, and back: the crossing home, both the other way, iq-m5-216)
   for (const e of [...sr.heroes, ...(sr.npcs || [])]) e.lift = deckUnder(sr, e, B);
   // a boat under sail (Gull Rock's smack, iq-m5-189, sim/gullmap.js): its sail set while it crosses, furled on the boom
   // moored; no rope across open sea and no pole: the skipper sits at the tiller
-  const sail = !!F.sail, A = sail ? art(F.boat || 'gullsmack', faced(crossing ? 0 : 1, 0)) : art(F.boat || 'ferryboat', faced(poling ? 0 : 1, 0)), ox = B.x - F.len/2, oy = B.y - 1;
+  // (B.back: the crossing home, the boat turned bow to the near landing, its wake behind it to the east; iq-m5-216)
+  const sail = !!F.sail, rot = B.back ? 2 : 0, A = sail ? art(F.boat || 'gullsmack', faced(crossing ? 0 : 1, rot)) : art(F.boat || 'ferryboat', faced(poling ? 0 : 1, rot)), ox = B.x - F.len/2, oy = B.y - 1;
   const bob = now => Math.round(Math.sin(now*1.6 + 1.1)*.9);
   const ringPt = now => [B.x, B.y - .7, 20 + bob(now)];
   const stage = [], stageGround = [];

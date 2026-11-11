@@ -526,10 +526,15 @@ const GULL = {in: [B('walk', 'set'), B('say', 'npc0', 'In you get. Mind the gunw
   lead: [B('say', 'npc1', 'Something holy was kept here once.'), B('say', 'lead', 'What became of it?'), B('say', 'npc1', 'Raiders. Ask in the harbour who remembers.')],
   empty: [B('walk', 'cavemouth'), B('act', 'hero', 'search', 2), B('say', 'other', 'Nothing in there but the sea.')],
   cave: [B('walk', 'cavemouth'), B('say', 'hero', 'Back! Something in the water!'), B('fight', {flee: .8}), ifW('say', 'lead', 'That is the last of them.'), ifW('act', 'all', 'rummage', 2), ifL('say', 'lead', 'To the boat! Leave the cave be!')],
-  home: [B('walk', 'end')]};
+  // the evening tide home (iq-m5-216, the history audit: the return crossing shown, not only told): back down to the island's
+  // landing, aboard the smack again and over to Saltmere's quay, ashore where the day began (the scene's leave walks to the
+  // start, SCENES.gullrock.turnBack): nobody is home without the crossing
+  home: [B('walk', 'land'), B('say', 'npc0', 'Tide is on the turn. Aboard, all of you.'), B('ferry', 'back'), B('say', 'npc0', 'Saltmere. Mind the step, it is slippery.'), B('say', 'lead', 'Home on the evening tide. Good day.')],
+  homeRough: [B('walk', 'land'), B('say', 'npc0', 'Wind is behind us going home. Easier, I promise.'), B('ferry', 'back'), B('say', 'other', 'I will kiss these cobbles. Nobody stop me.'), B('say', 'npc0', 'Saltmere. You did well, for landsmen.')],
+  homeCave: [B('walk', 'land'), ifL('say', 'npc0', 'In, in! Push off!'), ifW('say', 'npc0', 'Something good to tell the harbour tonight. Aboard.'), B('ferry', 'back'), ifL('say', 'other', 'Nobody ask me about that cave.'), ifW('say', 'other', 'The fishers will want to hear all of it.'), B('say', 'npc0', 'Saltmere. Safe home.')]};
 const GULL_DAY = {calm: ['seals', 'wreck', 'cell', 'empty'], cave: ['seals', 'wreck', 'cave'], lead: ['seals', 'wreck', 'cell', 'lead']};
-const gullBeats = () => { const o = {}; for (const [k, parts] of Object.entries(GULL_DAY)) for (const rough of [false, true]) o[(rough ? 'r' : '') + k] = [...GULL[rough ? 'rough' : 'in'], ...parts.flatMap(p => GULL[p]), ...GULL.home]; return o; };
-Object.assign(SCENES, {gullrock: {map: 'gullrock', place: true, land: {terrain: 'farm', region: 'heartland'}, branches: ['calm', 'cave', 'lead', 'rcalm', 'rcave', 'rlead'],
+const gullBeats = () => { const o = {}; for (const [k, parts] of Object.entries(GULL_DAY)) for (const rough of [false, true]) o[(rough ? 'r' : '') + k] = [...GULL[rough ? 'rough' : 'in'], ...parts.flatMap(p => GULL[p]), ...GULL[k === 'cave' ? 'homeCave' : rough ? 'homeRough' : 'home']]; return o; };
+Object.assign(SCENES, {gullrock: {map: 'gullrock', place: true, land: {terrain: 'farm', region: 'heartland'}, branches: ['calm', 'cave', 'lead', 'rcalm', 'rcave', 'rlead'], turnBack: ['calm', 'cave', 'lead', 'rcalm', 'rcave', 'rlead'], cap: 240,      // (iq-m5-216: the day ends back on the quay it began from, over the water twice: a longer limit)
   foes: c => /cave/.test(String(c.branch)) ? [{kind: 'lurker', n: 1 + (c.grade >= 4 ? 1 : 0)}, {kind: 'lurkfry', n: 2}] : [],
   npcs: () => [{look: 'tf_sailor', at: 'set', name: 'Skipper'}, {look: 'tf_elder', at: 'cell', name: 'The hermit'}], beats: gullBeats()}});
 // the guild's Games' tourney final (round 6, 31 Oct; sim/games.js stageFinal): fought in the tiltyard like a bout of the
