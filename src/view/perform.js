@@ -209,7 +209,7 @@ export const PERF = {
   signon: W('at', 'masterwagon', 'talk', 'signing on with the caravan master at {b}', 'on the way to {b} to sign on', {at: ['f_table', 'wagon', 'f_standard'], keeper: 'talk'}),
   fartales: W('sit', 'masterwagon', 'sipsit', 'hearing tales by the caravan\'s fire at {b}', 'on the way to the caravan\'s fire at {b}', {at: ['campfire', 'f_bench', 'f_stool', 'logseat', 'f_table']}),
   sortie: W('gate', '', null, 'riding out on the house\'s sortie', 'riding out of {p} with the house\'s men', {}),
-  // the trailhead hamlets (iq-m5-210, sim/pursuits2.js)
+  // the trailhead hamlets (iq-m5-208, sim/pursuits2.js)
   fellguide: W('gate', '', null, 'out on the scree with the fell guides, testing the snow bridges', 'on the way up the fell with the guides', {}),
   mulestring: W('gate', '', null, 'leading the mule string up to the shielings', 'on the way out of {p} with the mule string', {}),
   felllamp: W('at', 'guidehut', 'warm', 'sitting up with the fell lamp at {b}', 'on the way to {b} to keep the lamp', {at: ['f_hearth', 'f_bench', 'f_stool', 'stonebench']}),

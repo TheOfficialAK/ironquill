@@ -102,7 +102,7 @@ const OPEN = {
   other: {s: ['Good day to you.', 'Can I help you with something?', 'Strangers are rare enough. Welcome.'],
     k: ['Good to see «G» back.', 'Back again? Welcome.'],
     f: ['{h}! Always a pleasure.', 'For «G», anything within reason.']}};
-/* what each counter's keeper says of their own counter (iq-m5-210: every counter drawn as a place, and talk for every
+/* what each counter's keeper says of their own counter (iq-m5-208: every counter drawn as a place, and talk for every
    new feature): the things set out on it, by how the day is going (easy, a feast's merry, a raided town's grim) */
 const COUNTER_SAY = {
   temple: {easy: ['The basins are filled fresh each morning. Bring your hurt to the rail.', 'Mind the candles by the rail; they\'re for the ones who didn\'t come back.', 'The glass throws its colours on the floor about now. People come just to stand in it.', 'An offering\'s whatever you can spare. The healing\'s the same either way.', 'We\'ve dressings by the altar, if you\'re heading back out.'],
@@ -215,7 +215,7 @@ export function keeperTalk(g, K, o = {}){
   const w = r() < .6 ? pick(WX[wx]) : pick(WX[sea]); if (w) lines.push(w);
   const hs = closing ? pick(HOUR_SAY.closing) : hr < 9 ? pick(HOUR_SAY.morning) : hr >= 22 || hr < 5 ? pick(HOUR_SAY.night) : hr >= 18 ? pick(HOUR_SAY.evening) : null; if (hs && r() < .7) lines.push(hs);
   const mood = raidedNow(g, place) ? 'grim' : f ? 'merry' : wx === 'storm' || wx === 'rain' ? 'cosy' : 'easy', who = {name: K.name, cls: K.cls, traits: K.traits || []};
-  { const cs = counterSay(g, K, mood); if (cs) lines.splice(1, 0, cs); }      // the counter's own words (iq-m5-210), from its own stream
+  { const cs = counterSay(g, K, mood); if (cs) lines.splice(1, 0, cs); }      // the counter's own words (iq-m5-208), from its own stream
   const say = l => speak(who, cap(l), r, mood === 'grim' ? 'grieving' : null);      // in their own voice (sim/voices.js), plainly in a town that grieves
   return {lines: lines.map((l, i) => i ? cap(l) : say(l)), rumour: cap(keeperRumour(g, K).text), mood};      // (the voice's flourish once, on the opener: never a closer on every line)
 }

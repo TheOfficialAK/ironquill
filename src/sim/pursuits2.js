@@ -1,4 +1,4 @@
-/* More to do in every place, the trailhead hamlets (iq-m5-210; the user, 11 Nov: Cragfoot and Fernhythe came with the
+/* More to do in every place, the trailhead hamlets (iq-m5-208; the user, 11 Nov: Cragfoot and Fernhythe came with the
    epic journeys, iq-m5-187, and had almost nothing of their own to do). Built in the style of the third batch
    (sim/pursuits1.js, which dispatches here): each a life-engine activity with {pu: 1}, a building of its own
    (sim/places.js SIGS, BUILDINGS), a set piece (view/townstage3.js), the follow card's words (view/perform.js), tips with

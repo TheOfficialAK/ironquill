@@ -171,7 +171,7 @@ const SVC = {inn: [20, 15, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: 
   passhouse: [7, 6, {r: [2, 3, 3, 2, 1], out: 1}], refuge: [10, 8, {r: [1, 2, 3, 3, 2], near: 'gate', k: .4, out: 1}], driftstore: [7, 5, {r: [2, 3, 3, 2, 0], near: 'wet', k: 2.5}], eggerhut: [6, 5, {r: [3, 3, 2, 1, 0], out: 1}],
   mummerscart: [7, 6, {r: [1, 2, 3, 3, 3]}], beastwagon: [7, 6, {r: [1, 2, 3, 3, 3]}], masterwagon: [8, 6, {r: [1, 2, 3, 3, 3]}], commandtent: [9, 7, {r: [1, 2, 3, 3, 3]}], settlerhut: [8, 6, {r: [1, 2, 3, 3, 3]}],
   fitter: [9, 8, {r: [0, 2, 3, 3, 1]}],
-  // the trailhead hamlets (iq-m5-210): the guides' hut at the top towards the fell, the mule fold by the gate, the
+  // the trailhead hamlets (iq-m5-208): the guides' hut at the top towards the fell, the mule fold by the gate, the
   // woodcutters' lodge and the moot-lodge out towards the forest's edge
   guidehut: [6, 6, {r: [2, 3, 3, 2, 0], out: 1}], mulefold: [7, 5, {r: [2, 3, 3, 2, 0], near: 'gate', k: .5, out: 1}], fellerslodge: [9, 6, {r: [3, 3, 2, 1, 0], out: 1}], mootlodge: [7, 7, {r: [3, 3, 2, 1, 0], out: 1}]};
 /* the gathering places (iq-m5-115, the user, 3 Nov: "for taverns or places where people gather, the space should be

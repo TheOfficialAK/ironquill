@@ -57,7 +57,7 @@ export async function data(){
     for (const n of [1, 4, 8, 12]){ const notes = Array.from({length: n}, (_, i) => ({id: 'note' + i * 7, grade: 1 + i % 8})), B = LY.boardLayout(w, notes).boxes, Hb = LY.SCENE_H.board;
       for (const b of B) if (b.x < 8 || b.y < 8 || b.x + b.w > w - 8 || b.y + b.h > Hb - 8) lb.push(`board at ${w}: a notice past the frame`);
       for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (overlap(B[i], B[j])) lb.push(`board at ${w}: two notices overlap`); } }
-  // every other counter (iq-m5-210): the keeper and each offer's spot inside the scene, no two overlapping, never over the
+  // every other counter (iq-m5-208): the keeper and each offer's spot inside the scene, no two overlapping, never over the
   // keeper, each offer on exactly one page, its label within its spot
   for (let w = 220; w <= 440; w += 6) for (const kind of LY.COUNTER_KINDS) for (const n of [0, 1, 2, 3, 5, 8, 12, 14]){ const widths = Array.from({length: n}, (_, i) => 26 + (i*17) % 40), L = LY.counterLayout(kind, w, widths), seen = new Map();
     if (L.keeper.x + L.keeper.w > L.x0 - 2) lb.push(`${kind} at ${w}: the keeper runs into the counter's offers`);

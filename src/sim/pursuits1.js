@@ -55,7 +55,7 @@ import { touchRival } from './rivals.js';
 import { PU_TUNE, regionOfNode, siteRegion, beggarWarn, militiaLv, militiaSteady, militiaTurns, flourK, cairnOn, cairnK, passOn, roadDangerK, leadFor, cordsFor, tonics, placesDepart } from './puhooks.js';
 export { PU_TUNE, beggarWarn, militiaLv, militiaSteady, militiaTurns, flourK, cairnOn, cairnK, passOn, roadDangerK, leadFor, cordsFor, tonics, placesDepart };
 import { dateOf } from './calendar.js';
-import { NORTH_DONE, northCtx, northLines } from './pursuits2.js';      // the trailhead hamlets, Cragfoot and Fernhythe (iq-m5-210)
+import { NORTH_DONE, northCtx, northLines } from './pursuits2.js';      // the trailhead hamlets, Cragfoot and Fernhythe (iq-m5-208)
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const has = (h, t) => !!h && (h.traits || []).includes(t);

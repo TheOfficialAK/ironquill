@@ -1,4 +1,4 @@
-// Shots for every other counter as a place (iq-m5-210): the temple (with a wounded hero), a shrine, the apothecary, the
+// Shots for every other counter as a place (iq-m5-208): the temple (with a wounded hero), a shrine, the apothecary, the
 // stables, the smithy, the jeweller, the library, Greywater's temple and stables, and a counter by courier.
 // Usage: python3 -m http.server <port>, then node tools/shots210.cjs <dir> [port] [prefix] [names]   (PHONE= iPhone SE)
 const { chromium } = require('playwright');

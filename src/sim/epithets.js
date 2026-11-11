@@ -42,7 +42,7 @@ const BY_ACT = {
   cairns: ['Cairn-Raiser', 'of the Ash Road'], passlog: ['Snow-Reader', 'of the Col'], lasthearth: ['of the Last Hearth', 'the Fire-Keeper'], moontide: ['Tide-Comber', 'of the Moon Tide'], eggs: ['Cliff-Walker', 'Gull-Robber'],
   localfit: ['the Well-Fitted', 'of the Fitters'], challenge: ['the Champion\'s Match', 'the Answerer'], mummers: ['the Laughing'], beastshow: ['Beast-Freer'], signon: ['the Caravan Guard'], fartales: ['the Far-Listener'],
   fellguide: ['Scree-Foot', 'of the Snow Bridges'], mulestring: ['Mule-Friend', 'of the Shielings'], felllamp: ['Lamp-Keeper', 'of the Fell Lamp'],
-  felling: ['Axe-Arm', 'of the Woodcutters'], firstloaf: ['Loaf-Bearer', 'the Hart\'s Friend'], wealdmoot: ['Weald-Speaker', 'of the Moot'],      // the trailhead hamlets (iq-m5-210)
+  felling: ['Axe-Arm', 'of the Woodcutters'], firstloaf: ['Loaf-Bearer', 'the Hart\'s Friend'], wealdmoot: ['Weald-Speaker', 'of the Moot'],      // the trailhead hamlets (iq-m5-208)
   sortie: ['the House\'s Blade'], housedrill: ['the Drill-Master'], firstyear: ['the Settler\'s Friend']};      // (iq-m5-189, sim/wayfare.js: names are given only in lasting places, so the fitters and the champions count)
 /* a place's own, when what was done most has no form of its own */
 const BY_PLACE = {highmoor: 'the Highmoor Blade', saltmere: 'the Saltmere Lantern', cinderhold: 'Ash-Hand', hrimgard: 'Frost-Friend', reedmarsh: 'Reed-Walker', town: 'the Grey\'s Own',

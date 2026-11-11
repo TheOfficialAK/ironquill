@@ -7,7 +7,7 @@ export const SCENE_TIPS = {
     forWhat: 'Hiring recruits for the guild.', how: 'Tap one to see who they are below and hire them there. A bed must be free at the hall; new faces come in every few days, and more of them once the guild\'s name is known.', page: 'towns'},
   boardScene: {title: 'The notice board', what: 'Notices pinned on a corkboard: a wax seal for the urgent and the Steward\'s, a pin for the rest, a stamp for the grade of the work.',
     forWhat: 'Seeing what work and news is about.', how: 'Tap a notice to read it below. Work posted in the region can be made the Company\'s next stop from there; an urgent one pays half again if cleared in time.', page: 'towns'},
-  // every other counter as a place (iq-m5-210)
+  // every other counter as a place (iq-m5-208)
   templeScene: {title: 'The temple', what: 'The temple as it stands: the priest behind the altar rail, the altar in its white cloth under the sun disc, the votive candles and the coloured window.',
     forWhat: 'Having the Company\'s wounded mended, and buying field dressings for the road.', how: 'Tap a basin to bring that hero\'s mending to the rail below, or the dressings to buy some. Only the wounded who are with the Company in this town can be mended. Tap the priest to talk while the Company is in town.', page: 'towns'},
   shrineScene: {title: 'The shrine', what: 'A small roadside shrine: rough stone, a figure in its niche, flowers in a jar and candles on the ledge, its keeper by the ledge.',

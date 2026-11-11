@@ -21,6 +21,7 @@ import { questLog } from './questlog.js';
 import { saidLately, VIEW_MEM } from './voices.js';
 import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
 import { FOUNDER_PART } from './classes.js';
+import { growNow, GROW_SAY } from './growtalk.js';      // the guild growing: new hands, captains, squads, the hall filling (iq-m5-201)
 import { COMM_SAY, HEAT_SAY } from './heattalk.js';      // commissions and the Heat dial in talk (iq-m5-203)
 import { topicChat, topicExchange, otherLine, reunionExchange, TALKBANK_TUNE } from './talkbank.js';      // what is going on, as the builds since natural talk added it (iq-m5-202)
 
@@ -43,7 +44,7 @@ const PURPOSE_SAY = {
   recruit: ['Keep an eye out for anyone handy with a blade.', 'We could use another pair of hands.', 'Ask at the tavern. The good ones drink early.'],
   sell: ['The pack is heavy. Time to lighten it.', 'Somebody here will pay for this junk.', 'Sell it before we have to carry it again.'],
   rebuild: ['Roll up your sleeves. This town needs us.', 'Bricks, again. At least nobody bites.']};
-/* a place's own things, talked of while the Company stays (iq-m5-210, the user, 11 Nov: talk for every new feature):
+/* a place's own things, talked of while the Company stays (iq-m5-208, the user, 11 Nov: talk for every new feature):
    the trailhead hamlets' guides, mules and fell lamp, woodcutters, the hart's loaf and the Wealdkin, by the mood of the
    hour (bright on a fine day, gloom at night or in bad weather) */
 const PLACE_SAY = {
@@ -75,7 +76,7 @@ const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m
 export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY, FORGE_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length + Object.values(PLACE_SAY).reduce((a, M) => a + M.bright.length + M.gloom.length, 0);
 export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY, FORGE_SAY, PLACE_SAY};
 
-/* the town's counters as the heroes see them (iq-m5-210: every counter drawn as a place, and talk for every new
+/* the town's counters as the heroes see them (iq-m5-208: every counter drawn as a place, and talk for every new
    feature): a word about a place's temple, apothecary, stables, smithy, jeweller or library when the town has one */
 const COUNTER_TALK = {
   temple: ['I\'d like to stand in that temple\'s coloured light a while. Just stand.', 'The priests here keep the basins full. That\'s a kindness, in a town like this.', 'Light a candle at the rail before we go. For the ones who aren\'t walking with us.'],
@@ -93,8 +94,8 @@ export function heroChat(g, name, where, o, rnd){
   const W = skyOf(g, o), wx = o && o.night ? 'night' : W.k === 'cloud' ? null : W.k; if (wx) add(WX_SAY[wx], wx === 'clear' ? .8 : 1.6);
   const q = questLog(g).find(e => e.state === 'inhand' || e.tracked) || questLog(g).find(e => e.state === 'accepted'); if (q) add(QUEST_SAY, where === 'town' ? 1.2 : .8, {quest: q.title});
   if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const PS = PLACE_SAY[P.id]; if (PS) add(PS[(o && o.night) || ['rain', 'storm', 'fog', 'snow'].includes(W.k) ? 'gloom' : 'bright'], 1.8); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
-  if (where === 'town' && P){ const cs = Object.keys(COUNTER_TALK).filter(k => P.services.includes(k)); if (cs.length) add(cs.flatMap(k => COUNTER_TALK[k]), .7); }      // the town's counters (iq-m5-210)
-  if (where === 'hall') add(HALL_SAY, 2);
+  if (where === 'town' && P){ const cs = Object.keys(COUNTER_TALK).filter(k => P.services.includes(k)); if (cs.length) add(cs.flatMap(k => COUNTER_TALK[k]), .7); }      // the town's counters (iq-m5-208)
+  if (where === 'hall'){ add(HALL_SAY, 2); for (const [k, w] of Object.entries(growNow(g))) add(GROW_SAY[k], .5*w); }
   if (where === 'hall' && g.forge){ const day = Math.floor((g.clock || 0)/DAY), R = g.forge.roll || {}, L = Object.entries(R).filter(([id, e]) => POWERS[id] && e && e.day != null && day - e.day <= 3).sort((a, b) => b[1].day - a[1].day)[0], I = g.forge.lastImprint;      // the forge's news (iq-m5-199)
     if (L) add(FORGE_SAY.learned, 2.5, {power: POWERS[L[0]][0]}); if (I && POWERS[I.pid] && day - I.day <= 3) add(FORGE_SAY.imprinted, 3, {power: POWERS[I.pid][0]}); }
   if (where === 'camp') add(CAMP_SAY, 2);
@@ -135,7 +136,7 @@ export function townMood(g, where, o){
   const night = o.night != null ? o.night : H < 6 || H >= 21;
   if (W.k === 'storm') add('storm', 2); else if (W.k === 'rain') add('rain', W.sev >= 2 ? 1.6 : 1); else if (W.k === 'fog') add('fog', 1.4); else if (W.k === 'snow') add('snow', 1.4); else if (W.k === 'clear' && !night) add('clear', .7);
   if (night) add('night', 1.1); else if (H >= 5 && H < 8) add('dawn', 1.2);
-  if (where === 'hall') add('hall', 1.5); else if (where === 'camp') add('camp', 1.6);
+  if (where === 'hall'){ add('hall', 1.5); for (const [k, w] of Object.entries(growNow(g))) add(k, w); } else if (where === 'camp') add('camp', 1.6);
   else { add('town', 1);
     if (o.raided) add('burned', 3); if (o.feast) add('feast', 3); if (o.tavern || H >= 20 || H < 2) add('tavern', o.tavern ? 2.2 : .6); }
   if (o.road) add('road', 1.2);

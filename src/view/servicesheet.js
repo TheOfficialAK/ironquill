@@ -34,7 +34,7 @@ import { shopScene, tavernScene, boardScene, stallSpec, SCENE_H } from './places
 import { folkSpec, heroSpec, bust } from './portrait.js';
 const folkSpecHero = p => heroSpec({name: p.name, cls: p.cls}, []);      // a recruit's bust: their look, their calling's clothes
 import { keeperOf } from '../sim/keepers.js';
-import { counterScene, counterKeeperSpec, SCENE_OF } from './counterscene.js';      // every other counter as a place (iq-m5-210)
+import { counterScene, counterKeeperSpec, SCENE_OF } from './counterscene.js';      // every other counter as a place (iq-m5-208)
 import { GEMS } from '../sim/forge.js';
 import { CLASS_INFO } from '../sim/classes.js';
 /* the services drawn as a counter scene, by what they offer; and the coats of the mounts in their stall */
@@ -138,7 +138,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
         if (h.tipHit){ h.tipHit(x + 48, by + 12, w - 130, 11, 'acumen'); let tx = x + 50; if (tl.length === 1) p.traits.forEach(t => { const nm = (TRAITS[t] || [t])[0], tw = textWidth(nm); h.tipHit(tx - 2, by + 22 + ex, tw + 4, 11, 'trait:' + t); tx += tw + textWidth(' · '); }); }
         btn(h, g, x + w - 84, by + 5, 70, person ? `${n(p.fee)}G` : on ? 'ADDED' : `ADD ${n(p.fee)}G`, person ? act({key: p.key}, `${p.name} is hired and sets out for the hall.`) : add({k: 'recruit', svc: m.svc, key: p.key, name: p.name, rec: p}, test, p.name), on ? GREEN : GOLD); }}); } }
   else if (COUNTER[U.what]){
-    // every other counter as a place (iq-m5-210): the keeper behind the counter, the place's own furnishing, and what it
+    // every other counter as a place (iq-m5-208): the keeper behind the counter, the place's own furnishing, and what it
     // offers set out to tap (view/counterscene.js); a tap brings that offer's row to the counter below
     const kind = SCENE_OF[m.svc] || COUNTER[U.what], offers = [], intro = [], empty = {v: null};
     const careKinds = person ? ['dress', 'draught'].filter(k => CARE[k].svc.includes(m.svc)) : [];

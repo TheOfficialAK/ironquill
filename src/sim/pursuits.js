@@ -22,7 +22,7 @@ export const IDEAS = {'hm-reading-room': ['threads'], 'hm-beggar-king': ['beggar
   'ab-ash-cairns': ['cairns'], 'cw-pass-log': ['passlog'], 'cw-last-hearth': ['lasthearth'], 'gh-moon-tide': ['moontide'], 'gh-cliff-eggs': ['eggs'], 'fair-mummers': ['mummers'], 'fair-beast-show': ['beastshow'],
   'car-ride-along': ['signon'], 'car-far-tales': ['fartales'], 'war-sortie': ['sortie'], 'war-drill': ['housedrill'], 'nv-first-year': ['firstyear'], 'town-rivalries': ['challenge'], 'local-craft': ['localfit'],
   'house-seats': ['seatcourt', 'patronask', 'loafmass', 'roadfeast', 'holdnight', 'seathunt'],
-  // the trailhead hamlets (iq-m5-210, sim/pursuits2.js through sim/pursuits1.js)
+  // the trailhead hamlets (iq-m5-208, sim/pursuits2.js through sim/pursuits1.js)
   'cf-fell-guides': ['fellguide'], 'cf-mule-string': ['mulestring'], 'cf-fell-lamp': ['felllamp'], 'fh-woodcutters': ['felling'], 'fh-first-loaf': ['firstloaf'], 'fh-weald-moot': ['wealdmoot']};
 export const PURSUITS = Object.keys(DONE);
 /* what an activity of the third batch comes to for a hero: {fx, text, luck, done}. X: the life engine's helpers and the

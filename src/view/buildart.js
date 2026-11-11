@@ -167,7 +167,7 @@ const USE = {
   commandtent: {st: [1, 1], tall: 1.3, sign: 'sword', banner: 1},
   settlerhut: {st: [1, 1], chim: 1, sign: 'axe'},
   fitter: {st: [2, 2], chim: 1, sign: 'shears', awning: 1, flowers: 1},
-  // the trailhead hamlets (iq-m5-210), in their places' own stone and timber (src/world/rules.js PLACE_STYLE fells,
+  // the trailhead hamlets (iq-m5-208), in their places' own stone and timber (src/world/rules.js PLACE_STYLE fells,
   // wealdedge): Cragfoot's guides' hut (rubble stone under turf, low against the wind, a coil of rope) and its mule fold
   // (low and wide, a horse); Fernhythe's woodcutters' lodge (long logs, two chimneys for the oven, an axe) and the
   // moot-lodge (the Wealdkin's living timber and leaf-shingle, a leaf)

@@ -123,7 +123,7 @@ export const PIECES = {
   'sig:signon': {k: 'crowd', svc: ['masterwagon'], dur: 2.5, title: 'the caravan signing on guards'},
   'sig:fartales': {k: 'crowd', svc: ['masterwagon'], dur: 2.5, title: 'tales by the caravan\'s fire'},
   'sig:sortie': {k: 'crowd', svc: ['commandtent'], dur: 2, title: 'the house\'s sortie'},
-  // the trailhead hamlets (iq-m5-210, sim/pursuits2.js)
+  // the trailhead hamlets (iq-m5-208, sim/pursuits2.js)
   'sig:fellguide': {k: 'crowd', svc: ['guidehut'], dur: 2, title: 'the fell guides setting out'},
   'sig:mulestring': {k: 'crowd', svc: ['mulefold'], dur: 2, title: 'the mule string loading'},
   'sig:felllamp': {k: 'crowd', svc: ['guidehut'], dur: 3, title: 'the fell lamp'},

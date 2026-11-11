@@ -515,7 +515,7 @@ act('moontide', 'beachcombing at the moon tide', 'driftstore', [3, 4], 'night', 
   {feast: 'moontide', say: ['Lantern here!', 'What is that?', 'Tide is turning!', 'Coins!', 'Wet boots again.']});
 act('eggs', 'egging on the cliffs', 'eggerhut', [2, 3], 'day', {fun: .8, coin: .4}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.pu.eggOk, cls: {ranger: 1}, trait: {brave: .4, cautious: -.6}, say: ['Lower me down.', 'Gulls! Mind your head.', 'Got one.', 'Hold that rope.', 'Do not look down.']});
-// the trailhead hamlets (iq-m5-210, sim/pursuits2.js): Cragfoot's guides once a stay, its mule string by day, the fell
+// the trailhead hamlets (iq-m5-208, sim/pursuits2.js): Cragfoot's guides once a stay, its mule string by day, the fell
 // lamp on dark nights; Fernhythe's woodcutters by day, the loaf to the Greenway at dawn or dusk once a stay, the Wealdkin's moot once a stay
 act('fellguide', 'out with the fell guides', 'guidehut', [3, 4], 'day', {lore: .6, train: .6}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.pu.fellOk, cls: {ranger: .6}, trait: {vigilant: .5, brave: .3, lazy: -.6}, say: ['Test it first.', 'That one sags.', 'Mind the loose stone.', 'Long way round, then.', 'Mark it.']});
@@ -807,7 +807,7 @@ export const SIG_PIECE = {seam: P => `The shift bell rings at the pithead of ${P
   sortie: P => `Horns at ${P.name}: the house's riders form up to ride out against the lair.`, housedrill: P => `At dawn the house's men drill in ranks before the command tent at ${P.name}.`,
   firstyear: P => `The settlers of ${P.name} are raising a frame and digging the well.`, fitting: P => `The fitters of ${P.name} take a piece of the Company's gear to fit it.`,
   challenge: P => `A rival town's champion has come to ${P.name} to answer the guild.`,
-  // the trailhead hamlets (iq-m5-210)
+  // the trailhead hamlets (iq-m5-208)
   fellguide: P => `The fell guides of ${P.name} take up their staves to walk the first miles of the Crag Trail.`, mulestring: P => `The mule string of ${P.name} is loaded at the fold for the climb to the shielings.`,
   felllamp: P => `It is a dark night at ${P.name}: the guides hang the fell lamp on their hut.`, felling: P => `Axes ring at the forest's edge above ${P.name}: the woodcutters are felling.`,
   firstloaf: P => `A loaf comes out of the woodcutters' oven at ${P.name}, bound for the Greenway.`, wealdmoot: P => `A Wealdkin envoy has come out of the trees to the moot-lodge of ${P.name}.`};

@@ -33,7 +33,7 @@ export const PU_TUNE = {
   hearth: {night: .25, recruit: .12, bless: .05, stand: 8},
   tide: {curio: .3, bottle: .12, wet: .2},
   eggs: {slip: .12, ranger: .06, egg: .12},
-  // the trailhead hamlets (iq-m5-210, sim/pursuits2.js): Cragfoot's guides, mules and fell lamp; Fernhythe's woodcutters,
+  // the trailhead hamlets (iq-m5-208, sim/pursuits2.js): Cragfoot's guides, mules and fell lamp; Fernhythe's woodcutters,
   // first loaf and the Wealdkin's moot
   fell: {days: 6, safe: .7, slip: .1, staff: .1},
   mule: {kick: .06, bell: .1},
@@ -64,7 +64,7 @@ export const flourK = (g, placeId, what) => flourOn(g) && (placeId === 'town' ||
 export const cairnOn = g => { const C = pu(g) && pu(g).cairn; return !!(C && C.until >= dayNo(g)); };
 export const cairnK = (g, a, b, mode) => (mode === 'foot' || mode === 'coach') && cairnOn(g) && regionOfNode(a) === 'cinder' && regionOfNode(b) === 'cinder' ? PU_TUNE.cairn.k : 1;
 export const passOn = g => { const P = pu(g) && pu(g).pass; return !!(P && P.until >= dayNo(g)); };
-/* the fell guides' walk of the Crag Trail (Cragfoot) and the Wealdkin's word of the watched ways (Fernhythe), iq-m5-210 */
+/* the fell guides' walk of the Crag Trail (Cragfoot) and the Wealdkin's word of the watched ways (Fernhythe), iq-m5-208 */
 export const fellOn = g => { const F = pu(g) && pu(g).fell; return !!(F && F.until >= dayNo(g)); };
 export const mootOn = g => { const M = pu(g) && pu(g).moot; return !!(M && M.until >= dayNo(g)); };
 export function roadDangerK(g, e, region){ if (!pu(g)) return 1;

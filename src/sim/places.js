@@ -32,7 +32,7 @@ export const OWN = {
   ashby: ['charcoal', 'carters', 'clamp', 'burnerstale', 'cairns'],
   coldwater: ['passwatch', 'hunt', 'flock', 'passlog', 'lasthearth'],
   gullhaven: ['nets', 'fishing', 'docks', 'boat', 'lifeboat', 'moontide', 'eggs'],
-  // the trailhead hamlets (iq-m5-210, sim/pursuits2.js): the High Fells' guides, mules and lamp; the forest edge's woodcutters, loaf and moot
+  // the trailhead hamlets (iq-m5-208, sim/pursuits2.js): the High Fells' guides, mules and lamp; the forest edge's woodcutters, loaf and moot
   cragfoot: ['fellguide', 'mulestring', 'felllamp'],
   fernhythe: ['felling', 'firstloaf', 'wealdmoot'],
   // the houses' seats (iq-m5-189, sim/houseseats.js): court with the house, its feast day, a patron contract asked in person; Morrandt's hunt
@@ -194,7 +194,7 @@ export const SIGS = {
   'gh-cliff-eggs': {name: 'Egging on the cliffs', place: 'gullhaven', bld: 'eggerhut',
     what: 'While the gulls nest, from Seedtide to Highsun, the cove\'s young go down the cliffs on ropes for eggs, and a ranger is welcome on the rope.',
     forWhat: 'Spirits, the cove\'s regard and a little gold. A slip costs an hour or two.'},
-  // the trailhead hamlets (iq-m5-210, sim/pursuits2.js): Cragfoot at the foot of the High Fells, Fernhythe on the Deepweald's edge
+  // the trailhead hamlets (iq-m5-208, sim/pursuits2.js): Cragfoot at the foot of the High Fells, Fernhythe on the Deepweald's edge
   'cf-fell-guides': {name: 'Out with the fell guides', place: 'cragfoot', bld: 'guidehut',
     what: 'Cragfoot\'s guides walk the first miles of the Crag Trail before anyone climbs it, over the scree and testing each snow bridge with a staff, and a hero goes with them.',
     forWhat: 'For a few days the High Fells\' roads hold fewer surprises for the Company; the guides\' regard and a little experience. A slip on the scree costs an hour or two.'},
@@ -486,7 +486,7 @@ export const PRIZES = [
   ['pz_fartale', 'A far-coast compass', 'prizes', '*', ['fartales'], 'compass', ['#c8962e', '#2a5a6a'], 'A merchant\'s compass from past the edge of the map, its rose marked in a strange hand.'],
   ['pz_sortie', 'A sortie ribbon', 'prizes', '*', ['sortie'], 'pennant', ['#b83a3a', '#e8b04a'], 'A house\'s ribbon for the guild that rode out with its soldiers.'],
   ['pz_stone', 'A founding stone\'s chip', 'prizes', '*', ['firstyear'], 'rune', ['#a8a090', '#3a3a3a'], 'Cut from the founding stone of a new village, beside the guild\'s name.'],
-  // the trailhead hamlets (iq-m5-210, sim/pursuits2.js)
+  // the trailhead hamlets (iq-m5-208, sim/pursuits2.js)
   ['pz_ferrule', 'A guide\'s staff-ferrule', 'prizes', 'cragfoot', ['fellguide'], 'stilt', ['#9a9aa8', '#6a4a28'], 'The iron foot of an old guide\'s staff, worn bright by the scree and the snow bridges.'],
   ['pz_mulebell', 'A mule\'s bell', 'prizes', 'cragfoot', ['mulestring'], 'bell', ['#c8962e', '#5a3a20'], 'The bell the lead mule of Cragfoot\'s string wore up the fell for twenty years.'],
   ['pz_flint', 'The lamp-keeper\'s flint', 'prizes', 'cragfoot', ['felllamp'], 'stone', ['#5a5a66', '#e8b04a'], 'The flint the guides strike the fell lamp with, given to one who kept it through a night.'],

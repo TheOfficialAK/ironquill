@@ -1,4 +1,4 @@
-/* Every other counter as a place (iq-m5-210; the user's answer of 11 Nov: "Not actual cutscenes, just places that
+/* Every other counter as a place (iq-m5-208; the user's answer of 11 Nov: "Not actual cutscenes, just places that
    heroes can visit"). After the shop, the tavern and the board (view/placescene.js, iq-m5-185), each counter a hero can
    walk up to is drawn as itself at the top of its sheet, in the same style:
    - the temple: pale ashlar, an arched window of coloured glass with its light falling, the altar in its white cloth

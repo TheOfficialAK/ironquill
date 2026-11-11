@@ -147,7 +147,7 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
     ashCairns: {title: 'The ash-road cairns', what: 'The cairns that mark the ash roads of the Cinder Reach, raised again by the Company after a dry, windy spell.', forWhat: 'For about ten days the Cinder Reach\'s roads are a little quicker on foot and by coach, and their dangers a little rarer.', how: 'Stay in Ashby after a dry, windy spell: the carters ask the Company to raise them.'},
     passLog: {title: 'The pass log', what: 'Coldwater\'s log of the snow on the pass: open, heavy or shut, as a hero of the Company read it.', forWhat: 'For about six days the Frostspine\'s roads hold fewer surprises for the Company: rockfalls, wolves and the cold come a little more rarely.', how: 'Stay in Coldwater: a hero climbs to the col to read the pass once each stay.'}});
 }
-// the trailhead hamlets (iq-m5-210, sim/pursuits2.js): Cragfoot's and Fernhythe's own, how each prize is got, and the
+// the trailhead hamlets (iq-m5-208, sim/pursuits2.js): Cragfoot's and Fernhythe's own, how each prize is got, and the
 // small effects their sheets and the feed name
 { const STAY = w => `Make ${w} the Company's next stop (tap it on the MAP); its heroes take part on their own while it stays.`;
   const PZ = {pz_ferrule: 'Given now and then by the fell guides of Cragfoot to a hero who walks the Crag Trail\'s first miles with them.', pz_mulebell: 'Given now and then by the muleteers of Cragfoot to a hero who leads the mule string up to the shielings.',

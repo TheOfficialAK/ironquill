@@ -31,7 +31,7 @@ export function boardLayout(w, notes){ const H = SCENE_H.board, x0 = 12, y0 = 12
     const jx = (hh >>> 9) % Math.max(1, cw - nw - 4), jy = (hh >>> 13) % Math.max(1, rh - nh - 4); boxes.push({n, x: x0 + c*cw + 2 + jx, y: y0 + r*rh + 2 + jy, w: nw, h: nh}); });
   return {H, per, boxes}; }
 
-/* every other counter (iq-m5-210, the user's answer of 11 Nov: the temple, the shrine, the apothecary, the stables, the
+/* every other counter (iq-m5-208, the user's answer of 11 Nov: the temple, the shrine, the apothecary, the stables, the
    smithy, the jeweller, the library): the keeper behind the counter at the left, and what the place offers set out to
    the right of them, each in its own spot with its label under it on the counter's face; a stall each at the stables.
    widths: each offer's least width (its label's, or the icon's); returns {H, cy, keeper, pages: [[{i, x, y, w, h}]]} */

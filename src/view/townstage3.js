@@ -32,7 +32,7 @@ const holdPike = (g, x, y, e) => { const lv = e.anim.atk > 0, hx = x + e.facing*
   g.fillRect(hx, y - 44, 1, 36); g.fillStyle = '#c8ccd8'; g.fillRect(hx - 1, y - 48, 3, 4); g.fillRect(hx, y - 50, 1, 2); };
 const holdRod = (g, x, y, e, now) => { const hx = x + e.facing*4, bob = Math.round(Math.sin(now*2 + x)*1); g.strokeStyle = '#6a4a28'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx, y - 12); g.lineTo(hx + e.facing*9, y - 18); g.stroke();
   g.strokeStyle = 'rgba(230,230,220,.6)'; g.beginPath(); g.moveTo(hx + e.facing*9, y - 18); g.lineTo(hx + e.facing*11, y - 2 + bob); g.stroke(); };
-/* the trailhead hamlets' (iq-m5-210): a felling axe raised and brought down, a round loaf in a cloth */
+/* the trailhead hamlets' (iq-m5-208): a felling axe raised and brought down, a round loaf in a cloth */
 const holdAxe = (g, x, y, e) => { const up = e.anim.atk > 0 ? -6 : 0, hx = x + e.facing*4; g.fillStyle = '#7a5a30'; g.fillRect(hx, y - 22 + up, 1, 12); g.fillStyle = '#9aa0ac'; g.fillRect(hx + e.facing*1 - (e.facing < 0 ? 2 : 0), y - 23 + up, 3, 3); g.fillStyle = '#d0d4de'; g.fillRect(hx + e.facing*3, y - 23 + up, 1, 3); };
 const holdLoaf = (g, x, y, e) => { const hx = x + e.facing*3, hy = y - 14; g.fillStyle = '#e8dcc0'; g.fillRect(hx - 3, hy + 1, 7, 2); g.fillStyle = '#a8703a'; g.fillRect(hx - 2, hy - 2, 5, 3); g.fillStyle = '#c8904e'; g.fillRect(hx - 2, hy - 2, 3, 1); };
 /* a beast drawn on the town's floor as a canvas figure (cattle, a herd's dog), lit from the upper left */
@@ -370,7 +370,7 @@ export function thirdBatch(CROWD, K){
   // ---- the fitters (five places): the fitter at work on a piece at the bench, a lamp
   CROWD.fitting = (S, A, g, x, y) => { quiet(S, A, x, y, ['tf_woman_d'], ['Arm up, if you please.', 'A finger\'s width more.', 'It will keep the weather out.', 'Pins. Where are my pins?', 'There. Try it.'], {hold: [holdHammer], r: 20});
     A.tick = dt => { for (const w of A.crowd) swingNow(S, w, dt, .6); }; };
-  // ---- Cragfoot (iq-m5-210)
+  // ---- Cragfoot (iq-m5-208)
   // the fell guides setting out: two guides with their staves at the top of the hamlet, looking up at the fell, the trail's marker cairn
   CROWD.fellguide = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate, p = S.near(gate[0] + (d[0] - gate[0])*.25, gate[1] + (d[1] - gate[1])*.25, 3, true) || d;
     quiet(S, A, p[0], p[1], ['tf_man_d', 'tf_guard_b'], ['Test every bridge.', 'The scree moved in the night.', 'Long way round past the gully.', 'Ropes on.', 'Mark that one.'], {out: true, lamp: false, hold: [holdStick, holdStick]});
@@ -393,7 +393,7 @@ export function thirdBatch(CROWD, K){
     A.talk = [[() => A.gd, ['Anyone out there?', 'Keep it burning.', 'Trim the wick.', 'Cold one tonight.'], 1]];
     A.tick = () => { if (!A.cl && A.t > 40 && rnd() < .5){ A.cl = mk(S, A, 'tf_man_b', gate); A.cl.speed = .5; A.crowd.push(A.cl); S.go(A.cl, lp[0] + .8, lp[1] + .6, .5); S.say(A.cl, 'I saw your lamp. Thank the saints for it.', A.g); } else if (!A.cl && A.t > 40) A.cl = true; };
     A.centre = lp.slice(); A.ready = true; };
-  // ---- Fernhythe (iq-m5-210)
+  // ---- Fernhythe (iq-m5-208)
   // the woodcutters felling: two woodcutters at the logs by the lodge, axes rising and falling, chips flying, a pair at the saw
   CROWD.felling = (S, A, g, x, y) => { const d = at(S, A, x, y), wp = S.clear(d[0] + 2, d[1] + 2, 4) || S.near(d[0] + 2, d[1] + 2, 3, true) || d; A.focus = wp.slice();
     const st = placeProp(S, A, 'woodstack', 0, Math.floor(wp[0]) + 1, Math.floor(wp[1]), 1, 1, 2); A.crowd = [];
