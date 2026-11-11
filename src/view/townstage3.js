@@ -32,6 +32,9 @@ const holdPike = (g, x, y, e) => { const lv = e.anim.atk > 0, hx = x + e.facing*
   g.fillRect(hx, y - 44, 1, 36); g.fillStyle = '#c8ccd8'; g.fillRect(hx - 1, y - 48, 3, 4); g.fillRect(hx, y - 50, 1, 2); };
 const holdRod = (g, x, y, e, now) => { const hx = x + e.facing*4, bob = Math.round(Math.sin(now*2 + x)*1); g.strokeStyle = '#6a4a28'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx, y - 12); g.lineTo(hx + e.facing*9, y - 18); g.stroke();
   g.strokeStyle = 'rgba(230,230,220,.6)'; g.beginPath(); g.moveTo(hx + e.facing*9, y - 18); g.lineTo(hx + e.facing*11, y - 2 + bob); g.stroke(); };
+/* the trailhead hamlets' (iq-m5-208): a felling axe raised and brought down, a round loaf in a cloth */
+const holdAxe = (g, x, y, e) => { const up = e.anim.atk > 0 ? -6 : 0, hx = x + e.facing*4; g.fillStyle = '#7a5a30'; g.fillRect(hx, y - 22 + up, 1, 12); g.fillStyle = '#9aa0ac'; g.fillRect(hx + e.facing*1 - (e.facing < 0 ? 2 : 0), y - 23 + up, 3, 3); g.fillStyle = '#d0d4de'; g.fillRect(hx + e.facing*3, y - 23 + up, 1, 3); };
+const holdLoaf = (g, x, y, e) => { const hx = x + e.facing*3, hy = y - 14; g.fillStyle = '#e8dcc0'; g.fillRect(hx - 3, hy + 1, 7, 2); g.fillStyle = '#a8703a'; g.fillRect(hx - 2, hy - 2, 5, 3); g.fillStyle = '#c8904e'; g.fillRect(hx - 2, hy - 2, 3, 1); };
 /* a beast drawn on the town's floor as a canvas figure (cattle, a herd's dog), lit from the upper left */
 function cow(g, X, Y, c, f){ g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 7, Y, 15, 2); const [a, b, d] = c;
   g.fillStyle = d; g.fillRect(X - 6, Y - 3, 2, 3); g.fillRect(X + 3, Y - 3, 2, 3); g.fillStyle = b; g.fillRect(X - 7, Y - 9, 13, 6); g.fillStyle = a; g.fillRect(X - 7, Y - 9, 13, 2);
@@ -367,6 +370,53 @@ export function thirdBatch(CROWD, K){
   // ---- the fitters (five places): the fitter at work on a piece at the bench, a lamp
   CROWD.fitting = (S, A, g, x, y) => { quiet(S, A, x, y, ['tf_woman_d'], ['Arm up, if you please.', 'A finger\'s width more.', 'It will keep the weather out.', 'Pins. Where are my pins?', 'There. Try it.'], {hold: [holdHammer], r: 20});
     A.tick = dt => { for (const w of A.crowd) swingNow(S, w, dt, .6); }; };
+  // ---- Cragfoot (iq-m5-208)
+  // the fell guides setting out: two guides with their staves at the top of the hamlet, looking up at the fell, the trail's marker cairn
+  CROWD.fellguide = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate, p = S.near(gate[0] + (d[0] - gate[0])*.25, gate[1] + (d[1] - gate[1])*.25, 3, true) || d;
+    quiet(S, A, p[0], p[1], ['tf_man_d', 'tf_guard_b'], ['Test every bridge.', 'The scree moved in the night.', 'Long way round past the gully.', 'Ropes on.', 'Mark that one.'], {out: true, lamp: false, hold: [holdStick, holdStick]});
+    placeProp(S, A, 'cairn', 0, Math.floor(p[0]) + 1, Math.floor(p[1]) - 1, 1, 1, 2); for (const w of A.crowd) w.look = [gate[0] - 3, gate[1] - 3]; };
+  // the mule string: the muleteer with his stick leading three mules from the fold to the track, sacks on their backs
+  CROWD.mulestring = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate.slice(), out1 = S.near(gate[0] + (d[0] - gate[0])*.2, gate[1] + (d[1] - gate[1])*.2, 3, true) || gate; A.focus = d.slice();
+    A.mt = mk(S, A, 'tf_farmer', d); A.mt.hold = holdStick; A.waitFor = A.mt; A.mules = [];
+    for (let i = 0; i < 3; i++){ const m = S.spawn(A, ['a_horse_c', 'a_horse_b', 'a_horse_c'][i], d.slice(), {animal: 'horse', extra: true}); m.exit = d.slice(); A.mules.push(m); }
+    A.crowd = [A.mt]; A.go = false; S.go(A.mt, d[0] + .8, d[1] + .8, .8); A.mules.forEach((m, i) => { const p = S.near(d[0] + 1.4 + i*.7, d[1] + 1.4 + i*.5, 2, true) || d; S.go(m, p[0], p[1], .6); });
+    A.talk = [[() => A.mt, ['Up, then. Up.', 'Easy on the bend.', 'Salt, flour and oil for the shielings.', 'Not that way, you.'], 1]];
+    A.tick = () => { if (!A.go && A.t > 18){ A.go = true; S.go(A.mt, out1[0], out1[1], .6); A.mules.forEach((m, i) => { const p = S.near(out1[0] + (i + 1)*.7, out1[1] + (i + 1)*.7, 2, true) || out1; S.go(m, p[0], p[1], .55); }); } A.focus = [A.mt.x, A.mt.y]; };
+    A.dyn = list => { for (const m of A.mules) list.push({x: m.x, y: m.y, dk: .05, draw: (g2, sx, sy) => { const X = Math.round(sx), Y = Math.round(sy) - 14; g2.fillStyle = '#c8b48a'; g2.fillRect(X - 4, Y, 3, 4); g2.fillRect(X + 2, Y, 3, 4); g2.fillStyle = '#a8946a'; g2.fillRect(X - 4, Y + 3, 3, 1); g2.fillRect(X + 2, Y + 3, 3, 1); g2.fillStyle = '#6a4a28'; g2.fillRect(X - 1, Y, 3, 1); }}); };
+    A.centre = null; A.ready = true; };
+  // the fell lamp: the lamp hung on its hook by the guides' hut, its glow on the ground, a guide sitting up beside it, now and then a climber coming in
+  CROWD.felllamp = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate.slice(), lp = S.near(d[0] + .8, d[1] + .8, 2, true) || d; A.focus = lp.slice();
+    A.gd = mk(S, A, 'tf_man_d', d); A.gd.hold = holdLantern; S.go(A.gd, lp[0], lp[1], 1); A.gd.look = gate.slice(); A.crowd = [A.gd];
+    A.lights.push({x: d[0], y: d[1], z: 22, r: 44, c: '255,190,110', a: .8, flick: .6}, {x: lp[0], y: lp[1], z: 14, r: 18, c: '255,190,110', a: .45, flick: .5});
+    A.draws.push({x: d[0], y: d[1], dk: .3, draw: (g2, sx, sy, now) => { const X = Math.round(sx), Y = Math.round(sy) - 30, f = Math.sin(now*9) > 0 ? 1 : 0; g2.fillStyle = '#3a3036'; g2.fillRect(X, Y - 3, 1, 3); g2.fillRect(X - 2, Y, 5, 1);
+      g2.fillStyle = '#5a4a3a'; g2.fillRect(X - 2, Y + 1, 5, 5); g2.fillStyle = f ? '#ffe2a0' : '#ffd080'; g2.fillRect(X - 1, Y + 2, 3, 3); g2.fillStyle = '#fff4d0'; g2.fillRect(X, Y + 3, 1, 1); }});
+    A.talk = [[() => A.gd, ['Anyone out there?', 'Keep it burning.', 'Trim the wick.', 'Cold one tonight.'], 1]];
+    A.tick = () => { if (!A.cl && A.t > 40 && rnd() < .5){ A.cl = mk(S, A, 'tf_man_b', gate); A.cl.speed = .5; A.crowd.push(A.cl); S.go(A.cl, lp[0] + .8, lp[1] + .6, .5); S.say(A.cl, 'I saw your lamp. Thank the saints for it.', A.g); } else if (!A.cl && A.t > 40) A.cl = true; };
+    A.centre = lp.slice(); A.ready = true; };
+  // ---- Fernhythe (iq-m5-208)
+  // the woodcutters felling: two woodcutters at the logs by the lodge, axes rising and falling, chips flying, a pair at the saw
+  CROWD.felling = (S, A, g, x, y) => { const d = at(S, A, x, y), wp = S.clear(d[0] + 2, d[1] + 2, 4) || S.near(d[0] + 2, d[1] + 2, 3, true) || d; A.focus = wp.slice();
+    const st = placeProp(S, A, 'woodstack', 0, Math.floor(wp[0]) + 1, Math.floor(wp[1]), 1, 1, 2); A.crowd = [];
+    for (let i = 0; i < 3; i++){ const w = mk(S, A, ['tf_man_d', 'tf_farmer', 'tf_man_b'][i], d); w.hold = i < 2 ? holdAxe : null; const p = S.near(wp[0] + (i - 1)*.9, wp[1] + (i === 1 ? .8 : 0), 2, true) || wp; S.go(w, p[0], p[1], 1); w.look = wp.slice(); A.crowd.push(w); }
+    A.chips = []; A.talk = [[() => pick(A.crowd), ['Timber!', 'Stand clear!', 'Your turn.', 'Mind the kickback.', 'Not the old ones, mind.'], 2]];
+    A.tick = dt => { for (const w of A.crowd) if (w.hold === holdAxe){ const was = w.anim.atk; swingNow(S, w, dt, .9); if (w.anim.atk > was) A.chips.push({x: w.x + w.facing*.4, y: w.y, t: 0, v: rnd()}); } for (const q of A.chips) q.t += dt; A.chips = A.chips.filter(q => q.t < .7); };
+    A.dyn = list => { for (const q of A.chips) list.push({x: q.x, y: q.y, dk: .3, draw: (g2, sx, sy) => { const k = q.t/.7; g2.fillStyle = '#d8b880'; g2.fillRect(Math.round(sx + (q.v - .5)*14*k), Math.round(sy - 14 - 10*k + 16*k*k), 1, 1); }}); };
+    if (!st) A.focus = wp.slice(); A.centre = wp.slice(); A.ready = true; };
+  // the first loaf: a woodcutter's wife hands the loaf at the lodge door and it is carried out towards the trees
+  CROWD.firstloaf = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate.slice(); A.focus = d.slice();
+    A.wf = mk(S, A, 'tf_woman_c', d); A.wf.hold = holdLoaf; A.waitFor = A.wf; const p = S.near(d[0] + .8, d[1] + .8, 2, true) || d; S.go(A.wf, p[0], p[1], .8); A.crowd = [A.wf];
+    A.lights.push({x: d[0], y: d[1], z: 10, r: 22, c: '255,170,90', a: .45, flick: .6});
+    A.talk = [[() => A.wf, ['Mind it stays warm.', 'For the hart.', 'Leave it on the stone.', 'Quietly, now.'], 1]];
+    A.tick = () => { if (!A.out && A.t > 25){ A.out = true; const q = S.near(gate[0] + (d[0] - gate[0])*.2, gate[1] + (d[1] - gate[1])*.2, 3, true) || gate; S.go(A.wf, q[0], q[1], .6); } A.focus = [A.wf.x, A.wf.y]; };
+    A.centre = null; A.ready = true; };
+  // the Wealdkin's moot: an envoy in green at the lodge's low table with the hamlet's headwoman, salt and leaves between them, onlookers at a respectful distance
+  CROWD.wealdmoot = (S, A, g, x, y) => { const d = at(S, A, x, y), ins = inside(S, A.b) || d; A.focus = ins.slice();
+    A.ev = mk(S, A, 'tf_elder', S.c.L.gate); A.ev.hold = holdBasket; A.waitFor = A.ev; S.go(A.ev, ins[0] + .5, ins[1], .5);
+    A.hw = mk(S, A, 'tf_woman_b', d); A.hw.hold = holdSack; S.go(A.hw, ins[0] - .5, ins[1], .8); A.ev.look = [ins[0] - .5, ins[1]]; A.hw.look = [ins[0] + .5, ins[1]];
+    A.crowd = [A.ev, A.hw]; const on = gather(S, A, 3, d[0] + 1.5, d[1] + 1.5, 1.6, null); for (const w of on) w.look = ins.slice();
+    A.lights.push({x: ins[0], y: ins[1], z: 12, r: 26, c: '200,230,170', a: .4, flick: .3});
+    A.talk = [[() => A.ev, ['Salt for salve.', 'The east ways are watched.', 'Walk softly under the old trees.', 'Peace on your hearths.'], 1], [() => A.hw, ['Be welcome.', 'Salt, as ever.', 'Is the Greenway quiet?'], 1]];
+    A.centre = ins.slice(); A.ready = true; };
   // ---- any town: a rival town's champion in the square, a judge, the two towns' people on either side
   CROWD.challenge = (S, A, g, x, y) => { const c0 = S.clear(x, y, 5) || [x, y]; A.focus = c0.slice();
     A.ch = mk(S, A, 'tf_man_d', S.c.L.gate); A.ch.hold = holdBanner(['#6a3a8a', '#f2ecd8']); A.waitFor = A.ch; S.go(A.ch, c0[0] + .5, c0[1] - .5, 1.2);
@@ -378,7 +428,7 @@ export function thirdBatch(CROWD, K){
     A.talk = [[() => A.ch, ['I come for my town\'s honour!', 'Name your contest.', 'Best of three!', 'Your guild is all talk.'], 2], [() => A.jd, ['Fair play, both!', 'The first round!', 'Again!'], 1], [() => pick(A.crowd), ['Go on!', 'Send him home!', 'Our town!', 'Ooh!'], 3]];
     A.centre = c0.slice(); A.ready = true; };
   return ['threads', 'beggarking', 'freetrade', 'cutters', 'furnace', 'icefish', 'holmgang', 'knotcords', 'lowwater', 'militia', 'millwheel', 'hedgelay', 'drovers', 'thatchbee', 'herbround',
-    'burnerstale', 'cairns', 'passlog', 'lasthearth', 'moontide', 'eggs', 'mummers', 'beastshow', 'signon', 'fartales', 'sortie', 'housedrill', 'firstyear', 'fitting', 'challenge'];
+    'burnerstale', 'cairns', 'passlog', 'lasthearth', 'moontide', 'eggs', 'mummers', 'beastshow', 'signon', 'fartales', 'sortie', 'housedrill', 'firstyear', 'fitting', 'challenge', 'fellguide', 'mulestring', 'felllamp', 'felling', 'firstloaf', 'wealdmoot'];
 }
 /* how the third batch's great nights are dressed (view/townstage.js FESTOON): bunting or lanterns round them */
 export const FESTOON3 = {furnace: {R: 6, band: false, lanterns: true, poles: 4}, hedgelay: {R: 5, band: false}, drovers: {R: 5, lanterns: true}, mummers: {R: 5, band: false}};

@@ -515,6 +515,20 @@ act('moontide', 'beachcombing at the moon tide', 'driftstore', [3, 4], 'night', 
   {feast: 'moontide', say: ['Lantern here!', 'What is that?', 'Tide is turning!', 'Coins!', 'Wet boots again.']});
 act('eggs', 'egging on the cliffs', 'eggerhut', [2, 3], 'day', {fun: .8, coin: .4}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.pu.eggOk, cls: {ranger: 1}, trait: {brave: .4, cautious: -.6}, say: ['Lower me down.', 'Gulls! Mind your head.', 'Got one.', 'Hold that rope.', 'Do not look down.']});
+// the trailhead hamlets (iq-m5-208, sim/pursuits2.js): Cragfoot's guides once a stay, its mule string by day, the fell
+// lamp on dark nights; Fernhythe's woodcutters by day, the loaf to the Greenway at dawn or dusk once a stay, the Wealdkin's moot once a stay
+act('fellguide', 'out with the fell guides', 'guidehut', [3, 4], 'day', {lore: .6, train: .6}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.pu.fellOk, cls: {ranger: .6}, trait: {vigilant: .5, brave: .3, lazy: -.6}, say: ['Test it first.', 'That one sags.', 'Mind the loose stone.', 'Long way round, then.', 'Mark it.']});
+act('mulestring', 'leading the mule string', 'mulefold', [3, 4], 'day', {coin: .8, bond: .3}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.hr >= 6 && c.hr < 16 && c.pu.muleOk, trait: {cheerful: .4, strong: .3, lazy: -.4}, say: ['Come on, you.', 'Easy on the bend.', 'Not that way.', 'Good lass.', 'Nearly at the top.']});
+act('felllamp', 'keeping the fell lamp', 'guidehut', [2, 4], 'night', {faith: .5, fame: .3, bond: .3}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.hr >= 20 && c.pu.lampOk, trait: {vigilant: .6, pious: .3, loyal: .3}, say: ['Trim the wick.', 'Anyone out there?', 'Was that a light?', 'Cold tonight.', 'Keep it burning.']});
+act('felling', 'felling with the woodcutters', 'fellerslodge', [3, 5], 'day', {coin: .7, train: .6}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.hr >= 7 && c.hr < 16 && c.pu.fellingOk, trait: {strong: .8, lazy: -.6}, say: ['Timber!', 'Stand clear.', 'Your turn on the saw.', 'Mind the kickback.', 'Not that one. It is old.']});
+act('firstloaf', 'carrying the loaf to the Greenway', 'fellerslodge', [1, 2], 'any', {faith: .7, lore: .3}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => ((c.hr >= 5 && c.hr < 10) || (c.hr >= 17 && c.hr < 21)) && c.pu.loafOk, trait: {pious: .6, curious: .4}, say: ['Still warm.', 'Quiet under the trees.', 'Is something there?', 'For the hart, then.', 'The dew is heavy.']});
+act('wealdmoot', 'at the Wealdkin\'s moot', 'mootlodge', [2, 3], 'day', {lore: 1, coin: .3}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.hr >= 9 && c.hr < 18 && c.pu.mootOk, trait: {curious: .7, bookish: .4}, say: ['Salt for salve, then.', 'Which ways are watched?', 'They speak so softly.', 'Thank you.', 'Is the Greenway quiet?']});
 // every fair: the mummers play the guild, once a fair; the beast show now and then
 act('mummers', 'watching the mummers play the guild', 'mummerscart', [2, 3], 'any', {fun: 1.4, fame: .4}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.hr >= 16 && c.hr < 23 && c.pu.mummerOk, say: ['Is that meant to be me?', 'I never said that!', 'Look at the dragon!', 'Bravo!', 'That was not how it went.']});
@@ -792,7 +806,11 @@ export const SIG_PIECE = {seam: P => `The shift bell rings at the pithead of ${P
   signon: P => `The caravan master at ${P.name} is signing on guards for the road.`, fartales: P => `The caravan's people gather round the fire at ${P.name} to tell of far places.`,
   sortie: P => `Horns at ${P.name}: the house's riders form up to ride out against the lair.`, housedrill: P => `At dawn the house's men drill in ranks before the command tent at ${P.name}.`,
   firstyear: P => `The settlers of ${P.name} are raising a frame and digging the well.`, fitting: P => `The fitters of ${P.name} take a piece of the Company's gear to fit it.`,
-  challenge: P => `A rival town's champion has come to ${P.name} to answer the guild.`};
+  challenge: P => `A rival town's champion has come to ${P.name} to answer the guild.`,
+  // the trailhead hamlets (iq-m5-208)
+  fellguide: P => `The fell guides of ${P.name} take up their staves to walk the first miles of the Crag Trail.`, mulestring: P => `The mule string of ${P.name} is loaded at the fold for the climb to the shielings.`,
+  felllamp: P => `It is a dark night at ${P.name}: the guides hang the fell lamp on their hut.`, felling: P => `Axes ring at the forest's edge above ${P.name}: the woodcutters are felling.`,
+  firstloaf: P => `A loaf comes out of the woodcutters' oven at ${P.name}, bound for the Greenway.`, wealdmoot: P => `A Wealdkin envoy has come out of the trees to the moot-lodge of ${P.name}.`};
 /* how likely each of a place's own things turns up a curio (sim/curios.js); the rest of a place's own, a little */
 const CURIO_P = {nightmarket: .1, weirs: .05, yarns: .04, quay: .05, mill: .06, coaching: .07, reedcut: .08, charcoal: .08, passwatch: .07, nets: .08, slaghills: .08, furs: .07,
   docks: .05, boat: .05, smugglers: .08, tattoo: .04, fishing: .04, masterwork: .06, mine: .07, jeweller: .05, longhouse: .07, hunt: .05, feast: .1, tourney: .1, arena: .04, duel: .05, noble: .04, gardens: .04, play: .05, song: .05, wager: .04, fortune: .25};
