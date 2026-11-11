@@ -2516,7 +2516,7 @@ export class CityMap {
   /* the town to view/leave.js (iq-m5-194): its grid, its gate, who is still here, how they go */
   leaveA(){ const d = this.L.d; if (this._la && this._la.d === d) return this._la;
     return (this._la = {d, gate: this.L.gate, inward: this.L.square, key: 'town', has: w => this.walkers.get(w.id) === w, remove: w => { if (this.walkers.get(w.id) === w){ unseat(w, this.seats); this.walkers.delete(w.id); } },
-      prep: w => this.leavePrep(w), busy: w => { if (w.cast) this.leavePrep(w); return !!w.glide; }, inView: (x, y) => this.onScreen(x, y)}); }
+      prep: w => this.leavePrep(w), busy: w => { if (w.cast) this.leavePrep(w); return !!w.glide; }, inView: (x, y) => this.onScreen(x, y), say: (w, t) => this.stage.say(w, w.hero ? speak({name: w.name, cls: w.cls, traits: w.traits || []}, t) : t)}); }      // (a word as they go, iq-m5-202)
   /* on the screen itself (the window drawn reaches past it for tall roofs and shadows: winSize) */
   onScreen(x, y){ const w = this.win; if (!w) return true; const u = x - y, v = x + y; return Math.abs(u - w.u) <= w.wu - 2 && v - w.v >= -(w.vt - 6) && v - w.v <= w.vb - 18; }
   /* breaking off: out of a happening, up from a seat (a glide: view/seating.js), down from the rooms upstairs, out of the

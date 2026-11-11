@@ -14,6 +14,8 @@
    Pure data: nothing here draws, and nothing here touches the guild (cosmetic only). */
 import { STRESS_TIPS } from '../sim/stress.js';
 import { ladderTips } from '../sim/ladder.js';
+import { heatTips } from '../sim/heat.js';
+import { COMM_TIPS } from '../sim/commissions.js';
 import { SUB_TIPS } from '../sim/subclasses.js';
 import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
 import { RELICS } from '../sim/relics.js';
@@ -27,7 +29,7 @@ import { EPIC_TIPS as FOE_TIPS } from '../sim/epicfoes.js';
 import { GREAT_BEASTS } from '../sim/monsters.js';      // the epic quests' foes (E4)      // the dungeons' settings (iq-m5-067)
 import { TRAITS, SCARS } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, PERKS, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
-import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice } from '../sim/items.js';
+import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice, powerLine } from '../sim/items.js';
 import { IN_KINDS, OUT_KINDS, KIND_NOTE } from '../sim/ledger.js';
 import { HOUSES, REP_TIERS } from '../sim/houses.js';
 import { RANKS, GRADES, WEATHER, SITES, siteById, powerCap, provingSite } from '../sim/realm.js';
@@ -49,6 +51,7 @@ import { CARE_TIPS } from '../sim/care.js';
 import { DISPLAY_TIPS } from '../sim/displaytips.js';
 import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
+import { CALL_TIPS } from '../sim/raidcall.js';      // the Steward's call and the raiders on the road (iq-m5-197)
 import { SCENE_TIPS } from './scenetips.js';      // places as scenes, with portraits (iq-m5-185)
 import { REFILL_TIPS } from '../sim/refill.js';
 import { TALE_TIPS } from '../sim/tales.js';      // dungeons that fill again, rumours sometimes wrong (iq-m5-188)
@@ -157,7 +160,7 @@ export const TIPS = {
   safeGold: {title: 'Safe gold', what: 'Gold kept in the vault\'s reserve, which raiders cannot reach.', forWhat: 'The rest is at risk: a failed defence loses 15% to 35% of it.'},
   guards: {title: 'Guards', what: 'Heroes set to guard the treasure room, in shifts.', forWhat: 'On post, they defend the hall and raise its defence. They earn a guard\'s wage; a Greedy one may skim.'},
   raids: {title: 'Raids', what: 'A rival guild, or the Cult, attacking the hall to take gold, gear and a trophy.', forWhat: 'Scouts watch the hall a day before. A raid beaten off wins renown; one lost costs gold, items, a trophy and some renown.'},
-  scouts: {title: 'Scouts', what: 'Riders from a raider guild watching the hall.', forWhat: 'A raid is likely within a day. Put guards on post and call the squads home.'},
+  scouts: {title: 'Scouts', what: 'Riders from a raider guild watching the hall.', forWhat: 'A raid is likely within a day. Put guards on post; the Steward calls home the squads the hall needs.'},
   raidReplay: {title: 'Watch a raid again', what: 'A raid on the hall, fought again exactly as it went: the same raiders, defenders, blows and ending.', forWhat: 'So a raid that came while you were away or elsewhere can still be seen.'},
   protection: {title: 'Protection', what: 'Two days after a raid when no guild may raid the hall again.', forWhat: 'Time to mend, rebuild and take back what was stolen.'},
   stolen: {title: 'Stolen goods', what: 'What raiders carried off, held in their hall.', forWhat: 'There are three days to take it back with a revenge raid.'},
@@ -360,9 +363,9 @@ const levelOfPower = p => { for (let L = 1; L <= 100; L++) if (powerCap(L) >= p)
 export function itemTip(it){
   if (!it) return null;
   const rar = RAR_WORD[it.rar] || 'plain', kind = KIND_WORD[it.kind] || KIND_WORD[it.slot] || 'piece', who = whoWears(it.slot === 'ring2' ? 'ring' : it.slot, it.kind), lv = levelOfPower(it.power || 1);
-  const n = (it.affixes || []).length, u = it.unique && UNIQUE[it.unique];
+  const n = (it.affixes || []).length, PL = powerLine(it), u = PL ? [PL.name, null, PL.text] : null;      // (a unique's power, or a library power: iq-m5-199)
   return {title: it.name, what: `${/^[aeiou]/.test(rar) ? 'An' : 'A'} ${rar} ${kind} for the ${SLOT_WORD[it.slot] || it.slot}, worn by ${who}. Power ${it.power}: ${lv > 1 ? `heroes of level ${lv} and up can wear it` : 'any level can wear it'}.`,
-    forWhat: `${n ? `Its ${n} affix${n === 1 ? '' : 'es'} add${n === 1 ? 's' : ''} to the wearer` : 'It adds its power to the wearer'}${u ? ', with a unique power' : ''}. Spare, it sells for ${sellPrice(it)} gold or salvages into materials.`,
+    forWhat: `${n ? `Its ${n} affix${n === 1 ? '' : 'es'} add${n === 1 ? 's' : ''} to the wearer` : 'It adds its power to the wearer'}${u ? (PL.own ? ', with a unique power' : ', with a legendary power') : ''}. Spare, it sells for ${sellPrice(it)} gold or salvages into materials.`,
     more: u ? `${u[0]}: ${dot(u[2])}` : undefined,
     how: `Worn at once by a hero it betters; spare, it waits in the STASH, where you can lock, sell or salvage it. The forge can temper${['rar', 'epi', 'leg', 'anc'].includes(it.rar) ? ', socket' : ''} and reforge it.`, page: 'gear'};
 }
@@ -514,7 +517,7 @@ const HOW = {
   power: 'Deeper floors and harder grades drop stronger pieces; tempering at the forge adds 5% a time.',
   stash: 'It fills by itself with upgrades from contracts, shops and couriers. Open STASH to lock, sell or salvage; raise the treasure room to hold more.',
   rarity: 'Rarer pieces come from harder grades and deeper floors, from better shops as standing grows, and from the forge (forged pieces are rare or better).',
-  affix: 'Rolled when a piece is made. A reforge at the forge (tier 2) rerolls the one its wearer wants least.',
+  affix: 'Rolled when a piece is made. A reforge at the forge (tier 2) rerolls one: the one its wearer wants least, or the one you choose.',
   locked: 'Choose a piece in the STASH and tap LOCK. Each treasure room level adds two lock slots.',
   lockSlots: 'Raise the treasure room: each level adds two (a plain store room keeps two).',
   sell: 'Choose a spare piece in the STASH and tap SELL. The Steward also sells by the Purse.',
@@ -569,9 +572,9 @@ const HOW = {
   homeAdvantage: 'More guards on post, good spirits, the Drowned Bell on a podium and House Morrandt\'s ward raise it.',
   safeGold: 'Raise the treasure room: each level keeps more gold safe.',
   guards: 'Put heroes on the Guard job on the HEROES list, or use SET GUARDS on the treasure room\'s sheet.',
-  raids: 'Raise the treasure room, set guards and lock your best pieces; when scouts are seen keep the Company and squads home. The fight plays out by itself.',
-  scouts: 'Nothing stops them; household scouts see them a day sooner. Set guards, and the squads come home by themselves.',
-  raidReplay: 'Tap WATCH REPLAY beside the raid\'s line in the realm feed, or on the treasure room\'s sheet (TREASURE ROOM on the HALL card). The last three raids are kept; leaving the hall ends the replay.',
+  raids: 'Raise the treasure room, set guards and lock your best pieces; when scouts are seen the Steward brings the Company home and calls home the squads the hall needs. The fight plays out by itself.',
+  scouts: 'Nothing stops them; household scouts see them a day sooner. Set guards; the Steward reads the defence and calls home just enough squads. Their raiders ride from their home: tap them on the realm map.',
+  raidReplay: 'Tap WATCH REPLAY beside the raid\'s line in the realm feed, or on the treasure room\'s sheet (TREASURE ROOM on the HALL card). The last three raids are kept, and can be watched even while another raid is on; leaving the hall ends the replay.',
   protection: 'Comes by itself after every raid.',
   stolen: 'Taking it back means raiding the thieves\' hall, which is not open yet: after three days it is gone for good.',
   cult: 'Clear Grade III and harder sites, stirring ones most of all, answer urgent notices, and keep the Cinderfield Brand on a podium.',
@@ -729,7 +732,7 @@ export function howFor(key, t){
       return `Raise it on its old foundation from BUILD on the HALL card, or tap its plate on the hall map: gold, with materials paying up to 40%. It goes to ${a === 'vault' ? 'level' : 'tier'} ${maxTier(a)}.`;
     case 'trait': return 'A hero has it from the start, and it never changes.';
     case 'scar': return 'Only from a fall in a Deathmark battle, and it stays for good.';
-    case 'stat': return 'Rolled on gear found, bought or forged. A reforge at the forge (tier 2) rerolls the affix its wearer wants least.';
+    case 'stat': return 'Rolled on gear found, bought or forged. A reforge at the forge (tier 2) rerolls the affix its wearer wants least, or the one you choose.';
     case 'unique': return `Only on legendary and ancestral pieces: legendary from Grade ${ROMAN[firstGradeOf('leg')]}, ancestral from Grade ${ROMAN[firstGradeOf('anc')]}.`;
     case 'recipe': return `Raise the Forge to tier ${RECIPES[a].tier} and have a smith; order it on the forge's tabs. The Steward orders some by the Purse.`;
     case 'master': return 'Met by chance once the Forge stands: lodging in Greywater, in Millbrook\'s parlour or by a fire on the road. Employ them when they offer; they stay while they are paid.';
@@ -770,10 +773,11 @@ addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the
 addTips(TREASURY_TIPS);
 addTips(EPIC_TIPS);
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(DEED_TIPS); addTips(FAME_TIPS); addTips(COLL_TIPS);      // the Company's camp (iq-m5-100)
+addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(DEED_TIPS); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
+addTips(heatTips()); addTips(COMM_TIPS);      // the Heat dial and the commissions (iq-m5-203)
 addTips(FOE_TIPS);      // the epic quests' foes' tricks (E4)
 for (const [k, G] of Object.entries(GREAT_BEASTS)) addTips({['great:' + k]: {title: G.name, what: G.what, forWhat: G.words, how: 'Met only at the end of its epic, at its lair: a GO IN or FALL BACK card first. Felled, it is a trophy and enters the Bestiary.', page: 'bestiary'}});      // the great beasts (E4)
 addTips(puzzleTips()); addTips(qdTips()); addTips(QUEST_TIPS);      // the quest rework (iq-m5-111)      // quest dungeons (iq-m5-058)

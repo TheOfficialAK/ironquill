@@ -6,6 +6,7 @@
    When raiders or the Cult are seen coming, squads stay home and those still on the outward road turn back; the player
    can also call any squad home. Squad heroes can be promoted into the Company (sim/company.js).
    Seeded from the hall clock: the same hours give the same squads and the same contracts. */
+import { noteBack } from './backs.js';
 import { fills } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, blocked, entrances, dayNo, roman, xpNeed, perLevel, gainXp } from './realm.js';
@@ -27,6 +28,7 @@ import { withNights, legAt, reversePath, hourOfClock } from './travel.js';
 import { findQuest, joinPath, timeAtLen, taskHours, settleQuest, takeLine, endLine, questWhere } from './squadquests.js';      // their own quests (iq-m5-071)
 import { along } from './realm.js';
 import { placePt, placeName } from './company.js';
+import { raidCall, raidCallHour } from './raidcall.js';      // the Steward calls just enough squads home for a raid (iq-m5-197)
 
 const KIND = ['Lance', 'Band', 'Blades', 'Watch', 'Spears', 'Lanterns', 'Wardens', 'Hounds', 'Shields', 'Ravens'];
 const PENNANT = [['#2a4a7a', '#e8d070'], ['#6a2a2a', '#f0e0c0'], ['#2a5a3a', '#e8e0b0'], ['#4a2a6a', '#e0c8f0'], ['#5a4a1a', '#f0d890'], ['#1a4a4a', '#c8f0e8']];
@@ -152,12 +154,16 @@ export function squadsHour(g, know){
   let settled = false; const threat = !!(R.raids && (R.raids.plan || R.raids.live));
   form(g, r);
   if (hr % 24 === 6 || S.list.some(q => q.steward == null)) stewardOrders(g);      // the Steward's standing orders, each morning and for a new squad (iq-m5-173)
+  // a raid scouted: the Steward reads the defence and calls home just enough squads (iq-m5-197, the user's point 7; until
+  // then every squad on its outward road turned back, and none called in time from anywhere else); the call ends after
+  // the raid and its two days of protection
+  { const P = R.raids && R.raids.plan; if (P && !P.read && (g.clock || 0) < P.at) raidCall(g, P, recall); raidCallHour(g); }
   for (const q of S.list){
     const T = q.trip;
     if (T){
-      if (threat && !T.recalled && (g.clock || 0) < T.arrive) recall(g, q, 'the hall is threatened');
       if (!T.recalled && !T.settled && (g.clock || 0) >= T.done){ if (T.sq){ if (finishQuest(g, q, know)) settled = true; } else { settleSquad(g, q, know); settled = true; } }
-      if ((g.clock || 0) >= T.end){ q.trip = null; q.readyAt = (g.clock || 0) + REST[(g.charter || {}).care || 'Balanced']*HOUR*(1 - relicPower(g, 'rest')) + (q.resting ? PURSE.rest*DAY : 0); }      // (a squad home from a loss with its purse near empty rests a while longer, on half a wage: sim/steward.js)
+      if ((g.clock || 0) >= T.end){ noteBack(g, {names: (T.party || q.members || []).filter(n => g.heroes[n]), from: 'squad', squad: q.name, since: T.start, won: q.lastWon});      // (home to the Quarter: for the talk, iq-m5-202)
+        q.trip = null; q.readyAt = (g.clock || 0) + REST[(g.charter || {}).care || 'Balanced']*HOUR*(1 - relicPower(g, 'rest')) + (q.resting ? PURSE.rest*DAY : 0); }      // (a squad home from a loss with its purse near empty rests a while longer, on half a wage: sim/steward.js)
       continue;
     }
     if (q.resting && (g.clock || 0) >= (q.readyAt || 0)) q.resting = false;
@@ -203,7 +209,7 @@ function finishQuest(g, q, know){
 /* a squad's contract, settled by the summary model; the feed says who it was; returns whether it was won */
 function settleSquad(g, q, know, forQuest){
   const T = q.trip, site = siteById(T.site), names = T.party.filter(n => g.heroes[n]); T.settled = true; if (names.length < 2) return false;
-  const opts = contractOpts(g, site, T.ent), gs = startOf(g, site, names); gs.mods = null;
+  const opts = contractOpts(g, site, T.ent, true), gs = startOf(g, site, names); gs.mods = null;      // (a squad never carries the Company's Heat, iq-m5-203)
   const k = poolK(g);      // the renown pool (iq-m5-173, the guild growth's E1): every squad earning shares one pooled share
   const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id; res.squadName = q.name; res.renownShare = SQ_TUNE.renown*k; res.poolK = k;
   // a squad's kills count half towards the Bestiary: the chapters are the Company's to earn (and the pool shares them)
@@ -214,7 +220,7 @@ function settleSquad(g, q, know, forQuest){
   // a squad keeps most of its takings as its own pay and upkeep and hands the guild its share (so the guild's gold grows
   // at the pace it did before the squads: iq-m5-013, the user's ask); the Banner of the First Company raises the share
   { const earned = g.gold - gold0, keep = Math.round(earned * (1 - Math.min(1, SQ_TUNE.share * (1 + relicPower(g, 'squad'))))); if (keep > 0){ const ks = Math.min(keep, Math.round(keep * Math.max(0, res.result.gold || 0) / Math.max(1, earned))); earn(g, -ks, 'squads'); if (keep > ks) earn(g, -(keep - ks), 'sales'); q.purse = (q.purse || 0) + keep; } }      // the books: the squad's pay, from its contract's gold and its sales alike; it goes into the squad's own purse, which pays its wages (iq-m5-173, D1)
-  const won = res.result.won; q.record[won ? 'won' : 'lost']++; q.record.gold += g.gold - gold0; q.record.renown += R.renown - rn0; notePool(g, R.renown - rn0);
+  const won = res.result.won; q.lastWon = !!won; q.record[won ? 'won' : 'lost']++; q.record.gold += g.gold - gold0; q.record.renown += R.renown - rn0; notePool(g, R.renown - rn0);
   if (!won) restIfPoor(g, q);
   q.last = {day: dayNo(g), site: site.id, won, gold: g.gold - gold0};
   noteBeyond(g, {kind: 'squad', seed: T.seed >>> 0, party: snapParty(g, names), lv: opts.level, grade: site.grade, fam: ((opts.monsters || {}).list || [{}])[0].fam || 'undead', won, land: {terrain: site.terrain}, where: site.name, sub: `${q.name} at ${site.name}`, line: `${q.name} ${won ? 'cleared' : 'fell back from'} ${site.name}.`});
@@ -242,7 +248,7 @@ export function stewardOrders(g){
   const S = fixSquads(g), L = S.list.slice().sort((a, b) => a.id - b.id), n = L.length, C = g.charter || {}, purse = C.purse || 'Arm', R = g.realm, Rd = R.raids || {}, last = Rd.last;
   const want = new Map(L.map(q => [q, 'contracts']));
   if (n >= 3){
-    const threat = !!(Rd.plan || Rd.live || (last && !last.won && dayNo(g) - (last.day || 0) < 10) || cultThreat(g) >= 70);
+    const threat = !!(Rd.plan || Rd.live || (last && !last.won && dayNo(g) - (last.day || 0) < 10) || cultThreat(g) >= 70);      // (a squad at home on guard while raiders come, as signed off for G2; the Steward's call for a scouted raid adds just enough more, sim/raidcall.js, iq-m5-197)
     const free = () => L.filter(q => want.get(q) === 'contracts' && !q.order);
     for (const q of L) if (!candidates(g, q).length) want.set(q, 'train');
     if (threat){ const home = free().sort((a, b) => (!!a.trip - !!b.trip) || squadLv(g, b) - squadLv(g, a)); for (const q of home.slice(0, n >= 8 ? 2 : 1)) want.set(q, 'guard'); }

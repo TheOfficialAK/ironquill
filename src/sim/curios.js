@@ -7,6 +7,7 @@
    hero, place}), which the pack unpacks at the hall onto the archive's cabinet (g.cabinet). Nothing here rolls dice but
    the life engine's own stream, passed in.
    Seeded and deterministic: the finds draw only from the stream the life engine passes in. */
+import { commCurio } from './commissions.js';
 import { placeById, REGIONS, PLACES, regionsAt } from './world.js';
 import { PRIZES, saintOf } from './places.js';
 import { dayNo } from './realm.js';
@@ -122,6 +123,7 @@ export const findable = (g, placeId, act) => { const P = placeById(placeId); ret
 export function findCurio(g, placeId, act, r, hero, how){
   const L = findable(g, placeId, act); if (!L.length) return null; const c = L[Math.floor(r()*L.length)], P = placeById(placeId), from = how || `Found in ${P.name}`;
   const entry = {kind: 'curio', id: c.id, name: c.name, from, day: dayNo(g), hero: hero || null, place: placeId};
+  commCurio(g);      // a commission for a curio found (sim/commissions.js)
   if (companyAway(g)) packGear(g, entry, 'found', from); else (g.cabinet || (g.cabinet = [])).push(Object.assign(entry, {home: g.clock || 0}));
   return c;
 }
