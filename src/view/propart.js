@@ -658,6 +658,46 @@ export const MODELS = {
     for (let k = 0; k < (v % 3) + 4; k++){ const x = .2 + (k % 3)*.22, y = .3 + Math.floor(k/3)*.26, z = 1.6 + (k >= 3 && k < 5 ? 5.4 : 0); s.push(box(x - .1, y - .1, z, x + .1, y + .1, z + 5.2, k % 2 ? 'pale' : 'stone')); }
     if (v % 2) s.push(box(.1, .82, 0, .9, .9, 1.2, 'wood', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
+  /* the Guild Quarter's building site (iq-m5-198, view/buildsite.js): what lies about a room being raised, in the
+     Quarter's grey stone and slate. Dressed blocks on a pallet; sawn beams stacked on bearers; slates stacked on edge;
+     a mortar board on its stand with a trowel stuck in the heap; a lime tub; window frames leant on a trestle; the gin
+     pole with its jib, block, rope and load and the windlass at its foot; a sawhorse with a timber across it; the
+     setting-out line between its pegs */
+  blockpile: (v) => { const s = [box(.1, .18, 0, .9, .82, 1.8, 'oak'), box(.12, .76, 0, .88, .8, 1.2, 'wood', {noLine: true})];
+    for (let k = 0; k < 5 + (v & 1); k++){ const x = .24 + (k % 3)*.26, y = .36 + (Math.floor(k/3) % 2)*.28, z = 1.8 + (k >= 3 ? 6 : 0); if (k >= 3 && k > 4 + (v & 1)) break; s.push(box(x - .11, y - .12, z, x + .11, y + .12, z + 6, 'dark')); }
+    return {w: 1, h: 1, solids: s}; },
+  timberstack: (v) => { const s = []; for (const x of [.2, .8]) s.push(box(x - .06, .12, 0, x + .06, .88, 2, 'oak'));
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 4 - r; k++){ const y = .2 + k*.17 + r*.085, z = 2 + r*3.2; s.push(box(.04, y - .07, z, .96, y + .07, z + 3.2, r & 1 ? 'oak' : 'wood', {noLine: true})); }
+    return {w: 1, h: 1, solids: turn(s, (v & 1) === 1)}; },
+  slatestack: (v) => { const s = [box(.12, .14, 0, .88, .86, 1.4, 'oak')];
+    for (const y0 of [.24, .58]) for (let k = 0; k < 6; k++){ const x = .2 + k*.11; s.push(box(x, y0, 1.4, x + .07, y0 + .22, 9 - (k === 5 ? 2 : 0), 'slate', {noLine: true})); }
+    s.push(box(.2, .2, 9, .52, .46, 10.2, 'slate'));
+    return {w: 1, h: 1, solids: turn(s, (v & 1) === 1)}; },
+  mortarboard: (v) => { const s = []; for (const [x, y] of [[.3, .3], [.7, .3], [.3, .7], [.7, .7]]) s.push(box(x - .04, y - .04, 0, x + .04, y + .04, 10, 'oak'));
+    s.push(box(.18, .18, 10, .82, .82, 11.4, 'wood'), ell(.5, .5, 12.6, .22, .2, 2.4, 'pale'), box(.58, .44, 13, .6, .54, 17, 'iron', {noLine: true}), box(.59, .47, 17, .61, .51, 20, 'oak', {noLine: true}));
+    if (v & 1) s.push(cyl(.16, .86, .1, 0, 6, 'wood'), cyl(.16, .86, .07, 6, 6.3, 'pale', {noLine: true}));      // a bucket of water by it
+    return {w: 1, h: 1, solids: s}; },
+  limetub: (v) => { const s = [cyl(.42, .5, .3, 0, 9, 'wood'), cyl(.42, .5, .31, 2, 3, 'iron', {noLine: true}), cyl(.42, .5, .31, 6.5, 7.5, 'iron', {noLine: true}), cyl(.42, .5, .26, 8, 8.4, 'pale', {noLine: true})];
+    s.push(rod([.66, .44, 7], [.86, .6, 0], .7, 'oak'), box(.82, .54, 0, .94, .68, 2.4, 'iron'));      // a shovel left leaning on it
+    return {w: 1, h: 1, solids: turn(s, (v & 1) === 1)}; },
+  framestack: (v) => { const s = [box(.12, .2, 0, .2, .8, 9, 'oak'), box(.8, .2, 0, .88, .8, 9, 'oak'), box(.1, .46, 8, .9, .54, 9.6, 'oak')];
+    for (let k = 0; k < 2; k++){ const y = .58 + k*.1, x0 = .22 + k*.06, x1 = .76 - k*.04;
+      s.push(box(x0, y, 0, x1, y + .05, 1.4, 'oak', {noLine: true}), box(x0, y, 15, x1, y + .05, 16.4, 'oak', {noLine: true}), box(x0, y, 0, x0 + .06, y + .05, 16.4, 'oak', {noLine: true}), box(x1 - .06, y, 0, x1, y + .05, 16.4, 'oak', {noLine: true}),
+        box((x0 + x1)/2 - .02, y, 1.4, (x0 + x1)/2 + .02, y + .05, 15, 'oak', {noLine: true}), box(x0 + .06, y + .02, 1.4, x1 - .06, y + .03, 15, 'lampglass', {noLine: true, noShadow: true})); }
+    return {w: 1, h: 1, solids: turn(s, (v & 1) === 1)}; },
+  ginpole: (v) => { const s = [box(.44, .44, 0, .56, .56, 66, 'oak'), box(.4, .4, 0, .6, .6, 2, 'oak')];
+    s.push(rod([.5, .5, 30], [.92, .5, 2], .9, 'oak'), rod([.5, .5, 30], [.5, .92, 2], .9, 'oak'));      // its stays
+    s.push(box(.5, .46, 62, 1.2, .54, 64.4, 'oak'), box(1.1, .44, 57, 1.2, .56, 62, 'iron'));      // the jib out over the wall, the block at its head
+    s.push(box(1.14, .49, 30, 1.16, .51, 57, 'rope', {noLine: true, noShadow: true}), box(1.04, .4, 24, 1.26, .6, 30, v & 1 ? 'oak' : 'dark'));      // the rope and its load
+    s.push(box(.53, .55, 6, .55, .57, 62, 'rope', {noLine: true, noShadow: true}), box(.24, .62, 4, .76, .74, 7, 'wood'), box(.2, .6, 0, .26, .76, 8, 'oak'), box(.74, .6, 0, .8, .76, 8, 'oak'));      // the hauling end to the windlass
+    return {w: 1, h: 1, solids: turn(s, (v & 1) === 1)}; },
+  sawhorse: (v) => { const s = []; for (const x of [.24, .76]){ s.push(rod([x - .08, .3, 0], [x + .02, .5, 11], .7, 'oak'), rod([x + .08, .7, 0], [x - .02, .5, 11], .7, 'oak')); }
+    s.push(box(.08, .44, 11, .92, .56, 14, 'wood'), box(.62, .4, 14, .66, .6, 18, 'iron', {noLine: true}), box(.64, .46, 18, .74, .54, 19.2, 'oak', {noLine: true}));      // the timber across it, the saw left in its cut
+    s.push(ell(.5, .5, .2, .3, .22, .4, 'straw', {noShadow: true, noLine: true}));      // sawdust
+    return {w: 1, h: 1, solids: turn(s, (v & 1) === 1)}; },
+  setline: (v) => { const s = []; for (const [x, y] of [[.12, .5], [.88, .5]]) s.push(box(x - .03, y - .03, 0, x + .03, y + .03, 6, 'oak'));
+    s.push(box(.12, .495, 4.4, .88, .505, 4.8, 'cream', {noLine: true, noShadow: true}), box(.4, .66, 0, .62, .8, 1.6, 'dark'), box(.3, .2, 0, .44, .34, 3, 'oak'), box(.36, .26, 3, .38, .28, 7, 'oak', {noLine: true}));      // a block and a mallet by it
+    return {w: 1, h: 1, solids: turn(s, (v & 1) === 1)}; },
   // a hen coop (iq-m5-034): a timber house on short legs, a nesting box at the side, a ramp up to its little door; the
   // yard's hens live round it (view/citymap.js, view/hallmap.js)
   coop: (v) => { const m = v % 2 ? 'grey' : 'wood', s = [];

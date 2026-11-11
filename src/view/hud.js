@@ -1,4 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { stageOf, siteLine } from './buildsite.js';      // a room being raised, by stages (iq-m5-198)
 import { stressWord, earnedOf, VIRTUES } from '../sim/stress.js';
 import { epicLine, epicCards, epicAskCard, epicChip, epicSheet } from './epicview.js';
 import { EPICS, stageNow } from '../sim/epic.js';      // epic journeys (iq-m5-187)
@@ -781,7 +782,8 @@ export class Hud {
       this.tipT(g, `BUILDING  ${R.name.toUpperCase()}${P.tier > 1 ? '  ·  TIER ' + P.tier : ''}`, x + 10, ly, GOLD, 'left', 'building'); T(g, `${left.toFixed(1)} DAYS LEFT`, x + w - 10, ly, DIM, 'right'); ly += 11;
       const bw = w - 20; g.fillStyle = '#121018'; g.fillRect(x + 10, ly, bw, 5); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, ly + 1, Math.round((bw - 2)*Math.min(1, P.done / P.days)), 3); ly += 9;
       const workers = Object.values(G.heroes).filter(hh => hh.duty === 'build' && !injured(G, hh)).length;
-      T(g, fit(`Speed ${sp.toFixed(1)}x  ·  ${workers} hero${workers === 1 ? '' : 'es'} working${P.craftsmen ? '  ·  craftsmen hired' : ''}`, w - 20), x + 10, ly, FAINT); ly += 13;
+      T(g, fit(`Speed ${sp.toFixed(1)}x  ·  ${workers} hero${workers === 1 ? '' : 'es'} working${P.craftsmen ? '  ·  craftsmen hired' : ''}`, w - 20), x + 10, ly, FAINT); ly += 11;
+      { const st = siteLine({stage: stageOf(P), retier: (G.rooms[P.room] || 0) > 0}); if (st) ly = para(`On the site now: ${st.charAt(0).toLowerCase() + st.slice(1)}.`, x + 10, ly, w - 20, DIM); ly += 2; }      // the stage it is at (iq-m5-198, view/buildsite.js)
       for (const o of P.objectives){ const O = OBJECTIVES[o.id], rw = o.reward === 'rush' ? 'Reward: 40% of the build done at once' : `Reward: ${PERKS[P.room]}`;
         const st = o.done ? 'DONE' : o.accepted ? 'ACCEPTED' : null;
         this.tipHit(x + 8, ly - 2, w - 82, wrap(O.text, w - 80).length*10 + wrap(rw, w - 80).length*10 + 2, 'objectives'); ly = para(O.text, x + 10, ly, w - 80, o.done ? GREEN : CREAM) ; ly = para(rw, x + 10, ly, w - 80, FAINT);
