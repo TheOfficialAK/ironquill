@@ -24,7 +24,7 @@ const FIGHT = `const g = q.guild, I = await import('/src/sim/items.js'), Rg = aw
   const skill = {verdict: 'p_smite', sunward: 'p_light', split: 'r_double', kindled: 'm_arc', rime: 'm_nova'};
   for (const n of Object.keys(g.heroes).slice(0, 4)){ const h = g.heroes[n]; h.lv = Math.max(h.lv || 1, 30); if (!h.gear || !h.gear.weapon) h.gear = Object.assign(I.starterKit(rr, h.cls, h.lv), h.gear || {}); const L = [];
     for (const [sl, pid] of give[h.cls] || []){ if (!h.gear[sl]) continue; h.gear[sl].rar = 'leg'; h.gear[sl].pw = {id: pid, v: .45}; delete h.gear[sl].unique; if (skill[pid]) L.push(skill[pid]); } h.loadout = L; }
-  q.hud.cardOpen = null; q.hud.modal = null; const run = q.testRun({seed: 41, site: 'palewatch'}); q.setSpeed(0); if (!run) return;
+  q.hud.cardOpen = null; q.hud.modal = null; q.hud.welcome = null; { let k = 0; while (q.run && !q.run.result && k++ < 400) q.step(400); const T = g.realm.trip || (g.realm.trip = {}); T.phase = 'home'; T.place = 'hall'; T.party = Object.keys(g.heroes).slice(0, 4); } const run = q.testRun({seed: 41, site: 'palewatch'}); q.setSpeed(0); if (!run) return;
   let k = 0; while (k++ < 8000 && !run.result){ q.step(1); if ((q.view.fx || []).filter(f => f.k === 'pw').length >= 2 && (q.view.nums || []).some(n => n.col === '#f39a48')) break; }
   q.zoom(3, 'run'); await wait(900);`;
 const SHOTS = [
