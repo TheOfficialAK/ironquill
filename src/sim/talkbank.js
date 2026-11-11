@@ -204,9 +204,9 @@ export const TOPICS = [
       ['summer|What was that by the river?', 'A heron. Stood stock still till we were nearly on it.'],
       ['autumn|Who builds all these walls?', 'Somebody\'s great-grandfather, stone by stone.']),
     folk: L('port|Mind the wharf edge, the planks are slick.', 'The hedges want laying before the frost.')},
-  /* the working country, water at the banks and the kit on their backs (iq-m5-219): the fen's peat and eel traps, the
+  /* the working country, water at the banks and the kit on their backs (iq-m5-224): the fen's peat and eel traps, the
      Reach's slag and old workings, the lap of water and the boats on their lines, packs and bedrolls on the road */
-  {id: 'worked', feat: ['iq-m5-219'], where: 'town,camp', w: 1,
+  {id: 'worked', feat: ['iq-m5-224'], where: 'town,camp', w: 1,
     live: (g, o = {}) => { const T = g.realm && g.realm.trip, P = placeById(o.place || (T && T.place)); const R = P && P.region;
       return R === 'gloamfen' ? {land: 'fen'} : R === 'cinder' ? {land: 'cinder'} : null; },
     say: L('fen|Peat stacked on every bank to dry. They burn nothing else out here.', 'fen|Count the eel traps along that dyke.', 'fen|tense|Keep to the withy fences. The ground between them lies.',
@@ -218,14 +218,14 @@ export const TOPICS = [
       ['cinder|tense|Is that a mine mouth in the hill?', 'An old adit. Nobody\'s worked it in years. I hope.'],
       ['cinder|Who tipped all this slag?', 'Generations of smelters. The hills are half spoil now.']),
     folk: L('fen|The turf\'s dry enough to bring in.', 'cinder|Don\'t let the children near the old shafts.')},
-  {id: 'water', feat: ['iq-m5-219'], where: 'town', w: .8,
+  {id: 'water', feat: ['iq-m5-224'], where: 'town', w: .8,
     live: (g, o = {}) => { const P = placeById(o.place); return P && (P.kind === 'port' || P.kind === 'stilt' || RIVERS.some(Rv => (Rv.landings || []).includes(P.node))) ? {} : null; },
     say: L('Hear the water at the bank? Better than any lullaby.', 'Boats nodding on their lines. Peaceful, that.', 'wry|The boats rock and my stomach rocks with them.',
       'I could sit and watch the water lap all day.', 'tense|Still water, and something moving under it.'),
     ex: L(['Do you think they ever sink, tied up like that?', 'Not if the knots are good. Look at them bob.'],
       ['What\'s that slapping noise?', 'Water under the wharf. It never stops.']),
     folk: L('Mind the boats, the lines are slack today.')},
-  {id: 'kit', feat: ['iq-m5-219'], where: 'town,camp', w: .7,
+  {id: 'kit', feat: ['iq-m5-224'], where: 'town,camp', w: .7,
     live: g => { const T = g.realm && g.realm.trip; return T ? {} : null; },
     say: L('Packs down. My shoulders thank you.', 'weary|That pack gets heavier every mile. I\'m sure of it.', 'Unroll the bedrolls before it gets dark.',
       'wry|Whose idea was the second pot? It rode on my back.', 'Bedroll, bread, a dry shirt. What more does anyone need?'),
@@ -404,7 +404,7 @@ export const FEATURES = {
   'iq-m5-195': {what: 'the lushness pass: the country by the month', topics: ['country'], wall: ['country']},
   'iq-m5-196': {what: 'road scenes by the way of travel, the coach', topics: ['ride'], wall: ['ride']},
   'iq-m5-202': {what: 'reunions: a hero back from mending, a lent day, a squad, a stand-in, a long trip or an epic', topics: ['reunion'], run: ['rejoin']},
-  'iq-m5-219': {what: 'the working country, water at the banks, packs and bedrolls on the road', topics: ['worked', 'water', 'kit']},
+  'iq-m5-224': {what: 'the working country, water at the banks, packs and bedrolls on the road', topics: ['worked', 'water', 'kit']},
   'iq-m5-197': {what: 'raids: squads called home, raiders on the road', topics: ['raid_coming', 'raid_after'], battle: ['raid', 'raidBack'], wall: ['raid_call']},
   'iq-m5-206': {what: 'the guild growing: the hall filling, new hands, captains, squads out, on guard or drilling, a hire held for the gold (the mood families and lines in sim/growtalk.js, heard at the hall)', mood: ['crowd', 'newhands', 'captains', 'squadsout', 'guarding', 'training', 'tight'], wall: ['you_grow', 'you_grow_bad', 'you_captain', 'you_squads']},
   'iq-m5-209': {what: 'a named monster waiting for the guild, left by the squads to the Company (the mood family nemesis and its lines in sim/growtalk.js, heard at the hall)', mood: ['nemesis']}
