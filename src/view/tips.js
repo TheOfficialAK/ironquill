@@ -500,7 +500,7 @@ TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, 
 export const NO_HOW = ['weather:', 'dwx:', 'el:', 'maffix:', 'in:', 'out:'];
 const CHARTER_TAB = 'Set it on the CHARTER (a tile of the Guild screen); it counts from the next contract.';
 const HOW = {
-  twoSaves: 'On the start page: NEW GAME below CONTINUE puts the guild in play aside and starts a new guild from nothing, replacing the one kept aside before; SWITCH TO PREVIOUS GUILD swaps the two, so neither is lost. Hold the button on its card for two seconds to confirm (twice when a guild would be wiped for good); it needs your account online, and nothing changes if it cannot keep both.',
+  twoSaves: 'On the start page: NEW GAME starts over and keeps the guild in play as the previous one; SWITCH TO PREVIOUS GUILD swaps the two. Hold the button two seconds to confirm (twice if a guild is wiped). It needs your account online.',
   gold: 'Contracts bring most of it; the squads\' share, sales, events and quests add more. You spend it on rooms, recruits, the forge, couriers and shops; the Steward pays wages and upkeep by itself. Tap the gold at the top for the ledger.',
   renown: 'Clear contracts, harder grades and first clears above all; deeds, events and the squads (a quarter of theirs) add more. It only grows, though a lost raid costs a little.',
   rank: 'Earn the renown and clear the proving site the next rank asks for; the guild then rises by itself. The Guild screen shows what the next rank needs.',
