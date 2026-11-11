@@ -1008,6 +1008,15 @@ export const MODELS = {
   /* the waterside (iq-m5-143, the user, 7 Nov: "Gullhaven's jetty and Reedmarsh look poorly and unrealistically built"):
      a fisher's net hung to dry on its rack (two posts, a pole, the mesh with its cork floats and its lead line), a stack of
      wicker creels, an open boathouse of timber and thatch with a boat drawn up inside on its slip, a fen punt with its pole */
+  /* a mooring post (iq-m5-191, the lushness pass: depth at the water's edge): a stout oak post at the edge of a bank or a
+     quay, its head rounded and weathered dark, an iron band below it, a rope taken twice round it with its end hanging
+     and a coil of it at its foot; look 1 a stone one, a mooring stone with its iron ring */
+  mooring: (v) => { const s = [];
+    if (v % 2){ s.push(box(.33, .33, 0, .67, .67, 12, 'stone'), box(.31, .31, 12, .69, .69, 13.4, 'pale'), rod([.5, .3, 9.5], [.5, .25, 6.5], 1.1, 'iron', {noLine: true}), rod([.5, .25, 6.5], [.5, .3, 4], 1.1, 'iron', {noLine: true})); return {w: 1, h: 1, solids: s}; }
+    s.push(cyl(.5, .5, .15, 0, 15, 'oak'), sph(.5, .5, 15, 2.3, 'wood'), cyl(.5, .5, .158, 12, 13.2, 'iron', {noLine: true}));
+    for (const z of [8.2, 9.6]) s.push(cyl(.5, .5, .175, z, z + 1, 'rope', {noLine: true}));
+    s.push(rod([.36, .58, 9], [.3, .66, 3], .7, 'rope', {noLine: true}), cyl(.72, .7, .13, 0, 1.2, 'rope', {noLine: true, cut: [cyl(.72, .7, .06, -1, 3, 'rope')]}));
+    return {w: 1, h: 1, solids: s}; },
   netrack: (v) => { const s = [], m = v % 2 ? 'oak' : 'wood';
     for (const x of [.14, 1.86]) s.push(rod([x, .5, 0], [x, .5, 27], 1.3, m));
     s.push(rod([.06, .5, 25.5], [1.94, .5, 25.5], .9, m));

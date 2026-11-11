@@ -112,7 +112,7 @@ export const USES = {
   f_cart: U('rummage', .4, 'loaded at its tail', {folk: true}), haywain: U('lift', .55, 'hay forked up onto it', {by: 'farmer|carter|groom', folk: true}), wagon: U('lift', .45, 'loaded at its tail', {by: 'carter|porter|trader', camp: ['keeper'], folk: true}), f_wagon: U('lift', .45, 'loaded at its tail', {camp: ['keeper'], folk: true}),
   orecart: U('rummage', .4, 'ore shovelled in', {by: 'miner|smelter|carter|assayer', folk: true}), f_orecart: U('rummage', .4, 'ore shovelled in', {by: 'miner|smelter|carter|assayer', folk: true}),
   chainwinch: U('crank', .4, 'wound to bring the cage up', {by: 'miner|mine captain|smelter|assayer', folk: true}), crane: U('crank', .4, 'wound to swing a load ashore', {by: 'docker|sailor|harbourmaster|customs', folk: true}),
-  bollard: U('leanon', .35, 'a mooring rope made fast', {by: 'docker|sailor|fisher|harbourmaster', folk: true}), f_bollard: U('leanon', .35, 'a mooring rope made fast', {by: 'docker|sailor|fisher|harbourmaster', folk: true}),
+  bollard: U('leanon', .35, 'a mooring rope made fast', {by: 'docker|sailor|fisher|harbourmaster', folk: true}), f_bollard: U('leanon', .35, 'a mooring rope made fast', {by: 'docker|sailor|fisher|harbourmaster', folk: true}), mooring: U('leanon', .35, 'a mooring rope made fast', {by: 'docker|sailor|fisher|boatman|harbourmaster', folk: true}),
   netrack: U('mend', .5, 'nets mended on it', {by: 'net-mender|fisher|fishwife|sailor', folk: true}), creels: U('rummage', .3, 'the catch sorted into them', {by: 'fisher|fishwife|net-mender', folk: true}),
   eeltrap: U('rummage', .25, 'emptied and set again', {by: 'fisher|net-mender', folk: true}),
   // the district yards and trades (iq-m5-049b)
