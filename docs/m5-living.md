@@ -3829,6 +3829,34 @@ notice board", Greywater's board "The notice board", as build 3 renamed its labe
   only (a voice's stamp three times in 2,626 lines, no night in Hollowmere Deep to watch, the giant bosses not built, an
   unplayed path in the tactics check, the cleric's share of lines).
 
+## iq-m5-201: the G2 follow-up, the gold kept for the Company's gear (11 Nov, branch `work-hire201`, from main at iq-m5-186)
+The user's answers of 8 Nov to G2's three open questions, "as recommended": (1) the guild's level stays as built (the
+Company and the longest-serving hands, as many as the old barracks held); (3) a squad's haul and gems stay in the renown
+pool; (2) the Steward hires past the old beds only while the gold also covers the Company's gear, and the lodgings' upkeep
+is lowered too if the gold is still drained. Built:
+- **A bed past the old barracks' waits for the Company's next piece** (`sim/steward.js gearFund`, `GEAR_KEEP` 1): on top
+  of the reserve and the next room's want, the coffers keep what a master's commission for the Company's least-levelled
+  member would cost (`sim/forge.js commCost`: its gold and the materials sent for; about 2,600 gold at day 100, 4,600 at
+  day 450 on seed 4100).
+- **The Steward's forge work for the Company and the longest-serving hands** (`sim/forge.js stewardForge`, `hall.js
+  coreRoster`): measured, the gold was drained by the forge, not the hiring: on seed 6100 at day 1,500 the forge took 2.06
+  million against main-before-G2's 1.63 million, the Steward tempering and socketing the gear of the dozens of squad
+  heroes at home while the Company was out; now, as before G2, he tends the Company and as many others as the old
+  barracks held, and the rest of a big roster wears what its contracts bring.
+- **The lodgings at half the upkeep** (`LODGE_UPKEEP` .5: the barracks' tiers IV and V and the four lodgings).
+- Check: `tools/police/guild173.mjs` data (the Company's piece kept back, the lodgings' rate, the forge's work only for the
+  core, with a guard that the check sets the Steward some work).
+
+Measured (`measure.mjs` in the session's scratch: one guild each, no input, Arm; renown and the gold the guild had or spent
+in the Treasury at day 1,500):
+| seed | before G2 (iq-m5-178) | main at iq-m5-186 (G2) | with the gear's gold only | and the forge for the core | and the lodgings' upkeep (built) |
+|---|---|---|---|---|---|
+| 4100 | 107,213; 175k + 973k | 90,673; 28k + 336k | 85,931; 16k + 388k | 81,786; 77k + 579k | 81,286; 46k + 476k |
+| 6100 | 93,451; 181k + 789k | 72,989; 8k + 202k | 83,930; 27k + 245k | 85,942; 48k + 592k | 84,857; 187k + 653k |
+The gold is back near its pace before G2 (the coffers and the Treasury 0.52 and 0.84 million against 1.15 and 0.97; G2
+left 0.36 and 0.21), so the Treasury's commissions run again. Renown on the two seeds is 83,072 on average against G2's
+81,831 and 100,332 before G2: the gold did not bring the renown back; rank B came on days 1,205 and 1,146 (before G2 941
+and 1,131). Further out, seed 6100 at day 2,500: renown 150,966 against 187,409 before G2 (19% behind; before G2 reached rank A on day 2,623), the coffers and the Treasury 2.26 million against 2.54 million (the gold back to nine tenths), 61 heroes. What still keeps the bigger guild's renown behind is not found yet: an open question.
 
 ## iq-m5-191 (built as iq-m5-196): collections (8 Nov, branch `work-coll196`, from main at iq-m5-178, merged with main at iq-m5-180, iq-m5-186 and iq-m5-189)
 
@@ -4112,6 +4140,18 @@ The pass agreed between 27 Oct and 2 Nov (`docs/open-items.md` 3b), built in fou
 | weather | 5 | 24 of 26 | 0 | 1 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
 
 **Open questions** (for the user): the knight's band 2 is still the smallest step (steel on steel; a coloured brigandine instead?); Saltmere's quay made stone (keep, or the timber wharf back?); a moving lap on soft banks and boats bobbing; the fen and the Cinder Reach still the barest ground (peat cuttings, eel traps, slag tips want a sign-off); the hedges' bocage over the Heartland (lighter?); a pack or bedroll layer on the Company on the road; monsters' backs; more standing dressing in dungeons.
+## iq-m5-200: foes that notice, others that help, a lock that never holds (11 Nov, branch `work-dfix202`, from main at iq-m5-186)
+The user's points 1, 13 and 20.
+- **(1) "people in red cloaks standing around" that the heroes walked past.** Not respawning (main has none inside a contract). They were the Ashen Cult's own monsters (look `red`: Cult zealots, adepts, knives), unaware foes. Measured over 18 real contracts at Grades I, III and V: foes stood unstirred in the party's view for up to 50 s. Two causes: the party's view (`run.js reveal`) is a disc of 5.5 tiles with no line of sight, so rooms behind a wall were drawn with their foes in them; and a foe noticed the party only within 5.2 tiles (less in fog) with line of sight, shorter than the party's own light. Fixed:
+  - a foe notices the party as far as the party sees it (`NOTICE.past` past `5.5 × lightOf`), or hears it within `NOTICE.hear` 3.2 tiles round a corner with a walk of 5 steps (`nearWalk`); its room wakes with it (`sim/run.js foeAct`, `NOTICE`);
+  - a foe that lost the party walks back to its post (`f.post`, `backToPost`), never left standing where the chase ended;
+  - the view draws an unstirred foe only where a standing hero has it in plain sight (`view/world.js foeSeen`); asleep in a niche or under water (dormant) it is drawn faint as before and wakes when the party passes close; the lair still waits for the party to come for it.
+  - Another guild's party was not the cause: the others' idle watch held (2.9 s at most in `tools/meettest.mjs`).
+- **(13) Treasure hunters with bows who did not help.** The others' own fight task dropped every foe that had noticed the Company (`!f.aware`), and no meeting could begin during a fight. Now (`sim/meet.js JOIN`, `joinFight`): when the Company's fight comes within 7 tiles of them and in their sight, friendly, trading and needy parties join it as a team for the fight (the shared kill order `allyTarget`, out of the lanes `laneStep`, the held passage `allySpot`), then split what was found by heads and go their way (a first meeting greets the party after); the neutral and the greedy stand off out of reach, weapons out, and fight back only when set upon (foes take a body of theirs in the way as fair game, `run.js fairGame`); cutthroats wait for their own moment as before. Their archers, mages and bards loose real arrows, bolts and notes (`blow`, `mApi.shoot`), drawn as the Company's are.
+- **(20) The key "missing though gone from the pedestal", over 100 minutes stuck.** The empty pedestal was the vault key's (the party had already taken it); the lock they stood at was the lost-key puzzle's grate. Its keeper, a body, lay in a one-cell nook beside a solid prop, and the spot a searcher walks to was closer to the wall than a body can stand: every hero walked up, stopped half a pace short, gave up after 6 s and the next tried, for 15 minutes on the dungeon clock (the seed found by `tools/keystall202.mjs`). Also, other parties searched bodies and could take the key's keeper, leaving the key lost for good. Fixed: a searcher held up within arm's reach of the thing searched gets on with it (`run.js actStep`); others never search the body that holds a lost key (`others.js takes`); and never a dead end: a key looked for `PZ.keyWait` 150 s, its keeper searched by someone else, or out of everyone's reach, and the lock is broken instead with a line in the chronicle (`run.js puzzleGoal`).
+- **(20) The user's own case** (their photos: the Greywater Catacombs, Grade II, floor 3, a party of three at level 7, Brynja, Brann, Wren, the clock past 100 minutes): the party's marching order was built as everyone after the first hero (`run.order = heroes.slice(1)`), as if the first always led. Listed Brynja first, the party is led by Brann (the paladin holds the front), so Brynja was never in the order: she never followed, and a search she began beside the way was never stepped, never finished and never given up, while the others waited on her. On main that case sat 1,077 s on floor 3 and ran to 74 minutes; now the order holds everyone (the leader skipped as it walks, whoever it is) and the longest stretch with nothing new is 138 s.
+- **Talk for what this build adds** (the user's standing rule of 11 Nov): two new kinds of battle banter in `sim/talk.js BATTLE` (another party come to the fight; a sleeper woken in its niche or under the water), said once a fight and never while a friend is down, and `PUZZLE_TALK` with two kinds (a lock broken when the key cannot be had or a puzzle forced; the long way round), spoken by the hero who decides it (`puzzleLine`, the puzzles' `A.talk`); each kind has three lines in each of the thirteen voices (lines kept private).
+- **Checks:** `tools/police/dfix202.mjs` (and `stalls`: every hero in the marching order whoever is listed first, and the user's case through `tools/floorstall202.mjs`, a stretch with no new room, fight, puzzle or camp over 1,200 s on the dungeon's clock fails) (live: `notice`, a foe in plain sight within the party's light unstirred over 3 s fails; `helpers`, a friendly party in reach and sight of the Company's fight not fighting it over 4 s fails, and someone must join and someone must shoot; `locks`, through `tools/keystall202.mjs`, a lock held over 300 s fails), registered in `tools/police.mjs` and the rules ledger's round-2 and others entries. `node tools/keystall202.mjs [runs] [grades] [v]` on its own.
 ## iq-m5-199: legendary powers, the Armourer's Roll and imprinting, the equipment spec's G3 (8 Nov, branch `work-gearG3`, from main at iq-m5-178)
 
 The equipment spec's third build (`docs/m5-equipment-spec.md`, signed off 7 Nov: "eight equip choices, all as recommended"): decision 5A, and the art for generic legendaries that 5A asks for; with G2's open point (the forge's reforge says the range it rolls in before you pay).

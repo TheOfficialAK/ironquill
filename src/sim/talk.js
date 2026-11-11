@@ -1185,6 +1185,40 @@ export function fightWay(run, st){
   return hp > .6 && foes <= Math.max(1, Math.floor(st.length/2)) ? 'good' : 'even'; }
 /* called every tick of a fight (run.js talkStep): watches who landed a kill and who took a blow, and now and then says a
    line, with an answer a moment later. Returns nothing; bubbles through say(h, text) */
+/* iq-m5-200 (the user, 11 Nov: talk for every new feature): another party fighting beside the Company, and a foe that
+   lay still in its niche or under the water waking as they pass; said once a fight, never while a friend is down */
+Object.assign(BATTLE, {
+  allies: BT({gruff: ['Good. More blades.', 'Took their time.', 'Help\'s help. Take it.'], dry: ['Company. How thoughtful.', 'Oh, now they join in.', 'Reinforcements. How novel.'],
+    grand: ['Welcome, friends! To arms!', 'Allies at our side!', 'Well met, and well timed!'], warm: ['Oh, thank goodness. Help!', 'Bless them, they\'re with us.', 'Friends! Stay close, all of you.'],
+    eager: ['They\'re with us! Brilliant!', 'More of us! Come on!', 'Look, help!'], nervous: ['They\'re on our side? Good. Good.', 'Oh thank the gods.', 'Are they helping? They\'re helping.'],
+    blunt: ['Help. Use it.', 'They\'re with us.', 'Good. Fight.'], poetic: ['Strangers become shield-friends.', 'Two fires against one dark.', 'Well. Not alone after all.'],
+    devout: ['The gods send help.', 'Blessed are those who stand with us.', 'Light keep them too.'], sly: ['Free help? I\'ll take it.', 'Watch them. Then thank them.', 'Handy. Who\'s paying?'],
+    cheerful: ['Ooh, friends! Lovely!', 'The more the merrier!', 'Hello there! Mind the axe!'], stoic: ['Allies. Hold together.', 'With them, then.', 'Good. Hold.'],
+    fierce: ['Ha! More for the fight!', 'Welcome to the fray!', 'Fight with us, then!']}),
+  woke: BT({gruff: ['That one\'s awake.', 'Wasn\'t dead. Is now.', 'Watch the walls.'], dry: ['Oh good, it was only napping.', 'Not as dead as advertised.', 'Lovely. It moves.'],
+    grand: ['It wakes! Stand fast!', 'The sleeper stirs!', 'Up it comes. Meet it!'], warm: ['Careful! That one\'s up!', 'Oh no you don\'t. Back!', 'Mind yourselves, it\'s moving!'],
+    eager: ['It moved! It\'s alive!', 'Whoa! Up it comes!', 'Got a live one!'], nervous: ['It moved. Did that just move?', 'Oh gods it\'s awake.', 'I knew it. I knew it!'],
+    blunt: ['Awake. Kill it.', 'It\'s up.', 'Moving one.'], poetic: ['The stone remembers how to walk.', 'What slept, wakes.', 'Old bones, new anger.'],
+    devout: ['Rest denied. Back to your sleep!', 'The unquiet wakes. Light, guard us.', 'Back to your grave!'], sly: ['Playing dead. Clever thing.', 'Saw that coming. Mostly.', 'Sneaky. I like it. Kill it.'],
+    cheerful: ['Ooh, a surprise one!', 'Up and about, are we?', 'Morning! Now go back down.'], stoic: ['It wakes. Ready.', 'Steady. It\'s up.', 'Meet it.'],
+    fierce: ['Awake? Good! Come on!', 'Wake up and fight me!', 'Ha! Up you come!']})});
+/* a puzzle given up: the lock broken when the key cannot be had, or the long way round (iq-m5-200) */
+export const PUZZLE_TALK = {
+  broke: BT({gruff: ['Enough looking. Break it.', 'Key or no key, it opens.', 'Stand back. I\'ll have it off.'], dry: ['We could keep looking. Or we could hit it.', 'The key\'s clearly shy. Hammer, then.', 'Subtlety is overrated.'],
+    grand: ['No lock shall hold us!', 'We shall make our own key!', 'Stand aside. This door yields today.'], warm: ['Let\'s not lose the whole day to it.', 'Right. We\'ll open it the hard way.', 'Careful of your hands, now.'],
+    eager: ['Can I break it? Let me break it!', 'Forget the key!', 'Smash it!'], nervous: ['Is breaking it allowed?', 'Fine, break it. Quickly.', 'Please let it open.'],
+    blunt: ['Break it.', 'No key. Force it.', 'Hammer.'], poetic: ['Every lock has a weaker friend: the hinge.', 'Iron yields to patience. Or to iron.', 'The key is lost. The door need not be.'],
+    devout: ['Forgive us. We must go on.', 'The way must open. Gods, give me strength.', 'May this be the right path.'], sly: ['Locks are only polite requests.', 'I know a trick or two. Mostly this one.', 'Keys are for the honest.'],
+    cheerful: ['Right! Hitting time!', 'New key coming up!', 'One smashed lock, coming up!'], stoic: ['We go through.', 'Force it.', 'Through, then.'],
+    fierce: ['Out of my way, door!', 'I\'ll make a hole!', 'Doors fear me!']}),
+  round: BT({gruff: ['Long way, then.', 'Not worth it. Round.', 'Fine. We walk.'], dry: ['The scenic route it is.', 'I did want more walking.', 'Defeated by a door. Charming.'],
+    grand: ['Another road shall serve!', 'We go around. For now.', 'This puzzle may keep its secret.'], warm: ['Never mind. There\'s another way.', 'Let\'s not fret over it.', 'Round we go, then.'],
+    eager: ['Round it is! Come on!', 'Shortcut, but backwards!', 'Another way! Let\'s go!'], nervous: ['Is the long way safe?', 'Round. Fine. Stay close.', 'I didn\'t like that door anyway.'],
+    blunt: ['Round.', 'Other way.', 'Leave it.'], poetic: ['The long road has its own stories.', 'Some doors are only for looking at.', 'Around, then, like water.'],
+    devout: ['Another path is given.', 'The gods close one door.', 'We go where we may.'], sly: ['Never liked front doors.', 'There\'s always a back way.', 'We\'ll come back for it. Maybe.'],
+    cheerful: ['A nice walk, then!', 'Round we go!', 'More to see this way!'], stoic: ['We go round.', 'Leave it.', 'Onward.'],
+    fierce: ['Bah! Round, then!', 'It got lucky.', 'Next time, door.']})};
+export function puzzleLine(run, h, kind){ const L0 = (PUZZLE_TALK[kind] || {})[voiceOf(h)] || (PUZZLE_TALK[kind] || {}).stoic; if (!L0) return null; const M = vmem(run), L = L0.filter(t => !saidLately(M, t)); if (!L.length) return null; const t = pick(run.br, L); noteSaid(M, t); return tidy(run, t); }
 export function battleTalk(run, st, say){
   const tk = run.talk, B = run.br, snap = tk.bsnap || (tk.bsnap = {});
   let kill = null, blow = null;
@@ -1197,6 +1231,9 @@ export function battleTalk(run, st, say){
   const LIGHT = new Set(['score', 'scoreBack', 'kill', 'killBack', 'turn', 'turnBack']);
   const others = h => st.filter(q => q !== h), out = (h, text, k2, h2, sub) => { tk.bmeta = {way, kind: k1, light: LIGHT.has(k1)}; say(h, capFirst(text)); if (k2 && h2){ const t2 = line(k2, h2); if (t2) (tk.bq || (tk.bq = [])).push({t: run.t + 1.6, h: h2, text: capFirst(fill(t2, sub)), meta: {way, kind: k2, light: LIGHT.has(k2)}}); } tk.bnext = run.t + 7 + B()*8; };
   const fill = (t, s) => t.replace(/\{(\w+)\}/g, (m, k) => s[k] != null ? s[k] : m);
+  if (way !== 'bad' && !friendDown(run)){      // others come to the fight, or a sleeper wakes (iq-m5-200): once each a fight
+    const M = run.meet; if (M && M.mode && M.mode.k === 'team' && M.mode.assist && tk.allyFight !== run.fightNo){ tk.allyFight = run.fightNo; const a = pick(B, st), t = line('allies', a); if (t){ out(a, t); return; } }
+    if (tk.woke != null && run.t - tk.woke < 3 && tk.wokeFight !== run.fightNo){ tk.wokeFight = run.fightNo; const a = pick(B, st), t = line('woke', a); if (t){ out(a, t); return; } } }
   if (way === 'bad'){ if (B() > .35) { tk.bnext = run.t + 3; return; }
     const down = run.heroes.find(h => h.downed && h.alive && !h.dead), a = pick(B, st);
     if (down && a !== down){ const t = line('down', a); if (t){ out(a, fill(t, {b: down.name})); return; } }

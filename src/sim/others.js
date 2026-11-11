@@ -13,6 +13,8 @@
 export const WORK = {share: .5, rooms: [3, 10], est: 280, estFloor: .1, look: 1.6, chest: [1.4, 2.4], chests: 2, hit: .13, rate: 1.3, foeHit: .009, heal: .008, healNone: .0025,
   rest: .5, back: .24, stuck: 6, barred: 300, barWork: 18, lairWait: 160, lurk: 200, pace: .95, gap: 1.15};
 const TAKE = ['cache', 'tomb', 'coffin', 'gold', 'dead', 'urn', 'sacks'];
+/* what they search: never the body that holds a lost key's key (sim/sprawl.js pzKey): it is the party's to find, and they took it and left the party at the lock (the user's point 20, iq-m5-200) */
+const takes = p => p.search && TAKE.includes(p.search) && p.pzKey == null;
 /* a foe the others leave alone: the floor's guardians, a champion, a master and anything summoned */
 export const strong = f => !!(f.boss || f.kit || f.lt || f.elite || f.rank === 'champion' || f.summoned || f.minion || f.kind === 'cage' || f.stranger);
 export const est = (M, i) => WORK.est*(1 + WORK.estFloor*i)/(M.pace || 1);
@@ -43,7 +45,7 @@ function entryOf(run, M, A){
 function routeOf(run, M, A, E){
   const d = run.d, R = run.mtr, from = E.room, rooms = d.rooms.filter((rm, i) => { if (i === from || i === d.exit || i === d.vault || ['vault', 'boss', 'stairs', 'entrance'].includes(rm.type)) return false; const at = freeIn(run, A, rm, true); return !!at && A.reach(E.at, at); });
   const n = Math.max(WORK.rooms[0], Math.min(WORK.rooms[1], Math.round(rooms.length*WORK.share)));
-  const worth = rm => 1 + d.props.filter(p => p.search && TAKE.includes(p.search) && roomAt(run, p.x, p.y) === rm.id).length*.6 + run.foes.filter(f => f.alive && f.room === rm.id && !strong(f)).length*.25;
+  const worth = rm => 1 + d.props.filter(p => takes(p) && roomAt(run, p.x, p.y) === rm.id).length*.6 + run.foes.filter(f => f.alive && f.room === rm.id && !strong(f)).length*.25;
   const pool = rooms.map(rm => ({rm, w: worth(rm)*(.6 + R()*.8)})).sort((a, b) => b.w - a.w).slice(0, n).map(q => q.rm);
   // nearest first from where they stand: a walk that makes sense, then the way on
   const out = []; let at = d.rooms[from] || d.rooms[0];
@@ -87,7 +89,7 @@ export function come(run, M, A, frac){
 /* a room they worked while the Company was elsewhere: its ordinary foes fallen to them, its chests open */
 function workedOff(run, M, rm){ if (!rm) return; const O = M.O;
   for (const f of run.foes) if (f.alive && f.room === rm.id && !strong(f) && !f.aware){ f.alive = false; f.hp = 0; f.byOthers = true; O.kills++; O.loot += Math.round(15*run.gs); }
-  let n = 0; for (const p of run.d.props) if (n < WORK.chests && p.search && TAKE.includes(p.search) && !p.searched && !p.claim && !p.hidden && roomAt(run, p.x, p.y) === rm.id){ p.searched = true; p.byOthers = true; if (p.after) p.type = p.after; O.chests++; O.loot += Math.round((20 + 10*run.floorIdx)*run.gs); n++; }
+  let n = 0; for (const p of run.d.props) if (n < WORK.chests && takes(p) && !p.searched && !p.claim && !p.hidden && roomAt(run, p.x, p.y) === rm.id){ p.searched = true; p.byOthers = true; if (p.after) p.type = p.after; O.chests++; O.loot += Math.round((20 + 10*run.floorIdx)*run.gs); n++; }
 }
 /* off the Company's floor: their own clock */
 export function offFloor(run, M, A, dt){
@@ -137,7 +139,8 @@ function placeLair(run, M, A){
 function leaveNow(run, M, A, why){ gone(run); M.O.phase = 'gone'; M.O.why = why; }
 
 /* ------------------------------------------------------------------ on the Company's floor: the work, tick by tick */
-export function onWork(run, M, A, dt){
+export function onWork(run, M, A, dt){ workStep(run, M, A, dt); const S = standingS(run); if (S.length > 1) keepApart(run, A, S, A.speed*WORK.pace*.6); }
+function workStep(run, M, A, dt){
   const O = M.O, S = standingS(run); if (!S.length){ if (O.phase === 'here' && !(run.strangers || []).some(s => s.alive)){ O.phase = 'gone'; O.end = O.end || 'back'; } return; }
   const L = S[0], d = run.d, sp = A.speed*WORK.pace*(O.hp < .4 ? .75 : 1);
   // they heal between fights: their healer, or rest and bandages
@@ -204,7 +207,7 @@ function clearTask(run, M, A, room){
   const foes = run.foes.filter(f => f.alive && f.room === room && !strong(f) && !f.aware && (f.vsO == null || run.strangers.some(q => q.id === f.vsO && q.alive)));
   if (foes.length){ for (const f of foes) if (f.vsO == null) f.vsO = L.id; return {kind: 'fight', room, foes}; }
   const done = run.d.props.filter(p => p.byOthers && roomAt(run, p.x, p.y) === room).length;
-  if (done < WORK.chests){ const ps = run.d.props.filter(p => p.search && TAKE.includes(p.search) && !p.searched && !p.claim && !p.hidden && !p.othersSkip && roomAt(run, p.x, p.y) === room);
+  if (done < WORK.chests){ const ps = run.d.props.filter(p => takes(p) && !p.searched && !p.claim && !p.hidden && !p.othersSkip && roomAt(run, p.x, p.y) === room);
     if (ps.length){ const p = ps.reduce((a, b) => Math.hypot(b.x - L.x, b.y - L.y) < Math.hypot(a.x - L.x, a.y - L.y) ? b : a), at = besideOf(A, p, L);
       if (at && A.reach([L.x, L.y], at)){ O.best = 1e9; O.stuckT = 0; return {kind: 'chest', room, p, at, dur: WORK.chest[0] + run.mtr()*(WORK.chest[1] - WORK.chest[0])}; } p.othersSkip = true; } }
   if (O.hp < WORK.rest) return {kind: 'rest', t: 0, dur: 6};
@@ -223,6 +226,14 @@ function stepTo(run, M, A, s, to, sp, near){ A.moveE(s, to[0], to[1], sp, near);
   const O = M.O, last = O.trail[O.trail.length - 1]; if (!last || Math.hypot(last.x - s.x, last.y - s.y) > .45){ O.trail.push({x: s.x, y: s.y}); if (O.trail.length > 30) O.trail.shift(); } }
 function stuck(run, M, L, to, dt){ const O = M.O, dd = Math.hypot(to[0] - L.x, to[1] - L.y);
   if (dd < O.best - .3){ O.best = dd; O.stuckT = 0; return false; } O.stuckT += dt; if (O.stuckT > WORK.stuck){ O.best = 1e9; O.stuckT = 0; return true; } return false; }
+/* side by side, never inside each other: they may slip past each other as friends do (idleWatch), so two closing on the
+   same foe, or holding still, stood in one spot (the policing's bodies check, iq-m5-200); the later steps aside */
+export const APART = .62;
+export function keepApart(run, A, S, sp){
+  for (const s of S){ const o = S.find(q => q !== s && q.id < s.id && Math.hypot(q.x - s.x, q.y - s.y) < APART); if (!o) continue;
+    const l = Math.hypot(s.x - o.x, s.y - o.y), ux = l > .02 ? (s.x - o.x)/l : 1, uy = l > .02 ? (s.y - o.y)/l : 0;
+    for (const [vx, vy] of [[ux, uy], [-uy, ux], [uy, -ux], [-ux, -uy]]){ const tx = o.x + vx*APART*1.3, ty = o.y + vy*APART*1.3; if (A.free(tx, ty)){ A.moveE(s, tx, ty, sp, .1); break; } } }
+}
 /* the rest walk in file behind the first */
 export function follow(run, M, A, S, sp){ const O = M.O;
   S.forEach((s, i) => { if (i === 0) return; const back = WORK.gap*i; let acc = 0, px = S[0].x, py = S[0].y, tx = null, ty = null;
@@ -244,7 +255,7 @@ export function idleWatch(run, M, dt){
   for (const s of run.strangers || []){ if (!s.alive || s.downed){ s.idleT = 0; continue; }
     const lead = !M.mode && s === (run.strangers || []).find(q => q.alive && !q.downed);
     if (lead && M.O.stuckT > 2.5){ if (!(s.thruT > run.t) || !s.thruAll){ s.thruT = run.t + 1.5; s.thruAll = true; } }      // (the first, held up for good by a sleeping foe in a doorway or a crowd: through, as anyone is at the last)
-    else if (!(s.thruAll && s.thruT > run.t)){ s.thruT = run.t + .25; s.thruAll = false; }      // (they slip past each other and the Company in a narrow way, as friends do: sim/bodies.js; a file turning round in a corridor jammed itself, and one standing in a corridor held the Company up)
+    else if (!(s.thruAll && s.thruT > run.t) && s.doing === 'walk'){ s.thruT = run.t + .25; s.thruAll = false; }      // (only while on the move: at a fight or a chest they keep their own room, iq-m5-200)      // (they slip past each other and the Company in a narrow way, as friends do: sim/bodies.js; a file turning round in a corridor jammed itself, and one standing in a corridor held the Company up)
     const moved = Math.hypot(s.x - s.ox, s.y - s.oy); s.ox = s.x; s.oy = s.y;
     if (moved > .004 || ['fight', 'work', 'talk', 'wait', 'down'].includes(s.doing) || M.mode) s.idleT = 0; else s.idleT += dt;
     if (s.idleT > (M.idleMax || 0)) M.idleMax = s.idleT; }

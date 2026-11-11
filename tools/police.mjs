@@ -148,6 +148,7 @@ import * as SWP from './police/swap.mjs';      // a Company of six: the founders
 import * as PK115 from './police/peek115.mjs';      // gathering places bigger, peeking in, the keepers' card (iq-m5-115)
 import * as CMP from './police/campnight.mjs';      // the Company's camp, watchable (iq-m5-100)
 import * as O110 from './police/others110.mjs';      // others in the dungeon the whole way (iq-m5-110)
+import * as D202 from './police/dfix202.mjs';      // foes notice the party, others join its fights, no lock holds it (the user's points 1, 13, 20, iq-m5-200)
 import * as D143 from './police/townD143.mjs';
 import * as F194 from './police/follow194.mjs';      // small agreed follow-ups: the elk, the Howe at a giant's size, WATCH AGAIN, the keeper's spot, the ground's stand-in, the rules ledger's gaps (iq-m5-192)      // the great days in the square, goods on show, the Quarter's people, shops bigger, the waterside (iq-m5-143)
 import * as WA191 from './police/water191.mjs';      // depth at every water's edge in towns: faces, banks, moorings, boats afloat (iq-m5-195)
@@ -221,7 +222,7 @@ const CHECKS = [
   ['data', 'a Company of six: seats, founders', () => SWP.data()], ['sim', 'the extra seats in every situation', () => SWP.sim({days: quick ? 8 : 12})], ['live', 'contracts with five and six', () => SWP.live({grades: quick ? [5] : [1, 5]})],
   ['data', 'time away\'s worth and words', () => AWY.data()], ['static', 'time away settled unseen', () => AWY.stat()], ['sim', 'time away on one clock', () => AWY.sim({guilds: quick ? 1 : 2, warm: quick ? 10 : 20})],
   ['data', 'the Company\'s camp: library, area, words', () => CMP.data()], ['sim', 'the Company\'s camp over weeks', () => CMP.sim({guilds: quick ? 1 : 2, days: quick ? 10 : 20})], ['live', 'the Company\'s camp: every happening played', () => CMP.live()],
-  ['data', 'others the whole way', () => O110.data()], ['live', 'others the whole way', () => O110.live({n: 1, grades: quick ? [1, 5] : [1, 4, 7]})],
+  ['data', 'others the whole way', () => O110.data()], ['live', 'others the whole way', () => O110.live({n: 1, grades: quick ? [1, 5] : [1, 4, 7]})], ['live', 'foes notice the party (iq-m5-200)', () => D202.notice({grades: quick ? [1, 3] : [1, 3, 5]})], ['live', 'others join the Company\'s fights (iq-m5-200)', () => D202.helpers({grades: quick ? [3] : [1, 3, 5]})], ['live', 'no lock holds the party (iq-m5-200)', () => D202.locks({grades: quick ? [3] : [3, 5]})], ['live', 'no floor holds the party (iq-m5-200)', () => D202.stalls({n: quick ? 1 : 3})],
   ['static', 'people lit as a whole, the whole screen', () => UL113.stat()], ['live', 'people lit as a whole', () => UL113.frames()], ['live', 'decision cards\' buttons pressed', () => UL113.cards()],
   ['world', 'fire on its source', () => A116.flames()], ['data', 'the audit\'s leftovers held', () => A116.leftovers()], ['live', 'never a white-out in a fight', () => A116.washout()],
   ['data', 'road scenes by the way of travel, words that fit the hand', () => S204.data()], ['sim', 'road events on the leg they were staged for', () => S204.sim({days: quick ? 14 : 30, guilds: quick ? 1 : 2})], ['live', 'town life: business, then a spread', () => S204.live({secs: quick ? 70 : 120})],
