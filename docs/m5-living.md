@@ -4133,3 +4133,23 @@ The design of 8 Nov (`docs/designs/m5-designs.md`, sections 4 and 5), signed off
 - Seen: pinned notes on NOTICES and the first three in the quest book after the quests; the tips `commissions`, `commPin`; the handbook pages "The Heat dial" and "Commissions".
 
 **Saves:** the Charter's `heat` 0 and `heatBar` [] by default, `g.realm.heat` and `g.realm.comm` made on first use; no migration (savecompat: every corpus save loads and plays on).
+
+**Talk** (the standing rule of 11 Nov, `src/sim/heattalk.js`; the lines kept private, counts only): two dungeon topics, a floor under Heat and a guardian made stronger by it, open and reply in all thirteen voices (`HEAT_T`, laid into `talk.js` beside the others; `heat_on` noted as the Company goes in, `heat_guard` when a guardian is first seen, said as a bark since talk never lands at first sight); the chronicle's lines for both (`HEAT_LOG`, picked by the seed); chit-chat in towns, the hall and camps about a commission in hand, pinned or just met, a weekly's choice, the dial up, a step dropped, a Heat deed (`COMM_SAY`, `HEAT_SAY`, in `chitchat.js heroChat` at low weights); the wall's posts of a guild's own hard contract, the guild's Heat deed and the boards' commissions (`WALL_HEAT`, with replies). 312 lines in all. Counted by `node tools/heattalk199.mjs [n]`: 8 Heat contracts gave 5 chronicle lines (the log keeps its last lines), 7 conversations on the floor under Heat and 18 guardian barks; Heat off, none. 300 days at the dial at 3: 9 posts of a guild's own Heat feat, 2 on the guild's, 48 on the boards in 3,701; about 12% of the hall's chit-chat touches commissions or the dial. The policing's data check holds every voice and the bubble's length; the language engine's checks 0 errors (its one warning, a voice's stamp repeated, is main's too).
+
+**Measured.** At-level wins (`MON=1 SITES=all node tools/gradetest.mjs 24 <grade>` with `HEAT=`), rough as the user asks:
+
+| Grade | Heat 0 | Heat 1 | Heat 2 | Heat 3 | Heat 4 | Heat 5 |
+|---|---|---|---|---|---|---|
+| II | 16 | 19* | | | | |
+| IV | 17 | | 18 | | | |
+| V | 19 | | | 14 | | |
+| VII | 22 | | | | 14 | |
+| VIII | 21 | | | | | 16 |
+
+(24 runs each; Grades II and IV on seeds 24 to 47, the others 0 to 23. Before the guardians' toll the modifiers alone barely moved the top grades: VIII 21, 21, 21 at Heat 0, 2 and 5. The toll is `HEAT_TUNE.guard` .02 a step a grade, with `top` .15 more a grade past VI. *Grade II measured with an earlier, flat toll of .06 a step, now .04: 24 runs swing by four either way there.) The summary model (`node tools/heataway199.mjs`): Grade II 85, 82; III 77, 74, 72; V 85, 79, 78, 72; VIII 91, 84, 84, 81, 73, 76 (Heat 0 upwards).
+
+The long road (`node tools/heat199.mjs 4500 <seed>`, seeds 4100, 5200, 6100, 7300), rank A by day: without commissions 3,020, 3,070, 3,406, 3,136 (mean 3,158); with them 3,161, 3,262, 3,079, 3,160 (3,165); with them and the dial at 2, 3,011, 3,289, 3,079, 3,011 (3,098: within the seeds' spread). Commissions met about 7,100 of 10,950 posted over 4,500 days, about 225,000 gold. At Heat 2, 1,170 to 1,200 contracts of about 1,350 ran under Heat (won 82%; all contracts 84% against 95% at Heat 0); Heat's extra gold about 2 million, most of it spent by the Treasury (one seed ended with 304,000 banked).
+
+**Fixed on the way:** a commission's field dressings and draughts never past what the Company can carry (the policing's "gear and care").
+
+**Open (sent to the user):** the guardians' toll as the way to make Heat felt at the top grades; Tyrant waits for the boss mechanics' hook; the Heat deeds (`g.realm.heat.deeds`) wait for the Book of Deeds (now on main as collections) to read them.
