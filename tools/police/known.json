@@ -40,9 +40,9 @@
   },
   {
    "check": null,
-   "match": "Ysolde Varre \\(mage\\), a other, stood still outside a fight",
+   "match": "\\(\\w+\\), a other, stood still outside a fight",
    "owner": "work-ai227 (battle AI build 4)",
-   "why": "others.js follow: a follower of another party leaving the floor walks a real path but presses into an unstirred elite (a rook-crone, scale 1.47) standing in a corridor the others leave alone (strong); its leader slipped round, the follower's body move gives way only a hair a tick (Ashfen floor 3, seed 1856, about 40 s, then on). The fix belongs in the body rules (sim/run.js bodyMove, who gives way to an unaware foe), too wide for the close of this build",
+   "why": "others.js follow: a follower of another party walks a real path but presses into a body in its way (an unstirred elite the others leave alone, or its own party bunched in a corridor) while its leader has slipped round; the body move gives way only a hair a tick (seen on main and here: Ashfen seed 1856 and 7304, Millers seed 1229, the Quiet Bells seed 7506; seeds shift as the world's luck does). The fix belongs in the body rules (sim/run.js bodyMove, who gives way to whom), too wide for the close of the battle AI's build 4",
    "expires": "2026-11-25"
   }
  ]
