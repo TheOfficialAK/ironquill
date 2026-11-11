@@ -13,6 +13,7 @@ import { buildHall, LANES } from '../sim/hallgrid.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
+import { beginLeave, beginArrive, cancelLeave, leaveTick } from './leave.js';      // setting out together by the gate (iq-m5-194)
 import { seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep, SIT } from './seating.js';
 import { decorOn, guildCols, liveryKey, heraldryOf } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
 import { wingsKey } from '../sim/wings.js';
@@ -28,13 +29,15 @@ import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
 import { guildPole } from './bannerart.js';      // the guild's banner on its poles (iq-m5-066e)
 import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf } from '../world/catalogue.js';
 import { setArms, setNight } from './walldeco.js';      // the guild's arms on its shields and tapestries (iq-m5-073)
-import { furnishRooms, hangWalls, setFameWall } from './hallrooms.js';
-import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)      // every room furnished, its back walls hung (iq-m5-073)
-import { NATURE } from '../world/rules.js';
+import { furnishRooms, hangWalls, setFameWall } from './hallrooms.js';      // every room furnished, its back walls hung (iq-m5-073)
+import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
+import { NATURE, SEASON } from '../world/rules.js';
+import { dressEstate } from './estate.js';      // the grounds made full (iq-m5-195)
 import { placer, keepLedger } from '../world/place.js';
 import { USES, USE_TUNE, hallKinds, useSpots, noteUse, leanOf } from '../world/uses.js';      // the furniture in use (iq-m5-155)
 import { members as householdOf, stateOf, ROLES as HROLES, hhFx, shelterOf } from '../sim/household.js';
 import { dayPlan, phaseAt, dayKind, pickFree, freeWords, mealWords, roomName, useWords, QDAY } from './quarterday.js';      // life in the Guild Quarter: everyone's day (iq-m5-168)
+import { lineFits, grindWords } from './kitwords.js';      // words that fit what a hero carries (iq-m5-196)
 
 
 /* the zoom under which the Guild Quarter's buildings stand whole (main.js ZOOM.hall: the usual view rests at .8; the
@@ -329,6 +332,8 @@ export class HallMap {
         if (!got) continue;
         for (let j = 0; j < 5; j++){ const x = cx - 2 + Math.floor(hv(k, 10 + j, 23)*5), y = cy - 2 + Math.floor(hv(k, 20 + j, 23)*5), i = y*W + x; if (x < 1 || y < 1 || x >= zx - 6 || d.tiles[i] !== 1 || d.block[i] || keep.has(i) || held.has(i) || used[i] || inB(x, y)) continue;
           d.props.push({type: hv(k, 30 + j, 23) < .55 ? 'f_bush_flower' : 'f_bush', x: x + .5, y: y + .5, view: true}); held.add(i); } } }
+    // the estate's own furnishings, overgrown in the ruin and tended as it is restored (iq-m5-195, view/estate.js)
+    dressEstate(this, {d, W, R, L, c, rk, put, held, inB, keep, used, hv, zx, objs});
     // the wild: the estate's own undergrowth, thinning with each rank as the grounds are restored
     { const soft = NATURE.wood.under.filter(([id]) => !isSolid(id)), dens = ([.11, .06, .03, .014, .008, .005, .004][rk] || .004) * (1 - .6*(this.tidy || 0)), tot = soft.reduce((a, q) => a + q[1], 0);
       for (let y = 1; y < d.H - 1; y++) for (let x = 1; x < zx - 6; x++){ const i = y*W + x, h = ((x*73856093) ^ (y*19349663)) >>> 0;
@@ -526,8 +531,9 @@ export class HallMap {
   /* what someone of the Quarter is doing, as the cards say it: from their job, and on the way there, where they are going */
   doingOf(w){ if (w.upstairs) return 'Asleep upstairs in the lodge\'s loft.'; const J = w.job; if (!J) return 'About the Quarter.';
     const mates = J.act === 'chat' ? ((J.host && J.host.job && J.host.job.group) || J.group || []).filter(q => q !== w && q.job && q.job.act === 'chat' && !(q.path && q.path.length)).map(q => (q.name || '').split(/[ ,]/)[0]) : null;
-    const words = J.act === 'chat' && !J.lingered ? (J.words && !(w.path && w.path.length) && !mates.length ? J.words : freeWords('chat', J.room, mates)) : J.words || (J.act === 'use' ? useWords(J.spot && J.spot.type, J.pose) : ACT_WORDS[J.act]) || 'About the Quarter.';
-    if (w.path && w.path.length && J.act !== 'stroll' && !J.carry && !J.leg){ const to = J.spot && J.spot.at ? this.roomAt(J.spot.at[0], J.spot.at[1]) : J.room; if (J.below) return 'On the way down to the vault level to stand guard.'; if (!to) return words; return J.phase === 'meal' ? `On the way to ${MEAL_GO[J.meal] || 'eat'} in ${roomName(to)}.` : J.phase === 'sleep' ? `Off to bed${to ? ' in ' + roomName(to) : ''}.` : `On the way to ${roomName(to)}: ${words.charAt(0).toLowerCase() + words.slice(1)}`; }
+    const words = J.act === 'chat' && !J.lingered ? (J.words && !(w.path && w.path.length) && !mates.length ? J.words : freeWords('chat', J.room, mates)) : J.words || (J.act === 'use' ? (this.g && this.g.heroes[w.name] && (J.pose === 'grind' || (J.spot && J.spot.type) === 'grindstone') ? grindWords(this.g.heroes[w.name]) : useWords(J.spot && J.spot.type, J.pose)) : ACT_WORDS[J.act]) || 'About the Quarter.';
+    // (on the way only while going somewhere else: within the room they are bound for, they are there, iq-m5-196, the user's point 9)
+    if (w.path && w.path.length && J.act !== 'stroll' && !J.carry && !J.leg){ const to = J.spot && J.spot.at ? this.roomAt(J.spot.at[0], J.spot.at[1]) : J.room; if (J.below) return 'On the way down to the vault level to stand guard.'; if (!to || to === this.roomAt(w.x, w.y)) return words; return J.phase === 'meal' ? `On the way to ${MEAL_GO[J.meal] || 'eat'} in ${roomName(to)}.` : J.phase === 'sleep' ? `Off to bed${to ? ' in ' + roomName(to) : ''}.` : `On the way to ${roomName(to)}: ${words.charAt(0).toLowerCase() + words.slice(1)}`; }
     return words; }
   /* the work of someone's working hours (staff by their trade, heroes by their duty): the day's other hours are the
      Quarter's day's (jobFor) */
@@ -694,14 +700,14 @@ export class HallMap {
     this.g = g;
     this.tidy = hhFx(g).tidy;      // the household's gardeners keep the grounds tidy (sim/household.js)
     this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
-    const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), liveryKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
+    const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), liveryKey(g), SEASON.month | 0]);      // (the Treasury's wings, the memorial and the livery redress it)
     // the Hall of Fame's honours (iq-m5-191): a new honour re-hangs the back walls only, so nobody's day is reset
     { const fk = fameKey(g); if (fk !== this.fameK){ this.fameK = fk; setFameWall(wallOf(g)); if (key === this.key && this.L) this.rehang(); } }
     if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.spots(); this.U = this.uses(); this.QS = this.quarterSpots(); this.seats = seatBook(this.L.d, this.objs.concat(this.r3 || [])); this.shots = []; for (const w of this.walkers.values()){ unseat(w, null); w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
     const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.hourF = ((g.clock || 0) % DAY) / (DAY/24); setNight(hr < 6 || hr >= 20); this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
-    for (const [n, h] of home) if (!this.walkers.has(n)){ const [x, y] = gate(); this.walkers.set(n, this.walker('h_' + n, n, h.cls, h.gear, x, y)); }
+    const fresh = []; for (const [n, h] of home) if (!this.walkers.has(n)){ const [x, y] = gate(); const w = this.walker('h_' + n, n, h.cls, h.gear, x, y); this.walkers.set(n, w); fresh.push(w); }
     for (const st of STAFF){ const here = st.always || st.room === 'gate' || st.room === 'garden' || (R[st.room] && R[st.room].tier >= (st.tier || 1));
       if (here && !this.walkers.has(st.id)){ const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; if (st.layers) w.layers = st.layers; this.walkers.set(st.id, w); }
       if (!here) this.walkers.delete(st.id); }
@@ -735,7 +741,14 @@ export class HallMap {
         if (!this.walkers.has(st.id)){ const work = st.rooms.find(id => R[id] && (R[id].tier > 0 || (!R[id].max && !R[id].grounds))) || 'great', [x, y] = this.spot(night(hr) && R.lodge && R.lodge.tier > 0 ? 'lodge' : work);      // found at their work by day, in the lodge by night
           const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; w.layers = st.layers; w.wait = Math.random()*4; this.walkers.set(st.id, w); } }
       for (const k of [...this.walkers.keys()]) if (k.startsWith('hm_') && !inQ.has(k)) this.walkers.delete(k); }
-    for (const k of [...this.walkers.keys()]){ const w = this.walkers.get(k); if (!w.staff && !w.animal && !home.some(([m]) => m === k)) this.walkers.delete(k); }
+    // heroes setting out (the Company, a squad, one going to mend or to the Company; iq-m5-194, the user: "when heroes leave
+    // locations they should gather then walk out the entrance not just disappear suddenly from the map"): gathered by the
+    // gate and out through it together while the Quarter is looked at; dropped at once only when it is not
+    { const homeN = new Set(home.map(([m]) => m)), go = [];
+      for (const [k, w] of this.walkers){ if (w.staff || w.animal) continue; if (homeN.has(k)){ if (w.leave && w.leave.grp.kind === 'leave') cancelLeave(this, w); continue; } if (!w.leave) go.push(w); }
+      if (go.length){ const T = g.realm && g.realm.trip, co = new Set((T && [...(T.party || []), ...(T.carry || [])]) || []), A = go.filter(w => co.has(w.name)), B = go.filter(w => !co.has(w.name)), ck = (g.clock || 0) | 0;
+        for (const [ws, id] of [[A, 'company'], [B, 'guild']]) if (ws.length && !beginLeave(this, this.leaveA(), ws, {id: id + ':' + ck, who: id})) for (const w of ws) this.walkers.delete(w.name); }
+      if (fresh.length > 1 && this.settled) beginArrive(this, this.leaveA(), fresh, {id: 'in:' + ((g.clock || 0) | 0), who: 'guild'}); }
     for (const [n, h] of home){ const w = this.walkers.get(n); w.gear = h.gear; w.cls = h.cls; w.mood = h.mood; }
     // the first look at the Quarter (iq-m5-168): everyone found where their day has them now, asleep in their beds or up in
     // the loft at night, never all walking there at once; later arrivals walk in
@@ -743,12 +756,24 @@ export class HallMap {
       const J = this.jobFor(g, w, h); if (J.act === 'sleep' && J.spot){ w.x = w.px = J.spot.at[0]; w.y = w.py = J.spot.at[1]; w.job = J; w.t = 0; }
       else if (J.act === 'loft' && this.QS && this.QS.loft){ w.job = J; w.upstairs = true; w.x = w.px = this.QS.loft.top[0]; w.y = w.py = this.QS.loft.top[1]; w.t = 0; } } }
   }
+  /* the Quarter to view/leave.js (iq-m5-194): the gate's outer end, who is still home, how they break off */
+  leaveA(){ const d = this.L.d; if (this._la && this._la.d === d) return this._la; const r = this.L.rooms.gate || this.L.rooms.great;
+    const c = this.L.rooms.court || this.L.rooms.great; return (this._la = {d, gate: [r.x + r.w/2, r.y + r.h - .5], inward: c ? [c.x + c.w/2, c.y + c.h/2] : null, key: 'hall', has: w => this.walkers.get(w.name) === w, remove: w => { if (this.walkers.get(w.name) === w){ unseat(w, this.seats); this.walkers.delete(w.name); } },
+      prep: w => this.leavePrep(w)}); }
+  /* breaking off: down from the loft, up out of bed or off a seat, up from the vault level by its stairs, the job let go */
+  leavePrep(w){ const Q = this.QS || {}, P = this.L.d.raid;
+    if (w.upstairs){ w.upstairs = false; if (Q.loft){ w.x = w.px = Q.loft.foot[0]; w.y = w.py = Q.loft.foot[1]; } }
+    if (w.lying || w.bed){ w.lying = false; w.bed = null; w.downed = false; w.hold = null; }
+    if (P && P.zoneX != null && w.x >= P.zoneX){ const [ox, oy] = P.stairsUp; w.x = w.px = ox + .5; w.y = w.py = oy + 1.5; }      // (up the treasure room's stairs, as route() takes them)
+    w.job = null; w.t = 0; if (w.anim) w.anim.work = null;
+    if (w.seated && !w.glide){ if (!rise(w)) unseat(w, this.seats); } else if (w.seatGo) unseat(w, this.seats); }
   walker(id, name, cls, gear, x, y){ return {id, name, cls, gear, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}, path: null, wait: Math.random()*2, job: null, t: 0}; }
   tick(g, dt){
     this.clock += dt; this.events = []; this.openStep(dt);
     for (const [k, w] of this.walkers){ const h = w.staff || w.animal ? null : g.heroes[k]; if (!w.staff && !w.animal && !h) continue;
       w.px = w.x; w.py = w.y; for (const a of ['atk', 'hit', 'cast']) w.anim[a] = Math.max(0, w.anim[a] - dt);
       if (w.glide){ seatStep(w, dt, this.seats); continue; }      // settling onto a seat or getting up (view/seating.js, iq-m5-068)
+      if (w.leave) continue;      // setting out together, or just come in (view/leave.js moves them)
       // the day turning (iq-m5-168): a meal called, the working day over, bedtime, morning; what they are at gives way
       if (!w.animal && w.job && w.job.phase && (w.phT = (w.phT || 0) - dt) <= 0){ w.phT = .5 + Math.random()*.3; const B = this.phaseOf(g, w, h), J0 = w.job;
         if (B.phase === 'free' && J0.meal && w.seated && !w.glide && !J0.lingered && Math.random() < .35){ J0.lingered = true; J0.phase = 'free'; J0.kind = 'chat'; J0.pose = 'talksit'; J0.dur = w.t + 25 + Math.random()*40; J0.words = `Lingering at the table after ${J0.meal}.`; J0.meal = null; w.anim.work = 'talksit'; }      // (some stay on at the table a while: the room empties slowly)
@@ -802,6 +827,7 @@ export class HallMap {
           this.bubbles = this.bubbles.filter(b => b.id !== w.id && b.id !== J.mate.id); this.bubbles.push({id: w.id, text: pick(ASK), t: 0}, {id: J.mate.id, text: line, t: 0}); J.mate.facing = (w.x - J.mate.x - (w.y - J.mate.y)) > 0 ? 1 : -1; } }
       else if (J.act === 'idle' || J.act === 'rest' || J.act === 'stand'){ if (Math.random() < dt*.15) w.facing = -w.facing; }
     }
+    if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     if (this.seats && (this._sweep = (this._sweep || 0) - dt) <= 0){ this._sweep = SIT.sweep; sweep(this.seats, id => { for (const w of this.walkers.values()) if (w.id === id) return w; return (this._squires && this._squires.get(id)) || null; }); }
     const live = this._live || (this._live = []); live.length = 0; for (const q of this.walkers.values()) if (!q.upstairs) live.push(q);      // (one array, kept: nothing new a frame)
     crowdStep(this.L.d, live, dt, this._crowd || (this._crowd = {}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
@@ -821,7 +847,7 @@ export class HallMap {
         if (w.staff) text = speak(w.staff, pick(w.staff.say));
         else { const h = g.heroes[w.name]; if (!h) return; const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
-          text = freshPick(LINES[act][v] || LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
+          { const pool = (LINES[act][v] || LINES[act].stoic).filter(l => lineFits(l, h)); text = freshPick(pool.length ? pool : LINES[act].stoic); } if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
           const mw = moodWord(h.mood || 0); if (mw === 'Downcast' || mw === 'Uneasy') text = freshPick(SHAKEN); else if (mw === 'Inspired' && Math.random() < .4) text = freshPick(INSPIRED);
           if (w.job && w.job.below && Math.random() < .5) text = freshPick(BELOW);
           // an exchange in the hall's mood (iq-m5-078, sim/mood.js): the weather, the guild's purse, a friend away mending

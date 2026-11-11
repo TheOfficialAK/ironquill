@@ -27,6 +27,7 @@ import { withNights, legAt, reversePath, hourOfClock } from './travel.js';
 import { findQuest, joinPath, timeAtLen, taskHours, settleQuest, takeLine, endLine, questWhere } from './squadquests.js';      // their own quests (iq-m5-071)
 import { along } from './realm.js';
 import { placePt, placeName } from './company.js';
+import { raidCall, raidCallHour } from './raidcall.js';      // the Steward calls just enough squads home for a raid (iq-m5-197)
 
 const KIND = ['Lance', 'Band', 'Blades', 'Watch', 'Spears', 'Lanterns', 'Wardens', 'Hounds', 'Shields', 'Ravens'];
 const PENNANT = [['#2a4a7a', '#e8d070'], ['#6a2a2a', '#f0e0c0'], ['#2a5a3a', '#e8e0b0'], ['#4a2a6a', '#e0c8f0'], ['#5a4a1a', '#f0d890'], ['#1a4a4a', '#c8f0e8']];
@@ -152,10 +153,13 @@ export function squadsHour(g, know){
   let settled = false; const threat = !!(R.raids && (R.raids.plan || R.raids.live));
   form(g, r);
   if (hr % 24 === 6 || S.list.some(q => q.steward == null)) stewardOrders(g);      // the Steward's standing orders, each morning and for a new squad (iq-m5-173)
+  // a raid scouted: the Steward reads the defence and calls home just enough squads (iq-m5-197, the user's point 7; until
+  // then every squad on its outward road turned back, and none called in time from anywhere else); the call ends after
+  // the raid and its two days of protection
+  { const P = R.raids && R.raids.plan; if (P && !P.read && (g.clock || 0) < P.at) raidCall(g, P, recall); raidCallHour(g); }
   for (const q of S.list){
     const T = q.trip;
     if (T){
-      if (threat && !T.recalled && (g.clock || 0) < T.arrive) recall(g, q, 'the hall is threatened');
       if (!T.recalled && !T.settled && (g.clock || 0) >= T.done){ if (T.sq){ if (finishQuest(g, q, know)) settled = true; } else { settleSquad(g, q, know); settled = true; } }
       if ((g.clock || 0) >= T.end){ q.trip = null; q.readyAt = (g.clock || 0) + REST[(g.charter || {}).care || 'Balanced']*HOUR*(1 - relicPower(g, 'rest')) + (q.resting ? PURSE.rest*DAY : 0); }      // (a squad home from a loss with its purse near empty rests a while longer, on half a wage: sim/steward.js)
       continue;
@@ -242,7 +246,7 @@ export function stewardOrders(g){
   const S = fixSquads(g), L = S.list.slice().sort((a, b) => a.id - b.id), n = L.length, C = g.charter || {}, purse = C.purse || 'Arm', R = g.realm, Rd = R.raids || {}, last = Rd.last;
   const want = new Map(L.map(q => [q, 'contracts']));
   if (n >= 3){
-    const threat = !!(Rd.plan || Rd.live || (last && !last.won && dayNo(g) - (last.day || 0) < 10) || cultThreat(g) >= 70);
+    const threat = !!(Rd.plan || Rd.live || (last && !last.won && dayNo(g) - (last.day || 0) < 10) || cultThreat(g) >= 70);      // (a squad at home on guard while raiders come, as signed off for G2; the Steward's call for a scouted raid adds just enough more, sim/raidcall.js, iq-m5-197)
     const free = () => L.filter(q => want.get(q) === 'contracts' && !q.order);
     for (const q of L) if (!candidates(g, q).length) want.set(q, 'train');
     if (threat){ const home = free().sort((a, b) => (!!a.trip - !!b.trip) || squadLv(g, b) - squadLv(g, a)); for (const q of home.slice(0, n >= 8 ? 2 : 1)) want.set(q, 'guard'); }
