@@ -39,6 +39,11 @@ export const WORD_RULES = [
   {id: 'cult-tale', re: /\b(its|the Cult's|the cult's|Cult's) last tale\b/i, says: 'calls the Ashen Cult\'s final chapter "its last tale" (say plainly: the hunt for its leader, the Ash Preacher, the last chapter of the Cult\'s story)', sev: 'error', src: 'the user\'s point 17 (7 Nov)'},
   {id: 'old-path', re: /\bGuild Board\b|\bGUILD BOARD\b|\b(CHARTER|HOUSEHOLD|COURIERS|JOURNAL|BESTIARY|HOUSES|WALL|NOTICES|TREASURY|ROOMS) tab\b|\bTHE HALL tab\b|\bJOURNAL\b|\bboard's (HOUSES|WALL|NOTICES|BESTIARY)\b|\bjournal's (LEGENDS|QUESTS)\b|\b[Tt]ap the rank on the Guild screen\b/, says: 'names a tab or plate that no longer exists (the Guild screen is tiles since iq-m5-176: CHARTER, THE STORY in the quest book, NOTICES, THE WALL, BESTIARY, NOBLE HOUSES, OTHER GUILDS...)', sev: 'error', src: 'finding your way (7 Nov): no line may name a tab or plate that no longer exists'},
   {id: 'long-decimal', re: /(?<![\w.])[+\-−]?\d+\.\d{3,}(?![\w.])/, says: 'shows a raw number with more than two decimals (whole numbers, or one decimal under 10, as the item card)', sev: 'error', src: 'the user\'s point 14 (11 Nov): "(+0.029947372828 power)"'},
+  // raw values on any surface (iq-m5-215, the history audit's recommendation 7, signed off 11 Nov): one formatter, sim/numfmt.js
+  {id: 'raw-value', re: /\b(NaN|undefined|Infinity)\b|\[object\b/, says: 'shows a raw value (NaN, undefined, Infinity or "[object")', sev: 'error', src: 'the history audit, 11 Nov (recommendation 7): one formatter for every number'},
+  {id: 'raw-null', re: /(?<![\w'"`-])null(?![\w'"`-])/, says: 'shows "null"', sev: 'error', src: 'the history audit, 11 Nov (recommendation 7)'},
+  {id: 'plus-minus', re: /\+\s?[-−]\s?\d/, says: 'shows "+-" before a number (the sign said twice, as "+-95 gold" was)', sev: 'error', src: 'the user, 30 Oct ("+-95 gold"), and the history audit (11 Nov)'},
+  {id: 'minus-zero', re: /(?<![\w.\d−-])[-−]0(?![\d.,])/, says: 'shows "-0"', sev: 'error', src: 'the history audit, 11 Nov (recommendation 7)'},
   {id: 'american', re: /\b(armor|honor|colors?|favor|gray|neighbor|theater|defense|traveler|marveled|center)\b/, says: 'uses American spelling', sev: 'warn', src: 'English (British) only'},
 ];
 /* the words the typesetter's rule names (31 Oct): none of them may end a line */
@@ -58,7 +63,7 @@ export function wordFaults(text, only){
    literals in src/ */
 const STATIC_NEW = new Set(['guild-article', 'year-one', 'floors', 'steps', 'sefa', 'delve', 'rank-more', 'cult-tale', 'old-path']);
 /* files whose words are about the words (the rules' own lists, the mark's machinery) */
-const STATIC_SKIP = new Set(['src/sim/guildname.js']);
+const STATIC_SKIP = new Set(['src/sim/guildname.js', 'src/sim/numfmt.js']);
 /* text that is not prose but still read: the start page's name in capitals, a header's place */
 const markLit = s => /«[Gg]/.test(s);
 export async function stat(){
@@ -82,7 +87,7 @@ function walk(where, v, put, d = 0, seen = new Set()){
   for (const [k, x] of Object.entries(v)){ if (k === 're' || k === 'id' || k === 'key' || k === 'k') continue; walk(where, x, put, d + 1, seen); } }
 
 /* modules whose exports are not player text (the art's masks, the atlas, the rules' own lists) */
-const TABLE_SKIP = /^src\/(main|boot|gfx\/atlas-meta|gfx\/font|net\/|world\/towns|sim\/guildname)|rigdata|propart|buildart/;
+const TABLE_SKIP = /^src\/(main|boot|gfx\/atlas-meta|gfx\/font|net\/|world\/towns|sim\/guildname|sim\/numfmt)|rigdata|propart|buildart/;
 export async function tables(){
   const out = [], hits = new Map(), G = await gn(); let n = 0, mods = 0;
   if (typeof globalThis.Image === 'undefined') globalThis.Image = class {};      // (the view's art makes images when loaded; a module that fails to load stays failed for every later check)
@@ -131,7 +136,7 @@ export async function since(ref){
   let file = null, ln = 0, n = 0;
   for (const l of diff.split('\n')){
     if (l.startsWith('+++ ')){ file = l.slice(6); continue; } const m = l.match(/^@@ -\d+(?:,\d+)? \+(\d+)/); if (m){ ln = +m[1]; continue; }
-    if (!file || !l.startsWith('+') || l.startsWith('+++')) continue;
+    if (!file || !l.startsWith('+') || l.startsWith('+++') || STATIC_SKIP.has(file)) continue;      // (the files that write the rules' own words, as the static read skips them)
     for (const {s} of literals(l.slice(1))){ if (!prose(s) && !markLit(s)) continue; n++; const t = await asRead(s);
       for (const R of wordFaults(t)) out.push(FR(R.id, R.sev, 'language', `An added line ${R.says}: "${t.slice(0, 100)}"`, `${file}:${ln}`, `The rule: ${R.src}.`)); }
     ln++; }
@@ -189,7 +194,7 @@ export async function rendered(lines){
    FEATURES), and each, forced on in a played guild, gives heroes something to say and an exchange with a reply that
    follows, through the views' own calls; its battle kinds have every voice; its dungeon exchanges and the wall's posts
    exist; its live test never throws. A situation with no talk to draw on fails. Counts only: the lines stay private */
-export const SITUATION_BUILDS = ['iq-m5-167', 'iq-m5-169', 'iq-m5-171', 'iq-m5-184', 'iq-m5-185', 'iq-m5-186', 'iq-m5-187', 'iq-m5-188', 'iq-m5-189', 'iq-m5-190', 'iq-m5-191', 'iq-m5-192', 'iq-m5-194', 'iq-m5-195', 'iq-m5-196', 'iq-m5-197', 'iq-m5-209', 'iq-m5-206', 'iq-m5-224', 'iq-m5-228', 'iq-m5-229', 'iq-m5-232', 'iq-m5-216', 'iq-m5-226', 'iq-m5-245'];
+export const SITUATION_BUILDS = ['iq-m5-167', 'iq-m5-169', 'iq-m5-171', 'iq-m5-184', 'iq-m5-185', 'iq-m5-186', 'iq-m5-187', 'iq-m5-188', 'iq-m5-189', 'iq-m5-190', 'iq-m5-191', 'iq-m5-192', 'iq-m5-194', 'iq-m5-195', 'iq-m5-196', 'iq-m5-197', 'iq-m5-209', 'iq-m5-206', 'iq-m5-224', 'iq-m5-228', 'iq-m5-229', 'iq-m5-232', 'iq-m5-216', 'iq-m5-226', 'iq-m5-250'];
 export const SITUATION_MIN = {say: 3, ex: 2, wired: 1, battle: 13, run: 2, wall: 4, leave: 3};
 export async function situations(cover){
   const out = [], TB = await imp('src/sim/talkbank.js'), W = await imp('src/sim/wall.js'), at = 'src/sim/talkbank.js', bad = (what, where) => out.push(FR('natural', 'error', 'language', what, where || at, 'The rule: talk for every new feature (11 Nov).'));

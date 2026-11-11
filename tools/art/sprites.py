@@ -753,7 +753,7 @@ exec(open('/home/claude/ironquill/tools/art/follow194.py').read())  # the Long H
 exec(open('/home/claude/ironquill/tools/art/backs191.py').read())   # true back views of every hero layer and the people (iq-m5-195), appended last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/gear182.py').read())    # the generic legendaries and ancestrals by base (iq-m5-199), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/armour242.py').read())  # armour by type: bodies, helms, gloves and boots for every calling (iq-m5-242), last so nothing moves
-exec(open('/home/claude/ironquill/tools/art/backs238.py').read())   # a champion's crown seen from behind (iq-m5-245), last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/backs238.py').read())   # a champion's crown seen from behind (iq-m5-250), last so nothing moves
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}

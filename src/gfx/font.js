@@ -49,7 +49,10 @@ function draw(g, str, x, y, col, tight, nums){
 }
 export function textWidth(str, tight){ str = fillGuild(String(str)); let w = 0; for (const ch of str) w += tight && ch === ' ' ? 2 : (G[ch] || G['?'])[0].length + 1; return Math.max(0, w - 1); }
 /* draws pixel text with a 1 px drop shadow; align: 'left' | 'center' | 'right'; returns the width */
+/* how many lines have been written (the HUD's blank-sheet guard reads it, iq-m5-215) */
+export const DRAWN = {n: 0};
 export function text(g, str, x, y, col, align, shadow){
+  DRAWN.n++; { const FL = globalThis.__IQ_STEADY; if (FL && FL.on && FL.hud) FL.s.push(Math.round(x) + ',' + Math.round(y) + '\t' + str); }      // (the anti-flicker probe: the HUD's words by where they sit, iq-m5-215)
   // a line given a width by fit() is never cut: when it is too long its word gaps close up (and the audit says so if even that is not enough)
   const mw = str && str.maxw; str = fillGuild(String(str)); const tight = mw != null && textWidth(str) > mw;
   const w = textWidth(str, tight);

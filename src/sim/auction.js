@@ -12,6 +12,7 @@
    raiding them for in M6). Prices rise with the guilds' wealth, and every reserve with the guild's price scale.
    The sale: the last day of each week (days 7, 14, 21...), at the eighth hour of the evening.
    State: g.realm.auction = {week, bids: {lot: {max, by}}, done: {week: true}, results: [{week, day, lots}]}. */
+import { whole } from './numfmt.js';
 import { rng, hashSeed } from './rng.js';
 import { HOUR, DAY, dayNo, powerCap, gradeOfLevel, capRarity, rankIndex } from './realm.js';
 import { guildLevel } from './hall.js';
@@ -133,7 +134,7 @@ export function auctionHour(g){
   A.results.push({week: w, day: dayNo(g), lots: res}); if (A.results.length > 4) A.results.shift();
   for (const k of Object.keys(A.bids)) if (k.startsWith('w' + w + 'l') || +k.slice(1, k.indexOf('l')) < w) delete A.bids[k];
   if (ours.length) sendGoods(g, AUCTION.place, won, 'auction');
-  const sold = res.filter(q => q.winner), line = sold.length ? sold.map(q => `${q.name} to ${q.winner === 'us' ? 'the guild' : q.winner} for ${Math.round(q.price).toLocaleString('en')}`).join('; ') : 'nothing met its reserve';
+  const sold = res.filter(q => q.winner), line = sold.length ? sold.map(q => `${q.name} to ${q.winner === 'us' ? 'the guild' : q.winner} for ${whole(q.price)}`).join('; ') : 'nothing met its reserve';
   treFeed(g, `The Highmoor auction: ${line}.${ours.length ? ' The auction house\'s carrier sets out for the hall with what the guild won.' : ''}`, {good: ours.length > 0});
   treNote(g, 'auction', ours.length ? `Won at auction: ${ours.join(', ')}` : 'The auction: nothing won');
   return res;

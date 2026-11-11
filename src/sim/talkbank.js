@@ -247,8 +247,8 @@ export const TOPICS = [
     ex: L(['Did you see what it did when it was nearly done?', 'I saw. I was in the middle of it.'], ['weary|I didn\'t know they could do that.', 'Neither did it, I think, till it was hurt.'],
       ['rite|Who broke off that chant?', 'Does it matter? Someone did. Thank them.'], ['twin|Which one was the real one?', 'Both, near as I could tell.'], ['servants|Why did we go for the little one first?', 'Because it kept mending the big one.']),
     folk: L('They say the dungeon masters out there are getting cleverer.'), keeper: L('Heard your lot met something nasty. You look like it.')},
-  /* a dungeon cleared at Heat 3 or Heat 5 for the Book of Deeds (iq-m5-245): talked over for a few days after */
-  {id: 'heat_cleared', feat: ['iq-m5-245'], where: 'hall,town,camp', w: 1,
+  /* a dungeon cleared at Heat 3 or Heat 5 for the Book of Deeds (iq-m5-250): talked over for a few days after */
+  {id: 'heat_cleared', feat: ['iq-m5-250'], where: 'hall,town,camp', w: 1,
     live: g => { const D = (g.deeds && g.deeds.done) || {}, now = day(g); let best = null;
       for (const [k, d] of Object.entries(D)){ const m = /^heat([35])_(.+)$/.exec(k); if (!m || now - d > 3) continue; if (!best || d > best.d || d === best.d && +m[1] > best.n) best = {d, n: +m[1], id: m[2]}; }
       if (!best) return null; const S = SITES.find(x => x.id === best.id); return {k: best.n === 5 ? 'five' : 'three', site: S ? S.name : 'that place'}; },
@@ -554,8 +554,8 @@ TOPICS.push(
       const own = pick(hero(g, o && o.name)); if (own) return {k: 'own', piece: own};
       const m = ((o && o.mates) || []).find(n => n !== (o && o.name) && pick(hero(g, n))); return m ? {k: 'mate', mate: m, piece: pick(hero(g, m))} : null; },
     say: L('mate|{mate}\'s {piece} suits them. Makes them look like they mean it.', 'own|This {piece} took some getting used to. I\'d not give it up now.', 'own|wry|Every strap on this {piece} has an opinion about how I sit.',
-      'own|I had the {piece} looked over in town. Good work, whoever made it.', 'mate|Did you see {mate} in that {piece}? You could pick them out across a field.', 'own|There\'s a knack to getting into a {piece} quick. I\'m learning it.',
-      'own|wry|My last one was lighter. This {piece} is warmer, I\'ll give it that.', 'own|awed|First time I wore a {piece} like this, I couldn\'t stop looking at the work in it.'),
+      'own|I had the {piece} looked over in town. Good work, whoever made it.', 'mate|Did you see {mate} in that {piece}? You\'d know them across a field.', 'own|There\'s a knack to getting into a {piece} quick. I\'m learning it.',
+      'own|wry|My last one was lighter. This {piece} is warmer, I\'ll give it that.', 'own|awed|The first {piece} I wore, I couldn\'t stop admiring the work.'),
     ex: L(['own|What do you make of this {piece}?', 'It suits you. Looks like it was made for you.'], ['own|wry|Help me with these straps? This {piece} fights back.', 'Hold still, then.'],
       ['mate|Seen {mate} in that {piece}?', 'Hard to miss. Made to last, that one.'], ['own|You get used to the weight of a {piece}, don\'t you?', 'After a day on the road. Mostly.']),
     house: L('Mind the straps on that {piece} when you hang it up.', 'Oil for the buckles, and the {piece} wants brushing down.')}
@@ -592,7 +592,7 @@ export const FEATURES = {
   'iq-m5-242': {what: 'armour by type: every piece shows on the hero by how it is made', topics: ['armour_look']},
   'iq-m5-235': {what: 'Godhand grows G3 to G5: five tiers, the Garrison Ward, the Steward\'s party in a raid, the great guilds', topics: ['tier_up', 'hall_proud', 'lodging_up', 'ward_muster', 'ward_after', 'great_guilds'], raid: ['gate', 'fall']},
   'iq-m5-226': {what: 'a master\'s ways by grade: seen, answered, hurting and its last stand in a fight, and talked over afterwards', topics: ['master_ways'], battle: ['mechCall', 'mechBack', 'mechDone', 'mechDoneBack', 'mechBad', 'fury', 'furyBack']},
-  'iq-m5-245': {what: 'a dungeon cleared at Heat 3 or Heat 5, written in the Book of Deeds, talked over for a few days after', topics: ['heat_cleared']}
+  'iq-m5-250': {what: 'a dungeon cleared at Heat 3 or Heat 5, written in the Book of Deeds, talked over for a few days after', topics: ['heat_cleared']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */

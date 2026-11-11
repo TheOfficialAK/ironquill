@@ -123,7 +123,7 @@ export function heatSettle(g, run, earnFn, dayNo, salvageYield){
   if (Object.keys(got).length) R.heatMats = got;
   if (R.won){ H.won++;
     const D = H.deeds, day = dayNo(g), fresh = [], down = (run.heroes || []).some(h => h.downed || h.dead);
-    const sid = run.site || (run.ropts || {}).site; if (sid){ const S = H.sites || (H.sites = {}); if (!(S[sid] >= heat.n)) S[sid] = heat.n; }      // the highest step each dungeon was cleared at (the Book of Deeds' Heat chapter, iq-m5-245)
+    const sid = run.site || (run.ropts || {}).site; if (sid){ const S = H.sites || (H.sites = {}); if (!(S[sid] >= heat.n)) S[sid] = heat.n; }      // the highest step each dungeon was cleared at (the Book of Deeds' Heat chapter, iq-m5-250)
     const k1 = 'won' + heat.n; if (!D[k1]){ D[k1] = day; fresh.push(`a contract won at Heat ${heat.n}`); }
     if (!down){ const k2 = 'clean' + heat.n; if (!D[k2]){ D[k2] = day; fresh.push(`Heat ${heat.n} with nobody down`); } }
     if (heat.n >= 5 && R.grade >= 8 || heat.n >= 5 && (run.ropts || {}).grade >= 8){ if (!D.top){ D.top = day; fresh.push('the hardest Heat in the deepest dungeon'); } }
