@@ -10,7 +10,7 @@
    5. Turn-taking: two to four turns; a fight cuts a conversation off and it may pick back up afterwards.
    6. Memory: heroes bring up earlier contracts. How they talk to each other nudges their bonds when the contract ends. */
 import { CONVOS, SOLO, THEMES, SOLO_CLS } from './banter.js';
-import { POWER_TALK, POWER_FIERCE } from './powertalk.js';      // legendary finds and powers going off (iq-m5-182)
+import { POWER_TALK, POWER_FIERCE } from './powertalk.js';      // legendary finds and powers going off (iq-m5-199)
 import { letterOf, castParts, partsOf, FOUNDER_PART } from './classes.js';
 import { NEW_CONVOS, JOIN_TUNE, fitsNew, fillNew } from './newtalk.js';
 import { hasTrait } from './people.js';
@@ -820,7 +820,7 @@ const FIERCE = {
   shaken: {open: ["Look at me. Nothing gets past me to you. Nothing.", "Hey. Stand by me. Breathe. We've got this.", "My gran said fear's just your blood asking for a job. Give it one."],
     reply: ["Right. Thank you. Right.", "I needed that. I am ready.", "Ha. All right. Let us go."]}
 };
-Object.assign(T, POWER_TALK);      // (iq-m5-182, sim/powertalk.js)
+Object.assign(T, POWER_TALK);      // (iq-m5-199, sim/powertalk.js)
 for (const [k, g] of Object.entries(FIERCE)) for (const part of ['open', 'reply', 'chime']) if (g[part] && T[k] && T[k][part]) T[k][part].fierce = g[part];
 for (const [k, g] of Object.entries(POWER_FIERCE)) for (const part of ['open', 'reply', 'chime']) if (g[part] && T[k] && T[k][part]) T[k][part].fierce = g[part];
 /* mood: a shaken hero stumbles into a line, a happy one finishes it with a flourish; fights cut talk short; it resumes */

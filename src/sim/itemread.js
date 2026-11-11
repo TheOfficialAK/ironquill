@@ -139,7 +139,7 @@ const AFX_TIP = {
   sworn: ['Sworn friend', 'Extra damage while a close friend (Friendly or better) fights in the same party. The card names who.', 'Rewarding friends who fight together.', 'Rolls on rings and trinkets. Bonds grow from fights, heals and rescues side by side.'],
   road: ['Road-hardened', 'The hero\'s gear wears slower after hard fights, so it needs less mending: the card\'s condition line shows it.', 'Less time held at camp for mending.', 'Rolls on boots and gloves. A smith still mends faster.']};
 for (const [k, [title, what, forWhat, how]] of Object.entries(AFX_TIP)) READ_TIPS['stat:' + k] = {title, what, forWhat, how, page: 'reading'};
-/* legendary and ancestral powers (iq-m5-182, the equipment spec's 5A): each power's tip, the Roll and imprinting */
+/* legendary and ancestral powers (iq-m5-199, the equipment spec's 5A): each power's tip, the Roll and imprinting */
 const CLS_WORD = {knight: 'a knight', paladin: 'a paladin', berserker: 'a berserker', ranger: 'a ranger', rogue: 'a rogue', mage: 'a mage', warlock: 'a warlock', cleric: 'a cleric', bard: 'a bard'};
 const SLOT_GROUP_WORD = {w: 'weapons', o: 'off-hand pieces', a: 'armour', j: 'amulets, rings and trinkets'};
 const SLOT_GROUP_LIST = {w: ['weapons'], o: ['off-hand pieces'], a: ['armour'], j: ['amulets', 'rings', 'trinkets']};

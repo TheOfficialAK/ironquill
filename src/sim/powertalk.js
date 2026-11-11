@@ -1,4 +1,4 @@
-/* Talk for legendary powers (iq-m5-182, the standing rule "Talk for every new feature", 11 Nov): what heroes say when a
+/* Talk for legendary powers (iq-m5-199, the standing rule "Talk for every new feature", 11 Nov): what heroes say when a
    legendary or ancestral piece turns up (`power_find`: {item} the piece, {b} who has it) and when a legendary power first
    goes off in a contract (`power_fired`: {item} the power's name, {b} who wears it), by voice, with a reply and now and
    then a third word (sim/talk.js lays these in beside its own topics, the fierce voice included); and at the hall when

@@ -135,7 +135,7 @@ import * as SVC from './police/savecompat.mjs';      // every earlier build's sa
 import * as WR92 from './police/wear92.mjs';
 import * as GG1 from './police/gearG1.mjs';
 import * as GG2 from './police/gearG2.mjs';      // the equipment spec's G2 (iq-m5-170)
-import * as GG3 from './police/gearG3.mjs';      // the equipment spec's G3: legendary powers, the Roll, the art (iq-m5-182)
+import * as GG3 from './police/gearG3.mjs';      // the equipment spec's G3: legendary powers, the Roll, the art (iq-m5-199)
 import * as SC192 from './police/scenes192.mjs';      // places as scenes, with portraits (iq-m5-185)
 import * as SA137 from './police/skillanim137.mjs';
 import * as HB137 from './police/heroB137.mjs';      // the founders' family names, the Paladin, the light held, the sturdier people, the trophies (iq-m5-137)      // every skill its own animation (iq-m5-137, the user's point 13)

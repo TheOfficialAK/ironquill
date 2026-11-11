@@ -20,7 +20,7 @@ import { buildHall } from './hallgrid.js';
 import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP, MASTER_HP } from './monsters.js';
 import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-m5-081)
 import { rollGem, gemName } from './forge.js';
-import { POWERS, powerFit, ROLL_PAGE, rollPages } from './powers.js';      // legendary and ancestral powers (iq-m5-182)
+import { POWERS, powerFit, ROLL_PAGE, rollPages } from './powers.js';      // legendary and ancestral powers (iq-m5-199)
 import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, hitK, thornsBack, ladderMark, ladderHeal, ladderDown, ladderLtDown, twistBegin, twistDone, ladderResult } from './delve.js';      // the unlock ladder in the dungeon (iq-m5-077)
 import { buildArea, sceneSpec, sceneTitle, sceneDress } from './scene.js';
 import { the, The } from './words.js';
@@ -197,7 +197,7 @@ export function newRun(opts){
   run.ns = numScale(run.level);                                       // the size of the numbers on screen
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
   run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(8, run.grade))].bossF : 1;
-  run.pages = rollPages(opts.guild);      // the Armourer's Roll's filled pages (iq-m5-182)
+  run.pages = rollPages(opts.guild);      // the Armourer's Roll's filled pages (iq-m5-199)
   run.kitMatch = !!opts.level;      // masters meet the expected kit and half the gap (3B, iq-m5-170); test runs without a site keep the M1 tuning
   run.useSkills = !!opts.level && !opts.noSkills;                    // skills (iq-m5-015) on real contracts; test runs keep the M1 tuning
   // sprawling floors and puzzles (iq-m5-057) on real contracts; test runs without a level keep the M1 floors exactly.
@@ -279,8 +279,8 @@ function kitFor(opts, p, gr, level){
 function refresh(run, h){
   const m = gearScore(h) / (powerAt(run.level)*.82), frac = h.maxHp ? h.hp / h.maxHp : 1;
   const {st, uq, sk, pw} = gearStats(h); h.st = st; h.uq = uq; h.skT = sk;      // (skill-tied affixes by the skill they name, iq-m5-170)
-  pwSet(run, h, pw);      // the powers it wears (iq-m5-182)
-  if (run.pages && run.pages.has(h.cls)){ st.dmg += ROLL_PAGE.dmg; st.heal += ROLL_PAGE.heal; }      // a calling's page of the Armourer's Roll filled (iq-m5-182)
+  pwSet(run, h, pw);      // the powers it wears (iq-m5-199)
+  if (run.pages && run.pages.has(h.cls)){ st.dmg += ROLL_PAGE.dmg; st.heal += ROLL_PAGE.heal; }      // a calling's page of the Armourer's Roll filled (iq-m5-199)
   for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }    // milestone perks: part of the hero, not the gear
   for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }      // scars from a Deathmark fall (one tended at a temple keeps only its upside: the Treasury's scar care, sim/town.js)
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;      // drilled at the towns' training yards (sim/people.js DRILL)
@@ -291,7 +291,7 @@ function refresh(run, h){
   h.mult = m; h.maxHp = Math.round(CLASSES[h.cls].hp * (.55 + .45*m) * (1 + st.hp) * (hasTrait(h, 'strong') ? 1.05 : 1) * h.lvF); h.hp = Math.round(h.maxHp * frac); h.power = Math.round(gearScore(h));
 }
 const has = (h, u) => !!(h && h.uq && h.uq.has(u));
-/* ------------------------------------------------------------------ legendary and ancestral powers (iq-m5-182, sim/powers.js)
+/* ------------------------------------------------------------------ legendary and ancestral powers (iq-m5-199, sim/powers.js)
    h.pw: each power the hero wears that acts for their calling, at its strength; h.pwSk: those tied to a skill, by the
    skill; h.pwK: the rest, by mechanic. A power that fires leaves a 'power' event (its look; its name at most once a hero
    every PWT.name seconds, view/powerfx.js) and, the first time in a contract, a chronicle line. */
@@ -381,7 +381,7 @@ export function heroFight(h, gear){
   const hp = c.hp * (.55 + .45*m) * (1 + (st.hp || 0)) * (hasTrait(h, 'strong') ? 1.05 : 1);
   const tough = hp / (1 - arm) / (1 - blk*.5) / (1 - (c.dodge || 0)) / (1 - (bt.plate || 0)*.5) / (1 - Math.min(AFX.cap.shoulder, st.shoulder || 0)*.7) * (1 + Math.min(AFX.cap.wind, st.wind || 0)*.5);      // (shoulder to shoulder most of a fight; a second wind once, iq-m5-170)      // (blocks and plate count against blows, about half of what lands)
   const hps0 = c.heal ? (c.heal[0] + c.heal[1])/2 * (.55 + .45*m) * (1 + (st.heal || 0) + (hasTrait(h, 'pious') ? .05 : 0)) / c.healRate : 0;
-  const PF = pwFitOf(h, gearStats(H).pw);      // its powers, by the card's reckoning (iq-m5-182, sim/powers.js powerFit)
+  const PF = pwFitOf(h, gearStats(H).pw);      // its powers, by the card's reckoning (iq-m5-199, sim/powers.js powerFit)
   return {dps: dps*(1 + PF.dps), tough: tough*(1 + PF.tough), hps: hps0*(1 + PF.hps), blow, period, pace: pc, cc, ns: numScale(lv), pw: PF};
 }
 /* The Steward's choice by the card's numbers (iq-m5-170, the equipment spec's "Steward's choice"): a piece is judged by
@@ -421,7 +421,7 @@ function heroOffense0(run, h){
   const crit = .18 + (st.crit || 0) + (has(h, 'unwritten') ? .1 : 0), cm = (has(h, 'gauntlets') ? 2.4 : 1.9) + (st.critDmg || 0);
   return h.mult * (1 + (st.dmg || 0) + .7*(st.boss || 0) + .2*(st.adds || 0) + .2*(st.stagger || 0) + .5*(st.pierce || 0)*(1 - (c.role === 'healer' ? 1 : 0))
       + .33*(st.finisher || 0) + .8*(c.proj ? (st.far || 0) : (st.close || 0)) + .25*(st.bleed || 0) + .2*(st.sear || 0) + .5*(st.sworn || 0))      // (the fight affixes, iq-m5-170)
-    * (1 + (st.aspd || 0) + (has(h, 'endless') ? .15 : 0)) * (1 + crit*(cm - 1)) / (1 + .18*.9) * (has(h, 'kingsbane') ? 1.2 : 1) * (1 + .5*(st.cdr || 0)) * (1 + pwFitOf(h, h.pw).dps);      // (its powers too, iq-m5-182)
+    * (1 + (st.aspd || 0) + (has(h, 'endless') ? .15 : 0)) * (1 + crit*(cm - 1)) / (1 + .18*.9) * (has(h, 'kingsbane') ? 1.2 : 1) * (1 + .5*(st.cdr || 0)) * (1 + pwFitOf(h, h.pw).dps);      // (its powers too, iq-m5-199)
 }
 function heroDefense(run, h){
   const st = h.st || {}, c = CLASSES[h.cls], arm = Math.min(.6, c.armour + (st.armour || 0));
@@ -1266,7 +1266,7 @@ function obtain(run, finder, it){
   h.gear[pick.sl] = it; if (old) run.items.push(old); refresh(run, h); run.upgrades++;
   (run.haul || (run.haul = [])).push({it, who: h.name, slot: pick.sl, old: old || null});      // THE HAUL's record (sim/haul.js, iq-m5-158): no dice, nothing read back by the fight
   run.events.push({type: 'equip', id: h.id, n: Math.round(pick.up*1000)/10, ic: it.ic, rar: it.rar, drop: it, from: finder.id});
-  note(run, it.rar === 'leg' || it.rar === 'anc' ? 'power_find' : it.rar === 'epi' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]});      /* (a legendary's own talk, iq-m5-182) */ moodEvent(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', h);
+  note(run, it.rar === 'leg' || it.rar === 'anc' ? 'power_find' : it.rar === 'epi' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]});      /* (a legendary's own talk, iq-m5-199) */ moodEvent(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', h);
   if (h !== finder) bondEvent(run, finder, h, .012);
   if ((it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc') && hasTrait(h, 'greedy')) for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, -.025);   // nobody likes watching the greedy one gloat
   if (h === finder){ logLine(run, `${h.name} puts on ${the(it.name)} (${gainWords(pick)}).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
@@ -1383,22 +1383,22 @@ function hurt(run, src, tgt, amount, kind){
     if (tgt.team === 0 && kind === 'melee' && src){ if (has(tgt, 'orra') && run.r() < .2){ dmg = 0; blocked = true; } else if (stat(tgt, 'block') && run.r() < stat(tgt, 'block')){ dmg = Math.round(dmg*.4); blocked = true; }
       if (blocked && tgt.bt && tgt.bt.counter && src.alive && src.team === 1 && !run.countering){ run.countering = true; tgt.anim.atk = .3; hurt(run, tgt, src, (CLASSES[tgt.cls].dmg[0] + CLASSES[tgt.cls].dmg[1])/2*(tgt.mult || 1)*tgt.bt.counter, 'melee'); run.countering = false; }      // a buckler strikes back (iq-m5-158)
       if (stat(tgt, 'thorns') && dmg > 0) src.thornsDue = (src.thornsDue || 0) + dmg*stat(tgt, 'thorns');
-      if (tgt.pwK && tgt.pwK.riposte && src.alive && src.team === 1 && !run.countering && run.r() < tgt.pwK.riposte){ run.countering = true; tgt.anim.atk = .3; hurt(run, tgt, src, (CLASSES[tgt.cls].dmg[0] + CLASSES[tgt.cls].dmg[1])/2*(tgt.mult || 1), 'melee'); run.countering = false; pwFire(run, tgt, pwOfKind(tgt, 'riposte'), {fid: src.id, tx: src.x, ty: src.y}); } }      // Riposte (iq-m5-182)
+      if (tgt.pwK && tgt.pwK.riposte && src.alive && src.team === 1 && !run.countering && run.r() < tgt.pwK.riposte){ run.countering = true; tgt.anim.atk = .3; hurt(run, tgt, src, (CLASSES[tgt.cls].dmg[0] + CLASSES[tgt.cls].dmg[1])/2*(tgt.mult || 1), 'melee'); run.countering = false; pwFire(run, tgt, pwOfKind(tgt, 'riposte'), {fid: src.id, tx: src.x, ty: src.y}); } }      // Riposte (iq-m5-199)
     if (hero){
       const cc = (.18 + stat(hero, 'crit') + ((hero.bt || {}).keen || 0) + ((hero.bt || {}).arming || 0))*(has(hero, 'nightfang') && tgt.target && tgt.target !== hero ? 1.5 : 1) + (has(hero, 'unwritten') && (kind === 'shot' || kind === 'fire') && isCaster(hero) ? .15 : 0);
       crit = run.r() < cc; if (tgt.vuln && tgt.vuln.crit && tgt.vuln.until > run.t) crit = true;
-      const PK = hero.pwK; if (PK && PK.firstCrit && kind === 'shot' && tgt.hp >= tgt.maxHp){ crit = true; dmg = Math.round(dmg*(1 + PK.firstCrit)); pwFire(run, hero, pwOfKind(hero, 'firstCrit'), {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }      // Patient Hunter (iq-m5-182)
+      const PK = hero.pwK; if (PK && PK.firstCrit && kind === 'shot' && tgt.hp >= tgt.maxHp){ crit = true; dmg = Math.round(dmg*(1 + PK.firstCrit)); pwFire(run, hero, pwOfKind(hero, 'firstCrit'), {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }      // Patient Hunter (iq-m5-199)
       if (crit) dmg = Math.round(dmg*((has(hero, 'gauntlets') ? 2.4 : 1.9) + stat(hero, 'critDmg')));
       const big = tgt.kit || tgt.boss, gx = fightAffix(run, hero, tgt, kind);      // the fight affixes: finisher, close quarters, far shot, sworn friend (iq-m5-170)
       dmg = Math.round(dmg*(1 + gx + stat(hero, 'dmg') + (big ? stat(hero, 'boss') + (has(hero, 'kingsbane') ? .3 : 0) + (hasTrait(hero, 'glory') ? .05 : 0) : stat(hero, 'adds')) + (tgt.stagger > 0 || tgt.reelT > run.t ? stat(hero, 'stagger') : 0) + ((hero.mood || 0) > .55 ? .03 : 0) + (PK && PK.lowDmg && hero.hp < hero.maxHp*PWT.low ? PK.lowDmg : 0)));
-      if (PK && PK.lowDmg && hero.hp < hero.maxHp*PWT.low) pwFire(run, hero, pwOfKind(hero, 'lowDmg'));      // Last Light (iq-m5-182)
+      if (PK && PK.lowDmg && hero.hp < hero.maxHp*PWT.low) pwFire(run, hero, pwOfKind(hero, 'lowDmg'));      // Last Light (iq-m5-199)
     }
     if (tgt.stagger > 0 || tgt.reelT > run.t) dmg = Math.round(dmg*1.6);      // (a lesser foe reeling from a mace, iq-m5-158)
     if (tgt.kit === 'gravecaller' && run.foes.filter(q => q.alive && q.summoned === tgt.id).length >= 2) dmg = Math.round(dmg*.5);   // its servants soak the blows
     if (tgt.mode === 'bulwark' && src && src.team === 0){ dmg = Math.round(dmg*.5); if (!(src.bulT > run.t)){ src.bulT = run.t + .4; hurt(run, null, src, src.maxHp*.06, 'thorns'); } teach(run, src, 'bulwark', .5); }      // (it bites once a blow: a sweep through a crowd or a leap's shockwave counts once, iq-m5-066)
   }
   if (!raw && tgt.team === 0 && dmg > 0 && stat(tgt, 'shoulder')) dmg = shoulderTo(run, tgt, dmg);      // an ally beside them (iq-m5-170)
-  if (tgt.team === 0 && dmg > 0 && (kind !== 'rot' && kind !== 'thorns')){      // Steadfast, and a Warden's Bell beside them (iq-m5-182)
+  if (tgt.team === 0 && dmg > 0 && (kind !== 'rot' && kind !== 'thorns')){      // Steadfast, and a Warden's Bell beside them (iq-m5-199)
     if (tgt.pwK && tgt.pwK.steady && tgt.hp < tgt.maxHp*PWT.steady){ dmg = Math.round(dmg*(1 - tgt.pwK.steady)); pwFire(run, tgt, pwOfKind(tgt, 'steady')); }
     if (run.pwBell){ const b = run.heroes.find(o => o !== tgt && o.alive && !o.downed && o.pwK && o.pwK.bell && dist(o, tgt) < PWT.bellR); if (b){ dmg = Math.round(dmg*(1 - b.pwK.bell)); pwFire(run, b, pwOfKind(b, 'bell'), {to: tgt.id, tx: tgt.x, ty: tgt.y}); } } }
   if (tgt.team === 0 && tgt.ward > 0){ const a = Math.min(tgt.ward, dmg); tgt.ward -= a; dmg -= a; }
@@ -1418,7 +1418,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.team === 0 && tgt.cls === 'berserker' && dmg > 0 && !raw){ tgt.rage = Math.min(CLASS_TUNE.rage.max, (tgt.rage || 0) + 1); tgt.rageT = run.t; }
   run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: dmg, crit, blocked, team: tgt.team, kind});
   if (hero && !raw && kind !== 'rot2' && tgt.team === 1 && dmg > 0 && tgt.kind !== 'cage') blowAffix(run, hero, tgt, dmg);      // bleeding, searing and chilling blows; the finisher's spark (iq-m5-170)
-  if (hero && !raw && kind !== 'rot2' && kind !== 'storm' && tgt.team === 1 && dmg > 0 && tgt.kind !== 'cage' && hero.pwK && hero.pwK.proc && !run.pwProc && run.r() < hero.pwK.proc){      // Stormcall (iq-m5-182)
+  if (hero && !raw && kind !== 'rot2' && kind !== 'storm' && tgt.team === 1 && dmg > 0 && tgt.kind !== 'cage' && hero.pwK && hero.pwK.proc && !run.pwProc && run.r() < hero.pwK.proc){      // Stormcall (iq-m5-199)
     run.pwProc = true; const amt = dmg*PWT.procK/(hero.lvF || 1), o = run.foes.filter(f => f !== tgt && f.alive && f.team === 1 && f.kind !== 'cage' && dist(f, tgt) < PWT.procR).sort((a, b) => dist(a, tgt) - dist(b, tgt))[0];
     if (tgt.alive) hurt(run, hero, tgt, amt, 'storm'); if (o) hurt(run, hero, o, amt, 'storm'); run.pwProc = false; pwFire(run, hero, pwOfKind(hero, 'proc'), {fid: tgt.id, tx: tgt.x, ty: tgt.y, to2: o ? o.id : null}); }
   if (run.epic && !raw) epicAfter(run, src, tgt, dmg, epicApi(run));      // the Rimeborn's rime (E4)
@@ -1783,7 +1783,7 @@ function skillStep(run, h, tgt, foesNear, allies){
   if (h.skG > 0) return false; const X = skillCtx(run, h, tgt, foesNear, allies), T = X.T, c = X.c;
   for (const q of h.skills){
     if (q.kind === 'passive' || q.kind === 'intercept' || q.kind === 'miracle' && !(standing(run).length <= run.heroes.length - 2) || q.cdT > 0) continue;
-    const pre = h.pwSk && h.pwSk[q.id], qq = pre ? pwPre(h, q, pre) : q, snap = pre ? pwSnap(run, h, X) : null;      // a power tied to the skill (iq-m5-182)
+    const pre = h.pwSk && h.pwSk[q.id], qq = pre ? pwPre(h, q, pre) : q, snap = pre ? pwSnap(run, h, X) : null;      // a power tied to the skill (iq-m5-199)
     const used = castOne(run, h, qq, X);
     if (used && pre) pwPost(run, h, q, qq, X, pre, snap);
     if (used && (h.skT || {})[q.id]) cue(run, h, 'skill', {sid: q.id});      // a skill-tied affix at work (iq-m5-170)
@@ -2077,7 +2077,7 @@ const span = h => Math.max(1, Math.floor(acu(h)*3.4));
    D&D-style checks on top of the mind: skill decides what a hero tries, a d20 decides how it lands. The bonus comes from
    acumen (-1 green, +2 average, +4 sharp) and, for a boss move, what the hero has learned of it (+0 to +3).
    A natural 20 always succeeds and a natural 1 always fails. */
-/* Lantern-heart (iq-m5-182): in fog, mist, flood or past the second floor, a little or much more luck spotting */
+/* Lantern-heart (iq-m5-199): in fog, mist, flood or past the second floor, a little or much more luck spotting */
 function lanternOf(run, h){ const v = h.pwK && h.pwK.lantern; if (!v) return 0; const W = WX(run); if (!(W.sight < 1 || run.floorIdx >= 2 || W.wade < 1)) return 0; pwFire(run, h, 'lantern'); return Math.round(v); }
 function check(run, h, kind, m, dc, extra){
   let r = 1 + Math.floor(run.r()*20);
@@ -2570,7 +2570,7 @@ export function step(run){
   else run.stallT = 0;
   if (fighting && run.state === 'run' && run.arena && run.deathmark && run.site){ fallBack(run); if (run.state !== 'run') return; }
   if (fighting && !run.inFight){ run.inFight = true; run.fightNo = (run.fightNo || 0) + 1; run.fightT0 = run.t;
-    for (const h of heroes) if (h.pwK && h.pwK.fightWard && h.alive && !h.downed){ h.ward = Math.round((h.ward || 0) + h.maxHp*h.pwK.fightWard); h.wardT = 4; run.events.push({type: 'ward', id: h.id}); pwFire(run, h, pwOfKind(h, 'fightWard')); }      /* Morning Oath (iq-m5-182) */ const L = leader(run); if (L) say(run, L, 'fight'); for (const h of heroes){ h.patient = null; h.saveBash = null; h.addsCall = 0; if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; } } }
+    for (const h of heroes) if (h.pwK && h.pwK.fightWard && h.alive && !h.downed){ h.ward = Math.round((h.ward || 0) + h.maxHp*h.pwK.fightWard); h.wardT = 4; run.events.push({type: 'ward', id: h.id}); pwFire(run, h, pwOfKind(h, 'fightWard')); }      /* Morning Oath (iq-m5-199) */ const L = leader(run); if (L) say(run, L, 'fight'); for (const h of heroes){ h.patient = null; h.saveBash = null; h.addsCall = 0; if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; } } }
   if (!fighting && run.inFight){ run.inFight = false; afterFight(run); if (N) nightAfterFight(run, nApi(run)); }
   // someone dropped outside a fight (a trap, burning ash): the party sees to them once things are quiet
   if (!fighting && !run.inFight && run.state === 'run' && run.tick % 40 === 0 && run.heroes.some(h => h.downed && !h.dead) && run.t - (run.lastAfter || 0) > 3){ run.lastAfter = run.t; afterFight(run); }

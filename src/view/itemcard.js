@@ -134,7 +134,7 @@ export function cardRows(hud, g, G, it, o, x, w){
         tip(X - 2, by - 2, iw - rw - 4, L.length*10 + 2, a.greater ? 'greaterRoll' : 'stat:' + a.st); }});
       if (sw) line(sw.length ? `Sworn friends: ${sw.join(', ')}` : 'No close friend yet: the affix waits for one.', sw.length ? DIM : FAINT, 'swornWho', 10); } }
   // a legendary or ancestral piece's power: a named unique's own, or a power of the library with its strength, the range
-  // it rolls in and a bar for where it sits (iq-m5-182, the spec's 5A); a power that does nothing for this hero says why
+  // it rolls in and a bar for where it sits (iq-m5-199, the spec's 5A); a power that does nothing for this hero says why
   { const PL = powerLine(it); if (PL){ const L = wrap(PL.text, iw); rule();
       const R = it.pw ? powerRange(it.pw.id, it.rar === 'anc') : null, rt = PL.range, at = R ? Math.max(0, Math.min(1, (it.pw.v - R[0])/((R[1] - R[0]) || 1))) : 0;
       rows.push({h: 12 + L.length*10, draw: by => { const nw = T(g, PL.name.toUpperCase(), X, by, POW); tip(X - 2, by - 2, nw + 4, 12, PL.tip);

@@ -1,4 +1,4 @@
-/* Legendary and ancestral powers (iq-m5-182, the equipment spec's decision 5A, signed off 7 Nov: "a library of about 45
+/* Legendary and ancestral powers (iq-m5-199, the equipment spec's decision 5A, signed off 7 Nov: "a library of about 45
    named powers: four or five for each calling, tied to its skills, plus some any calling can use"). A legendary piece
    that is not one of the named uniques rolls one power that fits its slot and a calling that can wear it, at a strength
    inside the power's range; an ancestral rolls the stronger version, above the top of that range. The power's name

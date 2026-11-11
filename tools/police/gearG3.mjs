@@ -1,4 +1,4 @@
-// Checks for iq-m5-182: the equipment spec's G3 (signed off 7 Nov: "eight equip choices, all as recommended";
+// Checks for iq-m5-199: the equipment spec's G3 (signed off 7 Nov: "eight equip choices, all as recommended";
 // docs/m5-equipment-spec.md, decision 5A): the library of legendary powers, the Armourer's Roll and imprinting, and the
 // generic legendaries' art.
 //   data   the library: about 45 powers, four or more for each calling and some for anyone; each tied to a real skill of

@@ -1,4 +1,4 @@
-# The generic legendaries' art (iq-m5-182, the equipment spec's 5A: "a legendary of a base without a unique design would
+# The generic legendaries' art (iq-m5-199, the equipment spec's 5A: "a legendary of a base without a unique design would
 # wear the epic art with an orange trim and runes: an art pipeline pass (icons, floor sprites and in-hand layers by
 # base)"). Since this build most legendary and ancestral finds carry a power of the library (src/sim/powers.js) on an
 # ordinary base, so every base needs a legendary and an ancestral look of its own, not the epic one:

@@ -188,7 +188,7 @@ export function makeItem(r, level, floor, rar, want){
   const key = ARMOUR.includes(slot) ? slot : kind, power = itemPower(level, floor, rar, r);
   let name, unique = null;
   let pw = null;
-  if (rar === 'leg' || rar === 'anc'){      // a named unique (a rarer find, its own art), else a power of the library (iq-m5-182, sim/powers.js)
+  if (rar === 'leg' || rar === 'anc'){      // a named unique (a rarer find, its own art), else a power of the library (iq-m5-199, sim/powers.js)
     const ids = powersFor(slot, c => canUse(c, {slot, kind}));
     if (!ids.length || r.chance(UNIQUE_SHARE[rar])){ unique = UNIQUE_FOR[key]; name = UNIQUE[unique][0]; }
     else { const id = ids[r.int(0, ids.length - 1)], [lo, hi] = POWERS[id][5], v = rar === 'anc' ? hi + r()*(hi*POW_ANC - hi) : lo + r()*(hi - lo);
@@ -229,7 +229,7 @@ export function score(it, cls){
   for (const a of it.affixes || []){ if (!STATS[a.st]) continue; const w = a.st === 'skill' ? (skillCalling(a.sk) === cls ? (WANT[cls] || {}).skill || .6 : 0) : WANT[cls] ? WANT[cls][a.st] || 0 : .6;      // (a skill-tied affix is worth something only to its own calling)
     s += it.power * AW * (a.v / STATS[a.st][1]) / 3 * w; }
   if (it.unique) s += it.power * .15;
-  if (it.pw && POWERS[it.pw.id]) s += it.power * .15 * (powerFits(it.pw.id, cls) ? 1 : .2);      // a power of the library: as a unique, to a calling it acts for (iq-m5-182)
+  if (it.pw && POWERS[it.pw.id]) s += it.power * .15 * (powerFits(it.pw.id, cls) ? 1 : .2);      // a power of the library: as a unique, to a calling it acts for (iq-m5-199)
   for (const q of it.sockets || []) if (q) s += it.power * .03 * (q.t + 1);                    // a set gem
   return Math.round(s);
 }
@@ -242,7 +242,7 @@ export function gearStats(h){
     for (const a of it.affixes || []){ if (a.st === 'skill'){ if (a.sk) sk[a.sk] = (sk[a.sk] || 0) + a.v; continue; } if (st[a.st] != null) st[a.st] += a.v; }
     for (const q of it.sockets || []) if (q) st[GEM_ST[q.k] || 'vs_' + q.fam] += GEM_V[q.k][q.t];      // gems set at the forge
     if (it.unique) uq.add(it.unique);
-    if (it.pw && powerFits(it.pw.id, h.cls)) pw[it.pw.id] = Math.max(pw[it.pw.id] || 0, it.pw.v); }      // a library power acts only for a calling it is made for (iq-m5-182)
+    if (it.pw && powerFits(it.pw.id, h.cls)) pw[it.pw.id] = Math.max(pw[it.pw.id] || 0, it.pw.v); }      // a library power acts only for a calling it is made for (iq-m5-199)
   st.save = Math.min(2, Math.round(st.save)); st.spot = Math.min(3, Math.round(st.spot));   // gear can tip a roll, never decide it
   return {st, uq, sk, pw};
 }
@@ -270,7 +270,7 @@ export function affixText(a){ if (a.st === 'skill' && a.sk){ const q = skillById
 export function skillById(id){ for (const c in TIED) for (const q of TIED[c]) if (q[0] === id) return [q[1]]; return null; }
 export function skillCalling(id){ for (const c in TIED) if (TIED[c].some(q => q[0] === id)) return c; return null; }
 /* a piece's power in words, for every place that lists one (the card, the item lines): a named unique's, or the
-   library power it rolled (iq-m5-182). {name, text, tip, range, cls} or null */
+   library power it rolled (iq-m5-199). {name, text, tip, range, cls} or null */
 export function powerLine(it){
   if (!it) return null;
   if (it.unique && UNIQUE[it.unique]) return {name: UNIQUE[it.unique][0], text: UNIQUE[it.unique][2], tip: 'unique:' + it.unique, own: true};

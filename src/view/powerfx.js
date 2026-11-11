@@ -1,4 +1,4 @@
-/* Legendary powers, seen (iq-m5-182, the equipment spec's 5A: "each power's name shows in the fight when it fires, and
+/* Legendary powers, seen (iq-m5-199, the equipment spec's 5A: "each power's name shows in the fight when it fires, and
    its effect is drawn in the power's own look"). The fight leaves a 'power' event when one fires (sim/run.js pwFire: a
    look at most every PWT.look seconds a power, its name at most once a hero every PWT.name seconds). The name rises over
    the hero in orange, as skill names rise in their side's colour; the look is drawn where it acted: on the foe it struck

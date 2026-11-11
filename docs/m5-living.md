@@ -4112,7 +4112,7 @@ The pass agreed between 27 Oct and 2 Nov (`docs/open-items.md` 3b), built in fou
 | weather | 5 | 24 of 26 | 0 | 1 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
 
 **Open questions** (for the user): the knight's band 2 is still the smallest step (steel on steel; a coloured brigandine instead?); Saltmere's quay made stone (keep, or the timber wharf back?); a moving lap on soft banks and boats bobbing; the fen and the Cinder Reach still the barest ground (peat cuttings, eel traps, slag tips want a sign-off); the hedges' bocage over the Heartland (lighter?); a pack or bedroll layer on the Company on the road; monsters' backs; more standing dressing in dungeons.
-## iq-m5-182: legendary powers, the Armourer's Roll and imprinting, the equipment spec's G3 (8 Nov, branch `work-gearG3`, from main at iq-m5-178)
+## iq-m5-199: legendary powers, the Armourer's Roll and imprinting, the equipment spec's G3 (8 Nov, branch `work-gearG3`, from main at iq-m5-178)
 
 The equipment spec's third build (`docs/m5-equipment-spec.md`, signed off 7 Nov: "eight equip choices, all as recommended"): decision 5A, and the art for generic legendaries that 5A asks for; with G2's open point (the forge's reforge says the range it rolls in before you pay).
 

@@ -1,4 +1,4 @@
-// Screenshots for iq-m5-182 (the equipment spec's G3: legendary powers, the Armourer's Roll and imprinting, the generic
+// Screenshots for iq-m5-199 (the equipment spec's G3: legendary powers, the Armourer's Roll and imprinting, the generic
 // legendaries' art) at phone size, 402x874 at 3x: a legendary amulet's card with its power, range and bar (Sunward
 // Mercy for the paladin), an ancestral weapon's card with the stronger version, a power that rests for this hero (another
 // calling's), a spare legendary in the stash whose power the forge would learn, the forge's ROLL tab with powers learned

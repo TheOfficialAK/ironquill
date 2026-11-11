@@ -184,7 +184,7 @@ function finish(g, job){
     if (g.realm) g.realm.feed.push({day: dayNo(g), text: `The forge imprints ${P[0]} on ${the(was)}: it is ${it.name} now, a legendary piece.`, good: true});
     note(g, `The forge imprints ${P[0]} on ${the(was)}: it is ${it.name} now.`); }
 }
-/* ---------------------------------------------------------------- the Armourer's Roll (iq-m5-182, the spec's 5A)
+/* ---------------------------------------------------------------- the Armourer's Roll (iq-m5-199, the spec's 5A)
    A record of the powers the forge has learned: salvaging a legendary or ancestral piece of the library (not one of
    the named uniques, whose powers are their own) teaches the forge its power at the strength that piece had, and the
    Roll keeps the best strength learned. At tier 3 the forge can imprint a learned power on an epic piece that a

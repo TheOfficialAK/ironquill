@@ -6,7 +6,7 @@
    - its material comes from its rarity: rusted iron, plain iron, blued steel with silver, bright steel with gold trim, a
      gem and violet runes; a legendary named unique is its own design (Emberwake, Kingsbane, Whisperthorn...), any other
      legendary its base in gilded metal with ember runes and gem, an ancestral its base blackened with red gold and
-     crimson runes (iq-m5-182, tools/art/gear182.py);
+     crimson runes (iq-m5-199, tools/art/gear182.py);
    - armour grows by the chest piece's band (pauldrons, mantles, collars, a stole, a cape), the finest helms by the helm's;
    - gloves and boots by their own rarity and band (iq-m5-063): leather, iron, then plate with flared cuffs for the knight;
      wraps, laced bracers, then studded ones and riding boots for the ranger; cloth, silk, then gem-set gloves and gilded
@@ -31,7 +31,7 @@ export function variantOf(it){
   for (const [w, v] of V) if (nm.includes(w)) return v;
   return V[hashOf(nm + it.kind) % V.length][1];
 }
-const mat = it => it ? it.rar || 'unc' : 'unc';      // (a legendary or ancestral piece of a plain base has its own look, iq-m5-182: tools/art/gear182.py; the epic one is the fallback)
+const mat = it => it ? it.rar || 'unc' : 'unc';      // (a legendary or ancestral piece of a plain base has its own look, iq-m5-199: tools/art/gear182.py; the epic one is the fallback)
 const plain = it => it ? (it.rar === 'com' ? 'unc' : it.rar) : 'unc';           // commons wear the plain look (body and helm)
 const DEF = {knight: ['sword', 'long'], ranger: ['bow', 'hunt'], mage: ['staff', 'staff'], cleric: ['staff', 'staff'], paladin: ['mace', 'mace'], berserker: ['axe', 'war'], rogue: ['dagger', 'dirk'], warlock: ['staff', 'staff'], bard: ['sword', 'arming']};
 /* a calling that holds a kind of gear exactly as another does (the same pose and fist): the paladin's swords, axes and
