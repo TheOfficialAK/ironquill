@@ -2,7 +2,8 @@
 // the front's grid and anchor, swapped in for the rig's view 'back'; every mythic master drawn from behind, by the rig's
 // own turn. Read only; layer data.
 import { readFileSync } from 'fs';
-const AREA = 'backs: crowns and mythic masters (iq-m5-238)', F = (sev, area, msg, file) => ({sev, area, msg, file});
+import { F } from './lib.mjs';
+const AREA = 'backs: crowns and mythic masters (iq-m5-238)';
 export async function data(){
   const out = [], err = (m, f) => out.push(F('error', AREA, m, f));
   const { META } = await import('../../src/gfx/atlas-meta.js'), M = await import('../../src/view/mythicart.js');

@@ -86,7 +86,7 @@ const HEAT_HINT = {3: 'could be cleared with the Heat dial turned up hard', 5: '
 let heatReady = false;
 function ready(){ if (heatReady) return DEEDS; heatReady = true;
   const mid = n => n.replace(/^The /, 'the ');      // a name inside a sentence
-  const L = [3, 5].flatMap(n => HEAT_SITES(n).map(s => D(`heat${n}_${s.id}`, 'heat', `${s.name} cleared at Heat ${n}`, `The Company cleared ${mid(s.name)} with the Heat dial at ${n} or higher.`,
+  const L = [3, 5].flatMap(n => HEAT_SITES(n).map(s => D(`heat${n}_${s.id}`, 'heat', (s.name + ' cleared at Heat 3').length > 44 ? `${s.name} at Heat ${n}` : `${s.name} cleared at Heat ${n}`, `The Company cleared ${mid(s.name)} with the Heat dial at ${n} or higher.`,
     `Set the Heat dial to ${n} or more on the Charter and win a contract at ${mid(s.name)} (Grade ${ROMAN[s.grade]}; its first clear never takes Heat).`, `A Grade ${ROMAN[s.grade]} dungeon ${HEAT_HINT[n]}.`, g => heatAt(g, s.id) >= n)));
   DEEDS.splice(DEEDS.findIndex(d => d.id === 'heat_top'), 0, ...L);
   for (const d of L) DEED_TIPS['deed:' + d.id] = tipOfDeed(d);
