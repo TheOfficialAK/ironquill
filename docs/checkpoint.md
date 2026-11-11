@@ -454,3 +454,11 @@ Then the order after the 27 points: dungeon puzzles and sprawling dungeons, ques
 - Release routine and checks: `CLAUDE.md` (Working from this repo).
 - Preview: https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL (build folder `scratchpad/preview`, cloud stub `scratchpad/cloud-stub.js`).
 - Sign-offs page: https://claude.ai/artifact/2jP1tcX2AnWJU5UD5mjLoW. Design plan Docs artifact: https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr (decisions table last row `.79270`, rev 111).
+
+## Addendum, 11 Nov: iq-m5-203 (branch `work-uifix203`, from main at iq-m5-186)
+The user's notes of 11 Nov on the installed app, points 2, 3, 8, 10, 11, 14, 16 and 19: ranges tinted whole and never broken
+over a line; the realm feed scrolling, newest at the foot (the Text rule amended); a pin on each hero's portrait showing where
+they are; the HALL tab up from the vault level; a free raid camera with tap to follow; no raw decimals ("+3% damage a
+second"); the screen kept awake with a screensaver after 30 minutes (the wake lock let go after an hour in it); a rival
+guild's page going back where it came from. Checks `tools/police/uifix203.mjs`, `tools/uifix203.cjs`; details in
+`docs/m5-living.md`. Not merged to main; the parent may renumber the token at release.
