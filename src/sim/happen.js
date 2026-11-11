@@ -123,6 +123,13 @@ export const PIECES = {
   'sig:signon': {k: 'crowd', svc: ['masterwagon'], dur: 2.5, title: 'the caravan signing on guards'},
   'sig:fartales': {k: 'crowd', svc: ['masterwagon'], dur: 2.5, title: 'tales by the caravan\'s fire'},
   'sig:sortie': {k: 'crowd', svc: ['commandtent'], dur: 2, title: 'the house\'s sortie'},
+  // the trailhead hamlets (iq-m5-210, sim/pursuits2.js)
+  'sig:fellguide': {k: 'crowd', svc: ['guidehut'], dur: 2, title: 'the fell guides setting out'},
+  'sig:mulestring': {k: 'crowd', svc: ['mulefold'], dur: 2, title: 'the mule string loading'},
+  'sig:felllamp': {k: 'crowd', svc: ['guidehut'], dur: 3, title: 'the fell lamp'},
+  'sig:felling': {k: 'crowd', svc: ['fellerslodge'], dur: 3, title: 'the woodcutters felling'},
+  'sig:firstloaf': {k: 'crowd', svc: ['fellerslodge'], dur: 1.5, title: 'the loaf for the Greenway'},
+  'sig:wealdmoot': {k: 'crowd', svc: ['mootlodge'], dur: 2.5, title: 'the Wealdkin\'s moot'},
   // the houses' seats' feast days (iq-m5-189, sim/houseseats.js): in the house's great hall
   'sig:loafmass': {k: 'crowd', svc: ['seathall'], dur: 8, title: 'Loaf Mass'},
   'sig:roadfeast': {k: 'crowd', svc: ['seathall'], dur: 7, title: 'the Wayfarers\' Feast'},
