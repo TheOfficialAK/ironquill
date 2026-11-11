@@ -2,32 +2,11 @@
  "about": "Known failures on main, each owned by a build in flight (iq-m5-213, the history audit's recommendation 1). The policing, the tiers and the engine pass fail on any error not listed here and on any entry past its expiry. case: words in the finding, or /a regex/. Strike an entry once its build lands the fix.",
  "known": [
   {
-   "check": "live:nobody left behind",
-   "case": "/was left (with no way to the others|\\d+ tiles behind) for over 20 seconds/",
-   "owner": "work-tacticsC175",
-   "expires": "2026-11-25",
-   "why": "The battle AI's build 3 owns the party waiting at the lair and the straggle cases (9 on main, 11 Nov)."
-  },
-  {
    "check": "tools:release checks",
    "case": "/The UI audit: .* \u00b7 tab-heroes-stash: edge: \"[^\"]*(materials the forge lacked|lacked sent for)[^\"]*\" crosses a slate/",
    "owner": "work-uifix203",
    "expires": "2026-11-25",
    "why": "The stash's forge-materials line crosses its slate on the iPhone 17 Pro installed (a target phone), as well as on the SE and the small Android (no longer targets once work-uiguard215 changes the audit's phones); the UI fixes' build owns it."
-  },
-  {
-   "check": "live:the fight plan: every calling, several parties",
-   "case": "No pull into a passage in any of the line-ups under a Careful Charter",
-   "owner": "work-tacticsC175",
-   "expires": "2026-11-25",
-   "why": "Fails on main too (seeded, 11 Nov): the doorway pull of the battle AI's build 2 never comes in the check's line-ups; the battle AI's build 3 owns the fight plan."
-  },
-  {
-   "check": "live:the fight plan: every calling, several parties",
-   "case": "A hero was drawn off alone while the passage was held (1 time:",
-   "owner": "work-tacticsC175",
-   "expires": "2026-11-25",
-   "why": "Exposed by this build's floor-loot fix (src/sim/run.js lootGoal: the party now gathers a dropped piece before pressing on, which moves where it stands when one fight opens): with a passage held, a hero far from it alone with a foe is not drawn back. The hold plan is the battle AI's; build 3 owns it. One case, seeded."
   }
  ]
 }
