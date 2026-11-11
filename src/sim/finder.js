@@ -158,6 +158,7 @@ export function awayHours(g, n, A){ const from = companyOf(g).has(n) ? (companyS
    sim/rivals.js wallHour in place of the old request for a hero for a day. Returns true when an ask was posted */
 export function postAsk(g, q, r, on){
   const F = fixFinder(g); if (!F || !q || q.trip || nemesis(q) || (q.heroes || []).length < 3) return false;
+  const off = finderMode(g) === 'off';      // (switched off: the ask is still posted on the wall, but no request comes to you)
   const s = siteFor(g, q, r); if (!s) return false;
   const want = wantOf(q), lv = Math.max(1, Math.round(s.level - 2)), id = ++F.n, gs = gsOf(avgLv(q));
   const A = {id, from: q.id, guild: q.name, col: q.banner.cols[0], site: s.id, grade: s.grade, want, lv, fee: Math.round(FINDER.fee*gs), at: g.clock, until: g.clock + FINDER.until*HOUR, short: mayShort(q), young: (q.heroes || []).length < 4 || avgLv(q) < s.level - 1};
@@ -166,7 +167,7 @@ export function postAsk(g, q, r, on){
   const cls = want === 'heal' ? 'healer' : want === 'front' ? 'front fighter' : want === 'ranged' ? 'ranged hand' : 'spare hand';
   const p = wallThread(g, q, 'pf_ask', {site: s.name, lv, cls, g: s.grade, town: 'Greywater'}, on); if (p){ p.pf = id; A.post = p.id; }
   const picks = picksFor(g, A);
-  if (!R_(g).request && picks.length && finderCap(g) > finderRuns(g).length) R_(g).request = requestOf(g, A, picks, 'ask');
+  if (!off && !R_(g).request && picks.length && finderCap(g) > finderRuns(g).length) R_(g).request = requestOf(g, A, picks, 'ask');
   return true; }
 function requestOf(g, A, picks, by){
   const n = picks[0], hrs = awayHours(g, n, A);
@@ -351,13 +352,13 @@ export function finderFaults(g){ const out = [], C = companyOf(g), T = R_(g).tri
 
 export const FINDER_TIPS = {
   finder: {title: 'The Party Finder', what: 'A queue of the guild\'s free heroes for other guilds\' dungeon runs. Guilds ask on the wall for a hand, and our queue offers heroes there too.', forWhat: 'A hero who goes walks there by the roads, runs the dungeon with the other guild\'s party and comes home with a share of the haul, XP, the guild\'s goodwill and a little renown through the squads\' pool.',
-    how: 'HEROES, then FINDER: put a hero on the queue, or leave it to the Steward by the Charter\'s PARTY FINDER switch. When a guild asks or takes up an offer a request comes to you: choose who goes, then ACCEPT or DECLINE. If you are away, the Charter answers.', page: 'finder'},
+    how: 'HEROES, then FINDER: put a hero on the queue, or leave it to the Steward by the Charter\'s PARTY FINDER switch. When a guild asks, a request comes to you: choose who goes, then ACCEPT or DECLINE. Away, the Charter answers.', page: 'finder'},
   finderQueue: {title: 'On the finder', what: 'This hero is on the Party Finder\'s queue: free for another guild\'s run. They stay at the hall on the retainer until a run takes them.', forWhat: 'Guilds see them offered on the wall, and their asks for a hand come to you when one of ours fits.',
     how: 'PUT ON THE FINDER or TAKE OFF THE FINDER on the hero\'s page or the FINDER tab of HEROES. The Steward only puts heroes outside the Company and the squads on it; the Company\'s own go only by your hand.', page: 'finder'},
-  finderRun: {title: 'Out on a run', what: 'Out with another guild on their run: there by the roads, in with their party, and back.', forWhat: 'What they earn comes when they are back: a share of the haul by heads, a fee if the guild asked, XP, standing with that guild and renown through the squads\' pool. A knock heals within a day; a Deathmark battle lost can leave a grave wound, never worse.',
+  finderRun: {title: 'Out on a run', what: 'Out with another guild on their run: there by the roads, in with their party, and back.', forWhat: 'What they earn comes when they are back: a share of the haul by heads, a fee if the guild asked, XP, standing and renown through the squads\' pool. A knock heals within a day; a lost Deathmark battle can leave a grave wound.',
     how: 'Watch it with the WATCH chip on the realm card while they are inside. One of the Company comes back to the Company wherever it is by then.', page: 'finder'},
   finderCompany: {title: 'The Company carries on', what: 'While one of the Company is out on a run, the rest carry on with their own journey and contracts if at least three remain with someone who heals and someone who holds the line as a tank; no stand-in is taken for the one away.', forWhat: 'Otherwise the Company waits where it stays until they are back. When the run is done they travel back and rejoin it wherever it is.',
     how: 'Send one of the Company from their page or the FINDER tab while the Company is staying somewhere and the hall is not threatened. They never go into a Deathmark battle: they step back at the lair door.', page: 'finder'},
-  finderMode: {title: 'Party Finder', what: 'Who puts heroes on the Party Finder\'s queue: OFF (nobody, and no asks come to you), YOUR CHOICE ONLY (only those you put on it), or THE STEWARD\'S (he keeps one to three of the heroes outside the Company and the squads on it, more under a Bold Charter).', forWhat: 'The Company\'s own only ever go by your hand.',
+  finderMode: {title: 'Party Finder', what: 'Who puts heroes on the Party Finder\'s queue: OFF (no asks come to you), YOUR CHOICE ONLY (only those you put on it), or THE STEWARD\'S (he keeps one to three heroes outside the Company and the squads on it, more if Bold).', forWhat: 'The Company\'s own only ever go by your hand.',
     how: 'Change it on the Charter.', page: 'finder'},
   finderCap: {title: 'Runs at once', what: 'How many of the guild may be out on finder runs at once: one at ranks F and E, two at D and C, three from B.', forWhat: 'It keeps the finder a side road beside the Company and the squads.', how: 'Rise in rank for more.', page: 'finder'}};
