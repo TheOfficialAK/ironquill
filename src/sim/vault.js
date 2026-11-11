@@ -29,6 +29,7 @@ import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { raidWarnDays, members as householdOf, shelterOf, stateOf } from './household.js';
 import { beggarWarn } from './puhooks.js';      // the Beggar King's children (iq-m5-189)
+import { bellHour } from './militiabell.js';      // the bell rung in each town the raiders pass (iq-m5-216)
 /* relics the Ashen Cult carried off: kept by the Cult (the end game will want them back) */
 const fixCultRelics = g => { const R = g.realm; R.cult = R.cult || {}; return R.cult.relics || (R.cult.relics = []); };
 
@@ -124,7 +125,8 @@ export const raidWorth = g => exposedGold(g) + exposedItems(g).slice(0, 5).reduc
 export function raidHour(g, hr, away){
   const R = fixVault(g), RL = g.realm; if (!R || !RL.rivals) return;
   if (R.live){ if (g.clock >= R.live.end) settleRaid(g); return; }
-  if (R.plan){ if (g.clock >= R.plan.at) startRaid(g, hr, away); return; }
+  if (R.plan){ if (R.plan.road && !R.plan.cult) bellHour(g, R.plan, raidersAt(g), (RL.rivals.list || []).find(z => z.id === R.plan.by));      // the towns on their road ring their bells as they pass (words only: the raid's fight and hour unchanged)
+    if (g.clock >= R.plan.at) startRaid(g, hr, away); return; }
   if (g.clock < (R.protectUntil || 0)) return;
   const gl = guildLevel(g), gs = powerAt(gl) / 720, worth = raidWorth(g);
   if (worth < 400*gs) return;                                                     // nothing worth the risk
@@ -214,7 +216,7 @@ function startRaid(g, hr, away){
   const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), raiders,
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   const run = resolveRaid(inputs);
-  R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null};
+  R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null};
   feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock});      // (replay: the line offers WATCH while the raid is on and WATCH REPLAY after, iq-m5-197)
   // the household never fights: they bar themselves in and are never hurt (sim/household.js)
   { const hh = householdOf(g).filter(m => stateOf(g, m) === 'home'); if (hh.length) feed(g, `The household, ${hh.length} strong, bars itself in the ${shelterOf(g) === 'chapel' ? 'chapel' : 'household lodge'} until it is over.`); }

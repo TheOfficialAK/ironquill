@@ -13,8 +13,14 @@ export const STREAMS = {
   bridge: {amp: .7, f: .4, hw: 2.2, flat: 9},
   ferry: {amp: .35, f: .22, hw: 4.6, flat: 12},
 };
+/* the washed-out bridge a week on (iq-m5-216): being mended, then new: the same river as the washed-out one */
+STREAMS.bridgemend = STREAMS.newbridge = STREAMS.bridge;
+/* a ferry played at the realm map's own (iq-m5-216, sim/roadcross.js): the scene's river as broad as the map's there
+   allows within the scene (the map's half width w, 7 to 9 at the two ferries: hw 4.3 to 4.9), so the craft, the rope
+   and the landings stay the scene's */
+export const ferryHw = w => w ? Math.max(4.2, Math.min(5, 4.6 + (w - 8)*.3)) : STREAMS.ferry.hw;
 /* the stream of a map, with its middle at x0 and its phase */
-export const streamOf = (map, mid, ph) => STREAMS[map] ? Object.assign({x0: mid + .5, ph, map}, STREAMS[map]) : null;
+export const streamOf = (map, mid, ph, hw) => STREAMS[map] ? Object.assign({x0: mid + .5, ph, map}, STREAMS[map], hw ? {hw} : null) : null;
 /* its middle at world row wy */
 export const streamX = (St, wy) => St.x0 + Math.sin((wy - .5)*St.f + St.ph)*St.amp;
 /* signed distance (cells) across it from its middle, at world point (wx, wy): < 0 west, > 0 east */

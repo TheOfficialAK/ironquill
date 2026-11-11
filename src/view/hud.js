@@ -40,6 +40,7 @@ import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey, fullName }
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, guildBeds, LODGINGS, BEDS, tierOpen, tierRank, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage, raidCountdown, raidReplays, raidReplay } from '../sim/vault.js';
 import { callLine } from '../sim/raidcall.js';      // the Steward's call for a raid (iq-m5-197)
+import { bellLine } from '../sim/militiabell.js';      // the bells rung on the raiders' road (iq-m5-216)
 import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX } from '../sim/steward.js';
 import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
@@ -55,6 +56,7 @@ import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, 
 import { addToStash } from '../sim/guild.js';
 import { leaderboard, standWord, charterAnswer, boards } from '../sim/rivals.js';
 import { groupSheet, rivalSheet } from './groupsheet.js';
+import { fitSheet } from './fitsheet.js';      // the fitters' shop: which piece a local craft fits (iq-m5-216)
 import { entrances, entState } from '../sim/realm.js';
 import { chooseParty, guildLevel } from '../sim/hall.js';
 import { pickContract } from '../sim/realm.js';
@@ -1476,6 +1478,7 @@ export class Hud {
     } else if (m.k === 'feed'){ this.feedSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'away'){ this.awaySheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'building'){ buildingSheet(this, g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'fitpick'){ fitSheet(this, g, x, y, w, h, closeBtn);      // (iq-m5-216)
     } else if (m.k === 'keeper'){ keeperSheet(this, g, x, y, w, h, closeBtn);      // the person in charge of a place (iq-m5-115)
     } else if (m.k === 'life'){ lifeSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'makers'){ makersSheet(this, g, x, y, w, h, closeBtn, para);      // Larkspire's makers (iq-m5-219)
@@ -2496,6 +2499,7 @@ export class Hud {
     else if ((R.protectUntil || 0) > G.clock) this.tipHit(x + 8, ly - 2, w - 16, 12, 'protection'), ly = para(`Protected: no raid can come for ${((R.protectUntil - G.clock)/DAY).toFixed(1)} more days.`, x + 10, ly, w - 20, GREEN) + 6;
     else ly = para("No raiders about. Raider and nemesis guilds near the guild's level scout a hall a day before they strike.", x + 10, ly, w - 20, FAINT) + 6;
     { const cl = callLine(G); if (cl){ this.tipHit(x + 8, ly - 2, w - 16, 12, 'raidCall'); ly = para(cl, x + 10, ly, w - 20, GOLD) + 6; } }      // the Steward's call for the raid (iq-m5-197)
+    { const bl = bellLine(G); if (bl){ this.tipHit(x + 8, ly - 2, w - 16, 12, 'militiaBell'); ly = para(bl, x + 10, ly, w - 20, DIM) + 6; } }      // the bells rung as they passed (iq-m5-216)
     const VT = {DEFENCE: 'defence', HOME: 'homeAdvantage', GOLD: 'safeGold', STASH: 'stash', TROPHIES: 'trophies', GUARDS: 'guards', 'LAST RAID': 'raids', STOLEN: 'stolen'};
     const sh = guardShift(G, hour, away), row = (k, v, col) => { this.tipT(g, k, x + 10, ly, FAINT, 'left', VT[k]); ly = para(v, x + 70, ly, w - 80, col || CREAM) + 3; };
     row('DEFENCE', `${defence(G, hour, away)}  ·  ${sh.post.length} on post, ${sh.sleep.length} asleep`);

@@ -95,7 +95,10 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
   for (const [k, h] of Object.entries(PRIZE)) if (T['curio:' + k]) T['curio:' + k].how = h;
   T.fitting = {title: 'A fitting', what: 'A piece of gear fitted against one dungeon weather: Hrimgard\'s fur lining (frost), Reedmarsh\'s oilcloth (flooded halls), Cinderhold\'s ash veil (ash), Saltmere\'s sharkskin grip (rain seeping in), Highmoor\'s silk padding (drafts).',
     forWhat: 'Below ground its wearer feels that weather less: the slowing of frost or flood, the Cult\'s strength in the ash, the damp on fire, drafts on arrows. One a piece, a new one replaces the old, and it never raises a stat.',
-    how: 'Stay in one of the five towns: once a stay a hero takes the most exposed hero\'s piece to the fitters, for a fee at the town\'s prices. It shows as a little trim on the hero.'};
+    how: 'Stay in one of the five towns: once a stay a hero takes a piece to the fitters for a fee, yours (chosen at their shop) or the Steward\'s.'};
+  T.fitPick = {title: 'Choosing the piece to fit', what: 'At the fitters\' shop you choose which worn piece of the Company the local craft fits next, among the slots it works on; the Steward\'s own pick is marked.',
+    forWhat: 'So the fitting goes where you want it: the hero who will feel that weather most, or a piece you mean to keep.',
+    how: 'In person, while the Company stays in that town: tap the fitters\' shop, then CHOOSE THE PIECE, and tap a piece (tap it again to let the Steward choose). The next fitting this stay takes it.'};
   T['sig:town-rivalries'] = {title: 'Towns that compete', what: 'Neighbouring places keep old rivalries: Highmoor and Saltmere, Cinderhold and Hrimgard, Reedmarsh and Fenwick, Millbrook and Thornby.',
     forWhat: 'A great deed for one cools the other a little, never down a step of its standing; now and then the rival sends its champion to wait for the Company, and a win there wins it over.',
     how: 'Do a run of good deeds in one of those towns within a fortnight, then stay in its rival while its champion waits (about three weeks): a hero answers on their own.'};
@@ -103,7 +106,7 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
     forWhat: 'A bout or a contest for the town\'s pride: won, the rival town thinks better of the guild. The cooling never takes a town down a step of its standing.',
     how: 'Win a run of good deeds in one of those towns, then stay in its rival within three weeks: a hero answers the champion there on their own.'}; }
 // a day's sail to Gull Rock (iq-m5-189, sim/gullrock.js): a scene of its own, watched from Saltmere or the map
-{ const GH = 'Make Saltmere the Company\'s next stop (tap it on the MAP). Once a stay, on a morning with no storm, the fit heroes take a smack out to Gull Rock on their own; WATCH shows the day as it happens; the Company waits for them before setting out.';
+{ const GH = 'Make Saltmere the Company\'s next stop (tap it on the MAP). Once a stay, on a morning with no storm, the fit heroes take a smack out to Gull Rock on their own; WATCH shows the day, out and home again; the Company waits for them.';
   if (T['sig:sm-island-run']) T['sig:sm-island-run'].how = GH;
   if (T['svc:smackhouse']){ T['svc:smackhouse'].how = `${GH}`; T['bld:smackhouse'] = T['svc:smackhouse']; }
   if (T['curio:pz_gullrock']) T['curio:pz_gullrock'].how = 'Picked up on the first day\'s sail to Gull Rock from Saltmere; after it, a sail now and then turns up another curio of the coast.'; }

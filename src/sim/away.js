@@ -6,7 +6,7 @@
 import { findK, HEAT_AWAY } from './heat.js';
 import { STRESS } from './stress.js';
 import { seats } from './classes.js';
-import { fitGain } from './run.js';      // the card's numbers (iq-m5-170)
+import { fitGain, WX_FIT } from './run.js';      // the card's numbers (iq-m5-170); a fitting's share of a weather's bite (iq-m5-216)
 import { qdSummary } from './questdungeons.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, gearScore, starterKit, SLOTS, canUse, score, slotFor } from './items.js';
@@ -48,10 +48,28 @@ export const CAL = {
     {t: 1.09, gold: 1.5, items: 1.43, xw: 1.13}, {t: 1.03, gold: 1.27, items: 1.3, xw: 1.04}, {t: 1.09, gold: 1.42, items: 1.6, xw: 1.12}, {t: 1.09, gold: 1.39, items: 1.7, xw: 1.23}]
 };
 const sig = x => 1 / (1 + Math.exp(-x));
+/* a guardian's odds with the party that much stronger in the model's terms (CAL.s a unit of strength): the weather given back (iq-m5-216) */
+const wxOdds = (p, ds) => { if (!ds) return p; const q = Math.min(.999, Math.max(.001, p)); return sig(Math.log(q/(1 - q)) + CAL.s*ds); };
 /* a survey in the summary model (round 6, 31 Oct: surveys count while away), as a real run feels it: the first two traps of
    each floor marked (a little less time and wear, a little fresher for the guardian), and the Steward's read of the lair
    door 8% surer (sim/run.js) */
 export const SURVEY_AWAY = {time: .97, fight: 1.03, bruise: .2, door: 1.08};
+/* the weather below and what blunts it, in the summary model (iq-m5-216, the history audit: time away and watched play
+   agree): a fen tonic carried into fog (sim/puhooks.js placesDepart, mods.tonic: sim/run.js gives back the fog's sight and
+   range) and a local craft's fittings (sim/fitting.js; sim/run.js wxFit takes WX_FIT.soft of that weather's effect off
+   its wearer). The model was fitted on real runs with their weather as it came, so it reads only what these take away,
+   lightly: a weather's bite on a fight (bite, in the model's strength, from sim/run.js wxMods at full strength: frost's
+   slowed feet, a flooded hall's wading and damped fire, the Cult's lift in the ash, the wet on a fire-caster's blows,
+   drafts on arrows, fog's sight and reach) and on a floor's time (time: frost and flood slow the walking), by the share
+   of the party that no longer feels it, at the visit's strength. A tonic clears all of the fog; a fitting blunts its share */
+export const WX_AWAY = {bite: {frost: .02, flood: .04, ash: .03, drip: .02, draft: .04, fog: .05, mist: .025}, time: {frost: .03, flood: .05}, old: {rain: 'drip', snow: 'frost', wind: 'draft'}};
+/* {fight, time}: what the tonic and the fittings give back on this visit's weather (0 and 1 with neither) */
+export function wxAway(party, W, tonic){ const out = {fight: 0, time: 1}; if (!W || !W.k || W.k === 'clear' || !party.length) return out;
+  const k = WX_AWAY.old[W.k] || W.k, sv = W.strength || 1, bite = (WX_AWAY.bite[k] || 0)*sv, slow = (WX_AWAY.time[k] || 0)*sv;
+  if (tonic && (k === 'fog' || k === 'mist')){ out.fight = bite; return out; }
+  const fitted = party.filter(h => SLOTS.some(sl => h.gear && h.gear[sl] && h.gear[sl].fit && h.gear[sl].fit.k === k)).length/party.length;
+  if (fitted && WX_FIT.key[k]){ out.fight = WX_FIT.soft*bite*fitted; out.time = 1 - WX_FIT.soft*slow*fitted; }
+  return out; }
 /* the sprawl and its puzzles in the summary model (iq-m5-057), as real runs measure them (tools/gradetest.mjs, tools/awaycal.mjs):
    a floor takes about 3% longer (puzzles worked, side wings walked, the long way round), and now and then a stash holds a
    lead (the relic odds, sim/relics.js); its own random stream, so nothing else the model draws moves */
@@ -115,6 +133,7 @@ export function resolveContract(gs, opts, seed, know){
   party.three = party.length === 3 && !gs.squad;      // (the Company as three: CAL.comp.three; a squad is its own kind)
   const items = [], haul = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
   let gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
+  const wxA = wxAway(party, opts.weather, !!((gs.mods && gs.mods.tonic) || (opts.guild && opts.guild.mods && opts.guild.mods.tonic)));      // a fen tonic in the fog, the fittings against the weather below (iq-m5-216)
   const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
   const HN = opts.heat && opts.heat.n || 0, HK = {find: findK(HN), fight: Math.pow(HEAT_AWAY.fight, HN)};      // the Heat dial (sim/heat.js, iq-m5-203): finer finds, a harder fight on every floor
   const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L);
@@ -132,11 +151,11 @@ export function resolveContract(gs, opts, seed, know){
     // the guardian of the floor: a lieutenant, or the final boss
     met.push(kit);
     const BF = opts.bosses && opts.bosses.final && opts.bosses.final.kind === opts.finalBoss ? opts.bosses.final : null;      // the site's own master (sim/monsters.js), at its measured strength: it sets every guardian's in its halls, as in a real run
-    const pWin = Math.min(.99, bossOdds(party, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1)*(GRAND_BOSS[opts.grand || 0] || 1), opts.floors)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1)*(opts.tale && opts.tale.kind === 'hold' && opts.tale.truth !== 'told' ? TALE.away[opts.tale.truth] : 1)*(last ? HK.fight : 1));      // (a garrison's tale, true or not: sim/tales.js, iq-m5-188)      // a boss that saw them off before is ready for them
+    const pWin = Math.min(.99, wxOdds(bossOdds(party, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1)*(GRAND_BOSS[opts.grand || 0] || 1), opts.floors), wxA.fight)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1)*(opts.tale && opts.tale.kind === 'hold' && opts.tale.truth !== 'told' ? TALE.away[opts.tale.truth] : 1)*(last ? HK.fight : 1));      // (a garrison's tale, true or not: sim/tales.js, iq-m5-188)      // a boss that saw them off before is ready for them
     // the lair door of a Deathmark battle: the Steward weighs the odds against the Charter's bar (round 3, 28 Oct)
     if (last && opts.deathmark){ const call = doorCall(Math.min(.99, pWin*(sv ? SURVEY_AWAY.door : 1)*(opts.tale && opts.tale.spot && opts.tale.truth === 'worse' ? TALE.door : 1)), opts.temperament, rng(hashSeed(seed, 'door')));      // (as sim/run.js: a surveyed lair is read surer)
       if (call.back){ doorBack = true; learn(party, know, kit, .5); t += CAL.floorSpan*.2; break; } }
-    t += CAL.floorSpan*CG.t*(1 + .1*fd)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1)*(opts.where ? PZ_AWAY.time : 1)*BIGK;      // (marked traps cost less time; a contract's puzzles more)
+    t += CAL.floorSpan*CG.t*(1 + .1*fd)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1)*(opts.where ? PZ_AWAY.time : 1)*BIGK*wxA.time;      // (and the weather's slowing blunted, iq-m5-216)      // (marked traps cost less time; a contract's puzzles more)
     if (opts.where){ const n = opts.grade <= 1 ? 1 : 2; stats.puzzles = (stats.puzzles || 0) + n; stats.solved = (stats.solved || 0) + Math.round(n*PZ_AWAY.solved*10)/10; }
     learn(party, know, kit);
     if (r() < pWin){

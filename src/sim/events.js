@@ -20,7 +20,7 @@ import { touchRival, ambushFor, ambushAfter, ambushParty, AMBUSH } from './rival
 import { houseOf } from './houses.js';
 import { openBy } from './changes.js';      // something on the road or a rumour opens a transient dungeon (iq-m5-054)
 import { rng, hashSeed } from './rng.js';
-import { dayNo, weatherAt, rankIndex, siteById, HOUR, DAY, NODES } from './realm.js';
+import { dayNo, weatherAt, rankIndex, siteById, HOUR, DAY, NODES, along } from './realm.js';
 const ptOf = P => !P ? null : P.x != null ? [P.x, P.y] : NODES[P.node] || null;
 import { placeById, REGIONS, regionsAt } from './world.js';
 import { roadMult, shiftThreat } from './cult.js';
@@ -36,6 +36,7 @@ import { onRiver, feastsAhead, addRegard, saintOf } from './places.js';
 import { move, spend } from './ledger.js';
 import { robPack } from './pack.js';
 import { legAt } from './travel.js';      // how the Company travels where each event falls (iq-m5-196)
+import { ferriesOn, sceneFerry, washAt, washesOn, washKey, noteWash, sawMended, sawMending } from './roadcross.js';      // the road's crossings (iq-m5-216)
 import { roadSafe, ROAD_TUNE } from './roads.js';
 import { roadDangerK } from './puhooks.js';      // the guild's waystations (Treasury II, W4)
 import { wingOn } from './wings.js';      // the observatory's forecasts (Treasury II, H1)
@@ -59,6 +60,11 @@ ev({id: 'pedlar', at: 'road', w: 14, cool: 2, say: 'Fresh draughts, cheap. Sold.
   bad: {text: 'A pedlar on the road sells the Company fresh draughts at his own price.', fx: {buyPot: 2}}});
 ev({id: 'lost', at: 'road', w: 8, cool: 3, say: 'This way, friend. The road is safe.', out: {text: 'The Company walks a lost traveller back to the road. Word gets around.', fx: {renown: 1}}});
 ev({id: 'bridge', at: 'road', w: 7, cool: 3, say: 'Bridge is out. Long way round.', out: {text: 'A bridge is washed out. The Company takes the long way round.', fx: {detour: 1.5}}});
+// the washed-out bridge mended (iq-m5-216, the crossings' proposals of iq-m5-146): never chosen by the dice; met where a
+// bridge the Company found washed out lies on its road again (sim/roadcross.js washesOn, placeCrossings below): still
+// down with the carpenters at work on it for about a week, then standing again in new timber, crossed once to see it
+ev({id: 'bridgemend', at: 'road', w: 0, cool: 0, need: () => false, say: 'Still out. They are at it, though.', out: {text: 'The bridge near {near} is still down on the way to {dest}; carpenters are at work on it. The Company takes the long way round again.', fx: {detour: 1.5}}});
+ev({id: 'newbridge', at: 'road', w: 0, cool: 0, need: () => false, say: 'New timber. They did a fine job.', out: {text: 'The bridge near {near} stands again on the way to {dest}, new timber on the old stones. The Company walks straight over it.', fx: {mood: .02}}});
 ev({id: 'rivals', at: 'road', w: 10, cool: 2, need: c => RIV(c.g).length > 0, say: 'Another guild. Keep walking.', out: {text: "Another guild's party passes, heading the other way. Nods are exchanged.", fx: {}}});
 ev({id: 'master', at: 'road', w: 3, cool: 6, need: c => (c.g.rooms || {}).forge && !(c.g.forge || {}).offer && ((c.g.forge || {}).masters || []).length < 4, say: 'A craftsman, travelling alone?',
   out: {text: 'The Company shares a fire on the road to {dest} with a travelling craftsman.', fx: {master: 1}}});
@@ -192,9 +198,11 @@ const WAYLAY = {won: 'AMBUSH! The Company lay in wait in the trees on the road t
   betrayed: 'AMBUSH! The Company lay in wait on the road to {dest} and fell on a party of {rival}, who had counted the guild as friends. They broke and ran. Nobody sings of it: the realm thinks the guild betrayed them.',
   lost: 'AMBUSH! The Company lay in wait on the road to {dest} for a party of {rival}, and it went wrong: their heroes were too strong.'};
 ev({id: 'oldsoldier', at: 'road', w: 4, cool: 4, say: 'Tell us about it, old man.', out: {text: 'An old soldier walking home tells the Company about the dungeon that took his leg. They listen, and remember.', fx: {rumour: 1, mood: .02}}});
-ev({id: 'ferryman', at: 'road', w: 4, cool: 4, region: ['gloamfen', 'heartland'], say: 'How much to cross?',
-  out: [[2, {text: 'A ferryman on the way to {dest} takes the Company across a flooded mere for a fair coin and a long story.', fx: {gold: -.2, mood: .02}}],
-        [1, {text: 'A ferryman on the way to {dest} names a robber\'s price halfway across. He is paid, and remembered.', fx: {gold: -.6, mood: -.03}}]]});
+// (iq-m5-216: only where the road goes over one of the realm map's ferries, and played at that ferry: its name and river,
+// sim/roadcross.js ferriesOn; met far more often there, since the road is taken over it)
+ev({id: 'ferryman', at: 'road', w: 4, cool: 4, region: ['gloamfen', 'heartland'], need: c => !!(c.ferries && c.ferries.length), wFn: () => 3, say: 'How much to cross?',
+  out: [[2, {text: 'The ferryman{ferryOf} on the way to {dest} answers the bell and poles the Company over {river} for a fair coin and a long story.', fx: {gold: -.2, mood: .02}}],
+        [1, {text: 'The ferryman{ferryOf} on the way to {dest} names a robber\'s price halfway over {river}. He is paid, and remembered.', fx: {gold: -.6, mood: -.03}}]]});
 ev({id: 'pass', at: 'road', w: 3, cool: 5, region: ['frostspine', 'cinder'], say: 'The view from up here...', out: {text: 'At the top of the pass the clouds break and the whole country lies under the Company like a map. A moment nobody forgets.', fx: {mood: .08}}});
 
 // ---- in the street (the eight that were there before, and seventeen more)
@@ -345,6 +353,7 @@ export function roadEvents(g, dest, leg, party, path){
   const c = ctxOf(g, 'road', {terrain: site ? site.terrain : null, region: P ? P.region : site ? regionNear(site) : null, party: (party || Object.keys(g.heroes)).filter(n => g.heroes[n])});
   // Treasury II: a waystation on the way, the Ashcombe road wardens, the observatory's forecasts (each 1 when not there)
   { const k = (1 - ROAD_TUNE.inn.safe*roadSafe(g, path))*(titleOn(g, 'ashcombe') ? .8 : 1); if (k !== 1) c.safeK = k; if (wingOn(g, 'observatory')) c.forecast = true; }
+  c.ferries = ferriesOn(g, path);      // the realm map's ferries on the way (iq-m5-216): the ferryman is met only at one
   const T = c.D.tension, chance = clamp((.5 + T.road*.25)*phase(g), .25, .92), out = [];
   const add = e => { mark(c, e); c.hero = null; const res = resolve(c, e, r); out.push({id: e.id, at: .2 + r()*.6, res, detour: (res.fx && res.fx.detour) || 0}); };
   // an ambush the guild laid for a rival guild (sim/rivals.js): sprung on this journey, the first thing on the road
@@ -356,6 +365,7 @@ export function roadEvents(g, dest, leg, party, path){
   else if (r() < chance){ const e = choose(c, r); if (e) add(e); }
   if (out.length && r() < .22*phase(g)){ const e = choose(c, r); if (e && e.id !== out[0].id) add(e); }
   fitRide(out, path);      // each event where the Company is on the road, by how it travels there (iq-m5-196)
+  placeCrossings(g, c, out, path, r);      // the ferry at the map's own, the washed-out bridges remembered (iq-m5-216)
   T.road = out.length ? 0 : Math.min(3, T.road + 1);
   out.sort((a, b) => a.at - b.at);
   stageScenes(g, out, c, dest, r);
@@ -379,6 +389,29 @@ export function fitRide(out, path){
         e.at = L.t0 + (L.t1 - L.t0)*Math.min(.8, .3 + .2*k); m = L.mode; } }
     e.mode = m; e.mf = e.at; kept.push(e); }
   out.length = 0; out.push(...kept); return out;
+}
+/* the road's crossings (iq-m5-216, the crossings' proposals of iq-m5-146; sim/roadcross.js): after fitRide, so every
+   event knows where on the journey it falls.
+     - the ferryman is played at the realm map's ferry the road goes over (the nearest in time to where he fell): its name,
+       river and the bank of the hut go into the scene (e.ferry), and the event moves to where the ferry is;
+     - a bridge met washed out is noted where it was met (e.wash: recorded when it fires, fireRoad), unless the road there
+       has a record already: then it does not wash out again there (a bridge being mended is met as such below, a new one
+       is crossed);
+     - a record this journey passes: while it is mended the bridge is still out (the long way round past the carpenters,
+       'bridgemend'); once it stands again the Company crosses it new, once ('newbridge').
+   The forced events are settled from their own stream, never the journey's (r), so nothing else on the road changes */
+/* a road's context for the crossings' policing (tools/police/crossings146.mjs) */
+export const crossCtx = (g, party, path) => { const c = ctxOf(g, 'road', {party: party || Object.keys(g.heroes)}); c.ferries = ferriesOn(g, path); return c; };
+export function placeCrossings(g, c, out, path, r){
+  const legs = path && path.legs, ptAt = f => { const l = legs && legs.length ? legAt(legs, f).l : f; const a = along(path, l); return {x: a[0], y: a[1]}; };
+  if (!path || path.length < 2) return;
+  for (let i = out.length - 1; i >= 0; i--){ const e = out[i];
+    if (e.id === 'ferryman' && c.ferries && c.ferries.length){ const F = c.ferries.slice().sort((p, q) => Math.abs(p.at - e.at) - Math.abs(q.at - e.at))[0]; e.at = e.mf = Math.min(.97, Math.max(.03, F.at)); e.mode = rideAt(legs, e.at); e.ferry = sceneFerry(F); }
+    if (e.id === 'bridge'){ const p = ptAt(e.mf != null ? e.mf : e.at); if (washAt(g, p.x, p.y)){ out.splice(i, 1); continue; } e.wash = {x: Math.round(p.x*10)/10, y: Math.round(p.y*10)/10}; } }
+  for (const q of washesOn(g, path)){ if (AFLOAT.has(rideAt(legs, q.at))) continue;
+    const id = q.state === 'mending' ? 'bridgemend' : 'newbridge', E = eventById(id), rr = rng(hashSeed('washout', g.realm.seed, washKey(q.w), g.clock | 0, id));
+    mark(c, E); c.hero = null; const res = resolve(c, E, rr); res.text = res.text.replace('{near}', q.w.near);
+    const at = Math.min(.97, Math.max(.03, q.at)); out.push({id, at, mf: at, mode: rideAt(legs, at), res, detour: (res.fx && res.fx.detour) || 0, washKey: washKey(q.w), near: q.w.near}); }
 }
 /* once the journey's events are spaced (fitScenes), each is pinned to fire where it was staged (by coach on its coach leg,
    on foot off it): the share
@@ -405,7 +438,10 @@ function stageScenes(g, out, c, dest, r){
     const sc = {luck: res.luck, branch: branch != null && branch !== -1 ? branch : null, grade: site ? site.grade : Math.max(1, Math.min(8, Math.round(level/12))), cult: c.cultOut};
     const v = varsFor(g, c, res, r, {dest: dest.name}), rv = c.rival;
     e.vars = {hero, cleric: v.cleric, dest: dest.name, house: v.house, rival: v.rival}; e.houseKey = c.houseKey; e.rivalId = rv ? rv.id : null;
-    const o = {seed: hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), id, map: S.map, land: {terrain: c.terrain, region: c.region}, level, party, hpStart: Object.assign({}, hpStart),
+    if (e.ferry) Object.assign(e.vars, {ferry: e.ferry.name, river: e.ferry.river});      // the map's own ferry (iq-m5-216)
+    if (e.near) e.vars.near = e.near;      // the bridge being mended, or mended (iq-m5-216)
+    const o = {seed: hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), id, map: S.map, land: Object.assign({terrain: c.terrain, region: c.region}, e.ferry ? {ferry: e.ferry} : null), level, party, hpStart: Object.assign({}, hpStart),
+      ...(e.ferry ? {sub: `At ${e.ferry.name}, over ${e.ferry.river}, on the road to ${dest.name}`} : {}),
       luck: sc.luck, branch: sc.branch, grade: sc.grade, night: !!S.night || c.night, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
       ...(e.mode === 'coach' ? {ride: 'coach'} : {}),      // met by coach: the coach in the scene (sim/run.js newScene, view/sceneride.js)
       foes: id === 'waylay' && rv ? ambushParty(g, rv, level).heroes.map(h => ({kind: 'rival', n: 1, cls: h.cls, at: 'end'})) : S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [], vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};
@@ -449,6 +485,12 @@ export function fireRoad(g, T, e){
   const res = e.res && (!e.res.hero || party.includes(e.res.hero)) ? e.res : resolve(c, E, r), U = Math.max(4, Math.round(10*(1 + grade))), v = varsFor(g, c, res, r, {dest: destName});
   // a scene settled these when the Company set out: the same names, house and rival as were seen on the road
   if (e.vars){ Object.assign(v, {hero: e.vars.hero, cleric: e.vars.cleric, house: e.vars.house, rival: e.vars.rival}); if (e.houseKey) c.houseKey = e.houseKey; if (e.rivalId){ const q = RIV(g).find(z => z.id === e.rivalId); if (q) c.rival = q; } }
+  // the road's crossings (iq-m5-216, sim/roadcross.js): the ferry by its map name; a bridge found washed out remembered
+  // where it was; the new bridge crossed, seen (an event planned before this build has none of these: plain words)
+  Object.assign(v, {ferryOf: e.ferry ? ` of ${e.ferry.name}` : '', river: e.ferry ? e.ferry.river : 'the water', ferry: e.ferry ? e.ferry.name : 'the ferry'});
+  if (E.id === 'bridge' && e.wash) noteWash(g, e.wash);
+  if (E.id === 'newbridge' && e.washKey) sawMended(g, e.washKey);
+  if (E.id === 'bridgemend' && e.washKey) sawMending(g, e.washKey);
   if (res.hpOf){ T.mods = T.mods || {}; const H = T.mods.hpOf = T.mods.hpOf || {}; for (const [n, f] of Object.entries(res.hpOf)) H[n] = Math.min(H[n] ?? 1, f); }
   const g0 = g.gold, rn0 = g.realm.renown || 0, md0 = party.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0), dr0 = ((g.town || {}).draughts) || 0;
   const said = applyFx(g, c, res, {U, grade, T, r, v, place: null});
