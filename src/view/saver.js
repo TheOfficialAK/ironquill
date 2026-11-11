@@ -1,0 +1,70 @@
+/* The screen kept awake, and the screensaver (iq-m5-203; the user, 11 Nov: "do not auto off screen, only after 30mins
+   then darken entire screen and go to screensaver mode").
+   - While the game is open the screen stays on (the Screen Wake Lock API, asked for again whenever the page comes back
+     into view; nothing happens where a browser has no such thing).
+   - After SAVER.idle seconds with no touch the whole screen eases dark into the screensaver: the Company where it is
+     (main.js shows it, as the COMPANY tab does), dim and still, with the time and the place, drawn a few frames a second.
+     The picture drifts a few pixels now and then, so nothing stands in one spot on the screen for long (no burn-in).
+   - The game keeps running underneath at its own pace. Any touch wakes it, and that touch does nothing else: the screen
+     comes back as it was left.
+   - After SAVER.release seconds in the screensaver the wake lock is let go, so a phone left alone for hours dims and locks
+     itself as it would anyway (the battery). Touching it before then keeps it on.
+   View only: nothing here touches the guild. */
+export const SAVER = {idle: 1800, ease: 6, fps: 4, dim: .16, drift: 90, px: 6, release: 3600, wake: .35};
+
+/* the player's settings, kept in the save (g.settings; the user, 11 Nov: "with ability to change settings"): the screensaver
+   after 15 minutes, 30 minutes (the default), an hour or never; the phone let lock after an hour in it (the default) or never */
+export const SAVER_AFTER = [[900, '15 MIN'], [1800, '30 MIN'], [3600, '1 HOUR'], [0, 'NEVER']];
+export const PHONE_LOCK = [[3600, 'AFTER AN HOUR'], [0, 'NEVER']];
+export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600}; }
+export function setSetting(g, k, v){ g.settings = Object.assign({}, g.settings || {}, {[k]: v}); }
+/* the settings applied each frame (main.js): never is for ever */
+export function applySettings(g){ const S = settingsOf(g); SAVER.idle = S.saver || Infinity; SAVER.release = S.lock || Infinity; }
+export const SV = globalThis.__IQ_SAVER = {last: 0, a: 0, on: false, lock: null, want: true, released: false, drift: [0, 0], driftAt: 0, frameAt: 0, swallow: false, wokeAt: 0, test: false, off: false};
+
+/* the wake lock: asked for when the game opens and whenever the page is shown again; silent where not supported */
+export async function keepAwake(){
+  SV.want = true; SV.released = false;
+  try { if (SV.lock && !SV.lock.released) return; if (!('wakeLock' in navigator) || document.hidden) return;
+    SV.lock = await navigator.wakeLock.request('screen'); SV.lock.addEventListener && SV.lock.addEventListener('release', () => { SV.lock = null; }); } catch (e) { SV.lock = null; }
+}
+export function letSleep(){ SV.released = true; try { if (SV.lock) SV.lock.release(); } catch (e) {} SV.lock = null; }
+export function initSaver(now){ SV.last = now; keepAwake();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden){ SV.last = performance.now(); if (SV.on) wake(performance.now()); keepAwake(); } }); }
+
+/* off for automated browsers (the tools run for long stretches untouched), unless a tool turns it on to test it */
+const auto = () => !SV.test && (SV.off || (typeof navigator !== 'undefined' && navigator.webdriver));
+
+/* a touch: true when it was swallowed to wake the screen (the caller then does nothing else with it until it lifts) */
+export function touched(now){ const was = SV.a > .02 || SV.on; SV.last = now; if (SV.released) keepAwake();
+  if (was){ wake(now); SV.swallow = true; return true; } return false; }
+function wake(now){ SV.on = false; SV.a = 0; SV.wokeAt = now; SV.onWake && SV.onWake(); }
+
+/* once a frame, before anything else: how dark the screen is (0 to 1), and whether this frame is to be skipped (the
+   screensaver draws SAVER.fps frames a second; the time between is carried by the next frame's step, so the game's pace
+   is the same) */
+export function saverTick(now, live){
+  if (auto() || !live){ SV.last = Math.max(SV.last, now - 1000*SAVER.idle*.5); if (SV.on || SV.a) wake(now); return false; }
+  const idle = (now - SV.last)/1000;
+  if (!SV.on && idle >= SAVER.idle){ SV.on = true; SV.onStart && SV.onStart(); }
+  if (SV.on){ SV.a = Math.min(1, (idle - SAVER.idle)/SAVER.ease);
+    if (idle >= SAVER.idle + SAVER.release && !SV.released) letSleep();
+    if (now - SV.driftAt > SAVER.drift*1000){ SV.driftAt = now; const r = (now/1000*2654435761 >>> 0) % 997; SV.drift = [((r % 13) - 6)/6*SAVER.px, ((((r/13) | 0) % 13) - 6)/6*SAVER.px].map(Math.round); }
+    if (SV.a >= 1){ if (now - SV.frameAt < 1000/SAVER.fps - 4) return true; SV.frameAt = now; } }
+  return false;
+}
+/* how the frame is laid on the screen while it eases dark: the world's offset (the drift), whether the interface shows */
+export const saverShift = () => SV.on ? SV.drift : [0, 0];
+export const saverUi = () => !(SV.on && SV.a >= 1);
+/* the dark laid over the frame, then the time and the place in the middle of the screen, drifting with the picture */
+export function drawSaver(ctx, W, H, us, text, words){
+  if (!SV.on || SV.a <= 0) return; const a = SV.a;
+  ctx.fillStyle = `rgba(4,3,6,${(a*(1 - SAVER.dim)).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
+  if (a < .5) return; ctx.save(); ctx.globalAlpha = Math.min(1, (a - .5)*2)*.55; ctx.imageSmoothingEnabled = false;
+  const u = Math.max(1, Math.round(us)), [dx, dy] = SV.drift, room = Math.floor(W/u) - 24;
+  const c = drawSaver.c || (drawSaver.c = document.createElement('canvas')), g = c.getContext('2d');
+  // the time at twice the size, the place under it at the size of the game's own words, wrapped to the screen
+  const put = (lines, col, k, y) => { const bw = Math.max(1, ...lines.map(l => text.width(l))) + 4; c.width = bw; c.height = lines.length*10 + 2; g.clearRect(0, 0, c.width, c.height);
+    lines.forEach((l, i) => text.draw(g, l, bw/2, 1 + i*10, col, 'center')); ctx.drawImage(c, Math.round(W/2 - bw*k/2 + dx*u), Math.round(y + dy*u), bw*k, c.height*k); return c.height*k; };
+  let y = H*.42; y += put([words.time], '#e8e2f2', u*2, y) + 4*u; if (words.where) put(text.wrap(words.where, room), '#a39cba', u, y);
+  ctx.restore(); }

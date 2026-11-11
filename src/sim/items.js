@@ -4,6 +4,7 @@
    heroes hit harder and last longer. It never raises acumen and never touches how a hero reads a fight. */
 import { powerAt, powerCap } from './realm.js';
 import { KNOWN_BASES } from './bases.js';
+import { POWERS, POW_ANC, UNIQUE_SHARE, powersFor, powerFits, powerText, powerValue, rangeWords } from './powers.js';
 export const SLOTS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'];
 const KIT = {
   knight: {weapon: ['sword', 'axe'], offhand: ['shield'], armour: 'plate'},
@@ -80,6 +81,11 @@ export const STATS = {
   vs_beast:   ['Bane of beasts', .05, v => `+${pc(v)} damage to grave beasts`]
 };
 /* a percentage: small values keep one decimal (1.6%, not 2%: the spec's 4A), larger ones are whole */
+/* a number for the player: whole, or one decimal under 10 (the card's rule, iq-m5-203) */
+export function num(v){ const a = Math.abs(v); return String(a < 9.95 ? Math.round(v*10)/10 : Math.round(v)); }
+/* a fit's gain in words, as the card reads it (iq-m5-203: never a raw share like +0.0299): " (+3% damage a second)" */
+export const MAINW = {dps: 'damage a second', tough: 'toughness', hps: 'healing a second'};
+export function gainText(F){ if (!F) return ''; const k = F.main, v = k ? F.ch[k] : F.gain; if (!(v > 0)) return ''; return ` (+${pc(v)}${k ? ' ' + MAINW[k] : ' better'})`; }
 export function pc(v){ const p = v*100; return (Math.abs(p) < 9.95 ? String(Math.round(p*10)/10) : String(Math.round(p))) + '%'; }
 const TIER = [1, 1.6, 2.3, 3.1, 4, 5.2];               // tier I..V (index 1..5); the ancestral greater affix reaches past V
 /* which stats each slot can roll */
@@ -186,10 +192,16 @@ export function makeItem(r, level, floor, rar, want){
   const base = ARMOUR.includes(slot) ? r.pick(BASE[kind][slot]) : r.pick(BASE[kind]);
   const key = ARMOUR.includes(slot) ? slot : kind, power = itemPower(level, floor, rar, r);
   let name, unique = null;
-  if (rar === 'leg' || rar === 'anc'){ unique = UNIQUE_FOR[key]; name = UNIQUE[unique][0]; }
+  let pw = null;
+  if (rar === 'leg' || rar === 'anc'){      // a named unique (a rarer find, its own art), else a power of the library (iq-m5-199, sim/powers.js)
+    const ids = powersFor(slot, c => canUse(c, {slot, kind}));
+    if (!ids.length || r.chance(UNIQUE_SHARE[rar])){ unique = UNIQUE_FOR[key]; name = UNIQUE[unique][0]; }
+    else { const id = ids[r.int(0, ids.length - 1)], [lo, hi] = POWERS[id][5], v = rar === 'anc' ? hi + r()*(hi*POW_ANC - hi) : lo + r()*(hi - lo);
+      pw = {id, v: Math.round(v*1000)/1000}; name = `${base} of ${POWERS[id][0]}`; } }
   else if (rar === 'epi') name = `${base} of ${r.pick(OF)}`;
   else name = `${r.pick(ADJ[rar] || ADJ.unc)} ${base}`;
   const it = {slot, kind, rar, name, ic: ICON[key], power, affixes: rollAffixes(r, slot, rar, power, kind), unique};
+  if (pw) it.pw = pw;
   if (!unique && KNOWN_BASES.has(base)) it.base = base;      // its base, kept (iq-m5-158, sim/bases.js): its pace and trait
   return it;
 }
@@ -222,6 +234,7 @@ export function score(it, cls){
   for (const a of it.affixes || []){ if (!STATS[a.st]) continue; const w = a.st === 'skill' ? (skillCalling(a.sk) === cls ? (WANT[cls] || {}).skill || .6 : 0) : WANT[cls] ? WANT[cls][a.st] || 0 : .6;      // (a skill-tied affix is worth something only to its own calling)
     s += it.power * AW * (a.v / STATS[a.st][1]) / 3 * w; }
   if (it.unique) s += it.power * .15;
+  if (it.pw && POWERS[it.pw.id]) s += it.power * .15 * (powerFits(it.pw.id, cls) ? 1 : .2);      // a power of the library: as a unique, to a calling it acts for (iq-m5-199)
   for (const q of it.sockets || []) if (q) s += it.power * .03 * (q.t + 1);                    // a set gem
   return Math.round(s);
 }
@@ -229,13 +242,14 @@ export function score(it, cls){
 const GEM_ST = {ruby: 'dmg', sapphire: 'armour', emerald: 'hp', topaz: 'crit'}, GEM_V = {ruby: [.03, .06, .10], sapphire: [.015, .03, .05], emerald: [.04, .08, .13], topaz: [.012, .025, .04], onyx: [.05, .10, .16]};
 /* everything a hero's gear adds up to */
 export function gearStats(h){
-  const st = {}; for (const k in STATS) st[k] = 0; const uq = new Set(), sk = {};
+  const st = {}; for (const k in STATS) st[k] = 0; const uq = new Set(), sk = {}, pw = {};
   for (const slot of SLOTS){ const it = h.gear[slot]; if (!it) continue;
     for (const a of it.affixes || []){ if (a.st === 'skill'){ if (a.sk) sk[a.sk] = (sk[a.sk] || 0) + a.v; continue; } if (st[a.st] != null) st[a.st] += a.v; }
     for (const q of it.sockets || []) if (q) st[GEM_ST[q.k] || 'vs_' + q.fam] += GEM_V[q.k][q.t];      // gems set at the forge
-    if (it.unique) uq.add(it.unique); }
+    if (it.unique) uq.add(it.unique);
+    if (it.pw && powerFits(it.pw.id, h.cls)) pw[it.pw.id] = Math.max(pw[it.pw.id] || 0, it.pw.v); }      // a library power acts only for a calling it is made for (iq-m5-199)
   st.save = Math.min(2, Math.round(st.save)); st.spot = Math.min(3, Math.round(st.spot));   // gear can tip a roll, never decide it
-  return {st, uq, sk};
+  return {st, uq, sk, pw};
 }
 /* a starting kit for a hero: common and uncommon pieces around their level */
 export function starterKit(r, cls, level){
@@ -260,4 +274,12 @@ export function affixText(a){ if (a.st === 'skill' && a.sk){ const q = skillById
 /* a skill's row by id ([name, level, kind, ...]) and its calling */
 export function skillById(id){ for (const c in TIED) for (const q of TIED[c]) if (q[0] === id) return [q[1]]; return null; }
 export function skillCalling(id){ for (const c in TIED) if (TIED[c].some(q => q[0] === id)) return c; return null; }
+/* a piece's power in words, for every place that lists one (the card, the item lines): a named unique's, or the
+   library power it rolled (iq-m5-199). {name, text, tip, range, cls} or null */
+export function powerLine(it){
+  if (!it) return null;
+  if (it.unique && UNIQUE[it.unique]) return {name: UNIQUE[it.unique][0], text: UNIQUE[it.unique][2], tip: 'unique:' + it.unique, own: true};
+  if (it.pw && POWERS[it.pw.id]){ const P = POWERS[it.pw.id]; return {name: P[0], text: powerText(it.pw.id, it.pw.v), tip: 'power:' + it.pw.id, range: rangeWords(it.pw.id, it.rar === 'anc'), cls: P[1], v: it.pw.v, value: powerValue(it.pw.id, it.pw.v), anc: it.rar === 'anc'}; }
+  return null;
+}
 export { KIT, ARMOUR };
