@@ -231,8 +231,15 @@ function cinderOf(b, u){ const doors = (b.doors || []).map(([dx, dy, sx, sy]) =>
 /* a guild building's plan (iq-m5-036). b.tier 1..5, b.raising (0, 1]: being built, its walls that far up (rounded to
    quarters; 1: the walls up and the roof's bare rafters on); b.cond 'worn': the great hall only patched up (moss and
    weather streaks, odd slates, no banners). P.banner [c0, c1] the guild's colours (else deep blue and gold) */
+/* the stages of a room being raised (iq-m5-206, the user, 11 Nov: "building in the guild hall should have interim stages
+   of construction so it looks WIP"): b.stage 1 the footings and first courses set out, 2 the walls to about half height
+   in scaffolding with a hoist, 3 the walls up and the roof's timbers on, 4 the roof being slated and the windows going
+   in, the scaffolding coming down (view/buildsite.js reads the stage from the project); b.retier a new tier going on a
+   standing building: scaffolding up one face and the materials by its door */
+const STAGE_RAISE = {1: .12, 2: .5, 3: 1, 4: 1};
 function guildSpec(b, P, st, seed, h0){
-  const u = GUILD[b.svc], tier = Math.max(1, Math.min(5, b.tier | 0 || 1)), raising = b.raising > 0 && b.raising < 1.0001 ? Math.max(.25, Math.min(1, Math.round(b.raising*4)/4)) : 0;
+  const stage = b.stage >= 1 && b.stage <= 4 ? b.stage | 0 : 0;
+  const u = GUILD[b.svc], tier = Math.max(1, Math.min(5, b.tier | 0 || 1)), raising = stage ? STAGE_RAISE[stage] : b.raising > 0 && b.raising < 1.0001 ? Math.max(.25, Math.min(1, Math.round(b.raising*4)/4)) : 0;
   const cond = b.cond || null, worn = cond === 'worn', area = b.w*b.h, at = n => n != null && tier >= n && !worn && !raising;
   const storeys = b.svc === 'g_lodge' ? (area >= 30 ? 2 : 1) : u.st[0];
   const hz = Math.round(storeys*SH*(u.tall || 1)) + 4, len = Math.max(b.w, b.h);
@@ -243,13 +250,13 @@ function guildSpec(b, P, st, seed, h0){
     sign: u.sign, awning: 0, banner: at(u.banner), gallery: !!u.gallery && !worn, cupola: at(u.cupola), cote: !!u.cote, rose: at(u.rose), lancet: !!u.lancet, arched: !!u.arched,
     flag: !!u.flag && !worn, heavy: !!u.heavy, rough: !!u.rough, quoins: !u.rough, barred: !!u.barred, ironDoor: !!u.ironDoor, stalls: !!u.stalls, shutters: !!u.shutters,
     flowers: at(u.flowers), dormers: !!u.dormers && Math.min(b.w, b.h) >= 7, lamps: at(u.lamps), win: u.win || null, tower: null, towers: null, wide: !!u.wide, steam: false,
-    shutter: GUILD_SHUTTER, bannerC: P.banner || GUILD_COLOURS, arms: P.arms || null, cond, worn, raising, snow: false,
+    shutter: GUILD_SHUTTER, bannerC: P.banner || GUILD_COLOURS, arms: P.arms || null, cond, worn, raising, stage: stage || (raising ? (raising >= .8 ? 3 : 2) : 0), retier: !raising && b.retier ? Math.max(1, Math.min(4, b.retier | 0)) : 0, snow: false,
     buttress: !!u.buttress, porch: !!u.porch && !worn && !raising, ws: u.ws || null, wsg: u.wsg || null, ivy: !!u.ivy && !raising && (worn || tier >= 2 || ((seed >>> 5) & 1) === 1), roses: !!u.roses && !worn && tier >= 2,
     doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side)};
 }
 /* the cache key for a guild building: its place, plot, use, tier, condition and how far it is raised (quarters) */
 export function guildKey(b, P){ const sp = makeSpec(b, P);
-  return (P.id || 'hall') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.raising ? ':r' + sp.raising : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join('') + (P.banner ? ':' + P.banner.join('') : '') + (P.arms ? ':' + P.arms.div + '/' + P.arms.em : ''); }      // (the guild's livery: new colours, new banners, sim/livery.js)
+  return (P.id || 'hall') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.raising ? ':r' + sp.raising + 's' + sp.stage : '') + (sp.retier ? ':n' + sp.retier : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join('') + (P.banner ? ':' + P.banner.join('') : '') + (P.arms ? ':' + P.arms.div + '/' + P.arms.em : ''); }      // (the guild's livery: new colours, new banners, sim/livery.js)
 function tentSpec(b, P, st, seed, u, rf){
   const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune';
   const ground = P.region === 'frostspine';
@@ -292,7 +299,8 @@ export function paint(sp){
   const towerH = TU0 ? TU0.tz + TU0.cap : TW0 ? TW0.tz + TW0.cap : sp.cupola ? hz + rise + 46 : 0;
   /* a guild building being raised (iq-m5-036): its walls only this far up (zt), scaffolding round them, no roof until the
      walls are up (then its bare rafters); worn: the great hall only patched up */
-  const RAISE = sp.raising || 0, zt = RAISE ? Math.max(9, Math.round(hz*Math.min(1, RAISE))) : hz, WORN = !!sp.worn, RAFT = RAISE >= .8;
+  const ST = sp.raising ? sp.stage || (sp.raising >= .8 ? 3 : 2) : 0, ROOFING = ST === 4, RETIER = !sp.raising && sp.retier ? sp.retier : 0;      // (iq-m5-206: the stages; stage 4 has its walls whole, its roof half slated)
+  const RAISE = ST && !ROOFING ? sp.raising : 0, zt = RAISE ? (ST === 1 ? 8 : Math.max(9, Math.round(hz*Math.min(1, RAISE)))) : hz, WORN = !!sp.worn, RAFT = RAISE >= .8;
   const top = Math.max(hz + rise + 26, towerH + 6) + 6;
   const OX = -(h*TW + 16), OY = -top, CW = (w + h)*TW + 32, CH = (w + h)*TH + top + 14;
   const buf = new Uint32Array(CW*CH), zb = new Float32Array(CW*CH).fill(-1e9), glassAt = [], wins = [];
@@ -495,6 +503,7 @@ export function paint(sp){
   const roofFn = (f, len, toS, toT) => { const R = ramp(MAT[rmat], f), slopeLen = Math.hypot(run*12, rise), RC = ramp(MAT[rmat], f*.9)[rmat === 'thatch' ? 3 : 2];
     return (x, y, z) => { const s = toS(x, y), t = toT(x, y), q = t*slopeLen;
       if (RAFT) return rafterAt(s, q, t, slopeLen, f);
+      if (ROOFING && !slated(s, q, slopeLen)) return sarkAt(s, q, t, slopeLen, f);
       if (BURN) return burnRoof(x, y, s, q, t, slopeLen, f, t < .035 && sp.kind !== 'tent' ? RC : roofAt(R, s, q, t, slopeLen, f));
       if (t < .035 && sp.kind !== 'tent' && !sp.guild && !(WX && rmat === 'thatch')) return RC;                 // the ridge (the guild's: its crest of ridge tiles, roofAt; thatch: its ridge roll, thatchAt)
       return roofAt(R, s, q, t, slopeLen, f); }; };
@@ -506,6 +515,16 @@ export function paint(sp){
     if (t < .045) return T[3]; if (t > .955) return T[2];
     for (const qp of [L*.36, L*.7]) if (Math.abs(q - qp) < 1.1) return q > qp ? T[3] : T[1];
     if (rs < 2.2) return rs < 1.1 ? T[1] : T[2]; return 0; };
+  /* a roof being slated (iq-m5-206, stage 4): the slaters work up from the eaves in courses, the lower half laid, the
+     course they are on part done; above it the boarding nailed over the rafters with the battens across it, fresh wood */
+  const slated = (s, q, L) => { const line = L*(.46 + .06*hh(1, 2, sd + 207)), c = Math.floor(q/4), cl = Math.floor(line/4);
+    return c > cl || (c === cl && Math.floor((s + 400)/9) % 7 < 3 + (hh(3, 4, sd + 207)*3 | 0)); };
+  const SARK = ['#c2a87e', '#a68e66', '#8a7452', '#6a583e', '#4a3e2c'];      // fresh deal, paler and greyer than the rafters' oak
+  const sarkAt = (s, q, t, L, f) => { const T = ramp(SARK, f), qq = q % 4;
+    if (t < .04) return T[3];                                                         // the ridge board
+    if (qq < 1) return T[0]; if (qq < 1.6) return T[3];                                // a batten, lit on top, its shadow under
+    const row = Math.floor(q/7), bj = (s + (row & 1)*23 + 600) % 46; if (bj < 1) return T[3];      // the boarding's joints
+    return T[hh(Math.floor((s + 600)/46), row, sd + 208) < .4 ? 1 : 2]; };
   const roofAt = (R, s, q, t, L, f) => {
     switch (rmat){
       case 'thatch': return thatchAt(R, s, q, t, L, f);
@@ -734,7 +753,7 @@ export function paint(sp){
   function pyramid(x0, y0, x1, y1, z0, hgt, mat, raf, oo){ const cx = (x0 + x1)/2, cy = (y0 + y1)/2, apex = [cx, cy, z0 + hgt], o = oo != null ? oo : .12;
     const a = [x0 - o, y0 - o, z0 - 2], b = [x1 + o, y0 - o, z0 - 2], c = [x1 + o, y1 + o, z0 - 2], d = [x0 - o, y1 + o, z0 - 2];
     const R = f => ramp(MAT[mat], f), sl = Math.hypot((x1 - x0)/2*12, hgt);
-    const fn = (f, axis) => { const Rr = R(f); return (x, y, z) => { const t = 1 - (z - z0)/hgt, s = (axis ? y : x)*16, q = t*sl; return raf ? rafterAt(s, q, t, sl, f) : roofAt(Rr, s, q, t, sl, f); }; };
+    const fn = (f, axis) => { const Rr = R(f); return (x, y, z) => { const t = 1 - (z - z0)/hgt, s = (axis ? y : x)*16, q = t*sl; return raf ? rafterAt(s, q, t, sl, f) : ROOFING && !slated(s, q, sl) ? sarkAt(s, q, t, sl, f) : roofAt(Rr, s, q, t, sl, f); }; };
     const t0 = TAG; TAG = 2; face([a, b, apex], fn(.7, 0)); face([d, a, apex], fn(.66, 1)); face([d, c, apex], fn(1, 0)); face([c, b, apex], fn(.84, 1)); TAG = t0;
     return apex; }
 
@@ -839,6 +858,7 @@ export function paint(sp){
   TAG = 1;
   // ---------------- doors, windows, shutters, flower boxes
   function win(side, at, z0, wd, ht, plane, arched0){ /* a window on face side at 'at' tiles along it, z0 up, wd wide (tiles), ht tall (px); arched0 'round': a round head over plain leaded glass (the guild's, iq-m5-055) */
+    if (ROOFING && hh(Math.round(at*10), Math.round(z0), sd + 209) < .5) return hole(side, at, z0, wd, ht, plane);      // (iq-m5-206, stage 4: the glazing going in, about half the windows still open holes)
     const ROUND = arched0 === 'round', arched = ROUND ? false : arched0, LEAD = !!sp.guild, Ld = col(side === 'A' ? '#3e4250' : '#363a46');
     const G = sp.arched || arched ? null : col('#2c3648'), Gh = col('#8ea6c6'), Fr = side === 'A' ? ramp(MAT.timber, 1) : ramp(MAT.timber, .8), Fw = ramp(sp.wall === 'whitewash' ? ['#4a6ea8', '#3a5a8c', '#2c4670', '#223858', '#182840'] : sp.wall === 'greystone' ? MAT.greystone : MAT.stone, side === 'A' ? 1 : .8);
     const IRf = ramp(MAT.iron, 1), glassCol = sp.arched || arched ? null : (side === 'A' ? col('#2c3648') : col('#283244'));
@@ -989,7 +1009,8 @@ export function paint(sp){
           return Math.abs(lu - 5.6) < 1.2 && lz > 10 && lz < 22 || Math.abs(lz - 16) < 1 && lu > 3 && lu < 8.2 ? B0[1] : B0[0]; }, .06);
         face([[at - .45, h + .07, z1 + 1], [at + .45, h + .07, z1 + 1], [at + .45, h + .07, z1 - 1], [at - .45, h + .07, z1 - 1]], () => col('#3a2414'), .07); } } }
 
-  if (RAISE) scaffold();
+  if (RAISE || ROOFING || RETIER) scaffold();
+  if (ST || RETIER) siteGoods();
   /* ---------------- the guild's exteriors (iq-m5-055, the user: "it should look nicer on the exterior instead of plain
      walls and windows"): windows by storey and building (mullioned and leaded below, round-headed or paired lights
      above, each with its stone sill and a lintel with a keystone or a ring of voussoirs), stepped buttresses down the
@@ -1165,25 +1186,75 @@ export function paint(sp){
         if (open && z > 11) return Dk; if (z < 10 && Math.abs((lu - 1) - (z - 1)*(dw*16 - 2)/9) < .9) return Dw[2]; if (Math.abs(z - 6) < .5 || Math.abs(z - 16) < .5) return Ir; return (lu | 0) % 3 === 0 ? Dw[2] : Dw[1]; }, .03); }
     if (sp.ridge === 'x' && !RAISE){ const ym = h/2, a0 = ym - .4, a1 = ym + .4, z0 = hz + 2, z1 = hz + 14, L0 = col('#6e4e30', .8), L1 = col('#84603c', .8); if (z1 < hz + rise - 6) face([[w, h - a0, z1], [w, h - a1, z1], [w, h - a1, z0], [w, h - a0, z0]], (x, y, z) => { const lu = (h - a0 - y)*16; return lu < 1 || lu > 11.8 || z > z1 - 1 ? L0 : (lu | 0) % 3 === 0 ? L0 : L1; }, .03); } }
   /* scaffolding round a building being raised: poles a pace out from the walls, ledgers lashed across at each lift, a
-     plank walk at the working height, a ladder up to it */
+     plank walk at the working height, a ladder up to it. By the stage (iq-m5-206): none while the footings are set out;
+     round both seen faces to a lift over the walls as they rise (2) and to the eaves once they are up (3), with a gin
+     pole hoisting stone or timber at the near corner; coming down while the roof is slated (4): one face's poles and
+     lower lifts left; a new tier on a standing building: one face scaffolded to the eaves */
   function scaffold(){ const Pw = [col('#a08056'), col('#7e6240'), col('#5e472e')], PL = ramp(['#caa676', '#b08c5e', '#8a6a44', '#5e462e'], 1.02), PLb = ramp(['#caa676', '#b08c5e', '#8a6a44', '#5e462e'], .82);
-    const top = Math.min(hz + 8, zt + 14), lifts = []; for (let z = 13; z < zt - 2; z += 13) lifts.push(z); const off = .42;
+    if (ST === 1) return;
+    const sA = !ROOFING && !(RETIER && hh(5, 6, sd + 210) >= .5), sB = !RETIER || !sA, wz = RAISE ? zt : hz;
+    const top = Math.min(hz + 8, wz + 14), lifts = []; for (let z = 13; z < wz - 2; z += 13) lifts.push(z); const off = .42;
+    if (ROOFING && lifts.length > 1) lifts.length = Math.max(1, lifts.length - 1);      // (the top lift struck first)
     const stick = (x, y, z0, z1) => { quad(x - .05, y + .05, z0, x + .05, y + .05, z1, (xx, yy, z) => (z | 0) % 9 === 0 ? Pw[2] : Pw[0], .02); quad(x + .05, y + .05, z0, x + .05, y - .05, z1, () => Pw[1], .02); };
     const spots = L => { const n = Math.max(1, Math.round((L - .5)/2)), out = []; for (let k = 0; k <= n; k++) out.push(.25 + (L - .5)*k/n); return out; };
-    const xs = spots(w), ys = spots(h);
-    for (const x of xs) stick(x, h + off, 0, top); for (const y of ys) stick(w + off, h - y, 0, top);
-    for (const z of lifts){ quad(xs[0], h + off + .06, z, xs[xs.length - 1], h + off + .06, z + 1.5, () => Pw[0], .03); quad(w + off + .06, h - ys[0], z, w + off + .06, h - ys[ys.length - 1], z + 1.5, () => Pw[1], .03); }
-    if (lifts.length){ const z = lifts[lifts.length - 1] + 1.5;
-      face([[xs[0], h + .04, z], [xs[xs.length - 1], h + .04, z], [xs[xs.length - 1], h + off + .12, z], [xs[0], h + off + .12, z]], (x) => (x*16 | 0) % 14 < 1 ? PL[3] : PL[hh(x*16/14 | 0, 1, sd) < .5 ? 0 : 1], .04);
-      quad(xs[0], h + off + .12, z - 1.5, xs[xs.length - 1], h + off + .12, z, () => PL[2], .04);
-      face([[w + .04, h - ys[0], z], [w + .04, h - ys[ys.length - 1], z], [w + off + .12, h - ys[ys.length - 1], z], [w + off + .12, h - ys[0], z]], (x, y) => ((h - y)*16 | 0) % 14 < 1 ? PLb[3] : PLb[hh((h - y)*16/14 | 0, 2, sd) < .5 ? 0 : 1], .04);
-      quad(w + off + .12, h - ys[0], z - 1.5, w + off + .12, h - ys[ys.length - 1], z, () => PLb[2], .04);
-      // a ladder up to the walk
-      const lx = xs.length > 2 ? (xs[1] + xs[2])/2 : (xs[0] + xs[xs.length - 1])/2, ly = h + off + .2, lz = z + 7;
+    const xs = spots(w), ys = spots(h), ptop = ROOFING ? lifts[lifts.length - 1] + 10 : top;
+    if (sA) for (const x of xs) stick(x, h + off, 0, ptop); if (sB) for (const y of ys) stick(w + off, h - y, 0, ptop);
+    if (ROOFING && !sA) for (const x of [xs[0], xs[xs.length - 1]]) stick(x, h + off, 0, 6 + (hh(x*7 | 0, 8, sd) * 6 | 0));      // (the other face's poles pulled, their stubs left)
+    for (const z of lifts){ if (sA) quad(xs[0], h + off + .06, z, xs[xs.length - 1], h + off + .06, z + 1.5, () => Pw[0], .03); if (sB) quad(w + off + .06, h - ys[0], z, w + off + .06, h - ys[ys.length - 1], z + 1.5, () => Pw[1], .03); }
+    if (!lifts.length) return;
+    const z = lifts[lifts.length - 1] + 1.5;
+    if (sA){ face([[xs[0], h + .04, z], [xs[xs.length - 1], h + .04, z], [xs[xs.length - 1], h + off + .12, z], [xs[0], h + off + .12, z]], (x) => (x*16 | 0) % 14 < 1 ? PL[3] : PL[hh(x*16/14 | 0, 1, sd) < .5 ? 0 : 1], .04);
+      quad(xs[0], h + off + .12, z - 1.5, xs[xs.length - 1], h + off + .12, z, () => PL[2], .04); }
+    if (sB){ face([[w + .04, h - ys[0], z], [w + .04, h - ys[ys.length - 1], z], [w + off + .12, h - ys[ys.length - 1], z], [w + off + .12, h - ys[0], z]], (x, y) => ((h - y)*16 | 0) % 14 < 1 ? PLb[3] : PLb[hh((h - y)*16/14 | 0, 2, sd) < .5 ? 0 : 1], .04);
+      quad(w + off + .12, h - ys[0], z - 1.5, w + off + .12, h - ys[ys.length - 1], z, () => PLb[2], .04); }
+    // a ladder up to the walk
+    const lz = z + 7;
+    if (sA){ const lx = xs.length > 2 ? (xs[1] + xs[2])/2 : (xs[0] + xs[xs.length - 1])/2, ly = h + off + .2;
       for (const rx of [lx - .14, lx + .14]) quad(rx - .03, ly, 0, rx + .03, ly, lz, () => Pw[0], .05);
       quad(lx - .14, ly, 0, lx + .14, ly, lz, (x, y, zz) => (zz | 0) % 4 === 2 ? Pw[1] : 0, .045); }
-    // a few dressed blocks waiting at the foot of the front wall
-    for (let k = 0; k < 2; k++){ const bx = .6 + hh(k, 7, sd + 37)*(w - 1.6); box(bx, h + .06, bx + .5, h + .36, 0, 5, sp.wall); if (k === 0) box(bx + .1, h + .1, bx + .5, h + .34, 5, 10, sp.wall); } }
+    else { const ly = ys.length > 2 ? (ys[1] + ys[2])/2 : (ys[0] + ys[ys.length - 1])/2, lx = w + off + .2;
+      for (const ry of [ly - .14, ly + .14]) quad(lx, h - ry - .03, 0, lx, h - ry + .03, lz, () => Pw[1], .05);
+      quad(lx, h - ly + .14, 0, lx, h - ly - .14, lz, (x, y, zz) => (zz | 0) % 4 === 2 ? Pw[2] : 0, .045); }
+    // mortar boards on the walk, a heap of grey mortar on each, a trowel stuck in one
+    const Mo = ramp(['#c4c0b6', '#aaa69c', '#8e8a82', '#6e6a64'], 1);
+    const board = (x, y) => { box(x - .2, y - .2, x + .2, y + .2, z, z + 1.2, 'planks'); box(x - .1, y - .1, x + .1, y + .1, z + 1.2, z + 3.2, 'stone', {topFn: (xx, yy) => Mo[hh(xx*40 | 0, yy*40 | 0, sd) < .5 ? 0 : 1]}); };
+    if (!ROOFING){ if (sA) board(xs[0] + .7, h + .24); if (sB && h > 3) board(w + .24, h - ys[ys.length - 1] + .8); }
+    // the gin pole at the near corner: a post lashed to the scaffold, its jib out over the wall, the rope through a block
+    // at its head down to a load on its sling, the other end to a windlass at its foot (a stone to the walls; timber once
+    // they are up)
+    if ((ST === 2 || ST === 3) || RETIER >= 2){ const onA = sA, px = onA ? Math.min(w - .6, xs[0] + .75) : w + off + .3, py = onA ? h + off + .34 : h - Math.min(h - .6, ys[0] + .75), pz = top + 18, Tm = ramp(MAT.timber, 1), Rp = col('#b8a070'), Rp2 = col('#8a7450');
+      stick(px, py, 0, pz); stick(px + .02, py + .06, 0, pz - 2);
+      const jx = onA ? px : w - .5, jy = onA ? h - .5 : py;      // the jib's head over the wall top (on the lit face where it is scaffolded, so it is seen)
+      box(Math.min(px, jx) - .04, Math.min(py, jy) - .04, Math.max(px, jx) + .04, Math.max(py, jy) + .04, pz - 3, pz - 1.4, 'timber');
+      box(jx - .07, jy - .07, jx + .07, jy + .07, pz - 6, pz - 3, 'iron');      // the block
+      const lz0 = Math.max(wz + 4, ST === 3 || RETIER >= 3 ? hz - 6 : wz + 6), lz1 = pz - 6;
+      quad(jx - .015, jy + .015, lz0 + 4, jx + .015, jy + .015, lz1, () => Rp, .06);
+      if (ST === 3 || RETIER >= 3){ box(jx - .5, jy - .06, jx + .5, jy + .06, lz0 - 1, lz0 + 1.6, 'timber'); }      // a rafter going up
+      else box(jx - .16, jy - .12, jx + .16, jy + .12, lz0 - 3, lz0 + 2, sp.wall);      // a dressed block going up
+      quad(px - .015, py + .07, 5, px + .015, py + .07, pz - 2, () => Rp2, .06);
+      box(px - .25, py + .08, px + .25, py + .3, 3, 6, 'timber'); for (const dx of [-.28, .28]) box(px + dx - .03, py + .08, px + dx + .03, py + .3, 0, 7, 'timber');      // the windlass on its frame
+      void Tm; } }
+  /* what lies about the plot while it is built (iq-m5-206): string lines and pegs round the footings (1), dressed stone
+     stacked on pallets (1-3), a timber stack (1, 3), a lime tub and a mortar board on the ground (2), slates stacked on
+     edge and a window frame or two waiting by the wall (4); for a new tier, stone, timber and slates by the door */
+  function siteGoods(){ const Mo = ramp(['#c4c0b6', '#aaa69c', '#8e8a82', '#6e6a64'], 1), fdA = (sp.doors || []).filter(d => d.side === 'A').map(d => d.at);
+    const clear = (x0, x1) => !fdA.some(a => x1 > a - .85 && x0 < a + .85);
+    const lots = []; for (let x = .45; x + .6 < w - .2; x += .78) if (clear(x, x + .6)) lots.push(x);
+    const pick = k => lots.length ? lots[(k + (sd >>> 3)) % lots.length] : null, Y0 = h + .52, Y1 = h + .88;
+    const stone = x => { if (x == null) return; box(x, Y0, x + .62, Y1, 0, 1.4, 'timber'); for (let k = 0; k < 4; k++){ const bx = x + .04 + (k & 1)*.3, bz = 1.4 + (k >> 1)*5; box(bx, Y0 + .04, bx + .27, Y1 - .04, bz, bz + 5, sp.wall); } };
+    const timber = x => { if (x == null) return; for (let k = 0; k < 3; k++){ const by = Y0 + .02 + k*.11; box(x - .1, by, x + .72, by + .09, 0, 1.6 + 0, 'timber'); }
+      for (let k = 0; k < 2; k++){ const by = Y0 + .07 + k*.11; box(x - .1, by, x + .72, by + .09, 1.6, 3.2, 'timber'); } };
+    const slates = x => { if (x == null) return; box(x, Y0, x + .62, Y1, 0, 1.2, 'timber'); for (let k = 0; k < 5; k++){ const by = Y0 + .03 + k*.065; box(x + .04, by, x + .58, by + .045, 1.2, 8, 'guildslate'); } };
+    const tub = x => { if (x == null) return; box(x + .08, Y0 + .02, x + .5, Y1 - .02, 0, 5, 'timber', {topFn: (xx, yy) => Mo[hh(xx*40 | 0, yy*40 | 0, sd + 3) < .5 ? 1 : 2]}); box(x + .5, Y0 + .1, x + .7, Y1 - .1, 0, 1, 'planks', {topFn: () => Mo[0]}); };
+    const frame = x => { if (x == null) return; const T = ramp(MAT.timber, 1), Gl = col('#6a8aa0'); face([[x, h + .1, 16], [x + .45, h + .1, 16], [x + .45, h + .26, 0], [x, h + .26, 0]], (xx, yy, zz) => { const lu = (xx - x)*16, lz = zz; return lu < 1.2 || lu > 6 || lz < 1.2 || lz > 14.6 || Math.abs(lu - 3.6) < .5 ? T[1] : Gl; }, .05); };
+    if (RETIER){ const a = fdA.length ? fdA[0] : w/2, xa = Math.min(w - .8, a + .9), xb = Math.max(.3, a - 1.6); if (xa + .6 < w) stone(xa); if (xb > .2) (RETIER >= 3 ? slates : timber)(xb); return; }
+    if (ST === 1){ const Pg = col('#8a6a44'), Ln = col('#e8e0c8');
+      for (const [px, py] of [[-.24, h + .24], [w + .24, h + .24], [w + .24, -.2]]) quad(px - .03, py, 0, px + .03, py, 6, () => Pg, .05);
+      quad(-.24, h + .24, 3.6, w + .24, h + .24, 4.1, () => Ln, .04); quad(w + .24, h + .24, 3.6, w + .24, -.2, 4.1, () => Ln, .04);
+      stone(pick(0)); stone(pick(2)); timber(pick(4)); return; }
+    if (ST === 2){ stone(pick(0)); tub(pick(3)); stone(pick(5)); return; }
+    if (ST === 3){ timber(pick(1)); stone(pick(4)); return; }
+    if (ST === 4){ slates(pick(0)); slates(pick(2)); frame(pick(4)); } }
 
   // ---------------- snow on the eaves: icicles
   if (sp.snow && sp.kind !== 'tent' && !BURN){ const Ic = ramp(['#ffffff', '#d4e2f4', '#a8bcd8'], 1);
@@ -1194,6 +1265,7 @@ export function paint(sp){
   if (WX && !RAISE) weatherWalls();
   // ---------------- its condition: burned (a raid's fire), ruined (fallen in), worn (old and weathered)
   let burn = null, scar = null;
+  if (ROOFING){ for (const wv of wins) wv.lit = false; chim.length = 0; }      // (iq-m5-206: nobody lives in it yet: no lamp lit, no fire in the hearth)
   if (BURN){ burn = burnWalls(); scar = scarOf(sp, BURN, MAT[rmat] || MAT.tile); for (const wv of wins) wv.lit = false; if (BURN.lv > 1){ chim.length = 0; ridges.length = 0; } }
   else if (sp.cond){ aged(buf, tb, CW, sp.cond, sd); if (sp.cond === 'ruined'){ for (const wv of wins) wv.lit = false; chim.length = 0; } }      // (a fallen-in roof has no hearth under it: no smoke, iq-m5-062)
   if (sp.season) seasoned(buf, tb, CW, sp.season, sd, sp.roofMat);
