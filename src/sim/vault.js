@@ -17,7 +17,7 @@ export const RAID_RENOWN_WINS = 8;
 import { guildLevel, injured, lockSlotsAt, VAULT_LV, postBound, oldBeds } from './hall.js';
 import { orderOf } from './muster.js';
 import { hasTrait } from './people.js';
-import { sellPrice, makeItem } from './items.js';
+import { sellPrice, makeItem, starterKit } from './items.js';
 import { resolveRaid } from './run.js';
 import { avgLv, rivalChat, touchRival } from './rivals.js';
 import { addToStash, tidy } from './guild.js';
@@ -66,10 +66,10 @@ const trophyOf = (s, day) => { const b = bossSpec(s); return b ? {site: s.id, na
    the pedestals, the best and newest of the rest hang on the walls by grade from the door inward, and the others wait
    in trophy chests (shown as a count) until a better spot opens. A stolen trophy leaves an empty hook with a tag while
    it can still be won back. Pure: the hall view (view/hallmap.js) places what this returns. */
-export const TROPHY_SHOW = [{mounts: 3, peds: 0, centre: false, rack: true}, {mounts: 6, peds: 0, centre: false}, {mounts: 12, peds: 2, centre: false}, {mounts: 20, peds: 4, centre: true}];
+export const TROPHY_SHOW = [{mounts: 3, peds: 0, centre: false, rack: true}, {mounts: 6, peds: 0, centre: false}, {mounts: 12, peds: 2, centre: false}, {mounts: 20, peds: 4, centre: true}, {mounts: 26, peds: 6, centre: true}, {mounts: 32, peds: 8, centre: true}];      // (iq-m5-218, G3: the trophy hall's gallery and great hall)
 export const trophyLook = t => t.look ? t.look : t.named ? 'fam:' + (t.fam || 'beast') : t.site && siteById(t.site) ? GRADES[siteById(t.site).grade].final : 'gravecaller';
 export function trophyDisplay(g){
-  fixVault(g); const tier = Math.min(3, (g.rooms || {}).trophy || 0), S = TROPHY_SHOW[tier], all = g.trophies.slice();
+  fixVault(g); const tier = Math.min(5, (g.rooms || {}).trophy || 0), S = TROPHY_SHOW[tier], all = g.trophies.slice();
   const fame = x => (x.grade || 1)*10 + (x.named ? 4 : 0) + (GRADES[x.grade] && GRADES[x.grade].deathmark ? 2 : 0);
   const centre = S.centre && all.length ? all.slice().sort((a, b) => fame(b) - fame(a) || (a.day || 0) - (b.day || 0))[0] : null;
   const rest = all.filter(x => x !== centre), peds = rest.filter(x => x.named).sort((a, b) => b.grade - a.grade || b.day - a.day).slice(0, S.peds);
@@ -181,16 +181,36 @@ export function raidRoad(g, q, P){
 export function raidersAt(g){ const P = g.realm && g.realm.raids && g.realm.raids.plan, D = P && P.road; if (!D) return null;
   const t = g.clock || 0; if (t < D.leave) return {phase: 'home', f: 0, mode: 'foot'}; if (t >= P.at) return {phase: 'gate', f: 1, mode: 'foot'};
   const a = legAt(D.lo, (t - D.leave) / Math.max(1, P.at - D.leave)); return {phase: 'road', f: a.l, mode: a.mode}; }
+/* raids at the guild's new scale (iq-m5-218, the guild growth's G5; F1): a warband of RAID_TUNE.min to max by the size of
+   both guilds (a band of five sends four; two great guilds about ten), the defence the watch on post and up to bell more;
+   and the Steward and the two gate wardens as a small defence party of their own (the user, 8 Nov: "they wear raiders as
+   much as they can before they almost die, then fall back"), not counted in the eight: they are not heroes (no levels,
+   gear or XP of their own), their strength by the guild's level and the hall's condition a little under a fresh
+   recruit's (wardLevel); the warden on watch at the gate, the other and the Steward where their day has them, roused at
+   night like everyone else; each falls back to the great hall at fall of their health, never downed (sim/run.js) */
+export const RAID_TUNE = {min: 4, max: 10, bell: 8, fall: .16};
+export function warbandSize(g, q, r){ const ours = Object.keys(g.heroes || {}).length, theirs = (q.heroes || []).length;
+  return Math.min(theirs, Math.max(RAID_TUNE.min, Math.min(RAID_TUNE.max, Math.round(3 + Math.min(theirs/8, 1 + ours/6)) - r.int(0, 1)))); }      // (the smaller guild sets the scale: a great guild sends a few against a young one, its full warband against a great one)
+export const wardLevel = g => Math.max(1, Math.round(guildLevel(g) - 3 - (5 - hallCondition(g))/2));
+/* their strength besides their level, by the hall's condition: a ruin's wardens and Steward are worn men with old blades
+   (a quarter of a fighter's blows and health), a proud hall's are fed, drilled and armed (.65) */
+export const wardK = g => Math.round((.47 + .08*hallCondition(g))*100)/100;      // (.25 + .08 till 11 Nov; with raiders no longer swinging at a warden who has fallen back, the user's raids won by the raiders about a quarter to three in ten)
+/* the defence party at the hour of the raid: who, where and their kit (seeded, so the replay is exact) */
+export function wardensAt(g, hour){ const night = hour < 6 || hour >= 22, lv = wardLevel(g), kit = (n, cls) => starterKit(rng(hashSeed('warden', n, g.realm ? g.realm.seed : 1)), cls, lv);
+  const watchOf = hour >= 6 && hour < 14 ? 'Gareth' : hour >= 14 && hour < 22 ? 'Wynn' : null;
+  return [['Osric', 'knight', night ? 'sleep' : 'home', 'great', 'steward'], ['Gareth', 'knight', watchOf === 'Gareth' ? 'gate' : 'sleep', watchOf === 'Gareth' ? 'gate' : 'gatelodge', 'warden'], ['Wynn', 'ranger', watchOf === 'Wynn' ? 'gate' : 'sleep', watchOf === 'Wynn' ? 'gate' : 'gatelodge', 'warden']]
+    .map(([name, cls, post, room, role]) => ({name, cls, lv, post, room, role, k: wardK(g), gear: kit(name, cls), mood: .1, acumen: .55, traits: role === 'steward' ? ['cautious', 'loyal'] : ['vigilant', 'loyal']})); }
 /* who is in the hall when the raiders come, and where: guards on post in the treasure room, the off shift asleep in the
    barracks, the others about their duties (asleep, at night) */
 export function raidDefenders(g, hour, away){
   const out = new Set(away || []), sh = guardShift(g, hour, away), night = hour < 6 || hour >= 22, P = g.project, rooms = g.rooms || {};
   const built = id => (rooms[id] || 0) > 0;
-  // (iq-m5-163: until the guild growth's G5 brings the watch and up to eight who answer the bell, a raid is fought by as
-  // many as the old barracks held: the guards on post first, then by the order they joined; the rest keep to their lodgings)
-  const home = Object.entries(g.heroes).filter(([n, h]) => !out.has(n) && !injured(g, h)), cap = oldBeds(g);
-  const watch = new Set(((g.squads && g.squads.list) || []).filter(q => orderOf(q) === 'guard').flatMap(q => q.members || []));      // a squad set to guard the hall answers the bell next (iq-m5-173)
-  const fight = home.length > cap ? home.filter(([n]) => sh.post.includes(n)).concat(home.filter(([n]) => !sh.post.includes(n) && watch.has(n)), home.filter(([n]) => !sh.post.includes(n) && !watch.has(n))).slice(0, cap) : home;
+  // (iq-m5-218, the guild growth's G5, signed off 7 Nov, F1: "the defence is the watch on post plus up to eight who answer
+  // the bell", so a fight on the hall map is at most about a dozen a side: the guards on post, then up to RAID_TUNE.bell
+  // more, a squad set to guard the hall first (iq-m5-173), then by the order they joined; the rest keep to their lodgings)
+  const home = Object.entries(g.heroes).filter(([n, h]) => !out.has(n) && !injured(g, h)), onPost = home.filter(([n]) => sh.post.includes(n));
+  const watch = new Set(((g.squads && g.squads.list) || []).filter(q => orderOf(q) === 'guard').flatMap(q => q.members || []));
+  const fight = onPost.concat(home.filter(([n]) => !sh.post.includes(n) && watch.has(n)), home.filter(([n]) => !sh.post.includes(n) && !watch.has(n))).slice(0, onPost.length + RAID_TUNE.bell);
   const keepOrder = new Set(fight.map(([n]) => n));
   return home.filter(([n]) => keepOrder.has(n)).map(([n, h]) => {
     const post = sh.post.includes(n) ? 'guard' : sh.sleep.includes(n) || night ? 'sleep' : 'home';
@@ -211,9 +231,9 @@ function startRaid(g, hr, away){
   // went from "any moment" back to "in 2 h", over and over)
   if (q.trip && q.trip.end > g.clock && !P.held){ P.held = true; P.at = q.trip.end + HOUR; feed(g, `${The(P.name)} raiders are waiting for their party to come home: the raid now comes ${raidWhen(g, P.at)}.`, {bad: true, col: P.cols[0], rival: q.id}); return; }
   R.plan = null;
-  const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = Math.max(3, Math.min(6, q.heroes.length - r.int(0, 1)));
+  const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = warbandSize(g, q, r);
   const raiders = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
-  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), raiders,
+  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), wardens: globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24), raiders,
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   const run = resolveRaid(inputs);
   R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null};
@@ -247,7 +267,7 @@ export function settleRaid(g){
   for (const d of L.inputs.defenders){ const h = g.heroes[d.name]; if (!h) continue; const grow = res.grow[d.name];
     if (grow){ const dx = xpBetween(d, grow); if (dx > 0) gainXp(h, d.name, dx); }
     if (res.moods[d.name] != null) h.mood = res.moods[d.name];
-    if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5][(g.rooms || {}).infirmary || 0]); }      // within a day (the user's rule, 28 Oct)
+    if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5, .45, .4][(g.rooms || {}).infirmary || 0]); }      // within a day (the user's rule, 28 Oct)
   const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, raiders: res.raiders, fallen: res.fallen.length + res.sealed.length, downed: res.downed.slice(), gold: 0, items: [], trophy: null, renown: 0, gear: []};
   if (res.won){
     out.renown = Math.round(3*gr*gr*(1 + .3*out.fallen)); RL.renown += out.renown;
@@ -274,6 +294,7 @@ export function settleRaid(g){
     feed(g, `${L.name} raided the hall and got away with ${list}${out.renown ? `; −${out.renown} renown` : ''}.${lost.length ? ' Three days to take it back.' : ''}`, {bad: true, col: L.cols[0], rival: L.by, replay: L.start});
   }
   for (const n of out.downed) feed(g, `${n} was hurt defending the hall.`, {bad: true});
+  out.wardens = (L.inputs.wardens || []).map(w => w.name);      // (the Steward's party fought too, iq-m5-218: the hall's talk after)
   R.protectUntil = g.clock + 2*DAY; R.last = out; R.log.push(out); if (R.log.length > 12) R.log.shift();
   // kept to be watched again (iq-m5-136, the user's point 18: a raid missed can be watched afterwards): a raid replays
   // from its inputs and seed exactly as it was fought (sim/run.js newRaid), so the last few are kept with their inputs;
