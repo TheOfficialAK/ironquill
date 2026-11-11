@@ -94,7 +94,7 @@ export function shopScene(h, g, x, y, w, o){ const L = shopLayout(w, h.thumb ? h
   // what can be tapped
   for (const q of P.on){ const b = q.box; h.hits.push({x: x + b.x - 3, y: y + b.y - 3, w: 24, h: 24, fn: () => o.onPick(q.it), tip: {item: q.it}}); }      // (grown into the room between the slots, view/tapslop.js)
   h.hits.push({x: x + K.x, y: y + K.y, w: K.w, h: L.counterY - K.y, fn: () => o.onKeeper && o.onKeeper(), tip: 'shopScene'});
-  if (P.pages > 1){ h.hits.push({x: x + w - 40, y: y + H - 26, w: 36, h: 26, fn: () => o.onPage(Math.min(P.pages - 1, P.page + 1))}); h.hits.push({x: x + w - 80, y: y + H - 26, w: 36, h: 26, fn: () => o.onPage(Math.max(0, P.page - 1))}); }
+  if (P.pages > 1){ const AT = Math.max(26, h.thumb ? h.thumb(0) : 26); h.hits.push({x: x + w - 40, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.min(P.pages - 1, P.page + 1))}); h.hits.push({x: x + w - 80, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.max(0, P.page - 1))}); }
   h.hits.push({x, y, w, h: H, tip: 'shopScene'});
   return {H, P}; }
 
@@ -128,7 +128,7 @@ export function tavernScene(h, g, x, y, w, o){ const R = o.recruits || [], L = t
   if (pages > 1) TX(g, `${p + 1} / ${pages}`, w - 8, H - 10, '#e8e2f2', 'right');
   g.restore(); OX = 0; OY = 0;
   L.seats.forEach((s, i) => { const r = sat[i]; if (r) h.hits.push({x: x + s.cx - 18, y: y + s.ty - 46, w: 36, h: 66, fn: () => o.onPick(r), tip: 'tavernScene'}); });
-  if (pages > 1) h.hits.push({x: x + w - 40, y: y + H - 16, w: 40, h: 16, fn: () => o.onPage((p + 1) % pages)});
+  if (pages > 1) { const AT = Math.max(16, h.thumb ? h.thumb(0) : 16); h.hits.push({x: x + w - 44, y: y + H - AT, w: 44, h: AT, fn: () => o.onPage((p + 1) % pages)}); }
   h.hits.push({x, y, w, h: H, tip: 'tavernScene'});
   return {H, pages, page: p}; }
 
