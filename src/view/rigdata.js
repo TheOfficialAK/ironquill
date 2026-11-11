@@ -66,7 +66,7 @@ export const GAITS = ['quad', 'horse', 'bird', 'crawl', 'swarm'];
 export const STYLE = {sword: 'slash', axe: 'over', mace: 'smash', dagger: 'stab', bow: 'draw', staff: 'cast', hatchet: 'over'};
 export const CAST_STYLE = {bow: 'draw', staff: 'cast', lute: 'strum', tome: 'cast', sword: 'cast', mace: 'cast', axe: 'roar', dagger: 'cast'};
 /* a monster's weapon layer (sim/monsters.js WEAPON by role) to its style */
-export const MON_STYLE = {mw_maul: 'over', mw_daggers: 'stab', mw_bow: 'draw', mw_staff: 'cast', mw_censer: 'smash', mw_tome: 'cast', mw_bound_orb: 'cast'};      // (a bound spirit hurls its element from the hand, iq-m5-081)
+export const MON_STYLE = {mw_maul: 'over', mw_daggers: 'stab', mw_bow: 'draw', mw_staff: 'cast', mw_censer: 'smash', mw_tome: 'cast', mw_bound_orb: 'cast', mw_rime_shard: 'stab'};      // (the Rimeborn's ice shard thrust like a spear, E4)      // (a bound spirit hurls its element from the hand, iq-m5-081)
 /* a hero's attack style: by the weapon in hand (a two-handed longsword with nothing in the other hand swung overhead) */
 export function heroStyle(cls, gear){
   const w = gear && gear.weapon, o = gear && gear.offhand, k = w ? w.kind : DEF_KIND[cls] || 'sword';
@@ -273,7 +273,8 @@ export const OLD_LOOK = {skel: ['mb_undead_skel', 'mh_undead_skull', 'mw_daggers
 export const CROWN_AT = {mq_undead_hound: [10, 6], mq_beast_wolf: [10, 6], mq_beast_boar: [8, 10], mq_beast_bear: [8, 9], mq_fey_stag: [12, 1], mq_demon_hound: [10, 6],
   mc_undead_crawler: [8, 20], mc_beast_beetle: [6, 20], mc_beast_centipede: [10, 16], mc_construct_cog: [8, 18], mc_fungal_slug: [9, 17], mc_drowned_crab: [6, 16],
   ms_undead_mites: [0, 17], ms_beast_rats: [0, 20], ms_beast_bats: [0, 12], ms_construct_shards: [0, 12], ms_fungal_spores: [0, 13], ms_drowned_eels: [0, 19], ms_fey_wisps: [0, 12], ms_demon_imps: [0, 12],
-  mq_giant_tusker: [8, 8], mc_gloom_chitterer: [8, 18], ms_crone_rooks: [0, 12], mc_wraith_ice: [10, 16], ms_wraith_motes: [0, 12], mc_brood_spider: [6, 18], mc_brood_weaver: [6, 18], ms_brood_young: [0, 19], mc_lurker_fish: [9, 17], ms_lurker_fry: [0, 19]};      // (iq-m5-081)
+  mq_giant_tusker: [8, 8], mc_gloom_chitterer: [8, 18], ms_crone_rooks: [0, 12], mc_wraith_ice: [10, 16], ms_wraith_motes: [0, 12], mc_brood_spider: [6, 18], mc_brood_weaver: [6, 18], ms_brood_young: [0, 19], mc_lurker_fish: [9, 17], ms_lurker_fry: [0, 19],
+  mq_crag_cat: [10, 8], mq_crag_ram: [10, 6], mq_crag_wolf: [10, 6], mq_crag_drake: [12, 3], mq_blight_hound: [10, 6], mq_blight_stag: [12, 1], mc_lightless_crawler: [9, 17], ms_blight_moths: [0, 12], ms_rime_flurry: [0, 13]};      // (the epic quests' four, E4)      // (iq-m5-081)
 
 /* Feet that never slide (iq-m5-154, the user, 7 Nov: "people movement don't really match the speed, they look almost
    like rollerblading"). Measured before: the walk and run cycles went by a clock (towns, the hall, camps: a cycle every

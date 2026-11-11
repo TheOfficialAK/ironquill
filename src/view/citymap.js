@@ -22,7 +22,7 @@ import { rng, hashSeed } from '../sim/rng.js';
 import { injured } from '../sim/hall.js';
 import { DAY, weatherAt } from '../sim/realm.js';
 import { gathering, HOUSES } from '../sim/houses.js';
-import { PLACES, SERVICES, placeById } from '../sim/world.js';
+import { PLACES, SERVICES, placeById, HIDDEN_PLACES } from '../sim/world.js';
 import { population, lifeNow } from '../sim/life.js';
 import { speak, actSay, freshPick } from '../sim/voices.js';
 import { makeSpec, painted, isPainted, shadeOf, tallOf } from './buildart.js';
@@ -214,7 +214,7 @@ export function buildCity(placeId, works){ const g = buildCitySteps(placeId, wor
    main.js steps it a few milliseconds a frame behind the arrival's cover, CityMap.builder); every stage runs exactly as
    in one go, so the layout is the same to the byte. Yields the stage just done */
 export function* buildCitySteps(placeId, works){
-  const P = placeById(placeId) || placeById('town'), kind = P.kind, BIG = metroOf(P), N = PLACE_SIZE[P.id] || SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
+  const P = placeById(placeId) || HIDDEN_PLACES.find(q => q.id === placeId) || placeById('town'), kind = P.kind,      /* (a place kept back until reached, iq-m5-187: laid out the same for the tools and the realm map) */ BIG = metroOf(P), N = PLACE_SIZE[P.id] || SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
   let W = N, H = N;      // (let: the place may grow a quarter at an edge, growTown below)
   let tiles = new Uint8Array(W*H), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(1), sky = new Uint8Array(W*H), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], deco = [], decals = [], rooms = {}, bld = [], doorOut = [], horses = [], objs = [];
@@ -255,7 +255,7 @@ export function* buildCitySteps(placeId, works){
   /* trees by kind (iq-m5-029), for the region and the spot: oaks, birches and poplars about the farmland's towns, willows
      by water and all over the fen, blossom and a copper beech in gardens, firs and birches in the Frostspine, scorched
      red and gold leaves and a few cypresses in the Cinder Reach. Each place keeps to a few kinds so it reads as one place */
-  const TREES = townFlora(snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' ? 'field' : 'wood');      // the one nature table (src/world/rules.js), in 3D
+  const TREES = townFlora(region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' ? 'field' : 'wood');      /* (the new country's own, iq-m5-187) */      // the one nature table (src/world/rules.js), in 3D
   /* a tree of the place's kinds at (x, y) (h picks one): a broad one wants 2x2 off the streets, else a narrow kind */
   const tree = (x, y, where, h, onStreet) => { const L = TREES[where] || TREES.wild, k = L[(h >>> 0) % L.length], [w, hh2] = fpOf(k[0], k[1]);
     let ok = true; for (let yy = y; yy < y + hh2 && ok; yy++) for (let xx = x; xx < x + w && ok; xx++){ const i = at(xx, yy); if (i < 0 || street[i] && !onStreet) ok = false; }
@@ -494,6 +494,25 @@ export function* buildCitySteps(placeId, works){
   /* a mining and forge town's forges (iq-m5-145, Cinderhold's proposal of iq-m5-085): each forge and smithy's slag tipped
      beside it, a small heap on open ground off every street and clear of every door (the World Builder's placer, its
      own hashes, nothing else in the town moves); none in a village's smithy, which never had the furnace for it */
+  /* Larkspire (iq-m5-187, the Wealdkin's city; PLACE_STYLE weald): the town stands among giant trees, thirty people tall,
+     on open ground off the streets and clear of every building; tree-halls raised on their platforms between them, rope
+     walkways running out from the halls over the open ground, lantern posts of coloured glass along the streets, and the
+     falls where the river comes down at the town's edge. Through the placer, its own hashes; nothing else moves */
+  if (P.style === 'weald'){ const wh = (a, b, c) => hashSeed('weald', P.id, a, b, c);
+    const clear = (x, y, w, h, m) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0 || tiles[i] !== T.FLOOR || used[i] || street[i] || !sky[i]) return false; }
+      for (const B of bld) if (x - m < B.x + B.w && B.x < x + w + m && y - m < B.y + B.h && B.y < y + h + m) return false; return true; };
+    const halls = [];
+    for (let y = 3, n = 0; y < H - 6; y += 5) for (let x = 3 + (y % 2)*2; x < W - 6 && n < 18; x += 6){ const jx = x + wh(x, y, 1) % 3, jy = y + wh(x, y, 2) % 3;
+      if (wh(x, y, 3) % 5 < 3 && clear(jx, jy, 4, 4, 1) && obj('gianttree', jx, jy, wh(x, y, 4) % 4)) n++; }
+    for (let y = 4, n = 0; y < H - 5; y += 6) for (let x = 5; x < W - 5 && n < 7; x += 7){ const jx = x + wh(x, y, 5) % 3, jy = y + wh(x, y, 6) % 3;
+      if (wh(x, y, 7) % 3 === 0 && clear(jx, jy, 3, 3, 1)){ const q = obj('treehall', jx, jy, faced(n % 3, 0)); if (q){ n++; halls.push([jx, jy]); } } }
+    for (const [hx, hy] of halls) for (let k = 0, x = hx + 3; k < 5; k++, x++){ const i = at(x, hy + 1); if (i < 0 || tiles[i] !== T.FLOOR || used[i] || street[i] || !obj('walkway', x, hy + 1, faced(k && k < 4 ? 1 : 0, 0))) break; }
+    for (let i = 0, n = 0; i < W*H && n < 40; i++){ const x = i % W, y = (i / W) | 0; if (street[i] || tiles[i] !== T.FLOOR || used[i] || !sky[i] || (x + 2*y) % 7) continue;
+      if (![at(x + 1, y), at(x - 1, y), at(x, y + 1), at(x, y - 1)].some(j => j >= 0 && street[j])) continue; if (obj('lanternpost', x, y, wh(x, y, 8) % 3)) n++; }
+    // the falls on the river's bank, pouring into the water at its foot (its front, +y, over the river)
+    falls: for (let y = H - 22; y < H - 3; y++) for (let x = W - 6; x > 2; x--){ let ok = true; for (let yy = 0; yy < 2 && ok; yy++) for (let xx = 0; xx < 3; xx++){ const i = at(x + xx, y + yy); if (i < 0 || tiles[i] !== T.FLOOR || used[i] || street[i]) ok = false; }
+      for (let xx = 0; xx < 3 && ok; xx++){ const j = at(x + xx, y + 2); if (j < 0 || tiles[j] !== T.WATER) ok = false; }
+      if (ok && obj('waterfall', x, y, 0)) break falls; } }
   if (kind === 'mining'){ const offWay = own => (x, y, w, h) => { for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++){ const i = at(xx, yy); if (i < 0) return 'out'; if (street[i] && yy >= y && yy < y + h && xx >= x && xx < x + w) return 'street'; }
       for (const B of bld){ if (x < B.x + B.w && B.x < x + w && y < B.y + B.h && B.y < y + h) return 'building';      // (never inside a building or a walled yard)
         if (x + 1 < B.x + B.w && B.x < x + w + 2 && y + 1 < B.y + B.h && B.y < y + h + 2) return 'hidden';      // (nor just behind one, where it would never be seen)
@@ -1532,7 +1551,7 @@ export function* buildCitySteps(placeId, works){
         hedgeRing(F0, ht, [gapA]);
         if (crop === 'pasture') for (let k = 0; k < 2; k++) horses.push([fx + 2 + k*2.5, fy + fh/2]); }
       // a windmill on the open ground
-      if (!snowy && !ashy && !fen && kind !== 'hold') for (let mi = 0, mn = 0; mi < (BIG && BIG.mills || 1) && mn < (BIG && BIG.mills || 1); mi++){ for (let t = 0; t < 60; t++){ const x = r.int(2, W - 6), y = r.int(cliff + 2, H - 6); let ok = true; for (let yy = y - 1; yy < y + 4 && ok; yy++) for (let xx = x - 1; xx < x + 4 && ok; xx++){ const i = at(xx, yy); if (i < 0 || ZN[i] !== 9 || street[i] || used[i] || tiles[i] !== T.FLOOR || walled && inside(xx, yy)) ok = false; if (!walled && xx >= x0 - 2 && xx < x1 + 2 && yy >= cy0 - 2 && yy < y1 + 2) ok = false; }
+      if (!snowy && !ashy && !fen && kind !== 'hold' && region !== 'fells' && region !== 'deepweald') for (let mi = 0, mn = 0; mi < (BIG && BIG.mills || 1) && mn < (BIG && BIG.mills || 1); mi++){ for (let t = 0; t < 60; t++){ const x = r.int(2, W - 6), y = r.int(cliff + 2, H - 6); let ok = true; for (let yy = y - 1; yy < y + 4 && ok; yy++) for (let xx = x - 1; xx < x + 4 && ok; xx++){ const i = at(xx, yy); if (i < 0 || ZN[i] !== 9 || street[i] || used[i] || tiles[i] !== T.FLOOR || walled && inside(xx, yy)) ok = false; if (!walled && xx >= x0 - 2 && xx < x1 + 2 && yy >= cy0 - 2 && yy < y1 + 2) ok = false; }
           if (ok && obj('windmill', x, y, r.int(0, 1))){ obj('haywain', x + 3, y + 3, 0); mn++; break; } } } }
     yield 'fields';
     /* the fen round a town on stilts (iq-m5-143): open water was all there was beyond the last boardwalk; now reed beds in

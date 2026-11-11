@@ -1617,6 +1617,234 @@ export const MODELS = {
 /* trees stood taller (30 Oct, the user: "the realism engine needs to look at scaling of things"): a grown tree tops a
    cottage's eaves, a fruit tree is half again a man; the trunks and crowns are stretched upwards (girths unchanged), the
    heights checked against SCALE in src/world/rules.js by the policing */
+
+/* ------------------------------------------------------------------ the new country (iq-m5-187, the epic quests' E3)
+   The props the treks, the havens and Larkspire are dressed with, in 3D like every other, built as drawn facing +y (each
+   facing is the same solids turned and lit again, turnModel) and measured against a person (src/world/rules.js SCALE).
+   Materials of their own: glacier ice, the Wealdkin's living timber, carved pale stone and leaf shingles, their lanterns'
+   coloured glass (a glow: it skips the ramp's shade and lights the night), the Mattock Kings' dressed granite and
+   meteoric iron, larch needles and the Deepweald's dark leaves. */
+Object.assign(MAT, {
+  ice: {r: R5('#f4fbff', '#cfe8f6', '#9cc8e4', '#6a9cc4', '#40709a'), tex: 'rough'}, dice: {r: R5('#9cc4dc', '#6e9cbc', '#4c7698', '#345474', '#223852')},
+  livewood: {r: R5('#c8a476', '#a8845a', '#866642', '#644a30', '#402e1e'), tex: 'grain'}, carved: {r: R5('#f0ead8', '#dcd4bc', '#c0b69a', '#9a9078', '#6e6656'), tex: 'block'},
+  leafshingle: {r: R5('#b2c870', '#8aa84e', '#68883a', '#4a6a2c', '#30481e'), tex: 'tiles'}, wealdleaf: {r: R5('#7cae5a', '#5a8e44', '#407034', '#2e5428', '#1c381a'), tex: 'leaf'},
+  larchleaf: {r: R5('#c4e07a', '#9cc45a', '#78a444', '#588234', '#3a5e24'), tex: 'leaf'}, granite: {r: R5('#c2bcb4', '#a49e98', '#86807c', '#686462', '#48464a'), tex: 'block'},
+  skyiron: {r: R5('#b8c4dc', '#8a96b4', '#66708e', '#4a5270', '#30364c')}, lichen: {r: R5('#d8d49a', '#bab47a', '#9a9460', '#787448', '#545032'), tex: 'rough'},
+  fungus: {r: R5('#f2d8a0', '#dcb878', '#bc9458', '#94703e', '#664c28')}, foxbell: {r: R5('#f4b8e0', '#de88c4', '#bc62a4', '#904682', '#622e5a')},
+  glassamber: {r: R5('#fff4c0', '#ffd878', '#f4ae44', '#d07e24', '#9a5214'), glow: 1}, glassrose: {r: R5('#ffe0ec', '#ffaacc', '#f478a8', '#d04c84', '#962c5a'), glow: 1},
+  crag: {r: R5('#b4ada4', '#968f88', '#79736e', '#5c5855', '#3e3c3e'), tex: 'rough'},
+  glassteal: {r: R5('#d8fff4', '#98f0dc', '#5ad0bc', '#30a494', '#1a7266'), glow: 1}, wool: {r: R5('#f2ece0', '#ddd4c2', '#c2b6a0', '#9c907c', '#72685a')}});
+const GLASS = ['glassamber', 'glassrose', 'glassteal'];
+/* a stone of a dry wall or a cairn: a flattened rounded block */
+const flag = (x, y, z, rx, ry, rz, m, o) => ell(x, y, z, rx, ry, rz, m, o);
+Object.assign(MODELS, {
+  // a giant tree of the Deepweald (4x4): thirty people tall. A bole as wide as a cottage, fluted, flaring into buttress
+  // roots that run out over the ground; bare of boughs for its first two thirds, then great limbs and a high dark crown in
+  // masses; moss up its north side, a bracket fungus or two, a hollow at the foot (look 1). Look 2, 3 a little leaner
+  gianttree: (v, sd) => { const s = [], c = 2, lean = v & 2 ? .9 : 1, h = (a, b) => hh(a, b, 700 + (v & 3));
+    s.push(cone(c, c, 1.25*lean, .78*lean, 0, 120, 'bark'), cone(c, c, .78*lean, .6*lean, 120, 380, 'bark'), cone(c, c, .6*lean, .34*lean, 380, 640, 'bark'), cone(c, c, .34*lean, .1, 640, 735, 'bark'));
+    for (let k = 0; k < 7; k++){ const a = k/7*Math.PI*2 + h(k, 1)*.5, L = 1.55 + h(k, 2)*.35, ux = Math.cos(a), uy = Math.sin(a);      // buttress roots, each a slab leaning out
+      const u = [ux, uy, 0], w = [0, 0, 1], vv = [-uy, ux, 0]; s.push(obox([c + ux*L*.62, c + uy*L*.62, 22], u, vv, w, L*.62*K, 2.6, 22, 'bark'));
+      s.push(rod([c + ux*.9, c + uy*.9, 40], [c + ux*L, c + uy*L, 2], 3.4, 'bark', {noLine: true})); }
+    for (let k = 0; k < 6; k++){ const z = 60 + k*62, a = 2.2 + (h(k, 3) - .5)*.6, r = (1.02 - z/900)*lean; s.push(ell(c + Math.cos(a)*r, c + Math.sin(a)*r, z, .09, .09, 26, 'moss', {noLine: true})); }      // moss in a streak up its wet side
+    s.push(ell(c - .72*lean, c + .62*lean, 96, .2, .14, 2.4, 'fungus'), ell(c - .5*lean, c + .74*lean, 132, .16, .12, 2, 'fungus'));      // bracket fungus
+    if (v & 1) s.push(box(c - .34, c + .6, 0, c + .34, c + 1.4, 46, 'soot', {noLine: true, noShadow: true}));      // a hollow at the foot
+    // the crown: great limbs out from the bole in its upper third, each carrying a mass of leaves, in tiers narrowing to the top
+    const T = [[450, 2.1, 7], [530, 1.8, 6], [610, 1.4, 5], [690, .9, 4]];
+    T.forEach(([z, R, n], t) => { for (let k = 0; k < n; k++){ const a = (k + h(k, 10 + t)*.6)/n*Math.PI*2 + t*.7, rr = R*lean*(.8 + h(k, 20 + t)*.3), x = c + Math.cos(a)*rr, y = c + Math.sin(a)*rr, zz = z + (h(k, 30 + t) - .5)*30;
+      s.push(rod([c + Math.cos(a)*.3, c + Math.sin(a)*.3, zz - 50], [c + Math.cos(a)*rr*.85, c + Math.sin(a)*rr*.85, zz - 6], 6 - t, 'bark'));
+      s.push(ell(x, y, zz, .78 - t*.1, .74 - t*.1, 30 - t*3, 'wealdleaf'), ell(x + .2, y - .15, zz + 14, .5 - t*.06, .48 - t*.06, 18, 'wealdleaf')); }
+      s.push(ell(c, c, z + 10, R*.7*lean, R*.7*lean, 40, 'wealdleaf')); });
+    s.push(ell(c, c, 740, .5, .5, 22, 'wealdleaf'));
+    return {w: 4, h: 4, solids: s}; },
+  // a larch (1x1): a straight trunk and whorls of soft needles, light green; gold in autumn and bare in winter
+  larch: (v, sd) => { const s = [], c = .5, tall = v & 1; s.push(cyl(c, c, .055, 0, tall ? 62 : 52, 'bark'));
+    const T = tall ? [[.38, 8, 20], [.33, 18, 30], [.27, 28, 40], [.2, 38, 50], [.12, 48, 62], [.05, 58, 70]] : [[.36, 8, 19], [.3, 17, 29], [.23, 27, 39], [.15, 37, 50], [.06, 47, 58]];
+    for (const [r, z0, z1] of T) s.push(cone(c, c, r, .05, z0, z1, 'larchleaf', {dots: ['birchleaf', .2]}));
+    return {w: 1, h: 1, solids: s}; },
+  // krummholz (2x1): dwarf pine flattened and combed by the wind, a mat of twisted boughs hugging the scree
+  krummholz: (v, sd) => { const s = [], h = (a, b) => hh(a, b, 710 + v);
+    for (let k = 0; k < 4; k++){ const x = .3 + k*.45, y = .5 + (h(k, 1) - .5)*.2; s.push(rod([x, y, 0], [x + .32, y + (h(k, 2) - .5)*.3, 4], 1.4, 'bark', {noLine: true})); }
+    for (let k = 0; k < 6; k++){ const x = .25 + k*.3, y = .5 + (h(k, 3) - .5)*.25; s.push(ell(x, y, 5 + h(k, 4)*4, .27, .24, 7 - Math.abs(k - 2.5)*.8, 'pine', {dots: ['larchleaf', .15]})); }
+    return {w: 2, h: 1, solids: s}; },
+  // juniper (1x1): a low dark bush of the screes, its blue-black berries
+  juniper: (v, sd) => { const s = []; s.push(ell(.5, .5, 5, .36, .32, 6, 'yew', {dots: ['blue', .12]}), ell(.36, .58, 9, .2, .18, 4, 'yew'), ell(.62, .42, 10, .18, .16, 3.6, 'yew', {dots: ['blue', .1]}));
+    if (v & 1) s.push(ell(.5, .5, 2, .44, .4, 2.4, 'yew', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // an alpine meadow's flowers (1x1): tufts of grass and gentian, campion and globe flowers knee-low
+  meadow: (v) => { const s = [], cols = ['blue', 'purple', 'ochre', 'red', 'cream'];
+    for (let k = 0; k < 9; k++){ const a = k*2.4 + v, r = .1 + (k % 4)*.09, x = .5 + Math.cos(a)*r, y = .5 + Math.sin(a)*r*.8, z = 3 + (k*7 % 4);
+      s.push(rod([x, y, 0], [x + .02, y, z], .35, 'grass', {noLine: true})); if (k % 2 === 0) s.push(sph(x + .02, y, z + .6, 1, cols[(k + v) % 5], {noLine: true})); }
+    s.push(ell(.5, .5, .5, .4, .34, 1.2, 'grass', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // a scree fan (1x1): loose broken stones run down from the crags, larger ones at the toe
+  scree: (v) => { const s = [];
+    for (let k = 0; k < 14; k++){ const a = k*2.17 + v*.7, r = (k % 5)*.09, x = .5 + Math.cos(a)*r, y = .5 + Math.sin(a)*r, big = k % 5 === 4;
+      s.push(flag(x, y, big ? 2.6 : 1.4, big ? .1 : .06, big ? .08 : .05, big ? 2.6 : 1.4, ['rstone', 'rstone2', 'rstone3', 'granite'][k % 4], {noLine: !big})); }
+    return {w: 1, h: 1, solids: s}; },
+  // a cairn (1x1): flat stones laid in a rising pile to a man's chest, lichen on them; a pole with weathered prayer
+  // ribbons (look 1), snow on its top (look 2)
+  cairn: (v) => { const s = []; let z = 0;
+    for (let k = 0; k < 7; k++){ const r = .34 - k*.04, rz = 1.7; z += k ? 3 : 1.7; s.push(flag(.5 + ((k*37) % 7 - 3)*.012, .5 + ((k*23) % 5 - 2)*.012, z, r, r*.85, rz, k % 3 === 1 ? 'lichen' : k % 2 ? 'rstone2' : 'granite')); }
+    if (v & 1){ s.push(rod([.5, .5, z], [.5, .5, z + 12], .5, 'oak'), rod([.5, .5, z + 11], [.82, .7, z + 2], .25, 'rope', {noLine: true}));
+      for (let k = 0; k < 4; k++){ const t = (k + .5)/4, x = .5 + .32*t, y = .5 + .2*t, zz = z + 11 - 9*t; s.push(box(x - .02, y - .015, zz - 3.2, x + .02, y + .015, zz, ['red', 'blue', 'ochre', 'cream'][k], {noLine: true, noShadow: true})); } }
+    if (v & 2) s.push(ell(.5, .5, z + 1, .14, .12, 1.6, 'snow', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // snow lying deep (1x1): a drift with its smooth lee slope and a sharper windward crest; look 1 two
+  drift: (v) => ({w: 1, h: 1, solids: [ell(.5, .55, 0, .48, .4, 8 + (v & 3), 'snow', {noLine: true}), ...(v & 1 ? [ell(.3, .34, 0, .24, .2, 5, 'snow', {noLine: true})] : [])]}),
+  // wind crust (1x1): sastrugi, the snow carved into low ridges along the wind
+  windcrust: (v) => { const s = []; for (let k = 0; k < 4; k++){ const y = .18 + k*.22; s.push(obox([.5, y, .6], [.92, .38, 0], [-.38, .92, 0], [0, 0, 1], .4*K, 1.5, 1.4 + (k % 2), 'snow', {noLine: true})); } return {w: 1, h: 1, solids: s}; },
+  // a serac (2x2): a tower of glacier ice split off the ice fall, leaning, its faces blue in the cracks, snow on its top
+  serac: (v) => { const s = [], t = (v & 1) ? -.12 : .12;
+    s.push(obox([1, 1, 24], [Math.cos(.3), Math.sin(.3), 0], [-Math.sin(.3), Math.cos(.3), t], [0, -t, 1], .5*K, .42*K, 24, 'ice'), obox([.72, 1.22, 14], [1, 0, 0], [0, 1, 0], [0, 0, 1], .26*K, .3*K, 14, 'ice'));
+    s.push(box(.92, .7, 0, .98, 1.3, 40, 'dice', {noLine: true, noShadow: true}), ell(1, 1, 49, .44, .36, 3, 'snow'), ell(1.3, .8, 2, .3, .24, 3, 'snow', {noLine: true}));
+    return {w: 2, h: 2, solids: s}; },
+  // a crevasse (2x1): a crack in the glacier, its lips of snow overhanging the blue-black depth inside
+  crevasse: (v) => { const s = [box(.06, .38, 0, 1.94, .62, 1.2, 'dice', {noLine: true, noShadow: true}), box(.2, .44, 0, 1.8, .56, .9, 'soot', {noLine: true, noShadow: true})];
+    for (const y of [.3, .7]) s.push(ell(1, y, 1.2, .98, .1, 2.2, 'snow', {noLine: true}));
+    return {w: 2, h: 1, solids: s}; },
+  // a cornice (2x1): the snow's lip overhanging a ridge's lee, drawn as a curling wave of snow on its rock
+  cornice: (v) => ({w: 2, h: 1, solids: [box(.1, .1, 0, 1.9, .8, 7, 'crag'), ell(1, .45, 9, .96, .44, 6, 'snow'), ell(1, .86, 12, .92, .2, 4, 'snow'), ell(1, 1, 9, .8, .08, 3, 'snow', {noLine: true})]}),
+  // an ice fall (2x2): blocks of ice stacked down a broken step of the glacier, blue in the gaps, icicles
+  icefall: (v) => { const s = [], h = (a, b) => hh(a, b, 720 + v);
+    // the step of the glacier: a broken mass of ice rising to the back, its blocks leaning and split, blue in the gaps
+    for (let k = 0; k < 9; k++){ const col = k % 3, row = Math.floor(k/3), x = .38 + col*.62 + (h(k, 1) - .5)*.12, y = .4 + row*.6, top = 62 - row*20 - (h(k, 2))*10, a = (h(k, 3) - .5)*.5;
+      s.push(obox([x, y, top/2], [Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], .3*K, .3*K, top/2, (k + row) % 3 ? 'ice' : 'dice'), ell(x, y, top, .26, .24, 2.6, 'snow', {noLine: true})); }
+    for (let k = 0; k < 5; k++) s.push(cone(.35 + k*.33, 1.92, .04, 0, 6, 18 - (k % 3)*3, 'ice', {noLine: true}));
+    s.push(ell(1, 1.75, 0, .9, .24, 3, 'snow', {noLine: true}));
+    return {w: 2, h: 2, solids: s}; },
+  // a fern (1x1): fronds arching out from a crown, chest-high in the Deepweald's shade
+  fern: (v) => { const s = []; const n = 8 + (v & 3);
+    for (let k = 0; k < n; k++){ const a = k/n*Math.PI*2 + v*.4, L = .34 + (k % 3)*.05, x = .5 + Math.cos(a)*L, y = .5 + Math.sin(a)*L*.8;
+      s.push(rod([.5, .5, 1], [.5 + Math.cos(a)*L*.55, .5 + Math.sin(a)*L*.44, 14 + (k % 2)*3], .7, 'leaf', {noLine: true}), rod([.5 + Math.cos(a)*L*.55, .5 + Math.sin(a)*L*.44, 14 + (k % 2)*3], [x, y, 5], .6, 'leaf', {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
+  // a foxglove (1x1): two or three spikes of purple bells over a rosette of leaves
+  foxglove: (v) => { const s = [ell(.5, .5, 1.4, .26, .22, 2, 'leaf', {noLine: true})];
+    for (const [x, y, H] of [[.5, .5, 17], [.36, .58, 13], [.62, .4, 15]].slice(0, 2 + (v & 1))){ s.push(rod([x, y, 1], [x, y, H], .45, 'leaf', {noLine: true}));
+      for (let k = 0; k < 5; k++) s.push(ell(x + .03, y + .02, H - 1.6 - k*2.2, .045, .04, 1.2, 'foxbell', {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
+  // buttress roots (2x2) of a giant out of sight: roots arching out of the leaf litter, mossy on top
+  buttress: (v) => { const s = [ell(.3, .3, 0, .6, .6, 8, 'earth', {noLine: true})];
+    for (let k = 0; k < 4; k++){ const a = .15 + k*.42 + v*.2, ux = Math.cos(a), uy = Math.sin(a), L = 1.5 + (k % 2)*.2;      // a root's slab out of the corner, tapering as it goes, moss along its spine
+      s.push(obox([.1 + ux*L*.4, .1 + uy*L*.4, 9], [ux, uy, -.18], [-uy, ux, 0], [.18*ux, .18*uy, 1], L*.42*K, 2.6, 9, 'bark'), obox([.1 + ux*L*.78, .1 + uy*L*.78, 3], [ux, uy, -.1], [-uy, ux, 0], [0, 0, 1], L*.22*K, 1.8, 3.4, 'bark'), rod([.1 + ux*.4, .1 + uy*.4, 18], [.1 + ux*L*.7, .1 + uy*L*.7, 6], 1.4, 'moss', {noLine: true})); }
+    return {w: 2, h: 2, solids: s}; },
+  // a nurse log (3x1): a fallen giant's trunk rotting into the floor, moss over it, bracket fungus down its side and
+  // saplings rooted along its back
+  nurselog: (v) => { const s = [rod([.1, .5, 6], [2.9, .5, 5], 6.4, 'bark'), ell(1.5, .5, 11, 1.3, .2, 2.4, 'moss', {noLine: true}), ell(.1, .5, 6, .06, .3, 6, 'livewood', {noLine: true})];
+    for (const x of [.6, 1.3, 2.2]) s.push(ell(x, .78, 6, .14, .1, 1.6, 'fungus'));
+    for (const [x, H] of [[.9, 22], [1.9, 16]]) s.push(cyl(x, .5, .025, 11, H, 'bark', {noLine: true}), ell(x, .5, H, .14, .14, 4, 'wealdleaf'));
+    return {w: 3, h: 1, solids: s}; },
+  // a waterfall (3x2): a rock step with the falls pouring off its lip in a sheet, white where it breaks, into a pool
+  waterfall: (v) => { const s = [];
+    // the rock step: crag masses either side of the falls' notch, ledged and mossy on top
+    for (const [x0, x1, z] of [[0, .95, 92], [2.05, 3, 86]]){ s.push(box(x0, 0, 0, x1, .9, z - 10, 'crag')); for (let k = 0; k < 3; k++){ const x = x0 + (x1 - x0)*(k + .5)/3; s.push(ell(x, .45, z - 10, (x1 - x0)/3*.75, .44, 10 + (k % 2)*3, 'crag')); } s.push(ell((x0 + x1)/2, .4, z, (x1 - x0)*.45, .36, 3, 'moss', {noLine: true})); }
+    s.push(box(.95, 0, 0, 2.05, .7, 80, 'crag'), ell(1.5, .4, 80, .56, .3, 4, 'crag'));
+    // the falls: a sheet of water over the lip, broken white down its length, spray and the pool at its foot
+    s.push(box(.92, .7, 2, 2.08, .84, 82, 'water', {noShadow: true, dots: ['snow', .35]}), box(1.05, .82, 4, 1.95, .9, 78, 'snow', {noLine: true, noShadow: true, dots: ['water', .55]}));
+    s.push(ell(1.5, 1.4, 0, 1.3, .56, 1.6, 'water', {noShadow: true, noLine: true}), ell(1.5, 1.05, 3, .7, .24, 4, 'snow', {noLine: true, noShadow: true}));
+    for (const [x, y] of [[.3, 1.3], [2.7, 1.25], [.6, 1.8]]) s.push(ell(x, y, 3, .28, .24, 4, 'rstone2'));
+    return {w: 3, h: 2, solids: s}; },
+  // a storm hut (2x2): a refuge of mortared stone below the high passes, a stone-slab roof weighted with rocks against
+  // the wind, a low iron-bound door, a chimney and a stack of firewood under the eave; snow on the roof (look 1)
+  stormhut: (v) => { const s = [];
+    s.push(box(.12, .12, 0, 1.88, 1.88, 30, 'rstone', {cut: [box(.76, 1.6, 0, 1.24, 2, 26, 'rstone')]}), box(.78, 1.84, 0, 1.22, 1.86, 25, 'oak'), box(.78, 1.86, 9, 1.22, 1.87, 10.4, 'iron', {noLine: true}), box(.78, 1.86, 18, 1.22, 1.87, 19.4, 'iron', {noLine: true}));
+    s.push(gable(0, .02, 2, 1.98, 30, 46, 'x', 'slate'));
+    for (const [x, y] of [[.5, .7], [1.4, .6], [.9, 1.3], [1.5, 1.4]]) s.push(sph(x, y, 40 + (y < 1 ? -2 : -2), 2.2, 'rstone3'));
+    s.push(box(1.42, .34, 30, 1.7, .62, 54, 'rstone2'), box(1.38, .3, 54, 1.74, .66, 56, 'rstone3'));
+    s.push(box(.18, 1.9, 0, .62, 2, 14, 'oak', {noLine: true}));
+    if (v & 1) s.push(gable(.02, .06, 1.98, 1.94, 41, 47, 'x', 'snow'));
+    return {w: 2, h: 2, solids: s, chim: [[1.56, .48, 56]], dims: {door: 25}}; },
+  // a shieling (2x2): a shepherd's summer hut of drystone, turf-roofed, a sheep pen of stone against its side
+  shieling: (v) => { const s = [];
+    s.push(box(.2, .2, 0, 1.5, 1.6, 24, 'rstone2', {cut: [box(.6, 1.3, 0, 1, 1.8, 24, 'rstone2')]}), box(.62, 1.56, 0, .98, 1.58, 23, 'grey'));
+    s.push(gable(.12, .12, 1.58, 1.68, 24, 40, 'x', 'turf'), ell(.8, .9, 37, .3, .3, 3, 'grass', {noLine: true}));
+    for (let k = 0; k < 5; k++) s.push(box(1.56, .2 + k*.34, 0, 1.94, .5 + k*.34, 9 - (k % 2), k % 2 ? 'rstone' : 'rstone3'));      // the pen's wall
+    s.push(box(.24, .24, 24, .36, .36, 30, 'rstone3'));
+    return {w: 2, h: 2, solids: s, chim: [[.3, .3, 30]], dims: {door: 23}}; },
+  // a rope bridge (3x1, along x): a sagging deck of planks on two rope stringers, hand ropes at the waist on posts sunk
+  // at each end with their stays, slats missing here and there
+  ropebridge: (v) => { const s = [], sag = z => (x) => z - 5*Math.sin(Math.PI*x/3);
+    for (const x of [.08, 2.92]) for (const y of [.18, .82]) s.push(cyl(x, y, .07, 0, 24, 'oak'), rod([x, y, 22], [x + (x < 1 ? -.1 : .1), y, 0], .4, 'rope', {noLine: true}));
+    const N = 14; for (let k = 0; k < N; k++){ const x = .14 + k*(2.72/N), z = sag(6)(x); if (k === 5 && (v & 1)) continue; s.push(box(x, .24, z - 1.1, x + .15, .76, z, k % 3 ? 'wood' : 'grey', {noLine: true})); }
+    for (const y of [.24, .76]) for (let k = 0; k < 6; k++){ const xa = .08 + k*.47, xb = xa + .47; s.push(rod([xa, y, sag(5.4)(xa)], [xb, y, sag(5.4)(xb)], .55, 'rope', {noLine: true})); }
+    for (const y of [.18, .82]) for (let k = 0; k < 6; k++){ const xa = .08 + k*.47, xb = xa + .47; s.push(rod([xa, y, sag(20)(xa) + 2], [xb, y, sag(20)(xb) + 2], .5, 'rope', {noLine: true})); }
+    for (let k = 1; k < 6; k++){ const x = .08 + k*.47; for (const y of [.2, .8]) s.push(rod([x, y, sag(20)(x) + 2], [x, y + (y < .5 ? .04 : -.04), sag(6)(x)], .25, 'rope', {noLine: true})); }
+    return {w: 3, h: 1, solids: s}; },
+  // a chained cliff path (1x1): a narrow ledge on the rock with iron pins driven in and a chain slung between them at the
+  // hip, the rock face rising behind (its back to the wall, +y the way off the edge)
+  chainpath: (v) => { const s = [box(0, 0, 0, 1, .42, 34, 'granite'), box(0, .42, 0, 1, .9, 4, 'rstone3'), ell(.5, .2, 34, .5, .2, 2, 'lichen', {noLine: true})];
+    for (const x of [.08, .92]) s.push(rod([x, .36, 16], [x, .54, 14], 1.2, 'iron'), sph(x, .54, 14, 1.4, 'iron'));
+    for (let k = 0; k < 6; k++){ const xa = .08 + k*.14, xb = xa + .14, za = 15 - 3*Math.sin(Math.PI*(xa - .08)/.84), zb = 15 - 3*Math.sin(Math.PI*(xb - .08)/.84); s.push(rod([xa, .5, za], [xb, .5, zb], .9, 'iron', {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
+  // a pillar of the Mattock Kings' halls (2x2): dressed granite on a stepped plinth, banded with carved knotwork, a
+  // flared capital under the rock; look 1 cracked, a block fallen from it
+  minepillar: (v) => { const s = [prismN(1, 1, .98, 0, 6, 'granite', 8), prismN(1, 1, .86, 6, 12, 'granite', 8), prismN(1, 1, .66, 12, 128, 'granite', 8, v & 1 ? {cut: [box(1.3, 1.3, 70, 2, 2, 92, 'granite')]} : null)];
+    for (const z of [30, 62, 94]) s.push(prismN(1, 1, .7, z, z + 4, 'carved', 8));
+    s.push(prismN(1, 1, .82, 128, 136, 'granite', 8), prismN(1, 1, .98, 136, 144, 'granite', 8));
+    if (v & 1) s.push(box(1.5, 1.4, 0, 1.9, 1.8, 7, 'granite'));
+    return {w: 2, h: 2, solids: s}; },
+  // a lamp niche (1x1): a block of the wall's dressed stone with an arched recess, a skyiron lamp burning in it (look 1
+  // cold and dark, as the deep is before the Company relights it); its back to the wall
+  lampniche: (v) => { const lit = !(v & 1), s = [box(.1, 0, 0, .9, .5, 32, 'granite', {cut: [box(.3, .26, 10, .7, .6, 26, 'granite'), cyl(.5, .5, .2, 24, 30, 'granite')]}), box(.06, 0, 30, .94, .54, 33, 'carved')];
+    s.push(cyl(.5, .38, .1, 10, 12, 'skyiron'), cone(.5, .38, .08, .04, 12, 17, 'skyiron'), box(.46, .34, 17, .54, .42, 22, lit ? 'glassamber' : 'skyiron', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // an ore boat (3x1, along x): a flat iron-bound barge of the flooded workings, heaped with ore, a pole stowed along it
+  oreboat: (v) => { const s = [], T = 10, inner = box(.24, .2, 2, 2.76, .8, 40, 'oak');
+    s.push(box(.12, .1, 0, 2.88, .9, T, 'oak', {cut: [inner]}), box(.11, .09, 0, 2.89, .91, 2, 'soot', {noLine: true, cut: [box(.2, .18, -1, 2.8, .82, 40, 'soot')]}));
+    for (const x of [.4, 1.5, 2.6]) s.push(box(x - .04, .08, 0, x + .04, .92, T + .5, 'skyiron', {noLine: true}));
+    for (let k = 0; k < 9; k++){ const x = .5 + (k % 5)*.5, y = .38 + Math.floor(k/5)*.24; s.push(sph(x, y, T - 1 + (k % 3), 3.2, k % 3 ? 'slag' : 'skyiron')); }
+    if (v & 1) s.push(rod([.2, .3, T + 3], [2.8, .4, T + 3], .5, 'wood', {noLine: true}));
+    return {w: 3, h: 1, solids: s}; },
+  // a water-wheel bellows (3x2): an undershot wheel turning in its race (+y side), its shaft into a timber frame where
+  // cams work two great leather bellows feeding the forge's tuyere
+  bellows: (v) => { const s = [], wx = 1.5, wy = 1.62;
+    s.push(box(.1, 1.36, 0, 2.9, 1.96, 3, 'rstone', {cut: [box(.3, 1.42, 1, 2.7, 1.9, 6, 'rstone')]}), box(.3, 1.42, 0, 2.7, 1.9, 1.6, 'water', {noShadow: true, noLine: true}));
+    const cz = 34, r = 28; for (let k = 0; k < 12; k++){ const a = k/12*Math.PI*2, b = (k + 1)/12*Math.PI*2; s.push(rod([wx + Math.cos(a)*r/K, wy, cz + Math.sin(a)*r], [wx + Math.cos(b)*r/K, wy, cz + Math.sin(b)*r], 1.4, 'oak', {noLine: true}));
+      s.push(rod([wx, wy, cz], [wx + Math.cos(a)*r/K, wy, cz + Math.sin(a)*r], .7, 'oak', {noLine: true}), obox([wx + Math.cos(a)*r/K, wy, cz + Math.sin(a)*r], [Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)], 3, .2*K, .5, 'wood', {noLine: true})); }
+    s.push(rod([wx, wy, cz], [wx, .5, cz], 2.2, 'skyiron'));
+    for (const [x, y] of [[.3, .2], [2.7, .2], [.3, 1.2], [2.7, 1.2]]) s.push(box(x - .07, y - .07, 0, x + .07, y + .07, 50, 'oak'));
+    s.push(box(.2, .12, 50, 2.8, 1.28, 54, 'oak'));
+    for (const x of [.8, 2.2]){ s.push(obox([x, .7, 26], [1, 0, 0], [0, 1, 0], [0, -.2, .98], .44*K, .36*K, 7, 'leather'), box(x - .46, .3, 18, x + .46, 1.1, 20, 'oak'), box(x - .46, .3, 32, x + .46, 1.1, 34, 'oak')); }
+    s.push(rod([1.5, .3, 22], [1.5, -.1, 8], 2, 'skyiron'));
+    return {w: 3, h: 2, solids: s}; },
+  // a Wealdkin tree-hall (3x3): a hall of living timber raised on its platform among the giant trees, posts like trunks
+  // with their roots, a carved rail round the deck, a stair up the front, a leaf-shingle roof with curled eaves and
+  // coloured-glass lanterns at its corners
+  treehall: (v) => { const s = [], P = 40, gl = GLASS[v % 3];
+    for (const [x, y] of [[.3, .3], [2.7, .3], [.3, 2.7], [2.7, 2.7], [1.5, .3], [1.5, 2.7]]){ s.push(cone(x, y, .2, .14, 0, P, 'livewood'));
+      for (let k = 0; k < 3; k++){ const a = k*2.1 + x; s.push(rod([x, y, 6], [x + Math.cos(a)*.34, y + Math.sin(a)*.34, 0], 1.6, 'livewood', {noLine: true})); } }
+    s.push(box(.12, .12, P, 2.88, 2.88, P + 4, 'livewood'));
+    for (const y of [.14, 2.86]) s.push(rod([.14, y, P + 13], [2.86, y, P + 13], 1, 'livewood', {noLine: true}));
+    s.push(rod([.14, .14, P + 13], [.14, 2.86, P + 13], 1, 'livewood', {noLine: true}), rod([2.86, .14, P + 13], [2.86, 2.86, P + 13], 1, 'livewood', {noLine: true}));
+    s.push(box(.5, .5, P + 4, 2.5, 2.5, P + 34, 'livewood', {cut: [box(1.25, 2.4, P + 4, 1.75, 2.7, P + 30, 'livewood')]}), box(1.27, 2.46, P + 4, 1.73, 2.48, P + 29, 'oak'));
+    for (const z of [P + 10, P + 22]) s.push(box(.48, .48, z, 2.52, 2.52, z + 1.6, 'carved', {noLine: true}));
+    s.push(gable(.2, .3, 2.8, 2.7, P + 34, P + 64, 'x', 'leafshingle'), gable(.12, .24, .32, 2.76, P + 31, P + 38, 'x', 'leafshingle', {noLine: true}), gable(2.68, .24, 2.88, 2.76, P + 31, P + 38, 'x', 'leafshingle', {noLine: true}));
+    for (let k = 0; k < 9; k++){ const y = 2.9 - k*.12, z = P + 2 - k*4.4; if (z < 0) break; s.push(box(1.3, y + .3, Math.max(0, z - 4.4), 1.7, y + .42, z, 'livewood', {noLine: true})); }      // the stair down the front
+    for (const [x, y] of [[.2, .2], [2.8, .2], [.2, 2.8], [2.8, 2.8]]) s.push(rod([x, y, P + 34], [x, y, P + 28], .4, 'iron', {noLine: true}), ell(x, y, P + 26, .07, .07, 3, gl, {noLine: true, noShadow: true}));
+    return {w: 3, h: 3, solids: s, dims: {door: 26}}; },
+  // a walkway (1x1, along x): a span of the rope walkways between the tree-halls: planks on a stringer at a man and a
+  // half's height, hand ropes at the waist, a post at its end (look 1 a span with no post, laid between two that have)
+  walkway: (v) => { const s = [], Z = 46;
+    for (let k = 0; k < 5; k++){ const x = .02 + k*.2; s.push(box(x, .3, Z - 1.4, x + .18, .7, Z, k % 2 ? 'livewood' : 'wood', {noLine: true})); }
+    for (const y of [.3, .7]) s.push(rod([0, y, Z - 2], [1, y, Z - 2], .9, 'livewood', {noLine: true}), rod([0, y - .02, Z + 14], [1, y - .02, Z + 13], .5, 'rope', {noLine: true}));
+    if (!(v & 1)) for (const y of [.28, .72]) s.push(cyl(.06, y, .06, 0, Z + 16, 'livewood'), rod([.06, y, Z + 15], [.06, y + (y < .5 ? .02 : -.02), Z], .3, 'rope', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // a lantern post (1x1): a carved post of living timber, a crook at its top hung with a lantern of coloured glass
+  lanternpost: (v) => { const gl = GLASS[v % 3]; return {w: 1, h: 1, solids: [ell(.5, .5, 1, .14, .14, 2, 'carved'), cyl(.5, .5, .05, 0, 46, 'livewood'), rod([.5, .5, 44], [.72, .5, 48], .7, 'livewood', {noLine: true}),
+    rod([.72, .5, 47], [.72, .5, 42], .25, 'iron', {noLine: true}), cone(.72, .5, .06, .02, 41.5, 43, 'skyiron'), ell(.72, .5, 38.5, .07, .07, 3.4, gl, {noLine: true, noShadow: true}), cone(.72, .5, .03, .06, 34, 35.6, 'skyiron')]}; }
+});
+/* the Brothers of the Bell's great bell-frame on Whitecrown's ridge (bellframe from look 8): two A-frames of squared
+   timber braced and pinned to the rock, a heavy beam with the great bronze bell under it and its wheel for the rope;
+   looks below 8 are the bellfoundry's frame as it always was */
+{ const small = MODELS.bellframe; MODELS.bellframe = (v, sd) => { if (v < 8) return small(v, sd); const s = [], m = 'gold', Z = 60;
+  for (const x of [.06, .94]){ s.push(rod([x, .08, 0], [x, .5, Z], 2.2, 'oak'), rod([x, .92, 0], [x, .5, Z], 2.2, 'oak'), rod([x, .25, 20], [x, .75, 20], 1.2, 'oak', {noLine: true}), box(x - .06, .02, 0, x + .06, .98, 3, 'granite')); }
+  s.push(box(0, .42, Z - 2, 1, .58, Z + 4, 'oak'), box(.45, .45, Z - 8, .55, .55, Z - 2, 'iron'));
+  s.push(cone(.5, .5, .4, .28, 22, 31, m), cone(.5, .5, .28, .22, 31, 43, m), sph(.5, .5, 43, 4.6, m), cyl(.5, .5, .42, 20.5, 23, m), ell(.5, .5, 21, .05, .05, 2.6, 'iron'));
+  for (let k = 0; k < 8; k++){ const a = k/8*Math.PI*2; s.push(rod([.78, .5, Z + 1], [.78, .5 + Math.cos(a)*.2, Z + 1 + Math.sin(a)*4], .35, 'oak', {noLine: true})); }
+  s.push(rod([.78, .7, Z + 1], [.9, .95, 0], .3, 'rope', {noLine: true}));
+  if (v & 1) s.push(ell(.5, .5, Z + 5, .5, .1, 1.8, 'snow', {noLine: true}));
+  return {w: 1, h: 1, solids: s}; }; }
+
 function scaleZ(S, f){ return S.map(q => { const t = Object.assign({}, q); t.bb = [q.bb[0], q.bb[1], q.bb[2]*f, q.bb[3], q.bb[4], q.bb[5]*f];
   if (q.k === 'poly') t.pl = q.pl.map(([a, b, c, d]) => { const l = Math.hypot(a, b, c/f); return [a/l, b/l, c/f/l, d/l]; });
   else if (q.k === 'cone'){ t.z0 = q.z0*f; t.z1 = q.z1*f; }
@@ -1624,7 +1852,7 @@ function scaleZ(S, f){ return S.map(q => { const t = Object.assign({}, q); t.bb 
   else if (q.k === 'rod'){ const P = [q.p[0], q.p[1], q.p[2]*f], Q = [q.p[0] + q.a[0]*q.L, q.p[1] + q.a[1]*q.L, (q.p[2] + q.a[2]*q.L)*f], D = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], L = Math.hypot(...D);
     t.p = P; t.L = L; t.a = D.map(v => v/L); }
   if (q.cut) t.cut = scaleZ(q.cut, f); return t; }); }
-export const TALLER = {oak: 1.25, birch: 1.3, willow: 1.3, poplar: 1.1, autumntree: 1.35, blossomtree: 1.35, fir: 1.25, yew: 1.25};
+export const TALLER = {oak: 1.25, birch: 1.3, willow: 1.3, poplar: 1.1, autumntree: 1.35, blossomtree: 1.35, fir: 1.25, yew: 1.25, larch: 1.15};
 for (const [id, f] of Object.entries(TALLER)){ const fn = MODELS[id]; MODELS[id] = (v, sd, c) => { const md = fn(v, sd, c); md.solids = scaleZ(md.solids, f); return md; }; }
 
 /* the cache: one painting per model and variant, kept within a pixel budget (about 4 million pixels, 16 MB; the
@@ -1655,8 +1883,8 @@ export function turnModel(md, rot){ rot &= 3; if (!rot) return md; const W = md.
 export function buildModel(type, v, sd){ type = modelOf(type); const md = MODELS[type](lookOf(v), sd || 1); return turnModel(md, rotOf(type, v)); }
 /* the seasons on the living things (ready for M6, src/world/rules.js SEASON): autumn's reds and golds, winter's bare
    boughs with snow on them (the firs snowy), spring's blossom on the green */
-export const SEASONAL = new Set(['oak', 'birch', 'willow', 'poplar', 'autumntree', 'blossomtree', 'fir', 'yew', 'fruittree', 'hedge', 'hedgetall', 'topiary', 'flowerbed']);
-const LEAVES = new Set(['leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'yew', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'flowers', 'turf']);
+export const SEASONAL = new Set(['oak', 'birch', 'willow', 'poplar', 'autumntree', 'blossomtree', 'fir', 'yew', 'fruittree', 'hedge', 'hedgetall', 'topiary', 'flowerbed', 'larch']);
+const LEAVES = new Set(['leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'yew', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'flowers', 'turf', 'larchleaf']);      /* (larch: gold in autumn, bare in winter, iq-m5-187) */
 function seasonal(S, se, sd){ const out = [];
   S.forEach((q, i) => { const t = Object.assign({}, q), r = hh(i, sd, 51);
     if (LEAVES.has(q.m)){ if (se === 'autumn') t.m = r < .4 ? 'autumn' : r < .7 ? 'rust' : 'goldleaf';
