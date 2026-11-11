@@ -85,7 +85,7 @@ const RF = {com: .5, unc: .7, rar: 1, epi: 1.6, leg: 2.6, anc: 4};
 export const RECIPES = {
   temper:  {name: 'Temper', tier: 1, hours: 2, what: '+5% item power (three times per piece).'},
   fuse:    {name: 'Fuse gems', tier: 1, hours: 1, what: 'Three gems of a kind and grade become one of the next grade.'},
-  reforge: {name: 'Reforge', tier: 2, hours: 3, what: 'Rerolls the affix its wearer wants least.'},
+  reforge: {name: 'Reforge', tier: 2, hours: 3, what: 'Rerolls one affix: the one its wearer wants least, unless you choose another.'},
   socket:  {name: 'Socket', tier: 2, hours: 4, what: 'Cuts a gem slot: rare and epic pieces take one, legendary and ancestral two.'},
   forge:   {name: 'Forge a piece', tier: 3, hours: 8, what: 'A new piece for a chosen slot and hero, at the guild\'s level: rare or better.'},
   imprint: {name: 'Imprint', tier: 3, hours: 24, what: 'Sets a power from the Armourer\'s Roll on an epic piece, making it legendary: a day\'s work.'}
@@ -126,6 +126,7 @@ export function whyNot(g, kind, it, who, opts){
   if (kind === 'temper' && (it.temper || 0) >= maxTempers(g, it)) return 'Tempered as far as it goes';
   if (kind === 'temper' && Math.round(it.power*1.05) > capFor(g, it, who)) return 'Its wearer could not use it any stronger';
   if (kind === 'reforge' && !(it.affixes || []).length) return 'No affixes to reforge';
+  if (kind === 'reforge' && opts && opts.ai != null && !reforgeable(it).includes(opts.ai)) return 'A greater affix is never rerolled';
   if (kind === 'socket' && (it.sockets || []).length >= maxSockets(g, it)) return maxSockets(g, it) ? 'No room for another socket' : 'Only rare pieces and better take sockets';
   if (kind === 'imprint'){ const why = imprintWhy(g, it, opts && opts.pid); if (why) return why; }
   if (!canPay(g, costOf(g, kind, it))) return 'Not enough gold or materials';
@@ -140,7 +141,8 @@ export function order(g, kind, it, opts){
   const job = {kind, left: RECIPES[kind].hours * DAY/24, total: RECIPES[kind].hours * DAY/24, by: opts && opts.by || 'you'};
   if (kind === 'fuse'){ const need = has(g, 'gemcutter') ? 2 : 3, take = sameGems(g, opts.gem).slice(0, need); for (const q of take) g.gems.splice(g.gems.indexOf(q), 1); job.gem = {k: opts.gem.k, t: opts.gem.t + 1, fam: opts.gem.fam}; job.name = gemName(job.gem); }
   else if (kind === 'forge'){ job.slot = opts.slot; job.cls = opts.cls; job.name = `a new ${opts.slot === 'ring2' ? 'ring' : opts.slot} for a ${opts.cls}`; }
-  else { job.fid = mark(g, it); job.name = it.name; if (kind === 'imprint'){ job.pid = opts.pid; job.name = `${POWERS[opts.pid][0]} on ${it.name}`; } }
+  else { job.fid = mark(g, it); job.name = it.name; if (kind === 'reforge' && opts && opts.ai != null){ job.ai = opts.ai; job.ast = it.affixes[opts.ai].st; }      /* the player's own pick of the affix (CHOOSE AFFIX), else the Steward's at the end */
+    if (kind === 'imprint'){ job.pid = opts.pid; job.name = `${POWERS[opts.pid][0]} on ${it.name}`; } }
   F.queue.push(job); return null;
 }
 export function whyNotNew(g, kind, opts){
@@ -175,7 +177,7 @@ function finish(g, job){
   if (job.kind === 'temper'){ const k = forSlot(g, it.slot) ? 1.08 : 1.05; it.power = Math.min(capFor(g, it, at.where === 'stash' ? null : at.where), Math.round(it.power*k)); it.temper = (it.temper || 0) + 1;
     say(`${The(it.name)} is tempered (${it.temper}/${maxTempers(g, it)}): power ${it.power}.`); }
   if (job.kind === 'socket'){ it.sockets = (it.sockets || []).concat([null]); say(`A socket is cut into ${the(it.name)}.`); }
-  if (job.kind === 'reforge'){ reforge(g, it, at.where === 'stash' ? null : g.heroes[at.where], r); say(`${The(it.name)} is reforged.`); }
+  if (job.kind === 'reforge'){ reforge(g, it, at.where === 'stash' ? null : g.heroes[at.where], r, job.ai != null && it.affixes[job.ai] && it.affixes[job.ai].st === job.ast ? job.ai : null); say(`${The(it.name)} is reforged.`); }
   if (job.kind === 'imprint'){ const R0 = fixRoll(g)[job.pid], P = POWERS[job.pid];
     if (!R0 || !P || it.rar !== 'epi' || it.unique || it.pw){ note(g, `The imprint on ${the(it.name)} could not be finished.`); return; }
     const was = it.name; it.rar = 'leg'; it.pw = {id: job.pid, v: R0.v}; it.imprinted = true; F.lastImprint = {day: dayNo(g), pid: job.pid};      /* (the hall's talk of it, sim/chitchat.js) */ it.name = `${it.base || was.split(' of ')[0]} of ${P[0]}`;
@@ -221,24 +223,27 @@ export function imprintable(g){ const away = outNow(g), out = [], R = fixRoll(g)
   return out; }
 /* what a reforge would do, said before it is paid for (the spec's 5A, with G2's ranges): the affix it would roll again
    and the range the new one would roll in, by the tier it would come at (a runesmith's at the item's full tier) */
-export function reforgePlan(g, it, wearer){
+/* the affixes a reforge may roll again (never a greater one), and the Steward's pick among them: the one the wearer wants least */
+export const reforgeable = it => (it && it.affixes || []).map((a, i) => a.greater ? -1 : i).filter(i => i >= 0);
+export function stewardAffix(it, wearer){ const cls = wearer ? wearer.cls : 'knight', val = a => score({power: it.power, affixes: [a]}, cls) - it.power;
+  const idx = reforgeable(it).map(i => [i, val(it.affixes[i])]).sort((a, b) => a[1] - b[1])[0]; return idx ? idx[0] : null; }
+export function reforgePlan(g, it, wearer, ai){
   if (!it || !(it.affixes || []).length) return null;
-  const cls = wearer ? wearer.cls : 'knight', val = a => score({power: it.power, affixes: [a]}, cls) - it.power;
-  const idx = it.affixes.map((a, i) => [i, val(a)]).filter(([i]) => !it.affixes[i].greater).sort((a, b) => a[1] - b[1])[0]; if (!idx) return null;
-  const old = it.affixes[idx[0]], tier = Math.max(1, Math.min(5, Math.ceil(it.power / 180))), lo = has(g, 'runesmith') ? tier : Math.max(1, tier - 1);
+  const st = stewardAffix(it, wearer), pick = ai != null && reforgeable(it).includes(ai) ? ai : st; if (pick == null) return null;
+  const idx = [pick], own = pick !== st, old = it.affixes[idx[0]], tier = Math.max(1, Math.min(5, Math.ceil(it.power / 180))), lo = has(g, 'runesmith') ? tier : Math.max(1, tier - 1);
   const have = new Set(it.affixes.map(a => a.st)), pool = POOLS[it.slot === 'ring2' ? 'ring' : it.slot].filter(s2 => !have.has(s2) || s2 === old.st);
   const rng0 = st => { const S = STATS[st]; return [S[1]*TIERV[lo]*.8, S[1]*TIERV[tier]*1.2]; };
   const eg = pool.filter(q => q !== 'save' && q !== 'spot').slice(0, 2).map(q => [q, rng0(q)]);
   const tw = n => ['', 'I', 'II', 'III', 'IV', 'V'][n] || n;
-  return {old, tierLo: lo, tierHi: tier, pool, eg, text: `Rolls again: ${affixText(old)}. The new affix comes from this slot's list at tier ${tw(lo)}${lo !== tier ? ` or ${tw(tier)}` : ''}, each within a fifth of its tier's value${eg.length ? ` (${eg.map(([q, R]) => `${STATS[q][0].toLowerCase()} ${pc(R[0])} to ${pc(R[1])}`).join(', ')})` : ''}.`};
+  return {old, tierLo: lo, tierHi: tier, pool, eg, pick, steward: st, own, text: `${own ? 'Your pick' : 'The Steward\'s pick'} rolls again: ${affixText(old)}. The new affix comes from this slot's list at tier ${tw(lo)}${lo !== tier ? ` or ${tw(tier)}` : ''}, each within a fifth of its tier's value${eg.length ? ` (${eg.map(([q, R]) => `${STATS[q][0].toLowerCase()} ${pc(R[0])} to ${pc(R[1])}`).join(', ')})` : ''}.`};
 }
 /* reroll the affix the wearer wants least (by the Steward's own weighing), from the slot's pool */
 const POOLS = POOL;      // (the slots' pools, sim/items.js: the new fight affixes too, iq-m5-170)
 const TIERV = [1, 1.6, 2.3, 3.1, 4, 5.2];
-function reforge(g, it, wearer, r){
+function reforge(g, it, wearer, r, ai){
   const cls = wearer ? wearer.cls : 'knight', val = a => score({power: it.power, affixes: [a]}, cls) - it.power;
-  const idx = it.affixes.map((a, i) => [i, val(a)]).filter(([i]) => !it.affixes[i].greater).sort((a, b) => a[1] - b[1])[0]; if (!idx) return;
-  const i = idx[0], old = it.affixes[i], have = new Set(it.affixes.map(a => a.st)), pool = POOLS[it.slot === 'ring2' ? 'ring' : it.slot].filter(s => !have.has(s) || s === old.st);
+  const i = ai != null && reforgeable(it).includes(ai) ? ai : stewardAffix(it, wearer); if (i == null) return;
+  const old = it.affixes[i], have = new Set(it.affixes.map(a => a.st)), pool = POOLS[it.slot === 'ring2' ? 'ring' : it.slot].filter(s => !have.has(s) || s === old.st);
   const tier = Math.max(1, Math.min(5, Math.ceil(it.power / 180))), rune = has(g, 'runesmith');
   const roll = () => { const st = r.pick(pool), t = rune ? tier : Math.max(1, tier - (r() < .35 ? 1 : 0)); const A = {st, v: Math.round(STATS[st][1] * TIERV[t] * (.8 + r()*.4) * 1000)/1000, tier: t}; if (st === 'skill'){ A.sk = skillFor(r, it.slot, it.kind); if (!A.sk) A.st = 'cdr'; } return A; };
   let best = roll(); if (rune) for (let k = 0; k < 2; k++){ const c = roll(); if (val(c) > val(best)) best = c; }

@@ -34,6 +34,7 @@ const SHOTS = [
   ['card-learn', `const g = q.guild, it = g.stash.find(z => z.pw && z.pw.id === 'stormcall'); q.hud.tip({item: it}); await wait(600);`],
   ['forge-roll', `q.hud.cardOpen = null; q.hud.tipOpen = null; q.hud.modal = null; q.hud.open({k: 'forge', tab: 'roll'}); await wait(700);`],
   ['forge-reforge', `const g = q.guild, it = g.stash.find(z => z.rar === 'epi' && z.slot === 'weapon'); q.hud.modal = null; q.hud.open({k: 'forge', tab: 'items'}); q.hud.sel = it.uid; await wait(700);`],
+  ['forge-choose', `const g = q.guild, it = g.stash.find(z => z.rar === 'epi' && z.slot === 'weapon'), F = await import('/src/sim/forge.js'), L = F.reforgeable(it), st = F.stewardAffix(it, null); q.hud.sel = it.uid; q.hud.rfA = {key: it.uid, ai: L.find(i => i !== st)}; await wait(700);`],
   ['fight-powers', FIGHT],
   ['fight-powers2', `const run = q.run; let k = 0; q.view.fx = []; q.view.nums = []; while (k++ < 4000 && run && !run.result){ q.step(1); if ((q.view.fx || []).filter(f => f.k === 'pw').length >= 2) break; } await wait(300);`],
   ['fight-powers3', `const run = q.run; let k = 0; q.view.fx = []; q.view.nums = []; while (k++ < 4000 && run && !run.result){ q.step(1); if ((q.view.fx || []).some(f => f.k === 'pw' && ['mend', 'frost', 'storm', 'bell', 'crack'].includes(f.look))) break; } await wait(300);`]

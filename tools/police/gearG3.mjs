@@ -76,7 +76,22 @@ export async function data(){
     else if (!(g.forge.lastImprint && g.forge.lastImprint.pid === 'sunward')) out.push(F('error', A, 'The forge does not keep its last imprint for the hall\'s talk (g.forge.lastImprint).', 'src/sim/forge.js finish'));
     else out.push(F('info', A, `The Roll learns the stronger of two, keeps each item once, and imprints the same piece: ${e.name}.`, 'src/sim/forge.js'));
     const it2 = I.makeItem(r, 40, 2, 'epi', {slot: 'weapon', kind: 'sword'}), RP = FG.reforgePlan(g, it2, null);
-    if (!RP || !/rolls? (in|again)|tier/i.test(RP.text) || !/\d%/.test(RP.text)) out.push(F('error', A, 'The reforge does not say the range it rolls in before it is paid for.', 'src/sim/forge.js reforgePlan')); }
+    if (!RP || !/rolls? (in|again)|tier/i.test(RP.text) || !/\d%/.test(RP.text)) out.push(F('error', A, 'The reforge does not say the range it rolls in before it is paid for.', 'src/sim/forge.js reforgePlan'));
+    // CHOOSE AFFIX (the spec's 5A, signed off 7 Nov): the player's pick is the one rolled again, said before paying; with no pick the Steward's, as before
+    { const L = FG.reforgeable(it2), st = FG.stewardAffix(it2, null), own = L.find(i => i !== st);
+      if (own == null) out.push(F('warn', A, 'The test piece has one affix to reforge, so CHOOSE AFFIX was not tried.', 'tools/police/gearG3.mjs'));
+      else { const RP2 = FG.reforgePlan(g, it2, null, own);
+        if (!RP2 || RP2.pick !== own || !RP2.own || !/^Your pick/.test(RP2.text) || !/^The Steward's pick/.test(RP.text)) out.push(F('error', A, 'The reforge\'s plan does not name the affix the player chose (or the Steward\'s when none is chosen).', 'src/sim/forge.js reforgePlan'));
+        const run1 = (ai) => { const it = JSON.parse(JSON.stringify(it2)); it.uid = 'i' + (g.nextItem++); g.stash.push(it); g.gold = 1e7; g.materials = Object.assign(g.materials || {}, {dust: 99, essence: 99, ember: 99, scrap: 99});
+          const why = FG.order(g, 'reforge', it, ai == null ? {} : {ai}); if (why) return {why}; for (let k = 0; k < 200 && g.forge.queue.length; k++) FG.forgeTick(g, 600, []); return {it}; };
+        const a1 = run1(own), a0 = run1(null);
+        if (a1.why || a0.why) out.push(F('error', A, `A reforge could not be ordered: ${a1.why || a0.why}.`, 'src/sim/forge.js order'));
+        else { const kept = (it, i) => it.affixes.every((q, j) => j === i || JSON.stringify(q) === JSON.stringify(it2.affixes[j]));
+          if (!kept(a1.it, own)) out.push(F('error', A, 'A reforge with the player\'s pick rolled another affix than the one chosen.', 'src/sim/forge.js reforge'));
+          if (!kept(a0.it, st)) out.push(F('error', A, 'A reforge with no pick did not roll the Steward\'s pick.', 'src/sim/forge.js reforge'));
+          if (!FG.whyNot(g, 'reforge', a1.it, null, {ai: 99})) out.push(F('error', A, 'The forge took a pick of an affix the piece does not have.', 'src/sim/forge.js whyNot'));
+          if (!T.tipOf('reforgeChoose') || !T.tipOf('reforgeChoose').how) out.push(F('error', A, 'CHOOSE AFFIX has no tip with a HOW.', 'src/sim/itemread.js'));
+          else out.push(F('info', A, 'CHOOSE AFFIX rolls the chosen affix and only it, the plan names it before paying, and with no pick the Steward\'s stays.', 'src/sim/forge.js')); } } } }
   // old saves' pieces are kept as they were
   { const dir = path.join(ROOT, 'tools/savecorpus'); let n = 0, changed = 0, legs = 0;
     if (existsSync(dir)) for (const b of readdirSync(dir).filter(b => /^iq-/.test(b)).sort().slice(-3)) for (const f of readdirSync(path.join(dir, b)).filter(f => /day30|day120|late|five/.test(f))){
