@@ -23,7 +23,8 @@ export const BOOKS = [
   ['curios', 'THE CABINET', 'Curios from the road, kept in sets.', 'cabinet', () => true],
   ['roll', 'THE ARMOURER\'S ROLL', 'The legendary powers the forge has learned.', 'roll', g => ROLL.open(g)],
   ['deeds', 'THE BOOK OF DEEDS', 'What the guild has done, and what may wait.', 'deeds', () => true],
-  ['fame', 'THE HALL OF FAME', 'The guild\'s records and its heroes\' honours.', 'fame', () => true]];
+  ['fame', 'THE HALL OF FAME', 'The guild\'s records and its heroes\' honours.', 'fame', () => true],
+  ['annals', 'THE ANNALS', 'The guild\'s story, a page for every month.', 'annals', () => true]];      // (iq-m5-266, sim/annals.js)
 export const openBooks = g => BOOKS.filter(b => b[4](g));
 
 /* each book's share of a kind: [{book, v}] (region: the contract's, for the Cabinet's regional sets) */
@@ -42,7 +43,7 @@ function cabinetBest(g){ let best = 0; for (const k of Object.keys(SETS)){ const
 export function boonSummary(g){ return Object.keys(BOON_KINDS).map(k => { const S = shares(g, k), raw = S.reduce((a, s) => a + s.v, 0); return {kind: k, v: Math.min(COLL_CAP, raw), capped: raw > COLL_CAP, from: S.map(s => s.book)}; }); }
 
 export const COLL_TIPS = {
-  collections: {title: 'Collections', what: 'The guild\'s five books: the Bestiary, the Cabinet, the Armourer\'s Roll, the Book of Deeds and the Hall of Fame.', forWhat: 'Each keeps a record of what the guild has met, found or done, and gives a small boon that lasts.',
+  collections: {title: 'Collections', what: 'The guild\'s books: the Bestiary, the Cabinet, the Armourer\'s Roll, the Book of Deeds, the Hall of Fame and the Annals.', forWhat: 'Each keeps a record of what the guild has met, found or done, and gives a small boon that lasts.',
     how: 'Open COLLECTIONS on the Guild screen and pick a book. They fill by themselves as the guild works and travels.'},
   collCap: {title: 'The books\' boons together', what: 'Gold from contracts, quicker mending and towns warming quicker, from every book added up.', forWhat: `However many books give a kind, it never passes +${Math.round(COLL_CAP*100)}%. No book ever gives experience or renown.`,
     how: 'Go wide: whole sets, whole chapters and the guild\'s firsts each add a little.'},

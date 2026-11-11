@@ -56,6 +56,7 @@ export const SHEETS = {
   collections: {name: 'COLLECTIONS', tab: 'guild', from: ['guild'], often: true},      // the five books (iq-m5-191)
   deeds: {name: 'THE BOOK OF DEEDS', tab: 'guild', from: ['collections']},
   fame: {name: 'THE HALL OF FAME', tab: 'guild', from: ['collections', 'room']},
+  annals: {name: 'THE ANNALS', tab: 'guild', from: ['collections']},      // the Guild's Annals, a page a month (iq-m5-266)
   houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guild', 'treasury>power'], often: true},
   handbook: {name: 'THE HANDBOOK', tab: 'guild', from: ['guild'], often: true},
   settings: {name: 'SETTINGS', tab: 'guild', from: ['guild']},      // the screen and the screensaver (iq-m5-203)

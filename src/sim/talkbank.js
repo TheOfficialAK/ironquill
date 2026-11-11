@@ -261,6 +261,32 @@ export const TOPICS = [
     ex: L(['three|Was it worth turning the dial up?', 'Count the packs we brought home and ask me again.'], ['five|Would you do that again?', 'Ask me in a week. Not today.'],
       ['Did you see the Steward\'s face when we walked back in?', 'He was already writing it in the book.']),
     folk: L('They say your lot went in the hard way, and came out.'), keeper: L('Heard you did that place the hard way. You\'ll want a seat.')},
+  /* the Guild's Annals (iq-m5-266): a new page written as the month ends, talked over for a few days */
+  {id: 'annals', feat: ['iq-m5-266'], where: 'hall,town,camp', w: .8,
+    live: g => { const P = ((g.realm && g.realm.annals) || {}).pages || [], p = P[P.length - 1]; if (!p || p.recon || day(g) - (p.to || 0) > 3) return null; const good = (p.lines || []).some(l => /fell|beaten off|rose to rank|slain at last/.test(l)), hurt = (p.lines || []).some(l => /gravely wounded|got away with/.test(l));
+      return {k: hurt ? 'hard' : good ? 'proud' : 'quiet', month: p.title || 'last month'}; },
+    say: L('proud|merry|There\'s a new page in the Annals. We come out of it rather well.', 'proud|They\'ve written up {month}. I read my bit twice.', 'proud|wry|Somebody wrote me in the Annals. I\'ve never looked so brave.',
+      'hard|gloomy|The Annals have {month} down now. Not all of it reads easily.', 'hard|weary|I read the new page. I\'d rather have lived a quieter one.', 'hard|It\'s all in there, the bad with the good. That\'s fair.',
+      'quiet|A quiet page this month. Nothing wrong with a quiet page.', 'quiet|wry|{month} in the Annals: mostly road. Accurate, at least.', 'Someone keeps the guild\'s story. Good. I forget half of it.'),
+    ex: L(['proud|Have you read the new page of the Annals?', 'Twice. Don\'t tell anyone.'], ['proud|Who writes those, anyway?', 'Someone with a better memory than mine. And kinder.'],
+      ['hard|Did you read what they wrote about {month}?', 'I did. They didn\'t make it sound worse than it was.'], ['hard|gloomy|Do we have to keep the hard pages?', 'We keep them. That\'s what they\'re for.'],
+      ['quiet|Anything in the Annals this month?', 'The road, mostly. And the weather.']),
+    folk: L('They say «G» keep a book of their own doings. A page a month.', 'Heard «G» write it all down. Even the bad parts.'),
+    keeper: L('A guild that writes its story down means to be remembered.'),
+    house: L('The new page of the Annals is on the reading desk, if anyone wants it.', 'Mind the ink on the Annals. The page is still drying.')},
+  /* Charter presets (iq-m5-266): the Charter set at a stroke, talked about for a few days */
+  {id: 'charter_preset', feat: ['iq-m5-266'], where: 'hall,town,camp', w: .7,
+    live: g => { const A = (g.charter || {}).presetAt; if (!A || day(g) - (A.day || 0) > 3) return null; return {k: A.id}; },
+    say: L('bold|merry|New orders: push on, hit the big one, no poking about in corners. Suits me.', 'bold|tense|Bold, the Charter says now. My knees say otherwise.',
+      'careful|Careful and steady, now. I\'ll not argue with patching up first.', 'careful|wry|Hold the doorways, guard the healer, drink early. Somebody\'s been reading manuals.',
+      'rich|Gold first, the Charter says. The Steward looks happier already.', 'rich|wry|We search everything now. Every shelf. Every coffin.',
+      'rank|triumphant|Push for rank. About time somebody said it out loud.', 'rank|New orders: build, climb, take every job going.',
+      'hands|The orders come straight from the top now. Hire, build, the lot.', 'hands|wry|The Steward\'s been told to keep his hands in his pockets. He\'s sulking.',
+      'The Charter\'s changed. Same road, different pace.'),
+    ex: L(['bold|Did you see the new Charter?', 'I did. We\'re going straight for the big ones.'], ['careful|Why the change to the Charter?', 'Someone wants us all home in one piece. Can\'t fault that.'],
+      ['rich|Gold first? Since when?', 'Since this morning. Mind the coffers.'], ['rank|Push for rank, is it?', 'Rank, and everything that comes with it.'],
+      ['hands|Who decides what we build now?', 'Not the Steward. Not any more.']),
+    house: L('The Steward has rewritten the orders on the board. All of them at once.', 'New Charter on the wall. The Steward read it out twice.')},
   /* the lushness pass (iq-m5-195): the country by the month as people see it on the road */
   {id: 'country', feat: ['iq-m5-195'], where: 'camp,town', w: .9,
     live: g => { const s = seasonAt(day(g)); return s ? {season: s.season} : null; },
@@ -640,12 +666,14 @@ export const FEATURES = {
   'iq-m5-242': {what: 'armour by type: every piece shows on the hero by how it is made', topics: ['armour_look']},
   'iq-m5-235': {what: 'Godhand grows G3 to G5: five tiers, the Garrison Ward, the Steward\'s party in a raid, the great guilds', topics: ['tier_up', 'hall_proud', 'lodging_up', 'ward_muster', 'ward_after', 'great_guilds'], raid: ['gate', 'fall']},
   'iq-m5-226': {what: 'a master\'s ways by grade: seen, answered, hurting and its last stand in a fight, and talked over afterwards', topics: ['master_ways'], battle: ['mechCall', 'mechBack', 'mechDone', 'mechDoneBack', 'mechBad', 'fury', 'furyBack']},
-  'iq-m5-261': {what: 'a dungeon cleared at Heat 3 or Heat 5, written in the Book of Deeds, talked over for a few days after', topics: ['heat_cleared']}
+  'iq-m5-261': {what: 'a dungeon cleared at Heat 3 or Heat 5, written in the Book of Deeds, talked over for a few days after', topics: ['heat_cleared']},
+  'iq-m5-266': {what: 'Charter presets and the Guild\'s Annals: a new page of the Annals, a new Charter', topics: ['annals', 'charter_preset']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
+  annals: ['proud', 'hard', 'quiet'].map(k => ({k, month: 'Highsun, Year 1137'})), charter_preset: ['bold', 'careful', 'rich', 'rank', 'hands'].map(k => ({k})),
   master_ways: ['servants', 'ground', 'rite', 'ward', 'twin', 'last'].map(k => ({k, site: 'the Frost Vault'})),
   armour_look: [{k: 'own', piece: 'brigandine'}, {k: 'mate', piece: 'sallet', mate: 'Wren'}],
   tier_up: [{room: 'the forge'}], hall_proud: [{}], lodging_up: [{room: 'the Bunkhouse'}], ward_muster: [{}], ward_after: [{who: 'Gareth'}], great_guilds: [{guild: 'The Gilded Horn'}],

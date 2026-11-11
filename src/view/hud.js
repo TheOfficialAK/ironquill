@@ -106,7 +106,8 @@ import { slotPop } from './gearsheet.js';
 import { careLine } from '../sim/care.js';
 import { slotChoices, keepPiece, gearSpot, SPOT_WORD, FIT_WORD, fitMode } from '../sim/gear.js';
 import { cabinetSheet } from './cabinetsheet.js';
-import { collectionsSheet, deedsSheet, fameSheet } from './collectsheet.js';      // collections (iq-m5-191)
+import { collectionsSheet, deedsSheet, fameSheet, annalsSheet } from './collectsheet.js';
+import { PRESETS, presetOf, applyPreset } from '../sim/presets.js';      // Charter presets (iq-m5-266)      // collections (iq-m5-191)
 import { handbookSheet } from './handbooksheet.js';
 import { bannerSheet } from './bannersheet.js';      // the guild's banner designer (iq-m5-066e)
 import { flagAt } from './bannerart.js';
@@ -742,6 +743,14 @@ export class Hud {
     const G = this.guild, C = G.charter, save = () => { this.onGuild && this.onGuild(); };
     panel(g, x, y, w, h, 'THE CHARTER');
     const B = [];
+    // presets (iq-m5-266, the user, 11 Nov): one tap sets the whole Charter; every switch stays editable; YOUR OWN once one is changed by hand
+    { const cur = presetOf(G), own = !cur;
+      B.push({h: 12, draw: by => { this.tipT(g, 'PRESETS', x + 10, by, DIM, 'left', 'presets'); if (own) this.tipT(g, 'YOUR OWN', x + w - 10, by, GOLD, 'right', 'presetOwn'); }});
+      for (const P of PRESETS){ const on = cur === P.id, ll = wrap(P.line, w - 32), ph = 17 + ll.length*10;
+        B.push({h: ph + 3, draw: by => { nine(g, 'plate', x + 10, by, w - 20, ph, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, by + .5, w - 21, ph - 1); }
+          T(g, P.name, x + 16, by + 4, on ? GOLD : CREAM); ll.forEach((l, i) => T(g, l, x + 16, by + 14 + i*10, DIM));
+          this.hits.push({x: x + 10, y: by, w: w - 20, h: ph, fn: () => { applyPreset(G, P.id); save(); this.note = {text: `The Charter is set: ${P.name.charAt(0) + P.name.slice(1).toLowerCase()}. Change any switch below as you like.`, t: 0}; }, tip: 'preset:' + P.id}); }}); }
+      B.push(this.tb(g, 'A preset never touches the GEAR switch, the pieces you chose, seats 5 and 6, your build queue, a quest you pursue or the Heat dial.', x + 10, w - 20, FAINT, 6, 'presets')); }
     const DIALS = [
       ['temperament', 'TEMPERAMENT', [['Bold', 'Presses on to the stairs and the boss sooner; rests less.'], ['Steady', 'Explores most of a floor, then moves on.'], ['Careful', 'Clears more of each floor and patches up before big fights.']]],
       ['purse', 'PURSE', [['Arm', 'Gear first. A full stash is salvaged from the bottom up.'], ['Build', 'Materials first: a full stash is salvaged deeper, for the hall.'], ['Save', 'Gold first: a full stash is sold rather than salvaged.']]],
@@ -1460,6 +1469,7 @@ export class Hud {
     } else if (m.k === 'collections'){ collectionsSheet(this, g, x, y, w, h, closeBtn);      // the five books (view/collectsheet.js, iq-m5-191)
     } else if (m.k === 'deeds'){ deedsSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'fame'){ fameSheet(this, g, x, y, w, h, closeBtn);
+    } else if (m.k === 'annals'){ annalsSheet(this, g, x, y, w, h, closeBtn);      // the Guild's Annals (view/collectsheet.js, iq-m5-266)
     } else if (m.k === 'banner'){ bannerSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'handbook'){ handbookSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'relics'){ this.relicSheet(g, x, y, w, h, closeBtn, para);
@@ -2291,7 +2301,7 @@ export class Hud {
     // being measured: say how tall the sheet must be to hold every block on one page (the UI engine sizes it to that)
     const MS = globalThis.__IQ_MEASURE; if (MS && this._geo){ const [, gy, , gh] = this._geo; MS.need = Math.max(MS.need || 0, (y0 - gy) + total + (gy + gh - yMax)); }
     const avail = yMax - y0 + (this._pageSlack || 0);       // while a sheet's height eases, it pages as it will at rest
-    const fitsAll = total <= avail, room = fitsAll ? avail : avail - 26, pages = pageSplit(blocks, room);      // (a keep group, the Company's rows, never split: view/uiengine.js)
+    const fitsAll = total <= avail && !blocks.some((b, i) => i && b.brk), room = fitsAll ? avail : avail - 26, pages = pageSplit(blocks, room);      // (a keep group, the Company's rows, never split: view/uiengine.js)
     const p = Math.min(m.pg[key] || 0, pages.length - 1); let by = y0;
     for (const b of pages[p]){ b.draw(by); by += b.h; }
     // (being measured: the sheet sized with the thumb's room the blocks have just asked for, so a sheet's first frame is right)

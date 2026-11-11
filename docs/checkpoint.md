@@ -1,3 +1,6 @@
+# Checkpoint addendum (11 Nov 2026): iq-m5-266 on branch `work-annals266` (Charter presets and the Guild's Annals; from main at iq-m5-264; pushed, not on main)
+The user's two asks by the parent: five one-tap Charter presets (never Heat, GEAR, the player's picks, seats, queue or pursued quest; YOUR OWN once changed) and the Annals, a page a month under COLLECTIONS, written from the save, an older save's first page written afterwards. Details in `docs/m5-living.md`. Open: none of the user's; the iq-m5-265 build is another's (merge main if it lands first, keep 266).
+
 # Checkpoint addendum (11 Nov 2026): iq-m5-264 on branch `work-water229` (the deck rides the water; from main at iq-m5-263; pushed, not on main)
 The user's ask, by the parent: the ship bobs. View only (`src/view/deckart.js HEAVE`, `swell`, `liftOf`; `e.heave` and `b.heave` read by `src/view/world.js`; `src/main.js sceneFrame`). Checks: police static and data 0 errors, determinism 25 same, water229 and crossings146 0 errors, the engine pass (world, lighting, ui). Shots `docs/shots/deck264/` (`node tools/shots264.cjs <dir> [port]`). Open: the light pools stay where they are (a pixel or three); the deck's straw and stains ride with the planks.
 

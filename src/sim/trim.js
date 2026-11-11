@@ -43,4 +43,6 @@ export function trimSave(g, only){
       const last = new Set(done.slice(-TRIM.comm)), n0 = F.comm.length;
       F.comm = F.comm.filter(c => !c || !c.done || last.has(c) || named.has(c.id)); out.comm = n0 - F.comm.length; } }
   if (Array.isArray(g.bookLog) && g.bookLog.length > TRIM.books && on('books')){ out.books = g.bookLog.length - TRIM.books; g.bookLog.splice(0, out.books); }
+  /* the Annals (iq-m5-266, sim/annals.js ANNALS keep 60, oldLines 3): the newest sixty months whole, older pages down to their first lines */
+  const AN = R && R.annals; if (AN && Array.isArray(AN.pages) && on('annals')){ out.annals = 0; for (let i = 0; i < AN.pages.length - 60; i++){ const p = AN.pages[i]; if (p && Array.isArray(p.lines) && p.lines.length > 3){ out.annals += p.lines.length - 3; p.lines = p.lines.slice(0, 3); } } }
   return out; }
