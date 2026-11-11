@@ -29,6 +29,7 @@ import { fixVault } from './vault.js';
 import { addRep } from './houses.js';
 import { gemsFound, matsFound } from './pack.js';
 import { feastAt, FEASTS } from './places.js';
+import { gullBegin, gullDone } from './gullrock.js';      // a day's sail to Gull Rock (iq-m5-189)
 
 /* the knobs (the balance: renown and levels stay on the three-month road; gold about even) */
 export const PS_TUNE = {
@@ -36,12 +37,14 @@ export const PS_TUNE = {
   // the Long Hunt (round 6, 31 Oct: "a little tougher"): settled by the odds first (a loss about one hunt in six with the
   // whole Company, more often with fewer), then played on the combat engine as a close fight that ends the same way: the
   // beast at its own strength (beastK) a rung at a time down the ladder for a kill, up it for one that gets away
-  hunt: {beasts: ['cavebear', 'whitewolf', 'tusker'], foeK: 1, beastK: {cavebear: 6.5, whitewolf: 4.4, tusker: 6.5}, odds: [.42, .58, .72, .84],
+  // (iq-m5-192: the frost elk the hunt was always meant to bring to bay, drawn at last; the old tusker stood in for it and
+  // keeps its name, look and head for a hunt saved under it)
+  hunt: {beasts: ['cavebear', 'whitewolf', 'elk'], foeK: 1, beastK: {cavebear: 6.5, whitewolf: 4.4, elk: 6.5, tusker: 6.5}, odds: [.42, .58, .72, .84],
     win: [1, .88, .76, .65, .55, .45, .36, .28], lose: [1.25, 1.6, 2, 2.6, 3.4, 4.5, 6]},
   lists: {size: 16, renownCap: 8, laurel: 1, k: [.7, 1.4], odds: [.66, .022]}};
 export const SEAM_FOES = ['burrower', 'tunnelrats', 'delver', 'emberbeetle'];
-export const BEAST_NAME = {cavebear: 'the cave bear of the Frostspine', whitewolf: 'the white wolf of the pass', tusker: 'the old tusker of the high woods'};
-export const BEAST_LOOK = {cavebear: 'hunt:bear', whitewolf: 'hunt:wolf', tusker: 'hunt:boar'};
+export const BEAST_NAME = {cavebear: 'the cave bear of the Frostspine', whitewolf: 'the white wolf of the pass', tusker: 'the old tusker of the high woods', elk: 'the frost elk of the Frostspine'};
+export const BEAST_LOOK = {cavebear: 'hunt:bear', whitewolf: 'hunt:wolf', tusker: 'hunt:boar', elk: 'hunt:elk'};
 
 /* ------------------------------------------------------------------ the guild's records */
 export function fixPS(g){
@@ -243,6 +246,7 @@ export function beginScene(g, L, act, place, H, names){
   if (act === 'seam') return seamShift(g, L, place, H, names);
   if (act === 'longhunt') return huntBegin(g, L, place, H, names);
   if (act === 'lists') return listsBout(g, L, place, H, names[0]);
+  if (act === 'gullrock') return gullBegin(g, L, place, H, names);
   return null;
 }
 /* one of those in it finishes: what it comes to for them ({fx, text, luck, done}) */
@@ -251,6 +255,7 @@ export function endScene(g, L, sc, name, r, feed){
   if (sc.k === 'seam') return seamDone(g, L, sc, name, P, r, feed);
   if (sc.k === 'longhunt') return huntDone(g, L, sc, name, P, r, feed);
   if (sc.k === 'lists') return listsDone(g, L, sc, name, P, r, feed);
+  if (sc.k === 'gullrock') return gullDone(g, L, sc, name, r, feed);
   return null;
 }
 /* each hour: the crowning when it comes round, the heralds' day */

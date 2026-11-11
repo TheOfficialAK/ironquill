@@ -1,4 +1,7 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { stressWord, earnedOf, VIRTUES } from '../sim/stress.js';
+import { epicLine, epicCards, epicAskCard, epicChip, epicSheet } from './epicview.js';
+import { EPICS, stageNow } from '../sim/epic.js';      // epic journeys (iq-m5-187)
 import { nextNote, dropNote, topGradeOf } from '../sim/ladder.js';
 import { commBlocks } from './commsheet.js';      // the guild board's commissions (iq-m5-199)
 import { fixHeat, heatOpen, setHeat, barMod, heatInfo, heatWords, stepsAt, ALL_MODS, STEP_WORDS, HEAT_TUNE, HEAT_MAX, HEAT_HOOKS } from '../sim/heat.js';      // the Heat dial (iq-m5-199)      // the what's-new note (iq-m5-077)
@@ -10,7 +13,7 @@ import { LEGIBLE } from '../gfx/font.js';
 import { speechBubble, groupTag } from '../gfx/draw.js';
 import { onDay, dateWord } from '../sim/calendar.js';
 import { drawSkill, hasSkillIcon } from './skillart.js';
-import { sheetHeight } from './uiengine.js';
+import { sheetHeight, pageSplit } from './uiengine.js';
 import { lifeSheet, buildingSheet } from './lifesheet.js';
 import { keeperSheet } from './keepercard.js';
 import { isSettlement, placeById, PLACES, REGIONS, SERVICES } from '../sim/world.js';
@@ -33,8 +36,9 @@ import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProj
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage, raidCountdown, raidReplays, raidReplay } from '../sim/vault.js';
 import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX } from '../sim/steward.js';
 import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
-import { lodgingsSheet, lodgeCell } from './lodgesheet.js';
-import { musterSheet } from './mustersheet.js';      // the Muster board (iq-m5-173, the guild growth's G2)      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
+import { beyondSheet, feedWatchRow } from './beyondsheet.js';      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
+import { lodgingsSheet, lodgeCell } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
+import { musterSheet } from './mustersheet.js';      // the Muster board (iq-m5-173, the guild growth's G2)
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine } from '../sim/rejoin.js';
 import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
@@ -63,7 +67,7 @@ import { SCENE_MEANS } from '../sim/scene.js';
 import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
 import { qdSheet, qdWithCompany } from '../sim/questdungeons.js';
 import { endMarks } from '../sim/endgame.js';
-import { known, loadout, skillOf, nextSkill, toggleSkill, rankHow, SKILLS, RARE, TIER_WORD, DEED_WORD } from '../sim/skills.js';
+import { known, loadout, skillOf, nextSkill, toggleSkill, rankHow, SKILLS, RARE, TIER_WORD, DEED_WORD, shownSkills } from '../sim/skills.js';
 import { companyParty, fixCompany, promote, dismiss, swapWhy, swapWhat, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState } from '../sim/squads.js';
 import { SQQ_KINDS } from '../sim/squadquests.js';
@@ -83,6 +87,7 @@ import { slotPop } from './gearsheet.js';
 import { careLine } from '../sim/care.js';
 import { slotChoices, keepPiece, gearSpot, SPOT_WORD, FIT_WORD, fitMode } from '../sim/gear.js';
 import { cabinetSheet } from './cabinetsheet.js';
+import { collectionsSheet, deedsSheet, fameSheet } from './collectsheet.js';      // collections (iq-m5-191)
 import { handbookSheet } from './handbooksheet.js';
 import { bannerSheet } from './bannersheet.js';      // the guild's banner designer (iq-m5-066e)
 import { flagAt } from './bannerart.js';
@@ -100,6 +105,8 @@ import { friendsOf, friendName } from '../sim/friends.js';
 import { COATS } from '../sim/pastimes.js';
 import { TABS, TAB_WORD, CO, tabOf, barOf, titled, PATH, GUILD_TILES } from './sheets.js';
 import { waitsOf, tabsWaiting, firstOn, chipWaits, drawDot, markSeen, KINDS as WAIT_KINDS } from './waits.js';      // what waits for you: the dots and the leading lines (iq-m5-184, B1)      // every sheet, its tab and what opens it (iq-m5-162; the tab bar A1, iq-m5-172)
+import { heldLine } from '../sim/refill.js';      // new tenants (iq-m5-188)
+import { openTale, taleLines, heardTales } from '../sim/tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
 /* sheets: the bar under them, the height they are measured in, and the ones that always fill the screen (they get the
@@ -207,6 +214,7 @@ const FEED_LIVE = (G, s) => s && (s.k === 'site' ? !!siteById(s.id) : s.k === 'r
 function coWhere(G){ const T = G.realm && G.realm.trip; if (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall')) return 'at the hall';
   if (T.phase === 'out' || T.phase === 'back') return `on the road to ${T.kind === 'move' ? placeName(T.dest) : (siteById(T.site) || {}).name || 'a dungeon'}`;
   if (T.phase === 'delve') return `in ${(siteById(T.site) || {}).name || 'a dungeon'}`;
+  if (T.phase === 'epic') return `on ${(EPICS[T.epic] || {}).name || 'an epic journey'}`;      // (iq-m5-187)
   return placeById(T.place) ? `in ${placeName(T.place)}` : String(T.place).startsWith('camp:') ? `at ${placeName(T.place)}` : `at camp by ${(siteById(T.place) || {}).name || 'a dungeon'}`; }
 /* the tab bar's marks (iq-m5-172): the atlas's for COMPANY, HEROES, MAP and HALL; GUILD's banner drawn here, tinted */
 const NAV_ICON = {company: 'tab_delve', heroes: 'tab_heroes', map: 'tab_quests', hall: 'tab_guild'};
@@ -236,6 +244,14 @@ function heroActivity(G, n, hh, out, shift){
   return {party: 'Resting between contracts', train: G.rooms.yard ? 'Training in the yard' : 'Training (no yard yet)', build: G.project ? 'Working on the building site' : 'Waiting for building work',
     smith: G.rooms.forge ? 'At the forge' : 'Waiting for a forge', rest: 'Resting'}[d] || 'At the hall';
 }
+/* stress beside the mood (iq-m5-190): STRESS, four pips and its word; Shaken or a virtue at its right */
+const STRESS_COL = ['#8fd46a', '#e8d070', '#ffb070', '#ff7060'];
+function stressBar(H, g, x, y, w, v, mark){ const i = Math.max(0, Math.min(3, Math.floor((v || 0)*4)));
+  H.tipT(g, 'STRESS', x, y, FAINT, 'left', 'stress'); const px = x + 42;
+  for (let k = 0; k < 4; k++){ g.fillStyle = '#121018'; g.fillRect(px + k*9, y, 8, 7); g.fillStyle = k <= i && v > 0.001 ? STRESS_COL[i] : '#2a2634'; g.fillRect(px + k*9 + 1, y + 1, 6, 5); }
+  T(g, stressWord(v), px + 42, y, STRESS_COL[i]);
+  if (mark){ const t = mark === 'shaken' ? 'SHAKEN' : VIRTUES[mark.slice(7)][0].toUpperCase(); H.tipT(g, t, x + w, y, mark === 'shaken' ? '#ff7060' : GOLD, 'right', mark); } }
+
 export class Hud {
   constructor(){ this.toast = null; this.banner = null; this.hits = []; this.modal = null; this.note = null; this.seen = new Set(); this.anim = {sheet: 1, out: null, tab: 1, mode: 1}; }
   /* every change of sheet goes through here, so it can ease in (and the old one ease out) instead of snapping */
@@ -428,6 +444,7 @@ export class Hud {
     speedBox(this, g, W - 107, y0 + 8, 103);
     panel(g, W - 107, y0 + 32, 103, 82); this.minimap(g, run, W - 107 + 51, y0 + 38);
     this.headerB = y0 + 8 + Math.max(cardH, 106);
+    if (run.epic){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }      // an epic's stage and its budgets (iq-m5-187)
     const cy = y0 + 8 + cardH + 6, ch = 0;
     // loot toast
     if (this.toast){ const dr = this.toast.drop, a = Math.min(1, (6 - this.toast.t) * 2);
@@ -448,6 +465,7 @@ export class Hud {
         this.hits.unshift({x: bx, y: by, w: bw, h: 16, fn: () => this.onDoor && this.onDoor(k)}); });
       g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 21, w - 20, 2); g.fillStyle = GOLD; g.fillRect(x + 10, by + 21, Math.round((w - 20)*Math.max(0, D.t)/12), 2); }
 
+    if (run.epic) epicCards(this, g, W, H);
     // bottom: ticker, party, supplies, nav
     const navY = H - 40 - (this.bottom || 0), beltY = navY - 34, partyY = beltY - 72;
     // the chronicle ticker: the latest entries in full, newest at the bottom, up to 3 lines
@@ -524,6 +542,7 @@ export class Hud {
      gliding to the Company (following it on the road), with the Company's card */
   companyView(){ const G = this.guild, T = G && G.realm && G.realm.trip; this.followSquad = null; this.follow = null; this.findCard = null;
     if (T && T.phase === 'delve' && this.live){ this.modal = null; this.showResult = null; return; }
+    if (T && T.phase === 'epic'){ this.modal = null; this.showResult = null; this.watchScene = !T.epicDeep; return; }      // on an epic journey: its scene or its dungeon (iq-m5-187)
     const P = G ? companyPlace(G) : null;
     if (P && P !== 'hall' && isSettlement(P)) return this.open({k: 'town', place: P});
     if (P && String(P).startsWith('camp:') && theCamp(G)) return this.open({k: 'camp'});
@@ -569,7 +588,7 @@ export class Hud {
     this.threatChip(g, W, cy, 'hallmap'); const ey = cy - (this.threat() ? 18 : 0), eh = this.eventChip(g, W, ey) || 0;
     const chipTop = eh ? ey - 1 : this.threat() ? cy - 1 : null;      // the note sits clear above the chips (iq-m5-076: the raid's note lay over them on a Pro Max)
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('hallnpc:')){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onNpc && this.onNpc(id), tip: 'hallPeople'}); } else if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n)}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
-    this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); this.welcomeCard(g, W, H, y0 + ph + 6);
+    epicAskCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); this.welcomeCard(g, W, H, y0 + ph + 6);
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('hall', 'Drag to look around. Tap a hero to follow them.');
     if (this.note){ const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), ny = (chipTop != null ? chipTop - 4 : Math.min(fTop - 4, navY - 24)) - th;
@@ -610,6 +629,15 @@ export class Hud {
      or are left (sim/legends.js) */
   legendsPage(g, x, y, w, h, place){
     const G = this.guild, Lg = heardLegends(G).filter(({q}) => !place || q.place === place), B = [];
+    // the rumours of dungeons the guild has heard (iq-m5-188, sim/tales.js): in their own hand, apart from what is charted,
+    // with who said it and how sure; settled in place once the Company has been. Never counted
+    { const TL = heardTales(G).filter(t => !place || t.place === place).map(t => taleLines(G, t));
+      if (TL.length){ B.push({h: 14, draw: by => this.tipT(g, 'RUMOURS OF DUNGEONS', x + 10, by + 3, GOLD, 'left', 'tale')});
+        for (const L of TL){ const nl = wrap(L.name, w - 28), hl = wrap(L.head, w - 28), el = wrap(L.end, w - 28), col = L.truth === 'better' ? GREEN : L.truth === 'worse' ? '#ffb070' : L.settled ? DIM : FAINT;
+          B.push({h: 10 + (nl.length + hl.length + el.length)*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 6 + (nl.length + hl.length + el.length)*10 + 4);
+            nl.forEach((l, i) => T(g, l, x + 14, by + 3 + i*10, CREAM)); hl.forEach((l, i) => T(g, l, x + 14, by + 3 + (nl.length + i)*10, DIM)); el.forEach((l, i) => T(g, l, x + 14, by + 3 + (nl.length + hl.length + i)*10, col));
+            this.tipHit(x + 8, by, w - 16, 6 + (nl.length + hl.length + el.length)*10, 'tale'); }}); }
+        B.push({h: 6, draw: () => {}}); } }
     if (!Lg.length) B.push(this.tb(g, place ? 'No legend of this place heard yet. The Company hears them in the inns and on the quays, and looks into them when it stays.' : 'No legends heard yet. Every place has its own; the Company hears them in the inns and on the quays, and looks into them when it stays.', x + 10, w - 20, DIM, 4, 'legends'));
     for (const {q, rec} of Lg){ const tl = wrap(q.name, w - 28), nl = wrap(legendLine(G, q, rec), w - 28), done = !['heard', 'looking'].includes(rec.state), col = rec.state === 'true' ? GOLD : done ? DIM : CREAM;
       B.push({h: 14 + tl.length*10 + nl.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + 4);
@@ -720,6 +748,14 @@ export class Hud {
         pool.forEach((k, i) => { const I = heatInfo(k), bx = x + 10 + (i % 2)*(cw3 + 4), by2 = ly + 11 + Math.floor(i / 2)*16, barred = C.heatBar.includes(k), wait = I.hook && !HEAT_HOOKS[I.hook];
           nine(g, 'plate', bx, by2, cw3, 14, 3); T(g, fit((barred ? 'BARRED: ' : '') + I.name.toUpperCase(), cw3 - 6), bx + cw3/2, by2 + 4, barred ? RED : wait ? FAINT : DIM, 'center');
           this.hits.push({x: bx, y: by2, w: cw3, h: 14, fn: () => { barMod(G, k, !barred); save(); }, tip: 'heat:' + k}); }); }}); }
+    // epic journeys (iq-m5-187): Osric suggests one when the Company is ready (ASK ME), or never; only your yes begins one
+    { const on = (C.epics || 'ask') !== 'never', dl = wrap(on ? 'When the Company is ready for an epic journey, Osric asks you on a card: TAKE IT ON or NOT YET. Only your yes begins one, and you watch it.' : 'Osric never suggests an epic journey. They wait in the quest book: TAKE IT ON there when you want one.', w - 20);
+      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'EPIC JOURNEYS', x + 10, by, DIM, 'left', 'epicsCharter'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
+        [['ASK ME', 'ask'], ['NEVER SUGGEST', 'never']].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = (on ? 'ask' : 'never') === v;
+          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
+          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
+          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.epics = v; save(); }, tip: 'epicsCharter:' + v}); });
+        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
     const ED = [['servants', 'Clear servants first', 'Kill a boss\'s summoned servants before the boss.', 'leader'], ['leader', 'Go for the leader', 'Ignore servants and strike the boss.', 'servants'],
       ['cleric', 'Guard the healer', 'The back line never strays far from the cleric or paladin.'], ['interrupts', 'Save interrupts', 'Shield Bash is kept for boss casts, always.'],
       ['search', 'Search everything', 'Stop for every chest, shelf and coffin.', 'nosearch'], ['nosearch', 'No detours', 'Only search what is on the way.', 'search'], ['potions', 'Drink early', 'Heroes drink draughts sooner.'],
@@ -800,6 +836,7 @@ export class Hud {
     if ((G.perks || {})[m.id]) { this.tipT(g, 'PERK', x + 10, ly, FAINT, 'left', 'roomPerk'); ly = para(PERKS[m.id], x + 46, ly, w - 56, GREEN) + 4; }
     if (m.id === 'forge' && t){ this.button(g, x + 10, ly, w - 20, 'OPEN THE FORGE', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'forge', prev: m, back: m.back}); ly += 26; }
     if (m.id === 'trophy'){ this.button(g, x + 10, ly, w - 20, 'RELICS ON THEIR PODIUMS', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'relics', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'relics'; ly += 26; }      // (the relics stand here; their sheet is also a tab of HEROES, iq-m5-172)
+    if (m.id === 'trophy'){ this.button(g, x + 10, ly, w - 20, 'THE HALL OF FAME', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'fame', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'fame'; ly += 26; }      // its honours hang in the great hall (iq-m5-191)
     if (m.id === 'archive'){ this.button(g, x + 10, ly, w - 20, 'THE CABINET OF CURIOSITIES', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'curios', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'cabinet'; ly += 26; }
     if (t >= maxTier(m.id)){ para('Fully built.', x + 10, ly + 4, w - 20, GOLD); this.hits.push({x, y, w, h, fn: () => {}}); return; }
     T(g, 'NEXT', x + 10, ly, FAINT); ly = para(R.eff(t + 1), x + 46, ly, w - 56, GREEN) + 8;
@@ -884,7 +921,7 @@ export class Hud {
     { const NS = this.nextStopText(), cwid = textWidth('CHANGE') + 12, L = wrap(NS.text, w - 34 - cwid);
       blocks.push({h: Math.max(18, L.length*10 + 6), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, NS.mine ? GOLD : DIM)); this.tipHit(x + 8, by, w - 30 - cwid, L.length*10 + 2, NS.tip || 'nextStop');
         chip(this, g, x + w - 10 - cwid, by + 1, 'CHANGE', () => this.open({k: 'company', tab: 'next', prev: m})); this.withTip('nextStop'); }}); }
-    for (const n of co) row(n, 'status');
+    { const b0 = blocks.length; for (const n of co) row(n, 'status'); for (let i = b0; i < blocks.length; i++) blocks[i].keep = 'company'; }      // the Company's rows on one page, never split (the UI engine, 28 Oct)
     // the Company's other seats (a Company of six): an open one to fill, else the rank that opens the next
     { const seats = seatsFor(G), have = fixCompany(G).members.length, ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'], aw = textWidth('ADD') + 12;
       const txt = have < seats ? `The ${ORD[have]} seat is open: fill it with any hero.` : seats < 6 ? `A ${ORD[seats]} seat opens at rank ${SEAT_RANKS[seats]}.` : '', L = txt ? wrap(txt, w - 34 - (have < seats ? aw : 0)) : [];
@@ -928,11 +965,13 @@ export class Hud {
       const chips = [[inCo ? 'IN THE COMPANY' : q ? `IN ${q.name.toUpperCase()}` : 'AT THE HALL', '#a8b8e8', '#1e2238', !inCo && q ? () => this.followSquadOn(q.id) : null, inCo ? 'company' : q ? 'followSquad' : 'jobs'], hurt ? [`WOUNDED · HEALS IN ${hrs} H`, '#ffb070', '#2e2016', null, 'wounded'] : heldByGear(G, n) ? [wornLine(G, n).toUpperCase(), '#e8c890', '#2a2418', null, 'worn'] : wornLine(G, n) ? ['READY · LIGHT WEAR', GREEN, '#1e2a1a', null, 'mending'] : ['READY', GREEN, '#1e2a1a', null, 'ready'], [`MOOD: ${moodWord(hh.mood || 0).toUpperCase()}`, DIM, '#16131e', null, 'mood']];
       { const cl = hurt && careLine(G, hh); if (cl) chips.push([cl.toUpperCase(), '#a8d8c8', '#16262a', null, 'bandaged']); }      // dressed or dosed on the road (sim/care.js)
       for (const t of traitsOf(Object.assign({name: n}, hh))) if (TRAITS[t]) chips.push([TRAITS[t][0].toUpperCase() + (SCARS[t] && (hh.scarCare || {})[t] ? ' · TENDED' : ''), '#e8c890', '#2a2418', null, (SCARS[t] ? 'scar:' : 'trait:') + t]);
+      for (const [k, nm] of earnedOf(hh)) chips.push([nm.toUpperCase(), k.startsWith('fear:') ? '#ffb070' : '#d8e8a0', k.startsWith('fear:') ? '#2e2016' : '#1e2618', null, k]);      // honours, a kept virtue, a fear (sim/stress.js, iq-m5-190)
       if (hh.drilled) chips.push([hh.drilled >= DRILL.cap ? 'DRILLED IN FULL' : `DRILLED ${hh.drilled} OF ${DRILL.cap}`, '#b8d8a8', '#1a241a', null, 'drill']);      // the towns' training yards (sim/people.js DRILL)
       if (hh.scrip && hh.scrip.stamps && hh.scrip.stamps.length) chips.push([hh.scrip.badge ? 'PILGRIM\'S BADGE' : 'PILGRIM\'S SCRIP', '#d8c8f0', '#22192e', null, 'pilgrimsway']);      // the Pilgrims' Way (sim/pilgrims.js, iq-m5-116)
       const rows = []; let cur = [], cw = 0; for (const c of chips){ const tw = textWidth(c[0]) + 8; if (cw + tw > w - 20 && cur.length){ rows.push(cur); cur = []; cw = 0; } cur.push(c); cw += tw + 4; } if (cur.length) rows.push(cur);
       B.push({h: rows.length*14 + 4, draw: by => rows.forEach((r, ri) => { let cx = x + 10; for (const c of r){ const tw = textWidth(c[0]) + 8; g.fillStyle = c[2]; g.fillRect(cx, by + ri*14, tw, 12); T(g, c[0], cx + 4, by + ri*14 + 3, c[1]);
-        if (c[3]) this.hits.push({x: cx, y: by + ri*14 - 1, w: tw, h: 14, fn: c[3], tip: c[4]}); else this.tipHit(cx, by + ri*14 - 1, tw, 14, c[4]); cx += tw + 4; } })}); }
+        if (c[3]) this.hits.push({x: cx, y: by + ri*14 - 1, w: tw, h: 14, fn: c[3], tip: c[4]}); else this.tipHit(cx, by + ri*14 - 1, tw, 14, c[4]); cx += tw + 4; } })});
+      B.push({h: 14, draw: by => stressBar(this, g, x + 10, by, w - 20, hh.stress || 0)}); }      // stress beside the mood (sim/stress.js, iq-m5-190)
     // the paper doll: the hero in the middle, the ten pieces round them; a slot marked with an arrow has a better piece in the stash
     const LEFT = ['helm', 'chest', 'gloves', 'boots', 'trinket'], RIGHT = ['weapon', 'offhand', 'amulet', 'ring', 'ring2'], gear = hh.gear || {};
     const better = sl => { const cur = gear[sl], c = slotChoices(G, n, sl).find(q => (q.from === 'stash' || q.from === 'pack') && q.up > score(cur, hh.cls)*.02); return c ? c.it : null; };      // a better piece in the stash or the pack (sim/gear.js)
@@ -980,8 +1019,7 @@ export class Hud {
     const G = this.guild, K = known(hh, G), B = [], TIERC = {M: '#6aa0ff', L: '#ff9a3a', A: '#f0e0a0'};
     const carried = live ? live.map(q => ({id: q.id, rank: q.rank, cdT: q.cdT})) : loadout(hh, G);
     const Ld = carried.map(z => z.id);
-    const all = Object.keys(SKILLS[hh.cls] || {}).map(id => skillOf(id)).sort((a, b) => (a.lv || 999) - (b.lv || 999)).concat(heroSub(hh) ? Object.keys(SUBS[heroSub(hh)][4]).map(id => skillOf(id)) : []).concat(Object.keys(RARE[hh.cls] || {}).map(id => skillOf(id)))
-      .filter(S => S && (K[S.id] || (S.lv && !S.tier)));      // skills from books, tomes and deeds stay unseen until learned: a surprise when they come (the user, 30 Oct)
+    const all = shownSkills(hh, G);      // skills from books, tomes and deeds stay unseen until learned: a surprise when they come (the user, 30 Oct; sim/skills.js, held by a check since iq-m5-192)
     const pick = id => { m.skill = id; m.pop = {k: 'skill', id, live: !!live}; };
     B.push({h: 16, draw: by => { this.tipT(g, 'SKILLS', x + 10, by + 3, GOLD, 'left', 'skills'); this.tipT(g, `${Ld.length} of 4 carried · tap one for more`, x + 16 + textWidth('SKILLS'), by + 3, FAINT, 'left', 'carried'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     if (!carried.length) B.push(this.tb(g, `No skill carried yet: the first comes at level ${(nextSkill(hh) || {lv: 1}).lv}.`, x + 10, w - 20, FAINT, 4, 'skills'));
@@ -1255,6 +1293,7 @@ export class Hud {
       { let tx = x + 10; this.tipT(g, 'TRAITS', tx, ey, FAINT, 'left', 'traits'); tx += 42;
         for (const t of traitsOf(hr)){ const nm = TRAITS[t][0] + (SCARS[t] && (hr.scarCare || {})[t] ? ' (tended)' : ''), tw = textWidth(nm); T(g, nm, tx, ey, GOLD); this.tipHit(tx - 2, ey - 3, tw + 4, 12, (SCARS[t] ? 'scar:' : 'trait:') + t); tx += tw + 10; }
         ey += 11; this.tipT(g, 'MOOD', x + 10, ey, FAINT, 'left', 'mood'); T(g, moodWord(hr.mood || 0), x + 52, ey, (hr.mood || 0) < -.2 ? '#ffb070' : (hr.mood || 0) > .2 ? GREEN : CREAM); ey += 11;
+        if (hr.stress != null){ stressBar(this, g, x + 10, ey - 1, w - 20, hr.stress, hr.shaken ? 'shaken' : hr.virtue ? 'virtue:' + hr.virtue : null); ey += 12; }      // (sim/stress.js, iq-m5-190)
         const others = run.heroes.filter(o => o !== hr).map(o => [o.name, (run.bonds || {})[pairKey(hr.name, o.name)] || 0]).sort((a, b) => b[1] - a[1]);
         this.tipT(g, 'BONDS', x + 10, ey, FAINT, 'left', 'bonds'); const bl = wrap(others.map(([n, v]) => `${n} ${bondWord(v).toLowerCase()}`).join(' · '), w - 62); bl.forEach((l, i) => T(g, l, x + 52, ey + i*10, DIM)); ey += 5 + bl.length*10; }
       // the calling's own moves, then the hero's skills: the four carried in the fight with their cooldowns, the rest as
@@ -1285,6 +1324,7 @@ export class Hud {
     } else if (m.k === 'build'){ panel(g, x, y, w, h, 'BUILD'); this.hallTab(g, run, x, y + 12, w, h - 12, para, () => { this.onGuild && this.onGuild(); }); this.hits.push({x, y, w, h, fn: () => {}});      // the HALL tab's BUILD (iq-m5-172): what is being built, the week's books, the queue and the rooms
     } else if (m.k === 'buildq'){ buildQueueSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'lodgings'){ lodgingsSheet(this, g, x, y, w, h, closeBtn);
+    } else if (m.k === 'epic'){ epicSheet(this, g, x, y, w, h, closeBtn);      // THE WAY SO FAR (iq-m5-187)
     } else if (m.k === 'muster'){ musterSheet(this, g, x, y, w, h);
     } else if (m.k === 'vault'){
       this.vaultSheet(g, x, y, w, h, closeBtn, para);
@@ -1329,6 +1369,9 @@ export class Hud {
     } else if (m.k === 'company'){ this.companySheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'ghero'){ this.gheroSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'curios'){ cabinetSheet(this, g, x, y, w, h, closeBtn);
+    } else if (m.k === 'collections'){ collectionsSheet(this, g, x, y, w, h, closeBtn);      // the five books (view/collectsheet.js, iq-m5-191)
+    } else if (m.k === 'deeds'){ deedsSheet(this, g, x, y, w, h, closeBtn);
+    } else if (m.k === 'fame'){ fameSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'banner'){ bannerSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'handbook'){ handbookSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'relics'){ this.relicSheet(g, x, y, w, h, closeBtn, para);
@@ -1346,6 +1389,7 @@ export class Hud {
     } else if (m.k === 'merchant'){ this.merchantSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'temple'){ this.templeSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'stables'){ this.stablesSheet(g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'beyond'){ beyondSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'feed'){ this.feedSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'away'){ this.awaySheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'building'){ buildingSheet(this, g, x, y, w, h, closeBtn, para);
@@ -1424,7 +1468,7 @@ export class Hud {
     if (this.sceneLive && this.scenePlace === place && !this.watchScene){ const txt = `${this.sceneLive.toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x0 = 8, ry = chipTop - 18;
       g.fillStyle = '#0c0a12'; g.fillRect(x0, ry - 1, tw + 2, 16); g.fillStyle = '#2c2416'; g.fillRect(x0 + 1, ry, tw, 14); g.fillStyle = '#e8b04a'; g.fillRect(x0 + 1, ry, 3, 14);
       T(g, fit(txt, tw - 12), x0 + 8, ry + 4, GOLD); this.hits.push({x: x0, y: ry - 2, w: tw + 4, h: 18, fn: () => { this.sceneBack = {k: 'town', place}; this.watchScene = true; this.modal = null; }}); chipTop = ry - 2; }
-    this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6);
+    epicAskCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6);
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('town', 'Tap a hero to follow them.');
     this.drawNote(g, W, Math.min(navY - 26, chipTop));
@@ -1470,6 +1514,7 @@ export class Hud {
   findWhere(){ const G = this.guild, T = G && G.realm && G.realm.trip; if (!G) return null;
     if (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall')) return {text: 'AT THE HALL  ·  GO THERE', fn: () => this.open({k: 'hallmap'})};
     if (T.phase === 'delve'){ const s = siteById(T.site); return s && this.live ? {text: `IN ${s.name.toUpperCase()}  ·  WATCH`, fn: () => { this.modal = null; this.showResult = null; }} : null; }
+    if (T.phase === 'epic') return {text: `ON ${String((EPICS[T.epic] || {}).name || 'AN EPIC JOURNEY').toUpperCase()}  ·  WATCH`, fn: () => this.companyView()};      // (iq-m5-187)
     if (T.phase !== 'home') return null;
     if (String(T.place).startsWith('camp:')) return theCamp(G) ? {text: 'AT THE FORWARD CAMP  ·  GO THERE', fn: () => this.open({k: 'camp'})} : null;
     if (isSettlement(T.place)) return {text: `IN ${String(placeName(T.place)).toUpperCase()}  ·  GO THERE`, fn: () => this.open({k: 'town', place: T.place})};
@@ -1772,7 +1817,7 @@ export class Hud {
     const SHORT = {brute: 'BRUTE', skirmisher: 'SKIRM', archer: 'ARCH', caster: 'CAST', healer: 'HEAL', summoner: 'SUMM'};
     const B = [];
     B.push(this.tb(g, `${kinds} kind${kinds === 1 ? '' : 's'} met. Kills raise a family's tier (+1% to +4% damage and armour against it). The top tier, every role and ${BEST_CHAMPS} champions complete it: +${Math.round(BEST_DONE*100)}%, and +10% gold and loot.`, x + 10, w - 20, FAINT, 5, 'bestiary'));
-    for (const fam of Object.keys(FAMILIES)){ const P = familyProgress(G, fam);
+    for (const fam of Object.keys(FAMILIES)){ const P = familyProgress(G, fam); if (FAMILIES[fam].epic && !P.kills && !Object.keys(BZ.seen).some(k => k.startsWith(fam + '|'))) continue;      // (an epic's family once met, E4)
       B.push({h: 46, draw: by => { let yy = by;
         this.tipT(g, FAMILIES[fam].name.toUpperCase(), x + 10, yy, P.done ? GOLD : CREAM, 'left', 'fam:' + fam);
         this.tipT(g, P.done ? `COMPLETE  +${Math.round(P.bonus*100)}%` : P.tier ? `${P.name.toUpperCase()}  +${Math.round(P.bonus*100)}%` : 'NO TIER YET', x + w - 10, yy, P.done ? GOLD : P.tier ? GREEN : FAINT, 'right', P.tier && !P.done ? 'btier:' + (P.tier - 1) : 'bestiary'); yy += 11;
@@ -1870,6 +1915,7 @@ export class Hud {
     if (T.phase === 'out') return [T.smith && T.why ? `The Company is on the road ${T.why}  ·  ${left.toFixed(1)} h` : `The Company is on the road to ${T.kind === 'move' ? placeName(T.dest) : s.name}${T.kind !== 'move' && T.heat && T.heat.n ? `  ·  ${heatWords(T.heat)}` : ''}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)];      // (a detour to a smith says why: sim/wear.js smithDetour)
     if (T.phase === 'back') return [`The Company is walking home from ${s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)];
     if (T.phase === 'delve') return [`The Company is in ${s.name}  ·  Grade ${roman(s.grade)}, level ${siteLevel(G, s)}`, null];
+    if (T.phase === 'epic'){ const S0 = stageNow(G); return [`The Company is on ${(EPICS[T.epic] || {}).name || 'an epic journey'}${S0 ? `: ${S0.name}` : ''}`, null]; }      // (iq-m5-187)
     const wait = Math.max(0, (readyFor(G, T) - G.clock) / HOUR);      // (with a pick waiting, its rest is cut short: the same hours as the next stop's line)
     const gw = gearHold(G, T.party || []), gearOn = gw && gw >= readyFor(G, T) - HOUR/2 && !/^(waits|has no)/.test(T.why || '');      // its gear being mended holds the next contract (sim/wear.js)
     return [`The Company ${T.why || 'rests'}${gearOn ? `  ·  gear being mended: ready by ${readyWord(G, gw)}` : wait > 0 && !/^(stays|waits|has no)/.test(T.why || '') ? `  ·  sets out in ${wait.toFixed(1)} h` : ''}`, null];
@@ -1962,7 +2008,7 @@ export class Hud {
     // the feed: the latest line; tap for the rest
     if (fLast){ const col = fLast.bad ? '#ff9a8a' : fLast.good ? GREEN : '#cfc6e4'; g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach((l, i) => T(g, l, 8, navY - fh + 3 + i*10, col)); this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
     if (sqC) this.squadCard(g, W, sqB);
-    if (!this.catchUp){ this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); this.welcomeCard(g, W, H, cardB + 4); }
+    if (!this.catchUp){ epicAskCard(this, g, W, H, cardB + 4); this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); this.welcomeCard(g, W, H, cardB + 4); }
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.drawNote(g, W, Math.min(sqC ? sqC.y - 4 : 1e9, navY - 4 - fh - (this.threat() ? 18 : 0) - (R.request ? 18 : 0) - (gathering(G) ? 18 : 0), fc ? fc.y - 4 : fb ? fb.y - 4 : 1e9));      // (above a followed squad's card, and the FIND THE COMPANY button)
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
@@ -1977,6 +2023,8 @@ export class Hud {
     const sub = wrap(S.sub || `On the road to ${V.dest || 'the next stop'}`, cw - 16), ph = 8 + sub.length*10 + 2;
     panel(g, 4, y0, cw, ph); sub.forEach((l, i) => T(g, l, 12, y0 + 6 + i*10, DIM)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     this.headerB = y0 + Math.max(ph, 18);
+    const EPIC = /^epic:/.test(S.id || '');      // an epic's scene (iq-m5-187): its stage and budgets under the header, its cards, and the way so far
+    if (EPIC){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }
     const navY = H - 34 - (this.bottom || 0), partyY = navY - 66;
     const tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < 3; i--){ const l = run.log[i];
       const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
@@ -1994,6 +2042,10 @@ export class Hud {
     // how it ended (iq-m5-064, the user's point 4): once the scene has played out, a card says what was gained or lost,
     // who was hurt and what it means; CONTINUE goes back
     if (this.sceneCard && this.sceneCard.run === run && !this.sceneCard.done){ this.sceneCardDraw(g, W, navY, run); this.drawNote(g, W, navY); return; }
+    if (EPIC){ if (epicCards(this, g, W, H)){ this.drawNote(g, W, navY); return; }
+      const bws = Math.floor((W - 30)/2); [['THE WAY SO FAR', () => this.open({k: 'epic', back: null})], ['THE MAP', () => { this.watchScene = false; this.open({k: 'realm', co: true}); }]].forEach(([t, fn], i) => { const bx = 10 + i*(bws + 10);
+        nine(g, 'plate', bx, navY + 6, bws, 18, 4); T(g, t, bx + bws/2, navY + 11, i ? DIM : GOLD, 'center'); this.hits.push({x: bx - 2, y: navY + 2, w: bws + 4, h: 26, fn, tip: i ? 'epicWaits' : 'epicWay'}); });
+      this.drawNote(g, W, navY); return; }
     // a place's own scene (iq-m5-043): back to its town; a road scene: back to the map
     const back = S.place ? 'BACK TO THE TOWN' : 'BACK TO THE MAP', bw0 = Math.max(100, textWidth(back) + 16);
     nine(g, 'plate', W/2 - bw0/2, navY + 6, bw0, 18, 4); T(g, back, W/2, navY + 11, GOLD, 'center');
@@ -2024,7 +2076,8 @@ export class Hud {
     this.hits.push({x: 8, y, w, h: ch, fn: () => {}});
   }
   eventChip(g, W, ry){
-    if (this.sceneLive && !this.watchScene){ const txt = `${this.scenePlace ? `IN ${String(placeName(this.scenePlace)).toUpperCase()}` : 'ON THE ROAD'}: ${this.sceneLive.toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
+    if (this.epicHeld){ const eh = epicChip(this, g, W, ry); if (eh) return eh; }      // an epic waiting for the player (iq-m5-187)
+    if (this.sceneLive && !this.watchScene && !(this.sceneRun && /^epic:/.test(this.sceneRun.scene.id || ''))){ const txt = `${this.scenePlace ? `IN ${String(placeName(this.scenePlace)).toUpperCase()}` : 'ON THE ROAD'}: ${this.sceneLive.toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
       g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
       T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { this.watchScene = true; this.modal = null; }}); return 18; }
     { const BE = this.guild && this.guild.realm && beyondNow(this.guild, this.beyondSeen || (this.beyondSeen = new Set()));      // what happened beyond the dungeon (sim/beyond.js, iq-m5-067)
@@ -2056,9 +2109,8 @@ export class Hud {
     const m = this.modal; m.pg = m.pg || {}; const total = blocks.reduce((a, b) => a + b.h, 0);
     // being measured: say how tall the sheet must be to hold every block on one page (the UI engine sizes it to that)
     const MS = globalThis.__IQ_MEASURE; if (MS && this._geo){ const [, gy, , gh] = this._geo; MS.need = Math.max(MS.need || 0, (y0 - gy) + total + (gy + gh - yMax)); }
-    const avail = yMax - y0 + (this._pageSlack || 0), pages = [[]]; let hh = 0;       // while a sheet's height eases, it pages as it will at rest
-    const fitsAll = total <= avail, room = fitsAll ? avail : avail - 26;
-    for (const b of blocks){ if (hh + b.h > room && pages[pages.length - 1].length){ pages.push([]); hh = 0; } pages[pages.length - 1].push(b); hh += b.h; }
+    const avail = yMax - y0 + (this._pageSlack || 0);       // while a sheet's height eases, it pages as it will at rest
+    const fitsAll = total <= avail, room = fitsAll ? avail : avail - 26, pages = pageSplit(blocks, room);      // (a keep group, the Company's rows, never split: view/uiengine.js)
     const p = Math.min(m.pg[key] || 0, pages.length - 1); let by = y0;
     for (const b of pages[p]){ b.draw(by); by += b.h; }
     if (pages.length > 1) this.pager(g, x, yMax - 20, w, p, pages.length, v => { m.pg[key] = v; });
@@ -2266,6 +2318,7 @@ export class Hud {
       const [pl] = this.partyLine(); B.push(this.tb(g, pl, x + 10, w - 20, GOLD, 4));
       B.push(this.tb(g, `You choose where they go next; at each place they act on their own. The founders ride with it for good; ${seatsFor(G) > BASE_SEATS ? 'the other seats are yours to fill, change or empty' : 'rank C opens a fifth seat, rank A a sixth'}.`, x + 10, w - 20, FAINT, 6, 'seats'));
       const stand = Object.assign({}, (T0 && T0.stand) || {}), hand = C.hand || {}, seats = seatsFor(G), ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
+      const cb0 = B.length;      // (the seats on one page, never split: tagged below)
       for (let i = 0; i < COMPANY_MAX; i++){ const n = C.members[i];
         if (!n && i >= seats){ const L = wrap(`The ${ORD[i]} seat opens at rank ${SEAT_RANKS[i]}.`, w - 40);      // (a seat the rank has not opened yet)
           B.push({h: L.length*10 + 8, draw: by => { g.fillStyle = '#16141c'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 5); L.forEach((l, j) => T(g, l, x + 14, by + 1 + j*10, FAINT)); this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: L.length*10 + 5, fn: () => {}, tip: 'seats'}); }}); continue; }
@@ -2275,6 +2328,7 @@ export class Hud {
           if (fixed){ T(g, 'FOUNDER', x + w - 14, by + 1, DIM, 'right'); this.hits.push({x: x + w - 70, y: by - 2, w: 62, h: 14, fn: () => {}, tip: 'founder'}); return; }      // (the founders ride with it for good)
           nine(g, 'plate', x + w - 120, by, 54, 16, 4); T(g, 'CHANGE', x + w - 93, by + 5, GOLD, 'center'); this.hits.push({x: x + w - 120, y: by - 2, w: 54, h: 20, fn: () => { m.swap = n; }});
           nine(g, 'plate', x + w - 62, by, 54, 16, 4); T(g, 'EMPTY', x + w - 35, by + 5, GOLD, 'center'); this.hits.push({x: x + w - 62, y: by - 2, w: 54, h: 20, fn: () => { if (dismiss(G, n)){ save(); say(`${n} leaves the Company; the seat stays empty until you fill it.`); } else say('That seat cannot be emptied now.'); }}); }}); }
+      for (let i = cb0; i < B.length; i++) B[i].keep = 'company';
       // who travels with them that is not of the guild: an escort, or someone brought out of a quest dungeon (iq-m5-058)
       for (const p of qdWithCompany(G)) B.push(this.tb(g, `With them: ${p.name}, ${p.role}, ${p.why}${p.hurt ? ' (hurt)' : ''}.`, x + 10, w - 20, '#ffd890', 4, p.why === 'going home' ? 'captive' : 'escort'));
     } else if (tab === 'pack'){ packBlocks(this, g, x, w, B);      // what the Company carries home (sim/pack.js)
@@ -2359,7 +2413,8 @@ export class Hud {
   siteSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, s = siteById(this.modal.id), st = G.realm.sites[s.id] || {}, Gr = GRADES[s.grade], rum = st.state === 'rumour', T0 = G.realm.trip;
     const QS = rum ? null : qdSheet(G, s.id), qdTxt = QS ? `${QS.quest ? `For "${QS.quest}". ` : ''}${[QS.what, QS.how, QS.wait].filter(Boolean).join(' ')}` : '';      // a quest's own dungeon (sim/questdungeons.js, iq-m5-058)
-    const LX = 10 + textWidth('BEST DROP') + 8, ph = Math.min(h, rum ? 70 : 92 + (s.dyn && !s.quest ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
+    const LX = 10 + textWidth('BEST DROP') + 8, held = rum ? null : heldLine(G, s), tl = rum ? null : (t => t && taleLines(G, t))(openTale(G, s.id)), heldH = held ? wrap(held, w - LX - 10).length*10 + 1 : 0, taleH = tl ? wrap(tl.head, w - LX - 10).length*10 + 1 : 0;      // who holds it now and what is said of it (sim/refill.js, sim/tales.js, iq-m5-188)
+    const ph = Math.min(h, rum ? 70 : 92 + heldH + taleH + (s.dyn && !s.quest ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
     panel(g, x, y, w, ph, rum ? 'RUMOURED SITE' : s.name.toUpperCase()); closeBtn();
     let ly = y + 12;
     this.tipT(g, `GRADE ${roman(s.grade)}`, x + 10, ly, GOLD, 'left', 'grade:' + s.grade); this.tipT(g, rum ? 'NOT CHARTED' : `LEVEL ${siteLevel(G, s)}`, x + w - 30, ly, DIM, 'right', rum ? 'rumours' : 'floors'); ly += 14;
@@ -2374,6 +2429,8 @@ export class Hud {
     this.tipT(g, 'RECORD', x + 10, ly, FAINT, 'left', 'contract'); T(g, fit(st.clears ? `Cleared ${st.clears} time${st.clears > 1 ? 's' : ''}${st.last ? `, last on ${onDay(st.last, G)}` : ''}` : st.visits ? `${st.visits} attempt${st.visits > 1 ? 's' : ''}, not cleared yet` : 'Never visited', w - LX - 10), x + LX, ly, CREAM); ly += 11;
     if (st.grown) { this.tipT(g, 'STIRRING', x + 10, ly, FAINT, 'left', 'stirring'); ly = para(`Grown ${st.grown} level${st.grown > 1 ? 's' : ''} while left alone: richer, and harder`, x + LX, ly, w - LX - 10, '#ff8a6a') + 1; }
     if ((st.quietUntil || 0) > G.clock){ this.tipT(g, 'QUIET', x + 10, ly, FAINT, 'left', 'quiet'); T(g, `Thin pickings for ${((st.quietUntil - G.clock)/DAY).toFixed(1)} more days`, x + LX, ly, DIM); ly += 11; }
+    if (held){ this.tipT(g, 'HELD BY', x + 10, ly, FAINT, 'left', 'tenants'); ly = para(held, x + LX, ly, w - LX - 10, '#d8b0ff') + 1; }
+    if (tl){ this.tipT(g, 'RUMOUR', x + 10, ly, FAINT, 'left', 'tale'); ly = para(tl.head, x + LX, ly, w - LX - 10, DIM) + 1; }
     const ents = entrances(s, G); this.tipT(g, 'WAYS IN', x + 10, ly, FAINT, 'left', ents.some(e => e.hidden) ? 'hiddenWay' : 'waysIn');
     ly = para(ents.map(e => { const es = entState(G, s, e.k) || {}; return e.name + (e.hidden ? ' (hidden, the guild\'s own)' : '') + ((es.byUntil || 0) > G.clock ? ` (cleared by ${es.by})` : (es.quietUntil || 0) > G.clock ? ' (quiet)' : es.clears ? ` (cleared ${es.clears}x)` : ''); }).join(' · '), x + LX, ly, w - LX - 10, DIM) + 1;
     ly += 4;
@@ -2392,9 +2449,10 @@ export class Hud {
     // the realm's calendar (31 Oct): each day's lines under its date, "3 Thawmoot", instead of a Day N column
     let last = null; for (let i = F.length - 1; i >= 0; i--){ const f = F[i], col = f.bad ? '#ff9a8a' : f.good ? GREEN : '#cfc6e4', rep = f.replay != null && raidReplay(this.guild, f.replay) ? f.replay : null, sj = !rep && FEED_LIVE(this.guild, feedSubject(this.guild, f)) ? feedSubject(this.guild, f) : null; const ln = wrap(f.text, w - 36 - (rep ? textWidth('WATCH REPLAY') + 18 : sj ? 12 : 0));      // a raid kept to be watched again: WATCH REPLAY beside its line (iq-m5-136)
       if (f.day !== last){ last = f.day; rows.push([onDay(f.day, this.guild).toUpperCase(), null, FAINT, null]); } rows.push([null, ln, col, f.col, rep, sj]); }
-    const fm = this.modal; this.pagedBlocks(g, 'feed', rows.map(([d, ln, col, dot, rep, sj]) => d ? {h: 12, draw: by => { T(g, d, x + 10, by + 1, GOLD); g.fillStyle = '#3a3448'; g.fillRect(x + 14 + textWidth(d), by + 4, Math.max(0, w - 24 - textWidth(d) - 4), 1); }} : (rep && raidReplay(this.guild, rep) ? {h: Math.max(ln.length*10 + 3, 18), draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); const cw0 = textWidth('WATCH REPLAY') + 12; chip(this, g, x + w - 10 - cw0, by - 2, 'WATCH REPLAY', () => { this.onWatchRaid && this.onWatchRaid(rep); }); this.withTip('raidReplay'); }} : {h: ln.length*10 + 3, draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col));
-        if (sj){ T(g, '›', x + w - 14, by, GOLD, 'right'); this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: ln.length*10 + 3, fn: () => this.open(Object.assign({}, sj, {tip: undefined, prev: fm})), tip: sj.tip || undefined, go: sj.k}); } }})), x, ly, w, y + h - 8);      // (a line opens what it is about, iq-m5-184)
-    if (!rows.length) para('Nothing has happened yet.', x + 10, ly, w - 20, FAINT);
+    const fm = this.modal, WA = feedWatchRow(this, g, x, w);      // WATCH AGAIN on top when there is anything to watch again (iq-m5-192)
+    this.pagedBlocks(g, 'feed', (WA ? [WA] : []).concat(rows.map(([d, ln, col, dot, rep, sj]) => d ? {h: 12, draw: by => { T(g, d, x + 10, by + 1, GOLD); g.fillStyle = '#3a3448'; g.fillRect(x + 14 + textWidth(d), by + 4, Math.max(0, w - 24 - textWidth(d) - 4), 1); }} : (rep && raidReplay(this.guild, rep) ? {h: Math.max(ln.length*10 + 3, 18), draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); const cw0 = textWidth('WATCH REPLAY') + 12; chip(this, g, x + w - 10 - cw0, by - 2, 'WATCH REPLAY', () => { this.onWatchRaid && this.onWatchRaid(rep); }); this.withTip('raidReplay'); }} : {h: ln.length*10 + 3, draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col));
+        if (sj){ T(g, '›', x + w - 14, by, GOLD, 'right'); this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: ln.length*10 + 3, fn: () => this.open(Object.assign({}, sj, {tip: undefined, prev: fm})), tip: sj.tip || undefined, go: sj.k}); } }}))), x, ly, w, y + h - 8);      // (a line opens what it is about, iq-m5-184)
+    if (!rows.length && !WA) para('Nothing has happened yet.', x + 10, ly, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   awaySheet(g, x, y, w, h, closeBtn, para){
@@ -2524,7 +2582,7 @@ export class Hud {
     for (const [t, c] of lost){ T(g, t, x + 12, yy, c); yy += 11; }
     const bw = 140, bx = Math.round(W/2 - bw/2), by = y + h - 30;
     nine(g, 'plate', bx, by, bw, 20, 4); T(g, 'CONTINUE', W/2, by + 7, GOLD, 'center');
-    this.hits.push({x: bx, y: by, w: bw, h: 20, fn: () => { this.showResult = null; this.haulPg = 0; this.open({k: 'realm'}); this.realmMap && (this.realmMap.cam = null); }});
+    this.hits.push({x: bx, y: by, w: bw, h: 20, fn: () => { this.showResult = null; this.haulPg = 0; if (this.guild && this.guild.realm && this.guild.realm.trip && this.guild.realm.trip.phase === 'epic') return this.companyView(); this.open({k: 'realm'}); this.realmMap && (this.realmMap.cam = null); }});      // (on an epic: on with the journey, iq-m5-187)
   }
 }
 /* THE HAUL's rows (iq-m5-158): each piece's name and what came of it, in plain words: "Brann wears it: +12% damage a

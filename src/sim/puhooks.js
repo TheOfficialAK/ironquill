@@ -1,0 +1,74 @@
+/* The third batch's small effects where other engines read them (iq-m5-189, sim/pursuits1.js): read-only helpers on
+   g.realm.pu, kept in a small module of their own so the vault, the changing world, the prices, the roads, the road
+   events and the journey can read them without the life engine's chain of imports. Nothing here draws a random number
+   but seeded hashes, so a replay is the same.
+     beggarWarn   the Beggar King's children: a rival's scouts at the hall seen a day sooner (sim/vault.js scout)
+     militiaTurns a steady Greywater militia beats off a Cult raid there with the Company away (sim/changes.js cultRaids)
+     flourK       the flour saved at Millbrook: bread and supplies a tenth cheaper in Greywater and Highmoor (priceK, life)
+     cairnK       the ash-road cairns: the Cinder Reach's roads a little quicker (sim/roads.js roadK)
+     roadDangerK  the cairns and the pass log: dangers on those roads a little rarer (sim/events.js weightOf)
+     placesDepart the Company sets out: a thread's lead or a knot-cord reading, a fen tonic, a pilgrim's blessing (trip.js) */
+import { hashSeed } from './rng.js';
+import { REGIONS } from './world.js';
+import { dayNo, NODES } from './realm.js';
+
+export const PU_TUNE = {
+  threads: {visits: 3, cold: .14, way: .5, book: .25, lead: 60},
+  beggar: {alms: 1, days: 21, wrong: .2},
+  trade: {caught: .2, mem: .03, caughtMax: .4, ship: .15, shipDays: 7, book: .05, fight: .12, lamp: .2, seal: .2},
+  cut: {marks: [1, 3, 5], crack: [.3, .2, .1], fee: .6},
+  furnace: {walk: .6, brave: .1, cautious: -.1},
+  ice: {crack: .1, hook: .1},
+  holm: {day: .1, rank: .02, win: .5, front: .1, brave: .05, strong: .05, recruit: .35},
+  militia: {steady: 6, max: 10, slack: 7, turn: .6, per: .05, turnMax: .8},
+  flour: {days: 5, k: .9, swept: .15},
+  hedge: {win: .15, strong: .15, cut: .12},
+  drove: {guard: .5, rustlers: .3, beat: .65},
+  bee: {day: .07, fall: .08},
+  herb: {carry: 2, leech: .25},
+  burner: {cell: .3, win: .7, hurt: .3},
+  cairn: {spell: 3, days: 10, k: .92, safe: .7},
+  pass: {days: 6, safe: .7, slide: .1},
+  hearth: {night: .25, recruit: .12, bless: .05, stand: 8},
+  tide: {curio: .3, bottle: .12, wet: .2},
+  eggs: {slip: .12, ranger: .06, egg: .12},
+  renownCap: 1};
+const pu = g => (g && g.realm && g.realm.pu) || null;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* the region a point lies in (as sim/services.js regionAt) */
+export function regionAt(x, y){ let best = 'vellmarch', bd = Infinity; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
+export const regionOfNode = node => { const p = NODES[node]; return p ? regionAt(p[0], p[1]) : null; };
+export const siteRegion = s => s && s.x != null ? regionAt(s.x, s.y) : null;
+
+/* the Beggar King's children watching the roads to the hall: one more day's warning while it lasts */
+export const beggarWarn = g => { const B = pu(g) && pu(g).beggar; return B && B.until >= dayNo(g) ? 1 : 0; };
+/* the militia's level today: what it was drilled to, slackening a step for each week left alone */
+export function militiaLv(g){ const M = pu(g) && pu(g).militia; if (!M) return 0; return Math.max(0, M.lv - Math.floor(Math.max(0, dayNo(g) - M.day)/PU_TUNE.militia.slack)); }
+export const militiaSteady = g => militiaLv(g) >= PU_TUNE.militia.steady;
+export function militiaTurns(g, placeId, day){ if (placeId !== 'town') return false; const lv = militiaLv(g), T = PU_TUNE.militia; if (lv < T.steady) return false;
+  return hashSeed('militia', g.realm.seed, day) % 1000 < Math.min(T.turnMax, T.turn + (lv - T.steady)*T.per)*1000; }
+/* bread and supplies after the flour was saved: what = a service ('market', 'inn', 'tavern', 'general') or a life activity ('meal', 'market', 'marketday') */
+const FLOUR = new Set(['market', 'inn', 'tavern', 'general', 'meal', 'marketday']);
+export const flourOn = g => { const F = pu(g) && pu(g).flour; return !!(F && F.until >= dayNo(g)); };
+export const flourK = (g, placeId, what) => flourOn(g) && (placeId === 'town' || placeId === 'highmoor') && FLOUR.has(what) ? PU_TUNE.flour.k : 1;
+/* the ash-road cairns and the pass log */
+export const cairnOn = g => { const C = pu(g) && pu(g).cairn; return !!(C && C.until >= dayNo(g)); };
+export const cairnK = (g, a, b, mode) => (mode === 'foot' || mode === 'coach') && cairnOn(g) && regionOfNode(a) === 'cinder' && regionOfNode(b) === 'cinder' ? PU_TUNE.cairn.k : 1;
+export const passOn = g => { const P = pu(g) && pu(g).pass; return !!(P && P.until >= dayNo(g)); };
+export function roadDangerK(g, e, region){ if (!pu(g)) return 1;
+  if (region === 'frostspine' && passOn(g) && (e.danger || e.id === 'frost')) return PU_TUNE.pass.safe;
+  if (region === 'cinder' && cairnOn(g) && (e.danger || e.id === 'ashsquall')) return PU_TUNE.cairn.safe;
+  return 1; }
+/* a thread's lead for a site, a knot-cord reading for a site of the Gloamfen */
+export const leadFor = (g, siteId) => { const Ld = pu(g) && pu(g).lead; return !!(Ld && Ld.site === siteId && Ld.until >= dayNo(g)); };
+export const cordsFor = (g, site) => !!(pu(g) && pu(g).cords && siteRegion(site) === 'gloamfen');
+export const tonics = g => (pu(g) || {}).tonic || 0;
+/* the Company sets out on a contract (sim/trip.js, as pastimes' setOut): a thread's lead or a knot-cord reading for this
+   site marks its first traps and reads its lair surer (the survey's path, mods.survey); a fen tonic goes with it into the
+   fog the visit will meet (wx: sim/trip.js visitWeather); a pilgrim's blessing lifts its spirits. Returns the feed's words */
+export function placesDepart(g, site, T, wx){ const R = pu(g); if (!R || !site || !T) return []; const out = [], mods = T.mods || (T.mods = {});
+  if (leadFor(g, site.id)){ R.lead = null; mods.survey = true; out.push(`What the rolls of Highmoor told of ${site.name} goes with the Company: its master's ways and its first traps.`); }
+  else if (cordsFor(g, site)){ R.cords = null; mods.survey = true; out.push(`The elders of Reedmarsh read the cords for ${site.name}: the Company knows where its first traps lie.`); }
+  if (R.tonic > 0 && wx && (wx.k === 'fog' || wx.k === 'mist')){ R.tonic--; mods.tonic = true; out.push('The Company carries a fen tonic into the fog: it will clear their eyes.'); }
+  if (R.bless){ R.bless = null; for (const n of T.party || []){ const h = g.heroes[n]; if (h) h.mood = clamp((h.mood || 0) + PU_TUNE.hearth.bless, -1, 1); } out.push('The Company carries the blessing of a pilgrim it brought in off the pass at Coldwater.'); }
+  return out; }

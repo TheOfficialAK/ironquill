@@ -11,7 +11,15 @@ import { META } from '../gfx/draw.js';
 import { setGroundLook } from './ground.js';
 
 /* the ambient light of each underground setting (the crypt's own: rgb(74,68,88)) */
-export const AIR = {crypt: null, sewer: 'rgb(60,74,66)', mine: 'rgb(78,66,54)', feyhall: 'rgb(66,88,84)', forge: 'rgb(98,58,46)', frost: 'rgb(74,88,112)'};
+export const AIR = {crypt: null, sewer: 'rgb(60,74,66)', mine: 'rgb(78,66,54)', feyhall: 'rgb(66,88,84)', forge: 'rgb(98,58,46)', frost: 'rgb(74,88,112)',
+  karrow: 'rgb(52,48,56)', rimeice: 'rgb(84,108,138)'};      // (the epics' own, E4: the Mattock Kings' halls deep dark, the ice caves lit blue through the ice)
+/* the epics' snow lying on the floor (E4): the ledges' hollows and the ice caves' drifts (view/ground.js reads look.snow:
+   1 lying, 2 trodden, 3 a dusting), more by the walls than in the middle of a way */
+const SNOWY = {fells: .55, rimeice: .4};
+function snowOf(d, k){ const W = d.W, N = W*d.H, out = new Uint8Array(N);
+  for (let i = 0; i < N; i++){ const c = i % W, r = (i / W) | 0, t = d.tiles[i]; if (t === 0) continue; let walls = 0; for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < N && d.tiles[j] === 0) walls++;
+    const h = hash(c >> 1, r >> 1)*.6 + hash(c, r)*.4 + walls*.18; out[i] = h > 1 - k ? 1 : h > .9 - k ? 3 : 0; }
+  return out; }
 const hash = (c, r) => { let h = Math.imul(c + 7, 374761393) ^ Math.imul(r + 13, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 const LOOK = new WeakMap();
 /* the crypt setting's sites by kind (iq-m5-116): walls (tall, low sprites) or natural rock (view/cliffart.js), the floor's
@@ -32,8 +40,9 @@ export function floorLook(run, d){
   const key = S.walls, has = META['dw_' + key + '_0'];
   L = {set: run.where.set, open: !!S.open, bg: S.bg || null, tall: has ? 'dw_' + key + '_' : null, low: META['dws_' + key + '_0'] ? 'dws_' + key + '_' : null, air: AIR[run.where.set] || null, frost: !!S.frost, channel: run.where.set === 'sewer'};      // (channel: a sewer's water runs down its passages, iq-m5-116)
   // under the open sky: the walls broken low, but for a standing stretch here and there (a tenth, in runs of two or three)
+  if (SNOWY[run.where.set] && d.tiles) L.snow = snowOf(d, SNOWY[run.where.set]);
   if (L.open){ const cut = new Uint8Array(d.W*d.H); for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) cut[r*d.W + c] = hash(c >> 1, r >> 1) < .14 && hash(c, r) < .8 ? 0 : 1; L.cut = cut;
-    const fk = new Uint8Array(d.W*d.H); for (let i = 0; i < fk.length; i++) fk[i] = d.roomOf && d.roomOf[i] >= 0 ? S.fk[0] : S.fk[1]; setGroundLook(d, {fk}); }
-  else if (S.floor) setGroundLook(d, {tint: S.floor});
+    const fk = new Uint8Array(d.W*d.H); for (let i = 0; i < fk.length; i++) fk[i] = d.roomOf && d.roomOf[i] >= 0 ? S.fk[0] : S.fk[1]; setGroundLook(d, {fk, snow: L.snow || null}); }
+  else if (S.floor) setGroundLook(d, {tint: S.floor, snow: L.snow || null});
   LOOK.set(d, L); return L;
 }
