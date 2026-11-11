@@ -64,8 +64,8 @@ function bridgeLift(sr){
       if (o.type === 'bridgedeck'){ z = DECK.bridge; break; } const u = ((o.v >> 10) & 3) === 2 ? o.x + o.w - e.x : e.x - o.x; z = Math.max(z, Math.round(DECK.bridge*Math.max(0, Math.min(1, u/.55)))); }
     e.lift = z; e.dk = z ? 1.2 : 0; }      // (on the boards: drawn over the span they stand on, the near rail's posts their only cover)
 }
-export function crossStage(sr){
-  const d = sr.d, F = d.ferry; if (d.vessel) return deckStage(sr); if (!F){ bridgeLift(sr); const st = [], gr = []; laps(sr, gr); return gr.length ? {stage: st, stageGround: gr} : null; }
+export function crossStage(sr, sky, vt){
+  const d = sr.d, F = d.ferry; if (d.vessel) return deckStage(sr, sky, vt); if (!F){ bridgeLift(sr); const st = [], gr = []; laps(sr, gr); return gr.length ? {stage: st, stageGround: gr} : null; }
   const B = boatOf(sr), man = sr.npcs && sr.npcs[0] && sr.npcs[0].alive ? sr.npcs[0] : null, poling = !!(man && man.pole), crossing = B.ph === 'cross' || B.ph === 'come', dir = B.ph === 'come' || B.back ? -1 : 1;      // (come: fetched over by the bell, and back: the crossing home, both the other way, iq-m5-216)
   for (const e of [...sr.heroes, ...(sr.npcs || [])]) e.lift = deckUnder(sr, e, B);
   // a boat under sail (Gull Rock's smack, iq-m5-189, sim/gullmap.js): its sail set while it crosses, furled on the boom
