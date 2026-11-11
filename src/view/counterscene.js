@@ -182,8 +182,8 @@ export function counterScene(h, g, x, y, w, o){ const kind = COUNTER_KINDS.inclu
   counter(g, kind, w, H, cy); onCounter(g, kind, w, cy, t);
   for (const s of here){ const q = offers[s.i];
     if (kind !== 'stables'){ const ix = s.x + Math.round((s.w - 18)/2); offerIcon(g, q.ic || {}, ix, s.y, t); if (o.sel === q.key){ g.strokeStyle = '#f2c55e'; g.lineWidth = 1; g.strokeRect(OX + ix - 2.5, OY + s.y - 2.5, 23, 23); } }
-    if (q.label){ const lw = textWidth(q.label), lx = s.x + Math.round(s.w/2); if (lw + 4 <= s.w){ rect(g, 'rgba(20,16,34,.55)', lx - Math.ceil(lw/2) - 2, cy + 8, lw + 4, 10); T(g, q.label, lx + OX, cy + 9 + OY, o.sel === q.key ? '#f2c55e' : '#e8e2f2', 'center'); } } }
-  if (!offers.length && o.empty){ const lw = textWidth(o.empty), mx = Math.round((L.x0 + L.x1)/2); if (lw + 8 <= L.x1 - L.x0){ rect(g, 'rgba(20,16,34,.55)', mx - Math.ceil(lw/2) - 4, cy + 8, lw + 8, 10); T(g, o.empty, mx + OX, cy + 9 + OY, '#a39cba', 'center'); } }
+    if (q.label){ const lw = textWidth(q.label), lx = s.x + Math.round(s.w/2); if (lw + 4 <= s.w){ rect(g, '#120e18', lx - Math.ceil(lw/2) - 3, cy + 7, lw + 6, 12); rect(g, '#2a2236', lx - Math.ceil(lw/2) - 2, cy + 8, lw + 4, 10); T(g, q.label, lx + OX, cy + 9 + OY, o.sel === q.key ? '#f2c55e' : '#e8e2f2', 'center'); } } }
+  if (!offers.length && o.empty){ const lw = textWidth(o.empty), mx = Math.round((L.x0 + L.x1)/2); if (lw + 8 <= L.x1 - L.x0){ rect(g, '#120e18', mx - Math.ceil(lw/2) - 5, cy + 7, lw + 10, 12); rect(g, '#2a2236', mx - Math.ceil(lw/2) - 4, cy + 8, lw + 8, 10); T(g, o.empty, mx + OX, cy + 9 + OY, '#a39cba', 'center'); } }
   if (pages > 1){ for (const [ax, dir] of [[w - 22, 1], [w - 40, -1]]){ const on = dir > 0 ? p < pages - 1 : p > 0; rect(g, on ? '#3a2c1e' : '#2a2018', ax, H - 12, 14, 10); g.fillStyle = on ? '#f2c55e' : '#6a5a3a';
       for (let i = 0; i < 3; i++) g.fillRect(OX + ax + (dir > 0 ? 5 + i : 8 - i), OY + H - 10 + i, 1, 6 - i*2); } }
   g.restore(); OX = 0; OY = 0;
