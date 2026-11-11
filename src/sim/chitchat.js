@@ -21,7 +21,6 @@ import { questLog } from './questlog.js';
 import { saidLately, VIEW_MEM } from './voices.js';
 import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
 import { FOUNDER_PART } from './classes.js';
-import { finderTalk } from './finder.js';      // the Party Finder: a friend out on another guild's run, a run just done, a name on the queue (iq-m5-211)
 import { growNow, GROW_SAY } from './growtalk.js';      // the guild growing: new hands, captains, squads, the hall filling (iq-m5-201)
 import { COMM_SAY, HEAT_SAY } from './heattalk.js';      // commissions and the Heat dial in talk (iq-m5-203)
 import { topicChat, topicExchange, otherLine, reunionExchange, TALKBANK_TUNE } from './talkbank.js';      // what is going on, as the builds since natural talk added it (iq-m5-202)
@@ -100,7 +99,6 @@ export function heroChat(g, name, where, o, rnd){
   if (where === 'hall' && g.forge){ const day = Math.floor((g.clock || 0)/DAY), R = g.forge.roll || {}, L = Object.entries(R).filter(([id, e]) => POWERS[id] && e && e.day != null && day - e.day <= 3).sort((a, b) => b[1].day - a[1].day)[0], I = g.forge.lastImprint;      // the forge's news (iq-m5-199)
     if (L) add(FORGE_SAY.learned, 2.5, {power: POWERS[L[0]][0]}); if (I && POWERS[I.pid] && day - I.day <= 3) add(FORGE_SAY.imprinted, 3, {power: POWERS[I.pid][0]}); }
   if (where === 'camp') add(CAMP_SAY, 2);
-  for (const [lines, w, v] of finderTalk(g, name, mates)) add(lines, w, v);
   // the guild board's commissions and the Heat dial, read only (iq-m5-203): a note in hand or pinned, one just met, the dial
   { const C = (g.realm || {}).comm, day = Math.floor((g.clock || 0)/DAY), log = (C && C.log) || [], last = log[log.length - 1];
     if (last && day - last.day < 1) add(last.size === 'w' ? COMM_SAY.done.concat(COMM_SAY.weekly) : COMM_SAY.done, .25);

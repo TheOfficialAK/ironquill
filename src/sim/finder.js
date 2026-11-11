@@ -42,12 +42,18 @@ import { fixLoans, lentNames } from './loans.js';
 import { touchRival, standWord, avgLv, planHeldTrip, tripIn, tripOut, routeLen } from './rivals.js';
 import { wallThread, wallPost } from './wall.js';
 import { notePool, poolK } from './muster.js';
-import { bossOdds, MOVES } from './away.js';
+import { bossOdds, MOVES, DOOR_BAR } from './away.js';
 import { starterKit, makeItem } from './items.js';
 import { wantedBy, clearStash } from './guild.js';
 import { noteBeyond, snapParty } from './beyond.js';
 import { guildCols } from './heraldry.js';
+import { noteBack } from './backs.js';
 const guildColOf = g => guildCols(g)[0];
+
+/* the live contract's door, set by main.js: (g, name) => true when one of the Company has joined the contract being
+   played (sim/run.js joinRun); null in the tools and in time away, where the contract is settled whole at its start */
+export const FINDER_HOOKS = {join: null};
+export const tryJoin = (g, n) => !!(FINDER_HOOKS.join && FINDER_HOOKS.join(g, n));
 
 export const FINDER = {
   cap: [1, 1, 2, 2, 3, 3, 3],                       // runs out at once, by rank F, E, D, C, B, A, S (G1)
@@ -66,6 +72,7 @@ export const FINDER = {
   stand: {won: 12, lost: 5, asked: 3, short: -6, turned: -3, cap: 30},
   short: {odds: .35, k: .5},                        // a Rival or raiding guild may short the share
   steward: {Bold: 3, Steady: 2, Careful: 1},        // heroes the Steward keeps on the queue (A1)
+  suicide: .6,                                      // a short Company with nobody in the seat takes no contract whose odds fall under this share of the Charter's bar
   keep: 8, asksKeep: 6};
 
 const R_ = g => g && g.realm;
@@ -213,7 +220,11 @@ export function startRun(g, n, q, siteId, o){
   const seed = hashSeed('finder', id, q.id | 0, R_(g).seed | 0) >>> 0;
   const run = {id, name: n, kind: 'finder', by: o.by || 'ask', from: q.id, guild: q.name, col: q.banner.cols[0], site: siteId, home: from, comp, gold: o.fee | 0, phase: 'out', start: g.clock, end: arrive, path, seed, inAt: tripIn(T), outAt: tripOut(T), short: mayShort(q)};
   L.push(run);
-  if (comp && from !== 'hall'){ const TT = R_(g).trip; if (TT){ TT.party = (TT.party || []).filter(x => x !== n); if (g.life && g.life.acts) delete g.life.acts[n]; } }
+  if (comp && from !== 'hall'){ const TT = R_(g).trip; if (TT){ TT.party = (TT.party || []).filter(x => x !== n); if (g.life && g.life.acts) delete g.life.acts[n];
+      // a stand-in may help out (the user, 11 Nov): the fittest free hero at the hall for the seat sets out by the roads
+      // to the Company and fills the seat until the member is back (sim/rejoin.js joins them to it where it stays)
+      const s = pickStandIn(g, n); if (s){ TT.stand = Object.assign({}, TT.stand || {}, {[n]: s}); sendToCompany(g, s, 'hall'); run.stand = s; } } }
+  else if (comp){ const s = pickStandIn(g, n); if (s) run.stand = s; }      // (at the hall: the stand-in simply goes with the Company, sim/company.js companyParty)
   takeOffFinder(g, n);
   feed(g, `${n} sets out for ${siteName(siteId)} to run it with ${q.name} (${hoursW(h)} by the roads; back in about ${hoursW((run.outAt - g.clock)/HOUR + h)}).${comp ? canCarryOn(g) ? ' The Company carries on without them meanwhile.' : ' The Company waits for them where it stays.' : ''}`, {col: run.col});
   return run; }
@@ -266,9 +277,10 @@ export function runHour(g, L){
   if (L.phase === 'back' && g.clock >= L.end){ const i = fixLoans(g).indexOf(L); if (i >= 0) fixLoans(g).splice(i, 1); payOut(g, L, q); if (L.comp) backToCompany(g, L); }
 }
 function backToCompany(g, L){ const T = R_(g).trip, at = L.to || 'hall';
+  if (T && T.phase === 'delve' && T.site === at && tryJoin(g, L.name)){ feed(g, `${L.name} goes into ${siteName(at)} after the Company and catches up with it, one more for the rest of the contract${(T.stand || {})[L.name] ? `; ${T.stand[L.name]} stays to the end and goes home after` : ''}.`, {good: true}); return; }
   if (T && T.phase === 'home' && (T.place || 'hall') === at && at !== 'hall'){ if (!(T.party || []).includes(L.name)) (T.party = T.party || []).push(L.name); feed(g, `${L.name} rejoins the Company at ${placeName(at)}.`, {good: true}); return; }
   if (at === 'hall' && (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall'))) return;      // home with the Company at the hall
-  sendToCompany(g, L.name, at); }
+  const q = sendToCompany(g, L.name, at); if (q) q.run = true; }
 function fallThrough(g, L, line){ const to = L.comp ? companyGoal(g) : 'hall', {path, h} = trek(g, L.site, to); L.res = {fell: true, won: false, gold: 0, fee: Math.round((L.gold || 0)*FINDER.fallFee), xp: 0, renown: 0};
   Object.assign(L, {phase: 'back', to, start: g.clock, end: g.clock + h*HOUR, path}); feed(g, line + '.', {col: L.col, bad: true}); }
 
@@ -281,24 +293,47 @@ function payOut(g, L, q){ const res = L.res || {}, h = g.heroes[L.name], F = fix
   if (q && !res.fell){ if (res.short) touchFinder(g, q, FINDER.stand.short, `${q.name} shorted the «G»'s share.`); else touchFinder(g, q, res.won ? FINDER.stand.won : FINDER.stand.lost, `${L.name} of the «G» ran ${siteName(L.site)} with them${res.won ? '' : ', and it went badly'}.`);
     const on = rivalsOf(g).filter(z => z.alive && z.banner); wallThread(g, q, res.short ? 'pf_short' : res.won ? 'pf_thanks' : 'pf_grumble', {site: siteName(L.site), name: L.name, cls: (h && h.cls) || 'hero', town: 'Greywater'}, on); }
   if (h){ h.finderRuns = (h.finderRuns || 0) + 1; if (res.won) h.finderWon = (h.finderWon || 0) + 1; }
+  noteBack(g, {names: [L.name], from: 'loan', guild: L.guild, won: !!res.won, since: L.start});      // (the reunion talk reads it, sim/talkbank.js)
   const where = L.comp ? 'back with the Company' : 'home';
   feed(g, res.fell ? `${L.name} is ${where} from a run that fell through: +${(res.fee || 0).toLocaleString('en')} gold for the trouble.` : `${L.name} is ${where} from the run with ${L.guild}: +${gold.toLocaleString('en')} gold${res.short ? ' (they shorted the share)' : ''}${piece ? `, and ${piece} for the stash` : ''}.`, {col: L.col, good: !!res.won});
   F.log.push({id: L.id, name: L.name, guild: L.guild, site: L.site, won: !!res.won, fell: !!res.fell, gold, xp: res.xp || 0, renown: rn, piece, short: !!res.short, at: g.clock}); if (F.log.length > FINDER.keep) F.log.splice(0, F.log.length - FINDER.keep); }
 
+/* ---------------------------------------------------------------- stand-ins (the user's refinement of 11 Nov) */
+/* "stand-in can help out. but will leave when the main hero is returning": the fittest free hero at the hall for the
+   member's seat (a healer for a healer, someone who tanks for a tank, else the same calling, else the best), never one
+   of the Company, a squad, a guard post or anyone away */
+export function pickStandIn(g, n){ const h0 = g.heroes[n]; if (!h0 || FINDER_HOOKS.noStand) return null; const C = companyOf(g), away = awaySet(g), T = R_(g).trip, held = new Set(Object.values((T && T.stand) || {}));      // (noStand: the policing reads the rule without stand-ins)
+  const pool = Object.entries(g.heroes).filter(([m, h]) => !C.has(m) && m !== n && !away.has(m) && !held.has(m) && !onSquad(g, m) && h.duty !== 'guard' && !injured(g, h) && !onQueue(g, m) && !isOnFinderRun(g, m));
+  const seat = c => (isHealer(h0.cls) && isHealer(c) ? 4 : 0) + (isTank(h0.cls) && isTank(c) ? 4 : 0) + (c === h0.cls ? 2 : 0) + (isFront(h0.cls) && isFront(c) ? 1 : 0);
+  pool.sort((a, b) => seat(b[1].cls) - seat(a[1].cls) || (b[1].lv || 1) - (a[1].lv || 1) || (a[0] < b[0] ? -1 : 1));
+  return pool.length ? pool[0][0] : null; }
+/* a member out on a run with nobody in their seat */
+export const unfilled = (g, stand) => companyOutOnRun(g).filter(L => !Object.prototype.hasOwnProperty.call(stand || {}, L.name)).map(L => L.name);
+/* never a suicide mission (the user: "if no stand-in available, they should only agree to enter a dungeon or otherwise if
+   it isnt a suicide mission"): the Steward's read of a short Company's odds at every floor's guardian (sim/away.js bossOdds,
+   as at the lair door), against the Charter's bar; well under it (FINDER.suicide of the bar), the contract is not taken */
+export function longOdds(g, site, names){ const s = typeof site === 'string' ? siteById(site) : site; if (!s) return false; const G = GRADES[s.grade]; if (!G) return false;
+  const party = names.filter(n => g.heroes[n]).map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, acumen: h.acumen || .65, traits: h.traits, gear: h.gear || {}, stress: h.stress || 0}; });
+  if (party.length === 3) party.three = true;
+  let p = 1; for (let fl = 0; fl < G.floors; fl++){ const last = fl === G.floors - 1; p *= Math.min(.99, bossOdds(party, s.level, g.know || {}, last ? 'warden' : fl ? 'sentinel' : 'gravecaller', fl, s.grade, last, 1, G.floors)); }
+  const bar = (DOOR_BAR[(g.charter || {}).temperament] || DOOR_BAR.Steady)*FINDER.suicide;
+  return p < bar ? {p, bar} : false; }
+
 /* ---------------------------------------------------------------- the Company carries on (F1, amended) */
 /* while one or more of the Company are out on a finder run, the rest carry on with at least three of them and someone
    who heals and someone who tanks (sim/classes.js isHealer, isTank: a paladin fills both); names: those with it now */
-export function canCarryOn(g, names){ const C = companyOf(g), out = new Set(finderOut(g));
-  const left = (names || [...C].filter(n => !out.has(n) && g.heroes[n] && !injured(g, g.heroes[n]))).filter(n => g.heroes[n]).map(n => g.heroes[n].cls);
+export function canCarryOn(g, names){ const C = companyOf(g), out = new Set(finderOut(g)), T = R_(g).trip, ST = (T && T.stand) || {};
+  const left = (names || [...C].filter(n => !out.has(n) && g.heroes[n] && !injured(g, g.heroes[n])).concat([...out].map(n => ST[n]).filter(s => s && g.heroes[s] && !injured(g, g.heroes[s])))).filter(n => g.heroes[n]).map(n => g.heroes[n].cls);
   return left.length >= 3 && left.some(isHealer) && left.some(isTank); }
 export const companyOutOnRun = g => { const C = companyOf(g); return finderRuns(g).filter(L => C.has(L.name)); };
 /* the Company's card and the HEROES list: who is out, with whom, when back */
 export function runLine(g, L){ const hrs = Math.max(1, Math.round(((L.phase === 'back' ? L.end : L.phase === 'job' ? L.jobEnd : L.outAt) - g.clock)/HOUR));
   const back = Math.max(1, Math.round((L.outAt + (L.end - L.start) - g.clock)/HOUR));      // (out there, wait, inside, and the same road back)
-  if (L.phase === 'out') return `${L.name} is on the way to ${siteName(L.site)} to run it with ${L.guild} (back in about ${back} h)`;
-  if (L.phase === 'wait') return `${L.name} waits at ${siteName(L.site)} for ${L.guild} (back in about ${back} h)`;
-  if (L.phase === 'job') return `${L.name} is inside ${siteName(L.site)} with ${L.guild} (about ${hrs} h left)`;
-  return `${L.name} is on the way back from ${L.guild}'s run at ${siteName(L.site)} (${hrs} h)`; }
+  const T = R_(g).trip, st = L.comp && T && (T.stand || {})[L.name], sIn = st ? `; ${st} stands in for them until they are back` : '';      // (who is standing in for whom, and until when: the user, 11 Nov)
+  if (L.phase === 'out') return `${L.name} is on the way to ${siteName(L.site)} to run it with ${L.guild} (back in about ${back} h)${sIn}`;
+  if (L.phase === 'wait') return `${L.name} waits at ${siteName(L.site)} for ${L.guild} (back in about ${back} h)${sIn}`;
+  if (L.phase === 'job') return `${L.name} is inside ${siteName(L.site)} with ${L.guild} (about ${hrs} h left)${sIn}`;
+  return `${L.name} is on the way back from ${L.guild}'s run at ${siteName(L.site)} (${hrs} h)${st ? `; ${st} hands back the seat when they arrive` : ''}`; }
 export function waitLineFinder(g){ const out = companyOutOnRun(g); if (!out.length) return null;
   return out.map(L => runLine(g, L)).join('; '); }
 
@@ -362,17 +397,3 @@ export const FINDER_TIPS = {
   finderMode: {title: 'Party Finder', what: 'Who puts heroes on the Party Finder\'s queue: OFF (no asks come to you), YOUR CHOICE ONLY (only those you put on it), or THE STEWARD\'S (he keeps one to three heroes outside the Company and the squads on it, more if Bold).', forWhat: 'The Company\'s own only ever go by your hand.',
     how: 'Change it on the Charter.', page: 'finder'},
   finderCap: {title: 'Runs at once', what: 'How many of the guild may be out on finder runs at once: one at ranks F and E, two at D and C, three from B.', forWhat: 'It keeps the finder a side road beside the Company and the squads.', how: 'Rise in rank for more.', page: 'finder'}};
-
-/* ---------------------------------------------------------------- talk (the standing rule "talk for every new feature")
-   What heroes say of the finder where they are (sim/chitchat.js heroChat): a friend out on another guild's run, their own
-   run just done, their own name on the queue. Words only; kept private like the rest of the chatter */
-export const FINDER_TALK = {
-  away: ['Wonder how {mate} is getting on with {guild}.', '{mate} had better come back with a story or two.', 'Odd, {mate} not being here.', 'If {guild} gets {mate} hurt, they will hear from me.', 'I hope {guild} split it fair with {mate}.', '{mate} will be telling us about {guild} for a month.', 'Bet {mate} is showing {guild} how it is done.', 'Quiet without {mate}.'],
-  back: ['{guild} were all right, once you got used to them.', 'Good to be back. Their cook was worse than ours.', 'Ran a dungeon with {guild}. They talk too much on the stairs.', 'I learned a trick or two from {guild}.', 'They kept their word, {guild} did.', 'Never been so glad to see our own banner.'],
-  queued: ['If some guild wants a hand, I am free.', 'Steward says I might be lent to another guild for a run.', 'I would not mind seeing how another guild works a dungeon.', 'Waiting on word from the wall. Someone will want a hand.', 'Any run going, I will take it.']};
-/* the lines for a hero (where: hall, town, camp): [[lines, weight, vars], ...] */
-export function finderTalk(g, name, mates){ const out = [], R = R_(g); if (!R) return out;
-  for (const L of finderRuns(g)) if (L.name !== name && (!mates || mates.includes(L.name) || (g.company && (g.company.members || []).includes(L.name)))) { out.push([FINDER_TALK.away, 1.4, {mate: L.name, guild: L.guild}]); break; }
-  const last = ((R.finder || {}).log || []).slice().reverse().find(e => e.name === name && !e.fell && (g.clock - e.at) < 2*DAY); if (last) out.push([FINDER_TALK.back, 2.2, {guild: last.guild}]);
-  if (onQueue(g, name)) out.push([FINDER_TALK.queued, .8, {}]);
-  return out; }

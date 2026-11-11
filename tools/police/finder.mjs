@@ -57,7 +57,10 @@ export async function sim(opts){
       // the Company setting out while one of its own is out on a run: three or more, a healer and a tank, no stand-in for them
       if (compOut.length && T && T.phase === 'out' && T.start > g.clock - HOUR && !(T.purpose && T.purpose.k === 'mend')){ const names = (T.party || []).filter(n => g.heroes[n]);      // (a journey to the healers with the wounded is the old rule's, and goes as it must)
         if (!Fi.canCarryOn(g, names)) add(`the Company set out with ${names.join(', ')} while ${compOut.map(L => L.name).join(', ')} was out on a run: three, a healer and a tank are needed`, `seed ${seed}, day ${dayNo(g)}`); else tally.carried++;
-        for (const L of compOut){ if ((T.party || []).includes(L.name)) add(`${L.name} out on a run and with the Company as it set out`); if (Object.keys(T.stand || {}).includes(L.name)) add(`a stand-in took ${L.name}'s seat while they were out on a run`); } }
+        const gap = Fi.unfilled(g, T.stand); if (gap.length && T.kind === 'contract'){ const lo = Fi.longOdds(g, T.site, names); if (lo) add(`the Company took ${T.site} short of ${gap.join(', ')} with nobody in the seat at long odds (${lo.p.toFixed(2)}): never a suicide mission`); }
+        for (const L of compOut){ if ((T.party || []).includes(L.name)) add(`${L.name} out on a run and with the Company as it set out`); const s = (T.stand || {})[L.name]; if (s){ tally.stood = (tally.stood || 0) + 1; if (!(T.party || []).includes(s)) add(`${s} stands in for ${L.name} but is not with the Company`); } } }
+      // a stand-in whose member is back hands the seat back where the Company stays (never two in one seat once it rests)
+      if (T && T.phase === 'home' && T.party){ for (const [m, s] of Object.entries(T.stand || {})) if (T.party.includes(m) && T.party.includes(s) && h % 24 === 23) add(`${s} still in ${m}'s seat a day after ${m} was back`); }
       for (const L of Fi.finderRuns(g)){ if (!gold0[L.id]){ gold0[L.id] = 1; tally.runs++; if (L.comp) tally.comp++;
           const q = ((g.realm.rivals || {}).list || []).find(z => z.id === L.from); if (q && Ri.standWord(q.stand || 0) === 'Nemesis') add(`${L.name} set out with ${q.name}, who count the guild Nemesis`);
           if (L.comp && !Fi.queuedByYou(g, L.name) && L.by !== 'ask' && L.by !== 'offer') add(`${L.name} of the Company sent out without the player's hand`); }
@@ -77,12 +80,15 @@ export async function sim(opts){
   if (opts.log) console.log('finder tally', JSON.stringify(tally));
   return out; }
 
-/* the forced case: a founder sent from the hall; the Company carries on with three, a healer and a tank, or waits */
+/* the forced case: a founder sent from the hall; the Company carries on with three, a healer and a tank, or waits (stand-ins
+   left out of reach, so the rule without them is what is read); then with a stand-in to be had, it takes the seat and
+   gives it back */
 export async function rule(opts){
   const out = [], add = (t, w) => out.push(F('error', 'finder', t, w || FI));
   const Fi = await imp(FI), Ri = await imp('src/sim/rivals.js'), Ct = await imp('src/sim/continuity.js'), { HOUR, dayNo } = await imp('src/sim/realm.js');
   for (const [cls, carry] of [['ranger', true], ['paladin', false]]){
     const {g, advance} = await player(cls === 'ranger' ? 6100 : 7300); let prev = Ct.snapshot(g), sent = null, setOut = false, back = false, waitedWhy = false;
+    const keep = Fi.pickStandIn; Fi.FINDER_HOOKS.noStand = true;
     for (let h = 0; h < 24*40 && !back; h++){
       const n = ((g.company || {}).members || []).find(x => g.heroes[x] && g.heroes[x].cls === cls), T = g.realm.trip;
       if (!sent && dayNo(g) >= 3 && n && (!T || T.phase === 'home') && !g.realm.request && Fi.mayGo(g, n, true)){
@@ -101,7 +107,29 @@ export async function rule(opts){
     if (!carry && !waitedWhy) add(`with the ${cls} away, the Company's waiting line never named them`);
     if (!back) add(`the ${cls} never came back to the Company after the run`);
     if (opts && opts.log) console.log(cls, {setOut, back, waitedWhy});
+    Fi.FINDER_HOOKS.noStand = false;
   }
+  // with a stand-in to be had: the Paladin away, a hall hero takes the seat, the Company sets out, and after the run the
+  // stand-in hands it back where the Company stays
+  { const {g, advance} = await player(7300); let prev = Ct.snapshot(g), sent = null, stood = null, handed = false;
+    for (let h = 0; h < 24*60 && !handed; h++){ const T = g.realm.trip, n = ((g.company || {}).members || []).find(x => g.heroes[x] && g.heroes[x].cls === 'paladin');
+      if (!sent && dayNo(g) >= 12 && n && (!T || T.phase === 'home') && !g.realm.request && Fi.mayGo(g, n, true) && Fi.pickStandIn(g, n)){
+        const q = ((g.realm.rivals || {}).list || []).filter(z => z.alive && !z.trip && (z.heroes || []).length >= 3 && Ri.standWord(z.stand || 0) !== 'Nemesis').sort((a, b) => a.id - b.id)[0];
+        const s = q && (await imp('src/sim/realm.js')).SITES.find(x => !x.gone && x.grade <= 2 && (g.realm.sites[x.id] || {}).state === 'charted');
+        if (q && s){ const L = Fi.startRun(g, n, q, s.id, {by: 'ask', fee: 10}); if (L) sent = {n, L}; } }
+      advance(HOUR); for (const b of Ct.continuity(g, prev)) add(`continuity (stand-in): ${b.text || b}`, `day ${dayNo(g)}`); prev = Ct.snapshot(g);
+      if (!sent) continue; const T2 = g.realm.trip;
+      if (Fi.isOnFinderRun(g, sent.n) && T2 && (T2.stand || {})[sent.n] && (T2.party || []).includes(T2.stand[sent.n])) stood = T2.stand[sent.n];
+      if (stood && !Fi.isOnFinderRun(g, sent.n) && T2 && (T2.party || []).includes(sent.n) && !(T2.party || []).includes(stood)) handed = true; }
+    if (!sent) add('the stand-in case never sent the Paladin out (no stand-in to be had)');
+    else { if (!stood) add('with a stand-in to be had, nobody took the Paladin\'s seat while he was out on a run'); else if (!handed) add(`${stood} never handed the Paladin's seat back after the run`); }
+    if (opts && opts.log) console.log('stand-in', {stood, handed}); }
+  // never a suicide mission: a short Company's read of a hard site falls under the bar, of an easy one does not
+  { const Re = await imp('src/sim/realm.js'), G = {heroes: {A: {cls: 'paladin', lv: 8, gear: {}}, B: {cls: 'mage', lv: 8, gear: {}}, C: {cls: 'berserker', lv: 8, gear: {}}}, charter: {temperament: 'Steady'}};
+    const hard = Re.SITES.filter(s => !s.dyn && s.grade >= 5)[0], easy = Re.SITES.filter(s => !s.dyn && s.grade === 1).sort((a, b) => a.level - b.level)[0];
+    G.heroes.A.lv = G.heroes.B.lv = G.heroes.C.lv = easy.level + 2;
+    if (!Fi.longOdds(G, hard, ['A', 'B', 'C'])) add(`three heroes of level ${easy.level + 2} would take on ${hard.name} (Grade ${hard.grade}): a suicide mission`);
+    if (Fi.longOdds(G, easy, ['A', 'B', 'C'])) add(`three heroes at level would refuse ${easy.name}: the bar is too strict`); }
   return out; }
 
 if (process.argv[1] && process.argv[1].endsWith('finder.mjs')){

@@ -143,6 +143,15 @@ F1 lets you send a founder, as you asked, and keeps the family together: the Com
 - The Company's card and the HEROES list say who is out, with whom and when they will be back.
 - Fights already scale to the party's size (`PARTY_TUNE`); a party of three is checked to play sensibly, the summary model for time away too.
 
+**F1 refined (the user, 11 Nov, by the parent session):** "stand-in can help out. but will leave when the main hero is returning. if no stand-in available, they should only agree to enter a dungeon or otherwise if it isnt a suicide mission." and "the hero returning will join in the dungeon as an additional member for the remainder of the trip. before the stand-in leaves after." So, as built:
+
+- A stand-in may fill the seat of the one away: the fittest free hero at the hall for that seat (`sim/finder.js pickStandIn`). At the hall they simply go with the Company; away from it they travel to the Company by the roads (`sim/rejoin.js sendToCompany`) and join it where it stays. Nobody appears without travelling.
+- The stand-in hands the seat back where the Company is when the member rejoins and walks home by the roads (`sim/rejoin.js releaseLeavers`); inside a contract they stay to its end and leave after it.
+- With nobody in the seat, a Company of three or more with a healer and a tank takes on a contract only if it isn't a suicide mission: the Steward's read of the short Company's odds at every floor's guardian (`sim/away.js bossOdds`, as at the lair door) against the Charter's bar; under 0.6 of the bar it waits instead and says why (`longOdds`).
+- A member back while the Company is inside a contract goes in after it by the dungeon's way in, walks up to the party and fights with it for the rest of the contract as one more (up to seven with a Company of six): `sim/run.js joinRun`, the join kept in the run's options so a replay is the same; the foes met from then on grow with the party, the rewards are shared as the party's at the end. If the contract has ended before they get there, they rejoin at the camp and the stand-in leaves then.
+- The Company's card says who is standing in for whom, and until when.
+
+
 ### G. How many at once, and with whom
 
 - **G1** One hero out on the finder at a time at ranks F and E, two at D and C, three from B. Never with a guild that counts us as Nemesis; a guild at Rival standing or a raiding style may short the share, and the request says so. **recommended**
