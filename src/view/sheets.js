@@ -13,6 +13,9 @@
           from   what opens it: another sheet or scene, 'kind>tab' when it sits on a tab of that sheet (a tap more),
                  'tab:<tab>' for the tab bar itself;
           often  used most sessions or every few days (the proposal's table): within two taps of the tab bar.
+   iq-m5-184 (build 4, F1): the shortcuts from where things happen are rows' openers too: the gold in the strip opens the
+   ledger on every screen, a feed line what it is about, a building on the hall map its sheet, ORDER BY COURIER a far
+   town's services, SET DUTIES the heroes. What waits for you (B1) is view/waits.js.
    View only: nothing here touches the guild or the simulation. */
 
 /* the tab bar, left to right (iq-m5-172, the UI redesign's second build, A1: COMPANY · HEROES · MAP · HALL · GUILD).
@@ -42,24 +45,24 @@ export const SHEETS = {
   // the guild as a whole (the GUILD tab: the Guild screen and its tiles, iq-m5-176, D1; each tile one tap)
   guild: {name: 'THE GUILD', tab: 'guild', from: ['tab:guild', 'realm'], often: true},
   charter: {name: 'THE CHARTER', tab: 'guild', from: ['guild'], often: true},
-  ledger: {name: 'THE LEDGER', tab: 'guild', from: ['guild'], often: true},
-  treasury: {name: 'THE TREASURY', tab: 'guild', from: ['guild'], often: true},
-  household: {name: 'THE HOUSEHOLD', tab: 'guild', from: ['guild'], often: true},
+  ledger: {name: 'THE LEDGER', tab: 'guild', from: ['guild', 'hallmap', 'realm', 'town', 'run'], often: true},      // (the gold in the strip opens it on every screen, iq-m5-184)
+  treasury: {name: 'THE TREASURY', tab: 'guild', from: ['guild', 'banner'], often: true},
+  household: {name: 'THE HOUSEHOLD', tab: 'guild', from: ['guild', 'hallmap'], often: true},      // (the lodge on the hall map, iq-m5-184)
   couriers: {name: 'COURIERS', tab: 'guild', from: ['guild'], often: true},
-  notices: {name: 'NOTICES', tab: 'guild', from: ['guild', 'town'], often: true},
+  notices: {name: 'NOTICES', tab: 'guild', from: ['guild', 'town', 'feed'], often: true},
   wall: {name: 'THE WALL', tab: 'guild', from: ['guild'], often: true},
   bestiary: {name: 'THE BESTIARY', tab: 'guild', from: ['guild'], often: true},
   houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guild', 'treasury>power'], often: true},
   handbook: {name: 'THE HANDBOOK', tab: 'guild', from: ['guild'], often: true},
   banner: {name: 'THE BANNER', tab: 'guild', from: ['guild']},
   ranks: {name: 'OTHER GUILDS', tab: 'guild', from: ['guild']},
-  rival: {name: null, tab: null, from: ['ranks', 'group']},
+  rival: {name: null, tab: null, from: ['ranks', 'group', 'feed']},
   works: {name: 'THE WORKS', tab: null, from: ['treasury>world', 'town']},
   auction: {name: 'THE AUCTION', tab: null, from: ['treasury', 'town']},
   games: {name: 'THE GAMES', tab: null, from: ['treasury']},
   commission: {name: 'THE COMMISSIONS', tab: 'guild', from: ['treasury']},
   // the hall (the HALL tab's card: BUILD, FORGE, TREASURE ROOM, TROPHIES)
-  build: {name: 'BUILD', tab: 'hall', from: ['hallmap'], often: true},
+  build: {name: 'BUILD', tab: 'hall', from: ['hallmap', 'buildq'], often: true},
   room: {name: null, tab: 'hall', from: ['build', 'hallmap', 'lodgings']},
   buildq: {name: 'YOUR BUILD QUEUE', tab: 'hall', from: ['build', 'room']},
   lodgings: {name: 'LODGINGS', tab: 'hall', from: ['build']},      // the beds and the lodgings (iq-m5-163)
@@ -67,21 +70,22 @@ export const SHEETS = {
   forge: {name: 'THE FORGE', tab: 'hall', from: ['hallmap', 'room'], often: true},
   curios: {name: 'THE CABINET', tab: 'guild', from: ['guild', 'room']},      // (its one home the Guild screen's CABINET; the archive's door where it stands, iq-m5-176)
   // heroes (the HEROES tab: HEROES · STASH · TAVERN · RELICS, tabs of one sheet)
-  roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'vault'], often: true},
-  ghero: {name: null, tab: 'heroes', from: ['roster'], often: true},
+  roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'vault', 'room', 'forge'], often: true},      // (SET DUTIES on a room and the forge, iq-m5-184)
+  ghero: {name: null, tab: 'heroes', from: ['roster', 'feed'], often: true},
+  muster: {name: 'THE MUSTER BOARD', tab: 'heroes', from: ['roster', 'guild', 'charter', 'lodgings']},      // every squad, its captain and its orders (iq-m5-173)
   recruits: {name: 'THE TAVERN', tab: 'heroes', from: ['roster']},
   stash: {name: 'THE STASH', tab: 'heroes', from: ['roster'], often: true},
   relics: {name: 'RELICS', tab: 'heroes', from: ['roster', 'room']},
-  company: {name: 'THE COMPANY', tab: null, from: ['realm', 'roster', 'town'], often: true},
+  company: {name: 'THE COMPANY', tab: null, from: ['realm', 'roster', 'town', 'group'], often: true},
   // the realm (a sheet opened from the map is the map's; from the Company's view, the Company's)
-  site: {name: null, tab: null, from: ['realm', 'place']},
-  place: {name: null, tab: null, from: ['realm']},
+  site: {name: null, tab: null, from: ['realm', 'place', 'feed']},
+  place: {name: null, tab: null, from: ['realm', 'feed']},
   group: {name: null, tab: null, from: ['realm']},
   feed: {name: 'THE REALM FEED', tab: null, from: ['realm']},
   beyond: {name: 'WATCH AGAIN', tab: null, from: ['feed']},      // the older happenings beyond the dungeon (iq-m5-194)
-  request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild']},
+  request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild', 'feed']},
   away: {name: 'SINCE YOU LEFT', tab: null, from: ['realm']},
-  quests: {name: 'QUESTS', tab: null, from: ['realm', 'town', 'life', 'guild'], often: true},      // the one quest book (iq-m5-176, C1): QUESTS, THE STORY, LEGENDS, THE END GAME
+  quests: {name: 'QUESTS', tab: null, from: ['realm', 'town', 'life', 'guild', 'feed'], often: true},      // the one quest book (iq-m5-176, C1): QUESTS, THE STORY, LEGENDS, THE END GAME
   quest: {name: 'THE QUEST', tab: null, from: ['quests', 'talk', 'realm'], often: true},
   // a town and a camp (the Company's town is the COMPANY tab's, any other the map's)
   life: {name: 'THE COMPANY HERE', tab: 'company', from: ['town'], often: true},
@@ -113,6 +117,7 @@ export const GUILD_TILES = [
   ['ledger', 'LEDGER', 'Money in and out', 'ledger'],
   ['household', 'HOUSEHOLD', 'Helpers of the Quarter', 'household'],
   ['couriers', 'COURIERS', 'Order from far towns', 'couriers'],
+  ['muster', 'MUSTER', 'Squads, captains, orders', 'muster'],      // the Muster board (iq-m5-173)
   ['quests', 'THE STORY', 'Tales, legends, the end game', 'journal', {tab: 'story'}],
   ['notices', 'NOTICES', 'Work and news', 'notices'],
   ['wall', 'THE WALL', 'What the guilds say', 'wall'],

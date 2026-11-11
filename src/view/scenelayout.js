@@ -1,0 +1,32 @@
+/* The scenes' layouts (iq-m5-185, places as scenes): where the wares, the seats and the notices go, as pure functions of
+   the scene's width, so the policing checks them in Node (view/placescene.js draws them). */
+const hs = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+export const SCENE_H = {shop: 132, tavern: 120, board: 124};
+/* where the wares go: the rack (weapons and off-hand pieces), two shelves, and stands on the counter for the pick on show.
+   Returns {rack, shelves, stands, keeper, counterY} with slot boxes relative to the scene's top-left */
+export function shopLayout(w){ const H = SCENE_H.shop, cy = H - 40, rack = [], shelves = [], stands = [];
+  const rx0 = 8, rw = 30; for (let i = 0; i < 2; i++) rack.push({x: rx0 + 7, y: 14 + i*36, w: 18, h: 18});
+  const sx0 = rx0 + rw + 12, sx1 = w - 10, n = Math.max(2, Math.floor((sx1 - sx0)/24));
+  for (const sy of [20, 52]) for (let i = 0; i < n; i++) shelves.push({x: sx0 + 3 + i*Math.floor((sx1 - sx0)/n) + Math.floor((Math.floor((sx1 - sx0)/n) - 18)/2), y: sy, w: 18, h: 18});
+  const kx = Math.round(w*.18) + 20; for (let i = 0; i < 2; i++) stands.push({x: w - 30 - i*30, y: cy - 22, w: 18, h: 18});
+  return {H, rack, shelves, stands, keeper: {x: kx, y: cy - 34, w: 32, h: 36}, counterY: cy, sx0, sx1}; }
+const isRack = it => it && (it.slot === 'weapon' || it.slot === 'offhand');
+/* place the wares: the pick on show on the stands, weapons on the rack, the rest on the shelves; by page (the bay) */
+export function placeWares(L, items, shows, page){ const showSet = new Set((shows || []).map(q => q.uid)), on = [], st = (shows || []).slice(0, L.stands.length);
+  st.forEach((it, i) => on.push({it, box: L.stands[i], where: 'stand'}));
+  const rest = items.filter(q => !showSet.has(q.uid) || st.indexOf(q) < 0 && !st.some(z => z.uid === q.uid)), rk = rest.filter(isRack), sh = rest.filter(q => !isRack(q));
+  const per = L.shelves.length + L.rack.length, pages = Math.max(1, Math.ceil(rest.length/per)), p = Math.min(page || 0, pages - 1);
+  // a bay: up to the rack's two weapons first, the shelves for the rest (weapons spill onto shelves when the rack is full)
+  const order = rk.concat(sh), chunk = order.slice(p*per, (p + 1)*per), cr = chunk.filter(isRack).slice(0, L.rack.length), cs = chunk.filter(q => cr.indexOf(q) < 0);
+  cr.forEach((it, i) => on.push({it, box: L.rack[i], where: 'rack'})); cs.forEach((it, i) => on.push({it, box: L.shelves[i], where: 'shelf'}));
+  return {on, pages, page: p}; }
+/* the tables and who sits where: up to three a bay, each at a table with a mug */
+export function tavernLayout(w, n){ const H = SCENE_H.tavern, per = Math.max(1, Math.min(3, Math.floor((w - 20)/76))), seats = [], cols = Math.min(per, Math.max(1, n));
+  const span = (w - 20)/cols; for (let i = 0; i < cols; i++){ const cx = Math.round(10 + span*(i + .5)); seats.push({x: cx - 16, y: 30, w: 32, h: 70, cx, ty: 82}); }
+  return {H, per, seats}; }
+/* notices on the cork: a grid by width with each note nudged by its id, never overlapping, never past the frame.
+   notes: [{id, grade (number or null), seal ('red', 'gold', 'blue', null), big}] → boxes */
+export function boardLayout(w, notes){ const H = SCENE_H.board, x0 = 12, y0 = 12, x1 = w - 12, y1 = H - 12, cols = Math.max(2, Math.min(4, Math.floor((x1 - x0)/62))), cw = Math.floor((x1 - x0)/cols), rows = 2, rh = Math.floor((y1 - y0)/rows);
+  const per = cols*rows, boxes = []; notes.slice(0, per).forEach((n, i) => { const c = i % cols, r = (i/cols) | 0, hh = hs(n.id), nw = Math.min(cw - 8, 44 + (hh % 10)), nh = Math.min(rh - 8, 36 + ((hh >>> 5) % 8));
+    const jx = (hh >>> 9) % Math.max(1, cw - nw - 4), jy = (hh >>> 13) % Math.max(1, rh - nh - 4); boxes.push({n, x: x0 + c*cw + 2 + jx, y: y0 + r*rh + 2 + jy, w: nw, h: nh}); });
+  return {H, per, boxes}; }
