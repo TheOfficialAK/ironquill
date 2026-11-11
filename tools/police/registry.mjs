@@ -8,6 +8,9 @@ import { execSync } from 'child_process';
 import { ROOT, F } from './lib.mjs';
 import * as CML from './commentlint.mjs';      /* code hidden by a line comment (iq-m5-213) */
 import * as PACE from './pace.mjs';      /* the pace guard (iq-m5-213) */
+import * as GG3 from './gearG3.mjs';      // the equipment spec's G3: legendary powers, the Roll, the art (iq-m5-199)
+import * as D202 from './dfix202.mjs';      // foes notice the party, others join its fights, no lock holds it (the user's points 1, 13, 20, iq-m5-200)
+import * as B206 from './build206.mjs';      // a room being raised in the Guild Quarter, by stages (iq-m5-198)
 import * as ST from './static.mjs';
 import * as DA from './data.mjs';
 import * as SI from './sim.mjs';
@@ -114,7 +117,7 @@ export function registry(o = {}){
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
     ['sim', 'ledger, couriers, camps', () => BA.sim({guilds: quick ? 2 : 4, days: quick ? 12 : 30})],
     ['sim', 'household and pack', () => HS.sim({guilds: quick ? 2 : 4, days: quick ? 14 : 30})],
-    ['data', 'gear G1: bases, the card, the haul', () => GG1.data()], ['data', 'gear G2: affixes, bosses, traits, the Steward', () => GG2.data()], ['live', 'gear G2: the fight affixes in a fight', () => GG2.live()], ['sim', 'gear and care', () => GC.sim({guilds: quick ? 2 : 3, days: quick ? 14 : 24})], ['sim', 'worn gear fit to fight', () => WR92.sim({guilds: quick ? 2 : 3, days: quick ? 12 : 24})], ['sim', 'the callings', () => CL.sim()], ['data', 'Brynja, her name and voice', () => BRY.data()], ['data', 'talk by mood', () => TK78.data()], ['live', 'talk by mood, live', () => TK78.live()], ['sim', 'an old save names Sefa Brynja', () => BRY.sim()],
+    ['data', 'gear G1: bases, the card, the haul', () => GG1.data()], ['data', 'gear G2: affixes, bosses, traits, the Steward', () => GG2.data()], ['live', 'gear G2: the fight affixes in a fight', () => GG2.live()], ['data', 'gear G3: powers, the Roll, the art', () => GG3.data()], ['live', 'gear G3: every power in a fight', () => GG3.live()], ['sim', 'gear and care', () => GC.sim({guilds: quick ? 2 : 3, days: quick ? 14 : 24})], ['sim', 'worn gear fit to fight', () => WR92.sim({guilds: quick ? 2 : 3, days: quick ? 12 : 24})], ['sim', 'the callings', () => CL.sim()], ['data', 'Brynja, her name and voice', () => BRY.data()], ['data', 'talk by mood', () => TK78.data()], ['live', 'talk by mood, live', () => TK78.live()], ['sim', 'an old save names Sefa Brynja', () => BRY.sim()],
     ['sim', 'place first', () => PC.sim({stays: quick ? 12 : 24})], ['world', 'signature buildings', () => PC.world()],
     ['data', 'the Treasury', () => TS.data()], ['data', 'relics', () => RL.data()], ['sim', 'relics on a late realm', () => RL.sim()], ['sim', 'the Treasury', () => TS.sim({days: quick ? 30 : 45})],
     ['data', 'places\' scenes and legends', () => PC.scenes()], ['world', 'the scenes\' maps', () => PC.sceneMaps()], ['sim', 'places\' scenes and legends', () => PC.simScenes({stays: quick ? 8 : 16})],
@@ -148,7 +151,7 @@ export function registry(o = {}){
     ['data', 'a Company of six: seats, founders', () => SWP.data()], ['sim', 'the extra seats in every situation', () => SWP.sim({days: quick ? 8 : 12})], ['live', 'contracts with five and six', () => SWP.live({grades: quick ? [5] : [1, 5]})],
     ['data', 'time away\'s worth and words', () => AWY.data()], ['static', 'time away settled unseen', () => AWY.stat()], ['sim', 'time away on one clock', () => AWY.sim({guilds: quick ? 1 : 2, warm: quick ? 10 : 20})],
     ['data', 'the Company\'s camp: library, area, words', () => CMP.data()], ['sim', 'the Company\'s camp over weeks', () => CMP.sim({guilds: quick ? 1 : 2, days: quick ? 10 : 20})], ['live', 'the Company\'s camp: every happening played', () => CMP.live()],
-    ['data', 'others the whole way', () => O110.data()], ['live', 'others the whole way', () => O110.live({n: 1, grades: quick ? [1, 5] : [1, 4, 7]})],
+    ['data', 'others the whole way', () => O110.data()], ['live', 'others the whole way', () => O110.live({n: 1, grades: quick ? [1, 5] : [1, 4, 7]})], ['live', 'foes notice the party (iq-m5-200)', () => D202.notice({grades: quick ? [1, 3] : [1, 3, 5]})], ['live', 'others join the Company\'s fights (iq-m5-200)', () => D202.helpers({grades: quick ? [3] : [1, 3, 5]})], ['live', 'no lock holds the party (iq-m5-200)', () => D202.locks({grades: quick ? [3] : [3, 5]})], ['live', 'no floor holds the party (iq-m5-200)', () => D202.stalls({n: quick ? 1 : 3})],
     ['static', 'people lit as a whole, the whole screen', () => UL113.stat()], ['live', 'people lit as a whole', () => UL113.frames()], ['live', 'decision cards\' buttons pressed', () => UL113.cards()],
     ['world', 'fire on its source', () => A116.flames()], ['data', 'the audit\'s leftovers held', () => A116.leftovers()], ['live', 'never a white-out in a fight', () => A116.washout()],
     ['data', 'road scenes by the way of travel, words that fit the hand', () => S204.data()], ['sim', 'road events on the leg they were staged for', () => S204.sim({days: quick ? 14 : 30, guilds: quick ? 1 : 2})], ['live', 'town life: business, then a spread', () => S204.live({secs: quick ? 70 : 120})],
@@ -169,6 +172,7 @@ export function registry(o = {}){
     ['data', 'the fight plan: callings, families, calls, edicts', () => TAC.data()], ['live', 'the fight plan: every calling, several parties', () => TAC.live(quick ? {grades: [5], secs: 240} : {})],
     ['data', 'follow-ups: the elk, the Howe, watch again, keepers', () => F194.data()], ['world', 'a giant\'s furniture in the Howe', () => F194.world()],
     ['sim', 'squads\' quests never move standing', () => F194.sim()], ['static', 'the ground\'s stand-in while it bakes', () => F194.stat()],
+    ['data', 'building sites: stages, kit, poses', () => B206.data()], ['world', 'building sites: every stage drawn for every room and tier', () => B206.world()], ['live', 'building sites: the plot dressed, walls rising, builders at work', () => B206.live()],
     ['tools', 'release checks', () => tools()]];
   function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
     { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }
