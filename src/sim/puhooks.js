@@ -6,8 +6,9 @@
      militiaTurns a steady Greywater militia beats off a Cult raid there with the Company away (sim/changes.js cultRaids)
      flourK       the flour saved at Millbrook: bread and supplies a tenth cheaper in Greywater and Highmoor (priceK, life)
      cairnK       the ash-road cairns: the Cinder Reach's roads a little quicker (sim/roads.js roadK)
-     roadDangerK  the cairns and the pass log: dangers on those roads a little rarer (sim/events.js weightOf)
-     placesDepart the Company sets out: a thread's lead or a knot-cord reading, a fen tonic, a pilgrim's blessing (trip.js) */
+     roadDangerK  the cairns, the pass log, the fell guides' walk and the Wealdkin's word: dangers on those roads a little
+                  rarer (sim/events.js weightOf)
+     placesDepart the Company sets out: a thread's lead or a knot-cord reading, a fen tonic, a pilgrim's or the hart's blessing (trip.js) */
 import { hashSeed } from './rng.js';
 import { REGIONS } from './world.js';
 import { dayNo, NODES } from './realm.js';
@@ -32,6 +33,14 @@ export const PU_TUNE = {
   hearth: {night: .25, recruit: .12, bless: .05, stand: 8},
   tide: {curio: .3, bottle: .12, wet: .2},
   eggs: {slip: .12, ranger: .06, egg: .12},
+  // the trailhead hamlets (iq-m5-208, sim/pursuits2.js): Cragfoot's guides, mules and fell lamp; Fernhythe's woodcutters,
+  // first loaf and the Wealdkin's moot
+  fell: {days: 6, safe: .7, slip: .1, staff: .1},
+  mule: {kick: .06, bell: .1},
+  lamp: {night: .5, climber: .4, light: .12, flint: .2, recruit: .06},
+  felling: {branch: .1, wedge: .1},
+  hart: {seen: .12, pious: .08, bless: .05, stamp: .4},
+  moot: {days: 6, safe: .75, salve: .5, charm: .15},
   renownCap: 1};
 const pu = g => (g && g.realm && g.realm.pu) || null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -55,7 +64,12 @@ export const flourK = (g, placeId, what) => flourOn(g) && (placeId === 'town' ||
 export const cairnOn = g => { const C = pu(g) && pu(g).cairn; return !!(C && C.until >= dayNo(g)); };
 export const cairnK = (g, a, b, mode) => (mode === 'foot' || mode === 'coach') && cairnOn(g) && regionOfNode(a) === 'cinder' && regionOfNode(b) === 'cinder' ? PU_TUNE.cairn.k : 1;
 export const passOn = g => { const P = pu(g) && pu(g).pass; return !!(P && P.until >= dayNo(g)); };
+/* the fell guides' walk of the Crag Trail (Cragfoot) and the Wealdkin's word of the watched ways (Fernhythe), iq-m5-208 */
+export const fellOn = g => { const F = pu(g) && pu(g).fell; return !!(F && F.until >= dayNo(g)); };
+export const mootOn = g => { const M = pu(g) && pu(g).moot; return !!(M && M.until >= dayNo(g)); };
 export function roadDangerK(g, e, region){ if (!pu(g)) return 1;
+  if (region === 'fells' && fellOn(g) && (e.danger || e.id === 'frost')) return PU_TUNE.fell.safe;
+  if (region === 'deepweald' && mootOn(g) && e.danger) return PU_TUNE.moot.safe;
   if (region === 'frostspine' && passOn(g) && (e.danger || e.id === 'frost')) return PU_TUNE.pass.safe;
   if (region === 'cinder' && cairnOn(g) && (e.danger || e.id === 'ashsquall')) return PU_TUNE.cairn.safe;
   return 1; }
@@ -71,4 +85,5 @@ export function placesDepart(g, site, T, wx){ const R = pu(g); if (!R || !site |
   else if (cordsFor(g, site)){ R.cords = null; mods.survey = true; out.push(`The elders of Reedmarsh read the cords for ${site.name}: the Company knows where its first traps lie.`); }
   if (R.tonic > 0 && wx && (wx.k === 'fog' || wx.k === 'mist')){ R.tonic--; mods.tonic = true; out.push('The Company carries a fen tonic into the fog: it will clear their eyes.'); }
   if (R.bless){ R.bless = null; for (const n of T.party || []){ const h = g.heroes[n]; if (h) h.mood = clamp((h.mood || 0) + PU_TUNE.hearth.bless, -1, 1); } out.push('The Company carries the blessing of a pilgrim it brought in off the pass at Coldwater.'); }
+  if (R.hart){ R.hart = null; for (const n of T.party || []){ const h = g.heroes[n]; if (h) h.mood = clamp((h.mood || 0) + PU_TUNE.hart.bless, -1, 1); } out.push('The Company carries the blessing of the hart of the Greenway, seen at Fernhythe.'); }
   return out; }

@@ -18,6 +18,7 @@
       pushes back on a bleak line in their own way (COUNTER); a third may chime in.
    4. Nothing repeats inside a span: a run uses the guild's heard list, the views a ring of recent lines here. */
 import { voiceFor } from './voices.js';
+import { GROW_SETUP, GROW_ANSWER, GROW_KIND } from './growtalk.js';      // the guild growing, talked about at the hall (iq-m5-201)
 
 export const MOODS = ['lively', 'merry', 'wry', 'tense', 'weary', 'gloomy', 'awed', 'grieving', 'triumphant'];
 const BLEAK = new Set(['gloomy', 'tense', 'weary']);
@@ -106,12 +107,13 @@ export const SETUP = {
   elite: S('tense|That {foe} back there. I can still feel it.', 'wry|Lovely name, the {foe}. Nasty manners.', 'triumphant|Down went the {foe}. Never doubted it.', 'awed|Did you see that {foe}? I have never seen the like.'),
   named: S('gloomy|They will remember {place} for a long time. So will I.', 'wry|{place}. Somebody should have warned us.', 'awed|I always wanted to see {place}. Now I have.', 'lively|{place}! Wait till the hall hears.')
 };
+Object.assign(SETUP, GROW_SETUP);
 export const FAMILIES = Object.keys(SETUP);
 /* what each family is, in a word, for the notes and the policing */
 export const FAMILY_KIND = {storm: 'weather', rain: 'weather', fog: 'weather', snow: 'weather', night: 'light', dawn: 'light', clear: 'weather', ash: 'weather', frost: 'weather', flood: 'weather', drip: 'weather', draft: 'weather', mist: 'weather',
   crypt: 'place', sewer: 'place', frostvault: 'place', forge: 'place', ruin: 'place', wreck: 'place', fey: 'place', mine: 'place', depths: 'place', burned: 'place', feast: 'place', tavern: 'place', camp: 'place', hall: 'place', road: 'place', town: 'place', fenland: 'place', cinder: 'place', waterside: 'place', pack: 'situation',
   hardfight: 'situation', fallen: 'situation', wounded: 'situation', lowsupply: 'situation', victory: 'situation', bossdoor: 'situation', wealth: 'situation', hardship: 'situation', cult: 'situation', rival: 'situation',
-  puzzle: 'call-back', elite: 'call-back', named: 'call-back'};
+  puzzle: 'call-back', elite: 'call-back', named: 'call-back', ...GROW_KIND};
 
 /* ---------------------------------------------------------------- answers, by voice and mood. {b}: who spoke first */
 export const REPLY = {
@@ -295,6 +297,7 @@ export const ANSWER = {
   elite: A('any|I don\'t want to meet another.', 'any|It nearly had us.', 'triumphant|And we beat it.', 'awed|Never seen anything like it.'),
   named: A('any|We\'ll be telling this one for years.', 'any|I won\'t forget it in a hurry.', 'wry|They never tell you the half of it.', 'lively|Wait till they hear at home.')
 };
+Object.assign(ANSWER, GROW_ANSWER);
 
 /* a voice pushing back on a bleak line, in its own way */
 export const COUNTER = {
