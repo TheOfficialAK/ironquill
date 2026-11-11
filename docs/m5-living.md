@@ -3604,6 +3604,121 @@ These rows were measured with the cap at a fifth. A party at the expected kit wi
 **The engine pass** (`--since origin/main --engines=logic,continuity,ui,language`, quick), first run before the merge with iq-m5-168: three errors, each looked into. Bodies take up space (the Long Hunt's dog): fixed, the check now 0 errors. Camping inside a long dungeon (Hollowmere Deep with six, seed 8879, the watch 2.1 cells from the doorway): main at iq-m5-167 fails the same check on the same camp (2.7 and 2.2 cells), not this build's. Everyone in a Company of five or six speaks (the cleric newcomer had no conversation of her own in the check's one 900-second contract): main passes on its contract; over six seeds the newcomer had 4, 1, 5, 6, 2, 4 conversations on main and 0, 5, 2, 2, 5, 1 here: the same mechanism, a sample of one contract that this build's different fights happened to leave empty.
 
 Before the merge with iq-m5-171, "the party walks like people" read 0.40 path crossings a minute against its limit of 0.4 (main at iq-m5-168 0.31): a rate at its edge that moves with how many contracts end early. After the merge with iq-m5-171 (its walk formation changed) the engine pass ran again: language, ui and logic failed on one check only, "life in the Quarter: a played day" (up to 95% of the Quarter's people on the move at once), which passes run alone on this build and on main at iq-m5-171 alike (0 errors each): it failed only in the long pass's order on a loaded machine; continuity passed; walking, nobody left behind, bodies, the camp nights and the Company's talk all passed.
+## iq-m5-177 (built as iq-m5-173): Godhand grows, G2: squads at scale (8 Nov, branch `work-guildH173`, from main at iq-m5-169, merged with main at iq-m5-176)
+The second of the guild growth's five builds (signed off 7 Nov, "ok, all as proposed": C1 squads of four under captains on
+standing orders, the Steward, the Muster board; D1 squads pay their own way, the reserve on half a wage; E1 the squads'
+renown in one pooled share with a ceiling). Warbands of eight are M6's. What it builds:
+- **Captains** (`sim/muster.js CAPTAIN`, `knack`, `canCaptain`): a hero of level 20 or more with the knack for leading
+  (acumen, and the traits others follow: brave, loyal, vigilant, cheerful a little more; lazy, greedy, grumpy less) leads
+  a squad, and lodges on Captains' Row once it is raised (`captainLodges`, a house a bed, the earliest squads first).
+- **The squads' cap** (`sim/squads.js oldCap`, `squadCap`): as many squads as the old barracks gave (one, and one for each
+  of its first three tiers), formed under their own best hand as before; past them one squad for each hero who could
+  captain one, as the beds allow (a squad to every four beds), never past `SQUAD_MAX` 23. A squad past the first few
+  whose captain leaves takes another captain among its own, or breaks up at home (`form`).
+- **Standing orders** (`ORDERS`): take contracts (as squads always did), hunt for the Bestiary (contracts leaning to the
+  families the guild has met least, `bestNeed`), work the roads (escorts and bounties from the boards, `findQuest` with
+  `force`; a contract only when the boards have none), guard the hall (they stay home, a guard's quiet XP, `atHome`; next
+  to answer the raid bell after the guards on post, `vault.js raidDefenders`), train (at home, the training yard's XP),
+  follow the Company a day behind (`companyMark`, `pickNear`: the contract nearest where it went, its own site allowed, so
+  a squad there carries it out if it all goes down, `guild.js rescue`). The player sets one on the Muster board
+  (`setOrder`, `q.order`), else the Steward each morning by the Charter (`stewardOrders`, `q.steward`): under three squads
+  every one takes contracts (the guild's early road as it was); past that one guards while raiders or the Cult threaten
+  (two from eight squads), his strongest free squad follows the Company while it is away under Care: Protect, one in
+  three or four hunts for the Bestiary while it is unfinished, one in four works the roads under Build and Save (one in six
+  under Arm), a squad no contract suits trains. A change of the Steward's order is said in the feed.
+- **Squads pay their own way** (`q.purse`, `sim/steward.js squadPays`, `guildWagesDue`): what a squad keeps of its
+  contracts and quests (all but the guild's tenth, as before) goes into its purse; its heroes' wages come from it first,
+  the guild paying only the rest (booked as wages as before; the reserve counts only what the guild pays). A purse holds
+  a month of wages (`PURSE.days`), the rest going on the squad's own kit and keep. A squad home from a loss with less than
+  three days of wages in its purse rests two days longer on half a wage (`restIfPoor`, `q.resting`; `working`).
+- **The renown pool** (`POOL.squads` 1, `earners`, `poolK`): the squads' renown is one pooled share: with more squads out
+  earning than one (guard and train never count), each brings that part of its quarter share (`renownShare`), and the
+  same part of its kills for the Bestiary (half, as before), of its haul and gems for the stash and of its chance at a
+  book, a tome or a relic (`poolKeeps` on the contract's seed, `guild.js settle`; the rest stays with the squad as its own
+  kit); a squad's quest's renown too (`settleQuest`). A squad's champion that gets away becomes a named monster only within its
+  share (`monsters.js settleMonsters`), and the named monsters' clock counts a squad's contract as its share
+  (`beastClock`, `g.beastClock`, kept in `guild.js settle`): the named came back after so many of the guild's contracts,
+  squads' included, so a dozen squads brought them back to the Company several times as often (measured below: the
+  Company's renown a contract at the same grade and level 30 to 38% above main at day 750 before this, 3 to 16% after). Twenty squads bring what one
+  brought. The pool's renown of the last 28 days is kept for the board (`notePool`, `poolSeason`).
+- **The holds lifted** (`sim/hall.js HIRE_PAST` true): the Steward hires to fill by the Purse, a few a week, never below
+  the reserve; a bed past the old barracks' ten is filled only from gold to spare with the reserve and the next room's
+  want kept back (G1 kept twice the reserve back; on seed 4100 that left 21 heroes at day 1,000, with it once 39), and
+  while the week's takings carry the newcomer (`carries`); rescues, a rebuilt town's gift and squires join into any free
+  bed; the `extra` mark is retired (save version 4, `sim/save.js`); raids are still fought by as many as the old barracks
+  held (`oldBeds`) until G5.
+- **The guild's level** (`sim/hall.js guildLevel`, `coreRoster`): the middle of the Company and the guild's longest-serving
+  hands, as many as the old barracks held (ten and the perks, in the order they joined): for a guild within the old beds
+  the whole roster, as it always was. The sign-off reads it from the Company and the captains; measured on seed 4100
+  (main at iq-m5-169: the guild's level 28 at day 500, 32 at day 1,000) that ran away (the Tavern's recruits come at the
+  guild's level and the captains from them: 40 by day 500, 46 by day 1,000, renown 17 to 19% above main from day 500 to
+  1,000). The whole roster's middle fell behind as the roster grew (30 to 32 from day 1,000 to 1,500 against main's 33 to
+  36), and a lower level made the raids come more often (`vault.js raidHour` reads the worth against the guild's level)
+  and the prices cheaper: renown at day 750 about a fifth above main on seeds 4100 and 7300. An open question for the user.
+- **On screen** (`view/mustersheet.js`, row `muster` in `view/sheets.js`, reached from HEROES, the Guild screen's MUSTER
+  tile in `GUILD_TILES`, the Charter and LODGINGS): THE MUSTER BOARD: how many squads the beds and the captains allow, how the squads pay their way, the
+  renown pool; every squad with its pennant, its captain (or the hand leading one of the first squads), its order (yours or
+  the Steward's, "once it is home" for a stay-home order given while it is out), where it is, its record and its purse;
+  CHANGE ORDER opens the orders in the same sheet (the bar goes BACK TO THE MUSTER BOARD first). HEROES gains THE MUSTER
+  BOARD under SQUADS, the Charter a SQUADS block, LODGINGS the line on captains. Tips `captain`, `muster`, `orders`,
+  `order:<each>`, `squadPurse`, `renownPool` (each with its HOW), `squads` and `beds` reworded; the handbook page
+  "Captains, standing orders and the Muster board" (`muster`) and "Squads" updated.
+
+**Measured** (`measure.mjs` in the session's scratch: one guild each, no input, Arm, the four usual seeds; renown at the day):
+| main at | seed | day 500 | day 1,000 | day 1,500 | main's rank B / A |
+|---|---|---|---|---|---|
+| iq-m5-178 | 4100 | 23,110 → 21,313 | 66,122 → 54,519 | 107,213 → 90,673 | 941 / 2,493 |
+| iq-m5-178 | 5200 | 18,439 → 20,358 | 52,484 → 49,786 | 91,316 → 82,929 | 1,103 / 2,769 |
+| iq-m5-178 | 6100 | 18,196 → 17,240 | 48,735 → 45,137 | 93,451 → 72,989 | 1,131 / 2,623 |
+| iq-m5-178 | 7300 | 19,798 → 19,995 | 63,403 → 49,691 | 110,795 → 82,717 | 971 / 2,449 |
+On main at iq-m5-178 (the gear's G2 made the Company stronger) this build keeps pace to day 500 (+0%) and then falls behind:
+10% at day 1,000 and 18% at day 1,500 (mean 100,694 against 82,327): the road gets longer, not shorter. Main reached rank A
+on days 2,493, 2,769, 2,623 and 2,449 (mean 2,584) and held 433,561 to 481,306 renown at day 4,500; this build's runs were
+stopped at day 1,500 to 1,750 when the release was called (the machine's load let a 4,500-day run of a roster of fifty take
+about five hours), so its rank A and S days are not measured. The gold is the likeliest cause, not measured apart: the
+bigger roster's wages and the lodgings' upkeep leave the coffers at 8,000 to 28,000 gold at day 1,500 (main's: hundreds of
+thousands), so less goes to the forge, the commissions and the Treasury that the Company's gear rides on since iq-m5-178.
+On main at iq-m5-171 (before the gear's G2) the same build was 5% ahead at day 250 and 9% behind at day 1,000 to 1,250.
+What it took to get here, each measured: the Company and the captains for the guild's level ran away (+17 to 19% by day
+1,000); the whole roster's middle fell behind and brought more raids; a dozen squads brought the named monsters back to the
+Company several times as often (the Company's renown a contract at the same grade and level 30 to 38% above main at day 750
+on seeds 5200 and 7300; with the named monsters' clock, 3 to 16%), the four-seed mean at day 750 +18 to 19% before it; the
+pool at 0.7 of a squad, the purses off (D1) and the squads' haul unpooled each changed nothing beyond a seed's luck; with
+G1's hold on (no beds past the old ones) the build matched main. The roster: 16 by day 250 to 500, 25 to 44 by day 1,000,
+46 to 55 by day 1,500, 72 at rank B on main at iq-m5-171 (the brief's 16, 30 to 36, 70 and more).
+Checks on the build merged with iq-m5-178: determinism 23 same; continuity 20 30 no breaks; `tools/police/guild173.mjs`
+data and sim, `guild163.mjs` sim, the reach check, the tooltips and the handbook: 0 errors; `tools/squadtest.mjs 3 200`
+no breaks; `tools/raiddet.mjs` same three times; savecompat (before the user's call that every release resets the save):
+46 saves all load and play on, and this build's saves made; the UI audit on the Muster board, its picker, the Guild screen's
+tiles, HEROES, the Charter and LODGINGS on every phone: no overlaps or clipped text (the full audit's one finding, the
+stash's KEEP FOR list over the bar on a small phone, shows on main at iq-m5-171 too); the time-away check fails "never
+finished" under the machine's load as main does side by side (four of seven on main at iq-m5-171, seven of seven here);
+four days away with a hundred heroes and twenty-one squads settle in about 1.3 s in node (14 ms a game hour, 9 with none).
+The engine pass (logic, continuity, language, ui; quick) failed one check, "life in the Quarter: a played day" (everyone on
+the move at once at rank F), which passed on a second run here and on main.
+Open questions: the guild's level (the sign-off's Company and captains ran away; the build reads the Company and the
+longest-serving hands as many as the old barracks held); the road now longer on main at iq-m5-178 (a lever: hiring past the
+old beds only while the gold carries the Company's gear, or the lodgings' upkeep, measured to day 4,500 first); whether a
+squad's haul should share the pool (it changed nothing measurable).
+
+## iq-m5-185: places as scenes, with portraits (8 Nov, branch `work-scenes192`, from main at iq-m5-178)
+Open items 3c, agreed 25 Oct (the design plan's "NPCs and interface scenes"). View only: the sim is untouched.
+
+**The scenes** (`src/view/placescene.js`, drawn; `src/view/scenelayout.js`, the pure layouts). Each sits at the top of the sheet it belongs to, a fixed height that fits every phone, never scrolling:
+- **A shop** (any town's gear counter or trading post, by courier too; Greywater's merchant): a plastered back wall with timber posts and a wainscot, a window, a weapon rack (weapons and off-hand pieces), two shelves on brackets, the counter in front with its panels, a ledger, the scales, coin and a candle with its glow. The keeper is their own bust behind the counter (the person who runs it, `sim/keepers.js keeperOf`; a made-up keeper where nobody is staffed), their face by what they remember of the guild; tapping them opens their talk card while the Company is in the town. The pick of the shop on show (`sim/display.js notable`) stands on the counter. A tap on any piece opens its item card (`view/itemcard.js`) and brings its row to the counter below (BUY or ADD, and ASK one of the Company for a piece on show). More wares than a bay holds: the next bay by the arrows on the wall; a thin bay is dressed with jars, folded cloth, crates and baskets (seeded, so they stay put).
+- **The tavern** (an inn's, tavern's or longhouse's recruits): a boarded wall, mugs on a shelf, a stone hearth with its fire and glow, tables with benches; each recruit sat at a table with a mug (their figure as drawn in the world); a tap shows them below with their bust, calling, level, acumen, traits and HIRE. Three a bay on most phones.
+- **The board** (a town's notice board; the Guild screen's NOTICES): a timber frame round cork; notices pinned up, each its own size and place, a pin or a wax seal (red for the urgent, gold for the Steward's note), a grade stamp or a "?" for a rumour, a dog-ear now and then; a tap reads it below (work in the region: tap it there to make it the Company's next stop). The Guild screen's board keeps NEWS under it.
+
+**Portraits** (`src/view/bustrig.js`, the rig; `src/view/portrait.js`, the canvases and specs). A 32 x 36 bust built in parts: the hair behind, shoulders in the clothes of the calling or trade (plate, mail with a tabard, robes, a cloak, leather, a coat, an apron, a bodice, a noble's gilt, rags, a shawl, stripes, fur), the neck, the head lit as a solid, the face turned three-quarters, the beard, the hair by style, the headgear (hood, wimple, hat, straw hat, cap, kerchief, feathered cap, a helm by how much of the head it covers), a coloured outline. Skin, face, hair, its colour and the beard come from `view/herolook.js lookOf` (a hero, a recruit) or a townsperson's name and trade (`folkSpec`: a woman's name a woman's face, the elderly grey, children smaller); a rival's from their name with the guild's colour (`rivalSpec`). Eight expressions (neutral, smile, laugh, frown, angry, surprised, worried, wary), a blink every 3 to 5.5 s, a breath (the shoulders rise a pixel), the lips moving while they speak; one light from the upper left whichever way the bust faces. Each frame painted once and kept (400 at most).
+- The keeper's talk card is a conversation: the keeper's bust on the left (twice the size where the card is wide enough), the Company's speaker on the right facing them, the greeting in a bubble; whoever has just spoken moves their lips.
+- A quest's giver: worried while the quest is open, smiling when it is done, frowning when it lapsed.
+- The hero page: the hero's bust beside the calling and level, its face by mood (worried while wounded).
+
+**Checks.** `tools/police/scenes192.mjs`: data (416 busts across 52 people and every expression: filled, no pure black, no half-transparent pixel, a small palette; a blink only the eyes, speech only the mouth, a breath only the shoulders; turned the other way it is lit again, not mirrored; no two people alike; a woman's name never a man's face or a beard; the layouts at every width from 220 to 440: nothing outside its scene, nothing overlapping, every ware on exactly one bay; the tips with a HOW and a page) and static (each sheet still draws its scene or bust; the new files in the offline shell). Ledger entry `scenes-portraits`; a standing rule line in CLAUDE.md. Contact sheet: `node tools/bustsheet192.mjs <out.png> [scale]`. Shots: `node tools/shots192.cjs <dir> [port]`, kept under `docs/shots/scenes192/`.
+
+**Words.** Tips `shopScene`, `tavernScene`, `boardScene`, `portraits` (`src/view/scenetips.js`); the handbook's "Towns, services and standing" says how each counter is drawn and what a tap does.
+
+**Not done / open.** Temples, stables, the apothecary and the other counters keep their sheets (no scene yet); rivals' busts are ready (`rivalSpec`) but no sheet shows one yet; the tavern draws recruits as their world figure (the bust shows below).
 ## iq-m5-180: the time-away check's "never finished" explained and mended (8 Nov, branch `work-awayfix180`, from main at iq-m5-176, merged with main at iq-m5-178)
 The time-away check (`tools/awaycheck.cjs`) had failed on main for several builds with "time away never finished" on four to
 six of its seven absences, put down each time to the machine's load. Live players are on the soft launch, so it was looked
@@ -3646,7 +3761,75 @@ gives the frames it took.
 logic engine (`--engines=logic`, with a server up) ran 80 of its checks with no errors before a 50-minute limit cut it at
 "contracts with five and six" under a load of about 50 on 4 cores.
 
-## iq-m5-199: the Heat dial and daily and weekly commissions (8 Nov, branch `work-heat199`, from main at iq-m5-178, merged with main at iq-m5-180)
+## iq-m5-184: what waits for you, and shortcuts (the UI redesign, build 4 of 4) (8 Nov, branch `work-uiD195`, from main at iq-m5-178, merged with main at iq-m5-180)
+The user signed off the navigation proposal on 7 Nov ("ok, all as proposed", https://claude.ai/artifact/CaTkRLK8239XwFqMxSGtL7).
+This is its fourth and last build, B1 and F1. View only: saves, the simulation and the balance untouched (determinism the same;
+old saves load as they are; nothing new is kept on the guild; three words changed in sim text: the urgent notice is "on the
+notice board", Greywater's board "The notice board", as build 3 renamed its label).
+
+- **What waits for you** (`src/view/waits.js`, B1): one list, read a few times a second (`hud.waits`, about 0.2 ms), each
+  thing owned by a tab: a contract's haul to read (its result card waits while you look elsewhere; COMPANY), a quest offered
+  (COMPANY, or the map's card while the Company is in a dungeon; its QUESTS chip), a lent hero's day to watch (MAP; its
+  WATCH chip), a room to raise now with the gold in hand (HALL; its BUILD plate), a rival's request (GUILD), an urgent notice
+  (GUILD; its NOTICES tile), a hero's path to choose at level 10 (HEROES; their row). Decision cards still come to you and
+  stop time, as before.
+- **The dots**: a small orange dot (`drawDot`, the mock-ups' colour) on the tab and on the chip, plate or tile that leads
+  there; never a number, never a count of anything (`tools/police/waits.mjs` fails a dot that draws words).
+- **The leading line**: the tab's card opens with one gold line saying what, in full, with its button at the right
+  (`hud.waitLine`, `goWait`): the Company's card on the map, in its town and at its forward camp; the map's card; the hall's
+  card (it replaces the old "can be raised now" strip, with RAISE IT); the Guild screen (it replaces build 3's request or
+  urgent line, with ANSWER or NOTICES); HEROES (CHOOSE).
+- **Clearing**: a dot goes when its thing is dealt with, read from the guild as it is (the request answered or lapsed, the
+  room started or out of reach, the path chosen, the haul's card put away); an offered quest's once the quest book has been
+  opened, an urgent notice's once NOTICES has been read, a lent hero's day once watched, kept on this device only
+  (localStorage `ironquill.seen`, never in the guild or the cloud).
+- **Shortcuts** (F1):
+  - a town the Company is not in says its services are open by courier and has ORDER BY COURIER there and then (the courier
+    sheet for that town); a town's services sheet the Company has left the same;
+  - the gold in the status strip opens the ledger on every screen (`hud.openLedger`, over whatever sheet is open; its tip on a
+    long press, its HOW saying so);
+  - RANK on the map's card opens the Guild screen (since build 3);
+  - a line of the realm feed marked › opens what it names (`feedSubject`: a rival's open request, a dungeon, a rival guild, a
+    town, one of the guild's heroes, the quest book for a quest or tale, NOTICES for an urgent notice), over the feed;
+  - a building on the hall map tapped on its floor or walls opens its sheet (`main.js hallBuildingAt`, `hud.openBuilding`: a
+    room's sheet, the forge, the treasure room, the great hall BUILD, the household's lodge the household);
+  - every line on a sheet that points elsewhere has its button beside it (`hud.tbGo`, `goPara`): a room's hero labour
+    SET DUTIES, a queued room YOUR QUEUE, the empty queue THE ROOMS, the forge with no smith SET DUTIES, a squad's card SQUADS,
+    the banner's colours LIVERY; the treasure room's guard line names SET GUARDS below it; the raid note and the new seat's
+    note no longer name a tab.
+- **The dead-end check** (the language engine, `tools/police/language.mjs`): `deadEnds` (static, "language: no dead ends") fails
+  any line in the view's source that names a place on screen by its name and kind (the Guild screen, the HEROES tab, the
+  Company sheet, a tile or plate, "(HOLDINGS tab)") unless it is drawn with its button (`tbGo`, `goPara`, `waitLine`) or is a
+  tip's or the Handbook's (they explain, with the HANDBOOK line); naming the tab bar itself ("COMPANY at the bottom") is
+  fine. `deadRendered` does the same on every screen the UI audit draws: a paragraph that points needs a button marked `go`
+  beside it (`dead end:` in the audit). The old-path rule (build 3) still fails any tab or plate that no longer exists.
+- **The table of sheets**: the new ways in as openers (the ledger from every scene, a feed line's sheets, the household from
+  the hall map, HEROES from a room and the forge, the Treasury from the banner, BUILD from the queue); every sheet still within
+  three taps, every `often` sheet within two (the reach check).
+- **The rules ledger**: `nav-way` holds the dead-end check, the waits check and the audit's `dead end:`; its gap ("build 4 not
+  built") gone.
+- **Tools**: `node tools/shotsD195.cjs <dir> [port] [prefix]` brings each kind about, takes the shots (`docs/shots/uiD195/`)
+  and presses every shortcut as the player would (a real tap on the great hall and the gold), printing "shortcuts work"; the UI
+  audit's new states `waits-guild`, `waits-guild-map`, `waits-hall`, `waits-heroes`, `waits-done`, `town-away`, `svcs-courier`,
+  `ledger-strip`; the police's data layer "what waits for you" (`tools/police/waits.mjs`: each kind brought about and dealt
+  with on a new guild and one played 20 days, its dot cleared; no counts; buttons and sheets known).
+- **Found on the way** (the UI audit, ALL=1): the arrival banner ("THE COMPANY REACHES ...") sat over the map's card once its
+  leading line made it taller on the iPhone SE: it now sits below the card; the forge's list of a piece's affixes did not wrap,
+  and the longer fight affixes of iq-m5-178 ran off the SE's screen whenever one rolled (main too, by the dice): wrapped now
+  (`hud.js itemLines`), held by the audit's new state `forge-long`, which fails on the old code; the Handbook's "where to look"
+  explains (as tips do) and is left out of the audit's dead-end check. The stash's commission line crossing its panel on a
+  narrow phone, by the dice, is main's too (seen on main side by side) and left for its own fix.
+- **Checks**: the UI audit (ALL=1) on every phone shape, then the SE and the small Android again after the fixes above, and the
+  new states on the SE and the 17 Pro: "no overlaps or clipped text" with no `nav:` or `dead end:` line, but the stash's line
+  above; the reach check within its budgets; the dead-end check (static) with no errors; what waits (`tools/police/waits.mjs`)
+  with no errors; `tools/shotsD195.cjs` "shortcuts work"; GO HERE works; the cards' buttons work; fixes A hold; the first-run
+  tool with no errors; time away "away checks pass" after the merge with iq-m5-180 (before it, two of seven absences "never
+  finished" here against four of seven on main side by side); determinism the same; saves load and play on (`savecompat
+  --quick`, 46 saves); the police's static and data layers with no errors; the engine pass (ui, language) passes with warnings
+  only (a voice's stamp three times in 2,626 lines, no night in Hollowmere Deep to watch, the giant bosses not built, an
+  unplayed path in the tactics check, the cleric's share of lines).
+
+## iq-m5-199: the Heat dial and daily and weekly commissions (8 Nov, branch `work-heat199`, from main at iq-m5-178, merged with main at iq-m5-186)
 The design of 8 Nov (`docs/designs/m5-designs.md`, sections 4 and 5), signed off "all as recommended": 10A, 11A, 12A, 13A, 14A.
 
 **The Heat dial** (`src/sim/heat.js`):

@@ -2,6 +2,7 @@
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
 import { commContract } from './commissions.js';
+import { poolKeeps } from './muster.js';
 import { FATES, noteFate, haulOf } from './haul.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
 import { tokenise, founderSweep, setFounderName, DEFAULT_NAME, OLD_DEFAULT } from './guildname.js';
@@ -178,6 +179,7 @@ export function settle(g, run){
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
   if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: R.won}, R.stats));
   g.contracts = (g.contracts || 0) + 1;
+  g.beastClock = Math.round(((g.beastClock != null ? g.beastClock : g.contracts - 1) + (run.squadName && run.poolK != null ? run.poolK : 1))*1000)/1000;      // the named monsters' clock (sim/monsters.js beastClock, iq-m5-173)
   for (const m of R.memory || []) g.memory.push({text: m.text, n: g.contracts});
   if (g.memory.length > 30) g.memory.splice(0, g.memory.length - 30);
   // the whole party down: nobody walks out on their own, so someone has to carry them out (the user, 28 Oct: "if heroes
@@ -185,6 +187,9 @@ export function settle(g, run){
   if (!R.won && run.heroes.some(h => !h.dead) && run.heroes.every(h => h.downed || h.dead)) rescue(g, run);
   // near a forward camp, the haul waits at the camp (sim/camps.js); a Company out on the road carries the rest home in its
   // pack (sim/pack.js: upgrades for those with it are worn at once); a squad's haul goes to the hall's stash as before
+  // a squad's haul and gems share the renown pool too (iq-m5-173, sim/muster.js): many squads bring the stash about what one
+  // did; the rest stays with the squad as its own kit
+  if (run.squadName && run.poolK != null && run.poolK < 1){ run.items = run.items.filter((it, i) => poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK)); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
   { const camp = campTakes(g, run), pack = !run.squadName && !camp && companyAway(g); for (const it of run.items) camp ? toCamp(g, it) : pack ? packGear(g, it, 'haul') : intoStash(g, it); }
   if (!run.squadName && run.supplies) fixShort(g, run);      // what the Company ran out of, for the porters (sim/household.js)
   const ck = run.squadName ? 'squads' : 'contracts';      // the hall's ledger (sim/ledger.js)
@@ -199,9 +204,10 @@ export function settle(g, run){
   if (!run.squadName) qdSettle(g, run);      // a quest dungeon's aim met or not (sim/questdungeons.js): its quest moves on
   if (!run.squadName){ lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
   if (!run.squadName) rareDeeds(g, run);      // deeds that open legendary skills
-  { const tm = rollTome(g, run, run.seed); }
-  { const br = rollBook(g, run, run.seed); if (br){ const s = run.site && siteById(run.site); gainBook(g, br, `${run.squadName || 'The Company'} found it in ${s ? s.name : 'the dark'}`); } }
-  { const id = rollRelic(g, run, run.seed); if (id){ const s = run.site && siteById(run.site), from = `${run.squadName || 'The Company'} brought it out of ${s ? s.name : 'the dark'}`; if (run.squadName) gainRelic(g, id, from); else relicFound(g, id, from); if (run.result) run.result.relic = id; } }
+  const finds = !run.squadName || poolKeeps(run.seed, run.poolK == null ? 1 : run.poolK);      // a squad's chance at a find shares the renown pool (sim/muster.js, iq-m5-173)
+  if (finds){ const tm = rollTome(g, run, run.seed); }
+  if (finds){ const br = rollBook(g, run, run.seed); if (br){ const s = run.site && siteById(run.site); gainBook(g, br, `${run.squadName || 'The Company'} found it in ${s ? s.name : 'the dark'}`); } }
+  if (finds){ const id = rollRelic(g, run, run.seed); if (id){ const s = run.site && siteById(run.site), from = `${run.squadName || 'The Company'} brought it out of ${s ? s.name : 'the dark'}`; if (run.squadName) gainRelic(g, id, from); else relicFound(g, id, from); if (run.result) run.result.relic = id; } }
   settleBeasts(g, run);
   if ((R.gems || []).length){ if (!run.squadName && companyAway(g)) gemsFound(g, R.gems, `out of ${(siteById(run.site) || {}).name || 'the dark'}`); else { addGems(g, R.gems); g.realm.feed.push({day: dayNo(g), text: `The Company brought home ${R.gems.length === 1 ? 'a gem' : R.gems.length + ' gems'} for the forge.`, good: true}); } }
   tidy(g);

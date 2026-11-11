@@ -79,7 +79,7 @@ export function townDay(g){
   const T = fixTown(g), day = dayNo(g), r = rng(hashSeed('urgent', day, g.realm.seed));
   if (T.urgent && T.urgent.until < g.clock){ g.realm.feed.push({day, text: `The urgent notice for ${siteById(T.urgent.site).name} came down unanswered.`}); T.urgent = null; }
   if (!T.urgent && r() < .3){ const cands = SITES.filter(s => !blocked(g, s) && (!g.realm.trip || g.realm.trip.site !== s.id));
-    if (cands.length){ const s = r.pick(cands); T.urgent = {site: s.id, until: g.clock + 2*DAY, why: r.pick(URGENT)}; g.realm.feed.push({day, text: `Urgent on the guild board: ${s.name}. ${T.urgent.why}`}); } }
+    if (cands.length){ const s = r.pick(cands); T.urgent = {site: s.id, until: g.clock + 2*DAY, why: r.pick(URGENT)}; g.realm.feed.push({day, text: `Urgent on the notice board: ${s.name}. ${T.urgent.why}`}); } }
   // now and then a trainer passes through with a skill book to sell; the Steward buys it when the coffers allow
   const tr = rng(hashSeed('trainer', day, g.realm.seed)), lv = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1)), price = Math.round(200 * (1 + lv/6));
   if (tr() < .08){ const cls = anyCls(tr);

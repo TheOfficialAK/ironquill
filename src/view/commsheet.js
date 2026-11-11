@@ -30,6 +30,6 @@ export function commBlocks(h, g, x, w, save, o){
       else if (!c.done){ const lab = c.pinned ? 'UNPIN' : 'PIN', bw = textWidth(lab) + 24; nine(g, 'plate', x + 14, yy, bw, 15, 4); T(g, lab, x + 14 + bw/2, yy + 4, c.pinned ? GOLD : DIM, 'center');
         h.hits.push({x: x + 14, y: yy, w: bw, h: 15, fn: () => { pinComm(G, c.id); save && save(); }, tip: 'commPin'}); }
     }}); }
-  if (o.max && L.length > o.max) B.push(h.tb(g, 'More on the board: NOTICES on the Guild screen.', x + 10, w - 20, FAINT, 6));
+  if (o.max && L.length > o.max) B.push({h: 26, draw: by => { h.button(g, x + 10, by + 2, w - 20, 'ALL COMMISSIONS', null); const H = h.hits[h.hits.length - 1]; H.fn = () => h.open({k: 'notices', prev: h.modal}); H.tip = 'commissions'; }});      // the rest on the board's NOTICES
   return B;
 }

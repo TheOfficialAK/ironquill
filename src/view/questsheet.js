@@ -106,8 +106,8 @@ export function questCard(h, g, x, y, w, ht, closeBtn){
   B.push(h.tb(g, e.title, x + 10, w - 20, GOLD, 4));
   // the giver: a portrait, who they are, and their own words
   if (e.giver){ const p = personById(e.giver.id), sub = wrap([`${e.giver.role} of ${e.giver.placeName}${e.giver.runs ? `, keeps the ${e.giver.runs}` : ''}`, e.giver.feel].filter(Boolean).join(' · '), w - 64), say = e.say ? wrap(`"${e.say}"`, w - 64) : [];
-    const ph = Math.max(36, 12 + sub.length*10 + say.length*10 + 2);
-    B.push({h: ph + 4, draw: by => { portrait(g, p, x + 10, by, 2); h.tipHit(x + 8, by - 2, 36, 38, 'questGiver'); T(g, e.giver.name, x + 52, by, CREAM); sub.forEach((l, i) => T(g, l, x + 52, by + 10 + i*10, FAINT));
+    const ph = Math.max(38, 12 + sub.length*10 + say.length*10 + 2), gx = e.state === 'done' ? 'smile' : e.state === 'lapsed' || e.state === 'failed' ? 'frown' : live ? 'worried' : 'neutral';      // the giver's face by how the quest stands (iq-m5-185)
+    B.push({h: ph + 4, draw: by => { portrait(g, p, x + 10, by, 2, null, {expr: gx}); h.tipHit(x + 8, by - 2, 36, 40, 'questGiver'); T(g, e.giver.name, x + 52, by, CREAM); sub.forEach((l, i) => T(g, l, x + 52, by + 10 + i*10, FAINT));
       say.forEach((l, i) => T(g, l, x + 52, by + 12 + sub.length*10 + i*10, DIM)); }}); }
   else B.push(h.tb(g, e.why || '', x + 10, w - 20, DIM, 4, e.tip));
   // a choice waiting now
