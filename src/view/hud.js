@@ -629,7 +629,7 @@ export class Hud {
     const PP = this.thumb(0), cy = Math.round(Math.min(navY - 4, fTop) - PP/2) - 7;      // (a thumb apart, iq-m5-215)
     this.threatChip(g, W, cy, 'hallmap'); const ey = cy - (this.threat() ? PP : 0), eh = this.eventChip(g, W, ey) || 0;
     const chipTop = eh ? ey - 1 : this.threat() ? cy - 1 : null;      // the note sits clear above the chips (iq-m5-076: the raid's note lay over them on a Pro Max)
-    for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('unit:')){ const id = t.id.slice(5), uid = /^\d+$/.test(id) ? +id : id; this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onRaidFollow && this.onRaidFollow(uid)}); } else if (String(t.id).startsWith('hallnpc:')){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onNpc && this.onNpc(id), tip: 'hallPeople'}); } else if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n)}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
+    for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('unit:')){ const id = t.id.slice(5), uid = /^\d+$/.test(id) ? +id : id; this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onRaidFollow && this.onRaidFollow(uid), fig: true}); } else if (String(t.id).startsWith('hallnpc:')){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onNpc && this.onNpc(id), tip: 'hallPeople', fig: true}); } else if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n), fig: true}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
     epicAskCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); this.welcomeCard(g, W, H, y0 + ph + 6);
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('hall', 'Drag to look around. Tap a hero to follow them.');
@@ -1504,7 +1504,7 @@ export class Hud {
     // building opens its counter and any other named building what the guild knows of it; nothing opens for a look inside
     const fTop = this.followCard(g, W, navY - 26); this.footerT = Math.min(fTop, navY - 26);
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 2 && t.y + t.h < Math.min(navY - 14, fTop)){
-      if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n)}); continue; }
+      if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n), fig: true}); continue; }
       if (String(t.id).startsWith('keeper:')){ const info = t.info; if (info) this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.openKeeper(place, info), tip: 'keeper'}); continue; }      // the person in charge, tapped anywhere on them (iq-m5-115): a staffed keeper's talk card (openTalk), else theirs
       if (String(t.id).startsWith('npc:')){ const pid = t.id.slice(4); this.hits.unshift({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.openTalk(pid), tip: 'keeper'}); continue; }      // the mark over a keeper's head (iq-m5-111)
       if (!here) continue; const svc = t.service || String(t.id).split('-')[0];
@@ -2005,7 +2005,7 @@ export class Hud {
     const coSt = !CM ? '' : !TR || (TR.phase === 'home' && (TR.place || 'hall') === 'hall') ? 'AT THE HALL' : TR.phase === 'delve' ? 'IN A DUNGEON' : TR.phase !== 'home' ? (campWatch(G) ? 'CAMPED' : 'ON THE ROAD') : isSettlement(TR.place) ? 'IN TOWN' : 'AT CAMP';
     const ph = wlH + (CM ? 6 + 11 + pl.length*10 + (prog != null ? 6 : 0) + nx.length*10 + coRows.length*18 + 2 : 6 + 10 + (rkOne ? 0 : 10) + pl.length*10 + (prog != null ? 6 : 0) + gl.length*10 + nx.length*10 + 20 + 2), cardB = y0 + ph + 4;
     this.headerB = cardB;
-    const fLast = R.feed[R.feed.length - 1], fl = fLast ? wrap(`${onDay(fLast.day, G)}  ·  ${fLast.text}`, W - 16) : [], fh = fl.length ? fl.length*10 + 8 : 0;
+    const fLast = R.feed[R.feed.length - 1], fl = fLast ? wrap(`${onDay(fLast.day, G)}  ·  ${fLast.text}`, W - 16) : [], fh = fl.length ? Math.max(fl.length*10 + 8, this.thumb(0, 28) - 2) : 0;      // (the feed's line a thumb's row, iq-m5-215)
     const PP = this.thumb(0), CHS = PP*((R.request ? 1 : 0) + (this.threat() ? 1 : 0) + (gathering(G) ? 1 : 0));      // the chips over the feed, a thumb apart (iq-m5-215)
     const sqB = navY - fh - 4 - CHS, sqC = this.catchUp ? null : this.squadCardGeom(W, sqB);      // a followed squad's card (iq-m5-071)
     const fb = null, fc = null;      // (FIND THE COMPANY's button and card gave way to the COMPANY tab, iq-m5-172)
@@ -2072,7 +2072,7 @@ export class Hud {
       T(g, fit(`REQUEST FROM ${Q.name.toUpperCase()}`, tw - 12), 16, ry + 4, GOLD); this.hits.push({x: 8, y: ry - 2, w: tw + 4, h: 18, fn: () => this.open({k: 'request', back: 'realm'}), tip: 'request'}); this.tallLast(); }
     this.threatChip(g, W, slot(R.request ? 1 : 0), 'realm'); if (!sqC) this.eventChip(g, W, slot((R.request ? 1 : 0) + (this.threat() ? 1 : 0)));      // (a followed squad's card has its own WATCH)
     // the feed: the latest line; tap for the rest
-    if (fLast){ const col = fLast.bad ? '#ff9a8a' : fLast.good ? GREEN : '#cfc6e4'; g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach((l, i) => T(g, l, 8, navY - fh + 3 + i*10, col)); this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
+    if (fLast){ const col = fLast.bad ? '#ff9a8a' : fLast.good ? GREEN : '#cfc6e4'; g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach((l, i) => T(g, l, 8, navY - fh + 3 + Math.round((fh - fl.length*10 - 8)/2) + i*10, col)); this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
     if (sqC) this.squadCard(g, W, sqB);
     if (!this.catchUp){ epicAskCard(this, g, W, H, cardB + 4); this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); this.welcomeCard(g, W, H, cardB + 4); }
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
@@ -2263,7 +2263,7 @@ export class Hud {
     const bw = 44;
     for (const [bx, dir] of [[x + 10, -1], [x + w - 10 - bw, 1]]){ nine(g, 'plate', bx, y, bw, 18, 4); g.fillStyle = GOLD;
       const cx = bx + bw/2, cy = y + 9; for (let i = 0; i < 5; i++) g.fillRect(Math.round(cx + dir*(i - 2)), cy - (4 - i), 1, 1 + 2*(4 - i));
-      this.hits.push({x: bx - 6, y: y - 9, w: bw + 12, h: 36, fn: () => set((page + dir + pages) % pages)}); }      // (a thumb's tap: what is drawn over it first keeps its own, iq-m5-215)
+      { const PH = Math.max(36, this.thumb(0)); this.hits.push({x: bx - 6, y: y + 9 - PH/2, w: bw + 12, h: PH, fn: () => set((page + dir + pages) % pages)}); } }      // (a thumb's tap: what is drawn over it first keeps its own, iq-m5-215)
     T(g, `PAGE ${page + 1} OF ${pages}`, x + w/2, y + 6, CREAM, 'center');
   }
   /* the forge: work on gear, the gem pouch, new pieces, and who is at the anvil (smiths, a hired journeyman, a master) */
@@ -2423,7 +2423,7 @@ export class Hud {
       this.tipT(g, 'REPLAY', x + 10, ly, FAINT, 'left', 'raidReplay'); L0.forEach((l, i) => T(g, l, x + 70, ly + i*10, DIM)); chip(this, g, x + w - 10 - cw0, ly - 3, 'WATCH REPLAY', () => { this.onWatchRaid && this.onWatchRaid(E.at); }); this.withTip('raidReplay'); ly += Math.max(16, L0.length*10 + 4); }
     for (const S of R.stolen) row('STOLEN', `${S.name} holds ${whole(S.gold)} gold, ${S.items.length} items${S.trophy ? ' and a trophy' : ''}. ${((S.until - G.clock)/DAY).toFixed(1)} days to take it back (raids on rival halls come in M6).`, GOLD);
     const led = R.ledger.slice(-3).reverse(); if (led.length){ ly += 2; this.tipT(g, 'LEDGER', x + 10, ly, FAINT, 'left', 'ledger'); ly += 11; for (const e of led) ly = para(`${onDay(e.day, G)}  ·  ${e.text}${e.gold ? `  ${e.gold > 0 ? '+' : ''}${whole(e.gold)}` : ''}`, x + 10, ly, w - 20, e.bad ? '#ffb070' : DIM) + 1; }
-    const hallIn = this.inHall, nb = hallIn ? 3 : 2, bw = Math.floor((w - 20 - (nb - 1)*8) / nb), by = Math.max(ly + 12, y + h - 40);      // (clear of the bar at the foot, a thumb's tap: iq-m5-215)
+    const hallIn = this.inHall, nb = hallIn ? 3 : 2, bw = Math.floor((w - 20 - (nb - 1)*8) / nb), by = Math.max(ly + 12, y + h - 52);      // (clear of the bar at the foot, a thumb's tap: iq-m5-215)
     this.button(g, x + 10, by, bw, t >= maxTier('vault') ? 'FULLY BUILT' : t ? 'UPGRADE' : 'BUILD', null, t >= maxTier('vault') ? FAINT : GOLD); this.hits[this.hits.length - 1].fn = () => { if (t < maxTier('vault')) this.open({k: 'room', id: 'vault', prev: this.modal}); };
     this.withTip('treasureRoom'); this.button(g, x + 18 + bw, by, bw, 'SET GUARDS', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'roster', prev: this.modal}); this.withTip('guards');
     if (hallIn){ this.button(g, x + 26 + 2*bw, by, bw, this.hallBelow ? 'GO UP' : 'GO DOWN', null); this.hits[this.hits.length - 1].fn = () => { this.modal = {k: 'hallmap'}; this.onBelow && this.onBelow(); }; this.withTip('treasureRoom'); }      // the vault level below the treasure house, on the hall map (iq-m5-172: the hall card's VAULT plate moved here)

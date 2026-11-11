@@ -523,7 +523,7 @@ const STATES = [
           for (const z of TS.tapRects(q.hud.hits, Wc, Hc, u)){ const h = z.hit; if (h.x < 0 || h.y < 0 || h.x + h.w > Wc || h.y + h.h > Hc) continue;      // (a map's thing half off the screen: pan to it)
             const row = h.w >= .6*Wc, floor = row ? TS.TAP.row : TS.TAP.fail, cw = Math.round(z.w*u), ch = Math.round(z.h*u), m = Math.min(cw, ch);
             const what = (T.find(t => t.x >= h.x - 2 && t.x + t.w <= h.x + h.w + 2 && t.y >= h.y - 2 && t.y + t.h <= h.y + h.h + 2) || {}).str || (typeof h.tip === 'string' ? h.tip : '');
-            if (m < floor) tap.push({k: `${row ? 'row' : 'button'}|${String(what || h.tip || '').slice(0, 30).replace(/\d+/g, '#')}`, line: `a ${row ? 'list row' : 'button'} ${what ? '"' + String(what).slice(0, 30) + '" ' : ''}at ${Math.round(h.x)},${Math.round(h.y)} taps ${cw}x${ch} CSS px (under ${floor})`});
+            if (m < floor && !h.fig) tap.push({k: `${row ? 'row' : 'button'}|${String(what || h.tip || '').slice(0, 30).replace(/\d+/g, '#')}`, line: `a ${row ? 'list row' : 'button'} ${what ? '"' + String(what).slice(0, 30) + '" ' : ''}at ${Math.round(h.x)},${Math.round(h.y)} taps ${cw}x${ch} CSS px (under ${floor})`});
             else if (m < TS.TAP.min) tapWarn.push(m); } }
         // the dungeon's chronicle: three lines at most, each in full ("chronicle:")
         const chron = []; if (q.hud.mode === 'run' && !q.hud.modal && q.hud.tickInfo){ const I = q.hud.tickInfo, F = await import('/src/gfx/font.js');

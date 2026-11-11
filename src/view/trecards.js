@@ -35,7 +35,7 @@ export function card(h, g, x, w, lines, o){
     if (o.bar != null) bar(g, x + 14, by + L.length*10 + 3, w - 30 - (bw ? bw + 8 : 0), o.bar, o.barCol);
     if (o.tap) h.hits.push({x: x + 8, y: by - 2, w: w - 16 - (bw ? bw + 10 : 0), h: ch, fn: o.tap, tip: o.tip || null}); else if (o.tip) h.tipHit(x + 8, by - 2, w - 16 - (bw ? bw + 10 : 0), ch, o.tip);
     const y0 = by + Math.max(0, Math.round((ch - need)/2));
-    list.forEach(([label, fn, col], i) => btn(h, g, x + w - 14 - bw, y0 + i*BP + Math.round((BP - 24)/2), bw, label, fn, col)); }};
+    list.forEach(([label, fn, col], i) => { btn(h, g, x + w - 14 - bw, y0 + i*BP + Math.round((BP - 24)/2), bw, label, fn, col); const z = h.hits[h.hits.length - 1]; if (z && z.h < BP - 2){ z.y = y0 + i*BP + 1; z.h = BP - 2; } }); }};
 }
 export const hourNow = G => G.realm.lastHour != null ? G.realm.lastHour : Math.floor((G.clock || 0)/HOUR);
 export const daysLeft = (G, until) => Math.max(0, (until - hourNow(G))/24);
