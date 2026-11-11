@@ -33,6 +33,7 @@ const BY_ACT = {
   masterwork: ['Anvil-Friend', 'the Forge-Blessed'], mine: ['Deep-Delver', 'Black-Lung'], seam: ['the Seam-Breaker', 'Deep-Delver'], jeweller: ['Gem-Eye'], slaghills: ['the Slag-Picker'], anviltrial: ['Anvil-Hand', 'the Hammer of the Trial'],
   longhouse: ['Mead-Friend', 'the Skald\'s Friend'], longhunt: ['of the Long Hunt', 'Beast-Bringer'], lodge: ['the Tracker'], furs: ['Fur-Trader'], saga: ['Saga-Sung', 'the Verse-Worthy'],
   harvesthome: ['Last-Sheaf', 'of the Harvest'], wake: ['the Tug-Puller', 'of the Rope'], fortune: ['the Far-Seer'], prizering: ['the Unthrown', 'Ring-Breaker'],
+  seatcourt: ['the House-Friend', 'Hall-Sworn'], patronask: ['the Petitioner'], loafmass: ['Bread-Blessed'], roadfeast: ['the Road-Feaster'], holdnight: ['the Hold-Warden'], seathunt: ['Boar-Bane'],      // the houses' seats (iq-m5-193),
   // the third batch, the lasting places' own (iq-m5-193, sim/pursuits1.js)
   threads: ['Thread-Finder', 'of the Rolls'], beggarking: ['the Warrens\' Friend', 'Copper-Giver'], freetrade: ['of the Shore Steps', 'Lantern-Dark'], cutters: ['Steady-Hand', 'Grain-Reader'],
   furnacenight: ['Fire-Foot', 'of the Fire-Path'], icefish: ['Ice-Sitter', 'the Patient'], holmgang: ['First-Blood', 'of the Hazel Poles'], knotcords: ['Cord-Reader', 'Knot-Wise'],
