@@ -159,6 +159,7 @@ import * as EPX from './police/epics.mjs';      // epic journeys, the engine and
 import * as S204 from './police/scenefix204.mjs';      // road scenes by the way the Company travels, business then a spread, "on the way" only on the way, words that fit the hand (iq-m5-196)
 import * as FU155 from './police/furn155.mjs';      // every piece of furniture a person would use is used and drawn in use (iq-m5-155)
 import * as Q168 from './police/quarter168.mjs';      // life in the Guild Quarter: everyone's day (iq-m5-168)
+import * as PK209 from './police/packs209.mjs';      // packs and bedrolls on the Company's road, off everywhere else (iq-m5-209)
 import * as LV200 from './police/leave200.mjs';      // leaving together: gathered by the way out, through it as one (iq-m5-194)
 import * as LP142 from './police/lairplace142.mjs';      // the lair at the end of the way, the walls built (iq-m5-142)
 import * as T147 from './police/talk147.mjs';      // a Company of five or six talks: newcomers, a cleric, groups, a fair cast (iq-m5-147)
@@ -223,6 +224,7 @@ const CHECKS = [
   ['data', 'camping inside a long dungeon: numbers, words, the model', () => NC130.data()], ['live', 'camping inside a long dungeon: every night played', () => NC130.live({grades: quick ? [6] : [4, 6, 7]})],
   ['data', 'furniture in use: every piece used or exempt', () => FU155.data()], ['world', 'furniture in use: a free side, never drawn over its user', () => FU155.world()], ['live', 'furniture in use: used naturally, coming and going', () => FU155.live({secs: quick ? 12 : 20})],
   ['data', 'life in the Quarter: days, kinds, words', () => Q168.data()], ['live', 'life in the Quarter: a played day', () => Q168.live({hours: 24})], ['data', 'leaving together: words and paces', () => LV200.data()], ['live', 'leaving together: gathered, then out by the entrance', () => LV200.live()],
+  ['data', 'packs on the road: every calling, front and back', () => PK209.data()], ['static', 'packs on the road only', () => PK209.staticCheck()], ['live', 'packs on the road: who wears them', () => PK209.live()],
   ['data', 'a Company of five or six talks', () => T147.data()], ['live', 'everyone in a Company of five or six speaks', () => T147.live(quick ? {companies: ['cleric'], hours: 16, secs: 900} : {})],
   ['data', 'grand dungeons: widths, art, words', () => G126.data()], ['world', 'grand floors as built', () => G126.world({quick})], ['live', 'grand contracts with four and six', () => G126.live({grades: quick ? [6] : [4, 6, 8]})],
   ['world', 'the lair at the end of the way', () => LP142.world({quick})], ['live', 'the lair never passed and walked back to', () => LP142.live({grades: quick ? [2, 6] : [2, 5, 8]})], ['data', 'dungeon walls built', () => LP142.data()],

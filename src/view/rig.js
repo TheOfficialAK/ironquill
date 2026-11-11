@@ -505,7 +505,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   place(g, null); ANIM.drawn++;
   const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? (F && F.kneel || 3) : P.sit ? (F && F.sitDrop || 0) - 1 : P.low || 0;
   return {hold: F && !e.downed ? holdOf(L, P, flip, ox, oy, sc) : null, tint: (q, col) => { const t = tinted(f, L.id + view + flip + pk, col, now); if (t) place(q, t, col); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
-    pose: pk, view, x: ox, y: oy, rot};
+    pose: pk, view, x: ox, y: oy, rot, body: [gg[0]*fc*sc, (gg[1] + low - (P.up ? 1 : 0))*sc]};      // (body: the torso's offset this frame, its bob in the stride, for what is worn on it: view/travelkit.js, iq-m5-209)
 }
 /* the shadows a look's layers throw (gfx/depth.js lit), laid together once per facing so a figure costs one drawImage
    for them (kept on the look; made again only while the lit copies are still being made) */
