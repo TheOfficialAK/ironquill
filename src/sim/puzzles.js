@@ -25,6 +25,7 @@ export const PZ = {
   hurt: {runes: .045, plates: .04, bars: .03, levers: .03, statues: .03, riddle: .03, bridge: .04, flood: 0},      // a fail's hurt, a share of health (kept light: tools/gradetest.mjs)
   secretFromSolve: .3,      // the chance solving one also opens a hidden door on the floor, if there is one
   leadP: .12,               // the chance a sealed room's stash holds a lead (a relic a little likelier, sim/relics.js)
+  keyWait: 150,             // a lost key looked for this long (the dungeon's seconds, its m:ss) and the lock is broken instead: never a dead end (the user's point 20, iq-m5-202; held by tools/keystall202.mjs)
   wing: {Bold: .95, Steady: .85, Careful: .7}      // the chance the party takes a side wing, before supplies, wounds and time
 };
 
