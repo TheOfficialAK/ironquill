@@ -18,10 +18,12 @@ import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
 import { RELICS } from '../sim/relics.js';
 import { SKILLS, RARE, skillOf, TIER_WORD, DEED_WORD } from '../sim/skills.js';
 import { GEMS, GEM_TIER, RECIPES, MASTERS } from '../sim/forge.js';
-import { SERVICES, PLACES, REGIONS, placeById } from '../sim/world.js';
+import { SERVICES, PLACES, REGIONS, placeById, HIDDEN_PLACES } from '../sim/world.js';
 import { SERVICE_USE } from '../sim/services.js';
 import { FAMILIES, ROLES, ROLE_NAME, AFFIX, BEST_TIERS, BEST_DONE, BEST_CHAMPS, ELEMENT, bossSpec } from '../sim/monsters.js';
-import { SETTINGS } from '../sim/settings.js';      // the dungeons' settings (iq-m5-067)
+import { SETTINGS } from '../sim/settings.js';
+import { EPIC_TIPS as FOE_TIPS } from '../sim/epicfoes.js';
+import { GREAT_BEASTS } from '../sim/monsters.js';      // the epic quests' foes (E4)      // the dungeons' settings (iq-m5-067)
 import { TRAITS, SCARS } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, PERKS, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice } from '../sim/items.js';
@@ -39,6 +41,7 @@ import { HOUSEHOLD_TIPS, ROLES as HROLES } from '../sim/household.js';
 import { pageFor, pageById } from './handbook.js';
 import { PACK_TIPS } from '../sim/pack.js';
 import { GEAR_TIPS } from '../sim/gear.js';
+import { EPIC_TIPS } from '../sim/epic.js';      // epic journeys (iq-m5-187)
 import { QUEST_TIPS } from '../sim/questkinds.js';
 import { BANNER_TIPS } from './bannerart.js';
 import { CARE_TIPS } from '../sim/care.js';
@@ -47,7 +50,7 @@ import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
 import { SCENE_TIPS } from './scenetips.js';      // places as scenes, with portraits (iq-m5-185)
 import { REFILL_TIPS } from '../sim/refill.js';
-import { TALE_TIPS } from '../sim/tales.js';      // dungeons that fill again, rumours sometimes wrong (iq-m5-198)
+import { TALE_TIPS } from '../sim/tales.js';      // dungeons that fill again, rumours sometimes wrong (iq-m5-188)
 import { WEAR_TIPS } from '../sim/wear.js';
 import { READ_TIPS } from '../sim/itemread.js';
 import { CAMP_TIPS } from '../sim/campnight.js';
@@ -398,10 +401,12 @@ for (const [k, E] of Object.entries(ELEMENT)) TIPS['el:' + k] = {title: E.name |
 for (let i = 0; i < BEST_TIERS.length; i++) TIPS['btier:' + i] = {title: `Bestiary tier: ${BEST_TIERS[i].name}`, what: `${BEST_TIERS[i].kills.toLocaleString('en')} kills of one family.`, forWhat: `+${pc(BEST_TIERS[i].b)} damage and armour against that family.`};
 /* places, services, rooms, traits */
 const KIND_PLACE = {capital: 'The capital', port: 'A port city', town: 'A town', village: 'A village', mining: 'A mining town', hold: 'A northern hold', stilt: 'A fen town on stilts', camp: 'A camp', fair: 'A travelling fair', ruin: 'A ruin'};
-export function placeTip(id){ const P = placeById(id); if (!P) return null; const R = REGIONS[P.region];
+export function placeTip(id){ const P = placeById(id) || HIDDEN_PLACES.find(q => q.id === id); if (!P) return null; const R = REGIONS[P.region];
   return {title: P.name, what: `${KIND_PLACE[P.kind] || 'A place'}${R ? ' in ' + R.name.replace(/^The /, 'the ') : ''}. ${P.blurb ? dot(P.blurb) : ''}`.trim(), forWhat: `Its services: ${list((P.services || []).map(s => (SERVICES[s] || s).toLowerCase()).slice(0, 7))}. The Company can stay, shop and hire here.`,
     how: `Make it the next stop: tap it on the realm map and pick GO HERE NEXT. Its services open while the Company stays; once it has stayed, couriers can ride there.`, page: 'towns'}; }
 for (const P of PLACES) TIPS['place:' + P.id] = placeTip(P.id);
+for (const P of HIDDEN_PLACES) TIPS['place:' + P.id] = placeTip(P.id);      // (a place kept back until reached, iq-m5-187: its tip is only ever opened from its own label, shown once it is reached)
+TIPS.trail = {title: 'Trails', what: 'Footpaths into the high country and the old forest, thinner than the roads on the map.', forWhat: 'Walked on foot or with mules only: no coach, boat or ship runs on them, and no mount quickens them. Scree, snow and deep forest each make the going slower.', how: 'The Company takes a trail when its next stop lies at the end of one: Cragfoot from Hrimgard, Karrowdeep\'s gates above Hrimgard and Cinderhold, the Greenway from Fernhythe.', page: 'travel'};
 for (const [k, R] of Object.entries(REGIONS)) TIPS['region:' + k] = {title: R.name, what: 'A region of the continent, with its own towns, sites and tales.', forWhat: 'The Company can travel there by road, coach, riverboat or ship.'};
 const SVC_TEXT = {
   inn: ['Rooms, meals and travellers\' talk.', 'A traveller or two may want to join the guild.'], tavern: ['Ale, a fire and people looking for work.', 'Hire recruits here.'], market: ['Stalls of gear of every kind.', 'Buy upgrades for the stash.'],
@@ -456,7 +461,7 @@ export function siteTip(id){ const S = siteById(id); if (!S) return null; const 
 for (const S of SITES) TIPS['site:' + S.id] = siteTip(S.id);
 // a fuller world (iq-m5-067): the dungeons' settings, others met inside, what happens beyond the dungeon, the roads
 for (const [k, ST] of Object.entries(SETTINGS)) TIPS['set:' + k] = {title: ST.name, what: ST.what, forWhat: `${ST.open ? 'Under the open sky: daylight and the sky\'s own weather on the fight. ' : ''}Its monsters: ${ST.fams.map(f => (FAMILIES[f] || {plural: f}).plural).join(', ')}.`,
-  how: 'Dungeons of this setting are on the realm map in their grades; take one as any contract (GO HERE NEXT on its sheet), or let the Steward choose it.', page: 'settings'};
+  how: ST.how || 'Dungeons of this setting are on the realm map in their grades; take one as any contract (GO HERE NEXT on its sheet), or let the Steward choose it.', page: 'settings'};
 TIPS.setting = {title: 'A dungeon\'s setting', what: 'What a dungeon is made of: its walls, floor, light and weather, the families of monsters that live there, its master and the puzzles that suit it.', forWhat: 'Tells you what the Company will meet before it goes in.', how: 'Tap a dungeon on the realm map; its sheet and its tip name its setting.', page: 'settings'};
 TIPS.grand = {title: 'A grand dungeon', what: 'A great place built on a grand scale: broad corridors and processional ways, larger floors, rooms of every shape, and halls of its own: a throne hall, an ossuary, a library, a great forge, a flooded cistern or a cavern lake.', forWhat: 'More to explore and to watch, more to fight and to find: a contract there runs longer.',
   how: 'Some of the great crypts, abbeys, mines, gates, forts, temples, giants\' halls, vaults, forges and the Old Folk\'s halls in the higher grades are grand; a dungeon\'s tip says so. Take one as any contract.', page: 'settings'};      // (iq-m5-126)
@@ -760,10 +765,13 @@ export function tipOf(s){
 addTips(SCENE_TIPS);
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
+addTips(EPIC_TIPS);
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
 addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
+addTips(FOE_TIPS);      // the epic quests' foes' tricks (E4)
+for (const [k, G] of Object.entries(GREAT_BEASTS)) addTips({['great:' + k]: {title: G.name, what: G.what, forWhat: G.words, how: 'Met only at the end of its epic, at its lair: a GO IN or FALL BACK card first. Felled, it is a trophy and enters the Bestiary.', page: 'bestiary'}});      // the great beasts (E4)
 addTips(puzzleTips()); addTips(qdTips()); addTips(QUEST_TIPS);      // the quest rework (iq-m5-111)      // quest dungeons (iq-m5-058)
       // the dungeons' puzzles, side wings and secret rooms (iq-m5-057)      // the Treasury, part I (iq-m5-045): its items, the floor, its renown, and the ledger's line
 // the new districts' buildings (round 6, sim/districts.js): each city's own, with what it does and how it is had

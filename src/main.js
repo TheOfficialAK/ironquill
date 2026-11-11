@@ -18,6 +18,7 @@ import { grownOf } from './world/grow.js';
 import { placeById as placeOf, PLACES } from './sim/world.js';      // (a guild village's stage keys its town scene, Treasury II)
 import { ready } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
+import { epicOn, epicHolds, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
 import { floorLook } from './view/settinglook.js';
 import { beyondScene } from './view/beyondscene.js';      // what happened beyond the dungeon, staged to watch (iq-m5-067)
@@ -210,7 +211,8 @@ async function wipeForLaunch(id){
   location.reload(); return true;
 }
 const trip = () => guild.realm.trip;
-const live = () => !!(run && !run.result && trip() && trip().phase === 'delve' && run.seed === trip().seed);
+const live = () => !!(run && !run.result && trip() && (trip().phase === 'delve' || (trip().phase === 'epic' && trip().epicDeep)) && run.seed === trip().seed);      // (an epic's deep is a contract too, iq-m5-187)
+const epicDeepNow = () => !!(trip() && trip().phase === 'epic' && trip().epicDeep);
 /* the heroes who are out of the hall: on the road or in a dungeon */
 const outNames = () => awayNames(guild);
 /* who walks Greywater: everyone at home, and the Company when it is resting in town */
@@ -219,7 +221,7 @@ const townAway = place => { const a = new Set(awayNames(guild)); if (companyPlac
 /* a contract that has ended pays into the guild, once, and the walk home begins */
 function settleRun(){
   if (!run || !run.result || !settle(guild, run)) return false;
-  homeLearning(); tripBack(guild);
+  homeLearning(); if (trip() && trip().phase === 'epic') epicAfterDeep(guild, run); else tripBack(guild);      // an epic's deep hands back to the epic (sim/epic.js)
   if (catchUp) catchUp.log.push(entryOf(run)); else hud.showResult = run.seed;
   saveGuild(); save(); return true;
 }
@@ -235,6 +237,7 @@ function homeLearning(){
 }
 /* start the contract the party has just walked up to */
 function startRun(){
+  if (epicDeepNow()) return startEpicDeep();
   const T = trip(), site = siteById(T.site), opts = contractOpts(guild, site), gs = startOf(guild, site, T.party);
   const meet = meetAt(guild, site.id, opts.ent); if (meet) opts.rival = meet;
   run = newRun(Object.assign({seed: T.seed, heard, know, growth, guild: gs}, opts));
@@ -242,8 +245,17 @@ function startRun(){
   view.cam = null; hud.toast = null; hud.showResult = null; hud.arrived = {name: site.name, t: 0};
   save();
 }
+/* a stretch of an epic's grand dungeon (sim/epic.js epicDeepOpts): a contract like any other, saved as its seed and ticks */
+function startEpicDeep(){
+  const T = trip(), opts = epicDeepOpts(guild); if (!opts) return; const gs = startOf(guild, null, T.party);
+  run = newRun(Object.assign({seed: T.seed, heard, know, growth, guild: gs}, opts));
+  run.site = null; run.epic = opts.epic; run.ropts = opts; run.guildStart = gs; run.knowAtStart = Object.assign({}, know); run.growthAtStart = Object.assign({}, growth);
+  view.cam = null; hud.toast = null; hud.showResult = null; hud.arrived = {name: opts.name, t: 0}; hud.watchScene = false; if (epicWatched) hud.modal = null;
+  save();
+}
 /* a contract settled by the summary model (while away) */
 function summaryRun(){
+  if (epicDeepNow()){ catchUp && (catchUp.door = true); return; }      // an epic never moves while away (1A): its deep waits for you
   const T = trip(), site = siteById(T.site), opts = contractOpts(guild, site), gs = startOf(guild, site, T.party);
   const S = resolveContract(gs, opts, T.seed, know); S.ropts = opts;
   // a contract longer than the time away has left is not settled: the Company waits at the door, and the contract begins
@@ -310,16 +322,17 @@ function sceneView(){
   if (forcedScene && guild.clock - forcedScene.start > forcedScene.e.scene.time + 2) forcedScene = null;
   // the road's scenes, and the places' own (iq-m5-043: the deep seam, the Long Hunt, the King's Lists, a legend out in the
   // country), played while the Company stays in a place: from the realm map or that town you are brought to it
-  const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
+  const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : epicSceneNow(guild) || sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
   const o = N.e.scene.o; hud.scenePlace = N.place || null;
   const sceneKey = (o.seed >>> 0) + '|' + o.id + '|' + (o.map || '') + '|' + (o.land ? o.land.terrain + '/' + o.land.region : '');      // (two test scenes may share a seed: iq-m5-146)
   if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = newScene(o); sceneRun.key = sceneKey; sceneWV.cam = null; sceneWV.dead = new Map();
-    if (sceneSeen !== o.seed){ sceneSeen = o.seed; const m = hud.modal, inTown = N.place && m && m.k === 'town' && (m.place || 'town') === N.place && !m.prev;
+    if (N.epic){ sceneSeen = o.seed; if (epicWatched || !hud.modal){ hud.modal = null; hud.watchScene = true; sceneAuto = false; hud.sceneBack = {k: 'realm', co: true}; } }      // an epic's next scene follows on where the player watches it
+    else if (sceneSeen !== o.seed){ sceneSeen = o.seed; const m = hud.modal, inTown = N.place && m && m.k === 'town' && (m.place || 'town') === N.place && !m.prev;
       if (m && ((m.k === 'realm' && !m.prev) || inTown)){ hud.sceneBack = inTown ? {k: 'town', place: N.place} : {k: 'realm', co: !!m.co}; hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
   const want = Math.floor(N.at / DT);
   for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 4000; n++){ sceneStep(sceneRun); if (want - sceneRun.tick < 40) sceneWV.ingest(sceneRun); }
   for (const f of sceneRun.foes) if (!f.alive && !sceneWV.dead.has(f.id)) sceneWV.dead.set(f.id, 2);          // fell while nobody was watching
-  if (!N.place) sceneLast = {run: sceneRun, e: N.e};      // a road scene (not a place's own): its closing card when it ends
+  if (!N.place && !N.epic) sceneLast = {run: sceneRun, e: N.e};      // a road scene (not a place's own): its closing card when it ends
   return sceneRun; }
 /* watch a happening beyond the dungeon (sim/beyond.js): its scene built from its note, played from the start */
 function watchBeyond(e){ if (!e) return false; let sc = null; try { sc = beyondScene(e); } catch (err) { sc = null; } if (!sc) return false;
@@ -342,17 +355,36 @@ function sceneFrame(sr){
   const XS = crossStage(sr) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
   return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: XS.stageGround || null}); }
 /* the hall's clock: in-game days pass while you play, not while paused */
+/* the epic is watched (iq-m5-187) when nothing of another place is on screen: the epic's own scene or dungeon, or a
+   sheet over it; going to the hall, the map or a town holds it (sim/epic.js epicShift), with a chip to go back */
+let epicWatched = false, epicSaves = -1, epicCardAt = 0;
+function epicFrame(){
+  const E = fixEpics(guild); E.watching = !catchUp && !document.hidden && !START.on && !paused;
+  const O = epicOn(guild); if (!O){ epicWatched = false; hud.epicHeld = false; return; }
+  if (O.fresh && E.watching){ O.fresh = false; hud.modal = null; hud.watchScene = true; hud.showResult = null; hud.banner = {text: 'AN EPIC JOURNEY', sub: (O.name || '').toString(), t: 0}; }      // just set out: the player is brought to it
+  const placeView = hud.inHall || hud.inTown || hud.inCamp || hud.inBivouac || hud.inRealm || (hud.modal && ['hallmap', 'town', 'camp', 'realm'].includes(hud.modal.k));
+  epicWatched = E.watching && !placeView && !(hud.showResult && run && hud.showResult === run.seed); hud.epicHeld = E.watching && placeView;      // (THE HAUL after a deep is read before the journey goes on)
+  if (O.saves !== epicSaves){ if (epicSaves >= 0){ saveGuild(); save(); } epicSaves = O.saves; }      // a save at every stage's end, decision, fight's end and haven
+  // a card waits for the player; the Charter's call is taken when it has waited long enough (only while watched)
+  const C = epicCard(guild); if (C && epicWatched){ if (!epicCardAt) epicCardAt = performance.now(); else if (performance.now() - epicCardAt > EPIC_TUNE.card*1000){ answerCard(guild, null); epicCardAt = 0; } } else epicCardAt = 0;
+}
 function hallTime(){
   const now = Date.now(), d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
+  epicFrame();
   if (paused || cloud.gate || !d || catchUp || hud.deciding) return;      // a decision card open: time waits for the answer
   const k = campPace(); if (k > 1 && !hud.campFast && hud.modal) hud.note = {text: 'The Company makes camp: time runs four times faster until it sets out again.', t: 0}; hud.campFast = k > 1;
+  if (epicOn(guild) && !epicWatched){ const dc = d * (speed || 0) * PACE * k; epicShift(guild, false, dc); }      // held: the epic's own segment waits while the realm lives on
+  else if (epicOn(guild)) epicShift(guild, true, 0);
   advance(d * (speed || 0) * PACE * k);
 }
 /* while the Company camps (by the road for the night, or at a dungeon's camp after a contract) the clock runs faster on
    screen, like time away (the user, 31 Oct): only the pace of the clock changes, never what happens; not while a scene
    on its road plays, the hall is raided or a contract is being watched */
 const CAMP_PACE = 4;
-function campPace(){ const T = trip(); if (live() && speed && !hud.deciding) return nightPace(run);      // asleep in a camp inside the dungeon (iq-m5-130): the dungeon's clock and the realm's run together, four times faster
+function campPace(){ const T = trip(); if (T && T.phase === 'epic' && speed && !hud.deciding && !live()){ const O = epicOn(guild), C = O && O.cur;      // an epic (iq-m5-187): a haven's rest four times faster, a trek's quiet walking up to four times, anything happening at normal speed
+    if (!C || O.held) return 1; if (C.k === 'rest') return CAMP_PACE; if (C.k !== 'scene' || !sceneRun) return 1; const S = sceneRun.scene, b = S.beats[S.bi];
+    return C.kind === 'leg' && S.phase === 'beats' && b && b[0] === 'walk' && !sceneRun.inFight ? EPIC_TUNE.quiet : 1; }
+  if (live() && speed && !hud.deciding) return nightPace(run);      // asleep in a camp inside the dungeon (iq-m5-130): the dungeon's clock and the realm's run together, four times faster
   if (!T || !speed || live() || sceneNow(guild) || (guild.realm.raids && guild.realm.raids.live)) return 1;
   if ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp') return CAMP_PACE;
   return T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place) ? CAMP_PACE : 1; }
@@ -380,7 +412,7 @@ function replay(s){
 }
 /* the Company is in a dungeon but no contract is running (a save without its run, or one that could not be replayed):
    the contract begins at the door */
-function resumeDelve(){ if (!(trip() && trip().phase === 'delve' && !live())) return;
+function resumeDelve(){ if (!(trip() && (trip().phase === 'delve' || epicDeepNow()) && !live())) return;
   try { startRun(); return; } catch (e){ loadNote = `the contract could not begin again (${e.message}); the Company makes camp instead`; console.error(e); }
   // (a dungeon this build no longer knows: the Company comes out and makes camp, or rests at the hall; never stuck inside)
   run = null; try { tripBack(guild); } catch (e){ const T = trip(); Object.assign(T, {phase: 'home', place: 'hall', readyAt: guild.clock || 0, events: [], mods: {}}); }
@@ -406,6 +438,7 @@ async function replaySlices(s){
    clock, so nothing lives more than the rule allows. Then "Since you left" */
 const AWAY_BUDGET = 45;      // milliseconds of settling a frame behind the cover (the screen still answers; a phone is never frozen)
 function beginAway(secs){
+  if (epicHolds(guild)){ guild.at = Date.now(); hud.note = {text: 'The Company waited on its journey while you were away: nothing moved.', t: 0}; return; }      // the whole game waits while the Company is on an epic (the design's 1A, iq-m5-187)
   secs = Math.min(AWAY_MAX, secs); if (secs < 30) return; const real = secs, lived = awayLived(secs); reconcile(guild);      // the books squared before the tally
   const from = guild.clock || 0, total = lived*PACE;
   catchUp = {left: total, total, real, from, end: from + total, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
@@ -554,7 +587,7 @@ function frame(now){
   const still = speed === 0, vdt = still ? 0 : dt; if (!still) vclock += dt; const vt = vclock;
   SKY = skyNow(guild, vdt);      // the sky, eased once a frame for every view (view/wxmix.js)
   const L = live();
-  if (L && !paused && !catchUp && !hud.deciding) acc += dt * speed * PACE * nightPace(run);      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
+  if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding) acc += dt * speed * PACE * nightPace(run);      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
   let n = 0;
   if (L) while (acc >= DT && n < 40){ step(run); noteHeard(run); view.ingest(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
   else acc = 0;
@@ -577,7 +610,7 @@ function frame(now){
     if (!sv){ if (hud.sceneCard.done || performance.now() - hud.sceneCard.t0 > 20000){ sceneLast = null; hud.sceneCard = null; } else sv = sceneLast.run; } }
   if (!hud.watchScene && sceneLast && !sv){ sceneLast = null; hud.sceneCard = null; }
   hud.sceneRun = sv; hud.sceneLive = sv && !(hud.sceneCard && hud.sceneCard.run === sv && !sceneRun) ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
-  if (!sv && hud.watchScene){ hud.watchScene = false; if (sceneAuto || !hud.modal) hud.open(hud.sceneBack || {k: 'realm'}); sceneAuto = false; hud.sceneBack = null; }
+  if (!sv && hud.watchScene){ hud.watchScene = false; if ((sceneAuto || !hud.modal) && !epicDeepNow()) hud.open(hud.sceneBack || {k: 'realm'}); sceneAuto = false; hud.sceneBack = null; }      // (an epic's deep: its dungeon is what shows, iq-m5-187)
   const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inCamp ? 'camp' : hud.inBivouac ? 'bivouac' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
   hud.mode = mode; realm.zoom = 1; let grew = false;
   // the season the town, the hall or a scene is drawn in, by the calendar's month and the country (iq-m5-116; cosmetic)
@@ -852,6 +885,17 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       R.protectUntil = 0; R.live = null; R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: guild.clock + (hours ?? 1)*DAY/24, seen: guild.clock, tries: 0}; return R.plan; },
     // test harness: play a road scene now (sim/scene.js) with the Company, as if it had happened on the road
     watchBeyond: e => watchBeyond(e),
+    // test harness (iq-m5-187): a guild at an epic's band, the Company resting at its trailhead with the journey taken on,
+    // or skipped on to a stage (tools/shots190.cjs); the epic's state for the tools
+    testEpic: async (id = 'karrow', o = {}) => { const EP = await import('./sim/epic.js'), I = await import('./sim/items.js'), RNG = await import('./sim/rng.js'), P = EP.EPICS[id], lv = o.level || P.level + 2;
+      for (const [n, h] of Object.entries(guild.heroes)){ h.lv = Math.max(h.lv || 1, lv); if (o.gear !== false) h.gear = I.starterKit(RNG.rng(RNG.hashSeed('epictest', n)), h.cls, lv - 1); h.injuredUntil = 0; }
+      guild.realm.rank = ['F', 'E', 'D', 'C', 'B', 'A', 'S'][Math.min(6, P.grade - 1)]; guild.realm.renown = Math.max(guild.realm.renown || 0, 90000); guild.gold = Math.max(guild.gold || 0, 200000);
+      guild.realm.trip = {phase: 'home', place: P.from, party: [...fixCompany(guild).members], carry: [], arrived: guild.clock, restUntil: guild.clock, readyAt: guild.clock, why: 'rests'};
+      const E = EP.fixEpics(guild); E.said[id] = {heard: 1}; if (o.ask){ E.ask = {id, at: guild.clock}; return E.ask; }
+      E.go = {id, from: P.from, at: guild.clock}; return E.go; },
+    epicSkip: async (stage) => { const EP = await import('./sim/epic.js'), O = EP.epicOn(guild); if (!O) return null; const P = EP.EPICS[O.id], i = P.stages.findIndex(q => q.id === stage); if (i < 0) return null;
+      run = null; guild.realm.trip.phase = 'epic'; delete guild.realm.trip.epicDeep; O.si = i - 1; O.queue = []; O.cur = null; return i; },
+    get epic(){ return (guild.realm.epics || {}).on || null; },
     testScene: async (id, luck, branch, card, land) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
       const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);
       const party = names.map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });

@@ -1,4 +1,4 @@
-/* Dungeons that fill up again (iq-m5-198; the design "Dungeons that fill up again", signed off 8 Nov, 15A and 16A, all as
+/* Dungeons that fill up again (iq-m5-188; the design "Dungeons that fill up again", signed off 8 Nov, 15A and 16A, all as
    recommended; docs/designs/m5-designs.md). A lasting dungeon the guild cleared stands quiet for about a week (thin
    pickings while sim/realm.js quietUntil runs, then empty), then fills again and grows as before (realmDay's grown).
    Most times its own kind comes back; about one resettling in four brings new tenants of another family its setting

@@ -1,4 +1,4 @@
-// Dungeons that fill up again and rumours that are sometimes wrong (iq-m5-198; signed off 8 Nov, 15A to 19A, all as
+// Dungeons that fill up again and rumours that are sometimes wrong (iq-m5-188; signed off 8 Nov, 15A to 19A, all as
 // recommended). The policing's pass:
 //   data  the numbers as signed off (a week's quiet, one resettling in four with new tenants, a tale off one time in four
 //         and one in ten from a firm source, worse and better about even); a resettling and a tale's truth the same
@@ -11,7 +11,7 @@ import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 
 export async function data(){
-  const out = [], err = (t, w) => out.push(F('error', 'tenants and tales (iq-m5-198)', t, w || 'src/sim/refill.js'));
+  const out = [], err = (t, w) => out.push(F('error', 'tenants and tales (iq-m5-188)', t, w || 'src/sim/refill.js'));
   const RF = await imp('src/sim/refill.js'), TL = await imp('src/sim/tales.js'), RL = await imp('src/sim/realm.js'), ST = await imp('src/sim/settings.js'), M = await imp('src/sim/monsters.js');
   const G = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), TP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');
   if (RF.REFILL.newP !== .25 || RF.REFILL.quiet + (RF.REFILL.jitter - 1)/2 < 6 || RF.REFILL.quiet + (RF.REFILL.jitter - 1)/2 > 8) err(`The resettling is not as signed off: new tenants ${RF.REFILL.newP} (about one in four), quiet ${RF.REFILL.quiet} to ${RF.REFILL.quiet + RF.REFILL.jitter - 1} days (about a week).`);
@@ -24,7 +24,7 @@ export async function data(){
         if (!ST.famsOf(s).includes(a.fam) || a.fam === RF.ownKind(s) || M.famGrade(a.fam) > Math.max(1, s.grade)) err(`${s.id}: new tenants (${a.fam}) its setting does not breed at its grade, or of its own kind.`);
         if (!(a.days >= 1) || !(a.from || a.wild)) err(`${s.id}: new tenants with no journey or nowhere to come from.`); } } }
   const share = fresh / Math.max(1, n); if (share < .2 || share > .3) err(`New tenants in ${Math.round(share*100)}% of resettlings, not about one in four.`);
-  out.push(F('info', 'tenants and tales (iq-m5-198)', `New tenants in ${Math.round(share*100)}% of ${n} resettlings worked out.`, 'src/sim/refill.js'));
+  out.push(F('info', 'tenants and tales (iq-m5-188)', `New tenants in ${Math.round(share*100)}% of ${n} resettlings worked out.`, 'src/sim/refill.js'));
   // tales: pure, the rates as signed off
   const cnt = {loose: [0, 0], firm: [0, 0], worse: 0, better: 0};
   for (let i = 1; i <= 4000; i++) for (const firm of [0, 1]){ const t = TL.taleTruth(4100, 'site' + (i % 37), i, firm); if (t !== TL.taleTruth(4100, 'site' + (i % 37), i, firm)) err('A tale\'s truth changes when worked out again.', 'src/sim/tales.js');
@@ -33,7 +33,7 @@ export async function data(){
   if (lo < .21 || lo > .29) err(`A tale is off ${Math.round(lo*100)}% of the time, not about one in four.`, 'src/sim/tales.js');
   if (fi < .07 || fi > .13) err(`A firm source's tale is off ${Math.round(fi*100)}% of the time, not about one in ten.`, 'src/sim/tales.js');
   if (wb < .42 || wb > .58) err(`Off tales are worse ${Math.round(wb*100)}% of the time, not about as often as better.`, 'src/sim/tales.js');
-  out.push(F('info', 'tenants and tales (iq-m5-198)', `Tales off ${Math.round(lo*100)}% (firm ${Math.round(fi*100)}%), worse ${Math.round(wb*100)}% of those.`, 'src/sim/tales.js'));
+  out.push(F('info', 'tenants and tales (iq-m5-188)', `Tales off ${Math.round(lo*100)}% (firm ${Math.round(fi*100)}%), worse ${Math.round(wb*100)}% of those.`, 'src/sim/tales.js'));
   for (const k of ['hold', 'hoard']) for (const w of ['worse', 'better']) if (!TL.TRUTH_WORDS[k] || !TL.TRUTH_WORDS[k][w]) err(`No words for a ${k} tale ${w} than told.`, 'src/sim/tales.js');
   if (!(TL.TALE.hold.worse.hp > 1 && TL.TALE.hold.better.hp < 1 && TL.TALE.hoard.worse < 1 && TL.TALE.hoard.better > 1 && TL.TALE.hold.worse.hp <= 1.15 && TL.TALE.hoard.worse >= .75)) err('A tale\'s effects are not small and two-way.', 'src/sim/tales.js');
   // a contract with an off tale and with new tenants: its level and grade are the charted ones, its master its own
@@ -55,7 +55,7 @@ export async function data(){
 }
 
 export async function sim({quick} = {}){
-  const out = [], err = (t, w) => out.push(F('error', 'tenants travel, tales settle (iq-m5-198)', t, w || 'src/sim/refill.js'));
+  const out = [], err = (t, w) => out.push(F('error', 'tenants travel, tales settle (iq-m5-188)', t, w || 'src/sim/refill.js'));
   const { playGuild } = await imp('tools/refill198.mjs'), TL = await imp('src/sim/tales.js');
   let tenants = 0, tales = 0, settled = 0;
   for (const seed of quick ? [4100] : [4100, 6100]){
@@ -67,6 +67,6 @@ export async function sim({quick} = {}){
       if (t.truth !== TL.taleTruth(g.realm.seed, t.site, t.id, t.firm)) err(`${seed}: tale ${t.id}'s truth is not its stream's.`, 'src/sim/tales.js');
       if (t.set != null && !t.gone){ settled++; if (!(visits[t.site] || []).some(v => v.tale === t.id)) err(`${seed}: tale ${t.id} settled with no Company contract that carried it.`, 'src/sim/tales.js'); } }
   }
-  out.push(F('info', 'tenants travel, tales settle (iq-m5-198)', `${tenants} sites held or sought by new tenants, ${tales} tales told, ${settled} settled, in the guilds played.`, 'src/sim/refill.js'));
+  out.push(F('info', 'tenants travel, tales settle (iq-m5-188)', `${tenants} sites held or sought by new tenants, ${tales} tales told, ${settled} settled, in the guilds played.`, 'src/sim/refill.js'));
   return out;
 }

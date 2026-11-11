@@ -1,4 +1,4 @@
-// Dungeons that fill up again and rumours that are sometimes wrong (iq-m5-198): plays fresh guilds for weeks the way the
+// Dungeons that fill up again and rumours that are sometimes wrong (iq-m5-188): plays fresh guilds for weeks the way the
 // game does while you are away (as tools/continuity.mjs) and measures how often a cleared dungeon fills with new tenants,
 // how often a tale is off (and from which sources), worse against better, and how often one is seen through.
 // Usage: node tools/refill198.mjs [guilds=4] [days=90] [v]. Counts only: the lines themselves are the game's.

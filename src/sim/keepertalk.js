@@ -28,7 +28,7 @@ import { legendsOf } from './legends.js';
 import { companyPlace } from './company.js';
 import { seasonAt, today } from './calendar.js';
 import { the } from './words.js';
-import { tellTale, keeperSrc } from './tales.js';      // rumours that are sometimes wrong (iq-m5-198)
+import { tellTale, keeperSrc } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 
 /* every: hours a keeper's talk stays the same */
 export const KEEPER_TUNE = {every: 2};
@@ -145,7 +145,7 @@ export function hearKeeper(g, K){
     if (!R.sites[Q.site.id]) R.sites[Q.site.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0};
     chart(g); rec.charted = R.sites[Q.site.id].state === 'charted' ? 'chart' : 'site'; rec.name = Q.site.name; }
   else if (Q.legend && hearLegendFrom(g, Q.legend, K.place)){ rec.charted = 'legend'; rec.name = Q.legend.name; }
-  if (Q.about && R.sites[Q.about.id]){ const w = tellTale(g, Q.about, rec.charted === 'chart' ? 'maproom' : keeperSrc(K.svc), K.place); if (w) rec.tale = w.trim(); }      // a tale of what is inside, true or not (sim/tales.js, iq-m5-198)
+  if (Q.about && R.sites[Q.about.id]){ const w = tellTale(g, Q.about, rec.charted === 'chart' ? 'maproom' : keeperSrc(K.svc), K.place); if (w) rec.tale = w.trim(); }      // a tale of what is inside, true or not (sim/tales.js, iq-m5-188)
   return rec;
 }
 /* what the card says the rumour did, in plain words (never a count) */

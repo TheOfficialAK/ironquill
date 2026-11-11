@@ -1,4 +1,4 @@
-/* Rumours that are sometimes wrong (iq-m5-198; the design "Rumours that are sometimes wrong", signed off 8 Nov, 17A, 18A
+/* Rumours that are sometimes wrong (iq-m5-188; the design "Rumours that are sometimes wrong", signed off 8 Nov, 17A, 18A
    and 19A, all as recommended; docs/designs/m5-designs.md). The user: "rumours that are sometimes wrong, and when wrong
    can turn out worse or better than told".
    A rumour that names a dungeon (a keeper's, the towns' talk, a friend's) carries a tale of what is inside: how well it

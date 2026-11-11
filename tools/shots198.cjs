@@ -1,4 +1,4 @@
-// iq-m5-198, phone-sized: a site's sheet held by new tenants with a rumour of it and who said it; the quest book's
+// iq-m5-188, phone-sized: a site's sheet held by new tenants with a rumour of it and who said it; the quest book's
 // LEGENDS with rumours open and settled (worse, better, as told, SPOTTED IT); a contract whose tale was seen through on
 // the way in (the chronicle's SPOTTED IT). Usage: node tools/shots198.cjs <outdir> [port] [views=site,book,run]
 const { chromium } = require('playwright');

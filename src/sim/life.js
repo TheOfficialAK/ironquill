@@ -29,7 +29,7 @@ import { lodgeWord } from './lodging.js';      // where a hero sleeps, inn or ta
 import { arcHour } from './arcs.js';
 import { streetEvent as evStreet, townEvent as evTown, feastHour as evFeast, TOWN_TITLE } from './events.js';
 import { rng, hashSeed } from './rng.js';
-import { PLACES, placeById, SERVICES, REGIONS } from './world.js';
+import { PLACES, placeById, SERVICES, REGIONS, regionsAt } from './world.js';
 /* a place's name, also for one that has gone (a fair packed up, a camp struck): remembered from the last time it stood */
 const GONE_NAMES = {};
 const pn = id => { const P = placeById(id); if (P){ GONE_NAMES[id] = P.name; return P.name; } return GONE_NAMES[id] || 'a camp now struck'; };
@@ -54,8 +54,8 @@ import { noteHappen } from './happen.js';
 import { goods, gemsFound, relicFound } from './pack.js';
 import { beginScene, endScene, placesHour, listsPlace, woundOf, siteNearPlace, listsTable } from './placescenes.js';
 import { legendsOf, legendById, truthOf, keepsakeOf, legendRec, REGION_BEAST, HOW_WORD } from './legends.js';
-import { tellTale, keeperSrc, openTale } from './tales.js';      // rumours that are sometimes wrong (iq-m5-198)
-import { newsLine } from './refill.js';      // new tenants in the towns' news (iq-m5-198)
+import { tellTale, keeperSrc, openTale } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
+import { newsLine } from './refill.js';      // new tenants in the towns' news (iq-m5-188)
 import { findCurioId } from './curios.js';
 import { addHiddenWay, entrances } from './realm.js';
 import { SCENES } from './scene.js';
@@ -638,12 +638,12 @@ function rumourText(g, L, place, r, src){
   const R = g.realm, kinds = [];
   const unknown = SITES.filter(s => !s.gone && (!R.sites[s.id] || R.sites[s.id].state === 'rumour'));
   if (unknown.length) kinds.push(() => { const s = r.pick(unknown); if (!R.sites[s.id] && s.grade <= rankIndex(R.rank) + 3) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0};
-    return `there's a place called ${s.name} in ${REGIONS[regionOfSite(s)].name}. ${s.blurb}${R.sites[s.id] ? tellTale(g, s, src || 'talk', place) : ''}`; });      // (with a tale of what is inside, true or not: sim/tales.js, iq-m5-198)
-  // a tale of a charted dungeon near by, true or not (sim/tales.js, iq-m5-198): how well it is held, or a hoard in it
+    return `there's a place called ${s.name} in ${REGIONS[regionOfSite(s)].name}. ${s.blurb}${R.sites[s.id] ? tellTale(g, s, src || 'talk', place) : ''}`; });      // (with a tale of what is inside, true or not: sim/tales.js, iq-m5-188)
+  // a tale of a charted dungeon near by, true or not (sim/tales.js, iq-m5-188): how well it is held, or a hoard in it
   { const P0 = placeById(place), at = P0 && NODES[P0.node], ri = rankIndex(R.rank);
     const near = at ? SITES.filter(s => !s.gone && s.x != null && R.sites[s.id] && R.sites[s.id].state === 'charted' && s.grade <= ri + 1 && !openTale(g, s.id)).map(s => [s, Math.hypot(s.x - at[0], s.y - at[1])]).sort((a, b) => a[1] - b[1] || (a[0].id < b[0].id ? -1 : 1)).slice(0, 4).map(q => q[0]) : [];
     if (near.length) kinds.push(() => { const s = r.pick(near); return `${s.name} is not far from here.${tellTale(g, s, src || 'talk', place)}`; }); }
-  // new tenants on the move or settled (sim/refill.js, iq-m5-198): the world's own news, only while there is some
+  // new tenants on the move or settled (sim/refill.js, iq-m5-188): the world's own news, only while there is some
   { const ten = SITES.filter(s => R.sites[s.id] && R.sites[s.id].state === 'charted' && newsLine(g, s));
     if (ten.length) kinds.push(() => `${newsLine(g, r.pick(ten))}.`); }
   const grown = SITES.filter(s => !s.gone && R.sites[s.id] && R.sites[s.id].grown);
@@ -659,7 +659,7 @@ function rumourText(g, L, place, r, src){
     if (near.length) kinds.push(() => { const q = r.pick(near); hearLegend(g, L, q, place, hourOf(g)); return `${q.place === place ? 'they say' : `in ${pn(q.place)} they say`} ${q.rumour}.`; }); }
   return r.pick(kinds)();
 }
-const regionOfSite = s => { let best = 'vellmarch', d = 1e9; for (const [k, Rg] of Object.entries(REGIONS)){ const dd = Math.hypot(s.x - Rg.at[0], s.y - Rg.at[1]); if (dd < d){ d = dd; best = k; } } return best; };
+const regionOfSite = s => { let best = 'vellmarch', d = 1e9; for (const [k, Rg] of regionsAt(s.x, s.y)){ const dd = Math.hypot(s.x - Rg.at[0], s.y - Rg.at[1]); if (dd < d){ d = dd; best = k; } } return best; };
 const houseFor = h => { const gr = gradeOfLevel(h.lv || 1); return Object.keys(HOUSES).find(k => HOUSES[k].band.includes(gr)) || 'varrow'; };
 const SIGHTS = {capital: ['the castle on its hill', 'the great arena', 'the Kingsroad gate', 'the cathedral\'s rose window', 'the guild row'], port: ['the lighthouse', 'the ships of the far islands', 'the smugglers\' steps', 'the fish market at dawn'],
   mining: ['the great forge', 'the slag hills', 'the mine head at shift change', 'the assay house'], hold: ['the keep on the pass', 'the frozen falls', 'the longhouse rafters'], stilt: ['the boardwalks at dusk', 'the drowned bell tower', 'the eel weirs'],

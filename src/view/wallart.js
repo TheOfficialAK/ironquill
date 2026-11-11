@@ -40,13 +40,21 @@ export const STYLES = {
   fort:   {ramp: ['#d8caac', '#b0a286', '#887c66', '#625846', '#423a2e'], ch: 6, bl: [8, 12], moss: .5, ivy: .2, cracks: .45, chips: .45, fx: {slit: 2, ring: 2}},
   quarry: {ramp: ['#e8c896', '#c8a274', '#a07e56', '#765c3e', '#4e3c28'], strata: true, fx: {}},
   wreck:  {ramp: ['#b48a5c', '#8e6842', '#6c4c2c', '#4e341c', '#32200e'], planks: true, fx: {}},
+  // the epic quests' own (E4): the Mattock Kings' halls cut in great squared blocks with lamp niches, a glacier's blue
+  // ice (raw plates, rimed), a blighted weald's ruin held in roots and grey moss, the High Fells' bedded rock with snow
+  karrow: {ramp: ['#b4aca4', '#938b84', '#746d69', '#57514f', '#383336'], ch: 9, bl: [12, 18], damp: .2, cracks: .25, chips: .15, lampglow: true, fx: {lampniche: 4, carve: 2, ring: 1}, fp: .24},
+  ice:    {ramp: ['#e8f6ff', '#b4daf2', '#82b4dc', '#5a86b4', '#3a5a86'], rock: true, rime: true, fx: {}},
+  weald:  {ramp: ['#a8a496', '#86827a', '#68655f', '#4c4a48', '#323134'], ch: 7, bl: [7, 12], roots: .95, moss: .55, cracks: .55, chips: .45, lichen: .3, fx: {niche: 1, carve: 1}},
+  fells:  {ramp: ['#d4d6d8', '#acb0b6', '#868c96', '#626874', '#424852'], strata: true, rime: true, fx: {}},
 };
+/* the epics' settings by name (they have no wall sprites of their own: their walls are only ever built here) */
+const EPIC_WALL = {karrow: 'karrow', rimeice: 'ice', weald: 'weald', fells: 'fells'};
 /* which look a dungeon's walls take: the setting's walls, or a crypt-set site's by its kind and country; caves, dens and
    digs keep their rock (null here: view/cliffart.js); a barrow keeps its dry-stone (null) */
 const BY_WALLS = {sewer: 'sewer', mine: 'mine', fey: 'fey', forge: 'cult', frost: 'frost', fort: 'fort', quarry: 'quarry', temple: 'temple', wreck: 'wreck', giant: 'giant'};
 export function wallStyle(where, setWalls){
   if (!where) return 'crypt';
-  if (where.set && where.set !== 'crypt') return BY_WALLS[setWalls] || null;
+  if (where.set && where.set !== 'crypt') return BY_WALLS[setWalls] || EPIC_WALL[where.set] || null;
   const k = where.kind, t = where.terrain;
   if (k === 'barrow' || k === 'cave' || k === 'den') return null;
   if (k === 'tower') return 'ashlar';
@@ -222,7 +230,7 @@ function paint(S, style, pc, pr, h, dress, fx){
   if (fx) fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow, dress);
   g.putImageData(img, 0, 0);
   // embers and glow-moss light themselves (drawn bright over the stone)
-  if (S.ember || S.glowmoss){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (glow[y*W + x]){ g.fillStyle = 'rgba(255,140,50,.25)'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }
+  if (S.ember || S.glowmoss || S.lampglow){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (glow[y*W + x]){ g.fillStyle = 'rgba(255,140,50,.25)'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }
   return cv;
 }
 
@@ -246,6 +254,16 @@ function fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow
       for (let d = 5; d < 14; d++) T(u0, v0 + d, [16, 12, 16], .38*(1 - (d - 5)/9)); break; }
     case 'lamp': {      // a miner's hook with a dead lamp
       const u0 = cxF, v0 = 28; P(u0, v0, IRON[1]); P(u0, v0 - 1, IRON[1]); P(u0 - 1, v0 - 2, [140, 110, 60]); P(u0, v0 - 2, [110, 84, 44]); P(u0 + 1, v0 - 2, [80, 60, 32]); P(u0, v0 - 3, [70, 52, 30]); break; }
+    case 'lampniche': {      // the Mattock Kings' lamp niche (E4): a square-cut recess, a squat bronze lamp on its sill, a small flame and the soot of centuries above it
+      const u0 = cxF - 3, v0 = 18, w = 6, hN = 8;
+      for (let dv = 0; dv < hN; dv++) for (let du = 0; du < w; du++) P(u0 + du, v0 + dv, mix(R[4], [12, 10, 16], dv > hN - 3 ? .45 : .25));
+      for (let du = -1; du <= w; du++) P(u0 + du, v0 - 1, R[0]);      // the sill, proud of the face
+      for (let du = -1; du <= w; du++) P(u0 + du, v0 + hN, R[3]);       // the lintel's shade
+      for (let dv = 0; dv < hN; dv++) P(u0 + w, v0 + dv, R[L ? 1 : 2]);
+      const BZ = [[200, 150, 80], [150, 104, 52], [96, 64, 36]]; P(u0 + 1, v0, BZ[1]); P(u0 + 2, v0, BZ[0]); P(u0 + 3, v0, BZ[1]); P(u0 + 4, v0, BZ[2]); P(u0 + 2, v0 + 1, BZ[1]); P(u0 + 3, v0 + 1, BZ[2]);
+      for (let d = 0; d < 5; d++) T(u0 + 3, v0 + 4 + d, [18, 14, 18], .3*(1 - d/5));      // soot over it
+      if (dress !== 3){ const [fx0, fy0] = at(u0 + 3, v0 + 2), [fx1, fy1] = at(u0 + 3, v0 + 3); if (ON(fx0, fy0)){ put(fx0, fy0, [255, 196, 90]); glow[fy0*W + fx0] = 1; } if (ON(fx1, fy1)){ put(fx1, fy1, [255, 240, 180]); glow[fy1*W + fx1] = 1; } }      // a flame still burning (most of them)
+      break; }
     case 'niche': {      // a round-headed niche cut into the stone: dark within, its sill lit, its head shading the back
       const u0 = cxF - 3, v0 = 16, w = 6, hN = 10;
       for (let dv = 0; dv < hN; dv++) for (let du = 0; du < w; du++){ const arch = dv >= hN - 2 && (du === 0 || du === w - 1); if (arch) continue; P(u0 + du, v0 + dv, mix(R[4], [10, 8, 14], dv > hN - 4 ? .5 : .3)); }
