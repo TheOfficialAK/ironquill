@@ -73,8 +73,12 @@ export function squadPays(g, due){ const out = {}; due = due || wagesOf(g);
 /* what the guild itself pays in wages today (the reserve reads it) */
 export const guildWagesDue = g => { const due = wagesOf(g), P = squadPays(g, due); return Object.entries(due).reduce((a, [n, w]) => a + w - (P[n] || 0), 0); };
 /* the hall's upkeep: 0.25% a day of what every built tier cost, by the level of the guild's best four */
+/* the lodgings' upkeep (iq-m5-201, the G2 follow-up, the user's answer of 8 Nov: lowered while the gold was still drained):
+   the barracks' tiers IV and V and the four lodgings are kept at half the rate of the other rooms (their cost counted at
+   LODGE_UPKEEP); bunks and lofts cost less to keep than a forge or a chapel */
+export const LODGE_UPKEEP = .5;
 export function upkeepDue(g){
-  let s = 0; for (const [id, t] of Object.entries(g.rooms || {})) for (let i = 0; i < Math.min(t || 0, maxTier(id)); i++) s += ROOMS[id].cost[i][0];
+  let s = 0; for (const [id, t] of Object.entries(g.rooms || {})) for (let i = 0; i < Math.min(t || 0, maxTier(id)); i++) s += ROOMS[id].cost[i][0]*(ROOMS[id].lodging || (id === 'barracks' && i >= 3) ? LODGE_UPKEEP : 1);
   return Math.round(s * STEWARD_TUNE.upkeep * (.6 + STEWARD_TUNE.upRise * powerAt(topLevel(g)) / 720) * hhFx(g).upkeep * (titleOn(g, 'varrow') ? .95 : 1));      // the household's novices keep the hall for less (sim/household.js); Varrow's granaries (the guild's title, sim/houses.js)
 }
 /* what the Steward never spends below: a week of wages (the household's too) and upkeep, and the Company's fares */

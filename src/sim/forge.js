@@ -13,7 +13,7 @@ import { makeItem, STATS, SLOTS, ARMOUR, score, canUse, slotFor, KIT, POOL, skil
 import { powerAt, powerCap, dayNo, capRarity, gradeOfLevel } from './realm.js';
 import { trePay, treNote } from './treasury.js';
 import { matPrice, MAT_STOCK } from './steward.js';
-import { DAY, injured, guildLevel } from './hall.js';
+import { DAY, injured, guildLevel, coreRoster } from './hall.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { hhFx } from './household.js';
@@ -230,11 +230,16 @@ export function stewardForge(g){
   const F = fixForge(g), purse = (g.charter || {}).purse || 'Arm'; if (!tierOf(g)) return;
   const reserve = Math.max(200, masterWage(g)*(2 + 2*fixForge(g).masters.length));
   // gems first: fill free sockets on worn gear
-  if (purse !== 'Save') for (const [n, h] of Object.entries(g.heroes)) for (const s of SLOTS){ const it = h.gear[s]; while (it && (it.sockets || []).includes(null)){ const q = bestGemFor(g, h.cls); if (!q) break; setGem(g, it, q); } }
+  // (iq-m5-201, the G2 follow-up: the Steward's forge work goes to the Company and the guild's longest-serving hands, as
+  // many as the old barracks held (sim/hall.js coreRoster): with the roster in the dozens his tempering and sockets went to
+  // the heroes at home in the squads while the Company was out, half a million gold by day 1,500 on seed 6100; the rest
+  // of a big roster wears what its contracts bring)
+  const tended = new Set(coreRoster(g));
+  if (purse !== 'Save') for (const [n, h] of Object.entries(g.heroes).filter(([n]) => tended.has(n))) for (const s of SLOTS){ const it = h.gear[s]; while (it && (it.sockets || []).includes(null)){ const q = bestGemFor(g, h.cls); if (!q) break; setGem(g, it, q); } }
   if (purse !== 'Save') for (const q of g.gems.slice()){ if (F.queue.length >= 3) break; if (q.t < 2 && g.gems.includes(q) && !whyNotNew(g, 'fuse', {gem: q}) && g.gold > reserve) order(g, 'fuse', null, {gem: q, by: 'steward'}); }
   if (purse !== 'Arm' || !smithSpeed(g)) return;
   const away = outNow(g), cands = [];
-  for (const [n, h] of Object.entries(g.heroes)){ if (away.has(n)) continue; for (const s of SLOTS){ const it = h.gear[s]; if (it && it.rar !== 'com') cands.push({n, h, it, v: score(it, h.cls)}); } }
+  for (const [n, h] of Object.entries(g.heroes)){ if (away.has(n) || !tended.has(n)) continue; for (const s of SLOTS){ const it = h.gear[s]; if (it && it.rar !== 'com') cands.push({n, h, it, v: score(it, h.cls)}); } }
   cands.sort((a, b) => b.v - a.v);
   for (const c of cands){ if (F.queue.length >= 3) break;
     for (const kind of ['socket', 'temper']){ const cost = costOf(g, kind, c.it); if (g.gold - cost.gold < reserve) continue;
