@@ -469,6 +469,9 @@ export class Hud {
       if (tick.length && tick.length + ls.length > 3) break; const older = tick.length > 0; for (let j = ls.length - 1; j >= 0; j--) tick.unshift([ls[j], col, older ? .6 : 1]); }
     if (tick.length){ const th = tick.length*10 + 4; g.fillStyle = 'rgba(12,10,18,.6)'; g.fillRect(4, partyY - th - 4, W - 8, th);
       tick.forEach(([ln, col, al], i) => { g.globalAlpha = al; T(g, ln, 8, partyY - th - 2 + i*10, col); }); g.globalAlpha = 1; }
+    // the boxes over the dungeon a speech bubble keeps clear of (the user's photo, 11 Nov: a bubble under the minimap):
+    // the strip and the left card, the speed buttons and the map, and from the chronicle down (view/world.js avoid)
+    this.runBoxes = [{x: 0, y: 0, w: W, h: y0 + 8}, {x: 0, y: y0 + 8, w: 4 + cw + 2, h: cardH + 2}, {x: W - 109, y: y0 + 6, w: 109, h: 110}, {x: 0, y: (tick.length ? partyY - (tick.length*10 + 4) - 4 : partyY) - 2, w: W, h: H}];
     panel(g, 4, partyY, W - 8, 66, 'PARTY');
     const cols = run.heroes.length > 4 ? 3 : 2, colw = Math.floor((W - 20) / cols), nm = h => cols > 2 ? h.name.split(' ')[0] : h.name;      // (a Company of five or six: three to a row, first names; it never splits, iq-m5-093)
     run.heroes.forEach((h, i) => {

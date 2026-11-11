@@ -94,6 +94,18 @@ const PORT = +(process.argv[2] || process.env.PORT || 8765), DIR = process.argv[
     const W = await p.evaluate(() => ({on: window.__iq.saver.on, k: window.__iq.hud.modal && window.__iq.hud.modal.k}));
     if (W.on) bad.push('saver: a touch did not wake it'); if (W.k !== 'hallmap') bad.push(`saver: waking did not put back the screen (${W.k})`); }
   await p.evaluate(() => { window.__iq.saver.test = false; });
+  // 7. speech in the dungeon (the user's photo, 11 Nov): every bubble drawn whole on the screen, clear of the cards, the map,
+  // the speed buttons, the chronicle and the party panel
+  for (const [seed, site] of [[4242, 'palewatch'], [77, 'gallows'], [913, 'sexton']]){
+    const B = await p.evaluate(async ([seed, site]) => { const q = window.__iq; q.hud.modal = null; try { q.testRun({seed, site}); } catch (e){ return {err: String(e)}; } q.hud.modal = null; q.setSpeed(2);
+      globalThis.__IQ_BUBBLES = []; const t0 = performance.now(); while (performance.now() - t0 < 9000 && q.run && !q.run.result){ await new Promise(r => setTimeout(r, 120)); q.hud.modal = null; }
+      const A = globalThis.__IQ_BUBBLES; globalThis.__IQ_BUBBLES = null; q.setSpeed(0); return {list: A, boxes: (q.hud.runBoxes || []).length}; }, [seed, site]);
+    if (B.err){ bad.push(`bubbles: the test contract at ${site} did not start: ${B.err}`); continue; }
+    if (!B.boxes) bad.push('bubbles: the dungeon HUD recorded no boxes for speech to keep clear of');
+    for (const b of B.list){ if (b.x < 0 || b.x + b.w > b.W || b.y < 0 || b.y + b.h > b.H){ bad.push(`bubbles: one cut by the screen's edge at ${b.x},${b.y} ${b.w}x${b.h} (${site})`); break; }
+      const o = b.avoid.find(q => b.x < q.x + q.w && b.x + b.w > q.x && b.y < q.y + q.h && b.y + b.h > q.y); if (o){ bad.push(`bubbles: one drawn under a HUD box at ${o.x},${o.y} ${o.w}x${o.h} (${site})`); break; } }
+    if (process.env.V) console.log(site, B.list.length, 'bubbles');
+    if (seed === 4242) await shot('bubbles'); }
   for (const e of errs) bad.push('page error: ' + e);
   await b.close();
   if (bad.length){ for (const x of bad) console.log('FAIL ' + x); process.exit(1); }

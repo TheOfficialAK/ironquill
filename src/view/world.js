@@ -1,6 +1,8 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
 import { drawKit } from './epickit.js';
 import { speechBubble } from '../gfx/draw.js';
+/* how far a speech bubble is nudged in from the screen's edge before it is left unsaid (iq-m5-203) */
+const BUBBLE_NUDGE = 40;
 import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
@@ -358,12 +360,15 @@ export class WorldView {
       const x = Math.round(b.x*k), y = Math.round(b.y*k);
       if (x + tw/2 < 0 || x - tw/2 > W || y < 0 || y > g.canvas.height || (this.maxLabelY && y > this.maxLabelY)) continue;      // the bubble is wholly off screen (or its speaker behind the bottom cards): unsaid
       g.globalAlpha = Math.min(1, b.t*4);
-      const bx = Math.round(x - tw/2); let by = y - 6 - th - TAIL;      // stays over its speaker and is cut off at the screen's edge as the view pans (the user, 3 Nov), never slid along the edge
-      const clash = () => placed.concat(keep).find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 3 && by + th + TAIL + 2 > q.y);
+      let bx = Math.round(x - tw/2), by = y - 6 - th - TAIL;      // stays over its speaker, never slid along the edge as the view pans (the user, 3 Nov)
+      // never cut by the screen's edge (the user's photo, 11 Nov): nudged in a little, else unsaid for now
+      { const over = bx < 2 ? 2 - bx : bx + tw > W - 2 ? (W - 2) - (bx + tw) : 0; if (Math.abs(over) > BUBBLE_NUDGE){ g.globalAlpha = 1; continue; } bx += over; }
+      const clash = () => placed.concat(keep, this.avoid || []).find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 3 && by + th + TAIL + 2 > q.y);
       for (let n = 0; n < 6; n++){ const hit = clash(); if (!hit) break; by = hit.y - th - 4; }
-      if (clash() || (this.minLabelY && by < this.minLabelY)){ g.globalAlpha = 1; continue; }      // no clear room near the speaker: unsaid for now
+      if (clash() || by < 0 || (this.minLabelY && by < this.minLabelY)){ g.globalAlpha = 1; continue; }      // no clear room near the speaker: unsaid for now
       placed.push({x: bx, y: by, w: tw, h: th + TAIL});
-      speechBubble(g, bx, by, tw, th, x);
+      speechBubble(g, bx, by, tw, th, Math.max(bx + 6, Math.min(bx + tw - 6, x)));
+      { const A = globalThis.__IQ_BUBBLES; if (A) A.push({x: bx, y: by, w: tw, h: th + TAIL, W, H: g.canvas.height, avoid: (this.avoid || []).slice()}); }      // (the policing's eyes)
       lines.forEach((ln, i) => T(g, ln, bx + tw/2, by + 2 + i*9, '#2c2839', 'center', false));
       g.globalAlpha = 1;
     }

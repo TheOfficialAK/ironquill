@@ -73,13 +73,18 @@ export async function statics(){
   if (!/tip: 'heroWhere'/.test(H) || !/  showHero\(n\)\{/.test(H)) out.push(F('error', 'ui', 'A hero\'s row on the HEROES list has no way to show where they are.', 'src/view/hud.js rosterScreen'));
   if (!/if \(n === 'hall'\)\{[^\n]*onHallHome/.test(H) || !/hud\.onHallHome = /.test(M)) out.push(F('error', 'ui', 'The HALL tab does not bring the view up from the vault level.', 'src/view/hud.js tabTo'));
   if (!/raidRun \? panRaid/.test(M) || !/onRaidFollow/.test(H) || !/kind: 'hit', x, y, unit: e\.id/.test(read('src/view/world.js'))) out.push(F('error', 'ui', 'A raid locks the camera (a drag must look around freely, a tap follow someone).', 'src/main.js raidView'));
+  // (2, the user's photo) the item card's roll bar sits under its range, clear of the digits and their shadow (rows 0 to 7)
+  { const C = read('src/view/itemcard.js'), m = /g\.fillRect\(bx, by \+ (\d+), bwid, 1\); g\.fillStyle = top \? GOLD : '#a39cba'; g\.fillRect\(bx \+ at, by \+ (\d+), 2, 3\)/.exec(C);
+    if (!m || +m[2] < 9 || +m[1] < 10) out.push(F('error', 'ui', `The item card's roll bar is drawn over its range's digits (the tick at by + ${m ? m[2] : '?'}; the digits and their shadow fill by to by + 8).`, 'src/view/itemcard.js')); }
+  // (new, the user's photo) speech bubbles in the dungeon keep clear of the HUD's boxes and inside the screen
+  if (!/this\.runBoxes = \[/.test(H) || !/view\.avoid = /.test(M) || !/this\.avoid \|\| \[\]/.test(read('src/view/world.js'))) out.push(F('error', 'ui', 'Speech bubbles in the dungeon do not keep clear of the HUD\'s boxes (the minimap, the cards, the party panel).', 'src/view/world.js drawLabels'));
   return out; }
 
 export async function tools(){
   const port = process.env.PORT; if (!port) return [F('info', 'ui', 'The 11 Nov notes were not pressed in the game (serve the folder and set PORT to include it).', 'tools/uifix203.cjs')];
   try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); } catch (e){ return [F('info', 'ui', `No game server on port ${port}: the 11 Nov notes were not pressed.`, 'tools/uifix203.cjs')]; }
   let txt = ''; try { txt = execSync(`node tools/uifix203.cjs ${port}`, {cwd: ROOT, encoding: 'utf8', timeout: 900000}); } catch (e){ txt = String(e.stdout || '') + String(e.message || ''); }
-  if (/the 11 Nov notes work/.test(txt)) return [F('info', 'ui', 'The 11 Nov notes pressed in the game: the feed scrolls newest last, a rival page goes back, the HALL tab, the raid camera, the heroes\' pins, the screensaver.', 'tools/uifix203.cjs')];
+  if (/the 11 Nov notes work/.test(txt)) return [F('info', 'ui', 'The 11 Nov notes pressed in the game: the feed scrolls newest last, a rival page goes back, the HALL tab, the raid camera, the heroes\' pins, the screensaver, speech clear of the dungeon\'s HUD.', 'tools/uifix203.cjs')];
   return txt.trim().split('\n').filter(l => /FAIL/.test(l)).slice(0, 10).map(l => F('error', 'ui', l.replace(/^FAIL /, ''), 'tools/uifix203.cjs')); }
 
 if (import.meta.url === `file://${process.argv[1]}`){ const r = [...await data(), ...await sim(), ...await statics(), ...await tools()]; for (const f of r) console.log(`${f.sev.padEnd(5)} ${f.text}  [${f.where}]`); console.log(r.filter(f => f.sev === 'error').length ? 'FAIL' : 'ok'); }
