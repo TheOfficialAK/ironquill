@@ -1,5 +1,5 @@
 /* The Book of Deeds (iq-m5-191, the collections design, signed off 8 Nov "all as recommended": 7A, 8A, 9A). The
-   guild's achievements in chapters: Dungeons, The Road, Towns, Battles, and Heat and Commissions (open since iq-m5-238:
+   guild's achievements in chapters: Dungeons, The Road, Towns, Battles, and Heat and Commissions (open since iq-m5-245:
    the Heat dial's deeds and each dungeon cleared at Heat 3 and Heat 5; commissions may add theirs). A deed is done once and kept for good (g.deeds.done
    {id: day}); most are read from what the save already records (trophies, the places' standing, the raids' log, the
    events' log, the heroes' rare deeds, the Games held, the towns rebuilt), so an old save's deeds are found the first
@@ -72,7 +72,7 @@ export const DEEDS = [
     g => raids(g).some(e => e && e.won && /Cult/.test(e.by || ''))),
   D('champion', 'battles', 'A champion of the Lists', 'A hero of the guild was crowned in the King\'s Lists at Highmoor.', 'Stay in Highmoor in a festival month; knights and fighters ride in the Lists, and the best three are crowned.', 'The King\'s Lists have yet to crown a hero of the guild.',
     g => heroDeed(g, 'champion')),
-  /* Heat (iq-m5-238, the user, 11 Nov): the guild's first contract won under Heat, a step held with nobody down, and each
+  /* Heat (iq-m5-245, the user, 11 Nov): the guild's first contract won under Heat, a step held with nobody down, and each
      dungeon cleared at Heat 3 and at Heat 5, kept per site; the hints name a grade, never a count of what is left */
   D('heat_first', 'heat', 'A contract won under Heat', 'The Company won a contract with the Heat dial turned up.', 'Turn up the Heat dial on the Charter (from rank E) and win one of the Company\'s ordinary contracts.', 'The Heat dial has yet to be turned up and won.',
     g => Object.keys(heatD(g)).some(k => k.startsWith('won'))),
@@ -80,7 +80,7 @@ export const DEEDS = [
     g => Object.keys(heatD(g)).some(k => k.startsWith('clean') && +k.slice(5) >= 3)),
   D('heat_top', 'heat', 'The hardest Heat in the deepest dungeon', 'A Grade VIII contract won at Heat 5.', 'Win a Grade VIII contract with the Heat dial at 5.', 'There is a Heat no Company has yet come through.',
     g => !!heatD(g).top)];
-/* each dungeon cleared at Heat 3 and Heat 5 (iq-m5-238): one deed a lasting site, laid in before the chapter's last deed on
+/* each dungeon cleared at Heat 3 and Heat 5 (iq-m5-245): one deed a lasting site, laid in before the chapter's last deed on
    first use (realm.js is still loading when this file is first read, through sim/events.js and sim/changes.js) */
 const HEAT_HINT = {3: 'could be cleared with the Heat dial turned up hard', 5: 'could be cleared with the Heat dial at its top'};
 let heatReady = false;

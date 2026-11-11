@@ -8,6 +8,9 @@
      legendary its base in gilded metal with ember runes and gem, an ancestral its base blackened with red gold and
      crimson runes (iq-m5-199, tools/art/gear182.py);
    - armour grows by the chest piece's band (pauldrons, mantles, collars, a stole, a cape), the finest helms by the helm's;
+   - armour by how each piece is made (iq-m5-242, sim/armourtype.js): mail, scale, a brigandine or plate; leather, studs,
+     quilting or hide; robes, vestments or a mantle; a coif, a sallet, a hood, a circlet; gloves and boots by their own type;
+     the named legendary armour (the Mantle of Ash, the Crown of Ruin, the Gauntlets, the Treads) its own design;
    - gloves and boots by their own rarity and band (iq-m5-063): leather, iron, then plate with flared cuffs for the knight;
      wraps, laced bracers, then studded ones and riding boots for the ranger; cloth, silk, then gem-set gloves and gilded
      toe caps for the mage and the cleric. These layers are cropped and anchored, so draw them by their anchors.
@@ -17,6 +20,7 @@ import { weaponGlow } from '../gfx/depth.js';
 import { useArt } from './skillfx.js';
 import { lookOf, personLayers } from './herolook.js';
 import { fitKinds, FIT_BY_K } from '../sim/fitting.js';
+import { typeOf } from '../sim/armourtype.js';
 
 export const bandOf = it => !it ? 1 : it.power < 180 ? 1 : it.power < 480 ? 2 : 3;
 const VAR = {sword: [['Broadsword', 'broad'], ['Arming', 'arming'], ['Longsword', 'long']], axe: [['Bearded', 'beard'], ['War Axe', 'war']],
@@ -50,15 +54,17 @@ function held(p, cls0, it){
    wears by the chest's rarity, boots, gloves, armour by tier, a beard, the hair (cut by the headgear), the helm (only
    when one is worn), a path's crest, the off-hand, the weapon. The array carries the hero's build (view/rig.js) */
 export function gearLayers(h){
-  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') : '-').join('|') + h.cls + (h.sub || '') + (h.name || '');
+  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') : '-').join('|') + h.cls + (h.sub || '') + (h.name || '');
   if (h._lk === key) return h._layers;
-  const look = lookOf(h.name || h.cls, h.cls), hh = g.helm ? 'hh_' + h.cls + '_' + plain(g.helm) : null, helm = hh && bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh;
+  const look = lookOf(h.name || h.cls, h.cls), helm = headOf(h.cls, g.helm);
   const P = personLayers(look, helm && META[helm] ? helm : null), L = [];
   if (h.sub && META['hc_' + h.sub]) L.push('hc_' + h.sub);
-  L.push(P.skin, 'hb_' + h.cls + '_' + plain(g.chest));
-  if (g.boots) L.push(`hbt_${h.cls}_${plain(g.boots)}_${bandOf(g.boots)}`);      // boots and gloves (iq-m5-063): every armour slot shows
-  if (g.gloves) L.push(`hgl_${h.cls}_${plain(g.gloves)}_${bandOf(g.gloves)}`);
-  const cb = g.chest ? bandOf(g.chest) : 1; if (cb >= 2) L.push('ha_' + h.cls + '_' + plain(g.chest) + '_' + cb);
+  const ct = typeOf(g.chest), body = bodyOf(h.cls, g.chest, ct);
+  L.push(P.skin, body);
+  if (g.boots) L.push(feetOf('hbt', h.cls, g.boots, 'treads'));      // boots and gloves (iq-m5-063), by their own type (iq-m5-242)
+  if (g.gloves) L.push(feetOf('hgl', h.cls, g.gloves, 'gauntlets'));
+  const cb = g.chest ? bandOf(g.chest) : 1;
+  if (cb >= 2){ const a = 'ha_' + h.cls + '_' + plain(g.chest) + '_' + cb; L.push(body !== 'hb_' + h.cls + '_' + plain(g.chest) && META[a + '_p'] ? a + '_p' : a); }      // (a typed body keeps its chest seen: the band's pieces without their chest cover)
   if (P.beard) L.push(P.beard); if (P.hair) L.push(P.hair); if (helm) L.push(helm);
   if (h.sub && META['hp_' + h.sub]) L.push('hp_' + h.sub);
   if (g.offhand){ const o = held('ho', h.cls, g.offhand); if (o) L.push(o); }
@@ -66,6 +72,24 @@ export function gearLayers(h){
   if (!w){ const [k, v] = DEF[h.cls] || []; w = `hw_${h.cls}_${k}_${v}_unc_1`; }
   L.push(w);
   h._lk = key; h._layers = L.filter(n => META[n]); h._layers.build = look.build; h._layers.fit = fitKinds(g); h._layers.fitCol = Object.fromEntries(h._layers.fit.map(k => [k, (FIT_BY_K[k] || {}).col])); return h._layers;      // (a hero's fittings drawn by the rig, iq-m5-189)
+}
+/* armour by type (iq-m5-242, sim/armourtype.js, tools/art/armour242.py): each layer by how the piece is made, in the
+   calling's cut, a named legendary its own design; the older layers by calling and rarity when there is none */
+function bodyOf(cls, it, t){
+  if (it && it.unique && META[`hb_${cls}_u_${it.unique}_${it.rar}`]) return `hb_${cls}_u_${it.unique}_${it.rar}`;
+  const n = t ? `hb_${cls}_${t}_${plain(it)}` : null; return n && META[n] ? n : 'hb_' + cls + '_' + plain(it);
+}
+function headOf(cls, it){
+  if (!it) return null;
+  if (it.unique && META[`hh_${cls}_u_${it.unique}_${it.rar}`]) return `hh_${cls}_u_${it.unique}_${it.rar}`;
+  const t = typeOf(it), b3 = bandOf(it) === 3 ? '_3' : '';
+  if (t){ const n = `hh_${cls}_${t}_${plain(it)}`; if (META[n + b3]) return n + b3; if (META[n]) return n; }
+  const hh = 'hh_' + cls + '_' + plain(it); return b3 && META[hh + '_3'] ? hh + '_3' : hh;
+}
+function feetOf(p, cls, it, u){
+  if (it.unique === u && META[`${p}_u_${u}_${it.rar}`]) return `${p}_u_${u}_${it.rar}`;
+  const t = typeOf(it), n = t ? `${p}_${t}_${plain(it)}_${bandOf(it)}` : null;
+  return n && META[n] ? n : `${p}_${cls}_${plain(it)}_${bandOf(it)}`;
 }
 /* the head of a hero as a portrait: the person, the clothes' collar, the hair, beard and helm, cropped round the head and
    drawn at twice the size into a box (x, y the box's top-left, z its scale over the 8x8 crop: 2 fills 16x16) */
