@@ -1993,5 +1993,6 @@ def _H82f():
         if b: out = out.crop(b)
         SPR['lf_' + icn[3:]] = (out, out.width//2, out.height - 2)
     for n in [k for k in list(SPR) if k.startswith('ic_') and (k.endswith('_rar') or k.endswith('_epi') or k.startswith('ic_u_'))]: floor_of(n)
+    globals()['_H82_ICONS'] = dict(draw_icon=draw_icon, icon=icon, floor_of=floor_of, CLOTH=CLOTH, BASES=BASES, i_quiver=i_quiver)      # for tools/art/gear182.py (the generic legendaries)
 
 _H82f()

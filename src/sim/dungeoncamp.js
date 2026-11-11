@@ -173,6 +173,7 @@ export function nightBegin(run, A){
   const style = styleOf(run), P = planNight(run, A, S, style), W = watchSpot(run, S);
   const N = {kind: 'night', phase: 'go', n: run.nightNo, x: S.x + .5, y: S.y + .5, room: S.room, beds: S.beds, mouths: S.mouths, style, bar: barricade(run, S, style), watch: W.at, face: W.face,
     dur: P.dur, order: P.order, evs: P.evs, t: 0, pt: 0, go: 0, turn: 0, rate: {}, rough: false, fought: false, happen: 0, lit: false, barred: false, start: run.t};
+  bedsides(run, N);
   // each sleeper a bed: the standing first, the carried and the escort after (sim/questrun.js), by the order they stand in
   const who = [...st, ...run.heroes.filter(h => h.downed && !h.dead), ...(C ? [C] : [])]; N.bedOf = {};
   who.forEach((h, i) => { N.bedOf[h.id] = Math.min(i, N.beds.length - 1); });
@@ -185,7 +186,16 @@ export function nightBegin(run, A){
 }
 const bedOf = (N, e) => N.beds[N.bedOf[e.id] != null ? N.bedOf[e.id] : 0];
 /* beside the bed (its head cell, a little towards the fire): where they stand to lay it out and to roll it up */
-const besideBed = (N, b) => { const hx = b.cx - b.dx*.5, hy = b.cy - b.dy*.5; return [hx + (N.x - hx)*.25, hy + (N.y - hy)*.25]; };
+const besideBed = (N, b) => { if (b.at) return b.at; const hx = b.cx - b.dx*.5, hy = b.cy - b.dy*.5; return [hx + (N.x - hx)*.25, hy + (N.y - hy)*.25]; };
+/* where each sleeper stands to lie down: beside the bed's head, a step towards the fire, on open ground. Worked out once
+   as the camp is made; a quarter of the way to the fire can land in a wall's cell beside a bed laid along it, and the one
+   whose bed it was could never reach it, so the party stood waiting a minute and a half each night with nothing to do
+   (the watchdog's grand contract, iq-m5-204). Then the bed's head itself, then its middle */
+function bedsides(run, N){ const ok = (x, y) => groundOK(run, Math.floor(x), Math.floor(y), new Set()), R = .3, free = (x, y) => ok(x, y) && ok(x - R, y) && ok(x + R, y) && ok(x, y - R) && ok(x, y + R);      // (a body's width of open ground round it: one by the water's edge stood short of it for good)
+  for (const b of N.beds){ b.at = null; const hx = b.cx - b.dx*.5, hy = b.cy - b.dy*.5;
+    for (const k of [.25, .15, .05]){ const x = hx + (N.x - hx)*k, y = hy + (N.y - hy)*k; if (free(x, y)){ b.at = [x, y]; break; } }
+    if (!b.at) for (const [x, y] of [[hx, hy], [b.cx, b.cy], [b.cx + b.dx*.5, b.cy + b.dy*.5]]) if (free(x, y)){ b.at = [x, y]; break; }
+    if (!b.at) b.at = [b.cx, b.cy]; } }
 function sentry(run, N){ const id = N.order[N.turn % Math.max(1, N.order.length)]; return run.heroes.find(h => h.id === id && !h.downed) || run.heroes.find(h => !h.downed && N.order.includes(h.id)) || null; }
 function lieDown(run, N, h){ const b = bedOf(N, h); h.asleep = true; h.bed = b; h.anim.work = 0; }
 function getUp(h){ h.asleep = false; h.bed = null; h.wakeAt = null; h.toBed = false; }
@@ -193,7 +203,7 @@ function getUp(h){ h.asleep = false; h.bed = null; h.wakeAt = null; h.toBed = fa
 export function nightStep(run, heroes, A){
   const N = run.busy, C = run.qnpc && run.busy.bedOf[run.qnpc.id] != null ? run.qnpc : null;
   if (N.phase === 'go' || N.phase === 'settle'){ N.go += A.DT; let all = true;
-    for (const h of heroes){ if (N.phase === 'settle' && h.asleep) continue; const b = bedOf(N, h), at = besideBed(N, b); if (!A.move(h, at[0], at[1], .35, N.phase === 'settle' ? .8 : 1)) all = false; }
+    for (const h of heroes){ if (N.phase === 'settle' && h.asleep) continue; const b = bedOf(N, h), at = besideBed(N, b); h.thruT = run.t + .2; h.thruAll = false; if (!A.move(h, at[0], at[1], .35, N.phase === 'settle' ? .8 : 1)) all = false; }      // (stepping round each other to their beds, as friends do in a small camp: one boxed in by the others stood a minute and a half, iq-m5-204)
     if (C && N.phase === 'settle' && !C.downed && C.st !== 'work'){ const b = bedOf(N, C), at = besideBed(N, b); if (Math.hypot(at[0] - C.x, at[1] - C.y) > .4){ A.moveE(C, at[0], at[1], A.speed*.9, .35); all = false; } }
     if (N.phase === 'settle'){ if (all || N.go > 30){ N.phase = 'sleep'; settle(run, N, A); } return; }
     // (some of them could not get there in time, held up far off: the camp is not made here, and they go on and camp a
@@ -234,7 +244,7 @@ function nightTick(run, A, heroes){ const N = run.busy, dt = A.DT; N.t += dt;
   const turn = Math.floor(N.t/(DCAMP.watch*HOUR)); if (turn !== N.turn){ N.turn = turn; const old = run.heroes.find(h => h.id === N.sentry); const w = sentry(run, N); if (w){ getUp(w); w.toBed = false; N.sentry = w.id; } if (old && !old.downed && old !== w) old.toBed = true; }
   for (const h of heroes) if (h.toBed && h.id !== N.sentry){ const b = bedOf(N, h), at = besideBed(N, b); if (Math.hypot(at[0] - h.x, at[1] - h.y) > .4) A.move(h, at[0], at[1], .35, .8); else { h.toBed = false; lieDown(run, N, h); } }
   const w = run.heroes.find(h => h.id === N.sentry && !h.asleep && !h.downed);
-  if (w){ if (Math.hypot(N.watch[0] - w.x, N.watch[1] - w.y) > .35) A.move(w, N.watch[0], N.watch[1], .3, .8); else w.facing = ((N.face[0] - w.x) - (N.face[1] - w.y)) > 0 ? 1 : -1; }
+  if (w){ if (Math.hypot(N.watch[0] - w.x, N.watch[1] - w.y) > .35){ w.thruT = run.t + .2; w.thruAll = false; A.move(w, N.watch[0], N.watch[1], .3, .8); } else w.facing = ((N.face[0] - w.x) - (N.face[1] - w.y)) > 0 ? 1 : -1; }      // (stepping between the sleepers to the doorway: a friend lying in the way never holds the watch back, iq-m5-200)
   for (const h of heroes) if (h.asleep && h.bed){ const b = h.bed; if (Math.hypot(b.cx - h.x, b.cy - h.y) > .3) A.move(h, b.cx, b.cy, .15, .6); }      // (into the bed: the sleeper lies along it, view/world.js)
   // what comes in the dark
   for (const e of N.evs) if (!e.done && N.t >= e.at){ e.done = true; happen(run, N, A, e, w); }

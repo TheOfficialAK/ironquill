@@ -41,13 +41,13 @@ export async function data(){
   const HAND = {paladin: {sword: 'knight', axe: 'knight', shield: 'knight'}, warlock: {staff: 'mage', tome: 'mage'}};
   for (const cls of C.CALLINGS){ const K = I.KIT[cls]; if (!K) continue;
     for (const [p, kinds] of [['hw', K.weapon], ['ho', K.offhand]]) for (const kind of kinds){ const who = (HAND[cls] || {})[kind] || cls;
-      for (const v of V[kind] || []) for (const m of ['com', 'unc', 'rar', 'epi']) for (const b of [1, 2, 3]) need(`${p}_${who}_${kind}_${v}_${m}_${b}`, `A ${cls}'s ${kind} (${v}, ${m}, band ${b})`); } }
+      for (const v of V[kind] || []) for (const m of ['com', 'unc', 'rar', 'epi', 'leg', 'anc']) for (const b of [1, 2, 3]) need(`${p}_${who}_${kind}_${v}_${m}_${b}`, `A ${cls}'s ${kind} (${v}, ${m}, band ${b})`); } }
   for (const [u, [, kind]] of Object.entries(I.UNIQUE)){ if (['helm', 'chest', 'gloves', 'boots', 'ring', 'amulet', 'trinket'].includes(kind)) continue;
     const holders = C.CALLINGS.filter(c => I.KIT[c] && (I.KIT[c].weapon.includes(kind) || I.KIT[c].offhand.includes(kind)));
     if (!holders.some(c => META[`hw_${c}_u_${u}_anc`] || META[`ho_${c}_u_${u}_anc`] || META[`hw_${(HAND[c] || {}).u || c}_u_${u}_anc`])) out.push(F('error', 'heroes', `The unique ${u} (${kind}) has no design of its own in anyone's hands.`, ART)); }
   // icons whole, and the floor's sprite for every rare and finer one
   for (const n of Object.keys(META).filter(n => n.startsWith('ic_'))){ const m = META[n]; if (m[2] !== 16 || m[3] !== 16) out.push(F('error', 'heroes', `The icon "${n}" is ${m[2]}x${m[3]}; the HUD draws icons whole at 16x16.`, ART));
-    if (/_(rar|epi)$|^ic_u_/.test(n) && !META['lf_' + n.slice(3)]) out.push(F('error', 'heroes', `The icon "${n}" has no floor sprite (lf_) to lie on the ground with.`, ART)); }
+    if (/_(rar|epi|leg|anc)$|^ic_u_/.test(n) && !META['lf_' + n.slice(3)]) out.push(F('error', 'heroes', `The icon "${n}" has no floor sprite (lf_) to lie on the ground with.`, ART)); }
   // scale: the figure about a person tall, its feet on the anchor's row; children about two thirds
   const hgt = n => { const m = META[n]; return m ? m[5] : 0; };
   for (const n of Object.keys(META).filter(n => /^(hk_|tf_|hs_|np_)/.test(n) && n !== 'tf_cart')){ const m = META[n], h = m[5] + 1 - (RD.PROP && RD.PROP.on && RD.PROP.cuts && RD.PROP.cuts[RD.familyOf([n])] ? RD.PROP.cuts[RD.familyOf([n])].length : 0), p = h/RU.PERSON, child = /child/.test(n);      // (as drawn: the rows the rig cuts taken out, iq-m5-137)
