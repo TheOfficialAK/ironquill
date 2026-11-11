@@ -4,6 +4,7 @@
    - lodgingsSheet: the barracks and the four lodgings, each with its tier, its beds and the rank that opens it (a tap opens
      the room's own sheet, to raise it or queue it), the beds in all, who is on the retainer, and how the squads take heroes.
    Drawn in the HUD's style by the UI engine's rules: one page when it fits, else pages with arrows; every line in full. */
+import { whole } from '../sim/numfmt.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { ROOMS, BEDS, LODGINGS, guildBeds, oldBeds, tierOpen, tierRank, maxTier, ROSTER_MAX, HIRE_PAST } from '../sim/hall.js';
@@ -30,7 +31,7 @@ function lineOf(G, id){
   let say;
   if (t >= top) say = `${BEDS[id][t]} beds. Fully built.`;
   else if (!tierOpen(G, id, t + 1)) say = `${t ? BEDS[id][t] + ' beds now; ' : ''}${t ? 'tier ' + (t + 1) : 'it'} opens at rank ${tierRank(id, t + 1)}, with ${BEDS[id][t + 1]} beds.`;
-  else say = `${t ? BEDS[id][t] + ' beds now; ' : ''}${t ? 'tier ' + (t + 1) : 'raised'}, ${BEDS[id][t + 1]} beds, for ${ROOMS[id].cost[t][0].toLocaleString('en')} gold.`;
+  else say = `${t ? BEDS[id][t] + ' beds now; ' : ''}${t ? 'tier ' + (t + 1) : 'raised'}, ${BEDS[id][t + 1]} beds, for ${whole(ROOMS[id].cost[t][0])} gold.`;
   return {name: R.name, head, say, on: t > 0}; }
 
 export function lodgingsSheet(h, g, x, y, w, ht, closeBtn){

@@ -3,6 +3,7 @@
    summary model's. They keep online hours, walk the roads, rise and collapse, merge, and remember the guild.
    The population is not fixed: new guilds form when work goes unclaimed or the Cult is strong, and fail when they lose
    their heroes or their gold. Everything is seeded from the hall clock, so it replays exactly. */
+import { whole } from './numfmt.js';
 import { DEFAULT_NAME } from './guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { CALLINGS } from './classes.js';
 import { rng, hashSeed } from './rng.js';
@@ -219,7 +220,7 @@ export function wallHour(g){
     const s = r.pick(SITES.filter(z => !z.gone && R.sites[z.id] && R.sites[z.id].state === 'charted')) || SITES[0];
     R.request = {from: q.id, name: q.name, col: q.banner.cols[0], kind, until: g.clock + 6*HOUR, site: s.id, gold: Math.round((kind === 'lend' ? 400 : 900) * gs),
       text: ''};
-    R.request.text = ({lend: `${q.name} asks to borrow a hero for a day for a run at ${s.name}. They offer {gold} gold and owe the guild a favour.`, trade: `${q.name} offers a sealed chest from ${s.name} for {gold} gold. Could be anything.`, tip: `${q.name} has a tip about a quiet way into ${s.name}, free, as a gesture.`, truce: `${q.name} proposes a truce. No raids, no racing for vaults.`})[kind].replace('{gold}', R.request.gold.toLocaleString('en')); }
+    R.request.text = ({lend: `${q.name} asks to borrow a hero for a day for a run at ${s.name}. They offer {gold} gold and owe the guild a favour.`, trade: `${q.name} offers a sealed chest from ${s.name} for {gold} gold. Could be anything.`, tip: `${q.name} has a tip about a quiet way into ${s.name}, free, as a gesture.`, truce: `${q.name} proposes a truce. No raids, no racing for vaults.`})[kind].replace('{gold}', whole(R.request.gold)); }
 }
 /* answer the open request (or let the Charter answer it when the timer runs out) */
 export function answerRequest(g, yes, intoStash, makeChest){

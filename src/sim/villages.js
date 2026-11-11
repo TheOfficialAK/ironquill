@@ -22,6 +22,7 @@
    fund: the last season its purse was paid);
    g.realm.tre.villages = [{id, name, x, y, node, region, from, arrive, by, cost, made}]. The spots' and names' dice have
    their own seeded stream. */
+import { whole } from './numfmt.js';
 import { rng, hashSeed } from './rng.js';
 import { NODES, HOUR, dayNo } from './realm.js';
 import { PLACES, REGIONS, placeById } from './world.js';
@@ -42,7 +43,7 @@ export const ENDOW = [
   ['armoury', 'armoury', 3, 'an armourer\'s workshop beside the smithy'],
   ['library', 'library', 2, 'a reading room and a schoolmaster for the children']];
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
-const money = v => Math.round(v).toLocaleString('en');
+const money = v => whole(v);
 export const STAGE_WORD = ['A settlers\' camp', 'A village', 'Grown'];
 const STAGES = [
   {kind: 'camp', pop: 10, services: ['board', 'stables'], blurb: 'Settlers\' tents round a cook-fire, the guild\'s banner on a pole and a well being dug.'},

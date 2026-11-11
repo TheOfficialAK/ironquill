@@ -75,7 +75,7 @@ function dressing(g, b, k){ const x = b.x, y = b.y + 18;
     case 2: rect(g, WOOD[1], x + 2, y - 11, 14, 11); rect(g, WOOD[0], x + 2, y - 11, 14, 2); rect(g, WOOD[2], x + 2, y - 6, 14, 1); rect(g, WOOD[3], x + 15, y - 11, 1, 11); rect(g, WOOD[3], x + 8, y - 9, 1, 9); break;
     default: rect(g, '#a88a5a', x + 3, y - 8, 12, 8); rect(g, '#c8aa7a', x + 3, y - 8, 12, 2); for (let i = 0; i < 3; i++) rect(g, '#7a603a', x + 4 + i*4, y - 6, 1, 5); rect(g, '#5e4a2a', x + 14, y - 8, 1, 8); } }
 /* the shop scene at (x, y), w wide. o: {seed, items, shows, sel, page, keeper (a person), here, onPick(it), onPage(p), onKeeper()} */
-export function shopScene(h, g, x, y, w, o){ const L = shopLayout(w), H = L.H, t = performance.now()/1000;
+export function shopScene(h, g, x, y, w, o){ const L = shopLayout(w, h.thumb ? h.thumb() : 24), H = L.H, t = performance.now()/1000;
   g.save(); g.beginPath(); g.rect(x, y, w, H); g.clip();
   g.drawImage(at0(() => baked('shop:' + w + ':' + o.seed, w, H, (q) => shopBack(q, w, H, L, o.seed))), x, y); OX = x; OY = y;
   const P = placeWares(L, o.items || [], o.shows || [], o.page);
@@ -88,13 +88,13 @@ export function shopScene(h, g, x, y, w, o){ const L = shopLayout(w), H = L.H, t
   const K = L.keeper; bust(g, o.keeperSpec, o.keeperId, OX + K.x, OY + K.y, 1, {frame: false, expr: o.keeperExpr || 'neutral', talk: o.talk});
   counter(g, w, H, L); for (const q of P.on) if (q.where === 'stand') ware(q.it, q.box, true);
   candle(g, Math.round(w*.5), L.counterY, t);
-  if (P.pages > 1){ for (const [ax, dir] of [[w - 22, 1], [w - 40, -1]]){ const on = dir > 0 ? P.page < P.pages - 1 : P.page > 0; rect(g, on ? '#3a2c1e' : '#2a2018', ax, H - 12, 14, 10); g.fillStyle = on ? '#f2c55e' : '#6a5a3a';
+  if (P.pages > 1){ for (const [ax, dir] of [[w - 22, 1], [w - 62, -1]]){      /* (apart: a thumb's tap each, iq-m5-215) */ const on = dir > 0 ? P.page < P.pages - 1 : P.page > 0; rect(g, on ? '#3a2c1e' : '#2a2018', ax, H - 12, 14, 10); g.fillStyle = on ? '#f2c55e' : '#6a5a3a';
       for (let i = 0; i < 3; i++) g.fillRect(OX + ax + (dir > 0 ? 5 + i : 8 - i), OY + H - 10 + i, 1, 6 - i*2); } }
   g.restore(); OX = 0; OY = 0;
   // what can be tapped
-  for (const q of P.on){ const b = q.box; h.hits.push({x: x + b.x - 3, y: y + b.y - 3, w: 24, h: 24, fn: () => o.onPick(q.it), tip: {item: q.it}}); }
+  for (const q of P.on){ const b = q.box; h.hits.push({x: x + b.x - 3, y: y + b.y - 3, w: 24, h: 24, fn: () => o.onPick(q.it), tip: {item: q.it}}); }      // (grown into the room between the slots, view/tapslop.js)
   h.hits.push({x: x + K.x, y: y + K.y, w: K.w, h: L.counterY - K.y, fn: () => o.onKeeper && o.onKeeper(), tip: 'shopScene'});
-  if (P.pages > 1){ h.hits.push({x: x + w - 24, y: y + H - 14, w: 18, h: 14, fn: () => o.onPage(Math.min(P.pages - 1, P.page + 1))}); h.hits.push({x: x + w - 42, y: y + H - 14, w: 18, h: 14, fn: () => o.onPage(Math.max(0, P.page - 1))}); }
+  if (P.pages > 1){ const AT = Math.max(26, h.thumb ? h.thumb(0) : 26); h.hits.push({x: x + w - 40, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.min(P.pages - 1, P.page + 1))}); h.hits.push({x: x + w - 80, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.max(0, P.page - 1))}); }
   h.hits.push({x, y, w, h: H, tip: 'shopScene'});
   return {H, P}; }
 
@@ -128,7 +128,7 @@ export function tavernScene(h, g, x, y, w, o){ const R = o.recruits || [], L = t
   if (pages > 1) TX(g, `${p + 1} / ${pages}`, w - 8, H - 10, '#e8e2f2', 'right');
   g.restore(); OX = 0; OY = 0;
   L.seats.forEach((s, i) => { const r = sat[i]; if (r) h.hits.push({x: x + s.cx - 18, y: y + s.ty - 46, w: 36, h: 66, fn: () => o.onPick(r), tip: 'tavernScene'}); });
-  if (pages > 1) h.hits.push({x: x + w - 40, y: y + H - 16, w: 40, h: 16, fn: () => o.onPage((p + 1) % pages)});
+  if (pages > 1) { const AT = Math.max(16, h.thumb ? h.thumb(0) : 16); h.hits.push({x: x + w - 44, y: y + H - AT, w: 44, h: AT, fn: () => o.onPage((p + 1) % pages)}); }
   h.hits.push({x, y, w, h: H, tip: 'tavernScene'});
   return {H, pages, page: p}; }
 

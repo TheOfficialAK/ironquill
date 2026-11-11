@@ -13,7 +13,8 @@ const OUT = process.argv[2] || '/tmp/uiaudit', ONLY = process.env.ONLY ? new Set
 // (the installed app, iq-m5-113, iq-m5-123: an iPhone 17 Pro added to the home screen with the old translucent status bar,
 // whose window ends a status bar short of the screen on iOS 26 (WebKit bug 301108, the user's screenshots of 3 Nov): what
 // is drawn past the window never shows, so the canvas must be the window's height and every button whole above its foot)
-const PHONES = [['iPhone 17 Pro', 402, 874, 3, 62, 34], ['iPhone SE', 375, 667, 2, 20, 0], ['Pro Max', 440, 956, 3, 62, 34], ['Android small', 360, 780, 3, 24, 0], ['iPhone 17 Pro installed', 402, 874, 3, 62, 34, 63], ['iPhone 17 Pro app', 402, 874, 3, 0, 34, 62]];      // (iq-m5-136: added again since iq-m5-123's opaque status bar: the window starts under iOS's black bar, no inset, the game's own fade at its top)
+// (the phones the game is for, the user's standing rule of 11 Nov: the iPhone 16 Pro and newer, Pro and Pro Max sizes; the SE and the small Android dropped)
+const PHONES = [['iPhone 17 Pro', 402, 874, 3, 62, 34], ['iPhone 16 Pro', 402, 874, 3, 62, 34], ['iPhone 16 Pro Max', 440, 956, 3, 62, 34], ['iPhone 17 Pro Max', 440, 956, 3, 62, 34], ['iPhone 17 Pro installed', 402, 874, 3, 62, 34, 63], ['iPhone 17 Pro app', 402, 874, 3, 0, 34, 62]];      // (iq-m5-136: added again since iq-m5-123's opaque status bar: the window starts under iOS's black bar, no inset, the game's own fade at its top)
 const STATES = [
   ['hud', `q.hud.modal = null;`],
   ['hud+toast', `q.hud.modal = null; const it = q.run.heroes[1].gear.weapon; q.hud.toast = {drop: Object.assign({}, it, {rar: 'leg', name: 'Heart of Hollowmere'}), up: 120, who: 'Wren', t: 0};`],
@@ -403,6 +404,27 @@ const STATES = [
   // the makers' halls (iq-m5-219): Larkspire reached, the counters open in person and by the runner, a choice card on the Greenway
   ['makers', `const G = q.guild; G.realm.epics.reached = Object.assign({}, G.realm.epics.reached, {larkspire: 1}); G.realm.epics.done = Object.assign({}, G.realm.epics.done, {greenway: 1}); G.life.places.larkspire = Object.assign({regard: 40}, G.life.places.larkspire); q.hud.open({k: 'makers', back: null});`],
   ['epic-end', `const G = q.guild; G.realm.epics.on = null; G.realm.trip = {phase: 'home', place: 'hrimgard', party: G.company.members.slice(), carry: [], readyAt: G.clock, restUntil: G.clock}; q.hud.watchScene = false; q.hud.open({k: 'realm'});`],
+  // the chronicle's three lines (iq-m5-215, the rules ledger's ui28 gap): a busy fight, the log full of long lines; the
+  // ticker draws three lines at most, each in full (checked below as "chronicle:")
+  ['chronicle-busy', `q.hud.modal = null; q.hud.showResult = null; q.testRun({seed: 4251, site: 'palewatch'}); q.step(40); q.hud.modal = null; q.hud.toast = null; const r = q.run, N = r.heroes.map(h => h.name);
+    for (let i = 0; i < 14; i++) r.log.push({t: r.t, kind: ['bad', 'gold', 'warn', 'info'][i % 4], text: i % 3 ? N[i % N.length] + ' strikes the Bone Warden for 1,240 and the blow echoes down the long hall of the barrow, where the old kings lie' : N[i % N.length] + ' is down!'}); await new Promise(z => setTimeout(z, 300));`],
+  // worst-case content (iq-m5-215, the history audit's recommendation 6): the longest guild, place and hero names, seven-digit
+  // gold, the longest weather words, a Company of six, every chip at once; on the narrowest and the widest phones the game is for (WORST: the iPhone 16 Pro and the 17 Pro Max)
+  ['worst-setup', `const G = q.guild, RE = await import('/src/sim/realm.js'), TW = await import('/src/sim/town.js'), WX = await import('/src/view/wxmix.js'); q.hud.modal = null; q.hud.showResult = null;
+    G.name = 'The Lantern Wardens of Highmoor Vale'; G.gold = 9876543; let d = Math.floor(G.clock/1800) + 1; while (RE.weatherAt(G, d).k !== 'storm' && d < 2000) d++; G.clock = d*1800 + 900; WX.WX_HERE.precip = 1;
+    const LONG = ['Wilhelmina Ashcombe', 'Bartholomew Stormhald', 'Evangeline Hollowell', 'Maximilian Varrowmere', 'Seraphina Ashenford', 'Theodoric Brightwater'], base = Object.values(G.heroes)[0];
+    LONG.forEach((n, i) => { if (!G.heroes[n]) G.heroes[n] = Object.assign(JSON.parse(JSON.stringify(base)), {cls: ['paladin', 'ranger', 'mage', 'berserker', 'cleric', 'bard'][i], lv: 100, duty: 'party', injuredUntil: 0}); });
+    window.__worstWas = window.__worstWas || JSON.stringify({m: G.company.members, p: (G.realm.trip || {}).party}); G.company.members = LONG.slice(); if (G.realm.trip) G.realm.trip.party = LONG.slice();
+    G.realm.request = {from: 1, name: 'The Brotherhood of the Ashen Lantern', col: '#7a1e1a', kind: 'lend', until: G.clock + 400, site: 'gannet', gold: 400000, text: 'The Brotherhood of the Ashen Lantern asks to borrow a hero for a day for a run at The Wreck of the Black Gannet. They offer 400,000 gold and owe the guild a favour.'};
+    TW.fixTown(G).urgent = {site: 'gannet', until: G.clock + 4000, gold: 12345}; try { q.raidSoon(20); } catch (e) {} q.hud.open({k: 'realm', co: true}); q.realm.cam = null; await new Promise(z => setTimeout(z, 1200));`],
+  ['worst-map', `q.hud.tabTo('map'); await new Promise(z => setTimeout(z, 900));`],
+  ['worst-hall', `q.hud.tabTo('hall'); await new Promise(z => setTimeout(z, 1500));`],
+  ['worst-town', `q.hud.open({k: 'town', place: 'highmoor'}); await new Promise(r => { let n = 0; const f = () => q.townReady('highmoor') || n++ > 600 ? r() : setTimeout(f, 100); f(); }); await new Promise(z => setTimeout(z, 800));`],
+  ['worst-guild', `q.hud.tabTo('guild');`],
+  ['worst-roster', `q.hud.tabTo('heroes');`],
+  ['worst-hero', `q.hud.open({k: 'ghero', name: 'Bartholomew Stormhald', prev: {k: 'roster'}});`],
+  ['worst-dungeon', `q.hud.modal = null; q.testRun({seed: 4252, site: 'gannet'}); q.step(60); q.hud.modal = null; q.hud.toast = {drop: Object.assign({}, q.run.heroes[0].gear.weapon, {rar: 'anc', name: 'Kingsbane, the Oath of the Lantern Wardens'}), up: 12.5, who: q.run.heroes[0].name, t: 0}; await new Promise(z => setTimeout(z, 300));`],
+  ['worst-done', `const G = q.guild, W = JSON.parse(window.__worstWas || 'null'); window.__worstWas = null; if (W){ G.company.members = W.m; if (G.realm.trip && W.p) G.realm.trip.party = W.p; } G.realm.request = null; for (const n of ['Wilhelmina Ashcombe', 'Bartholomew Stormhald', 'Evangeline Hollowell', 'Maximilian Varrowmere', 'Seraphina Ashenford', 'Theodoric Brightwater']) delete G.heroes[n]; q.hud.open({k: 'realm'});`],
   // (last: it leaves a contract under way, so no later state is drawn over its result card)
   ['run-six', `const G = q.guild; q.hud.open(null); q.hud.modal = null; const T = G.realm.trip || (G.realm.trip = {}); T.party = G.company.members.filter(n => G.heroes[n]).slice(0, 6); T.phase = 'home'; T.place = 'hall'; q.testRun({seed: 4250, site: 'palewatch'}); q.step(30); q.hud.modal = null; q.hud.toast = null;`],
 ];
@@ -411,7 +433,7 @@ const STATES = [
   // the language engine reads every line drawn on every screen (iq-m5-099, tools/police/language.mjs): the guild's name as
   // written, no dice jargon, no Day N, no counts of rooms or steps, no renamed words; a fault prints as "words:"
   const LGM = await import(require('url').pathToFileURL(require('path').join(__dirname, 'police', 'language.mjs')).href);
-  const b = await chromium.launch(); let problems = 0; const missing = new Set();
+  const b = await chromium.launch(); let problems = 0, tapWarnAll = 0; const missing = new Set();
   for (const [phone, w, h, dpr, , , short] of PHONES){ if (process.env.PHONE && !process.env.PHONE.split(',').includes(phone)) continue;      // PHONE=a,b: just those phones
     const c = await b.newContext({viewport: {width: w, height: h - (short || 0)}, screen: {width: w, height: h}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true}); const p = await c.newPage();
     if (short) await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'standalone', {get: () => true, configurable: true}); });      // (an app on the home screen)
@@ -430,12 +452,14 @@ const STATES = [
     // play one contract so the stash has items, then start the next
     await p.evaluate(() => { const q = window.__iq; q.setSpeed(0); q.guild.realm.welcomed = true; let k = 0; while (!q.run && k++ < 300) q.advance(300);      // (the new guild's welcome card has its own states, iq-m5-132)
       while (q.run && !q.run.result) q.step(200); let j = 0; while ((!q.run || q.run.result) && j++ < 600) q.advance(300); q.step(600); q.hud.modal = null; q.hud.showResult = null; });
-    for (const [name, js] of STATES){ if (ONLY && !ONLY.has(name)) continue;
-      let res; try { res = await p.evaluate(async ([js, TIPS_ON]) => {
+    const WORST = (process.env.WORST_PHONES || 'iPhone 16 Pro,iPhone 17 Pro Max').split(','), PRESS = process.env.PRESS !== '0' && phone === (process.env.PRESS_PHONE || 'iPhone 17 Pro');
+    for (const [name, js] of STATES){ if (ONLY && !ONLY.has(name)) continue; if (name.startsWith('worst-') && !WORST.includes(phone)) continue;      // (the worst case on the narrowest phones, iq-m5-215)
+      let res; try { res = await p.evaluate(async ([js, TIPS_ON, PRESS_ON]) => {
         const q = window.__iq; q.hud.note = null; const stage = async kit => { const m = await import('/src/sim/run.js'); const f = m.stageBoss(q.run, kit); q.step(200); return f; };
         await (new Function('q', 'stage', 'return (async () => {' + js + '})()'))(q, stage);
-        globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()}; globalThis.__IQ_FADE = [];
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()}; globalThis.__IQ_FADE = []; globalThis.__IQ_LABELS = null;
+        await new Promise(r => requestAnimationFrame(r)); globalThis.__IQ_LABELS = [];      /* (the labels of the frame the audit reads) */
+        await new Promise(r => requestAnimationFrame(r));
         const A = globalThis.__IQ_AUDIT, FD = globalThis.__IQ_FADE || []; globalThis.__IQ_FADE = null;
         // see-through (the user, 31 Oct): in a town only the Company and the hero being followed may make a building or prop go faint
         // lines broken the way a typesetter would (the user, 31 Oct): none ends on a word that leans on the next
@@ -477,7 +501,7 @@ const STATES = [
         // (src/view/sheets.js). Every sheet opened must be in that table. Printed as "nav:"
         const nav = []; { let SH = null; try { SH = await import('/src/view/sheets.js'); } catch (e) {}
           const M = q.hud.modal, shown = M && !(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving && !(q.hud.mode === 'run' && q.run && q.run.result);
-          if (SH && shown && !SH.isScene(M.k)){
+          if (SH && shown && !SH.isScene(M.k) && !q.hud.cardOpen){      // (a piece's card over the sheet: the card is what shows)
             if (!SH.isSheetKind(M.k)) nav.push(`the sheet '${M.k}' is not in the table of sheets (src/view/sheets.js)`);
             if (T.some(t => t.str.trim() === 'X')) nav.push(`an X is drawn on the sheet '${M.k}': the bar at its foot is the one way out`);
             const F = q.hud.footInfo;
@@ -488,7 +512,8 @@ const STATES = [
               else if (now && SH.isSheetKind(now.k)){ const want = 'BACK TO ' + SH.nameOf(now); if (F.label !== want) nav.push(`the bar on '${M.k}' says ${F.label} but goes to '${now.k}' (${want})`); }
               else if (F.label !== 'CLOSE') nav.push(`the bar on '${M.k}' says ${F.label} but goes to ${now ? 'the scene ' + now.k : 'the screen behind'}`); } }
           // the Guild screen's tiles (iq-m5-176, D1): each drawn, and pressed, opens the sheet it names
-          if (SH && shown && M.k === 'guild' && SH.GUILD_TILES) for (const t of SH.GUILD_TILES){ const hit = q.hud.hits.find(z => z.tip === t[3] && z.fn && z.w > 60);
+          if (SH && shown && M.k === 'guild' && SH.GUILD_TILES) for (const t of SH.GUILD_TILES){ let hit = q.hud.hits.find(z => z.tip === t[3] && z.fn && z.w > 60);
+            if (!hit && T.some(t2 => /^PAGE \d+ OF \d+$/.test(t2.str))){ const pg0 = Object.assign({}, M.pg || {}); for (let pn = 1; pn < 4 && !hit; pn++){ M.pg = Object.assign({}, pg0, {guildtiles: pn}); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); hit = q.hud.hits.find(z => z.tip === t[3] && z.fn && z.w > 60); if (hit) T.push({str: t[1]}); } M.pg = pg0; }      /* (the tiles on a later page: the Text rule's pages, iq-m5-215) */
             if (!hit){ nav.push(`the Guild screen has no ${t[1]} tile`); continue; } if (!T.some(t2 => t2.str === t[1])) nav.push(`the Guild screen's ${t[1]} tile is not drawn in full`);
             const ghost = q.hud._ghost; q.hud._ghost = true; let now; try { hit.fn(); now = q.hud.modal; } finally { q.hud._ghost = ghost; q.hud._modal = M; q.hud.modal = M; }
             if (!now || now.k !== t[0] || now.prev !== M) nav.push(`the Guild screen's ${t[1]} tile opens ${now ? "'" + now.k + "'" : 'nothing'}, not '${t[0]}' over the Guild screen`); }
@@ -523,13 +548,56 @@ const STATES = [
             for (const h of q.start.hits || []){ const y1 = (h.y + h.h)*us/dpr; if (y1 > Math.min(ch, ih) - ib + .5) foot.push(`a start page button is cut by the screen's foot: it ends at ${Math.round(y1)}px, the window ${ih}px, the home indicator ${Math.round(ib)}px`); } }
           if (!q.hud.arriving && !q.hud.catchUp){ const g2 = cv.getContext('2d'), bare = y => { const D = g2.getImageData(0, y, cv.width, 1).data; let n = 0; for (let i = 0; i < D.length; i += 4) if (Math.abs(D[i] - 7) <= 1 && Math.abs(D[i + 1] - 6) <= 1 && Math.abs(D[i + 2] - 10) <= 1) n++; return n/(D.length/4); };
             if (bare(cv.height - 1) > .9) foot.push('black band at the foot: the last row is bare page black'); } }      // (the top: the strip's ground to the edge is held by the static check; a sheet's dim over it reads near black on purpose)
-        return {nav, foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str), deadT: T.map(t => ({str: t.str, x: t.x, y: t.y, w: t.w})), deadH: HS, dots: (A.dots || []).length, book: !!(q.hud.modal && q.hud.modal.k === 'handbook')};
-      }, [js, process.env.TIPS !== '0']); } catch (e) { problems++; console.log(`${phone} · ${name}
+        // (iq-m5-215, the history audit's recommendation 6) -----------------------------------------------------------------
+        // the HUD's own rectangles (hud.reserve: the status strip, the tab bar, the scene's cards, the dungeon's map, speed box
+        // and party panel) and the screen's edges: no bubble, tag or plate of the world drawn into one or past one ("hud box:")
+        const hudBox = []; { const R = q.hud.reserve, LB = globalThis.__IQ_LABELS || [], Wc = W || Math.ceil(q.dev.W/q.dev.us), Hc = Math.ceil(q.dev.H/q.dev.us); globalThis.__IQ_LABELS = null;
+          if (R) for (const L of LB){ const nm = `${L.kind}${L.text ? ' "' + String(L.text).slice(0, 40) + '"' : ''}`;
+            if (L.x < -1 || L.y < -1 || L.x + L.w > Wc + 1 || L.y + L.h > Hc + 1){ hudBox.push(`a ${nm} runs past the screen's edge (${Math.round(L.x)},${Math.round(L.y)} ${Math.round(L.w)}x${Math.round(L.h)})`); continue; }
+            const b = R.find(r => L.x < r.x + r.w - 1 && r.x < L.x + L.w - 1 && L.y < r.y + r.h - 1 && r.y < L.y + L.h - 1); if (b) hudBox.push(`a ${nm} is drawn into ${b.n}`); } }
+        // tap targets (view/tapslop.js: each button grown into the free space round it): under 40 CSS px either way fails, a
+        // full-width list row (TAP_ROW) under 28; under 44 is counted ("tap:")
+        const tap = [], tapWarn = []; if (!(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving){ const TS = await import('/src/view/tapslop.js'), u = q.dev.us/q.dev.dpr, Wc = Math.ceil(q.dev.W/q.dev.us), Hc = Math.ceil(q.dev.H/q.dev.us);
+          for (const z of TS.tapRects(q.hud.hits, Wc, Hc, u)){ const h = z.hit; if (h.x < 0 || h.y < 0 || h.x + h.w > Wc || h.y + h.h > Hc) continue;      // (a map's thing half off the screen: pan to it)
+            const row = h.w >= .6*Wc, floor = row ? TS.TAP.row : TS.TAP.fail, cw = Math.round(z.w*u), ch = Math.round(z.h*u), m = Math.min(cw, ch);
+            const what = (T.find(t => t.x >= h.x - 2 && t.x + t.w <= h.x + h.w + 2 && t.y >= h.y - 2 && t.y + t.h <= h.y + h.h + 2) || {}).str || (typeof h.tip === 'string' ? h.tip : '');
+            if (m < floor && !h.fig) tap.push({k: `${row ? 'row' : 'button'}|${String(what || h.tip || '').slice(0, 30).replace(/\d+/g, '#')}`, line: `a ${row ? 'list row' : 'button'} ${what ? '"' + String(what).slice(0, 30) + '" ' : ''}at ${Math.round(h.x)},${Math.round(h.y)} taps ${cw}x${ch} CSS px (under ${floor})`});
+            else if (m < TS.TAP.min) tapWarn.push(m); } }
+        // the dungeon's chronicle: three lines at most, each in full ("chronicle:")
+        const chron = []; if (q.hud.mode === 'run' && !q.hud.modal && q.hud.tickInfo){ const I = q.hud.tickInfo, F = await import('/src/gfx/font.js');
+          if (I.n > 3) chron.push(`the chronicle draws ${I.n} lines (three at most)`); for (const l of I.lines) if (F.textWidth(l) > I.room) chron.push(`a chronicle line runs past its room: ${l}`); }
+        // every target on the screen pressed (one phone, PRESS_PHONE): each must change something, the sheet, a choice, a tip,
+        // the guild, or call out to the game; the guild and the HUD put back after each ("press:")
+        const press = []; if (PRESS_ON && !(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving){ const H = q.hud, G = q.guild, area = (Math.ceil(q.dev.W/q.dev.us))*(Math.ceil(q.dev.H/q.dev.us));
+          const back = (t, v) => { if (Array.isArray(v)){ if (!Array.isArray(t)) return v; t.length = v.length; for (let i = 0; i < v.length; i++) t[i] = back(t[i], v[i]); return t; }
+            if (v && typeof v === 'object'){ if (!t || typeof t !== 'object' || Array.isArray(t)) return v; for (const k of Object.keys(t)) if (!(k in v)) delete t[k]; for (const k of Object.keys(v)) t[k] = back(t[k], v[k]); return t; } return v; };
+          const FIELDS = ['sel', 'note', 'tipOpen', 'cardOpen', 'follow', 'followSquad', 'toast', 'banner', 'showResult', 'watchScene', 'npc', 'basket', 'edictInfo', 'findCard', 'pop', 'mode'];
+          const deep = o => { const seen = new WeakSet(); try { return JSON.stringify(o, (k, v) => { if (k === 'prev' || k === 'back' || k === '_title' || typeof v === 'function') return undefined; if (v && typeof v === 'object'){ if (seen.has(v)) return undefined; seen.add(v); } return v; }); } catch (e){ return String(o); } };
+          const fp = () => { const st = []; for (let m = H._modal; m; m = m.prev) st.push(deep(m)); return st.join('>') + '|' + FIELDS.map(k => deep(H[k])).join('|') + '|' + deep(H.pg || null); };
+          const shown = () => (globalThis.__IQ_AUDIT || {texts: []}).texts.map(t => t.str).filter(s2 => !/\d\d:\d\d/.test(s2)).join('\n');
+          const SW = (await import('/src/view/tapslop.js')).swallow, hits = H.hits.slice().filter(h => !h.bg && !h.keep && !h.on && !h.off && !SW(h) &&      /* (on: the tab showing; off: a button drawn faint, as at a list's end) */ h.w*h.h < .3*area && (h.fn || h.tip) && h.w > 0 && h.h > 0 && !(H.footInfo && h.fn === H.footInfo.fn) && !(H.navHits || []).some(n => n.x === h.x && n.y === h.y));
+          const ons = Object.keys(H).filter(k => /^on[A-Z]/.test(k) && typeof H[k] === 'function'), orig = {}; let called = null; for (const k of ons){ orig[k] = H[k]; H[k] = (...a) => { called = k; }; }
+          const gs = JSON.stringify(G), keep = {}; for (const k of FIELDS) keep[k] = H[k]; const pg0 = deep(H.pg || null), m0 = H._modal, ghost = H._ghost, seenAt = new Set(), base = T.map(t => t.str).filter(s2 => !/\d\d:\d\d/.test(s2)).join('\n');
+          const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          try { for (const h of hits){ const key = `${Math.round(h.x)},${Math.round(h.y)}`; if (seenAt.has(key)) continue; seenAt.add(key); called = null; H._ghost = true; const f0 = fp();
+              let err = null; try { if (h.fn) h.fn(); else H.tapTip(h); } catch (e){ err = e; }
+              let changed = called || h.act || H._modal !== m0 || fp() !== f0 || H.tipOpen || H.cardOpen || JSON.stringify(G) !== gs;
+              if (!changed && !err){ H._ghost = ghost; globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()}; await frame(); changed = shown() !== base; globalThis.__IQ_AUDIT = null; }      // (nothing in the state seen: what the screen shows, a frame on)
+              const what = (T.find(t => t.x >= h.x - 2 && t.x + t.w <= h.x + h.w + 2 && t.y >= h.y - 2 && t.y + t.h <= h.y + h.h + 2) || {}).str || (typeof h.tip === 'string' ? 'tip ' + h.tip : '?');
+              if (err) press.push(`pressing "${String(what).slice(0, 30)}" at ${key} throws: ${String(err).split('\n')[0]}`);
+              else if (!changed) press.push(`"${String(what).slice(0, 30)}" at ${key} changes nothing when pressed`);
+              if (JSON.stringify(G) !== gs) back(G, JSON.parse(gs)); H._modal = m0; for (const k of FIELDS) H[k] = keep[k]; if (H.pg && deep(H.pg) !== pg0) back(H.pg, JSON.parse(pg0)); } }
+          finally { for (const k of ons) H[k] = orig[k]; H._ghost = ghost; H._modal = m0; } }
+        return {hudBox, tap, tapWarn: tapWarn.length, chron, press, nav, foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str), deadT: T.map(t => ({str: t.str, x: t.x, y: t.y, w: t.w})), deadH: HS, dots: (A.dots || []).length, book: !!(q.hud.modal && q.hud.modal.k === 'handbook')};
+      }, [js, process.env.TIPS !== '0', PRESS]); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));
       res.words = await LGM.rendered(res.said || []);
       // no dead ends (iq-m5-184, the UI redesign's build 4): a line that sends you somewhere sits beside a button that goes there
       res.dead = res.book ? [] : LGM.deadRendered(res.deadT || [], res.deadH || []);      // (the Handbook's pages explain where things are, as tips do)
+      tapWarnAll += res.tapWarn || 0;
+      res.tap = res.tap.map(t => t.line);
+      if (res.hudBox.length || res.tap.length || res.chron.length || res.press.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.hudBox) console.log('   hud box: ' + o); for (const o of res.tap) console.log('   tap: ' + o); for (const o of res.chron) console.log('   chronicle: ' + o); for (const o of res.press) console.log('   press: ' + o); }
       if (res.nav.length || res.foot.length || res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length || res.words.length || res.dead.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.nav) console.log('   nav: ' + o); for (const o of res.foot) console.log('   screen: ' + o); for (const o of res.words) console.log('   words: ' + o); for (const o of res.dead) console.log('   dead end: ' + o); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
         await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`}); }
       else if (process.env.ALL) await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`});
@@ -537,6 +605,7 @@ const STATES = [
     if (errs.length) console.log(phone, 'errors', errs);
     await c.close();
   }
+  console.log(`tap targets between the floor and 44 CSS px: ${tapWarnAll} (warnings)`);
   console.log(problems ? `${problems} screens with problems` : 'no overlaps or clipped text', missing.size ? 'missing glyphs: ' + [...missing].join(' ') : '');
   await b.close();
 })();

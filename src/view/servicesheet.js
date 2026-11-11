@@ -9,6 +9,7 @@
      running balance and what changed most;
    - campStashSheet: the forward camp's small stash.
    Every sheet takes the Hud (h) for its helpers and draws only text, panels and the atlas's icons. */
+import { whole } from '../sim/numfmt.js';
 import { CARE, CARE_NAME, CARE_ONE, fixCare, carePrice, buyCare, careStock } from '../sim/care.js';
 import { onDay } from '../sim/calendar.js';
 import { nine, blit, spr, META } from '../gfx/draw.js';
@@ -48,7 +49,7 @@ function panel(g, x, y, w, h, title){
   nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
 }
-const n = v => Math.round(v).toLocaleString('en');
+const n = v => whole(v);
 /* the courier's order, kept on the Hud while it is being put together (it is the player's, not the guild's, until sent) */
 const basketOf = (h, place) => { if (!h.basket || h.basket.place !== place) h.basket = {place, lines: []}; return h.basket; };
 const inBasket = (h, place, test) => basketOf(h, place).lines.some(test);
@@ -82,7 +83,7 @@ export function svcsSheet(h, g, x, y, w, ht, closeBtn){
     B.push({h: 26, draw: by => { const bw = Math.floor((w - 30)/2);
       btn(h, g, x + 10, by + 2, bw, 'SEND COURIER', () => { const c = sendCourier(G, m.place, K.lines.slice(), 'you'); if (!c){ say(h, whyNoCourier(G, m.place, K.lines) || 'The courier cannot go.'); return; }
         h.basket = null; h.onGuild && h.onGuild(); say(h, `The courier rides for ${P.name}: home in about ${Math.round(c.out.hours + COURIER.shop + c.back.hours)} hours.`); h.modal = m.prev || (m.back ? h.backOf(m) : null); }, no ? FAINT : GOLD); h.withTip && h.withTip('courierFee');
-      btn(h, g, x + 20 + bw, by + 2, bw, 'CLEAR', () => { K.lines.length = 0; }, DIM); }}); }
+      btn(h, g, x + 20 + bw, by + 2, bw, 'CLEAR', () => { K.lines.length = 0; }, K.lines.length ? DIM : FAINT); if (!K.lines.length) h.hits[h.hits.length - 1].off = true; }}); }
   h.pagedBlocks(g, 'svcs', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

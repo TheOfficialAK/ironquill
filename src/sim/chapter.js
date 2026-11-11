@@ -10,6 +10,7 @@
    and building rooms; a chapter house has no stash (the Company's pack stays with it); where one stands no forward
    camp is offered, and a camp in that city packs up.
    State: g.realm.chapters[place] = {place, bought, ready, by, opened, shut, unpaid, paidDay}. Nothing rolls dice. */
+import { whole } from './numfmt.js';
 import { placeById } from './world.js';
 import { TOWNS } from '../world/towns.js';
 import { addWork, finishWork } from '../world/works.js';
@@ -34,7 +35,7 @@ export const chaptersOpen = g => Object.keys(recs(g)).filter(id => chapterOpen(g
 export function chapterFits(g, placeId){ const P = placeById(placeId); return !!(P && !P.dyn && CHAPTER_KINDS.has(P.kind) && (TOWNS[placeId] && (TOWNS[placeId].canBuild || []).includes('chapterhouse')) && !chapterRec(g, placeId)); }
 export const chapterCost = (g, placeId) => trePrice(g, CHAPTER_TUNE.base, KIND_K[(placeById(placeId) || {}).kind] || 1, 2000);
 export const chapterDaily = (g, placeId) => trePrice(g, CHAPTER_TUNE.daily, (KIND_K[(placeById(placeId) || {}).kind] || 1) * (chapterSteward(g, placeId) ? CHAPTER_TUNE.steward : 1), 5);
-const money = n => Math.round(n).toLocaleString('en');
+const money = n => whole(n);
 
 /* buy a chapter house: 'you' or 'steward'; returns null when done, else why not */
 export function buyChapter(g, placeId, by){
