@@ -1,4 +1,4 @@
-// Tables and desks at a person's belt (iq-m5-193, agreed 1 Nov): every table- and desk-like piece has its top at .37 to
+// Tables and desks at a person's belt (iq-m5-195, agreed 1 Nov): every table- and desk-like piece has its top at .37 to
 // .45 of a person (src/world/rules.js TABLE_TOP), never the chest; and the hands of whoever works or sits at it meet it.
 //   sprites: the atlas's table sprites read here as the game draws them (src/gfx/tabletop.js lowers their legs when the
 //            atlas loads; tableTop measures the front leg's foot to the board's underside and the board on it)
@@ -46,7 +46,7 @@ export async function tables(){
   return out;
 }
 
-// A dungeon's view-only dressing (iq-m5-193, view/dundress.js): floors of every kind and several grades dressed twice,
+// A dungeon's view-only dressing (iq-m5-195, view/dundress.js): floors of every kind and several grades dressed twice,
 // the same both times; never on a doorway, stairs, a gate or seal, a trap, a puzzle, a chasm or bridge, a dais, a key or
 // a chest; a standing piece never within two cells of a doorway nor beside a prop; the floor itself left untouched.
 export async function dressing(){

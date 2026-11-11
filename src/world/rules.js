@@ -289,7 +289,7 @@ export const PERSON0 = 30, WORLD_K = PERSON0/PERSON;
 export const BODY = {knee: .12, seat: .24, waist: .36, chest: .48, shoulder: .6, eye: .8};      // (iq-m5-137: measured again on the sturdier figure, 25 px: tools/proportions137.py)
 const WAIST = [.5, .86], HEAD = [1.02, 1.6], LIE = [1.05, 1.45], SEAT = [.2, .3];      // (iq-m5-137: a seat may stand a row over the shorter sitter's hip, a cart's bed at a short man's chest)      // a seat at the sitter's hip (BODY.seat)
 export const DOORWAY = [.92, 1.2];
-/* a table's or a desk's top at a person's belt (iq-m5-193, agreed 1 Nov): .37 to .45 of the person as now drawn (9 to
+/* a table's or a desk's top at a person's belt (iq-m5-195, agreed 1 Nov): .37 to .45 of the person as now drawn (9 to
    11 of 25 px), never the chest; a counter stays at the waist as it is (SCALE counter, stall). Measured on the 3D tables'
    dims.top and on the table sprites' pixels as drawn (src/gfx/tabletop.js tableTop; tools/police/tables191.mjs) */
 export const TABLE_TOP = [.37, .45];
@@ -436,7 +436,7 @@ export const REALM_SCALE = {
   // a great city's landmarks on the map (view/citymap.js METRO): their tops (screen pixels) by grandeur, the capital's
   // cathedral spire highest, then its palace, the port's lighthouse, the mining guilds' hall; all far over the houses
   landmark: {spire: 62, palace: 50, lighthouse: 40, guildhall: 32},
-  // the open country's own (iq-m5-193, the lushness pass; screen pixels, a person 9): a hedge's height (a young one, a
+  // the open country's own (iq-m5-195, the lushness pass; screen pixels, a person 9): a hedge's height (a young one, a
   // grown one), a drystone wall and a wattle hurdle (under a person's waist and chest), a tower mill to its cap (twice
   // a farmhouse's ridge), the wild things to the shoulder or the crown
   lush: {hedge: [4, 5.5], wall: 3, wattle: 3.5, mill: 22, deer: 6, hare: 3, heron: 6}

@@ -1,4 +1,4 @@
-/* True back views (iq-m5-193; agreed 1 and 2 Nov). A figure walking up the screen is drawn from its back: every layer of
+/* True back views (iq-m5-195; agreed 1 and 2 Nov). A figure walking up the screen is drawn from its back: every layer of
    a hero (body, hair, clothes, headgear, armour, boots, a path's cape) and every townsperson, household member and nurse
    has a back drawn of its own, `<name>_bk` in the atlas (tools/art/backs191.py), anchored as its front. What reads the
    same either side is not drawn twice and what is hidden from behind is left out, as HERO_ART.backs says. view/rig.js

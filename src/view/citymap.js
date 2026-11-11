@@ -46,6 +46,7 @@ import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, per
 import { USE_TUNE, leanOf, noteUse } from '../world/uses.js';      // the furniture in use (iq-m5-155)      // doing what they say (iq-m5-083)
 import { crowdStep, CROWD } from './crowd.js';
 import { SIT, seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep } from './seating.js';
+import { beginLeave, beginArrive, cancelLeave, leaveTick } from './leave.js';      // leaving together by the gate, and coming in by it (iq-m5-194)
 import { BUILDINGS, sigBuildings, YARD_SIZE, feastAt } from '../sim/places.js';
 import { districtOf, DISTRICT_BLD } from '../sim/districts.js';
 
@@ -263,11 +264,11 @@ export function* buildCitySteps(placeId, works){
   const put = (type, x, y, o) => PL.put(type, x, y, 0, o);
   const nearPut = (type, x, y, v, o, R) => PL.near(type, x, y, v, o, R || 2);
   const putOn = (type, x, y) => PL.put(type, x, y, 0, {water: true});      // on water: a boat, a ship
-  /* a boat moored at (x, y) (iq-m5-193, the lushness pass: depth at the water's edge): a rowing boat in 3D lying along
+  /* a boat moored at (x, y) (iq-m5-195, the lushness pass: depth at the water's edge): a rowing boat in 3D lying along
      the water, its bow (east) on a line to whatever is nearest north of it: a post put on a soft bank (post: a mooring
      post, through the placer, never on a street), a ring in a quay's face or a cleat at a deck's edge; the old flat boat
      where the 3D one has no room */
-  const allWet = (type, x, y, v) => { const [w, h] = footOf(type, v); for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0 || tiles[i] !== T.WATER) return false; } return true; };      // (a boat afloat lies wholly on the water, never half on a deck, iq-m5-193)
+  const allWet = (type, x, y, v) => { const [w, h] = footOf(type, v); for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0 || tiles[i] !== T.WATER) return false; } return true; };      // (a boat afloat lies wholly on the water, never half on a deck, iq-m5-195)
   const moorBoat = (x, y, k, post) => { const v = faced(k & 3, 0); const b = allWet('skiff', x, y, v) ? PL.put('skiff', x, y, v, {water: true}) : null; if (!b) return putOn('f_boat', x, y);
     for (let yy = y - 1; yy >= y - 4; yy--){ const i = at(x + 1, yy); if (i < 0) break; if (tiles[i] === T.WATER) continue; if (tiles[i] !== T.FLOOR) break;
       if (fk[i] === FK.grass || fk[i] === FK.sand){ if (post && !street[i] && y - yy <= 3 && PL.put('mooring', x + 1, yy, (x + yy) & 1 && fk[i] === FK.sand ? 1 : 0)) moor.push([[x + 1.5, yy + .5, 11], [x + 1.85, y + .5, 7]]); }
@@ -306,7 +307,7 @@ export function* buildCitySteps(placeId, works){
   let x1 = W - m - (walled ? 2 : 0), y1 = H - m - (walled ? 2 : 0);
   const cliff = kind === 'mining' ? (BIG ? BIG.cliff : 12) : 0; let street = new Uint8Array(W*H);
   let market = null, midX = Math.floor(W/2) - 1, gateAt = null, roundInfo = null, metro = null;
-  const moor = [];      // the mooring lines at the water's edge (iq-m5-193): [[x, y, z] on the bank or the edge, [x, y, z] at the boat], drawn by view/waterlap.js
+  const moor = [];      // the mooring lines at the water's edge (iq-m5-195): [[x, y, z] on the bank or the edge, [x, y, z] at the boat], drawn by view/waterlap.js
   const bridgesL = [];      // the town's bridges (round 6): {x, y, w, h, ax (the way the deck runs), rank, n (its span), mat}      // metro: a great city's plan (METRO): its quarters, squares, river and landmarks
   const fill = (b, f, isSky) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) open(x, y, f, isSky); };
   const NAMES = {inn: r.shuffle(INN_NAMES.slice()), tavern: r.shuffle(TAV_NAMES.slice())}, count = {};
@@ -728,7 +729,7 @@ export function* buildCitySteps(placeId, works){
     // was widened into a plot a house then stood beside)
     const SWk = STREETW[kind] || STREETW.town, wantW = [0, SWk[2], SWk[1], SWk[0]], fringe = i => { const x = i % W; for (const j of [i - 1, i + 1, i - W, i + W]){ if (j < 0 || j >= W*H || (j === i - 1 && x === 0) || (j === i + 1 && x === W - 1)) continue; if (opn(j) && !street[j]) return true; } return false; };
     for (let pass = 0; pass < 3; pass++){ let n = 0; for (let i = 0; i < W*H; i++){ if (!(street[i] >= 1 && street[i] <= 3 && opn(i))) continue; const w = Math.min(hr[i], vr[i]); if (w <= 2 || w < wantW[street[i]] && fringe(i)){ street[i] = 0; n++; } } if (!n) break; } }
-  // (iq-m5-193) a boat afloat that a deck laid after it now lies half over is taken back out: no boat lies half on a deck
+  // (iq-m5-195) a boat afloat that a deck laid after it now lies half over is taken back out: no boat lies half on a deck
   for (const o of objs.filter(o => (o.type === 'punt' || o.type === 'skiff') && !o.in)){ let w = 0, n = 0; for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ n++; if (tiles[at(x, y)] === T.WATER) w++; } if (w && w < n) PL.undo(o); }
   props.forEach((p, i) => p.id = i);
   for (const p of props){ if (p.solid){ const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0 && tiles[i] === T.FLOOR) block[i] = 1; } const ls = lightSpec(p.type); if (ls && ls.street && sky[at(Math.floor(p.x), Math.floor(p.y))]) p.street = true; }
@@ -740,7 +741,7 @@ export function* buildCitySteps(placeId, works){
     for (const [dx, dy] of [[-1, 0], [0, -1], [-1, -1], [1, -1], [-1, 1]]){ const j = at(o.x + dx, o.y + dy); if (j >= 0 && street[j] && tiles[j] === T.FLOOR && !block[j]) ok = false; } o.low = ok; }
   const d = {W, H, tiles, block, props, deco, decals, sky, fk, wk, traps: [], gates: [], rooms: Object.values(rooms), lastFloor: false, low: objs.filter(o => !o.in), objs};      // (the low ones drawn there, every outdoor one's shadow; objs: the grass is shaded under the trees, view/ground.js)
   if (roundInfo) d.plaza = {x: roundInfo.c[0], y: roundInfo.c[1], R: roundInfo.R};
-  /* the waterside (iq-m5-193, the lushness pass: depth at every water's edge): the faces of what is built at the water
+  /* the waterside (iq-m5-195, the lushness pass: depth at every water's edge): the faces of what is built at the water
      (view/ground.js townFace), the bridges left to their own art (span: their decks and sides), the fen's houses on
      stilts, the mooring lines and the lap along the edges each frame (view/waterlap.js) */
   if (tiles.some(t => t === T.WATER)){ const span = new Uint8Array(W*H);
@@ -931,7 +932,7 @@ export function* buildCitySteps(placeId, works){
     if (TX) for (let y = cy0; y < y1; y++){ const xc = riverX(y); carve(xc - LW_, y, LW_, 1, 1, FK.flag, true); carve(xc + TX.w, y, LW_, 1, 1, FK.flag, true); }
     if (BIG) metroFrame();
     buildBridges();
-    /* boats moored along a town's river (iq-m5-193): a few on Highmoor's Sallow against its embankments, and on a village's
+    /* boats moored along a town's river (iq-m5-195): a few on Highmoor's Sallow against its embankments, and on a village's
        young river by its bank, each on its line to a ring in the embankment's face or a post on the bank; clear of the
        bridges, by hashes, so the rest of the town lays out as it did */
     { const clearOfBridges = x => bridgesL.every(b => x + 2 < b.x - 3 || x > b.x + b.w + 3);
@@ -1238,7 +1239,7 @@ export function* buildCitySteps(placeId, works){
     let quay = null;
     yield 'manors';
     if (kind === 'port'){ const qx0 = shore - QW;
-      // (iq-m5-193: a stone quay with a straight front at the shore, its face built in coursed stone down into the water,
+      // (iq-m5-195: a stone quay with a straight front at the shore, its face built in coursed stone down into the water,
       // view/ground.js townFace; the piers timber on their piles)
       for (let y = 0; y < H; y++) for (let x = qx0; x < shore + 2; x++){ const i = at(x, y); if (y < oy0 || y > oy1) continue; if (x >= shore){ if (tiles[i] !== T.WATER){ water(x, y); street[i] = 0; } continue; } open(x, y, lane, true); street[i] = 2; ZN[i] = 1; }
       quay = {x: qx0, y: cy0, w: QW, h: y1 - cy0}; openRoom('docks', qx0, cy0, QW, y1 - cy0, 'The quays');
@@ -1271,7 +1272,7 @@ export function* buildCitySteps(placeId, works){
       const my = y1 - 5, ml = 16;
       for (let x = shore - 1; x < shore + ml; x++) for (let y = my; y < my + SW_; y++){ open(x, y, FK.stone, true); street[at(x, y)] = Math.max(street[at(x, y)], 2); }
       for (let y = my - 1; y < my + 3; y++) for (let x = shore + ml; x < shore + ml + 4; x++){ open(x, y, FK.stone, true); street[at(x, y)] = Math.max(street[at(x, y)], 1); }
-      for (let x = shore + 2; x < shore + ml; x += 4) put('f_bollard', x, my);      // (on the mole's edge, over the water, iq-m5-193)
+      for (let x = shore + 2; x < shore + ml; x += 4) put('f_bollard', x, my);      // (on the mole's edge, over the water, iq-m5-195)
       if (obj('lighthouse', shore + ml, my - 1, 0)){ plan.lighthouse = true; plan.landmarks.push('lighthouse'); }
       moorTo(shore + 6, my + SW_ + 1, my + SW_); moorTo(shore + 11, my - 2, my); }
     // Greywater's river: boats on the Grey, reeds and a landing stage
@@ -2484,7 +2485,10 @@ export class CityMap {
     const E = this.place === 'town' ? gathering(g) : null; this.event = E; this.g = g;
     const vis = this.visitors(g, E), want = new Set(vis.map(v => 'r_' + v.h.name));
     for (const {q, h} of vis) if (!this.walkers.has('r_' + h.name)){ const [x, y] = this.L.gate; this.walkers.set('r_' + h.name, this.walker('r_' + h.name, h.name, null, x, y, {rival: q.name, cls: h.cls, banner: q.banner.cols, wait: Math.random()*2})); delete this.walkers.get('r_' + h.name).layers; }
-    for (const k of [...this.walkers.keys()]) if (k.startsWith('r_') && !want.has(k)) this.walkers.delete(k);
+    // a rival party leaving: gathered by the gate and out through it together while the town is looked at (iq-m5-194)
+    { const by = new Map(); for (const [k, w] of this.walkers) if (k.startsWith('r_') && !want.has(k) && !w.leave){ if (w.away || w.outOfTown){ this.walkers.delete(k); continue; } const q = by.get(w.rival) || []; q.push(w); by.set(w.rival, q); }
+      for (const [rv, ws] of by) if (!beginLeave(this, this.leaveA(), ws, {id: 'r:' + rv + ':' + ((g.clock || 0) | 0), who: rv})) for (const w of ws) this.walkers.delete(w.id);
+      for (const k of want){ const w = this.walkers.get(k); if (w && w.leave && w.leave.grp.kind === 'leave') cancelLeave(this, w); } }
     // the guild's own: in Greywater, heroes resting at home; anywhere, the Company when it is staying here (its wounded too, resting)
     // the marks over heads (iq-m5-111, sim/keepers.js): a gold ! over a keeper with work, a silver ? over someone a quest
     // wants; only while the Company is here (refreshed now and then: reading the marks walks the quests)
@@ -2492,12 +2496,33 @@ export class CityMap {
     const T0 = g.realm && g.realm.trip, staying = T0 && T0.phase === 'home' && (T0.place || 'hall') === this.place;
     const here0 = staying ? new Set(T0.party || []) : new Set(), hurt0 = staying ? new Set(T0.carry || []) : new Set();
     const here = Object.entries(g.heroes || {}).filter(([n, h]) => here0.has(n) || hurt0.has(n) || (this.place === 'town' && !away.has(n) && !injured(g, h) && (E ? h.duty !== 'guard' : h.duty === 'rest' || h.duty === 'party')));
-    for (const [n, h] of here) if (!this.walkers.has('h_' + n)){ const [x, y] = this.L.gate; const w = this.walker('h_' + n, n, null, x, y, {hero: true, cls: h.cls, gear: h.gear, wait: Math.random()*2}); delete w.layers; this.walkers.set('h_' + n, w); }
-    for (const k of [...this.walkers.keys()]) if (k.startsWith('h_') && !here.some(([n]) => 'h_' + n === k)) this.walkers.delete(k);
+    const fresh = []; for (const [n, h] of here) if (!this.walkers.has('h_' + n)){ const [x, y] = this.L.gate; const w = this.walker('h_' + n, n, null, x, y, {hero: true, cls: h.cls, gear: h.gear, wait: Math.random()*2}); delete w.layers; this.walkers.set('h_' + n, w); if (here0.has(n) || hurt0.has(n)) fresh.push(w); }
+    // leaving (iq-m5-194, the user: "when heroes leave locations they should gather then walk out the entrance not just
+    // disappear suddenly from the map"): the Company gathers by the gate and walks out through it together; anyone else of
+    // the guild going (out of Greywater) the same; dropped at once only when the town is not being looked at
+    { const inH = new Set(here.map(([n]) => 'h_' + n)), co = [], rest = [];
+      for (const [k, w] of this.walkers){ if (!k.startsWith('h_')) continue; if (inH.has(k)){ if (w.leave && w.leave.grp.kind === 'leave') cancelLeave(this, w); continue; } if (w.leave) continue;
+        if (w.outOfTown){ this.walkers.delete(k); continue; } (w.company ? co : rest).push(w); }
+      for (const [ws, id] of [[co, 'company'], [rest, 'guild']]) if (ws.length && !beginLeave(this, this.leaveA(), ws, {id: id + ':' + ((g.clock || 0) | 0), who: id})) for (const w of ws) this.walkers.delete(w.id);
+      if (fresh.length > 1 && this.ready && T0 && T0.phase === 'home') beginArrive(this, this.leaveA(), fresh, {id: 'in:' + ((g.clock || 0) | 0), who: 'company'}); }
     for (const [n, h] of here){ const w = this.walkers.get('h_' + n); if (w){ w.gear = h.gear; w.cls = h.cls; w.name = n; w.company = here0.has(n) || hurt0.has(n); w.nameTag = w.company; w.hurt = hurt0.has(n) || injured(g, h); } }
     let now = null; try { now = lifeNow(g); } catch (e) { now = null; }
     this.life = now && now.place === this.place ? now.acts || {} : null;
   }
+  /* the town to view/leave.js (iq-m5-194): its grid, its gate, who is still here, how they go */
+  leaveA(){ const d = this.L.d; if (this._la && this._la.d === d) return this._la;
+    return (this._la = {d, gate: this.L.gate, inward: this.L.square, key: 'town', has: w => this.walkers.get(w.id) === w, remove: w => { if (this.walkers.get(w.id) === w){ unseat(w, this.seats); this.walkers.delete(w.id); } },
+      prep: w => this.leavePrep(w), busy: w => { if (w.cast) this.leavePrep(w); return !!w.glide; }, inView: (x, y) => this.onScreen(x, y)}); }
+  /* on the screen itself (the window drawn reaches past it for tall roofs and shadows: winSize) */
+  onScreen(x, y){ const w = this.win; if (!w) return true; const u = x - y, v = x + y; return Math.abs(u - w.u) <= w.wu - 2 && v - w.v >= -(w.vt - 6) && v - w.v <= w.vb - 18; }
+  /* breaking off: out of a happening, up from a seat (a glide: view/seating.js), down from the rooms upstairs, out of the
+     building they were in, the keeper serving them let go */
+  leavePrep(w){ if (w.cast){ const A = this.stage && this.stage.acts && this.stage.acts.get(w.cast); if (A) this.stage.release(A, w); w.cast = null; }
+    if (w.upstairs) this.comeDown(w); w.bedAt = null; w.errand = null;
+    if (w.pf){ const pf = w.pf; if (pf.keeper && pf.keeper.attend === w){ pf.keeper.attend = null; pf.keeper.task = null; pf.keeper.anim.work = null; pf.keeper.wait = 0; } w.pf = null; }
+    if (w.inBld){ const dd = this.doorstep(w.inBld); w.inBld = null; if (dd){ w.x = w.px = dd[0]; w.y = w.py = dd[1]; } }
+    w.away = false; w.outOfTown = false;
+    if (w.seated && !w.glide){ if (!rise(w)) unseat(w, this.seats); } else if (w.seatGo) unseat(w, this.seats); }
   /* the window of the city near the camera: only there do people walk the streets cell by cell (elsewhere they are
      simply where they are going), and only there is anything drawn */
   /* the window follows the screen (the user's point 27, 31 Oct: "when panning right the assets on the left disappear too
@@ -2691,6 +2716,7 @@ export class CityMap {
     for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y;
       if (w.cast && (w.seated || w.seatGo)) unseat(w, SB);      // taken up by a happening: on their feet at once
       if (w.glide){ seatStep(w, dt, SB); continue; }      // settling onto a seat or getting up (view/seating.js)
+      if (w.leave) continue;      // leaving together, or just come in (view/leave.js moves them)
       if (w.hero && perfStep(this, w, dt, o)) continue;      // a hero at what the life engine says they are doing (view/perform.js, iq-m5-083)
       if (w.attend) keeperStep(this, w);      // (its hero gone: back to its own work)
       if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy);
@@ -2716,6 +2742,7 @@ export class CityMap {
       if (w.seatGo && w.sitFor){ w.wait = w.sitFor[0] + Math.random()*(w.sitFor[1] - w.sitFor[0]); w.sitFor = null; continue; }      // how long they stay sat
       w.wait = w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.cart ? 4 + Math.random()*6 : w.crowd ? 2 + Math.random()*7
         : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : 5 + Math.random()*12; }
+    if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
     this.stage.tick(g, dt);      // the town's happenings: after everyone has moved, so those it moves itself walk too
     crowdStep(this.L.d, this.walkers.values(), dt, this._crowd || (this._crowd = {near: (x, y, m) => this.inWin(x, y, CROWD.pad + (m || 0))}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
@@ -2941,7 +2968,7 @@ export class CityMap {
     return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, town: true, follow: this.followId, place: this.place, raided: raidedNow(g, this.place), burnAge: this.burnAge, burning, buildings, stage: SV.stage, stageGround: this.lapGround(SV.ground), stageLights: SV.lights};
   }
   /* the ground layer's own: a happening's (flood water, soot) and the water lapping at the built edges with the boats'
-     lines (iq-m5-193, view/waterlap.js) */
+     lines (iq-m5-195, view/waterlap.js) */
   lapGround(G){ if (this._lap === undefined){ this._lap = lapLayer(this.L.d); this._lapA = this._lap ? [this._lap] : null; }
     return !this._lap ? G : G && G.length ? G.concat(this._lapA) : this._lapA; }
   /* a town the Ashen Cult raided burns about its square (src/world/rules.js scorchedAt): which buildings, stalls and carts,

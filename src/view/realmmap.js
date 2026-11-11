@@ -388,7 +388,7 @@ function layoutPlaces(seed, biome, keep = [], snowAt = null){
 
 /* ---------------------------------------------------------------- the world, built once per seed */
 const CH = 192, PADX = 56, PADT = 104, PADB = 14;
-/* the lushness pass's odds (iq-m5-193): a windmill in a chunk, a ruin in a 96-pixel cell, an upland block walled, a
+/* the lushness pass's odds (iq-m5-195): a windmill in a chunk, a ruin in a 96-pixel cell, an upland block walled, a
    field bound's gateway, a gap in a run, a farm's well, a herd or a hare or a heron in a 48-pixel cell; on: false leaves
    the open country as it was before (for before and after shots and timings) */
 export const LUSH_TUNE = {on: true, mill: .3, ruin: .22, upland: .5, gate: .65, gap: .07, well: .6, game: .14};
@@ -530,7 +530,7 @@ export class World {
     const PB = 8, PBN = CH/PB + 1, pbk = new Array(PBN*PBN); pv3.forEach(p => { const b = p.b, i0 = Math.max(0, Math.floor((b[0] - X0)/PB)), i1 = Math.min(PBN - 1, Math.floor((b[2] - X0)/PB)), j0 = Math.max(0, Math.floor((b[1] - Y0)/PB)), j1 = Math.min(PBN - 1, Math.floor((b[3] - Y0)/PB));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const k = j*PBN + i; (pbk[k] || (pbk[k] = [])).push(p); } });
     const BANK = hex(P.bank), FOAM = [200, 216, 230], townZ = zones.filter(z => z.place);
-    /* the water's edges at the map's scale (iq-m5-193, as view/ground.js cuts a scene's banks): the light comes from the
+    /* the water's edges at the map's scale (iq-m5-195, as view/ground.js cuts a scene's banks): the light comes from the
        screen's left (map -x, a little +y: the relief's own, shadeAt), so a bank on the water's lit side stands between the
        light and the water and lays a band of shadow on it, and a bank across the water turns its cut face to the light: a
        lit lip of bare earth; a dark wet line along every waterline. edgeF is the outward normal against the light */
@@ -687,7 +687,7 @@ export class World {
        rock comes up in outcrops (crags) where a rock field runs high, never a boulder in every cell; farmsteads stand out
        in the fields by the lanes */
     const dens = (x, y) => n2(x/36 + 13, y/36 + 7, 2), copse = (x, y) => n(x/80 + 41, y/80 + 17, 2);
-    const lush = [], game = [], mills = [], LS = LUSH_TUNE;      // (the lushness pass's things and their room, iq-m5-193)
+    const lush = [], game = [], mills = [], LS = LUSH_TUNE;      // (the lushness pass's things and their room, iq-m5-195)
     // the room they keep, on an 8-pixel grid (each entry filed under every cell its circle touches): lushK.push(x, y, r) and lushK.hit(x, y)
     const lushK = {G: new Map(), push([x, y, r]){ for (let j = Math.floor((y - r)/8); j <= Math.floor((y + r)/8); j++) for (let i = Math.floor((x - r)/8); i <= Math.floor((x + r)/8); i++){ const k = i*65536 + j, L = this.G.get(k); if (L) L.push(x, y, r); else this.G.set(k, [x, y, r]); } },
       hit(x, y){ const L = this.G.get(Math.floor(x/8)*65536 + Math.floor(y/8)); if (L) for (let q = 0; q < L.length; q += 3) if ((x - L[q])**2 + (y - L[q + 1])**2 < L[q + 2]*L[q + 2]) return true; return false; }};
@@ -722,7 +722,7 @@ export class World {
       const end = best && bd < 60 ? best : [door[0] + (yard[0] - door[0])*2.2, door[1] + (yard[1] - door[1])*2.2], mid = [(door[0] + end[0])/2 + (hsh(i, j, 97) - .5)*8, (door[1] + end[1])/2 + (hsh(j, i, 98) - .5)*8];
       const pts = []; for (let k = 0; k <= 1.0001; k += 1/Math.max(4, Math.hypot(end[0] - door[0], end[1] - door[1])*1.5)){ const u = 1 - k; pts.push([u*u*door[0] + 2*u*k*mid[0] + k*k*end[0], u*u*door[1] + 2*u*k*mid[1] + k*k*end[1]]); }
       tracks.push(pts);
-      if (LS.on && hsh(i, j, 104) < LS.well) for (const wl of fl ? [[x + 15, y + 12], [x + 2, y + 22]] : [[x + 4, y + 21], [x - 13, y + 12]]){      // the farm's well beside its yard, off its track (iq-m5-193)
+      if (LS.on && hsh(i, j, 104) < LS.well) for (const wl of fl ? [[x + 15, y + 12], [x + 2, y + 22]] : [[x + 4, y + 21], [x - 13, y + 12]]){      // the farm's well beside its yard, off its track (iq-m5-195)
         if (!blockedAt(wl[0], wl[1], 1) && !pts.some(([px2, py2]) => Math.abs(px2 - wl[0]) < 3 && Math.abs(py2 - wl[1]) < 3)){ place(wl[0], wl[1], A.well()); lushK.push([wl[0], wl[1], 4]); lush.push(['well', wl[0], wl[1], 3]); break; } }
       const snowIn = this.roofSnow(x, y) >= 2, reg2 = regionAt(x, y), sheepy = reg2 === 'frostspine' || reg2 === 'gloamfen' || kAt(x, y) === 'hills';
       if (!snowIn){ const n = 2 + Math.floor(hsh(i, j, 99)*3); for (let k = 0; k < n; k++){ const kind = k === n - 1 && !sheepy ? 'hen' : sheepy ? 'sheep' : 'cow';
@@ -730,7 +730,7 @@ export class World {
     // the farm tracks worn into the ground: packed earth with a grassy crown, under everything that stands
     for (const pts of tracks){ for (let k = 0; k < pts.length; k++){ const [tx, ty] = pts[k]; if (tx < X0 || tx >= X0 + CH || ty < Y0 || ty >= Y0 + CH) continue; const sx = Math.round(IX(tx, ty) - minIX), sy = Math.round(IY(tx, ty) - minIY);
       gg.fillStyle = P.road[k % 5 === 2 ? 3 : 2]; gg.fillRect(sx, sy, 1, 1); gg.fillStyle = P.road[1]; gg.fillRect(sx + 1, sy, 1, 1); if (k % 4 === 1){ gg.fillStyle = P.road[2]; gg.fillRect(sx - 1, sy, 1, 1); } } }
-    /* the open country filled (iq-m5-193, the lushness pass the user agreed on 27 Oct): a windmill out on a rise near the
+    /* the open country filled (iq-m5-195, the lushness pass the user agreed on 27 Oct): a windmill out on a rise near the
        farms, ruins in the open land (a broken tower, a roofless chapel, a ring of standing stones, a tumbled wall, a cairn
        on the tops), the fields' bounds standing up out of the ground where the ground paints them (hedgerows in the
        lowland, drystone walls in the uplands, the north and the Cinder Reach, wattle hurdles in the fen) and the uplands'
@@ -879,7 +879,7 @@ export class World {
     // every tree, rock, house and mountain casts a shadow on the ground, down and to the right, before anything stands on it
     for (const it of items){ if (it.noShadow) continue; const s = it.s, sh = shadowOf(s); if (!sh) continue; sg.globalAlpha = sh.a; sg.drawImage(sh.c, Math.round(IX(it.x, it.y) - ox - s.ax + sh.dx), Math.round(IY(it.x, it.y) - oy - s.ay + sh.dy)); }
     sg.globalAlpha = 1;
-    // (a field bound's run is lit as it is built: litOf's gradient would band it piece by piece, iq-m5-193)
+    // (a field bound's run is lit as it is built: litOf's gradient would band it piece by piece, iq-m5-195)
     for (const it of items){ const s = it.noShadow || it.s.run ? it.s : litOf(it.s); sg.drawImage(s.c, Math.round(IX(it.x, it.y) - ox - s.ax), Math.round(IY(it.x, it.y) - oy - s.ay)); }
     // the tall things (trees, rocks, houses, mountains) kept so a unit walking behind one is hidden by it (occlude)
     const tall = items.filter(it => !it.noShadow && it.s && it.s.c && it.s.c.height >= 12).map(it => ({ix: IX(it.x, it.y), iy: IY(it.x, it.y), s: litOf(it.s)}));
@@ -1214,7 +1214,7 @@ export class RealmMap {
     for (let i = 0; i < 40; i++){ const rv = RIVERS[i % RIVERS.length], k = (i*.618 + t*.02) % 1, seg = Math.floor(k*(rv.pts.length - 1)), f = (k*(rv.pts.length - 1)) % 1, [x1, y1] = rv.pts[seg], [x2, y2] = rv.pts[seg + 1];
       const [sx, sy] = S(x1 + (x2 - x1)*f, y1 + (y2 - y1)*f); if (sx < 0 || sx > vw || sy < 0 || sy > vh) continue; if (Math.sin(t*3 + i) > .3){ c.fillStyle = '#9cc4e4'; c.fillRect(sx - 1, sy, 2, 1); } }
     for (let i = 0; i < 60; i++){ const yy = this.cam[1] - 400 + ((i*97) % 800), xx = coastAt(yy) + 6 + (i*37 % 120); const [sx, sy] = S(xx, yy); if (sx < 0 || sx > vw || sy < 0 || sy > vh) continue; if (Math.sin(t*2 + i*1.3) > .6){ c.fillStyle = '#7aa6cc'; c.fillRect(sx, sy, 2, 1); } }
-    const allMills = Wd.places.mills.slice(); for (const ch of got) if (ch && ch.mills) allMills.push(...ch.mills);      // (the country's own mills on their rises too, iq-m5-193)
+    const allMills = Wd.places.mills.slice(); for (const ch of got) if (ch && ch.mills) allMills.push(...ch.mills);      // (the country's own mills on their rises too, iq-m5-195)
     for (const m of allMills){ const sx = m.x - ox, sy = m.y - oy; if (sx < -20 || sx > vw + 20 || sy < -20 || sy > vh + 20) continue; const a = t*1.2 + m.ph;
       for (let k = 0; k < 4; k++){ const ang = a + k*Math.PI/2; c.fillStyle = '#e8dcc0'; for (let s = 2; s < 10; s++) c.fillRect(Math.round(sx + Math.cos(ang)*s), Math.round(sy + Math.sin(ang)*s*.9), 1, 1); c.fillStyle = '#5a3a22'; c.fillRect(Math.round(sx + Math.cos(ang)*10), Math.round(sy + Math.sin(ang)*9), 1, 1); }
       c.fillStyle = '#3a2416'; c.fillRect(sx - 1, sy - 1, 2, 2); }
@@ -1310,7 +1310,7 @@ export class RealmMap {
       const fr = Math.sin(t*.5 + ph*2) > .35 ? 0 : 1, fl = Math.cos(t*.13 + ph) < 0;
       const sp0 = kind === 'cow' ? A.cow(v, fr) : kind === 'hen' ? A.hen(v, Math.sin(t*2.6 + ph*3) > .2 ? 1 : 0) : A.sheep(v, fr), sp = fl ? A.flip(sp0) : sp0, X = Math.round(x), Y = Math.round(y);
       if (kind !== 'hen'){ const sh = A.shadow(kind === 'cow' ? 4 : 3); c.drawImage(sh.c, X - sh.ax, Y - sh.ay); } c.drawImage(sp.c, X - sp.ax, Y - sp.ay); } }      // (not among the travellers the trees are drawn again over: the yard is kept clear of trees)
-    // the wild things (iq-m5-193): deer grazing and looking up, a hare sat up or crouched in its form, a heron standing
+    // the wild things (iq-m5-195): deer grazing and looking up, a hare sat up or crouched in its form, a heron standing
     // or hunched to the water; each on its own phase, never walking (so nothing slides), turned now and then; by day only
     if (!night) for (const ch of got){ if (!ch || !ch.game) continue; for (const [bx, by, kind, v, ph] of ch.game){ const [x, y] = S(bx, by); if (x < -12 || x > vw + 12 || y < -14 || y > vh + 12) continue;
       const fl = Math.sin(t*.05 + ph*3) < 0, fr = kind === 'deer' ? (Math.sin(t*.4 + ph*2) > .2 ? 0 : 1) : kind === 'hare' ? (Math.sin(t*.25 + ph*5) > .5 ? 1 : 0) : (Math.sin(t*.3 + ph) > .4 ? 1 : 0);

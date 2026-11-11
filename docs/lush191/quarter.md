@@ -1,6 +1,6 @@
-# iq-m5-193, the lushness and realism pass: tables at the belt, the Guild Quarter's grounds, dungeon dressing
+# iq-m5-195, the lushness and realism pass: tables at the belt, the Guild Quarter's grounds, dungeon dressing
 
-One of four helpers' parts of build iq-m5-193. View only throughout: nothing the sim reads was changed.
+One of four helpers' parts of build iq-m5-195. View only throughout: nothing the sim reads was changed.
 
 ## 1. Tables and desks at a person's belt (agreed 1 Nov)
 
@@ -33,7 +33,7 @@ on the `SEAT` rule, so it agrees with how the rest of the furniture was measured
 - Users: `src/world/uses.js USES` hands at f_table .38, f_desk .40, f_maptable .45, longtable .38, clothtable .38: all
   within their poses' reach and within .08 of the new tops, so nothing in `uses.js`, `seats.js` or `rigdata.js` needed
   changing. A chair's seat (.24) sits .16 under a top, a sitter's lap.
-- Check: `tools/police/tables191.mjs tables()` (world layer, "tables at the belt (iq-m5-193)"): every table sprite read
+- Check: `tools/police/tables191.mjs tables()` (world layer, "tables at the belt (iq-m5-195)"): every table sprite read
   from the atlas as the game draws it, every 3D table's `dims.top` in every variant, the longtable's benches at the hip,
   each table's `USES` hands in reach and meeting the top, a chair's seat a lap under every top, the feet never moved.
   Named in the rules ledger under `p24-scale` and `p12-scale`.
@@ -89,7 +89,7 @@ touched; the check proves it), seeded by the floor's seed and the cell:
 - About 95 flat pieces and 1.9 standing a floor (30 floors, ten kinds, Grades I, IV and VII).
 - `src/view/world.js`: three call sites (`decalsOf` for the two floor paints, `propsOf` for the props loop) and the floor
   chunk cache keyed by `DUNDRESS.on` so before/after shots come from one frame.
-- Check: `tools/police/tables191.mjs dressing()` (world layer, "dungeon dressing, view only (iq-m5-193)"): the floor
+- Check: `tools/police/tables191.mjs dressing()` (world layer, "dungeon dressing, view only (iq-m5-195)"): the floor
   untouched, nothing where it must not lie, the same dressing a second time, not thin. Named in the ledger under `lush`.
 - Shots (before | after from the same frame): `docs/shots/lush191/dungeon-sewer.png`, `dungeon-mine.png`. Tool: `node
   tools/lushquarter191.cjs <dir> x [port] dungeon` (shots from `tools/lushdungeon191.cjs`: nine kinds).
@@ -120,7 +120,7 @@ A/B on an idle machine would tell (`node tools/hallperf168.cjs <port>` against e
 - `node tools/savecompat.mjs --quick`: 46 saves from iq-m5-106 to 169 "all load and play on" (node half).
 - `node tools/police.mjs --only=static,data,world`: 0 errors after fixes (it had caught 4 errors, a shrub under a log seat,
   and 50 warnings, meadow rocks laid as soft props though solid; both fixed in 7f14f74). New checks: "tables at the belt
-  (iq-m5-193)" and "dungeon dressing, view only (iq-m5-193)", 0 errors.
+  (iq-m5-195)" and "dungeon dressing, view only (iq-m5-195)", 0 errors.
 - Live: "anyone may sit on any seat", "furniture in use: used naturally", "life in the Quarter: a played day", "the hall's
   rooms furnished, back walls standing": 0 errors. `furn155` world and data, `seats` data, `hallrooms`, `quarter168`
   data pass in the layers above.

@@ -101,7 +101,7 @@ M('wall', 'bridgewall'); set('bridgewall', {aff: ['bridge', 'river']});
 // over a slip with its boat, a fen punt; the pick of a shop's goods on show (point 8): a plinth, a stand, a glazed case
 M('street', 'netrack creels'); M('vehicle', 'punt'); M('building', 'boatshed'); M('furniture', 'plinth showstand showcase');
 set('netrack', {aff: ['docks', 'water', 'weirs'], foot: [2, 1]}); set('creels', {aff: ['docks', 'water', 'weirs'], wet: true}); set('punt', {aff: ['water', 'weirs', 'docks'], foot: [2, 1], wet: true});
-M('street', 'mooring'); set('mooring', {aff: ['docks', 'water', 'river']});      // (a post or a stone at the water's edge, a boat's line made fast to it, iq-m5-193)
+M('street', 'mooring'); set('mooring', {aff: ['docks', 'water', 'river']});      // (a post or a stone at the water's edge, a boat's line made fast to it, iq-m5-195)
 set('skiff', {wet: true}); set('eeltrap', {wet: true});      // (a boat afloat or drawn up, a trap or a creel sunk at the stilts or stacked on the shore)
 set('boatshed', {aff: ['docks', 'water'], foot: [3, 3], solo: true}); set('plinth', {aff: ['market', 'armoury', 'forge', 'arms', 'jeweller', 'tradepost']}); set('showstand', {aff: ['market', 'armoury', 'forge', 'arms', 'smithy']}); set('showcase', {aff: ['market', 'jeweller', 'tradepost', 'armoury']});
 // a road scene's crossings (iq-m5-146, the user, 7 Nov: "the bridge is just some plank"): a ferry's landing stage on its

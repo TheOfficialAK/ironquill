@@ -9,7 +9,7 @@
    a pose moves them a pixel at a time and turns the weapon arm about the shoulder. Each pose's frame is painted once,
    lit like every other figure (look C: gfx/depth.js) and kept in an LRU by look, view, pose, frame and facing, so a
    crowd costs one drawImage a figure. Seen from behind (walking up the screen) a hero or one of the people is drawn from
-   their true back (iq-m5-193, tools/art/backs191.py: each layer's `<name>_bk`, composed by backLayers) and the weapon
+   their true back (iq-m5-195, tools/art/backs191.py: each layer's `<name>_bk`, composed by backLayers) and the weapon
    goes behind the body; a look with no drawn back (the monsters) keeps the old way, its face covered by the back of the
    head (backData).
 
@@ -105,7 +105,7 @@ function buildLook(layers, key, build){
   if (fam === 'hero' && layers.fit && layers.fit.length) fitTrim(body, weap, layers.fit, layers.fitCol, AX, AY, y => (sq ? squatY(y, fam) : y) - B0[0], B0[1], -B0[0] + dw);      // a local craft's trim on the figure (sim/fitting.js)
   const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
   const D = rd(body).getImageData(0, 0, CW, CH);
-  // the true back (iq-m5-193): the same layers' backs, built the same way (the build's rows and columns, the sturdier cut)
+  // the true back (iq-m5-195): the same layers' backs, built the same way (the build's rows and columns, the sturdier cut)
   const backN = !GAITS.includes(fam) && (fam === 'hero' || fam === 'person' || fam === 'child') ? backLayers(bodyN) : null, offB = backN && offN.length ? backLayers(offN) : null;
   let top = CH, bot = 0, x0 = CW, x1 = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (D.data[(y*CW + x)*4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
   L.box = [x0 - AX, top - AY, x1 - AX, bot - AY]; L.darkRow = Math.floor((top - AY)*.36);      // the lower third a little darker (as gfx/depth.js lights a figure)
@@ -446,7 +446,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   if (!L) return null;
   o = o || {}; const s = stateOf(e, now), flip = fc < 0, A = e.anim || {}, moving = !!o.moving;
   // a crowd (townsfolk, the household, nurses: L.crowd) walks on four of the six steps and breathes on two, so a great
-  // city's hundreds of people want a third as many frames painted (view/rig.js RIG_BUDGET); since iq-m5-193 it is seen
+  // city's hundreds of people want a third as many frames painted (view/rig.js RIG_BUDGET); since iq-m5-195 it is seen
   // from behind too, from its true back, walking up the screen (a look with only the old covered face keeps to the front)
   const crowd = L.fam === 'person' || L.fam === 'child';
   let P = null, pk = '', sq = null, rot = 0, view = L.gait || !L.back || crowd && !L.trueBack ? 'front' : viewOf(s, e, o.dx || 0, o.dy || 0, now, moving);

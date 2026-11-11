@@ -15,7 +15,7 @@ const PORT = process.argv[2] || '8865';
     const L = units.map(u => u.layers || gearLayers(u)), N = 400, now0 = performance.now()/1000;
     const old = k => { const t = performance.now(); for (let j = 0; j < N; j++) units.forEach((u, i) => { for (const n of L[i]) spr(g, n, 40 + (i % 8)*60, 60 + Math.floor(i/8)*60 + (j % 20)*40, u.facing < 0, 1); }); return (performance.now() - t)/(N*units.length)*1000; };
     const rig = (moving) => { const t = performance.now(); for (let j = 0; j < N; j++) units.forEach((u, i) => { u.anim.walk = j*.03; rigDraw(g, u, L[i], 40 + (i % 8)*60, 60 + Math.floor(i/8)*60 + (j % 20)*40, u.facing, 1, now0 + j*.016, {moving: !!moving, dx: moving === 'back' ? -.1 : moving ? .1 : 0, dy: moving === 'back' ? -.02 : 0, wx: moving ? (moving === 'back' ? -1 : 1)*j*.03 : 0, wy: 0}); }); return (performance.now() - t)/(N*units.length)*1000; };
-    old(); rig(true); rig(false); rig('back');      // warm both (and walking away up the screen, from behind: iq-m5-193)
+    old(); rig(true); rig(false); rig('back');      // warm both (and walking away up the screen, from behind: iq-m5-195)
     return {oldUs: +old().toFixed(1), rigWalkUs: +rig(true).toFixed(1), rigIdleUs: +rig(false).toFixed(1), rigBackUs: +rig('back').toFixed(1)}; });
   console.log('microseconds a figure:', JSON.stringify(r));
   await b.close();

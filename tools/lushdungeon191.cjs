@@ -1,4 +1,4 @@
-// Dungeon rooms by kind for the lushness pass (iq-m5-193), called by tools/lushquarter191.cjs: a contract played a while,
+// Dungeon rooms by kind for the lushness pass (iq-m5-195), called by tools/lushquarter191.cjs: a contract played a while,
 // a few seconds in, every room shown, the camera on the party; each shot twice from the same frame (before: the view's
 // dressing off, view/dundress.js DUNDRESS.on false; after: on).
 const AT = (site, zoom, o) => `const o = ${JSON.stringify(o || {})}; q.hud.modal = null; q.guild.realm.trip = null; for (const h of Object.values(q.guild.heroes)){ h.injuredUntil = 0; h.grave = 0; h.lv = Math.max(h.lv || 1, 30); }

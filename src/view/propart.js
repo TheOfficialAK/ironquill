@@ -765,7 +765,7 @@ export const MODELS = {
   breadrack: () => { const s = []; for (const x of [.1, .9]) s.push(box(x - .05, .3, 0, x + .05, .7, 26, 'oak')); for (const z of [6, 14, 22]){ s.push(box(.08, .32, z, .92, .68, z + 1.4, 'wood'));
       for (let k = 0; k < 4; k++) s.push(ell(.2 + k*.2, .5, z + 3.4, .08, .13, 2.2, 'bread')); } return {w: 1, h: 1, solids: s}; },
   dressform: (v) => ({w: 1, h: 1, solids: [cyl(.5, .5, .2, 0, 1.5, 'oak'), cyl(.5, .5, .04, 1.5, 14, 'oak'), cone(.5, .5, .24, .16, 13, 24, ['red', 'blue', 'purple', 'green', 'ochre'][v % 5]), ell(.5, .5, 26, .17, .12, 4, ['red', 'blue', 'purple', 'green', 'ochre'][v % 5]), cyl(.5, .5, .05, 28, 31, 'oak')]}),
-  // (iq-m5-193: the board's top at a person's belt, 10 px of a 25 px person, src/world/rules.js TABLE_TOP; was 11)
+  // (iq-m5-195: the board's top at a person's belt, 10 px of a 25 px person, src/world/rules.js TABLE_TOP; was 11)
   clothtable: (v) => { const T = 10, s = [box(.06, .2, T - 2, .94, .8, T, 'oak')]; for (const x of [.12, .88]) for (const y of [.26, .74]) s.push(box(x - .04, y - .04, 0, x + .04, y + .04, T - 2, 'oak'));
     ['red', 'blue', 'ochre', 'green', 'purple', 'cream'].slice(0, 4).forEach((m, k) => s.push(rod([.18 + k*.2, .26, T + 3], [.18 + k*.2, .74, T + 3], 3, m))); s.push(rod([.3, .3, T + 8.5], [.3, .7, T + 8.5], 3, 'cream'), rod([.62, .3, T + 8.5], [.62, .7, T + 8.5], 3, 'red'));
     return {w: 1, h: 1, solids: s, dims: {top: T}}; },
@@ -1012,7 +1012,7 @@ export const MODELS = {
   /* the waterside (iq-m5-143, the user, 7 Nov: "Gullhaven's jetty and Reedmarsh look poorly and unrealistically built"):
      a fisher's net hung to dry on its rack (two posts, a pole, the mesh with its cork floats and its lead line), a stack of
      wicker creels, an open boathouse of timber and thatch with a boat drawn up inside on its slip, a fen punt with its pole */
-  /* a mooring post (iq-m5-193, the lushness pass: depth at the water's edge): a stout oak post at the edge of a bank or a
+  /* a mooring post (iq-m5-195, the lushness pass: depth at the water's edge): a stout oak post at the edge of a bank or a
      quay, its head rounded and weathered dark, an iron band below it, a rope taken twice round it with its end hanging
      and a coil of it at its foot; look 1 a stone one, a mooring stone with its iron ring */
   mooring: (v) => { const s = [];
@@ -1480,7 +1480,7 @@ export const MODELS = {
     s.push(rod([.5, .4, 18], [.5, .6, 18], 10, v % 2 ? 'grey' : 'stone'), rod([.5, .22, 18], [.5, .8, 18], 1, 'iron'), rod([.5, .8, 18], [.5, .86, 25], .9, 'iron'), rod([.5, .86, 25], [.42, .86, 25], 1, 'oak'));
     return {w: 1, h: 1, solids: s}; },
   // a long table (2x1) with benches either side, laid: plates, tankards, bread, a candle; a red runner (v odd); v >= 4 turned
-  // (iq-m5-193: the board's top at a person's belt, T = 10 px of a 25 px person (src/world/rules.js TABLE_TOP; was 13.4,
+  // (iq-m5-195: the board's top at a person's belt, T = 10 px of a 25 px person (src/world/rules.js TABLE_TOP; was 13.4,
   // the chest), its benches' seats at the sitter's hip, B = 6 (BODY.seat; were 9). What lies on it moves down with it)
   longtable: (v, sd) => { const T = 10, B = 6, D = T - 13.4, s = [box(.08, .3, T - 2.4, 1.92, .7, T, 'oak'), box(.18, .36, 0, .28, .64, T - 2.4, 'oak'), box(1.72, .36, 0, 1.82, .64, T - 2.4, 'oak'), rod([.28, .5, 3], [1.72, .5, 3], 1.2, 'oak')];
     for (const [y0, y1] of [[.04, .22], [.78, .96]]) s.push(box(.12, y0, B - 1.8, 1.88, y1, B, 'oak'), box(.2, y0 + .03, 0, .26, y1 - .03, B - 1.8, 'oak'), box(1.74, y0 + .03, 0, 1.8, y1 - .03, B - 1.8, 'oak'));

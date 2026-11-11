@@ -1,4 +1,4 @@
-# True back views (iq-m5-193; agreed 1 and 2 Nov: "true backs"). Until now a figure seen from behind (walking up the
+# True back views (iq-m5-195; agreed 1 and 2 Nov: "true backs"). Until now a figure seen from behind (walking up the
 # screen) was its front with the face painted over in the colour of the hair round it (view/rig.js backData). This pass
 # draws real backs for every layer of a hero and every townsperson, household member and nurse, and registers each as
 # `<front name>_bk` with the front's own anchor, so the rig can swap them in for view 'back' without moving a pixel:

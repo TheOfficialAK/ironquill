@@ -1,4 +1,4 @@
-// The lushness pass (iq-m5-193): the Guild Quarter's grounds at the ruin, rank D and rank A (402x874 at 1x, by day), and
+// The lushness pass (iq-m5-195): the Guild Quarter's grounds at the ruin, rank D and rank A (402x874 at 1x, by day), and
 // dungeon rooms by kind (tools/lushdungeon191.cjs). Serve the folder first (python3 -m http.server <port>).
 // Usage: node tools/lushquarter191.cjs <outdir> [prefix] [port] [quarter,dungeon] [names]
 const { chromium } = require('playwright');

@@ -1,4 +1,4 @@
-// The lushness pass on the realm map (iq-m5-193): the realm map drawn on its own (no HUD, no cards), each region by day,
+// The lushness pass on the realm map (iq-m5-195): the realm map drawn on its own (no HUD, no cards), each region by day,
 // one at night, one zoomed out, from one fixed realm (seed 1) and one fixed spring day, so a before and an after pair up.
 // Usage: node tools/lushshots191.cjs <outdir> <port> [names] [month]
 //   names: only views whose name starts with one of these (comma separated); month: 0..11 (the day picked in that month)

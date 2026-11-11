@@ -1,4 +1,4 @@
-/* The Guild Quarter's grounds made full (iq-m5-193, the lushness and realism pass; World design 27 Oct, depth everywhere,
+/* The Guild Quarter's grounds made full (iq-m5-195, the lushness and realism pass; World design 27 Oct, depth everywhere,
    the Guild Quarter layout chosen: growth reads as restoration). Called from HallMap.dress after the rooms and the old
    grounds are dressed, through the same placer (src/world/place.js, every put checked for the lanes, the doorways, what
    stands, where people work and the raiders' way in) or, for soft ground cover a foot walks through, as view props on
