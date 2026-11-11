@@ -435,7 +435,8 @@ for (const id of Object.keys(ROOMS)){ const R = ROOMS[id], top = maxTier(id);
   TIPS['room:' + id] = {title: R.name, what: `A room of the hall: ${R.what.charAt(0).toLowerCase() + R.what.slice(1)}.`, forWhat: `At its best: ${dot(R.eff(top))}`, more: PERKS[id] ? `Perk from an objective: ${dot(PERKS[id])}` : undefined};
   TIPS['use:g_' + id] = TIPS['room:' + id]; }
 for (const [k, [nm, d0]] of Object.entries(TRAITS)){ const desc = d0.replace(/−/g, '-');      // the font has no minus sign
-  TIPS[(SCARS[k] ? 'scar:' : 'trait:') + k] = {title: nm, what: SCARS[k] ? dot(desc) : `A trait. ${dot(desc)}`, forWhat: SCARS[k] ? 'A scar is for good: it has an upside and a downside.' : 'Part of who they are: it changes how they fight, rest and work.'}; }
+  TIPS[(SCARS[k] ? 'scar:' : 'trait:') + k] = {title: nm, what: SCARS[k] ? dot(desc) : `A trait. ${dot(desc)}`, forWhat: SCARS[k] ? 'A scar is for good: it has an upside and a downside.' : 'Part of who they are: it changes how they fight, rest and work.'};
+  if (SCARS[k]) TIPS['trait:' + k] = TIPS['scar:' + k]; }      // (a scar named among a recruit's traits asks for it as a trait: iq-m5-215, the press check)
 for (const [k, S] of Object.entries(STATS)) TIPS['stat:' + k] = {title: S[0], what: `An affix: ${S[2](S[1]).replace(/^./, c => c.toLowerCase())} at the lowest tier.`, forWhat: 'Higher tiers roll on stronger items; it adds to the hero who wears it.'};
 for (const [k, U] of Object.entries(UNIQUE)) TIPS['unique:' + k] = {title: U[0], what: `A unique power of a legendary or ancestral ${KIND_WORD[U[1]] || U[1]}.`, forWhat: dot(U[2])};
 for (const [k, R] of Object.entries(RECIPES)) TIPS['recipe:' + k] = {title: R.name, what: dot(R.what), forWhat: `Forge work from tier ${R.tier}, about ${R.hours} hours at the anvil.`};
@@ -656,7 +657,7 @@ const HOW = {
   sceneOutcome: 'Things on the road happen on their own; the Charter decides how the Company meets them (a toll paid or fought, a beggar fed).',
   weather: 'Nothing to do: the Company travels slower in rain, fog and storms and waits out the worst.',
   day: 'It passes by itself; set the speed to make it go faster.',
-  speed: 'Tap the speed box at the right of a card.',
+  speed: 'II pauses and starts again; the button beside it goes 1x, 2x, 4x and round. It sits at the right of a card.',
   save: 'Nothing to do: the guild saves by itself. Tap the light to read where it is saved.',
   sinceYouLeft: 'Opens by itself when you come back.',
   feed: 'Open it from the news line at the foot of the map. A line with an arrow at its end opens what it names: the dungeon, the town, the rival guild, the hero or the quest book.',

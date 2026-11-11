@@ -15,7 +15,7 @@
    walker wavering left and right round someone now holds its side, and one getting nowhere stops or slips past.
    Purely the view's: nothing here reaches the sim. */
 
-export const STEADY = {on: true, go: .45, stop: .18, tau: .1, slack: .06, turn: .35, play: .03};
+export const STEADY = {on: true, go: .45, stop: .18, tau: .1, slack: .1, turn: .35, play: .03};
 const ST = new WeakMap();
 const idk = id => { let h = 7; for (const ch of String(id)) h = (h*31 + ch.charCodeAt(0)) >>> 0; return (h % 997)/997; };
 const st = e => { let s = ST.get(e); if (!s){ s = {v: 0, walk: null, x: e.x, y: e.y, t: null, k: null, id: idk(e.id), dx: null, dy: null}; ST.set(e, s); } return s; };

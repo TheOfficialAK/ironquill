@@ -43,8 +43,8 @@ export function buildQueueSheet(h, g, x, y, w, ht, closeBtn){
       h.tipT(g, `${i + 1}.  ${cap(e.name)}`, x + 14, by + 1, i ? CREAM : GOLD, 'left', 'room:' + e.room);
       L.forEach((l, k) => T(g, l, x + 14, by + 12 + k*10, WAIT_COL[e.wait] || DIM)); CL.forEach((l, k) => T(g, l, x + 14, by + 12 + (L.length + k)*10, FAINT));
       const yy = by + 12 + (L.length + CL.length)*10 + 2, bw = Math.floor((w - 36)/3);
-      h.button(g, x + 14, yy, bw, 'UP', null, i ? GOLD : FAINT); h.hits[h.hits.length - 1].fn = () => { if (moveQueued(G, i, -1)){ save(); say(`${cap(e.name)} moves up the queue.`); } };
-      h.button(g, x + 18 + bw, yy, bw, 'DOWN', null, i < S.length - 1 ? GOLD : FAINT); h.hits[h.hits.length - 1].fn = () => { if (moveQueued(G, i, 1)){ save(); say(`${cap(e.name)} moves down the queue.`); } };
+      h.button(g, x + 14, yy, bw, 'UP', null, i ? GOLD : FAINT); h.hits[h.hits.length - 1].off = !i; h.hits[h.hits.length - 1].fn = () => { if (moveQueued(G, i, -1)){ save(); say(`${cap(e.name)} moves up the queue.`); } };
+      h.button(g, x + 18 + bw, yy, bw, 'DOWN', null, i < S.length - 1 ? GOLD : FAINT); h.hits[h.hits.length - 1].off = i >= S.length - 1; h.hits[h.hits.length - 1].fn = () => { if (moveQueued(G, i, 1)){ save(); say(`${cap(e.name)} moves down the queue.`); } };
       h.button(g, x + 22 + bw*2, yy, bw, 'REMOVE', null, DIM); h.hits[h.hits.length - 1].fn = () => { if (unqueue(G, i)){ save(); say(`${cap(e.name)} is taken out of the queue${S.some((z, k) => k !== i && z.room === e.room && z.tier > e.tier) ? ', with the tiers above it' : ''}.`); } }; }}); });
   if (S.length < QUEUE_MAX) B.push(h.tb(g, `Up to ${QUEUE_MAX} entries. A room's tiers always keep their order.`, x + 10, w - 20, FAINT, 4));
   h.pagedBlocks(g, 'buildq', B, x, y + 12, w, y + ht - 8);

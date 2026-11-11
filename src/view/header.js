@@ -60,7 +60,7 @@ export function statusStrip(h, g, W, top, o){
   h.hits.unshift({x: W - 40, y: top, w: 40, h: H0 + 4, fn: () => { if (!h.tip || !h.tip({title: S.problem ? 'A problem saving' : 'Saved', what: S.problem ? `${S.problem} ${S.where}` : S.where, forWhat: 'The light: green saved, amber saving, red a problem, with a line saying what.'}, {x: W - 40, y: top, w: 40, h: H0})) h.note = {text: S.where, t: 0}; }});
   // the strip's words have tips too (the user, 30 Oct): where you are, the gold, the day and the weather
   { const W0 = weatherAt(G), at = (x, y, w, hh, tip) => { if (tip) h.hits.unshift({x, y, w, h: hh, tip}); };      // first, so a sheet under the strip never takes the tap
-    at(4, top, pw + 8, ty + 8 - top, o.tip); h.hits.unshift({x: gx - 3, y: lineY - 3, w: gw + 6, h: 13, tip: 'gold', fn: h.openLedger ? () => h.openLedger() : undefined});      // the gold opens the ledger (iq-m5-184, F1; its tip on a long press)
+    at(4, top, pw + 8, ty + 8 - top, o.tip); h.hits.unshift({x: gx - 3, y: lineY - 3, w: gw + 6, h: 13, tip: 'gold', fn: h.openLedger ? () => h.openLedger() : undefined, on: !!(h.modal && h.modal.k === 'ledger')});      /* (on: the ledger is open already) */      // the gold opens the ledger (iq-m5-184, F1; its tip on a long press)
     at(cx - 3, cy - 3, textWidth(clock.replace(/  ·  [^·]*$/, '')) + 6, 13, 'day'); at(cx + textWidth(clock.replace(/[^·]*$/, '')), cy - 3, textWidth(wxWord(W0)) + 6, 13, 'weather:' + wxKey(W0)); }
   h.stripH = H0;
   // the pursued quest (iq-m5-111, the quest rework): a slim banner under the strip on the realm map, in town and at the
@@ -75,9 +75,13 @@ export function statusStrip(h, g, W, top, o){
 /* the card under the strip: rows of {text, col} or {draw(y)} blocks, chips, a right column for speed (and a map);
    returns {y (under the card), x, w} */
 export function speedBox(h, g, x, y, w){
-  const sp = h.speed; nine(g, 'slate', x, y, w, 18);
-  ['II', '1x', '2x', '4x'].forEach((t, i) => { const bw = Math.floor((w - 8)/4), bx = x + 4 + i*bw, on = (i === 0 && sp === 0) || (i === 1 && sp === 1) || (i === 2 && sp === 2) || (i === 3 && sp === 4);
-    if (on){ g.fillStyle = h.campFast ? '#2e4a2a' : '#4a4460'; g.fillRect(bx + 1, y + 3, bw - 2, 12); } T(g, t, bx + bw/2, y + 5, on ? GOLD : DIM, 'center'); h.hits.push({x: bx, y: y - 2, w: bw, h: 22, act: 'speed', v: [0, 1, 2, 4][i], tip: on && h.campFast ? 'campPace' : null}); });      // green while the Company camps: the clock runs faster (main.js campPace)
+  // two buttons a thumb's size (iq-m5-215, the tap-target check: four side by side were half a fingertip wide): pause, and
+  // the speed, each press stepping 1x, 2x, 4x and round; pressed while paused it carries on at the speed it shows
+  const sp = h.speed; if (sp > 0) h.lastSpeed = sp; const last = h.lastSpeed || 1, STEPS = [1, 2, 4], next = STEPS[(STEPS.indexOf(last) + 1) % STEPS.length];
+  nine(g, 'slate', x, y, w, 18); const bw = Math.floor((w - 8)/2);
+  [['II', sp === 0, sp === 0 ? last : 0], [last + 'x', sp > 0, sp === 0 ? last : next]].forEach(([t, on, v], i) => { const bx = x + 4 + i*bw;
+    if (on){ g.fillStyle = h.campFast && i === 1 ? '#2e4a2a' : '#4a4460'; g.fillRect(bx + 1, y + 3, bw - 2, 12); } T(g, t, bx + bw/2, y + 5, on ? GOLD : DIM, 'center');
+    h.hits.push({x: bx, y: y - 2, w: bw, h: 22, act: 'speed', v, tip: i === 1 && on && h.campFast ? 'campPace' : 'speed'}); });      // green while the Company camps: the clock runs faster (main.js campPace)
   return y + 18;
 }
 /* a chip: a small plate with a label, tapped for fn; returns its width */
