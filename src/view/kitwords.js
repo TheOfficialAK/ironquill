@@ -1,4 +1,4 @@
-/* Words and poses that fit the one doing it (iq-m5-204, the user's point 12, 11 Nov: "small details like 'holding a blade
+/* Words and poses that fit the one doing it (iq-m5-196, the user's point 12, 11 Nov: "small details like 'holding a blade
    out' at the anvil smithy, when its ranger with a bow"). What a hero carries in the weapon hand (the piece's kind, else
    the calling's usual) decides what the smith works on while they wait at the anvil, whether drill means the dummies or
    the butts, what they put to the grindstone, and which of the training yard's lines are theirs to say. View only:

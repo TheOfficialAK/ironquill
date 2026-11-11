@@ -9,6 +9,8 @@
    All of it lives in g.realm.dyn and is seeded, like the rest of the sim. Dynamic sites and places are added to the
    shared SITES and PLACES lists (syncDyn); a site that goes stays listed as gone for a while, so any contract, notice
    or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
+import { checkDeeds } from './deeds.js';
+import { fixFame } from './fame.js';
 import { raidCheck, afterRaid } from './works.js';
 import { militiaTurns } from './puhooks.js';      // Greywater's militia (iq-m5-189)
 import { arcDay } from './arcs.js';
@@ -118,6 +120,7 @@ export function worldDay(g){
   syncDyn(g);
   arcDay(g);      // story arcs: new ones, ranks, allies, waiting (sim/arcs.js)
   endDay(g);      // the end game's marks (sim/endgame.js)
+  checkDeeds(g); fixFame(g);      // the Book of Deeds read once a day, the Hall of Fame kept (sim/deeds.js, sim/fame.js, iq-m5-191)
   relicsDay(g);      // relics that rivals and the Cult lose go back out into the world (sim/relics.js, round 6)
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
   // what has run its course goes (never while someone is on the way there or inside)

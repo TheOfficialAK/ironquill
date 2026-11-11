@@ -1,4 +1,4 @@
-// Checks for iq-m5-204, the user's points of 11 Nov (on the installed app):
+// Checks for iq-m5-196, the user's points of 11 Nov (on the installed app):
 //    4  "the mid travel instances should reflect based on the mode of travel, eg. if by coach i shouldn't suddenly be in
 //       the instance on foot? and once done ... the instance should close by itself by fading off and have a small window
 //       popup with the conclusion."

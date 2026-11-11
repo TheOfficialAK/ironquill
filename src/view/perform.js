@@ -22,7 +22,7 @@ import { T } from '../sim/dungeon.js';
 import { book as bookSeat } from './seating.js';
 import { SIT_WORK } from './rigdata.js';
 import { USES, BEDS, USE_TUNE, FOLK, kindsFor, poseOf, useSpots, leanOf, noteUse } from '../world/uses.js';
-import { kitFit } from './kitwords.js';      // the words and pose fitted to what the hero carries (iq-m5-204)
+import { kitFit } from './kitwords.js';      // the words and pose fitted to what the hero carries (iq-m5-196)
 
 /* how a performance is played:
    sit    a seat inside the building (sat with `pose`), else stood at its furniture `at` with the standing pose
@@ -331,7 +331,7 @@ export function perfFor(act, service, over){
   if (service) return W('stand', service, 'look', 'busy at {b}', 'on the way to {b}', {});
   return W('round', '', 'look', 'about the streets of {p}', null, {});
 }
-/* business done at a keeper's counter, a desk or a board (iq-m5-204, the user's point 6, 11 Nov: "when heroes are in town for
+/* business done at a keeper's counter, a desk or a board (iq-m5-196, the user's point 6, 11 Nov: "when heroes are in town for
    a quest they seem to just stand in the quest building forever almost"): the life engine keeps a hero at it an hour or
    more (sim/life.js ACTIVITIES), which is a minute and more of standing still on screen. The business itself takes BIZ
    seconds (the view's); then the rest of the stint is spread over what one does there (LINGER: sat a while, looking
@@ -434,7 +434,7 @@ export function perfStep(map, w, dt, o){
   if (pf.state === 'go'){ beginPerf(map, w); return true; }      // (got there without a path: simply there)
   if (pf.state === 'wait'){ if (pf.t > (pf.shut ? 20 : 2.5) + Math.random()*2){ const was = pf.spot; w.pf = null; startPerf(map, w, a, o, was); } return true; }
   if (w.task) map.doTask(w, dt);
-  // the business done (iq-m5-204, the user's point 6): a word at the counter or the board, then the rest of the stint
+  // the business done (iq-m5-196, the user's point 6): a word at the counter or the board, then the rest of the stint
   // spread naturally (sat a while, looking about, a word with the folk there), never stood at the counter for an hour
   { const biz = BIZ[pf.act]; if (biz && pf.state === 'do' && (pf.after ? pf.t > pf.afterFor : pf.t > biz)){ if (!pf.after) w.lingerOf = {act: pf.act, from: a.from, last: null}; endPerf(map, w); if (!w.pf) startPerf(map, w, a, o); return true; } }
   if (pf.legs && pf.t > pf.pause){ nextLeg(map, w); return true; }
@@ -529,16 +529,23 @@ function haulStart(map, w, B){
 }
 function haulBeat(w){ w.anim.work = 'rummage'; }
 
+/* where the keeper stands to serve a hero at a piece of furniture f (iq-m5-192): across it from the hero; where that is
+   wall (a counter against the wall) at one of its ends, on the far side of the line through it, facing the hero over its
+   corner; beside the hero only when neither is free. Returns [x, y] with .how ('across', 'end' or 'beside'), or null */
+export function keeperSpot(d, w, f){
+  const ux = f.x - w.x, uy = f.y - w.y, l = Math.hypot(ux, uy) || 1, nx = ux/l, ny = uy/l, free = (x, y) => { if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = Math.floor(y)*d.W + Math.floor(x); return d.tiles[i] === T.FLOOR && !d.block[i]; };
+  const mark = (x, y, how) => { const a = [x, y]; a.how = how; return a; };
+  for (const k of [1.1, .9, 1.4]){ const x = f.x + nx*k*.8, y = f.y + ny*k*.8; if (free(x, y)) return mark(x, y, 'across'); }
+  for (const [s, b] of [[1.1, .35], [-1.1, .35], [1.1, 0], [-1.1, 0], [1.9, .35], [-1.9, .35], [1.9, 0], [-1.9, 0]]){      // the ends, along the piece, a touch beyond its line
+    const x = f.x - ny*s + nx*b, y = f.y + nx*s + ny*b; if (free(x, y) && Math.hypot(x - w.x, y - w.y) > .9) return mark(x, y, 'end'); }
+  const x = w.x - uy/l*1.1, y = w.y + ux/l*1.1; return free(x, y) ? mark(x, y, 'beside') : null; }
 /* the building's own keeper comes to serve: across the furniture from the hero, facing them, at their trade's motion */
 function attend(map, w, pf){
   const B = pf.B, re = B && KEEP[B.svc]; if (!re) return;
   let q = null, bd = 1e9; for (const p of map.walkers.values()){ if (!p.person || p.cast || p.attend || p.away || !re.test(p.role || '') || p.work !== B && !(B.round && p.stall)) continue; const dd = Math.abs(p.x - w.x) + Math.abs(p.y - w.y); if (dd < bd){ bd = dd; q = p; } }
   if (!q || bd > 40) return;
   if (!pf.spot || !pf.spot.face) return;
-  const f = pf.spot.face, ux = f.x - w.x, uy = f.y - w.y, l = Math.hypot(ux, uy) || 1, d = map.L.d;
-  let at = null; for (const k of [1.1, .9, 1.4]){ const x = f.x + ux/l*k*.8, y = f.y + uy/l*k*.8, i = Math.floor(y)*d.W + Math.floor(x); if (d.tiles[i] === T.FLOOR && !d.block[i]){ at = [x, y]; break; } }
-  if (!at){ const x = w.x - uy/l*1.1, y = w.y + ux/l*1.1, i = Math.floor(y)*d.W + Math.floor(x); if (d.tiles[i] === T.FLOOR && !d.block[i]) at = [x, y]; }
-  if (!at) return;
+  const at = keeperSpot(map.L.d, w, pf.spot.face); if (!at) return;
   if (map.seats && (q.seated || q.seatGo)) map.unseatW(q);
   q.attend = w; q.trade = null; q.task = null; pf.keeper = q; q.wait = 1e9; q.anim.work = null;
   const pose = pf.P.keeper === 'pry' ? 'pry' : pf.P.keeper === 'serve' ? 'serve' : 'talk';
@@ -554,7 +561,7 @@ export function attendArrive(map, q){ if (!q.attend || !q.attendTask) return fal
 /* the card's words now: on the way, waiting for a place, or doing it */
 export function perfWords(map, w){
   const pf = w.pf; if (!pf) return null;
-  // (a round or a haul: its own words once there, the way's before; iq-m5-204, the user's point 9: never "on the way" once
+  // (a round or a haul: its own words once there, the way's before; iq-m5-196, the user's point 9: never "on the way" once
   // there, in the building or a step or two from the spot, only the last steps to the table or the counter left)
   const go = pf.state === 'go' && (!pf.legs || !pf.there) && w.path && w.path.length && !arrived(w, pf);
   const s = pf.state === 'wait' ? (pf.shut ? 'waiting for {b} to open' : `waiting for a free place at {b}`) : go ? pf.way || pf.now : pf.now;

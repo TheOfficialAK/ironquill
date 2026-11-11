@@ -1,4 +1,4 @@
-/* The Company's coach in a road scene (iq-m5-204, the user's point 4: "if by coach i shouldn't suddenly be in the
+/* The Company's coach in a road scene (iq-m5-196, the user's point 4: "if by coach i shouldn't suddenly be in the
    instance on foot"). A road event met while the Company travels by coach (sim/events.js fitRide, the scene's o.ride)
    has the coach in it: it stands pulled up where the road comes in, the Company climbs down one by one (the scene's
    first beat waits for it, sim/run.js alightTime), deals with what it met, and as they walk on the coach comes up behind

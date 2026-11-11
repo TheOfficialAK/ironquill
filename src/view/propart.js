@@ -1176,7 +1176,7 @@ export const MODELS = {
     if (v & 1) s.push(box(2.55, .35, 0, 2.7, .5, 10, 'rstone'));
     return {w: 3, h: 2, solids: s}; },
   counter: (v) => ({w: 1, h: 1, solids: turn([box(0, .3, 0, 1, .7, 14, 'oak'), box(-.02, .26, 14, 1.02, .74, 16, 'wood'), box(.3, .38, 16, .5, .6, 18, 'gold'), box(.6, .36, 16, .72, .5, 20, 'gold')], v >= 4)}),
-  // a road coach on the move (iq-m5-204, the user's point 4: a road scene met by coach has the coach in it): a lacquered
+  // a road coach on the move (iq-m5-196, the user's point 4: a road scene met by coach has the coach in it): a lacquered
   // body hung between big rear and smaller front wheels, glazed windows and a door each side, a luggage rail and the
   // baggage on the roof, the coachman up on his box with the reins, a pair of horses on a pole; along +x like cartgo
   coachgo: (v, sd) => { const s = [], fr = v & 1, body = ['red', 'blue', 'green', 'black'][(v >> 1) % 4], coat = ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) % 4], y0 = .2, y1 = .8, ym = .5, x0 = .06, x1 = 1.5;
@@ -2058,7 +2058,7 @@ export function cartArt(v, dir, frame){ const k = v + ':' + dir + ':' + frame; l
   const P = paintModel({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false});
   const cx = dir % 2 ? .5 : mid, cy = dir % 2 ? mid : .5; A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0};
   GO.set(k, A); return A; }
-/* a coach on the move (iq-m5-204): the four ways it can face, two strides each, as cartArt */
+/* a coach on the move (iq-m5-196): the four ways it can face, two strides each, as cartArt */
 export function coachArt(v, dir, frame){ const k = 'coach:' + v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
   const md = MODELS.coachgo((v << 1 | frame) & 255, 7), mid = 1.6;
   let S = md.solids; if (dir === 1 || dir === 3) S = S.map(swapXY);

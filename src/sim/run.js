@@ -3077,6 +3077,7 @@ const SCENE_FOE = {
   cavebear: {mon: {fam: 'beast', look: 'bear', role: 'brute', el: 'physical'}, hp: 30, dmg: 6, name: 'The cave bear', big: 2.4, layers: ['mq_beast_bear']},
   whitewolf: {mon: {fam: 'beast', look: 'wolf', role: 'skirmisher', el: 'frost'}, hp: 26, dmg: 5.5, name: 'The white wolf of the pass', big: 2.1, tint: '#dfeaff'},
   tusker: {mon: {fam: 'beast', look: 'boar', role: 'brute', el: 'physical'}, hp: 28, dmg: 6, name: 'The old tusker', big: 2.3},
+  elk: {mon: {fam: 'beast', look: 'elk', role: 'brute', el: 'frost'}, hp: 28, dmg: 6, name: 'The frost elk', big: 2.3},      // iq-m5-192: the tusker's strength, in its own body
   // what breaks through into the deep seam
   burrower: {mon: {fam: 'beast', look: 'centipede', role: 'archer', el: 'poison'}, hp: 3.4, dmg: 1.2, name: 'Deep centipede'},
   tunnelrats: {mon: {fam: 'beast', look: 'rats', role: 'skirmisher', el: 'physical'}, hp: 2.4, dmg: .9, name: 'Tunnel rats'},
@@ -3130,7 +3131,7 @@ function closeBeats(S, bk, beats){
 }
 /* a foe who knelt gets up again (the Company went down after all) */
 function z_up(f){ f.yielded = false; f.bound = false; f.anim.work = 0; }
-/* how the Company comes to a road scene by coach (iq-m5-204): the coach stands where the road comes in; each climbs down
+/* how the Company comes to a road scene by coach (iq-m5-196): the coach stands where the road comes in; each climbs down
    in turn, the first at RIDE.first, the next RIDE.step after; the scene begins once the last is down */
 export const RIDE = {first: .45, step: .38, settle: .35};
 export const alightTime = n => RIDE.first + RIDE.step*Math.max(0, n - 1) + RIDE.settle;
@@ -3138,7 +3139,7 @@ export function newScene(o){
   const seed = o.seed >>> 0, S = o.spec || sceneSpec(o.id) || {beats: {any: []}}, d = buildArea(o.areaSeed != null ? o.areaSeed >>> 0 : seed, o.map || S.map || 'road', o.land); d.vobjs = sceneDress(o.id, d);      // (what the scene brings for the eye: a toll's chain, a wedding's arch; view only, iq-m5-116)
   const bk = o.branch != null && S.beats[o.branch] ? o.branch : S.beats[o.luck > 0 ? 'ok' : 'bad'] ? (o.luck > 0 ? 'ok' : 'bad') : 'any';
   const beats0 = closeBeats(S, bk, (o.branch != null && S.beats[o.branch]) || S.beats[o.luck > 0 ? 'ok' : 'bad'] || S.beats.any || []);      // every scene ends properly (iq-m5-064): its closing beats
-  // met by coach (iq-m5-204, the user's point 4): the coach pulls up and the Company climbs down one by one before anything
+  // met by coach (iq-m5-196, the user's point 4): the coach pulls up and the Company climbs down one by one before anything
   // else happens (RIDE.alight); at the end they climb back in as it comes up behind them (drawn by view/sceneride.js)
   const beats = o.ride === 'coach' ? [['wait', alightTime((o.party || []).length)], ...beats0] : beats0;
   const run = {seed, ride: o.ride || null, epicKit: o.kit || null, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, downed: new Set(), endT: 0, yields: S.yields || 0},

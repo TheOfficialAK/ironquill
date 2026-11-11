@@ -17,7 +17,10 @@ import { relicPower, withRelics, rollRelic, gainRelic } from './relics.js';
 import { notePuzzles } from './puzzles.js';
 import { noteLadder, ladderNotes, topGradeOf, LAD } from './ladder.js';      // the unlock ladder (iq-m5-077)
 import { openDeep } from './changes.js';
-import { curioBoon, siteRegion } from './curios.js';
+import { siteRegion } from './curios.js';
+import { collBoon } from './collections.js';      // the books' boons under one cap (iq-m5-191)
+import { checkDeeds, markDeed } from './deeds.js';
+import { fameAfter } from './fame.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
@@ -146,7 +149,7 @@ export function startOf(g, site, names){
   const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n)}; }) : null;
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
-  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * 100) / 100,
+  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * 100) / 100,
     site: site ? site.id : null, mods: g.realm && g.realm.trip && g.realm.trip.mods ? clone(g.realm.trip.mods) : null};
 }
 
@@ -169,7 +172,7 @@ export function settle(g, run){
     const gr = (R.grow || {})[h.name] || {lv: h.lv, xp: was.xp || 0, perks: was.perks || []};
     g.heroes[h.name] = Object.assign(was, {cls: h.cls, gear: clone(h.gear), mood: R.moods ? R.moods[h.name] : 0, traits: traitsOf(h), lv: gr.lv, xp: gr.xp, perks: gr.perks.slice(), acumen: was.acumen, duty: was.duty || 'party'});
     // the wounded stay home to mend; the infirmary shortens it
-    if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')); }
+    if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')); }
   // gravely wounded in a Deathmark battle (round 3: never killed): home for about a week, and a scar for good
   for (const h of run.heroes) if (h.grave && !h.dead && g.heroes[h.name]) graveWound(g, g.heroes[h.name], h.name, run);
   // fallen for good (nothing kills a hero any more; kept for old saves)
@@ -201,13 +204,16 @@ export function settle(g, run){
   { const tk = taleGold(run.ropts && !run.squadName ? run.ropts.tale : null); if (tk !== 1) run.result.gold = Math.round(run.result.gold*tk); }      // a hoard as the tale had it, true or not (sim/tales.js, iq-m5-188)
   earn(g, run.result.gold, ck);
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ earn(g, rg, ck); run.result.gold += rg; }      // the Crown of the Low Kings
-  const cs = run.site && siteById(run.site), cbo = cs && !run.squadName ? curioBoon(g, siteRegion(cs)) : {gold: 0, renown: 0}, cg = Math.round(run.result.gold*cbo.gold); if (cg){ earn(g, cg, ck); run.result.gold += cg; }      // a full set of curios (sim/curios.js), capped
+  const cs = run.site && siteById(run.site), cbg = cs && !run.squadName ? collBoon(g, 'gold', siteRegion(cs)) : 0, cg = Math.round(run.result.gold*cbg); if (cg){ earn(g, cg, ck); run.result.gold += cg; }      // the books' gold (a full set of curios, a whole chapter of deeds, the guild's fame), under one cap (sim/collections.js, iq-m5-191)
   stewardSettle(g, run);      // the contract's gold in the day books; the Company's gear mended (sim/steward.js)
   wearAfter(g, run);      // the party's gear worn by how hard it was: mended before its next contract (sim/wear.js, iq-m5-067j)
   settleSite(g, run);
   if (!run.squadName) qdSettle(g, run);      // a quest dungeon's aim met or not (sim/questdungeons.js): its quest moves on
   if (!run.squadName){ lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
   if (!run.squadName) rareDeeds(g, run);      // deeds that open legendary skills
+  fameAfter(g, run);      // the Hall of Fame's records (sim/fame.js, iq-m5-191)
+  if (!run.squadName && R.won){ const gs0 = cs && GRADES[cs.grade]; if (gs0 && gs0.deathmark && R.flawlessBoss) markDeed(g, 'deathmark'); if (run.grand || (run.ropts && run.ropts.grand)) markDeed(g, 'grand'); }
+  checkDeeds(g);      // the Book of Deeds (sim/deeds.js)
   const finds = !run.squadName || poolKeeps(run.seed, run.poolK == null ? 1 : run.poolK);      // a squad's chance at a find shares the renown pool (sim/muster.js, iq-m5-173)
   if (finds){ const tm = rollTome(g, run, run.seed); }
   if (finds){ const br = rollBook(g, run, run.seed); if (br){ const s = run.site && siteById(run.site); gainBook(g, br, `${run.squadName || 'The Company'} found it in ${s ? s.name : 'the dark'}`); } }
@@ -277,7 +283,7 @@ function settleSite(g, run){
   if (R.meet && R.meet.met && !run.squadName) meetSettle(g, R, s.name, touchRival, (text, good, bad) => RL.feed.push({day: dayNo(g), text, good: !!good, bad: !!bad}));      // others met inside (sim/meet.js, iq-m5-067)
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
   const u1 = urgentBonus(g, s.id, R.won), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); earn(g, extra, run.squadName ? 'squads' : 'contracts'); R.gold += extra; R.urgent = u1 > 1; }
-  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown') + (run.squadName ? 0 : curioBoon(g, siteRegion(s)).renown))*(run.renownShare == null ? 1 : run.renownShare)*(1 + .25*(run.big || (run.ropts && run.ropts.big) || 0))*(1 + GRAND_RENOWN*(run.grand || (run.ropts && run.ropts.grand) || 0))); RL.renown += rn; R.renown = rn;      // (a grand dungeon is worth a tenth more a step, iq-m5-126: the user, 4 Nov, "yes do it"; the season's caps beyond still hold)      // (a larger, deeper dungeon for five or six is worth more: iq-m5-093)      // a squad's clears count a quarter
+  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown'))*(run.renownShare == null ? 1 : run.renownShare)*(1 + .25*(run.big || (run.ropts && run.ropts.big) || 0))*(1 + GRAND_RENOWN*(run.grand || (run.ropts && run.ropts.grand) || 0))); RL.renown += rn; R.renown = rn;      // (a grand dungeon is worth a tenth more a step, iq-m5-126: the user, 4 Nov, "yes do it"; the season's caps beyond still hold)      // (a larger, deeper dungeon for five or six is worth more: iq-m5-093)      // a squad's clears count a quarter
   const lv = Object.entries(R.grow || {}).map(([n, q]) => [n, q.lv - ((run.guildStart && run.guildStart.party || []).find(p => p.name === n) || {lv: q.lv}).lv]).filter(([, d]) => d > 0);
   if (R.nights && R.nights.n && !run.squadName) RL.feed.push({day: dayNo(g), text: `Deep in ${The(s.name).replace(/^The /, 'the ')} the Company made camp to sleep before going on.`});      // a night's rest inside a long dungeon (sim/dungeoncamp.js, iq-m5-130): said once, never counted
   if (R.urgent) RL.feed.push({day: dayNo(g), text: `The urgent notice for ${s.name} is answered: half again the gold and renown.`, good: true});

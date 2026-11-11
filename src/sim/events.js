@@ -14,6 +14,7 @@
 
    Entry points: roadEvents(g, dest, leg) when the Company sets out (fired along the way by fireRoad), streetEvent(...)
    each hour the Company is in a place, townEvent(...) once a day for each known place. Seeded and deterministic. */
+import { markDeed } from './deeds.js';
 import { like, isHealer } from './classes.js';
 import { touchRival, ambushFor, ambushAfter, ambushParty, AMBUSH } from './rivals.js';
 import { houseOf } from './houses.js';
@@ -34,7 +35,7 @@ import { noteHappen } from './happen.js';
 import { onRiver, feastsAhead, addRegard, saintOf } from './places.js';
 import { move, spend } from './ledger.js';
 import { robPack } from './pack.js';
-import { legAt } from './travel.js';      // how the Company travels where each event falls (iq-m5-204)
+import { legAt } from './travel.js';      // how the Company travels where each event falls (iq-m5-196)
 import { roadSafe, ROAD_TUNE } from './roads.js';
 import { roadDangerK } from './puhooks.js';      // the guild's waystations (Treasury II, W4)
 import { wingOn } from './wings.js';      // the observatory's forecasts (Treasury II, H1)
@@ -354,13 +355,13 @@ export function roadEvents(g, dest, leg, party, path){
   if (arc){ out.push({id: 'arc:' + arc.id, at: .3 + r()*.4, res: {text: '', fx: {}, luck: 1, hero: c.party.length ? pick(r, c.party) : null, say: arc.say}, detour: 0}); }
   else if (r() < chance){ const e = choose(c, r); if (e) add(e); }
   if (out.length && r() < .22*phase(g)){ const e = choose(c, r); if (e && e.id !== out[0].id) add(e); }
-  fitRide(out, path);      // each event where the Company is on the road, by how it travels there (iq-m5-204)
+  fitRide(out, path);      // each event where the Company is on the road, by how it travels there (iq-m5-196)
   T.road = out.length ? 0 : Math.min(3, T.road + 1);
   out.sort((a, b) => a.at - b.at);
   stageScenes(g, out, c, dest, r);
   return out;
 }
-/* how the Company travels where an event falls (iq-m5-204, the user's point 4: "if by coach i shouldn't suddenly be in the
+/* how the Company travels where an event falls (iq-m5-196, the user's point 4: "if by coach i shouldn't suddenly be in the
    instance on foot"): the mode of the journey's leg at that share of it (sim/travel.js legAt), a night's halt counted as
    on foot. Nothing on the road befalls a riverboat or a ship: an event that would fall on a leg afloat is moved to the
    nearest leg on land (on foot or by coach), spread when two land on one; on a journey all afloat it does not happen,
@@ -563,4 +564,5 @@ function applyFx(g, c, res, o){
   if (F.rumour && R.feed){ /* the rumour itself is told by the life engine in town; on the road it is part of the line */ }
   return null;
 }
-function logEv(g, at, id, text){ const D = fixEvents(g); D.log.push({day: dayNo(g), at, id, text}); if (D.log.length > 60) D.log.splice(0, D.log.length - 60); }
+function logEv(g, at, id, text){ if (id === 'toll' && /^TALKED THEM DOWN/.test(text || '')) markDeed(g, 'toll');      // the Book of Deeds (iq-m5-191)
+  const D = fixEvents(g); D.log.push({day: dayNo(g), at, id, text}); if (D.log.length > 60) D.log.splice(0, D.log.length - 60); }
