@@ -64,6 +64,8 @@ export function svcsSheet(h, g, x, y, w, ht, closeBtn){
     B.push({h: 10 + sub.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 8 + sub.length*10 + 4);
       T(g, serviceName(m.place, S.svc), x + 14, by + 1, CREAM); sub.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, FAINT)); T(g, 'OPEN', x + w - 14, by + 1, GOLD, 'right');
       h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 8 + sub.length*10 + 4, fn: () => h.open({k: 'svc', place: m.place, svc: S.svc, via: person ? 'person' : 'courier', prev: m}), tip: 'svc:' + S.svc}); }}); }
+  if (m.place === 'larkspire') B.push({h: 22, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 18); T(g, 'THE MAKERS\' HALLS', x + 14, by + 3, CREAM); T(g, 'OPEN', x + w - 14, by + 3, GOLD, 'right');
+    h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 18, fn: () => h.open({k: 'makers', prev: m}), tip: 'makers'}); }});      // Larkspire's makers (iq-m5-219)
   if (!person){ const K = basketOf(h, m.place), C = courierPlan(G, m.place);
     B.push({h: 14, draw: by => { T(g, 'THE ORDER', x + 10, by + 2, GOLD); h.tipHit && h.tipHit(x + 7, by - 1, textWidth('THE ORDER') + 6, 13, 'couriers'); }});
     if (!K.lines.length) B.push(h.tb(g, 'Nothing yet. Open a service and add what the courier should buy or hire.', x + 10, w - 20, FAINT, 4));

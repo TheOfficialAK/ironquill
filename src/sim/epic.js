@@ -32,7 +32,7 @@
    Never a count: nothing says how many stages, legs or deeps are left; THE WAY SO FAR lists only what was walked.
    State: g.realm.epics = {on, done, walked, reached, left, ask, said, go, lit, kit}. Deterministic and seeded. */
 import { rng, hashSeed } from './rng.js';
-import { dayNo, GRADES, renownFor, gainXp, NODES, rankIndex } from './realm.js';
+import { dayNo, GRADES, renownFor, gainXp, NODES, rankIndex, SITES } from './realm.js';
 const DAY = 1800, HOUR = DAY/24;      // (sim/realm.js's own, written here: this module is read while realm.js is still loading)
 import { resolveScene, SCENE_FOE, CHARTER } from './run.js';
 import * as MON from './monsters.js';
@@ -62,7 +62,8 @@ export const EPIC_TUNE = {
    snow, light underground, food everywhere); a haven fills them, a relit hall gives back some light */
 export const BURN = {
   snow: {warm: .05, light: 0, food: .018}, fells: {warm: .03, light: 0, food: .016}, under: {warm: .006, light: .03, food: .016},
-  weald: {warm: .006, light: 0, food: .016}, ash: {warm: 0, light: 0, food: .014}, road: {warm: 0, light: 0, food: .012}};
+  weald: {warm: .006, light: 0, food: .016}, ash: {warm: 0, light: 0, food: .014}, road: {warm: 0, light: 0, food: .012},
+  rime: {warm: .055, light: 0, food: .018}, marsh: {warm: .012, light: .012, food: .014}};      // (the snowfields and the fen's fog, iq-m5-219)
 export const BUDGETS = ['warm', 'light', 'food'];
 export const BUDGET_NAME = {warm: 'WARMTH', light: 'LIGHT', food: 'FOOD'};
 export const budgetWord = v => v >= .66 ? 'plenty' : v >= EPIC_TUNE.low + .12 ? 'enough' : v >= EPIC_TUNE.low ? 'getting low' : 'running low';
@@ -82,6 +83,7 @@ export const EPICS = {
   karrow: {name: 'The Long Dark of Karrowdeep', kind: 'side', built: true, grade: 6, level: 60, season: null,
     giver: {name: 'Gunnhild', role: 'the mine-reeve', place: 'hrimgard', look: 'tf_woman_b'},
     from: 'hrimgard', to: 'cinderhold', fams: ['lightless', 'construct', 'drowned'], set: 'karrow', master: 'gnawer',
+    where: {kind: 'karrow', set: 'karrow', terrain: 'peaks', region: 'frostspine'}, rescuers: 'treasure hunters on the stair',
     say: 'The Mattock Kings cut a road under the mountains from here to the Cinder Reach. They sealed it when they dug too deep. I want it open again, and I want to know what they woke. The treasure hunters swear the lamps at the bottom still burn blue.',
     what: 'A long journey under the mountains from Hrimgard to the Cinder Reach: the dead under-kingdom of the Mattock Kings, its lamps, its drowned workings and its forge-city, and the thing that eats stone.',
     kit: ['lantern', 'oil', 'rope', 'food', 'furs'],
@@ -104,21 +106,179 @@ export const EPICS = {
       {id: 'hammer', k: 'haven', name: 'The Hammer Hall', map: 'gallery', land: {terrain: 'ash', region: 'cinder', open: false}, country: 'under', piece: 'bellows',
         keeper: null, words: 'The kings\' forge-city, its great bellows turning again and its forges glowing for the first time in centuries.'},
       {id: 'gnawer', k: 'master', name: 'The Gnawer', floors: 1, country: 'under', weather: 'draft', beast: 'gnawer',
+        lair: {say: 'Dust falls; the lamps swing on their chains. Something vast is coming up out of the deep{rem}. Stand at the chasm bridge and fight it, or run for the East Stair while the halls give way.', in: 'Fight it at the bridge.', back: 'Run for the East Stair: nobody is left behind, but the stone-eater lives.', fled: 'At the chasm bridge the Company runs for the East Stair while the halls give way behind it. Nobody is left behind.', left: 'the stone-eater left behind in the dark'},
         words: 'At the chasm bridge, where the stone-eater came up out of the deep.'},
       {id: 'eastgate', k: 'trek', name: 'The East Gate', map: 'pass', land: {terrain: 'ash', region: 'cinder'}, country: 'ash', legs: 4,
         words: 'Out into the glare of day at the East Gate, Cinderhold\'s smoke below.'}],
     rewards: {trophy: 'The Gnawer\'s tooth', curio: 'A Mattock King\'s lamp', mat: 'skyiron', regard: ['hrimgard', 'cinderhold'], route: 'underway'}},
-  // E6 hooks (written, not built yet: never offered while built is false)
-  bell: {name: 'The Bell on Whitecrown', kind: 'side', built: false, grade: 5, level: 46, season: [0, 1, 2, 3, 4, 5, 6],
-    giver: {name: 'Agnes Thorley', role: 'the headwoman', place: 'cragfoot'}, from: 'cragfoot', to: 'cragfoot', fams: ['crag', 'rimeborn'], set: 'rimeice', master: 'stormroc', stages: []},
-  greenway: {name: 'The Greenway to Larkspire', kind: 'side', built: false, grade: 5, level: 52, season: null,
-    giver: {name: 'Linnet', role: 'a Wealdkin envoy', place: 'fernhythe'}, from: 'fernhythe', to: 'fernhythe', fams: ['blight', 'fungal', 'cultist'], set: 'weald', master: 'greyheart', stages: []},
-  caravan: {name: 'The Lost Caravan', kind: 'side', built: false, grade: 7, level: 72, season: [8, 9, 10, 11],
-    giver: {name: 'the caravan\'s kin', role: 'furriers', place: 'hrimgard'}, from: 'hrimgard', to: 'hrimgard', fams: ['rimeborn', 'crag'], set: 'rimeice', master: 'hollowwind', stages: []},
-  // E7 hooks: the story's epics, added on top of Acts III to V (7B)
-  ninth: {name: 'The Ninth Level', kind: 'story', act: 3, built: false, grade: 4, level: 34, season: null, from: 'cinderhold', to: 'cinderhold', fams: ['lightless', 'demon'], set: 'karrow', stages: []},
-  causeway: {name: 'The White Causeway', kind: 'story', act: 4, built: false, grade: 5, level: 46, season: null, from: 'reedmarsh', to: 'reedmarsh', fams: ['blight', 'drowned'], set: 'weald', stages: []},
-  ashgate: {name: 'The Road to Ashgate', kind: 'story', act: 5, built: false, grade: 7, level: 78, season: null, from: 'hrimgard', to: 'hrimgard', fams: ['rimeborn', 'undead'], set: 'rimeice', stages: []}};
+  // E6 (iq-m5-219): the other side epics
+  bell: {name: 'The Bell on Whitecrown', kind: 'side', built: true, grade: 5, level: 46, season: [0, 1, 2, 3, 4, 5, 6],
+    giver: {name: 'Agnes Thorley', role: 'the headwoman', place: 'cragfoot', look: 'tf_woman_d'}, from: 'cragfoot', to: 'cragfoot', fams: ['crag', 'rimeborn'], set: 'fells', master: 'stormroc',
+    where: {kind: 'fells', set: 'fells', terrain: 'peaks', region: 'fells'}, rescuers: 'Maud Ferrers and the mules\' drover', guide: {name: 'Maud Ferrers', look: 'tf_woman_c'},
+    say: 'The Brothers ring the great bell on Whitecrown\'s shoulder when the snow on the slopes grows heavy, so the valleys know to keep clear. It has been silent since the thaw. Somebody has to climb up and find out why, and I would sooner it were you.',
+    what: 'A climb from Cragfoot up the snowy flank of Whitecrown to the Brothers of the Bell, whose great bell has gone silent: hay meadows, the Shepherd\'s Stair, the Ice Fall, a storm hut, caves of blue ice and the ridge where the bell hangs.',
+    kit: ['rope', 'food', 'furs', 'axes', 'goggles'],
+    stages: [
+      {id: 'cragup', k: 'trek', name: 'Up from Cragfoot', map: 'road', land: {terrain: 'hills', region: 'fells', flora: 'alpine'}, country: 'fells', legs: 4,
+        words: 'Up from Cragfoot with Maud Ferrers and the mules: the hay meadows, a meltwater ford on a fixed rope, and Whitecrown above the cloud.'},
+      {id: 'shielings', k: 'haven', name: 'The shielings', map: 'road', land: {terrain: 'hills', region: 'fells', flora: 'alpine'}, country: 'fells',
+        keeper: {name: 'Maud Ferrers', look: 'tf_woman_c', what: 'the guide, who sends the mules back down from here'},
+        words: 'The last summer huts, where the mules went back down and the kit was shared out onto backs.'},
+      {id: 'stair', k: 'trek', name: 'The Shepherd\'s Stair', map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow', legs: 4,
+        words: 'Switchbacks over scree, a cliff path with its chains, and the cairns read in the cloud.'},
+      {id: 'icefall', k: 'set', name: 'The Ice Fall', map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow', puzzle: 'snowbridge', piece: 'icefall',
+        lines: {intro: [['lead', 'Rope up. Teams of three, and test every step.'], ['hero', 'A snow bridge. I\'ll pole it first.']], ok: [['lead', 'Down! The slope!'], ['fx', 'rocks'], ['other', 'It went right past us.']], fx: 'rocks'},
+        words: 'Roped across the crevasses, a snow bridge tested with a pole, and the avalanche that poured past the rib of rock.'},
+      {id: 'stormhut', k: 'haven', name: 'The storm hut', map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow',
+        keeper: null, fight: {foes: [{kind: 'e_rime', n: 3, at: 'north'}], lines: [['hero', 'Shapes in the snow. At the door!'], ['lead', 'Bar it after. Fight now.']]},
+        words: 'A blizzard night in the storm hut, and a fight at its door with shapes of wind and snow.'},
+      {id: 'hermitage', k: 'deep', name: 'The hermitage and its ice caves', floors: 3, country: 'snow', weather: 'frost', set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'fells'},
+        after: [['other', 'Brothers! You\'re alive.'], ['lead', 'Wrap them in the furs. We take them with us.']], rescued: 'the Brothers of the Bell',
+        words: 'The empty cell-house cut into the cliff, and the caves of blue ice where the Brothers were found alive.'},
+      {id: 'ridge', k: 'master', name: 'The bell ridge', floors: 1, country: 'snow', weather: 'frost', beast: 'stormroc', set: 'fells', where: {kind: 'fells', terrain: 'peaks', region: 'fells'},
+        lair: {say: 'Wind tears at the ridge. Something huge has nested in the bell-frame, and it has seen them{rem}. Fight it on the ridge in the gale, or go back down to the storm hut and leave the bell silent.', in: 'Fight it on the ridge.', back: 'Back down to the storm hut: nobody is left behind, but the bell stays silent.', fled: 'The Company goes back down off the ridge in the wind; the roc keeps its nest in the bell-frame.'},
+        words: 'The storm roc fought on the ridge in the wind, at the foot of the bell-frame.'},
+      {id: 'bell', k: 'set', name: 'The Bell', map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow', puzzle: 'bellwheel', piece: 'bell',
+        lines: {intro: [['hero', 'The wheel\'s frozen solid.'], ['lead', 'Free it. Then we ring.']], ok: [['fx', 'candle'], ['other', 'Listen to that. Three valleys will hear it.']], fx: 'candle'},
+        words: 'The bell-wheel freed, and the great bell rung so the sound rolled down three valleys.'},
+      {id: 'sled', k: 'trek', name: 'Down on the sled-runners', map: 'road', land: {terrain: 'hills', region: 'fells', flora: 'alpine'}, country: 'fells', legs: 2,
+        words: 'Down fast on the Brothers\' sled-runners to Cragfoot, and its cheers.'}],
+    rewards: {trophy: 'The storm roc\'s feather', curio: 'A cairn stone from Whitecrown', regard: ['cragfoot'], regardK: 12, cairn: 'whitecrown', joins: {name: 'Maud Ferrers', cls: 'ranger', from: 'cragfoot'}}},
+  greenway: {name: 'The Greenway to Larkspire', kind: 'side', built: true, grade: 5, level: 52, season: null,
+    giver: {name: 'Linnet', role: 'a Wealdkin envoy', place: 'fernhythe', look: 'tf_woman_a'}, from: 'fernhythe', to: 'fernhythe', fams: ['blight', 'fungal', 'cultist'], set: 'weald', master: 'greyheart',
+    where: {kind: 'weald', set: 'weald', terrain: 'wood', region: 'deepweald'}, rescuers: 'Larkspire\'s wardens', guide: {name: 'Linnet', look: 'tf_woman_a'},
+    say: 'The grey rot has taken Greyrood, our town on the Wend, and it is spreading. Larkspire seldom deals with your realm. It is asking now. Walk the Greenway with me, and the council will hear you.',
+    what: 'A long walk from Fernhythe along the old Greenway through the Deepweald to Larkspire, the city of the Wealdkin, and on to Greyrood under its grey rot, where the blighted heart of the forest beats.',
+    kit: ['food', 'rope'],
+    stages: [
+      {id: 'wealdedge', k: 'trek', name: 'To the Weald\'s edge', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', legs: 3,
+        words: 'Hedges giving way to wildwood, the charcoal burners\' clearings, and the grey line of the blight among the trunks.'},
+      {id: 'greenway', k: 'trek', name: 'The Greenway', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', legs: 5,
+        words: 'The old path of the waystones carved with birds: boles as wide as houses, a stag, owls at dusk, and the Wend crossed in the mist.'},
+      {id: 'glade', k: 'haven', name: 'The Quiet Glade', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald',
+        keeper: {name: 'Linnet', look: 'tf_woman_a', what: 'the envoy, and the glade\'s lantern-keeper with her'},
+        choice: {card: 'glade', title: 'THE WAY THROUGH', say: 'A fallen giant blocks the Greenway beyond the glade. The Wealdkin are watching how the Company treats their wood: cut a way through it, or take the long way round.',
+          opts: [['CUT THROUGH', 'cut', 'Quicker. The Wealdkin will not forget it.'], ['GO ROUND', 'round', 'Half a day more on foot. The Wealdkin will see it.']], def: {Bold: 'cut', Steady: 'round', Careful: 'round'},
+          fx: {cut: {regard: -6, text: 'The Company cuts a way through the fallen giant. Linnet says nothing for a long while.'}, round: {regard: 8, rest: 6, text: 'The Company takes the long way round the fallen giant. Linnet smiles for the first time.'}}},
+        words: 'The lantern-keeper\'s glade with its spring, where the Wealdkin watched how the Company treated their wood.'},
+      {id: 'paths', k: 'set', name: 'The Wandering Paths', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', puzzle: 'singing', piece: 'paths',
+        lines: {intro: [['hero', 'The path\'s moved. It was there a moment ago.'], ['lead', 'Listen. The stones are singing.']], ok: [['other', 'That way. Follow the song.'], ['fx', 'candle']], fx: 'candle'},
+        words: 'At dusk the paths shifted, and the singing stones brought the Company through.'},
+      {id: 'larkspire', k: 'haven', name: 'Larkspire', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', city: 'larkspire', stay: 18,
+        keeper: {name: 'Elder Rowan', look: 'tf_elder', what: 'of Larkspire\'s council, who asks for Greyrood'},
+        words: 'Larkspire at dusk, its lanterns waking tier by tier across the canopy; the makers opened their counters, and the council asked for Greyrood.'},
+      {id: 'greyrood', k: 'deep', name: 'Greyrood', floors: 4, country: 'weald', weather: null, set: 'weald', where: {kind: 'weald', terrain: 'wood', region: 'deepweald'},
+        words: 'The lost town under grey rot: its ruined tree-halls, and the roots gone under and through.'},
+      {id: 'heart', k: 'master', name: 'The Grey Heart', floors: 1, country: 'weald', beast: 'greyheart', set: 'weald', where: {kind: 'weald', terrain: 'wood', region: 'deepweald'},
+        lair: {say: 'Ahead a great tree pulses with ash, and the rot runs out from it like veins{rem}. Go in and cut out the heart, or fall back to Larkspire and let the blight keep it a while.', in: 'Go in to the heart.', back: 'Back to Larkspire: nobody is left behind, but the heart beats on.', fled: 'The Company falls back to Larkspire; the Grey Heart beats on in Greyrood.'},
+        words: 'The blighted great tree that pulsed with ash, brought down.'},
+      {id: 'burn', k: 'set', name: 'Clean fire', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', puzzle: 'roots', piece: 'burn',
+        lines: {intro: [['lead', 'Burn it. All of it, cleanly.'], ['hero', 'The roots first, in order, or it grows back.']], ok: [['fx', 'fire'], ['other', 'Look. Green, already.']], fx: 'fire'},
+        words: 'The heart burned in clean fire with the Wealdkin, the grey line drawing back and green shoots coming.'},
+      {id: 'home', k: 'trek', name: 'Home by the open Greenway', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', legs: 3,
+        words: 'Home by the open Greenway, a Wealdkin runner promised to the guild from now on.'}],
+    rewards: {trophy: 'The Grey Heart\'s ash, in a sealed jar', curio: 'A lantern of Larkspire', regard: ['larkspire', 'fernhythe'], regardK: 25, cult: -5, route: 'greenway'}},
+  caravan: {name: 'The Lost Caravan', kind: 'side', built: true, grade: 7, level: 72, season: [8, 9, 10, 11],
+    giver: {name: 'Sigrun Pell', role: 'of the furriers\' kin', place: 'hrimgard', look: 'tf_woman_b'}, from: 'hrimgard', to: 'hrimgard', fams: ['rimeborn', 'crag'], set: 'rimeice', master: 'hollowwind',
+    where: {kind: 'icecave', set: 'rimeice', terrain: 'peaks', region: 'rimefields'}, rescuers: 'Ulf and his dogs', guide: {name: 'Ulf', look: 'tf_man_b'},
+    say: 'Our sledges set out across the Rimefields for the northern shore a week ago. My brother drives the first. Nobody has heard a word since, and the snow has come down twice. Follow them. Please.',
+    what: 'A winter journey by dog sledge and snowshoe across the Rimefields after a lost caravan of Hrimgard\'s furriers: the white plains, a whiteout, a frozen mere, the rime wood and the hollow under the ice.',
+    kit: ['furs', 'food', 'rope', 'goggles', 'axes'],
+    stages: [
+      {id: 'onto', k: 'trek', name: 'Onto the Rimefields', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', legs: 4,
+        words: 'By hired dog sledge and snowshoes onto the white plains, the sun low all day.'},
+      {id: 'trail', k: 'set', name: 'Reading the trail', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', puzzle: 'cairns', piece: 'trail',
+        lines: {intro: [['hero', 'Runner marks. Under the new snow.'], ['lead', 'Whiteout coming. Stay close enough to touch.']], ok: [['other', 'Dig in. We sleep in a trench tonight.'], ['fx', 'dust']], fx: 'dust'},
+        words: 'The caravan\'s tracks found under new snow, a whiteout, and a night in a dug snow trench.'},
+      {id: 'mere', k: 'haven', name: 'The frozen mere', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime',
+        keeper: {name: 'Ulf', look: 'tf_man_b', what: 'the sledge driver, with the ice-fishers of the mere'},
+        words: 'The ice-fishers\' huts on the frozen mere, and the northern lights overhead.'},
+      {id: 'ice', k: 'set', name: 'The ice crossing', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', puzzle: 'icecross', piece: 'ice',
+        lines: {intro: [['lead', 'It\'s cracking. Spread out. One at a time.'], ['hero', 'Slow... slow...']], ok: [['other', 'Across. All of us.'], ['fx', 'rocks']], fx: 'rocks'},
+        words: 'The mere\'s ice cracking in the morning, crossed one at a time.'},
+      {id: 'rimewood', k: 'trek', name: 'The rime wood', map: 'woods', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', legs: 3,
+        words: 'Silent pines furred with frost, and wolves shadowing the Company.'},
+      {id: 'hollow', k: 'deep', name: 'The hollow under the ice', floors: 4, country: 'rime', weather: 'frost', set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'rimefields'},
+        after: [['other', 'They\'re breathing. All of them.'], ['lead', 'Quietly. Lead them out without waking the cave.']], rescued: 'the caravan folk',
+        words: 'The caves under the ice where the caravan folk were found in an ice-sleep, freed and led out.'},
+      {id: 'wind', k: 'master', name: 'The Hollow Wind', floors: 1, country: 'rime', weather: 'frost', beast: 'hollowwind', set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'rimefields'},
+        lair: {say: 'The gale rises out of the cave mouth, full of ice and voices{rem}. Stand and fight the Rimeborn\'s master, or run for the sledges with the rescued and leave it the snow.', in: 'Fight it in the gale.', back: 'Run for the sledges: nobody is left behind, but the Hollow Wind blows on.', fled: 'The Company runs for the sledges with the rescued; the Hollow Wind howls behind them.'},
+        words: 'The Rimeborn\'s master, a whirl of ice and voices, fought in the gale.'},
+      {id: 'run', k: 'trek', name: 'The long run home', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', legs: 2,
+        words: 'A long sledge run home through the night with the rescued.'}],
+    rewards: {trophy: 'A shard of the Hollow Wind', curio: 'A furrier\'s winter cloak', regard: ['hrimgard'], regardK: 12, joins: {name: 'Eir Pell', cls: 'cleric', from: 'hrimgard'}}},
+  // E7 (iq-m5-219): the story's epics, added on top of Acts III to V (7B), each offered when its act reaches it (sim/arcs.js EPS)
+  ninth: {name: 'The Ninth Level', kind: 'story', act: 3, built: true, grade: 4, level: 34, season: null, from: 'cinderhold', to: 'cinderhold', fams: ['lightless', 'demon'], set: 'karrow',
+    giver: {name: 'Hask Ember', role: 'an old miner', place: 'cinderhold', look: 'tf_man_d'}, where: {kind: 'karrow', set: 'karrow', terrain: 'ash', region: 'cinder'}, rescuers: 'Hask Ember and the cage-men',
+    say: 'Past the ninth level the lads won\'t go. The wind comes up warm, and the rock down there is warm as a body. I\'ll work the cage for you. I want to know what\'s growing.',
+    what: 'Down Cinderhold\'s pithead in the cage lift past the levels the miners refuse, into the warm wind\'s galleries where they break into the eastern edge of Karrowdeep, and the Hollow growing in the rock.',
+    kit: ['lantern', 'oil', 'food', 'rope'],
+    stages: [
+      {id: 'cage', k: 'set', name: 'The cage lift', map: 'gallery', land: {terrain: 'ash', region: 'cinder', open: false}, country: 'under', puzzle: 'cagelift', piece: 'cage',
+        lines: {intro: [['lead', 'Hask works the cage. Hold on.'], ['hero', 'Ninth level. Tenth. It\'s getting warm.']], ok: [['fx', 'dust'], ['other', 'Feel that wind.']], fx: 'dust'},
+        words: 'Down past the levels the miners refuse, in Hask Ember\'s cage lift.'},
+      {id: 'galleries', k: 'deep', name: 'The warm wind\'s galleries', floors: 3, country: 'under', weather: 'draft', relight: .25, set: 'karrow', where: {kind: 'karrow', terrain: 'ash', region: 'cinder'},
+        words: 'The warm wind\'s galleries, breaking through into the eastern edge of Karrowdeep.'},
+      {id: 'camp9', k: 'haven', name: 'The miners\' last camp', map: 'gallery', land: {terrain: 'ash', region: 'cinder', open: false}, country: 'under',
+        keeper: {name: 'Hask Ember', look: 'tf_man_d', what: 'the old miner, who keeps the last camp below the ninth level'},
+        words: 'The miners\' last camp below the ninth level, where Hask kept a fire going.'},
+      {id: 'warm', k: 'set', name: 'Where the rock is warm', map: 'gallery', land: {terrain: 'ash', region: 'cinder', open: true}, country: 'under', puzzle: 'relight', piece: 'warm',
+        lines: {intro: [['hero', 'The rock\'s warm as skin.'], ['lead', 'Light the old lamps. I want to see it.']], ok: [['fx', 'candle'], ['other', 'It\'s growing. The Hollow. You can see it.']], fx: 'candle'},
+        words: 'The old lamps lit where the rock is warm as skin, and the Hollow seen growing in it.'},
+      {id: 'emberstair', k: 'master', name: 'The Ember Stair', floors: 2, country: 'under', weather: 'draft', boss: {fam: 'demon', name: 'The Hollow\'s Warden'}, set: 'karrow', where: {kind: 'karrow', terrain: 'ash', region: 'cinder'},
+        lair: {say: 'At the foot of the ember stair something that is not a miner stands guard over the warm dark{rem}. Go down and face it, or go back to the cage while there is still a cage to go back to.', in: 'Down the ember stair.', back: 'Back to the cage: nobody is left behind, but the Hollow keeps its warden.', fled: 'The Company goes back up to the cage; the warden keeps the ember stair.'},
+        words: 'Down the ember stair to the warden of the Hollow.'},
+      {id: 'up', k: 'trek', name: 'Back up the shaft', map: 'gallery', land: {terrain: 'ash', region: 'cinder', open: false}, country: 'under', legs: 2,
+        words: 'Back up the shaft in the cage, into Cinderhold\'s smoke.'}],
+    rewards: {trophy: 'A shard of the warm stone', regard: ['cinderhold'], regardK: 8}},
+  causeway: {name: 'The White Causeway', kind: 'story', act: 4, built: true, grade: 5, level: 46, season: null, from: 'reedmarsh', to: 'reedmarsh', fams: ['blight', 'drowned'], set: 'weald',
+    giver: {name: 'Mother Teal', role: 'the tally-keeper', place: 'reedmarsh', look: 'tf_elder'}, where: {kind: 'weald', set: 'weald', terrain: 'marsh', region: 'gloamfen'}, rescuers: 'the stilt-folk\'s boatmen',
+    say: 'The black knot is for Oswin, and the court remembers it. Take a flat-boat into the drowned wood and walk the white causeway west. There is one who lives at the end of it who knows the truth. Ask her.',
+    what: 'By flat-boat from Reedmarsh into a drowned wood of alder and black water, then the long walk west along the white causeway in the mist, to a Wealdkin exile who knows what the Ashen Court once was.',
+    kit: ['food', 'rope', 'lantern'],
+    stages: [
+      {id: 'flatboat', k: 'trek', name: 'Into the drowned wood', map: 'fen', land: {terrain: 'marsh', region: 'gloamfen'}, country: 'marsh', legs: 3,
+        words: 'By flat-boat from Reedmarsh into the drowned wood of alder and black water.'},
+      {id: 'causeway', k: 'trek', name: 'The white causeway', map: 'road', land: {terrain: 'marsh', region: 'gloamfen'}, country: 'marsh', legs: 4,
+        words: 'The long walk west along the white causeway in the mist.'},
+      {id: 'hut', k: 'haven', name: 'The exile\'s hut', map: 'fen', land: {terrain: 'marsh', region: 'gloamfen'}, country: 'marsh',
+        keeper: {name: 'Sorrel', look: 'tf_woman_a', what: 'a Wealdkin exile in a hermit\'s hut, who knows the truth of the Ashen Court'},
+        words: 'The Wealdkin exile\'s hut, where Sorrel told the truth: the Ashen Court was once a Wealdkin court, withered by Oswin\'s pact.'},
+      {id: 'gardens', k: 'set', name: 'The court\'s grey gardens', map: 'woods', land: {terrain: 'marsh', region: 'gloamfen'}, country: 'marsh', puzzle: 'roots', piece: 'gardens',
+        lines: {intro: [['hero', 'Gardens. Grey, all of them.'], ['lead', 'Cut the dead roots in order. Sorrel said so.']], ok: [['other', 'The way opens.'], ['fx', 'leaves']], fx: 'leaves'},
+        words: 'The court\'s grey gardens, their dead roots cut in order.'},
+      {id: 'alder', k: 'deep', name: 'The drowned alder halls', floors: 3, country: 'marsh', weather: 'flood', set: 'weald', where: {kind: 'weald', terrain: 'marsh', region: 'gloamfen'},
+        words: 'The drowned halls under the alders, where the old court\'s servants still walk.'},
+      {id: 'gardener', k: 'master', name: 'The Withered Gardener', floors: 1, country: 'marsh', boss: {fam: 'blight', name: 'The Withered Gardener'}, set: 'weald', where: {kind: 'weald', terrain: 'marsh', region: 'gloamfen'},
+        lair: {say: 'In the heart of the grey gardens the court\'s old gardener still tends what the pact withered, and it turns towards the Company{rem}. Go in and end it, or go back along the causeway.', in: 'End it.', back: 'Back along the causeway: nobody is left behind, but the gardener tends on.', fled: 'The Company goes back along the causeway; the Withered Gardener tends its grey gardens.'},
+        words: 'The Withered Gardener, ended among its grey roses.'},
+      {id: 'back', k: 'trek', name: 'Back along the causeway', map: 'road', land: {terrain: 'marsh', region: 'gloamfen'}, country: 'marsh', legs: 2,
+        words: 'Back along the causeway and by flat-boat to Reedmarsh.'}],
+    rewards: {trophy: 'A white stone of the causeway', regard: ['reedmarsh'], regardK: 10}},
+  ashgate: {name: 'The Road to Ashgate', kind: 'story', act: 5, built: true, grade: 7, level: 78, season: null, from: 'hrimgard', to: 'hrimgard', fams: ['rimeborn', 'undead'], set: 'rimeice', allies: true,
+    giver: {name: 'Jarl Halvard', role: 'the hold\'s lord', place: 'hrimgard', look: 'tf_noble_m'}, where: {kind: 'icecave', set: 'rimeice', terrain: 'peaks', region: 'frostspine'}, rescuers: 'the allied guilds',
+    say: 'The guilds that swore to stand with you are here, eating me out of my hall. Good. The high pass by Wolfsgate is deep in snow and the garrison has not answered since the turn of the year. March over it together, and the way to the Ashgate is yours.',
+    what: 'A march with the allied guilds from Hrimgard over the high pass by Wolfsgate in deep snow, past the garrison frozen at its posts, and down across the snowfields to the Ashgate, where the allies hold the door.',
+    kit: ['furs', 'food', 'rope', 'axes', 'goggles'],
+    stages: [
+      {id: 'pass', k: 'trek', name: 'Over the high pass', map: 'pass', land: {terrain: 'peaks', region: 'frostspine'}, country: 'snow', legs: 4,
+        words: 'Over the high pass by Wolfsgate in deep snow, the allied guilds marching with the Company.'},
+      {id: 'garrison', k: 'set', name: 'The frozen garrison', map: 'pass', land: {terrain: 'peaks', region: 'frostspine'}, country: 'snow', puzzle: 'icecross', piece: 'garrison',
+        lines: {intro: [['hero', 'They\'re still at their posts. Frozen.'], ['lead', 'Leave them be. The gate first.']], ok: [['fx', 'dust'], ['other', 'Rest easy, all of you.']], fx: 'dust'},
+        words: 'Past the Wolfsgate garrison, frozen at its posts.'},
+      {id: 'watch', k: 'haven', name: 'The garrison\'s watch-house', map: 'pass', land: {terrain: 'peaks', region: 'frostspine'}, country: 'snow', keeper: null,
+        words: 'A night in the garrison\'s watch-house with the allied guilds round one fire.'},
+      {id: 'wolfdeep', k: 'deep', name: 'The deeps under Wolfsgate', floors: 4, country: 'snow', weather: 'frost', set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'frostspine'},
+        words: 'The ice deeps under Wolfsgate, where the garrison\'s dead and the Rimeborn hold the way.'},
+      {id: 'warden', k: 'master', name: 'The Frost Warden', floors: 1, country: 'snow', weather: 'frost', boss: {fam: 'undead', name: 'The Frost Warden'}, set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'frostspine'},
+        lair: {say: 'The garrison\'s captain stands at the last gate of the pass, dead these many months and still on guard{rem}. Go through him, or fall back to the watch-house with the allies.', in: 'Go through.', back: 'Back to the watch-house: nobody is left behind, but the pass stays shut.', fled: 'The Company and its allies fall back to the watch-house; the Frost Warden keeps the gate.'},
+        words: 'The Frost Warden, the garrison\'s dead captain, put to rest at the last gate.'},
+      {id: 'snowfields', k: 'trek', name: 'Down to the Ashgate', map: 'road', land: {terrain: 'peaks', region: 'frostspine'}, country: 'rime', legs: 3,
+        words: 'Down across the snowfields to the Ashgate, the allies with the Company.'},
+      {id: 'door', k: 'set', name: 'The allies hold the door', map: 'pass', land: {terrain: 'ash', region: 'frostspine'}, country: 'ash', piece: 'hold',
+        lines: {intro: [['lead', 'This is where we part. Hold the door.'], ['hero', 'They will. Look at them.']], ok: [['other', 'The way down is ours.'], ['fx', 'ash']], fx: 'ash'},
+        words: 'At the Ashgate the allied guilds took the door, and the way down to the Ash King lay open.'}],
+    rewards: {trophy: 'The Frost Warden\'s horn', regard: ['hrimgard'], regardK: 10, allies: 6}}};
 export const epicById = id => EPICS[id] || null;
 export const EPIC_IDS = Object.keys(EPICS);
 const STAGE_WORD = {trek: 'TREK', set: 'SET PIECE', deep: 'THE DEEP', haven: 'HAVEN', master: 'MASTER'};
@@ -135,16 +295,19 @@ const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day
 const listOf = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
 const members = g => ((g.company || {}).members || []).filter(n => g.heroes[n]);
 const coLevel = g => { const m = members(g); return m.length ? Math.round(m.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/m.length) : 1; };
-const trailheadName = id => ({hrimgard: 'Hrimgard', cinderhold: 'Cinderhold', cragfoot: 'Cragfoot', fernhythe: 'Fernhythe', reedmarsh: 'Reedmarsh'})[id] || id;
+const trailheadName = id => ((WORLD.placeById && WORLD.placeById(id)) || (WORLD.HIDDEN_PLACES || []).find(p => p.id === id) || {}).name || id;
+/* the story's epics (7B): an act of the main story waiting on one (sim/arcs.js sets st.epic on its step) */
+export const storyWaits = (g, id) => Object.values(((g && g.arcs) || {}).on || {}).some(st => st && st.epic === id);
 
 /* ------------------------------------------------------------------ is the guild ready (Osric's read) */
 /* opened: the epic's grade within the guild's rank, its season, built and not done (an epic is one of a kind) */
 export function epicOpen(g, id){ const P = EPICS[id]; if (!P || !P.built) return false; const E = fixEpics(g); if (E.done[id]) return false;
+  if (P.kind === 'story') return storyWaits(g, id);      // (the story's epics: while their act waits on them, 7B)
   const rk = rankIndex((g.realm || {}).rank || 'F'); if (rk + 1 < Math.min(8, P.grade)) return false;      // (rank F opens Grade I, ... the same ladder as the dungeons)
   return true; }
 export const inSeason = (g, id) => { const P = EPICS[id]; if (!P || !P.season) return true; return P.season.includes(seasonAt(dayNo(g)).month); };
 /* heard of: the band's floor less a few levels (a rumour first, then the giver asks) */
-export const epicHeard = (g, id) => epicOpen(g, id) && coLevel(g) >= EPICS[id].level - 6;
+export const epicHeard = (g, id) => epicOpen(g, id) && (EPICS[id].kind === 'story' || coLevel(g) >= EPICS[id].level - 6);
 /* every reason the Company is not ready yet, in plain words (empty when ready): the level against the band (by the
    temperament: Bold at its floor, Steady a couple of levels on, Careful a few more), gear fit to fight, every member fit
    and together, no threat to the hall, the Cult below an assault, the season */
@@ -171,7 +334,7 @@ export function epicHour(g){
     return; }
   if (epicsMode(g) === 'never' || (E.ask && !E.ask.answer)) return;
   for (const id of EPIC_IDS){ if (!epicHeard(g, id)) continue; const said = E.said[id];
-    if (!said){ E.said[id] = {heard: dayNo(g)}; const P = EPICS[id]; feed(g, `Word reaches the guild: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, is looking for a company for a long journey. "${P.name}" is in the quest book.`); }
+    if (!said){ E.said[id] = {heard: dayNo(g)}; const P = EPICS[id]; feed(g, P.kind === 'story' ? `The story goes on as a journey: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, will show the Company the way. "${P.name}" is in the quest book; it waits for your yes.` : `Word reaches the guild: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, is looking for a company for a long journey. "${P.name}" is in the quest book.`); }
     if (said && said.no && (g.clock || 0) < said.no + EPIC_TUNE.asked) continue;
     if (!epicReady(g, id).length && !E.ask){ E.ask = {id, at: g.clock || 0}; return; } } }
 /* the player's answer on Osric's card, or TAKE IT ON in the quest book (PURSUE NOW) */
@@ -181,7 +344,8 @@ export function answerEpic(g, yes, id){ const E = fixEpics(g); id = id || (E.ask
   const why = epicReady(g, id); if (why.length){ E.ask = null; return `Not yet: ${why[0]}.`; }
   if (E.on) return 'The Company is on a journey already.';
   E.go = {id, from: P.from, at: g.clock || 0}; E.ask = null; g.realm.next = {place: P.from, epic: id};
-  feed(g, `You take on ${P.name}. The Company makes for ${trailheadName(P.from)}, where it will buy its kit and set out.${(g.company && members(g).length < 6) ? ' A healer for the long cold would not go amiss, Osric says.' : ''}`, {good: true});
+  const cold = ['snow', 'fells', 'rime'].some(c => P.stages.some(S => S.country === c));
+  feed(g, `You take on ${P.name}. The Company makes for ${trailheadName(P.from)}, where it will buy its kit and set out.${(g.company && members(g).length < 6) ? (cold ? ' A healer for the long cold would not go amiss, Osric says.' : ' Another healer would not go amiss on a road this long, Osric says.') : ''}`, {good: true});
   return `${P.name}: the Company makes for ${trailheadName(P.from)}.`; }
 
 /* ------------------------------------------------------------------ the kit, bought at the trailhead */
@@ -218,18 +382,19 @@ export function epicBegin(g){
   feed(g, `${listOf(names)} set out from ${trailheadName(P.from)} on ${P.name}${kit.cost ? `, with ${(P.kit || []).map(k => KIT[k].name).slice(0, 3).join(', ')} bought for ${kit.cost} gold` : ''}.${left ? ' They go in by the way they know, to the furthest haven they reached.' : ''}`, {good: true});
   queueStage(g); return true; }
 /* the segments of the current stage, from its spec */
-function queueStage(g){ const O = epicOn(g), P = EPICS[O.id], S = P.stages[O.si]; O.queue = []; O.seq++;
+function queueStage(g){ const O = epicOn(g), P = EPICS[O.id], S = P.stages[O.si]; O.queue = []; O.seq++; O.city = null;
   if (!S){ O.queue.push({k: 'end'}); return; }
   if (O.back && O.si === O.haven){ O.back = false; O.queue.push({k: 'scene', kind: 'walkin'}); }      // in again by the known way: straight to the haven
   if (S.k === 'trek') for (let i = 0; i < (S.legs || 2); i++) O.queue.push({k: 'scene', kind: 'leg', i, last: i === (S.legs || 2) - 1});
   else if (S.k === 'set') O.queue.push({k: 'scene', kind: 'set'});
-  else if (S.k === 'haven') O.queue.push({k: 'scene', kind: 'haven'}, {k: 'rest', h: EPIC_TUNE.havenRest});
+  else if (S.k === 'haven'){ O.queue.push({k: 'scene', kind: 'haven'}); if (S.choice) O.queue.push({k: 'card', card: 'choice'}); O.queue.push({k: 'rest', h: S.stay ? S.stay*HOUR : EPIC_TUNE.havenRest, why: S.city ? 'city' : 'rest'}); }
   else if (S.k === 'deep') O.queue.push({k: 'deep'}, {k: 'scene', kind: 'after'});      // (out of the deep, the party gathers itself: the stage's card is shown over it)
   else if (S.k === 'master') O.queue.push({k: 'scene', kind: 'approach'}, {k: 'card', card: 'lair'}, {k: 'deep', master: true}, {k: 'scene', kind: 'after'});
   O.queue.push({k: 'card', card: 'stop'}); }
 /* the epic's hour: the budgets burn by the country walked (only while it plays: held, it waits) */
 function burn(g, O, secs){ const P = EPICS[O.id], S = P.stages[O.si] || {}, B = BURN[S.country || 'road'] || BURN.road, h = secs/HOUR;
-  for (const b of BUDGETS) O.bud[b] = Math.max(0, Math.round((O.bud[b] - (B[b] || 0)*h)*1000)/1000); }
+  const mist = O.party.filter(n => { const H = g.heroes[n]; return H && Object.values(H.gear || {}).some(it => it && it.pw && it.pw.id === 'unseen'); }).length/Math.max(1, O.party.length);      // (the Mistweave Cloak counts as warm kit, iq-m5-219)
+  for (const b of BUDGETS) O.bud[b] = Math.max(0, Math.round((O.bud[b] - (B[b] || 0)*h*(b === 'warm' ? 1 - .5*mist : 1))*1000)/1000); }
 export const lowBudget = O => BUDGETS.filter(b => O.bud[b] < EPIC_TUNE.low);
 /* one step of the epic (sim/trip.js tripStep calls it while the trip's phase is 'epic'): returns 'delve' when a deep
    begins (main.js starts the contract), else null */
@@ -257,17 +422,21 @@ function sceneDone(g, O, C){ const P = EPICS[O.id], S = P.stages[O.si] || {}; O.
   payScene(g, O, C.time);
   if (C.kind === 'haven'){ O.haven = O.si; O.havenAt = S.name; O.hp = {}; for (const b of BUDGETS) O.bud[b] = 1;
     for (const n of O.party.concat(g.realm.trip.carry || [])){ const h = g.heroes[n]; if (h && injured(g, h)){ h.injuredUntil = g.clock || 0; h.graveUntil = null; } }      // a haven is the epic's healers: the wounded mend here
-    g.realm.trip.carry = []; O.saves++; }
+    g.realm.trip.carry = []; O.saves++;
+    if (S.city){ O.city = S.city; const E = fixEpics(g); if (!E.reached[S.city]){ E.reached[S.city] = dayNo(g); if (WORLD.HOOKS && WORLD.HOOKS.syncDyn) WORLD.HOOKS.syncDyn(g); regardIn(g, S.city, 12); feed(g, `${P.name}: the Company reaches ${trailheadName(S.city)} at dusk, as its lanterns wake tier by tier across the canopy. It stays a day; the makers open their counters to it.`, {good: true}); } } }
   if (C.kind === 'set' && S.piece === 'pillars') O.lit = (O.lit || 0) + 1;
   if ((C.kind === 'leg' && !C.last) || C.kind === 'approach' || C.kind === 'after') return;
   if (C.kind === 'walkout'){ epicLeft(g); return; }
   if (C.kind !== 'walkin') noteWay(g, O, S); }
+/* a place's regard, its record made if the life engine has not met it yet (Larkspire, newly reached) */
+function regardIn(g, pid, n){ const L = g.life && g.life.places; if (!L) return; const rec = L[pid] || (L[pid] = {regard: 0}); rec.regard = Math.max(-100, Math.min(100, (rec.regard || 0) + n)); }
 function noteWay(g, O, S){ if (!S || O.way.some(w => w.id === S.id)) return; O.way.push({id: S.id, name: S.name, k: S.k, day: dayNo(g), words: S.words || ''}); O.saves++; }
 /* (a haven's hours are the journey's as much as the walking: paid at the same pace) */
 function restDone(g, O, C){ O.saves++; restAfter(g, O); payScene(g, O, C.h || 0); if (C.why === 'wipe') feed(g, `The Company is back on its feet at ${O.havenAt || 'the haven'}, and ready to try again.`); }
 function cardDefault(g, O, card){ const temp = (g.charter || {}).temperament || 'Steady';
   if (card === 'lair'){ const careful = temp === 'Careful' && (O.remember[O.si] || 0) >= 2; return careful ? 'back' : 'in'; }
   if (card === 'stop') return 'on';
+  if (card === 'choice'){ const S = EPICS[O.id].stages[O.si] || {}, C = S.choice; return C ? C.def[temp] || C.opts[0][1] : 'on'; }
   if (card === 'low') return temp === 'Bold' ? 'press' : 'turn';
   return 'on'; }
 /* the player's answer (or the Charter's, when the card has waited long enough: main.js) */
@@ -283,7 +452,8 @@ function cardDone(g, O, C){ const v = C.answer, P = EPICS[O.id];
       feed(g, `The ${low.map(b => BUDGET_NAME[b].toLowerCase()).join(' and the ')} running low, the Company presses on${(g.charter || {}).temperament === 'Bold' ? ', as the Charter would have it' : ''}: the next stretch will cost it.`, {bad: true});
       O.pressed = true; for (const b of low) O.bud[b] = EPIC_TUNE.low; }
     return; }
-  if (C.card === 'lair' && v === 'back'){ O.fled = true; O.queue = [{k: 'scene', kind: 'flee'}, {k: 'card', card: 'stop'}]; feed(g, 'At the chasm bridge the Company runs for the East Stair while the halls give way behind it. Nobody is left behind.'); return; } }
+  if (C.card === 'choice'){ const S = P.stages[O.si] || {}, F = ((S.choice || {}).fx || {})[v]; if (!F) return; if (F.regard) O.regardK = (O.regardK || 0) + F.regard; if (F.rest) O.queue.forEach(q => { if (q.k === 'rest') q.h += F.rest*HOUR; }); feed(g, `${P.name}: ${F.text}`); O.chose = Object.assign({}, O.chose, {[S.id]: v}); return; }
+  if (C.card === 'lair' && v === 'back'){ const S = P.stages[O.si] || {}; O.fled = true; O.queue = [{k: 'scene', kind: 'flee'}, {k: 'card', card: 'stop'}]; feed(g, (S.lair && S.lair.fled) || 'The Company falls back. Nobody is left behind.'); return; } }
 /* after a refill at the haven, the stage the Company turned back from comes round again */
 function restAfter(g, O){ if (O.refill){ O.refill = false; for (const b of BUDGETS) O.bud[b] = 1; } }
 
@@ -292,19 +462,20 @@ function restAfter(g, O){ if (O.refill){ O.refill = false; for (const b of BUDGE
 export function epicDeepOpts(g){
   const O = epicOn(g); if (!O || !O.cur || O.cur.k !== 'deep') return null;
   const P = EPICS[O.id], S = P.stages[O.si], lv = Math.max(P.level, coLevel(g)), seed = O.cur.seed, grade = P.grade;
-  const set = SETTINGS[P.set] ? P.set : 'mine', fams = (P.fams || []).filter(f => (MON.FAMILIES || {})[f] || f === 'construct' || f === 'drowned');
-  const site = {id: 'epic:' + O.id + ':' + S.id, name: S.name, grade, level: lv, kind: 'mine', set, terrain: 'peaks', region: 'frostspine', fams: fams.length ? fams : ['construct', 'beast', 'gloom'], floors: S.floors || 1};
+  const Wh = Object.assign({kind: 'mine', terrain: 'peaks', region: 'frostspine'}, P.where || {}, S.where || {});      // (each epic's own country under its deeps, iq-m5-219)
+  const set = SETTINGS[S.set || P.set] ? S.set || P.set : 'mine', fams = (P.fams || []).filter(f => (MON.FAMILIES || {})[f] || f === 'construct' || f === 'drowned');
+  const site = {id: 'epic:' + O.id + ':' + S.id, name: S.name, grade, level: lv, kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region, fams: fams.length ? fams : ['construct', 'beast', 'gloom'], floors: S.floors || 1};
   let monsters = null; try { monsters = MON.epicRoster ? MON.epicRoster(site.fams, grade, seed) : MON.directorRoster(g, site, seed); } catch (e) { monsters = null; }
   if (monsters && !monsters.champ) monsters.champ = null;
   let final = null; if (S.beast){ try { final = MON.greatBeastSpec ? MON.greatBeastSpec(S.beast, lv) : null; } catch (e) { final = null; } }
-  if (!final && S.k === 'master'){ try { final = MON.bossSpec(Object.assign({}, site, {id: site.id, family: site.fams[0]})); } catch (e) { final = null; } }
+  if (!final && S.k === 'master'){ try { final = MON.bossSpec(Object.assign({}, site, {id: site.id, family: (S.boss && S.boss.fam) || site.fams[0], fams: S.boss && S.boss.fam ? [S.boss.fam].concat(site.fams) : site.fams})); if (final && S.boss && S.boss.name) final = Object.assign({}, final, {name: S.boss.name}); } catch (e) { final = null; } }
   const NF = S.floors || 1, lts = Array.from({length: NF}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller');
   const W = {draft: {k: 'draft', sev: .7}, flood: {k: 'flood', sev: .8}, frost: {k: 'frost', sev: .7}}[S.weather] || null;
   return {level: lv, grade, floors: NF, big: Math.max(0, Math.min(2, O.party.length - 4)), grand: 2, finalBoss: final ? final.kind : (S.k === 'master' ? GRADES[grade].final : 'gravecaller'),
     deathmark: S.k === 'master', lts: NF > 1 ? lts : null, name: S.name, site: null, ent: 0, entName: S.name,
     monsters: monsters || undefined, weather: W, bosses: final ? {final, lts: []} : null, daylight: false,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, O.remember[O.si] || 0), survey: false, meet: null,
-    where: {kind: set === 'karrow' ? 'karrow' : 'mine', set, terrain: 'peaks', region: 'frostspine'}, pzAvoid: [], ladder: null, quest: null, lantern: O.bud.light >= EPIC_TUNE.low && (P.kit || []).includes('lantern'),      // (the epic's own setting and puzzles, sim/settings.js; lanterns up, the Lightless pull their blows: sim/epicfoes.js)
+    where: {kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region}, pzAvoid: [], ladder: null, quest: null, lantern: O.bud.light >= EPIC_TUNE.low && (P.kit || []).includes('lantern'),      // (the epic's own setting and puzzles, sim/settings.js; lanterns up, the Lightless pull their blows: sim/epicfoes.js)
     epic: {id: O.id, stage: S.id, master: S.k === 'master', light: O.bud.light, kit: kitOf(P, S)}};
 }
 /* a deep has been played and settled (main.js settleRun then sim/trip.js tripBack hands it here) */
@@ -319,13 +490,14 @@ export function epicAfterDeep(g, run){
   O.paid.deepT += secs; O.paid.xp += xp; O.paid.gold += gold; O.paid.renown += rn;
   burn(g, O, secs);
   if (R.won){ if (S.relight) O.bud.light = Math.min(1, O.bud.light + S.relight); if (S.relight) O.lit = (O.lit || 0) + 1;
-    feed(g, `${P.name}: ${S.name} is behind the Company${rn ? `, +${rn} renown` : ''}.`, {good: true});
+    feed(g, `${P.name}: ${S.name} is behind the Company${rn ? `, +${rn} renown` : ''}.${S.rescued ? ` They bring ${S.rescued} out with them.` : ''}`, {good: true}); if (S.rescued) O.rescued = (O.rescued || []).concat([S.rescued]);
     if (S.k === 'master'){ O.slain = true; O.saves++; if (S.beast && MON.recordGreat) try { MON.recordGreat(g, S.beast, dayNo(g)); } catch (e) {} }      // (the Bestiary records the great beast)
     noteWay(g, O, S); O.cur = null; payOwed(g, O); return; }
   // beaten: carried back to the last haven by those who would be there; the master heals and remembers them
   O.remember[O.si] = (O.remember[O.si] || 0) + 1; O.try++; O.cur = null;
-  const who = O.haven >= 0 ? (P.stages[O.haven].keeper ? P.stages[O.haven].keeper.name : 'the people of the haven') : 'treasure hunters on the stair';
-  feed(g, `${P.name}: the Company is beaten in ${S.name}. ${who.replace(/^./, c => c.toUpperCase())} ${O.haven >= 0 ? `carr${/s$/.test(who) ? 'y' : 'ies'} them back to ${O.havenAt}` : 'carry them back up to the stair'}, part of what they found left behind. It costs them a day.`, {bad: true});
+  const who = O.haven >= 0 ? (P.stages[O.haven].keeper ? P.stages[O.haven].keeper.name : P.rescuers || 'the people of the haven') : P.rescuers || 'treasure hunters on the stair';
+  const many = /s$|^the |\band\b/.test(who);
+  feed(g, `${P.name}: the Company is beaten in ${S.name}. ${who.replace(/^./, c => c.toUpperCase())} ${O.haven >= 0 ? `carr${many ? 'y' : 'ies'} them back to ${O.havenAt}` : `carr${many ? 'y' : 'ies'} them back out to the way in`}, part of what they found left behind. It costs them a day.`, {bad: true});
   for (const n of O.party){ const h = g.heroes[n]; if (h && h.graveUntil) T.carry = [...new Set([...(T.carry || []), n])]; }
   if (O.haven >= 0){ O.si = O.haven; O.queue = [{k: 'scene', kind: 'carried'}, {k: 'rest', h: EPIC_TUNE.wipeRest, why: 'wipe'}]; O.afterWipe = O.si; }
   else { O.queue = [{k: 'scene', kind: 'carried'}, {k: 'rest', h: EPIC_TUNE.wipeRest, why: 'wipe'}]; O.si = Math.max(0, O.si - 1); O.afterWipe = O.si; }
@@ -349,14 +521,26 @@ function epicLeft(g){ const E = fixEpics(g), O = E.on, P = EPICS[O.id]; payOwed(
 function epicEnd(g){ const E = fixEpics(g), O = E.on, P = EPICS[O.id], Rw = P.rewards || {}; payOwed(g, O, true);
   E.done[O.id] = dayNo(g); E.walked[O.id] = true; E.on = null; E.lit[O.id] = (O.lit || 0);
   const lines = [];
-  if (O.slain && Rw.trophy){ g.trophies = g.trophies || []; if (!g.trophies.some(t => t.site === 'epic:' + O.id)) g.trophies.push({site: 'epic:' + O.id, name: Rw.trophy, grade: P.grade, day: dayNo(g), fam: (P.fams || [])[0], look: 'fam:' + ((P.fams || [])[0] || 'beast')}); lines.push(Rw.trophy.replace(/^The /, 'the ') + ' for the trophy hall'); }
+  if (O.slain && Rw.trophy){ g.trophies = g.trophies || []; if (!g.trophies.some(t => t.site === 'epic:' + O.id)) g.trophies.push({site: 'epic:' + O.id, name: Rw.trophy, grade: P.grade, day: dayNo(g), fam: (P.fams || [])[0], look: 'fam:' + ((P.fams || [])[0] || 'beast')}); lines.push(Rw.trophy.replace(/^The /, 'the ').replace(/^A /, 'a ') + ' for the trophy hall'); }
   if (Rw.curio){ E.kit.keep = (E.kit.keep || []).concat([{name: Rw.curio, epic: O.id, day: dayNo(g)}]); lines.push(Rw.curio.replace(/^A /, 'a ')); }
-  if (Rw.mat){ g.mats = g.mats || {}; g.mats[Rw.mat] = (g.mats[Rw.mat] || 0) + 4; lines.push('skyiron for the forge'); }
-  for (const pid of Rw.regard || []){ const L = g.life && g.life.places && g.life.places[pid]; if (L) L.regard = Math.min(100, (L.regard || 0) + 8); }
+  if (Rw.mat){ g.materials = g.materials || {}; g.materials[Rw.mat] = (g.materials[Rw.mat] || 0) + SKYIRON.found; lines.push('skyiron for the forge'); }      // (the forge's store, sim/forge.js; a skyiron commission takes SKYIRON.need)
+  for (const pid of Rw.regard || []) regardIn(g, pid, Rw.regardK || 8);
+  if (O.regardK && (Rw.regard || []).length) regardIn(g, Rw.regard[0], O.regardK);      // (how the Company treated the wood, the glade's choice)
   if ((Rw.regard || []).length) lines.push(`the thanks of ${listOf(Rw.regard.map(trailheadName))}`);
+  if (Rw.cult && g.cult) g.cult.threat = Math.max(0, (g.cult.threat || 0) + Rw.cult);
+  if (Rw.cairn){ E.cairns = Object.assign({}, E.cairns, {[Rw.cairn]: dayNo(g)}); lines.push('a cairn with the guild\'s banner on the summit'); }
+  if (Rw.route === 'underway') lines.push('the Underway, a lit road under the mountains between Hrimgard and Cinderhold');
+  if (Rw.route === 'greenway') lines.push('the Greenway open, and a Wealdkin runner for the makers\' work');
+  if (Rw.allies){ const L = ((g.realm.rivals || {}).list || []).filter(q => q.alive && (q.stand || 0) >= 25); for (const q of L) q.stand = Math.min(100, (q.stand || 0) + Rw.allies); if (L.length) lines.push(`the friendship of ${listOf(L.slice(0, 3).map(q => q.name))}`); }
+  // someone met on the way may ask to join the guild later, when a bed is free (sim/couriers.js rescueJoinHour)
+  if (Rw.joins){ const Q = g.realm.qd || (g.realm.qd = {n: 0, list: [], walk: []}); Q.join = Q.join || []; if (!Q.join.some(j => j.name === Rw.joins.name) && !g.heroes[Rw.joins.name]) Q.join.push({name: Rw.joins.name, home: Rw.joins.from, q: 'epic:' + O.id, until: (g.clock || 0) + 28*DAY});
+    feed(g, `${Rw.joins.name} would fight for the guild, if a bed comes free at the hall.`); }
   const T = g.realm.trip;
   g.realm.trip = {phase: 'home', place: P.to, party: T.party, carry: T.carry || [], arrived: g.clock || 0, restUntil: (g.clock || 0) + 4*HOUR, readyAt: (g.clock || 0) + 8*HOUR, why: `rests in ${trailheadName(P.to)} after ${P.name}`};
-  feed(g, `${P.name} is done: the Company comes out at ${trailheadName(P.to)}${O.fled ? ', the stone-eater left behind in the dark' : ''}. It brings back ${listOf(lines) || 'the tale'}.`, {good: true}); }
+  const stage = P.stages.find(S => S.k === 'master') || {};
+  feed(g, `${P.name} is done: the Company comes out at ${trailheadName(P.to)}${O.fled && stage.lair && stage.lair.left ? `, ${stage.lair.left}` : ''}. It brings back ${listOf(lines) || 'the tale'}.`, {good: true}); }
+/* skyiron (iq-m5-219): what the Long Dark brings back, and what a skyiron commission at the forge takes (sim/forge.js) */
+export const SKYIRON = {found: 4, need: 2};
 
 /* ------------------------------------------------------------------ holding while the player is elsewhere */
 /* going to another place's view (the hall, the realm map, a town) pauses the epic (the design: "with a banner to go
@@ -371,12 +555,25 @@ export function epicSceneNow(g){ const O = epicOn(g); if (!O || !O.cur) return n
   if (C.k === 'scene') return {e: {scene: {o: C.o, time: C.time}, epic: true}, at: Math.min(C.time, (g.clock || 0) - C.at), epic: true};
   if ((C.k === 'card' || C.k === 'rest') && O.last) return {e: {scene: {o: O.last.o, time: O.last.time}, epic: true}, at: O.last.time, epic: true};      // (a card or a rest over the scene it follows)
   return null; }
+/* a card's words for the view (view/epicview.js): its title, what it says and its choices [label, value, what it means] */
+export function cardWords(g, C){ const O = epicOn(g); if (!O || !C) return null; const P = EPICS[O.id], S = P.stages[O.si] || {};
+  if (C.card === 'lair'){ const rem = O.remember[O.si] || 0, L = S.lair || {};
+    return {title: S.name.toUpperCase(), tip: 'epicLair', say: (L.say || 'The journey\'s great foe waits ahead{rem}. Go in and fight it, or fall back.').replace('{rem}', rem ? ', and it remembers the Company' : ''),
+      opts: [['GO IN', 'in', L.in || 'Fight it.'], ['FALL BACK', 'back', L.back || 'Fall back: nobody is left behind.']]}; }
+  if (C.card === 'choice' && S.choice) return {title: S.choice.title, tip: 'epicChoice', say: S.choice.say, opts: S.choice.opts.map(q => q.slice())};
+  const low = lowBudget(O), opts = [['CONTINUE', 'on', C.haven ? 'Go on from the haven.' : 'Go on.']]; if (C.haven) opts.push(['LEAVE FOR NOW', 'leave', 'Walk back out to the trailhead; the way to this haven stays known.']);
+  return {title: 'A GOOD PLACE TO STOP · SAVED', tip: 'epicStop', opts,
+    say: `${S.name} is behind the Company.${C.haven ? (S.city ? ` This is ${trailheadName(S.city)}: the wounded are mended, the packs filled, and the makers' counters open while the Company stays.` : ' This is a haven: the wounded are mended and the packs filled.') : ''} The game is saved here.${low.length ? ` The ${low.map(b => BUDGET_NAME[b].toLowerCase()).join(' and the ')} running low.` : ''}`}; }
 export const epicCard = g => { const O = epicOn(g); return O && O.cur && O.cur.k === 'card' && !O.cur.answer ? O.cur : null; };
 export function stageNow(g){ const O = epicOn(g); if (!O) return null; const P = EPICS[O.id], S = P.stages[Math.max(0, O.si)]; return S ? {name: S.name, k: S.k, word: stageWord(S.k), epic: P.name} : null; }
 /* the realm map's point for the Company on the epic: along the line from the trailhead to where it comes out, by the
    stages walked (underground, only the gates are drawn) */
 export function epicPt(g){ const O = epicOn(g); if (!O) return null; const P = EPICS[O.id], K = O.id === 'karrow' && WORLD.KARROW, a = K ? K.west : placeNode(P.from), b = K ? K.east : placeNode(P.to); if (!a || !b) return null;      // (under the mountain: between its two gates)
-  const f = Math.max(0, Math.min(1, (O.si + .5)/Math.max(1, P.stages.length))); return [a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f]; }
+  const f = Math.max(0, Math.min(1, (O.si + .5)/Math.max(1, P.stages.length))), m = MARK[O.id] ? MARK[O.id]() : null;
+  if (m){ const k = f < .7 ? f/.7 : (1 - f)/.3; return [a[0] + (m[0] - a[0])*k, a[1] + (m[1] - a[1])*k]; }      // (out to its landmark and back: the Brothers' ridge, Larkspire, the mere)
+  if (P.from === P.to) return a;      // (the story's deeps under a town: the Company shown at its trailhead)
+  return [a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f]; }
+const MARK = {bell: () => (WORLD.NORTH_MARKS || {}).bellridge, greenway: () => NODES.c_larkspire || null, caravan: () => (WORLD.NORTH_MARKS || {}).mere, ashgate: () => { const S = SITES.find(q => q.id === 'ash'); return S ? [S.x, S.y] : null; }};
 const placeNode = id => { const k = 'c_' + id; return NODES[k] || NODES['v_' + id] || null; };
 /* THE WAY SO FAR: only what has been walked; the companions and the kit; never what is left */
 export function wayList(g, id){ const E = fixEpics(g), O = E.on && E.on.id === id ? E.on : null, L = E.left[id];
@@ -407,7 +604,13 @@ function ensureFoes(){ if (SCENE_FOE.e_lightless) return; const F = MON.FAMILIES
   SCENE_FOE.e_lightless = mk('lightless', 'pale', 'skirmisher', 'physical', 'Lightless hunter', 3.4, 1.25, ['gloom', 'gloom']);
   SCENE_FOE.e_guardian = {mon: {fam: 'construct', look: 'golem', role: 'brute', el: 'physical'}, hp: 4.2, dmg: 1.3, name: 'Iron guardian'};
   SCENE_FOE.e_cat = mk('crag', 'snowcat', 'skirmisher', 'physical', 'Snow cat', 3, 1.2, ['beast', 'wolf']);
-  SCENE_FOE.e_drowned = {mon: {fam: 'drowned', look: 'drowned', role: 'brute', el: 'physical'}, hp: 3.2, dmg: 1.15, name: 'Drowned miner'}; }
+  SCENE_FOE.e_drowned = {mon: {fam: 'drowned', look: 'drowned', role: 'brute', el: 'physical'}, hp: 3.2, dmg: 1.15, name: 'Drowned miner'};
+  // the other epics' (iq-m5-219): the Rimeborn in the whiteout, wolves of the high country, the Blight's barkhusks and briar hounds, the court's drowned
+  SCENE_FOE.e_rime = mk('rimeborn', 'rime', 'brute', 'frost', 'Rimeborn', 3.4, 1.2, ['undead', 'skel']);
+  SCENE_FOE.e_wolf = mk('crag', 'cragwolf', 'skirmisher', 'physical', 'Crag wolf', 3, 1.2, ['beast', 'wolf']);
+  SCENE_FOE.e_husk = mk('blight', 'husk', 'brute', 'poison', 'Barkhusk', 3.8, 1.2, ['fungal', 'myco']);
+  SCENE_FOE.e_hound = mk('blight', 'briar', 'skirmisher', 'poison', 'Briar hound', 2.8, 1.15, ['beast', 'wolf']);
+  SCENE_FOE.e_dead = {mon: {fam: 'undead', look: 'skel', role: 'brute', el: 'frost'}, hp: 3.2, dmg: 1.2, name: 'Frozen dead'}; }
 const B = (...a) => a;
 /* what can happen on a trek's leg, by its country: short pieces of beats the director lays along the way, each with
    its weight and what it needs (a fight's foes). Lines are said by whoever the cast word picks (sim/run.js sceneWho);
@@ -432,7 +635,38 @@ const TREK_EV = {
     {k: 'view', w: 3, beats: [B('say', 'hero', ['Daylight. Real daylight.', 'Smoke on the hills. That\'s Cinderhold.']), B('act', 'all', 'look', 2), B('say', 'other', ['My eyes. Give me a moment.', 'I never thought I\'d miss the sun.'])]},
     {k: 'ash', w: 2, beats: [B('fx', 'ash', 'north'), B('say', 'other', ['Ash on the wind.', 'You can taste the forges from here.'])]},
     {k: 'tale', w: 2, beats: [B('say', 'lead', ['Down the hill and we\'re done.', 'Gunnhild owes us a drink.']), B('say', 'other', ['Several.', 'The road under the mountain. We walked it.'])]}]};
-TREK_EV.fells = TREK_EV.snow; TREK_EV.weald = TREK_EV.ash; TREK_EV.road = TREK_EV.ash;
+// the other epics' countries (iq-m5-219): the high fells, the snowfields, the old forest, the drowned fen
+TREK_EV.fells = [
+  {k: 'view', w: 3, beats: [B('say', 'hero', ['Whitecrown. Above the cloud.', 'You can see the whole of the Fells from here.', 'Hay meadows, all the way down.']), B('act', 'all', 'look', 2), B('say', 'other', ['Worth every step.', 'Keep moving, it\'s further than it looks.'])]},
+  {k: 'wild', w: 3, npcs: [{look: 'deer', at: 'north', big: .8}], beats: [B('say', 'hero', ['Ibex. On the crag.', 'Marmots, whistling.', 'An eagle, see it?']), B('npc', 0, 'south'), B('say', 'other', ['Lucky thing, up here.', 'Let it be.'])]},
+  {k: 'ford', w: 2, beats: [B('say', 'lead', ['Meltwater. The rope\'s fixed: hold on.', 'Cold enough to stop your heart. One at a time.']), B('act', 'hero', 'lift', 3), B('fx', 'splash', 'mid'), B('say', 'other', ['My boots will never dry.', 'Across. Next.'])]},
+  {k: 'mule', w: 2, npcs: [{look: 'horse', at: 'set', name: 'A pack mule', big: .8, tint: '#8a7258'}], beats: [B('say', 'other', ['The mule\'s found the only puddle on the mountain.', 'Come on, you.']), B('act', 'hero', 'lift', 3), B('say', 'lead', ['Leave it, it\'ll follow.', 'Steady with it.'])]},
+  {k: 'cairn', w: 2, beats: [B('say', 'hero', ['A cairn. Add a stone, for luck.', 'Ribbons on the cairn. Old ones.']), B('act', 'hero', 'kneel', 2), B('say', 'other', ['For the ones who didn\'t come down.', 'For luck, then.'])]},
+  {k: 'fight', w: 2, foes: [{kind: 'e_wolf', n: 2, at: 'north'}], beats: [B('say', 'hero', ['Wolves! Above!', 'On the ledge!']), B('fight', {flee: .5}), B('say', 'other', ['They\'ll think twice.', 'Everyone still standing?'])]},
+  {k: 'tale', w: 2, beats: [B('say', 'lead', ['Maud says the Brothers ring for the snow, not the hour.', 'The bell\'s been rung every winter for three hundred years.']), B('say', 'other', ['And now nothing.', 'Then something\'s wrong up there.'])]}];
+TREK_EV.rime = [
+  {k: 'white', w: 3, beats: [B('say', 'hero', ['White. Just white, all the way.', 'The sun never gets up, out here.']), B('act', 'all', 'warm', 3), B('say', 'other', ['Goggles on. It burns the eyes.', 'Keep together.'])]},
+  {k: 'dogs', w: 3, npcs: [{look: 'wolf', at: 'set', name: 'A sledge dog', big: .7, tint: '#d8d0c0'}], beats: [B('say', 'other', ['The dogs know the way better than we do.', 'Good dog. Good.']), B('act', 'hero', 'kneel', 2), B('say', 'lead', ['Ulf says rest them every hour.', 'On, before they stiffen.'])]},
+  {k: 'lights', w: 2, beats: [B('say', 'hero', ['Look up. The sky\'s on fire. Green.', 'The northern lights.']), B('act', 'all', 'look', 3), B('say', 'other', ['I\'ll remember this.', 'Beautiful. And freezing.'])]},
+  {k: 'cold', w: 3, beats: [B('say', 'other', ['I can\'t feel my face.', 'This cold has teeth.']), B('act', 'all', 'warm', 3), B('say', 'lead', ['Close up. Share the warmth.', 'Keep moving. Stopping kills.'])]},
+  {k: 'fight', w: 2, foes: [{kind: 'e_rime', n: 2, at: 'north'}], beats: [B('say', 'hero', ['The snow\'s standing up!', 'Shapes! In the snow!']), B('fight', {flee: .5}), B('say', 'other', ['Just snow again.', 'Fire. We need fire.'])]},
+  {k: 'wolves', w: 2, foes: [{kind: 'e_wolf', n: 3, at: 'cover'}], beats: [B('say', 'hero', ['They\'ve been shadowing us for an hour.', 'Wolves. Closing in.']), B('fight', {flee: .6}), B('say', 'other', ['Gone. For now.', 'Keep the fire going tonight.'])]},
+  {k: 'tale', w: 2, beats: [B('say', 'lead', ['Ulf says the furriers know these plains better than anyone.', 'A week out, and the snow twice.']), B('say', 'other', ['Then they\'re dug in somewhere.', 'Let\'s hope.'])]}];
+TREK_EV.weald = [
+  {k: 'trees', w: 3, beats: [B('say', 'hero', ['That trunk\'s as wide as a house.', 'You can\'t see the tops.']), B('act', 'all', 'look', 2), B('say', 'other', ['Older than the realm, I\'d say.', 'Makes you feel small.'])]},
+  {k: 'wild', w: 3, npcs: [{look: 'deer', at: 'north', big: .9}], beats: [B('say', 'hero', ['A stag. Look at him.', 'Boar tracks, fresh.', 'Owls, already.']), B('npc', 0, 'south'), B('say', 'other', ['Let him go.', 'Quiet. Let it pass.'])]},
+  {k: 'stone', w: 2, beats: [B('say', 'hero', ['A waystone. Birds carved on it.', 'Another of the bird stones.']), B('act', 'hero', 'kneel', 2), B('say', 'lead', ['Linnet says they mark the old path.', 'Then we\'re on it still.'])]},
+  {k: 'blight', w: 2, beats: [B('say', 'other', ['Grey. The bark\'s gone grey here.', 'It smells like ash.']), B('fx', 'ash', 'north'), B('say', 'lead', ['The blight. Don\'t touch it.', 'Keep going. We\'ll come back for it.'])]},
+  {k: 'ferry', w: 2, npcs: [{look: 'tf_man_c', at: 'set', name: 'A Wealdkin ferryman'}], beats: [B('say', 'npc0', ['The Wend is slow here, but deep. Sit still.', 'Mind the mist. I know the way.']), B('act', 'all', 'sit', 3), B('say', 'other', ['I can\'t see the far bank.', 'He knows where he\'s going.'])]},
+  {k: 'fight', w: 2, foes: [{kind: 'e_hound', n: 2, at: 'cover'}], beats: [B('say', 'hero', ['In the briars! Hounds!', 'Something grey, coming fast!']), B('fight', {flee: .5}), B('say', 'other', ['Briar hounds. The blight\'s own.', 'Burn the thorns off your boots.'])]},
+  {k: 'tale', w: 2, beats: [B('say', 'lead', ['Linnet says Larkspire lights its lanterns tier by tier.', 'The Wealdkin stayed above ground when the rest went under the hills.']), B('say', 'other', ['I\'d like to see that.', 'And they\'re asking us for help.'])]}];
+TREK_EV.marsh = [
+  {k: 'mist', w: 3, beats: [B('say', 'hero', ['Mist so thick I can\'t see my hand.', 'The causeway just ends in white.']), B('act', 'all', 'look', 2), B('say', 'other', ['Keep to the white stones.', 'Lantern up.'])]},
+  {k: 'water', w: 3, beats: [B('say', 'other', ['Black water. Something moved in it.', 'Alder roots like fingers.']), B('fx', 'splash', 'mid'), B('say', 'lead', ['Keep to the stones. Don\'t look in.', 'Steady. It\'s only a fish.'])]},
+  {k: 'boat', w: 2, npcs: [{look: 'tf_man_a', at: 'set', name: 'A stilt-folk boatman'}], beats: [B('say', 'npc0', ['Sit low. The boat tips.', 'Not far now.']), B('act', 'all', 'sit', 3), B('say', 'other', ['I hate boats.', 'Quiet water. Too quiet.'])]},
+  {k: 'fight', w: 2, foes: [{kind: 'e_drowned', n: 2, at: 'cover'}], beats: [B('say', 'hero', ['Out of the water! Up!', 'Hands! Grabbing!']), B('fight', {flee: .5}), B('say', 'other', ['The court\'s drowned.', 'Back in you go.'])]},
+  {k: 'tale', w: 2, beats: [B('say', 'lead', ['The tally-keeper said the black knot is Oswin\'s.', 'The court was green once, they say.']), B('say', 'other', ['What did he do to it?', 'We\'ll find out.'])]}];
+TREK_EV.road = TREK_EV.ash;
 /* a trek's leg: walk, one or two things happen, walk on; the director keeps any stretch with nothing in it under
    EPIC_TUNE.dull (a walk across a scene's map is well under it), and never sets the same thing twice running */
 export function trekLeg(seed, country, i, prev){ const r = rng(hashSeed('trekleg', seed, i)), L = TREK_EV[country] || TREK_EV.road, beats = [B('walk', 'mid')], foes = [], npcs = [];
@@ -449,14 +683,22 @@ export function trekLeg(seed, country, i, prev){ const r = rng(hashSeed('trekleg
 function setBeats(g, O, S, r){ const P = EPICS[O.id], party = O.party.map(n => ({name: n, cls: g.heroes[n].cls, lv: g.heroes[n].lv, traits: g.heroes[n].traits || []}));
   let pz = null; if (S.puzzle && PZM.trekPuzzle){ try { pz = PZM.trekPuzzle(S.puzzle, party, r); } catch (e) { pz = null; } }
   if (!pz){ const best = party[Math.floor(r()*party.length)] || party[0]; pz = {solved: r() < .8, by: best ? best.name : null, say: 'SPOTTED IT', cost: 0, hurt: []}; }
-  const by = pz.by || O.party[0], intro = {door: [B('walk', 'set'), B('say', 'lead', 'The Door of Marks. Gunnhild said it would be here.'), B('say', 'hero', 'Lamp-script. The miners\' own marks.')],
+  const by = pz.by || O.party[0];
+  if (S.lines){ const line = q => q[0] === 'fx' ? B('fx', q[1], 'set') : B('say', q[0], q[1]), L = S.lines;      // (each stage's own words, iq-m5-219)
+    const work = S.puzzle ? [B('act', 'hero', 'rummage', 4), B('say', 'hero', pz.say || (pz.solved ? 'Got it!' : 'It won\'t give.'))] : [B('wait', 2)];
+    const after = pz.solved || !S.puzzle ? [...(L.ok || []).map(line), B('walk', 'end')] : [B('fx', L.fx || 'rocks', 'mid'), B('say', 'lead', 'Back! Wrong way.'), B('wait', 2), B('act', 'hero', 'rummage', 4), B('say', 'hero', 'There. The long way, but it gives.'), B('walk', 'end')];
+    return {beats: [B('walk', 'set'), ...(L.intro || []).map(line), ...work, ...after], by, pz}; }
+  const intro = {door: [B('walk', 'set'), B('say', 'lead', 'The Door of Marks. Gunnhild said it would be here.'), B('say', 'hero', 'Lamp-script. The miners\' own marks.')],
     pillars: [B('walk', 'mid'), B('say', 'hero', 'Our light doesn\'t even reach the roof.'), B('say', 'lead', 'Gears. The light-wells. Open them.')],
     bellows: [B('walk', 'mid'), B('say', 'hero', 'The great bellows. If we can turn the wheel...'), B('say', 'lead', 'Then the forges light. Let\'s see.')]}[S.piece] || [B('walk', 'mid')];
   const work = [B('act', 'hero', 'rummage', 4), B('say', 'hero', pz.say || (pz.solved ? 'Got it!' : 'It won\'t give.'))];
   const after = pz.solved ? {door: [B('fx', 'rocks', 'set'), B('say', 'other', 'It\'s opening. Feel that cold.'), B('walk', 'end')], pillars: [B('fx', 'candle', 'north'), B('fx', 'candle', 'south'), B('say', 'other', 'Daylight. Down here.'), B('walk', 'end')], bellows: [B('fx', 'fire', 'mid'), B('say', 'other', 'The forges! They\'re glowing!'), B('walk', 'end')]}[S.piece] || [B('walk', 'end')]
     : [B('fx', 'rocks', 'mid'), B('say', 'lead', 'Wrong. Back, back!'), B('wait', 2), B('act', 'hero', 'rummage', 4), B('say', 'hero', 'There. The long way, but it gives.'), B('walk', 'end')];
   return {beats: [...intro, ...work, ...after], by, pz}; }
-function havenBeats(S){ const K = S.keeper; return K ? [B('walk', 'mid'), B('say', 'npc0', 'Come in, come in. Mind the lamps.'), B('say', 'lead', 'We\'re grateful. Truly.'), B('act', 'cleric', 'bandage', 3), B('act', 'all', 'warm', 4), B('say', 'npc0', 'Rest. The dark will keep.')]
+const GREET = {under: 'Come in, come in. Mind the lamps.', snow: 'In, quick, before the wind follows you.', fells: 'Sit, sit. There\'s broth on.', rime: 'In out of the cold. Sit by the stove.', weald: 'Welcome. Drink from the spring; it is clean.', marsh: 'Mind the boards. Come in, come in.'};
+function havenBeats(S){ const K = S.keeper;
+  if (S.city) return [B('walk', 'mid'), B('say', 'hero', 'Look up. The lanterns.'), B('act', 'all', 'look', 3), B('say', 'npc0', 'Be welcome in Larkspire. The council will see you at first light.'), B('say', 'lead', 'We\'re honoured. Truly.'), B('act', 'all', 'warm', 3), B('say', 'other', 'I could stay a year.')];
+  return K ? [B('walk', 'mid'), B('say', 'npc0', GREET[S.country] || GREET.under), B('say', 'lead', 'We\'re grateful. Truly.'), B('act', 'cleric', 'bandage', 3), B('act', 'all', 'warm', 4), B('say', 'npc0', 'Rest. The dark will keep.')]
   : [B('walk', 'mid'), B('say', 'lead', 'We rest here. It\'s as safe as anywhere down here.'), B('act', 'cleric', 'bandage', 3), B('act', 'all', 'warm', 4), B('say', 'other', 'Warm, for once.')]; }
 export function sceneOpts(g, O, N){
   ensureFoes();
@@ -468,21 +710,32 @@ export function sceneOpts(g, O, N){
   else if (N.kind === 'set'){ const X = setBeats(g, O, S, r); spec = {beats: {any: X.beats}, map}; O.puz = (O.puz || []).concat([{stage: S.id, kind: S.puzzle, solved: X.pz.solved, by: X.by}]);
     if (!X.pz.solved && X.pz.cost) O.cost = (O.cost || 0) + X.pz.cost; }
   else if (N.kind === 'haven'){ spec = {beats: {any: havenBeats(S)}, map}; if (S.keeper) npcs = [{look: S.keeper.look || 'tf_man_d', at: 'set', name: S.keeper.name}];
+    if (S.fight){ spec.beats.any = [B('walk', 'mid'), ...S.fight.lines.map(q => B('say', q[0], q[1])), B('fight', {flee: .7}), B('say', 'lead', 'Bar the door. Now we rest.'), B('act', 'all', 'warm', 3)]; foes = S.fight.foes.map(f => Object.assign({}, f)); }
     if (S.piece === 'bellows'){ const X = setBeats(g, O, Object.assign({}, S, {puzzle: 'cagelift'}), r); spec.beats.any = X.beats.slice(0, -1).concat([B('say', 'hero', 'Iron. Moving. The guardians!'), B('fight', {flee: .7}), B('say', 'lead', 'Down. All of them. Now we rest.')]); foes = [{kind: 'e_guardian', n: 2, at: 'north'}]; } }
   else if (N.kind === 'walkout') spec = {beats: {any: [B('say', 'lead', 'Enough for now. Back the way we came.'), B('walk', 'start')]}, map};
   else if (N.kind === 'walkin') spec = {beats: {any: [B('say', 'lead', 'We know this way. Straight on to the haven.'), B('walk', 'end')]}, map};
   else if (N.kind === 'turnback') spec = {beats: {any: [B('say', 'lead', 'We turn back and fill the packs. No shame in it.'), B('walk', 'start')]}, map};
   else if (N.kind === 'carried') spec = {beats: {any: [B('wait', 2), B('say', 'npc0', 'Easy now. You\'re safe. We found you.'), B('act', 'npc0', 'bandage', 3)]}, map};
-  else if (N.kind === 'after') spec = {beats: {any: [B('walk', 'mid'), B('say', 'lead', ['Breathe. Count heads.', 'Everyone here? Good.', 'On, when you\'re ready.']), B('act', 'cleric', 'bandage', 2), B('say', 'other', ['Still in one piece.', 'Lamps up. Let\'s keep moving.', 'Quiet, now. Listen.'])]}, map};
-  else if (N.kind === 'approach') spec = {beats: {any: [B('walk', 'mid'), B('fx', 'rocks', 'north'), B('say', 'hero', 'Dust. Falling from the roof.'), B('wait', 2), B('fx', 'rocks', 'set'), B('say', 'lead', 'The lamps are swinging. Something big is coming up.')]}, map};
-  else if (N.kind === 'flee') spec = {beats: {any: [B('say', 'lead', 'Run! For the stair!'), B('fx', 'rocks', 'mid'), B('walk', 'end'), B('fx', 'rocks', 'start'), B('say', 'other', 'Everyone? Everyone here?')]}, map};
-  if (N.kind === 'carried') npcs = [{look: (P.stages[O.haven] || {}).keeper ? P.stages[O.haven].keeper.look : 'tf_man_d', at: 'set', name: (P.stages[O.haven] || {}).keeper ? P.stages[O.haven].keeper.name : 'A treasure hunter'}];
+  else if (N.kind === 'after') spec = {beats: {any: [B('walk', 'mid'), ...(S.after ? S.after.map(q => B('say', q[0], q[1])) : [B('say', 'lead', ['Breathe. Count heads.', 'Everyone here? Good.', 'On, when you\'re ready.'])]), B('act', 'cleric', 'bandage', 2), B('say', 'other', S.country === 'under' ? ['Still in one piece.', 'Lamps up. Let\'s keep moving.', 'Quiet, now. Listen.'] : ['Still in one piece.', 'On, then.', 'That was hard won.'])]}, map};
+  else if (N.kind === 'approach') spec = {beats: {any: APPROACH[S.country] ? APPROACH[S.country]() : APPROACH.under()}, map};
+  else if (N.kind === 'flee') spec = {beats: {any: [B('say', 'lead', S.country === 'under' && O.id === 'karrow' ? 'Run! For the stair!' : 'Back! Now, all of us!'), B('fx', S.country === 'weald' || S.country === 'marsh' ? 'leaves' : 'rocks', 'mid'), B('walk', 'end'), B('say', 'other', 'Everyone? Everyone here?')]}, map};
+  if (N.kind === 'carried') npcs = [{look: (P.stages[O.haven] || {}).keeper ? P.stages[O.haven].keeper.look : (P.guide || {}).look || 'tf_man_d', at: 'set', name: (P.stages[O.haven] || {}).keeper ? P.stages[O.haven].keeper.name : (P.guide || {}).name || 'A treasure hunter'}];
+  // the allied guilds march with the Company (the Road to Ashgate): two of their people in every scene of the march
+  if (P.allies && (N.kind === 'leg' || N.kind === 'set' || N.kind === 'haven')){ const A = ((g.realm.rivals || {}).list || []).filter(q => q.alive && (q.stand || 0) >= 25).slice(0, 2);
+    for (const q of A) npcs.push({look: q.id % 2 ? 'tf_man_b' : 'tf_woman_b', at: npcs.length ? 'south' : 'north', name: `${q.name}'s blade`}); }
   const hpStart = N.kind === 'carried' ? Object.fromEntries(names.map(n => [n, .4])) : Object.assign({}, O.hp || {});
   return {seed: hashSeed('epicscene', O.seed, O.si, N.kind, N.i || 0, O.try, O.seq) >>> 0, id: 'epic:' + O.id + ':' + S.id + ':' + N.kind, map, land, level, party, hpStart,
     luck: 1, branch: null, grade: P.grade, night: false, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
     kit: kitOf(P, S), foes, npcs, vars: {hero: N.kind === 'set' ? (setHero(O) || names[0]) : names[Math.floor(r()*names.length)] || names[0]}, spec, title: S.name.toUpperCase(), sub: P.name, kinds}; }
 /* the kit as the view draws it on the heroes (view/epickit.js): furs in the snow and the high country, rope, the lantern underground */
-const kitOf = (P, S) => { const has = k => (P.kit || []).includes(k), c = S.country; return {fur: has('furs') && (c === 'snow' || c === 'fells'), rope: has('rope'), lantern: has('lantern') && c === 'under'}; };
+const kitOf = (P, S) => { const has = k => (P.kit || []).includes(k), c = S.country; return {fur: has('furs') && (c === 'snow' || c === 'fells' || c === 'rime'), rope: has('rope'), lantern: has('lantern') && (c === 'under' || c === 'marsh')}; };
+/* the dust falling before the master, by its country */
+const APPROACH = {under: () => [B('walk', 'mid'), B('fx', 'rocks', 'north'), B('say', 'hero', 'Dust. Falling from the roof.'), B('wait', 2), B('fx', 'rocks', 'set'), B('say', 'lead', 'The lamps are swinging. Something big is coming up.')],
+  snow: () => [B('walk', 'mid'), B('fx', 'dust', 'north'), B('say', 'hero', 'The wind\'s changed.'), B('wait', 2), B('say', 'lead', 'Something big up there. Ready yourselves.')],
+  rime: () => [B('walk', 'mid'), B('fx', 'dust', 'north'), B('say', 'hero', 'Voices. In the wind.'), B('wait', 2), B('say', 'lead', 'Close up. It\'s coming.')],
+  weald: () => [B('walk', 'mid'), B('fx', 'leaves', 'north'), B('say', 'hero', 'The roots are moving.'), B('wait', 2), B('say', 'lead', 'Clean fire ready. Here it comes.')],
+  marsh: () => [B('walk', 'mid'), B('fx', 'leaves', 'north'), B('say', 'hero', 'Grey roses. Everywhere.'), B('wait', 2), B('say', 'lead', 'Steady. It knows we\'re here.')]};
+APPROACH.fells = APPROACH.snow; APPROACH.ash = APPROACH.under;
 const setHero = O => { const p = (O.puz || [])[O.puz ? O.puz.length - 1 : 0]; return p ? p.by : null; };
 
 /* ------------------------------------------------------------------ checks (the policing and the continuity engine) */
@@ -514,4 +767,9 @@ export const EPIC_TIPS = {
   epicWaits: ET('The journey waits', 'While you look at another place (the hall, the map, a town) the epic waits for you, so nothing is missed. The rest of the realm goes on.', 'Nothing of the journey is played without you.', 'Tap BACK TO IT, or COMPANY in the tab bar, to go back to it. Sheets over the journey let it play on behind them.'),
   epicHaven: ET('A haven', 'A safe place on the journey: the wounded mend, the packs are filled and the game is saved. If the whole party goes down, those who live there carry it back to the last haven.', 'Where the Company rests, and where it can leave for now.', 'Reached as the journey goes on; LEAVE FOR NOW on a haven\'s card walks back out, and the way in to it stays known.'),
   epicCompany: ET('Who goes', 'The founders always go; seats five and six are yours as ever. Nobody joins mid-journey: nobody could reach them there.', 'Fights and some stretches grow to fit a Company of five or six.', 'Fill the Company\'s seats on the Company sheet before you take a journey on.'),
+  epicChoice: ET('A choice on the way', 'A decision on the journey that changes how it goes: here, whether to cut a way through the Wealdkin\'s wood or go round.', 'How the Wealdkin think of the guild, and how long it takes.', 'Tap the way you want on the card; the Steward\'s call by the Charter is marked and taken if you do not answer.'),
+  epicStory: ET('The story\'s journeys', 'Three chapters of the story walked as epic journeys on top of their other steps: The Ninth Level, The White Causeway and The Road to Ashgate.', 'The story goes on once each is done.', 'When its act reaches it, TAKE IT ON in the quest book (AN EPIC JOURNEY) and watch it.', 'storyepics'),
+  skyiron: ET('Skyiron', 'The Mattock Kings\' meteoric iron, brought home from Karrowdeep: blue-grey and lighter than it looks.', 'A commission forged in skyiron has its own look, at the usual power.', 'Walk The Long Dark of Karrowdeep. At the forge\'s COMMISSIONS, set IN SKYIRON before ORDER; a piece takes two bars.', 'skyiron'),
+  underway: ET('The Underway', 'The Mattock Kings\' Lamp Road under the mountains, between the West Door above Hrimgard and the East Gate above Cinderhold, its lamps lit again.', 'A quicker way on foot between Hrimgard and Cinderhold.', 'Walk The Long Dark of Karrowdeep; from then on journeys between the two go by it when it is quicker.', 'skyiron'),
+  summitCairn: ET('The summit cairn', 'A cairn of stones on Whitecrown\'s ridge with the guild\'s banner on its pole, left when the bell was rung again.', 'The realm sees the guild was there.', 'Ring the bell on The Bell on Whitecrown; the realm map shows it on the summit.', 'highcountry'),
   epicKit: ET('The kit', 'What the Company buys at the trailhead for the journey: lanterns and oil, rope, food, furs, ice axes, goggles, as it needs. Drawn on the heroes and carried in the pack.', 'It fills the warmth, light and food it sets out with.', 'Bought on its own at the trailhead from the guild\'s gold, booked in the ledger as purchases. With too little gold it sets out with less.')};
