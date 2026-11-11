@@ -76,6 +76,19 @@ export async function data(){
     // the words on the board
     const MS = MU, { lineFaults } = await import('./sim.mjs');
     for (const z of L){ for (const t of [MS.leadLine(g, z), MS.orderLine(z), MS.purseLine(g, z)]){ const f = lineFaults(t); if (f.length || /\bthe The\b|undefined/.test(t)) err(`The Muster board says "${t}": ${f.join(', ') || 'a slip'}.`, 'src/view/mustersheet.js'); } } }
+  // the G2 follow-up (iq-m5-201, the user's answer of 8 Nov): a bed past the old barracks' waits for the Company's next
+  // piece as well as the reserve and the next room; the lodgings kept at a lower rate; the Steward's forge work for the
+  // Company and the longest-serving hands only
+  { const ST = await imp('src/sim/steward.js'), FO = await imp('src/sim/forge.js'), g = crowd(G, H, 40, 30);
+    if (!(ST.gearFund(g) > 0)) err('The Company\'s next piece is not kept back before a bed past the old barracks\' (gearFund).', 'src/sim/steward.js');
+    if (!(ST.LODGE_UPKEEP > 0 && ST.LODGE_UPKEEP < 1)) err(`The lodgings' upkeep rate is ${ST.LODGE_UPKEEP}, not lowered.`, 'src/sim/steward.js');
+    g.rooms.forge = 3; g.charter.purse = 'Arm'; g.duties = g.duties || {}; for (const n of Object.keys(g.heroes).slice(4, 6)) g.heroes[n].duty = 'smith'; g.gold = 1e7; g.gems = []; g.materials = {scrap: 999, dust: 999, essence: 999, ember: 999};
+    const IT = (k) => ({uid: 'x' + k, name: 'Test blade', slot: 'weapon', rar: 'rar', power: 60, lv: 30, affixes: [], sockets: []});
+    let k = 0; for (const h of Object.values(g.heroes)) h.gear = {weapon: IT(k++)};
+    FO.stewardForge(g); if (!((g.forge || {}).queue || []).length) err('The forge check set the Steward no work to judge.', 'tools/police/guild173.mjs');
+    const core = new Set(H.coreRoster(g)); g.forge.queue = []; for (const [n, h] of Object.entries(g.heroes)){ h.gear.weapon = Object.assign(IT(k++), core.has(n) ? {rar: 'com'} : {}); } FO.stewardForge(g);      // (nothing left to temper in the core: the rest must be let be)
+    const owner = fid => Object.entries(g.heroes).find(([, h]) => Object.values(h.gear || {}).some(it => it && it.fid === fid));
+    for (const j of (g.forge || {}).queue || []){ if (!j.fid) continue; const o = owner(j.fid); if (o && !core.has(o[0])) err(`The Steward's forge works on ${o[0]}, outside the Company and the longest-serving hands.`, 'src/sim/forge.js'); } }
   // the save: version 4 retires the extra mark; no save in the corpus keeps one
   if (!(SV.SAVE_VER >= 4) || typeof SV.MIGRATIONS[4] !== 'function') err('The save\'s version 4 (the hold lifted) is missing.', 'src/sim/save.js');
   { const root = new URL('../savecorpus/', import.meta.url);

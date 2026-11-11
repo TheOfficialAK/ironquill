@@ -149,7 +149,7 @@ export async function sampleCampBeats(){
   const walk = v => { if (Array.isArray(v)){ if (v[0] === 'say' && v.length >= 3){ for (const t of [].concat(v[2])) if (typeof t === 'string') lines.push({who, text: V.natural(t, 'stoic')}); return; } for (const x of v) walk(x); } else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x); };
   walk(CS.HAPPEN); for (const k of Object.keys(CS)) if (k !== 'HAPPEN') walk(CS[k]);
   return [{src: 'camp happenings', where: 'the camp', names: [], lines}]; }
-/* the situations the builds since natural talk added (iq-m5-212, src/sim/talkbank.js, src/sim/talkrun.js, the battle
+/* the situations the builds since natural talk added (iq-m5-202, src/sim/talkbank.js, src/sim/talkrun.js, the battle
    kinds in src/sim/talk.js BATTLE, src/sim/newtalk.js): each forced on in turn in a played guild with every sample of its
    slots, and what heroes, townsfolk, keepers and the household say read like the rest; the battle kinds with ctx.battle,
    the dungeon's exchanges as exchanges. Returns the streams; `cover` (passed in) gets what each situation gave */

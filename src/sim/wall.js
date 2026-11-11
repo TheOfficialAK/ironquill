@@ -99,7 +99,7 @@ const CORE = {
   ambush_won: ['{us} tried to jump us on the road', '{us} ambush went well for us', 'nice try {us}', '{us} laid an ambush and got sent home', 'tell {us} to bring more next time'],
   statue: ['saw the new statue in {town}. bit much', '{us} put up a statue of themselves in {town}. we should do that', 'pigeons love the new statue in {town}', 'the statue in {town} looks nothing like them', 'they unveiled a statue in {town} today. there was cake',
     'went to {town} and everyone kept pointing at the statue', 'if we save {town} next time do we get a statue too', 'that statue in {town} is taller than they are'],
-  /* iq-m5-212: what the builds since natural talk added, as the other guilds would post about it */
+  /* iq-m5-202: what the builds since natural talk added, as the other guilds would post about it */
   raid_call: ['{us} pulled squads home off the roads. somebody is about to have a bad night', 'saw {us} squads marching home in a hurry', '{us} steward smells a raid coming', 'whoever is raiding {us}, they are ready for you',
     'all those {us} squads heading home at once. interesting', '{us} called their guard home. smart'],
   epic: ['{us} set out on some long road north. weeks, they say', 'heard {us} took on an epic journey. brave or daft', '{us} bought every lamp in {town} for some long trip', 'no sign of {us} on the roads lately. off somewhere deep',
@@ -190,7 +190,7 @@ export function wallEvents(g, on, ctx){
   { const Gm = (R.games || {}).next; if (Gm && Gm.place && Gm.start != null && Sn.games !== Gm.start){ Sn.games = Gm.start; const q = q0(); wallThread(g, q, 'games', Object.assign(base(q), {town: (placeById(Gm.place) || {name: 'town'}).name}), on); } }
   { const Au = R.auction, last = Au && (Au.results || [])[Au.results.length - 1]; if (last && Sn.auction !== last.week && (last.lots || []).length){ Sn.auction = last.week; if (r() < .6){ const q = q0(), lot = last.lots.find(l => l.winner && l.winner !== 'us') || last.lots[0];
       wallThread(g, q, 'auction', Object.assign(base(q), {lot: String(lot.name || 'the top lot').replace(/^The /, 'the ')}), on); } } }
-  // what the builds since natural talk added (iq-m5-212): squads called home before a raid, an epic set out, a dungeon
+  // what the builds since natural talk added (iq-m5-202): squads called home before a raid, an epic set out, a dungeon
   // filled again, a tale proved wrong, captains, a new name on the honours board
   { const P = R.raids && R.raids.plan, I = P && P.read; if (I && (I.called || []).length && Sn.raidCall !== P.at){ Sn.raidCall = P.at; const by = on.filter(z => z.id !== P.by); if (by.length && r() < .6){ const q = r.pick(by); wallThread(g, q, 'raid_call', base(q), on); } } }
   { const O = R.epics && R.epics.on; if (O && Sn.epic !== O.seed && r() < .5){ Sn.epic = O.seed; const q = q0(); wallThread(g, q, 'epic', base(q), on); } }

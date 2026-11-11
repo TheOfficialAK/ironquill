@@ -87,7 +87,7 @@ export function contractOpts(g, site, entK){
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
     where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span),
     ladder: planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}),
-    tenants: ten || null,      // (the talk's only: new tenants on its floors, sim/talkrun.js, iq-m5-212)
+    tenants: ten || null,      // (the talk's only: new tenants on its floors, sim/talkrun.js, iq-m5-202)
     tale: !quest && (entK == null || (T && T.site === site.id && entK === T.ent)) ? taleFor(g, site, T && T.site === site.id ? T.party : null, !!(T && T.site === site.id && T.mods && T.mods.survey)) : null};      // a rumour of what is inside, true or not (sim/tales.js, iq-m5-188): the Company's own contract only      // the unlock ladder's plan (sim/ladder.js, iq-m5-077)      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
 }
 /* what the weather is like underground this visit: the sky's weather felt below, by the site's terrain; seeded by the
@@ -155,7 +155,7 @@ function standText(g, tpls, says, m, n, speaker){
 function standLines(g, T, stand){
   const was = (T && T.stand) || {};
   for (const [m, n] of Object.entries(stand || {})) if (was[m] !== n) g.realm.feed.push({day: dayNo(g), text: standText(g, STAND_IN, STAND_SAY, m, n, n)});
-  for (const m of Object.keys(was)) if (!(stand || {})[m] && g.heroes[was[m]]){ g.realm.feed.push({day: dayNo(g), text: standText(g, REJOIN, REJOIN_SAY, m, was[m], m), good: true}); noteBack(g, {names: [m], from: 'standin', standin: was[m]}); }      // (for the talk, iq-m5-212)
+  for (const m of Object.keys(was)) if (!(stand || {})[m] && g.heroes[was[m]]){ g.realm.feed.push({day: dayNo(g), text: standText(g, REJOIN, REJOIN_SAY, m, was[m], m), good: true}); noteBack(g, {names: [m], from: 'standin', standin: was[m]}); }      // (for the talk, iq-m5-202)
 }
 
 /* a scene of the place still being played out by members of the Company (down the deep seam, out on the Long Hunt, a
@@ -380,7 +380,7 @@ export function tripStep(g){
     pinRides(fitScenes(events, end - g.clock), end - g.clock);
     const pot = takeDraughts(g), sup0 = porterSupplies(g, place), lard = takeLarder(g), sup = lard ? Object.assign({}, sup0 || {}, {bread: ((sup0 || {}).bread || 0) + lard}) : sup0;      // a meal or two from the camps in the packs (sim/campnight.js)      // the household's porters pack one more of what ran short (sim/household.js)
     const ent = pickEntrance(g, site);
-    if (place === 'hall') noteLeft(g);      // (for the talk: how long the Company is away, iq-m5-212)
+    if (place === 'hall') noteLeft(g);      // (for the talk: how long the Company is away, iq-m5-202)
     R.trip = {phase: 'out', kind: 'contract', why: pick && dest ? 'your pick' : sWhy, quest: (pick && pick.quest) || (sn0 && sn0.quest) || null, from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);
     if (surveyOn(g, site.id)) R.trip.mods.survey = true;      // the first traps of each floor known, the lair read surer (sim/scholars.js, sim/run.js)
@@ -411,7 +411,7 @@ export function tripStep(g){
     // mended (a contract waits for that on its own); a stay in the town is for another time
     const smith = T.smith && !turned && (placeById(place) || isCamp(place));      // (T.smith 'rest': it broke camp, so it rests here instead)
     const stay = T.mend || turned || smith ? 0 : base && base.stay != null ? base.stay : stayHours(place), rest = turned || (smith && T.smith !== 'rest') ? 0 : REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest'));
-    if (place === 'hall') noteHome(g, (T.party || []).concat(T.carry || []));      // (home after a long trip: for the talk, iq-m5-212)
+    if (place === 'hall') noteHome(g, (T.party || []).concat(T.carry || []));      // (home after a long trip: for the talk, iq-m5-202)
     Object.assign(T, {phase: 'home', place, arrived: g.clock, restUntil: g.clock + rest*HOUR, readyAt: g.clock + (rest + stay)*HOUR, why: base && !smith ? base.why : T.mend ? `rests at ${placeName(place)} while the wounded are tended` : smith ? 'has its gear mended' : stay ? `stays in ${placeName(place)}${(w => w ? ' ' + w : '')(purposeWords(g, T.purpose))}` : `rests at ${placeName(place)}`});
     if (smith){ wearHour(g); const sp = mendSpot(g, (T.party || [])[0]); T.why = `has its gear mended by ${sp.by}`; }      // the smith's pace from now
     if (base && base.tended.length) R.feed.push({day: dayNo(g), text: `At ${isCamp(place) ? 'the forward camp' : 'the chapter house'} the wounds of ${listNames(base.tended)} are cleaned and dressed.`, good: true});

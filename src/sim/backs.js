@@ -1,4 +1,4 @@
-/* Who came back, and from what (iq-m5-212; the user, 11 Nov, by the parent session: talk when a hero returns). A short
+/* Who came back, and from what (iq-m5-202; the user, 11 Nov, by the parent session: talk when a hero returns). A short
    record the talk reads (sim/talkbank.js reunions): a hero mended and back with the Company or home, a lent hero home
    from their day with another guild, a squad home to the Quarter, a member back in their seat as the stand-in steps
    down, the Company home after a long trip or an epic. Nothing in the sim reads it: it is written where the return

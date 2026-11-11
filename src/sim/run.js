@@ -1576,7 +1576,7 @@ function tacCalls(run, heroes, P){
     const nearest = L && run.foes.filter(q => q.alive && q.aware && q.team === 1 && q.kind !== 'cage').sort((a, b) => dist(a, L) - dist(b, L) || a.id - b.id)[0];
     if (kind && L && P.n >= 2 && nearest !== f && run.t - (R.callT == null ? -99 : R.callT) > TAC.callGap && (kind !== R.lastKind || run.t - R.callT > 24)){
       R.callT = run.t; R.lastKind = kind; const C = CALLS[kind];
-      if (!run.bubbles.some(b => b.id === L.id) && !L.asleep){ const t = freshBark(run, C.say); if (t){ bubble(run, L, voiceLine(run, L, t), 2.4); answerCall(run, L, 'call'); } }      // (answered by one of the others, iq-m5-212)
+      if (!run.bubbles.some(b => b.id === L.id) && !L.asleep){ const t = freshBark(run, C.say); if (t){ bubble(run, L, voiceLine(run, L, t), 2.4); answerCall(run, L, 'call'); } }      // (answered by one of the others, iq-m5-202)
       if (R.logNo !== run.fightNo && (P.n >= 3 || kind === 'healer' || kind === 'summoner')){ R.logNo = run.fightNo; logLine(run, run.br.pick(C.log).replace('{L}', L.name).replace('{F}', foeWord(f))); }
       if (P.allies.length && run.meet && R.allyNo !== run.fightNo){ R.allyNo = run.fightNo; logLine(run, run.br.pick(CALLS.ally.log).replace('{A}', run.meet.They || 'The others').replace('{L}', L.name)); } } }
   // the ground (iq-m5-171): the pull or the passage held, the regroup, the healer's call for help, and the foes' answer
@@ -3085,7 +3085,7 @@ export function raidStep(run){
   const R = run.raid, d = run.d; if (R.done) return;
   if (R.endT > 0){ R.endT -= DT; if (R.endT <= 0) finishRaid(run); return; }
   const heroes = standing(run), raiders = run.foes.filter(f => f.alive);
-  if (raiders.length && run.br && !run.noTalk) raidTalk(run, heroes, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); });      // the defenders' shouts (sim/talk.js, iq-m5-212; the raid's banter stream only)
+  if (raiders.length && run.br && !run.noTalk) raidTalk(run, heroes, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); });      // the defenders' shouts (sim/talk.js, iq-m5-202; the raid's banter stream only)
   // the alarm: a guard on post makes a perception check now and then (Vigilant guards are sharper); a raider seen by a
   // hero at home (or heard close by through a wall or a window: the Guild Quarter's houses stand apart) raises it; so does the first blow; the ward (Warded vault and up) raised it the moment they came in
   if (R.alarm == null && heroes.some(h => h.hp < h.maxHp)) raiseAlarm(run, 'Steel in the hall: the raiders are found!');

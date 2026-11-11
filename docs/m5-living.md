@@ -3829,6 +3829,34 @@ notice board", Greywater's board "The notice board", as build 3 renamed its labe
   only (a voice's stamp three times in 2,626 lines, no night in Hollowmere Deep to watch, the giant bosses not built, an
   unplayed path in the tactics check, the cleric's share of lines).
 
+## iq-m5-201: the G2 follow-up, the gold kept for the Company's gear (11 Nov, branch `work-hire201`, from main at iq-m5-186)
+The user's answers of 8 Nov to G2's three open questions, "as recommended": (1) the guild's level stays as built (the
+Company and the longest-serving hands, as many as the old barracks held); (3) a squad's haul and gems stay in the renown
+pool; (2) the Steward hires past the old beds only while the gold also covers the Company's gear, and the lodgings' upkeep
+is lowered too if the gold is still drained. Built:
+- **A bed past the old barracks' waits for the Company's next piece** (`sim/steward.js gearFund`, `GEAR_KEEP` 1): on top
+  of the reserve and the next room's want, the coffers keep what a master's commission for the Company's least-levelled
+  member would cost (`sim/forge.js commCost`: its gold and the materials sent for; about 2,600 gold at day 100, 4,600 at
+  day 450 on seed 4100).
+- **The Steward's forge work for the Company and the longest-serving hands** (`sim/forge.js stewardForge`, `hall.js
+  coreRoster`): measured, the gold was drained by the forge, not the hiring: on seed 6100 at day 1,500 the forge took 2.06
+  million against main-before-G2's 1.63 million, the Steward tempering and socketing the gear of the dozens of squad
+  heroes at home while the Company was out; now, as before G2, he tends the Company and as many others as the old
+  barracks held, and the rest of a big roster wears what its contracts bring.
+- **The lodgings at half the upkeep** (`LODGE_UPKEEP` .5: the barracks' tiers IV and V and the four lodgings).
+- Check: `tools/police/guild173.mjs` data (the Company's piece kept back, the lodgings' rate, the forge's work only for the
+  core, with a guard that the check sets the Steward some work).
+
+Measured (`measure.mjs` in the session's scratch: one guild each, no input, Arm; renown and the gold the guild had or spent
+in the Treasury at day 1,500):
+| seed | before G2 (iq-m5-178) | main at iq-m5-186 (G2) | with the gear's gold only | and the forge for the core | and the lodgings' upkeep (built) |
+|---|---|---|---|---|---|
+| 4100 | 107,213; 175k + 973k | 90,673; 28k + 336k | 85,931; 16k + 388k | 81,786; 77k + 579k | 81,286; 46k + 476k |
+| 6100 | 93,451; 181k + 789k | 72,989; 8k + 202k | 83,930; 27k + 245k | 85,942; 48k + 592k | 84,857; 187k + 653k |
+The gold is back near its pace before G2 (the coffers and the Treasury 0.52 and 0.84 million against 1.15 and 0.97; G2
+left 0.36 and 0.21), so the Treasury's commissions run again. Renown on the two seeds is 83,072 on average against G2's
+81,831 and 100,332 before G2: the gold did not bring the renown back; rank B came on days 1,205 and 1,146 (before G2 941
+and 1,131). Further out, seed 6100 at day 2,500: renown 150,966 against 187,409 before G2 (19% behind; before G2 reached rank A on day 2,623), the coffers and the Treasury 2.26 million against 2.54 million (the gold back to nine tenths), 61 heroes. What still keeps the bigger guild's renown behind is not found yet: an open question.
 
 ## iq-m5-191 (built as iq-m5-196): collections (8 Nov, branch `work-coll196`, from main at iq-m5-178, merged with main at iq-m5-180, iq-m5-186 and iq-m5-189)
 
@@ -4178,7 +4206,7 @@ A new tier on a standing building (`b.retier`) keeps its walls, roof and dressin
 **The Treasury's wings and the memorial (the user's yes, 11 Nov).** The masons also build the Treasury's new wings and the founders' memorial, by the same stages: `sitesOf` reads every site at once (the room project, a wing being raised, the memorial) with its stage by the time it has had (a wing's and the memorial's `start` and `until`, in game hours). A wing is a guild building on its own plot, so it is painted and dressed exactly as a room is. The memorial on the square (`hallgrid.js memorialPlot`, the same cells it stands on) is set out with a line and stone (1), its plinth rising in scaffolding with a gin pole (2), the Company set up in stone under the scaffold (3), the last of it struck with a mortar board left (4); the old flat scaffold sprites there give way to them. The three masons come in for their working day whenever a wing or the memorial is under way, as well as with a project's craftsmen, and share their days between the sites; heroes on BUILD stay at the guild's own room project. The check covers both (every wing's plot painted at every stage; a wing and the memorial laid out at each stage, dressed, never alike, the masons at work), the shots tool takes them (`wing-s1` to `s4`, `memorial-s1` to `s4`).
 
 
-## iq-m5-212: talk for every new feature (11 Nov, branch `work-talk212`, from main at iq-m5-197)
+## iq-m5-202: talk for every new feature (11 Nov, branch `work-talk212`, from main at iq-m5-197)
 The user's standing rule of 11 Nov ("for any of the new builds and features, ensure the language and conversations engines updates and improves its bank so it encompasses every reaction and change in situation accordingly"), applied to the sixteen builds from iq-m5-167 to iq-m5-197 that came before the rule. Cosmetic only. **The lines stay private:** counts and kinds below, never a line.
 
 **One bank of situations** (`src/sim/talkbank.js`). A situation is something going on that people would talk about, with a read-only test of the save (`live(g, o)`, the slots to fill or null) and lines for whoever would speak: 20 situations, 135 lines for heroes, 56 exchanges (an opener and the reply that follows it), 14 for townsfolk, 11 for keepers across the counter, 20 for the Quarter's household (and the reunions below). A line may lead with a sub-key and a mood; light moods are never said while a friend of the speaker is hurt or away mending. Drawn by the views' own calls: `chitchat.js heroChat` (a pool weighted up when something is going on), `heroExchange` (the reply from one of the others, never the friend it is about), `folkMood`, `keepertalk.js keeperTalk`, the household in `hallmap.js`; every line put in the speaker's voice and remembered, so nothing comes round inside a stay. The situations, by build:

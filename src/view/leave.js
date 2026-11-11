@@ -135,7 +135,7 @@ function stepAlong(w, sp, dt){
 const faceGate = (w, G) => { const f = G.gate; w.facing = (f[0] - w.x - (f[1] - w.y)) >= 0 ? 1 : -1; };
 
 /* every leaving and arriving group moved one tick */
-/* a word as they go (iq-m5-212, the talk bank's LEAVE_SAY): once a group and a kind at most, now and then, never from
+/* a word as they go (iq-m5-202, the talk bank's LEAVE_SAY): once a group and a kind at most, now and then, never from
    someone asleep; the map's adapter puts it in a bubble in the speaker's voice (A.say). Cosmetic: the views' random */
 export const LEAVE_TALK = {gather: .55, wait: .5, go: .6, hurt: .8, arrive: .5, waitAfter: 4};
 function talk(A, grp, kind, w){ if (!A.say || !w || w.asleep || w.lying) return; const S = grp.said || (grp.said = {}); if (S[kind]) return; S[kind] = true;

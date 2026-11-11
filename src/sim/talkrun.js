@@ -1,4 +1,4 @@
-/* The dungeon's share of the talk bank (iq-m5-212; the user, 11 Nov: the language and conversation engines take in every
+/* The dungeon's share of the talk bank (iq-m5-202; the user, 11 Nov: the language and conversation engines take in every
    new situation). Between fights the party talks about what is going on in this contract: a doorway held or a regroup
    that saved them (the battle AI, iq-m5-167 and 171), a tale of the place that proved wrong or new tenants on its floors
    (iq-m5-188), the long dark of an epic's deep stretch (iq-m5-187), a friend shaken or one who found their nerve
@@ -30,7 +30,7 @@ export const RUN_BANK = [
       ['deep|awed|Nobody\'s walked these halls in an age.', 'And they built them for something bigger than us.'], ['deep|weary|How far down does this go?', 'Far enough to tell our grandchildren about.'],
       ['deep|awed|Listen. Nothing. Not even water.', 'I\'d rather the water, to be honest.'])},
   /* a hero rejoining the party inside the dungeon mid-contract (the Party Finder, iq-m5-211, sets run.rejoined = {name}) */
-  {id: 'rejoin', feat: ['iq-m5-212'], a: 'other', b: 'about',
+  {id: 'rejoin', feat: ['iq-m5-202'], a: 'other', b: 'about',
     live: run => { const J = run.rejoined; return J && J.name && run.t - (J.t || 0) < 90 && !run.inFight ? {k: 'in', b: J.name} : null; },
     ex: X(['in|There you are, {b}. Took your time.', 'The way down was longer than they said.'], ['in|Welcome back, {b}. Grab a torch.', 'Good to be back. What have I missed?'],
       ['in|tense|You found us. Anything follow you down?', 'Nothing I didn\'t deal with on the stairs.'])},

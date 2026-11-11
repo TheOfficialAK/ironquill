@@ -1,4 +1,4 @@
-/* The talk bank for what the game has grown since natural talk was set down (iq-m5-212; the user, 11 Nov: "for any of
+/* The talk bank for what the game has grown since natural talk was set down (iq-m5-202; the user, 11 Nov: "for any of
    the new builds and features, ensure the language and conversations engines updates and improves its bank so it
    encompasses every reaction and change in situation accordingly"). Cosmetic only: it reads the save, never writes it,
    and draws only from the caller's own random (the views' Math.random, a keeper's own stream).
@@ -234,7 +234,7 @@ export const TOPICS = [
     folk: L('won|Heard the «G» hall saw off raiders. Good for them.', 'lost|They say raiders got into the «G» vault. Shocking.'),
     house: L('won|Sweep the yard. Raiders leave a mess even when they lose.', 'lost|grieving|Tidy what they broke. Quietly now.')}
 ];
-/* ---------------------------------------------------------------- reunions (iq-m5-212, the user by the parent session):
+/* ---------------------------------------------------------------- reunions (iq-m5-202, the user by the parent session):
    a hero back from mending, a lent day with another guild, a squad home to the Quarter, a member back in their seat as the
    stand-in steps down, the Company home after a long trip or an epic (sim/backs.js). Two sides: the welcome ('them': glad,
    teasing, worried when they come back hurt or worn, sober when it went badly) and the returner's own words ('me'); then
@@ -246,7 +246,7 @@ function reunionLive(g, o){ const here = [o && o.name].concat((o && o.mates) || 
     if (!me && !rest.length) continue;      // (only those who came back there: they talk among themselves of being home, as 'me')
     return {side: me ? 'me' : 'them', who, from: b.from, tone: BACK_TONE(g, b, who), stand: b.standin || null, guild: b.guild || null, squad: b.squad || null, rec: b}; }
   return null; }
-const REUNION = {id: 'reunion', feat: ['iq-m5-212'], where: 'hall,town,camp', w: 3,
+const REUNION = {id: 'reunion', feat: ['iq-m5-202'], where: 'hall,town,camp', w: 3,
   live: (g, o) => reunionLive(g, o),
   say: L('them|glad|There\'s {who}. About time.', 'them|glad|Look who\'s back.', 'them|wry|{who}! We\'d started dividing your things.', 'them|worry|tense|{who}\'s back, but look at them. Go easy.',
     'them|sober|{who}\'s home. Let them be a while.', 'them|mend|glad|{who}\'s mended. Good to see them on their feet.', 'them|loan|{who}\'s back from the day with {guild}.', 'them|squad|{who}\'s lot are home. Kettle on.',
@@ -370,7 +370,7 @@ export const FEATURES = {
   'iq-m5-194': {what: 'leaving together', leave: true},
   'iq-m5-195': {what: 'the lushness pass: the country by the month', topics: ['country'], wall: ['country']},
   'iq-m5-196': {what: 'road scenes by the way of travel, the coach', topics: ['ride'], wall: ['ride']},
-  'iq-m5-212': {what: 'reunions: a hero back from mending, a lent day, a squad, a stand-in, a long trip or an epic', topics: ['reunion'], run: ['rejoin']},
+  'iq-m5-202': {what: 'reunions: a hero back from mending, a lent day, a squad, a stand-in, a long trip or an epic', topics: ['reunion'], run: ['rejoin']},
   'iq-m5-197': {what: 'raids: squads called home, raiders on the road', topics: ['raid_coming', 'raid_after'], battle: ['raid', 'raidBack'], wall: ['raid_call']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn

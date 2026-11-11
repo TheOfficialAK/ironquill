@@ -40,7 +40,7 @@ export class CampWatch {
     gate = gate || [d.W - 1.5, d.H/2]; const far = Math.round(Math.hypot(gate[0] - fire[0], gate[1] - fire[1]));
     this.tail = {d, gate, inward: fire, from: [Math.max(3, far - 12), Math.max(6, far - 7)], key: 'biv', has: h => run.heroes.includes(h), remove: h => { const i = run.heroes.indexOf(h); if (i >= 0) run.heroes.splice(i, 1); if (this.px) this.px.delete(h); },
       prep: h => { h.sleep = false; h.inTent = false; if (h.carried){ h.carried = false; h.hurt = true; } h.rest = null; h.downed = false; h.seated = null; h.seatView = null; h.dk = 0; if (h.anim){ h.anim.work = null; h.anim.walk = h.anim.walk || 0; } h.workT = 0; },
-      say: (h, t) => { if (!(run.bubbles || []).some(b => b.id === h.id)) (run.bubbles || (run.bubbles = [])).push({id: h.id, text: speak({name: h.name, cls: h.cls, traits: h.traits || []}, t), t: 2.4}); }};      // (a word as they go, iq-m5-212)
+      say: (h, t) => { if (!(run.bubbles || []).some(b => b.id === h.id)) (run.bubbles || (run.bubbles = [])).push({id: h.id, text: speak({name: h.name, cls: h.cls, traits: h.traits || []}, t), t: 2.4}); }};      // (a word as they go, iq-m5-202)
     if (!beginLeave(this, this.tail, run.heroes.slice(), {id: 'camp', who: 'company'})) this.tail = null; }
   /* the camp's 3D things (bedrolls at a person's length, the banner in the guild's colours) */
   dress(g){ const d = this.run.d;

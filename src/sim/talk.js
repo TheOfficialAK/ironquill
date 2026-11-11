@@ -1087,7 +1087,7 @@ function fromMood(run, B, st){
    find or a tally, and nothing is said in a light voice; a line said lately is not said again inside the span */
 const CHEERY = new Set(['power_find', 'power_fired', 'gold', 'equip', 'great_loot', 'kills', 'cache', 'nat20', 'interrupt', 'close', 'odds', 'memory']);
 export const friendDown = run => (run.heroes || []).some(h => h.downed && h.alive && !h.dead) || (run.bb || []).some(f => f.k === 'ally_down' && run.t - f.t < 60);
-/* what is going on in this contract (sim/talkrun.js, iq-m5-212): a doorway held, a tale proved wrong, new tenants, an epic's
+/* what is going on in this contract (sim/talkrun.js, iq-m5-202): a doorway held, a tale proved wrong, new tenants, an epic's
    long dark, a friend shaken; an exchange of two, once a contract each */
 export const BANK_RUN = {chance: .3};
 function fromBank(run, B, st){ if (st.length < 2) return null; const L = runTopics(run, friendDown(run)); if (!L.length) return null; const x = pick(B, L), v = x.v;
@@ -1182,7 +1182,7 @@ export const BATTLE = {
     blunt: ['{b} down!', 'Cover {b}.', 'Get {b}.'], poetic: ['{b}! Hold on!', 'Not {b}. Not {b}.', '{b}!'], devout: ['{b}! Hold on!', 'I\'m coming, {b}!', 'Stay with us, {b}!'],
     sly: ['Get {b} up!', '{b}! Don\'t you dare!', 'Cover {b}!'], cheerful: ['{b}! Up you get!', 'Hold on, {b}!', '{b}!'], stoic: ['{b}.', 'Cover {b}.', 'To {b}.'],
     fierce: ['{b}! Nobody touches {b}!', 'Get away from {b}!', '{b}! Get up!']}),
-  /* iq-m5-212: the battle AI's calls answered (iq-m5-167, 171), a shaken friend steadied and courage found (iq-m5-190),
+  /* iq-m5-202: the battle AI's calls answered (iq-m5-167, 171), a shaken friend steadied and courage found (iq-m5-190),
      the hall defended against raiders (iq-m5-197). Short, and never light */
   callBack: BT({gruff: ['On it.', 'Got it.', 'With you.'], dry: ['Fine. That one.', 'If you insist.', 'On it.'], grand: ['As you say!', 'At once!', 'Consider it done.'],
     warm: ['Right with you!', 'Got it, love!', 'On my way!'], eager: ['On it!', 'Got it! Going!', 'Leave it to me!'], nervous: ['That one? Right!', 'Going! Going!', 'Yes, yes!'],
@@ -1231,14 +1231,14 @@ export const BATTLE = {
     fierce: ['OUT!', 'With you!', 'Break them!']})
 };
 /* a call of the fight's plan answered by one of the others (sim/tactics.js CALLS: the focus, the pull to the doorway, the
-   regroup; iq-m5-212): queued a moment after the call, on the run's banter stream only */
+   regroup; iq-m5-202): queued a moment after the call, on the run's banter stream only */
 export const ANSWER_CALL = {call: 'callBack', pull: 'pullBack', hold: 'pullBack', regroup: 'regroupBack', chance: .5, after: 1.3};
 export function answerCall(run, by, kind){
   const tk = run.talk, k = ANSWER_CALL[kind], B = run.br; if (!tk || !k || !B) return; tk.called = {kind, t: run.t};      // (talked over after the fight, sim/talkrun.js)
   const st = run.heroes.filter(h => h !== by && h.alive && !h.downed && !h.dead && !h.asleep && !h.sleep); if (!st.length || B() >= ANSWER_CALL.chance) return;
   const h = pick(B, st), L0 = (BATTLE[k] || {})[voiceOf(h)] || BATTLE[k].stoic, L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return;
   const t = pick(B, L); noteSaid(vmem(run), t); (tk.bq || (tk.bq = [])).push({t: run.t + ANSWER_CALL.after, h, text: t, meta: {way: 'even', kind: k, light: false}}); }
-/* the hall defended (iq-m5-212): now and then a defender shouts, another answers. The raid's own banter stream (run.br) */
+/* the hall defended (iq-m5-202): now and then a defender shouts, another answers. The raid's own banter stream (run.br) */
 export const RAID_TALK = {every: [5, 10], answer: .55};
 export function raidTalk(run, heroes, say){
   const T = run.raidTalk || (run.raidTalk = {next: 2 + run.br()*3, q: []}), B = run.br;
@@ -1299,7 +1299,7 @@ export function battleTalk(run, st, say){
   for (const h of run.heroes){ const s = snap[h.id] || (snap[h.id] = {k: h.kills || 0, hp: h.hp});
     if (h.alive && !h.downed){ if ((h.kills || 0) > s.k) kill = h; if (s.hp - h.hp > h.maxHp*.24 && h.hp > 0) blow = h; }
     s.k = h.kills || 0; s.hp = h.hp; }
-  // a friend shaken, or one who finds courage (sim/stress.js nerve, iq-m5-212): a word to them, their answer
+  // a friend shaken, or one who finds courage (sim/stress.js nerve, iq-m5-202): a word to them, their answer
   const nv = tk.nv || (tk.nv = {}); let shook = null, brave = null;
   for (const h of run.heroes){ const s = nv[h.id] || (nv[h.id] = {sh: !!h.shaken, v: h.virtue || null}); if (h.alive && !h.downed){ if (h.shaken && !s.sh) shook = h; if (h.virtue && h.virtue !== s.v) brave = h; } s.sh = !!h.shaken; s.v = h.virtue || null; }
   if (tk.bq && tk.bq.length){ const q = tk.bq[0]; if (q.t <= run.t){ tk.bq.shift(); tk.bmeta = q.meta; if (q.h.alive && !q.h.downed && !(q.meta.light && friendDown(run))) say(q.h, q.text); } }

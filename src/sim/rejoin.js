@@ -7,7 +7,7 @@
    a real journey with its own hours (sim/travel.js via pathBetween). Deterministic: no random numbers.
    State g.realm.rejoin: [{name, phase: 'healers' (on the way to the healers) | 'mend' | 'road' | 'wait', from, to,
    start, end, path, home (go to the hall, not the Company)}]. Called hourly from basesHour (sim/camps.js). */
-import { noteBack } from './backs.js';      // who came back, for the talk (iq-m5-212)
+import { noteBack } from './backs.js';      // who came back, for the talk (iq-m5-202)
 const backFrom = (g, q, h) => noteBack(g, {names: [q.name], from: q.mend ? 'mend' : 'company', since: q.start, hurt: injured(g, h), where: q.to});
 import { hasTemple, templePlaces } from './works.js';
 import { chapterOpen, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
