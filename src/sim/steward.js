@@ -10,7 +10,7 @@
 import { commissionsDay } from './commissions.js';
 import { subsDay } from './subclasses.js';
 import { isFront, isHealer, fillCls } from './classes.js';
-import { ROOMS, projectCost, canAfford, startProject, rosterCap, guildBeds, oldBeds, autoBeds, HIRE_PAST, tierOpen, tierRank, LODGINGS, hire, guildLevel, maxTier, armouryBill } from './hall.js';
+import { ROOMS, projectCost, canAfford, startProject, rosterCap, guildBeds, oldBeds, autoBeds, HIRE_PAST, tierOpen, tierRank, LODGINGS, hire, guildLevel, maxTier, armouryBill, FIVE_TIER } from './hall.js';
 import { powerAt, dayNo, mapReach, rankIndex, gradeOfLevel, roman, RANKS } from './realm.js';
 import { MATERIALS } from './items.js';
 import { guardWage } from './vault.js';
@@ -303,7 +303,7 @@ function stewardDay0(g){
     // and only while the last week's takings, after the wages, the household, the upkeep and the repairs, pay the newcomer's
     // retainer twice over: until G2 sends them out in squads that pay their own way, the guild keeps only the roster its
     // income carries (the user's rule: the hall must never be starved)
-    const past = Object.keys(g.heroes).length + pendingRecruits(g).length >= oldBeds(g), plan = past ? ownPlan(g) : null, floor = past ? reserve(g) + (plan ? plan.want || 0 : 0) + gearFund(g) : reserve(g);      // (and the Company's gear, iq-m5-201)
+    const past = Object.keys(g.heroes).length + pendingRecruits(g).length >= oldBeds(g), plan = past ? ownPlan(g) : null, late = plan && plan.tier > 3 && FIVE_TIER.includes(plan.room), floor = past ? reserve(g) + (plan && !late ? plan.want || 0 : 0) + gearFund(g) : reserve(g);      // (iq-m5-218: a tier IV or V saved for never holds back a bed)      // (and the Company's gear, iq-m5-201)
     const carried = !past || !c || carries(g, Math.round(heroWage({lv: c.p.lv})*RETAINER));
     if (c && carried && g.gold >= floor + c.p.fee * (purse === 'Save' ? 3 : 1)){ const {name, cls, fee} = c.p;
       if (hire(g, c.i) === 'ok'){ S.hired = day; S.hires.push(day); b.hire += fee; S.lastHire = {day, text: `The Steward hired ${name}, a ${cls}, for ${money(fee)} gold.`}; feed(g, S.lastHire.text); } }
