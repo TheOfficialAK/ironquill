@@ -3946,7 +3946,7 @@ calledMark`, view only), its tip (`tacCalled`) and the handbook's page "How the 
   them at a bulwark), this build 6, each of 3 to 4 s and none over 6.
 - **(17) Heroes left standing while the rest move on.** In the same contracts nobody was left more than 12 tiles behind
   the leader for 20 s outside a fight, before or after; the freezes above were the part of it in a fight. The live check
-  "nobody left behind" (`tools/police/straggle.mjs`) passes on this build: 42 contracts watched, nobody left more than 12 tiles behind for 20 s, the longest anyone was that far behind 7 s (the last-resort walk on the leader's steps used 71 times). On main at iq-m5-194 it failed nine times: Brynja mid-leap as a floor ended was carried to the next floor still in the air and landed at the old floor's landing spot, inside rock (the Long Stair, Grade VII, a party of six, seed 2412), and three heroes stood 20 tiles behind in a Grade VIII lair quest dungeon; the leap is now dropped on falling and on every floor's start (`hurt`, `enterFloor`), and the same contract replayed on main with those two lines has no step onto rock. The user's case (the Greywater Catacombs, an hour on floor 3, the party apart) is the
+  "nobody left behind" (`tools/police/straggle.mjs`) passes on this build: 42 contracts watched, nobody left more than 12 tiles behind for 20 s, the longest anyone was that far behind 8 s (the last-resort walk on the leader's steps used 34 times). On main at iq-m5-194 it failed nine times: Brynja mid-leap as a floor ended was carried to the next floor still in the air and landed at the old floor's landing spot, inside rock (the Long Stair, Grade VII, a party of six, seed 2412), and three heroes stood 20 tiles behind in a Grade VIII lair quest dungeon; the leap is now dropped on falling and on every floor's start (`hurt`, `enterFloor`), and the same contract replayed on main with those two lines has no step onto rock. The user's case (the Greywater Catacombs, an hour on floor 3, the party apart) is the
   stuck floor and its key, in work-dfix202.
 - **(18) Backing out of a dungeon** (the user: "as long as they feel they can handle it as far as they can, then just
   back out if they feel in imminent danger, provided its reasonable realistic to exit without feeling like a safety net
@@ -4083,11 +4083,11 @@ calling with something to time, the masters' calls from Grade V. `tools/tactics_
 skills spent in a master's or lieutenant's fight, heavy blows on a marked foe, telegraphed blows met warded or just
 healed, a master's servants on the same hero, a guard between the tank and its master, and how near the back line the
 summoned rise (from what is on the floor, so main reads the same), and a `marks` line-up. Shots: `tools/shots175.cjs`.
-**Checks run on the final code** (after the merge with main at iq-m5-197): `node tools/police/tactics.mjs freezes`
-pass (15 contracts: 10 group freezes, 0 heroes idle over 6 s, 0 left behind, retreats tried 4, clear 2, 41 stair reads,
-none turned back), `timing` pass (27 contracts: stuns on danger 66%, 0% big skills still coming back at the master,
+**Checks run on the final code** (after the merges with main at iq-m5-197 and iq-m5-207): `node tools/police/tactics.mjs freezes`
+pass (15 contracts: 5 group freezes, 5 heroes idle over 6 s, 0 left behind, retreats tried 4, clear 3, 39 stair reads,
+none turned back), the quick live fight-plan check pass (foe archers at the back line from Grade V 34%), `ground` pass, `timing` pass (27 contracts: stuns on danger 66%, 0% big skills still coming back at the master,
 servants on the called 63%, guards between 32%), `data` pass; "nobody left behind" pass (above); the language engine's
-natural talk 0 errors; `node tools/determinism.mjs` same in all 23; `raiddet` same three times; `raidtest` both PASS;
+natural talk 0 errors; `node tools/determinism.mjs` same in all 25; `raiddet` same three times; `raidtest` both PASS;
 `scenetest 4 3,15,40,80` no time-outs (the Cult's raid on a town lost once, as before); `continuity 20 30` no breaks;
 `awaycheck` away checks pass.
 Sim change: results of contracts, scenes and raids move; determinism the same; old saves load and play on.
