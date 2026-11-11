@@ -3828,3 +3828,55 @@ notice board", Greywater's board "The notice board", as build 3 renamed its labe
   --quick`, 46 saves); the police's static and data layers with no errors; the engine pass (ui, language) passes with warnings
   only (a voice's stamp three times in 2,626 lines, no night in Hollowmere Deep to watch, the giant bosses not built, an
   unplayed path in the tactics check, the cleric's share of lines).
+
+## iq-m5-204: road scenes by the way the Company travels, business then a spread, "on the way" only on the way, words that fit the hand (11 Nov, branch `work-scenefix204`, from main at iq-m5-186)
+The user's points 4, 6, 9 and 12 of 11 Nov, seen on the installed app (their photos did not reach us). Departures from towns,
+the Quarter and camps are left to `work-leave200`.
+
+- **(4) Road scenes by the way the Company travels.** Cause: a road event was chosen and staged on the road map on foot
+  wherever it fell, whether the Company was walking, in a coach, on a riverboat or on a ship (`sim/events.js roadEvents`
+  never read the journey's legs), and the scene's end left a big card over a frozen scene until CONTINUE. Fix:
+  - each event takes the travel mode of the leg it falls on (`fitRide`, from `sim/travel.js legAt`; a night's halt counts as
+    on foot). Nothing on the road befalls a boat or a ship: an event that would fall on a leg afloat moves to the nearest leg
+    on land (spread when two land on one); a journey all afloat has none, save a story's road step, met as they step ashore.
+    After the spacing (`fitScenes`) each event is pinned to fire where it was staged (`pinRides`: the share of the clock at
+    which the Company has travelled that far, the scenes' halts before it left out), so the map and the scene agree. Played
+    for 3 guilds over 40 days with gold for fares: 15 coach scenes on coach legs, 75 on foot, 42 at night halts, none afloat,
+    none off its leg (one at a night's halt on a coach journey, pushed by the spacing).
+  - a scene met by coach (`o.ride`) opens with the Company climbing down one by one (`sim/run.js alightTime`, a wait beat:
+    0.45 s, then 0.38 s each, 0.35 s to settle), so watching and the settled result agree; scenes on foot are exactly as
+    before (`node tools/determinism.mjs` the same). The coach (`view/propart.js coachgo`, `coachArt`: a lacquered body,
+    glazed windows and doors, the luggage on the roof, the coachman on his box, a pair on a pole, four facings, wheels that
+    turn) stands pulled up in a lane beside where the road comes in; each steps down from its door; as they walk on it comes
+    up behind them, each climbs back in as it draws level, and it drives on off the map, the camera following it
+    (`view/sceneride.js rideFrame`; view only). Turned back (a toll not paid), they walk back to it and it turns round.
+  - the end: once the Company has gone on towards the map's edge (by coach, everyone aboard, or 5.5 s at most), the scene
+    fades by itself (`main.js SCENE_FADE`, 1.4 s) back to the map, and a small card says how it ended (`hud.sceneToast`,
+    `sceneLines`, `sceneToastDraw`: just above the tab bar; a tap on it or 9 s closes it; "rides on" by coach).
+- **(6) Standing in the quest building.** Cause: the quest step itself (`quest` in `sim/life.js`) is a walk round the town
+  asking, which moves; but business at a keeper's counter, a desk or a board is held by the life engine for one to five game
+  hours (the notice board an hour, the guild hall, a bounty at the barracks, the bank, the shops, the temple's confession,
+  the tailor, the anvil three to six), and the view played all of it as one pose at one spot: one to four minutes of
+  standing still. Fix (view only, `view/perform.js`): the business takes `BIZ` seconds (10 to 50 by the kind), then the rest
+  of the stint is spread over what one does there (`LINGER`: sat a while, over a drink where they serve one; looking about;
+  a word with the folk there; at the board the rest of the notices or a passer-by; at the anvil watching the smith or sat
+  on a bench), each 14 to 30 s, never the same twice running; a new stint of the same activity starts with the business
+  again (`lifeNow` now gives the view each act's `from` hour). The life engine's activities and their lengths are unchanged.
+- **(9) "On the way" once there.** Cause: the card said the way's words whenever a path was left (`perfWords`), so a hero
+  inside the tavern walking the last steps to a table read "on the way to the tavern for a drink"; in the Quarter, someone
+  crossing the room they were bound for read "On the way to the great hall" (`hallmap.js doingOf`). Fix: `perform.js
+  arrived` (inside the building, or within two steps of the spot) gives the doing words; the Quarter says "on the way" only
+  to another room.
+- **(12) Words and poses that fit the hand.** Cause: the anvil's words ("holding a blade out ... while the smith hones it")
+  and others assumed a blade whatever the hero carried. Fix (`view/kitwords.js`): what is in the weapon hand (the piece's
+  kind, else the calling's usual) decides the anvil's work and pose (a blade honed, a mace trued, new arrowheads beaten out
+  with the ranger watching, a staff shod, a buckle mended), the words on the way there, drill (an archer to the butts
+  first), a lesson at the butts for an archer, the butts for one with no bow (watching, a turn with a borrowed bow), the
+  Quarter's grindstone (arrowheads, their own blade, a knife), the training yard's lines (one naming arrows, a blade, a
+  shield, a staff or a mage only from one it fits), and the yard's rack ("a practice weapon").
+- Check `tools/police/scenefix204.mjs` (data: the road's events by the leg, the climb down, the coach, the fade and the card,
+  no weapon named that is not in the hand for every activity and calling, "on the way" never once there; sim: guilds over
+  weeks with every road event fired on its leg; live: each business played in a town, never held at one spot in one pose
+  past it); in `tools/police.mjs` as "road scenes by the way of travel, words that fit the hand", "road events on the leg
+  they were staged for" and "town life: business, then a spread"; the rules ledger's `town-life`, `p24-endings` and `follow`.
+  The UI audit has `scene-coach` and waits for the fade in `scene-card`.
