@@ -29,7 +29,7 @@
 # and writes src/gfx/hero-meta.js (the faces, hair, tones and which headgear covers what) for view/herolook.js.
 import math, json
 
-# The back pass (iq-m5-191, tools/art/backs191.py): while _BK[0] is set, reg82 registers a layer as `<name>_bk`, its
+# The back pass (iq-m5-193, tools/art/backs191.py): while _BK[0] is set, reg82 registers a layer as `<name>_bk`, its
 # back as seen from behind (walking up the screen), and bk() tells the drawing to draw the back: no face, buttons or
 # buckles; seams, straps crossing, cloaks and hoods over the back; the arms' shading turned (the far arm of the front is
 # the near one from behind, view/rig.js draws it over the body). Off, everything here draws exactly as before.
@@ -775,7 +775,7 @@ def _H82c():
         for r in RARS:
             hk(cls, r, False); hk(cls, r, True)
     # ------------------------------------------------------------------ armour pieces by the chest's band (2, 3)
-    # iq-m5-191 (the armour bands made to read at a glance, front and back): band 1 is the clothes alone; band 2 adds a
+    # iq-m5-193 (the armour bands made to read at a glance, front and back): band 1 is the clothes alone; band 2 adds a
     # medium layer that changes the figure's value (plate shoulders and couters, a mail byrnie, a studded brigandine, a
     # knife bandolier, a contrasting mantle); band 3 changes the silhouette (raised layered pauldrons with tassets, a
     # spiked iron shoulder and a heavy pelt, a trimmed capelet, a standing collar and a stole, a skull pauldron, a mail
@@ -1359,7 +1359,7 @@ def _H82d():
                 for cls in clss:
                     s = new(); fn(s, r); reg82('%s_%s_u_%s_%s' % (p, cls, u, r), s)
     def off_backs():
-        """the back pass (iq-m5-191): the off-hands that look different from behind (a quiver slung on the back, a
+        """the back pass (iq-m5-193): the off-hands that look different from behind (a quiver slung on the back, a
         shield's back, a lute's neck over the shoulder); the rest (tomes, hatchets, daggers, a harp at the side) read the same"""
         BACK_O = ('shield', 'quiver', 'lute')
         for cls, kinds in OFFS.items():
@@ -1430,7 +1430,7 @@ def _H82e():
         for x in range(11, 17): s.p(x, top, C[2])
         return set(A)
     def hat(s, kind, C):
-        if bk():                                                                                            # from behind (iq-m5-191)
+        if bk():                                                                                            # from behind (iq-m5-193)
             if kind == 'cap':
                 band(s, polyp([(9.4, 7.4), (10.4, 4.4), (14.6, 4), (16.6, 6), (16.6, 7.4)]), C); s.p(13, 7, C[2]); return       # no peak
             if kind == 'coif':

@@ -1,4 +1,4 @@
-/* A dungeon's rooms dressed by its kind, view only (iq-m5-191, the lushness and realism pass; World design 27 Oct, dungeons
+/* A dungeon's rooms dressed by its kind, view only (iq-m5-193, the lushness and realism pass; World design 27 Oct, dungeons
    logical and built). The sim's own dressing (sim/dungeon.js DRESS_BY, a grand floor's set pieces) is a piece or two a
    room; the rooms read bare between them. Here the view adds what a place of that kind gathers along its walls and in
    its corners: rubble and fallen stones at the walls' feet, bones and a skull or two in the crypts, damp and puddles in

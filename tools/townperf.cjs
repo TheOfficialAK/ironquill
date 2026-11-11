@@ -2,7 +2,7 @@
 // the left disappear too early"), on this machine's CPU (SLOW=4 slows it like a phone): Greywater, Saltmere and Highmoor, each stood still at
 // the default zoom (the furthest out), panned right, and panned at 1.6x. Prints the 50th and 95th percentile and the
 // worst frames, and the town's own time per frame (view: CityMap.view, draw: WorldView.draw, tick: the walkers). Needs the local server and Playwright.
-// Usage: node tools/townperf.cjs [port] [places]   (PEEK=0: no peeking in by panning, iq-m5-115; ASH=0, SMOKE=0: Cinderhold's ash and coal smoke left out, iq-m5-085; WATER=0: the water's edges without their faces and lap, iq-m5-191; RIG=0: without the part-based rig, view/rig.js; SEATS=0: nobody sits down, iq-m5-068)
+// Usage: node tools/townperf.cjs [port] [places]   (PEEK=0: no peeking in by panning, iq-m5-115; ASH=0, SMOKE=0: Cinderhold's ash and coal smoke left out, iq-m5-085; WATER=0: the water's edges without their faces and lap, iq-m5-193; RIG=0: without the part-based rig, view/rig.js; SEATS=0: nobody sits down, iq-m5-068)
 const { chromium } = require('playwright');
 const PORT = process.argv[2] || '8793', PLACES = (process.argv[3] || 'town,saltmere,highmoor').split(',');
 (async () => {
@@ -15,7 +15,7 @@ const PORT = process.argv[2] || '8793', PLACES = (process.argv[3] || 'town,saltm
   if (process.env.PEEK === '0') await p.evaluate(async () => { (await import('/src/view/citymap.js')).PEEK.on = false; });      // no peeking in by panning (iq-m5-115), to tell its cost from the bigger buildings'
   if (process.env.SEATS === '0') await p.evaluate(async () => { (await import('/src/view/seating.js')).SIT.on = false; });      // nobody sits down (iq-m5-068), to tell the seating's cost from the furniture's
   if (process.env.ASH === '0') await p.evaluate(async () => { (await import('/src/view/weather.js')).ASH_AIR.on = false; });      // no ash in Cinderhold's air (iq-m5-085), to tell its cost
-  if (process.env.WATER === '0') await p.evaluate(async () => { (await import('/src/view/ground.js')).WSIDE.on = false; (await import('/src/view/waterlap.js')).LAP.on = false; });      // the towns' water's edges without their faces and lap (iq-m5-191), to tell their cost
+  if (process.env.WATER === '0') await p.evaluate(async () => { (await import('/src/view/ground.js')).WSIDE.on = false; (await import('/src/view/waterlap.js')).LAP.on = false; });      // the towns' water's edges without their faces and lap (iq-m5-193), to tell their cost
   if (process.env.SMOKE === '0') await p.evaluate(async () => { (await import('/src/view/world.js')).WorldView.prototype.coalSmoke = function(){}; });      // no coal smoke (iq-m5-085)
   const cdp = await c.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', {rate: +(process.env.SLOW || 1)});
   const out = {};

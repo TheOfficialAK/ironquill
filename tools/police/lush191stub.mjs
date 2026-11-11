@@ -1,4 +1,4 @@
-// A stand-in canvas for Node (iq-m5-191): every 2D context call is a no-op, image data comes back blank at its size, so
+// A stand-in canvas for Node (iq-m5-193): every 2D context call is a no-op, image data comes back blank at its size, so
 // the realm map's World can be laid out and its chunks baked without a browser (what is placed where; nothing drawn).
 const noop = () => {};
 function ctx2d(c){

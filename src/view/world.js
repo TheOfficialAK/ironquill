@@ -1,4 +1,5 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
+import { drawKit } from './epickit.js';
 import { speechBubble } from '../gfx/draw.js';
 import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
@@ -31,12 +32,12 @@ import { gaitOf, depthOf, posOf, leanOf, useKey } from './steady.js';      // st
 import { GREAT_LOOK, GREAT_K, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
 import { drawRock, rockLook, ROCK } from './rockart.js';
 import { UNITLIGHT, beginUnitLight, sampleFeet, notePerson, noteCover, covers as coversOne, finishUnitLight } from './unitlight.js';      // a person lit as a whole by the light where they stand (iq-m5-113)
-import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, EL } from './puzzleart.js';
+import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, drawFloorLamp, drawWeight, EL } from './puzzleart.js';
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 import { floorLook } from './settinglook.js';      // a dungeon's setting's walls, floor and sky (iq-m5-067)
 import { drawWallPiece, pieceFlame } from './walldeco.js';
 import { WALLART, wallBlock, wallStyle, caveRock, wallFloor } from './wallart.js';      // dungeon walls built, not painted (iq-m5-142)
-import { decalsOf, propsOf, DUNDRESS } from './dundress.js';      // a dungeon's rooms dressed by its kind, view only (iq-m5-191)      // dungeon walls built, not painted (iq-m5-142)
+import { decalsOf, propsOf, DUNDRESS } from './dundress.js';      // a dungeon's rooms dressed by its kind, view only (iq-m5-193)      // dungeon walls built, not painted (iq-m5-142)
 import { drawMythic } from './mythicart.js';
 import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';      // the camp inside a long dungeon (iq-m5-130)      // the mythic masters drawn by hand (iq-m5-077)
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
@@ -175,6 +176,14 @@ function rallyMark(g, x, y, now){ const b = Math.floor(now*3) % 2, yy = y - 7 - 
   g.fillStyle = '#2a1a08'; g.fillRect(x - 1, yy - 1, 3, 9); g.fillRect(x + 1, yy - 1, 5, 5);
   g.fillStyle = '#c9a25a'; g.fillRect(x, yy, 1, 7); g.fillStyle = '#ffd36a'; g.fillRect(x + 1, yy, 4, 3); g.fillStyle = '#fff3c4'; g.fillRect(x + 1, yy, 2, 1); }
 
+/* stress (iq-m5-190, sim/stress.js): beside a shaken hero's health bar a small trembling violet mark, beside a hero who
+   found courage a small gold star (view only: e.shaken, e.virtue) */
+function shakenMark(g, x, y, now){ const j = Math.floor(now*8) % 2;
+  g.fillStyle = '#1a1024'; g.fillRect(x - 1, y - 4, 5, 6);
+  g.fillStyle = '#c8a0ff'; g.fillRect(x + j, y - 3, 1, 1); g.fillRect(x + 1 - j, y - 2, 1, 1); g.fillRect(x + j, y - 1, 1, 1); g.fillRect(x + 2, y - 3, 1, 3); g.fillStyle = '#ffffff'; g.fillRect(x + 2, y + 1, 1, 0); }
+function virtueMark(g, x, y, now){ const b = Math.floor(now*2) % 2;
+  g.fillStyle = '#2a1a08'; g.fillRect(x - 1, y - 4, 5, 5); g.fillStyle = '#ffd36a'; g.fillRect(x + 1, y - 4 + b*0, 1, 5); g.fillRect(x - 1, y - 2, 5, 1); g.fillStyle = '#fff3c4'; g.fillRect(x + 1, y - 2, 1, 1); }
+
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -289,6 +298,7 @@ export class WorldView {
         // in plain words: a lucky break, a near thing, or bad luck (the die icon still says it was chance)
         const txt = e.word ? e.word : e.kind === 'spot' ? (e.r === 20 ? 'SHARP EYES!' : 'SPOTTED IT') : e.r === 20 ? 'LUCKY! SHRUGS IT OFF' : e.r === 1 ? 'UNLUCKY! TAKES IT ALL' : e.ok ? 'RESISTS: HALF HURT' : 'CAUGHT';
         this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: txt, roll: true, ok: e.ok, nat: e.r === 20 || e.r === 1, dx: 0, dy: 20, follow: true, life: 1.4}); }
+      else if (e.type === 'nerve') this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.out === 'courage' ? 'FINDS COURAGE!' : e.out === 'shaken' ? 'SHAKEN' : 'HOLDS FIRM', roll: true, ok: e.out !== 'shaken', nat: e.out === 'courage', dx: 0, dy: 22, follow: true, life: 1.8});      // the check of nerve, in plain words (sim/stress.js, iq-m5-190)
       else if (e.type === 'skill'){ if (e.sid) spellIngest(e, this.fx, this.nums, run); else this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, dx: 0, dy: 12, follow: true, life: 1.3}); }      // every cast, its side told apart (iq-m5-098, view/spells.js)
       else if (e.type === 'gold') this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + e.n + 'g', gold: true, dx: 0, dy: 0});
       else if (e.type === 'floor'){ this.floorKey = -1; this.cam = null; this.dead.clear(); }
@@ -395,6 +405,7 @@ export class WorldView {
      on the posed frame itself, the finest weapon's glow turned with the weapon arm */
   unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now){
     if (e.downed){ g.restore(); return; }
+    if (run.epicKit && !foe && e.team === 0 && !dead) drawKit(g, run.epicKit, e, bx, by, fc, sc, now, e === run.heroes.find(h => !h.downed));      // an epic journey's kit on the heroes (view/epickit.js, iq-m5-187)
     // hoods up in the rain (iq-m5-116; proposed in iq-m5-094): townsfolk out of doors pull a hood or a shawl over their heads
     // while it rains, each in a cloth of their own; under a roof or once it eases, down again
     if (run.town && e.person && !e.inBld && run.sky && (run.sky.rain || 0) > .3 && !e.seated){ const d = run.d, i = Math.floor(e.y)*d.W + Math.floor(e.x), out = d.sky ? !!d.sky[i] : !d.fk || d.fk[i] >= 3;
@@ -428,6 +439,7 @@ export class WorldView {
         g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(Math.round(x - w/2), top, Math.round(w*v), 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(Math.round(x - w/2), top + 1, Math.round(w*v), 1);
         if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } }
       if (foe && e.aware && run.inFight && run.tac && run.tac.mark === e.id && !run.home && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)) focusMark(g, Math.round(x), top - 3, now);
+      if (!foe && !run.home && !e.downed && (e.shaken || e.virtue) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)){ const mx = Math.round(x + w/2) + 3; if (e.shaken) shakenMark(g, mx, top + 2, now); else virtueMark(g, mx, top + 2, now); }      // (sim/stress.js)
       { const TP = !foe && run.inFight && !run.home && run.tac && run.tac.plan && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars) ? run.tac.plan : null;
         if (TP && TP.regroup && TP.regroup.by === e.id) rallyMark(g, Math.round(x), top - 3, now); else if (TP && TP.held && TP.held.by === e.id) holdMark(g, Math.round(x), top - 3, now); } }
   }
@@ -655,7 +667,7 @@ export class WorldView {
       const front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), bk = d.back && d.back[r*d.W + c];
       if (!bk && (!front || behind)) continue;
       dc.cut = !bk && !!((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]));
-      if (dc.k === 'wd'){ dc.shown = true; const [x, y] = S(c, r); add(c + r + 1.01 + (dc.dk || 0), () => drawWallPiece(g, dc, x, y, now)); continue; }      // the hall's own wall pieces drawn by hand (view/walldeco.js, iq-m5-073)
+      if (dc.k === 'wd'){ dc.shown = true; const [x, y] = S(c, r); add(c + r + (dc.span || 1) + .01 + (dc.dk || 0), () => drawWallPiece(g, dc, x, y, now)); continue; }      // (a piece two cells long is drawn after its second cell's wall, iq-m5-191: the wall had hidden its far half)      // the hall's own wall pieces drawn by hand (view/walldeco.js, iq-m5-073)
       if (dc.cut){ if (dc.type !== 'itorch') continue; dc.shown = true; const [x, y] = S(c, r), [fx] = torchCup(dc, x, y); add(c + r + 1.01, () => cresset(g, fx, y + 8)); continue; }      // walls down: a torch's flame in a cresset on the capstone, the banners and shelves down with the wall
       dc.shown = true;
       const [x, y] = S(c, r); const tall = META[dc.type] && META[dc.type][3] > 30;
@@ -675,9 +687,9 @@ export class WorldView {
     if (d.elev) for (const [c, r, x, y] of cells){ const i = r*d.W + c; if (!d.elev[i] || !isFloor(c, r)) continue;
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
     const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [];
-    for (const p of propsOf(d, run)){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3) continue;      // (with the dungeon's view-only dressing, iq-m5-191: view/dundress.js)
+    for (const p of propsOf(d, run)){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3) continue;      // (with the dungeon's view-only dressing, iq-m5-193: view/dundress.js)
       if (p.type.startsWith('pz_')){ const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);
-        add(p.x + p.y, () => p.type === 'pz_lever' ? drawLever(g, x, y, p.pulled || 0, now) : p.type === 'pz_sluice' ? drawSluice(g, x, y, (p.pulled || 0)*7) : drawStash(g, x, y, p.type === 'pz_stash_open'), [x - 10, y - 24, x + 10, y + 2]); continue; }      // r3: drawn as its 3D model (src/world/catalogue.js as3d)
+        add(p.x + p.y, () => p.type === 'pz_lever' ? drawLever(g, x, y, p.pulled || 0, now) : p.type === 'pz_sluice' ? drawSluice(g, x, y, (p.pulled || 0)*7) : p.type === 'pz_lamp' ? drawFloorLamp(g, x, y, p.pulled || 0, now) : p.type === 'pz_weight' ? drawWeight(g, x, y, p.pulled || 0) : drawStash(g, x, y, p.type === 'pz_stash_open'), [x - 10, y - 28, x + 10, y + 2]); continue; }      // (the epics' lamps and counterweights, E4)      // r3: drawn as its 3D model (src/world/catalogue.js as3d)
       // a pedestal shows its key only while the key is on it (the user's point 22, 31 Oct): a taken vault key leaves the
       // cushion bare, and a pedestal that never held one (the hall's, under a relic or a trophy) is drawn bare too
       if (p.type === 'pedestal' && !(p.key && !p.taken)){ const [x, y] = S(p.x, p.y); add(p.x + p.y, () => spr(g, 'pedestal_e', x, y + 6), boxOf('pedestal_e', x, y + 6)); continue; }

@@ -1783,7 +1783,7 @@ export function campfire(fr){
 export function glowSprite(r, rgb){
   return memo(`o${r}|${rgb}`, () => { const c = cv(r*2, r*2), g = c.getContext('2d'), gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(.45, `rgba(${rgb},.35)`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(0, 0, r*2, r*2); return S(c, r, r); });
 }
-/* ---------------------------------------------------------------- the country's lushness (iq-m5-191)
+/* ---------------------------------------------------------------- the country's lushness (iq-m5-193)
    What the open land between the places was missing (the user's lushness pass, agreed 27 Oct): the fields' bounds standing
    up out of the ground (hedgerows in the lowland, drystone walls in the uplands and the north, wattle hurdles in the fen),
    windmills out on the rises, wells in the farmyards, ruins in the open country (a broken tower, a roofless chapel, a ring

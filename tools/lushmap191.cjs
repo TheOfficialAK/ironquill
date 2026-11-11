@@ -1,4 +1,4 @@
-// A character map of the Guild Quarter as dressed (iq-m5-191): what stands on each cell, to find bare lawns.
+// A character map of the Guild Quarter as dressed (iq-m5-193): what stands on each cell, to find bare lawns.
 // Usage: node tools/lushmap191.cjs [port] [rank]
 const { chromium } = require('playwright');
 const PORT = process.argv[2] || '19302', RANK = process.argv[3] || 'A';

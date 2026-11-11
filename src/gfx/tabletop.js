@@ -1,4 +1,4 @@
-/* Tables and desks at a person's belt (iq-m5-191, agreed 1 Nov): a table's or a desk's top stands .37 to .45 of a
+/* Tables and desks at a person's belt (iq-m5-193, agreed 1 Nov): a table's or a desk's top stands .37 to .45 of a
    person (src/world/rules.js TABLE_TOP; a 25 px person: 9 to 11 px), never at the chest. The 3D tables are built so
    (view/propart.js longtable, clothtable); the atlas's table sprites are lowered here when the atlas loads, by taking
    rows out of their legs (the board, what lies on it and the feet kept as drawn, the legs shorter), so every view that

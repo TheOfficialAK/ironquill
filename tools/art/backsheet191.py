@@ -1,4 +1,4 @@
-# Contact sheets for true back views and the armour bands (iq-m5-191).
+# Contact sheets for true back views and the armour bands (iq-m5-193).
 # Usage: python3 tools/art/backsheet191.py <repo root> <outdir> [scale=4]
 #   armour-<calling>.png  the calling's armour by rarity and band (unc 1, unc 2, unc 3, rar 2, epi 2, epi 3, leg 3, anc 3),
 #                         front above, back below, then the same two rows at 1x (as the game draws them)

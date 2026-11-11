@@ -1,4 +1,4 @@
-// iq-m5-191, the lushness pass: depth at every water's edge in towns (agreed 2 Nov; the standing rule "Crossings and
+// iq-m5-193, the lushness pass: depth at every water's edge in towns (agreed 2 Nov; the standing rule "Crossings and
 // water", 7 Nov). The policing's pass:
 //   world  every town with water: every side where its water meets something has its face or bank drawn (a built edge's
 //          face hangs into the water, an edge turned away has its lit arris and lap, a soft bank its relief, a bridge its

@@ -118,13 +118,40 @@ export const FOE_FX = {
   beetle_burst:   {tele: 'cracks', strike: 'crater', side: 'danger', life: .85, what: 'a great beetle\'s shell burst: it slams down, the floor breaking'},
   cog_lash:       {tele: 'arrows', strike: 'lash', side: 'danger', life: .55, what: 'the Clockwork Queen\'s spark arc down the line'},
   slug_burst:     {tele: 'bubble', strike: 'explode', side: 'danger', life: .75, what: 'a great slug\'s acid pool bubbling up under the heroes'},
-  crab_mend:      {strike: 'mend', side: 'theirs', life: 1.1, what: 'the Reef Tyrant sheds its broken shell'}
+  crab_mend:      {strike: 'mend', side: 'theirs', life: 1.1, what: 'the Reef Tyrant sheds its broken shell'},
+  // the epic quests' four families and four great beasts (E4; sim/epicfoes.js): their tricks, their masters' and
+  // lieutenants' moves, and each great beast's own (keyed <beast>_<move>)
+  rotpatch:     {tele: 'bubble', strike: 'spray', side: 'danger', life: .8, what: 'rot spreading on the ground round one of the Blight: it swells grey-green, then the ground rots and burns a while'},
+  crag_lash:    {tele: 'arrows', strike: 'charge', side: 'danger', life: .6, what: 'a crag beast leaping down the marked line from the rocks (Leap from the Heights, Leaping Strike)'},
+  crag_burst:   {tele: 'rocks', strike: 'rocks', side: 'danger', life: .7, what: 'scree and stones falling from the ledges onto the marked ground (Falling Scree)'},
+  crag_mend:    {strike: 'mend', side: 'theirs', life: 1.1, what: 'a crag beast licks its wounds'},
+  crag_call:    {strike: 'summon', side: 'theirs', life: 1, what: 'a wolf called down from the rocks (Call a Wolf)'},
+  lightless_lash:  {tele: 'arrows', strike: 'charge', side: 'danger', life: .6, what: 'one of the Lightless lunging out of the dark down the line'},
+  lightless_burst: {tele: 'rocks', strike: 'rocks', side: 'danger', life: .7, what: 'stones shaken down from the roof onto the marked ground (Rock Shower)'},
+  lightless_mend:  {strike: 'mend', side: 'theirs', life: 1.1, what: 'one of the Lightless laps its wound'},
+  lightless_call:  {strike: 'summon', side: 'theirs', life: 1, what: 'the blind ones called out of the dark (Call the Blind Ones, Call a Crawler)'},
+  blight_lash:  {tele: 'arrows', strike: 'vine', side: 'danger', life: .6, what: 'a briar lashing down the line, thorns and rot torn from it'},
+  blight_burst: {tele: 'bubble', strike: 'spray', side: 'danger', life: .75, what: 'rot blooming under the heroes and bursting in grey spores (Rot Bloom, Spore Bloom)'},
+  blight_mend:  {strike: 'mend', side: 'theirs', life: 1.1, what: 'one of the Blight draws the rot back into itself (Sap of Rot)'},
+  blight_call:  {strike: 'summon', side: 'theirs', life: 1, what: 'a briar hound called out of the thicket'},
+  rimeborn_lash:  {tele: 'arrows', strike: 'breath', side: 'danger', life: .7, what: 'an ice gale down the marked line'},
+  rimeborn_burst: {tele: 'glyph', strike: 'explode', side: 'danger', life: .75, what: 'rime gathering under the heroes, then bursting (Breath of Winter, Rime Burst)'},
+  rimeborn_mend:  {strike: 'mend', side: 'theirs', life: 1.1, what: 'one of the Rimeborn packs the snow back into itself'},
+  rimeborn_call:  {strike: 'summon', side: 'theirs', life: 1, what: 'a flurry whirled up out of the snow (Raise a Flurry)'},
+  stormroc_dive:   {tele: 'arrows', strike: 'charge', side: 'danger', life: .7, what: 'the Storm Roc diving out of the sky onto the marked ground'},
+  gnawer_tunnel:   {tele: 'cracks', strike: 'quake', side: 'danger', life: .9, what: 'the Gnawer under the rock: the floor cracks, then it bursts up through it'},
+  gnawer_cavein:   {tele: 'rocks', strike: 'rocks', side: 'danger', life: .7, what: 'the Gnawer brings the roof down: stones falling on the marked ground'},
+  gnawer_gnash:    {tele: 'arrows', strike: 'sweep', side: 'danger', life: .55, what: 'the Gnawer\'s grinding jaws snapping down the line'},
+  greyheart_bloom: {tele: 'bubble', strike: 'spray', side: 'danger', life: .8, what: 'the Grey Heart\'s rot spreading in rings under the heroes'},
+  hollowwind_gale: {tele: 'arrows', strike: 'breath', side: 'danger', life: .7, what: 'the Hollow Wind\'s ice gale down the line'}
 };
 /* ------------------------------------------------------------------ the warnings on the ground */
 function serrated(g, x, y, rx, ry, c, a, now, k){ const n = 28, sp = now*(4 + 10*k); g.beginPath();
   for (let i = 0; i <= n; i++){ const an = i/n*TAU + sp*.05, r = i % 2 ? 1 : 1.07; i ? g.lineTo(x + Math.cos(an)*rx*r, y + Math.sin(an)*ry*r) : g.moveTo(x + Math.cos(an)*rx*r, y + Math.sin(an)*ry*r); }
   g.strokeStyle = rgba(c, a); g.lineWidth = 1.5; g.stroke(); }
 export function drawDanger(g, z, S, now, run){
+  if (z.ash === true && z.rot){ const fl = .55 + Math.sin(now*3 + z.id)*.1, [x, y] = S(z.x, z.y); ell(g, x, y, z.r*22.6, z.r*11.3, '70,80,40', .42*fl, 1, true); ell(g, x, y, z.r*22.6, z.r*11.3, '170,190,90', .45*fl, 1);      // the Blight's rot on the ground (E4): grey-green, spores rising
+    g.save(); for (let i = 0; i < 4; i++){ const ph = (now*.4 + i/4 + z.id*.3) % 1; part(g, 'mote', x + Math.sin(i*2.3 + z.id)*z.r*14, y + Math.cos(i*1.7)*z.r*5 - ph*12, 1, ELEM.poison.ramp, 1 - ph, 0); } g.restore(); return; }
   if (z.ash === true){ const fl = .55 + Math.sin(now*9 + z.id)*.1, [x, y] = S(z.x, z.y); ell(g, x, y, z.r*22.6, z.r*11.3, '120,30,10', .45*fl, 1, true); ell(g, x, y, z.r*22.6, z.r*11.3, '255,120,40', .5*fl, 1);
     g.save(); for (let i = 0; i < 4; i++){ const ph = (now*.8 + i/4 + z.id*.3) % 1; part(g, 'ember', x + Math.sin(i*2.3 + z.id)*z.r*14, y + Math.cos(i*1.7)*z.r*5 - ph*16, 1, ELEM.fire.ramp, 1 - ph, 0); } g.restore(); return; }
   const k = 1 - Math.max(0, z.t)/z.dur, pul = .7 + .3*Math.sin(now*(10 + 18*k)), F = FOE_FX[fxKey(z.fx) || z.kind] || {}, src = z.kit ? run.foes.find(f => f.kit === z.kit && f.alive) : null, R = rampOf(z.el || elOf(src));

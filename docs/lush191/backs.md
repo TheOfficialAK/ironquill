@@ -1,4 +1,4 @@
-# iq-m5-191 lushness and realism pass: true back views and the armour bands
+# iq-m5-193 lushness and realism pass: true back views and the armour bands
 
 My part of the lushness and realism pass covers two things: true back views (agreed 1 and 2 Nov) and armour bands that read clearly on the heroes (agreed 1 Nov). View only: the sim is untouched.
 
@@ -121,8 +121,8 @@ All runs were on this machine at its own speed, with other helpers' checks runni
 The first version composed every look's back as soon as the look was built. Greywater's draw rose by about 6 ms panning, because every person newly in view paid for a back they might never show. Now a back is composed only the first time the look is seen from behind (`L.mkB`, inside the rig's frame budget), and the town's frame times match the old ones within the noise.
 
 ## Checks
-- `node tools/police.mjs --only=static,data,world`: 0 errors, 1 warning. The warning was already there: the rules ledger's giant bosses, M6, not built yet. The new data check "true backs (iq-m5-191)" (`tools/police/backs191.mjs`, in the rules ledger under Polish and facing) reports 744 backs drawn of 744 wanted and 135 composed looks checked. "heroes, people and gear (iq-m5-082)" passes.
-- `PORT=19304 node tools/police.mjs --checks="feet never slide|people lit as a whole|the rig and scale|true backs (iq-m5-191)|heroes, people and gear (iq-m5-082)"` after the last rig change: 0 errors, 0 warnings.
+- `node tools/police.mjs --only=static,data,world`: 0 errors, 1 warning. The warning was already there: the rules ledger's giant bosses, M6, not built yet. The new data check "true backs (iq-m5-193)" (`tools/police/backs191.mjs`, in the rules ledger under Polish and facing) reports 744 backs drawn of 744 wanted and 135 composed looks checked. "heroes, people and gear (iq-m5-082)" passes.
+- `PORT=19304 node tools/police.mjs --checks="feet never slide|people lit as a whole|the rig and scale|true backs (iq-m5-193)|heroes, people and gear (iq-m5-082)"` after the last rig change: 0 errors, 0 warnings.
 - `node tools/heldlight82.cjs 19304`: "held lights match".
 - `node tools/determinism.mjs`: "same" on all 23 cases (seeds, rosters, weather, quests, ladder, grand, night camps). View only.
 - Every sprite in the old atlas compared with the new one: unchanged except the 81 armour pieces changed on purpose (`ha_`).

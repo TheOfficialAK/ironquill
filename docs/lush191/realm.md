@@ -1,4 +1,4 @@
-# iq-m5-191, the lushness pass: a fuller realm map
+# iq-m5-193, the lushness pass: a fuller realm map
 
 The user's lushness pass (agreed 27 Oct; "Lushness and realism pass" in CLAUDE.md's Next; World design (27 Oct); Depth
 everywhere; the World Builder decides layouts). This part: the realm map's open country. View only: the sim never reads
@@ -118,7 +118,7 @@ the police check holds it to 1.35x + 4 ms.
 
 ## Checks run
 
-- `node tools/police/lush191realm.mjs` through the police (world layer, "the realm map's open country filled (iq-m5-191)"):
+- `node tools/police/lush191realm.mjs` through the police (world layer, "the realm map's open country filled (iq-m5-193)"):
   0 errors, 0 warnings (Thawmoot and Deepwinter at full length; quick in the engine pass).
 - `node tools/police.mjs --only=static,data,world`: **0 errors**, 1 warning (the rules ledger's standing note that the M6
   giant bosses are not built yet, not from this change), 162 notes.
@@ -150,7 +150,7 @@ the police check holds it to 1.35x + 4 ms.
   runs and every month and look, runs laid end to end, the mills, the ruins, the wild things).
 - `node tools/lush191bench.mjs [month]`: the placing's cost in Node, the pass on and off in turn.
 - `PERF=1 [LUSH=0] node tools/realmshots87.cjs <dir> <port>`: bake and frame times (LUSH=0 the pass off).
-- `tools/police/lush191realm.mjs` (world layer, "the realm map's open country filled (iq-m5-191)"), baking the map in Node
+- `tools/police/lush191realm.mjs` (world layer, "the realm map's open country filled (iq-m5-193)"), baking the map in Node
   on a stand-in canvas (`tools/police/lush191stub.mjs`): everything clear of roads, water, places, sites and crossings and on
   its own ground; one mill a chunk; each kind laid; open grass per region under 10% and no higher than without the pass; a
   chunk baked twice lays the same; the placing within 1.35x + 4 ms of the map without the pass; the scale rules; the crowd

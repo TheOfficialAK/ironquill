@@ -1,4 +1,4 @@
-// A contact sheet of the lushness pass's art (iq-m5-191): every field bound in both runs and its looks and months, the
+// A contact sheet of the lushness pass's art (iq-m5-193): every field bound in both runs and its looks and months, the
 // tower mills, the ruins in their stones, the wild things in their frames; at 1x and 4x on the map's grass and snow.
 // Usage: node tools/lushsheet191.cjs <out.png> <port>
 const { chromium } = require('playwright');

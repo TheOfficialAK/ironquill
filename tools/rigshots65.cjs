@@ -20,10 +20,10 @@ const SETS = {
   cast: ['mage', 'warlock', 'cleric', 'paladin'].map(c => S({cls: c, gear: GEAR[c], pose: 'cast', castT: .6, step: .08})),
   hit: ['knight', 'rogue', 'mage'].map(c => S({cls: c, gear: GEAR[c], pose: 'hit', step: .04})).concat(['knight', 'cleric'].map(c => S({cls: c, gear: GEAR[c], pose: 'fall', step: .06}))),
   strum: [S({cls: 'bard', gear: GEAR.bard, pose: 'cast', castT: .6, step: .08}), S({cls: 'bard', gear: GEAR.bard, pose: 'attack'})],
-  // true backs (iq-m5-191): the callings in their finest gear and the people walking away up the screen
+  // true backs (iq-m5-193): the callings in their finest gear and the people walking away up the screen
   backgear: CALLS.map(c => S({cls: c, sub: {knight: 'templar', ranger: 'beastmaster', mage: 'frostweaver', bard: 'skald', warlock: 'demonologist', cleric: 'oracle', rogue: 'assassin', paladin: 'templar', berserker: 'bloodrager'}[c], gear: Object.assign({}, GEAR[c], {chest: {slot: 'chest', kind: 'chest', name: 'Fine Coat', rar: 'leg', power: 900}, helm: {slot: 'helm', kind: 'helm', name: 'Fine Helm', rar: 'epi', power: 300}}), pose: 'back', n: 6})),
   backfolk: ['tf_man_a', 'tf_woman_b', 'tf_merchant', 'tf_guard', 'tf_child_a', 'hs_porter', 'np_nurse_a', 'tf_nun', 'hs_cook', 'tf_noble_f'].map(n => S({layers: [n], pose: 'back', n: 6})),
-  // sat with their backs to the eye on a bench that faces away (iq-m5-191, view/seating.js seatView 'back'), the bench in front of them
+  // sat with their backs to the eye on a bench that faces away (iq-m5-193, view/seating.js seatView 'back'), the bench in front of them
   sitback: [0, 6].map(v => S({cls: 'knight', gear: GEAR.knight, bench: 'bench', v, n: 1, behind: true, seatView: 'back'}))
     .concat(['tf_woman_b', 'tf_man_a', 'hs_cook', 'np_nurse_a'].map(n => S({layers: [n], bench: 'bench', v: 0, n: 1, behind: true, seatView: 'back'}))),
   townsfolk: ['tf_man_a', 'tf_woman_b', 'tf_merchant', 'tf_guard', 'tf_child_a', 'hs_porter', 'np_nurse_a'].map(n => S({layers: [n], pose: 'walk', n: 6})),

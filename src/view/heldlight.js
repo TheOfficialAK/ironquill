@@ -14,7 +14,7 @@ export const HELD = {torch: {dx: -4, dy: -17}, lantern: {dx: -2, dy: 4}};      /
    dungeon is seen holding the torch ... the same goes for lanterns where the kind of dungeon calls for one"): a mine's
    firedamp, a sewer's and a wreck's wet, an excavation's and a vault's dust, a fen's damp; everywhere else a torch. A torch
    from the supplies (sim/run.js torchT) is a torch wherever it is lit. */
-export const LANTERN_KINDS = new Set(['mine', 'sewer', 'wreck', 'dig', 'vault']), LANTERN_TERRAIN = new Set(['marsh']);
+export const LANTERN_KINDS = new Set(['mine', 'sewer', 'wreck', 'dig', 'vault', 'karrow', 'icecave']), LANTERN_TERRAIN = new Set(['marsh']);
 export const lightKind = (where, lit) => lit ? 'torch' : where && (LANTERN_KINDS.has(where.kind) || LANTERN_TERRAIN.has(where.terrain)) ? 'lantern' : 'torch';
 /* the point a held light shines from, from the hand it is held in (screen px) */
 export function heldPoint(kind, hand, fc, sc){ const H = HELD[kind]; return [hand[0] + H.dx*fc*sc, hand[1] + H.dy*sc]; }

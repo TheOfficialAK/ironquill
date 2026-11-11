@@ -1,4 +1,4 @@
-// The lushness pass's placing cost in Node (iq-m5-191): the same chunks baked with the pass on and off, alternately, the
+// The lushness pass's placing cost in Node (iq-m5-193): the same chunks baked with the pass on and off, alternately, the
 // least of three rounds kept (the machine is shared). Nothing is drawn (tools/police/lush191stub.mjs): the browser's
 // paint is measured by PERF=1 node tools/realmshots87.cjs.   node tools/lush191bench.mjs [month]
 import { stubCanvas } from './police/lush191stub.mjs';
