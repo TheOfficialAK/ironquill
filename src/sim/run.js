@@ -28,7 +28,7 @@ import { siteById } from './realm.js';
 import { BODY, bodyR, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
-import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
+import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight } from './dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
@@ -851,6 +851,37 @@ function doorStep(run){
   logLine(run, run.doorPick ? 'On your word, the party goes in.' : 'The Steward weighs it, and sends them in.', 'warn');
   decide(run, true);
 }
+/* backing out of a dungeon (iq-m5-183; the user, 11 Nov: "as long as they feel they can handle it as far as they can,
+   then just back out if they feel in imminent danger, provided its reasonable realistic to exit without feeling like a
+   safety net that takes away any real 'danger' in the game"). A harder dungeon is taken on and pushed while the party
+   holds; the leader calls the retreat only when the danger is imminent and plain: heroes down (BACKOUT.down by the
+   temperament), those standing badly hurt, and the foes in the fight clearly outweighing them by the plan's own reckoning
+   (sim/tactics.js weightRatio, the margins of TAC.crowd). The way out is the way they came (back along the leader's own
+   steps), carrying the fallen, chased: it fails when a foe stands across that way, when someone hurt is pinned, or by the
+   same odds as a Deathmark fall back (sim/away.js fallbackChance), and then they fight on and the danger is real. Twice a
+   contract at most; a success costs what a fall back costs (a share of the finds, the boss remembers them) and the rear
+   takes a parting blow. Never in a Deathmark lair (its own fall back), a road scene or a raid. */
+export const BACKOUT = {down: {Careful: 1, Steady: 2, Bold: 3}, hp: .35, weight: {Careful: 1.4, Steady: 1.9, Bold: 2.6}, tries: 2, gap: 30, way: 8, parting: .12};      // (a first setting at the rest under .4 and the chokepoint's margins called it in most contracts lost at level: tightened)
+function backOut(run, heroes, near){
+  if (run.scene || run.raid || (run.deathmark && run.arena) || (run.boTries || 0) >= BACKOUT.tries || run.t < (run.boNext || 0) || run.state !== 'run' || run.door) return;
+  const all = run.heroes.filter(h => !h.dead && !h.grave), down = all.filter(h => h.downed), up = heroes; if (!up.length || all.length < 2) return;
+  const T0 = run.charter.temperament || 'Steady', need = Math.min(all.length - 1, BACKOUT.down[T0] || 2);
+  if (down.length < need) return;
+  if (up.reduce((a, h) => a + h.hp/h.maxHp, 0)/up.length > BACKOUT.hp) return;
+  const pool = near.filter(f => f.alive && f.kind !== 'cage'); if (!pool.length || weightRatio(run, up, pool) < (BACKOUT.weight[T0] || 1.5)) return;
+  run.boTries = (run.boTries || 0) + 1; run.boNext = run.t + BACKOUT.gap;
+  const L = leader(run) || up[0], way = trailAt(run, L, BACKOUT.way), cx = up.reduce((a, h) => a + h.x, 0)/up.length, cy = up.reduce((a, h) => a + h.y, 0)/up.length, dc = Math.hypot(cx - way.x, cy - way.y);
+  const blocked = pool.some(f => Math.hypot(f.x - way.x, f.y - way.y) < Math.max(2, dc - .5));      // a foe across the way they came
+  const pinned = up.find(h => h.hp < h.maxHp*.35 && pool.some(f => Math.hypot(f.x - h.x, f.y - h.y) < 1.3));
+  const p = fallbackChance(T0, all.length, {quick: up.some(isScout), blocked, pinned: !!pinned, carry: down.length}), ok = run.r() < p;
+  tacAudit('retreat', run, {down: down.length, n: all.length, need, hp: up.reduce((a, h) => a + h.hp/h.maxHp, 0)/up.length, w: weightRatio(run, up, pool), temper: T0, ok, blocked, pinned: !!pinned, grade: run.grade || 1, level: run.level, floor: run.floorIdx + 1});
+  if (ok){ run.fellBack = true; run.backedOut = true; run.state = 'lost'; run.endT = 3;
+    const rear = up.slice().sort((a, b) => (isTank(b) - isTank(a)) || b.hp - a.hp)[0]; if (rear){ rear.hp = Math.max(1, rear.hp - Math.round(rear.maxHp*BACKOUT.parting)); run.events.push({type: 'dmg', x: rear.x, y: rear.y, n: Math.round(rear.maxHp*BACKOUT.parting), team: 0, kind: 'melee'}); }
+    logLine(run, `${L.name} calls the retreat${down.length ? `; they carry ${andList(down.map(h => h.name))} back the way they came` : ', back the way they came'}, ${rear ? rear.name + ' covering the rear' : 'the foes at their heels'}. They get clear.`, 'warn');
+    run.events.push({type: 'fallback', ok: true, out: true}); return; }
+  logLine(run, blocked ? `${L.name} calls the retreat, but the way they came is cut off. They fight on.` : pinned ? `${L.name} calls the retreat, but ${pinned.name} is pinned and the others will not leave them. They fight on.` : `${L.name} calls the retreat, but there is no breaking away. They fight on.`, 'bad');
+  run.events.push({type: 'fallback', ok: false, out: true});
+}
 /* once a Deathmark fight turns, the party tries to fall back, carrying its fallen; it does not always get out */
 function fallBack(run){
   if ((run.fbTries || 0) >= 2 || run.t < (run.fbNext || 0)) return;
@@ -1508,6 +1539,25 @@ function tacSay(run, h, kind){ const R = run.tac || (run.tac = {plan: null, foes
 function tacPeel(run, h){ const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null});
   if (run.t - (R.peelT == null ? -99 : R.peelT) < 6 || run.bubbles.some(b => b.id === h.id) || h.asleep) return; R.peelT = run.t;
   const t = freshBark(run, CALLS.peel.say); if (t) bubble(run, h, voiceLine(run, h, t), 2); }
+/* a held line, never a freeze (iq-m5-183; the user, 11 Nov: "everyone sometimes freezes except one hero and the boss"):
+   someone holding a place (a passage, the line, a slot behind the holder) stays turned to the foe and shifts half a pace
+   either way every second or so, as a fighter waiting on his feet does */
+function shuffle(run, h, at, f){
+  if (f) h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1;
+  h.shT = (h.shT || 0) - DT; if (h.shT <= 0){ h.shT = 1 + ((h.id*13) % 7)*.12; h.shS = -(h.shS || 1); }
+  const tx = f ? f.x : at[0] + 1, ty = f ? f.y : at[1], dx = tx - at[0], dy = ty - at[1], l = Math.hypot(dx, dy) || 1, x = at[0] - dy/l*.3*h.shS, y = at[1] + dx/l*.3*h.shS;
+  if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y) && Math.hypot(x - h.x, y - h.y) > .06) moveToward(run, h, x, y, CLASSES[h.cls].speed*.45, {near: .05});
+}
+/* holding off a foe that bites whoever hits it (a bulwark): out of its reach a pace and a half, circling a little, ready to
+   go back in the moment it drops its guard (it stood the whole party still for six seconds: iq-m5-183) */
+function holdOff(run, h, f){
+  const c = CLASSES[h.cls], d0 = dist(h, f) || 1, want = BACKLINE.has(c.role) ? Math.max(d0, 3) : Math.max(2.3, (KF(f).range || 1.5) + 1);
+  if (d0 < want - .2){ moveToward(run, h, f.x + (h.x - f.x)/d0*want, f.y + (h.y - f.y)/d0*want, c.speed, {near: .2}); h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1; return; }
+  h.hoT = (h.hoT || 0) - DT; if (h.hoT <= 0 || !h.hoAt){ h.hoT = 1.3 + ((h.id*7) % 5)*.15; h.hoS = -(h.hoS || 1); const a = Math.atan2(h.y - f.y, h.x - f.x) + h.hoS*.3;
+    h.hoAt = [f.x + Math.cos(a)*want, f.y + Math.sin(a)*want]; }
+  if (passable(run.d, Math.floor(h.hoAt[0]), Math.floor(h.hoAt[1]), run.gateOpen) && !solidAt(run, h.hoAt[0], h.hoAt[1]) && Math.hypot(h.hoAt[0] - h.x, h.hoAt[1] - h.y) > .1) moveToward(run, h, h.hoAt[0], h.hoAt[1], c.speed*.55, {near: .1});
+  h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1;
+}
 function heroAct(run, h, foesNear){
   const c = CLASSES[h.cls];
   for (const q of h.skills || []) q.cdT -= DT; h.skG = (h.skG || 0) - DT;
@@ -1566,7 +1616,7 @@ function heroAct(run, h, foesNear){
   // a bulwarked boss bites whoever hits it: those who read it hold off
   const holding = pool.filter(f => !(f.mode === 'bulwark' && noticed(run, h, f.bulwark, 'bulwark')));
   if (holding.length) pool = holding;
-  else if (c.role !== 'healer'){ h.facing = (pool[0].x - h.x - (pool[0].y - h.y)) > 0 ? 1 : -1; return true; }
+  else if (c.role !== 'healer'){ holdOff(run, h, pool[0]); return true; }      // (stepping back out of its reach and circling, ready: never a freeze, iq-m5-183, the user's point 15)
   let tgt;
   if (cage) tgt = cage;
   else {
@@ -1595,9 +1645,9 @@ function heroAct(run, h, foesNear){
   if (!cage && !BACKLINE.has(c.role) && h.bkBy && h.bkBy.team === 1 && h.bkBy.alive && h.bkT > .5 && h.bkTick >= run.tick - 2 && pool.includes(h.bkBy)) tgt = h.bkBy;
   h.target = tgt;
   if (h.holdWait){ h.holdWait = false; const P = run.tac && run.tac.plan;
-    if (P && P.hold && !cage && dist(h, tgt) > c.range - .1){ if (Math.hypot(P.hold[0] - h.x, P.hold[1] - h.y) > .35) moveToward(run, h, P.hold[0], P.hold[1], c.speed, {near: .25}); else h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1; return true; } }
+    if (P && P.hold && !cage && dist(h, tgt) > c.range - .1){ if (Math.hypot(P.hold[0] - h.x, P.hold[1] - h.y) > .45) moveToward(run, h, P.hold[0], P.hold[1], c.speed, {near: .25}); else shuffle(run, h, P.hold, tgt); return true; } }
   if (!cage && !BACKLINE.has(c.role) && c.role !== 'tank'){ const gg = groundGoal(run, h, foesNear);      // a passage held or a regroup: to their place behind the holder, and wait there for what comes through (iq-m5-171)
-    if (gg){ if (Math.hypot(gg[0] - h.x, gg[1] - h.y) > .35) moveToward(run, h, gg[0], gg[1], c.speed, {near: .25}); else h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1; return true; } }
+    if (gg){ if (Math.hypot(gg[0] - h.x, gg[1] - h.y) > .45) moveToward(run, h, gg[0], gg[1], c.speed, {near: .25}); else shuffle(run, h, gg, tgt); return true; } }
   if (bombStep(run, h, foesNear)) return true;                  // a powder bomb into a tight pack
   if (h.skills && h.skills.length && skillStep(run, h, tgt, foesNear, allies)) return true;
   const dd = dist(h, tgt), sees = los(run.d, h.x, h.y, tgt.x, tgt.y);
@@ -2082,7 +2132,7 @@ function dodgeStep(run, h){
   if (!z){
     h.dodge = null;
     // standing just outside a marked area the hero has read: hold there rather than walk back in
-    const edge = run.zones.find(q => q.t > 0 && noticed(run, h, q, zm(q)) &&
+    const edge = run.zones.find(q => q.t > 0 && q.t < 1.6 && !q.follow && noticed(run, h, q, zm(q)) &&      // (only a mark about to land, never a brand that walks with its bearer: everyone near her stood rooted for its four seconds, iq-m5-183, the user's point 15)
       (q.shape === 'circle' ? Math.hypot(h.x - q.x, h.y - q.y) < q.r + .7 : inZone(Object.assign({}, q, {w: q.w + 1.2, len: q.len + .6}), h)));
     if (edge){ h.rooted = true; return false; }
     return false;
@@ -2509,6 +2559,7 @@ export function step(run){
     if (run.stallT > 60){ run.state = 'lost'; run.endT = 3; logLine(run, 'The party will not go back into the arena. The Steward calls the retreat.', 'bad'); return; } }
   else run.stallT = 0;
   if (fighting && run.state === 'run' && run.arena && run.deathmark && run.site){ fallBack(run); if (run.state !== 'run') return; }
+  if (fighting && run.state === 'run' && run.site){ backOut(run, heroes, near); if (run.state !== 'run') return; }      // backing out when the danger is imminent and plain (iq-m5-183, the user's point 18)
   if (fighting && !run.inFight){ run.inFight = true; run.fightNo = (run.fightNo || 0) + 1; run.fightT0 = run.t; const L = leader(run); if (L) say(run, L, 'fight'); for (const h of heroes){ h.patient = null; h.saveBash = null; h.addsCall = 0; if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; } } }
   if (!fighting && run.inFight){ run.inFight = false; afterFight(run); if (N) nightAfterFight(run, nApi(run)); }
   // someone dropped outside a fight (a trap, burning ash): the party sees to them once things are quiet

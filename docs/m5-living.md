@@ -3828,3 +3828,198 @@ notice board", Greywater's board "The notice board", as build 3 renamed its labe
   --quick`, 46 saves); the police's static and data layers with no errors; the engine pass (ui, language) passes with warnings
   only (a voice's stamp three times in 2,626 lines, no night in Hollowmere Deep to watch, the giant bosses not built, an
   unplayed path in the tactics check, the cleric's share of lines).
+
+## iq-m5-183 (built as iq-m5-175): the battle AI, build 3 of 4: timing and leaders (8 to 11 Nov, branch `work-tacticsC175`, from main at iq-m5-171, merged with main at iq-m5-186)
+The third of the four builds the user signed off on 7 Nov ("all as recommended", with the two additions: several parties
+fighting together or near each other, and every calling and path). Build 1 gave each side a plan and a kill order, build 2
+its ground; this one is about when, and about the foes' leaders, for both sides in the same build (the proposal's rule).
+
+**Skills spent for a reason (the heroes)** (`sim/tactics.js skillOrder`, `skillGate`, `skillDone`; read in `sim/run.js skillStep`).
+- **A hard fight and an easy one.** The plan now says whether a fight is hard (a master, lieutenant, champion or elite in
+  it, more foes than heroes, two or more of their healers, casters or summoners, or someone already badly hurt;
+  `hardFight`). In an easy fight nothing is held: skills go as soon as they fit, as before, so it ends quickly.
+- **The opening.** For the first four seconds of a hard fight (`TAC.open`) a hero tries marks and rallying cries before the
+  heavy blows; in the rest of a hard fight a mark before the blows it opens the way for.
+- **A mark, then the heavy blow while it is on.** A mark goes on the called foe when it can reach it; a heavy blow (a strike,
+  cleave, chain, blast, line, the Unmaking, falling stars, a curse with real weight) on a foe already laid open goes at
+  once, and one with a mark on its way to its foe (anyone's, the paladin's Hammer of Judgement and the breakers included)
+  waits at most `TAC.combo` (1.6 s) for it. The one striking calls it now and then.
+- **Stuns and snares kept for danger.** In a hard fight a stun, snare, charm or ice tomb goes on the foe about to do harm
+  in reach (`dangerFoe`: a caster, healer or summoner of theirs about to act, a channel under way, a blade on someone at
+  the back, the healer first, a champion on anyone; masters and lieutenants are cut short, not stunned), retargeted from
+  whatever the hero was hitting; with none, it is kept at most `TAC.stunHold` (9 s), then spent on the focus. The one
+  casting it calls it now and then.
+- **The big ones kept for what waits ahead** (`saveFor`). A skill slow to come back (15 s or more) and for harm or a
+  rallying cry (`bigSkill`; never a heal, a revive or a way out) is kept back in a fight that is not hard while a master
+  or lieutenant still to come stands within `TAC.near` (16 paces) of the leader, unless the hero is in trouble or someone
+  is badly hurt; then spent in that fight. The leader says so once a floor, and the chronicle says when they let loose.
+- **Healing and warding ahead of the blow** (`sim/run.js aheadOf`, `selfAheadOf`). The healer reads the telegraphs as
+  everyone does: marked ground about to land (within `TAC.ahead`, 1.6 s) on a hero who will not be out of it (one who has
+  not read it, one caged, a brand's bearer), or a death bolt being cast at someone that nobody is ready to cut short; when
+  it would leave them under a quarter of their health, she wards them (and anyone under the same mark) if her ward is
+  ready, else heals them now, before it lands. Renew, the Beacon and Sanctuary do the same, and a hero's own ward goes up
+  under a bolt or a brand they have read. The telegraphs themselves are unchanged: the same marks, the same time to read
+  them.
+
+**Masters and lieutenants that lead (the foes, 4A)** (`masterCall`, `callFor`, `calledOf`, `guardOf`, `placeAdd`).
+- **A master's call (from Grade V).** Every 11 s (`TAC.call`) a master or lieutenant in the fight singles out the softest
+  hero it can see who is not the tank (the more so when hurt), and for 7 s its servants (those it raised, and those of its
+  own room) turn on that hero together; its own marked moves (the death bolt, the brand, the bone prison, a lieutenant's
+  lash) go to that hero too, as fair as before: the same telegraph, the same time to read it, only who and when change. The
+  tank's taunt still pulls the servants back. Never on someone outside the Company, never on the tank.
+- **Guards (from Grade III).** The two blades nearest a master or lieutenant in its own room step into the way of the hero
+  coming for it (the tank first), standing between them, then fight him. A lieutenant never stands in its master's lair
+  (one holds each floor above the last), so it is the blades round each, master or lieutenant, that guard it.
+- **Summonings placed with intent (from Grade III).** One of each summoning (a master's raised dead, a lieutenant's call, a
+  summoner's lesser things) rises by the back line, beside the softest hero the summoner can see, on the side away from
+  the tank (a bowman a few paces off with a clear shot), always inside the summoner's own room; the rest beside the
+  summoner as before.
+
+**The full plan on the road and in raids** (build 1's softening lifted). Road fights: the foes at their full sharpness by
+grade (`TAC.scene` 1, was .6), the blades taking the leader's call, the tank's line in front of his back line, the ranged
+with their lanes, cover and the healer's pocket (`spotCtx`), and the road's archers behind their own blades (`foeGround`
+formations); no doorways, pulls or regroups on the open road. Raids on the hall: the defenders' kill order puts a raider
+running with a sack first (`TAC.use.raid`), and the raiders' blades aim by role as their archers already did. Everything
+above (skills, heals ahead) runs in both.
+
+**Chokepoints by real battle logic (the user, 8 Nov).** Build 2 left open whether Steady should pull more often; the user
+decided it "based on real world battle logic": real fighters fall back to a chokepoint whenever they are outnumbered or
+under missile fire and one is close, weighing the foe's strength, not only heads. So `doorPlan` (`sim/tactics.js`) no
+longer counts heads: it weighs the foes in the fight against the party (`weightRatio`: each side's standing health times
+the harm it deals a second, a Lanchester reckoning, so two great brutes outweigh three rats and a hurt party weighs less),
+and counts their archers and casters shooting from where the party cannot reach them in a few paces (`shootersOut`: more
+than `TAC.far`, 7 paces, from the line's holder, or behind one of their own blades). The temperament sets the margin
+(`TAC.crowd`): Careful (and the edict "Hold the doorways") at a small one (the foes at 1.15 of the party's weight, or two
+such shooters), Steady at a clear one (1.5, or two), Bold only when badly outmatched (2, or three), since even bold
+fighters use a doorway against a far stronger force. The bare reckoning leaves out armour, healing, draughts and skills,
+so an even fight is set at `TAC.even` (.3) of it, from the first plans of real contracts at Grades II to VII. The safety
+rules of build 2 stand (a cleared passage within a few paces behind, nobody drawn off alone, never in a master's fight,
+the stand-off and hold limits). Measured on 24 real contracts a Charter (the first plan of every fight; most are passages
+held where the line's holder already stands, a pull needing the passage within a few paces behind him):
+
+| Charter, line-up | fights | chokepoints (of them pulls) | one in |
+|---|---|---|---|
+| Steady, the founders | 305 | 3 (0) | 102 |
+| Steady, knight, rogue, warlock, cleric | 302 | 12 (0) | 25 |
+| Careful, knight, rogue, warlock, cleric | 357 | 22 (2) | 16 |
+| Bold, knight, rogue, warlock, cleric | 411 | 5 (1) | 82 |
+
+Steady about one fight in forty over the two line-ups (the stronger founders less, as a stronger party would), Careful one
+in sixteen, Bold one in eighty. Build 2's head count gave Steady about one in thirty passages held and one pull in three
+hundred. A first setting (the even fight at .2, shooters from 6 paces) gave Steady one in nine to fifteen: too often.
+
+**Several parties (the user's first addition).** A party teamed up with the Company keeps its kill order and lanes; a
+master's call never falls on them; the foes reckon with them as before.
+
+**Every calling and path (the second addition).** The timing reads each skill by its kind and cooldown, never by calling:
+every calling's stuns, marks, heavy blows, big skills and heals are timed the same way, and a path's skills with them.
+Note: the default four skills a hero carries (the rarest, then the most used, `sim/skills.js loadout`) rarely include a
+stun or a mark; a player who sets them on the hero page sees them used for a reason (an open question below).
+
+**Calls and marks (5A).** Words for a heavy blow on a marked foe, a stun on danger, a ward or heal ahead (in the speaker's
+own voice, a bubble now and then); the big skills kept and spent, a master's call, its guards and a summoning by the back
+line in the chronicle (once a floor or a fight, the call itself in a speaking master's bubble). The lines kept private as
+the talk rule asks: 8 new kinds, 31 lines. A small crimson mark over the hero a master has called (`view/world.js
+calledMark`, view only), its tip (`tacCalled`) and the handbook's page "How the party fights" extended.
+
+**Measured** (main at iq-m5-171 against this build, the same seeds; rough, as the user wants it). At-level wins, the
+founders, `MON=1 node tools/gradetest.mjs 24`:
+
+{{GT}}
+
+The audit's counts, `tools/tactics_measure.mjs` on its 28 contracts, and a new line-up carrying its stuns and marks
+(knight, ranger, rogue, bard with Sunder, Hunter's Mark and Snare, Cheap Shot and Death Mark, Lullaby and Discord; Grades
+III, V and VII, two each):
+
+| measure | main (iq-m5-171) | this build |
+|---|---|---|
+| wins | 22 of 28 | 20 of 28 |
+| fight length (s) | 11.2 | 11.1 |
+| the back line within arm's reach of a melee foe | 7.6% | 8.8% |
+| melee foes in contact with the back line | 9.0% | 10.5% |
+| foe archers and casters aiming at the tank | 63.6% | 64.5% |
+| foe archers and casters aiming at the back line | 16.1% | 18.1% |
+| melee foes aiming at the back line | 4.1% | 5.6% |
+| heroes on the same foe (attackers per target) | 2.66 | 2.67 |
+| heroes on the called foe | 85.2% | 84.1% |
+| target switches per kill | 1.61 | 1.70 |
+| switches leaving a foe under 35% | 37.1% | 38.4% |
+|   of them, the foe still standing a second on | 19.6% | 19.4% |
+| damage wasted on foes already dead | 10.8% | 10.4% |
+| damage taken: tank / front / back | 46% / 24% / 30% | 44% / 22% / 34% |
+| damage taken from marked ground | 50.2% | 50.8% |
+| boss casts cut short (of the cuttable) | 87.3% | 85.8% |
+| skills recovering when the boss is met | 16.4% | 16.3% |
+| the tank in a passage or doorway | 20.5% | 24.7% |
+| healing wasted on full health | 3.6% | 3.7% |
+| taunts per fight | 1.69 | 1.62 |
+| heroes downed per contract | 2.93 | 2.89 |
+| the plan's focus a fallen foe | 1.57% | 1.50% |
+| a hero's target already fallen | 9.48% of ticks | 9.36% of ticks |
+| the leader's calls per fight | 0.56 | 0.53 |
+| passages held per 10 fights (of them pulls) | 0.34 (0.03) | 0.38 (0.04) |
+| regroups per 10 fights | 0.22 | 0.34 |
+| a friend standing in a ranged hero's firing lane (not at the foe) | 8.8% | 8.0% |
+| the back line in cover from foe archers | 50.3% | 48.3% |
+| the cleric's distance from the tank (paces) | 3.49 | 3.44 |
+| foe archers and casters behind one of their blades | 32.6% | 30.2% |
+| stuns and snares on a foe about to do harm | 28.0% of 75 | 50.7% of 69 |
+| big skills spent in a master's or lieutenant's fight | 31.9% of 4354 | 32.0% of 4080 |
+| heavy blows on a foe laid open by a mark | 2.3% of 4979 | 2.6% of 4498 |
+| telegraphed blows met warded or just healed | 21.9% of 1137 | 24.6% of 1079 |
+| a master's servants on the same hero | 76.8% (Grade V up 76.7%) | 75.9% (Grade V up 76.3%) |
+| a guard between the tank and its master | 4.5% | 6.5% |
+| summoned risen within reach of the back line | 53.1% (2.8 paces) | 51.9% (2.8 paces) |
+| computer time per minute of contract (ms) | 552 | 594 |
+
+The line-up carrying its stuns and marks (knight, ranger, rogue, bard: no healer, so every contract lost on both sides; a line-up for counting, not winning):
+
+| measure | main (iq-m5-171) | this build |
+|---|---|---|
+| wins | 0 of 6 | 0 of 6 |
+| skills recovering when the boss is met | 21.2% | 17.0% |
+| heroes downed per contract | 4.33 | 5.50 |
+| stuns and snares on a foe about to do harm | 10.7% of 534 | 49.4% of 405 |
+| big skills spent in a master's or lieutenant's fight | 28.8% of 156 | 26.3% of 160 |
+| heavy blows on a foe laid open by a mark | 87.5% of 343 | 81.9% of 403 |
+| telegraphed blows met warded or just healed | 23.7% of 97 | 16.5% of 121 |
+
+Read (the audit's counts were taken before the merge with iq-m5-178's gear, like for like against main at iq-m5-171): a stun
+or snare goes on a foe about to do harm half the time, from 28% (from 11% in the line-up carrying them); telegraphed blows
+met warded or just healed a quarter of the time, from 22%; the tank in a passage a quarter of the time, from 21% (the
+chokepoint rule), regroups a little more often; a guard between the tank and its master 6.5% of the time, from 4.5%. Other
+counts barely move in the audit's mix, for reasons worth knowing for build 4: the default four skills rarely carry a stun
+or a mark, so heavy blows on a marked foe stay rare (2.6% from 2.3%) unless a player sets them (the marks line-up: 82 to
+88% either way, marks being everywhere); the big skills kept near a lair show in the timing check (none still coming back
+when a master is met) but not in the audit's "skills recovering when the boss is met", which counts every skill at the first
+master or lieutenant, most of them quick (16.3% from 16.4%; the marks line-up 17% from 21%); a master's servants were
+already on one hero three times in four (76%), and a summoning by the back line is one of three or four that rise, whose
+distance from it the audit reads the same (2.8 paces). Fights the same length, damage into the dead the same, computer time
+about a tenth more (594 ms a minute of contract against 552; the machine was heavily loaded, so within its noise).
+
+**Checks.** `tools/police/tactics.mjs` gains `timing()` (live, inside the live check): the line-ups of four to six at Grades
+III, V and VII (quick: V) and one carrying its stuns and marks: stuns in hard fights on the foe about to do harm at least
+45% of the time; the big skills kept near a lair, spent in a master's or lieutenant's fight, never kept in a hard fight,
+and at most a third still coming back when the master is met; heavy blows on a marked foe; heals and wards ahead, and
+whether the blow came; masters' calls from Grade V only, never on an ally or the tank, the servants on the called hero
+while it lasts (45% at least, the taunted left out); guards standing between (a quarter of the time at least); summonings
+by the back line inside their master's room, never further than a few paces from it; every calling casting; fifteen road
+fights on the full plan (none to the limit, the blades on the call), three raids on the full plan (planned, none to the
+bells); a party teamed up at Grade V. The data check: the crimson mark's tip and page, the new calls' words, every
+calling with something to time, the masters' calls from Grade V. `tools/tactics_measure.mjs` counts stuns on danger, big
+skills spent in a master's or lieutenant's fight, heavy blows on a marked foe, telegraphed blows met warded or just
+healed, a master's servants on the same hero, a guard between the tank and its master, and how near the back line the
+summoned rise (from what is on the floor, so main reads the same), and a `marks` line-up. Shots: `tools/shots175.cjs`.
+{{CHECKS}}
+Sim change: results of contracts, scenes and raids move; determinism the same; old saves load and play on.
+
+**Open, for the user or build 4:** (1) the default four skills a hero carries are the rarest, then the most used (`sim/skills.js loadout`, `KIND_V`), so
+a stun or a mark is rarely among them and most of this build's skill timing shows only when the player sets them on the
+hero page: should the Steward carry one stun or mark where a calling has it? (2) The Cult's raid on a town, a scene beyond
+the dungeon, is lost a little more often on its bad-luck branch with the full plan on the road (8 of 60 runs against 4 of
+60 on main at iq-m5-171; ambushes and bandit camps none either way): left for build 4's balance. (3) The dials for build 4:
+how far ahead the big skills are kept (`TAC.near`, 16 paces: the audit's "skills recovering when the boss is met" did not
+move), how many of a summoning rise by the back line (`TAC.place.n`, 1), the masters' call from Grade V (`TAC.call`), and
+the chokepoint's calibration (`TAC.even`, `TAC.crowd`). (4) A lieutenant never stands in its master's lair (one holds each
+floor above the last), so "lieutenants guarding their master" is built as the blades round each master or lieutenant
+guarding it; a lieutenant at its master's side would be a change to how floors are laid out, for the user to say.

@@ -41,13 +41,13 @@ export const TAC = {
   soft: 1.35,                // how many paces of distance a foe archer gives up for a soft target, at full sharpness (1.1 in build 1; raised with cover and the guard, iq-m5-171)
   shield: .3,                // a soft target behind the tank's body keeps this share of its pull
   flank: 1.7,                // how far round the tank's flank a pack goes
-  doorHold: 12,              // seconds the holder keeps a passage before he presses on (no stand-off without end)
+  doorHold: 8,               // seconds the holder keeps a passage before he presses on (no stand-off without end; 12 in build 2, shortened with the user's point 15, iq-m5-183: a hold must be short)
   /* the ground (iq-m5-171, build 2 of 4) */
   pullBack: 6,               // the most paces the line steps back into a passage for a pull (a few: never a retreat from the floor)
   crowd: {Careful: [1.15, 2], Steady: [1.5, 2], Bold: [2, 3]},      // a pull or a passage held (2A) when the foes' weight clearly outweighs the party's (health × harm on each side: two great brutes count for more than three rats), or so many of their archers and casters stand beyond a few paces' reach; Careful (and the edict "Hold the doorways") at a small margin, Steady at a clear one, Bold only when badly outmatched (6A; the user, 8 Nov: "based on real world battle logic", iq-m5-175; heads in builds 1 and 2)
   far: 7,                    // a foe archer or caster this far from the line's holder, or behind one of its own blades, shoots from where the party cannot reach it in a few paces
   even: .3,                  // the bare reckoning of weight (health × harm a second) leaves out armour, healing, draughts and skills, which at level make a party some three times what the bare numbers say: a room weighing this much against the party is an even fight (set on the first plans of real contracts at Grades II to VII so that Steady uses a chokepoint about once in twenty to forty fights, as the user asked: the foes weighed .055 at the median, .3 to .38 at the 97th)
-  standoff: 7,               // seconds the foes hang back from a held passage before they come on (no stand-off without end)
+  standoff: 5,               // seconds the foes hang back from a held passage before they come on (no stand-off without end; 7 in build 2)
   regroup: {secs: 3.5, gap: 14, max: 2, hurt: .35, chased: 1.5, back: 2.2, far: 5},      // stepping back to regroup (3A): how long, how often, the line broken (two badly hurt, the healer chased so long, a second pack), how far
   pocket: 2.3,               // paces behind the tank, away from the foes, the healer keeps to (her safe pocket)
   lane: 3, cover: 1.3, spread: 1, kite: .7,      // the ranged: a friend in the firing lane, cover from foe archers (a wall or the tank), room from a friend while a foe caster is about, kiting towards the tank
@@ -538,6 +538,7 @@ function audit(k, run, a, b, c){ const A = globalThis.__IQ_TAC; if (!A) return;
     if (a.kind === 'pull' && b.some(h => Math.hypot(h.x - a.at[0], h.y - a.at[1]) > TAC.pullBack + 1.5)) (A.bad || (A.bad = [])).push('a pull with a hero left more than a few paces off'); }
   if (k === 'regroup'){ (A.regroups || (A.regroups = [])).push({at: a.at.slice(), from: a.from, why: a.why, t: run.t, grade: run.grade || 1});
     if (a.from && Math.hypot(a.at[0] - a.from[0], a.at[1] - a.from[1]) > TAC.regroup.far + .5) (A.bad || (A.bad = [])).push('a regroup further back than a few paces'); }
+  if (k === 'retreat'){ (A.retreats || (A.retreats = [])).push(a); }
   if (k === 'ratio'){ (A.ratios || (A.ratios = [])).push([Math.round(a*100)/100, b]); }
   if (k === 'why'){ const w = A.why || (A.why = {}); w[a] = (w[a] || 0) + 1; }
   if (k === 'flee' || k === 'hang' || k === 'screen'){ A[k] = (A[k] || 0) + 1; if (k === 'hang' && b && run.t > b.standoff + .1) (A.bad || (A.bad = [])).push('archers hanging back past the stand-off'); }

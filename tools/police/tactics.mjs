@@ -89,6 +89,7 @@ export async function live({grades = [2, 5], secs = 420} = {}){
   out.push(F('info', 'tactics', `Line-ups ${LINEUPS.length} at Grades ${grades.join(', ')}: ${plans} plans, ${(100*share).toFixed(0)}% of blows on the called foe, ${(100*sw).toFixed(0)}% of rethinks leave a living focus, longest fight ${longest.toFixed(0)} s; foe archers at the back line ${(100*lo).toFixed(0)}% (I, II) and ${(100*hi).toFixed(0)}% (V up), brutes at the front ${(100*bf).toFixed(0)}%; ${Object.keys(A.lineups || {}).length} line-ups planned for, ${paths.size} paths.`, at));
   out.push(...await several());
   out.push(...await ground());
+  out.push(...await freezes(grades.length === 1 ? {grades: [5], n: 2, under: 3} : {}));
   out.push(...await timing(grades.length === 1 ? {grades: [5], secs: 900, lineups: [LINEUPS[0], LINEUPS[1], LINEUPS[3], LINEUPS[7]]} : {}));
   delete globalThis.__IQ_TAC;
   return out;
@@ -231,6 +232,48 @@ export async function timing({grades = [3, 5, 7], secs = 1500, lineups = LINEUPS
   if (A0) globalThis.__IQ_TAC = Object.assign(A0, {plans: (A0.plans || 0) + (A.plans || 0)}); else delete globalThis.__IQ_TAC;
   return out;
 }
+/* nobody frozen, nobody left behind, a retreat only when the danger is plain (iq-m5-183; the user's points 15, 17 and 18
+   of 11 Nov: "everyone sometimes freezes except one hero and the boss"; "heroes freeze while the rest move on"; "back out
+   if they feel in imminent danger ... without feeling like a safety net"). Real contracts at level and four levels under:
+   while a fight is on, all but one hero standing still and not acting for over 3 s (outside a cage, a cast, a camp or
+   sleep) is a freeze (a bulwark held off by stepping back and circling, a held passage by shuffling: never stood still);
+   a hero still for over 6 s alone is one too; a hero more than 12 tiles from the leader for 20 s outside a fight; every
+   retreat called only with heroes down by the Charter, the rest badly hurt and the foes outweighing them; tries and
+   successes counted and kept modest */
+export async function freezes({grades = [2, 4, 6], n = 3, under = 6} = {}){
+  const out = [], RO = await imp('tools/realopts.mjs'), T = await imp(AT), RN = await imp('src/sim/run.js'), at = AT;
+  const A0 = globalThis.__IQ_TAC; const A = globalThis.__IQ_TAC = {};
+  const W = {fightT: 0, group: 0, single: 0, strag: 0, contracts: 0, under: 0, wonAt: 0, wonUnder: 0, groupWhy: {}, singleWhy: {}};
+  const one = async (site, seed, party, tag) => { const o = Object.assign(RO.realOpts(site, seed, 2), {seed, party}); const run = RN.newRun(o), st = new Map(); let sg = 0;
+    while (!run.result && run.t < 12000){ RN.step(run);
+      const H = run.heroes.filter(h => h.alive && !h.downed && !h.caged && !h.asleep), Lh = run.leaderRef;
+      if (!run.inFight && !run.busy && Lh){ sg = H.some(h => Math.hypot(h.x - Lh.x, h.y - Lh.y) > 12) ? sg + .05 : 0; if (sg > 20 && sg < 20.06) W.strag++; }
+      if (!run.inFight){ st.clear(); continue; } W.fightT += .05;
+      const act = new Set(run.events.filter(e => ['swing', 'skill', 'heal', 'taunt', 'ward', 'interrupt', 'bash', 'fiend', 'song'].includes(e.type)).map(e => e.id ?? e.src));
+      for (const h of H){ let r = st.get(h.id); if (!r){ r = {x: h.x, y: h.y, t: run.t, a: run.t}; st.set(h.id, r); }
+        if (Math.hypot(h.x - r.x, h.y - r.y) > .04){ r.x = h.x; r.y = h.y; r.t = run.t; } if (h.anim.atk > 0 || h.anim.cast > 0 || act.has(h.id) || h.leap) r.a = run.t;
+        const still = run.t - Math.max(r.t, r.a); if (still > 6 && !r.lg){ r.lg = true; W.single++; const k = h.cls + (run.foes.some(f => f.alive && f.mode === 'bulwark') ? ' bulwark' : '') + (run.tac && run.tac.plan && run.tac.plan.held ? ' held' : ''); W.singleWhy[k] = (W.singleWhy[k] || 0) + 1; } if (still < .1) r.lg = false; }
+      const stillH = H.filter(h => { const r = st.get(h.id); return r && run.t - Math.max(r.t, r.a) > 3; });
+      if (H.length >= 3 && stillH.length >= H.length - 1){ if (!run._gf){ run._gf = true; W.group++; const k = (run.foes.some(f => f.alive && f.mode === 'bulwark') ? 'bulwark ' : '') + stillH.map(h => h.cls).join(','); W.groupWhy[k] = (W.groupWhy[k] || 0) + 1; } } else run._gf = false; }
+    W.contracts++; if (tag === 'under') W.under++; if (run.result && run.result.won) W[tag === 'under' ? 'wonUnder' : 'wonAt']++; };
+  for (const gr of grades) for (let s = 1; s <= n; s++){ const pool = RO.gradeSites(gr), site = pool[s % pool.length];
+    await one(site, s*7919 + gr*13 + 11, LINEUPS[0].map((cls, i) => ({name: NAMES[i], cls, lv: site.level})), 'at'); }
+  for (let s = 1; s <= under; s++){ const gr = 2 + (s % 2), pool = RO.gradeSites(gr), site = pool[s % pool.length];
+    await one(site, s*1543 + gr*17, ['paladin', 'ranger', 'berserker'].map((cls, i) => ({name: NAMES[i], cls, lv: Math.max(1, site.level - 4)})), 'under'); }
+  const perMin = W.group/Math.max(1, W.fightT/60);
+  if (W.group > 2 && perMin > .1) out.push(F('error', 'tactics', `Everyone but one hero stood frozen in a fight ${W.group} times (${perMin.toFixed(2)} a fight-minute; ${Object.entries(W.groupWhy).map(([k, v]) => k + ' ' + v).join('; ')}).`, at));
+  if (W.single > 6) out.push(F('error', 'tactics', `A hero stood still and idle over 6 s in a fight ${W.single} times (${Object.entries(W.singleWhy).map(([k, v]) => k + ' ' + v).join('; ')}).`, at));
+  if (W.strag) out.push(F('error', 'tactics', `A hero was left more than 12 tiles behind the leader for over 20 s ${W.strag} times.`, at));
+  const R = A.retreats || [];
+  for (const r of R){ if (r.down < r.need || r.hp > RN.BACKOUT.hp + 1e-9 || r.w < (RN.BACKOUT.weight[r.temper] || 1.5) - 1e-9) out.push(F('error', 'tactics', `A retreat called without the danger being plain (${r.down} of ${r.n} down, the rest at ${(100*r.hp).toFixed(0)}%, the foes ${r.w.toFixed(2)} of the party's weight).`, at)); }
+  const okAt = R.filter(r => r.ok).length, tries = R.length;
+  if (tries > Math.max(2, .25*W.contracts)) out.push(F('error', 'tactics', `Retreats called in ${tries} of ${W.contracts} contracts: a safety net, not a last resort.`, at));
+  if (tries && okAt/tries > .75) out.push(F('error', 'tactics', `Retreats get clear ${okAt} times of ${tries}: too sure a way out (the danger must stay real).`, at));
+  for (const b of new Set(A.bad || [])) out.push(F('error', 'tactics', `Fights: ${b}.`, at));
+  out.push(F('info', 'tactics', `Freezes and retreats: ${W.contracts} contracts (${W.contracts - W.under} at level, Grades ${grades.join(', ')}; ${W.under} four levels under with three heroes), ${(W.fightT/60).toFixed(0)} fight-minutes: ${W.group} group freezes, ${W.single} heroes idle over 6 s, ${W.strag} left behind; wins ${W.wonAt} at level and ${W.wonUnder} under; retreats tried ${tries}, got clear ${okAt}.`, at));
+  if (A0) globalThis.__IQ_TAC = Object.assign(A0, {plans: (A0.plans || 0) + (A.plans || 0)}); else delete globalThis.__IQ_TAC;
+  return out;
+}
 /* fights of several parties: a party teamed up with the Company, a rival's brawlers, a road scene, a raid on the hall */
 export async function several(){
   const out = [], RO = await imp('tools/realopts.mjs'), RN = await imp('src/sim/run.js'), SC = await imp('src/sim/scene.js'), inLane = await lane(), at = AT;
@@ -275,5 +318,5 @@ export async function several(){
 }
 
 if (process.argv[1] && process.argv[1].endsWith('tactics.mjs')){ const w = process.argv[2] || 'data';
-  const r = w === 'data' ? await data() : w === 'several' ? await several() : w === 'ground' ? await ground() : w === 'timing' ? await timing(process.argv[3] === 'quick' ? {grades: [5], secs: 900, lineups: [LINEUPS[0], LINEUPS[1], LINEUPS[3], LINEUPS[7]]} : {}) : await live();
+  const r = w === 'data' ? await data() : w === 'several' ? await several() : w === 'ground' ? await ground() : w === 'freezes' ? await freezes(process.argv[3] === 'quick' ? {grades: [5], n: 2, under: 3} : {}) : w === 'timing' ? await timing(process.argv[3] === 'quick' ? {grades: [5], secs: 900, lineups: [LINEUPS[0], LINEUPS[1], LINEUPS[3], LINEUPS[7]]} : {}) : await live();
   for (const f of r) console.log(f.sev.toUpperCase().padEnd(5), f.text); console.log(r.filter(f => f.sev === 'error').length ? 'tactics: FAIL' : 'tactics: pass'); }
