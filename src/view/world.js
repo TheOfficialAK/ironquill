@@ -703,7 +703,7 @@ export class WorldView {
     const BL = run.buildings || null, hid = d.hide || null;
     const ambS = (run.ambient || '').match(/\d+/g), sunK = ambS ? Math.max(.55, Math.min(1, (+ambS[0] + +ambS[1] + +ambS[2])/3/170)) : 1;      // by night the moon's shadow, fainter
     if (BL){ g.fillStyle = 'rgba(20,16,34,.2)';
-      for (const b of BL){ if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y); g.drawImage(sh.cv, Math.round(tx + sh.ox), Math.round(ty + sh.oy)); } continue; }      // a thing drawn in 3D brings its own shadow
+      for (const b of BL){ if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y); g.drawImage(sh.cv, Math.round(tx + sh.ox), Math.round(ty + sh.oy) - (b.heave || 0)); } continue; }      // a thing drawn in 3D brings its own shadow
         if (b.B.scar){ const [tx, ty] = S(b.x, b.y), sc = b.B.scar; g.drawImage(sc.cv, Math.round(tx + sc.ox), Math.round(ty + sc.oy)); }      // a burned house: scorched ground, ash, fallen timbers, puddles
         // its soft shadow along the sun and the contact shadow at its foot (view/buildart.js shadeOf; depth everywhere,
         // 30 Oct), fading with the building when it opens
@@ -829,7 +829,7 @@ export class WorldView {
     const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, nightK = BL && run.home ? smoothK((165 - dim0)/30) : 0, night = nightK > 0, winK = b => Math.max(0, Math.min(1, (nightK - ((Math.floor(b.x)*73 + Math.floor(b.y)*151) % 97)/97*.8)/.12));      // (the windows light up over half an hour of dusk, not at once, iq-m5-094; house by house, each at its own moment, iq-m5-116)      // (lit windows are the hall's and the towns': a dungeon's own air never turns its pieces into a lit night, iq-m5-067)
     const occ = BL ? (this._occ && this._occ.length === d.W*d.H ? this._occ.fill(0) : (this._occ = new Uint8Array(d.W*d.H))) : null, colStrips = BL ? new Map() : null;
     const emberL = [], furnL = [];      // the burned houses' embers, as light at night; the furnace mouths' (iq-m5-085)
-    if (BL) for (const b of BL){ const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy) + (b.bob ? boatBob(b.bob, now) : 0);      // (a boat afloat rides a pixel up and down, view/waterlap.js, iq-m5-209)
+    if (BL) for (const b of BL){ const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy) + (b.bob ? boatBob(b.bob, now) : 0) - (b.heave || 0);      // (a boat afloat rides a pixel up and down, view/waterlap.js, iq-m5-209)
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
       const a = b.a == null ? 1 : b.a, fa = b.fa == null || b.fa > .999 ? 1 : b.fa, nv = night && (B.glass.length || B.hot && B.hot.length) && !b.dark ? cachedNight(B) : null, base = b.x + b.y;
       // a house burned out in a raid: its embers glow in the ashes for the first hours (view/buildart.js burnWalls)
@@ -873,7 +873,7 @@ export class WorldView {
     const unit = (e, foe) => {
       if (e.kind === 'cage' || LITDBG && LITDBG.nounits) return; const skipMe = LITDBG && LITDBG.skip === e.id;      // (tools: one person left out, but still counted for the see-through below, so nothing else in the frame changes, iq-m5-129)
       let x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), kx, ky; if (run.home && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
-      const [x, y1] = S(x0, y0), y = y1 - (d.elev && d.elev[Math.floor(y0)*d.W + Math.floor(x0)] ? EL : 0);      // (stood on a dais or a gallery, iq-m5-057)
+      const [x, y1] = S(x0, y0), y = y1 - (d.elev && d.elev[Math.floor(y0)*d.W + Math.floor(x0)] ? EL : 0) - (e.heave || 0);      /* (stood on a dais or a gallery, iq-m5-057; on a deck riding the water, body, shadow and bar with it, view/deckart.js, iq-m5-264) */
       const dead = foe && !e.alive; const fade = dead ? this.dead.get(e.id) || 0 : 0; if (dead && fade > 1.2) return;
       // who counts: the guild's heroes, rival heroes, the people in a scene, and foes in sight; not townsfolk, staff or animals
       // (in a town only the Company and the hero being followed: the user, 31 Oct, buildings went faint for rival guests walking behind them;

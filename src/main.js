@@ -421,7 +421,8 @@ function sceneFrame(sr){
   const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [])      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
   if (d.under) return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'});
-  const XS = crossStage(sr) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
+  const XS = crossStage(sr, sky, vclock) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
+  if (XS.heaveAt) for (const b of buildings) b.heave = XS.heaveAt(b.x + .5, b.y + .5);      // a deck riding the water: what stands on it rides with it (view/deckart.js, iq-m5-264)
   const RD = rideFrame(sr, performance.now()/1000);      // met by coach: the coach, and who is down from it (view/sceneride.js, iq-m5-196)
   if (RD){ const P = RD.alighting ? [...sr.heroes, RD.coach] : [...RD.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs, RD.coach, RD.coach], cam2 = RD.aboard ? [RD.coach.x, RD.coach.y] : [P.reduce((a, e) => a + e.x, 0)/P.length, P.reduce((a, e) => a + e.y, 0)/P.length];      // (the coach in view: the party and the coach while they climb down, then weighed twice, and followed once all are aboard)
     return Object.assign(Object.create(sr), {heroes: [...RD.heroes, RD.coach, ...sr.npcs], foes, home: true, bars: true, cam: cam2, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)}); }
