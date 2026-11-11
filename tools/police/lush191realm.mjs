@@ -74,7 +74,7 @@ export async function world({quick = false} = {}){
   // ---- the map laid out and baked
   const undo = stubCanvas(); globalThis.__IQ_LUSHPROBE = true;
   try {
-    const M = await imp(MAP), D = await imp('src/view/realmdress209.js'), RL = await imp('src/sim/realm.js'), C = await imp('src/world/crossings.js'), stride = quick ? 3 : 2;
+    const M = await imp(MAP), D = await imp('src/view/realmdress209.js'), RL = await imp('src/sim/realm.js'), C = await imp('src/world/crossings.js'), stride = 2;      /* quick reads one month, at the same density (iq-m5-213: every third chunk read the Cinder Reach 10.0% open against 7.6% on the whole) */
     const months = quick ? [0] : [0, 10];
     for (const month of months){
       const on = bakeAll(M, month, stride, true, D), off = bakeAll(M, month, stride, false, D), pre = bakeAll(M, month, stride, true, D, false), W = on.W, cnt = {}, sites = RL.SITES.filter(s => !s.gone), xs = C.mapCrossings();

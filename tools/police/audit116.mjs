@@ -61,6 +61,7 @@ if (import.meta.url === 'file://' + process.argv[1]){ const r = await flames(); 
    the eye (a toll's chain, a wedding's arch) in the catalogue and the model book; every older site's kind with its own
    walls; the Pilgrims' Way's stations each with a temple or shrine; a rescue's fighter can ask to join */
 export async function leftovers(){
+  if (typeof globalThis.Image === 'undefined') globalThis.Image = class {};      /* before the imports (iq-m5-213: it had leaned on a stub an earlier check left) */
   const out = [], RU = await imp('src/world/rules.js'), SC = await imp('src/sim/scene.js'), CAT = await imp('src/world/catalogue.js'), { META } = await imp('src/gfx/atlas-meta.js');
   // seasons: the month decides (never autumn's golds in spring or summer, no snow on the Cinder Reach), and main.js sets it
   for (let m = 0; m < 12; m++){ const s = RU.viewSeason(m, 'vellmarch'); if (m <= 5 && s === 'autumn') out.push(F('error', 'seasons', `Month ${m}: the towns drawn in autumn.`, 'src/world/rules.js viewSeason'));

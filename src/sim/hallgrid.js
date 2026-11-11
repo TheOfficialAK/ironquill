@@ -9,7 +9,7 @@
    traps, the iron door, a labyrinth and the deep vault.
    Pure and deterministic (no Math.random): raids run on it and replay exactly; the hall view draws it. */
 import { T } from './dungeon.js';
-import { ROOMS, maxTier } from './hall.js';
+import { ROOMS, maxTier, BEDS } from './hall.js';
 import { RANKS, rankIndex } from './realm.js';
 import { placer, keepLedger } from '../world/place.js';
 import { faced } from '../world/catalogue.js';
@@ -48,7 +48,9 @@ export const CONDITION_HINT = ['The founders camp in the great hall\'s one stand
    seven cells further for it (the wall moved out with the ground east of column 62), so it has a cell's way past the
    forge and another to the wall */
 const MX = x => x + (x >= 20 ? 2 : 0) + (x >= 46 ? 2 : 0) + (x >= 62 ? 7 : 0), MY = y => y + (y >= 14 ? 2 : 0) + (y >= 33 ? 1 : 0) + (y >= 46 ? 2 : 0);
-export const OX = 6, OY = 6, QW = MX(64) + 2*OX, QH = MY(68) + OY + 12;
+/* (iq-m5-218, the guild growth's G4: the ground reaches further east and south for the Garrison Ward, laid out beyond the
+   paddock to the south-east, outside the old wall, with a wall and a gate of its own, in a margin of meadow: QW 87 to 109, QH 91 to 120) */
+export const OX = 6, OY = 6, QW = MX(64) + 2*OX + 22, QH = MY(68) + OY + 12 + 29;
 const o = q => Object.assign(q, {x: MX(q.x) + OX, y: MY(q.y) + OY});
 const oS = ([x, y, w, h]) => [MX(x) + OX, MY(y) + OY, MX(x + w) - MX(x), MY(y + h) - MY(y)];      // stretched with the ground it crosses
 export const PLAN = {
@@ -83,6 +85,23 @@ export const WINGS_B = {
   bathhouse:   o({x: 3,  y: 66, w: 8,  h: 6, door: 'E', svc: 'g_bathhouse', name: 'Bathhouse'}),
   heroes:      o({x: 16, y: 66, w: 10, h: 7, door: 'E', svc: 'g_heroes', name: 'Hall of heroes'}),
   menagerie:   o({x: 38, y: 66, w: 10, h: 7, door: 'W', svc: 'g_menagerie', name: 'Menagerie'})};
+/* the Garrison Ward (iq-m5-218, G4; the design: "The World Builder decides the layout. The old wall stays where it is and
+   the new Garrison Ward is laid out beyond the paddock to the south-east, the wall carried round it with a gate of its
+   own"): laid out at rank D (WARD_RANK), when the Bunkhouse opens. Its own low wall and its gate to the west, onto a lane
+   from the road out of the estate's gate; the mess hall and the muster field (where squads form up and set out) with a
+   well and a drill ground; the four lodgings on their plots, each raised for gold as rank opens it (sim/hall.js
+   LODGINGS): the Bunkhouse and the Keep by the gate's lane, Captains' Row facing the muster field, the Long Barracks down
+   the ward's east side. Final cells, not the old plan's (it never had this ground) */
+export const WARD_RANK = 2;
+export const WARD = {x: 62, y: 80, w: 34, h: 27}, WARD_GATE = {y: 92, h: 4};
+export const WARD_B = {
+  mess:         {x: 63, y: 81, w: 11, h: 7,  door: 'S', svc: 'g_mess', name: 'Mess hall'},
+  captains:     {x: 75, y: 81, w: 14, h: 6,  door: 'S', svc: 'g_captains'},
+  bunkhouse:    {x: 75, y: 99, w: 13, h: 7,  door: 'W', svc: 'g_bunkhouse'},
+  longbarracks: {x: 89, y: 89, w: 7,  h: 17, door: 'W', svc: 'g_longbarracks'},
+  keep:         {x: 62, y: 97, w: 9,  h: 9,  door: 'E', svc: 'g_keep'}};
+const MUSTER = {x: 72, y: 89, w: 16, h: 9}, DRILL = {x: 63, y: 88, w: 8, h: 3};
+export const wardOn = g => rankOf(g) >= WARD_RANK || ['bunkhouse', 'captains', 'longbarracks', 'keep'].some(id => ((g && g.rooms) || {})[id] > 0);
 /* the open ground: lanes (kept clear), the square, the training field, the range, the orchard, the kitchen garden, the
    pond and the paddock */
 export const LANES = [[3, 12, 59, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 59, 2], [30, 44, 4, 0], [20, 32, 24, 1]].map(oS).map(q => q[3] ? q : [q[0], q[1], q[2], QH - q[1]]);      // (the road out of the gate runs to the foot of the view)
@@ -236,6 +255,39 @@ export function buildHall(g, opts){
     if (id === 'guest'){ put('f_bunk', b.x, b.y); put('f_bunk', b.x + 2, b.y); put('f_table', b.x + 1, b.y + b.h - 2); put('f_stool', b.x + 2, b.y + b.h - 2); deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}); }
   }
   // ---------------- the Treasury's new wings (sim/wings.js): open meadow until paid for, scaffolding while raised
+  // ---------------- the Garrison Ward (iq-m5-218, G4): its wall and gate, the lane in, the mess, the muster field, the
+  // drill ground and the well, and the four lodgings on their plots (bare levelled ground marked out until raised)
+  if (wardOn(g)){
+    const wx0 = WARD.x - 1, wy0 = WARD.y - 1, wx1 = WARD.x + WARD.w, wy1 = WARD.y + WARD.h, gate = y => y >= WARD_GATE.y && y < WARD_GATE.y + WARD_GATE.h;
+    rect(WARD.x, WARD.y, WARD.w, WARD.h, FK.grass);
+    // the lane from the road out of the estate's gate east to the ward's gate, and on through it to the muster field
+    for (let y = WARD_GATE.y; y < WARD_GATE.y + WARD_GATE.h; y++){ for (let x = GATE.x + GATE.w; x < MUSTER.x; x++){ fk[at(x, y)] = r >= 3 ? FK.cobble : FK.sand; K(x, y); } }
+    for (let y = MUSTER.y; y < MUSTER.y + MUSTER.h; y++) for (let x = MUSTER.x; x < MUSTER.x + MUSTER.w; x++) fk[at(x, y)] = FK.sand;
+    for (let y = DRILL.y; y < DRILL.y + DRILL.h; y++) for (let x = DRILL.x; x < DRILL.x + DRILL.w; x++) fk[at(x, y)] = FK.sand;
+    // the ward's low wall, whole (new work), posts every eight; the gate's two braziers and the guild's standards
+    for (let x = wx0; x <= wx1; x++) for (const y of [wy0, wy1]) putV((x - wx0) % 8 === 0 ? 'wall_post' : 'wall_lo', x, y, (x - wx0) % 8 === 0 ? 0 : lowV(x, y, false, false), {why: 'structure'});
+    for (let y = wy0 + 1; y < wy1; y++){ putV((y - wy0) % 8 === 0 ? 'wall_post' : 'wall_lo', wx1, y, (y - wy0) % 8 === 0 ? 4 : lowV(wx1, y, true, false), {why: 'structure'}); if (!gate(y)) putV('wall_lo', wx0, y, lowV(wx0, y, true, false), {why: 'structure'}); }
+    place('brazier', wx0, WARD_GATE.y - 1); place('brazier', wx0, WARD_GATE.y + WARD_GATE.h);
+    if (r >= 3){ place('f_standard', wx0 - 1, WARD_GATE.y - 1); place('f_standard', wx0 - 1, WARD_GATE.y + WARD_GATE.h); }
+    rooms.ward = {id: 'ward', name: 'Garrison Ward', x: WARD.x, y: WARD.y, w: WARD.w, h: WARD.h, tier: 1, grounds: true};
+    rooms.muster = {id: 'muster', name: 'Muster field', x: MUSTER.x, y: MUSTER.y, w: MUSTER.w, h: MUSTER.h, tier: 1, grounds: true};
+    put('f_standard', MUSTER.x + Math.floor(MUSTER.w/2), MUSTER.y);      // the muster post: the guild's standard squads form up by
+    put('f_well', MUSTER.x - 1, MUSTER.y + MUSTER.h + 1); put('f_bucket', MUSTER.x, MUSTER.y + MUSTER.h + 1);
+    for (const [id, f] of Object.entries(WARD_B)){
+      const lod = id !== 'mess', t = lod ? (R[id] || 0) : 1, busy = lod && !!(g && g.project && g.project.room === id), name = lod ? ROOMS[id].name : f.name, b = inner(f);
+      const state = t > 0 ? 'built' : busy ? 'raising' : 'plot', max = lod ? maxTier(id) : 1;
+      if (state === 'plot'){
+        // a plot laid out: levelled earth, the footings marked by a stake at each corner (the lodging not raised yet)
+        rect(f.x, f.y, f.w, f.h, FK.sand); for (const [x, y] of [[f.x, f.y], [f.x + f.w - 1, f.y], [f.x, f.y + f.h - 1], [f.x + f.w - 1, f.y + f.h - 1]]) put('setline', x, y);
+        rooms[id] = {id, name, x: b.x, y: b.y, w: b.w, h: b.h, tier: 0, max, state: 'plot', grounds: true, ward: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}};
+        bld.push({id, svc: f.svc, x: f.x, y: f.y, w: f.w, h: f.h, ix: b.x, iy: b.y, iw: b.w, ih: b.h, state: 'plot', tier: 0, doors: [], name, room: rooms[id]}); continue; }
+      const B = raise(id, f, state, name, t);
+      rooms[id] = {id, name, x: b.x, y: b.y, w: b.w, h: b.h, tier: t, busy, max, door: f.door, state, ward: true, lodging: lod, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms[id];
+      if (state === 'built') furnishWard(id, b, t, put, deco, lod ? BEDS_OF(id, t) : 0); }
+    // the muster field's lamps and the drill ground's dummies once every doorway is kept (never in a doorway's way)
+    for (const [x, y] of [[MUSTER.x, MUSTER.y], [MUSTER.x + MUSTER.w - 1, MUSTER.y], [MUSTER.x, MUSTER.y + MUSTER.h - 1], [MUSTER.x + MUSTER.w - 1, MUSTER.y + MUSTER.h - 1]]) if (!keep.has(at(x, y))) put('f_lamp', x, y, {light: 'lamp'});      // (never in a doorway's way)
+    for (let k = 0; k < 3; k++){ const x = DRILL.x + 2*k; if (!keep.has(at(x, DRILL.y + 1))) put('f_dummy', x, DRILL.y + 1); } put('f_rack', DRILL.x + DRILL.w - 1, DRILL.y);
+  }
   for (const [id, f] of Object.entries(WINGS_B)){
     const st = wingState(g, id); if (!st) continue;
     const B = raise(id, f, st, f.name, 1), b = inner(f);
@@ -258,9 +310,9 @@ export function buildHall(g, opts){
   rooms.yard = {id: 'yard', name: ROOMS.yard.name, x: ringX, y: ringY, w: ringW, h: ringH, tier: yard, max: maxTier('yard'), busy: !!(g && g.project && g.project.room === 'yard')};
   if (yard > 0){
     for (let y = ringY; y < ringY + ringH; y++) for (let x = ringX; x < ringX + ringW; x++) fk[at(x, y)] = FK.sand;
-    const nd = [0, 2, 4, 6][yard];
+    const nd = [0, 2, 4, 6, 6, 6][yard];
     for (let k = 0; k < nd; k++) put('f_dummy', ringX + 1 + (k % 3)*2, ringY + 1 + Math.floor(k / 3)*3);
-    const nb = [0, 1, 2, 3][yard]; for (let k = 0; k < nb; k++) put('f_butt', ringX + ringW - 1, ringY + Math.min(ringH - 1, k*2));
+    const nb = [0, 1, 2, 3, 3, 3][yard]; for (let k = 0; k < nb; k++) put('f_butt', ringX + ringW - 1, ringY + Math.min(ringH - 1, k*2));
     put('f_rack', ringX, ringY + ringH - 1); put('f_hay', ringX + ringW - 1, ringY + ringH - 1); if (yard >= 2) put('istand', ringX + 2, ringY + ringH - 1);
     if (yard >= 3){ put('f_rack', ringX + 4, ringY + ringH - 1); put('brazier', ringX, ringY); decals.push({c: ringX + Math.floor(ringW/2), r: ringY + Math.floor(ringH/2), type: 'd_circle'}); }
   } else { for (const [fx, fy] of [[.2, .3], [.6, .6], [.4, .8]]) put('f_rubble', ringX + Math.floor(ringW*fx), ringY + Math.floor(ringH*fy)); put('f_hay', ringX + 1, ringY + ringH - 1); }
@@ -327,6 +379,31 @@ export function buildHall(g, opts){
   return {d: hd, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, cond: c, stage: hallStage(g), zoneX: UX - 4, bld,
     keep};      // the cells kept clear (doorways, the lanes): the hall view dresses round them (view/hallmap.js)
 }
+/* ---------------- the beds a lodging holds at a tier (sim/hall.js BEDS), and bunks laid along a room's walls: two
+   heroes a bunk, every other cell, the door's wall left clear; what the walls cannot take goes up a loft ladder (a lodging
+   past its walls' room has a loft, the user's "one bed per hero"). Returns the bunks laid and whether a loft was needed */
+const BEDS_OF = (id, t) => (BEDS[id] || [])[Math.min(t, (BEDS[id] || [0]).length - 1)] || 0;
+export function bunksAlong(b, beds, put, door, keepOut){
+  const {x, y, w, h} = b, X = x + w - 1, Y = y + h - 1, want = Math.ceil(beds/2), cells = [];
+  for (let k = 0; k < w; k += 2) cells.push([x + k, y]);                                                     // the back wall
+  if (door !== 'W') for (let k = 2; k < h - 1; k += 2) cells.push([x, y + k]);                              // the west wall
+  if (door !== 'E') for (let k = 2; k < h - 1; k += 2) cells.push([X, y + k]);                              // the east wall
+  if (door !== 'S') for (let k = 0; k < w; k += 2) cells.push([x + k, Y]);                                  // the front wall
+  let n = 0; for (const [cx, cy] of cells){ if (n >= want) break; if (keepOut && keepOut(cx, cy)) continue; if (put('f_bunk', cx, cy)) n++; }
+  return {bunks: n, loft: n < want}; }
+/* ---------------- the ward's buildings furnished: the mess hall's long tables and hearth; each lodging's bunks, one bed
+   a hero, a loft ladder where its walls run out; Captains' Row a desk and a chest by each captain's bed */
+function furnishWard(id, b, t, put, deco, beds){
+  const {x, y, w, h} = b, X = x + w - 1, Y = y + h - 1, cx = x + Math.floor(w/2), cy = y + Math.floor(h/2), top = (type, k) => deco.push({c: x + k, r: y - 1, face: 'L', type});
+  if (id === 'mess'){ put('f_hearth', x, cy); for (const tx of [x + 3, x + 6]){ put('f_table', tx, y + 1); put('f_table', tx, y + 2); put('f_bench', tx - 1, y + 1); put('f_bench', tx + 1, y + 1); put('f_bench', tx - 1, y + 2); put('f_bench', tx + 1, y + 2); }
+    put('f_barrels', X, y); put('f_kegs', X, y + 2); put('cookpot', x + 1, y); return; }      // (its wall pieces: view/hallrooms.js HANG)
+  const dc = (cx2, cy2) => (WARD_B[id].door === 'S' && cy2 === Y && Math.abs(cx2 - cx) <= 1) || (WARD_B[id].door === 'W' && cx2 === x && Math.abs(cy2 - cy) <= 1) || (WARD_B[id].door === 'E' && cx2 === X && Math.abs(cy2 - cy) <= 1);
+  const L = bunksAlong(b, beds, put, WARD_B[id].door, dc);
+  if (L.loft) put('loftladder', id === 'longbarracks' ? x + 2 : cx, id === 'longbarracks' ? cy : y + 1);
+  if (id === 'captains') for (let k = 1; k < w - 1; k += 4){ put('f_desk', x + k, Y - 1); put('gearchest', x + k + 1, Y - 1); }
+  else if (id === 'keep'){ put('weaponrack', X, y); put('f_table', cx, cy); put('f_stool', cx - 1, cy); put('f_hearth', x, Y); }
+  else { put('f_table', cx, cy); put('f_stool', cx + 1, cy); put('gearchest', X, Y - 1); }
+}      // (their wall pieces: view/hallrooms.js HANG)
 /* ---------------- a new wing's furniture (Treasury II, H1): along its back and side walls, the doorway kept clear */
 function furnishWing(id, b, put, deco){
   const {x, y, w, h} = b, X = x + w - 1, Y = y + h - 1, top = (type, k) => deco.push({c: x + k, r: y - 1, face: 'L', type});
@@ -345,14 +422,16 @@ function furnish(id, b, t, put, deco, decals, K){
   const near = b.door === 'E' ? X : b.door === 'W' ? x : null;          // the wall with the door
   const back = b.door === 'E' ? x : b.door === 'W' ? X : x;           // a door to the south: the west wall
   if (id === 'barracks'){
-    for (let k = 0; k < w; k += 2) if (x + k !== near) put('f_bunk', x + k, y);
-    if (t >= 2) for (let k = 0; k < w; k += 2) if (x + k !== near) put('f_bunk', x + k, Y);
-    if (h > w && back != null) for (let k = 2; k < h - 2; k += 2) put('f_bunk', back, y + k);       // a long narrow house: bunks down the back wall too
+    // one bed a hero (iq-m5-218, G4): two to a bunk along the walls, the door's wall clear; from tier IV a bunk loft up a
+    // ladder under the raised roof takes the rest, and a gallery stair; tier V a mess table for the second range
+    const L = bunksAlong(b, BEDS_OF('barracks', t), put, b.door, (cx2, cy2) => cx2 === near && Math.abs(cy2 - cy) <= 1);
+    if (L.loft || t >= 4) put('loftladder', near === X ? x + 1 : X - 1, y + 1);
+    if (t >= 5){ put('f_table', cx, cy + 1); put('f_bench', cx - 1, cy + 1); put('f_bench', cx + 1, cy + 1); }
     if (t >= 3){ put('icrate', back, cy - 1); put('icrate', back, cy + 1); put('f_stool', x + 2, cy); }
     put('f_stool', x + 1, y + 1); top('itorch', 2); top('ibanner', Math.min(w - 2, 5)); left('ibanner', 1);
   } else if (id === 'tavern'){
     put('f_hearth', back, cy); put('f_barrels', x, y); put('f_barrels', x + 1, y); if (t >= 2) put('f_barrels', x, Y);
-    for (let k = 0; k < t + 1; k++){ const tx = x + 2 + (k % 2)*3, ty = y + 1 + Math.floor(k / 2)*2; put('f_table', tx, ty); put('f_stool', tx - 1, ty); put('f_stool', tx + 1, ty); }
+    for (let k = 0; k < Math.min(4, t + 1); k++){ const tx = x + 2 + (k % 2)*3, ty = y + 1 + Math.floor(k / 2)*2; put('f_table', tx, ty); put('f_stool', tx - 1, ty); put('f_stool', tx + 1, ty); }
     put('f_sacks', X, Y); top('itorch', 1); top('ibanner', 4); left('itorch', 3); for (let k = 0; k < 4; k++) decals.push({c: x + 2 + k, r: Y, type: 'd_straw'});
   } else if (id === 'infirmary'){
     // the ward: white-sheeted cots, the apothecary's shelf, a wash stand and bandages, a red cross on the wall. From tier 2,

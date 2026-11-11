@@ -24,6 +24,7 @@ import { placeById, RIVERS } from './world.js';
 import { SITES, DAY, HOUR } from './realm.js';
 import { seasonAt } from './calendar.js';
 import { BEDS, LODGINGS } from './hall.js';
+import { hallCondition } from './hallstage.js';
 import { freshBacks } from './backs.js';
 const WATER_IDS = ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'];      // (the water's own events, sim/events.js, iq-m5-239)
 
@@ -511,6 +512,46 @@ export function otherLine(g, kind, where, o, r, seen){ const R = r || Math.rando
     const ls = linesOf(T, kind, v, {grave}).filter(x => !(seen && seen(x.text))); if (ls.length) pool.push(...ls.map(l => Object.assign(l, {topic: T.id}))); }
   return pool.length ? pool[Math.floor(R()*pool.length)] : null; }
 
+/* Godhand grows, G3 to G5 (iq-m5-218): a room raised past tier III, the great hall at its proudest, a lodging raised in
+   the Garrison Ward, the squads on its muster field, the Steward's party after a raid, the great guilds. g.hallNews is
+   written by sim/hall.js finishProject (the room and tier just raised, read only by the talk) */
+const NEWS_DAYS = 4, roomWord = id => ({tavern: 'the tavern', infirmary: 'the infirmary', yard: 'the training yard', archive: 'the archive', forge: 'the forge', armoury: 'the armoury', chapel: 'the chapel', trophy: 'the trophy hall', barracks: 'the barracks',
+  bunkhouse: 'the Bunkhouse', captains: 'Captains\' Row', longbarracks: 'the Long Barracks', keep: 'the Garrison Keep'})[id] || null;
+const newsOf = (g, lodging) => { const N = g.hallNews; return N && !!N.lodging === lodging && day(g) - (N.day || 0) <= NEWS_DAYS && roomWord(N.room) ? {room: roomWord(N.room)} : null; };
+TOPICS.push(
+  {id: 'tier_up', feat: ['iq-m5-218'], where: 'hall', w: 1.4, live: g => newsOf(g, false),
+    say: L('Have you seen {room} since the masons left? You could lose an afternoon in there.', 'Have a look at {room}. It belongs to a proper guild now.', 'I walked past {room} twice before I knew it.',
+      'wry|Somebody spent real coin on {room}. I\'m not complaining.', 'There\'s a smell of fresh timber in {room}. I like it.', 'awed|When I joined, {room} was a heap of stones. Look at it.',
+      'I sat in {room} this morning and just looked at it a while.', 'wry|They\'ll be charging us to sleep near {room} next.'),
+    ex: L(['Seen what they\'ve done with {room}?', 'Took them long enough. Worth it, mind.'], ['wry|Fancy a look round {room}?', 'Everyone else has. Go on, then.'], ['Was {room} always that big?', 'No. The masons raised it again. You keep finding new corners.']),
+    house: L('Mind the new floor in {room}. Boots off the polish.', 'Another load of fittings for {room}, and up the stairs with them.')},
+  {id: 'hall_proud', feat: ['iq-m5-218'], where: 'hall', w: .4, live: g => hallCondition(g) >= 5 ? {} : null,
+    say: L('The great hall has never looked better. Not even in the old days, I\'d wager.', 'Strangers stop at the gate just to stare at the hall now.', 'awed|I remember the founders\' fire in that one corner. Now look at it.'),
+    ex: L(['Ever think the hall would look like this?', 'Not when we were sleeping under its one good wall.'], ['Who polished the great hall\'s floor?', 'The novices. All week. Don\'t walk on it in those boots.'])},
+  {id: 'lodging_up', feat: ['iq-m5-218'], where: 'hall', w: 1.3, live: g => newsOf(g, true),
+    say: L('There are beds going into {room}. Proper beds, with straw that doesn\'t bite.', 'Seen {room}? We\'ll need more names to fill it.', 'The masons finished {room}. It smells of lime and new timber.',
+      'I could get used to the walk out to the ward. Quieter out there.', 'wry|Somebody\'s already carved their name into a bunk in {room}.', 'It was a sheep field last spring, where {room} stands now.'),
+    ex: L(['More beds in {room}. More faces at the mess.', 'And more boots to trip over.'], ['Are you moving out to {room}?', 'If I get a bunk by the window, aye.']),
+    house: L('Clean linen for {room}, and quick about it.', 'Out to the ward again with the bedding. My poor legs.')},
+  {id: 'ward_muster', feat: ['iq-m5-218'], where: 'hall', w: .7,
+    live: g => squads(g).length >= 3 && LODGINGS.some(k => ((g.rooms || {})[k] || 0) > 0) ? {} : null,
+    say: L('A squad was forming up on the muster field at first light. Smart, they looked.', 'The captains drill their lot on the muster field like it\'s a parade.', 'You can hear the mess hall from the gate at supper.',
+      'Four of ours went out through the ward gate this morning, packs and all.', 'wry|The muster field is mud again. Every squad tramps it to porridge.'),
+    ex: L(['Who was that leaving through the ward gate?', 'One of the squads. Back by supper, if the roads are kind.'], ['Why is the mess so loud tonight?', 'Two squads home at once. They\'re comparing scars.']),
+    house: L('Breakfast for the mess hall, and there\'s two squads in this morning.', 'Somebody\'s left a shield on the muster field again.')},
+  {id: 'ward_after', feat: ['iq-m5-218'], where: 'hall', w: 1.5,
+    live: g => { const L0 = raids(g).last; return L0 && (L0.wardens || []).length && day(g) - (L0.day || 0) <= 2 ? {who: L0.wardens[day(g) % L0.wardens.length]} : null; },
+    say: L('Did you see {who} at the gate? I didn\'t know they had it in them.', '{who} held them long enough for the rest of us. Buy them a drink.', 'Osric with a sword in his hand. I\'ll not forget that.',
+      'tense|The wardens bled for the hall. They\'re all right, thank the gods.'),
+    ex: L(['{who} fought at the gate, I heard.', 'And knew when to fall back. Wise.'], ['Is Osric hurt?', 'Bruised and cross. He says he\'s too old for it. He isn\'t.']),
+    house: L('The Steward\'s sword is back on its pegs. Nobody touch it.', 'Bandages for the wardens, and a hot meal.')},
+  {id: 'great_guilds', feat: ['iq-m5-218'], where: 'hall,town', w: .5,
+    live: g => { const big = (((g.realm && g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive && (q.heroes || []).length >= 40)); return big.length ? {guild: big[day(g) % big.length].name} : null; },
+    say: L('They say {guild} has more members than some villages have people.', 'Have you seen the size of {guild} now? A small army.', 'Little bands come and go. It\'s the great guilds you watch.'),
+    ex: L(['How many does {guild} keep on its roll now?', 'Sixty, seventy. More mouths to feed, more wages to pay.'], ['tense|What if {guild} comes for the hall?', 'Then the watch and the bell. Keep your blade by the bed.'])});
+/* the Steward's party's words in a raid (iq-m5-218; sim/run.js, bubbles from the raid's own talk stream) */
+export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! They\'re at the gate!', 'Not past this gate, you won\'t.', 'Ring the bell! Raiders!', 'Hold here. Make them pay for every step.'),
+  fall: L('Back to the hall! I\'ve done what I can.', 'I\'m spent. Falling back!', 'To the great hall. Hold them, the rest of you!', 'That\'s all I have. Back, back!', 'Leave them to the heroes now.')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 export const FEATURES = {
   'iq-m5-167': {what: 'the battle AI\'s plan and who to hit', topics: ['tac_plan'], battle: ['callBack'], run: ['tactics']},
@@ -537,11 +578,13 @@ export const FEATURES = {
   'iq-m5-229': {what: 'the Party Finder: a hero out on another guild\'s run, the farewell, a stand-in in the seat, on the way back, a name on the queue; the welcome home and catching up inside a dungeon', topics: ['finder'], run: ['rejoin'], wall: ['pf_ask', 'pf_offer', 'pf_take', 'pf_thanks', 'pf_grumble', 'pf_short']},
   'iq-m5-232': {what: 'the way forced when the party gets nowhere (the progress watchdog)', run: ['forced']},
   'iq-m5-216': {what: 'the history audit\'s gaps: the bell when raiders pass, the bridge mended, the ferryman\'s bell, Gull Rock\'s way home, a local fitting, a wake\'s mark', topics: ['bell_rung', 'bridge_wash', 'ferry_bell', 'gull_back', 'fitted', 'wake_mark']},
-  'iq-m5-239': {what: 'events on water journeys: river pirates, a man overboard, fog on the river, a fellow passenger, fishing, a squall, a stowaway, something in the sea, customs on the quay, a traveller stranded', topics: ['afloat']}
+  'iq-m5-239': {what: 'events on water journeys: river pirates, a man overboard, fog on the river, a fellow passenger, fishing, a squall, a stowaway, something in the sea, customs on the quay, a traveller stranded', topics: ['afloat']},
+  'iq-m5-235': {what: 'Godhand grows G3 to G5: five tiers, the Garrison Ward, the Steward\'s party in a raid, the great guilds', topics: ['tier_up', 'hall_proud', 'lodging_up', 'ward_muster', 'ward_after', 'great_guilds'], raid: ['gate', 'fall']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  tier_up: [{room: 'the forge'}], hall_proud: [{}], lodging_up: [{room: 'the Bunkhouse'}], ward_muster: [{}], ward_after: [{who: 'Gareth'}], great_guilds: [{guild: 'The Gilded Horn'}],
   bell_rung: [{town: 'Greywater', by: 'The Gilded Horn'}], bridge_wash: [{near: 'Fenwick', k: 'mending'}, {near: 'Fenwick', k: 'mended'}], ferry_bell: [{ferry: 'Fenwick Ferry'}],
   gull_back: [{k: 'calm'}, {k: 'rough'}, {k: 'cave'}], fitted: [{place: 'Saltmere'}], wake_mark: [{place: 'Millbrook', saint: 'Saint Aldric'}],
   finder: [{k: 'leaving', guild: 'The Gilded Horn', ours: 'company'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company', s: 'stand', stand: 'Halvard'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company', s: 'standing'}, {k: 'soon', guild: 'The Gilded Horn', ours: 'hall'}, {k: 'queued'}],

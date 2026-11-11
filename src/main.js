@@ -43,7 +43,7 @@ import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
 const joinLive = (g, name) => { const T = g.realm && g.realm.trip; if (!run || run.result || !run.ropts || !T || T.phase !== 'delve' || run.site !== T.site || !g.heroes[name]) return false;
   const gs = startOf(g, siteById(run.site), [name]), p = gs.party.find(q => q.name === name); if (!p) return false;
   (run.ropts.joins || (run.ropts.joins = [])).push({tick: run.tick + 1, p, gh: gs.heroes[name]}); if (!(T.party || []).includes(name)) T.party.push(name); return true; };
-import { tickHall } from './sim/hall.js';
+import { tickHall, archiveShare } from './sim/hall.js';
 import { tripStep, tripBack, contractOpts, sceneNow, partyAt, readyFor } from './sim/trip.js';
 import { nightPace } from './sim/dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)
 import { campBuildings } from './view/dungeoncamp.js';
@@ -285,7 +285,7 @@ function settleRun(){
 function homeLearning(){
   for (const [n, d] of Object.entries(guild.growthDue || {})) growth[n] = Math.min(.15, (growth[n] || 0) + d);
   guild.growthDue = {}; try { localStorage.setItem('ironquill.growth', JSON.stringify(growth)); } catch (e) {}
-  const share = [0, .25, .5, .75][(guild.rooms || {}).archive || 0] + .1*((guild.perks || {}).archive || 0); if (!share || !run) return;
+  const share = archiveShare((guild.rooms || {}).archive || 0) + .1*((guild.perks || {}).archive || 0); if (!share || !run) return;
   const party = new Set(run.heroes.map(h => h.name)), home = Object.keys(guild.heroes).filter(n => !party.has(n));
   for (const [k, v] of Object.entries(know)){ const [who, mech] = k.split('.'); if (!mech || !party.has(who)) continue;
     for (const h of home){ const kk = h + '.' + mech; know[kk] = Math.max(know[kk] || 0, Math.round(v*share*100)/100); } }
@@ -711,7 +711,7 @@ function frame(now){
     town.followId = null; followIn('town', [...town.walkers.values()].filter(w => w.hero), w => townDoing(town, w), w => townWhere(town, w), dt, town);
     const TP = globalThis.__IQ_TOWN, tq0 = TP ? performance.now() : 0; town.vw = world.width; town.vh = world.height;      // (the window drawn follows the screen: view/citymap.js setWin)
     const tv = town.view(guild); tv.sky = skyAt(town.place || 'town'); tv.ambient = daylight(hourF(), tv.sky); const tq1 = TP ? performance.now() : 0; townView.draw(wg, tv, 1, vt); town.viewCam = townView.cam ? [townView.cam[0]/16, townView.cam[1]/8] : null;      // (the screen as drawn, for the town's window: view/citymap.js setWin)
-    if (TP){ const tq2 = performance.now(); TP.view.push(tq1 - tq0); TP.draw.push(tq2 - tq1); }      // tools: the town's time a frame (tools/townperf.cjs sets globalThis.__IQ_TOWN = {view: [], draw: []})
+    if (TP){ const tq2 = performance.now(); TP.view.push(tq1 - tq0); TP.draw.push(tq2 - tq1); }      /* tools: the town's time a frame (tools/townperf.cjs sets globalThis.__IQ_TOWN = {view: [], draw: []}) */
     townView.minLabelY = (hud.headerB || safeTop + 60) + 4; townView.maxLabelY = hud.footerT || 0; townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'camp'){                                // the forward camp (view/campmap.js): the guild's own, always open
     const C = theCamp(guild); if (C && (!campMap || campMap.id !== C.id || campMap.at !== C.at)){ campMap = new CampMap(C); campMap.at = C.at; campView.cam = null; }
@@ -1007,8 +1007,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
         vars: {hero: names[1] || names[0], dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn', rivalCols: ['#c43a3a', '#f2c55e']}};
       if (ride) o.ride = ride;      // met by coach (iq-m5-196)
       forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}, card: card || null}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
-    // test harness: play one of the places' own scenes now (iq-m5-043): __iq.testPlaceScene('seam', {branch: 'breach'}),
-    // ('longhunt'), ('lists'), ('legend', {id: 'rm-wyrm', branch: 'beast'}); shown as if the Company were in its town
+    /* test harness: play one of the places' own scenes now (iq-m5-043): __iq.testPlaceScene('seam', {branch: 'breach'}), */
+    /* ('longhunt'), ('lists'), ('legend', {id: 'rm-wyrm', branch: 'beast'}); shown as if the Company were in its town */
     testPlaceScene: async (k, o) => { o = o || {}; const PS = await import('./sim/placescenes.js'), LG = await import('./sim/legends.js'), RS = await import('./sim/run.js'), SC = await import('./sim/scene.js');
       const names = Object.keys(guild.heroes).slice(0, 4), H = Math.floor(guild.clock/(DAY/24)); let sc = null, place = null;
       if (k === 'seam'){ place = 'cinderhold'; const S = PS.seamOf(guild, place); if (o.branch && o.branch !== 'shift' && o.branch !== 'prop') S.m = 99; sc = PS.seamShift(guild, guild.life || {}, place, H + (o.k || 0), names.slice(0, o.n || 3)); }
@@ -1022,7 +1022,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
           vars: {hero: names[0], legend: q.name.replace(/^The /, 'the '), site: 'Reedmarsh Crypt', dest: P.name}, title: q.name.toUpperCase(), sub: `A local legend of ${P.name}`, place};
         sc = {o: oo, time: RS.resolveScene(oo).result.time}; }
       if (!sc) return null; forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place}; sceneSeen = null; hud.open({k: 'realm'}); return sc.time; },
-    // test harness: play a street or town event in the town on screen now (view/townstage.js): __iq.testHappen('brawl', {luck: -1})
+    /* test harness: play a street or town event in the town on screen now (view/townstage.js): __iq.testHappen('brawl', {luck: -1}) */
     testHappen: async (id, o) => { o = o || {}; const {EVENTS, fill} = await import('./sim/events.js'), {placeById} = await import('./sim/world.js'), {districtName} = await import('./sim/life.js');
       const at = o.at || (PIECES['street:' + id] && !(o.town) ? 'street' : 'town'), P0 = PIECES[at + ':' + id]; if (!P0) return null;
       const town = curTown(), P = placeById(town.place) || placeById('town'), e = EVENTS.find(q => q.at === at && q.id === id), luck = o.luck ?? 1;

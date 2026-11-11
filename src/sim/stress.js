@@ -22,6 +22,7 @@ import { hasTrait } from './people.js';
 import { DAY, HOUR, dayNo } from './realm.js';
 import { heroWhere } from './company.js';
 import { wingOn } from './wings.js';
+import { chapelTier } from './hall.js';
 
 export const STRESS = {
   // a contract: what each thing adds (who: the hero it happened to; others: everyone else standing)
@@ -219,7 +220,7 @@ export function stressHour(g){
     if (h.earned.fear && day - (h.earned.fear.day || day) >= STRESS.fear.days){ loseFear(g, n, h, 'time'); }
     if (h.stress <= 0) continue;
     const w = heroWhere(g, n); let d;
-    if (!w) d = H.hall*(1 + STRESS.chapel*(rooms.chapel || 0))*(bath ? 1 + STRESS.bath : 1);
+    if (!w) d = H.hall*(1 + STRESS.chapel*chapelTier(rooms.chapel || 0))*(bath ? 1 + STRESS.bath : 1);
     else if (/CONTRACT/.test(w)) continue;      // in the dungeon: the contract carries it
     else if (/CAMP/.test(w)) d = cn && cn.party && cn.party.includes(n) && cn.restless ? H.campRough : H.camp;
     else if (/HEALERS/.test(w)) d = H.healers;

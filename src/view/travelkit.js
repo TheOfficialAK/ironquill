@@ -44,7 +44,7 @@ export function travellers(run){ for (let r = run, k = 0; r && k < 3; r = Object
 export const PACK_LOG = {drawn: 0, kinds: {}, views: {}, ms: 0, at: null};      // (at: where the last was drawn, the world canvas's x, y and width, for the shots' crop)
 const STATE = new WeakMap();      // each hero's last view and body offset, for the part drawn before the figure
 export function noteView(e, RG){ if (!e || !RG) return; let s = STATE.get(e); if (!s){ s = {}; STATE.set(e, s); } s.view = RG.view; s.bx = RG.body ? RG.body[0] : 0; s.by = RG.body ? RG.body[1] : 0; s.ox = RG.x; s.oy = RG.y; }
-export function wearsKit(e, H, run){ return !!(H && e && !e.downed && !e.asleep && !e.art && !e.hidden && e.cls && H.includes(e) && !(run && run.epicKit && (run.epicKit.rope || run.epicKit.fur))); }      // (H: travellers(run); an epic's own pack, view/epickit.js, is not doubled)
+export function wearsKit(e, H, run){ return !!(H && e && !e.downed && !e.asleep && !e.art && !e.hidden && e.cls && H.includes(e) && !(run && run.epicKit && (run.epicKit.rope || run.epicKit.fur))); }      /* (H: travellers(run); an epic's own pack, view/epickit.js, is not doubled) */
 
 /* a painter in figure pixels: dx forward along the facing (fc), dy up from the body's origin; light by screen columns */
 function painter(g, x0, y0, fc, s){

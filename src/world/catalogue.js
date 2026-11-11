@@ -59,10 +59,11 @@ const TREE_SPRITES = {f_pine_snow: ['snow'], f_birch_snow: ['snow'], f_spruce: [
   f_autumn: ['field', 'wood'], f_autumn2: ['field', 'wood'], f_sapling: ['hills', 'field', 'wood']};
 for (const [id, biomes] of Object.entries(TREE_SPRITES)) def('sprite', 'nature', id, {tree: 1, biomes, season: true});
 const UNDER_SPRITES = {f_rock_snow: [['snow'], 1], f_rocks: [['snow', 'ash', 'hills', 'field', 'wood', 'fen'], 1], f_log: [['snow', 'fen', 'wood', 'hills'], 1], f_deadbush: [['snow', 'ash'], 0], boulder: [['ash', 'hills', 'snow', 'wood', 'field', 'fen'], 1],
-  f_reeds: [['fen', 'wood', 'field', 'hills', 'snow'], 0], f_tallgrass: [['fen', 'hills', 'field', 'wood', 'alpine', 'weald'], 0], f_shrooms: [['fen', 'wood', 'weald'], 0], f_rock_moss: [['fen', 'hills', 'wood', 'field'], 1], f_bracken: [['hills', 'wood', 'weald'], 0],
+  f_reeds: [['fen', 'wood', 'field', 'hills', 'snow'], 0], f_tallgrass: [['fen', 'hills', 'field', 'wood', 'alpine', 'weald'], 0], f_shrooms: [['fen', 'wood', 'weald'], 0], f_rock_moss: [['fen', 'hills', 'wood', 'field', 'weald'], 1], f_bracken: [['hills', 'wood', 'weald'], 0],
   f_bush: [['hills', 'field', 'wood'], 0], f_bush_berry: [['wood'], 0], f_bush_flower: [['field', 'wood'], 0], f_stump: [['wood', 'ash', 'field', 'hills'], 1]};
 for (const [id, [biomes, solid]] of Object.entries(UNDER_SPRITES)) def('sprite', 'nature', id, {b: solid ? 'solid' : 'soft', biomes, bush: /^f_(bush|bush_berry|bush_flower|bracken|tallgrass)$/.test(id) || undefined});
-set('f_fern', {bush: true, biomes: ['wood', 'fen', 'hills']}); set('f_reeds', {aff: ['water', 'fen'], wet: true});        // reeds grow in the shallows as well as on the bank set('f_weeds2', {biomes: ['field', 'wood', 'hills', 'fen']});
+set('f_fern', {bush: true, biomes: ['wood', 'fen', 'hills']}); set('f_reeds', {aff: ['water', 'fen'], wet: true});        /* reeds grow in the shallows as well as on the bank */
+set('f_weeds2', {biomes: ['field', 'wood', 'hills', 'fen']});
 // animals that stand about (a hen pecking); animal homes are models
 // animals walk (view/citymap.js, view/hallmap.js) and live round their homes (coops, kennels): none is placed standing still
 def('walker', 'animal', 'a_hen a_chicken a_dog a_cat a_horse a_horse_b a_horse_c', {b: 'soft', life: {walks: true}});
@@ -178,7 +179,8 @@ for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['founta
   ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
   ['cartgo', 4, 1], ['coachgo', 4, 1], ['lighthouse', 3, 3], ['oak', 2, 2], ['willow', 2, 2], ['stall', 2, 1], ['hitchrail', 2, 1], ['tent', 2, 2], ['longtable', 2, 1]]) set(id, {foot: [w, h]});
 for (const id of ['trough', 'haywain', 'wagon', 'marketcart', 'shed', 'lychgate', 'longtable', 'washline', 'orecart']) set(id, {turn: 4});
-set('stall', {turn: 5}); set('bench', {foot: [2, 1]}); set('stonebench', {foot: [2, 1]});      // two cells long (iq-m5-065) set('hitchrail', {turn: 8});
+set('stall', {turn: 5}); set('bench', {foot: [2, 1]}); set('stonebench', {foot: [2, 1]});      /* two cells long (iq-m5-065) */
+set('hitchrail', {turn: 8});
 // the 1x1 things that were drawn turned from variant 4 (their footprint does not change, but their facing does)
 for (const id of ['handcart', 'woodstack', 'hedge', 'hedgetall', 'wall_lo', 'fence', 'paling', 'bench', 'settle', 'counter', 'noticeboard', 'barrow', 'innsign', 'stonebench', 'ringrope', 'weaponrack', 'target']) set(id, {turn: 4});
 for (const id of ['tiltrail', 'gamepole', 'stand', 'heraldboard', 'pitprop', 'bellframe', 'hiderack', 'tollchain', 'weddingarch']) set(id, {turn: 4});

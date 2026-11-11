@@ -10,6 +10,7 @@
 //   - the last resort's count is reported (it should be rare: most give-way is a step aside or a squeeze).
 // Run on its own: node tools/police/collide.mjs [n]
 import { F } from './lib.mjs';
+import { setupFail } from './honest.mjs';      /* a check that cannot set up its case fails (iq-m5-213) */
 const imp = p => import(new URL('../../' + p, import.meta.url));
 export const TOL = .12, HOLD = .6, STUCK = 7, FIGHT = 16;
 
@@ -111,7 +112,7 @@ export async function live(o){
     performance.now = () => fake; const tickClock = () => { fake += 1000/30; };
     const vt = {places: 0, overlap: 0, stuck: 0}; C.crowdStats.thru = 0; C.crowdStats.gave = 0;
     try {
-    for (const id of o.towns || ['greywater', 'highmoor']){ let c; try { c = new CM.CityMap(id); let k = 0; while (c.step && !c.ready && k++ < 800){ fake += 1000; c.step(50); } c.sync(g, false); c.ready = true; } catch (e){ out.push(F('warn', 'bodies', `The crowd check could not build ${id}: ${e.message}`, 'src/view/crowd.js')); continue; }
+    for (const id of o.towns || ['greywater', 'highmoor']){ let c; try { c = new CM.CityMap(id); let k = 0; while (c.step && !c.ready && k++ < 800){ fake += 1000; c.step(50); } c.sync(g, false); c.ready = true; } catch (e){ out.push(setupFail('bodies', `The crowd check could not build ${id}: ${e.message}`, 'src/view/crowd.js')); continue; }
       // the camera on the square, as a phone shows it (citymap.js win), so only those in view walk their streets
       const sq = c.L.square || [c.L.d.W/2, c.L.d.H/2]; c.cam = [sq[0], sq[1]]; c.setWin();
       const W = await watchView(c, g, o.secs || 90, w => c.inWin(w.x, w.y, 0), () => { tickClock(); c.sync(g, false); }); vt.places++;
@@ -120,7 +121,7 @@ export async function live(o){
     try { const h = new HM.HallMap(); h.sync(g, new Set()); const W = await watchView(h, g, o.secs || 90, null, () => { tickClock(); h.sync(g, new Set()); }); vt.places++;
       for (const b of W.bad){ vt[b.kind]++; if (vt[b.kind] > 8) continue; out.push(F('error', 'bodies', b.kind === 'overlap' ? `In the Guild Quarter: ${b.a} and ${b.b} stood ${b.deep} tiles inside each other for over ${HOLD} s.` : `In the Guild Quarter: ${b.a} was held up for ${b.t} s.`, 'src/view/crowd.js', `${b.x},${b.y}`)); }
       out.push(F('info', 'bodies', `The Guild Quarter: about ${W.avg.toFixed(0)} people, the longest overlap ${W.worst.toFixed(2)} s.`, 'src/view/crowd.js')); }
-    catch (e){ out.push(F('warn', 'bodies', `The crowd check could not build the Guild Quarter: ${e.message}`, 'src/view/crowd.js')); }
+    catch (e){ out.push(setupFail('bodies', `The crowd check could not build the Guild Quarter: ${e.message}`, 'src/view/crowd.js')); }
     } finally { Math.random = R0; performance.now = P0; }
     out.push(F('info', 'bodies', `Crowds watched: ${vt.places}; overlaps past ${HOLD} s: ${vt.overlap}; held up too long: ${vt.stuck}; stepped aside: ${C.crowdStats.gave}; slipped through (last resort): ${C.crowdStats.thru}.`, 'src/view/crowd.js')); }
   return out;

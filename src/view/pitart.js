@@ -132,7 +132,7 @@ function bake(d, ch, look){
 export function drawChasm(g, d, ch, S, now, look){
   let m = BAKES.get(d); if (!m){ m = new Map(); BAKES.set(d, m); }
   const key = cellsOf(ch).join(',') + (look.rock + '' + look.roots + look.mine + look.frost + look.flood + look.wet);
-  let B = m.get(ch); if (!B || B.key !== key){ const t0 = performance.now(); B = bake(d, ch, look); B.key = key; m.set(ch, B); const P = globalThis.__IQ_PIT; if (P){ P.n++; P.ms += performance.now() - t0; P.px += B.w*B.h; } }      // tools: the bakes' time (set globalThis.__IQ_PIT = {n: 0, ms: 0, px: 0})
+  let B = m.get(ch); if (!B || B.key !== key){ const t0 = performance.now(); B = bake(d, ch, look); B.key = key; m.set(ch, B); const P = globalThis.__IQ_PIT; if (P){ P.n++; P.ms += performance.now() - t0; P.px += B.w*B.h; } }      /* tools: the bakes' time (set globalThis.__IQ_PIT = {n: 0, ms: 0, px: 0}) */
   const [ox, oy] = S(0, 0), X = Math.round(ox + B.x0), Y = Math.round(oy + B.y0);
   g.drawImage(B.cv, X, Y);
   // motes adrift in the dark: seen only where no face stands nearer than they are
