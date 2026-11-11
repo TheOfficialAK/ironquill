@@ -15,7 +15,7 @@ import { guildCols, heraldryOf } from '../sim/livery.js';
 import { heroChat } from '../sim/chitchat.js';
 import { speak } from '../sim/voices.js';
 import { talkFault, murmur } from '../sim/awake.js';
-import { beginLeave, leaveTick, looking } from './leave.js';      // breaking camp: up, gathered on the road and off along it (iq-m5-200)      // who is awake, and talk that knows it (iq-m5-144)
+import { beginLeave, leaveTick, looking } from './leave.js';      // breaking camp: up, gathered on the road and off along it (iq-m5-194)      // who is awake, and talk that knows it (iq-m5-144)
 
 const PACE = 1.5;
 export class CampWatch {
@@ -23,7 +23,7 @@ export class CampWatch {
   /* the scene for the hour: a happening's (stored when it was settled) or the quiet hour's own */
   sync(g){
     const W = campWatch(g);
-    // the camp struck while it was being watched (iq-m5-200, the user: "when heroes leave locations they should gather then
+    // the camp struck while it was being watched (iq-m5-194, the user: "when heroes leave locations they should gather then
     // walk out the entrance not just disappear suddenly"): the scene plays on a little, the sim no longer stepped, while
     // everyone gets up, gathers where the trodden way meets the road and walks off along it; then the scene ends as before
     if (!W && this.run && (this.tail || looking(this))){ if (!this.tail) this.strike(); return this.tail && this.run.heroes.length ? this.run : (this.tail = null, this.run = null, this.key = null, null); }

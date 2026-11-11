@@ -17,7 +17,7 @@
    by: 'road' | 'street' | 'node', road (the stretch or the place), water: 'river' | 'lake'}. Pure geometry from the
    world's fixed tables: no random streams, the same on every machine; nothing in the simulation reads it. */
 import { NODES, MAP_ROADS as ROADS } from '../sim/realm.js';      // (the lanes too, iq-m5-067i)
-import { RIVERS, LAKES, COAST, PLACES, REGIONS, COACH_LINES } from '../sim/world.js';
+import { RIVERS, LAKES, COAST, PLACES, REGIONS, COACH_LINES, regionsAt } from '../sim/world.js';
 import { realmRivers, coastLine, riverHalf, REALM_SCALE, townOnMap, TOWN_R } from './rules.js';
 import { TOWNS } from './towns.js';
 import { roadLine, roadOut, wetNodes, wetCrosses, BANK, groundAt, riverCrossings } from '../sim/roadline.js';
@@ -66,7 +66,7 @@ export function placeStreets(pl){
 }
 /* the material a road's bridge is built of: stone on the main roads and in hard country, timber on the byways */
 const COACH = new Set(COACH_LINES.flatMap(l => l.slice(0, -1).map((a, i) => [a, l[i + 1]].sort().join('|'))));
-const regionOf = (x, y) => { let best = 'heartland', bd = Infinity; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; };
+const regionOf = (x, y) => { let best = 'heartland', bd = Infinity; for (const [k, R] of regionsAt(x, y)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; };
 export function bridgeMat(x, y, o = {}){
   if (o.street) return o.stilt ? 'timber' : o.big ? 'stone' : 'timber';
   if (o.coach) return 'stone'; const reg = regionOf(x, y), gr = groundAt(x, y);

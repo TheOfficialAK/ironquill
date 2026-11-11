@@ -1,4 +1,4 @@
-/* Leaving together (iq-m5-200, the user, 8 Nov: "when heroes leave locations they should gather then walk out the entrance
+/* Leaving together (iq-m5-194, the user, 8 Nov: "when heroes leave locations they should gather then walk out the entrance
    not just disappear suddenly from the map"). When a group the player can see leaves a place (the Company, a rival
    guild's party, heroes setting out from the Guild Quarter), its members are not taken off the map at once: each breaks
    off what it was doing (up from a seat, down from the inn's rooms, out of a building), walks to a gathering place by

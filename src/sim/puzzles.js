@@ -22,7 +22,8 @@ export const PZ = {
   dc: [11, .5, .5],    // how hard: base, + per grade, + per floor (a grade VIII floor's deepest about 17)
   ideal: 6, also: 3, trait: 2,      // the bonus for the calling that suits it, a second calling, a trait that helps
   gather: 2.6, study: [4.2, 6.2], device: [1.6, 2.4], after: 2.4, force: [7, 10],
-  hurt: {runes: .045, plates: .04, bars: .03, levers: .03, statues: .03, riddle: .03, bridge: .04, flood: 0},      // a fail's hurt, a share of health (kept light: tools/gradetest.mjs)
+  hurt: {runes: .045, plates: .04, bars: .03, levers: .03, statues: .03, riddle: .03, bridge: .04, flood: 0,
+    cairns: .02, snowbridge: .04, lampscript: .04, relight: .03, lightwell: .03, cagelift: .04, singing: .035, roots: .04, bellwheel: .03, icecross: .04},      // (the epics' ten, E4)      // a fail's hurt, a share of health (kept light: tools/gradetest.mjs)
   secretFromSolve: .3,      // the chance solving one also opens a hidden door on the floor, if there is one
   leadP: .12,               // the chance a sealed room's stash holds a lead (a relic a little likelier, sim/relics.js)
   wing: {Bold: .95, Steady: .85, Careful: .7}      // the chance the party takes a side wing, before supplies, wounds and time
@@ -61,7 +62,7 @@ export const PUZZLES = {
       weight: {see: 'A door hangs on a hidden counterweight.', try: ['There is a hollow under this floor.', 'Find where the weight hangs.', 'Listen. It knocks hollow here.'], win: '{who} finds the weight\'s stone and leans on it: the door lifts.', lose: 'The wrong stone drops a little, and darts spit at {who}.'}
     }},
   bars: {name: 'Barred or stuck gate', what: 'Rusted bars, a swollen door or a fall of rock: it wants strength.', best: ['knight'], also: ['cleric'], traits: ['strong', 'brave'],
-    fits: {gate: 3, tower: 2, crypt: 2, mine: 3, barrow: 2, cave: 3, den: 3, dig: 2, abbey: 1, sewer: 3, forge: 2, fort: 3, quarry: 2, wreck: 2, giant: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'pry', look: 'bars',
+    fits: {gate: 3, tower: 2, crypt: 2, mine: 3, barrow: 2, cave: 3, den: 3, dig: 2, abbey: 1, sewer: 3, forge: 2, fort: 3, quarry: 2, wreck: 2, giant: 1, karrow: 1, weald: 2, icecave: 1, fells: 1}, roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'pry', look: 'bars',
     ok: 'FORCED IT', no: 'WON\'T BUDGE', words: ['FORCED IT', 'WON\'T BUDGE'],
     variants: {
       portcullis: {kinds: ['gate', 'tower', 'crypt', 'mine', 'barrow', 'abbey', 'dig'], see: 'A rusted portcullis bars the way.', try: ['Lift with me. On three.', 'It is rusted in its grooves.', 'Shoulder under the bar...'], win: '{who} heaves the portcullis up and wedges it.', lose: 'The bars slip and crash down on {who}\'s hands.'},
@@ -79,7 +80,7 @@ export const PUZZLES = {
       bell: {see: 'A bell of the dead hangs over a sealed arch.', try: ['One stroke, softly, to lay them down.', 'Not too hard. Not too hard...', 'Listen to it ring.'], win: '{who} rings the bell once. Silence, and the arch opens.', lose: 'The bell cracks. Bones stir behind the arch.'}
     }},
   levers: {name: 'Levers in order', what: 'Levers or gears that open the way only in the right order.', best: ['mage', 'ranger'], also: ['knight'], traits: ['curious', 'bookish', 'vigilant'],
-    fits: {tower: 3, mine: 3, gate: 3, dig: 2, abbey: 1, crypt: 1, sewer: 2, forge: 3, fort: 2, quarry: 2}, roles: ['way', 'shortcut', 'room'], how: 'sequence', verb: 'rummage', look: 'iron', device: 'pz_lever',
+    fits: {tower: 3, mine: 3, gate: 3, dig: 2, abbey: 1, crypt: 1, sewer: 2, forge: 3, fort: 2, quarry: 2, karrow: 3}, roles: ['way', 'shortcut', 'room'], how: 'sequence', verb: 'rummage', look: 'iron', device: 'pz_lever',
     ok: 'RIGHT ORDER', no: 'WRONG ORDER', words: ['RIGHT ORDER', 'WRONG ORDER: IT BITES'],
     variants: {
       levers: {see: 'An iron door, and three levers on the walls.', try: ['The scratches say which goes first.', 'Left, then far, then near?', 'Pull on my word.'], win: 'The last lever drops; chains rattle and the iron door rises.', lose: 'Wrong order: a dart volley rakes the passage.'},
@@ -96,7 +97,7 @@ export const PUZZLES = {
       saints: {see: 'Saints on plinths stand around a shut door.', try: ['Each saint to their own shrine.', 'The hands point the way.', 'Turn her to the light.'], win: 'The saints face their shrines; the door opens with a sigh.', lose: 'A plinth jams, and the saint\'s weight wrenches a shoulder.'}
     }},
   key: {name: 'Lost key', what: 'A locked grate; the key is somewhere on this floor.', best: ['ranger', 'rogue'], also: ['knight', 'cleric', 'mage'], traits: ['curious', 'vigilant'],
-    fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 1, mine: 2, dig: 2, cave: 1, den: 1, sewer: 2, forge: 2, vault: 2, fort: 2, wreck: 2}, roles: ['way', 'shortcut', 'room'], how: 'key', verb: 'rummage', look: 'grate',
+    fits: {crypt: 2, tower: 2, abbey: 2, gate: 2, barrow: 1, mine: 2, dig: 2, cave: 1, den: 1, sewer: 2, forge: 2, vault: 2, fort: 2, wreck: 2, karrow: 1}, roles: ['way', 'shortcut', 'room'], how: 'key', verb: 'rummage', look: 'grate',
     ok: 'UNLOCKED', no: 'LOCKED', words: ['UNLOCKED', 'LOCKED'],
     variants: {
       grate: {see: 'A grate with a heavy lock. The key is not here.', holder: 'f_dead', find: '{who} finds a key on the dead warden\'s belt.', win: 'The key turns. The grate swings open.'},
@@ -105,7 +106,7 @@ export const PUZZLES = {
       chapel: {kinds: ['abbey', 'crypt', 'barrow', 'dig', 'tower'], see: 'A chapel gate, locked. The sexton kept the key.', holder: 'f_dead', find: '{who} finds the sexton\'s key in a pouch.', win: 'The sexton\'s key turns, and the chapel gate opens.'}
     }},
   flood: {name: 'Flooded passage', what: 'Deep water fills the way; a sluice nearby drains it.', best: ['knight'], also: ['ranger', 'mage'], traits: ['strong', 'curious'],
-    fits: {mine: 3, crypt: 2, cave: 3, abbey: 1, barrow: 1, den: 2, sewer: 3, wreck: 3}, roles: ['way', 'shortcut'], how: 'study', verb: 'pry', look: 'water', device: 'pz_sluice', wet: true,
+    fits: {mine: 3, crypt: 2, cave: 3, abbey: 1, barrow: 1, den: 2, sewer: 3, wreck: 3, karrow: 2}, roles: ['way', 'shortcut'], how: 'study', verb: 'pry', look: 'water', device: 'pz_sluice', wet: true,
     ok: 'IT DRAINS', no: 'STUCK FAST', words: ['IT DRAINS', 'STUCK FAST: SOAKED'],
     variants: {
       sluice: {see: 'Black water fills the passage to the roof. A sluice wheel stands by it.', try: ['The wheel is rusted. Put your back in it.', 'It moved! Again!', 'Turn it the other way.'], win: 'The wheel turns; the water roars away down a drain.', lose: 'The wheel slips; a wave soaks the packs.'},
@@ -114,7 +115,7 @@ export const PUZZLES = {
       pump: {see: 'An old pump stands by a flooded passage.', try: ['Prime it first.', 'Keep a rhythm.', 'Faster!'], win: 'The pump coughs, then draws; the water falls away.', lose: 'The pump bursts and drenches the party\'s packs.'}
     }},
   bridge: {name: 'Collapsing bridge', what: 'A rotten bridge over a chasm: cross one at a time, carefully.', best: ['ranger'], also: ['mage', 'cleric'], traits: ['brave'],
-    fits: {mine: 3, cave: 3, gate: 3, den: 2, tower: 1, dig: 2, crypt: 1, abbey: 1, barrow: 1, forge: 2, vault: 2, quarry: 3}, roles: ['bridge'], how: 'cross', verb: 'pry', look: 'bridge',
+    fits: {mine: 3, cave: 3, gate: 3, den: 2, tower: 1, dig: 2, crypt: 1, abbey: 1, barrow: 1, forge: 2, vault: 2, quarry: 3, weald: 2}, roles: ['bridge'], how: 'cross', verb: 'pry', look: 'bridge',
     ok: 'ACROSS', no: 'PLANK GIVES', words: ['SAFELY ACROSS', 'A PLANK GIVES'],
     variants: {
       planks: {see: 'A bridge of old planks spans a chasm. Several are missing.', test: '{who} tests the first planks.', win: 'Everyone is across.', lose: 'A plank snaps under {who}; a rope catches them.'},
@@ -129,6 +130,90 @@ export const PUZZLES = {
       face: {see: 'A great stone face is carved in a door. Its mouth moves.', win: '"{a}," says {who}. The face smiles, and the door opens.', lose: '"{wrong}," says {who}. The face breathes cold on them and falls silent.'},
       sphinx: {see: 'A winged beast is carved over a door, its lips cracked with age.', win: '"{a}," says {who}. The beast bows its head, and the door opens.', lose: '"{wrong}?" The beast\'s breath freezes {who}.'},
       skull: {see: 'A skull in a niche above a door speaks in a dry whisper.', win: '"{a}." The skull laughs, and the door creaks open.', lose: '"{wrong}." The skull hisses, and frost bites {who}.'}
+    }}  ,
+  /* the epic quests' ten (E4; docs/designs/epic-quests.md): only: the dungeon kinds they are ever set in (the epics' own
+     settings, sim/settings.js karrow, rimeice, weald, fells), so no ordinary contract meets one and none changes; trek:
+     how one is staged on an epic's trek map, where there are no cells (trekPuzzle): its difficulty and the hours the long
+     way round costs when nobody works it out */
+  cairns: {name: 'Cairns in the cloud', what: 'Old cairns mark the way over the fells, and the cloud is down.', best: ['ranger', 'rogue'], also: ['bard', 'paladin'], traits: ['vigilant', 'curious'],
+    fits: {fells: 3}, only: ['fells'], roles: ['way', 'shortcut'], how: 'study', verb: 'look', look: 'cairn', trek: {dc: 12, cost: [2, 4]},
+    ok: 'SPOTTED IT', no: 'LOST IN THE CLOUD', words: ['SPOTTED THE NEXT ONE', 'LOST IN THE CLOUD'],
+    variants: {
+      line: {see: 'The cloud comes down; somewhere ahead the cairns go on.', try: ['There. No, that is a rock.', 'Keep the wind on your left cheek.', 'Count the paces between them.'], win: '{who} finds the next cairn in the murk, and the next. The way goes on.', lose: '{who} leads them a hundred paces wrong before the cloud thins.'},
+      fallen: {see: 'Half the cairns have fallen. The way is a guess.', try: ['This one was knocked down. See the base.', 'Old stones, moss on the north side.', 'The path was here once.'], win: '{who} reads the fallen stones: the old path, true as an arrow.', lose: 'A false line of stones: {who} brings them out on a ledge above nothing.'},
+      false: {see: 'Two lines of cairns part ways in the cloud.', try: ['Someone built the second line. Why?', 'The old ones are lichened.', 'Wreckers\' cairns, to lead fools off the edge.'], win: '{who} picks the lichened line and leaves the wreckers\' stones behind.', lose: 'The wrong line: {who} turns them back at the edge, hours lost.'}
+    }},
+  snowbridge: {name: 'A snow bridge', what: 'A crevasse spanned by a lip of old snow: it may hold one at a time.', best: ['rogue', 'ranger'], also: ['mage', 'bard'], traits: ['brave', 'vigilant'],
+    fits: {fells: 3, icecave: 2}, only: ['fells', 'icecave'], roles: ['bridge'], how: 'cross', verb: 'pry', look: 'bridge', trek: {dc: 13, cost: [2, 5]},
+    ok: 'ACROSS', no: 'THE SNOW GIVES', words: ['SAFELY ACROSS', 'THE SNOW GIVES'],
+    variants: {
+      lip: {see: 'A crevasse cuts the way, bridged by a lip of old snow.', test: '{who} probes the snow with a staff, a pace at a time.', win: 'All across, roped together, one at a time.', lose: 'The snow drops away under {who}; the rope snaps tight and holds.'},
+      arch: {see: 'A thin arch of blue snow spans a crack that goes down out of sight.', test: '{who} lies flat and spreads their weight on the arch.', win: 'One by one they crawl the arch, and it holds.', lose: 'The arch cracks under {who}, who throws themselves the last pace.'},
+      cornice: {see: 'The only way on is along a cornice of snow over the drop.', test: '{who} kicks steps into the cornice, testing each.', win: 'All along the cornice, in {who}\'s steps.', lose: 'A slab breaks off beside {who}\'s boot and goes down whispering.'}
+    }},
+  lampscript: {name: 'The lamp-script door', what: 'A stone door of the Mattock Kings, its words written in rows of little lamp niches: lit in the right order, they open it.', best: ['mage', 'bard'], also: ['cleric', 'rogue'], traits: ['bookish', 'curious'],
+    fits: {karrow: 3}, only: ['karrow'], roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'browse', look: 'lampscript', trek: {dc: 13, cost: [2, 3]},
+    ok: 'READ IT', no: 'WRONG WORDS', words: ['LAMP-SCRIPT READ', 'WRONG WORDS'],
+    variants: {
+      oath: {see: 'A door of square stone, lamp niches cut over it in rows: the miners\' lamp-script.', try: ['Each row a word. Light the ones that make the oath.', 'This is a king\'s name. Three lamps, then two.', 'The soot shows which were lit the most.'], win: '{who} lights the lamps of the old oath. Stone grinds, and the door rolls back.', lose: 'The wrong words: the niches spit burning oil at {who}.'},
+      tally: {see: 'A storeroom door with a tally of lamps: the kings counted their silver in light.', try: ['It is a sum. What did they carry in?', 'Nine and nine and... a missing row.', 'Light what is owed.'], win: '{who} lights the sum true, and the bolts draw back.', lose: '{who} lights a wrong sum: a puff of burning oil from the niches.'},
+      dirge: {see: 'A burial door, its lamp-script a dirge for the dead below.', try: ['A song for the dead. Light it as it is sung.', 'Low lamps first, the old way.', 'Hush. Let me hear it in my head.'], win: '{who} lights the dirge lamp by lamp; the door sighs open.', lose: 'A lamp flares wrong and scorches {who}.'}
+    }},
+  relight: {name: 'Lamps to relight', what: 'A great hall\'s lamps gone out: lit again in the right order, the hall wakes and its doors open.', best: ['mage', 'cleric'], also: ['ranger', 'bard'], traits: ['curious', 'pious'],
+    fits: {karrow: 3}, only: ['karrow'], roles: ['way', 'shortcut', 'room'], how: 'sequence', verb: 'rummage', look: 'lampdoor', device: 'pz_lamp', trek: {dc: 12, cost: [1, 3]},
+    ok: 'IT WAKES', no: 'IT GOES OUT', words: ['RIGHT ORDER', 'THEY ALL GO OUT'],
+    variants: {
+      kings: {see: 'Tall lamps stand round a dark hall, a shut door at its end, a king\'s face carved over each lamp.', try: ['Eldest king first, then down the line.', 'The beards: the longest is the oldest.', 'Light it, then the next.'], win: 'The last lamp catches; light runs along the hall, and the door opens.', lose: 'The wrong order: every lamp gutters out together, and smoke chokes {who}.'},
+      stars: {see: 'Lamps set in the floor like stars, round a sealed door.', try: ['They make the miners\' Lantern. Light it as it rises.', 'Start low on the east.', 'Then the bright one.'], win: 'The floor-lamps burn in the shape of the Lantern, and the seal parts.', lose: 'A gout of flame from the floor catches {who}.'},
+      oil: {see: 'Lamps on the walls joined by an oil channel cut in the stone.', try: ['Fill them in order or it floods the floor.', 'The channel runs downhill. Highest first.', 'Mind your boots.'], win: 'The oil runs down lamp to lamp, each catching, and the door\'s bolts lift.', lose: 'Oil floods the floor and catches round {who}\'s boots.'}
+    }},
+  lightwell: {name: 'Light-well shutters', what: 'Shafts cut up to the sky, shut with iron shutters on gears: opened right, daylight falls on the door\'s mark.', best: ['ranger', 'mage'], also: ['knight', 'rogue'], traits: ['strong', 'curious'],
+    fits: {karrow: 2}, only: ['karrow'], roles: ['way', 'shortcut', 'room'], how: 'sequence', verb: 'pry', look: 'shutter', device: 'pz_lever', trek: {dc: 13, cost: [2, 3]},
+    ok: 'THE LIGHT FALLS', no: 'JAMMED', words: ['THE LIGHT FALLS TRUE', 'THE GEARS JAM'],
+    variants: {
+      noon: {see: 'A door with a sun carved on it, and three shafts of the light-wells, shuttered.', try: ['Open them till the light finds the sun.', 'This gear turns the far shutter.', 'A little more...'], win: 'A shaft of daylight falls on the carved sun, and the door slides into the wall.', lose: 'The gears jam with a crack; a spoke flies back at {who}.'},
+      mirror: {see: 'Bronze mirrors on gears below the light-wells, and a dark keyhole of glass.', try: ['Turn the mirrors to throw the light along.', 'One more mirror. There!', 'Keep it steady.'], win: 'The light runs mirror to mirror into the glass, and the lock opens.', lose: 'A mirror swings loose and clips {who}.'},
+      chains: {see: 'Chains hang from the light-well shutters high above.', try: ['Pull them in turn: they share one counterweight.', 'Not that one. It is rusted through.', 'Now the last.'], win: 'Light pours down on the floor\'s mark, and the way opens.', lose: 'A shutter crashes down and the chains whip at {who}.'}
+    }},
+  cagelift: {name: 'The cage lift', what: 'An iron cage hung in a shaft on counterweights: balanced right, it carries them down or up.', best: ['knight', 'mage'], also: ['ranger', 'berserker'], traits: ['strong', 'curious'],
+    fits: {karrow: 2}, only: ['karrow'], roles: ['way', 'shortcut'], how: 'sequence', verb: 'pry', look: 'cage', device: 'pz_weight', trek: {dc: 13, cost: [2, 4]},
+    ok: 'BALANCED', no: 'IT DROPS', words: ['BALANCED', 'IT DROPS'],
+    variants: {
+      weights: {see: 'A cage lift in a shaft, its counterweights stacked by the wheel.', try: ['Weigh us, then weigh the stones.', 'One more block on the far chain.', 'Brake on. Gently off.'], win: 'The cage sinks smooth on its chain, and the way on opens at the bottom.', lose: 'The cage drops a fathom and slams to a stop, shaking {who}.'},
+      water: {see: 'A lift balanced by a water tank on the other chain.', try: ['Fill the tank till it matches us.', 'Too much! Let some out.', 'There. Hold it.'], win: 'Tank and cage balance, and the cage glides down the shaft.', lose: 'The tank overfills; the cage leaps up and cracks {who} against the bars.'},
+      ore: {see: 'An ore lift, its counterweight a bucket of old ore.', try: ['Shovel ore till it rides level.', 'Heavier than it looks.', 'Brake... brake!'], win: 'The ore bucket and the cage pass in the shaft, and they step off below.', lose: 'The brake slips and the cage drops hard; {who} is thrown against the bars.'}
+    }},
+  singing: {name: 'The singing stones', what: 'Standing stones that ring when struck: sung back their own song, they let the party pass.', best: ['bard', 'cleric'], also: ['mage', 'ranger'], traits: ['pious', 'curious'],
+    fits: {weald: 3}, only: ['weald'], roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'pray', look: 'stones', trek: {dc: 13, cost: [2, 3]},
+    ok: 'THEY ANSWER', no: 'A SOUR NOTE', words: ['THE STONES ANSWER', 'A SOUR NOTE'],
+    variants: {
+      ring: {see: 'A ring of grey stones under the trees, humming to themselves.', try: ['Listen. Four notes, then a fifth.', 'Hum it back, low.', 'Again, softer.'], win: '{who} sings the stones\' song back to them; the ring falls silent, and the way between them opens.', lose: 'A sour note: the stones scream, and {who} reels, ears ringing.'},
+      pair: {see: 'Two tall stones either side of the way, one high-voiced, one low.', try: ['They sing to each other. Join in.', 'High, low, high.', 'Let them lead.'], win: 'The two voices meet {who}\'s and the air between the stones clears.', lose: 'The stones drown {who} out in a howl that knocks them down.'},
+      cracked: {see: 'A singing stone split by a root, its song broken.', try: ['Sing the half it has lost.', 'It falls away at the end. Lift it.', 'Like that. Like that.'], win: '{who} sings the broken half; the stone rings whole for a breath, and the briars part.', lose: 'The cracked stone shrieks, and a shard of its voice cuts {who}.'}
+    }},
+  roots: {name: 'Roots to cleanse', what: 'Rotting roots binding the way: cleansed in the right order, from the oldest to the youngest, they let go.', best: ['cleric', 'paladin'], also: ['mage', 'ranger'], traits: ['pious', 'strong'],
+    fits: {weald: 3}, only: ['weald'], roles: ['way', 'shortcut', 'room'], how: 'study', verb: 'pray', look: 'roots', trek: {dc: 13, cost: [2, 4]},
+    ok: 'CLEANSED', no: 'THE ROT BITES', words: ['CLEANSED', 'THE ROT BITES'],
+    variants: {
+      tangle: {see: 'Grey roots knot across the way, rot weeping from them.', try: ['The oldest first. It feeds the rest.', 'This one: the bark is black through.', 'Clean water, a word, and on.'], win: '{who} cleanses the roots oldest to youngest; they loosen and slide back into the earth.', lose: 'The wrong root: rot spits from it over {who}.'},
+      heart: {see: 'Roots run from a rotten heart-root into every crack of the old wall.', try: ['Cleanse the heart and the rest will follow.', 'No, the small ones first, or it spreads.', 'Hold the light to it.'], win: 'The heart-root pales and lets go, and the wall\'s gap opens.', lose: 'The heart-root bursts and the rot splashes {who}.'},
+      door: {see: 'An old door held shut by roots grown through its planks.', try: ['From the hinges in.', 'This one is still alive. Leave it.', 'The black ones only.'], win: '{who} cleanses the rotten roots; the living ones draw back and the door swings.', lose: 'A rotten root lashes and opens a weeping cut on {who}.'}
+    }},
+  bellwheel: {name: 'The frozen bell-wheel', what: 'A great bell on a wheel, frozen fast: rung, it opens the gate it guards. A mage\'s fire or a smith\'s know-how frees it; else it is forced, slowly.', best: ['mage', 'knight'], also: ['paladin', 'berserker'], traits: ['strong', 'curious'],
+    fits: {fells: 2, icecave: 2}, only: ['fells', 'icecave'], roles: ['way', 'shortcut'], how: 'study', verb: 'pry', look: 'bellwheel', trek: {dc: 13, cost: [3, 5]},
+    ok: 'IT RINGS', no: 'FROZEN FAST', words: ['THE BELL RINGS', 'FROZEN FAST'],
+    variants: {
+      pass: {see: 'A bell-wheel stands by the gate of the pass, rimed solid.', try: ['Warm the axle, not the bell, or it cracks.', 'The pawl is iced. Knock it free.', 'Now turn it, all of you!'], win: '{who} frees the wheel; the bell swings and booms, and the gate below grinds open.', lose: 'The ice holds, and the wheel kicks back at {who}.'},
+      tower: {see: 'A bell tower of ice-bound stone, its wheel frozen to the frame.', try: ['Chip the ice from the spokes.', 'Oil, if we have any left.', 'Easy. Easy. Now!'], win: 'The wheel turns and the bell rings out over the snow; the way opens.', lose: 'A spoke snaps, and ice and iron fall on {who}.'},
+      sleepers: {see: 'A bell meant to wake the sleepers under the ice, frozen silent.', try: ['Ring it softly, or the cave will hear.', 'Free it a hair at a time.', 'Once. Only once.'], win: '{who} frees the bell and gives it a single soft stroke; the ice door lifts, and nothing else wakes.', lose: 'The ice cracks loud as a bell; it bruises {who}, and something deep in the cave stirs.'}
+    }},
+  icecross: {name: 'The ice crossing', what: 'A frozen lake or a glacier\'s blue ice to cross: the safe ice read by its colour and its sound.', best: ['ranger', 'rogue'], also: ['mage', 'paladin'], traits: ['vigilant', 'brave'],
+    fits: {icecave: 3, fells: 2}, only: ['icecave', 'fells'], roles: ['bridge'], how: 'cross', verb: 'pry', look: 'bridge', trek: {dc: 12, cost: [2, 4]},
+    ok: 'ACROSS', no: 'THE ICE CRACKS', words: ['SAFELY ACROSS', 'THE ICE CRACKS'],
+    variants: {
+      lake: {see: 'The way crosses a frozen tarn, its ice grey in patches.', test: '{who} taps the ice ahead with a spear butt, listening.', win: 'All across on the white ice, wide of the grey.', lose: 'The ice booms and splits under {who}, who scrambles clear soaked to the knee.'},
+      glacier: {see: 'Blue glacier ice, cracked and seamed, between them and the far side.', test: '{who} reads the seams, picking a way between them.', win: 'All across, stepping where {who} stepped.', lose: 'A seam opens under {who}; the rope saves them.'},
+      falls: {see: 'A frozen waterfall to climb down, its ice hollow in places.', test: '{who} cuts the first holds and tries them.', win: 'All down the frozen falls, hold by hold.', lose: 'A hollow plate of ice breaks off under {who}, who slides the last of it.'}
     }}
 };
 /* the riddles a door asks (one per door, seeded; never the same twice in a run); [riddle, answer, a wrong guess] */
@@ -173,7 +258,7 @@ export function planPuzzles(o){
   const KINDS = Object.keys(PUZZLES);
   for (let i = 0; i < n + 2; i++){      // two spare, in case a floor has no room for one
     let pool = KINDS.map(k => [k, weightOf(k, true)]).filter(([, w]) => w > 0);
-    if (!pool.length) pool = KINDS.map(k => [k, weightOf(k, false) || .2]).filter(([k]) => !out.some(q => q.kind === k));
+    if (!pool.length) pool = KINDS.filter(k => !PUZZLES[k].only || PUZZLES[k].only.includes(W.kind)).map(k => [k, weightOf(k, false) || .2]).filter(([k]) => !out.some(q => q.kind === k));      // (an epic's own kinds never stand in elsewhere, E4)
     if (!pool.length) break;
     const kind = r.weighted(pool), P = PUZZLES[kind], vs = okVariants(kind).length ? okVariants(kind) : Object.keys(P.variants), fresh = vs.filter(v => !recent.includes(kind + ':' + v) && !taken.includes(kind + ':' + v));
     // none fresh: the one met longest ago
@@ -249,7 +334,9 @@ const CHIP = {
   bars: ['Lift with your legs!', 'Want a hand?', 'It is moving!'], seal: ['Gently...', 'I hear them.', 'Quickly, please.'],
   levers: ['Are you sure about that one?', 'Wait, the scratches...', 'Go on, then.'], statues: ['Mind your fingers.', 'A bit more. Bit more.', 'Stop! No, go on.'],
   flood: ['Do not fall in.', 'Is it going down?', 'Put your back in it.'], riddle: ['Think. Think.', 'Is it a trick?', 'Do not guess.'],
-  key: ['Try the other way.', 'Is that the one?'], any: ['Go on.', 'Careful.', 'Take your time.']
+  key: ['Try the other way.', 'Is that the one?'], any: ['Go on.', 'Careful.', 'Take your time.'],
+  cairns: ['I can\'t see my hand.', 'Shout if you see one.'], lampscript: ['Mind the oil.', 'Which row next?'], relight: ['Not that one yet.', 'Steady hands.'],
+  lightwell: ['Is that daylight?', 'Turn it slowly.'], cagelift: ['I do not like this shaft.', 'Brake on!'], singing: ['Softly.', 'I can hear it too.'], roots: ['They are moving.', 'Keep the light on them.'], bellwheel: ['Not too loud.', 'Mind the ice.']
 };
 const FORCE_SAY = {runes: ['Then we go through it.', 'Stand back. I am breaking it.'], plates: ['Bar. Pass me the bar.', 'We prise it.'], bars: ['Powder, then.', 'Stand clear!'],
   levers: ['Smash the works.', 'Forget the order.'], statues: ['Break the pin.', 'Push them all at once!'], riddle: ['We do not need its blessing.', 'Through, then.'],
@@ -320,14 +407,14 @@ function crossStep(run, heroes, A){
     const mx = (near[0] + far[0])/2, my = (near[1] + far[1])/2;
     if (!b.mid){ if (A.move(h, mx, my, .3, .55) || b.t > 9){ b.mid = true; b.t = 0;
         const ok = A.check(h, p.dc - 2, (b.sound ? 4 : -1) + (isScout(h) ? 4 : isTank(h) ? -2 : 0) + (P.traits.some(t => (h.traits || []).includes(t)) ? 2 : 0), P.words);
-        if (!ok){ A.log(fill(V.lose, {who: h.name}), 'bad'); A.hurtPct(h, PZ.hurt.bridge); b.cracks = (b.cracks || 0) + 1; A.say(h, A.br.pick(['Whoa!', 'Hold the rope!', 'Not looking down. Not looking down.'])); } }
+        if (!ok){ A.log(fill(V.lose, {who: h.name}), 'bad'); A.hurtPct(h, PZ.hurt[p.kind] || PZ.hurt.bridge); b.cracks = (b.cracks || 0) + 1; A.say(h, A.br.pick(['Whoa!', 'Hold the rope!', 'Not looking down. Not looking down.'])); } }
       return; }
     if (A.move(h, far[0], far[1], .4, .7) || b.t > 9){ b.crossed.push(h.id); b.i++; b.mid = false; b.t = 0; if (b.i >= b.q.length) crossDone(run, heroes, A); }
     return; }
   if (b.ph === 'after'){ if (b.t > PZ.after){ run.busy = null; run.events.push({type: 'puzzle', id: p.id, ph: 'end'}); } }
 }
 function crossDone(run, heroes, A){
-  const b = run.busy, p = b.p, V = PUZZLES.bridge.variants[p.variant];
+  const b = run.busy, p = b.p, V = (PUZZLES[p.kind] || PUZZLES.bridge).variants[p.variant];      // (a snow bridge, an ice crossing: E4)
   A.log(V.win, b.cracks ? '' : 'gold'); A.stats.puzzles = (A.stats.puzzles || 0) + 1; if (!b.cracks) A.stats.solved = (A.stats.solved || 0) + 1; A.earn(b.cracks ? 1 : 3);
   // a bridge that cracked under them, or a rotten one, may go into the dark behind them, if there is another way back
   // (never with one of them still on the near side: a hero who took too long on the planks, or was down when their turn came,
@@ -368,3 +455,23 @@ export function puzzleTips(){
 }
 
 function andOr0(a){ return a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+
+/* ------------------------------------------------------------------ a puzzle on an epic's trek (E4)
+   On a trek map there are no cells to bar: the party meets the puzzle on the way (cairns in the cloud, a snow bridge, a
+   frozen bell-wheel, or any puzzle) and works it as in a dungeon: the best hand first, then the next, up to PZ.tries,
+   with the same plain-English dice (a d20 and the hero's knack against the difficulty). Never a hard block: when nobody
+   works it out, the party goes the long way round and loses hours (cost), never the way. heroes: [{name, cls, lv,
+   traits}]; r: a seeded rng(). Returns {solved, by (the name of the one who worked it, or of the last who tried), say (a
+   short line of how it went), cost (hours lost), hurt ([{name, frac}], small)}. Pure: only r is drawn from */
+export function trekPuzzle(kind, heroes, r){
+  const P = PUZZLES[kind] || PUZZLES.cairns, keys = Object.keys(P.variants), V = P.variants[keys[Math.floor(r()*keys.length) % keys.length]];
+  const T = P.trek || {dc: 13, cost: [2, 4]}, hs = (heroes || []).filter(h => h && h.name); if (!hs.length) return {solved: false, by: null, say: 'Nobody to work it out: they go the long way round.', cost: T.cost[1], hurt: []};
+  const order = hs.slice().sort((a, b) => knack(P, b) - knack(P, a) || (b.lv || 1) - (a.lv || 1) || (a.name < b.name ? -1 : 1)), hurt = [];
+  const pct = PZ.hurt[kind] != null ? PZ.hurt[kind] : .03, tries = Math.min(PZ.tries, order.length);
+  for (let i = 0; i < tries; i++){ const h = order[i], d = 1 + Math.floor(r()*20), b = knack(P, h) + Math.min(4, Math.floor((h.lv || 1)/20)), ok = d === 20 || (d !== 1 && d + b >= T.dc);
+    const word = d === 20 ? 'LUCKY! ' + P.words[0] : ok ? P.words[0] : P.words[1];
+    if (ok){ const line = fill(V.win || '{who} works it out.', {who: h.name, a: ''}); return {solved: true, by: h.name, say: `${word}: ${line}`, cost: 0, hurt}; }
+    if (pct) hurt.push({name: h.name, frac: pct}); }
+  const last = order[tries - 1], lose = fill(V.lose || 'It beats them.', {who: last.name, wrong: ''}), cost = T.cost[0] + Math.floor(r()*(T.cost[1] - T.cost[0] + 1));
+  return {solved: false, by: last.name, say: `${P.words[1]}: ${lose} They go the long way round, ${cost} hours lost.`, cost, hurt};
+}

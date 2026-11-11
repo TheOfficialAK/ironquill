@@ -1,4 +1,4 @@
-// Leaving together (iq-m5-200, the user, 8 Nov: "when heroes leave locations they should gather then walk out the entrance
+// Leaving together (iq-m5-194, the user, 8 Nov: "when heroes leave locations they should gather then walk out the entrance
 // not just disappear suddenly from the map"). Every place the Company is shown in is ticked headless while it is looked
 // at, the Company (and a rival party, a squad of heroes from the Quarter) sent on its way, and every walker that goes is
 // followed:

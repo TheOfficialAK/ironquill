@@ -1,4 +1,4 @@
-// iq-m5-200, phone-sized (the user, 8 Nov: "when heroes leave locations they should gather then walk out the entrance not
+// iq-m5-194, phone-sized (the user, 8 Nov: "when heroes leave locations they should gather then walk out the entrance not
 // just disappear suddenly from the map"): the Company in Saltmere sent on its way with the camera on the gate, shot as
 // it breaks off, gathers, waits and walks out through the gate; then the Guild Quarter the same. Each shot prints what
 // the follow card would say for each of the Company. The clock is only ever moved forward.

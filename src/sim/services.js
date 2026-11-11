@@ -13,7 +13,7 @@
    everywhere else. Reading the offers changes nothing (no state is written), so looking never changes what happens. */
 import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
-import { placeById, SERVICES, REGIONS } from './world.js';
+import { placeById, SERVICES, REGIONS, regionsAt } from './world.js';
 import { DAY, HOUR, siteById, siteLevel, SITES, blocked, powerAt, powerCap, gradeOfLevel } from './realm.js';
 import { guildLevel, recruitFee, injured, rosterCap, guildBeds, autoBeds, joinsExtra, dayOf } from './hall.js';
 import { priceMult } from './cult.js';
@@ -32,6 +32,7 @@ import { gemsFound } from './pack.js';
 import { worksServices, worksPrice } from './works.js';
 import { districtPrice } from './districts.js';
 import { keeperPrice } from './keepers.js';
+import { flourK } from './puhooks.js';
 
 /* what each kind of building offers the guild: what (the offer), courier (can a courier buy it), inPerson only */
 export const SERVICE_USE = {
@@ -78,7 +79,8 @@ export function knownPlaces(g){
 /* ---------------------------------------------------------------- prices */
 const placePrice = (g, placeId) => { const rec = g.life && g.life.places && g.life.places[placeId]; return rec && rec.price ? rec.price : 1; };
 /* what something costs here: the guild's level (priceScale), the kind of place, the service, this week's prices */
-export function priceK(g, placeId, svc){ const P = placeById(placeId) || {kind: 'town'}; return (KIND_PRICE[P.kind] || 1) * ((SVC_PRICE[P.kind] || {})[svc] || 1) * placePrice(g, placeId) * priceAt(g, placeId) * worksPrice(g, placeId, svc) * districtPrice(g, placeId, svc) * keeperPrice(g, placeId, svc); }      // (and what its keeper remembers of the guild, sim/keepers.js, iq-m5-111)      // (and a city's new district, sim/districts.js)      // and what the guild built there (sim/works.js)      // a few per cent less for each step of the town's standing (sim/places.js)
+const guardK = (g, id, svc) => { const S = svc === 'market' && g && g.realm && g.realm.wayfare && g.realm.wayfare.sign && g.realm.wayfare.sign[id]; return S ? .9 : 1; };      // (sim/wayfare.js WF_TUNE.sign.price; read here so services needs no import of the life engine's side)
+export function priceK(g, placeId, svc){ const P = placeById(placeId) || {kind: 'town'}; return (KIND_PRICE[P.kind] || 1) * ((SVC_PRICE[P.kind] || {})[svc] || 1) * placePrice(g, placeId) * priceAt(g, placeId) * worksPrice(g, placeId, svc) * districtPrice(g, placeId, svc) * keeperPrice(g, placeId, svc) * guardK(g, placeId, svc) * flourK(g, placeId, svc); }      // (the flour saved at Millbrook: bread and supplies cheaper in Greywater and Highmoor for a few days, sim/puhooks.js, iq-m5-189)      // (a caravan's market while the Company rides as its guards, sim/wayfare.js, iq-m5-189)      // (and what its keeper remembers of the guild, sim/keepers.js, iq-m5-111)      // (and a city's new district, sim/districts.js)      // and what the guild built there (sim/works.js)      // a few per cent less for each step of the town's standing (sim/places.js)
 export const windowOf = (g, placeId) => { const P = placeById(placeId) || {kind: 'town', size: 2}; return Math.floor((g.clock || 0) / (WINDOW(P)*DAY)); };
 /* the state of the guild's dealings with towns: what was bought or hired this window, who is on the way */
 export function fixSvc(g){ const R = g.realm; if (!R) return null; const S = R.svc || (R.svc = {taken: {}, honed: {}}); if (!S.taken) S.taken = {}; if (!S.honed) S.honed = {}; return S; }
@@ -184,7 +186,7 @@ export function honeable(g, placeId){
 }
 export const honeCost = (g, placeId) => Math.round(Math.max(2, Math.round(25*priceScale(g))) * 2.5 * priceK(g, placeId, 'smithy'));
 /* the region a point of the map lies in (the nearest heart, by each region's reach) */
-export function regionAt(x, y){ let best = 'vellmarch', bd = Infinity; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
+export function regionAt(x, y){ let best = 'vellmarch', bd = Infinity; for (const [k, R] of regionsAt(x, y)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 /* the notice board: work posted in the region, charted and open to the guild, nearest level first */
 export function noticesAt(g, placeId){
   const P = placeById(placeId); if (!P) return []; const lv = guildLevel(g);
