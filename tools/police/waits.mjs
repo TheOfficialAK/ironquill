@@ -48,9 +48,10 @@ export async function data(){
     if (U){ W.markSeen([U.key]); check('An urgent notice read still shows.', !ids({}).includes('urgent')); }
     W.forgetSeen(); Tn.urgent = null; check('An urgent notice come down still shows.', !ids({}).includes('urgent')); }
   // an offered quest: in a guild played on, once one is offered; gone once the quest book is opened
-  { const { player } = await imp('tools/police/sim.mjs'), P = await player(5150); let O = null;
-    for (let h = 0; h < 24*20 && !O; h++){ P.advance(RE.HOUR); if (h % 6 === 0) O = W.waitsOf(P.g, {}).find(w => w.id === 'offer'); }
-    if (!O) out.push(setupFail('waits', 'No quest was offered in 20 days of play (seed 5150): the offered quest\'s dot was not tried.', at));
+  { const { player } = await imp('tools/police/sim.mjs'); let O = null, P = null;
+    for (const sd of [5150, 5151, 5153]){ P = await player(sd);      // (a guild that happens to be offered nothing in its first 20 days tries the next: the case is the dot, not how often quests come; iq-m5-252)
+      for (let h = 0; h < 24*20 && !O; h++){ P.advance(RE.HOUR); if (h % 6 === 0) O = W.waitsOf(P.g, {}).find(w => w.id === 'offer'); } if (O) break; }
+    if (!O) out.push(setupFail('waits', 'No quest was offered in 20 days of play (seeds 5150, 5151, 5153): the offered quest\'s dot was not tried.', at));
     else { all.push(O); check('An offered quest has no QUESTS button.', O.open && O.open.k === 'quests' && O.chip === 'QUESTS');
       W.markSeen(O.keys || [O.key]); check('An offered quest still shows once the quest book was opened.', !W.waitsOf(P.g, {}).some(w => w.id === 'offer' && (O.keys || []).includes(w.key))); } }
   W.forgetSeen();
