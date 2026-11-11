@@ -37,7 +37,7 @@ export async function data(){
     if (ST.wishList(g).some(w => H.LODGINGS.includes(w.room))) err('The Steward wishes for a lodging its rank has not opened.', 'src/sim/steward.js');
     g.realm.rank = 'A'; g.rooms.keep = 2; if (ST.queueRoom(g, 'keep') !== 'rank' || H.startProject(g, 'keep', {}) !== 'rank') err('The Garrison Keep\'s tier 3 opens before rank S.'); }
   // the guild's level from the Company, never the crowd
-  { const g = G.newGuild(); const C = Object.keys(g.heroes); for (const n of C) g.heroes[n].lv = 30; g.company = {members: C.slice(), seeded: true};
+  if (!H.HIRE_PAST){ const g = G.newGuild(); const C = Object.keys(g.heroes); for (const n of C) g.heroes[n].lv = 30; g.company = {members: C.slice(), seeded: true};
     for (let k = 0; k < 20; k++) g.heroes['Fresh' + k] = {cls: 'knight', lv: 1, traits: [], gear: {}, duty: 'party', extra: true};
     if (H.guildLevel(g) !== 30) err(`Twenty level 1 recruits past the old beds move the guild's level to ${H.guildLevel(g)} (the old roster is at 30).`);
     const b = {heroes: {A: {lv: 3}, B: {lv: 9}, C: {lv: 5}}}; if (H.guildLevel(b) !== 5) err('A small guild does not read the middle of its roster.'); }
@@ -50,13 +50,16 @@ export async function data(){
     if (W.Idle !== Math.round(full*ST.RETAINER)) err(`A hero at home outside a squad draws ${W.Idle}, not half of ${full}.`, 'src/sim/steward.js');
     if (W.Watch !== Math.max(0, Math.round(full*ST.RETAINER) - V.guardWage(g.heroes.Watch))) err('A guard at home is not topped up to the retainer from the post\'s pay.', 'src/sim/steward.js');
     if (!same(ST.onRetainer(g).sort(), ['Idle', 'Watch'])) err(`On the retainer: ${ST.onRetainer(g)} (want Idle and Watch).`, 'src/sim/steward.js'); }
-  // the squads and the raids held to the old barracks' beds until G2 and G5
-  { const g = G.newGuild(); g.rooms.barracks = 5; if (SQ.squadCap(g) > 4) err(`The squads' cap is ${SQ.squadCap(g)} with the barracks at tier 5 (today's four, until G2).`, 'src/sim/squads.js');
+  // the squads and the raids held to the old barracks' beds until G2 and G5 (G2, iq-m5-173, lifts the squads': its own
+  // check, tools/police/guild173.mjs; the raids' stay until G5)
+  if (!H.HIRE_PAST){ const g = G.newGuild(); g.rooms.barracks = 5; if (SQ.squadCap(g) > 4) err(`The squads' cap is ${SQ.squadCap(g)} with the barracks at tier 5 (today's four, until G2).`, 'src/sim/squads.js');
     if (H.oldBeds(g) !== 10) err('The old beds at the barracks\' top are not 10.');
     for (let k = 0; k < 16; k++) g.heroes['Late' + k] = {cls: 'knight', lv: 5, traits: [], gear: {}, duty: 'party', extra: k >= 6};
     const past = H.pastOldBeds(g); if (past.size !== Object.keys(g.heroes).length - 10 || past.has(Object.keys(g.heroes)[0]) || past.has('Late5')) err('The heroes past the old beds are not the last extras to join.');
     { const o = G.newGuild(); for (let k = 0; k < 8; k++) o.heroes['Old' + k] = {cls: 'knight', lv: 5, traits: [], gear: {}, duty: 'party'}; if (H.pastOldBeds(o).size) err('An older guild past its old beds (no extras marked) has heroes held from the squads.'); }
     g.realm.raids = g.realm.raids || {}; const D = V.raidDefenders(g, 12, []); if (D.length > H.oldBeds(g)) err(`A raid is fought by ${D.length}, more than the old barracks held (${H.oldBeds(g)}).`, 'src/sim/vault.js'); }
+  else { const g = G.newGuild(); g.rooms.barracks = 5; for (let k = 0; k < 16; k++) g.heroes['Late' + k] = {cls: 'knight', lv: 5, traits: [], gear: {}, duty: 'party'};
+    g.realm.raids = g.realm.raids || {}; const D = V.raidDefenders(g, 12, []); if (D.length > H.oldBeds(g)) err(`A raid is fought by ${D.length}, more than the old barracks held (${H.oldBeds(g)}): the raids stay at that until G5.`, 'src/sim/vault.js'); }
   // the save: version 3, and every older save in the corpus keeps its beds
   if (!(SV.SAVE_VER >= 3) || typeof SV.MIGRATIONS[3] !== 'function') err('The save\'s version 3 (the beds) is missing.', 'src/sim/save.js');
   { const root = new URL('../savecorpus/', import.meta.url); let n = 0;
@@ -86,7 +89,7 @@ export async function sim(o){
       const n = Object.keys(g.heroes).length, beds = H.guildBeds(g);
       if (n > beds) over++;
       if (n > H.ROSTER_MAX) err(`Seed ${seed}: ${n} heroes, past a hundred.`, 'src/sim/hall.js');
-      if (((g.squads || {}).list || []).length > SQ.squadCap(g)) err(`Seed ${seed}: more squads than the cap.`, 'src/sim/squads.js');
+      if (((g.squads || {}).list || []).length > Math.max(SQ.squadCap(g), ((g.squads || {}).list || []).filter(q => q.trip).length)) err(`Seed ${seed}: more squads than the cap.`, 'src/sim/squads.js');      // (a squad out when a captain left keeps going until it is home)
       const L = (g.realm.steward || {}).lastHire;
       if (L && L !== last && L.day === Re.dayNo(g) && /hired/.test(L.text)){ last = L; hires.push(L.day);
         const slack = 7*Math.max(...Object.values(g.heroes).map(h => ST.heroWage(h))) + 1;
