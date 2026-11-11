@@ -5,6 +5,7 @@
 import { markTravel } from './view/travelkit.js';
 import { HAUL } from './sim/haul.js';
 import { crossStage } from './view/crossart.js';
+import { withSceneLap } from './view/waterlap.js';      // the lap at a road scene's soft banks (iq-m5-209)
 import { rideFrame } from './view/sceneride.js';      // the Company's coach in a road scene (iq-m5-196)
 import { GUILD_NAME, setGuildName, renameGuild, DEFAULT_NAME, FOUNDER, setFounderName } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
@@ -360,8 +361,8 @@ function sceneFrame(sr){
   const XS = crossStage(sr) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
   const RD = rideFrame(sr, performance.now()/1000);      // met by coach: the coach, and who is down from it (view/sceneride.js, iq-m5-196)
   if (RD){ const P = RD.alighting ? [...sr.heroes, RD.coach] : [...RD.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs, RD.coach, RD.coach], cam2 = RD.aboard ? [RD.coach.x, RD.coach.y] : [P.reduce((a, e) => a + e.x, 0)/P.length, P.reduce((a, e) => a + e.y, 0)/P.length];      // (the coach in view: the party and the coach while they climb down, then weighed twice, and followed once all are aboard)
-    return Object.assign(Object.create(sr), {heroes: [...RD.heroes, RD.coach, ...sr.npcs], foes, home: true, bars: true, cam: cam2, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: XS.stageGround || null}); }
-  return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: XS.stageGround || null}); }
+    return Object.assign(Object.create(sr), {heroes: [...RD.heroes, RD.coach, ...sr.npcs], foes, home: true, bars: true, cam: cam2, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)}); }
+  return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)}); }
 /* the hall's clock: in-game days pass while you play, not while paused */
 /* the epic is watched (iq-m5-187) when nothing of another place is on screen: the epic's own scene or dungeon, or a
    sheet over it; going to the hall, the map or a town holds it (sim/epic.js epicShift), with a chip to go back */
