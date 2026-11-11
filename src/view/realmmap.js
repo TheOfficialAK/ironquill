@@ -1400,10 +1400,7 @@ export class RealmMap {
       c.fillStyle = '#4a3a2a'; const n = Math.max(1, Math.round(Math.hypot(bx0 - ax0, by0 - ay0))); for (let i = 0; i <= n; i += 2) c.fillRect(Math.round(ax0 + (bx0 - ax0)*i/n), Math.round(ay0 + (by0 - ay0)*i/n) - 4, 1, 1);
       c.fillStyle = P.out; c.fillRect(ax0, ay0 - 6, 2, 7); c.fillRect(bx0, by0 - 6, 2, 7); c.fillStyle = '#7a5a3a'; c.fillRect(ax0, ay0 - 6, 1, 6); c.fillRect(bx0, by0 - 6, 1, 6);
       const q = (Math.sin(t*.25 + fe.ph) + 1)/2, lo = fe.wet[0] + 2.5, hi = fe.wet[1] - 2.5, tt = lo + (hi - lo)*(.08 + q*.84), rf = A.vessel('raft', 1, A.headOf(fe.ux, fe.uy)), [rx, ry] = S(fe.a[0] + fe.ux*tt, fe.a[1] + fe.uy*tt); c.drawImage(rf.c, rx - rf.ax, ry - rf.ay);
-<<<<<<< HEAD
-      putSprite(c, A.person('ferry', 'stand', 'r', 0), rx + 1, ry - 1, fe.ux - fe.uy < 0, 6); }
-=======
-      putSprite(c, A.person('ferry', 'stand', 'r', 0), rx + 1, ry - 1, fe.ux - fe.uy < 0, 0);
+      putSprite(c, A.person('ferry', 'stand', 'r', 0), rx + 1, ry - 1, fe.ux - fe.uy < 0, 6);
       // (iq-m5-216) as the road scene has it (sim/roadcross.js): his pole down into the water, his hut on the first bank by
       // the slipway's head, back from the water beside the road, and a bell on its post at each slipway; tapped,
       // the ferry's card with its name
@@ -1414,7 +1411,6 @@ export class RealmMap {
         if (!fe._hut) fe._hut = A.house(5, 4, 6, 4, {wall: 'timber', roof: 'brown', chimney: true}, 31); const sp = fe._hut; castOn(c, sp, x, y); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
         for (const [e, sg] of [[fe.a, 1], [fe.b, -1]]){ const [bx, by] = S(e[0] - fe.ux*sg*1.2 + nx*3.2*sd, e[1] - fe.uy*sg*1.2 + ny*3.2*sd); c.fillStyle = P.out; c.fillRect(bx - 1, by - 6, 3, 1); c.fillRect(bx - 1, by - 5, 1, 5); c.fillRect(bx + 1, by - 5, 1, 5); c.fillStyle = '#d8a83a'; c.fillRect(bx, by - 5, 1, 2); c.fillStyle = '#7a5a3a'; c.fillRect(bx - 1, by - 7, 3, 1); } }
       { const N = ferryName(fe); unitHit(this, rx, ry, {k: 'ferry', name: N.name, river: N.river}); } }
->>>>>>> worktree-agent-ab1fc59cef3c2049a
     for (const sh of this.sail){ const [lx, ly, ddx, ddy] = along(sh.pts, sh.f), [wx, wy] = seaward(lx, ly), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -50 || y > vh + 10) continue;
       if (Wd.kindAt(wx, wy) !== 'sea' && !Wd.onRiver(wx, wy, 2)) continue;      // a lane's stretch over land (until the lanes keep to the water) shows no ship
       const sp = A.vessel(sh.big ? 'carrack' : 'cog', sh.v, A.headOf(ddx, ddy)), bob = Math.round(Math.sin(t*1.4 + sh.v)); { const L0 = Math.hypot(ddx, ddy) || 1, [wx2, wy2] = S(wx - ddx/L0*18, wy - ddy/L0*18); c.fillStyle = 'rgba(220,235,245,.45)'; c.fillRect(wx2 - 4, wy2, 8, 1); c.fillRect(wx2 - 7, wy2 + 1, 3, 1); c.fillRect(wx2 + 4, wy2 + 1, 3, 1); } c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob);

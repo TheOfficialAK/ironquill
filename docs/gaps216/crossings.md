@@ -48,7 +48,7 @@ The user said yes to all four of the World Builder's crossing proposals (the adv
      nothing else on the road moves.
    - New maps `bridgemend` and `newbridge` (`src/world/streams.js` the same river as `bridge`): being mended, the stubs
      as before plus the new bent raised in the stream (`bridgework`, 1x2: piles and cap in fresh timber, shear legs and a
-     block and tackle, a plank across, a stringer laid ready) and the sawn timber on the bank (`timberstack`, 2x1: baulks
+     block and tackle, a plank across, a stringer laid ready) and the sawn timber on the bank (`banktimber`, 2x1: baulks
      on bearers under planks, a sawhorse with a half-sawn log and the saw in the cut, sawdust), two carpenters at work on
      the banks (`work`, `work2`); mended, both stubs mended (`bridgestub` look 2: a new course of mortar, a new bent,
      stringers whole, boarded to the end, rails on posts, all in fresh pine `newwood`) and the span between on its own

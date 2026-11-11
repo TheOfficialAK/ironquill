@@ -79,7 +79,7 @@ export async function scenes({quick} = {}){
 async function pieces(quick){
   const out = [], C = await imp('src/world/catalogue.js'), PA = await imp('src/view/propart.js'), { T } = await imp('src/sim/dungeon.js');
   const at = 'src/sim/scene.js', seen = new Set(), say = (sev, t, w = at) => { if (seen.has(t)) return; seen.add(t); out.push(F(sev, 'crossings', t, w)); };
-  for (const id of ['ferryhut', 'ferrybell', 'depthpost', 'waycross', 'bridgedeck', 'bridgework', 'timberstack']){ const E = C.entry(id);
+  for (const id of ['ferryhut', 'ferrybell', 'depthpost', 'waycross', 'bridgedeck', 'bridgework', 'banktimber']){ const E = C.entry(id);
     if (!E){ say('error', `"${id}" has no catalogue entry.`, 'src/world/catalogue.js'); continue; }
     if (E.k !== 'model' || !PA.MODELS[id]) say('error', `"${id}" is not a 3D model.`, 'src/view/propart.js');
     else for (let r = 0; r < 4; r++){ const md = PA.buildModel(id, C.faced(0, r)), [w, h] = C.footOf(id, C.faced(0, r)); if (md.w !== w || md.h !== h) say('error', `"${id}" turned ${r} is ${md.w}x${md.h}, its footprint ${w}x${h}.`, 'src/view/propart.js'); } }
@@ -100,7 +100,7 @@ async function pieces(quick){
       for (const o of P){ const i = o.y*W + o.x; if (d.tiles[i] !== T.WATER) say('error', `${where}: the depth post at ${o.x},${o.y} is not in the water.`); let nb = false; for (let dy = -3; dy <= 3; dy++) for (let dx = -2; dx <= 2; dx++) if (ford.has((o.y + dy)*W + o.x + dx)) nb = true; if (!nb) say('error', `${where}: the depth post at ${o.x},${o.y} is not by the ford's stones.`); }
       if (X.length !== 1) say('error', `${where}: ${X.length} wayside crosses at the ford (one).`);
       for (const o of X) if (!dryOf(o, .9) || !offRoad(o)) say('error', `${where}: the wayside cross at ${o.x},${o.y} is not on dry ground beside the road.`); }
-    if (q.m === 'bridgemend'){ n.mend++; const Wk = of('bridgework'), Ts = of('timberstack');
+    if (q.m === 'bridgemend'){ n.mend++; const Wk = of('bridgework'), Ts = of('banktimber');
       if (Wk.length !== 1) say('error', `${where}: no work in the stream while the bridge is mended.`); for (const o of Wk) if (!cells(o).some(i => d.tiles[i] === T.WATER)) say('error', `${where}: the bridge's new bent at ${o.x},${o.y} is not in the stream.`);
       for (const o of Ts) if (!dryOf(o, .9)) say('error', `${where}: the timber at ${o.x},${o.y} is not on dry ground.`); if (!Ts.length) say('warn', `${where}: no timber stacked on the bank for the mending.`);
       if (of('bridgestub').length !== 2) say('error', `${where}: the stubs are not both standing while it is mended.`); }

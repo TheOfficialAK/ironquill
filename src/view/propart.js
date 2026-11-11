@@ -1187,7 +1187,7 @@ export const MODELS = {
        deck boarded to its end, rails on posts, in fresh timber), the span between (bridgedeck, 1x2: a bent of two piles
        and its cap in the stream, stringers, boards and rails), the work while it is mended (bridgework, 1x2: a new bent
        raised in the stream, scaffold poles lashed to it, a plank across, a block and tackle on shear legs), and the
-       timber at the bank (timberstack, 2x1: sawn baulks on bearers under planks, a sawhorse with a half-sawn log) */
+       timber at the bank (banktimber, 2x1: sawn baulks on bearers under planks, a sawhorse with a half-sawn log) */
   ferryhut: (v) => { const s = [], rf = v & 1 ? 'slate' : 'thatch';
     s.push(box(.1, .14, 0, 1.9, 1.76, 3, 'rstone'), box(.16, .2, 3, 1.84, 1.7, 29, 'grey', {cut: [box(.82, 1.5, 3, 1.22, 1.9, 25, 'grey')]}));
     for (const x of [.16, 1.78]) for (const y of [.2, 1.64]) s.push(box(x, y, 3, x + .06, y + .06, 29, 'oak', {noLine: true}));      // the corner posts
@@ -1237,7 +1237,7 @@ export const MODELS = {
     s.push(sph(.36, 1, 30, 1.2, 'rope', {noLine: true}), rod([.36, 1, 29], [.38, 1, 16], .3, 'rope', {noLine: true}), box(.32, .96, 13.6, .42, 1.04, 16, 'oak'));      // the lashing, the tackle's rope and its block
     s.push(obox([.82, 1, D - .4], [1, 0, 0], [0, 1, 0], [0, 0, 1], .18*K, .07*K, .9, 'newwood'), obox([.5, .6, 7], [0, .8, .6], [1, 0, 0], [0, -.6, .8], 6, .05*K, .5, 'newwood', {noLine: true}));      // a stringer laid ready, a brace pegged on
     return {w: 1, h: 2, solids: s}; },
-  timberstack: (v) => { const s = [];
+  banktimber: (v) => { const s = [];
     for (const x of [.25, 1.15]) s.push(box(x, .2, 0, x + .14, .8, 2, 'oak', {noLine: true}));
     for (let r = 0; r < 3; r++) for (let k = 0; k < 3 - (r > 1 ? 1 : 0); k++){ const y = .24 + k*.18 + (r % 2)*.08, z = 2 + r*3; s.push(box(.08, y, z, 1.4, y + .16, z + 3, r === 2 ? 'wood' : 'newwood')); }
     s.push(box(.12, .22, 11, 1.36, .72, 11.8, 'newwood'), box(.18, .26, 11.8, 1.3, .66, 12.4, 'newwood', {noLine: true}));      // planks on top

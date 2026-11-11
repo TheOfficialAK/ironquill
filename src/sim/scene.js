@@ -109,7 +109,7 @@ export function buildArea(seed, map, land){
       for (let y = yc - 1; y <= yc; y++) for (let x = x0; x < x1 + 2; x++){ const i = at(x, y); if (i >= 0){ tiles[i] = T.FLOOR; used[i] = 0; } }
       obj('bridgestub', x0, yc - 1, faced(2, 0), {road: true, why: 'crossing'}); obj('bridgestub', x1, yc - 1, faced(2, 2), {road: true, why: 'crossing'});
       for (let x = x0 + 2; x < x1; x++) obj('bridgedeck', x, yc - 1, faced(0, 0), {road: true, why: 'crossing'});
-      for (const [x, y] of [[x0 - 4, yc - 3], [x0 - 5, yc - 3], [x0 - 4, yc + 2], [x0 - 5, yc + 2]]){ const i = at(x, y), j = at(x + 1, y); if (i < 0 || j < 0 || bank[i] < .9 || bank[j] < .9) continue; if (obj('timberstack', x, y, 0, {})) break; }
+      for (const [x, y] of [[x0 - 4, yc - 3], [x0 - 5, yc - 3], [x0 - 4, yc + 2], [x0 - 5, yc + 2]]){ const i = at(x, y), j = at(x + 1, y); if (i < 0 || j < 0 || bank[i] < .9 || bank[j] < .9) continue; if (obj('banktimber', x, y, 0, {})) break; }
       spots.mid = [x0 - .8, yc]; spots.set = spots.mid; spots.deck = [(x0 + x1 + 2)/2, yc]; }
     if (map === 'bridge' || map === 'bridgemend'){
       // the bridge the flood took: a stub at each bank (an abutment, a trestle, the stringers broken off), a ford upstream
@@ -123,7 +123,7 @@ export function buildArea(seed, map, land){
       // (iq-m5-216) being mended: a new bent raised in the stream off the near stub with its scaffold and tackle, the timber
       // stacked on the bank, the carpenters at work on both banks (the scene's people, at 'work' and 'work2')
       if (map === 'bridgemend'){ obj('bridgework', x0 + 2, yc - 1, faced(0, 0), {water: true, road: true, why: 'crossing'});
-        for (const [x, y] of [[x0 - 4, yc - 3], [x0 - 5, yc - 3], [x0 - 4, yc + 2], [x0 - 5, yc + 2], [x0 - 3, yc + 2]]){ const i = at(x, y), j = at(x + 1, y); if (i < 0 || j < 0 || bank[i] < .9 || bank[j] < .9) continue; if (obj('timberstack', x, y, 0, {})) break; }
+        for (const [x, y] of [[x0 - 4, yc - 3], [x0 - 5, yc - 3], [x0 - 4, yc + 2], [x0 - 5, yc + 2], [x0 - 3, yc + 2]]){ const i = at(x, y), j = at(x + 1, y); if (i < 0 || j < 0 || bank[i] < .9 || bank[j] < .9) continue; if (obj('banktimber', x, y, 0, {})) break; }
         spots.work = [x0 - .2, yc - 2.2]; spots.work2 = [x1 + 2.6, yc - 2.2]; } }
   }
   // the set piece's ground is kept for it (iq-m5-034): no tree grows in a camp's clearing, a ruined chapel or a shrine's
