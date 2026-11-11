@@ -69,6 +69,12 @@ export async function statics(){
   if (!/touched\(performance\.now\(\)\)/.test(M) || !/SV\.swallow\)\{ SV\.swallow = false/.test(M)) out.push(F('error', 'ui', 'A touch on the screensaver is not swallowed.', 'src/main.js press, tap'));
   if (!/saverTick\(now,/.test(M)) out.push(F('error', 'ui', 'The screensaver is not ticked by the frame.', 'src/main.js frame'));
   if (!/navigator\.webdriver/.test(S)) out.push(F('error', 'ui', 'The screensaver would come on under the tools\' automated browsers.', 'src/view/saver.js'));
+  // the SETTINGS sheet (the user's answer, 11 Nov): the choices as signed off, kept in the save, read each frame, a tile and a row
+  { const SH = await imp('src/view/sheets.js');
+    if (JSON.stringify(SV.SAVER_AFTER.map(x => x[0])) !== '[900,1800,3600,0]' || JSON.stringify(SV.PHONE_LOCK.map(x => x[0])) !== '[3600,0]') out.push(F('error', 'ui', 'SETTINGS offers other choices than 15 min, 30 min, 1 hour, never and after an hour, never.', 'src/view/saver.js'));
+    const d = SV.settingsOf({}); if (d.saver !== 1800 || d.lock !== 3600) out.push(F('error', 'ui', 'SETTINGS\' defaults are not 30 minutes and after an hour.', 'src/view/saver.js settingsOf'));
+    if (!SH.SHEETS.settings || !SH.GUILD_TILES.some(t => t[0] === 'settings')) out.push(F('error', 'ui', 'SETTINGS has no row in the table of sheets or no tile on the Guild screen.', 'src/view/sheets.js'));
+    if (!/applySettings\(guild\)/.test(M)) out.push(F('error', 'ui', 'The SETTINGS are not applied each frame.', 'src/main.js')); }
   // (8) the HEROES list's pins; (10) the HALL tab; (11) the raid's free camera
   if (!/tip: 'heroWhere'/.test(H) || !/  showHero\(n\)\{/.test(H)) out.push(F('error', 'ui', 'A hero\'s row on the HEROES list has no way to show where they are.', 'src/view/hud.js rosterScreen'));
   if (!/if \(n === 'hall'\)\{[^\n]*onHallHome/.test(H) || !/hud\.onHallHome = /.test(M)) out.push(F('error', 'ui', 'The HALL tab does not bring the view up from the vault level.', 'src/view/hud.js tabTo'));

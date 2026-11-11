@@ -40,6 +40,7 @@ import { musterSheet } from './mustersheet.js';      // the Muster board (iq-m5-
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
+import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK } from './saver.js';      // SETTINGS (iq-m5-203)
 import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
 import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, buyItem, buyDraughts, buyStable, mend, restock, fixTown } from '../sim/town.js';
@@ -1389,6 +1390,7 @@ export class Hud {
     } else if (m.k === 'notices' || m.k === 'wall' || m.k === 'bestiary' || m.k === 'houses'){ this.boardSheet(g, x, y, w, h, closeBtn, para);      // the Board's four parts (iq-m5-176)
     } else if (m.k === 'charter'){ this.charterSheet(g, x, y, w, h);      // the Guild screen's tiles (iq-m5-176): the Charter, the household, the couriers
     } else if (m.k === 'household'){ panel(g, x, y, w, h, 'THE HOUSEHOLD'); householdTab(this, g, x, y + 12, w, h - 12); householdPop(this, g, x, y, w, h); this.hits.push({x, y, w, h, fn: () => {}});
+    } else if (m.k === 'settings'){ panel(g, x, y, w, h, 'SETTINGS'); this.settingsSheet(g, x, y + 12, w, h - 12); this.hits.push({x, y, w, h, fn: () => {}});
     } else if (m.k === 'couriers'){ panel(g, x, y, w, h, 'COURIERS'); couriersTab(this, g, x, y + 12, w, h - 12); this.hits.push({x, y, w, h, fn: () => {}});
     } else if (m.k === 'merchant'){ this.merchantSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'temple'){ this.templeSheet(g, x, y, w, h, closeBtn, para);
@@ -2158,6 +2160,17 @@ export class Hud {
     if (dt > 0) S.vel = .6*S.vel + .4*(-dy/dt); }
   scrollFling(){ const Z = this.scrollZone; if (!Z) return; const S = Z.S; S.held = false; if (Math.abs(S.vel) < SCROLL.min) S.vel = 0; S.vel = Math.max(-SCROLL.vmax, Math.min(SCROLL.vmax, S.vel));
     S.off = Math.max(0, Math.min(S.max, S.off)); S.stick = !S.vel && S.off >= S.max - 1; }
+  /* SETTINGS (iq-m5-203; the user, 11 Nov): how long the screen stays lit untouched before the screensaver, and whether the
+     phone may lock itself after an hour in it; kept in the save (view/saver.js settingsOf) */
+  settingsSheet(g, x, y, w, h){ const G = this.guild, S = settingsOf(G), save = () => { this.onGuild && this.onGuild(); }; let ly = y + 2;
+    const para = (t, col, tip) => { const L = wrap(t, w - 20); L.forEach((l, i) => T(g, l, x + 10, ly + i*10, col)); if (tip) this.tipHit(x + 8, ly - 2, w - 16, L.length*10 + 2, tip); ly += L.length*10 + 4; };
+    this.tipT(g, 'SCREENSAVER AFTER', x + 10, ly, GOLD, 'left', 'saverAfter'); ly += 12;
+    this.tabs(g, x + 10, ly, w - 20, SAVER_AFTER.map(([v, nm]) => [String(v), nm, 'saverAfter']), String(S.saver), k => { setSetting(G, 'saver', +k); save(); }); ly += 22;
+    para(S.saver ? `The screen stays lit while the game is open. After ${S.saver >= 3600 ? 'an hour' : S.saver/60 + ' minutes'} untouched it darkens to a dim picture of the Company with the time; a touch brings it back.` : 'The screen stays lit while the game is open, and never darkens on its own.', DIM);
+    ly += 6; this.tipT(g, 'LET THE PHONE LOCK', x + 10, ly, GOLD, 'left', 'phoneLock'); ly += 12;
+    this.tabs(g, x + 10, ly, w - 20, PHONE_LOCK.map(([v, nm]) => [String(v), nm, 'phoneLock']), String(S.lock), k => { setSetting(G, 'lock', +k); save(); }); ly += 22;
+    para(S.lock ? 'After an hour in the screensaver the game lets the phone dim and lock itself as it would, to save the battery.' : 'The phone never locks itself while the game is open. It uses more battery.', DIM);
+    return ly; }
   /* a row of tabs sized to their labels, spread over the width given */
   tabs(g, x, y, w, list, cur, set){
     const need = list.map(([, nm]) => textWidth(nm) + 10), gap = 4, extra = Math.max(0, w - need.reduce((a, b) => a + b, 0) - gap*(list.length - 1)) / list.length; let bx = x;

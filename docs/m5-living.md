@@ -4148,6 +4148,11 @@ notes work").
   bar), the dungeon view keeps speech clear of them (`world.js avoid`, set by `main.js`), and a bubble past the edge is
   nudged in up to `BUBBLE_NUDGE` (40 px) with its tail still on its speaker, else left unsaid for now. `tools/uifix203.cjs`
   plays three contracts and reads every bubble drawn (about 300 a contract): none under a box, none cut by the edge.
+- **SETTINGS (the user's answer, 11 Nov: "Yes, with ability to change settings").** A SETTINGS tile on the Guild screen
+  (`view/sheets.js` row `settings`, `hud.settingsSheet`): SCREENSAVER AFTER 15 MIN, 30 MIN (the default), 1 HOUR or NEVER,
+  and LET THE PHONE LOCK after an hour in the screensaver (the default) or NEVER. Kept in the save (`g.settings`, read by
+  `view/saver.js settingsOf`, applied each frame by `applySettings`); tips `settings`, `saverAfter`, `phoneLock`; a line on
+  the handbook's time page.
 - **(19) Closing a rival guild's page showed a blank sheet.** OTHER GUILDS' rows and a realm group card's THEIR GUILD (and THE
   COMPANY) opened the next sheet with `back: m`, the sheet object itself; `hud.backOf` made that `{k: <the sheet>}`, which
   draws nothing. They use `prev: m` now, and `backOf` takes a sheet object as itself. The reach check fails any sheet opened

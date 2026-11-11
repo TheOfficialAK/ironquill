@@ -12,6 +12,14 @@
    View only: nothing here touches the guild. */
 export const SAVER = {idle: 1800, ease: 6, fps: 4, dim: .16, drift: 90, px: 6, release: 3600, wake: .35};
 
+/* the player's settings, kept in the save (g.settings; the user, 11 Nov: "with ability to change settings"): the screensaver
+   after 15 minutes, 30 minutes (the default), an hour or never; the phone let lock after an hour in it (the default) or never */
+export const SAVER_AFTER = [[900, '15 MIN'], [1800, '30 MIN'], [3600, '1 HOUR'], [0, 'NEVER']];
+export const PHONE_LOCK = [[3600, 'AFTER AN HOUR'], [0, 'NEVER']];
+export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600}; }
+export function setSetting(g, k, v){ g.settings = Object.assign({}, g.settings || {}, {[k]: v}); }
+/* the settings applied each frame (main.js): never is for ever */
+export function applySettings(g){ const S = settingsOf(g); SAVER.idle = S.saver || Infinity; SAVER.release = S.lock || Infinity; }
 export const SV = globalThis.__IQ_SAVER = {last: 0, a: 0, on: false, lock: null, want: true, released: false, drift: [0, 0], driftAt: 0, frameAt: 0, swallow: false, wokeAt: 0, test: false, off: false};
 
 /* the wake lock: asked for when the game opens and whenever the page is shown again; silent where not supported */

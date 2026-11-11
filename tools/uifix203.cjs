@@ -93,6 +93,17 @@ const PORT = +(process.argv[2] || process.env.PORT || 8765), DIR = process.argv[
     await p.mouse.click(m.W/2, m.H - 20); await frames(4);
     const W = await p.evaluate(() => ({on: window.__iq.saver.on, k: window.__iq.hud.modal && window.__iq.hud.modal.k}));
     if (W.on) bad.push('saver: a touch did not wake it'); if (W.k !== 'hallmap') bad.push(`saver: waking did not put back the screen (${W.k})`); }
+  // the SETTINGS sheet (the user, 11 Nov: "with ability to change settings"): NEVER keeps the screen lit, 15 MIN brings the saver sooner, kept in the save
+  const ST = await p.evaluate(async () => { const q = window.__iq, H = q.hud, SV = q.saver, out = []; H.open({k: 'settings', prev: {k: 'guild'}}); await new Promise(f => setTimeout(f, 300));
+    const tabs = H.hits.filter(z => z.tip === 'saverAfter' && z.fn), locks = H.hits.filter(z => z.tip === 'phoneLock' && z.fn);
+    if (tabs.length !== 4 || locks.length !== 2) out.push(`the sheet shows ${tabs.length} screensaver choices and ${locks.length} lock choices`);
+    tabs[3] && tabs[3].fn(); await new Promise(f => setTimeout(f, 200));
+    if (!q.guild.settings || q.guild.settings.saver !== 0) out.push('NEVER was not kept in the save');
+    SV.last = performance.now() - 1000*7200; await new Promise(f => setTimeout(f, 600)); if (SV.on) out.push('NEVER still brought the screensaver on');
+    tabs[0] && tabs[0].fn(); await new Promise(f => setTimeout(f, 100)); SV.last = performance.now() - 1000*(900 + 10); await new Promise(f => setTimeout(f, 600));
+    if (!SV.on) out.push('15 MIN did not bring the screensaver on after 15 minutes');
+    q.guild.settings = null; SV.last = performance.now(); SV.on = false; SV.a = 0; return out; });
+  for (const x of ST) bad.push('settings: ' + x);
   await p.evaluate(() => { window.__iq.saver.test = false; });
   // 7. speech in the dungeon (the user's photo, 11 Nov): every bubble drawn whole on the screen, clear of the cards, the map,
   // the speed buttons, the chronicle and the party panel

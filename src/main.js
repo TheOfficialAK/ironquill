@@ -25,7 +25,7 @@ import { floorLook } from './view/settinglook.js';
 import { beyondScene } from './view/beyondscene.js';      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
-import { SV, initSaver, touched, saverTick, saverShift, saverUi, drawSaver } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
+import { SV, initSaver, touched, applySettings, saverTick, saverShift, saverUi, drawSaver } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
 import { text as fontText, textWidth as fontWidth, wrap as fontWrap } from './gfx/font.js';
 import { clockText as hallClock } from './sim/hall.js';
 import { HallMap, daylight } from './view/hallmap.js';
@@ -586,6 +586,7 @@ function fitWorld(s){
 }
 
 function frame(now){
+  applySettings(guild);      // the player's SETTINGS (iq-m5-203)
   if (saverTick(now, !START.on && !catchUp && !warming)){ requestAnimationFrame(frame); return; }      // the screensaver's few frames a second: the next frame's step carries the time between
   const dt = Math.min(.25, (now - last) / 1000); last = now;
   // the start page (iq-m5-088): on a cold launch, on coming back after a while, and until there is an account (it took
