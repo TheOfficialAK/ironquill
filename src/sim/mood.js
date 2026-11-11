@@ -18,6 +18,7 @@
       pushes back on a bleak line in their own way (COUNTER); a third may chime in.
    4. Nothing repeats inside a span: a run uses the guild's heard list, the views a ring of recent lines here. */
 import { voiceFor } from './voices.js';
+import { GROW_SETUP, GROW_ANSWER, GROW_KIND } from './growtalk.js';      // the guild growing, talked about at the hall (iq-m5-201)
 
 export const MOODS = ['lively', 'merry', 'wry', 'tense', 'weary', 'gloomy', 'awed', 'grieving', 'triumphant'];
 const BLEAK = new Set(['gloomy', 'tense', 'weary']);
@@ -75,6 +76,16 @@ export const SETUP = {
   hall: S('merry|Home. Our own roof and our own beds.', 'lively|The hall grows every time we come back.', 'weary|I am sleeping until noon. Nobody wake me.', 'awed|Remember when this was a ruin and a tent?',
     'wry|The Steward has found another ledger. He looks thrilled.'),
   road: S('weary|How many more miles?', 'lively|Open road and good company!', 'wry|Every milestone says the same thing: further.', 'tense|Quiet road. Too quiet for my liking.', 'awed|Look back. You can see how far we came.'),
+  // the country and the kit this build added (iq-m5-209): the fen's peat and eel traps, the Reach's slag and old workings,
+  // water at the bank and boats on their lines, packs and bedrolls on the road
+  fenland: S('weary|Peat smoke and wet reeds. It gets in your clothes.', 'wry|Half this bog is cut and stacked to dry.', 'tense|Keep to the withy fences. The ground lies.',
+    'lively|Eel traps all along the dyke. Supper, maybe.', 'gloomy|Black water, and peat banks like old graves.', 'awed|Reeds and turf stacks, all the way to the sky.'),
+  cinder: S('gloomy|Slag tips as far as you can see.', 'tense|Old workings everywhere. Mind where you put your feet.', 'wry|Lovely country. Ash, spoil, and more ash.',
+    'awed|That headframe\'s fallen in. They dug deep here once.', 'weary|My throat is full of grit already.', 'lively|Warm underfoot, at least. The hills still burn.'),
+  waterside: S('merry|Hear the water at the bank? Like a lullaby.', 'awed|Boats nodding on their lines. Peaceful.', 'wry|The boats rock and my stomach rocks with them.',
+    'weary|I could sit and watch the water lap all day.', 'tense|Still water, and something moving under it.', 'lively|Look at them bob! I want a boat.'),
+  pack: S('weary|This pack gets heavier every mile. I am sure of it.', 'wry|Whose idea was the second pot? It\'s on my back.', 'merry|Bedroll, bread, a dry shirt. What more is there?',
+    'tense|Straps tight. If we run, my kit runs with me.', 'gloomy|My shoulders ache from the straps already.', 'lively|Packs on, boots laced, and the road ahead of us.'),
   town: S('lively|Busy streets. I love a busy street.', 'wry|Everyone stares at the gear. Every time.', 'merry|Fresh bread on the air. Somebody buy some.', 'tense|Too many people. Keep a hand on your purse.',
     'awed|Look at the size of that bell tower.'),
   // the situation
@@ -96,12 +107,13 @@ export const SETUP = {
   elite: S('tense|That {foe} back there. I can still feel it.', 'wry|Lovely name, the {foe}. Nasty manners.', 'triumphant|Down went the {foe}. Never doubted it.', 'awed|Did you see that {foe}? I have never seen the like.'),
   named: S('gloomy|They will remember {place} for a long time. So will I.', 'wry|{place}. Somebody should have warned us.', 'awed|I always wanted to see {place}. Now I have.', 'lively|{place}! Wait till the hall hears.')
 };
+Object.assign(SETUP, GROW_SETUP);
 export const FAMILIES = Object.keys(SETUP);
 /* what each family is, in a word, for the notes and the policing */
 export const FAMILY_KIND = {storm: 'weather', rain: 'weather', fog: 'weather', snow: 'weather', night: 'light', dawn: 'light', clear: 'weather', ash: 'weather', frost: 'weather', flood: 'weather', drip: 'weather', draft: 'weather', mist: 'weather',
-  crypt: 'place', sewer: 'place', frostvault: 'place', forge: 'place', ruin: 'place', wreck: 'place', fey: 'place', mine: 'place', depths: 'place', burned: 'place', feast: 'place', tavern: 'place', camp: 'place', hall: 'place', road: 'place', town: 'place',
+  crypt: 'place', sewer: 'place', frostvault: 'place', forge: 'place', ruin: 'place', wreck: 'place', fey: 'place', mine: 'place', depths: 'place', burned: 'place', feast: 'place', tavern: 'place', camp: 'place', hall: 'place', road: 'place', town: 'place', fenland: 'place', cinder: 'place', waterside: 'place', pack: 'situation',
   hardfight: 'situation', fallen: 'situation', wounded: 'situation', lowsupply: 'situation', victory: 'situation', bossdoor: 'situation', wealth: 'situation', hardship: 'situation', cult: 'situation', rival: 'situation',
-  puzzle: 'call-back', elite: 'call-back', named: 'call-back'};
+  puzzle: 'call-back', elite: 'call-back', named: 'call-back', ...GROW_KIND};
 
 /* ---------------------------------------------------------------- answers, by voice and mood. {b}: who spoke first */
 export const REPLY = {
@@ -285,6 +297,7 @@ export const ANSWER = {
   elite: A('any|I don\'t want to meet another.', 'any|It nearly had us.', 'triumphant|And we beat it.', 'awed|Never seen anything like it.'),
   named: A('any|We\'ll be telling this one for years.', 'any|I won\'t forget it in a hurry.', 'wry|They never tell you the half of it.', 'lively|Wait till they hear at home.')
 };
+Object.assign(ANSWER, GROW_ANSWER);
 
 /* a voice pushing back on a bleak line, in its own way */
 export const COUNTER = {

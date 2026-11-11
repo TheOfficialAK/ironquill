@@ -3,6 +3,7 @@
    baked once into small canvases. The map is isometric like the hall: a map point (x, y) shows at (x - y, (x + y)/2),
    so a building's footprint in map pixels becomes a diamond-sided box on screen. Cosmetic only. */
 
+import { mapKit } from './travelkit.js';
 import { PixelLru } from '../gfx/lru.js';
 import { REALM_SCALE } from '../world/rules.js';
 import { toneAt } from './bannerart.js';      // the guild's banner design on the flags its people carry (iq-m5-066e)
@@ -1464,7 +1465,7 @@ export function look(name){
 /* a person: look name, pose (walk, stand or sit), face (r: side, heading right; f: towards the viewer; b: away), frame
    0-3, and what is held over the look's own (a lantern or a torch at night, a banner [c1, c2]); rain puts hoods up */
 export function person(name, pose, face, fr, opt){
-  const o = opt || {}, L0 = look(name), wet = o.rain && (L0.head === 'hair' || L0.head === 'hat'), key = `P${name}|${pose}|${face}|${fr}|${o.hold || ''}|${o.flag ? o.flag.join('') : ''}|${wet ? 1 : 0}`;
+  const o = opt || {}, L0 = look(name), wet = o.rain && (L0.head === 'hair' || L0.head === 'hat'), key = `P${name}|${pose}|${face}|${fr}|${o.hold || ''}|${o.flag ? o.flag.join('') : ''}|${wet ? 1 : 0}|${o.kit || ''}`;      // (o.kit: a pack and bedroll on the road, view/travelkit.js mapKit, iq-m5-209)
   return memo(key, () => {
     const L = Object.assign({}, L0), W = 22, H = 28, ax = 10, ay = 25, c = cv(W, H), g = c.getContext('2d');
     if (o.hold) L.hold = o.hold; if (o.flag){ L.hold = 'banner'; L.flag = o.flag; }
@@ -1474,6 +1475,7 @@ export function person(name, pose, face, fr, opt){
     const lc = L.robe ? L.body : L.legs;
     if (face === 'r'){
       // behind the body: the cloak, the pack, the quiver
+      if (o.kit) mapKit(R, o.kit, 'r', ax, Y, true);
       if (L.cloak){ R(ax - 2, Y - 6, 1, sit ? 5 : 4, L.cloak[2]); if (walk) R(ax - 3, Y - 3 + (b ? 0 : 1), 1, 1, L.cloak[2]); }
       if (L.pack){ R(ax - 3, Y - 7, 2, 3, L.pack); R(ax - 3, Y - 7, 2, 1, mix(L.pack, '#ffffff', .25)); }
       if (L.quiver){ R(ax - 2, Y - 8, 1, 4, '#5a3a20'); R(ax - 2, Y - 9, 1, 1, '#e8e0d0'); R(ax - 3, Y - 9, 1, 1, '#c03a2a'); }
@@ -1501,6 +1503,7 @@ export function person(name, pose, face, fr, opt){
       if (L.shield && !sit){ R(ax + 1, Y - 6, 2, 4, L.shield[0]); R(ax + 2, Y - 6, 1, 3, mix(L.shield[0], '#000000', .25)); R(ax + 1, Y - 5, 2, 1, L.shield[1]); }
     } else {
       const back = face === 'b', sgn = back ? -1 : 1;
+      if (o.kit && !back) mapKit(R, o.kit, 'f', ax, Y, true);      // (the roll's ends past the shoulders)
       if (back && L.cloak){ R(ax - 1, Y - 6, 3, 5 - (walk && !b ? 0 : 0), L.cloak[1]); }
       // the legs: one lifted on the stepping frames
       if (L.robe){ const n = 3 + b; R(ax - 1, ay - n, 3, n, lc[1]); R(ax + 1, ay - n, 1, n, lc[2]); R(ax - 2, ay - 1, 5, 1, lc[2]); R(ax - 1, ay - 1, 3, 1, lc[1]);
@@ -1512,6 +1515,7 @@ export function person(name, pose, face, fr, opt){
       R(ax - 1, Y - 6, 3, 3, L.body[1]); R(ax - 1, Y - 6, 1, 3, L.body[0]); R(ax + 1, Y - 6, 1, 3, L.body[2]);
       if (back){ if (L.cloak) R(ax - 1, Y - 6, 3, 4, L.cloak[1]), R(ax - 1, Y - 6, 1, 4, L.cloak[0]); if (L.pack){ R(ax - 1, Y - 6, 3, 3, L.pack); R(ax - 1, Y - 6, 3, 1, mix(L.pack, '#ffffff', .25)); }
         if (L.quiver){ R(ax + 1, Y - 8, 1, 4, '#5a3a20'); R(ax + 1, Y - 9, 1, 1, '#e8e0d0'); } }
+      if (o.kit && back) mapKit(R, o.kit, 'b', ax, Y, false);      // (the pack and its roll on the back)
       else { if (L.tab) R(ax, Y - 6, 1, 3, L.tab); if (L.trim) R(ax - 1, Y - 4, 3, 1, L.trim); if (L.tab) R(ax, Y - 4, 1, 1, L.tab); }
       if (back && L.trim && !L.cloak && !L.pack) R(ax - 1, Y - 4, 3, 1, L.trim);
       const swing = walk && !b ? (fr === 0 ? 1 : -1) : 0;
@@ -1924,3 +1928,6 @@ export function heron(fr){
 }
 /* a soft shadow on the ground under a unit, w pixels wide */
 export function shadow(w){ return memo(`s${w}`, () => { const c = cv(w + 2, 4), g = c.getContext('2d'); g.fillStyle = 'rgba(10,8,4,.22)'; g.fillRect(2, 0, w - 2, 3); g.fillRect(1, 1, w, 1); g.fillStyle = 'rgba(10,8,4,.16)'; g.fillRect(3, 1, w - 4, 1); return S(c, Math.floor((w + 2)/2), 1); }); }
+/* the art kit lent to the fen's and the Cinder Reach's dressing (iq-m5-209, view/realmdress209.js): the same lit solids,
+   palettes and outline, so its pieces read as one map with these */
+export { memo, cv, S, px, disc, hh, boxQ, relief, toneOf, rgbOf, compose, runOutline, STONE, ASHR, LIGHT };

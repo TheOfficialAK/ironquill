@@ -1,7 +1,7 @@
 /* The scenes' layouts (iq-m5-185, places as scenes): where the wares, the seats and the notices go, as pure functions of
    the scene's width, so the policing checks them in Node (view/placescene.js draws them). */
 const hs = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
-export const SCENE_H = {shop: 132, tavern: 120, board: 124};
+export const SCENE_H = {shop: 132, tavern: 120, board: 124, counter: 120};
 /* where the wares go: the rack (weapons and off-hand pieces), two shelves, and stands on the counter for the pick on show.
    Returns {rack, shelves, stands, keeper, counterY} with slot boxes relative to the scene's top-left */
 export function shopLayout(w){ const H = SCENE_H.shop, cy = H - 40, rack = [], shelves = [], stands = [];
@@ -30,3 +30,20 @@ export function boardLayout(w, notes){ const H = SCENE_H.board, x0 = 12, y0 = 12
   const per = cols*rows, boxes = []; notes.slice(0, per).forEach((n, i) => { const c = i % cols, r = (i/cols) | 0, hh = hs(n.id), nw = Math.min(cw - 8, 44 + (hh % 10)), nh = Math.min(rh - 8, 36 + ((hh >>> 5) % 8));
     const jx = (hh >>> 9) % Math.max(1, cw - nw - 4), jy = (hh >>> 13) % Math.max(1, rh - nh - 4); boxes.push({n, x: x0 + c*cw + 2 + jx, y: y0 + r*rh + 2 + jy, w: nw, h: nh}); });
   return {H, per, boxes}; }
+
+/* every other counter (iq-m5-208, the user's answer of 11 Nov: the temple, the shrine, the apothecary, the stables, the
+   smithy, the jeweller, the library): the keeper behind the counter at the left, and what the place offers set out to
+   the right of them, each in its own spot with its label under it on the counter's face; a stall each at the stables.
+   widths: each offer's least width (its label's, or the icon's); returns {H, cy, keeper, pages: [[{i, x, y, w, h}]]} */
+export const COUNTER_KINDS = ['temple', 'shrine', 'apothecary', 'stables', 'smithy', 'jeweller', 'library'];
+export function counterLayout(kind, w, widths){ const H = SCENE_H.counter, cy = H - 38, keeper = {x: 14, y: cy - 34, w: 32, h: 36}, x0 = 58, x1 = kind === 'stables' ? w - 8 : w - 40, pages = [];      // (the counter's own dressing at its right end: the votive stand, the mortar, the lamp)
+  const n = (widths || []).length;
+  if (kind === 'stables'){ const sw = 60, per = Math.max(1, Math.floor((x1 - x0)/sw));
+    for (let i = 0; i < n; i++){ const p = (i/per) | 0, k = i % per; (pages[p] || (pages[p] = [])).push({i, x: x0 + k*sw + 4, y: cy - 46, w: sw - 8, h: 46}); } }
+  else { let row = [], cx = x0; for (let i = 0; i < n; i++){ const ww = Math.min(x1 - x0, Math.max(26, widths[i]));
+      if (row.length && cx + ww > x1){ pages.push(row); row = []; cx = x0; } row.push({i, x: cx, y: cy - 20, w: ww, h: 20}); cx += ww + 6; }
+    if (row.length) pages.push(row); }
+  if (!pages.length) pages.push([]);
+  return {H, cy, keeper, pages, x0, x1}; }
+/* the stalls the stables have room for at this width (the dressing fills the ones with nothing for sale) */
+export const stallCount = w => Math.max(1, Math.floor((w - 8 - 58)/60));

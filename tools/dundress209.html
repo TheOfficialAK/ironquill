@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><body style="background:#3a3644;margin:0"><canvas id="c" width="1400" height="560"></canvas>
+<script type="module">
+// iq-m5-209: the dungeon dressing's 3D pieces in their four turns, row by row, on a dungeon floor's dark stone, beside a
+// person for scale (tools/dundress209.cjs). ?ids=a,b@1,c~ruined&row=8 (a look after @, a condition after ~; pieces a row)
+import { art } from '/src/view/propart.js';
+const Q = new URLSearchParams(location.search), c = document.getElementById('c'), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+const ids = (Q.get('ids') || 'boneshelf,bier,coalbin,rimeurn,hullribs,ropecoil,nest,culvert').split(',').filter(Boolean), per = +(Q.get('row') || 4);
+g.fillStyle = '#4a4552'; for (let y = 0; y < c.height; y += 8) for (let x = (y/8 & 1)*8; x < c.width; x += 16) g.fillRect(x, y, 8, 8);
+let x = 30, y = 80, n = 0;
+for (const id of ids){ const [m0, cond] = id.split('~'), [m, lv] = m0.split('@'); for (const rot of [0, 1, 2, 3]){ const A = art(m, (lv | 0) | 4096 | (rot << 10), cond || null);
+    if (A.sh) g.drawImage(A.sh.cv, Math.round(x + A.sh.ox), Math.round(y + A.sh.oy)); g.drawImage(A.cv, Math.round(x + A.ox), Math.round(y + A.oy)); x += Math.max(30, A.cv.width + 6); }
+  g.fillStyle = '#e8e0d0'; g.font = '9px monospace'; g.fillText(id, x - 120, y + 22);
+  // a person's height (30 px) beside it
+  g.fillStyle = '#c86a4a'; g.fillRect(x, y - 30, 2, 30);
+  x += 24; if (++n % per === 0){ x = 30; y += 110; } }
+window.done = true;
+</script>

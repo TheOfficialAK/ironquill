@@ -11,8 +11,10 @@ function ctx2d(c){
     set(t, p, v){ t[p] = v; return true; } });
 }
 export function stubCanvas(){
-  if (globalThis.document) return () => {};
+  // (another check may have left a lesser stub behind, one with no getImageData: ours stands in while this one runs and
+  // what was there comes back after, so the checks never depend on their order; iq-m5-209)
+  const had = 'document' in globalThis, prev = globalThis.document;
   globalThis.document = {createElement: () => { const c = {width: 1, height: 1}, g = ctx2d(c); c.getContext = () => g; return c; }};
   const hadImage = 'Image' in globalThis; if (!hadImage) globalThis.Image = class { set src(v){ this._src = v; } get src(){ return this._src; } };
-  return () => { delete globalThis.document; if (!hadImage) delete globalThis.Image; };
+  return () => { if (had) globalThis.document = prev; else delete globalThis.document; if (!hadImage) delete globalThis.Image; };
 }
