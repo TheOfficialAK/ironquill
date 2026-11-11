@@ -14,6 +14,10 @@ export { numMask, numTint } from '../gfx/legible.js';
 export const TEXT_SIZE = [[0, 'STANDARD', 1], [1, 'LARGE', 1.12], [2, 'LARGER', 1.25]];
 export const textStep = g => { const v = g && g.settings && g.settings.text; return TEXT_SIZE[v] ? v : 0; };
 export const textK = g => TEXT_SIZE[textStep(g)][2];
+/* never narrower than the sheets were laid out for: a larger size stops where the UI would fall under TEXT_FLOOR units
+   wide (the iPhone Pro Max is already near it at the standard size, so it grows least) */
+export const TEXT_FLOOR = 320;
+export const uiScaleFor = (base, W, g) => Math.max(base, Math.min(base*textK(g), W/TEXT_FLOOR));
 const SPEED = 14;            // the height closes this share of the gap per second (about a fifth of a second to settle)
 /* the height to draw sheet m at this frame, easing towards target; a newly opened sheet starts at its full height
    (it already slides in), and a sheet whose target changes eases from where it is */
