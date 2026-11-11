@@ -248,7 +248,8 @@ export async function wordsFit(){
   // the views' talk (chit-chat, the newcomer's own words, moods): spoken by anyone of any calling, with no bubble gate in between
   const flat = v => { const o = []; (function f(x, d){ if (d > 6 || x == null) return; if (typeof x === 'string') o.push(x); else if (Array.isArray(x)) x.forEach(y => f(y, d + 1)); else if (typeof x === 'object') Object.values(x).forEach(y => f(y, d + 1)); })(v, 0); return o; };
   sweep('chit-chat', flat(CC.CHITCHAT), speakers(CALL), {}); sweep('newcomers\' own words', flat([NT.NEW_EX, NT.NEW_SAY]), speakers(CALL), {});
-  sweep('moods', flat([MD.SETUP, MD.REPLY]), speakers(CALL), {}); if (TK.BATTLE) sweep('battle banter', flat(TK.BATTLE), speakers(CALL), {}, 'gated');
+  sweep('moods', flat([MD.SETUP, MD.REPLY]), speakers(CALL), {});
+  { const PW = await imp('src/sim/powertalk.js'); sweep('legendary powers', flat([PW.POWER_TALK, PW.POWER_FIERCE]), speakers(CALL), {}, 'gated'); if (PW.FORGE_SAY) sweep('the forge\'s word', flat(PW.FORGE_SAY), speakers(CALL), {}); } if (TK.BATTLE) sweep('battle banter', flat(TK.BATTLE), speakers(CALL), {}, 'gated');
   // he and she: a conversation that calls someone he or she is the founders' alone (partFit locks every part)
   let gend = 0; for (const c of BA.CONVOS){ const all = c.lines.map(l => l[1]).join(' '); if (!/\b(he|him|his|she|her|hers|himself|herself)\b/i.test(all)) continue; const F = TK.partFit(c);
     if (c.cast.some(L => CL.FOUNDER_PART && Object.values(CL.FOUNDER_PART).includes(L) && !(F[L] && F[L].own))) gend++; }
