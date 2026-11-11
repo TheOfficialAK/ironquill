@@ -189,7 +189,7 @@ export async function rendered(lines){
    FEATURES), and each, forced on in a played guild, gives heroes something to say and an exchange with a reply that
    follows, through the views' own calls; its battle kinds have every voice; its dungeon exchanges and the wall's posts
    exist; its live test never throws. A situation with no talk to draw on fails. Counts only: the lines stay private */
-export const SITUATION_BUILDS = ['iq-m5-167', 'iq-m5-169', 'iq-m5-171', 'iq-m5-184', 'iq-m5-185', 'iq-m5-186', 'iq-m5-187', 'iq-m5-188', 'iq-m5-189', 'iq-m5-190', 'iq-m5-191', 'iq-m5-192', 'iq-m5-194', 'iq-m5-195', 'iq-m5-196', 'iq-m5-197', 'iq-m5-209', 'iq-m5-206', 'iq-m5-224'];
+export const SITUATION_BUILDS = ['iq-m5-167', 'iq-m5-169', 'iq-m5-171', 'iq-m5-184', 'iq-m5-185', 'iq-m5-186', 'iq-m5-187', 'iq-m5-188', 'iq-m5-189', 'iq-m5-190', 'iq-m5-191', 'iq-m5-192', 'iq-m5-194', 'iq-m5-195', 'iq-m5-196', 'iq-m5-197', 'iq-m5-209', 'iq-m5-206', 'iq-m5-224', 'iq-m5-228', 'iq-m5-229', 'iq-m5-232', 'iq-m5-216'];
 export const SITUATION_MIN = {say: 3, ex: 2, wired: 1, battle: 13, run: 2, wall: 4, leave: 3};
 export async function situations(cover){
   const out = [], TB = await imp('src/sim/talkbank.js'), W = await imp('src/sim/wall.js'), at = 'src/sim/talkbank.js', bad = (what, where) => out.push(FR('natural', 'error', 'language', what, where || at, 'The rule: talk for every new feature (11 Nov).'));
@@ -240,4 +240,55 @@ export async function natural(o = {}){
     else if (off > Math.max(1, NATURAL.offtopic*R.replies)) out.push(FR('natural', 'error', 'language', `Answers that do not follow the line: ${off} of ${R.replies} (at most ${100*NATURAL.offtopic}%), in ${ex('reply-offtopic')}.`, 'src/sim/mood.js ANSWER, src/sim/talk.js', 'The rule: natural talk (3 Nov), answers follow what was said.')); }
   out.push(F('info', 'language', `Natural talk: ${n} lines heard (${Object.entries(R.bySrc).map(([s, v]) => `${s} ${v.n}`).join(', ')}); answers ${R.replies} (${R.topical} with a topic each side), named ${(100*R.named/n).toFixed(1)}%, stamped ${(100*R.stamped/n).toFixed(1)}%, stiff ${(100*R.stiff/n).toFixed(1)}%; ` +
     Object.entries(K).filter(([k]) => k !== 'stiff').map(([k, v]) => `${k} ${v}`).join(', ') + '. By ear: node tools/talkaudit114.mjs --sample=40.', 'tools/talkaudit114.mjs'));
+  return out; }
+
+/* ---------------------------------------------------------------- words that fit the speaker (iq-m5-232; the history
+   audit's prevention kind 6). The one gate (src/sim/wordfit.js) asked of every bank by property: each line filled for
+   every calling its bank would give it to, with every kind of weapon that calling may carry, and for the founders and
+   for heroes who are not (heroes are not gendered). A line its own choosing would give to someone it does not fit is a
+   mismatch: an error where nothing stands between the bank and the screen, a note where the bubble's gate drops it.
+   Counts and where only: the lines stay private. */
+export async function wordsFit(){
+  const out = [], WF = await imp('src/sim/wordfit.js'), CL = await imp('src/sim/classes.js'), R = await imp('src/sim/run.js'), BA = await imp('src/sim/banter.js'), TK = await imp('src/sim/talk.js');
+  const NT = await imp('src/sim/newtalk.js'), CC = await imp('src/sim/chitchat.js'), MD = await imp('src/sim/mood.js'), at = 'src/sim/wordfit.js';
+  const CALL = Object.keys(WF.CARRIES), FOUND = {Brann: 'paladin', Wren: 'ranger', Odrin: 'mage', Brynja: 'berserker'};
+  const hero = (cls, kind, name) => { const [w, o] = Array.isArray(kind) ? kind : [kind, null]; return {name: name || 'Ash', cls, team: 0, gear: {weapon: {kind: w}, offhand: o ? {kind: o} : null}}; };
+  const speakers = (calls, founders) => { const L = []; for (const c of calls) for (const k of WF.CARRIES[c]) L.push(hero(c, k));
+    for (const n of founders || []) for (const k of WF.CARRIES[FOUND[n]]) L.push(hero(FOUND[n], k, n)); return L; };
+  let lines = 0, combos = 0; const bad = {}, why = {}, gated = {};
+  const fillT = t => String(t).replace(/\{[KRMCBNXYb]\}/g, 'Halvard').replace(/\{[^}#]*\}/g, '').replace(/^\w+\|(\w+\|)?/, '');      // (names at a long one's length; other slots left out, so a long line is long for sure; a bank's own keys taken off)
+  const sweep = (bank, list, whoCan, m, sev) => { for (const t0 of list){ if (typeof t0 !== 'string' || !t0) continue; const t = fillT(t0); lines++;
+    for (const h of whoCan){ combos++; const w = WF.unfit(t, h, m); if (!w) continue;
+      const B = sev === 'gated' ? gated : bad; B[bank] = (B[bank] || 0) + 1; why[w] = (why[w] || 0) + 1; break; } } };
+  // the calling's own shouts: each to every hero of that calling, whatever they carry (the bubble's gate holds them too)
+  for (const [cls, set] of Object.entries(R.BARK)) for (const L of Object.values(set)) sweep('barks', L, speakers([cls]), {}, 'gated');
+  // the written conversations: each part's own lines to whoever the casting allows (its callings, else any calling that plays the part)
+  for (const c of BA.CONVOS){ const F = TK.partFit(c);
+    for (const L of c.cast){ const own = c.lines.filter(l => l[0] === L).map(l => l[1]), f = F[L];
+      const calls = f && f.own ? [] : f && f.cls ? f.cls : CALL.filter(k => (CL.PARTS[k] || []).includes(L));
+      const fs = f && f.own ? [f.own] : Object.keys(FOUND).filter(n => (CL.FOUNDER_PART[n] === L || (CL.PARTS[FOUND[n]] || []).includes(L)) && (!f || !f.cls || f.cls.includes(FOUND[n])));
+      // a mismatch is gated when the casting itself turns the hero away (sim/talk.js fitGate), with the founders there to play the rest
+      for (const h of speakers(calls, fs)){ const bad1 = own.map(fillT).find(t => WF.unfit(t, h, {part: L})); lines += own.length; combos++; if (!bad1) continue;
+        const st = [h, ...Object.entries(FOUND).filter(([n]) => n !== h.name).map(([n, c]) => hero(c, WF.CARRIES[c][0], n))], cast = TK.castWith(st, c);
+        const B = cast && cast[L] === h ? bad : gated; B.conversations = (B.conversations || 0) + 1; const w = WF.unfit(bad1, h, {part: L}); why[w] = (why[w] || 0) + 1; } } }
+  // a newcomer's conversations: the newcomer's own lines, any calling unless the conversation names one
+  for (const c of NT.NEW_CONVOS){ const own = c.lines.filter(l => l[0] === 'N').map(l => l[1]); sweep('newcomers', own, speakers(c.cls ? [c.cls] : CALL), {part: 'N'}); }
+  // the views' talk (chit-chat, the newcomer's own words, moods): spoken by anyone of any calling, with no bubble gate in between
+  const flat = v => { const o = []; (function f(x, d){ if (d > 6 || x == null) return; if (typeof x === 'string') o.push(x); else if (Array.isArray(x)) x.forEach(y => f(y, d + 1)); else if (typeof x === 'object') Object.values(x).forEach(y => f(y, d + 1)); })(v, 0); return o; };
+  sweep('chit-chat', flat(CC.CHITCHAT), speakers(CALL), {}); sweep('newcomers\' own words', flat([NT.NEW_EX, NT.NEW_SAY]), speakers(CALL), {});
+  sweep('moods', flat([MD.SETUP, MD.REPLY]), speakers(CALL), {});
+  { const TR = await imp('src/sim/talkrun.js'); sweep('the dungeon\'s exchanges', flat(TR.RUN_BANK.map(E => E.ex)), speakers(CALL), {}, 'gated'); }
+  { const PW = await imp('src/sim/powertalk.js'); sweep('legendary powers', flat([PW.POWER_TALK, PW.POWER_FIERCE]), speakers(CALL), {}, 'gated'); if (PW.FORGE_SAY) sweep('the forge\'s word', flat(PW.FORGE_SAY), speakers(CALL), {}); } if (TK.BATTLE) sweep('battle banter', flat(TK.BATTLE), speakers(CALL), {}, 'gated');
+  // he and she: a conversation that calls someone he or she is the founders' alone (partFit locks every part)
+  let gend = 0; for (const c of BA.CONVOS){ const all = c.lines.map(l => l[1]).join(' '); if (!/\b(he|him|his|she|her|hers|himself|herself)\b/i.test(all)) continue; const F = TK.partFit(c);
+    if (c.cast.some(L => CL.FOUNDER_PART && Object.values(CL.FOUNDER_PART).includes(L) && !(F[L] && F[L].own))) gend++; }
+  // the gate itself: a known-bad case it must catch (a canary)
+  const canary = [['My arrows are spent.', hero('knight', ['sword', 'shield'])], ['Behind my shield!', hero('mage', ['staff', 'tome'])], ['I will pray for you.', hero('berserker', ['axe', 'hatchet'])], ['Up, all of you!', Object.assign(hero('ranger', ['bow', 'quiver']), {asleep: true})]];
+  if (WF.FIT_LEN !== TK.TALK_FIT || WF.FIT_LEN !== NATURAL.long) out.push(F('error', 'language', `The bubble's length differs: the gate ${WF.FIT_LEN}, sim/talk.js TALK_FIT ${TK.TALK_FIT}, the natural-talk rule ${NATURAL.long}.`, at));
+  canary.push(['x'.repeat(WF.FIT_LEN + 1), hero('knight', ['sword', 'shield'])]);
+  const miss = canary.filter(([t, h]) => !WF.unfit(t, h)).length;
+  if (miss) out.push(F('error', 'language', `The words gate let ${miss} of ${canary.length} known mismatches through.`, at));
+  for (const [b, n] of Object.entries(bad)) out.push(F('error', 'language', `Words that do not fit the speaker: ${n} lines of the ${b} bank would be given to a hero they do not fit (a calling or a weapon the line asks for; node -e on src/sim/wordfit.js unfit lists them).`, at, `the bank's chooser offers them to every calling: tag or rewrite them, or have the chooser ask wordfit.fits`));
+  if (gend) out.push(F('error', 'language', `${gend} conversations call someone he or she without being kept to the founders.`, 'src/sim/talk.js partFit'));
+  out.push(F('info', 'language', `Words that fit the speaker: ${lines} lines filled for ${combos} speakers (every calling, weapon kind, founder or not); mismatches ${Object.values(bad).reduce((a, b) => a + b, 0)} where nothing gates them, ${Object.values(gated).reduce((a, b) => a + b, 0)} turned away by a gate (the casting or the bubble) (${Object.entries(gated).map(([b, n]) => `${b} ${n}`).join(', ') || 'none'}); reasons: ${Object.entries(why).map(([w, n]) => `${w} ${n}`).join(', ') || 'none'}.`, at));
   return out; }

@@ -125,6 +125,30 @@ const STATES = [
   ['request', `q.guild.realm.request = {from: 1, name: 'Sable Lantern', col: '#7a1e1a', kind: 'lend', until: q.guild.clock + 400, site: 'sexton', gold: 400, text: 'Sable Lantern asks to borrow a hero for a day for a run at Sexton Cellar. They offer 400 gold and owe the guild a favour.'}; q.hud.open({k: 'request', back: 'realm'});`],
   ['realm-request', `q.hud.open({k: 'realm'});`],
   ['guild-request', `q.hud.open({k: 'guild'});`],      // the Guild screen's waiting line: a request to answer (iq-m5-176)
+  // the Party Finder (iq-m5-211, PF3): HEROES › FINDER with a queue, an ask, a run out and the last runs; the hero page's
+  // line; the request card for a run (a hero of the guild, then one of the Company); the wall's › OPEN IN THE FINDER; the
+  // Charter's switch; what waits on HEROES; the Company's card while one of it is out. finder-clean puts the guild back
+  ['finder', `const G = q.guild, FI = await import('/src/sim/finder.js'), RE = await import('/src/sim/realm.js'); if (!Object.keys(G.heroes).some(n => !G.company.members.includes(n))){ const f = G.heroes[G.company.members[1]]; G.heroes['Tamsin Reed'] = Object.assign(JSON.parse(JSON.stringify(f)), {gear: {}, duty: 'party', injuredUntil: 0}); }
+    const F = FI.fixFinder(G), r = G.realm.rivals.list.find(z => z.alive && z.banner), s = RE.SITES.find(z => !z.gone && G.realm.sites[z.id] && G.realm.sites[z.id].state === 'charted') || RE.SITES[0], co = G.company.members.filter(n => G.heroes[n]);
+    window.__fw = JSON.stringify({queue: F.queue, asks: F.asks, log: F.log, loans: G.realm.loans || [], request: G.realm.request || null, wall: (G.realm.wall || []).length, mode: G.charter.finder || null}); window.__fr = {r: r.id, s: s.id};
+    for (const n of Object.keys(G.heroes).filter(n => !co.includes(n)).slice(0, 2)) FI.putOnFinder(G, n, true); FI.putOnFinder(G, co[0], true);
+    F.asks.push({id: 9001, from: r.id, guild: r.name, col: r.banner.cols[0], site: s.id, grade: s.grade, want: 'heal', lv: 3, fee: 520, at: G.clock, until: G.clock + 6*RE.HOUR, short: true, young: true});
+    F.log.push({id: 9002, name: co[1], guild: r.name, site: s.id, won: true, gold: 640, xp: 1200, renown: 1.2, piece: 'Ashwood Longbow of the Long Watch', short: true, at: G.clock - 100}, {id: 9004, name: co[0], guild: r.name, site: s.id, won: false, fell: true, gold: 120, xp: 0, renown: 0, at: G.clock - 50});
+    (G.realm.loans = G.realm.loans || []).push({id: 9003, name: co[co.length - 1], kind: 'finder', from: r.id, guild: r.name, col: r.banner.cols[0], site: s.id, comp: true, phase: 'job', start: G.clock, end: G.clock + 900, jobEnd: G.clock + 600, inAt: G.clock, outAt: G.clock + 600, path: null});
+    q.hud.open({k: 'finder'});`],
+  ['finder-hero', `const G = q.guild, n = Object.keys(G.heroes).find(n => !G.company.members.includes(n)); q.hud.open({k: 'ghero', name: n, prev: {k: 'finder'}});`],
+  ['finder-hero-out', `const G = q.guild, co = G.company.members.filter(n => G.heroes[n]); q.hud.open({k: 'ghero', name: co[co.length - 1], prev: {k: 'roster'}});`],
+  ['finder-roster', `q.hud.open({k: 'roster'});`],
+  ['finder-company', `q.hud.open({k: 'realm', co: true}); await new Promise(r => setTimeout(r, 600));`],
+  ['finder-request', `const G = q.guild, RE = await import('/src/sim/realm.js'), r = G.realm.rivals.list.find(z => z.id === window.__fr.r), s = RE.siteById(window.__fr.s), co = G.company.members.filter(n => G.heroes[n]), free = Object.keys(G.heroes).filter(n => !co.includes(n));
+    G.realm.request = {from: r.id, name: r.name, col: r.banner.cols[0], kind: 'finder', by: 'ask', ask: 9001, until: G.clock + 6*RE.HOUR, site: s.id, grade: s.grade, want: 'heal', lv: 3, gold: 520, hero: free[0], picks: [free[0], ...co.slice(0, 2), ...free.slice(1, 3)], hours: 31, short: true, young: true, text: r.name + ' wants someone who heals of level 3 or better for a run at ' + s.name + '. They pay 520 gold and a share of the haul by heads.'};
+    q.hud.open({k: 'request', prev: {k: 'finder'}});`],
+  ['finder-request-co', `const G = q.guild, Q = G.realm.request; Q.hero = Q.picks[1]; Q.by = 'offer'; Q.gold = 0; Q.short = false; q.hud.open({k: 'request', prev: {k: 'finder'}});`],
+  ['finder-waits', `q.hud.note = null; q.hud.tabTo('heroes');`],
+  ['finder-sheet-request', `q.hud.open({k: 'finder'});`],
+  ['finder-wall', `const G = q.guild, r = G.realm.rivals.list.find(z => z.id === window.__fr.r); (G.realm.wall = G.realm.wall || []).push({id: 'pf9001', who: r.name, col: r.banner.cols[0], day: Math.floor(G.clock/1800), text: 'Wanting a healer for a run at the Long Barrow, level three or better. Fair shares by heads.', pf: 9001}); q.hud.open({k: 'wall', prev: {k: 'guild'}});`],
+  ['finder-charter', `q.hud.open({k: 'charter', prev: {k: 'guild'}}); q.hud.modal.pg = {charter: 1};`],
+  ['finder-clean', `const G = q.guild, FI = await import('/src/sim/finder.js'), W = JSON.parse(window.__fw), F = FI.fixFinder(G); F.queue = W.queue; F.asks = W.asks; F.log = W.log; G.realm.loans = W.loans; G.realm.request = W.request; G.realm.wall = (G.realm.wall || []).filter(p => p.id !== 'pf9001'); if (W.mode) G.charter.finder = W.mode; q.hud.open({k: 'realm'});`],
   ['vault', `const G = q.guild; G.rooms.vault = 2; const n = Object.keys(G.heroes); G.heroes[n[0]].duty = 'guard'; G.heroes[n[1]].duty = 'guard'; q.raidSoon(20); q.hud.open({k: 'vault', back: 'hallmap'});`],
   ['roster-guards', `q.hud.open({k: 'roster'});`],
   ['realm-scouts', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 300));`],
@@ -273,6 +297,12 @@ const STATES = [
   ['svc-temple', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'temple', via: 'person', back: 'town'});`],
   ['svc-smithy', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'smithy', via: 'person', back: 'town'});`],
   ['svc-board', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'board', via: 'person', back: 'town'});`],
+  // the fitters' shop and its pick (iq-m5-216): the building's sheet with CHOOSE THE PIECE, then the pick itself, with a
+  // piece already fitted and the player's own pick among them
+  ['fitter-bld', `q.hud.open({k: 'building', place: 'highmoor', service: 'fitter', back: 'town'});`],
+  ['fitpick', `const G = q.guild, M = (G.realm.trip && G.realm.trip.party) || G.company.members; const h0 = G.heroes[M[1]]; if (h0 && h0.gear && h0.gear.chest) h0.gear.chest.fit = {k: 'frost', place: 'hrimgard', day: 1};
+    const h1 = G.heroes[M[2]]; G.realm.wayfare = G.realm.wayfare || {}; if (h1 && h1.gear && h1.gear.gloves) G.realm.wayfare.fitFor = {hero: M[2], slot: 'gloves', place: 'highmoor'};
+    q.hud.open({k: 'building', place: 'highmoor', service: 'fitter', back: 'town'}); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); q.hud.open({k: 'fitpick', place: 'highmoor', prev: q.hud.modal});`],      // (opened over the shop's sheet as drawn, as CHOOSE THE PIECE does)
   ['svc-apothecary', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'apothecary', via: 'person', back: 'town'});`],
   ['svc-jeweller', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'jeweller', via: 'person', back: 'town'});`],
   ['svc-library', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'library', via: 'person', back: 'town'});`],
@@ -370,6 +400,8 @@ const STATES = [
   ['epic-haven', `q.hud.modal = null; await q.epicSkip('lamproom'); q.advance(5); q.hud.companyView(); await new Promise(r => setTimeout(r, 2500)); const O = q.epic; if (O){ O.queue = [{k: 'card', card: 'stop'}]; O.cur = null; } q.advance(5); q.hud.companyView(); await new Promise(r => setTimeout(r, 800));`],
   ['epic-waits', `const O = q.epic; if (O && O.cur && O.cur.k === 'card') O.cur.answer = 'on'; q.hud.open({k: 'realm', co: true}); await new Promise(r => setTimeout(r, 800));`],
   ['epic-lair', `q.hud.companyView(); await q.epicSkip('gnawer'); q.advance(5); q.hud.companyView(); await new Promise(r => setTimeout(r, 1500)); const O = q.epic; if (O && O.cur && O.cur.k === 'scene') O.cur.at -= 9999; q.advance(5); q.hud.companyView(); await new Promise(r => setTimeout(r, 800));`],
+  // the makers' halls (iq-m5-219): Larkspire reached, the counters open in person and by the runner, a choice card on the Greenway
+  ['makers', `const G = q.guild; G.realm.epics.reached = Object.assign({}, G.realm.epics.reached, {larkspire: 1}); G.realm.epics.done = Object.assign({}, G.realm.epics.done, {greenway: 1}); G.life.places.larkspire = Object.assign({regard: 40}, G.life.places.larkspire); q.hud.open({k: 'makers', back: null});`],
   ['epic-end', `const G = q.guild; G.realm.epics.on = null; G.realm.trip = {phase: 'home', place: 'hrimgard', party: G.company.members.slice(), carry: [], readyAt: G.clock, restUntil: G.clock}; q.hud.watchScene = false; q.hud.open({k: 'realm'});`],
   // (last: it leaves a contract under way, so no later state is drawn over its result card)
   ['run-six', `const G = q.guild; q.hud.open(null); q.hud.modal = null; const T = G.realm.trip || (G.realm.trip = {}); T.party = G.company.members.filter(n => G.heroes[n]).slice(0, 6); T.phase = 'home'; T.place = 'hall'; q.testRun({seed: 4250, site: 'palewatch'}); q.step(30); q.hud.modal = null; q.hud.toast = null;`],

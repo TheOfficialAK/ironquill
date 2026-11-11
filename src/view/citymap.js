@@ -11,6 +11,7 @@
    sim/life.js) going about their day; the Company walks to whatever it is doing (lifeNow). Cosmetic only: reads the
    guild, never changes it; the layout is seeded by the place so it never changes.
    Interface (main.js): new CityMap(placeId); .place; sync(g, away); tick(g, dt); view(g); pan(sx, sy); cam; L. */
+import { WD, watchMap } from '../sim/watchdog.js';
 import { folkLook, COMMON } from './folklook.js';
 import { keeperMarks } from '../sim/keepers.js';      // the marks over heads (iq-m5-111)
 import { guildCols, heraldryOf, heraldryKey } from '../sim/livery.js';      // a chapter house in the guild's colours and banner (iq-m5-066e)
@@ -776,10 +777,11 @@ export function* buildCitySteps(placeId, works){
     if (ls.street && !o.in) q.street = true; d.olights.push(q); o.lq = q; }      // (o.lq: its light, put out by day, iq-m5-086)
   // the things drawn in 3D where they stand outdoors, so a square never has the same thing drawn two ways (iq-m5-034)
   yield 'lights';
-  const r3 = as3d(props, (x, y) => sky[at(x, y)] && !camp, true);      // trees too (depth everywhere, 30 Oct)
+  const r3 = as3d(props, (x, y) => !!sky[at(x, y)], !camp);      // trees too (depth everywhere, 30 Oct); a caravan's or a fair's woods stay sprites like a road scene's, its stalls, carts and casks in 3D (iq-m5-216)
   // indoors, beds, cots, bedrolls and couches two cells long at a person's size, anvils on their stumps (iq-m5-055,
   // src/world/catalogue.js inside3d), each shown only while its building is open
-  for (const o of inside3d(props, (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && !sky[i]; }, {blocked: (x, y) => { const i = at(x, y); return !!(block[i] || used[i]); }, block: (x, y) => { const i = at(x, y); block[i] = 1; used[i] = 1; }})){
+  for (const o of inside3d(props, (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && (!sky[i] || camp); },      // (a caravan's or a fair's bedrolls by its fires too, iq-m5-216)
+       {blocked: (x, y) => { const i = at(x, y); return !!(block[i] || used[i]); }, block: (x, y) => { const i = at(x, y); block[i] = 1; used[i] = 1; }})){
     o.in = bld.find(b => !b.open && o.x >= b.x && o.x < b.x + b.w && o.y >= b.y && o.y < b.y + b.h) || null; r3.push(o); }
   yield 'trees';
   // where people stand: the floor cells of each building, the streets, the squares; how each closed building looks
@@ -2724,6 +2726,7 @@ export class CityMap {
   /* the lamplighter's round: the nearest lamp not lit tonight */
   nextLamp(w){ if (!this.dusk) return null; let best = null, bd = 1e9; for (const p of this.lamps){ if (p.lit === this.day) continue; const dd = Math.abs(p.x - w.x) + Math.abs(p.y - w.y) + (p.claim && p.claim !== w.id ? 40 : 0); if (dd < bd){ bd = dd; best = p; } } if (best) best.claim = w.id; return best; }
   tick(g, dt){
+    if (WD.on) watchMap(this, dt, 'town');      // the stillness watchdog, only while a check has it on (sim/watchdog.js, iq-m5-232)
     this.clock += dt; const hour = ((g.clock || 0) % DAY) / (DAY/24), night = hour < 6 || hour >= 21, evening = hour >= 18 && hour < 23, dusk = hour >= 17.5 && hour < 21;
     const wx = weatherAt(g), shelter = wx.shelter, wet = wx.k === 'rain' || wx.k === 'storm', pace = shelter ? .75 : wet ? 1.15 : 1;
     const taverns = [...(this.bySvc.tavern || []), ...(this.bySvc.inn || []), ...(this.bySvc.longhouse || [])];

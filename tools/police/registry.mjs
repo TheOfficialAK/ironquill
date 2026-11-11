@@ -15,6 +15,7 @@ import * as LI from './live.mjs';
 import * as AD from './advise.mjs';
 import * as WTS from './waits.mjs';      // what waits for you: the dots clear when dealt with, never a count (iq-m5-184)
 import * as LG from './language.mjs';      // the language engine: every word rule on every line the player reads (iq-m5-099)
+import * as WG from './watch.mjs';      // the stillness and progress watchdogs over every live check (iq-m5-232)
 import * as RC from './rulechecks.mjs';      // standing rules no other check held (iq-m5-099)
 import * as RUL from './rules.mjs';
 import * as UF203 from './uifix203.mjs';      // the user's notes of 11 Nov: numbers whole, the feed's scroll, the screensaver, the ways back (iq-m5-203)      // the rules ledger and its meta-check (iq-m5-099)
@@ -48,6 +49,10 @@ import * as WLK from './walk.mjs';      // the party walks like people (iq-m5-07
 import * as SEA from './seats.mjs';      // anyone may sit on any seat (iq-m5-068)
 import * as TL from './townlife.mjs';      // town life: no flicker, doing what they say (iq-m5-083)
 import * as W67 from './world67.mjs';
+import * as FL216 from './flat216.mjs';      // no flat sprite on any surface; every thing on its contact shadow (iq-m5-216)
+import * as NM231 from './names231.mjs';      // a hero's first and family name never the same word (iq-m5-233)
+import * as GP216 from './gaps216.mjs';      // the history audit's partial pieces (iq-m5-216)
+import * as PFD from './finder.mjs';      // the Party Finder (iq-m5-211)
 import * as X146 from './crossings146.mjs';      // a road scene's crossings and its water: no plank pasted on a river, nothing in the water that does not belong (iq-m5-146)
 import * as R67B from './realm67b.mjs';      // the realm map's placement: bridges, crossings, landings, pictures (iq-m5-067b)
 import * as W94 from './weather94.mjs';      // weather without flicker: eased, on the world, never indoors (iq-m5-094)
@@ -183,6 +188,13 @@ export function registry(o = {}){
     ['data', 'the fight plan: callings, families, calls, edicts', () => TAC.data()], ['live', 'the fight plan: every calling, several parties', () => TAC.live(quick ? {grades: [5], secs: 240} : {})],
     ['data', 'follow-ups: the elk, the Howe, watch again, keepers', () => F194.data()], ['world', 'a giant\'s furniture in the Howe', () => F194.world()],
     ['sim', 'squads\' quests never move standing', () => F194.sim()], ['static', 'the ground\'s stand-in while it bakes', () => F194.stat()],
+    ['sim', 'the crossings remembered: the bridge mended, the map\'s ferry (iq-m5-216)', () => X146.sim({quick})],
+    ['data', 'the bell, Gull Rock\'s way home, the fitters\' pick, the wake mark, the summary\'s weather (iq-m5-216)', () => GP216.data()],
+    ['data', 'names: never "Lark Lark" (iq-m5-233)', () => NM231.data()],
+    ['data', 'the Party Finder: rules and words', () => PFD.data()], ['sim', 'the Party Finder: runs over weeks', () => PFD.sim({days: quick ? 30 : 60, guilds: quick ? 1 : 2})], ['sim', 'the Party Finder: the Company carries on or waits', () => PFD.rule()],
+    ['world', 'no flat sprite on any surface (iq-m5-216)', () => FL216.check({quick})], ['advise', 'what would want a 3D model next (iq-m5-216)', () => FL216.advise({quick})],
+    ['data', 'language: words that fit the speaker', () => LG.wordsFit()],
+    ['live', 'the watchdogs: summary', () => WG.summary()],
     ['tools', 'release checks', () => tools()]];
   function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
     { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }
@@ -202,4 +214,7 @@ export function registry(o = {}){
 
   const seen = new Set();      /* a check listed twice runs once */
   return CHECKS.filter(([layer, name]) => { const id = `${layer}:${name}`; if (seen.has(id)) return false; seen.add(id); return true; })
-    .map(([layer, name, fn]) => ({layer, name, id: `${layer}:${name}`, fn, src: fn.toString()})); }
+    .map(([layer, name, fn]) => watched(layer, name) ? {layer, name, id: `${layer}:${name}`, fn: watchFn(name, fn), src: fn.toString() + ' WG.collect'} : {layer, name, id: `${layer}:${name}`, fn, src: fn.toString()}); }
+/* the watchdogs (iq-m5-232) watch every live check: armed once a process, what they saw during the check added to its findings */
+const watched = (layer, name) => layer === 'live' && name !== 'the watchdogs: summary';
+const watchFn = (name, fn) => async () => { await WG.arm(); const m = WG.mark(); const got = await fn(); return (got || []).concat(WG.collect(m, name)); };

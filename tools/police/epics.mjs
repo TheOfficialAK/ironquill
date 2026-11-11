@@ -33,7 +33,7 @@ export async function data(){
   // the tips: each with its HOW and a page that exists
   for (const [k, t] of Object.entries(EP.EPIC_TIPS)){ if (!t.how || t.how.length < 20) out.push(F('error', 'epics', `The tip ${k} has no HOW.`, at)); if (!pages.has(t.page)) out.push(F('error', 'epics', `The tip ${k} leads to a handbook page that does not exist (${t.page}).`, at));
     for (const s of [t.what, t.forWhat, t.how]) if (COUNT.test(s || '')) out.push(F('error', 'epics', `The tip ${k} counts what is left.`, at)); }
-  for (const id of ['epics', 'karrowdeep', 'budgets']) if (!pages.has(id)) out.push(F('error', 'epics', `The handbook has no page ${id}.`, 'src/view/handbook.js'));
+  for (const id of ['epics', 'karrowdeep', 'budgets', 'highcountry', 'larkspire', 'storyepics', 'skyiron']) if (!pages.has(id)) out.push(F('error', 'epics', `The handbook has no page ${id}.`, 'src/view/handbook.js'));
   if (!SH.SHEETS.epic) out.push(F('error', 'epics', 'THE WAY SO FAR has no row in the table of sheets.', 'src/view/sheets.js'));
   for (const f of ['src/view/epicview.js', 'src/sim/epic.js']){ const s = readFileSync(new URL('../../' + f, import.meta.url), 'utf8'); if (COUNT.test(s)) out.push(F('error', 'epics', 'Words that count what is left of a journey.', f)); }
   const hud = readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'); if (!/C\.epics = v/.test(hud)) out.push(F('error', 'epics', 'The Charter has no EPIC JOURNEYS switch.', 'src/view/hud.js'));
@@ -42,6 +42,16 @@ export async function data(){
       if (!B.some(b => b[0] !== 'walk')) out.push(F('error', 'epics', `A trek's leg in the ${c} country with nothing in it.`, at + ' trekLeg'));
       if (prev && L.kinds[0] === prev) out.push(F('error', 'epics', `A trek's leg set the same thing twice running (${prev}).`, at + ' trekLeg')); prev = L.kinds[L.kinds.length - 1]; } }
   for (const b of EP.BUDGETS) for (const v of [1, .5, .3, .2, 0]) if (!/^(plenty|enough|getting low|running low)$/.test(EP.budgetWord(v))) out.push(F('error', 'epics', `A budget said as "${EP.budgetWord(v)}".`, at));
+  // the makers (iq-m5-219): six pieces, each a legendary at the Company's level within the equip limit, their enchantments
+  // never rolled nor learned for the Roll; the story's epics wait on an act of the story, never on rank
+  { const RE0 = await imp('src/sim/realm.js'), MK = await imp('src/sim/makers.js'), PW = await imp('src/sim/powers.js'), I = await imp('src/sim/items.js'), G0 = await imp('src/sim/guild.js'), AR = await imp('src/sim/arcs.js');
+    if (Object.keys(PW.POWERS).some(id => PW.MAKER_POWERS[id])) out.push(F('error', 'epics', 'A maker\'s enchantment can be rolled with the library.', 'src/sim/powers.js'));
+    const g = G0.newGuild(); for (const h of Object.values(g.heroes)) h.lv = 54;
+    for (const id of MK.PIECE_IDS){ const it = MK.makePiece(g, id); if (it.rar !== 'leg' || !it.pw || !PW.MAKER_POWERS[it.pw.id]) out.push(F('error', 'epics', `The maker\'s ${id} is not a legendary with its enchantment.`, 'src/sim/makers.js'));
+      if (it.power > RE0.powerCap(54)) out.push(F('error', 'epics', `The maker\'s ${it.name} is past the equip limit at the Company\'s level.`, 'src/sim/makers.js'));
+      if (!MK.whyNotPiece(g, id, 'person')) out.push(F('error', 'epics', `${it.name} could be bought before Larkspire is reached.`, 'src/sim/makers.js')); }
+    for (const id of ['ninth', 'causeway', 'ashgate']){ const P = EP.EPICS[id]; if (!P.built) continue; if (!AR.ARCS.some(a => a.kind === 'main' && a.steps.some(st => st.k === 'epic' && st.epic === id))) out.push(F('error', 'epics', `${P.name} is in no act of the story.`, 'src/sim/arcs.js'));
+      const h = {realm: {rank: 'S', epics: {}}, arcs: {on: {}}, heroes: {}, company: {members: []}}; if (EP.epicOpen(h, id)) out.push(F('error', 'epics', `${P.name} would be offered with no act waiting on it.`, at)); } }
   return out; }
 
 export async function stat(){
@@ -76,6 +86,16 @@ export async function live(o = {}){
     for (const b of CT.continuity(R.g, null)) out.push(F('error', 'epics', `${label}, at the end: ${b.text}`, 'src/sim/continuity.js'));
     if (r.level && !x.wipes) out.push(F('info', 'epics', `${label}: never beaten, so the carry back to a haven was not seen here.`, at));
     if (!first) first = {x, R}; }
+  // every other journey built (iq-m5-219: the Bell, the Greenway, the Lost Caravan and the story's three) played from the
+  // player's yes to its end: it comes out where it should, no fault, nothing dull, continuity at the end
+  if (!o.quick) for (const [id, P] of Object.entries(EP.EPICS)){ if (!P.built || id === 'karrow') continue;
+    const R = await PL.play({id, seed: 4100, n: 4}), x = R.rec;
+    if (!x.done) out.push(F('error', 'epics', `${P.name} did not end: ${x.faults.join('; ') || 'stuck'}.`, at));
+    else if (x.end !== P.to) out.push(F('error', 'epics', `${P.name} came out at ${x.end}, not ${P.to}.`, at));
+    for (const f of new Set(x.faults)) out.push(F('error', 'epics', `${P.name}: ${f}`, at));
+    for (const d of x.dull) out.push(F('warn', 'epics', `${P.name}: a dull stretch: ${d}.`, at + ' trekLeg'));
+    for (const b of CT.continuity(R.g, null)) out.push(F('error', 'epics', `${P.name}, at the end: ${b.text}`, 'src/sim/continuity.js'));
+    out.push(F('info', 'epics', `${P.name}: ${Math.round(x.hours)} game hours, ${Math.round(x.realMin)} minutes at normal speed, ${x.deeps} deeps, ${x.wipes} beaten, renown +${x.renown}.`, at)); }
   // the same seed plays the same
   if (!o.quick){ const A = await PL.play({id: 'karrow', seed: 4100, n: 4}); if (A.rec.renown !== first.x.renown || Math.round(A.rec.hours) !== Math.round(first.x.hours)) out.push(F('error', 'epics', 'The same epic on the same seed played differently.', at)); }
   // held, it never moves

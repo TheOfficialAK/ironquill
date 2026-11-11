@@ -107,7 +107,7 @@ export async function scenes(){
   for (const kind of [...PS.SEAM_FOES, ...PS.PS_TUNE.hunt.beasts, ...Object.values(LG.REGION_BEAST), 'champion']){ const id = PS.PS_TUNE.hunt.beasts.includes(kind) ? 'longhunt' : kind === 'champion' ? 'lists' : LG.REGION_BEAST && Object.values(LG.REGION_BEAST).includes(kind) ? 'legend' : 'seam';
     const branch = id === 'seam' ? 'breach' : id === 'legend' ? 'beast' : null, run = play(id, branch, [{kind, n: id === 'seam' ? 3 : 1, at: id === 'seam' ? null : 'set', name: kind === 'champion' ? 'Ser Aldric of the Palace' : null}]);
     if (!run.result.fought) out.push(F('error', 'scenes', `The foe "${kind}" (${id}) never appears: sim/run.js SCENE_FOE does not know it.`, 'src/sim/run.js'));
-    else if (run.result.time >= 170) out.push(F('warn', 'scenes', `The ${id} scene against "${kind}" ran to its time limit.`, 'src/sim/run.js'));
+    else if (run.result.time >= (SC.SCENES[id].cap || 170)) out.push(F('warn', 'scenes', `The ${id} scene against "${kind}" ran to its time limit.`, 'src/sim/run.js'));
     if (run.heroes.some(h => h.dead)) out.push(F('error', 'scenes', `A hero died in the ${id} scene (nobody dies in a place's scene).`, at)); }
   for (const b of PS.PS_TUNE.hunt.beasts){ if (!PS.BEAST_NAME[b]) out.push(F('error', 'scenes', `The great beast "${b}" has no name.`, 'src/sim/placescenes.js')); if (!TA.TROPHY_LOOKS.includes(PS.BEAST_LOOK[b])) out.push(F('error', 'trophies', `The great beast "${b}" has no trophy look.`, 'src/view/trophyart.js')); }
   if (!TA.TROPHY_LOOKS.includes('laurel')) out.push(F('error', 'trophies', 'The Champion\'s Laurel has no look.', 'src/view/trophyart.js'));
