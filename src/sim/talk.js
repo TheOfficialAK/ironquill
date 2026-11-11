@@ -874,7 +874,7 @@ function voiced(B, h, text){
   // a shaken hero stumbles into a line now and then; a happy one may add a word (iq-m5-114: rarer, and never a flourish
   // on a line that already ends on one)
   if (m < -.4 && B() < .35 && !/^[A-Z][a-z]*[.!,]/.test(text)) text = pick(B, at(SHAKY, v)) + (/^I\b/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
-  if (m > .5 && B() < .15 && /\.$/.test(text)) text = text + pick(B, at(HIGH, v));
+  if (m > .5 && B() < .15 && /\.$/.test(text)){ const t2 = text + pick(B, at(HIGH, v)); if (t2.length <= TALK_FIT) text = t2; }      // (never past what a bubble takes, iq-m5-209)
   return text;
 }
 /* put a finished line through the hero's own voice (speak), then mend the capitals an opener may have lowered */

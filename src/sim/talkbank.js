@@ -20,7 +20,7 @@
    sim/newtalk.js; FEATURES says which build each part of the bank answers to, for the language engine's check.
 
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
-import { placeById } from './world.js';
+import { placeById, RIVERS } from './world.js';
 import { SITES, DAY, HOUR } from './realm.js';
 import { seasonAt } from './calendar.js';
 import { BEDS, LODGINGS } from './hall.js';
@@ -204,6 +204,33 @@ export const TOPICS = [
       ['summer|What was that by the river?', 'A heron. Stood stock still till we were nearly on it.'],
       ['autumn|Who builds all these walls?', 'Somebody\'s great-grandfather, stone by stone.']),
     folk: L('port|Mind the wharf edge, the planks are slick.', 'The hedges want laying before the frost.')},
+  /* the working country, water at the banks and the kit on their backs (iq-m5-209): the fen's peat and eel traps, the
+     Reach's slag and old workings, the lap of water and the boats on their lines, packs and bedrolls on the road */
+  {id: 'worked', feat: ['iq-m5-209'], where: 'town,camp', w: 1,
+    live: (g, o = {}) => { const T = g.realm && g.realm.trip, P = placeById(o.place || (T && T.place)); const R = P && P.region;
+      return R === 'gloamfen' ? {land: 'fen'} : R === 'cinder' ? {land: 'cinder'} : null; },
+    say: L('fen|Peat stacked on every bank to dry. They burn nothing else out here.', 'fen|Count the eel traps along that dyke.', 'fen|tense|Keep to the withy fences. The ground between them lies.',
+      'fen|weary|Peat smoke in everything. My shirt, my hair, the bread.', 'fen|They cut the bog like bread. Black, wet slices.',
+      'cinder|gloomy|Slag tips as far as you can see.', 'cinder|tense|Old workings everywhere. Mind where you put your feet.', 'cinder|A headframe fallen in over its shaft. Nobody came back for it.',
+      'cinder|weary|Grit in my teeth again.', 'cinder|wry|Spoil heaps and ash. They don\'t sell this country on its looks.'),
+    ex: L(['fen|What are those wicker things by the water?', 'Eel traps. Set them at dusk, lift them at dawn.'],
+      ['fen|Why stack the peat like that?', 'To dry it. Wet turf won\'t burn for anyone.'],
+      ['cinder|tense|Is that a mine mouth in the hill?', 'An old adit. Nobody\'s worked it in years. I hope.'],
+      ['cinder|Who tipped all this slag?', 'Generations of smelters. The hills are half spoil now.']),
+    folk: L('fen|The turf\'s dry enough to bring in.', 'cinder|Don\'t let the children near the old shafts.')},
+  {id: 'water', feat: ['iq-m5-209'], where: 'town', w: .8,
+    live: (g, o = {}) => { const P = placeById(o.place); return P && (P.kind === 'port' || P.kind === 'stilt' || RIVERS.some(Rv => (Rv.landings || []).includes(P.node))) ? {} : null; },
+    say: L('Hear the water at the bank? Better than any lullaby.', 'Boats nodding on their lines. Peaceful, that.', 'wry|The boats rock and my stomach rocks with them.',
+      'I could sit and watch the water lap all day.', 'tense|Still water, and something moving under it.'),
+    ex: L(['Do you think they ever sink, tied up like that?', 'Not if the knots are good. Look at them bob.'],
+      ['What\'s that slapping noise?', 'Water under the wharf. It never stops.']),
+    folk: L('Mind the boats, the lines are slack today.')},
+  {id: 'kit', feat: ['iq-m5-209'], where: 'town,camp', w: .7,
+    live: g => { const T = g.realm && g.realm.trip; return T ? {} : null; },
+    say: L('Packs down. My shoulders thank you.', 'weary|That pack gets heavier every mile. I\'m sure of it.', 'Unroll the bedrolls before it gets dark.',
+      'wry|Whose idea was the second pot? It rode on my back.', 'Bedroll, bread, a dry shirt. What more does anyone need?'),
+    ex: L(['Can I put this pack down now?', 'You can. Don\'t lose the bedroll strap again.'],
+      ['wry|Why is your pack twice the size of mine?', 'Because I carry the bread. Be kind to me.'])},
   /* road scenes by the way the Company travels, the coach (iq-m5-196) */
   {id: 'ride', feat: ['iq-m5-196'], where: 'town,camp', w: 1.2,
     live: g => { const T = g.realm && g.realm.trip, M = T && T.legs && T.legs.map(l => l.mode).filter(m => m === 'coach' || m === 'boat' || m === 'ship'); return M && M.length ? {mode: M[M.length - 1]} : null; },
@@ -371,11 +398,13 @@ export const FEATURES = {
   'iq-m5-195': {what: 'the lushness pass: the country by the month', topics: ['country'], wall: ['country']},
   'iq-m5-196': {what: 'road scenes by the way of travel, the coach', topics: ['ride'], wall: ['ride']},
   'iq-m5-202': {what: 'reunions: a hero back from mending, a lent day, a squad, a stand-in, a long trip or an epic', topics: ['reunion'], run: ['rejoin']},
+  'iq-m5-209': {what: 'the working country, water at the banks, packs and bedrolls on the road', topics: ['worked', 'water', 'kit']},
   'iq-m5-197': {what: 'raids: squads called home, raiders on the road', topics: ['raid_coming', 'raid_after'], battle: ['raid', 'raidBack'], wall: ['raid_call']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  worked: [{land: 'fen'}, {land: 'cinder'}], water: [{}], kit: [{}],
   tac_plan: [{lead: 'Brann'}], beds: [{lodge: 'the bunkhouse', full: true}], muster: [{cap: 'Halvard', order: 'roads', n: 4}],
   waits: [{k: 'request', rival: 'The Gilded Horn'}, {k: 'path'}], scenes: [{place: 'Greywater'}],
   epic_ask: [{}], epic_on: [{low: 'the light'}, {low: null}], epic_done: [{}],
