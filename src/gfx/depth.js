@@ -8,19 +8,14 @@
      (`weaponGlow`). Cosmetic only. */
 import { META, atlas } from './draw.js';
 import { PixelLru } from './lru.js';
-import { SHADE, sunPx, blurA, shadeCanvas } from './shade.js';
+import { SHADE, sunPx, blurA, shadeCanvas, DEPTH_KINDS, depthKind } from './shade.js';
 
 export const DEPTH = {on: true, left: Infinity, skipped: false};      // left: behind a city's arrival cover, the milliseconds of lighting sprites left this frame (the rest drawn plain, skipped set; main.js)
-const WEAPON = /^(hw_(knight|ranger|mage|cleric)_|mw_|slash|arrow|fireball|heal|mote|spark|burst)/;
-const FIGURE = /^(hb_|hh_|ha_|ho_|hgl_|hbt_|mb_|mh_|mx_|mq_|mc_|ms_|a_|npc_|np_|knight|ranger|mage|cleric|skel|gravecaller|sentinel|warden)/;
-const CASTS = /^(hb_|mb_|mq_|mc_|ms_|a_|npc_|np_|knight|ranger|mage|cleric|skel|gravecaller|sentinel|warden|pillar|ipillar|statue|barrel|crate|chest|boulder|pedestal|brazier|f_|ichest|icrate|itomb|irack|istand|iforge|ianvil|itable|ishelf)/;
-const PROP = /^(f_|ichest|icrate|itomb|irack|itable|istand|idoor|ishelf|iforge|ianvil|ipillar|pillar|statue|barrel|crate|chest|boulder|pedestal|bones|brazier|campfire|rack|portcullis)/;
-const WALL = /^(iw_|iws_|hw_\d|hws_|hwr_|hwsr_|face)/;
-const STONE = /^(floor\d|if_|hf_|cf_)/;
+const { WEAPON, FIGURE, CASTS, PROP, WALL, STONE } = DEPTH_KINDS;      // (the classes live in src/gfx/shade.js, pure, so the policing reads the same rule: tools/police/flat216.mjs)
 
 let SRC = null;            // the atlas's pixels, read once
 function pixels(){ if (SRC) return SRC; const c = document.createElement('canvas'); c.width = atlas.width; c.height = atlas.height; const q = c.getContext('2d'); q.drawImage(atlas, 0, 0); SRC = q.getImageData(0, 0, c.width, c.height); return SRC; }
-const kind = n => WEAPON.test(n) ? null : FIGURE.test(n) ? 'fig' : PROP.test(n) ? 'prop' : WALL.test(n) ? 'wall' : STONE.test(n) ? 'stone' : null;
+const kind = depthKind;
 /* the lit copies, kept within a pixel budget (about 2.5 million pixels, 10 MB; iq-m5-034), the least recently drawn
    lit again when it is wanted again */
 const CACHE = new PixelLru('lit sprites', 2.5e6, o => o ? o.c.width*o.c.height + (o.sh ? o.sh.width*o.sh.height : 0) : 1);

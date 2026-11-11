@@ -11,7 +11,7 @@ import { loadGuild, resumeRun, adoptGuild, newGuildFromZero } from './sim/save.j
 import { keepBackup, readBackup, keepLast, launchWipe } from './net/backup.js';
 import { trimSave } from './sim/trim.js';      // what grows without end, kept to what the player and the sim read (iq-m5-145)
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
-import { as3d, dungeon3d, inside3d } from './world/catalogue.js';
+import { as3d, dungeon3d, inside3d, dungeonPieces } from './world/catalogue.js';
 import { SEASON, viewSeason, GIANT_SCALE } from './world/rules.js';
 import { seasonAt, today as todayOf, dateWord, onDay } from './sim/calendar.js';
 import { worksOf, worksKey, WORK_KINDS } from './world/works.js';
@@ -22,6 +22,7 @@ import { DEPTH } from './gfx/depth.js';
 import { epicOn, epicHolds, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
 import { floorLook } from './view/settinglook.js';
+import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dressing, for its pieces in 3D under the open sky, iq-m5-216)
 import { beyondScene } from './view/beyondscene.js';      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
 import { Hud } from './view/hud.js';
@@ -675,7 +676,7 @@ function frame(now){
   } else if (mode === 'scene'){                               // an event on the road, played out where it happens
     sceneWV.tick(vdt * Math.max(speed, 1) * PACE); sceneWV.draw(wg, sceneFrame(sv), 1, vt); sceneWV.minLabelY = (hud.headerB || safeTop + 30) + 4; sceneWV.drawLabels(ug, k, ui.width); hud.tagHits = [];
   } else {
-    if (run && run.d){ const d = run.d; if (!d._d3) d._d3 = dungeon3d(d.props).concat(inside3d(giantOf(run) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js)
+    if (run && run.d){ const d = run.d; if (!d._d3) d._d3 = dungeonPieces(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {lie: giantOf(run) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, open: !!(floorLook(run, d) || {}).open, dress: propsOf(d, run)});      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js; under the open sky its yard's things too, iq-m5-216)
       run.buildings = d._d3.length ? d._d3.filter(q => run.explored[q.y*d.W + q.x]).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
     if (run && run.d){ const CB = campBuildings(run); if (CB.length) run.buildings = (run.buildings || []).concat(CB); }      // a night's camp inside the dungeon: its bedrolls, barricade and kit (view/dungeoncamp.js, iq-m5-130)
     if (run && run.d){ const LK = floorLook(run, run.d); if (LK){ const st = run.site && siteById(run.site), sk = LK.open ? skyAt(null, st ? [st.x, st.y, regionAt(st.x, st.y)] : null) : null; run.ambient = LK.open ? daylight(hourF(), sk).replace(/\d+/g, v => Math.round(+v*.74)) : LK.air || undefined; run.sky = sk || undefined; } }      // a dungeon's own air, or the day (a little under the open day's, so a fight's flashes never wash it out) and the sky over a ruin (view/settinglook.js, iq-m5-067; view only)

@@ -766,10 +766,11 @@ export function* buildCitySteps(placeId, works){
     if (ls.street && !o.in) q.street = true; d.olights.push(q); o.lq = q; }      // (o.lq: its light, put out by day, iq-m5-086)
   // the things drawn in 3D where they stand outdoors, so a square never has the same thing drawn two ways (iq-m5-034)
   yield 'lights';
-  const r3 = as3d(props, (x, y) => sky[at(x, y)] && !camp, true);      // trees too (depth everywhere, 30 Oct)
+  const r3 = as3d(props, (x, y) => !!sky[at(x, y)], !camp);      // trees too (depth everywhere, 30 Oct); a caravan's or a fair's woods stay sprites like a road scene's, its stalls, carts and casks in 3D (iq-m5-216)
   // indoors, beds, cots, bedrolls and couches two cells long at a person's size, anvils on their stumps (iq-m5-055,
   // src/world/catalogue.js inside3d), each shown only while its building is open
-  for (const o of inside3d(props, (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && !sky[i]; }, {blocked: (x, y) => { const i = at(x, y); return !!(block[i] || used[i]); }, block: (x, y) => { const i = at(x, y); block[i] = 1; used[i] = 1; }})){
+  for (const o of inside3d(props, (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && (!sky[i] || camp); },      // (a caravan's or a fair's bedrolls by its fires too, iq-m5-216)
+       {blocked: (x, y) => { const i = at(x, y); return !!(block[i] || used[i]); }, block: (x, y) => { const i = at(x, y); block[i] = 1; used[i] = 1; }})){
     o.in = bld.find(b => !b.open && o.x >= b.x && o.x < b.x + b.w && o.y >= b.y && o.y < b.y + b.h) || null; r3.push(o); }
   yield 'trees';
   // where people stand: the floor cells of each building, the streets, the squares; how each closed building looks

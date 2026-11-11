@@ -21,7 +21,15 @@ export const REASONS = {
   outskirts: {lifts: [], text: 'a building heroes use stands in the grown quarter because the core had no plot for it at all, free or bought'},
   // round 8 (r8_yard): a neighbour's yard beside a new building heroes use is moved back behind its house, or cleared
   yardback: {lifts: [], text: 'a neighbour\'s yard thing (a shed, a privy, washing, a fence) right beside a new building heroes use: moved back to the far side of its own yard, or cleared where the yard had no room, so nothing of a household abuts the new hall\'s wall'},
-  nogrow: {lifts: [], text: 'old houses in the core were bought for a building heroes use and no edge of the place could grow a quarter to rehouse them (water, a wall with no gate, or another place on the realm map)'}
+  nogrow: {lifts: [], text: 'old houses in the core were bought for a building heroes use and no edge of the place could grow a quarter to rehouse them (water, a wall with no gate, or another place on the realm map)'},
+  // no flat sprite on any surface (iq-m5-216, the user's sign-off of the history audit, 11 Nov): the only ways a sprite
+  // whose 3D model exists is still drawn as its lit sprite (with its light, shade and contact shadow, src/gfx/depth.js);
+  // they lift the one check that asks for the model (tools/police/flat216.mjs), named by the catalogue entry's flat list
+  indoors: {lifts: ['3d'], text: 'indoors a room\'s furniture is drawn as the room\'s own lit sprites, its back to the wall the eye sees (mirrored), lit by the room\'s lights with its contact shadow; outdoors the same thing stands as its 3D model (src/world/catalogue.js as3d)'},
+  woods: {lifts: ['3d'], text: 'a road scene\'s and a camp\'s woods stay sprites, their dense forest reading as one, each tree with its own soft shadow and contact shadow (src/gfx/depth.js); a town\'s and the hall\'s trees stand in 3D'},
+  searched: {lifts: ['3d'], text: 'searched in a dungeon, it is opened, broken or emptied where it stands, so it keeps the sprite that has its look after (src/world/catalogue.js search, after)'},
+  cramped: {lifts: ['3d'], text: 'a bed, a cot, a bedroll or a couch is two cells long along its wall in 3D; where the room has no free second cell for it, it stays its one-cell lit sprite (src/world/catalogue.js inside3d)'},
+  scale: {lifts: ['3d'], text: 'its 3D namesake is another size of thing (a square\'s great fountain of 2 by 2 or 5 by 5 cells, a rowing boat of two cells): this one-cell piece has no 3D form of its own size, so it stays its lit sprite'}
 };
 
 /* ------------------------------------------------------------------ countries */

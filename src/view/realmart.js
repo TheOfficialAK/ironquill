@@ -1356,7 +1356,11 @@ export function jetty(len, ux, uy){
     for (const sd of sides){ const [a, b] = at(len - .5, sd, Z); g.fillStyle = wood[0]; g.fillRect(Math.round(a), Math.round(b) - 4, 2, 5); g.fillStyle = wood[1]; g.fillRect(Math.round(a), Math.round(b) - 4, 1, 1); }
     const [ca, cb] = at(2, 0, Z); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(ca) - 2, Math.round(cb) - 4, 4, 4); g.fillStyle = '#a07a42'; g.fillRect(Math.round(ca) - 2, Math.round(cb) - 4, 4, 1);
     const [ba, bb] = at(4.5, front*.5, Z); g.fillStyle = '#5a3a22'; g.fillRect(Math.round(ba) - 1, Math.round(bb) - 3, 3, 3); g.fillStyle = '#8a6a3a'; g.fillRect(Math.round(ba) - 1, Math.round(bb) - 2, 3, 1);
-    outline(c, OUT); const [ax, ay] = Q(0, 0, 0); return S(c, Math.round(ax), Math.round(ay)); });
+    outline(c, OUT);
+    // its shadow on the water (iq-m5-216, no flat sprite on any surface): the deck laid down on the water's face a little to
+    // the lower right of it (the one sun), under everything drawn, so the jetty stands on its piles rather than lying on the stream
+    g.save(); g.globalCompositeOperation = 'destination-over'; poly(g, [at(0, -W/2, 0), at(len, -W/2, 0), at(len, W/2, 0), at(0, W/2, 0)].map(([a, b]) => [a + 2, b + 1]), 'rgba(20,16,34,.34)'); g.restore();
+    const [ax, ay] = Q(0, 0, 0); return S(c, Math.round(ax), Math.round(ay)); });
 }
 /* the stage coach, seen from the isometric camera like the wagons and at the same scale (30 Oct: its old side view had
    horses half the size of a rider's): a lacquered body slung between four wheels, its windows lit at night and filled

@@ -115,6 +115,7 @@ import * as SEA from './police/seats.mjs';      // anyone may sit on any seat (i
 import * as TL from './police/townlife.mjs';      // town life: no flicker, doing what they say (iq-m5-083)
 import * as W67 from './police/world67.mjs';
 import * as X146 from './police/crossings146.mjs';      // a road scene's crossings and its water: no plank pasted on a river, nothing in the water that does not belong (iq-m5-146)
+import * as FL216 from './police/flat216.mjs';      // no flat sprite on any surface: towns, the Quarter, dungeons, scenes, camps, the realm map; every thing on its contact shadow (iq-m5-216)
 import * as R67B from './police/realm67b.mjs';      // the realm map's placement: bridges, crossings, landings, pictures (iq-m5-067b)
 import * as W94 from './police/weather94.mjs';      // weather without flicker: eased, on the world, never indoors (iq-m5-094)
 import * as R87 from './police/realm87.mjs';      // the realm map to Cinderhold's standard: seasons, night, scatter, fog, labels (iq-m5-087)
@@ -237,6 +238,7 @@ const CHECKS = [
   ['data', 'the fight plan: callings, families, calls, edicts', () => TAC.data()], ['live', 'the fight plan: every calling, several parties', () => TAC.live(quick ? {grades: [5], secs: 240} : {})],
   ['data', 'follow-ups: the elk, the Howe, watch again, keepers', () => F194.data()], ['world', 'a giant\'s furniture in the Howe', () => F194.world()],
   ['sim', 'squads\' quests never move standing', () => F194.sim()], ['static', 'the ground\'s stand-in while it bakes', () => F194.stat()],
+  ['world', 'no flat sprite on any surface (iq-m5-216)', () => FL216.check({quick})], ['advise', 'what would want a 3D model next (iq-m5-216)', () => FL216.advise({quick})],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
   { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }

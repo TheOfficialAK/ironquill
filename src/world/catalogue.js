@@ -122,7 +122,7 @@ M('street', 'bellframe hiderack'); set('bellframe', {aff: ['bellfoundry']}); set
 // NATURE alpine, glacier, weald). The bellframe's great look (8 on) is the Brothers' frame on Whitecrown's ridge
 M('building', 'stormhut shieling treehall'); set('stormhut', {aff: ['haven', 'pass', 'camp'], foot: [2, 2], solo: true, biomes: ['alpine', 'glacier', 'snow']}); set('shieling', {aff: ['haven', 'meadow', 'camp'], foot: [2, 2], biomes: ['alpine']});
 set('treehall', {aff: ['weald', 'tiers', 'haven'], foot: [3, 3], light: {k: 'lamp', z: 66, sched: 'dusk', street: true}});
-M('set', 'ropebridge chainpath walkway'); set('ropebridge', {b: 'walk', aff: ['gorge', 'river', 'pass'], foot: [3, 1], turn: 4}); set('chainpath', {aff: ['cliff', 'pass'], turn: 4}); set('walkway', {b: 'walk', aff: ['weald', 'tiers'], turn: 4});
+M('set', 'ropebridge chainpath walkway'); set('ropebridge', {b: 'walk', aff: ['gorge', 'river', 'pass'], foot: [3, 1], turn: 4}); set('chainpath', {aff: ['cliff', 'pass'], turn: 4}); set('walkway', {b: 'walk', aff: ['weald', 'tiers'], turn: 4, aloft: true});      // (aloft: hung between the great trees, its shadow far below: no contact shadow wanted, iq-m5-216)
 M('decor', 'minepillar lampniche'); set('minepillar', {aff: ['deep', 'hall'], foot: [2, 2], opaque: true}); set('lampniche', {aff: ['deep', 'hall', 'wall'], light: {k: 'lamp', z: 20, sched: 'always'}, space: 3});
 M('vehicle', 'oreboat'); set('oreboat', {aff: ['water', 'deep'], foot: [3, 1], turn: 4, afloat: true, wet: true});
 M('set', 'bellows'); set('bellows', {aff: ['forge', 'deep', 'water'], foot: [3, 2], solo: true});
@@ -191,7 +191,11 @@ for (const id of ['fountain_grand', 'fountain', 'fountain_small', 'buttercross',
 for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'settle', 0], ['f_lamp', 'lamp', 0], ['f_cart', 'handcart', 0, 4], ['f_fence_u', 'fence', 0], ['f_fence_v', 'fence', 4],
   ['f_hay', 'haystack', 0], ['f_sign', 'signpost', 0], ['f_woodpile', 'firewood', 0],
   ['f_stall_r', 'booth', 0], ['f_stall_g', 'booth', 1], ['f_stall_b', 'booth', 2], ['f_stall_y', 'booth', 3], ['f_barrels', 'barrelstack', 0, 3], ['f_kegs', 'barrelstack', 1], ['icrate', 'crate', 0, 3],
-  ['f_sacks', 'sacks', 0, 3], ['f_washline', 'washline', 0, 2], ['f_bollard', 'bollard', 0, 2], ['f_orecart', 'orecart', 0], ['f_minehead', 'minehead', 0], ['f_planter', 'planter', 0, 4], ['statue', 'statue_small', 0, 2], ['f_wagon', 'wagon', 0], ['f_reeds', 'reeds', 0, 4], ['f_tallgrass', 'reeds', 8, 4]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
+  ['f_sacks', 'sacks', 0, 3], ['f_washline', 'washline', 0, 2], ['f_bollard', 'bollard', 0, 2], ['f_orecart', 'orecart', 0], ['f_minehead', 'minehead', 0], ['f_planter', 'planter', 0, 4], ['statue', 'statue_small', 0, 2], ['f_wagon', 'wagon', 0], ['f_reeds', 'reeds', 0, 4], ['f_tallgrass', 'reeds', 8, 4],
+  // no flat sprite on any surface (iq-m5-216): the training field's dummies, butts, racks and armour stands, the standards
+  // on their poles, a raised room's scaffold and the wood's ferns stand in 3D under the sky too (the Guild Quarter's
+  // field, a town's yards, a road scene, an open-air dungeon); the sim's pieces and their uses are unchanged
+  ['ipillar', 'column', 1], ['f_dummy', 'dummy', 0, 3], ['f_butt', 'target', 0], ['f_rack', 'weaponrack', 0], ['istand', 'armourstand', 0, 3], ['f_standard', 'bannerpole', 0, 4], ['f_scaffold', 'scaffold', 0], ['f_fern', 'fern', 0, 4]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
 // depth everywhere (30 Oct, the user: "this should be done for all assets across all surfaces"): a town's and the hall's
 // trees drawn as flat sprites stand as the 3D trees of their kind (src/world/rules.js SPECIES: the oak for the broad
 // tree, the birch for the light one, the fir for the pines, snowy where the sprite was), a few variants from cell to
@@ -201,6 +205,13 @@ for (const [id, m, vs] of [['f_tree', 'oak', [0, 1, 2]], ['f_oak', 'oak', [0, 1,
   ['f_autumn', 'autumntree', [0, 1, 2]], ['f_autumn2', 'autumntree', [1, 2]], ['f_poplar', 'poplar', [0]], ['f_pine', 'fir', [0, 2]], ['f_spruce', 'fir', [2]], ['f_pine_snow', 'fir', [1, 3]], ['f_willow', 'willow', [0, 1]]])
   set(id, {as3d: [m, vs], tree3d: true, season3d: null});
 set('f_birch_snow', {season3d: 'winter'});
+// no flat sprite on any surface (iq-m5-216, the user's sign-off of the history audit, 11 Nov): where a sprite whose 3D
+// model exists is still drawn as its lit sprite, and why (flat: reasons of src/world/rules.js REASONS, each lifting the
+// '3d' check of tools/police/flat216.mjs): indoors a room keeps its sprites; a road scene's and a camp's woods stay
+// sprites; what a dungeon searches and changes keeps its sprite; a namesake of another size is not its 3D form
+for (const e of Object.values(C)) if (e.k === 'sprite' && e.as3d) e.flat = e.tree3d ? ['woods'] : ['indoors'].concat(e.after ? ['searched'] : []);
+set('f_quench', {flat: ['indoors']}); set('f_fountain', {flat: ['scale']}); set('f_boat', {flat: ['scale']});
+// (the beds' in3d is set further on, with their models: their reason with it)
 // the dungeon's first 3D pieces (iq-m5-034): a crypt's pillars stand as dark stone columns (a broken one fallen in), its
 // anvils in 3D; the floor plan, what blocks and every fight are exactly as before (drawn so, not placed so)
 set('ipillar', {d3: ['column', 1]}); set('f_pillar_broken', {d3: ['column', 1, 'ruined']}); set('ianvil', {d3: ['anvil', 0]});
@@ -229,6 +240,7 @@ M('furniture', 'innstair'); set('innstair', {foot: [1, 3], aff: ['inn', 'tavern'
 M('furniture', 'loftladder'); set('loftladder', {aff: ['lodge', 'home', 'barn']});
 set('quench', {aff: ['forge', 'smithy']}); set('shieldrack', {aff: ['armoury', 'barracks', 'yard']}); set('gearchest', {aff: ['armoury', 'barracks', 'vault', 'home']});
 set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedroll', {in3d: ['bedroll', 2]}); set('f_massage', {in3d: ['couch', 2]}); set('ianvil', {in3d: ['anvil', 1]});
+for (const id of ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage']) set(id, {flat: (C[id].flat || []).concat(['cramped'])});      // (no free second cell for it: REASONS.cramped, iq-m5-216)
 // made, and kept back on purpose
 set('cartgo', {unused: 'drawn only as a moving cart (view/propart.js cartArt), never placed'});
 set('coachgo', {unused: 'drawn only as the Company\'s coach in a road scene (view/propart.js coachArt, view/sceneride.js), never placed'});
@@ -429,6 +441,17 @@ export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy =
 /* a dungeon floor's things drawn in 3D (d3): marks each (p.r3) and returns the models to draw, with their condition */
 export function dungeon3d(props){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;
   out.push({type: e.d3[0], v: e.d3[1], cond: e.d3[2] || null, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); } return out; }
+/* a dungeon floor's things drawn in 3D as the view draws them (src/main.js; read the same by tools/police/flat216.mjs):
+   its crypt pieces (d3), what a person lies on (inside3d, from lie: a giant's floor leaves its graves as they are), and,
+   under the open sky (a ruined fort, a quarry, a temple court, a wreck, a giant's barrow: sim/settings.js open, iq-m5-216),
+   the yard's things as their 3D models like a town's (as3d; o.dress: the view's own dressing too), all but what is
+   searched and changes its look there (it keeps the sprite of its look after: REASONS.searched). Marks each (p.r3) */
+export function dungeonPieces(props, isFloor, o){ o = o || {}; let out = dungeon3d(props).concat(inside3d(o.lie || props, isFloor));
+  if (o.open) out = out.concat(as3d((o.dress || props).filter(p => !p.r3 && !(C[p.type] && C[p.type].after)), () => true));
+  return out; }
+/* the reason a sprite whose 3D model exists may still be drawn flat in a situation ('indoors', 'woods', 'searched',
+   'scale'), or null (src/world/rules.js REASONS; tools/police/flat216.mjs) */
+export const flatWhy = (id, why) => (C[id] && C[id].flat && C[id].flat.includes(why)) ? why : null;
 /* the dungeon's furniture table (sim/dungeon.js): what blocks, what is searched and its look after, what gives light */
 export function furn(id){ const e = C[id]; if (!e) return {}; const o = {}; if (e.b === 'solid') o.solid = 1; if (e.search){ o.search = e.search; o.after = e.after; } const L = lightOf(id); if (L) o.light = L; return o; }
 /* every id of a kind ('sprite', 'model', 'wall', 'decal', 'ground', 'building'...) */
