@@ -7,7 +7,7 @@ const RE = await import('../src/sim/realm.js'), E = await import('../src/sim/eve
 const count = {};
 for (let k = 0; k < N; k++){ const {g, advance} = await player(3001 + k*7717); for (let h = 0; h < DAYS*24; h++) advance(RE.HOUR);
   for (const [id, n] of Object.entries((g.ev || {}).count || {})) count[id] = (count[id] || 0) + n; }
-const evs = E.EVENTS.filter(e => e.at === 'road' || e.at === 'street' || e.at === 'water');      // (and the water's own, iq-m5-229)
+const evs = E.EVENTS.filter(e => e.at === 'road' || e.at === 'street' || e.at === 'water');      // (and the water's own, iq-m5-230)
 const never = evs.filter(e => !count[e.id]);
 console.log(`${N} guilds, ${DAYS} days: ${evs.length - never.length} of ${evs.length} road and street events happened`);
 for (const e of evs.filter(e => count[e.id]).sort((a, b) => count[b.id] - count[a.id])) process.stdout.write(`${e.id} ${count[e.id]}, `); console.log();

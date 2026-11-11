@@ -1,6 +1,6 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-229`, 2026-11-11 12:28 UTC, 65 s. Layers: static, data (quick).
+Build `iq-m5-230`, 2026-11-11 12:28 UTC, 65 s. Layers: static, data (quick).
 
 **0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 177 notes · 0 proposals (what to build or change next).
 
@@ -324,7 +324,7 @@ Build `iq-m5-229`, 2026-11-11 12:28 UTC, 65 s. Layers: static, data (quick).
   _where:_ src/sim/arcs.js
 - **rules** · 121 rule lines in CLAUDE.md, 141 ledger entries: 132 held by checks (7 with a gap noted), 1 by eye only, 9 about the work, 1 not built yet.  
   _where:_ tools/police/rules.mjs
-- **saves** · This build's own saves are not in the corpus yet (iq-m5-229); add them at release: node tools/savecompat.mjs --make .  
+- **saves** · This build's own saves are not in the corpus yet (iq-m5-230); add them at release: node tools/savecompat.mjs --make .  
   _where:_ tools/savecorpus/
 - **scenefix204** · Road events by how the Company travels, the coach in a scene, the fade and the closing card; words that fit the hand; "on the way" only on the way: checked.  
   _where:_ src/sim/events.js

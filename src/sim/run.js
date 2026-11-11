@@ -3352,7 +3352,7 @@ const SCENE_FOE = {
   deserter: {kinds: ['r_knight', 'r_knight', 'r_ranger'], hp: 1.4, dmg: .55, name: 'Deserter'},
   tollman: {kinds: ['r_knight', 'r_ranger', 'r_knight'], hp: 1.6, dmg: .65, name: 'Toll man'},      // (iq-m5-054) a lordling's men at a toll chain
   keeper: {kinds: ['r_knight', 'r_knight'], hp: 1.3, dmg: .5, name: 'Gamekeeper'},
-  // on the water (iq-m5-229): river pirates come over the side, the customs men's clubs on a quay, and what comes up out of the sea
+  // on the water (iq-m5-230): river pirates come over the side, the customs men's clubs on a quay, and what comes up out of the sea
   pirate: {kinds: ['r_knight', 'r_ranger', 'r_knight', 'r_ranger'], hp: 1.9, dmg: .75, name: 'River pirate'},
   customs: {kinds: ['r_knight', 'r_knight', 'r_ranger'], hp: 1.5, dmg: .6, name: 'Customs man'},
   seabeast: {mon: {fam: 'lurker', look: 'lurker', role: 'brute', el: 'frost'}, hp: 9, dmg: 3, name: 'The thing from the sea', big: 1.6},
@@ -3688,7 +3688,7 @@ function sceneFoe(run, f){
 }
 /* the far side of the map from the Company: where a beaten foe runs */
 function exitFor(run, f){ const V = run.d.vessel;
-  if (V){ const [x0, y0, x1, y1] = V.deck, x = Math.max(x0 + .5, Math.min(x1 - .5, f.x));      // on a deck (iq-m5-229): over the nearer side, into the water and away
+  if (V){ const [x0, y0, x1, y1] = V.deck, x = Math.max(x0 + .5, Math.min(x1 - .5, f.x));      // on a deck (iq-m5-230): over the nearer side, into the water and away
     return Math.abs(f.y - y0) < Math.abs(y1 - f.y) ? [x, y0 + .35] : [x, y1 - .35]; }
   const c = standing(run), cx = c.reduce((a, h) => a + h.x, 0)/Math.max(1, c.length), cy = c.reduce((a, h) => a + h.y, 0)/Math.max(1, c.length);
   const edges = [[f.x, .5], [f.x, run.d.H - .5], [.5, f.y], [run.d.W - .5, f.y]].filter(([x, y]) => passable(run.d, Math.floor(x), Math.floor(y)));
@@ -3730,7 +3730,7 @@ export function sceneStep(run){
         // the most beaten of them throws down their weapon and kneels instead of running, where the scene has it (iq-m5-064)
         const yl = S.yields && !run.foes.some(f => f.yielded) ? live.slice().sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp).slice(0, S.yields) : [];
         for (const f of yl){ f.yielded = true; f.anim.work = 'kneel'; f.target = null; logLine(run, `${f.name} throws down their weapon and kneels.`, 'gold'); }
-        const run2 = live.filter(f => !f.yielded); for (const f of run2){ f.fleeing = true; f.exit = exitFor(run, f); } if (run2.length) logLine(run, run.d.vessel ? (run2.length > 1 ? 'The rest go back over the side!' : `${run2[0].name} goes back over the side!`) : run2.length > 1 ? 'The rest break and run!' : `${run2[0].name} breaks and runs!`, 'gold'); }      // (on a deck, into the water: iq-m5-229)
+        const run2 = live.filter(f => !f.yielded); for (const f of run2){ f.fleeing = true; f.exit = exitFor(run, f); } if (run2.length) logLine(run, run.d.vessel ? (run2.length > 1 ? 'The rest go back over the side!' : `${run2[0].name} goes back over the side!`) : run2.length > 1 ? 'The rest break and run!' : `${run2[0].name} breaks and runs!`, 'gold'); }      // (on a deck, into the water: iq-m5-230)
       if (!H.length && !S.lost){ S.lost = true; for (const f of run.foes.filter(z => z.alive && z.yielded)){ z_up(f); } for (const f of live){ f.fleeing = true; f.exit = exitFor(run, f); } logLine(run, 'The Company is beaten down; their attackers take what they can and go.', 'bad'); }
       if (!run.foes.some(f => f.alive && !f.fleeing && !f.yielded) && !run.shots.length){ run.inFight = false; sceneRally(run); S.phase = 'beats'; } }
     separate(run);
