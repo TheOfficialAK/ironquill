@@ -163,11 +163,11 @@ export async function timing({grades = [3, 5, 7], secs = 1500, lineups = LINEUPS
   const A0 = globalThis.__IQ_TAC; const A = globalThis.__IQ_TAC = {};
   const W = {servT: 0, servOn: 0, cast: {}, paths: new Set(), tele: 0, aided: 0, bossBig: 0, bossBigSpent: 0, afterHit: 0, aheadT: 0, betweenT: 0, between: 0, contracts: 0, gradeV: 0};
   const watch = (run, S, P) => {
-    for (const e of run.events){ if (e.type === 'skill'){ const h = run.heroes.find(q => q.id === e.id); if (h) W.cast[h.cls] = (W.cast[h.cls] || 0) + 1; }
+    for (const e of run.events){ if (e.type === 'skill'){ const h = run.heroes.find(q => q.id === e.id); if (h) W.cast[h.cls] = (W.cast[h.cls] || 0) + 1; (W.lastCast || (W.lastCast = new Map())).set(run.seed + ':' + e.id + ':' + e.sid, run.t); }
       if ((e.type === 'mechhit' || e.type === 'bolt') && e.id != null){ W.tele++; for (const a of A.aheads || []) if (a.seed === run.seed && a.id === e.id && run.t - a.t >= 0 && run.t - a.t < T.TAC.ahead + 1.2){ W.aided++; a.hit = true; break; } } }
     const live = run.foes.filter(f => f.alive && f.aware && f.team === 1);
     /* (masters and lieutenants, as the plan keeps them for both, sim/tactics.js saveFor; masters alone came to 2 to 4 skills in 27 contracts, too few to read: iq-m5-227) */
-    for (const K of live.filter(f => (f.boss || f.lt) && f.kit)) if (!K._seenBig){ K._seenBig = true; for (const h of run.heroes) for (const q of h.skills || []) if (T.bigSkill(q)){ W.bossBig++; if (q.cdT > 0) W.bossBigSpent++; } }
+    for (const K of live.filter(f => (f.boss || f.lt) && f.kit)) if (!K._seenBig){ K._seenBig = true; for (const h of run.heroes) for (const q of h.skills || []) if (T.bigSkill(q)){ W.bossBig++; const lc = W.lastCast && W.lastCast.get(run.seed + ':' + h.id + ':' + q.id); if (q.cdT > 0 && !(lc != null && lc >= (run.fightT0 || 0))) W.bossBigSpent++; } }      // (one cast in this very fight's opening is spent in its fight, as it should be: only one cast before it is still coming back)
     const MC = run.tac && run.tac.mcalls || {};
     for (const f of live){ if (f.kit || f.lt || f.taunt > 0) continue; const c = T.callFor(run, f); if (!c || run.t - c.t0 < 1 || !f.target || f.target.team !== 0) continue; W.servT++; if (f.target.id === c.on) W.servOn++; }
     for (const f of live) if (f.guardAt && f.guardFor != null){ const K = live.find(q => q.kit && q.room === f.room), Hh = run.heroes.find(h => h.id === f.guardFor); if (!K || !Hh) continue; W.betweenT++;
