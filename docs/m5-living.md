@@ -4351,6 +4351,11 @@ notes work").
   (iq-m5-197's TREASURE ROOM and THEIR GUILD): `prev: m`. Talk: nothing in this build is something the heroes would
   notice, so no lines were added to the talk banks. Merged with main at iq-m5-199, whose own fix of the same chronicle line
   (`run.js gainWords`) now writes it; `items.js gainText` stays for the Steward's fit line, and the chronicle check holds both.
+- **The epic's card (the full UI audit, 11 Nov).** The realm map's labels stepped aside from the camp's and the seat's cards
+  but not from the epic's ("AN EPIC JOURNEY", iq-m5-187), so a place's name could lie under it wherever the camera stood
+  (it showed in the full audit only because an earlier screen left the map there; the live check found it on the iPhone 17
+  Pro too). The card's box is among those the labels keep clear of now (`hud.js realmHud`, `epicAskGeom`);
+  `tools/uifix203.cjs` looks at the map with each of 40 places under the card.
 - **(19) Closing a rival guild's page showed a blank sheet.** OTHER GUILDS' rows and a realm group card's THEIR GUILD (and THE
   COMPANY) opened the next sheet with `back: m`, the sheet object itself; `hud.backOf` made that `{k: <the sheet>}`, which
   draws nothing. They use `prev: m` now, and `backOf` takes a sheet object as itself. The reach check fails any sheet opened
