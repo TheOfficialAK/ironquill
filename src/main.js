@@ -722,7 +722,8 @@ const focus = {};               // the last pinch's centre, per mode: the releas
 let holdT = 0;
 function press(ev){
   if (ev.isPrimary) pts.clear();          // a fresh touch: forget any finger the browser never told us had lifted
-  pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = {x: ev.clientX, y: ev.clientY, moved: 0};
+  pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = {x: ev.clientX, y: ev.clientY, moved: 0, t: performance.now()};
+  if (hud.scrollAt(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us)){ drag.scroll = true; const S = hud.scrollZone.S; S.vel = 0; S.held = true; }      // a finger on the feed's list scrolls it (iq-m5-203)
   clearTimeout(holdT); { const d0 = drag, hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us;
     holdT = setTimeout(() => { if (drag !== d0 || d0.moved > 6 || pts.size !== 1) return; if (hud.holdAt(hx, hy)) d0.held = true; }, 450); }
   try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -737,6 +738,7 @@ function move(ev){
     if (drag) drag.moved = 99; return; }
   if (pts.size > 1) return;
   if (!drag) return; const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; drag.x = ev.clientX; drag.y = ev.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+  if (drag.scroll){ const nt = performance.now(), dt = (nt - drag.t) / 1000; drag.t = nt; if (drag.moved > 6) hud.scrollBy(dy * dev.dpr / dev.us, dt); return; }      // the list moves with the finger, the page never does
   const sc = dev.s || dev.ws;      // a drag moves the map by as many world pixels as the finger covered at this zoom
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'hallmap') hall.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'realm') realm.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
@@ -747,7 +749,7 @@ function move(ev){
   if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
 }
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
-function cancel(ev){ clearTimeout(holdT); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
+function cancel(ev){ clearTimeout(holdT); if (drag && drag.scroll) hud.scrollFling(); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
 function tap(ev){
   if (START.on){ pts.delete(ev.pointerId); pinch = null; drag = null; const t = ev.changedTouches ? ev.changedTouches[0] : ev, x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;      // the start page: its buttons only
     for (const h of START.hits) if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h){ h.fn(); break; } ev.preventDefault(); return; }
@@ -757,6 +759,8 @@ function tap(ev){
   // the finger still down after a pinch carries on as a drag from where it is now, without a jump
   if (pts.size === 1){ const [p] = [...pts.values()]; drag = {x: p[0], y: p[1], moved: 99}; return; }
   if (wasPinch){ drag = null; lastTap = 0; return; }
+  if (drag && drag.scroll){ const flung = drag.moved > 6; if (performance.now() - drag.t > 80 && hud.scrollZone) hud.scrollZone.S.vel = 0;      // held still before letting go: no glide
+    hud.scrollFling(); if (flung){ drag = null; ev.preventDefault(); return; } }      // a scroll is never a tap
   const dragged = drag && drag.moved > 6 && draggable(); drag = null; if (dragged) return;
   // a double tap on a map goes between its usual view and twice as close
   if (draggable()){ const nowT = performance.now(), md = hud.mode; if (nowT - lastTap < 300 && ZOOM[md]){ const d0 = ZOOM[md][2]; zoomT[md] = Math.abs(zoomT[md] - d0) > .05 ? d0 : clampZ(md, d0*2); focus[md] = [ev.clientX * dev.dpr, ev.clientY * dev.dpr]; lastTap = 0; return; } lastTap = nowT; }
