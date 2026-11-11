@@ -76,9 +76,22 @@ export const POWERS = {
   swift:     ['Swift Return', 'any', 'j', 'killCd', null, [1.5, 2.5], 's', 'Each kill brings every skill round {v} sooner.', 'turns quick', 'spark'],
   steadfast: ['Steadfast', 'any', 'a', 'steady', null, [.12, .18], 'pc', 'Takes {v} less while below 30% health.', 'stands fast', 'wall']
 };
-/* every power the fight plays: the library's and the sets' four-piece powers (iq-m5-217, sim/setdata.js); the library
+/* Larkspire's makers' enchantments (iq-m5-219, the epic design's 4A): the six pieces the Wealdkin makers sell and the
+   leaf-runes set into a hero's own piece. Kept on POWERS but not enumerable, so nothing rolls them, the Armourer's Roll
+   never learns them and the library still counts its 45; a piece's it.pw names one like any power, and the fight plays it
+   (sim/run.js: sing, unseen, thorns, lightbane, quiet, glow). A different strength, not a bigger number. */
+export const MAKER_POWERS = {
+  sing:      ['The Singing Note', 'any', 'w', 'sing', null, [.45, .55], 'pc', 'Each arrow sounds a note; one shot in four finds a second foe close by for {v} of its harm.', 'sings on into a second foe', 'note'],
+  unseen:    ['Mistweave', 'any', 'a', 'unseen', null, [2, 3], 's', 'The wearer goes unseen for the first {v} of every fight. Counts as warm kit.', 'goes unseen in the mist', 'frost'],
+  thorns:    ['Thornward', 'any', 'a', 'thorns', null, [.12, .18], 'pc', 'A close blow on the wearer sends {v} of it back as thorns.', 'sends the blow back as thorns', 'roots'],
+  lightbane: ['The Steady Light', 'any', 'w', 'lightbane', null, [.12, .18], 'pc', 'Sheds a steady light (a held light in the dark) and bites {v} harder into shadow and the Lightless.', 'bites into the dark', 'star'],
+  quiet:     ['The Quiet Word', 'any', 'w', 'quiet', null, [.08, .12], 'pc', 'Spells from it make no sound: the Lightless hear the fight from less far off, and its spells strike them {v} harder.', 'strikes without a sound', 'spark'],
+  glow:      ['Swanlight', 'any', 'a', 'glow', null, [.25, .35], 'pc', 'The wearer\'s heals leave a soft light that mends {v} more over the next few seconds.', 'leaves a mending light', 'mend']};
+for (const [k, v] of Object.entries(MAKER_POWERS)) Object.defineProperty(POWERS, k, {value: v, enumerable: false});
+export const isMakerPower = id => !!MAKER_POWERS[id];
+/* every power the fight plays: the library's and the sets' four-piece powers (iq-m5-217, sim/setdata.js); the makers' (kept off the library's count) and the library
    alone is what a piece rolls, the Roll learns and a page fills */
-export const PWR = Object.assign({}, POWERS, SET_POWERS);
+export const PWR = Object.assign({}, POWERS, MAKER_POWERS, SET_POWERS);
 /* the stronger version an ancestral rolls: above the top of the range, by up to a quarter (POW_ANC) */
 export const POW_ANC = 1.25;
 /* the share of legendary and ancestral finds that are one of the named uniques (sim/items.js UNIQUE): the rest roll a
@@ -107,7 +120,8 @@ export const powerFits = (id, cls) => !!PWR[id] && (PWR[id][1] === 'any' || PWR[
 const FITK = {boost: {dps: .07, hps: .12, tough: .05}, long: {dps: .05, tough: .03}, more: {dps: .12}, wide: {dps: .06}, echo: {dps: .09},
   mend: {hps: .25, dps: .02}, wardAlly: {tough: .06}, wardTgt: {tough: .25, hps: .2}, vuln: {dps: .5}, chill: {tough: .012}, burst: {dps: .05, tough: .02},
   proc: {dps: .6}, lowDmg: {dps: .35}, fightWard: {tough: .6}, killHeal: {tough: 1.2}, killHaste: {dps: .3}, killCd: {dps: .012}, firstCrit: {dps: .12},
-  bell: {tough: .5}, riposte: {dps: .35, tough: .1}, steady: {tough: .25}, lantern: {}};
+  bell: {tough: .5}, riposte: {dps: .35, tough: .1}, steady: {tough: .25}, lantern: {},
+  sing: {dps: .2}, unseen: {tough: .02}, thorns: {dps: .2, tough: .1}, lightbane: {dps: .15}, quiet: {dps: .1}, glow: {hps: .25}};
 /* which numbers a tied skill's power moves: a healing skill heals, a ward toughens, the rest harm */
 const HEALS = new Set(['p_light', 'c_mend', 'c_renew', 'c_beacon', 'v_mend']), WARDS = new Set(['k_bulwark', 'c_sanct', 'm_shield']);
 export function powerFit(id, v, h, carried){

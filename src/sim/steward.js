@@ -248,8 +248,7 @@ function pickRecruit(g){
 }
 
 /* ---------------------------------------------------------------- once a day */
-export function stewardDay(g){ stewardDay0(g); commissionsDay(g); setsDay(g);      // the sets' quests heard of, seals made into pieces (iq-m5-217, sim/sets.js)
-       // the guild board's commissions (sim/commissions.js, iq-m5-203)
+export function stewardDay(g){ stewardDay0(g); commissionsDay(g); setsDay(g);      // the sets' quests heard of, seals made into pieces (iq-m5-217, sim/sets.js)      // the guild board's commissions (sim/commissions.js, iq-m5-203)
   subsDay(g);      // a path for a hero at level 10 who has none (iq-m5-066, sim/subclasses.js)
   if (g && g.realm) treasuryDay(g); }      // then the Treasury's day (sim/treasuryhub.js): its works, houses, commissions and the Steward's one act by the Purse
 function stewardDay0(g){

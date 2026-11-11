@@ -90,6 +90,7 @@ import { theCamp, CAMP_TUNE } from '../sim/camps.js';
 import { campWatch, campLine } from '../sim/campnight.js';
 import { SERVICE_USE } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
+import { makersSheet } from './makerssheet.js';
 import { treasuryTab, worksSheet, auctionSheet, gamesSheet, commissionSheet, crusadeBlocks } from './treasurysheet.js';
 import { patronBlocks } from './treasury2sheet.js';
 import { TOWNS } from '../world/towns.js';
@@ -792,7 +793,7 @@ export class Hud {
     const ED = [['servants', 'Clear servants first', 'Kill a boss\'s summoned servants before the boss.', 'leader'], ['leader', 'Go for the leader', 'Ignore servants and strike the boss.', 'servants'],
       ['cleric', 'Guard the healer', 'The back line never strays far from the cleric or paladin.'], ['interrupts', 'Save interrupts', 'Shield Bash is kept for boss casts, always.'],
       ['search', 'Search everything', 'Stop for every chest, shelf and coffin.', 'nosearch'], ['nosearch', 'No detours', 'Only search what is on the way.', 'search'], ['potions', 'Drink early', 'Heroes drink draughts sooner.'],
-      ['doors', 'Hold the doorways', 'A crowded room, or one full of archers: the front steps back into a clear passage and the foes come through the doorway.'], ['casters', 'Casters first', 'The leader calls healers, casters, summoners and archers first, before the rest.']];      // (iq-m5-167, the battle AI's 6A)
+      ['doors', 'Hold the doorways', 'Foes a little stronger than the party, or archers out of reach: the front steps back into a clear passage and the foes come through the doorway.'], ['casters', 'Casters first', 'The leader calls healers, casters, summoners and archers first, before the rest.']];      // (iq-m5-167, the battle AI's 6A)
     const cw2 = Math.floor((w - 24) / 2), eh = ED.some(([, nm]) => wrap(nm.toUpperCase(), cw2 - 8).length > 1) ? 26 : 18;      // names that need two lines get taller buttons
     B.push({h: 13 + Math.ceil(ED.length / 2)*(eh + 3) + 2, draw: by => { this.tipT(g, 'EDICTS', x + 10, by + 2, FAINT, 'left', 'edicts'); T(g, `${C.edicts.length} OF 3`, x + w - 10, by + 2, C.edicts.length >= 3 ? GOLD : DIM, 'right'); const yy = by + 13;
       ED.forEach(([id, nm, desc, clash], i) => { const bx = x + 10 + (i % 2)*(cw2 + 4), by2 = yy + Math.floor(i / 2)*(eh + 3), on = C.edicts.includes(id), nl2 = wrap(nm.toUpperCase(), cw2 - 8);
@@ -1433,6 +1434,7 @@ export class Hud {
     } else if (m.k === 'building'){ buildingSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'keeper'){ keeperSheet(this, g, x, y, w, h, closeBtn);      // the person in charge of a place (iq-m5-115)
     } else if (m.k === 'life'){ lifeSheet(this, g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'makers'){ makersSheet(this, g, x, y, w, h, closeBtn, para);      // Larkspire's makers (iq-m5-219)
     } else if (m.k === 'svcs'){ svcsSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'svc'){ svcSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'ledger'){ ledgerSheet(this, g, x, y, w, h, closeBtn, para);

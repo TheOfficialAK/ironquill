@@ -13,7 +13,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 const argv = process.argv.slice(2), val = (k, d) => { const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-const LINEUPS = {founders: ['paladin,ranger,mage,berserker', [2, 4, 6], 3], krwc: ['knight,rogue,warlock,cleric', [2, 4, 6], 3], krbc: ['knight,ranger,bard,cleric', [3, 5, 7], 2], krmc: ['knight,rogue,mage,cleric', [3, 5], 2]};
+const LINEUPS = {founders: ['paladin,ranger,mage,berserker', [2, 4, 6], 3], krwc: ['knight,rogue,warlock,cleric', [2, 4, 6], 3], krbc: ['knight,ranger,bard,cleric', [3, 5, 7], 2], krmc: ['knight,rogue,mage,cleric', [3, 5], 2],
+  marks: ['knight:k_sunder,ranger:r_mark+r_snare,rogue:g_cheap+g_death,bard:v_lull+v_discord', [3, 5, 7], 2]};      // (iq-m5-175: a line-up carrying its stuns and marks, as a player may set them; calling:skill+skill sets the first of its four)
 
 if (argv.includes('--sum')){ sum(argv.filter(a => !a.startsWith('--'))); process.exit(0); }
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ROOT = path.resolve(val('root', HERE)), U = p => pathToFileURL(path.join(ROOT, p)).href;
@@ -23,6 +24,17 @@ const { realOpts, gradeSites } = await import(U('tools/realopts.mjs'));
 if (val('off', null)){ const T = await import(U('src/sim/tactics.js')); for (const k of val('off').split(',')) T.TAC.use[k] = false; }
 const { isTank, isFront, isRanged, isHealer } = await import(U('src/sim/classes.js'));
 const { los } = await import(U('src/sim/path.js'));
+const { skillOf } = await import(U('src/sim/skills.js'));
+// timing and leaders (iq-m5-175, build 3): read from what is on the floor, so main is counted the same way. A stun's foe
+// about to do harm, the big skills (slow to come back, for harm or a rallying cry) and where they go, heavy blows on a foe
+// laid open, telegraphed blows met warded or topped up, the servants of a master together on one hero, its guards in the
+// tank's way, and how near the back line a summoning rises
+const STUNK = new Set(['stun', 'charm', 'tomb']), OFFK = new Set(['strike', 'splash', 'chain', 'whirl', 'blast', 'multi', 'dot', 'line', 'judge', 'shatter', 'form', 'meteors', 'roomshot', 'spirits', 'timestop', 'tomb', 'vortex', 'unmake', 'zone', 'leapin', 'leapshot', 'fiendfury', 'pact', 'frenzy', 'buff', 'avenge', 'tauntall']), HEAVYK = new Set(['strike', 'splash', 'chain', 'blast', 'line', 'unmake', 'meteors', 'roomshot', 'dot']);
+const big = q => q && q.cd >= 15 && OFFK.has(q.kind) && !(q.kind === 'zone' && q.holy), heavy = q => q && HEAVYK.has(q.kind) && (q.power || 0) >= 1 && q.cd >= 7;
+const backOf = h => isRanged(h) || h.cls === 'cleric';
+const danger = (run, f) => { if (!f) return false; const k = f.k || {}, t = f.target, r = f.role, about = f.m ? (f.roleCD == null || f.roleCD < 1.4) : false;
+  if ((r === 'healer' || r === 'caster' || r === 'summoner') && about) return true; if (f.cast && !f.cast.cut) return true;
+  if (!(k.proj) && t && t.team === 0 && backOf(t) && Math.hypot(f.x - t.x, f.y - t.y) < 2.6) return true; return f.rank === 'champion' && t && t.team === 0; };
 // the ground's measures (iq-m5-171, build 2): a friend in a ranged hero's firing lane, the back line in cover from foe
 // archers (a wall or the tank between), the healer's distance from the tank, foe archers and casters behind one of their
 // own blades, and the passages held, pulls and regroups
@@ -35,9 +47,9 @@ const melee = f => !(f.k && f.k.proj) && f.kind !== 'cage' && !String(f.kind || 
 let wins = 0, runs = 0;
 for (const gr of grades){ const pool = gradeSites(gr);
   for (let s = 1; s <= n; s++){ const site = pool[s % pool.length], seed = s*7919 + gr*13;
-    const o = realOpts(site, seed, s); o.seed = seed; o.party = PARTY.map((c, i) => ({name: NAMES[i], cls: c, lv: site.level}));
+    const o = realOpts(site, seed, s); o.seed = seed; o.party = PARTY.map((c, i) => { const [cls, lo] = c.split(':'); return Object.assign({name: NAMES[i], cls, lv: site.level}, lo ? {loadout: lo.split('+')} : {}); });
     const c0 = process.cpuUsage(), run = newRun(o);
-    const hpH = new Map(), hpF = new Map(), tgtOf = new Map(); let lastFight = false, fightStart = 0, lastFocus = null, lastCall = null; const bossSeen = new Set(), pend = [], seenG = new Set();
+    const hpH = new Map(), hpF = new Map(), tgtOf = new Map(); let lastFight = false, fightStart = 0, lastFocus = null, lastCall = null; const bossSeen = new Set(), pend = [], seenG = new Set(), aid = new Map();
     while (!run.result && run.t < 12000){ step(run);
       // a foe left under 35%: was it left on a sliver (still standing a second on), or handed to the blow that felled it?
       for (let i = pend.length - 1; i >= 0; i--) if (run.t - pend[i].t >= 1){ if (pend[i].f.alive) add('switch.leftLowAlive'); pend.splice(i, 1); }
@@ -50,7 +62,14 @@ for (const gr of grades){ const pool = gradeSites(gr);
         if (e.type === 'dmg' && e.team === 0 && e.n > 0) add('heroDmgKind.' + (e.kind === 'mech' || e.kind === 'rot' ? 'marked' : e.kind === 'shot' ? 'shots' : e.kind === 'melee' ? 'melee' : e.kind || 'other'), e.n);
         if (e.type === 'cast'){ const f = run.foes.find(q => q.id === e.id); if (f && f.cast && f.cast.inter) add('cast.interruptible'); if (f && f.cast) add('cast.any'); }
         if (e.type === 'interrupt') add('cast.cut');
-        if (e.type === 'skill'){ add('skill.cast'); const h = H.find(q => q.id === e.id); if (h && h.target && h.target.alive === false) add('skill.onDead'); }
+        if (e.type === 'skill'){ add('skill.cast'); const h = H.find(q => q.id === e.id); if (h && h.target && h.target.alive === false) add('skill.onDead');
+          const q = skillOf(e.sid), at = run.foes.filter(f => f.team === 1 && f.kind !== 'cage').sort((a, b) => Math.hypot(a.x - e.tx, a.y - e.ty) - Math.hypot(b.x - e.tx, b.y - e.ty))[0], onFoe = at && Math.hypot(at.x - e.tx, at.y - e.ty) < .8 ? at : null;
+          if (q && STUNK.has(q.kind) && onFoe){ add('stun.cast'); if (danger(run, onFoe)) add('stun.danger'); }
+          if (big(q)){ add('big.cast'); if (run.foes.some(f => f.alive && f.aware && f.kit)) add('big.great'); else if (run.d && run.d.lastFloor) add('big.lastLesser'); }
+          if (heavy(q) && onFoe){ add('heavy.cast'); if (onFoe.vuln && onFoe.vuln.until > run.t) add('heavy.onMark'); } }
+        if ((e.type === 'ward' || (e.type === 'heal' && e.src != null && !e.potion)) && e.id != null) aid.set(e.id, run.t);
+        if ((e.type === 'mechhit' || e.type === 'bolt') && e.id != null){ add('tele.hits'); const h = H.find(q => q.id === e.id); if ((aid.has(e.id) && run.t - aid.get(e.id) < 2.2) || (h && h.ward > 0)) add('tele.aided'); }
+        if (e.type === 'rise' || e.type === 'summon'){ const nb = Math.min(99, ...H.filter(h => !h.downed && backOf(h)).map(h => Math.hypot(h.x - e.x, h.y - e.y))); if (e.type === 'rise' && nb < 99){ add('rise.n'); add('rise.d', nb); if (nb < 2.6) add('rise.near'); } }
         if (e.type === 'taunt') add('taunt');
         if (e.type === 'die' && run.foes.find(q => q.id === e.id && q.team === 1)) add('kills');
       }
@@ -87,6 +106,10 @@ for (const gr of grades){ const pool = gradeSites(gr);
         if (tg) add('tgt.' + (tg.kit ? 'boss' : tg.lt ? 'lt' : tg.minion || tg.summoned ? 'minion' : (tg.k && tg.k.proj) ? 'archer/caster' : tg.role === 'healer' ? 'foe healer' : 'melee'));
       }
       if (attackers >= 2){ add('focus.ticks'); add('focus.attackers', attackers); add('focus.targets', tgts.size); add('focus.foes', F.length); add('focus.onPlan', onFocus); }
+      // a master's servants together on one hero, its guards in the tank's way
+      for (const K of F.filter(f => f.kit)){ const serv = F.filter(f => !f.kit && !f.lt && (f.summoned === K.id || (f.room >= 0 && f.room === K.room)) && f.target && f.target.team === 0);
+        if (serv.length >= 2){ const on = {}; for (const f of serv) on[f.target.id] = (on[f.target.id] || 0) + 1; const top = Math.max(...Object.values(on)); add('serv.ticks', serv.length); add('serv.same', top); if ((run.grade || 1) >= 5) { add('serv5.ticks', serv.length); add('serv5.same', top); } }
+        const Tk = H.find(h => !h.downed && isTank(h)); if (Tk && Math.hypot(Tk.x - K.x, Tk.y - K.y) < 5){ add('kguard.ticks'); if (F.some(f => f !== K && !f.kit && melee(f) && f.room === K.room && across(Tk, K, f))) add('kguard.between'); } }
       for (const f of F){ const t = f.target; if (!t || t.team !== 0) continue; const r = f.kit ? 'master' : f.lt ? 'lieutenant' : f.minion || f.summoned ? 'minion' : (f.k && f.k.proj) ? 'ranged' : 'melee';
         const tc = isTank(t) ? 'tank' : isFront(t) || t.cls === 'rogue' ? 'front' : 'back'; add('frt.' + r + '.' + tc);
         const dd = Math.hypot(t.x - f.x, t.y - f.y), rng = (f.k && f.k.range) || 1.2;
@@ -138,6 +161,13 @@ function sum(files){
       ['the back line in cover from foe archers', pc(g('cover.yes'), g('cover.ticks')).toFixed(1) + '%'],
       ['the cleric\'s distance from the tank (paces)', g('pocket.ticks') ? (g('pocket.d')/g('pocket.ticks')).toFixed(2) : 'no cleric'],
       ['foe archers and casters behind one of their blades', pc(g('fscreen.yes'), g('fscreen.ticks')).toFixed(1) + '%'],
+      ['stuns and snares on a foe about to do harm', pc(g('stun.danger'), g('stun.cast')).toFixed(1) + `% of ${g('stun.cast')}`],
+      ['big skills spent in a master\'s or lieutenant\'s fight', pc(g('big.great'), g('big.cast')).toFixed(1) + `% of ${g('big.cast')}`],
+      ['heavy blows on a foe laid open by a mark', pc(g('heavy.onMark'), g('heavy.cast')).toFixed(1) + `% of ${g('heavy.cast')}`],
+      ['telegraphed blows met warded or just healed', pc(g('tele.aided'), g('tele.hits')).toFixed(1) + `% of ${g('tele.hits')}`],
+      ['a master\'s servants on the same hero', pc(g('serv.same'), g('serv.ticks')).toFixed(1) + '%' + (g('serv5.ticks') ? ` (Grade V up ${pc(g('serv5.same'), g('serv5.ticks')).toFixed(1)}%)` : '')],
+      ['a guard between the tank and its master', pc(g('kguard.between'), g('kguard.ticks')).toFixed(1) + '%'],
+      ['summoned risen within reach of the back line', pc(g('rise.near'), g('rise.n')).toFixed(1) + `% (${g('rise.n') ? (g('rise.d')/g('rise.n')).toFixed(1) : '-'} paces)`],
       ['computer time per minute of contract (ms)', (g('cpu.ms')/(g('sim.s')/60)).toFixed(0)]]}; };
   const keys = Object.keys(groups), cols = keys.map(k => M(groups[k]));
   console.log('| measure | ' + keys.map(k => path.basename(k)).join(' | ') + ' |'); console.log('|---|' + keys.map(() => '---').join('|') + '|');

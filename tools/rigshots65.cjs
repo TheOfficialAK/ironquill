@@ -22,6 +22,9 @@ const SETS = {
   strum: [S({cls: 'bard', gear: GEAR.bard, pose: 'cast', castT: .6, step: .08}), S({cls: 'bard', gear: GEAR.bard, pose: 'attack'})],
   // true backs (iq-m5-195): the callings in their finest gear and the people walking away up the screen
   backgear: CALLS.map(c => S({cls: c, sub: {knight: 'templar', ranger: 'beastmaster', mage: 'frostweaver', bard: 'skald', warlock: 'demonologist', cleric: 'oracle', rogue: 'assassin', paladin: 'templar', berserker: 'bloodrager'}[c], gear: Object.assign({}, GEAR[c], {chest: {slot: 'chest', kind: 'chest', name: 'Fine Coat', rar: 'leg', power: 900}, helm: {slot: 'helm', kind: 'helm', name: 'Fine Helm', rar: 'epi', power: 300}}), pose: 'back', n: 6})),
+  // the monsters walking away (iq-m5-209): their bodies and heads with a role's weapon, the great forms, the M1 crypt's warden, and a wolf on its gait (side-on)
+  backmon: [['mb_undead_skel', 'mh_undead_helm', 'mw_maul'], ['mb_cultist_red', 'mh_cultist_hood', 'mw_staff'], ['mb_construct_golem', 'mh_construct_iron', 'mw_maul'], ['mb_troll_body', 'mh_troll_cave', 'mw_maul'],
+    ['mb_barrow_wight', 'mh_barrow_crown', 'mw_bow'], ['mb_crone_body', 'mh_crone_beak', 'mw_daggers'], ['mg_undead_knight'], ['mg_cultist_hierophant'], ['warden'], ['mq_beast_wolf']].map(l => S({layers: l, pose: 'back', n: 6})),
   backfolk: ['tf_man_a', 'tf_woman_b', 'tf_merchant', 'tf_guard', 'tf_child_a', 'hs_porter', 'np_nurse_a', 'tf_nun', 'hs_cook', 'tf_noble_f'].map(n => S({layers: [n], pose: 'back', n: 6})),
   // sat with their backs to the eye on a bench that faces away (iq-m5-195, view/seating.js seatView 'back'), the bench in front of them
   sitback: [0, 6].map(v => S({cls: 'knight', gear: GEAR.knight, bench: 'bench', v, n: 1, behind: true, seatView: 'back'}))

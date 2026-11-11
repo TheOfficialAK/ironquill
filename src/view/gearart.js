@@ -109,7 +109,14 @@ export function drawGearFx(g, h, layers, x, y, flip, s, now){
   if (wpn && wl && wpn.rar === 'epi'){ const b = boxOf(wl), m = META[wl]; if (b){ const cyc = (now*.45 + (x*.013)) % 2.6; if (cyc < .35){ const k = cyc/.35, [, , w, , ax, ay] = m;
       const tx = flip ? w - 1 - b[2] : b[2], px = Math.round(x + (tx - (flip ? w - 1 - ax : ax))*s), py = Math.round(y + (b[1] + 1 - ay)*s), r = Math.sin(k*Math.PI)*2.5*s;
       g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,240,255,${(Math.sin(k*Math.PI)*.9).toFixed(2)})`; g.fillRect(px - Math.round(r), py, Math.round(r*2) + 1, s); g.fillRect(px, py - Math.round(r), s, Math.round(r*2) + 1); g.restore(); } } }
+  if (wpn && wl && wpn.sky) skySheen(g, wl, x, y, flip, s, now);      // a skyiron piece (iq-m5-219)
 }
+/* skyiron's own look (iq-m5-219): the meteoric iron's cold blue-grey catching the light, a sheen that runs down the
+   piece's length now and then (the skyiron ramp of view/propart.js: #b8c4dc lightest, #66708e its middle) */
+function skySheen(g, n, x, y, flip, s, now){ const b = boxOf(n), m = META[n]; if (!b || !m) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0;
+  const cyc = (now*.38 + x*.011) % 3.2; if (cyc > 1) return; const bx0 = flip ? w - 1 - b[2] : b[0], bx1 = flip ? w - 1 - b[0] : b[2];
+  const sy = b[1] + (b[3] - b[1])*cyc, sx = bx0 + (bx1 - bx0)*(flip ? cyc : 1 - cyc), px = Math.round(x + (sx - ax)*s), py = Math.round(y + (sy - ay)*s), a = Math.sin(cyc*Math.PI);
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(184,196,220,${(a*.75).toFixed(2)})`; g.fillRect(px, py, s, 2*s); g.fillStyle = `rgba(102,112,142,${(a*.35).toFixed(2)})`; g.fillRect(px - s, py - s, 3*s, 4*s); g.restore(); }
 function motes(g, n, x, y, flip, s, rgb, now, k){
   const b = boxOf(n), m = META[n]; if (!b || !m) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0, bx0 = flip ? w - 1 - b[2] : b[0], bx1 = flip ? w - 1 - b[0] : b[2];
   g.save(); g.globalCompositeOperation = 'lighter';

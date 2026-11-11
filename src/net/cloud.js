@@ -47,6 +47,23 @@ export class Cloud {
     parts.forEach((z, i) => B.set(this.lane(`${lane}_p${i + 1}`), {v: head.v, i: i + 1, n: parts.length, z}));
     B.set(lane === 'run' && this.runRef ? this.runRef : this.lane(lane), head); await B.commit(); return head;
   }
+  /* two saves, rolling (iq-m5-223, src/sim/twosaves.js): the guild swapped in and the guild put aside, the guild's own
+     lane and 'run_previous', written in one batch, so the cloud holds both or neither; its version, else 0 */
+  async packInto(B, lane, save, stamp){ const {head, parts} = await pack(save); if (stamp) head.serverAt = this.F.serverTimestamp();
+    parts.forEach((z, i) => B.set(this.lane(`${lane}_p${i + 1}`), {v: head.v, i: i + 1, n: parts.length, z}));
+    B.set(lane === 'run' && this.runRef ? this.runRef : this.lane(lane), head); return head; }
+  async swapLanes(runSave, prevSave){
+    if (!this.user || !this.F || !this.confirmed || this.overlay) return 0;
+    try {
+      const v = Math.max(this.remote ? this.remote.v || 0 : 0, (this.h.getLocal() || {}).baseV || 0) + 1;
+      const R = wire({...runSave, v, editedBy: DEVICE}), P = wire({...prevSave, keptAt: Date.now(), from: 'device'});
+      const B = this.F.writeBatch(this.db); await this.packInto(B, 'run_previous', P); await this.packInto(B, 'run', R, true); await B.commit();
+      this.remote = R; this.queued = false; this.status = 'SAVED'; this.lastErr = null; return v;
+    } catch (e){ note('swap', e.code || e.message); this.lastErr = {code: e.code || e.message, at: Date.now(), kind: 'push'}; return 0; }
+  }
+  /* a lane's save as it is in the cloud now (the previous guild, on a device that has no copy of its own), else null */
+  async readLane(name){ if (!this.user || !this.F) return null;
+    try { const s = await this.F.getDoc(this.lane(name)); return s.exists() ? await this.readSave(s.data(), name) : null; } catch (e){ note('read', e.code || e.message); return null; } }
   readSave(data, lane){ return unpack(data, async i => { const s = await this.F.getDoc(this.lane(`${lane || 'run'}_p${i}`)); return s.exists() ? s.data() : null; }); }
   get label(){
     if (this.mode === 'off') return 'LOCAL SAVE';
@@ -178,7 +195,7 @@ export class Cloud {
   push(){ this.queued = true; if (!this.timer) this.timer = setTimeout(() => { this.timer = 0; this.flush(); }, 1500); }
   async flush(){
     if (!this.queued) return;
-    if (!this.user || !this.confirmed || !this.leaseHeld || this.overlay) return;  // stays queued; confirm/takeOver/resume call flush again
+    if (!this.user || !this.confirmed || !this.leaseHeld || this.overlay || this.holdPush) return;  // stays queued (holdPush: the two saves being swapped, iq-m5-223); confirm/takeOver/resume call flush again
     if (!navigator.onLine){ this.status = 'OFFLINE'; return; }                   // 'online' calls resume
     const L = this.h.getLocal(); if (!L) return;
     this.queued = false; this.status = 'SYNCING';

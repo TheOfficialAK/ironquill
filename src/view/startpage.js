@@ -18,6 +18,7 @@ import { text, textWidth, wrap } from '../gfx/font.js';
 import { setGuildName, fillGuild } from '../sim/guildname.js';
 import { dateWord } from '../sim/calendar.js';
 import { cloth } from './bannerart.js';
+import { TWO, askWords, summaryShort } from '../sim/twosaves.js';      // two saves, rolling: NEW GAME and SWITCH TO PREVIOUS GUILD (iq-m5-223)
 
 export const START_TUNE = {resume: 600, fps: 30, loadFps: 20, fadeOut: .2, fadeIn: .25, cross: .8, budget: 8};      // budget: milliseconds of a scene's building a frame; loadFps: the frame rate while the game loads (leaving it the time)      // resume: seconds away before the start page shows on coming back
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a';
@@ -29,7 +30,7 @@ export const STEPS = [
   {id: 'chronicle', w: .23, word: 'Reading the chronicle'},       // time away settled
   {id: 'view', w: .04, word: 'Laying out the realm'},             // the game's first frame drawn unseen, so the way in opens at once
   {id: 'cloud', w: .05, word: 'Reaching your save'}];            // the account, where the game asks for one
-export const START = globalThis.__IQ_START = {on: false, reason: null, t: 0, info: null, sc: null, prev: null, cross: 0, p: {}, shown: 0, exit: -1, fadeIn: 0, still: false, last: -1, key: '', hits: [], gate: null, test: false, marks: {}};
+export const START = globalThis.__IQ_START = {on: false, reason: null, t: 0, info: null, sc: null, prev: null, cross: 0, p: {}, shown: 0, exit: -1, fadeIn: 0, still: false, last: -1, key: '', hits: [], gate: null, test: false, marks: {}, saves: null, ask: null, holding: null};
 const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const auto = () => { try { return navigator.webdriver && !/[?&]start=1/.test(location.search); } catch (e) { return false; } };      // test tools go straight in (tools that look at the start page pass ?start=1)
 
@@ -89,10 +90,17 @@ function layout(dev, uiW, uiH, safeTop, bottom){
 function cardLayout(W, H, bottom){
   const M = 16, I = START.info || {}, tx = M + 36, aw = W - 2*M, away = awayLine(I), lines = away ? wrap(away, aw) : [];
   const gate = START.gate && START.gate.on, gl = gate ? gateLines(W - 2*M) : [];
-  const el = gate && START.gate.error && START.gate.mode !== 'error' ? wrap(START.gate.error, aw) : [], slot = gate ? gl.length*10 + 28 + (el.length ? el.length*10 + 4 : 0) : 26;
-  const h = 38 + lines.length*10 + 8 + slot + 14;
+  const el = gate && START.gate.error && START.gate.mode !== 'error' ? wrap(START.gate.error, aw) : [];
+  let slot = gate ? gl.length*10 + 28 + (el.length ? el.length*10 + 4 : 0) : 26;
+  // (iq-m5-223) NEW GAME and SWITCH TO PREVIOUS GUILD below CONTINUE, small and quiet; or the card that confirms one
+  const sv = !gate && START.saves, ask = !gate && START.ask && sv ? START.ask : null, aw2 = ask ? askWords(ask.kind, sv.cur, sv.other, ask.second) : null;
+  const al = aw2 ? aw2.lines.flatMap(l => wrap(l, aw).concat([''])).slice(0, -1) : [], ae = ask && ask.err ? wrap(ask.err, aw) : [];
+  const small = sv && !ask && START.ready ? (I.fresh ? 0 : 1) + (sv.other ? 1 : 0) : 0, ol = sv && sv.other && !ask ? wrap(summaryShort(sv.other), aw) : [];
+  if (ask) slot = 14 + al.length*10 + 8 + 24 + 6 + (ae.length ? ae.length*10 + 4 : 0) + 20;
+  else slot += small ? 4 + small*20 + ol.length*10 : 0;
+  const h = 38 + (ask ? 0 : lines.length*10) + 8 + slot + 14;
   const top = H - (bottom || 0) - 6 - h;
-  return {M, tx, aw, lines, gate, gl, el, slot, h, top, bottom: bottom || 0};
+  return {M, tx, aw, lines, gate, gl, el, slot, h, top, bottom: bottom || 0, ask, aw2, al, ae, small, ol};
 }
 /* how long you were away and where the Company is, in plain words */
 function awayLine(I){
@@ -115,14 +123,15 @@ function softPanel(w, h){ const c = canvasOf(w, h), g = c.getContext('2d'), im =
     im.data[i] = 12; im.data[i + 1] = 10; im.data[i + 2] = 22; im.data[i + 3] = Math.round(a*255); }
   g.putImageData(im, 0, 0); return c; }
 export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
-  const S = START; buildStep(); const sc = S.sc;
+  const S = START; buildStep(); holdStep(); const sc = S.sc;
   S.t += S.still ? 0 : dt; if (S.prev) S.cross = Math.min(1, S.cross + dt/START_TUNE.cross); if (S.cross >= 1) S.prev = null;
   if (S.exit >= 0){ S.exit += dt; if (S.still || S.exit >= START_TUNE.fadeOut){ endStart(); return true; } }
-  const p = progress(), ready = startReady(), key = [Math.round(p*31), ready, S.gate && JSON.stringify(S.gate), S.exit >= 0, ug.canvas.width, ug.canvas.height, sc ? sc.key : '-', (START.info || {}).where].join('|');
+  const p = progress(), ready = startReady(), key = [Math.round(p*31), ready, S.gate && JSON.stringify(S.gate), S.exit >= 0, S.saves ? (S.saves.other ? S.saves.other.at : 1) : 0, S.ask ? [S.ask.kind, S.ask.second, Math.round((S.ask.held || 0)*20), S.ask.busy, S.ask.err].join() : '', ug.canvas.width, ug.canvas.height, sc ? sc.key : '-', (START.info || {}).where].join('|');
   const audit = globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.on;      // (the UI audit reads every frame it asks for)
   if (!audit && S.still && S.key === key && S.last >= 0) return false;
   if (!audit && !S.still && S.last >= 0 && now - S.last < Math.max(1000/(ready ? START_TUNE.fps : START_TUNE.loadFps), (S.cost || 0)*(ready ? 1.5 : 12)) - 2 && S.exit < 0) return false;
   S.last = now; S.key = key; const c0 = performance.now();      // (what a frame costs: while the game loads, the start page takes at most about a thirteenth of the time)
+  START.ready = ready;
   const L = layout(dev, ug.canvas.width, ug.canvas.height, safeTop, bottom), {k} = L;
   ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, dev.W, dev.H);
   // the layers are laid together on one small canvas at a few screen pixels an art pixel (m, a divisor of k), then that is
@@ -177,18 +186,52 @@ function card(g, C, W, ready, p){
   g.fillStyle = R.wood[2]; g.fillRect(x - 1, y, 30, 2); g.drawImage(ban, x, y + 2, ban.width*2, ban.height*2);
   { const nm = fillGuild('«G»').toUpperCase(); if (C.tx + textWidth(nm)*2 <= W - C.M) big(g, nm, C.tx, y + 3, CREAM); else text(g, nm, C.tx, y + 7, CREAM); }      // a long name at the plain size, never past the card's edge
   const rk = `Rank ${I.rank || 'F'}`, rw = text(g, rk, C.tx, y + 22, GOLD); text(g, dateWord(I.day || 1), C.tx + rw + 8, y + 22, DIM);
-  let ly = y + 38; for (const l of C.lines){ text(g, l, x, ly, DIM); ly += 10; }
+  let ly = y + 38;
+  if (C.ask){ askCard(g, C, W, x, ly); text(g, (globalThis.APP_VERSION || '').toUpperCase(), W/2, g.canvas.height - 10 - (C.bottom || 0), FAINT, 'center'); return; }
+  for (const l of C.lines){ text(g, l, x, ly, DIM); ly += 10; }
   ly += 8;
   if (C.gate){ const G = S.gate; for (const l of C.gl) { text(g, l, W/2, ly, G.mode === 'error' ? RED : DIM, 'center'); ly += 10; }
     if (G.mode === 'error') button(g, W/2, ly + 2, 'TRY AGAIN', () => G.retry && G.retry());
     else if (!G.busy) button(g, W/2, ly + 2, 'SIGN IN WITH GOOGLE', () => G.signIn && G.signIn());
     C.el.forEach((l, i) => text(g, l, W/2, ly + 32 + i*10, RED, 'center')); }
-  else if (ready) button(g, W/2, ly, I.fresh ? 'BEGIN' : 'CONTINUE', () => startContinue(), true);
+  else if (ready){ button(g, W/2, ly, I.fresh ? 'BEGIN' : 'CONTINUE', () => startContinue(), true);
+    // (iq-m5-223) the two saves: small and quiet below CONTINUE, never while loading, NEW GAME never on a new guild's BEGIN
+    let sy = ly + 30; const sv = S.saves;
+    if (sv && !I.fresh){ quiet(g, W/2, sy, 'NEW GAME', () => openAsk('new')); sy += 20; }
+    if (sv && sv.other){ quiet(g, W/2, sy, 'SWITCH TO PREVIOUS GUILD', () => openAsk('switch')); sy += 20; for (const l of C.ol){ text(g, l, W/2, sy - 4, FAINT, 'center'); sy += 10; } } }
   else { const st = STEPS.find(s => (S.p[s.id] || 0) < 1), bw = C.aw; text(g, st ? st.word : 'Ready', x, ly, DIM);
     g.fillStyle = '#1a1624'; g.fillRect(x, ly + 10, bw, 6); g.fillStyle = '#3a3450'; g.fillRect(x, ly + 10, bw, 1);
     const segs = Math.floor((bw - 2)/6), on = Math.floor(p*segs); for (let i = 0; i < on; i++){ g.fillStyle = i === on - 1 ? '#fff2a8' : i % 2 ? '#d8a83a' : '#f2d266'; g.fillRect(x + 1 + i*6, ly + 12, 5, 3); } }
   text(g, (globalThis.APP_VERSION || '').toUpperCase(), W/2, g.canvas.height - 10 - (C.bottom || 0), FAINT, 'center');
 }
+/* (iq-m5-223) the two saves. A quiet button: the plain letters, a thin frame, no gold */
+function quiet(g, cx, y, label, fn){ const tw = textWidth(label), w = Math.max(96, tw + 20), h = 16, x = Math.round(cx - w/2); y = Math.round(y);
+  g.fillStyle = 'rgba(20,16,32,.55)'; g.fillRect(x, y, w, h); g.fillStyle = '#4a4262'; g.fillRect(x, y, w, 1); g.fillRect(x, y + h - 1, w, 1); g.fillRect(x, y, 1, h); g.fillRect(x + w - 1, y, 1, h);
+  text(g, label, Math.round(cx - tw/2), y + 4, DIM); START.hits.push({x, y: y - 2, w, h: h + 4, fn}); }
+export function openAsk(kind){ if (!START.saves || START.exit >= 0) return; if (kind === 'switch' && !START.saves.other) return; START.ask = {kind, held: 0, busy: false, err: null, second: false}; START.holding = null; }
+export const closeAsk = () => { if (START.ask && START.ask.busy) return; START.ask = null; START.holding = null; };
+/* the hold: a finger down on the hold button (main.js press) fills it over TWO.hold seconds; lifted early, nothing */
+export function holdDown(x, y){ const A = START.ask; if (!A || A.busy) return false; const h = START.hits.find(h => h.hold && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h); if (!h) return false; START.holding = {t0: performance.now()}; return true; }
+export function holdUp(){ const was = !!START.holding; START.holding = null; if (START.ask && !START.ask.busy) START.ask.held = 0; return was; }
+function holdStep(){ const A = START.ask, H = START.holding; if (!A || !H || A.busy) return; A.held = (performance.now() - H.t0)/1000;
+  if (A.held < TWO.hold) return; START.holding = null;
+  if (A.kind === 'new' && START.saves && START.saves.other && !A.second){ A.second = true; A.held = 0; A.err = null; return; }      // a guild wiped for good: a second hold (the user, 11 Nov)
+  A.busy = true; A.err = null; const held = A.held, wipe = !!A.second;
+  Promise.resolve(START.saves && START.saves.go ? START.saves.go(A.kind, held, wipe) : {ok: false, why: 'Nothing was changed.'}).then(r => {
+    if (START.ask !== A) return; if (!r || !r.ok){ A.busy = !!(r && r.partial); A.err = (r && r.why) || 'Nothing was changed.'; A.held = 0; } }, e => { if (START.ask !== A) return; A.busy = false; A.held = 0; A.err = 'Nothing was changed: ' + (e && e.message || 'it did not go through') + '.'; }); }
+function askCard(g, C, W, x, ly){ const A = START.ask, w2 = C.aw2;
+  text(g, w2.title, x, ly, GOLD); ly += 14;
+  for (const l of C.al){ if (l) text(g, l, x, ly, CREAM); ly += 10; } ly += 8;
+  holdButton(g, W/2, ly, A.busy ? 'KEEPING BOTH SAFE...' : w2.hold, A.busy ? 1 : Math.min(1, (A.held || 0)/TWO.hold)); ly += 30;
+  for (const l of C.ae){ text(g, l, W/2, ly, RED, 'center'); ly += 10; } if (C.ae.length) ly += 4;
+  if (!A.busy) quiet(g, W/2, ly, 'CANCEL', closeAsk); }
+/* the button that confirms: dark until held, the gold filling it from the left as the finger stays down */
+function holdButton(g, cx, y, label, f){ const w = Math.max(160, textWidth(label)*2 + 24), x = Math.round(cx - w/2), h = 24; y = Math.round(y);
+  g.fillStyle = '#2a1e10'; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle = '#3e2c14'; g.fillRect(x, y, w, h); g.fillStyle = '#4e3a1c'; g.fillRect(x + 1, y + 1, w - 2, 9);
+  if (f > 0){ g.fillStyle = f >= 1 ? '#a87a24' : '#6e4c14'; g.fillRect(x + 1, y + 1, w - 2, h - 3); g.fillStyle = f >= 1 ? '#d8a83a' : '#8a6420'; g.fillRect(x + 1, y + 1, w - 2, 9); }      // (the face warms as it is held)
+  const fw = Math.round((w - 4)*f); g.fillStyle = '#1e160a'; g.fillRect(x + 2, y + h - 4, w - 4, 3); if (fw > 0){ g.fillStyle = '#f2d266'; g.fillRect(x + 2, y + h - 4, fw, 2); g.fillStyle = '#d8a83a'; g.fillRect(x + 2, y + h - 2, fw, 1); }      // the gold filling along its foot over the two seconds
+  const tw = textWidth(label)*2; big(g, label, Math.round(x + w/2 - tw/2), y + 5, f > .5 ? '#fffbe0' : CREAM);
+  START.hits.push({x, y, w, h, hold: true, fn: () => {}}); }
 /* the game's letters at twice the size (the guild's name) */
 function big(g, s, x, y, col){ const A = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null; g.save(); g.translate(x, y); g.scale(2, 2); const w = text(g, s, 0, 0, col); g.restore(); globalThis.__IQ_AUDIT = A;
   if (A && A.on) A.texts.push({str: s, x, y, w: w*2, h: 14, c: g.canvas.width, cv: g.canvas, col: col.toLowerCase(), alpha: 1, seq: A.seq = (A.seq || 0) + 1}); return w*2; }

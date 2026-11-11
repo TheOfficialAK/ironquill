@@ -6,7 +6,7 @@
    (the views' Math.random), and nothing here touches the guild.
    heroChat(g, name, where, o, rnd): where 'town' | 'hall' | 'camp'; o: {place, mates: [names], night, wet}. Returns a
    line or null (the caller then uses its old lines). */
-import { placeById } from './world.js';
+import { placeById, RIVERS } from './world.js';
 import { weatherAt, DAY, HOUR, powerAt, NODES, HALL } from './realm.js';
 import { seasonAt } from './calendar.js';
 import { precipFalls } from '../world/rules.js';
@@ -29,12 +29,12 @@ import { topicChat, topicExchange, otherLine, reunionExchange, TALKBANK_TUNE } f
 
 const PLACE_KIND = {
   capital: ['I have never seen so many people in one street.', 'The palace looks taller every time.', 'Everything in {place} costs twice what it should.', 'You could get lost in {place} for a week.', 'The cathedral bells again. Every hour, on the hour.', 'Half the realm\'s gold walks these streets.'],
-  port: ['Smell that? Salt and tar.', 'One day I will take ship from here and not come back. Maybe.', 'The gulls in {place} would steal the boots off your feet.', 'Every sailor here has a story, and every story is a lie.', 'I like a town that ends in the sea.', 'Those ships go places we have only heard of.'],
-  mining: ['Soot on everything. Even the bread.', 'You can hear the hammers from the gate.', 'The miners here could out-drink an army.', '{place} never sleeps. The forges see to that.', 'Mind the carts. They do not stop for anyone.'],
+  port: ['Smell that? Salt and tar.', 'Every boat in the harbour nodding on its line.', 'One day I will take ship from here and not come back. Maybe.', 'The gulls in {place} would steal the boots off your feet.', 'Every sailor here has a story, and every story is a lie.', 'I like a town that ends in the sea.', 'Those ships go places we have only heard of.'],
+  mining: ['Soot on everything. Even the bread.', 'You can hear the hammers from the gate.', 'The miners here could out-drink an army.', '{place} never sleeps. The forges see to that.', 'Mind the carts. They do not stop for anyone.', 'Slag tips right up to the walls. Grim, but honest.', 'Half these hills are old workings. Hollow as a drum.'],
   hold: ['Cold enough to crack teeth.', 'The folk of {place} do not waste words.', 'Mead and smoke and old songs. I like it here.', 'Wrap up. The wind in {place} has teeth.'],
-  stilt: ['Everything in {place} is damp. Everything.', 'Mind the boardwalk, it bites.', 'Eels again for supper, then.', 'The fen goes on forever from up here.'],
+  stilt: ['Everything in {place} is damp. Everything.', 'Mind the boardwalk, it bites.', 'Eels again for supper, then.', 'The fen goes on forever from up here.', 'Peat stacks drying on every bank. They burn it for everything.', 'Count the eel traps along that dyke. Somebody eats well.', 'Hear the water slapping under the boardwalk?'],
   town: ['A good honest town, {place}.', 'The inn in {place} does a decent stew.', 'Quiet streets. I could get used to it.', 'Market day, by the look of it.', 'Folk here have long memories.'],
-  village: ['Peaceful. Too peaceful.', 'Everyone here knows everyone. And now they know us.', 'Smell the hay. That is a proper smell.', 'Not much to {place}, but what there is, is kind.'],
+  village: ['Peaceful. Too peaceful.', 'Good to have the pack off for a while.', 'Everyone here knows everyone. And now they know us.', 'Smell the hay. That is a proper smell.', 'Not much to {place}, but what there is, is kind.'],
   fair: ['I lost a silver at the ring toss already.', 'Fried bread! Somebody hold my shield.', 'Every fair is the same fair, and I love it.'],
   camp: ['A camp is a camp. Mud and canvas.', 'Keep your hand on your purse in a war camp.']};
 const PURPOSE_SAY = {
@@ -69,7 +69,7 @@ const MATE_SAY = ['{mate} snores like a bear in a barrel.', 'Has anyone seen {ma
 const HALL_SAY = ['The hall looks better every week.', 'Remember when this was a ruin with a tent in it?', 'The Steward\'s got his ledger out again.', 'Home. Proper home.', 'Who left the forge door open?', 'The training yard needs new straw dummies.',
   'I could sleep for a week in those bunks.', 'The cook\'s tried something new. I\'m not sure about it.', 'Somebody\'s always hammering.', 'Somebody\'s pinched my good blanket.', 'The new roof keeps the rain out. Mostly.', 'Smells like bread. Proper bread.',
   'Quiet without the Company here.', 'The dog\'s got into the kitchen again.', 'Somebody should mend that gate.'];
-const CAMP_SAY = ['Who\'s got first watch?', 'Pass the bread, and the salt.', 'Another night under canvas.', 'Best part of any camp, a fire.', 'My boots are still wet.', 'One more job from here, then home.', 'Quiet out tonight. I don\'t trust it.',
+const CAMP_SAY = ['Packs down. My shoulders thank you.', 'Unroll the bedrolls before it gets dark.', 'Who\'s got first watch?', 'Pass the bread, and the salt.', 'Another night under canvas.', 'Best part of any camp, a fire.', 'My boots are still wet.', 'One more job from here, then home.', 'Quiet out tonight. I don\'t trust it.',
   'Shove up, you\'re in the smoke.', 'Who packed the onions? Thank you.', 'That log\'s too wet. It\'ll only spit.', 'My back\'s going to hate this ground.', 'Somebody stir the pot.', 'Listen to the wind in those trees.',
   'Don\'t sit on my bedroll.', 'Is that owl following us?', 'I\'ll sleep in my boots tonight.'];
 
@@ -145,6 +145,9 @@ export function townMood(g, where, o){
   else { add('town', 1);
     if (o.raided) add('burned', 3); if (o.feast) add('feast', 3); if (o.tavern || H >= 20 || H < 2) add('tavern', o.tavern ? 2.2 : .6); }
   if (o.road) add('road', 1.2);
+  { const P = o.place ? placeById(o.place) : null;      // the country round the place, and its water (iq-m5-209)
+    if (P && (P.region === 'gloamfen' || P.kind === 'stilt')) add('fenland', 1.1); else if (P && (P.region === 'cinder' || P.kind === 'mining')) add('cinder', 1.1);
+    if (P && where === 'town' && (P.kind === 'port' || P.kind === 'stilt' || RIVERS.some(Rv => (Rv.landings || []).includes(P.node)))) add('waterside', .7); }
   const lv = Math.max(1, ...Object.values(g.heroes || {}).map(h => h.lv || 1)), k = powerAt(lv)/720, gold = g.gold || 0;
   if (gold > 9000*k) add('wealth', .9); else if (gold < 400*k) add('hardship', 1.1);
   const threat = ((g.realm && g.realm.cult) || {}).threat || 0; if (threat >= 60) add('cult', (threat - 40)/30);

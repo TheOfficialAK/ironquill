@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<base href="/">
+<title>Packs</title>
+<style>body{margin:0;background:#3c4a3a} canvas{image-rendering:pixelated;display:block}</style>
+<canvas id="out"></canvas>
+<script type="module">
+/* The travel kit's contact sheet (iq-m5-209): every calling walking towards the eye and away from it, either way, with its
+   pack and bedroll (view/travelkit.js) and, with ?off, without; tools/packshots209.cjs screenshots it. ?z=<zoom>, ?grid,
+   ?cls=a,b, ?n=<frames a view>, ?sub=<a path, for its cape> */
+globalThis.__IQ_RIG_NOBUDGET = true;
+import { ready } from './src/gfx/draw.js';
+import { gearLayers } from './src/view/gearart.js';
+import { rigDraw } from './src/view/rig.js';
+const TK = await import('./src/view/travelkit.js').catch(() => null);
+const Q = new URLSearchParams(location.search), off = Q.has('off') || !TK, Z = +(Q.get('z') || 6), GRID = Q.has('grid');
+const CLS = (Q.get('cls') || 'knight,paladin,berserker,ranger,rogue,mage,warlock,cleric,bard').split(',');
+const VIEWS = [['front', 1], ['front', -1], ['back', 1], ['back', -1]], N = +(Q.get('n') || 2), CW = 36, CH = 44;
+await ready;
+if (Q.has('map')){      // the realm map's walkers (view/realmart.js person with opt.kit): each calling's four frames heading right, towards the eye and away
+  const A = await import('./src/view/realmart.js'), faces = ['r', 'f', 'b'], CW2 = 14, CH2 = 16, out = document.getElementById('out'), W = CW2*faces.length*4*2, H = CH2*CLS.length; out.width = W*Z; out.height = H*Z;
+  const t = document.createElement('canvas'); t.width = W; t.height = H; const g = t.getContext('2d'); g.fillStyle = '#5f6f52'; g.fillRect(0, 0, W, H);
+  CLS.forEach((cls, r) => faces.forEach((f, fi) => { for (let k = 0; k < 2; k++) for (let fr = 0; fr < 4; fr++){ const c = ((fi*2 + k)*4 + fr), kit = k ? TK.kitOf(cls) : null;
+    const sp = A.person(`${cls}|${A.GUILD[0]}|${A.GUILD[1]}|${r}`, 'walk', f, fr, kit ? {kit} : null); if (k && !fr){ g.fillStyle = '#56664a'; g.fillRect(c*CW2, r*CH2, CW2*4, CH2); }
+    g.drawImage(sp.c, c*CW2 + 7 - sp.ax, r*CH2 + 14 - sp.ay); } }));
+  const G = out.getContext('2d'); G.imageSmoothingEnabled = false; G.drawImage(t, 0, 0, W*Z, H*Z); document.title = 'done';
+} else {
+const out = document.getElementById('out'), W = CW*VIEWS.length*N, H = CH*CLS.length; out.width = W*Z; out.height = H*Z;
+const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; const g = tmp.getContext('2d');
+CLS.forEach((cls, r) => VIEWS.forEach(([view, fc], v) => { for (let i = 0; i < N; i++){
+  const c = v*N + i, x0 = c*CW, y0 = r*CH; g.fillStyle = (c + r) % 2 ? '#56664a' : '#5f6f52'; g.fillRect(x0, y0, CW, CH);
+  const e = {id: 'p' + r + '_' + c, cls, name: 'Hero' + r, gear: {}, sub: Q.get('sub') || undefined, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, x: 0, y: 0, px: 0, py: 0, facing: fc, alive: true, team: 0};
+  const L = gearLayers(e), bx = x0 + 18, by = y0 + 38, up = view === 'back' ? -1 : 1;
+  const o = {moving: true, dx: .1*fc*.3, dy: .1*up, wx: 0, wy: 0};
+  const at = k => { o.wx = (k + i*3)*.11*fc; o.wy = (k + i*3)*.11*up; };
+  for (let k = 0; k < 10; k++){ at(k); const R0 = rigDraw(g, e, L, -999, -999, fc, 1, 10 + k*.05, o); if (TK && R0) TK.noteView(e, R0); }
+  at(10); if (!off) TK.packUnder(g, e, bx, by, fc, 1);
+  const RG = rigDraw(g, e, L, bx, by, fc, 1, 10.5, o);
+  if (!off && RG) TK.packOver(g, e, bx, by, fc, 1, RG);
+  if (GRID){ g.fillStyle = 'rgba(255,255,255,.35)'; for (let y = 0; y < 40; y += 5) g.fillRect(x0, by - y, 1, 1); g.fillRect(bx, y0 + 40, 1, 2); }
+} }));
+const G = out.getContext('2d'); G.imageSmoothingEnabled = false; G.drawImage(tmp, 0, 0, W*Z, H*Z);
+document.title = 'done';
+}
+</script>

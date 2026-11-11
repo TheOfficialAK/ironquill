@@ -1,6 +1,7 @@
 // Screenshots of the road and event scenes for the World Builder's scene audit (iq-m5-146, the user's 7 Nov: "the bridge
 // is just some plank... the World Builder is not doing its job"): every scene, or the ones named, at a moment through it
 // (k: a fraction of the scene's time), in the country named (land: terrain/region), at phone size 402x874 at 3x.
+// D209=0 leaves out the fen's and the Cinder Reach's working country past the scene's edge (iq-m5-209, the before).
 // Usage: node tools/sceneshots146.cjs <outdir> [port] [id[#branch][@frac][%terrain/region][~zoom],...] (serve the folder first)
 // With no list it shots every SCENES entry in the farmland and each map once in the snow, the ash, the fen and the hills.
 const { chromium } = require('playwright');
@@ -12,6 +13,7 @@ const OUT = process.argv[2] || '/tmp/sceneshots', PORT = process.argv[3] || proc
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500);
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
   await p.evaluate(async () => { const q = window.__iq; try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1, realm: 1})); } catch (e) {} q.setSpeed(0); q.guild.realm.welcomed = true; q.hud.modal = null; q.hud.catchUp = null; });
+  if (process.env.D209 === '0') await p.evaluate(async () => { const SD = await import('/src/world/scenedress209.js'); SD.SCENEDRESS209.on = false; });      // (D209=0: the fen's and the Reach's working country off past the edge, iq-m5-209)
   let list = LIST;
   if (!list){ const ids = await p.evaluate(async () => { const S = await import('/src/sim/scene.js'); const by = {}; for (const [k, v] of Object.entries(S.SCENES)) (by[v.map] = by[v.map] || []).push(k); return {all: Object.keys(S.SCENES), first: Object.values(by).map(v => v[0])}; });
     list = ids.all.map(id => id + '@.45');
