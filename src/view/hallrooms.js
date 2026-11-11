@@ -28,6 +28,12 @@ export const HANG = {
   archive:   {L: [['wd_window', 0], ['wd_shelf', 1], ['itorch'], ['wd_map', 0, 2], ['wd_portrait', 1]], R: [['wd_shelf', 1], ['itorch'], ['wd_portrait', 6], ['wd_window', 0]]},
   chapel:    {L: [['wd_window', 4], ['wd_sconce', 0], ['wd_banner', 1], ['wd_sconce', 0], ['wd_window', 4]], R: [['wd_window', 4], ['wd_sconce', 0], ['wd_tapestry', 2, 2], ['wd_sconce', 0]]},
   trophy:    {gap: 3, L: [['wd_banner', 0], ['itorch']], R: [['itorch'], ['wd_banner', 1]]},
+  // the Garrison Ward (iq-m5-218, G4): the mess hall's shelves and the guild's banner, each lodging's pegs, racks and a window
+  mess:         {L: [['wd_shelf', 2], ['itorch'], ['wd_banner', 0, 0], ['wd_window', 0], ['itorch'], ['wd_herbs', 1]], R: [['itorch'], ['wd_shelf', 0], ['wd_window', 0]]},
+  bunkhouse:    {L: [['wd_pegs', 0], ['itorch'], ['wd_window', 0], ['wd_pegs', 1], ['itorch'], ['wd_shield', 0]], R: [['wd_pegs', 1], ['itorch'], ['wd_window', 0]]},
+  captains:     {L: [['wd_map', 0], ['itorch'], ['wd_shield', 0], ['wd_window', 0], ['itorch'], ['wd_banner', 0, 0], ['wd_pegs', 0]], R: [['itorch'], ['wd_board', 0]]},
+  longbarracks: {L: [['wd_rack', 0], ['itorch'], ['wd_window', 0], ['wd_pegs', 1]], R: [['wd_pegs', 0], ['itorch'], ['wd_window', 0], ['wd_shield', 0], ['itorch'], ['wd_rack', 1], ['wd_window', 0], ['wd_pegs', 1]]},
+  keep:         {L: [['wd_arms', 0], ['itorch'], ['wd_banner', 0, 0], ['wd_window', 0]], R: [['wd_rack', 0], ['itorch'], ['wd_shield', 0], ['wd_window', 0]]},
   maproom:   {L: [['wd_map', 1], ['itorch']], R: [['wd_window', 0], ['wd_portrait', 3]]},
   lodge:     {L: [['wd_pegs', 2], ['itorch'], ['wd_shelf', 2], ['wd_herbs', 0]], R: [['wd_shelf', 3], ['itorch']]},
   guest:     {L: [['wd_window', 0], ['itorch'], ['wd_portrait', 7]], R: [['wd_pegs', 1], ['itorch']]},
@@ -85,6 +91,8 @@ export const FURNISH = {
   chapel: [['pew', 1, 6, 0, {face: [5, 0]}], ['pew', 7, 6, 1, {face: [5, 0]}], ['f_lectern', 2, 1, 0], ['candles', 8, 1, 0], ['f_urn', 0, 3, 0], ['f_urn', 9, 3, 0], ['candles', 2, 0, 1, null, 4], ['f_urn', 5, 2, 0, null, 4], ['pew', 1, 4, 1, {face: [5, 0]}, 5], ['pew', 7, 4, 0, {face: [5, 0]}, 5]],
   trophy: [['f_candelabra', 0, -1, 0], ['f_candelabra', 12, -2, 0], ['f_urn', 1, 3, 0], ['f_urn', 11, 3, 1], ['shieldrack', 12, 1, 0], ['armourstand', 12, 5, 0, null, 2], ['f_bench', 9, 5, 0], ['f_bench', 3, 5, 0], ['f_urn', 6, 1, 0, null, 4], ['shieldrack', 0, 3, 1, null, 4], ['armourstand', 6, 5, 1, null, 5], ['f_candelabra', 6, -1, 0, null, 5]],
   maproom: [['chair', 3, 2, 0, {face: [2, 2]}], ['candles', 3, 4, 0]],
+  longbarracks: [['gearchest', 1, 4, 0], ['f_stool', 2, 6, 0], ['washstand', 3, 9, 0], ['gearchest', 1, 11, 1], ['f_stool', 3, 12, 0], ['crate', 2, 2, 0]],      // (iq-m5-218: the Long Barracks' chests, stools and wash stand between its bunks)
+  bunkhouse: [['gearchest', 5, 2, 0], ['washstand', 8, 2, 0]], keep: [['gearchest', 3, 4, 0], ['armourstand', 5, 2, 0]], captains: [['chair', 3, 2, 0, {face: [3, 3]}], ['chair', 7, 2, 1, {face: [7, 3]}]],
   lodge: [['loftladder', 8, 0, 0], ['cookpot', 1, 3, 0], ['f_stool', 2, 2, 0], ['f_stool', 5, 2, 0], ['gearchest', 9, 4, 0]],
   guest: [['chair', 2, 3, 0, {face: [1, 3]}], ['washstand', 3, 4, 0]],
   gatelodge: [['weaponrack', 0, 0, 0], ['gearchest', 0, 2, 0], ['f_candelabra', 3, 2, 0]],

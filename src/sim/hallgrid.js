@@ -271,10 +271,8 @@ export function buildHall(g, opts){
     if (r >= 3){ place('f_standard', wx0 - 1, WARD_GATE.y - 1); place('f_standard', wx0 - 1, WARD_GATE.y + WARD_GATE.h); }
     rooms.ward = {id: 'ward', name: 'Garrison Ward', x: WARD.x, y: WARD.y, w: WARD.w, h: WARD.h, tier: 1, grounds: true};
     rooms.muster = {id: 'muster', name: 'Muster field', x: MUSTER.x, y: MUSTER.y, w: MUSTER.w, h: MUSTER.h, tier: 1, grounds: true};
-    for (const [x, y] of [[MUSTER.x, MUSTER.y], [MUSTER.x + MUSTER.w - 1, MUSTER.y], [MUSTER.x, MUSTER.y + MUSTER.h - 1], [MUSTER.x + MUSTER.w - 1, MUSTER.y + MUSTER.h - 1]]) put('f_lamp', x, y, {light: 'lamp'});
     put('f_standard', MUSTER.x + Math.floor(MUSTER.w/2), MUSTER.y);      // the muster post: the guild's standard squads form up by
     put('f_well', MUSTER.x - 1, MUSTER.y + MUSTER.h + 1); put('f_bucket', MUSTER.x, MUSTER.y + MUSTER.h + 1);
-    for (let k = 0; k < 3; k++) put('f_dummy', DRILL.x + 1 + 2*k, DRILL.y + 1); put('f_rack', DRILL.x + DRILL.w - 1, DRILL.y);
     for (const [id, f] of Object.entries(WARD_B)){
       const lod = id !== 'mess', t = lod ? (R[id] || 0) : 1, busy = lod && !!(g && g.project && g.project.room === id), name = lod ? ROOMS[id].name : f.name, b = inner(f);
       const state = t > 0 ? 'built' : busy ? 'raising' : 'plot', max = lod ? maxTier(id) : 1;
@@ -286,6 +284,9 @@ export function buildHall(g, opts){
       const B = raise(id, f, state, name, t);
       rooms[id] = {id, name, x: b.x, y: b.y, w: b.w, h: b.h, tier: t, busy, max, door: f.door, state, ward: true, lodging: lod, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms[id];
       if (state === 'built') furnishWard(id, b, t, put, deco, lod ? BEDS_OF(id, t) : 0); }
+    // the muster field's lamps and the drill ground's dummies once every doorway is kept (never in a doorway's way)
+    for (const [x, y] of [[MUSTER.x, MUSTER.y], [MUSTER.x + MUSTER.w - 1, MUSTER.y], [MUSTER.x, MUSTER.y + MUSTER.h - 1], [MUSTER.x + MUSTER.w - 1, MUSTER.y + MUSTER.h - 1]]) if (!keep.has(at(x, y))) put('f_lamp', x, y, {light: 'lamp'});      // (never in a doorway's way)
+    for (let k = 0; k < 3; k++){ const x = DRILL.x + 2*k; if (!keep.has(at(x, DRILL.y + 1))) put('f_dummy', x, DRILL.y + 1); } put('f_rack', DRILL.x + DRILL.w - 1, DRILL.y);
   }
   for (const [id, f] of Object.entries(WINGS_B)){
     const st = wingState(g, id); if (!st) continue;
@@ -395,14 +396,14 @@ export function bunksAlong(b, beds, put, door, keepOut){
 function furnishWard(id, b, t, put, deco, beds){
   const {x, y, w, h} = b, X = x + w - 1, Y = y + h - 1, cx = x + Math.floor(w/2), cy = y + Math.floor(h/2), top = (type, k) => deco.push({c: x + k, r: y - 1, face: 'L', type});
   if (id === 'mess'){ put('f_hearth', x, cy); for (const tx of [x + 3, x + 6]){ put('f_table', tx, y + 1); put('f_table', tx, y + 2); put('f_bench', tx - 1, y + 1); put('f_bench', tx + 1, y + 1); put('f_bench', tx - 1, y + 2); put('f_bench', tx + 1, y + 2); }
-    put('f_barrels', X, y); put('f_kegs', X, y + 2); put('cookpot', x + 1, y); top('itorch', 2); top('ibanner_l', 5); top('itorch', 8); return; }
+    put('f_barrels', X, y); put('f_kegs', X, y + 2); put('cookpot', x + 1, y); return; }      // (its wall pieces: view/hallrooms.js HANG)
   const dc = (cx2, cy2) => (WARD_B[id].door === 'S' && cy2 === Y && Math.abs(cx2 - cx) <= 1) || (WARD_B[id].door === 'W' && cx2 === x && Math.abs(cy2 - cy) <= 1) || (WARD_B[id].door === 'E' && cx2 === X && Math.abs(cy2 - cy) <= 1);
   const L = bunksAlong(b, beds, put, WARD_B[id].door, dc);
   if (L.loft) put('loftladder', id === 'longbarracks' ? x + 2 : cx, id === 'longbarracks' ? cy : y + 1);
   if (id === 'captains') for (let k = 1; k < w - 1; k += 4){ put('f_desk', x + k, Y - 1); put('gearchest', x + k + 1, Y - 1); }
   else if (id === 'keep'){ put('weaponrack', X, y); put('f_table', cx, cy); put('f_stool', cx - 1, cy); put('f_hearth', x, Y); }
   else { put('f_table', cx, cy); put('f_stool', cx + 1, cy); put('gearchest', X, Y - 1); }
-  top('itorch', 1); top('ibanner_l', Math.min(w - 2, 4)); if (w > 8) top('itorch', w - 2); }
+}      // (their wall pieces: view/hallrooms.js HANG)
 /* ---------------- a new wing's furniture (Treasury II, H1): along its back and side walls, the doorway kept clear */
 function furnishWing(id, b, put, deco){
   const {x, y, w, h} = b, X = x + w - 1, Y = y + h - 1, top = (type, k) => deco.push({c: x + k, r: y - 1, face: 'L', type});
