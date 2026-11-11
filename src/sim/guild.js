@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { noteMechs } from './bossmech.js';
 import { commContract } from './commissions.js';
 import { stressSettle, fixStress } from './stress.js';
 import { poolKeeps } from './muster.js';
@@ -184,6 +185,7 @@ export function settle(g, run){
   if (!run.squadName) for (const h of run.heroes || []){ const G = g.heroes[h.name]; if (G && G.settling > 0) G.settling--; }      // a newcomer settles in over a few of the Company's contracts (sim/people.js SETTLE)
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
   stressSettle(g, run);      // stress carried home, a virtue found, honours and fears from what they did (sim/stress.js, iq-m5-190)
+  if (!run.squadName) noteMechs(g, R);      // what each master was seen to do, for its boss sheet (sim/bossmech.js, iq-m5-226)
   if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: R.won}, R.stats));
   g.contracts = (g.contracts || 0) + 1;
   g.beastClock = Math.round(((g.beastClock != null ? g.beastClock : g.contracts - 1) + (run.squadName && run.poolK != null ? run.poolK : 1))*1000)/1000;      // the named monsters' clock (sim/monsters.js beastClock, iq-m5-173)

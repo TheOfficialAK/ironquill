@@ -194,6 +194,15 @@ export const TOPICS = [
     ex: L(['hunt|Was the hunt as hard as they say?', 'Harder. It nearly had two of us.'],
       ['howe|How big were those graves in the howe?', 'Big enough to lie down in. Don\'t ask how I know.']),
     house: L('hunt|Careful with the antlers on the trophy wall. They catch on sleeves.')},
+  /* a master's ways by grade (iq-m5-226): the last master's dread ways, talked over once the Company is out */
+  {id: 'master_ways', feat: ['iq-m5-226'], where: 'hall,town,camp', w: 1,
+    live: g => { const M = g.realm && g.realm.mechLast; if (!M || !M.keys || !M.keys.length || (g.clock || 0) - (M.at || 0) > 3*DAY) return null; const S = SITES.find(x => x.id === M.site); return {k: M.keys[M.keys.length - 1], site: S ? S.name : 'that place'}; },
+    say: L('weary|That last master had more tricks than I had answers.', 'I keep going over that fight. What it did, and when.', 'wry|Next time something like that starts chanting, I\'m not waiting.',
+      'servants|Should\'ve gone for the one mending it sooner.', 'ground|I still check the floor before I step.', 'rite|That chant. I can still hear it.', 'ward|Took all of us to crack that ward.',
+      'twin|Two of the thing. Two. As if one wasn\'t enough.', 'last|At the end it threw everything it had at us.'),
+    ex: L(['Did you see what it did when it was nearly done?', 'I saw. I was in the middle of it.'], ['weary|I didn\'t know they could do that.', 'Neither did it, I think, till it was hurt.'],
+      ['rite|Who broke off that chant?', 'Does it matter? Someone did. Thank them.'], ['twin|Which one was the real one?', 'Both, near as I could tell.'], ['servants|Why did we go for the little one first?', 'Because it kept mending the big one.']),
+    folk: L('They say the dungeon masters out there are getting cleverer.'), keeper: L('Heard your lot met something nasty. You look like it.')},
   /* the lushness pass (iq-m5-195): the country by the month as people see it on the road */
   {id: 'country', feat: ['iq-m5-195'], where: 'camp,town', w: .9,
     live: g => { const s = seasonAt(day(g)); return s ? {season: s.season} : null; },
@@ -407,11 +416,13 @@ export const FEATURES = {
   'iq-m5-224': {what: 'the working country, water at the banks, packs and bedrolls on the road', topics: ['worked', 'water', 'kit']},
   'iq-m5-197': {what: 'raids: squads called home, raiders on the road', topics: ['raid_coming', 'raid_after'], battle: ['raid', 'raidBack'], wall: ['raid_call']},
   'iq-m5-206': {what: 'the guild growing: the hall filling, new hands, captains, squads out, on guard or drilling, a hire held for the gold (the mood families and lines in sim/growtalk.js, heard at the hall)', mood: ['crowd', 'newhands', 'captains', 'squadsout', 'guarding', 'training', 'tight'], wall: ['you_grow', 'you_grow_bad', 'you_captain', 'you_squads']},
+  'iq-m5-226': {what: 'a master\'s ways by grade: seen, answered, hurting and its last stand in a fight, and talked over afterwards', topics: ['master_ways'], battle: ['mechCall', 'mechBack', 'mechDone', 'mechDoneBack', 'mechBad', 'fury', 'furyBack']},
   'iq-m5-209': {what: 'a named monster waiting for the guild, left by the squads to the Company (the mood family nemesis and its lines in sim/growtalk.js, heard at the hall)', mood: ['nemesis']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  master_ways: ['servants', 'ground', 'rite', 'ward', 'twin', 'last'].map(k => ({k, site: 'the Frost Vault'})),
   worked: [{land: 'fen'}, {land: 'cinder'}], water: [{}], kit: [{}],
   tac_plan: [{lead: 'Brann'}], beds: [{lodge: 'the bunkhouse', full: true}], muster: [{cap: 'Halvard', order: 'roads', n: 4}],
   waits: [{k: 'request', rival: 'The Gilded Horn'}, {k: 'path'}], scenes: [{place: 'Greywater'}],

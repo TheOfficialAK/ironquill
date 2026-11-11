@@ -13,6 +13,7 @@
    - tipKeys(): every key the glossary answers (the policing checks each one).
    Pure data: nothing here draws, and nothing here touches the guild (cosmetic only). */
 import { STRESS_TIPS } from '../sim/stress.js';
+import { MECH_TIPS } from '../sim/bossmech.js';      // a master's ways (iq-m5-226)
 import { ladderTips } from '../sim/ladder.js';
 import { heatTips } from '../sim/heat.js';
 import { COMM_TIPS } from '../sim/commissions.js';
@@ -788,6 +789,7 @@ addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
 addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(DEED_TIPS); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
+addTips(MECH_TIPS);      // a master's ways by grade (iq-m5-226)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
 addTips(heatTips()); addTips(COMM_TIPS);      // the Heat dial and the commissions (iq-m5-203)
 addTips(FOE_TIPS);      // the epic quests' foes' tricks (E4)

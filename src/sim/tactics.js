@@ -91,7 +91,8 @@ const kf = (run, f) => f.k || FOEK(f) || {};
 const byId = (a, b) => (a.id > b.id) - (a.id < b.id);
 /* a foe's role in a fight, read the same for built monsters, the old kinds, raiders, a rival's brawlers and scene foes */
 export function foeRole(run, f){
-  if (f.kit || f.boss) return 'boss'; if (f.lt) return 'lieutenant'; if (f.minion || f.summoned) return 'minion';
+  if (f.kit || f.boss) return 'boss'; if (f.lt) return 'lieutenant'; if (f.job) return 'healer'; if (f.twinOf != null) return 'lieutenant';      // (a master's servant with a job first, its twin as a lieutenant: sim/bossmech.js, iq-m5-226)
+  if (f.minion || f.summoned) return 'minion';
   if (f.role && ROLE_W[f.role]) return f.role;
   const k = kf(run, f); if (k.heal) return 'healer'; if (k.proj) return k.aoe || k.proj === 'fireball' ? 'caster' : 'archer';
   return (k.hp || 0) >= 250 || f.elite ? 'brute' : 'skirmisher';

@@ -5,6 +5,7 @@ import { epicLine, epicCards, epicAskCard, epicAskGeom, epicChip, epicSheet } fr
 import { EPICS, stageNow } from '../sim/epic.js';      // epic journeys (iq-m5-187)
 import { nextNote, dropNote, topGradeOf } from '../sim/ladder.js';
 import { commBlocks } from './commsheet.js';      // the guild board's commissions (iq-m5-203)
+import { mechRows, mechKnown } from '../sim/bossmech.js';      // a master's ways on its boss sheet (iq-m5-226)
 import { fixHeat, heatOpen, setHeat, barMod, heatInfo, heatWords, stepsAt, ALL_MODS, STEP_WORDS, HEAT_TUNE, HEAT_MAX, HEAT_HOOKS } from '../sim/heat.js';      // the Heat dial (iq-m5-203)      // the what's-new note (iq-m5-077)
 import { AWAY_WORDS } from '../sim/awaytime.js';      // time away's worth in plain words (iq-m5-072)
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
@@ -1380,11 +1381,12 @@ export class Hud {
     } else if (m.k === 'boss'){
       const f = run.foes.find(q => q.id === m.id) || run.foes.find(q => q.kit && q.alive); if (!f){ this.modal = null; return; }
       const known = (run.know[f.kit] || 0) > 0, info = bossInfo(f).concat(f.bspec && SIGS[f.bspec.sig] ? [[SIGS[f.bspec.sig].name.toUpperCase(), SIGS[f.bspec.sig].line]] : [])
-        .concat(f.ltMove && LT_MOVES[f.ltMove.key] ? [[f.ltMove.name, LT_MOVES[f.ltMove.key].line]] : []);      // a lieutenant's own move (iq-m5-056)
-      panel(g, x, y, w, Math.min(h, 60 + info.length*34), f.lt ? 'LIEUTENANT' : 'DEATHMARK'); closeBtn();
+        .concat(f.ltMove && LT_MOVES[f.ltMove.key] ? [[f.ltMove.name, LT_MOVES[f.ltMove.key].line]] : [])
+        .concat(mechRows(f, mechKnown(this.guild, run.site)));      // a lieutenant's own move (iq-m5-056); its ways by grade once seen, here or before (sim/bossmech.js, iq-m5-226)
+      panel(g, x, y, w, Math.min(h, 60 + info.reduce((q, r) => q + 16 + wrap(r[2] || known ? r[1] : 'Not seen yet.', w - 20).length*10, 0)), f.lt ? 'LIEUTENANT' : 'DEATHMARK'); closeBtn();      // (sized to what it says, iq-m5-226)
       T(g, f.name.toUpperCase(), x + 10, y + 12, f.lt ? GOLD : '#ff8a6a');
       let ly = para(known ? `Met ${run.know[f.kit]} time${run.know[f.kit] > 1 ? 's' : ''} before: the party knows its moves.` : 'First meeting: moves are learned as they are seen.', x + 10, y + 24, w - 20, FAINT) + 6;
-      for (const [nm, desc] of info){ const seen = known || this.seen.has(nm);
+      for (const [nm, desc, sure] of info){ const seen = sure || known || this.seen.has(nm);      // (a master's way is listed only once seen: sure)
         T(g, seen ? nm : '???', x + 10, ly, seen ? CREAM : FAINT); ly = para(seen ? desc : 'Not seen yet.', x + 10, ly + 10, w - 20, seen ? DIM : FAINT) + 6; }
       this.hits.push({x, y, w, h, fn: () => {}});
     } else if (m.k === 'log'){
