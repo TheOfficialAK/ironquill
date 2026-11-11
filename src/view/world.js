@@ -3,6 +3,8 @@ import { drawKit } from './epickit.js';
 import { speechBubble } from '../gfx/draw.js';
 /* how far a speech bubble is nudged in from the screen's edge before it is left unsaid (iq-m5-203) */
 const BUBBLE_NUDGE = 40;
+/* people nearer than this in depth (tiles) keep one order between them, by who they are (iq-m5-215) */
+const DEPTH_TIE = .2;
 import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
@@ -1015,6 +1017,11 @@ export class WorldView {
       for (const [x, y, w, h, st] of B.winRects){ L.fillStyle = st ? `rgba(255,220,170,${(.55*kb).toFixed(3)})` : `rgba(255,214,140,${(.95*kb).toFixed(3)})`; L.fillRect(X + x, Y + y, w, h); L.fillStyle = `rgba(255,170,90,${(.16*kb).toFixed(3)})`; L.fillRect(X + x - 3, Y + y - 2, w + 6, h + 5); } }
     const tLb = performance.now() - tL0;      // (the light's time: its building here, and its laying on after the scene, below)
     D.sort((a, b) => a[0] - b[0]);
+    // two people side by side at a hair's depth from each other keep one order, by who they are, so neither flickers in front
+    // of the other as they shuffle (the anti-flicker probe, tools/flicker215.cjs, iq-m5-215); people further apart than
+    // DEPTH_TIE in depth are drawn by their depth as always. View only
+    for (let i = 0; i + 1 < D.length; i++){ const a = D[i], b = D[i + 1]; if (!a[3] || !b[3] || !a[3].u || !b[3].u || a[3].cover || b[3].cover) continue;
+      if (b[0] - a[0] < DEPTH_TIE && String(a[3].u.id) > String(b[3].u.id)){ D[i] = b; D[i + 1] = a; } }
     // who is lit as a whole this frame (view/unitlight.js): people on the screen within reach of a light that is shaped by
     // what stops it (a plain ambient or a soft pool never cuts anyone), the nearest the middle first
     let UL = null;

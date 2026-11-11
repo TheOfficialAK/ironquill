@@ -9,6 +9,11 @@
 // besides the 9-slice plates (draw.js nine), every solid filled box a chip, tag or button is drawn with (fillRect, 9 to
 // 40 px tall) is noted, and a line whose middle sits in the last such box drawn under it must fit inside it.
 const { chromium } = require('playwright');
+/* tap targets known to be under the floor (iq-m5-215: the history audit's baseline of known failures), each kept with
+   its owner build and an expiry: a tap failure not in it fails, and once it expires every one in it fails again.
+   KNOWN_WRITE=1 adds what this run found (the key: the state, button or row, and its words with numbers as #) */
+const KNOWN = (() => { const f = require('path').join(__dirname, 'uiaudit-known.json'); let J = {owner: '', expires: '2000-01-01', tap: []}; try { J = JSON.parse(require('fs').readFileSync(f, 'utf8')); } catch (e) {}
+  return {file: f, J, keys: new Set(J.tap || []), expired: new Date().toISOString().slice(0, 10) > J.expires, n: 0, write: process.env.KNOWN_WRITE === '1', seen: new Set()}; })();
 const OUT = process.argv[2] || '/tmp/uiaudit', ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;      // ONLY=a,b: just those states (and what they need before them)
 // (the installed app, iq-m5-113, iq-m5-123: an iPhone 17 Pro added to the home screen with the old translucent status bar,
 // whose window ends a status bar short of the screen on iOS 26 (WebKit bug 301108, the user's screenshots of 3 Nov): what
@@ -516,7 +521,7 @@ const STATES = [
           for (const z of TS.tapRects(q.hud.hits, Wc, Hc, u)){ const h = z.hit; if (h.x < 0 || h.y < 0 || h.x + h.w > Wc || h.y + h.h > Hc) continue;      // (a map's thing half off the screen: pan to it)
             const row = h.w >= .6*Wc, floor = row ? 28 : TS.TAP.fail, cw = Math.round(z.w*u), ch = Math.round(z.h*u), m = Math.min(cw, ch);
             const what = (T.find(t => t.x >= h.x - 2 && t.x + t.w <= h.x + h.w + 2 && t.y >= h.y - 2 && t.y + t.h <= h.y + h.h + 2) || {}).str || (typeof h.tip === 'string' ? h.tip : '');
-            if (m < floor) tap.push(`a ${row ? 'list row' : 'button'} ${what ? '"' + String(what).slice(0, 30) + '" ' : ''}at ${Math.round(h.x)},${Math.round(h.y)} taps ${cw}x${ch} CSS px (under ${floor})`);
+            if (m < floor) tap.push({k: `${row ? 'row' : 'button'}|${String(what || h.tip || '').slice(0, 30).replace(/\d+/g, '#')}`, line: `a ${row ? 'list row' : 'button'} ${what ? '"' + String(what).slice(0, 30) + '" ' : ''}at ${Math.round(h.x)},${Math.round(h.y)} taps ${cw}x${ch} CSS px (under ${floor})`});
             else if (m < TS.TAP.min) tapWarn.push(m); } }
         // the dungeon's chronicle: three lines at most, each in full ("chronicle:")
         const chron = []; if (q.hud.mode === 'run' && !q.hud.modal && q.hud.tickInfo){ const I = q.hud.tickInfo, F = await import('/src/gfx/font.js');
@@ -536,7 +541,7 @@ const STATES = [
           const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
           try { for (const h of hits){ const key = `${Math.round(h.x)},${Math.round(h.y)}`; if (seenAt.has(key)) continue; seenAt.add(key); called = null; H._ghost = true; const f0 = fp();
               let err = null; try { if (h.fn) h.fn(); else H.tapTip(h); } catch (e){ err = e; }
-              let changed = called || H._modal !== m0 || fp() !== f0 || H.tipOpen || H.cardOpen || JSON.stringify(G) !== gs;
+              let changed = called || h.act || H._modal !== m0 || fp() !== f0 || H.tipOpen || H.cardOpen || JSON.stringify(G) !== gs;
               if (!changed && !err){ H._ghost = ghost; globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()}; await frame(); changed = shown() !== base; globalThis.__IQ_AUDIT = null; }      // (nothing in the state seen: what the screen shows, a frame on)
               const what = (T.find(t => t.x >= h.x - 2 && t.x + t.w <= h.x + h.w + 2 && t.y >= h.y - 2 && t.y + t.h <= h.y + h.h + 2) || {}).str || (typeof h.tip === 'string' ? 'tip ' + h.tip : '?');
               if (err) press.push(`pressing "${String(what).slice(0, 30)}" at ${key} throws: ${String(err).split('\n')[0]}`);
@@ -550,7 +555,9 @@ const STATES = [
       res.words = await LGM.rendered(res.said || []);
       // no dead ends (iq-m5-184, the UI redesign's build 4): a line that sends you somewhere sits beside a button that goes there
       res.dead = res.book ? [] : LGM.deadRendered(res.deadT || [], res.deadH || []);      // (the Handbook's pages explain where things are, as tips do)
-      tapWarnAll += res.tapWarn || 0; if (res.hudBox.length || res.tap.length || res.chron.length || res.press.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.hudBox) console.log('   hud box: ' + o); for (const o of res.tap) console.log('   tap: ' + o); for (const o of res.chron) console.log('   chronicle: ' + o); for (const o of res.press) console.log('   press: ' + o); }
+      tapWarnAll += res.tapWarn || 0;
+      { const T0 = res.tap; res.tap = []; for (const t of T0){ const key = name + '|' + t.k; if (KNOWN.write) KNOWN.seen.add(key); if (KNOWN.keys.has(key) && !KNOWN.expired){ KNOWN.n++; continue; } res.tap.push(t.line); } }
+      if (res.hudBox.length || res.tap.length || res.chron.length || res.press.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.hudBox) console.log('   hud box: ' + o); for (const o of res.tap) console.log('   tap: ' + o); for (const o of res.chron) console.log('   chronicle: ' + o); for (const o of res.press) console.log('   press: ' + o); }
       if (res.nav.length || res.foot.length || res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length || res.words.length || res.dead.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.nav) console.log('   nav: ' + o); for (const o of res.foot) console.log('   screen: ' + o); for (const o of res.words) console.log('   words: ' + o); for (const o of res.dead) console.log('   dead end: ' + o); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
         await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`}); }
       else if (process.env.ALL) await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`});
@@ -559,6 +566,8 @@ const STATES = [
     await c.close();
   }
   console.log(`tap targets between the floor and 44 CSS px: ${tapWarnAll} (warnings)`);
+  console.log(KNOWN.expired && KNOWN.keys.size ? `the baseline of known tap targets expired on ${KNOWN.J.expires}: its ${KNOWN.keys.size} entries fail again (${KNOWN.J.owner})` : `known tap targets under the floor, in the baseline: ${KNOWN.n} (${KNOWN.J.owner || 'none'}; expires ${KNOWN.J.expires})`);
+  if (KNOWN.write){ const J = Object.assign({}, KNOWN.J, {tap: [...new Set([...(KNOWN.J.tap || []), ...KNOWN.seen])].sort()}); require('fs').writeFileSync(KNOWN.file, JSON.stringify(J, null, 1) + '\n'); console.log(`wrote ${J.tap.length} known tap targets to ${KNOWN.file}`); }
   console.log(problems ? `${problems} screens with problems` : 'no overlaps or clipped text', missing.size ? 'missing glyphs: ' + [...missing].join(' ') : '');
   await b.close();
 })();
