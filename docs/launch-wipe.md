@@ -1,5 +1,7 @@
 # The launch wipe: a new guild from zero (iq-m5-131)
 
+**Since iq-m5-223 the game also has NEW GAME on the start page** (the user, 11 Nov: two saves, rolling): see the last section. The launch wipe below is unchanged and still separate.
+
 The standing rule: before the live launch, wipe everything; the guild starts from absolute zero. This is how it is
 done, once, for the soft launch. **It has not been run.** It runs only when the user does it, and only after they type
 the confirmation.
@@ -24,7 +26,7 @@ the confirmation.
 ## It cannot happen by accident
 
 - It is asked for only by opening the game with `?newguild=launch` in the address. Nothing in the game's screens leads
-  there.
+  there (NEW GAME on the start page, since iq-m5-223, is its own path: it keeps the old guild as the previous one).
 - It waits until the game is signed in and has read the cloud (or the cloud is off), with nothing else on screen (the
   start page and time away finished, no "two saves disagree" or "playing elsewhere" card).
 - Then a question names the guild that would be replaced (its name, date, rank, heroes and gold) and asks the player to
@@ -53,3 +55,17 @@ desktop browser's console); the cloud's `run_prelaunch` document holds it too.
 - `tools/cloudtest.mjs`: "cloud started over for the launch -> adopt, keep ours" and "both started over -> as usual".
 - `tools/savecompat.mjs`: the saves of iq-m5-106, 120, 125, 128 load and play on in this build, so builds after the
   launch keep the new guild's save working.
+
+## NEW GAME and the two saves (iq-m5-223)
+
+- The game keeps two guilds: the one in play and one other, the previous one. NEW GAME (small, below CONTINUE) puts the
+  guild in play aside as the previous one, replacing any older previous one, which is then gone, and starts a new guild
+  from zero the way the launch wipe does (`src/sim/save.js newGuildFromZero`; the game's local storage cleared except
+  the sign-in and the device's id). SWITCH TO PREVIOUS GUILD swaps the two; neither is lost.
+- Each is confirmed on its own card naming the guild put aside, by holding a button for two seconds.
+- The previous guild is kept on the device (IndexedDB, key `other`) and in the cloud as `guilds/<uid>/lanes/run_previous`,
+  written in one batch with the guild's own lane **before** anything on the device is replaced; if either cannot keep
+  it, nothing changes and the card says so. It needs the account signed in and online.
+- The guild swapped in carries a new wipe id, so other devices take it without the "two saves disagree" card, keeping
+  their own copy aside as `run_backup`.
+- To undo a NEW GAME: SWITCH TO PREVIOUS GUILD on the start page.

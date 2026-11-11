@@ -54,3 +54,15 @@ export function launchWipe(){
     return localStorage.getItem('ironquill.wiped') === id ? null : id;
   } catch (e){ return null; }
 }
+/* two saves, rolling (iq-m5-223, src/sim/twosaves.js): several records put (or, given null, deleted) in one
+   transaction, so the device holds all of them or none; true once committed. Keys 'other' (the previous guild) and
+   'pending' (a swap staged before the cloud has it) */
+export async function keepMany(map){
+  try {
+    const db = await open();
+    await new Promise((res, rej) => { const t = db.transaction(STORE, 'readwrite'), S = t.objectStore(STORE);
+      for (const [k, v] of Object.entries(map)){ if (v === undefined) continue; if (v === null) S.delete(k); else S.put(v, k); }
+      t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+    db.close(); return true;
+  } catch (e){ note('backup-many', e && e.message); return false; }
+}
