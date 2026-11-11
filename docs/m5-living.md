@@ -3886,4 +3886,13 @@ pass towards the hall is not built (the Beggar King gives the early word); recut
 seats are villages with a `seat` field, no new kind; no price nudge between competing towns; Saltmere's sharkskin grip is
 against the wet (Highmoor's silk takes drafts); the summary model does not read tonics or fittings (small).
 
-**Checks:** see the release report (police, lifetest, continuity, determinism, savecompat, the long road).
+**Checks (merged with main at iq-m5-186):** the policing's static, data, world and sim layers 0 errors (the new
+`batch3`, `batch3World`, `batch3Sim` among them); the engine pass on logic, continuity, language, ui, world and lighting
+every engine passes (no rule broken); determinism "same" 23 times; continuity 20 30 "no breaks"; savecompat --quick all 46
+load and play on (before the merge); lifetest: every place 21 to 29% on its own things but Saltmere 32% (the sail cut
+to four or five hours; inside the policing's 17 to 33%). Found and left, the same on main: "nobody left behind" (9, a
+berserker's leap on The Long Stair and a lair quest's stragglers), "household and pack" (a hire below the reserve) and
+three stash screens' gear lines crossing their slate in the UI audit. The long road, branch against main at 500-day steps
+on seeds 4100, 5200, 6100, 7300: rank A by day 3000 on 5200 and 6100 (main: on all four, by 2500 on 4100 and 7300; the
+branch's runs on those two were stopped at 2500, still at B); renown a day at day 2500 about 90 against 97: a touch slower,
+never shorter.

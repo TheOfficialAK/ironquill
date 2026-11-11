@@ -1,3 +1,9 @@
+# Checkpoint addendum (11 Nov 2026): iq-m5-193 on branch `work-places193` (the rest of the place ideas, all 32; from main at iq-m5-178, merged with main at iq-m5-186; pushed, not on main)
+Built and checked (details and the checks in `docs/m5-living.md`, iq-m5-193). The coordinator renumbers the token and
+merges. Open: the player's own pick of which piece a local craft fits (the Steward picks; no screen yet); the summary
+model does not read the fen tonic or fittings; the militia's bell is not built; Gull Rock's return crossing is told,
+not shown; found on main and left: "nobody left behind" (9), "household and pack" (1), three stash lines in the UI audit.
+
 # Paused (the user, 8 Nov, "pause all builds and checkout"): main at iq-m5-186; live site iq-m5-180
 Every build is paused (the weekly usage limit also stopped them; it resets 14 Nov, 07:00 UTC). Resume only when the user says. Each build's work is on its branch; renumber its token to the next free one above main at release. Saves are treated as reset (the user, 8 Nov), so savecompat is not a blocker.
 - Local, by subagent (resume with SendMessage to keep its context): `work-tacticsC175` battle AI 3 (iq-m5-183, agent ac4c3a2e3d61f78c3), `work-gearG3` legendary powers (iq-m5-182, agent a1ac59a8bbbbba45c), `work-hire201` hiring tied to the Company's gear gold (iq-m5-201, WIP, agent a8592a4158dcaf21b; the G2 answers 1 and 3 "as recommended" still to record).
