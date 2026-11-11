@@ -39,6 +39,14 @@ const PURPOSE_SAY = {
   recruit: ['Keep an eye out for anyone handy with a blade.', 'We could use another pair of hands.', 'Ask at the tavern. The good ones drink early.'],
   sell: ['The pack is heavy. Time to lighten it.', 'Somebody here will pay for this junk.', 'Sell it before we have to carry it again.'],
   rebuild: ['Roll up your sleeves. This town needs us.', 'Bricks, again. At least nobody bites.']};
+/* a place's own things, talked of while the Company stays (iq-m5-210, the user, 11 Nov: talk for every new feature):
+   the trailhead hamlets' guides, mules and fell lamp, woodcutters, the hart's loaf and the Wealdkin, by the mood of the
+   hour (bright on a fine day, gloom at night or in bad weather) */
+const PLACE_SAY = {
+  cragfoot: {bright: ['The guides say the snow bridges are holding this week.', 'I\'d trust those mules on a ledge before I\'d trust myself.', 'You can see the whole Crag Trail from the top of the hamlet on a day like this.', 'The guides test every step. I like that in a guide.', 'Somebody should tell that lead mule who\'s in charge.'],
+    gloom: ['Nobody wants to be up on the fell tonight.', 'They\'ll have the lamp out on the guides\' hut, I expect.', 'Listen to that wind coming off the scree.', 'The guides don\'t like to talk about the other light.', 'Somebody\'s still out there. Look at the guides\' faces.']},
+  fernhythe: {bright: ['You can hear the axes from the inn.', 'They never touch the old trees. Not one.', 'A Wealdkin came out to the moot-lodge this morning, they say.', 'I\'d give a lot to see that hart.', 'Smells like sawdust and bread. Good smell.'],
+    gloom: ['The trees are very close tonight.', 'I wouldn\'t walk the Greenway after dark.', 'Something\'s moving out past the woodpiles.', 'The Wealdkin will be watching the ways. They always are.', 'They leave a loaf out for the hart. I don\'t blame them.']}};
 /* the quest in hand, said the way people mention a job (iq-m5-114: its title is the journal's, never said in quotes) */
 const QUEST_SAY = ['We\'re not here for the sights. There\'s the job.', 'Don\'t forget why we came.', 'Somebody\'s counting on us for this one.', 'After this job, I want a long sleep.', 'What do you make of this business we\'ve taken on?', 'I keep turning this job over in my head.',
   'The sooner it\'s done, the sooner we\'re home.', 'Any word on the job?', 'This job\'s been nagging at me.', 'Let\'s not dawdle. People are waiting on us.'];
@@ -60,8 +68,8 @@ const CAMP_SAY = ['Who\'s got first watch?', 'Pass the bread, and the salt.', 'A
 
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 /* the count of lines it can say (for the notes and the policing) */
-export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length;
-export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY};
+export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length + Object.values(PLACE_SAY).reduce((a, M) => a + M.bright.length + M.gloom.length, 0);
+export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY, PLACE_SAY};
 
 /* the town's counters as the heroes see them (iq-m5-210: every counter drawn as a place, and talk for every new
    feature): a word about a place's temple, apothecary, stables, smithy, jeweller or library when the town has one */
@@ -80,7 +88,7 @@ export function heroChat(g, name, where, o, rnd){
   if (mates.length && !VIEW_MEM.names.slice(-3).some(Boolean)) add(MATE_SAY, 2, {mate: pick(mates)});      // (not straight after a line that named someone, iq-m5-114)
   const W = skyOf(g, o), wx = o && o.night ? 'night' : W.k === 'cloud' ? null : W.k; if (wx) add(WX_SAY[wx], wx === 'clear' ? .8 : 1.6);
   const q = questLog(g).find(e => e.state === 'inhand' || e.tracked) || questLog(g).find(e => e.state === 'accepted'); if (q) add(QUEST_SAY, where === 'town' ? 1.2 : .8, {quest: q.title});
-  if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
+  if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const PS = PLACE_SAY[P.id]; if (PS) add(PS[(o && o.night) || ['rain', 'storm', 'fog', 'snow'].includes(W.k) ? 'gloom' : 'bright'], 1.8); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
   if (where === 'town' && P){ const cs = Object.keys(COUNTER_TALK).filter(k => P.services.includes(k)); if (cs.length) add(cs.flatMap(k => COUNTER_TALK[k]), .7); }      // the town's counters (iq-m5-210)
   if (where === 'hall') add(HALL_SAY, 2);
   if (where === 'camp') add(CAMP_SAY, 2);

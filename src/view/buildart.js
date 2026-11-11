@@ -167,6 +167,14 @@ const USE = {
   commandtent: {st: [1, 1], tall: 1.3, sign: 'sword', banner: 1},
   settlerhut: {st: [1, 1], chim: 1, sign: 'axe'},
   fitter: {st: [2, 2], chim: 1, sign: 'shears', awning: 1, flowers: 1},
+  // the trailhead hamlets (iq-m5-210), in their places' own stone and timber (src/world/rules.js PLACE_STYLE fells,
+  // wealdedge): Cragfoot's guides' hut (rubble stone under turf, low against the wind, a coil of rope) and its mule fold
+  // (low and wide, a horse); Fernhythe's woodcutters' lodge (long logs, two chimneys for the oven, an axe) and the
+  // moot-lodge (the Wealdkin's living timber and leaf-shingle, a leaf)
+  guidehut: {st: [1, 1], tall: .95, chim: 1, sign: 'rope', roofMat: 'turf', quoins: 1},
+  mulefold: {st: [1, 1], tall: .9, wide: 1, steep: .9, sign: 'horse', chim: 0, roofMat: 'turf'},
+  fellerslodge: {st: [1, 1], tall: 1.1, wide: 1, chim: 2, sign: 'axe'},
+  mootlodge: {st: [1, 1], tall: 1.15, steep: 1.25, chim: 1, sign: 'leaf', wall: 'livewood', roofMat: 'leafshingle'},
   // the new districts (round 6, sim/districts.js), each city its own: Highmoor's Merchant Companies' Hall (three storeys,
   // a pyramid tower and the companies' banner, a bale-mark over the door) and glassworks (one tall storey, a great
   // smoking chimney, a goblet sign); Saltmere's ship chandler's (two storeys, an awning, a lantern) and ropewalk (long,
