@@ -2,7 +2,7 @@
 // the dungeon"). Real contracts with the lost-key puzzle made the likeliest on every floor (the other kinds' fits set to
 // nothing in this tool only), with nobody else in the halls and with another party working them (they search bodies, and
 // the key's keeper is a body), at a few grades. For every lock met it reads how long from the party finding it locked to
-// its opening, and fails a lock held longer than KEY_FAIL seconds of the dungeon's clock (its m:ss), or a contract that
+// its opening (a night's camp left out), and fails a lock held longer than KEY_FAIL seconds of the dungeon's clock (its m:ss), or a contract that
 // never ends. Usage: node tools/keystall202.mjs [runs per case=3] [grades=2,3,4,5,6] [v]
 import { newRun, step } from '../src/sim/run.js';
 import { SITES } from '../src/sim/realm.js';
@@ -23,13 +23,14 @@ function keyRunsIn(n, grades, v){
       const meet = M0 && Object.assign({}, M0, {lv: site.level, siteLv: site.level});
       const run = newRun(Object.assign({seed, party: LINE.map(([name, cls]) => ({name, cls, lv: site.level})), heard: new Set()}, o, meet ? {meet} : {})); out.runs++;
       const seen = new Map(); let fl = -1;
-      while (!run.result && run.t < 20000){ step(run);
+      let night = 0;      // (a night's camp on the floor is the party asleep, not held at the lock: left out)
+      while (!run.result && run.t < 20000){ step(run); if (run.busy && run.busy.kind === 'night') night += .05;
         if (run.floorIdx !== fl){ for (const [, q] of seen) if (q.open == null) q.open = q.leftAt; fl = run.floorIdx; }
         for (const p of run.d.puzzles || []){ if (p.kind !== 'key') continue; const id = fl + ':' + p.id; let q = seen.get(id);
-          if (p.needKey && !q){ q = {at: run.t, site: site.name, gr, seed, who: M0 ? M0.temper : 'none', fl}; seen.set(id, q); }
-          if (q && q.open == null){ q.leftAt = run.t; if (p.state !== 'shut'){ q.open = run.t; q.forced = !p.haveKey; const kp = run.d.props[p.keyProp]; q.others = !!(kp && kp.byOthers); } } } }
+          if (p.needKey && !q){ q = {at: run.t, n0: night, site: site.name, gr, seed, who: M0 ? M0.temper : 'none', fl}; seen.set(id, q); }
+          if (q && q.open == null){ q.leftAt = run.t; q.n1 = night; if (p.state !== 'shut'){ q.open = run.t; q.forced = !p.haveKey; const kp = run.d.props[p.keyProp]; q.others = !!(kp && kp.byOthers); } } } }
       if (!run.result){ out.unended++; out.bad.push(`${site.name} G${gr} seed ${seed} (${M0 ? M0.temper : 'none'}): never ended`); }
-      for (const [, q] of seen){ if (q.open == null) q.open = run.t; const w = q.open - q.at; out.locks++; out.worst = Math.max(out.worst, w); if (q.forced) out.forced++; if (q.others) out.byOthers++;
+      for (const [, q] of seen){ if (q.open == null) q.open = run.t; const w = q.open - q.at - ((q.n1 || night) - q.n0); out.locks++; out.worst = Math.max(out.worst, w); if (q.forced) out.forced++; if (q.others) out.byOthers++;
         if (v) console.log(`${q.site} G${gr} floor ${q.fl + 1} ${q.who}: locked ${Math.round(w)}s${q.forced ? ' (forced)' : ''}${q.others ? ' (keeper searched by others)' : ''}`);
         if (w > KEY_FAIL) out.bad.push(`${q.site} G${gr} seed ${q.seed} floor ${q.fl + 1} (${q.who}): locked ${Math.round(w)}s${q.others ? ', its keeper searched by the others' : ''}`); } } }
   return out;
