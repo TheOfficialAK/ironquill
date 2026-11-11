@@ -6,11 +6,12 @@
    When raiders or the Cult are seen coming, squads stay home and those still on the outward road turn back; the player
    can also call any squad home. Squad heroes can be promoted into the Company (sim/company.js).
    Seeded from the hall clock: the same hours give the same squads and the same contracts. */
+import { noteBack } from './backs.js';
 import { fills } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, blocked, entrances, dayNo, roman, xpNeed, perLevel, gainXp } from './realm.js';
 import { injured, postBound, pastOldBeds, guildBeds } from './hall.js';
-import { canCaptain, captainsOf, SQUAD_MAX, ORDERS, orderOf, poolK, notePool, PURSE } from './muster.js';      // captains, standing orders, the renown pool, the squads' purses (iq-m5-173, the guild growth's G2)
+import { canCaptain, captainsOf, SQUAD_MAX, ORDERS, orderOf, poolK, poolKeeps, notePool, PURSE } from './muster.js';      // captains, standing orders, the renown pool, the squads' purses (iq-m5-173, the guild growth's G2)
 import { famsOf } from './settings.js';
 import { FAMILIES, familyProgress } from './monsters.js';
 import { cultThreat } from './cult.js';
@@ -161,7 +162,8 @@ export function squadsHour(g, know){
     const T = q.trip;
     if (T){
       if (!T.recalled && !T.settled && (g.clock || 0) >= T.done){ if (T.sq){ if (finishQuest(g, q, know)) settled = true; } else { settleSquad(g, q, know); settled = true; } }
-      if ((g.clock || 0) >= T.end){ q.trip = null; q.readyAt = (g.clock || 0) + REST[(g.charter || {}).care || 'Balanced']*HOUR*(1 - relicPower(g, 'rest')) + (q.resting ? PURSE.rest*DAY : 0); }      // (a squad home from a loss with its purse near empty rests a while longer, on half a wage: sim/steward.js)
+      if ((g.clock || 0) >= T.end){ noteBack(g, {names: (T.party || q.members || []).filter(n => g.heroes[n]), from: 'squad', squad: q.name, since: T.start, won: q.lastWon});      // (home to the Quarter: for the talk, iq-m5-202)
+        q.trip = null; q.readyAt = (g.clock || 0) + REST[(g.charter || {}).care || 'Balanced']*HOUR*(1 - relicPower(g, 'rest')) + (q.resting ? PURSE.rest*DAY : 0); }      // (a squad home from a loss with its purse near empty rests a while longer, on half a wage: sim/steward.js)
       continue;
     }
     if (q.resting && (g.clock || 0) >= (q.readyAt || 0)) q.resting = false;
@@ -204,11 +206,19 @@ function finishQuest(g, q, know){
   if (o.keep > 0) q.purse = (q.purse || 0) + o.keep; notePool(g, o.renown); if (!o.ok) restIfPoor(g, q);
   return T.sq.kind === 'lair';
 }
+/* a squad's roster: a named monster that is due kept only as the pool's share (iq-m5-209; the policing reads it) */
+export const squadMonsters = (M0, seed, k) => M0 && M0.champ && M0.champ.named && !poolKeeps((seed >>> 0) + 4999, k) ? Object.assign({}, M0, {champ: null}) : M0;
 /* a squad's contract, settled by the summary model; the feed says who it was; returns whether it was won */
 function settleSquad(g, q, know, forQuest){
   const T = q.trip, site = siteById(T.site), names = T.party.filter(n => g.heroes[n]); T.settled = true; if (names.length < 2) return false;
-  const opts = contractOpts(g, site, T.ent), gs = startOf(g, site, names); gs.mods = null;
+  const opts = contractOpts(g, site, T.ent, true), gs = startOf(g, site, names); gs.mods = null;      // (a squad never carries the Company's Heat, iq-m5-203)
   const k = poolK(g);      // the renown pool (iq-m5-173, the guild growth's E1): every squad earning shares one pooled share
+  // a named monster that is due meets a squad only as the pool's share (iq-m5-209): the named are the guild's old scores,
+  // and their fall the biggest renown a contract brings; with a dozen squads at work a named one came back in a squad's
+  // contract four times in five, settled for the pool's sliver, and the Company met its own nemeses a third as often as
+  // before G2 (measured: the gap of a sixth in renown was almost all of it). Many squads now meet them as often as one
+  // did; the rest wait for the Company's next contract
+  opts.monsters = squadMonsters(opts.monsters, T.seed, k);
   const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id; res.squadName = q.name; res.renownShare = SQ_TUNE.renown*k; res.poolK = k;
   // a squad's kills count half towards the Bestiary: the chapters are the Company's to earn (and the pool shares them)
   const M = res.result.monsters; if (M && M.kills) for (const f in M.kills) M.kills[f] = Math.round(M.kills[f] / 2 * k);
@@ -218,7 +228,7 @@ function settleSquad(g, q, know, forQuest){
   // a squad keeps most of its takings as its own pay and upkeep and hands the guild its share (so the guild's gold grows
   // at the pace it did before the squads: iq-m5-013, the user's ask); the Banner of the First Company raises the share
   { const earned = g.gold - gold0, keep = Math.round(earned * (1 - Math.min(1, SQ_TUNE.share * (1 + relicPower(g, 'squad'))))); if (keep > 0){ const ks = Math.min(keep, Math.round(keep * Math.max(0, res.result.gold || 0) / Math.max(1, earned))); earn(g, -ks, 'squads'); if (keep > ks) earn(g, -(keep - ks), 'sales'); q.purse = (q.purse || 0) + keep; } }      // the books: the squad's pay, from its contract's gold and its sales alike; it goes into the squad's own purse, which pays its wages (iq-m5-173, D1)
-  const won = res.result.won; q.record[won ? 'won' : 'lost']++; q.record.gold += g.gold - gold0; q.record.renown += R.renown - rn0; notePool(g, R.renown - rn0);
+  const won = res.result.won; q.lastWon = !!won; q.record[won ? 'won' : 'lost']++; q.record.gold += g.gold - gold0; q.record.renown += R.renown - rn0; notePool(g, R.renown - rn0);
   if (!won) restIfPoor(g, q);
   q.last = {day: dayNo(g), site: site.id, won, gold: g.gold - gold0};
   noteBeyond(g, {kind: 'squad', seed: T.seed >>> 0, party: snapParty(g, names), lv: opts.level, grade: site.grade, fam: ((opts.monsters || {}).list || [{}])[0].fam || 'undead', won, land: {terrain: site.terrain}, where: site.name, sub: `${q.name} at ${site.name}`, line: `${q.name} ${won ? 'cleared' : 'fell back from'} ${site.name}.`});

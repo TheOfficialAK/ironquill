@@ -17,6 +17,7 @@
    words only, on its own random stream; the rumour (since iq-m5-127) is picked from the sim's own stream and what it
    names is charted when the Company hears it (keeperRumour, hearKeeper). Keeper dialogue lives in this file's own
    tables. */
+import { otherLine, TALKBANK_TUNE } from './talkbank.js';
 import { personById, hearLegendFrom } from './life.js';
 import { speak } from './voices.js';
 import { placeById } from './world.js';
@@ -47,7 +48,8 @@ const GROUP = {tavern: 'drink', inn: 'drink', longhouse: 'drink', taleroom: 'dri
   bathhouse: 'bath', spa: 'bath',
   rollsroom: 'learned', cordhouse: 'learned', passhouse: 'learned', customhouse: 'watch', militiahall: 'watch', lawhouse: 'watch', commandtent: 'watch', refuge: 'faith', ragcourt: 'drink', droveyard: 'drink', masterwagon: 'trade',
   smackhouse: 'trade', bellhut: 'trade', driftstore: 'trade', icehut: 'trade', eggerhut: 'trade', cuttershall: 'smith', furnacehouse: 'smith', fitter: 'trade', herbhouse: 'trade', mummerscart: 'trade', beastwagon: 'trade',
-  sluicehouse: 'horse', hedgeshed: 'horse', reedstore: 'horse', cartyard: 'horse', settlerhut: 'horse'};
+  sluicehouse: 'horse', hedgeshed: 'horse', reedstore: 'horse', cartyard: 'horse', settlerhut: 'horse',
+  guidehut: 'watch', mulefold: 'horse', fellerslodge: 'horse', mootlodge: 'learned'};
 export const groupOf = svc => GROUP[svc] || 'other';
 
 /* who runs a building the life engine's people do not staff (a signature building, a work): what they are called, and the
@@ -63,7 +65,8 @@ export const KEEPER_ROLE = {taleroom: ['keeper of the tale room', 'innkeeper'], 
   furnacehouse: ['furnace master', 'smith'], icehut: ['ice-fisher', 'trader'], lawhouse: ['lawspeaker', 'scholar'], cordhouse: ['knot-cord elder', 'scholar'], bellhut: ['bell boatman', 'trader'], militiahall: ['militia captain', 'watchman'],
   sluicehouse: ['miller', 'farmer'], hedgeshed: ['hedger', 'farmer'], droveyard: ['drove master', 'farmer'], reedstore: ['reed-cutter', 'farmer'], herbhouse: ['herb-wife', 'trader'], cartyard: ['carter', 'farmer'],
   passhouse: ['pass-keeper', 'watchman'], refuge: ['refuge keeper', 'priest'], driftstore: ['beachcomber', 'trader'], eggerhut: ['cliff-man', 'farmer'], mummerscart: ['mummers\' master', 'trader'], beastwagon: ['showman', 'trader'],
-  masterwagon: ['caravan master', 'trader'], commandtent: ['sergeant', 'watchman'], settlerhut: ['headman', 'farmer'], fitter: ['fitter', 'trader']};
+  masterwagon: ['caravan master', 'trader'], commandtent: ['sergeant', 'watchman'], settlerhut: ['headman', 'farmer'], fitter: ['fitter', 'trader'],
+  guidehut: ['fell guide', 'watchman'], mulefold: ['muleteer', 'ostler'], fellerslodge: ['head woodcutter', 'woodcutter'], mootlodge: ['keeper of the moot-lodge', 'scholar']};
 const FIRST = ['Aldo', 'Bertil', 'Cora', 'Dunstan', 'Edda', 'Fenn', 'Greta', 'Hob', 'Ilsa', 'Jory', 'Katrin', 'Lowe', 'Mabel', 'Nell', 'Osgar', 'Petra', 'Quill', 'Rowan', 'Sabine', 'Tobin', 'Ulla', 'Wat', 'Yolanda', 'Elric'];
 const FAMILY = ['Ashdown', 'Brightwater', 'Coppersmith', 'Dunmore', 'Fallow', 'Gorse', 'Hartwell', 'Kettle', 'Larkin', 'Marsh', 'Oakes', 'Pell', 'Reed', 'Sallow', 'Thatcher', 'Underhill', 'Wren', 'Yarrow'];
 /* a view keeper's name: the same for the building every time */
@@ -99,6 +102,33 @@ const OPEN = {
   other: {s: ['Good day to you.', 'Can I help you with something?', 'Strangers are rare enough. Welcome.'],
     k: ['Good to see «G» back.', 'Back again? Welcome.'],
     f: ['{h}! Always a pleasure.', 'For «G», anything within reason.']}};
+/* what each counter's keeper says of their own counter (iq-m5-208: every counter drawn as a place, and talk for every
+   new feature): the things set out on it, by how the day is going (easy, a feast's merry, a raided town's grim) */
+const COUNTER_SAY = {
+  temple: {easy: ['The basins are filled fresh each morning. Bring your hurt to the rail.', 'Mind the candles by the rail; they\'re for the ones who didn\'t come back.', 'The glass throws its colours on the floor about now. People come just to stand in it.', 'An offering\'s whatever you can spare. The healing\'s the same either way.', 'We\'ve dressings by the altar, if you\'re heading back out.'],
+    merry: ['Feast or no feast, someone always needs a wound seen to.', 'The altar cloth\'s the good one today. Try not to bleed on it.'],
+    grim: ['We\'ve had cots along the rail since the Cult came. Every basin\'s been used.', 'I\'ve lit more candles this week than all last winter.']},
+  shrine: {easy: ['It\'s only a ledge and a saint, but it\'s kept a few travellers on their feet.', 'Someone leaves fresh flowers every morning. I\'ve never caught who.', 'Sit by the ledge and I\'ll clean that up. It won\'t take long.', 'The candles are cheap. The prayers are free.'],
+    merry: ['Even the saint looks cheerful today. Must be the flowers.'],
+    grim: ['The niche was smoke-black when we came back. I scrubbed it all night.']},
+  apothecary: {easy: ['Don\'t touch the jars on the top shelf. Some of them bite back.', 'The herbs on the beam want another week. The ones in the jars are ready.', 'The still\'s been going since dawn. That\'s your healing draughts, that is.', 'Red for wounds, green for mending. Don\'t mix them up on the road.', 'Bandages are boiled, every one. People laugh, but it helps.'],
+    merry: ['Busy day for headaches tomorrow. I\'ve a remedy ready.'],
+    grim: ['I\'m down to the last of the yarrow. Everything went on burns.']},
+  stables: {easy: ['That one in the end stall\'s for sale, if «G» wants it. Steady as a wall.', 'Saddles are oiled, bridles mended. Just the hay to haul.', 'A good beast saves you more days on the road than you\'d think.', 'Don\'t stand behind the grey. I keep telling people.', 'Mules are stubborn, but they\'ll carry what a horse won\'t.'],
+    merry: ['Half the town\'s borrowed a horse for the feast. I\'ll get them back lame, you watch.'],
+    grim: ['The Cult ran off half the horses. The ones left won\'t settle.']},
+  smithy: {easy: ['Lay it on the bench. I\'ll take a look once this piece cools.', 'A good edge is half the fight. The other half is you.', 'The fire\'s hot and the bellows are wheezing. Same as me.', 'I can hone it. I can\'t make it something it isn\'t.'],
+    merry: ['Feast day, and still someone brings me a dented helm. Fair enough.'],
+    grim: ['Every blade in town\'s been through here since the raid. Notched to the hilt.']},
+  jeweller: {easy: ['Look all you like, but look through the glass.', 'That tray changes every few days. The good stones don\'t stay long.', 'A ruby\'s for a blade, a sapphire for armour. Everyone asks.', 'Under the lamp they all shine. Outside is where you see the flaws.'],
+    merry: ['People buy rings on feast days. Then they come back to sell them.'],
+    grim: ['I hid the best stones under the floor when the Cult came. Most of them are still there.']},
+  library: {easy: ['Quietly. Even the ladder creaks too loud in here.', 'There\'s a book on the desk this week. Somebody\'s calling will want it.', 'Most of these were copied by hand. Mind your fingers.', 'Some books teach a skill. Most teach patience.'],
+    merry: ['The scholars have all gone to the feast. Peace at last.'],
+    grim: ['We carried the oldest books out the back while the town burned.']}};
+const counterSay = (g, K, mood) => { const C = COUNTER_SAY[K.svc]; if (!C) return null; const r = rng(hashSeed('countersay', (g.realm && g.realm.seed) || 0, K.pid || K.name, Math.floor(hourOf(g)/KEEPER_TUNE.every)));
+  const L = (mood === 'grim' && C.grim) || (mood === 'merry' && r() < .5 && C.merry) || C.easy; return r() < .6 ? L[Math.floor(r()*L.length)] : null; };
+export const counterSayCount = () => Object.values(COUNTER_SAY).reduce((a, C) => a + Object.values(C).reduce((b, L) => b + L.length, 0), 0);
 /* the weather and the season, as said indoors */
 const WX = {rain: ['Come in out of the wet. Shake off by the door, not on the floor.', 'Raining stair-rods again. Good for trade, bad for the roof.', 'Wet out? Course it is. It\'s been wet since the thaw.'],
   storm: ['Hear that wind? The shutters won\'t last the night.', 'Nobody sensible\'s on the roads in this.', 'Lightning struck the mill last storm. Mind how you go.'],
@@ -177,11 +207,15 @@ export function keeperTalk(g, K, o = {}){
   const hr = (H % 24 + 24) % 24, f = feastAt((g.realm && g.realm.seed) || 0, place, H), th = (g.realm && g.realm.cult && g.realm.cult.threat) || 0, ri = rankIndex((g.realm && g.realm.rank) || 'F');
   const on = raidedNow(g, place) ? pick(ON.raided) : f ? pick(ON.feast).replace('{f}', f.name) : th > 55 ? pick(ON.cultHigh) : ri >= 4 && st.step < 2 ? pick(ON.rankHigh) : ri <= 0 && tier === 's' && r() < .35 ? pick(ON.rankLow) : r() < .5 ? pick(ON.cultLow) : null;
   if (on) lines.push(fill(on));
+  // what else is going on that a keeper would mention across the counter (sim/talkbank.js, iq-m5-202): raiders seen on the
+  // road, a dungeon near by filling again, the squads passing through, the board and the shelves
+  if (r() < TALKBANK_TUNE.keeper){ const x = otherLine(g, 'keeper', 'town', {place}, r); if (x && !lines.includes(x.text)) lines.push(x.text); }
   // the weather and the hour, said indoors
   const wx = weatherAt(g).k, sea = seasonAt(today(g)).season, closing = o.closesIn != null && o.closesIn <= 1;
   const w = r() < .6 ? pick(WX[wx]) : pick(WX[sea]); if (w) lines.push(w);
   const hs = closing ? pick(HOUR_SAY.closing) : hr < 9 ? pick(HOUR_SAY.morning) : hr >= 22 || hr < 5 ? pick(HOUR_SAY.night) : hr >= 18 ? pick(HOUR_SAY.evening) : null; if (hs && r() < .7) lines.push(hs);
   const mood = raidedNow(g, place) ? 'grim' : f ? 'merry' : wx === 'storm' || wx === 'rain' ? 'cosy' : 'easy', who = {name: K.name, cls: K.cls, traits: K.traits || []};
+  { const cs = counterSay(g, K, mood); if (cs) lines.splice(1, 0, cs); }      // the counter's own words (iq-m5-208), from its own stream
   const say = l => speak(who, cap(l), r, mood === 'grim' ? 'grieving' : null);      // in their own voice (sim/voices.js), plainly in a town that grieves
   return {lines: lines.map((l, i) => i ? cap(l) : say(l)), rumour: cap(keeperRumour(g, K).text), mood};      // (the voice's flourish once, on the opener: never a closer on every line)
 }

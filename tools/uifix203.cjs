@@ -117,6 +117,18 @@ const PORT = +(process.argv[2] || process.env.PORT || 8765), DIR = process.argv[
       const o = b.avoid.find(q => b.x < q.x + q.w && b.x + b.w > q.x && b.y < q.y + q.h && b.y + b.h > q.y); if (o){ bad.push(`bubbles: one drawn under a HUD box at ${o.x},${o.y} ${o.w}x${o.h} (${site})`); break; } }
     if (process.env.V) console.log(site, B.list.length, 'bubbles');
     if (seed === 4242) await shot('bubbles'); }
+  // the epic's card on the realm map (the full UI audit, 11 Nov: a town's name drawn under it on an iPhone SE): the map
+  // looked at with each lasting place under the card, no label's words under the card's
+  { const E = await p.evaluate(async () => { const q = window.__iq, out = []; q.hud.modal = null; q.hud.showResult = null; try { await q.testEpic('karrow', {ask: true}); } catch (e){ return ['no epic to ask: ' + e]; }
+      q.hud.open({k: 'realm', co: true}); await new Promise(r => setTimeout(r, 800)); const W = await import('/src/sim/world.js'), M = q.realmMap;
+      for (const P of Object.values(W.PLACES).slice(0, 40)){ if (P.x == null) continue; M.glide = null; M.follow = false; M.focus(P.x, P.y + 4);
+        globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()}; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const A = globalThis.__IQ_AUDIT; A.on = false; const card = A.texts.filter(t => /AN EPIC JOURNEY/.test(t.str))[0]; if (!card) continue;
+        const cardT = A.texts.filter(t => t.seq > card.seq), lab = A.texts.filter(t => t.seq < card.seq && t.y > card.y);
+        for (const a of lab) for (const b of cardT) if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h){ out.push(`"${a.str}" under the epic's card ("${b.str}") with the map at ${P.name}`); break; }
+        if (out.length) break; }
+      q.guild.realm.epics.ask = null; return out; });
+    for (const x of E) bad.push('epic card: ' + x); }
   for (const e of errs) bad.push('page error: ' + e);
   await b.close();
   if (bad.length){ for (const x of bad) console.log('FAIL ' + x); process.exit(1); }

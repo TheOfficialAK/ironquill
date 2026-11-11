@@ -3,9 +3,11 @@ import { TAP, swallow } from './tapslop.js';
 import { whole } from '../sim/numfmt.js';
 import { stageOf, siteLine } from './buildsite.js';      // a room being raised, by stages (iq-m5-198)
 import { stressWord, earnedOf, VIRTUES } from '../sim/stress.js';
-import { epicLine, epicCards, epicAskCard, epicChip, epicSheet } from './epicview.js';
+import { epicLine, epicCards, epicAskCard, epicAskGeom, epicChip, epicSheet } from './epicview.js';
 import { EPICS, stageNow } from '../sim/epic.js';      // epic journeys (iq-m5-187)
-import { nextNote, dropNote } from '../sim/ladder.js';      // the what's-new note (iq-m5-077)
+import { nextNote, dropNote, topGradeOf } from '../sim/ladder.js';
+import { commBlocks } from './commsheet.js';      // the guild board's commissions (iq-m5-203)
+import { fixHeat, heatOpen, setHeat, barMod, heatInfo, heatWords, stepsAt, ALL_MODS, STEP_WORDS, HEAT_TUNE, HEAT_MAX, HEAT_HOOKS } from '../sim/heat.js';      // the Heat dial (iq-m5-203)      // the what's-new note (iq-m5-077)
 import { AWAY_WORDS } from '../sim/awaytime.js';      // time away's worth in plain words (iq-m5-072)
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { SUBS, SUBS_OF, heroSub, subReady, takeSub } from '../sim/subclasses.js';
@@ -26,6 +28,8 @@ import { heroLayers } from './world.js';
 import { itemIcon, drawPortrait } from './gearart.js';
 import { heroPortrait } from './portrait.js';      // busts (iq-m5-185)
 import { boardScene, shopScene, stallSpec, SCENE_H } from './placescene.js';
+import { counterScene, counterKeeperSpec } from './counterscene.js';      // Greywater's temple and stables as places (iq-m5-208)
+const GW_COAT = [['#a8784a', '#8a5a32', '#6a4222', '#3a2414'], ['#8a8078', '#6a6058', '#4a423c', '#2a2420'], ['#8a4a2a', '#6a3218', '#4a200e', '#2a1408'], ['#3a3236', '#2a2428', '#1c181c', '#100c10']];
 import { folkSpec } from './portrait.js';
 import { keeperOf } from '../sim/keepers.js';
 import { exprOfMood } from './bustrig.js';
@@ -466,11 +470,11 @@ export class Hud {
     const l2 = wrap(run.deathmarkOn ? (run.d.lastFloor ? 'Deathmark on this floor' : 'Deathmark below') : `Lv ${run.level}  ·  ${run.bossName} waits`, cw - 16);
     // the time keeps one place, at the right of the top line (the user, 31 Oct: it jumped between lines as it grew)
     const NC = run.busy && run.busy.kind === 'night' ? run.busy : null, nl = NC ? (NC.phase === 'sleep' ? (NC.inFight ? 'Roused in the night' : 'Asleep, one on watch') : NC.phase === 'strike' ? 'Packing up to go on' : 'Making camp') : null;      // (camped inside the dungeon, iq-m5-130)
-    const l3 = packLine([nl, run.weather && run.weather.k !== 'clear' ? WEATHER_NAME[run.weather.k] : null, `${run.slain} slain`], cw - 16); cardH = 16 + (l2.length + l3.length)*10;
+    const l3 = packLine([nl, run.weather && run.weather.k !== 'clear' ? WEATHER_NAME[run.weather.k] : null, `${run.slain} slain`], cw - 16); const lh = run.heat ? wrap(heatWords(run.heat), cw - 16) : []; cardH = 16 + (lh.length ? 3 : 0) + (l2.length + lh.length + l3.length)*10;      // the contract's Heat (sim/heat.js, iq-m5-203)
     panel(g, 4, y0 + 8, cw, cardH);
     const tRoom = textWidth('00:00') + 8, gl = 'GRADE ' + roman(run.grade), fl = textWidth(gl) + textWidth(`  ·  FLOOR ${run.floorIdx + 1}`) <= cw - 16 - tRoom ? `·  FLOOR ${run.floorIdx + 1}` : `·  F${run.floorIdx + 1}`;      // the floor you are on, never of how many (the user, 3 Nov: dungeons keep their depth a mystery)
     T(g, gl, 12, y0 + 14, GOLD); T(g, fl, 12 + textWidth(gl) + 6, y0 + 14, DIM); T(g, mmss(run.t), 4 + cw - 8, y0 + 14, FAINT, 'right');
-    l2.forEach((l, i) => T(g, l, 12, y0 + 24 + i*10, run.deathmarkOn ? RED : DIM)); const y3 = y0 + 24 + l2.length*10;
+    l2.forEach((l, i) => T(g, l, 12, y0 + 24 + i*10, run.deathmarkOn ? RED : DIM)); const yh = y0 + 24 + l2.length*10; lh.forEach((l, i) => T(g, l, 12, yh + i*10, GOLD)); if (lh.length) this.tipHit(8, yh - 2, cw - 8, lh.length*10 + 2, 'heat'); const y3 = yh + lh.length*10;
     l3.forEach((l, i) => T(g, l, 12, y3 + i*10, FAINT));
     if (NC) this.tipHit(8, y3 - 2, cw - 8, 12, 'dungeonCamp');      // (what a camp inside the dungeon is: its tip, iq-m5-130)
     }
@@ -784,6 +788,20 @@ export class Hud {
           T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
           this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.quests = v; save(); }, tip: 'questsCharter:' + v}); });
         dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
+    // the Heat dial (iq-m5-203, sim/heat.js; the design's 10A and 11A): 0 to 5 steps, each a modifier the grade allows; bar any
+    { fixHeat(G); const open = heatOpen(G), n = C.heat | 0, tg = topGradeOf(G.realm.rank, GRADES, rankIndex), cap = stepsAt(tg);
+      const dl = wrap(!open ? `The Heat dial opens at rank ${HEAT_TUNE.rank}: harder contracts for more gold, materials and finer finds, never XP or renown.` : `${STEP_WORDS[n]}.${n ? ` Each step about ${Math.round(HEAT_TUNE.gold*100)}% more gold and materials. The Steward sets it aside for quests, story steps and first clears, and drops a step after a loss.` : ''}${n > cap ? ` The deepest grade the guild may take allows ${cap === 1 ? 'one step' : cap + ' steps'}.` : ''}`, w - 20);
+      const pool = ALL_MODS.filter(k => { const I = heatInfo(k); return I && I.grade <= Math.max(2, tg); }), cw3 = Math.floor((w - 24) / 2), rows = Math.ceil(pool.length / 2);
+      B.push({h: 31 + dl.length*10 + 6 + (open ? 12 + rows*16 : 0), draw: by => { this.tipT(g, 'HEAT', x + 10, by, DIM, 'left', 'heat'); if (open) T(g, `HEAT ${n}`, x + w - 10, by, n ? GOLD : DIM, 'right'); const yy = by + 10, bw = Math.floor((w - 20 - 5*3) / 6);
+        for (let i = 0; i <= HEAT_MAX; i++){ const bx = x + 10 + i*(bw + 3), sel = n === i;
+          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
+          T(g, String(i), bx + bw/2, yy + 6, !open ? FAINT : sel ? GOLD : i > cap ? FAINT : DIM, 'center');
+          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { if (!open){ this.note = {text: `The Heat dial opens at rank ${HEAT_TUNE.rank}.`, t: 0}; return; } setHeat(G, i); save(); }, tip: 'heat'}); }
+        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT));
+        if (!open) return; const ly = yy + 21 + dl.length*10 + 4; this.tipT(g, 'MODIFIERS (TAP TO BAR)', x + 10, ly, FAINT, 'left', 'heatBar');
+        pool.forEach((k, i) => { const I = heatInfo(k), bx = x + 10 + (i % 2)*(cw3 + 4), by2 = ly + 11 + Math.floor(i / 2)*16, barred = C.heatBar.includes(k), wait = I.hook && !HEAT_HOOKS[I.hook];
+          nine(g, 'plate', bx, by2, cw3, 14, 3); T(g, fit((barred ? 'BARRED: ' : '') + I.name.toUpperCase(), cw3 - 6), bx + cw3/2, by2 + 4, barred ? RED : wait ? FAINT : DIM, 'center');
+          this.hits.push({x: bx, y: by2, w: cw3, h: 14, fn: () => { barMod(G, k, !barred); save(); }, tip: 'heat:' + k}); }); }}); }
     // epic journeys (iq-m5-187): Osric suggests one when the Company is ready (ASK ME), or never; only your yes begins one
     { const on = (C.epics || 'ask') !== 'never', dl = wrap(on ? 'When the Company is ready for an epic journey, Osric asks you on a card: TAKE IT ON or NOT YET. Only your yes begins one, and you watch it.' : 'Osric never suggests an epic journey. They wait in the quest book: TAKE IT ON there when you want one.', w - 20);
       B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'EPIC JOURNEYS', x + 10, by, DIM, 'left', 'epicsCharter'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
@@ -1385,7 +1403,7 @@ export class Hud {
     } else if (m.k === 'supply' || m.k === 'contract'){
       let title, lines = [], col = CREAM, head = '';
       if (m.k === 'supply'){ const [nm, desc] = SUPPLY[m.key]; title = 'SUPPLIES'; head = `${nm}  ·  ${run.supplies[m.key]}`; lines = [desc]; }
-      else { title = 'CONTRACT'; head = run.name; lines = [`Grade ${roman(run.grade)}, level ${run.level}.${run.floors > 1 ? ' A lieutenant holds each way down, and how deep it goes is found by going down.' : ''}`, run.deathmarkOn ? `The last floor is a Deathmark battle against ${run.bossName.replace(/^The /, 'the ')}: any hero who falls there is gravely wounded, carried home and out for a week, with a scar to show for it.` : `${run.bossName} waits on the last floor. Heroes who fall here are hurt, not lost.`, `Gold so far: ${whole(run.gold)}. Items for the guild: ${run.items.length}.`]; }
+      else { title = 'CONTRACT'; head = run.name; lines = [`Grade ${roman(run.grade)}, level ${run.level}.${run.floors > 1 ? ' A lieutenant holds each way down, and how deep it goes is found by going down.' : ''}`, run.deathmarkOn ? `The last floor is a Deathmark battle against ${run.bossName.replace(/^The /, 'the ')}: any hero who falls there is gravely wounded, carried home and out for a week, with a scar to show for it.` : `${run.bossName} waits on the last floor. Heroes who fall here are hurt, not lost.`, `Gold so far: ${whole(run.gold)}. Items for the guild: ${run.items.length}.`]; if (run.heat) lines.splice(2, 0, `${heatWords(run.heat)}. About ${Math.round(HEAT_TUNE.gold*100*run.heat.n)}% more gold and materials at the end, and finer finds.`); }
       const ph = 46 + lines.reduce((a, l) => a + wrap(l, w - 20).length*10 + 4, 0), py = y;      // the sheet sits at the bottom, sized to this panel
       panel(g, x, py, w, ph, title); closeBtn.call(this);
       T(g, head, x + 10, py + 12, col); let ly = py + 26; for (const l of lines) ly = para(l, x + 10, ly, w - 20) + 4;
@@ -1842,6 +1860,7 @@ export class Hud {
     else { const s2 = rum.find(q => 'rum:' + q.id === nsel); hd('RUMOURS');
       if (s2) B.push(this.tb(g, `Travellers talk of a Grade ${roman(s2.grade)} site out past ${s2.terrain === 'marsh' ? 'the fen' : s2.terrain === 'wood' ? 'the woods' : s2.terrain === 'hills' ? 'the hills' : s2.terrain === 'ash' ? 'the ash fields' : s2.terrain === 'peaks' ? 'the peaks' : 'the farms'}. The guild needs rank ${GRADES[s2.grade].rank} to be offered it.`, x + 10, w - 20, DIM, 3)); }
     if (!Tn.urgent) B.push(this.tb(g, 'Nothing urgent pinned up today. Notices go up every few days.', x + 10, w - 20, FAINT, 4));
+    for (const b of commBlocks(this, g, x, w, () => { this.onGuild && this.onGuild(); })) B.push(b);      // the board's commissions, pinned notes (iq-m5-203)
     B.push({h: 4, draw: () => {}}); hd('NEWS');
     for (const f of R.feed.slice(-12).reverse()) B.push(this.tb(g, `${onDay(f.day, G)}: ${f.text}`, x + 10, w - 20, f.bad ? '#ff9a8a' : f.good ? GREEN : FAINT, 1));
     this.pagedBlocks(g, 'board', B, x, ly, w, y + h - 8);
@@ -1933,31 +1952,38 @@ export class Hud {
     if (!Tn.stock.length) para('The shelves are bare until the next delivery.', x + 10, ly, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
+  /* Greywater's own temple and stables (sim/town.js), drawn as places like every other counter (iq-m5-208,
+     view/counterscene.js): the keeper behind the altar rail or by the tack, what they offer set out to tap, its row below */
   templeSheet(g, x, y, w, h, closeBtn, para){
-    const G = this.guild, save = () => this.onGuild && this.onGuild();
-    panel(g, x, y, w, Math.min(h, 220), 'TEMPLE'); closeBtn(); let ly = y + 20;
-    ly = para('Sister Ama mends the wounded for an offering. The Steward brings them here on its own when the Charter\'s Care is set to Protect.', x + 10, ly, w - 20, DIM) + 8;
-    const hurt = Object.entries(G.heroes).filter(([, hh]) => injured(G, hh));
-    if (!hurt.length) ly = para('Nobody in the guild needs mending.', x + 10, ly, w - 20, FAINT) + 4;
-    for (const [n, hh] of hurt){ const c = mendCost(G, hh), d = ((hh.injuredUntil - G.clock)/DAY).toFixed(1);
-      const PP = Math.max(28, this.thumb(0)), oy = ly + Math.round((PP - 28)/2);      // (a thumb apart, iq-m5-215)
-      T(g, n, x + 10, oy + 3, CREAM); this.tipT(g, `${d} days to mend`, x + 10, oy + 13, '#ffb070', 'left', 'mend');
-      this.button(g, x + w - 92, oy + 2, 82, `MEND  ${c}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = mend(G, n); save(); this.note = {text: r === 'ok' ? `${n} is back on their feet.` : 'Not enough gold.', t: 0}; };
-      ly += PP; }
-    this.hits.push({x, y, w, h: 220, fn: () => {}});
+    const G = this.guild, m = this.modal, save = () => this.onGuild && this.onGuild(), B = [];
+    panel(g, x, y, w, h, 'TEMPLE'); closeBtn(); void para;
+    B.push(this.tb(g, 'Sister Ama mends the wounded for an offering. The Steward brings them here on its own when the Charter\'s Care is set to Protect.', x + 10, w - 20, DIM, 6, 'mend'));
+    const hurt = Object.entries(G.heroes).filter(([, hh]) => injured(G, hh)), offers = hurt.map(([n, hh]) => ({key: 'mend:' + n, label: n.split(' ')[0].toUpperCase(), ic: {k: 'basin'}, tip: 'mend', hh, n}));
+    if (!hurt.length) B.push(this.tb(g, 'Nobody in the guild needs mending.', x + 10, w - 20, FAINT, 4));
+    const sel = offers.some(q => q.key === m.sel) ? m.sel : (offers[0] || {}).key;
+    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'temple', seed: 'greywater:temple', offers, sel, page: m.bay || 0, empty: hurt.length ? null : 'NOBODY TO MEND',
+      keeperSpec: counterKeeperSpec('greywater:temple:ama', 'temple', 'Sister Ama'), keeperId: 'greywater:temple', onPick: q => { m.sel = q.key; }, onPage: pg => { m.bay = pg; }, onKeeper: () => { this.note = {text: 'Sister Ama looks up from the altar and smiles.', t: 0}; }})});
+    for (const q of offers.filter(z => z.key === sel)){ const c = mendCost(G, q.hh), d = ((q.hh.injuredUntil - G.clock)/DAY).toFixed(1), n = q.n;
+      B.push({h: 28, draw: by => { T(g, n, x + 10, by + 3, CREAM); this.tipT(g, `${d} days to mend`, x + 10, by + 13, '#ffb070', 'left', 'mend');
+        this.button(g, x + w - 92, by + 2, 82, `MEND  ${c}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = mend(G, n); save(); this.note = {text: r === 'ok' ? `${n} is back on their feet.` : 'Not enough gold.', t: 0}; }; }}); }
+    this.pagedBlocks(g, 'temple', B, x, y + 12, w, y + h - 8);
+    this.hits.push({x, y, w, h, fn: () => {}});
   }
   stablesSheet(g, x, y, w, h, closeBtn, para){
-    const G = this.guild, t = G.realm.stable || 0, save = () => this.onGuild && this.onGuild();
-    panel(g, x, y, w, Math.min(h, 200), 'STABLES'); closeBtn(); let ly = y + 20;
-    this.tipT(g, 'NOW', x + 10, ly, FAINT, 'left', 'mounts'); this.tipT(g, `${STABLE[t].name}${t ? `: travel ${Math.round((1 - STABLE[t].speed)*100)}% faster` : ''}`, x + 50, ly, CREAM, 'left', 'mount:' + t); ly += 14;
-    const N = STABLE[t + 1];
-    if (N){ T(g, 'NEXT', x + 10, ly, FAINT); this.tipT(g, `${N.name}: travel ${Math.round((1 - N.speed)*100)}% faster`, x + 50, ly, GREEN, 'left', 'mount:' + (t + 1)); ly += 12;
-      T(g, 'COST', x + 10, ly, FAINT); T(g, `${whole(N.cost)} gold`, x + 50, ly, CREAM); ly += 16;
-      const bw = 150, bx = Math.round(x + w/2 - bw/2), ok = G.gold >= N.cost; this.button(g, bx, ly, bw, ok ? 'BUY' : 'NOT ENOUGH GOLD', null, ok ? GOLD : FAINT);
-      this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: 'Not enough gold yet.', t: 0}; return; } buyStable(G); save(); this.note = {text: `${N.name} joins the guild.`, t: 0}; }; ly += 28; }
-    else { ly = para('The guild travels by coach. Nothing faster can be had.', x + 10, ly, w - 20, GOLD) + 6; }
-    ly = para('Faster travel means more contracts a day, and less time on the road for ambushes.', x + 10, ly, w - 20, FAINT);
-    this.hits.push({x, y, w, h: 200, fn: () => {}});
+    const G = this.guild, m = this.modal, t = G.realm.stable || 0, save = () => this.onGuild && this.onGuild(), B = [];
+    panel(g, x, y, w, h, 'STABLES'); closeBtn(); void para;
+    B.push({h: 14, draw: by => { this.tipT(g, 'NOW', x + 10, by, FAINT, 'left', 'mounts'); this.tipT(g, `${STABLE[t].name}${t ? `: travel ${Math.round((1 - STABLE[t].speed)*100)}% faster` : ''}`, x + 50, by, CREAM, 'left', 'mount:' + t); }});
+    const N = STABLE[t + 1], offers = N ? [{key: 'mount', label: N.name.split(' ').pop().toUpperCase(), ic: {mule: t + 1 === 1, coat: GW_COAT[(t + 1) % GW_COAT.length]}, tip: 'mount:' + (t + 1)}] : [];
+    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'stables', seed: 'greywater:stables', offers, sel: 'mount', page: 0, empty: N ? null : 'NOTHING FASTER',
+      keeperSpec: counterKeeperSpec('greywater:stables', 'stables'), keeperId: 'greywater:stables', onPick: () => {}, onPage: () => {}, onKeeper: () => { this.note = {text: 'The ostler pats the nearest horse\'s neck and nods to you.', t: 0}; }})});
+    if (N){ B.push({h: 26, draw: by => { T(g, 'NEXT', x + 10, by, FAINT); this.tipT(g, `${N.name}: travel ${Math.round((1 - N.speed)*100)}% faster`, x + 50, by, GREEN, 'left', 'mount:' + (t + 1));
+        T(g, 'COST', x + 10, by + 12, FAINT); T(g, `${whole(N.cost)} gold`, x + 50, by + 12, CREAM); }});
+      B.push({h: 28, draw: by => { const bw = 150, bx = Math.round(x + w/2 - bw/2), ok = G.gold >= N.cost; this.button(g, bx, by, bw, ok ? 'BUY' : 'NOT ENOUGH GOLD', null, ok ? GOLD : FAINT);
+        this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: 'Not enough gold yet.', t: 0}; return; } buyStable(G); save(); this.note = {text: `${N.name} joins the guild.`, t: 0}; }; }}); }
+    else B.push(this.tb(g, 'The guild travels by coach. Nothing faster can be had.', x + 10, w - 20, GOLD, 6));
+    B.push(this.tb(g, 'Faster travel means more contracts a day, and less time on the road for ambushes.', x + 10, w - 20, FAINT, 4));
+    this.pagedBlocks(g, 'stables', B, x, y + 12, w, y + h - 8);
+    this.hits.push({x, y, w, h, fn: () => {}});
   }
   /* ---------------------------------------------------------------- the realm: the map fills the screen, a card on top, the feed below */
   /* the Company's next stop in plain words (the user, 31 Oct): the player's pick, else what the Steward will choose and
@@ -1973,7 +1999,7 @@ export class Hud {
   partyLine(){
     const G = this.guild, T = G.realm.trip, s = T && T.site && siteById(T.site), left = T && T.end ? Math.max(0, (T.end - G.clock) / HOUR) : 0;
     if (!T) return ['The Company is choosing its next stop.', null];
-    if (T.phase === 'out') return [T.smith && T.why ? `The Company is on the road ${T.why}  ·  ${left.toFixed(1)} h` : `The Company is on the road to ${T.kind === 'move' ? placeName(T.dest) : s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)];      // (a detour to a smith says why: sim/wear.js smithDetour)
+    if (T.phase === 'out') return [T.smith && T.why ? `The Company is on the road ${T.why}  ·  ${left.toFixed(1)} h` : `The Company is on the road to ${T.kind === 'move' ? placeName(T.dest) : s.name}${T.kind !== 'move' && T.heat && T.heat.n ? `  ·  ${heatWords(T.heat)}` : ''}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)];      // (a detour to a smith says why: sim/wear.js smithDetour)
     if (T.phase === 'back') return [`The Company is walking home from ${s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)];
     if (T.phase === 'delve') return [`The Company is in ${s.name}  ·  Grade ${roman(s.grade)}, level ${siteLevel(G, s)}`, null];
     if (T.phase === 'epic'){ const S0 = stageNow(G); return [`The Company is on ${(EPICS[T.epic] || {}).name || 'an epic journey'}${S0 ? `: ${S0.name}` : ''}`, null]; }      // (iq-m5-187)
@@ -2015,7 +2041,7 @@ export class Hud {
     const banner = this.arrived && this.live && this.arrived.t < 7 && !this.catchUp && !seatUp ? (() => { const al = wrap(`THE COMPANY REACHES ${this.arrived.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24));      // (the arrival banner as it is drawn below, wider for a long name)
       return {x: Math.round(W/2 - bw/2) - 4, y: Math.max(Math.round(H*.36), cardB + 8) - 8, w: bw + 8, h: 38 + al.length*10 + 4}; })() : null;
     const cuBox = this.catchUp ? {x: Math.round(W/2 - 130), y: Math.round(H*.42) - 14, w: 260, h: 62} : null;
-    if (M){ const placed = [banner, cuBox, this.catchUp ? null : this.campAskGeom(W, cardB + 4) || this.seatAskGeom(W, cardB + 4), fb, fc].filter(Boolean); M.keepOut = (M.keepOut || []).slice(0, 1).concat(placed); const free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
+    if (M){ const placed = [banner, cuBox, this.catchUp ? null : epicAskGeom(this, W, cardB + 4), this.catchUp ? null : this.campAskGeom(W, cardB + 4) || this.seatAskGeom(W, cardB + 4), fb, fc].filter(Boolean);      /* (the epic's card too: a town's name lay under it, iq-m5-205) */ M.keepOut = (M.keepOut || []).slice(0, 1).concat(placed); const free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
       const AU = globalThis.__IQ_AUDIT; if (AU && AU.on && M.regionText) for (const t of M.regionText) if (t.y >= cardB && t.y + t.h <= navY && free(t)){ const x0 = Math.max(0, t.x), x1 = Math.min(W, t.x + t.w); if (x1 > x0) AU.texts.push(Object.assign({}, t, {x: x0, w: x1 - x0, c: W})); }      // the regions' names written on the map under the labels (a name running off the map's edge is cut at it; one under a card is hidden by it), for the UI audit
       { const FLs = globalThis.__IQ_STEADY; if (FLs) FLs.hud = false; }      /* (the map's own labels move with the map: not the probe's) */
       const RL = globalThis.__IQ_LABELS, rec = (kind, b, text) => { if (RL) RL.push({kind, x: b.x, y: b.y, w: b.w, h: b.h, W, H, text, realm: true}); };      /* (the UI audit's eyes, iq-m5-215) */

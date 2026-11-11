@@ -14,6 +14,7 @@
    State g.realm.loans: [{id, name, kind, from, guild, col, site, gold, phase, start, end, path, jobEnd, res, seed}];
    g.realm.loanLog keeps the last few. Called hourly from basesHour (sim/camps.js). Deterministic: no Math.random. */
 import { whole } from './numfmt.js';
+import { noteBack } from './backs.js';
 import { DAY, HOUR, dayNo, siteById, xpNeed, gainXp } from './realm.js';
 import { hashSeed, rng } from './rng.js';
 import { earn } from './ledger.js';
@@ -81,6 +82,7 @@ export function loansHour(g){
       if (pay > 0) earn(g, pay, 'other'); if (q.res.xp) gainXp(h, q.name, q.res.xp);
       if (riv) touchRival(g, riv, q.res.won ? T.favour.won : T.favour.lost, 'request', `${q.name} of the «G» spent a day with them${q.res.won ? '' : ', and it went badly'}.`);
       feed(g, `${q.name} is home from the day with ${q.guild}: +${whole(pay)} gold, and a favour owed.`, {col: q.col, good: true});
+      noteBack(g, {names: [q.name], from: 'loan', since: q.t0 || q.start, won: !!q.res.won, hurt: q.res.hurt > 0, guild: q.guild});      // (for the talk, iq-m5-202)
       const log = R.loanLog || (R.loanLog = []); log.push({id: q.id, name: q.name, guild: q.guild, site: q.site, won: q.res.won, pay, at: g.clock}); if (log.length > LOAN_TUNE.keep) log.splice(0, log.length - LOAN_TUNE.keep); }
   } }
 

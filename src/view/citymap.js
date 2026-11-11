@@ -170,7 +170,10 @@ const SVC = {inn: [20, 15, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: 
   droveyard: [7, 5, {r: [2, 3, 3, 2, 0], near: 'gate', k: .6, out: 1}], reedstore: [9, 5, {r: [2, 3, 3, 2, 0], near: 'water', k: .5, out: 1}], herbhouse: [6, 5, {r: [3, 3, 2, 1, 0], out: 1}], cartyard: [7, 5, {r: [2, 3, 3, 2, 0], near: 'gate', k: .6, out: 1}],
   passhouse: [7, 6, {r: [2, 3, 3, 2, 1], out: 1}], refuge: [10, 8, {r: [1, 2, 3, 3, 2], near: 'gate', k: .4, out: 1}], driftstore: [7, 5, {r: [2, 3, 3, 2, 0], near: 'wet', k: 2.5}], eggerhut: [6, 5, {r: [3, 3, 2, 1, 0], out: 1}],
   mummerscart: [7, 6, {r: [1, 2, 3, 3, 3]}], beastwagon: [7, 6, {r: [1, 2, 3, 3, 3]}], masterwagon: [8, 6, {r: [1, 2, 3, 3, 3]}], commandtent: [9, 7, {r: [1, 2, 3, 3, 3]}], settlerhut: [8, 6, {r: [1, 2, 3, 3, 3]}],
-  fitter: [9, 8, {r: [0, 2, 3, 3, 1]}]};
+  fitter: [9, 8, {r: [0, 2, 3, 3, 1]}],
+  // the trailhead hamlets (iq-m5-208): the guides' hut at the top towards the fell, the mule fold by the gate, the
+  // woodcutters' lodge and the moot-lodge out towards the forest's edge
+  guidehut: [6, 6, {r: [2, 3, 3, 2, 0], out: 1}], mulefold: [7, 5, {r: [2, 3, 3, 2, 0], near: 'gate', k: .5, out: 1}], fellerslodge: [9, 6, {r: [3, 3, 2, 1, 0], out: 1}], mootlodge: [7, 7, {r: [3, 3, 2, 1, 0], out: 1}]};
 /* the gathering places (iq-m5-115, the user, 3 Nov: "for taverns or places where people gather, the space should be
    significantly bigger"): SVC's inns, taverns, guild halls, the longhouse, the temple, the tale room, the parlour, the
    saga-house, the church house, the court hall and the fish hall a third bigger each way again than iq-m5-076 made
@@ -214,13 +217,14 @@ const SIT_IN = {inn: 'sat at a table in {b} with something hot', tavern: 'sat at
   taleroom: 'sat listening to the tales in {b}', parlour: 'sat by the fire in {b}', sagahouse: 'sat listening to the skald in {b}', churchhouse: 'sat with the parish in {b}', temple: 'sat quietly in a pew in {b}',
   courthall: 'sat on the benches of {b}', seathall: 'sat at the house\'s tables in {b}', guild: 'sat talking shop in {b}', manor: 'sat with the household at {b}', barracks: 'sat with the watch in {b}', library: 'sat reading in {b}',
   spa: 'sat in the warmth of {b}', bathhouse: 'sat in the steam of {b}', lodge: 'sat by the fire in {b}', prizebooth: 'sat watching the bouts at {b}',
-  rollsroom: 'sat over the rolls in {b}', lawhouse: 'sat on the benches of {b}', refuge: 'sat by the fire in {b}', droveyard: 'sat with the drovers in {b}', settlerhut: 'sat at the settlers\' table in {b}', mummerscart: 'sat watching the mummers at {b}'};
+  rollsroom: 'sat over the rolls in {b}', lawhouse: 'sat on the benches of {b}', refuge: 'sat by the fire in {b}', guidehut: 'sat by the fire in {b} with the guides', fellerslodge: 'sat at the woodcutters\' table in {b}', mootlodge: 'sat quietly in {b}', droveyard: 'sat with the drovers in {b}', settlerhut: 'sat at the settlers\' table in {b}', mummerscart: 'sat watching the mummers at {b}'};
 const EAT = new Set(['inn', 'tavern', 'longhouse', 'meadhall', 'parlour', 'taleroom']);
 /* the houses' seats (iq-m5-189): each house's manor and great hall by name (sim/houses.js HOUSES[k].seat) */
 const SEAT_NAMES = {varrow: ['Varrow House', 'Varrow\'s great hall'], ashcombe: ['Ashcombe Hall', 'Ashcombe\'s great hall'], morrandt: ['The Morrandt Keep', 'Morrandt\'s great hall']};
 const VILLAGE_SVC = {inn: [17, 13], smithy: [10, 8], shrine: [6, 6], stables: [9, 7], apothecary: [8, 8], tradepost: [10, 9], parlour: [9, 8], barn: [8, 6],
   watchhut: [5, 5], coltbarn: [7, 6], wisphouse: [5, 5], bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [9, 7], seathall: [11, 7],
-  sluicehouse: [5, 5], hedgeshed: [7, 4], droveyard: [6, 5], reedstore: [7, 5], herbhouse: [5, 5], cartyard: [6, 5], passhouse: [6, 5], refuge: [9, 7], driftstore: [6, 4], eggerhut: [5, 4], settlerhut: [7, 5]};
+  sluicehouse: [5, 5], hedgeshed: [7, 4], droveyard: [6, 5], reedstore: [7, 5], herbhouse: [5, 5], cartyard: [6, 5], passhouse: [6, 5], refuge: [9, 7], driftstore: [6, 4], eggerhut: [5, 4], settlerhut: [7, 5],
+  guidehut: [6, 5], mulefold: [6, 5], fellerslodge: [8, 5], mootlodge: [6, 6]};
 /* a village's shop sized for its own ground (iq-m5-143: the World Builder's call): Millbrook's smithy a little smaller
    than a village smithy elsewhere, so its market hall keeps its plot and no household is moved off the map */
 export const SHOP_FIT = {millbrook: {smithy: [9, 8]}};
@@ -416,6 +420,10 @@ export function* buildCitySteps(placeId, works){
     else if (b.svc === 'cordhouse'){ nearPut('washline', ox + d0[3]*2, oy + d0[2]*2, 1, null, 3); nearPut('creels', ox - d0[3]*2, oy - d0[2]*2, 1, null, 2); }
     else if (b.svc === 'rollsroom' || b.svc === 'passhouse' || b.svc === 'refuge'){ nearPut(b.svc === 'passhouse' ? 'signpost' : 'stonebench', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, {face: 'lane'}, 2); if (b.svc !== 'rollsroom') nearPut('woodstack', ox - d0[3]*2, oy - d0[2]*2, 0, {face: 'wall'}, 2); }
     else if (b.svc === 'ragcourt'){ nearPut('firepit', ox + d0[3]*2, oy + d0[2]*2, 0, null, 2); nearPut('handcart', ox - d0[3]*2, oy - d0[2]*2, 0, {face: 'lane'}, 2); nearPut('barrelstack', ox - d0[3]*4, oy - d0[2]*4, 1, null, 2); }
+    else if (b.svc === 'guidehut'){ nearPut('signpost', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, {face: 'lane'}, 2); nearPut('cairn', ox + d0[3]*3, oy + d0[2]*3, b.x % 3, null, 3); nearPut('stonebench', ox - d0[3]*2, oy - d0[2]*2, 0, {face: 'lane'}, 2); }
+    else if (b.svc === 'mulefold'){ nearPut('cattlepen', ox + d0[3]*3, oy + d0[2]*3, b.x % 3, null, 5); nearPut('trough', ox, oy + 1, 0, {face: 'wall'}, 3); nearPut('haystack', ox - d0[3]*2, oy - d0[2]*2, 0, null, 3); }
+    else if (b.svc === 'fellerslodge'){ nearPut('woodstack', ox + d0[3]*2, oy + d0[2]*2, 0, {face: 'wall'}, 2); nearPut('woodstack', ox - d0[3]*2, oy - d0[2]*2, 1, {face: 'wall'}, 2); nearPut('handcart', ox + d0[3]*4, oy + d0[2]*4, 0, {face: 'lane'}, 3); }
+    else if (b.svc === 'mootlodge'){ nearPut('stonebench', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, {face: 'lane'}, 2); nearPut('flowerbed', ox - d0[3]*2, oy - d0[2]*2, b.x % 4, null, 2); }
     else if (b.svc === 'eggerhut'){ nearPut('creels', ox + d0[3]*2, oy + d0[2]*2, 2, null, 2); nearPut('stonebench', ox - d0[3]*2, oy - d0[2]*2, 0, {face: 'lane'}, 2); }
     else if (b.svc === 'mummerscart'){ nearPut('stagewagon', ox + d0[2]*2 + d0[3]*2, oy + d0[3]*2 + d0[2]*2, b.x % 4, {face: 'centre'}, 4); for (let i = 0; i < 2; i++) nearPut('bench', ox + d0[2]*4 + d0[3]*(i*2), oy + d0[3]*4 + d0[2]*(i*2), 0, {face: 'centre'}, 3); }
     else if (b.svc === 'beastwagon'){ nearPut('cagewagon', ox + d0[2]*2 + d0[3]*2, oy + d0[3]*2 + d0[2]*2, b.x % 4 | (b.y % 4) << 2, {face: 'centre'}, 4); nearPut('haystack', ox - d0[3]*2, oy - d0[2]*2, 0, null, 2); }
@@ -2087,6 +2095,17 @@ function furnish(b, C){
     case 'furnacehouse': {     // the great furnace: its hearths, the ladles and moulds, the anvil, charcoal
       put('iforge', ix, iy) || back('iforge'); put('iforge', X1, iy); put('brazier', cx, iy + 1); put('ianvil', cx, cy + 1); any('f_woodpile', 2); any('f_barrels', 1);
       for (let k = 0; k < 5; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: r.pick(['d_ash', 'd_rubble'])}); wallDeco(['itorch', 'chains']); break; }
+    case 'guidehut': {         // the guides' hut: the fire, ropes and staves on their racks, the bench they wait on, the lamp
+      back('f_hearth'); put('f_rack', ix, iy); put('f_rack', X1, iy); put('f_bench', cx, cy + 1); put('f_stool', cx + 1, cy); put('f_sacks', ix, Y1); put('f_bucket', X1, Y1); wallDeco(['itorch', 'ishelf']); break; }
+    case 'mulefold': {         // the mule fold's lean-to: packsaddles racked, hay, the harness and the water
+      put('f_rack', ix, iy); put('f_rack', X1, iy); any('f_hay', 2); put('f_bucket', cx, Y1); put('f_sacks', ix, Y1);
+      for (let k = 0; k < 4; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['itorch']); break; }
+    case 'fellerslodge': {     // the woodcutters' lodge: the long table, the bread oven at its end, axes and saws racked, logs
+      inObj('oven', X1 - 1, iy, 0) || back('f_hearth'); put('f_table', cx, cy); put('f_bench', cx - 1, cy + 1); put('f_bench', cx + 1, cy + 1); put('f_rack', ix, iy); any('f_woodpile', 2); put('f_beam', ix, Y1);
+      for (let k = 0; k < 3; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['itorch', 'ishelf']); break; }
+    case 'mootlodge': {        // the moot-lodge: a low table between two benches, the fire, the hamlet's salt and the Wealdkin's leaves
+      back('f_hearth'); put('f_table', cx, cy); put('f_bench', cx, cy - 1); put('f_bench', cx, cy + 1); put('f_sacks', ix, Y1); put('f_planter', X1, iy) || any('f_planter', 1);
+      decals.push({c: cx, r: cy, type: 'd_rug'}); wallDeco(['iherbs']); break; }
     case 'icehut': case 'eggerhut': {      // a hut at the edge: the fire, a stool, the gear on its rack (saws and stools; ropes and baskets), the catch
       back('f_hearth'); put('f_stool', cx, cy); put('f_rack', X1, iy); put(svc === 'icehut' ? 'f_barrels' : 'f_sacks', ix, Y1); put('f_bucket', X1, Y1); wallDeco(['itorch']); break; }
     case 'lawhouse': {         // the lawspeaker's hall: the law-seat at the head, benches down both sides, the hearth
@@ -2164,7 +2183,7 @@ const KIT_OF = {market: 'goods', merchant: 'goods', tradepost: 'goods', store: '
   stables: 'farm', barn: 'farm', coltbarn: 'farm', fold: 'farm', spa: 'bath', bathhouse: 'bath', armoury: 'arms', arms: 'arms', barracks: 'arms', poorhouse: 'poor', prizebooth: 'hall', fortune: 'learned',
   rollsroom: 'learned', ragcourt: 'poor', smackhouse: 'craft', customhouse: 'learned', cuttershall: 'craft', furnacehouse: 'craft', icehut: 'poor', lawhouse: 'hall', cordhouse: 'learned', bellhut: 'craft',
   militiahall: 'arms', sluicehouse: 'craft', hedgeshed: 'farm', droveyard: 'farm', reedstore: 'farm', herbhouse: 'goods', cartyard: 'craft', passhouse: 'learned', refuge: 'hall', driftstore: 'goods', eggerhut: 'poor',
-  mummerscart: 'hall', beastwagon: 'farm', masterwagon: 'goods', commandtent: 'arms', settlerhut: 'hall', fitter: 'goods'};
+  mummerscart: 'hall', beastwagon: 'farm', masterwagon: 'goods', commandtent: 'arms', settlerhut: 'hall', fitter: 'goods', guidehut: 'poor', mulefold: 'farm', fellerslodge: 'craft', mootlodge: 'learned'};
 /* the common room of an inn or a tavern (iq-m5-076, the user, 2 Nov: "is there like a bar or tavern in every town? it
    should be fairly large and have groups of heroes and the likes ... like in LOTR where theres some singing", and "the
    tavern is also where heroes would stay"): every lasting place's inn and tavern stands large (SVC, VILLAGE_SVC) and is
@@ -2512,7 +2531,7 @@ export class CityMap {
   /* the town to view/leave.js (iq-m5-194): its grid, its gate, who is still here, how they go */
   leaveA(){ const d = this.L.d; if (this._la && this._la.d === d) return this._la;
     return (this._la = {d, gate: this.L.gate, inward: this.L.square, key: 'town', has: w => this.walkers.get(w.id) === w, remove: w => { if (this.walkers.get(w.id) === w){ unseat(w, this.seats); this.walkers.delete(w.id); } },
-      prep: w => this.leavePrep(w), busy: w => { if (w.cast) this.leavePrep(w); return !!w.glide; }, inView: (x, y) => this.onScreen(x, y)}); }
+      prep: w => this.leavePrep(w), busy: w => { if (w.cast) this.leavePrep(w); return !!w.glide; }, inView: (x, y) => this.onScreen(x, y), say: (w, t) => this.stage.say(w, w.hero ? speak({name: w.name, cls: w.cls, traits: w.traits || []}, t) : t)}); }      // (a word as they go, iq-m5-202)
   /* on the screen itself (the window drawn reaches past it for tall roofs and shadows: winSize) */
   onScreen(x, y){ const w = this.win; if (!w) return true; const u = x - y, v = x + y; return Math.abs(u - w.u) <= w.wu - 2 && v - w.v >= -(w.vt - 6) && v - w.v <= w.vb - 18; }
   /* breaking off: out of a happening, up from a seat (a glide: view/seating.js), down from the rooms upstairs, out of the

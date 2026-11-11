@@ -8,6 +8,7 @@
    Every coin in and out is kept in a week of day books (g.realm.steward.days) for the Guild screen. Nothing here rolls
    dice, and none of it touches a contract, so replays stay exact. */
 import { whole } from './numfmt.js';
+import { commissionsDay } from './commissions.js';
 import { subsDay } from './subclasses.js';
 import { isFront, isHealer, fillCls } from './classes.js';
 import { ROOMS, projectCost, canAfford, startProject, rosterCap, guildBeds, oldBeds, autoBeds, HIRE_PAST, tierOpen, tierRank, LODGINGS, hire, guildLevel, maxTier, armouryBill } from './hall.js';
@@ -247,7 +248,8 @@ function pickRecruit(g){
 }
 
 /* ---------------------------------------------------------------- once a day */
-export function stewardDay(g){ stewardDay0(g); subsDay(g);      // a path for a hero at level 10 who has none (iq-m5-066, sim/subclasses.js)
+export function stewardDay(g){ stewardDay0(g); commissionsDay(g);      // the guild board's commissions (sim/commissions.js, iq-m5-203)
+  subsDay(g);      // a path for a hero at level 10 who has none (iq-m5-066, sim/subclasses.js)
   if (g && g.realm) treasuryDay(g); }      // then the Treasury's day (sim/treasuryhub.js): its works, houses, commissions and the Steward's one act by the Purse
 function stewardDay0(g){
   const S = fixSteward(g); if (!S) return; const b = book(g), day = dayNo(g);
@@ -294,6 +296,7 @@ function stewardDay0(g){
     // income carries (the user's rule: the hall must never be starved)
     const past = Object.keys(g.heroes).length + pendingRecruits(g).length >= oldBeds(g), plan = past ? ownPlan(g) : null, floor = past ? reserve(g) + (plan ? plan.want || 0 : 0) + gearFund(g) : reserve(g);      // (and the Company's gear, iq-m5-201)
     const carried = !past || !c || carries(g, Math.round(heroWage({lv: c.p.lv})*RETAINER));
+    if (past && c && carried && g.gold < floor + c.p.fee * (purse === 'Save' ? 3 : 1)) S.held = day;      // a hire held back for the gold (the Quarter talks of it: sim/growtalk.js)
     if (c && carried && g.gold >= floor + c.p.fee * (purse === 'Save' ? 3 : 1)){ const {name, cls, fee} = c.p;
       if (hire(g, c.i) === 'ok'){ S.hired = day; S.hires.push(day); b.hire += fee; S.lastHire = {day, text: `The Steward hired ${name}, a ${cls}, for ${money(fee)} gold.`}; feed(g, S.lastHire.text); } }
     // a calling the guild lacks that the hall's tavern cannot supply: a courier to a town that has one (sim/couriers.js)
