@@ -29,6 +29,7 @@ import { companyPlace } from './company.js';
 import { seasonAt, today } from './calendar.js';
 import { the } from './words.js';
 import { tellTale, keeperSrc } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
+import { washesNear } from './roadcross.js';      // the bridges the flood took near by (iq-m5-216)
 
 /* every: hours a keeper's talk stays the same */
 export const KEEPER_TUNE = {every: 2};
@@ -123,7 +124,10 @@ const ON = {raided: ['The Cult came through here. You can still smell the smoke.
    at once when its reach takes it in (sim/realm.js chart); a legend of the place goes in the journal's LEGENDS page (and is
    looked into this stay, sim/life.js hearLegendFrom). Nothing is counted. Weighted towards what the guild does not know
    yet, so a keeper is worth asking. Returns {text, site?, legend?} and changes nothing */
-const RUMOUR_W = {legend: 3, dungeon: 3, known: 1, heard: 1, rival: 2, cult: 1};
+const RUMOUR_W = {legend: 3, dungeon: 3, known: 1, heard: 1, rival: 2, cult: 1, bridge: 2};
+/* a bridge on the roads near by that the flood took, being mended or mended (iq-m5-216, sim/roadcross.js): the keepers know */
+const BRIDGE_RUMOUR = {mending: ['The bridge on the road by {near} went in the flood. Carpenters are out there now; a week, they say.', 'Mind the road by {near}: the bridge is down, and the ford above it is no joke.', 'They\'re rebuilding the bridge by {near}. My cousin\'s hauling the timber for it.'],
+  mended: ['They\'ve put the bridge by {near} back up. New timber, and sounder than the old one, they say.', 'The bridge by {near} is open again. Saves an hour wading the ford.', 'Fresh pine on the bridge by {near}. You can smell it from the road.']};
 const stayOf = g => (g.life && g.life.since) || 0;
 export function keeperRumour(g, K){
   const R = g.realm || {}, place = K.place, P = placeById(place), r = rng(hashSeed('keeperrumour', R.seed || 0, place, K.name || K.pid || '', stayOf(g))), opts = [];
@@ -134,6 +138,7 @@ export function keeperRumour(g, K){
     for (const [s] of near){ const dx = s.x - at[0], dy = s.y - at[1], dir = Math.abs(dx) > Math.abs(dy) * 2 ? (dx > 0 ? 'east' : 'west') : Math.abs(dy) > Math.abs(dx) * 2 ? (dy > 0 ? 'south' : 'north') : `${dy > 0 ? 'south' : 'north'}-${dx > 0 ? 'east' : 'west'}`;
       const st = R.sites && R.sites[s.id], known = !!(st && st.state === 'charted'), fear = s.grade >= rankIndex(R.rank || 'F') + 3 ? 'Nobody who went in last year came out.' : s.grade >= 4 ? 'Dangerous, they say.' : 'Not so bad, if you keep your wits.';
       opts.push([known ? 'known' : 'dungeon', () => ({text: known ? `You'll know ${the(s.name)}, ${dir} of here. ${fear}` : `Have you heard of ${the(s.name)}, ${dir} of here? ${fear}`, site: known ? null : s, about: s})]); } }
+  if (at) for (const {w, state} of washesNear(g, at[0], at[1]).slice(-1)) opts.push(['bridge', () => { const L = BRIDGE_RUMOUR[state] || BRIDGE_RUMOUR.mended; return {text: L[Math.floor(r()*L.length)].replace('{near}', w.near)}; }]);
   const rv = ((R.rivals && R.rivals.list) || []).filter(q => q.alive && q.name).slice(0, 12);
   if (rv.length) opts.push(['rival', () => { const q = rv[Math.floor(r()*rv.length)], d = (q.deeds || []).slice(-1)[0];
     return {text: d && d.text ? `Word is: ${d.text.replace(/\.$/, '')}.` : `${q.name} came through last month, ${q.leader ? `${q.leader} at their head` : 'loud as anything'}. Watch your purse around them.`}; }]);

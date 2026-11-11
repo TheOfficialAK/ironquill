@@ -109,6 +109,8 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
     if (names.length) B.push(h.tb(g, listOf(names.map(n => `${n} (${G.heroes[n].cls}, level ${G.heroes[n].lv || 1})`)) + '.', x + 10, w - 20, DIM, 3));
     if (campWatch(G)) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WATCH THE CAMP', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'bivouac'}); h.withTip('companyCamp'); }});      // (view/campwatch.js, iq-m5-100)
     B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THE COMPANY', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'company', back: m}); }}); }
+  else if (U.k === 'ferry'){ title = String(U.name || 'A ferry').toUpperCase(); B.push(h.tb(g, `${U.name || 'A ferry'} over ${U.river || 'the river'}: a flat-bottomed ferry boat poled across on its rope between two landings, the ferryman's hut on one bank and a bell at each to call him over.`, x + 10, w - 20, CREAM, 3, 'ferries'));
+    B.push(h.tb(g, 'When the Company\'s road crosses here, it rings for the ferryman and he takes it over.', x + 10, w - 20, DIM, 3)); }
   else if (U.k === 'ship'){ title = 'A SHIP'; B.push(h.tb(g, `${The(U.name)}, a ${U.big ? 'great carrack' : 'trading cog'} under sail along the coast. The Company can take passage on ships between the ports.`, x + 10, w - 20, CREAM, 3, 'ships')); }
   else { const [t0, line] = TRAVEL[U.kind] || ['TRAVELLERS', 'Travellers of the realm.'], to = nearestPlace(U.to), from = nearestPlace(U.from); title = t0;
     B.push(h.tb(g, `${line}${U.n > 1 && !['coach', 'cart', 'rider', 'drover'].includes(U.kind) ? ` ${U.n} of them.` : ''}`, x + 10, w - 20, CREAM, 3));

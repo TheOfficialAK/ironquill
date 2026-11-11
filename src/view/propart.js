@@ -74,6 +74,8 @@ const MAT = {
   // its own; the mortar and rubble core between them; moss; a weathered limestone for statues; fallen petals; a dark
   // gnarled bark for the orchard's and the blossom's trees
   rstone: {r: R5('#e4dac2', '#d4c8ac', '#b8ab8e', '#998c70', '#74684f'), tex: 'rough'}, rstone2: {r: R5('#dcd2b8', '#ccc0a2', '#ad9f82', '#8e8166', '#6a5f48'), tex: 'rough'},
+  // fresh-sawn timber (iq-m5-216: the washed-out bridge mended): pale pine, not yet weathered grey
+  newwood: {r: R5('#ecd29c', '#d8b67e', '#c09a62', '#9e7a48', '#6e5432'), tex: 'grain'},
   rstone3: {r: R5('#d6ccb2', '#c4b89c', '#a69a7e', '#877a60', '#645a44'), tex: 'rough'},
   // Gull Rock (iq-m5-189): a grey seal's mottled hide and a pup's pale fur, a smack's tan-barked sail, the island's dark wet shore rock
   seal: {r: R5('#a39c94', '#878079', '#6c6662', '#534e4d', '#3a3638'), tex: 'rough'}, sealpup: {r: R5('#f2ece0', '#ddd4c4', '#c2b8a6', '#a09684', '#7a7062')},
@@ -1098,6 +1100,15 @@ export const MODELS = {
   bridgestub: (v) => { const s = [], D = 11;
     s.push(box(0, .02, 0, .52, 1.98, D - 1.4, 'rstone'), box(-.02, 0, D - 1.4, .54, 2, D, 'rstone2'));
     for (const y of [.22, 1.78]) s.push(box(.02, y - .1, D, .14, y + .1, D + 5, 'rstone3'));      // the abutment's end stones
+    // look 2 (iq-m5-216): mended a week on, in fresh timber: a new bent, the stringers whole to the next span, boarded to
+    // its end, rails on posts along both sides (the abutment's old stones kept, a new course of mortar along its top)
+    if ((v & 2) === 2){ s.push(box(-.01, .01, D - 1.6, .53, 1.99, D - 1.3, 'lime', {noLine: true}));
+      for (const y of [.32, 1.68]) s.push(cyl(1.2, y, .09, 0, D - 2.4, 'newwood'), cyl(1.2, y, .1, 0, 2, 'soot', {noLine: true}));
+      s.push(box(1.1, .14, D - 2.4, 1.3, 1.86, D - 1.1, 'newwood'), rod([1.2, .32, 1.6], [1.2, 1.68, D - 2.6], .5, 'newwood', {noLine: true}));
+      for (const y of [.48, 1.52]) s.push(box(.45, y - .06, D - 1.1, 2, y + .06, D, 'newwood', {noLine: true}));
+      for (let k = 0; k < 9; k++){ const x = .54 + k*.162; s.push(box(x, .14, D, x + .148, 1.86, D + 1.1, k % 4 === 2 ? 'wood' : 'newwood')); }
+      for (const y of [.16, 1.84]){ for (const x of [.6, 1.3]) s.push(box(x - .04, y - .04, D + 1, x + .04, y + .04, D + 13, 'newwood')); s.push(box(.56, y - .03, D + 11, 2, y + .03, D + 12.4, 'newwood', {noLine: true})); }
+      return {w: 2, h: 2, solids: s}; }
     for (const y of [.32, 1.68]) s.push(cyl(1.2, y, .09, 0, D - 2.4, 'oak'), cyl(1.2, y, .1, 0, 2, 'soot', {noLine: true}));
     s.push(box(1.1, .14, D - 2.4, 1.3, 1.86, D - 1.1, 'oak'), rod([1.2, .32, 1.6], [1.2, 1.68, D - 2.6], .5, 'oak', {noLine: true}));
     s.push(rod([.45, .48, D - .6], [1.86, .48, D - 1.4], 1, 'oak'), rod([.45, 1.52, D - .6], [1.52, 1.52, D - .9], 1, 'oak'));      // the stringers, snapped off
@@ -1119,6 +1130,81 @@ export const MODELS = {
     for (const x of [.62, 2.38]) s.push(box(x - .05, 1.5, T + 1, x + .05, 1.62, T + 2.4, 'iron', {noLine: true}));      // cleats
     if (v & 1) s.push(rod([.62, 1.55, T + 1.8], [2.7, 1.5, T + 2.6], .6, 'wood', {noLine: true}));      // the pole, stowed
     return {w: 3, h: 2, solids: s}; },
+  /* the crossings' proposals of iq-m5-146, built (iq-m5-216; the user: yes to all four), each with its front to +y as
+     built and turned to its road by the placer (src/world/place.js face); a person stands about 25 high, water at z 0:
+     - the ferryman's hut (2x2): plank walls on a stone footing, a reed-thatched roof (look 1: stone slates, for the hard
+       country) with its ridge roll, a squat stone chimney at the back, a shuttered window, a plank door, a bench by it,
+       a spare pole and an oar against the wall, a coil of rope on a peg;
+     - the ferry bell (1x1): two posts and a crossbeam under a little lean-to hood, a bronze bell hung from the beam with
+       its clapper and its pull rope down the front, a stone footing; looks 2 and 4 the bell swung one way and the other
+       (drawn by view/crossart.js while it is rung);
+     - a ford's depth post (1x1, in the water): a squared oak post set in the bed, tarred where it is wet, white bands
+       painted up it a foot apart with black notches between, the flood's mark in red near the top, an iron cap, weed
+       caught at its foot;
+     - a wayside cross (1x1): a timber cross on a stepped stone plinth under a small gabled hood, a posy and a candle
+       stub at its foot, a ribbon tied to the arm;
+     - the washed-out bridge a week on: the stub mended (bridgestub look 2: a new trestle bent, the stringers whole, the
+       deck boarded to its end, rails on posts, in fresh timber), the span between (bridgedeck, 1x2: a bent of two piles
+       and its cap in the stream, stringers, boards and rails), the work while it is mended (bridgework, 1x2: a new bent
+       raised in the stream, scaffold poles lashed to it, a plank across, a block and tackle on shear legs), and the
+       timber at the bank (timberstack, 2x1: sawn baulks on bearers under planks, a sawhorse with a half-sawn log) */
+  ferryhut: (v) => { const s = [], rf = v & 1 ? 'slate' : 'thatch';
+    s.push(box(.1, .14, 0, 1.9, 1.76, 3, 'rstone'), box(.16, .2, 3, 1.84, 1.7, 29, 'grey', {cut: [box(.82, 1.5, 3, 1.22, 1.9, 25, 'grey')]}));
+    for (const x of [.16, 1.78]) for (const y of [.2, 1.64]) s.push(box(x, y, 3, x + .06, y + .06, 29, 'oak', {noLine: true}));      // the corner posts
+    s.push(box(.84, 1.62, 3, 1.2, 1.66, 25, 'oak'), box(.84, 1.66, 13, 1.2, 1.68, 14.4, 'iron', {noLine: true}), cyl(1.12, 1.69, .03, 15, 16.4, 'iron', {noLine: true}));      // the plank door, its strap and latch
+    s.push(box(.3, 1.69, 13, .62, 1.71, 20, 'soot', {noLine: true}), box(.22, 1.7, 13, .3, 1.78, 20, 'wood'), box(.28, 1.68, 20, .64, 1.74, 21.4, 'oak'));      // the window, its shutter open, its lintel
+    s.push(gable(0, .04, 2, 1.88, 28, 47, 'x', rf), rod([0, .96, 47.5], [2, .96, 47.5], 1.8, rf === 'thatch' ? 'straw' : 'rstone3'));
+    s.push(box(1.36, .3, 33, 1.66, .6, 54, 'rstone2'), box(1.32, .26, 54, 1.7, .64, 56, 'rstone3'));
+    s.push(box(.26, 1.8, 0, .7, 1.96, 5, 'oak'), box(.28, 1.82, 0, .34, 1.94, 4, 'oak', {noLine: true}), box(.62, 1.82, 0, .68, 1.94, 4, 'oak', {noLine: true}));      // the bench by the door
+    s.push(rod([1.5, 1.84, 0], [1.62, 1.76, 36], .7, 'wood'), rod([1.74, 1.84, 0], [1.8, 1.77, 27], .7, 'oak'), obox([1.74, 1.83, 4], [0, 0, 1], [1, 0, 0], [0, 1, 0], 4, 1.6, .5, 'oak'));      // a spare pole and an oar
+    s.push(ell(.6, 1.74, 23, .14, .05, 2.4, 'rope', {cut: [ell(.6, 1.74, 23, .07, .1, 1.2, 'rope')]}));      // a coil of rope on its peg
+    return {w: 2, h: 2, solids: s, chim: [[1.51, .45, 56]], dims: {door: 25}}; },
+  ferrybell: (v) => { const s = [], sw = (v & 6) === 2 ? -1 : (v & 6) === 4 ? 1 : 0, bx = .5 + sw*.07, bz = Math.abs(sw)*1.2;
+    s.push(box(.12, .3, 0, .88, .7, 2.2, 'rstone2', {noLine: true}));
+    for (const x of [.2, .8]) s.push(box(x - .05, .45, 2, x + .05, .55, 38, 'oak'), rod([x, .32, 2], [x, .46, 16], .9, 'oak', {noLine: true}));
+    s.push(box(.12, .42, 36, .88, .58, 39, 'oak'), pent(.08, .3, .92, .74, 44, 39, 'y', 'wood'));
+    s.push(box(.47, .47, 31, .53, .53, 36, 'iron'));      // the hanger
+    s.push(cone(bx, .5, .19, .12, 21 + bz, 26 + bz, 'gold'), cone(bx, .5, .12, .09, 26 + bz, 30 + bz, 'gold'), sph(bx, .5, 30 + bz, 2.4, 'gold'), cyl(bx, .5, .2, 20.4 + bz, 21.6 + bz, 'gold'));      // (a working bell kept bright: the green bronze of the foundry's read as a lump)
+    s.push(sph(bx + sw*.06, .5, 21 + bz, 1.1, 'iron', {noLine: true}));      // the clapper below the lip
+    s.push(rod([bx, .58, 21 + bz], [.52, .7, 6], .35, 'rope', {noLine: true}), ell(.52, .7, 5.2, .03, .03, 1.4, 'rope', {noLine: true}));      // the pull rope
+    return {w: 1, h: 1, solids: s}; },
+  depthpost: (v) => { const s = [], H = 34;
+    s.push(box(.42, .42, 0, .58, .58, H, 'oak'), box(.415, .415, 0, .585, .585, 4, 'soot', {noLine: true}));
+    for (let k = 0; k < 4; k++){ const z = 6 + k*5.5; s.push(box(.41, .41, z, .59, .59, z + 1.3, 'cream', {noLine: true})); if (k < 3) s.push(box(.405, .44, z + 2.6, .44, .56, z + 3.2, 'soot', {noLine: true})); }
+    s.push(box(.41, .41, 28, .59, .59, 29.2, 'red', {noLine: true}), box(.4, .4, H, .6, .6, H + 1.4, 'iron'));
+    s.push(ell(.5, .58, .6, .16, .08, 1.2, 'turf', {noLine: true, noShadow: true}), rod([.44, .6, .4], [.36, .66, 2.4], .5, 'willow', {noLine: true}));      // weed caught at its foot
+    return {w: 1, h: 1, solids: s}; },
+  waycross: (v) => { const s = [];
+    s.push(box(.24, .26, 0, .76, .74, 3, 'rstone2'), box(.32, .34, 3, .68, .66, 6, 'rstone'));
+    s.push(box(.44, .45, 6, .56, .57, 37, 'oak'), box(.22, .45, 25, .78, .57, 29, 'oak'));
+    for (const x of [.24, .76]) s.push(rod([x, .51, 31], [.5, .51, 36.5], .6, 'oak', {noLine: true}));      // the braces under the hood
+    s.push(gable(.14, .34, .86, .7, 36.5, 42, 'x', 'wood'), box(.47, .56, 26, .53, .58, 28.2, 'gold', {noLine: true}));      // the hood over it, broader than the arms; a small boss on the crossing
+    s.push(sph(.4, .7, 7, 1.6, 'flowers', {noLine: true}), cyl(.6, .66, .03, 6, 8.4, 'cream', {noLine: true}));      // a posy and a candle stub on the step
+    s.push(rod([.68, .56, 27.6], [.72, .6, 20], .4, 'red', {noLine: true}));      // a ribbon tied to the arm
+    return {w: 1, h: 1, solids: s}; },
+  bridgedeck: (v) => { const s = [], D = 11;
+    for (const y of [.32, 1.68]) s.push(cyl(.5, y, .09, 0, D - 2.4, 'newwood'), cyl(.5, y, .1, 0, 2, 'soot', {noLine: true}));
+    s.push(box(.4, .14, D - 2.4, .6, 1.86, D - 1.1, 'newwood'), rod([.5, .32, 1.6], [.5, 1.68, D - 2.6], .5, 'newwood', {noLine: true}));
+    for (const y of [.48, 1.52]) s.push(box(0, y - .06, D - 1.1, 1, y + .06, D, 'newwood', {noLine: true}));
+    for (let k = 0; k < 6; k++){ const x = .015 + k*.165; s.push(box(x, .14, D, x + .15, 1.86, D + 1.1, k % 3 === 1 ? 'wood' : 'newwood')); }
+    for (const y of [.16, 1.84]){ s.push(box(.46, y - .04, D + 1, .54, y + .04, D + 13, 'newwood'), box(0, y - .03, D + 11, 1, y + .03, D + 12.4, 'newwood', {noLine: true})); }
+    return {w: 1, h: 2, solids: s}; },
+  bridgework: (v) => { const s = [], D = 11;
+    for (const y of [.32, 1.68]) s.push(cyl(.5, y, .09, 0, D - 2.4, 'newwood'), cyl(.5, y, .1, 0, 2, 'soot', {noLine: true}));
+    s.push(box(.4, .14, D - 2.4, .6, 1.86, D - 1.1, 'newwood'), rod([.5, .32, 1.6], [.5, 1.68, D - 2.6], .5, 'newwood', {noLine: true}));
+    s.push(box(.2, .2, 5, .8, .44, 6, 'grey'));      // a plank laid across from the bank to stand on
+    for (const [p, q] of [[[.2, .2, 0], [.36, .9, 30]], [[.2, 1.8, 0], [.36, 1.1, 30]]]) s.push(rod(p, q, .7, 'grey'));      // shear legs over the bent
+    s.push(sph(.36, 1, 30, 1.2, 'rope', {noLine: true}), rod([.36, 1, 29], [.38, 1, 16], .3, 'rope', {noLine: true}), box(.32, .96, 13.6, .42, 1.04, 16, 'oak'));      // the lashing, the tackle's rope and its block
+    s.push(obox([.82, 1, D - .4], [1, 0, 0], [0, 1, 0], [0, 0, 1], .18*K, .07*K, .9, 'newwood'), obox([.5, .6, 7], [0, .8, .6], [1, 0, 0], [0, -.6, .8], 6, .05*K, .5, 'newwood', {noLine: true}));      // a stringer laid ready, a brace pegged on
+    return {w: 1, h: 2, solids: s}; },
+  timberstack: (v) => { const s = [];
+    for (const x of [.25, 1.15]) s.push(box(x, .2, 0, x + .14, .8, 2, 'oak', {noLine: true}));
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 3 - (r > 1 ? 1 : 0); k++){ const y = .24 + k*.18 + (r % 2)*.08, z = 2 + r*3; s.push(box(.08, y, z, 1.4, y + .16, z + 3, r === 2 ? 'wood' : 'newwood')); }
+    s.push(box(.12, .22, 11, 1.36, .72, 11.8, 'newwood'), box(.18, .26, 11.8, 1.3, .66, 12.4, 'newwood', {noLine: true}));      // planks on top
+    for (const [x, sg] of [[1.6, -1], [1.9, 1]]) for (const y of [.3, .7]) s.push(rod([x, y, 0], [x + sg*-.08, .5, 9], .7, 'oak', {noLine: true}));      // the sawhorse's legs
+    s.push(box(1.56, .44, 8.4, 1.94, .56, 9.6, 'oak'), cyl(1.75, .5, .12, 9.6, 12, 'bark', {noLine: true}), box(1.72, .5, 11, 1.74, .9, 13, 'iron', {noLine: true}));      // its log, half sawn, the saw in the cut
+    s.push(ell(1.75, .5, .2, .28, .2, .5, 'hay', {noLine: true, noShadow: true}));      // sawdust
+    return {w: 2, h: 1, solids: s}; },
   /* Gull Rock (iq-m5-189, sm-island-run), built bow or front to +x / +y like the second batch's boats:
      - a fishing smack (look 0 under sail: the tan-barked lugsail set on its yard; 1 moored, the sail furled on the boom):
        a clinker hull tarred below and painted along its sheer strake, its floor at a hand above the water (the deck the

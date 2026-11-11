@@ -229,7 +229,7 @@ export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry',
   sipsit: 'sipsit', sip: 'sip', eatsit: 'eatsit', eat: 'eat', readsit: 'readsit', read: 'read', writesit: 'writesit', dicesit: 'dicesit', talksit: 'talksit', soaksit: 'soaksit',
   talk: 'talk', point: 'point', hold: 'hold', warm: 'warm', stir: 'stir', sack: 'sack', look: 'look', bow: 'bow', hang: 'hang', brush: 'brush', beg: 'beg', dance: 'dance',
   // iq-m5-155 (src/world/uses.js): using the furniture
-  crank: 'crank', pump: 'pump', sort: 'sort', wash: 'wash', wipe: 'wipe', tap: 'tap', grind: 'grind', chop: 'chop', scatter: 'scatter', mend: 'mend', leanon: 'leanon', weavesit: 'weavesit', spinsit: 'spinsit',
+  crank: 'crank', pump: 'pump', ring: 'pump', sort: 'sort', wash: 'wash', wipe: 'wipe', tap: 'tap', grind: 'grind', chop: 'chop', scatter: 'scatter', mend: 'mend', leanon: 'leanon', weavesit: 'weavesit', spinsit: 'spinsit',
   // iq-m5-168 (view/hallmap.js): life in the Guild Quarter
   fish: 'fish', pipe: 'pipe', pipesit: 'pipesit', sweep: 'sweep', cardsit: 'cardsit'};
 /* the frames of everything above, so the policing can count them */
