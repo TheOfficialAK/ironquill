@@ -266,6 +266,7 @@ export const TIPS = {
   'questState:dropped': {title: 'Given up', what: 'A quest you gave up or turned down. A story\'s tale stays in the log to take up again; a town quest\'s giver remembers.', forWhat: 'Frees the Company\'s hands for others.'},
   trackQuest: {title: 'Pursuing a quest', what: 'The one quest you want done next. The Steward works on it before his own picks, once the hall is safe and the wounded are seen to.', forWhat: 'Puts one quest first without picking each stop yourself.'},
   purpose: {title: 'Why the Company came', what: 'Every visit has a reason: to restock, to mend, to rest, for a quest, a feast or the Games, or because you sent it. Each hero\'s first hours there go to it, at the buildings that serve it.', forWhat: 'So nobody wanders without a reason; then the place\'s own things.'},
+  waterEvents: {title: 'On the water', what: 'Things that happen on a riverboat or a ship, and on the quay as the Company boards: pirates, a man overboard, fog, a squall, a stowaway, something in the sea, customs men, a traveller stranded.', forWhat: 'They keep long journeys by water alive; rarer than the road\'s, and nobody is lost or anything gone overboard for good.'},
   sceneOutcome: {title: 'How it ended', what: 'The end of something on the road: what the Company gained or lost, who was hurt, and what it means.', forWhat: 'The same as the line in the realm feed, told when it happens.'},
   // time and the save
   weather: {title: 'Weather', what: 'The sky over the realm: clear, overcast, fog, rain or a storm.', forWhat: 'Rain, fog and storms slow travel; heavy rain sends people under cover. Below ground it is only felt as drips and floods.'},
@@ -671,6 +672,7 @@ const HOW = {
   'questState:dropped': 'GIVE IT UP on a quest\'s card (its cost is said first), or NOT FOR US on an offer. The main story cannot be given up.',
   trackQuest: 'PURSUE NOW on a quest\'s card (one at a time); WHEN IT SUITS to stop. The banner under the strip and the realm card\'s next stop name it.',
   purpose: 'Set by where the Company goes and why: pick its next stop yourself, send it to a quest, or leave it to the Steward. Follow a hero in town to read theirs.',
+  waterEvents: 'They happen on their own when the Company travels by riverboat or ship, about half as often an hour as on the road; tap WATCH to see one on the deck. The Charter decides whether customs men are paid or fought.',
   sceneOutcome: 'Things on the road happen on their own; the Charter decides how the Company meets them (a toll paid or fought, a beggar fed).',
   weather: 'Nothing to do: the Company travels slower in rain, fog and storms and waits out the worst.',
   day: 'It passes by itself; set the speed to make it go faster.',

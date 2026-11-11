@@ -78,7 +78,7 @@ export const GRADES = [null,
   {n: 5, lv: [40, 55],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'B', map: 2, bossF: .76, gold: 1.4},
   {n: 6, lv: [55, 70],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'A', map: 2, bossF: .74, gold: 1.25},
   {n: 7, lv: [70, 85],  floors: 7, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .74, gold: 1.35},
-  {n: 8, lv: [85, 100], floors: 7, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .66, gold: 1.2}];
+  {n: 8, lv: [85, 100], floors: 7, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .84, gold: 1.2}];      // (.66 until iq-m5-227, the battle AI's build 4: its plan won Grade VIII 24 of 24 at level; .84 22 of 24)
 /* how many floors a site goes down (iq-m5-077, the user, 2 Nov: "increase the average number of levels of each dungeon"):
    its grade's, a short-lived dungeon one fewer (never under one); a site keeps the count it was made with */
 export const floorsOf = s => Math.max(1, (s && s.floors) || GRADES[(s && s.grade) || 1].floors);
