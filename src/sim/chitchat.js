@@ -63,6 +63,16 @@ const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m
 export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length;
 export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY};
 
+/* the town's counters as the heroes see them (iq-m5-210: every counter drawn as a place, and talk for every new
+   feature): a word about a place's temple, apothecary, stables, smithy, jeweller or library when the town has one */
+const COUNTER_TALK = {
+  temple: ['I\'d like to stand in that temple\'s coloured light a while. Just stand.', 'The priests here keep the basins full. That\'s a kindness, in a town like this.', 'Light a candle at the rail before we go. For the ones who aren\'t walking with us.'],
+  shrine: ['That little shrine\'s got fresh flowers again. Someone here cares.', 'A ledge, a saint and a candle. Sometimes that\'s enough.'],
+  apothecary: ['Smell that? The apothecary\'s got half the hedgerow drying from the beams.', 'We should stock up on dressings while we\'re here. Just in case.', 'Red for wounds, green for mending. I always forget which.'],
+  stables: ['There\'s a mule in the stables I\'ve taken a liking to. Don\'t tell anyone.', 'A faster beast would save us days on the road. Worth thinking about.'],
+  smithy: ['The smith here could put a proper edge on this. It\'s been chipping.', 'I like a town with a working forge. You can hear it from the square.'],
+  jeweller: ['The jeweller\'s tray had a ruby on it this morning. Our forge would like that.', 'Looked through the jeweller\'s glass. Couldn\'t afford the dust off it.'],
+  library: ['The library here has a ladder to the beams and every rung creaks.', 'If there\'s a book on that desk for one of us, it\'s worth the gold.']};
 export function heroChat(g, name, where, o, rnd){
   const r = rnd || Math.random, pick = a => a[Math.floor(r()*a.length)], P = o && o.place ? placeById(o.place) : null, mates = ((o && o.mates) || []).filter(n => n !== name && g.heroes[n]);
   const pool = [];
@@ -71,6 +81,7 @@ export function heroChat(g, name, where, o, rnd){
   const W = skyOf(g, o), wx = o && o.night ? 'night' : W.k === 'cloud' ? null : W.k; if (wx) add(WX_SAY[wx], wx === 'clear' ? .8 : 1.6);
   const q = questLog(g).find(e => e.state === 'inhand' || e.tracked) || questLog(g).find(e => e.state === 'accepted'); if (q) add(QUEST_SAY, where === 'town' ? 1.2 : .8, {quest: q.title});
   if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
+  if (where === 'town' && P){ const cs = Object.keys(COUNTER_TALK).filter(k => P.services.includes(k)); if (cs.length) add(cs.flatMap(k => COUNTER_TALK[k]), .7); }      // the town's counters (iq-m5-210)
   if (where === 'hall') add(HALL_SAY, 2);
   if (where === 'camp') add(CAMP_SAY, 2);
   // a newcomer's own weeks (iq-m5-147, sim/newtalk.js): their own lines while they find their feet, and a founder's word
@@ -172,3 +183,5 @@ export function folkMood(g, role, o, rnd){
   const ok = keys.filter(k => T[k]); if (!ok.length || r() < .45) return null;
   const L = T[ok[Math.floor(r()*ok.length)]]; return L[Math.floor(r()*L.length)];
 }
+
+export const counterTalkCount = () => Object.values(COUNTER_TALK).reduce((a, L) => a + L.length, 0);
