@@ -1,4 +1,4 @@
-/* Battle calls by voice and mood (iq-m5-183; the user, 11 Nov, "Talk for every new feature": everything a build adds is
+/* Battle calls by voice and mood (iq-m5-225; the user, 11 Nov, "Talk for every new feature": everything a build adds is
    in the talk banks too). What the fight plan's build 3 does, said by the heroes in their own voices, with an answer from
    a friend: a heavy blow on a foe laid open (combo), a stun on the foe about to do harm (stun), a ward or a heal ahead of
    a telegraphed blow (ahead), the big skills kept for the master and spent in its fight (save, spend), a master singling

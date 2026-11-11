@@ -14,7 +14,7 @@ import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMa
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS } from './stress.js';
 import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay } from './talk.js';
-import { tacTalk, tacLine, TAC_TALK_GAP } from './battlecalls.js';      // the plan's moments in the heroes' own voices (iq-m5-183)
+import { tacTalk, tacLine, TAC_TALK_GAP } from './battlecalls.js';      // the plan's moments in the heroes' own voices (iq-m5-225)
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS, GRAND_BOSS } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
@@ -497,7 +497,7 @@ function enterFloor(run, idx){
     d.foes.forEach((f, i) => { if (f.boss || f.lt || !FOES[f.kind] || !['skel', 'skel_archer', 'skel_elite'].includes(f.kind)) dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt}));
       else spawnMonster(run, i === champAt ? 'champion' : f.kind === 'skel_archer' ? 'ranged' : f.kind === 'skel_elite' ? 'elite' : 'front', f.x, f.y, f.room, scale); });
   }
-  run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5; h.leap = null; h.leapZ = 0; h.spot = null; h.hoAt = null; h.dodge = null;      // (a leap begun on the floor above ends with it: a berserker struck down mid-leap flew on to the old floor's landing point into the new floor's rock and walked out through the walls, the policing's "nobody left behind" on main, iq-m5-183; struck down in the air she now comes down where she is)
+  run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5; h.leap = null; h.leapZ = 0; h.spot = null; h.hoAt = null; h.dodge = null;      // (a leap begun on the floor above ends with it: a berserker struck down mid-leap flew on to the old floor's landing point into the new floor's rock and walked out through the walls, the policing's "nobody left behind" on main, iq-m5-225; struck down in the air she now comes down where she is)
     if (!passable(d, Math.floor(h.x), Math.floor(h.y))){ h.x = h.px = sx; h.y = h.py = sy; } h.path = null; h.act = null; });
   if (run.quest) questFloor(run, qApi(run));
   if (run.meet) meetFloor(run, mApi(run));
@@ -950,7 +950,7 @@ function doorStep(run){
   logLine(run, run.doorPick ? 'On your word, the party goes in.' : 'The Steward weighs it, and sends them in.', 'warn');
   decide(run, true);
 }
-/* backing out of a dungeon (iq-m5-183; the user, 11 Nov: "as long as they feel they can handle it as far as they can,
+/* backing out of a dungeon (iq-m5-225; the user, 11 Nov: "as long as they feel they can handle it as far as they can,
    then just back out if they feel in imminent danger, provided its reasonable realistic to exit without feeling like a
    safety net that takes away any real 'danger' in the game"). A harder dungeon is taken on and pushed while the party
    holds; the leader calls the retreat only when the danger is imminent and plain: heroes down (BACKOUT.down by the
@@ -981,12 +981,12 @@ function backOut(run, heroes, near){
   logLine(run, blocked ? `${L.name} calls the retreat, but the way they came is cut off. They fight on.` : pinned ? `${L.name} calls the retreat, but ${pinned.name} is pinned and the others will not leave them. They fight on.` : `${L.name} calls the retreat, but there is no breaking away. They fight on.`, 'bad');
   retreatTalk(run, L, null, down, false); run.events.push({type: 'fallback', ok: false, out: true});
 }
-/* a straggler catching up (iq-m5-183): one who fell more than 9 paces behind the leader says a word on reaching the
+/* a straggler catching up (iq-m5-225): one who fell more than 9 paces behind the leader says a word on reaching the
    party again, and the leader answers (sim/battlecalls.js; cosmetic: the talk's own marks, never the walk) */
 function catchUpTalk(run, heroes){ const L = leadOf(heroes); if (!L || heroes.length < 2) return; const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null}), G = R.lag || (R.lag = {});
   for (const h of heroes){ if (h === L) continue; const dd = dist(h, L);
     if (dd > 9) G[h.id] = true; else if (G[h.id] && dd < 3){ delete G[h.id]; tacTalkSay(run, h, 'catchup', {by: L}); } } }
-/* the read at the stairs (iq-m5-183; the user's sign-off of 11 Nov, point 18): at each stair down the Steward reads the
+/* the read at the stairs (iq-m5-225; the user's sign-off of 11 Nov, point 18): at each stair down the Steward reads the
    floor below as he reads the lair door (sim/away.js bossOdds for its lieutenant, or its master on the last floor, by the
    party's strength, how hurt they are, a little off as a judgement is) against the Charter's bar; only when the read is
    far under it (STAIR.far of the bar), not merely hard, they turn back up the way they came before going down. They have
@@ -1008,7 +1008,7 @@ function stairRead(run){
   logLine(run, `At the stairs the Steward reads what waits below and calls it beyond them. ${L ? L.name : 'The party'} turns them back the way they came${down.length ? `, carrying ${andList(down.map(h => h.name))}` : ''}.`, 'warn');
   if (L) tacTalkSay(run, L, 'stairBack', {force: true, by: friendOf(run, L)});
   run.events.push({type: 'fallback', ok: true, out: true, stair: true}); return true; }
-/* the retreat said (iq-m5-183): the leader calls it, a friend answers carrying the fallen or covering the rear, or, when
+/* the retreat said (iq-m5-225): the leader calls it, a friend answers carrying the fallen or covering the rear, or, when
    there is no getting away, that they fight on, and the leader a word back (sim/battlecalls.js; cosmetic) */
 function retreatTalk(run, L, rear, down, ok){ const by = (rear && rear !== L && rear.alive && !rear.downed ? rear : null) || friendOf(run, L);
   if (ok) tacTalkSay(run, L, 'retreat', {force: true, by, reply: down.length ? 'carry' : 'cover', sub: {b: down.length ? down[0].name : ''}});
@@ -1617,7 +1617,7 @@ function sideStep(run, h, c, tgt){
   const room = (x, y) => [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3]].every(([ox, oy]) => passable(run.d, Math.floor(x + ox), Math.floor(y + oy), run.gateOpen));      // (room for a body there, not a wall's corner)
   let best = null; for (const a of off){ const x = tgt.x + Math.cos(base + a)*r, y = tgt.y + Math.sin(base + a)*r; if (!room(x, y) || solidAt(run, x, y) || barred(run.d, h.x, h.y, x, y)) continue; const d0 = Math.hypot(x - h.x, y - h.y); if (!best || d0 < best[2]) best = [x, y, d0]; }
   if (!best || best[2] < .3){ h.sideP = null; return false; }
-  // getting nowhere to the flank (iq-m5-183, the user's point 15: the berserker stood a minute against a nook's wall): the
+  // getting nowhere to the flank (iq-m5-225, the user's point 15: the berserker stood a minute against a nook's wall): the
   // flank is let be for a while and the foe fought from where they stand
   const S = h.sideP; if (!S || Math.hypot(S.x - h.x, S.y - h.y) > .15){ h.sideP = {x: h.x, y: h.y, t: run.t}; } else if (run.t - S.t > 1.2){ h.sideP = null; h.sideNo = run.t + 6; return false; }
   moveToward(run, h, best[0], best[1], c.speed*1.05, {near: .2}); return true;
@@ -1688,7 +1688,7 @@ function tacCalls(run, heroes, P){
 /* a word from a hero for what the plan just did (iq-m5-175): a heavy blow on a foe laid open, a stun on the foe about to do
    harm, a ward or heal ahead of a blow; a bubble now and then, never the same line twice running (the banter stream) */
 function tacSay(run, h, kind, to){ tacTalkSay(run, h, kind, {by: to && to !== h ? to : friendOf(run, h)}); }
-/* the plan's moments in the heroes' own voices (iq-m5-183, sim/battlecalls.js; the user, 11 Nov: talk for every new
+/* the plan's moments in the heroes' own voices (iq-m5-225, sim/battlecalls.js; the user, 11 Nov: talk for every new
    feature): a line by voice and by how the fight is going, and a friend's answer a moment later (o.by; o.reply another
    answer than the usual, o.then a third word back from the first speaker, o.sub the names); never the same kind twice
    inside TAC_TALK_GAP unless forced; cosmetic: the banter stream and the talk memory only */
@@ -1709,7 +1709,7 @@ function friendOf(run, h, not){ return standing(run).filter(x => x !== h && x !=
 function tacPeel(run, h){ const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null});
   if (run.t - (R.peelT == null ? -99 : R.peelT) < 6 || run.bubbles.some(b => b.id === h.id) || h.asleep) return; R.peelT = run.t;
   const t = freshBark(run, CALLS.peel.say); if (t) bubble(run, h, voiceLine(run, h, t), 2); }
-/* a held line, never a freeze (iq-m5-183; the user, 11 Nov: "everyone sometimes freezes except one hero and the boss"):
+/* a held line, never a freeze (iq-m5-225; the user, 11 Nov: "everyone sometimes freezes except one hero and the boss"):
    someone holding a place (a passage, the line, a slot behind the holder) stays turned to the foe and shifts half a pace
    either way every second or so, as a fighter waiting on his feet does */
 function shuffle(run, h, at, f){
@@ -1719,7 +1719,7 @@ function shuffle(run, h, at, f){
   if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y) && Math.hypot(x - h.x, y - h.y) > .06) moveToward(run, h, x, y, CLASSES[h.cls].speed*.45, {near: .05});
 }
 /* holding off a foe that bites whoever hits it (a bulwark): out of its reach a pace and a half, circling a little, ready to
-   go back in the moment it drops its guard (it stood the whole party still for six seconds: iq-m5-183) */
+   go back in the moment it drops its guard (it stood the whole party still for six seconds: iq-m5-225) */
 function holdOff(run, h, f){
   const c = CLASSES[h.cls], d0 = dist(h, f) || 1, want = BACKLINE.has(c.role) ? Math.max(d0, 3) : Math.max(2.3, (KF(f).range || 1.5) + 1);
   if (d0 < want - .2){ moveToward(run, h, f.x + (h.x - f.x)/d0*want, f.y + (h.y - f.y)/d0*want, c.speed, {near: .2}); h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1; return; }
@@ -1793,7 +1793,7 @@ function heroAct(run, h, foesNear){
   // a bulwarked boss bites whoever hits it: those who read it hold off
   const holding = pool.filter(f => !(f.mode === 'bulwark' && noticed(run, h, f.bulwark, 'bulwark')));
   if (holding.length) pool = holding;
-  else if (c.role !== 'healer'){ holdOff(run, h, pool[0]); return true; }      // (stepping back out of its reach and circling, ready: never a freeze, iq-m5-183, the user's point 15)
+  else if (c.role !== 'healer'){ holdOff(run, h, pool[0]); return true; }      // (stepping back out of its reach and circling, ready: never a freeze, iq-m5-225, the user's point 15)
   let tgt;
   if (cage) tgt = cage;
   else {
@@ -1839,7 +1839,7 @@ function heroAct(run, h, foesNear){
   const B = h.bt || {}, rg = c.range + (B.reach || 0) + (B.far || 0);      // a longsword's reach, a longbow's draw (iq-m5-158)
   if (!moved && B.throw && sees && dd > rg && dd < 6 && run.t - (h.throwT == null ? -999 : h.throwT) > BT.throwCD && tgt.kind !== 'cage'){ h.throwT = run.t; h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); hurt(run, h, tgt, (c.dmg[0] + c.dmg[1])/2*h.mult*BT.throw, 'melee'); }      // a throwing axe at a foe out of reach (iq-m5-158)
   if (!moved && (dd > rg - .1 || !sees)){ const x0 = h.x, y0 = h.y; moveToward(run, h, tgt.x, tgt.y, c.speed, {near: rg*.8});
-    // no way to it (across a gap, behind bars: iq-m5-183, the user's point 15, a berserker stood a minute facing one): after
+    // no way to it (across a gap, behind bars: iq-m5-225, the user's point 15, a berserker stood a minute facing one): after
     // a moment it is let be for a while and another foe taken, or, with none, the hero falls back beside the party
     if (Math.hypot(h.x - x0, h.y - y0) < .01 && !h.path){ h.noWayT = (h.noWayT || 0) + DT; if (h.noWayT > 1.5){ h.noWayT = 0; h.noWay = {id: tgt.id, until: run.t + 6}; } } else h.noWayT = 0;
     return true; }
@@ -2331,7 +2331,7 @@ function dodgeStep(run, h){
   if (!z){
     h.dodge = null;
     // standing just outside a marked area the hero has read: hold there rather than walk back in
-    const edge = run.zones.find(q => q.t > 0 && q.t < 1.6 && !q.follow && noticed(run, h, q, zm(q)) &&      // (only a mark about to land, never a brand that walks with its bearer: everyone near her stood rooted for its four seconds, iq-m5-183, the user's point 15)
+    const edge = run.zones.find(q => q.t > 0 && q.t < 1.6 && !q.follow && noticed(run, h, q, zm(q)) &&      // (only a mark about to land, never a brand that walks with its bearer: everyone near her stood rooted for its four seconds, iq-m5-225, the user's point 15)
       (q.shape === 'circle' ? Math.hypot(h.x - q.x, h.y - q.y) < q.r + .7 : inZone(Object.assign({}, q, {w: q.w + 1.2, len: q.len + .6}), h)));
     if (edge){ h.rooted = true; return false; }
     return false;
@@ -2766,7 +2766,7 @@ export function step(run){
     if (run.stallT > 60){ run.state = 'lost'; run.endT = 3; logLine(run, 'The party will not go back into the arena. The Steward calls the retreat.', 'bad'); return; } }
   else run.stallT = 0;
   if (fighting && run.state === 'run' && run.arena && run.deathmark && run.site){ fallBack(run); if (run.state !== 'run') return; }
-  if (fighting && run.state === 'run' && run.site){ backOut(run, heroes, near); if (run.state !== 'run') return; }      // backing out when the danger is imminent and plain (iq-m5-183, the user's point 18)
+  if (fighting && run.state === 'run' && run.site){ backOut(run, heroes, near); if (run.state !== 'run') return; }      // backing out when the danger is imminent and plain (iq-m5-225, the user's point 18)
   if (fighting && !run.inFight){ run.inFight = true; run.fightNo = (run.fightNo || 0) + 1; run.fightT0 = run.t;
     for (const h of heroes) if (h.pwK && h.pwK.fightWard && h.alive && !h.downed){ h.ward = Math.round((h.ward || 0) + h.maxHp*h.pwK.fightWard); h.wardT = 4; run.events.push({type: 'ward', id: h.id}); pwFire(run, h, pwOfKind(h, 'fightWard')); }      /* Morning Oath (iq-m5-199) */ const L = leader(run); if (L) say(run, L, 'fight'); for (const h of heroes){ h.patient = null; h.saveBash = null; h.addsCall = 0; if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; } } }
   if (!fighting && run.inFight){ run.inFight = false; afterFight(run); if (N) nightAfterFight(run, nApi(run)); }
@@ -3423,7 +3423,7 @@ export function newScene(o){
   // met by coach (iq-m5-196, the user's point 4): the coach pulls up and the Company climbs down one by one before anything
   // else happens (RIDE.alight); at the end they climb back in as it comes up behind them (drawn by view/sceneride.js)
   const beats = o.ride === 'coach' ? [['wait', alightTime((o.party || []).length)], ...beats0] : beats0;
-  const run = {seed, ride: o.ride || null, epicKit: o.kit || null, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, downed: new Set(), endT: 0, yields: S.yields || 0},
+  const run = {seed, ride: o.ride || null, epicKit: o.kit || null, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, land: o.land || null, map: o.map || S.map || 'road', downed: new Set(), endT: 0, yields: S.yields || 0},
     grade: o.grade || 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the road',
     r: rng(hashSeed(seed, 'scene')), br: rng(hashSeed(seed, 'scenetalk')), heroes: [], foes: [], npcs: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: o.potions != null ? o.potions : 2, pot_mp: 0, bandage: 4, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},

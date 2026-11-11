@@ -41,7 +41,7 @@ export const TAC = {
   soft: 1.35,                // how many paces of distance a foe archer gives up for a soft target, at full sharpness (1.1 in build 1; raised with cover and the guard, iq-m5-171)
   shield: .3,                // a soft target behind the tank's body keeps this share of its pull
   flank: 1.7,                // how far round the tank's flank a pack goes
-  doorHold: 8,               // seconds the holder keeps a passage before he presses on (no stand-off without end; 12 in build 2, shortened with the user's point 15, iq-m5-183: a hold must be short)
+  doorHold: 8,               // seconds the holder keeps a passage before he presses on (no stand-off without end; 12 in build 2, shortened with the user's point 15, iq-m5-225: a hold must be short)
   /* the ground (iq-m5-171, build 2 of 4) */
   pullBack: 6,               // the most paces the line steps back into a passage for a pull (a few: never a retreat from the floor)
   crowd: {Careful: [1.15, 2], Steady: [1.5, 2], Bold: [2, 3]},      // a pull or a passage held (2A) when the foes' weight clearly outweighs the party's (health × harm on each side: two great brutes count for more than three rats), or so many of their archers and casters stand beyond a few paces' reach; Careful (and the edict "Hold the doorways") at a small margin, Steady at a clear one, Bold only when badly outmatched (6A; the user, 8 Nov: "based on real world battle logic", iq-m5-175; heads in builds 1 and 2)
@@ -140,7 +140,7 @@ export function heroPlan(run, heroes, near){
   const holder0 = heroes.filter(isTank).sort(byId)[0] || heroes.filter(isFront).sort(byId)[0], no = run.fightNo || 0;
   if (R.door && R.door.no === no) door = R.door.until > run.t && (!holder0 || R.door.by === holder0.id) ? R.door : null;
   // a friend caught alone far from the passage (a piece picked up, a foe that came round): the hold is given up and the
-  // party goes to them (iq-m5-183: never a hero left on their own while the rest wait in a doorway)
+  // party goes to them (iq-m5-225: never a hero left on their own while the rest wait in a doorway)
   if (door && heroes.some(h => !heroes.some(o => o !== h && D(o, h) < 3.5) && pool.some(f => f.alive && f.kind !== 'cage' && D(f, h) < 2.2) && Math.hypot(h.x - door.at[0], h.y - door.at[1]) > 6)){ R.door.until = run.t; door = null; audit('why', run, 'alone'); }
   else { R.door = doorPlan(run, holder0, heroes, pool, E, T0, no, cx, cy); door = R.door && R.door.until > run.t ? R.door : null; if (door) audit('door', run, door, heroes, pool); }
   if (door && pool.every(f => !door.foes.includes(f.id))){ door.until = run.t; door = null; }      // (the room the passage was held against is empty: on)
@@ -468,7 +468,7 @@ export function skillGate(run, h, q, X){
 /* the skill went: its hold, if any, is over; a heavy blow on a foe laid open is told (the plan's combo) */
 export function skillDone(run, h, q, X){ if (h.skHold) delete h.skHold[q.id];
   if (X && X.combo) audit('combo', run, h, q, X.tgt);
-  if (X && STUNK.has(q.kind) && X.why) audit('stun', run, h, X.tgt, X.why === 'danger');      // counted as cast, not as tried (iq-m5-183)
+  if (X && STUNK.has(q.kind) && X.why) audit('stun', run, h, X.tgt, X.why === 'danger');      // counted as cast, not as tried (iq-m5-225)
   const P = run.tac && run.tac.plan; if (P && P.great && bigSkill(q)) audit('spent', run, h, q); }
 
 /* ------------------------------------------------------------------ masters and lieutenants that lead (4A, from Grade V)
@@ -544,7 +544,7 @@ function audit(k, run, a, b, c){ const A = globalThis.__IQ_TAC; if (!A) return;
   if (k === 'regroup'){ (A.regroups || (A.regroups = [])).push({at: a.at.slice(), from: a.from, why: a.why, t: run.t, grade: run.grade || 1});
     if (a.from && Math.hypot(a.at[0] - a.from[0], a.at[1] - a.from[1]) > TAC.regroup.far + .5) (A.bad || (A.bad = [])).push('a regroup further back than a few paces'); }
   if (k === 'retreat'){ (A.retreats || (A.retreats = [])).push(a); }
-  if (k === 'stair'){ (A.stairs || (A.stairs = [])).push(a); }      // the read at each stair down (iq-m5-183)
+  if (k === 'stair'){ (A.stairs || (A.stairs = [])).push(a); }      // the read at each stair down (iq-m5-225)
   if (k === 'ratio'){ (A.ratios || (A.ratios = [])).push([Math.round(a*100)/100, b]); }
   if (k === 'why'){ const w = A.why || (A.why = {}); w[a] = (w[a] || 0) + 1; }
   if (k === 'flee' || k === 'hang' || k === 'screen'){ A[k] = (A[k] || 0) + 1; if (k === 'hang' && b && run.t > b.standoff + .1) (A.bad || (A.bad = [])).push('archers hanging back past the stand-off'); }

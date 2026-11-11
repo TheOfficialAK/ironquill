@@ -238,7 +238,7 @@ export async function timing({grades = [3, 5, 7], secs = 1500, lineups = LINEUPS
   if (A0) globalThis.__IQ_TAC = Object.assign(A0, {plans: (A0.plans || 0) + (A.plans || 0)}); else delete globalThis.__IQ_TAC;
   return out;
 }
-/* nobody frozen, nobody left behind, a retreat only when the danger is plain (iq-m5-183; the user's points 15, 17 and 18
+/* nobody frozen, nobody left behind, a retreat only when the danger is plain (iq-m5-225; the user's points 15, 17 and 18
    of 11 Nov: "everyone sometimes freezes except one hero and the boss"; "heroes freeze while the rest move on"; "back out
    if they feel in imminent danger ... without feeling like a safety net"). Real contracts at level and four levels under:
    while a fight is on, all but one hero standing still and not acting for over 3 s (outside a cage, a cast, a camp or

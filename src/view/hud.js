@@ -26,6 +26,8 @@ import { heroLayers } from './world.js';
 import { itemIcon, drawPortrait } from './gearart.js';
 import { heroPortrait } from './portrait.js';      // busts (iq-m5-185)
 import { boardScene, shopScene, stallSpec, SCENE_H } from './placescene.js';
+import { counterScene, counterKeeperSpec } from './counterscene.js';      // Greywater's temple and stables as places (iq-m5-208)
+const GW_COAT = [['#a8784a', '#8a5a32', '#6a4222', '#3a2414'], ['#8a8078', '#6a6058', '#4a423c', '#2a2420'], ['#8a4a2a', '#6a3218', '#4a200e', '#2a1408'], ['#3a3236', '#2a2428', '#1c181c', '#100c10']];
 import { folkSpec } from './portrait.js';
 import { keeperOf } from '../sim/keepers.js';
 import { exprOfMood } from './bustrig.js';
@@ -1918,30 +1920,38 @@ export class Hud {
     if (!Tn.stock.length) para('The shelves are bare until the next delivery.', x + 10, ly, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
+  /* Greywater's own temple and stables (sim/town.js), drawn as places like every other counter (iq-m5-208,
+     view/counterscene.js): the keeper behind the altar rail or by the tack, what they offer set out to tap, its row below */
   templeSheet(g, x, y, w, h, closeBtn, para){
-    const G = this.guild, save = () => this.onGuild && this.onGuild();
-    panel(g, x, y, w, Math.min(h, 220), 'TEMPLE'); closeBtn(); let ly = y + 20;
-    ly = para('Sister Ama mends the wounded for an offering. The Steward brings them here on its own when the Charter\'s Care is set to Protect.', x + 10, ly, w - 20, DIM) + 8;
-    const hurt = Object.entries(G.heroes).filter(([, hh]) => injured(G, hh));
-    if (!hurt.length) ly = para('Nobody in the guild needs mending.', x + 10, ly, w - 20, FAINT) + 4;
-    for (const [n, hh] of hurt){ const c = mendCost(G, hh), d = ((hh.injuredUntil - G.clock)/DAY).toFixed(1);
-      T(g, n, x + 10, ly + 3, CREAM); this.tipT(g, `${d} days to mend`, x + 10, ly + 13, '#ffb070', 'left', 'mend');
-      this.button(g, x + w - 92, ly + 2, 82, `MEND  ${c}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = mend(G, n); save(); this.note = {text: r === 'ok' ? `${n} is back on their feet.` : 'Not enough gold.', t: 0}; };
-      ly += 28; }
-    this.hits.push({x, y, w, h: 220, fn: () => {}});
+    const G = this.guild, m = this.modal, save = () => this.onGuild && this.onGuild(), B = [];
+    panel(g, x, y, w, h, 'TEMPLE'); closeBtn(); void para;
+    B.push(this.tb(g, 'Sister Ama mends the wounded for an offering. The Steward brings them here on its own when the Charter\'s Care is set to Protect.', x + 10, w - 20, DIM, 6, 'mend'));
+    const hurt = Object.entries(G.heroes).filter(([, hh]) => injured(G, hh)), offers = hurt.map(([n, hh]) => ({key: 'mend:' + n, label: n.split(' ')[0].toUpperCase(), ic: {k: 'basin'}, tip: 'mend', hh, n}));
+    if (!hurt.length) B.push(this.tb(g, 'Nobody in the guild needs mending.', x + 10, w - 20, FAINT, 4));
+    const sel = offers.some(q => q.key === m.sel) ? m.sel : (offers[0] || {}).key;
+    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'temple', seed: 'greywater:temple', offers, sel, page: m.bay || 0, empty: hurt.length ? null : 'NOBODY TO MEND',
+      keeperSpec: counterKeeperSpec('greywater:temple:ama', 'temple', 'Sister Ama'), keeperId: 'greywater:temple', onPick: q => { m.sel = q.key; }, onPage: pg => { m.bay = pg; }, onKeeper: () => { this.note = {text: 'Sister Ama looks up from the altar and smiles.', t: 0}; }})});
+    for (const q of offers.filter(z => z.key === sel)){ const c = mendCost(G, q.hh), d = ((q.hh.injuredUntil - G.clock)/DAY).toFixed(1), n = q.n;
+      B.push({h: 28, draw: by => { T(g, n, x + 10, by + 3, CREAM); this.tipT(g, `${d} days to mend`, x + 10, by + 13, '#ffb070', 'left', 'mend');
+        this.button(g, x + w - 92, by + 2, 82, `MEND  ${c}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = mend(G, n); save(); this.note = {text: r === 'ok' ? `${n} is back on their feet.` : 'Not enough gold.', t: 0}; }; }}); }
+    this.pagedBlocks(g, 'temple', B, x, y + 12, w, y + h - 8);
+    this.hits.push({x, y, w, h, fn: () => {}});
   }
   stablesSheet(g, x, y, w, h, closeBtn, para){
-    const G = this.guild, t = G.realm.stable || 0, save = () => this.onGuild && this.onGuild();
-    panel(g, x, y, w, Math.min(h, 200), 'STABLES'); closeBtn(); let ly = y + 20;
-    this.tipT(g, 'NOW', x + 10, ly, FAINT, 'left', 'mounts'); this.tipT(g, `${STABLE[t].name}${t ? `: travel ${Math.round((1 - STABLE[t].speed)*100)}% faster` : ''}`, x + 50, ly, CREAM, 'left', 'mount:' + t); ly += 14;
-    const N = STABLE[t + 1];
-    if (N){ T(g, 'NEXT', x + 10, ly, FAINT); this.tipT(g, `${N.name}: travel ${Math.round((1 - N.speed)*100)}% faster`, x + 50, ly, GREEN, 'left', 'mount:' + (t + 1)); ly += 12;
-      T(g, 'COST', x + 10, ly, FAINT); T(g, `${N.cost.toLocaleString('en')} gold`, x + 50, ly, CREAM); ly += 16;
-      const bw = 150, bx = Math.round(x + w/2 - bw/2), ok = G.gold >= N.cost; this.button(g, bx, ly, bw, ok ? 'BUY' : 'NOT ENOUGH GOLD', null, ok ? GOLD : FAINT);
-      this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: 'Not enough gold yet.', t: 0}; return; } buyStable(G); save(); this.note = {text: `${N.name} joins the guild.`, t: 0}; }; ly += 28; }
-    else { ly = para('The guild travels by coach. Nothing faster can be had.', x + 10, ly, w - 20, GOLD) + 6; }
-    ly = para('Faster travel means more contracts a day, and less time on the road for ambushes.', x + 10, ly, w - 20, FAINT);
-    this.hits.push({x, y, w, h: 200, fn: () => {}});
+    const G = this.guild, m = this.modal, t = G.realm.stable || 0, save = () => this.onGuild && this.onGuild(), B = [];
+    panel(g, x, y, w, h, 'STABLES'); closeBtn(); void para;
+    B.push({h: 14, draw: by => { this.tipT(g, 'NOW', x + 10, by, FAINT, 'left', 'mounts'); this.tipT(g, `${STABLE[t].name}${t ? `: travel ${Math.round((1 - STABLE[t].speed)*100)}% faster` : ''}`, x + 50, by, CREAM, 'left', 'mount:' + t); }});
+    const N = STABLE[t + 1], offers = N ? [{key: 'mount', label: N.name.split(' ').pop().toUpperCase(), ic: {mule: t + 1 === 1, coat: GW_COAT[(t + 1) % GW_COAT.length]}, tip: 'mount:' + (t + 1)}] : [];
+    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'stables', seed: 'greywater:stables', offers, sel: 'mount', page: 0, empty: N ? null : 'NOTHING FASTER',
+      keeperSpec: counterKeeperSpec('greywater:stables', 'stables'), keeperId: 'greywater:stables', onPick: () => {}, onPage: () => {}, onKeeper: () => { this.note = {text: 'The ostler pats the nearest horse\'s neck and nods to you.', t: 0}; }})});
+    if (N){ B.push({h: 26, draw: by => { T(g, 'NEXT', x + 10, by, FAINT); this.tipT(g, `${N.name}: travel ${Math.round((1 - N.speed)*100)}% faster`, x + 50, by, GREEN, 'left', 'mount:' + (t + 1));
+        T(g, 'COST', x + 10, by + 12, FAINT); T(g, `${N.cost.toLocaleString('en')} gold`, x + 50, by + 12, CREAM); }});
+      B.push({h: 28, draw: by => { const bw = 150, bx = Math.round(x + w/2 - bw/2), ok = G.gold >= N.cost; this.button(g, bx, by, bw, ok ? 'BUY' : 'NOT ENOUGH GOLD', null, ok ? GOLD : FAINT);
+        this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: 'Not enough gold yet.', t: 0}; return; } buyStable(G); save(); this.note = {text: `${N.name} joins the guild.`, t: 0}; }; }}); }
+    else B.push(this.tb(g, 'The guild travels by coach. Nothing faster can be had.', x + 10, w - 20, GOLD, 6));
+    B.push(this.tb(g, 'Faster travel means more contracts a day, and less time on the road for ambushes.', x + 10, w - 20, FAINT, 4));
+    this.pagedBlocks(g, 'stables', B, x, y + 12, w, y + h - 8);
+    this.hits.push({x, y, w, h, fn: () => {}});
   }
   /* ---------------------------------------------------------------- the realm: the map fills the screen, a card on top, the feed below */
   /* the Company's next stop in plain words (the user, 31 Oct): the player's pick, else what the Steward will choose and
