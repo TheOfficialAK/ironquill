@@ -12,6 +12,7 @@
    - addTips({key: tip}): the hook for new parts of the game (curios, the household, the pack) to add their own.
    - tipKeys(): every key the glossary answers (the policing checks each one).
    Pure data: nothing here draws, and nothing here touches the guild (cosmetic only). */
+import { whole } from '../sim/numfmt.js';
 import { STRESS_TIPS } from '../sim/stress.js';
 import { TYPE_TIPS } from '../sim/armourtype.js';
 import { ladderTips } from '../sim/ladder.js';
@@ -55,7 +56,8 @@ import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
 import { CALL_TIPS } from '../sim/raidcall.js';      // the Steward's call and the raiders on the road (iq-m5-197)
 import { BELL_TIPS } from '../sim/militiabell.js';      // the bell rung as raiders pass a town (iq-m5-216)
-import { SCENE_TIPS } from './scenetips.js';      // places as scenes, with portraits (iq-m5-185)
+import { SCENE_TIPS } from './scenetips.js';
+import { UPDATE_TIPS } from './update.js';      // the version as a button (iq-m5-241)      // places as scenes, with portraits (iq-m5-185)
 import { REFILL_TIPS } from '../sim/refill.js';
 import { TALE_TIPS } from '../sim/tales.js';      // dungeons that fill again, rumours sometimes wrong (iq-m5-188)
 import { WEAR_TIPS } from '../sim/wear.js';
@@ -419,7 +421,7 @@ for (const r of ROLES) TIPS['role:' + r] = {title: ROLE_NAME[r], what: `A monste
 const AFFIX_DO = {vampiric: 'Drinks a quarter of the harm it deals.', splitting: 'Splits in two when slain.', frenzied: 'Moves a quarter faster below half health.', shielded: 'Wrapped in a shield of 30% of its health.', volatile: 'Bursts when slain, hurting anyone close.', blinking: 'Blinks behind the front line every few seconds.', commander: 'Its shout makes nearby monsters hit 15% harder.'};
 for (const [k, nm] of Object.entries(AFFIX)) TIPS['maffix:' + k] = {title: nm, what: `An elite monster's trait. ${AFFIX_DO[k] || ''}`.trim(), forWhat: 'Elite and champion monsters carry one or two; read them to know what to kill first.'};
 for (const [k, E] of Object.entries(ELEMENT)) TIPS['el:' + k] = {title: E.name || 'Physical', what: k === 'physical' ? 'Plain blows and arrows.' : `A ${k} monster: its harm lingers on the hero it hits.`, forWhat: 'Families are weak to some elements and strong against others.'};
-for (let i = 0; i < BEST_TIERS.length; i++) TIPS['btier:' + i] = {title: `Bestiary tier: ${BEST_TIERS[i].name}`, what: `${BEST_TIERS[i].kills.toLocaleString('en')} kills of one family.`, forWhat: `+${pc(BEST_TIERS[i].b)} damage and armour against that family.`};
+for (let i = 0; i < BEST_TIERS.length; i++) TIPS['btier:' + i] = {title: `Bestiary tier: ${BEST_TIERS[i].name}`, what: `${whole(BEST_TIERS[i].kills)} kills of one family.`, forWhat: `+${pc(BEST_TIERS[i].b)} damage and armour against that family.`};
 /* places, services, rooms, traits */
 const KIND_PLACE = {capital: 'The capital', port: 'A port city', town: 'A town', village: 'A village', mining: 'A mining town', hold: 'A northern hold', stilt: 'A fen town on stilts', camp: 'A camp', fair: 'A travelling fair', ruin: 'A ruin'};
 export function placeTip(id){ const P = placeById(id) || HIDDEN_PLACES.find(q => q.id === id); if (!P) return null; const R = REGIONS[P.region];
@@ -448,17 +450,18 @@ for (const id of Object.keys(ROOMS)){ const R = ROOMS[id], top = maxTier(id);
   TIPS['room:' + id] = {title: R.name, what: `A room of the hall: ${R.what.charAt(0).toLowerCase() + R.what.slice(1)}.`, forWhat: `At its best: ${dot(R.eff(top))}`, more: PERKS[id] ? `Perk from an objective: ${dot(PERKS[id])}` : undefined};
   TIPS['use:g_' + id] = TIPS['room:' + id]; }
 for (const [k, [nm, d0]] of Object.entries(TRAITS)){ const desc = d0.replace(/−/g, '-');      // the font has no minus sign
-  TIPS[(SCARS[k] ? 'scar:' : 'trait:') + k] = {title: nm, what: SCARS[k] ? dot(desc) : `A trait. ${dot(desc)}`, forWhat: SCARS[k] ? 'A scar is for good: it has an upside and a downside.' : 'Part of who they are: it changes how they fight, rest and work.'}; }
+  TIPS[(SCARS[k] ? 'scar:' : 'trait:') + k] = {title: nm, what: SCARS[k] ? dot(desc) : `A trait. ${dot(desc)}`, forWhat: SCARS[k] ? 'A scar is for good: it has an upside and a downside.' : 'Part of who they are: it changes how they fight, rest and work.'};
+  if (SCARS[k]) TIPS['trait:' + k] = TIPS['scar:' + k]; }      // (a scar named among a recruit's traits asks for it as a trait: iq-m5-215, the press check)
 for (const [k, S] of Object.entries(STATS)) TIPS['stat:' + k] = {title: S[0], what: `An affix: ${S[2](S[1]).replace(/^./, c => c.toLowerCase())} at the lowest tier.`, forWhat: 'Higher tiers roll on stronger items; it adds to the hero who wears it.'};
 for (const [k, U] of Object.entries(UNIQUE)) TIPS['unique:' + k] = {title: U[0], what: `A unique power of a legendary or ancestral ${KIND_WORD[U[1]] || U[1]}.`, forWhat: dot(U[2])};
 for (const [k, R] of Object.entries(RECIPES)) TIPS['recipe:' + k] = {title: R.name, what: dot(R.what), forWhat: `Forge work from tier ${R.tier}, about ${R.hours} hours at the anvil.`};
 for (const [k, M] of Object.entries(MASTERS)) TIPS['master:' + k] = {title: M.name, what: `A legendary ${M.craft}. ${dot(M.what)}`, forWhat: 'Works the forge twice as fast as any smith, for a daily wage, until let go.'};
 for (const [k, H0] of Object.entries(HOUSES)) TIPS['house:' + k] = {title: H0.name, what: `A noble house, seated at ${H0.seat}, patron of Grade ${H0.band.map(n => ROMAN[n]).join(', ')} sites. Its words: "${H0.words}".`, forWhat: `Trusted, it gives a lasting perk: ${dot(H0.perkText.charAt(0).toLowerCase() + H0.perkText.slice(1))}`};
 REP_TIERS.forEach(([n, nm], i) => { TIPS['rep:' + i] = {title: `Favour: ${nm}`, what: `A noble house's regard for the guild, from ${n} favour.`, forWhat: ['Clear the house\'s sites to win its favour.', 'The house offers patron contracts.', 'More patron contracts, and better.', 'The house\'s perk is the guild\'s.', 'The house is sworn to the guild.'][i]}; });
-RANKS.forEach(([r, n], i) => { TIPS['rank:' + r] = {title: `Rank ${r}`, what: i ? `A guild rank, from ${n.toLocaleString('en')} renown and a proving clear.` : 'The first rank: every guild starts here.', forWhat: `Opens Grade ${ROMAN[Math.min(8, i + 1)]}${i >= 6 ? ' and VIII' : ''} contracts.${i === 6 ? ' Rank S is one of the end game\'s marks.' : ''}`}; });
+RANKS.forEach(([r, n], i) => { TIPS['rank:' + r] = {title: `Rank ${r}`, what: i ? `A guild rank, from ${whole(n)} renown and a proving clear.` : 'The first rank: every guild starts here.', forWhat: `Opens Grade ${ROMAN[Math.min(8, i + 1)]}${i >= 6 ? ' and VIII' : ''} contracts.${i === 6 ? ' Rank S is one of the end game\'s marks.' : ''}`}; });
 for (let n = 1; n <= 8; n++){ const Gr = GRADES[n]; TIPS['grade:' + n] = {title: `Grade ${ROMAN[n]}`, what: `Sites for levels ${Gr.lv[0]} to ${Gr.lv[1]}${Gr.floors > 1 ? ', deeper than they look' : ', a single floor'}${Gr.deathmark ? ', ending in a Deathmark battle' : ''}.`, forWhat: `Needs rank ${Gr.rank}. Its best drop is ${RAR_WORD[Gr.best]}.`}; }
 STANDING_NAME.forEach((nm, i) => { if (nm) TIPS['standing:' + i] = {title: `Standing: ${nm}`, what: `How the guild is known in town: ${nm.toLowerCase()}.`, forWhat: 'Higher standing brings better stock and more recruits. Renown raises it.'}; });
-STABLE.forEach((S, i) => { TIPS['mount:' + i] = {title: S.name, what: i ? `${S.name}, bought for ${S.cost.toLocaleString('en')} gold.` : 'The guild walks everywhere.', forWhat: i ? `The Company travels ${Math.round((1 - S.speed)*100)}% faster on every road.` : 'Buy a mount at the stables to travel faster.'}; });
+STABLE.forEach((S, i) => { TIPS['mount:' + i] = {title: S.name, what: i ? `${S.name}, bought for ${whole(S.cost)} gold.` : 'The guild walks everywhere.', forWhat: i ? `The Company travels ${Math.round((1 - S.speed)*100)}% faster on every road.` : 'Buy a mount at the stables to travel faster.'}; });
 for (const [k, W0] of Object.entries(WEATHER)) TIPS['weather:' + k] = {title: W0.name, what: {clear: 'Clear skies.', cloud: 'Grey skies, no rain.', rain: 'Rain, from drizzle to heavy rain.', fog: 'Thick fog on the roads.', storm: 'Thunder, lightning and driving rain.'}[k], forWhat: W0.slow > 1 ? `Travel is ${Math.round((W0.slow - 1)*100)}% slower${k === 'storm' || k === 'rain' ? '; in heavy rain people take cover' : ''}.` : 'Travel goes at its usual pace.'};
 TIPS['weather:sleet'] = {title: 'Sleet', what: 'Rain half turned to ice, falling where snow lies on the ground out of the depth of winter: the Frostspine\'s hills and the high country.', forWhat: 'It slows travel as rain does; in heavy sleet people take cover.'};      // (what falls by the place and the month, iq-m5-094)
 TIPS['weather:snow'] = {title: 'Snow', what: 'In the depth of winter the rain falls as snow in the cold country: the Frostspine, and the lowland north of the Heartland in Deepwinter.', forWhat: 'It slows travel as rain does; in a heavy fall people take cover.'};
@@ -516,7 +519,7 @@ const HOW = {
   renown: 'Clear contracts, harder grades and first clears above all; deeds, events and the squads (a quarter of theirs) add more. It only grows, though a lost raid costs a little.',
   rank: 'Earn the renown and clear the proving site the next rank asks for; the guild then rises by itself. The Guild screen shows what the next rank needs.',
   leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Open OTHER GUILDS on the Guild screen to see the list.',
-  standing: `Greywater\'s grows by itself with renown, from Strangers to Legendary at ${STANDING[STANDING.length - 1].toLocaleString('en')}. Every other town keeps a standing of its own, shown on its card.`,
+  standing: `Greywater\'s grows by itself with renown, from Strangers to Legendary at ${whole(STANDING[STANDING.length - 1])}. Every other town keeps a standing of its own, shown on its card.`,
   provingClear: 'Make the named site the Company\'s next stop and clear it once. The Guild screen names it under the rank bar.',
   level: 'Experience from contracts (harder grades give more), the road, quests and the Training yard raises it by itself. Nothing to buy.',
   xp: 'Earned on contracts, on the road, in quests and on the Training job with a Training yard. It fills by itself.',
@@ -672,7 +675,7 @@ const HOW = {
   sceneOutcome: 'Things on the road happen on their own; the Charter decides how the Company meets them (a toll paid or fought, a beggar fed).',
   weather: 'Nothing to do: the Company travels slower in rain, fog and storms and waits out the worst.',
   day: 'It passes by itself; set the speed to make it go faster.',
-  speed: 'Tap the speed box at the right of a card.',
+  speed: 'II pauses and starts again; the button beside it goes 1x, 2x, 4x and round. It sits at the right of a card.',
   save: 'Nothing to do: the guild saves by itself. Tap the light to read where it is saved.',
   sinceYouLeft: 'Opens by itself when you come back.',
   feed: 'Open it from the news line at the foot of the map. A line with an arrow at its end opens what it names: the dungeon, the town, the rival guild, the hero or the quest book.',
@@ -746,7 +749,7 @@ export function howFor(key, t){
     case 'skilltier': return {M: 'Read a mastery tome at level 60 to 80; tomes drop rarely from Grade VII and VIII final bosses.', L: 'From level 50, a deed of legend: a named monster slain, a Deathmark battle won, a Bestiary chapter, a crowning, or a relic on a podium.', A: 'Level 100, and the rite at the Ashgate at the main story\'s end.'}[a] || null;
     case 'fam': return 'Met in dungeons of every grade; kills by the Company and the squads (at half) raise the chapter. See the BESTIARY.';
     case 'role': return 'Beat one in a fight against each family; the BESTIARY marks the roles beaten.';
-    case 'btier': return `At ${BEST_TIERS[+a].kills.toLocaleString('en')} kills of one family, counted by itself.`;
+    case 'btier': return `At ${whole(BEST_TIERS[+a].kills)} kills of one family, counted by itself.`;
     case 'region': return 'Make one of its places the Company\'s next stop; the quickest way by road, coach, riverboat or ship is taken.';
     case 'svc': case 'bld': { const U = SERVICE_USE[a];
       if (!SERVICES[a] && t && t.what) return 'Opens while a hero of the Company is in it or at its door; the Company uses it on its own while it stays.';
@@ -761,10 +764,10 @@ export function howFor(key, t){
     case 'master': return 'Met by chance once the Forge stands: lodging in Greywater, in Millbrook\'s parlour or by a fire on the road. Employ them when they offer; they stay while they are paid.';
     case 'house': return `Clear its Grade ${HOUSES[a].band.map(n => ROMAN[n]).join(', ')} sites, answer its patron contracts, go to its balls and attend its court at its own seat. At 600 favour its perk is the guild's.`;
     case 'rep': return +a ? `At ${REP_TIERS[+a][0]} favour: clear the house's sites, answer its patron contracts, go to its balls.` : 'Where every house starts.';
-    case 'rank': { const i = RANKS.findIndex(r => r[0] === a), ps = i > 0 && provingSite(i); return i > 0 ? `${RANKS[i][1].toLocaleString('en')} renown and a clear of ${ps ? ps.name : 'the proving site'}, the hardest Grade ${ROMAN[i]} site.` : 'Every guild starts here.'; }
+    case 'rank': { const i = RANKS.findIndex(r => r[0] === a), ps = i > 0 && provingSite(i); return i > 0 ? `${whole(RANKS[i][1])} renown and a clear of ${ps ? ps.name : 'the proving site'}, the hardest Grade ${ROMAN[i]} site.` : 'Every guild starts here.'; }
     case 'grade': { const Gr = GRADES[+a]; return `Reach rank ${Gr.rank}${Gr.map ? ` and raise the Map Room to tier ${Gr.map}` : ''}, then make one of its sites the next stop.`; }
-    case 'standing': return +a > 1 ? `Reached by itself at ${STANDING[+a - 1].toLocaleString('en')} renown.` : 'Where every guild starts.';
-    case 'mount': return +a ? `Buy it for ${STABLE[+a].cost.toLocaleString('en')} gold at a stables: Greywater's, or a town's in person or by courier.` : 'Every guild starts on foot.';
+    case 'standing': return +a > 1 ? `Reached by itself at ${whole(STANDING[+a - 1])} renown.` : 'Where every guild starts.';
+    case 'mount': return +a ? `Buy it for ${whole(STABLE[+a].cost)} gold at a stables: Greywater's, or a town's in person or by courier.` : 'Every guild starts on foot.';
     case 'end': return a === 'extra' ? EXTRA_HOW[b] || null : END_HOW[a] || null;
     case 'stage': return ['Where every guild starts.', 'Raise rooms to mend the great hall.', 'Reach rank C, with the great hall well mended.', 'Reach rank A, with the great hall mended near its best.'][+a] || null;
     case 'condition': return +a ? 'Raise or improve any room: the great hall mends as the rooms and the rank add up.' : 'Where every guild starts.';
@@ -792,6 +795,7 @@ export function tipOf(s){
   return null;
 }
 addTips(SCENE_TIPS);
+addTips(UPDATE_TIPS);
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
 addTips(EPIC_TIPS);

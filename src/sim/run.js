@@ -2,6 +2,7 @@
    The party runs itself. The leader commits to a direction and explores the frontier, deciding along the way when
    it has seen enough to go down. The others walk their own line behind, stop to look at things, break off to search
    what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
+import * as NF from './numfmt.js';
 import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk that knows it (iq-m5-144)
 import { loadout, skillOf, rankMul } from './skills.js';
 import { rng, hashSeed } from './rng.js';
@@ -1364,7 +1365,7 @@ function gatherDrops(run){
 }
 /* a piece's gain in the chronicle, in the card's own number ("+12% damage a second"; it read a raw fraction of power) */
 const GAIN_WORD = {dps: 'damage a second', tough: 'toughness', hps: 'healing a second'};
-function gainWords(c){ const p = c.up*100, n = Math.abs(p) < 9.95 ? Math.round(p*10)/10 : Math.round(p); return `+${n}% ${GAIN_WORD[c.main] || 'by the Steward\'s reckoning'}`; }
+function gainWords(c){ return `+${NF.pct(c.up)} ${GAIN_WORD[c.main] || 'by the Steward\'s reckoning'}`; }      // (one formatter, sim/numfmt.js, iq-m5-215)
 /* a hero comes by an item: wear it if it is better, hand it to whoever it suits best, or bag it for the guild */
 function obtain(run, finder, it){
   const cands = standing(run).filter(h => canUse(h.cls, it, h.lv)).map(h => { const sl = slotFor(h, it); const F = fitGain(h, it, sl); return {h, sl, up: F.gain, main: F.main}; }).filter(c => c.up > 0).sort((a, b) => b.up - a.up);
@@ -3412,7 +3413,7 @@ const SCENE_FOE = {
   deserter: {kinds: ['r_knight', 'r_knight', 'r_ranger'], hp: 1.4, dmg: .55, name: 'Deserter'},
   tollman: {kinds: ['r_knight', 'r_ranger', 'r_knight'], hp: 1.6, dmg: .65, name: 'Toll man'},      // (iq-m5-054) a lordling's men at a toll chain
   keeper: {kinds: ['r_knight', 'r_knight'], hp: 1.3, dmg: .5, name: 'Gamekeeper'},
-  // on the water (iq-m5-246): river pirates come over the side, the customs men's clubs on a quay, and what comes up out of the sea
+  // on the water (iq-m5-251): river pirates come over the side, the customs men's clubs on a quay, and what comes up out of the sea
   pirate: {kinds: ['r_knight', 'r_ranger', 'r_knight', 'r_ranger'], hp: 1.9, dmg: .75, name: 'River pirate'},
   customs: {kinds: ['r_knight', 'r_knight', 'r_ranger'], hp: 1.5, dmg: .6, name: 'Customs man'},
   seabeast: {mon: {fam: 'lurker', look: 'lurker', role: 'brute', el: 'frost'}, hp: 9, dmg: 3, name: 'The thing from the sea', big: 1.6},
@@ -3781,7 +3782,7 @@ function sceneFoe(run, f){
 }
 /* the far side of the map from the Company: where a beaten foe runs */
 function exitFor(run, f){ const V = run.d.vessel;
-  if (V){ const [x0, y0, x1, y1] = V.deck, x = Math.max(x0 + .5, Math.min(x1 - .5, f.x));      // on a deck (iq-m5-246): over the nearer side, into the water and away
+  if (V){ const [x0, y0, x1, y1] = V.deck, x = Math.max(x0 + .5, Math.min(x1 - .5, f.x));      // on a deck (iq-m5-251): over the nearer side, into the water and away
     return Math.abs(f.y - y0) < Math.abs(y1 - f.y) ? [x, y0 + .35] : [x, y1 - .35]; }
   const c = standing(run), cx = c.reduce((a, h) => a + h.x, 0)/Math.max(1, c.length), cy = c.reduce((a, h) => a + h.y, 0)/Math.max(1, c.length);
   const edges = [[f.x, .5], [f.x, run.d.H - .5], [.5, f.y], [run.d.W - .5, f.y]].filter(([x, y]) => passable(run.d, Math.floor(x), Math.floor(y)));
@@ -3824,7 +3825,7 @@ function sceneCore(run){
         // the most beaten of them throws down their weapon and kneels instead of running, where the scene has it (iq-m5-064)
         const yl = S.yields && !run.foes.some(f => f.yielded) ? live.slice().sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp).slice(0, S.yields) : [];
         for (const f of yl){ f.yielded = true; f.anim.work = 'kneel'; f.target = null; logLine(run, `${f.name} throws down their weapon and kneels.`, 'gold'); }
-        const run2 = live.filter(f => !f.yielded); for (const f of run2){ f.fleeing = true; f.exit = exitFor(run, f); } if (run2.length) logLine(run, run.d.vessel ? (run2.length > 1 ? 'The rest go back over the side!' : `${run2[0].name} goes back over the side!`) : run2.length > 1 ? 'The rest break and run!' : `${run2[0].name} breaks and runs!`, 'gold'); }      // (on a deck, into the water: iq-m5-246)
+        const run2 = live.filter(f => !f.yielded); for (const f of run2){ f.fleeing = true; f.exit = exitFor(run, f); } if (run2.length) logLine(run, run.d.vessel ? (run2.length > 1 ? 'The rest go back over the side!' : `${run2[0].name} goes back over the side!`) : run2.length > 1 ? 'The rest break and run!' : `${run2[0].name} breaks and runs!`, 'gold'); }      // (on a deck, into the water: iq-m5-251)
       if (!H.length && !S.lost){ S.lost = true; for (const f of run.foes.filter(z => z.alive && z.yielded)){ z_up(f); } for (const f of live){ f.fleeing = true; f.exit = exitFor(run, f); } logLine(run, 'The Company is beaten down; their attackers take what they can and go.', 'bad'); }
       if (!run.foes.some(f => f.alive && !f.fleeing && !f.yielded) && !run.shots.length){ run.inFight = false; sceneRally(run); S.phase = 'beats'; } }
     separate(run);

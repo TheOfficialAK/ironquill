@@ -9,6 +9,7 @@
      own numbers: a piece that raises the number the hero's seat is judged by more than about 2% is fitted (sim/run.js
      fitGain), never over one you chose; what nobody wants is sold or salvaged; a kept piece is kept).
    - Condition: the wearer's gear condition from the mending (sim/wear.js), never per piece (the 1 Nov decision). */
+import { spct } from './numfmt.js';
 import { heroFight, fitGain } from './run.js';
 import { SLOTS, canUse, score, slotFor, gearStats } from './items.js';
 import { isHealer, isTank } from './classes.js';
@@ -52,7 +53,7 @@ export function bestForAll(G, it, wearer){
 }
 /* who wears a piece now (by identity), or null */
 export function wearerOf(G, it){ for (const [n, h] of Object.entries((G && G.heroes) || {})) for (const s of SLOTS) if ((h.gear || {})[s] === it) return {name: n, slot: s}; return null; }
-const pct = v => `${v >= 0 ? '+' : '-'}${Math.abs(v*100) < 9.95 ? (Math.round(Math.abs(v)*1000)/10).toFixed(1).replace(/\.0$/, '') : Math.round(Math.abs(v)*100)}%`;
+const pct = v => spct(v);      // (one formatter, sim/numfmt.js, iq-m5-215)
 export const pctWord = pct;
 /* the Steward's line for a piece, by where it is: worn, kept, in the stash or the pack, or loose (a shop, the floor, the
    auction: what it would do for the Company). Returns {text, tip} */

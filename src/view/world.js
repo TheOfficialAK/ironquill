@@ -4,6 +4,8 @@ import { travellers, wearsKit, packUnder, packOver } from './travelkit.js';
 import { speechBubble } from '../gfx/draw.js';
 /* how far a speech bubble is nudged in from the screen's edge before it is left unsaid (iq-m5-203) */
 const BUBBLE_NUDGE = 40;
+/* people nearer than this in depth (tiles) keep one order between them, by who they are (iq-m5-215) */
+const DEPTH_TIE = .2;
 import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
@@ -372,6 +374,12 @@ export class WorldView {
   /* text that rides on the world (damage numbers, cast names, speech) drawn on the sharper UI grid; k = world px to UI px */
   drawLabels(g, k, W){
     this.tagHits = [];      // the room plates and the Company's name tags, as tap targets
+    // every bubble, tag and plate inside the screen and clear of the HUD's own rectangles (iq-m5-215: hud.reserve, the
+    // status strip, the tab bar, the scene's cards, the dungeon's map and party panel), else unsaid for now; each one
+    // drawn is noted for the UI audit (globalThis.__IQ_LABELS)
+    const Hc = g.canvas.height, AV = this.avoid || [], REC = globalThis.__IQ_LABELS;
+    const shut = (x, y, w, h) => x < 0 || y < 0 || x + w > W || y + h > Hc || AV.some(q => x < q.x + q.w && q.x < x + w && y < q.y + q.h && q.y < y + h);
+    const rec = (kind, x, y, w, h, text) => { if (REC) REC.push({kind, x, y, w, h, W, H: Hc, text}); };
     const keep = [];      // what speech must keep clear of (the user, 31 Oct): building and room plates, the Company's name tags
     for (const l of this.labels) if (l.kind === 'text'){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; const lx = Math.round(l.x*k), ly = Math.round(l.y*k) - (l.up || 0), lw = T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');
       if (l.hold) keep.push({x: lx - lw/2 - 2, y: ly - 2, w: lw + 4, h: 11}); }      // a level-up stays clear of speech
@@ -380,9 +388,11 @@ export class WorldView {
     { const placed = [], names = this.labels.filter(l => l.kind === 'name').sort((a, b) => b.y - a.y);
       for (const l of names){ const tw = textWidth(l.text) + 4, th = 9; let x0 = Math.round(l.x*k - tw/2), y0 = Math.round(l.y*k) - 3; if ((this.maxLabelY && y0 + th > this.maxLabelY) || (this.minLabelY && y0 < this.minLabelY)) continue;
         for (let n = 0; n < 6; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break; y0 = hit.y - th - 1; }
+        if (shut(x0, y0, tw, th)) continue; rec('name tag', x0, y0, tw, th, l.text);
         placed.push({x: x0, y: y0, w: tw, h: th}); keep.push({x: x0, y: y0, w: tw, h: th}); T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
     // the marks over heads (iq-m5-111): a gold ! or a silver ? in a small plate; tapped, the keeper's card (hud.openTalk)
     for (const l of this.labels) if (l.kind === 'mark'){ const mx = Math.round(l.x*k), my = Math.round(l.y*k) - 14; if ((this.minLabelY && my < this.minLabelY) || (this.maxLabelY && my + 11 > this.maxLabelY)) continue;
+      if (shut(mx - 5, my - 1, 11, 13)) continue; rec('mark', mx - 5, my - 1, 11, 13, l.mark);
       const gold = l.mark === '!'; g.fillStyle = '#0c0a12'; g.fillRect(mx - 5, my - 1, 11, 13); g.fillStyle = gold ? '#4a3a12' : '#2c3040'; g.fillRect(mx - 4, my, 9, 11); g.fillStyle = gold ? '#f2c55e' : '#c8d0e0';
       if (gold){ g.fillRect(mx, my + 2, 1, 5); g.fillRect(mx, my + 8, 1, 1); } else { g.fillRect(mx - 1, my + 2, 3, 1); g.fillRect(mx + 1, my + 3, 1, 2); g.fillRect(mx, my + 5, 1, 1); g.fillRect(mx, my + 8, 1, 1); }
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(mx - 3, my + 11, 7, 1);
@@ -395,13 +405,15 @@ export class WorldView {
     // and the call over a legendary or ancestral piece, rising and fading
     for (const l of this.labels) if (l.kind === 'drop'){ const x = Math.round(l.x*k), y = Math.round(l.y*k); this.tagHits.push({id: 'drop:' + (l.it.id || 0), it: l.it, x: x - 14, y: y - 22, w: 28, h: 28}); }
     for (const l of this.labels) if (l.kind === 'loot'){ const x = Math.round(l.x*k), y = Math.round(l.y*k); if ((this.maxLabelY && y + 12 > this.maxLabelY) || (this.minLabelY && y < this.minLabelY)) continue;
-      const b = drawLootPlate(g, T, textWidth, l.it, x, y); keep.push(b); this.tagHits.push({id: 'drop:' + (l.it.id || 0), it: l.it, x: b.x, y: b.y, w: b.w, h: b.h}); }
+      { const pw = textWidth(l.it.name || '') + 14; if (shut(x - pw/2, y, pw, 12)) continue; }
+      const b = drawLootPlate(g, T, textWidth, l.it, x, y); keep.push(b); rec('loot plate', b.x, b.y, b.w, b.h, l.it.name); this.tagHits.push({id: 'drop:' + (l.it.id || 0), it: l.it, x: b.x, y: b.y, w: b.w, h: b.h}); }
     for (const l of this.labels) if (l.kind === 'call'){ const a = l.age, x = Math.round(l.x*k), y = Math.round(l.y*k) - 40 - Math.round(a*10); if (this.minLabelY && y < this.minLabelY) continue;
       const word = CALL[l.it.rar], col = l.it.rar === 'anc' ? '#ffcf5a' : '#f39a48', al = a < .15 ? a/.15 : a > CALL_T - .5 ? Math.max(0, (CALL_T - a)/.5) : 1;
       g.save(); g.globalAlpha = al; big(g, word, x - Math.round(textWidth(word)*.95), y, col); g.restore(); }
     for (const l of this.labels) if (l.kind === 'roll'){
       const tw = textWidth(l.text) + 16, th = 11; let bx = Math.max(2, Math.min(W - tw - 2, Math.round(l.x*k - tw/2))), by = Math.round(l.y*k) - 18;
       for (let n = 0; n < 5; n++){ const hit = tags.find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 2 && by + th + 2 > q.y); if (!hit) break; by = hit.y - th - 2; }
+      if (shut(bx - 1, by - 1, tw + 2, th + 2)) continue; rec('dice tag', bx - 1, by - 1, tw + 2, th + 2, l.text);
       tags.push({x: bx, y: by, w: tw, h: th}); keep.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2});      // speech keeps clear of a roll's tag
       g.globalAlpha = l.alpha == null ? 1 : l.alpha;
       g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = '#211d2c'; g.fillRect(bx, by, tw, th);
@@ -414,6 +426,7 @@ export class WorldView {
     for (const l of this.labels) if (l.kind === 'tag'){
       const named = l.tier < 0, pips = !named && l.tier > 0, tw = Math.max(textWidth(l.text), 26) + 10, th = pips ? 19 : 13, bx = Math.round(l.x*k - tw/2), by = Math.round(l.y*k) - th;   // a named place (town) has no tier pips, nor a room not yet raised (round 11: the empty pips read as grey puffs)
       if (bx + tw < 0 || bx > W || by < (this.minLabelY || -th) || (this.maxLabelY && by + th > this.maxLabelY)) continue;      // never under the scene's header card, nor its buttons and cards at the bottom
+      if (shut(bx - 1, by - 1, tw + 2, th + 2)) continue; rec('plate', bx - 1, by - 1, tw + 2, th + 2, l.text);
       g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = l.tier ? '#2a2436' : '#1a1722'; g.fillRect(bx, by, tw, th);
       T(g, l.text, bx + tw/2, by + 3, l.busy ? '#f2c55e' : l.tier ? '#e8e2f2' : '#6f6888', 'center', false);
       if (pips){ const n = l.max || 3; for (let i = 0; i < n; i++){ g.fillStyle = i < l.tier ? '#f2c55e' : '#3a3448'; g.fillRect(Math.round(bx + tw/2 - (n*7 - 2)/2 + i*7), by + 13, 5, 3); } }
@@ -434,6 +447,7 @@ export class WorldView {
       if (clash() || by < 0 || (this.minLabelY && by < this.minLabelY)){ g.globalAlpha = 1; continue; }      // no clear room near the speaker: unsaid for now
       placed.push({x: bx, y: by, w: tw, h: th + TAIL});
       speechBubble(g, bx, by, tw, th, Math.max(bx + 6, Math.min(bx + tw - 6, x)));
+      rec('bubble', bx, by, tw, th + TAIL, lines.join(' '));
       { const A = globalThis.__IQ_BUBBLES; if (A) A.push({x: bx, y: by, w: tw, h: th + TAIL, W, H: g.canvas.height, avoid: (this.avoid || []).slice()}); }      // (the policing's eyes)
       lines.forEach((ln, i) => T(g, ln, bx + tw/2, by + 2 + i*9, '#2c2839', 'center', false));
       g.globalAlpha = 1;
@@ -867,7 +881,7 @@ export class WorldView {
       if (!dead && !e.hidden && (foe || e.lead || !(e.staff || e.animal || e.crowd || e.cart || e.porter || e.lighter || e.person || e.extra)) && (!run.town || e.company || e.id === run.follow || e.lead)){ const s0 = e.kind === 'boss' ? 2 : e.big || 1; focusR.push([x - 9*s0, y - 34*s0, x + 9*s0, y + 2, kx + ky, e]); }
       if (skipMe) return;
       const fc = this.faceOf(e, now);      // the facing as shown: changed only on a real change of direction (the user's point 9)
-      const key0 = kx + ky + ((e.downed || e.asleep) && e.bed ? .52 : 0) + (e.dk || 0), key = run.home && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : key0;      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
+      const key0 = kx + ky + ((e.downed || e.asleep) && e.bed ? .52 : 0) + (e.dk || 0), key = run.home && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : e.art ? key0 : depthOf(e, key0);      /* (a dungeon's people kept steady in the order too, as a town's: the anti-flicker probe, iq-m5-215) */      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
       const su = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')] ? GREAT_K : 1), up = (e.lift || 0) + (e.leapZ ? e.leapZ*22 : 0) + 6;
       const um = {u: e, x, y, box: [x - 30*su - 6, y - 60*su - up, x + 30*su + 6, y + 10*su]};      // where they stand on the screen, their weapon's reach and their bar above (view/unitlight.js)
       add(key, () => {      // (dk: a sitter drawn just in front of their seat, or behind a back turned to the eye, view/seating.js)
@@ -888,6 +902,7 @@ export class WorldView {
           if ((e.downed || e.asleep) && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
           if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]) subCape(g, e, bx, by, fc);      // (a path's cape is drawn as a layer now, iq-m5-082)
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
+          { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.u.push([e.id, fc ? 1 : 0, [x - 7*su, y - 28*su - up + 6, x + 7*su, y + 2].map(Math.round), Math.round(key*1000)/1000]); }      /* (the anti-flicker probe: facing and draw order, iq-m5-215) */
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit) packUnder(g, e, bx, by, fc, sc);      // (from the front, the pack behind the body)
           const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving: moving && !stoop, work: stoop ? 'rummage' : undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed});
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
@@ -1048,6 +1063,14 @@ export class WorldView {
       for (const [x, y, w, h, st] of B.winRects){ L.fillStyle = st ? `rgba(255,220,170,${(.55*kb).toFixed(3)})` : `rgba(255,214,140,${(.95*kb).toFixed(3)})`; L.fillRect(X + x, Y + y, w, h); L.fillStyle = `rgba(255,170,90,${(.16*kb).toFixed(3)})`; L.fillRect(X + x - 3, Y + y - 2, w + 6, h + 5); } }
     const tLb = performance.now() - tL0;      // (the light's time: its building here, and its laying on after the scene, below)
     D.sort((a, b) => a[0] - b[0]);
+    // two people side by side at a hair's depth from each other keep one order, by who they are, so neither flickers in front
+    // of the other as they shuffle (the anti-flicker probe, tools/flicker215.cjs, iq-m5-215); people further apart than
+    // DEPTH_TIE in depth are drawn by their depth as always. View only
+    { const P = []; for (let i = 0; i < D.length; i++){ const q = D[i][3]; if (q && q.u && !q.cover) P.push(i); }      // (the people in the order, whatever lies between them)
+      // people in a run each within DEPTH_TIE of the next (a cluster no deeper than twice that) drawn by who they are
+      for (let j = 0; j < P.length;){ let k = j; while (k + 1 < P.length && D[P[k + 1]][0] - D[P[k]][0] < DEPTH_TIE && D[P[k + 1]][0] - D[P[j]][0] < 2*DEPTH_TIE) k++;
+        if (k > j){ const idx = P.slice(j, k + 1), ents = idx.map(i => D[i]).sort((a, b) => String(a[3].u.id) < String(b[3].u.id) ? -1 : 1); idx.forEach((i, n) => { D[i] = ents[n]; }); }
+        j = k + 1; } }
     // who is lit as a whole this frame (view/unitlight.js): people on the screen within reach of a light that is shaped by
     // what stops it (a plain ambient or a soft pool never cuts anyone), the nearest the middle first
     let UL = null;

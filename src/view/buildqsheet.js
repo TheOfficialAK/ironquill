@@ -5,6 +5,7 @@
      entries before it), UP, DOWN and REMOVE, and a line on how the Steward works it under the Charter;
    - queuePlate: the HALL tab's plate (how many are queued and what the first waits on), a tap opens the sheet.
    Drawn in the HUD's style by the UI engine's rules: one page when it fits, else pages with arrows; every line in full. */
+import { whole } from '../sim/numfmt.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { queueState, unqueue, moveQueued, QUEUE_MAX } from '../sim/steward.js';
@@ -36,14 +37,14 @@ export function buildQueueSheet(h, g, x, y, w, ht, closeBtn){
   const B = [], S = queueState(G);
   B.push(h.tb(g, queueRule(G), x + 10, w - 20, DIM, 6, 'buildQueue'));
   if (!S.length) B.push(h.tbGo(g, 'Nothing is queued. Open a room and choose ADD TO YOUR QUEUE.', x + 10, w - 20, FAINT, 6, 'THE ROOMS', () => h.open(m.prev && m.prev.k === 'build' ? m.prev : {k: 'build', back: 'hallmap'}), 'build'));      // (the rooms, a button away, iq-m5-184)
-  S.forEach((e, i) => { const R = ROOMS[e.room], L = wrap(e.why, w - 30), cost = `Cost ${Math.round(e.cost).toLocaleString('en')} gold${e.buy ? ', the short materials sent for included' : ''}.`, CL = wrap(cost, w - 30);
+  S.forEach((e, i) => { const R = ROOMS[e.room], L = wrap(e.why, w - 30), cost = `Cost ${whole(e.cost)} gold${e.buy ? ', the short materials sent for included' : ''}.`, CL = wrap(cost, w - 30);
     const bh = 12 + (L.length + CL.length)*10 + 26;
     B.push({h: bh + 4, draw: by => { g.fillStyle = i ? '#1c1924' : '#221d2c'; g.fillRect(x + 8, by - 2, w - 16, bh);
       h.tipT(g, `${i + 1}.  ${cap(e.name)}`, x + 14, by + 1, i ? CREAM : GOLD, 'left', 'room:' + e.room);
       L.forEach((l, k) => T(g, l, x + 14, by + 12 + k*10, WAIT_COL[e.wait] || DIM)); CL.forEach((l, k) => T(g, l, x + 14, by + 12 + (L.length + k)*10, FAINT));
       const yy = by + 12 + (L.length + CL.length)*10 + 2, bw = Math.floor((w - 36)/3);
-      h.button(g, x + 14, yy, bw, 'UP', null, i ? GOLD : FAINT); h.hits[h.hits.length - 1].fn = () => { if (moveQueued(G, i, -1)){ save(); say(`${cap(e.name)} moves up the queue.`); } };
-      h.button(g, x + 18 + bw, yy, bw, 'DOWN', null, i < S.length - 1 ? GOLD : FAINT); h.hits[h.hits.length - 1].fn = () => { if (moveQueued(G, i, 1)){ save(); say(`${cap(e.name)} moves down the queue.`); } };
+      h.button(g, x + 14, yy, bw, 'UP', null, i ? GOLD : FAINT); h.hits[h.hits.length - 1].off = !i; h.hits[h.hits.length - 1].fn = () => { if (moveQueued(G, i, -1)){ save(); say(`${cap(e.name)} moves up the queue.`); } };
+      h.button(g, x + 18 + bw, yy, bw, 'DOWN', null, i < S.length - 1 ? GOLD : FAINT); h.hits[h.hits.length - 1].off = i >= S.length - 1; h.hits[h.hits.length - 1].fn = () => { if (moveQueued(G, i, 1)){ save(); say(`${cap(e.name)} moves down the queue.`); } };
       h.button(g, x + 22 + bw*2, yy, bw, 'REMOVE', null, DIM); h.hits[h.hits.length - 1].fn = () => { if (unqueue(G, i)){ save(); say(`${cap(e.name)} is taken out of the queue${S.some((z, k) => k !== i && z.room === e.room && z.tier > e.tier) ? ', with the tiers above it' : ''}.`); } }; }}); });
   if (S.length < QUEUE_MAX) B.push(h.tb(g, `Up to ${QUEUE_MAX} entries. A room's tiers always keep their order.`, x + 10, w - 20, FAINT, 4));
   h.pagedBlocks(g, 'buildq', B, x, y + 12, w, y + ht - 8);

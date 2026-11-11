@@ -10,6 +10,7 @@
    never sold. One a place, at most four. Yields go in the ledger as Estates and ventures (sim/ledger.js IN_KINDS).
    Nothing here gives renown or levels.
    State: g.realm.tre.estates[place] = {kind, bought, from, last, by, cost, shut, unpaid, paidDay, log}. */
+import { whole } from './numfmt.js';
 import { rng, hashSeed } from './rng.js';
 import { HOUR, dayNo } from './realm.js';
 import { PLACES, REGIONS, placeById } from './world.js';
@@ -27,7 +28,7 @@ export const ESTATE_TUNE = {wage: 50, value: 5, max: 4, unpaid: 3, luck: [[1, 60
 const LUCK_LINE = {farm: ['a fair harvest', 'a bumper harvest', 'a thin harvest', 'blight in the wheat: nothing to sell'], vineyard: ['a fair pressing', 'a fine vintage', 'a sour year', 'hail on the vines: nothing to sell'],
   mine: ['a steady week underground', 'a rich seam', 'bad air in the drifts', 'a cave-in: the shaft is shored up, nothing comes out'], lumber: ['a steady week of felling', 'a storm brought down a stand of oaks', 'a wet week in the woods', 'the river too high to float the logs: nothing sold']};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
-const money = v => Math.round(v).toLocaleString('en');
+const money = v => whole(v);
 export const fixEstates = g => { const T = fixTreasury(g); if (!T) return {}; return T.estates || (T.estates = {}); };
 export const estateWage = g => trePrice(g, ESTATE_TUNE.wage, 1, 4);
 export const estateCost = (g, kind) => trePrice(g, ESTATES[kind].base, 1, 4000);

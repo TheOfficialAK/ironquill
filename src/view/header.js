@@ -4,6 +4,7 @@
    one card for what matters on that screen, with speed controls at its right where time can be sped up. The strip
    sits below the iOS top fade on every phone (main.js layout: the safe-area inset plus a margin).
    Takes the Hud (h) for its hits and helpers; draws only text and panels. Nothing here changes the guild. */
+import { whole } from '../sim/numfmt.js';
 import { clockLine as clockNote } from '../net/servertime.js';      // the clock time away was read by (iq-m5-216)
 import { onDay, dateWord } from '../sim/calendar.js';
 import { nine } from '../gfx/draw.js';
@@ -42,7 +43,7 @@ function coin(g, x, y){ g.fillStyle = '#7a5a12'; g.fillRect(x, y + 1, 5, 4); g.f
 /* the strip: returns the y under it. o: {place, cloud} */
 export function statusStrip(h, g, W, top, o){
   const G = h.guild; if (!G) return top;
-  const place = String(o.place || '').toUpperCase(), gold = (G.gold || 0).toLocaleString('en'), S = saveState(h, o.cloud); let clock = clockLine(G);
+  const place = String(o.place || '').toUpperCase(), gold = whole((G.gold || 0)), S = saveState(h, o.cloud); let clock = clockLine(G);
   const pw = textWidth(place), gw = textWidth(gold) + 8, need = 8 + pw + 10 + gw + 10 + textWidth(clock) + 12 + 8, one = need <= W;
   // a narrow phone (the user, 11 Nov: the strip ran off an iPhone SE in "Storm and sleet"): the gold and the clock on a second
   // row, the year left out there; still too long, the clock on a row of its own. Never off the screen
@@ -58,27 +59,31 @@ export function statusStrip(h, g, W, top, o){
   const lineY = one ? ty : ty + 10, gx = one ? W - 18 - cw - 10 - gw : 8, cx = one ? W - 18 - cw : three ? 8 : 8 + gw + 10, cy = three ? lineY + 10 : lineY;
   coin(g, gx, lineY + 1); T(g, gold, gx + 8, lineY, GOLD); T(g, clock, cx, cy, DIM);
   PL.forEach((L, i) => T(g, L, 8, top + 3 + (rows - PL.length + i)*10, RED));
-  h.hits.unshift({x: W - 40, y: top, w: 40, h: H0 + 4, fn: () => { if (!h.tip || !h.tip({title: S.problem ? 'A problem saving' : 'Saved', what: S.problem ? `${S.problem} ${S.where}` : S.where, forWhat: 'The light: green saved, amber saving, red a problem, with a line saying what.'}, {x: W - 40, y: top, w: 40, h: H0})) h.note = {text: S.where, t: 0}; }});
+  { const SB = top + H0 + 8, SY = Math.max(0, Math.min(top, SB - (h.thumb ? h.thumb(0) : 0))); h.hits.unshift({x: W - 40, y: SY, w: 40, h: SB - SY, fn: () => { if (!h.tip || !h.tip({title: S.problem ? 'A problem saving' : 'Saved', what: S.problem ? `${S.problem} ${S.where}` : S.where, forWhat: 'The light: green saved, amber saving, red a problem, with a line saying what.'}, {x: W - 40, y: top, w: 40, h: H0})) h.note = {text: S.where, t: 0}; }}); }
   // the strip's words have tips too (the user, 30 Oct): where you are, the gold, the day and the weather
   { const W0 = weatherAt(G), at = (x, y, w, hh, tip) => { if (tip) h.hits.unshift({x, y, w, h: hh, tip}); };      // first, so a sheet under the strip never takes the tap
-    at(4, top, pw + 8, ty + 8 - top, o.tip); h.hits.unshift({x: gx - 3, y: lineY - 3, w: gw + 6, h: 13, tip: 'gold', fn: h.openLedger ? () => h.openLedger() : undefined});      // the gold opens the ledger (iq-m5-184, F1; its tip on a long press)
+    at(4, top, pw + 8, ty + 8 - top, o.tip); const GB = Math.max(lineY + 10, top + H0 + 8), GY = Math.max(0, Math.min(lineY - 3, GB - (h.thumb ? h.thumb(0) : 13))); h.hits.unshift({x: gx - 3, y: GY, w: gw + 6, h: GB - GY, tip: 'gold',      /* (a thumb's tap where there is room: up into the strip's ground, never into the card below; iq-m5-215) */ fn: h.openLedger ? () => h.openLedger() : undefined, on: !!(h.modal && h.modal.k === 'ledger')});      /* (on: the ledger is open already) */      // the gold opens the ledger (iq-m5-184, F1; its tip on a long press)
     at(cx - 3, cy - 3, textWidth(clock.replace(/  ·  [^·]*$/, '')) + 6, 13, 'day'); at(cx + textWidth(clock.replace(/[^·]*$/, '')), cy - 3, textWidth(wxWord(W0)) + 6, 13, 'weather:' + wxKey(W0)); }
   h.stripH = H0;
   // the pursued quest (iq-m5-111, the quest rework): a slim banner under the strip on the realm map, in town and at the
   // hall; a tap opens its card
-  if (o.quest){ const PB = pursuedBanner(G); if (PB){ const by = top + H0 + 1, txt = `>  ${PB.text}`, L = wrap(txt, W - 20), bh = L.length*10 + 3;
+  if (o.quest){ const PB = pursuedBanner(G); if (PB){ const by = top + H0 + 1, txt = `>  ${PB.text}`, L = wrap(txt, W - 20), bh = Math.max(L.length*10 + 3, h.thumb ? h.thumb(2, 28) : 0), ty = by + Math.round((bh - L.length*10 - 3)/2);      // (a thumb's row, iq-m5-215)
     g.fillStyle = 'rgba(42,36,24,.94)'; g.fillRect(0, by, W, bh); g.fillStyle = GOLD; g.fillRect(0, by, 3, bh); g.fillStyle = '#4a4460'; g.fillRect(0, by + bh, W, 1);
     if (globalThis.__IQ_AUDIT) globalThis.__IQ_AUDIT.boxes.push({n: 'questbanner', x: 0, y: by, w: W, h: bh});
-    L.forEach((l, i) => T(g, l, 8, by + 2 + i*10, GOLD)); h.hits.unshift({x: 0, y: by, w: W, h: bh + 2, fn: () => h.open({k: 'quest', key: PB.key, back: h.mode === 'town' ? 'town' : h.mode === 'realm' ? 'realm' : 'hallmap'}), tip: 'questBanner'});
+    L.forEach((l, i) => T(g, l, 8, ty + 2 + i*10, GOLD)); h.hits.unshift({x: 0, y: by, w: W, h: bh + 2, fn: () => h.open({k: 'quest', key: PB.key, back: h.mode === 'town' ? 'town' : h.mode === 'realm' ? 'realm' : 'hallmap'}), tip: 'questBanner'});
     return by + bh + 1; } }
   return top + H0 + 1;
 }
 /* the card under the strip: rows of {text, col} or {draw(y)} blocks, chips, a right column for speed (and a map);
    returns {y (under the card), x, w} */
 export function speedBox(h, g, x, y, w){
-  const sp = h.speed; nine(g, 'slate', x, y, w, 18);
-  ['II', '1x', '2x', '4x'].forEach((t, i) => { const bw = Math.floor((w - 8)/4), bx = x + 4 + i*bw, on = (i === 0 && sp === 0) || (i === 1 && sp === 1) || (i === 2 && sp === 2) || (i === 3 && sp === 4);
-    if (on){ g.fillStyle = h.campFast ? '#2e4a2a' : '#4a4460'; g.fillRect(bx + 1, y + 3, bw - 2, 12); } T(g, t, bx + bw/2, y + 5, on ? GOLD : DIM, 'center'); h.hits.push({x: bx, y: y - 2, w: bw, h: 22, act: 'speed', v: [0, 1, 2, 4][i], tip: on && h.campFast ? 'campPace' : null}); });      // green while the Company camps: the clock runs faster (main.js campPace)
+  // two buttons a thumb's size (iq-m5-215, the tap-target check: four side by side were half a fingertip wide): pause, and
+  // the speed, each press stepping 1x, 2x, 4x and round; pressed while paused it carries on at the speed it shows
+  const sp = h.speed; if (sp > 0) h.lastSpeed = sp; const last = h.lastSpeed || 1, STEPS = [1, 2, 4], next = STEPS[(STEPS.indexOf(last) + 1) % STEPS.length];
+  nine(g, 'slate', x, y, w, 18); const bw = Math.floor((w - 8)/2);
+  [['II', sp === 0, sp === 0 ? last : 0], [last + 'x', sp > 0, sp === 0 ? last : next]].forEach(([t, on, v], i) => { const bx = x + 4 + i*bw;
+    if (on){ g.fillStyle = h.campFast && i === 1 ? '#2e4a2a' : '#4a4460'; g.fillRect(bx + 1, y + 3, bw - 2, 12); } T(g, t, bx + bw/2, y + 5, on ? GOLD : DIM, 'center');
+    h.hits.push({x: bx, y: y - 2, w: bw, h: 22, act: 'speed', v, tip: i === 1 && on && h.campFast ? 'campPace' : 'speed'}); });      // green while the Company camps: the clock runs faster (main.js campPace)
   return y + 18;
 }
 /* a chip: a small plate with a label, tapped for fn; returns its width */

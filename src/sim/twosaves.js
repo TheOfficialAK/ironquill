@@ -22,13 +22,14 @@ import { newGuildFromZero, SAVE_VER } from './save.js';
 import { dateWord } from './calendar.js';
 import { dayNo } from './realm.js';
 
+import { whole } from './numfmt.js';
 export const TWO = {hold: 2, keep: 2};      // hold: seconds the confirming button is held; keep: guilds kept
 /* a guild's summary as the cards and the SWITCH line show it */
 export function saveSummary(g, at){
   return {name: (g && g.name) || 'Godhand', rank: (g && g.realm && g.realm.rank) || 'F', day: g && g.realm ? dayNo(g) : 1, heroes: Object.keys((g && g.heroes) || {}).length, gold: Math.round((g && g.gold) || 0), at: at || Date.now()};
 }
 export const summaryShort = s => s ? `${s.name}, rank ${s.rank}, ${dateWord(s.day || 1)}` : '';
-export const summaryLine = s => s ? `${s.name}: ${dateWord(s.day || 1)}, rank ${s.rank}, ${s.heroes} hero${s.heroes === 1 ? '' : 'es'}, ${(s.gold || 0).toLocaleString('en')} gold` : '';
+export const summaryLine = s => s ? `${s.name}: ${dateWord(s.day || 1)}, rank ${s.rank}, ${s.heroes} hero${s.heroes === 1 ? '' : 'es'}, ${whole(s.gold || 0)} gold` : '';
 /* the words of the confirming card, by kind (the start page draws them) */
 export function askWords(kind, cur, other, second){
   if (kind === 'new' && second) return {title: `WIPE ${String(other.name).toUpperCase()} FOR GOOD?`, lines: [

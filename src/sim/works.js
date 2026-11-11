@@ -27,6 +27,7 @@
 
    State: g.realm.works[place] = [{id, kind, start, done, until, begin, cost, by, over, late, names}] (the World
    Builder's record, src/world/works.js, with the Treasury's fields). Nothing here draws. */
+import { whole } from './numfmt.js';
 import { anyCls } from './classes.js';
 import { placeById, PLACES } from './world.js';
 import { TOWNS } from '../world/towns.js';
@@ -145,7 +146,7 @@ export function fundWork(g, placeId, k, by){
   treFeed(g, `${lead} ${k === 'rebuild' ? `the rebuilding of ${P.name}` : `${workName(k).replace(/^A /, 'a ').replace(/^Paved/, 'paved')} in ${P.name}`}: ${money(cost)} gold; ${when}, about ${days} days of work.`, {good: true});
   return null;
 }
-const money = n => Math.round(n).toLocaleString('en');
+const money = n => whole(n);
 const companyNames = g => (fixCompany(g).members || []).filter(n => g.heroes[n]).slice(0, 4);
 /* what rebuilding a burned place with the guild's gold costs */
 export const rebuildCost = (g, placeId) => workCost(g, placeId, 'rebuild');

@@ -4,6 +4,7 @@
    Greywater's prices go up a fifth, at 90 it gathers in the hills, and at 100 it assaults the hall: a raid defence
    against cultists, played on the hall map like any raid. Beaten off, the threat falls to 35 and the houses are
    grateful; if the cult gets in, it falls only to 60. Everything is seeded from the hall clock. */
+import { whole } from './numfmt.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, dayNo, DAY, HOUR, rankIndex } from './realm.js';
 import { guildLevel } from './hall.js';
@@ -86,8 +87,8 @@ export const crusadeDays = g => Math.floor(fixFund(g).pool / crusadeDaily(g));
 /* give to the fund: 'you' or 'steward'; returns null, or why not */
 export function giveCrusade(g, n, by){
   n = Math.round(n); if (!(n > 0)) return 'Nothing to give.'; if (g.gold < n) return 'Not enough gold.';
-  const F = fixFund(g), was = F.pool > 0; trePay(g, n, 'crusade', `${n.toLocaleString('en')} to the crusade fund`); F.pool += n; F.paid += n;
-  feed(g, `${by === 'steward' ? 'The Steward pays' : 'The guild pays'} ${n.toLocaleString('en')} gold into the crusade against the Ashen Cult: ${crusadeDays(g)} days of soldiers on the roads, wardens at the temples and spies in the hills.${was ? '' : ' The campaign begins.'}`, {good: true, col: CULT.cols[1]});
+  const F = fixFund(g), was = F.pool > 0; trePay(g, n, 'crusade', `${whole(n)} to the crusade fund`); F.pool += n; F.paid += n;
+  feed(g, `${by === 'steward' ? 'The Steward pays' : 'The guild pays'} ${whole(n)} gold into the crusade against the Ashen Cult: ${crusadeDays(g)} days of soldiers on the roads, wardens at the temples and spies in the hills.${was ? '' : ' The campaign begins.'}`, {good: true, col: CULT.cols[1]});
   return null;
 }
 /* each day: the campaign spends its keep; when the fund runs dry the soldiers go home */

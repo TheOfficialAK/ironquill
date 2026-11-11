@@ -1,4 +1,4 @@
-/* A deck on the water, drawn (iq-m5-246, the water's own scenes; sim/deckmap.js lays the map). The deck's planks are the
+/* A deck on the water, drawn (iq-m5-251, the water's own scenes; sim/deckmap.js lays the map). The deck's planks are the
    scene's floor at the water's level (view/ground.js paints them), so what is drawn here is the hull round it and the
    water against it, in the scene's depth order (view/world.js run.stage) and on the water under it (run.stageGround):
      - the hull's far side, its stern and the bow's far half (view/propart.js riverboat or shipdeck, look 0) just behind

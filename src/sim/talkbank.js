@@ -27,7 +27,7 @@ import { BEDS, LODGINGS } from './hall.js';
 import { hallCondition } from './hallstage.js';
 import { freshBacks } from './backs.js';
 import { typeWord } from './armourtype.js';
-const WATER_IDS = ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'];      // (the water's own events, sim/events.js, iq-m5-246)
+const WATER_IDS = ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'];      // (the water's own events, sim/events.js, iq-m5-251)
 
 const L = (...a) => a;
 const day = g => Math.floor((g.clock || 0) / DAY) + 1;
@@ -284,8 +284,8 @@ export const TOPICS = [
     ex: L(['coach|Did you sleep at all in that coach?', 'With my head on your shoulder. You didn\'t notice.'],
       ['boat|Riverboat again on the way back?', 'If the purse allows. My feet vote yes.'],
       ['ship|weary|How\'s your stomach?', 'Ask me when the ground stops moving.'])},
-  /* on the water (iq-m5-246): what befell the Company on a riverboat, a ship or the quay, talked over for a day or two after */
-  {id: 'afloat', feat: ['iq-m5-246'], where: 'town,camp,hall', w: 1.4,
+  /* on the water (iq-m5-251): what befell the Company on a riverboat, a ship or the quay, talked over for a day or two after */
+  {id: 'afloat', feat: ['iq-m5-251'], where: 'town,camp,hall', w: 1.4,
     live: g => { const D = g.ev && g.ev.log, d = day(g) - 1, W = new Set(WATER_IDS); if (!D) return null; for (let i = D.length - 1; i >= 0; i--){ const q = D[i]; if (d - q.day > 2) break; if (W.has(q.id)) return {ev: q.id}; } return null; },
     say: L('pirates|tense|River pirates. On a riverboat. In broad day.', 'pirates|wry|I\'ve never seen a man jump back into a boat so fast.', 'pirates|The master still owes us a drink for that.',
       'overboard|weary|I can still taste the river.', 'overboard|That line went out just in time.', 'overboard|tense|I thought we\'d lost him under the hull.',
@@ -557,8 +557,8 @@ TOPICS.push(
       const own = pick(hero(g, o && o.name)); if (own) return {k: 'own', piece: own};
       const m = ((o && o.mates) || []).find(n => n !== (o && o.name) && pick(hero(g, n))); return m ? {k: 'mate', mate: m, piece: pick(hero(g, m))} : null; },
     say: L('mate|{mate}\'s {piece} suits them. Makes them look like they mean it.', 'own|This {piece} took some getting used to. I\'d not give it up now.', 'own|wry|Every strap on this {piece} has an opinion about how I sit.',
-      'own|I had the {piece} looked over in town. Good work, whoever made it.', 'mate|Did you see {mate} in that {piece}? You could pick them out across a field.', 'own|There\'s a knack to getting into a {piece} quick. I\'m learning it.',
-      'own|wry|My last one was lighter. This {piece} is warmer, I\'ll give it that.', 'own|awed|First time I wore a {piece} like this, I couldn\'t stop looking at the work in it.'),
+      'own|I had the {piece} looked over in town. Good work, whoever made it.', 'mate|Did you see {mate} in that {piece}? You\'d know them across a field.', 'own|There\'s a knack to getting into a {piece} quick. I\'m learning it.',
+      'own|wry|My last one was lighter. This {piece} is warmer, I\'ll give it that.', 'own|awed|The first {piece} I wore, I couldn\'t stop admiring the work.'),
     ex: L(['own|What do you make of this {piece}?', 'It suits you. Looks like it was made for you.'], ['own|wry|Help me with these straps? This {piece} fights back.', 'Hold still, then.'],
       ['mate|Seen {mate} in that {piece}?', 'Hard to miss. Made to last, that one.'], ['own|You get used to the weight of a {piece}, don\'t you?', 'After a day on the road. Mostly.']),
     house: L('Mind the straps on that {piece} when you hang it up.', 'Oil for the buckles, and the {piece} wants brushing down.')}
@@ -592,7 +592,7 @@ export const FEATURES = {
   'iq-m5-229': {what: 'the Party Finder: a hero out on another guild\'s run, the farewell, a stand-in in the seat, on the way back, a name on the queue; the welcome home and catching up inside a dungeon', topics: ['finder'], run: ['rejoin'], wall: ['pf_ask', 'pf_offer', 'pf_take', 'pf_thanks', 'pf_grumble', 'pf_short']},
   'iq-m5-232': {what: 'the way forced when the party gets nowhere (the progress watchdog)', run: ['forced']},
   'iq-m5-216': {what: 'the history audit\'s gaps: the bell when raiders pass, the bridge mended, the ferryman\'s bell, Gull Rock\'s way home, a local fitting, a wake\'s mark', topics: ['bell_rung', 'bridge_wash', 'ferry_bell', 'gull_back', 'fitted', 'wake_mark']},
-  'iq-m5-246': {what: 'events on water journeys: river pirates, a man overboard, fog on the river, a fellow passenger, fishing, a squall, a stowaway, something in the sea, customs on the quay, a traveller stranded', topics: ['afloat']},
+  'iq-m5-251': {what: 'events on water journeys: river pirates, a man overboard, fog on the river, a fellow passenger, fishing, a squall, a stowaway, something in the sea, customs on the quay, a traveller stranded', topics: ['afloat']},
   'iq-m5-242': {what: 'armour by type: every piece shows on the hero by how it is made', topics: ['armour_look']},
   'iq-m5-235': {what: 'Godhand grows G3 to G5: five tiers, the Garrison Ward, the Steward\'s party in a raid, the great guilds', topics: ['tier_up', 'hall_proud', 'lodging_up', 'ward_muster', 'ward_after', 'great_guilds'], raid: ['gate', 'fall']}
 };

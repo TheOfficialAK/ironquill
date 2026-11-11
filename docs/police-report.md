@@ -1,11 +1,14 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-246`, 2026-11-11 16:14 UTC, 73 s. Layers: static, data (quick). 116 checks.
+Build `iq-m5-251`, 2026-11-11 16:36 UTC, 72 s. Layers: static, data (quick). 120 checks.
 
-**0 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **1 warnings** · 179 notes · 0 proposals.
+**0 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **2 warnings** · 181 notes · 0 proposals.
 
 ## Warnings
 
+- **handbook** · The page "Time, speed and time away": WHAT YOU DO is 417 letters (at most 330: concise).  
+  _check:_ data:how and the handbook  
+  _where:_ src/view/handbook.js
 - **rules** · giant-bosses: M6: the giant bosses are not built yet; the monster builder's masters are held now.  
   _check:_ static:the rules ledger  
   _where:_ tools/police/rules.mjs
@@ -414,7 +417,7 @@ Build `iq-m5-246`, 2026-11-11 16:14 UTC, 73 s. Layers: static, data (quick). 116
 - **heroes** · People: 6 skin tones, 8 faces, 10 hair styles in 9 colours, 6 beards; 1066 weapons and off-hands, 349 icons, 234 floor sprites.  
   _check:_ data:heroes, people and gear (iq-m5-082)  
   _where:_ tools/art/heroes82.py
-- **how** · 1748 tips say how to get, use or complete their thing (45 only describe); 73 handbook pages, 123 features each with a page; 1780 tips lead to their page.  
+- **how** · 1757 tips say how to get, use or complete their thing (45 only describe); 73 handbook pages, 124 features each with a page; 1789 tips lead to their page.  
   _check:_ data:how and the handbook  
   _where:_ src/view/tips.js
 - **iq-m5-137** · The founders' family names, the Paladin a holy warrior, the light held, the sturdier people and the modelled trophies hold.  
@@ -429,12 +432,15 @@ Build `iq-m5-246`, 2026-11-11 16:14 UTC, 73 s. Layers: static, data (quick). 116
 - **language** · Line breaks: 1548 handbook and tip texts wrapped at four widths; 0 bad breaks.  
   _check:_ data:language: every table and tip  
   _where:_ src/gfx/font.js
-- **language** · The language engine read 30168 lines from 296 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
+- **language** · The language engine read 30230 lines from 298 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
   _check:_ data:language: every table and tip  
   _where:_ src
 - **language** · Talk for every new feature: 23 builds, 48 situations forced on and heard; the bank holds 313 lines, 154 exchanges, 29 for townsfolk, 22 for keepers, 41 for the household, 29 for leaving (counts only).  
   _check:_ data:language: talk for every new feature  
   _where:_ src/sim/talkbank.js
+- **language** · One formatter: 21 cases, 4001 values through the older helpers, 5 raw-number rules, 0 wrong.  
+  _check:_ data:one number formatter  
+  _where:_ src/sim/numfmt.js
 - **language** · No dead ends: 1 lines on sheets and cards name a place on screen; 1 sit beside the button that goes there.  
   _check:_ static:language: no dead ends  
   _where:_ src/view, src/main.js
@@ -477,10 +483,10 @@ Build `iq-m5-246`, 2026-11-11 16:14 UTC, 73 s. Layers: static, data (quick). 116
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
   _check:_ data:quest dungeons  
   _where:_ src/sim/arcs.js
-- **rules** · 127 rule lines in CLAUDE.md, 147 ledger entries: 139 held by checks (7 with a gap noted), 0 by eye only, 10 about the work, 1 not built yet.  
+- **rules** · 129 rule lines in CLAUDE.md, 149 ledger entries: 141 held by checks (6 with a gap noted), 0 by eye only, 10 about the work, 1 not built yet.  
   _check:_ static:the rules ledger  
   _where:_ tools/police/rules.mjs
-- **saves** · This build's own saves are not in the corpus yet (iq-m5-246); add them at release: node tools/savecompat.mjs --make .  
+- **saves** · This build's own saves are not in the corpus yet (iq-m5-251); add them at release: node tools/savecompat.mjs --make .  
   _check:_ data:the save corpus and migrations  
   _where:_ tools/savecorpus/
 - **scenefix204** · Road events by how the Company travels, the coach in a scene, the fade and the closing card; words that fit the hand; "on the way" only on the way: checked.  
@@ -539,12 +545,15 @@ Build `iq-m5-246`, 2026-11-11 16:14 UTC, 73 s. Layers: static, data (quick). 116
   _check:_ data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216)
 - **the history audit's partial pieces (iq-m5-216)** · The summary model: a tonic in thick fog +0.050 strength; one of two fitted against hard frost +0.0040, floors x0.9940.  
   _check:_ data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216)
-- **tooltips** · 1793 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 1802 tips in the glossary, every one complete and within the card.  
   _check:_ data:tooltips  
   _where:_ src/view/tips.js
 - **town life** · 170 performances for 168 activities; 25 trades for the townsfolk.  
   _check:_ data:town life: performances and poses  
   _where:_ src/view/perform.js
+- **ui** · Tap areas: 2149 buttons grown on 400 random screens, none overlapping or off the screen.  
+  _check:_ data:tap areas grown, never shared  
+  _where:_ src/view/tapslop.js
 - **ui** · Numbers tinted whole: ranges, codes and wrapping checked; 180 item card ranges tinted whole.  
   _check:_ data:numbers and ranges one colour, whole  
   _where:_ src/gfx/legible.js
@@ -554,45 +563,49 @@ Build `iq-m5-246`, 2026-11-11 16:14 UTC, 73 s. Layers: static, data (quick). 116
 
 ## Timings
 
-**The slowest ten:** data:the Treasury 17.7 s; static:every file parses 11.1 s; data:skill and foe effects 8.5 s; data:gear G1: bases, the card, the haul 6.3 s; data:every skill its own animation 5.3 s; data:language: talk for every new feature 4.4 s; data:keepers' rumours charted 3.7 s; data:what waits for you 2.1 s; data:the save corpus and migrations 1.9 s; data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) 1.4 s.
+**The slowest ten:** data:the Treasury 18.3 s; static:every file parses 11.5 s; data:skill and foe effects 7.7 s; data:gear G1: bases, the card, the haul 6.4 s; data:every skill its own animation 5.4 s; data:language: talk for every new feature 4.2 s; data:keepers' rumours charted 3.1 s; data:the save corpus and migrations 1.8 s; data:what waits for you 1.8 s; data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) 1.6 s.
 
 **Every check within its budget.**
 
 | Check | Seconds | Budget | Findings |
 |---|---|---|---|
-| static:the rules ledger | 0.1 | 15 | 2 |
-| static:language: the source's words | 0.3 | 15 | 0 |
-| data:language: every table and tip | 0.7 | 30 | 2 |
-| data:language: talk for every new feature | 4.4 | 30 | 1 |
+| static:the rules ledger | 0.0 | 15 | 2 |
+| static:language: the source's words | 0.4 | 15 | 0 |
+| data:language: every table and tip | 0.9 | 30 | 2 |
+| data:language: talk for every new feature | 4.2 | 30 | 1 |
 | data:numbers the user signed off | 0.0 | 30 | 1 |
 | static:time waits for decisions | 0.0 | 15 | 0 |
 | static:the realm map's crowd budget | 0.0 | 15 | 0 |
 | static:a native app's feel | 0.0 | 15 | 0 |
 | static:no model identifiers | 0.0 | 15 | 0 |
 | static:the table of sheets and their reach | 0.1 | 15 | 1 |
+| static:the UI guards wired | 0.0 | 15 | 0 |
+| data:tap areas grown, never shared | 0.0 | 30 | 1 |
+| data:one number formatter | 0.0 | 30 | 1 |
+| static:numbers grouped by the formatter | 0.0 | 15 | 0 |
 | data:numbers and ranges one colour, whole | 0.0 | 30 | 1 |
 | static:the feed scrolls, the screen kept awake, the ways back | 0.0 | 15 | 0 |
-| data:scenes and portraits: the rig, the layouts, the tips | 1.3 | 30 | 1 |
+| data:scenes and portraits: the rig, the layouts, the tips | 1.1 | 30 | 1 |
 | static:scenes and portraits: drawn where they belong | 0.0 | 15 | 0 |
 | static:language: no dead ends | 0.1 | 15 | 1 |
-| data:what waits for you | 2.1 | 30 | 1 |
+| data:what waits for you | 1.8 | 30 | 1 |
 | static:text rules | 0.2 | 15 | 0 |
 | static:code hidden by a line comment | 0.4 | 15 | 0 |
 | static:art references | 0.6 | 15 | 0 |
 | static:offline shell and version | 0.0 | 15 | 0 |
-| static:every file parses | 11.1 | 30 | 0 |
+| static:every file parses | 11.5 | 30 | 0 |
 | static:handoff code map | 0.0 | 15 | 3 |
 | data:events and scenes | 0.0 | 30 | 2 |
-| data:tooltips | 0.3 | 30 | 1 |
-| data:how and the handbook | 0.0 | 30 | 99 |
+| data:tooltips | 0.2 | 30 | 1 |
+| data:how and the handbook | 0.0 | 30 | 100 |
 | static:tooltip keys | 0.0 | 15 | 0 |
 | data:services, camps, couriers | 0.1 | 30 | 0 |
-| data:household and pack | 0.0 | 30 | 0 |
+| data:household and pack | 0.1 | 30 | 0 |
 | data:gear and care | 0.0 | 30 | 0 |
 | data:worn gear fit to fight | 0.0 | 30 | 0 |
-| data:skill and foe effects | 8.5 | 30 | 1 |
-| data:every skill its own animation | 5.3 | 30 | 1 |
-| data:heroes and fights (iq-m5-137) | 0.1 | 30 | 1 |
+| data:skill and foe effects | 7.7 | 30 | 1 |
+| data:every skill its own animation | 5.4 | 30 | 1 |
+| data:heroes and fights (iq-m5-137) | 0.2 | 30 | 1 |
 | data:the rig and scale | 0.0 | 30 | 0 |
 | data:the callings | 0.0 | 30 | 0 |
 | data:places, curios, signatures | 0.0 | 30 | 0 |
@@ -602,14 +615,14 @@ Build `iq-m5-246`, 2026-11-11 16:14 UTC, 73 s. Layers: static, data (quick). 116
 | data:world and roads | 0.0 | 30 | 0 |
 | data:heroes, people and gear (iq-m5-082) | 0.0 | 30 | 1 |
 | data:armour by type (iq-m5-242) | 0.0 | 30 | 1 |
-| data:true backs (iq-m5-195) | 0.3 | 30 | 1 |
-| data:monster backs (iq-m5-209) | 0.1 | 30 | 1 |
-| data:gear G1: bases, the card, the haul | 6.3 | 30 | 4 |
-| data:gear G2: affixes, bosses, traits, the Steward | 0.1 | 30 | 6 |
+| data:true backs (iq-m5-195) | 0.2 | 30 | 1 |
+| data:monster backs (iq-m5-209) | 0.2 | 30 | 1 |
+| data:gear G1: bases, the card, the haul | 6.4 | 30 | 4 |
+| data:gear G2: affixes, bosses, traits, the Steward | 0.2 | 30 | 6 |
 | data:gear G3: powers, the Roll, the art | 0.1 | 30 | 7 |
 | data:Brynja, her name and voice | 0.1 | 30 | 1 |
 | data:talk by mood | 0.1 | 30 | 1 |
-| data:the Treasury | 17.7 | 30 | 0 |
+| data:the Treasury | 18.3 | 30 | 0 |
 | data:relics | 0.0 | 30 | 0 |
 | data:places' scenes and legends | 1.1 | 30 | 0 |
 | data:places, the second batch | 0.0 | 30 | 0 |
@@ -620,7 +633,7 @@ Build `iq-m5-246`, 2026-11-11 16:14 UTC, 73 s. Layers: static, data (quick). 116
 | data:the unlock ladder | 0.0 | 30 | 0 |
 | data:dungeon puzzles | 0.0 | 30 | 4 |
 | data:life steal, seen | 0.0 | 30 | 1 |
-| data:a fuller world: roads, dungeons, families | 0.5 | 30 | 0 |
+| data:a fuller world: roads, dungeons, families | 0.4 | 30 | 0 |
 | static:the guild's name in the source | 0.1 | 15 | 1 |
 | data:the guild's name and banner | 0.1 | 30 | 1 |
 | data:the quest rework: givers, terms, choices, limits | 0.0 | 30 | 1 |
@@ -630,20 +643,20 @@ Build `iq-m5-246`, 2026-11-11 16:14 UTC, 73 s. Layers: static, data (quick). 116
 | data:town life: performances and poses | 0.0 | 30 | 1 |
 | data:seats: spots and facing | 0.0 | 30 | 1 |
 | data:the Heat dial and commissions (iq-m5-203) | 0.0 | 30 | 1 |
-| data:events on the water: scenes, decks, slots (iq-m5-246) | 0.0 | 30 | 0 |
+| data:events on the water: scenes, decks, slots (iq-m5-251) | 0.0 | 30 | 0 |
 | data:the save kept once and trimmed (iq-m5-145) | 0.0 | 30 | 0 |
 | data:the realm map: fog over all, snow by the month (iq-m5-145) | 0.0 | 30 | 0 |
-| data:beds and lodgings by rank, the retainer (iq-m5-163) | 0.4 | 30 | 0 |
+| data:beds and lodgings by rank, the retainer (iq-m5-163) | 0.5 | 30 | 0 |
 | data:collections: the books, the cap, never a count (iq-m5-191) | 0.1 | 30 | 1 |
 | data:captains, orders, purses and the renown pool (iq-m5-173) | 0.3 | 30 | 0 |
-| data:the keeper's card in person only | 0.8 | 30 | 1 |
+| data:the keeper's card in person only | 0.9 | 30 | 1 |
 | data:the raiders' road and the raid watched (iq-m5-197) | 0.0 | 30 | 0 |
 | data:stress, nerve and earned traits (iq-m5-190) | 0.0 | 30 | 0 |
 | data:tenants and tales (iq-m5-188) | 0.1 | 30 | 2 |
 | data:a Company of six: seats, founders | 0.2 | 30 | 1 |
 | data:time away's worth and words | 0.0 | 30 | 0 |
 | static:time away settled unseen | 0.0 | 15 | 0 |
-| data:the Company's camp: library, area, words | 0.2 | 30 | 0 |
+| data:the Company's camp: library, area, words | 0.3 | 30 | 0 |
 | data:others the whole way | 0.0 | 30 | 0 |
 | static:people lit as a whole, the whole screen | 0.0 | 15 | 1 |
 | data:the audit's leftovers held | 0.0 | 30 | 1 |
@@ -658,20 +671,20 @@ Build `iq-m5-246`, 2026-11-11 16:14 UTC, 73 s. Layers: static, data (quick). 116
 | data:leaving together: words and paces | 0.0 | 30 | 0 |
 | data:packs on the road: every calling, front and back | 0.0 | 30 | 1 |
 | static:packs on the road only | 0.0 | 15 | 0 |
-| data:a Company of five or six talks | 0.4 | 30 | 5 |
+| data:a Company of five or six talks | 0.6 | 30 | 5 |
 | data:grand dungeons: widths, art, words | 0.0 | 30 | 0 |
 | data:dungeon walls built | 0.0 | 30 | 0 |
-| data:keepers' rumours charted | 3.7 | 30 | 1 |
+| data:keepers' rumours charted | 3.1 | 30 | 1 |
 | data:the Cult's last chapter said plainly | 0.0 | 30 | 0 |
 | static:two saves: the start page's buttons and the hold | 0.0 | 15 | 0 |
-| data:the save corpus and migrations | 1.9 | 30 | 1 |
+| data:the save corpus and migrations | 1.8 | 30 | 1 |
 | data:great days, goods on show, the Quarter's people | 0.0 | 30 | 0 |
 | data:the water's edge in towns: the lap and its settings | 0.0 | 30 | 0 |
 | data:the water lapping and the boats bobbing | 0.0 | 30 | 0 |
 | data:the fight plan: callings, families, calls, edicts | 0.0 | 30 | 0 |
 | data:follow-ups: the elk, the Howe, watch again, keepers | 0.0 | 30 | 2 |
 | static:the ground's stand-in while it bakes | 0.0 | 15 | 0 |
-| data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) | 1.4 | 30 | 2 |
+| data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) | 1.6 | 30 | 2 |
 | data:names: never "Lark Lark" (iq-m5-233) | 0.0 | 30 | 0 |
 | data:the Party Finder: rules and words | 0.0 | 30 | 0 |
 | data:language: words that fit the speaker | 0.1 | 30 | 1 |

@@ -1,3 +1,4 @@
+import { whole } from './numfmt.js';
 /* The hall's ledger (iq-m5-035, the user, 29 Oct): "the guild hall has an accounting ledger: where the money comes from
    and goes, in a simplified form."
    Every coin that enters or leaves the guild's coffers goes through earn / spend (or move, for a change that can go
@@ -99,7 +100,7 @@ export function since(g, then){
   const S = books(g), now = S ? allTotals(S) : {i: {}, o: {}}, out = {i: {}, o: {}}; then = then || {i: {}, o: {}};
   for (const side of ['i', 'o']) for (const [k, v] of Object.entries(now[side])){ const d = v - ((then[side] || {})[k] || 0); if (Math.round(d)) out[side][k] = d; }
   out.inT = sum(out.i); out.outT = sum(out.o); out.net = out.inT - out.outT; return out; }
-const money = n => Math.round(Math.abs(n)).toLocaleString('en');
+const money = n => whole(Math.abs(n));
 const nameOf = (side, k) => (side === 'i' ? IN_KINDS : OUT_KINDS)[k].toLowerCase().replace(/^the /, 'the ');
 /* what changed most, in a plain-English line */
 export function ledgerLine(P, label){

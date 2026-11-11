@@ -17,6 +17,7 @@ import { inPerson } from './services.js';
 import { sendGoods } from './couriers.js';
 import { dayNo } from './realm.js';
 
+import { whole } from './numfmt.js';
 export const MAKERS = {
   bowyer: {name: 'The Bowyer of the Long Bough', what: 'bows of living yew, strung with the Wealdkin\'s own gut'},
   silversmith: {name: 'The Silversmith', what: 'leaf-plate and blades that hold the light'},
@@ -50,7 +51,7 @@ export function whyNotPiece(g, id, how){ const P = PIECES[id]; if (!P) return 'T
   const st = standingAt(g, MAKERS_AT); if (st.step < P.step) return `The ${MAKERS[P.maker].name.replace(/^The /, '')} sells it only to those the Wealdkin call ${STEPS[P.step]}: the guild is ${st.name} with them.`;
   if (how === 'person' && !makersHere(g)) return 'The makers sell in person only while the Company is in Larkspire.';
   if (how === 'runner' && !runnerOpen(g)) return 'A Wealdkin runner carries purchases home only once the Greenway is open again.';
-  if ((g.gold || 0) < piecePrice(g, id)) return `It costs ${piecePrice(g, id).toLocaleString('en')} gold, and the guild has ${Math.floor(g.gold || 0).toLocaleString('en')}.`;
+  if ((g.gold || 0) < piecePrice(g, id)) return `It costs ${whole(piecePrice(g, id))} gold, and the guild has ${whole(Math.floor(g.gold || 0))}.`;
   return null; }
 /* the piece itself, made at the Company's level as a legendary of its kind, its enchantment at the middle of its range */
 export function makePiece(g, id){ const P = PIECES[id], r = rng(hashSeed('maker', (g.realm || {}).seed || 0, id, dayNo(g)));
@@ -74,7 +75,7 @@ export function whyNotRune(g, name, pw, slot){ const h = g.heroes[name]; if (!h)
   if (!members(g).includes(name)) return `${name} is not with the Company in Larkspire.`;
   const it = h.gear[slot]; if (!it || !runeSlots(g, name).includes(slot)) return 'It wants an epic piece or finer that has no power of its own.';
   if (!(RUNE_SLOT[pw] || []).includes(slot)) return 'That rune does not take on that kind of piece.';
-  if ((g.gold || 0) < runePrice(g)) return `It costs ${runePrice(g).toLocaleString('en')} gold.`;
+  if ((g.gold || 0) < runePrice(g)) return `It costs ${whole(runePrice(g))} gold.`;
   return null; }
 export function setRune(g, name, pw, slot){ const why = whyNotRune(g, name, pw, slot); if (why) return {ok: false, text: why};
   const it = g.heroes[name].gear[slot], [lo] = MAKER_POWERS[pw][5]; spend(g, runePrice(g), 'purchases');
