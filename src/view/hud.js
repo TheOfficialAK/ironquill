@@ -1,5 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
-import { TAP } from './tapslop.js';
+import { TAP, swallow } from './tapslop.js';
 import { whole } from '../sim/numfmt.js';
 import { stageOf, siteLine } from './buildsite.js';      // a room being raised, by stages (iq-m5-198)
 import { stressWord, earnedOf, VIRTUES } from '../sim/stress.js';
@@ -277,7 +277,7 @@ export class Hud {
     if (isSheet(v)){ this.anim.sheet = isSheet(o) ? .35 : 0; this.anim.dimHeld = isSheet(o); }      // sheet to sheet: a shorter slide, and the dim behind stays put (31 Oct)
     this.anim.out = isSheet(o) && !isSheet(v) ? {m: o, t: 0} : null; this.anim.tabKey = null; }
   /* how tall a row of buttons must be (UI units) for a thumb's tap of TAP.fail CSS px on this phone, less the gap between rows (iq-m5-215) */
-  thumb(gap = 0){ return Math.ceil(TAP.fail*1.03/(this.cssPx || 1.07)) - gap; }
+  thumb(gap = 0, floor = TAP.fail){ return Math.ceil(floor*1.03/(this.cssPx || 1.07)) - gap; }
   open(m){ if (m && m.back === 'town' && !m.townAt) m.townAt = this.townPlace;      // the town it was opened in, so closing it goes back there (iq-m5-136)
     if (m && m.back === 'realm' && m.realmCo == null) m.realmCo = this.realmCo;      // the map it was opened over: the Company's (COMPANY) or the map to browse (MAP), so closing it goes back to the same (iq-m5-172)
     this.modal = m; this.sel = null; if (m) this.watchScene = false; if (m && m.k !== 'hallmap') this.npc = null; }
@@ -363,7 +363,7 @@ export class Hud {
     // it (time stands still while it is up); only over the place's own view, never over an open sheet
     if (['realm', 'town', 'hall'].includes(this.mode) && this.modal && ['realm', 'town', 'hallmap'].includes(this.modal.k) && !this.catchUp){ const Q = this.questAskGeom(W, H, 0);
       if (Q){ if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }      // what is under the dim is covered
-        g.fillStyle = 'rgba(7,6,10,.62)'; g.fillRect(0, 0, W, H); this.hits = [{x: 0, y: 0, w: W, h: H, bg: true, fn: () => {}}];      /* (what is under the dim takes no taps, iq-m5-215) */ this.questAskCard(g, W, H, Math.max((top || 0) + 20, Math.round((H - Q.h)/2) - 10)); } }
+        g.fillStyle = 'rgba(7,6,10,.62)'; g.fillRect(0, 0, W, H); this.hits = [{x: 0, y: 0, w: W, h: H, bg: true, fn: () => {}}];      /* (what is under the dim takes no taps, iq-m5-215) */ this.questAskCard(g, W, H, Math.max((top || 0) + 20, Math.round((H - Q.h)/2) - 10)); this.hits.push(this.hits.shift()); } }      /* (the card's buttons before the dim behind them) */
     // a sheet just closed fades away over what is now showing (it takes no taps)
     if (A.out && this.sheetGeom){ const keep = this.hits, cur = this._modal, sel = this.sel, p = ease(A.out.t); this._modal = A.out.m; this._ghost = true;
       const AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null;      // the fading sheet is not part of the screen's layout
@@ -830,7 +830,7 @@ export class Hud {
     ly = this.stewardLines(g, x, ly, w, para);
     { const qb = queuePlate(this, g, x, w); qb.draw(ly); ly += qb.h + 2; }      // the player's build queue (iq-m5-144)
     // the rooms, three to a row
-    const cols = 3, cw = Math.floor((w - 20 - (cols - 1)*4) / cols), two = ROOM_ORDER.some(id => wrap(ROOMS[id].name, cw - 10).length > 1), ch = two ? 38 : 30;     // names wrap rather than shorten
+    const cols = 3, cw = Math.floor((w - 20 - (cols - 1)*4) / cols), two = ROOM_ORDER.some(id => wrap(ROOMS[id].name, cw - 10).length > 1), ch = Math.max(two ? 38 : 30, this.thumb(4));      // (a thumb's tap on this phone, iq-m5-215)     // names wrap rather than shorten
     { const i = ROOM_ORDER.length, bx = x + 10 + (i % cols)*(cw + 4), by = ly + Math.floor(i / cols)*(ch + 4);      // the lodgings, in the twelfth place (iq-m5-163)
       lodgeCell(this, g, bx, by, cw, ch); }
     ROOM_ORDER.forEach((id, i) => { const R = ROOMS[id], t = G.rooms[id] || 0, bx = x + 10 + (i % cols)*(cw + 4), by = ly + Math.floor(i / cols)*(ch + 4), busy = P && P.room === id, nl = wrap(R.name, cw - 10);
@@ -956,8 +956,8 @@ export class Hud {
         g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + hh - 3, w - 20, 1); }}); }
     // the next stop, once for the Company (the user, 31 Oct: no asking every time): the Steward's choice named, CHANGE to pick
     { const NS = this.nextStopText(), cwid = textWidth('CHANGE') + 12, L = wrap(NS.text, w - 34 - cwid);
-      blocks.push({h: Math.max(18, L.length*10 + 6), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, NS.mine ? GOLD : DIM)); this.tipHit(x + 8, by, w - 30 - cwid, L.length*10 + 2, NS.tip || 'nextStop');
-        chip(this, g, x + w - 10 - cwid, by + 1, 'CHANGE', () => this.open({k: 'company', tab: 'next', prev: m})); this.withTip('nextStop'); }}); }
+      const bh = Math.max(18, L.length*10 + 6); blocks.push({h: bh, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, NS.mine ? GOLD : DIM)); this.tipHit(x + 8, by, w - 30 - cwid, L.length*10 + 2, NS.tip || 'nextStop');
+        chip(this, g, x + w - 10 - cwid, by + 1, 'CHANGE', () => this.open({k: 'company', tab: 'next', prev: m})); this.withTip('nextStop'); { const z = this.hits[this.hits.length - 1], th = this.thumb(); if (z){ z.y = Math.round(by + bh/2 - th/2); z.h = th; } } }}); }      // (CHANGE takes the row's height: a thumb's tap, iq-m5-215)
     { const b0 = blocks.length; for (const n of co) row(n, 'status'); for (let i = b0; i < blocks.length; i++) blocks[i].keep = 'company'; }      // the Company's rows on one page, never split (the UI engine, 28 Oct)
     // the Company's other seats (a Company of six): an open one to fill, else the rank that opens the next
     { const seats = seatsFor(G), have = fixCompany(G).members.length, ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'], aw = textWidth('ADD') + 12;
@@ -1013,19 +1013,20 @@ export class Hud {
     const LEFT = ['helm', 'chest', 'gloves', 'boots', 'trinket'], RIGHT = ['weapon', 'offhand', 'amulet', 'ring', 'ring2'], gear = hh.gear || {};
     const better = sl => { const cur = gear[sl], c = slotChoices(G, n, sl).find(q => (q.from === 'stash' || q.from === 'pack') && q.up > score(cur, hh.cls)*.02); return c ? c.it : null; };      // a better piece in the stash or the pack (sim/gear.js)
     if (!m.slot) m.slot = 'weapon';
-    B.push({h: 5*30 + 12, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by, w - 16, 5*30 + 8);
+    const SR = Math.max(30, this.thumb());      // (the slots a thumb's tap apart, iq-m5-215)
+    B.push({h: 5*SR + 12, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by, w - 16, 5*SR + 8);
       const slot = (sl, sx, sy, inR) => { const it = gear[sl]; blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); if (inR) T(g, String(it.power), sx - 3, sy + 17, CREAM, 'right'); else T(g, String(it.power), sx + 29, sy + 17, CREAM); }
         else { const ek = META['ic_' + EMPTY_IC[sl]]; if (ek){ g.save(); g.globalAlpha = .22; g.drawImage(atlas, ek[0], ek[1], 16, 16, sx + 5, sy + 5, 16, 16); g.restore(); } }
         if (better(sl)){ g.fillStyle = GREEN; g.fillRect(sx + 2, sy + 4, 3, 1); g.fillRect(sx + 1, sy + 5, 5, 1); g.fillRect(sx + 3, sy + 2, 1, 2); }
         if (m.slot === sl){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, 27, 27); }
         this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { m.slot = sl; m.pop = {k: 'slot', id: sl}; }, tip: it ? {item: it} : null}); };
-      LEFT.forEach((sl, i) => slot(sl, x + 14, by + 4 + i*30)); RIGHT.forEach((sl, i) => slot(sl, x + w - 14 - 26, by + 4 + i*30, true));
+      LEFT.forEach((sl, i) => slot(sl, x + 14, by + 4 + i*SR)); RIGHT.forEach((sl, i) => slot(sl, x + w - 14 - 26, by + 4 + i*SR, true));
       // the hero, twice the size, on a patch of floor
       const fx = Math.round(x + w/2 - 26), fy = by + 20; g.fillStyle = '#2a2418'; g.fillRect(fx + 6, fy + 70, 40, 6);
       g.save(); g.imageSmoothingEnabled = false; if (hurt) g.globalAlpha = .75;
       { const LY = heroLayers({cls: hh.cls, gear, name: n, sub: hh.sub}), still = figureStill(LY); if (still) g.drawImage(still, fx, fy, 52, 80);      // as the world draws them (view/rig.js figureStill: the sturdier proportions, iq-m5-137)
         else for (const L of LY){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0], mm[1], mm[2], mm[3], fx + (13 - mm[4])*2, fy + (34 - mm[5])*2, mm[2]*2, mm[3]*2); } } g.restore();      // by each layer's anchor (gloves and boots are cropped)
-      this.tipT(g, `GEAR ${gearPower(hh)}`, x + w/2, by + 5*30 - 14, DIM, 'center', 'gearPower'); }});
+      this.tipT(g, `GEAR ${gearPower(hh)}`, x + w/2, by + 5*SR - 14, DIM, 'center', 'gearPower'); }});
     // the hero's numbers at their own level: health, damage per blow, armour, and a healer's prayer
     { const S0 = heroSheetStats(Object.assign({}, hh, {gear})), parts = [`HEALTH ${S0.hp}`, `DAMAGE ${S0.dmg} A BLOW`, `ARMOUR ${S0.armour}%`].concat(S0.heal ? [`HEALS ${S0.heal} A PRAYER`] : []);
       const L = wrap(parts.join('  ·  '), w - 20), PK = {HEALTH: 'health', DAMAGE: 'damage', ARMOUR: 'armour', HEALS: 'heals'};
@@ -1077,15 +1078,15 @@ export class Hud {
     // the rest: known and not carried, then those to come, then the rare ones known
     const rest = all.filter(S => !Ld.includes(S.id)), plain = rest.filter(S => !S.tier), rare = rest.filter(S => S.tier);
     if (rest.length) B.push({h: 14, draw: by => { this.tipT(g, plain.some(S => !K[S.id]) ? 'KNOWN AND TO COME' : 'ALSO KNOWN', x + 10, by + 3, FAINT, 'left', 'skills'); if (rare.length) this.tipT(g, 'rare ones edged in colour', x + w - 10, by + 3, FAINT, 'right', 'rareSkills'); }});
-    const per = Math.max(1, Math.floor((w - 20 + 4)/34)), list = plain.concat(rare), rowsN = Math.ceil(list.length/per);
-    if (list.length) B.push({h: rowsN*44 + 2, draw: by => list.forEach((S, i) => { const sx = x + 10 + (i % per)*34, sy = by + Math.floor(i/per)*44, kn = K[S.id];
+    const SP = Math.max(34, this.thumb()), per = Math.max(1, Math.floor((w - 20 + 4)/SP)), list = plain.concat(rare), rowsN = Math.ceil(list.length/per);      // (SP: a thumb's tap apart, iq-m5-215)
+    if (list.length) B.push({h: rowsN*44 + 2, draw: by => list.forEach((S, i) => { const sx = x + 10 + (i % per)*SP, sy = by + Math.floor(i/per)*44, kn = K[S.id];
       g.fillStyle = '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = S.tier ? (kn ? TIERC[S.tier] : '#3a3448') : kn ? '#5a5468' : '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
       if (hasSkillIcon(S.id)){ g.save(); if (!kn) g.globalAlpha = .3; drawSkill(g, S.id, sx + 3, sy + 3, 2); g.restore(); }
       else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 15, sy + 11, kn ? CREAM : FAINT, 'center');
       if (kn) for (let r = 0; r < 5; r++){ g.fillStyle = r < K[S.id] ? DIM : '#2c2839'; g.fillRect(sx + 1 + r*6, sy + 34, 4, 3); }   // rank pips, 1 to 5
       else T(g, S.tier ? ({M: 'TOME', L: 'DEED', A: 'LV 100'})[S.tier] : S.lv ? `LV ${S.lv}` : 'BOOK', sx + 15, sy + 33, FAINT, 'center');
       if (m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx - 1.5, sy - 1.5, 33, 33); }
-      this.hits.push({x: sx - 2, y: sy - 2, w: 34, h: 42, fn: () => pick(S.id), tip: 'skill:' + S.id}); })});
+      this.hits.push({x: sx - 2, y: sy - 2, w: SP, h: 42, fn: () => pick(S.id), tip: 'skill:' + S.id}); })});
     return B;
   }
   /* the hero page's brief popup (the user, 30 Oct: one page, more as a popup): a gear slot's piece with the better one
@@ -1146,6 +1147,7 @@ export class Hud {
 
   /* ---------------------------------------------------------------- the stash: everything fits on one screen, 30 items a page */
   stash(g, run, x, y, w, h, closeBtn){
+    const GR = Math.max(30, this.thumb()), WP = Math.max(24, this.thumb());      // (the grid's rows a thumb's tap apart, iq-m5-215)
     const G = this.guild, m = this.modal, act = fn => () => { fn(); this.onGuild && this.onGuild(); };
     const para = (text, px, py, pw, col) => { const lines = wrap(text, pw); lines.forEach((l, i) => T(g, l, px, py + i*10, col || DIM)); return py + lines.length*10; };
     panel(g, x, y, w, h, 'STASH'); closeBtn();
@@ -1164,18 +1166,18 @@ export class Hud {
       if (it0){ const ww = w - 20, wr = t => wrap(t, ww).length*10, nWho = Object.values(G.heroes).filter(hh => canUse(hh.cls, it0)).length;
         let per0 = Math.min(nWho, 4); const bwOf = n => Math.floor((ww - (n - 1)*4) / n); while (per0 > 1 && Object.entries(G.heroes).filter(([, hh]) => canUse(hh.cls, it0)).some(([nm]) => textWidth(nm.toUpperCase()) > bwOf(per0) - 6)) per0--;
         const card = 4 + 22 + (it0.affixes || []).length*10 + (powerLine(it0) ? wr((powerLine(it0).own ? '' : powerLine(it0).name + ': ') + powerLine(it0).text) : 0) + (it0.made ? wr(it0.made.line) : 0) + 24 + 4;
-        const lower = card + 24 + (nWho ? 24*Math.min(3, Math.ceil(nWho / Math.max(1, per0))) : 0) + 24 + 22;      // (a long roster pages its heroes, below: three rows reckoned at most)
-        for (rows = 5; rows > 1; rows--){ const pg = Math.ceil(items.length / (cols6*rows)) > 1 ? 24 : 0; if (gy + rows*30 + 2 + pg + lower <= y + h - 4) break; } } }
+        const lower = card + 24 + (nWho ? WP*Math.min(3, Math.ceil(nWho / Math.max(1, per0))) : 0) + 24 + 22;      // (a long roster pages its heroes, below: three rows reckoned at most)
+        for (rows = 5; rows > 1; rows--){ const pg = Math.ceil(items.length / (cols6*rows)) > 1 ? 24 : 0; if (gy + rows*GR + 2 + pg + lower <= y + h - 4) break; } } }
     const cols = cols6, per = cols*rows, pages = Math.max(1, Math.ceil(items.length / per)), page = Math.min(m.page || 0, pages - 1);
     for (let i = 0; i < per; i++){
-      const it = items[page*per + i], cx = x + 10 + (i % cols)*cw + Math.floor((cw - 26)/2), cy = gy + Math.floor(i / cols)*30;
+      const it = items[page*per + i], cx = x + 10 + (i % cols)*cw + Math.floor((cw - 26)/2), cy = gy + Math.floor(i / cols)*GR;
       blit(g, 'bslot', cx, cy); if (!it) continue;
       if (frameFor(it)) blit(g, 'bring_' + frameFor(it), cx, cy); blit(g, itemIcon(it), cx + 5, cy + 5);
       if (it.locked){ g.fillStyle = GOLD; g.fillRect(cx + 21, cy + 2, 3, 3); }
       if (this.sel === it.uid){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx - .5, cy - .5, 27, 27); }
       this.hits.push({x: cx - 2, y: cy - 2, w: 30, h: 30, fn: () => { this.sel = this.sel === it.uid ? null : it.uid; }, tip: {item: it}});
     }
-    let ly = gy + rows*30 + 2;
+    let ly = gy + rows*GR + 2;
     if (pages > 1){ this.pager(g, x, ly + 2, w, page, pages, v => { m.page = v; this.sel = null; }); ly += 24; }
     if (!items.length){ ly = para('The stash is empty. Whatever the Company and the squads carry home that nobody wears ends up here.', x + 10, ly + 4, w - 20, FAINT); }
     const it = G.stash.find(q => q.uid === this.sel);
@@ -1196,19 +1198,19 @@ export class Hud {
         const bw = bwOf(per);   // four to a row, so names stay readable on a big roster
         // a long roster pages: as many rows as the room above the buttons holds, the last a MORE HEROES plate (iq-m5-172:
         // the HEROES tabs above the stash took a row's room on the small phones)
-        const fitRows = Math.max(2, Math.floor((y + h - 4 - 24 - 22 - ly) / 24)), allRows = Math.ceil(who.length / per), pages = allRows > fitRows ? Math.ceil(who.length / ((fitRows - 1)*per)) : 1;
+        const fitRows = Math.max(2, Math.floor((y + h - 4 - 24 - 22 - ly) / WP)), allRows = Math.ceil(who.length / per), pages = allRows > fitRows ? Math.ceil(who.length / ((fitRows - 1)*per)) : 1;
         const wp = pages > 1 ? ((this.whoPg && this.whoPg.uid === it.uid ? this.whoPg.p : 0) % pages) : 0, all = who; let shownRows = allRows;
         if (pages > 1){ const n = (fitRows - 1)*per; who = all.slice(wp*n, wp*n + n); shownRows = fitRows;
-          const my = ly + (fitRows - 1)*24; nine(g, 'plate', x + 10, my, w - 20, 20, 4); T(g, `MORE HEROES  ·  ${wp + 1} OF ${pages}`, x + w/2, my + 7, GOLD, 'center');
+          const my = ly + (fitRows - 1)*WP; nine(g, 'plate', x + 10, my, w - 20, 20, 4); T(g, `MORE HEROES  ·  ${wp + 1} OF ${pages}`, x + w/2, my + 7, GOLD, 'center');
           this.hits.push({x: x + 10, y: my, w: w - 20, h: 20, fn: () => { this.whoPg = {uid: it.uid, p: wp + 1}; }}); }
         who.forEach(([name, hh], i) => { const sl = it.slot === 'ring' ? (score(hh.gear.ring, hh.cls) <= score(hh.gear.ring2, hh.cls) ? 'ring' : 'ring2') : it.slot;
-          const up = score(it, hh.cls) - score(hh.gear[sl], hh.cls), bx = x + 10 + (i % per)*(bw + 4), ly2 = ly + Math.floor(i / per)*24;
+          const up = score(it, hh.cls) - score(hh.gear[sl], hh.cls), bx = x + 10 + (i % per)*(bw + 4), ly2 = ly + Math.floor(i / per)*WP;
           const home = gearSpot(G, name) === 'hall', ok = keeping || home;
           nine(g, 'plate', bx, ly2, bw, 20, 4); T(g, fit(name.toUpperCase(), bw - 6), bx + bw/2, ly2 + 3, ok ? CREAM : FAINT, 'center'); T(g, keeping ? 'KEEP' : home ? (up >= 0 ? '+' : '') + up : 'AWAY', bx + bw/2, ly2 + 11, keeping ? GOLD : !home ? FAINT : up > 0 ? GREEN : RED, 'center');
           this.hits.push({x: bx, y: ly2, w: bw, h: 20, fn: act(() => { if (keeping){ keepPiece(G, it.uid, name); this.keepMode = null; this.note = {text: `${The(it.name)} is kept for ${name}: the Steward will not sell it or give it to anyone else.`, t: 0}; return; }
             if (!home){ this.note = {text: `${name} is ${SPOT_WORD[gearSpot(G, name)]}: the stash is at the hall.`, t: 0}; return; }
             equipFrom(G, it.uid, name); this.sel = null; this.note = {text: `${name} will wear it from the next contract.`, t: 0}; }), tip: keeping ? 'keepFor' : null}); });
-        ly += 24*shownRows; }
+        ly += WP*shownRows; }
       const bw = Math.floor((w - 28) / 3), y2 = ly;
       const sp = sellPrice(it), sy = Object.entries(salvageYield(it)).map(([k, n]) => `${n} ${MATERIALS[k].split(' ')[1].toLowerCase()}`).join(', ');
       if (!it.locked){
@@ -1302,9 +1304,9 @@ export class Hud {
       panel(g, x, y, w, h, hr.name.toUpperCase());
       closeBtn();
       // previous / next hero
-      g.fillStyle = GOLD; for (let i = 0; i < 4; i++){ g.fillRect(x + 10 + i, y + 9 - i, 1, 1 + i*2); g.fillRect(x + 27 - i, y + 9 - i, 1, 1 + i*2); }   // previous / next arrows
-      this.hits.push({x: x + 2, y: y, w: 14, h: 20, fn: () => this.open({k: 'hero', id: heroes[(idx + heroes.length - 1) % heroes.length].id, prev: m.prev})});
-      this.hits.push({x: x + 17, y: y, w: 14, h: 20, fn: () => this.open({k: 'hero', id: heroes[(idx + 1) % heroes.length].id, prev: m.prev})});
+      g.fillStyle = GOLD; for (let i = 0; i < 4; i++){ g.fillRect(x + 10 + i, y + 9 - i, 1, 1 + i*2); g.fillRect(x + 51 - i, y + 9 - i, 1, 1 + i*2); }   // previous / next arrows (apart, a thumb's tap each: iq-m5-215)
+      this.hits.push({x: x - 6, y: y - 6, w: 34, h: 30, fn: () => this.open({k: 'hero', id: heroes[(idx + heroes.length - 1) % heroes.length].id, prev: m.prev})});
+      this.hits.push({x: x + 32, y: y - 6, w: 34, h: 30, fn: () => this.open({k: 'hero', id: heroes[(idx + 1) % heroes.length].id, prev: m.prev})});
       // the hero as they look right now, twice size
       g.fillStyle = '#16131e'; g.fillRect(x + 8, y + 20, 64, 84);
       for (const n of heroLayers(hr)) spr(g, n, x + 40, y + 92, false, 2);
@@ -1324,12 +1326,12 @@ export class Hud {
       if (hr.rot) { T(g, 'Grave rot', cx, ly, '#8fd46a'); ly += 11; }
       // equipment: tap a slot to read it
       let ey = y + 112; T(g, 'EQUIPMENT', x + 10, ey, FAINT); ey += 10;
-      const slots = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'], sw = Math.floor((w - 20) / 5);
-      slots.forEach((sl, i) => { const it = hr.gear[sl], sx = x + 10 + (i % 5)*sw + Math.floor((sw - 26)/2), sy = ey + Math.floor(i / 5)*30;
+      const slots = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'], sw = Math.floor((w - 20) / 5), SR = Math.max(30, this.thumb());      // (SR: the rows a thumb's tap apart, iq-m5-215)
+      slots.forEach((sl, i) => { const it = hr.gear[sl], sx = x + 10 + (i % 5)*sw + Math.floor((sw - 26)/2), sy = ey + Math.floor(i / 5)*SR;
         blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); }
         if (this.sel === sl){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, 27, 27); }
         this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { this.sel = this.sel === sl ? null : sl; }, tip: it ? {item: it} : null}); });
-      ey += 62;
+      ey += 32 + SR;
       const it = this.sel ? hr.gear[this.sel] : null;
       if (it) ey = itemLines(g, it, x + 10, ey, w - 20, null, this);
       else { T(g, 'Tap a slot to see the item.', x + 10, ey, FAINT); ey += 14; }
@@ -2169,7 +2171,19 @@ export class Hud {
   /* the treasure room: its level and defences, the guards, what is safe and what is at risk, raids past and to come */
   /* pages: blocks of known height laid out between y0 and yMax; when they do not all fit, they go on pages with
      clear arrows (nothing scrolls, nothing is cut) */
+  /* blocks a thumb can tap (iq-m5-215, the user's decision of 11 Nov: every button 40 CSS px after its tap area grows, a
+     full-width row 28): a block that drew a button, the last time it was drawn (the sheet's measuring pass draws it first),
+     is laid out at least as tall as a thumb's tap on this phone (a row's own floor for a full-width row), its content
+     centred in it; the button's tap area then grows into the room round it (view/tapslop.js) */
+  thumbBlocks(key, blocks){ const m = this.modal, T = (m._tap = m._tap || {})[key] || [], sw = (this.cssPx ? (this.sheetGeom ? this.sheetGeom[0] : 300) : 300);
+    const out = blocks.map((b, i) => { const need = T[i] || 0, h = Math.max(b.h, need), pad = Math.floor((h - b.h)/2);
+      return Object.assign({}, b, {h, draw: by => { const h0 = this.hits.length; b.draw(by + pad); let n = 0;
+        for (let j = h0; j < this.hits.length; j++){ const z = this.hits[j]; if (!(z.fn || z.act) || z.bg || swallow(z) || z.off) continue; const row = z.w >= .6*sw; n = Math.max(n, row ? this.thumb(0, TAP.row) : this.thumb());
+          if (row && z.h >= b.h - 4 && z.h < h){ z.y = by; z.h = h; } }      // (a row fills the block it was given)
+        (m._tap[key] = m._tap[key] || [])[i] = n; }}); });
+    m._tap[key] = T; return out; }
   pagedBlocks(g, key, blocks, x, y0, w, yMax){
+    blocks = this.thumbBlocks(key, blocks);
     const m = this.modal; m.pg = m.pg || {}; const total = blocks.reduce((a, b) => a + b.h, 0);
     // being measured: say how tall the sheet must be to hold every block on one page (the UI engine sizes it to that)
     const MS = globalThis.__IQ_MEASURE; if (MS && this._geo){ const [, gy, , gh] = this._geo; MS.need = Math.max(MS.need || 0, (y0 - gy) + total + (gy + gh - yMax)); }
@@ -2184,6 +2198,7 @@ export class Hud {
      blocks drawn in a window from y0 to yMax, offset by a finger's drag (main.js scrollBy, fling), gliding to a stop, no
      scroll bar; o.bottom opens it at its foot and keeps it there while it stays at its foot (newest lines last) */
   scrollBlocks(g, key, blocks, x, y0, w, yMax, o){
+    blocks = this.thumbBlocks(key, blocks);
     const m = this.modal; m.sc = m.sc || {}; const total = blocks.reduce((a, b) => a + b.h, 0), view = Math.max(10, yMax - y0);
     const MS = globalThis.__IQ_MEASURE; if (MS && this._geo){ const [, gy, , gh] = this._geo; MS.need = Math.max(MS.need || 0, (y0 - gy) + total + (gy + gh - yMax)); }
     if (MS){ let by = y0; for (const b of blocks){ if (by < yMax) b.draw(by); by += b.h; } return null; }      // (being measured: the list's state is left as it is)
@@ -2240,7 +2255,7 @@ export class Hud {
     const bw = 44;
     for (const [bx, dir] of [[x + 10, -1], [x + w - 10 - bw, 1]]){ nine(g, 'plate', bx, y, bw, 18, 4); g.fillStyle = GOLD;
       const cx = bx + bw/2, cy = y + 9; for (let i = 0; i < 5; i++) g.fillRect(Math.round(cx + dir*(i - 2)), cy - (4 - i), 1, 1 + 2*(4 - i));
-      this.hits.push({x: bx - 4, y: y - 4, w: bw + 8, h: 26, fn: () => set((page + dir + pages) % pages)}); }
+      this.hits.push({x: bx - 6, y: y - 9, w: bw + 12, h: 36, fn: () => set((page + dir + pages) % pages)}); }      // (a thumb's tap: what is drawn over it first keeps its own, iq-m5-215)
     T(g, `PAGE ${page + 1} OF ${pages}`, x + w/2, y + 6, CREAM, 'center');
   }
   /* the forge: work on gear, the gem pouch, new pieces, and who is at the anvil (smiths, a hired journeyman, a master) */

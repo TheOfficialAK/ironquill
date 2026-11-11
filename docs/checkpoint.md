@@ -512,6 +512,5 @@ trip and the HUD's blank-sheet guard (`tools/navtrip215.cjs`); the UI audit's wo
 the HUD's reserved rectangles kept clear by every label, tap targets grown to a thumb's size (`src/view/tapslop.js`) and held
 to 40 CSS px, the chronicle's three lines, every target pressed; one number formatter (`src/sim/numfmt.js`) and the
 raw-number rules on every surface; the anti-flicker probe (`tools/flicker215.cjs`). Checks `tools/police/uiguard215.mjs`,
-`tools/police/numbers215.mjs`; details in `docs/m5-living.md`. Open: the tap targets left under the floor in dense lists and
-the Treasury's small buttons sit in `tools/uiaudit-known.json` (expires 25 Nov) for a layout build; the parent was asked
-whether to hold list rows to 40 too (default 28). Built on uifix203, so it lands after it; the parent may renumber the token.
+`tools/police/numbers215.mjs`; details in `docs/m5-living.md`. The user's decision (11 Nov, "follow your recommendations"): buttons 40 CSS px after
+their tap areas grow, full-width rows 28, rows between 28 and 44 warnings for a later layout build; all fixed in this build. Built on uifix203, so it lands after it; the parent may renumber the token.

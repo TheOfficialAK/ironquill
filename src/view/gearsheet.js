@@ -63,7 +63,7 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
     if (!C.length) line(`Nothing in ${STORE_WORD[spot]} or worn by anyone ${SPOT_WORD[spot]} fits ${n}'s ${SLOT_WORD[sl]}.`, FAINT);
     for (const c of C){ const R0 = readFor(hh, c.it, sl), d0 = R0.ch[R0.main], cl = Math.abs(d0) >= .0005 ? `${pctWord(d0)} ${MAIN_WORD[R0.main]}` : '', from = c.from === 'stash' ? 'in the stash' : c.from === 'pack' ? 'in the pack' : `worn by ${c.from}`;
       const nl = wrap(`${c.it.name}  ·  ${c.it.power}`, iw - 92), dl = wrap(`${cl || 'no change'}  ·  ${from}${c.it.keepFor === n ? ', kept for ' + n : ''}`, iw - 92), lab = c.from === 'stash' || c.from === 'pack' ? 'WEAR' : c.swap ? 'SWAP' : 'TAKE';
-      rows.push({h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: (by, H) => { blit(g, 'sslot', px + 8, by); if (c.it.rar !== 'com') blit(g, 'sring_' + c.it.rar, px + 8, by); blit(g, itemIcon(c.it), px + 9, by + 1);
+      rows.push({h: Math.max(h.thumb ? h.thumb() : 24, (nl.length + dl.length)*10 + 4), draw: (by, H) => {      /* (a thumb's tap a row, iq-m5-215) */ blit(g, 'sslot', px + 8, by); if (c.it.rar !== 'com') blit(g, 'sring_' + c.it.rar, px + 8, by); blit(g, itemIcon(c.it), px + 9, by + 1);
         nl.forEach((l, i) => T(g, l, px + 32, by + 1 + i*10, RCOL[c.it.rar] || CREAM)); dl.forEach((l, i) => T(g, l, px + 32, by + 1 + (nl.length + i)*10, better(cl) ? GREEN : cl ? RED : FAINT));
         H.push({x: px + 6, y: by - 1, w: iw - 60, h: 22, tip: {item: c.it, who: n}});
         const bx = px + pw - 66; nine(g, 'plate', bx, by, 58, 20, 4); T(g, lab, bx + 29, by + 7, lab === 'WEAR' ? GREEN : GOLD, 'center');

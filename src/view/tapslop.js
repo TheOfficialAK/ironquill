@@ -4,7 +4,7 @@
    share a point) and never off the screen. Only buttons grow (a hit that does something); a word with a tip keeps its
    own rectangle. Backgrounds (a sheet's "tap outside to close", a dim under a card) never grow and give way to a grown
    button over them. Pure: the HUD's tap (src/main.js tap) and the UI audit's measure (tools/uiaudit.cjs) both call it. */
-export const TAP = {min: 44, fail: 40, bg: .3};      // CSS px a target wants, the floor under which the audit fails; a hit over this share of the screen is a background
+export const TAP = {min: 44, fail: 40, row: 28, bg: .3};      // (row: a full-width list row's floor, the user's decision of 11 Nov)      // CSS px a target wants, the floor under which the audit fails; a hit over this share of the screen is a background
 
 /* a no-op catch (a sheet's own body, there so a tap on it never falls through and closes it) is a background too */
 export const swallow = h => !!h.fn && /^\(\)\s*=>\s*\{\s*\}$/.test(String(h.fn));
@@ -19,7 +19,7 @@ export function tapRects(hits, W, H, u){
     // how far each side may grow: halfway to the next button that shares the row or column, and the screen's edge
     let Ll = nx, Rl = nx, Ul = ny, Dl = ny;
     for (const o of B){ if (o === r) continue;
-      const overY = o.y < r.y + r.h + ny/2 && r.y - ny/2 < o.y + o.h, overX = o.x < r.x + r.w + nx/2 && r.x - nx/2 < o.x + o.w;
+      const overY = o.y < r.y + r.h && r.y < o.y + o.h, overX = o.x < r.x + r.w && r.x < o.x + o.w;      // (strictly side by side or one above the other: a corner neighbour is split below)
       if (o.x < r.x + r.w && r.x < o.x + o.w && o.y < r.y + r.h && r.y < o.y + o.h) continue;      // (nested or overlapping already: the first drawn keeps the point, as before)
       if (overY){ if (o.x + o.w <= r.x) Ll = Math.min(Ll, (r.x - (o.x + o.w))/2); if (o.x >= r.x + r.w) Rl = Math.min(Rl, (o.x - (r.x + r.w))/2); }
       if (overX){ if (o.y + o.h <= r.y) Ul = Math.min(Ul, (r.y - (o.y + o.h))/2); if (o.y >= r.y + r.h) Dl = Math.min(Dl, (o.y - (r.y + r.h))/2); } }
@@ -38,13 +38,14 @@ export function tapRects(hits, W, H, u){
   return out; }
 
 /* the hit a tap at (x, y) takes: the first whose own rectangle holds it, as always; when that is a background (or there is
-   none), the nearest button whose grown rectangle holds it */
+   none), the nearest button whose grown rectangle holds it, from the layer above that background only (what comes before
+   it in the list: a card's buttons over its body, a sheet's over its "tap outside"), never one it covers */
 export function tapHit(hits, x, y, W, H, u){
   const area = W*H, inside = h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h;
-  const first = hits.find(inside);
+  const i0 = hits.findIndex(inside), first = i0 >= 0 ? hits[i0] : null;
   if (first && !isBg(first, area)) return first;
   let best = null, bd = 1e9;
-  for (const R of tapRects(hits, W, H, u)) if (x >= R.x && x <= R.x + R.w && y >= R.y && y <= R.y + R.h){
+  for (const R of tapRects(i0 >= 0 ? hits.slice(0, i0) : hits, W, H, u)) if (x >= R.x && x <= R.x + R.w && y >= R.y && y <= R.y + R.h){
     const h = R.hit, dx = Math.max(h.x - x, 0, x - (h.x + h.w)), dy = Math.max(h.y - y, 0, y - (h.y + h.h)), d = dx*dx + dy*dy;
     if (d < bd){ bd = d; best = h; } }
   return best || first || null; }
