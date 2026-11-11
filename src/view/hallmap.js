@@ -660,7 +660,7 @@ export class HallMap {
       for (const [dx, dy] of [[1, 1], [-1, 1], [1, 0], [0, 1], [-1, 0], [0, -1]]){ const x = fx + dx, y = fy + dy; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x])
         return {spot: {at: [x + .5, y + .5], face: stw}, act: 'ask', mate: stw, dur: 4 + Math.random()*2}; } }
     if (Math.random() < .3){ const uj = this.useJob(w, h.duty === 'smith' ? 'heroSmith' : 'hero', null); if (uj) return uj; }      // a hand to the hall's furniture: a blade to the grindstone, the archive's books, the armoury's racks (iq-m5-155)
-    return Object.assign(this.freeJob(g, w, h, {phase: 'free'}), {phase: 'work', spare: true});      // nothing pressing: their own time a while (iq-m5-168: never a wander with nothing to show)
+    const sj = Object.assign(this.freeJob(g, w, h, {phase: 'free'}), {phase: 'work', spare: true}); if (!sj.chain && sj.dur > QDAY.spare[1]) sj.dur = QDAY.spare[0] + Math.random()*(QDAY.spare[1] - QDAY.spare[0]); return sj;      /* nothing pressing: their own time a while (iq-m5-168: never a wander with nothing to show) */
   }
   /* what the Steward tells a hero who asks: their job if it has work now, else rest, training or a hand about the hall */
   stewardSays(g, w, h){ const R = this.L.rooms, built = id => R[id] && R[id].tier > 0, S = this.S;
@@ -857,7 +857,8 @@ export class HallMap {
       if (!w.animal && w.job && w.job.phase && (w.phT = (w.phT || 0) - dt) <= 0){ w.phT = .5 + Math.random()*.3; const B = this.phaseOf(g, w, h), J0 = w.job;
         if (B.phase === 'free' && J0.meal && w.seated && !w.glide && !J0.lingered && Math.random() < .35){ J0.lingered = true; J0.phase = 'free'; J0.kind = 'chat'; J0.pose = 'talksit'; J0.dur = w.t + 25 + Math.random()*40; J0.words = `Lingering at the table after ${J0.meal}.`; J0.meal = null; w.anim.work = 'talksit'; }      // (some stay on at the table a while: the room empties slowly)
         else if (B.phase === 'free' && J0.meal && J0.act === 'meal' && !w.seated && !(w.path && w.path.length) && !(this.L.cond > 0) && !J0.lingered && Math.random() < .45){ J0.lingered = true; J0.phase = 'free'; J0.kind = 'fire'; J0.act = 'warm'; J0.pose = 'warm'; J0.dur = w.t + 25 + Math.random()*45; J0.words = `Lingering by the campfire after ${J0.meal}.`; J0.meal = null; w.anim.work = 'warm'; }      /* (at the old seat in ruins the meal is stood round the campfire: some stay on by its warmth a while, so the camp empties slowly) */
-        else if (B.phase !== J0.phase){ J0.dur = 0; J0.then = null; J0.chain = null;
+        else if (B.phase !== J0.phase && !J0.wind && !w.upstairs && !(w.path && w.path.length) && J0.dur > w.t){ J0.wind = true; J0.then = null; J0.chain = null; J0.dur = Math.min(J0.dur, w.t + Math.random()*QDAY.windUp); }      /* (what they are at finished first, each in their own time: up from bed or the table, the task put down, then off; never the whole Quarter setting out on the same tick) */
+        else if (B.phase !== J0.phase && !J0.wind){ J0.dur = 0; J0.then = null; J0.chain = null;
           if (w.path && w.path.length && !J0.below && !J0.carry && !w.path.some(q => q[0] === 'stairs')) w.path.length = 0;      /* (caught on the way by the day turning: they turn for what comes next from where they are, never walking on to what no longer wants them and back) */
           if (w.upstairs){ const Q = this.QS || {}; w.upstairs = false; if (Q.loft){ w.x = w.px = Q.loft.foot[0]; w.y = w.py = Q.loft.foot[1]; } noteUse('loftladder', w.staff ? (w.staff.hh ? 'household' : 'staff') : 'hero'); w.job = null; w.t = 0; } } }
       if (w.upstairs) continue;      // asleep in the lodge's loft, out of sight until morning

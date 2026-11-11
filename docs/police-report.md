@@ -1,51 +1,43 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-213`, 2026-11-11 07:44 UTC, 17 s. Layers: live (quick). 1 checks.
+Build `iq-m5-213`, 2026-11-11 07:56 UTC, 17 s. Layers: live (default). 1 checks.
 
-**1 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **0 warnings** · 8 notes · 0 proposals.
-
-**The run fails:** 1 error not in the baseline.
-
-## Errors
-
-- **life in the Quarter** · the old seat in ruins (rank F): up to 100% of everyone on the move at once (63% at the busiest twentieth of the day): never everyone at once (19.78h: meal:meal free:sit free:stroll free:stroll free:sit work:stand meal:meal free:stroll).  
-  _check:_ live:life in the Quarter: a played day  
-  _where:_ src/view/hallmap.js
+**0 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **0 warnings** · 8 notes · 0 proposals.
 
 ## Notes
 
-- **life in the Quarter** · the old seat in ruins (rank F): 8 people; sleep 34%, meals 12%, work 26%, their own time 28%. By group: hero 34/13/18/36, staff 33/11/35/21 (sleep/meals/work/own); on the move (awake) hero 24%, staff 22%. Free time: read 947, chat 812, pipe 733, walk 732, fire 725, hens 386.  
+- **life in the Quarter** · the old seat in ruins (rank F): 8 people; sleep 34%, meals 12%, work 26%, their own time 29%. By group: hero 34/13/16/37, staff 33/11/35/20 (sleep/meals/work/own); on the move (awake) hero 20%, staff 17%. Free time: fire 1509, read 1094, walk 595, hens 442, chat 429, pipe 387.  
   _check:_ live:life in the Quarter: a played day  
   _where:_ src/view/quarterday.js
-- **life in the Quarter** · the old seat in ruins (rank F): meals together: breakfast 7 at table, sat down over 140 minutes; dinner 8 at table, sat down over 163 minutes; supper 7 at table, sat down over 112 minutes; at most 8% of seats taken, at most 100% on the move at once.  
+- **life in the Quarter** · the old seat in ruins (rank F): meals together: breakfast 8 at table, sat down over 109 minutes; dinner 8 at table, sat down over 163 minutes; supper 7 at table, sat down over 68 minutes; at most 8% of seats taken, at most 75% on the move at once.  
   _check:_ live:life in the Quarter: a played day  
   _where:_ src/view/hallmap.js
-- **life in the Quarter** · a restored hall (rank D): 25 people; sleep 33%, meals 10%, work 31%, their own time 25%. By group: hero 33/12/10/45, staff 34/10/37/19, household 33/10/40/17 (sleep/meals/work/own); on the move (awake) hero 29%, staff 37%, household 55%. Free time: chat 2167, read 1318, game 1307, fire 1290, drink 1257, pray 1205, walk 1201, watch 1061, pipe 947.  
+- **life in the Quarter** · a restored hall (rank D): 25 people; sleep 33%, meals 11%, work 31%, their own time 25%. By group: hero 34/13/9/45, staff 34/11/36/19, household 32/9/41/17 (sleep/meals/work/own); on the move (awake) hero 29%, staff 33%, household 47%. Free time: chat 2954, pray 1261, read 1209, drink 1158, fire 1112, walk 1098, pipe 1064, game 1059, watch 754.  
   _check:_ live:life in the Quarter: a played day  
   _where:_ src/view/quarterday.js
-- **life in the Quarter** · a restored hall (rank D): meals together: breakfast 12 at table, sat down over 104 minutes; dinner 22 at table, sat down over 153 minutes; supper 19 at table, sat down over 67 minutes; at most 17% of seats taken, at most 84% on the move at once.  
+- **life in the Quarter** · a restored hall (rank D): meals together: breakfast 16 at table, sat down over 119 minutes; dinner 21 at table, sat down over 158 minutes; supper 20 at table, sat down over 90 minutes; at most 21% of seats taken, at most 80% on the move at once.  
   _check:_ live:life in the Quarter: a played day  
   _where:_ src/view/hallmap.js
-- **life in the Quarter** · the seat at rank A, two days, a full household: 46 people; sleep 32%, meals 10%, work 35%, their own time 23%. By group: hero 29/10/24/37, staff 34/10/37/19, household 33/11/41/15 (sleep/meals/work/own); on the move (awake) hero 40%, staff 37%, household 56%. Free time: chat 6909, walk 4418, pray 3424, game 3179, drink 3143, fire 3098, watch 2872, horses 2715, read 2165, pipe 2092, fish 1843.  
+- **life in the Quarter** · the seat at rank A, two days, a full household: 46 people; sleep 33%, meals 10%, work 34%, their own time 23%. By group: hero 30/10/24/36, staff 34/11/36/19, household 33/11/41/15 (sleep/meals/work/own); on the move (awake) hero 34%, staff 34%, household 50%. Free time: chat 7430, pray 4191, game 3312, fire 3192, drink 2877, walk 2809, horses 2655, read 2578, watch 2563, pipe 2226, fish 2042.  
   _check:_ live:life in the Quarter: a played day  
   _where:_ src/view/quarterday.js
-- **life in the Quarter** · the seat at rank A, two days, a full household: meals together: breakfast 10 at table, sat down over 118 minutes; dinner 32 at table, sat down over 169 minutes; supper 28 at table, sat down over 91 minutes; breakfast 14 at table, sat down over 118 minutes; dinner 30 at table, sat down over 171 minutes; supper 27 at table, sat down over 71 minutes; at most 23% of seats taken, at most 93% on the move at once.  
+- **life in the Quarter** · the seat at rank A, two days, a full household: meals together: breakfast 27 at table, sat down over 134 minutes; dinner 33 at table, sat down over 174 minutes; supper 22 at table, sat down over 66 minutes; breakfast 29 at table, sat down over 122 minutes; dinner 25 at table, sat down over 175 minutes; supper 24 at table, sat down over 61 minutes; at most 26% of seats taken, at most 83% on the move at once.  
   _check:_ live:life in the Quarter: a played day  
   _where:_ src/view/hallmap.js
-- **life in the Quarter** · the seat at rank A, two days, a full household: 35 of 38 people spent their own time differently from one day to the next.  
+- **life in the Quarter** · the seat at rank A, two days, a full household: 37 of 38 people spent their own time differently from one day to the next.  
   _check:_ live:life in the Quarter: a played day  
   _where:_ src/view/quarterday.js
-- **life in the Quarter** · a stormy day at rank B: 36 people; sleep 0%, meals 16%, work 61%, their own time 23%. By group: hero 0/13/32/55, staff 0/17/65/18, household 0/17/72/10 (sleep/meals/work/own); on the move (awake) hero 43%, staff 29%, household 59%. Free time: game 1450, drink 1444, chat 1245, fire 1208, pipe 1056, pray 1044, read 786, dog 122.  
+- **life in the Quarter** · a stormy day at rank B: 36 people; sleep 0%, meals 15%, work 62%, their own time 23%. By group: hero 0/15/36/49, staff 0/16/65/19, household 0/15/73/11 (sleep/meals/work/own); on the move (awake) hero 38%, staff 29%, household 46%. Free time: chat 1645, drink 1571, fire 1447, pray 1074, read 898, pipe 801, game 517, dog 171.  
   _check:_ live:life in the Quarter: a played day  
   _where:_ src/view/quarterday.js
 
 ## Timings
 
-**The slowest ten:** live:life in the Quarter: a played day 17.4 s.
+**The slowest ten:** live:life in the Quarter: a played day 17.0 s.
 
 **Every check within its budget.**
 
 | Check | Seconds | Budget | Findings |
 |---|---|---|---|
-| live:life in the Quarter: a played day | 17.4 | 240 | 9 |
+| live:life in the Quarter: a played day | 17.0 | 240 | 8 |
 
