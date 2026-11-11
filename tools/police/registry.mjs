@@ -113,7 +113,7 @@ import * as B206 from './build206.mjs';      // a room being raised in the Guild
 import * as LV200 from './leave200.mjs';      // leaving together: gathered by the way out, through it as one (iq-m5-194)
 import * as LP142 from './lairplace142.mjs';      // the lair at the end of the way, the walls built (iq-m5-142)
 import * as T147 from './talk147.mjs';      // a Company of five or six talks: newcomers, a cleric, groups, a fair cast (iq-m5-147)
-import * as P227 from './progress227.mjs';      // the progress watchdog's rungs played naturally: nothing skips ahead (iq-m5-252)
+import * as P227 from './progress227.mjs';      // the progress watchdog's rungs played naturally: nothing skips ahead (iq-m5-257)
 import * as TAC from './tactics.mjs';      // the battle AI's fight plan, build 1 (iq-m5-167): every calling, several parties
 import * as G126 from './grand126.mjs';      // the grand dungeons and corridors that fit them (iq-m5-126)      // the realism and World Builder audit's leftovers (iq-m5-116): fire on its source, and the rest
 
@@ -193,7 +193,7 @@ export function registry(o = {}){
     ['data', 'the save corpus and migrations', () => SVC.data()], ['sim', 'earlier builds\' saves load and play on', () => SVC.sim({days: quick ? 2 : 4})], ['tools', 'earlier builds\' saves in the real game', () => SVC.tools()],
     ['data', 'great days, goods on show, the Quarter\'s people', () => D143.data()], ['world', 'shops bigger and fitted out, the waterside', () => D143.world()], ['data', 'the water\'s edge in towns: the lap and its settings', () => WA191.data()], ['world', 'the water\'s edge in towns', () => WA191.world({quick})], ['data', 'the water lapping and the boats bobbing', () => WA191.lap()], ['world', 'the lap at soft banks and on the realm map', () => WA191.lapWorld({quick})],
     ['data', 'the fight plan: callings, families, calls, edicts', () => TAC.data()], ['live', 'the fight plan: every calling, several parties', () => TAC.live(quick ? {grades: [5], secs: 240} : {})],
-    ['live', 'the watchdog never skips ahead (iq-m5-252)', () => P227.live(quick ? {grades: [4]} : {})],
+    ['live', 'the watchdog never skips ahead (iq-m5-257)', () => P227.live(quick ? {grades: [4]} : {})],
     ['data', 'follow-ups: the elk, the Howe, watch again, keepers', () => F194.data()], ['world', 'a giant\'s furniture in the Howe', () => F194.world()],
     ['sim', 'squads\' quests never move standing', () => F194.sim()], ['static', 'the ground\'s stand-in while it bakes', () => F194.stat()],
     ['sim', 'the crossings remembered: the bridge mended, the map\'s ferry (iq-m5-216)', () => X146.sim({quick})],

@@ -4863,7 +4863,7 @@ The user's answers of 11 Nov to the open questions at the end of iq-m5-195, buil
 
 **Merge with main at iq-m5-204:** the atlas rebuilt through the pipeline from both sides' scripts (3,933 sprites: main's 3,831 and the 102 backs); main's `gear182.py` runs after `backs191.py` (generic legendary icons, no hero layers, so no backs wanted).
 
-## iq-m5-252 (built as iq-m5-227): the battle AI, build 4 of 4: the band and time away (11 Nov, branch `work-ai227`, from iq-m5-225, merged with main at iq-m5-228, iq-m5-232 and iq-m5-233)
+## iq-m5-257 (built as iq-m5-227): the battle AI, build 4 of 4: the band and time away (11 Nov, branch `work-ai227`, from iq-m5-225, merged with main at iq-m5-228, iq-m5-232, iq-m5-233, iq-m5-237, iq-m5-242, iq-m5-248 and iq-m5-253)
 The last of the four builds (the Battle AI rule's build 4): at-level wins back in the 75 to 95% band at every grade, and the
 time-away summary model refit to the new fights. Rough, as the user wants it: one nudge, one check.
 
@@ -4881,6 +4881,20 @@ merged tree, only Grade VIII stood above the band:
 | VI (The Sunless Abbey) | 21/24 (88%) | 21/24 (88%) |
 | VII (Kingsgrave) | 21/24 (88%) | 21/24 (88%) |
 | VIII (Oswin's Tomb) | 24/24 (100%) | 22/24 (92%) |
+
+After the merges with main at iq-m5-237 to 253 (the guild growth's G3 to G5, armour by type), one more `MON=1 gradetest 24`:
+88, 79, 83, 92, 92, 100, 96 and 96% for Grades I to VIII: Grades VI to VIII a hair over the band, left as they are (rough on
+purpose; the boss mechanics still to land). A quick `MON=1 tools/awaycal.mjs 8 1,4,8 0 0`: real against summary 88/100, 75/88,
+50/63, the summary still a little generous at eight runs a grade (inside a contract or so at the fit's own sample).
+
+**Checks the merges asked for.** The pace guard (`tools/police/pace.mjs`, played through the summary model) runs slower on
+seed 4100 with the honest summary: the first founder at level 20 on day 139 (110 on main), rank D on day 132 (113); seed 6100
+within its 15%. Not stored again: the user's call (the summary was generous before, so time away paid more than play). The
+lost key's check (`tools/keystall202.mjs`) now holds the lock until the party sets out to break it, the walk back to it held to
+its own limit: a lock is broken only by a hero standing at it now, and main's old force broke it from 44 tiles away after 7 s.
+The "what waits for you" check tries the next guild when one is offered no quest in its first 20 days (the refit moves the
+world's luck). Another party's follower standing still pressed against a body in its way (the "others join" check on main,
+Ashfen seed 1856 and more) is listed as known in `tools/police/known.json`, owned by this branch: the fix is in the body rules.
 
 The one change to the fight: Grade VIII's master from .66 to .84 (`GRADES[8].bossF` in `src/sim/realm.js`; .72 still
 won 24 of 24). The dials build 3 left open (`TAC.near`, `TAC.place.n`, `TAC.call`, `TAC.even`, `TAC.crowd`) kept as they
