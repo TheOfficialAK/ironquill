@@ -21,7 +21,15 @@ export const REASONS = {
   outskirts: {lifts: [], text: 'a building heroes use stands in the grown quarter because the core had no plot for it at all, free or bought'},
   // round 8 (r8_yard): a neighbour's yard beside a new building heroes use is moved back behind its house, or cleared
   yardback: {lifts: [], text: 'a neighbour\'s yard thing (a shed, a privy, washing, a fence) right beside a new building heroes use: moved back to the far side of its own yard, or cleared where the yard had no room, so nothing of a household abuts the new hall\'s wall'},
-  nogrow: {lifts: [], text: 'old houses in the core were bought for a building heroes use and no edge of the place could grow a quarter to rehouse them (water, a wall with no gate, or another place on the realm map)'}
+  nogrow: {lifts: [], text: 'old houses in the core were bought for a building heroes use and no edge of the place could grow a quarter to rehouse them (water, a wall with no gate, or another place on the realm map)'},
+  // no flat sprite on any surface (iq-m5-216, the user's sign-off of the history audit, 11 Nov): the only ways a sprite
+  // whose 3D model exists is still drawn as its lit sprite (with its light, shade and contact shadow, src/gfx/depth.js);
+  // they lift the one check that asks for the model (tools/police/flat216.mjs), named by the catalogue entry's flat list
+  indoors: {lifts: ['3d'], text: 'indoors a room\'s furniture is drawn as the room\'s own lit sprites, its back to the wall the eye sees (mirrored), lit by the room\'s lights with its contact shadow; outdoors the same thing stands as its 3D model (src/world/catalogue.js as3d)'},
+  woods: {lifts: ['3d'], text: 'a road scene\'s and a camp\'s woods stay sprites, their dense forest reading as one, each tree with its own soft shadow and contact shadow (src/gfx/depth.js); a town\'s and the hall\'s trees stand in 3D'},
+  searched: {lifts: ['3d'], text: 'searched in a dungeon, it is opened, broken or emptied where it stands, so it keeps the sprite that has its look after (src/world/catalogue.js search, after)'},
+  cramped: {lifts: ['3d'], text: 'a bed, a cot, a bedroll or a couch is two cells long along its wall in 3D; where the room has no free second cell for it, it stays its one-cell lit sprite (src/world/catalogue.js inside3d)'},
+  scale: {lifts: ['3d'], text: 'its 3D namesake is another size of thing (a square\'s great fountain of 2 by 2 or 5 by 5 cells, a rowing boat of two cells): this one-cell piece has no 3D form of its own size, so it stays its lit sprite'}
 };
 
 /* ------------------------------------------------------------------ countries */
@@ -342,6 +350,7 @@ export const SCALE = {
   pitprop: {h: [1.1, 1.5]}, gamepole: {h: [1.1, 1.5]}, tiltrail: {h: [.45, .7]}, stand: {h: [1.6, 2.2]}, heraldboard: {h: [1.8, 2.4]}, headframe: {h: [3, 4.2]},
   // the second batch (iq-m5-047): a cog's hull (its sterncastle well over a man; a little higher on the stocks), a rowing
   // boat's gunwale and stem post up to a man's thigh, a charcoal clamp to the waist, a barrow a little over the waist
+  ferryhut: {h: [1.5, 2.1], across: [2, 2], door: DOORWAY}, ferrybell: {h: [1.2, 1.7]}, depthpost: {h: [.9, 1.4]}, waycross: {h: [1.1, 1.6]}, bridgedeck: {h: [.6, 1.2], across: [2, 2]}, bridgework: {h: [.7, 1.3], across: [2, 2]}, banktimber: {h: [.3, .7], across: [2, 2]},      // (iq-m5-216: the crossings' proposals: the hut a man and a half to its chimney, its door a man's height; the bell's lip at his chest, its frame a head over him; the depth post a man high out of the water; the new span at the stubs' height)
   reeds: {h: [.4, .8]}, landing: {h: [.9, 1.4], across: [2, 2]}, bridgestub: {h: [.6, 1.2], across: [2, 2]}, ferryboat: {h: [.25, .8], across: [3, 3]}, gullsmack: {h: [2.2, 3.4], across: [4, 4]}, seal: {h: [.15, .5], across: [1.5, 2.2]}, wreck: {h: [.6, 1.4], across: [4, 4]}, seacave: {h: [1.2, 2], across: [3, 3]}, hermitcell: {h: [1.2, 1.7], across: [2, 2]},      // (Gull Rock, iq-m5-189: the smack's mast three men up, a grey seal longer than a man lying)      // (iq-m5-146: a road scene's crossings; the ferry's rope post a head over a man, the boat's sides to his knee)
   hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, netrack: {h: [.8, 1.1]}, mooring: {h: [.35, .75]}, creels: {h: [.2, .6]}, punt: {h: [.1, .4], across: [2, 2]}, boatshed: {h: [1.4, 2.2]}, plinth: {h: [.5, .75]}, showstand: {h: [.65, 1]}, showcase: {h: [.55, .8]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
   // round 6: a bridge's parapet at a man's hip (its newels at the ends to his shoulder); a cast bell in its frame a head

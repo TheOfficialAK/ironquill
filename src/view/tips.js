@@ -53,6 +53,7 @@ import { DISPLAY_TIPS } from '../sim/displaytips.js';
 import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
 import { CALL_TIPS } from '../sim/raidcall.js';      // the Steward's call and the raiders on the road (iq-m5-197)
+import { BELL_TIPS } from '../sim/militiabell.js';      // the bell rung as raiders pass a town (iq-m5-216)
 import { SCENE_TIPS } from './scenetips.js';      // places as scenes, with portraits (iq-m5-185)
 import { REFILL_TIPS } from '../sim/refill.js';
 import { TALE_TIPS } from '../sim/tales.js';      // dungeons that fill again, rumours sometimes wrong (iq-m5-188)
@@ -187,6 +188,7 @@ export const TIPS = {
   toll: {title: 'Toll chains', what: 'A lordling\'s men chaining a road for a toll, met on the Company\'s journeys in the heartland and Vellmarch.', forWhat: 'The best talker bargains: talked down for nothing, a bargain at half, a deal with a writ to carry, or no deal. With no deal the Company pays, or it comes to blows: a real fight on the road.',
     how: 'Set the Charter\'s temperament. With no deal, Bold nearly always fights; Steady refuses the full toll and half the time the toll men draw; Careful pays, though one time in four they want the whole purse. Noble houses\' regard helps.', page: 'events'},
   travellers: {title: 'Travellers', what: 'The folk of the realm on the roads: merchants, carters, drovers, pilgrims, patrols and coaches.', forWhat: 'They make the roads live; the Company meets them in road events.', how: 'Tap a group on the realm map to see who they are and where they are bound; the guild cannot hire or attack them.', page: 'travel'},
+  ferries: {title: 'Ferries', what: 'Where a road meets a river too broad to bridge, a ferryman poles travellers over in a flat-bottomed boat on a rope between two landings. His hut stands by one landing, and a bell at each calls him over.', forWhat: 'The road goes on over the river. The Company meets the ferryman only at these crossings, and the scene played on the road is this ferry.', how: 'The Company crosses on its own when its road goes this way; send it somewhere over the river and watch the crossing on the road.', page: 'travel'},
   ships: {title: 'Ships', what: 'Cogs and carracks trading along the coast.', forWhat: 'The Company can take passage between the ports: faster than the coast road, for a fare.', how: 'The Company takes ship on its own when it is the quickest way the purse allows; send it to a port town across the water.', page: 'travel'},
   wall: {title: 'The wall', what: 'Notes other guilds pin up for all to read.', forWhat: 'Boasts, warnings and news of the realm\'s guilds.'},
   request: {title: 'A request', what: 'Another guild asks the guild a favour: a hand on its dungeon run (the Party Finder), a chest to buy, a tip or a truce.', forWhat: 'Accept or decline before the timer runs out, or the Charter answers for you. For a run, choose first who goes.'},
@@ -788,7 +790,7 @@ addTips(TREASURY_TIPS);
 addTips(EPIC_TIPS);
 addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(DEED_TIPS); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS);      // the Company's camp (iq-m5-100)
+addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(DEED_TIPS); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(FINDER_TIPS);      // the Party Finder (iq-m5-211)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)

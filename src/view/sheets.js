@@ -96,6 +96,7 @@ export const SHEETS = {
   // a town and a camp (the Company's town is the COMPANY tab's, any other the map's)
   life: {name: 'THE COMPANY HERE', tab: 'company', from: ['town'], often: true},
   building: {name: null, tab: null, from: ['town']},
+  fitpick: {name: 'CHOOSE THE PIECE', tab: null, from: ['building']},      // which piece a local craft fits, in person (iq-m5-216, view/fitsheet.js)
   keeper: {name: null, tab: null, from: ['town']},
   talk: {name: null, tab: null, from: ['town', 'svcs']},
   svcs: {name: 'THE SERVICES', tab: null, from: ['town', 'couriers'], often: true},

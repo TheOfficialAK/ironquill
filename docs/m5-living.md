@@ -4602,6 +4602,87 @@ The watchdog build's finding after iq-m5-200: in the grand contract the determin
 - Seed 7331 with four: the longest stand 93 s on main, 2.9 s now; the escort quest dungeon 6.2 s; pitching the camp itself (a fixed 14 s of work, the fire lit and the hurt seen to) is not standing about.
 - Check `tools/stand222.mjs` (the grand contract with four and six, another seed, a Grade V escort and rescue quest dungeon; a stand with no goal outside a fight, a puzzle, the lair door, the stair and the camp's pitching, sleep and striking past 18 s fails), in the policing as `live:nobody stands about (iq-m5-204)` (`tools/police/dfix202.mjs stands`).
 
+## iq-m5-233 (built as iq-m5-216): the history audit's gaps (11 Nov, branch `work-gaps216`, from main at 5bf706d, merged with main at iq-m5-204, iq-m5-225 and iq-m5-232)
+
+Renumbered iq-m5-233 by the coordinator (226 to 230 were other builds'); the code's comments and the talk bank's FEATURES keep the build's own name, iq-m5-216.
+
+**Never "Lark Lark" (the parent's yes, 11 Nov).** Lark, Rook and Yarrow (rangers'), Wick and Pell (rogues') and Lark (bards') are first names and family names both in `src/sim/names.js`, so a recruit could be named "Lark Lark" (seen in `tools/awaycheck.cjs`). `heroName` now draws through `firstAndFamily`: the family name is drawn again from the same seeded stream only when it matches the first name, so names stay seeded and deterministic, and a name already given (it is kept in the save) never changes. The townsfolk's and keepers' lists share no word. Check `tools/police/names231.mjs` (data: 1,500 names a calling with the byname and the numbered tie, never a repeat, the same seed the same names, an old save's "Lark Lark" kept on loading; it fails on the old draw with "Rook Rook").
+
+The user signed off the history audit (`docs/designs/history-audit.html`) "all as per your recommendations" (11 Nov).
+This build closes its true gaps 15 (time away by the server clock, "no flat sprite" on every surface), the crossings'
+proposals of iq-m5-146, and recommendation 18's partial pieces. Full notes by part: `docs/gaps216/flat.md`,
+`docs/gaps216/crossings.md`, `docs/gaps216/partial.md`; shots `docs/shots/gaps216/`.
+
+**Time away by the server clock (the 25 Oct design).** `src/net/servertime.js`: the server's time read once on load (and
+again on coming back to the app) by a HEAD request for the page, which the offline shell never answers (sw.js serves GET
+only), so its Date header is Firebase Hosting's clock (`readServerClock`, `CLOCK`: the offset, its source). Every save is
+stamped in the server's time too (`g.atS`, `g.leftAtS`); a save adopted from the cloud is measured by the cloud head's own
+`serverAt` (`stampOf`; stamped by `cloud.js writeSave` and never read before). `awayFrom(at, atS)`: never more than the
+server says, never negative; an older save stamped by the device only takes the smaller of the device's and the server's
+reading; offline the device's clock, capped at a day (`CLOCK_TUNE.offlineCap`), and the save light's line says so
+(`view/header.js saveState`, `clockLine`). `main.js` restore waits for the read (2.5 s at most; it starts while the art
+loads). Checked by `tools/awaycheck.cjs` (six clocks: honest, the phone moved on three days, moved back a day, a device
+stamp only, offline honest and offline moved on: two hours each by the server, a day capped offline, the note) and the
+static half of `tools/police/away.mjs` (no absence measured by `Date.now()` alone, every absence through `awayFrom`).
+
+**No flat sprite on any surface.** `tools/police/flat216.mjs` (world: "no flat sprite on any surface (iq-m5-216)"; advise:
+"what would want a 3D model next"): towns (18 lasting places, a new village, an endowed guild village, a caravan, a fair),
+the Guild Quarter (ranks F, C, S at every condition), dungeons (two sites of every setting and crypt kind, the view's own
+dressing), road scenes and camps, and the realm map's bake and moving layer. A MUST3D kind flat under the sky, a sprite
+drawn flat where its 3D model exists without a written reason (the catalogue's `flat` reasons: indoors, woods, searched,
+cramped, scale), a piece without a contact shadow (`gfx/shade.js DEPTH_KINDS`, `spriteShadows`, shared with `depth.js`),
+a realm piece without a shadow: 101 errors on main, 0 now. Fixed through the World Builder (view only): dummies, butts,
+racks, stands, standards, pillars, scaffolds and ferns in 3D under the sky; the Quarter's ruins and scaffolded rooms read
+as under the sky (the weather's sky map); open-air dungeons' casks, sacks, crates and dressing in 3D (`catalogue.js
+dungeonPieces`); caravans' and fairs' stalls, carts and casks; floor candles' contact shadow; the realm map's sleepers,
+tents, stumps, slag heaps, sheep, the dog, the ferryman and the jetty's shadow. Left: indoor furniture keeps its lit
+sprites (reason `indoors`; moving it touches seats, use and peeking), the ports' moored ship (no model its size), a
+pixel-level contact check (the rule reads names and heights).
+
+**The crossings' proposals of iq-m5-146 (the user: yes to all four).**
+- The ferryman's hut and a bell at each landing: the boat waits at the far landing; the nearest of the Company rings the
+  bell (beat `bell`), the ferryman poles over (`fetch`), then the crossing as before (`sim/run.js bellBeat`, `fetchBeat`;
+  the bell swung with its sound shown, `view/crossart.js`).
+- A ford's depth post in the water by the stones and a wayside cross on the far bank, where the healer kneels at the end.
+- The washed-out bridge remembered (`src/sim/roadcross.js`, `g.realm.washouts`; old saves none): about a week being mended
+  (`bridgemend`: carpenters, the long way round), then mended (`newbridge`: a new span); no wash-out there again for 42
+  days; both only ever forced, from their own stream.
+- The road scene's ferry is the realm map's own (`ferriesOn`, `sceneFerry`: its name, river, breadth, the hut's bank); the
+  ferryman met only at the map's ferries (both on the Sallow, so rarer across the realm); the map draws the scene's boat,
+  pole, hut and bells, a tap a ferry card (tip `ferries`).
+- Models in four facings, in the catalogue, SCALE and `uses.js` EXEMPT: ferryhut, ferrybell, depthpost, waycross,
+  bridgedeck, bridgework, timberstack, the mended bridgestub. Checks: `crossings146.mjs`'s `pieces`, the sim check "the
+  crossings remembered: the bridge mended, the map's ferry (iq-m5-216)".
+
+**The partial pieces (recommendation 18).**
+- The militia's bell when raiders pass (`src/sim/militiabell.js`, from `vault.js raidHour`): each town or village on the
+  raiders' road rings once a raid: the feed, the town's news, a set piece in the town (`sig:militiabell`,
+  `view/townstage3.js CROWD.militiabell`), the raiders' card and the treasure room; Greywater's steady militia counts
+  them. No change to the raid's hour, party or fight, on purpose (the scouting already gives the word); on today's map it
+  is Greywater's bell that rings.
+- Gull Rock's way home shown: back to the island's landing, the smack sails to Saltmere's quay (`['ferry', 'back']`,
+  `ferryBeat(run, S, sd)`; the outward crossing unchanged); a scene's own time limit (`SCENES.gullrock.cap` 240).
+- CHOOSE THE PIECE (`src/view/fitsheet.js`, row `fitpick` in `view/sheets.js`, from the fitters' shop's sheet; in person
+  only; the Steward's pick the default; `wayfare.js fitChoices`, `setFitFor`).
+- The Pilgrims' stamp at a village wake (`pilgrims.js wakeMark`): a hero on the Way gets the village saint's mark once a
+  village; at Millbrook and Gullhaven it is that station's stamp; elsewhere a lesser mark (a small lift that day, on the
+  scrip, never towards the Badge).
+- The time-away model reads tonics and fittings (`away.js WX_AWAY`, `wxAway`, `wxOdds`): a fen tonic cancels fog's bite, a
+  fitting blunts 40% of its weather's by the share fitted; without either, exactly as before.
+- Left for later by the user (11 Nov): tenants' news that can be wrong, and roads' tales.
+
+**Talk for every new feature.** The talk bank's FEATURES `iq-m5-216` with six situations (`bell_rung`, `bridge_wash`,
+`ferry_bell`, `gull_back`, `fitted`, `wake_mark`: heroes' lines, exchanges, folk and keepers), plus the scenes' own lines
+(the ferry's bell, fetch and fare, the ford's post and cross, the bridge mending and mended), chit-chat, keepers' rumours,
+the feed and the set piece; counts in the part notes, the lines kept private. The language engine's situations check
+covers the build (`SITUATION_BUILDS`).
+
+**The user's answers to recommendation 17 (records only, no change):** the epic pilot kept as built (about two hours, the
+Gnawer's strength, a third of a deep's finds left on a wipe); the gear G2 boss match cap of about an eighth kept.
+
+**Found on the way:** a trailing `//` note in the merge hid the rest of a line in `main.js` (the audit's "code behind a line
+comment"), caught by the first browser run and written as `/* */`; `tools/police/raid205.mjs`'s quick pair no longer met a
+raid read as lost once the crossings moved the road events (4100 and 8500 now; the full five unchanged).
 ## iq-m5-208: every other counter as a place, and Cragfoot's and Fernhythe's own things to do (11 Nov, branch `work-places210`, from main at iq-m5-196, merged with main at iq-m5-201)
 The user's two answers of 11 Nov.
 
@@ -4764,7 +4845,7 @@ The user's answers of 11 Nov to the open questions at the end of iq-m5-195, buil
 
 **Merge with main at iq-m5-204:** the atlas rebuilt through the pipeline from both sides' scripts (3,933 sprites: main's 3,831 and the 102 backs); main's `gear182.py` runs after `backs191.py` (generic legendary icons, no hero layers, so no backs wanted).
 
-## iq-m5-227: the battle AI, build 4 of 4: the band and time away (11 Nov, branch `work-ai227`, from iq-m5-225, merged with main at iq-m5-228)
+## iq-m5-240 (built as iq-m5-227): the battle AI, build 4 of 4: the band and time away (11 Nov, branch `work-ai227`, from iq-m5-225, merged with main at iq-m5-228, iq-m5-232 and iq-m5-233)
 The last of the four builds (the Battle AI rule's build 4): at-level wins back in the 75 to 95% band at every grade, and the
 time-away summary model refit to the new fights. Rough, as the user wants it: one nudge, one check.
 
