@@ -42,7 +42,7 @@ export const ORDERS = {
   follow: {word: 'FOLLOW THE COMPANY', say: 'follow the Company', line: 'A day behind the Company, they take the contract nearest to where it went, close at hand if it needs carrying out.', earns: true, out: true}};
 export const ORDER_KEYS = Object.keys(ORDERS);
 /* a squad's order as it stands: guarding the hall while the Steward has called it home for a raid (q.raidCall, sim/
-   raidcall.js, iq-m5-205), the player's when set, else the Steward's, else contracts */
+   raidcall.js, iq-m5-197), the player's when set, else the Steward's, else contracts */
 export const orderOf = q => (q && q.raidCall ? 'guard' : q && ORDERS[q.order] ? q.order : q && ORDERS[q.steward] ? q.steward : 'contracts');
 export const orderByYou = q => !!(q && ORDERS[q.order]);
 /* the player sets an order, or leaves it to the Steward (null) */

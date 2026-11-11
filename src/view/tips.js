@@ -49,7 +49,7 @@ import { CARE_TIPS } from '../sim/care.js';
 import { DISPLAY_TIPS } from '../sim/displaytips.js';
 import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
-import { CALL_TIPS } from '../sim/raidcall.js';      // the Steward's call and the raiders on the road (iq-m5-205)
+import { CALL_TIPS } from '../sim/raidcall.js';      // the Steward's call and the raiders on the road (iq-m5-197)
 import { SCENE_TIPS } from './scenetips.js';      // places as scenes, with portraits (iq-m5-185)
 import { REFILL_TIPS } from '../sim/refill.js';
 import { TALE_TIPS } from '../sim/tales.js';      // dungeons that fill again, rumours sometimes wrong (iq-m5-188)

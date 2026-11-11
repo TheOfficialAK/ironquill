@@ -1,4 +1,4 @@
-/* The Steward calls squads home for a raid (iq-m5-205, the user's point 7): plays guilds with squads out, then scouts a
+/* The Steward calls squads home for a raid (iq-m5-197, the user's point 7): plays guilds with squads out, then scouts a
    raid by a strong rival and reports the Steward's reading, who he called, whether each could be back in time, and the
    raiders' road. Usage: node tools/raidcall205.mjs [guilds=3] [strength=+6] [v=0] */
 import { player } from './police/sim.mjs';

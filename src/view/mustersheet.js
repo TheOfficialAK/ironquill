@@ -39,7 +39,7 @@ export function musterSheet(h, g, x, y, w, ht){
     : `No squads yet: three heroes outside the Company on the Squads job form one, as many as the beds and the captains allow (${cap} now).`, x + 10, w - 20, DIM, 6, 'muster'));
   B.push(h.tb(g, 'Each squad pays its heroes from its own purse, its takings; the guild keeps its tenth of what they bring home, and pays only what a purse cannot.', x + 10, w - 20, FAINT, 5, 'squadPurse'));
   B.push(h.tb(g, `The renown pool: what the squads bring in renown is one share, so many squads bring about what ${POOL.squads === 1 ? 'one' : POOL.squads} did. ${e > POOL.squads ? `With ${e} out earning, each brings ${Math.round(k*100)}% of a squad's share.` : 'Each squad brings its full share now.'} This season: ${money(poolSeason(G))} renown.`, x + 10, w - 20, FAINT, 6, 'renownPool'));
-  { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 6, 'raidCall')); }      // the Steward's call for a raid (iq-m5-205)
+  { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 6, 'raidCall')); }      // the Steward's call for a raid (iq-m5-197)
   for (const q of L){ const ow = textWidth('CHANGE ORDER') + 12, LL = wrap(leadLine(G, q), w - 30), OL = wrap(orderLine(q), w - 30), WL = wrap(squadLine(G, q) + (q.trip && q.trip.callHome ? ', then home' : '') + '.', w - 30);
     const QQ = q.quests || {done: 0, gold: 0}, RL = wrap(`${q.record.won} cleared  ·  ${q.record.lost} fell back  ·  ${QQ.done} quest${QQ.done === 1 ? '' : 's'} of their own  ·  ${money(q.record.gold + QQ.gold)} gold`, w - 30), PL = wrap(purseLine(G, q), w - 30);
     const bh = 16 + (LL.length + OL.length + WL.length + RL.length + PL.length)*10 + 4;

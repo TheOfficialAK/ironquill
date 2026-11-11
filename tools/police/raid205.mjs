@@ -1,4 +1,4 @@
-// Raids, the squads and the raiders on the map (iq-m5-205, the user's point 7, 11 Nov). The policing's pass:
+// Raids, the squads and the raiders on the map (iq-m5-197, the user's point 7, 11 Nov). The policing's pass:
 //   data  the raiders' road: set out from their own guild's home, never before the scouting, arriving at the raid's hour,
 //         camped by the road at night as every guild's parties; where they are moves from home to the hall; the Steward's
 //         reading is the raid's own fight and deterministic; every new term's tip with a HOW; the HUD offers WATCH on the
@@ -12,7 +12,7 @@
 import { F } from './lib.mjs';
 import fs from 'fs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
-const NAME = 'raids: the squads called, the raiders on the road (iq-m5-205)';
+const NAME = 'raids: the squads called, the raiders on the road (iq-m5-197)';
 
 export async function data(){
   const out = [], err = (t, w) => out.push(F('error', NAME, t, w || 'src/sim/raidcall.js'));

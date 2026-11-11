@@ -276,6 +276,6 @@ export function ambushAfter(g, q, won, houseKey){
 }
 /* what a guild is up to right now, in a line */
 export function rivalNow(g, q){ const RP = ((g.realm.raids || {}).plan) || null;
-  if (RP && RP.by === q.id){ const t = g.clock || 0, D = RP.road; return !D || t < D.leave ? 'Its raiders are mustering at home to raid «G»\'s hall.' : 'Its raiders are on the road to «G»\'s hall.'; }      // (iq-m5-205: the raiders' road, sim/vault.js raidRoad)
+  if (RP && RP.by === q.id){ const t = g.clock || 0, D = RP.road; return !D || t < D.leave ? 'Its raiders are mustering at home to raid «G»\'s hall.' : 'Its raiders are on the road to «G»\'s hall.'; }      // (iq-m5-197: the raiders' road, sim/vault.js raidRoad)
   if (!q.trip) return `Resting at home${q.home === 'town' ? ' in Greywater' : ''}.`; const s = siteById(q.trip.site), at = rivalAt(g, q); if (!s || !at) return 'Out on the roads.';
   return at.phase === 'out' ? `A party is on the road to ${s.name}.` : at.phase === 'in' ? `A party is inside ${s.name}.` : `A party is on the way home from ${s.name}.`; }

@@ -1,4 +1,4 @@
-/* The Steward calls squads home for a raid (iq-m5-205, the user's point 7, 11 Nov: "steward should automatically control
+/* The Steward calls squads home for a raid (iq-m5-197, the user's point 7, 11 Nov: "steward should automatically control
    and change any nearby squads within the travel time of the incoming raid of the hall to return to guard. not ALL the
    heroes but just enough so the hall isn't definitely lost").
    - When a raid is scouted (sim/vault.js scout, or the Cult's assault planned, sim/cult.js), the Steward reads the defence
