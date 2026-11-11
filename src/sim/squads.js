@@ -246,7 +246,7 @@ export function stewardOrders(g){
   const S = fixSquads(g), L = S.list.slice().sort((a, b) => a.id - b.id), n = L.length, C = g.charter || {}, purse = C.purse || 'Arm', R = g.realm, Rd = R.raids || {}, last = Rd.last;
   const want = new Map(L.map(q => [q, 'contracts']));
   if (n >= 3){
-    const threat = !!((last && !last.won && dayNo(g) - (last.day || 0) < 10) || cultThreat(g) >= 70);      // (a raid scouted or under way: the Steward's call decides who guards, sim/raidcall.js, iq-m5-205)
+    const threat = !!(Rd.plan || Rd.live || (last && !last.won && dayNo(g) - (last.day || 0) < 10) || cultThreat(g) >= 70);      // (a squad at home on guard while raiders come, as signed off for G2; the Steward's call for a scouted raid adds just enough more, sim/raidcall.js, iq-m5-205)
     const free = () => L.filter(q => want.get(q) === 'contracts' && !q.order);
     for (const q of L) if (!candidates(g, q).length) want.set(q, 'train');
     if (threat){ const home = free().sort((a, b) => (!!a.trip - !!b.trip) || squadLv(g, b) - squadLv(g, a)); for (const q of home.slice(0, n >= 8 ? 2 : 1)) want.set(q, 'guard'); }
