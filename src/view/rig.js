@@ -10,8 +10,9 @@
    lit like every other figure (look C: gfx/depth.js) and kept in an LRU by look, view, pose, frame and facing, so a
    crowd costs one drawImage a figure. Seen from behind (walking up the screen) a hero or one of the people is drawn from
    their true back (iq-m5-195, tools/art/backs191.py: each layer's `<name>_bk`, composed by backLayers) and the weapon
-   goes behind the body; a look with no drawn back (the monsters) keeps the old way, its face covered by the back of the
-   head (backData).
+   goes behind the body; so is a monster, its body and head or its great form (iq-m5-209, tools/art/monbacks209.py); a
+   beast on its gait is drawn side-on whichever way it goes; a look with no drawn back keeps the old way, its face
+   covered by the back of the head (backData).
 
    Cosmetic only: it reads what the unit shows (moving, its walk, its attack and cast timers, hit, downed, the leap's
    height, its work) and keeps its own clock per unit in a WeakMap; the sim's state is never written. ANIM.on = false
@@ -106,7 +107,8 @@ function buildLook(layers, key, build){
   const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
   const D = rd(body).getImageData(0, 0, CW, CH);
   // the true back (iq-m5-195): the same layers' backs, built the same way (the build's rows and columns, the sturdier cut)
-  const backN = !GAITS.includes(fam) && (fam === 'hero' || fam === 'person' || fam === 'child') ? backLayers(bodyN) : null, offB = backN && offN.length ? backLayers(offN) : null;
+  // (iq-m5-209: the monsters too, their bodies and heads and the great forms, tools/art/monbacks209.py; a beast on its gait is drawn side-on and keeps it)
+  const backN = !GAITS.includes(fam) && (fam === 'hero' || fam === 'person' || fam === 'child' || fam === 'mon' || fam === 'upright') ? backLayers(bodyN) : null, offB = backN && offN.length ? backLayers(offN) : null;
   let top = CH, bot = 0, x0 = CW, x1 = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (D.data[(y*CW + x)*4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
   L.box = [x0 - AX, top - AY, x1 - AX, bot - AY]; L.darkRow = Math.floor((top - AY)*.36);      // the lower third a little darker (as gfx/depth.js lights a figure)
   L.D = D; L.sets = {};      // the lit parts for each view and facing, cut when first wanted (setOf)
@@ -511,7 +513,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   place(g, null); ANIM.drawn++;
   const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? (F && F.kneel || 3) : P.sit ? (F && F.sitDrop || 0) - 1 : P.low || 0;
   return {hold: F && !e.downed ? holdOf(L, P, flip, ox, oy, sc) : null, tint: (q, col) => { const t = tinted(f, L.id + view + flip + pk, col, now); if (t) place(q, t, col); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
-    pose: pk, view, x: ox, y: oy, rot};
+    pose: pk, view, x: ox, y: oy, rot, body: [gg[0]*fc*sc, (gg[1] + low - (P.up ? 1 : 0))*sc]};      // (body: the torso's offset this frame, its bob in the stride, for what is worn on it: view/travelkit.js, iq-m5-209)
 }
 /* the shadows a look's layers throw (gfx/depth.js lit), laid together once per facing so a figure costs one drawImage
    for them (kept on the look; made again only while the lit copies are still being made) */

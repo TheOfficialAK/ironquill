@@ -92,7 +92,11 @@ class S:
         return im
 
 SPR = {}
+import re as _re
+_SRC = {}      # the monsters' figures as drawn, before their outline (iq-m5-209: tools/art/monbacks209.py draws their backs over them)
+_SRC_KEEP = _re.compile(r'^(mb_|mh_|mg_|gravecaller$|sentinel$|warden$)')
 def reg(name, s, ax=None, ay=None):
+    if _SRC_KEEP.match(name): _SRC[name] = ([r[:] for r in s.a], set(s.no), s.w, s.h, s.o, ax, ay)
     SPR[name] = (s.img(), ax if ax is not None else s.w//2, ay if ay is not None else s.h-1)
 
 # ------------------------------------------------------------------ characters (24 x 27, feet at 11,25)
