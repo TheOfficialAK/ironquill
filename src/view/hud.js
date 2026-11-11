@@ -1260,7 +1260,7 @@ export class Hud {
     // from, and the fault noted for the checks (hud.faults, tools/navtrip215.cjs; iq-m5-215)
     if (DRAWN.n === n0 && !this._measuring && !this._ghost && this.modal === m){ const dest = m.prev ? m.prev : m.back ? this.backOf(m) : null;
       (this.faults = this.faults || []).push({kind: 'blank sheet', k: m.k, at: Date.now()}); if (this.faults.length > 20) this.faults.shift();
-      try { console.warn(`ironquill: the sheet '${m.k}' drew nothing and was closed`); } catch (e) {}
+      try { console.warn(`the HUD: the sheet '${m.k}' drew nothing and was closed`); } catch (e) {}
       if (hc !== h) g.restore(); this.modal = dest; return; }
     if (hc !== h) g.restore();
     if (foot && this.modal === m) this.sheetFoot(g, W, navY - 8 - SHEET_FOOT + 3, m);
