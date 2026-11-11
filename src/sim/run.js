@@ -2703,7 +2703,7 @@ function walkStep(run, heroes){
   if (run.goal && run.goal.why === 'explore' && run.tick % 4 === 0 && !stillFrontier(run, run.goal.cell)) run.goal = null;
   if (run.goal && run.goal.why === 'loot' && (run.goal.drop.taken)) run.goal = null;
   if (!run.goal || (run.goal.why === 'explore' && run.tick % 20 === 0 && run.drops.some(dr => run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)]))) run.goal = pickGoal(run);
-  else if (run.goal.why === 'push' && run.tick % 20 === 0){ const lg = lootGoal(run, L); if (lg) run.goal = lg; }      /* (iq-m5-213: a piece a foe left in sight is picked up before the party presses on to the floor's end; the push walked past it, and a wipe further on left it lying) */
+  else if (run.goal.why === 'push' && run.tick % 20 === 0 && !run.foes.some(f => f.alive && f.aware && f.team === 1 && Math.hypot(f.x - L.x, f.y - L.y) < 10)){ const lg = lootGoal(run, L); if (lg) run.goal = lg; }      /* (iq-m5-213: a piece a foe left in sight is picked up before the party presses on to the floor's end; the push walked past it, and a wipe further on left it lying) */
   // the leader slows for anyone lagging or busy, and waits for anyone far behind
   // (iq-m5-062, the user's point 17: the archer left behind): how far each is by the way they must walk, measured once a
   // second (a wall between them is no short way round); one with no way to the leader at all is waited for longer while
