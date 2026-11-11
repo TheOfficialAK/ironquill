@@ -4290,3 +4290,82 @@ The watchdog build's finding after iq-m5-200: in the grand contract the determin
 
 ### The guild growing, talked about (iq-m5-206, built as part of iq-m5-201, the user's rule of 11 Nov, "Talk for every new feature")
 Merged again with main at iq-m5-197. G2 and this follow-up add situations the Quarter now talks about: the hall filling past the old barracks, new hands hired this week, captains named, squads out on the roads, a squad kept home on guard or drilling, and a hire the Steward holds back for the gold (`S.held`, marked in `sim/steward.js`, read only by the talk). `src/sim/growtalk.js` holds them: seven new families for the mood engine (`GROW_SETUP` with 35 opening lines, each with its mood, joined to `mood.js SETUP`; `GROW_ANSWER` with 32 answers that keep to what was said), 20 lines of the heroes' own at the hall (`heroChat`, half the weight of the hall's usual lines), 27 lines for the staff (the Steward, the cook, the quartermaster, both gate wardens, porters, clerks, novices and the household's cooks; at most about a third of a staff member's lines while something is going on), and four new kinds of wall post with 27 lines (the roster passing 20, 36, 52 and 72 heroes, warmly or warily by the other guild's standing; a new captain; squads met on the roads), on a random stream of their own, so every other post comes out as before. Lines private: counts only. The language engine's pass: `tools/police/guild173.mjs` (data) checks every situation has its lines, answers and wall posts, that a crowd guild is talked of as filling and a new guild is not, that the talk's old beds are the hall's, and that every line is contracted, short enough for a bubble and free of the stagey words; the natural talk check (`sim:language: natural talk`) runs over the whole bank.
+
+
+
+## iq-m5-203: the user's notes of 11 Nov on the installed app (11 Nov, branch `work-uifix203`, from main at iq-m5-186)
+The user's points 2, 3, 8, 10, 11, 14, 16 and 19 (their numbers kept), each found at its root and held by a check
+(`tools/police/uifix203.mjs`; pressed in the real game by `node tools/uifix203.cjs [port] [shotdir]`, which prints "the 11 Nov
+notes work").
+- **(2) Numbers one colour, whole.** The tint for numbers in body text (`gfx/legible.js numMask`) read "12-18%" (the item
+  card's affix range, `view/itemcard.js rangeText`) as a code like iq-m5-014, so "-18%" stayed plain, and left the joiner of
+  "+12–18%" and "12% to 18%" untinted. A range is now one number: the joiner between two numbers takes their tint (`RANGE`),
+  and a dash is a code's only when the token before it has a letter (`codeBefore`). `gfx/font.js wrap` never breaks a range
+  over two lines (`keepRanges`), so a number never changes colour at a line break. Checked: eight range shapes, three codes,
+  wrapping, and all 180 of the item card's ranges tinted whole.
+- **(3) The realm feed scrolls.** Oldest first, newest at the foot, opening at its foot and staying there as lines arrive
+  (`hud.js feedSheet`, `scrollBlocks`: a clipped window, an offset, no scroll bar); a finger on the list moves it, a fling
+  glides to a stop (`SCROLL`, `hud.tick`), a drag is never a tap, the page never moves (`main.js press`, `move`, `tap`:
+  `drag.scroll`, `scrollBy`, `scrollFling`). The sheet-measuring pass leaves the list's state alone. Lines half out of the
+  window are not recorded for the UI audit (`globalThis.__IQ_CLIP` in `gfx/font.js text`). The Text rule amended in
+  CLAUDE.md and its ledger entry; every other sheet keeps its pages (the static check fails any other `scrollBlocks`).
+- **(8) Where each hero is.** A pin on each portrait on the HEROES list; the portrait tapped shows the hero (`hud.showHero`): a
+  Company member in its town or camp with the view following them (or the dungeon, or the realm map gliding to the Company),
+  a squad's on the realm map with its card, one at the hall in the Quarter followed, one on the road alone, mending or lent
+  out at their point on the realm map (`rejoinPt`, `loanAt`; `main.js onRealmPoint`, a glide that does not snap back to the
+  Company, `glide.fixed`). The rest of the row still opens their page; THE COMPANY line and each squad's FOLLOW as before.
+  Tip `heroWhere`.
+- **(10) The HALL tab from the vault level.** `hud.tabTo('hall')` in the Quarter now calls `onHallHome` (`main.js`): up from
+  the vault level as UP TO THE HALL does, letting go of anyone followed.
+- **(11) A raid never locks the camera.** The raid's camera followed the raiders every frame and a drag panned the hall's own
+  camera, which a raid does not use. Now a drag moves the raid's camera freely (`main.js raidCam`, `panRaid`, also by a
+  pinch), a tap on anyone in the raid follows them (`world.js` hit labels `unit:`, `hud.onRaidFollow`), the card says
+  "Looking around" or "Following ..." with FOLLOW THE RAID to go back to the camera that follows the raiders. Live raids and
+  replays alike; view only.
+- **(14) "(+0.029947372828 power)".** A hero fitting a find in a dungeon logged the raw share from `fitGain` (`run.js
+  obtain`). It now reads as the Steward's fit line does, "(+3% damage a second)" (`sim/items.js gainText`, shared with
+  `guild.js fitLine`); the stash's "Best on" line rounds its power; the gear sheet's changes go through `num` (whole, one
+  decimal under 10). The language engine's new word rule `long-decimal` fails any line the player reads with a number past
+  two decimals; the sim check plays contracts and reads every chronicle line with it.
+- **(16) The screen kept awake, and the screensaver** (`view/saver.js`). The Screen Wake Lock is asked for when the game
+  opens and again whenever it comes back into view (silent where unsupported). After 30 minutes untouched the screen eases
+  dark over six seconds into the screensaver: the Company where it is (shown as the COMPANY tab shows it), at 16%, the
+  interface hidden, the time and where the Company is in the middle, four frames a second, the whole picture drifting up to
+  six pixels every 90 seconds (no burn-in). The game runs on underneath at its own pace (each frame carries the time since
+  the last). Any touch wakes it and does nothing else; the screen comes back as it was left. **The wake lock is let go after
+  an hour in the screensaver** (90 minutes untouched), so a phone left for hours dims and locks itself as it would anyway;
+  `SAVER.release` holds that. Off under automated browsers (the tools), unless a tool turns it on.
+- **From the user's photos (relayed 11 Nov).** (2) On the item card the roll bar's tick sat just under the range's digits,
+  against their shadow, so "2.6–3.8%" looked broken: the bar now lies under the range clear of the digits (the row 15 tall,
+  the bar at `by + 11`), the range keeps one colour, and the room kept for it counts the gold pip, the star and the change
+  mark, so it never runs into the words on the narrowest phone. (14) The line in the photo was the dungeon's chronicle,
+  "Brann puts on the Shield of Quiet Bells (+0.0373... power)": the same `run.js obtain` line fixed above. **New: speech
+  bubbles in the dungeon** went under the minimap and off the screen's left edge. The dungeon HUD now records its boxes
+  each frame (`hud.runBoxes`: the strip and the left card, the speed buttons and the map, the chronicle down to the tab
+  bar), the dungeon view keeps speech clear of them (`world.js avoid`, set by `main.js`), and a bubble past the edge is
+  nudged in up to `BUBBLE_NUDGE` (40 px) with its tail still on its speaker, else left unsaid for now. `tools/uifix203.cjs`
+  plays three contracts and reads every bubble drawn (about 300 a contract): none under a box, none cut by the edge.
+- **SETTINGS (the user's answer, 11 Nov: "Yes, with ability to change settings").** A SETTINGS tile on the Guild screen
+  (`view/sheets.js` row `settings`, `hud.settingsSheet`): SCREENSAVER AFTER 15 MIN, 30 MIN (the default), 1 HOUR or NEVER,
+  and LET THE PHONE LOCK after an hour in the screensaver (the default) or NEVER. Kept in the save (`g.settings`, read by
+  `view/saver.js settingsOf`, applied each frame by `applySettings`); tips `settings`, `saverAfter`, `phoneLock`; a line on
+  the handbook's time page.
+- **Found on the way and fixed (the parent's go-ahead, 11 Nov).** The font's `&` and `#` had sat inside a comment since
+  iq-m5-162 and drew as `?` (`gfx/font.js`; the static check fails a glyph inside a comment). The status strip ran off an
+  iPhone SE with a long date and "Storm and sleet": on a narrow phone the year is left out, and if it still does not fit the
+  clock takes a row of its own (`view/header.js statusStrip`, `clockLine(G, noYear)`). The stash's latest note (a long
+  commission line) was drawn at a fixed spot and ran past the sheet's foot: it is placed by its own height now. The new
+  decimals rule also caught the training yard's tip ("+0.005 a day"): it reads "+0.01 every 2 days", the scale the hero page
+  shows acumen in (the rates unchanged). The reach check caught two more `back: m` in the raid's card on the realm map
+  (iq-m5-197's TREASURE ROOM and THEIR GUILD): `prev: m`. Talk: nothing in this build is something the heroes would
+  notice, so no lines were added to the talk banks. Merged with main at iq-m5-199, whose own fix of the same chronicle line
+  (`run.js gainWords`) now writes it; `items.js gainText` stays for the Steward's fit line, and the chronicle check holds both.
+- **The epic's card (the full UI audit, 11 Nov).** The realm map's labels stepped aside from the camp's and the seat's cards
+  but not from the epic's ("AN EPIC JOURNEY", iq-m5-187), so a place's name could lie under it wherever the camera stood
+  (it showed in the full audit only because an earlier screen left the map there; the live check found it on the iPhone 17
+  Pro too). The card's box is among those the labels keep clear of now (`hud.js realmHud`, `epicAskGeom`);
+  `tools/uifix203.cjs` looks at the map with each of 40 places under the card.
+- **(19) Closing a rival guild's page showed a blank sheet.** OTHER GUILDS' rows and a realm group card's THEIR GUILD (and THE
+  COMPANY) opened the next sheet with `back: m`, the sheet object itself; `hud.backOf` made that `{k: <the sheet>}`, which
+  draws nothing. They use `prev: m` now, and `backOf` takes a sheet object as itself. The reach check fails any sheet opened
+  with the sheet object as its back, or a back name the table of sheets does not know.

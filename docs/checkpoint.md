@@ -505,3 +505,12 @@ The user's point 7: the Steward calls just enough squads home for a raid (`sim/r
 
 ## Addendum, 11 Nov: iq-m5-202 talk for every new feature (branch `work-talk212`, from main at iq-m5-197)
 The user's rule of 11 Nov applied to the builds iq-m5-167 to 197: one talk bank of situations (`src/sim/talkbank.js`), the dungeon's exchanges (`src/sim/talkrun.js`), nine battle kinds, leaving words, the wall's new subjects, a newcomer's exchanges, reunions (`src/sim/backs.js`; the Party Finder sets `run.rejoined = {name, t}` for its rejoin exchange); counts in `docs/m5-living.md` (lines private). Fixed at its root: the ladder's ambush drew its victim from the talk's stream (`sim/delve.js`). New check `data:language: talk for every new feature`. Next builds: add each new feature's situations to `FEATURES` (the check fails a build listed in `SITUATION_BUILDS` without them; add new builds to that list).
+
+
+## Addendum, 11 Nov: iq-m5-203 (branch `work-uifix203`, from main at iq-m5-186)
+The user's notes of 11 Nov on the installed app, points 2, 3, 8, 10, 11, 14, 16 and 19: ranges tinted whole and never broken
+over a line; the realm feed scrolling, newest at the foot (the Text rule amended); a pin on each hero's portrait showing where
+they are; the HALL tab up from the vault level; a free raid camera with tap to follow; no raw decimals ("+3% damage a
+second"); the screen kept awake with a screensaver after 30 minutes (the wake lock let go after an hour in it); a rival
+guild's page going back where it came from. Checks `tools/police/uifix203.mjs`, `tools/uifix203.cjs`; details in
+`docs/m5-living.md`. Not merged to main; the parent may renumber the token at release.
