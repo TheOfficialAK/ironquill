@@ -33,7 +33,7 @@ export const CODEY = [
   ['a call ended "name(...);"', /\b[\w$.]+\([^()]*\)\s*;/],
   ['an arrow "=>"', /[\w$)\]]\s*=>\s*[\w$({[!'"`-]/],
   ['a closing brace', /(^\s*\}|\}\s*[;,)]|\}\s*(else|catch|finally)\b|[;{]\s*\}\s*$)/],
-  ['a declaration', /\b(const|let|var)\s+[\w$]+\s*=\s*\S|\bfunction\s*[\w$]*\s*\([^)]*\)\s*\{|\breturn\s+[^;]*;/],
+  ['a declaration', /\b(const|let|var)\s+[\w$]+\s*=\s*\S|\bfunction\s*[\w$]*\s*\([^)]*\)\s*\{|\breturn\s+[\w$.]+(\([^()]*\))?\s*;/],
   ['an assignment', /^\s*(this\.|[\w$]+\.)?[\w$]+(\[[^\]]+\])?\s*(\+|-|\*|\/|\|\||&&|\?\?)?=\s*[^=>\s][^;]*;/],
 ];
 export function codey(text){ for (const [kind, re] of CODEY) if (re.test(text)) return kind; return null; }
