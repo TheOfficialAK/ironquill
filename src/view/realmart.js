@@ -1917,3 +1917,6 @@ export function heron(fr){
 }
 /* a soft shadow on the ground under a unit, w pixels wide */
 export function shadow(w){ return memo(`s${w}`, () => { const c = cv(w + 2, 4), g = c.getContext('2d'); g.fillStyle = 'rgba(10,8,4,.22)'; g.fillRect(2, 0, w - 2, 3); g.fillRect(1, 1, w, 1); g.fillStyle = 'rgba(10,8,4,.16)'; g.fillRect(3, 1, w - 4, 1); return S(c, Math.floor((w + 2)/2), 1); }); }
+/* the art kit lent to the fen's and the Cinder Reach's dressing (iq-m5-209, view/realmdress209.js): the same lit solids,
+   palettes and outline, so its pieces read as one map with these */
+export { memo, cv, S, px, disc, hh, boxQ, relief, toneOf, rgbOf, compose, runOutline, STONE, ASHR, LIGHT };
