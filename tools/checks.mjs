@@ -19,7 +19,7 @@ import path from 'path';
 import { fork, execSync } from 'child_process';
 import { ROOT, SEV } from './police/lib.mjs';
 import { registry, ALIAS } from './police/registry.mjs';
-import { inputsOf, keyOf } from './police/deps.mjs';
+import { inputsOf, keyOf, modulesOf } from './police/deps.mjs';
 import { applyKnown } from './police/known.mjs';
 import { report, budgetOf } from './police/report.mjs';
 import { writeWhole } from './police/honest.mjs';
@@ -59,6 +59,10 @@ for (const c of todo){ const ck = `${c.id}@${modeName}`, key = c.layer === 'tool
   if (hit){ for (const f of hit.findings) all.push(Object.assign({}, f, {check: c.id, layer: c.layer})); ran.push({check: c.id, layer: c.layer, name: c.name, n: hit.findings.length, secs: hit.secs, cached: true}); continue; }
   queue.push({c, ck, key, est: (cache[ck] && cache[ck].secs) || budgetOf({check: c.id, layer: c.layer}, fullMode)/4}); }
 queue.sort((a, b) => b.est - a.est);      /* the longest first, so the pool ends together */
+/* a check that drives a browser (its module reads PORT) runs alone after the pool: starved of the processor by
+   the other workers its page times out, which is the machine and not the game (the white-out check, 11 Nov) */
+const browser = j => j.c.layer === 'live' && modulesOf(j.c, ALIAS).some(m => /process\.env\.PORT/.test(fs.readFileSync(path.join(ROOT, m), 'utf8')));
+const alone = queue.filter(browser); for (const j of alone) queue.splice(queue.indexOf(j), 1);
 
 /* the pool */
 const fresh = async () => { const w = fork(path.join(ROOT, 'tools/police/worker.mjs'), [], {cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit', 'ipc'], execArgv: ['--max-old-space-size=4096']});
@@ -80,6 +84,7 @@ async function lane(){ if (!queue.length) return; let w = await fresh();
     if (job.key && !broke) cache[job.ck] = {key: job.key, findings: r.findings.map(({check, layer, ...f}) => f), secs: r.secs, at: new Date().toISOString()}; }
   w.kill(); }
 await Promise.all(Array.from({length: Math.min(workers, Math.max(1, queue.length))}, lane));
+if (alone.length){ queue.push(...alone); await lane(); }      /* the browser checks, one at a time on a quiet machine */
 fs.mkdirSync(path.dirname(CACHE), {recursive: true}); writeWhole(CACHE, JSON.stringify(cache));
 
 /* the baseline, the report, the end */
