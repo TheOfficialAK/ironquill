@@ -32,6 +32,9 @@ export const OWN = {
   ashby: ['charcoal', 'carters', 'clamp', 'burnerstale', 'cairns'],
   coldwater: ['passwatch', 'hunt', 'flock', 'passlog', 'lasthearth'],
   gullhaven: ['nets', 'fishing', 'docks', 'boat', 'lifeboat', 'moontide', 'eggs'],
+  // the trailhead hamlets (iq-m5-208, sim/pursuits2.js): the High Fells' guides, mules and lamp; the forest edge's woodcutters, loaf and moot
+  cragfoot: ['fellguide', 'mulestring', 'felllamp'],
+  fernhythe: ['felling', 'firstloaf', 'wealdmoot'],
   // the houses' seats (iq-m5-189, sim/houseseats.js): court with the house, its feast day, a patron contract asked in person; Morrandt's hunt
   varrowmill: ['seatcourt', 'loafmass', 'patronask', 'mill'],
   ashcombe: ['seatcourt', 'roadfeast', 'patronask', 'coaching'],
@@ -46,8 +49,8 @@ export function ownOf(P){ if (!P) return []; return [...new Set([...(OWN[P.id] |
 export const PLACE_TUNE = {on: true, home: 1.6, block: 3,
   // the weight by place, measured (tools/lifetest.mjs) so each lands in the 20 to 30% band: a capital has a dozen things
   // of its own and needs little help; a village one or two, and its stay is short and mostly asleep
-  homeOf: {saltmere: .9, highmoor: .85, coldwater: 1, hrimgard: 1.05, cinderhold: .7, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.0, gullhaven: 1.8, varrowmill: 2.3, ashcombe: 2.1, morrandt: 1.1},
-  blockOf: {village: 2, highmoor: 8, coldwater: 4, hrimgard: 4, cinderhold: 4}};
+  homeOf: {saltmere: .9, highmoor: .85, coldwater: 1, hrimgard: 1.05, cinderhold: .7, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.0, gullhaven: 1.8, varrowmill: 2.3, ashcombe: 2.1, morrandt: 1.1, cragfoot: 3.4, fernhythe: 3},
+  blockOf: {village: 2, highmoor: 8, coldwater: 4, hrimgard: 4, cinderhold: 4, cragfoot: 1, fernhythe: 1}};
 
 /* ------------------------------------------------------------------ the signatures and their buildings */
 export const SIGS = {
@@ -191,6 +194,25 @@ export const SIGS = {
   'gh-cliff-eggs': {name: 'Egging on the cliffs', place: 'gullhaven', bld: 'eggerhut',
     what: 'While the gulls nest, from Seedtide to Highsun, the cove\'s young go down the cliffs on ropes for eggs, and a ranger is welcome on the rope.',
     forWhat: 'Spirits, the cove\'s regard and a little gold. A slip costs an hour or two.'},
+  // the trailhead hamlets (iq-m5-208, sim/pursuits2.js): Cragfoot at the foot of the High Fells, Fernhythe on the Deepweald's edge
+  'cf-fell-guides': {name: 'Out with the fell guides', place: 'cragfoot', bld: 'guidehut',
+    what: 'Cragfoot\'s guides walk the first miles of the Crag Trail before anyone climbs it, over the scree and testing each snow bridge with a staff, and a hero goes with them.',
+    forWhat: 'For a few days the High Fells\' roads hold fewer surprises for the Company; the guides\' regard and a little experience. A slip on the scree costs an hour or two.'},
+  'cf-mule-string': {name: 'The mule string', place: 'cragfoot', bld: 'mulefold',
+    what: 'Cragfoot\'s mules carry salt, flour and lamp oil up to the high shielings, and a hero leads the string up the stony track.',
+    forWhat: 'A little of the shepherds\' coin, spirits and the hamlet\'s regard; now and then the muleteers\' bell for the cabinet. A kick costs an hour.'},
+  'cf-fell-lamp': {name: 'The fell lamp', place: 'cragfoot', bld: 'guidehut',
+    what: 'On dark nights the guides hang a lamp on their hut for whoever is still out on the fell, and a hero sits up with it.',
+    forWhat: 'A benighted climber brought down safe, the hamlet\'s thanks and now and then a recruit; sometimes another light far up the fellside where no path runs.'},
+  'fh-woodcutters': {name: 'Felling with the woodcutters', place: 'fernhythe', bld: 'fellerslodge',
+    what: 'Fernhythe\'s woodcutters fell the trees at the forest\'s edge, never the old ones deeper in, and a hero takes a turn at the axe and the saw.',
+    forWhat: 'A share of the timber\'s price, the hamlet\'s regard and a little experience; strong heroes and front fighters shine. A falling branch costs an hour or two.'},
+  'fh-first-loaf': {name: 'The loaf for the hart', place: 'fernhythe', bld: 'fellerslodge',
+    what: 'Each stay, at dawn or dusk when the deer come to the forest\'s edge, the woodcutters send a loaf out to the stone where the Greenway goes in under the trees, and a hero carries it.',
+    forWhat: 'Spirits and the hamlet\'s regard; now and then the hart of the Greenway is seen, and its blessing goes with the Company to its next contract.'},
+  'fh-weald-moot': {name: 'The Wealdkin\'s moot', place: 'fernhythe', bld: 'mootlodge',
+    what: 'Now and then a Wealdkin envoy comes out of the trees to the moot-lodge at the forest\'s edge to trade salt and news, and a hero sits with them.',
+    forWhat: 'Leaf-salve for the road (a draught), word of which ways under the trees are watched: for a few days the Deepweald\'s roads hold fewer surprises for the Company.'},
   'fair-mummers': {name: 'The mummers play the guild', kind: 'fair', bld: 'mummerscart',
     what: 'The travelling players stage the guild\'s own deeds from what the realm has heard: badly, loudly, with a painted dragon.',
     forWhat: 'Once a fair: spirits (or blushes) and a little renown; a hero with a deed in the play gets a laugh line.'},
@@ -264,6 +286,10 @@ export const BUILDINGS = {
   cartyard: {name: 'The carters\' yard', sig: 'ab-ash-cairns', what: 'A yard of carts, harness and stacked stone at the head of the ash road, the carters\' shelter at its back.', forWhat: 'After a dry, windy spell the carters ask the Company here to raise the fallen cairns on its way.'},
   passhouse: {name: 'The pass-keeper\'s house', sig: 'cw-pass-log', what: 'A stone house at the top of the village where the log of the pass is kept, a horn by the door for the mist.', forWhat: 'Each stay a hero climbs to the col from here to read the snow.'},
   refuge: {name: 'The pass refuge', sig: 'cw-last-hearth', what: 'A thick-walled refuge at the foot of the pass with a fire that is never let out.', forWhat: 'Travellers coming down off the pass are brought in to its fire.'},
+  guidehut: {name: 'The guides\' hut', sig: 'cf-fell-guides', what: 'A low hut of rubble stone under a turf roof at the top of the hamlet, the guides\' ropes, staves and marker poles hung inside and an iron lamp-hook by the door.', forWhat: 'The guides walk the Crag Trail from here, and on dark nights hang the fell lamp on its hook.'},
+  mulefold: {name: 'The mule fold', sig: 'cf-mule-string', what: 'A drystone fold and a lean-to of packsaddles, where Cragfoot\'s mules stand between climbs.', forWhat: 'The mule string sets out from here up to the shielings.'},
+  fellerslodge: {name: 'The woodcutters\' lodge', sig: 'fh-woodcutters', what: 'A long log lodge at the forest\'s edge, axes and saws on its walls, a bread oven at its end and the timber stacked outside.', forWhat: 'The woodcutters set out from here to fell, and at dawn or dusk a loaf goes from its oven to the Greenway.'},
+  mootlodge: {name: 'The moot-lodge', sig: 'fh-weald-moot', what: 'A round lodge of living timber at the very edge of the trees, built by the Wealdkin and kept by the hamlet, where the two meet.', forWhat: 'A Wealdkin envoy comes out of the trees here now and then to trade salt and news.'},
   driftstore: {name: 'The driftwood store', sig: 'gh-moon-tide', what: 'A shed of grey driftwood above the shingle, where what the sea gives back is sorted and dried.', forWhat: 'At the moon tide each festival month the cove goes beachcombing from here with lanterns.'},
   eggerhut: {name: 'The cliff-men\'s hut', sig: 'gh-cliff-eggs', what: 'A stone hut at the cliff top with coils of rope, iron stakes and egg baskets.', forWhat: 'While the gulls nest, the cove\'s young go down the cliffs from here.'},
   mummerscart: {name: 'The mummers\' wagon', sig: 'fair-mummers', what: 'A painted wagon that opens into a stage, a canvas dragon folded on its roof.', forWhat: 'Once a fair the players stage the guild\'s deeds on it.'},
@@ -459,4 +485,11 @@ export const PRIZES = [
   ['pz_seal', 'A caravan master\'s seal', 'prizes', '*', ['signon'], 'coin', ['#d8a83a', '#5a2a5a'], 'A merchant house\'s seal, given to guards who saw a caravan through.'],
   ['pz_fartale', 'A far-coast compass', 'prizes', '*', ['fartales'], 'compass', ['#c8962e', '#2a5a6a'], 'A merchant\'s compass from past the edge of the map, its rose marked in a strange hand.'],
   ['pz_sortie', 'A sortie ribbon', 'prizes', '*', ['sortie'], 'pennant', ['#b83a3a', '#e8b04a'], 'A house\'s ribbon for the guild that rode out with its soldiers.'],
-  ['pz_stone', 'A founding stone\'s chip', 'prizes', '*', ['firstyear'], 'rune', ['#a8a090', '#3a3a3a'], 'Cut from the founding stone of a new village, beside the guild\'s name.']];
+  ['pz_stone', 'A founding stone\'s chip', 'prizes', '*', ['firstyear'], 'rune', ['#a8a090', '#3a3a3a'], 'Cut from the founding stone of a new village, beside the guild\'s name.'],
+  // the trailhead hamlets (iq-m5-208, sim/pursuits2.js)
+  ['pz_ferrule', 'A guide\'s staff-ferrule', 'prizes', 'cragfoot', ['fellguide'], 'stilt', ['#9a9aa8', '#6a4a28'], 'The iron foot of an old guide\'s staff, worn bright by the scree and the snow bridges.'],
+  ['pz_mulebell', 'A mule\'s bell', 'prizes', 'cragfoot', ['mulestring'], 'bell', ['#c8962e', '#5a3a20'], 'The bell the lead mule of Cragfoot\'s string wore up the fell for twenty years.'],
+  ['pz_flint', 'The lamp-keeper\'s flint', 'prizes', 'cragfoot', ['felllamp'], 'stone', ['#5a5a66', '#e8b04a'], 'The flint the guides strike the fell lamp with, given to one who kept it through a night.'],
+  ['pz_wedge', 'A feller\'s wedge', 'prizes', 'fernhythe', ['felling'], 'nail', ['#9a9aa8', '#7a5a30'], 'An iron felling wedge, its head mushroomed by a woodcutter\'s maul.'],
+  ['pz_loafstamp', 'A loaf-stamp', 'prizes', 'fernhythe', ['firstloaf'], 'tally', ['#a87e50', '#4e6a34'], 'The woodcutters\' wooden stamp for the hart\'s loaf, carved with a hart.'],
+  ['pz_leafcharm', 'A Wealdkin leaf-charm', 'prizes', 'fernhythe', ['wealdmoot'], 'charm', ['#6e9a44', '#c8b078'], 'A leaf of beaten bronze on a cord, given by an envoy of the Wealdkin; it stays cool in the hand.']];
