@@ -7,6 +7,7 @@
    lacks a calling. After each contract (stewardSettle, from settle) the Company's gear is mended for a small fee.
    Every coin in and out is kept in a week of day books (g.realm.steward.days) for the Guild screen. Nothing here rolls
    dice, and none of it touches a contract, so replays stay exact. */
+import { commissionsDay } from './commissions.js';
 import { subsDay } from './subclasses.js';
 import { isFront, isHealer, fillCls } from './classes.js';
 import { ROOMS, projectCost, canAfford, startProject, rosterCap, guildBeds, oldBeds, autoBeds, HIRE_PAST, tierOpen, tierRank, LODGINGS, hire, guildLevel, maxTier, armouryBill } from './hall.js';
@@ -23,6 +24,7 @@ import { hhFx, householdWages, householdDay } from './household.js';
 import { treasuryDay } from './treasuryhub.js';
 import { titleOn } from './houses.js';
 import { PURSE } from './muster.js';      // the squads' purses (iq-m5-173)      // Knight-Captain of Varrow (Treasury II, P1)
+import { commCost } from './forge.js';      // the Company's next piece (iq-m5-201)
 
 /* the tuning: a hero's wage is about three times a guard's post pay, and grows with the hero's level as the gold found
    does; a day's upkeep is 0.25% of what the built rooms cost, more as the guild rises (servants, stores and prices at its
@@ -72,8 +74,12 @@ export function squadPays(g, due){ const out = {}; due = due || wagesOf(g);
 /* what the guild itself pays in wages today (the reserve reads it) */
 export const guildWagesDue = g => { const due = wagesOf(g), P = squadPays(g, due); return Object.entries(due).reduce((a, [n, w]) => a + w - (P[n] || 0), 0); };
 /* the hall's upkeep: 0.25% a day of what every built tier cost, by the level of the guild's best four */
+/* the lodgings' upkeep (iq-m5-201, the G2 follow-up, the user's answer of 8 Nov: lowered while the gold was still drained):
+   the barracks' tiers IV and V and the four lodgings are kept at half the rate of the other rooms (their cost counted at
+   LODGE_UPKEEP); bunks and lofts cost less to keep than a forge or a chapel */
+export const LODGE_UPKEEP = .5;
 export function upkeepDue(g){
-  let s = 0; for (const [id, t] of Object.entries(g.rooms || {})) for (let i = 0; i < Math.min(t || 0, maxTier(id)); i++) s += ROOMS[id].cost[i][0];
+  let s = 0; for (const [id, t] of Object.entries(g.rooms || {})) for (let i = 0; i < Math.min(t || 0, maxTier(id)); i++) s += ROOMS[id].cost[i][0]*(ROOMS[id].lodging || (id === 'barracks' && i >= 3) ? LODGE_UPKEEP : 1);
   return Math.round(s * STEWARD_TUNE.upkeep * (.6 + STEWARD_TUNE.upRise * powerAt(topLevel(g)) / 720) * hhFx(g).upkeep * (titleOn(g, 'varrow') ? .95 : 1));      // the household's novices keep the hall for less (sim/household.js); Varrow's granaries (the guild's title, sim/houses.js)
 }
 /* what the Steward never spends below: a week of wages (the household's too) and upkeep, and the Company's fares */
@@ -225,6 +231,14 @@ export function carries(g, daily){ const P = period(g, 'week'); if (!P || P.days
   const run = (o.wages || 0) + (o.household || 0) + (o.upkeep || 0) + (o.repairs || 0);
   return run + 7*daily*CARRY.margin <= P.inT*CARRY.share; }
 export { HIRE_PAST };      // (sim/hall.js: does the guild fill a bed past the old barracks' on its own? Not until G2; then the gold to spare and `carries` below govern the Steward's)
+/* the Company's gear before a bed past the old barracks' (iq-m5-201; the user's answer of 8 Nov to G2's open question,
+   "as recommended"): the Steward hires past the old beds only while the coffers also hold what the Company's next piece
+   would cost, a master's commission for its least-levelled member (sim/forge.js commCost: its gold and the materials sent
+   for), GEAR_KEEP of them, so a growing roster never takes the gold the Company's gear rides on. Measured on the long road
+   in docs/m5-living.md (iq-m5-201) */
+export const GEAR_KEEP = 1;
+export function gearFund(g){ const C = (((g.company || {}).members) || []).map(n => g.heroes && g.heroes[n]).filter(Boolean); if (!C.length) return 0;
+  const h = C.reduce((a, b) => (b.lv || 1) < (a.lv || 1) ? b : a), c = commCost(g, h, 'weapon'); return Math.round(GEAR_KEEP*(c.gold + c.buy)); }
 /* how many the Steward hires in a week to fill the beds, by the Purse (iq-m5-163; one a week before) */
 export const HIRE_WEEK = {Build: 3, Arm: 2, Save: 1};
 export const STEWARD_HEAL_LEAN = .8;     // (iq-m5-127 proposed, the user signed it off 4 Nov, on since iq-m5-129: a healer for the squads, while none of them can heal; squads setting out with a healer 55% to 98%)
@@ -241,7 +255,8 @@ function pickRecruit(g){
 }
 
 /* ---------------------------------------------------------------- once a day */
-export function stewardDay(g){ stewardDay0(g); subsDay(g);      // a path for a hero at level 10 who has none (iq-m5-066, sim/subclasses.js)
+export function stewardDay(g){ stewardDay0(g); commissionsDay(g);      // the guild board's commissions (sim/commissions.js, iq-m5-203)
+  subsDay(g);      // a path for a hero at level 10 who has none (iq-m5-066, sim/subclasses.js)
   if (g && g.realm) treasuryDay(g); }      // then the Treasury's day (sim/treasuryhub.js): its works, houses, commissions and the Steward's one act by the Purse
 function stewardDay0(g){
   const S = fixSteward(g); if (!S) return; const b = book(g), day = dayNo(g);
@@ -286,7 +301,7 @@ function stewardDay0(g){
     // and only while the last week's takings, after the wages, the household, the upkeep and the repairs, pay the newcomer's
     // retainer twice over: until G2 sends them out in squads that pay their own way, the guild keeps only the roster its
     // income carries (the user's rule: the hall must never be starved)
-    const past = Object.keys(g.heroes).length + pendingRecruits(g).length >= oldBeds(g), plan = past ? ownPlan(g) : null, floor = past ? reserve(g) + (plan ? plan.want || 0 : 0) : reserve(g);
+    const past = Object.keys(g.heroes).length + pendingRecruits(g).length >= oldBeds(g), plan = past ? ownPlan(g) : null, floor = past ? reserve(g) + (plan ? plan.want || 0 : 0) + gearFund(g) : reserve(g);      // (and the Company's gear, iq-m5-201)
     const carried = !past || !c || carries(g, Math.round(heroWage({lv: c.p.lv})*RETAINER));
     if (c && carried && g.gold >= floor + c.p.fee * (purse === 'Save' ? 3 : 1)){ const {name, cls, fee} = c.p;
       if (hire(g, c.i) === 'ok'){ S.hired = day; S.hires.push(day); b.hire += fee; S.lastHire = {day, text: `The Steward hired ${name}, a ${cls}, for ${money(fee)} gold.`}; feed(g, S.lastHire.text); } }

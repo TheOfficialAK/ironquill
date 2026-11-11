@@ -33,8 +33,9 @@ export async function g3(){
     const W = ST.wishList(g); if (W.some(w => w.tier > 3 && w.room !== 'vault')) err(`Under ${purse} the Steward wants a tier IV while the chapel is still at tier II.`, 'src/sim/steward.js');
     g.rooms.chapel = 3; g.rooms.vault = 5; const W2 = ST.wishList(g); if (!W2.some(w => w.tier === 4)) err(`Under ${purse} with every room at tier III the Steward wants no tier IV.`, 'src/sim/steward.js'); }
   // the talk
-  for (const k of ['tierRaised', 'hallProud']) if (!TB.FEATURES[k] || !(TB.FEATURES[k].lines || []).length) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
-  for (const F2 of Object.values(TB.FEATURES)) for (const l of [...(F2.lines || []), ...(F2.reply || [])]) if (/^\{room\}/.test(l)) err(`A line opens on its room's name: "${l}".`, 'src/sim/talkbank.js');
+  const topic = id => TB.TOPICS.find(T => T.id === id); for (const k of ['tier_up', 'hall_proud']) if (!topic(k) || !(topic(k).say || []).length) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
+  for (const k of ['tier_up', 'lodging_up']) for (const l of (topic(k) || {}).say || []) if (/^\{room\}/.test(TB.parseLine(l).text)) err(`A line opens on its room's name: "${k}".`, 'src/sim/talkbank.js');
+  if (!(TB.FEATURES['iq-m5-218'] || {}).topics) err('The talk bank does not answer for iq-m5-218.', 'src/sim/talkbank.js');
   return out;
 }
 //   g4    the look: the Garrison Ward laid out from rank D (never before, unless a lodging stands), inside the grid with a
@@ -54,7 +55,7 @@ export async function g4(){
     const beds = H.BEDS[id][g.rooms[id]]; if (bunks*2 < beds && !loft) err(`${b.name} holds ${beds} heroes but draws ${bunks*2} beds and no loft.`); }
   const BA = await imp('src/view/buildart.js').catch(() => null);
   if (BA && BA.GUILD_USES) for (const b of L.bld) if (b.svc && !BA.GUILD_USES.includes(b.svc)) err(`${b.name}'s use ${b.svc} has no guild art.`, 'src/view/buildart.js');
-  for (const k of ['lodgingRaised', 'muster']) if (!TB.FEATURES[k] || !(TB.FEATURES[k].lines || []).length) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
+  for (const k of ['lodging_up', 'ward_muster']) if (!(TB.TOPICS.find(T => T.id === k) || {}).say) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
   return out;
 }
 //   g5    rivals and raids: every rival's roll within five to eighty and its wage never ruining a great guild; the warband
@@ -86,6 +87,7 @@ export async function g5(o){
   if (down) err(`The Steward's party was downed ${down} times in ${N} raids (never).`, 'src/sim/run.js');
   if (!back) err(`In ${N} hard raids the Steward's party never fell back (they fight until nearly spent).`, 'src/sim/run.js');
   if (TP && !(TP.TIPS || {}).members) err('No tip for the rankings\' MEMBERS column.', 'src/view/tips.js');
-  for (const k of ['wardGate', 'wardFall', 'wardAfter', 'rivalsGrow']) if (!TB.FEATURES[k] || !(TB.FEATURES[k].lines || []).length) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
+  for (const k of ['ward_after', 'great_guilds']) if (!(TB.TOPICS.find(T => T.id === k) || {}).say) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
+  if (!(TB.WARD_SAY.gate || []).length || !(TB.WARD_SAY.fall || []).length) err('No words for the Steward\'s party in a raid.', 'src/sim/talkbank.js');
   return out;
 }

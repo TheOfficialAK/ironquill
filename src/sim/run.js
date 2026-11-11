@@ -13,14 +13,16 @@ import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS } from './stress.js';
-import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine } from './talk.js';
+import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk } from './talk.js';
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS, GRAND_BOSS } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
-import { FEATURES } from './talkbank.js';      // the Steward's party's words in a raid (iq-m5-218)
+import { WARD_SAY } from './talkbank.js';      // the Steward's party's words in a raid (iq-m5-218)
 import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP, MASTER_HP } from './monsters.js';
 import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-m5-081)
 import { rollGem, gemName } from './forge.js';
+import { heatRun, HEAT_HOOKS, heatInfo } from './heat.js';
+import { HEAT_LOG, HEAT_T } from './heattalk.js';      // the chronicle's Heat lines (iq-m5-203)
 import { POWERS, powerFit, ROLL_PAGE, rollPages } from './powers.js';      // legendary and ancestral powers (iq-m5-199)
 import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, hitK, thornsBack, ladderMark, ladderHeal, ladderDown, ladderLtDown, twistBegin, twistDone, ladderResult } from './delve.js';      // the unlock ladder in the dungeon (iq-m5-077)
 import { buildArea, sceneSpec, sceneTitle, sceneDress } from './scene.js';
@@ -180,7 +182,7 @@ export function newRun(opts){
   const run = {
     seed, epic: opts.epic || null, epicKit: (opts.epic && opts.epic.kit) || null, grade: opts.grade || 8, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0, grand: opts.grand || 0,
     level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
-    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, tale: opts.tale || null,
+    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, tale: opts.tale || null, tenants: opts.tenants || null,
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
     heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3},
@@ -240,6 +242,8 @@ export function newRun(opts){
     refresh(run, h); h.hp = Math.round(h.maxHp*(h.hpStart || 1));
     run.heroes.push(h);
   });
+  run.heat = heatRun(opts.heat, opts.grade);      // the Heat dial (sim/heat.js, iq-m5-203): Fortified foes, Short rations, finer finds
+  if (run.heat && run.heat.rations < 1) for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'bomb']) run.supplies[k] = Math.floor(run.supplies[k]*run.heat.rations);
   stressInit(run, opts, (t, c) => logLine(run, t, c));      // stress carried in from the guild, the check of nerve's own stream (sim/stress.js, iq-m5-190)
   partySize(run);      // a Company of five or six: the foes grow with it, and the packs carry more (iq-m5-093)
   // the road: an ambush leaves the party bruised, a pedlar sells them draughts
@@ -477,6 +481,8 @@ function enterFloor(run, idx){
   run.keyHeld = false; run.gateOpen = false; run.gateApproach = null; run.goal = null;
   run.foes = []; run.shots = []; run.drops = []; run.busy = null; run.floorStart = run.t; run.trail = [];
   if (idx > 0 && run.bb) note(run, 'new_floor', {floor: idx + 1});
+  if (idx === 0 && run.heat && run.heat.n && !run.scene && !run.raid){ const L = HEAT_LOG.in, mods = run.heat.mods.map(k => ((heatInfo(k) || {name: k}).name || '').toLowerCase()).join(', ');      // going in under Heat: the chronicle says so, and the Company talks of it (cosmetic: the line by the seed, never a stream)
+    logLine(run, L[hashSeed(run.seed >>> 0, 'heatlog') % L.length].replace('{n}', run.heat.n).replace('{mods}', mods), 'warn'); if (run.bb) note(run, 'heat_on', {floor: 1}); }
   if (idx > 0) earn(run, XPW.floor);
   run.badFront = null; run.descending = false; run.engaging = false; run.stairsSeen = false; run.arenaSeen = false; run.pushOn = false; run.heading = [1, 1]; run.zones = [];
   run.partyPower = run.heroes.reduce((a, h) => a + kitValue(h), 0) / run.heroes.length;
@@ -505,6 +511,7 @@ function enterFloor(run, idx){
 /* a boss or lieutenant the monster builder made for this site (sim/monsters.js bossSpec): its look and size, its name,
    its element's glow and its signature; it keeps its frame's kit (f.kit), so it fights as tuned */
 function dressBoss(run, f){
+  if (f && f.boss && run.heat && run.heat.tyrant && HEAT_HOOKS.tyrant) HEAT_HOOKS.tyrant(run, f);      // Heat: Tyrant, one more of the master's mechanics (sim/heat.js; the hook the boss mechanics build registers)
   if (!f || !f.kit || !run.bosses) return f; const sp = f.boss ? run.bosses.final : (run.bosses.lts || [])[run.floorIdx];
   if (!sp || sp.kind !== f.kind) return f;
   f.bspec = sp; f.name = sp.name; f.layers = sp.layers.slice(); f.big = sp.size; f.tint = sp.tint; f.glow = sp.glow; f.fam = sp.fam;
@@ -592,6 +599,8 @@ function spawnFoe(run, kind, x, y, room, o){
   if (run.useSkills){ const t = Math.max(0, Math.min(1, (SKILL_TUNE.fadeLv - (run.level || 1)) / 45)); hp *= 1 + SKILL_TUNE.foeHp*t; sc *= 1 + SKILL_TUNE.foeDmg*t; }
   if (run.tale && !k.kit && !o.boss){ const tf = taleFoe(run.tale); if (tf){ hp *= tf.hp; sc *= tf.dmg; } }      // a rumour of the garrison, true or not (sim/tales.js, iq-m5-188): its floors' foes, never its master
   if (run.pk > 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; }      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
+  if (run.heat && run.heat.fort > 1 && !run.scene && !run.raid){ hp *= run.heat.fort; sc *= run.heat.fort; }      // Heat: Fortified (sim/heat.js)
+  if (run.heat && (k.kit || o.boss || o.lt) && !run.scene && !run.raid){ hp *= run.heat.guard; sc *= run.heat.guard; }      // Heat: the floor's guardians a little stronger each step (sim/heat.js HEAT_TUNE.guard)      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
     hp: Math.round(hp), maxHp: Math.round(hp), scale: sc, cd: run.r.range(0, 1), cd2: 4, alive: true, aware: !!o.aware, facing: -1,
     boss: !!o.boss, elite: !!o.elite, lt: !!o.lt, kit: k.kit, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0};
@@ -1241,7 +1250,7 @@ function trailAt(run, L, back){
 
 /* ------------------------------------------------------------------ gear */
 function lootRarity(run, table){
-  const bump = run.floorIdx*.04 + standing(run).reduce((a, h) => a + stat(h, 'find'), 0)/4, r = run.r();
+  const bump = run.floorIdx*.04 + standing(run).reduce((a, h) => a + stat(h, 'find'), 0)/4, r = run.r()/(run.heat ? run.heat.findK : 1);      // (Heat: finer finds within the grade's limit)
   for (const [rar, p] of table){ if (r < p + (rar === 'unc' ? -bump : 0) + (rar === 'leg' || rar === 'epi' ? bump/2 : 0)) return capRarity(run.grade, rar); }
   return capRarity(run.grade, 'rar');
 }
@@ -1477,7 +1486,7 @@ function dropLoot(run, foe){
   let rar = null;
   if (foe.boss) rar = 'anc';
   else if (foe.rank === 'champion') rar = foe.m && foe.m.named ? (run.r() < .5 ? 'leg' : 'epi') : (run.r() < .3 ? 'epi' : 'rar');      // a champion always leaves something good
-  else { const r = run.r()/lm; if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
+  else { const r = run.r()/lm/(run.heat ? run.heat.findK : 1); if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
   if (!rar) return;
   rar = capRarity(run.grade, rar);                                    // a dungeon's grade sets the best it can drop
   const it = rar === 'anc' && foe.kind === 'boss' && run.grade >= 7 ? Object.assign(kingsbane(run.r, run.level), {id: run.nextId++}) : newItem(run, rar);
@@ -1579,14 +1588,14 @@ function tacCalls(run, heroes, P){
     const nearest = L && run.foes.filter(q => q.alive && q.aware && q.team === 1 && q.kind !== 'cage').sort((a, b) => dist(a, L) - dist(b, L) || a.id - b.id)[0];
     if (kind && L && P.n >= 2 && nearest !== f && run.t - (R.callT == null ? -99 : R.callT) > TAC.callGap && (kind !== R.lastKind || run.t - R.callT > 24)){
       R.callT = run.t; R.lastKind = kind; const C = CALLS[kind];
-      if (!run.bubbles.some(b => b.id === L.id) && !L.asleep){ const t = freshBark(run, C.say); if (t) bubble(run, L, voiceLine(run, L, t), 2.4); }
+      if (!run.bubbles.some(b => b.id === L.id) && !L.asleep){ const t = freshBark(run, C.say); if (t){ bubble(run, L, voiceLine(run, L, t), 2.4); answerCall(run, L, 'call'); } }      // (answered by one of the others, iq-m5-202)
       if (R.logNo !== run.fightNo && (P.n >= 3 || kind === 'healer' || kind === 'summoner')){ R.logNo = run.fightNo; logLine(run, run.br.pick(C.log).replace('{L}', L.name).replace('{F}', foeWord(f))); }
       if (P.allies.length && run.meet && R.allyNo !== run.fightNo){ R.allyNo = run.fightNo; logLine(run, run.br.pick(CALLS.ally.log).replace('{A}', run.meet.They || 'The others').replace('{L}', L.name)); } } }
   // the ground (iq-m5-171): the pull or the passage held, the regroup, the healer's call for help, and the foes' answer
   const Lh = heroes.find(h => h.id === P.leader), HD = P.held, RG = P.regroup, speak = (h, C, t) => { if (h && !h.asleep && !run.bubbles.some(b => b.id === h.id)){ const w = freshBark(run, C.say); if (w) bubble(run, h, voiceLine(run, h, w), t || 2.2); } };
   if (HD && !HD.called){ HD.called = true; const C = CALLS[HD.kind === 'pull' ? 'pull' : 'hold'], by = heroes.find(h => h.id === HD.by) || Lh;
-    speak(by, C, 2.4); if (by) logLine(run, run.br.pick(C.log).replace('{L}', by.name)); }
-  if (RG && !RG.called){ RG.called = true; const by = heroes.find(h => h.id === RG.by) || Lh; speak(by, CALLS.regroup, 2.2); if (by) logLine(run, run.br.pick(CALLS.regroup.log).replace('{L}', by.name), 'warn'); }
+    speak(by, C, 2.4); if (by){ logLine(run, run.br.pick(C.log).replace('{L}', by.name)); answerCall(run, by, HD.kind === 'pull' ? 'pull' : 'hold'); } }
+  if (RG && !RG.called){ RG.called = true; const by = heroes.find(h => h.id === RG.by) || Lh; speak(by, CALLS.regroup, 2.2); if (by){ logLine(run, run.br.pick(CALLS.regroup.log).replace('{L}', by.name), 'warn'); answerCall(run, by, 'regroup'); } }
   { const ch = R.chase; if (ch && run.t - ch.since > .4 && run.t - (R.helpT == null ? -99 : R.helpT) > 8){ const c = heroes.find(h => h.id === ch.id); if (c){ R.helpT = run.t; R.help = {id: c.id, t: run.t}; speak(c, CALLS.help, 1.8); } } }
   if (HD){ const D0 = HD.answer || (HD.answer = {});
     if (!D0.door){ const b = run.foes.find(f => f.alive && f.team === 1 && !KF(f).proj && HD.foes.includes(f.id) && Math.hypot(f.x - HD.at[0], f.y - HD.at[1]) < 2.2); if (b){ D0.door = true; if (speaks(b)) speak(b, CALLS.door, 2); logLine(run, run.br.pick(CALLS.door.log), 'warn'); } }
@@ -2241,7 +2250,10 @@ function bossAct(run, f, k, heroes, tgt){
   if (!f.scaled){ f.scaled = true; const P = partyStrength(run, true), p0 = f.p0 || P, ro = P.off / p0.off, rd = P.def / p0.def;
     if (ro > 1.001){ f.hp = Math.round(f.hp*ro); f.maxHp = Math.round(f.maxHp*ro); } if (rd > 1.001) f.scale *= rd; f.gearF = P.adds; }
   if (f.downsAt == null) f.downsAt = run.downs || 0;
-  if (!run.met.has(f.kit)){ run.met.add(f.kit); note(run, 'boss_seen', {boss: f.name}); run.events.push({type: 'bossmet', kit: f.kit}); ctx(run, 'boss', 5, 10); logLine(run, `${f.name} stirs.`, 'warn'); }
+  if (!run.met.has(f.kit)){ run.met.add(f.kit); note(run, 'boss_seen', {boss: f.name}); run.events.push({type: 'bossmet', kit: f.kit}); ctx(run, 'boss', 5, 10); logLine(run, `${f.name} stirs.`, 'warn');
+    if (run.heat && run.heat.guard > 1 && (f.boss || f.lt) && !run.scene && !run.raid){ const L = HEAT_LOG.guard; logLine(run, L[hashSeed(run.seed >>> 0, f.kit, 'heatguard') % L.length].replace('{boss}', f.name), 'warn'); note(run, 'heat_guard', {boss: f.name});
+      const hs = run.heroes.filter(h => h.alive && !h.downed && !h.asleep && !run.bubbles.some(b => b.id === h.id)), h = hs.length ? hs[hashSeed(run.seed >>> 0, f.kit, 'heatbark') % hs.length] : null;      // someone says so, a bark as the fight begins (talk can never land at first sight)
+      if (h){ const t = freshBark(run, (HEAT_T.heat_guard.open[voiceOf(h)] || HEAT_T.heat_guard.open.stoic).map(x => x.split('{boss}').join(f.name)).filter(x => x.length <= TALK_FIT - 12)); if (t) bubble(run, h, voiceLine(run, h, t)); } } }      // a guardian made stronger by the Heat (iq-m5-203)
   for (const key in f.tm) f.tm[key] -= DT*(f.cdK || 1);
   if (f.stagger > 0){ f.cd = Math.max(f.cd, .3); return true; }
   if (f.bspec && f.bspec.great && greatStep(run, f, heroes, tgt, enrageMul(f)*(f.mechK || 1), epicApi(run))) return true;      // a great beast's own moves (sim/epicfoes.js, E4)
@@ -3099,6 +3111,7 @@ export function raidStep(run){
   const R = run.raid, d = run.d; if (R.done) return;
   if (R.endT > 0){ R.endT -= DT; if (R.endT <= 0) finishRaid(run); return; }
   const heroes = standing(run), raiders = run.foes.filter(f => f.alive);
+  if (raiders.length && run.br && !run.noTalk) raidTalk(run, heroes, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); });      // the defenders' shouts (sim/talk.js, iq-m5-202; the raid's banter stream only)
   // the alarm: a guard on post makes a perception check now and then (Vigilant guards are sharper); a raider seen by a
   // hero at home (or heard close by through a wall or a window: the Guild Quarter's houses stand apart) raises it; so does the first blow; the ward (Warded vault and up) raised it the moment they came in
   if (R.alarm == null && heroes.some(h => h.hp < h.maxHp)) raiseAlarm(run, 'Steel in the hall: the raiders are found!');
@@ -3115,10 +3128,10 @@ export function raidStep(run){
   for (const h of run.heroes) if (h.warden && h.alive){
     if (!h.safe && h.hp <= h.maxHp*WARD_FALL){ h.safe = true; h.target = null; h.path = null; const back = run.heroes.filter(q => q.warden && q.safe).length, all = run.heroes.filter(q => q.warden).length;
       logLine(run, back === all && all > 1 ? `${run.heroes.filter(q => q.warden).map(q => q.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} fall back to the hall.` : `${h.name} falls back to the great hall.`, 'warn');
-      bubble(run, h, run.br.pick(FEATURES.wardFall.lines), 2.2); }
+      bubble(run, h, run.br.pick(WARD_SAY.fall), 2.2); }
     if (h.safe){ const [hx, hy] = run.d.raid.hallDoor; if (Math.hypot(hx - h.x, hy - 2 - h.y) > .6) travel(run, h, hx, hy - 2, CLASSES[h.cls].speed, {near: .5}); } }
   for (const h of heroes){
-    if (h.warden && h.post === 'gate' && !h.called && raiders.some(f => dist(f, h) < 6)){ h.called = true; bubble(run, h, run.br.pick(FEATURES.wardGate.lines), 2.2); }
+    if (h.warden && h.post === 'gate' && !h.called && raiders.some(f => dist(f, h) < 6)){ h.called = true; bubble(run, h, run.br.pick(WARD_SAY.gate), 2.2); }
     const near = respond(run, h) || h.post === 'guard' ? seenBy(h) : raiders.filter(f => dist(f, h) < 2);
     if (near.length) run.inFight = true;
     if (heroAct(run, h, near)) continue;
