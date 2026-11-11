@@ -4763,3 +4763,56 @@ The user's answers of 11 Nov to the open questions at the end of iq-m5-195, buil
 **Talk for it all** (the user's standing rule of 11 Nov): situations `worked`, `water` and `kit` in `src/sim/talkbank.js` (FEATURES `iq-m5-224`), the mood engine's families `fenland`, `cinder`, `waterside` and `pack` (road scenes by their country and crossing, towns by their region and water), lines in the stilt and mining towns, ports, villages and camps; counts only: the bank now holds 176 lines, 83 exchanges and 17 for townsfolk. A happy hero's flourish is never added past what a bubble takes (`talk.js voiced`; a great find's long name with it ran to 95 letters).
 
 **Merge with main at iq-m5-204:** the atlas rebuilt through the pipeline from both sides' scripts (3,933 sprites: main's 3,831 and the 102 backs); main's `gear182.py` runs after `backs191.py` (generic legendary icons, no hero layers, so no backs wanted).
+
+## iq-m5-227: the battle AI, build 4 of 4: the band and time away (11 Nov, branch `work-ai227`, from iq-m5-225, merged with main at iq-m5-228)
+The last of the four builds (the Battle AI rule's build 4): at-level wins back in the 75 to 95% band at every grade, and the
+time-away summary model refit to the new fights. Rough, as the user wants it: one nudge, one check.
+
+**At-level wins** (the founders, `MON=1 node tools/gradetest.mjs 24`, the same seeds). Build 3's own table (83 to 100%, four
+grades at 24 of 24) was taken before its last small changes and the merge with main at iq-m5-224; measured again on the
+merged tree, only Grade VIII stood above the band:
+
+| Grade | iq-m5-225 as merged | this build |
+|---|---|---|
+| I (Sexton's Cellar) | 21/24 (88%) | 21/24 (88%) |
+| II (Drowned Bell Crypt) | 20/24 (83%) | 20/24 (83%) |
+| III (The Pale Watch) | 19/24 (79%) | 19/24 (79%) |
+| IV (Saint Orra's Reliquary) | 22/24 (92%) | 22/24 (92%) |
+| V (Gloamfen Necropolis) | 21/24 (88%) | 21/24 (88%) |
+| VI (The Sunless Abbey) | 21/24 (88%) | 21/24 (88%) |
+| VII (Kingsgrave) | 21/24 (88%) | 21/24 (88%) |
+| VIII (Oswin's Tomb) | 24/24 (100%) | 22/24 (92%) |
+
+The one change to the fight: Grade VIII's master from .66 to .84 (`GRADES[8].bossF` in `src/sim/realm.js`; .72 still
+won 24 of 24). The dials build 3 left open (`TAC.near`, `TAC.place.n`, `TAC.call`, `TAC.even`, `TAC.crowd`) kept as they
+are: nothing else was out of the band. Across every Grade VIII site (`tools/awaycal.mjs`, 12) the founders won 8 of 12 at
+.84, as every grade's mix of sites runs a little under its first site (Grade VI 8 of 12 there too).
+
+**Time away refit** (`src/sim/away.js CAL`): the guardians' odds fitted again on real contracts as the game builds them
+(`MON=1 node tools/awayfit.mjs 6 1..7 -4,0,4`, Grade VIII 3, then `tools/awayfit2.mjs`: 1,896 guardians; shared `s` 2.61 to
+2.07, each kind's `a` and `k`), the grade offsets `CAL.go` set so the summary's at-level wins meet the real ones (pooled from
+`tools/awaycal.mjs 12` a grade and the gradetest; the summary read over 300 a grade), and a floor's time and finds nudged
+where they were off by more than an eighth (Grade I's items, Grade II's time and finds up, Grade V's down, Grade VIII's finds
+down). The Steward's read at the lair door and at the stairs takes the same odds; the at-level wins above were measured
+after the refit and did not move. At level, real against summary (`MON=1 node tools/awaycal.mjs 12 <grade> 0 0`):
+
+| Grade | real wins | summary before | summary after (300 a grade) | gold real / after | items real / after | time real / after |
+|---|---|---|---|---|---|---|
+| I | 83% | 83% | 86% | 427 / 464 | 9.9 / 9.9 | 8.5 / 8.8 min |
+| II | 83% | 100% | 83% | 1,236 / 1,146 | 20.8 / 18.0 | 18.5 / 17.2 |
+| III | 83% | 92% | 81% | 2,787 / 2,675 | 28.4 / 25.3 | 32.8 / 35.5 |
+| IV | 83% | 83% | 89% | 3,474 / 3,891 | 26.2 / 29.9 | 36.9 / 37.8 |
+| V | 83% | 100% | 86% | 7,053 / 7,134 | 38.8 / 39.4 | 52.0 / 48.9 |
+| VI | 67% | 75% | 81% | 8,727 / 9,025 | 39.8 / 39.9 | 51.2 / 53.0 |
+| VII | 92% | 92% | 89% | 25,310 / 26,865 | 66.7 / 76.5 | 93.7 / 97.1 |
+| VIII | 67% | 100% | 83% | 27,742 / 29,590 | 53.5 / 61.5 | 79.7 / 90.7 |
+
+(The summary's targets are the real wins pooled over both measures: 86, 83, 81, 89, 86, 81, 89 and 83%.)
+
+**The Cult's raid on a town** (build 3's open point): looked at, left as it is. On its bad-luck branch (`beyond_cultraid`
+-1, `tools/scenetest.mjs 15 3,15,40,80`) the watch is beaten 1, 0, 1 and 8 times in 15 at levels 3, 15, 40 and 80, and its
+good branch never; that branch is the town that burned (`changes.js cultRaids` notes `won: false`), so losing it is its
+story, and the scene is played until it ends as the sim settled it (`BEYOND.ladder`), so what is watched never changes.
+The heavier losses at level 80 come from its seven cultists (Grade VII's two more and bad luck's two).
+
+No new moment, so no new talk. Checks in the checkpoint.
