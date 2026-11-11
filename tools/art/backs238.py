@@ -1,4 +1,4 @@
-# A champion's crown seen from behind (iq-m5-250; the user, 11 Nov: back views for the champions' crowns and the mythic
+# A champion's crown seen from behind (iq-m5-258; the user, 11 Nov: back views for the champions' crowns and the mythic
 # masters, so they look right walking away). Exec'd last by sprites.py, so nothing already in the atlas moves.
 # The front (monsters80.py crown) is a gold band with three tall points and a short one, a red and a blue stone set in
 # it. From behind the stones are hidden (they sit at the front); the points are the front's mirrored about the band's

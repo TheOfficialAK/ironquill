@@ -1,4 +1,4 @@
-// The mythic masters and a champion's crown, front and back (iq-m5-250): node tools/shots238.cjs <dir> [port]
+// The mythic masters and a champion's crown, front and back (iq-m5-258): node tools/shots238.cjs <dir> [port]
 // (serve the repo first: python3 -m http.server <port>). Writes mythic.png (each master front and back, standing and
 // walking) from tools/mythback238.html.
 const { chromium } = require('playwright'), path = require('path');

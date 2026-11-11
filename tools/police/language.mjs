@@ -194,7 +194,7 @@ export async function rendered(lines){
    FEATURES), and each, forced on in a played guild, gives heroes something to say and an exchange with a reply that
    follows, through the views' own calls; its battle kinds have every voice; its dungeon exchanges and the wall's posts
    exist; its live test never throws. A situation with no talk to draw on fails. Counts only: the lines stay private */
-export const SITUATION_BUILDS = ['iq-m5-167', 'iq-m5-169', 'iq-m5-171', 'iq-m5-184', 'iq-m5-185', 'iq-m5-186', 'iq-m5-187', 'iq-m5-188', 'iq-m5-189', 'iq-m5-190', 'iq-m5-191', 'iq-m5-192', 'iq-m5-194', 'iq-m5-195', 'iq-m5-196', 'iq-m5-197', 'iq-m5-209', 'iq-m5-206', 'iq-m5-224', 'iq-m5-228', 'iq-m5-229', 'iq-m5-232', 'iq-m5-216', 'iq-m5-226', 'iq-m5-250'];
+export const SITUATION_BUILDS = ['iq-m5-167', 'iq-m5-169', 'iq-m5-171', 'iq-m5-184', 'iq-m5-185', 'iq-m5-186', 'iq-m5-187', 'iq-m5-188', 'iq-m5-189', 'iq-m5-190', 'iq-m5-191', 'iq-m5-192', 'iq-m5-194', 'iq-m5-195', 'iq-m5-196', 'iq-m5-197', 'iq-m5-209', 'iq-m5-206', 'iq-m5-224', 'iq-m5-228', 'iq-m5-229', 'iq-m5-232', 'iq-m5-216', 'iq-m5-226', 'iq-m5-258'];
 export const SITUATION_MIN = {say: 3, ex: 2, wired: 1, battle: 13, run: 2, wall: 4, leave: 3};
 export async function situations(cover){
   const out = [], TB = await imp('src/sim/talkbank.js'), W = await imp('src/sim/wall.js'), at = 'src/sim/talkbank.js', bad = (what, where) => out.push(FR('natural', 'error', 'language', what, where || at, 'The rule: talk for every new feature (11 Nov).'));

@@ -116,6 +116,61 @@ const TOLL = {
   fight: {text: 'NO DEAL, AND NO TOLL. The lordling\'s men at the chain on the road to {dest} will not bargain, and the Charter is Bold: {hero} cuts the chain and the toll men draw steel.', fx: {}, luck: 0, fightWon: {text: ' The toll men are beaten and run; the chain stays down. {house} will hear the guild broke its lord\'s toll.', fx: {renown: 2, mood: .04, rep: -6}}},
   refused: {text: 'NO DEAL, AND BLOWS. The lordling\'s men at the chain on the road to {dest} will not bargain, and {hero} will not pay the full toll. The toll men draw first.', fx: {}, luck: 0, fightWon: {text: ' The toll men are beaten and run, and the Company walks on without paying. {house} hears its lord\'s men started it.', fx: {renown: 1, mood: .03, rep: -2}}},
   greed: {text: 'NO DEAL, AND WORSE. The lordling\'s men at the chain on the road to {dest} will not bargain, so the Company pays in full, and then the toll men want the whole purse and draw steel.', fx: {gold: -.5}, luck: 0, fightWon: {text: ' The toll men are beaten and run, and {hero} takes the toll back from the chain post. {house} hears its lord\'s men robbed travellers.', fx: {gold: .5, renown: 1, mood: .02}}}};
+/* ---- on the water (iq-m5-256, the user's ask of 11 Nov: "the best recommendation" for events on water journeys). Since
+   iq-m5-196 nothing on the road befalls a riverboat or a ship; these are the water's own, rarer than the road's (about
+   half its rate an hour, WATER), each with its end, weighted by the weather and the region, under the director's
+   cool-downs: on a riverboat's deck (on: river), on a ship's (sea), or on the quay as the Company boards (landing).
+   Played as scenes on a deck or a quay (sim/deckmap.js); nobody is lost and nothing goes overboard for good. */
+export const WATER = {perHour: .05, board: 1.5, cap: .6};
+const wxK = T => c => T[c.wx] ?? T.else ?? 1;
+ev({id: 'pirates', at: 'water', on: ['river'], w: 6, cool: 4, danger: true, fight: true, region: ['gloamfen', 'heartland'], say: 'Boats in the reeds! Steel out!', wFn: c => c.night ? 1.6 : 1,
+  out: [[3, {text: 'River pirates pull out of the reeds and come over the riverboat\'s side on the way to {dest}.', fx: {}, fightWon: {text: ' The Company throws them back into their boats; the master of the riverboat stands them all a drink and waives the fare.', fx: {gold: .6, renown: 1, mood: .03}}}],
+        [1, {text: 'Wreckers\' boats come alongside the riverboat on the way to {dest}, see the guild\'s steel on the deck and think better of it.', fx: {mood: .02}, luck: 1}]]});
+ev({id: 'overboard', at: 'water', on: ['river', 'sea'], w: 6, cool: 4, say: 'Man overboard!', wFn: wxK({storm: 2, rain: 1.4}),
+  test: {who: ['ranger', 'knight'], trait: ['brave', 'strong'], dc: 11, kind: 'luck'},
+  ok: {text: 'QUICK HANDS! A deckhand goes over the side on the way to {dest}. {hero} has a line round him before the current takes him, and he is hauled out coughing.', fx: {renown: 1, mood: .04}},
+  bad: {text: 'A deckhand goes over the side on the way to {dest}. {hero} goes in after him and the boat comes about; both are hauled out half drowned, and the Company dries out by the stove.', fx: {mood: -.03, detour: .4}}});
+ev({id: 'fogbank', at: 'water', on: ['river'], w: 6, cool: 3, say: 'I cannot see the bank.', wFn: wxK({fog: 5, rain: 1, cloud: .5, else: .15}),
+  test: {who: ['ranger', 'mage'], trait: ['vigilant', 'cautious'], dc: 12, kind: 'spot'},
+  ok: {text: 'SPOTTED IT! Fog lies thick on the river on the way to {dest}. {hero} reads the water by the sound of it and the riverboat creeps on between the banks.', fx: {detour: .4, mood: .02}},
+  bad: {text: 'Fog lies thick on the river on the way to {dest}. The master ties up to a willow and the riverboat waits until it lifts.', fx: {detour: 1.2, mood: -.02}}});
+ev({id: 'passenger', at: 'water', on: ['river', 'sea'], w: 8, cool: 3, say: 'Long way to go yet. Sit, tell us yours.',
+  out: [[2, {text: 'A fellow passenger on the way to {dest} tells the Company a tale of the country ahead, and it is worth the hearing.', fx: {mood: .05, rumour: 1}}],
+        [1, {text: 'A travelling apothecary shares the deck on the way to {dest} and trades the Company two draughts for news of the road.', fx: {pot: 2}}]]});
+ev({id: 'fishing', at: 'water', on: ['river', 'sea'], w: 7, cool: 3, tod: 'day', say: 'Something is biting!', wFn: wxK({clear: 1.4, cloud: 1.2, storm: .1, rain: .5}),
+  test: {who: ['ranger'], trait: ['cheerful', 'curious'], dc: 10, kind: 'luck'},
+  ok: {text: 'LUCKY! {hero} borrows a line and fishes over the rail on the way to {dest}, and the cook fries the catch for everyone aboard.', fx: {mood: .06}},
+  bad: {text: '{hero} borrows a line and fishes over the rail on the way to {dest} for hours, and catches a boot.', fx: {mood: .02}}});
+ev({id: 'squall', at: 'water', on: ['sea'], w: 7, cool: 3, say: 'Squall! Hold on to something!', wFn: wxK({storm: 4, rain: 2, cloud: 1, fog: .3, clear: .25}),
+  test: {who: ['ranger', 'knight'], trait: ['vigilant', 'strong'], dc: 11, kind: 'spot'},
+  ok: {text: 'SPOTTED IT! {hero} sees the squall darken the sea on the way to {dest} and the Company lashes the gear down before it hits. Wet through, nothing worse.', fx: {mood: -.01}},
+  bad: {text: 'A squall hits the ship on the way to {dest} with the Company on deck. Spars swing, a barrel breaks loose, and there are bruises all round.', fx: {hp: .92, mood: -.04}}});
+ev({id: 'stowaway', at: 'water', on: ['sea'], w: 5, cool: 5, say: 'There is someone in the hold.',
+  out: [[2, {text: 'A runaway boy is found among the cargo on the way to {dest}. The captain wants him thrown in irons; the Company pays his passage instead.', fx: {gold: -.2, renown: 1, mood: .04}}],
+        [1, {text: 'A stowaway is found in the hold on the way to {dest} with a purse that is not his. The Company hands him and the purse to the captain, who rewards them.', fx: {gold: .5}}]]});
+ev({id: 'seabeast', at: 'water', on: ['sea'], w: 5, cool: 5, say: 'What is that, in the water?', wFn: c => c.night ? .6 : 1,
+  out: [[5, {text: 'Something long and dark rolls alongside the ship on the way to {dest}, looks at the Company with one great eye, and sinks away. Nobody talks of much else all day.', fx: {mood: .05}}],
+        [1, {text: 'Something comes up out of the sea on the way to {dest} and over the ship\'s rail.', fx: {}, fightWon: {text: ' The Company drives it back over the side; the crew will be telling it in every port.', fx: {renown: 2, mood: .04}}}]]});
+/* the quay as the Company boards: a harbour toll or the customs men, bargained as the road's toll chain is (the dice and
+   the guild's standing, TOLL_FIGHT by the Charter), but there is no going round by water: no deal and no fight, it pays */
+ev({id: 'harbourtoll', at: 'water', on: ['landing'], w: 6, cool: 3, say: 'Customs. What is in the packs?', fight: true,
+  pick: (c, r) => { const hero = bestFor(c, {who: ['knight', 'cleric'], trait: ['cheerful', 'brave', 'loyal']}, r), h = c.g.heroes[hero] || {}, tr = traitsOf(h);
+    const hk = r.pick(Object.keys(HOUSES)), rep = (fixHouses(c.g).rep || {})[hk] || 0; c.houseKey0 = hk;
+    const roll = r.int(1, 20), bonus = (like(h.cls, ['knight', 'cleric']) ? 2 : 0) + (tr.some(t => ['cheerful', 'brave', 'loyal'].includes(t)) ? 3 : 0) + Math.min(3, Math.floor((h.lv || 1)/25)) + repTier(rep) + Math.min(2, Math.floor(rankIndex(c.g.realm.rank)/2));
+    const tot = roll === 20 ? 99 : roll === 1 ? 0 : roll + bonus, TF = TOLL_FIGHT[(c.g.charter || {}).temperament] || TOLL_FIGHT.Steady;
+    const b = tot >= 18 ? 'free' : tot >= 14 ? 'bargain' : tot >= 11 && rep >= 100 ? 'deal' : r() < TF.p*.6 ? TF.branch : 'pay';      // (fewer blows on a king's quay than on a lordling's road)
+    return Object.assign({hero, branch: b}, HARBOUR[b]); }});
+const HARBOUR = {
+  free: {text: 'TALKED THEM DOWN! The customs men on the quay want a duty on every pack before the Company boards for {dest}. {hero} names the guild and its work for the crown, and they wave them aboard.', fx: {mood: .04, renown: 1}, luck: 1},
+  bargain: {text: 'A BARGAIN! The customs men on the quay want a duty on every pack before the Company boards for {dest}. {hero} talks it down to half.', fx: {gold: -.2, mood: .01}, luck: 1},
+  deal: {text: 'A DEAL! The harbour master on the quay knows {house}\'s regard for the guild. The duty is waived if the Company carries a sealed letter on to {dest}, and he pays for the trouble.', fx: {gold: .4, rep: 5}, luck: 1},
+  pay: {text: 'NO DEAL. The customs men on the quay want a duty on every pack before the Company boards for {dest}, and will not bargain. The Company pays and boards.', fx: {gold: -.4, mood: -.02}, luck: -1},
+  fight: {text: 'NO DEAL, AND NO DUTY. The customs men on the quay will not bargain, and the Charter is Bold: {hero} will not pay a bribe dressed as a duty, and the men draw clubs.', fx: {}, luck: 0, fightWon: {text: ' The customs men are knocked flat and the Company boards for {dest} without paying. {house} will hear the guild brawled on the quay.', fx: {renown: 1, mood: .03, rep: -5}}},
+  refused: {text: 'NO DEAL, AND BLOWS. The customs men on the quay will not bargain, and {hero} will not pay their full duty. They try to take the packs by force.', fx: {}, luck: 0, fightWon: {text: ' The customs men are beaten off and the Company boards for {dest} unpaid. {house} hears its harbour men started it.', fx: {renown: 1, mood: .02, rep: -2}}},
+  greed: {text: 'NO DEAL, AND WORSE. The Company pays the customs men\'s duty in full on the quay, and then they want the whole purse and draw clubs.', fx: {gold: -.4}, luck: 0, fightWon: {text: ' The customs men are beaten off and {hero} takes the duty back from their table. {house} hears its harbour men robbed travellers.', fx: {gold: .4, renown: 1, mood: .02}}}};
+ev({id: 'stranded', at: 'water', on: ['landing'], w: 6, cool: 3, say: 'Please, is there room aboard?',
+  out: [[2, {text: 'A traveller stranded on the quay asks for passage to {dest} and has no fare. The Company pays it and gains a friend on the way.', fx: {gold: -.15, renown: 1, mood: .04}}],
+        [1, {text: 'A rider of {house} stranded on the quay asks for passage to {dest}. The Company makes room for her, and her house will hear of it.', fx: {rep: 5, mood: .02}}]]});
 ev({id: 'deserters', at: 'road', w: 5, cool: 4, say: 'Here. Eat something.',
   out: [[2, {text: 'Three half-starved deserters beg bread at the roadside. The Company feeds them and sends them on their way.', fx: {gold: -.2, renown: 1, mood: .03}}],
         [1, {text: 'Three deserters beg bread at the roadside, then try for the packs. They are sent running with bruises.', fx: {mood: -.02}}]]});
@@ -299,6 +354,7 @@ const phase = g => { const day = dayNo(g), r = rng(hashSeed('evphase', g.realm.s
 function regionOf(c){ return c.region || (c.P && c.P.region) || null; }
 function can(e, c){
   if (e.at !== c.at) return false;
+  if (e.on && !e.on.includes(c.on)) return false;      // on the water: a riverboat's deck, a ship's, the quay (iq-m5-256)
   if (e.tod === 'day' && c.night) return false; if (e.tod === 'night' && !c.night) return false;
   if (e.wx && !e.wx.includes(c.wx)) return false;
   if (e.terrain && c.terrain && !e.terrain.includes(c.terrain)) return false;
@@ -367,6 +423,7 @@ export function roadEvents(g, dest, leg, party, path){
   fitRide(out, path);      // each event where the Company is on the road, by how it travels there (iq-m5-196)
   placeCrossings(g, c, out, path, r);      // the ferry at the map's own, the washed-out bridges remembered (iq-m5-216)
   T.road = out.length ? 0 : Math.min(3, T.road + 1);
+  waterEvents(g, c, dest, leg, path, out);      // the water's own, on a riverboat, a ship or the quay (iq-m5-256)
   out.sort((a, b) => a.at - b.at);
   stageScenes(g, out, c, dest, r);
   return out;
@@ -389,6 +446,23 @@ export function fitRide(out, path){
         e.at = L.t0 + (L.t1 - L.t0)*Math.min(.8, .3 + .2*k); m = L.mode; } }
     e.mode = m; e.mf = e.at; kept.push(e); }
   out.length = 0; out.push(...kept); return out;
+}
+/* the water's own events (iq-m5-256): where on a journey they can fall: each leg afloat (its deck, weighed by its hours)
+   and the quay where the Company first boards (weighed as WATER.board hours) */
+export function waterSlots(path){ const legs = path && path.legs, hrs = (path && path.hours) || 0, out = []; if (!legs) return out;
+  legs.forEach((L, i) => { if (!AFLOAT.has(L.mode) || !(L.t1 > L.t0)) return; const span = L.t1 - L.t0, on = L.mode === 'ship' ? 'sea' : 'river';
+    out.push({on, water: on, mode: L.mode, w: span*hrs, at: [L.t0 + span*.3, L.t0 + span*.7]});
+    const prev = legs[i - 1]; if (!prev || !AFLOAT.has(prev.mode)) out.push({on: 'landing', water: on, mode: L.mode, w: WATER.board, at: [L.t0 + span*.02, L.t0 + span*.05]}); });
+  return out; }
+/* at most one a journey, about half the road's rate an hour (WATER), on a stream of its own so the road's events are as
+   they were; settled now like the road's, played as a scene on the deck or the quay (stageScenes) */
+function waterEvents(g, c0, dest, leg, path, out){
+  const S = waterSlots(path); if (!S.length || !c0.party.length) return; const r = rng(hashSeed('water', g.clock | 0, dest.id, leg, g.realm.seed));
+  const wt = S.reduce((a, q) => a + q.w, 0), chance = clamp((1 - Math.pow(1 - WATER.perHour, wt))*phase(g), 0, WATER.cap);
+  if (r() >= chance) return;
+  const s = r.weighted(S.map(q => [q, q.w])), c = ctxOf(g, 'water', {on: s.on, terrain: c0.terrain, region: c0.region, party: c0.party});
+  const e = choose(c, r); if (!e) return; mark(c, e); const res = resolve(c, e, r), at = s.at[0] + (s.at[1] - s.at[0])*r();
+  out.push({id: e.id, at, res, detour: (res.fx && res.fx.detour) || 0, mode: s.mode, mf: at, water: s.water, ...(s.on === 'landing' ? {quay: true} : {})});
 }
 /* the road's crossings (iq-m5-216, the crossings' proposals of iq-m5-146; sim/roadcross.js): after fitRide, so every
    event knows where on the journey it falls.
@@ -440,7 +514,7 @@ function stageScenes(g, out, c, dest, r){
     e.vars = {hero, cleric: v.cleric, dest: dest.name, house: v.house, rival: v.rival}; e.houseKey = c.houseKey; e.rivalId = rv ? rv.id : null;
     if (e.ferry) Object.assign(e.vars, {ferry: e.ferry.name, river: e.ferry.river});      // the map's own ferry (iq-m5-216)
     if (e.near) e.vars.near = e.near;      // the bridge being mended, or mended (iq-m5-216)
-    const o = {seed: hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), id, map: S.map, land: Object.assign({terrain: c.terrain, region: c.region}, e.ferry ? {ferry: e.ferry} : null), level, party, hpStart: Object.assign({}, hpStart),
+    const o = {seed: hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), id, map: e.water ? (e.quay ? 'quay' : e.water === 'sea' ? 'shipdeck' : 'riverdeck') : S.map, land: Object.assign({terrain: c.terrain, region: c.region}, e.ferry ? {ferry: e.ferry} : null, e.water ? {water: e.water} : null), level, ...(e.water ? {afloat: e.water} : {}), party, hpStart: Object.assign({}, hpStart),
       ...(e.ferry ? {sub: `At ${e.ferry.name}, over ${e.ferry.river}, on the road to ${dest.name}`} : {}),
       luck: sc.luck, branch: sc.branch, grade: sc.grade, night: !!S.night || c.night, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
       ...(e.mode === 'coach' ? {ride: 'coach'} : {}),      // met by coach: the coach in the scene (sim/run.js newScene, view/sceneride.js)
@@ -456,8 +530,10 @@ function stageScenes(g, out, c, dest, r){
     // a scene whose Company turns back (iq-m5-136: a toll it will not pay, or beaten by the toll men): it goes round by
     // another way, a real detour on the map (sim/trip.js tollRound), never walking past them
     e.turnBack = !!(S.turnBack && (S.turnBack.includes(res.branch) || (R.lost && S.backLost)));
-    if (R.lost){ res.fx = Object.assign({}, res.fx); res.fx.gold = (res.fx.gold || 0) - 1.2; res.fx.detour = (res.fx.detour || 0) + 1.5; res.luck = -1; e.detour = res.fx.detour;
-      res.text = res.text.replace(/\s*$/, '') + ` The whole Company went down; their attackers took what they could and left them. They came to an hour later, bruised and their purses lighter, and ${e.turnBack ? 'turned back to go round by another way' : 'limped on'}.`; }
+    if (R.lost && id === 'seabeast'){ res.fx = Object.assign({}, res.fx); res.fx.mood = (res.fx.mood || 0) - .04; res.luck = -1;      // (a beast takes no purse: the crew get them below)
+      res.text = res.text.replace(/\s*$/, '') + ' It knocks the whole Company flat before it slides back into the sea; the crew get them below, bruised and shaken, and the ship sails on.'; }
+    else if (R.lost){ res.fx = Object.assign({}, res.fx); res.fx.gold = (res.fx.gold || 0) - 1.2; res.fx.detour = (res.fx.detour || 0) + 1.5; res.luck = -1; e.detour = res.fx.detour;
+      res.text = res.text.replace(/\s*$/, '') + ` The whole Company went down; their attackers took what they could and left them. They came to an hour later, bruised and their purses lighter, and ${e.turnBack ? 'turned back to go round by another way' : e.water ? (e.quay ? 'got aboard with what was left' : 'the boat went on with them') : 'limped on'}.`; }
     // the ambush: what it brings (their purses, renown unless they were friends) or costs (sim/rivals.js AMBUSH)
     if (id === 'waylay' && rv){ const friendly = (rv.stand || 0) >= 20, ri = rankIndex(rv.rank);
       if (R.lost){ res.text = WAYLAY.lost + res.text.slice(res.text.indexOf(' The whole Company')); res.fx = Object.assign({}, res.fx, {rep: Math.round(AMBUSH.rep/2)}); }
@@ -500,7 +576,7 @@ export function fireRoad(g, T, e){
   // who was hurt; read only by the view
   e.card = {text, gold: g.gold - g0, renown: (g.realm.renown || 0) - rn0, mood: party.length ? (party.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0) - md0)/party.length : 0, draughts: (((g.town || {}).draughts) || 0) - dr0,
     hurt: Object.entries(res.hpOf || {}).filter(([, f]) => f < .8).map(([n]) => n), detour: Math.round((e.detour || (res.fx && res.fx.detour) || 0)*10)/10, luck: res.luck || 0, lost: e.won === false, dest: destName};
-  if (e.won === false) robPack(g, hashSeed('robbed', T.start | 0, e.id || e.k));      // beaten on the road: they lose some of the pack too (sim/pack.js)
+  if (e.won === false && !e.water) robPack(g, hashSeed('robbed', T.start | 0, e.id || e.k));      // (on the water nothing goes over the side for good, iq-m5-256: they take only coin)      // beaten on the road: they lose some of the pack too (sim/pack.js)
   if (e.waylay){ const q = RIV(g).find(z => z.id === e.waylay.id); if (q) ambushAfter(g, q, e.won !== false); }
   // a rockfall, a chapel's loose flag, an old battlefield, a rumour on the road: now and then it opens a dungeon nearby
   { const pt = site ? [site.x, site.y] : ptOf(P), ro = rng(hashSeed('opens', T.start | 0, E.id, g.realm.seed));

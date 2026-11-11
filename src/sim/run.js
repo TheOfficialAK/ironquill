@@ -41,7 +41,7 @@ import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight } from '.
 import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH } from './bossmech.js';      // the new boss mechanics by grade (iq-m5-226)
 import { mechLine, mechKind, MECH_REPLY, MECH_TALK_GAP } from './mechtalk.js';
 import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: only reads, only while a check has it on (iq-m5-232)
-import { progressTick } from './progress.js';
+import { progressTick, studyStep, endOut } from './progress.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
@@ -966,7 +966,7 @@ function puzzleGoal(run, L, any){
 
 /* ------------------------------------------------------------------ deciding when this floor is done */
 function decide(run, force){
-  if (run.descending || run.engaging || run.door) return;
+  if (run.descending || run.engaging || run.door || run.walkOut) return;
   const d = run.d, known = d.lastFloor ? run.arenaSeen : run.stairsSeen;
   if (!known && (!run.sprawl || run.pushOn)) return;      // (on a contract's floor the end is left till last: the party may decide before it has seen it, iq-m5-142)
   if (d.lastFloor && run.quest && questHold(run, qApi(run), force)) return;      // the lair waits until the quest's aim is met (or cannot be)
@@ -1143,11 +1143,12 @@ function lootGoal(run, L){ const d = run.d;
   return null; }
 function pickGoal(run){
   const d = run.d, L = leader(run); if (!L) return null;
+  if (run.walkOut) return {x: d.start[0], y: d.start[1], why: 'out', near: 1.2};      // turned back on foot by the progress watchdog: out the way they came in (sim/progress.js, iq-m5-227)
   { const lg = lootGoal(run, L); if (lg) return lg; }      /* loot lying where we can see it */
   if (run.quest){ const qg = questGoal(run, L, qApi(run)); if (qg) return qg; }      // the quest's aim on the last floor (sim/questrun.js)
   const keyProp = d.props.find(p => p.key && !p.taken);
-  if (keyProp && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};      // (not while a puzzle bars the way to it)
-  if (run.keyHeld && !run.gateOpen && d.gates.some(([x, y]) => run.explored[y*d.W + x])){
+  if (keyProp && !run.vaultLeft && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};      // (not while a puzzle bars the way to it)
+  if (run.keyHeld && !run.gateOpen && !run.vaultLeft && d.gates.some(([x, y]) => run.explored[y*d.W + x])){
     if (!run.gateApproach){
       for (const [gx, gy] of d.gates){ for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x = gx + dx, y = gy + dy;
         if (!passable(d, x, y) || d.roomOf[y*d.W + x] === d.vault) continue;
@@ -1156,7 +1157,7 @@ function pickGoal(run){
     if (run.gateApproach) return {x: run.gateApproach.x, y: run.gateApproach.y, why: 'gate', near: .9};
   }
   const chest = d.props.find(p => p.chest && !p.opened);
-  if (chest && run.gateOpen && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [chest.x, chest.y], true))) return {x: chest.x, y: chest.y, why: 'chest', near: 1.35};
+  if (chest && run.gateOpen && !run.vaultLeft && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [chest.x, chest.y], true))) return {x: chest.x, y: chest.y, why: 'chest', near: 1.35};
   { const pg = puzzleGoal(run, L); if (pg) return pg; }      // a puzzle in the way (iq-m5-057)
   // the way down (or to the lair) seen but barred: the barrier on the way is the party's next goal, seen or not
   if ((run.descending || run.engaging || run.pushOn) && d.puzzles && d.puzzles.some(p => p.state === 'shut' && (p.role === 'way' || p.role === 'bridge'))){
@@ -2822,9 +2823,10 @@ const GA = new WeakMap();
 function gApi(run){ let A = GA.get(run); if (A) return A;
   A = {leader: () => leader(run), log: (t, k) => logLine(run, t, k), say: (h, t) => { const l = freshLine(run, h, t); if (l) bubble(run, h, l); }, pick: L => run.br.pick(L),
     walkLen: (L, g) => { const p = findPath(run.d, L.x, L.y, g.x, g.y, {gateOpen: run.gateOpen}); if (!p) return Math.hypot(g.x - L.x, g.y - L.y); let n = 0, x = L.x, y = L.y; for (const q of p){ n += Math.hypot(q[0] - x, q[1] - y); x = q[0]; y = q[1]; } return n; },      // (the walk's length, not its waypoints)
-    decide: f => decide(run, f), open: p => pzApi(run).open(p, 'forced'),
+    decide: f => decide(run, f), standing: () => standing(run),
+    route: (L, x, y) => findPath(run.d, L.x, L.y, x, y, {gateOpen: run.gateOpen}),      // (the walkable route the marks show, iq-m5-227)
     unbusy: () => { if (run.busy && run.busy.kind === 'quest') questBreak(run); for (const h of run.heroes) h.anim.work = 0; run.busy = null; run.events.push({type: 'camp_end'}); },
-    down: () => { gatherDrops(run); logLine(run, 'The party descends.'); run.events.push({type: 'descend'}); }};
+    };
   GA.set(run, A); return A; }
 function stepCore(run){
   run.tick++; run.t += DT; run.events.length = 0;
@@ -2881,7 +2883,7 @@ function stepCore(run){
   if (!fighting && run.busy && (run.busy.kind === 'puzzle' || run.busy.kind === 'quest' || run.busy.kind === 'ladder')) run.floorStart += DT;      // time spent on a puzzle (or a quest's work) does not hurry the party off the floor
   if (!fighting && !run.busy && run.tick % 20 === 0 && nightWant(run, nApi(run))) nightBegin(run, nApi(run));      // a day's waking hours inside: camp for the night (iq-m5-130)
   if (!fighting && run.busy && run.busy.kind === 'night') nightStep(run, heroes, nApi(run));
-  else if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : run.busy.kind === 'ladder' ? ladderBusy(run, heroes, lApi(run)) : campStep(run, heroes));
+  else if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : run.busy.kind === 'ladder' ? ladderBusy(run, heroes, lApi(run)) : run.busy.kind === 'study' ? studyStep(run, heroes, gApi(run)) : campStep(run, heroes));
   else if (!fighting) walkStep(run, heroes);
   if (!(N && N.phase !== 'go' && !fighting)) talkStep(run, fighting);
   skillFx(run);
@@ -3125,6 +3127,7 @@ function onArrive(run, g){
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
       obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
   else if (g.why === 'explore' || g.why === 'loot' || g.why === 'push') run.goal = null;
+  else if (g.why === 'out'){ run.goal = null; endOut(run, gApi(run)); }      // back at the way in: the contract ends as a fall back
   else if (g.why === 'puzzle'){ run.goal = null; if (g.p.state === 'shut'){ if (run.lad) twistBegin(run, g.p, lApi(run)); if (run.quest) questChip(run, g.p, qApi(run)); puzzleBegin(run, g.p, pzApi(run)); } }
   else if (g.why === 'quest'){ run.goal = null; questArrive(run, qApi(run)); }
   else if (g.why === 'pzkey'){ run.goal = null; const k = d.props[g.p.keyProp]; if (k && !k.searched && !k.claim) startSearch(run, L, k); }
@@ -3450,6 +3453,10 @@ const SCENE_FOE = {
   deserter: {kinds: ['r_knight', 'r_knight', 'r_ranger'], hp: 1.4, dmg: .55, name: 'Deserter'},
   tollman: {kinds: ['r_knight', 'r_ranger', 'r_knight'], hp: 1.6, dmg: .65, name: 'Toll man'},      // (iq-m5-054) a lordling's men at a toll chain
   keeper: {kinds: ['r_knight', 'r_knight'], hp: 1.3, dmg: .5, name: 'Gamekeeper'},
+  // on the water (iq-m5-256): river pirates come over the side, the customs men's clubs on a quay, and what comes up out of the sea
+  pirate: {kinds: ['r_knight', 'r_ranger', 'r_knight', 'r_ranger'], hp: 1.9, dmg: .75, name: 'River pirate'},
+  customs: {kinds: ['r_knight', 'r_knight', 'r_ranger'], hp: 1.5, dmg: .6, name: 'Customs man'},
+  seabeast: {mon: {fam: 'lurker', look: 'lurker', role: 'brute', el: 'frost'}, hp: 9, dmg: 3, name: 'The thing from the sea', big: 1.6},
   rival: {kinds: ['r_knight', 'r_ranger', 'r_mage', 'r_cleric'], hp: 2, dmg: .6, name: null},
   highwayman: {kinds: ['r_knight'], hp: 2.7, dmg: 1.52, name: 'The highwayman'},
   wolf: {mon: {fam: 'beast', look: 'wolf', role: 'skirmisher', el: 'physical'}, hp: 4, dmg: 1.4, name: 'Wolf'},
@@ -3531,7 +3538,7 @@ export function newScene(o){
   // met by coach (iq-m5-196, the user's point 4): the coach pulls up and the Company climbs down one by one before anything
   // else happens (RIDE.alight); at the end they climb back in as it comes up behind them (drawn by view/sceneride.js)
   const beats = o.ride === 'coach' ? [['wait', alightTime((o.party || []).length)], ...beats0] : beats0;
-  const run = {seed, ride: o.ride || null, epicKit: o.kit || null, scene: {id: o.id, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, land: o.land || null, map: o.map || S.map || 'road', downed: new Set(), endT: 0, yields: S.yields || 0, cap: S.cap || SCENE_CAP},
+  const run = {seed, ride: o.ride || null, epicKit: o.kit || null, scene: {id: o.id, afloat: o.afloat || null, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, land: o.land || null, map: o.map || S.map || 'road', downed: new Set(), endT: 0, yields: S.yields || 0, cap: S.cap || SCENE_CAP},
     grade: o.grade || 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the road',
     r: rng(hashSeed(seed, 'scene')), br: rng(hashSeed(seed, 'scenetalk')), heroes: [], foes: [], npcs: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: o.potions != null ? o.potions : 2, pot_mp: 0, bandage: 4, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},
@@ -3814,7 +3821,10 @@ function sceneFoe(run, f){
     if (k.proj) shoot(run, f, tgt, k.proj, dmg); else { f.anim.atk = .3; run.events.push({type: 'swing', id: f.id}); hurt(run, f, tgt, dmg, 'melee'); } }
 }
 /* the far side of the map from the Company: where a beaten foe runs */
-function exitFor(run, f){ const c = standing(run), cx = c.reduce((a, h) => a + h.x, 0)/Math.max(1, c.length), cy = c.reduce((a, h) => a + h.y, 0)/Math.max(1, c.length);
+function exitFor(run, f){ const V = run.d.vessel;
+  if (V){ const [x0, y0, x1, y1] = V.deck, x = Math.max(x0 + .5, Math.min(x1 - .5, f.x));      // on a deck (iq-m5-256): over the nearer side, into the water and away
+    return Math.abs(f.y - y0) < Math.abs(y1 - f.y) ? [x, y0 + .35] : [x, y1 - .35]; }
+  const c = standing(run), cx = c.reduce((a, h) => a + h.x, 0)/Math.max(1, c.length), cy = c.reduce((a, h) => a + h.y, 0)/Math.max(1, c.length);
   const edges = [[f.x, .5], [f.x, run.d.H - .5], [.5, f.y], [run.d.W - .5, f.y]].filter(([x, y]) => passable(run.d, Math.floor(x), Math.floor(y)));
   return (edges.length ? edges : [[run.d.W - .5, f.y]]).sort((a, b) => Math.hypot(b[0] - cx, b[1] - cy) - Math.hypot(a[0] - cx, a[1] - cy))[0]; }
 function sceneRally(run){ const cl = standing(run).find(isHealer);
@@ -3855,7 +3865,7 @@ function sceneCore(run){
         // the most beaten of them throws down their weapon and kneels instead of running, where the scene has it (iq-m5-064)
         const yl = S.yields && !run.foes.some(f => f.yielded) ? live.slice().sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp).slice(0, S.yields) : [];
         for (const f of yl){ f.yielded = true; f.anim.work = 'kneel'; f.target = null; logLine(run, `${f.name} throws down their weapon and kneels.`, 'gold'); }
-        const run2 = live.filter(f => !f.yielded); for (const f of run2){ f.fleeing = true; f.exit = exitFor(run, f); } if (run2.length) logLine(run, run2.length > 1 ? 'The rest break and run!' : `${run2[0].name} breaks and runs!`, 'gold'); }
+        const run2 = live.filter(f => !f.yielded); for (const f of run2){ f.fleeing = true; f.exit = exitFor(run, f); } if (run2.length) logLine(run, run.d.vessel ? (run2.length > 1 ? 'The rest go back over the side!' : `${run2[0].name} goes back over the side!`) : run2.length > 1 ? 'The rest break and run!' : `${run2[0].name} breaks and runs!`, 'gold'); }      // (on a deck, into the water: iq-m5-256)
       if (!H.length && !S.lost){ S.lost = true; for (const f of run.foes.filter(z => z.alive && z.yielded)){ z_up(f); } for (const f of live){ f.fleeing = true; f.exit = exitFor(run, f); } logLine(run, 'The Company is beaten down; their attackers take what they can and go.', 'bad'); }
       if (!run.foes.some(f => f.alive && !f.fleeing && !f.yielded) && !run.shots.length){ run.inFight = false; sceneRally(run); S.phase = 'beats'; } }
     separate(run);

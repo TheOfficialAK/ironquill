@@ -21,6 +21,7 @@ import { sceneFlora, campFlora } from '../world/rules.js';
 import { streamOf, streamS, streamX, roadY, ferryHw } from '../world/streams.js';
 import { seatsOf } from '../world/seats.js';
 import { buildIsle } from './gullmap.js';
+import { buildDeck, DECK_MAPS } from './deckmap.js';      // a riverboat's deck, a ship's, a quay (iq-m5-256)
 import { countryDress } from '../world/scenedress209.js';      // (iq-m5-209: view only, on the margin)
 
 export const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
@@ -34,7 +35,8 @@ export const SW = 46, SH = 32;      // big enough that the edge of the world is 
 /* map: road | woods | camp | ford | bridge (washed out) | ferry | shrine | crossroads | ruin | pass | fen | farm | battle | barn | base (a forward camp)
    land: {terrain, region}; night: a fire is lit at a camp */
 export function buildArea(seed, map, land){
-  if (map === 'gullrock') return buildIsle(seed, land);      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
+  if (map === 'gullrock') return buildIsle(seed, land);
+  if (DECK_MAPS.has(map)) return buildDeck(seed, map, land);      // the water's own scenes (iq-m5-256, sim/deckmap.js)      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
   const W = map === 'bivouac' ? 56 : SW, H = map === 'bivouac' ? 44 : SH, r = rng(hashSeed('area', seed, map));      // (the Company's camp a little bigger, so its country runs off past the screen's edge)
   const tiles = new Uint8Array(W*H).fill(T.FLOOR), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(2), sky = new Uint8Array(W*H).fill(1), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], decals = [], objs = [], at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
@@ -652,8 +654,68 @@ Object.assign(SCENES, {
 // (their last beats are their closing: how the squall passes, the horse shod, the long way round taken)
 for (const id of ['bridge', 'bridgemend', 'newbridge', 'ashsquall', 'shoe', 'herbs', 'fog', 'frost', 'shadow', 'pass']){ const S = SCENES[id]; S.close = {}; for (const [k, bs] of Object.entries(S.beats)){ S.close[k] = bs.slice(-2); S.beats[k] = bs.slice(0, -2); } }
 Object.assign(SCENE_TITLE_MORE, {bridgemend: 'MENDING THE BRIDGE', newbridge: 'THE BRIDGE MENDED', bridge: 'A BRIDGE WASHED OUT', ashsquall: 'AN ASH SQUALL', shoe: 'A THROWN SHOE', herbs: 'BLOODWORT BY THE ROAD', fog: 'FOG ON THE ROAD', frost: 'A KILLING FROST', shadow: 'A SHADOW OVER THE VALLEY', pass: 'THE TOP OF THE PASS'});
+/* the water's own scenes (iq-m5-256, sim/events.js WATER): on a riverboat's deck, a ship's or the quay as the Company
+   boards (sim/deckmap.js); the map follows where the event fell (sim/events.js stageScenes), these are each one's usual */
+const MASTER = n => ({look: 'tf_sailor', at: 'stern', name: n || 'Master'});
+Object.assign(SCENES, {
+  pirates: {map: 'riverdeck', foes: c => c.branch === 0 ? [{kind: 'pirate', n: 3 + (c.grade >= 4 ? 1 : 0) + (c.grade >= 7 ? 1 : 0)}] : [], npcs: () => [MASTER()],
+    beats: {0: [B('walk', 'mid'), B('say', 'other', 'Boats in the reeds! Steel out!'), B('say', 'lead', 'Hold the rail. Nobody comes aboard.'), B('fight', {flee: .4})],
+      1: [B('walk', 'mid'), B('say', 'other', 'Boats in the reeds.'), B('say', 'lead', 'Let them see the steel.'), B('act', 'all', 'cheer', 1.5), B('say', 'npc0', 'They are turning off. Good.')]},
+    close: {0: {held: [B('act', 'other', 'cheer', 1.5), B('say', 'npc0', 'No fare from you lot. Not today.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'npc0', 'They took the strongbox. Not your fault.')]},
+      1: [B('act', 'all', 'sit', 2), B('say', 'other', 'Not even a scratch.')]}},
+  overboard: {map: 'riverdeck', npcs: () => [MASTER(), {look: 'tf_porter', at: 'bow', name: 'Deckhand'}],
+    beats: {ok: [B('walk', 'mid'), B('fx', 'splash', 'rail'), B('say', 'npc0', 'Man overboard!'), B('walk', 'rail'), B('act', 'hero', 'lift', 3), B('npc', 1, 'rail'), B('say', 'npc1', 'I thought I was gone.')],
+      bad: [B('walk', 'mid'), B('fx', 'splash', 'rail'), B('say', 'npc0', 'Man overboard!'), B('walk', 'rail'), B('fx', 'splash', 'rail'), B('say', 'lead', 'Bring her about!'), B('wait', 2), B('act', 'hero', 'lift', 3), B('npc', 1, 'rail'), B('say', 'npc1', 'Cold... so cold.')]},
+    close: {ok: [B('act', 'all', 'cheer', 1.5), B('say', 'npc0', 'A drink for whoever threw that line.')], bad: [B('act', 'all', 'sit', 3), B('say', 'other', 'Dry clothes. Now. By the stove.')]}},
+  fogbank: {map: 'riverdeck', npcs: () => [MASTER()],
+    beats: {ok: [B('walk', 'bow'), B('say', 'other', 'I cannot see the bank.'), B('act', 'hero', 'search', 3), B('say', 'hero', 'Hear that? Water on stones. Bear left.'), B('say', 'npc0', 'Left it is.')],
+      bad: [B('walk', 'mid'), B('say', 'other', 'I cannot see the bank.'), B('say', 'npc0', 'We tie up. Nobody moves till it lifts.'), B('act', 'all', 'sit', 4)]},
+    close: {ok: [B('act', 'npc0', 'wave', 1.5), B('say', 'other', 'Where did you learn that?')], bad: [B('wait', 2), B('say', 'npc0', 'Lifting. Cast off!')]}},
+  passenger: {map: 'riverdeck', npcs: c => [MASTER(), c.branch === 1 ? {look: 'tf_merchant', at: 'set', name: 'Apothecary'} : {look: 'tf_elder', at: 'set', name: 'Passenger'}],
+    beats: {0: [B('walk', 'set'), B('say', 'npc1', 'Long way to go yet. Sit, tell us yours.'), B('act', 'all', 'sit', 3), B('say', 'npc1', 'There is a place up there the old folk will not go near.'), B('say', 'hero', 'Tell us more.')],
+      1: [B('walk', 'set'), B('say', 'npc1', 'News from the road? I pay in draughts.'), B('say', 'lead', 'Done. Where to begin...'), B('act', 'lead', 'sit', 3)]},
+    close: {0: [B('act', 'npc1', 'wave', 2), B('say', 'other', 'Worth the fare, that.')], 1: [B('act', 'npc1', 'give', 2), B('act', 'lead', 'rummage', 1.5), B('say', 'other', 'Two draughts for a bit of gossip.')]}},
+  fishing: {map: 'riverdeck', npcs: () => [MASTER()],
+    beats: {ok: [B('walk', 'rail'), B('say', 'hero', 'Lend me a line?'), B('act', 'hero', 'sit', 4), B('say', 'hero', 'Something is biting!'), B('act', 'hero', 'lift', 2), B('fx', 'splash', 'rail')],
+      bad: [B('walk', 'rail'), B('say', 'hero', 'Lend me a line?'), B('act', 'hero', 'sit', 5), B('act', 'hero', 'lift', 2), B('say', 'other', 'Is that... a boot?')]},
+    close: {ok: [B('act', 'all', 'cheer', 1.5), B('say', 'npc0', 'Into the pan with it.')], bad: [B('act', 'other', 'cheer', 1.2), B('say', 'hero', 'A good boot, mind.')]}},
+  squall: {map: 'shipdeck', npcs: () => [MASTER('Captain')],
+    beats: {ok: [B('walk', 'mid'), B('say', 'hero', 'Squall coming! Lash it down!'), B('act', 'all', 'lift', 3), B('fx', 'splash', 'north'), B('say', 'npc0', 'Well called. Hold on!')],
+      bad: [B('walk', 'mid'), B('fx', 'splash', 'north'), B('say', 'lead', 'Squall! Hold on to something!'), B('act', 'all', 'kneel', 3), B('fx', 'splash', 'south'), B('say', 'other', 'The barrel! Mind the barrel!')]},
+    close: {ok: [B('wait', 2), B('say', 'other', 'Wet to the bone. Is that all?')], bad: [B('act', 'cleric', 'bandage', 3), B('say', 'npc0', 'Bruises. Nobody over the side. We were lucky.')]}},
+  stowaway: {map: 'shipdeck', npcs: c => [MASTER('Captain'), {look: c.branch === 1 ? 'tf_man_d' : 'tf_child_a', at: 'bow', name: 'Stowaway'}],
+    beats: {0: [B('walk', 'mid'), B('say', 'other', 'There is someone in the hold.'), B('npc', 1, 'set'), B('say', 'npc0', 'Irons for him!'), B('say', 'lead', 'His passage is paid. By us.'), B('act', 'lead', 'give', 2)],
+      1: [B('walk', 'mid'), B('say', 'other', 'There is someone in the hold.'), B('npc', 1, 'set'), B('say', 'hero', 'That purse is not yours.'), B('act', 'hero', 'bind', 2.5)]},
+    close: {0: [B('act', 'npc1', 'wave', 2), B('say', 'npc1', 'I will not forget this.')], 1: [B('act', 'npc0', 'give', 2), B('fx', 'coins', 'mid'), B('say', 'npc0', 'For your honesty.')]}},
+  seabeast: {map: 'shipdeck', foes: c => c.branch === 1 ? [{kind: 'seabeast', n: 1}] : [], npcs: () => [MASTER('Captain')],
+    beats: {0: [B('walk', 'north'), B('say', 'other', 'What is that, in the water?'), B('fx', 'splash', 'north'), B('act', 'all', 'search', 2), B('say', 'npc0', 'Do not look it in the eye.'), B('wait', 2), B('fx', 'splash', 'north')],
+      1: [B('walk', 'mid'), B('say', 'other', 'What is that, in the water?'), B('fx', 'splash', 'north'), B('say', 'lead', 'It is coming aboard! Steel!'), B('fight', {flee: .5})]},
+    close: {0: [B('say', 'other', 'Did you see the size of it?'), B('say', 'lead', 'Nobody will believe us.')],
+      1: {held: [B('act', 'other', 'cheer', 1.5), B('say', 'npc0', 'Back to the deep with you!')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'npc0', 'Gone. Get them below.')]}}},
+  harbourtoll: {map: 'quay', branches: ['free', 'bargain', 'deal', 'pay', 'fight', 'refused', 'greed'], yields: 1,
+    foes: c => ['fight', 'refused', 'greed'].includes(c.branch) ? [{kind: 'customs', n: 3, at: 'set'}] : [],
+    npcs: c => ['fight', 'refused', 'greed'].includes(c.branch) ? [{look: 'tf_noble_m', at: 'north', name: 'Harbour master'}] : [{look: 'tf_guard', at: 'set', name: 'Customs man'}, {look: 'tf_guard_b', at: 'set', name: 'Customs man'}, {look: 'tf_noble_m', at: 'north', name: 'Harbour master'}],
+    beats: {free: [B('walk', 'mid'), B('say', 'npc0', 'Customs. What is in the packs?'), B('say', 'hero', 'Guild business. For the crown, as it happens.'), B('say', 'npc2', 'The «G»? Let them aboard.'), B('walk', 'end')],
+      bargain: [B('walk', 'mid'), B('say', 'npc0', 'Customs. A silver a pack.'), B('say', 'hero', 'Half that, and we say nothing of your table.'), B('say', 'npc0', 'Half, then. Move along.'), B('act', 'lead', 'give', 2), B('walk', 'end')],
+      deal: [B('walk', 'mid'), B('say', 'npc0', 'Customs. A silver a pack.'), B('say', 'npc2', 'Wait. You are the guild my house speaks of.'), B('say', 'npc2', 'Carry this letter on. No duty, and coin for it.'), B('act', 'hero', 'rummage', 2), B('walk', 'end')],
+      pay: [B('walk', 'mid'), B('say', 'npc0', 'Customs. A silver a pack.'), B('say', 'hero', 'A duty on our own gear?'), B('say', 'npc0', 'Pay or stay ashore.'), B('act', 'lead', 'give', 2), B('walk', 'end')],
+      fight: [B('walk', 'mid'), B('say', 'foe0', 'Customs. A silver a pack.'), B('say', 'hero', 'No. Not a bribe with a stamp on it.'), B('fight', {fists: true, flee: .5})],
+      refused: [B('walk', 'mid'), B('say', 'foe0', 'Customs. A silver a pack.'), B('say', 'hero', 'Half, or nothing.'), B('say', 'foe1', 'Take the packs, lads!'), B('fight', {fists: true, flee: .5})],
+      greed: [B('walk', 'mid'), B('say', 'foe0', 'Customs. A silver a pack.'), B('act', 'lead', 'give', 2), B('say', 'foe1', 'That purse looks heavy. The lot.'), B('say', 'hero', 'You will not.'), B('fight', {fists: true, flee: .5})]},
+    close: {free: [B('act', 'npc2', 'wave', 2), B('say', 'other', 'Aboard, then. Mind the gangway.')], bargain: [B('fx', 'coins', 'set'), B('say', 'other', 'Half a robbery is still a robbery.')], deal: [B('act', 'npc2', 'give', 2), B('say', 'hero', 'Letter in hand. Aboard.')],
+      pay: [B('fx', 'coins', 'set'), B('say', 'other', 'Robbery, with a stamp.')],
+      fight: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('say', 'lead', 'Aboard. Before the watch comes.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'Aboard, at least. What is left of us.')]},
+      refused: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('say', 'lead', 'They started it. Aboard.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'Should have paid the half.')]},
+      greed: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('act', 'lead', 'search', 2), B('fx', 'coins', 'set'), B('say', 'lead', 'Our duty, back where it belongs.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'They took the lot.')]}}},
+  stranded: {map: 'quay', npcs: c => [c.branch === 1 ? {look: 'tf_guard_b', at: 'mid', name: 'Rider'} : {look: 'tf_woman_b', at: 'mid', name: 'Traveller'}],
+    beats: {0: [B('walk', 'mid'), B('say', 'npc0', 'Please, is there room aboard?'), B('say', 'lead', 'We have room. Come on.'), B('act', 'lead', 'give', 2), B('npc', 0, 'end'), B('walk', 'end')],
+      1: [B('walk', 'mid'), B('say', 'npc0', 'Please, is there room aboard? My house will pay.'), B('say', 'lead', 'Room for one more. Come aboard.'), B('npc', 0, 'end'), B('walk', 'end')]},
+    close: {0: [B('act', 'npc0', 'wave', 2), B('say', 'npc0', 'Bless you, all of you.')], 1: [B('act', 'npc0', 'salute', 2), B('say', 'npc0', 'My house will hear of this.')]}}});
+Object.assign(SCENE_TITLE_MORE, {pirates: 'RIVER PIRATES', overboard: 'MAN OVERBOARD', fogbank: 'FOG ON THE RIVER', passenger: 'A FELLOW PASSENGER', fishing: 'FISHING OVER THE RAIL', squall: 'A SQUALL AT SEA',
+  stowaway: 'A STOWAWAY', seabeast: 'SOMETHING IN THE WATER', harbourtoll: 'CUSTOMS ON THE QUAY', stranded: 'STRANDED ON THE QUAY'});
+export const WATER_SCENES = ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'];
 /* the closing card's meaning line: what a scene's end means for the Company, by how it went (view/hud.js) */
-export const SCENE_MEANS = {good: 'A good turn on the road: the Company walks on in better heart.', bad: 'A setback, nothing worse: the Company presses on.', none: 'A moment on the road, and the Company walks on.',
+export const SCENE_MEANS = {good: 'A good turn on the road: the Company walks on in better heart.', water: {good: 'A good turn on the water: the Company sails on in better heart.', bad: 'A setback, nothing worse: the boat goes on.', none: 'A moment on the water, and the boat goes on.', lost: 'Beaten, but nobody lost and nothing over the side for good: they mend aboard and at the next stop.'}, bad: 'A setback, nothing worse: the Company presses on.', none: 'A moment on the road, and the Company walks on.',
   lost: 'Beaten and robbed, but nobody lost: they limp on to the next stop, and mend there.', detour: h => `The way round costs about ${h} hour${h === 1 ? '' : 's'}.`};
 export const TEXT_ONLY = new Set();      // (every road event is a scene now: iq-m5-064)
 export const sceneSpec = id => SCENES[id] || null;

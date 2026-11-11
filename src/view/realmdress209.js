@@ -40,15 +40,20 @@ const TIMBER = ['#2a1e16', '#43301f', '#62482e', '#836444'];      // old timber,
 const IRON = ['#2a2a32', '#55565f', '#8c8d96'];
 const GLINT = [146, 152, 172], SCRUB = [[58, 66, 38], [80, 90, 48]];
 
-/* a peat stack: a loaf of cut turves built in courses against the weather, along the map's x (v even) or y; snow on its
-   back in the depth of winter */
+/* a peat stack (iq-m5-256, the user, 11 Nov: they read like loaves of bread at map scale): a low, square-cornered block of
+   cut turves built in courses, flat on top with its top course set in a little, along the map's x (v even) or y. Its
+   sides show the cut turf faces (dark peat, each turf's end with a darker seam round it, staggered course by course); its
+   top the turves' dry brown backs with a fleck of the grass skin; snow on its top in the depth of winter */
+const TURF = [[48, 42, 30], [70, 60, 40], [96, 82, 52], [124, 108, 70]];      // the turves' dried tops, a little of the grass skin in them
 export function peatStack(v, snow){
-  const ax = v & 1, H = (WK.peat || [3, 5])[0] + .6 + ((v >> 1) & 1)*.8, L = 3.2 + ((v >> 1) & 1)*.8, B = 2.3;
-  return relief(`pk2${v % 4}|${snow ? 1 : 0}`, ax ? B : L, ax ? L : B, H, (x, y) => { const a = Math.abs(ax ? y : x)/L, c = Math.abs(ax ? x : y)/B; if (a > 1 || c > 1) return 0;
-      const z = H*Math.min(1, (1 - Math.pow(a, 6))*1.6)*Math.min(1, (1 - c)*1.35); return Math.ceil(z/.9)*.9; },      // a ridge built up in courses of turves
-    (x, y, z, lt, nn) => { if (snow && z > H*.55 && nn[2] > .5) return [236, 240, 248]; const along = ax ? y : x, row = Math.floor(z/.9), brick = Math.floor(along*1.25 + (row & 1)*.5);
-      const edge = Math.abs(z/.9 - Math.round(z/.9)) < .18 || Math.abs(along*1.25 + (row & 1)*.5 - Math.round(along*1.25 + (row & 1)*.5)) < .14;
-      return toneOf(PEAT, lt - (edge ? .34 : 0) + (hx(brick, row, 431 + v) - .5)*.18, x, y, .08); });
+  const ax = v & 1, big = (v >> 1) & 1, H = 3.1 + big*.9, L = 3.4 + big*.8, B = 2.8, C = 1;
+  return relief(`pk3${v % 4}|${snow ? 1 : 0}`, ax ? B : L, ax ? L : B, H, (x, y) => { const a = Math.abs(ax ? y : x)/L, c = Math.abs(ax ? x : y)/B; if (a > 1 || c > 1) return 0;
+      const top = a < .84 && c < .76; return Math.max(C, Math.ceil((top ? H : H - C)/C)*C); },      // square sides, the top course set in
+    (x, y, z, lt, nn) => { const flat = nn[2] > .72;
+      if (flat){ if (snow) return [236, 240, 248]; const fleck = hx(Math.floor(x*2), Math.floor(y*2), 433 + v) < .14; return fleck ? toneOf(SCRUB.map(q => q.slice()).concat([[96, 104, 58], [120, 128, 70]]), lt, x, y, .06) : toneOf(TURF, lt + .08, x, y, .07); }
+      const along = ax ? y : x, row = Math.floor(z/C), k = along*1.15 + (row & 1)*.5, brick = Math.floor(k);
+      const seam = Math.abs(z/C - Math.round(z/C)) < .2 || Math.abs(k - Math.round(k)) < .16;      // the cut turves' ends, a dark seam round each
+      return toneOf(PEAT, lt - (seam ? .42 : 0) + (hx(brick, row, 431 + v) - .5)*.22, x, y, .1); });
 }
 /* eel traps laid out on the bank: two or three wicker cones lying, mouths to the water (the sprite's right: the map flips
    it), a stake driven in beside them; small, about a quarter of a person */
