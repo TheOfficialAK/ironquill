@@ -136,7 +136,7 @@ export async function since(ref){
   let file = null, ln = 0, n = 0;
   for (const l of diff.split('\n')){
     if (l.startsWith('+++ ')){ file = l.slice(6); continue; } const m = l.match(/^@@ -\d+(?:,\d+)? \+(\d+)/); if (m){ ln = +m[1]; continue; }
-    if (!file || !l.startsWith('+') || l.startsWith('+++')) continue;
+    if (!file || !l.startsWith('+') || l.startsWith('+++') || STATIC_SKIP.has(file)) continue;      // (the files that write the rules' own words, as the static read skips them)
     for (const {s} of literals(l.slice(1))){ if (!prose(s) && !markLit(s)) continue; n++; const t = await asRead(s);
       for (const R of wordFaults(t)) out.push(FR(R.id, R.sev, 'language', `An added line ${R.says}: "${t.slice(0, 100)}"`, `${file}:${ln}`, `The rule: ${R.src}.`)); }
     ln++; }
