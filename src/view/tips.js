@@ -75,6 +75,7 @@ const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and 
 /* ---------------------------------------------------------------- the hand-written glossary */
 export const TIPS = {
   // the guild and its standing
+  twoSaves: {title: 'Two saves', what: 'The game keeps two guilds: the one in play and one other, the previous guild, both on this device and in your account.', forWhat: 'Lets you start a new game without losing the guild you have, and go back to it later.'},
   gold: {title: 'Gold', what: 'The guild\'s coin, kept in the hall\'s coffers.', forWhat: 'Pays for rooms, recruits, wages, upkeep, repairs, the forge, couriers and shopping. Contracts and the squads\' share bring it in.'},
   renown: {title: 'Renown', what: 'How famous the guild is across the realm, earned by clearing contracts, harder grades most of all.', forWhat: 'Raises the guild\'s rank and its standing in every town. A failed defence of the hall loses some.'},
   rank: {title: 'Guild rank', what: 'The guild\'s rank, from F up to S, set by renown and a proving clear of the hardest site of each grade.', forWhat: 'Each rank opens the next grade of contracts and restores more of the hall\'s grounds. Rank S is one of the end game\'s marks.'},
@@ -499,6 +500,7 @@ TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, 
 export const NO_HOW = ['weather:', 'dwx:', 'el:', 'maffix:', 'in:', 'out:'];
 const CHARTER_TAB = 'Set it on the CHARTER (a tile of the Guild screen); it counts from the next contract.';
 const HOW = {
+  twoSaves: 'On the start page: NEW GAME starts over and keeps the guild in play as the previous one; SWITCH TO PREVIOUS GUILD swaps the two. Hold the button two seconds to confirm (twice if a guild is wiped). It needs your account online.',
   gold: 'Contracts bring most of it; the squads\' share, sales, events and quests add more. You spend it on rooms, recruits, the forge, couriers and shops; the Steward pays wages and upkeep by itself. Tap the gold at the top for the ledger.',
   renown: 'Clear contracts, harder grades and first clears above all; deeds, events and the squads (a quarter of theirs) add more. It only grows, though a lost raid costs a little.',
   rank: 'Earn the renown and clear the proving site the next rank asks for; the guild then rises by itself. The Guild screen shows what the next rank needs.',

@@ -5,6 +5,7 @@ const mk = (local) => { const log = []; let L = local, base = {v: local?.baseV |
   const c = new Cloud({getLocal: () => L && {...L, baseV: base.v}, adopt: s => { log.push('adopt ' + s.seed + '@' + s.ticks); L = {...s}; }, setBase: (v, seed) => { base = {v, seed}; log.push('base ' + v); }, pause: p => log.push('pause ' + p)});
   const store = {}; c.user = {uid: 'u', isAnonymous: true};
   c.F = {setDoc: async (ref, data) => { store[ref] = data; log.push('write ' + ref + (data.v ? ' v' + data.v : '')); }, getDoc: async ref => ({exists: () => !!store[ref], data: () => store[ref]}), serverTimestamp: () => 'ST', doc: (db, ...p) => p[p.length - 1]};
+  c.F.writeBatch = () => { const ops = []; return {set: (ref, data) => ops.push([ref, data]), commit: async () => { if (c.failBatch) throw new Error('net'); for (const [r, d] of ops){ store[r] = d; log.push('write ' + r + (d.v ? ' v' + d.v : '')); } }}; };
   c.runRef = 'run'; c.leaseRef = 'lease'; c.backupRef = 'backup';
   return {c, log, store}; };
 const wait = () => new Promise(r => setTimeout(r, 150));
@@ -33,4 +34,14 @@ for (const [name, local, remote] of cases){
 // the contract's options and site travel with the save, so another device can replay it (iq-m5-131)
 { const {c, store} = mk({seed: 1, ticks: 5, at: 1, ropts: {grade: 2}, site: 'palewatch', guild: {name: 'g', path: [[1, 2], [3, 4]]}}); c.settle(null, c.h.getLocal()); await wait(); const R = await c.readSave(store.run);
   console.log('payload carries the contract'.padEnd(46), '|', JSON.stringify({ropts: R.ropts, site: R.site, form: store.run.form, enc: store.run.enc, nestedKept: JSON.stringify(R.guild.path)})); }
+// two saves, rolling (iq-m5-223): the guild swapped in and the guild put aside in one batch, the previous lane read back
+{ const {c, log, store} = mk({seed: 1, ticks: 5, at: 1, guild: {name: 'Alpha', wipe: 'w-a'}}); c.settle(null, c.h.getLocal()); await wait(); log.length = 0;
+  const v = await c.swapLanes({seed: null, ticks: 0, at: 9, guild: {name: 'Beta', wipe: 'ng-1'}}, {seed: 1, ticks: 5, at: 9, guild: {name: 'Alpha'}, putAside: 9});
+  const R = await c.readSave(store.run), P = await c.readLane('run_previous');
+  console.log('previous lane: swap in one batch'.padEnd(46), '|', log.join(', '), '| v', v, '| run', R.guild.name, '| previous', P && P.guild.name);
+  c.failBatch = true; const v2 = await c.swapLanes({guild: {name: 'Gamma'}}, {guild: {name: 'Beta'}}), R2 = await c.readSave(store.run), P2 = await c.readLane('run_previous');
+  console.log('previous lane: a failed batch changes nothing'.padEnd(46), '|', 'v', v2, '| run', R2.guild.name, '| previous', P2 && P2.guild.name);
+  // another device holding Alpha takes Beta (its new wipe id) without asking, Alpha kept aside
+  const o = mk({seed: 1, ticks: 9, at: 1, baseV: 1, guild: {name: 'Alpha', wipe: 'w-a'}}); o.c.settle(R, o.c.h.getLocal()); await wait();
+  console.log('previous lane: another device takes the swap'.padEnd(46), '|', o.log.join(', '), '| overlay', !!o.c.overlay); }
 process.exit(0);

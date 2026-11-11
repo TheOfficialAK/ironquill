@@ -10,7 +10,8 @@ import { rideFrame } from './view/sceneride.js';      // the Company's coach in 
 import { GUILD_NAME, setGuildName, renameGuild, DEFAULT_NAME, FOUNDER, setFounderName } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
 import { loadGuild, resumeRun, adoptGuild, newGuildFromZero } from './sim/save.js';      // loading any earlier build's save (iq-m5-131)
-import { keepBackup, readBackup, keepLast, launchWipe } from './net/backup.js';
+import { keepBackup, readBackup, keepLast, launchWipe, keepMany } from './net/backup.js';
+import { swapSaves, saveSummary, finishSwap, recordOf, newId as swapId } from './sim/twosaves.js';      // two saves, rolling: NEW GAME and SWITCH TO PREVIOUS GUILD (iq-m5-223)
 import { trimSave } from './sim/trim.js';      // what grows without end, kept to what the player and the sim read (iq-m5-145)
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
 import { as3d, dungeon3d, inside3d } from './world/catalogue.js';
@@ -72,7 +73,7 @@ import { campWatch, testRecord, CN_TEST } from './sim/campnight.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
 import { gamesSceneNow } from './sim/games.js';      // the Games' tourney final, fought in the tiltyard (round 6)
-import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf } from './view/startpage.js';      // the start page (iq-m5-088)
+import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
 import { startSummary } from './view/startinfo.js';
 import { fullHeight } from './view/screenfit.js';      // the whole screen, to its foot (iq-m5-113)
 startDone('books');      // the game's code has loaded (src/boot.js painted the start page while it did)
@@ -194,7 +195,8 @@ hud.loadErr = LOAD.problem && LOAD.source === 'new' ? 'The save on this device c
    game is put away) is what a save that cannot be read is picked up from. Not before a failed load has been picked up
    (lastOk), so a new guild never takes the copy's place */
 let lastOk = LOAD.source !== 'new', lastForce = false;
-function saveGuild(){ try { trimSave(guild); const str = JSON.stringify(guild); localStorage.setItem('ironquill.guild', str); hud.saveErr = null;
+let swapping = false;      // (iq-m5-223) a swap of the two saves under way: nothing is saved over it
+function saveGuild(){ if (swapping) return; try { trimSave(guild); const str = JSON.stringify(guild); localStorage.setItem('ironquill.guild', str); hud.saveErr = null;
   if (lastOk){ keepLast({build: guild.build || null, by: window.APP_VERSION || null, at: Date.now(), why: 'last', guild: str}, lastForce); lastForce = false; } try { localStorage.setItem('ironquill.start', JSON.stringify(startSummary(guild))); } catch (e) {} } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
 /* the launch's new guild from zero (iq-m5-131, docs/launch-wipe.md): only when the game is opened with ?newguild=<id>,
    signed in with the cloud read (or with no cloud), and only once per id; the player types NEW GUILD to confirm. The
@@ -217,6 +219,42 @@ async function wipeForLaunch(id){
   paused = false; saveGuild(); save();
   for (let i = 0; i < 60 && cloud.mode === 'google' && (cloud.queued || cloud.status !== 'SAVED'); i++) await new Promise(r => setTimeout(r, 250));      // the cloud takes the new guild before the game starts again
   location.reload(); return true;
+}
+/* two saves, rolling (iq-m5-223, src/sim/twosaves.js; the user, 11 Nov): the start page's NEW GAME and SWITCH TO
+   PREVIOUS GUILD, each confirmed by holding its button two seconds. The guild in play is kept aside as the previous one,
+   on this device (IndexedDB 'other') and in the cloud (lane run_previous, written in one batch with the guild's own
+   lane) before anything is replaced; if either cannot keep it, nothing changes and the card says why. Then local
+   storage takes the guild swapped in (cleared but for the sign-in and the device, as the launch wipe does) and the game
+   opens again on it: its contract picked up by the usual rules, its time away from when it was put aside */
+const SWAP_KEEP = new Set([...KEEP_KEYS, 'ironquill.wiped']);
+function currentRecord(now){
+  guild.at = now; const sn = snapshot(true); sn.at = now;
+  return {guild: JSON.stringify(guild), run: JSON.stringify(sn), know: Object.assign({}, know), growth: Object.assign({}, growth), heard: heard.slice(), at: now, summary: saveSummary(guild, now), build: window.APP_VERSION || null};
+}
+function writeCurrent(rec, v){
+  try { const sn = JSON.parse(rec.run || 'null') || {}; sn.baseV = v || 0; sn.baseSeed = v ? sn.seed ?? null : null;
+    localStorage.setItem('ironquill.guild', rec.guild); localStorage.setItem(SAVE, JSON.stringify(sn));
+    for (const k of Object.keys(localStorage)) if (k.startsWith('ironquill.') && !SWAP_KEEP.has(k) && k !== 'ironquill.guild' && k !== SAVE) localStorage.removeItem(k);
+    localStorage.setItem('ironquill.know', JSON.stringify(rec.know || {})); localStorage.setItem('ironquill.growth', JSON.stringify(rec.growth || {})); localStorage.setItem(HEARD, JSON.stringify(rec.heard || []));
+    return true; } catch (e){ return false; }
+}
+const swapIo = () => ({
+  cloudOn: cloud.mode !== 'off', cloudReady: cloud.mode === 'google' && cloud.confirmed && !cloud.overlay,
+  current: currentRecord, other: () => readBackup('other'), cloudOther: async () => recordOf(await cloud.readLane('run_previous')),
+  keepLocal: map => keepMany(map), keepCloud: (R, P) => cloud.swapLanes(R, P), writeCurrent, newId: () => swapId()});
+async function swapGuilds(kind, held, wipe){
+  if (swapping || catchUp) return {ok: false, why: 'Nothing was changed.'};
+  swapping = true; paused = true; cloud.holdPush = true;
+  for (let i = 0; i < 40 && cloud.status === 'SYNCING'; i++) await new Promise(r => setTimeout(r, 250));      // a save already on its way to the cloud lands first
+  let r; try { r = await swapSaves(kind, {held, wipe: !!wipe}, swapIo()); } catch (e){ r = {ok: false, why: 'Nothing was changed: ' + e.message + '.'}; }
+  if (r.ok || r.partial){ location.reload(); return r; }
+  swapping = false; paused = false; cloud.holdPush = false; acc = 0; last = performance.now(); return r;
+}
+/* at launch: a swap cut short is finished or undone (src/sim/twosaves.js finishSwap) */
+async function settleSwap(){
+  const P = await readBackup('pending'); if (!P) return; const A = finishSwap(P, guild.wipe, LOAD.source !== 'new');
+  if (!A) return; const map = {}; if (A.other) map.other = A.other; if (A.drop) map.pending = null; await keepMany(map);
+  if (A.restore && cloud.mode === 'off' && writeCurrent(A.restore, 0)) location.reload();      // (with the cloud, its guild comes back from there)
 }
 const trip = () => guild.realm.trip;
 const live = () => !!(run && !run.result && trip() && (trip().phase === 'delve' || (trip().phase === 'epic' && trip().epicDeep)) && run.seed === trip().seed);      // (an epic's deep is a contract too, iq-m5-187)
@@ -415,7 +453,7 @@ function saveHeard(){ try { localStorage.setItem(HEARD, JSON.stringify(heard)); 
 const snapshot = (noGuild) => ({seed: run ? run.seed : null, ticks: run ? run.tick : 0, ropts: run ? run.ropts : null, site: run ? run.site : null, speed, at: Date.now(), baseV: base.v, baseSeed: base.seed,
   know: run ? run.knowAtStart : know, growth: run ? run.growthAtStart : growth, guildStart: run ? run.guildStart : null, ...(noGuild ? {} : {guild})});
 const localSnap = () => JSON.stringify(snapshot(true));
-function save(){ if (paused) return; saveGuild(); try { localStorage.setItem(SAVE, localSnap()); } catch (e) {} saveHeard(); cloud.push(); }
+function save(){ if (paused || swapping) return; saveGuild(); try { localStorage.setItem(SAVE, localSnap()); } catch (e) {} saveHeard(); cloud.push(); }
 function load(){ try { return JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { return null; } }
 /* replay a save's contract from its seed up to where it was */
 function replayStart(s){
@@ -714,6 +752,7 @@ function frame(now){
 /* a frame of the start page: the account's state, time away settled step by step (its share of the bar), the card from
    the save as it stands; nothing of the game is drawn behind it, and the game's clock waits */
 function startFrame(dt, now){
+  if (!START.test) START.saves = {cur: saveSummary(guild), other: guild.other || null, go: swapGuilds};      // (iq-m5-223) the two saves on the start page
   if (!START.test) START.gate = cloud.gate ? {on: true, mode: cloud.mode, busy: cloud.mode === 'connecting' || !!cloud.signingIn, signingIn: !!cloud.signingIn, error: cloud.lastError || '', signIn: () => cloud.signIn(), retry: () => cloud.retry()} : null;
   if (catchUp && !paused){ awayStep(); if (catchUp && !START.test) startStep('chronicle', 1 - catchUp.left/Math.max(1e-6, catchUp.total)); }
   if (!START.test){ if (!cloud.gate) startDone('cloud');
@@ -784,6 +823,7 @@ const focus = {};               // the last pinch's centre, per mode: the releas
 /* a long press (a finger resting about half a second without moving) opens the tip of what is under it (hud.holdAt) */
 let holdT = 0;
 function press(ev){
+  if (START.on){ const hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us; if (holdDown(hx, hy)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); return; } }      // (iq-m5-223) the hold that confirms a new game or a switch
   if (!START.on && (touched(performance.now()) || SV.swallow)){ ev.preventDefault(); return; }      // a touch on the screensaver wakes the screen and does nothing else (iq-m5-203)
   if (ev.isPrimary) pts.clear();          // a fresh touch: forget any finger the browser never told us had lifted
   pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = {x: ev.clientX, y: ev.clientY, moved: 0, t: performance.now()};
@@ -814,9 +854,10 @@ function move(ev){
   if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
 }
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
-function cancel(ev){ clearTimeout(holdT); if (drag && drag.scroll) hud.scrollFling(); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
+function cancel(ev){ if (START.on) holdUp(); clearTimeout(holdT); if (drag && drag.scroll) hud.scrollFling(); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
 function tap(ev){
   if (SV.swallow){ SV.swallow = false; pts.clear(); pinch = null; drag = null; ev.preventDefault(); return; }      // the touch that woke the screen
+  if (START.on && holdUp()){ pts.delete(ev.pointerId); ev.preventDefault(); return; }      // (lifted: the hold ends; held long enough, it already went)
   if (START.on){ pts.delete(ev.pointerId); pinch = null; drag = null; const t = ev.changedTouches ? ev.changedTouches[0] : ev, x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;      // the start page: its buttons only
     for (const h of START.hits) if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h){ h.fn(); break; } ev.preventDefault(); return; }
   const wasPinch = !!pinch || pts.size > 1; clearTimeout(holdT);
@@ -857,7 +898,7 @@ function hallBuildingAt(x, y){ const L = hall.L, k = dev.s / dev.us; if (!L || !
 
 ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   startDone('art');
-  layout(); await restore();
+  layout(); await restore(); settleSwap();
   if (!START.on) openStart('cold', startSummary(guild)); else startInfo(startSummary(guild));      // (src/boot.js opened it; the save as the game reads it)
   window.addEventListener('resize', layout);
   canvas.addEventListener('pointerdown', press); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', tap);
@@ -985,7 +1026,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     startTest: o => { if (!o){ START.on = false; START.test = false; START.bare = false; START.sc = null; START.pend = null; return null; }
       const info = Object.assign(startSummary(guild), o.info || {}); openStart(o.reason || 'cold', info); START.test = true; START.sc = null; START.pend = null; startInfo(info);
       for (const st of STEPS) START.p[st.id] = o.ready ? 1 : (o.p && o.p[st.id]) ?? (st.id === 'books' || st.id === 'art' ? 1 : .4);
-      START.gate = o.gate ? Object.assign({on: true, mode: 'signedout', busy: false, error: '', signIn: () => {}, retry: () => {}}, o.gate) : null; if (o.t != null) START.t = o.t; START.bare = !!o.bare; if (o.still != null) START.still = !!o.still; return START; }, get start(){ return START; }, hall, realm, get town(){ return curTown(); }, get hall(){ return hall; }, townOf, warmTo: (id, on) => { warmS.for = id || null; if (on != null) WARM.on = !!on; return warmS.for; }, warmState: () => { const id = warmS.id, c = id && towns.get(id); return {id, ready: !!(c && c.ready), laid: !!c, ms: Math.round(warmS.ms), wall: id ? Math.round(performance.now() - warmS.t0) : 0, done: Object.assign({}, warmS.done), warmed: warmS.warmed.slice(), long: (warmS.long || []).slice(-40), towns: [...towns.keys()], on: WARM.on}; }, WARM, arrivalOf: id => { const c = towns.get(id); return c ? {phase: !c.ready ? 'paint' : !c.prebaked ? 'prebake' : 'open'} : {phase: building.has(id) ? 'layout' : 'none'}; }, get worldCanvas(){ return world; }, get views(){ return {town: townView, hall: hallView, camp: campView, scene: sceneWV, run: view, bivouac: bivView}; }, get scale(){ return dev.s; }, startRun, know: () => know,
+      START.gate = o.gate ? Object.assign({on: true, mode: 'signedout', busy: false, error: '', signIn: () => {}, retry: () => {}}, o.gate) : null; if (o.t != null) START.t = o.t; START.bare = !!o.bare; if (o.still != null) START.still = !!o.still;
+      START.saves = o.saves === false ? null : Object.assign({cur: saveSummary(guild), other: null, go: async () => ({ok: false, why: 'Nothing was changed: a test.'})}, o.saves || {}); START.ask = o.ask ? Object.assign({held: 0, busy: false, err: null}, o.ask) : null; return START; }, get start(){ return START; }, hall, realm, get town(){ return curTown(); }, get hall(){ return hall; }, townOf, warmTo: (id, on) => { warmS.for = id || null; if (on != null) WARM.on = !!on; return warmS.for; }, warmState: () => { const id = warmS.id, c = id && towns.get(id); return {id, ready: !!(c && c.ready), laid: !!c, ms: Math.round(warmS.ms), wall: id ? Math.round(performance.now() - warmS.t0) : 0, done: Object.assign({}, warmS.done), warmed: warmS.warmed.slice(), long: (warmS.long || []).slice(-40), towns: [...towns.keys()], on: WARM.on}; }, WARM, arrivalOf: id => { const c = towns.get(id); return c ? {phase: !c.ready ? 'paint' : !c.prebaked ? 'prebake' : 'open'} : {phase: building.has(id) ? 'layout' : 'none'}; }, get worldCanvas(){ return world; }, get views(){ return {town: townView, hall: hallView, camp: campView, scene: sceneWV, run: view, bivouac: bivView}; }, get scale(){ return dev.s; }, startRun, know: () => know,
     // the save's backup slot (iq-m5-131, src/net/backup.js): what it holds, and putting it back (the game starts again on it)
     get loadNote(){ return loadNote; }, backup: async (key) => { const B = await readBackup(key || 'prev'); return B && {build: B.build, by: B.by, at: new Date(B.at).toISOString(), why: B.why, problem: B.problem || null, kb: Math.round(((B.guild || '').length + (B.run || '').length)/1024)}; },
     restoreBackup: async (key) => { const B = await readBackup(key || 'prev'); if (!B || !B.guild) return 'There is no backup on this device.'; paused = true;      // (key: 'prev', 'last' or 'damaged', iq-m5-145)
