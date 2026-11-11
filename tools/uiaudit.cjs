@@ -478,7 +478,8 @@ const STATES = [
               else if (now && SH.isSheetKind(now.k)){ const want = 'BACK TO ' + SH.nameOf(now); if (F.label !== want) nav.push(`the bar on '${M.k}' says ${F.label} but goes to '${now.k}' (${want})`); }
               else if (F.label !== 'CLOSE') nav.push(`the bar on '${M.k}' says ${F.label} but goes to ${now ? 'the scene ' + now.k : 'the screen behind'}`); } }
           // the Guild screen's tiles (iq-m5-176, D1): each drawn, and pressed, opens the sheet it names
-          if (SH && shown && M.k === 'guild' && SH.GUILD_TILES) for (const t of SH.GUILD_TILES){ const hit = q.hud.hits.find(z => z.tip === t[3] && z.fn && z.w > 60);
+          if (SH && shown && M.k === 'guild' && SH.GUILD_TILES) for (const t of SH.GUILD_TILES){ let hit = q.hud.hits.find(z => z.tip === t[3] && z.fn && z.w > 60);
+            if (!hit && T.some(t2 => /^PAGE \d+ OF \d+$/.test(t2.str))){ const pg0 = Object.assign({}, M.pg || {}); for (let pn = 1; pn < 4 && !hit; pn++){ M.pg = Object.assign({}, pg0, {guildtiles: pn}); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); hit = q.hud.hits.find(z => z.tip === t[3] && z.fn && z.w > 60); if (hit) T.push({str: t[1]}); } M.pg = pg0; }      /* (the tiles on a later page: the Text rule's pages, iq-m5-215) */
             if (!hit){ nav.push(`the Guild screen has no ${t[1]} tile`); continue; } if (!T.some(t2 => t2.str === t[1])) nav.push(`the Guild screen's ${t[1]} tile is not drawn in full`);
             const ghost = q.hud._ghost; q.hud._ghost = true; let now; try { hit.fn(); now = q.hud.modal; } finally { q.hud._ghost = ghost; q.hud._modal = M; q.hud.modal = M; }
             if (!now || now.k !== t[0] || now.prev !== M) nav.push(`the Guild screen's ${t[1]} tile opens ${now ? "'" + now.k + "'" : 'nothing'}, not '${t[0]}' over the Guild screen`); }

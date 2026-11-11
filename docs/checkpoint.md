@@ -505,3 +505,13 @@ they are; the HALL tab up from the vault level; a free raid camera with tap to f
 second"); the screen kept awake with a screensaver after 30 minutes (the wake lock let go after an hour in it); a rival
 guild's page going back where it came from. Checks `tools/police/uifix203.mjs`, `tools/uifix203.cjs`; details in
 `docs/m5-living.md`. Not merged to main; the parent may renumber the token at release.
+
+## Addendum, 11 Nov: iq-m5-215 (branch `work-uiguard215`, from main at 5bf706d, merged with `work-uifix203` and main at iq-m5-201)
+The history audit's recommendations 5, 6, 7 and 10 (signed off "all as per your recommendations"): the navigation round
+trip and the HUD's blank-sheet guard (`tools/navtrip215.cjs`); the UI audit's worst case on the SE and the small Android,
+the HUD's reserved rectangles kept clear by every label, tap targets grown to a thumb's size (`src/view/tapslop.js`) and held
+to 40 CSS px, the chronicle's three lines, every target pressed; one number formatter (`src/sim/numfmt.js`) and the
+raw-number rules on every surface; the anti-flicker probe (`tools/flicker215.cjs`). Checks `tools/police/uiguard215.mjs`,
+`tools/police/numbers215.mjs`; details in `docs/m5-living.md`. Open: the tap targets left under the floor in dense lists and
+the Treasury's small buttons sit in `tools/uiaudit-known.json` (expires 25 Nov) for a layout build; the parent was asked
+whether to hold list rows to 40 too (default 28). Built on uifix203, so it lands after it; the parent may renumber the token.
