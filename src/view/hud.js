@@ -32,6 +32,7 @@ import { figureStill } from './rig.js';      // (the hero page's figure as the w
 import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey, fullName } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, guildBeds, LODGINGS, BEDS, tierOpen, tierRank, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage, raidCountdown, raidReplays, raidReplay } from '../sim/vault.js';
+import { callLine } from '../sim/raidcall.js';      // the Steward's call for a raid (iq-m5-197)
 import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX } from '../sim/steward.js';
 import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
@@ -717,6 +718,14 @@ export class Hud {
     { const dl = wrap('The Steward sets each squad\'s standing orders by the Charter every morning, unless you have given one yourself. Captains, orders, purses and the renown pool are on the Muster board.', w - 20);      // (iq-m5-173, the guild growth's G2)
       B.push({h: 10 + dl.length*10 + 28, draw: by => { this.tipT(g, 'SQUADS', x + 10, by, DIM, 'left', 'orders'); dl.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, FAINT));
         const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 12 + dl.length*10, bw, 'THE MUSTER BOARD', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'muster', prev: this.modal}); this.withTip('muster'); }}); }
+    // squads in a raid (iq-m5-197, the user's point 7): may the Steward call home squads on your own orders when a raid is coming
+    { const on = C.callSquads !== false, dl = wrap(on ? 'When raiders come, the Steward may call home any squad the hall needs, yours too; your order comes back after the raid.' : 'When raiders come, the Steward calls home only squads on his own orders; yours stay as you set them.', w - 20);
+      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'SQUADS IN A RAID', x + 10, by, DIM, 'left', 'raidCall'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
+        [['ANY SQUAD', true], ['ONLY HIS OWN', false]].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = on === v;
+          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
+          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
+          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.callSquads = v; save(); }, tip: v ? 'raidCall:on' : 'raidCall:off'}); });
+        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
     // who builds and hires (round 3, 28 Oct): the Steward by the Purse, or the player alone
     { const on = C.stewardBuilds !== false, dl = wrap(on ? 'The Steward builds rooms (your queue first) and hires recruits by the Purse, keeping a week of wages and upkeep in hand.' : 'Only you start building work and hire recruits; the Steward builds only what you queue. Wages, upkeep and repairs are still paid.', w - 20);
       B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'BUILDING AND HIRING', x + 10, by, DIM, 'left', 'buildHire'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
@@ -2122,7 +2131,7 @@ export class Hud {
     const tw = Math.min(W - 16, textWidth(txt) + 20), x = W - 8 - tw - 2;
     g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = live ? '#3a1418' : '#2c2416'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = (Q.cols || ['#c42a2a'])[0]; g.fillRect(x + 1, ry, 3, 14);
     T(g, fit(txt, tw - 12), x + 8, ry + 4, live ? '#ff9a8a' : GOLD);
-    this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => live ? this.open({k: 'hallmap'}) : this.open({k: 'vault', back}), tip: cult ? 'cult' : live ? 'raids' : 'scouts'});
+    this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => live ? (this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'})) : this.open({k: 'vault', back}), tip: cult ? 'cult' : live ? 'raids' : 'scouts'});
   }
   /* the treasure room: its level and defences, the guards, what is safe and what is at risk, raids past and to come */
   /* pages: blocks of known height laid out between y0 and yMax; when they do not all fit, they go on pages with
@@ -2310,10 +2319,11 @@ export class Hud {
     ly = para(t ? VAULT_DEF[t] : 'Nothing but a store room: no door, no traps, no safe reserve.', x + 10, ly, w - 20, DIM) + 6;
     // what raiders are up to
     const hrs = q => Math.max(0, (q - G.clock) / (DAY/24));
-    if (R.live){ T(g, 'A RAID IS UNDER WAY', x + 10, ly, RED); this.button(g, x + w - 74, ly - 4, 64, 'WATCH', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'hallmap'}); ly += 16; }
+    if (R.live){ T(g, 'A RAID IS UNDER WAY', x + 10, ly, RED); this.button(g, x + w - 74, ly - 4, 64, 'WATCH', null); this.hits[this.hits.length - 1].fn = () => this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}); ly += 16; }
     else if (R.plan) this.tipHit(x + 8, ly - 2, w - 16, 22, 'scouts'), ly = para(`Scouts in ${R.plan.name} colours are watching the hall. A raid is coming ${(CD => !CD || CD.hours < 1 ? 'any moment' : `in about ${CD.hours} hour${CD.hours === 1 ? '' : 's'}`)(raidCountdown(G))}. More guards on post would help.`, x + 10, ly, w - 20, GOLD) + 6;
     else if ((R.protectUntil || 0) > G.clock) this.tipHit(x + 8, ly - 2, w - 16, 12, 'protection'), ly = para(`Protected: no raid can come for ${((R.protectUntil - G.clock)/DAY).toFixed(1)} more days.`, x + 10, ly, w - 20, GREEN) + 6;
     else ly = para("No raiders about. Raider and nemesis guilds near the guild's level scout a hall a day before they strike.", x + 10, ly, w - 20, FAINT) + 6;
+    { const cl = callLine(G); if (cl){ this.tipHit(x + 8, ly - 2, w - 16, 12, 'raidCall'); ly = para(cl, x + 10, ly, w - 20, GOLD) + 6; } }      // the Steward's call for the raid (iq-m5-197)
     const VT = {DEFENCE: 'defence', HOME: 'homeAdvantage', GOLD: 'safeGold', STASH: 'stash', TROPHIES: 'trophies', GUARDS: 'guards', 'LAST RAID': 'raids', STOLEN: 'stolen'};
     const sh = guardShift(G, hour, away), row = (k, v, col) => { this.tipT(g, k, x + 10, ly, FAINT, 'left', VT[k]); ly = para(v, x + 70, ly, w - 80, col || CREAM) + 3; };
     row('DEFENCE', `${defence(G, hour, away)}  ·  ${sh.post.length} on post, ${sh.sleep.length} asleep`);
@@ -2502,7 +2512,7 @@ export class Hud {
     const F = this.guild.realm.feed; panel(g, x, y, w, h, 'REALM FEED'); closeBtn();
     let ly = y + 14; const rows = [];
     // the realm's calendar (31 Oct): each day's lines under its date, "3 Thawmoot", instead of a Day N column
-    let last = null; for (let i = 0; i < F.length; i++){ const f = F[i],      /* oldest at the top, the newest at the foot (the user, 11 Nov) */ col = f.bad ? '#ff9a8a' : f.good ? GREEN : '#cfc6e4', rep = f.replay != null && raidReplay(this.guild, f.replay) ? f.replay : null, sj = !rep && FEED_LIVE(this.guild, feedSubject(this.guild, f)) ? feedSubject(this.guild, f) : null; const ln = wrap(f.text, w - 36 - (rep ? textWidth('WATCH REPLAY') + 18 : sj ? 12 : 0));      // a raid kept to be watched again: WATCH REPLAY beside its line (iq-m5-136)
+    let last = null; for (let i = 0; i < F.length; i++){ const f = F[i],      /* oldest at the top, the newest at the foot (the user, 11 Nov) */ col = f.bad ? '#ff9a8a' : f.good ? GREEN : '#cfc6e4', rep = f.replay != null && (raidReplay(this.guild, f.replay) || ((this.guild.realm.raids || {}).live || {}).start === f.replay) ? f.replay : null, sj = !rep && FEED_LIVE(this.guild, feedSubject(this.guild, f)) ? feedSubject(this.guild, f) : null; const ln = wrap(f.text, w - 36 - (rep ? textWidth('WATCH REPLAY') + 18 : sj ? 12 : 0));      // a raid kept to be watched again: WATCH REPLAY beside its line (iq-m5-136)
       if (f.day !== last){ last = f.day; rows.push([onDay(f.day, this.guild).toUpperCase(), null, FAINT, null]); } rows.push([null, ln, col, f.col, rep, sj]); }
     const fm = this.modal, WA = feedWatchRow(this, g, x, w); if (WA){ WA.draw(ly); ly += WA.h; }      // WATCH AGAIN on top, kept still above the list (iq-m5-192)
     this.scrollBlocks(g, 'feed', rows.map(([d, ln, col, dot, rep, sj]) => d ? {h: 12, draw: by => { T(g, d, x + 10, by + 1, GOLD); g.fillStyle = '#3a3448'; g.fillRect(x + 14 + textWidth(d), by + 4, Math.max(0, w - 24 - textWidth(d) - 4), 1); }} : (rep && raidReplay(this.guild, rep) ? {h: Math.max(ln.length*10 + 3, 18), draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); const cw0 = textWidth('WATCH REPLAY') + 12; chip(this, g, x + w - 10 - cw0, by - 2, 'WATCH REPLAY', () => { this.onWatchRaid && this.onWatchRaid(rep); }); this.withTip('raidReplay'); }} : {h: ln.length*10 + 3, draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col));

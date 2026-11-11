@@ -60,7 +60,7 @@ const PORT = +(process.argv[2] || process.env.PORT || 8765), DIR = process.argv[
   if (!V.was) bad.push('hall tab: could not go down to the vault level to test'); else if (V.now || V.k !== 'hallmap') bad.push(`hall tab: from the vault level it left the camera below (${JSON.stringify(V)})`);
 
   // 4. a raid: drag looks around, a tap follows
-  const RD = await p.evaluate(async () => { const q = window.__iq, G = q.guild; G.realm.raids.protectUntil = 0; q.raidSoon(0); q.advance(80); q.advance(30); q.hud.open({k: 'hallmap'}); await new Promise(f => setTimeout(f, 1500));
+  const RD = await p.evaluate(async () => { const q = window.__iq, G = q.guild; G.realm.raids.protectUntil = 0; q.raidSoon(0); for (let i = 0; i < 400 && !(G.realm.raids || {}).live; i++) q.advance(30); q.hud.open({k: 'hallmap'});      /* (raiders walk from home first since iq-m5-197) */ await new Promise(f => setTimeout(f, 1500));
     const C = q.raidCam; if (!q.hud.raidRun) return {err: 'no raid'}; return {cam: q.hud.raidRun.cam.slice()}; });
   if (RD.err) bad.push('raid: ' + RD.err); else {
     const m = await p.evaluate(() => { const d = window.__iq.dev; return {k: d.us / d.dpr, W: innerWidth, H: innerHeight}; });

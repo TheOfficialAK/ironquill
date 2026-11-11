@@ -1,0 +1,120 @@
+/* The Steward calls squads home for a raid (iq-m5-197, the user's point 7, 11 Nov: "steward should automatically control
+   and change any nearby squads within the travel time of the incoming raid of the hall to return to guard. not ALL the
+   heroes but just enough so the hall isn't definitely lost").
+   - When a raid is scouted (sim/vault.js scout, or the Cult's assault planned, sim/cult.js), the Steward reads the defence
+     with the raid's own fight (sim/run.js resolveRaid on the inputs the raid will have: raidDefenders at its hour, the
+     raiders' party, homeAdvantage), on READ.seeds readings: the raiders as many as they may bring, and one fewer.
+   - If the hall would very likely be lost (fewer than READ.fair of the readings held), he calls squads home one at a time,
+     those that can be at the hall before the raid first by how soon, then the strongest, and reads again; he stops once
+     the defence reads as a fair fight (READ.fair held), never a sure win, so not every hero comes home.
+   - A squad he calls takes the order GUARD THE HALL for the raid (q.raidCall; sim/muster.js orderOf), turns back if it is
+     on its outward road (sim/squads.js recall), and goes back to its own order after the raid and the two days of
+     protection. A squad on an order of yours is called only while the Charter's SQUADS IN A RAID lets him (the default:
+     he may, the hall coming first and the order coming back after; switched off, yours are left as you set them).
+   - The defence's cap holds (sim/vault.js raidDefenders: as many as the old barracks held, until the guild growth's G5):
+     a squad that would change nothing under it is not called, and the reading says the cap stopped him.
+   - The Company is not called here (sim/company.js stewardNext already brings it home when the hall is threatened).
+   Hooks for G5: READ (its bar), readDefence (any defence party), and plan.read (what was read, for the boards).
+   Deterministic: no dice, only the raid's own seeded fight on seeds of the plan. */
+import { DAY, HOUR, dayNo } from './realm.js';
+import { hashSeed } from './rng.js';
+import { resolveRaid } from './run.js';
+import { raidDefenders, homeAdvantage, hallTre, vaultTier } from './vault.js';
+import { guildLevel, injured, oldBeds } from './hall.js';
+import { cultParty } from './cult.js';
+import { ORDERS, orderOf, orderByYou } from './muster.js';
+import { awayNames } from './company.js';
+import { withCompany } from './pack.js';
+
+/* the reading: how many readings, how many of them must hold for a fair fight; at most `most` squads called */
+export const READ = {seeds: 3, fair: 2, most: 6};
+const clone = o => JSON.parse(JSON.stringify(o));
+const hourOf = at => Math.floor(((at || 0) % DAY) / HOUR);
+/* the raiding party as the raid will find it: the rival's (or the Cult's) */
+export const raidParty = (g, P) => P.cult ? cultParty(g) : ((g.realm.rivals || {}).list || []).find(z => z.id === P.by) || null;
+/* when a squad can be at the hall: now (at home), the hour it comes home anyway, the hour it would be back if turned now
+   on its outward road; null when it cannot be back before `at` */
+export function homeBy(g, q, at){
+  const T = q.trip, t = g.clock || 0; if (!T) return {at: t, turn: false};
+  if (T.recalled) return T.end <= at ? {at: T.end, turn: false} : null;
+  if (T.end <= at) return {at: T.end, turn: false};
+  if (t < T.arrive){ const back = t + (t - T.start); return back <= at ? {at: back, turn: true} : null; }
+  return null;      // in its dungeon, or on its way home too late
+}
+/* the defence read against the plan: the share of READ.seeds readings the hall holds, and who would fight. `home`: the
+   squads' names counted at the hall by then; `guard`: squads set to guard the hall for the reading */
+export function readDefence(g, P, home, guard){
+  const q = raidParty(g, P); if (!q || !q.heroes || q.heroes.length < 3) return {p: 1, n: 0, defenders: []};
+  const hr = hourOf(P.at), away = awayNames(g).filter(n => !home.has(n)), L = (g.squads && g.squads.list) || [];
+  const was = L.map(z => z.raidCall); for (const z of L) if (guard.has(z.id)) z.raidCall = z.raidCall || {read: true};
+  let defenders; try { defenders = raidDefenders(g, hr, away); } finally { L.forEach((z, i) => { if (was[i] === undefined) delete z.raidCall; else z.raidCall = was[i]; }); }
+  if (!defenders.length) return {p: 0, n: READ.seeds, defenders};
+  const base = {level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders,
+    rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr)};
+  const top = q.heroes.slice().sort((a, b) => b.lv - a.lv).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
+  let held = 0;
+  for (let k = 0; k < READ.seeds; k++){ const n = Math.max(3, Math.min(6, q.heroes.length - (k % 2)));
+    const run = resolveRaid(clone(Object.assign({}, base, {seed: hashSeed('raidread', q.id, P.at | 0, k) >>> 0, raiders: top.slice(0, n)})));
+    if (run.result.won) held++; }
+  return {p: held / READ.seeds, held, n: READ.seeds, defenders};
+}
+const strength = (g, q) => q.members.reduce((a, n) => a + ((g.heroes[n] && !injured(g, g.heroes[n])) ? (g.heroes[n].lv || 1) : 0), 0);
+const sig = D => D.map(d => d.name).sort().join('|');
+const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
+function feed(g, text, o){ const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
+/* the Steward's call, once a plan is made (from sim/squads.js squadsHour, the hour after the scouting); recall: the
+   squads' own turn-back. Writes plan.read {held, n, before, called, capped, late, yours} and sets q.raidCall */
+export function raidCall(g, P, recall){
+  const L = ((g.squads && g.squads.list) || []).slice().sort((a, b) => a.id - b.id), mayYours = (g.charter || {}).callSquads !== false, wc = new Set(withCompany(g));
+  if (!L.length){ P.read = {held: 0, n: 0, before: 0, called: [], capped: false, late: [], yours: [], at: g.clock || 0, none: true}; return P.read; }      // no squads: nothing to call, nothing to read
+  const fitOf = q => q.members.filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !wc.has(n));
+  // at the hall by then anyway: squads at home (no squad sets out while a raid threatens) and those home before it
+  const home = new Set(), reach = [];
+  for (const q of L){ const hb = homeBy(g, q, P.at); if (hb && !hb.turn) for (const n of q.members) home.add(n); }
+  const read0 = readDefence(g, P, home, new Set()), out = {held: read0.held || 0, n: read0.n, before: read0.held || 0, called: [], capped: false, late: [], yours: [], at: g.clock || 0};
+  P.read = out;
+  if ((read0.held || 0) >= READ.fair) return out;      // a fair fight already: nobody called
+  for (const q of L){ if (q.raidCall || fitOf(q).length < 2) continue;
+    if (orderByYou(q) && !mayYours){ out.yours.push(q.name); continue; }
+    const hb = homeBy(g, q, P.at); if (!hb){ if (q.trip) out.late.push(q.name); continue; }
+    reach.push({q, hb}); }
+  // nearest first (by the six hours), then the best fit
+  reach.sort((a, b) => Math.floor((a.hb.at - (g.clock || 0)) / (6*HOUR)) - Math.floor((b.hb.at - (g.clock || 0)) / (6*HOUR)) || strength(g, b.q) - strength(g, a.q) || a.q.id - b.q.id);
+  const guard = new Set(); let cur = read0;
+  for (const {q, hb} of reach){ if (out.called.length >= READ.most || cur.held >= READ.fair) break;
+    const h2 = new Set(home); if (hb.turn) for (const n of q.members) h2.add(n); const g2 = new Set(guard); g2.add(q.id);
+    const next = readDefence(g, P, h2, g2);
+    if (sig(next.defenders) === sig(cur.defenders)){ out.capped = out.capped || next.defenders.length >= oldBeds(g); continue; }      // under the defence's cap it would change nothing
+    guard.add(q.id); if (hb.turn) for (const n of q.members) home.add(n); cur = next;
+    out.called.push({id: q.id, name: q.name, turn: hb.turn, by: hb.at, own: orderByYou(q) ? q.order : null}); }
+  out.held = cur.held;
+  for (const c of out.called){ const q = L.find(z => z.id === c.id); q.raidCall = {by: P.name, at: P.at, was: orderOf(q)};
+    if (c.turn) recall(g, q, 'the Steward calls it home to guard the hall'); }
+  const who = P.cult ? 'the Ashen Cult\'s assault' : `${P.name}'s raid`, col = (P.cols || [])[0];
+  if (out.called.length) feed(g, `The Steward calls ${and(out.called.map(c => c.name))} home to guard the hall against ${who}: without ${out.called.length === 1 ? 'it' : 'them'} the hall would very likely fall.${out.held >= READ.fair ? ' Now it should be a fair fight.' : ' Even so it will be hard.'}`, {bad: out.held < READ.fair, col});
+  else if (out.capped) feed(g, `The Steward reads the hall's defence against ${who} as weak, but no squad would help: a raid is fought by as many as the old barracks held (${oldBeds(g)}), and they are home.`, {bad: true, col});
+  else if (out.late.length || out.yours.length) feed(g, `The Steward reads the hall's defence against ${who} as weak${out.late.length ? `, and no squad can be back in time` : ''}${out.yours.length ? `${out.late.length ? '; ' : ', and '}the Charter leaves ${and(out.yours)} on your orders` : ''}.`, {bad: true, col});
+  return out;
+}
+/* the call ends after the raid and the two days of protection (or when the scouts go with no raid): each squad back to
+   its own order; hourly from sim/squads.js */
+export function raidCallHour(g){
+  const R = g.realm.raids || {}, on = !!(R.plan || R.live) || (g.clock || 0) < (R.protectUntil || 0);
+  if (on) return;
+  for (const q of (g.squads && g.squads.list) || []) if (q.raidCall){ delete q.raidCall;
+    feed(g, `${q.name} goes back to its own orders: ${ORDERS[orderOf(q)].say}.`); }
+}
+/* the Muster board's and the treasure room's line on the call (null with no plan) */
+export function callLine(g){ const R = g.realm.raids || {}, P = R.plan || R.live, I = P && P.read; if (!I || I.none) return null;
+  const n = I.called.length;
+  if (n) return `The Steward called ${and(I.called.map(c => c.name))} home to guard the hall: his reading of the defence went from ${I.before} held of ${I.n} to ${I.held} of ${I.n}.`;
+  if (I.before >= READ.fair) return `The Steward reads the defence as a fair fight (${I.before} held of ${I.n}): no squad called home.`;
+  if (I.capped) return `The defence reads weak (${I.before} held of ${I.n}), but a raid is fought by as many as the old barracks held (${oldBeds(g)}), so no squad would help.`;
+  return `The defence reads weak (${I.before} held of ${I.n}), and no squad could be called home in time.`; }
+export const CALL_TIPS = {
+  raidCall: {title: 'Squads called home for a raid', what: 'When scouts are seen, the Steward reads how the hall would fare. If it would very likely fall, he calls home just enough squads to make it a fair fight, those back in time first.', forWhat: 'So the hall holds without calling everyone home. Called squads guard it, then go back to their orders after the protection.',
+    how: 'It happens by itself; the feed, the Muster board and the treasure room say whom he called. The Charter\'s SQUADS IN A RAID decides whether he may call squads on your orders.'},
+  'raidCall:on': {title: 'Any squad', what: 'The Steward may call home squads you gave an order to, for the raid only.', forWhat: 'The hall comes first; your order comes back after the raid.', how: 'Choose it on the Charter (GUILD, then CHARTER), under SQUADS IN A RAID.'},
+  'raidCall:off': {title: 'Only his own', what: 'The Steward calls home only squads whose orders he set; yours stay as you set them, even if the hall may fall.', forWhat: 'For when you want your squads\' orders kept whatever comes.', how: 'Choose it on the Charter (GUILD, then CHARTER), under SQUADS IN A RAID.'},
+  raiders: {title: 'Raiders on the road', what: 'The raiding party, riding from its own guild\'s home to the hall along the roads: by day, camped by the road at night. It strikes when it arrives.', forWhat: 'So you can see where the attackers are and how long the hall has.',
+    how: 'Tap them on the realm map for who they are, how many and when they arrive. Guards on post and squads at home help the defence; the Steward calls squads home if the hall would very likely fall.'}};
