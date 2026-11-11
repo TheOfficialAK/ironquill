@@ -22,7 +22,7 @@ export const MECH = {
   count: {3: 1, 4: 1, 5: 2, 6: 2, 7: 3, 8: 3}, mythic: 2, tyrant: 1,
   fury: {7: 1.5, 8: 2},                      // the soft enrage's steps grow faster
   servant: {mend: .04, every: 6, guard: .55, hp: 1.6, again: .5},
-  ground: {every: 10, last: 6, first: 6, r: 1.3, warn: 1.6, pct: .28, n: 2},
+  ground: {every: 13, last: 7, first: 8, r: 1.2, warn: 1.9, pct: .18, n: 2},      // (a rough nudge: Grade IV at 16 of 24 with .28 every 10 s)
   rite: {first: 14, every: 26, cast: 4.5, pct: .5, howl: .3, dc: 16},
   ward: {at: .5, share: .18, time: 12, mend: .08, back: 1},
   twin: {hp: .38, rise: 12, again: .4, max: 2, fall: 12},
