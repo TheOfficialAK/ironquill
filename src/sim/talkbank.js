@@ -26,6 +26,7 @@ import { seasonAt } from './calendar.js';
 import { BEDS, LODGINGS } from './hall.js';
 import { hallCondition } from './hallstage.js';
 import { freshBacks } from './backs.js';
+import { typeWord } from './armourtype.js';
 
 const L = (...a) => a;
 const day = g => Math.floor((g.clock || 0) / DAY) + 1;
@@ -525,7 +526,20 @@ TOPICS.push(
   {id: 'great_guilds', feat: ['iq-m5-218'], where: 'hall,town', w: .5,
     live: g => { const big = (((g.realm && g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive && (q.heroes || []).length >= 40)); return big.length ? {guild: big[day(g) % big.length].name} : null; },
     say: L('They say {guild} has more members than some villages have people.', 'Have you seen the size of {guild} now? A small army.', 'Little bands come and go. It\'s the great guilds you watch.'),
-    ex: L(['How many does {guild} keep on its roll now?', 'Sixty, seventy. More mouths to feed, more wages to pay.'], ['tense|What if {guild} comes for the hall?', 'Then the watch and the bell. Keep your blade by the bed.'])});
+    ex: L(['How many does {guild} keep on its roll now?', 'Sixty, seventy. More mouths to feed, more wages to pay.'], ['tense|What if {guild} comes for the hall?', 'Then the watch and the bell. Keep your blade by the bed.'])},
+  /* armour by type (iq-m5-242): a hero on how their own armour is made, or a friend's (sim/armourtype.js; the speaker's
+     own chest or helm, else a mate's; words only) */
+  {id: 'armour_look', feat: ['iq-m5-242'], where: 'hall,town,camp', w: .6,
+    live: (g, o) => { const pick = h => { if (!h) return null; for (const sl of ['chest', 'helm']){ const it = (h.gear || {})[sl], w = it && !it.unique && typeWord(it); if (w) return w.replace(/^an? /, ''); } return null; };
+      const own = pick(hero(g, o && o.name)); if (own) return {k: 'own', piece: own};
+      const m = ((o && o.mates) || []).find(n => n !== (o && o.name) && pick(hero(g, n))); return m ? {k: 'mate', mate: m, piece: pick(hero(g, m))} : null; },
+    say: L('mate|{mate}\'s {piece} suits them. Makes them look like they mean it.', 'own|This {piece} took some getting used to. I\'d not give it up now.', 'own|wry|Every strap on this {piece} has an opinion about how I sit.',
+      'own|I had the {piece} looked over in town. Good work, whoever made it.', 'mate|Did you see {mate} in that {piece}? You could pick them out across a field.', 'own|There\'s a knack to getting into a {piece} quick. I\'m learning it.',
+      'own|wry|My last one was lighter. This {piece} is warmer, I\'ll give it that.', 'own|awed|First time I wore a {piece} like this, I couldn\'t stop looking at the work in it.'),
+    ex: L(['own|What do you make of this {piece}?', 'It suits you. Looks like it was made for you.'], ['own|wry|Help me with these straps? This {piece} fights back.', 'Hold still, then.'],
+      ['mate|Seen {mate} in that {piece}?', 'Hard to miss. Made to last, that one.'], ['own|You get used to the weight of a {piece}, don\'t you?', 'After a day on the road. Mostly.']),
+    house: L('Mind the straps on that {piece} when you hang it up.', 'Oil for the buckles, and the {piece} wants brushing down.')}
+);
 /* the Steward's party's words in a raid (iq-m5-218; sim/run.js, bubbles from the raid's own talk stream) */
 export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! They\'re at the gate!', 'Not past this gate, you won\'t.', 'Ring the bell! Raiders!', 'Hold here. Make them pay for every step.'),
   fall: L('Back to the hall! I\'ve done what I can.', 'I\'m spent. Falling back!', 'To the great hall. Hold them, the rest of you!', 'That\'s all I have. Back, back!', 'Leave them to the heroes now.')};
@@ -555,11 +569,13 @@ export const FEATURES = {
   'iq-m5-229': {what: 'the Party Finder: a hero out on another guild\'s run, the farewell, a stand-in in the seat, on the way back, a name on the queue; the welcome home and catching up inside a dungeon', topics: ['finder'], run: ['rejoin'], wall: ['pf_ask', 'pf_offer', 'pf_take', 'pf_thanks', 'pf_grumble', 'pf_short']},
   'iq-m5-232': {what: 'the way forced when the party gets nowhere (the progress watchdog)', run: ['forced']},
   'iq-m5-216': {what: 'the history audit\'s gaps: the bell when raiders pass, the bridge mended, the ferryman\'s bell, Gull Rock\'s way home, a local fitting, a wake\'s mark', topics: ['bell_rung', 'bridge_wash', 'ferry_bell', 'gull_back', 'fitted', 'wake_mark']},
+  'iq-m5-242': {what: 'armour by type: every piece shows on the hero by how it is made', topics: ['armour_look']},
   'iq-m5-235': {what: 'Godhand grows G3 to G5: five tiers, the Garrison Ward, the Steward\'s party in a raid, the great guilds', topics: ['tier_up', 'hall_proud', 'lodging_up', 'ward_muster', 'ward_after', 'great_guilds'], raid: ['gate', 'fall']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  armour_look: [{k: 'own', piece: 'brigandine'}, {k: 'mate', piece: 'sallet', mate: 'Wren'}],
   tier_up: [{room: 'the forge'}], hall_proud: [{}], lodging_up: [{room: 'the Bunkhouse'}], ward_muster: [{}], ward_after: [{who: 'Gareth'}], great_guilds: [{guild: 'The Gilded Horn'}],
   bell_rung: [{town: 'Greywater', by: 'The Gilded Horn'}], bridge_wash: [{near: 'Fenwick', k: 'mending'}, {near: 'Fenwick', k: 'mended'}], ferry_bell: [{ferry: 'Fenwick Ferry'}],
   gull_back: [{k: 'calm'}, {k: 'rough'}, {k: 'cave'}], fitted: [{place: 'Saltmere'}], wake_mark: [{place: 'Millbrook', saint: 'Saint Aldric'}],

@@ -25,6 +25,7 @@ import { wouldLearn } from '../sim/forge.js';
 import { loadout } from '../sim/skills.js';
 import { swornOf } from '../sim/itemread.js';
 import { baseOf, paceWord, traitOf, TRAIT_WORDS, TRAIT_NAME, BASES } from '../sim/bases.js';
+import { typeWord, typeTip } from '../sim/armourtype.js';
 import { readFor, bestForAll, stewardWord, conditionOf, wearerOf, MAIN_WORD, pctWord, levelFor } from '../sim/itemread.js';
 import { CLASSES, className } from '../sim/classes.js';
 import { gemName, gemText, GEMS } from '../sim/forge.js';
@@ -99,6 +100,7 @@ export function cardRows(hud, g, G, it, o, x, w){
     rows.push({h: Math.max(26, NL.length*15 + 2), draw: by => { blit(g, 'sslot', X, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, X, by); blit(g, itemIcon(it), X + 1, by + 1);
       NL.forEach((l, i) => big(g, l, X + 28, by - 2 + i*15, RCOL[it.rar])); tip(X - 2, by - 2, iw + 4, NL.length*15 + 2, 'itemCard'); }});
     rows.push({h: 10, draw: by => { const a = T(g, sub, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, 'rarity:' + it.rar); }});
+    { const tw = typeWord(it); if (tw) rows.push({h: 10, draw: by => { const a = T(g, `Worn as ${tw}`, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, typeTip(it)); }}); }      // how it is made (iq-m5-242)
     rows.push({h: 12, draw: by => { const a = T(g, `Item power ${num(it.power)}`, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, 'power'); if (it.locked){ T(g, 'LOCKED', X + iw, by, GOLD, 'right'); tip(X + iw - 40, by - 2, 42, 12, 'locked'); } }}); }
   // the main number for the hero the card is for, with its change; a weapon's blow and pace
   if (hh && canUse(hh.cls, it)){
