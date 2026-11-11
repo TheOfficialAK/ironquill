@@ -15,7 +15,7 @@ import { topGradeOf } from './ladder.js';
 import { earn } from './ledger.js';
 import { rollGem, addGems } from './forge.js';
 import { gainBook } from './skills.js';
-import { fixCare } from './care.js';
+import { fixCare, CARE } from './care.js';
 import { priceScale } from './town.js';
 import { heatOpen } from './heat.js';
 import { FAMILIES, bossSpec } from './monsters.js';
@@ -106,7 +106,7 @@ function pay(g, c, i){
   if (w.k === 'gold') earn(g, w.gold, 'quests');
   else if (w.k === 'mats') for (const [k, v] of Object.entries(w.mats)) g.materials[k] = (g.materials[k] || 0) + v;
   else if (w.k === 'gem') addGems(g, [rollGem(rng(hashSeed('commgem', c.id, (g.realm.seed >>> 0) || 0)), w.grade)]);
-  else if (w.k === 'supplies'){ const K = fixCare(g); K.dress += w.dress; K.draught += w.draught; }
+  else if (w.k === 'supplies'){ const K = fixCare(g); K.dress = Math.min(CARE.carry.dress, K.dress + w.dress); K.draught = Math.min(CARE.carry.draught, K.draught + w.draught); }      // never past what the Company can carry (the rest stays in the giver's stores)
   else if (w.k === 'book') gainBook(g, rng(hashSeed('commbook', c.id, (g.realm.seed >>> 0) || 0)), 'A commission paid it');
   const C = fixComm(g); C.met++; if (w.k === 'gold') C.paidGold += w.gold; C.log.push({day: dayNo(g), kind: c.kind, fam: c.fam || null, size: c.size, took: w}); if (C.log.length > COMM.log) C.log.splice(0, C.log.length - COMM.log);
   if (C.pin === c.id) C.pin = null;
