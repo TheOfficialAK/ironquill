@@ -28,7 +28,7 @@ import { EPIC_TIPS as FOE_TIPS } from '../sim/epicfoes.js';
 import { GREAT_BEASTS } from '../sim/monsters.js';      // the epic quests' foes (E4)      // the dungeons' settings (iq-m5-067)
 import { TRAITS, SCARS } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, PERKS, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
-import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice } from '../sim/items.js';
+import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice, powerLine } from '../sim/items.js';
 import { IN_KINDS, OUT_KINDS, KIND_NOTE } from '../sim/ledger.js';
 import { HOUSES, REP_TIERS } from '../sim/houses.js';
 import { RANKS, GRADES, WEATHER, SITES, siteById, powerCap, provingSite } from '../sim/realm.js';
@@ -366,9 +366,9 @@ const levelOfPower = p => { for (let L = 1; L <= 100; L++) if (powerCap(L) >= p)
 export function itemTip(it){
   if (!it) return null;
   const rar = RAR_WORD[it.rar] || 'plain', kind = KIND_WORD[it.kind] || KIND_WORD[it.slot] || 'piece', who = whoWears(it.slot === 'ring2' ? 'ring' : it.slot, it.kind), lv = levelOfPower(it.power || 1);
-  const n = (it.affixes || []).length, u = it.unique && UNIQUE[it.unique];
+  const n = (it.affixes || []).length, PL = powerLine(it), u = PL ? [PL.name, null, PL.text] : null;      // (a unique's power, or a library power: iq-m5-199)
   return {title: it.name, what: `${/^[aeiou]/.test(rar) ? 'An' : 'A'} ${rar} ${kind} for the ${SLOT_WORD[it.slot] || it.slot}, worn by ${who}. Power ${it.power}: ${lv > 1 ? `heroes of level ${lv} and up can wear it` : 'any level can wear it'}.`,
-    forWhat: `${n ? `Its ${n} affix${n === 1 ? '' : 'es'} add${n === 1 ? 's' : ''} to the wearer` : 'It adds its power to the wearer'}${u ? ', with a unique power' : ''}. Spare, it sells for ${sellPrice(it)} gold or salvages into materials.`,
+    forWhat: `${n ? `Its ${n} affix${n === 1 ? '' : 'es'} add${n === 1 ? 's' : ''} to the wearer` : 'It adds its power to the wearer'}${u ? (PL.own ? ', with a unique power' : ', with a legendary power') : ''}. Spare, it sells for ${sellPrice(it)} gold or salvages into materials.`,
     more: u ? `${u[0]}: ${dot(u[2])}` : undefined,
     how: `Worn at once by a hero it betters; spare, it waits in the STASH, where you can lock, sell or salvage it. The forge can temper${['rar', 'epi', 'leg', 'anc'].includes(it.rar) ? ', socket' : ''} and reforge it.`, page: 'gear'};
 }
@@ -521,7 +521,7 @@ const HOW = {
   power: 'Deeper floors and harder grades drop stronger pieces; tempering at the forge adds 5% a time.',
   stash: 'It fills by itself with upgrades from contracts, shops and couriers. Open STASH to lock, sell or salvage; raise the treasure room to hold more.',
   rarity: 'Rarer pieces come from harder grades and deeper floors, from better shops as standing grows, and from the forge (forged pieces are rare or better).',
-  affix: 'Rolled when a piece is made. A reforge at the forge (tier 2) rerolls the one its wearer wants least.',
+  affix: 'Rolled when a piece is made. A reforge at the forge (tier 2) rerolls one: the one its wearer wants least, or the one you choose.',
   locked: 'Choose a piece in the STASH and tap LOCK. Each treasure room level adds two lock slots.',
   lockSlots: 'Raise the treasure room: each level adds two (a plain store room keeps two).',
   sell: 'Choose a spare piece in the STASH and tap SELL. The Steward also sells by the Purse.',
@@ -740,7 +740,7 @@ export function howFor(key, t){
       return `Raise it on its old foundation from BUILD on the HALL card, or tap its plate on the hall map: gold, with materials paying up to 40%. It goes to ${a === 'vault' ? 'level' : 'tier'} ${maxTier(a)}.`;
     case 'trait': return 'A hero has it from the start, and it never changes.';
     case 'scar': return 'Only from a fall in a Deathmark battle, and it stays for good.';
-    case 'stat': return 'Rolled on gear found, bought or forged. A reforge at the forge (tier 2) rerolls the affix its wearer wants least.';
+    case 'stat': return 'Rolled on gear found, bought or forged. A reforge at the forge (tier 2) rerolls the affix its wearer wants least, or the one you choose.';
     case 'unique': return `Only on legendary and ancestral pieces: legendary from Grade ${ROMAN[firstGradeOf('leg')]}, ancestral from Grade ${ROMAN[firstGradeOf('anc')]}.`;
     case 'recipe': return `Raise the Forge to tier ${RECIPES[a].tier} and have a smith; order it on the forge's tabs. The Steward orders some by the Purse.`;
     case 'master': return 'Met by chance once the Forge stands: lodging in Greywater, in Millbrook\'s parlour or by a fire on the road. Employ them when they offer; they stay while they are paid.';

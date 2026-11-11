@@ -286,6 +286,11 @@ The roster and the lodgings, in the game's rules. Beds from the barracks' five t
 - G2
 
 Squads at scale. Captains, the squad cap by captains and beds, standing orders, squads paying their own wages, the pooled renown with its ceiling, the Muster board. Measured on the long road with four seeds before release. Engines: logic and continuity, UI, language, policing.
+
+Built as iq-m5-186 (renumbered from 181). Its three open questions, answered by the user on 8 Nov, "as recommended":
+1. The guild's level stays as built: the middle of the Company and the longest-serving heroes, as many as the old barracks held (`sim/hall.js coreRoster`). The sign-off's "the Company and the captains" was measured and ran away (recruits come at the guild's level and the captains from them); the whole roster's middle sagged as it grew and brought more raids.
+2. The follow-up is built as iq-m5-201: the Steward hires past the old beds only while the gold also covers the Company's gear, a master's commission for its least-levelled member, on top of the reserve and the next room's want (`sim/steward.js gearFund`, `GEAR_KEEP`); the lodgings' upkeep to be lowered too if the gold is still drained (see `docs/m5-living.md`, iq-m5-201).
+3. A squad's haul and gems stay in the renown pool as built (they changed nothing measurable).
  
 - G3
 
