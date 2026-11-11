@@ -7,7 +7,7 @@ import { nine, blit } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { heroSheetStats } from '../sim/run.js';
 import { itemIcon } from './gearart.js';
-import { affixText, UNIQUE } from '../sim/items.js';
+import { affixText, UNIQUE, num } from '../sim/items.js';
 import { gearSpot, slotChoices, wearPiece, takeOff, takersOf, givePiece, allowUpgrades, SPOT_WORD, STORE_WORD } from '../sim/gear.js';
 import { tipOf } from './tips.js';
 import { the, The } from '../sim/words.js';
@@ -21,7 +21,7 @@ const WHY = {where: 'Not here: gear changes hands only between heroes in the sam
 /* what a piece would change on a hero, in plain words ("+12 health, -3 damage"), or '' */
 export function changeLine(hh, sl, it){
   const gear = hh.gear || {}, A0 = heroSheetStats(Object.assign({}, hh, {gear})), A1 = heroSheetStats(Object.assign({}, hh, {gear: Object.assign({}, gear, {[sl]: it || undefined})})), d = [];
-  for (const [k, nm] of [['hp', 'health'], ['dmg', 'damage'], ['armour', 'armour'], ['heal', 'healing']]) if (A1[k] != null && A0[k] != null && A1[k] !== A0[k]) d.push(`${A1[k] > A0[k] ? '+' : ''}${A1[k] - A0[k]}${k === 'armour' ? '%' : ''} ${nm}`);
+  for (const [k, nm] of [['hp', 'health'], ['dmg', 'damage'], ['armour', 'armour'], ['heal', 'healing']]) if (A1[k] != null && A0[k] != null && A1[k] !== A0[k]) d.push(`${A1[k] > A0[k] ? '+' : ''}${num(A1[k] - A0[k])}${k === 'armour' ? '%' : ''} ${nm}`);
   return d.join(', ');
 }
 const better = s => /^\+/.test(s) && !/-\d/.test(s);
