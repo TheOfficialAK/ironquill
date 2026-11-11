@@ -6,7 +6,7 @@ import { drawRelic } from './relicart.js';
 import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
 import { gearLayers, drawGearFx, itemIcon } from './gearart.js';
 import { drawTorch, drawLantern, heldPoint, lightKind } from './heldlight.js';
-import { drawFloorItem, pickupFx, drawPickup, stooping, LOOT_RGB, FLOOR_RAR, drawBeam, drawLootPlate, CALL, CALL_T } from './floorloot.js';
+import { drawFloorItem, pickupFx, drawPickup, stooping, LOOT_RGB, FLOOR_RAR, drawBeam, drawLootPlate, CALL, callOf, CALL_T } from './floorloot.js';
 import { drawSwing, drawHit, drawShot, drawBurst, hitFx } from './gearfx.js';
 import { spr, blit, glow, sprTint, META, atlas, big } from '../gfx/draw.js';
 import { PixelLru } from '../gfx/lru.js';
@@ -357,7 +357,7 @@ export class WorldView {
     for (const l of this.labels) if (l.kind === 'loot'){ const x = Math.round(l.x*k), y = Math.round(l.y*k); if ((this.maxLabelY && y + 12 > this.maxLabelY) || (this.minLabelY && y < this.minLabelY)) continue;
       const b = drawLootPlate(g, T, textWidth, l.it, x, y); keep.push(b); this.tagHits.push({id: 'drop:' + (l.it.id || 0), it: l.it, x: b.x, y: b.y, w: b.w, h: b.h}); }
     for (const l of this.labels) if (l.kind === 'call'){ const a = l.age, x = Math.round(l.x*k), y = Math.round(l.y*k) - 40 - Math.round(a*10); if (this.minLabelY && y < this.minLabelY) continue;
-      const word = CALL[l.it.rar], col = l.it.rar === 'anc' ? '#ffcf5a' : '#f39a48', al = a < .15 ? a/.15 : a > CALL_T - .5 ? Math.max(0, (CALL_T - a)/.5) : 1;
+      const word = callOf(l.it), col = l.it.set ? '#4fd0b0' : l.it.rar === 'anc' ? '#ffcf5a' : '#f39a48', al = a < .15 ? a/.15 : a > CALL_T - .5 ? Math.max(0, (CALL_T - a)/.5) : 1;
       g.save(); g.globalAlpha = al; big(g, word, x - Math.round(textWidth(word)*.95), y, col); g.restore(); }
     for (const l of this.labels) if (l.kind === 'roll'){
       const tw = textWidth(l.text) + 16, th = 11; let bx = Math.max(2, Math.min(W - tw - 2, Math.round(l.x*k - tw/2))), by = Math.round(l.y*k) - 18;

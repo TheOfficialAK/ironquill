@@ -27,6 +27,7 @@ import { feastsAhead, feastAt, feastName, feastFor, FEASTS } from './places.js';
 import { heldByGear, smithDetour, wornEnough } from './wear.js';
 import { REST as REST_H } from './trip.js';      // the rest on arriving somewhere (the smith's detour compares it)
 import { relicPower } from './relics.js';
+import { setSites } from './sets.js';      // item sets (iq-m5-217)
 
 /* A Company of six (the user, 3 Nov): the four founders ride with it for good (never swapped out); the guild's rank
    opens more seats, a fifth at rank C and a sixth at rank A, which only the player fills, changes or empties (the
@@ -261,7 +262,7 @@ export const questReach = (g, siteOrId, lv) => { const s = typeof siteOrId === '
   if (lv == null){ const names = companyParty(g).names; if (!names.length) return false; lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length); }
   return siteLevel(g, s) - lv <= 6; };
 export function questSite(g, lv){      // (an escort with the Company first)
-  return qdWithCompanyReady(g).map(q => siteById(q.site)).find(s => questReach(g, s, lv)) || arcSites(g).map(siteById).find(s => questReach(g, s, lv)) || questSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null; }
+  return qdWithCompanyReady(g).map(q => siteById(q.site)).find(s => questReach(g, s, lv)) || arcSites(g).map(siteById).find(s => questReach(g, s, lv)) || questSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || setSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null; }      // (an item set's quest last, now and then: sim/sets.js, iq-m5-217)
 /* an escort with the Company and fit to go in, whose dungeon the Company can take */
 export const escortWaiting = g => !!qdWithCompanyReady(g).find(q => questReach(g, q.site));
 export function stewardNext(g, place, peek){      // (peek: only looking, for the realm card; nothing is noted)

@@ -4,6 +4,7 @@
    heroes hit harder and last longer. It never raises acumen and never touches how a hero reads a fight. */
 import { powerAt, powerCap } from './realm.js';
 import { KNOWN_BASES } from './bases.js';
+import { SETS, setPowerV } from './setdata.js';
 import { POWERS, POW_ANC, UNIQUE_SHARE, powersFor, powerFits, powerText, powerValue, rangeWords } from './powers.js';
 export const SLOTS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'];
 const KIT = {
@@ -200,6 +201,14 @@ export function makeItem(r, level, floor, rar, want){
   if (!unique && KNOWN_BASES.has(base)) it.base = base;      // its base, kept (iq-m5-158, sim/bases.js): its pace and trait
   return it;
 }
+/* a set piece (iq-m5-217, sim/setdata.js): piece p of set id, in the legendary band, with a legendary's three affixes
+   and no power of its own (the set's bonuses are its power: gearStats below) */
+export function makeSetPiece(r, level, floor, id, p){
+  const S = SETS[id], [slot, name] = S.pieces[p], kind = ARMOUR.includes(slot) ? S.armour : slot, power = itemPower(level, floor, 'leg', r);
+  return {slot, kind, rar: 'leg', name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes: rollAffixes(r, slot, 'leg', power, kind), unique: null, set: {id, p}};
+}
+/* the pieces of each set a hero wears ({set id: [piece indexes]}) */
+export function setsWorn(gear){ const out = {}; for (const sl of SLOTS){ const it = gear && gear[sl]; if (!it || !it.set || !SETS[it.set.id]) continue; const L = out[it.set.id] || (out[it.set.id] = []); if (!L.includes(it.set.p)) L.push(it.set.p); } return out; }
 /* the boss's own blade */
 export function kingsbane(r, level){
   const power = Math.round(powerAt(level)*1.1);
@@ -229,6 +238,7 @@ export function score(it, cls){
   for (const a of it.affixes || []){ if (!STATS[a.st]) continue; const w = a.st === 'skill' ? (skillCalling(a.sk) === cls ? (WANT[cls] || {}).skill || .6 : 0) : WANT[cls] ? WANT[cls][a.st] || 0 : .6;      // (a skill-tied affix is worth something only to its own calling)
     s += it.power * AW * (a.v / STATS[a.st][1]) / 3 * w; }
   if (it.unique) s += it.power * .15;
+  if (it.set) s += it.power * .06;      // a set piece: a little for what it promises (iq-m5-217)
   if (it.pw && POWERS[it.pw.id]) s += it.power * .15 * (powerFits(it.pw.id, cls) ? 1 : .2);      // a power of the library: as a unique, to a calling it acts for (iq-m5-199)
   for (const q of it.sockets || []) if (q) s += it.power * .03 * (q.t + 1);                    // a set gem
   return Math.round(s);
@@ -243,8 +253,11 @@ export function gearStats(h){
     for (const q of it.sockets || []) if (q) st[GEM_ST[q.k] || 'vs_' + q.fam] += GEM_V[q.k][q.t];      // gems set at the forge
     if (it.unique) uq.add(it.unique);
     if (it.pw && powerFits(it.pw.id, h.cls)) pw[it.pw.id] = Math.max(pw[it.pw.id] || 0, it.pw.v); }      // a library power acts only for a calling it is made for (iq-m5-199)
+  const sets = setsWorn(h.gear);      // a set's bonuses (iq-m5-217): two pieces its stats, four its power (for its own callings)
+  for (const [id, L] of Object.entries(sets)){ const S = SETS[id]; if (L.length >= 2) for (const [k, v] of Object.entries(S.two)) st[k] += v;
+    if (L.length >= 4 && powerFits(S.power, h.cls)) pw[S.power] = setPowerV(id); }
   st.save = Math.min(2, Math.round(st.save)); st.spot = Math.min(3, Math.round(st.spot));   // gear can tip a roll, never decide it
-  return {st, uq, sk, pw};
+  return {st, uq, sk, pw, sets};
 }
 /* a starting kit for a hero: common and uncommon pieces around their level */
 export function starterKit(r, cls, level){

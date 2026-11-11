@@ -23,6 +23,7 @@ import { hhFx, householdWages, householdDay } from './household.js';
 import { treasuryDay } from './treasuryhub.js';
 import { titleOn } from './houses.js';
 import { PURSE } from './muster.js';      // the squads' purses (iq-m5-173)      // Knight-Captain of Varrow (Treasury II, P1)
+import { setsDay } from './sets.js';      // item sets (iq-m5-217)
 
 /* the tuning: a hero's wage is about three times a guard's post pay, and grows with the hero's level as the gold found
    does; a day's upkeep is 0.25% of what the built rooms cost, more as the guild rises (servants, stores and prices at its
@@ -233,7 +234,8 @@ function pickRecruit(g){
 }
 
 /* ---------------------------------------------------------------- once a day */
-export function stewardDay(g){ stewardDay0(g); subsDay(g);      // a path for a hero at level 10 who has none (iq-m5-066, sim/subclasses.js)
+export function stewardDay(g){ stewardDay0(g); subsDay(g); setsDay(g);      // the sets' quests heard of, seals made into pieces (iq-m5-217, sim/sets.js)
+       // a path for a hero at level 10 who has none (iq-m5-066, sim/subclasses.js)
   if (g && g.realm) treasuryDay(g); }      // then the Treasury's day (sim/treasuryhub.js): its works, houses, commissions and the Steward's one act by the Purse
 function stewardDay0(g){
   const S = fixSteward(g); if (!S) return; const b = book(g), day = dayNo(g);

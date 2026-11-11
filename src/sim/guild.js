@@ -50,6 +50,7 @@ import { qdSettle } from './questdungeons.js';
 import { stewardMayFit, keptFrom, keptFor, gearSpot } from './gear.js';
 import { refillAfter } from './refill.js';
 import { taleGold, settleTale } from './tales.js';
+import { setSettle, keepSetPiece, sealFrom } from './sets.js';      // item sets (iq-m5-217)
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -181,6 +182,7 @@ export function settle(g, run){
   if (R.bonds){ g.bonds = clone(R.bonds); for (const k in g.bonds) g.bonds[k] = Math.round(g.bonds[k]*.97*1000)/1000; }
   if (!run.squadName) for (const h of run.heroes || []){ const G = g.heroes[h.name]; if (G && G.settling > 0) G.settling--; }      // a newcomer settles in over a few of the Company's contracts (sim/people.js SETTLE)
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
+  setSettle(g, run);      // set pieces found, a set's quest run counted (sim/sets.js, iq-m5-217)
   stressSettle(g, run);      // stress carried home, a virtue found, honours and fears from what they did (sim/stress.js, iq-m5-190)
   if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: R.won}, R.stats));
   g.contracts = (g.contracts || 0) + 1;
@@ -237,7 +239,8 @@ export function clearStash(g){
   // guild needs (the next rooms, the forge's working stock) and sells the rest; without one, the old rule by rarity
   const smith = ((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0, need = smith ? matNeed(g) : null;
   const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]);      // the richest salvage first
-  for (const it of order){ if (it.locked || keptFor(g, it) || wanted(g, it) || (it.forHero && g.heroes[it.forHero])) continue;      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
+  for (const it of order){ if (it.locked || keptFor(g, it) || wanted(g, it) || (it.forHero && g.heroes[it.forHero]) || keepSetPiece(g, it)) continue;      // (the guild's only one of a set piece is kept, iq-m5-217)
+    if (it.set){ salvage(g, it.uid); salvaged++; continue; }      // a second copy of a set piece: its set's seal (sim/sets.js)      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
     if (wouldLearn(g, it)){ salvage(g, it.uid); salvaged++; continue; }      // a legendary nobody wants teaches the forge its power (the Armourer's Roll, iq-m5-199)
     if (need){ const y = salvageYield(it), use = Object.keys(y).some(k => (need[k] || 0) > 0);
       if (use){ const got = salvage(g, it.uid) || {}; for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; } else { gold += sell(g, it.uid); sold++; } continue; }
@@ -248,7 +251,7 @@ export function clearStash(g){
 export function tidy(g){
   clearStash(g);
   if (g.stash.length <= stashCap(g) + 10*((g.perks || {}).vault || 0)) return;
-  const order = g.stash.filter(it => !it.locked && !keptFor(g, it)).sort((a, b) => (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));
+  const order = g.stash.filter(it => !it.locked && !keptFor(g, it) && !keepSetPiece(g, it)).sort((a, b) => (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));
   let salvaged = 0, sold = 0, gold = 0;
   while (g.stash.length > stashCap(g) + 10*((g.perks || {}).vault || 0) && order.length){
     const it = order.shift();
@@ -318,7 +321,9 @@ export function sell(g, uid){
 export function salvage(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return null;
   if (learnPower(g, g.stash[i])){ noteFate(g.stash[i], 'learned'); const y = salvageRaw(g, i); return y; }      // its power into the Armourer's Roll first (iq-m5-199)
-  noteFate(g.stash[i], 'salvaged'); return salvageRaw(g, i);
+  if (sealFrom(g, g.stash[i])) noteFate(g.stash[i], 'sealed');      // a second copy of a set piece gives its set's seal (iq-m5-217)
+  else noteFate(g.stash[i], 'salvaged');
+  return salvageRaw(g, i);
 }
 function salvageRaw(g, i){
   const y = salvageYield(g.stash[i]), f = (1 + .25*((g.rooms || {}).forge || 0) + .1*((g.perks || {}).forge || 0)) * (1 + relicPower(g, 'salvage')); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }

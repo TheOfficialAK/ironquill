@@ -18,6 +18,7 @@
    (spots traps and hidden things more surely in the dark).
    Sized like the uniques: about a tenth more of what the hero's seat is judged by at the most (FIT below is the card's
    reckoning of it, the same numbers the Steward fits by). Reads and tables only: no dice here. */
+import { SET_POWERS } from './setdata.js';
 export const POWERS = {
   // knight: Cleave, Rallying Cry, Bulwark, Sunder
   oathwall:  ['Oath of the Wall', 'knight', 'ao', 'wardAlly', 'k_bulwark', [.3, .45], 'pc', 'Bulwark also wards the most hurt ally beside him for {v} of it.', 'shields {a} too', 'wall'],
@@ -75,6 +76,9 @@ export const POWERS = {
   swift:     ['Swift Return', 'any', 'j', 'killCd', null, [1.5, 2.5], 's', 'Each kill brings every skill round {v} sooner.', 'turns quick', 'spark'],
   steadfast: ['Steadfast', 'any', 'a', 'steady', null, [.12, .18], 'pc', 'Takes {v} less while below 30% health.', 'stands fast', 'wall']
 };
+/* every power the fight plays: the library's and the sets' four-piece powers (iq-m5-217, sim/setdata.js); the library
+   alone is what a piece rolls, the Roll learns and a page fills */
+export const PWR = Object.assign({}, POWERS, SET_POWERS);
 /* the stronger version an ancestral rolls: above the top of the range, by up to a quarter (POW_ANC) */
 export const POW_ANC = 1.25;
 /* the share of legendary and ancestral finds that are one of the named uniques (sim/items.js UNIQUE): the rest roll a
@@ -82,21 +86,21 @@ export const POW_ANC = 1.25;
 export const UNIQUE_SHARE = {leg: .2, anc: .3};
 /* a slot's group */
 export const slotGroup = slot => slot === 'weapon' ? 'w' : slot === 'offhand' ? 'o' : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? 'a' : 'j';
-export const powerOf = id => POWERS[id] ? {id, name: POWERS[id][0], cls: POWERS[id][1], slots: POWERS[id][2], kind: POWERS[id][3], sk: POWERS[id][4], lo: POWERS[id][5][0], hi: POWERS[id][5][1], unit: POWERS[id][6], words: POWERS[id][7], say: POWERS[id][8], look: POWERS[id][9]} : null;
+export const powerOf = id => PWR[id] ? {id, name: PWR[id][0], cls: PWR[id][1], slots: PWR[id][2], kind: PWR[id][3], sk: PWR[id][4], lo: PWR[id][5][0], hi: PWR[id][5][1], unit: PWR[id][6], words: PWR[id][7], say: PWR[id][8], look: PWR[id][9]} : null;
 /* a power's range: a legendary rolls within [lo, hi], an ancestral within [hi, hi*POW_ANC] */
-export const powerRange = (id, anc) => { const P = POWERS[id]; if (!P) return null; const [lo, hi] = P[5]; return anc ? [hi, hi*POW_ANC] : [lo, hi]; };
+export const powerRange = (id, anc) => { const P = PWR[id]; if (!P) return null; const [lo, hi] = P[5]; return anc ? [hi, hi*POW_ANC] : [lo, hi]; };
 const pc = v => { const p = v*100; return (Math.abs(p) < 9.95 ? String(Math.round(p*10)/10) : String(Math.round(p))) + '%'; };
 const sec = v => `${Math.round(v*10)/10} seconds`;
 /* a strength in words: a share, seconds, or for luck plain words (the dice rule: never a number to beat) */
-export const powerValue = (id, v) => { const P = POWERS[id]; if (!P) return ''; return P[6] === 'pc' ? pc(v) : P[6] === 's' ? sec(v) : v >= 2.5 ? 'much' : 'a little'; };
+export const powerValue = (id, v) => { const P = PWR[id]; if (!P) return ''; return P[6] === 'pc' ? pc(v) : P[6] === 's' ? sec(v) : v >= 2.5 ? 'much' : 'a little'; };
 /* what a power does at a strength, in plain words */
-export function powerText(id, v){ const P = POWERS[id]; if (!P) return ''; return P[7].replace('{v}', powerValue(id, v)).replace(/^([a-z])/, s => s.toUpperCase()); }
+export function powerText(id, v){ const P = PWR[id]; if (!P) return ''; return P[7].replace('{v}', powerValue(id, v)).replace(/^([a-z])/, s => s.toUpperCase()); }
 /* a range in words for the card's right edge ("30-45%", "2-3 s"); luck shows none */
-export function rangeWords(id, anc){ const P = POWERS[id], R = powerRange(id, anc); if (!P || !R || P[6] === 'luck') return null; return P[6] === 'pc' ? `${pc(R[0]).replace('%', '')}-${pc(R[1])}` : `${Math.round(R[0]*10)/10}-${Math.round(R[1]*10)/10} s`; }
+export function rangeWords(id, anc){ const P = PWR[id], R = powerRange(id, anc); if (!P || !R || P[6] === 'luck') return null; return P[6] === 'pc' ? `${pc(R[0]).replace('%', '')}-${pc(R[1])}` : `${Math.round(R[0]*10)/10}-${Math.round(R[1]*10)/10} s`; }
 /* the powers a piece can roll: its slot's group, and a calling that can wear it (canUse passed in: sim/items.js) */
 export function powersFor(slot, canWear){ const gp = slotGroup(slot); return Object.keys(POWERS).filter(id => { const P = POWERS[id]; return P[2].includes(gp) && (P[1] === 'any' || canWear(P[1])); }); }
 /* whether a power acts for a hero of this calling */
-export const powerFits = (id, cls) => !!POWERS[id] && (POWERS[id][1] === 'any' || POWERS[id][1] === cls);
+export const powerFits = (id, cls) => !!PWR[id] && (PWR[id][1] === 'any' || PWR[id][1].split('|').includes(cls));      // (a set's power names its two callings, 'a|b')
 /* The card's reckoning of a power (the same numbers the Steward fits by, sim/run.js heroFight): how much more of each
    number it gives at a strength, roughly, for a hero who carries the skill it is tied to. Damage a second counts no
    skills, so a skill's power is a share of what skills add on top (about a quarter of a fight's harm). */
@@ -107,7 +111,7 @@ const FITK = {boost: {dps: .07, hps: .12, tough: .05}, long: {dps: .05, tough: .
 /* which numbers a tied skill's power moves: a healing skill heals, a ward toughens, the rest harm */
 const HEALS = new Set(['p_light', 'c_mend', 'c_renew', 'c_beacon', 'v_mend']), WARDS = new Set(['k_bulwark', 'c_sanct', 'm_shield']);
 export function powerFit(id, v, h, carried){
-  const P = POWERS[id]; if (!P || !powerFits(id, h.cls)) return {dps: 0, tough: 0, hps: 0};
+  const P = PWR[id]; if (!P || !powerFits(id, h.cls)) return {dps: 0, tough: 0, hps: 0};
   if (P[4] && Array.isArray(carried) && !carried.includes(P[4])) return {dps: 0, tough: 0, hps: 0};      // a skill the hero does not carry: nothing
   const K = FITK[P[3]] || {}, s = v, out = {dps: (K.dps || 0)*s, tough: (K.tough || 0)*s, hps: (K.hps || 0)*s};
   if (P[3] === 'boost' && P[4]){ if (HEALS.has(P[4])){ out.dps = 0; out.tough = 0; } else if (WARDS.has(P[4])){ out.dps = 0; out.hps = 0; } else { out.hps = 0; out.tough = 0; } }
@@ -116,6 +120,6 @@ export function powerFit(id, v, h, carried){
 /* the Armourer's Roll's pages: each calling's powers (a page filled gives that calling a small lasting lift, ROLL_PAGE) */
 export const ROLL_PAGE = {dmg: .02, heal: .02};
 export const pageOf = cls => Object.keys(POWERS).filter(id => POWERS[id][1] === cls);
-export const POWER_LOOK = Object.fromEntries(Object.entries(POWERS).map(([id, P]) => [id, P[9]]));
+export const POWER_LOOK = Object.fromEntries(Object.entries(PWR).map(([id, P]) => [id, P[9]]));
 /* the callings whose page of the Armourer's Roll is filled (every power of theirs learned), read by a fight (sim/run.js) */
 export function rollPages(g){ const R = g && g.forge && g.forge.roll; const out = new Set(); if (!R) return out; for (const c of ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard']){ const P = pageOf(c); if (P.length && P.every(id => R[id])) out.add(c); } return out; }

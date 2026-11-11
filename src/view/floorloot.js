@@ -65,10 +65,13 @@ export function drawPickup(g, f, S, run, now, at){
    obtain). All view only. Common and uncommon pieces keep their small sparkle (view/world.js 'equip'). */
 export const BEAM = {rar: {h: 30, w: 3, a: .5}, epi: {h: 48, w: 5, a: .62}, leg: {h: 64, w: 7, a: .72}, anc: {h: 80, w: 9, a: .82}};
 export const CALL = {leg: 'LEGENDARY!', anc: 'ANCESTRAL!'}, CALL_T = 1.9;
+/* a set piece (iq-m5-217): its call and its sea-green beam and plate */
+export const SET_CALL = 'SET PIECE!', SET_RGB = '110,230,200';
+export const callOf = it => it && it.set ? SET_CALL : CALL[it && it.rar];
 /* the beam over a lying piece: a column of its colour, brighter at the foot, banded in its ramp, slowly pulsing; a ring of
    light on the ground under the finest */
 export function drawBeam(g, it, x, y, now){
-  const B = BEAM[it.rar]; if (!B) return; const c = LOOT_RGB[it.rar], seed = (it.id || 7)*1.37, p = .82 + .18*Math.sin(now*2.4 + seed);
+  const B = BEAM[it.rar]; if (!B) return; const c = it.set ? SET_RGB : LOOT_RGB[it.rar], seed = (it.id || 7)*1.37, p = .82 + .18*Math.sin(now*2.4 + seed);
   g.save(); g.globalCompositeOperation = 'lighter';
   const H = Math.round(B.h*(.94 + .06*Math.sin(now*1.3 + seed)));
   for (const [w, a] of [[B.w + 6, .1], [B.w + 2, .2], [B.w, .34], [Math.max(1, B.w - 4), .55], [1, .9]]){
@@ -83,7 +86,7 @@ export function drawBeam(g, it, x, y, now){
 /* the name plate at a lying piece's foot (UI pixels): a flat dark plate with a rule in the rarity's colour */
 export function drawLootPlate(g, T, textWidth, it, x, y){
   const name = it.name.length > 26 ? it.name.split(',')[0].split(' of ')[0] : it.name, tw = textWidth(name) + 8, th = 11, bx = Math.round(x - tw/2), by = Math.round(y);
-  const R = {epi: ['#432862', '#d08af0'], leg: ['#5a2c22', '#f39a48'], anc: ['#664218', '#ffcf5a']}[it.rar] || ['#22355e', '#6aaef4'];
+  const R = it.set ? ['#163e3a', '#4fd0b0'] : {epi: ['#432862', '#d08af0'], leg: ['#5a2c22', '#f39a48'], anc: ['#664218', '#ffcf5a']}[it.rar] || ['#22355e', '#6aaef4'];
   g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = '#1c1826'; g.fillRect(bx, by, tw, th); g.fillStyle = R[0]; g.fillRect(bx, by + th - 1, tw, 1); g.fillStyle = R[1]; g.fillRect(bx + 2, by + th - 1, tw - 4, 1);
   T(g, name, bx + tw/2, by + 2, R[1], 'center', false);
   return {x: bx - 1, y: by - 1, w: tw + 2, h: th + 2};
