@@ -1,0 +1,45 @@
+/* Tables and desks at a person's belt (iq-m5-191, agreed 1 Nov): a table's or a desk's top stands .37 to .45 of a
+   person (src/world/rules.js TABLE_TOP; a 25 px person: 9 to 11 px), never at the chest. The 3D tables are built so
+   (view/propart.js longtable, clothtable); the atlas's table sprites are lowered here when the atlas loads, by taking
+   rows out of their legs (the board, what lies on it and the feet kept as drawn, the legs shorter), so every view that
+   draws them (towns, the Guild Quarter, dungeons) and every cache built from the atlas sees the lower table. No sim
+   state reads it.
+   The top is measured as the policing measures it (tools/police/tables191.mjs): from the front leg's foot (the
+   lowest opaque row) up the leg to the board's underside (the first row where the run through the leg is wider than a
+   leg), and a board of TABLE_BOARD px on that. */
+export const TABLE_BOARD = 2;
+/* how many rows each sprite's legs lose: the agreed band's middle (.40 of a person, 10 px) */
+export const TABLE_LOWER = {f_table: 1, f_desk: 1, f_maptable: 2};
+
+/* the top of a table sprite in px over its foot, from RGBA pixels (w x h, row-major): {foot, under, top} or null */
+export function tableTop(px, w, h){
+  const op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && px[(y*w + x)*4 + 3] > 200;
+  let foot = -1; for (let y = h - 1; y >= 0 && foot < 0; y--) for (let x = 0; x < w; x++) if (op(x, y)){ foot = y; break; }
+  if (foot < 0) return null;
+  const cols = []; for (let x = 0; x < w; x++) if (op(x, foot)) cols.push(x); const cx = cols[cols.length >> 1];
+  let y = foot;
+  for (;;){ if (!op(cx, y - 1)) break; let l = cx, r = cx; while (op(l - 1, y - 1)) l--; while (op(r + 1, y - 1)) r++; if (r - l + 1 > 5) break; y--; }
+  const under = y - 1; return {foot, under, cx, leg: foot - under, top: foot - under + TABLE_BOARD};
+}
+
+/* the sprite's pixels with n rows taken out of its legs (from two rows under the board), the board moved down by n;
+   returns a new array the same size, the freed rows at the top left clear */
+export function lowerRows(px, w, h, n){
+  const T = tableTop(px, w, h); if (!T || n <= 0 || T.leg - 2 < n + 1) return px;
+  const out = new Uint8ClampedArray(px.length), cut0 = T.under + 2, cut1 = cut0 + n;      // rows [cut0, cut1) go
+  for (let y = 0; y < h; y++){ let src;
+    if (y >= cut1) src = y; else if (y - n >= 0) src = y - n; else continue;
+    if (y < cut1 && src >= cut0) continue;
+    out.set(px.subarray(src*w*4, (src + 1)*w*4), y*w*4); }
+  return out;
+}
+
+/* the atlas with its tables lowered, as a canvas (drawn like the image); the image itself when there is no canvas */
+export function lowerAtlas(img, META){
+  if (typeof document === 'undefined') return img;
+  try { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const q = c.getContext('2d', {willReadFrequently: false});
+    q.drawImage(img, 0, 0);
+    for (const [n, k] of Object.entries(TABLE_LOWER)){ const m = META[n]; if (!m) continue; const [sx, sy, w, h] = m;
+      const D = q.getImageData(sx, sy, w, h), L = lowerRows(D.data, w, h, k); if (L === D.data) continue; D.data.set(L); q.putImageData(D, sx, sy); }
+    c.complete = true; return c; } catch (e){ return img; }
+}

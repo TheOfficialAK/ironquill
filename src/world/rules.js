@@ -247,6 +247,12 @@ export const PERSON0 = 30, WORLD_K = PERSON0/PERSON;
 export const BODY = {knee: .12, seat: .24, waist: .36, chest: .48, shoulder: .6, eye: .8};      // (iq-m5-137: measured again on the sturdier figure, 25 px: tools/proportions137.py)
 const WAIST = [.5, .86], HEAD = [1.02, 1.6], LIE = [1.05, 1.45], SEAT = [.2, .3];      // (iq-m5-137: a seat may stand a row over the shorter sitter's hip, a cart's bed at a short man's chest)      // a seat at the sitter's hip (BODY.seat)
 export const DOORWAY = [.92, 1.2];
+/* a table's or a desk's top at a person's belt (iq-m5-191, agreed 1 Nov): .37 to .45 of the person as now drawn (9 to
+   11 of 25 px), never the chest; a counter stays at the waist as it is (SCALE counter, stall). Measured on the 3D tables'
+   dims.top and on the table sprites' pixels as drawn (src/gfx/tabletop.js tableTop; tools/police/tables191.mjs) */
+export const TABLE_TOP = [.37, .45];
+/* the table- and desk-like pieces held to it: sprites (lowered as the atlas loads, gfx/tabletop.js TABLE_LOWER) and 3D models */
+export const TABLE_SPRITES = ['f_table', 'f_desk', 'f_maptable'], TABLE_MODELS = ['longtable', 'clothtable'];
 export const SCALE = {
   // the square's centrepieces, by the place's size
   fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
@@ -278,7 +284,7 @@ export const SCALE = {
   hedge: {h: [.35, .7]}, hedgetall: {h: [.6, 1.1]}, wall_lo: {h: [.29, .6]}, wall_post: {h: [.6, .9]}, fence: {h: [.3, .6]}, paling: {h: [.3, .6]}, grave: {h: [.25, .7]}, flowerbed: {h: [.15, .3]}, topiary: {h: [.7, 1.2]},
   // the guild's gear and things indoors
   weaponrack: {h: [.8, 1.7]}, armourstand: {h: [1, 1.6]}, target: {h: [.8, 1.2]}, dummy: {h: [1, 1.4]}, ringrope: {h: [.5, .9]}, anvil: {h: [.6, .9]}, grindstone: {h: [.8, 1.1]},
-  longtable: {h: [.6, .8]}, hitchrail: {h: [.6, 1.4]}, oven: {h: [.9, 1.3]}, breadrack: {h: [.8, 1.1]}, dressform: {h: [.9, 1.2]}, clothtable: {h: [.6, .9]}, counter: {h: [.6, .8]},
+  longtable: {h: [.45, .65], top: TABLE_TOP, seat: SEAT}, hitchrail: {h: [.6, 1.4]}, oven: {h: [.9, 1.3]}, breadrack: {h: [.8, 1.1]}, dressform: {h: [.9, 1.2]}, clothtable: {h: [.55, .85], top: TABLE_TOP}, counter: {h: [.6, .8]},
   // (iq-m5-073: the smith's tub at the knee, its tongs to the waist; a shield rack to the chest; a chest at the knee)
   strongbox: {h: [.3, .5]}, quench: {h: [.38, .8]}, shieldrack: {h: [.6, 1]}, gearchest: {h: [.35, .6]}, spapool: {h: [.1, .2]}, hotspring: {h: [.2, .35]},
   // the signatures' (iq-m5-042): an iced slab at a counter's height, eel traps knee high, a weir's stakes and lantern a
@@ -325,7 +331,7 @@ export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what:
   const RH = R.h.map(v => +(v*WORLD_K).toFixed(3));      // (the whole height in the old person: the world kept its size, iq-m5-137)
   if (h < RH[0] - 1e-6 || h > RH[1] + 1e-6) out.push({what: 'height', got: +h.toFixed(2), want: RH});
   if (R.across && (a < R.across[0] || a > R.across[1])) out.push({what: 'across', got: a, want: R.across});
-  for (const k of ['bed', 'counter', 'clear', 'door', 'long', 'lie', 'seat']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
+  for (const k of ['bed', 'counter', 'clear', 'door', 'long', 'lie', 'seat', 'top']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
   return out; }
 /* ------------------------------------------------------------------ the realm map's scale (30 Oct) */
 /* The user, 30 Oct: "the realism engine needs to look at scaling of things, like a boat vs the river it's travelling
