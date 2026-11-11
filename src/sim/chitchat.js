@@ -10,6 +10,8 @@ import { placeById } from './world.js';
 import { weatherAt, DAY, HOUR, powerAt, NODES, HALL } from './realm.js';
 import { seasonAt } from './calendar.js';
 import { precipFalls } from '../world/rules.js';
+import { FORGE_SAY } from './powertalk.js';
+import { POWERS } from './powers.js';
 /* the sky as it is said where they are (iq-m5-094): a wet day falls as snow in the cold country in the depth of winter
    (world/rules.js precipFalls, as the views draw it), so the talk is of snow there, not rain. Talk only */
 function skyOf(g, o){ const W = weatherAt(g); if (W.k !== 'rain' && W.k !== 'storm') return W; const P = o && o.place ? placeById(o.place) : null, n = P ? NODES[P.node] : [HALL.x, HALL.y];
@@ -60,8 +62,8 @@ const CAMP_SAY = ['Who\'s got first watch?', 'Pass the bread, and the salt.', 'A
 
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 /* the count of lines it can say (for the notes and the policing) */
-export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length;
-export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY};
+export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY, FORGE_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length;
+export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY, FORGE_SAY};
 
 export function heroChat(g, name, where, o, rnd){
   const r = rnd || Math.random, pick = a => a[Math.floor(r()*a.length)], P = o && o.place ? placeById(o.place) : null, mates = ((o && o.mates) || []).filter(n => n !== name && g.heroes[n]);
@@ -72,6 +74,8 @@ export function heroChat(g, name, where, o, rnd){
   const q = questLog(g).find(e => e.state === 'inhand' || e.tracked) || questLog(g).find(e => e.state === 'accepted'); if (q) add(QUEST_SAY, where === 'town' ? 1.2 : .8, {quest: q.title});
   if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
   if (where === 'hall') add(HALL_SAY, 2);
+  if (where === 'hall' && g.forge){ const day = Math.floor((g.clock || 0)/DAY), R = g.forge.roll || {}, L = Object.entries(R).filter(([id, e]) => POWERS[id] && e && e.day != null && day - e.day <= 3).sort((a, b) => b[1].day - a[1].day)[0], I = g.forge.lastImprint;      // the forge's news (iq-m5-182)
+    if (L) add(FORGE_SAY.learned, 2.5, {power: POWERS[L[0]][0]}); if (I && POWERS[I.pid] && day - I.day <= 3) add(FORGE_SAY.imprinted, 3, {power: POWERS[I.pid][0]}); }
   if (where === 'camp') add(CAMP_SAY, 2);
   // a newcomer's own weeks (iq-m5-147, sim/newtalk.js): their own lines while they find their feet, and a founder's word
   // about one of them who is there (a founder only: the newcomer's friends at the hall are the founders)

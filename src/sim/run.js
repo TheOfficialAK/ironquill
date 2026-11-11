@@ -303,7 +303,7 @@ function pwSet(run, h, pw){ h.pw = pw || {}; h.pwSk = null; h.pwK = null;
 function pwFire(run, h, id, o){ const P = POWERS[id]; if (!P) return; const t = run.t, L = h.pwLk || (h.pwLk = {}); if ((L[id] || -99) > t && !(o && o.force)) return; L[id] = t + PWT.look;
   const S = run.pwSaid || (run.pwSaid = new Set()), first = !S.has(id + '|' + h.id), nm = first || !(h.pwNm > t); if (nm) h.pwNm = t + PWT.name;      // (the first time it fires, its name always shows)
   run.events.push(Object.assign({type: 'power', id: h.id, pid: id, look: P[9], name: P[0], nm, x: h.x, y: h.y}, o || {}));
-  if (first){ S.add(id + '|' + h.id); const a = o && o.to != null ? run.heroes.find(q => q.id === o.to) : null;
+  if (first){ S.add(id + '|' + h.id); if (!run.scene) note(run, 'power_fired', {who: h, item: P[0]});      // the Company's word on it (sim/powertalk.js) const a = o && o.to != null ? run.heroes.find(q => q.id === o.to) : null;
     if (!run.scene) logLine(run, `${h.name}'s ${P[0]} ${P[8].replace('{a}', a ? a.name : 'an ally')}.`, 'power'); } }
 /* a skill as a power changes it before it is cast: its power, its time, one more target, its reach */
 function pwPre(h, q, L){ const qq = Object.assign({}, q);
@@ -1266,7 +1266,7 @@ function obtain(run, finder, it){
   h.gear[pick.sl] = it; if (old) run.items.push(old); refresh(run, h); run.upgrades++;
   (run.haul || (run.haul = [])).push({it, who: h.name, slot: pick.sl, old: old || null});      // THE HAUL's record (sim/haul.js, iq-m5-158): no dice, nothing read back by the fight
   run.events.push({type: 'equip', id: h.id, n: Math.round(pick.up*1000)/10, ic: it.ic, rar: it.rar, drop: it, from: finder.id});
-  note(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]}); moodEvent(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', h);
+  note(run, it.rar === 'leg' || it.rar === 'anc' ? 'power_find' : it.rar === 'epi' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]});      // (a legendary's own talk, iq-m5-182) moodEvent(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', h);
   if (h !== finder) bondEvent(run, finder, h, .012);
   if ((it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc') && hasTrait(h, 'greedy')) for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, -.025);   // nobody likes watching the greedy one gloat
   if (h === finder){ logLine(run, `${h.name} puts on ${the(it.name)} (${gainWords(pick)}).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
