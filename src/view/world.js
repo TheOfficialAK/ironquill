@@ -1031,8 +1031,11 @@ export class WorldView {
     // two people side by side at a hair's depth from each other keep one order, by who they are, so neither flickers in front
     // of the other as they shuffle (the anti-flicker probe, tools/flicker215.cjs, iq-m5-215); people further apart than
     // DEPTH_TIE in depth are drawn by their depth as always. View only
-    for (let i = 0; i + 1 < D.length; i++){ const a = D[i], b = D[i + 1]; if (!a[3] || !b[3] || !a[3].u || !b[3].u || a[3].cover || b[3].cover) continue;
-      if (b[0] - a[0] < DEPTH_TIE && String(a[3].u.id) > String(b[3].u.id)){ D[i] = b; D[i + 1] = a; } }
+    { const P = []; for (let i = 0; i < D.length; i++){ const q = D[i][3]; if (q && q.u && !q.cover) P.push(i); }      // (the people in the order, whatever lies between them)
+      // people in a run each within DEPTH_TIE of the next (a cluster no deeper than twice that) drawn by who they are
+      for (let j = 0; j < P.length;){ let k = j; while (k + 1 < P.length && D[P[k + 1]][0] - D[P[k]][0] < DEPTH_TIE && D[P[k + 1]][0] - D[P[j]][0] < 2*DEPTH_TIE) k++;
+        if (k > j){ const idx = P.slice(j, k + 1), ents = idx.map(i => D[i]).sort((a, b) => String(a[3].u.id) < String(b[3].u.id) ? -1 : 1); idx.forEach((i, n) => { D[i] = ents[n]; }); }
+        j = k + 1; } }
     // who is lit as a whole this frame (view/unitlight.js): people on the screen within reach of a light that is shaped by
     // what stops it (a plain ambient or a soft pool never cuts anyone), the nearest the middle first
     let UL = null;

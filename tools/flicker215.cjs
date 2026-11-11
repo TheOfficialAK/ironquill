@@ -12,7 +12,7 @@
 // Usage: node tools/flicker215.cjs [port] [seconds a scene] [scenes]   (prints "nothing flickers" when all is well)
 const { chromium } = require('playwright');
 const PORT = process.argv[2] || process.env.PORT || 8765, SECS = +(process.argv[3] || 14), ONLY = process.argv[4] ? process.argv[4].split(',') : null;
-const WIN = 1000, DITHER = .3;      // ms: back to what it was within this is a flicker; tiles of depth apart under which two figures' order is a hair's      // ms: back to what it was within this is a flicker
+const WIN = 1000, DITHER = .2;      // (DITHER: the game's own tie zone, view/world.js DEPTH_TIE)      // ms: back to what it was within this is a flicker; tiles of depth apart under which two figures' order is a hair's      // ms: back to what it was within this is a flicker
 /* a slot's values over time (runs collapsed): A then B then A, the B (and the time away from A) under WIN */
 function flicks(seq){ const runs = []; for (const [t, v] of seq){ const r = runs[runs.length - 1]; if (r && r.v === v) r.end = t; else runs.push({v, t, end: t}); }
   const out = []; for (let i = 0; i + 2 < runs.length; i++) if (runs[i].v === runs[i + 2].v && runs[i + 2].t - runs[i + 1].t < WIN) out.push({a: runs[i].v, b: runs[i + 1].v, at: runs[i + 1].t, ms: Math.round(runs[i + 2].t - runs[i + 1].t)});
