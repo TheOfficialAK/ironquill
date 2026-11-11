@@ -176,7 +176,7 @@ function ambush(run, heroes, A){
   const ok = A.check(spot, 10 + run.grade, Math.round(((spot.st && spot.st.spot) || 0)), ['SPOTTED IT', 'AMBUSH!']);
   if (ok){ L.met.ambush = 'spotted'; A.log(`${spot.name} hears them a heartbeat early: monsters closing in from behind! The party turns and strikes first.`, 'gold'); for (const f of foes){ A.hurtFoe(f, f.maxHp*.18); f.cd = 2.2; } }
   else { L.met.ambush = 'missed'; A.log('Ambush! Monsters burst out of the dark behind the party and strike before anyone turns.', 'bad');
-    const backs = heroes.filter(h => !A.isTank(h)); for (const f of foes){ const h = A.br.pick(backs.length ? backs : heroes); A.hurtPct(h, .045); } }
+    const backs = heroes.filter(h => !A.isTank(h)), ar = rng(hashSeed(run.seed, 'ambushed', run.floorIdx)); for (const f of foes){ const h = ar.pick(backs.length ? backs : heroes); A.hurtPct(h, .045); } }      // (who is caught: a stream of its own, never the talk's, iq-m5-202: talk drawn more or less never changes who is hurt)
 }
 /* the happening's staging while the party sees to it (run.busy.kind 'ladder'): walk there, kneel or bind, the dice, after */
 export function ladderBusy(run, heroes, A){

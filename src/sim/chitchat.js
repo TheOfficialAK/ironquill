@@ -22,6 +22,7 @@ import { saidLately, VIEW_MEM } from './voices.js';
 import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
 import { FOUNDER_PART } from './classes.js';
 import { COMM_SAY, HEAT_SAY } from './heattalk.js';      // commissions and the Heat dial in talk (iq-m5-203)
+import { topicChat, topicExchange, otherLine, reunionExchange, TALKBANK_TUNE } from './talkbank.js';      // what is going on, as the builds since natural talk added it (iq-m5-202)
 
 const PLACE_KIND = {
   capital: ['I have never seen so many people in one street.', 'The palace looks taller every time.', 'Everything in {place} costs twice what it should.', 'You could get lost in {place} for a week.', 'The cathedral bells again. Every hour, on the hour.', 'Half the realm\'s gold walks these streets.'],
@@ -91,6 +92,9 @@ export function heroChat(g, name, where, o, rnd){
   LAST.kind = null; const st = joinStage(g, name), newMate = FOUNDER_PART[name] ? mates.find(n => joinStage(g, n)) : null;
   if (st && NEW_SAY[st]) add(sayHere(NEW_SAY[st], where), 6*JOIN_TUNE.views[st], {}, 'newcomer');
   else if (newMate){ const ns = joinStage(g, newMate); if (ABOUT_NEW[ns]) add(sayHere(ABOUT_NEW[ns], where), 3*JOIN_TUNE.views[ns], {new: newMate}, 'newcomer'); }
+  // what is going on now (sim/talkbank.js, iq-m5-202): a raid coming, squads called home, a dungeon filled again, a friend
+  // worn thin, the coach ride in; weighed up when something is going on, so the talk follows the situation
+  { const tc = topicChat(g, name, where, o, r, t => saidLately(null, t)); if (tc) add([tc.text], TALKBANK_TUNE.chat, {}, 'topic:' + tc.topic); }
   if (!pool.length) return null;
   // a line said lately (by anyone) is not said again inside the span (iq-m5-114); a pool with nothing fresh steps aside
   for (const p of pool) p[0] = p[0].filter(t => !saidLately(null, fill(t, p[2]))); const live = pool.filter(p => p[0].length); if (!live.length) return null;
@@ -136,6 +140,12 @@ export function heroExchange(g, name, where, o, rnd){
   // a newcomer's weeks, and a full Company together (iq-m5-147)
   const nx = newcomerExchange(g, name, mates, where, o, r); if (nx) return nx;
   const ch = chorus(name, mates, where, r); if (ch) return ch;
+  // a reunion (sim/talkbank.js, iq-m5-202): the welcome or the returner's own words, the answer, then the news since
+  if (r() < TALKBANK_TUNE.reunion){ const rx = reunionExchange(g, name, Object.assign({}, o, {mates: mates.map(m => m.name)}), r, t => saidLately(null, t)); if (rx) return rx; }
+  // an exchange about what is going on (sim/talkbank.js, iq-m5-202): the reply from one of the others, never the friend it is about
+  if (r() < TALKBANK_TUNE.ex){ const tx = topicExchange(g, name, where, Object.assign({}, o, {mates: mates.map(m => m.name)}), r, t => saidLately(null, t));
+    if (tx){ const by = mates.filter(m => !tx.about || m.name !== tx.about), b = by.length ? by[Math.floor(r()*by.length)] : null;
+      if (b) return {text: tx.text, by: name, mood: tx.mood, fam: 'topic', topic: tx.topic, reply: {name: b.name, text: tx.reply}}; } }
   // the speaker opens (else another of them, when nothing fits the speaker); one of the others answers. Those who may
   // answer are drawn from everyone there (iq-m5-147: before, only the first three, so a fifth or sixth never answered)
   const pool = mates.slice(); for (let i = pool.length - 1; i > 0; i--){ const j = Math.floor(r()*(i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
@@ -182,6 +192,7 @@ export function folkMood(g, role, o, rnd){
   const T = role === 'minstrel' ? MINSTREL : role === 'patron' ? PATRON : FOLK, keys = [];
   if (o && o.raided) keys.push('burned', 'burned'); if (o && o.feast) keys.push('feast', 'feast'); if (W.k === 'storm') keys.push('storm'); if (W.k === 'fog') keys.push('fog'); if (W.k === 'snow') keys.push('snow');
   if (cult) keys.push('cult'); if (H >= 5 && H < 8) keys.push('dawn'); if (H >= 23 || H < 3) keys.push('late'); if (o && o.hardship) keys.push('hardship');
+  if (role === 'folk' && r() < TALKBANK_TUNE.folk){ const x = otherLine(g, 'folk', 'town', o || {}, r, t => saidLately(null, t)); if (x) return x.text; }      // what is going on (sim/talkbank.js, iq-m5-202)
   const ok = keys.filter(k => T[k]); if (!ok.length || r() < .45) return null;
   const L = T[ok[Math.floor(r()*ok.length)]]; return L[Math.floor(r()*L.length)];
 }
