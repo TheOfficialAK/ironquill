@@ -41,8 +41,9 @@ export const ORDERS = {
   train: {word: 'TRAIN', say: 'train', line: 'They stay at the hall and drill in the training yard.', earns: false, out: false},
   follow: {word: 'FOLLOW THE COMPANY', say: 'follow the Company', line: 'A day behind the Company, they take the contract nearest to where it went, close at hand if it needs carrying out.', earns: true, out: true}};
 export const ORDER_KEYS = Object.keys(ORDERS);
-/* a squad's order as it stands: the player's when set, else the Steward's, else contracts */
-export const orderOf = q => (q && ORDERS[q.order] ? q.order : q && ORDERS[q.steward] ? q.steward : 'contracts');
+/* a squad's order as it stands: guarding the hall while the Steward has called it home for a raid (q.raidCall, sim/
+   raidcall.js, iq-m5-205), the player's when set, else the Steward's, else contracts */
+export const orderOf = q => (q && q.raidCall ? 'guard' : q && ORDERS[q.order] ? q.order : q && ORDERS[q.steward] ? q.steward : 'contracts');
 export const orderByYou = q => !!(q && ORDERS[q.order]);
 /* the player sets an order, or leaves it to the Steward (null) */
 export function setOrder(g, id, order){ const q = ((g.squads && g.squads.list) || []).find(z => z.id === id); if (!q) return false;
@@ -75,7 +76,7 @@ export function leadLine(G, q){ const h = G.heroes[q.leader] || {};
   if (canCaptain(h)) return `Captain ${q.leader} (${callOf(h)})${captainLodges(G, q.leader) ? ', who lodges on Captains\' Row' : ''}, with ${q.members.length - 1} more.`;
   return `Led by ${q.leader} (${callOf(h)}), with ${q.members.length - 1} more: a captain leads from level ${CAPTAIN.lv}.`; }
 /* a squad's order, in words: the order and whose it is */
-export const orderLine = q => `${ORDERS[orderOf(q)].word}: ${orderByYou(q) ? 'your order' : 'the Steward\'s choice'}${q.trip && !ORDERS[orderOf(q)].out ? ', once it is home' : ''}.`;
+export const orderLine = q => q && q.raidCall ? `GUARD THE HALL: the Steward called it home for ${q.raidCall.by === 'The Ashen Cult' ? 'the Cult\'s assault' : `${q.raidCall.by}'s raid`}; back to ${ORDERS[q.order] ? 'your' : 'his'} order, ${ORDERS[ORDERS[q.order] ? q.order : ORDERS[q.steward] ? q.steward : 'contracts'].say}, once the raid and its two days of protection are past.` : `${ORDERS[orderOf(q)].word}: ${orderByYou(q) ? 'your order' : 'the Steward\'s choice'}${q.trip && !ORDERS[orderOf(q)].out ? ', once it is home' : ''}.`;
 /* a squad's purse, in words */
 export function purseLine(G, q){ if (q.resting && !q.trip) return `Purse ${money(q.purse)} gold. Home to rest after a loss: its heroes draw half a wage from the guild meanwhile.`;
   return `Purse ${money(q.purse)} gold: it pays its own heroes' wages first.`; }

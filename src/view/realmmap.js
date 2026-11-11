@@ -36,6 +36,7 @@ import { roadSegs, routeLine, lineAt } from '../sim/roadline.js';
 import { mapCrossings, mapLandings, deckZ, placeStreets, siteSpot, roadNear } from '../world/crossings.js';      // where the roads and streets cross water: bridges, ferries, causeways (iq-m5-067b)
 import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dungeons' pictures by their setting (iq-m5-067)      // the roads' own lines (iq-m5-067)
 import { routeNodes } from '../sim/realm.js';
+import { raidersAt } from '../sim/vault.js';      // the raiders on their road to the hall (iq-m5-205)
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
 import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
@@ -1254,6 +1255,17 @@ export class RealmMap {
       if (sh.name){ this.labels.push({unit: true, x, y: y - sp.ay - 6, text: sh.name.toUpperCase(), col: '#e8e2f2'}); unitHit(this, x, y, {k: 'ship', name: sh.name, big: !!sh.big}); } }
     // the other guilds' parties, on their way to a site or home again, under their own banners
     this._rivShown = 0;
+    // raiders on the road to the hall (iq-m5-205, the user's point 7): from their guild's home, under its banner, camped by
+    // the road at night; tapped for a card (view/groupsheet.js 'raiders'). Counted in the crowd budget of rival parties
+    { const RP = R.raids && R.raids.plan, ra = RP && !RP.cult && raidersAt(g), q = ra && ra.phase === 'road' && (R.rivals ? R.rivals.list : []).find(z => z.id === RP.by);
+      if (q && RP.road){ let path = RP._path && RP._pk === RP.road.leave ? RP._path : null;
+        if (!path){ path = routeLine(routeNodes(RP.road.from, 'hall')).concat([[HALL.x, HALL.y]]); Object.defineProperty(RP, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(RP, '_pk', {value: RP.road.leave, writable: true, enumerable: false, configurable: true}); }
+        const [wx, wy] = along(path, ra.f), [x, y] = S(wx, wy);
+        if (x >= -40 && x <= vw + 40 && y >= -30 && y <= vh + 30){ this._rivShown++;
+          const cols = q.banner.cols, hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, Math.max(3, Math.min(6, q.heroes.length))).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
+          this.labels.push({unit: true, x, y: y - 22, text: `${q.name.toUpperCase()} · RAIDERS`, col: cols[0]}); unitHit(this, x, y, {k: 'raiders'});
+          if (ra.mode === 'camp'){ const [, , cdx, cdy] = along(path, ra.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
+          else drawFile(c, S, path, ra.f, plen(path), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.9, lit ? lamps : null, 7); } } }
     for (const q of (R.rivals ? R.rivals.list : [])){ if (!q.alive || !q.trip) continue; const at = rivalAt(g, q); if (!at || at.phase === 'in') continue;
       const s = siteById(q.trip.site); if (!s) continue; let path = q._path && q._pk === q.trip.start ? q._path : null;
       if (!path){ path = routeLine(routeNodes(q.home, s.node)).concat([[s.x, s.y]]); Object.defineProperty(q, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(q, '_pk', {value: q.trip.start, writable: true, enumerable: false, configurable: true}); }
@@ -1277,6 +1289,7 @@ export class RealmMap {
     // raid scouts: two riders in the raiders' colours watching the hall from the rise before a raid; before the Cult's
     // assault, its zealots on the ridge above the hall with their torches
     { const plan = R.raids && R.raids.plan; if (plan && (g.clock || 0) < plan.at){
+      { const [hx, hy] = S(HALL.x - 34, plan.cult ? HALL.y - 60 : HALL.y + 40); unitHit(this, hx, hy, {k: 'raiders'}); }      // the scouts or the Cult's zealots tapped: the raiders' card (iq-m5-205)
       if (plan.cult){ for (let i = 0; i < 5; i++){ const [x, y] = S(HALL.x - 34 + i*7, HALL.y - 62 + (i % 2)*4); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 20) continue; putPerson(c, `cultist|||${i}`, x, y, 1, 1, t, i, {hold: i % 2 ? 'torch' : i === 2 ? null : 'torch'}, lit ? lamps : null, true); } }
       else for (let i = 0; i < 2; i++){ const a = t*.06 + i*.5, wx = HALL.x - 34 + Math.cos(a)*14, wy = HALL.y + 40 + Math.sin(a)*8, [x, y] = S(wx, wy); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 20) continue;
         putSprite(c, A.horse(i + 1, stepFr('rs' + i, x, y, t, STEP_C.h), `scout|${plan.cols[0]}|${plan.cols[1]}|${i}`), x, y, -Math.sin(a) - Math.cos(a)*.5 < 0, 11); } } }
