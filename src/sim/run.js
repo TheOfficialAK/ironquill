@@ -36,6 +36,9 @@ import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './m
 import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight } from './dungeoncamp.js';
+import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: only reads, only while a check has it on (iq-m5-232)
+import { progressTick } from './progress.js';
+import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
@@ -177,6 +180,28 @@ const WALK = .72;
 /* a floor never runs past this: 10 minutes for the first, a little more per depth, 15 at most */
 export const floorMax = (idx, grand) => Math.min(15, 10 + 1.5*idx) * 60 * (1 + (grand ? GRAND.time[grand] || 0 : 0));      // (a grand floor is larger: the party is given longer on it, iq-m5-126)
 
+/* one hero for the run, from the party's entry and the guild's record (newRun; and one who joins a contract under way,
+   joinRun: a member of the Company back from a Party Finder run, iq-m5-211) */
+function buildHero(run, opts, p, gr){
+    const c = CLASSES[p.cls];
+    const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, sub: p.sub || null, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
+      hp: c.hp, maxHp: c.hp, mult: 1, cd: 0, cd2: 0, cd3: 0, alive: true, downed: false, dead: false, facing: 1, path: null, pathT: 0,
+      anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null,
+      gear: kitFor(opts, p, gr, Math.min(p.lv || run.level, run.level)), acumen: opts.acumen != null ? opts.acumen : Math.min(.97, (p.acumen || ACUMEN[p.name] || .65) + Math.min(.15, (opts.growth || {})[p.name] || 0)), baseAcumen: p.acumen || ACUMEN[p.name] || .65,
+      bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null,
+      fol: {phase: gr() * 6.28, rate: .5 + gr()*.35, side: gr() < .5 ? -1 : 1, spd: .94 + gr()*.12, look: 0, gap: gr()*.3}};
+    if (opts.gearBoost) for (const sl of SLOTS) h.gear[sl].power = Math.round(h.gear[sl].power * opts.gearBoost);
+    if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice(); if (p.drilled) h.drilled = p.drilled; if (p.scarCare) h.scarCare = Object.assign({}, p.scarCare); if (p.granted) h.granted = p.granted;      // (a granted wish: their mood rests higher, sim/wishes.js)
+    // the hero's four skills (sim/skills.js), each with its own cooldown, first uses staggered a little
+    h.skills = run.useSkills ? loadout(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})) : [];
+    h.buffs = []; h.dots = [];
+    const gh = opts.guild && opts.guild.heroes && opts.guild.heroes[p.name];
+    h.mood = gh && gh.mood != null ? gh.mood : restingMood(h);
+    if (gh && gh.settling > 0) h.settling = true;      // a newcomer to the Company, settling in (sim/people.js SETTLE)
+    if (p.join) h.join = p.join;      // a newcomer's place in the Company, for their own talk (sim/newtalk.js joinStage; cosmetic, iq-m5-147)
+    if (gh && (gh.injuredUntil || 0) > 0 && opts.guild.woundedIn && opts.guild.woundedIn.includes(p.name)){ h.mood -= .2; h.hpStart = .7; }
+    refresh(run, h); h.hp = Math.round(h.maxHp*(h.hpStart || 1));
+  return h; }
 export function newRun(opts){
   const seed = opts.seed >>> 0;
   const run = {
@@ -221,31 +246,11 @@ export function newRun(opts){
   const party = opts.party || (opts.guild && opts.guild.party) || [
     {name: 'Brann', cls: 'paladin'}, {name: 'Wren', cls: 'ranger'}, {name: 'Odrin', cls: 'mage'}, {name: 'Brynja', cls: 'berserker'}].map(p => Object.assign(p, {lv: run.level}));      // the founders' callings since round 11
   const gr = rng(hashSeed(seed, 'kit'));
-  party.forEach((p, i) => {
-    const c = CLASSES[p.cls];
-    const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, sub: p.sub || null, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
-      hp: c.hp, maxHp: c.hp, mult: 1, cd: 0, cd2: 0, cd3: 0, alive: true, downed: false, dead: false, facing: 1, path: null, pathT: 0,
-      anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null,
-      gear: kitFor(opts, p, gr, Math.min(p.lv || run.level, run.level)), acumen: opts.acumen != null ? opts.acumen : Math.min(.97, (p.acumen || ACUMEN[p.name] || .65) + Math.min(.15, (opts.growth || {})[p.name] || 0)), baseAcumen: p.acumen || ACUMEN[p.name] || .65,
-      bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null,
-      fol: {phase: gr() * 6.28, rate: .5 + gr()*.35, side: gr() < .5 ? -1 : 1, spd: .94 + gr()*.12, look: 0, gap: gr()*.3}};
-    if (opts.gearBoost) for (const sl of SLOTS) h.gear[sl].power = Math.round(h.gear[sl].power * opts.gearBoost);
-    if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice(); if (p.drilled) h.drilled = p.drilled; if (p.scarCare) h.scarCare = Object.assign({}, p.scarCare); if (p.granted) h.granted = p.granted;      // (a granted wish: their mood rests higher, sim/wishes.js)
-    // the hero's four skills (sim/skills.js), each with its own cooldown, first uses staggered a little
-    h.skills = run.useSkills ? loadout(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})) : [];
-    h.buffs = []; h.dots = [];
-    const gh = opts.guild && opts.guild.heroes && opts.guild.heroes[p.name];
-    h.mood = gh && gh.mood != null ? gh.mood : restingMood(h);
-    if (gh && gh.settling > 0) h.settling = true;      // a newcomer to the Company, settling in (sim/people.js SETTLE)
-    if (p.join) h.join = p.join;      // a newcomer's place in the Company, for their own talk (sim/newtalk.js joinStage; cosmetic, iq-m5-147)
-    if (gh && (gh.injuredUntil || 0) > 0 && opts.guild.woundedIn && opts.guild.woundedIn.includes(p.name)){ h.mood -= .2; h.hpStart = .7; }
-    refresh(run, h); h.hp = Math.round(h.maxHp*(h.hpStart || 1));
-    run.heroes.push(h);
-  });
+  party.forEach((p, i) => { run.heroes.push(buildHero(run, opts, p, gr)); });
   run.heat = heatRun(opts.heat, opts.grade);      // the Heat dial (sim/heat.js, iq-m5-203): Fortified foes, Short rations, finer finds
   if (run.heat && run.heat.rations < 1) for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'bomb']) run.supplies[k] = Math.floor(run.supplies[k]*run.heat.rations);
   stressInit(run, opts, (t, c) => logLine(run, t, c));      // stress carried in from the guild, the check of nerve's own stream (sim/stress.js, iq-m5-190)
-  partySize(run);      // a Company of five or six: the foes grow with it, and the packs carry more (iq-m5-093)
+  partySize(run, !!(opts.site || opts.where));      // a Company of five or six: the foes grow with it, and the packs carry more (iq-m5-093); a Company of three on a contract, a little less (iq-m5-211)
   // the road: an ambush leaves the party bruised, a pedlar sells them draughts
   const mods = opts.guild && opts.guild.mods;
   if (mods){ if (mods.hp) for (const h of run.heroes) h.hp = Math.min(h.hp, Math.round(h.maxHp*mods.hp)); if (mods.pot) run.supplies.pot_hp += mods.pot;
@@ -583,11 +588,28 @@ function spawnMonster(run, slot, x, y, room, scale, base){
 /* a Company of five or six (the user, 3 Nov): foes and guardians grow with the party, so an at-level five or six wins
    about as often as an at-level four (tools/gradetest.mjs PARTY=...); the packs carry more of what is shared out.
    Four or fewer: as before. PARTY_TUNE: the exponents on the party's size over four */
-export const PARTY_TUNE = {hp: 1.5, dmg: 1.25, boss: 1.75, bossDmg: 1.75, heal: {5: .85, 6: .1}};      // heal: foes' blows the more for each healer past the first, by the party's size (a second healer outlasts its count, the more so in five: tools/gradetest.mjs, 3 Nov)
-function partySize(run){ const n = run.heroes.length; run.pk = Math.max(1, n / 4);
-  const hk = typeof PARTY_TUNE.heal === 'number' ? PARTY_TUNE.heal : (PARTY_TUNE.heal || {})[Math.min(6, n)] || 0, hf = run.pk > 1 ? 1 + hk*Math.max(0, run.heroes.filter(h => isHealer(h.cls)).length - 1) : 1;
-  run.pkH = Math.pow(run.pk, PARTY_TUNE.hp); run.pkD = Math.pow(run.pk, PARTY_TUNE.dmg)*hf; run.pkB = Math.pow(run.pk, PARTY_TUNE.boss); run.pkBD = Math.pow(run.pk, PARTY_TUNE.bossDmg)*hf;
-  if (run.pk > 1 && !run.scene) for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread']) run.supplies[k] = Math.round(run.supplies[k]*run.pk); }
+export const PARTY_TUNE = {hp: 1.5, dmg: 1.25, boss: 1.75, bossDmg: 1.75, heal: {5: .85, 6: .1},
+  small: {hp: 1.25, dmg: 1, boss: 1.4, bossDmg: 1.25}};      // small: a Company of three on a contract (one of its own out on a Party Finder run, iq-m5-211, F1 as amended): the foes a little fewer in strength, so three play sensibly, a touch harder than four (tools/gradetest.mjs PARTY=paladin,mage,berserker)      // heal: foes' blows the more for each healer past the first, by the party's size (a second healer outlasts its count, the more so in five: tools/gradetest.mjs, 3 Nov)
+function partySize(run, small){ if (run.pkSmall == null) run.pkSmall = !!small; else small = run.pkSmall; const n = run.heroes.length; run.pk = small && n === 3 ? n / 4 : Math.max(1, n / 4);
+  const hk = typeof PARTY_TUNE.heal === 'number' ? PARTY_TUNE.heal : (PARTY_TUNE.heal || {})[Math.min(6, n)] || 0, hf = run.pk > 1 ? 1 + hk*Math.max(0, run.heroes.filter(h => isHealer(h.cls)).length - 1) : 1, X = run.pk < 1 ? PARTY_TUNE.small : PARTY_TUNE;
+  run.pkH = Math.pow(run.pk, X.hp); run.pkD = Math.pow(run.pk, X.dmg)*hf; run.pkB = Math.pow(run.pk, X.boss); run.pkBD = Math.pow(run.pk, X.bossDmg)*hf;
+  if (run.pk > 1 && !run.scene && !run.pkSupplied){ run.pkSupplied = true; for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread']) run.supplies[k] = Math.round(run.supplies[k]*run.pk); } }
+/* one of the Company back from a Party Finder run joins the contract under way (iq-m5-211; the user, 11 Nov: "the hero
+   returning will join in the dungeon as an additional member for the remainder of the trip. before the stand-in leaves
+   after"). J: {tick, p (the party's entry, from guild.js startOf), gh (the guild's record of the hero)}, kept in the run's
+   options (run.ropts.joins) so a replay takes them in on the same tick. They come in by the floor's way in and walk up to
+   the party (the party's walk and the stragglers' rules bring them on), one more for the rest of the contract: the foes
+   met from here grow with the party (partySize), the rewards are shared as the party's at the end */
+export function joinRun(run, J){
+  if (!J || !J.p || run.heroes.some(h => h.name === J.p.name)) return null;
+  const opts = {guild: {heroes: {[J.p.name]: J.gh || {}}}, growth: (run.ropts || {}).growth, acumen: (run.ropts || {}).acumen, level: run.level};
+  const h = buildHero(run, opts, Object.assign({}, J.p), rng(hashSeed(run.seed, 'join', J.p.name)));
+  const d = run.d, at = d && (d.start || d.up) || [0, 0]; h.x = h.px = at[0]; h.y = h.py = at[1]; if (d && !passable(d, Math.floor(h.x), Math.floor(h.y))){ h.x = h.px = d.start[0]; h.y = h.py = d.start[1]; }
+  h.joined = true; h.skills.forEach((k, j) => { k.cdT = 2 + j*1.5; }); run.heroes.push(h); partySize(run);
+  if (run.tac) run.tac.plan = null;      // (the fight plan rethought with them)
+  run.rejoined = {name: h.name, t: run.t};      // the dungeon's rejoin exchange (sim/talkrun.js, iq-m5-202)
+  logLine(run, `${h.name} comes in by the way down and catches up with the party.`, 'good');
+  return h; }
 function spawnFoe(run, kind, x, y, room, o){
   const k = o.k || FOES[kind], scale = o.scale || 1 + .28*run.dep;
   let hp = k.hp*scale, sc = scale, f0gear = 1;
@@ -601,7 +623,7 @@ function spawnFoe(run, kind, x, y, room, o){
   }
   if (run.useSkills){ const t = Math.max(0, Math.min(1, (SKILL_TUNE.fadeLv - (run.level || 1)) / 45)); hp *= 1 + SKILL_TUNE.foeHp*t; sc *= 1 + SKILL_TUNE.foeDmg*t; }
   if (run.tale && !k.kit && !o.boss){ const tf = taleFoe(run.tale); if (tf){ hp *= tf.hp; sc *= tf.dmg; } }      // a rumour of the garrison, true or not (sim/tales.js, iq-m5-188): its floors' foes, never its master
-  if (run.pk > 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; }      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
+  if (run.pk !== 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; }      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   if (run.heat && run.heat.fort > 1 && !run.scene && !run.raid){ hp *= run.heat.fort; sc *= run.heat.fort; }      // Heat: Fortified (sim/heat.js)
   if (run.heat && (k.kit || o.boss || o.lt) && !run.scene && !run.raid){ hp *= run.heat.guard; sc *= run.heat.guard; }      // Heat: the floor's guardians a little stronger each step (sim/heat.js HEAT_TUNE.guard)      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
@@ -618,7 +640,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const living = arr => arr.filter(e => e.alive);
 const standing = run => run.heroes.filter(h => h.alive && !h.downed);
 function logLine(run, text, kind){ run.log.push({t: run.t, text, kind: kind || ''}); if (run.log.length > 80) run.log.shift(); run.events.push({type: 'log', text, kind}); }
-function bubble(run, h, text, t){ run.bubbles = run.bubbles.filter(b => b.id !== h.id); run.bubbles.push({id: h.id, text, t: t || Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055))}); }
+function bubble(run, h, text, t){ if (h && h.team === 0 && !wordsFit(text, h)) return; run.bubbles = run.bubbles.filter(b => b.id !== h.id); run.bubbles.push({id: h.id, text, t: t || Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055))}); }
 /* barks draw from the cosmetic stream so talk never shifts the simulation's own dice */
 function say(run, h, key){ const set = BARK[h.cls] && BARK[h.cls][key]; if (!set) return; if (run.bubbles.some(b => b.id === h.id) || h.asleep || h.sleep) return;      // (asleep: not a word, iq-m5-144)
   // (iq-m5-114: not the same shout twice running for a hero, nor one of three words or more said lately by anyone)
@@ -2118,8 +2140,8 @@ function foeAct(run, f){
     f.vsO = null; f.vsAlly = false; }
   if (!(f.taunt > 0) && run.tac && run.tac.plan && run.tac.plan.held){ const pt = passTarget(run, f, heroes); if (pt){ tgt = pt; f.target = pt; } }      // a held passage: a caster's blast into it (iq-m5-171, sim/tactics.js)
   if (f.kit && bossAct(run, f, k, heroes, tgt)) return;
-  if (f.m && monsterAct(run, f, k, heroes, tgt)) return;
-  if (foeGround(run, f, k, tgt, heroes, (q, x, y) => moveToward(run, q, x, y, k.speed, {near: .2}))) return;      // flight, a held passage's answer, formations (iq-m5-171)
+  if (f.m && monsterAct(run, f, k, heroes, tgt)){ f.still = 'its role'; f.stillT = run.t; return; }      // (the reason it may stand, for the stillness watchdog: sim/watchdog.js, iq-m5-232)
+  if (foeGround(run, f, k, tgt, heroes, (q, x, y) => moveToward(run, q, x, y, k.speed, {near: .2}))){ f.still = 'in formation'; f.stillT = run.t; return; }      // flight, a held passage's answer, formations (iq-m5-171)
   const fr = f.affixes && f.affixes.includes('frenzied') && f.hp < f.maxHp*.5, spd = k.speed*(fr ? 1.25 : 1);
   const dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
   if (k.proj && dd < 2.4){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), spd); return; }
@@ -2749,8 +2771,19 @@ function speak(run){
 }
 
 /* ------------------------------------------------------------------ the tick */
-export function step(run){
+export function step(run){ stepCore(run); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
+/* what the progress watchdog may do (sim/progress.js) */
+const GA = new WeakMap();
+function gApi(run){ let A = GA.get(run); if (A) return A;
+  A = {leader: () => leader(run), log: (t, k) => logLine(run, t, k), say: (h, t) => { const l = freshLine(run, h, t); if (l) bubble(run, h, l); }, pick: L => run.br.pick(L),
+    walkLen: (L, g) => { const p = findPath(run.d, L.x, L.y, g.x, g.y, {gateOpen: run.gateOpen}); if (!p) return Math.hypot(g.x - L.x, g.y - L.y); let n = 0, x = L.x, y = L.y; for (const q of p){ n += Math.hypot(q[0] - x, q[1] - y); x = q[0]; y = q[1]; } return n; },      // (the walk's length, not its waypoints)
+    decide: f => decide(run, f), open: p => pzApi(run).open(p, 'forced'),
+    unbusy: () => { if (run.busy && run.busy.kind === 'quest') questBreak(run); for (const h of run.heroes) h.anim.work = 0; run.busy = null; run.events.push({type: 'camp_end'}); },
+    down: () => { gatherDrops(run); logLine(run, 'The party descends.'); run.events.push({type: 'descend'}); }};
+  GA.set(run, A); return A; }
+function stepCore(run){
   run.tick++; run.t += DT; run.events.length = 0;
+  if (run.ropts && run.ropts.joins && run.ropts.joins.length) for (const J of run.ropts.joins) if (J.tick === run.tick) joinRun(run, J);      // (one of the Company back from a run, iq-m5-211)
   if (run.lad) ladderMark(run);
   if (run.tick % 20 === 0) moodDrift(run, 1);
   if (run.strangers) for (const e of run.strangers){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
@@ -3689,7 +3722,8 @@ function exitFor(run, f){ const c = standing(run), cx = c.reduce((a, h) => a + h
 function sceneRally(run){ const cl = standing(run).find(isHealer);
   for (const h of run.heroes) if (h.downed && !h.carried){ h.downed = false; h.hp = Math.round(h.maxHp*(cl ? .3 : .2)); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id});
     logLine(run, cl && cl !== h ? `${cl.name} gets ${h.name} back on their feet.` : `${h.name} gets back up, slowly.`); } }
-export function sceneStep(run){
+export function sceneStep(run){ sceneCore(run); if (WD.on) watchTick(run); }
+function sceneCore(run){
   run.tick++; run.t += DT; run.events.length = 0;
   for (const e of [...run.heroes, ...run.foes, ...run.npcs]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
@@ -3754,4 +3788,4 @@ function finishScene(run){
 }
 /* play a scene out in one go (when the Company sets out): what it settles on */
 export function resolveScene(o){ const run = newScene(o); let n = 0; while (!run.result && n++ < 4000) sceneStep(run); if (!run.result) finishScene(run); return run; }
-export { CLASSES, FOES, frontier, pickGoal, stageBoss, SCENE_FOE };
+export { CLASSES, FOES, frontier, pickGoal, stageBoss, SCENE_FOE, BARK };

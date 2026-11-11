@@ -227,11 +227,12 @@ export function awayNames(g){
 export function companyParty(g){
   const C = fixCompany(g), onSquad = new Set(); for (const s of (g.squads && g.squads.list) || []) if (s.trip) for (const n of s.trip.party || s.members) onSquad.add(n);
   const fit = n => g.heroes[n] && !injured(g, g.heroes[n]) && !onSquad.has(n);      // a new member still out with a squad joins when it is back
-  const names = C.members.filter(fit), stand = {};
+  const onRun = new Set(((g.realm && g.realm.loans) || []).filter(L => L.kind === 'finder').map(L => L.name));      // out on a Party Finder run: no stand-in for them, the Company carries on or waits (sim/finder.js, F1 as amended)
+  const names = C.members.filter(n => fit(n) && !onRun.has(n)), stand = {};
   const alone = new Set(((g.realm && g.realm.rejoin) || []).filter(q => !(q.to === 'hall' && (q.phase === 'mend' || q.phase === 'wait'))).map(q => q.name).concat(((g.realm && g.realm.loans) || []).map(L => L.name)));      // (or lent to another guild: sim/loans.js)      // (a hero on a journey of their own, far from the hall, cannot stand in: iq-m5-093)
   const pool = () => Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && !names.includes(n) && !onSquad.has(n) && !alone.has(n) && !injured(g, h) && !postBound(h));
   const score = ([n, h]) => (h.lv || 1) + 10*(h.acumen || .6) + (h.duty === 'party' ? 3 : 0) - (heldByGear(g, n) ? 50 : 0);      // a stand-in whose gear is fit to fight first (sim/wear.js; light wear is fit, iq-m5-092)
-  const want = C.members.filter(n => !fit(n)).map(n => [n, g.heroes[n].cls]);
+  const want = C.members.filter(n => !fit(n) || onRun.has(n)).map(n => [n, g.heroes[n].cls]);      // (one out on a Party Finder run: a stand-in may fill their seat until they are on their way back, the user's refinement of 11 Nov)
   for (let i = C.members.length; i < BASE_SEATS; i++) want.push([null, null]);      // (stand-ins only in the four first seats: an extra seat left empty stays empty, the player's choice)
   // the seats come first: the party rule (someone at the front and someone who heals; iq-m5-066)
   want.sort((a, b) => (isFront(b[1]) || isHealer(b[1]) ? 1 : 0) - (isFront(a[1]) || isHealer(a[1]) ? 1 : 0));

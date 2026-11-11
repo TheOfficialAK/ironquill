@@ -62,6 +62,7 @@ import { CAMP_TIPS } from '../sim/campnight.js';
 import { DCAMP_TIPS } from '../sim/dungeoncamp.js';
 import { DEED_TIPS } from '../sim/deeds.js'; import { FAME_TIPS } from '../sim/fame.js'; import { COLL_TIPS } from '../sim/collections.js';      // collections (iq-m5-191)      // camping inside a long dungeon (iq-m5-130)
 import { TREASURY_TIPS } from '../sim/treasury.js';
+import { FINDER_TIPS } from '../sim/finder.js';      // the Party Finder (iq-m5-211)
 import { placeTips } from './placetips.js';
 import { puzzleTips } from '../sim/puzzles.js';
 import { qdTips } from '../sim/questdungeons.js';
@@ -188,7 +189,7 @@ export const TIPS = {
   travellers: {title: 'Travellers', what: 'The folk of the realm on the roads: merchants, carters, drovers, pilgrims, patrols and coaches.', forWhat: 'They make the roads live; the Company meets them in road events.', how: 'Tap a group on the realm map to see who they are and where they are bound; the guild cannot hire or attack them.', page: 'travel'},
   ships: {title: 'Ships', what: 'Cogs and carracks trading along the coast.', forWhat: 'The Company can take passage between the ports: faster than the coast road, for a fare.', how: 'The Company takes ship on its own when it is the quickest way the purse allows; send it to a port town across the water.', page: 'travel'},
   wall: {title: 'The wall', what: 'Notes other guilds pin up for all to read.', forWhat: 'Boasts, warnings and news of the realm\'s guilds.'},
-  request: {title: 'A request', what: 'Another guild asks the guild for a favour, like lending a hero.', forWhat: 'Accept or decline before the timer runs out, or the Charter answers for you.'},
+  request: {title: 'A request', what: 'Another guild asks the guild a favour: a hand on its dungeon run (the Party Finder), a chest to buy, a tip or a truce.', forWhat: 'Accept or decline before the timer runs out, or the Charter answers for you. For a run, choose first who goes.'},
   // the journey and the Company
   company: {title: 'The Company', what: 'The guild\'s own party: the four founders, who ride with it for good, and up to two more seats the guild\'s rank opens.', forWhat: 'You choose where they go next; at each place they act on their own. They come and go together.'},
   seats: {title: 'The Company\'s seats', what: 'Room in the Company beside the four founders: a fifth seat at rank C, a sixth at rank A.', forWhat: 'One more hero in every fight, every conversation and every stay; the dungeons grow to match, and some grow larger and deeper.'},
@@ -593,7 +594,7 @@ const HOW = {
   fair: 'Heroes at home go by themselves when the fair comes to Greywater.',
   rivals: 'Nothing to set: outdo them. Open OTHER GUILDS on the Guild screen to see every guild.',
   wall: 'Read it on THE WALL (a tile of the Guild screen).',
-  request: 'Open it from the realm card and accept or decline within six hours, or the Charter answers.',
+  request: 'Open it from the realm card, or for a run from HEROES and its FINDER tab, and accept or decline within six hours, or the Charter answers.',
   company: 'Fill the extra seats on the Company sheet (a chip on the COMPANY card, or ADD on the HEROES list); pick its next stop there or from READY. A newcomer travels to the Company; one who leaves a seat keeps it until then, then goes home.',
   seats: 'Raise the guild\'s rank: C opens the fifth seat, A the sixth. The Steward suggests who should fill a new seat; ADD, CHANGE or EMPTY it on the Company sheet. An empty seat stays empty.',
   founder: 'Nothing to do: they stay. While one mends, the fittest free hero stands in for them.',
@@ -789,6 +790,7 @@ addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
 addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(DEED_TIPS); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
+addTips(FINDER_TIPS);      // the Party Finder (iq-m5-211)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
 addTips(heatTips()); addTips(COMM_TIPS);      // the Heat dial and the commissions (iq-m5-203)
