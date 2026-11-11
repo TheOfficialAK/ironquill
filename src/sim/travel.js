@@ -5,10 +5,10 @@
    share of the time and of the distance, so the map can show the Company walking, in a coach, on a boat or a ship.
    Seeded nothing: a plan depends only on the map, the weather and the guild. */
 import { NODES, ROADS, weatherAt, pathLen } from './realm.js';
-import { RIVERS, SEA_LANES, COACH_LINES, TRAVEL, REGIONS } from './world.js';
+import { RIVERS, SEA_LANES, COACH_LINES, TRAVEL, REGIONS, regionsAt, NORTH_ROADS, TRAILS } from './world.js';
 import { hasPerk } from './houses.js';
 import { roadK, roadsKey } from './roads.js';      // the guild's paved roads and bridges (Treasury II, W4)
-import { roadLine } from './roadline.js';      // the roads' own lines (iq-m5-067): walked along the curve the map draws
+import { roadLine, groundAt } from './roadline.js';      // the roads' own lines (iq-m5-067): walked along the curve the map draws
 
 const FOOT = 95;                                               // map px an hour on foot
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -21,6 +21,11 @@ function edges(){
   if (EDGES) return EDGES; EDGES = [];
   const add = (a, b, mode, pts, dir, chord) => { const hl = chord ? pathLen(chord) : pathLen(pts), go = goingOf(chord || pts); EDGES.push([a, b, mode, pts, dir || 0, hl, go]); EDGES.push([b, a, mode, pts.slice().reverse(), -(dir || 0), hl, go]); };
   for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++) add(road[i], road[i + 1], 'foot', roadLine(road[i], road[i + 1]), 0, [NODES[road[i]], NODES[road[i + 1]]]);
+  // the new country (iq-m5-187): its road walked as any road; its trails on foot or with mules only, their going from the
+  // ground along them (trailGoing), never a coach, a boat or a mount's pace (carried as a going below 0: edgeHours)
+  for (const road of NORTH_ROADS) for (let i = 0; i + 1 < road.length; i++) add(road[i], road[i + 1], 'foot', roadLine(road[i], road[i + 1]), 0, [NODES[road[i]], NODES[road[i + 1]]]);
+  for (const T of TRAILS) for (let i = 0; i + 1 < T.ways.length; i++){ const a = T.ways[i], b = T.ways[i + 1], pts = roadLine(a, b), hl = pathLen([NODES[a], NODES[b]]), go = -trailGoing([NODES[a], NODES[b]], T);
+    EDGES.push([a, b, 'foot', pts, 0, hl, go], [b, a, 'foot', pts.slice().reverse(), 0, hl, go]); }
   for (const line of COACH_LINES) for (let i = 0; i + 1 < line.length; i++) add(line[i], line[i + 1], 'coach', roadLine(line[i], line[i + 1]), 0, [NODES[line[i]], NODES[line[i + 1]]]);
   // a river's stretch between landings follows its bends: the points from one landing's nearest point to the next's
   const stretch = (pts, a, b) => { const ia = nearest(pts, NODES[a]), ib = nearest(pts, NODES[b]); const s = pts.slice(Math.min(ia, ib), Math.max(ia, ib) + 1); s[0] = NODES[ia < ib ? a : b]; s[s.length - 1] = NODES[ia < ib ? b : a]; return ia < ib ? s : s.reverse(); };
@@ -34,10 +39,15 @@ function nearest(pts, p){ let best = 0, bd = Infinity; pts.forEach((q, i) => { c
    roads a little slow, farmland roads quick */
 const GOING = {farm: 1, marsh: 1.3, ash: 1.15, peaks: 1.35};
 function goingOf(pts){ const [x, y] = pts[Math.floor(pts.length/2)] || pts[0]; let best = 'farm', bd = Infinity;
-  for (const R of Object.values(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = R.ground; } } return GOING[best] || 1; }
+  for (const R of regionsAt(x, y).map(e => e[1])){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = R.ground; } } return GOING[best] || 1; }
+/* a trail's going (iq-m5-187): slower than any road over the same ground, and slower still over scree, snow and deep
+   forest; read along its chord (eight points), a carved stair the slowest of all */
+export const TRAIL_GOING = {farm: 1.15, wood: 1.3, hills: 1.4, marsh: 1.5, ash: 1.3, peaks: 1.6, fells: 1.55, snow: 1.9, weald: 1.45, stair: 1.8};
+export function trailGoing(chord, T){ if (T && T.stair) return TRAIL_GOING.stair; const [A, B] = chord; let s = 0; for (let k = 0; k < 8; k++){ const t = (k + .5)/8; s += TRAIL_GOING[groundAt(A[0] + (B[0] - A[0])*t, A[1] + (B[1] - A[1])*t)] || 1.4; } return Math.round(s/8*100)/100; }
 /* hours for an edge by its mode, in this weather, with the guild's mounts, over its ground (go: its going) */
 function edgeHours(g, mode, len, dir, go){
   const W = weatherAt(g), M = TRAVEL[mode]; go = go || 1;
+  if (mode === 'foot' && go < 0) return len / FOOT * W.slow * -go;      // (a trail: on foot or with mules, no mount's pace)
   if (mode === 'foot'){ const mounts = Math.min([1, .85, .72, .6][((g.realm || {}).stable) || 0], hasPerk(g, 'coach') ? .6 : 1); return len / FOOT * W.slow * mounts * go; }
   const sp = mode === 'boat' && dir < 0 ? M.up : M.speed;
   const wx = mode === 'ship' ? (W.k === 'storm' ? 1.7 : W.shelter ? 1.3 : 1) : mode === 'coach' ? Math.sqrt(W.slow) * Math.sqrt(go) : 1;      // ships wait out storms; coaches mind the mud and the hills less
