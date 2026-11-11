@@ -1,6 +1,6 @@
 // The canaries (iq-m5-213, the history audit's recommendation 11): each major check against a small known-bad case it
 // must catch (and, where it matters, a clean case it must pass). A canary that returns no finding is alive; one that
-// returns an error means its check has gone blind. Run by the weekly tier: node tools/checks.mjs --tier=canary.
+// returns an error means its check has gone blind. Run before each deploy, after the full tier: node tools/checks.mjs --tier=canary.
 // An entry: {name, guards (the check it keeps honest), fn () => findings}.
 import { F } from './lib.mjs';
 import { stream, withSeed, setupFail } from './honest.mjs';

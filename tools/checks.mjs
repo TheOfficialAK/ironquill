@@ -8,8 +8,9 @@
 //   smoke     every build: the static, data and world layers (quick), about three minutes
 //   touched   smoke, and the sim and live checks whose input files the branch changed (by file, from --since), and the
 //             pace guard when the guild, the Steward, the squads or the realm changed
-//   full      nightly: every layer at its release length, the advisor and the release tools
-//   canary    weekly: each major check against a known-bad case it must catch (tools/police/canaries.mjs)
+//   full      before each deploy: every layer at its release length, the advisor and the release tools
+//   canary    before each deploy, after full: each major check against a known-bad case it must catch
+//             (tools/police/canaries.mjs). Both are fixed until clean before deploying (the user, 11 Nov: no scheduled tasks)
 //
 // Usage: node tools/checks.mjs --tier=smoke|touched|full|canary [--since=origin/main] [--workers=3] [--no-cache]
 //        [--checks=a|b] [--report=docs/police-report.md] [--json=path] [--quick|--long] [--dry: list the tier's checks]

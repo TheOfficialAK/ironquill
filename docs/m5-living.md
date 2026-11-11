@@ -4196,7 +4196,7 @@ The history audit's recommendations 1, 2, 11, 12 and 13 (`docs/designs/history-a
 - `setupFail`: a check that cannot set up its case fails. Nineteen such warnings became failures, among them no night made in a camp, no visitor fought in the night, no quest dungeon opened, no conversation told, no rival drawn, no saves in the corpus, the crowd check unable to build the Quarter and the Long Hunt never ridden.
 - `withSeed`: every check runs with `Math.random` on its own stream, seeded by its name, the same whichever worker runs it.
 - `writeWhole`: reports and JSON are written to a temporary file and moved into place.
-- The canaries (`tools/police/canaries.mjs`, 14 of them, the weekly tier, about 11 s): the comment lint, the baseline, the pace guard, seeding, `setupFail`, the language engine's word rules, the rules ledger, nobody left behind (a pinned hero), bodies take up space (two held together), the continuity engine (a teleport), tooltips, every file parses, the handbook, and determinism. Each was shown to bite by breaking what it guards.
+- The canaries (`tools/police/canaries.mjs`, 15 of them, before each deploy, about 11 s; the 15th: every check isolated, a stub one check leaves never reaching the next): the comment lint, the baseline, the pace guard, seeding, `setupFail`, the language engine's word rules, the rules ledger, nobody left behind (a pinned hero), bodies take up space (two held together), the continuity engine (a teleport), tooltips, every file parses, the handbook, and determinism. Each was shown to bite by breaking what it guards.
 
 **12. The pace guard** (`tools/police/pace.mjs`, "sim:the pace guard"; `tools/paceguard.mjs [--store]`): two seeds (4100, 6100) for 500 game days with no input. It reads the day a hero reaches level 20 and 40, the days of ranks D and C, and renown on day 300, and checks them against `tools/police/pace.json` (stored from main at iq-m5-200, da0028f). It fails outside 15%, and it also fails when a milestone main never reached is now reached, or the reverse. Main's values: level 20 on day 98 and 92, rank D on 111 and 111, rank C on 437 and 458, renown on day 300 10,091 and 9,863. Level 40 is not reached within 500 days on main, so a change that brings it inside fails. About two minutes. The touched tier runs it when `PACE_FILES` change (the guild, the Steward, the squads, the muster, the squads' quests, the realm).
 
@@ -4210,9 +4210,11 @@ The history audit's recommendations 1, 2, 11, 12 and 13 (`docs/designs/history-a
   - `touched`: smoke, the sim and live checks whose inputs changed since `--since`, and the pace guard by its files.
   - `full`: every layer at release length, with the advisor and the release tools.
   - `canary`: the canaries.
+  - The full tier and the canaries are a gate before each deploy, fixed until clean (the user, 11 Nov: no scheduled tasks, to save usage).
+  - A browser check (its module reads `PORT`) runs alone after the pool: starved of the processor its page timed out (the white-out check).
   - `--dry` lists a tier's checks; `--no-cache` runs everything.
 - Timings (`tools/police/report.mjs`): each check's seconds against its layer's budget (static 15, data 30, world 60, sim 150, live 240, advise 300 s; three times as long in full), with those over budget and the slowest ten listed.
 - `tools/police.mjs` keeps its sequential run, with the same seeding, baseline, report and timings.
 - `tools/enginepass.mjs` runs the ledger's checks through the tiers: touched by default, `--tier=`, `--full`. Known failures are listed apart and fail no engine; an expired one does.
 
-Rules ledger: five new entries (`main-green`, `line-comments`, `honest-checks`, `pace-guard`, `check-tiers`). The nightly full tier and the weekly canaries want a scheduled task the user sets up; none was created (the ledger notes it as a gap).
+Rules ledger: five new entries (`main-green`, `line-comments`, `honest-checks`, `pace-guard`, `check-tiers`); the deploy gate is the last one's process note.
