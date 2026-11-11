@@ -12,6 +12,10 @@ export function hash32(s){ let h = 2166136261 >>> 0; for (let i = 0; i < s.lengt
 export function stream(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0)/4294967296; }; }
 export const seedFor = id => hash32('iq-check:' + id);
 const RANDOM = Math.random;
+/* the environment every check starts from: a plain Image, as the policing always had once its language check ran (it
+   leaked to every check after it). A module that fails while it loads (src/gfx/draw.js makes an Image) stays failed for
+   the whole process, so without this the first check to import it unstubbed would break it for every check after */
+if (typeof globalThis.Image === 'undefined') globalThis.Image = class {};
 /* the global state a check may stub (a fake document or canvas, a pinned clock) put back as it was once the check ends,
    so no check leans on what another left behind: properties added are removed, those changed restored */
 export function snapGlobals(){ const own = new Map(Object.getOwnPropertyNames(globalThis).map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)])), now = Date.now, perf = globalThis.performance && globalThis.performance.now;
