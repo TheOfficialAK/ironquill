@@ -6,13 +6,14 @@
    Cosmetic: read only, never a random draw from the sim's streams. The lines stay private (counts only in the notes:
    growTalkCounts). */
 import { captainsOf } from './muster.js';
-import { dayNo } from './realm.js';
 
 /* the old barracks' beds, as sim/hall.js oldBeds reads them (written here so the talk loads without the hall's own
    chain of imports; tools/police/guild173.mjs holds the two together) */
 const OLD = [4, 6, 8, 10];
 export const oldBedsOf = g => OLD[Math.min(3, ((g && g.rooms) || {}).barracks || 0)] + (((g && g.perks) || {}).barracks || 0);
-const dayOf = g => dayNo(g);
+/* the day as sim/realm.js dayNo counts it (DAY 1800 seconds of the clock), written here: the talk imports nothing but the
+   muster, as sim/mood.js imports it and the realm's own chain of imports reaches the mood engine */
+const dayOf = g => Math.floor(((g && g.clock) || 0) / 1800) + 1;
 /* what is going on with the guild's growth, now: each situation's weight (0 when it is not so) */
 export function growNow(g){
   if (!g || !g.heroes) return {};
