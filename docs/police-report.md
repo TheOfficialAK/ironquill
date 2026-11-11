@@ -1,6 +1,6 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-230`, 2026-11-11 12:28 UTC, 65 s. Layers: static, data (quick).
+Build `iq-m5-230`, 2026-11-11 12:36 UTC, 84 s. Layers: static, data (quick).
 
 **0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 177 notes · 0 proposals (what to build or change next).
 
@@ -23,9 +23,6 @@ Build `iq-m5-230`, 2026-11-11 12:28 UTC, 65 s. Layers: static, data (quick).
   _where:_ src/view/buildsite.js
 - **collections (iq-m5-191)** · The Armourer's Roll is a hook: when G3 lands, give it its sheet, its row in the table of sheets and its boon (src/sim/collections.js ROLL).  
   _where:_ src/sim/collections.js
-- **docs** · src/sim/deckmap.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
 - **docs** · src/sim/displaytips.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
@@ -33,9 +30,6 @@ Build `iq-m5-230`, 2026-11-11 12:28 UTC, 65 s. Layers: static, data (quick).
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
 - **docs** · src/sim/lodging.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/view/deckart.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
 - **epic foes** · 4 families, 4 great beasts, 4 settings, 10 puzzle kinds checked.  
@@ -86,6 +80,10 @@ Build `iq-m5-230`, 2026-11-11 12:28 UTC, 65 s. Layers: static, data (quick).
   _where:_ src/sim/guildname.js
 - **hall rooms** · The Armoury: Gear is mended at the hall 45% quicker (90% with the Forge built beside it); the repairs bill is 15% less. Wall pieces: 16.  
   _where:_ src/sim/hall.js
+- **handbook** · The handbook maps "the party finder", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "finder runs", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "settings", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "screensaver", which the policing's feature list does not know.  
@@ -280,7 +278,7 @@ Build `iq-m5-230`, 2026-11-11 12:28 UTC, 65 s. Layers: static, data (quick).
   _where:_ src/sim/heattalk.js
 - **heroes** · People: 6 skin tones, 8 faces, 10 hair styles in 9 colours, 6 beards; 1066 weapons and off-hands, 349 icons, 234 floor sprites.  
   _where:_ tools/art/heroes82.py
-- **how** · 1710 tips say how to get, use or complete their thing (44 only describe); 72 handbook pages, 123 features each with a page; 1741 tips lead to their page.  
+- **how** · 1716 tips say how to get, use or complete their thing (45 only describe); 73 handbook pages, 123 features each with a page; 1748 tips lead to their page.  
   _where:_ src/view/tips.js
 - **iq-m5-137** · The founders' family names, the Paladin a holy warrior, the light held, the sturdier people and the modelled trophies hold.  
   _where:_ tools/police/heroB137.mjs
@@ -290,11 +288,11 @@ Build `iq-m5-230`, 2026-11-11 12:28 UTC, 65 s. Layers: static, data (quick).
   _where:_ src/sim/keepertalk.js
 - **keepers** · 51 keepers' rumours heard in person across the lasting places: 5 dungeons and 12 legends charted, once a stay each.  
   _where:_ src/sim/keepertalk.js keeperRumour, hearKeeper
-- **language** · Line breaks: 1544 handbook and tip texts wrapped at four widths; 0 bad breaks.  
+- **language** · Line breaks: 1548 handbook and tip texts wrapped at four widths; 0 bad breaks.  
   _where:_ src/gfx/font.js
-- **language** · The language engine read 29226 lines from 287 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
+- **language** · The language engine read 29365 lines from 289 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
   _where:_ src
-- **language** · Talk for every new feature: 20 builds, 34 situations forced on and heard; the bank holds 230 lines, 111 exchanges, 25 for townsfolk, 18 for keepers, 31 for the household, 29 for leaving (counts only).  
+- **language** · Talk for every new feature: 21 builds, 35 situations forced on and heard; the bank holds 248 lines, 120 exchanges, 25 for townsfolk, 18 for keepers, 31 for the household, 29 for leaving (counts only).  
   _where:_ src/sim/talkbank.js
 - **language** · No dead ends: 1 lines on sheets and cards name a place on screen; 1 sit beside the button that goes there.  
   _where:_ src/view, src/main.js
@@ -318,11 +316,11 @@ Build `iq-m5-230`, 2026-11-11 12:28 UTC, 65 s. Layers: static, data (quick).
   _where:_ src/sim/puzzles.js
 - **quests** · Town quest kinds: 24, with a choice: 10; turning points in the story: 5.  
   _where:_ src/sim/questkinds.js
-- **quests** · Scenes with a closing: 69; the wall builds from 526 parts.  
+- **quests** · Scenes with a closing: 69; the wall builds from 561 parts.  
   _where:_ src/sim/scene.js
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
   _where:_ src/sim/arcs.js
-- **rules** · 121 rule lines in CLAUDE.md, 141 ledger entries: 132 held by checks (7 with a gap noted), 1 by eye only, 9 about the work, 1 not built yet.  
+- **rules** · 122 rule lines in CLAUDE.md, 142 ledger entries: 133 held by checks (7 with a gap noted), 1 by eye only, 9 about the work, 1 not built yet.  
   _where:_ tools/police/rules.mjs
 - **saves** · This build's own saves are not in the corpus yet (iq-m5-230); add them at release: node tools/savecompat.mjs --make .  
   _where:_ tools/savecorpus/
@@ -336,12 +334,12 @@ Build `iq-m5-230`, 2026-11-11 12:28 UTC, 65 s. Layers: static, data (quick).
   _where:_ src/view/bustrig.js
 - **seats** · Seats in the registry: 14 kinds.  
   _where:_ src/world/seats.js
-- **sheets** · 64 sheets and 6 scenes in the table. Taps from the tab bar today: 3: bestiary, deeds, fame, rival, games, commission, buildq, lodgings, curios, beyond; 2: charter, epic, ledger, treasury, household, couriers, notices, wall, collections, houses, handbook, settings, banner, ranks, works, auction, build, room, vault, forge, ghero, muster, recruits, stash, relics, company, site, place, group, feed, request, away, quests, quest, life, building, keeper, talk, svcs, makers, svc, merchant, temple, stables, campstash, hero, item, supply, contract, boss, map, log; 1: guild, roster.  
+- **sheets** · 65 sheets and 6 scenes in the table. Taps from the tab bar today: 3: bestiary, deeds, fame, rival, games, commission, buildq, lodgings, curios, beyond; 2: charter, epic, ledger, treasury, household, couriers, notices, wall, collections, houses, handbook, settings, banner, ranks, works, auction, build, room, vault, forge, ghero, muster, recruits, stash, relics, finder, company, site, place, group, feed, request, away, quests, quest, life, building, keeper, talk, svcs, makers, svc, merchant, temple, stables, campstash, hero, item, supply, contract, boss, map, log; 1: guild, roster.  
   _where:_ src/view/sheets.js SHEETS  
-  _fix:_ Within the budgets: 22 sheets used often at two taps or fewer, every sheet at three or fewer.
-- **sheets** · 64 sheets and 6 scenes in the table. Taps from the tab bar today: 3: bestiary, deeds, fame, rival, games, commission, buildq, lodgings, curios, beyond; 2: charter, epic, ledger, treasury, household, couriers, notices, wall, collections, houses, handbook, settings, banner, ranks, works, auction, build, room, vault, forge, ghero, muster, recruits, stash, relics, company, site, place, group, feed, request, away, quests, quest, life, building, keeper, talk, svcs, makers, svc, merchant, temple, stables, campstash, hero, item, supply, contract, boss, map, log; 1: guild, roster.  
+  _fix:_ Within the budgets: 23 sheets used often at two taps or fewer, every sheet at three or fewer.
+- **sheets** · 65 sheets and 6 scenes in the table. Taps from the tab bar today: 3: bestiary, deeds, fame, rival, games, commission, buildq, lodgings, curios, beyond; 2: charter, epic, ledger, treasury, household, couriers, notices, wall, collections, houses, handbook, settings, banner, ranks, works, auction, build, room, vault, forge, ghero, muster, recruits, stash, relics, finder, company, site, place, group, feed, request, away, quests, quest, life, building, keeper, talk, svcs, makers, svc, merchant, temple, stables, campstash, hero, item, supply, contract, boss, map, log; 1: guild, roster.  
   _where:_ src/view/sheets.js SHEETS  
-  _fix:_ Within the budgets: 22 sheets used often at two taps or fewer, every sheet at three or fewer.
+  _fix:_ Within the budgets: 23 sheets used often at two taps or fewer, every sheet at three or fewer.
 - **signed off** · Every signed-off number checked stands as the user signed it.  
   _where:_ tools/police/rulechecks.mjs
 - **skill animation** · 209 cast skills, each its own animation: the closest pair (g_death, s_mark) shares 67% of its shapes (fails at 75%).  
@@ -364,12 +362,12 @@ Build `iq-m5-230`, 2026-11-11 12:28 UTC, 65 s. Layers: static, data (quick).
   _where:_ src/sim/refill.js
 - **tenants and tales (iq-m5-188)** · Tales off 26% (firm 10%), worse 50% of those.  
   _where:_ src/sim/tales.js
-- **tooltips** · 1754 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 1761 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **town life** · 170 performances for 168 activities; 25 trades for the townsfolk.  
   _where:_ src/view/perform.js
 - **ui** · Numbers tinted whole: ranges, codes and wrapping checked; 180 item card ranges tinted whole.  
   _where:_ src/gfx/legible.js
-- **waits** · What waits: 7 kinds (haul on company, offer on company, lend on map, raise on hall, request on guild, urgent on guild, path on heroes); 6 brought about and dealt with; each dot cleared.  
+- **waits** · What waits: 8 kinds (haul on company, offer on company, lend on map, raise on hall, request on guild, finder on heroes, urgent on guild, path on heroes); 6 brought about and dealt with; each dot cleared.  
   _where:_ src/view/waits.js
 
