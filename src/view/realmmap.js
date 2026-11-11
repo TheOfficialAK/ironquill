@@ -50,6 +50,7 @@ import { flagAt } from './bannerart.js';      // the guild's banner, its design 
 const gflag = (c, g, x, y, W, H, wv = 0) => flagAt(c, x - 1, y - 1, heraldryOf(g), A.GUILD, W, H, wv);
 const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
+import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';      // the water lapping at the banks, the moored boats bobbing (iq-m5-209)
 import { STEP_C } from './rigdata.js';      // feet that never slide on the map too (iq-m5-154)
 
 const P = {
@@ -874,7 +875,7 @@ export class World {
     for (const b of this.bridges) if (b.x >= X0 && b.x < X0 + CH && b.y >= Y0 && b.y < Y0 + CH) items.push({x: b.a[0], y: b.a[1], s: A.span(b.len, b.ux, b.uy, b.k, b.mat, b.wet, b.piers), d: b.x + b.y - 2, noShadow: true});      // (in the chunk of its middle, drawn from its first end: its shadow is in the sprite)
     for (const f of this.ferries) if (f.x >= X0 && f.x < X0 + CH && f.y >= Y0 && f.y < Y0 + CH) for (const [e, sg] of [[f.a, 1], [f.b, -1]]) items.push({x: e[0], y: e[1], s: A.slipway(f.ux*sg, f.uy*sg), d: e[0] + e[1], noShadow: true});      // a ferry's slipway on each bank
     for (const L of this.landings) if (L.x >= X0 && L.x < X0 + CH && L.y >= Y0 && L.y < Y0 + CH){ items.push({x: L.x, y: L.y, s: A.jetty(L.len, L.ux, L.uy), d: L.x + L.y + (L.ux + L.uy)*L.len/2, noShadow: true});
-      const bt = Math.max(4.6, L.len*.6), bx = L.x + L.ux*bt - L.uy*5, by = L.y + L.uy*bt + L.ux*5; /* the rowing boat alongside, afloat (police: rowInRiver) */ items.push({x: bx, y: by, s: A.vessel('rowboat', L.len, A.headOf(L.ux, L.uy)), d: bx + by, noShadow: true}); }
+      if (!RLAP.on){ const bt = Math.max(4.6, L.len*.6), bx = L.x + L.ux*bt - L.uy*5, by = L.y + L.uy*bt + L.ux*5; /* the rowing boat alongside, afloat (police: rowInRiver) */ items.push({x: bx, y: by, s: A.vessel('rowboat', L.len, A.headOf(L.ux, L.uy)), d: bx + by, noShadow: true}); } }      // (iq-m5-209: else drawn live, bobbing: view/realmlap.js)
     items.sort((p, q) => p.d - q.d); const tb2 = TB ? performance.now() : 0;
     // every tree, rock, house and mountain casts a shadow on the ground, down and to the right, before anything stands on it
     for (const it of items){ if (it.noShadow) continue; const s = it.s, sh = shadowOf(s); if (!sh) continue; sg.globalAlpha = sh.a; sg.drawImage(sh.c, Math.round(IX(it.x, it.y) - ox - s.ax + sh.dx), Math.round(IY(it.x, it.y) - oy - s.ay + sh.dy)); }
@@ -1207,7 +1208,9 @@ export class RealmMap {
     if (this.warm && performance.now() - t0 < 4 && (this.pf = (this.pf || 0) + 1) % 4 === 0){ const ci = this.cam[0]/CH, cj = this.cam[1]/CH; let best = null, bd = 1e9;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ if (Wd.chunks.has(i + ',' + j)) continue; const d = (i + .5 - ci)**2 + (j + .5 - cj)**2; if (d < bd){ bd = d; best = [i, j]; } }
       if (best) Wd.chunk(best[0], best[1], true); }
+    drawRealmLap(c, Wd, got, ox, oy, vw, vh, z, now, CH); drawLandingBoats(c, Wd, ox, oy, vw, vh, now, false);      // the water lapping at the banks, the landings' boats behind their jetties (iq-m5-209)
     for (const ch of got) if (ch) c.drawImage(ch.s, ch.sx - ox, ch.sy - oy);
+    drawLandingBoats(c, Wd, ox, oy, vw, vh, now, true);
     this.extraSmoke = []; for (const ch of got) if (ch && ch.smokes) for (const q of ch.smokes) this.extraSmoke.push(q);      // the farmsteads' chimneys (iq-m5-087)
     const t = now, hour = ((g.clock || 0) % DAY) / HOUR, night = hour < 5 || hour >= 21, dusk = (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7);
     // water glints on the rivers and the sea near the coast, sails turning, ships riding the swell
