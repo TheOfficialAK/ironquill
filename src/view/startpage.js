@@ -207,7 +207,7 @@ function card(g, C, W, ready, p){
 }
 /* the version at the foot, a plate to tap for a newer build (iq-m5-241, view/update.js): only once the game is in charge of taps */
 function verPlate(g, W, C){ const y = g.canvas.height - 14 - (C.bottom || 0), th = globalThis.__IQ_THUMB || 40;
-  versionPlate(g, W/2, y, th, START.hits, () => START.onVersion && START.onVersion(), text, textWidth); const z = START.hits[START.hits.length - 1]; z.y = Math.min(z.y, g.canvas.height - z.h); }      // (its tap kept on the screen: grown up from the foot)
+  versionPlate(g, W/2, y, th, START.hits, () => START.onVersion && START.onVersion(), text, textWidth); const z = START.hits[START.hits.length - 1]; z.y = Math.min(z.y, g.canvas.height - (C.bottom || 0) - z.h); delete z.tip; }      // (its tap kept above the home indicator, grown up from there; no tip on the start page, which draws none)
 /* (iq-m5-223) the two saves. A quiet button: the plain letters, a thin frame, no gold */
 function quiet(g, cx, y, label, fn){ const tw = textWidth(label), w = Math.max(96, tw + 20), h = 16, x = Math.round(cx - w/2); y = Math.round(y);
   g.fillStyle = 'rgba(20,16,32,.55)'; g.fillRect(x, y, w, h); g.fillStyle = '#4a4262'; g.fillRect(x, y, w, 1); g.fillRect(x, y + h - 1, w, 1); g.fillRect(x, y, 1, h); g.fillRect(x + w - 1, y, 1, h);
