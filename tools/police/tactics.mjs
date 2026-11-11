@@ -166,7 +166,8 @@ export async function timing({grades = [3, 5, 7], secs = 1500, lineups = LINEUPS
     for (const e of run.events){ if (e.type === 'skill'){ const h = run.heroes.find(q => q.id === e.id); if (h) W.cast[h.cls] = (W.cast[h.cls] || 0) + 1; }
       if ((e.type === 'mechhit' || e.type === 'bolt') && e.id != null){ W.tele++; for (const a of A.aheads || []) if (a.seed === run.seed && a.id === e.id && run.t - a.t >= 0 && run.t - a.t < T.TAC.ahead + 1.2){ W.aided++; a.hit = true; break; } } }
     const live = run.foes.filter(f => f.alive && f.aware && f.team === 1);
-    for (const K of live.filter(f => (f.boss || f.lt) && f.kit)) if (!K._seenBig){      // (masters and lieutenants, as the plan keeps them for both, sim/tactics.js saveFor; masters alone came to 2 to 4 skills in 27 contracts, too few to read: iq-m5-227) K._seenBig = true; for (const h of run.heroes) for (const q of h.skills || []) if (T.bigSkill(q)){ W.bossBig++; if (q.cdT > 0) W.bossBigSpent++; } }
+    /* (masters and lieutenants, as the plan keeps them for both, sim/tactics.js saveFor; masters alone came to 2 to 4 skills in 27 contracts, too few to read: iq-m5-227) */
+    for (const K of live.filter(f => (f.boss || f.lt) && f.kit)) if (!K._seenBig){ K._seenBig = true; for (const h of run.heroes) for (const q of h.skills || []) if (T.bigSkill(q)){ W.bossBig++; if (q.cdT > 0) W.bossBigSpent++; } }
     const MC = run.tac && run.tac.mcalls || {};
     for (const f of live){ if (f.kit || f.lt || f.taunt > 0) continue; const c = T.callFor(run, f); if (!c || run.t - c.t0 < 1 || !f.target || f.target.team !== 0) continue; W.servT++; if (f.target.id === c.on) W.servOn++; }
     for (const f of live) if (f.guardAt && f.guardFor != null){ const K = live.find(q => q.kit && q.room === f.room), Hh = run.heroes.find(h => h.id === f.guardFor); if (!K || !Hh) continue; W.betweenT++;
