@@ -19,6 +19,7 @@ import { questLog } from './questlog.js';
 import { saidLately, VIEW_MEM } from './voices.js';
 import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
 import { FOUNDER_PART } from './classes.js';
+import { washouts } from './roadcross.js';      // the bridges the flood took (iq-m5-216)
 
 const PLACE_KIND = {
   capital: ['I have never seen so many people in one street.', 'The palace looks taller every time.', 'Everything in {place} costs twice what it should.', 'You could get lost in {place} for a week.', 'The cathedral bells again. Every hour, on the hour.', 'Half the realm\'s gold walks these streets.'],
@@ -58,10 +59,14 @@ const CAMP_SAY = ['Who\'s got first watch?', 'Pass the bread, and the salt.', 'A
   'Shove up, you\'re in the smoke.', 'Who packed the onions? Thank you.', 'That log\'s too wet. It\'ll only spit.', 'My back\'s going to hate this ground.', 'Somebody stir the pot.', 'Listen to the wind in those trees.',
   'Don\'t sit on my bedroll.', 'Is that owl following us?', 'I\'ll sleep in my boots tonight.'];
 
+/* the road's crossings remembered (iq-m5-216, sim/roadcross.js): the bridge the Company found washed out, while it is
+   mended and once it has walked over it new */
+const BRIDGE_SAY = {mending: ['That bridge by {near} will be a week yet. Wet boots till then.', 'Still the ford by {near}, I suppose.', 'At least someone\'s mending that bridge by {near}.', 'My boots haven\'t dried since that ford.'],
+  mended: ['Good work on that new bridge by {near}.', 'I like a bridge that smells of fresh pine.', 'Dry feet over the river by {near}. Small mercies.', 'They built that bridge back quicker than I thought.']};
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 /* the count of lines it can say (for the notes and the policing) */
-export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length;
-export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY};
+export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY, BRIDGE_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length;
+export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY, BRIDGE_SAY};
 
 export function heroChat(g, name, where, o, rnd){
   const r = rnd || Math.random, pick = a => a[Math.floor(r()*a.length)], P = o && o.place ? placeById(o.place) : null, mates = ((o && o.mates) || []).filter(n => n !== name && g.heroes[n]);
@@ -71,6 +76,10 @@ export function heroChat(g, name, where, o, rnd){
   const W = skyOf(g, o), wx = o && o.night ? 'night' : W.k === 'cloud' ? null : W.k; if (wx) add(WX_SAY[wx], wx === 'clear' ? .8 : 1.6);
   const q = questLog(g).find(e => e.state === 'inhand' || e.tracked) || questLog(g).find(e => e.state === 'accepted'); if (q) add(QUEST_SAY, where === 'town' ? 1.2 : .8, {quest: q.title});
   if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
+  // the bridge by the road (iq-m5-216): while it is mended after the Company found it gone, and for a few days after it
+  // crossed it new
+  { const day = Math.floor((g.clock || 0)/DAY) + 1, W = washouts(g).filter(w => w.seen != null ? day - w.seen <= 4 : day - w.day <= 6).slice(-1)[0];
+    if (W && where !== 'hall') add(BRIDGE_SAY[W.seen != null ? 'mended' : 'mending'], .9, {near: W.near}); }
   if (where === 'hall') add(HALL_SAY, 2);
   if (where === 'camp') add(CAMP_SAY, 2);
   // a newcomer's own weeks (iq-m5-147, sim/newtalk.js): their own lines while they find their feet, and a founder's word

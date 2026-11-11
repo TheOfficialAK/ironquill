@@ -110,6 +110,14 @@ set('boatshed', {aff: ['docks', 'water'], foot: [3, 3], solo: true}); set('plint
 M('nature', 'reeds'); set('reeds', {aff: ['water', 'fen'], wet: true, b: 'soft'});      // (the bank's reeds in 3D, drawn for f_reeds outdoors)
 M('set', 'landing bridgestub', {b: 'walk', bank: true}); set('landing', {aff: ['ferry', 'river'], foot: [2, 2]}); set('bridgestub', {aff: ['bridge', 'river'], foot: [2, 2]});      // (bank: half on the bank, half out over the water; walked onto, never in the way)
 M('vehicle', 'ferryboat'); set('ferryboat', {aff: ['ferry', 'water'], foot: [3, 2], afloat: true}); set('skiff', {afloat: true}); set('hull', {afloat: true});
+// the crossings' proposals of iq-m5-146, built (iq-m5-216; the user: yes to all four): the ferryman's hut by a landing and
+// the bell on its frame the Company rings to call him over (the near one drawn rung by view/crossart.js), a ford's depth
+// post standing in the water by the stones and a wayside cross on the bank, and the washed-out bridge mended a week on
+// (the work in the stream while it is mended, then the new span between the mended stubs, the timber at the bank)
+M('building', 'ferryhut'); set('ferryhut', {aff: ['ferry', 'river'], foot: [2, 2], solo: true});
+M('street', 'ferrybell waycross timberstack'); set('ferrybell', {aff: ['ferry'], b: 'solid'}); set('waycross', {aff: ['ford', 'road', 'crossroads'], solo: true}); set('timberstack', {aff: ['bridge', 'works'], foot: [2, 1]});
+M('street', 'depthpost'); set('depthpost', {aff: ['ford', 'river'], wet: true});      // (stands in the water: placed by the ford, src/sim/scene.js)
+M('set', 'bridgedeck bridgework', {b: 'walk', bank: true}); set('bridgedeck', {aff: ['bridge', 'river'], foot: [1, 2]}); set('bridgework', {aff: ['bridge', 'river'], foot: [1, 2], b: 'solid'});
 // Gull Rock (iq-m5-189, sm-island-run): the fishing smack that takes the Company over (drawn where the 'ferry' beat has
 // it, view/crossart.js), the grey seals hauled out on the island's rocks, the wreck on its reef, the hermit's beehive cell
 M('vehicle', 'gullsmack'); set('gullsmack', {aff: ['sea', 'docks', 'water'], foot: [4, 2], afloat: true});
@@ -334,6 +342,7 @@ const FRONT = {
   // round 6: a bridge's sides run with its deck (set by the bridge, each piece built for its place); the bell faces the
   // street it is shown to, the hides are hung along the yard
   landing: [1, 'free'], bridgestub: [1, 'free'], ferryboat: [1, 'free'],      // (iq-m5-146: set by the crossing, out over the water)
+  ferryhut: [0, 'lane'], ferrybell: [0, 'lane'], waycross: [0, 'lane'], depthpost: [0, 'free'], bridgedeck: [1, 'free'], bridgework: [1, 'free'], timberstack: [0, 'free'],      // (iq-m5-216: the hut's door, the bell's rope and the cross's face to the road)
   bridgewall: [1, 'free'], bellframe: [0, 'lane'], hiderack: [0, 'free'], kiln: [0, 'free'],
   leanto: [0, 'centre'], litter: [0, 'free'], packmule: [1, 'free'], overhang: [0, 'centre'], delvemouth: [0, 'centre'],
   stack: [0, 'free'], strongtower: [0, 'lane'], castpit: [0, 'free'], shipgoods: [0, 'lane'], ropebay: [0, 'free'], tanvat: [0, 'free'], firepit: [0, 'free'], anchor: [0, 'free'],
