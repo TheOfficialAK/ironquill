@@ -139,6 +139,9 @@ export function heroPlan(run, heroes, near){
   // the ground (iq-m5-171, build 2): a held passage or a pull (2A, 6A), stepping back to regroup (3A)
   const holder0 = heroes.filter(isTank).sort(byId)[0] || heroes.filter(isFront).sort(byId)[0], no = run.fightNo || 0;
   if (R.door && R.door.no === no) door = R.door.until > run.t && (!holder0 || R.door.by === holder0.id) ? R.door : null;
+  // a friend caught alone far from the passage (a piece picked up, a foe that came round): the hold is given up and the
+  // party goes to them (iq-m5-183: never a hero left on their own while the rest wait in a doorway)
+  if (door && heroes.some(h => !heroes.some(o => o !== h && D(o, h) < 3.5) && pool.some(f => f.alive && f.kind !== 'cage' && D(f, h) < 2.2) && Math.hypot(h.x - door.at[0], h.y - door.at[1]) > 6)){ R.door.until = run.t; door = null; audit('why', run, 'alone'); }
   else { R.door = doorPlan(run, holder0, heroes, pool, E, T0, no, cx, cy); door = R.door && R.door.until > run.t ? R.door : null; if (door) audit('door', run, door, heroes, pool); }
   if (door && pool.every(f => !door.foes.includes(f.id))){ door.until = run.t; door = null; }      // (the room the passage was held against is empty: on)
   if (door) hold = door.at.slice();
@@ -184,7 +187,7 @@ function doorPlan(run, H, heroes, pool, E, T0, no, cx, cy){
     return {no, kind: 'hold', at: [H.x, H.y], mouth: null, dir: [(H.x - cx)/l, (H.y - cy)/l], room: null, by: H.id, t0: run.t, until: run.t + TAC.doorHold, standoff: run.t + TAC.standoff, foes: ids}; }
   if (!TAC.use.pull) return no_('off');
   const room = cellRoom(run, H.x, H.y), P = passageBehind(run, H, room); if (!P) return no_('nopassage');
-  if (heroes.some(h => h.caged || h.leap || h.act || Math.hypot(h.x - H.x, h.y - H.y) > TAC.pullBack)) return no_('spread');      // never a hero drawn off alone
+  if (heroes.some(h => h.caged || h.leap || h.act || Math.hypot(h.x - H.x, h.y - H.y) > TAC.pullBack || Math.hypot(h.x - P.at[0], h.y - P.at[1]) > TAC.pullBack + 2)) return no_('spread');      // never a hero drawn off alone (from him, or from the passage they step back into)
   if (pool.some(f => Math.hypot(f.x - H.x, f.y - H.y) < 2.6)) return no_('close');      // already at blows: no stepping back under them
   if (run.foes.some(f => f.alive && f.kind !== 'cage' && !ids.includes(f.id) && Math.hypot(f.x - P.at[0], f.y - P.at[1]) < 7 && cellRoom(run, f.x, f.y) !== room)) return no_('uncleared');      // the passage behind not cleared: no pull
   return {no, kind: 'pull', at: P.at, mouth: P.mouth, dir: P.dir, room, by: H.id, t0: run.t, until: run.t + TAC.doorHold, standoff: run.t + TAC.standoff, foes: ids};

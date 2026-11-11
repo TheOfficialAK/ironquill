@@ -3933,11 +3933,20 @@ calledMark`, view only), its tip (`tacCalled`) and the handbook's page "How the 
   until it landed, and a brand walks with its bearer for 4 s, so those near her stood rooted while she moved; now only a
   mark about to land holds them, never one that walks (`dodgeStep`); and a held passage or place behind the holder is
   held as a line, turned to the foe and shifting half a pace either way (`shuffle`), and is shorter (`TAC.doorHold` 8 s
-  from 12, the foes' stand-off 5 s from 7). Group freezes fell from 91 to 6 to 8 in the same contracts (56 to 4 for a
+  from 12, the foes' stand-off 5 s from 7). Group freezes fell from 91 to 6 to 10 in the same contracts (56 to 4 for a
   party of three four levels under), idle episodes by about half.
+- **(15), the rest of it (11 Nov, with the watchdog build's cases).** Two more roots of heroes standing still in a fight
+  with a foe in sight: a berserker going round a master to its flank, the flank spot against a nook's wall where no body
+  fits, stood there a minute (`sideStep`: a spot needs room for a body and a straight way to it, and a flank getting
+  nowhere is let be for six seconds); and a melee hero facing a foe in sight with no way to it, across a gap or behind
+  bars, walked into the wall for good (`heroAct`: after a second and a half it is let be for six seconds and another foe
+  taken, or with none the hero falls back beside the nearest friend). Holding off a bulwark now picks an open spot round
+  it, never one through a wall. Read on the same contracts (the founders at level, Grades I, III, V and VIII, two seeds,
+  a hero still over 3 s with a foe within 6 paces in sight, a cage not counted): main at iq-m5-194 259 times (most of
+  them at a bulwark), this build 6, each of 3 to 4 s and none over 6.
 - **(17) Heroes left standing while the rest move on.** In the same contracts nobody was left more than 12 tiles behind
   the leader for 20 s outside a fight, before or after; the freezes above were the part of it in a fight. The live check
-  "nobody left behind": {{STRAG}}. The user's case (the Greywater Catacombs, an hour on floor 3, the party apart) is the
+  "nobody left behind" (`tools/police/straggle.mjs`) passes on this build: 42 contracts watched, nobody left more than 12 tiles behind for 20 s, the longest anyone was that far behind 7 s (the last-resort walk on the leader's steps used 71 times). On main at iq-m5-194 it failed nine times: Brynja mid-leap as a floor ended was carried to the next floor still in the air and landed at the old floor's landing spot, inside rock (the Long Stair, Grade VII, a party of six, seed 2412), and three heroes stood 20 tiles behind in a Grade VIII lair quest dungeon; the leap is now dropped on falling and on every floor's start (`hurt`, `enterFloor`), and the same contract replayed on main with those two lines has no step onto rock. The user's case (the Greywater Catacombs, an hour on floor 3, the party apart) is the
   stuck floor and its key, in work-dfix202.
 - **(18) Backing out of a dungeon** (the user: "as long as they feel they can handle it as far as they can, then just
   back out if they feel in imminent danger, provided its reasonable realistic to exit without feeling like a safety net
@@ -3958,7 +3967,9 @@ calledMark`, view only), its tip (`tacCalled`) and the handbook's page "How the 
   they came, at a fall back's cost (`sim/run.js stairRead`; the feed and the chronicle say so, and the leader says it in
   their voice with an answer). Read for every grade's sites with the founders: fresh at level the floor below reads 1.4
   to 1.7 times the bar at its lowest, four levels under with three heroes 0.8 to 1.0, eight under 0.7 to 1.0, so it
-  turns them back only once heroes are lost on the way: {{STAIRS}}. Measured (12 contracts each, the founders): at Grades II, IV and VI a retreat was tried 6 times
+  turns them back only once heroes are lost on the way: in the freezes check's 15 contracts (9 at level, 6 four levels
+  under) the stairs were read 41 times and nobody turned back at level or under; retreats there were tried 4 times and got
+  clear twice. Measured (12 contracts each, the founders): at Grades II, IV and VI a retreat was tried 6 times
   and got clear 3 times (6 of 12 contracts lost); at Grades III and V tried 9 times, clear 3 (5 lost); three heroes four
   levels under at Grade II tried 6 times, clear 2 (8 lost). A first setting (the rest under 40%, the chokepoint's
   margins) was tried in most contracts being lost and was tightened. A retreat is tried only in a fight already being
@@ -3968,10 +3979,26 @@ calledMark`, view only), its tip (`tacCalled`) and the handbook's page "How the 
   retreat only when the danger was plain, tries and successes kept modest (a quarter of the contracts at most, three in
   four clear at most). The rules' wording in CLAUDE.md (Backing out of a dungeon, Fights never freeze) and the ledger.
 
-**Measured** (main at iq-m5-171 against this build, the same seeds; rough, as the user wants it). At-level wins, the
+**Measured** (main against this build, the same seeds; rough, as the user wants it). At-level wins, the
 founders, `MON=1 node tools/gradetest.mjs 24`:
 
-{{GT}}
+| Grade | main at iq-m5-194 | this build |
+|---|---|---|
+| I (Sexton's Cellar) | 17/24 (71%) | 24/24 (100%) |
+| II (Drowned Bell Crypt) | 21/24 (88%) | 22/24 (92%) |
+| III (The Pale Watch) | 20/24 (83%) | 24/24 (100%) |
+| IV (Saint Orra's Reliquary) | 17/24 (71%) | 21/24 (88%) |
+| V (Gloamfen Necropolis) | 21/24 (88%) | 20/24 (83%) |
+| VI (The Sunless Abbey) | 21/24 (88%) | 24/24 (100%) |
+| VII (Kingsgrave) | 22/24 (92%) | 21/24 (88%) |
+| VIII (Oswin's Tomb) | 22/24 (92%) | 24/24 (100%) |
+
+Measured again after the merge with main at iq-m5-194, with the Steward's stun or mark in the four, the voiced calls, the
+read at the stairs and the freezes mended (the last two small changes after it, a hold given up for a friend caught
+alone and a pull only with everyone near the passage, touch about one fight in forty and were not measured again). Main
+runs 71 to 92%, this build 83 to 100%: four grades at every contract won, so the plan with its stuns, marks and no
+frozen heroes makes an at-level party a little stronger than the band's top. Rough, as the user wants it; build 4 (the
+band at every grade) takes it back into 75 to 95%.
 
 The audit's counts, `tools/tactics_measure.mjs` on its 28 contracts, and a new line-up carrying its stuns and marks
 (knight, ranger, rogue, bard with Sunder, Hunter's Mark and Snare, Cheap Shot and Death Mark, Lullaby and Discord; Grades
@@ -4056,7 +4083,13 @@ calling with something to time, the masters' calls from Grade V. `tools/tactics_
 skills spent in a master's or lieutenant's fight, heavy blows on a marked foe, telegraphed blows met warded or just
 healed, a master's servants on the same hero, a guard between the tank and its master, and how near the back line the
 summoned rise (from what is on the floor, so main reads the same), and a `marks` line-up. Shots: `tools/shots175.cjs`.
-{{CHECKS}}
+**Checks run on the final code** (after the merge with main at iq-m5-197): `node tools/police/tactics.mjs freezes`
+pass (15 contracts: 10 group freezes, 0 heroes idle over 6 s, 0 left behind, retreats tried 4, clear 2, 41 stair reads,
+none turned back), `timing` pass (27 contracts: stuns on danger 66%, 0% big skills still coming back at the master,
+servants on the called 63%, guards between 32%), `data` pass; "nobody left behind" pass (above); the language engine's
+natural talk 0 errors; `node tools/determinism.mjs` same in all 23; `raiddet` same three times; `raidtest` both PASS;
+`scenetest 4 3,15,40,80` no time-outs (the Cult's raid on a town lost once, as before); `continuity 20 30` no breaks;
+`awaycheck` away checks pass.
 Sim change: results of contracts, scenes and raids move; determinism the same; old saves load and play on.
 
 **The user's answers (11 Nov):** (1) yes: where a hero's calling has a stun or a mark, the Steward carries one of them
@@ -4084,7 +4117,7 @@ bad-luck branch with the full plan on the road (8 of 60 runs against 4 of 60 on 
 camps none either way): left for build 4's balance. (2) The dials: how far ahead the big skills are kept (`TAC.near`, 16
 paces: the audit's "skills recovering when the boss is met" did not move), how many of a summoning rise by the back line
 (`TAC.place.n`, 1), the masters' call from Grade V (`TAC.call`), and the chokepoint's calibration (`TAC.even`,
-`TAC.crowd`).
+`TAC.crowd`). (3) At-level wins now 83 to 100% (four grades at 24 of 24): back into the band in build 4.
 
 
 ## iq-m5-191 (built as iq-m5-196): collections (8 Nov, branch `work-coll196`, from main at iq-m5-178, merged with main at iq-m5-180, iq-m5-186 and iq-m5-189)
