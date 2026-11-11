@@ -1,5 +1,6 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
 import { drawKit } from './epickit.js';
+import { travellers, wearsKit, packUnder, packOver } from './travelkit.js';
 import { speechBubble } from '../gfx/draw.js';
 import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
@@ -807,6 +808,7 @@ export class WorldView {
     if (run.scene) for (const mk of run.scene.marks || []){ const [x, y] = S(mk.x, mk.y); add(mk.x + mk.y + .3, () => { const fl = Math.sin(now*9 + mk.x)*.5 + .5; glow(g, x, y - 6, 16, '255,190,110', .45 + fl*.15);
       g.fillStyle = '#d8c8a0'; g.fillRect(Math.round(x) - 1, Math.round(y) - 5, 2, 4); g.fillStyle = fl > .5 ? '#ffe08a' : '#ffb04a'; g.fillRect(Math.round(x) - 1, Math.round(y) - 7 - Math.round(fl), 2, 2); }); }
     // units
+    const TRV = travellers(run);      // the Company on its road: packs and bedrolls worn (view/travelkit.js, iq-m5-209)
     const unit = (e, foe) => {
       if (e.kind === 'cage' || LITDBG && LITDBG.nounits) return; const skipMe = LITDBG && LITDBG.skip === e.id;      // (tools: one person left out, but still counted for the see-through below, so nothing else in the frame changes, iq-m5-129)
       let x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), kx, ky; if (run.home && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
@@ -839,7 +841,9 @@ export class WorldView {
           if ((e.downed || e.asleep) && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
           if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]) subCape(g, e, bx, by, fc);      // (a path's cape is drawn as a layer now, iq-m5-082)
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
+          const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit) packUnder(g, e, bx, by, fc, sc);      // (from the front, the pack behind the body)
           const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving: moving && !stoop, work: stoop ? 'rummage' : undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed});
+          if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (FLK && !e.art) FLK.cur.push({id: e.id, k: +key.toFixed(3), fc, pose: RG ? RG.pose : null, view: RG ? RG.view : null, x: Math.round(bx), y: Math.round(by), hero: !!e.hero, name: e.name || null, work: e.anim && e.anim.work || null, doing: e.doing || null});
           if (RG){ this.unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now); return; } }
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;

@@ -42,6 +42,7 @@ import { routeNodes } from '../sim/realm.js';
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
 import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
+import { mapKitOf as kitOf } from './travelkit.js';      // packs and bedrolls on the Company's walkers (iq-m5-209)
 import { rejoinPt, rejoinCamped } from '../sim/rejoin.js';
 import { loanAt } from '../sim/loans.js';      // a hero lent to another guild, on the map (iq-m5-144)
 import { guildCols, decorOn, heraldryOf, heraldryKey } from '../sim/livery.js';
@@ -1353,7 +1354,7 @@ export class RealmMap {
     for (const q of (g.realm && g.realm.rejoin) || []){ if ((q.phase !== 'road' && q.phase !== 'healers') || !q.path || q.path.length < 2) continue; const h = g.heroes[q.name]; if (!h) continue;
       const a = rejoinPt(g, q), b = rejoinPt(Object.assign(Object.create(g), {clock: (g.clock || 0) + 300}), q), [x, y] = S(a[0], a[1]); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
       if (rejoinCamped(g, q)) roadCamp(c, S, a[0], a[1], 1, 0, [heroLook(h.cls, q.name)], t, q.name.length*7, lit ? lamps : null, 0, sleepy);      // halted for the night by the road, like everyone travelling (iq-m5-093)
-      else putPerson(c, heroLook(h.cls, q.name), x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.name.length*7, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false);
+      else putPerson(c, heroLook(h.cls, q.name), x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.name.length*7, Object.assign({kit: kitOf(h.cls)}, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null), lit ? lamps : null, false);      // (their pack and bedroll on the road, iq-m5-209)
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'healers' ? 'TO THE HEALERS' : q.home || q.to === 'hall' ? 'GOING HOME' : 'TO THE COMPANY'}`, col: A.GUILD[1]}); }
     // a hero lent to another guild (sim/loans.js, iq-m5-144): walking there or home by the road (camped by it at night),
     // or at the dungeon's mouth beside the other guild's banner while they work; a tap gives their card (and WATCH)
@@ -1477,12 +1478,12 @@ export class RealmMap {
         this.partyPos = [x, y]; }
       else { dusty();
         const pth = pa.back ? pa.p.slice().reverse() : pa.p, fighters = ((T && T.party) || []).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), hurt = ((T && T.carry) || []).filter(n => g.heroes[n]);
-        const items = fighters.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's', heraldryKey(g)] : [A.GUILD[0], A.GUILD[1], '', heraldryKey(g)]} : i === 1 && lit ? {hold: 'lantern'} : null}));      // (the Company's own standard, sim/livery.js)
+        const items = fighters.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: Object.assign({kit: kitOf(g.heroes[n].cls)}, !i ? {flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's', heraldryKey(g)] : [A.GUILD[0], A.GUILD[1], '', heraldryKey(g)]} : i === 1 && lit ? {hold: 'lantern'} : null)}));      // (each with a pack and bedroll on the road, view/travelkit.js, iq-m5-209)      // (the Company's own standard, sim/livery.js)
         // a colt gentled at Thornby (sim/pastimes.js h.colt) is ridden by its hero (round 7, r7_colt: "Draw the hero riding
         // it on the map"): the rider in the saddle in their own look, the standard in hand if they lead; it keeps its
         // place in the file, so it trots in step with the Company at the Company's pace
         for (let i = 0; i < items.length; i++){ const cl = g.heroes[fighters[i]] && g.heroes[fighters[i]].colt; if (cl) items[i] = {k: 'h', v: COLT_COAT[cl.coat] || 0, look: items[i].look, flag: items[i].opt && items[i].opt.flag ? [items[i].opt.flag[0], items[i].opt.flag[1], '', items[i].opt.flag[3]] : null}; }
-        if (hurt.length && items.length) items.push({k: 'cart', look: heroLook(g.heroes[hurt[0]].cls, hurt[0])}); else for (const n of hurt) items.push({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: null});
+        if (hurt.length && items.length) items.push({k: 'cart', look: heroLook(g.heroes[hurt[0]].cls, hurt[0])}); else for (const n of hurt) items.push({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: {kit: kitOf(g.heroes[n].cls)}});
         drawFile(c, S, pth, pa.f, plen(pth), items, t, 0, lit ? lamps : null, 8);
         this.partyPos = [x, y]; } } else this.partyPos = null;
     // cloud shadows on the ground
