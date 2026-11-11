@@ -1171,7 +1171,8 @@ export class Hud {
     } else if (items.length){
       ly = para(`Tap an item to read it, give it to a hero at the hall, keep it for one, sell it or salvage it. ${({all: 'The Steward fits clear upgrades before each contract (never over a piece you chose)', empty: 'The Steward only fills empty slots', none: 'The Steward leaves gear to you'})[fitMode(G)]} and clears out what nobody can use.`, x + 10, ly + 4, w - 20, FAINT);
     }
-    const last = G.notes[G.notes.length - 1]; if (last && ly < y + h - 30) para(last.text, x + 10, y + h - 24, w - 20, DIM);
+    { const last = G.notes[G.notes.length - 1], NL = last ? wrap(last.text, w - 20) : [], ny = y + h - 8 - NL.length*10;      // the latest note, placed by its own height (iq-m5-203: a long one ran past the sheet's foot)
+      if (NL.length && ly < ny - 4) NL.forEach((l, i) => T(g, l, x + 10, ny + i*10, DIM)); }
     this.hits.push({x, y, w, h, fn: () => {}});
   }
 

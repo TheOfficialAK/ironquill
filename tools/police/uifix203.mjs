@@ -78,6 +78,12 @@ export async function statics(){
     if (!m || +m[2] < 9 || +m[1] < 10) out.push(F('error', 'ui', `The item card's roll bar is drawn over its range's digits (the tick at by + ${m ? m[2] : '?'}; the digits and their shadow fill by to by + 8).`, 'src/view/itemcard.js')); }
   // (new, the user's photo) speech bubbles in the dungeon keep clear of the HUD's boxes and inside the screen
   if (!/this\.runBoxes = \[/.test(H) || !/view\.avoid = /.test(M) || !/this\.avoid \|\| \[\]/.test(read('src/view/world.js'))) out.push(F('error', 'ui', 'Speech bubbles in the dungeon do not keep clear of the HUD\'s boxes (the minimap, the cards, the party panel).', 'src/view/world.js drawLabels'));
+  // (found on the way, 11 Nov) no glyph of the font left inside a comment: '&' and '#' drew as '?' from iq-m5-162
+  { const FT = read('src/gfx/font.js'); for (const l of FT.split('\n')){ const c = l.indexOf('//'); if (c >= 0 && /'.':R\('/.test(l.slice(c))) out.push(F('error', 'ui', `A glyph of the font sits inside a comment: ${l.slice(c, c + 60).trim()}`, 'src/gfx/font.js')); } }
+  // the status strip on a narrow phone (the user, 11 Nov: off an iPhone SE in "Storm and sleet"): the year left out, else a row of its own
+  { const HD = read('src/view/header.js'); if (!/clockLine\(G, true\)/.test(HD) || !/three = !one && /.test(HD)) out.push(F('error', 'ui', 'The status strip has no fallback for a narrow phone (the year left out, the clock on a row of its own).', 'src/view/header.js statusStrip')); }
+  // the stash's latest note placed by its own height (it ran past the sheet's foot on an iPhone SE)
+  if (/para\(last\.text, x \+ 10, y \+ h - 24/.test(H)) out.push(F('error', 'ui', 'The stash\'s latest note is drawn at a fixed spot near the foot, whatever its length.', 'src/view/hud.js stash'));
   return out; }
 
 export async function tools(){
