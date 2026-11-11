@@ -33,6 +33,8 @@ export async function statics(){
     need(/Math\.max\(h \+ 4, th \|\| 0\)/.test(U) && /ver: true/.test(U), 'The plate\'s tap is not a thumb tall.', 'src/view/update.js versionPlate');
     need(/e\.data\.type === 'skipWaiting'\) self\.skipWaiting\(\)/.test(SWJ), 'sw.js does not take the skipWaiting message.', 'sw.js');
     need(/searchParams\.has\('__fresh'\)/.test(SWJ) && /cache: 'reload'/.test(SWJ), 'sw.js serves the check from its cache, or fills a new build from the browser\'s cache.', 'sw.js');
+    { const L = [...((SWJ.match(/const SHELL = \[([\s\S]*?)\];/) || [])[1] || '').matchAll(/'([^']+)'/g)].map(x => x[1]), dup = L.filter((f, i) => L.indexOf(f) !== i);
+      need(!dup.length && /new Set\(SHELL\)/.test(SWJ), `sw.js lists ${dup.slice(0, 4).join(', ')} twice in SHELL: the install refuses it and the app has no offline shell, nor an update.`, 'sw.js SHELL'); }
     need(/caches\.delete\(k\)/.test(SWJ), 'sw.js does not clear the old builds\' caches as it activates.', 'sw.js');
     need(/o\.save && o\.save\(\)/.test(U) && /o\.flush\(\)/.test(U) && U.indexOf('o.save &&') < U.indexOf("UPD.state = 'updating'"), 'The guild is not saved (here and to the cloud) before the reload.', 'src/view/update.js checkUpdate');
     const T = (await imp('src/view/update.js')).UPDATE_TIPS.version; need(T && T.how && T.page, 'The version\'s tip has no HOW or handbook page.', 'src/view/update.js UPDATE_TIPS'); }
