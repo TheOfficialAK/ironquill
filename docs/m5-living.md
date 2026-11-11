@@ -4059,6 +4059,18 @@ Lullaby, the paladin his Hammer; the berserker and the cleric have none; the tip
 so; the data check "the Steward carries a stun or a mark" in `tools/police/tactics.mjs`). (2) No: one lieutenant a floor,
 as built; "lieutenants guarding their master" stays the blades round each master or lieutenant guarding it.
 
+**Talk for every new feature** (the user's rule of 11 Nov): what this build adds is said by the heroes too, in their own
+voices and by how the fight is going, with a friend's answer a moment later (`src/sim/battlecalls.js`): 23 banks over
+the 13 voices, 663 lines (12 calls with their answers, two urgent banks for a fight going badly, the light ones unsaid
+then): a heavy blow on a foe laid open, a stun on the foe about to do harm, a ward or heal ahead, the big skills kept for
+the master and spent in its fight, a hero a master called and their answer, its guards in the way, the retreat called,
+carrying the fallen or covering the rear, the retreat failing and the fight on (and the leader's word back), a straggler
+catching up and the leader's answer. Said through `run.js tacTalkSay` (never the same kind twice inside 9 s, never the
+same line inside the talk memory), `retreatTalk`, `catchUpTalk`; cosmetic, on the banter stream. The lines stay private
+(counts only). Heard in four contracts (three of them under-levelled): 1,041 bubbles, about 200 of them these calls and
+answers, three retreats called. Every line within a battle bubble (40 letters), none stiff, stagey or cheerful in the
+urgent banks; the language engine's natural talk check: 0 errors, one warning (a voice's stamp again within a few lines, 3 in 3,117 lines heard; 1,424 heard in dungeons, 235 answers, names in 3.1%, stamps in 2.4%).
+
 **Open, for build 4:** (1) The Cult's raid on a town, a scene beyond the dungeon, is lost a little more often on its
 bad-luck branch with the full plan on the road (8 of 60 runs against 4 of 60 on main at iq-m5-171; ambushes and bandit
 camps none either way): left for build 4's balance. (2) The dials: how far ahead the big skills are kept (`TAC.near`, 16
