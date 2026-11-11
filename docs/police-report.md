@@ -76,16 +76,6 @@ Build `iq-m5-192`, 2026-11-11 03:57 UTC, 167 s. Layers: static, data, world.
   _where:_ src/sim/guildname.js
 - **hall rooms** · The Armoury: Gear is mended at the hall 45% quicker (90% with the Forge built beside it); the repairs bill is 15% less. Wall pieces: 15.  
   _where:_ src/sim/hall.js
-- **handbook** · The handbook maps "stress", which the policing's feature list does not know.  
-  _where:_ tools/police/handbook.mjs
-- **handbook** · The handbook maps "the check of nerve", which the policing's feature list does not know.  
-  _where:_ tools/police/handbook.mjs
-- **handbook** · The handbook maps "honours", which the policing's feature list does not know.  
-  _where:_ tools/police/handbook.mjs
-- **handbook** · The handbook maps "fears", which the policing's feature list does not know.  
-  _where:_ tools/police/handbook.mjs
-- **handbook** · The handbook maps "virtues", which the policing's feature list does not know.  
-  _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "the houses' seats", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "local crafts", which the policing's feature list does not know.  
@@ -212,6 +202,12 @@ Build `iq-m5-192`, 2026-11-11 03:57 UTC, 167 s. Layers: static, data, world.
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "roster", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "collections", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "Book of Deeds", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "Hall of Fame", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "new districts", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "tracked quests", which the policing's feature list does not know.  
@@ -238,6 +234,8 @@ Build `iq-m5-192`, 2026-11-11 03:57 UTC, 167 s. Layers: static, data, world.
   _where:_ src/view/tips.js
 - **iq-m5-137** · The founders' family names, the Paladin a holy warrior, the light held, the sturdier people and the modelled trophies hold.  
   _where:_ tools/police/heroB137.mjs
+- **keeper** · 21 keepers' talk read in person (Saltmere's and a weir-keeper), none away; 103 buildings to visit checked, each with someone in charge (40 keepers of the view's own, the rest the town's people, who open the talk card).  
+  _where:_ src/sim/keepertalk.js
 - **keeper** · 21 keepers' talk read in person (Saltmere's and a weir-keeper), none away; 103 buildings to visit checked, each with someone in charge (40 keepers of the view's own, the rest the town's people, who open the talk card).  
   _where:_ src/sim/keepertalk.js
 - **keepers** · 49 keepers' rumours heard in person across the lasting places: 5 dungeons and 12 legends charted, once a stay each.  

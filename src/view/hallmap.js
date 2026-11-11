@@ -28,7 +28,8 @@ import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
 import { guildPole } from './bannerart.js';      // the guild's banner on its poles (iq-m5-066e)
 import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf } from '../world/catalogue.js';
 import { setArms, setNight } from './walldeco.js';      // the guild's arms on its shields and tapestries (iq-m5-073)
-import { furnishRooms, hangWalls } from './hallrooms.js';      // every room furnished, its back walls hung (iq-m5-073)
+import { furnishRooms, hangWalls, setFameWall } from './hallrooms.js';
+import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)      // every room furnished, its back walls hung (iq-m5-073)
 import { NATURE } from '../world/rules.js';
 import { placer, keepLedger } from '../world/place.js';
 import { USES, USE_TUNE, hallKinds, useSpots, noteUse, leanOf } from '../world/uses.js';      // the furniture in use (iq-m5-155)
@@ -220,6 +221,9 @@ export class HallMap {
      the avenue and trees on the greens; and the estate's undergrowth, thick in the ruin and thinning with each rank.
      The low walls, fences and towers are the sim's (sim/hallgrid.js); these are only this view's, never on a kept lane, a
      doorway or the spot someone works at, and never where they would cut anyone's way */
+  /* the back walls hung again (the honours board's rows changed): the hall's own pieces taken down and hung afresh */
+  rehang(){ const L = this.L, d = L && L.d; if (!d || !d.back) return; const W = d.W; d.deco = d.deco.filter(q => !(q.hall && d.back[q.r*W + q.c]));
+    for (const B of L.bld || []) if (B.state !== 'ruin') hangWalls(d, B, Math.max(1, B.tier || 1)); }
   dress(){
     const L = this.L, d = L.d, W = d.W, R = L.rooms, c = L.cond || 0, rk = L.rank || 0, keep = L.keep || new Set(), zx = d.raid.zoneX, objs = this.objs;
     const pass = i => (d.tiles[i] === 1 || d.tiles[i] === 3) && !d.block[i];
@@ -691,6 +695,8 @@ export class HallMap {
     this.tidy = hhFx(g).tidy;      // the household's gardeners keep the grounds tidy (sim/household.js)
     this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
     const key = JSON.stringify([g.rooms, g.project && g.project.room, g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), liveryKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
+    // the Hall of Fame's honours (iq-m5-191): a new honour re-hangs the back walls only, so nobody's day is reset
+    { const fk = fameKey(g); if (fk !== this.fameK){ this.fameK = fk; setFameWall(wallOf(g)); if (key === this.key && this.L) this.rehang(); } }
     if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.spots(); this.U = this.uses(); this.QS = this.quarterSpots(); this.seats = seatBook(this.L.d, this.objs.concat(this.r3 || [])); this.shots = []; for (const w of this.walkers.values()){ unseat(w, null); w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
     const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.hourF = ((g.clock || 0) % DAY) / (DAY/24); setNight(hr < 6 || hr >= 20); this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;

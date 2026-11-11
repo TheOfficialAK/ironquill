@@ -55,7 +55,8 @@ import { TALE_TIPS } from '../sim/tales.js';      // dungeons that fill again, r
 import { WEAR_TIPS } from '../sim/wear.js';
 import { READ_TIPS } from '../sim/itemread.js';
 import { CAMP_TIPS } from '../sim/campnight.js';
-import { DCAMP_TIPS } from '../sim/dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)
+import { DCAMP_TIPS } from '../sim/dungeoncamp.js';
+import { DEED_TIPS } from '../sim/deeds.js'; import { FAME_TIPS } from '../sim/fame.js'; import { COLL_TIPS } from '../sim/collections.js';      // collections (iq-m5-191)      // camping inside a long dungeon (iq-m5-130)
 import { TREASURY_TIPS } from '../sim/treasury.js';
 import { placeTips } from './placetips.js';
 import { puzzleTips } from '../sim/puzzles.js';
@@ -523,7 +524,7 @@ const HOW = {
   relics: 'Never a sure drop: a Grade II or harder boss, a champion or a named monster may carry one; quests, true legends and now and then the Highmoor auction may bring one. What rivals and the Cult lose goes back into the realm. Podiums: RELICS.',
   podium: 'Raise the Trophy hall: two more podiums each tier. Choose what stands on them on the RELICS sheet.',
   trophies: 'Clear a site for the first time and its boss\'s head is hung in the hall; named monsters slain, the Long Hunt and the King\'s Lists add more. Raise the Trophy hall to make them count.',
-  bestiary: 'Fight: every kill counts, the squads\' at half. Read each chapter on the BESTIARY (a tile of the Guild screen).',
+  bestiary: 'Fight: every kill counts, the squads\' at half. Read each chapter in THE BESTIARY (COLLECTIONS on the Guild screen).',
   champion: 'They come by themselves, about one contract in four from Grade II. Slaying three of a family is part of its chapter.',
   named: 'It always comes back, a while later and stronger: slay it with the Company when it does. A slain named monster may carry a relic and counts as a deed of legend.',
   roles: 'Beat at least one of each role of a family; the BESTIARY marks those beaten.',
@@ -664,7 +665,7 @@ const HOW = {
   gems: 'Dropped from Grade III, found in towns, quests and the deep seam, or bought at a jeweller.',
   curio: 'Only found while the Company stays in a place and takes part in its own trades and feasts, such as tale night at the Drowned Lantern or the Eel Run; each curio belongs to one place or region. You cannot buy one.',
   curios: 'Only found while the Company stays in a place and takes part in its own trades and feasts, such as tale night at the Drowned Lantern or the Eel Run; each curio belongs to one place or region. You cannot buy one.',
-  cabinet: 'Open CABINET on the Guild screen (or THE CABINET OF CURIOSITIES on the Archive\'s sheet in the hall). The Company finds curios on its stays; they ride home in its pack.',
+  cabinet: 'Open COLLECTIONS on the Guild screen, then THE CABINET (or THE CABINET OF CURIOSITIES on the Archive\'s sheet in the hall). The Company finds curios on its stays; they ride home in its pack.',
   curioSet: 'Stay in the places of its region and take part in their trades and feasts; the cabinet shows which are still out there.',
   household: 'The Steward hires within the Purse; with BUILDING AND HIRING in your hands, HIRE and LET GO on the HOUSEHOLD (a tile of the Guild screen).',
   householdLodge: 'Raised by itself once the hall is restored; more beds come as the seat grows.',
@@ -769,7 +770,7 @@ addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the
 addTips(TREASURY_TIPS);
 addTips(EPIC_TIPS);
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS);      // the Company's camp (iq-m5-100)
+addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(DEED_TIPS); addTips(FAME_TIPS); addTips(COLL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
