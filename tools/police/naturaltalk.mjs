@@ -114,7 +114,7 @@ export async function sampleScenes(o = {}){
 /* the Company's chatter at the hall, in towns and round the fire, as the views pick it, from a guild played for days */
 export async function sampleViews(o = {}){
   const RNG = await imp('src/sim/rng.js'), { player } = await imp('tools/police/sim.mjs'), Re = await imp('src/sim/realm.js'), W = await imp('src/sim/world.js');
-  const CC = await imp('src/sim/chitchat.js'), V = await imp('src/sim/voices.js'), HM = await imp('src/view/hallmap.js'), CM = await imp('src/view/citymap.js'), CP = await imp('src/view/campmap.js'), BS = await imp('src/view/buildsite.js');      // (the Quarter talking about its building work, iq-m5-206)
+  const CC = await imp('src/sim/chitchat.js'), V = await imp('src/sim/voices.js'), HM = await imp('src/view/hallmap.js'), CM = await imp('src/view/citymap.js'), CP = await imp('src/view/campmap.js'), BS = await imp('src/view/buildsite.js');      // (the Quarter talking about its building work, iq-m5-198)
   const out = [], keep = Math.random;
   try { for (const seed of o.seeds || [5150, 6161]){
     const P = await player(seed), g = P.g; Math.random = RNG.rng(RNG.hashSeed(seed, 'talkaudit'));

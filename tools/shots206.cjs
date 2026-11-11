@@ -1,4 +1,4 @@
-// Screenshots of the Guild Quarter's rooms being raised, by stage (iq-m5-206), at phone size (402x874 at 3x): for a few
+// Screenshots of the Guild Quarter's rooms being raised, by stage (iq-m5-198), at phone size (402x874 at 3x): for a few
 // rooms each of the four stages at the usual zoom (walls down, the builders at work) and zoomed out (the building
 // whole), a new tier going on a standing building, and the finished room. Needs Playwright and a local server
 // (python3 -m http.server 8881).

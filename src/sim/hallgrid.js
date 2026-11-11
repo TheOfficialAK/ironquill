@@ -29,7 +29,7 @@ export const HALL_GROWTH = ['', 'The lanes of the old estate are cleared and the
 import { rankOf, hallCondition, STAGES, hallStage } from './hallstage.js';      // (in a small module the start page can read before the game has loaded, iq-m5-088)
 export { hallCondition, STAGES, hallStage };
 /* the founders' memorial's plot on the square's east side (Treasury II, F2): read by view/hallmap.js to dress it while the
-   masons work (iq-m5-206); the same cells buildHall puts it on */
+   masons work (iq-m5-198); the same cells buildHall puts it on */
 export const memorialPlot = () => ({x: SQUARE.x + SQUARE.w - 2, y: SQUARE.y + 6, w: 2, h: 3});
 /* how far the great hall has been mended: 0 (the ruin a new guild moves into) to 5 (proud). Every room tier built counts,
    and each rank counts for one (a step every four) */

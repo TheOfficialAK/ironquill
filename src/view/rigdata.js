@@ -211,7 +211,7 @@ Object.assign(CYCLES, {
 });
 for (const k of ['fish', 'pipe', 'pipesit', 'sweep', 'cardsit']) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 export const QUARTER_POSES = ['fish', 'pipe', 'pipesit', 'sweep', 'cardsit'];
-/* a room being raised in the Guild Quarter (iq-m5-206, view/buildsite.js): a mason's mallet on the chisel held to a
+/* a room being raised in the Guild Quarter (iq-m5-198, view/buildsite.js): a mason's mallet on the chisel held to a
    course (the far hand on the chisel), a dressed block carried at the chest in both hands (walking too), the gin pole's
    rope hauled hand over hand, a timber sawn on its trestle (the far hand steadying it) */
 Object.assign(CYCLES, {
@@ -243,7 +243,7 @@ export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry',
   crank: 'crank', pump: 'pump', sort: 'sort', wash: 'wash', wipe: 'wipe', tap: 'tap', grind: 'grind', chop: 'chop', scatter: 'scatter', mend: 'mend', leanon: 'leanon', weavesit: 'weavesit', spinsit: 'spinsit',
   // iq-m5-168 (view/hallmap.js): life in the Guild Quarter
   fish: 'fish', pipe: 'pipe', pipesit: 'pipesit', sweep: 'sweep', cardsit: 'cardsit',
-  // iq-m5-206 (view/buildsite.js): the builders at a room being raised
+  // iq-m5-198 (view/buildsite.js): the builders at a room being raised
   mallet: 'mallet', haul: 'haul', hoist: 'hoist', saw: 'saw'};
 /* the frames of everything above, so the policing can count them */
 export const POSES = Object.assign({}, Object.fromEntries(Object.entries(ATTACKS).map(([k, A]) => ['atk:' + k, A.keys.length])), Object.fromEntries(Object.entries(CYCLES).map(([k, c]) => [k, c.length])));

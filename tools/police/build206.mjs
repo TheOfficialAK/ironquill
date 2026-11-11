@@ -1,4 +1,4 @@
-// A room being raised in the Guild Quarter, by stages (iq-m5-206; the user, 11 Nov: "building in the guild hall should
+// A room being raised in the Guild Quarter, by stages (iq-m5-198; the user, 11 Nov: "building in the guild hall should
 // have interim stages of construction so it looks WIP").
 //   data   the stages: four, each with its words, its things on the plot (every one a 3D model in view/propart.js and
 //          the catalogue, turned in four facings where it has a front), its builders' poses (every one a pose of the rig,
@@ -67,7 +67,7 @@ export async function world(){
   stubCanvas(); await imp('src/sim/guild.js');
   const out = [], BA = await imp('src/view/buildart.js'), HG = await imp('src/sim/hallgrid.js'), H = await imp('src/sim/hall.js');
   const P = {id: 'hall', kind: 'guild'}, tally = {rooms: 0, pictures: 0};
-  const PLOTS = Object.entries(HG.PLAN).filter(([id]) => id !== 'great' && H.ROOMS[id]).concat(Object.entries(HG.WINGS_B || {}).map(([id, f]) => ['wing ' + id, f]));      // (the Treasury's wings too, raised by the same masons, iq-m5-206)
+  const PLOTS = Object.entries(HG.PLAN).filter(([id]) => id !== 'great' && H.ROOMS[id]).concat(Object.entries(HG.WINGS_B || {}).map(([id, f]) => ['wing ' + id, f]));      // (the Treasury's wings too, raised by the same masons, iq-m5-198)
   for (const [id, f] of PLOTS){ tally.rooms++;
     const base = {svc: f.svc, x: f.x, y: f.y, w: f.w, h: f.h, doors: [], tier: 1}, paint = sb => { tally.pictures++; return BA.paint(BA.makeSpec(sb, P)); };
     let done, P0; try { P0 = paint(base); done = px(P0); } catch (e){ say(out, 'error', `The finished ${id} could not be painted: ${e.message}`, 'src/view/buildart.js'); continue; }

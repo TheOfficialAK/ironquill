@@ -1,4 +1,4 @@
-/* A room being raised in the Guild Quarter, by stages (iq-m5-206, the user, 11 Nov: "building in the guild hall should
+/* A room being raised in the Guild Quarter, by stages (iq-m5-198, the user, 11 Nov: "building in the guild hall should
    have interim stages of construction so it looks WIP"). View only: everything here is read from the guild's project
    (g.project: the room, the tier, days of work and the work done) and never written back.
 
@@ -34,7 +34,7 @@ export function stageOf(p){ if (!p || !(p.days > 0)) return 0; const f = Math.ma
    (the hall grid's L.rooms) */
 export function siteOf(g, rooms){ const p = g && g.project; if (!p || !p.room) return null; const st = stageOf(p), R = rooms && rooms[p.room];
   const standing = !!(R && R.tier > 0); return {room: p.room, stage: st, retier: standing, tier: p.tier || 1, crafts: !!p.craftsmen}; }
-/* every site in the Quarter now (iq-m5-206; the user, 11 Nov: the masons also build the Treasury's wings and the founders'
+/* every site in the Quarter now (iq-m5-198; the user, 11 Nov: the masons also build the Treasury's wings and the founders'
    memorial, by the same stages): the room project (siteOf), a wing being raised (g.realm.tre.wings: its start and until,
    in game hours) and the memorial on the square (g.realm.tre.memorial), each with its stage by the time it has had */
 const hourOf = g => Math.floor((g.clock || 0) / (DAY/24));
@@ -105,7 +105,7 @@ export const SITE_SAY = {1: ['Line\'s true. Peg it there.', 'Mind the trench.', 
   re: ['New stone on old walls.', 'Mind the slates coming off.', 'Keep it neat round the door.']};
 export function siteSay(s, r){ const L = SITE_SAY[s && s.retier ? 're' : s ? s.stage : 2] || SITE_SAY[2]; return L[Math.floor(r*L.length) % L.length]; }
 
-/* the Quarter talking about the work (iq-m5-206; the user's standing rule of 11 Nov, "talk for every new feature"): the
+/* the Quarter talking about the work (iq-m5-198; the user's standing rule of 11 Nov, "talk for every new feature"): the
    heroes at home, the staff and the household remark on a site by what they see of it (the masons coming in, the
    footings, the walls rising, the roof going on, the slates and glass, a new tier, the memorial) and on a room just
    finished, a day or so after; heroes by their voice (sim/voices.js), everyone else plainly, each said through speak()

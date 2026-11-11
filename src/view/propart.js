@@ -658,7 +658,7 @@ export const MODELS = {
     for (let k = 0; k < (v % 3) + 4; k++){ const x = .2 + (k % 3)*.22, y = .3 + Math.floor(k/3)*.26, z = 1.6 + (k >= 3 && k < 5 ? 5.4 : 0); s.push(box(x - .1, y - .1, z, x + .1, y + .1, z + 5.2, k % 2 ? 'pale' : 'stone')); }
     if (v % 2) s.push(box(.1, .82, 0, .9, .9, 1.2, 'wood', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
-  /* the Guild Quarter's building site (iq-m5-206, view/buildsite.js): what lies about a room being raised, in the
+  /* the Guild Quarter's building site (iq-m5-198, view/buildsite.js): what lies about a room being raised, in the
      Quarter's grey stone and slate. Dressed blocks on a pallet; sawn beams stacked on bearers; slates stacked on edge;
      a mortar board on its stand with a trowel stuck in the heap; a lime tub; window frames leant on a trestle; the gin
      pole with its jib, block, rope and load and the windlass at its foot; a sawhorse with a timber across it; the

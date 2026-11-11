@@ -4113,7 +4113,7 @@ The pass agreed between 27 Oct and 2 Nov (`docs/open-items.md` 3b), built in fou
 
 **Open questions** (for the user): the knight's band 2 is still the smallest step (steel on steel; a coloured brigandine instead?); Saltmere's quay made stone (keep, or the timber wharf back?); a moving lap on soft banks and boats bobbing; the fen and the Cinder Reach still the barest ground (peat cuttings, eel traps, slag tips want a sign-off); the hedges' bocage over the Heartland (lighter?); a pack or bedroll layer on the Company on the road; monsters' backs; more standing dressing in dungeons.
 
-## iq-m5-206: building in stages (11 Nov, branch `work-build206`, from main at iq-m5-186)
+## iq-m5-198: building in stages (11 Nov, branch `work-build206`, from main at iq-m5-186)
 The user's point 5 of 11 Nov: "building in the guild hall should have interim stages of construction so it looks WIP". Before, a room being raised stood in the same scaffolding the whole time (walls fixed at half height) and then appeared finished.
 
 **The stages.** `src/view/buildsite.js` reads the project (`g.project`: its days and the work done) into four stages, `stageOf` (a project just begun is at 1; past three quarters of its work, 4). Nothing is written back: view only.

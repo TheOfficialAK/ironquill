@@ -285,7 +285,7 @@ function cinderOf(b, u){ const doors = (b.doors || []).map(([dx, dy, sx, sy]) =>
 /* a guild building's plan (iq-m5-036). b.tier 1..5, b.raising (0, 1]: being built, its walls that far up (rounded to
    quarters; 1: the walls up and the roof's bare rafters on); b.cond 'worn': the great hall only patched up (moss and
    weather streaks, odd slates, no banners). P.banner [c0, c1] the guild's colours (else deep blue and gold) */
-/* the stages of a room being raised (iq-m5-206, the user, 11 Nov: "building in the guild hall should have interim stages
+/* the stages of a room being raised (iq-m5-198, the user, 11 Nov: "building in the guild hall should have interim stages
    of construction so it looks WIP"): b.stage 1 the footings and first courses set out, 2 the walls to about half height
    in scaffolding with a hoist, 3 the walls up and the roof's timbers on, 4 the roof being slated and the windows going
    in, the scaffolding coming down (view/buildsite.js reads the stage from the project); b.retier a new tier going on a
@@ -361,7 +361,7 @@ export function paint(sp){
   const towerH = TU0 ? TU0.tz + TU0.cap : TW0 ? TW0.tz + TW0.cap : sp.cupola ? hz + rise + 46 : 0;
   /* a guild building being raised (iq-m5-036): its walls only this far up (zt), scaffolding round them, no roof until the
      walls are up (then its bare rafters); worn: the great hall only patched up */
-  const ST = sp.raising ? sp.stage || (sp.raising >= .8 ? 3 : 2) : 0, ROOFING = ST === 4, RETIER = !sp.raising && sp.retier ? sp.retier : 0;      // (iq-m5-206: the stages; stage 4 has its walls whole, its roof half slated)
+  const ST = sp.raising ? sp.stage || (sp.raising >= .8 ? 3 : 2) : 0, ROOFING = ST === 4, RETIER = !sp.raising && sp.retier ? sp.retier : 0;      // (iq-m5-198: the stages; stage 4 has its walls whole, its roof half slated)
   const RAISE = ST && !ROOFING ? sp.raising : 0, zt = RAISE ? (ST === 1 ? 8 : Math.max(9, Math.round(hz*Math.min(1, RAISE)))) : hz, WORN = !!sp.worn, RAFT = RAISE >= .8;
   const top = Math.max(hz + rise + 26, towerH + 6) + 6;
   const OX = -(h*TW + 16), OY = -top, CW = (w + h)*TW + 32, CH = (w + h)*TH + top + 14;
@@ -588,7 +588,7 @@ export function paint(sp){
     if (t < .045) return T[3]; if (t > .955) return T[2];
     for (const qp of [L*.36, L*.7]) if (Math.abs(q - qp) < 1.1) return q > qp ? T[3] : T[1];
     if (rs < 2.2) return rs < 1.1 ? T[1] : T[2]; return 0; };
-  /* a roof being slated (iq-m5-206, stage 4): the slaters work up from the eaves in courses, the lower half laid, the
+  /* a roof being slated (iq-m5-198, stage 4): the slaters work up from the eaves in courses, the lower half laid, the
      course they are on part done; above it the boarding nailed over the rafters with the battens across it, fresh wood */
   const slated = (s, q, L) => { const line = L*(.46 + .06*hh(1, 2, sd + 207)), c = Math.floor(q/4), cl = Math.floor(line/4);
     return c > cl || (c === cl && Math.floor((s + 400)/9) % 7 < 3 + (hh(3, 4, sd + 207)*3 | 0)); };
@@ -938,7 +938,7 @@ export function paint(sp){
   TAG = 1;
   // ---------------- doors, windows, shutters, flower boxes
   function win(side, at, z0, wd, ht, plane, arched0){ /* a window on face side at 'at' tiles along it, z0 up, wd wide (tiles), ht tall (px); arched0 'round': a round head over plain leaded glass (the guild's, iq-m5-055) */
-    if (ROOFING && hh(Math.round(at*10), Math.round(z0), sd + 209) < .5) return hole(side, at, z0, wd, ht, plane);      // (iq-m5-206, stage 4: the glazing going in, about half the windows still open holes)
+    if (ROOFING && hh(Math.round(at*10), Math.round(z0), sd + 209) < .5) return hole(side, at, z0, wd, ht, plane);      // (iq-m5-198, stage 4: the glazing going in, about half the windows still open holes)
     const ROUND = arched0 === 'round', arched = ROUND ? false : arched0, LEAD = !!sp.guild, Ld = col(side === 'A' ? '#3e4250' : '#363a46');
     const G = sp.arched || arched ? null : col('#2c3648'), Gh = col('#8ea6c6'), Fr = side === 'A' ? ramp(MAT.timber, 1) : ramp(MAT.timber, .8), Fw = ramp(sp.wall === 'whitewash' ? ['#4a6ea8', '#3a5a8c', '#2c4670', '#223858', '#182840'] : sp.wall === 'greystone' ? MAT.greystone : MAT.stone, side === 'A' ? 1 : .8);
     const IRf = ramp(MAT.iron, 1), glassCol = sp.arched || arched ? null : (side === 'A' ? col('#2c3648') : col('#283244'));
@@ -1266,7 +1266,7 @@ export function paint(sp){
         if (open && z > 11) return Dk; if (z < 10 && Math.abs((lu - 1) - (z - 1)*(dw*16 - 2)/9) < .9) return Dw[2]; if (Math.abs(z - 6) < .5 || Math.abs(z - 16) < .5) return Ir; return (lu | 0) % 3 === 0 ? Dw[2] : Dw[1]; }, .03); }
     if (sp.ridge === 'x' && !RAISE){ const ym = h/2, a0 = ym - .4, a1 = ym + .4, z0 = hz + 2, z1 = hz + 14, L0 = col('#6e4e30', .8), L1 = col('#84603c', .8); if (z1 < hz + rise - 6) face([[w, h - a0, z1], [w, h - a1, z1], [w, h - a1, z0], [w, h - a0, z0]], (x, y, z) => { const lu = (h - a0 - y)*16; return lu < 1 || lu > 11.8 || z > z1 - 1 ? L0 : (lu | 0) % 3 === 0 ? L0 : L1; }, .03); } }
   /* scaffolding round a building being raised: poles a pace out from the walls, ledgers lashed across at each lift, a
-     plank walk at the working height, a ladder up to it. By the stage (iq-m5-206): none while the footings are set out;
+     plank walk at the working height, a ladder up to it. By the stage (iq-m5-198): none while the footings are set out;
      round both seen faces to a lift over the walls as they rise (2) and to the eaves once they are up (3), with a gin
      pole hoisting stone or timber at the near corner; coming down while the roof is slated (4): one face's poles and
      lower lifts left; a new tier on a standing building: one face scaffolded to the eaves */
@@ -1314,7 +1314,7 @@ export function paint(sp){
       quad(px - .015, py + .07, 5, px + .015, py + .07, pz - 2, () => Rp2, .06);
       box(px - .25, py + .08, px + .25, py + .3, 3, 6, 'timber'); for (const dx of [-.28, .28]) box(px + dx - .03, py + .08, px + dx + .03, py + .3, 0, 7, 'timber');      // the windlass on its frame
       void Tm; } }
-  /* what lies about the plot while it is built (iq-m5-206): string lines and pegs round the footings (1), dressed stone
+  /* what lies about the plot while it is built (iq-m5-198): string lines and pegs round the footings (1), dressed stone
      stacked on pallets (1-3), a timber stack (1, 3), a lime tub and a mortar board on the ground (2), slates stacked on
      edge and a window frame or two waiting by the wall (4); for a new tier, stone, timber and slates by the door */
   function siteGoods(){ const Mo = ramp(['#c4c0b6', '#aaa69c', '#8e8a82', '#6e6a64'], 1), fdA = (sp.doors || []).filter(d => d.side === 'A').map(d => d.at);
@@ -1345,7 +1345,7 @@ export function paint(sp){
   if (WX && !RAISE) weatherWalls();
   // ---------------- its condition: burned (a raid's fire), ruined (fallen in), worn (old and weathered)
   let burn = null, scar = null;
-  if (ROOFING){ for (const wv of wins) wv.lit = false; chim.length = 0; }      // (iq-m5-206: nobody lives in it yet: no lamp lit, no fire in the hearth)
+  if (ROOFING){ for (const wv of wins) wv.lit = false; chim.length = 0; }      // (iq-m5-198: nobody lives in it yet: no lamp lit, no fire in the hearth)
   if (BURN){ burn = burnWalls(); scar = scarOf(sp, BURN, MAT[rmat] || MAT.tile); for (const wv of wins) wv.lit = false; if (BURN.lv > 1){ chim.length = 0; ridges.length = 0; } }
   else if (sp.cond){ aged(buf, tb, CW, sp.cond, sd); if (sp.cond === 'ruined'){ for (const wv of wins) wv.lit = false; chim.length = 0; } }      // (a fallen-in roof has no hearth under it: no smoke, iq-m5-062)
   if (sp.season) seasoned(buf, tb, CW, sp.season, sd, sp.roofMat);

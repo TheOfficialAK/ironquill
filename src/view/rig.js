@@ -250,7 +250,7 @@ const TOOL = {
     q.fillStyle = '#f2ead8'; q.fillRect(x - 2, y - 2, 1, 3); q.fillRect(x + 1, y - 3, 1, 3); q.fillRect(x + 3, y - 2, 1, 3); q.fillStyle = '#c0362c'; q.fillRect(x + 1, y - 2, 1, 1); q.fillStyle = '#2a2430'; q.fillRect(x + 3, y - 1, 1, 1); },
   broom: (q, x, y, ext) => { ext(x - 3, y - 6, 7, 21); q.fillStyle = '#6a4a2a'; q.fillRect(x, y - 6, 1, 16); q.fillStyle = '#9a7246'; q.fillRect(x, y - 6, 1, 5);
     q.fillStyle = '#4a3a22'; q.fillRect(x - 1, y + 9, 3, 1); q.fillStyle = '#8a7240'; q.fillRect(x - 2, y + 10, 5, 3); q.fillStyle = '#b89a5a'; q.fillRect(x - 2, y + 10, 2, 2); q.fillStyle = '#6a5630'; q.fillRect(x - 3, y + 13, 7, 1); q.fillRect(x + 2, y + 11, 1, 2); },
-  // the Quarter's builders (iq-m5-206): a mason's mallet (its ash handle, the beech head), a dressed block of the Quarter's
+  // the Quarter's builders (iq-m5-198): a mason's mallet (its ash handle, the beech head), a dressed block of the Quarter's
   // grey stone, the gin pole's rope running up from the fists, a hand saw's blade out in front
   mallet: (q, x, y, ext) => { ext(x - 3, y - 8, 7, 10); q.fillStyle = '#6a4a2a'; q.fillRect(x, y - 5, 1, 7); q.fillStyle = '#9a7246'; q.fillRect(x, y - 5, 1, 2); q.fillStyle = '#7a5a36'; q.fillRect(x - 2, y - 8, 5, 3); q.fillStyle = '#b8925e'; q.fillRect(x - 2, y - 8, 4, 1); q.fillStyle = '#4e3620'; q.fillRect(x - 2, y - 6, 5, 1); },
   block: (q, x, y, ext) => { ext(x - 4, y - 3, 9, 7); q.fillStyle = '#585262'; q.fillRect(x - 4, y - 2, 9, 6); q.fillStyle = '#837d8b'; q.fillRect(x - 4, y - 3, 8, 5); q.fillStyle = '#9a94a0'; q.fillRect(x - 4, y - 3, 8, 1); q.fillStyle = '#6e6878'; q.fillRect(x + 1, y - 2, 1, 4); },
