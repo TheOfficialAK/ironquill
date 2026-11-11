@@ -72,6 +72,8 @@ export async function data(){
     const same = g.stash.find(q => q.uid === uid);
     if (g.stash.length !== n1 || !same || same !== e || g.stash.filter(q => q.uid === uid).length !== 1) out.push(F('error', A, 'Imprinting doubled, lost or replaced the piece.', 'src/sim/forge.js finish'));
     else if (!(e.rar === 'leg' && e.pw && e.pw.id === 'sunward' && Math.abs(e.pw.v - .4) < 1e-9)) out.push(F('error', A, `Imprinting did not make the piece legendary with the Roll's strength (${e.rar}, ${JSON.stringify(e.pw)}).`, 'src/sim/forge.js finish'));
+    else if (!e.name.includes(` of ${P.POWERS.sunward[0]}`)) out.push(F('error', A, `An imprinted piece is not named for its power (${e.name}).`, 'src/sim/forge.js finish'));
+    else if (!(g.forge.lastImprint && g.forge.lastImprint.pid === 'sunward')) out.push(F('error', A, 'The forge does not keep its last imprint for the hall\'s talk (g.forge.lastImprint).', 'src/sim/forge.js finish'));
     else out.push(F('info', A, `The Roll learns the stronger of two, keeps each item once, and imprints the same piece: ${e.name}.`, 'src/sim/forge.js'));
     const it2 = I.makeItem(r, 40, 2, 'epi', {slot: 'weapon', kind: 'sword'}), RP = FG.reforgePlan(g, it2, null);
     if (!RP || !/rolls? (in|again)|tier/i.test(RP.text) || !/\d%/.test(RP.text)) out.push(F('error', A, 'The reforge does not say the range it rolls in before it is paid for.', 'src/sim/forge.js reforgePlan')); }

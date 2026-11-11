@@ -178,7 +178,7 @@ function finish(g, job){
   if (job.kind === 'reforge'){ reforge(g, it, at.where === 'stash' ? null : g.heroes[at.where], r); say(`${The(it.name)} is reforged.`); }
   if (job.kind === 'imprint'){ const R0 = fixRoll(g)[job.pid], P = POWERS[job.pid];
     if (!R0 || !P || it.rar !== 'epi' || it.unique || it.pw){ note(g, `The imprint on ${the(it.name)} could not be finished.`); return; }
-    const was = it.name; it.rar = 'leg'; it.pw = {id: job.pid, v: R0.v}; it.imprinted = true; F.lastImprint = {day: dayNo(g), pid: job.pid};      // (the hall's talk of it, sim/chitchat.js) it.name = `${it.base || was.split(' of ')[0]} of ${P[0]}`;
+    const was = it.name; it.rar = 'leg'; it.pw = {id: job.pid, v: R0.v}; it.imprinted = true; F.lastImprint = {day: dayNo(g), pid: job.pid};      /* (the hall's talk of it, sim/chitchat.js) */ it.name = `${it.base || was.split(' of ')[0]} of ${P[0]}`;
     if (g.realm) g.realm.feed.push({day: dayNo(g), text: `The forge imprints ${P[0]} on ${the(was)}: it is ${it.name} now, a legendary piece.`, good: true});
     note(g, `The forge imprints ${P[0]} on ${the(was)}: it is ${it.name} now.`); }
 }
