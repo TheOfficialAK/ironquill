@@ -570,7 +570,7 @@ After the last merge (iq-m5-229): determinism "same" on all 25 cases and every o
 gone on main); the language engine's words-fit, natural talk and talk-for-every-feature checks, every file parsing and the offline
 shell pass.
 
-## Addendum, 11 Nov: iq-m5-234 (built as iq-m5-215, branch `work-uiguard215`, from main at 5bf706d, merged with `work-uifix203` and main at iq-m5-201, iq-m5-209, iq-m5-229 and iq-m5-233)
+## Addendum, 11 Nov: iq-m5-241 (built as iq-m5-215, branch `work-uiguard215`, from main at 5bf706d, merged with `work-uifix203` and main at iq-m5-201, iq-m5-209, iq-m5-229 and iq-m5-233)
 The history audit's recommendations 5, 6, 7 and 10 (signed off "all as per your recommendations"): the navigation round
 trip and the HUD's blank-sheet guard (`tools/navtrip215.cjs`); the UI audit's worst case on the iPhone 16 Pro and the 17 Pro Max (the user's rule of 11 Nov: the game is for the 16 Pro and newer),
 the HUD's reserved rectangles kept clear by every label, tap targets grown to a thumb's size (`src/view/tapslop.js`) and held
