@@ -20,7 +20,11 @@ export function snapGlobals(){ const own = new Map(Object.getOwnPropertyNames(gl
     Date.now = now; if (perf && globalThis.performance) globalThis.performance.now = perf; }; }
 /* run fn with Math.random on the check's own stream (the same however the checks are scheduled), isolated from the
    checks before and after it, then put everything back */
-export async function withSeed(id, fn){ const back = snapGlobals(); Math.random = stream(seedFor(id)); try { return await fn(); } finally { Math.random = RANDOM; back(); } }
+export async function withSeed(id, fn){ const back = snapGlobals(); Math.random = stream(seedFor(id)); Date.now = checkClock(id); try { return await fn(); } finally { Math.random = RANDOM; back(); } }
+/* the check's own clock: a fresh guild seeds its realm from Date.now (src/sim/guild.js), so the clock is the check's too.
+   It starts at the same moment for the same check and moves a microsecond a reading, never by the wall: a budget
+   counted on it (a contract resumed within its milliseconds) runs to its own end, the same every time */
+export const checkClock = id => { let k = 0; const base = 1.7e12 + (seedFor(id) % 100000)*1000; return () => base + (k++)*1e-3; };
 /* a check that could not set up the case it exists to test: an error, never a warning or a pass */
 export const setupFail = (area, text, where) => F('error', area, `The check could not set up its case: ${text}`, where || '');
 /* write a report whole: to a file beside it, then moved into place in one step */

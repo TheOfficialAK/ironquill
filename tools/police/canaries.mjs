@@ -81,7 +81,8 @@ export const CANARIES = [
   {name: 'the pace guard', guards: 'sim:the pace guard', fn: () => PACE.canary()},
   {name: 'every check seeded', guards: 'every check (tools/police/honest.mjs)', fn: async () => {
     const a = await withSeed('x', () => [Math.random(), Math.random()]), b = await withSeed('x', () => [Math.random(), Math.random()]), c = await withSeed('y', () => Math.random());
-    const s = stream(7), t = stream(7); return a[0] === b[0] && a[1] === b[1] && c !== a[0] && s() === t() ? [] : fail('every check seeded', 'the same check drew different numbers, or two checks the same.'); }},
+    const d1 = await withSeed('x', () => Date.now()), d2 = await withSeed('x', () => Date.now()), d3 = await withSeed('y', () => Date.now());
+    const s = stream(7), t = stream(7); return a[0] === b[0] && a[1] === b[1] && c !== a[0] && s() === t() && d1 === d2 && d1 !== d3 ? [] : fail('every check seeded', 'the same check drew different numbers or read a different clock, or two checks the same.'); }},
   {name: 'every check isolated', guards: 'every check (honest.mjs snapGlobals)', fn: async () => {
     await withSeed('a', () => { globalThis.document = {stub: 1}; globalThis.__IQ_LEFT = 1; Date.now = () => 1; });
     const ok = !('__IQ_LEFT' in globalThis) && (!globalThis.document || !globalThis.document.stub) && Date.now() > 1e12;
