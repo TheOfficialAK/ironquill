@@ -454,3 +454,6 @@ Then the order after the 27 points: dungeon puzzles and sprawling dungeons, ques
 - Release routine and checks: `CLAUDE.md` (Working from this repo).
 - Preview: https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL (build folder `scratchpad/preview`, cloud stub `scratchpad/cloud-stub.js`).
 - Sign-offs page: https://claude.ai/artifact/2jP1tcX2AnWJU5UD5mjLoW. Design plan Docs artifact: https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr (decisions table last row `.79270`, rev 111).
+
+## Addendum, 11 Nov: iq-m5-205 (branch `work-raid205`, from main at iq-m5-186)
+The user's point 7: the Steward calls just enough squads home for a raid (`sim/raidcall.js`), the raiders ride from their own home on the realm map (`sim/vault.js raidRoad`), the raid under way and the last three always watchable. Details in `docs/m5-living.md` (iq-m5-205). Open: the SQUADS IN A RAID default (ANY SQUAD) wants the user's word. G5 (warbands, the defence's new limit, the Steward and wardens as a defence party) not built; `READ`/`readDefence`/`plan.read` are its hooks.

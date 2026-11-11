@@ -66,6 +66,7 @@ function feed(g, text, o){ const R = g.realm; R.feed.push(Object.assign({day: da
    squads' own turn-back. Writes plan.read {held, n, before, called, capped, late, yours} and sets q.raidCall */
 export function raidCall(g, P, recall){
   const L = ((g.squads && g.squads.list) || []).slice().sort((a, b) => a.id - b.id), mayYours = (g.charter || {}).callSquads !== false, wc = new Set(withCompany(g));
+  if (!L.length){ P.read = {held: 0, n: 0, before: 0, called: [], capped: false, late: [], yours: [], at: g.clock || 0, none: true}; return P.read; }      // no squads: nothing to call, nothing to read
   const fitOf = q => q.members.filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !wc.has(n));
   // at the hall by then anyway: squads at home (no squad sets out while a raid threatens) and those home before it
   const home = new Set(), reach = [];
@@ -104,7 +105,7 @@ export function raidCallHour(g){
     feed(g, `${q.name} goes back to its own orders: ${ORDERS[orderOf(q)].say}.`); }
 }
 /* the Muster board's and the treasure room's line on the call (null with no plan) */
-export function callLine(g){ const R = g.realm.raids || {}, P = R.plan || R.live, I = P && P.read; if (!I) return null;
+export function callLine(g){ const R = g.realm.raids || {}, P = R.plan || R.live, I = P && P.read; if (!I || I.none) return null;
   const n = I.called.length;
   if (n) return `The Steward called ${and(I.called.map(c => c.name))} home to guard the hall: his reading of the defence went from ${I.before} held of ${I.n} to ${I.held} of ${I.n}.`;
   if (I.before >= READ.fair) return `The Steward reads the defence as a fair fight (${I.before} held of ${I.n}): no squad called home.`;
