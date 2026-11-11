@@ -1,5 +1,5 @@
 // The pace guard (iq-m5-213, the history audit's recommendation 12; kind 14, "pace drifting"): two guilds on two seeds
-// played for 500 game days with no player input, their milestones (a hero at level 20 and at 40, ranks D and C, renown
+// played for 500 game days with no player input, their milestones (the first founder at level 20 and at 40, ranks D and C, renown
 // on day 300) against the values stored from main (tools/police/pace.json). Outside about 15% fails. Rough on purpose
 // (the user, 4 Nov: "it shouldn't be so precise, thats the point of the game"): a guard against drift, not a tuning. The
 // touched tier runs it when a change touches the guild, the Steward, the squads or the realm (PACE_FILES).
@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { ROOT, F } from './lib.mjs';
 import { player } from './sim.mjs';
+import { FOUNDERS } from '../../src/sim/people.js';
 
 export const PACE_FILES = ['src/sim/guild.js', 'src/sim/steward.js', 'src/sim/squads.js', 'src/sim/muster.js', 'src/sim/squadquests.js', 'src/sim/realm.js'];
 export const PACE = {seeds: [4100, 6100], days: 500, renownDay: 300, tol: .15};
@@ -15,7 +16,8 @@ const KEYS = ['lv20', 'lv40', 'rankD', 'rankC', 'renown300'];
 /* one guild's milestones: the day of each, and renown on the renown day */
 export async function milestones(seed, days = PACE.days){
   const {g, advance, M} = await player(seed), Re = M.Re, at = {};
-  while (Re.dayNo(g) < days){ advance(Re.HOUR); const d = Re.dayNo(g), top = Math.max(...Object.values(g.heroes).map(h => h.lv || 1));
+  const founders = FOUNDERS.map(f => f.name);      /* the first founder to reach each level (the user, 11 Nov), never a recruit */
+  while (Re.dayNo(g) < days){ advance(Re.HOUR); const d = Re.dayNo(g), top = Math.max(1, ...founders.map(n => (g.heroes[n] || {}).lv || 1));
     for (const L of [20, 40]) if (top >= L && at['lv' + L] == null) at['lv' + L] = d;
     for (const r of ['D', 'C']) if (at['rank' + r] == null && Re.rankIndex(g.realm.rank) >= Re.rankIndex(r)) at['rank' + r] = d;
     if (at.renown300 == null && d >= PACE.renownDay) at.renown300 = Math.round(g.realm.renown || 0); }
