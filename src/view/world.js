@@ -212,6 +212,25 @@ function shakenMark(g, x, y, now){ const j = Math.floor(now*8) % 2;
 function virtueMark(g, x, y, now){ const b = Math.floor(now*2) % 2;
   g.fillStyle = '#2a1a08'; g.fillRect(x - 1, y - 4, 5, 5); g.fillStyle = '#ffd36a'; g.fillRect(x + 1, y - 4 + b*0, 1, 5); g.fillRect(x - 1, y - 2, 5, 1); g.fillStyle = '#fff3c4'; g.fillRect(x + 1, y - 2, 1, 1); }
 
+/* a convex shape filled in whole pixels (a pixel when its middle is inside), never the soft half-clear rim of a path */
+function crispFill(g, pts){ const P = pts.map(([x, y]) => [Math.round(x), Math.round(y)]); let y0 = Infinity, y1 = -Infinity; for (const [, y] of P){ y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  for (let y = y0; y < y1; y++){ const yc = y + .5; let l = Infinity, r = -Infinity;
+    for (let i = 0; i < P.length; i++){ const [xa, ya] = P[i], [xb, yb] = P[(i + 1) % P.length]; if ((ya <= yc) === (yb <= yc)) continue; const x = xa + (yc - ya)*(xb - xa)/(yb - ya); l = Math.min(l, x); r = Math.max(r, x); }
+    const xl = Math.ceil(l - .5), xr = Math.floor(r - .5); if (xr >= xl) g.fillRect(xl, y, xr - xl + 1, 1); } }
+/* a line two pixels wide in whole pixels (as a path's stroke of width 2 between rounded ends) */
+function crispLine(g, ax, ay, bx, by){ ax = Math.round(ax); ay = Math.round(ay); bx = Math.round(bx); by = Math.round(by); const n = Math.max(1, Math.abs(bx - ax), Math.abs(by - ay));
+  for (let i = 0; i <= n; i++) g.fillRect(Math.round(ax + (bx - ax)*i/n) - 1, Math.round(ay + (by - ay)*i/n) - 1, 2, 2); }
+/* a figure laid down (a sleeper in a bed), turned once into a canvas of its own and kept (iq-m5-213): drawn straight on
+   at whole pixels it is the same pixels wherever it is drawn, in the scene and again in the light laid on a person as a
+   whole (view/unitlight.js); turned each time, two canvases rounded its rim apart by a pixel, a hard edge round it */
+const LYING = new WeakMap();
+function lyingOf(still, ang){ let M = LYING.get(still); if (!M){ M = new Map(); LYING.set(still, M); } const k = Math.round(ang*1000); let L = M.get(k);
+  if (!L){ const o = 36, cv = document.createElement('canvas'); cv.width = cv.height = o*2; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false; q.translate(o, o); q.rotate(k/1000); q.scale(.62, 1); q.drawImage(still, -13, -34);
+    L = {cv, o}; if (M.size > 16) M.delete(M.keys().next().value); M.set(k, L); }
+  return L; }
+/* a colour darkened towards another by a share, opaque (a shade laid over it, as one colour) */
+const shadeHex = (c, [r, gg, b], k) => { const n = parseInt(c.slice(1), 16), m = (v, w) => Math.round(v + (w - v)*k); return `rgb(${m(n >> 16, r)},${m((n >> 8) & 255, gg)},${m(n & 255, b)})`; };
+
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -257,13 +276,15 @@ export class WorldView {
     const at = (u, z) => { const [x, y] = S(b.cx + b.dx*u, b.cy + b.dy*u); return [x, y - z]; };
     const [fx0, fy0] = at(.66, lie + 4), [hx, hy] = at(-.72, lie + 4), ang = Math.atan2(hy - fy0, hx - fx0) + Math.PI/2;
     const still = PROP.on ? figureStill(layers) : null, tall = 31 - ((PROP.on && PROP.cuts[familyOf(layers)]) || []).length, d0 = Math.hypot(fx0 - hx, fy0 - hy) || 1, k = Math.min(1, tall/d0), fx = hx + (fx0 - hx)*k, fy = hy + (fy0 - hy)*k;      // (the sturdier figure, iq-m5-137: its head on the pillow, its feet where they reach, never past the foot)
-    g.save(); g.translate(Math.round(fx), Math.round(fy)); g.rotate(ang); g.scale(.62, 1); if (still) g.drawImage(still, -13, -34); else for (const n of layers) spr(g, n, 0, 0, false); g.restore();      // (seen from above, lying: narrower across the shoulders)
+    if (still){ const L = lyingOf(still, ang); g.drawImage(L.cv, Math.round(fx) - L.o, Math.round(fy) - L.o); } else { g.save(); g.translate(Math.round(fx), Math.round(fy)); g.rotate(ang); g.scale(.62, 1); for (const n of layers) spr(g, n, 0, 0, false); g.restore(); }      /* (seen from above, lying: narrower across the shoulders) */
     if (b.type === 'couch') return;      // on the masseur's couch: a towel, no blanket
     const c = BL[b.look % BL.length], px = -b.dy*.33, py = b.dx*.33, q = (u, w, z) => { const [x, y] = S(b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w); return [x, y - z]; };
     const top = lie + 3, P = [q(-.22, -1, top), q(-.22, 1, top), q(.86, 1, top - 1), q(.86, -1, top - 1)];
-    g.fillStyle = c; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(Math.round(x), Math.round(y)) : g.moveTo(Math.round(x), Math.round(y))); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(20,16,34,.22)'; g.beginPath(); [P[1], P[2], q(.86, 1, top - 4), q(-.22, 1, top - 3)].forEach(([x, y], i) => i ? g.lineTo(Math.round(x), Math.round(y)) : g.moveTo(Math.round(x), Math.round(y))); g.closePath(); g.fill();      // its fold down the far side
-    const [ax, ay] = q(-.22, -1, top), [bx, by] = q(-.22, 1, top); g.strokeStyle = '#f6eedc'; g.lineWidth = 2; g.beginPath(); g.moveTo(Math.round(ax), Math.round(ay)); g.lineTo(Math.round(bx), Math.round(by)); g.stroke();      // the sheet turned down over it
+    g.fillStyle = c; crispFill(g, P);
+    g.fillStyle = shadeHex(c, [20, 16, 34], .22); crispFill(g, [P[1], P[2], q(.86, 1, top - 4), q(-.22, 1, top - 3)]);      /* its fold down the far side, the blanket's own side in shade */
+    const [ax, ay] = q(-.22, -1, top), [bx, by] = q(-.22, 1, top); g.fillStyle = '#f6eedc'; crispLine(g, ax, ay, bx, by);      /* the sheet turned down over it */
+    /* (whole pixels, iq-m5-213: drawn as paths they had soft half-clear rims, and the light laid on a sleeper as a whole
+       (view/unitlight.js) showed the floor's light through them, a hard edge round the blanket) */
   }
   jet(g, x, y, kind, rr, now, ph){
     if (kind === 0){ const h = 10; g.fillStyle = 'rgba(214,240,255,.85)'; g.fillRect(Math.round(x), Math.round(y - h), 1, h); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(Math.round(x), Math.round(y - h - 1 - (Math.sin(now*9 + ph) > 0 ? 1 : 0)), 1, 2);
