@@ -52,4 +52,4 @@ export function versionPlate(g, cx, y, th, hits, fn, text, textWidth){ const s =
   const col = UPD.state === 'current' ? '#8fd46a' : /offline|failed|wait/.test(UPD.state) ? '#e0a060' : /checking|saving|updating/.test(UPD.state) ? '#f2c55e' : '#8c84a6';
   g.fillStyle = 'rgba(20,16,32,.6)'; g.fillRect(x, y, w, h); g.fillStyle = '#3e3854'; g.fillRect(x, y, w, 1); g.fillRect(x, y + h - 1, w, 1); g.fillRect(x, y, 1, h); g.fillRect(x + w - 1, y, 1, h);
   text(g, s, Math.round(cx - tw/2), y + 3, col);
-  const H = Math.max(h + 4, th || 0); hits.push({x: x - 6, y: Math.round(y + h/2 - H/2), w: w + 12, h: H, fn, tip: 'version'}); return {x, y, w, h}; }
+  const H = Math.max(h + 4, th || 0); hits.push({x: x - 6, y: Math.round(y + h/2 - H/2), w: w + 12, h: H, fn, tip: 'version', ver: true}); return {x, y, w, h}; }

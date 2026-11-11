@@ -24,7 +24,7 @@ const PORT = +(process.argv[2] || 8791), ROOT = path.join(__dirname, '..');
     // tap the plate on SETTINGS (a real tap, where the HUD put it)
     const tapPlate = async () => { const pt = await p.evaluate(() => { const q = window.__iq; q.hud.open({k: 'settings', prev: {k: 'guild'}}); return null; });
       await p.waitForTimeout(400);
-      const hit = await p.evaluate(() => { const q = window.__iq, h = q.hud.hits.find(z => z.tip === 'version'); if (!h) return null; const u = q.dev.us/q.dev.dpr; return {x: (h.x + h.w/2)*u, y: (h.y + h.h/2)*u, h: h.h*u}; });
+      const hit = await p.evaluate(() => { const q = window.__iq, h = q.hud.hits.find(z => z.ver); if (!h) return null; const u = q.dev.us/q.dev.dpr; return {x: (h.x + h.w/2)*u, y: (h.y + h.h/2)*u, h: h.h*u}; });
       if (!hit) { bad.push('no version plate on SETTINGS'); return null; } if (hit.h < 40) bad.push(`the plate's tap is ${Math.round(hit.h)} CSS px tall (under 40)`);
       await p.touchscreen.tap(hit.x, hit.y); return hit; };
     // nothing newer: UP TO DATE, no reload
@@ -37,6 +37,7 @@ const PORT = +(process.argv[2] || 8791), ROOT = path.join(__dirname, '..');
     const nav = p.waitForNavigation({timeout: 60000}).catch(() => null);
     await p.evaluate(() => { const q = window.__iq; q.hud.modal = null; });
     await tapPlate(); await nav; await ready();
+    await p.waitForTimeout(2500);      // (the new worker clears the old caches as it activates, just after it takes over)
     const v2 = await p.evaluate(() => window.APP_VERSION), C1 = await p.evaluate(() => caches.keys());
     if (v2 !== v1) bad.push(`after the tap the page runs ${v2}, not ${v1}`);
     if (C1.includes(v0)) bad.push(`the old build's cache ${v0} is still there`);

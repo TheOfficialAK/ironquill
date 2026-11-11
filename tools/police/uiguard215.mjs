@@ -24,6 +24,18 @@ export async function statics(){
   need(/view\.avoid = mode === 'run' && !hud\.modal \? hud\.reserve/.test(M), 'The dungeon\'s labels do not keep clear of the HUD\'s rectangles.', 'src/main.js frame');
   for (const k of ['name tag', 'mark', 'dice tag', 'loot plate', 'plate', 'bubble']) need(W.includes(`rec('${k}'`), `The ${k} is not noted for the UI audit (view/world.js drawLabels).`, 'src/view/world.js');
   need((W.match(/if \(shut\(/g) || []).length >= 5, 'Not every label in view/world.js keeps inside the screen and clear of the HUD (shut).', 'src/view/world.js drawLabels');
+  // the version as a button (iq-m5-241, the user, 11 Nov): a plate on the start page and SETTINGS, a thumb's tap, wired to the
+  // check; the service worker takes the skipWaiting message, lets the check through and fetches past the browser's cache
+  { const SP = read('src/view/startpage.js'), U = read('src/view/update.js'), SWJ = read('sw.js');
+    need(/verPlate\(g, W, C\)/.test(SP) && !/APP_VERSION \|\| ''\)\.toUpperCase\(\)/.test(SP), 'The start page shows the version as plain text, not the plate (view/update.js versionPlate).', 'src/view/startpage.js');
+    need(/versionPlate\(g, x \+ w\/2, ly \+ Math\.round\(\(TB - 14\)\/2\), TB, this\.hits/.test(H), 'SETTINGS has no version plate a thumb tall.', 'src/view/hud.js settingsSheet');
+    need(/hud\.onVersion = START\.onVersion = \(\) => checkUpdate\(/.test(M), 'The version plate is not wired to the check (main.js).', 'src/main.js');
+    need(/Math\.max\(h \+ 4, th \|\| 0\)/.test(U) && /ver: true/.test(U), 'The plate\'s tap is not a thumb tall.', 'src/view/update.js versionPlate');
+    need(/e\.data\.type === 'skipWaiting'\) self\.skipWaiting\(\)/.test(SWJ), 'sw.js does not take the skipWaiting message.', 'sw.js');
+    need(/searchParams\.has\('__fresh'\)/.test(SWJ) && /cache: 'reload'/.test(SWJ), 'sw.js serves the check from its cache, or fills a new build from the browser\'s cache.', 'sw.js');
+    need(/caches\.delete\(k\)/.test(SWJ), 'sw.js does not clear the old builds\' caches as it activates.', 'sw.js');
+    need(/o\.save && o\.save\(\)/.test(U) && /o\.flush\(\)/.test(U) && U.indexOf('o.save &&') < U.indexOf("UPD.state = 'updating'"), 'The guild is not saved (here and to the cloud) before the reload.', 'src/view/update.js checkUpdate');
+    const T = (await imp('src/view/update.js')).UPDATE_TIPS.version; need(T && T.how && T.page, 'The version\'s tip has no HOW or handbook page.', 'src/view/update.js UPDATE_TIPS'); }
   need(/tapHit\(hud\.hits, x, y, ui\.width, ui\.height, dev\.us \/ dev\.dpr\)/.test(M), 'A tap does not take the grown target (view/tapslop.js tapHit).', 'src/main.js tap');
   need(/drew nothing and was closed/.test(H) && /kind: 'blank sheet'/.test(H), 'The HUD has no guard for a sheet that draws nothing.', 'src/view/hud.js drawModalBody');
   need(/export const DRAWN = \{n: 0\}/.test(FT) && /DRAWN\.n\+\+/.test(FT), 'The font does not count what it writes (the blank-sheet guard reads it).', 'src/gfx/font.js');
