@@ -28,10 +28,11 @@ function keyRunsIn(n, grades, v){
         if (run.floorIdx !== fl){ for (const [, q] of seen) if (q.open == null) q.open = q.leftAt; fl = run.floorIdx; }
         for (const p of run.d.puzzles || []){ if (p.kind !== 'key') continue; const id = fl + ':' + p.id; let q = seen.get(id);
           if (p.needKey && !q){ q = {at: run.t, n0: night, site: site.name, gr, seed, who: M0 ? M0.temper : 'none', fl}; seen.set(id, q); }
-          if (q && q.open == null){ q.leftAt = run.t; q.n1 = night; if (p.state !== 'shut'){ q.open = run.t; q.forced = !p.haveKey; const kp = run.d.props[p.keyProp]; q.others = !!(kp && kp.byOthers); } } } }
+          if (q && q.open == null){ q.leftAt = run.t; q.n1 = night; if (p.forceNow && q.dec == null){ q.dec = run.t; q.nd = night; } if (p.state !== 'shut'){ q.open = run.t; q.forced = !p.haveKey; const kp = run.d.props[p.keyProp]; q.others = !!(kp && kp.byOthers); } } } }
       if (!run.result){ out.unended++; out.bad.push(`${site.name} G${gr} seed ${seed} (${M0 ? M0.temper : 'none'}): never ended`); }
-      for (const [, q] of seen){ if (q.open == null) q.open = run.t; const w = q.open - q.at - ((q.n1 || night) - q.n0); out.locks++; out.worst = Math.max(out.worst, w); if (q.forced) out.forced++; if (q.others) out.byOthers++;
+      for (const [, q] of seen){ if (q.open == null) q.open = run.t; const end = q.dec != null ? q.dec : q.open, w = end - q.at - ((q.dec != null ? q.nd : (q.n1 || night)) - q.n0), back = q.dec != null ? q.open - q.dec : 0;      /* held until they set out to break it: the walk back to the lock is walking, not held (since iq-m5-252 the lock is broken only by a hero standing at it); that walk is held to KEY_FAIL too */ out.locks++; out.worst = Math.max(out.worst, w); if (q.forced) out.forced++; if (q.others) out.byOthers++;
         if (v) console.log(`${q.site} G${gr} floor ${q.fl + 1} ${q.who}: locked ${Math.round(w)}s${q.forced ? ' (forced)' : ''}${q.others ? ' (keeper searched by others)' : ''}`);
+        if (back > KEY_FAIL) out.bad.push(`${q.site} G${gr} seed ${q.seed} floor ${q.fl + 1} (${q.who}): set out to break the lock and still not at it after ${Math.round(back)}s`);
         if (w > KEY_FAIL) out.bad.push(`${q.site} G${gr} seed ${q.seed} floor ${q.fl + 1} (${q.who}): locked ${Math.round(w)}s${q.others ? ', its keeper searched by the others' : ''}`); } } }
   return out;
 }
