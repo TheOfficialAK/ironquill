@@ -146,7 +146,7 @@ export const TOPICS = [
       return id ? {road: ({karrow: 'the Long Dark', bell: 'the Bell', greenway: 'the Greenway', caravan: 'the caravan', ninth: 'the ninth level', causeway: 'the causeway', ashgate: 'the march'})[id] || 'the long road'} : null; },
     say: L('awed|I still see {road} when I close my eyes.', 'We came back from {road} changed. All of us.', 'wry|My boots never forgave me for {road}.', 'Nobody at home believes half of what we saw on {road}.'),
     ex: L(['Would you walk {road} again?', 'Tomorrow. Ask me again after I\'ve slept.'], ['awed|Remember the end of {road}?', 'Every step of it.'], ['What was the worst of {road}?', 'The cold. Or the waiting. Both.']),
-    house: L('The Company\'s back from {road}. The kitchen\'s been told to cook for twice as many.', 'They say {road} was something to see.')},
+    house: L('The Company\'s back from {road}. Cook\'s making twice the supper.', 'They say {road} was something to see.')},
   {id: 'epic_larkspire', feat: ['iq-m5-219'], where: 'hall,town,camp', w: 1,
     live: g => { const R = ((g.realm || {}).epics || {}).reached || {}; return R.larkspire && day(g) - 1 - R.larkspire <= 12 ? {} : null; },
     say: L('awed|Larkspire at dusk. I\'ll never see the like again.', 'The Wealdkin call us by name now. Strange, and nice.', 'I want to go back to Larkspire. Just to look.'),
