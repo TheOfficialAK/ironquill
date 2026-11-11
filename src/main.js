@@ -29,6 +29,7 @@ import { HallMap, daylight } from './view/hallmap.js';
 import { skyNow, precipFor, mistAt, WX_HERE, asMix } from './view/wxmix.js';      // the sky as it is seen, one eased picture for every view (iq-m5-094)
 import { RealmMap } from './view/realmmap.js';
 import { Cloud } from './net/cloud.js';
+import { readServerClock, awayFrom, stampS, stampOf, CLOCK } from './net/servertime.js';      // time away by the server's clock (iq-m5-216)
 import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
 import { tickHall } from './sim/hall.js';
 import { tripStep, tripBack, contractOpts, sceneNow, partyAt, readyFor } from './sim/trip.js';
@@ -70,6 +71,7 @@ import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, d
 import { startSummary } from './view/startinfo.js';
 import { fullHeight } from './view/screenfit.js';      // the whole screen, to its foot (iq-m5-113)
 startDone('books');      // the game's code has loaded (src/boot.js painted the start page while it did)
+readServerClock();      // the server's time, read once while the art and fonts load (src/net/servertime.js; restore waits for it, briefly)
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
@@ -188,7 +190,7 @@ hud.loadErr = LOAD.problem && LOAD.source === 'new' ? 'The save on this device c
    game is put away) is what a save that cannot be read is picked up from. Not before a failed load has been picked up
    (lastOk), so a new guild never takes the copy's place */
 let lastOk = LOAD.source !== 'new', lastForce = false;
-function saveGuild(){ try { trimSave(guild); const str = JSON.stringify(guild); localStorage.setItem('ironquill.guild', str); hud.saveErr = null;
+function saveGuild(){ try { trimSave(guild); guild.atS = stampS(); const str = JSON.stringify(guild); localStorage.setItem('ironquill.guild', str); hud.saveErr = null;
   if (lastOk){ keepLast({build: guild.build || null, by: window.APP_VERSION || null, at: Date.now(), why: 'last', guild: str}, lastForce); lastForce = false; } try { localStorage.setItem('ironquill.start', JSON.stringify(startSummary(guild))); } catch (e) {} } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
 /* the launch's new guild from zero (iq-m5-131, docs/launch-wipe.md): only when the game is opened with ?newguild=<id>,
    signed in with the cloud read (or with no cloud), and only once per id; the player types NEW GUILD to confirm. The
@@ -493,7 +495,7 @@ const cloud = new Cloud({
   // (iq-m5-131: the cloud's guild migrated like a local one; a contract its save cannot replay begins again at its door)
   adopt: s => { if (s.guild) { const fresh = s.guild.wipe && s.guild.wipe !== guild.wipe; guild = adoptGuild(s.guild); guild.build = window.APP_VERSION || null; hud.loadErr = null; hud.loadWhere = null;
       if (fresh){ know = Object.assign({}, s.know || {}); growth = Object.assign({}, s.growth || {}); heard = []; saveKnow(); saveHeard(); try { localStorage.setItem('ironquill.growth', JSON.stringify(growth)); } catch (e) {} }      // (the launch's new guild: none of the old one's lessons)
-      saveGuild(); } replay(s); if (run && run.result) settleRun(); resumeDelve(); beginAway((Date.now() - s.at)/1000); try { localStorage.setItem(SAVE, localSnap()); } catch (e) {} },
+      saveGuild(); } replay(s); if (run && run.result) settleRun(); resumeDelve(); beginAway(awayFrom(s.at, stampOf(s.serverAt) || (s.guild && s.guild.atS)));      /* by the cloud head's own server stamp (iq-m5-216): another device's clock never skips or repeats time */ try { localStorage.setItem(SAVE, localSnap()); } catch (e) {} },
   setBase: (v, seed) => { base = {v, seed}; try { const s = load(); if (s){ delete s.guild; s.baseV = v; s.baseSeed = seed; localStorage.setItem(SAVE, JSON.stringify(s)); } } catch (e) {} },      // (an older build's snapshot loses its copy of the guild here too, iq-m5-145)
   pause: p => { paused = p; acc = 0; last = performance.now(); },
   flushLocal: () => save()
@@ -527,7 +529,9 @@ async function restore(){
     // a save from before the realm: its contract is not tied to a trip, so the guild starts the realm from the hall
     if (run && !(trip() && trip().phase === 'delve' && trip().seed === run.seed)){ if (run.result) run = null; else { run = null; } }
     if (run && run.result) settleRun();
-    const away = s ? (Date.now() - (guild.at || s.at)) / 1000 : 0;
+    // (iq-m5-216) measured by the server's clock: never more than it says, never negative; offline the device's, capped
+    await readServerClock();
+    const away = s ? awayFrom(guild.at || s.at, guild.atS) : 0;
     guild.at = Date.now();
     resumeDelve();
     if (away > 30) beginAway(away);
@@ -836,9 +840,11 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   canvas.addEventListener('pointerdown', press); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', tap);
   canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', cancel);
   document.addEventListener('gesturestart', e => e.preventDefault());
-  document.addEventListener('visibilitychange', () => { if (document.hidden){ lastForce = true; save(); guild.leftAt = Date.now(); }
-    else if (!paused){ const away = (Date.now() - (guild.leftAt || Date.now())) / 1000; guild.at = Date.now();
-      if (away > START_TUNE.resume && !START.on){ openStart('resume', Object.assign(startSummary(guild), {at: guild.leftAt || Date.now()})); }      // back after a while: the start page, while the chronicle is read
+  document.addEventListener('visibilitychange', async () => { if (document.hidden){ lastForce = true; guild.leftAt = Date.now(); guild.leftAtS = stampS(); save(); }
+    else if (!paused){ const left = guild.leftAt || Date.now(), leftS = guild.leftAtS; guild.at = Date.now(); last = performance.now();
+      await readServerClock(1500);      // (iq-m5-216: the server's clock read again; the phone's clock may have been moved while away)
+      const away = awayFrom(left, leftS); guild.leftAt = null; guild.leftAtS = null;
+      if (away > START_TUNE.resume && !START.on){ openStart('resume', Object.assign(startSummary(guild), {at: left})); }      // back after a while: the start page, while the chronicle is read
       if (away > 30 && !catchUp) beginAway(away); last = performance.now(); } });
   // the start page's way in from the keyboard too (Enter or Space)
   document.addEventListener('keydown', e => { if (START.on && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); startContinue(); } });
@@ -887,7 +893,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     document.body.appendChild(inp); inp.focus(); inp.select(); };
   window.__iq = {get view(){ return view; }, get guild(){ return guild; }, get realmMap(){ return realm; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
     advance: secs => advance(secs), away: secs => beginAway(secs), townReady: id => { const c = towns.get(id); return !!(c && c.ready && c.prebaked); },      // (the first-open timing, tools/firstrun132.cjs)
-    get catching(){ return catchUp; }, get sceneRun(){ return sceneRun; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
+    get catching(){ return catchUp; }, get clock(){ return CLOCK; }, get sceneRun(){ return sceneRun; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
     // the light (view/lightcast.js): on = stopped by walls, soft = the soft light (off: the old banded pools)
     lightcast: async (on, soft) => { const {LIGHTCAST} = await import('./view/lightcast.js'); if (on != null) LIGHTCAST.on = !!on; if (soft != null) LIGHTCAST.soft = !!soft; return Object.assign({}, LIGHTCAST); },
     zoom: (z, mode) => { const m = mode || hud.mode; if (z != null) zoomT[m] = clampZ(m, z); return zoomC[m]; },
