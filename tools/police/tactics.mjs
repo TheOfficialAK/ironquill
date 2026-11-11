@@ -11,6 +11,7 @@
 //          with it), a rival's brawlers, a road scene and a raid on the hall
 // Run on its own: node tools/police/tactics.mjs [data|live]
 import { F } from './lib.mjs';
+import { setupFail } from './honest.mjs';      /* a check that cannot set up its case fails (iq-m5-213) */
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const AT = 'src/sim/tactics.js';
 /* line-ups: four, five and six, every calling, no tank, two healers (the founders first where the Company would have them) */
@@ -138,7 +139,7 @@ export async function ground({grades = [3, 5], secs = 900} = {}){
   // the regroup is a few paces, never a retreat from the floor
   for (const r of rg) if (r.from && Math.hypot(r.at[0] - r.from[0], r.at[1] - r.from[1]) > T.TAC.regroup.far + .5) out.push(F('error', 'tactics', `A regroup ${Math.hypot(r.at[0] - r.from[0], r.at[1] - r.from[1]).toFixed(1)} paces back (a few at most: never a retreat).`, at));
   if (W.rgFloor) out.push(F('error', 'tactics', 'A regroup took the party off the floor.', at));
-  if (!rg.length) out.push(F('warn', 'tactics', 'No regroup in any of the line-ups: the line never broke, or the regroup never comes.', at));
+  if (!rg.length) out.push(setupFail('tactics', 'No regroup in any of the line-ups: the line never broke, or the regroup never comes.', at));
   // lanes, cover, the pocket
   const lane = W.lane/Math.max(1, W.laneT), cover = W.cover/Math.max(1, W.coverT), pocket = W.pocket/Math.max(1, W.pocketT);
   if (lane > .1) out.push(F('error', 'tactics', `A friend stands still in a ranged hero's firing lane (not at blows with the foe, out of a held passage) ${(100*lane).toFixed(0)}% of the time (a tenth at most).`, at));

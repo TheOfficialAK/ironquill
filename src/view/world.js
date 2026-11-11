@@ -222,6 +222,25 @@ function shakenMark(g, x, y, now){ const j = Math.floor(now*8) % 2;
 function virtueMark(g, x, y, now){ const b = Math.floor(now*2) % 2;
   g.fillStyle = '#2a1a08'; g.fillRect(x - 1, y - 4, 5, 5); g.fillStyle = '#ffd36a'; g.fillRect(x + 1, y - 4 + b*0, 1, 5); g.fillRect(x - 1, y - 2, 5, 1); g.fillStyle = '#fff3c4'; g.fillRect(x + 1, y - 2, 1, 1); }
 
+/* a convex shape filled in whole pixels (a pixel when its middle is inside), never the soft half-clear rim of a path */
+function crispFill(g, pts){ const P = pts.map(([x, y]) => [Math.round(x), Math.round(y)]); let y0 = Infinity, y1 = -Infinity; for (const [, y] of P){ y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  for (let y = y0; y < y1; y++){ const yc = y + .5; let l = Infinity, r = -Infinity;
+    for (let i = 0; i < P.length; i++){ const [xa, ya] = P[i], [xb, yb] = P[(i + 1) % P.length]; if ((ya <= yc) === (yb <= yc)) continue; const x = xa + (yc - ya)*(xb - xa)/(yb - ya); l = Math.min(l, x); r = Math.max(r, x); }
+    const xl = Math.ceil(l - .5), xr = Math.floor(r - .5); if (xr >= xl) g.fillRect(xl, y, xr - xl + 1, 1); } }
+/* a line two pixels wide in whole pixels (as a path's stroke of width 2 between rounded ends) */
+function crispLine(g, ax, ay, bx, by){ ax = Math.round(ax); ay = Math.round(ay); bx = Math.round(bx); by = Math.round(by); const n = Math.max(1, Math.abs(bx - ax), Math.abs(by - ay));
+  for (let i = 0; i <= n; i++) g.fillRect(Math.round(ax + (bx - ax)*i/n) - 1, Math.round(ay + (by - ay)*i/n) - 1, 2, 2); }
+/* a figure laid down (a sleeper in a bed), turned once into a canvas of its own and kept (iq-m5-213): drawn straight on
+   at whole pixels it is the same pixels wherever it is drawn, in the scene and again in the light laid on a person as a
+   whole (view/unitlight.js); turned each time, two canvases rounded its rim apart by a pixel, a hard edge round it */
+const LYING = new WeakMap();
+function lyingOf(still, ang){ let M = LYING.get(still); if (!M){ M = new Map(); LYING.set(still, M); } const k = Math.round(ang*1000); let L = M.get(k);
+  if (!L){ const o = 36, cv = document.createElement('canvas'); cv.width = cv.height = o*2; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false; q.translate(o, o); q.rotate(k/1000); q.scale(.62, 1); q.drawImage(still, -13, -34);
+    L = {cv, o}; if (M.size > 16) M.delete(M.keys().next().value); M.set(k, L); }
+  return L; }
+/* a colour darkened towards another by a share, opaque (a shade laid over it, as one colour) */
+const shadeHex = (c, [r, gg, b], k) => { const n = parseInt(c.slice(1), 16), m = (v, w) => Math.round(v + (w - v)*k); return `rgb(${m(n >> 16, r)},${m((n >> 8) & 255, gg)},${m(n & 255, b)})`; };
+
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -267,13 +286,15 @@ export class WorldView {
     const at = (u, z) => { const [x, y] = S(b.cx + b.dx*u, b.cy + b.dy*u); return [x, y - z]; };
     const [fx0, fy0] = at(.66, lie + 4), [hx, hy] = at(-.72, lie + 4), ang = Math.atan2(hy - fy0, hx - fx0) + Math.PI/2;
     const still = PROP.on ? figureStill(layers) : null, tall = 31 - ((PROP.on && PROP.cuts[familyOf(layers)]) || []).length, d0 = Math.hypot(fx0 - hx, fy0 - hy) || 1, k = Math.min(1, tall/d0), fx = hx + (fx0 - hx)*k, fy = hy + (fy0 - hy)*k;      // (the sturdier figure, iq-m5-137: its head on the pillow, its feet where they reach, never past the foot)
-    g.save(); g.translate(Math.round(fx), Math.round(fy)); g.rotate(ang); g.scale(.62, 1); if (still) g.drawImage(still, -13, -34); else for (const n of layers) spr(g, n, 0, 0, false); g.restore();      // (seen from above, lying: narrower across the shoulders)
+    if (still){ const L = lyingOf(still, ang); g.drawImage(L.cv, Math.round(fx) - L.o, Math.round(fy) - L.o); } else { g.save(); g.translate(Math.round(fx), Math.round(fy)); g.rotate(ang); g.scale(.62, 1); for (const n of layers) spr(g, n, 0, 0, false); g.restore(); }      /* (seen from above, lying: narrower across the shoulders) */
     if (b.type === 'couch') return;      // on the masseur's couch: a towel, no blanket
     const c = BL[b.look % BL.length], px = -b.dy*.33, py = b.dx*.33, q = (u, w, z) => { const [x, y] = S(b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w); return [x, y - z]; };
     const top = lie + 3, P = [q(-.22, -1, top), q(-.22, 1, top), q(.86, 1, top - 1), q(.86, -1, top - 1)];
-    g.fillStyle = c; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(Math.round(x), Math.round(y)) : g.moveTo(Math.round(x), Math.round(y))); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(20,16,34,.22)'; g.beginPath(); [P[1], P[2], q(.86, 1, top - 4), q(-.22, 1, top - 3)].forEach(([x, y], i) => i ? g.lineTo(Math.round(x), Math.round(y)) : g.moveTo(Math.round(x), Math.round(y))); g.closePath(); g.fill();      // its fold down the far side
-    const [ax, ay] = q(-.22, -1, top), [bx, by] = q(-.22, 1, top); g.strokeStyle = '#f6eedc'; g.lineWidth = 2; g.beginPath(); g.moveTo(Math.round(ax), Math.round(ay)); g.lineTo(Math.round(bx), Math.round(by)); g.stroke();      // the sheet turned down over it
+    g.fillStyle = c; crispFill(g, P);
+    g.fillStyle = shadeHex(c, [20, 16, 34], .22); crispFill(g, [P[1], P[2], q(.86, 1, top - 4), q(-.22, 1, top - 3)]);      /* its fold down the far side, the blanket's own side in shade */
+    const [ax, ay] = q(-.22, -1, top), [bx, by] = q(-.22, 1, top); g.fillStyle = '#f6eedc'; crispLine(g, ax, ay, bx, by);      /* the sheet turned down over it */
+    /* (whole pixels, iq-m5-213: drawn as paths they had soft half-clear rims, and the light laid on a sleeper as a whole
+       (view/unitlight.js) showed the floor's light through them, a hard edge round the blanket) */
   }
   jet(g, x, y, kind, rr, now, ph){
     if (kind === 0){ const h = 10; g.fillStyle = 'rgba(214,240,255,.85)'; g.fillRect(Math.round(x), Math.round(y - h), 1, h); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(Math.round(x), Math.round(y - h - 1 - (Math.sin(now*9 + ph) > 0 ? 1 : 0)), 1, 2);
@@ -614,7 +635,7 @@ export class WorldView {
         L2.forEach((o, i) => { if (!o.low) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); };
       /* outdoors, the walls' own shadows along the sun and a contact shadow at their foot, baked with the ground: a low
          wall's short one, a standing wall's long one (the old seat's standing corner: d.stand from view/hallmap.js) */
-      const wallShade = (q, Sx, c0, r0, cw, chh) => { if (!homeB || !SHADE.on) return; const tW = performance.now(), WS = globalThis.__IQ_WALLSHADE; try { wallShade0(q, Sx, c0, r0, cw, chh); } finally { if (WS){ const ms = performance.now() - tW; WS.n++; WS.ms += ms; WS.max = Math.max(WS.max, ms); } } };      // tools: its time (set globalThis.__IQ_WALLSHADE = {n: 0, ms: 0, max: 0})
+      const wallShade = (q, Sx, c0, r0, cw, chh) => { if (!homeB || !SHADE.on) return; const tW = performance.now(), WS = globalThis.__IQ_WALLSHADE; try { wallShade0(q, Sx, c0, r0, cw, chh); } finally { if (WS){ const ms = performance.now() - tW; WS.n++; WS.ms += ms; WS.max = Math.max(WS.max, ms); } } };      /* tools: its time (set globalThis.__IQ_WALLSHADE = {n: 0, ms: 0, max: 0}) */
       const wallShade0 = (q, Sx, c0, r0, cw, chh) => { const k = 2, fw = Math.ceil(cw/k), fh = Math.ceil(chh/k); let sun = null, ao = null;
         const P2 = (u, v) => { const [x, y] = Sx(u, v); return [x/k, y/k]; };
         for (let r = Math.max(0, r0 - 2); r < Math.min(d.H, r0 + CH); r++) for (let c = Math.max(0, c0 - 3); c < Math.min(d.W, c0 + CH); c++){ const i = r*d.W + c;
@@ -980,7 +1001,8 @@ export class WorldView {
         if (run.foes.includes(e) && !(vis[Math.floor(e.y)*d.W + Math.floor(e.x)] || e.aware)) continue;
         const ex = lerp(e, 'x'), ey = lerp(e, 'y'), [sx, sy] = S(ex, ey); if (sx < -40 || sx > W + 40 || sy < -20 || sy > H + 40) continue;
         const sc = e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || (e.small || e.animal ? .6 : 1); throwFrom(ex, ey, sx, sy, e.id, 13*sc, 7*sc, .72); }
-      for (const p of propsOf(d, run)){ if (!(p.solid || p.group != null) || p.light || p.r3 || p.type === 'gone' || stopsLight(p.type)) continue;      // (and the rooms' standing dressing, iq-m5-209: view/dundress.js) const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci]) continue;
+      for (const p of propsOf(d, run)){ if (!(p.solid || p.group != null) || p.light || p.r3 || p.type === 'gone' || stopsLight(p.type)) continue;      /* and the rooms' standing dressing, iq-m5-209: view/dundress.js */
+        const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci]) continue;      /* (restored, iq-m5-213: hidden after the note's //) */
         const [sx, sy] = S(p.x, p.y); if (sx < -40 || sx > W + 40 || sy < -20 || sy > H + 40) continue; const m = META[spriteOf(p.type)] || META[p.type]; if (!m) continue;
         throwFrom(p.x, p.y, sx, sy, null, 10, Math.min(22, m[2]*.7), .5); } }
     { const P = globalThis.__IQ_LIGHT; if (P) P.shadow = (P.shadow || 0) + performance.now() - tS0; }      // tools: the shadows' time
@@ -1084,7 +1106,7 @@ export class WorldView {
           g.imageSmoothingEnabled = false; g.drawImage(this.light, rx, ry, rw, rh, rx, ry, rw, rh); }
         else g.drawImage(lo, 0, 0, lo.width*lq, lo.height*lq); }
       else g.drawImage(this.light, 0, 0); g.restore(); }
-    { const P = globalThis.__IQ_LIGHT; if (P){ const ms = tLb + performance.now() - tM0; P.n++; P.ms += ms; P.max = Math.max(P.max, ms); if (P.all.length < 4000) P.all.push(ms); } }      // tools: the light pass's time (set globalThis.__IQ_LIGHT = {n: 0, ms: 0, max: 0, all: []})
+    { const P = globalThis.__IQ_LIGHT; if (P){ const ms = tLb + performance.now() - tM0; P.n++; P.ms += ms; P.max = Math.max(P.max, ms); if (P.all.length < 4000) P.all.push(ms); } }      /* tools: the light pass's time (set globalThis.__IQ_LIGHT = {n: 0, ms: 0, max: 0, all: []}) */
     if (LITDBG && LITDBG.nopost) return;      // (tools: the frame as lit, without what is drawn over the light after it)
     const overFloor = (px, py) => { const u = (px - ox)/TW, v = (py - oy)/TH, c = Math.floor((u + v)/2), r = Math.floor((v - u)/2); return isFloor(c, r) && exp[r*d.W + c]; };      // screen point to the cell under it
     drawWeather(g, run, W, H, now, S(cx, cy), ox, oy, cells, isFloor, S, overFloor);      // the visit's weather, as felt underground (view/weather.js)

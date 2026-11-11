@@ -1,0 +1,108 @@
+// The canaries (iq-m5-213, the history audit's recommendation 11): each major check against a small known-bad case it
+// must catch (and, where it matters, a clean case it must pass). A canary that returns no finding is alive; one that
+// returns an error means its check has gone blind. Run before each deploy, after the full tier: node tools/checks.mjs --tier=canary.
+// An entry: {name, guards (the check it keeps honest), fn () => findings}.
+import { F } from './lib.mjs';
+import { stream, withSeed, setupFail } from './honest.mjs';
+import * as CML from './commentlint.mjs';
+import * as KN from './known.mjs';
+import * as PACE from './pace.mjs';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+const imp = p => import(new URL('../../' + p, import.meta.url));
+
+const fail = (name, text, where) => [F('error', 'canary', `${name}: ${text}`, where || 'tools/police/canaries.mjs')];
+/* a contract as the policing plays one (tools/realopts.mjs: the director's roster, the site's master, its weather and puzzles) */
+async function contract(grade, seed){
+  const R = await imp('src/sim/run.js'), RO = await imp('tools/realopts.mjs'), site = RO.gradeSites(grade)[0], opts = RO.realOpts(site, seed, 1);
+  opts.seed = seed; opts.party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level}));
+  return {R, run: R.newRun(opts), site}; }
+/* a contract cut short: its result reads as done once its clock passes secs (the run's own result kept if it ends first) */
+function cutAt(run, secs){ let res = run.result || null; Object.defineProperty(run, 'result', {get: () => res || (run.t > secs ? {canary: true} : null), set(v){ res = v; }, configurable: true}); }
+/* a hero who cannot move: wherever the sim puts them, they stay where they stood */
+function pin(h){ const x = h.x, y = h.y; for (const [k, v] of [['x', x], ['y', y]]) Object.defineProperty(h, k, {get: () => v, set(){}, configurable: true}); }
+
+/* nobody left behind (tools/police/straggle.mjs watch): a hero pinned at the way in while the others explore must be
+   reported left behind, and nobody else */
+async function straggleCanary(S){ S = S || await import('./straggle.mjs'); const {run} = await contract(1, 1061), h = run.heroes.find(q => q.name === 'Wren');
+  pin(h); cutAt(run, 150); const W = await S.watch(run), other = W.bad.filter(b => b.who !== 'Wren');
+  return W.bad.length && !other.length ? [] : fail('nobody left behind', W.bad.length ? `it reported ${other.map(b => b.who).join(', ')}, who walked with the leader.` : 'a hero pinned at the way in for 150 s while the others explored was not reported left behind.', 'tools/police/straggle.mjs'); }
+/* bodies take up space (tools/police/collide.mjs watchSim): two heroes held in one place must be reported as an
+   overlap; the same contract left alone, never */
+async function collideCanary(C){ C = C || await import('./collide.mjs');
+  const A0 = await contract(1, 4167), W0 = await C.watchSim(A0.run, A0.R.step, {cap: 30});
+  const A1 = await contract(1, 4167), a = A1.run.heroes.find(h => h.name === 'Brann'), b = A1.run.heroes.find(h => h.name === 'Odrin');
+  const W1 = await C.watchSim(A1.run, r => { A1.R.step(r); b.x = a.x + .01; b.y = a.y; }, {cap: 30}), hit = W1.bad.some(q => q.kind === 'overlap' && [q.a, q.b].sort().join() === 'Brann,Odrin');
+  return hit && !W0.bad.length ? [] : fail('bodies take up space', !hit ? 'two heroes held in one place for 30 s were not reported as an overlap.' : `the contract left alone was reported (${W0.bad.map(q => q.kind).join(', ')}).`, 'tools/police/collide.mjs'); }
+/* the continuity engine (src/sim/continuity.js): the Company put down in Highmoor an instant after it left the hall
+   must be reported as a teleport; the moment before, compared with itself, must not */
+async function continuityCanary(CO){ CO = CO || await imp('src/sim/continuity.js');
+  const GU = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), CP = await imp('src/sim/company.js'), now0 = Date.now;
+  let g; Date.now = () => 1.7e12; try { g = GU.newGuild(); } finally { Date.now = now0; }
+  CP.fixCompany(g); if (TR.tripStep(g) !== 'out' || !g.realm.trip) return [setupFail('canary', 'a new guild\'s Company did not set out.', 'tools/police/canaries.mjs')];
+  const prev = CO.snapshot(g), clean = CO.continuity(g, prev).filter(b => b.k === 'teleport');
+  Object.assign(g.realm.trip, {phase: 'home', place: 'highmoor'}); const jumped = new Set(CO.continuity(g, prev).filter(b => b.k === 'teleport').map(b => b.who));
+  const missed = g.realm.trip.party.filter(n => !jumped.has(n));
+  return !missed.length && !clean.length ? [] : fail('the continuity engine', missed.length ? `the Company put down in Highmoor in no time from the hall's road; not reported for ${missed.join(', ')}.` : `a moment compared with itself was reported as a teleport (${clean.map(b => b.who).join(', ')}).`, 'src/sim/continuity.js'); }
+/* tooltips (tools/police/tips.mjs data, keys): a tip with no "what it is" and a key the glossary lacks must be caught */
+async function tipsCanary(TP){ TP = TP || await import('./tips.mjs'); const T = await imp('src/view/tips.js'), K = 'zz_canary_bare', out = [];
+  T.TIPS[K] = {title: 'A canary', forWhat: 'Nothing at all.'};
+  try { const got = (await TP.data()).filter(f => f.sev === 'error' && f.text.includes(`"${K}"`) && /missing its what it is/.test(f.text)); if (!got.length) out.push(...fail('tooltips', `a tip with no "what it is" ("${K}") was not caught.`, 'tools/police/tips.mjs')); }
+  finally { delete T.TIPS[K]; }
+  const src = {'src/view/zz_canary.js': "h.tip('zz_canary_no_such_tip'); x = {tip: 'renown'};"}, got = await TP.keysIn(Object.keys(src), f => src[f]);
+  if (!got.some(f => f.text.includes('zz_canary_no_such_tip'))) out.push(...fail('tooltip keys', 'a view asking for a tip the glossary lacks was not caught.', 'tools/police/tips.mjs'));
+  if (got.some(f => f.text.includes('"renown"'))) out.push(...fail('tooltip keys', 'a key the glossary has ("renown") was flagged.', 'tools/police/tips.mjs'));
+  return out; }
+/* every file parses (tools/police/static.mjs syntax): a module with a slip must be caught; a sound one, never */
+async function syntaxCanary(ST){ ST = ST || await import('./static.mjs'); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iq-canary-')), bad = path.join(dir, 'bad.js'), good = path.join(dir, 'good.js');
+  try { fs.writeFileSync(bad, "import { a } from './good.js';\nexport function broken(x {\n  return a + x;\n}\n"); fs.writeFileSync(good, "export const a = 1;\nexport const here = import.meta.url;\n");
+    const got = await ST.parses([bad, good]), b = got.some(f => f.text.includes('bad.js')), g = got.some(f => f.text.includes('good.js'));
+    return b && !g ? [] : fail('every file parses', !b ? 'a module that does not parse was not caught.' : 'a sound module was flagged.', 'tools/police/static.mjs'); }
+  finally { fs.rmSync(dir, {recursive: true, force: true}); } }
+/* the handbook (tools/police/handbook.mjs data): a page missing one of its five parts, and a tip with no HOW, must be caught */
+async function handbookCanary(HB){ HB = HB || await import('./handbook.mjs'); const H = await imp('src/view/handbook.js'), T = await imp('src/view/tips.js'), K = 'zz_canary_nohow';
+  const page = {id: 'zz_canary', title: 'A canary page', what: 'A page for the canary.', you: 'Nothing.', guild: 'Nothing.', finish: 'It never ends.', where: ''};
+  H.HANDBOOK.push(page); T.TIPS[K] = {title: 'A canary', what: 'A tip for the canary.', forWhat: 'Nothing at all.'};
+  try { const got = (await HB.data()).filter(f => f.sev === 'error'), p = got.some(f => f.text.includes('A canary page') && f.text.includes('WHERE TO LOOK')), t = got.some(f => f.text.includes(`"${K}"`) && /has no HOW/.test(f.text));
+    return p && t ? [] : fail('how and the handbook', `${p ? '' : 'a page with no WHERE TO LOOK was not caught'}${!p && !t ? '; ' : ''}${t ? '' : 'a tip with no HOW was not caught'}.`, 'tools/police/handbook.mjs'); }
+  finally { const i = H.HANDBOOK.indexOf(page); if (i >= 0) H.HANDBOOK.splice(i, 1); delete T.TIPS[K]; } }
+/* determinism (tools/determinism.mjs): the same seed played twice agrees to the tick, by the same signature it reads;
+   another seed, or one tick more, must not */
+const detSig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;
+async function determinismCanary(sig){ sig = sig || detSig; const R = await imp('src/sim/run.js'), N = 1500;      /* well inside the contract (a finished run steps no further) */
+  const play = (seed, n) => { const r = R.newRun({seed}); for (let i = 0; i < n; i++) R.step(r); return sig(r); };
+  const a = play(7919, N), b = play(7919, N), c = play(7920, N), d = play(7919, N - 1), why = [];
+  if (a !== b) why.push('the same seed played twice differs'); if (a === c) why.push('another seed reads the same'); if (a === d) why.push('one tick less reads the same');
+  return why.length ? fail('determinism', why.join('; ') + '.', 'tools/determinism.mjs') : []; }
+export const CANARIES = [
+  {name: 'code hidden by a line comment', guards: 'static:code hidden by a line comment', fn: () => CML.canary()},
+  {name: 'the known failures', guards: 'the baseline (tools/police/known.mjs)', fn: () => KN.canary()},
+  {name: 'the pace guard', guards: 'sim:the pace guard', fn: () => PACE.canary()},
+  {name: 'every check seeded', guards: 'every check (tools/police/honest.mjs)', fn: async () => {
+    const a = await withSeed('x', () => [Math.random(), Math.random()]), b = await withSeed('x', () => [Math.random(), Math.random()]), c = await withSeed('y', () => Math.random());
+    const d1 = await withSeed('x', () => Date.now()), d2 = await withSeed('x', () => Date.now()), d3 = await withSeed('y', () => Date.now());
+    const s = stream(7), t = stream(7); return a[0] === b[0] && a[1] === b[1] && c !== a[0] && s() === t() && d1 === d2 && d1 !== d3 ? [] : fail('every check seeded', 'the same check drew different numbers or read a different clock, or two checks the same.'); }},
+  {name: 'every check isolated', guards: 'every check (honest.mjs snapGlobals)', fn: async () => {
+    await withSeed('a', () => { globalThis.document = {stub: 1}; globalThis.__IQ_LEFT = 1; Date.now = () => 1; });
+    const ok = !('__IQ_LEFT' in globalThis) && (!globalThis.document || !globalThis.document.stub) && Date.now() > 1e12;
+    return ok ? [] : fail('every check isolated', 'a stub one check left behind reached the next.'); }},
+  {name: 'a check that cannot set up its case', guards: 'every check (setupFail)', fn: () => setupFail('x', 'y').sev === 'error' ? [] : fail('setupFail', 'it no longer fails.')},
+  {name: 'the language engine\'s word rules', guards: 'static:language: the source\'s words', fn: async () => {
+    const L = await import('./language.mjs'), bad = ['Welcome to the Godhand hall.', 'A natural 20 against DC 15!', 'On Day 4 they came.', '4 of 14 rooms seen.', 'The colour of the armor.'], good = 'Godhand rides out at dawn; LUCKY! SHRUGS IT OFF.';
+    const missed = bad.filter(t => !L.wordFaults(t).length), wrong = L.wordFaults(good).map(r => r.id);
+    return !missed.length && !wrong.length ? [] : fail('the language engine', `${missed.length ? `missed ${missed.map(t => `"${t}"`).join(', ')}` : ''}${wrong.length ? ` flagged a clean line (${wrong.join(', ')})` : ''}.`, 'tools/police/language.mjs'); }},
+  {name: 'the rules ledger', guards: 'static:the rules ledger', fn: async () => {
+    const R = await import('./rules.mjs'), md = '## User rules (standing)\n- **A rule nobody wrote down (1 Jan):** something.\n- English only.\n\n## Code map\n';
+    const lines = R.ruleLines(md), orphan = lines.filter(l => !R.RULES.some(e => l.startsWith(e.in)));
+    return orphan.length === 1 && /nobody wrote/.test(orphan[0]) ? [] : fail('the rules ledger', `a CLAUDE.md rule with no entry was ${orphan.length ? 'read wrong' : 'not caught'} (${lines.length} lines read).`, 'tools/police/rules.mjs'); }},
+  {name: 'nobody left behind', guards: 'live:nobody left behind', fn: () => straggleCanary()},
+  {name: 'bodies take up space', guards: 'live:bodies take up space', fn: () => collideCanary()},
+  {name: 'the continuity engine', guards: 'the continuity engine (src/sim/continuity.js; tools/continuity.mjs, the sim layer)', fn: () => continuityCanary()},
+  {name: 'tooltips', guards: 'data:tooltips, static:tooltip keys', fn: () => tipsCanary()},
+  {name: 'every file parses', guards: 'static:every file parses', fn: () => syntaxCanary()},
+  {name: 'how and the handbook', guards: 'data:how and the handbook', fn: () => handbookCanary()},
+  {name: 'determinism', guards: 'tools/determinism.mjs', fn: () => determinismCanary()},
+];
+/* the canaries' own bodies, each taking the module it tests (for proving a canary bites: hand it a broken copy) */
+export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, determinismCanary};

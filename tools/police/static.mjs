@@ -70,9 +70,12 @@ export async function docs(){
 /* every source file parses (a slip in a view file breaks the page but not the sim's tools: the realm map was broken once
    by a misplaced comment that only loading the page showed, 30 Oct) */
 export async function syntax(){
-  const { execFileSync } = await import('child_process'), out = [];
   const walk = d => fs.readdirSync(d, {withFileTypes: true}).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.m?js$/.test(e.name) ? [path.join(d, e.name)] : []);
-  for (const f of [...walk(path.join(ROOT, 'src')), path.join(ROOT, 'sw.js')]){
+  return parses([...walk(path.join(ROOT, 'src')), path.join(ROOT, 'sw.js')]); }
+/* the files given (absolute paths) that do not parse, as findings: syntax()'s own test, also run by its canary (iq-m5-213) */
+export async function parses(files){
+  const { execFileSync } = await import('child_process'), out = [];
+  for (const f of files){
     // the game's files are ES modules: checked as modules (a plain --check takes a broken module for a script and passes it, 30 Oct)
     try { execFileSync(process.execPath, f.endsWith('sw.js') ? ['--check', f] : ['--experimental-default-type=module', '--check', f], {stdio: 'pipe'}); }
     catch (e){ const msg = String(e.stderr || e.message).split('\n').filter(Boolean).slice(0, 3).join(' | '); out.push(F('error', 'static', `${path.relative(ROOT, f)} does not parse: ${msg}`, path.relative(ROOT, f))); } }

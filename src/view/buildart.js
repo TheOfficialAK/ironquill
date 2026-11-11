@@ -411,7 +411,7 @@ export function paint(sp){
   const WX = !sp.guild && !CIN && sp.kind !== 'tent', WEA = WX ? WEATHERING[sp.style] || WEATHERING.town : null;
   const SOOT = [], hotAt = [], FURN = [], WINW = []; let HOTREC = false;
   const REV = [col('#1c2230'), col('#181d2a')];
-  const ASHS = CIN ? (() => { const a = new Float32Array(64*64); for (let i = 0; i < 64; i++) for (let j = 0; j < 64; j++) a[i*64 + j] = vnoise(i*1.4, j*2.2, 3, sp.seed + 91); return a; })() : null;      // (the Cinder Reach's slates: the ash on each, drifting across them, iq-m5-085)      // the openings soot rises from {side, u0, u1, z1, hot}; a furnace's glowing pixels (index, colour)
+  const ASHS = CIN ? (() => { const a = new Float32Array(64*64); for (let i = 0; i < 64; i++) for (let j = 0; j < 64; j++) a[i*64 + j] = vnoise(i*1.4, j*2.2, 3, sp.seed + 91); return a; })() : null;      /* (the Cinder Reach's slates: the ash on each, drifting across them, iq-m5-085); the openings soot rises from {side, u0, u1, z1, hot}; a furnace's glowing pixels (index, colour) */
   const ws = NPX ? new Uint8Array(NPX) : null, wu = NPX ? new Float32Array(NPX) : null, wz = NPX ? new Float32Array(NPX) : null, sub = NPX && !CIN ? new Uint8Array(NPX) : null, hl = BURN ? new Uint8Array(NPX) : null;      // (sub and hl only for a burned one's fire damage)
   let WSIDE = 0, RU = 0, RZ = 0, SUB = 0, HOLE = 0; const OPEN = [];
   const P = (x, y, z) => [(x - y)*TW - OX, (x + y)*TH - z - OY];

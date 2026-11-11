@@ -10,6 +10,7 @@
 //   sim   guilds played for months: no hero without a bed, the roster never past a hundred, the Steward's hires never
 //         below the reserve, a few a week at most by the Purse, the squads never more than today's cap
 import { F } from './lib.mjs';
+import { setupFail } from './honest.mjs';      /* a check that cannot set up its case fails (iq-m5-213) */
 import fs from 'fs';
 import zlib from 'zlib';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -71,7 +72,7 @@ export async function data(){
       if (((g.rooms || {}).barracks || 0) !== ((g0.rooms || {}).barracks || 0)) err(`${b}/${f}: the barracks' tier changed on loading.`, 'src/sim/save.js');
       if (Object.keys(g.heroes).length !== heroes0) err(`${b}/${f}: a hero was lost on loading.`, 'src/sim/save.js');
       if (!L.from || L.from < 3) { if (g.bedsWere !== was) err(`${b}/${f}: the beds it had (${was}) are not kept beside it.`, 'src/sim/save.js'); } }
-    if (!n) out.push(F('warn', 'beds (iq-m5-163)', 'No saves in the corpus to check the beds on.', 'tools/savecorpus')); }
+    if (!n) out.push(setupFail('beds (iq-m5-163)', 'No saves in the corpus to check the beds on.', 'tools/savecorpus')); }
   // the words: every new term has a tip with a HOW, and the handbook has its page
   { const T = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');
     for (const k of ['beds', 'lodgings', 'retainer', ...H.LODGINGS.map(id => 'room:' + id)]){ const t = T.tipOf(k); if (!t || !t.what || !t.how) err(`The tip "${k}" is missing or has no HOW.`, 'src/view/tips.js'); }

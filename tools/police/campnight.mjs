@@ -16,6 +16,7 @@
 //          nobody dead, the carried never stood up, nobody walks off the map)
 import path from 'path';
 import { ROOT, F, read } from './lib.mjs';
+import { setupFail } from './honest.mjs';      /* a check that cannot set up its case fails (iq-m5-213) */
 import { player } from './sim.mjs';
 const imp = f => import(path.join(ROOT, f));
 const at = 'src/sim/campnight.js', lib = 'src/sim/campscenes.js';
@@ -102,7 +103,7 @@ export async function live(){
     if (run.heroes.some(h => h.carried && !h.downed)) out.push(F('error', 'camp', `A carried wounded stood up in "${q.id}".`, lib));
     if (R.time > 160) out.push(F('warn', 'camp', `"${q.id}" way ${v + 1} runs ${R.time} s.`, lib));
     if (run.heroes.some(h => h.x < .5 || h.y < .5 || h.x > run.d.W - .5 || h.y > run.d.H - .5)) out.push(F('error', 'camp', `Someone walked off the map in "${q.id}".`, lib));
-    if (!run.log.length) out.push(F('warn', 'camp', `"${q.id}" played nothing.`, lib)); }
+    if (!run.log.length) out.push(setupFail('camp', `"${q.id}" played nothing.`, lib)); }
   CN.CN_TEST.rec = null;
   return out;
 }

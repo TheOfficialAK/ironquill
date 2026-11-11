@@ -8,6 +8,7 @@
 //   live  one contract against each new family's master at its first grade finishes, its trick shows in the chronicle
 import path from 'path';
 import { ROOT, F } from './lib.mjs';
+import { setupFail } from './honest.mjs';      /* a check that cannot set up its case fails (iq-m5-213) */
 const imp = f => import(path.join(ROOT, f));
 const NEW = ['barrow', 'sylvan', 'bound', 'troll', 'giant', 'gloom', 'crone', 'wraith', 'brood', 'lurker'];
 const TRAITS = ['wake', 'sun', 'burst', 'regen', 'slam', 'venom', 'hex', 'split', 'web', 'lurk'];
@@ -65,6 +66,6 @@ export async function live({n = 1} = {}){
       while (!run.result && run.t < 12000) R.step(run);
       if (!run.result) out.push(F('error', 'bestiary', `A contract against a ${f} master did not finish.`, 'src/sim/run.js'));
       const slain = (run.result && run.result.monsters && run.result.monsters.slain || []).filter(q => q.fam === f).length;
-      if (!slain) out.push(F('warn', 'bestiary', `A contract against a ${f} master slew none of the family.`, 'src/sim/monsters.js directorRoster')); } }
+      if (!slain) out.push(setupFail('bestiary', `A contract against a ${f} master slew none of the family.`, 'src/sim/monsters.js directorRoster')); } }
   return out;
 }
