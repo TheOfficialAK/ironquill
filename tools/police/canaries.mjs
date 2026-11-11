@@ -70,10 +70,10 @@ async function handbookCanary(HB){ HB = HB || await import('./handbook.mjs'); co
 /* determinism (tools/determinism.mjs): the same seed played twice agrees to the tick, by the same signature it reads;
    another seed, or one tick more, must not */
 const detSig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;
-async function determinismCanary(sig){ sig = sig || detSig; const R = await imp('src/sim/run.js'), N = 3000;
+async function determinismCanary(sig){ sig = sig || detSig; const R = await imp('src/sim/run.js'), N = 1500;      /* well inside the contract (a finished run steps no further) */
   const play = (seed, n) => { const r = R.newRun({seed}); for (let i = 0; i < n; i++) R.step(r); return sig(r); };
-  const a = play(7919, N), b = play(7919, N), c = play(7920, N), d = play(7919, N + 1), why = [];
-  if (a !== b) why.push('the same seed played twice differs'); if (a === c) why.push('another seed reads the same'); if (a === d) why.push('one tick more reads the same');
+  const a = play(7919, N), b = play(7919, N), c = play(7920, N), d = play(7919, N - 1), why = [];
+  if (a !== b) why.push('the same seed played twice differs'); if (a === c) why.push('another seed reads the same'); if (a === d) why.push('one tick less reads the same');
   return why.length ? fail('determinism', why.join('; ') + '.', 'tools/determinism.mjs') : []; }
 export const CANARIES = [
   {name: 'code hidden by a line comment', guards: 'static:code hidden by a line comment', fn: () => CML.canary()},
@@ -82,6 +82,10 @@ export const CANARIES = [
   {name: 'every check seeded', guards: 'every check (tools/police/honest.mjs)', fn: async () => {
     const a = await withSeed('x', () => [Math.random(), Math.random()]), b = await withSeed('x', () => [Math.random(), Math.random()]), c = await withSeed('y', () => Math.random());
     const s = stream(7), t = stream(7); return a[0] === b[0] && a[1] === b[1] && c !== a[0] && s() === t() ? [] : fail('every check seeded', 'the same check drew different numbers, or two checks the same.'); }},
+  {name: 'every check isolated', guards: 'every check (honest.mjs snapGlobals)', fn: async () => {
+    await withSeed('a', () => { globalThis.document = {stub: 1}; globalThis.__IQ_LEFT = 1; Date.now = () => 1; });
+    const ok = !('__IQ_LEFT' in globalThis) && (!globalThis.document || !globalThis.document.stub) && Date.now() > 1e12;
+    return ok ? [] : fail('every check isolated', 'a stub one check left behind reached the next.'); }},
   {name: 'a check that cannot set up its case', guards: 'every check (setupFail)', fn: () => setupFail('x', 'y').sev === 'error' ? [] : fail('setupFail', 'it no longer fails.')},
   {name: 'the language engine\'s word rules', guards: 'static:language: the source\'s words', fn: async () => {
     const L = await import('./language.mjs'), bad = ['Welcome to the Godhand hall.', 'A natural 20 against DC 15!', 'On Day 4 they came.', '4 of 14 rooms seen.', 'The colour of the armor.'], good = 'Godhand rides out at dawn; LUCKY! SHRUGS IT OFF.';

@@ -12,8 +12,15 @@ export function hash32(s){ let h = 2166136261 >>> 0; for (let i = 0; i < s.lengt
 export function stream(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0)/4294967296; }; }
 export const seedFor = id => hash32('iq-check:' + id);
 const RANDOM = Math.random;
-/* run fn with Math.random on the check's own stream (the same however the checks are scheduled), then put it back */
-export async function withSeed(id, fn){ Math.random = stream(seedFor(id)); try { return await fn(); } finally { Math.random = RANDOM; } }
+/* the global state a check may stub (a fake document or canvas, a pinned clock) put back as it was once the check ends,
+   so no check leans on what another left behind: properties added are removed, those changed restored */
+export function snapGlobals(){ const own = new Map(Object.getOwnPropertyNames(globalThis).map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)])), now = Date.now, perf = globalThis.performance && globalThis.performance.now;
+  return () => { for (const k of Object.getOwnPropertyNames(globalThis)) if (!own.has(k)){ try { delete globalThis[k]; } catch (e) {} }
+    for (const [k, d] of own){ const c = Object.getOwnPropertyDescriptor(globalThis, k); if (!c || c.value !== d.value || c.get !== d.get){ try { Object.defineProperty(globalThis, k, d); } catch (e) {} } }
+    Date.now = now; if (perf && globalThis.performance) globalThis.performance.now = perf; }; }
+/* run fn with Math.random on the check's own stream (the same however the checks are scheduled), isolated from the
+   checks before and after it, then put everything back */
+export async function withSeed(id, fn){ const back = snapGlobals(); Math.random = stream(seedFor(id)); try { return await fn(); } finally { Math.random = RANDOM; back(); } }
 /* a check that could not set up the case it exists to test: an error, never a warning or a pass */
 export const setupFail = (area, text, where) => F('error', area, `The check could not set up its case: ${text}`, where || '');
 /* write a report whole: to a file beside it, then moved into place in one step */
