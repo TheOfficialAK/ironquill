@@ -16,7 +16,7 @@
    Cosmetic only: reads the scene, never changes what happens. */
 import { art } from './propart.js';
 import { faced, lookOf } from '../world/catalogue.js';
-import { deckStage } from './deckart.js';      // a deck on the water (iq-m5-239)
+import { deckStage } from './deckart.js';      // a deck on the water (iq-m5-246)
 
 const DECK = {boat: 3, landing: 5, bridge: 12};
 const ROPE = '#8c7350', ROPE_D = '#5a4630', FOAM = 'rgba(214,236,246,', SHADOW = 'rgba(20,16,34,';

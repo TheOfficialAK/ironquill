@@ -1,4 +1,4 @@
-/* The water's scene maps (iq-m5-239, events on water journeys; sim/scene.js buildArea hands these maps here):
+/* The water's scene maps (iq-m5-246, events on water journeys; sim/scene.js buildArea hands these maps here):
      riverdeck  a riverboat on a broad slow river: a flat planked deck between low sides, the master's deckhouse at the
                 stern with its stovepipe, the mast stepped amidships with its sail furled, barrels and crates lashed
                 forward, open water all round;

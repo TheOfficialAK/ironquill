@@ -1002,7 +1002,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);
       const party = names.map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });
       const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0)/party.length)), sc = {luck: luck ?? 1, branch: branch ?? null, grade: 2};
-      const L0 = land || {terrain: 'farm', region: 'vellmarch'}, wmap = L0.water ? (L0.quay ? 'quay' : L0.water === 'sea' ? 'shipdeck' : 'riverdeck') : null;      // (on the water, iq-m5-239: land.water river or sea, land.quay)
+      const L0 = land || {terrain: 'farm', region: 'vellmarch'}, wmap = L0.water ? (L0.quay ? 'quay' : L0.water === 'sea' ? 'shipdeck' : 'riverdeck') : null;      // (on the water, iq-m5-246: land.water river or sea, land.quay)
       const o = {seed: 1000 + id.length*77 + (luck ?? 1), id, map: wmap || S.map, land: L0, ...(L0.water ? {afloat: L0.water} : {}), level, party, luck: sc.luck, branch: sc.branch, grade: 2, foes: S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [],
         vars: {hero: names[1] || names[0], dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn', rivalCols: ['#c43a3a', '#f2c55e']}};
       if (ride) o.ride = ride;      // met by coach (iq-m5-196)

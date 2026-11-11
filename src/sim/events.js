@@ -116,7 +116,7 @@ const TOLL = {
   fight: {text: 'NO DEAL, AND NO TOLL. The lordling\'s men at the chain on the road to {dest} will not bargain, and the Charter is Bold: {hero} cuts the chain and the toll men draw steel.', fx: {}, luck: 0, fightWon: {text: ' The toll men are beaten and run; the chain stays down. {house} will hear the guild broke its lord\'s toll.', fx: {renown: 2, mood: .04, rep: -6}}},
   refused: {text: 'NO DEAL, AND BLOWS. The lordling\'s men at the chain on the road to {dest} will not bargain, and {hero} will not pay the full toll. The toll men draw first.', fx: {}, luck: 0, fightWon: {text: ' The toll men are beaten and run, and the Company walks on without paying. {house} hears its lord\'s men started it.', fx: {renown: 1, mood: .03, rep: -2}}},
   greed: {text: 'NO DEAL, AND WORSE. The lordling\'s men at the chain on the road to {dest} will not bargain, so the Company pays in full, and then the toll men want the whole purse and draw steel.', fx: {gold: -.5}, luck: 0, fightWon: {text: ' The toll men are beaten and run, and {hero} takes the toll back from the chain post. {house} hears its lord\'s men robbed travellers.', fx: {gold: .5, renown: 1, mood: .02}}}};
-/* ---- on the water (iq-m5-239, the user's ask of 11 Nov: "the best recommendation" for events on water journeys). Since
+/* ---- on the water (iq-m5-246, the user's ask of 11 Nov: "the best recommendation" for events on water journeys). Since
    iq-m5-196 nothing on the road befalls a riverboat or a ship; these are the water's own, rarer than the road's (about
    half its rate an hour, WATER), each with its end, weighted by the weather and the region, under the director's
    cool-downs: on a riverboat's deck (on: river), on a ship's (sea), or on the quay as the Company boards (landing).
@@ -354,7 +354,7 @@ const phase = g => { const day = dayNo(g), r = rng(hashSeed('evphase', g.realm.s
 function regionOf(c){ return c.region || (c.P && c.P.region) || null; }
 function can(e, c){
   if (e.at !== c.at) return false;
-  if (e.on && !e.on.includes(c.on)) return false;      // on the water: a riverboat's deck, a ship's, the quay (iq-m5-239)
+  if (e.on && !e.on.includes(c.on)) return false;      // on the water: a riverboat's deck, a ship's, the quay (iq-m5-246)
   if (e.tod === 'day' && c.night) return false; if (e.tod === 'night' && !c.night) return false;
   if (e.wx && !e.wx.includes(c.wx)) return false;
   if (e.terrain && c.terrain && !e.terrain.includes(c.terrain)) return false;
@@ -423,7 +423,7 @@ export function roadEvents(g, dest, leg, party, path){
   fitRide(out, path);      // each event where the Company is on the road, by how it travels there (iq-m5-196)
   placeCrossings(g, c, out, path, r);      // the ferry at the map's own, the washed-out bridges remembered (iq-m5-216)
   T.road = out.length ? 0 : Math.min(3, T.road + 1);
-  waterEvents(g, c, dest, leg, path, out);      // the water's own, on a riverboat, a ship or the quay (iq-m5-239)
+  waterEvents(g, c, dest, leg, path, out);      // the water's own, on a riverboat, a ship or the quay (iq-m5-246)
   out.sort((a, b) => a.at - b.at);
   stageScenes(g, out, c, dest, r);
   return out;
@@ -447,7 +447,7 @@ export function fitRide(out, path){
     e.mode = m; e.mf = e.at; kept.push(e); }
   out.length = 0; out.push(...kept); return out;
 }
-/* the water's own events (iq-m5-239): where on a journey they can fall: each leg afloat (its deck, weighed by its hours)
+/* the water's own events (iq-m5-246): where on a journey they can fall: each leg afloat (its deck, weighed by its hours)
    and the quay where the Company first boards (weighed as WATER.board hours) */
 export function waterSlots(path){ const legs = path && path.legs, hrs = (path && path.hours) || 0, out = []; if (!legs) return out;
   legs.forEach((L, i) => { if (!AFLOAT.has(L.mode) || !(L.t1 > L.t0)) return; const span = L.t1 - L.t0, on = L.mode === 'ship' ? 'sea' : 'river';
@@ -576,7 +576,7 @@ export function fireRoad(g, T, e){
   // who was hurt; read only by the view
   e.card = {text, gold: g.gold - g0, renown: (g.realm.renown || 0) - rn0, mood: party.length ? (party.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0) - md0)/party.length : 0, draughts: (((g.town || {}).draughts) || 0) - dr0,
     hurt: Object.entries(res.hpOf || {}).filter(([, f]) => f < .8).map(([n]) => n), detour: Math.round((e.detour || (res.fx && res.fx.detour) || 0)*10)/10, luck: res.luck || 0, lost: e.won === false, dest: destName};
-  if (e.won === false && !e.water) robPack(g, hashSeed('robbed', T.start | 0, e.id || e.k));      // (on the water nothing goes over the side for good, iq-m5-239: they take only coin)      // beaten on the road: they lose some of the pack too (sim/pack.js)
+  if (e.won === false && !e.water) robPack(g, hashSeed('robbed', T.start | 0, e.id || e.k));      // (on the water nothing goes over the side for good, iq-m5-246: they take only coin)      // beaten on the road: they lose some of the pack too (sim/pack.js)
   if (e.waylay){ const q = RIV(g).find(z => z.id === e.waylay.id); if (q) ambushAfter(g, q, e.won !== false); }
   // a rockfall, a chapel's loose flag, an old battlefield, a rumour on the road: now and then it opens a dungeon nearby
   { const pt = site ? [site.x, site.y] : ptOf(P), ro = rng(hashSeed('opens', T.start | 0, E.id, g.realm.seed));

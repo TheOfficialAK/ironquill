@@ -806,12 +806,13 @@ def _H82c():
         Ps = set(P)
         for (x, y) in Ps:
             if (x, y + 1) not in Ps: s.p(x, y, c)
-    def ha(cls, r, b):
+    def ha(cls, r, b, bare=False):
+        """bare (iq-m5-242): the pieces only (shoulders, couters, tassets, collars, capes), the chest left to the armour's own type"""
         M = STEEL[r]; T = TRIM[r]; s = new(); C = O(cls, r)
         B = bk(); kf, kn = (0, 1) if B else (1, 0)                                                     # (from behind the far shoulder is the near one)
         if cls in ('knight', 'paladin'):
             if cls == 'paladin' and r in ('leg', 'anc'): M = STEEL['epi']
-            if cls == 'knight':                                                                           # iq-m5-209 (the user, 11 Nov): band 2 on
+            if cls == 'knight' and not bare:                                                              # iq-m5-209 (the user, 11 Nov): band 2 on
                 # a coloured base under the steel: a brigandine of velvet over riveted plates (its own hue, not the steel's or
                 # the surcoat's), the gorget, spaulders and couters over it; from behind its back panel with the rivets in rows
                 Bg = ramp4({'anc': '#2e4a7e', 'epi': '#8a2a3a', 'leg': '#3a4f8e'}.get(r, '#9a3036'))      # crimson velvet against the surcoat's blue and purple; royal blue under the gold, deep blue on the ancient (its surcoat crimson)
@@ -848,11 +849,13 @@ def _H82c():
         elif cls == 'berserker':
             # band 2 and 3: a mail byrnie over the chest and the upper arms, the harness over it
             By = polyp([(10, 13.2), (16.8, 13.2), (17.4, 15), (16.8, 18.6), (16.4, 20.6), (10.6, 20.6), (10.4, 18.6), (9.8, 15)])
-            mail(s, By, M, 0)
-            mail(s, seg(*FAR[0], 1.35), M, kf); mail(s, seg(*NEAR[0], 1.35), M, kn)
-            for (x, y) in By:
+            if not bare:
+              mail(s, By, M, 0)
+              mail(s, seg(*FAR[0], 1.35), M, kf); mail(s, seg(*NEAR[0], 1.35), M, kn)
+              for (x, y) in By:
                 if (x, y + 1) not in set(By): s.p(x, y, M[3])                                              # its hem
-            if B: line(s, 10, 13, 16, 20, DLEATH[1]); line(s, 16, 13, 10, 20, DLEATH[2]); s.p(13, 17, T[0])
+            if bare: pass
+            elif B: line(s, 10, 13, 16, 20, DLEATH[1]); line(s, 16, 13, 10, 20, DLEATH[2]); s.p(13, 17, T[0])
             else: line(s, 10, 13, 16, 20, DLEATH[1]); line(s, 11, 13, 17, 19, DLEATH[2]); s.p(13, 16, T[0])
             if b == 2:
                 F = FURR; P = polyp([(9, 12.2), (17.8, 12.2), (18.4, 14.2), (16, 14.8), (13.4, 14.2), (10.6, 15), (8.4, 14.4)])
@@ -876,8 +879,8 @@ def _H82c():
             Lk = ramp4(hexmix(L[1], '#1c1428', .3))                                                      # a studded vest, darker than the jerkin under it
             Sm = STEEL['unc'] if r == 'unc' else STEEL[r]
             vest = polyp([(10.4, 13.4), (16.6, 13.4), (17.2, 17), (16.6, 21.2), (10.4, 21.2), (9.8, 17)])
-            band(s, vest, Lk); studs(s, vest, Sm[0])
-            if not B:
+            if not bare: band(s, vest, Lk); studs(s, vest, Sm[0])
+            if not B and not bare:
                 for y in range(14, 21): s.p(13, y, Lk[3])                                                  # its opening down the front
             band(s, [(x, y) for y in (11, 12) for x in range(11, 17)], C)                                  # a quilted collar
             for x in range(11, 17, 2): s.p(x, 12, C[2])
@@ -951,7 +954,7 @@ def _H82c():
                 for x in range(8, 14 if not B else 16): s.p(x, 12, FURR[0] if x % 2 else FURR[1])
                 trim_hem(s, cape, T[1])
                 if not B: s.p(16, 13, T[1])
-        reg82('ha_%s_%s_%d' % (cls, r, b), s)
+        reg82('ha_%s_%s_%d%s' % (cls, r, b, '_p' if bare else ''), s)
     for cls in CLS:
         for r in RARS:
             for b in (2, 3): ha(cls, r, b)
@@ -1038,6 +1041,9 @@ def _H82c():
             s = new(); C = ramp4(crest)
             for (x, y, c) in ((13, 3, 0), (12, 2, 0), (11, 2, 1), (10, 2, 1), (9, 3, 1), (8, 4, 2), (12, 1, 1), (11, 1, 2), (9, 2, 2), (8, 3, 3), (7, 5, 3), (13, 2, 1)): s.p(x, y, C[c])
             reg82('hp_' + p, s)
+    globals()['_H82_HELM'] = dict(kettle=kettle, nasal=nasal, bascinet=bascinet, greathelm=greathelm, sallet=sallet, wings=wings, hood=hood, mask=mask,      # (iq-m5-242: for tools/art/armour242.py)
+        pointed=pointed, circlet=circlet, headband=headband, pelt=pelt, horned=horned, beret=beret, mitre=mitre, cowl=cowl, skull=skull, edge=edge, P5=P5,
+        pauldron=pauldron, couter=couter, studs=studs, trim_hem=trim_hem, ha=ha, KIND=KIND)
     if not bk():
         globals()['_H82_META']['cover'] = COVER
         globals()['_H82_META']['paths'] = {p: [1 if c else 0, 1 if cr else 0] for p, (c, cr) in PATHS.items()}

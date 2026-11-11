@@ -1,4 +1,4 @@
-// Events on water journeys (iq-m5-239): the water's own events, their scenes on a deck or a quay, and where they fall.
+// Events on water journeys (iq-m5-246): the water's own events, their scenes on a deck or a quay, and where they fall.
 //   data  every water event has its scene on a deck or quay map, its slots (river, sea, landing), plain words and a tip;
 //         the rate is the road's half or less; each deck map, river and sea: the only floor is the deck, the gangway and
 //         the quay, every spot stands on open floor, the deck is one walkable whole, the hull inside the map

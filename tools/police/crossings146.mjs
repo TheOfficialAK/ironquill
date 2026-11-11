@@ -148,11 +148,11 @@ export async function sim({quick} = {}){
 /* the World Builder proposes (engines propose): what the crossings and the water would want next */
 export async function advise({quick} = {}){
   const out = [], C = await imp('src/world/catalogue.js'), byMap = {};
-  for (const q of await built(true)){ if (q.err || q.d.sea) continue; const d = q.d,      // (open water, a deck or Gull Rock: no banks for reeds, iq-m5-239)
+  for (const q of await built(true)){ if (q.err || q.d.sea) continue; const d = q.d,      // (open water, a deck or Gull Rock: no banks for reeds, iq-m5-246)
     m = byMap[q.m] || (byMap[q.m] = {water: 0, reeds: 0, n: 0}); m.n++; m.water += d.tiles.reduce((a, t) => a + (t === 2), 0); m.reeds += (d.props || []).filter(p => /reeds/.test(p.type)).length; }
   const idea = t => out.push(F('idea', 'crossings', t, 'src/sim/scene.js'));
   if (byMap.ferry) idea('The ferry: a lantern on the rope post for the evening crossings, lit from dusk, and the ferryman\'s smoke and a lamp in his hut\'s window at night.');      // (the hut, the bells, the ford's depth post and cross, the bridge mended and the map's own ferry: built in iq-m5-216)
   if (byMap.newbridge) idea('The mended bridge: the realm map could show the washed-out stretch\'s works too (a gap in the road while it is out, scaffolding while it is mended), as the Treasury\'s road works are shown.');
   for (const [m, v] of Object.entries(byMap)) if (v.water/v.n > 60 && v.reeds/v.n < 4) idea(`The ${m} map has water (${Math.round(v.water/v.n)} cells) but few reeds (${(v.reeds/v.n).toFixed(1)}): reed beds, ducks on the water and a heron on the bank.`);
-  if (C.entry('riverboat')) idea('The decks (iq-m5-239): gulls wheeling over a ship and settling on its yards, a towpath horse on a river\'s bank hauling a barge past, the riverboat\'s cook at a brazier on deck at dusk.');
+  if (C.entry('riverboat')) idea('The decks (iq-m5-246): gulls wheeling over a ship and settling on its yards, a towpath horse on a river\'s bank hauling a barge past, the riverboat\'s cook at a brazier on deck at dusk.');
   return out; }
