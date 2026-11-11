@@ -4171,6 +4171,15 @@ notes work").
   and LET THE PHONE LOCK after an hour in the screensaver (the default) or NEVER. Kept in the save (`g.settings`, read by
   `view/saver.js settingsOf`, applied each frame by `applySettings`); tips `settings`, `saverAfter`, `phoneLock`; a line on
   the handbook's time page.
+- **Found on the way and fixed (the parent's go-ahead, 11 Nov).** The font's `&` and `#` had sat inside a comment since
+  iq-m5-162 and drew as `?` (`gfx/font.js`; the static check fails a glyph inside a comment). The status strip ran off an
+  iPhone SE with a long date and "Storm and sleet": on a narrow phone the year is left out, and if it still does not fit the
+  clock takes a row of its own (`view/header.js statusStrip`, `clockLine(G, noYear)`). The stash's latest note (a long
+  commission line) was drawn at a fixed spot and ran past the sheet's foot: it is placed by its own height now. The new
+  decimals rule also caught the training yard's tip ("+0.005 a day"): it reads "+0.01 every 2 days", the scale the hero page
+  shows acumen in (the rates unchanged). The reach check caught two more `back: m` in the raid's card on the realm map
+  (iq-m5-197's TREASURE ROOM and THEIR GUILD): `prev: m`. Talk: nothing in this build is something the heroes would
+  notice, so no lines were added to the talk banks.
 - **(19) Closing a rival guild's page showed a blank sheet.** OTHER GUILDS' rows and a realm group card's THEIR GUILD (and THE
   COMPANY) opened the next sheet with `back: m`, the sheet object itself; `hud.backOf` made that `{k: <the sheet>}`, which
   draws nothing. They use `prev: m` now, and `backOf` takes a sheet object as itself. The reach check fails any sheet opened
