@@ -26,6 +26,7 @@ const us = () => '«g»';      // the guild's name in lower case, filled when th
 /* ---------------------------------------------------------------- voices */
 /* how a guild writes, by its play style */
 const STYLE = {
+  us: {low: 0, slip: 0, bang: 0, open: ['A word from our hall:', 'For any guild with a run planned:', 'To all guilds:'], close: ['Send a rider to the hall.', 'Share by heads, as is fair.', 'Ask at our hall.']},      // the guild's own posts, the Party Finder's offers (iq-m5-211): plain and courteous
   raider: {low: 1, slip: .18, bang: 0, open: ['oi,', 'right,', 'listen,', 'ha,', 'so,', 'well well,', 'heads up:', 'lol', 'ok so', 'bit of news:', 'yeah so'], close: ['lol', 'deal with it', 'stay out of our way', 'ask nicely next time', 'you heard', 'whatever', 'come at us', 'later', 'ha']},
   glory: {low: 1, slip: .08, bang: .5, open: ['behold:', 'witness:', 'another one:', 'say it with me:', 'for the record:', 'remember this:', 'note the date:', 'yes!', 'big day:'], close: ['remember the name', 'bow down', 'next', 'too easy', 'write it down', 'tell your friends', 'who is next', 'as foretold']},
   trader: {low: 0, slip: .03, bang: 0, open: ['Friends,', 'A word to all guilds:', 'Notice:', 'For anyone on the roads:', 'Good day all.', 'Quick note:', 'Fair warning:'], close: ['Fair rates as ever.', 'Ask at our stall.', 'Good trading to all.', 'Safe roads.', 'Send a rider.', 'Our door is open.', 'Coin talks.']},
@@ -98,6 +99,14 @@ const CORE = {
   mock: ['ha', 'skill issue', 'try bringing a healer', 'shame', 'better luck next time', 'that is what happens', 'we told you', 'next time read the map'],
   sympathy: ['rough luck', 'hope your {cls} mends quickly', 'happens to the best of us', 'that place is cursed', 'we lost two there last month', 'chin up'],
   advice: ['take the side door at {site}, the front is a death trap', 'bring torches, the fog gets in', 'the master hits hard after the first fall back', 'more draughts, fewer heroes', 'wait for better weather'],
+  // the Party Finder (iq-m5-211): a guild asks for a hand, we offer one, a guild takes them on, and the run's after-words
+  pf_ask: ['want a {cls} of level {lv} or better for {site}, share by heads', 'running {site} soon, one place for a {cls}, level {lv} and up', 'need a {cls} for {site}. level {lv} or more, we pay', 'short a {cls} for {site}, anyone lend us one of level {lv}?',
+    'grade {g} run at {site}, looking for a {cls} of level {lv} or better', 'taking one {cls} to {site}, fair split, level {lv} at least', 'any guild spare a {cls} for {site}? level {lv} or so'],
+  pf_offer: ['our {cls} {name}, level {lv}, is free for a run', '{name}, a {cls} of level {lv}, free for anyone\'s run this week', 'lending {name} to a good run: {cls}, level {lv}', 'a {cls} of level {lv} free for a run, ask for {name}', '{name} ({cls}, level {lv}) wants work, share by heads'],
+  pf_take: ['we will take {name} on our run at {site}, share by heads', '{name} would suit us for {site}', 'room for {name} at {site}, if {us} says yes', 'we can use {name} at {site}. fair split'],
+  pf_thanks: ['thanks to {name} of {us} for the hand at {site}', '{name} pulled their weight at {site}. would run with them again', 'good run at {site}, {name} of {us} knows the work', '{us} lent us {name} for {site}. no complaints', 'cleared {site} with {name} from {us}. fair split, all square'],
+  pf_grumble: ['rough run at {site}, even with {name} along', '{site} beat us back, {name} of {us} included', 'not our day at {site}. {name} held up their end, the rest of us did not', 'came out of {site} with nothing but bruises, {name} too'],
+  pf_short: ['{name} got what {name} was owed, more or less', 'split the haul from {site} our way. {us} can count', 'short split at {site}, take it up with the steward', 'what share? {site} barely paid'],
   join: ['our {cls} is free', 'we can lend one', 'count us in', 'what is the split?', 'only if we get first pick'],
   decline: ['busy tonight', 'not for that split', 'we have done {site} enough for one month', 'ask {rival}'],
   haggle: ['what are you asking?', 'too dear', 'I will give you half', 'is it cursed?', 'does it come with a scabbard?', 'send a rider with the price'],
@@ -129,6 +138,7 @@ Object.assign(CORE, WALL_HEAT);      // a guild's own Heat feat, the guild's, th
 /* which answers a post draws, by its subject */
 const REPLY = {heat_brag: WALL_HEAT_REPLY.heat_brag, you_heat: WALL_HEAT_REPLY.you_heat, comm_board: WALL_HEAT_REPLY.comm_board, clear: ['congrats', 'congrats', 'mock'], loss: ['sympathy', 'mock', 'advice'], lfg: ['join', 'decline'], trade: ['haggle', 'haggle'], you_good: ['agree', 'disagree'], you_bad: ['agree', 'disagree'], met_good: ['agree'], met_bad: ['agree', 'disagree'], wx: ['agree'], cult_up: ['agree', 'advice'],
   cult_down: ['agree'], rumour: ['agree', 'disagree'], rival_deed: ['agree', 'disagree'], you_rank: ['congrats', 'disagree'], you_tale: ['congrats', 'agree'], feast: ['agree'], games: ['agree', 'join'], auction: ['agree'], jab: ['jab_back'],
+  pf_ask: ['join', 'decline'], pf_offer: ['agree'], pf_thanks: ['agree', 'congrats'], pf_grumble: ['sympathy', 'mock'], pf_short: ['agree', 'disagree'],
   you_grow: ['agree', 'disagree'], you_grow_bad: ['agree', 'disagree'], you_captain: ['congrats', 'agree'], you_squads: ['agree', 'disagree'],
   raid_won: ['mock', 'agree'], raid_lost: ['mock', 'sympathy'], scout: ['agree'], statue: ['agree', 'disagree'], chatter: ['agree', 'disagree'], raid_call: ['agree', 'advice'], epic: ['agree', 'congrats'], refill: ['agree', 'advice'], tale_off: ['agree', 'sympathy'], captains: ['agree', 'disagree'], fame: ['congrats', 'agree'], places3: ['places3_re', 'agree'], country: ['agree'], ride: ['agree', 'places3_re'], grim: ['sympathy', 'agree'], merry: ['agree', 'congrats'], ambushed: ['agree'], ambush_won: ['mock']};
 /* how many parts the language engine has to put posts together from (for the policing and the notes) */
@@ -145,10 +155,11 @@ function compose(g, q, key, vars, r){
     const q0 = /[?!]$/.test(core);      // (a question keeps its mark last)
     const parts = []; const reply = !!vars.reply;
     if (!reply && r() < .38) parts.push(r.pick(S.open));
-    if (r() < .16 && !q0) core = `${core}, ${st.tic}`;
-    if (!reply && r() < .12 && !q0) core = `${core}, ${st.pet}`;
+    const mine = q.id === 0;      // (the guild's own post: no stamps)
+    if (r() < .16 && !q0 && !mine) core = `${core}, ${st.tic}`;
+    if (!reply && r() < .12 && !q0 && !mine) core = `${core}, ${st.pet}`;
     parts.push(core);
-    let close = null; if (r() < (reply ? .12 : .3)) close = r.pick(S.close); else if (r() < .14) close = st.sign;
+    let close = null; if (r() < (reply ? .12 : .3)) close = r.pick(S.close); else if (r() < .14 && !mine) close = st.sign;
     let t;
     if (S.low){ t = parts.join(' ') + (close ? ` - ${close}` : ''); t = t.toLowerCase().replace(/'/g, r() < .5 ? '' : "'"); }
     else { if (close) parts.push(close); t = parts.map((p, i) => { if (!(i && /,$/.test(parts[i - 1]))) p = p.charAt(0).toUpperCase() + p.slice(1); return /[.!?:,]$/.test(p) || i === parts.length - 1 ? p : p + '.'; }).join(' ');

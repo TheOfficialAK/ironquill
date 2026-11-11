@@ -43,6 +43,7 @@ import { raidersAt } from '../sim/vault.js';      // the raiders on their road t
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
 import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
+import { mapKitOf as kitOf } from './travelkit.js';      // packs and bedrolls on the Company's walkers (iq-m5-209)
 import { rejoinPt, rejoinCamped } from '../sim/rejoin.js';
 import { loanAt } from '../sim/loans.js';      // a hero lent to another guild, on the map (iq-m5-144)
 import { guildCols, decorOn, heraldryOf, heraldryKey } from '../sim/livery.js';
@@ -51,6 +52,8 @@ import { flagAt } from './bannerart.js';      // the guild's banner, its design 
 const gflag = (c, g, x, y, W, H, wv = 0) => flagAt(c, x - 1, y - 1, heraldryOf(g), A.GUILD, W, H, wv);
 const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
+import { dress209, hedgeOdds } from './realmdress209.js';      // the fen's and the Cinder Reach's working country, the Heartland's hedges lighter (iq-m5-209)
+import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';      // the water lapping at the banks, the moored boats bobbing (iq-m5-209)
 import { STEP_C } from './rigdata.js';      // feet that never slide on the map too (iq-m5-154)
 
 const P = {
@@ -480,7 +483,7 @@ export class World {
     const F = this.FS, i = Math.floor(x/F), j = Math.floor(y/F), u0 = x - i*F, v0 = y - j*F, dir = hsh(j, i, 3) < .5, n = 1 + Math.floor(hsh(i, j, 8)*3);
     const along = dir ? v0 : u0, strip = Math.min(n - 1, Math.floor(along/(F/n))), h = hsh(i*3 + strip, j, this.seed);
     const f = this._f || (this._f = {}), local = along - strip*F/n;
-    f.k = h < .4 ? null : h < .58 ? 'wheat' : h < .74 ? 'crop' : h < .86 ? 'plough' : 'meadow'; f.dir = dir; f.u = dir ? u0 : local; f.v = dir ? local : v0; f.i = i; f.j = j; f.hedge = hsh(i, j, 41) < .7; f.strip = strip;
+    f.k = h < .4 ? null : h < .58 ? 'wheat' : h < .74 ? 'crop' : h < .86 ? 'plough' : 'meadow'; f.dir = dir; f.u = dir ? u0 : local; f.v = dir ? local : v0; f.i = i; f.j = j; f.hedge = hsh(i, j, 41) < (LUSH_TUNE.on ? hedgeOdds(this, i, j) : .7); f.strip = strip;
     return f; }
   /* paint and dress one chunk: a ground canvas and a scenery canvas */
   bake(ci, cj){
@@ -796,6 +799,8 @@ export class World {
           if (kAt(ax, ay) !== kind || !clear(ax, ay, 2)) continue;
           const v = who === 'hare' ? (reg === 'frostspine' && SN.grass === 'winter' ? 1 : 0) : Math.floor(hsh(i + k, j + k, 178)*9);
           game.push([ax, ay, who, v, hsh(k, i + j, 179)*6]); keep('game:' + who, ax, ay, 7); } }
+      // the fen's peat grounds, eel traps and withy fences; the Cinder Reach's old workings (iq-m5-209, view/realmdress209.js)
+      dress209({X0, Y0, CH, gg, minIX, minIY, kAt, regionAt, n2, field: (x, y) => this.field(x, y), blockedAt, clear, keep, place, lushK, lush, LEAF, nearStead, wetAt});
     }
     for (let j = Math.floor(Y0/Gc); j < (Y0 + CH)/Gc; j++) for (let i = Math.floor(X0/Gc); i < (X0 + CH)/Gc; i++){
       const h = hsh(i, j, this.seed), x = i*Gc + hsh(i, j, 11)*Gc, y = j*Gc + hsh(j, i, 12)*Gc; if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
@@ -875,7 +880,7 @@ export class World {
     for (const b of this.bridges) if (b.x >= X0 && b.x < X0 + CH && b.y >= Y0 && b.y < Y0 + CH) items.push({x: b.a[0], y: b.a[1], s: A.span(b.len, b.ux, b.uy, b.k, b.mat, b.wet, b.piers), d: b.x + b.y - 2, noShadow: true});      // (in the chunk of its middle, drawn from its first end: its shadow is in the sprite)
     for (const f of this.ferries) if (f.x >= X0 && f.x < X0 + CH && f.y >= Y0 && f.y < Y0 + CH) for (const [e, sg] of [[f.a, 1], [f.b, -1]]) items.push({x: e[0], y: e[1], s: A.slipway(f.ux*sg, f.uy*sg), d: e[0] + e[1], noShadow: true});      // a ferry's slipway on each bank
     for (const L of this.landings) if (L.x >= X0 && L.x < X0 + CH && L.y >= Y0 && L.y < Y0 + CH){ items.push({x: L.x, y: L.y, s: A.jetty(L.len, L.ux, L.uy), d: L.x + L.y + (L.ux + L.uy)*L.len/2, noShadow: true});
-      const bt = Math.max(4.6, L.len*.6), bx = L.x + L.ux*bt - L.uy*5, by = L.y + L.uy*bt + L.ux*5; /* the rowing boat alongside, afloat (police: rowInRiver) */ items.push({x: bx, y: by, s: A.vessel('rowboat', L.len, A.headOf(L.ux, L.uy)), d: bx + by, noShadow: true}); }
+      if (!RLAP.on){ const bt = Math.max(4.6, L.len*.6), bx = L.x + L.ux*bt - L.uy*5, by = L.y + L.uy*bt + L.ux*5; /* the rowing boat alongside, afloat (police: rowInRiver) */ items.push({x: bx, y: by, s: A.vessel('rowboat', L.len, A.headOf(L.ux, L.uy)), d: bx + by, noShadow: true}); } }      // (iq-m5-209: else drawn live, bobbing: view/realmlap.js)
     items.sort((p, q) => p.d - q.d); const tb2 = TB ? performance.now() : 0;
     // every tree, rock, house and mountain casts a shadow on the ground, down and to the right, before anything stands on it
     for (const it of items){ if (it.noShadow) continue; const s = it.s, sh = shadowOf(s); if (!sh) continue; sg.globalAlpha = sh.a; sg.drawImage(sh.c, Math.round(IX(it.x, it.y) - ox - s.ax + sh.dx), Math.round(IY(it.x, it.y) - oy - s.ay + sh.dy)); }
@@ -1208,7 +1213,9 @@ export class RealmMap {
     if (this.warm && performance.now() - t0 < 4 && (this.pf = (this.pf || 0) + 1) % 4 === 0){ const ci = this.cam[0]/CH, cj = this.cam[1]/CH; let best = null, bd = 1e9;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ if (Wd.chunks.has(i + ',' + j)) continue; const d = (i + .5 - ci)**2 + (j + .5 - cj)**2; if (d < bd){ bd = d; best = [i, j]; } }
       if (best) Wd.chunk(best[0], best[1], true); }
+    drawRealmLap(c, Wd, got, ox, oy, vw, vh, z, now, CH); drawLandingBoats(c, Wd, ox, oy, vw, vh, now, false);      // the water lapping at the banks, the landings' boats behind their jetties (iq-m5-209)
     for (const ch of got) if (ch) c.drawImage(ch.s, ch.sx - ox, ch.sy - oy);
+    drawLandingBoats(c, Wd, ox, oy, vw, vh, now, true);
     this.extraSmoke = []; for (const ch of got) if (ch && ch.smokes) for (const q of ch.smokes) this.extraSmoke.push(q);      // the farmsteads' chimneys (iq-m5-087)
     const t = now, hour = ((g.clock || 0) % DAY) / HOUR, night = hour < 5 || hour >= 21, dusk = (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7);
     // water glints on the rivers and the sea near the coast, sails turning, ships riding the swell
@@ -1255,6 +1262,12 @@ export class RealmMap {
         for (let k = 0; k < 22; k++){ const a = k*2.39996, r = 6 + (k*37 % 30), X = lx + Math.round(Math.cos(a)*r*1.6), Y = ly + Math.round(Math.sin(a)*r*.8) - 8 - (k % 4)*5, tw = Math.sin(t*1.7 + k*1.3);
           if (tw < -.7 && !night) continue; const col = ['255,214,120', '255,150,190', '120,230,210'][k % 3]; glow(c, X, Y, 4, col, (.12 + .2*dark)*(1 + tw*.25)); if (dark > .5 && k % 2 === 0) siteLamps.push([X, Y, 0]); c.fillStyle = ['#ffe6a0', '#ffc0da', '#b0f4e4'][k % 3]; if (dark > .3 || k % 3 === 0) c.fillRect(X, Y, 1, 1); } } } }
     if (karrowWalked(g)){ const [ax, ay] = S(...KARROW.west), [bx, by] = S(...KARROW.east); c.save(); c.setLineDash([3, 3]); c.lineDashOffset = -t*2; c.strokeStyle = 'rgba(20,14,10,.55)'; c.lineWidth = 2; c.beginPath(); c.moveTo(ax, ay + 1); c.lineTo(bx, by + 1); c.stroke(); c.strokeStyle = 'rgba(232,200,120,.85)'; c.lineWidth = 1; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.restore(); }
+    // the summit cairn with the guild's banner (iq-m5-219: The Bell on Whitecrown done): flat stones stacked, lit from the
+    // upper left on the one stone ramp, a contact shadow, a pole and the guild's own flag flapping in the wind
+    { const CN = (((g.realm || {}).epics || {}).cairns) || {}; for (const id of Object.keys(CN)){ const M = NORTH_MARKS[id]; if (!M) continue; const [x, y] = S(M[0], M[1]); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 20) continue;
+      c.fillStyle = 'rgba(20,16,34,.35)'; c.fillRect(x - 4, y + 1, 9, 2);
+      for (const [dx, dy, w, top, mid, dk] of [[-3, -2, 7, '#c8c4bc', '#94908c', '#5e5a62'], [-2, -4, 5, '#d4d0c6', '#a09c96', '#66626a'], [-1, -6, 3, '#dcd8ce', '#aaa69e', '#6e6a72']]){ c.fillStyle = dk; c.fillRect(x + dx, y + dy, w, 2); c.fillStyle = mid; c.fillRect(x + dx, y + dy, w - 1, 1); c.fillStyle = top; c.fillRect(x + dx, y + dy, Math.max(1, w - 3), 1); }
+      c.fillStyle = '#4a3a2a'; c.fillRect(x, y - 15, 1, 9); gflag(c, g, x + 1, y - 15, 6, 4, Math.floor(t*6) % 3); } }
     // the guild's seat (iq-m5-036): the old seat in ruins, the hall restored, the grounds, the seat of the guild (hallStage),
     // its banners flying from the hall restored on
     { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.hallSeat(hallStage(g), ri, Math.floor(t*9) % 3); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay);
@@ -1354,7 +1367,7 @@ export class RealmMap {
     for (const q of (g.realm && g.realm.rejoin) || []){ if ((q.phase !== 'road' && q.phase !== 'healers') || !q.path || q.path.length < 2) continue; const h = g.heroes[q.name]; if (!h) continue;
       const a = rejoinPt(g, q), b = rejoinPt(Object.assign(Object.create(g), {clock: (g.clock || 0) + 300}), q), [x, y] = S(a[0], a[1]); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
       if (rejoinCamped(g, q)) roadCamp(c, S, a[0], a[1], 1, 0, [heroLook(h.cls, q.name)], t, q.name.length*7, lit ? lamps : null, 0, sleepy);      // halted for the night by the road, like everyone travelling (iq-m5-093)
-      else putPerson(c, heroLook(h.cls, q.name), x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.name.length*7, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false);
+      else putPerson(c, heroLook(h.cls, q.name), x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.name.length*7, Object.assign({kit: kitOf(h.cls)}, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null), lit ? lamps : null, false);      // (their pack and bedroll on the road, iq-m5-209)
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'healers' ? 'TO THE HEALERS' : q.home || q.to === 'hall' ? 'GOING HOME' : 'TO THE COMPANY'}`, col: A.GUILD[1]}); }
     // a hero lent to another guild (sim/loans.js, iq-m5-144): walking there or home by the road (camped by it at night),
     // or at the dungeon's mouth beside the other guild's banner while they work; a tap gives their card (and WATCH)
@@ -1366,7 +1379,7 @@ export class RealmMap {
         putPerson(c, lk, x, y, 1, 0, t, q.id*3, null, lit ? lamps : null, true); }
       else { const b = loanAt(Object.assign(Object.create(g), {clock: (g.clock || 0) + 300}), q).pt || a; putPerson(c, lk, x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.id*3, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false); }
       unitHit(this, x, y, {k: 'loan', id: q.id});
-      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'job' ? 'WITH ' + String(q.guild).toUpperCase() : q.phase === 'out' ? 'LENT OUT' : 'GOING HOME'}`, col: A.GUILD[1]}); }
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'job' || q.phase === 'wait' ? 'WITH ' + String(q.guild).toUpperCase() : q.phase === 'out' ? (q.kind === 'finder' ? 'ON A RUN' : 'LENT OUT') : q.kind === 'finder' && q.comp ? 'TO THE COMPANY' : 'GOING HOME'}`, col: A.GUILD[1]}); }      // (a finder run, iq-m5-211: waiting at the mouth is drawn as at work, and one of the Company goes back to it)
     for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : stepFr('t' + cv.ph, x, y, t, STEP_C.h), k = cv.kind, v = cv.v;
       unitHit(this, x, y, {k: 'travellers', kind: k, n: cv.n || 1, to: cv.pts[cv.pts.length - 1], from: cv.pts[0]});      // tap them for who they are (the user's point 11)
       if (cv.camp && k !== 'coach' && k !== 'cart'){ const lk = k === 'merchant' ? 'merchant' : k === 'pilgrims' ? 'pilgrim' : k === 'rider' ? 'scout' : 'drover', n = k === 'mules' || k === 'drover' || k === 'rider' ? 1 : cv.n;
@@ -1490,12 +1503,12 @@ export class RealmMap {
         this.partyPos = [x, y]; }
       else { dusty();
         const pth = pa.back ? pa.p.slice().reverse() : pa.p, fighters = ((T && T.party) || []).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), hurt = ((T && T.carry) || []).filter(n => g.heroes[n]);
-        const items = fighters.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's', heraldryKey(g)] : [A.GUILD[0], A.GUILD[1], '', heraldryKey(g)]} : i === 1 && lit ? {hold: 'lantern'} : null}));      // (the Company's own standard, sim/livery.js)
+        const items = fighters.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: Object.assign({kit: kitOf(g.heroes[n].cls)}, !i ? {flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's', heraldryKey(g)] : [A.GUILD[0], A.GUILD[1], '', heraldryKey(g)]} : i === 1 && lit ? {hold: 'lantern'} : null)}));      // (each with a pack and bedroll on the road, view/travelkit.js, iq-m5-209)      // (the Company's own standard, sim/livery.js)
         // a colt gentled at Thornby (sim/pastimes.js h.colt) is ridden by its hero (round 7, r7_colt: "Draw the hero riding
         // it on the map"): the rider in the saddle in their own look, the standard in hand if they lead; it keeps its
         // place in the file, so it trots in step with the Company at the Company's pace
         for (let i = 0; i < items.length; i++){ const cl = g.heroes[fighters[i]] && g.heroes[fighters[i]].colt; if (cl) items[i] = {k: 'h', v: COLT_COAT[cl.coat] || 0, look: items[i].look, flag: items[i].opt && items[i].opt.flag ? [items[i].opt.flag[0], items[i].opt.flag[1], '', items[i].opt.flag[3]] : null}; }
-        if (hurt.length && items.length) items.push({k: 'cart', look: heroLook(g.heroes[hurt[0]].cls, hurt[0])}); else for (const n of hurt) items.push({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: null});
+        if (hurt.length && items.length) items.push({k: 'cart', look: heroLook(g.heroes[hurt[0]].cls, hurt[0])}); else for (const n of hurt) items.push({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: {kit: kitOf(g.heroes[n].cls)}});
         drawFile(c, S, pth, pa.f, plen(pth), items, t, 0, lit ? lamps : null, 8);
         this.partyPos = [x, y]; } } else this.partyPos = null;
     // cloud shadows on the ground

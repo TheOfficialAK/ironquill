@@ -875,7 +875,7 @@ function voiced(B, h, text){
   // a shaken hero stumbles into a line now and then; a happy one may add a word (iq-m5-114: rarer, and never a flourish
   // on a line that already ends on one)
   if (m < -.4 && B() < .35 && !/^[A-Z][a-z]*[.!,]/.test(text)){ const t2 = pick(B, at(SHAKY, v)) + (/^I\b/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1)); if (t2.length <= TALK_FIT) text = t2; }      // (never past a bubble's length, iq-m5-214)
-  if (m > .5 && B() < .15 && /\.$/.test(text)){ const t2 = text + pick(B, at(HIGH, v)); if (t2.length <= TALK_FIT) text = t2; }
+  if (m > .5 && B() < .15 && /\.$/.test(text)){ const t2 = text + pick(B, at(HIGH, v)); if (t2.length <= TALK_FIT) text = t2; }      // (never past what a bubble takes, iq-m5-209)
   return text;
 }
 /* put a finished line through the hero's own voice (speak), then mend the capitals an opener may have lowered */
@@ -1072,7 +1072,9 @@ const PZ_WORD = {runes: 'the rune door', plates: 'the hidden plates', bars: 'the
 export function runMood(run){
   const fams = {}, slots = {}, add = (k, w) => { fams[k] = Math.max(fams[k] || 0, w); };
   const W = run.weather && run.weather.k; if (W && WX_FAM[W]) add(WX_FAM[W], 1.5);
-  if (run.scene) add('road', 1.4); else if (!run.raid){ add(SET_FAM[run.where && run.where.set] || 'crypt', 1.3);
+  if (run.scene){ add('road', 1.4); const L = run.scene.land || {}, m = run.scene.map;      // the country and the kit on their backs (iq-m5-209)
+    if (L.region === 'gloamfen' || L.terrain === 'marsh' || L.terrain === 'fen') add('fenland', 1.2); else if (L.region === 'cinder' || L.terrain === 'ash') add('cinder', 1.2);
+    if (m === 'ford' || m === 'ferry' || m === 'bridge') add('waterside', 1); if (!run.scene.place) add('pack', .6); } else if (!run.raid){ add(SET_FAM[run.where && run.where.set] || 'crypt', 1.3);
     if (run.floorIdx >= 2 || (run.floorIdx >= 1 && run.floors > 3)) add('depths', 1 + .2*run.floorIdx); }
   const recent = (k, s) => (run.bb || []).find(f => f.k === k && run.t - f.t < (s || 90));
   const st = (run.heroes || []).filter(h => h.alive && !h.downed), hp = st.reduce((a, h) => a + h.hp/h.maxHp, 0) / Math.max(1, st.length);

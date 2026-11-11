@@ -75,6 +75,7 @@ function arcTarget(g, id, s){
   if (s.k === 'rank') return {wait: `It waits on the guild's rank: rank ${s.rank}. Renown and the proving clears raise it.`, chip: 'WAITS ON RANK'};
   if (s.k === 'allies') return {wait: 'It waits on friends among the other guilds: answer their requests and help them on the road.', chip: 'WAITS ON FRIENDS'};
   if (s.k === 'wait') return {wait: 'It waits on time: word will come in a few days.', chip: 'THE RIGHT MOMENT'};
+  if (s.k === 'epic') return {wait: 'It goes on as an epic journey: TAKE IT ON in the quest book when the Company is ready, and watch it.', chip: 'AN EPIC JOURNEY'};
   if (s.k === 'choice') return {wait: 'A turning point waits for the guild\'s answer.', chip: 'A CHOICE', choice: true};
   return {wait: 'It settles itself by the Charter.', chip: 'THE RIGHT MOMENT'};
 }
