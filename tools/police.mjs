@@ -176,7 +176,7 @@ const only = val('only', null), quick = has('quick'), full = has('full');
 // report somewhere other than docs/police-report.md; tools/enginepass.mjs runs the engines' checks this way, iq-m5-099)
 const pick = val('checks', null) ? new Set(argv.find(x => x.startsWith('--checks=')).slice(9).split('|')) : null;
 const CHECKS = [
-  ['static', 'the rules ledger', () => RUL.ledger()], ['static', 'language: the source\'s words', () => LG.stat()], ['data', 'language: every table and tip', () => LG.tables()], ['sim', 'language: the save as read', () => LG.sim({days: quick ? 8 : 16})], ['sim', 'language: natural talk', () => LG.natural(quick ? {grades: [1, 3], secs: 900, days: 4, scenes: 4} : {})],
+  ['static', 'the rules ledger', () => RUL.ledger()], ['static', 'language: the source\'s words', () => LG.stat()], ['data', 'language: every table and tip', () => LG.tables()], ['sim', 'language: the save as read', () => LG.sim({days: quick ? 8 : 16})], ['sim', 'language: natural talk', () => LG.natural(quick ? {grades: [1, 3], secs: 900, days: 4, scenes: 4} : {})], ['data', 'language: talk for every new feature', () => LG.situations()],
   ['data', 'numbers the user signed off', () => RC.signed()], ['static', 'time waits for decisions', () => RC.clock()], ['static', 'the realm map\'s crowd budget', () => RC.crowd()], ['static', 'a native app\'s feel', () => RC.feel()], ['static', 'no model identifiers', () => RC.modelIds()], ['live', 'buildings stay shut', () => RC.shut({secs: quick ? 6 : 12})],
   ['static', 'the table of sheets and their reach', () => RCH.stat()],
   ['data', 'scenes and portraits: the rig, the layouts, the tips', () => SC192.data()], ['static', 'scenes and portraits: drawn where they belong', () => SC192.statics()],

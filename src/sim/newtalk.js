@@ -220,7 +220,12 @@ export const NEW_EX = {
     E('town', 'F', 'Stick with us in the crowd, {new}.', 'I won\'t get lost. Probably.'),
     E('town', 'N', 'Is {place} always this busy?', 'Wait till market day.'),
     E('camp', 'N', 'Which side of the fire do I take?', 'Whichever side the smoke isn\'t.'),
-    E('camp', 'F', 'First night out with us. Keep your boots by your bedroll.', 'Already have. Somebody told me about the badger.')],
+    E('camp', 'F', 'First night out with us. Keep your boots by your bedroll.', 'Already have. Somebody told me about the badger.'),
+    // iq-m5-202: the guild as it has grown (the Muster board, the honours board, the lodgings, a fight's plan)
+    E('hall', 'N', 'What\'s that board with all the names on it?', 'The Muster board. Every squad and its orders.'),
+    E('hall', 'N', 'Whose names are those on the honours board?', 'People who earned it. Yours could go up one day.'),
+    E('hall', 'F', 'Your bunk\'s the one by the window, {new}.', 'In the new lodgings? They still smell of sawdust.'),
+    E('hall,camp', 'N', 'Who calls it, when a fight starts?', 'Whoever stands at the front. Listen for them.')],
   settling: [
     E('hall', 'F', 'You\'re learning the place.', 'I found the kitchen without asking today.'),
     E('hall,camp', 'N', 'Do you always eat this late?', 'Only at home. Out there we eat when we can.'),
@@ -232,7 +237,10 @@ export const NEW_EX = {
     E('hall', 'N', 'Does it get easier, the coming back?', 'The coming back is the best part. You\'ll see.'),
     E('town', 'F', 'You\'ve got the look of the Company now. People step aside.', 'I noticed. I don\'t mind it.'),
     E('camp', 'N', 'I\'ve got the fire going.', 'First try? You\'re getting good at this.'),
-    E('town', 'N', 'I\'m starting to know my way round {place}.', 'Then you can lead us to the baker\'s.')],
+    E('town', 'N', 'I\'m starting to know my way round {place}.', 'Then you can lead us to the baker\'s.'),
+    E('hall,camp', 'N', 'I keep thinking about that last fight.', 'That fades. Sit with us when it doesn\'t.'),
+    E('hall,camp', 'F', 'You held at the doorway well, {new}.', 'I was told to. So I did.'),
+    E('hall', 'N', 'Do the squads ever come home?', 'When the Steward calls them. Or when their purse runs dry.')],
   friends: [
     E('hall,town,camp', 'F', 'Walk with me a bit, {new}.', 'Gladly.'),
     E('hall,camp', 'N', 'Save me a seat at supper?', 'Already did.'),
@@ -240,7 +248,9 @@ export const NEW_EX = {
     E('town', 'N', 'Fancy a walk round {place}?', 'Go on, then. You choose the way.'),
     E('hall,town,camp', 'F', 'You\'re good company, {new}. Don\'t let it go to your head.', 'Too late.'),
     E('hall,camp', 'N', 'You were right about the stew.', 'I\'m always right about the stew.'),
-    E('camp', 'F', 'Sit by me. The smoke\'s blowing the other way.', 'Kind of you.')],
+    E('camp', 'F', 'Sit by me. The smoke\'s blowing the other way.', 'Kind of you.'),
+    E('hall', 'F', 'Your deed\'s in the book now, {new}.', 'The clerk spelled my name wrong.'),
+    E('hall,camp', 'N', 'You steadied me back there. Thank you.', 'You\'d have done the same. You will.')],
   belong: [
     E('hall', 'F', 'Good to have you home, {new}.', 'Good to be home.'),
     E('hall,town,camp', 'F', 'You\'re one of us now. You know that?', 'I\'m starting to.'),
