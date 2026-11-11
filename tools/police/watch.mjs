@@ -1,4 +1,4 @@
-// The watchdogs in the policing (iq-m5-214; the history audit's recommendations 3 and 4). The stillness watchdog
+// The watchdogs in the policing (iq-m5-232; the history audit's recommendations 3 and 4). The stillness watchdog
 // (src/sim/watchdog.js) is armed once for the whole policing run; every live check that plays a contract, a road scene,
 // a town or the Guild Quarter hands each run to faultsOf, which turns what the watchdog saw (anyone still with no reason,
 // a catch-up sprint, a foe that never noticed, another party standing by, a stalled fight) and every rung the progress

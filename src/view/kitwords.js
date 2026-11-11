@@ -40,6 +40,6 @@ export function kitFit(P, act, h){
 /* a line said at training or work that names a weapon or a calling: only from one it fits */
 const LINE_KIT = [[/\barrows?\b|\bbowstring\b|\bnock\b|\bquiver\b/i, k => k === 'bow'], [/\bblades?\b|\bsword\b/i, k => EDGED.has(k)], [/\bshield\b/i, (k, h) => !!(h && h.gear && h.gear.off && h.gear.off.kind === 'shield') || ['knight', 'paladin'].includes(h && h.cls)],
   [/\ba mage\b/i, (k, h) => ['mage', 'warlock'].includes(h && h.cls)], [/\bstaff\b/i, k => k === 'staff']];
-export function lineFits(line, h){ const k = kitOf(h); for (const [re, ok] of LINE_KIT) if (re.test(line) && !ok(k, h)) return false; return wordsFit(line, h); }      // (and the one gate's own tests, sim/wordfit.js, iq-m5-214)
+export function lineFits(line, h){ const k = kitOf(h); for (const [re, ok] of LINE_KIT) if (re.test(line) && !ok(k, h)) return false; return wordsFit(line, h); }      // (and the one gate's own tests, sim/wordfit.js, iq-m5-232)
 /* the grindstone's words by what they carry */
 export function grindWords(h){ const k = kitOf(h); return k === 'bow' ? 'Putting an edge on arrowheads at the grindstone.' : EDGED.has(k) ? `Putting an edge on their ${NOUN[k]} at the grindstone.` : 'Sharpening a knife at the grindstone.'; }

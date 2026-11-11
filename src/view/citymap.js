@@ -2724,7 +2724,7 @@ export class CityMap {
   /* the lamplighter's round: the nearest lamp not lit tonight */
   nextLamp(w){ if (!this.dusk) return null; let best = null, bd = 1e9; for (const p of this.lamps){ if (p.lit === this.day) continue; const dd = Math.abs(p.x - w.x) + Math.abs(p.y - w.y) + (p.claim && p.claim !== w.id ? 40 : 0); if (dd < bd){ bd = dd; best = p; } } if (best) best.claim = w.id; return best; }
   tick(g, dt){
-    if (WD.on) watchMap(this, dt, 'town');      // the stillness watchdog, only while a check has it on (sim/watchdog.js, iq-m5-214)
+    if (WD.on) watchMap(this, dt, 'town');      // the stillness watchdog, only while a check has it on (sim/watchdog.js, iq-m5-232)
     this.clock += dt; const hour = ((g.clock || 0) % DAY) / (DAY/24), night = hour < 6 || hour >= 21, evening = hour >= 18 && hour < 23, dusk = hour >= 17.5 && hour < 21;
     const wx = weatherAt(g), shelter = wx.shelter, wet = wx.k === 'rain' || wx.k === 'storm', pace = shelter ? .75 : wet ? 1.15 : 1;
     const taverns = [...(this.bySvc.tavern || []), ...(this.bySvc.inn || []), ...(this.bySvc.longhouse || [])];

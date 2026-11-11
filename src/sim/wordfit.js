@@ -1,4 +1,4 @@
-// Words that fit the speaker (iq-m5-214; the history audit's prevention kind 6, signed off 11 Nov). One gate for every
+// Words that fit the speaker (iq-m5-232; the history audit's prevention kind 6, signed off 11 Nov). One gate for every
 // filled line: what a line asks of whoever says it (its tags: a blade, a bow, a staff or spells, a shield, prayers or
 // healing, a lute, being awake, a he or a she, a founder's own story) checked against the speaker and the moment.
 //

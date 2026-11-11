@@ -851,7 +851,7 @@ export class HallMap {
     if (w.seated && !w.glide){ if (!rise(w)) unseat(w, this.seats); } else if (w.seatGo) unseat(w, this.seats); }
   walker(id, name, cls, gear, x, y){ return {id, name, cls, gear, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}, path: null, wait: Math.random()*2, job: null, t: 0}; }
   tick(g, dt){
-    if (WD.on) watchMap(this, dt, 'the Guild Quarter');      // the stillness watchdog, only while a check has it on (sim/watchdog.js, iq-m5-214)
+    if (WD.on) watchMap(this, dt, 'the Guild Quarter');      // the stillness watchdog, only while a check has it on (sim/watchdog.js, iq-m5-232)
     this.clock += dt; this.events = []; this.openStep(dt);
     for (const [k, w] of this.walkers){ const h = w.staff || w.animal ? null : g.heroes[k]; if (!w.staff && !w.animal && !h) continue;
       w.px = w.x; w.py = w.y; for (const a of ['atk', 'hit', 'cast']) w.anim[a] = Math.max(0, w.anim[a] - dt);

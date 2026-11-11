@@ -534,7 +534,7 @@ guild's page going back where it came from. Checks `tools/police/uifix203.mjs`, 
 ## Addendum, 11 Nov: iq-m5-224 (built as iq-m5-209), the lushness pass's open questions answered (branch `work-lush209`, from main at iq-m5-196, merged with main at iq-m5-204, iq-m5-209 and iq-m5-223)
 Built and pushed, not on main: the knight's band 2 over a coloured brigandine, Saltmere's quay kept stone, water lapping at soft banks and boats bobbing (towns, scenes, the realm map), the fen and the Cinder Reach worked (realm map, outskirts, scenes), the Heartland's hedges lighter, packs and bedrolls on the road, monsters' backs and standing furniture in dungeon rooms by kind, with their talk. Details in `docs/m5-living.md`. Open for the user: champions' crowns and the mythic masters still without a back; peat stacks read near the "loaf" silhouette at map scale; the Heartland could go lighter still (`DRESS209.heart` .3); the realm lap shows only from zoom 1.25.
 
-## Addendum, 11 Nov: iq-m5-214 the watchdogs and the words gate (branch `work-watch214`, from main at iq-m5-197, merged with main at iq-m5-200, iq-m5-204, iq-m5-223 and iq-m5-229)
+## Addendum, 11 Nov: iq-m5-232 the watchdogs and the words gate (branch `work-watch214`, from main at iq-m5-197, merged with main at iq-m5-200, iq-m5-204, iq-m5-223 and iq-m5-229)
 The history audit's recommendations 3, 4 and 9 (prevention kinds 1, 2, 3 and 6), signed off 11 Nov: the stillness watchdog
 (`src/sim/watchdog.js`, collected around every live check by `tools/police/watch.mjs`, known failures with owners and expiry in
 `tools/police/known.json`), the progress watchdog (`src/sim/progress.js`: the way forced rung by rung, a warning, with its talk in

@@ -189,7 +189,7 @@ export async function rendered(lines){
    FEATURES), and each, forced on in a played guild, gives heroes something to say and an exchange with a reply that
    follows, through the views' own calls; its battle kinds have every voice; its dungeon exchanges and the wall's posts
    exist; its live test never throws. A situation with no talk to draw on fails. Counts only: the lines stay private */
-export const SITUATION_BUILDS = ['iq-m5-167', 'iq-m5-169', 'iq-m5-171', 'iq-m5-184', 'iq-m5-185', 'iq-m5-186', 'iq-m5-187', 'iq-m5-188', 'iq-m5-189', 'iq-m5-190', 'iq-m5-191', 'iq-m5-192', 'iq-m5-194', 'iq-m5-195', 'iq-m5-196', 'iq-m5-197', 'iq-m5-209', 'iq-m5-206', 'iq-m5-224', 'iq-m5-228', 'iq-m5-229', 'iq-m5-214'];
+export const SITUATION_BUILDS = ['iq-m5-167', 'iq-m5-169', 'iq-m5-171', 'iq-m5-184', 'iq-m5-185', 'iq-m5-186', 'iq-m5-187', 'iq-m5-188', 'iq-m5-189', 'iq-m5-190', 'iq-m5-191', 'iq-m5-192', 'iq-m5-194', 'iq-m5-195', 'iq-m5-196', 'iq-m5-197', 'iq-m5-209', 'iq-m5-206', 'iq-m5-224', 'iq-m5-228', 'iq-m5-229', 'iq-m5-232'];
 export const SITUATION_MIN = {say: 3, ex: 2, wired: 1, battle: 13, run: 2, wall: 4, leave: 3};
 export async function situations(cover){
   const out = [], TB = await imp('src/sim/talkbank.js'), W = await imp('src/sim/wall.js'), at = 'src/sim/talkbank.js', bad = (what, where) => out.push(FR('natural', 'error', 'language', what, where || at, 'The rule: talk for every new feature (11 Nov).'));
@@ -241,7 +241,7 @@ export async function natural(o = {}){
     Object.entries(K).filter(([k]) => k !== 'stiff').map(([k, v]) => `${k} ${v}`).join(', ') + '. By ear: node tools/talkaudit114.mjs --sample=40.', 'tools/talkaudit114.mjs'));
   return out; }
 
-/* ---------------------------------------------------------------- words that fit the speaker (iq-m5-214; the history
+/* ---------------------------------------------------------------- words that fit the speaker (iq-m5-232; the history
    audit's prevention kind 6). The one gate (src/sim/wordfit.js) asked of every bank by property: each line filled for
    every calling its bank would give it to, with every kind of weapon that calling may carry, and for the founders and
    for heroes who are not (heroes are not gendered). A line its own choosing would give to someone it does not fit is a

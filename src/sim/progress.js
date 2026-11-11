@@ -1,4 +1,4 @@
-// The progress watchdog (iq-m5-214; the history audit's prevention kind 3, signed off 11 Nov). A contract must make
+// The progress watchdog (iq-m5-232; the history audit's prevention kind 3, signed off 11 Nov). A contract must make
 // something new at least every PROG.limit of game time outside camp and fights: a room or a cell seen, a foe down, a find,
 // a step down, a puzzle's or a quest's step, the leader nearer its goal than ever before. When nothing new has happened
 // for that long, the party takes stock and, as a last resort, forces the way forward, one rung at a time:

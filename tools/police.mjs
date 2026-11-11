@@ -87,7 +87,7 @@ import * as LI from './police/live.mjs';
 import * as AD from './police/advise.mjs';
 import * as WTS from './police/waits.mjs';      // what waits for you: the dots clear when dealt with, never a count (iq-m5-184)
 import * as LG from './police/language.mjs';
-import * as WG from './police/watch.mjs';      // the stillness and progress watchdogs over every live check (iq-m5-214)      // the language engine: every word rule on every line the player reads (iq-m5-099)
+import * as WG from './police/watch.mjs';      // the stillness and progress watchdogs over every live check (iq-m5-232)      // the language engine: every word rule on every line the player reads (iq-m5-099)
 import * as RC from './police/rulechecks.mjs';      // standing rules no other check held (iq-m5-099)
 import * as RUL from './police/rules.mjs';
 import * as UF203 from './police/uifix203.mjs';      // the user's notes of 11 Nov: numbers whole, the feed's scroll, the screensaver, the ways back (iq-m5-203)      // the rules ledger and its meta-check (iq-m5-099)
