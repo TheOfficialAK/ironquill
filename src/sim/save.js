@@ -13,7 +13,7 @@
 import { fixGuild } from './guild.js';
 import { trimSave } from './trim.js';
 
-export const SAVE_VER = 3;
+export const SAVE_VER = 4;
 /* each migration brings a save to its version; it takes the parsed guild before fixGuild and changes it in place.
    Write one whenever a field changes meaning or moves (an added field needs none: fixGuild and the fix* functions give
    it its default). Never remove one */
@@ -32,6 +32,11 @@ export const MIGRATIONS = {
   // (g.bedsWere) so the policing can hold that none were lost
   3: g => { const R = g.rooms || (g.rooms = {}), t = Math.max(0, Math.min(3, +R.barracks || 0)); R.barracks = t;
     if (g.bedsWere == null) g.bedsWere = [4, 6, 8, 10][t] + (((g.perks || {}).barracks) || 0); },
+  // 4 (iq-m5-173, the guild growth's G2): the hold on the beds past the old barracks' is lifted (captains, standing orders,
+  // squads paying their own way, the renown pool): the `extra` mark G1 put on a hero who joined into one of them is retired,
+  // so every hero may serve in a squad. Nothing else changes: a squad's purse and orders start empty (sim/squads.js
+  // fixSquads), the Steward's orders come at the next hour
+  4: g => { for (const h of Object.values(g.heroes || {})) if (h && h.extra) delete h.extra; },
 };
 export function migrate(g){
   const from = +g.saveVer || 0;
