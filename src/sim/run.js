@@ -9,7 +9,7 @@ import { rng, hashSeed } from './rng.js';
 import { generateFloor, T, GRAND } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk } from './path.js';
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
-import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS, gainText } from './items.js';
+import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';

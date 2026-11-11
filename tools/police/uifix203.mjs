@@ -43,6 +43,7 @@ export async function sim(o = {}){
     try { const site = R.gradeSites(grade)[seed % R.gradeSites(grade).length]; run = newRun(Object.assign(R.realOpts(site, seed), {seed, party: LINE.map(([name, cls]) => ({name, cls, lv: Math.max(1, site.level - 2)}))})); } catch (e){ out.push(F('warn', 'language', `A contract for the chronicle check could not be built: ${e.message}`, 'tools/police/uifix203.mjs')); run = null; }
     if (!run) continue; runs++; for (let t = 0; t < 40000 && !run.result; t++) step(run);
     for (const L of run.log || []){ const s = String(L.text || L); lines++; if (/puts on|hands /.test(s)) gains++;
+      if (/  \(\+/.test(s) && !seen.has(s)){ seen.add(s); out.push(F('error', 'language', `A chronicle line has a double space before its gain: "${s.slice(0, 120)}"`, 'src/sim/run.js obtain')); }
       for (const f of wordFaults(s, only)){ if (seen.has(s)) continue; seen.add(s); out.push(F('error', 'language', `A chronicle line ${f.says}: "${s.slice(0, 120)}"`, 'src/sim/run.js obtain', 'Write the number as the card does: sim/items.js pc, num or gainText.')); } } }
   out.push(F('info', 'language', `${runs} contracts played: ${lines} chronicle lines read for raw decimals (${gains} of them a hero fitting a find).`, 'src/sim/run.js'));
   return out; }

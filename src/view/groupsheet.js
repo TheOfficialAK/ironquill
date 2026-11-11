@@ -85,8 +85,8 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       if (!RD.live) B.push(h.tb(g, `Up to ${n} raiders${P.cult ? '' : `, led by ${q.leader}`}. They reach the gate ${CD && CD.hours >= 1 ? `in about ${CD.hours} hour${CD.hours === 1 ? '' : 's'}` : 'any moment'}.`, x + 10, w - 20, CREAM, 3));
       if (!P.cult) B.push(h.tb(g, heroesLine(q), x + 10, w - 20, DIM, 3));
       { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 3, 'raidCall')); }
-      B.push({h: 24, draw: by => { const bw = P.cult ? w - 20 : Math.floor((w - 24)/2); h.button(g, x + 10, by, bw, RD.live ? 'WATCH THE RAID' : 'TREASURE ROOM', null); h.hits[h.hits.length - 1].fn = () => RD.live ? (h.onWatchLive ? h.onWatchLive() : h.open({k: 'hallmap'})) : h.open({k: 'vault', back: m});
-        if (!P.cult){ h.button(g, x + 14 + bw, by, bw, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, back: m}); } }}); } }
+      B.push({h: 24, draw: by => { const bw = P.cult ? w - 20 : Math.floor((w - 24)/2); h.button(g, x + 10, by, bw, RD.live ? 'WATCH THE RAID' : 'TREASURE ROOM', null); h.hits[h.hits.length - 1].fn = () => RD.live ? (h.onWatchLive ? h.onWatchLive() : h.open({k: 'hallmap'})) : h.open({k: 'vault', prev: m});
+        if (!P.cult){ h.button(g, x + 14 + bw, by, bw, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, prev: m}); } }}); } }
   else if (U.k === 'squad'){ const q = ((G.squads || {}).list || []).find(z => z.id === U.id); title = 'ONE OF THE GUILD\'S SQUADS';
     if (!q) B.push(h.tb(g, 'They are home again.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, String(q.name), x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, `${squadLine(G, q)}.`, x + 10, w - 20, CREAM, 3));
