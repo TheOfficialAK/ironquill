@@ -299,7 +299,7 @@ export function* buildCitySteps(placeId, works){
   /* trees by kind (iq-m5-029), for the region and the spot: oaks, birches and poplars about the farmland's towns, willows
      by water and all over the fen, blossom and a copper beech in gardens, firs and birches in the Frostspine, scorched
      red and gold leaves and a few cypresses in the Cinder Reach. Each place keeps to a few kinds so it reads as one place */
-  const TREES = townFlora(region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' ? 'field' : 'wood');      /* (the new country's own, iq-m5-187) */      // the one nature table (src/world/rules.js), in 3D
+  const COUNTRY = region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' ? 'field' : 'wood', TREES = townFlora(COUNTRY);      /* (the new country's own, iq-m5-187) */      // the one nature table (src/world/rules.js), in 3D
   /* a tree of the place's kinds at (x, y) (h picks one): a broad one wants 2x2 off the streets, else a narrow kind */
   const tree = (x, y, where, h, onStreet) => { const L = TREES[where] || TREES.wild, k = L[(h >>> 0) % L.length], [w, hh2] = fpOf(k[0], k[1]);
     let ok = true; for (let yy = y; yy < y + hh2 && ok; yy++) for (let xx = x; xx < x + w && ok; xx++){ const i = at(xx, yy); if (i < 0 || street[i] && !onStreet) ok = false; }
@@ -1684,7 +1684,7 @@ export function* buildCitySteps(placeId, works){
       if (fen && h0 < 30){ water(x, y); continue; }
       if (h0 < wood){ if (h0 % (ashy ? 7 : 3) === 0 && tree(x, y, 'wild', h0 >> 2)) {}         // a third of the wood the place's own kinds of tree in 3D
         else put(snowy ? (h0 % 3 ? 'f_pine_snow' : 'f_pine') : ashy ? (h0 % 2 ? 'f_rubble' : 'f_stump') : fen ? r.pick(['f_reeds', 'f_tree2', 'f_reeds']) : r.pick(['f_tree', 'f_tree2', 'f_tree']), x, y); }
-      else if (h0 < wood + 25) put(h0 % 3 ? pickW(TREES.under, h0*7 + x) : (snowy || ashy ? 'f_deadbush' : fen ? 'f_reeds' : r.pick(['f_flowers', 'f_weeds', 'f_weeds2'])), x, y);      // the country's undergrowth (src/world/rules.js)
+      else if (h0 < wood + 25) put(h0 % 3 ? pickW(TREES.under, h0*7 + x) : (snowy || ashy ? 'f_deadbush' : fen ? 'f_reeds' : r.pick(['f_flowers', 'f_weeds', (entry('f_weeds2').biomes || [COUNTRY]).includes(COUNTRY) ? 'f_weeds2' : 'f_weeds'])), x, y);      // the country's undergrowth (src/world/rules.js)
       else if (h0 < wood + 32 && village && h0 % 3 === 0) obj('coop', x, y, h0);
       if (snowy) decal(h0 % 5 ? 'd_snow0' : 'd_snow1', x, y); else if (ashy && h0 < 220) decal(h0 < 120 ? 'd_ash' : 'd_dirt', x, y); else if (fen && h0 < 90) decal(r.pick(['d_mud', 'd_mud', 'd_weeds']), x, y); else if (h0 < 40) decal(r.pick(['d_leaves', 'd_weeds', 'd_mud']), x, y); }
     // the roads out are trodden
@@ -1947,7 +1947,8 @@ function furnish(b, C){
       else { for (let x = ix; x <= X1; x += 2) put('f_bunk', x, iy); put('f_table', cx, cy + 1); seatAt('chair', cx - 1, cy + 1, cx, cy + 1) || put('f_stool', cx - 1, cy + 1); seatAt('chair', cx + 1, cy + 1, cx, cy + 1); inObj('weaponrack', X1, Y1, 4) || put('f_rack', X1, Y1); }
       anyObj('armourstand', 1, 0) || any('istand'); wallDeco(['iswords', 'ibanner', 'itorch']); break; }
     case 'library': {
-      for (let x = ix; x <= X1; x += 2) put('f_bookcase_l', x, iy); rows('f_desk', 3, 3, 2); for (let y = iy + 2; y < Y1; y += 3) for (let x = ix + 1; x < X1; x += 3) seatAt('chair', x, y + 1, x, y); put('f_lectern', X1, Y1);      // (a chair at each desk, iq-m5-068) put('f_globe', ix, Y1); put('f_candelabra', cx, Y1);
+      for (let x = ix; x <= X1; x += 2) put('f_bookcase_l', x, iy); rows('f_desk', 3, 3, 2); for (let y = iy + 2; y < Y1; y += 3) for (let x = ix + 1; x < X1; x += 3) seatAt('chair', x, y + 1, x, y); put('f_lectern', X1, Y1);      /* a chair at each desk, iq-m5-068 */
+      put('f_globe', ix, Y1); put('f_candelabra', cx, Y1);
       wallDeco(['ishelf', 'itapestry']); break; }
     case 'manor': case 'castle': case 'seathall': {
       put(svc === 'manor' ? 'f_hearth' : 'f_throne', cx, iy); put('f_standard', cx - 2, iy); put('f_standard', cx + 2, iy);

@@ -14,6 +14,7 @@
 //          (never missed for want of a way), the captive or escort never jumps (they walk, or are carried), and no
 //          chronicle line counts rooms or steps
 import { F } from './lib.mjs';
+import { setupFail } from './honest.mjs';      /* a check that cannot set up its case fails (iq-m5-213) */
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const AMERICAN = /\b(armor|honor|colors?|favor|gray|neighbor|theater|defense|traveler|center)\b/;
 const COUNTS = /\b\d+\s*(of|\/)\s*\d+\s*(rooms?|steps?)\b|\brooms? (left|to go|remain)|\bhow many rooms\b|\bstep \d+\b/i;
@@ -76,7 +77,7 @@ export async function sim(o){
     const L = (g.realm.qd || {}).list || []; opened += L.length; done += L.filter(q => q.state === 'done').length; home += L.filter(q => q.npc && q.npc.at === 'safe').length; for (const q of L) kinds[q.kind] = (kinds[q.kind] || 0) + 1;
     // levels: a quest dungeon sits at the Company's band (its arc's gate)
     for (const q of L){ const s = RL.siteById(q.site); if (!s || q.sealed) continue; const lv = Math.max(...((g.company || {}).members || []).filter(n => g.heroes[n]).map(n => g.heroes[n].lv || 1)); if (s.level > lv + 8) out.push(F('warn', 'quests', `Guild ${k}: ${s.name} (level ${s.level}) opened for "${q.title}" well past the Company (${lv}).`, at)); } }
-  if (!opened) out.push(F('warn', 'quests', `No quest dungeon opened in ${guilds} guilds over ${days} days.`, at));
+  if (!opened) out.push(setupFail('quests', `No quest dungeon opened in ${guilds} guilds over ${days} days.`, at));
   out.push(F('info', 'quests', `Quest dungeons in ${guilds} guilds over ${days} days: ${opened} opened (${Object.entries(kinds).map(([a, b]) => `${a} ${b}`).join(', ')}), ${done} done, ${home} people home again.`, at));
   return out;
 }

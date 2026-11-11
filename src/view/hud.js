@@ -281,7 +281,7 @@ export class Hud {
   get modal(){ return this._modal; }
   set modal(v){ const o = this._modal; this._modal = v; if (o !== v) this.waitSeen(v); if (o === v || !this.anim) return;
     // a sheet drawn only to fade out or to be measured may find its data gone and close itself from inside its draw
-    // ({k: 'realm'}): that is no change of sheet, so it must not restart the fade (the user's point 10, 31 Oct: the grey
+    /* ({k: 'realm'}): that is no change of sheet, so it must not restart the fade (the user's point 10, 31 Oct: the grey */
     // overlay left on screen after accepting a request, the fade reset every frame and its dim never lifting)
     if (this._ghost) return;
     if (isSheet(v)){ this.anim.sheet = isSheet(o) ? .35 : 0; this.anim.dimHeld = isSheet(o); }      // sheet to sheet: a shorter slide, and the dim behind stays put (31 Oct)
@@ -1833,7 +1833,7 @@ export class Hud {
       ly = para(nx ? `The guild is rank ${R.rank} with ${R.renown.toLocaleString('en')} renown. Rank ${nx[0]} needs ${nx[1].toLocaleString('en')} renown (${Math.max(0, nx[1] - R.renown).toLocaleString('en')} to go) and a clear of ${ps.name}, the hardest Grade ${roman(ri + 1)} site${done ? ' (done)' : ''}. Each rank opens the next grade of contracts.` : `The guild is rank ${R.rank}, the highest, with ${R.renown.toLocaleString('en')} renown.`, x + 10, ly, w - 20, CREAM) + 6; }
     this.tabs(g, x + 10, ly, w - 20, [['renown', 'RENOWN', 'renown'], ['deepest', 'DEEPEST', 'deepestBoard'], ['fastest', 'FASTEST', 'fastestBoard']], tab, k => { m.tab = k; m.pg.ranks = -1; }); ly += 24;
     // columns from the right; the name takes the rest and wraps when long
-    const COLS = {renown: [['RANK', 'rank', r => r.rank], ['LV', 'level', r => String(r.lv)], ['RENOWN', 'renown', r => r.renown.toLocaleString('en')]],
+    const COLS = {renown: [['RANK', 'rank', r => r.rank], ['MEMBERS', 'members', r => String(r.heroes || 0)], ['LV', 'level', r => String(r.lv)], ['RENOWN', 'renown', r => r.renown.toLocaleString('en')]],      // (MEMBERS: iq-m5-218, the guild growth's G5)
       deepest: [['RANK', 'rank', r => r.rank], ['GRADE', 'grade', r => r.best ? roman(r.best) : '-'], ['CLEARS', 'contract', r => (r.clears || 0).toLocaleString('en')]],
       fastest: [['GRADE', 'grade', r => roman(r.best)], ['MINUTES', 'fastestBoard', r => String(r.fast)]]}[tab] || [];
     const cx = []; { let at = x + w - 10; for (let i = COLS.length - 1; i >= 0; i--){ cx[i] = at; at -= Math.max(textWidth(COLS[i][0]), 22) + 10; } }
@@ -2318,7 +2318,7 @@ export class Hud {
     this.tipHit(x + 8, ly - 12, w - 16, 12, 'forge'); this.tipT(g, `GOLD ${G.gold.toLocaleString('en')}`, x + 10, ly, GOLD, 'left', 'gold'); ly += 10;
     T(g, fit(`scrap ${G.materials.scrap || 0}  ·  dust ${G.materials.dust || 0}  ·  essence ${G.materials.essence || 0}  ·  shards ${G.materials.ember || 0}`, w - 20), x + 10, ly, FAINT); this.tipHit(x + 8, ly - 3, w - 16, 13, 'materials'); ly += 14;
     const costTxt = c => [c.gold ? `${c.gold.toLocaleString('en')}g` : '', ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v} ${k === 'ember' ? 'shard' : k}`)].filter(Boolean).join(', ');
-    if (!t){ para('Build the forge in the hall first (Guild, Hall). Tier 1 tempers gear and fuses gems; tier 2 reforges and cuts sockets; tier 3 forges new pieces.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
+    if (!t){ para('Build the forge in the hall first (Guild, Hall). Tier 1 tempers gear and fuses gems; tier 2 reforges and cuts sockets; tier 3 forges new pieces; tiers 4 and 5 work two orders at once.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
     if (tab === 'items'){
       // the heroes' worn gear (those at home first) and the stash's finer pieces
       const list = [];

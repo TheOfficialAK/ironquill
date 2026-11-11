@@ -708,12 +708,16 @@ function castMask(sp){
    the points the map needs, all relative to the anchor: win (windows that light at night), smoke (chimneys and the fire),
    flags ([x, y, big]: the foot of each banner's pole), lights ([x, y, r]), box (the tap area), label (where the name goes) */
 export function hallSeat(stage, rank, fr = 0){
-  const st = Math.max(0, Math.min(3, stage | 0)), more = (rank | 0) >= [9, 2, 4, 6][st] ? 1 : 0, f = st ? 0 : ((fr | 0) % 3 + 3) % 3;
-  return memo(`hs${st}|${more}|${f}`, () => seatOf(st, more, f));
+  const st = Math.max(0, Math.min(3, stage | 0)), more = (rank | 0) >= [9, 2, 4, 6][st] ? 1 : 0, f = st ? 0 : ((fr | 0) % 3 + 3) % 3, ward = st >= 2 && (rank | 0) >= WARD_ON ? ((rank | 0) >= 5 ? 2 : 1) : 0;
+  return memo(`hs${st}|${more}|${f}|${ward}`, () => seatOf(st, more, f, ward));
 }
 /* where the grounds' middle sits from the hall's map point, on screen: a little west, clear of Greywater */
 export const SEAT_SHIFT = [-10, -1];
-function seatOf(st, more, fr){
+/* the Garrison Ward on the map (iq-m5-218, the guild growth's G4; the design: "On the realm map the hall's icon gains the
+   ward from rank B"): from rank B a small walled yard beside the grounds, by their gate, its long lodgings in the same grey
+   stone; from rank A the Keep's tower over its gate (ward 2) */
+const WARD_ON = 4;
+function seatOf(st, more, fr, ward){
   const items = [], ground = [], flags = [], lights = [], E = [16, 18, 20, 22][st];
   const put = (sp, x, y, o = {}) => { items.push({sp, x, y, z: o.z || 0, d: o.d != null ? o.d : x + y + ((o.fw || 0) + (o.fd || 0))/2, sh: o.sh !== false}); return sp; };
   const home = (w, d, hw, rh, x, y, v, o = {}) => put(stoneHome(w, d, hw, rh, v, o.chimney !== false, o.wall || GREY), x, y, {fw: w, fd: d});
@@ -783,6 +787,13 @@ function seatOf(st, more, fr){
     put(stoneHome(3, 8, 4, 3, 9, false), R - 2.5, G0, {fw: 3, fd: 8, d: 1002});
     for (const y of [G0 - 3, G1]){ put(tower(3, 8, GREY, 3), R - 2.5, y, {d: 1003 + y/100}); flags.push([R - 1, y + 1.5, 10, 0]); }
   }
+  if (ward){ const R = st === 2 ? 20 : 22, X = R + 3, Y = 4, WW = 13, WD = 12, T = 1.2;
+    ground.push((g, Q) => { quad(g, Q, X, Y, WW, WD, LAWN); quad(g, Q, X + 4, Y + 5, 6, 4, DIRT[2]); speck(g, Q, X + 4, Y + 5, 6, 4, DIRT, .5, 9); lane(g, Q, [[R + 1, (st === 2 ? -6.5 : -2)], [X - 1, Y + 6], [X + 2, Y + 7]], 1.8, DIRT[0]); });      // the muster field, and the lane from the grounds' gate
+    put(blk(WW, T, 2, 1, 14), X, Y, {d: -1 + X + Y}); put(blk(T, WD, 2, 2, 14), X, Y, {d: X + Y});
+    home(10, 4, 5, 5, X + 1.5, Y + 1.2, 11); home(4, 9, 5, 5, X + WW - 5, Y + 2, 12); home(8, 3.5, 4, 4, X + 2.5, Y + WD - 4.5, 13);      // the Long Barracks, the Bunkhouse, Captains' Row
+    put(blk(WW, T, 2, 3, 14), X, Y + WD - T, {d: 2*(X + Y) + 30}); put(blk(T, WD, 2, 4, 14), X + WW - T, Y, {d: 2*(X + Y) + 31});
+    if (ward >= 2){ const tw = put(capTower(5, 18, 1), X - 1.5, Y + 6.5, {fw: 5, fd: 5}); flags.push([X - 1.5, Y + 6.5, 0, 1, tw.top[0], tw.top[1]]); }
+    lights.push([X + 7, Y + 7, 3, 9]); }
   // lay it out: the ground, then every piece's cast shadow from its own foot, then the pieces from back to front
   let x0 = -E*2 - 2, y0 = -E - 2, x1 = E*2 + 2, y1 = E + 2;
   for (const it of items){ const sx = it.x - it.y - it.sp.ax, sy = (it.x + it.y)/2 - it.z - it.sp.ay; x0 = Math.min(x0, sx); y0 = Math.min(y0, sy); x1 = Math.max(x1, sx + it.sp.w); y1 = Math.max(y1, sy + it.sp.h); }

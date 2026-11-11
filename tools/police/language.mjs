@@ -211,6 +211,7 @@ export async function situations(cover){
 export const NATURAL = {stampShare: .12, nameShare: .15, repeatShare: .03, long: 84, offtopic: .03, replies: 20};      // (offtopic: the share of answers that may go off the line's topic; replies: the fewest answers to read, iq-m5-192)
 export async function natural(o = {}){
   const out = [], NT = await imp('tools/police/naturaltalk.mjs'), at = 'src/sim/voices.js, src/sim/talk.js, src/sim/mood.js, src/sim/chitchat.js';
+  { const V = await imp('src/sim/voices.js'); Object.assign(V.VIEW_MEM, V.newTalkMem()); }      /* the views' talk memory fresh, so what earlier checks in this process said never changes the lines sampled (iq-m5-213) */
   const cover = {}, streams = await NT.sampleAll({contracts: {grades: o.grades || [1, 4], secs: o.secs || 1200}, scenes: {max: o.scenes || 6}, views: {seeds: [5150], days: o.days || 5, perHour: 4}, situations: {cover}});      // (the new situations' talk read with the rest; their coverage is its own check, situations())
   // (the lines themselves stay private from the user, like the camp's happenings: findings give counts and where, never
   // a quote; node tools/talkaudit114.mjs --examples=N shows them to whoever is fixing them)

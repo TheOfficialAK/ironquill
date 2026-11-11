@@ -88,9 +88,11 @@ export async function data(){
 }
 
 /* every key the views write is in the glossary (a typo would open nothing) */
-export async function keys(){
+export async function keys(){ return keysIn(srcFiles('src/view'), read); }
+/* the tip keys the files given ask for (read by readFn) that the glossary lacks: keys()'s own test, also run by its canary (iq-m5-213) */
+export async function keysIn(files, readFn){
   const out = [], T = await imp('src/view/tips.js'), K = new Set(T.tipKeys()), prefixes = new Set([...K].map(k => k.includes(':') ? k.split(':')[0] + ':' : null).filter(Boolean));
-  for (const f of srcFiles('src/view')){ const src = read(f), seen = new Set();
+  for (const f of files){ const src = readFn(f), seen = new Set();
     const pats = [/\btip:\s*'([^'\n]+)'(\s*\+)?/g, /withTip\(\s*'([^'\n]+)'(\s*\+)?/g, /\btipT\([^;\n]*?, '(?:left|right|center)', '([^'\n]+)'(\s*\+)?/g, /\btipHit\([^;\n]*?, '([^'\n]+)'(\s*\+)?\)/g, /\btb\([^;\n]*?, \d+, '([^'\n]+)'(\s*\+)?\)/g, /\bh\.tip\(\s*'([^'\n]+)'(\s*\+)?/g];
     for (const re of pats) for (const m of src.matchAll(re)){ const k = m[1], cat = !!m[2]; if (seen.has(k)) continue; seen.add(k);
       if (cat){ if (!prefixes.has(k) && !K.has(k)) out.push(F('error', 'tooltips', `${f} builds tip keys from "${k}", but no tip starts with it.`, f)); }
