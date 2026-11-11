@@ -25,11 +25,11 @@ const KIT = {gravecaller: 'gravecaller', sentinel: 'sentinel', boss: 'warden'};
 export const CAL = {
   /* refit in the balance pass (iq-m5-060) on 1,957 guardians of real contracts as the game builds them (built monsters,
      the site's master, weather, puzzles; MON=1 tools/awayfit.mjs 10 1..8 -4,0,4, always through the lair door) */
-  pass: {'gravecaller:final': {a: 1.83, k: .79}, 'gravecaller:lt': {a: 4.41, k: 2.14}, 'sentinel:final': {a: 1.68, k: 2.61}, 'sentinel:lt': {a: 1.52, k: 1.47},
-    'warden:final': {a: 3.78, k: 1.02}, 'warden:lt': {a: 1.52, k: 1.47}}, s: 2.61,
+  pass: {'gravecaller:final': {a: 1.24, k: 1.01}, 'gravecaller:lt': {a: 8.28, k: 1.56}, 'sentinel:final': {a: 2.58, k: 2.2}, 'sentinel:lt': {a: 2.42, k: 1.41},
+    'warden:final': {a: 1.96, k: 1.82}, 'warden:lt': {a: 2.42, k: 1.41}}, s: 2.07,      // (refit in iq-m5-227 for the battle AI's plan: MON=1 tools/awayfit.mjs 6 a grade, Grade VIII 3, gaps -4, 0, 4, 1,896 guardians; was s 2.61)
   /* what the grade's own halls add or take away, beyond the boss strength (grade III's lieutenants are where parties fall);
      fitted, then set so the summary's win rate sits within about 8 points of real runs over 60 or more contracts a grade */
-  go: [0, .66, .29, -.54, .31, .8, .1, 1.59, 2.1],      // (iq-m5-077: raised for the longer dungeons, against real runs: MON=1 tools/awaycal.mjs)
+  go: [0, -.16, -.15, -.86, .51, .77, .49, 2.13, 1.94],      // (iq-m5-227: set against real at-level wins, MON=1 tools/awaycal.mjs 12 a grade with tools/gradetest.mjs 24, the summary over 300 a grade)      // (iq-m5-077: raised for the longer dungeons, against real runs: MON=1 tools/awaycal.mjs)
   /* the party's make-up (iq-m5-066): a party without anyone who heals, or without anyone at the front, is weaker than its
      gear says (MON=1 tools/gradetest.mjs PARTY=...: measured against the founders' line-up, which keeps 0). Refit for the
      nine callings in iq-m5-116 on real contracts (16 a grade, Grades III and V, at level and three under): no healer
@@ -44,8 +44,10 @@ export const CAL = {
   /* iq-m5-077 (dungeons a floor or two longer, the unlock ladder's conditions, vaults and mythics): refit against real
      runs (MON=1 tools/awaycal.mjs 16 and 12 a grade, Grade VI from tools/gradetest.mjs): time, gold, items and XP weight
      by grade, so time away pays as a watched contract does */
-  grade: [null, {t: .8, gold: 1, items: .71, xw: .75}, {t: .88, gold: 1, items: .99, xw: .86}, {t: 1, gold: 1.41, items: 1.19, xw: .85}, {t: 1.03, gold: 1.42, items: 1.29, xw: .89},
-    {t: 1.09, gold: 1.5, items: 1.43, xw: 1.13}, {t: 1.03, gold: 1.27, items: 1.3, xw: 1.04}, {t: 1.09, gold: 1.42, items: 1.6, xw: 1.12}, {t: 1.09, gold: 1.39, items: 1.7, xw: 1.23}]
+  /* iq-m5-227 (the battle AI's plan): nudged where a floor's time or finds were off by more than an eighth against real
+     runs (MON=1 tools/awaycal.mjs 12 a grade): Grade I's items, Grade II's time and finds up, Grade V's down, Grade VIII's finds down */
+  grade: [null, {t: .8, gold: 1, items: .85, xw: .75}, {t: 1.06, gold: 1.25, items: 1.24, xw: .86}, {t: 1, gold: 1.41, items: 1.19, xw: .85}, {t: 1.03, gold: 1.42, items: 1.29, xw: .89},
+    {t: .93, gold: 1.28, items: 1.22, xw: 1.13}, {t: 1.03, gold: 1.27, items: 1.3, xw: 1.04}, {t: 1.09, gold: 1.42, items: 1.6, xw: 1.12}, {t: 1.09, gold: 1.18, items: 1.36, xw: 1.23}]
 };
 const sig = x => 1 / (1 + Math.exp(-x));
 /* a survey in the summary model (round 6, 31 Oct: surveys count while away), as a real run feels it: the first two traps of
