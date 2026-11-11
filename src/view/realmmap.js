@@ -50,6 +50,7 @@ import { flagAt } from './bannerart.js';      // the guild's banner, its design 
 const gflag = (c, g, x, y, W, H, wv = 0) => flagAt(c, x - 1, y - 1, heraldryOf(g), A.GUILD, W, H, wv);
 const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
+import { dress209, hedgeOdds } from './realmdress209.js';      // the fen's and the Cinder Reach's working country, the Heartland's hedges lighter (iq-m5-209)
 import { STEP_C } from './rigdata.js';      // feet that never slide on the map too (iq-m5-154)
 
 const P = {
@@ -479,7 +480,7 @@ export class World {
     const F = this.FS, i = Math.floor(x/F), j = Math.floor(y/F), u0 = x - i*F, v0 = y - j*F, dir = hsh(j, i, 3) < .5, n = 1 + Math.floor(hsh(i, j, 8)*3);
     const along = dir ? v0 : u0, strip = Math.min(n - 1, Math.floor(along/(F/n))), h = hsh(i*3 + strip, j, this.seed);
     const f = this._f || (this._f = {}), local = along - strip*F/n;
-    f.k = h < .4 ? null : h < .58 ? 'wheat' : h < .74 ? 'crop' : h < .86 ? 'plough' : 'meadow'; f.dir = dir; f.u = dir ? u0 : local; f.v = dir ? local : v0; f.i = i; f.j = j; f.hedge = hsh(i, j, 41) < .7; f.strip = strip;
+    f.k = h < .4 ? null : h < .58 ? 'wheat' : h < .74 ? 'crop' : h < .86 ? 'plough' : 'meadow'; f.dir = dir; f.u = dir ? u0 : local; f.v = dir ? local : v0; f.i = i; f.j = j; f.hedge = hsh(i, j, 41) < (LUSH_TUNE.on ? hedgeOdds(this, i, j) : .7); f.strip = strip;
     return f; }
   /* paint and dress one chunk: a ground canvas and a scenery canvas */
   bake(ci, cj){
@@ -795,6 +796,8 @@ export class World {
           if (kAt(ax, ay) !== kind || !clear(ax, ay, 2)) continue;
           const v = who === 'hare' ? (reg === 'frostspine' && SN.grass === 'winter' ? 1 : 0) : Math.floor(hsh(i + k, j + k, 178)*9);
           game.push([ax, ay, who, v, hsh(k, i + j, 179)*6]); keep('game:' + who, ax, ay, 7); } }
+      // the fen's peat grounds, eel traps and withy fences; the Cinder Reach's old workings (iq-m5-209, view/realmdress209.js)
+      dress209({X0, Y0, CH, gg, minIX, minIY, kAt, regionAt, n2, field: (x, y) => this.field(x, y), blockedAt, clear, keep, place, lushK, lush, LEAF, nearStead, wetAt});
     }
     for (let j = Math.floor(Y0/Gc); j < (Y0 + CH)/Gc; j++) for (let i = Math.floor(X0/Gc); i < (X0 + CH)/Gc; i++){
       const h = hsh(i, j, this.seed), x = i*Gc + hsh(i, j, 11)*Gc, y = j*Gc + hsh(j, i, 12)*Gc; if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
