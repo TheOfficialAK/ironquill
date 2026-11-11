@@ -1,6 +1,8 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
 import { drawKit } from './epickit.js';
 import { speechBubble } from '../gfx/draw.js';
+/* how far a speech bubble is nudged in from the screen's edge before it is left unsaid (iq-m5-203) */
+const BUBBLE_NUDGE = 40;
 import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
@@ -12,11 +14,13 @@ import { spr, blit, glow, sprTint, META, atlas, big } from '../gfx/draw.js';
 import { PixelLru } from '../gfx/lru.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
+import { los as losOf } from '../sim/path.js';
 import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
 import { drawMount, drawStanding } from './trophyart.js';
 import { foeIngest, drawFoeFx, drawDanger, foeShield, foeOnHero } from './foefx.js';
-import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';      // the fight affixes, seen (iq-m5-170)
+import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
+import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
 import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest, spellIngest, spellLights, setLive } from './skillfx.js';
 import { groundArt, art } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
@@ -62,6 +66,14 @@ const RCOL = {anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', un
 
 /* what a hero looks like from their gear (view/gearart.js): body by the chest's rarity, helm, armour by tier, off-hand and
    weapon by base, material and power */
+/* a foe not yet stirred is drawn only where someone of the party has it in plain sight: the party's light is a disc, and
+   through a wall it showed a room of foes standing about that had not seen the party (the user's point 1, iq-m5-200; the
+   foes notice at the party's own sight, sim/run.js NOTICE). Asleep in a niche or under the water it is drawn as such */
+function foeSeen(run, f){
+  if (f.dormant || run.scene || run.raid || run.home || !run.d) return true;
+  for (const h of run.heroes) if (h.alive && !h.downed && losOf(run.d, h.x, h.y, f.x, f.y)) return true;
+  return false;
+}
 export function heroLayers(h){
   if (h.layers) return h.layers;                                              // an animal, or anything else drawn from its own sprite
   return gearLayers(h);
@@ -273,6 +285,7 @@ export class WorldView {
   ingest(run){
     for (const e of run.events){
       if (foeIngest(e, this.fx, this.nums, run)) continue;
+      if (powerIngest(e, this.fx, this.nums)) continue;      // a legendary power firing (iq-m5-199, view/powerfx.js)
       if (affixIngest(e, this.fx)) continue;      // a fight affix acting (iq-m5-170, view/affixfx.js)      // a foe's move: danger to the Company, or theirs (iq-m5-098, view/foefx.js)
       if (e.type === 'dmg'){ if (this.nums.length > 9) this.nums.shift(); this.nums.push({x: e.x, y: e.y, t: 0, n: Math.round(e.n*(run.ns || 1)), crit: e.crit, blocked: e.blocked, team: e.team, kind: e.kind, dx: (Math.random() - .5)*22, dy: Math.random()*8}); hitFx(this.fx, e); }
       else if (e.type === 'levelup'){ const same = this.nums.find(n => n.lvl && n.lv === e.lv && n.t < .8);      // (several at once: one LEVEL over them all, not one stacked on each, iq-m5-116)
@@ -346,7 +359,7 @@ export class WorldView {
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(mx - 3, my + 11, 7, 1);
       this.tagHits.push({id: 'npc:' + l.pid, x: mx - 9, y: my - 4, w: 19, h: 20}); }
     // the heroes themselves, as tap targets (a little larger than the sprite, for a thumb)
-    for (const l of this.labels) if (l.kind === 'hit'){ const w = Math.max(18, 16*k), h = Math.max(26, 32*k); this.tagHits.push({id: l.keeper ? 'keeper:' + l.keeper : l.npc ? 'hallnpc:' + l.npc : 'hero:' + l.who, info: l.info, x: Math.round(l.x*k - w/2), y: Math.round(l.y*k - h + 2*k), w, h, sprite: true}); }
+    for (const l of this.labels) if (l.kind === 'hit'){ const w = Math.max(18, 16*k), h = Math.max(26, 32*k); this.tagHits.push({id: l.unit != null ? 'unit:' + l.unit : l.keeper ? 'keeper:' + l.keeper : l.npc ? 'hallnpc:' + l.npc : 'hero:' + l.who, info: l.info, x: Math.round(l.x*k - w/2), y: Math.round(l.y*k - h + 2*k), w, h, sprite: true}); }
     // dice: a small dark tag with a d20 and the result, stacked so rolls from heroes standing together stay readable
     const tags = [];
     // loot on the floor (iq-m5-158): an epic or finer piece's name plate at its foot, a tap on any lying piece (its card),
@@ -384,12 +397,15 @@ export class WorldView {
       const x = Math.round(b.x*k), y = Math.round(b.y*k);
       if (x + tw/2 < 0 || x - tw/2 > W || y < 0 || y > g.canvas.height || (this.maxLabelY && y > this.maxLabelY)) continue;      // the bubble is wholly off screen (or its speaker behind the bottom cards): unsaid
       g.globalAlpha = Math.min(1, b.t*4);
-      const bx = Math.round(x - tw/2); let by = y - 6 - th - TAIL;      // stays over its speaker and is cut off at the screen's edge as the view pans (the user, 3 Nov), never slid along the edge
-      const clash = () => placed.concat(keep).find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 3 && by + th + TAIL + 2 > q.y);
+      let bx = Math.round(x - tw/2), by = y - 6 - th - TAIL;      // stays over its speaker, never slid along the edge as the view pans (the user, 3 Nov)
+      // never cut by the screen's edge (the user's photo, 11 Nov): nudged in a little, else unsaid for now
+      { const over = bx < 2 ? 2 - bx : bx + tw > W - 2 ? (W - 2) - (bx + tw) : 0; if (Math.abs(over) > BUBBLE_NUDGE){ g.globalAlpha = 1; continue; } bx += over; }
+      const clash = () => placed.concat(keep, this.avoid || []).find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 3 && by + th + TAIL + 2 > q.y);
       for (let n = 0; n < 6; n++){ const hit = clash(); if (!hit) break; by = hit.y - th - 4; }
-      if (clash() || (this.minLabelY && by < this.minLabelY)){ g.globalAlpha = 1; continue; }      // no clear room near the speaker: unsaid for now
+      if (clash() || by < 0 || (this.minLabelY && by < this.minLabelY)){ g.globalAlpha = 1; continue; }      // no clear room near the speaker: unsaid for now
       placed.push({x: bx, y: by, w: tw, h: th + TAIL});
-      speechBubble(g, bx, by, tw, th, x);
+      speechBubble(g, bx, by, tw, th, Math.max(bx + 6, Math.min(bx + tw - 6, x)));
+      { const A = globalThis.__IQ_BUBBLES; if (A) A.push({x: bx, y: by, w: tw, h: th + TAIL, W, H: g.canvas.height, avoid: (this.avoid || []).slice()}); }      // (the policing's eyes)
       lines.forEach((ln, i) => T(g, ln, bx + tw/2, by + 2 + i*9, '#2c2839', 'center', false));
       g.globalAlpha = 1;
     }
@@ -447,7 +463,8 @@ export class WorldView {
       if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
       if (e.nameTag) this.labels.push({kind: 'name', x, y: top + 4, text: e.tag || e.name, col: e.tagCol || '#f2dca0', who: e.stranger || e.staff ? null : e.name});      // (another party: one tag, its guild's name in its colour, iq-m5-110)
       if (e.mark && e.person && !e.hidden) this.labels.push({kind: 'mark', x, y: top - 2, mark: e.mark, pid: e.person.id});      // a keeper with work (!) or someone a quest wants (?), iq-m5-111
-      if (run.home && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)
+      if (run.raid && !run.home && e.id != null) this.labels.push({kind: 'hit', x, y, unit: e.id});      // a raid: anyone in it tapped to follow (the user, 11 Nov; iq-m5-203)
+      else if (run.home && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)
       else if (run.home && !run.town && e.staff && !e.away) this.labels.push({kind: 'hit', x, y, npc: e.id});      // someone of the Guild Quarter, tapped: who they are and what they are doing (iq-m5-143)
       else if (run.town && e.keeps && !e.away) this.labels.push({kind: 'hit', x, y, keeper: e.id, info: {pid: e.person ? e.person.id : null, name: e.name, title: e.title || e.role, svc: e.keeps.svc, bname: e.keeps.name || null}});      // the person in charge of a place: tapped, their card (iq-m5-115, view/keepercard.js)
       if (e.found && now - e.found >= 0 && now - e.found < 2.6){ const k2 = (now - e.found) % .8 / .8; g.strokeStyle = `rgba(255,214,120,${(1 - k2).toFixed(2)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + k2*18, (8 + k2*18)*.5, 0, 0, 7); g.stroke(); }      // a hero just found by tapping their name      // the Company's heroes are named over their heads in the hall and in towns
@@ -654,9 +671,9 @@ export class WorldView {
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
     for (const z of run.zones) drawDanger(g, z, S, now, run);      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
     // auras on the floor (iq-m5-077): each bearer stands in its own light
-    for (const f of run.foes) if (f.aura && f.alive && (f.aware || vis[Math.floor(f.y)*d.W + Math.floor(f.x)])){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')); drawAuraGround(g, f, ax, ay, f.big || 1, now); }
+    for (const f of run.foes) if (f.aura && f.alive && (f.aware || (vis[Math.floor(f.y)*d.W + Math.floor(f.x)] && foeSeen(run, f)))){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')); drawAuraGround(g, f, ax, ay, f.big || 1, now); }
     // boss auras on the floor
-    for (const f of run.foes) if (f.kit && f.alive && (f.aware || vis[Math.floor(f.y)*d.W + Math.floor(f.x)])){ const c = f.glow || ({gravecaller: '170,110,255', sentinel: '255,140,60', warden: '140,210,255'})[f.kit];      // (a built boss glows in its element)
+    for (const f of run.foes) if (f.kit && f.alive && (f.aware || (vis[Math.floor(f.y)*d.W + Math.floor(f.x)] && foeSeen(run, f)))){ const c = f.glow || ({gravecaller: '170,110,255', sentinel: '255,140,60', warden: '140,210,255'})[f.kit];      // (a built boss glows in its element)
       const r = f.kind === 'boss' ? 1.3 : .9, pul = .25 + Math.sin(now*3)*.06; ell(lerp(f, 'x'), lerp(f, 'y'), r); g.fillStyle = `rgba(${c},${pul})`; g.fill(); }
     // traps that have been seen
     for (const tr of d.traps) if (tr.seen){ const [x, y] = S(tr.x, tr.y); spr(g, 'spikes', x, y + 4); }
@@ -877,7 +894,7 @@ export class WorldView {
     for (const h of run.heroes) unit(h, false);
     if (run.qnpc){ const e = run.qnpc; unit(e, false); if (!e.downed){ const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), [x, y] = S(x0, y0); add(x0 + y0 + .02, () => drawNpcBar(g, x, Math.round(y - 36 + headDrop()), Math.max(0, e.hp/e.maxHp))); } }      // a captive or escort (sim/questrun.js), with their health
     for (const e of run.strangers || []){ if (!e.alive) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x); if (vis[ci] || exp[ci]) unit(e, false); }      // others at work on the floor: in the party's light, or in the dark of halls it has seen (the fog of war kept; sim/others.js, iq-m5-110)      // others met on the floor (sim/meet.js, iq-m5-067)
-    for (const f of run.foes){ const ci = Math.floor(f.y)*d.W + Math.floor(f.x); if (vis[ci] || f.aware) unit(f, true); }
+    for (const f of run.foes){ const ci = Math.floor(f.y)*d.W + Math.floor(f.x); if (f.aware || (vis[ci] && foeSeen(run, f))) unit(f, true); }
     { const ev = run.lad && run.lad.ev; if (ev && run.explored && run.explored[Math.floor(ev.y)*d.W + Math.floor(ev.x)] && !(ev.kind === 'scout' && ev.leaving && run.t - ev.leaving > 2) && ev.kind !== 'ambush'){ const [ex, ey] = S(ev.x, ev.y);      // the ladder's happening on the floor (iq-m5-077)
       add(ev.x + ev.y - .05, () => { if (ev.kind === 'shrine') drawLadShrine(g, ex, ey, ev, now); else if (ev.kind === 'vault') drawStrongbox(g, ex, ey, ev, now); else if (ev.kind === 'scout') drawScout(g, ex, ey, ev, now, spr, ['ranger']); }); } }
     // ---------------- the lights of this frame, gathered once: what they light (below) and the shadows things throw from them
@@ -1104,6 +1121,7 @@ export class WorldView {
       else if (f.k === 'pickup') drawPickup(g, f, S, run, now, h => S(lerp(h, 'x'), lerp(h, 'y')));
       else if (f.k === 'classfx') drawClassFx(g, f, S, run, now);
       else if (f.k === 'afx') drawAffixFx(g, f, S, run, LPOS);
+      else if (f.k === 'pw') drawPowerFx(g, f, S, run, LPOS);
       else if (f.k === 'ltsig') drawLtSig(g, f, S, run);
       else if (f.k === 'hit'){ const [x, y] = S(f.x, f.y); drawHit(g, f, x, y); }
       else if (f.k === 'slam'){ const [x, y] = S(f.x, f.y); g.strokeStyle = `rgba(255,200,140,${1 - k})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*60, (10 + k*60)*.5, 0, 0, 7); g.stroke(); }

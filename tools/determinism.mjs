@@ -45,6 +45,16 @@ for (const gr of [4, 6, 7]){
   const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;
   console.log('ladder', gr, sig(a) === sig(b) ? 'same' : 'DIFFERENT', sig(a).slice(0, 50));
 }
+// and the Heat dial (iq-m5-203): Fortified, Short rations, Hunted and the Heat's floor conditions and auras replay exactly
+import { applyHeat } from '../src/sim/heat.js';
+for (const [gr, mods] of [[5, ['fortified', 'rations', 'hunted']], [7, ['mod:cursed', 'aura:storm', 'hunted', 'fortified']]]){
+  const site = gradeSites(gr)[1], opts = realOpts(site, 7177 + gr, 3), heat = {n: mods.length, mods}, plan = applyHeat(JSON.parse(JSON.stringify(opts.ladder)), heat, opts.floors, 7177 + gr);
+  const party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: site.level}));
+  const mk = () => newRun(Object.assign({seed: 7177 + gr, party: party.map(p => Object.assign({}, p))}, opts, {ladder: JSON.parse(JSON.stringify(plan)), heat}));
+  const a = mk(), b = mk(); for (let i = 0; i < 12000; i++){ step(a); step(b); }
+  const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;
+  console.log('heat', gr, sig(a) === sig(b) ? 'same' : 'DIFFERENT', sig(a).slice(0, 50));
+}
 // and a grand dungeon (iq-m5-126): wide corridors, set pieces and the larger floors replay exactly, with four and with six
 import { grandOf, bigOf } from '../src/sim/trip.js';
 for (const six of [false, true]){

@@ -6,6 +6,8 @@
    Cosmetic only: it reads the guild and never changes it, so it can use Math.random freely. */
 import { isRanged } from '../sim/classes.js';
 import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
+import { staffGrow } from '../sim/growtalk.js';      // the staff on the guild growing (iq-m5-201)
+import { otherLine, TALKBANK_TUNE } from '../sim/talkbank.js';
 import { shelf } from '../sim/curios.js';
 import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
@@ -23,7 +25,7 @@ import { weatherAt } from '../sim/realm.js';
 import { guardShift, trophyDisplay, trophyLook } from '../sim/vault.js';
 export { buildHall };
 import { moodWord } from '../sim/people.js';
-import { voiceFor, speak, freshPick } from '../sim/voices.js';
+import { voiceFor, speak, freshPick, saidLately } from '../sim/voices.js';
 import { art } from './propart.js';
 import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
 import { guildPole } from './bannerart.js';      // the guild's banner on its poles (iq-m5-066e)
@@ -838,7 +840,7 @@ export class HallMap {
   /* the Quarter to view/leave.js (iq-m5-194): the gate's outer end, who is still home, how they break off */
   leaveA(){ const d = this.L.d; if (this._la && this._la.d === d) return this._la; const r = this.L.rooms.gate || this.L.rooms.great;
     const c = this.L.rooms.court || this.L.rooms.great; return (this._la = {d, gate: [r.x + r.w/2, r.y + r.h - .5], inward: c ? [c.x + c.w/2, c.y + c.h/2] : null, key: 'hall', has: w => this.walkers.get(w.name) === w, remove: w => { if (this.walkers.get(w.name) === w){ unseat(w, this.seats); this.walkers.delete(w.name); } },
-      prep: w => this.leavePrep(w)}); }
+      prep: w => this.leavePrep(w), say: (w, t) => { if (!this.bubbles.some(b => b.id === w.id)) this.bubbles.push({id: w.id, text: w.name ? speak({name: w.name, cls: w.cls, traits: []}, t) : t, t: 0}); }}); }      // (a word as they go, iq-m5-202)
   /* breaking off: down from the loft, up out of bed or off a seat, up from the vault level by its stairs, the job let go */
   leavePrep(w){ const Q = this.QS || {}, P = this.L.d.raid;
     if (w.upstairs){ w.upstairs = false; if (Q.loft){ w.x = w.px = Q.loft.foot[0]; w.y = w.py = Q.loft.foot[1]; } }
@@ -927,7 +929,8 @@ export class HallMap {
         // the work talked about by those who see it (iq-m5-198, "talk for every new feature"): the masons coming in, the
         // stage a site is at, a room just finished; near a site (or anywhere for a day after one is done)
         const seen = this.siteTopic(w), topic = !atSite && seen && Math.random() < (w.staff ? .25 : .3) ? seen : null;
-        if (w.staff) text = speak(w.staff, atSite && Math.random() < .55 ? siteSay(jobSite, Math.random()) : topic ? siteRemark(topic, null, Math.random()) : pick(w.staff.say), null, topic ? SITE_MOOD[topic] : null);
+        if (w.staff){ const x = !atSite && !topic && Math.random() < TALKBANK_TUNE.house ? otherLine(g, 'house', 'hall', {}, null, t => saidLately(null, t)) : null;      // the household on what is going on (sim/talkbank.js, iq-m5-202)
+          text = speak(w.staff, atSite && Math.random() < .55 ? siteSay(jobSite, Math.random()) : topic ? siteRemark(topic, null, Math.random()) : x ? x.text : (staffGrow(g, w.staff) || pick(w.staff.say)), null, topic ? SITE_MOOD[topic] : x ? x.mood : null); }
         else { const h = g.heroes[w.name]; if (!h) return; const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
           { const pool = (LINES[act][v] || LINES[act].stoic).filter(l => lineFits(l, h)); text = atSite && Math.random() < .35 ? siteSay(jobSite, Math.random()) : freshPick(pool.length ? pool : LINES[act].stoic); } if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
