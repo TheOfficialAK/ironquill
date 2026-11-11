@@ -34,7 +34,7 @@ import { fixVault, addTrophy, lockSlots, lockedCount } from './vault.js';
 import { HALL_GROWTH } from './hallgrid.js';
 import { rankIndex } from './realm.js';
 import { fixMonsters, bestiaryBonus, settleMonsters, bossSpec, recordBoss } from './monsters.js';
-import { fixForge, addGems, smiths } from './forge.js';
+import { fixForge, addGems, smiths, learnPower, wouldLearn } from './forge.js';
 import { fixHouses, addRep, houseOf, patronBonus } from './houses.js';
 import { fixCult, cultAfterContract } from './cult.js';
 import { nameRivals, namesInUse, founderFamily } from './names.js';
@@ -242,6 +242,7 @@ export function clearStash(g){
   const smith = ((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0, need = smith ? matNeed(g) : null;
   const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]);      // the richest salvage first
   for (const it of order){ if (it.locked || keptFor(g, it) || wanted(g, it) || (it.forHero && g.heroes[it.forHero])) continue;      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
+    if (wouldLearn(g, it)){ salvage(g, it.uid); salvaged++; continue; }      // a legendary nobody wants teaches the forge its power (the Armourer's Roll, iq-m5-199)
     if (need){ const y = salvageYield(it), use = Object.keys(y).some(k => (need[k] || 0) > 0);
       if (use){ const got = salvage(g, it.uid) || {}; for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; } else { gold += sell(g, it.uid); sold++; } continue; }
     if (VALUE_RANK[it.rar] <= (g.charter.purse === 'Save' ? 0 : g.charter.purse === 'Build' ? 3 : 2)){ salvage(g, it.uid); salvaged++; } else { gold += sell(g, it.uid); sold++; } }
@@ -255,7 +256,7 @@ export function tidy(g){
   let salvaged = 0, sold = 0, gold = 0;
   while (g.stash.length > stashCap(g) + 10*((g.perks || {}).vault || 0) && order.length){
     const it = order.shift();
-    if (VALUE_RANK[it.rar] <= (g.charter.purse === 'Save' ? 0 : g.charter.purse === 'Build' ? 3 : 2)){ salvage(g, it.uid); salvaged++; }
+    if (wouldLearn(g, it) || VALUE_RANK[it.rar] <= (g.charter.purse === 'Save' ? 0 : g.charter.purse === 'Build' ? 3 : 2)){ salvage(g, it.uid); salvaged++; }      // (a power to learn: salvaged, iq-m5-199)
     else { gold += sell(g, it.uid); sold++; }
   }
   if (salvaged || sold) note(g, `The stash was full. The Steward ${salvaged ? `salvaged ${salvaged}` : ''}${salvaged && sold ? ' and ' : ''}${sold ? `sold ${sold} for ${gold} gold` : ''}.`);
@@ -320,8 +321,12 @@ export function sell(g, uid){
 }
 export function salvage(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return null;
+  if (learnPower(g, g.stash[i])){ noteFate(g.stash[i], 'learned'); const y = salvageRaw(g, i); return y; }      // its power into the Armourer's Roll first (iq-m5-199)
+  noteFate(g.stash[i], 'salvaged'); return salvageRaw(g, i);
+}
+function salvageRaw(g, i){
   const y = salvageYield(g.stash[i]), f = (1 + .25*((g.rooms || {}).forge || 0) + .1*((g.perks || {}).forge || 0)) * (1 + relicPower(g, 'salvage')); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }
-  noteFate(g.stash[i], 'salvaged'); g.stash.splice(i, 1); return y;
+  g.stash.splice(i, 1); return y;
 }
 /* a grave wound: out for about a week (the infirmary and the Heart's relic shorten it), a scar chosen from the contract's
    seed among those the hero does not have, a memory, a line in the feed */
