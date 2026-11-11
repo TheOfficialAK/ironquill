@@ -1,6 +1,7 @@
 /* The realm of Vellmarch: levels and XP, item power, dungeon grades, guild rank, the sites on the map, travel and the
    Steward's choice of contract. Everything here is plain data and pure functions of the guild and the hall clock, so it
    replays exactly. Nothing here runs inside a contract except the level and power curves. */
+import { commLean } from './commissions.js';
 import { CONTINENT, VELLMARCH_AT, WORLD_NODES, WORLD_ROADS, WORLD_SITES, WORLD_OFF, WORLD_LANES, NORTH_ROADS, TRAILS } from './world.js';
 import { SITE_SET } from './settings.js';      // each site's setting (iq-m5-067): its walls, its monsters, its picture
 import { rng, hashSeed } from './rng.js';
@@ -319,6 +320,7 @@ export function pickContract(g, partyLv, focus, from, salt){
     if (focus && Object.keys(focus).length) sc += 1.5;                               // any contract can serve an objective; deeper ones more
     if (st.last && dayNo(g) - st.last < 1) sc -= 3;                                  // a change of scene
     if (from) sc -= .3 * Math.hypot(s.x - from[0], s.y - from[1]) / 95;            // hours on the road: nearer work first (realism, 28 Oct)
+    sc += commLean(g, s).sc;      // a commission it would serve on the guild board, a pinned one more (sim/commissions.js, iq-m5-203)
     sc += r()*1.5;
     if (!best || sc > best.sc) best = {s, sc};
   }
