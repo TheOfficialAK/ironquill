@@ -320,7 +320,10 @@ export const USE_TIPS = {
   g_gatelodge: ['The gate lodge', 'The lodge at the estate\'s gate, raised when the square is paved.', 'Where the wardens keep watch over who comes and goes.'],
   g_lodge: ['The household lodge', 'Home of the guild\'s household: novices, porters, cooks, clerks and other helpers.', 'The helpers live here and set out from here on the guild\'s errands.'],
   g_stables: ['The stables', 'Stalls for the guild\'s horses, by the paddock.', 'Raised with the paddock as the grounds are restored.'],
-  g_guest: ['The guest house', 'Rooms for the guild\'s visitors.', 'Where guests of the guild stay when they call.']
+  g_guest: ['The guest house', 'Rooms for the guild\'s visitors.', 'Where guests of the guild stay when they call.'],
+  g_mess: ['The mess hall', 'The Garrison Ward\'s long hall of tables and hearths, beyond the paddock.', 'Where the heroes lodging in the ward eat together before the squads form up on the muster field.'],
+  muster: ['The muster field', 'The Garrison Ward\'s open ground by the mess hall, with the guild\'s standard at its head.', 'Where squads form up before they set out through the ward\'s gate.'],
+  ward: ['The Garrison Ward', 'New ground laid out beyond the paddock to the south-east, inside a wall and a gate of its own: the mess hall, the muster field, a drill ground and the plots of the four lodgings.', 'Where the guild\'s growing roster lodges: the Bunkhouse, Captains\' Row, the Long Barracks and the Garrison Keep.']
 };
 for (const [k, [title, what, forWhat]] of Object.entries(USE_TIPS)) TIPS['use:' + k] = {title, what, forWhat};
 
@@ -712,7 +715,7 @@ export function howFor(key, t){
     case 'supply': return SUPPLY_HOW[a] || 'The party packs these by itself; household porters add one more of each it ran short of.';
     case 'mat': return 'Salvage spare gear (a Forge gives more), or buy it from the Greywater merchant at 2.5 times its worth.';
     case 'use': if (ROOMS[String(a).slice(2)]) return howFor('room:' + String(a).slice(2)); return {g_great: 'Raise and improve rooms: the great hall mends with them.', g_gatelodge: 'Raised by itself when the guild reaches rank D.', g_lodge: 'Raised by itself once the hall is restored.',
-      g_stables: 'Raised by itself when the guild reaches rank B.', g_guest: 'Raised by itself when the guild reaches rank A.'}[a] || null;
+      g_stables: 'Raised by itself when the guild reaches rank B.', g_guest: 'Raised by itself when the guild reaches rank A.', g_mess: 'Raised by itself with the Garrison Ward, when the guild reaches rank D.', muster: 'Laid out with the Garrison Ward at rank D.', ward: 'Laid out by itself when the guild reaches rank D; raise its lodgings from BUILD on the HALL card as rank opens each.'}[a] || null;
     case 'helper': { const R = HROLES[HELPER_KEY[a] || a]; return R ? `Comes with ${R.arrive}. The Steward hires within the Purse; with BUILDING AND HIRING in your hands, use HIRE on the HOUSEHOLD.` : null; }
     case 'rarity': return RAR_HOW(a);
     case 'kind': return 'Dropped in dungeons, sold in markets and armouries, or forged at the forge.';

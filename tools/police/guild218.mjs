@@ -37,3 +37,23 @@ export async function g3(){
   for (const F2 of Object.values(TB.FEATURES)) for (const l of [...(F2.lines || []), ...(F2.reply || [])]) if (/^\{room\}/.test(l)) err(`A line opens on its room's name: "${l}".`, 'src/sim/talkbank.js');
   return out;
 }
+//   g4    the look: the Garrison Ward laid out from rank D (never before, unless a lodging stands), inside the grid with a
+//         meadow margin, its buildings clear of each other and of the old estate's; one bed a hero in every lodging and
+//         the barracks (two a bunk, a loft ladder past what its walls hold); every guild use drawn; the talk for a lodging
+export async function g4(){
+  const out = [], err = (t, w) => out.push(F('error', NAME, t, w || 'src/sim/hallgrid.js'));
+  const G = await imp('src/sim/guild.js'), H = await imp('src/sim/hall.js'), HG = await imp('src/sim/hallgrid.js'), TB = await imp('src/sim/talkbank.js');
+  { const g = G.newGuild(); g.realm.rank = 'E'; g.rank = 'E'; const L = HG.buildHall(g); if (L.rooms.ward) err('The Garrison Ward is laid out before rank D.'); }
+  const g = G.newGuild(); g.realm.rank = 'S'; g.rank = 'S'; Object.assign(g.rooms, {barracks: 5, bunkhouse: 3, captains: 3, longbarracks: 3, keep: 3}); const L = HG.buildHall(g), d = L.d;
+  if (!L.rooms.ward) err('No Garrison Ward at rank S.');
+  const W = HG.WARD; if (W.x + W.w + 6 > HG.QW || W.y + W.h + 6 > HG.QH) err('The Garrison Ward has less than six cells of meadow round it.');
+  const B = L.bld.filter(b => b.state !== 'ruin' || true); for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++){ const a = B[i], b = B[j];
+    if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) err(`${a.name} and ${b.name} overlap.`); }
+  for (const id of ['barracks', ...H.LODGINGS]){ const b = L.bld.find(q => q.id === id); if (!b){ err(`No ${id} on the plan.`); continue; }
+    const inB = p => p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h, bunks = d.props.filter(p => p.type === 'f_bunk' && inB(p)).length, loft = d.objs.some(p => p.type === 'loftladder' && inB(p)) || d.props.some(p => p.type === 'loftladder' && inB(p));
+    const beds = H.BEDS[id][g.rooms[id]]; if (bunks*2 < beds && !loft) err(`${b.name} holds ${beds} heroes but draws ${bunks*2} beds and no loft.`); }
+  const BA = await imp('src/view/buildart.js').catch(() => null);
+  if (BA && BA.GUILD_USES) for (const b of L.bld) if (b.svc && !BA.GUILD_USES.includes(b.svc)) err(`${b.name}'s use ${b.svc} has no guild art.`, 'src/view/buildart.js');
+  for (const k of ['lodgingRaised', 'muster']) if (!TB.FEATURES[k] || !(TB.FEATURES[k].lines || []).length) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
+  return out;
+}

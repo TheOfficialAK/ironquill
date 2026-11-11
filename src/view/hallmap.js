@@ -521,7 +521,7 @@ export class HallMap {
   /* asleep: in a free bed of their own kind's houses (the heroes the barracks, the staff and the household the lodge, then
      the guest house), else up the lodge's stair to its loft, else (the old seat in ruins) rolled in a blanket by the fire */
   sleepJob(g, w, h){ const S = this.S, Q = this.QS || {};
-    const rooms = !w.staff ? ['barracks', 'guest', 'great'] : ['lodge', 'guest'];
+    const rooms = !w.staff ? ['barracks', 'bunkhouse', 'longbarracks', 'captains', 'keep', 'guest', 'great'] : ['lodge', 'guest'];      // (iq-m5-218: the Garrison Ward's lodgings, one bed a hero)
     for (const room of rooms){ if (!this.built(room)) continue; const b = S.bunk.filter(q => this.inRoom(q.at, room) && !this.bedTaken(q)); if (b.length) return {spot: pick(b), act: 'sleep', dur: 1e4, words: `Asleep in ${roomName(room)}.`}; }
     if (Q.loft) return {spot: {at: Q.loft.foot.slice()}, act: 'loft', dur: 1e4, words: 'Going up to bed in the lodge\'s loft.'};
     const fire = Q.camp || (S.hearth.find(q => this.inRoom(q.at, 'great')) || {}).at, R0 = this.ringOf(fire, 1.4, 3.6, this.spotsTaken(w));

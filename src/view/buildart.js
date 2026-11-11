@@ -233,7 +233,32 @@ const GUILD = {
   g_observatory: {st: [3, 3], tall: 1.1, imp: 1, roof: 'pyramid', steep: 1.9, flag: 1, quoins: 1, win: [.22, 12, 0], lamps: 1},
   g_heroes: {st: [1, 1], tall: 1.6, imp: 1, roof: 'hip', lancet: 1, arched: 1, gallery: 1, quoins: 1, banner: 1, lamps: 1, buttress: 1},
   g_menagerie: {st: [1, 1], tall: 1.15, wide: 1, stalls: 1, barred: 1, rough: 1, lamps: 1, ivy: 1},
-  g_bathhouse: {st: [1, 1], tall: 1.25, roof: 'hip', vent: 1, chim: 1, hearth: 1, shutters: 1, flowers: 1, lamps: 1, porch: 1, ws: 'round', roses: 1, ivy: 1}};
+  g_bathhouse: {st: [1, 1], tall: 1.25, roof: 'hip', vent: 1, chim: 1, hearth: 1, shutters: 1, flowers: 1, lamps: 1, porch: 1, ws: 'round', roses: 1, ivy: 1},
+  // the Garrison Ward (iq-m5-218, the guild growth's G4; sim/hallgrid.js WARD_B), new work in the same grey stone: the mess
+  // hall low and long with its hearths; the Bunkhouse a long house that takes its second floor at tier III; Captains' Row a
+  // terrace of small houses, a pennant over each door; the Long Barracks two storeys of coursed ashlar; the Garrison Keep a
+  // tall gate tower with its flag, banners and a beacon at rank S (its tier III)
+  g_mess: {st: [1, 1], tall: 1.3, chim: 2, hearth: 1, lamps: 1, porch: 1, ws: 'round', ivy: 1, roses: 1},
+  g_bunkhouse: {st: [1, 2], chim: -6, hearth: 1, shutters: 1, lamps: 1, porch: 2, ws: 'mull'},
+  g_captains: {st: [2, 2], chim: -3, hearth: 1, shutters: 1, flowers: 1, lamps: 1, banner: 1, gallery: 1, ws: 'mull', ivy: 1},
+  g_longbarracks: {st: [2, 2], tall: 1.05, imp: 1, roof: 'hip', chim: -5, quoins: 1, buttress: 1, banner: 2, lamps: 1, ws: 'pair'},
+  g_keep: {st: [3, 3], tall: 1.1, imp: 1, roof: 'pyramid', steep: 1.6, flag: 1, heavy: 1, quoins: 1, barred: 1, banner: 3, cupola: 3, win: [.24, 10, 0], lamps: 1, buttress: 1}};
+/* tiers IV and V outside (iq-m5-218, G4; the design: "tiers IV and V change the outside (a storey, a wing, a tower, finer
+   windows and banners), so the Quarter at rank S no longer looks like the Quarter at rank C"): what each use gains at
+   tier 4 and at 5, laid over its own spec (st a storey more, tall a raised roof, the rest the fields above). A lodging's
+   tiers are 1 to 3: its 'up' is read by its own tier (the Bunkhouse's second floor at 3) */
+const UP = {
+  g_barracks: {4: {tall: 1.18, dormers: 1}, 5: {st: 3, banner: 1, cupola: 1}},              // IV a bunk loft under a raised roof; V a second range: a storey more
+  g_tavern: {4: {st: 3, gallery: 1}, 5: {banner: 1, cupola: 1}},                             // IV a gallery upstairs; V the brewhouse's louvre
+  g_infirmary: {4: {buttress: 1, tall: 1.08}, 5: {cupola: 1, banner: 1}},                    // IV a herb cloister; V a second ward
+  g_yard: {}, g_archive: {4: {lancet: 1, tall: 1.1}, 5: {cupola: 1, banner: 1}},             // IV a scriptorium's tall lights; V a lantern over the map table
+  g_forge: {4: {bigChim: 1, chim: 2}, 5: {vent: 1, banner: 1}},                              // IV a second hearth; V the trip hammer's steam
+  g_armoury: {4: {tall: 1.45, gallery: 1}, 5: {cupola: 1}},
+  g_chapel: {4: {cupola: 1, tall: 1.75}, 5: {rose: 1, banner: 1}},                           // IV a bell tower; V the rose window's stained glass
+  g_trophy: {4: {tall: 1.75}, 5: {cupola: 1, banner: 1}},                                    // IV a gallery; V a great hall for the largest beasts
+  g_bunkhouse: {3: {st: 2}},
+  g_keep: {3: {banner: 1, cupola: 1}}};
+const upOf = (svc, tier) => { const U = UP[svc] || {}, o = {}; for (let t = 1; t <= tier; t++) Object.assign(o, U[t] || {}); return o; };
 export const GUILD_USES = Object.keys(GUILD);
 const GUILD_COLOURS = ['#2c3a78', '#f2c55e'];       // the guild's banner: deep blue and gold, as on the hall's flag
 const GUILD_SHUTTER = '#46586e';
@@ -293,9 +318,9 @@ function cinderOf(b, u){ const doors = (b.doors || []).map(([dx, dy, sx, sy]) =>
 const STAGE_RAISE = {1: .12, 2: .5, 3: 1, 4: 1};
 function guildSpec(b, P, st, seed, h0){
   const stage = b.stage >= 1 && b.stage <= 4 ? b.stage | 0 : 0;
-  const u = GUILD[b.svc], tier = Math.max(1, Math.min(5, b.tier | 0 || 1)), raising = stage ? STAGE_RAISE[stage] : b.raising > 0 && b.raising < 1.0001 ? Math.max(.25, Math.min(1, Math.round(b.raising*4)/4)) : 0;
+  const tier0 = Math.max(1, Math.min(5, b.tier | 0 || 1)), u = Object.assign({}, GUILD[b.svc], upOf(b.svc, tier0)), tier = tier0, raising = stage ? STAGE_RAISE[stage] : b.raising > 0 && b.raising < 1.0001 ? Math.max(.25, Math.min(1, Math.round(b.raising*4)/4)) : 0;
   const cond = b.cond || null, worn = cond === 'worn', area = b.w*b.h, at = n => n != null && tier >= n && !worn && !raising;
-  const storeys = b.svc === 'g_lodge' ? (area >= 30 ? 2 : 1) : u.st[0];
+  const storeys = b.svc === 'g_lodge' ? (area >= 30 ? 2 : 1) : typeof u.st === 'number' ? u.st : u.st[0];
   const hz = Math.round(storeys*SH*(u.tall || 1)) + 4, len = Math.max(b.w, b.h);
   const roof = u.roof || 'gable', ridge = u.ridge || (b.w >= b.h ? 'x' : 'y');
   const chim = u.chim < 0 ? Math.max(2, Math.round(len/-u.chim)) : u.chim || 0;

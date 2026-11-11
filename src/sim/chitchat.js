@@ -80,8 +80,9 @@ export function heroChat(g, name, where, o, rnd){
   if (where === 'hall') add(HALL_SAY, 2);
   if (where === 'hall' && g.forge){ const day = Math.floor((g.clock || 0)/DAY), R = g.forge.roll || {}, L = Object.entries(R).filter(([id, e]) => POWERS[id] && e && e.day != null && day - e.day <= 3).sort((a, b) => b[1].day - a[1].day)[0], I = g.forge.lastImprint;      // the forge's news (iq-m5-199)
     if (L) add(FORGE_SAY.learned, 2.5, {power: POWERS[L[0]][0]}); if (I && POWERS[I.pid] && day - I.day <= 3) add(FORGE_SAY.imprinted, 3, {power: POWERS[I.pid][0]}); }
-  if (where === 'hall' && g.hallNews && ROOMS[g.hallNews.room] && Math.floor((g.clock || 0)/DAY) + 1 - (g.hallNews.day || 0) <= TIER_NEWS_DAYS) add(FEATURES.tierRaised.lines, 2.5, {room: the(ROOMS[g.hallNews.room].name)});      // a room raised past tier III (iq-m5-218)
+  if (where === 'hall' && g.hallNews && ROOMS[g.hallNews.room] && Math.floor((g.clock || 0)/DAY) + 1 - (g.hallNews.day || 0) <= TIER_NEWS_DAYS) add(FEATURES[g.hallNews.lodging ? 'lodgingRaised' : 'tierRaised'].lines, 2.5, {room: g.hallNews.room === 'captains' ? ROOMS.captains.name : the(ROOMS[g.hallNews.room].name)});      // (Captains' Row takes no article)      // a room raised past tier III (iq-m5-218)
   if (where === 'hall' && hallCondition(g) >= 5) add(FEATURES.hallProud.lines, .5);
+  if (where === 'hall' && ((g.squads || {}).list || []).length >= 3 && Object.keys(g.rooms || {}).some(id => ['bunkhouse', 'captains', 'longbarracks', 'keep'].includes(id) && g.rooms[id] > 0)) add(FEATURES.muster.lines, .8);      // (iq-m5-218: the Garrison Ward's muster field)
   if (where === 'camp') add(CAMP_SAY, 2);
   // a newcomer's own weeks (iq-m5-147, sim/newtalk.js): their own lines while they find their feet, and a founder's word
   // about one of them who is there (a founder only: the newcomer's friends at the hall are the founders)
