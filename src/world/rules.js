@@ -309,7 +309,11 @@ export const SCALE = {
   buttercross: {h: [2.4, 3.4], across: [4, 5], clear: HEAD}, cross: {h: [1.4, 2.2], across: [2, 2]}, well: {h: [1.1, 1.6], across: [1, 1]},
   monument: {h: [2.15, 3.2], across: [2, 3]}, statue_small: {h: [1.3, 1.9]}, pillory: {h: [1, 1.4]}, gallows: {h: [1.6, 2.2]},
   tollchain: {h: [.6, 1.1]}, weddingarch: {h: [1.25, 2]},
-  slagheap: {h: [.9, 1.8]}, chainwinch: {h: [.6, 1.1]},      // (a slag heap a little over a man's height, its skip at his head; a winch's drum at his chest, iq-m5-145)      // (a toll's chain posts to a man's chest; a wedding's arch walked under, iq-m5-116)
+  slagheap: {h: [.9, 1.8]}, chainwinch: {h: [.6, 1.1]},
+  // the fen's and the Cinder Reach's working country (iq-m5-209): a peat stack to the chin, its bank's face to the knee (the slane stuck in it to the chest), a
+  // withy fence to the chest; a spoil heap about a man's height, an old adit's mouth just over his head, a fallen
+  // headframe's leaning legs a little over him
+  peatstack: {h: [.55, .95]}, peatbank: {h: [.2, .8]}, withyfence: {h: [.6, .95]}, spoilheap: {h: [.65, 1.4]}, oldadit: {h: [1, 1.7]}, fallenframe: {h: [.9, 1.5]},      // (a slag heap a little over a man's height, its skip at his head; a winch's drum at his chest, iq-m5-145)      // (a toll's chain posts to a man's chest; a wedding's arch walked under, iq-m5-116)
   // the street's furniture
   pump: {h: [1, 1.5]}, trough: {h: [.18, .4]}, noticeboard: {h: [1.1, 1.6]}, signpost: {h: [1.2, 1.8]}, milestone: {h: [.3, .9]}, innsign: {h: [1.3, 1.9]},
   // iq-m5-068: seats and a home's things, at a person's scale (the chair's and the pew's seat at the hip, their backs to the
@@ -374,6 +378,10 @@ export const SCALE = {
   gianttree: {h: [24, 26.7], across: [4, 4]}, treehall: {h: [3.2, 4.6], across: [3, 3], door: DOORWAY}, walkway: {h: [1.6, 2.6]}, lanternpost: {h: [1.3, 1.9]},
   stormhut: {h: [1.3, 1.9], across: [2, 2], door: DOORWAY}, shieling: {h: [1.1, 1.6], across: [2, 2], door: DOORWAY}, ropebridge: {h: [.45, .9], across: [3, 3]}, chainpath: {h: [.5, 1.2]},
   minepillar: {h: [3.6, 5.2]}, lampniche: {h: [.7, 1.1]}, oreboat: {h: [.25, .6], across: [3, 3]}, bellows: {h: [1.8, 2.6], across: [3, 3]}, cairn: {h: [.4, 1.1]},
+  // a dungeon room's standing dressing (iq-m5-209, view/dundress.js): an ossuary's shelves over a man's head, a bier's
+  // slab at the knee with the dead on it, a coal bin at the thigh, a great urn to the chest, a wreck's ribs over a man,
+  // a coil of rope and a nest at the ankle, a culvert's arch at the shoulder
+  boneshelf: {h: [1.2, 1.7]}, bier: {h: [.5, .9], across: [2, 2]}, coalbin: {h: [.5, .9]}, rimeurn: {h: [.7, 1.1]}, hullribs: {h: [1, 1.5], across: [2, 2]}, ropecoil: {h: [.12, .35]}, nest: {h: [.12, .4]}, culvert: {h: [.85, 1.25]},
   // their country's nature
   larch: {h: [2, 2.9]}, krummholz: {h: [.4, .9], across: [2, 2]}, juniper: {h: [.25, .6]}, meadow: {h: [.05, .3]}, scree: {h: [.05, .3]},
   drift: {h: [.1, .45]}, windcrust: {h: [.02, .15]}, serac: {h: [.9, 2], across: [2, 2]}, crevasse: {h: [.01, .15], across: [2, 2]}, cornice: {h: [.25, .7], across: [2, 2]}, icefall: {h: [1.6, 2.8], across: [2, 2]},
@@ -449,7 +457,12 @@ export const REALM_SCALE = {
   // the open country's own (iq-m5-195, the lushness pass; screen pixels, a person 9): a hedge's height (a young one, a
   // grown one), a drystone wall and a wattle hurdle (under a person's waist and chest), a tower mill to its cap (twice
   // a farmhouse's ridge), the wild things to the shoulder or the crown
-  lush: {hedge: [4, 5.5], wall: 3, wattle: 3.5, mill: 22, deer: 6, hare: 3, heron: 6}
+  lush: {hedge: [4, 5.5], wall: 3, wattle: 3.5, mill: 22, deer: 6, hare: 3, heron: 6},
+  // the fen's and the Cinder Reach's working country (iq-m5-209; screen pixels, a person 9): a peat stack to a person's
+  // chest or chin, a withy fence to the chest (over a wattle hurdle, under a hedge), eel traps a quarter of a person; a slag
+  // tip from a person's height to half as tall again, a spoil heap under a person, a fallen headframe's leaning legs to
+  // a person's height (all under a farmhouse's ridge)
+  work: {peat: [3, 5], withy: 4, eeltrap: 2, slag: [9, 13], spoil: [6, 9], frame: 9}
 };
 /* the rules the realism engine holds the realm map to: each says what it keeps in proportion */
 export const SCALE_RULES = {
@@ -464,6 +477,8 @@ export const SCALE_RULES = {
   horsePerson: 'a horse stands taller than a person, but less than half as tall again',
   lushBounds: 'a field\'s bound stands lower than a person: a hedge under head height, a drystone wall and a wattle hurdle under the waist and chest, lower than a hedge',
   lushMill: 'a tower mill out in the country stands taller than a farmhouse\'s ridge and lower than a great city\'s lowest landmark',
+  fenWork: 'the fen\'s work stands lower than a person: a peat stack to the chin, a withy fence to the chest (over a hurdle, under a hedge), eel traps about a quarter of one',
+  cinderWork: 'the Cinder Reach\'s old workings stand to a person\'s height or a little over: a slag tip up to half as tall again, a spoil heap and a fallen headframe no taller than one, all under a farmhouse\'s ridge',
   lushGame: 'the wild things stand lower than a person: a deer and a heron to about two thirds of one, a hare to a third',
   cartRoad: 'a wagon and a coach are narrower than the road they travel',
   cartBridge: 'a bridge\'s deck takes a wagon and a coach'

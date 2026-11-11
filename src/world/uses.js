@@ -150,6 +150,11 @@ export const EXEMPT = {
   // the road's crossings (iq-m5-216): rung, read, prayed at and walked over in their scenes' own beats
   ferrybell: 'a ferry bell, rung by one of the Company in the ferry scene\'s own beat (sim/run.js bellBeat)', depthpost: 'a ford\'s depth post standing in the water, read from the bank', waycross: 'a wayside cross, knelt before in the ford scene\'s closing beat',
   bridgedeck: 'a bridge\'s new span, walked over', bridgework: 'a bridge\'s new bent in the stream, worked at by the carpenters\' beat in its scene', banktimber: 'a stack of sawn timber at the bank, drawn on by the carpenters',
+  // a dungeon room's standing dressing (iq-m5-209, view/dundress.js): drawn beside the walls by the view, never where the party
+  // goes, so nobody works at it; what a dungeon of that kind has gathered, looked at in passing
+  boneshelf: 'an ossuary\'s shelves of bones, never touched', bier: 'the dead laid out on a bier, never touched', coalbin: 'a dead forge\'s coal, left in its bin',
+  rimeurn: 'urns rimed over in a frost vault, never touched', hullribs: 'a wreck\'s ribs in the sand', ropecoil: 'a coil of rope left on the floor', nest: 'a beast\'s nest in its den',
+  culvert: 'a sewer\'s outlet in the wall, its grate rusted shut',
   // the new country (iq-m5-187): ways walked over, the deep's dressing, lights and marks looked at
   ropebridge: 'a bridge walked over (the walkers are its use)', chainpath: 'a ledge walked along, the chain held in passing', walkway: 'a walkway walked over between the halls',
   minepillar: 'a pillar holding up the hall\'s rock', lampniche: 'a lamp burning in the wall, lit by the trek when it is relit', oreboat: 'a barge left in the flooded workings',
@@ -168,7 +173,7 @@ export const EXEMPT = {
   f_scaffold: 'a scaffold the builders stand on (the works\' builders hammer at the building)', scaffold: 'a works\' scaffold (the builders hammer at the building, view/citymap.js workers)', stonepile: 'a works\' stone pile (the builders carry from it)',
   f_screen: 'a screen standing between the infirmary\'s beds', f_sign: 'a waymark read in passing', signpost: 'a waymark read in passing', milestone: 'a waymark read in passing', innsign: 'a sign hung over the door',
   cross: 'a market cross people meet by', buttercross: 'a market cross people meet by', pillory: 'kept empty: no punishment on screen', gallows: 'kept empty: no hanging on screen',
-  bellframe: 'a bell shown in its frame', anchor: 'an anchor shown in the chandler\'s yard', slagheap: 'a heap of slag', pitprop: 'a timber holding up the gallery', tollchain: 'a road scene\'s chain (the toll men stand by it, sim/scene.js)',
+  bellframe: 'a bell shown in its frame', anchor: 'an anchor shown in the chandler\'s yard', slagheap: 'a heap of slag', peatstack: 'turves stacked to dry for the fire', peatbank: 'a peat bank, cut in its season (the cutters work the bog, not the town)', spoilheap: 'an old working\'s waste rock', oldadit: 'an old working, long shut', fallenframe: 'an old working\'s fallen headframe', pitprop: 'a timber holding up the gallery', tollchain: 'a road scene\'s chain (the toll men stand by it, sim/scene.js)',
   weddingarch: 'a road scene\'s arch (the couple stand under it, sim/scene.js)', lychgate: 'a gate walked through', weir: 'a weir in the water (the eel men work the traps beside it)', landing: 'a landing stage walked on',
   bridgestub: 'a bridge\'s stub', bridgewall: 'a bridge\'s parapet',
   f_boat: 'a boat afloat (crewed by the scenes that sail it)', f_ship: 'a ship afloat', skiff: 'a boat drawn up (taken out by the regatta and the lifeboat, out of sight)', punt: 'a punt moored', hull: 'a hull on the stocks (the shipwrights work round it)',

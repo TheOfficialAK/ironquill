@@ -76,6 +76,7 @@ const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and 
 /* ---------------------------------------------------------------- the hand-written glossary */
 export const TIPS = {
   // the guild and its standing
+  twoSaves: {title: 'Two saves', what: 'The game keeps two guilds: the one in play and one other, the previous guild, both on this device and in your account.', forWhat: 'Lets you start a new game without losing the guild you have, and go back to it later.'},
   gold: {title: 'Gold', what: 'The guild\'s coin, kept in the hall\'s coffers.', forWhat: 'Pays for rooms, recruits, wages, upkeep, repairs, the forge, couriers and shopping. Contracts and the squads\' share bring it in.'},
   renown: {title: 'Renown', what: 'How famous the guild is across the realm, earned by clearing contracts, harder grades most of all.', forWhat: 'Raises the guild\'s rank and its standing in every town. A failed defence of the hall loses some.'},
   rank: {title: 'Guild rank', what: 'The guild\'s rank, from F up to S, set by renown and a proving clear of the hardest site of each grade.', forWhat: 'Each rank opens the next grade of contracts and restores more of the hall\'s grounds. Rank S is one of the end game\'s marks.'},
@@ -195,6 +196,10 @@ export const TIPS = {
   founder: {title: 'A founder', what: 'One of the four who founded the guild. They ride with the Company for good and cannot be swapped out.', forWhat: 'The Company\'s heart: their voices, their tales, their bonds.'},
   standIn: {title: 'Stand-ins', what: 'A hero who fills an empty seat in the Company.', forWhat: 'Only fills empty seats: the Company waits for its own wounded rather than replace them.'},
   squads: {title: 'Squads', what: 'Parties of three or four heroes outside the Company, on the Squads job, each under a captain once the guild has a few.', forWhat: 'They work on their standing orders: contracts a touch under their level (never a Deathmark), quests of their own, the hall\'s watch, training. They pay their own wages and hand the guild a share.'},
+  settings: {title: 'SETTINGS', what: 'How the screen behaves while the game is open: when the screensaver comes on, and whether the phone may lock itself.', forWhat: 'The screen is kept lit while you watch; these choose when it rests.'},
+  saverAfter: {title: 'SCREENSAVER AFTER', what: 'How long the screen stays lit untouched before it darkens to a dim picture of the Company where it is, with the time.', forWhat: 'It saves the screen and the battery while the game runs on underneath; the picture drifts a little so nothing burns in.'},
+  phoneLock: {title: 'LET THE PHONE LOCK', what: 'Whether the game lets the phone dim and lock itself after an hour in the screensaver.', forWhat: 'After an hour the phone is let rest, to save the battery; NEVER keeps it lit for as long as the game is open.'},
+  heroWhere: {title: 'WHERE THEY ARE', what: 'The pin on a hero\'s portrait on the HEROES list shows where that hero is now.', forWhat: 'With the Company: in its town, camp or dungeon, followed. At home: in the Guild Quarter, followed. In a squad: on the realm map with its card. Alone on the road, mending or lent out: their point on the realm map.'},
   findCompany: {title: 'COMPANY', what: 'The tab that shows the Company where it is: the dungeon while a contract plays, its town or forward camp while it stays in one, else the realm map gliding to it, with its card.', forWhat: 'Watching the Company is the game: from anywhere it is one tap. Its card says what it is doing and what comes next, with CHANGE NEXT STOP, QUESTS, PACK and SQUADS.'},
   tabHeroes: {title: 'HEROES', what: 'The tab for the guild\'s people: everyone in the guild with what they are doing, and beside it the STASH, the TAVERN and the RELICS.', forWhat: 'Jobs, gear, recruits and relics in one place, each one tap.'},
   tabMap: {title: 'MAP', what: 'The realm map to look round: places, dungeons, roads and who is on them.', forWhat: 'To find a place or dungeon and send the Company there, and to see the realm\'s news.'},
@@ -296,10 +301,11 @@ for (const [k, [what, forWhat]] of Object.entries(OPT)){ const [a, b] = k.split(
 const EDICT = {servants: ['Clear servants first', 'Kill a boss\'s summoned servants before the boss.'], leader: ['Go for the leader', 'Ignore servants and strike the boss.'],
   cleric: ['Guard the cleric', 'The back line never strays far from the cleric.'], interrupts: ['Save interrupts', 'Shield Bash is kept for boss casts, always.'],
   search: ['Search everything', 'Stop for every chest, shelf and coffin.'], nosearch: ['No detours', 'Only search what is on the way.'], potions: ['Drink early', 'Heroes drink draughts sooner.'],
-  doors: ['Hold the doorways', 'In a crowded room, or one full of archers, the front steps back into the passage behind, if it is clear, and the foes come through the doorway a few at a time.'], casters: ['Casters first', 'The leader calls healers, casters, summoners and archers first, before the brutes in front of them.']};      // (iq-m5-167, the battle AI)
+  doors: ['Hold the doorways', 'When the foes in a room are a little stronger than the party, or two of their archers or casters shoot from out of reach, the front steps back into a clear passage and the foes come through the doorway a few at a time.'], casters: ['Casters first', 'The leader calls healers, casters, summoners and archers first, before the brutes in front of them.']};      // (iq-m5-167, the battle AI)
 for (const [k, [title, what]] of Object.entries(EDICT)) TIPS['edict:' + k] = {title: `Edict: ${title}`, what, forWhat: 'A standing order the Steward weighs in every fight. Up to three at once.'};
-TIPS.tacHold = {title: 'The shield mark', what: 'The small gold shield over a hero in a fight: the one holding a passage, the rest of the party behind them.', forWhat: 'When a room is crowded or full of archers and the way behind is clear, the front draws the foes out and steps back into the passage, so they come through the doorway a few at a time.'};
+TIPS.tacHold = {title: 'The shield mark', what: 'The small gold shield over a hero in a fight: the one holding a passage, the rest of the party behind them.', forWhat: 'When the foes clearly outweigh the party, or shoot from where it cannot reach them, and the way behind is clear, the front draws the foes out and steps back into the passage, so they come through the doorway a few at a time.'};
 TIPS.tacRally = {title: 'The pennant mark', what: 'The small gold pennant over a hero in a fight: the one the party has stepped back a few paces to, to regroup.', forWhat: 'When the line breaks (two badly hurt, the healer chased, a second pack joining), the party gives a little ground, drinks and pulls together, then fights on from there.'};      // (iq-m5-171, the battle AI's ground)
+TIPS.tacCalled = {title: 'The crimson mark', what: 'The small crimson mark over a hero in a fight: the one a master or lieutenant has singled out, that its servants turn on together for a few seconds.', forWhat: 'From Grade V the masters lead their side: they call a target (the softest they can see), and their own marked blows go there too. The tank\'s taunt pulls the servants back; the healer wards the one called before a blow lands.'};      // (iq-m5-175, the battle AI's timing and leaders)
 TIPS.tacMark = {title: 'The focus mark', what: 'The small gold mark over a foe in a fight: the one the party\'s leader has called, that everyone turns on together.', forWhat: 'The leader (the tank, or the sharpest hero when there is none) calls the foe that matters most: their healer, a caster or a summoner before the brutes, a foe nearly dead finished off.'};
 TIPS['steward:on'] = {title: 'The Steward builds', what: 'The Steward builds rooms and hires recruits by the Purse.', forWhat: 'It always keeps a week of wages and upkeep in hand, and a recruit a week at most.'};
 TIPS['steward:off'] = {title: 'In your hands', what: 'Only you start building work and hire recruits; the Steward builds only what you queue.', forWhat: 'Wages, upkeep and repairs are still paid.'};
@@ -497,6 +503,7 @@ TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, 
 export const NO_HOW = ['weather:', 'dwx:', 'el:', 'maffix:', 'in:', 'out:'];
 const CHARTER_TAB = 'Set it on the CHARTER (a tile of the Guild screen); it counts from the next contract.';
 const HOW = {
+  twoSaves: 'On the start page: NEW GAME starts over and keeps the guild in play as the previous one; SWITCH TO PREVIOUS GUILD swaps the two. Hold the button two seconds to confirm (twice if a guild is wiped). It needs your account online.',
   gold: 'Contracts bring most of it; the squads\' share, sales, events and quests add more. You spend it on rooms, recruits, the forge, couriers and shops; the Steward pays wages and upkeep by itself. Tap the gold at the top for the ledger.',
   renown: 'Clear contracts, harder grades and first clears above all; deeds, events and the squads (a quarter of theirs) add more. It only grows, though a lost raid costs a little.',
   rank: 'Earn the renown and clear the proving site the next rank asks for; the guild then rises by itself. The Guild screen shows what the next rank needs.',
@@ -538,6 +545,7 @@ const HOW = {
   edicts: 'Tap an edict on the CHARTER to give it or drop it; three at most, and some clash.',
   tacHold: 'Nothing to do: the party chooses its ground in every fight. A Careful temperament or the edict Hold the doorways on the CHARTER has it pull back into a passage sooner; Bold presses into the room.',
   tacRally: 'Nothing to do: the leader calls it when the line breaks, twice a fight at most, and never more than a few paces back. Seat someone who heals and keep draughts in the packs.',
+  tacCalled: 'Nothing to do: the foes do it from Grade V. Seat a tank to taunt the servants back and someone who heals to ward the one called; a hero with a stun keeps it for the foe about to do harm.',
   tacMark: 'Nothing to do: the leader calls it in every fight. "Casters first" on the CHARTER has him call healers, casters, summoners and archers first; a sharper leader picks better, and heroes grow sharper with every fight.',
   buildHire: 'Switch BUILDING AND HIRING on the CHARTER.',
   buildQueue: 'Open a room (BUILD on the HALL card, or its plate on the hall map) and choose ADD TO YOUR QUEUE; reorder or remove entries in YOUR BUILD QUEUE under BUILD, which says what each waits on.',
@@ -592,6 +600,10 @@ const HOW = {
   founder: 'Nothing to do: they stay. While one mends, the fittest free hero stands in for them.',
   standIn: 'Comes by itself when a seat is empty: the fittest free hero, of the same calling first.',
   squads: 'Put heroes on the Squads job on the HEROES list. One squad and one more for each of the Barracks\' first three tiers; past those, one for each captain, as the beds allow. THE MUSTER BOARD shows them all.',
+  settings: 'SETTINGS is a tile on the Guild screen (GUILD at the bottom). Your choices are kept with the guild.',
+  saverAfter: 'On SETTINGS (a tile of the Guild screen) pick 15 MIN, 30 MIN (the usual), 1 HOUR or NEVER. Any touch wakes the screen and does nothing else.',
+  phoneLock: 'On SETTINGS (a tile of the Guild screen) pick AFTER AN HOUR (the usual) or NEVER.',
+  heroWhere: 'Tap the portrait on a hero\'s row on the HEROES list. The rest of the row opens their page. Drag to look around; that lets go of them.',
   findCompany: 'Tap COMPANY at the bottom, or THE COMPANY on the HEROES list. In a town its card has SERVICES, QUESTS HERE and PEOPLE; on the road CHANGE NEXT STOP, QUESTS, PACK and SQUADS.',
   tabHeroes: 'Tap HEROES at the bottom, then a hero for their page, or STASH, TAVERN or RELICS at its top.',
   tabMap: 'Tap MAP at the bottom; drag to look round, pinch to zoom, and tap a place or dungeon for its sheet.',
@@ -621,7 +633,7 @@ const HOW = {
   graveWound: 'Only from a fall in a Deathmark battle. The hero mends at the nearest healers and comes back by themselves.',
   jobs: 'Tap a hero\'s job on the HEROES list and pick from the list.',
   skills: 'Learned by level and from skill books; rare ones from tomes, deeds and the rite. Choose the four on the hero\'s page.',
-  carried: 'Tap a known skill on the hero\'s page to carry it or set it down; the Steward fills any empty slot.',
+  carried: 'Tap a known skill on the hero\'s page to carry it or set it down; the Steward fills any empty slot, and finds room for a stun or a mark when the hero knows one (never in place of one you chose).',
   skillRank: 'Ranks rise with levels; a skill book of a known skill adds one, and each tome read again adds one to a mastery skill.',
   rareSkills: 'Mastery: a tome from a Grade VII or VIII final boss, read at level 60 to 80. Legendary: from level 50, a deed of legend. Ascended: level 100 and the rite at the Ashgate.',
   contract: 'Pick a site as the Company\'s next stop, or let the Steward choose; squads take their own.',

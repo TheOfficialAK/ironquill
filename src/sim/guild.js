@@ -22,7 +22,7 @@ import { siteRegion } from './curios.js';
 import { collBoon } from './collections.js';      // the books' boons under one cap (iq-m5-191)
 import { checkDeeds, markDeed } from './deeds.js';
 import { fameAfter } from './fame.js';
-import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.js';
+import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
 import { joinStage } from './newtalk.js';      // a newcomer's place in the Company, for their talk (iq-m5-147)
@@ -278,6 +278,8 @@ function settleSite(g, run){
   if (!run.squadName) settleTale(g, run);      // the Company has seen for itself: the rumour settled in the quest book (sim/tales.js)      // a clear empties it until it fills again; a fall back leaves it whole (sim/refill.js, iq-m5-188)
   // a Deathmark call: turned back at the lair door, or fell back out of the arena (the boss heals, and remembers them)
   if (R.won) st.remember = 0;
+  else if (R.stairBack) RL.feed.push({day: dayNo(g), text: `At the stairs in ${s.name} the Steward read the floor below as beyond the party, and they turned back the way they came, leaving part of the haul behind.`, bad: true});
+  else if (R.backedOut) RL.feed.push({day: dayNo(g), text: `The party backed out of ${s.name} the way it came, leaving part of the haul behind.`, bad: true});
   else if (R.fellBack){ st.remember = Math.min(3, (st.remember || 0) + 1); RL.feed.push({day: dayNo(g), text: `The party fell back out of the lair at ${s.name}, leaving part of the haul behind. ${run.bossName ? The(run.bossName) : 'Its master'} will be ready for them next time.`, bad: true}); }
   else if (R.doorBack) RL.feed.push({day: dayNo(g), text: `At the lair door in ${s.name} the Steward judged the odds too long and turned the party back. They watched it from the door, and know it a little better.`});
   // a rival met inside: they remember how it went
@@ -380,8 +382,7 @@ export function equip(g, uid, name){
 }
 /* before each contract the Steward puts clear upgrades from the stash on the heroes (never over a piece you chose) */
 /* the feed's line for what the Steward fitted, naming the gain in the card's own words (iq-m5-170) */
-const MAINW = {dps: 'damage a second', tough: 'toughness', hps: 'healing a second'};
-const gainWord = F => { if (!F.main) return ''; const v = F.ch[F.main]*100; if (!(v > 0)) return ''; return ` (+${v < 9.95 ? Math.round(v*10)/10 : Math.round(v)}% ${MAINW[F.main]})`; };
+const gainWord = F => F.main ? gainText(F) : '';      // (one wording with the dungeon's log, sim/items.js gainText)
 export function fitLine(done){
   const one = d => `${the(d.nm)} on ${d.name}${gainWord(d.F)}`;
   if (done.length === 1) return `The Steward fitted ${one(done[0])}${done[0].old ? `; ${the(done[0].old)} went to the stash` : ''}.`;

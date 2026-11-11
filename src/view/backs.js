@@ -2,8 +2,11 @@
    a hero (body, hair, clothes, headgear, armour, boots, a path's cape) and every townsperson, household member and nurse
    has a back drawn of its own, `<name>_bk` in the atlas (tools/art/backs191.py), anchored as its front. What reads the
    same either side is not drawn twice and what is hidden from behind is left out, as HERO_ART.backs says. view/rig.js
-   composes a look's back with backLayers and swaps it in for view 'back'; a look with any layer that has no back (the
-   monsters) keeps the old way, its face covered by the back of the head (view/rig.js backData). View only. */
+   composes a look's back with backLayers and swaps it in for view 'back'. The monsters too (iq-m5-209,
+   tools/art/monbacks209.py): every biped's body ('mb_') and head ('mh_'), every great form ('mg_') and the M1 crypt's
+   three bosses; their weapons go behind the body; the beasts, crawlers and swarms on their gaits (and the Storm Roc) are
+   drawn side-on and are the same whichever way they go (BACKS.side). A look with any layer that has no back keeps the old
+   way, its face covered by the back of the head (view/rig.js backData). View only. */
 import { META, HERO_ART } from '../gfx/atlas-meta.js';
 
 export const BACKS = HERO_ART && HERO_ART.backs || {};

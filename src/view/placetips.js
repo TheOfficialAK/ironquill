@@ -150,5 +150,23 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
     ashCairns: {title: 'The ash-road cairns', what: 'The cairns that mark the ash roads of the Cinder Reach, raised again by the Company after a dry, windy spell.', forWhat: 'For about ten days the Cinder Reach\'s roads are a little quicker on foot and by coach, and their dangers a little rarer.', how: 'Stay in Ashby after a dry, windy spell: the carters ask the Company to raise them.'},
     passLog: {title: 'The pass log', what: 'Coldwater\'s log of the snow on the pass: open, heavy or shut, as a hero of the Company read it.', forWhat: 'For about six days the Frostspine\'s roads hold fewer surprises for the Company: rockfalls, wolves and the cold come a little more rarely.', how: 'Stay in Coldwater: a hero climbs to the col to read the pass once each stay.'}});
 }
+// the trailhead hamlets (iq-m5-208, sim/pursuits2.js): Cragfoot's and Fernhythe's own, how each prize is got, and the
+// small effects their sheets and the feed name
+{ const STAY = w => `Make ${w} the Company's next stop (tap it on the MAP); its heroes take part on their own while it stays.`;
+  const PZ = {pz_ferrule: 'Given now and then by the fell guides of Cragfoot to a hero who walks the Crag Trail\'s first miles with them.', pz_mulebell: 'Given now and then by the muleteers of Cragfoot to a hero who leads the mule string up to the shielings.',
+    pz_flint: 'Given now and then by the guides of Cragfoot to a hero who keeps the fell lamp through a dark night and brings a climber in.',
+    pz_wedge: 'Given now and then by the woodcutters of Fernhythe to a hero who fells with them at the forest\'s edge.', pz_loafstamp: 'Given now and then by the woodcutters of Fernhythe when the hero who carried their loaf to the Greenway saw the hart.',
+    pz_leafcharm: 'Given now and then by a Wealdkin envoy to a hero who sits with them at the moot-lodge of Fernhythe.'};
+  for (const [id, how] of Object.entries(PZ)) if (T['curio:' + id]) T['curio:' + id].how = how;
+  const SIG = {'cf-fell-guides': ['Cragfoot', 'Once each stay, by day; rangers are the guides\' favourites.'], 'cf-mule-string': ['Cragfoot', 'By day, once a day for each hero.'],
+    'cf-fell-lamp': ['Cragfoot', 'On dark nights only, now and then.'], 'fh-woodcutters': ['Fernhythe', 'By day, once a day for each hero; strong heroes and front fighters work best.'],
+    'fh-first-loaf': ['Fernhythe', 'Once each stay, at dawn or dusk; a pious hero or a ranger is likelier to see the hart.'], 'fh-weald-moot': ['Fernhythe', 'Once each stay, by day.']};
+  for (const [id, [w, when]] of Object.entries(SIG)){ const S = SIGS[id]; if (!S) continue; const how = `${STAY(w)} ${when}`;
+    if (T['sig:' + id]) T['sig:' + id].how = how; if (T['svc:' + S.bld] && !T['svc:' + S.bld].how){ T['svc:' + S.bld].how = how; T['bld:' + S.bld] = T['svc:' + S.bld]; } }
+  Object.assign(T, {
+    fellWay: {title: 'The fell guides\' walk', what: 'The first miles of the Crag Trail out of Cragfoot, walked and marked by the fell guides with a hero of the Company.', forWhat: 'For about six days the High Fells\' roads hold fewer surprises for the Company: rockfalls, wolves and the cold come a little more rarely.', how: 'Stay in Cragfoot: once each stay a hero walks the trail with the guides.'},
+    hartBlessing: {title: 'The hart\'s blessing', what: 'The blessing of the great hart that stands where the Greenway goes in under the trees above Fernhythe, seen at dawn or dusk by the hero who carried the woodcutters\' loaf.', forWhat: 'The Company sets out on its next contract in better spirits.', how: 'Stay in Fernhythe: once each stay, at dawn or dusk, a hero carries the woodcutters\' loaf to the Greenway; the hart is seen only now and then.'},
+    wealdWord: {title: 'The Wealdkin\'s word', what: 'What a Wealdkin envoy says at Fernhythe\'s moot-lodge of which ways under the trees are watched.', forWhat: 'For about six days the Deepweald\'s roads hold fewer surprises for the Company.', how: 'Stay in Fernhythe: once each stay a hero sits with the envoy at the moot-lodge.'}});
+}
 return T; }
 

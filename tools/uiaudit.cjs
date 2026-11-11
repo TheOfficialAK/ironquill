@@ -332,6 +332,7 @@ const STATES = [
   // road, at the hall and in its town; a town browsed from the map; HEROES and its STASH, TAVERN and RELICS; MAP; HALL
   // with its card, BUILD and the Trophy hall; GUILD
   ['tab-company-dungeon', `q.cloud.overlay = null; q.hud.tabTo('company'); await new Promise(r => setTimeout(r, 600));`],
+  ['settings', `q.hud.note = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'settings', prev: q.hud.modal});`],      // (iq-m5-203)
   ['tab-heroes', `q.hud.note = null; q.hud.tabTo('heroes');`],
   ['tab-heroes-stash', `q.hud.note = null; q.hud.open({k: 'stash', page: 0}); q.hud.sel = null;`],
   ['tab-heroes-tavern', `q.hud.open({k: 'recruits'});`],
@@ -359,6 +360,12 @@ const STATES = [
   ['start-offline', `q.startTest({info: {scene: 'dawn', stage: 1}, ready: true, gate: {mode: 'error'}, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-new', `q.startTest({info: {scene: 'dawn', stage: 0, fresh: true}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-longname', `q.guild.name = 'The Lantern Wardens of Highmoor Vale'; q.startTest({info: {scene: 'dawn', stage: 3}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-saves', `q.startTest({info: {scene: 'dawn', stage: 2, fresh: false}, ready: true, t: 3, saves: {other: {name: 'The Lantern Wardens of Highmoor Vale', rank: 'C', day: 412, heroes: 31, gold: 48210, at: Date.now() - 86400e3}}}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-saves-new', `q.startTest({info: {scene: 'dawn', stage: 0, fresh: true}, ready: true, t: 3, saves: {other: {name: 'The Lantern Wardens of Highmoor Vale', rank: 'C', day: 412, heroes: 31, gold: 48210, at: Date.now() - 86400e3}}}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-ask-new', `q.startTest({info: {scene: 'dawn', stage: 2, fresh: false}, ready: true, t: 3, saves: {other: {name: 'The Lantern Wardens of Highmoor Vale', rank: 'C', day: 412, heroes: 31, gold: 48210, at: Date.now() - 86400e3}}, ask: {kind: 'new', held: 1.1}}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-ask-wipe', `q.startTest({info: {scene: 'dawn', stage: 2, fresh: false}, ready: true, t: 3, saves: {other: {name: 'The Lantern Wardens of Highmoor Vale', rank: 'C', day: 412, heroes: 31, gold: 48210, at: Date.now() - 86400e3}}, ask: {kind: 'new', held: .6, second: true}}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-ask-switch', `q.startTest({info: {scene: 'night', stage: 2, fresh: false}, ready: true, t: 3, saves: {other: {name: 'The Lantern Wardens of Highmoor Vale', rank: 'C', day: 412, heroes: 31, gold: 48210, at: Date.now() - 86400e3}}, ask: {kind: 'switch', err: 'Nothing was changed: connect to the internet first, so your account can keep both guilds.'}}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
+  ['start-ask-busy', `q.startTest({info: {scene: 'dawn', stage: 2, fresh: false}, ready: true, t: 3, saves: {}, ask: {kind: 'new', busy: true}}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-closed', `q.startTest(null); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
   // epic journeys (iq-m5-187): Osric's card, the quest book's entry, a trek's scene with its stage line, the stage's card at a
   // haven, THE WAY SO FAR, the chip while it waits, the master's card

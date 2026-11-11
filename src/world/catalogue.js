@@ -72,7 +72,12 @@ const M = (g, list, base) => def('model', g, list, base);
 M('street', 'fountain_grand fountain fountain_small buttercross cross pillory gallows monument statue_small well pump trough noticeboard signpost milestone innsign shrine stonebench lamp lamppost bench settle stall booth marketcart');
 M('vehicle', 'handcart haywain wagon cartgo coachgo');
 M('street', 'crane cargo barrelstack cratestack rainbarrel planter pot barrow firewood woodstack haystack sacks crate washline bollard orecart baskets');
-M('street', 'slagheap chainwinch'); set('chainwinch', {turn: 4}); set('slagheap', {foot: [2, 2]});      // a mining and forge town's industry (iq-m5-145: view/citymap.js industry)
+M('street', 'slagheap chainwinch'); set('chainwinch', {turn: 4}); set('slagheap', {foot: [2, 2]});
+// the fen's and the Cinder Reach's working country round their towns and in their road scenes (iq-m5-209: view/outskirts209.js,
+// sim/scene.js sceneDress): peat stacks, a peat bank with its turves footed to dry, withy fences; spoil heaps, an old adit, a fallen headframe
+M('street', 'peatstack peatbank spoilheap oldadit fallenframe'); M('wall', 'withyfence');
+set('peatstack', {aff: ['fen', 'yard'], biomes: ['fen'], space: 1.5}); set('peatbank', {aff: ['fen'], biomes: ['fen'], foot: [2, 1], turn: 4}); set('withyfence', {aff: ['fen'], biomes: ['fen'], turn: 4});
+set('spoilheap', {aff: ['mine', 'working'], biomes: ['ash'], foot: [2, 2]}); set('oldadit', {aff: ['working'], biomes: ['ash'], foot: [2, 2], solo: true}); set('fallenframe', {aff: ['working'], biomes: ['ash'], foot: [2, 2], solo: true});      // a mining and forge town's industry (iq-m5-145: view/citymap.js industry)
 M('home', 'dovecote beehives kennel coop');
 M('building', 'privy shed tower windmill tent lychgate lighthouse');
 M('wall', 'hedge hedgetall wall_lo wall_post fence paling');
@@ -223,6 +228,11 @@ set('f_quench', {flat: ['indoors']}); set('f_fountain', {flat: ['scale']}); set(
 // the dungeon's first 3D pieces (iq-m5-034): a crypt's pillars stand as dark stone columns (a broken one fallen in), its
 // anvils in 3D; the floor plan, what blocks and every fight are exactly as before (drawn so, not placed so)
 set('ipillar', {d3: ['column', 1]}); set('f_pillar_broken', {d3: ['column', 1, 'ruined']}); set('ianvil', {d3: ['anvil', 0]});
+// a dungeon room's standing dressing (iq-m5-209, view/dundress.js): an ossuary's shelves of bones, a bier with its dead
+// (a man's length, along its wall), a forge's coal bin, a frost vault's rimed urns, a wreck's ribs (two cells along its
+// wall), a coil of rope, a den's nest, a sewer's culvert and grate; placed by the view only, never on the sim's floor
+M('furniture', 'boneshelf bier coalbin rimeurn hullribs ropecoil nest culvert', {aff: ['dungeon']});
+set('bier', {foot: [2, 1], turn: 4}); set('hullribs', {foot: [2, 1], turn: 4}); for (const id of ['ropecoil', 'nest']) set(id, {b: 'soft'});
 // what a person lies on, in 3D at a person's scale (iq-m5-055, the user: "the beds' sizes are not proportionate to the
 // size of the persons"): two cells long, laid along the wall the sprite backs onto (inside3d); an anvil on its stump.
 // The sim's floor plan is unchanged: the bed's second cell is kept clear by the view that draws it
@@ -300,6 +310,7 @@ const USES = {home: [4, 4], inn: [8, 6], tavern: [7, 6], smithy: [6, 5], forge: 
   rollsroom: [9, 7], ragcourt: [8, 6], smackhouse: [7, 5], customhouse: [8, 6], cuttershall: [9, 7], furnacehouse: [9, 7], icehut: [5, 5], lawhouse: [9, 7], cordhouse: [6, 6],
   bellhut: [5, 5], militiahall: [9, 7], sluicehouse: [6, 5], hedgeshed: [7, 4], droveyard: [6, 5], reedstore: [8, 5], herbhouse: [5, 5], cartyard: [6, 5], passhouse: [6, 5], refuge: [7, 6],
   driftstore: [6, 4], eggerhut: [5, 4], mummerscart: [6, 5], beastwagon: [6, 5], masterwagon: [7, 6], commandtent: [8, 6], settlerhut: [7, 5], fitter: [6, 6], seathall: [11, 7],
+  guidehut: [5, 5], mulefold: [6, 5], fellerslodge: [8, 5], mootlodge: [6, 6],      // the trailhead hamlets (iq-m5-208)
   // the new districts (round 6, sim/districts.js): found only in a city's new district, raised with its hall
   mcompanies: [9, 7], glassworks: [8, 7], chandlery: [7, 6], ropewalk: [14, 4], assayhouse: [7, 6], bellfoundry: [9, 7], meadhall: [12, 7], tannery: [9, 6]};
 for (const [use, foot] of Object.entries(USES)) C['bld_' + use] = {id: 'bld_' + use, k: 'building', g: 'building', b: 'solid', art: use, foot, cond: true, season: true, aff: [use]};
@@ -344,7 +355,7 @@ const FRONT = {
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
   innstair: [0, 'wall'], loftladder: [0, 'wall'], chair: [2, 'free'], pew: [2, 'free'], logseat: [0, 'free'], stumpseat: [0, 'free'], cookpot: [0, 'free'], spinwheel: [0, 'free'], loom: [0, 'wall'], washstand: [0, 'wall'], dresser: [0, 'wall'],
   hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
-  orecart: [0, 'free'], slagheap: [0, 'free'], chainwinch: [0, 'centre'], counter: [0, 'free'], fishslab: [0, 'centre'], eeltrap: [0, 'wall'], curio_cabinet: [0, 'wall'], weir: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
+  orecart: [0, 'free'], slagheap: [0, 'free'], peatstack: [0, 'free'], peatbank: [0, 'free'], withyfence: [0, 'free'], spoilheap: [0, 'free'], oldadit: [0, 'lane'], fallenframe: [0, 'free'], chainwinch: [0, 'centre'], counter: [0, 'free'], fishslab: [0, 'centre'], eeltrap: [0, 'wall'], curio_cabinet: [0, 'wall'], weir: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
   // the sprites drawn as a 3D model outdoors take their model's (as3d); mirrored sprites back onto a wall
   f_bench: [2, 'centre'], f_cart: [0, 'lane'], f_stall_r: [0, 'centre'], f_stall_g: [0, 'centre'], f_stall_b: [0, 'centre'], f_stall_y: [0, 'centre'], f_wagon: [0, 'lane'],
   f_bunk: [1, 'wall', 1], f_cot: [1, 'wall', 1], f_throne: [0, 'wall', 1], f_hearth: [0, 'wall', 1], f_stove: [0, 'wall', 1], f_altar: [0, 'wall', 1], f_screen: [0, 'wall', 1], f_apothecary: [0, 'wall', 1],
@@ -370,6 +381,8 @@ const FRONT = {
   netrack: [0, 'free'], creels: [0, 'free'], mooring: [0, 'free'], punt: [0, 'free'], boatshed: [0, 'free'], plinth: [0, 'free'], showstand: [0, 'wall'], showcase: [0, 'wall'],
   // the third batch (iq-m5-189): a cutter's bench backs onto its wall, the cage's barred side and the stage face the fair's clearing, a
   // smack its bow to the water like a skiff (set by the caller), a channel runs its way (set by the caller)
+  // a dungeon room's standing dressing (iq-m5-209): backs to the wall, or round, turned by view/dundress.js
+  boneshelf: [0, 'wall'], coalbin: [0, 'wall'], culvert: [0, 'wall'], hullribs: [0, 'wall'], bier: [0, 'free'], rimeurn: [0, 'free'], ropecoil: [0, 'free'], nest: [0, 'free'],
   cutwheel: [0, 'wall'], icehole: [0, 'free'], hazelring: [0, 'free'], slagrun: [0, 'free'], cagewagon: [0, 'centre'], stagewagon: [0, 'centre'], smack: [1, 'free'], cattlepen: [0, 'free'], sluicegate: [0, 'free'], reedstack: [0, 'free']};
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});
 
