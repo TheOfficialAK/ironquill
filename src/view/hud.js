@@ -1195,7 +1195,7 @@ export class Hud {
       if (frameFor(it)) blit(g, 'bring_' + frameFor(it), cx, cy); blit(g, itemIcon(it), cx + 5, cy + 5);
       if (it.locked){ g.fillStyle = GOLD; g.fillRect(cx + 21, cy + 2, 3, 3); }
       if (this.sel === it.uid){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx - .5, cy - .5, 27, 27); }
-      this.hits.push({x: cx - 2, y: cy - 2, w: 30, h: 30, fn: () => { this.sel = this.sel === it.uid ? null : it.uid; }, tip: {item: it}});
+      this.hits.push({x: Math.min(cx - 2, cx + 13 - Math.max(30, Math.min(cw, GR) - 1)/2), y: cy + 13 - (GR - 1)/2, w: Math.max(30, Math.min(cw, GR) - 1), h: GR - 1, fn: () => { this.sel = this.sel === it.uid ? null : it.uid; }, tip: {item: it}});      // (the cell's whole height, a thumb's tap: iq-m5-215)
     }
     let ly = gy + rows*GR + 2;
     if (pages > 1){ this.pager(g, x, ly + 2, w, page, pages, v => { m.page = v; this.sel = null; }); ly += 24; }
