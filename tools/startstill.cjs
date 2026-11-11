@@ -2,7 +2,7 @@
 // several moments, and every pixel that changed between them marked. Only what truly moves may show (clouds, mist, smoke,
 // the water's shimmer, birds, flags, the coach, firelight); the land, buildings, trees, roads and banks must not.
 // Writes <dir>/still_<scene>.png: the frames side by side, then the changed pixels in red over the first frame darkened.
-// Since iq-m5-194 (the rules ledger's gap, "no check yet that the land stays still") it also holds the rule: every baked
+// Since iq-m5-191 (the rules ledger's gap, "no check yet that the land stays still") it also holds the rule: every baked
 // layer (the land, buildings, trees, roads and banks) laid at the same place in every frame (no parallax, no drift), and
 // what moves (the live layers: clouds, mist, smoke, water, birds, flags, the coach, firelight) under STILL_MAX of the
 // scene; it ends "the land stands still on every backdrop", else LAND MOVES with the backdrop.

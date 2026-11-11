@@ -40,7 +40,7 @@ const TOOLS = {
   'tools/uiaudit.cjs': {cmd: `node tools/uiaudit.cjs ${path.join(tmp, 'ui')}`, ok: /no overlaps or clipped text/, server: true},
   'tools/gohere.cjs': {cmd: `node tools/gohere.cjs ${path.join(tmp, 'gohere')}`, ok: /GO HERE works/, server: true},
   'tools/awaycheck.cjs': {cmd: `node tools/awaycheck.cjs ${path.join(tmp, 'away')} ${port}`, ok: /away checks pass/, server: true},
-  'tools/startstill.cjs': {cmd: `node tools/startstill.cjs ${path.join(tmp, 'still')} ${port}`, ok: /the land stands still on every backdrop/, server: true},      // (iq-m5-194: the start page's land holds still)
+  'tools/startstill.cjs': {cmd: `node tools/startstill.cjs ${path.join(tmp, 'still')} ${port}`, ok: /the land stands still on every backdrop/, server: true},      // (iq-m5-191: the start page's land holds still)
 };
 const toolRefs = [...new Set(rules.flatMap(e => e.checks.filter(c => /^tool:/.test(c)).map(c => c.slice(5).split('#')[0])))];
 let up = false; try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); up = true; } catch (e) {}

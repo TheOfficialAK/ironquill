@@ -28,7 +28,7 @@ const STATES = [
   ['contract', `q.hud.open({k: 'contract'});`],
   ['log', `q.hud.open({k: 'log'});`],
   ['map', `q.hud.open({k: 'map'});`],
-  // the lair door's card (GO IN / FALL BACK), the rules ledger's gap held by eye till iq-m5-194: drawn over the dungeon with the Steward's call
+  // the lair door's card (GO IN / FALL BACK), the rules ledger's gap held by eye till iq-m5-191: drawn over the dungeon with the Steward's call
   ['lair-door', `q.hud.modal = null; q.hud.banner = null; q.hud.toast = null; const r = q.run; r.state = 'run'; r.bossName = r.bossName || 'The Bone Warden'; r.door = {t: 8, call: {word: 'grim', back: true}, odds: .41}; r.doorPick = null; await new Promise(z => setTimeout(z, 300));`],
   ['guild', `if (q.run) q.run.door = null; q.hud.open({k: 'guild'}); q.guild.charter.edicts = ['servants', 'cleric', 'potions']; q.hud.edictInfo = 'Clear servants first: Kill a boss\\'s summoned servants before the boss.';`],
   ['roster', `q.hud.open({k: 'roster'});`],
@@ -73,7 +73,7 @@ const STATES = [
   ['site-charted', `q.hud.open({k: 'site', id: 'sexton', back: 'realm'}); const st = q.guild.realm.sites.sexton; st.clears = 3; st.visits = 4; st.last = 2; st.grown = 2; st.quietUntil = q.guild.clock + 3000;`],
   ['site-rumour', `q.hud.open({k: 'site', id: 'catacombs', back: 'realm'}); q.guild.realm.sites.catacombs.state = 'rumour';`],
   ['feed', `const F = q.guild.realm.feed; for (let i = 0; i < 30; i++) F.push({day: 3 + i, text: i % 3 ? 'Brann, Wren, Odrin and Brynja set out for The Greywater Catacombs (Grade II).' : 'Cleared Hollow Oak Tomb (Grade I): +15 renown.', good: !(i % 3)}); q.hud.open({k: 'feed', back: 'realm'});`],
-  // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-194): the feed's plate, then the sheet with four to watch
+  // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-191): the feed's plate, then the sheet with four to watch
   ['beyond', `const B = await import('/src/sim/beyond.js'), g = q.guild, ns = Object.keys(g.heroes); window.__beyondWas = JSON.stringify(g.realm.beyond || null); g.realm.beyond = {n: 0, list: []};
     B.noteBeyond(g, {kind: 'cultraid', seed: 11, party: B.townWatch(2, 14), lv: 14, grade: 2, won: false, night: true, land: {region: 'vellmarch'}, where: 'Millbrook', sub: 'The watch of Millbrook', line: 'The Ashen Cult raided Millbrook.'});
     B.noteBeyond(g, {kind: 'squad', seed: 12, party: B.snapParty(g, ns.slice(0, 3)), lv: 12, grade: 2, fam: 'undead', won: true, land: {terrain: 'farm'}, where: 'Reedmarsh Crypt', sub: 'The Grey Pennants at Reedmarsh Crypt', line: 'The Grey Pennants cleared Reedmarsh Crypt.'});
@@ -344,6 +344,16 @@ const STATES = [
   ['start-new', `q.startTest({info: {scene: 'dawn', stage: 0, fresh: true}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-longname', `q.guild.name = 'The Lantern Wardens of Highmoor Vale'; q.startTest({info: {scene: 'dawn', stage: 3}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-closed', `q.startTest(null); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
+  // epic journeys (iq-m5-187): Osric's card, the quest book's entry, a trek's scene with its stage line, the stage's card at a
+  // haven, THE WAY SO FAR, the chip while it waits, the master's card
+  ['epic-ask', `q.hud.modal = null; q.hud.showResult = null; await q.testEpic('karrow', {ask: true}); q.hud.open({k: 'realm', co: true}); await new Promise(r => setTimeout(r, 1500));`],
+  ['epic-quest', `q.guild.realm.epics.ask = null; q.hud.open({k: 'quest', key: 'epic:karrow', back: 'realm'});`],
+  ['epic-trek', `q.hud.open({k: 'realm', co: true}); await q.testEpic('karrow'); for (let i = 0; i < 6 && !q.epic; i++) q.advance(40); q.hud.companyView(); await new Promise(r => setTimeout(r, 4000));`],
+  ['epic-way', `q.hud.open({k: 'epic', back: null});`],
+  ['epic-haven', `q.hud.modal = null; await q.epicSkip('lamproom'); q.advance(5); q.hud.companyView(); await new Promise(r => setTimeout(r, 2500)); const O = q.epic; if (O){ O.queue = [{k: 'card', card: 'stop'}]; O.cur = null; } q.advance(5); q.hud.companyView(); await new Promise(r => setTimeout(r, 800));`],
+  ['epic-waits', `const O = q.epic; if (O && O.cur && O.cur.k === 'card') O.cur.answer = 'on'; q.hud.open({k: 'realm', co: true}); await new Promise(r => setTimeout(r, 800));`],
+  ['epic-lair', `q.hud.companyView(); await q.epicSkip('gnawer'); q.advance(5); q.hud.companyView(); await new Promise(r => setTimeout(r, 1500)); const O = q.epic; if (O && O.cur && O.cur.k === 'scene') O.cur.at -= 9999; q.advance(5); q.hud.companyView(); await new Promise(r => setTimeout(r, 800));`],
+  ['epic-end', `const G = q.guild; G.realm.epics.on = null; G.realm.trip = {phase: 'home', place: 'hrimgard', party: G.company.members.slice(), carry: [], readyAt: G.clock, restUntil: G.clock}; q.hud.watchScene = false; q.hud.open({k: 'realm'});`],
   // (last: it leaves a contract under way, so no later state is drawn over its result card)
   ['run-six', `const G = q.guild; q.hud.open(null); q.hud.modal = null; const T = G.realm.trip || (G.realm.trip = {}); T.party = G.company.members.filter(n => G.heroes[n]).slice(0, 6); T.phase = 'home'; T.place = 'hall'; q.testRun({seed: 4250, site: 'palewatch'}); q.step(30); q.hud.modal = null; q.hud.toast = null;`],
 ];

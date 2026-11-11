@@ -18,7 +18,7 @@ export function sheetHeight(A, m, target){
   S.h += d*Math.min(1, (A.dt || 1/60)*SPEED); return Math.round(S.h);
 }
 
-/* pages from blocks of known heights (iq-m5-194, moved from hud.js pagedBlocks so a check can hold it): a page takes
+/* pages from blocks of known heights (iq-m5-191, moved from hud.js pagedBlocks so a check can hold it): a page takes
    blocks while they fit in room; blocks sharing a keep mark (b.keep: the Company's rows, a list that always fits) go to
    the next page together rather than split, unless the group alone is taller than a page. Returns the pages, each a list
    of blocks in order. tools/police/follow194.mjs */

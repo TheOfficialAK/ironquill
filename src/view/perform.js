@@ -180,7 +180,46 @@ export const PERF = {
   slaghills: W('gate', '', null, 'out on the slag hills above {p}', 'on the way out to the slag hills', {}),
   flock: W('gate', '', null, 'out on the hills bringing down the flock', 'on the way out to bring down the flock', {}),
   wisps: W('gate', '', null, 'out on the fen following the wisps', 'on the way out to follow the wisps', {}),
-  longhunt: W('gate', '', null, 'out riding the Long Hunt', 'riding out of {p} with the Long Hunt', {})
+  longhunt: W('gate', '', null, 'out riding the Long Hunt', 'riding out of {p} with the Long Hunt', {}),
+  // the third batch (iq-m5-189): each played in its own building or out from it
+  threads: W('sit', 'rollsroom library', 'readsit', 'following a thread through the old rolls in {b}', 'on the way to {b} to follow a thread', {at: DESK.concat(['longtable', 'f_table']), keeper: 'talk'}),
+  beggarking: W('sit', 'ragcourt', 'talksit', 'listening at the Beggar King\'s court in {b}', 'on the way into the Warrens to {b}', {at: ['f_stool', 'f_bench', 'f_hearth', 'icrate', 'f_bedroll'], keeper: 'talk'}),
+  freetrade: W('haul', 'customhouse docks', 'sack', 'out on the night shore below {b}', 'on the way down to the shore by {b}', {}),
+  cutters: W('at', 'cuttershall jeweller', 'hold', 'cutting a stone at a wheel in {b}', 'on the way to the cutters\' benches in {b}', {at: ['cutwheel', 'f_desk', 'f_table'], keeper: 'talk'}),
+  furnacenight: W('stand', 'furnacehouse square', 'look', 'watching the iron run at Furnace Night by {b}', 'on the way to Furnace Night at {b}', {}),
+  icefish: W('at', 'icehut', 'fish', 'ice-fishing on the lake by {b}', 'on the way out on the ice by {b}', {at: ['icehole', 'f_stool']}),
+  holmgang: W('at', 'lawhouse arena yard', 'strike', 'fighting holmgang inside the hazel poles by {b}', 'on the way to the holmgang ground by {b}', {at: ['hazelring', 'weaponrack'].concat(DUMMY)}),
+  knotcords: W('sit', 'cordhouse', 'readsit', 'reading the knot-cords with the elders in {b}', 'on the way to {b} to hear the cords read', {at: TABLE.concat(['f_rack']), keeper: 'talk'}),
+  lowwater: W('into', 'bellhut docks', null, 'rowed out from {b} into the drowned bell tower', 'on the way to {b} for the boat', {}),
+  militia: W('at', 'militiahall yard arms', 'strike', 'drilling the militia at {b}', 'on the way to {b} to drill the militia', {at: DUMMY.concat(['weaponrack', 'target'])}),
+  millwheel: W('at', 'sluicehouse', 'pry', 'freeing the jammed wheel at {b}', 'running to {b} with a rope', {at: ['sluicegate', 'f_beam', 'woodstack', 'f_rack']}),
+  hedgelay: W('at', 'hedgeshed', 'chop', 'laying a length of hedge by {b}', 'on the way to the hedge-laying match at {b}', {at: ['hedge', 'hedgetall', 'woodstack']}),
+  drovers: W('sit', 'droveyard inn tavern', 'sipsit', 'drinking with the drovers at {b}', 'on the way to {b} for drovers\' night', {at: TABLE.concat(['f_hearth', 'cattlepen'])}),
+  thatchbee: W('haul', 'reedstore', 'sack', 'carrying reed bundles up from {b}', 'on the way to the thatching bee at {b}', {}),
+  herbround: W('gate', '', null, 'out on the fen at dawn with the herb-wife\'s basket', 'on the way out to the fen with the herb-wife', {}),
+  burnerstale: W('sit', 'bothy', 'talksit', 'listening to the burners by the clamp at {b}', 'on the way to the burners at {b}', {at: ['clamp', 'f_hearth', 'f_stool', 'logseat']}),
+  cairns: W('gate', '', null, 'out on the ash road raising the fallen cairns', 'on the way out of {p} with the carters', {}),
+  passlog: W('gate', '', null, 'up at the col with the pass-keeper, reading the snow', 'on the way up to the col with the pass-keeper', {}),
+  lasthearth: W('at', 'refuge', 'warm', 'by the fire of {b} with travellers off the pass', 'on the way to {b}', {at: ['f_hearth', 'f_bench', 'f_bedroll']}),
+  moontide: W('stand', 'driftstore docks', 'rummage', 'beachcombing by lantern below {b}', 'on the way down to the sands by {b}', {}),
+  eggs: W('gate', '', null, 'down the cliffs on a rope, egging', 'on the way up to the cliff top', {}),
+  mummers: W('sit', 'mummerscart stage', 'sit', 'watching the mummers at {b}', 'on the way to the mummers at {b}', {at: ['f_bench', 'bench', 'stagewagon']}),
+  beastshow: W('at', 'beastwagon', 'look', 'looking at the caged beast at {b}', 'on the way to the beast show at {b}', {at: ['cagewagon', 'f_bench']}),
+  signon: W('at', 'masterwagon', 'talk', 'signing on with the caravan master at {b}', 'on the way to {b} to sign on', {at: ['f_table', 'wagon', 'f_standard'], keeper: 'talk'}),
+  fartales: W('sit', 'masterwagon', 'sipsit', 'hearing tales by the caravan\'s fire at {b}', 'on the way to the caravan\'s fire at {b}', {at: ['campfire', 'f_bench', 'f_stool', 'logseat', 'f_table']}),
+  sortie: W('gate', '', null, 'riding out on the house\'s sortie', 'riding out of {p} with the house\'s men', {}),
+  housedrill: W('at', 'commandtent barracks', 'strike', 'drilling with the house\'s men at {b}', 'on the way to the drill ground at {b}', {at: DUMMY.concat(['weaponrack'])}),
+  firstyear: W('haul', 'settlerhut', 'sack', 'lending the settlers a hand by {b}', 'on the way to {b} to lend a hand', {}),
+  challenge: W('at', 'yard arena square', 'strike', 'answering a rival town\'s champion at {b}', 'on the way to meet the rival town\'s champion', {at: DUMMY.concat(['weaponrack'])}),
+  localfit: W('at', 'fitter', 'hold', 'having a piece fitted at {b}', 'on the way to {b} for a fitting', {at: ['clothtable', 'dressform', 'f_table', 'f_rack'], keeper: 'talk'}),
+  gullrock: W('gate', '', null, 'out at sea on a day\'s sail to Gull Rock', 'on the way down to the quay for the Gull Rock smack', {}),      // (iq-m5-189: a scene of its own, sim/gullrock.js)
+  // the houses' seats (iq-m5-189, sim/houseseats.js): court and the feasts in the house's great hall, the steward at the manor, the hunt out of the village
+  seatcourt: W('sit', 'seathall manor', 'talksit', 'at the house\'s court in {b}', 'on the way to the house\'s court at {b}', {at: TABLE.concat(['f_throne', 'f_standard']), keeper: 'talk'}),
+  patronask: W('sit', 'manor', 'talksit', 'asking the house\'s steward for a contract at {b}', 'on the way to the steward at {b}', {at: TABLE.concat(['f_hearth']), keeper: 'talk'}),
+  loafmass: W('sit', 'seathall', 'eatsit', 'eating the new bread at Loaf Mass in {b}', 'on the way to Loaf Mass at {b}', {at: TABLE}),
+  roadfeast: W('sit', 'seathall', 'eatsit', 'at the Wayfarers\' Feast in {b}', 'on the way to the Wayfarers\' Feast at {b}', {at: TABLE}),
+  holdnight: W('sit', 'seathall', 'sipsit', 'drinking to the north at Hold Night in {b}', 'on the way to Hold Night at {b}', {at: TABLE}),
+  seathunt: W('gate', '', null, 'out in the pines with the house\'s huntsmen', 'riding out of {p} with the house\'s huntsmen', {})
 };
 /* the activity a hero off duty from the hall takes up in Greywater (no life engine for them): by the hour */
 export const OFF = {day: ['yard', 'drink', 'stroll', 'meal'], evening: ['drink', 'meal', 'dice'], night: ['drink']};
@@ -190,7 +229,7 @@ const STOOD = {sipsit: 'sip', eatsit: 'eat', readsit: 'read', writesit: 'read', 
 const KEEP = {smithy: /smith/, forge: /smith|forgemaster/, armoury: /armourer|fitter/, market: /trader|stallholder|seller|merchant|tinker/, tradepost: /factor/, apothecary: /apothecary/,
   jeweller: /jeweller|gem/, tailor: /tailor|seamstress/, bakery: /baker/, bank: /moneychanger|clerk/, temple: /priest|acolyte/, shrine: /hermit/, library: /librarian|scholar|copyist/,
   guild: /guild clerk|guildmaster|quartermaster/, barracks: /watch/, arms: /arms master|sergeant|tutor/, stables: /ostler|groom|farrier/, bathhouse: /bath|masseur/, spa: /spa|bath|masseuse/,
-  poorhouse: /almoner|sister/, manor: /noble|steward|lady|footman/, castle: /castellan|herald/, inn: /innkeeper|cook|pot-boy|chambermaid/, tavern: /barkeep|serving|cellar/, lodge: /hunter|ranger/};
+  poorhouse: /almoner|sister/, manor: /noble|steward|lady|footman/, seathall: /noble|steward|lady|footman/, castle: /castellan|herald/, inn: /innkeeper|cook|pot-boy|chambermaid/, tavern: /barkeep|serving|cellar/, lodge: /hunter|ranger/};
 
 /* opening hours by kind of building (the user, 3 Nov: "there usually would be NPCs that work there... until closing where
    they would leave and the lights in the place should go off"): [opens, closes] in hours of the day, a close past
@@ -200,8 +239,14 @@ export const HOURS = {tavern: [11, 25], longhouse: [11, 25], taleroom: [17, 25],
   market: [8, 18], tradepost: [8, 18], apothecary: [8, 18], jeweller: [9, 18], tailor: [8, 18], armoury: [8, 18], bank: [9, 17], guild: [8, 20], board: [7, 21],
   smithy: [7, 19], forge: [7, 19], anvilhall: [7, 19], bakery: [5, 14], library: [9, 18], courthall: [9, 16], stables: [6, 21], coltbarn: [7, 19], arms: [7, 20], arena: [10, 19],
   bathhouse: [8, 21], spa: [8, 21], stage: [14, 23], docks: [6, 20], shipwrights: [7, 19], boathouse: [7, 19], lodge: [6, 20], pithead: [6, 20], mine: [6, 20],
-  inn: null, barracks: null, temple: null, shrine: null, churchhouse: null, cemetery: null, poorhouse: null, manor: null, castle: null, home: null, yard: null, gardens: null, square: null,
-  watchhut: null, bothy: null, lifeboathouse: null, wisphouse: null, fold: null, weirs: null, barn: null, fortune: [10, 22], prizebooth: [10, 20], tiltyard: [9, 19], stiltloft: [9, 19]};
+  inn: null, barracks: null, temple: null, shrine: null, churchhouse: null, seathall: null, cemetery: null, poorhouse: null, manor: null, castle: null, home: null, yard: null, gardens: null, square: null,
+  watchhut: null, bothy: null, lifeboathouse: null, wisphouse: null, fold: null, weirs: null, barn: null, fortune: [10, 22], prizebooth: [10, 20], tiltyard: [9, 19], stiltloft: [9, 19],
+  // the third batch (iq-m5-189): those of the night or always open stay null (the Rag Court, the customs men's shore
+  // watch, the furnace, the bell boatman's tide, the sluice in a flood, the drovers, the refuge, the moon tide, a
+  // caravan's and a war camp's tents, the settlers' hut)
+  rollsroom: [9, 18], cuttershall: [8, 18], smackhouse: [5, 20], icehut: [5, 16], lawhouse: [8, 20], cordhouse: [8, 18], militiahall: [7, 20], hedgeshed: [6, 19], reedstore: [6, 20],
+  herbhouse: [5, 19], cartyard: [5, 20], passhouse: [6, 20], eggerhut: [5, 20], mummerscart: [12, 23], beastwagon: [9, 21], fitter: [8, 18],
+  ragcourt: null, customhouse: null, furnacehouse: null, bellhut: null, sluicehouse: null, droveyard: null, refuge: null, driftstore: null, masterwagon: null, commandtent: null, settlerhut: null};
 export const hoursOf = B => !B || B.sq ? null : B.chapter || B.guildHall ? null : B.svc in HOURS ? HOURS[B.svc] : B.spec ? [8, 18] : null;
 export function isOpen(B, hour){ const H = hoursOf(B); if (!H) return true; const h = hour < H[0] ? hour + 24 : hour; return h >= H[0] && h < H[1]; }
 const atB = (B, w, m) => w.x >= B.x - m && w.x <= B.x + B.w + m && w.y >= B.y - m && w.y <= B.y + B.h + m;
@@ -453,7 +498,7 @@ function haulStart(map, w, B){
 }
 function haulBeat(w){ w.anim.work = 'rummage'; }
 
-/* where the keeper stands to serve a hero at a piece of furniture f (iq-m5-194): across it from the hero; where that is
+/* where the keeper stands to serve a hero at a piece of furniture f (iq-m5-191): across it from the hero; where that is
    wall (a counter against the wall) at one of its ends, on the far side of the line through it, facing the hero over its
    corner; beside the hero only when neither is free. Returns [x, y] with .how ('across', 'end' or 'beside'), or null */
 export function keeperSpot(d, w, f){

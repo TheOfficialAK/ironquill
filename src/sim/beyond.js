@@ -27,7 +27,7 @@ export function beyondNow(g, seen){ const B = (g && g.realm && g.realm.beyond) |
 /* who was there, as the scene needs them (name, calling, level; their kit is drawn from their calling) */
 export const snapParty = (g, names) => names.filter(n => g.heroes[n]).slice(0, 6).map(n => ({name: n, cls: g.heroes[n].cls, lv: g.heroes[n].lv || 1, sub: g.heroes[n].sub || null}));
 export const beyondList = g => (((g || {}).realm || {}).beyond || {}).list || [];
-/* the older happenings to watch again (iq-m5-194; the missed items of 3 Nov: "a WATCH list of older happenings beyond
+/* the older happenings to watch again (iq-m5-191; the missed items of 3 Nov: "a WATCH list of older happenings beyond
    the dungeon"): the notes kept (BEYOND.keep), newest first, each with whether it can be watched yet (a lent hero still at
    the job has no ending to play: still: true). Read by the WATCH AGAIN sheet (view/beyondsheet.js) from the realm feed */
 export const WATCH_LIST = {show: 6};

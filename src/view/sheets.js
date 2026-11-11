@@ -45,6 +45,7 @@ export const SHEETS = {
   // the guild as a whole (the GUILD tab: the Guild screen and its tiles, iq-m5-176, D1; each tile one tap)
   guild: {name: 'THE GUILD', tab: 'guild', from: ['tab:guild', 'realm'], often: true},
   charter: {name: 'THE CHARTER', tab: 'guild', from: ['guild'], often: true},
+  epic: {name: 'THE WAY SO FAR', tab: 'company', from: ['run', 'quest']},      // an epic journey's route as walked (iq-m5-187, view/epicview.js)
   ledger: {name: 'THE LEDGER', tab: 'guild', from: ['guild', 'hallmap', 'realm', 'town', 'run'], often: true},      // (the gold in the strip opens it on every screen, iq-m5-184)
   treasury: {name: 'THE TREASURY', tab: 'guild', from: ['guild', 'banner'], often: true},
   household: {name: 'THE HOUSEHOLD', tab: 'guild', from: ['guild', 'hallmap'], often: true},      // (the lodge on the hall map, iq-m5-184)
@@ -82,7 +83,7 @@ export const SHEETS = {
   place: {name: null, tab: null, from: ['realm', 'feed']},
   group: {name: null, tab: null, from: ['realm']},
   feed: {name: 'THE REALM FEED', tab: null, from: ['realm']},
-  beyond: {name: 'WATCH AGAIN', tab: null, from: ['feed']},      // the older happenings beyond the dungeon (iq-m5-194)
+  beyond: {name: 'WATCH AGAIN', tab: null, from: ['feed']},      // the older happenings beyond the dungeon (iq-m5-191)
   request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild', 'feed']},
   away: {name: 'SINCE YOU LEFT', tab: null, from: ['realm']},
   quests: {name: 'QUESTS', tab: null, from: ['realm', 'town', 'life', 'guild', 'feed'], often: true},      // the one quest book (iq-m5-176, C1): QUESTS, THE STORY, LEGENDS, THE END GAME

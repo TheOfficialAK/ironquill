@@ -1,4 +1,4 @@
-# The Long Hunt's frost elk (iq-m5-194; agreed 3 Nov, the missed items: "an elk for the Long Hunt, the old tusker still
+# The Long Hunt's frost elk (iq-m5-191; agreed 3 Nov, the missed items: "an elk for the Long Hunt, the old tusker still
 # stands in"). Exec'd last by sprites.py, after grand126.py, so every older sprite keeps its place in the atlas and only
 # this one is appended. In scope from monsters80.py: S, reg, limb, poly, blob, lit, dots, legset, QW, QH, QX, QY, HRN, DARK.
 # The World Builder's language (.claude/skills/pixel-world-design): side-on facing right on the beasts' 36 x 30 canvas

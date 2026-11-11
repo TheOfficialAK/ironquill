@@ -141,12 +141,12 @@ pilot; **7B, the story epics are added on top of Acts III to V's steps, so the s
 
 | Item | Agreed | Source |
 |---|---|---|
-| ~~An elk for the Long Hunt (the old tusker still stands in), through the art pipeline.~~ Built in iq-m5-194. | 3 Nov (missed items, accepted) | checkpoint "Missed" 7; m5-living iq-m5-116 |
-| ~~The Frost Giants' Howe at a giant's scale: furniture and doors scaled up in its rooms (a World Builder job).~~ Built in iq-m5-194. | 3 Nov (realism audit) | checkpoint, realism audit "Dungeons"; m5-living iq-m5-116 |
-| ~~A WATCH list of older happenings beyond the dungeon (the chip now lasts a day; the list is still missing).~~ Built in iq-m5-194 (WATCH AGAIN, from the realm feed). | 3 Nov (missed items) | checkpoint "Missed" 8 |
-| ~~The rules ledger's gaps held only by eye: the Company's four never split over pages, the lair door card in the UI audit, squads' quests and standing, unlearned book skills hidden, natural talk's replies, the start page's still land. Each wants a check.~~ Built in iq-m5-194 (the chronicle's three lines remains). | 3 Nov (every rule held by a check) | `tools/police/rules.mjs` gap entries; readiness "rules ledger" |
-| ~~The ground's fallback: a checkerboard flashes in the Guild Quarter while a ground chunk is still baking under heavy load.~~ Built in iq-m5-194 (a plain tone a floor). | 3 Nov | m5-living iq-m5-094 "Not done" |
-| ~~A keeper stands beside the hero, not across the counter, where the counter is against a wall. Minor.~~ Built in iq-m5-194 (at the counter's end; held by a check). | 3 Nov | m5-living iq-m5-083 "Open" |
+| ~~An elk for the Long Hunt (the old tusker still stands in), through the art pipeline.~~ Built in iq-m5-191. | 3 Nov (missed items, accepted) | checkpoint "Missed" 7; m5-living iq-m5-116 |
+| ~~The Frost Giants' Howe at a giant's scale: furniture and doors scaled up in its rooms (a World Builder job).~~ Built in iq-m5-191. | 3 Nov (realism audit) | checkpoint, realism audit "Dungeons"; m5-living iq-m5-116 |
+| ~~A WATCH list of older happenings beyond the dungeon (the chip now lasts a day; the list is still missing).~~ Built in iq-m5-191 (WATCH AGAIN, from the realm feed). | 3 Nov (missed items) | checkpoint "Missed" 8 |
+| ~~The rules ledger's gaps held only by eye: the Company's four never split over pages, the lair door card in the UI audit, squads' quests and standing, unlearned book skills hidden, natural talk's replies, the start page's still land. Each wants a check.~~ Built in iq-m5-191 (the chronicle's three lines remains). | 3 Nov (every rule held by a check) | `tools/police/rules.mjs` gap entries; readiness "rules ledger" |
+| ~~The ground's fallback: a checkerboard flashes in the Guild Quarter while a ground chunk is still baking under heavy load.~~ Built in iq-m5-191 (a plain tone a floor). | 3 Nov | m5-living iq-m5-094 "Not done" |
+| ~~A keeper stands beside the hero, not across the counter, where the counter is against a wall. Minor.~~ Built in iq-m5-191 (at the counter's end; held by a check). | 3 Nov | m5-living iq-m5-083 "Open" |
 | The local-storage copy and record trimming (see section 2, if the user says yes). | 7 Nov | m5-living iq-m5-134 |
 
 ## 5. M6
