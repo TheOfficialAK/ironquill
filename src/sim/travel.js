@@ -5,7 +5,7 @@
    share of the time and of the distance, so the map can show the Company walking, in a coach, on a boat or a ship.
    Seeded nothing: a plan depends only on the map, the weather and the guild. */
 import { NODES, ROADS, weatherAt, pathLen } from './realm.js';
-import { RIVERS, SEA_LANES, COACH_LINES, TRAVEL, REGIONS, regionsAt, NORTH_ROADS, TRAILS } from './world.js';
+import { RIVERS, SEA_LANES, COACH_LINES, TRAVEL, REGIONS, regionsAt, NORTH_ROADS, TRAILS, karrowWalked } from './world.js';
 import { hasPerk } from './houses.js';
 import { roadK, roadsKey } from './roads.js';      // the guild's paved roads and bridges (Treasury II, W4)
 import { roadLine, groundAt } from './roadline.js';      // the roads' own lines (iq-m5-067): walked along the curve the map draws
@@ -26,6 +26,9 @@ function edges(){
   for (const road of NORTH_ROADS) for (let i = 0; i + 1 < road.length; i++) add(road[i], road[i + 1], 'foot', roadLine(road[i], road[i + 1]), 0, [NODES[road[i]], NODES[road[i + 1]]]);
   for (const T of TRAILS) for (let i = 0; i + 1 < T.ways.length; i++){ const a = T.ways[i], b = T.ways[i + 1], pts = roadLine(a, b), hl = pathLen([NODES[a], NODES[b]]), go = -trailGoing([NODES[a], NODES[b]], T);
     EDGES.push([a, b, 'foot', pts, 0, hl, go], [b, a, 'foot', pts.slice().reverse(), 0, hl, go]); }
+  // the Underway (iq-m5-219): the Lamp Road under the mountains between Karrowdeep's gates, a lit road walked on foot once
+  // the Company has walked The Long Dark of Karrowdeep (plan0 leaves it out for a guild that has not: karrowWalked)
+  if (NODES.k_west && NODES.k_east){ const a = 'k_west', b = 'k_east', pts = [NODES[a], NODES[b]], hl = pathLen(pts), go = -UNDERWAY.going; EDGES.push([a, b, 'foot', pts, 0, hl, go, 'underway'], [b, a, 'foot', pts.slice().reverse(), 0, hl, go, 'underway']); }
   for (const line of COACH_LINES) for (let i = 0; i + 1 < line.length; i++) add(line[i], line[i + 1], 'coach', roadLine(line[i], line[i + 1]), 0, [NODES[line[i]], NODES[line[i + 1]]]);
   // a river's stretch between landings follows its bends: the points from one landing's nearest point to the next's
   const stretch = (pts, a, b) => { const ia = nearest(pts, NODES[a]), ib = nearest(pts, NODES[b]); const s = pts.slice(Math.min(ia, ib), Math.max(ia, ib) + 1); s[0] = NODES[ia < ib ? a : b]; s[s.length - 1] = NODES[ia < ib ? b : a]; return ia < ib ? s : s.reverse(); };
@@ -40,6 +43,8 @@ function nearest(pts, p){ let best = 0, bd = Infinity; pts.forEach((q, i) => { c
 const GOING = {farm: 1, marsh: 1.3, ash: 1.15, peaks: 1.35};
 function goingOf(pts){ const [x, y] = pts[Math.floor(pts.length/2)] || pts[0]; let best = 'farm', bd = Infinity;
   for (const R of regionsAt(x, y).map(e => e[1])){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = R.ground; } } return GOING[best] || 1; }
+/* the Underway's going: a level road under the mountain, its lamps lit, slower than a road only for the dark between (iq-m5-219) */
+export const UNDERWAY = {going: 1.1};
 /* a trail's going (iq-m5-187): slower than any road over the same ground, and slower still over scree, snow and deep
    forest; read along its chord (eight points), a carved stair the slowest of all */
 export const TRAIL_GOING = {farm: 1.15, wood: 1.3, hills: 1.4, marsh: 1.5, ash: 1.3, peaks: 1.6, fells: 1.55, snow: 1.9, weald: 1.45, stair: 1.8};
@@ -57,7 +62,7 @@ function edgeHours(g, mode, len, dir, go){
    boats and ships may be used (a fare per hour of each, at local prices) */
 const PLANS = new Map();
 export function planTrip(g, a, b, paid, priceK, startPt, endPt){
-  const W = weatherAt(g), ck = [a, b, paid ? 1 : 0, W.k, W.sev, (g.realm || {}).stable || 0, hasPerk(g, 'coach') ? 1 : 0, startPt || '', endPt || '', Math.round((priceK || 1)*100), roadsKey(g)].join('|');
+  const W = weatherAt(g), ck = [a, b, paid ? 1 : 0, W.k, W.sev, (g.realm || {}).stable || 0, hasPerk(g, 'coach') ? 1 : 0, startPt || '', endPt || '', Math.round((priceK || 1)*100), roadsKey(g), karrowWalked(g) ? 'u' : ''].join('|');
   if (PLANS.has(ck)) return PLANS.get(ck);
   const out = plan0(g, a, b, paid, priceK, startPt, endPt); if (PLANS.size > 500) PLANS.clear(); PLANS.set(ck, out); return out;
 }
@@ -71,7 +76,7 @@ function plan0(g, a, b, paid, priceK, startPt, endPt, avoid){
   while (Q.length){
     let k = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[k][0]) k = i; const [h, n, m] = Q.splice(k, 1)[0];
     const cur = best.get(key(n, m)); if (!cur || h > cur.h + 1e-9) continue; if (n === b) break;
-    for (const e of ADJ().get(n) || []){ const [, to, mode, , dir, hl, go] = e; if (mode !== 'foot' && !paid) continue; if (avoid && ((n === avoid[0] && to === avoid[1]) || (n === avoid[1] && to === avoid[0]))) continue;
+    for (const e of ADJ().get(n) || []){ const [, to, mode, , dir, hl, go] = e; if (mode !== 'foot' && !paid) continue; if (e[7] === 'underway' && !karrowWalked(g)) continue; if (avoid && ((n === avoid[0] && to === avoid[1]) || (n === avoid[1] && to === avoid[0]))) continue;
       const hh = h + edgeHours(g, mode, hl, dir, go)*roadK(g, n, to, mode) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
       if (!best.has(kk) || hh < best.get(kk).h - 1e-9){ best.set(kk, {h: hh, prev: [n, m, e]}); Q.push([hh, to, mode]); } }
   }

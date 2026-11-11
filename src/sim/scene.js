@@ -243,7 +243,7 @@ export function buildArea(seed, map, land){
   // pass and the fen
   const CC = map === 'bivouac' && land && land.camp ? land.camp : null;
   const dens = CC ? CC.dens || .1 : {woods: .2, road: .12, camp: .14, shrine: .1, crossroads: .08, ford: .1, bridge: .1, ruin: .1, pass: .05, fen: .05, farm: .03, battle: .04, barn: .06}[map] ?? .1;
-  const country = CC && CC.country ? CC.country : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : terrain === 'hills' ? 'hills' : region === 'heartland' ? 'field' : 'wood';
+  const country = CC && CC.country ? CC.country : land && land.flora ? land.flora : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : terrain === 'hills' ? 'hills' : region === 'heartland' ? 'field' : 'wood';      // (an epic's trek names its own: alpine, glacier, weald; iq-m5-219)
   const FL = CC ? campFlora(country, CC.month) : sceneFlora(country), TR = FL.trees, UN = FL.under, UNSOFT = UN.filter(([k]) => !isSolid(k));
   const gr = rng(hashSeed('grove', seed, map)), groves = Array.from({length: 14}, () => ({x: gr.range(0, W), y: gr.range(0, H), t: gr.weighted(TR), u: gr.weighted(UN)}));
   const grove = (x, y) => { let b = groves[0], bd = 1e9; for (const g of groves){ const dd = (g.x - x)**2 + ((g.y - y)*1.4)**2; if (dd < bd){ bd = dd; b = g; } } return b; };

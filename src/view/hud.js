@@ -88,6 +88,7 @@ import { theCamp, CAMP_TUNE } from '../sim/camps.js';
 import { campWatch, campLine } from '../sim/campnight.js';
 import { SERVICE_USE } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
+import { makersSheet } from './makerssheet.js';
 import { treasuryTab, worksSheet, auctionSheet, gamesSheet, commissionSheet, crusadeBlocks } from './treasurysheet.js';
 import { patronBlocks } from './treasury2sheet.js';
 import { TOWNS } from '../world/towns.js';
@@ -1431,6 +1432,7 @@ export class Hud {
     } else if (m.k === 'building'){ buildingSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'keeper'){ keeperSheet(this, g, x, y, w, h, closeBtn);      // the person in charge of a place (iq-m5-115)
     } else if (m.k === 'life'){ lifeSheet(this, g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'makers'){ makersSheet(this, g, x, y, w, h, closeBtn, para);      // Larkspire's makers (iq-m5-219)
     } else if (m.k === 'svcs'){ svcsSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'svc'){ svcSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'ledger'){ ledgerSheet(this, g, x, y, w, h, closeBtn, para);

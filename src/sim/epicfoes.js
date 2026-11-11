@@ -50,7 +50,7 @@ export function epicTrait(run, f, k, heroes, tgt, A){
     A.log(run, `${f.name} drops from the rocks above onto ${lone.name}!`, 'warn'); return true; }
   f.famCD = (f.famCD == null ? 4 + run.mr.range(0, 4) : f.famCD) - A.DT;
   if (T === 'dark' && tgt && d < 2.2 && !(f.noiseT > run.t)){ f.noiseT = run.t + EF.noise.cd;
-    const reach = run.heroes.some(h => h.alive && QUIET.includes(h.cls)) ? EF.noise.quiet : EF.noise.r; let n = 0;
+    const reach = run.heroes.some(h => h.alive && (QUIET.includes(h.cls) || (h.pwK && h.pwK.quiet))) ? EF.noise.quiet : EF.noise.r; let n = 0;      // (a rogue or ranger, or the Quiet Staff, iq-m5-219)
     for (const o of run.foes) if (o.alive && !o.aware && !o.boss && !o.kit && o.k && o.k.trait === 'dark' && A.dist(o, f) < reach){ o.aware = true; o.dormant = false; o.target = tgt; n++; }
     if (n && (!run.noiseLog || run.t - run.noiseLog > EF.noise.log)){ run.noiseLog = run.t; A.log(run, `The noise of the fight carries: ${n > 1 ? 'more of the Lightless come' : 'another of the Lightless comes'} out of the dark.`, 'warn'); }
     return false; }
