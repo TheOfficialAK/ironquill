@@ -521,3 +521,27 @@ they are; the HALL tab up from the vault level; a free raid camera with tap to f
 second"); the screen kept awake with a screensaver after 30 minutes (the wake lock let go after an hour in it); a rival
 guild's page going back where it came from. Checks `tools/police/uifix203.mjs`, `tools/uifix203.cjs`; details in
 `docs/m5-living.md`. Not merged to main; the parent may renumber the token at release.
+
+## Addendum, 11 Nov: iq-m5-214 the watchdogs and the words gate (branch `work-watch214`, from main at iq-m5-197, merged with main at iq-m5-200, iq-m5-204 and iq-m5-223)
+The history audit's recommendations 3, 4 and 9 (prevention kinds 1, 2, 3 and 6), signed off 11 Nov: the stillness watchdog
+(`src/sim/watchdog.js`, collected around every live check by `tools/police/watch.mjs`, known failures with owners and expiry in
+`tools/police/known.json`), the progress watchdog (`src/sim/progress.js`: the way forced rung by rung, a warning, with its talk in
+`sim/talkrun.js` `forced` and `talkbank.js FEATURES`), and words that fit the speaker (`src/sim/wordfit.js`, the language engine's
+property test `wordsFit`; it also fails any filled line longer than `TALK_FIT`, and a mood's flourish never makes one: main's
+"1 line longer than a bubble" is fixed). Checks after the merge with iq-m5-223: determinism "same" on all 25 cases, 24 identical to
+main, "night camp four" (seed 7331) differing because the progress watchdog climbs rung 1 at a goal-less stall on floor 3 (the
+stall came with main's iq-m5-199/200); continuity 20 30 "no breaks"; police `--quick` 1 error, the fight plan's "no pull into a
+passage", which fails the same on main (Battle AI's); the watchdogs saw 3,497 runs and maps: 998 still with no reason (the known
+freezes, warnings owned by `work-tacticsC175` and `work-dfix202` until 18 Nov), no sprints, no foe left unnoticed, no idle party,
+no stalled fight, the way forced 3 times. Next: when those two builds land, the known entries should fall away; any left after
+18 Nov turn into errors. Not merged to main.
+
+The engine pass (`--since origin/main --engines=logic,continuity,language`, quick):
+
+| Engine | Rules | Checks run | Errors | Warnings | Result | What it caught |
+|---|---|---|---|---|---|---|
+| language | 41 | 102 of 117 | 1 | 60 | FAIL | No pull into a passage in any of the line-ups under a Careful Charter with "Hold the doorways". |
+| logic | 71 | 156 of 175 | 1 | 132 | FAIL | No pull into a passage in any of the line-ups under a Careful Charter with "Hold the doorways". |
+| continuity | 25 | 76 of 92 | 1 | 94 | FAIL | No pull into a passage in any of the line-ups under a Careful Charter with "Hold the doorways". |
+
+Each engine's one error is the same Battle AI check named above (failing on main too); nothing of this build's.
