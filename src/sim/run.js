@@ -18,6 +18,7 @@ import { tacTalk, tacLine, TAC_TALK_GAP } from './battlecalls.js';      // the p
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS, GRAND_BOSS } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
+import { WARD_SAY } from './talkbank.js';      // the Steward's party's words in a raid (iq-m5-218)
 import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP, MASTER_HP } from './monsters.js';
 import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-m5-081)
 import { rollGem, gemName } from './forge.js';
@@ -299,6 +300,7 @@ function refresh(run, h){
   h.fitW = SLOTS.map(sl => h.gear && h.gear[sl] && h.gear[sl].fit && h.gear[sl].fit.k).filter(Boolean);      // fitted against a dungeon weather (sim/wayfare.js FIT, iq-m5-189): never a stat
   h.lvF = levelFactor(h.lv || run.level, run.level);
   h.mult = m; h.maxHp = Math.round(CLASSES[h.cls].hp * (.55 + .45*m) * (1 + st.hp) * (hasTrait(h, 'strong') ? 1.05 : 1) * h.lvF); h.hp = Math.round(h.maxHp * frac); h.power = Math.round(gearScore(h));
+  if (h.wardK){ h.mult *= h.wardK; h.maxHp = Math.max(1, Math.round(h.maxHp*h.wardK)); h.hp = Math.round(h.maxHp * frac); }      // the Steward's party: no heroes, their strength by the hall (iq-m5-218)
 }
 const has = (h, u) => !!(h && h.uq && h.uq.has(u));
 /* ------------------------------------------------------------------ legendary and ancestral powers (iq-m5-199, sim/powers.js)
@@ -639,7 +641,7 @@ function spawnFoe(run, kind, x, y, room, o){
 /* ------------------------------------------------------------------ helpers */
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const living = arr => arr.filter(e => e.alive);
-const standing = run => run.heroes.filter(h => h.alive && !h.downed);
+const standing = run => run.heroes.filter(h => h.alive && !h.downed && !h.safe);
 function logLine(run, text, kind){ run.log.push({t: run.t, text, kind: kind || ''}); if (run.log.length > 80) run.log.shift(); run.events.push({type: 'log', text, kind}); }
 function bubble(run, h, text, t){ if (h && h.team === 0 && !wordsFit(text, h)) return; run.bubbles = run.bubbles.filter(b => b.id !== h.id); run.bubbles.push({id: h.id, text, t: t || Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055))}); }
 /* barks draw from the cosmetic stream so talk never shifts the simulation's own dice */
@@ -1440,7 +1442,7 @@ function secondWind(run, h){
 
 /* ------------------------------------------------------------------ combat */
 function hurt(run, src, tgt, amount, kind){
-  if (!tgt.alive || tgt.downed) return;
+  if (!tgt.alive || tgt.downed || tgt.safe) return;      // (a warden fallen back to the hall is out of it, iq-m5-218)
   const k = tgt.team === 0 ? CLASSES[tgt.cls] : KF(tgt);
   // mechanics, rot and thorns land as a share of health: armour and gear do not soften them, only a ward does
   const raw = kind === 'mech' || kind === 'rot' || kind === 'thorns';
@@ -1522,6 +1524,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.gates && tgt.gates.length && tgt.hp - dmg < tgt.maxHp*tgt.gates[0]){ dmg = Math.max(0, tgt.hp - Math.round(tgt.maxHp*tgt.gates[0])); gate = true; }
   if (tgt.spare && dmg >= tgt.hp) dmg = Math.max(0, tgt.hp - 1);      // (others who turn on the party yield, they are never killed: sim/meet.js, iq-m5-110)
   if (globalThis.__IQ_DEALT && hero && tgt.team === 1 && dmg > 0){ const D = globalThis.__IQ_DEALT; D[hero.cls] = (D[hero.cls] || 0) + Math.min(dmg, Math.max(0, tgt.hp)); }      // (a tool's tally of who deals the damage, tools/gradetest.mjs DEALT=1, iq-m5-137; never read by the game)
+  if (tgt.warden){ const floor = Math.ceil(tgt.maxHp*WARD_FLOOR); dmg = Math.min(dmg, Math.max(0, tgt.hp - floor)); }      // the Steward and the wardens are never downed: they fall back first (iq-m5-218)
   tgt.hp -= dmg; tgt.anim.hit = .25;
   if (tgt.aura === 'thorns' && run.lad && kind !== 'thorns') thornsBack(run, src, tgt, dmg, lApi(run));
   if (tgt.team === 0 && tgt.cls === 'berserker' && dmg > 0 && !raw){ tgt.rage = Math.min(CLASS_TUNE.rage.max, (tgt.rage || 0) + 1); tgt.rageT = run.t; }
@@ -3172,7 +3175,7 @@ function stageBoss(run, kit){
    from cover, and raiders move warily. Guards on post wait in the approach's alcoves; the off shift and the heroes at
    home come when the alarm goes up. Seeded and replayable from its inputs, like a contract. */
 const RAIDER = {knight: 'r_knight', ranger: 'r_ranger', mage: 'r_mage', cleric: 'r_cleric', paladin: 'r_knight', berserker: 'r_knight', rogue: 'r_ranger', warlock: 'r_mage', bard: 'r_cleric'};
-export const HOME = 1.2, AMBUSH = 1.8, WARY = .88;
+export const HOME = 1.2, AMBUSH = 1.8, WARY = .88, WARD_FALL = .16, WARD_FLOOR = .1;      // (the Steward's party falls back at a sixth of its health, never below a tenth)
 /* a defender's home advantage now: the raid's shared figure (vault.js homeAdvantage), plus their own: a guard knows the
    post (+5%), a good mood steadies (+3%) and a bad one shakes (-4%), and the vault level below is fortified ground
    (+1.5% a treasure room level while fighting down there) */
@@ -3181,7 +3184,7 @@ function homeOf(run, h){
   if (h.x >= run.d.raid.zoneX) m += .015*R.vt;
   return Math.max(1, m);
 }
-const AMBUSH_BY = {guard: 2, home: 1.6, sleep: 1.3};
+const AMBUSH_BY = {guard: 2, gate: 1.6, home: 1.6, sleep: 1.3};
 export function newRaid(o){
   // (the Quarter as it stood: its new wings and the founders' memorial, sim/vault.js hallTre; none in a raid that began before them)
   const H0 = o.hall || {}, tre = {wings: Object.fromEntries(Object.entries(H0.wings || {}).map(([id, st]) => [id, {start: 0, done: st === 'built' ? 0 : null}])), ...(H0.memorial ? {memorial: {start: 0, done: H0.memorial === 'built' ? 0 : null}} : {})};
@@ -3214,6 +3217,17 @@ export function newRaid(o){
     const [x, y] = p.post === 'guard' ? (P.posts.length ? P.posts[post++ % P.posts.length].map(v => v + .5) : spotIn('chamber', i)) : spotIn(p.room || 'great', i);
     h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; h.resp = null;
     run.heroes.push(h);
+  });
+  // the Steward and the gate wardens (iq-m5-218, the guild growth's G5; the user, 8 Nov): a small defence party of their own,
+  // not heroes (no XP, mood or wound settled after), each where the hour had them, and the warden on watch at the gate
+  (o.wardens || []).forEach((p, i) => {
+    const c = CLASSES[p.cls], h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, sub: null, lv: p.lv || run.level, xp: 0, perks: [], sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
+      hp: c.hp, maxHp: c.hp, mult: 1, cd: 0, cd2: 0, cd3: 0, alive: true, downed: false, dead: false, facing: 1, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null, traits: p.traits || [],
+      gear: p.gear || {}, acumen: p.acumen || .55, baseAcumen: p.acumen || .55, bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, post: p.post === 'gate' ? 'gate' : p.post, room: p.room, ambush: false,
+      fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}, warden: p.role || 'warden', mood: p.mood || 0, wardK: p.k || .6};
+    refresh(run, h); h.hp = h.maxHp;
+    const [x, y] = spotIn(p.room === 'gate' ? 'gate' : p.room === 'gatelodge' && L.rooms.gatelodge && L.rooms.gatelodge.tier > 0 ? 'gatelodge' : 'great', 40 + i);
+    h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; h.resp = null; run.heroes.push(h);
   });
   // the raiders, in a file up the road
   const [ex, ey] = P.entry;
@@ -3252,7 +3266,7 @@ function raiseAlarm(run, why, who){
 /* when each defender gets moving: guards on post at once, the sleepers soon, the rest of the hall a little later */
 function respond(run, h){
   const R = run.raid; if (R.alarm == null) return false;
-  if (h.resp == null) h.resp = R.alarm + (h.post === 'guard' ? 0 : h.post === 'sleep' ? 3 + run.r()*2 : 2 + run.r()*3);
+  if (h.resp == null) h.resp = R.alarm + (h.post === 'guard' || h.post === 'gate' ? 0 : h.post === 'sleep' ? 3 + run.r()*2 : 2 + run.r()*3);
   return run.t >= h.resp;
 }
 function raiderAct(run, f){
@@ -3264,7 +3278,7 @@ function raiderAct(run, f){
     if (mate){ const n = Math.round(roll(run, k.heal)*f.scale); mate.hp = Math.min(mate.maxHp, mate.hp + n); f.cd2 = k.healRate; f.anim.cast = .5; run.events.push({type: 'heal', x: mate.x, y: mate.y, n, id: mate.id}); } }
   // a defender close by and in sight: fight (a raider running for the gate only fights what blocks the way)
   const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => dist(h, f) < (f.phase === 'out' ? 1.6 : 4.5) && sees(h)), foe = ((k.proj || TAC.use.raid) && f.phase !== 'out' && inSight.length ? foeTarget(run, f, inSight, {los: (a, b) => sees(b)}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-167; its blades by role too, iq-m5-175)
-  const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && sees(f.target) ? f.target : null;
+  const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && sees(f.target) ? f.target : null;      // (never a warden who has fallen back: a blow cannot reach them, iq-m5-235)
   const struck = T0 && dist(T0, f) < 7 && f.phase !== 'out' ? T0 : null;
   // an empty-handed raider running for it fights what blocks the way only for a few seconds, then shoves past
   if (f.phase === 'out' && !f.carry && foe) f.blockT = (f.blockT || 0) + DT;
@@ -3324,7 +3338,7 @@ export function raidStep(run){
   // hero at home (or heard close by through a wall or a window: the Guild Quarter's houses stand apart) raises it; so does the first blow; the ward (Warded vault and up) raised it the moment they came in
   if (R.alarm == null && heroes.some(h => h.hp < h.maxHp)) raiseAlarm(run, 'Steel in the hall: the raiders are found!');
   if (R.alarm == null && run.tick % 20 === 0){
-    for (const h of heroes){ if (R.alarm != null) break;
+    for (const h of heroes){ if (R.alarm != null) break; if (h.warden) continue;      // (the wardens fight at the gate; the hall hears it when steel rings, iq-m5-218)
       const near = raiders.filter(f => zoneOf(run, f) === zoneOf(run, h) && dist(f, h) < (h.post === 'guard' ? 11 : 9) && (h.post === 'guard' || dist(f, h) < 6 || los(d, h.x, h.y, f.x, f.y)));
       if (!near.length || h.post === 'sleep') continue;
       if (h.post !== 'guard' || check(run, h, 'spot', null, 15 - Math.round((11 - dist(near[0], h)) / 3))) raiseAlarm(run, `${h.name} spots the raiders and raises the alarm!`, h); } }
@@ -3332,7 +3346,14 @@ export function raidStep(run){
   const seenBy = h => raiders.filter(f => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
   run.inFight = false;
   { const up = heroes.filter(h => respond(run, h) || h.post === 'guard'); tacStep(run, up, raiders.filter(f => up.some(h => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y))))); }      // the defenders' plan (iq-m5-167)
+  // the Steward's party falls back to the great hall when nearly spent, and stays there out of it (iq-m5-218)
+  for (const h of run.heroes) if (h.warden && h.alive){
+    if (!h.safe && h.hp <= h.maxHp*WARD_FALL){ h.safe = true; h.target = null; h.path = null; const back = run.heroes.filter(q => q.warden && q.safe).length, all = run.heroes.filter(q => q.warden).length;
+      logLine(run, back === all && all > 1 ? `${run.heroes.filter(q => q.warden).map(q => q.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} fall back to the hall.` : `${h.name} falls back to the great hall.`, 'warn');
+      bubble(run, h, run.br.pick(WARD_SAY.fall), 2.2); }
+    if (h.safe){ const [hx, hy] = run.d.raid.hallDoor; if (Math.hypot(hx - h.x, hy - 2 - h.y) > .6) travel(run, h, hx, hy - 2, CLASSES[h.cls].speed, {near: .5}); } }
   for (const h of heroes){
+    if (h.warden && h.post === 'gate' && !h.called && raiders.some(f => dist(f, h) < 6)){ h.called = true; bubble(run, h, run.br.pick(WARD_SAY.gate), 2.2); }
     const near = respond(run, h) || h.post === 'guard' ? seenBy(h) : raiders.filter(f => dist(f, h) < 2);
     if (near.length) run.inFight = true;
     if (heroAct(run, h, near)) continue;

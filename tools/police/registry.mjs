@@ -52,7 +52,8 @@ import * as W67 from './world67.mjs';
 import * as FL216 from './flat216.mjs';      // no flat sprite on any surface; every thing on its contact shadow (iq-m5-216)
 import * as NM231 from './names231.mjs';      // a hero's first and family name never the same word (iq-m5-233)
 import * as GP216 from './gaps216.mjs';      // the history audit's partial pieces (iq-m5-216)
-import * as PFD from './finder.mjs';      // the Party Finder (iq-m5-211)
+import * as PFD from './finder.mjs';
+import * as G218 from './guild218.mjs';      // the guild growth's G3 to G5 (iq-m5-218)      // the Party Finder (iq-m5-211)
 import * as X146 from './crossings146.mjs';      // a road scene's crossings and its water: no plank pasted on a river, nothing in the water that does not belong (iq-m5-146)
 import * as R67B from './realm67b.mjs';      // the realm map's placement: bridges, crossings, landings, pictures (iq-m5-067b)
 import * as W94 from './weather94.mjs';      // weather without flicker: eased, on the world, never indoors (iq-m5-094)
@@ -194,6 +195,7 @@ export function registry(o = {}){
     ['data', 'the Party Finder: rules and words', () => PFD.data()], ['sim', 'the Party Finder: runs over weeks', () => PFD.sim({days: quick ? 30 : 60, guilds: quick ? 1 : 2})], ['sim', 'the Party Finder: the Company carries on or waits', () => PFD.rule()],
     ['world', 'no flat sprite on any surface (iq-m5-216)', () => FL216.check({quick})], ['advise', 'what would want a 3D model next (iq-m5-216)', () => FL216.advise({quick})],
     ['data', 'language: words that fit the speaker', () => LG.wordsFit()],
+    ['data', 'five tiers for every room (iq-m5-218)', () => G218.g3()], ['world', 'the Garrison Ward and one bed a hero (iq-m5-218)', () => G218.g4()], ['sim', 'rivals of five to eighty, warbands and the Steward\'s defence party (iq-m5-218)', () => G218.g5({quick})],
     ['live', 'the watchdogs: summary', () => WG.summary()],
     ['tools', 'release checks', () => tools()]];
   function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };

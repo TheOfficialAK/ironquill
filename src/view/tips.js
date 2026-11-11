@@ -183,6 +183,7 @@ export const TIPS = {
     how: 'Every meeting moves it: help them in a dungeon or answer their requests and it warms; race them, turn them down or ambush them and it cools.', page: 'rivals'},
   rivalry: {title: 'Between the guilds', what: 'What has passed between a guild and yours: meetings on the road, in dungeons and towns, requests, raids and ambushes.', forWhat: 'Each one moved how that guild feels about yoll; a rivalry grows from these.',
     how: 'Read it on a guild\'s page, from the GUILDS list or a party\'s card on the realm map.', page: 'rivals'},
+  members: {title: 'Members', what: 'How many heroes a guild has on its roll: bands of five to a dozen, companies of a few dozen, and a handful of great guilds of sixty to eighty at the top.', forWhat: 'A bigger guild raids in a bigger warband, four to ten raiders, met by the watch on post and up to eight who answer the bell.', how: 'Rival guilds grow as they climb the ranks; the guild\'s own roll grows with its beds (BUILD on the HALL card).', page: 'rivals'},
   deepestBoard: {title: 'The deepest clear', what: 'The guilds ranked by the hardest grade of dungeon each has cleared, then by how many clears.', forWhat: 'Shows who is furthest down the road to the Ashgate.', how: 'Clear a harder grade to climb it; the GUILDS list is on the realm card\'s rank.', page: 'rivals'},
   fastestBoard: {title: 'The fastest clear', what: 'The guilds that have cleared their deepest grade, ranked by the hardest grade and then the quickest clear of it, in minutes underground.', forWhat: 'Bragging rights: a quick clear means a party that knows its work.', how: 'A strong, well-led party clears faster; summary contracts while you are away do not count.', page: 'rivals'},
   toll: {title: 'Toll chains', what: 'A lordling\'s men chaining a road for a toll, met on the Company\'s journeys in the heartland and Vellmarch.', forWhat: 'The best talker bargains: talked down for nothing, a bargain at half, a deal with a writ to carry, or no deal. With no deal the Company pays, or it comes to blows: a real fight on the road.',
@@ -332,7 +333,10 @@ export const USE_TIPS = {
   g_gatelodge: ['The gate lodge', 'The lodge at the estate\'s gate, raised when the square is paved.', 'Where the wardens keep watch over who comes and goes.'],
   g_lodge: ['The household lodge', 'Home of the guild\'s household: novices, porters, cooks, clerks and other helpers.', 'The helpers live here and set out from here on the guild\'s errands.'],
   g_stables: ['The stables', 'Stalls for the guild\'s horses, by the paddock.', 'Raised with the paddock as the grounds are restored.'],
-  g_guest: ['The guest house', 'Rooms for the guild\'s visitors.', 'Where guests of the guild stay when they call.']
+  g_guest: ['The guest house', 'Rooms for the guild\'s visitors.', 'Where guests of the guild stay when they call.'],
+  g_mess: ['The mess hall', 'The Garrison Ward\'s long hall of tables and hearths, beyond the paddock.', 'Where the heroes lodging in the ward eat together before the squads form up on the muster field.'],
+  muster: ['The muster field', 'The Garrison Ward\'s open ground by the mess hall, with the guild\'s standard at its head.', 'Where squads form up before they set out through the ward\'s gate.'],
+  ward: ['The Garrison Ward', 'New ground laid out beyond the paddock to the south-east, inside a wall and a gate of its own: the mess hall, the muster field, a drill ground and the plots of the four lodgings.', 'Where the guild\'s growing roster lodges: the Bunkhouse, Captains\' Row, the Long Barracks and the Garrison Keep.']
 };
 for (const [k, [title, what, forWhat]] of Object.entries(USE_TIPS)) TIPS['use:' + k] = {title, what, forWhat};
 
@@ -730,7 +734,7 @@ export function howFor(key, t){
     case 'supply': return SUPPLY_HOW[a] || 'The party packs these by itself; household porters add one more of each it ran short of.';
     case 'mat': return 'Salvage spare gear (a Forge gives more), or buy it from the Greywater merchant at 2.5 times its worth.';
     case 'use': if (ROOMS[String(a).slice(2)]) return howFor('room:' + String(a).slice(2)); return {g_great: 'Raise and improve rooms: the great hall mends with them.', g_gatelodge: 'Raised by itself when the guild reaches rank D.', g_lodge: 'Raised by itself once the hall is restored.',
-      g_stables: 'Raised by itself when the guild reaches rank B.', g_guest: 'Raised by itself when the guild reaches rank A.'}[a] || null;
+      g_stables: 'Raised by itself when the guild reaches rank B.', g_guest: 'Raised by itself when the guild reaches rank A.', g_mess: 'Raised by itself with the Garrison Ward, when the guild reaches rank D.', muster: 'Laid out with the Garrison Ward at rank D.', ward: 'Laid out by itself when the guild reaches rank D; raise its lodgings from BUILD on the HALL card as rank opens each.'}[a] || null;
     case 'helper': { const R = HROLES[HELPER_KEY[a] || a]; return R ? `Comes with ${R.arrive}. The Steward hires within the Purse; with BUILDING AND HIRING in your hands, use HIRE on the HOUSEHOLD.` : null; }
     case 'rarity': return RAR_HOW(a);
     case 'kind': return 'Dropped in dungeons, sold in markets and armouries, or forged at the forge.';

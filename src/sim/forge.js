@@ -14,7 +14,7 @@ import { POWERS, powerText, powersFor, pageOf, rollPages, isMakerPower } from '.
 import { powerAt, powerCap, dayNo, capRarity, gradeOfLevel } from './realm.js';
 import { trePay, treNote } from './treasury.js';
 import { matPrice, MAT_STOCK } from './steward.js';
-import { DAY, injured, guildLevel, coreRoster } from './hall.js';
+import { DAY, injured, guildLevel, coreRoster, forgeFx } from './hall.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { hhFx } from './household.js';
@@ -254,12 +254,17 @@ function reforge(g, it, wearer, r, ai){
 /* the hall clock moves the forge on: smiths work the queue front to back */
 export function forgeTick(g, secs, away){
   const F = fixForge(g); if (!F.queue.length) return;
-  let left = secs * smithSpeed(g, away); const A = new Set(away || []);
-  while (left > 0 && F.queue.length){
-    const job = F.queue.find(j => !j.fid || !(() => { const at = findItem(g, j.fid); return at && A.has(at.where); })());   // gear out on a contract waits for its wearer
-    if (!job) break;
-    const d = Math.min(left, job.left); job.left -= d; left -= d;
-    if (job.left <= 0){ F.queue.splice(F.queue.indexOf(job), 1); finish(g, job); }
+  // (iq-m5-218, G3: a tier IV forge's second hearth works two orders at once, a tier V's trip hammer 15% quicker)
+  const FX = forgeFx(tierOf(g)), A = new Set(away || []), taken = new Set(), ok = j => !j.fid || !(() => { const at = findItem(g, j.fid); return at && A.has(at.where); })();   // gear out on a contract waits for its wearer
+  const first = F.queue.filter(ok).slice(0, FX.lanes); for (const j of first) taken.add(j);      // each hearth starts on its own order
+  for (let lane = 0; lane < FX.lanes; lane++){
+    let left = secs * smithSpeed(g, away) * FX.fast, job = first[lane];
+    while (left > 0 && job){
+      const d = Math.min(left, job.left); job.left -= d; left -= d;
+      if (job.left > 0) break;
+      F.queue.splice(F.queue.indexOf(job), 1); finish(g, job);
+      job = F.queue.find(j => !taken.has(j) && ok(j)); if (job) taken.add(job);
+    }
   }
 }
 
