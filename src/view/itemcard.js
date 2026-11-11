@@ -15,6 +15,7 @@
    brackets for epic, a crest for legendary, a double frame with crest, gem and glow for ancestral. It takes the
    sheet's width, pages itself when it runs past the screen (never a scroll bar), and every line opens its tip. View
    only: reading it changes nothing. */
+import { whole } from '../sim/numfmt.js';
 import { fitWord } from '../sim/fitting.js';
 import { nine, blit, big } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
@@ -43,7 +44,7 @@ const AKCOL = {o: ['#ff9a7a', '#c84a3a', '#5e2222'], d: ['#a8d0ff', '#4a7ad0', '
 /* who can wear a piece, in words ("Knights, paladins and berserkers") */
 function whoWears(it){ const c = Object.keys(KIT).filter(k => canUse(k, it)).map(k => className(k).toLowerCase() + 's');
   if (c.length >= Object.keys(KIT).length) return 'Anyone'; if (!c.length) return 'Nobody'; const s = c.length === 1 ? c[0] : c.slice(0, -1).join(', ') + ' and ' + c[c.length - 1]; return s[0].toUpperCase() + s.slice(1); }
-const num = v => Math.round(v).toLocaleString('en');
+const num = v => whole(v);
 /* an affix's range in words for the card's right edge: "15-22%" */
 const rangeText = R => `${pc(R[0]).replace('%', '')}-${pc(R[1])}`;
 const temperWord = n => n === 1 ? 'Tempered once' : n === 2 ? 'Tempered twice' : `Tempered ${['', '', '', 'three', 'four', 'five'][n] || n} times`;

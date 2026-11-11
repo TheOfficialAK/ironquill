@@ -4,6 +4,7 @@
    one card for what matters on that screen, with speed controls at its right where time can be sped up. The strip
    sits below the iOS top fade on every phone (main.js layout: the safe-area inset plus a margin).
    Takes the Hud (h) for its hits and helpers; draws only text and panels. Nothing here changes the guild. */
+import { whole } from '../sim/numfmt.js';
 import { onDay, dateWord } from '../sim/calendar.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -40,7 +41,7 @@ function coin(g, x, y){ g.fillStyle = '#7a5a12'; g.fillRect(x, y + 1, 5, 4); g.f
 /* the strip: returns the y under it. o: {place, cloud} */
 export function statusStrip(h, g, W, top, o){
   const G = h.guild; if (!G) return top;
-  const place = String(o.place || '').toUpperCase(), gold = (G.gold || 0).toLocaleString('en'), S = saveState(h, o.cloud); let clock = clockLine(G);
+  const place = String(o.place || '').toUpperCase(), gold = whole((G.gold || 0)), S = saveState(h, o.cloud); let clock = clockLine(G);
   const pw = textWidth(place), gw = textWidth(gold) + 8, need = 8 + pw + 10 + gw + 10 + textWidth(clock) + 12 + 8, one = need <= W;
   // a narrow phone (the user, 11 Nov: the strip ran off an iPhone SE in "Storm and sleet"): the gold and the clock on a second
   // row, the year left out there; still too long, the clock on a row of its own. Never off the screen

@@ -2,6 +2,7 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
+import { whole } from './sim/numfmt.js';
 import { HAUL } from './sim/haul.js';
 import { crossStage } from './view/crossart.js';
 import { rideFrame } from './view/sceneride.js';      // the Company's coach in a road scene (iq-m5-196)
@@ -201,7 +202,7 @@ function saveGuild(){ try { trimSave(guild); const str = JSON.stringify(guild); 
 let wipeAsk = launchWipe();
 const KEEP_KEYS = new Set(['ironquill.device', 'ironquill.account', 'ironquill.uid', 'ironquill.boot', 'ironquill.cloud.last']);
 async function wipeForLaunch(id){
-  const was = `${guild.name}: ${dateWord(todayOf(guild))}, rank ${guild.realm.rank}, ${Object.keys(guild.heroes).length} heroes, ${(guild.gold || 0).toLocaleString('en')} gold`;
+  const was = `${guild.name}: ${dateWord(todayOf(guild))}, rank ${guild.realm.rank}, ${Object.keys(guild.heroes).length} heroes, ${whole((guild.gold || 0))} gold`;
   const typed = window.prompt(`START A NEW GUILD FROM ZERO?\n\n${was}.\n\nThis guild is replaced by a new one: the four founders at level 1 in the ruined hall, nothing else. The old guild is kept aside on this device and in the cloud, never deleted.\n\nType NEW GUILD to start over.`, '');
   if (String(typed || '').trim().toUpperCase() !== 'NEW GUILD'){ hud.note = {text: 'Nothing was changed: the guild plays on.', t: 0}; return false; }
   paused = true;
@@ -296,7 +297,7 @@ let raidRun = null, raidSeen = {start: null, end: null};
 function raidNews(){
   const R = fixVault(guild); if (!R || catchUp) return;
   if (R.live && raidSeen.start !== R.live.start){ raidSeen.start = R.live.start; hud.banner = {text: 'RAID ON THE HALL', sub: `${R.live.name} at the gate`, t: 0}; hud.note = {text: `${R.live.name} raid the hall! WATCH it from the chip below.`, t: 0}; }
-  if (R.last && R.last.at !== raidSeen.end && raidSeen.start != null){ raidSeen.end = R.last.at; hud.note = {text: R.last.won ? `The hall held against ${R.last.by}.` : `${R.last.by} got away with ${R.last.gold.toLocaleString('en')} gold and ${R.last.items.length} items.`, t: 0}; }
+  if (R.last && R.last.at !== raidSeen.end && raidSeen.start != null){ raidSeen.end = R.last.at; hud.note = {text: R.last.won ? `The hall held against ${R.last.by}.` : `${R.last.by} got away with ${whole(R.last.gold)} gold and ${R.last.items.length} items.`, t: 0}; }
 }
 /* a raid watched again (iq-m5-136, the user's point 18: a missed raid can be watched afterwards): the kept inputs replay
    it exactly as it was fought (sim/vault.js raidReplays); its own clock runs with the game's speed (paused, it waits). A

@@ -8,6 +8,7 @@
    - above them: how many squads the beds and the captains allow, how the squads pay their way, and the renown pool.
    Drawn by the UI engine's rules: one page when it fits, else pages with arrows; every line in full. View only but for the
    order the player sets (sim/muster.js setOrder). */
+import { whole } from '../sim/numfmt.js';
 import { callLine } from '../sim/raidcall.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -17,7 +18,7 @@ import { ORDERS, ORDER_KEYS, orderOf, orderByYou, setOrder, canCaptain, captains
 import { titled } from './sheets.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
-const money = n => Math.round(n || 0).toLocaleString('en');
+const money = n => whole(n || 0);
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
 export function musterSheet(h, g, x, y, w, ht){

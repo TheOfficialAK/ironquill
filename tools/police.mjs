@@ -86,6 +86,7 @@ import * as WTS from './police/waits.mjs';      // what waits for you: the dots 
 import * as LG from './police/language.mjs';      // the language engine: every word rule on every line the player reads (iq-m5-099)
 import * as RC from './police/rulechecks.mjs';      // standing rules no other check held (iq-m5-099)
 import * as RUL from './police/rules.mjs';
+import * as NUM215 from './police/numbers215.mjs';      // one formatter, raw numbers on every surface (iq-m5-215)
 import * as UF203 from './police/uifix203.mjs';      // the user's notes of 11 Nov: numbers whole, the feed's scroll, the screensaver, the ways back (iq-m5-203)      // the rules ledger and its meta-check (iq-m5-099)
 import * as WO from './police/world.mjs';
 import * as T191 from './police/tables191.mjs';      // tables and desks at a person's belt (iq-m5-195)
@@ -176,6 +177,7 @@ const CHECKS = [
   ['static', 'the rules ledger', () => RUL.ledger()], ['static', 'language: the source\'s words', () => LG.stat()], ['data', 'language: every table and tip', () => LG.tables()], ['sim', 'language: the save as read', () => LG.sim({days: quick ? 8 : 16})], ['sim', 'language: natural talk', () => LG.natural(quick ? {grades: [1, 3], secs: 900, days: 4, scenes: 4} : {})],
   ['data', 'numbers the user signed off', () => RC.signed()], ['static', 'time waits for decisions', () => RC.clock()], ['static', 'the realm map\'s crowd budget', () => RC.crowd()], ['static', 'a native app\'s feel', () => RC.feel()], ['static', 'no model identifiers', () => RC.modelIds()], ['live', 'buildings stay shut', () => RC.shut({secs: quick ? 6 : 12})],
   ['static', 'the table of sheets and their reach', () => RCH.stat()],
+  ['data', 'one number formatter', () => NUM215.data()], ['static', 'numbers grouped by the formatter', () => NUM215.statics()], ['sim', 'no raw numbers on any surface', () => NUM215.sim(quick ? {days: 6, runs: [[11, 1], [41, 5]]} : {})],
   ['data', 'numbers and ranges one colour, whole', () => UF203.data()], ['sim', 'no raw decimals in the chronicle', () => UF203.sim(quick ? {runs: [[11, 1], [37, 3]]} : {})], ['static', 'the feed scrolls, the screen kept awake, the ways back', () => UF203.statics()], ['tools', 'the 11 Nov notes pressed in the game', () => UF203.tools()],
   ['data', 'scenes and portraits: the rig, the layouts, the tips', () => SC192.data()], ['static', 'scenes and portraits: drawn where they belong', () => SC192.statics()],
   ['static', 'the table of sheets and their reach', () => RCH.stat()], ['static', 'language: no dead ends', () => LG.deadEnds()], ['data', 'what waits for you', () => WTS.data()],

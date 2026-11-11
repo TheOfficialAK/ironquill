@@ -7,6 +7,7 @@
      curios, and what happened to the pack lately.
    A tap on a kind of helper, the lodge, the wages or the pack opens a brief popup saying what it is and what it is for
    (HOUSEHOLD_TIPS in sim/household.js, PACK_TIPS in sim/pack.js; the glossary helper wires the same words app-wide). */
+import { whole } from '../sim/numfmt.js';
 import { careStock } from '../sim/care.js';
 import { onDay, dateWord } from '../sim/calendar.js';
 import { nine, blit } from '../gfx/draw.js';
@@ -23,7 +24,7 @@ import { tipOf, HOW_COL } from './tips.js';
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
-const n1 = v => (Math.round(v*10)/10).toLocaleString('en');
+const n1 = v => whole((Math.round(v*10)/10));
 const say = (h, text) => { h.note = {text, t: 0}; };
 
 /* the brief popup as a block on the sheet's page (so the UI engine sizes the sheet to it): a term's title, what it is and
@@ -62,7 +63,7 @@ export function householdTab(h, g, x, y, w, ht){
   const out = L.filter(q => stateOf(G, q) !== 'home');
   if (out.length){ B.push({h: 12, draw: by => T(g, 'ON THE ROAD', x + 10, by + 2, FAINT)});
     for (const q of out.slice(0, 6)) B.push(h.tb(g, `${q.name}, ${ROLES[q.role].one}: ${whereWord(G, q)}.`, x + 10, w - 20, DIM, 2)); }
-  { const P = period(G, 'week'), wk = P ? (P.o.household || 0) : 0; B.push(h.tb(g, `Household wages this week: ${Math.round(wk).toLocaleString('en')} gold (in the ledger as Household). A day's wages now: ${n1(householdWages(G))} gold.`, x + 10, w - 20, FAINT, 4)); }
+  { const P = period(G, 'week'), wk = P ? (P.o.household || 0) : 0; B.push(h.tb(g, `Household wages this week: ${whole(wk)} gold (in the ledger as Household). A day's wages now: ${n1(householdWages(G))} gold.`, x + 10, w - 20, FAINT, 4)); }
   const log = (((G.realm || {}).household || {}).log || []).slice(-2).reverse(); for (const e of log) B.push(h.tb(g, `${onDay(e.day, G)}: ${e.text}`, x + 10, w - 20, FAINT, 2));
   B.push(h.tb(g, 'They never fight: when raiders come they bar themselves in the chapel. Every errand is a journey, so a helper out on one is on the road, not in the Quarter.', x + 10, w - 20, FAINT, 2));
   h.pagedBlocks(g, 'household', B, x, y, w, y + ht - 8);

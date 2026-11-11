@@ -5,6 +5,7 @@
    Greedy ones may skim, and it shows in the ledger). Raider and nemesis rivals in the guild's power band scout the hall,
    then raid it a day later; the raid plays out on the hall map with the combat engine (run.js newRaid). A failed defence
    follows the plan's loss rules. Everything here is seeded from the hall clock, so it replays exactly. */
+import { whole } from './numfmt.js';
 import { bossSpec } from './monsters.js';
 import { rng, hashSeed } from './rng.js';
 import { cultParty, afterAssault } from './cult.js';
@@ -266,7 +267,7 @@ export function settleRaid(g){
     const rl = stealRelic(g, r, q && !q.cult ? q : null); if (rl){ out.relic = rl; if (q && q.cult) (fixCultRelics(g)).push(rl); }
     R.stolen.push({by: L.by, name: L.name, col: L.cols[0], gold: out.gold, items: take, trophy: out.trophy, relic: rl || null, until: g.clock + 3*DAY});
     if (q){ q.gold += out.gold; q.renown += Math.round(out.renown/2); touchRival(g, q, -5, 'raid', 'They raided «G»\'s hall and got away with it.'); if (r() < .7) rivalChat(g, q, 'raid_won', r); }
-    const lost = [out.gold ? `${out.gold.toLocaleString('en')} gold` : '', take.length ? `${take.length} item${take.length === 1 ? '' : 's'}` : '', out.trophy ? `the trophy of ${out.trophy.name.replace(/^The /, 'the ')}` : '', out.relic ? RELICS[out.relic][0].replace(/^The /, 'the ') : ''].filter(Boolean);
+    const lost = [out.gold ? `${whole(out.gold)} gold` : '', take.length ? `${take.length} item${take.length === 1 ? '' : 's'}` : '', out.trophy ? `the trophy of ${out.trophy.name.replace(/^The /, 'the ')}` : '', out.relic ? RELICS[out.relic][0].replace(/^The /, 'the ') : ''].filter(Boolean);
     const list = lost.length > 1 ? lost.slice(0, -1).join(', ') + ' and ' + lost[lost.length - 1] : lost[0] || 'next to nothing';
     feed(g, `${L.name} raided the hall and got away with ${list}${out.renown ? `; −${out.renown} renown` : ''}.${lost.length ? ' Three days to take it back.' : ''}`, {bad: true, col: L.cols[0], rival: L.by, replay: L.start});
   }

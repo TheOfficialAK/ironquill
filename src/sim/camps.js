@@ -12,6 +12,7 @@
    and read by the hourly step, so the hour plays the same however the answer came. Nothing here rolls dice.
    The overlap rule (no overlap with the hall or the Treasury's chapter houses) is the BASES table below: the hall alone
    holds the vault, the forge, the rooms and the raids; a camp is never set where a chapter house stands. */
+import { whole } from './numfmt.js';
 import { stressHour } from './stress.js';
 import { epicHour } from './epic.js';
 import { stewardMayFit, keptFrom } from './gear.js';
@@ -108,7 +109,7 @@ export function campTakes(g, run){ const C = theCamp(g); return !!(C && run && !
 export function toCamp(g, it){ const C = theCamp(g); if (!C) return; const c = JSON.parse(JSON.stringify(it)); delete c.x; delete c.y; delete c.taken; delete c.stuck; c.uid = 'i' + (g.nextItem++); C.stash.push(c); }
 
 const feed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
-const money = n => Math.round(n).toLocaleString('en');
+const money = n => whole(n);
 /* the player's choices, kept on the guild in the order they were made (the camp question, couriers sent) */
 export function order(g, o){ const R = g.realm, L = R.orders || (R.orders = []); L.push(Object.assign({at: g.clock || 0}, o)); if (L.length > 60) L.splice(0, L.length - 60); }
 

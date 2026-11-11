@@ -2,6 +2,7 @@
    Item power sets the size of every number; rarity sets how many affixes an item rolls and whether it carries a unique
    power. Affixes come from 24 stats in 5 tiers (120 in all), pooled by slot; the tier follows the item's power. Gear makes
    heroes hit harder and last longer. It never raises acumen and never touches how a hero reads a fight. */
+import * as NF from './numfmt.js';
 import { powerAt, powerCap } from './realm.js';
 import { KNOWN_BASES } from './bases.js';
 export const SLOTS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'];
@@ -81,11 +82,11 @@ export const STATS = {
 };
 /* a percentage: small values keep one decimal (1.6%, not 2%: the spec's 4A), larger ones are whole */
 /* a number for the player: whole, or one decimal under 10 (the card's rule, iq-m5-203) */
-export function num(v){ const a = Math.abs(v); return String(a < 9.95 ? Math.round(v*10)/10 : Math.round(v)); }
+export function num(v){ return NF.num(v); }      // (one formatter for every number, sim/numfmt.js, iq-m5-215)
 /* a fit's gain in words, as the card reads it (iq-m5-203: never a raw share like +0.0299): " (+3% damage a second)" */
 export const MAINW = {dps: 'damage a second', tough: 'toughness', hps: 'healing a second'};
 export function gainText(F){ if (!F) return ''; const k = F.main, v = k ? F.ch[k] : F.gain; if (!(v > 0)) return ''; return ` (+${pc(v)}${k ? ' ' + MAINW[k] : ' better'})`; }
-export function pc(v){ const p = v*100; return (Math.abs(p) < 9.95 ? String(Math.round(p*10)/10) : String(Math.round(p))) + '%'; }
+export function pc(v){ return NF.pct(v); }
 const TIER = [1, 1.6, 2.3, 3.1, 4, 5.2];               // tier I..V (index 1..5); the ancestral greater affix reaches past V
 /* which stats each slot can roll */
 export const POOL = {

@@ -6,6 +6,7 @@
    wage, until let go or left unpaid), a master works twice as fast and is better at their own craft. The guild can
    keep all four in time. The Steward works the forge by the Charter's Purse.
    Everything here runs on the hall clock and is seeded from it, so it replays exactly. */
+import { whole } from './numfmt.js';
 import { dateWord } from './calendar.js';
 import { awayNames } from './company.js';
 import { rng, hashSeed } from './rng.js';
@@ -299,7 +300,7 @@ export function orderCommission(g, masterId, name, slot, by){
   trePay(g, c.gold, 'commission', `${M.name}: a commission for ${name}`);
   const id = 'c' + (F.commN++), now = g.clock || 0;
   L.push({id, master: masterId, hero: name, slot, rar: c.rar, start: now, until: now + c.days*DAY, cost: c.gold + c.buy, by, done: false});
-  feed(g, `${by === 'steward' ? 'The Steward commissions' : 'The guild commissions'} ${M.name} to make ${name} a piece of their own (${SLOT_WORD[slot] || slot}): ${Math.round(c.gold + c.buy).toLocaleString('en')} gold${c.buy ? ', with the materials the forge lacked sent for' : ''}, about ${c.days} days of work.`, true);
+  feed(g, `${by === 'steward' ? 'The Steward commissions' : 'The guild commissions'} ${M.name} to make ${name} a piece of their own (${SLOT_WORD[slot] || slot}): ${whole(c.gold + c.buy)} gold${c.buy ? ', with the materials the forge lacked sent for' : ''}, about ${c.days} days of work.`, true);
   return null;
 }
 const SLOT_WORD = {weapon: 'a weapon', offhand: 'an off-hand', helm: 'a helm', chest: 'armour for the body', gloves: 'gloves', boots: 'boots', amulet: 'an amulet', ring: 'a ring', ring2: 'a ring', trinket: 'a trinket'};

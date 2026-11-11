@@ -9,6 +9,7 @@
      running balance and what changed most;
    - campStashSheet: the forward camp's small stash.
    Every sheet takes the Hud (h) for its helpers and draws only text, panels and the atlas's icons. */
+import { whole } from '../sim/numfmt.js';
 import { CARE, CARE_NAME, CARE_ONE, fixCare, carePrice, buyCare, careStock } from '../sim/care.js';
 import { onDay } from '../sim/calendar.js';
 import { nine, blit, spr, META } from '../gfx/draw.js';
@@ -42,7 +43,7 @@ function panel(g, x, y, w, h, title){
   nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
 }
-const n = v => Math.round(v).toLocaleString('en');
+const n = v => whole(v);
 /* the courier's order, kept on the Hud while it is being put together (it is the player's, not the guild's, until sent) */
 const basketOf = (h, place) => { if (!h.basket || h.basket.place !== place) h.basket = {place, lines: []}; return h.basket; };
 const inBasket = (h, place, test) => basketOf(h, place).lines.some(test);

@@ -1,13 +1,14 @@
 /* The Treasury sheets' small parts (iq-m5-045, shared since Treasury II, iq-m5-046): colours, the panel, buttons,
    headings, cards with a button or two at their right and a progress bar, the words for days. Drawn in the HUD's own
    style by the UI engine's rules (text wrapped, never cut short); nothing here touches the guild. */
+import { whole } from '../sim/numfmt.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { HOUR } from '../sim/realm.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
 export const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', ORANGE = '#ffb070';
-export const n = v => Math.round(v).toLocaleString('en');
+export const n = v => whole(v);
 export const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 export const say = (h, text) => { h.note = {text, t: 0}; };
 export const save = h => { h.onGuild && h.onGuild(); };

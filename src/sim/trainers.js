@@ -8,6 +8,7 @@
    no lessons; a hero's training XP in the yard is unchanged.
    State: g.realm.tre.trainer = {kind, from, until, hours: {hero: h}, taught: [hero], by, cost}; g.realm.tre.taught (the
    last few lessons, for the sheet). No dice. */
+import { whole } from './numfmt.js';
 import { HOUR, dayNo } from './realm.js';
 import { SKILLS, MAX_RANK, known, loadout, skillOf } from './skills.js';
 import { awayNames } from './company.js';
@@ -25,7 +26,7 @@ export const TRAINERS = {
   bard: {name: 'a master of the college of song', title: 'The song-master', who: ['Maestro Aldwin Lark', 'Dame Seren Goldvoice', 'Old Tobin Reedpipe']}};
 export const TRAINER_TUNE = {base: 10000, days: 7, need: 24, max: 2, arrive: 12};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
-const money = v => Math.round(v).toLocaleString('en');
+const money = v => whole(v);
 export const trainerCost = g => trePrice(g, TRAINER_TUNE.base, 1, 800);
 export const trainerNow = g => { const T = ((g.realm || {}).tre || {}).trainer; return T && nowHour(g) < T.until ? T : null; };
 const lessonsOf = h => Object.values(h.lessons || {}).reduce((a, n) => a + n, 0);

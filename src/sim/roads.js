@@ -15,6 +15,7 @@
    the household's errands plan over the same graph. Nothing here gives renown or levels.
    State: g.realm.roads[stretch] = {pave, bridge, inn}, each {start, until, done, by, cost} (inn also {shut, unpaid,
    paidDay}); g.realm.roadsV counts finished works (travel plans are cached by it). Seeded nothing: no dice. */
+import { whole } from './numfmt.js';
 import { causewayK, causewayOn } from './pastimes.js';
 import { cairnK, cairnOn } from './puhooks.js';      // the ash-road cairns (iq-m5-189)
 import { NODES, ROADS, HOUR, dayNo, MAP_H } from './realm.js';
@@ -26,7 +27,7 @@ import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen }
 export const ROAD_TUNE = {pave: {base: 5000, per: 100, pace: 40, foot: .9, coach: .95, daily: 2}, bridge: {base: 60000, days: 18, k: .93, narrow: .965, daily: 15}, inn: {base: 50000, days: 14, daily: 40, min: 400, max: 6, safe: .4}};
 export const ROAD_KINDS = {pave: 'Paving', bridge: 'A stone bridge', inn: 'A waystation'};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
-const money = v => Math.round(v).toLocaleString('en');
+const money = v => whole(v);
 
 /* ---------------------------------------------------------------- the stretches */
 let STRETCHES = null;

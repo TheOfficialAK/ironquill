@@ -13,6 +13,7 @@
    with loanAt). Kinds: 'rival' (sim/rivals.js answerRequest); written so another lender (a noble house) can use it.
    State g.realm.loans: [{id, name, kind, from, guild, col, site, gold, phase, start, end, path, jobEnd, res, seed}];
    g.realm.loanLog keeps the last few. Called hourly from basesHour (sim/camps.js). Deterministic: no Math.random. */
+import { whole } from './numfmt.js';
 import { DAY, HOUR, dayNo, siteById, xpNeed, gainXp } from './realm.js';
 import { hashSeed, rng } from './rng.js';
 import { earn } from './ledger.js';
@@ -79,7 +80,7 @@ export function loansHour(g){
       L.splice(L.indexOf(q), 1); const T = LOAN_TUNE, pay = Math.round(q.gold*(q.res.won ? T.pay.won : T.pay.lost)), R = g.realm, riv = ((R.rivals && R.rivals.list) || []).find(z => z.id === q.from);
       if (pay > 0) earn(g, pay, 'other'); if (q.res.xp) gainXp(h, q.name, q.res.xp);
       if (riv) touchRival(g, riv, q.res.won ? T.favour.won : T.favour.lost, 'request', `${q.name} of the «G» spent a day with them${q.res.won ? '' : ', and it went badly'}.`);
-      feed(g, `${q.name} is home from the day with ${q.guild}: +${pay.toLocaleString('en')} gold, and a favour owed.`, {col: q.col, good: true});
+      feed(g, `${q.name} is home from the day with ${q.guild}: +${whole(pay)} gold, and a favour owed.`, {col: q.col, good: true});
       const log = R.loanLog || (R.loanLog = []); log.push({id: q.id, name: q.name, guild: q.guild, site: q.site, won: q.res.won, pay, at: g.clock}); if (log.length > LOAN_TUNE.keep) log.splice(0, log.length - LOAN_TUNE.keep); }
   } }
 

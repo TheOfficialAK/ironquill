@@ -7,6 +7,7 @@
      standard  the Company's own standard, carried by its leader on the realm map.
    Nothing in the simulation reads any of it: the views draw it (view/hallmap.js, view/buildart.js, view/realmmap.js).
    State: g.livery = {cols: [c1, c2] | null, pend: {cols, ready}, decor: {id: {start, ready, by}}}. No dice. */
+import { whole } from './numfmt.js';
 import { HOUR } from './realm.js';
 import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen } from './treasury.js';
 import { LIVERY, guildCols, HERALDRY_DEFAULT, HERALDRY_DIVS, HERALDRY_EMS, heraldryOf, heraldryKey } from './heraldry.js';      // (the colours and the banner's design in a small module the start page can read, iq-m5-088)
@@ -20,7 +21,7 @@ export const DECOR = {
   standard: {name: 'The Company\'s standard', base: 40000, days: 5, what: 'A standard in the guild\'s colours, carried by the Company\'s leader wherever it goes.'}};
 export const LIVERY_TUNE = {cols: 12000, colsDays: 3};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
-const money = v => Math.round(v).toLocaleString('en');
+const money = v => whole(v);
 export const fixLivery = g => { const L = g.livery || (g.livery = {}); if (L.cols === undefined) L.cols = null; if (!L.decor) L.decor = {}; if (L.pend === undefined) L.pend = null; return L; };
 /* the livery's name (the colours themselves, the old blue and gold until new ones are sewn: guildCols in sim/heraldry.js) */
 export const liveryName = g => (LIVERY.find(q => q.cols.join() === guildCols(g).join()) || LIVERY[0]).name;

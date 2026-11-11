@@ -2,6 +2,7 @@
    Lantern (recruits), the merchant (draughts and gear at fixed prices), the temple (mends wounds for gold) and the stables
    (faster travel). Prices follow the guild's level the way loot does. The town's standing with the guild grows with
    renown and sets how good the merchant's stock is. Everything is seeded from the hall clock, so it replays exactly. */
+import { whole } from './numfmt.js';
 import { anyCls } from './classes.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
@@ -131,7 +132,7 @@ export function beginScarCare(g, name, sc, place, by){
   tFeed(g, `${by === 'steward' ? 'The Steward pays' : 'The guild pays'} ${money(cost)} gold for ${name}'s scar (${S[0]}) to be tended at ${where}: about ${Math.round(need/24*10)/10} days while ${name} stays there.`);
   return null;
 }
-const money = n => Math.round(n).toLocaleString('en');
+const money = n => whole(n);
 const tFeed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
 /* each hour: those being tended who are there get an hour's care; a scar fully tended loses its harm */
 export function scarHour(g){

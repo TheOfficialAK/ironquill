@@ -1,3 +1,4 @@
+import { whole } from './numfmt.js';
 /* The Muster: squads at scale (iq-m5-173, the guild growth's G2; the user signed off the proposal on 7 Nov, "ok, all as
    proposed": C1 squads of four under captains, set going by the Steward on standing orders, one Muster board; D1 squads
    pay their own way; E1 the squads' renown in one pooled share with a ceiling).
@@ -68,7 +69,7 @@ export const poolKeeps = (seed, k) => k >= 1 || ((((seed >>> 0) * 2654435761) >>
    home from a loss with less than `low` days of wages rests `rest` days on half a wage */
 export const PURSE = {days: 28, low: 3, rest: 2};
 
-const money = n => Math.round(n || 0).toLocaleString('en');
+const money = n => whole(n || 0);
 const callOf = h => `${(h && h.cls) || 'hero'} ${(h && h.lv) || 1}`;
 
 /* the Muster board's words (view/mustersheet.js): who leads a squad, its order and its purse */

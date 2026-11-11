@@ -11,6 +11,7 @@
    contractOpts' survey), so a survey bought before you leave still counts. No renown, no levels.
    State: g.realm.tre.studies = {family: {tier, start, until, done, by}}; g.realm.tre.surveys = {site: {start, ready,
    until, by}}. No dice. */
+import { whole } from './numfmt.js';
 import { HOUR, dayNo, SITES, siteById, roman } from './realm.js';
 import { FAMILIES, BEST_TIERS } from './monsters.js';
 import { pathBetween, legHours } from './company.js';
@@ -19,7 +20,7 @@ import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen, 
 
 export const SCHOLAR_TUNE = {study: {base: 8000, days: 12, share: .1}, survey: {base: 3000, perGrade: 1000, work: 3, days: 45, door: 1.08, traps: 2}};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
-const money = v => Math.round(v).toLocaleString('en');
+const money = v => whole(v);
 const tierOf = n => BEST_TIERS.filter(t => n >= t.kills).length;
 const fixS = g => { const T = fixTreasury(g); if (!T) return {studies: {}, surveys: {}}; if (!T.studies) T.studies = {}; if (!T.surveys) T.surveys = {}; return T; };
 /* ---------------------------------------------------------------- studies */
