@@ -4602,7 +4602,11 @@ The watchdog build's finding after iq-m5-200: in the grand contract the determin
 - Seed 7331 with four: the longest stand 93 s on main, 2.9 s now; the escort quest dungeon 6.2 s; pitching the camp itself (a fixed 14 s of work, the fire lit and the hurt seen to) is not standing about.
 - Check `tools/stand222.mjs` (the grand contract with four and six, another seed, a Grade V escort and rescue quest dungeon; a stand with no goal outside a fight, a puzzle, the lair door, the stair and the camp's pitching, sleep and striking past 18 s fails), in the policing as `live:nobody stands about (iq-m5-204)` (`tools/police/dfix202.mjs stands`).
 
-## iq-m5-216: the history audit's gaps (11 Nov, branch `work-gaps216`, from main at 5bf706d, merged with main at iq-m5-204)
+## iq-m5-231 (built as iq-m5-216): the history audit's gaps (11 Nov, branch `work-gaps216`, from main at 5bf706d, merged with main at iq-m5-204, iq-m5-225 and iq-m5-232)
+
+Renumbered iq-m5-231 by the coordinator (226 to 230 were other builds'); the code's comments and the talk bank's FEATURES keep the build's own name, iq-m5-216.
+
+**Never "Lark Lark" (the parent's yes, 11 Nov).** Lark, Rook and Yarrow (rangers'), Wick and Pell (rogues') and Lark (bards') are first names and family names both in `src/sim/names.js`, so a recruit could be named "Lark Lark" (seen in `tools/awaycheck.cjs`). `heroName` now draws through `firstAndFamily`: the family name is drawn again from the same seeded stream only when it matches the first name, so names stay seeded and deterministic, and a name already given (it is kept in the save) never changes. The townsfolk's and keepers' lists share no word. Check `tools/police/names231.mjs` (data: 1,500 names a calling with the byname and the numbered tie, never a repeat, the same seed the same names, an old save's "Lark Lark" kept on loading; it fails on the old draw with "Rook Rook").
 
 The user signed off the history audit (`docs/designs/history-audit.html`) "all as per your recommendations" (11 Nov).
 This build closes its true gaps 15 (time away by the server clock, "no flat sprite" on every surface), the crossings'

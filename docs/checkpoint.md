@@ -521,7 +521,9 @@ The user's point 7: the Steward calls just enough squads home for a raid (`sim/r
 ## Addendum, 11 Nov: iq-m5-202 talk for every new feature (branch `work-talk212`, from main at iq-m5-197)
 The user's rule of 11 Nov applied to the builds iq-m5-167 to 197: one talk bank of situations (`src/sim/talkbank.js`), the dungeon's exchanges (`src/sim/talkrun.js`), nine battle kinds, leaving words, the wall's new subjects, a newcomer's exchanges, reunions (`src/sim/backs.js`; the Party Finder sets `run.rejoined = {name, t}` for its rejoin exchange); counts in `docs/m5-living.md` (lines private). Fixed at its root: the ladder's ambush drew its victim from the talk's stream (`sim/delve.js`). New check `data:language: talk for every new feature`. Next builds: add each new feature's situations to `FEATURES` (the check fails a build listed in `SITUATION_BUILDS` without them; add new builds to that list).
 
-## Addendum, 11 Nov: iq-m5-216 the history audit's gaps (branch `work-gaps216`, from main at 5bf706d, merged with main at iq-m5-204)
+## Addendum, 11 Nov: iq-m5-231 (built as iq-m5-216) the history audit's gaps (branch `work-gaps216`, from main at 5bf706d, merged with main at iq-m5-204, iq-m5-225 and iq-m5-232)
+
+Also in it: never "Lark Lark" (`sim/names.js firstAndFamily`, check `tools/police/names231.mjs`; old names kept).
 Built: time away by the server clock (`src/net/servertime.js`), no flat sprite on any surface (`tools/police/flat216.mjs`
 and the fixes), the crossings' four proposals (`src/sim/roadcross.js`, the ferry's hut and bell, the ford's post and cross,
 the bridge mended, the map's ferry), the partial pieces (`src/sim/militiabell.js`, Gull Rock's way home, `src/view/fitsheet.js`,
