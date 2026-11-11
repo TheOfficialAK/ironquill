@@ -18,7 +18,7 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 const LANDS = [{terrain: 'farm', region: 'vellmarch'}, {terrain: 'farm', region: 'heartland'}, {terrain: 'hills', region: 'heartland'}, {terrain: 'marsh', region: 'gloamfen'}, {terrain: 'ash', region: 'cinder'}, {terrain: 'peaks', region: 'frostspine'}, {terrain: 'forest', region: 'vellmarch'}];
 const STRUCT = new Set(['landing', 'bridgestub', 'bridgewall']), RUNS = /fence|wall|hedge|paling/;
 // what stands in 3D outdoors (a cart is never a sticker beside a 3D cart): sprites of these kinds must have a model
-const MUST3D = /^(f_cart|f_wagon|f_orecart|f_hay|f_fence|f_bench|f_well|f_lamp|f_barrels|f_kegs|f_sacks|f_reeds|f_tallgrass|f_stall)/;
+export const MUST3D = /^(f_cart|f_wagon|f_orecart|f_hay|f_fence|f_bench|f_well|f_lamp|f_barrels|f_kegs|f_sacks|f_reeds|f_tallgrass|f_stall)/;
 
 async function built(quick){
   const SC = await imp('src/sim/scene.js'), maps = [...new Set(Object.values(SC.SCENES).map(s => s.map))].filter(m => m !== 'bivouac'), out = [];
