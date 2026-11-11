@@ -450,9 +450,9 @@ export function skillGate(run, h, q, X){
   if (P.save && bigSkill(q) && !low){ audit('save', run, h, q); return false; }
   // a stun or snare: kept for the foe about to do harm (a hard fight only; held at most TAC.stunHold, then on the focus)
   if (STUNK.has(q.kind) && TAC.use.stun && P.hard){
-    const d = dangerFoe(run, h, X.reach); if (d){ audit('stun', run, h, d, true); return Object.assign({}, X, {tgt: d, why: 'danger'}); }
+    const d = dangerFoe(run, h, X.reach); if (d) return Object.assign({}, X, {tgt: d, why: 'danger'});
     if (S[q.id] == null) S[q.id] = t; if (t - S[q.id] < TAC.stunHold && !low) return false;
-    audit('stun', run, h, X.tgt, false); return X; }
+    return Object.assign({}, X, {why: 'focus'}); }
   // a mark: on the called foe when it is in reach and not already laid open
   if (q.kind === 'mark' && TAC.use.combo){ const f = (run.foes || []).find(z => z.id === P.focus && z.alive);
     if (f && f !== X.tgt && !(f.vuln && f.vuln.until > t) && D(h, f) <= X.reach && los(run.d, h.x, h.y, f.x, f.y)) return Object.assign({}, X, {tgt: f}); return X; }
@@ -465,6 +465,7 @@ export function skillGate(run, h, q, X){
 /* the skill went: its hold, if any, is over; a heavy blow on a foe laid open is told (the plan's combo) */
 export function skillDone(run, h, q, X){ if (h.skHold) delete h.skHold[q.id];
   if (X && X.combo) audit('combo', run, h, q, X.tgt);
+  if (X && STUNK.has(q.kind) && X.why) audit('stun', run, h, X.tgt, X.why === 'danger');      // counted as cast, not as tried (iq-m5-183)
   const P = run.tac && run.tac.plan; if (P && P.great && bigSkill(q)) audit('spent', run, h, q); }
 
 /* ------------------------------------------------------------------ masters and lieutenants that lead (4A, from Grade V)

@@ -618,7 +618,7 @@ const HOW = {
   graveWound: 'Only from a fall in a Deathmark battle. The hero mends at the nearest healers and comes back by themselves.',
   jobs: 'Tap a hero\'s job on the HEROES list and pick from the list.',
   skills: 'Learned by level and from skill books; rare ones from tomes, deeds and the rite. Choose the four on the hero\'s page.',
-  carried: 'Tap a known skill on the hero\'s page to carry it or set it down; the Steward fills any empty slot.',
+  carried: 'Tap a known skill on the hero\'s page to carry it or set it down; the Steward fills any empty slot, and finds room for a stun or a mark when the hero knows one (never in place of one you chose).',
   skillRank: 'Ranks rise with levels; a skill book of a known skill adds one, and each tome read again adds one to a mastery skill.',
   rareSkills: 'Mastery: a tome from a Grade VII or VIII final boss, read at level 60 to 80. Legendary: from level 50, a deed of legend. Ascended: level 100 and the rite at the Ashgate.',
   contract: 'Pick a site as the Company\'s next stop, or let the Steward choose; squads take their own.',

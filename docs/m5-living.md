@@ -4051,16 +4051,20 @@ summoned rise (from what is on the floor, so main reads the same), and a `marks`
 {{CHECKS}}
 Sim change: results of contracts, scenes and raids move; determinism the same; old saves load and play on.
 
-**Open, for the user or build 4:** (1) the default four skills a hero carries are the rarest, then the most used (`sim/skills.js loadout`, `KIND_V`), so
-a stun or a mark is rarely among them and most of this build's skill timing shows only when the player sets them on the
-hero page: should the Steward carry one stun or mark where a calling has it? (2) The Cult's raid on a town, a scene beyond
-the dungeon, is lost a little more often on its bad-luck branch with the full plan on the road (8 of 60 runs against 4 of
-60 on main at iq-m5-171; ambushes and bandit camps none either way): left for build 4's balance. (3) The dials for build 4:
-how far ahead the big skills are kept (`TAC.near`, 16 paces: the audit's "skills recovering when the boss is met" did not
-move), how many of a summoning rise by the back line (`TAC.place.n`, 1), the masters' call from Grade V (`TAC.call`), and
-the chokepoint's calibration (`TAC.even`, `TAC.crowd`). (4) A lieutenant never stands in its master's lair (one holds each
-floor above the last), so "lieutenants guarding their master" is built as the blades round each master or lieutenant
-guarding it; a lieutenant at its master's side would be a change to how floors are laid out, for the user to say.
+**The user's answers (11 Nov):** (1) yes: where a hero's calling has a stun or a mark, the Steward carries one of them
+in the four, so the timing shows without the player setting it, and a skill the player set by hand is never displaced
+(`sim/skills.js loadout`, `TIMED`: in the place of the Steward's own last pick, never a heal, a revive or the beacon; a
+knight carries Sunder from level 25, a ranger Hunter's Mark, a rogue Cheap Shot, a mage and a warlock their Hex, a bard
+Lullaby, the paladin his Hammer; the berserker and the cleric have none; the tip on carried skills and the handbook say
+so; the data check "the Steward carries a stun or a mark" in `tools/police/tactics.mjs`). (2) No: one lieutenant a floor,
+as built; "lieutenants guarding their master" stays the blades round each master or lieutenant guarding it.
+
+**Open, for build 4:** (1) The Cult's raid on a town, a scene beyond the dungeon, is lost a little more often on its
+bad-luck branch with the full plan on the road (8 of 60 runs against 4 of 60 on main at iq-m5-171; ambushes and bandit
+camps none either way): left for build 4's balance. (2) The dials: how far ahead the big skills are kept (`TAC.near`, 16
+paces: the audit's "skills recovering when the boss is met" did not move), how many of a summoning rise by the back line
+(`TAC.place.n`, 1), the masters' call from Grade V (`TAC.call`), and the chokepoint's calibration (`TAC.even`,
+`TAC.crowd`).
 
 
 ## iq-m5-191 (built as iq-m5-196): collections (8 Nov, branch `work-coll196`, from main at iq-m5-178, merged with main at iq-m5-180, iq-m5-186 and iq-m5-189)

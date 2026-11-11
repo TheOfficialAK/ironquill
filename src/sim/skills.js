@@ -277,8 +277,18 @@ export function loadout(h, g){
   const K = known(h, g), mine = (h.loadout || []).filter(id => K[id]).slice(0, SLOTS_EQUIPPED);
   const pr = id => { const S = (SKILLS[h.cls] || {})[id] || (SUB_SKILLS[id] && SUB_SKILLS[id].row); if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3) + (SUB_SKILLS[id] ? 4 : 0) + (h.cls === 'paladin' && S[2] === 'revive' ? 6 : 0); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };      // (a subclass's skill a little ahead of the calling's own)      // the rarest first, then by use (a book skill a touch ahead), then rank
   const order = Object.keys(K).filter(id => !mine.includes(id)).sort((a, b) => (pr(b) - pr(a)) || (K[b] - K[a]));
-  return mine.concat(order).slice(0, SLOTS_EQUIPPED).map(id => ({id, rank: K[id]}));
+  const out = mine.concat(order).slice(0, SLOTS_EQUIPPED);
+  // one stun or mark carried where the calling has one (the user, 11 Nov: so the fight plan's timing shows without the
+  // player setting it): in the place of the Steward's last pick, never a skill the player set and never a heal or revive
+  const kindOf = id => (skillOf(id) || {}).kind;
+  if (out.length >= SLOTS_EQUIPPED && !out.some(id => TIMED.has(kindOf(id)))){ const t = order.find(id => TIMED.has(kindOf(id)));
+    if (t) for (let i = out.length - 1; i >= mine.length; i--) if (!KEEP.has(kindOf(out[i]))){ out[i] = t; break; } }
+  return out.map(id => ({id, rank: K[id]}));
 }
+/* what the Steward always finds room for in the four: a stun, a snare-like hold or a mark (sim/tactics.js STUNK and its
+   marks), and what he never gives up for it */
+export const TIMED = new Set(['stun', 'charm', 'tomb', 'mark', 'judge', 'shatter']);
+const KEEP = new Set(['heal', 'revive', 'beacon', 'miracle']);
 /* the next skill a hero will learn by level, or null */
 export const nextSkill = h => { const S = SKILLS[h.cls] || {}; const nx = Object.entries(S).filter(([, r]) => r[1] > (h.lv || 1)).sort((a, b) => a[1][1] - b[1][1])[0]; return nx ? {id: nx[0], name: nx[1][0], lv: nx[1][1]} : null; };
 /* power at a rank: +15% a rank */

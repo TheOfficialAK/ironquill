@@ -13,7 +13,8 @@ import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS } from './stress.js';
-import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark } from './talk.js';
+import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, fightWay } from './talk.js';
+import { tacTalk, tacLine, TAC_TALK_GAP } from './battlecalls.js';      // the plan's moments in the heroes' own voices (iq-m5-183)
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS, GRAND_BOSS } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
@@ -900,11 +901,21 @@ function backOut(run, heroes, near){
   tacAudit('retreat', run, {down: down.length, n: all.length, need, hp: up.reduce((a, h) => a + h.hp/h.maxHp, 0)/up.length, w: weightRatio(run, up, pool), temper: T0, ok, blocked, pinned: !!pinned, grade: run.grade || 1, level: run.level, floor: run.floorIdx + 1});
   if (ok){ run.fellBack = true; run.backedOut = true; run.state = 'lost'; run.endT = 3;
     const rear = up.slice().sort((a, b) => (isTank(b) - isTank(a)) || b.hp - a.hp)[0]; if (rear){ rear.hp = Math.max(1, rear.hp - Math.round(rear.maxHp*BACKOUT.parting)); run.events.push({type: 'dmg', x: rear.x, y: rear.y, n: Math.round(rear.maxHp*BACKOUT.parting), team: 0, kind: 'melee'}); }
-    logLine(run, `${L.name} calls the retreat${down.length ? `; they carry ${andList(down.map(h => h.name))} back the way they came` : ', back the way they came'}, ${rear ? rear.name + ' covering the rear' : 'the foes at their heels'}. They get clear.`, 'warn');
+    logLine(run, `${L.name} calls the retreat${down.length ? `; they carry ${andList(down.map(h => h.name))} back the way they came` : ', back the way they came'}, ${rear ? rear.name + ' covering the rear' : 'the foes at their heels'}. They get clear.`, 'warn'); retreatTalk(run, L, rear, down, true);
     run.events.push({type: 'fallback', ok: true, out: true}); return; }
   logLine(run, blocked ? `${L.name} calls the retreat, but the way they came is cut off. They fight on.` : pinned ? `${L.name} calls the retreat, but ${pinned.name} is pinned and the others will not leave them. They fight on.` : `${L.name} calls the retreat, but there is no breaking away. They fight on.`, 'bad');
-  run.events.push({type: 'fallback', ok: false, out: true});
+  retreatTalk(run, L, null, down, false); run.events.push({type: 'fallback', ok: false, out: true});
 }
+/* a straggler catching up (iq-m5-183): one who fell more than 9 paces behind the leader says a word on reaching the
+   party again, and the leader answers (sim/battlecalls.js; cosmetic: the talk's own marks, never the walk) */
+function catchUpTalk(run, heroes){ const L = leadOf(heroes); if (!L || heroes.length < 2) return; const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null}), G = R.lag || (R.lag = {});
+  for (const h of heroes){ if (h === L) continue; const dd = dist(h, L);
+    if (dd > 9) G[h.id] = true; else if (G[h.id] && dd < 3){ delete G[h.id]; tacTalkSay(run, h, 'catchup', {by: L}); } } }
+/* the retreat said (iq-m5-183): the leader calls it, a friend answers carrying the fallen or covering the rear, or, when
+   there is no getting away, that they fight on, and the leader a word back (sim/battlecalls.js; cosmetic) */
+function retreatTalk(run, L, rear, down, ok){ const by = (rear && rear !== L && rear.alive && !rear.downed ? rear : null) || friendOf(run, L);
+  if (ok) tacTalkSay(run, L, 'retreat', {force: true, by, reply: down.length ? 'carry' : 'cover', sub: {b: down.length ? down[0].name : ''}});
+  else tacTalkSay(run, L, 'retreat', {force: true, by, reply: 'fightOn', then: 'fightOnBack'}); }
 /* once a Deathmark fight turns, the party tries to fall back, carrying its fallen; it does not always get out */
 function fallBack(run){
   if ((run.fbTries || 0) >= 2 || run.t < (run.fbNext || 0)) return;
@@ -920,11 +931,11 @@ function fallBack(run){
   const p = fallbackChance(T0, all.length, {quick: up.some(isScout), blocked, pinned: !!pinned, carry: down.length});
   const L = leader(run) || up[0];
   if (run.r() < p){ run.fellBack = true; run.state = 'lost'; run.endT = 3;
-    logLine(run, `${L.name} calls the fall back${down.length ? ` and they drag ${andList(down.map(h => h.name))} out of the lair` : ''}. They get clear.`, 'warn'); run.events.push({type: 'fallback', ok: true}); return; }
+    logLine(run, `${L.name} calls the fall back${down.length ? ` and they drag ${andList(down.map(h => h.name))} out of the lair` : ''}. They get clear.`, 'warn'); retreatTalk(run, L, null, down, true); run.events.push({type: 'fallback', ok: true}); return; }
   logLine(run, blocked ? `${L.name} calls the fall back, but ${bossThe(run.bossName)} stands between them and the door. They fight on.`
     : pinned ? `${L.name} calls the fall back, but ${pinned.name} is pinned and the others will not leave them. They fight on.`
     : `${L.name} calls the fall back, but there is no gap to break away through. They fight on.`, 'bad');
-  run.events.push({type: 'fallback', ok: false});
+  retreatTalk(run, L, null, down, false); run.events.push({type: 'fallback', ok: false});
 }
 
 /* ------------------------------------------------------------------ the leader's goals */
@@ -1543,12 +1554,13 @@ function tacCalls(run, heroes, P){
     if (!D0.blast && run.zones.some(z => z.kind === 'blast' && !z.big && z.t > 1.2 && heroes.some(h => cellRoom(run, h.x, h.y) < 0 && Math.hypot(h.x - z.x, h.y - z.y) < 1.2))){ D0.blast = true; logLine(run, run.br.pick(CALLS.blast.log), 'warn'); } }
   // timing and leaders (iq-m5-175): the big skills kept near a lair and spent in its fight, a master's call, its guards,
   // a summoning by the back line; once a floor or a fight each, the call every time in a speaking master's own bubble
-  if (P.save && R.saveFloor !== run.floorIdx && Lh){ R.saveFloor = run.floorIdx; logLine(run, run.br.pick(CALLS.save.log).replace('{L}', Lh.name)); }
-  if (P.great && R.spendNo !== run.fightNo && heroes.some(h => (h.skills || []).some(q => q.cdT <= 0 && bigSkill(q))) && R.saveFloor === run.floorIdx){ R.spendNo = run.fightNo; logLine(run, run.br.pick(CALLS.spend.log), 'gold'); }
+  if (P.save && R.saveFloor !== run.floorIdx && Lh){ R.saveFloor = run.floorIdx; logLine(run, run.br.pick(CALLS.save.log).replace('{L}', Lh.name)); tacTalkSay(run, Lh, 'save', {by: friendOf(run, Lh)}); }
+  if (P.great && R.spendNo !== run.fightNo && heroes.some(h => (h.skills || []).some(q => q.cdT <= 0 && bigSkill(q))) && R.saveFloor === run.floorIdx){ R.spendNo = run.fightNo; logLine(run, run.br.pick(CALLS.spend.log), 'gold'); if (Lh) tacTalkSay(run, Lh, 'spend', {by: friendOf(run, Lh)}); }
   for (const id of Object.keys(R.mcalls || {}).sort()){ const c = R.mcalls[id]; if (c.told) continue; c.told = true; const M = run.foes.find(f => f.id === c.by), H = heroes.find(h => h.id === c.on); if (!M || !H) continue;
     if (speaks(M) && !run.bubbles.some(b => b.id === M.id)){ const t = freshBark(run, CALLS.mcall.say); if (t) bubble(run, M, t, 2.2); }
-    if (run.t - (R.mcallLogT == null ? -99 : R.mcallLogT) > 24 || R.mcallNo !== run.fightNo){ R.mcallLogT = run.t; R.mcallNo = run.fightNo; logLine(run, run.br.pick(CALLS.mcall.log).replace('{M}', bossThe(M.name, true)).replace('{H}', H.name), 'warn'); } }
-  if (R.guardNo !== run.fightNo){ const g = run.foes.find(f => f.alive && f.guardAt && f.guardFor != null); const K = g && run.foes.find(f => f.alive && f.kit && f.room === g.room); if (g && K){ R.guardNo = run.fightNo; logLine(run, run.br.pick(CALLS.guard.log).replace('{K}', bossThe(K.name)), 'warn'); } }
+    if (run.t - (R.mcallLogT == null ? -99 : R.mcallLogT) > 24 || R.mcallNo !== run.fightNo){ R.mcallLogT = run.t; R.mcallNo = run.fightNo; logLine(run, run.br.pick(CALLS.mcall.log).replace('{M}', bossThe(M.name, true)).replace('{H}', H.name), 'warn'); }
+    { const fr = friendOf(run, H); if (fr) tacTalkSay(run, fr, 'called', {by: H, sub: {b: H.name}}); } }
+  if (R.guardNo !== run.fightNo){ const g = run.foes.find(f => f.alive && f.guardAt && f.guardFor != null); const K = g && run.foes.find(f => f.alive && f.kit && f.room === g.room); if (g && K){ R.guardNo = run.fightNo; logLine(run, run.br.pick(CALLS.guard.log).replace('{K}', bossThe(K.name)), 'warn'); const tk = heroes.find(h => h.id === g.guardFor) || Lh; if (tk) tacTalkSay(run, tk, 'guard', {by: friendOf(run, tk)}); } }
   if (R.placed && R.placeNo !== run.fightNo){ const H = heroes.find(h => h.id === R.placed.on); R.placeNo = run.fightNo; R.placed = null; if (H) logLine(run, run.br.pick(CALLS.place.log).replace('{H}', H.name), 'warn'); }
   if (R.flees && R.flees.length){ const f = run.foes.find(q => q.id === R.flees[0]); R.flees.length = 0; if (f && f.alive && R.fleeNo !== run.fightNo){ R.fleeNo = run.fightNo; logLine(run, run.br.pick(CALLS.flee.log).replace('{F}', The(f.name.toLowerCase()))); } }
   const done = R.foeCalled || (R.foeCalled = {});
@@ -1561,9 +1573,24 @@ function tacCalls(run, heroes, P){
 }
 /* a word from a hero for what the plan just did (iq-m5-175): a heavy blow on a foe laid open, a stun on the foe about to do
    harm, a ward or heal ahead of a blow; a bubble now and then, never the same line twice running (the banter stream) */
-function tacSay(run, h, kind){ const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null}), C = CALLS[kind]; if (!C || !C.say) return;
-  const k = 'sayT_' + kind; if (run.t - (R[k] == null ? -99 : R[k]) < 9 || run.bubbles.some(b => b.id === h.id) || h.asleep) return; R[k] = run.t;
-  const t = freshBark(run, C.say); if (t) bubble(run, h, voiceLine(run, h, t), 1.8); }
+function tacSay(run, h, kind, to){ tacTalkSay(run, h, kind, {by: to && to !== h ? to : friendOf(run, h)}); }
+/* the plan's moments in the heroes' own voices (iq-m5-183, sim/battlecalls.js; the user, 11 Nov: talk for every new
+   feature): a line by voice and by how the fight is going, and a friend's answer a moment later (o.by; o.reply another
+   answer than the usual, o.then a third word back from the first speaker, o.sub the names); never the same kind twice
+   inside TAC_TALK_GAP unless forced; cosmetic: the banter stream and the talk memory only */
+function tacTalkSay(run, h, kind, o = {}){
+  if (!h || !h.alive || h.downed || h.asleep) return false; const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null}), k = 'talkT_' + kind;
+  if (!o.force && (run.t - (R[k] == null ? -99 : R[k]) < TAC_TALK_GAP || run.bubbles.some(b => b.id === h.id))) return false;
+  const T = tacTalk(run, h, kind, fightWay(run, standing(run)), o); if (!T) return false; R[k] = run.t;
+  bubble(run, h, voiceLine(run, h, T.text), 1.8);
+  if (T.reply) (run.tq || (run.tq = [])).push({t: run.t + 1.5, id: T.reply.h.id, kind: T.reply.kind, sub: o.sub, then: o.then ? {id: h.id, kind: o.then} : null});
+  return true; }
+function tacQueue(run){
+  while (run.tq.length && run.tq[0].t <= run.t){ const q = run.tq.shift(), h = run.heroes.find(x => x.id === q.id); if (!h || !h.alive || h.downed || h.asleep) continue;
+    const t = tacLine(run, h, q.kind, q.sub); if (!t) continue; bubble(run, h, voiceLine(run, h, t), 1.8);
+    if (q.then) run.tq.push({t: run.t + 1.4, id: q.then.id, kind: q.then.kind, sub: q.sub}); } }
+/* the friend nearest a hero who is up and awake, to answer them (null: none) */
+function friendOf(run, h, not){ return standing(run).filter(x => x !== h && x !== not && !x.asleep).sort((a, b) => dist(a, h) - dist(b, h) || a.id - b.id)[0] || null; }
 /* the tank pulls a foe off someone: a word to it (a bubble, now and then) */
 function tacPeel(run, h){ const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null});
   if (run.t - (R.peelT == null ? -99 : R.peelT) < 6 || run.bubbles.some(b => b.id === h.id) || h.asleep) return; R.peelT = run.t;
@@ -1616,10 +1643,10 @@ function heroAct(run, h, foesNear){
     const ah = aheadOf(run, h, allies);
     if (ah && h.wardCD <= 0){ ah.z.aheadDone = true; h.wardCD = 18*cdMul(h); h.anim.cast = .6; const amt = a => Math.round(a.maxHp*.22*(1 + stat(h, 'ward')));
       for (const a of allies) if (a === ah.a || (ah.what === 'ground' && dist(h, a) < 7 && (ah.z.follow === a.id || inZone(ah.z, a)))){ a.ward = Math.max(a.ward || 0, amt(a)); a.wardT = 4; run.events.push({type: 'ward', id: a.id}); }
-      tacAudit('ahead', run, ah.a, 'ward', run.t); tacSay(run, h, 'ahead'); }
+      tacAudit('ahead', run, ah.a, 'ward', run.t); tacSay(run, h, 'ahead', ah.a); }
     else if (ah && h[cleric ? 'cd2' : 'healCD'] <= 0 && ah.a.hp < ah.a.maxHp){ const a = ah.a, n = Math.round(roll(run, c.heal) * (.55 + .45*h.mult) * (h.lvF || 1) * (1 + stat(h, 'heal') + stat(a, 'mend') + (hasTrait(h, 'pious') ? .05 : 0)) * (!cleric && a === h ? CLASS_TUNE.aura.self : 1));
       ah.z.aheadDone = true; a.hp = Math.min(a.maxHp, a.hp + n); h[cleric ? 'cd2' : 'healCD'] = c.healRate; h.anim.cast = .5; if (!cleric) run.events.push({type: 'holylight', id: h.id, to: a.id});
-      run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); tacAudit('ahead', run, a, 'heal', run.t); tacSay(run, h, 'ahead'); }
+      run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); tacAudit('ahead', run, a, 'heal', run.t); tacSay(run, h, 'ahead', a); }
     const cutters = allies.filter(a => (BASH.has(a.cls) && a.bashCD <= 0) || (PIN.has(a.cls) && a.pinCD <= 0));
     const marked = lesson(run, h, 'bolt') >= 1 && !cutters.length ? run.foes.find(f => f.alive && f.cast && f.cast.target && f.cast.t < 1.2 && noticed(run, h, f.cast, castM(f.cast))) : null;
     const big = run.zones.find(z => z.big && z.t > .3 && !z.warded && noticed(run, h, z, zm(z))) || (marked && !marked.cast.warded ? marked.cast : null);
@@ -2575,6 +2602,7 @@ export function step(run){
   if (run.strangers) for (const e of run.strangers){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const e of run.qnpc ? [...run.heroes, ...run.foes, run.qnpc] : [...run.heroes, ...run.foes]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
+  if (run.tq && run.tq.length) tacQueue(run);      // a friend's answer to a call, a moment later (cosmetic)
   if (run.state === 'won' || run.state === 'lost'){ run.endT -= DT; if (run.endT <= 0 && !run.result) finish(run); return; }
   if (run.fade > 0){ run.fade -= DT; if (run.fade <= 0){ if (run.drops.some(dr => !dr.taken)) gatherDrops(run); enterFloor(run, run.floorIdx + 1); } return; }      // (a piece that fell the moment they went down, an arrow or a burn landing that tick, is carried down with them: iq-m5-158)
   if (run.door && !run.inFight){ doorStep(run); return; }      // (a fight under way when the lair's door is reached, a leap that came in sight of it: the party fights it out first and gathers after, iq-m5-156; it froze the fight and kept a berserker standing in a foe)
@@ -2598,6 +2626,7 @@ export function step(run){
   if (!fighting && run.inFight){ run.inFight = false; afterFight(run); if (N) nightAfterFight(run, nApi(run)); }
   // someone dropped outside a fight (a trap, burning ash): the party sees to them once things are quiet
   if (!fighting && !run.inFight && run.state === 'run' && run.tick % 40 === 0 && run.heroes.some(h => h.downed && !h.dead) && run.t - (run.lastAfter || 0) > 3){ run.lastAfter = run.t; afterFight(run); }
+  if (!fighting && !N && !run.busy && run.tick % 10 === 0) catchUpTalk(run, heroes);      // a straggler catching up says so (cosmetic)
   if (fighting && N) nightRouse(run);      // a fight in the night: the camp wakes (iq-m5-130)
   if (fighting && run.busy && !N){ if (run.busy.kind === 'camp') logLine(run, 'Ambush! The camp is scattered.', 'bad');
     if (run.busy.kind === 'puzzle'){ const p = run.busy.p; if (p.state === 'crossing') p.state = 'open'; for (const h of run.heroes) h.anim.work = 0; logLine(run, 'They break off from it to fight.', 'warn'); }      // (a puzzle picks up where it was once the fight is done)

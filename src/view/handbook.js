@@ -136,7 +136,7 @@ export const HANDBOOK = [
   P('skills', 'Skills',
     'Each calling has ten skills: eight learned with levels (1, 3, 6, 9, 12, 16, 20 and 25) and two only from skill books; Raise the Fallen (a cleric\'s, at 18) and Lay on Hands (a paladin\'s, at 25) lift a fallen ally mid-fight. Rare skills are stronger. Heroes\' area skills mark their ground in blue and gold; foes\' warnings are red.',
     'On a hero\'s page, tap a known skill to carry it or set it down: a hero carries four into a fight.',
-    'The Steward fills the four by use. A skill book goes to the hero of its calling who gains most from it.',
+    'The Steward fills the four by use, with a stun or a mark among them when the hero knows one (a skill you chose stays). A skill book goes to the hero of its calling who gains most from it.',
     'Ranks rise to 5 with levels and books. Mastery: read a tome from a Grade VII or VIII final boss, at level 60 to 80. Legendary: from level 50, a deed of legend. Ascended: level 100 and the rite at the Ashgate. Rare skills stay hidden until learned.',
     'A hero\'s page (HEROES, then the hero); the feed tells when a book, tome or deed teaches one.'),
   P('gear', 'Gear and the stash',
