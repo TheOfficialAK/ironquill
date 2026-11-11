@@ -46,7 +46,7 @@ import { CityMap } from './view/citymap.js';
 import { perfWords } from './view/perform.js';      // the follow card's words from what is seen (iq-m5-083)
 import { lifeHour } from './sim/life.js';
 import { worldDay, postHour } from './sim/changes.js';
-import { raidHour, vaultDay, fixVault, raidReplay } from './sim/vault.js';
+import { raidHour, vaultDay, fixVault, raidReplay, raidRoad } from './sim/vault.js';
 import { forgeDay } from './sim/forge.js';
 import { stewardDay } from './sim/steward.js';
 import { housesDay, housesHour } from './sim/houses.js';
@@ -299,15 +299,15 @@ function raidNews(){
    it exactly as it was fought (sim/vault.js raidReplays); its own clock runs with the game's speed (paused, it waits). A
    raid under way comes first; leaving the hall ends the replay */
 let raidAgain = null;
-function watchRaid(at){ const E = raidReplay(guild, at); if (!E || (guild.realm.raids || {}).live) return false;
-  raidAgain = {E, t: 0, over: 0}; raidRun = null; hud.open({k: 'hallmap'}); hud.banner = {text: 'THE RAID AGAIN', sub: `${E.name} at the gate, ${onDay(E.day, guild)}`, t: 0}; return true; }
+function watchRaid(at){ const E = raidReplay(guild, at); if (!E) return false;      // (iq-m5-197: a past raid can be watched while another is on; the live one again from its chip, watchLive)
+  raidAgain = {E, t: 0, over: 0, live: ((guild.realm.raids || {}).live || {}).start ?? null}; raidRun = null; hud.open({k: 'hallmap'}); hud.banner = {text: 'THE RAID AGAIN', sub: `${E.name} at the gate, ${onDay(E.day, guild)}`, t: 0}; return true; }
 function raidView(dt = 0){
-  const L = guild.realm.raids && guild.realm.raids.live; if (L) raidAgain = null;
-  const src = L ? L.inputs : raidAgain ? raidAgain.E.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null;
+  const L = guild.realm.raids && guild.realm.raids.live; if (L && raidAgain && raidAgain.live !== L.start) raidAgain = null;      // a raid that begins puts a replay away; one chosen while it was on plays on
+  const src = raidAgain ? raidAgain.E.inputs : L ? L.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null;
   if (!src){ raidRun = null; return null; }
   if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = newRaid(src); hallView.cam = null; hallView.dead = new Map(); }
   if (raidAgain){ raidAgain.t += dt * (speed || 0) * PACE; if (raidRun.result && (raidAgain.over += dt) > 4){ raidAgain = null; hud.raidAgain = null; raidRun = null; hud.note = {text: 'The replay is over.', t: 0}; return null; } }
-  const want = Math.floor(Math.max(0, L ? (guild.clock || 0) - L.start : raidAgain.t) / DT);
+  const want = Math.floor(Math.max(0, raidAgain ? raidAgain.t : (guild.clock || 0) - L.start) / DT);
   for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ raidStep(raidRun); if (want - raidRun.tick < 40) hallView.ingest(raidRun); }
   for (const f of raidRun.foes) if (!f.alive && !hallView.dead.has(f.id)) hallView.dead.set(f.id, 2);          // fell while nobody was watching
   // the camera follows the raiders, or the defenders once the raiders are gone
@@ -859,7 +859,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     const I = hall.personInfo(id, guild), w = hall.walkers.get(id); if (!I || !w) return; hud.follow = null; hud.followInfo = null;
     if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
   hud.onWatchBeyond = e => watchBeyond(e);
-  hud.onWatchRaid = at => watchRaid(at);      // a past raid watched again (iq-m5-136)
+  hud.onWatchRaid = at => watchRaid(at);
+  hud.onWatchLive = () => { raidAgain = null; hud.raidAgain = null; raidRun = null; hud.open({k: 'hallmap'}); return true; };      // the raid under way, from any of its WATCH chips (iq-m5-197)      // a past raid watched again (iq-m5-136)
   // COMPANY (iq-m5-172, the UI redesign's A1; it took over FIND THE COMPANY, iq-m5-084, the user, 3 Nov: "tap to bring us
   // to where the company is ... instead of having to pan all the way back"): with the realm map following the Company, the
   // map eases back to its usual zoom and glides to it (the frame keeps easing, following it on the road)
@@ -892,7 +893,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     zoom: (z, mode) => { const m = mode || hud.mode; if (z != null) zoomT[m] = clampZ(m, z); return zoomC[m]; },
     // test harness: scouts from the strongest raider in the band now, the raid an hour later (uiaudit, screenshots)
     raidSoon: hours => { const R = fixVault(guild), q = guild.realm.rivals.list.filter(z => z.alive && !z.trip && z.heroes.length >= 3).sort((a, b) => (a.style === 'raider' ? -1 : 1) - (b.style === 'raider' ? -1 : 1))[0];
-      R.protectUntil = 0; R.live = null; R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: guild.clock + (hours ?? 1)*DAY/24, seen: guild.clock, tries: 0}; return R.plan; },
+      R.protectUntil = 0; R.live = null; R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: guild.clock + (hours ?? 1)*DAY/24, seen: guild.clock, tries: 0}; raidRoad(guild, q, R.plan); return R.plan; },      // (their road from home, iq-m5-197)
     // test harness: play a road scene now (sim/scene.js) with the Company, as if it had happened on the road
     watchBeyond: e => watchBeyond(e),
     // test harness (iq-m5-187): a guild at an epic's band, the Company resting at its trailhead with the journey taken on,

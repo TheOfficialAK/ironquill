@@ -362,3 +362,17 @@ export const FINDER_TIPS = {
   finderMode: {title: 'Party Finder', what: 'Who puts heroes on the Party Finder\'s queue: OFF (no asks come to you), YOUR CHOICE ONLY (only those you put on it), or THE STEWARD\'S (he keeps one to three heroes outside the Company and the squads on it, more if Bold).', forWhat: 'The Company\'s own only ever go by your hand.',
     how: 'Change it on the Charter.', page: 'finder'},
   finderCap: {title: 'Runs at once', what: 'How many of the guild may be out on finder runs at once: one at ranks F and E, two at D and C, three from B.', forWhat: 'It keeps the finder a side road beside the Company and the squads.', how: 'Rise in rank for more.', page: 'finder'}};
+
+/* ---------------------------------------------------------------- talk (the standing rule "talk for every new feature")
+   What heroes say of the finder where they are (sim/chitchat.js heroChat): a friend out on another guild's run, their own
+   run just done, their own name on the queue. Words only; kept private like the rest of the chatter */
+export const FINDER_TALK = {
+  away: ['Wonder how {mate} is getting on with {guild}.', '{mate} had better come back with a story or two.', 'Odd, {mate} not being here.', 'If {guild} gets {mate} hurt, they will hear from me.', 'I hope {guild} split it fair with {mate}.', '{mate} will be telling us about {guild} for a month.', 'Bet {mate} is showing {guild} how it is done.', 'Quiet without {mate}.'],
+  back: ['{guild} were all right, once you got used to them.', 'Good to be back. Their cook was worse than ours.', 'Ran a dungeon with {guild}. They talk too much on the stairs.', 'I learned a trick or two from {guild}.', 'They kept their word, {guild} did.', 'Never been so glad to see our own banner.'],
+  queued: ['If some guild wants a hand, I am free.', 'Steward says I might be lent to another guild for a run.', 'I would not mind seeing how another guild works a dungeon.', 'Waiting on word from the wall. Someone will want a hand.', 'Any run going, I will take it.']};
+/* the lines for a hero (where: hall, town, camp): [[lines, weight, vars], ...] */
+export function finderTalk(g, name, mates){ const out = [], R = R_(g); if (!R) return out;
+  for (const L of finderRuns(g)) if (L.name !== name && (!mates || mates.includes(L.name) || (g.company && (g.company.members || []).includes(L.name)))) { out.push([FINDER_TALK.away, 1.4, {mate: L.name, guild: L.guild}]); break; }
+  const last = ((R.finder || {}).log || []).slice().reverse().find(e => e.name === name && !e.fell && (g.clock - e.at) < 2*DAY); if (last) out.push([FINDER_TALK.back, 2.2, {guild: last.guild}]);
+  if (onQueue(g, name)) out.push([FINDER_TALK.queued, .8, {}]);
+  return out; }
