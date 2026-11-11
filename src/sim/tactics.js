@@ -484,7 +484,7 @@ export function masterCall(run, f, heroes){
   const last = (R.mcallAt || (R.mcallAt = {}))[f.id]; if ((f.ft || 0) < TAC.call.first || (last != null && t - last < TAC.call.every)) return null;
   const tank = heroes.filter(isTank).sort(byId)[0];
   const cands = heroes.filter(h => h !== tank && !(h.hidden > t) && D(h, f) < TAC.call.reach && los(run.d, f.x, f.y, h.x, h.y)); if (!cands.length) return null;
-  const sc = h => (SOFT[h.cls] != null ? SOFT[h.cls] : 1) + 2*(1 - h.hp/h.maxHp) - .08*D(h, f);
+  const sc = h => (SOFT[h.cls] != null ? SOFT[h.cls] : 1) + (1 - h.hp/h.maxHp) - .08*D(h, f);      // (the soft first: a hurt blade only before a whole archer when badly hurt)
   const on = cands.sort((a, b) => sc(b) - sc(a) || byId(a, b))[0];
   R.mcallAt[f.id] = t; c = C[f.id] = {by: f.id, on: on.id, t0: t, until: t + TAC.call.dur, room: f.room, lt: !!f.lt, told: false};
   audit('mcall', run, c, f, heroes); return c;
@@ -565,7 +565,7 @@ function audit(k, run, a, b, c){ const A = globalThis.__IQ_TAC; if (!A) return;
 export function foeTarget(run, f, cands, o){
   if (!cands.length || !TAC.use.foes || f.kit || f.boss || f.lt || f.rank === 'champion') return null;      // masters, lieutenants, champions and guardians keep their scripts (build 3)
   const k = kf(run, f), r = foeRole(run, f), sh = sharpOf(run, f), st = styleOf(f), los = o && o.los;
-  { const call = TAC.use.call && callFor(run, f); if (call){ const h = cands.find(q => q.id === call.on); if (h && D(h, f) < 11 && (!k.proj || !los || los(f, h))){ audit('servant', run, f, call); return h; } } }      // their master's call: the servants turn on that hero together (iq-m5-175)
+  { const call = TAC.use.call && callFor(run, f); if (call){ const h = cands.find(q => q.id === call.on); if (h && D(h, f) < 11 && (!k.proj || (backOf(h) && (!los || los(f, h))))){ audit('servant', run, f, call); if (k.proj) audit('foe', run, 'ranged', isFront(h) || h.cls === 'rogue' ? 'front' : 'back'); return h; } } }      // their master's call: the servants turn on that hero together (iq-m5-175; its archers and casters only when the one called is at the back, else they keep to the soft)
   const tank = cands.filter(isTank).sort(byId)[0] || null;
   if (k.proj && TAC.use.ranged){
     // archers and casters: the softest they can see, the tank's body in the line of the shot weighing against it

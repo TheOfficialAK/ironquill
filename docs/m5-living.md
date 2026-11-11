@@ -3993,7 +3993,7 @@ founders, `MON=1 node tools/gradetest.mjs 24`:
 | VII (Kingsgrave) | 22/24 (92%) | 21/24 (88%) |
 | VIII (Oswin's Tomb) | 22/24 (92%) | 24/24 (100%) |
 
-Measured again after the merge with main at iq-m5-194, with the Steward's stun or mark in the four, the voiced calls, the
+(The last small changes after the measure: a master calls the softest it sees, a hurt blade before a whole archer only when badly hurt, and its archers and casters follow the call only onto the back line, else they keep to the soft; the aim audit now counts those that follow a call too, and foe archers from Grade V aim at the back line 34% of the time.) Measured again after the merge with main at iq-m5-194, with the Steward's stun or mark in the four, the voiced calls, the
 read at the stairs and the freezes mended (the last two small changes after it, a hold given up for a friend caught
 alone and a pull only with everyone near the passage, touch about one fight in forty and were not measured again). Main
 runs 71 to 92%, this build 83 to 100%: four grades at every contract won, so the plan with its stuns, marks and no
