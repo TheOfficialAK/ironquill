@@ -11,7 +11,7 @@ import { dateWord } from './calendar.js';
 import { awayNames } from './company.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, STATS, SLOTS, ARMOUR, score, canUse, slotFor, KIT, POOL, skillFor, affixText, pc } from './items.js';
-import { POWERS, powerText, powersFor, pageOf, rollPages } from './powers.js';
+import { POWERS, powerText, powersFor, pageOf, rollPages, isMakerPower } from './powers.js';
 import { powerAt, powerCap, dayNo, capRarity, gradeOfLevel } from './realm.js';
 import { trePay, treNote } from './treasury.js';
 import { matPrice, MAT_STOCK } from './steward.js';
@@ -194,7 +194,8 @@ function finish(g, job){
    good (sim/powers.js ROLL_PAGE, read by sim/run.js). State g.forge.roll {id: {v, from, day}}. */
 export function fixRoll(g){ const F = fixForge(g); if (!F.roll || typeof F.roll !== 'object') F.roll = {}; return F.roll; }
 /* what salvaging this piece would teach: 'new', 'better' or null */
-export function wouldLearn(g, it){ if (!it || !it.pw || !POWERS[it.pw.id] || !tierOf(g)) return null; const R = fixRoll(g)[it.pw.id]; return !R ? 'new' : it.pw.v > R.v + 1e-9 ? 'better' : null; }
+export function wouldLearn(g, it){ if (!it || !it.pw || !POWERS[it.pw.id] || isMakerPower(it.pw.id) || !tierOf(g)) return null;      // (a maker's enchantment is never learned: iq-m5-219)
+  const R = fixRoll(g)[it.pw.id]; return !R ? 'new' : it.pw.v > R.v + 1e-9 ? 'better' : null; }
 /* the forge learns a salvaged piece's power (called by sim/guild.js salvage before the piece goes) */
 export function learnPower(g, it){
   const w = wouldLearn(g, it); if (!w) return null; const R = fixRoll(g), P = POWERS[it.pw.id], pages0 = rollPages(g);
@@ -338,6 +339,9 @@ export const commBusy = (g, id) => commissionsOut(g).some(c => c.master === id);
 /* the rarity a commission for this hero comes out at: the best the hero's grade allows */
 export const commRar = h => capRarity(Math.max(1, gradeOfLevel(h.lv || 1)), 'anc');
 /* what a commission costs: {gold, mats, buy (gold for the materials the guild is short of), days} */
+/* skyiron (iq-m5-219): the bars a skyiron commission takes (the Long Dark of Karrowdeep brings four home) */
+export const SKY_NEED = 2;
+export const skyironHeld = g => ((g.materials || {}).skyiron || 0);
 export function commCost(g, h, slot){
   const rar = commRar(h), gold = Math.max(300, Math.round(COMM_TUNE.base * ps(g) * (COMM_TUNE.rarK[rar] || 1))), mats = Object.assign({}, COMM_TUNE.mats);
   // what the forge's working stock can spare (sim/steward.js MAT_STOCK: the forge keeps its own), the rest sent for
@@ -351,24 +355,26 @@ const RARITY_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
 export function commGain(g, name, slot){ const h = g.heroes[name]; if (!h) return 0; const rar = commRar(h), est = Math.min(powerCap(h.lv || 1), Math.round(powerAt((h.lv || 1) + 5) * ({com: .72, unc: .78, rar: .86, epi: .93, leg: 1, anc: 1.1})[rar])), cur = (h.gear || {})[slot];
   return cur ? est / Math.max(1, cur.power) - 1 + (RARITY_RANK[rar] > RARITY_RANK[cur.rar] ? .1 : 0) : 1; }
 /* why a commission cannot be ordered now (or null) */
-export function whyNotComm(g, masterId, name, slot){
+export function whyNotComm(g, masterId, name, slot, sky){
   if (!fixForge(g).masters.includes(masterId)) return 'That master does not work for the guild.';
   if (commBusy(g, masterId)) return `${MASTERS[masterId].name} is at work on a commission already.`;
   if (!MASTERS[masterId].slots.includes(slot)) return `${MASTERS[masterId].name} does not make that.`;
   const h = g.heroes[name]; if (!h) return 'No such hero.';
   if (commissionsOut(g).some(c => c.hero === name && c.slot === slot)) return 'One is already being made for that slot.';
   const c = commCost(g, h, slot); if (g.gold < c.gold + c.buy) return 'Not enough gold.';
+  if (sky && ((g.materials || {}).skyiron || 0) < SKY_NEED) return `A skyiron piece takes ${SKY_NEED} bars of skyiron, and the forge has ${(g.materials || {}).skyiron || 0}: it comes out of Karrowdeep.`;
   return null;
 }
 /* order a commission: by 'you' or 'steward'; returns null when ordered, else why not */
-export function orderCommission(g, masterId, name, slot, by){
-  const why = whyNotComm(g, masterId, name, slot); if (why) return why;
+export function orderCommission(g, masterId, name, slot, by, sky){
+  const why = whyNotComm(g, masterId, name, slot, sky); if (why) return why;
+  if (sky) g.materials.skyiron -= SKY_NEED;      // (skyiron out of Karrowdeep, iq-m5-219: a piece with its own look, within the usual power)
   const h = g.heroes[name], c = commCost(g, h, slot), F = fixForge(g), L = fixComm(g), M = MASTERS[masterId];
   if (c.buy) trePay(g, c.buy, 'commission', null);      // what the forge's stock could not spare, sent for at the merchants' price
   for (const [k, n] of Object.entries(c.from)) g.materials[k] = (g.materials[k] || 0) - n;
   trePay(g, c.gold, 'commission', `${M.name}: a commission for ${name}`);
   const id = 'c' + (F.commN++), now = g.clock || 0;
-  L.push({id, master: masterId, hero: name, slot, rar: c.rar, start: now, until: now + c.days*DAY, cost: c.gold + c.buy, by, done: false});
+  L.push({id, master: masterId, hero: name, slot, rar: c.rar, start: now, until: now + c.days*DAY, cost: c.gold + c.buy, by, done: false, sky: !!sky});
   feed(g, `${by === 'steward' ? 'The Steward commissions' : 'The guild commissions'} ${M.name} to make ${name} a piece of their own (${SLOT_WORD[slot] || slot}): ${whole(c.gold + c.buy)} gold${c.buy ? ', with the materials the forge lacked sent for' : ''}, about ${c.days} days of work.`, true);
   return null;
 }
@@ -401,8 +407,8 @@ function commPiece(g, c, h){
   const it = makeItem(r, lv + 5, 0, c.rar, {slot, kind: kindFor(cls, c.slot)}); it.power = Math.min(it.power, powerCap(lv));
   const kind = it.kind || slot, noun = typeof COMM_NOUN[slot] === 'object' ? COMM_NOUN[slot][kind] || 'Piece' : COMM_NOUN[kind] || COMM_NOUN[slot] || 'Piece';
   const M = MASTERS[c.master] || {name: 'a master'};
-  it.name = `${r.pick(COMM_EPI)} ${noun}`; it.uid = 'i' + (g.nextItem++); it.cid = c.id; if (h) it.forHero = c.hero;
-  it.made = {by: M.name, for: c.hero, day: dayNo(g), line: `Made by ${M.name} for ${c.hero} in the guild's forge on ${dateWord(dayNo(g))}, from grave essence and ember shards.`};
+  it.name = c.sky ? `Skyiron ${noun}` : `${r.pick(COMM_EPI)} ${noun}`; it.uid = 'i' + (g.nextItem++); it.cid = c.id; if (h) it.forHero = c.hero; if (c.sky) it.sky = true;
+  it.made = {by: M.name, for: c.hero, day: dayNo(g), line: c.sky ? `Forged by ${M.name} for ${c.hero} in the guild's forge on ${dateWord(dayNo(g))}, from skyiron the Mattock Kings dug out of Karrowdeep: blue-grey, and lighter than it looks.` : `Made by ${M.name} for ${c.hero} in the guild's forge on ${dateWord(dayNo(g))}, from grave essence and ember shards.`};
   return it;
 }
 /* the Steward (Arm): for each master free, the commission that helps most (the Company first), out of what is left over */

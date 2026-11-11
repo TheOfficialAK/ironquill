@@ -22,6 +22,7 @@ import { trek, rejoinPt, rejoinCamped } from './rejoin.js';
 import { noteBeyond, snapParty } from './beyond.js';
 import { touchRival } from './rivals.js';
 import { injured } from './hall.js';
+import { runHour, runLine } from './finder.js';      // the Party Finder's runs ride on the loans' journey (iq-m5-211, D1)
 
 export const LOAN_TUNE = {job: [8, 13], win: .84, pay: {won: 1, lost: .6}, favour: {won: 15, lost: 8, asked: 4}, xp: {won: .08, lost: .04}, hurt: {lost: [6, 14], won: [2, 6], wonOdds: .25}, keep: 6};
 export const fixLoans = g => { const R = g && g.realm; if (!R) return []; if (!Array.isArray(R.loans)) R.loans = []; R.loans = R.loans.filter(L => g.heroes && g.heroes[L.name]); return R.loans; };
@@ -64,6 +65,7 @@ function settleJob(g, q){ const r = rng(q.seed), h = g.heroes[q.name], T = LOAN_
 export function loansHour(g){
   const L = fixLoans(g); if (!L.length) return;
   for (const q of L.slice()){ const h = g.heroes[q.name]; if (!h){ L.splice(L.indexOf(q), 1); continue; }
+    if (q.kind === 'finder'){ runHour(g, q); continue; }      // a whole run with another guild (sim/finder.js)
     if (q.phase === 'out' && g.clock >= q.end){
       q.phase = 'job'; q.path = null; q.res = settleJob(g, q); q.start = g.clock; q.jobEnd = g.clock + q.res.jobH*HOUR;
       const R = g.realm, riv = ((R.rivals && R.rivals.list) || []).find(z => z.id === q.from);
@@ -89,13 +91,13 @@ export function loansHour(g){
 /* where a lent hero is on the realm map: {pt, mode: 'road' | 'camp' | 'site', q} (on the road along their path, camped
    by it at night, or at the dungeon's mouth while they work) */
 export function loanAt(g, q){
-  if (q.phase === 'job'){ const s = siteById(q.site); return {pt: s ? [s.x, s.y] : null, mode: 'site', q}; }
-  const f = {phase: 'road', path: q.path, start: q.start, end: q.end, from: q.phase === 'out' ? 'hall' : q.site, to: q.phase === 'out' ? q.site : 'hall'};
+  if (q.phase === 'job' || q.phase === 'wait'){ const s = siteById(q.site); return {pt: s ? [s.x, s.y] : null, mode: 'site', q}; }
+  const f = {phase: 'road', path: q.path, start: q.start, end: q.end, from: q.phase === 'out' ? (q.home || 'hall') : q.site, to: q.phase === 'out' ? q.site : (q.to || 'hall')};
   return {pt: rejoinPt(g, f), mode: rejoinCamped(g, f) ? 'camp' : 'road', q}; }
 /* a line for the hero lists and the map's card */
-export function loanLine(g, q){ const hrs = Math.max(1, Math.round(((q.phase === 'job' ? q.jobEnd : q.end) - g.clock)/HOUR)), A = loanAt(g, q);
+export function loanLine(g, q){ if (q.kind === 'finder') return runLine(g, q); const hrs = Math.max(1, Math.round(((q.phase === 'job' ? q.jobEnd : q.end) - g.clock)/HOUR)), A = loanAt(g, q);
   if (q.phase === 'out') return `${A.mode === 'camp' ? 'Camped by the road on the way' : 'On the way'} to ${siteName(q.site)} to fight beside ${q.guild} (${hrs} h)`;
   if (q.phase === 'job') return `At ${siteName(q.site)} with ${q.guild}, a day's work (about ${hrs} h left)`;
   return `${A.mode === 'camp' ? 'Camped by the road on the way' : 'On the way'} home from ${q.guild}'s day at ${siteName(q.site)} (${hrs} h)`; }
 /* the word for the Heroes list's place column */
-export const loanWhere = (g, q) => q.phase === 'job' ? 'LENT: AT ' + siteName(q.site).toUpperCase() : loanAt(g, q).mode === 'camp' ? 'LENT: CAMPED BY THE ROAD' : 'LENT: ON THE ROAD';
+export const loanWhere = (g, q) => q.kind === 'finder' ? (q.phase === 'job' ? 'ON A RUN: IN ' + siteName(q.site).toUpperCase() : q.phase === 'wait' ? 'ON A RUN: AT ' + siteName(q.site).toUpperCase() : loanAt(g, q).mode === 'camp' ? 'ON A RUN: CAMPED BY THE ROAD' : 'ON A RUN: ON THE ROAD') : q.phase === 'job' ? 'LENT: AT ' + siteName(q.site).toUpperCase() : loanAt(g, q).mode === 'camp' ? 'LENT: CAMPED BY THE ROAD' : 'LENT: ON THE ROAD';

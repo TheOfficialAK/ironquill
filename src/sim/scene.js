@@ -21,6 +21,7 @@ import { sceneFlora, campFlora } from '../world/rules.js';
 import { streamOf, streamS, streamX, roadY } from '../world/streams.js';
 import { seatsOf } from '../world/seats.js';
 import { buildIsle } from './gullmap.js';
+import { countryDress } from '../world/scenedress209.js';      // (iq-m5-209: view only, on the margin)
 
 export const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
 export const SW = 46, SH = 32;      // big enough that the edge of the world is seldom on screen
@@ -242,7 +243,7 @@ export function buildArea(seed, map, land){
   // pass and the fen
   const CC = map === 'bivouac' && land && land.camp ? land.camp : null;
   const dens = CC ? CC.dens || .1 : {woods: .2, road: .12, camp: .14, shrine: .1, crossroads: .08, ford: .1, bridge: .1, ruin: .1, pass: .05, fen: .05, farm: .03, battle: .04, barn: .06}[map] ?? .1;
-  const country = CC && CC.country ? CC.country : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : terrain === 'hills' ? 'hills' : region === 'heartland' ? 'field' : 'wood';
+  const country = CC && CC.country ? CC.country : land && land.flora ? land.flora : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : terrain === 'hills' ? 'hills' : region === 'heartland' ? 'field' : 'wood';      // (an epic's trek names its own: alpine, glacier, weald; iq-m5-219)
   const FL = CC ? campFlora(country, CC.month) : sceneFlora(country), TR = FL.trees, UN = FL.under, UNSOFT = UN.filter(([k]) => !isSolid(k));
   const gr = rng(hashSeed('grove', seed, map)), groves = Array.from({length: 14}, () => ({x: gr.range(0, W), y: gr.range(0, H), t: gr.weighted(TR), u: gr.weighted(UN)}));
   const grove = (x, y) => { let b = groves[0], bd = 1e9; for (const g of groves){ const dd = (g.x - x)**2 + ((g.y - y)*1.4)**2; if (dd < bd){ bd = dd; b = g; } } return b; };
@@ -295,6 +296,7 @@ export function sceneDress(id, d){
   const S = d.spots || {}, out = [], mid = Math.floor(d.W/2), lane = S.mid ? Math.floor(S.mid[1]) : Math.floor(d.H/2), o = (type, x, y, v) => out.push({type, x: Math.floor(x), y: Math.floor(y), w: 1, h: 1, v: v || 0, low: false, view: true});
   if (id === 'toll'){ o('tollchain', mid + 2, lane - 2, 0); o('barrelstack', mid + 3, lane - 3, 1); o('signpost', mid + 1, lane + 2, 0); }
   if (id === 'wedding'){ const y = lane + 3; o('weddingarch', mid + 4, lane - 1, 0); o('longtable', mid - 3, y + 1, 1); o('longtable', mid - 3, y + 3, 1); o('barrelstack', mid, y + 1, 1); o('flowerbed', mid + 2, y, 0); o('flowerbed', mid + 6, y, 0); o('bannerpole', mid - 5, y - 1, 2); o('bannerpole', mid + 1, y + 4, 1); }
+  for (const o of countryDress(d)) out.push(o);      // the fen's peat and withies, the Reach's old workings, out on the margin past the scene's edge (iq-m5-209)
   return out; }
 
 /* ------------------------------------------------------------------ the scenes */

@@ -12,7 +12,7 @@
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
-import { EPICS, epicOn, epicCard, answerCard, answerEpic, fixEpics, BUDGETS, BUDGET_NAME, budgetWord, stageNow, wayList, KIT, epicReady, lowBudget } from '../sim/epic.js';
+import { EPICS, epicOn, epicCard, answerCard, answerEpic, fixEpics, BUDGETS, BUDGET_NAME, budgetWord, stageNow, wayList, KIT, epicReady, lowBudget, cardWords } from '../sim/epic.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff8a7a';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
@@ -26,6 +26,7 @@ export function epicLine(h, g, x, y, w){
   T(g, `${S ? S.word + ': ' + S.name.toUpperCase() : ''}`, x + 6, y + 3, GOLD); h.tipHit(x, y, w, 11, 'epicStage');
   let bx = x + 6; for (const [nm, wd, col, b] of parts){ const s1 = nm + ' ', tw = textWidth(s1) + textWidth(wd); if (bx + tw > x + w - 6) break;
     T(g, s1, bx, y + 13, FAINT); T(g, wd, bx + textWidth(s1), y + 13, col); h.tipHit(bx - 2, y + 11, tw + 4, 12, 'epicBudget:' + b); bx += tw + 12; }
+  if (O.city){ const lab = 'THE MAKERS\' HALLS ›', tw = textWidth(lab); T(g, lab, x + w - 6, y + 3, GREEN, 'right'); h.hits.unshift({x: x + w - tw - 10, y, w: tw + 10, h: 12, fn: () => h.open({k: 'makers', back: null}), tip: 'makers'}); }      // the stay in Larkspire (iq-m5-219)
   h.hits.push({x, y, w, h: 24, fn: () => h.open({k: 'epic', back: null})});
   if (globalThis.__IQ_AUDIT) globalThis.__IQ_AUDIT.boxes.push({n: 'epicline', x, y, w, h: 24});
   return 24; }
@@ -34,13 +35,7 @@ export function epicLine(h, g, x, y, w){
 export function epicCards(h, g, W, H){
   const G = h.guild, C = G && epicCard(G); if (!C || h.catchUp) return false; const O = epicOn(G), P = EPICS[O.id], S = P.stages[O.si] || {};
   h.deciding = true; const w = Math.min(W - 16, 300), x = Math.round((W - w)/2);
-  let title, say, opts;
-  if (C.card === 'lair'){ title = S.name.toUpperCase(); const rem = O.remember[O.si] || 0;
-    say = `Dust falls; the lamps swing on their chains. Something vast is coming up out of the deep${rem ? ', and it remembers the Company' : ''}. Stand at the chasm bridge and fight it, or run for the East Stair while the halls give way.`;
-    opts = [['GO IN', 'in', 'Fight it at the bridge.'], ['FALL BACK', 'back', 'Run for the East Stair: nobody is left behind, but the stone-eater lives.']]; }
-  else { title = 'A GOOD PLACE TO STOP · SAVED'; const low = lowBudget(O);
-    say = `${S.name} is behind the Company.${C.haven ? ' This is a haven: the wounded are mended and the packs filled.' : ''} The game is saved here.${low.length ? ` The ${low.map(b => BUDGET_NAME[b].toLowerCase()).join(' and the ')} running low.` : ''}`;
-    opts = [['CONTINUE', 'on', C.haven ? 'Go on from the haven.' : 'Go on.']]; if (C.haven) opts.push(['LEAVE FOR NOW', 'leave', 'Walk back out to the trailhead; the way to this haven stays known.']); }
+  const CW = cardWords(G, C), {title, say, opts} = CW;      // (each epic's own words, sim/epic.js cardWords: iq-m5-219)
   const L = wrap(say, w - 20), OL = opts.map(([lab, v, means]) => ({lab: lab + (v === C.def && opts.length > 1 ? ' (THE STEWARD\'S CALL)' : ''), v, ml: wrap(means, w - 24)}));
   const ch = 18 + L.length*10 + 4 + OL.reduce((a, q) => a + 22 + q.ml.length*10, 0), y = Math.round(Math.max(40, H*.42 - ch/2));
   panel(g, x, y, w, ch, title); L.forEach((l, i) => T(g, l, x + 10, y + 10 + i*10, CREAM));
@@ -48,7 +43,7 @@ export function epicCards(h, g, W, H){
   let by = y + 14 + L.length*10;
   for (const q of OL){ const bh = 16, def = q.v === C.def; nine(g, 'plate', x + 10, by, w - 20, bh, 4); if (def && OL.length > 1){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, by + .5, w - 21, bh - 1); }
     T(g, q.lab, x + w/2, by + 4, def ? GOLD : CREAM, 'center');
-    h.hits.unshift({x: x + 8, y: by - 2, w: w - 16, h: bh + 4, fn: () => { answerCard(G, q.v); h.onGuild && h.onGuild(); }, tip: C.card === 'lair' ? 'epicLair' : 'epicStop'});
+    h.hits.unshift({x: x + 8, y: by - 2, w: w - 16, h: bh + 4, fn: () => { answerCard(G, q.v); h.onGuild && h.onGuild(); }, tip: CW.tip});
     by += bh + 4; q.ml.forEach((l, i) => T(g, l, x + 12, by + i*10, DIM)); by += q.ml.length*10 + 2; }
   if (globalThis.__IQ_AUDIT) globalThis.__IQ_AUDIT.boxes.push({n: 'epiccard', x, y, w, h: ch});
   return true; }

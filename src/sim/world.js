@@ -268,6 +268,9 @@ export const LARKSPIRE = {id: 'larkspire', name: 'Larkspire', kind: 'town', styl
   blurb: 'The city of the Wealdkin among the giant trees: tree-halls on tiers, rope walkways, a waterfall, and lanterns lit tier by tier at dusk.'};
 /* the places kept back until reached (the tools lay them out with the rest) */
 export const HIDDEN_PLACES = [LARKSPIRE];
+/* hooks other modules lend the leaf modules that cannot import them (iq-m5-219): changes.js lends syncDyn, so an epic
+   reaching Larkspire lists it at once */
+export const HOOKS = {};
 export const larkspireReached = g => !!(((g && g.realm && g.realm.epics) || {}).reached || {}).larkspire;
 export const karrowWalked = g => !!(((g && g.realm && g.realm.epics) || {}).walked || {}).karrow;
 /* the Rimefields' frozen mere (iq-m5-187): far north of every older road, so no road's line changes for it */
