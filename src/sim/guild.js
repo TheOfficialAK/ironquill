@@ -16,7 +16,7 @@ import { relicPower, withRelics, rollRelic, gainRelic } from './relics.js';
 import { notePuzzles } from './puzzles.js';
 import { noteLadder, ladderNotes, topGradeOf, LAD } from './ladder.js';      // the unlock ladder (iq-m5-077)
 import { openDeep } from './changes.js';
-import { curioBoon, siteRegion } from './curios.js';
+import { siteRegion } from './curios.js';
 import { collBoon } from './collections.js';      // the books' boons under one cap (iq-m5-196)
 import { checkDeeds, markDeed } from './deeds.js';
 import { fameAfter } from './fame.js';
@@ -273,7 +273,7 @@ function settleSite(g, run){
   if (R.meet && R.meet.met && !run.squadName) meetSettle(g, R, s.name, touchRival, (text, good, bad) => RL.feed.push({day: dayNo(g), text, good: !!good, bad: !!bad}));      // others met inside (sim/meet.js, iq-m5-067)
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
   const u1 = urgentBonus(g, s.id, R.won), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); earn(g, extra, run.squadName ? 'squads' : 'contracts'); R.gold += extra; R.urgent = u1 > 1; }
-  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown') + (run.squadName ? 0 : curioBoon(g, siteRegion(s)).renown))*(run.renownShare == null ? 1 : run.renownShare)*(1 + .25*(run.big || (run.ropts && run.ropts.big) || 0))*(1 + GRAND_RENOWN*(run.grand || (run.ropts && run.ropts.grand) || 0))); RL.renown += rn; R.renown = rn;      // (a grand dungeon is worth a tenth more a step, iq-m5-126: the user, 4 Nov, "yes do it"; the season's caps beyond still hold)      // (a larger, deeper dungeon for five or six is worth more: iq-m5-093)      // a squad's clears count a quarter
+  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown'))*(run.renownShare == null ? 1 : run.renownShare)*(1 + .25*(run.big || (run.ropts && run.ropts.big) || 0))*(1 + GRAND_RENOWN*(run.grand || (run.ropts && run.ropts.grand) || 0))); RL.renown += rn; R.renown = rn;      // (a grand dungeon is worth a tenth more a step, iq-m5-126: the user, 4 Nov, "yes do it"; the season's caps beyond still hold)      // (a larger, deeper dungeon for five or six is worth more: iq-m5-093)      // a squad's clears count a quarter
   const lv = Object.entries(R.grow || {}).map(([n, q]) => [n, q.lv - ((run.guildStart && run.guildStart.party || []).find(p => p.name === n) || {lv: q.lv}).lv]).filter(([, d]) => d > 0);
   if (R.nights && R.nights.n && !run.squadName) RL.feed.push({day: dayNo(g), text: `Deep in ${The(s.name).replace(/^The /, 'the ')} the Company made camp to sleep before going on.`});      // a night's rest inside a long dungeon (sim/dungeoncamp.js, iq-m5-130): said once, never counted
   if (R.urgent) RL.feed.push({day: dayNo(g), text: `The urgent notice for ${s.name} is answered: half again the gold and renown.`, good: true});

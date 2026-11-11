@@ -6,8 +6,8 @@
    8A, the boons: small, from every book, under one shared cap, never XP or renown. The guild-wide kinds (gold from the
    Company's contracts, quicker mending, towns warming quicker) add up across the books and no kind passes COLL_CAP.
    The Bestiary's own edge against a family (damage, armour, and its gold and loot on a whole chapter) stays its own,
-   inside its tiers, as it always was; the Cabinet's sets keep their regional renown share as built in iq-m5-042 (an open
-   question for the user: the new guardrail says no boon gives renown).
+   inside its tiers, as it always was. The Cabinet's regional sets gave renown until the user's answer of 11 Nov; now
+   their towns warm quicker instead (a regional share of standing, read with the town's region).
    Deterministic: the boons read only the guild. */
 import { curioBoon, SETS } from './curios.js';
 import { deedsBoon } from './deeds.js';
@@ -29,6 +29,7 @@ export const openBooks = g => BOOKS.filter(b => b[4](g));
 /* each book's share of a kind: [{book, v}] (region: the contract's, for the Cabinet's regional sets) */
 export function shares(g, kind, region){ const out = [];
   if (kind === 'gold'){ const c = region !== undefined ? curioBoon(g, region).gold : cabinetBest(g); if (c) out.push({book: 'curios', v: c}); }
+  if (kind === 'standing' && region !== undefined){ const c = curioBoon(g, region).standing; if (c) out.push({book: 'curios', v: c}); }
   const d = deedsBoon(g)[kind] || 0; if (d) out.push({book: 'deeds', v: d});
   const f = fameBoon(g)[kind] || 0; if (f) out.push({book: 'fame', v: f});
   const r = ROLL.open(g) ? ROLL.boon(g)[kind] || 0 : 0; if (r) out.push({book: 'roll', v: r});

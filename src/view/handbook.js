@@ -246,7 +246,7 @@ export const HANDBOOK = [
     'Keepsakes the places\' own trades and feasts turn up: a corn dolly at Harvest Home, a mermaid\'s comb at the night fish market. Each belongs to one place or region, and true legends add keepsakes of their own.',
     'Send the Company to stay in places and to their feasts (pick the town as the next stop, or let the Steward go to feasts by the Charter). A curio cannot be bought.',
     'Heroes take part in a place\'s own trades on their own and now and then find one; it rides home in the pack to the cabinet in the archive.',
-    'A whole regional set gives +2% gold and renown from contracts in its region (the wanderers\' set +1% gold everywhere), all together at most +5% each.',
+    'A whole regional set gives +2% gold from contracts in its region and its towns warm 2% quicker (the wanderers\' set +1% gold everywhere), all together at most +5% each.',
     'COLLECTIONS on the Guild screen, then THE CABINET; or the Archive\'s sheet in the hall.'),
   P('feasts', 'Signatures and feasts',
     'Each great place has a thing of its own: the night fish market, the Eel Run, tale night at the Drowned Lantern, Millbrook\'s parlour, Harvest Home, the fortune-teller, the deep seam, the Long Hunt and the King\'s Lists.',

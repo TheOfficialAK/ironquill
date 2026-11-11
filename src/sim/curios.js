@@ -1,7 +1,7 @@
 /* The Cabinet of Curiosities (iq-m5-042; the spec docs/m5-places-spec.md `curios`, signed off 30 Oct). Sixty regional
    curios, found by the places' own activities (never simply bought), carried home in the Company's pack and shelved in
    the archive's cabinet in the Guild Quarter, each with a line of where it came from. A region's full set gives a small
-   lasting boon there (gold and renown from its contracts), capped. Curios are never stolen and have no power in a fight.
+   lasting boon there (gold from its contracts, its towns warming quicker), capped. Curios are never stolen and have no power in a fight.
 
    They travel in the Company's pack (sim/pack.js, iq-m5-041) as entries of kind 'curio' ({kind, id, name, from, day,
    hero, place}), which the pack unpacks at the hall onto the archive's cabinet (g.cabinet). Nothing here rolls dice but
@@ -92,20 +92,20 @@ for (const P of PLACES.filter(q => q.kind === 'village' && !q.dyn)) C.push([`pz_
 export const CURIOS = Object.fromEntries(C.map(([id, name, set, where, src, shape, cols, what]) => [id, {id, name, set, where, src, shape, cols, what}]));
 /* the sets: one for each region, and the wanderers'; a full set's boon, small and capped */
 export const SETS = {
-  vellmarch: {name: 'The Vellmarch set', region: 'vellmarch', boon: {gold: .02, renown: .02}},
-  heartland: {name: 'The Heartland set', region: 'heartland', boon: {gold: .02, renown: .02}},
-  gloamfen: {name: 'The Gloamfen set', region: 'gloamfen', boon: {gold: .02, renown: .02}},
-  cinder: {name: 'The Cinder Reach set', region: 'cinder', boon: {gold: .02, renown: .02}},
-  frostspine: {name: 'The Frostspine set', region: 'frostspine', boon: {gold: .02, renown: .02}},
-  wanderers: {name: 'The wanderers\' set', region: null, boon: {gold: .01, renown: 0}},
+  vellmarch: {name: 'The Vellmarch set', region: 'vellmarch', boon: {gold: .02, standing: .02}},
+  heartland: {name: 'The Heartland set', region: 'heartland', boon: {gold: .02, standing: .02}},
+  gloamfen: {name: 'The Gloamfen set', region: 'gloamfen', boon: {gold: .02, standing: .02}},
+  cinder: {name: 'The Cinder Reach set', region: 'cinder', boon: {gold: .02, standing: .02}},
+  frostspine: {name: 'The Frostspine set', region: 'frostspine', boon: {gold: .02, standing: .02}},
+  wanderers: {name: 'The wanderers\' set', region: null, boon: {gold: .01, standing: 0}},
   // the legends' keepsakes: a shelf, never a set to complete (how many legends there are stays unknown)
-  legends: {name: 'Keepsakes of the legends', region: null, boon: {gold: 0, renown: 0}, open: true, blurb: 'Keepsakes of the local legends that turned out true.'},
+  legends: {name: 'Keepsakes of the legends', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Keepsakes of the local legends that turned out true.'},
   // the second batch's prizes (iq-m5-047): a shelf, never a set to complete
-  prizes: {name: 'Prizes of the places', region: null, boon: {gold: 0, renown: 0}, open: true, blurb: 'Prizes and keepsakes the places gave the Company: won, saved, earned or given.'}};
+  prizes: {name: 'Prizes of the places', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Prizes and keepsakes the places gave the Company: won, saved, earned or given.'}};
 export const BOON_CAP = .05;
 export const setOf = k => Object.values(CURIOS).filter(c => c.set === k);
 const REGION_NAME = k => (REGIONS[k] || {name: 'the realm'}).name;
-export const boonText = k => { const S = SETS[k]; return S.region ? `+${Math.round(S.boon.gold*100)}% gold and +${Math.round(S.boon.renown*100)}% renown from contracts in ${REGION_NAME(S.region).replace(/^The /, 'the ')}` : `+${Math.round(S.boon.gold*100)}% gold from every contract`; };
+export const boonText = k => { const S = SETS[k]; return S.region ? `+${Math.round(S.boon.gold*100)}% gold from contracts in ${REGION_NAME(S.region).replace(/^The /, 'the ')} and its towns warming +${Math.round(S.boon.standing*100)}% quicker` : `+${Math.round(S.boon.gold*100)}% gold from every contract`; };
 
 /* ------------------------------------------------------------------ the guild's records */
 /* the cabinet's shelves: g.cabinet, the curios the pack has brought home (sim/pack.js unpackHall); the sets made whole
@@ -136,10 +136,12 @@ export function findCurioId(g, id, placeId, hero, how){
 export function newSets(g){ const S = g.cabinetSets || (g.cabinetSets = []), out = [];
   for (const k of Object.keys(SETS)) if (!SETS[k].open && !S.includes(k) && setOf(k).every(c => shelf(g).some(q => q.id === c.id))){ S.push(k); out.push(k); }
   return out; }
-/* the boon of the full sets on a contract in a region: {gold, renown}, each capped */
-export function curioBoon(g, region){ const S = g.cabinetSets; if (!S || !S.length) return {gold: 0, renown: 0}; let gold = 0, renown = 0;
-  for (const k of S){ const T = SETS[k]; if (!T) continue; if (T.region && T.region !== region) continue; gold += T.boon.gold; renown += T.boon.renown; }
-  return {gold: Math.min(BOON_CAP, gold), renown: Math.min(BOON_CAP, renown)}; }
+/* the boon of the full sets in a region: {gold (its contracts), standing (its towns warming)}, each capped. No renown:
+   the collections' guardrail (8A, the user's answer of 11 Nov) says no book gives renown, so the regional sets' old
+   renown share (iq-m5-042) became their towns warming quicker */
+export function curioBoon(g, region){ const S = g.cabinetSets; if (!S || !S.length) return {gold: 0, standing: 0}; let gold = 0, standing = 0;
+  for (const k of S){ const T = SETS[k]; if (!T) continue; if (T.region && T.region !== region) continue; gold += T.boon.gold; standing += T.boon.standing || 0; }
+  return {gold: Math.min(BOON_CAP, gold), standing: Math.min(BOON_CAP, standing)}; }
 /* the region a dungeon site lies in (the nearest region's heart, by its reach) */
 export function siteRegion(s){ let best = 'vellmarch', bd = 1e9; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(s.x - R.at[0], s.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 /* how a set stands: found (on the shelf), carried (in the pack), of n */
