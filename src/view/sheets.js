@@ -58,6 +58,7 @@ export const SHEETS = {
   fame: {name: 'THE HALL OF FAME', tab: 'guild', from: ['collections', 'room']},
   houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guild', 'treasury>power'], often: true},
   handbook: {name: 'THE HANDBOOK', tab: 'guild', from: ['guild'], often: true},
+  settings: {name: 'SETTINGS', tab: 'guild', from: ['guild']},      // the screen and the screensaver (iq-m5-203)
   banner: {name: 'THE BANNER', tab: 'guild', from: ['guild']},
   ranks: {name: 'OTHER GUILDS', tab: 'guild', from: ['guild']},
   rival: {name: null, tab: null, from: ['ranks', 'group', 'feed']},
@@ -131,6 +132,7 @@ export const GUILD_TILES = [
   ['collections', 'COLLECTIONS', 'Bestiary, cabinet, deeds, fame', 'collections'],
   ['banner', 'BANNER', 'The name and the design', 'banner'],
   ['handbook', 'HANDBOOK', 'How to play', 'handbook'],
+  ['settings', 'SETTINGS', 'The screen and the screensaver', 'settings'],
 ];
 
 export const isScene = k => !!SCENES[k];

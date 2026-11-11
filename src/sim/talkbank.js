@@ -375,19 +375,25 @@ export function linesOf(T, kind, v, o = {}){ const out = []; for (const s of T[k
   const text = fill(P.text, v); if (/\{\w+\}/.test(text)) continue;
   if (kind === 'ex'){ const B = parseLine(s[1]), reply = fill(B.text, v); if (/\{\w+\}/.test(reply)) continue; out.push({text, mood: P.mood, reply}); } else out.push({text, mood: P.mood}); }
   return out; }
+/* a Company hero who is not there to hear (asleep, or not among the mates): a line never names them */
+function absentOf(g, name, o){ const M = o && o.mates; if (!M || !M.length) return null; const here = new Set([name, ...M]);
+  const all = ((g && g.company && g.company.members) || []).map(m => typeof m === 'string' ? m : m && m.name).filter(Boolean), out = all.filter(n => !here.has(n));
+  return out.length ? new RegExp('\\b(' + out.join('|') + ')\\b') : null; }
 /* what the hero says about what is going on, as heroChat asks: {text, mood, topic} or null. seen: a line said lately (the
    views' memory), so nothing comes round again inside the span */
 export function topicChat(g, name, where, o, r, seen){ const R = r || Math.random, live = liveTopics(g, where, Object.assign({}, o, {name})); if (!live.length) return null;
   const grave = friendHurt(g, Object.assign({}, o, {name})), pool = [];
-  for (const {T, v} of live){ const ls = linesOf(T, 'say', v, {grave}).filter(x => !(seen && seen(x.text))); if (ls.length) pool.push([T, ls]); }
+  const gone = absentOf(g, name, o);
+  for (const {T, v} of live){ const ls = linesOf(T, 'say', v, {grave}).filter(x => !(seen && seen(x.text)) && !(gone && gone.test(x.text))); if (ls.length) pool.push([T, ls]); }
   if (!pool.length) return null; let x = R()*pool.reduce((a, p) => a + p[0].w, 0);
   for (const [T, ls] of pool){ x -= T.w; if (x <= 0){ const l = ls[Math.floor(R()*ls.length)]; return {text: l.text, mood: l.mood, topic: T.id}; } }
   const [T, ls] = pool[pool.length - 1], l = ls[Math.floor(R()*ls.length)]; return {text: l.text, mood: l.mood, topic: T.id}; }
 /* an exchange about what is going on: {text, reply, mood, topic} or null */
 export function topicExchange(g, name, where, o, r, seen){ const R = r || Math.random, live = liveTopics(g, where, Object.assign({}, o, {name})); if (!live.length) return null;
   const grave = friendHurt(g, Object.assign({}, o, {name})), pool = [];
+  const gone = absentOf(g, name, o);
   for (const {T, v} of live){ if (T.id === 'reunion') continue;      // (a reunion's reply is the returner's own: reunionExchange)
-    const ls = linesOf(T, 'ex', v, {grave}).filter(x => !(seen && (seen(x.text) || seen(x.reply)))); if (ls.length) pool.push([T, ls, v.mate || null]); }
+    const ls = linesOf(T, 'ex', v, {grave}).filter(x => !(seen && (seen(x.text) || seen(x.reply))) && !(gone && (gone.test(x.text) || gone.test(x.reply)))); if (ls.length) pool.push([T, ls, v.mate || null]); }
   if (!pool.length) return null; const [T, ls, about] = pool[Math.floor(R()*pool.length)], l = ls[Math.floor(R()*ls.length)]; return {text: l.text, reply: l.reply, mood: l.mood, topic: T.id, about}; }
 /* a townsperson's, keeper's or the household's line about what is going on (kind 'folk' | 'keeper' | 'house') */
 export function otherLine(g, kind, where, o, r, seen){ const R = r || Math.random, live = liveTopics(g, where, o || {}), grave = friendHurt(g, o || {}), pool = [];
@@ -413,8 +419,10 @@ export const FEATURES = {
   'iq-m5-195': {what: 'the lushness pass: the country by the month', topics: ['country'], wall: ['country']},
   'iq-m5-196': {what: 'road scenes by the way of travel, the coach', topics: ['ride'], wall: ['ride']},
   'iq-m5-202': {what: 'reunions: a hero back from mending, a lent day, a squad, a stand-in, a long trip or an epic', topics: ['reunion'], run: ['rejoin']},
-  'iq-m5-219': {what: 'epic journeys E6 to E8: the other journeys, Larkspire and its makers, the story\'s journeys, skyiron and the Underway', topics: ['epic_waits', 'epic_trailhead', 'epic_journey', 'epic_larkspire', 'epic_makers', 'epic_skyiron', 'epic_runner', 'epic_joining']},
-  'iq-m5-197': {what: 'raids: squads called home, raiders on the road', topics: ['raid_coming', 'raid_after'], battle: ['raid', 'raidBack'], wall: ['raid_call']}
+  'iq-m5-197': {what: 'raids: squads called home, raiders on the road', topics: ['raid_coming', 'raid_after'], battle: ['raid', 'raidBack'], wall: ['raid_call']},
+  'iq-m5-206': {what: 'the guild growing: the hall filling, new hands, captains, squads out, on guard or drilling, a hire held for the gold (the mood families and lines in sim/growtalk.js, heard at the hall)', mood: ['crowd', 'newhands', 'captains', 'squadsout', 'guarding', 'training', 'tight'], wall: ['you_grow', 'you_grow_bad', 'you_captain', 'you_squads']},
+  'iq-m5-209': {what: 'a named monster waiting for the guild, left by the squads to the Company (the mood family nemesis and its lines in sim/growtalk.js, heard at the hall)', mood: ['nemesis']},
+  'iq-m5-219': {what: 'epic journeys E6 to E8: the other journeys, Larkspire and its makers, the story\'s journeys, skyiron and the Underway', topics: ['epic_waits', 'epic_trailhead', 'epic_journey', 'epic_larkspire', 'epic_makers', 'epic_skyiron', 'epic_runner', 'epic_joining']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */

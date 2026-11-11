@@ -29,6 +29,12 @@ export async function stat(){
     if (!(R.from || []).length) out.push(F('error', 'sheets', `'${k}' says nothing opens it.`, at));
     for (const f of R.from || []) if (!known(f.split('>')[0])) out.push(F('error', 'sheets', `'${k}' is opened from '${f}', which the table does not know.`, at));
     if (S.SHEETS[k] && !drawn.has(k)) out.push(F('warn', 'sheets', `'${k}' has a row but drawSheet draws no such sheet.`, at)); }
+  // a way back that lands on nothing (the user's point 19, 11 Nov: closing a rival guild's page showed a blank sheet): a
+  // sheet's back is a scene or sheet by name, never the sheet object itself (that is prev: hud.backOf turned {back: m}
+  // into {k: m}); and every name given as a back is one the table knows
+  for (const f of srcFiles('src').filter(f => /src\/(view\/|main\.js)/.test(f))){ const src = read(f);
+    src.split('\n').forEach((l, i) => { for (const r of l.matchAll(/\bback: *(m|M|fm|this\.modal|h\.modal|hud\.modal)(?![\w.]|\s*(?:&&|\?|\|\|))/g)) out.push(F('error', 'sheets', `${f}:${i + 1} opens a sheet with back: ${r[1]} (the sheet object): its bar would land on nothing. Use prev: ${r[1]}.`, `${f}:${i + 1}`, 'A sheet to go back to is prev; back names a scene or sheet.'));
+      for (const r of l.matchAll(/\bback: *'(\w+)'/g)) if (!known(r[1]) && r[1] !== 'town') out.push(F('error', 'sheets', `${f}:${i + 1} gives the way back '${r[1]}', which the table of sheets does not know: its bar would land on nothing.`, `${f}:${i + 1}`)); }); }
   // reach: taps from the tab bar, counting the tab
   const D = S.reach(), rows = Object.keys(S.SHEETS).map(k => [k, D[k]]);
   for (const [k, d] of rows) if (d == null) out.push(F('error', 'sheets', `Nothing on the tab bar reaches '${k}' by the table.`, at));

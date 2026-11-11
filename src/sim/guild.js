@@ -22,7 +22,7 @@ import { siteRegion } from './curios.js';
 import { collBoon } from './collections.js';      // the books' boons under one cap (iq-m5-191)
 import { checkDeeds, markDeed } from './deeds.js';
 import { fameAfter } from './fame.js';
-import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.js';
+import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
 import { joinStage } from './newtalk.js';      // a newcomer's place in the Company, for their talk (iq-m5-147)
@@ -380,8 +380,7 @@ export function equip(g, uid, name){
 }
 /* before each contract the Steward puts clear upgrades from the stash on the heroes (never over a piece you chose) */
 /* the feed's line for what the Steward fitted, naming the gain in the card's own words (iq-m5-170) */
-const MAINW = {dps: 'damage a second', tough: 'toughness', hps: 'healing a second'};
-const gainWord = F => { if (!F.main) return ''; const v = F.ch[F.main]*100; if (!(v > 0)) return ''; return ` (+${v < 9.95 ? Math.round(v*10)/10 : Math.round(v)}% ${MAINW[F.main]})`; };
+const gainWord = F => F.main ? gainText(F) : '';      // (one wording with the dungeon's log, sim/items.js gainText)
 export function fitLine(done){
   const one = d => `${the(d.nm)} on ${d.name}${gainWord(d.F)}`;
   if (done.length === 1) return `The Steward fitted ${one(done[0])}${done[0].old ? `; ${the(done[0].old)} went to the stash` : ''}.`;
