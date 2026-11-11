@@ -4,7 +4,9 @@
      Hunting Bow, Recurve, Staff, Rod, Crook, Mace, Flail, Shield, Buckler, Kite Shield, Tome, Grimoire, Quiver), read from
      its name, and grows with its power (three bands: under 180, under 480, and the finest);
    - its material comes from its rarity: rusted iron, plain iron, blued steel with silver, bright steel with gold trim, a
-     gem and violet runes; a legendary or ancestral piece is its unique's own design (Emberwake, Kingsbane, Whisperthorn...);
+     gem and violet runes; a legendary named unique is its own design (Emberwake, Kingsbane, Whisperthorn...), any other
+     legendary its base in gilded metal with ember runes and gem, an ancestral its base blackened with red gold and
+     crimson runes (iq-m5-199, tools/art/gear182.py);
    - armour grows by the chest piece's band (pauldrons, mantles, collars, a stole, a cape), the finest helms by the helm's;
    - gloves and boots by their own rarity and band (iq-m5-063): leather, iron, then plate with flared cuffs for the knight;
      wraps, laced bracers, then studded ones and riding boots for the ranger; cloth, silk, then gem-set gloves and gilded
@@ -14,6 +16,7 @@ import { META, atlas, sprTint } from '../gfx/draw.js';
 import { weaponGlow } from '../gfx/depth.js';
 import { useArt } from './skillfx.js';
 import { lookOf, personLayers } from './herolook.js';
+import { fitKinds, FIT_BY_K } from '../sim/fitting.js';
 
 export const bandOf = it => !it ? 1 : it.power < 180 ? 1 : it.power < 480 ? 2 : 3;
 const VAR = {sword: [['Broadsword', 'broad'], ['Arming', 'arming'], ['Longsword', 'long']], axe: [['Bearded', 'beard'], ['War Axe', 'war']],
@@ -28,7 +31,7 @@ export function variantOf(it){
   for (const [w, v] of V) if (nm.includes(w)) return v;
   return V[hashOf(nm + it.kind) % V.length][1];
 }
-const mat = it => it ? (it.rar === 'leg' || it.rar === 'anc' ? 'epi' : it.rar || 'unc') : 'unc';
+const mat = it => it ? it.rar || 'unc' : 'unc';      // (a legendary or ancestral piece of a plain base has its own look, iq-m5-199: tools/art/gear182.py; the epic one is the fallback)
 const plain = it => it ? (it.rar === 'com' ? 'unc' : it.rar) : 'unc';           // commons wear the plain look (body and helm)
 const DEF = {knight: ['sword', 'long'], ranger: ['bow', 'hunt'], mage: ['staff', 'staff'], cleric: ['staff', 'staff'], paladin: ['mace', 'mace'], berserker: ['axe', 'war'], rogue: ['dagger', 'dirk'], warlock: ['staff', 'staff'], bard: ['sword', 'arming']};
 /* a calling that holds a kind of gear exactly as another does (the same pose and fist): the paladin's swords, axes and
@@ -40,13 +43,14 @@ function held(p, cls0, it){
   if (it.unique && META[`${p}_${cls}_u_${it.unique}_${it.rar}`]) return `${p}_${cls}_u_${it.unique}_${it.rar}`;
   const v = variantOf(it), b = it.unique ? 3 : bandOf(it), n = `${p}_${cls}_${it.kind}_${v}_${mat(it)}_${b}`;
   if (META[n]) return n;
+  if (it.rar === 'leg' || it.rar === 'anc'){ const e = `${p}_${cls}_${it.kind}_${v}_epi_${b}`; if (META[e]) return e; }
   const old = `${p}_${cls}_${it.kind}_${plain(it)}`; return META[old] ? old : null;           // the older layers (tools/art/heroes4.py)
 }
 /* every layer of a hero, in drawing order (iq-m5-082): a path's cape behind, the person (skin and face), what the calling
    wears by the chest's rarity, boots, gloves, armour by tier, a beard, the hair (cut by the headgear), the helm (only
    when one is worn), a path's crest, the off-hand, the weapon. The array carries the hero's build (view/rig.js) */
 export function gearLayers(h){
-  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) : '-').join('|') + h.cls + (h.sub || '') + (h.name || '');
+  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') : '-').join('|') + h.cls + (h.sub || '') + (h.name || '');
   if (h._lk === key) return h._layers;
   const look = lookOf(h.name || h.cls, h.cls), hh = g.helm ? 'hh_' + h.cls + '_' + plain(g.helm) : null, helm = hh && bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh;
   const P = personLayers(look, helm && META[helm] ? helm : null), L = [];
@@ -61,7 +65,7 @@ export function gearLayers(h){
   let w = g.weapon ? held('hw', h.cls, g.weapon) : null;
   if (!w){ const [k, v] = DEF[h.cls] || []; w = `hw_${h.cls}_${k}_${v}_unc_1`; }
   L.push(w);
-  h._lk = key; h._layers = L.filter(n => META[n]); h._layers.build = look.build; return h._layers;
+  h._lk = key; h._layers = L.filter(n => META[n]); h._layers.build = look.build; h._layers.fit = fitKinds(g); h._layers.fitCol = Object.fromEntries(h._layers.fit.map(k => [k, (FIT_BY_K[k] || {}).col])); return h._layers;      // (a hero's fittings drawn by the rig, iq-m5-189)
 }
 /* the head of a hero as a portrait: the person, the clothes' collar, the hair, beard and helm, cropped round the head and
    drawn at twice the size into a box (x, y the box's top-left, z its scale over the 8x8 crop: 2 fills 16x16) */
@@ -79,7 +83,7 @@ export function itemIcon(it){
   if (it.unique && META[`ic_u_${it.unique}_${it.rar}`]) return `ic_u_${it.unique}_${it.rar}`;
   const slot = it.slot === 'ring2' ? 'ring' : it.slot, m = mat(it);
   const key = ICON_SLOT[slot] ? `${slot}_${it.kind}` : slot === 'ring' || slot === 'amulet' || slot === 'trinket' ? `${slot}_${variantOf(Object.assign({}, it, {kind: slot}))}` : it.kind === 'quiver' ? 'quiver' : `${it.kind}_${variantOf(it)}`;
-  const n = `ic_${key}_${m}`; return META[n] ? n : 'ic_' + it.ic;
+  const n = `ic_${key}_${m}`; return META[n] ? n : META[`ic_${key}_epi`] && (m === 'leg' || m === 'anc') ? `ic_${key}_epi` : 'ic_' + it.ic;
 }
 /* the opaque box of a sprite (its pixels from the atlas), for the motes round a weapon */
 const BOX = new Map();
@@ -98,7 +102,7 @@ export function drawGearFx(g, h, layers, x, y, flip, s, now){
   s = s || 1; const gear = h.gear || {}, wpn = gear.weapon, off = gear.offhand;
   const wl = layers.find(n => n.startsWith('hw_')), ol = layers.find(n => n.startsWith('ho_'));
   if (wpn && wl && (wpn.rar === 'leg' || wpn.rar === 'anc')){ weaponGlow(g, wl, x, y, flip, s, wpn.rar, now); motes(g, wl, x, y, flip, s, RGB[wpn.rar], now, wpn.rar === 'anc' ? 4 : 3); }
-  if (off && ol && off.unique && (off.rar === 'leg' || off.rar === 'anc')){ g.save(); g.globalAlpha = .55; weaponGlow(g, ol, x, y, flip, s, off.rar, now + 1.3); g.restore(); motes(g, ol, x, y, flip, s, RGB[off.rar], now + 2.1, 2); }
+  if (off && ol && (off.unique || off.pw) && (off.rar === 'leg' || off.rar === 'anc')){ g.save(); g.globalAlpha = .55; weaponGlow(g, ol, x, y, flip, s, off.rar, now + 1.3); g.restore(); motes(g, ol, x, y, flip, s, RGB[off.rar], now + 2.1, 2); }
   if (wpn && wl && wpn.rar === 'epi'){ const b = boxOf(wl), m = META[wl]; if (b){ const cyc = (now*.45 + (x*.013)) % 2.6; if (cyc < .35){ const k = cyc/.35, [, , w, , ax, ay] = m;
       const tx = flip ? w - 1 - b[2] : b[2], px = Math.round(x + (tx - (flip ? w - 1 - ax : ax))*s), py = Math.round(y + (b[1] + 1 - ay)*s), r = Math.sin(k*Math.PI)*2.5*s;
       g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,240,255,${(Math.sin(k*Math.PI)*.9).toFixed(2)})`; g.fillRect(px - Math.round(r), py, Math.round(r*2) + 1, s); g.fillRect(px, py - Math.round(r), s, Math.round(r*2) + 1); g.restore(); } } }

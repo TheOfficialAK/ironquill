@@ -12,19 +12,22 @@
    - addTips({key: tip}): the hook for new parts of the game (curios, the household, the pack) to add their own.
    - tipKeys(): every key the glossary answers (the policing checks each one).
    Pure data: nothing here draws, and nothing here touches the guild (cosmetic only). */
+import { STRESS_TIPS } from '../sim/stress.js';
 import { ladderTips } from '../sim/ladder.js';
 import { SUB_TIPS } from '../sim/subclasses.js';
 import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
 import { RELICS } from '../sim/relics.js';
 import { SKILLS, RARE, skillOf, TIER_WORD, DEED_WORD } from '../sim/skills.js';
 import { GEMS, GEM_TIER, RECIPES, MASTERS } from '../sim/forge.js';
-import { SERVICES, PLACES, REGIONS, placeById } from '../sim/world.js';
+import { SERVICES, PLACES, REGIONS, placeById, HIDDEN_PLACES } from '../sim/world.js';
 import { SERVICE_USE } from '../sim/services.js';
 import { FAMILIES, ROLES, ROLE_NAME, AFFIX, BEST_TIERS, BEST_DONE, BEST_CHAMPS, ELEMENT, bossSpec } from '../sim/monsters.js';
-import { SETTINGS } from '../sim/settings.js';      // the dungeons' settings (iq-m5-067)
+import { SETTINGS } from '../sim/settings.js';
+import { EPIC_TIPS as FOE_TIPS } from '../sim/epicfoes.js';
+import { GREAT_BEASTS } from '../sim/monsters.js';      // the epic quests' foes (E4)      // the dungeons' settings (iq-m5-067)
 import { TRAITS, SCARS } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, PERKS, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
-import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice } from '../sim/items.js';
+import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice, powerLine } from '../sim/items.js';
 import { IN_KINDS, OUT_KINDS, KIND_NOTE } from '../sim/ledger.js';
 import { HOUSES, REP_TIERS } from '../sim/houses.js';
 import { RANKS, GRADES, WEATHER, SITES, siteById, powerCap, provingSite } from '../sim/realm.js';
@@ -39,17 +42,22 @@ import { HOUSEHOLD_TIPS, ROLES as HROLES } from '../sim/household.js';
 import { pageFor, pageById } from './handbook.js';
 import { PACK_TIPS } from '../sim/pack.js';
 import { GEAR_TIPS } from '../sim/gear.js';
+import { EPIC_TIPS } from '../sim/epic.js';      // epic journeys (iq-m5-187)
 import { QUEST_TIPS } from '../sim/questkinds.js';
 import { BANNER_TIPS } from './bannerart.js';
 import { CARE_TIPS } from '../sim/care.js';
 import { DISPLAY_TIPS } from '../sim/displaytips.js';
 import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
+import { CALL_TIPS } from '../sim/raidcall.js';      // the Steward's call and the raiders on the road (iq-m5-197)
 import { SCENE_TIPS } from './scenetips.js';      // places as scenes, with portraits (iq-m5-185)
+import { REFILL_TIPS } from '../sim/refill.js';
+import { TALE_TIPS } from '../sim/tales.js';      // dungeons that fill again, rumours sometimes wrong (iq-m5-188)
 import { WEAR_TIPS } from '../sim/wear.js';
 import { READ_TIPS } from '../sim/itemread.js';
 import { CAMP_TIPS } from '../sim/campnight.js';
-import { DCAMP_TIPS } from '../sim/dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)
+import { DCAMP_TIPS } from '../sim/dungeoncamp.js';
+import { DEED_TIPS } from '../sim/deeds.js'; import { FAME_TIPS } from '../sim/fame.js'; import { COLL_TIPS } from '../sim/collections.js';      // collections (iq-m5-191)      // camping inside a long dungeon (iq-m5-130)
 import { TREASURY_TIPS } from '../sim/treasury.js';
 import { placeTips } from './placetips.js';
 import { puzzleTips } from '../sim/puzzles.js';
@@ -150,7 +158,7 @@ export const TIPS = {
   safeGold: {title: 'Safe gold', what: 'Gold kept in the vault\'s reserve, which raiders cannot reach.', forWhat: 'The rest is at risk: a failed defence loses 15% to 35% of it.'},
   guards: {title: 'Guards', what: 'Heroes set to guard the treasure room, in shifts.', forWhat: 'On post, they defend the hall and raise its defence. They earn a guard\'s wage; a Greedy one may skim.'},
   raids: {title: 'Raids', what: 'A rival guild, or the Cult, attacking the hall to take gold, gear and a trophy.', forWhat: 'Scouts watch the hall a day before. A raid beaten off wins renown; one lost costs gold, items, a trophy and some renown.'},
-  scouts: {title: 'Scouts', what: 'Riders from a raider guild watching the hall.', forWhat: 'A raid is likely within a day. Put guards on post and call the squads home.'},
+  scouts: {title: 'Scouts', what: 'Riders from a raider guild watching the hall.', forWhat: 'A raid is likely within a day. Put guards on post; the Steward calls home the squads the hall needs.'},
   raidReplay: {title: 'Watch a raid again', what: 'A raid on the hall, fought again exactly as it went: the same raiders, defenders, blows and ending.', forWhat: 'So a raid that came while you were away or elsewhere can still be seen.'},
   protection: {title: 'Protection', what: 'Two days after a raid when no guild may raid the hall again.', forWhat: 'Time to mend, rebuild and take back what was stolen.'},
   stolen: {title: 'Stolen goods', what: 'What raiders carried off, held in their hall.', forWhat: 'There are three days to take it back with a revenge raid.'},
@@ -353,9 +361,9 @@ const levelOfPower = p => { for (let L = 1; L <= 100; L++) if (powerCap(L) >= p)
 export function itemTip(it){
   if (!it) return null;
   const rar = RAR_WORD[it.rar] || 'plain', kind = KIND_WORD[it.kind] || KIND_WORD[it.slot] || 'piece', who = whoWears(it.slot === 'ring2' ? 'ring' : it.slot, it.kind), lv = levelOfPower(it.power || 1);
-  const n = (it.affixes || []).length, u = it.unique && UNIQUE[it.unique];
+  const n = (it.affixes || []).length, PL = powerLine(it), u = PL ? [PL.name, null, PL.text] : null;      // (a unique's power, or a library power: iq-m5-199)
   return {title: it.name, what: `${/^[aeiou]/.test(rar) ? 'An' : 'A'} ${rar} ${kind} for the ${SLOT_WORD[it.slot] || it.slot}, worn by ${who}. Power ${it.power}: ${lv > 1 ? `heroes of level ${lv} and up can wear it` : 'any level can wear it'}.`,
-    forWhat: `${n ? `Its ${n} affix${n === 1 ? '' : 'es'} add${n === 1 ? 's' : ''} to the wearer` : 'It adds its power to the wearer'}${u ? ', with a unique power' : ''}. Spare, it sells for ${sellPrice(it)} gold or salvages into materials.`,
+    forWhat: `${n ? `Its ${n} affix${n === 1 ? '' : 'es'} add${n === 1 ? 's' : ''} to the wearer` : 'It adds its power to the wearer'}${u ? (PL.own ? ', with a unique power' : ', with a legendary power') : ''}. Spare, it sells for ${sellPrice(it)} gold or salvages into materials.`,
     more: u ? `${u[0]}: ${dot(u[2])}` : undefined,
     how: `Worn at once by a hero it betters; spare, it waits in the STASH, where you can lock, sell or salvage it. The forge can temper${['rar', 'epi', 'leg', 'anc'].includes(it.rar) ? ', socket' : ''} and reforge it.`, page: 'gear'};
 }
@@ -396,10 +404,12 @@ for (const [k, E] of Object.entries(ELEMENT)) TIPS['el:' + k] = {title: E.name |
 for (let i = 0; i < BEST_TIERS.length; i++) TIPS['btier:' + i] = {title: `Bestiary tier: ${BEST_TIERS[i].name}`, what: `${BEST_TIERS[i].kills.toLocaleString('en')} kills of one family.`, forWhat: `+${pc(BEST_TIERS[i].b)} damage and armour against that family.`};
 /* places, services, rooms, traits */
 const KIND_PLACE = {capital: 'The capital', port: 'A port city', town: 'A town', village: 'A village', mining: 'A mining town', hold: 'A northern hold', stilt: 'A fen town on stilts', camp: 'A camp', fair: 'A travelling fair', ruin: 'A ruin'};
-export function placeTip(id){ const P = placeById(id); if (!P) return null; const R = REGIONS[P.region];
+export function placeTip(id){ const P = placeById(id) || HIDDEN_PLACES.find(q => q.id === id); if (!P) return null; const R = REGIONS[P.region];
   return {title: P.name, what: `${KIND_PLACE[P.kind] || 'A place'}${R ? ' in ' + R.name.replace(/^The /, 'the ') : ''}. ${P.blurb ? dot(P.blurb) : ''}`.trim(), forWhat: `Its services: ${list((P.services || []).map(s => (SERVICES[s] || s).toLowerCase()).slice(0, 7))}. The Company can stay, shop and hire here.`,
     how: `Make it the next stop: tap it on the realm map and pick GO HERE NEXT. Its services open while the Company stays; once it has stayed, couriers can ride there.`, page: 'towns'}; }
 for (const P of PLACES) TIPS['place:' + P.id] = placeTip(P.id);
+for (const P of HIDDEN_PLACES) TIPS['place:' + P.id] = placeTip(P.id);      // (a place kept back until reached, iq-m5-187: its tip is only ever opened from its own label, shown once it is reached)
+TIPS.trail = {title: 'Trails', what: 'Footpaths into the high country and the old forest, thinner than the roads on the map.', forWhat: 'Walked on foot or with mules only: no coach, boat or ship runs on them, and no mount quickens them. Scree, snow and deep forest each make the going slower.', how: 'The Company takes a trail when its next stop lies at the end of one: Cragfoot from Hrimgard, Karrowdeep\'s gates above Hrimgard and Cinderhold, the Greenway from Fernhythe.', page: 'travel'};
 for (const [k, R] of Object.entries(REGIONS)) TIPS['region:' + k] = {title: R.name, what: 'A region of the continent, with its own towns, sites and tales.', forWhat: 'The Company can travel there by road, coach, riverboat or ship.'};
 const SVC_TEXT = {
   inn: ['Rooms, meals and travellers\' talk.', 'A traveller or two may want to join the guild.'], tavern: ['Ale, a fire and people looking for work.', 'Hire recruits here.'], market: ['Stalls of gear of every kind.', 'Buy upgrades for the stash.'],
@@ -454,14 +464,15 @@ export function siteTip(id){ const S = siteById(id); if (!S) return null; const 
 for (const S of SITES) TIPS['site:' + S.id] = siteTip(S.id);
 // a fuller world (iq-m5-067): the dungeons' settings, others met inside, what happens beyond the dungeon, the roads
 for (const [k, ST] of Object.entries(SETTINGS)) TIPS['set:' + k] = {title: ST.name, what: ST.what, forWhat: `${ST.open ? 'Under the open sky: daylight and the sky\'s own weather on the fight. ' : ''}Its monsters: ${ST.fams.map(f => (FAMILIES[f] || {plural: f}).plural).join(', ')}.`,
-  how: 'Dungeons of this setting are on the realm map in their grades; take one as any contract (GO HERE NEXT on its sheet), or let the Steward choose it.', page: 'settings'};
+  how: ST.how || 'Dungeons of this setting are on the realm map in their grades; take one as any contract (GO HERE NEXT on its sheet), or let the Steward choose it.', page: 'settings'};
 TIPS.setting = {title: 'A dungeon\'s setting', what: 'What a dungeon is made of: its walls, floor, light and weather, the families of monsters that live there, its master and the puzzles that suit it.', forWhat: 'Tells you what the Company will meet before it goes in.', how: 'Tap a dungeon on the realm map; its sheet and its tip name its setting.', page: 'settings'};
 TIPS.grand = {title: 'A grand dungeon', what: 'A great place built on a grand scale: broad corridors and processional ways, larger floors, rooms of every shape, and halls of its own: a throne hall, an ossuary, a library, a great forge, a flooded cistern or a cavern lake.', forWhat: 'More to explore and to watch, more to fight and to find: a contract there runs longer.',
   how: 'Some of the great crypts, abbeys, mines, gates, forts, temples, giants\' halls, vaults, forges and the Old Folk\'s halls in the higher grades are grand; a dungeon\'s tip says so. Take one as any contract.', page: 'settings'};      // (iq-m5-126)
 TIPS.openSky = {title: 'Under the open sky', what: 'A dungeon above ground: a ruined fort, an open quarry, a temple court, a wreck at low tide or a giant\'s barrow, its walls broken low.', forWhat: 'Fought by daylight or moonlight, in the sky\'s own weather.', how: 'Five settings are open to the sky, two dungeons of each spread through the grades; take one as any contract.', page: 'settings'};
 TIPS.meeting = {title: 'Others in the dungeon', what: 'Another guild\'s party, or a treasure hunter or two, working the same dungeon from end to end: their own way in, halls, foes and chests.', forWhat: 'Where the paths cross they may team up, trade, ask for help, keep their distance, race for a chest, or turn on the party. It moves standing with them.', how: 'Nothing to do: it happens on its own, more often in bigger dungeons. Watch under COMPANY: they work by their own torchlight in halls the party has seen. The Charter\'s temperament decides whether the Company races them for a chest.', page: 'meetings'};
 TIPS.hunter = {title: 'Treasure hunters', what: 'Free hands who work the dungeons for themselves: some decent, some cutthroats.', forWhat: 'Met where their path crosses the Company\'s: they help, trade or ask for help, keep their distance, race the party for a chest, or try to rob it.', how: 'Met by chance on real contracts; the bigger the dungeon, the likelier. Beaten, they yield and limp out without their purses.', page: 'meetings'};
-TIPS.beyond = {title: 'Beyond the dungeon', what: 'What happened where the Company was not: a squad\'s fight, a hero lent to another guild, a rescue, a Cult raid on a town.', forWhat: 'Watch it as it happened; watching changes nothing.', how: 'Tap WATCH on the realm card while the chip shows, for some hours after the event.', page: 'beyond'};
+TIPS.beyond = {title: 'Beyond the dungeon', what: 'What happened where the Company was not: a squad\'s fight, a hero lent to another guild, a rescue, a Cult raid on a town.', forWhat: 'Watch it as it happened; watching changes nothing.', how: 'Tap WATCH on the realm card while the chip shows, for a day after the event; older ones on WATCH AGAIN in the realm feed (tap the feed\'s line at the foot of the map).', page: 'beyond'};
+TIPS.watchAgain = {title: 'Watch again', what: 'The last few happenings beyond the dungeon, newest first: squads at a dungeon\'s mouth, heroes lent to other guilds, rescues, the Cult\'s raids on towns.', forWhat: 'So one you missed, or one past its day on the WATCH chip, can still be seen.', how: 'Open the realm feed (tap the feed\'s line at the foot of the map), then WATCH AGAIN, and WATCH beside the one you want. A lent hero still at the job can be watched once home.', page: 'beyond'};      // (iq-m5-192)
 TIPS.roadLine = {title: 'The roads', what: 'Roads follow the land: they wind with the country, keep to the valleys by the rivers, meet a river square at its bridge or ford, round the lakes and climb the mountains in switchbacks.', forWhat: 'Everyone on the road walks the road you see; a curve costs no extra hours.', how: 'Nothing to do; the Treasury can pave a stretch or bridge a river (rank C).', page: 'travel'};
 TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, and how: on foot, by coach, riverboat or ship.', forWhat: 'The Company travels by day and camps at night; rain, fen and mountains slow it. Mounts make every road faster.'};
 
@@ -504,7 +515,7 @@ const HOW = {
   power: 'Deeper floors and harder grades drop stronger pieces; tempering at the forge adds 5% a time.',
   stash: 'It fills by itself with upgrades from contracts, shops and couriers. Open STASH to lock, sell or salvage; raise the treasure room to hold more.',
   rarity: 'Rarer pieces come from harder grades and deeper floors, from better shops as standing grows, and from the forge (forged pieces are rare or better).',
-  affix: 'Rolled when a piece is made. A reforge at the forge (tier 2) rerolls the one its wearer wants least.',
+  affix: 'Rolled when a piece is made. A reforge at the forge (tier 2) rerolls one: the one its wearer wants least, or the one you choose.',
   locked: 'Choose a piece in the STASH and tap LOCK. Each treasure room level adds two lock slots.',
   lockSlots: 'Raise the treasure room: each level adds two (a plain store room keeps two).',
   sell: 'Choose a spare piece in the STASH and tap SELL. The Steward also sells by the Purse.',
@@ -514,7 +525,7 @@ const HOW = {
   relics: 'Never a sure drop: a Grade II or harder boss, a champion or a named monster may carry one; quests, true legends and now and then the Highmoor auction may bring one. What rivals and the Cult lose goes back into the realm. Podiums: RELICS.',
   podium: 'Raise the Trophy hall: two more podiums each tier. Choose what stands on them on the RELICS sheet.',
   trophies: 'Clear a site for the first time and its boss\'s head is hung in the hall; named monsters slain, the Long Hunt and the King\'s Lists add more. Raise the Trophy hall to make them count.',
-  bestiary: 'Fight: every kill counts, the squads\' at half. Read each chapter on the BESTIARY (a tile of the Guild screen).',
+  bestiary: 'Fight: every kill counts, the squads\' at half. Read each chapter in THE BESTIARY (COLLECTIONS on the Guild screen).',
   champion: 'They come by themselves, about one contract in four from Grade II. Slaying three of a family is part of its chapter.',
   named: 'It always comes back, a while later and stronger: slay it with the Company when it does. A slain named monster may carry a relic and counts as a deed of legend.',
   roles: 'Beat at least one of each role of a family; the BESTIARY marks those beaten.',
@@ -559,9 +570,9 @@ const HOW = {
   homeAdvantage: 'More guards on post, good spirits, the Drowned Bell on a podium and House Morrandt\'s ward raise it.',
   safeGold: 'Raise the treasure room: each level keeps more gold safe.',
   guards: 'Put heroes on the Guard job on the HEROES list, or use SET GUARDS on the treasure room\'s sheet.',
-  raids: 'Raise the treasure room, set guards and lock your best pieces; when scouts are seen keep the Company and squads home. The fight plays out by itself.',
-  scouts: 'Nothing stops them; household scouts see them a day sooner. Set guards, and the squads come home by themselves.',
-  raidReplay: 'Tap WATCH REPLAY beside the raid\'s line in the realm feed, or on the treasure room\'s sheet (TREASURE ROOM on the HALL card). The last three raids are kept; leaving the hall ends the replay.',
+  raids: 'Raise the treasure room, set guards and lock your best pieces; when scouts are seen the Steward brings the Company home and calls home the squads the hall needs. The fight plays out by itself.',
+  scouts: 'Nothing stops them; household scouts see them a day sooner. Set guards; the Steward reads the defence and calls home just enough squads. Their raiders ride from their home: tap them on the realm map.',
+  raidReplay: 'Tap WATCH REPLAY beside the raid\'s line in the realm feed, or on the treasure room\'s sheet (TREASURE ROOM on the HALL card). The last three raids are kept, and can be watched even while another raid is on; leaving the hall ends the replay.',
   protection: 'Comes by itself after every raid.',
   stolen: 'Taking it back means raiding the thieves\' hall, which is not open yet: after three days it is gone for good.',
   cult: 'Clear Grade III and harder sites, stirring ones most of all, answer urgent notices, and keep the Cinderfield Brand on a podium.',
@@ -655,7 +666,7 @@ const HOW = {
   gems: 'Dropped from Grade III, found in towns, quests and the deep seam, or bought at a jeweller.',
   curio: 'Only found while the Company stays in a place and takes part in its own trades and feasts, such as tale night at the Drowned Lantern or the Eel Run; each curio belongs to one place or region. You cannot buy one.',
   curios: 'Only found while the Company stays in a place and takes part in its own trades and feasts, such as tale night at the Drowned Lantern or the Eel Run; each curio belongs to one place or region. You cannot buy one.',
-  cabinet: 'Open CABINET on the Guild screen (or THE CABINET OF CURIOSITIES on the Archive\'s sheet in the hall). The Company finds curios on its stays; they ride home in its pack.',
+  cabinet: 'Open COLLECTIONS on the Guild screen, then THE CABINET (or THE CABINET OF CURIOSITIES on the Archive\'s sheet in the hall). The Company finds curios on its stays; they ride home in its pack.',
   curioSet: 'Stay in the places of its region and take part in their trades and feasts; the cabinet shows which are still out there.',
   household: 'The Steward hires within the Purse; with BUILDING AND HIRING in your hands, HIRE and LET GO on the HOUSEHOLD (a tile of the Guild screen).',
   householdLodge: 'Raised by itself once the hall is restored; more beds come as the seat grows.',
@@ -719,11 +730,11 @@ export function howFor(key, t){
       return `Raise it on its old foundation from BUILD on the HALL card, or tap its plate on the hall map: gold, with materials paying up to 40%. It goes to ${a === 'vault' ? 'level' : 'tier'} ${maxTier(a)}.`;
     case 'trait': return 'A hero has it from the start, and it never changes.';
     case 'scar': return 'Only from a fall in a Deathmark battle, and it stays for good.';
-    case 'stat': return 'Rolled on gear found, bought or forged. A reforge at the forge (tier 2) rerolls the affix its wearer wants least.';
+    case 'stat': return 'Rolled on gear found, bought or forged. A reforge at the forge (tier 2) rerolls the affix its wearer wants least, or the one you choose.';
     case 'unique': return `Only on legendary and ancestral pieces: legendary from Grade ${ROMAN[firstGradeOf('leg')]}, ancestral from Grade ${ROMAN[firstGradeOf('anc')]}.`;
     case 'recipe': return `Raise the Forge to tier ${RECIPES[a].tier} and have a smith; order it on the forge's tabs. The Steward orders some by the Purse.`;
     case 'master': return 'Met by chance once the Forge stands: lodging in Greywater, in Millbrook\'s parlour or by a fire on the road. Employ them when they offer; they stay while they are paid.';
-    case 'house': return `Clear its Grade ${HOUSES[a].band.map(n => ROMAN[n]).join(', ')} sites, answer its patron contracts and go to its balls. At 600 favour its perk is the guild's.`;
+    case 'house': return `Clear its Grade ${HOUSES[a].band.map(n => ROMAN[n]).join(', ')} sites, answer its patron contracts, go to its balls and attend its court at its own seat. At 600 favour its perk is the guild's.`;
     case 'rep': return +a ? `At ${REP_TIERS[+a][0]} favour: clear the house's sites, answer its patron contracts, go to its balls.` : 'Where every house starts.';
     case 'rank': { const i = RANKS.findIndex(r => r[0] === a), ps = i > 0 && provingSite(i); return i > 0 ? `${RANKS[i][1].toLocaleString('en')} renown and a clear of ${ps ? ps.name : 'the proving site'}, the hardest Grade ${ROMAN[i]} site.` : 'Every guild starts here.'; }
     case 'grade': { const Gr = GRADES[+a]; return `Reach rank ${Gr.rank}${Gr.map ? ` and raise the Map Room to tier ${Gr.map}` : ''}, then make one of its sites the next stop.`; }
@@ -758,10 +769,14 @@ export function tipOf(s){
 addTips(SCENE_TIPS);
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
+addTips(EPIC_TIPS);
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS);      // the Company's camp (iq-m5-100)
+addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(DEED_TIPS); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
+addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
+addTips(FOE_TIPS);      // the epic quests' foes' tricks (E4)
+for (const [k, G] of Object.entries(GREAT_BEASTS)) addTips({['great:' + k]: {title: G.name, what: G.what, forWhat: G.words, how: 'Met only at the end of its epic, at its lair: a GO IN or FALL BACK card first. Felled, it is a trophy and enters the Bestiary.', page: 'bestiary'}});      // the great beasts (E4)
 addTips(puzzleTips()); addTips(qdTips()); addTips(QUEST_TIPS);      // the quest rework (iq-m5-111)      // quest dungeons (iq-m5-058)
       // the dungeons' puzzles, side wings and secret rooms (iq-m5-057)      // the Treasury, part I (iq-m5-045): its items, the floor, its renown, and the ledger's line
 // the new districts' buildings (round 6, sim/districts.js): each city's own, with what it does and how it is had

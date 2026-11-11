@@ -22,6 +22,7 @@ import { T } from '../sim/dungeon.js';
 import { book as bookSeat } from './seating.js';
 import { SIT_WORK } from './rigdata.js';
 import { USES, BEDS, USE_TUNE, FOLK, kindsFor, poseOf, useSpots, leanOf, noteUse } from '../world/uses.js';
+import { kitFit } from './kitwords.js';      // the words and pose fitted to what the hero carries (iq-m5-196)
 
 /* how a performance is played:
    sit    a seat inside the building (sat with `pose`), else stood at its furniture `at` with the standing pose
@@ -180,7 +181,46 @@ export const PERF = {
   slaghills: W('gate', '', null, 'out on the slag hills above {p}', 'on the way out to the slag hills', {}),
   flock: W('gate', '', null, 'out on the hills bringing down the flock', 'on the way out to bring down the flock', {}),
   wisps: W('gate', '', null, 'out on the fen following the wisps', 'on the way out to follow the wisps', {}),
-  longhunt: W('gate', '', null, 'out riding the Long Hunt', 'riding out of {p} with the Long Hunt', {})
+  longhunt: W('gate', '', null, 'out riding the Long Hunt', 'riding out of {p} with the Long Hunt', {}),
+  // the third batch (iq-m5-189): each played in its own building or out from it
+  threads: W('sit', 'rollsroom library', 'readsit', 'following a thread through the old rolls in {b}', 'on the way to {b} to follow a thread', {at: DESK.concat(['longtable', 'f_table']), keeper: 'talk'}),
+  beggarking: W('sit', 'ragcourt', 'talksit', 'listening at the Beggar King\'s court in {b}', 'on the way into the Warrens to {b}', {at: ['f_stool', 'f_bench', 'f_hearth', 'icrate', 'f_bedroll'], keeper: 'talk'}),
+  freetrade: W('haul', 'customhouse docks', 'sack', 'out on the night shore below {b}', 'on the way down to the shore by {b}', {}),
+  cutters: W('at', 'cuttershall jeweller', 'hold', 'cutting a stone at a wheel in {b}', 'on the way to the cutters\' benches in {b}', {at: ['cutwheel', 'f_desk', 'f_table'], keeper: 'talk'}),
+  furnacenight: W('stand', 'furnacehouse square', 'look', 'watching the iron run at Furnace Night by {b}', 'on the way to Furnace Night at {b}', {}),
+  icefish: W('at', 'icehut', 'fish', 'ice-fishing on the lake by {b}', 'on the way out on the ice by {b}', {at: ['icehole', 'f_stool']}),
+  holmgang: W('at', 'lawhouse arena yard', 'strike', 'fighting holmgang inside the hazel poles by {b}', 'on the way to the holmgang ground by {b}', {at: ['hazelring', 'weaponrack'].concat(DUMMY)}),
+  knotcords: W('sit', 'cordhouse', 'readsit', 'reading the knot-cords with the elders in {b}', 'on the way to {b} to hear the cords read', {at: TABLE.concat(['f_rack']), keeper: 'talk'}),
+  lowwater: W('into', 'bellhut docks', null, 'rowed out from {b} into the drowned bell tower', 'on the way to {b} for the boat', {}),
+  militia: W('at', 'militiahall yard arms', 'strike', 'drilling the militia at {b}', 'on the way to {b} to drill the militia', {at: DUMMY.concat(['weaponrack', 'target'])}),
+  millwheel: W('at', 'sluicehouse', 'pry', 'freeing the jammed wheel at {b}', 'running to {b} with a rope', {at: ['sluicegate', 'f_beam', 'woodstack', 'f_rack']}),
+  hedgelay: W('at', 'hedgeshed', 'chop', 'laying a length of hedge by {b}', 'on the way to the hedge-laying match at {b}', {at: ['hedge', 'hedgetall', 'woodstack']}),
+  drovers: W('sit', 'droveyard inn tavern', 'sipsit', 'drinking with the drovers at {b}', 'on the way to {b} for drovers\' night', {at: TABLE.concat(['f_hearth', 'cattlepen'])}),
+  thatchbee: W('haul', 'reedstore', 'sack', 'carrying reed bundles up from {b}', 'on the way to the thatching bee at {b}', {}),
+  herbround: W('gate', '', null, 'out on the fen at dawn with the herb-wife\'s basket', 'on the way out to the fen with the herb-wife', {}),
+  burnerstale: W('sit', 'bothy', 'talksit', 'listening to the burners by the clamp at {b}', 'on the way to the burners at {b}', {at: ['clamp', 'f_hearth', 'f_stool', 'logseat']}),
+  cairns: W('gate', '', null, 'out on the ash road raising the fallen cairns', 'on the way out of {p} with the carters', {}),
+  passlog: W('gate', '', null, 'up at the col with the pass-keeper, reading the snow', 'on the way up to the col with the pass-keeper', {}),
+  lasthearth: W('at', 'refuge', 'warm', 'by the fire of {b} with travellers off the pass', 'on the way to {b}', {at: ['f_hearth', 'f_bench', 'f_bedroll']}),
+  moontide: W('stand', 'driftstore docks', 'rummage', 'beachcombing by lantern below {b}', 'on the way down to the sands by {b}', {}),
+  eggs: W('gate', '', null, 'down the cliffs on a rope, egging', 'on the way up to the cliff top', {}),
+  mummers: W('sit', 'mummerscart stage', 'sit', 'watching the mummers at {b}', 'on the way to the mummers at {b}', {at: ['f_bench', 'bench', 'stagewagon']}),
+  beastshow: W('at', 'beastwagon', 'look', 'looking at the caged beast at {b}', 'on the way to the beast show at {b}', {at: ['cagewagon', 'f_bench']}),
+  signon: W('at', 'masterwagon', 'talk', 'signing on with the caravan master at {b}', 'on the way to {b} to sign on', {at: ['f_table', 'wagon', 'f_standard'], keeper: 'talk'}),
+  fartales: W('sit', 'masterwagon', 'sipsit', 'hearing tales by the caravan\'s fire at {b}', 'on the way to the caravan\'s fire at {b}', {at: ['campfire', 'f_bench', 'f_stool', 'logseat', 'f_table']}),
+  sortie: W('gate', '', null, 'riding out on the house\'s sortie', 'riding out of {p} with the house\'s men', {}),
+  housedrill: W('at', 'commandtent barracks', 'strike', 'drilling with the house\'s men at {b}', 'on the way to the drill ground at {b}', {at: DUMMY.concat(['weaponrack'])}),
+  firstyear: W('haul', 'settlerhut', 'sack', 'lending the settlers a hand by {b}', 'on the way to {b} to lend a hand', {}),
+  challenge: W('at', 'yard arena square', 'strike', 'answering a rival town\'s champion at {b}', 'on the way to meet the rival town\'s champion', {at: DUMMY.concat(['weaponrack'])}),
+  localfit: W('at', 'fitter', 'hold', 'having a piece fitted at {b}', 'on the way to {b} for a fitting', {at: ['clothtable', 'dressform', 'f_table', 'f_rack'], keeper: 'talk'}),
+  gullrock: W('gate', '', null, 'out at sea on a day\'s sail to Gull Rock', 'on the way down to the quay for the Gull Rock smack', {}),      // (iq-m5-189: a scene of its own, sim/gullrock.js)
+  // the houses' seats (iq-m5-189, sim/houseseats.js): court and the feasts in the house's great hall, the steward at the manor, the hunt out of the village
+  seatcourt: W('sit', 'seathall manor', 'talksit', 'at the house\'s court in {b}', 'on the way to the house\'s court at {b}', {at: TABLE.concat(['f_throne', 'f_standard']), keeper: 'talk'}),
+  patronask: W('sit', 'manor', 'talksit', 'asking the house\'s steward for a contract at {b}', 'on the way to the steward at {b}', {at: TABLE.concat(['f_hearth']), keeper: 'talk'}),
+  loafmass: W('sit', 'seathall', 'eatsit', 'eating the new bread at Loaf Mass in {b}', 'on the way to Loaf Mass at {b}', {at: TABLE}),
+  roadfeast: W('sit', 'seathall', 'eatsit', 'at the Wayfarers\' Feast in {b}', 'on the way to the Wayfarers\' Feast at {b}', {at: TABLE}),
+  holdnight: W('sit', 'seathall', 'sipsit', 'drinking to the north at Hold Night in {b}', 'on the way to Hold Night at {b}', {at: TABLE}),
+  seathunt: W('gate', '', null, 'out in the pines with the house\'s huntsmen', 'riding out of {p} with the house\'s huntsmen', {})
 };
 /* the activity a hero off duty from the hall takes up in Greywater (no life engine for them): by the hour */
 export const OFF = {day: ['yard', 'drink', 'stroll', 'meal'], evening: ['drink', 'meal', 'dice'], night: ['drink']};
@@ -190,7 +230,7 @@ const STOOD = {sipsit: 'sip', eatsit: 'eat', readsit: 'read', writesit: 'read', 
 const KEEP = {smithy: /smith/, forge: /smith|forgemaster/, armoury: /armourer|fitter/, market: /trader|stallholder|seller|merchant|tinker/, tradepost: /factor/, apothecary: /apothecary/,
   jeweller: /jeweller|gem/, tailor: /tailor|seamstress/, bakery: /baker/, bank: /moneychanger|clerk/, temple: /priest|acolyte/, shrine: /hermit/, library: /librarian|scholar|copyist/,
   guild: /guild clerk|guildmaster|quartermaster/, barracks: /watch/, arms: /arms master|sergeant|tutor/, stables: /ostler|groom|farrier/, bathhouse: /bath|masseur/, spa: /spa|bath|masseuse/,
-  poorhouse: /almoner|sister/, manor: /noble|steward|lady|footman/, castle: /castellan|herald/, inn: /innkeeper|cook|pot-boy|chambermaid/, tavern: /barkeep|serving|cellar/, lodge: /hunter|ranger/};
+  poorhouse: /almoner|sister/, manor: /noble|steward|lady|footman/, seathall: /noble|steward|lady|footman/, castle: /castellan|herald/, inn: /innkeeper|cook|pot-boy|chambermaid/, tavern: /barkeep|serving|cellar/, lodge: /hunter|ranger/};
 
 /* opening hours by kind of building (the user, 3 Nov: "there usually would be NPCs that work there... until closing where
    they would leave and the lights in the place should go off"): [opens, closes] in hours of the day, a close past
@@ -200,8 +240,14 @@ export const HOURS = {tavern: [11, 25], longhouse: [11, 25], taleroom: [17, 25],
   market: [8, 18], tradepost: [8, 18], apothecary: [8, 18], jeweller: [9, 18], tailor: [8, 18], armoury: [8, 18], bank: [9, 17], guild: [8, 20], board: [7, 21],
   smithy: [7, 19], forge: [7, 19], anvilhall: [7, 19], bakery: [5, 14], library: [9, 18], courthall: [9, 16], stables: [6, 21], coltbarn: [7, 19], arms: [7, 20], arena: [10, 19],
   bathhouse: [8, 21], spa: [8, 21], stage: [14, 23], docks: [6, 20], shipwrights: [7, 19], boathouse: [7, 19], lodge: [6, 20], pithead: [6, 20], mine: [6, 20],
-  inn: null, barracks: null, temple: null, shrine: null, churchhouse: null, cemetery: null, poorhouse: null, manor: null, castle: null, home: null, yard: null, gardens: null, square: null,
-  watchhut: null, bothy: null, lifeboathouse: null, wisphouse: null, fold: null, weirs: null, barn: null, fortune: [10, 22], prizebooth: [10, 20], tiltyard: [9, 19], stiltloft: [9, 19]};
+  inn: null, barracks: null, temple: null, shrine: null, churchhouse: null, seathall: null, cemetery: null, poorhouse: null, manor: null, castle: null, home: null, yard: null, gardens: null, square: null,
+  watchhut: null, bothy: null, lifeboathouse: null, wisphouse: null, fold: null, weirs: null, barn: null, fortune: [10, 22], prizebooth: [10, 20], tiltyard: [9, 19], stiltloft: [9, 19],
+  // the third batch (iq-m5-189): those of the night or always open stay null (the Rag Court, the customs men's shore
+  // watch, the furnace, the bell boatman's tide, the sluice in a flood, the drovers, the refuge, the moon tide, a
+  // caravan's and a war camp's tents, the settlers' hut)
+  rollsroom: [9, 18], cuttershall: [8, 18], smackhouse: [5, 20], icehut: [5, 16], lawhouse: [8, 20], cordhouse: [8, 18], militiahall: [7, 20], hedgeshed: [6, 19], reedstore: [6, 20],
+  herbhouse: [5, 19], cartyard: [5, 20], passhouse: [6, 20], eggerhut: [5, 20], mummerscart: [12, 23], beastwagon: [9, 21], fitter: [8, 18],
+  ragcourt: null, customhouse: null, furnacehouse: null, bellhut: null, sluicehouse: null, droveyard: null, refuge: null, driftstore: null, masterwagon: null, commandtent: null, settlerhut: null};
 export const hoursOf = B => !B || B.sq ? null : B.chapter || B.guildHall ? null : B.svc in HOURS ? HOURS[B.svc] : B.spec ? [8, 18] : null;
 export function isOpen(B, hour){ const H = hoursOf(B); if (!H) return true; const h = hour < H[0] ? hour + 24 : hour; return h >= H[0] && h < H[1]; }
 const atB = (B, w, m) => w.x >= B.x - m && w.x <= B.x + B.w + m && w.y >= B.y - m && w.y <= B.y + B.h + m;
@@ -285,6 +331,30 @@ export function perfFor(act, service, over){
   if (service) return W('stand', service, 'look', 'busy at {b}', 'on the way to {b}', {});
   return W('round', '', 'look', 'about the streets of {p}', null, {});
 }
+/* business done at a keeper's counter, a desk or a board (iq-m5-196, the user's point 6, 11 Nov: "when heroes are in town for
+   a quest they seem to just stand in the quest building forever almost"): the life engine keeps a hero at it an hour or
+   more (sim/life.js ACTIVITIES), which is a minute and more of standing still on screen. The business itself takes BIZ
+   seconds (the view's); then the rest of the stint is spread over what one does there (LINGER: sat a while, looking
+   about, a word with the folk there, watching the smith), each a while (LINGER_FOR seconds), never the same twice running */
+export const BIZ = {board: 12, guildhall: 22, bounty: 26, counting: 18, market: 16, browse: 24, haggle: 22, gift: 20, furs: 22, physic: 14, jeweller: 22, bakery: 10,
+  almsgiving: 14, confess: 30, blessing: 20, racks: 30, tailor: 34, lodge: 30, nightmarket: 24, temper: 40, masterwork: 50, fitting: 40};
+export const LINGER_FOR = [14, 30];
+const ANVIL_ACTS = new Set(['temper', 'masterwork', 'fitting']), DRINK_IN = new Set(['inn', 'tavern', 'longhouse', 'taleroom', 'parlour', 'sagahouse', 'fishhall']);
+export function lingerOpts(act, svc, P0){ const b = P0.b.join(' ');
+  if (ANVIL_ACTS.has(act)) return [['look', W('at', b, 'look', 'watching the smith at work in {b}, the piece on the anvil', null, {at: ANVIL})], ['sit', W('sit', b, 'sit', 'sat on a bench in {b} while the smith works', null, {at: TABLE})], ['talk', W('stand', b, 'talk', 'passing the time with the smith\'s folk in {b} while the work goes on', null, {})]];
+  if (act === 'board') return [['read', W('at', b, 'read', 'reading the rest of the notices on {b}', null, {at: ['noticeboard', 'f_sign']})], ['talk', W('stand', b, 'talk', 'talking a notice over with a passer-by at {b}', null, {})], ['look', W('stand', b, 'look', 'watching the street go by beside {b}', null, {})]];
+  const pub = DRINK_IN.has(svc);
+  return [['sit', W('sit', b, pub ? 'sipsit' : 'talksit', pub ? 'sat over a drink in {b}, the business done' : 'sat a while in {b}, the business done', null, {at: TABLE.concat(['pew', 'f_bench', 'stonebench'])})],
+    ['look', W('at', b, 'look', 'looking about {b} while they are there', null, {at: P0.at || []})], ['talk', W('stand', b, 'talk', 'passing the time of day with the folk of {b}', null, {})]];
+}
+function lingerStart(map, w, a, o){
+  const L = w.lingerOf, P0 = perfFor(a.act, a.service), opts = lingerOpts(a.act, a.service || P0.b[0], P0).filter(([k]) => k !== L.last);
+  while (opts.length){ const [k, P] = opts.splice(Math.floor(Math.random()*opts.length), 1)[0];
+    startPerf(map, w, a, o, null, P); if (!w.pf) continue;
+    if (k === 'sit' && !(w.seatGo || w.seated)){ endPerf(map, w); w.pf = null; continue; }      // (no seat free: something else)
+    w.pf.act = a.act; w.pf.after = true; w.pf.afterFor = LINGER_FOR[0] + Math.random()*(LINGER_FOR[1] - LINGER_FOR[0]); L.last = k; return true; }
+  return false;
+}
 /* no building for it here (a place the life engine would not send it to): its own words, about the town */
 function about(P, a){ return Object.assign({}, P, {how: 'round', b: [], pose: 'look', now: (a.title || 'busy') + ' about {p}', way: null});
 }
@@ -364,13 +434,19 @@ export function perfStep(map, w, dt, o){
   if (pf.state === 'go'){ beginPerf(map, w); return true; }      // (got there without a path: simply there)
   if (pf.state === 'wait'){ if (pf.t > (pf.shut ? 20 : 2.5) + Math.random()*2){ const was = pf.spot; w.pf = null; startPerf(map, w, a, o, was); } return true; }
   if (w.task) map.doTask(w, dt);
+  // the business done (iq-m5-196, the user's point 6): a word at the counter or the board, then the rest of the stint
+  // spread naturally (sat a while, looking about, a word with the folk there), never stood at the counter for an hour
+  { const biz = BIZ[pf.act]; if (biz && pf.state === 'do' && (pf.after ? pf.t > pf.afterFor : pf.t > biz)){ if (!pf.after) w.lingerOf = {act: pf.act, from: a.from, last: null}; endPerf(map, w); if (!w.pf) startPerf(map, w, a, o); return true; } }
   if (pf.legs && pf.t > pf.pause){ nextLeg(map, w); return true; }
   if (pf.P.hop && pf.t > pf.P.hop && Math.random() < dt/4){ const keep = pf.act; endPerf(map, w); w.pf = null; startPerf(map, w, a, o); if (w.pf) w.pf.act = keep; }      // market day: on to another stall now and then
   return true;
 }
+const heroOf = (map, w) => (map.g && map.g.heroes && map.g.heroes[w.name]) || (w.cls ? {cls: w.cls} : null);
 function startPerf(map, w, a, o, avoid, over){
+  if (!over && BIZ[a.act] && w.lingerOf && w.lingerOf.act === a.act && w.lingerOf.from === a.from){ if (lingerStart(map, w, a, o)) return; }
+  if (!over) w.lingerOf = null;      // (a new stint: the business first)
   w.anim.work = null; w.anim.atk = 0;
-  const P = perfFor(a.act, a.service, over), pf = {act: a.act, P, t: 0, state: 'go', pose: P.pose, now: P.now, way: P.way, B: null, spot: null}; w.pf = pf; w.task = null; w.next = null;
+  const P = over ? over : kitFit(perfFor(a.act, a.service), a.act, heroOf(map, w)), pf = {act: a.act, P, t: 0, state: 'go', pose: P.pose, now: P.now, way: P.way, B: null, spot: null}; w.pf = pf; w.task = null; w.next = null;
   if (w.seated || w.seatGo){ map.unseatW(w); }
   w.dance = 0;
   // heavy rain (the weather engine's shelter): nothing out in the open; under a roof till it passes, and the card says so
@@ -453,16 +529,23 @@ function haulStart(map, w, B){
 }
 function haulBeat(w){ w.anim.work = 'rummage'; }
 
+/* where the keeper stands to serve a hero at a piece of furniture f (iq-m5-192): across it from the hero; where that is
+   wall (a counter against the wall) at one of its ends, on the far side of the line through it, facing the hero over its
+   corner; beside the hero only when neither is free. Returns [x, y] with .how ('across', 'end' or 'beside'), or null */
+export function keeperSpot(d, w, f){
+  const ux = f.x - w.x, uy = f.y - w.y, l = Math.hypot(ux, uy) || 1, nx = ux/l, ny = uy/l, free = (x, y) => { if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = Math.floor(y)*d.W + Math.floor(x); return d.tiles[i] === T.FLOOR && !d.block[i]; };
+  const mark = (x, y, how) => { const a = [x, y]; a.how = how; return a; };
+  for (const k of [1.1, .9, 1.4]){ const x = f.x + nx*k*.8, y = f.y + ny*k*.8; if (free(x, y)) return mark(x, y, 'across'); }
+  for (const [s, b] of [[1.1, .35], [-1.1, .35], [1.1, 0], [-1.1, 0], [1.9, .35], [-1.9, .35], [1.9, 0], [-1.9, 0]]){      // the ends, along the piece, a touch beyond its line
+    const x = f.x - ny*s + nx*b, y = f.y + nx*s + ny*b; if (free(x, y) && Math.hypot(x - w.x, y - w.y) > .9) return mark(x, y, 'end'); }
+  const x = w.x - uy/l*1.1, y = w.y + ux/l*1.1; return free(x, y) ? mark(x, y, 'beside') : null; }
 /* the building's own keeper comes to serve: across the furniture from the hero, facing them, at their trade's motion */
 function attend(map, w, pf){
   const B = pf.B, re = B && KEEP[B.svc]; if (!re) return;
   let q = null, bd = 1e9; for (const p of map.walkers.values()){ if (!p.person || p.cast || p.attend || p.away || !re.test(p.role || '') || p.work !== B && !(B.round && p.stall)) continue; const dd = Math.abs(p.x - w.x) + Math.abs(p.y - w.y); if (dd < bd){ bd = dd; q = p; } }
   if (!q || bd > 40) return;
   if (!pf.spot || !pf.spot.face) return;
-  const f = pf.spot.face, ux = f.x - w.x, uy = f.y - w.y, l = Math.hypot(ux, uy) || 1, d = map.L.d;
-  let at = null; for (const k of [1.1, .9, 1.4]){ const x = f.x + ux/l*k*.8, y = f.y + uy/l*k*.8, i = Math.floor(y)*d.W + Math.floor(x); if (d.tiles[i] === T.FLOOR && !d.block[i]){ at = [x, y]; break; } }
-  if (!at){ const x = w.x - uy/l*1.1, y = w.y + ux/l*1.1, i = Math.floor(y)*d.W + Math.floor(x); if (d.tiles[i] === T.FLOOR && !d.block[i]) at = [x, y]; }
-  if (!at) return;
+  const at = keeperSpot(map.L.d, w, pf.spot.face); if (!at) return;
   if (map.seats && (q.seated || q.seatGo)) map.unseatW(q);
   q.attend = w; q.trade = null; q.task = null; pf.keeper = q; q.wait = 1e9; q.anim.work = null;
   const pose = pf.P.keeper === 'pry' ? 'pry' : pf.P.keeper === 'serve' ? 'serve' : 'talk';
@@ -478,10 +561,14 @@ export function attendArrive(map, q){ if (!q.attend || !q.attendTask) return fal
 /* the card's words now: on the way, waiting for a place, or doing it */
 export function perfWords(map, w){
   const pf = w.pf; if (!pf) return null;
-  const go = pf.state === 'go' && (!pf.legs || !pf.there) && w.path && w.path.length;      // (a round or a haul: its own words once there, the way's before)
+  // (a round or a haul: its own words once there, the way's before; iq-m5-196, the user's point 9: never "on the way" once
+  // there, in the building or a step or two from the spot, only the last steps to the table or the counter left)
+  const go = pf.state === 'go' && (!pf.legs || !pf.there) && w.path && w.path.length && !arrived(w, pf);
   const s = pf.state === 'wait' ? (pf.shut ? 'waiting for {b} to open' : `waiting for a free place at {b}`) : go ? pf.way || pf.now : pf.now;
   return fill(s, map, pf.B);
 }
+/* already there: inside the building it is done in, or within a couple of steps of its spot */
+export const arrived = (w, pf) => !!(pf && ((pf.B && !pf.B.sq && pf.B.cells && inside(pf.B, w) && !(pf.P && (pf.P.how === 'into' || pf.P.how === 'gate'))) || (pf.spot && pf.spot.at && !pf.legs && Math.hypot(w.x - pf.spot.at[0], w.y - pf.spot.at[1]) < 2.2)));
 /* what is seen matches the words (for the policing, tools/police/townlife.mjs): 'go' walking there, 'wait' waiting by its
    door, 'do' at its place in its pose, or null (not doing what the card says) */
 export function perfSeen(map, w){

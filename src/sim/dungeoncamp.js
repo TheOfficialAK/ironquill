@@ -25,6 +25,7 @@
 
    Seeded on its own stream (run.cr), so a contract that never camps is drawn exactly as before; deterministic. The
    summary model reads the same nights (sim/away.js NIGHT_AWAY), so time away and a watched contract agree. */
+import { stressCamp } from './stress.js';
 import { rng, hashSeed } from './rng.js';
 import { HOUR } from './realm.js';
 
@@ -233,7 +234,7 @@ function nightTick(run, A, heroes){ const N = run.busy, dt = A.DT; N.t += dt;
   const turn = Math.floor(N.t/(DCAMP.watch*HOUR)); if (turn !== N.turn){ N.turn = turn; const old = run.heroes.find(h => h.id === N.sentry); const w = sentry(run, N); if (w){ getUp(w); w.toBed = false; N.sentry = w.id; } if (old && !old.downed && old !== w) old.toBed = true; }
   for (const h of heroes) if (h.toBed && h.id !== N.sentry){ const b = bedOf(N, h), at = besideBed(N, b); if (Math.hypot(at[0] - h.x, at[1] - h.y) > .4) A.move(h, at[0], at[1], .35, .8); else { h.toBed = false; lieDown(run, N, h); } }
   const w = run.heroes.find(h => h.id === N.sentry && !h.asleep && !h.downed);
-  if (w){ if (Math.hypot(N.watch[0] - w.x, N.watch[1] - w.y) > .35) A.move(w, N.watch[0], N.watch[1], .3, .8); else w.facing = ((N.face[0] - w.x) - (N.face[1] - w.y)) > 0 ? 1 : -1; }
+  if (w){ if (Math.hypot(N.watch[0] - w.x, N.watch[1] - w.y) > .35){ w.thruT = run.t + .2; w.thruAll = false; A.move(w, N.watch[0], N.watch[1], .3, .8); } else w.facing = ((N.face[0] - w.x) - (N.face[1] - w.y)) > 0 ? 1 : -1; }      // (stepping between the sleepers to the doorway: a friend lying in the way never holds the watch back, iq-m5-200)
   for (const h of heroes) if (h.asleep && h.bed){ const b = h.bed; if (Math.hypot(b.cx - h.x, b.cy - h.y) > .3) A.move(h, b.cx, b.cy, .15, .6); }      // (into the bed: the sleeper lies along it, view/world.js)
   // what comes in the dark
   for (const e of N.evs) if (!e.done && N.t >= e.at){ e.done = true; happen(run, N, A, e, w); }
@@ -279,6 +280,7 @@ function breakCamp(run, N, A, heroes){
     if (h.downed && !h.grave){ h.downed = false; h.hp = Math.max(h.hp, Math.round(h.maxHp*.25)); A.log(`${h.name} is up again after the night, stiff but on their feet.`); }
     const m = Math.max(-DCAMP.mood.cap, Math.min(DCAMP.mood.cap, (N.rough ? DCAMP.mood.rough : DCAMP.mood.quiet) + (N.hungry ? DCAMP.mood.hungry : 0)));
     h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + m)); }
+  stressCamp(run, N.rough ? 'nightRough' : 'night');      // a night's rest lets stress out, and the shaken steady (sim/stress.js, iq-m5-190)
   const C = run.qnpc; if (C && C.asleep) getUp(C);
   const L = run.nights || (run.nights = {n: 0, quiet: 0, rough: 0, happen: 0, fights: 0, hours: 0});
   L.n++; if (N.rough) L.rough++; else L.quiet++; L.happen += N.happen; if (N.fought) L.fights++; L.hours += (run.t - N.start)/HOUR;

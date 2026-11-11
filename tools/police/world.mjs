@@ -52,7 +52,7 @@ async function samples(quick){
     const HV = new HM.HallMap(); HV.sync(g, new Set()); const relics = HV.podiumSpots(), trophies = HV.trophySpots();
     out.push({view: 'hall', key: `hall rank ${rank}, condition ${HV.L.cond}`, d: HV.L.d, objs: HV.objs, keep: HV.L.keep, stand: relics.concat(trophies.filter(q => q.k !== 'mount')), ledger: P.LEDGERS.list.filter(q => q.view === 'hall').pop(), ledger3d: P.LEDGERS.list.filter(q => q.view === 'hall3d').pop(), cond: HV.L.cond}); }
   // every place (and a new village, a camp and a fair, as the changing world makes them)
-  const places = W.PLACES.filter(p => !p.dyn).slice(0, quick ? 6 : 99), extra = [
+  const places = W.PLACES.concat(quick ? [] : W.HIDDEN_PLACES || []).filter(p => !p.dyn).slice(0, quick ? 6 : 99), extra = [      // (Larkspire, kept back until reached, laid out with the rest: iq-m5-187)
     {id: 'wbtest_v', name: 'Brightwell', kind: 'village', region: 'heartland', node: 'town', size: 1, pop: 18, districts: ['green'], services: ['inn', 'shrine', 'board'], dyn: 'village', x: 0, y: 0},
     // a guild village grown and fully endowed with late Build gold (round 6, sim/villages.js ENDOW): every gift laid out by the World Builder
     {id: 'wbtest_gv', name: 'Quillford', kind: 'town', region: 'vellmarch', node: 'town', size: 2, pop: 44, districts: ['green'], services: ['inn', 'tavern', 'smithy', 'market', 'temple', 'board', 'stables', 'bakery', 'apothecary', 'tailor', 'bathhouse', 'armoury', 'library'], dyn: 'village', guild: true, stage: 2, endow: ['stables', 'bakery', 'apothecary', 'tailor', 'bathhouse', 'armoury', 'library'], x: 0, y: 0},
@@ -408,7 +408,7 @@ export async function scale(){
       for (const f of R.scaleFaults(id, md)){ const k = f.what; if (!bad.has(k)) bad.set(k, Object.assign({vs: []}, f)); bad.get(k).vs.push(v); } }
     for (const f of bad.values()){
       if (f.what === 'rule') { out.push(F('warn', 'world', `The 3D model "${id}" has no scale rule: nothing says how big it should stand against a person.`, 'src/world/rules.js', 'Add it to SCALE with its height in people.')); continue; }
-      const what = {height: 'stands', across: 'spans (cells)', bed: 'has its bed at', counter: 'has its counter at', clear: 'has headroom of', door: 'has its door at', long: 'is long', lie: 'has its mattress at', seat: 'has its seat at'}[f.what];
+      const what = {height: 'stands', across: 'spans (cells)', bed: 'has its bed at', counter: 'has its counter at', clear: 'has headroom of', door: 'has its door at', long: 'is long', lie: 'has its mattress at', seat: 'has its seat at', top: 'has its top at'}[f.what];
       out.push(F('error', 'world', `"${id}" (variant${f.vs.length > 1 ? 's' : ''} ${f.vs.slice(0, 6).join(', ')}${f.vs.length > 6 ? '…' : ''}) ${what} ${f.got == null ? 'nothing it reports' : f.got + (f.what === 'across' ? '' : ' people')}; the rule is ${f.want[0]} to ${f.want[1]}${f.what === 'across' ? ' cells' : ''}.`, 'src/view/propart.js', f.got == null ? 'Report it in the model\'s dims.' : 'Rescale the model (or, if the rule is wrong, the rule in src/world/rules.js SCALE).')); } }
   // furniture against a person (iq-m5-055, the user: "the beds' sizes are not proportionate to the size of the persons"):
   // the sprites still drawn as sprites by their height in people, and nothing a person lies on (nor an anvil) left a

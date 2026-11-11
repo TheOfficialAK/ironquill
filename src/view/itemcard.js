@@ -15,10 +15,14 @@
    brackets for epic, a crest for legendary, a double frame with crest, gem and glow for ancestral. It takes the
    sheet's width, pages itself when it runs past the screen (never a scroll bar), and every line opens its tip. View
    only: reading it changes nothing. */
+import { fitWord } from '../sim/fitting.js';
 import { nine, blit, big } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { itemIcon } from './gearart.js';
-import { affixText, UNIQUE, STATS, canUse, sellPrice, salvageYield, MATERIALS, KIT, affixRange, topRoll, rollAt, pc, skillCalling } from '../sim/items.js';
+import { affixText, UNIQUE, STATS, canUse, sellPrice, salvageYield, MATERIALS, KIT, affixRange, topRoll, rollAt, pc, skillCalling, powerLine } from '../sim/items.js';
+import { POWERS, powerRange, powerFits } from '../sim/powers.js';
+import { wouldLearn } from '../sim/forge.js';
+import { loadout } from '../sim/skills.js';
 import { swornOf } from '../sim/itemread.js';
 import { baseOf, paceWord, traitOf, TRAIT_WORDS, TRAIT_NAME, BASES } from '../sim/bases.js';
 import { readFor, bestForAll, stewardWord, conditionOf, wearerOf, MAIN_WORD, pctWord, levelFor } from '../sim/itemread.js';
@@ -129,15 +133,26 @@ export function cardRows(hud, g, G, it, o, x, w){
         if (diff){ g.fillStyle = GOLD; g.fillRect(X + iw - 2, by + 3, 2, 2); }
         tip(X - 2, by - 2, iw - rw - 4, L.length*10 + 2, a.greater ? 'greaterRoll' : 'stat:' + a.st); }});
       if (sw) line(sw.length ? `Sworn friends: ${sw.join(', ')}` : 'No close friend yet: the affix waits for one.', sw.length ? DIM : FAINT, 'swornWho', 10); } }
-  // a legendary or ancestral piece's power
-  if (it.unique && UNIQUE[it.unique]){ const U = UNIQUE[it.unique], L = wrap(U[2], iw); rule();
-    rows.push({h: 10 + L.length*10, draw: by => { T(g, U[0].toUpperCase(), X, by, POW); L.forEach((l, i) => T(g, l, X, by + 10 + i*10, '#f6c896')); tip(X - 2, by - 2, iw + 4, 12 + L.length*10, 'unique:' + it.unique); }}); }
+  // a legendary or ancestral piece's power: a named unique's own, or a power of the library with its strength, the range
+  // it rolls in and a bar for where it sits (iq-m5-199, the spec's 5A); a power that does nothing for this hero says why
+  { const PL = powerLine(it); if (PL){ const L = wrap(PL.text, iw); rule();
+      const R = it.pw ? powerRange(it.pw.id, it.rar === 'anc') : null, rt = PL.range, at = R ? Math.max(0, Math.min(1, (it.pw.v - R[0])/((R[1] - R[0]) || 1))) : 0;
+      rows.push({h: 12 + L.length*10, draw: by => { const nw = T(g, PL.name.toUpperCase(), X, by, POW); tip(X - 2, by - 2, nw + 4, 12, PL.tip);
+        if (rt){ const tw = T(g, rt, X + iw, by, FAINT, 'right'), bx = X + iw - tw, bp = Math.round(at*(tw - 2)); g.fillStyle = '#3a3448'; g.fillRect(bx, by + 9, tw, 1); g.fillStyle = POW; g.fillRect(bx + bp, by + 8, 2, 3); tip(bx - 2, by - 2, tw + 4, 14, 'powerRange'); }
+        L.forEach((l, i) => T(g, l, X, by + 12 + i*10, '#f6c896')); tip(X - 2, by + 10, iw + 4, L.length*10 + 2, PL.own ? PL.tip : 'legPower'); }});
+      if (it.pw && hh){ const P = POWERS[it.pw.id]; let why = null;
+        if (!powerFits(it.pw.id, hh.cls)) why = `A ${P[1]}'s power: it does nothing for ${who}.`;
+        else if (P[4]){ let car = null; try { car = loadout(hh, G).map(q => q.id); } catch (e) { car = null; } if (car && !car.includes(P[4])) why = `${who} does not carry the skill it changes: it rests until they do.`; }
+        if (why) line(why, FAINT, 'powerIdle'); }
+      if (it.imprinted) line('Imprinted at the forge from the Armourer\'s Roll.', '#c8b890', 'imprint');
+      const wl = it.pw && !wearerOf(G, it) ? wouldLearn(G, it) : null; if (wl) line(wl === 'new' ? 'The forge has not learned this power: salvaging the piece teaches it to the Armourer\'s Roll.' : 'Stronger than the Armourer\'s Roll holds: salvaging it teaches the forge the stronger.', '#c8b890', 'rollLearn'); } }
   // sockets and the forge's marks
   { const S = it.sockets || []; if (S.length){ rule();
       for (const q of S){ const t = q ? `${gemName(q)}: ${gemText(q)}` : 'An empty socket', L = wrap(t, iw - 12);
         rows.push({h: L.length*10, draw: by => { socket(g, X, by, q); L.forEach((l, i) => T(g, l, X + 11, by + i*10, q ? CREAM : FAINT)); tip(X - 2, by - 2, iw + 4, L.length*10 + 2, q ? 'gem:' + q.k : 'socket'); }}); } }
     if (it.temper) line(temperWord(it.temper) + ' at the forge.', '#c8b890', 'forgeMark');
     if (it.made && it.made.line) line(it.made.line, '#c8b890', 'tre:commission'); }
+  if (it.fit && fitWord(it.fit)) line(fitWord(it.fit), '#c8b890', 'fitting');      // a local craft against a dungeon weather (sim/wayfare.js, iq-m5-189)
   // who can wear it and what it is worth; the wearer's condition
   rule();
   { const y0 = salvageYield(it) || {}, sv = Object.entries(y0).map(([k, v]) => `${v} ${MATERIALS[k].toLowerCase()}`).join(', ');

@@ -3,10 +3,11 @@
    dungeon, makes camp and rests. A move stop (the hall or Greywater): it walks there and rests. Every step is driven by
    the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
    Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
+import { epicStep, epicStarts, epicBegin, fixEpics, EPICS } from './epic.js';      // epic journeys (iq-m5-187)
 import { lacking, fills } from './classes.js';
 import { setOut, fareWithWrits } from './pastimes.js';
 import { arcSites } from './arcs.js';
-import { roadEvents, fireRoad, fitScenes } from './events.js';
+import { roadEvents, fireRoad, fitScenes, pinRides } from './events.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { speak } from './voices.js';
@@ -23,6 +24,8 @@ import { questOpts, lairBoss, qdDepart } from './questdungeons.js';
 import { legAt, modeName, withNights, hourOfClock, planAround } from './travel.js';
 const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
 import { directorRoster, championSpec, siteBosses } from './monsters.js';
+import { tenantsOf } from './refill.js';
+import { taleFor } from './tales.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
 import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite } from './company.js';
@@ -35,6 +38,7 @@ import { chapterOpen, chapterArrive, chaptersOpen, CHAPTER_TUNE } from './chapte
 import { hasTemple, templePlaces } from './works.js';
 import { placeWhere, recentPuzzles, PZ, siteKindOf } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
 import { surveyOn } from './scholars.js';
+import { placesDepart } from './puhooks.js';      // the third batch's leads and tonics (iq-m5-189)
 import { planMeet } from './meet.js';
 import { takeLarder } from './campnight.js';
 import { gearHold, readyWord, smithDetour, wearHour, mendSpot, wornEnough } from './wear.js';      // worn gear mended before the next contract (iq-m5-067j)      // others met inside a dungeon (iq-m5-067)      // a cartographer's survey of the site (Treasury II, K1)
@@ -74,12 +78,14 @@ export function contractOpts(g, site, entK){
   let ros2 = ros;
   if (quest && quest.kind === 'lair'){ const sp = lairBoss(site, {src: 'q' + quest.id, id: quest.id, boss: quest.boss}); if (sp) bosses.final = sp; }
   if (quest && quest.kind === 'relic') ros2 = directorRoster(g, Object.assign({}, site, {family: 'cultist'}), seed);
+  else if (!quest){ const ten = tenantsOf(g, site); if (ten) ros2 = directorRoster(g, Object.assign({}, site, {family: ten}), seed); }      // new tenants walk its floors under its own master (sim/refill.js, iq-m5-188; a quest's own dungeon keeps its roster)
   return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, big: big || 0, grand: grandOf(site), finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
     monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses, daylight: (h => h >= 6 && h < 20)(hourOfClock(g.clock)),      /* (the forest spirits mend only in the sun, iq-m5-081) */
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0),
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
     where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span),
-    ladder: planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep})};      // the unlock ladder's plan (sim/ladder.js, iq-m5-077)      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
+    ladder: planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}),
+    tale: !quest && (entK == null || (T && T.site === site.id && entK === T.ent)) ? taleFor(g, site, T && T.site === site.id ? T.party : null, !!(T && T.site === site.id && T.mods && T.mods.survey)) : null};      // a rumour of what is inside, true or not (sim/tales.js, iq-m5-188): the Company's own contract only      // the unlock ladder's plan (sim/ladder.js, iq-m5-077)      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
 }
 /* what the weather is like underground this visit: the sky's weather felt below, by the site's terrain; seeded by the
    visit. Nothing falls from the sky in a dungeon:
@@ -299,6 +305,7 @@ export const NEAR_JOIN = 8;
 /* advance the journey to the hall clock; returns 'delve' when a party reaches its dungeon (the caller starts the run) */
 export function tripStep(g){
   const R = g.realm; let T = R.trip;
+  if (T && T.phase === 'epic') return epicStep(g);      // on an epic journey: its own stages (sim/epic.js, iq-m5-187)
   if (!T || T.phase === 'home'){
     // a fair or a camp that packs up while the Company stays there: they pack up with it and move on (found by the
     // policing engine's long run: the place vanished under them)
@@ -311,6 +318,10 @@ export function tripStep(g){
     // quickened since (a master hired, the hall's forge at work): light wear never holds (iq-m5-092)
     if (T && T.gearWait && g.clock < T.readyAt && T.readyAt <= T.gearWait + 1 && !gearHold(g, T.party || [])) T.readyAt = g.clock;
     if (T && g.clock < readyFor(g, T)) return null;
+    // an epic the player took on (sim/epic.js): rested at its trailhead, it sets out while the player watches; until then
+    // the Company waits there (never begun while away, nor by the Steward: the design's 3A)
+    { const EG = (R.epics || {}).go; if (EG && T && T.place === EG.from){ if (epicStarts(g)){ epicBegin(g); return null; }
+        const P = EPICS[EG.id]; T.readyAt = g.clock + HOUR/2; T.restUntil = null; T.why = `waits in ${placeName(EG.from)} to set out on ${P.name}`; return null; } }
     const place = T ? (T.place || 'hall') : 'hall', C = fixCompany(g);
     ensureClasses(g);
     releaseLeavers(g);      // anyone no longer of the Company hands over before it sets out (sim/rejoin.js, iq-m5-093)
@@ -363,12 +374,13 @@ export function tripStep(g){
     qdDepart(g, place, site.id);      // whoever travels with the Company and is not needed there goes home from here (sim/questdungeons.js)
     const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)
-    fitScenes(events, end - g.clock);
+    pinRides(fitScenes(events, end - g.clock), end - g.clock);
     const pot = takeDraughts(g), sup0 = porterSupplies(g, place), lard = takeLarder(g), sup = lard ? Object.assign({}, sup0 || {}, {bread: ((sup0 || {}).bread || 0) + lard}) : sup0;      // a meal or two from the camps in the packs (sim/campnight.js)      // the household's porters pack one more of what ran short (sim/household.js)
     const ent = pickEntrance(g, site);
     R.trip = {phase: 'out', kind: 'contract', why: pick && dest ? 'your pick' : sWhy, quest: (pick && pick.quest) || (sn0 && sn0.quest) || null, from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);
     if (surveyOn(g, site.id)) R.trip.mods.survey = true;      // the first traps of each floor known, the lair read surer (sim/scholars.js, sim/run.js)
+    for (const t of placesDepart(g, site, R.trip, visitWeather(g, site, R.trip.seed))) R.feed.push({day: dayNo(g), text: t, good: true});      // a thread's lead, a knot-cord reading, a fen tonic, a pilgrim's blessing (sim/puhooks.js, iq-m5-189)
     // a fortune told at a fair (sim/life.js, fair-fortune) goes with the hero it was told to: a true warning of a trap is a
     // trap known before it is walked into (sim/run.js)
     { const Fo = R.fortune; if (Fo && F.names.includes(Fo.hero)){ R.fortune = null; if (Fo.truth && Fo.kind === 'trap') R.trip.mods.fortune = 'trap';
@@ -437,7 +449,7 @@ export function tripBack(g){
 function moveTo(g, place, dest, party, carry, stand, why, asked, mend){
   const R = g.realm, path = withNights(groomed(g, place, pathBetween(place, dest, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party, path);
   let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);
-  fitScenes(events, end - g.clock);
+  pinRides(fitScenes(events, end - g.clock), end - g.clock);
   R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why: why || (asked ? 'your pick' : null)};
   if (mend) R.trip.mend = true;      // to the healers: the stay there is the rest and the mending, no more
   payFare(g, path);

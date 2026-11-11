@@ -53,7 +53,7 @@ export async function data(){
     for (let s = 0; s < 40; s++){ const B = M.bossSpec({id: 'g' + s, terrain: 'farm', grade: 5, family: f}); if (B.layers.length === 1 && /^mg_/.test(B.layers[0])) great++; }
     if (!great) out.push(F('warn', 'monsters', `No master of the ${f} family takes a great form of its own.`, 'src/sim/monsters.js')); }
   for (let gr = 1; gr <= 8; gr++) if (!grades.has(gr)) out.push(F('error', 'dungeons', `Grade ${gr} has none of the newer dungeons.`, 'src/sim/world.js'));
-  for (const k of Object.keys(ST.SETTINGS)) if (k !== 'crypt' && !NEW.some(id => ST.SITE_SET[id].set === k)) out.push(F('warn', 'dungeons', `No dungeon is of the setting ${k}.`, 'src/sim/settings.js'));
+  for (const k of Object.keys(ST.SETTINGS)) if (k !== 'crypt' && !ST.SETTINGS[k].epic && !NEW.some(id => ST.SITE_SET[id].set === k)) out.push(F('warn', 'dungeons', `No dungeon is of the setting ${k}.`, 'src/sim/settings.js'));
   // the families: every look a sprite, every role a body, a great form for the master
   for (const f of Object.keys(M.FAMILIES)){ for (const role of M.ROLES){ const m = {fam: f, look: null, role, el: 'physical', head: 0}; }
     for (let s = 0; s < 30; s++){ const S = {id: 'x' + s, terrain: 'farm', grade: 4, family: f}; const B = M.bossSpec(S); for (const L of B.layers) if (!META[L]) out.push(F('error', 'monsters', `${f}'s master asks for a sprite the atlas lacks: ${L}.`, 'src/sim/monsters.js')); }

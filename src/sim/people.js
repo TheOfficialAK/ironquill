@@ -59,7 +59,7 @@ export const hasTrait = (h, t) => traitsOf(h).includes(t);
 export function restingMood(h){ let m = .1; if (hasTrait(h, 'grumpy')) m -= .2; if (hasTrait(h, 'cheerful')) m += .25; return m + GRANTED[Math.min(2, h.granted || 0)] + (h.scrip && h.scrip.badge ? .03 : 0); }      // (the Pilgrim's Badge, sim/pilgrims.js PILGRIM.mood)
 /* a hero whose wishes the guild granted rests a little higher (Treasury II, sim/wishes.js WISH_TUNE.rest) */
 export const GRANTED = [0, .03, .05];
-export function moodWord(m){ return m > .55 ? 'Inspired' : m > .2 ? 'In good spirits' : m > -.2 ? 'Steady' : m > -.55 ? 'Uneasy' : 'Shaken'; }
+export function moodWord(m){ return m > .55 ? 'Inspired' : m > .2 ? 'In good spirits' : m > -.2 ? 'Steady' : m > -.55 ? 'Uneasy' : 'Downcast'; }      // (Shaken is the check of nerve's since iq-m5-190, sim/stress.js)
 const MOOD = {
   ally_down: -.18, self_down: -.25, near_death: -.12, boss_down: .25, lieutenant_down: .2, great_loot: .1, equip: .06,
   nat20: .06, nat1: -.06, save_fail: -.03, camp: .12, cache: .08, trap_hit: -.06, rise: -.05, retreat: -.3, win: .35

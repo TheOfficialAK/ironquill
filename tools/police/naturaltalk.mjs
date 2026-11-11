@@ -39,7 +39,7 @@ export const MAX_LEN = 72, BATTLE_LEN = 40;
    returns {n, bySrc: {src: {n, kinds}}, kinds: {kind: n}, ex: {kind: [{src, text}]}, named, stamped, stiff} */
 export async function readStreams(streams, o = {}){
   const V = await imp('src/sim/voices.js'), span = o.span || 60;
-  const R = {n: 0, kinds: {}, bySrc: {}, ex: {}, named: 0, stamped: 0, stiff: 0, nameLines: {}, perHero: {}};
+  const R = {n: 0, kinds: {}, bySrc: {}, ex: {}, named: 0, stamped: 0, stiff: 0, nameLines: {}, perHero: {}, replies: 0, topical: 0};      // (replies: answers read; topical: those where both lines have a topic to compare, iq-m5-192)
   const hit = (src, kind, text) => { R.kinds[kind] = (R.kinds[kind] || 0) + 1; const S = R.bySrc[src] || (R.bySrc[src] = {n: 0, kinds: {}}); S.kinds[kind] = (S.kinds[kind] || 0) + 1;
     const E = R.ex[kind] || (R.ex[kind] = []); if (E.length < (o.examples || 12) && !E.some(e => e.text === text)) E.push({src, text}); };
   for (const S of streams){
@@ -72,7 +72,7 @@ export async function readStreams(streams, o = {}){
       if ((ctx.down || ctx.lost || ctx.raided) && CHEER.test(t) && !/\b(get up|up you get|on your feet|hold on|stay with)\b/i.test(t) && !/\bnot (my|the|a|our) best\b/i.test(t)) hit(src, 'mood-cheer', t);      // ("Not my best day." is a grumble, not cheer: iq-m5-141)
       if (L.ex != null){ const E = exs.get(L.ex) || []; E.push(L); exs.set(L.ex, E); } }
     for (const E of exs.values()){
-      if (E.length >= 2){ const a = topics(E[0].text), b = topics(E[1].text); if (a.size && b.size && ![...b].some(k => a.has(k)) && [...b].some(k => SPECIFIC.has(k))) hit(S.src, 'reply-offtopic', `${E[0].text} / ${E[1].text}`); }
+      if (E.length >= 2){ const a = topics(E[0].text), b = topics(E[1].text); R.replies++; if (a.size && b.size) R.topical++; if (a.size && b.size && ![...b].some(k => a.has(k)) && [...b].some(k => SPECIFIC.has(k))) hit(S.src, 'reply-offtopic', `${E[0].text} / ${E[1].text}`); }
       if (E.length >= 3 && E.every(L => [...names].some(n => n !== L.who.name && new RegExp('\\b' + n + '\\b').test(L.text)))) hit(S.src, 'names-every-line', E.map(L => L.text).join(' / '));
       if (E.length >= 6 && [0, 2, 4].every(i => /\?$/.test(E[i].text) && !/\?$/.test(E[i + 1].text) && E[i].who.name === E[0].who.name && E[i + 1].who.name === E[1].who.name)) hit(S.src, 'ping-pong', E.slice(0, 6).map(L => L.text).join(' / ')); } }
   return R; }
@@ -114,7 +114,7 @@ export async function sampleScenes(o = {}){
 /* the Company's chatter at the hall, in towns and round the fire, as the views pick it, from a guild played for days */
 export async function sampleViews(o = {}){
   const RNG = await imp('src/sim/rng.js'), { player } = await imp('tools/police/sim.mjs'), Re = await imp('src/sim/realm.js'), W = await imp('src/sim/world.js');
-  const CC = await imp('src/sim/chitchat.js'), V = await imp('src/sim/voices.js'), HM = await imp('src/view/hallmap.js'), CM = await imp('src/view/citymap.js'), CP = await imp('src/view/campmap.js');
+  const CC = await imp('src/sim/chitchat.js'), V = await imp('src/sim/voices.js'), HM = await imp('src/view/hallmap.js'), CM = await imp('src/view/citymap.js'), CP = await imp('src/view/campmap.js'), BS = await imp('src/view/buildsite.js');      // (the Quarter talking about its building work, iq-m5-198)
   const out = [], keep = Math.random;
   try { for (const seed of o.seeds || [5150, 6161]){
     const P = await player(seed), g = P.g; Math.random = RNG.rng(RNG.hashSeed(seed, 'talkaudit'));
@@ -129,7 +129,8 @@ export async function sampleViews(o = {}){
       const key = where + ':' + (T.place || 'road'); if (key !== at){ at = key; S = {src: where, where: where === 'town' ? Pl.name : where, names: Object.keys(g.heroes), lines: []}; out.push(S); }
       for (let i = 0; i < (o.perHour || 6); i++){
         const name = pick(mates), H = g.heroes[name], who = {name, cls: H.cls, traits: H.traits || []}; let text = null, ans = null;
-        if (where === 'hall'){ const act = pick(['idle', 'rest', 'rest', 'train', 'build']), v = V.voiceFor(who);
+        if (where === 'hall'){ const act = pick(['idle', 'rest', 'rest', 'train', 'build', 'site']), v = V.voiceFor(who);
+          if (act === 'site'){ const k = pick(Object.keys(BS.SITE_TALK)); text = BS.siteRemark(k, v, Math.random()); S.lines.push({who, text: V.speak(who, text, null, BS.SITE_MOOD[k], {names: Object.keys(g.heroes)}), ctx: {}}); continue; }
           text = V.freshPick(HM.HALL_LINES[act][v] || HM.HALL_LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = CC.heroChat(g, name, 'hall', {mates}) || text;
           if ((act === 'idle' || act === 'rest') && Math.random() < .3){ ans = CC.heroExchange(g, name, 'hall', {mates}); if (ans && ans.by === name) text = ans.text; else ans = null; } }
         else if (where === 'town'){ const wet = (Re.weatherAt(g).k === 'rain' || Re.weatherAt(g).k === 'storm');

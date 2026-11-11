@@ -28,6 +28,9 @@ export const HALL_GROWTH = ['', 'The lanes of the old estate are cleared and the
   'The seat of a rank S guild: towers at the gate and banners on every roof.'];
 import { rankOf, hallCondition, STAGES, hallStage } from './hallstage.js';      // (in a small module the start page can read before the game has loaded, iq-m5-088)
 export { hallCondition, STAGES, hallStage };
+/* the founders' memorial's plot on the square's east side (Treasury II, F2): read by view/hallmap.js to dress it while the
+   masons work (iq-m5-198); the same cells buildHall puts it on */
+export const memorialPlot = () => ({x: SQUARE.x + SQUARE.w - 2, y: SQUARE.y + 6, w: 2, h: 3});
 /* how far the great hall has been mended: 0 (the ruin a new guild moves into) to 5 (proud). Every room tier built counts,
    and each rank counts for one (a step every four) */
 export const CONDITION = ['A ruin', 'Patched up', 'Kept', 'Comfortable', 'Fine', 'Proud'];
@@ -246,7 +249,7 @@ export function buildHall(g, opts){
   if (r >= 2){ put('statue', SQUARE.x, SQUARE.y + 1); put('statue', SQUARE.x + SQUARE.w - 1, SQUARE.y + 1); }
   // the founders' memorial (Treasury II, F2; sim/monuments.js): the Company in stone on the square's east side, clear of
   // the way through and of the centrepiece; a plot in scaffolding while the masons work
-  { const ms = memorialState(g), mx = SQUARE.x + SQUARE.w - 2, my = SQUARE.y + 6;
+  { const ms = memorialState(g), {x: mx, y: my} = memorialPlot();
     if (ms === 'built') putV('monument', mx, my, 0, {why: 'structure', cond: 'new'});
     else if (ms === 'raising'){ put('f_scaffold', mx, my); put('f_scaffold', mx + 1, my + 1); put('f_rubble', mx, my + 2); } }
   if (c >= 3) for (const [x, y] of [[SQUARE.x, SQUARE.y + SQUARE.h - 2], [SQUARE.x + SQUARE.w - 1, SQUARE.y + SQUARE.h - 2]]) put('f_lamp', x, y, {light: 'lamp'});
@@ -329,7 +332,8 @@ function furnishWing(id, b, put, deco){
   const {x, y, w, h} = b, X = x + w - 1, Y = y + h - 1, top = (type, k) => deco.push({c: x + k, r: y - 1, face: 'L', type});
   if (id === 'library'){ for (let k = 0; k < w; k += 2) put(k % 4 ? 'f_bookcase_r' : 'f_bookcase_l', x + k, y); put('f_desk', x + 1, y + 2); put('f_lectern', X - 1, y + 2); put('f_candelabra', x, Y - 1); put('f_desk', x + 1, Y - 2); top('itorch', 1); }
   else if (id === 'observatory'){ put('f_globe', x + 1, y + 1); put('f_maptable', X - 1, y); put('f_desk', X, Y); put('f_candelabra', x, Y); top('itorch', 1); }
-  else if (id === 'heroes'){ for (let k = 0; k < w; k += 2) put('statue', x + k, y); put('f_standard', x, Y); put('pedestal', x + 2, y + 2); put('pedestal', x + 5, y + 2); put('f_candelabra', X - 1, Y); top('itapestry_l', 1); top('itorch', 4); }
+  else if (id === 'heroes'){ put('statue', x + 1, Y); put('statue', x + 5, Y); put('f_standard', x, Y);      // the statues along the front, so the portraits and the honours board on the back walls are seen (the user, 11 Nov)
+    put('pedestal', x + 2, y + 2); put('pedestal', x + 5, y + 2); put('f_candelabra', X - 1, Y); top('itapestry_l', 1); top('itorch', 4); }
   else if (id === 'menagerie'){ for (let k = 1; k < w; k += 3) put('f_cage', x + k, y); put('f_hay', X, Y); put('f_bucket', X - 1, Y); put('f_hay', X, y + 2); top('itorch', 2); }
   else if (id === 'bathhouse'){ put('f_stove', x, y, {light: 'hearth'}); put('f_sauna_bench', x + 1, y); put('f_tub', x + 3, y); put('f_tub', x + 5, y); put('f_towels', x, Y); put('f_spa_bucket', x + 1, Y); top('itorch', 3); }
 }

@@ -112,7 +112,7 @@ export const USES = {
   f_cart: U('rummage', .4, 'loaded at its tail', {folk: true}), haywain: U('lift', .55, 'hay forked up onto it', {by: 'farmer|carter|groom', folk: true}), wagon: U('lift', .45, 'loaded at its tail', {by: 'carter|porter|trader', camp: ['keeper'], folk: true}), f_wagon: U('lift', .45, 'loaded at its tail', {camp: ['keeper'], folk: true}),
   orecart: U('rummage', .4, 'ore shovelled in', {by: 'miner|smelter|carter|assayer', folk: true}), f_orecart: U('rummage', .4, 'ore shovelled in', {by: 'miner|smelter|carter|assayer', folk: true}),
   chainwinch: U('crank', .4, 'wound to bring the cage up', {by: 'miner|mine captain|smelter|assayer', folk: true}), crane: U('crank', .4, 'wound to swing a load ashore', {by: 'docker|sailor|harbourmaster|customs', folk: true}),
-  bollard: U('leanon', .35, 'a mooring rope made fast', {by: 'docker|sailor|fisher|harbourmaster', folk: true}), f_bollard: U('leanon', .35, 'a mooring rope made fast', {by: 'docker|sailor|fisher|harbourmaster', folk: true}),
+  bollard: U('leanon', .35, 'a mooring rope made fast', {by: 'docker|sailor|fisher|harbourmaster', folk: true}), f_bollard: U('leanon', .35, 'a mooring rope made fast', {by: 'docker|sailor|fisher|harbourmaster', folk: true}), mooring: U('leanon', .35, 'a mooring rope made fast', {by: 'docker|sailor|fisher|boatman|harbourmaster', folk: true}),
   netrack: U('mend', .5, 'nets mended on it', {by: 'net-mender|fisher|fishwife|sailor', folk: true}), creels: U('rummage', .3, 'the catch sorted into them', {by: 'fisher|fishwife|net-mender', folk: true}),
   eeltrap: U('rummage', .25, 'emptied and set again', {by: 'fisher|net-mender', folk: true}),
   // the district yards and trades (iq-m5-049b)
@@ -136,19 +136,32 @@ export const USES = {
   // the dungeon's searched things (sim/run.js searches them; the party is drawn rummaging)
   f_sarc: U('rummage', .35, 'searched in a dungeon', {search: true}), f_coffin: U('rummage', .25, 'searched in a dungeon', {search: true}), f_urn: U('browse', .3, 'searched in a dungeon; in the chapel and the trophy room its flowers changed', {search: true, hall: ['priest', 'novice']}),
   f_urn_s: U('rummage', .25, 'searched in a dungeon', {search: true}), f_dead: U('rummage', .1, 'searched in a dungeon', {search: true}),
-  pz_stash: U('rummage', .3, 'opened when its puzzle is solved', {search: true}), pz_lever: U('lift', .5, 'pulled in its order (sim/puzzles.js)', {search: true}), pz_sluice: U('crank', .45, 'wound to let the water out (sim/puzzles.js)', {search: true}),
-  f_cache: U('rummage', .25, 'the thieves\' cache searched (sim/questrun.js)', {search: true})};
+  pz_stash: U('rummage', .3, 'opened when its puzzle is solved', {search: true}), pz_lever: U('lift', .5, 'pulled in its order (sim/puzzles.js)', {search: true}), pz_lamp: U('stir', .4, 'lit in its order (sim/puzzles.js relight, E4)', {search: true}), pz_weight: U('lift', .45, 'its blocks shifted to balance the cage lift (sim/puzzles.js cagelift, E4)', {search: true}), pz_sluice: U('crank', .45, 'wound to let the water out (sim/puzzles.js)', {search: true}),
+  f_cache: U('rummage', .25, 'the thieves\' cache searched (sim/questrun.js)', {search: true}),
+  // the third batch (iq-m5-189): the cutters' benches, the ice-fishers' holes, the millrace's sluice gate
+  cutwheel: U('grind', .5, 'a stone held to the turning lap, the treadle worked', {by: 'cutter|gem|jeweller', folk: false}),
+  icehole: U('rummage', .15, 'a line let down through the ice and the catch lifted out', {by: 'ice-fisher|fisher'}),
+  sluicegate: U('crank', .45, 'its gate wound up or down to let the race run', {by: 'miller'})};
 /* beds: a sleeper lies in it (view/world.js sleeper; the hall's barracks, lodge and infirmary, a camp's bedrolls) */
 export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'lain in by the sick and the hurt', f_bedroll: 'slept in round the fire, or by the poor', bed: 'slept in (the 3D bunk)',
   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
+  // the new country (iq-m5-187): ways walked over, the deep's dressing, lights and marks looked at
+  ropebridge: 'a bridge walked over (the walkers are its use)', chainpath: 'a ledge walked along, the chain held in passing', walkway: 'a walkway walked over between the halls',
+  minepillar: 'a pillar holding up the hall\'s rock', lampniche: 'a lamp burning in the wall, lit by the trek when it is relit', oreboat: 'a barge left in the flooded workings',
+  bellows: 'a water-wheel bellows working on its own', lanternpost: 'a lantern lit at dusk, looked at', cairn: 'a cairn, read for the way and added to in passing',
   statue: 'a statue, looked at', statue_small: 'a statue, looked at', monument: 'a monument, looked at', column: 'a column holding up the roof', ipillar: 'a pillar holding up the roof', pillar: 'kept back (unused art)',
   f_pillar_broken: 'a fallen pillar', f_banner_torn: 'a torn banner hanging', f_standard: 'a standard on its pole', bannerpole: 'a banner flying', f_cityflag: 'a flag flying', f_skulls: 'a dungeon\'s bones, never touched',
   f_bones: 'a dungeon\'s bones, never touched', f_bonepile: 'an ossuary\'s heap, never touched', f_cage: 'an empty cage in a dungeon', f_shackles: 'shackles on a dungeon wall', f_web: 'a cobweb', f_rack_rust: 'a rusted rack in a dungeon',
   f_stalag: 'rock grown up from a cave floor', f_rubble: 'loose stones', f_rubble_heap: 'fallen masonry', f_brokentable: 'a broken table in a ruin', f_crate_broken: 'a broken crate', f_sarc_broken: 'a broken tomb',
   f_sarc_open: 'an opened tomb (after its search)', f_coffin_open: 'an opened coffin (after its search)', f_urn_broken: 'a broken urn (after its search)', f_urn_s_broken: 'a broken urn (after its search)', f_dead_looted: 'a searched body',
   f_cache_open: 'an opened cache (after its search)', pz_stash_open: 'an opened strongbox (after its puzzle)', itomb: 'a tomb in a crypt (its lid sealed)', pedestal: 'a podium holding a relic or a key (shown, not handled)',
+  blockpile: 'stone stacked on a building site (iq-m5-198): the builders take blocks from it, view/hallmap.js siteJob', timberstack: 'timber stacked on a building site: taken from and sawn by the builders, view/hallmap.js siteJob',
+  slatestack: 'slates stacked on a building site: carried up by the builders, view/hallmap.js siteJob', mortarboard: 'a mason\'s mortar board on a building site, worked from by the masons at the wall beside it',
+  limetub: 'a lime tub on a building site, its mortar taken to the boards', framestack: 'window frames waiting on a trestle on a building site, to be set by the glaziers',
+  ginpole: 'a gin pole hoisting stone or timber: its rope hauled by the builders, view/hallmap.js siteJob (hoist)', sawhorse: 'a sawhorse with a timber on it: sawn by the builders, view/hallmap.js siteJob (saw)',
+  setline: 'the setting-out line on its pegs: knelt at by the builders as they set the footings, view/hallmap.js siteJob',
   f_scaffold: 'a scaffold the builders stand on (the works\' builders hammer at the building)', scaffold: 'a works\' scaffold (the builders hammer at the building, view/citymap.js workers)', stonepile: 'a works\' stone pile (the builders carry from it)',
   f_screen: 'a screen standing between the infirmary\'s beds', f_sign: 'a waymark read in passing', signpost: 'a waymark read in passing', milestone: 'a waymark read in passing', innsign: 'a sign hung over the door',
   cross: 'a market cross people meet by', buttercross: 'a market cross people meet by', pillory: 'kept empty: no punishment on screen', gallows: 'kept empty: no hanging on screen',
@@ -156,9 +169,13 @@ export const EXEMPT = {
   weddingarch: 'a road scene\'s arch (the couple stand under it, sim/scene.js)', lychgate: 'a gate walked through', weir: 'a weir in the water (the eel men work the traps beside it)', landing: 'a landing stage walked on',
   bridgestub: 'a bridge\'s stub', bridgewall: 'a bridge\'s parapet',
   f_boat: 'a boat afloat (crewed by the scenes that sail it)', f_ship: 'a ship afloat', skiff: 'a boat drawn up (taken out by the regatta and the lifeboat, out of sight)', punt: 'a punt moored', hull: 'a hull on the stocks (the shipwrights work round it)',
-  ferryboat: 'the ferry (worked by the crossing\'s beats, view/crossart.js)', cartgo: 'drawn only as a moving cart', f_minehead: 'a mine\'s shaft head (a building)', f_fence_u: 'a fence', f_fence_v: 'a fence (the stables\' rail)',
+  ferryboat: 'the ferry (worked by the crossing\'s beats, view/crossart.js)', gullsmack: 'the Gull Rock smack (sailed by the crossing\'s beats, view/crossart.js)', wreck: 'a wreck on its reef, searched by the Gull Rock scene\'s beats', seacave: 'a sea cave\'s mouth, a landform', hermitcell: 'the hermit\'s cell, shut (he sits outside it)', seal: 'a seal hauled out, an animal', cartgo: 'drawn only as a moving cart', coachgo: 'drawn only as the Company\'s coach on the road', f_minehead: 'a mine\'s shaft head (a building)', f_fence_u: 'a fence', f_fence_v: 'a fence (the stables\' rail)',
   stack: 'a chimney stack', kiln: 'a kiln (a building)', strongtower: 'a strongroom tower (a building)', clamp: 'a charcoal clamp (minded from the bothy: the burners\' activity)', barrowmound: 'a barrow on the downs (watched from the watch hut)',
-  headframe: 'a pithead\'s frame (a building)', minehead: 'a mine\'s shaft head (a building)', boatshed: 'an open boathouse (a building)', overhang: 'a rock overhang', delvemouth: 'a dungeon\'s way in', packmule: 'an animal', tent: 'a tent (a building)', gone: 'nothing: what a searched thing leaves'};
+  headframe: 'a pithead\'s frame (a building)', minehead: 'a mine\'s shaft head (a building)', boatshed: 'an open boathouse (a building)', overhang: 'a rock overhang', delvemouth: 'a dungeon\'s way in', packmule: 'an animal', tent: 'a tent (a building)', gone: 'nothing: what a searched thing leaves',
+  // the third batch (iq-m5-189)
+  hazelring: 'the holmgang ground (fought on by the holmgang set piece, never sat at)', slagrun: 'Furnace Night\'s channel in the ground, the iron run along it', cairn: 'a cairn of the ash road, raised by the Company out of sight',
+  cagewagon: 'the beast show\'s cage, looked at', stagewagon: 'the mummers\' stage, played on by their set piece', smack: 'a smack drawn up (sailed out of sight to Gull Rock)', cattlepen: 'the drovers\' beasts in their pen',
+  reedstack: 'cut reed stacked to dry (carried off by the thatching bee)'};
 
 /* every catalogue entry a person could be expected to use: the groups of things that stand in rooms, yards and streets
    (furniture, decor, street things, lights, homes of animals, vehicles, set pieces); nature, walls, buildings, decals

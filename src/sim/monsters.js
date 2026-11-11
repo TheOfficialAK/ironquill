@@ -62,7 +62,22 @@ export const FAMILIES = {
     how: 'Met in mines, temple courts and the farmland\'s and woods\' older dungeons from the first grade.'},
   lurker:  {name: 'Water lurkers', plural: 'water lurkers', elements: [['physical', 3], ['poison', 2], ['frost', 1]], weak: {}, grade: 2, trait: 'lurk', x: 1.04,
     what: 'Fanged fish that drag themselves out of black water on their fins, and their snapping fry. They lie still under the water until someone passes, and their first bite is the worst.',
-    how: 'Met from Grade II dungeons in sunken sewers, wrecks and the marshes\' older dungeons.'}
+    how: 'Met from Grade II dungeons in sunken sewers, wrecks and the marshes\' older dungeons.'},
+  /* the epic quests' four (E4; docs/designs/epic-quests.md, "The monster builder"): met only on an epic, in its own
+     country and its own dungeons (SETTINGS karrow, rimeice, weald, fells; sim/settings.js), never in an ordinary
+     contract's roster. epic: true keeps them out of every realm site's breeding; their tricks are sim/epicfoes.js's */
+  crag:    {name: 'Crag beasts', plural: 'crag beasts', elements: [['physical', 4], ['frost', 2]], weak: {}, grade: 1, trait: 'crag', x: 1.05, epic: true,
+    what: 'Snow cats, great rams, wolves and cliff drakes of the High Fells. They come from above, off ledges and out of the rocks, and a ram or a drake can knock a hero off their feet into a drift (never off a cliff).',
+    how: 'Met only on the High Fells\' epic, on the ledges, the passes and the ice. Keep the back line close to the front: a snow cat drops on whoever stands alone.'},
+  lightless: {name: 'The Lightless', plural: 'Lightless', elements: [['physical', 3], ['poison', 2], ['shadow', 2]], weak: {fire: .1}, grade: 1, trait: 'dark', x: 1.0, epic: true,
+    what: 'Pale, blind hunters of the deep halls, their crawlers and their matrons. They come to noise, so a loud fight draws more of them, and shy from bright light: their blows land softer near a lantern or a mage.',
+    how: 'Met only in Karrowdeep, the Long Dark\'s epic. Bring light (lanterns, a mage, a cleric or a paladin keep the party in it), and quiet feet: a rogue or a ranger in the party keeps the noise from carrying so far.'},
+  blight:  {name: 'The Blight', plural: 'Blight', elements: [['poison', 4], ['physical', 2], ['shadow', 1]], weak: {fire: .3}, grade: 1, trait: 'rot', x: 1.05, epic: true,
+    what: 'Barkhusks (hollow walking trees), briar hounds, rot stags and ash moths of the Deepweald. The rot spreads on the ground where their big ones stand, and clean fire and blessings hurt them most.',
+    how: 'Met only on the Deepweald\'s epic. Step out of the rot as it spreads; a mage\'s fire, a cleric\'s and a paladin\'s blows cut them deepest.'},
+  rimeborn: {name: 'The Rimeborn', plural: 'Rimeborn', elements: [['frost', 5], ['physical', 1]], weak: {fire: .3}, grade: 1, trait: 'rime', x: 1.06, epic: true,
+    what: 'Shapes of packed snow and wind that rise out of a whiteout, some hidden in the drifts. Every blow leaves rime, and the chill builds until a hero is frozen stiff for a breath, unless fire or the Paladin\'s aura lifts it.',
+    how: 'Met only on the snowfields and in the ice of the High Fells and the north. A paladin\'s aura and a mage\'s fire near by lift the rime; keep them close to whoever is fighting.'}
 };
 /* M6's world bosses (the end game's great beast that walks the realm): the dragons are kept for them, not built here */
 export const WORLD_BOSS_HOOK = {dragon: {fam: 'dragon', when: 'M6', note: 'a world boss of its own build, never a family of the dungeons'}};
@@ -79,6 +94,7 @@ const B = {
   red:     {body: 'biped', look: 'red', heads: ['hood', 'horns'], base: 'mb_cultist_red', hp: 'mh_cultist_'},
   black:   {body: 'biped', look: 'black', heads: ['hoodk', 'mask'], base: 'mb_cultist_black', hp: 'mh_cultist_'},
   wolf:    {body: 'quad', look: 'wolf', sprite: 'mq_beast_wolf'}, boar: {body: 'quad', look: 'boar', sprite: 'mq_beast_boar'},
+  elk:     {body: 'quad', look: 'elk', sprite: 'mq_beast_elk'},      // the Long Hunt's frost elk (iq-m5-192), never in a dungeon's roster
   beetle:  {body: 'crawl', look: 'beetle', sprite: 'mc_beast_beetle'}, centipede: {body: 'crawl', look: 'centipede', sprite: 'mc_beast_centipede'},
   rats:    {body: 'swarm', look: 'rats', sprite: 'ms_beast_rats'}, bats: {body: 'swarm', look: 'bats', sprite: 'ms_beast_bats'},
   // iq-m5-067 (tools/art/world67.py)
@@ -108,7 +124,17 @@ const B = {
   mother:  {body: 'biped', look: 'mother', heads: ['veil', 'crown', 'hollow'], base: 'mb_wraith_mother', hp: 'mh_wraith_'},
   icewraith: {body: 'crawl', look: 'icewraith', sprite: 'mc_wraith_ice', el: 'frost'}, motes: {body: 'swarm', look: 'motes', sprite: 'ms_wraith_motes'},
   spider:  {body: 'crawl', look: 'spider', sprite: 'mc_brood_spider'}, weaver: {body: 'crawl', look: 'weaver', sprite: 'mc_brood_weaver'}, spiderlings: {body: 'swarm', look: 'spiderlings', sprite: 'ms_brood_young'},
-  lurker:  {body: 'crawl', look: 'lurker', sprite: 'mc_lurker_fish'}, fry: {body: 'swarm', look: 'fry', sprite: 'ms_lurker_fry'}
+  lurker:  {body: 'crawl', look: 'lurker', sprite: 'mc_lurker_fish'}, fry: {body: 'swarm', look: 'fry', sprite: 'ms_lurker_fry'},
+  // the epic quests' four (E4, tools/art/epic190.py)
+  snowcat: {body: 'quad', look: 'snowcat', sprite: 'mq_crag_cat'}, ram: {body: 'quad', look: 'ram', sprite: 'mq_crag_ram', big: 1.08},
+  cragwolf: {body: 'quad', look: 'cragwolf', sprite: 'mq_crag_wolf'}, drake: {body: 'quad', look: 'drake', sprite: 'mq_crag_drake', big: 1.06},
+  pale:    {body: 'biped', look: 'pale', heads: ['blind', 'maw', 'matron'], base: 'mb_lightless_pale', hp: 'mh_lightless_'},
+  lcrawler: {body: 'crawl', look: 'lcrawler', sprite: 'mc_lightless_crawler'},
+  husk:    {body: 'biped', look: 'husk', heads: ['hollow', 'antler', 'cap'], base: 'mb_blight_husk', hp: 'mh_blight_', big: 1.1},
+  briar:   {body: 'quad', look: 'briar', sprite: 'mq_blight_hound'}, rotstag: {body: 'quad', look: 'rotstag', sprite: 'mq_blight_stag', big: 1.06},
+  moths:   {body: 'swarm', look: 'moths', sprite: 'ms_blight_moths'},
+  rime:    {body: 'biped', look: 'rime', heads: ['drift', 'horn', 'hollow'], base: 'mb_rime_shape', hp: 'mh_rime_', el: 'frost', wpn: 'mw_rime_shard'},
+  flurry:  {body: 'swarm', look: 'flurry', sprite: 'ms_rime_flurry', el: 'frost'}
 };
 export const lookBig = look => (B[look] && B[look].big) || 1;
 export const ROLEBODY = {
@@ -129,7 +155,11 @@ export const ROLEBODY = {
   crone:   {brute: ['crone'], skirmisher: ['rooks', 'crone'], archer: ['crone'], caster: ['crone'], healer: ['crone'], summoner: ['crone']},
   wraith:  {brute: ['icewraith', 'mother'], skirmisher: ['icewraith', 'motes'], archer: ['mother'], caster: ['mother', 'motes'], healer: ['mother'], summoner: ['mother']},
   brood:   {brute: ['spider'], skirmisher: ['spiderlings', 'spider'], archer: ['weaver'], caster: ['weaver'], healer: ['weaver'], summoner: ['spider']},
-  lurker:  {brute: ['lurker'], skirmisher: ['fry', 'lurker'], archer: ['lurker'], caster: ['lurker'], healer: ['lurker'], summoner: ['lurker']}
+  lurker:  {brute: ['lurker'], skirmisher: ['fry', 'lurker'], archer: ['lurker'], caster: ['lurker'], healer: ['lurker'], summoner: ['lurker']},
+  crag:    {brute: ['ram', 'drake'], skirmisher: ['snowcat', 'cragwolf'], archer: ['drake'], caster: ['drake'], healer: ['ram'], summoner: ['cragwolf']},
+  lightless: {brute: ['pale', 'lcrawler'], skirmisher: ['pale', 'lcrawler'], archer: ['lcrawler', 'pale'], caster: ['pale'], healer: ['pale'], summoner: ['pale']},
+  blight:  {brute: ['husk', 'rotstag'], skirmisher: ['briar', 'moths', 'husk'], archer: ['husk'], caster: ['husk', 'moths'], healer: ['husk'], summoner: ['husk', 'rotstag']},
+  rimeborn: {brute: ['rime'], skirmisher: ['flurry', 'rime'], archer: ['rime'], caster: ['rime', 'flurry'], healer: ['rime'], summoner: ['rime']}
 };
 const WEAPON = {brute: 'mw_maul', skirmisher: 'mw_daggers', archer: 'mw_bow', caster: 'mw_staff', healer: 'mw_censer', summoner: 'mw_tome'};
 /* names: the thing, by look and role */
@@ -137,7 +167,7 @@ const NOUN = {skel: {brute: 'Bone brute', skirmisher: 'Skeleton cutthroat', arch
   ghoul: {brute: 'Ghoul', skirmisher: 'Ghoul stalker', healer: 'Ghoul flesh-mender'}, hound: {brute: 'Bone mastiff', skirmisher: 'Bone hound'}, crawler: {skirmisher: 'Bone crawler', archer: 'Marrow spitter'},
   mites: {skirmisher: 'Skull mites'}, red: {brute: 'Cult zealot', skirmisher: 'Cult knife', archer: 'Cult bowman', caster: 'Cult adept', healer: 'Cult mender', summoner: 'Cult invoker'},
   black: {brute: 'Ashen enforcer', skirmisher: 'Ashen blade', archer: 'Ashen archer', caster: 'Ashen hexer', healer: 'Ashen chanter', summoner: 'Ashen summoner'},
-  wolf: {brute: 'Grave wolf', skirmisher: 'Carrion wolf', summoner: 'Pack mother'}, boar: {brute: 'Barrow boar'}, beetle: {caster: 'Plague beetle', healer: 'Carrion beetle'},
+  wolf: {brute: 'Grave wolf', skirmisher: 'Carrion wolf', summoner: 'Pack mother'}, boar: {brute: 'Barrow boar'}, elk: {brute: 'Frost elk'}, beetle: {caster: 'Plague beetle', healer: 'Carrion beetle'},
   centipede: {archer: 'Bile centipede', summoner: 'Brood centipede'}, rats: {skirmisher: 'Grave rats'}, bats: {skirmisher: 'Crypt bats'},
   golem: {brute: 'Stone golem', skirmisher: 'Iron reaver', archer: 'Bolt thrower', caster: 'Rune golem', healer: 'Mender engine', summoner: 'Forge warden'}, cog: {brute: 'Iron crawler', skirmisher: 'Cog spider', archer: 'Spark spider'},
   shards: {skirmisher: 'Flying shards'}, myco: {brute: 'Fungal hulk', skirmisher: 'Sporeling', archer: 'Spore spitter', caster: 'Mould weaver', healer: 'Bloom tender', summoner: 'Spore mother'},
@@ -157,7 +187,13 @@ const NOUN = {skel: {brute: 'Bone brute', skirmisher: 'Skeleton cutthroat', arch
   crone: {brute: 'Rook-crone', skirmisher: 'Crone talon', archer: 'Bone-thrower crone', caster: 'Hex-crone', healer: 'Crone brewer', summoner: 'Rook-mother'}, rooks: {skirmisher: 'Rook flock'},
   mother: {brute: 'Pale matron', skirmisher: 'Pale dancer', archer: 'Wisp-thrower', caster: 'Wisp-mother', healer: 'Mist-mender', summoner: 'Lantern-mother'}, icewraith: {brute: 'Ice wraith', skirmisher: 'Ice wraith'}, motes: {skirmisher: 'Wisp motes', caster: 'Mote cluster'},
   spider: {brute: 'Great spider', skirmisher: 'Hunting spider', summoner: 'Brood spider'}, weaver: {archer: 'Web-spitter', caster: 'Venom weaver', healer: 'Cocoon tender'}, spiderlings: {skirmisher: 'Spiderlings'},
-  lurker: {brute: 'Gulper', skirmisher: 'Snapjaw', archer: 'Spitting lurker', caster: 'Glowgill', healer: 'Slime lurker', summoner: 'Spawning lurker'}, fry: {skirmisher: 'Snapper fry'}};
+  lurker: {brute: 'Gulper', skirmisher: 'Snapjaw', archer: 'Spitting lurker', caster: 'Glowgill', healer: 'Slime lurker', summoner: 'Spawning lurker'}, fry: {skirmisher: 'Snapper fry'},
+  snowcat: {skirmisher: 'Snow cat'}, ram: {brute: 'Great ram', healer: 'Old ewe'}, cragwolf: {skirmisher: 'Crag wolf', summoner: 'Pack leader'},
+  drake: {brute: 'Cliff drake', archer: 'Stone-spitting drake', caster: 'Hissing drake'},
+  pale: {brute: 'Pale brute', skirmisher: 'Blind hunter', archer: 'Bone-dart hunter', caster: 'Pale matron', healer: 'Pale tender', summoner: 'Pale caller'}, lcrawler: {brute: 'Deep crawler', skirmisher: 'Crawler', archer: 'Spitting crawler'},
+  husk: {brute: 'Barkhusk', skirmisher: 'Husk runner', archer: 'Thorn-husk', caster: 'Blight-weaver', healer: 'Rot-tender', summoner: 'Blight-caller'}, briar: {skirmisher: 'Briar hound'}, rotstag: {brute: 'Rot stag', summoner: 'Rot stag'},
+  moths: {skirmisher: 'Ash moths', caster: 'Ash-moth cloud'},
+  rime: {brute: 'Rimeborn hulk', skirmisher: 'Drift-runner', archer: 'Ice-hurler', caster: 'Whiteout shape', healer: 'Snow-mender', summoner: 'Storm-caller'}, flurry: {skirmisher: 'Flurry', caster: 'Wind-wraith'}};
 export const ELEMENT = {physical: {name: '', tint: null}, fire: {name: 'Burning', tint: '#ff7a3a', glow: '255,120,50'}, frost: {name: 'Frost', tint: '#8ad0ff', glow: '120,200,255'},
   poison: {name: 'Plague', tint: '#8ae04a', glow: '130,220,80'}, shadow: {name: 'Shadow', tint: '#a070f0', glow: '160,110,240'}};
 export const AFFIX = {vampiric: 'Vampiric', splitting: 'Splitting', frenzied: 'Frenzied', shielded: 'Shielded', volatile: 'Volatile', blinking: 'Blinking', commander: 'Commander'};
@@ -262,13 +298,16 @@ export const FORMS = {undead: ['Risen', 'Twice-Risen', 'Thrice-Risen', 'the Undy
   barrow: ['Woken Again', 'Twice-Woken', 'Thrice-Woken', 'the Sleepless'], sylvan: ['Regrown', 'Second Spring', 'Third Spring', 'the Evergreen'], bound: ['Re-Bound', 'Twice-Bound', 'Thrice-Bound', 'the Unbreakable'],
   troll: ['Knitted Whole', 'Twice-Knitted', 'Thrice-Knitted', 'the Unkillable'], giant: ['Risen from the Rocks', 'Twice-Risen', 'Thrice-Risen', 'the Mountain'], gloom: ['Out of the Dark', 'Twice-Returned', 'Thrice-Returned', 'the Unseen'],
   crone: ['Hexed Back', 'Twice-Hexed', 'Thrice-Hexed', 'the Undying Crone'], wraith: ['Gathered Again', 'Twice-Gathered', 'Thrice-Gathered', 'the Ever-Lit'], brood: ['Hatched Anew', 'Second Brood', 'Third Brood', 'the Endless Brood'],
-  lurker: ['Back from the Deep', 'Twice-Surfaced', 'Thrice-Surfaced', 'the Ever-Hungry']};
+  lurker: ['Back from the Deep', 'Twice-Surfaced', 'Thrice-Surfaced', 'the Ever-Hungry'],
+  crag: ['Down from the Heights', 'Twice-Returned', 'Thrice-Returned', 'the Mountain\'s Own'], lightless: ['Out of the Long Dark', 'Twice-Returned', 'Thrice-Returned', 'the Unlit'],
+  blight: ['Regrown in Rot', 'Second Rot', 'Third Rot', 'the Undying Blight'], rimeborn: ['Risen in the Snow', 'Twice-Risen', 'Thrice-Risen', 'the Endless Winter']};
 const RETURN_LINE = {undead: 'Its bones are already knitting back together.', cultist: 'The cult carries its ashes away for the rite.', beast: 'Somewhere in the dark, its brood stirs.',
   construct: 'Its pieces drag themselves back together.', fungal: 'Its spores are already on the air.', drowned: 'The tide takes the body, and the tide gives back.',
   fey: 'It laughs as it fades. The Old Folk do not stay dead.', demon: 'It goes back to the fire it came from, and the fire is never out.',
   barrow: 'It lies down in its alcove again. Barrows do not stay quiet.', sylvan: 'Its seed is already in the ground.', bound: 'Its element slips its chains and goes looking for a new shape.',
   troll: 'Unless it was burned to ash, it will get up again.', giant: 'Its kin carry it back to the hills, and the hills are patient.', gloom: 'Its folk drag it down into the dark to mend.',
-  crone: 'Her rooks carry off what is left, cawing.', wraith: 'Its lights scatter, and gather again somewhere cold.', brood: 'Its eggs are already hatching somewhere.', lurker: 'It sinks back into the black water.'};
+  crone: 'Her rooks carry off what is left, cawing.', wraith: 'Its lights scatter, and gather again somewhere cold.', brood: 'Its eggs are already hatching somewhere.', lurker: 'It sinks back into the black water.',
+  crag: 'It drags itself up into the rocks to lick its wounds.', lightless: 'Its kin carry it off into the dark without a sound.', blight: 'The rot takes it back into the roots, and the roots grow.', rimeborn: 'It falls apart into snow, and the wind gathers it again.'};
 export const namedForm = n => n.deaths ? FORMS[n.spec.fam][Math.min(n.deaths, 4) - 1] : '';
 export const namedTitle = n => n.base + (n.deaths ? ', ' + namedForm(n) : n.returns >= 2 ? ', Twice-Returned' : '');
 export const namedPower = n => Math.min(2.5, 1 + .15*(n.returns || 0) + .2*(n.deaths || 0));
@@ -386,8 +425,12 @@ const TITLES = {skel: ['the Barrow-King', 'the Hollow Priest', 'the Bone Lord', 
   troll: ['the Old Troll', 'the Gutter-King', 'the Bridge-Breaker', 'the Mossback', 'the Grey Grandfather'], giant: ['the Giant-Jarl', 'the Stone-Hurler', 'the Hill-Shaker', 'the Frost Chieftain'],
   tusker: ['the Old Tusker', 'the Mountain-Back'], sightless: ['the Pale Seer', 'the Hive-Mother', 'the Blind Matriarch', 'the Listener in the Dark'],
   crone: ['the Rook Mother', 'the Feathered Hag', 'the Gallows-Crone', 'the Mother of Crows'], mother: ['the Lantern Queen', 'the Mother of Lights', 'the Pale Lady', 'the Mist-Queen'],
+  // the epic quests' four (E4): their lieutenants' and any master's titles (the great beasts are named in GREAT_BEASTS)
+  ram: ['the Old Horn', 'the Crag-King'], drake: ['the Ledge-Wyrm', 'the Grey Drake'], snowcat: ['the White Prowler'], cragwolf: ['the Fell-Hound'],
+  pale: ['the Blind Matron', 'the Listener', 'the Pale Mother'], lcrawler: ['the Deep Crawler'], husk: ['the Hollow Elder', 'the Rot-King', 'the Grey Husk'], rotstag: ['the Rotting Hart'],
+  rime: ['the Drift-Lord', 'the Shape in the Snow', 'the Cold That Walks'],
   icewraith: ['the Coil of Winter', 'the Rime Serpent'], spider: ['the Brood Queen', 'the Silk-Mother', 'the Weaver in the Dark', 'the Many-Eyed'], lurker: ['the Deep Maw', 'the Lantern-Jaw', 'the Old Gulper', 'the Drowned Hunger']};
-const FAM_KIN = {construct: 'undead', fungal: 'beast', drowned: 'undead', fey: 'cultist', demon: 'cultist', barrow: 'undead', sylvan: 'beast', bound: 'cultist', troll: 'beast', giant: 'beast', gloom: 'cultist', crone: 'cultist', wraith: 'undead', brood: 'beast', lurker: 'beast'};      // (a newer family's move names, where it has none of its own: its kin's)
+const FAM_KIN = {construct: 'undead', fungal: 'beast', drowned: 'undead', fey: 'cultist', demon: 'cultist', barrow: 'undead', sylvan: 'beast', bound: 'cultist', troll: 'beast', giant: 'beast', gloom: 'cultist', crone: 'cultist', wraith: 'undead', brood: 'beast', lurker: 'beast', crag: 'beast', lightless: 'cultist', blight: 'beast', rimeborn: 'undead'};      // (a newer family's move names, where it has none of its own: its kin's)
 const BYFAM = (f, o) => o[f] || o[FAM_KIN[f]] || o.undead, BYEL = (e, o) => o[e] || o.physical;
 /* the new families' masters (iq-m5-081): their great forms, drawn at their own size (tools/art/bestiary81.py) */
 Object.assign(GREAT, {
@@ -400,7 +443,13 @@ Object.assign(GREAT, {
   crone: [{look: 'crone', head: 0, weapon: 'mw_tome', great: 'mg_crone_mother', gsize: 1.02, size: 1.75, frames: ['caller', 'warden']}],
   wraith: [{look: 'mother', head: 1, weapon: 'mw_staff', great: 'mg_wraith_queen', gsize: 1.02, size: 1.75, frames: ['caller', 'warden']}],
   brood: [{look: 'spider', great: 'mgc_brood_queen', gsize: 1.0, size: 1.9, frames: ['caller', 'bulwark', 'warden']}],
-  lurker: [{look: 'lurker', great: 'mgc_lurker_maw', gsize: 1.0, size: 1.9, frames: ['bulwark', 'warden']}]});
+  lurker: [{look: 'lurker', great: 'mgc_lurker_maw', gsize: 1.0, size: 1.9, frames: ['bulwark', 'warden']}],
+  // the epic quests' four (E4): a lieutenant on an epic's floors is its kind grown big (their masters are the great
+  // beasts, greatBeastSpec, drawn at their own size)
+  crag: [{look: 'ram', size: 1.7, frames: ['bulwark', 'warden']}, {look: 'drake', size: 1.75, frames: ['caller', 'warden']}],
+  lightless: [{look: 'pale', head: 2, weapon: 'mw_staff', size: 1.6, frames: ['caller', 'warden']}, {look: 'pale', head: 0, weapon: 'mw_maul', size: 1.65, frames: ['bulwark', 'warden']}],
+  blight: [{look: 'husk', head: 0, weapon: 'mw_maul', size: 1.55, frames: ['bulwark', 'warden']}, {look: 'husk', head: 1, weapon: 'mw_staff', size: 1.5, frames: ['caller', 'warden']}],
+  rimeborn: [{look: 'rime', head: 1, weapon: 'mw_rime_shard', size: 1.6, frames: ['caller', 'bulwark', 'warden']}]});
 /* the beasts' and crawlers' masters drawn at their own size (iq-m5-081; iq-m5-080 left them their regular sprite drawn
    big): the great form and the size it is drawn at (a great beast is 1.72 times its kind's shapes, a crawler 1.9) */
 export const GREAT_BEAST = {boar: 'mgq_beast_boar', bear: 'mgq_beast_bear', wolf: 'mgq_beast_wolf', hellhound: 'mgq_demon_hound', stag: 'mgq_fey_stag',
@@ -417,6 +466,10 @@ const FAM_WORDS = {
   crone: {adds: 'Call the Flock', feast: 'Blood for the Hex', hands: 'Circle of Crows', sweep: 'Talon Sweep', charge: 'Swooping Rush', bulwark: 'Wings Wrapped', slam: 'Hex of Ruin', prison: 'Feathered Snare', ward: 'Charm of Bones', shell: 'Storm of Wings', ltmend: 'Brewed Draught', ltcall: 'Call the Rooks', lash: 'Raking Talons', ltburst: 'Hex Burst'},
   wraith: {adds: 'Let the Wisps Fly', feast: 'Take Back a Wisp', hands: 'Grasping Mist', sweep: 'Mist Sweep', charge: 'Coiling Rush', bulwark: 'Mist Form', slam: 'Cold Light', prison: 'Rime Coil', ward: 'Veil of Mist', shell: 'Ring of Lights', ltmend: 'Gather the Mist', ltcall: 'Loose a Wisp', lash: 'Chilling Touch', ltburst: 'Burst of Cold Light'},
   brood: {adds: 'Hatch the Young', feast: 'Feed on the Young', hands: 'Webs Underfoot', sweep: 'Leg Sweep', charge: 'Pounce', bulwark: 'Silk Shield', slam: 'Venom Bite', prison: 'Web Cocoon', ward: 'Silk Wrapping', shell: 'Web Fortress', ltmend: 'Silk Mending', ltcall: 'Hatch a Spider', lash: 'Web Spit', ltburst: 'Egg-Sac Burst'},
+  crag: {adds: 'Call the Pack', feast: 'Gnaw the Kill', hands: 'Rockslide', sweep: 'Horn Sweep', charge: 'Ledge Charge', bulwark: 'Thick Fleece', slam: 'Butting Rush', prison: 'Pinned in the Drift', ward: 'Winter Coat', shell: 'Den in the Rocks', ltmend: 'Lick its Wounds', ltcall: 'Call a Wolf', lash: 'Leaping Strike', ltburst: 'Falling Scree'},
+  lightless: {adds: 'Wake the Hunters', feast: 'Feed in the Dark', hands: 'Grasping Dark', sweep: 'Blind Sweep', charge: 'Rush at the Sound', bulwark: 'Pale Hide', slam: 'Stone-Breaker', prison: 'Dragged into the Dark', ward: 'Darkness Drawn In', shell: 'Coiled in the Dark', ltmend: 'Lap the Wound', ltcall: 'Call a Crawler', lash: 'Lunge from the Dark', ltburst: 'Rock Shower'},
+  blight: {adds: 'Wake the Husks', feast: 'Drink the Rot', hands: 'Rotting Roots', sweep: 'Bough Sweep', charge: 'Rotting Rush', bulwark: 'Bark of Rot', slam: 'Root Upheaval', prison: 'Briar Cage', ward: 'Rot Ward', shell: 'Thicket of Thorns', ltmend: 'Sap of Rot', ltcall: 'Call a Briar Hound', lash: 'Briar Lash', ltburst: 'Spore Bloom'},
+  rimeborn: {adds: 'Raise the Drifts', feast: 'Take Back the Snow', hands: 'Grasping Drifts', sweep: 'Gale Sweep', charge: 'Blizzard Rush', bulwark: 'Packed Ice', slam: 'Avalanche Fist', prison: 'Frozen Fast', ward: 'Veil of Snow', shell: 'Whiteout', ltmend: 'Pack the Snow', ltcall: 'Raise a Flurry', lash: 'Ice Gale', ltburst: 'Rime Burst'},
   lurker: {adds: 'Call the Shoal', feast: 'Swallow the Small', hands: 'Undertow', sweep: 'Tail Sweep', charge: 'Lunging Bite', bulwark: 'Scaled Hide', slam: 'Gulping Lunge', prison: 'Dragged Under', ward: 'Slime Coat', shell: 'Murky Water', ltmend: 'Slime Mend', ltcall: 'Call the Fry', lash: 'Quick Snap', ltburst: 'Black Water Burst'}};
 /* a master's signature move of its own (iq-m5-081, the user: "and their skills"): the new families' masters and the
    beasts' and crawlers' carry one, played on its own timer on top of their frame (sim/run.js ltSigStep, as a lieutenant's
@@ -425,6 +478,7 @@ const FAM_WORDS = {
 export const MASTER_MOVES = {barrow: {key: 'lash', name: 'Frost Breath'}, sylvan: {key: 'mend', name: 'Rising Sap'}, bound: {key: 'burst', name: 'Elemental Surge'},
   troll: {key: 'mend', name: 'Regrowth'}, giant: {key: 'burst', name: 'Hurled Boulder'}, gloom: {key: 'lash', name: 'Venom Spray'}, crone: {key: 'burst', name: 'Hex of Ruin'},
   wraith: {key: 'call', name: 'Let the Wisps Fly'}, brood: {key: 'call', name: 'Hatch the Young'}, lurker: {key: 'lash', name: 'Snapping Lunge'},
+  crag: {key: 'lash', name: 'Leap from the Heights'}, lightless: {key: 'call', name: 'Call the Blind Ones'}, blight: {key: 'burst', name: 'Rot Bloom'}, rimeborn: {key: 'burst', name: 'Breath of Winter'},
   boar: {key: 'lash', name: 'Gore Rush'}, bear: {key: 'burst', name: 'Mauling Roar'}, wolf: {key: 'call', name: 'Call the Pack'}, hellhound: {key: 'lash', name: 'Fire Breath'}, stag: {key: 'mend', name: 'Moonlit Mending'},
   centipede: {key: 'lash', name: 'Venom Lash'}, beetle: {key: 'burst', name: 'Shell Burst'}, cog: {key: 'lash', name: 'Spark Arc'}, slug: {key: 'burst', name: 'Acid Pool'}, crab: {key: 'mend', name: 'Shed the Shell'}};
 export const MASTER_HP = 1;
@@ -534,3 +588,57 @@ export function bossNameOf(site, finalKind){ const b = bossSpec(site); return b 
 /* the Bestiary's record of the masters the guild has put down: by site, its name, family and how many times */
 export function recordBoss(g, spec, day){ if (!spec) return null; fixMonsters(g); const BZ = g.bestiary, M0 = BZ.bosses || (BZ.bosses = {});
   const e = M0[spec.site] || (M0[spec.site] = {name: spec.name, fam: spec.fam, look: spec.look, frame: spec.frame, first: day, kills: 0}); e.kills++; e.last = day; e.name = spec.name; return e; }
+
+/* ---------------------------------------------------------------- the great beasts (the epic quests, E4)
+   Four masters of the epics' countries, each built by the monster builder at its own size with its own moves (never a
+   regular monster scaled up): the storm roc of the High Fells, the Gnawer of Karrowdeep (the stone-eating wyrm, the
+   pilot's master, the grandest of the four), the Grey Heart of the Deepweald and the Hollow Wind of the snowfields. Each
+   fights on the warden frame (so the per-grade tuning, GRADES[].bossF, holds), carries its family's master move on its
+   own timer (LT_MOVES, as the newer families' masters) and plays its own moves on top (sim/epicfoes.js greatStep: the
+   roc's dive and its gust, the Gnawer's tunnelling, the roof brought down and its jaws, the Grey Heart's rot and briars,
+   the Hollow Wind's whiteout and gale), each a little frailer for them (k), so it costs about what a master of its grade
+   costs. Drawn by hand at its own size (tools/art/epic190.py). The same every time it is met. */
+export const GREAT_BEASTS = {
+  stormroc:   {name: 'The Storm Roc', family: 'crag', look: 'drake', layers: ['mg_crag_stormroc'], size: 1.25, el: 'physical', k: .9,
+    move: {key: 'lash', name: 'Talons from the Sky'},
+    own: [{key: 'dive', name: 'Storm Dive', cd: 15, first: 7}, {key: 'gust', name: 'Wing Gust', cd: 19, first: 12}],
+    what: 'A grey eagle of the high crags big enough to carry off a ram, its wings full of the storm it rides on.',
+    words: 'It dives on whoever stands furthest from the others and beats a gale that throws the heroes into the drifts. Stand together, and bring arrows.'},
+  gnawer:     {name: 'The Gnawer', family: 'lightless', look: 'lcrawler', layers: ['mgc_lightless_gnawer'], size: 1.3, el: 'physical', k: .86,
+    move: {key: 'call', name: 'Wake the Blind Ones'},
+    own: [{key: 'tunnel', name: 'Through the Stone', cd: 17, first: 9}, {key: 'cavein', name: 'Bring Down the Roof', cd: 21, first: 14}, {key: 'gnash', name: 'Stone-Grinding Jaws', cd: 12, first: 5}],
+    what: 'The stone-eating wyrm of Karrowdeep, blind and older than the Mattock Kings\' halls, that drove them out of their own deeps.',
+    words: 'It tunnels through the rock and bursts up where the heroes stand closest, brings the roof down on them, and grinds a hero in its jaws. Spread out when the floor shakes; bright light near it makes it falter.'},
+  greyheart:  {name: 'The Grey Heart', family: 'blight', look: 'husk', layers: ['mg_blight_greyheart'], size: 1.2, el: 'poison', k: .9,
+    move: {key: 'mend', name: 'Draw on the Rot'},
+    own: [{key: 'bloom', name: 'The Rot Spreads', cd: 13, first: 6}, {key: 'thorns', name: 'Grasping Briars', cd: 20, first: 11}],
+    what: 'The rotten heart of the Deepweald: an old, old tree gone grey and hollow, the blight pouring out of it.',
+    words: 'Rot spreads under the heroes in rings, and briars burst up round one of them. Fire and blessings hurt it most, and cut its mending short.'},
+  hollowwind: {name: 'The Hollow Wind', family: 'rimeborn', look: 'rime', layers: ['mg_rime_hollowwind'], size: 1.2, el: 'frost', k: .9,
+    move: {key: 'burst', name: 'Breath of Winter'},
+    own: [{key: 'whiteout', name: 'The Whiteout', cd: 18, first: 9}, {key: 'gale', name: 'Ice Gale', cd: 14, first: 6}],
+    what: 'A storm of snow and wind with something inside it, that walks the snowfields in winter and leaves the drifts full of the frozen.',
+    words: 'It vanishes into a whiteout and leaves rime on every hero, and drives an ice gale down a line. The Paladin\'s aura and a mage\'s fire lift the rime.'}};
+/* a great beast as a boss spec (the shape of bossSpec(...) and siteBosses(...).final): newRun({finalBoss: spec.kind,
+   bosses: {final: spec, lts: []}, ...}) puts it at the bottom of the last floor. level: the contract's level (kept on the
+   spec; the fight's own scale comes from the run's level) */
+export function greatBeastSpec(id, level){
+  const G = GREAT_BEASTS[id]; if (!G) return null; const frame = 'warden', el = G.el;
+  return {site: 'great:' + id, great: id, lt: false, kind: FRAME_KIND[frame], frame, fam: G.family, look: G.look, layers: G.layers.slice(), size: G.size, el,
+    tint: null, glow: el === 'physical' ? null : ELEMENT[el].glow || null, given: '', title: G.name, name: G.name, moves: moveNames(frame, G.family, G.look, el), sig: null, k: G.k,
+    move: Object.assign({el, master: true}, G.move), own: G.own.map(o => Object.assign({}, o)), level: level || null};
+}
+/* an epic's roster: two of the families given (the first the commonest), three front-line monsters and two ranged, a
+   champion from Grade II in about one roster in four; the shape of contractOpts(...).monsters ({list, champ}) */
+export function epicRoster(fams, grade, seed){
+  const r = rng(hashSeed('epicroster', seed >>> 0)), F0 = (fams || []).filter(f => FAMILIES[f]); if (!F0.length) return {list: [], champ: null};
+  const main = r() < .7 ? F0[0] : r.pick(F0), rest = F0.filter(f => f !== main), second = rest.length ? r.pick(rest) : main, list = [];
+  for (const [fam, role] of [[main, r.pick(FRONT)], [main, r.pick(FRONT)], [second, r.pick(FRONT)], [main, r.pick(RANGED)], [second, r.pick(RANGED)]]) list.push(buildOne(r, fam, role, null, list.map(monKey)));
+  let champ = null;
+  if ((grade || 1) >= 2 && r() < .25){ const fam = r.pick([main, second]), m = buildOne(r, fam, r.pick(ROLES), null, []);
+    champ = Object.assign(m, {rank: 'champion', affixes: r.shuffle(Object.keys(AFFIX).slice()).slice(0, 2), given: r.pick(SYL1) + r.pick(SYL2), power: 1}); }
+  return {list, champ};
+}
+/* a great beast fallen: the Bestiary's record (g.bestiary.great: its name, family, first and last day, how many times) */
+export function recordGreat(g, id, day){ if (!GREAT_BEASTS[id]) return null; fixMonsters(g); const M0 = g.bestiary.great || (g.bestiary.great = {});
+  const e = M0[id] || (M0[id] = {name: GREAT_BEASTS[id].name, fam: GREAT_BEASTS[id].family, first: day, kills: 0}); e.kills++; e.last = day; return e; }

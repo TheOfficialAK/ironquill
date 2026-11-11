@@ -6,7 +6,7 @@ to IV, the first story acts, the towns, the hall from its ruin, the Company of f
 about an hour a day plus time away.
 
 **Verdict: ready to soft-launch once the launch steps below are done** (iq-m5-130 and 131 landed with this build, the
-wipe by 131's step, the deploy, and the Google sign-in settings on the live site). Every gap found in the first half that was small or medium is fixed on this branch;
+wipe by 131's step and the deploy; ~~the Google sign-in settings on the live site~~ set up, the user confirmed 8 Nov). Every gap found in the first half that was small or medium is fixed on this branch;
 what is left needs the user (listed at the end with a recommendation each). The release checks hold on this build except
 six errors in the grand dungeons' floors (Grades V to VIII, from iq-m5-126 on main), which are not in the first half but
 must be cleared before any release, the launch included.
@@ -41,7 +41,7 @@ the user** (needs a choice or a step only the user can take).
 | A second device never pushes a new guild over the real one | **fixed here** | found while checking the wipe: with no contract under way on either side both saves carry no seed, `settle` read that as "the same contract", and a device that had never synced pushed its brand-new guild over the cloud's. A device that has never synced and holds only a new guild (never one started over on purpose, `g.wipe`) now takes the cloud's guild; one out of step asks (the existing conflict card). `node tools/cloudfresh132.mjs`: five cases |
 | The cloud's retry timer | **fixed here** | `flush` stored its retry timer in `this.retry`, the TRY AGAIN method's own name, so TRY AGAIN after a failed push would have thrown; the timer is `retryT` now (the same line as iq-m5-131's) |
 | Offline and updates (PWA) | ready | every file under `src/` is in the offline shell (`sw.js SHELL`, checked); cache first, the service worker fetched fresh (`no-cache`), a new token replaces the old cache; the Firebase SDK comes from the network, so offline a device that has signed in before plays on its local save and pushes when back online (`cloud.js gate`, `flush`) |
-| Google sign-in on the live site | **gap for the user** | the OAuth web client must list `https://ironquill-eaa9f.web.app/__/auth/handler` and the `web.app` origin (checkpoint, 3 Nov); this session cannot reach the live site or the console to confirm |
+| ~~Google sign-in on the live site~~ | ready (the user confirmed it is set up, 8 Nov) | ~~the OAuth web client must list `https://ironquill-eaa9f.web.app/__/auth/handler` and the `web.app` origin (checkpoint, 3 Nov)~~ |
 
 ### The first minutes
 | Item | State | Evidence |
@@ -90,8 +90,9 @@ A. **The deploy and the launch wipe.** The wipe is iq-m5-131's explicit step (`?
    fresh session with `FIREBASE_TOKEN`; start the new guild on the phone first by 131's step and play the first minutes
    there, then open other devices (they take the phone's guild: 131's wipe rule and this build's fresh-device rule).
    When merging 131 and 132, both edit `cloud.js settle`: keep 131's `g.wipe` rule first, then this build's lines.
-B. **Google sign-in on the live site.** Add `https://ironquill-eaa9f.web.app/__/auth/handler` and the `web.app` origin to
-   the OAuth web client in the Google Cloud Console (the checkpoint's 3 Nov note); this session cannot check it.
+B. ~~**Google sign-in on the live site.** Add `https://ironquill-eaa9f.web.app/__/auth/handler` and the `web.app` origin to
+   the OAuth web client in the Google Cloud Console (the checkpoint's 3 Nov note); this session cannot check it.~~ Done: the
+   user confirmed it is set up (8 Nov).
 D. **The grand dungeons' floors (Grades V to VIII).** Six errors in the policing's "grand floors as built" on main (a
    library or a cavern lake cut in two at the Mire Fane, the Black Pyre, the Pale Throne, the Court of Winter and the
    Frost Giants' Howe). Not in the first half, but the release rule is 0 errors: recommendation, fix them in

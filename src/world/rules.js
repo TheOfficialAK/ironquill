@@ -27,6 +27,7 @@ export const REASONS = {
 /* ------------------------------------------------------------------ countries */
 /* the kind of country a place or a piece of road lies in (the scenes' word for it): snow, ash, fen, hills, field, wood */
 export function countryOf(region, terrain, map){
+  const nc = NORTH_COUNTRY[terrain] || NORTH_COUNTRY[region]; if (nc) return nc;      // (the new country's own, iq-m5-187)
   const snowy = region === 'frostspine' || terrain === 'peaks', ashy = region === 'cinder' || terrain === 'ash', fen = region === 'gloamfen' || terrain === 'marsh' || map === 'fen' || terrain === 'stilt';
   return snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : terrain === 'hills' ? 'hills' : region === 'heartland' ? 'field' : 'wood';
 }
@@ -44,7 +45,11 @@ export const SPECIES = {
   pine_snow: {sprite: 'f_pine_snow', model: 'fir', realm: 'pine'}, spruce: {sprite: 'f_spruce', model: 'fir', realm: 'pine'}, sapling: {sprite: 'f_sapling', model: 'birch', realm: 'broad'},
   willow: {sprite: 'f_willow', model: 'willow', realm: 'willow'}, alder: {sprite: 'f_tree2', model: 'birch', realm: 'alder'}, deadtree: {sprite: 'f_deadtree', model: null, realm: 'dead'},
   charred: {sprite: 'f_charred', model: null, realm: 'dead'}, blossom: {sprite: 'f_tree', model: 'blossomtree', realm: 'broad'}, fruit: {sprite: 'f_tree', model: 'fruittree', realm: 'broad'},
-  yew: {sprite: 'f_pine', model: 'yew', realm: 'pine'}};
+  yew: {sprite: 'f_pine', model: 'yew', realm: 'pine'},
+  // the new country's (iq-m5-187): larch and the wind-bent dwarf pine of the High Fells, juniper on the scree, and the
+  // Deepweald's giant trees (thirty people tall) with their younger kin; drawn in 3D everywhere (no flat sprite of them)
+  larch: {sprite: 'larch', model: 'larch', realm: 'pine'}, krummholz: {sprite: 'krummholz', model: 'krummholz', realm: 'pine'}, juniper: {sprite: 'juniper', model: 'juniper', realm: 'pine'},
+  giant: {sprite: 'gianttree', model: 'gianttree', realm: 'giant'}, wealdoak: {sprite: 'oak', model: 'oak', realm: 'oak'}, wealdyew: {sprite: 'yew', model: 'yew', realm: 'pine'}};
 const spOf = (list, k) => list.map(([s, w]) => [SPECIES[s] ? SPECIES[s][k] : s, w]);
 const TOWN = {wild: [['oak', 0], ['oak', 1], ['birch', 0], ['poplar', 0], ['oak', 0]], green: [['oak', 0], ['oak', 1], ['birch', 1], ['blossom', 0]], garden: [['blossom', 0], ['blossom', 1], ['autumn', 1], ['oak', 1], ['poplar', 1]],
   yard: [['birch', 0], ['blossom', 0], ['poplar', 0]]};
@@ -65,12 +70,41 @@ export const NATURE = {
   wood: {trees: [['oak', 3], ['tree', 2], ['tree2', 2], ['birch', 2], ['autumn', 1], ['autumn2', 1], ['poplar', 1], ['pine', 1], ['spruce', 1], ['sapling', 1]],
     under: [['f_bracken', 3], ['f_bush', 3], ['f_bush_berry', 1], ['f_bush_flower', 1], ['f_tallgrass', 1], ['f_rock_moss', 2], ['f_log', 1], ['f_shrooms', 1], ['f_stump', 1], ['f_weeds2', 1]],
     forest: [['oak', 3], ['tree', 3], ['birch', 1.5], ['pine', 1]], open: ['tree2', 'tree'], town: Object.assign({avenue: [['birch', 0]]}, TOWN)}};
+/* the new country (iq-m5-187, the epic quests' E3): three more countries in the one table, so the realm map, the treks'
+   maps and the camps agree. Their trees and undergrowth are 3D models (src/view/propart.js), placed by the same placer.
+     alpine  the High Fells: meadow flowers, juniper, krummholz pine and larch, scree fans, cairns with weathered ribbons
+     glacier the snow above them and the Rimefields: drifts, cornices, crevasses, seracs, ice falls, wind crust
+     weald   the Deepweald: giant boles with buttress roots, nurse logs with bracket fungus, ferns, foxgloves, moss,
+             deer paths and fog pockets (fog: the share of the ground the view lays its low mist on)
+     under   underground (Karrowdeep): nothing grows */
+const NORTH_NATURE = {
+  alpine: {trees: [['larch', 3], ['krummholz', 3], ['juniper', 2], ['pine', 1]], under: [['meadow', 3], ['juniper', 1], ['scree', 2], ['cairn', .4], ['f_rocks', 2], ['boulder', 1], ['f_tallgrass', 1]],
+    forest: [['larch', 4], ['krummholz', 2], ['pine', 2]], open: ['larch', 'krummholz'],
+    town: {wild: [['larch', 0], ['larch', 1], ['krummholz', 0]], green: [['larch', 1], ['juniper', 0]], garden: [['juniper', 1], ['larch', 0]], yard: [['krummholz', 1], ['juniper', 0]], avenue: [['larch', 0]]},
+    decals: ['d_dirt', 'd_weeds'], fog: .03},
+  glacier: {trees: [['krummholz', 1], ['pine_snow', 1]], under: [['drift', 4], ['windcrust', 3], ['serac', 1], ['crevasse', 1.2], ['cornice', .8], ['icefall', .4], ['f_rock_snow', 2]],
+    forest: [['pine', 3], ['krummholz', 2]], open: ['krummholz', 'pine_snow'],
+    town: {wild: [['krummholz', 0], ['pine', 1]], green: [['pine', 1]], garden: [['krummholz', 1]], yard: [['krummholz', 0]], avenue: [['pine', 3]]},
+    decals: ['d_snow0', 'd_snow1', 'd_snow2'], fog: .05},
+  weald: {trees: [['giant', 1.2], ['wealdoak', 3], ['wealdyew', 2], ['birch', 1], ['pine', 1]], under: [['fern', 4], ['buttress', 1.5], ['nurselog', 1.2], ['foxglove', 1.5], ['f_rock_moss', 2], ['f_shrooms', 1], ['f_bracken', 1]],
+    forest: [['giant', 3], ['wealdoak', 3], ['wealdyew', 1]], open: ['wealdoak', 'wealdyew'],
+    town: {wild: [['oak', 0], ['oak', 2], ['yew', 0]], green: [['oak', 1], ['yew', 0]], garden: [['blossom', 0], ['oak', 1]], yard: [['yew', 0], ['oak', 1]], avenue: [['oak', 2]]},
+    decals: ['d_moss', 'd_leaves', 'd_dirt'], fog: .12},
+  under: {trees: [], under: [], forest: [], open: [], town: {wild: [], green: [], garden: [], yard: [], avenue: []}, decals: [], fog: 0}};
+Object.assign(NATURE, NORTH_NATURE);
+/* the land words a trek's map asks with (iq-m5-187) and the regions of the band, by their country */
+export const NORTH_COUNTRY = {fells: 'alpine', alpine: 'alpine', snow: null, glacier: 'glacier', rimefields: 'glacier', weald: 'weald', deepweald: 'weald', under: 'under'};
+const LAND = {fells: 'alpine', alpine: 'alpine', snow: 'glacier', glacier: 'glacier', weald: 'weald', under: 'under'};
 /* the trees along water, any country but the frozen and the burnt (the realm map) */
 export const WET = [['willow', 4], ['alder', 2], ['birch', 1]];
 /* the region's country, for the realm map's woods (the Vellmarch is wooded, the heartland open farmland) */
-export const REGION_COUNTRY = {vellmarch: 'wood', heartland: 'field', gloamfen: 'fen', frostspine: 'snow', cinder: 'ash'};
-/* a road scene's trees and undergrowth (sprites) */
-export const sceneFlora = c => ({trees: spOf(NATURE[c].trees, 'sprite'), under: NATURE[c].under.slice()});
+export const REGION_COUNTRY = {vellmarch: 'wood', heartland: 'field', gloamfen: 'fen', frostspine: 'snow', cinder: 'ash', fells: 'alpine', rimefields: 'glacier', deepweald: 'weald'};
+/* a road scene's trees and undergrowth (sprites, or for the new country its 3D models).
+   sceneFlora(c, o): c a country (snow, ash, fen, hills, field, wood, alpine, glacier, weald, under), or with o.land a trek
+   map's land word (fells, snow, weald, under: iq-m5-187), so 'snow' asked as a land is the high snow (glacier) and a
+   country's 'snow' stays the Frostspine's as the road scenes always had it. Also {decals, fog} for the new country */
+export const sceneFlora = (c, o) => { const k = o && o.land ? LAND[c] || c : c, N = NATURE[k] || NATURE.wood;
+  return Object.assign({trees: spOf(N.trees, 'sprite'), under: N.under.slice()}, N.decals ? {decals: N.decals.slice(), fog: N.fog || 0} : {}); };
 /* the Company's camp's country by the month (iq-m5-100): the scene's trees as the realm map draws them that month
    (REALM_SEASON's leaf): broadleaf trees turning gold and red in autumn and bare in winter; conifers keep their needles */
 const BROAD = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling']);
@@ -104,7 +138,7 @@ export function townFlora(c){ const N = NATURE[c], out = {}; for (const [k, L] o
 /* the realm map's woods by region and the trees along its water */
 export function realmWoods(){ const out = {}; for (const [reg, c] of Object.entries(REGION_COUNTRY)) out[reg] = spOf(NATURE[c].forest, 'realm'); out.wet = spOf(WET, 'realm'); return out; }
 /* a place's country: by its kind, else its region */
-export const placeCountry = P => P.kind === 'hold' ? 'snow' : P.kind === 'mining' ? 'ash' : P.kind === 'stilt' ? 'fen' : REGION_COUNTRY[P.region] || 'wood';
+export const placeCountry = P => P.style === 'weald' || P.region === 'deepweald' ? 'weald' : P.region === 'fells' ? 'alpine' : P.kind === 'hold' ? 'snow' : P.kind === 'mining' ? 'ash' : P.kind === 'stilt' ? 'fen' : REGION_COUNTRY[P.region] || 'wood';
 
 /* ------------------------------------------------------------------ condition (phase 2) */
 /* What state a building or a stall is in: new (just built), worn (the usual), ruined (fallen in) or burned (fire). A
@@ -131,16 +165,24 @@ export const PLACE_STYLE = {
   village: {wall: 'wattle', base: 'stone', timber: true, roofs: ['thatch', 'thatch', 'tilebrown'], imp: {wall: 'stone', roof: 'thatch'}, poor: {wall: 'wattle', roof: 'thatch'}},
   camp: {tent: true}, fair: {tent: true, stripes: true},
   // the guild's own estate, the Guild Quarter (iq-m5-036): grey dressed stone and slate, no timber framing
-  guild: {wall: 'greystone', base: 'greystone', roofs: ['guildslate'], imp: {wall: 'greystone', roof: 'guildslate'}, poor: {wall: 'greystone', roof: 'guildslate'}}};
+  guild: {wall: 'greystone', base: 'greystone', roofs: ['guildslate'], imp: {wall: 'greystone', roof: 'guildslate'}, poor: {wall: 'greystone', roof: 'guildslate'}},
+  // the Wealdkin's (iq-m5-187, Larkspire): living timber over carved pale stone, leaf-shingle roofs, lanterns of coloured
+  // glass at the doors and eaves (view/buildart.js livewood, leafshingle, glasslamp)
+  weald: {wall: 'livewood', base: 'carved', roofs: ['leafshingle', 'leafshingle', 'leafshingle'], imp: {wall: 'carved', roof: 'leafshingle'}, poor: {wall: 'livewood', roof: 'leafshingle'}, lamps: 'glass', tall: 1},
+  // the High Fells' hamlets (Cragfoot): rubble stone and turf, low against the wind
+  fells: {wall: 'stone', base: 'stone', roofs: ['turf', 'turf', 'slate'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'stone', roof: 'turf'}, steep: 1.1},
+  // the forest's edge (Fernhythe): logs and shingle
+  wealdedge: {wall: 'logs', base: 'stone', roofs: ['thatch', 'tilebrown', 'thatch'], imp: {wall: 'logs', roof: 'tilebrown'}, poor: {wall: 'logs', roof: 'thatch'}}};
 /* a place's style: its kind, but villages, camps and fairs take after their region (snow and logs in the Frostspine,
    dark stone in the Cinder Reach, planks and thatch on the fen) */
 export function styleOf(P){
-  const S = PLACE_STYLE, k = P.kind; if (k === 'camp' || k === 'fair') return S[k];
+  const S = PLACE_STYLE, k = P.kind; if (k === 'camp' || k === 'fair') return S[k]; if (P.style && S[P.style]) return S[P.style];
+  if (k === 'village' && P.region === 'fells') return S.fells; if (k === 'village' && P.region === 'deepweald') return S.wealdedge;
   if (k === 'village' || !S[k]) return P.region === 'frostspine' ? S.hold : P.region === 'cinder' ? S.mining : P.region === 'gloamfen' ? S.stilt : S.village;
   return S[k]; }
 /* the realm map's names for the same walls and roofs (view/realmart.js PAL) */
-export const REALM_ROOF = {tile: 'red', tilebrown: 'brown', thatch: 'straw', slate: 'slate', blue: 'blue', darkslate: 'dark', snow: 'turf', canvas: 'straw', guildslate: 'slate'};
-export const REALM_WALL = {plaster: 'timber', whitewash: 'white', darkstone: 'dark', logs: 'wood', planks: 'wood', wattle: 'timber', stone: 'stone', canvas: 'white', greystone: 'stone'};
+export const REALM_ROOF = {tile: 'red', tilebrown: 'brown', thatch: 'straw', slate: 'slate', blue: 'blue', darkslate: 'dark', snow: 'turf', canvas: 'straw', guildslate: 'slate', leafshingle: 'turf', turf: 'turf'};
+export const REALM_WALL = {plaster: 'timber', whitewash: 'white', darkstone: 'dark', logs: 'wood', planks: 'wood', wattle: 'timber', stone: 'stone', canvas: 'white', greystone: 'stone', livewood: 'wood', carved: 'white'};
 
 /* ------------------------------------------------------------------ a town in brief (phase 3) */
 /* What a town's layout holds, for the realm map to draw the same place in little: how many buildings and homes, its
@@ -247,6 +289,12 @@ export const PERSON0 = 30, WORLD_K = PERSON0/PERSON;
 export const BODY = {knee: .12, seat: .24, waist: .36, chest: .48, shoulder: .6, eye: .8};      // (iq-m5-137: measured again on the sturdier figure, 25 px: tools/proportions137.py)
 const WAIST = [.5, .86], HEAD = [1.02, 1.6], LIE = [1.05, 1.45], SEAT = [.2, .3];      // (iq-m5-137: a seat may stand a row over the shorter sitter's hip, a cart's bed at a short man's chest)      // a seat at the sitter's hip (BODY.seat)
 export const DOORWAY = [.92, 1.2];
+/* a table's or a desk's top at a person's belt (iq-m5-195, agreed 1 Nov): .37 to .45 of the person as now drawn (9 to
+   11 of 25 px), never the chest; a counter stays at the waist as it is (SCALE counter, stall). Measured on the 3D tables'
+   dims.top and on the table sprites' pixels as drawn (src/gfx/tabletop.js tableTop; tools/police/tables191.mjs) */
+export const TABLE_TOP = [.37, .45];
+/* the table- and desk-like pieces held to it: sprites (lowered as the atlas loads, gfx/tabletop.js TABLE_LOWER) and 3D models */
+export const TABLE_SPRITES = ['f_table', 'f_desk', 'f_maptable'], TABLE_MODELS = ['longtable', 'clothtable'];
 export const SCALE = {
   // the square's centrepieces, by the place's size
   fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
@@ -263,13 +311,14 @@ export const SCALE = {
   shrine: {h: [.9, 1.5]}, stonebench: {h: [.2, .3], across: [2, 2], seat: SEAT}, bench: {h: [.42, .62], across: [2, 2], seat: SEAT}, settle: {h: [.42, .62], seat: SEAT}, lamp: {h: [1.4, 2.1]}, lamppost: {h: [1.4, 2.1]}, bollard: {h: [.4, .7]},
   // the market: stalls and booths at the waist with headroom under the awning; carts' beds a little over the waist
   stall: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD}, booth: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD},
-  marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [.95, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]},
+  marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [.95, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]}, coachgo: {h: [1.6, 2.1]},
   // goods stood about
   barrelstack: {h: [.5, 1.1]}, cratestack: {h: [.35, 1]}, cargo: {h: [.3, .9]}, sacks: {h: [.35, .7]}, baskets: {h: [.3, .7]}, crate: {h: [.35, .9]}, barrow: {h: [.4, .8]}, rainbarrel: {h: [.4, .7]},
   planter: {h: [.25, .9]}, pot: {h: [.4, 1.2]}, firewood: {h: [.45, .9]}, woodstack: {h: [.5, 1]}, haystack: {h: [.8, 1.6]}, washline: {h: [1, 1.4]}, orecart: {h: [.45, .75]}, minehead: {h: [2.2, 3]},
   // yards and outbuildings: a man goes in under the lintel
   privy: {h: [1.15, 1.6], door: DOORWAY}, shed: {h: [1.1, 1.6], door: DOORWAY}, kennel: {h: [.4, .7]}, coop: {h: [.6, 1]}, beehives: {h: [.4, .7]}, dovecote: {h: [1.8, 2.6]},
   lychgate: {h: [1.5, 2.1], clear: HEAD}, tent: {h: [1, 1.9]}, scaffold: {h: [1.3, 1.8]}, stonepile: {h: [.3, .6]},
+  blockpile: {h: [.35, .75]}, timberstack: {h: [.3, .65]}, slatestack: {h: [.25, .6]}, mortarboard: {h: [.5, .95]}, limetub: {h: [.25, .55]}, framestack: {h: [.45, .85]}, ginpole: {h: [2, 3.2]}, sawhorse: {h: [.5, .95]}, setline: {h: [.15, .4]},      // a building site's things (iq-m5-198)
   // the great things of a town: as tall as the houses and taller
   crane: {h: [2.4, 3.2]}, windmill: {h: [3.1, 4.5]}, tower: {h: [2.5, 4.5]}, lighthouse: {h: [4.2, 5.6], across: [3, 3]}, column: {h: [1.6, 2.2]}, bannerpole: {h: [2, 3]},
   // trees: a grown tree tops a cottage's eaves, a fruit tree half again a man
@@ -278,7 +327,7 @@ export const SCALE = {
   hedge: {h: [.35, .7]}, hedgetall: {h: [.6, 1.1]}, wall_lo: {h: [.29, .6]}, wall_post: {h: [.6, .9]}, fence: {h: [.3, .6]}, paling: {h: [.3, .6]}, grave: {h: [.25, .7]}, flowerbed: {h: [.15, .3]}, topiary: {h: [.7, 1.2]},
   // the guild's gear and things indoors
   weaponrack: {h: [.8, 1.7]}, armourstand: {h: [1, 1.6]}, target: {h: [.8, 1.2]}, dummy: {h: [1, 1.4]}, ringrope: {h: [.5, .9]}, anvil: {h: [.6, .9]}, grindstone: {h: [.8, 1.1]},
-  longtable: {h: [.6, .8]}, hitchrail: {h: [.6, 1.4]}, oven: {h: [.9, 1.3]}, breadrack: {h: [.8, 1.1]}, dressform: {h: [.9, 1.2]}, clothtable: {h: [.6, .9]}, counter: {h: [.6, .8]},
+  longtable: {h: [.45, .65], top: TABLE_TOP, seat: SEAT}, hitchrail: {h: [.6, 1.4]}, oven: {h: [.9, 1.3]}, breadrack: {h: [.8, 1.1]}, dressform: {h: [.9, 1.2]}, clothtable: {h: [.55, .85], top: TABLE_TOP}, counter: {h: [.6, .8]},
   // (iq-m5-073: the smith's tub at the knee, its tongs to the waist; a shield rack to the chest; a chest at the knee)
   strongbox: {h: [.3, .5]}, quench: {h: [.38, .8]}, shieldrack: {h: [.6, 1]}, gearchest: {h: [.35, .6]}, spapool: {h: [.1, .2]}, hotspring: {h: [.2, .35]},
   // the signatures' (iq-m5-042): an iced slab at a counter's height, eel traps knee high, a weir's stakes and lantern a
@@ -289,18 +338,37 @@ export const SCALE = {
   pitprop: {h: [1.1, 1.5]}, gamepole: {h: [1.1, 1.5]}, tiltrail: {h: [.45, .7]}, stand: {h: [1.6, 2.2]}, heraldboard: {h: [1.8, 2.4]}, headframe: {h: [3, 4.2]},
   // the second batch (iq-m5-047): a cog's hull (its sterncastle well over a man; a little higher on the stocks), a rowing
   // boat's gunwale and stem post up to a man's thigh, a charcoal clamp to the waist, a barrow a little over the waist
-  reeds: {h: [.4, .8]}, landing: {h: [.9, 1.4], across: [2, 2]}, bridgestub: {h: [.6, 1.2], across: [2, 2]}, ferryboat: {h: [.25, .8], across: [3, 3]},      // (iq-m5-146: a road scene's crossings; the ferry's rope post a head over a man, the boat's sides to his knee)
-  hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, netrack: {h: [.8, 1.1]}, creels: {h: [.2, .6]}, punt: {h: [.1, .4], across: [2, 2]}, boatshed: {h: [1.4, 2.2]}, plinth: {h: [.5, .75]}, showstand: {h: [.65, 1]}, showcase: {h: [.55, .8]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
+  reeds: {h: [.4, .8]}, landing: {h: [.9, 1.4], across: [2, 2]}, bridgestub: {h: [.6, 1.2], across: [2, 2]}, ferryboat: {h: [.25, .8], across: [3, 3]}, gullsmack: {h: [2.2, 3.4], across: [4, 4]}, seal: {h: [.15, .5], across: [1.5, 2.2]}, wreck: {h: [.6, 1.4], across: [4, 4]}, seacave: {h: [1.2, 2], across: [3, 3]}, hermitcell: {h: [1.2, 1.7], across: [2, 2]},      // (Gull Rock, iq-m5-189: the smack's mast three men up, a grey seal longer than a man lying)      // (iq-m5-146: a road scene's crossings; the ferry's rope post a head over a man, the boat's sides to his knee)
+  hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, netrack: {h: [.8, 1.1]}, mooring: {h: [.35, .75]}, creels: {h: [.2, .6]}, punt: {h: [.1, .4], across: [2, 2]}, boatshed: {h: [1.4, 2.2]}, plinth: {h: [.5, .75]}, showstand: {h: [.65, 1]}, showcase: {h: [.55, .8]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
   // round 6: a bridge's parapet at a man's hip (its newels at the ends to his shoulder); a cast bell in its frame a head
   // over a man; a tanner's rack of hides at about his height
-  bridgewall: {h: [.45, 1.15]}, bellframe: {h: [1.3, 1.8]}, hiderack: {h: [.8, 1.2]}, kiln: {h: [2.6, 3.3], across: [3, 3]},
+  bridgewall: {h: [.45, 1.15]}, bellframe: {h: [1.3, 2.25]}, hiderack: {h: [.8, 1.2]}, kiln: {h: [2.6, 3.3], across: [3, 3]},
   // iq-m5-049b: a foundry's chimney stack well over the roofs, the strongroom tower over the houses, the chandler's
   // awning over a man's head, the ropewalk's low roof a head over a man, the tan vats at the waist, the bell mould in its
   // pit a little under the waist, a fire pit's flames knee high
   leanto: {h: [.7, 1.05], across: [2, 2], clear: [.65, 1]}, litter: {h: [.12, .35], across: [2, 2], long: LIE, lie: [.1, .25]}, packmule: {h: [.8, 1.25], across: [2, 2]}, overhang: {h: [1.3, 1.8], across: [3, 3], clear: [1, 1.4]}, delvemouth: {h: [.6, 1.6], across: [3, 3]},
+  // the third batch (iq-m5-189): a cutter's bench at the waist, an ice-fisher's stool and rod at the knee, the holmgang
+  // poles to a man's chest, the cooling channel barely off the ground, a cairn to the waist, the cage wagon's roof and the
+  // stage's frame over a man's head, a smack's mast twice a man, a drovers' pen and its beasts to the waist, the sluice's
+  // wheel over a man's head, a stack of reed to the waist
+  cutwheel: {h: [.5, .9]}, icehole: {h: [.2, .6]}, hazelring: {h: [.7, 1.1], across: [3, 3]}, slagrun: {h: [.03, .2]}, cagewagon: {h: [1.1, 1.7], across: [2, 2]}, stagewagon: {h: [1.4, 2.1], across: [2, 2]},
+  smack: {h: [1.5, 2.4], across: [3, 3]}, cattlepen: {h: [.5, 1], across: [2, 2]}, sluicegate: {h: [1, 1.7]}, reedstack: {h: [.35, .8], across: [2, 2]},
   stack: {h: [3.2, 3.9]}, strongtower: {h: [2.6, 3.2], across: [2, 2]}, shipgoods: {h: [1.4, 1.8], clear: [1.02, 1.4]}, ropebay: {h: [1, 1.3]}, tanvat: {h: [.45, .65]}, castpit: {h: [.5, .8]}, firepit: {h: [.3, .6]}, anchor: {h: [1.4, 1.9]},
   // what a person lies on (iq-m5-055, the user: "the beds' sizes are not proportionate to the size of the persons"): long
   // enough for a grown man and a pillow (LIE), its mattress about knee high (a bedroll on the ground, a couch at the hip)
+  // the new country (iq-m5-187), heights in the old person (WORLD_K: x 1.2 for today's people). A giant tree is thirty of
+  // today's people tall (25 old, 750 px), a tree-hall a storey over a man's head on its platform, a storm hut and a
+  // shieling a man's height at the eaves and a door he stoops for, a rope bridge's hand ropes at the waist, a chained
+  // cliff path's pins at the hip, the Brothers' great bell-frame (look 8) twice a man over the ridge, a mine pillar a
+  // great hall's height, a lamp niche at the shoulder, an ore boat's gunwale at the knee, a water-wheel bellows over a
+  // man, a walkway's rail at the waist, a lantern post over the head, a cairn to the chest
+  gianttree: {h: [24, 26.7], across: [4, 4]}, treehall: {h: [3.2, 4.6], across: [3, 3], door: DOORWAY}, walkway: {h: [1.6, 2.6]}, lanternpost: {h: [1.3, 1.9]},
+  stormhut: {h: [1.3, 1.9], across: [2, 2], door: DOORWAY}, shieling: {h: [1.1, 1.6], across: [2, 2], door: DOORWAY}, ropebridge: {h: [.45, .9], across: [3, 3]}, chainpath: {h: [.5, 1.2]},
+  minepillar: {h: [3.6, 5.2]}, lampniche: {h: [.7, 1.1]}, oreboat: {h: [.25, .6], across: [3, 3]}, bellows: {h: [1.8, 2.6], across: [3, 3]}, cairn: {h: [.4, 1.1]},
+  // their country's nature
+  larch: {h: [2, 2.9]}, krummholz: {h: [.4, .9], across: [2, 2]}, juniper: {h: [.25, .6]}, meadow: {h: [.05, .3]}, scree: {h: [.05, .3]},
+  drift: {h: [.1, .45]}, windcrust: {h: [.02, .15]}, serac: {h: [.9, 2], across: [2, 2]}, crevasse: {h: [.01, .15], across: [2, 2]}, cornice: {h: [.25, .7], across: [2, 2]}, icefall: {h: [1.6, 2.8], across: [2, 2]},
+  fern: {h: [.3, .65]}, foxglove: {h: [.35, .7]}, buttress: {h: [.2, .75], across: [2, 2]}, nurselog: {h: [.2, .9], across: [3, 3]}, waterfall: {h: [2, 3.6], across: [3, 3]},
   bed: {h: [.55, .95], across: [2, 2], long: LIE, lie: [.3, .5]}, cot: {h: [.45, .8], across: [2, 2], long: LIE, lie: [.3, .5]},
   bedroll: {h: [.05, .25], across: [2, 2], long: LIE, lie: [.05, .2]}, couch: {h: [.45, .75], across: [2, 2], long: LIE, lie: [.45, .65]}};
 /* the hall's and the towns' furniture still drawn as sprites (iq-m5-055), measured in people from the atlas (its height
@@ -310,13 +378,26 @@ export const SCALE = {
    checks both (tools/police/world.mjs scale) */
 export const SPRITE_SCALE = {f_table: [.4, .65], f_desk: [.4, .65], f_maptable: [.4, .65], f_stool: [.25, .45], f_bench: [.25, .5], f_kegs: [.45, .75], f_tub: [.3, .55], f_sauna_bench: [.3, .55],
   f_lectern: [.5, .75], f_altar: [.6, 1], f_bookcase_l: [1, 1.4], f_bookcase_r: [1, 1.4], f_apothecary: [1, 1.4], f_screen: [.7, 1.1], f_stove: [.6, 1]};
+/* a giant's place built to a giant's size (iq-m5-192; the realism audit of 3 Nov: the Frost Giants' Howe "at a giant's
+   scale: furniture and doors scaled up in its rooms"): in a dungeon of these settings (sim/settings.js: the giant's
+   barrow, the Howe) the furniture a giant uses is drawn at the giants' own size against a person (k, the same as the
+   monster builder's giants, sim/monsters.js B.giant.big), and its gates and barriers stand that much taller. What is
+   the dead's or the delvers' own (bones, skulls, candles, webs, gold, chests, shackles, cages, the puzzles' pieces and a
+   key's pedestal) keeps a person's size: the giants did not leave it. The view only (src/view/world.js giantK); the
+   floor's layout, its cells and its paths are unchanged, so no fight or contract changes. The policing holds it
+   (tools/police/follow194.mjs: every kind in it a known sprite, scaled pieces never overlapping one another) */
+export const GIANT_SCALE = {k: 1.45, sets: ['giant'],
+  kinds: ['f_table', 'f_stool', 'f_bench', 'f_throne', 'f_sarc', 'f_sarc_broken', 'f_coffin', 'f_rack', 'f_rack_rust', 'f_barrels', 'f_urn', 'f_urn_s', 'f_desk', 'f_lectern', 'f_bookcase_l', 'f_bookcase_r',
+    'f_altar', 'f_candelabra', 'f_brazier_stone', 'f_sacks', 'statue', 'brazier', 'icrate', 'istand', 'ianvil'],
+  doors: 1.45,
+  beds: ['f_bunk']};      // (a giant's bunk is no person's bed: drawn as the setting's own graves at a giant's size, view/world.js bunkAs, never a bed in 3D)
 /* the Guild Quarter's wall pieces (iq-m5-073, view/walldeco.js), in people: h how tall the piece is, top how high its top
    hangs off the floor. The wall stands about a man and a half (44 of 30 px). Banners, tapestries and windows hang over
    a man's head; shelves, racks, pegs and the notice board at a reach; a sconce at the shoulder */
 export const WALL_SCALE = {wd_shield: {h: [.3, .6], top: [1.05, 1.3]}, wd_arms: {h: [.6, 1], top: [1.15, 1.35]}, wd_banner: {h: [.8, 1.1], top: [1.2, 1.4]}, wd_tapestry: {h: [.65, 1], top: [1.15, 1.35]},
   wd_window: {h: [.55, .8], top: [1, 1.2]}, wd_rack: {h: [.4, .65], top: [1, 1.25]}, wd_armour: {h: [.8, 1.05], top: [1.1, 1.3]}, wd_tools: {h: [.4, .65], top: [1, 1.2]}, wd_shelf: {h: [.5, .75], top: [.95, 1.15]},
   wd_map: {h: [.55, .8], top: [1.1, 1.3]}, wd_portrait: {h: [.45, .65], top: [1, 1.2]}, wd_pegs: {h: [.65, .85], top: [1, 1.2]}, wd_board: {h: [.45, .65], top: [.95, 1.15]}, wd_sconce: {h: [.3, .5], top: [.95, 1.15]},
-  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}};
+  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}, wd_honours: {h: [1, 1.35], top: [1.3, 1.5]}};      // (the Hall of Fame's honours board, iq-m5-191: a tall board, as in old halls)
 export const LIE_IN3D = ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage', 'ianvil'];
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */
@@ -325,7 +406,7 @@ export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what:
   const RH = R.h.map(v => +(v*WORLD_K).toFixed(3));      // (the whole height in the old person: the world kept its size, iq-m5-137)
   if (h < RH[0] - 1e-6 || h > RH[1] + 1e-6) out.push({what: 'height', got: +h.toFixed(2), want: RH});
   if (R.across && (a < R.across[0] || a > R.across[1])) out.push({what: 'across', got: a, want: R.across});
-  for (const k of ['bed', 'counter', 'clear', 'door', 'long', 'lie', 'seat']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
+  for (const k of ['bed', 'counter', 'clear', 'door', 'long', 'lie', 'seat', 'top']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
   return out; }
 /* ------------------------------------------------------------------ the realm map's scale (30 Oct) */
 /* The user, 30 Oct: "the realism engine needs to look at scaling of things, like a boat vs the river it's travelling
@@ -355,7 +436,11 @@ export const REALM_SCALE = {
   house: {wall: [7, 9], roof: [4, 6], foot: [8, 14], city: 3},         // a town's houses on the map (city: the storey a great city's houses in its heart rise over a town's, iq-m5-087)
   // a great city's landmarks on the map (view/citymap.js METRO): their tops (screen pixels) by grandeur, the capital's
   // cathedral spire highest, then its palace, the port's lighthouse, the mining guilds' hall; all far over the houses
-  landmark: {spire: 62, palace: 50, lighthouse: 40, guildhall: 32}
+  landmark: {spire: 62, palace: 50, lighthouse: 40, guildhall: 32},
+  // the open country's own (iq-m5-195, the lushness pass; screen pixels, a person 9): a hedge's height (a young one, a
+  // grown one), a drystone wall and a wattle hurdle (under a person's waist and chest), a tower mill to its cap (twice
+  // a farmhouse's ridge), the wild things to the shoulder or the crown
+  lush: {hedge: [4, 5.5], wall: 3, wattle: 3.5, mill: 22, deer: 6, hare: 3, heron: 6}
 };
 /* the rules the realism engine holds the realm map to: each says what it keeps in proportion */
 export const SCALE_RULES = {
@@ -368,6 +453,9 @@ export const SCALE_RULES = {
   personHouse: 'a person stands lower than the ridge of the smallest house',
   landmarks: 'a great city\'s landmarks stand by grandeur: the capital\'s spire over its palace, over the port\'s lighthouse, over the mining guilds\' hall, all over the tallest house',
   horsePerson: 'a horse stands taller than a person, but less than half as tall again',
+  lushBounds: 'a field\'s bound stands lower than a person: a hedge under head height, a drystone wall and a wattle hurdle under the waist and chest, lower than a hedge',
+  lushMill: 'a tower mill out in the country stands taller than a farmhouse\'s ridge and lower than a great city\'s lowest landmark',
+  lushGame: 'the wild things stand lower than a person: a deer and a heron to about two thirds of one, a hare to a third',
   cartRoad: 'a wagon and a coach are narrower than the road they travel',
   cartBridge: 'a bridge\'s deck takes a wagon and a coach'
 };

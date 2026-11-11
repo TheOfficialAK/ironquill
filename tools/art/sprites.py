@@ -744,6 +744,10 @@ exec(open('/home/claude/ironquill/tools/art/monsters80.py').read())  # every mon
 exec(open('/home/claude/ironquill/tools/art/heroes82.py').read())   # heroes, people and gear redrawn at the monsters' realism (iq-m5-082), last so nothing moves (run it after any later monster file)
 exec(open('/home/claude/ironquill/tools/art/bestiary81.py').read())  # ten new monster families and the beasts' and crawlers' masters drawn at their own size (iq-m5-081), appended after the heroes (iq-m5-082) so neither set moves
 exec(open('/home/claude/ironquill/tools/art/grand126.py').read())   # the grand dungeons' set pieces (iq-m5-126), last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/epic190.py').read())    # the epic quests' foes and great beasts (E4), last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/follow194.py').read())  # the Long Hunt's frost elk (iq-m5-192), last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/backs191.py').read())   # true back views of every hero layer and the people (iq-m5-195), appended last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/gear182.py').read())    # the generic legendaries and ancestrals by base (iq-m5-199), last so nothing moves
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}
