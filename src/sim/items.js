@@ -5,6 +5,7 @@
 import { powerAt, powerCap } from './realm.js';
 import { KNOWN_BASES } from './bases.js';
 import { SETS, setPowerV } from './setdata.js';
+import { deriveType } from './armourtype.js';
 import { POWERS, POW_ANC, UNIQUE_SHARE, powersFor, powerFits, powerText, powerValue, rangeWords } from './powers.js';
 export const SLOTS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'];
 const KIT = {
@@ -204,6 +205,7 @@ export function makeItem(r, level, floor, rar, want){
   const it = {slot, kind, rar, name, ic: ICON[key], power, affixes: rollAffixes(r, slot, rar, power, kind), unique};
   if (pw) it.pw = pw;
   if (!unique && KNOWN_BASES.has(base)) it.base = base;      // its base, kept (iq-m5-158, sim/bases.js): its pace and trait
+  if (ARMOUR.includes(slot)) it.at = deriveType(it);      // how it is made, read from the piece itself (iq-m5-242, sim/armourtype.js): look only, no die
   return it;
 }
 /* a set piece (iq-m5-217, sim/setdata.js): piece p of set id, in the legendary band, with a legendary's three affixes

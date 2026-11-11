@@ -14,6 +14,7 @@
    Pure data: nothing here draws, and nothing here touches the guild (cosmetic only). */
 import { STRESS_TIPS } from '../sim/stress.js';
 import { setTips } from '../sim/sets.js';
+import { TYPE_TIPS } from '../sim/armourtype.js';
 import { ladderTips } from '../sim/ladder.js';
 import { heatTips } from '../sim/heat.js';
 import { COMM_TIPS } from '../sim/commissions.js';
@@ -798,6 +799,7 @@ addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
 addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(DEED_TIPS); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(FINDER_TIPS);      // the Party Finder (iq-m5-211)
+addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(setTips());      // item sets (iq-m5-217)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
