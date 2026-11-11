@@ -38,6 +38,7 @@ export const WORD_RULES = [
   {id: 'mark-left', re: /«[^»]*»/, says: 'leaves a mark unfilled', sev: 'error', src: 'the guild\'s name (1 Nov)'},
   {id: 'cult-tale', re: /\b(its|the Cult's|the cult's|Cult's) last tale\b/i, says: 'calls the Ashen Cult\'s final chapter "its last tale" (say plainly: the hunt for its leader, the Ash Preacher, the last chapter of the Cult\'s story)', sev: 'error', src: 'the user\'s point 17 (7 Nov)'},
   {id: 'old-path', re: /\bGuild Board\b|\bGUILD BOARD\b|\b(CHARTER|HOUSEHOLD|COURIERS|JOURNAL|BESTIARY|HOUSES|WALL|NOTICES|TREASURY|ROOMS) tab\b|\bTHE HALL tab\b|\bJOURNAL\b|\bboard's (HOUSES|WALL|NOTICES|BESTIARY)\b|\bjournal's (LEGENDS|QUESTS)\b|\b[Tt]ap the rank on the Guild screen\b/, says: 'names a tab or plate that no longer exists (the Guild screen is tiles since iq-m5-176: CHARTER, THE STORY in the quest book, NOTICES, THE WALL, BESTIARY, NOBLE HOUSES, OTHER GUILDS...)', sev: 'error', src: 'finding your way (7 Nov): no line may name a tab or plate that no longer exists'},
+  {id: 'long-decimal', re: /(?<![\w.])[+\-−]?\d+\.\d{3,}(?![\w.])/, says: 'shows a raw number with more than two decimals (whole numbers, or one decimal under 10, as the item card)', sev: 'error', src: 'the user\'s point 14 (11 Nov): "(+0.029947372828 power)"'},
   {id: 'american', re: /\b(armor|honor|colors?|favor|gray|neighbor|theater|defense|traveler|marveled|center)\b/, says: 'uses American spelling', sev: 'warn', src: 'English (British) only'},
 ];
 /* the words the typesetter's rule names (31 Oct): none of them may end a line */
@@ -188,7 +189,7 @@ export async function rendered(lines){
    FEATURES), and each, forced on in a played guild, gives heroes something to say and an exchange with a reply that
    follows, through the views' own calls; its battle kinds have every voice; its dungeon exchanges and the wall's posts
    exist; its live test never throws. A situation with no talk to draw on fails. Counts only: the lines stay private */
-export const SITUATION_BUILDS = ['iq-m5-167', 'iq-m5-169', 'iq-m5-171', 'iq-m5-184', 'iq-m5-185', 'iq-m5-186', 'iq-m5-187', 'iq-m5-188', 'iq-m5-189', 'iq-m5-190', 'iq-m5-191', 'iq-m5-192', 'iq-m5-194', 'iq-m5-195', 'iq-m5-196', 'iq-m5-197', 'iq-m5-214'];
+export const SITUATION_BUILDS = ['iq-m5-167', 'iq-m5-169', 'iq-m5-171', 'iq-m5-184', 'iq-m5-185', 'iq-m5-186', 'iq-m5-187', 'iq-m5-188', 'iq-m5-189', 'iq-m5-190', 'iq-m5-191', 'iq-m5-192', 'iq-m5-194', 'iq-m5-195', 'iq-m5-196', 'iq-m5-197', 'iq-m5-206', 'iq-m5-214'];
 export const SITUATION_MIN = {say: 3, ex: 2, wired: 1, battle: 13, run: 2, wall: 4, leave: 3};
 export async function situations(cover){
   const out = [], TB = await imp('src/sim/talkbank.js'), W = await imp('src/sim/wall.js'), at = 'src/sim/talkbank.js', bad = (what, where) => out.push(FR('natural', 'error', 'language', what, where || at, 'The rule: talk for every new feature (11 Nov).'));
