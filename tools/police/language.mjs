@@ -137,6 +137,39 @@ export async function since(ref){
   out.push(F('info', 'language', `${n} lines added since ${ref} read by every word rule.`, 'git diff'));
   return out; }
 
+/* no dead ends (iq-m5-184, the UI redesign's build 4; the user signed off the proposal on 7 Nov, "ok, all as proposed": "a
+   line that sends you somewhere ("from the Guild screen", "on the HALL tab") must sit beside a button that goes there,
+   and no line may name a tab or plate that no longer exists"; the second half is the old-path rule above). A line that
+   points: it names a place on screen by a capitalised name and what it is (the Guild screen, the HEROES tab, the Company
+   sheet, a THE STORY tile, the BUILD plate). Pointing at the tab bar itself ("COMPANY at the bottom") is fine: the tab is
+   the button. Tips and the Handbook's pages explain where things are and carry the HANDBOOK line; they are not held */
+export const POINTS = /\b(?:on|in|from|at|under|via|through)\s+(?:the\s+|a\s+|its\s+|your\s+|their\s+)?(?:[A-Za-z]+'s\s+)?(?:Guild screen|guild board|[A-Z][A-Za-z']*(?:\s[A-Z][A-Za-z']*){0,2}(?:'s)?\s(?:tab|tile|plate|sheet|screen)s?)\b|\(\s*[A-Z][A-Z' ]{2,}\s(?:tab|tile|plate)\)/;
+export const pointsAt = s => POINTS.test(String(s)) && !/\bat the bottom\b/i.test(String(s));
+/* the files whose words explain rather than send (the glossary, the Handbook and their sheets) */
+const DEAD_SKIP = /^src\/view\/(tips|handbook|handbooksheet|placetips|tipcard)\.js$/;
+/* a source line drawn with its button: the helpers that put one beside the words (hud.js tbGo, goPara, waitLine) */
+const WITH_BUTTON = /\b(tbGo|goPara|waitLine)\(/;
+/* a line of a tip table (title, what, forWhat, how, more...) rather than a sheet's words */
+const TIP_LINE = /\b(?:title|what|forWhat|how|more|finish|where|you|guild|why|say|means)\s*:\s*['`"]|\b[A-Z_]*(?:HOW|TIPS)[A-Z_]*\b/;
+export async function deadEnds(){
+  const out = []; let n = 0;
+  for (const f of srcFiles('src').filter(f => /^src\/(view\/[^/]+|main)\.js$/.test(f) && !DEAD_SKIP.test(f))){ const src = read(f), lines = src.split('\n');
+    for (const {s, line} of literals(src)){ if (!/[a-z]{2,} [a-z]{2,}/i.test(s) || !pointsAt(s)) continue; n++;
+      const L = lines[line - 1] || ''; if (WITH_BUTTON.test(L) || TIP_LINE.test(L)) continue;
+      out.push(FR('dead-end', 'error', 'language', `A line sends the player somewhere with no button beside it that goes there: "${s.slice(0, 110)}"`, `${f}:${line}`, 'Draw it with hud.tbGo or goPara (the words and the button that goes there), or say it without pointing. The rule: no dead ends (the UI redesign, 7 Nov).')); } }
+  out.push(F('info', 'language', `No dead ends: ${n} lines on sheets and cards name a place on screen; ${n - out.length} sit beside the button that goes there.`, 'src/view, src/main.js'));
+  return out; }
+/* for tools/uiaudit.cjs: on a drawn screen, every paragraph that points must have a button that goes somewhere (a hit
+   marked go) beside it, within a line or two. texts: the audit's {str, x, y, w, h}; hits: the HUD's. Returns lines */
+export function deadRendered(texts, hits){
+  const out = [], T = texts.filter(t => String(t.str || '').trim()).slice().sort((a, b) => a.y - b.y || a.x - b.x), used = new Set();
+  for (const t of T){ if (used.has(t)) continue; const P = [t]; used.add(t);
+    for (let k = 0; k < 6; k++){ const last = P[P.length - 1], nx = T.find(u => !used.has(u) && Math.abs(u.x - last.x) <= 1 && Math.abs(u.y - last.y - 10) <= 1); if (!nx) break; P.push(nx); used.add(nx); }
+    const str = P.map(p => p.str.trim()).join(' '); if (!pointsAt(str)) continue;
+    const y0 = P[0].y, y1 = P[P.length - 1].y + 10;
+    if (!(hits || []).some(h => h.go && h.y < y1 + 24 && h.y + h.h > y0 - 24)) out.push(str); }
+  return [...new Set(out)]; }
+
 /* for tools/uiaudit.cjs: the lines drawn on a screen, as {str} records; returns ["rule: line"] */
 export async function rendered(lines){
   const out = [];

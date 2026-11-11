@@ -68,15 +68,19 @@ export const oldBeds = g => OLD_BEDS[Math.min(3, ((g && g.rooms) || {}).barracks
    (someone left), the earliest extras to fill them; the rest (later extras, in the order they joined) rest at home on the
    retainer until G2. An older save, a volunteer the Steward takes on to fill a seat and the tools' made-up guilds have no
    extras, so nothing changes for them */
-export function pastOldBeds(g){ const H = (g && g.heroes) || {}, names = Object.keys(H), ex = names.filter(n => H[n] && H[n].extra);
+export function pastOldBeds(g){ if (HIRE_PAST) return new Set();      // (iq-m5-173, G2: the hold lifted; the `extra` mark retired, src/sim/save.js migration 4)
+  const H = (g && g.heroes) || {}, names = Object.keys(H), ex = names.filter(n => H[n] && H[n].extra);
   const room = Math.max(0, oldBeds(g) - (names.length - ex.length)); return new Set(ex.slice(room)); }
 /* until G2 (the coordinator's call of 8 Nov), nobody fills a bed past the old barracks' on the guild's own initiative: the
    Steward's hires, a rescued fighter who asks to join, a rebuilt town's gift and a squire raised wait for a bed within them;
-   the beds past them stay built and buildable, and the player may hire into them in person. HIRE_PAST lifts it */
-export const HIRE_PAST = false;
+   the beds past them stay built and buildable, and the player may hire into them in person. HIRE_PAST lifts it: lifted in
+   G2 (iq-m5-173), with the captains, the standing orders, the squads paying their own way and the renown pool: the Steward
+   hires to fill by the Purse (gold to spare and the week's takings carrying a bed past the old ones, sim/steward.js), and
+   rescues, a rebuilt town's gift and squires join into any free bed */
+export const HIRE_PAST = true;
 export const autoBeds = g => HIRE_PAST ? guildBeds(g) : Math.min(guildBeds(g), oldBeds(g));
 /* a hero joining now: an extra when the old beds are full */
-export const joinsExtra = g => Object.keys((g && g.heroes) || {}).length >= oldBeds(g);
+export const joinsExtra = g => !HIRE_PAST && Object.keys((g && g.heroes) || {}).length >= oldBeds(g);
 /* the rank a room's tier waits for (null when nothing does) and whether the guild has it */
 export const RANK_ORDER = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
 export function tierRank(id, tier){ const R = ROOMS[id]; if (!R || !R.rank) return null; return (R.rankTier && R.rankTier[tier]) || R.rank; }
@@ -216,12 +220,19 @@ function freshRecruits(g){
   }
   return out;
 }
-/* the level the guild works at: the middle of its roster as the old barracks held it (iq-m5-163): every hero but those past
-   the old beds (pastOldBeds), so the crowd a bigger roster brings never makes the world cheaper.
-   The guild growth's sign-off reads it from the Company and the squads' captains: that comes with the captains (G2), as
-   the Company alone ran the road to rank A 254 days sooner on seed 4100 (its recruits came at the Company's level) */
+/* the level the guild works at (iq-m5-173, the guild growth's G2): the middle of the Company and the guild's longest-serving
+   hands, as many as the old barracks held (OLD_BEDS and the perks, in the order they joined): the roster as it was before
+   the guild grew, so neither a crowd of new recruits nor a few high captains moves the world's prices, recruits and raids.
+   The sign-off read it from the Company and the captains; measured on seed 4100 (main at iq-m5-169: the guild's level 28
+   at day 500, 32 at day 1,000) that ran away, the Tavern's recruits coming at the guild's level and the captains from
+   them (40 by day 500, 46 by day 1,000; renown 17 to 19% above main); the whole roster's middle fell behind as the
+   roster grew (30 to 32 from day 1,000 to 1,500, against main's 33 to 36). For a guild within the old beds it is the
+   whole roster's middle, as it always was */
 const midLv = hs => { const l = hs.map(h => h.lv || 1).sort((a, b) => a - b); return l.length ? l[Math.floor(l.length/2)] : 1; };
-export function guildLevel(g){ const H = g.heroes || {}, past = pastOldBeds(g); return midLv(Object.keys(H).filter(n => !past.has(n)).map(n => H[n])); }
+export function coreRoster(g){ const H = g.heroes || {}, past = pastOldBeds(g), names = Object.keys(H).filter(n => H[n] && !past.has(n));
+  const C = new Set((((g.company || {}).members) || []).filter(n => H[n])), room = Math.max(0, oldBeds(g) - C.size);
+  return [...C, ...names.filter(n => !C.has(n)).slice(0, room)]; }
+export function guildLevel(g){ const H = g.heroes || {}; return midLv(coreRoster(g).map(n => H[n])); }
 export const recruitFee = (acumen, lv) => Math.round((150 + acumen*500) * (.3 + .7*powerAt(lv)/720) + lv*4);
 export function hire(g, i){
   const p = (g.recruits || [])[i]; if (!p) return 'none';

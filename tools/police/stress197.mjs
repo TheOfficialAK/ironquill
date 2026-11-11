@@ -1,7 +1,7 @@
 // Stress and earned traits (iq-m5-197; the M5 designs, section 2, signed off 8 Nov: 4A, 5A, 6A). The policing's pass:
 //   data  the numbers as signed off (four words, a check of nerve with courage about one in four, two honours and one
 //         fear at most, one kept virtue at three finds); every fear has its ways back (time, wins, care) and every term a
-//         tip with a HOW and the handbook page; the words plain (no dice jargon); the save's migration 4 brings an old
+//         tip with a HOW and the handbook page; the words plain (no dice jargon); the save's migration 5 brings an old
 //         guild's heroes in calm, unshaken; stressFaults catches what it should
 //   sim   guilds played for months by the summary model: stress a number from 0 to 1 every hour, nobody Shaken at the
 //         guild, no fear past its days, the caps held
@@ -35,9 +35,9 @@ export async function data(){
   if (!HB.pageById('stress')) err('No handbook page "stress".', 'src/view/handbook.js');
   for (const f of ['stress', 'honours', 'fears', 'virtues']) if (HB.FEATURES[f] !== 'stress') err(`The feature ${f} has no page.`, 'src/view/handbook.js');
   // the save's migration
-  if (!(SV.SAVE_VER >= 4) || typeof SV.MIGRATIONS[4] !== 'function') err('The save\'s version 4 (stress) is missing.', 'src/sim/save.js');
-  else { const old = {heroes: {Ada: {cls: 'knight', lv: 3, shaken: true}, Bo: {cls: 'cleric', lv: 3, stress: .4}}}; SV.MIGRATIONS[4](old);
-    if (old.heroes.Ada.stress !== 0 || old.heroes.Ada.shaken || !old.heroes.Ada.earned || old.heroes.Bo.stress !== .4) err('Migration 4 does not bring old heroes in calm and unshaken, keeping what was there.', 'src/sim/save.js'); }
+  if (!(SV.SAVE_VER >= 5) || typeof SV.MIGRATIONS[5] !== 'function') err('The save\'s version 5 (stress) is missing.', 'src/sim/save.js');
+  else { const old = {heroes: {Ada: {cls: 'knight', lv: 3, shaken: true}, Bo: {cls: 'cleric', lv: 3, stress: .4}}}; SV.MIGRATIONS[5](old);
+    if (old.heroes.Ada.stress !== 0 || old.heroes.Ada.shaken || !old.heroes.Ada.earned || old.heroes.Bo.stress !== .4) err('Migration 5 does not bring old heroes in calm and unshaken, keeping what was there.', 'src/sim/save.js'); }
   { const g = G.newGuild(); for (const [n, h] of Object.entries(g.heroes)) if (h.stress !== 0 || !h.earned) err(`A new guild's ${n} does not start calm with nothing earned.`, 'src/sim/guild.js');
     const n0 = Object.keys(g.heroes)[0], h = g.heroes[n0]; h.shaken = true; h.earned.honours = [{k: 'bane', fam: 'undead'}, {k: 'shield'}, {k: 'deathmark'}];
     if (S.stressFaults(g).length < 2) err('stressFaults misses a hero shaken at the guild or past two honours.'); }
