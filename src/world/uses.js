@@ -147,6 +147,9 @@ export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'la
   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
+  // the road's crossings (iq-m5-216): rung, read, prayed at and walked over in their scenes' own beats
+  ferrybell: 'a ferry bell, rung by one of the Company in the ferry scene\'s own beat (sim/run.js bellBeat)', depthpost: 'a ford\'s depth post standing in the water, read from the bank', waycross: 'a wayside cross, knelt before in the ford scene\'s closing beat',
+  bridgedeck: 'a bridge\'s new span, walked over', bridgework: 'a bridge\'s new bent in the stream, worked at by the carpenters\' beat in its scene', banktimber: 'a stack of sawn timber at the bank, drawn on by the carpenters',
   // a dungeon room's standing dressing (iq-m5-209, view/dundress.js): drawn beside the walls by the view, never where the party
   // goes, so nobody works at it; what a dungeon of that kind has gathered, looked at in passing
   boneshelf: 'an ossuary\'s shelves of bones, never touched', bier: 'the dead laid out on a bier, never touched', coalbin: 'a dead forge\'s coal, left in its bin',

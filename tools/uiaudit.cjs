@@ -297,6 +297,12 @@ const STATES = [
   ['svc-temple', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'temple', via: 'person', back: 'town'});`],
   ['svc-smithy', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'smithy', via: 'person', back: 'town'});`],
   ['svc-board', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'board', via: 'person', back: 'town'});`],
+  // the fitters' shop and its pick (iq-m5-216): the building's sheet with CHOOSE THE PIECE, then the pick itself, with a
+  // piece already fitted and the player's own pick among them
+  ['fitter-bld', `q.hud.open({k: 'building', place: 'highmoor', service: 'fitter', back: 'town'});`],
+  ['fitpick', `const G = q.guild, M = (G.realm.trip && G.realm.trip.party) || G.company.members; const h0 = G.heroes[M[1]]; if (h0 && h0.gear && h0.gear.chest) h0.gear.chest.fit = {k: 'frost', place: 'hrimgard', day: 1};
+    const h1 = G.heroes[M[2]]; G.realm.wayfare = G.realm.wayfare || {}; if (h1 && h1.gear && h1.gear.gloves) G.realm.wayfare.fitFor = {hero: M[2], slot: 'gloves', place: 'highmoor'};
+    q.hud.open({k: 'building', place: 'highmoor', service: 'fitter', back: 'town'}); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); q.hud.open({k: 'fitpick', place: 'highmoor', prev: q.hud.modal});`],      // (opened over the shop's sheet as drawn, as CHOOSE THE PIECE does)
   ['svc-apothecary', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'apothecary', via: 'person', back: 'town'});`],
   ['svc-jeweller', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'jeweller', via: 'person', back: 'town'});`],
   ['svc-library', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'library', via: 'person', back: 'town'});`],

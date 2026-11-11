@@ -198,3 +198,11 @@ of a drop, a kill or the banner); optional daily and weekly guild commissions th
 pairs, and a personal quest at Ascension I. From the engines: doctrine set before a run (the Charter does most of this);
 dungeons that repopulate and enemies that adapt; contract rumours that are sometimes wrong; the seed shown after a run;
 birthdays in the tavern. The "while you were away" highlight replays were overruled on 2 Nov (no replay, the summary only).
+
+## Answers, 11 Nov (the history audit, recommendation 17; records only)
+| Item | Answer | Source |
+|---|---|---|
+| The epic pilot (The Long Dark of Karrowdeep) | Kept as built: about two hours, the Gnawer's strength, a third of a deep's finds left on a wipe. | the user, 11 Nov; `docs/designs/history-audit.html` |
+| The gear G2 boss match cap | Kept at about an eighth. | the same |
+| The crossings' proposals of iq-m5-146 | Yes to all four: built in iq-m5-216. | the same |
+| The partial pieces (recommendation 18) | Built in iq-m5-216, except tenants' news that can be wrong and roads' tales (later). | the same |

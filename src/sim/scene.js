@@ -18,10 +18,10 @@ import { rng, hashSeed } from './rng.js';
 import { isSolid, lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { sceneFlora, campFlora } from '../world/rules.js';
-import { streamOf, streamS, streamX, roadY } from '../world/streams.js';
+import { streamOf, streamS, streamX, roadY, ferryHw } from '../world/streams.js';
 import { seatsOf } from '../world/seats.js';
 import { buildIsle } from './gullmap.js';
-import { buildDeck, DECK_MAPS } from './deckmap.js';      // a riverboat's deck, a ship's, a quay (iq-m5-230)
+import { buildDeck, DECK_MAPS } from './deckmap.js';      // a riverboat's deck, a ship's, a quay (iq-m5-239)
 import { countryDress } from '../world/scenedress209.js';      // (iq-m5-209: view only, on the margin)
 
 export const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
@@ -36,7 +36,7 @@ export const SW = 46, SH = 32;      // big enough that the edge of the world is 
    land: {terrain, region}; night: a fire is lit at a camp */
 export function buildArea(seed, map, land){
   if (map === 'gullrock') return buildIsle(seed, land);
-  if (DECK_MAPS.has(map)) return buildDeck(seed, map, land);      // the water's own scenes (iq-m5-230, sim/deckmap.js)      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
+  if (DECK_MAPS.has(map)) return buildDeck(seed, map, land);      // the water's own scenes (iq-m5-239, sim/deckmap.js)      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
   const W = map === 'bivouac' ? 56 : SW, H = map === 'bivouac' ? 44 : SH, r = rng(hashSeed('area', seed, map));      // (the Company's camp a little bigger, so its country runs off past the screen's edge)
   const tiles = new Uint8Array(W*H).fill(T.FLOOR), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(2), sky = new Uint8Array(W*H).fill(1), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], decals = [], objs = [], at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
@@ -44,7 +44,7 @@ export function buildArea(seed, map, land){
   const snowy = region === 'frostspine' || terrain === 'peaks', ashy = region === 'cinder' || terrain === 'ash', fen = region === 'gloamfen' || terrain === 'marsh' || map === 'fen';
   const ground = snowy || ashy ? SFK.sand : SFK.grass; fk.fill(ground);
   // the road: two cells wide, wandering a little, from the left edge (where the Company comes in) to the right
-  const s0 = r.range(0, 6), mid = Math.floor(W/2), St = streamOf(map, mid, s0), RL = {y0: H/2, amp: 1.3, f: .21, ph: s0, flat: St ? {x: mid + .5, r: St.flat} : null}, ry = x => Math.round(roadY(RL, x + .5) - 1);      // (a river's crossing: the road runs straight and square to the water near it, iq-m5-146)
+  const s0 = r.range(0, 6), mid = Math.floor(W/2), LF = map === 'ferry' && land && land.ferry, St = streamOf(map, mid, s0, LF ? ferryHw(LF.w) : 0), RL = {y0: H/2, amp: 1.3, f: .21, ph: s0, flat: St ? {x: mid + .5, r: St.flat} : null}, ry = x => Math.round(roadY(RL, x + .5) - 1);      // (a river's crossing: the road runs straight and square to the water near it, iq-m5-146)
   const road = new Uint8Array(W*H);
   for (let x = 0; x < W; x++){ const y = ry(x); for (const yy of [y, y + 1]){ const i = at(x, yy); if (i >= 0){ road[i] = 1; fk[i] = map === 'pass' || snowy ? SFK.sand : SFK.sand; } } }
   if (map === 'crossroads') for (let y = 0; y < H; y++) for (const xx of [mid, mid + 1]){ const i = at(xx, y); road[i] = 1; fk[i] = SFK.sand; }
@@ -85,8 +85,36 @@ export function buildArea(seed, map, land){
       const L = 3, a = [x0 + 2 + L/2 - .05, yc], b = [x1 - L/2 + .05, yc];
       d0.ferry = {a, b, len: L, beam: 1.5, posts: [[x0 + .3, yc - .9], [x1 + 1.7, yc - .9]], rope: 26};
       spots.set = [x0 + 1.1, yc]; spots.boat = a.slice(); spots.land = [x1 + 1.2, yc]; spots.mid = [x0 - 1.5, yc];
-      const keep = (xa, ya, xb, yb) => { const cells = []; for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) cells.push([x, y]); PL.reserve(cells, 'set'); }; keep(x0 - 3, yc - 2, x0 - 1, yc + 1); keep(x1 + 2, yc - 2, x1 + 4, yc + 1); }
-    if (map === 'bridge'){
+      const keep = (xa, ya, xb, yb) => { const cells = []; for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) cells.push([x, y]); PL.reserve(cells, 'set'); }; keep(x0 - 3, yc - 2, x0 - 1, yc + 1); keep(x1 + 2, yc - 2, x1 + 4, yc + 1);
+      // (iq-m5-216, the crossings' proposals of iq-m5-146) the ferryman's hut by a landing (on the bank the realm map's own
+      // ferry has it, land.ferry.hut: near, the Company's, or far across the water), and a bell on its frame at the bank
+      // end of each landing, north of the road; the near one is rung (drawn by view/crossart.js), so the boat waits at the
+      // far landing with the ferryman aboard until it is (the 'bell' and 'fetch' beats, sim/run.js)
+      const dry = (x, y, w, h, m) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0 || tiles[i] !== T.FLOOR || bank[i] < m) return 'wet'; } return null; };
+      const tryPut = (type, cands, o) => { for (const [x, y] of cands){ const q = obj(type, x, y, 0, Object.assign({test: (a, b, w, h) => dry(a, b, w, h, o.m || .6)}, o)); if (q) return q; } return null; };
+      const bells = [tryPut('ferrybell', [[x0 - 1, yc - 2], [x0 - 2, yc - 2], [x0 - 1, yc - 3]], {why: 'setpiece', m: .3}), tryPut('ferrybell', [[x1 + 2, yc - 2], [x1 + 3, yc - 2], [x1 + 2, yc - 3]], {why: 'setpiece', m: .3})];
+      const far = LF && LF.hut === 'far', hx = far ? x1 + 3 : x0 - 4, hut = tryPut('ferryhut', [[hx, yc - 5], [hx + (far ? 1 : -1), yc - 5], [hx, yc - 6], [hx + (far ? 1 : -1), yc - 6], [hx + (far ? 2 : -2), yc - 5]], {m: .9});
+      if (bells[0]){ bells[0].live = true; d0.ferry.bell = {x: bells[0].x, y: bells[0].y, v: bells[0].v}; spots.bell = [bells[0].x + .5, bells[0].y + 1.42]; }
+      if (hut) d0.ferry.hut = {x: hut.x, y: hut.y, side: far ? 'far' : 'near'};
+      d0.ferry.call = !!bells[0]; spots.far = [b[0] + 1.35, b[1]]; if (LF) d0.ferry.name = LF.name; }
+    if (map === 'ford'){
+      // (iq-m5-216) a depth post standing in the water just below the ford's stones, marked a foot at a time with the flood's
+      // line near its top, and a wayside cross on the far bank a cell off the road, where those who are over give thanks
+      const wet = (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.WATER && !road[i]; };
+      for (const [dy, dx] of [[1, -1], [1, 0], [-2, -1], [-2, 0], [2, -1], [-3, 0]]){ const y = yc + dy, x = Math.floor(streamX(St, y + .5)) + dx; if (!wet(x, y)) continue; if (obj('depthpost', x, y, 0, {water: true, why: 'crossing'})){ d0.depth = [x, y]; break; } }
+      for (const [x, y] of [[Math.ceil(xEe) + 2, yc - 2], [Math.ceil(xEe) + 3, yc - 2], [Math.ceil(xEe) + 2, yc + 1], [Math.ceil(xEe) + 3, yc + 1], [Math.ceil(xEe) + 4, yc - 2]]){ const i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR || bank[i] < .9) continue; const q = obj('waycross', x, y, 0, {}); if (q){ spots.cross = [x + .5, y + (y < yc ? 1.2 : -.25)]; break; } }
+      if (!spots.cross) spots.cross = [Math.ceil(xEe) + 2.5, yc]; }
+    if (map === 'newbridge'){
+      // (iq-m5-216) the washed-out bridge a week on, mended: the stubs at both banks mended in fresh timber (bridgestub look 2)
+      // and a new span between them on its own bent in the stream (bridgedeck), the road over it on dry boards; what is
+      // left of the timber stacked on the bank
+      const x0 = Math.round(xWe - .5), x1 = Math.round(xEe + .5) - 2;
+      for (let y = yc - 1; y <= yc; y++) for (let x = x0; x < x1 + 2; x++){ const i = at(x, y); if (i >= 0){ tiles[i] = T.FLOOR; used[i] = 0; } }
+      obj('bridgestub', x0, yc - 1, faced(2, 0), {road: true, why: 'crossing'}); obj('bridgestub', x1, yc - 1, faced(2, 2), {road: true, why: 'crossing'});
+      for (let x = x0 + 2; x < x1; x++) obj('bridgedeck', x, yc - 1, faced(0, 0), {road: true, why: 'crossing'});
+      for (const [x, y] of [[x0 - 4, yc - 3], [x0 - 5, yc - 3], [x0 - 4, yc + 2], [x0 - 5, yc + 2]]){ const i = at(x, y), j = at(x + 1, y); if (i < 0 || j < 0 || bank[i] < .9 || bank[j] < .9) continue; if (obj('banktimber', x, y, 0, {})) break; }
+      spots.mid = [x0 - .8, yc]; spots.set = spots.mid; spots.deck = [(x0 + x1 + 2)/2, yc]; }
+    if (map === 'bridge' || map === 'bridgemend'){
       // the bridge the flood took: a stub at each bank (an abutment, a trestle, the stringers broken off), a ford upstream
       const x0 = Math.round(xWe - .5), x1 = Math.round(xEe + .5) - 2, yF = Math.max(3, yc - 8);
       obj('bridgestub', x0, yc - 1, faced(0, 0), {road: true, why: 'crossing'}); obj('bridgestub', x1, yc - 1, faced(1, 2), {road: true, why: 'crossing'});
@@ -94,7 +122,12 @@ export function buildArea(seed, map, land){
       // the long way round: a trodden track up the west bank to the ford and back down the east to the road
       for (let y = yF - 1; y <= yc - 1; y++) for (const xx of [Math.floor(streamX(St, y + .5) - St.hw - 1.6), Math.floor(streamX(St, y + .5) + St.hw + 1.2)]){ const i = at(xx, y); if (i >= 0 && tiles[i] === T.FLOOR){ used[i] = 1; if ((y + xx) % 3 === 0) decal('d_mud', xx, y); } }
       for (let x = Math.floor(xWe) - 2; x <= Math.ceil(xEe) + 2; x++){ const i = at(x, yF - 1); if (i >= 0 && tiles[i] === T.FLOOR) used[i] = 1; const j = at(x, yF); if (j >= 0 && tiles[j] === T.FLOOR) used[j] = 1; }
-      d0.fordAt = yF; spots.mid = [x0 - .6, yc]; spots.set = spots.mid; spots.north = [Math.floor(xWe) - 1.5, yF - .5]; }
+      d0.fordAt = yF; spots.mid = [x0 - .6, yc]; spots.set = spots.mid; spots.north = [Math.floor(xWe) - 1.5, yF - .5];
+      // (iq-m5-216) being mended: a new bent raised in the stream off the near stub with its scaffold and tackle, the timber
+      // stacked on the bank, the carpenters at work on both banks (the scene's people, at 'work' and 'work2')
+      if (map === 'bridgemend'){ obj('bridgework', x0 + 2, yc - 1, faced(0, 0), {water: true, road: true, why: 'crossing'});
+        for (const [x, y] of [[x0 - 4, yc - 3], [x0 - 5, yc - 3], [x0 - 4, yc + 2], [x0 - 5, yc + 2], [x0 - 3, yc + 2]]){ const i = at(x, y), j = at(x + 1, y); if (i < 0 || j < 0 || bank[i] < .9 || bank[j] < .9) continue; if (obj('banktimber', x, y, 0, {})) break; }
+        spots.work = [x0 - .2, yc - 2.2]; spots.work2 = [x1 + 2.6, yc - 2.2]; } }
   }
   // the set piece's ground is kept for it (iq-m5-034): no tree grows in a camp's clearing, a ruined chapel or a shrine's
   // little green, and nothing stands where the scene is staged
@@ -266,7 +299,7 @@ export function buildArea(seed, map, land){
   // where people stand: the way in and out, the middle of the road, the verges, cover by the road for an ambush
   if (map !== 'lists'){ spots.start = [7.5, ry(7) + 1]; spots.end = isGal ? spots.beyond : [W - 7.5, ry(W - 8) + 1]; spots.mid = (St && map !== 'ford' && spots.mid) || [mid + .5, ry(mid) + 1]; }
   spots.set = spots.set || spots.mid;
-  if (map !== 'lists'){ spots.north = (map === 'bridge' && spots.north) || [mid + .5, ry(mid) - (isGal ? -.4 : 2.5)]; spots.south = [mid + .5, ry(mid) + (isGal ? 2.2 : 3.5)]; }
+  if (map !== 'lists'){ spots.north = ((map === 'bridge' || map === 'bridgemend') && spots.north) || [mid + .5, ry(mid) - (isGal ? -.4 : 2.5)]; spots.south = [mid + .5, ry(mid) + (isGal ? 2.2 : 3.5)]; }
   const cover = []; for (let y = 1; y < H - 1; y++) for (let x = mid - 7; x < mid + 8; x++){ const i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR || block[i] || road[i]) continue; const d0 = roadD(x, y); if (d0 >= 2 && d0 < 5.5) cover.push([x + .5, y + .5]); }
   // underground, what breaks through comes from the dark beyond the face; in the tiltyard, nobody hides
   if (isGal){ cover.length = 0; for (let y = 1; y < H - 1; y++) for (let x = mid + 10; x < W - 2; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) cover.push([x + .5, y + .5]); } }
@@ -308,6 +341,28 @@ export function sceneDress(id, d){
    ['npc', i, spot] someone moves; ['wait', secs]; ['fx', kind, spot]; ['fight'] the fight starts; ['duel'] single
    combat; ['flee', i] someone runs off. who: hero (the one the event falls to), cleric, lead, other, npc0, npc1... */
 const B = (...a) => a;
+/* the crossings' talk (iq-m5-216): what is said at the ferry's bell and to the ferryman, at the ford's depth post and its
+   wayside cross, and at the washed-out bridge a week on; each a handful to pick from (sim/run.js sceneSay picks one from
+   the scene's own talk stream and says it in the hero's voice, sim/voices.js) */
+const FERRY_SAY = {
+  heard: ['He heard. Look, he\'s casting off.', 'There he goes. Took his time.', 'That\'ll fetch him.', 'Someone\'s stirring over there.', 'Ring it again if he dawdles.'],
+  hail: ['Easy now. One at a time, and mind the gunwale.', 'You rang? Course you did. Who else would.', 'Didn\'t expect anyone this side today.', 'Heard you the first time. And the second.', 'Don\'t lean on the rope. It bites.'],
+  ask: ['How much to cross?', 'What\'s the fare, friend?', 'Room for all of us?', 'What do we owe you for the crossing?'],
+  fair: ['A fair coin and a long story.', 'A coin each. The story comes free.', 'Same as ever. And you listen to me talk.', 'A coin, and you keep your feet still.'],
+  greedy: ['Halfway over, the price goes up.', 'Depends how wet you mind getting.', 'Water\'s high. So\'s the fare.'],
+  sore: ['You will be remembered for this.', 'Robbed on a ferry. That\'s a first.', 'I\'ll be telling folk about your prices.']};
+const FORD_SAY = {
+  spate: ['The ford is in spate.', 'Look at the post. Knee-deep and rising.', 'Water\'s up past the second mark on the post.', 'Fast today. Read the post before you step.'],
+  high: ['The ford is in spate.', 'It\'s over the top mark on that post.', 'Look at the post. Nobody\'s crossing that.'],
+  cross: ['A word at the cross, for the next ones over.', 'Thanks given. We\'re all across.', 'Someone left flowers. Good folk round here.', 'All over, all dry. Near enough.']};
+const MEND_SAY = {
+  carpenter: ['Not yet, friends! A few more days and she\'ll take a cart.', 'Mind the timber. Ford\'s upstream, if you\'re in a hurry.', 'She\'ll be done by the week\'s end, if the rain holds off.', 'Back again? Still the ford for you, I\'m afraid.'],
+  hero: ['Good to see someone at it.', 'Looks sturdier than the old one already.', 'Still the long way, then.', 'They\'ve made a start, at least.'],
+  lead: ['Upstream to the ford again.', 'The ford, then. Same as last time.', 'Wet boots again. Come on.'],
+  see: ['New timber. Someone\'s been busy.', 'They\'ve put her back up. Smell that? Fresh pine.', 'Look at that. A bridge where there wasn\'t one.', 'They finished it. Good.'],
+  recall: ['Last time we were wading the ford for this.', 'Better than the old one, I\'d say.', 'Walk soft. Let the new boards settle.', 'I half expected to get my feet wet.'],
+  praise: ['Built to last, this.', 'Whoever mended this knew their trade.', 'Good honest work. Not a creak in it.'],
+  over: ['Straight over. No wet boots today.', 'That\'s saved us an hour.', 'Dry feet. I could get used to that.']};
 const SCENE_TITLE_MORE = {};
 export const SCENES = {
   ambush: {map: 'woods', foes: c => [{kind: c.cult ? 'cultist' : 'bandit', n: 3 + (c.grade >= 4 ? 1 : 0) + (c.grade >= 7 ? 1 : 0)}],
@@ -394,8 +449,9 @@ export const SCENES = {
       bad: [B('walk', 'mid'), B('say', 'other', 'Something is standing at the crossroads.'), B('act', 'hero', 'pray', 3), B('say', 'hero', 'It will not go. Walk on. Do not look back.'), B('npc', 0, 'mid'), B('walk', 'end')]}},
   wedding: {map: 'farm', npcs: () => [{look: 'tf_woman_d', at: 'set'}, {look: 'tf_man_a', at: 'set', name: 'Groom'}, {look: 'tf_bard', at: 'north', name: 'Fiddler'}, {look: 'tf_child_b', at: 'set'}, {look: 'tf_farmer', at: 'set', name: 'Bride\'s father'}],
     beats: {any: [B('walk', 'mid'), B('say', 'npc4', 'A wedding! Come, you are our guests!'), B('say', 'lead', 'A wedding! We are guests!'), B('act', 'all', 'dance', 5), B('say', 'npc0', 'May your roads be dry!'), B('say', 'other', 'I have not danced in a year.')]}},
-  ford: {map: 'ford', beats: {ok: [B('walk', 'set'), B('say', 'other', 'The ford is in spate.'), B('say', 'hero', 'Rope. I go first.'), B('act', 'hero', 'smash', 3), B('walk', 'end')],
-    bad: [B('walk', 'set'), B('say', 'other', 'The ford is in spate.'), B('say', 'hero', 'My pack! The draughts!'), B('fx', 'splash', 'set'), B('say', 'lead', 'We wait for the water to drop.'), B('wait', 3)]}},
+  // (iq-m5-216: the depth post by the stones read before they cross; a word at the wayside cross on the far bank after)
+  ford: {map: 'ford', beats: {ok: [B('walk', 'set'), B('say', 'other', FORD_SAY.spate), B('say', 'hero', 'Rope. I go first.'), B('act', 'hero', 'smash', 3), B('walk', 'cross')],
+    bad: [B('walk', 'set'), B('say', 'other', FORD_SAY.high), B('say', 'hero', 'My pack! The draughts!'), B('fx', 'splash', 'set'), B('say', 'lead', 'We wait for the water to drop.'), B('wait', 3)]}},
   waystone: {map: 'road', props: [['boulder', 'set']], beats: {any: [B('walk', 'set'), B('say', 'lead', 'Cult marks. Scrub them off.'), B('act', 'all', 'rummage', 4), B('say', 'hero', 'The marks go on. A mile that way.')]}},
   rivalcamp: {map: 'camp', npcs: () => [{look: 'rival', at: 'camp'}, {look: 'rival', at: 'camp'}],
     beats: {any: [B('walk', 'camp'), B('say', 'lead', 'Room at your fire?'), B('say', 'npc0', 'Always, for the «G».'), B('say', 'npc1', 'Trade you a map of the fen for news.'), B('say', 'hero', 'Done.')]}},
@@ -415,9 +471,11 @@ export const SCENES = {
   oldsoldier: {map: 'road', npcs: () => [{look: 'tf_elder', at: 'set', name: 'Old soldier'}],
     beats: {any: [B('walk', 'set'), B('say', 'npc0', 'You are the guild. I know the look.'), B('say', 'npc0', 'A dungeon took my leg. Listen.'), B('say', 'hero', 'Tell us about it, old man.'), B('wait', 3)]}},
   // (iq-m5-146: a broad river and a real ferry: the Company boards at the landing, the ferryman poles them over on his rope)
-  ferryman: {map: 'ferry', npcs: () => [{look: 'tf_sailor', at: 'set', name: 'Ferryman'}],
-    beats: {0: [B('walk', 'set'), B('say', 'hero', 'How much to cross?'), B('say', 'npc0', 'A fair coin and a long story.'), B('ferry'), B('walk', 'end')],
-      1: [B('walk', 'set'), B('say', 'hero', 'How much to cross?'), B('say', 'npc0', 'Halfway over, the price goes up.'), B('ferry'), B('say', 'lead', 'You will be remembered for this.'), B('walk', 'end')]}},
+  // (iq-m5-216: the ferry of the realm map, its hut and its bells: the boat waits at the far landing with the ferryman
+  // aboard; the Company rings the bell on the near bank, he poles over to fetch them, then takes them across)
+  ferryman: {map: 'ferry', npcs: () => [{look: 'tf_sailor', at: 'far', name: 'Ferryman', exact: true}],
+    beats: {0: [B('walk', 'mid'), B('bell', 'near'), B('say', 'other', FERRY_SAY.heard), B('fetch'), B('say', 'npc0', FERRY_SAY.hail), B('say', 'hero', FERRY_SAY.ask), B('say', 'npc0', FERRY_SAY.fair), B('ferry'), B('walk', 'end')],
+      1: [B('walk', 'mid'), B('bell', 'near'), B('say', 'other', FERRY_SAY.heard), B('fetch'), B('say', 'npc0', FERRY_SAY.hail), B('say', 'hero', FERRY_SAY.ask), B('say', 'npc0', FERRY_SAY.greedy), B('ferry'), B('say', 'lead', FERRY_SAY.sore), B('walk', 'end')]}},
   // story arcs on the road (sim/arcs.js), staged by arc
   'arc:main3': {map: 'pass', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'Did you hear that?'), B('fx', 'ash', 'mid'), B('say', 'other', 'The gate. It breathed.'), B('say', 'lead', 'Sleep. We go on at dawn.')]}},
   'arc:v_roots': {map: 'woods', npcs: () => [{look: 'tf_man_d', at: 'set', name: 'Woodcutter'}], beats: {any: [B('walk', 'mid'), B('say', 'npc0', 'The old oak has roots that move.'), B('say', 'npc0', 'My brother went to look.'), B('say', 'hero', 'We will find him.')]}},
@@ -472,10 +530,15 @@ const GULL = {in: [B('walk', 'set'), B('say', 'npc0', 'In you get. Mind the gunw
   lead: [B('say', 'npc1', 'Something holy was kept here once.'), B('say', 'lead', 'What became of it?'), B('say', 'npc1', 'Raiders. Ask in the harbour who remembers.')],
   empty: [B('walk', 'cavemouth'), B('act', 'hero', 'search', 2), B('say', 'other', 'Nothing in there but the sea.')],
   cave: [B('walk', 'cavemouth'), B('say', 'hero', 'Back! Something in the water!'), B('fight', {flee: .8}), ifW('say', 'lead', 'That is the last of them.'), ifW('act', 'all', 'rummage', 2), ifL('say', 'lead', 'To the boat! Leave the cave be!')],
-  home: [B('walk', 'end')]};
+  // the evening tide home (iq-m5-216, the history audit: the return crossing shown, not only told): back down to the island's
+  // landing, aboard the smack again and over to Saltmere's quay, ashore where the day began (the scene's leave walks to the
+  // start, SCENES.gullrock.turnBack): nobody is home without the crossing
+  home: [B('walk', 'land'), B('say', 'npc0', 'Tide is on the turn. Aboard, all of you.'), B('ferry', 'back'), B('say', 'npc0', 'Saltmere. Mind the step, it is slippery.'), B('say', 'lead', 'Home on the evening tide. Good day.')],
+  homeRough: [B('walk', 'land'), B('say', 'npc0', 'Wind is behind us going home. Easier, I promise.'), B('ferry', 'back'), B('say', 'other', 'I will kiss these cobbles. Nobody stop me.'), B('say', 'npc0', 'Saltmere. You did well, for landsmen.')],
+  homeCave: [B('walk', 'land'), ifL('say', 'npc0', 'In, in! Push off!'), ifW('say', 'npc0', 'Something good to tell the harbour tonight. Aboard.'), B('ferry', 'back'), ifL('say', 'other', 'Nobody ask me about that cave.'), ifW('say', 'other', 'The fishers will want to hear all of it.'), B('say', 'npc0', 'Saltmere. Safe home.')]};
 const GULL_DAY = {calm: ['seals', 'wreck', 'cell', 'empty'], cave: ['seals', 'wreck', 'cave'], lead: ['seals', 'wreck', 'cell', 'lead']};
-const gullBeats = () => { const o = {}; for (const [k, parts] of Object.entries(GULL_DAY)) for (const rough of [false, true]) o[(rough ? 'r' : '') + k] = [...GULL[rough ? 'rough' : 'in'], ...parts.flatMap(p => GULL[p]), ...GULL.home]; return o; };
-Object.assign(SCENES, {gullrock: {map: 'gullrock', place: true, land: {terrain: 'farm', region: 'heartland'}, branches: ['calm', 'cave', 'lead', 'rcalm', 'rcave', 'rlead'],
+const gullBeats = () => { const o = {}; for (const [k, parts] of Object.entries(GULL_DAY)) for (const rough of [false, true]) o[(rough ? 'r' : '') + k] = [...GULL[rough ? 'rough' : 'in'], ...parts.flatMap(p => GULL[p]), ...GULL[k === 'cave' ? 'homeCave' : rough ? 'homeRough' : 'home']]; return o; };
+Object.assign(SCENES, {gullrock: {map: 'gullrock', place: true, land: {terrain: 'farm', region: 'heartland'}, branches: ['calm', 'cave', 'lead', 'rcalm', 'rcave', 'rlead'], turnBack: ['calm', 'cave', 'lead', 'rcalm', 'rcave', 'rlead'], cap: 240,      // (iq-m5-216: the day ends back on the quay it began from, over the water twice: a longer limit)
   foes: c => /cave/.test(String(c.branch)) ? [{kind: 'lurker', n: 1 + (c.grade >= 4 ? 1 : 0)}, {kind: 'lurkfry', n: 2}] : [],
   npcs: () => [{look: 'tf_sailor', at: 'set', name: 'Skipper'}, {look: 'tf_elder', at: 'cell', name: 'The hermit'}], beats: gullBeats()}});
 // the guild's Games' tourney final (round 6, 31 Oct; sim/games.js stageFinal): fought in the tiltyard like a bout of the
@@ -554,7 +617,7 @@ const CLOSE = {
   chapel: {ok: [B('act', 'hero', 'search', 2), B('fx', 'coins', 'set'), B('act', 'cleric', 'light', 2), B('fx', 'candle', 'set')], bad: [B('act', 'cleric', 'light', 2), B('fx', 'candle', 'set'), B('say', 'other', 'Nothing but dust. And now a light.')]},
   hanged: {ok: [B('act', 'all', 'mourn', 3), B('say', 'cleric', 'Rest now.')], bad: [B('act', 'all', 'mourn', 2), B('say', 'lead', 'Faster. Nobody look back.')]},
   wedding: {any: [B('act', 'all', 'cheer', 2.5), B('act', 'npc0', 'wave', 2), B('say', 'npc4', 'Come back for the christening!')]},
-  ford: {ok: [B('act', 'all', 'cheer', 1.5), B('say', 'hero', 'Rope off. Everyone over.')], bad: [B('act', 'other', 'search', 2.5), B('say', 'other', 'Dried out by supper, maybe.'), B('walk', 'end')]},
+  ford: {ok: [B('act', 'all', 'cheer', 1.5), B('say', 'hero', 'Rope off. Everyone over.'), B('act', 'cleric', 'kneel', 2), B('say', 'cleric', FORD_SAY.cross), B('walk', 'end')], bad: [B('act', 'other', 'search', 2.5), B('say', 'other', 'Dried out by supper, maybe.'), B('walk', 'end')]},
   waystone: {any: [B('act', 'hero', 'search', 2), B('say', 'lead', 'We follow the marks, then.')]},
   rivalcamp: {any: [B('act', 'all', 'sit', 3), B('act', 'hero', 'give', 2), B('act', 'npc1', 'give', 2), B('say', 'npc1', 'Safe roads, friends.')]},
   players: {any: [B('act', 'all', 'cheer', 2.5), B('act', 'lead', 'give', 1.5), B('fx', 'coins', 'mid'), B('act', 'npc0', 'salute', 2)]},
@@ -574,6 +637,11 @@ for (const id of Object.keys(SCENES)) if (id.startsWith('arc:') && !SCENES[id].c
 // the road events that were only a line in the feed, as small scenes of their own
 Object.assign(SCENES, {
   bridge: {map: 'bridge', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'Bridge is out. Long way round.'), B('act', 'all', 'search', 2), B('fx', 'dust', 'mid'), B('say', 'lead', 'Upstream, then. There is a ford.'), B('walk', 'north'), B('walk', 'end')]}},
+  // the washed-out bridge a week on (iq-m5-216, sim/roadcross.js): the Company back that way while the carpenters are at
+  // it (the long way round again), then once more when it stands again in new timber (straight over it)
+  bridgemend: {map: 'bridgemend', npcs: () => [{look: 'tf_smith', at: 'work', name: 'Carpenter'}, {look: 'tf_porter', at: 'work2', name: 'Carpenter'}],
+    beats: {any: [B('walk', 'mid'), B('say', 'npc0', MEND_SAY.carpenter), B('say', 'hero', MEND_SAY.hero), B('act', 'npc0', 'pry', 2.5), B('say', 'lead', MEND_SAY.lead), B('walk', 'north'), B('walk', 'end')]}},
+  newbridge: {map: 'newbridge', beats: {any: [B('walk', 'mid'), B('say', 'hero', MEND_SAY.see), B('say', 'other', MEND_SAY.recall), B('walk', 'deck'), B('say', 'lead', MEND_SAY.praise), B('say', 'other', MEND_SAY.over), B('walk', 'end')]}},
   ashsquall: {map: 'road', beats: {any: [B('walk', 'mid'), B('fx', 'ash', 'mid'), B('say', 'hero', 'Cover your faces!'), B('act', 'all', 'kneel', 3), B('fx', 'ash', 'mid'), B('say', 'other', 'It is in my teeth. All of it.'), B('act', 'all', 'search', 1.5)]}},
   shoe: {map: 'road', npcs: () => [{look: 'horse', at: 'mid'}, {look: 'tf_smith', at: 'set', name: 'Smith'}],
     beats: {any: [B('walk', 'mid'), B('say', 'hero', 'Lame. We walk the rest.'), B('act', 'hero', 'kneel', 2), B('walk', 'set'), B('say', 'npc1', 'Hold her still. This will not take long.'), B('act', 'npc1', 'smash', 3), B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'set'), B('say', 'npc1', 'Good as new.')]}},
@@ -584,9 +652,9 @@ Object.assign(SCENES, {
   shadow: {map: 'road', beats: {any: [B('walk', 'mid'), B('act', 'all', 'kneel', 2), B('say', 'other', 'What... was that?'), B('wait', 2), B('say', 'lead', 'Nobody speaks of it. Walk on.')]}},
   pass: {map: 'pass', beats: {any: [B('walk', 'mid'), B('say', 'hero', 'The view from up here...'), B('act', 'all', 'sit', 3), B('act', 'other', 'cheer', 1.5), B('walk', 'end')]}}});
 // (their last beats are their closing: how the squall passes, the horse shod, the long way round taken)
-for (const id of ['bridge', 'ashsquall', 'shoe', 'herbs', 'fog', 'frost', 'shadow', 'pass']){ const S = SCENES[id]; S.close = {}; for (const [k, bs] of Object.entries(S.beats)){ S.close[k] = bs.slice(-2); S.beats[k] = bs.slice(0, -2); } }
-Object.assign(SCENE_TITLE_MORE, {bridge: 'A BRIDGE WASHED OUT', ashsquall: 'AN ASH SQUALL', shoe: 'A THROWN SHOE', herbs: 'BLOODWORT BY THE ROAD', fog: 'FOG ON THE ROAD', frost: 'A KILLING FROST', shadow: 'A SHADOW OVER THE VALLEY', pass: 'THE TOP OF THE PASS'});
-/* the water's own scenes (iq-m5-230, sim/events.js WATER): on a riverboat's deck, a ship's or the quay as the Company
+for (const id of ['bridge', 'bridgemend', 'newbridge', 'ashsquall', 'shoe', 'herbs', 'fog', 'frost', 'shadow', 'pass']){ const S = SCENES[id]; S.close = {}; for (const [k, bs] of Object.entries(S.beats)){ S.close[k] = bs.slice(-2); S.beats[k] = bs.slice(0, -2); } }
+Object.assign(SCENE_TITLE_MORE, {bridgemend: 'MENDING THE BRIDGE', newbridge: 'THE BRIDGE MENDED', bridge: 'A BRIDGE WASHED OUT', ashsquall: 'AN ASH SQUALL', shoe: 'A THROWN SHOE', herbs: 'BLOODWORT BY THE ROAD', fog: 'FOG ON THE ROAD', frost: 'A KILLING FROST', shadow: 'A SHADOW OVER THE VALLEY', pass: 'THE TOP OF THE PASS'});
+/* the water's own scenes (iq-m5-239, sim/events.js WATER): on a riverboat's deck, a ship's or the quay as the Company
    boards (sim/deckmap.js); the map follows where the event fell (sim/events.js stageScenes), these are each one's usual */
 const MASTER = n => ({look: 'tf_sailor', at: 'stern', name: n || 'Master'});
 Object.assign(SCENES, {

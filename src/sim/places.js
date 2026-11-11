@@ -135,7 +135,7 @@ export const SIGS = {
     what: 'In Highmoor\'s poor quarter a blind old man holds court over the city\'s beggars and urchins, who see everything.',
     forWhat: 'Alms and an evening of listening: word of a rival\'s raid on the hall a day sooner, and news of the Cult and the other guilds. Now and then his word is wrong.'},
   'sm-island-run': {name: 'A day\'s sail to Gull Rock', place: 'saltmere', bld: 'smackhouse', scene: true,
-    what: 'A fishing smack takes the Company out to Gull Rock for the day: a seal colony, a wreck on the rocks, a hermit\'s cell and a sea cave.',
+    what: 'A fishing smack takes the Company out to Gull Rock for the day: a seal colony, a wreck on the rocks, a hermit\'s cell and a sea cave, home on the evening tide.',
     forWhat: 'Finds from the wreck, a curio, now and then a lead on a relic; the Bestiary\'s sea beasts if something lives in the cave; the fishers\' regard. Never in a storm.'},
   'sm-free-traders': {name: 'The Free Traders or the Customs House', place: 'saltmere', bld: 'customhouse',
     what: 'Smugglers work Saltmere\'s night shore. A Bold guild helps the Free Traders land their boats; a Careful one walks the shore with the customs men.',

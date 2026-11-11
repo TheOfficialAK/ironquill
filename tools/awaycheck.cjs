@@ -57,6 +57,32 @@ const CASES = [['30min', 1800], ['1hour', 3600], ['1day', 86400], ['3days', 3*86
   // the cover as it looks while a long absence settles (it rarely shows for long: held here for the shot)
   await p.evaluate(() => { window.__iq.hud.catchUpTest = {left: 5400, total: 16200, real: 3*86400, log: []}; }); await p.waitForTimeout(400);
   await p.screenshot({path: `${OUT}/cover.png`}); await p.evaluate(() => { window.__iq.hud.catchUpTest = null; });
+  // (iq-m5-216) time away by the server's clock: a save left two hours ago is opened with the phone's clock as it was,
+  // moved on three days, moved back a day, an older save stamped by the device only, and offline (the clock's HEAD
+  // request refused): by the server it is two hours every time; offline the device's clock, capped at a day, and the
+  // save light's line says so
+  { await p.evaluate(() => window.__iq.save && window.__iq.save());
+    const dump = await p.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
+    const H2 = 2*3600e3, DAY = 86400e3;
+    const CLOCKS = [['honest', 0, true, true, [7200, 240]], ['phone +3 days', 3*DAY, true, true, [7200, 240]], ['phone -1 day', -DAY, true, true, [7200, 240]],
+      ['device stamp only, +3 days', 3*DAY, false, true, [7200, 240]], ['offline, +3 days', 3*DAY, true, false, [86400, 5], true], ['offline, honest', 0, true, false, [7200, 240], true]];
+    for (const [name, shift, withS, online, [want, tol], noted] of CLOCKS){
+      const real = Date.now(), g = JSON.parse(dump['ironquill.guild']); g.at = real - H2; g.atS = withS ? real - H2 : null; g.leftAt = null;
+      const store = Object.assign({}, dump, {'ironquill.guild': JSON.stringify(g)});
+      const c2 = await b.newContext({viewport: {width: 402, height: 874}}), p2 = await c2.newPage(); const e2 = []; p2.on('pageerror', e => e2.push(String(e)));
+      await c2.addInitScript(([store, shift]) => { if (!sessionStorage.getItem('aw216')){ localStorage.clear(); for (const k in store) localStorage.setItem(k, store[k]); sessionStorage.setItem('aw216', '1'); }
+        globalThis.__IQ_AWAY = {}; if (shift){ const D = Date; class FD extends D { constructor(...a){ if (a.length) super(...a); else super(D.now() + shift); } static now(){ return D.now() + shift; } } globalThis.Date = FD; } }, [store, shift]);
+      if (!online) await p2.route('**/*', r => r.request().method() === 'HEAD' ? r.abort() : r.continue());
+      await p2.goto(`http://localhost:${PORT}/?dev=1`); await p2.waitForTimeout(5000);
+      const R = await p2.evaluate(async () => { const A = globalThis.__IQ_AWAY, H = await import('/src/view/header.js'), q = window.__iq; return {real: A.begin ? A.begin.real : 0, src: q.clock && q.clock.src, where: H.saveState(q.hud, null).where}; });
+      const ok = Math.abs(R.real - want) <= tol, says = /device's clock/.test(R.where);
+      console.log(`clock: ${name.padEnd(28)} read ${R.src}, away counted ${(R.real/3600).toFixed(2)} h (want ${(want/3600).toFixed(2)} h)${says ? '; the save light says the device clock was used' : ''}`);
+      if (!ok) fails.push(`clock ${name}: away counted ${Math.round(R.real)} s, wanted ${want} s`);
+      if (online && R.src !== 'server') fails.push(`clock ${name}: the server's clock was not read (${R.src})`);
+      if (noted && !says) fails.push(`clock ${name}: the save light's line does not say the device's clock was used`);
+      if (!noted && says) fails.push(`clock ${name}: the save light says the device's clock was used though the server's was read`);
+      if (e2.length) fails.push(`clock ${name}: page errors: ${[...new Set(e2)].slice(0, 3).join(' | ')}`);
+      await c2.close(); } }
   if (errs.length) fails.push('page errors: ' + [...new Set(errs)].slice(0, 5).join(' | '));
   console.log(fails.length ? 'AWAY CHECKS FAIL:\n' + fails.join('\n') : 'away checks pass');
   await b.close();

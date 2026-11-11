@@ -6,7 +6,7 @@ const imp = f => import(path.join(ROOT, f));
 
 export async function events(){
   const out = [], E = await imp('src/sim/events.js'), SC = await imp('src/sim/scene.js'), A = await imp('src/sim/arcs.js'), { META } = await imp('src/gfx/atlas-meta.js');
-  const VARS = new Set(['dest', 'hero', 'cleric', 'house', 'rival', 'place', 'd', 'folk', 'gold', 'rumour']), FX = new Set(['mood', 'heroMood', 'gold', 'renown', 'regard', 'rep', 'stand', 'cult', 'hp', 'detour', 'pot', 'buyPot', 'rumour', 'master', 'book']);
+  const VARS = new Set(['dest', 'hero', 'cleric', 'house', 'rival', 'place', 'd', 'folk', 'gold', 'rumour', 'near', 'ferryOf', 'river', 'ferry'])      /* (near, ferryOf, river, ferry: the road's crossings, iq-m5-216: sim/events.js fireRoad and placeCrossings fill them) */, FX = new Set(['mood', 'heroMood', 'gold', 'renown', 'regard', 'rep', 'stand', 'cult', 'hp', 'detour', 'pot', 'buyPot', 'rumour', 'master', 'book']);
   const ids = new Set(), CLS = ['knight', 'ranger', 'mage', 'cleric'];
   for (const e of E.EVENTS){ const at = `src/sim/events.js (event ${e.id})`;
     if (ids.has(e.at + ':' + e.id)) out.push(F('error', 'events', `Two ${e.at} events share the id "${e.id}".`, at)); ids.add(e.at + ':' + e.id);
@@ -20,13 +20,13 @@ export async function events(){
       if (/\{gold\}/.test(o.text) && !(o.fx && o.fx.gold)) out.push(F('error', 'events', `Event "${e.id}" says {gold} gold but moves no gold.`, at)); }
     if (e.say && e.say.length > 48) out.push(F('info', 'events', `Event "${e.id}": its spoken line is long for a bubble (${e.say.length} letters).`, at)); }
   // scenes: every staged event exists; every road event with people in it has a scene or is deliberately text
-  const road = new Set(E.EVENTS.filter(e => e.at === 'road' || e.at === 'water').map(e => e.id)), arcRoad = new Set();      // (the water's own play as scenes too, iq-m5-230)
+  const road = new Set(E.EVENTS.filter(e => e.at === 'road' || e.at === 'water').map(e => e.id)), arcRoad = new Set();      // (the water's own play as scenes too, iq-m5-239)
   for (const a of A.ARCS) for (const s of a.steps) if (s.k === 'road') arcRoad.add('arc:' + a.id);
-  const SPOTS = new Set(['start', 'end', 'mid', 'set', 'north', 'south', 'cover', 'camp', 'door']), WHO = /^(hero|cleric|lead|other|npc\d?|foe\d|all)$/;
+  const SPOTS = new Set(['start', 'end', 'mid', 'set', 'north', 'south', 'cover', 'camp', 'door', 'cross', 'deck', 'bell', 'work', 'work2', 'far'])      /* (the crossings' own, iq-m5-216: sim/scene.js buildArea sets them on its maps) */, WHO = /^(hero|cleric|lead|other|npc\d?|foe\d|all)$/;
   for (const [id, S] of Object.entries(SC.SCENES)){ const at = `src/sim/scene.js (scene ${id})`;
     // the places' own scenes (iq-m5-043) are begun by the life engine, not a road event: their spots are their map's own,
     // and they fill a few more names (the foe on the board, the place at stake, the legend, the site nearby)
-    // (a deck's or a quay's own spots, iq-m5-230)
+    // (a deck's or a quay's own spots, iq-m5-239)
     const deck = ['riverdeck', 'shipdeck', 'quay'].includes(S.map), own = !!S.place, SP = own ? new Set([...Object.keys(SC.buildArea(1, S.map, S.land).spots), 'cover']) : deck ? new Set([...Object.keys(SC.buildArea(1, S.map, {water: S.map === 'shipdeck' ? 'sea' : 'river'}).spots), 'cover']) : SPOTS, VR = own ? /\{(dest|house|rival|hero|cleric|foe|spot|legend|site)\}/ : /\{(dest|house|rival|hero|cleric)\}/;
     if (!own && !road.has(id) && !arcRoad.has(id) && !id.startsWith('beyond_'))      // (what happened beyond the dungeon is staged from sim/beyond.js's notes, iq-m5-067)
     out.push(F('warn', 'scenes', `Scene "${id}" stages an event that does not exist.`, at));

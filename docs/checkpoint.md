@@ -1,5 +1,5 @@
-# Checkpoint addendum (11 Nov 2026): iq-m5-230 on branch `work-water229` (events on water journeys; from main at iq-m5-228, merged with main at iq-m5-229; pushed, not on main)
-Built as recommended: ten events of the water's own (river pirates, a man overboard, a fog bank, a fellow passenger, fishing over the rail; a squall, a stowaway, something in the sea; customs on the quay, a traveller stranded), about half the road's rate an hour, at most one a journey, weighted by weather and region under the director's cool-downs, on a stream of their own; played as scenes on a riverboat's deck, a ship's or the quay (`src/sim/deckmap.js`, hull models in `view/propart.js`, drawn by `src/view/deckart.js`); nobody lost, nothing overboard for good; talk (`afloat`, private), a tip and a handbook line; check `tools/police/water229.mjs`. Details in `docs/m5-living.md` (iq-m5-230). Open: the deck does not heave (the water rises and falls against the hull instead); the realm map does not show the boat's halt for a scene differently from the road's.
+# Checkpoint addendum (11 Nov 2026): iq-m5-239 on branch `work-water229` (built as iq-m5-229; events on water journeys; from main at iq-m5-228, merged with main at iq-m5-229 and iq-m5-233; pushed, not on main)
+Built as recommended: ten events of the water's own (river pirates, a man overboard, a fog bank, a fellow passenger, fishing over the rail; a squall, a stowaway, something in the sea; customs on the quay, a traveller stranded), about half the road's rate an hour, at most one a journey, weighted by weather and region under the director's cool-downs, on a stream of their own; played as scenes on a riverboat's deck, a ship's or the quay (`src/sim/deckmap.js`, hull models in `view/propart.js`, drawn by `src/view/deckart.js`); nobody lost, nothing overboard for good; talk (`afloat`, private), a tip and a handbook line; check `tools/police/water229.mjs`. Details in `docs/m5-living.md` (iq-m5-239). Open: the deck does not heave (the water rises and falls against the hull instead); the realm map does not show the boat's halt for a scene differently from the road's.
 
 # Checkpoint addendum (11 Nov 2026): iq-m5-229 (built as iq-m5-211) on branch `work-finder211` (the Party Finder; from main at iq-m5-196, merged with main at iq-m5-198 to iq-m5-228; pushed, not on main)
 The user's point 21, the design `docs/designs/party-finder.md` signed off "all as recommended" with F1 amended (the Company carries on with three, a healer and a tank while one of its own is out on another guild's run; they rejoin by the roads). PF1 to PF5 built, with the user's later refinements of F1 (stand-ins who hand the seat back, never a suicide mission without one, a member back mid-contract joining as one more): `src/sim/finder.js`, `src/view/findersheet.js`, the wall's asks and offers, lending folded in, renown through the squads' pool, the rank cap and the Nemesis rule, a Company of three scaled in fights and the time-away model, talk for it. Check `tools/police/finder.mjs`; details in `docs/m5-living.md` (iq-m5-211). Open: none of the user's; the long road measured roughly on two seeds only (not shorter than main).
@@ -524,6 +524,15 @@ The user's point 7: the Steward calls just enough squads home for a raid (`sim/r
 ## Addendum, 11 Nov: iq-m5-202 talk for every new feature (branch `work-talk212`, from main at iq-m5-197)
 The user's rule of 11 Nov applied to the builds iq-m5-167 to 197: one talk bank of situations (`src/sim/talkbank.js`), the dungeon's exchanges (`src/sim/talkrun.js`), nine battle kinds, leaving words, the wall's new subjects, a newcomer's exchanges, reunions (`src/sim/backs.js`; the Party Finder sets `run.rejoined = {name, t}` for its rejoin exchange); counts in `docs/m5-living.md` (lines private). Fixed at its root: the ladder's ambush drew its victim from the talk's stream (`sim/delve.js`). New check `data:language: talk for every new feature`. Next builds: add each new feature's situations to `FEATURES` (the check fails a build listed in `SITUATION_BUILDS` without them; add new builds to that list).
 
+## Addendum, 11 Nov: iq-m5-233 (built as iq-m5-216) the history audit's gaps (branch `work-gaps216`, from main at 5bf706d, merged with main at iq-m5-204, iq-m5-225 and iq-m5-232)
+
+Also in it: never "Lark Lark" (`sim/names.js firstAndFamily`, check `tools/police/names231.mjs`; old names kept).
+Built: time away by the server clock (`src/net/servertime.js`), no flat sprite on any surface (`tools/police/flat216.mjs`
+and the fixes), the crossings' four proposals (`src/sim/roadcross.js`, the ferry's hut and bell, the ford's post and cross,
+the bridge mended, the map's ferry), the partial pieces (`src/sim/militiabell.js`, Gull Rock's way home, `src/view/fitsheet.js`,
+the wake's mark, the summary model's tonics and fittings), their talk in `src/sim/talkbank.js` FEATURES. Details in
+`docs/m5-living.md`. Still open from the audit: tenants' news that can be wrong and roads' tales (later, the user 11 Nov);
+indoor furniture in 3D (asked); whether the militia's bell should rouse the guards (a sign-off question, not built).
 ## Addendum, 11 Nov: iq-m5-208 (branch `work-places210`, from main at iq-m5-196, merged with main at iq-m5-201)
 Built and pushed, not on main: every other counter drawn as a place (temple, shrine, apothecary, stables, smithy, jeweller, library, and Greywater's temple and stables) with the keeper's portrait, its furnishing and its offers to tap; Cragfoot and Fernhythe given three things of their own each (place first 21% and 22%); talk for both. Details in `docs/m5-living.md`. Open: the "life in the Quarter", Cinder Reach grass and fight-plan pull failures already on main; a doubled role in a hamlet's life log line and eel stew at Fernhythe (older code).
 
@@ -536,3 +545,30 @@ guild's page going back where it came from. Checks `tools/police/uifix203.mjs`, 
 `docs/m5-living.md`. Not merged to main; the parent may renumber the token at release.
 ## Addendum, 11 Nov: iq-m5-224 (built as iq-m5-209), the lushness pass's open questions answered (branch `work-lush209`, from main at iq-m5-196, merged with main at iq-m5-204, iq-m5-209 and iq-m5-223)
 Built and pushed, not on main: the knight's band 2 over a coloured brigandine, Saltmere's quay kept stone, water lapping at soft banks and boats bobbing (towns, scenes, the realm map), the fen and the Cinder Reach worked (realm map, outskirts, scenes), the Heartland's hedges lighter, packs and bedrolls on the road, monsters' backs and standing furniture in dungeon rooms by kind, with their talk. Details in `docs/m5-living.md`. Open for the user: champions' crowns and the mythic masters still without a back; peat stacks read near the "loaf" silhouette at map scale; the Heartland could go lighter still (`DRESS209.heart` .3); the realm lap shows only from zoom 1.25.
+
+## Addendum, 11 Nov: iq-m5-232 the watchdogs and the words gate (branch `work-watch214`, from main at iq-m5-197, merged with main at iq-m5-200, iq-m5-204, iq-m5-223 and iq-m5-229)
+The history audit's recommendations 3, 4 and 9 (prevention kinds 1, 2, 3 and 6), signed off 11 Nov: the stillness watchdog
+(`src/sim/watchdog.js`, collected around every live check by `tools/police/watch.mjs`, known failures with owners and expiry in
+`tools/police/known.json`), the progress watchdog (`src/sim/progress.js`: the way forced rung by rung, a warning, with its talk in
+`sim/talkrun.js` `forced` and `talkbank.js FEATURES`), and words that fit the speaker (`src/sim/wordfit.js`, the language engine's
+property test `wordsFit`; it also fails any filled line longer than `TALK_FIT`, and a mood's flourish never makes one: main's
+"1 line longer than a bubble" is fixed). Checks after the merge with iq-m5-223: determinism "same" on all 25 cases, 24 identical to
+main, "night camp four" (seed 7331) differing because the progress watchdog climbs rung 1 at a goal-less stall on floor 3 (the
+stall came with main's iq-m5-199/200); continuity 20 30 "no breaks"; police `--quick` 1 error, the fight plan's "no pull into a
+passage", which fails the same on main (Battle AI's); the watchdogs saw 3,497 runs and maps: 998 still with no reason (the known
+freezes, warnings owned by `work-tacticsC175` and `work-dfix202` until 18 Nov), no sprints, no foe left unnoticed, no idle party,
+no stalled fight, the way forced 3 times. Next: when those two builds land, the known entries should fall away; any left after
+18 Nov turn into errors. Not merged to main.
+
+The engine pass (`--since origin/main --engines=logic,continuity,language`, quick):
+
+| Engine | Rules | Checks run | Errors | Warnings | Result | What it caught |
+|---|---|---|---|---|---|---|
+| language | 41 | 102 of 117 | 1 | 60 | FAIL | No pull into a passage in any of the line-ups under a Careful Charter with "Hold the doorways". |
+| logic | 71 | 156 of 175 | 1 | 132 | FAIL | No pull into a passage in any of the line-ups under a Careful Charter with "Hold the doorways". |
+| continuity | 25 | 76 of 92 | 1 | 94 | FAIL | No pull into a passage in any of the line-ups under a Careful Charter with "Hold the doorways". |
+
+Each engine's one error is the same Battle AI check named above (failing on main too); nothing of this build's.
+After the last merge (iq-m5-229): determinism "same" on all 25 cases and every one identical to main (night camp four's stall is
+gone on main); the language engine's words-fit, natural talk and talk-for-every-feature checks, every file parsing and the offline
+shell pass.

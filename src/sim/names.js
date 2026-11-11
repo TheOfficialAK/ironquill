@@ -32,12 +32,16 @@ export function namesInUse(g){
   return used;
 }
 /* a fresh name for a hero of this class that nobody in the realm has; a byname breaks the rare tie */
+/* a first name and a family name that are not the same word ("Lark Lark": iq-m5-233, the parent's yes of 11 Nov): the
+   family name drawn again, from the same seeded stream, only when it matches; a name already given is never changed */
+export function firstAndFamily(r, F){ const f = r.pick(F); let s = r.pick(FAMILY); while (s === f) s = r.pick(FAMILY); return `${f} ${s}`; }
 export function heroName(r, cls, used){
   const F = FIRST[cls] || FIRST.knight;
-  for (let k = 0; k < 60; k++){ const n = `${r.pick(F)} ${r.pick(FAMILY)}`; if (!used.has(n)){ used.add(n); return n; } }
-  for (let k = 0; k < 200; k++){ const n = `${r.pick(F)} ${r.pick(FAMILY)} ${r.pick(BYNAME)}`; if (!used.has(n)){ used.add(n); return n; } }
-  let i = 2, n; do n = `${r.pick(F)} ${r.pick(FAMILY)} ${i++}`; while (used.has(n)); used.add(n); return n;
+  for (let k = 0; k < 60; k++){ const n = firstAndFamily(r, F); if (!used.has(n)){ used.add(n); return n; } }
+  for (let k = 0; k < 200; k++){ const n = `${firstAndFamily(r, F)} ${r.pick(BYNAME)}`; if (!used.has(n)){ used.add(n); return n; } }
+  let i = 2, n; do n = `${firstAndFamily(r, F)} ${i++}`; while (used.has(n)); used.add(n); return n;
 }
+export const NAME_PARTS = {FIRST, FAMILY};      // (for the policing: tools/police/names231.mjs)
 /* a guild leader's name (any class's first names) */
 export function leaderName(r, used){ return heroName(r, r.pick(Object.keys(FIRST)), used); }
 /* rival heroes from before names existed get theirs (and leaders that repeat another guild's get a fresh one) */

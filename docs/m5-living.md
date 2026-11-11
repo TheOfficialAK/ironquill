@@ -4602,6 +4602,87 @@ The watchdog build's finding after iq-m5-200: in the grand contract the determin
 - Seed 7331 with four: the longest stand 93 s on main, 2.9 s now; the escort quest dungeon 6.2 s; pitching the camp itself (a fixed 14 s of work, the fire lit and the hurt seen to) is not standing about.
 - Check `tools/stand222.mjs` (the grand contract with four and six, another seed, a Grade V escort and rescue quest dungeon; a stand with no goal outside a fight, a puzzle, the lair door, the stair and the camp's pitching, sleep and striking past 18 s fails), in the policing as `live:nobody stands about (iq-m5-204)` (`tools/police/dfix202.mjs stands`).
 
+## iq-m5-233 (built as iq-m5-216): the history audit's gaps (11 Nov, branch `work-gaps216`, from main at 5bf706d, merged with main at iq-m5-204, iq-m5-225 and iq-m5-232)
+
+Renumbered iq-m5-233 by the coordinator (226 to 230 were other builds'); the code's comments and the talk bank's FEATURES keep the build's own name, iq-m5-216.
+
+**Never "Lark Lark" (the parent's yes, 11 Nov).** Lark, Rook and Yarrow (rangers'), Wick and Pell (rogues') and Lark (bards') are first names and family names both in `src/sim/names.js`, so a recruit could be named "Lark Lark" (seen in `tools/awaycheck.cjs`). `heroName` now draws through `firstAndFamily`: the family name is drawn again from the same seeded stream only when it matches the first name, so names stay seeded and deterministic, and a name already given (it is kept in the save) never changes. The townsfolk's and keepers' lists share no word. Check `tools/police/names231.mjs` (data: 1,500 names a calling with the byname and the numbered tie, never a repeat, the same seed the same names, an old save's "Lark Lark" kept on loading; it fails on the old draw with "Rook Rook").
+
+The user signed off the history audit (`docs/designs/history-audit.html`) "all as per your recommendations" (11 Nov).
+This build closes its true gaps 15 (time away by the server clock, "no flat sprite" on every surface), the crossings'
+proposals of iq-m5-146, and recommendation 18's partial pieces. Full notes by part: `docs/gaps216/flat.md`,
+`docs/gaps216/crossings.md`, `docs/gaps216/partial.md`; shots `docs/shots/gaps216/`.
+
+**Time away by the server clock (the 25 Oct design).** `src/net/servertime.js`: the server's time read once on load (and
+again on coming back to the app) by a HEAD request for the page, which the offline shell never answers (sw.js serves GET
+only), so its Date header is Firebase Hosting's clock (`readServerClock`, `CLOCK`: the offset, its source). Every save is
+stamped in the server's time too (`g.atS`, `g.leftAtS`); a save adopted from the cloud is measured by the cloud head's own
+`serverAt` (`stampOf`; stamped by `cloud.js writeSave` and never read before). `awayFrom(at, atS)`: never more than the
+server says, never negative; an older save stamped by the device only takes the smaller of the device's and the server's
+reading; offline the device's clock, capped at a day (`CLOCK_TUNE.offlineCap`), and the save light's line says so
+(`view/header.js saveState`, `clockLine`). `main.js` restore waits for the read (2.5 s at most; it starts while the art
+loads). Checked by `tools/awaycheck.cjs` (six clocks: honest, the phone moved on three days, moved back a day, a device
+stamp only, offline honest and offline moved on: two hours each by the server, a day capped offline, the note) and the
+static half of `tools/police/away.mjs` (no absence measured by `Date.now()` alone, every absence through `awayFrom`).
+
+**No flat sprite on any surface.** `tools/police/flat216.mjs` (world: "no flat sprite on any surface (iq-m5-216)"; advise:
+"what would want a 3D model next"): towns (18 lasting places, a new village, an endowed guild village, a caravan, a fair),
+the Guild Quarter (ranks F, C, S at every condition), dungeons (two sites of every setting and crypt kind, the view's own
+dressing), road scenes and camps, and the realm map's bake and moving layer. A MUST3D kind flat under the sky, a sprite
+drawn flat where its 3D model exists without a written reason (the catalogue's `flat` reasons: indoors, woods, searched,
+cramped, scale), a piece without a contact shadow (`gfx/shade.js DEPTH_KINDS`, `spriteShadows`, shared with `depth.js`),
+a realm piece without a shadow: 101 errors on main, 0 now. Fixed through the World Builder (view only): dummies, butts,
+racks, stands, standards, pillars, scaffolds and ferns in 3D under the sky; the Quarter's ruins and scaffolded rooms read
+as under the sky (the weather's sky map); open-air dungeons' casks, sacks, crates and dressing in 3D (`catalogue.js
+dungeonPieces`); caravans' and fairs' stalls, carts and casks; floor candles' contact shadow; the realm map's sleepers,
+tents, stumps, slag heaps, sheep, the dog, the ferryman and the jetty's shadow. Left: indoor furniture keeps its lit
+sprites (reason `indoors`; moving it touches seats, use and peeking), the ports' moored ship (no model its size), a
+pixel-level contact check (the rule reads names and heights).
+
+**The crossings' proposals of iq-m5-146 (the user: yes to all four).**
+- The ferryman's hut and a bell at each landing: the boat waits at the far landing; the nearest of the Company rings the
+  bell (beat `bell`), the ferryman poles over (`fetch`), then the crossing as before (`sim/run.js bellBeat`, `fetchBeat`;
+  the bell swung with its sound shown, `view/crossart.js`).
+- A ford's depth post in the water by the stones and a wayside cross on the far bank, where the healer kneels at the end.
+- The washed-out bridge remembered (`src/sim/roadcross.js`, `g.realm.washouts`; old saves none): about a week being mended
+  (`bridgemend`: carpenters, the long way round), then mended (`newbridge`: a new span); no wash-out there again for 42
+  days; both only ever forced, from their own stream.
+- The road scene's ferry is the realm map's own (`ferriesOn`, `sceneFerry`: its name, river, breadth, the hut's bank); the
+  ferryman met only at the map's ferries (both on the Sallow, so rarer across the realm); the map draws the scene's boat,
+  pole, hut and bells, a tap a ferry card (tip `ferries`).
+- Models in four facings, in the catalogue, SCALE and `uses.js` EXEMPT: ferryhut, ferrybell, depthpost, waycross,
+  bridgedeck, bridgework, timberstack, the mended bridgestub. Checks: `crossings146.mjs`'s `pieces`, the sim check "the
+  crossings remembered: the bridge mended, the map's ferry (iq-m5-216)".
+
+**The partial pieces (recommendation 18).**
+- The militia's bell when raiders pass (`src/sim/militiabell.js`, from `vault.js raidHour`): each town or village on the
+  raiders' road rings once a raid: the feed, the town's news, a set piece in the town (`sig:militiabell`,
+  `view/townstage3.js CROWD.militiabell`), the raiders' card and the treasure room; Greywater's steady militia counts
+  them. No change to the raid's hour, party or fight, on purpose (the scouting already gives the word); on today's map it
+  is Greywater's bell that rings.
+- Gull Rock's way home shown: back to the island's landing, the smack sails to Saltmere's quay (`['ferry', 'back']`,
+  `ferryBeat(run, S, sd)`; the outward crossing unchanged); a scene's own time limit (`SCENES.gullrock.cap` 240).
+- CHOOSE THE PIECE (`src/view/fitsheet.js`, row `fitpick` in `view/sheets.js`, from the fitters' shop's sheet; in person
+  only; the Steward's pick the default; `wayfare.js fitChoices`, `setFitFor`).
+- The Pilgrims' stamp at a village wake (`pilgrims.js wakeMark`): a hero on the Way gets the village saint's mark once a
+  village; at Millbrook and Gullhaven it is that station's stamp; elsewhere a lesser mark (a small lift that day, on the
+  scrip, never towards the Badge).
+- The time-away model reads tonics and fittings (`away.js WX_AWAY`, `wxAway`, `wxOdds`): a fen tonic cancels fog's bite, a
+  fitting blunts 40% of its weather's by the share fitted; without either, exactly as before.
+- Left for later by the user (11 Nov): tenants' news that can be wrong, and roads' tales.
+
+**Talk for every new feature.** The talk bank's FEATURES `iq-m5-216` with six situations (`bell_rung`, `bridge_wash`,
+`ferry_bell`, `gull_back`, `fitted`, `wake_mark`: heroes' lines, exchanges, folk and keepers), plus the scenes' own lines
+(the ferry's bell, fetch and fare, the ford's post and cross, the bridge mending and mended), chit-chat, keepers' rumours,
+the feed and the set piece; counts in the part notes, the lines kept private. The language engine's situations check
+covers the build (`SITUATION_BUILDS`).
+
+**The user's answers to recommendation 17 (records only, no change):** the epic pilot kept as built (about two hours, the
+Gnawer's strength, a third of a deep's finds left on a wipe); the gear G2 boss match cap of about an eighth kept.
+
+**Found on the way:** a trailing `//` note in the merge hid the rest of a line in `main.js` (the audit's "code behind a line
+comment"), caught by the first browser run and written as `/* */`; `tools/police/raid205.mjs`'s quick pair no longer met a
+raid read as lost once the crossings moved the road events (4100 and 8500 now; the full five unchanged).
 ## iq-m5-208: every other counter as a place, and Cragfoot's and Fernhythe's own things to do (11 Nov, branch `work-places210`, from main at iq-m5-196, merged with main at iq-m5-201)
 The user's two answers of 11 Nov.
 
@@ -4789,13 +4870,64 @@ The user's point 21 of 11 Nov ("There should be a guild party finding queue that
 
 **Checks.** `tools/police/finder.mjs` (data: runs at once by rank, the modes, the tips with a HOW, the handbook page, the wall's words, the Company's rule as a table, the FINDER row within two taps; sim: two guilds for weeks with a hero of the hall and a founder on the finder and the player's yes to the Company's requests: `finderFaults` every hour, continuity, the Company setting out with three, a healer and a tank and no stand-in, a share and renown within their rates, no Nemesis; the rule: a ranger founder away and the Company carries on, the Paladin away and it waits saying who for, both rejoin), in the policing as "the Party Finder: rules and words", "runs over weeks", "the Company carries on or waits"; the rules ledger's `together` (amended) and `party-finder`.
 
-## iq-m5-230: events on water journeys (11 Nov, branch `work-water229`, from main at iq-m5-228)
+## iq-m5-232: the watchdogs and the words gate (branch `work-watch214`, 11 Nov, from main at iq-m5-197, merged with main at iq-m5-200, iq-m5-204, iq-m5-223 and iq-m5-229)
+
+The history audit (`docs/designs/history-audit.html`, signed off 11 Nov "all as per your recommendations"): its prevention kinds 1, 2, 3 and 6 and recommendations 3, 4 and 9. Three general guards in place of a narrow check for each case. `work-tacticsC175` (Battle AI 3, freezes and stragglers) and `work-dfix202` (the stuck key, idle figures) fix today's cases; these guards catch the whole kind from now on, and their fixes are left as they are.
+
+**The stillness watchdog** (`src/sim/watchdog.js`). It only reads. While a check turns it on (`WD.on`, `watchOn`), `sim/run.js step` and `sceneStep` call `watchTick` after every tick, and `view/citymap.js` and `view/hallmap.js` call `watchMap` at the top of every tick. Every unit is asked why it may be standing still (`stillWhy`):
+- the whole run: over, the stairs, the lair door, a puzzle, a quest's work, the camp, a scene's beat, a meeting;
+- a hero: down, asleep, a leap, stunned, searching, sat, swinging or casting, holding a line, regrouping, between blows, talking, looking round, waiting for the others, with the party;
+- a foe: dormant, unaware, yielded, swinging, waiting in its lair, lost them, holding; also a reason the sim gives it at a deliberate hold (`u.still`, `u.stillT`: "its role" after `monsterAct`, an enemy healer keeping behind its line; "in formation" after `foeGround`);
+- another party's member: its `doing` (work, talk, wait, fight);
+- the quest's person: caged, carried, at its work, keeping clear of a fight, with the party;
+- a scene's people: staged;
+- a town's or the Quarter's walker (`walkerWhy`): indoors, sat, lying, a pose of work, watching, a performance under way, a task, waiting, its job, talk.
+
+What it flags:
+- **Still with no reason:** a unit still with no reason for over 6 s while in a fight (an opponent within 9 tiles it can see or walk to in 12; a hero at the stairs while a friend fights elsewhere is not in it), or over 20 s outside one. A unit with no way to any opponent at all is excused ("no way to them").
+- **The catch-up sprint:** a unit faster than a run (1.35 times its calling's speed, at least 2.6 tiles a second) for over 3 s.
+- **Unnoticed:** a foe a standing, unhidden hero passes well inside its notice range, in sight, for over 4 s without it noticing.
+- **Another party standing by:** another party standing still with no reason.
+- **A stalled fight:** nobody hurt or healed for 20 s.
+
+Each finding is a snapshot: who, the seed and site, the floor, the time, where they stood, the run's state, the last reason it had, and the leader's goal. `tools/police.mjs` arms it before the first live check. Around every live check it collects what was seen (`tools/police/watch.mjs mark`, `collect`): straggle, walk, tactics, others110, the road scenes, town life and the Quarter's day, and all the rest, so no check has to remember. The last check, "the watchdogs: summary", gives one line of totals and plays a small sample of its own when it runs alone. Failures already being fixed elsewhere are in `tools/police/known.json` (check, pattern, owning build, expiry). They are warnings naming the owner until 18 Nov, and errors after that date.
+
+What it found on main's play (77 runs: one contract per grade at 1, 3, 5 and 8, the four quest dungeons at Grades 1 and 5, every road scene):
+- about 50 units still with no reason, mostly ranged heroes and the mage. For example, the ranger stops shooting with the master in sight 4 tiles away (Sexton's Cellar, seed 5071, from 191 s). These are the freezes of the user's point 15, owned by `work-tacticsC175`.
+- a few foes held short of their mark;
+- no sprints, no stalled fights;
+- no idle figures in Greywater over two minutes at 11:00.
+
+**The progress watchdog** (`src/sim/progress.js`, `progressTick` from `sim/run.js step` through `gApi`). A contract must make something new at least every quarter of a game hour (18.75 run seconds) outside fights, camps, the lair door, the stairs and a wait for stragglers. Progress is any of: a cell or room seen, a foe down, a find, a step down, a key or a gate, a puzzle's or a quest's step, the leader nearer its goal than at any time since it set out for it (a goal set out for more than three times stops counting), or the leader walking on more than 4 paces. Walking alone counts for at most two game hours.
+
+When the time runs out it climbs one rung of the last resort:
+1. Another way: goals and paths dropped, passed-by wings and puzzles back on the list, the end decided if known.
+2. Forced: the barrier on the way broken, a lost key's lock forced, a stalled piece of work left.
+3. The way found: the floor's plan "found scratched on the walls", the end known.
+4. On: down the stairs, or turned back from a lair they cannot reach.
+
+Each rung has a chronicle line and a word from the leader (from the talk stream, through the words gate). It is kept in `run.prog.warn` and reported as a warning by the policing, so the cause still gets fixed. It is the sim's own: no dice, no clock. The determinism tool prints "same" on all 25 cases. Before the merge with iq-m5-200, every case ended exactly as on main. Since that merge, one case differs from main: "night camp four" (the grand contract at seed 7331). Its leader has no goal on floor 3 around 1060 s, a stall that came with main's iq-m5-199 and 200, so rung 1 is climbed there and the run goes on from it. The other 24 cases are identical. There is no stored baseline to change; the case replays the same. After the merge with iq-m5-229 all 25 cases end exactly as on main again: main's later fixes took that stall away.
+
+Measured with it on and off over the same 77 runs (`node tools/watch214.mjs`, `OFF=1`): it climbed a rung in one run, a Grade 5 escort dungeon, where the leader stood with no goal for about 40 s on floor 3. That run took 4713 s instead of 4660. Two early false alarms were mended before this: a walk to a barrier the leader had stood near earlier, and a leader walking a longer way round than the shortest.
+
+**Words that fit the speaker** (`src/sim/wordfit.js`). One gate for every filled line.
+- **The tags.** A line's tags are read from its words in the speaker's own mouth: "my bow", "my blade", "my staff" or spells, "my shield", prayers, an offer to heal, "my lute". They can also be written in as `{#tag}` (`plainLine` strips them). Being awake and a founder's own story are tags too, and `about` gives a he or she.
+- **The test.** `unfit(line, h, m)` checks the tags against what the hero carries (the weapon hand and the off hand, else the calling's kit in `sim/items.js KIT`) and their calling, and against the moment: asleep, a founder's own story, who is called he or she (only the founders are gendered).
+- **Where it is asked.** Every bubble in a contract or scene (`sim/run.js bubble`: an unfit line is not shown). The conversations' casting (`sim/talk.js fitGate`: a part goes only to heroes its own lines fit). `suits` for theme answers and muttering. The training yard's lines (`view/kitwords.js lineFits`).
+- **The property test.** The language engine's `wordsFit` (`tools/police/language.mjs`, "language: words that fit the speaker") fills every bank with every calling, every weapon and off-hand pair the calling may carry, and the founders. That is 17,901 lines for 37,533 speakers: the barks, the conversations, the newcomers' conversations and own words, chit-chat, moods and battle banter. A line its own chooser would give to someone it does not fit is an error; one turned away by the casting or the bubble is counted. It found two lines a speaker could not fit: one chit-chat line rewritten, and one conversation now cast only to a hero it fits. It ends on known mismatches it must catch (a canary).
+
+Talk: the forced way forward has its own lines and chronicle lines by rung (`progress.js SAY`, `LOG`: four rungs, three or four lines each). The party's exchanges about it afterwards are in the run bank (`sim/talkrun.js RUN_BANK` entry `forced`, live for two minutes after a rung outside a fight; five exchanges), and `sim/talkbank.js FEATURES` lists it under `iq-m5-232`. Counts only.
+
+The bubble's length (the parent session's ask, 11 Nov): main failed natural talk with one dungeon line longer than a bubble. The cause was a mood's flourish (`sim/talk.js`, the closer the dry and other voices add in a high or shaky mood) added to a line already near the limit. The flourish is now added only when the whole line still fits `TALK_FIT` (84). The gate also fails any filled line longer than that (`wordfit.js FIT_LEN`, which the language engine checks equals `TALK_FIT` and `NATURAL.long`).
+
+Checks (11 Nov, after the merge with iq-m5-223): determinism "same" on all 25 cases ("night camp four" differs from main as above); continuity 20 30 "no breaks"; police `--quick` 1 error, the fight plan's "no pull into a passage", which fails the same on main; the language engine's words-fit test and natural talk pass. Over the policing run the watchdogs saw 3,497 runs and maps (84,830 units): 998 still with no reason, all the known freezes reported as warnings owned by `work-tacticsC175` and `work-dfix202` until 18 Nov; no sprints, no foe left unnoticed (an early finding came from a line of sight that let barriers through, now the sim's own `los`), no idle party, no stalled fight; the way forced 3 times (all rung 1). The engine pass table is in the checkpoint addendum's report.
+## iq-m5-239: events on water journeys (11 Nov, branch `work-water229`, from main at iq-m5-228)
 The user asked for the best recommendation for the water: since iq-m5-196 nothing on the road befalls a riverboat or a ship (an event that would fall afloat is moved to the nearest land, an all-water journey has none). Built as recommended:
 - **The water's own events** (`src/sim/events.js`, `at: 'water'`, each with `on`: river, sea or landing): river pirates or wreckers (a fight on the deck, or warned off by the steel), a man overboard (plain-English dice: QUICK HANDS!), a fog bank (the boat waits, or a hero reads the water: SPOTTED IT!), a fellow passenger's tale or trade, fishing over the rail (LUCKY!), on a ship a squall (wounds kept light, the party's health to .92 at worst), a stowaway, something in the sea (sighted five times in six, rarely a fight), and on the quay as the Company first boards a harbour toll or the customs men (bargained like the road's toll chain by the dice and the guild's standing, `TOLL_FIGHT` by the Charter at six tenths of the road's odds; no going round by water, so no deal and no fight means it pays) and a traveller stranded asking passage. Each has a definite end, weights by the weather (`wFn`: fog, rain and storm) and the region (pirates lean to the Gloamfen and the Heartland), and the director's cool-downs and seen-lately damping.
 - **The rate** (`WATER`): at most one a journey, from the hours afloat and the first boarding (`waterSlots`: each leg afloat weighed by its hours, the quay as `WATER.board` 1.5 hours) at `WATER.perHour` .05 an hour, by the realm's busy and quiet phase, capped at .6 a journey; on a stream of its own (`'water'`), so the road's events and everything before them are as they were. Measured (the police's sim check, 300 journeys each): a 14-hour river journey met one about half the time (about 3.9% an hour), a 30-hour voyage about 63% (capped); the road's run at about 7 to 10% an hour. Played for 150 days on three guilds: 16 on the water against about 600 on the road (ship journeys are rare early; the sea's ones came up in the sim check).
 - **Played as scenes** (`src/sim/deckmap.js`, maps `riverdeck`, `shipdeck`, `quay`, through `sim/scene.js buildArea`): the deck is plank floor at the water's level with open water all round (the only floor is the deck, the gangway and the quay: nobody walks on water); the master's deckhouse aft, the mast with its sail furled, barrels and crates lashed, a ship's two masts and its boat; the quay's customs table, harbour office, bollards, crane and lamp, the vessel moored stern-to with a gangway. The hull is two 3D models in `view/propart.js` (`riverboat`, `shipdeck`: look 0 the far side, stern and rudder; look 1 the near side, the bow's sweep, the stem, fenders or a bowsprit; look 2 moored without the rudder) with `mast` and `deckhouse`, drawn by `src/view/deckart.js` (through `view/crossart.js crossStage`) behind and in front of the people on deck, its shadow on the water, a wet line of foam round it, the water rising and falling against the near side, the wake and bow wave under way, the current's streaks. The deck itself does not move (people walk on it as painted floor); the riding of the boat is shown by the water against the hull. The scene's map follows where the event fell (`stageScenes`: the river's deck, the ship's, the quay); the fight's foes come over the far rail or the bow (`SCENE_FOE` `pirate`, `customs`, `seabeast`), and one that breaks goes back over the side (`run.js exitFor` on a deck; the log says so). Settled at departure like the road's, watched from the realm map or the WATCH chip ("ON THE WATER"), the closing card in the water's words (`SCENE_MEANS.water`, "sails on", "bandaged aboard"). Open water past the map's edge (`d.sea`; the quay runs on into town, `marginLand`).
 - **Hard but fair:** nobody is lost; on the water nothing goes over the side for good (a beaten Company loses coin, never the pack: `robPack` only on land); a fight lost to the sea creature takes no purse at all.
 - **Time away and the summary model:** the water's events are settled as the journey sets out by the same trip code watched or away, so both agree; contracts' summary model has no road events and none were added. Squads and rivals have no road events (their journeys are settled by their own models), so nothing changes for them.
-- **Talk** (the standing rule): one situation in the talk bank, `afloat` (`FEATURES` 'iq-m5-230'), talked over for two days after any of the ten: 26 lines said, 11 exchanges, 5 for townsfolk, 4 for keepers, 3 for the household (private; counts only); each scene's own beats in the heroes' voices.
+- **Talk** (the standing rule): one situation in the talk bank, `afloat` (`FEATURES` 'iq-m5-239'), talked over for two days after any of the ten: 26 lines said, 11 exchanges, 5 for townsfolk, 4 for keepers, 3 for the household (private; counts only); each scene's own beats in the heroes' voices.
 - **Tip and handbook:** `waterEvents` (with its HOW; the closing card's tip afloat), a line in the handbook's "Events and luck".
 - **Checks:** `tools/police/water229.mjs` (data: every water event's scene on a deck or quay, its slots, the rate, the tip; each deck map, river and sea, floor only on the deck, gangway and quay, every spot on open floor, the deck one walkable whole; sim: journeys afloat from 300 clocks each, only the water's own afloat, never on a journey all on foot, a ship's only the sea's or the quay's), in the ledger under the crossings rule; `tools/police/data.mjs` reads a deck's own spots; `tools/police/crossings146.mjs` builds the new maps (0 errors; its reed idea leaves open water out, and it proposes gulls on the yards and a towpath horse). `node tools/scenetest.mjs 4 3,15,40,80`: every scene to its end, no timeouts. Shots `node tools/shots229.cjs <dir> [port] [list]`. `tools/eventseen.mjs` counts the water's events too.

@@ -1,4 +1,4 @@
-// Events on water journeys (iq-m5-230): the water's own events, their scenes on a deck or a quay, and where they fall.
+// Events on water journeys (iq-m5-239): the water's own events, their scenes on a deck or a quay, and where they fall.
 //   data  every water event has its scene on a deck or quay map, its slots (river, sea, landing), plain words and a tip;
 //         the rate is the road's half or less; each deck map, river and sea: the only floor is the deck, the gangway and
 //         the quay, every spot stands on open floor, the deck is one walkable whole, the hull inside the map
@@ -40,8 +40,9 @@ export async function data(){
 export async function sim(){
   const out = [], E = await imp('src/sim/events.js'), G = await imp('src/sim/guild.js'), WID = new Set(E.EVENTS.filter(e => e.at === 'water').map(e => e.id)), SEA = new Set(E.EVENTS.filter(e => e.at === 'water' && (e.on.includes('sea') || e.on.includes('landing'))).map(e => e.id));
   const g = G.newGuild(); g.realm.seed = 9113; const party = Object.keys(g.heroes).slice(0, 4), dest = {id: 'greywater', name: 'Greywater'};
-  const PATHS = {foot: {legs: [{mode: 'foot', t0: 0, t1: 1, l0: 0, l1: 1}], hours: 8}, river: {legs: [{mode: 'foot', t0: 0, t1: .2, l0: 0, l1: .2}, {mode: 'boat', t0: .2, t1: 1, l0: .2, l1: 1}], hours: 14},
-    sea: {legs: [{mode: 'ship', t0: 0, t1: 1, l0: 0, l1: 1}], hours: 30}};
+  const pts = L => Object.assign([[300, 300], [340, 310], [380, 330]], L);      // (a journey's points with its legs, as sim/company.js pathBetween gives them)
+  const PATHS = {foot: pts({legs: [{mode: 'foot', t0: 0, t1: 1, l0: 0, l1: 1}], hours: 8}), river: pts({legs: [{mode: 'foot', t0: 0, t1: .2, l0: 0, l1: .2}, {mode: 'boat', t0: .2, t1: 1, l0: .2, l1: 1}], hours: 14}),
+    sea: pts({legs: [{mode: 'ship', t0: 0, t1: 1, l0: 0, l1: 1}], hours: 30})};
   const got = {foot: 0, river: 0, sea: 0}, runs = 300;
   for (const [k, P] of Object.entries(PATHS)) for (let n = 0; n < runs; n++){ g.clock = 86400*3 + n*3607; g.ev = null;
     const ev = E.roadEvents(g, dest, 'out', party, P);
