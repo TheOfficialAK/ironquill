@@ -139,7 +139,8 @@ function placeLair(run, M, A){
 function leaveNow(run, M, A, why){ gone(run); M.O.phase = 'gone'; M.O.why = why; }
 
 /* ------------------------------------------------------------------ on the Company's floor: the work, tick by tick */
-export function onWork(run, M, A, dt){
+export function onWork(run, M, A, dt){ workStep(run, M, A, dt); const S = standingS(run); if (S.length > 1) keepApart(run, A, S, A.speed*WORK.pace*.6); }
+function workStep(run, M, A, dt){
   const O = M.O, S = standingS(run); if (!S.length){ if (O.phase === 'here' && !(run.strangers || []).some(s => s.alive)){ O.phase = 'gone'; O.end = O.end || 'back'; } return; }
   const L = S[0], d = run.d, sp = A.speed*WORK.pace*(O.hp < .4 ? .75 : 1);
   // they heal between fights: their healer, or rest and bandages
@@ -225,6 +226,14 @@ function stepTo(run, M, A, s, to, sp, near){ A.moveE(s, to[0], to[1], sp, near);
   const O = M.O, last = O.trail[O.trail.length - 1]; if (!last || Math.hypot(last.x - s.x, last.y - s.y) > .45){ O.trail.push({x: s.x, y: s.y}); if (O.trail.length > 30) O.trail.shift(); } }
 function stuck(run, M, L, to, dt){ const O = M.O, dd = Math.hypot(to[0] - L.x, to[1] - L.y);
   if (dd < O.best - .3){ O.best = dd; O.stuckT = 0; return false; } O.stuckT += dt; if (O.stuckT > WORK.stuck){ O.best = 1e9; O.stuckT = 0; return true; } return false; }
+/* side by side, never inside each other: they may slip past each other as friends do (idleWatch), so two closing on the
+   same foe, or holding still, stood in one spot (the policing's bodies check, iq-m5-202); the later steps aside */
+export const APART = .62;
+export function keepApart(run, A, S, sp){
+  for (const s of S){ const o = S.find(q => q !== s && q.id < s.id && Math.hypot(q.x - s.x, q.y - s.y) < APART); if (!o) continue;
+    const l = Math.hypot(s.x - o.x, s.y - o.y), ux = l > .02 ? (s.x - o.x)/l : 1, uy = l > .02 ? (s.y - o.y)/l : 0;
+    for (const [vx, vy] of [[ux, uy], [-uy, ux], [uy, -ux], [-ux, -uy]]){ const tx = o.x + vx*APART*1.3, ty = o.y + vy*APART*1.3; if (A.free(tx, ty)){ A.moveE(s, tx, ty, sp, .1); break; } } }
+}
 /* the rest walk in file behind the first */
 export function follow(run, M, A, S, sp){ const O = M.O;
   S.forEach((s, i) => { if (i === 0) return; const back = WORK.gap*i; let acc = 0, px = S[0].x, py = S[0].y, tx = null, ty = null;
@@ -246,7 +255,7 @@ export function idleWatch(run, M, dt){
   for (const s of run.strangers || []){ if (!s.alive || s.downed){ s.idleT = 0; continue; }
     const lead = !M.mode && s === (run.strangers || []).find(q => q.alive && !q.downed);
     if (lead && M.O.stuckT > 2.5){ if (!(s.thruT > run.t) || !s.thruAll){ s.thruT = run.t + 1.5; s.thruAll = true; } }      // (the first, held up for good by a sleeping foe in a doorway or a crowd: through, as anyone is at the last)
-    else if (!(s.thruAll && s.thruT > run.t)){ s.thruT = run.t + .25; s.thruAll = false; }      // (they slip past each other and the Company in a narrow way, as friends do: sim/bodies.js; a file turning round in a corridor jammed itself, and one standing in a corridor held the Company up)
+    else if (!(s.thruAll && s.thruT > run.t) && s.doing === 'walk'){ s.thruT = run.t + .25; s.thruAll = false; }      // (only while on the move: at a fight or a chest they keep their own room, iq-m5-202)      // (they slip past each other and the Company in a narrow way, as friends do: sim/bodies.js; a file turning round in a corridor jammed itself, and one standing in a corridor held the Company up)
     const moved = Math.hypot(s.x - s.ox, s.y - s.oy); s.ox = s.x; s.oy = s.y;
     if (moved > .004 || ['fight', 'work', 'talk', 'wait', 'down'].includes(s.doing) || M.mode) s.idleT = 0; else s.idleT += dt;
     if (s.idleT > (M.idleMax || 0)) M.idleMax = s.idleT; }

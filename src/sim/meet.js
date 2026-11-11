@@ -23,7 +23,7 @@ import { isHealer, CLASSES } from './classes.js';
 import { the, The } from './words.js';
 import { rivalAt, rivalSays } from './rivals.js';
 import { allyTarget, laneStep, allySpot } from './tactics.js';      // a party teamed up with the Company takes its kill order and keeps out of its lanes (iq-m5-167)
-import { WORK, est, offFloor, onFloor, onWork, othersFoe, turnBack, follow, idleWatch, spawnParty } from './others.js';
+import { WORK, est, offFloor, onFloor, onWork, othersFoe, turnBack, follow, idleWatch, spawnParty, keepApart } from './others.js';
 import { LADDER_HOOKS } from './ladder.js';      // the ladder's ambush, played here (iq-m5-116/122)
 
 export const MEET = {base: .06, perFloor: .05, max: .4, inSite: .9, near: 5.2, again: 90, againLog: 2, talk: 3.2, trade: {gold: .1, pots: 2, bandages: 2}, helpEvery: 1.6, helpHit: .07, helpBig: .02, helpBoss: .0015,
@@ -187,6 +187,7 @@ function teamStep(run, M, A, heroes, fighting, D, S, dt){
       else if (lane && A.free(lane[0], lane[1])) A.moveE(s, lane[0], lane[1], A.speed, .2);
       else if (Math.hypot(f.x - s.x, f.y - s.y) > reach) A.moveE(s, f.x, f.y, A.speed, reach*.85); else blow(run, M, A, s, f, dt, ranged); }
     else { const T = A.trail(3.9 + i*.9); if (Math.hypot(T.x - s.x, T.y - s.y) > .8) A.moveE(s, T.x, T.y, A.speed*1.05, .6); else s.doing = 'talk'; } });
+  if (fighting) keepApart(run, A, S, A.speed*.6);
   if (!M.helped && M.hits >= 3){ M.helped = true; A.log(`${M.They} fight${M.plural ? '' : 's'} beside the party.`, 'gold'); }
 }
 /* the finds while together, split by heads (sim/run.js finish calls meetEnd for the master's) */
@@ -223,6 +224,7 @@ function joinFight(run, M, A, dt){
     const nf = foes.reduce((a, b) => Math.hypot(b.x - s.x, b.y - s.y) < Math.hypot(a.x - s.x, a.y - s.y) ? b : a), dd = Math.hypot(nf.x - s.x, nf.y - s.y);
     s.facing = nf.x > s.x ? 1 : -1; s.doing = 'wait';
     if (dd < JOIN.off){ const l = dd || 1, tx = s.x + (s.x - nf.x)/l*JOIN.back, ty = s.y + (s.y - nf.y)/l*JOIN.back; if (A.free(tx, ty)){ A.moveE(s, tx, ty, A.speed, .2); s.doing = 'walk'; } } }      // keeping their distance, weapons out
+  keepApart(run, A, S, A.speed*.6);
   return true;
 }
 /* a race: for the nearest chest (or a rare find lying loose), contested or not by the Charter */
