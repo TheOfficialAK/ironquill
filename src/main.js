@@ -38,6 +38,11 @@ import { RealmMap } from './view/realmmap.js';
 import { Cloud } from './net/cloud.js';
 import { readServerClock, awayFrom, stampS, stampOf, CLOCK } from './net/servertime.js';      // time away by the server's clock (iq-m5-216)
 import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
+/* one of the Company back from a Party Finder run joins the contract being played (iq-m5-211): the join is kept in the
+   run's options, so the replay takes them in on the same tick (sim/run.js joinRun) */
+const joinLive = (g, name) => { const T = g.realm && g.realm.trip; if (!run || run.result || !run.ropts || !T || T.phase !== 'delve' || run.site !== T.site || !g.heroes[name]) return false;
+  const gs = startOf(g, siteById(run.site), [name]), p = gs.party.find(q => q.name === name); if (!p) return false;
+  (run.ropts.joins || (run.ropts.joins = [])).push({tick: run.tick + 1, p, gh: gs.heroes[name]}); if (!(T.party || []).includes(name)) T.party.push(name); return true; };
 import { tickHall } from './sim/hall.js';
 import { tripStep, tripBack, contractOpts, sceneNow, partyAt, readyFor } from './sim/trip.js';
 import { nightPace } from './sim/dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)
@@ -159,7 +164,9 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
     { const PB = globalThis.__IQ_PREBAKE; if (PB) PB.push({ms: Math.round(performance.now() - tb0), pending: !!townView.pending, depth: !!DEPTH.skipped, view: !!c.skipped}); }      // (tools/townopen135.cjs)
     if (!townView.pending && !DEPTH.skipped && !c.skipped) c.prebaked = true; return true; }
   return false; };
+import { FINDER_HOOKS } from './sim/finder.js';
 let run = null, speed = 1, acc = 0, last = performance.now(), vclock = performance.now()/1000, dev = {}, safeTop = 0, paused = false, base = {v: 0, seed: null};
+FINDER_HOOKS.join = joinLive;      // (the Party Finder's member joining a contract under way, iq-m5-211)
 let catchUp = null;                                           // time away still being worked through
 let warming = false;                                          // the game's first frame drawn unseen behind the start page (iq-m5-088)
 let pendingWatch = null;                                      // a happening to show when its town opens (view/townstage.js)

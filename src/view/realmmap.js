@@ -1265,6 +1265,12 @@ export class RealmMap {
         for (let k = 0; k < 22; k++){ const a = k*2.39996, r = 6 + (k*37 % 30), X = lx + Math.round(Math.cos(a)*r*1.6), Y = ly + Math.round(Math.sin(a)*r*.8) - 8 - (k % 4)*5, tw = Math.sin(t*1.7 + k*1.3);
           if (tw < -.7 && !night) continue; const col = ['255,214,120', '255,150,190', '120,230,210'][k % 3]; glow(c, X, Y, 4, col, (.12 + .2*dark)*(1 + tw*.25)); if (dark > .5 && k % 2 === 0) siteLamps.push([X, Y, 0]); c.fillStyle = ['#ffe6a0', '#ffc0da', '#b0f4e4'][k % 3]; if (dark > .3 || k % 3 === 0) c.fillRect(X, Y, 1, 1); } } } }
     if (karrowWalked(g)){ const [ax, ay] = S(...KARROW.west), [bx, by] = S(...KARROW.east); c.save(); c.setLineDash([3, 3]); c.lineDashOffset = -t*2; c.strokeStyle = 'rgba(20,14,10,.55)'; c.lineWidth = 2; c.beginPath(); c.moveTo(ax, ay + 1); c.lineTo(bx, by + 1); c.stroke(); c.strokeStyle = 'rgba(232,200,120,.85)'; c.lineWidth = 1; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.restore(); }
+    // the summit cairn with the guild's banner (iq-m5-219: The Bell on Whitecrown done): flat stones stacked, lit from the
+    // upper left on the one stone ramp, a contact shadow, a pole and the guild's own flag flapping in the wind
+    { const CN = (((g.realm || {}).epics || {}).cairns) || {}; for (const id of Object.keys(CN)){ const M = NORTH_MARKS[id]; if (!M) continue; const [x, y] = S(M[0], M[1]); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 20) continue;
+      c.fillStyle = 'rgba(20,16,34,.35)'; c.fillRect(x - 4, y + 1, 9, 2);
+      for (const [dx, dy, w, top, mid, dk] of [[-3, -2, 7, '#c8c4bc', '#94908c', '#5e5a62'], [-2, -4, 5, '#d4d0c6', '#a09c96', '#66626a'], [-1, -6, 3, '#dcd8ce', '#aaa69e', '#6e6a72']]){ c.fillStyle = dk; c.fillRect(x + dx, y + dy, w, 2); c.fillStyle = mid; c.fillRect(x + dx, y + dy, w - 1, 1); c.fillStyle = top; c.fillRect(x + dx, y + dy, Math.max(1, w - 3), 1); }
+      c.fillStyle = '#4a3a2a'; c.fillRect(x, y - 15, 1, 9); gflag(c, g, x + 1, y - 15, 6, 4, Math.floor(t*6) % 3); } }
     // the guild's seat (iq-m5-036): the old seat in ruins, the hall restored, the grounds, the seat of the guild (hallStage),
     // its banners flying from the hall restored on
     { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.hallSeat(hallStage(g), ri, Math.floor(t*9) % 3); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay);
@@ -1376,7 +1382,7 @@ export class RealmMap {
         putPerson(c, lk, x, y, 1, 0, t, q.id*3, null, lit ? lamps : null, true); }
       else { const b = loanAt(Object.assign(Object.create(g), {clock: (g.clock || 0) + 300}), q).pt || a; putPerson(c, lk, x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.id*3, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false); }
       unitHit(this, x, y, {k: 'loan', id: q.id});
-      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'job' ? 'WITH ' + String(q.guild).toUpperCase() : q.phase === 'out' ? 'LENT OUT' : 'GOING HOME'}`, col: A.GUILD[1]}); }
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'job' || q.phase === 'wait' ? 'WITH ' + String(q.guild).toUpperCase() : q.phase === 'out' ? (q.kind === 'finder' ? 'ON A RUN' : 'LENT OUT') : q.kind === 'finder' && q.comp ? 'TO THE COMPANY' : 'GOING HOME'}`, col: A.GUILD[1]}); }      // (a finder run, iq-m5-211: waiting at the mouth is drawn as at work, and one of the Company goes back to it)
     for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : stepFr('t' + cv.ph, x, y, t, STEP_C.h), k = cv.kind, v = cv.v;
       unitHit(this, x, y, {k: 'travellers', kind: k, n: cv.n || 1, to: cv.pts[cv.pts.length - 1], from: cv.pts[0]});      // tap them for who they are (the user's point 11)
       if (cv.camp && k !== 'coach' && k !== 'cart'){ const lk = k === 'merchant' ? 'merchant' : k === 'pilgrims' ? 'pilgrim' : k === 'rider' ? 'scout' : 'drover', n = k === 'mules' || k === 'drover' || k === 'rider' ? 1 : cv.n;

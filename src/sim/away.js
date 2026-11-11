@@ -36,7 +36,7 @@ export const CAL = {
      (knight, ranger, mage, warlock) won 0 of 64, so -2 (the old guess of -.45 gave it 63 to 88%; now 0 to 6%); no one at
      the front (ranger, mage, cleric, bard) 12 of 16 against the model's 75%, kept; the old line-up (knight, ranger, mage,
      cleric) 15 of 16 and the founders 13 of 16, within the noise of each other */
-  comp: {noHeal: -2, noFront: -.2},
+  comp: {noHeal: -2, noFront: -.2, three: -.15},      // three: a Company of three (one of its own out on a Party Finder run, iq-m5-211): real contracts at Grades II to IV won 63 to 81% against 84% for four (MON=1 tools/gradetest.mjs 16 PARTY=...)
   floorSpan: 5.6*60, goldFloor: 1400, itemsFloor: 4.6, killsFloor: 60, deathOnLoss: .33,
   /* by grade, against real contracts as the game builds them (iq-m5-060, MON=1 tools/awaycal.mjs): a floor's time,
      finds and XP weight (kills and rooms) as multiples of the above; gold stays the model's own and a real run finds as
@@ -94,7 +94,7 @@ export function strength(party, level){
   let s = 0; const P = powerAt(level)*.82;
   for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + ((h.acumen || .65) - .65)*1.2 - ((h.stress || 0) >= STRESS.away.edge ? STRESS.away.strength : 0); }      // (a hero at the edge of stress a little weaker, lightly: sim/stress.js)
   const seat = seats(party.map(h => h.cls));
-  return s / Math.max(1, party.length) + (seat.healer ? 0 : CAL.comp.noHeal) + (seat.front ? 0 : CAL.comp.noFront);
+  return s / Math.max(1, party.length) + (seat.healer ? 0 : CAL.comp.noHeal) + (seat.front ? 0 : CAL.comp.noFront) + (party.three ? CAL.comp.three : 0);
 }
 /* how much the party knows of a boss, 0 to 1 */
 export function knowledge(party, know, kit){
@@ -130,6 +130,7 @@ export function resolveContract(gs, opts, seed, know){
   const party = gs.party.map(p => { const gh = gs.heroes[p.name] || {}, kit = starterKit(rng(hashSeed(seed, p.name)), p.cls, Math.min(p.lv, L));
     const gear = Object.assign({}, kit, JSON.parse(JSON.stringify(gh.gear || {}))); for (const sl of SLOTS) if (!gear[sl]) gear[sl] = kit[sl];
     return {name: p.name, cls: p.cls, lv: p.lv, xp: p.xp || 0, perks: (p.perks || []).slice(), acumen: p.acumen || .65, traits: p.traits, gear, downed: false, dead: false, mood: gh.mood || 0, stress: gh.stress || 0}; });
+  party.three = party.length === 3 && !gs.squad;      // (the Company as three: CAL.comp.three; a squad is its own kind)
   const items = [], haul = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
   let gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
   const wxA = wxAway(party, opts.weather, !!((gs.mods && gs.mods.tonic) || (opts.guild && opts.guild.mods && opts.guild.mods.tonic)));      // a fen tonic in the fog, the fittings against the weather below (iq-m5-216)

@@ -11,6 +11,7 @@
    6. Memory: heroes bring up earlier contracts. How they talk to each other nudges their bonds when the contract ends. */
 import { runTopics } from './talkrun.js';
 import { CONVOS, SOLO, THEMES, SOLO_CLS } from './banter.js';
+import { fits as wordsFit } from './wordfit.js';
 import { POWER_TALK, POWER_FIERCE } from './powertalk.js';      // legendary finds and powers going off (iq-m5-199)
 import { letterOf, castParts, partsOf, FOUNDER_PART } from './classes.js';
 import { NEW_CONVOS, JOIN_TUNE, fitsNew, fillNew } from './newtalk.js';
@@ -873,7 +874,7 @@ function voiced(B, h, text){
   const v = voiceOf(h), m = h.mood || 0;
   // a shaken hero stumbles into a line now and then; a happy one may add a word (iq-m5-114: rarer, and never a flourish
   // on a line that already ends on one)
-  if (m < -.4 && B() < .35 && !/^[A-Z][a-z]*[.!,]/.test(text)) text = pick(B, at(SHAKY, v)) + (/^I\b/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
+  if (m < -.4 && B() < .35 && !/^[A-Z][a-z]*[.!,]/.test(text)){ const t2 = pick(B, at(SHAKY, v)) + (/^I\b/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1)); if (t2.length <= TALK_FIT) text = t2; }      // (never past a bubble's length, iq-m5-232)
   if (m > .5 && B() < .15 && /\.$/.test(text)){ const t2 = text + pick(B, at(HIGH, v)); if (t2.length <= TALK_FIT) text = t2; }      // (never past what a bubble takes, iq-m5-209)
   return text;
 }
@@ -978,7 +979,7 @@ const fitFor = (c, st) => { const F = partFit(c), out = {};
   for (const [L, f] of Object.entries(F)){ if (f.own && st.some(h => h.name === f.own)) out[L] = ['@' + f.own]; else if (f.cls) out[L] = f.cls; }
   return out; };
 /* may this hero say this line of this part? (theme answers and muttering: the same tests as a conversation's cast) */
-export const suits = (h, L, text) => { const F = FIT_RE[L], lock = FOUNDER_OF[L];
+export const suits = (h, L, text) => { const F = FIT_RE[L], lock = FOUNDER_OF[L]; if (!wordsFit(text, h, {part: L})) return false;      // (the one gate, sim/wordfit.js, iq-m5-232)
   if (F && F[0].test(text) && !F[1].includes(h.cls)) return false;
   if (lock && h.name !== lock && ((LORE_RE[L] && LORE_RE[L].test(text)) || FOUNDING.test(text))) return false;
   return true; };
@@ -989,7 +990,15 @@ const saidOf = run => run.talk.said || (run.talk.said = {});
 function quietOne(run, st){ if (st.length < 3) return null; const S = saidOf(run), mean = st.reduce((a, h) => a + (S[h.name] || 0), 0) / st.length; if (mean < FAIR_TUNE.min) return null;
   const q = st.slice().sort((a, b) => (S[a.name] || 0) - (S[b.name] || 0))[0]; return (S[q.name] || 0) < mean*FAIR_TUNE.low ? q : null; }
 /* the conversation's parts, each to a hero who can play it (sim/classes.js: a founder plays their own part, iq-m5-066) */
-const castOf = (st, c, o) => castParts(st, c.cast, Object.assign({fit: fitFor(c, st)}, o || {}));
+const castOf = (st, c, o) => castParts(st, c.cast, Object.assign({fit: fitGate(c, st, fitFor(c, st))}, o || {}));
+/* the one gate (sim/wordfit.js, iq-m5-232): a part goes only to a hero its own lines fit (what they carry, their calling):
+   where the gate turns anyone away, the part's list becomes the named heroes it may go to */
+function fitGate(c, st, fit){
+  for (const L of c.cast){ const own = c.lines.filter(l => l[0] === L).map(l => l[1]), prev = fit[L];
+    const ok = st.filter(h => (!prev || prev.includes(h.cls) || prev.includes('@' + h.name)) && own.every(t => wordsFit(t, h, {part: L})));
+    if (ok.length < st.filter(h => !prev || prev.includes(h.cls) || prev.includes('@' + h.name)).length) fit[L] = ok.length ? ok.map(h => '@' + h.name) : ['@-']; }
+  return fit; }
+export const castWith = (st, c) => castOf(st, c);      // (the language engine's property test, tools/police/language.mjs wordsFit)
 /* names in a line: {K} and the like are the heroes cast in this conversation (else the party's one of that calling);
    an old line that names a founder names whoever of that calling is here instead, when the founder is not */
 const FOUNDER = FOUNDER_PART;
