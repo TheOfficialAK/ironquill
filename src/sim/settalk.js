@@ -119,7 +119,7 @@ export const SET_FIERCE = {
 /* the hall's and the towns' word on a set: the forge has made a piece from seals ({item} the piece), a set made whole
    ({set}), a set's quest new in the book ({set}) */
 export const SET_SAY = {
-  sealed: ["The forge made a set piece out of those seals. The {item}. Fresh as the day it was first made.", "Have you seen the {item}? The smiths made it from seals.",
+  sealed: ["The forge made a set piece out of seals. The {item}, fresh as new.", "Have you seen the {item}? The smiths made it from seals.",
     "The smiths have been at those set seals. The {item}, they say.", "Four seals in, one {item} out. The forge is clever."],
   whole: ["All four pieces of {set}. Took long enough.", "We've the whole of {set} now. Imagine.", "Every piece of {set}. Somebody should write it down.", "So that's {set}, whole again after all this time."],
   heard: ["Osric's got a tale about {set}. Where the rest of it lies.", "There's talk of {set} in the quest book now.", "Have you heard? They say {set} was all buried in one place.", "Somebody's found word of {set}. I'd like to see that."]

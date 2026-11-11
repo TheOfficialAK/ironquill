@@ -243,16 +243,16 @@ export const TOPICS = [
       for (const [id, Q] of Object.entries(S.q || {})) if (Q && Q.open != null && Q.done == null) return {set: nm(id), site: siteName(SET_QUEST[id]) || 'its dungeon', k: 'quest'};
       const id = Object.keys(S.got).find(k => (S.got[k] || []).length); return id ? {set: nm(id), k: 'found'} : null; },
     say: L('found|That piece of {set} has the look of something with brothers.', 'found|Somebody once wore the whole of {set}. I\'d like to see it.', 'found|wry|I keep catching {set} in the corner of my eye. It\'s the trim.',
-      'quest|The rest of {set} is somewhere in {site}. So Osric says.', 'quest|tense|Back to {site} again, I expect. Until it gives up the rest.', 'quest|One more trip to {site} and it\'ll turn up. It has to.',
+      'quest|The rest of {set} is in {site}, Osric says.', 'quest|tense|Back to {site} again, I expect. Until it gives up the rest.', 'quest|One more trip to {site} and it\'ll turn up. It has to.',
       'whole|triumphant|All of {set}, together again. Took us long enough.', 'whole|Put the whole of {set} on and you stand differently.', 'whole|merry|I said we\'d finish {set}. Nobody believed me.',
       'Matching kit used to be for show. Not this kind.', 'Salvage the second one. The smiths want the seal.'),
     ex: L(['found|Is that a piece of {set}?', 'It is. The rest is out there somewhere.'],
       ['found|What\'s so special about matching armour?', 'Wear enough of it and it starts to work together. You\'ll see.'],
-      ['quest|Why do we keep going back to {site}?', 'Because the rest of {set} is down there. It turns up in the end.'],
+      ['quest|Why do we keep going back to {site}?', 'The rest of {set} is down there. It turns up in the end.'],
       ['quest|tense|Nothing again. How many times now?', 'Doesn\'t matter. It comes. It always does in the end.'],
       ['whole|Does it feel different, the whole of {set}?', 'Like it was made for the four of us to wear together.'],
       ['whole|wry|Now what? Start another set?', 'Why not. There\'s more than one out there.']),
-    folk: L('They say the «G» lot go back to the same old dungeon over and over. Looking for something.', 'Saw one of the «G» in matched armour. Very fine.'),
+    folk: L('The «G» lot keep going back to the same old dungeon. Looking for something.', 'Saw one of the «G» in matched armour. Very fine.'),
     keeper: L('Old harness turns up now and then. Never the whole of it, mind.', 'If you\'re after matched pieces, they say the old dungeons hold them.'),
     house: L('The smiths have a seal on the bench again. Set work.', 'Polish the matched pieces separately. The Steward was particular about it.')}
 ];
@@ -359,7 +359,8 @@ export function linesOf(T, kind, v, o = {}){ const out = []; for (const s of T[k
    views' memory), so nothing comes round again inside the span */
 export function topicChat(g, name, where, o, r, seen){ const R = r || Math.random, live = liveTopics(g, where, Object.assign({}, o, {name})); if (!live.length) return null;
   const grave = friendHurt(g, Object.assign({}, o, {name})), pool = [];
-  for (const {T, v} of live){ const ls = linesOf(T, 'say', v, {grave}).filter(x => !(seen && seen(x.text))); if (ls.length) pool.push([T, ls]); }
+  const me = name ? new RegExp(`\\b${String(name).replace(/\W/g, '')}\\b`) : null;      // (never a line that names its own speaker: natural talk, iq-m5-217)
+  for (const {T, v} of live){ const ls = linesOf(T, 'say', v, {grave}).filter(x => !(seen && seen(x.text)) && !(me && me.test(x.text))); if (ls.length) pool.push([T, ls]); }
   if (!pool.length) return null; let x = R()*pool.reduce((a, p) => a + p[0].w, 0);
   for (const [T, ls] of pool){ x -= T.w; if (x <= 0){ const l = ls[Math.floor(R()*ls.length)]; return {text: l.text, mood: l.mood, topic: T.id}; } }
   const [T, ls] = pool[pool.length - 1], l = ls[Math.floor(R()*ls.length)]; return {text: l.text, mood: l.mood, topic: T.id}; }

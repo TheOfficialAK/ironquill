@@ -140,11 +140,11 @@ export const fourWords = id => { const P = SETS[id].power; return `${SET_POWERS[
 
 /* the tips (view/tips.js adds them): every set, its quest, seals; a function, as the sites are read once everything has loaded */
 export const setTips = () => Object.assign({
-  itemSet: {title: 'Item sets', text: 'Six sets of four pieces in the legendary band, drawn in sea-green. Two pieces of a set worn together give its stats; all four give its power, for the callings it is made for. Each set has its own trim and colour on the hero.',
-    how: 'Masters of Grade V and harder dungeons in a set\'s home region drop its pieces now and then, and each set has a quest in one of them, where a piece always comes in the end. The Steward fits pieces by the card\'s numbers, so sets come together on their own.'},
-  setSeal: {title: 'Set seals', text: 'What a second copy of a set piece is worth: salvaged, it gives its set\'s seal.',
+  itemSet: {title: 'Item sets', what: 'Six sets of four pieces in the legendary band, drawn in sea-green, each with its own trim and colour on the hero.', forWhat: 'Two pieces of a set worn together give its stats; all four give its power, for the callings it is made for.',
+    how: 'Masters of Grade V and harder dungeons in a set\'s home drop its pieces now and then; each set\'s quest dungeon always gives one in the end. The Steward fits pieces by the card\'s numbers.'},
+  setSeal: {title: 'Set seals', what: 'What a second copy of a set piece is worth: salvaged, it gives its set\'s seal.', forWhat: 'Four seals and an ember shard make a piece of the set the guild is missing.',
     how: `The Steward salvages a second copy and keeps the first. At the forge, ${SETQ.seals} seals and an ember shard make a piece of the set the guild is missing: the Steward does it as soon as he can, or press MAKE A PIECE on the forge's SETS tab.`},
-  setQuest: {title: 'A set\'s quest', text: 'One dungeon in each set\'s home keeps what is left of it. Clearing it again and again is the sure way to finish the set.',
-    how: 'It goes in the quest book once a piece of the set is found, or once the Company nears that dungeon\'s level. Each time the Company clears it without a piece, the next is likelier, and one always comes in the end. PURSUE NOW sends the Company; the Steward goes there now and then on his own.'}
-}, Object.fromEntries(SET_IDS.map(id => [`iset:${id}`, {title: SETS[id].name, text: `${SETS[id].tale} Two pieces: ${twoWords(id)}. All four: ${fourWords(id)}`,
+  setQuest: {title: 'A set\'s quest', what: 'One dungeon in each set\'s home keeps what is left of it.', forWhat: 'Clearing it again and again is the sure way to finish the set: a piece always comes in the end.',
+    how: 'In the quest book once a piece is found or the Company nears that dungeon\'s level. Each clear without a piece makes the next likelier. PURSUE NOW sends the Company; the Steward goes now and then.'}
+}, Object.fromEntries(SET_IDS.map(id => [`iset:${id}`, {title: SETS[id].name, what: SETS[id].tale, forWhat: `Two pieces: ${twoWords(id)}. All four: ${fourWords(id)}`,
   how: `Worn by ${SETS[id].cls ? SETS[id].cls.map(c => c + 's').join(' and ') : 'any calling'}. ${SETS[id].region ? 'Masters of its home region\'s Grade V and harder dungeons drop its pieces now and then' : 'Its pieces turn up in any Grade V or harder dungeon, rarely'}, and its quest is at ${(siteById(SETS[id].quest) || {}).name || 'one of them'}.`}])));
