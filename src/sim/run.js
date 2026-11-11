@@ -1523,11 +1523,15 @@ function leapFly(run, h){
 /* a melee hero beside the tank on a great foe takes its flank (a quarter turn from the tank), where its sweeps and
    breath, aimed at the tank, do not reach: the berserker (iq-m5-066) and, behind it, the rogue */
 function sideStep(run, h, c, tgt){
-  if ((c.role !== 'bruiser' && c.role !== 'skirmisher') || !tgt || tgt.kind === 'cage' || !(tgt.kit || tgt.boss || tgt.lt || tgt.elite)) return false;
+  if ((c.role !== 'bruiser' && c.role !== 'skirmisher') || !tgt || tgt.kind === 'cage' || !(tgt.kit || tgt.boss || tgt.lt || tgt.elite) || (h.sideNo || 0) > run.t) return false;
   const T = run.heroes.find(q => q !== h && isTank(q) && q.alive && !q.downed && dist(q, tgt) < 2.2); if (!T) return false;
   const base = Math.atan2(T.y - tgt.y, T.x - tgt.x), r = Math.max(.8, c.range*.85), off = c.role === 'skirmisher' ? [Math.PI, Math.PI*.75, -Math.PI*.75] : [Math.PI/2, -Math.PI/2, Math.PI*.7, -Math.PI*.7];
-  let best = null; for (const a of off){ const x = tgt.x + Math.cos(base + a)*r, y = tgt.y + Math.sin(base + a)*r; if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y)) continue; const d0 = Math.hypot(x - h.x, y - h.y); if (!best || d0 < best[2]) best = [x, y, d0]; }
-  if (!best || best[2] < .3) return false;
+  const room = (x, y) => [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3]].every(([ox, oy]) => passable(run.d, Math.floor(x + ox), Math.floor(y + oy), run.gateOpen));      // (room for a body there, not a wall's corner)
+  let best = null; for (const a of off){ const x = tgt.x + Math.cos(base + a)*r, y = tgt.y + Math.sin(base + a)*r; if (!room(x, y) || solidAt(run, x, y) || barred(run.d, h.x, h.y, x, y)) continue; const d0 = Math.hypot(x - h.x, y - h.y); if (!best || d0 < best[2]) best = [x, y, d0]; }
+  if (!best || best[2] < .3){ h.sideP = null; return false; }
+  // getting nowhere to the flank (iq-m5-183, the user's point 15: the berserker stood a minute against a nook's wall): the
+  // flank is let be for a while and the foe fought from where they stand
+  const S = h.sideP; if (!S || Math.hypot(S.x - h.x, S.y - h.y) > .15){ h.sideP = {x: h.x, y: h.y, t: run.t}; } else if (run.t - S.t > 1.2){ h.sideP = null; h.sideNo = run.t + 6; return false; }
   moveToward(run, h, best[0], best[1], c.speed*1.05, {near: .2}); return true;
 }
 /* part B's own moves, every tick in a fight: the rogue slips out of sight as a fight begins (her first blow from the dark
