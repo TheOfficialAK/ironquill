@@ -35,6 +35,7 @@ The camp's and the dungeon nights' happenings and the heroes' lines stay private
 
 ## Answered and done (7 Nov)
 
+- **The Party Finder signed off (the user, 11 Nov: "party finder, all as recommended"),** A1 to G1 of `docs/designs/party-finder.md`, with F1 changed: "founder team can leave do runs themselves as long as there are 3 and with a healer (type) and tanker type. those that are out and about will rejoin the party when completed." Built as iq-m5-229 (built as iq-m5-211, branch `work-finder211`); the standing rule The Company together amended in CLAUDE.md.
 - **G2's three open questions answered (the user, 8 Nov, "as recommended"):** (1) the guild's level stays as built, the middle of the Company and the longest-serving heroes up to the old barracks' count (`sim/hall.js coreRoster`); (2) the Steward hires past the old beds only while the gold also covers the Company's gear, on top of the reserve and the next room's want, and the lodgings' upkeep is lowered too if the gold is still drained: built as iq-m5-201 (`work-hire201`, `sim/steward.js gearFund`); (3) a squad's haul and gems stay in the renown pool as built. Recorded in `docs/designs/guild-growth.md`.
 - **The renown gap after G2 (the user, 11 Nov: ship iq-m5-201, then hunt it down):** found and mended in iq-m5-209: the named monsters came back mostly in the squads' contracts and paid the pool's sliver; a named monster now meets a squad only as the pool's share (`sim/squads.js squadMonsters`). Renown at day 1,500 back to before G2's pace (seeds 4100 and 6100: 110,248 and 106,217 against 107,213 and 93,451). Closed.
 - **The Steward and the gate wardens in a raid (the user, 8 Nov, "ok add to plan"):** they become a small defence party that wears the raiders down as much as it can and falls back only when nearly downed; added to the guild growth's G5 (`docs/designs/guild-growth.md`). Not built yet.
@@ -197,3 +198,11 @@ of a drop, a kill or the banner); optional daily and weekly guild commissions th
 pairs, and a personal quest at Ascension I. From the engines: doctrine set before a run (the Charter does most of this);
 dungeons that repopulate and enemies that adapt; contract rumours that are sometimes wrong; the seed shown after a run;
 birthdays in the tavern. The "while you were away" highlight replays were overruled on 2 Nov (no replay, the summary only).
+
+## Answers, 11 Nov (the history audit, recommendation 17; records only)
+| Item | Answer | Source |
+|---|---|---|
+| The epic pilot (The Long Dark of Karrowdeep) | Kept as built: about two hours, the Gnawer's strength, a third of a deep's finds left on a wipe. | the user, 11 Nov; `docs/designs/history-audit.html` |
+| The gear G2 boss match cap | Kept at about an eighth. | the same |
+| The crossings' proposals of iq-m5-146 | Yes to all four: built in iq-m5-216. | the same |
+| The partial pieces (recommendation 18) | Built in iq-m5-216, except tenants' news that can be wrong and roads' tales (later). | the same |

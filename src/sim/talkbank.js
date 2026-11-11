@@ -126,6 +126,48 @@ export const TOPICS = [
       'Nobody believes half of what we saw out there.'),
     ex: L(['Would you do the long road again?', 'Tomorrow. Ask me again after I\'ve slept.'],
       ['awed|Do you remember the first haven?', 'The fire, the walls. Best night\'s sleep of my life.'])},
+  /* the epics of E6 to E8 (iq-m5-219): the journeys waiting, their trailheads, each journey done, Larkspire and its makers,
+     skyiron and the Underway, the Wealdkin runner, someone met on the way waiting for a bed */
+  {id: 'epic_waits', feat: ['iq-m5-228'], where: 'hall,town,camp', w: .8,
+    live: g => { const E = g.realm && g.realm.epics; if (!E || E.on) return null; const id = Object.keys(E.said || {}).find(k => !(E.done || {})[k] && E.said[k] && !E.said[k].no); if (!id) return null;
+      return {story: ['ninth', 'causeway', 'ashgate'].includes(id), season: id === 'bell' || id === 'caravan'}; },
+    say: L('The story won\'t move on till we walk that road ourselves.', 'tense|It\'s waiting for us. You can feel it.', 'Osric\'s got the next long road on his desk.',
+      'The high country keeps its own calendar. We go when it lets us.', 'wry|Too early in the year for that climb. Or too late. I forget which.'),
+    ex: L(['Are we ready for it, do you think?', 'Ready enough. Osric will say when.'], ['tense|Weeks on the road again?', 'Weeks. Pack your good boots.'])},
+  {id: 'epic_trailhead', feat: ['iq-m5-228'], where: 'town', w: 1.2,
+    live: (g, o) => { const E = g.realm && g.realm.epics, P = o && o.place; if (!E || !P) return null; const TH = {bell: 'cragfoot', greenway: 'fernhythe', caravan: 'hrimgard', karrow: 'hrimgard', ninth: 'cinderhold', causeway: 'reedmarsh', ashgate: 'hrimgard'};
+      return Object.keys(E.said || {}).some(id => !(E.done || {})[id] && TH[id] === P) ? {place: (placeById(P) || {}).name || 'here'} : null; },
+    say: L('Everyone in {place} talks about the road that starts here.', 'They\'ve been watching us since we came in. Hoping, I think.', 'The way starts just past the last house, they say.'),
+    ex: L(['Is this where it starts?', 'Past the last house, they say. Then up.'], ['tense|Have you seen how they look at us here?', 'Like we\'re their last hope. Maybe we are.']),
+    folk: L('You\'re the ones, aren\'t you? Going up?', 'Nobody\'s come back down that way in a while.', 'Mind the weather. It turns quick out there.'),
+    keeper: L('You\'ll want rope, and plenty of it.', 'Guides are scarce this time of year. Ask early.', 'Buy warm. The cold up there doesn\'t forgive.')},
+  {id: 'epic_journey', feat: ['iq-m5-228'], where: 'hall,town,camp', w: 1.4,
+    live: g => { const E = g.realm && g.realm.epics, D = (E && E.done) || {}, d = day(g) - 1; const id = Object.keys(D).filter(k => d - D[k] <= 4).sort((a, b) => D[b] - D[a])[0];
+      return id ? {road: ({karrow: 'the Long Dark', bell: 'the Bell', greenway: 'the Greenway', caravan: 'the caravan', ninth: 'the ninth level', causeway: 'the causeway', ashgate: 'the march'})[id] || 'the long road'} : null; },
+    say: L('awed|I still see {road} when I close my eyes.', 'We came back from {road} changed. All of us.', 'wry|My boots never forgave me for {road}.', 'Nobody at home believes half of what we saw on {road}.'),
+    ex: L(['Would you walk {road} again?', 'Tomorrow. Ask me again after I\'ve slept.'], ['awed|Remember the end of {road}?', 'Every step of it.'], ['What was the worst of {road}?', 'The cold. Or the waiting. Both.']),
+    house: L('The Company\'s back from {road}. Cook\'s making twice the supper.', 'They say {road} was something to see.')},
+  {id: 'epic_larkspire', feat: ['iq-m5-228'], where: 'hall,town,camp', w: 1,
+    live: g => { const R = ((g.realm || {}).epics || {}).reached || {}; return R.larkspire && day(g) - 1 - R.larkspire <= 12 ? {} : null; },
+    say: L('awed|Larkspire at dusk. I\'ll never see the like again.', 'The Wealdkin call us by name now. Strange, and nice.', 'I want to go back to Larkspire. Just to look.'),
+    ex: L(['awed|Did you see the lanterns wake, tier by tier?', 'I did. I forgot to breathe.'], ['What did the makers sell, then?', 'Nothing twice. Every piece is the only one.'])},
+  {id: 'epic_makers', feat: ['iq-m5-228'], where: 'hall,town,camp', w: .9,
+    live: (g, o) => { const h = o && o.name && g.heroes[o.name]; const H = h ? [h] : Object.values(g.heroes || {}); for (const x of H){ const it = Object.values(x.gear || {}).find(q => q && (q.maker || q.rune)); if (it) return {item: it.name}; } return null; },
+    say: L('That {item} from Larkspire. Never seen work like it.', 'There\'s only one {item} in the whole realm, and we\'ve got it.', 'awed|The makers knew what they were doing with that {item}.'),
+    ex: L(['Is that the {item}? From the makers?', 'The only one there is. Don\'t breathe on it.'], ['How does the {item} feel?', 'Like it was made for my hand. It was.'])},
+  {id: 'epic_skyiron', feat: ['iq-m5-228'], where: 'hall,town,camp', w: .7,
+    live: g => { const E = (g.realm || {}).epics || {}; const sky = Object.values(g.heroes || {}).some(x => Object.values(x.gear || {}).some(q => q && q.sky)); return sky ? {k: 'piece'} : (E.walked || {}).karrow ? {k: 'underway'} : null; },
+    say: L('That skyiron piece is lighter than it looks.', 'Blue-grey, like a winter sky. Skyiron.', 'We could go under the mountains now. The lamps are lit.', 'Our lamps, still burning down there. I like knowing that.'),
+    ex: L(['Is it true you can walk under the mountains now?', 'All the way to Cinderhold. Lamps the whole way.'], ['Is skyiron really from the sky?', 'So the kings said. It\'s cold enough to believe it.'])},
+  {id: 'epic_runner', feat: ['iq-m5-228'], where: 'hall', w: 1,
+    live: g => { const C = (((g.realm || {}).couriers || {}).list) || []; return C.some(c => c.kind === 'runner') ? {} : null; },
+    say: L('A Wealdkin runner came in at dawn and left before breakfast.', 'The runner from Larkspire was here. Didn\'t stop for a drink.', 'awed|Ran all the way from the forest, that one. Didn\'t look tired.'),
+    ex: L(['Was that the runner from Larkspire?', 'Gone already. They don\'t stop.'], ['What did the runner bring?', 'The makers\' work. Go and look.']),
+    house: L('A runner from the forest left a parcel at the gate.', 'Light on his feet, that Wealdkin runner. Gone before we could thank him.')},
+  {id: 'epic_joining', feat: ['iq-m5-228'], where: 'hall', w: .9,
+    live: g => { const J = ((((g.realm || {}).qd || {}).join) || []).find(j => /^epic:/.test(j.q || '')); return J ? {name: J.name} : null; },
+    say: L('{name} said they\'d join us if we had a bed. We should find one.', 'I hope {name} comes. We could use someone like that.', 'A bed for {name}, that\'s all it would take.'),
+    ex: L(['Any word of {name}?', 'Waiting on a bed, last I heard.'], ['Would {name} fit in here?', 'Better than some of us, I\'d say.'])},
   /* dungeons that fill again and rumours that are sometimes wrong (iq-m5-188) */
   {id: 'refill', feat: ['iq-m5-188'], where: 'hall,town,camp', w: 1.3,
     live: g => { const S = (g.realm && g.realm.sites) || {}; for (const id of Object.keys(S)){ const f = S[id] && S[id].fill; if (f && f.k === 'new' && liveSite(id)) return {site: siteName(id), coming: f.at != null && day(g) < f.at}; } return null; },
@@ -279,7 +321,46 @@ export const TOPICS = [
     ex: L(['won|Did you see {by} run?', 'Back the way they came, carrying their own.'],
       ['lost|tense|What did {by} take?', 'Enough to hurt. Not enough to stop us.']),
     folk: L('won|Heard the «G» hall saw off raiders. Good for them.', 'lost|They say raiders got into the «G» vault. Shocking.'),
-    house: L('won|Sweep the yard. Raiders leave a mess even when they lose.', 'lost|grieving|Tidy what they broke. Quietly now.')}
+    house: L('won|Sweep the yard. Raiders leave a mess even when they lose.', 'lost|grieving|Tidy what they broke. Quietly now.')},
+  /* the history audit's gaps (iq-m5-216): the bell rung as raiders passed, the bridge washed out and mended, the
+     ferryman fetched by his bell, Gull Rock's evening tide home, a piece fitted by a local craft, a wake's mark */
+  {id: 'bell_rung', feat: ['iq-m5-216'], where: 'town,hall,camp', w: 2,
+    live: g => { const B = (g.realm && g.realm.bells) || [], t = g.clock || 0, b = B.filter(x => t >= x.at && t - x.at <= 48*HOUR).slice(-1)[0]; return b ? {town: placeName(b.place) || 'the town', by: b.name || 'raiders'} : null; },
+    say: L('tense|They rang the bell in {town}. Riders on the road to the hall.', 'tense|{by}, they said. Riding for our gate.', 'A bell that carries news. Good folk in {town}.',
+      'tense|If the bell rang in {town}, they\'re half a day out at most.', 'weary|Bells and riders. No rest this week.'),
+    ex: L(['tense|Did you hear about the bell in {town}?', 'I did. The hall will be ready for them.'],
+      ['Who rang it, the watch?', 'The watch in {town}. They saw {by}\'s colours go by.'],
+      ['tense|Will the bell make any difference?', 'It tells us when. That\'s worth something.']),
+    folk: L('tense|The bell rang for riders on the hall road.', 'Riders went by in a hurry. The watch rang the bell.'),
+    keeper: L('tense|Our bell rang when those riders passed. Making for your hall, I\'d say.', 'The watch rang the bell for a band of riders. Yours, were they?')},
+  {id: 'bridge_wash', feat: ['iq-m5-216'], where: 'town,camp', w: 1.4,
+    live: g => { const W = (g.realm && g.realm.washouts) || [], d = day(g), w = W.filter(x => d - x.day < 7 || (x.seen != null && d - x.seen <= 4)).slice(-1)[0];
+      return w ? {near: w.near || 'the road', k: d - w.day < 7 ? 'mending' : 'mended'} : null; },
+    say: L('mending|weary|Still the ford by {near}. My boots won\'t dry.', 'mending|They\'re mending that bridge by {near}. A week, they say.', 'mending|Carpenters out on the river by {near}.',
+      'mended|New bridge by {near}. Fresh timber all the way over.', 'mended|Dry feet by {near} again.', 'mended|They built that bridge back quicker than I thought.'),
+    ex: L(['mending|weary|The ford again?', 'Until they finish the bridge by {near}.'], ['mending|Will the bridge be done soon?', 'A week, the carpenters said. Maybe less.'],
+      ['mended|Did you see the new bridge by {near}?', 'Walked over it. Smells of pine.'], ['mended|Sounder than the old one, that bridge.', 'It\'d have to be.']),
+    folk: L('mending|The flood took the bridge by {near}.', 'mended|They\'ve the bridge by {near} up again.'),
+    keeper: L('mending|Mind the road by {near}. The bridge is down and the ford\'s no joke.', 'mended|The bridge by {near} is open again. Saves an hour.')},
+  {id: 'ferry_bell', feat: ['iq-m5-216'], where: 'town,camp', w: 1.2,
+    live: g => { const T = g.realm && g.realm.trip, e = T && (T.events || []).filter(x => x.id === 'ferryman' && x.done).slice(-1)[0]; return e ? {ferry: (e.ferry && e.ferry.name) || 'the ferry'} : null; },
+    say: L('One pull of the bell and the ferryman came over. Easy as that.', 'I liked the ferryman\'s hut. Smoke from the chimney and all.', 'wry|Who rang the ferry bell so hard? I\'m still deaf.',
+      'The river was broad at {ferry}. Glad of the boat.'),
+    ex: L(['Did you pay the ferryman?', 'Fair fare, too. He earned it with that pole.'], ['How long did he take to come over?', 'Long enough to wonder if he heard the bell.'],
+      ['Is the ferry quicker than the road round?', 'By half a day at {ferry}.'])},
+  {id: 'gull_back', feat: ['iq-m5-216'], where: 'town', w: 1.4,
+    live: g => { const G = g.realm && g.realm.gull, f = G && G.finds && G.finds[G.finds.length - 1]; return f && f.day === day(g) ? {k: f.k === 'cave' && !f.won ? 'cave' : f.rough ? 'rough' : 'calm'} : null; },
+    say: L('calm|Solid ground. I\'ll never take it for granted.', 'calm|The tide brought us home kindly.', 'rough|weary|That crossing back was worse than the one out.', 'cave|gloomy|We should have left that cave alone.',
+      'The skipper hummed the whole way home.'),
+    ex: L(['How are your sea legs?', 'Still on the boat, I think.'], ['calm|Would you sail out to Gull Rock again?', 'On a day like this, gladly.'], ['rough|weary|Never again?', 'Until the next time.'])},
+  {id: 'fitted', feat: ['iq-m5-216'], where: 'town', w: 1,
+    live: (g, o) => { const h = o && o.name && hero(g, o.name), d = day(g); if (!h) return null; const it = Object.values(h.gear || {}).find(x => x && x.fit && x.fit.day === d); return it ? {place: placeName(it.fit.place) || 'here'} : null; },
+    say: L('Feel this. They did a proper job on it.', 'It sits better already.', 'The fitters in {place} know their trade.', 'I\'ll think kindly of {place} when it\'s cold below.'),
+    ex: L(['Worth the coin, that fitting?', 'Ask me when we\'re knee deep in a flooded passage.'], ['Did they fit your piece or mine?', 'Mine. Yours can wait its turn.'])},
+  {id: 'wake_mark', feat: ['iq-m5-216'], where: 'town', w: 1,
+    live: (g, o) => { const h = o && o.name && hero(g, o.name), W = h && h.scrip && h.scrip.wakes, w = W && W[W.length - 1]; return w && w.day === day(g) ? {place: placeName(w.place) || 'the village', saint: w.saint || 'the saint'} : null; },
+    say: L('Another mark on my scrip. A wake counts for something.', 'I walked behind {saint} today. It felt right.', 'Small shrines are holy too.', 'The priest at {place} marked my scrip.'),
+    ex: L(['Is that a new mark on your scrip?', 'From the wake at {place}. Not a station, but it counts for me.'], ['Did you follow the procession?', 'All the way round the green.'])},
 ];
 /* ---------------------------------------------------------------- reunions (iq-m5-202, the user by the parent session):
    a hero back from mending, a lent day with another guild, a squad home to the Quarter, a member back in their seat as the
@@ -332,6 +413,27 @@ export function reunionExchange(g, name, o, r, seen){ const R = r || Math.random
   const teller = v.side === 'them' ? (others.find(n => n !== name) || name) : replyBy, news = backNews(g, v.rec, [name].concat(here), R).filter(t => !(seen && seen(t))).slice(0, 1);
   return {text: l.text, by: name, mood: l.mood, fam: 'reunion', topic: 'reunion', reply: {name: replyBy, text: l.reply}, more: news.map(t => ({name: teller, text: t}))}; }
 export const REUNION_TOPIC = REUNION; TOPICS.push(REUNION);
+/* the Party Finder (iq-m5-211): one of the Company, or a hand from the hall, setting out to run another guild's dungeon (the
+   farewell), out with them, a stand-in in their seat, on the way back; a hero on the queue waiting for word. Read from the
+   save (g.realm.loans of kind finder, g.realm.finder.queue); the one away is never named, as they cannot hear it. The
+   welcome home is the reunion's ('loan', sim/backs.js) and catching up inside a dungeon the run's rejoin (run.rejoined) */
+const FINDER_T = {id: 'finder', feat: ['iq-m5-229'], where: 'hall,town,camp', w: 2,
+  live: (g, o) => { const R = g.realm || {}, runs = (R.loans || []).filter(L => L.kind === 'finder'), M = members(g), T = R.trip || {};
+    const L = runs.find(x => M.includes(x.name) && x.name !== (o && o.name)) || runs.find(x => x.name !== (o && o.name));
+    if (L){ const st = L.comp && (T.stand || {})[L.name], k = L.phase === 'back' ? 'soon' : L.phase === 'out' && (g.clock || 0) - L.start < 6*HOUR ? 'leaving' : 'away';
+      return Object.assign({k, guild: L.guild, ours: L.comp ? 'company' : 'hall'}, st && st !== (o && o.name) ? {s: 'stand', stand: st} : st ? {s: 'standing'} : {}); }
+    const Q = ((R.finder || {}).queue || []).map(e => e.name); if (o && o.name && Q.includes(o.name)) return {k: 'queued'};
+    return null; },
+  say: L('leaving|They\'ve set off to run a dungeon with {guild}. Seems odd without them.', 'leaving|wry|Lent out to {guild}. They\'d better bring something back.', 'leaving|tense|I hope {guild} know what they\'ve got.',
+    'away|Wonder how the run with {guild} is going.', 'away|wry|If {guild} send ours back with a scratch, they\'ll hear about it.', 'away|Quiet without them. Can\'t say I like it.', 'away|tense|No word from {guild} yet.',
+    'company|away|One short. We\'ll manage.', 'stand|{stand}\'s doing well in that seat.', 'stand|wry|{stand} keeps looking at the door, waiting to hand the seat back.', 'standing|I\'m only keeping the seat warm. It\'s not mine.',
+    'standing|wry|Don\'t get used to me. I\'m off home when they\'re back.', 'soon|They\'re on the road back from {guild}\'s run. Not long now.', 'soon|Back by tomorrow, they reckon.',
+    'queued|If some guild wants a hand, I\'m free.', 'queued|The Steward says another guild might ask for me.', 'queued|wry|Waiting on word from the wall. Someone will want a hand.', 'queued|I wouldn\'t mind seeing how another guild works a dungeon.'),
+  ex: L(['leaving|Did they say goodbye?', 'At the gate. Told us not to eat their share of the bread.'], ['leaving|tense|Do you trust {guild}?', 'Enough for one run. We\'ll see after.'],
+    ['away|How long do these runs take?', 'Long as the dungeon wants. A day or two, with the roads.'], ['away|wry|Think {guild} will split it fair?', 'They\'d better. We know where they live.'],
+    ['stand|Is {stand} staying on after?', 'Only till ours is back. Then home.'], ['standing|How long are you with us?', 'Till the one whose seat this is gets back.'],
+    ['soon|Any word?', 'On the road back. They\'ll have a story.'], ['queued|Would you go, if a guild asked?', 'In a heartbeat. New faces, new halls.'], ['queued|wry|Bored at the hall?', 'Bored enough to run someone else\'s dungeon.'])};
+TOPICS.push(FINDER_T);
 export const NEWS_LINES = NEWS;
 
 /* the place ideas of the third batch (sim/pursuits.js), whose doings a friend talks about */
@@ -427,19 +529,27 @@ export const FEATURES = {
   'iq-m5-224': {what: 'the working country, water at the banks, packs and bedrolls on the road', topics: ['worked', 'water', 'kit']},
   'iq-m5-197': {what: 'raids: squads called home, raiders on the road', topics: ['raid_coming', 'raid_after'], battle: ['raid', 'raidBack'], wall: ['raid_call']},
   'iq-m5-206': {what: 'the guild growing: the hall filling, new hands, captains, squads out, on guard or drilling, a hire held for the gold (the mood families and lines in sim/growtalk.js, heard at the hall)', mood: ['crowd', 'newhands', 'captains', 'squadsout', 'guarding', 'training', 'tight'], wall: ['you_grow', 'you_grow_bad', 'you_captain', 'you_squads']},
+  'iq-m5-209': {what: 'a named monster waiting for the guild, left by the squads to the Company (the mood family nemesis and its lines in sim/growtalk.js, heard at the hall)', mood: ['nemesis']},
+  'iq-m5-228': {what: 'epic journeys E6 to E8: the other journeys, Larkspire and its makers, the story\'s journeys, skyiron and the Underway', topics: ['epic_waits', 'epic_trailhead', 'epic_journey', 'epic_larkspire', 'epic_makers', 'epic_skyiron', 'epic_runner', 'epic_joining']},
+  'iq-m5-229': {what: 'the Party Finder: a hero out on another guild\'s run, the farewell, a stand-in in the seat, on the way back, a name on the queue; the welcome home and catching up inside a dungeon', topics: ['finder'], run: ['rejoin'], wall: ['pf_ask', 'pf_offer', 'pf_take', 'pf_thanks', 'pf_grumble', 'pf_short']},
+  'iq-m5-232': {what: 'the way forced when the party gets nowhere (the progress watchdog)', run: ['forced']},
+  'iq-m5-216': {what: 'the history audit\'s gaps: the bell when raiders pass, the bridge mended, the ferryman\'s bell, Gull Rock\'s way home, a local fitting, a wake\'s mark', topics: ['bell_rung', 'bridge_wash', 'ferry_bell', 'gull_back', 'fitted', 'wake_mark']},
   'iq-m5-226': {what: 'a master\'s ways by grade: seen, answered, hurting and its last stand in a fight, and talked over afterwards', topics: ['master_ways'], battle: ['mechCall', 'mechBack', 'mechDone', 'mechDoneBack', 'mechBad', 'fury', 'furyBack']},
-  'iq-m5-238': {what: 'a dungeon cleared at Heat 3 or Heat 5, written in the Book of Deeds, talked over for a few days after', topics: ['heat_cleared']},
-  'iq-m5-209': {what: 'a named monster waiting for the guild, left by the squads to the Company (the mood family nemesis and its lines in sim/growtalk.js, heard at the hall)', mood: ['nemesis']}
+  'iq-m5-238': {what: 'a dungeon cleared at Heat 3 or Heat 5, written in the Book of Deeds, talked over for a few days after', topics: ['heat_cleared']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
   master_ways: ['servants', 'ground', 'rite', 'ward', 'twin', 'last'].map(k => ({k, site: 'the Frost Vault'})),
+  bell_rung: [{town: 'Greywater', by: 'The Gilded Horn'}], bridge_wash: [{near: 'Fenwick', k: 'mending'}, {near: 'Fenwick', k: 'mended'}], ferry_bell: [{ferry: 'Fenwick Ferry'}],
+  gull_back: [{k: 'calm'}, {k: 'rough'}, {k: 'cave'}], fitted: [{place: 'Saltmere'}], wake_mark: [{place: 'Millbrook', saint: 'Saint Aldric'}],
+  finder: [{k: 'leaving', guild: 'The Gilded Horn', ours: 'company'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company', s: 'stand', stand: 'Halvard'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company', s: 'standing'}, {k: 'soon', guild: 'The Gilded Horn', ours: 'hall'}, {k: 'queued'}],
   worked: [{land: 'fen'}, {land: 'cinder'}], water: [{}], kit: [{}],
   tac_plan: [{lead: 'Brann'}], beds: [{lodge: 'the bunkhouse', full: true}], muster: [{cap: 'Halvard', order: 'roads', n: 4}],
   waits: [{k: 'request', rival: 'The Gilded Horn'}, {k: 'path'}], scenes: [{place: 'Greywater'}],
   epic_ask: [{}], epic_on: [{low: 'the light'}, {low: null}], epic_done: [{}],
+  epic_waits: [{story: true, season: false}], epic_trailhead: [{place: 'Cragfoot'}], epic_journey: [{road: 'the Greenway'}], epic_larkspire: [{}], epic_makers: [{item: 'The Bow That Sings'}], epic_skyiron: [{k: 'piece'}], epic_runner: [{}], epic_joining: [{name: 'Maud Ferrers'}],
   refill: [{site: 'the Sunken Crypt', coming: true}], tale: [{site: 'the Sunken Crypt', wrong: 'worse'}, {site: 'the Sunken Crypt', wrong: 'better'}, {site: 'the Sunken Crypt', wrong: null}],
   pursuit: [{mate: 'Wren', doing: 'out on the ice, fishing'}], stress_self: [{edge: true}], stress_mate: [{mate: 'Odrin'}],
   nerve: [{k: 'fear', fear: 'the dark'}, {k: 'honour'}, {k: 'virtue'}], deeds: [{k: 'deed'}, {k: 'fame'}], follow: [{k: 'hunt'}, {k: 'howe'}],

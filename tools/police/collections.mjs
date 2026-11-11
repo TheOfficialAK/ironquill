@@ -38,14 +38,14 @@ export async function data(){
     for (const k of KINDS) for (const reg of [undefined, null, 'vellmarch', 'cinder']){ const v = C.collBoon(g, k, reg); if (v > C.COLL_CAP + 1e-9) err(`Every book at its most gives ${k} ${v}, past the cap ${C.COLL_CAP}.`); }
     if (C.collBoon(g, 'renown') || C.collBoon(g, 'xp')) err('collBoon answers for renown or XP.'); }
   // a HOW on every deed, chapter and record, and the page
-  const keys = ['collections', 'collCap', 'deeds', 'deedHint', 'fame', 'fameFirst', 'fameDeep', 'fameHero', 'fameFrom', 'honours', ...D.CHAPTERS.map(c => 'deedch:' + c.k), ...D.DEEDS.map(d => 'deed:' + d.id)];
+  const keys = ['collections', 'collCap', 'deeds', 'deedHint', 'fame', 'fameFirst', 'fameDeep', 'fameHero', 'fameFrom', 'honours', ...D.CHAPTERS.map(c => 'deedch:' + c.k), ...D.allDeeds().map(d => 'deed:' + d.id)];
   for (const k of keys){ const t = TP.tipOf(k); if (!t || !t.title || !t.what) err(`No tip for ${k}.`, 'src/view/tips.js'); else { if (!t.how) err(`The tip ${k} has no HOW.`, 'src/view/tips.js'); if (t.page !== 'collections') err(`The tip ${k} does not lead to the handbook's collections page.`, 'src/view/handbook.js'); } }
   if (!HB.HANDBOOK.some(p => p.id === 'collections')) err('The handbook has no page on collections.', 'src/view/handbook.js');
-  const ids = new Set(); for (const d of D.DEEDS){ if (ids.has(d.id)) err(`Two deeds share the id ${d.id}.`, 'src/sim/deeds.js'); ids.add(d.id); if (!D.chapterOf(d.ch)) err(`The deed ${d.id} is in no chapter.`, 'src/sim/deeds.js'); }
+  const ids = new Set(); for (const d of D.allDeeds()){ if (ids.has(d.id)) err(`Two deeds share the id ${d.id}.`, 'src/sim/deeds.js'); ids.add(d.id); if (!D.chapterOf(d.ch)) err(`The deed ${d.id} is in no chapter.`, 'src/sim/deeds.js'); }
   for (const c of D.CHAPTERS) if (D.chapterOpen(c) && !D.deedsOf(c.k).length) err(`The open chapter ${c.name} has no deeds.`, 'src/sim/deeds.js');
   // 9A: never a count
   const COUNT = /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|some|all|most|none) of the\b|\bout of\b|\bleft\b|\bremain|\bmore deeds?\b|\bstill to\b/i;
-  for (const d of D.DEEDS) if (COUNT.test(d.hint.replace(/Grade [IVX]+/g, ''))) err(`The hint for ${d.id} reads like a count: "${d.hint}".`, 'src/sim/deeds.js');
+  for (const d of D.allDeeds()) if (COUNT.test(d.hint.replace(/Grade [IVX]+/g, ''))) err(`The hint for ${d.id} reads like a count: "${d.hint}".`, 'src/sim/deeds.js');
   { const g = G.newGuild(); D.checkDeeds(g); for (const c of D.CHAPTERS){ const P = D.chapterPage(g, c.k); if (P.hints.length > D.HINTS_SHOWN) err(`The chapter ${c.name} shows ${P.hints.length} hints.`, 'src/sim/deeds.js'); } }
   { const src = read('src/view/collectsheet.js'); if (/OF \$\{|\$\{[^}]*\} OF |\.length\} (deeds|of)/.test(src) || /deeds left|deeds to go|still to do/i.test(src)) err('The collections sheet draws a count ("N OF M", what is left).', 'src/view/collectsheet.js'); }
   // old saves: their deeds read back, quietly

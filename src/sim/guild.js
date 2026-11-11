@@ -61,7 +61,7 @@ const VALUE_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
 export function newGuild(){ return fixGuild(blank()); }
 function blank(){
   return {v: 1, gold: 0, heroes: {}, stash: [], materials: {scrap: 0, dust: 0, essence: 0, ember: 0}, applied: null, nextItem: 1, notes: [],
-    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true, fitGear: 'all', quests: 'all', heat: 0, heatBar: []}, bonds: {}, memory: [], contracts: 0,
+    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true, fitGear: 'all', quests: 'all', heat: 0, heatBar: [], finder: 'steward'}, bonds: {}, memory: [], contracts: 0,
     clock: 0, rooms: {}, project: null, recruits: [], perks: {}, realm: null};
 }
 export function fixGuild(g){
@@ -243,7 +243,7 @@ export function clearStash(g){
   // guild needs (the next rooms, the forge's working stock) and sells the rest; without one, the old rule by rarity
   const smith = ((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0, need = smith ? matNeed(g) : null;
   const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]);      // the richest salvage first
-  for (const it of order){ if (it.locked || keptFor(g, it) || wanted(g, it) || (it.forHero && g.heroes[it.forHero])) continue;      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
+  for (const it of order){ if (it.locked || it.maker || keptFor(g, it) || wanted(g, it) || (it.forHero && g.heroes[it.forHero])) continue;      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
     if (wouldLearn(g, it)){ salvage(g, it.uid); salvaged++; continue; }      // a legendary nobody wants teaches the forge its power (the Armourer's Roll, iq-m5-199)
     if (need){ const y = salvageYield(it), use = Object.keys(y).some(k => (need[k] || 0) > 0);
       if (use){ const got = salvage(g, it.uid) || {}; for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; } else { gold += sell(g, it.uid); sold++; } continue; }
@@ -254,7 +254,7 @@ export function clearStash(g){
 export function tidy(g){
   clearStash(g);
   if (g.stash.length <= stashCap(g) + 10*((g.perks || {}).vault || 0)) return;
-  const order = g.stash.filter(it => !it.locked && !keptFor(g, it)).sort((a, b) => (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));
+  const order = g.stash.filter(it => !it.locked && !it.maker && !keptFor(g, it)).sort((a, b) => (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));
   let salvaged = 0, sold = 0, gold = 0;
   while (g.stash.length > stashCap(g) + 10*((g.perks || {}).vault || 0) && order.length){
     const it = order.shift();

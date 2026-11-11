@@ -34,6 +34,12 @@ export const RUN_BANK = [
     live: run => { const J = run.rejoined; return J && J.name && run.t - (J.t || 0) < 90 && !run.inFight ? {k: 'in', b: J.name} : null; },
     ex: X(['in|There you are, {b}. Took your time.', 'The way down was longer than they said.'], ['in|Welcome back, {b}. Grab a torch.', 'Good to be back. What have I missed?'],
       ['in|tense|You found us. Anything follow you down?', 'Nothing I didn\'t deal with on the stairs.'])},
+  /* the way forced when the party got nowhere for a while (the progress watchdog, sim/progress.js: run.prog.warn) */
+  {id: 'forced', feat: ['iq-m5-232'], a: 'any', b: 'other',
+    live: run => { const W = run.prog && run.prog.warn, w = W && W[W.length - 1]; return w && !run.inFight && run.t - w.t < 120 ? {k: w.rung >= 3 ? 'found' : 'stuck'} : null; },
+    ex: X(['stuck|wry|We were going round in circles back there.', 'Twice past the same skull. I counted.'], ['stuck|weary|That was a long while for nothing.', 'It happens. At least we\'re moving now.'],
+      ['stuck|tense|Something about this place turns you round.', 'Then we trust the walls less and each other more.'], ['found|Lucky someone left marks on those walls.', 'Lucky, or they got lost here too.'],
+      ['found|wry|Good thing one of us reads scratches.', 'Next time I\'m bringing chalk of my own.'])},
   {id: 'stress', feat: ['iq-m5-190'], a: 'other', b: 'about',
     live: run => { const S = (run.heroes || []).find(h => h.alive && !h.downed && h.shaken); if (S) return {k: 'shaken', b: S.name};
       const V = (run.heroes || []).find(h => h.alive && !h.downed && h.virtue); return V ? {k: 'virtue', b: V.name, swap: true} : null; },

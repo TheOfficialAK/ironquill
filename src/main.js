@@ -14,7 +14,7 @@ import { keepBackup, readBackup, keepLast, launchWipe, keepMany } from './net/ba
 import { swapSaves, saveSummary, finishSwap, recordOf, newId as swapId } from './sim/twosaves.js';      // two saves, rolling: NEW GAME and SWITCH TO PREVIOUS GUILD (iq-m5-223)
 import { trimSave } from './sim/trim.js';      // what grows without end, kept to what the player and the sim read (iq-m5-145)
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
-import { as3d, dungeon3d, inside3d } from './world/catalogue.js';
+import { as3d, dungeon3d, inside3d, dungeonPieces } from './world/catalogue.js';
 import { SEASON, viewSeason, GIANT_SCALE } from './world/rules.js';
 import { seasonAt, today as todayOf, dateWord, onDay } from './sim/calendar.js';
 import { worksOf, worksKey, WORK_KINDS } from './world/works.js';
@@ -25,6 +25,7 @@ import { DEPTH } from './gfx/depth.js';
 import { epicOn, epicHolds, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
 import { floorLook } from './view/settinglook.js';
+import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dressing, for its pieces in 3D under the open sky, iq-m5-216)
 import { beyondScene } from './view/beyondscene.js';      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
@@ -35,7 +36,13 @@ import { HallMap, daylight } from './view/hallmap.js';
 import { skyNow, precipFor, mistAt, WX_HERE, asMix } from './view/wxmix.js';      // the sky as it is seen, one eased picture for every view (iq-m5-094)
 import { RealmMap } from './view/realmmap.js';
 import { Cloud } from './net/cloud.js';
+import { readServerClock, awayFrom, stampS, stampOf, CLOCK } from './net/servertime.js';      // time away by the server's clock (iq-m5-216)
 import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
+/* one of the Company back from a Party Finder run joins the contract being played (iq-m5-211): the join is kept in the
+   run's options, so the replay takes them in on the same tick (sim/run.js joinRun) */
+const joinLive = (g, name) => { const T = g.realm && g.realm.trip; if (!run || run.result || !run.ropts || !T || T.phase !== 'delve' || run.site !== T.site || !g.heroes[name]) return false;
+  const gs = startOf(g, siteById(run.site), [name]), p = gs.party.find(q => q.name === name); if (!p) return false;
+  (run.ropts.joins || (run.ropts.joins = [])).push({tick: run.tick + 1, p, gh: gs.heroes[name]}); if (!(T.party || []).includes(name)) T.party.push(name); return true; };
 import { tickHall } from './sim/hall.js';
 import { tripStep, tripBack, contractOpts, sceneNow, partyAt, readyFor } from './sim/trip.js';
 import { nightPace } from './sim/dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)
@@ -77,6 +84,7 @@ import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, d
 import { startSummary } from './view/startinfo.js';
 import { fullHeight } from './view/screenfit.js';      // the whole screen, to its foot (iq-m5-113)
 startDone('books');      // the game's code has loaded (src/boot.js painted the start page while it did)
+readServerClock();      // the server's time, read once while the art and fonts load (src/net/servertime.js; restore waits for it, briefly)
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
@@ -156,7 +164,9 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
     { const PB = globalThis.__IQ_PREBAKE; if (PB) PB.push({ms: Math.round(performance.now() - tb0), pending: !!townView.pending, depth: !!DEPTH.skipped, view: !!c.skipped}); }      // (tools/townopen135.cjs)
     if (!townView.pending && !DEPTH.skipped && !c.skipped) c.prebaked = true; return true; }
   return false; };
+import { FINDER_HOOKS } from './sim/finder.js';
 let run = null, speed = 1, acc = 0, last = performance.now(), vclock = performance.now()/1000, dev = {}, safeTop = 0, paused = false, base = {v: 0, seed: null};
+FINDER_HOOKS.join = joinLive;      // (the Party Finder's member joining a contract under way, iq-m5-211)
 let catchUp = null;                                           // time away still being worked through
 let warming = false;                                          // the game's first frame drawn unseen behind the start page (iq-m5-088)
 let pendingWatch = null;                                      // a happening to show when its town opens (view/townstage.js)
@@ -196,7 +206,7 @@ hud.loadErr = LOAD.problem && LOAD.source === 'new' ? 'The save on this device c
    (lastOk), so a new guild never takes the copy's place */
 let lastOk = LOAD.source !== 'new', lastForce = false;
 let swapping = false;      // (iq-m5-223) a swap of the two saves under way: nothing is saved over it
-function saveGuild(){ if (swapping) return; try { trimSave(guild); const str = JSON.stringify(guild); localStorage.setItem('ironquill.guild', str); hud.saveErr = null;
+function saveGuild(){ if (swapping) return; try { trimSave(guild); guild.atS = stampS(); const str = JSON.stringify(guild); localStorage.setItem('ironquill.guild', str); hud.saveErr = null;
   if (lastOk){ keepLast({build: guild.build || null, by: window.APP_VERSION || null, at: Date.now(), why: 'last', guild: str}, lastForce); lastForce = false; } try { localStorage.setItem('ironquill.start', JSON.stringify(startSummary(guild))); } catch (e) {} } catch (e) { hud.saveErr = 'Could not save on this device: its storage is full.'; } hud.savedAt = performance.now()/1000; }
 /* the launch's new guild from zero (iq-m5-131, docs/launch-wipe.md): only when the game is opened with ?newguild=<id>,
    signed in with the cloud read (or with no cloud), and only once per id; the player types NEW GUILD to confirm. The
@@ -405,7 +415,7 @@ function sceneFrame(sr){
   const cam = all.length ? [all.reduce((a, e) => a + e.x, 0)/all.length, all.reduce((a, e) => a + e.y, 0)/all.length] : d.spots.mid;
   for (const h of sr.heroes) h.nameTag = true;
   if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
-  const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low).concat(d._r3, d.vobjs || []).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
+  const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [])      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
   if (d.under) return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'});
   const XS = crossStage(sr) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
@@ -546,7 +556,7 @@ const cloud = new Cloud({
   // (iq-m5-131: the cloud's guild migrated like a local one; a contract its save cannot replay begins again at its door)
   adopt: s => { if (s.guild) { const fresh = s.guild.wipe && s.guild.wipe !== guild.wipe; guild = adoptGuild(s.guild); guild.build = window.APP_VERSION || null; hud.loadErr = null; hud.loadWhere = null;
       if (fresh){ know = Object.assign({}, s.know || {}); growth = Object.assign({}, s.growth || {}); heard = []; saveKnow(); saveHeard(); try { localStorage.setItem('ironquill.growth', JSON.stringify(growth)); } catch (e) {} }      // (the launch's new guild: none of the old one's lessons)
-      saveGuild(); } replay(s); if (run && run.result) settleRun(); resumeDelve(); beginAway((Date.now() - s.at)/1000); try { localStorage.setItem(SAVE, localSnap()); } catch (e) {} },
+      saveGuild(); } replay(s); if (run && run.result) settleRun(); resumeDelve(); beginAway(awayFrom(s.at, stampOf(s.serverAt) || (s.guild && s.guild.atS)));      /* by the cloud head's own server stamp (iq-m5-216): another device's clock never skips or repeats time */ try { localStorage.setItem(SAVE, localSnap()); } catch (e) {} },
   setBase: (v, seed) => { base = {v, seed}; try { const s = load(); if (s){ delete s.guild; s.baseV = v; s.baseSeed = seed; localStorage.setItem(SAVE, JSON.stringify(s)); } } catch (e) {} },      // (an older build's snapshot loses its copy of the guild here too, iq-m5-145)
   pause: p => { paused = p; acc = 0; last = performance.now(); },
   flushLocal: () => save()
@@ -580,7 +590,9 @@ async function restore(){
     // a save from before the realm: its contract is not tied to a trip, so the guild starts the realm from the hall
     if (run && !(trip() && trip().phase === 'delve' && trip().seed === run.seed)){ if (run.result) run = null; else { run = null; } }
     if (run && run.result) settleRun();
-    const away = s ? (Date.now() - (guild.at || s.at)) / 1000 : 0;
+    // (iq-m5-216) measured by the server's clock: never more than it says, never negative; offline the device's, capped
+    await readServerClock();
+    const away = s ? awayFrom(guild.at || s.at, guild.atS) : 0;
     guild.at = Date.now();
     resumeDelve();
     if (away > 30) beginAway(away);
@@ -726,7 +738,7 @@ function frame(now){
   } else if (mode === 'scene'){                               // an event on the road, played out where it happens
     sceneWV.tick(vdt * Math.max(speed, 1) * PACE); sceneWV.draw(wg, sceneFrame(sv), 1, vt); sceneWV.minLabelY = (hud.headerB || safeTop + 30) + 4; sceneWV.drawLabels(ug, k, ui.width); hud.tagHits = [];
   } else {
-    if (run && run.d){ const d = run.d; if (!d._d3) d._d3 = dungeon3d(d.props).concat(inside3d(giantOf(run) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js)
+    if (run && run.d){ const d = run.d; if (!d._d3) d._d3 = dungeonPieces(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {lie: giantOf(run) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, open: !!(floorLook(run, d) || {}).open, dress: propsOf(d, run)});      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js; under the open sky its yard's things too, iq-m5-216)
       run.buildings = d._d3.length ? d._d3.filter(q => run.explored[q.y*d.W + q.x]).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
     if (run && run.d){ const CB = campBuildings(run); if (CB.length) run.buildings = (run.buildings || []).concat(CB); }
     if (run && run.d){ const DB = dressBuildings(run); if (DB && DB.length) run.buildings = (run.buildings || []).concat(DB); }      // the rooms' standing furniture by their kind, view only (view/dundress.js, iq-m5-209)      // a night's camp inside the dungeon: its bedrolls, barricade and kit (view/dungeoncamp.js, iq-m5-130)
@@ -908,9 +920,11 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   SV.onWake = () => { const K = SV.kept; SV.kept = null; if (K){ hud.modal = K.modal; hud.follow = K.follow; hud.followSquad = K.followSquad; } };
   canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', cancel);
   document.addEventListener('gesturestart', e => e.preventDefault());
-  document.addEventListener('visibilitychange', () => { if (document.hidden){ lastForce = true; save(); guild.leftAt = Date.now(); }
-    else if (!paused){ const away = (Date.now() - (guild.leftAt || Date.now())) / 1000; guild.at = Date.now();
-      if (away > START_TUNE.resume && !START.on){ openStart('resume', Object.assign(startSummary(guild), {at: guild.leftAt || Date.now()})); }      // back after a while: the start page, while the chronicle is read
+  document.addEventListener('visibilitychange', async () => { if (document.hidden){ lastForce = true; guild.leftAt = Date.now(); guild.leftAtS = stampS(); save(); }
+    else if (!paused){ const left = guild.leftAt || Date.now(), leftS = guild.leftAtS; guild.at = Date.now(); last = performance.now();
+      await readServerClock(1500);      // (iq-m5-216: the server's clock read again; the phone's clock may have been moved while away)
+      const away = awayFrom(left, leftS); guild.leftAt = null; guild.leftAtS = null;
+      if (away > START_TUNE.resume && !START.on){ openStart('resume', Object.assign(startSummary(guild), {at: left})); }      // back after a while: the start page, while the chronicle is read
       if (away > 30 && !catchUp) beginAway(away); last = performance.now(); } });
   // the start page's way in from the keyboard too (Enter or Space)
   document.addEventListener('keydown', e => { if (START.on && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); startContinue(); } });
@@ -964,7 +978,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     document.body.appendChild(inp); inp.focus(); inp.select(); };
   window.__iq = {get view(){ return view; }, get guild(){ return guild; }, get saver(){ return SV; }, get dev(){ return dev; }, get raidCam(){ return raidCam; }, get realmMap(){ return realm; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
     advance: secs => advance(secs), away: secs => beginAway(secs), townReady: id => { const c = towns.get(id); return !!(c && c.ready && c.prebaked); },      // (the first-open timing, tools/firstrun132.cjs)
-    get catching(){ return catchUp; }, get sceneRun(){ return sceneRun; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
+    get catching(){ return catchUp; }, get clock(){ return CLOCK; }, get sceneRun(){ return sceneRun; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
     // the light (view/lightcast.js): on = stopped by walls, soft = the soft light (off: the old banded pools)
     lightcast: async (on, soft) => { const {LIGHTCAST} = await import('./view/lightcast.js'); if (on != null) LIGHTCAST.on = !!on; if (soft != null) LIGHTCAST.soft = !!soft; return Object.assign({}, LIGHTCAST); },
     zoom: (z, mode) => { const m = mode || hud.mode; if (z != null) zoomT[m] = clampZ(m, z); return zoomC[m]; },
@@ -1019,7 +1033,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       const q = {ev: id, at, place: town.place, h0: h - .02 - (o.k0 || 0)*(o.dur || P0.dur || 1), dur: o.dur || P0.dur || 1, svc, dk, d: districtName(dk), text, v: o.v ?? Math.floor(Math.random()*9999), luck, oi: o.oi, hero, house: Object.keys((await import('./sim/houses.js')).HOUSES)[0], rival: rv ? rv.id : null};
       town.stage.tests.push(q); pendingWatch = {key: happenKey(q), place: town.place, n: 0}; hud.happenWatch = happenKey(q); return happenKey(q); },
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
-    testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party || Object.keys(guild.heroes).slice(0, 4));
+    testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party && T.party.length ? T.party : Object.keys(guild.heroes).slice(0, 4));
       run = newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts)); run.ropts = opts; run.site = site.id; run.guildStart = gs;
       guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, get safeTop(){ return safeTop; }, get campMap(){ return campMap; }, get bivouac(){ return bivouac; }, campWatch: () => campWatch(guild), testCamp: o => { if (!o){ CN_TEST.rec = null; return null; } const r = testRecord(guild, o); bivouac.key = null; bivView.cam = null; hud.open({k: 'bivouac'}); return r; }, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud,
     // test harness (the UI audit, tools/startshots.cjs): the start page now, with this backdrop, these steps done and this account state; null closes it

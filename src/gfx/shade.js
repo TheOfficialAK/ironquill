@@ -46,3 +46,18 @@ export function contactBlob(rx, ry, k){ const key = rx + ',' + ry + ',' + k; let
   const P = 2, w = Math.ceil(rx*2 + P*2), h = Math.ceil(ry*2 + P*2), a = new Float32Array(w*h), cx = w/2, cy = h/2;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const dx = (x + .5 - cx)/rx, dy = (y + .5 - cy)/ry, d = dx*dx + dy*dy; if (d < 1) a[y*w + x] = Math.pow(1 - d, .8); }
   c = shadeCanvas(null, a, w, h, 0, k); BLOBS.set(key, c); return c; }
+/* what kind of thing a sprite is to the deeper look (src/gfx/depth.js lit): weapons and effects drawn as they are,
+   figures, props, walls and stone floors; and what shadow its lit copy carries (iq-m5-216, no flat sprite on any
+   surface): a sprite of the props' names stands on its own contact shadow (darkest where it meets the ground) from
+   6 px tall, and casts the sun's shadow too from 14 px. Pure, so the policing reads the very rule the renderer keeps
+   (tools/police/flat216.mjs) */
+export const DEPTH_KINDS = {
+  WEAPON: /^(hw_(knight|ranger|mage|cleric)_|mw_|slash|arrow|fireball|heal|mote|spark|burst)/,
+  FIGURE: /^(hb_|hh_|ha_|ho_|hgl_|hbt_|mb_|mh_|mx_|mq_|mc_|ms_|a_|npc_|np_|knight|ranger|mage|cleric|skel|gravecaller|sentinel|warden)/,
+  CASTS: /^(hb_|mb_|mq_|mc_|ms_|a_|npc_|np_|knight|ranger|mage|cleric|skel|gravecaller|sentinel|warden|pillar|ipillar|statue|barrel|crate|chest|boulder|pedestal|brazier|f_|ichest|icrate|itomb|irack|istand|iforge|ianvil|itable|ishelf)/,
+  PROP: /^(f_|ichest|icrate|itomb|irack|itable|istand|idoor|ishelf|iforge|ianvil|ipillar|pillar|statue|barrel|crate|chest|boulder|pedestal|bones|brazier|campfire|rack|portcullis|candles)/,      // (candles: a cluster on the floor stands on its contact shadow, iq-m5-216)
+  WALL: /^(iw_|iws_|hw_\d|hws_|hwr_|hwsr_|face)/,
+  STONE: /^(floor\d|if_|hf_|cf_)/};
+export const depthKind = n => { const K = DEPTH_KINDS; return K.WEAPON.test(n) ? null : K.FIGURE.test(n) ? 'fig' : K.PROP.test(n) ? 'prop' : K.WALL.test(n) ? 'wall' : K.STONE.test(n) ? 'stone' : null; };
+/* the shadows a sprite's lit copy carries, by its name and height (as depth.js builds them): {contact, sun} */
+export const spriteShadows = (n, h) => ({contact: SHADE.on && depthKind(n) === 'prop' && h >= 6, sun: SHADE.on && DEPTH_KINDS.CASTS.test(n) && h >= 14});

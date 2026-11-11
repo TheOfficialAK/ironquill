@@ -211,7 +211,7 @@ export const squadMonsters = (M0, seed, k) => M0 && M0.champ && M0.champ.named &
 /* a squad's contract, settled by the summary model; the feed says who it was; returns whether it was won */
 function settleSquad(g, q, know, forQuest){
   const T = q.trip, site = siteById(T.site), names = T.party.filter(n => g.heroes[n]); T.settled = true; if (names.length < 2) return false;
-  const opts = contractOpts(g, site, T.ent, true), gs = startOf(g, site, names); gs.mods = null;      // (a squad never carries the Company's Heat, iq-m5-203)
+  const opts = contractOpts(g, site, T.ent, true), gs = startOf(g, site, names); gs.mods = null; gs.squad = 1;      // (a squad never carries the Company's Heat, iq-m5-203)
   const k = poolK(g);      // the renown pool (iq-m5-173, the guild growth's E1): every squad earning shares one pooled share
   // a named monster that is due meets a squad only as the pool's share (iq-m5-209): the named are the guild's old scores,
   // and their fall the biggest renown a contract brings; with a dozen squads at work a named one came back in a squad's

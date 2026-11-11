@@ -78,12 +78,22 @@ export const DEEDS = [
     g => Object.keys(heatD(g)).some(k => k.startsWith('won'))),
   D('heat_clean', 'heat', 'Heat 3 with nobody down', 'A contract won at Heat 3 or more without a single hero knocked down.', 'Win a contract at Heat 3 or higher (from Grade V) with the whole party on its feet.', 'Hard going under Heat could be won cleaner.',
     g => Object.keys(heatD(g)).some(k => k.startsWith('clean') && +k.slice(5) >= 3)),
-  ...[3, 5].flatMap(n => HEAT_SITES(n).map(s => D(`heat${n}_${s.id}`, 'heat', `${s.name} cleared at Heat ${n}`, `The Company cleared ${s.name} with the Heat dial at ${n} or higher.`,
-    `Set the Heat dial to ${n} or more on the Charter and win a contract at ${s.name} (Grade ${ROMAN[s.grade]}; its first clear never takes Heat).`, `A Grade ${ROMAN[s.grade]} dungeon could be cleared at Heat ${n}.`, g => heatAt(g, s.id) >= n))),
   D('heat_top', 'heat', 'The hardest Heat in the deepest dungeon', 'A Grade VIII contract won at Heat 5.', 'Win a Grade VIII contract with the Heat dial at 5.', 'There is a Heat no Company has yet come through.',
     g => !!heatD(g).top)];
-export const deedById = id => DEEDS.find(d => d.id === id) || null;
-export const deedsOf = ch => DEEDS.filter(d => d.ch === ch);
+/* each dungeon cleared at Heat 3 and Heat 5 (iq-m5-238): one deed a lasting site, laid in before the chapter's last deed on
+   first use (realm.js is still loading when this file is first read, through sim/events.js and sim/changes.js) */
+const HEAT_HINT = {3: 'could be cleared with the Heat dial turned up hard', 5: 'could be cleared with the Heat dial at its top'};
+let heatReady = false;
+function ready(){ if (heatReady) return DEEDS; heatReady = true;
+  const mid = n => n.replace(/^The /, 'the ');      // a name inside a sentence
+  const L = [3, 5].flatMap(n => HEAT_SITES(n).map(s => D(`heat${n}_${s.id}`, 'heat', `${s.name} cleared at Heat ${n}`, `The Company cleared ${mid(s.name)} with the Heat dial at ${n} or higher.`,
+    `Set the Heat dial to ${n} or more on the Charter and win a contract at ${mid(s.name)} (Grade ${ROMAN[s.grade]}; its first clear never takes Heat).`, `A Grade ${ROMAN[s.grade]} dungeon ${HEAT_HINT[n]}.`, g => heatAt(g, s.id) >= n)));
+  DEEDS.splice(DEEDS.findIndex(d => d.id === 'heat_top'), 0, ...L);
+  for (const d of L) DEED_TIPS['deed:' + d.id] = tipOfDeed(d);
+  return DEEDS; }
+export const allDeeds = () => ready();
+export const deedById = id => ready().find(d => d.id === id) || null;
+export const deedsOf = ch => ready().filter(d => d.ch === ch);
 
 export function fixDeeds(g){ const B = g.deeds || (g.deeds = {}); if (!B.done || typeof B.done !== 'object') B.done = {}; if (!B.noted || typeof B.noted !== 'object') B.noted = {}; if (!B.whole || typeof B.whole !== 'object') B.whole = {}; return B; }
 /* noted as it happens (sim/guild.js settle, sim/events.js logEv): what the save would not otherwise remember */
@@ -93,7 +103,7 @@ export const chapterWhole = (g, k) => !!(g.deeds && g.deeds.whole && g.deeds.who
 
 /* the book read (after each contract and once a day): new deeds written in; the first reading of an old save is quiet */
 export function checkDeeds(g){ if (!g || !g.realm) return []; const first = !g.deeds, B = fixDeeds(g), day = dayNo(g), out = [];
-  for (const d of DEEDS){ if (B.done[d.id] || !chapterOpen(chapterOf(d.ch))) continue; let ok = false; try { ok = !!d.test(g); } catch (e) { ok = false; }
+  for (const d of ready()){ if (B.done[d.id] || !chapterOpen(chapterOf(d.ch))) continue; let ok = false; try { ok = !!d.test(g); } catch (e) { ok = false; }
     if (ok){ B.done[d.id] = day; out.push(d); if (!first) feed(g, `The Book of Deeds: ${d.name}.`); } }
   for (const c of CHAPTERS){ if (!chapterOpen(c) || B.whole[c.k]) continue; const L = deedsOf(c.k); if (L.length && L.every(d => B.done[d.id])){ B.whole[c.k] = day; if (!first) feed(g, `The Book of Deeds: the chapter ${c.name} is whole. ${boonWords(c.boon)}`); } }
   if (first) B.from = day;
@@ -113,10 +123,13 @@ export function chapterPage(g, k){ const B = fixDeeds(g), L = deedsOf(k), done =
 /* the boons of the whole chapters: {gold, mend, standing} (uncapped: sim/collections.js caps every book together) */
 export function deedsBoon(g){ const o = {gold: 0, mend: 0, standing: 0}; for (const c of CHAPTERS) if (chapterOpen(c) && chapterWhole(g, c.k)) for (const k in c.boon) o[k] = (o[k] || 0) + c.boon[k]; return o; }
 
+function tipOfDeed(d){ return {title: d.name, what: d.what, forWhat: `A deed in the chapter ${chapterOf(d.ch).name}.`, how: d.how}; }
 export const DEED_TIPS = (() => { const T = {
   deeds: {title: 'The Book of Deeds', what: 'The guild\'s achievements, kept in chapters: Dungeons, The Road, Towns, Battles, and Heat and Commissions.', forWhat: 'A whole chapter gives a small boon that lasts. The book shows what is done and a hint of what may come, never how much is left.',
     how: 'Open COLLECTIONS on the Guild screen, then THE BOOK OF DEEDS. Deeds come from playing: clearing dungeons, travelling, helping towns, holding the hall and winning under Heat.'},
   deedHint: {title: 'A hint', what: 'Something the guild has not done yet.', forWhat: 'The book only hints; what the deed is and how it is done show once it is done.', how: 'Follow the hint: the chapter says where to look.'}};
   for (const c of CHAPTERS) T['deedch:' + c.k] = {title: c.name, what: c.blurb, forWhat: `When the chapter is whole: ${boonWords(c.boon).replace(/\.$/, '').toLowerCase()}, for good.`, how: 'Every deed of the chapter done. The book never says how many there are.'};
-  for (const d of DEEDS) T['deed:' + d.id] = {title: d.name, what: d.what, forWhat: `A deed in the chapter ${chapterOf(d.ch).name}.`, how: d.how};
+  for (const d of DEEDS) T['deed:' + d.id] = tipOfDeed(d);
   return T; })();
+/* the tips with every dungeon's Heat deeds in (view/tips.js, read once the realm has loaded) */
+export function deedTips(){ ready(); return DEED_TIPS; }
