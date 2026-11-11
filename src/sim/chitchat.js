@@ -19,6 +19,7 @@ import { questLog } from './questlog.js';
 import { saidLately, VIEW_MEM } from './voices.js';
 import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
 import { FOUNDER_PART } from './classes.js';
+import { COMM_SAY, HEAT_SAY } from './heattalk.js';      // commissions and the Heat dial in talk (iq-m5-199)
 
 const PLACE_KIND = {
   capital: ['I have never seen so many people in one street.', 'The palace looks taller every time.', 'Everything in {place} costs twice what it should.', 'You could get lost in {place} for a week.', 'The cathedral bells again. Every hour, on the hour.', 'Half the realm\'s gold walks these streets.'],
@@ -73,6 +74,14 @@ export function heroChat(g, name, where, o, rnd){
   if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
   if (where === 'hall') add(HALL_SAY, 2);
   if (where === 'camp') add(CAMP_SAY, 2);
+  // the guild board's commissions and the Heat dial, read only (iq-m5-199): a note in hand or pinned, one just met, the dial
+  { const C = (g.realm || {}).comm, day = Math.floor((g.clock || 0)/DAY), log = (C && C.log) || [], last = log[log.length - 1];
+    if (last && day - last.day < 1) add(last.size === 'w' ? COMM_SAY.done.concat(COMM_SAY.weekly) : COMM_SAY.done, .25);
+    else if (C && (C.list || []).some(c => !c.done && c.got > 0)) add(C.pin ? COMM_SAY.pinned.concat(COMM_SAY.open) : COMM_SAY.open, where === 'town' ? .35 : .2);
+    if (C && (C.list || []).some(c => c.done && !c.paid)) add(COMM_SAY.weekly, .3);
+    const Hh = (g.realm || {}).heat, dial = ((g.charter || {}).heat) | 0;
+    if (Hh && Hh.drop && dial) add(HEAT_SAY.loss, .5); else if (dial && Hh && Hh.runs) add(HEAT_SAY.on, .25);
+    if (Hh && Hh.deeds && Object.values(Hh.deeds).some(d => day - d <= 2)) add(HEAT_SAY.deed, .8); }
   // a newcomer's own weeks (iq-m5-147, sim/newtalk.js): their own lines while they find their feet, and a founder's word
   // about one of them who is there (a founder only: the newcomer's friends at the hall are the founders)
   LAST.kind = null; const st = joinStage(g, name), newMate = FOUNDER_PART[name] ? mates.find(n => joinStage(g, n)) : null;

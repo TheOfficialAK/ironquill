@@ -15,6 +15,7 @@ import { NEW_CONVOS, JOIN_TUNE, fitsNew, fillNew } from './newtalk.js';
 import { hasTrait } from './people.js';
 import { voiceFor, speak, newTalkMem, saidLately, noteSaid } from './voices.js';
 import { moodExchange } from './mood.js';
+import { HEAT_T, HEAT_LIFE, HEAT_W } from './heattalk.js';      // the Heat dial's topics (iq-m5-199)
 
 /* ---------------------------------------------------------------- blackboard */
 const LIFE = {equip: 60, great_loot: 120, gold: 40, cache: 60, trap_spotted: 40, trap_hit: 50, rise: 50, hurt: 60, ally_down: 120,
@@ -819,6 +820,7 @@ const FIERCE = {
   shaken: {open: ["Look at me. Nothing gets past me to you. Nothing.", "Hey. Stand by me. Breathe. We've got this.", "My gran said fear's just your blood asking for a job. Give it one."],
     reply: ["Right. Thank you. Right.", "I needed that. I am ready.", "Ha. All right. Let us go."]}
 };
+Object.assign(T, HEAT_T); Object.assign(LIFE, HEAT_LIFE); Object.assign(W0, HEAT_W);      // a floor under Heat, a guardian made stronger (sim/heattalk.js; fierce written in)
 for (const [k, g] of Object.entries(FIERCE)) for (const part of ['open', 'reply', 'chime']) if (g[part] && T[k] && T[k][part]) T[k][part].fierce = g[part];
 /* mood: a shaken hero stumbles into a line, a happy one finishes it with a flourish; fights cut talk short; it resumes */
 const SHAKY = {

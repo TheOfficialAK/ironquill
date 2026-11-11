@@ -68,6 +68,17 @@ export async function data(){
   const T = TIPS.TIPS || {}, tip = k => (TIPS.tipOf ? TIPS.tipOf(k) : T[k]);
   for (const k of ['heat', 'heatBar', 'heatDeed', 'commissions', 'commPin', ...H.ALL_MODS.map(m => 'heat:' + m)]){ const t = tip(k); if (!t || !t.how) err(`The tip "${k}" is missing or has no HOW.`, 'src/view/tips.js'); }
   for (const id of ['heat', 'commissions']) if (!HB.pageById(id)) err(`The handbook has no page "${id}".`, 'src/view/handbook.js');
+  // talk for the new situations (the standing rule of 11 Nov): every voice has its lines for a floor under Heat and a
+  // guardian made stronger, the chronicle, chit-chat about commissions and the dial, the wall; counts only
+  { const HT = await imp('src/sim/heattalk.js'), VOICES = ['gruff', 'dry', 'grand', 'warm', 'eager', 'nervous', 'blunt', 'poetic', 'devout', 'sly', 'cheerful', 'stoic', 'fierce'];
+    for (const [k, t] of Object.entries(HT.HEAT_T)) for (const part of ['open', 'reply']) for (const v of VOICES) if (!((t[part] || {})[v] || []).length) err(`The talk topic ${k} has no ${part} lines in the ${v} voice.`, 'src/sim/heattalk.js');
+    for (const [k, L] of Object.entries(Object.assign({}, HT.COMM_SAY, HT.HEAT_SAY, HT.WALL_HEAT, HT.HEAT_LOG))) if (!L.length) err(`The talk table ${k} is empty.`, 'src/sim/heattalk.js');
+    for (const k of Object.keys(HT.WALL_HEAT)) if (!HT.WALL_HEAT_REPLY[k]) err(`The wall's ${k} draws no replies.`, 'src/sim/heattalk.js');
+    const FIT = (await imp('src/sim/talk.js')).TALK_FIT, all = JSON.stringify(HT).match(/"[^"]{2,}"/g) || [], long = all.filter(t => t.length - 2 > FIT);
+    if (long.length) err(`${long.length} Heat or commission lines are longer than a bubble takes.`, 'src/sim/heattalk.js');
+    if (!/note\(run, 'heat_on'/.test(read('src/sim/run.js')) || !/note\(run, 'heat_guard'/.test(read('src/sim/run.js'))) err('The run never notes a floor under Heat or a guardian made stronger.', 'src/sim/run.js');
+    if (!/COMM_SAY/.test(read('src/sim/chitchat.js')) || !/WALL_HEAT/.test(read('src/sim/wall.js'))) err('Chit-chat or the wall never reads the Heat and commission lines.');
+    out.push(F('info', 'heat and commissions (iq-m5-199)', `Talk: ${Object.keys(HT.HEAT_T).length} dungeon topics in ${VOICES.length} voices, ${all.length} lines in all (chronicle, chit-chat, wall).`, 'src/sim/heattalk.js')); }
   return out;
 }
 

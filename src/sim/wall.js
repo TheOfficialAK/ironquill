@@ -16,6 +16,7 @@ import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { dayNo, HOUR, DAY, SITES, rankIndex, weatherAt, siteById } from './realm.js';
 import { placeById } from './world.js';
+import { WALL_HEAT, WALL_HEAT_REPLY } from './heattalk.js';      // Heat feats and the commissions boards on the wall (iq-m5-199)
 
 export const WALL_TUNE = {span: 160, keep: 60, chatter: .22, reply: .38, reply2: .14, jab: .05};
 const hourOf = g => Math.floor((g.clock || 0) / HOUR);
@@ -99,8 +100,9 @@ const CORE = {
   ambush_won: ['{us} tried to jump us on the road', '{us} ambush went well for us', 'nice try {us}', '{us} laid an ambush and got sent home', 'tell {us} to bring more next time'],
   statue: ['saw the new statue in {town}. bit much', '{us} put up a statue of themselves in {town}. we should do that', 'pigeons love the new statue in {town}', 'the statue in {town} looks nothing like them', 'they unveiled a statue in {town} today. there was cake',
     'went to {town} and everyone kept pointing at the statue', 'if we save {town} next time do we get a statue too', 'that statue in {town} is taller than they are']};
+Object.assign(CORE, WALL_HEAT);      // a guild's own Heat feat, the guild's, the boards' commissions (sim/heattalk.js)
 /* which answers a post draws, by its subject */
-const REPLY = {clear: ['congrats', 'congrats', 'mock'], loss: ['sympathy', 'mock', 'advice'], lfg: ['join', 'decline'], trade: ['haggle', 'haggle'], you_good: ['agree', 'disagree'], you_bad: ['agree', 'disagree'], met_good: ['agree'], met_bad: ['agree', 'disagree'], wx: ['agree'], cult_up: ['agree', 'advice'],
+const REPLY = {heat_brag: WALL_HEAT_REPLY.heat_brag, you_heat: WALL_HEAT_REPLY.you_heat, comm_board: WALL_HEAT_REPLY.comm_board, clear: ['congrats', 'congrats', 'mock'], loss: ['sympathy', 'mock', 'advice'], lfg: ['join', 'decline'], trade: ['haggle', 'haggle'], you_good: ['agree', 'disagree'], you_bad: ['agree', 'disagree'], met_good: ['agree'], met_bad: ['agree', 'disagree'], wx: ['agree'], cult_up: ['agree', 'advice'],
   cult_down: ['agree'], rumour: ['agree', 'disagree'], rival_deed: ['agree', 'disagree'], you_rank: ['congrats', 'disagree'], you_tale: ['congrats', 'agree'], feast: ['agree'], games: ['agree', 'join'], auction: ['agree'], jab: ['jab_back'],
   raid_won: ['mock', 'agree'], raid_lost: ['mock', 'sympathy'], scout: ['agree'], statue: ['agree', 'disagree'], chatter: ['agree', 'disagree'], grim: ['sympathy', 'agree'], merry: ['agree', 'congrats'], ambushed: ['agree'], ambush_won: ['mock']};
 /* how many parts the language engine has to put posts together from (for the policing and the notes) */
@@ -176,11 +178,13 @@ export function wallEvents(g, on, ctx){
   { const Gm = (R.games || {}).next; if (Gm && Gm.place && Gm.start != null && Sn.games !== Gm.start){ Sn.games = Gm.start; const q = q0(); wallThread(g, q, 'games', Object.assign(base(q), {town: (placeById(Gm.place) || {name: 'town'}).name}), on); } }
   { const Au = R.auction, last = Au && (Au.results || [])[Au.results.length - 1]; if (last && Sn.auction !== last.week && (last.lots || []).length){ Sn.auction = last.week; if (r() < .6){ const q = q0(), lot = last.lots.find(l => l.winner && l.winner !== 'us') || last.lots[0];
       wallThread(g, q, 'auction', Object.assign(base(q), {lot: String(lot.name || 'the top lot').replace(/^The /, 'the ')}), on); } } }
+  // the guild's own Heat deed: another guild remarks on it (iq-m5-199)
+  { const n = Object.keys(((R.heat || {}).deeds) || {}).length; if (Sn.heat == null) Sn.heat = n; if (n > Sn.heat){ Sn.heat = n; if (r() < .5){ const q = q0(); wallThread(g, q, 'you_heat', base(q), on); } } }
   // two guilds with bad blood between them trade jabs now and then
   if (on.length >= 2 && r() < WALL_TUNE.jab){ const a = r.pick(on), b = r.pick(on.filter(z => z.id !== a.id)), bad = hashSeed('feud', Math.min(a.id, b.id), Math.max(a.id, b.id)) % 3 === 0;
     if (bad) wallThread(g, a, 'jab', Object.assign(base(a), {rival: b.name.toLowerCase(), target: b}), [a, b]); }
   // the old timer's chatter: looking for a party, trading, the day's small talk, a word about the guild
   if (r() < WALL_TUNE.chatter){ const q = q0(), b = base(q), key = r.weighted([['lfg', 3], ['trade', 2], ['chatter', 3], [(q.stand || 0) < -20 ? 'you_bad' : 'you_good', R.renown > 100 ? 1.2 : 0],
-      ['grim', (((R.cult && R.cult.threat) || 0) >= 60 ? 2 : 0) + (weatherAt(g).k === 'storm' ? 1.2 : 0)], ['merry', ((ctx.feastsNow || []).length ? 2 : 0) + (weatherAt(g).k === 'clear' ? .4 : 0)]]);
+      ['grim', (((R.cult && R.cult.threat) || 0) >= 60 ? 2 : 0) + (weatherAt(g).k === 'storm' ? 1.2 : 0)], ['merry', ((ctx.feastsNow || []).length ? 2 : 0) + (weatherAt(g).k === 'clear' ? .4 : 0)], ['heat_brag', rankIndex(q.rank) >= 2 ? .5 : 0], ['comm_board', .35]]);      // (a guild's own Heat feat, the boards' commissions: iq-m5-199)
     wallThread(g, q, key, Object.assign(b, {rar: r.pick(['rare', 'fine', 'masterwork', 'gilded']), slot: r.pick(SLOTS)}), on); }
 }
