@@ -24,6 +24,7 @@
 //   (bodies take up space, iq-m5-065b: tools/police/collide.mjs in the live layer: overlaps, units held up, crowds)
 //   (the party walks like people, iq-m5-070: tools/police/walk.mjs in the live layer: bunched, lockstep, paths crossing, starting together)
 //   (furniture in use, iq-m5-155: tools/police/furn155.mjs: every catalogue piece a seat, a bed, used (pose, side, reach, users) or exempt; a free side to use it from in towns, the Quarter and a camp, never drawn over the person using it (iq-m5-161); used naturally, coming and going, never forced: most kinds in a played day, a workplace's tools, a share idle, an inn full by dusk, the watch at drill)
+//   (a room being raised in the Guild Quarter, iq-m5-198: tools/police/build206.mjs: four stages, each drawn for every room and every tier going on, the plot dressed by stage and never its doorway, the walls rising at the usual zoom, the builders in the stage's poses)
 //   (life in the Guild Quarter, iq-m5-168: tools/police/quarter168.mjs: every kind of person's day of sleep, meals, work and their own time; the Quarter played through whole days at the ruin, rank D, rank A with a full household and a stormy day: shares, varied free time, nobody standing about with nothing shown, through walls or jumping, indoors in hard rain, meals together but never all at once, the card's words as seen)
 //   (feet never slide, iq-m5-154: tools/police/stride154.mjs in the live layer: a planted foot's drift a step, every mover on every surface, the realm map's too)
 //   (the hall's rooms, iq-m5-073: tools/police/hallrooms.mjs: the armoury, every room furnished, wall pieces on the back walls, back walls standing, doorways clear)
@@ -136,6 +137,7 @@ import * as SVC from './police/savecompat.mjs';      // every earlier build's sa
 import * as WR92 from './police/wear92.mjs';
 import * as GG1 from './police/gearG1.mjs';
 import * as GG2 from './police/gearG2.mjs';      // the equipment spec's G2 (iq-m5-170)
+import * as GG3 from './police/gearG3.mjs';      // the equipment spec's G3: legendary powers, the Roll, the art (iq-m5-199)
 import * as SC192 from './police/scenes192.mjs';      // places as scenes, with portraits (iq-m5-185)
 import * as SA137 from './police/skillanim137.mjs';
 import * as HB137 from './police/heroB137.mjs';      // the founders' family names, the Paladin, the light held, the sturdier people, the trophies (iq-m5-137)      // every skill its own animation (iq-m5-137, the user's point 13)
@@ -161,6 +163,7 @@ import * as EPX from './police/epics.mjs';      // epic journeys, the engine and
 import * as S204 from './police/scenefix204.mjs';      // road scenes by the way the Company travels, business then a spread, "on the way" only on the way, words that fit the hand (iq-m5-196)
 import * as FU155 from './police/furn155.mjs';      // every piece of furniture a person would use is used and drawn in use (iq-m5-155)
 import * as Q168 from './police/quarter168.mjs';      // life in the Guild Quarter: everyone's day (iq-m5-168)
+import * as B206 from './police/build206.mjs';      // a room being raised in the Guild Quarter, by stages (iq-m5-198)
 import * as LV200 from './police/leave200.mjs';      // leaving together: gathered by the way out, through it as one (iq-m5-194)
 import * as LP142 from './police/lairplace142.mjs';      // the lair at the end of the way, the walls built (iq-m5-142)
 import * as T147 from './police/talk147.mjs';      // a Company of five or six talks: newcomers, a cleric, groups, a fair cast (iq-m5-147)
@@ -184,7 +187,7 @@ const CHECKS = [
   ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
   ['sim', 'ledger, couriers, camps', () => BA.sim({guilds: quick ? 2 : 4, days: quick ? 12 : 30})],
   ['sim', 'household and pack', () => HS.sim({guilds: quick ? 2 : 4, days: quick ? 14 : 30})],
-  ['data', 'gear G1: bases, the card, the haul', () => GG1.data()], ['data', 'gear G2: affixes, bosses, traits, the Steward', () => GG2.data()], ['live', 'gear G2: the fight affixes in a fight', () => GG2.live()], ['sim', 'gear and care', () => GC.sim({guilds: quick ? 2 : 3, days: quick ? 14 : 24})], ['sim', 'worn gear fit to fight', () => WR92.sim({guilds: quick ? 2 : 3, days: quick ? 12 : 24})], ['sim', 'the callings', () => CL.sim()], ['data', 'Brynja, her name and voice', () => BRY.data()], ['data', 'talk by mood', () => TK78.data()], ['live', 'talk by mood, live', () => TK78.live()], ['sim', 'an old save names Sefa Brynja', () => BRY.sim()],
+  ['data', 'gear G1: bases, the card, the haul', () => GG1.data()], ['data', 'gear G2: affixes, bosses, traits, the Steward', () => GG2.data()], ['live', 'gear G2: the fight affixes in a fight', () => GG2.live()], ['data', 'gear G3: powers, the Roll, the art', () => GG3.data()], ['live', 'gear G3: every power in a fight', () => GG3.live()], ['sim', 'gear and care', () => GC.sim({guilds: quick ? 2 : 3, days: quick ? 14 : 24})], ['sim', 'worn gear fit to fight', () => WR92.sim({guilds: quick ? 2 : 3, days: quick ? 12 : 24})], ['sim', 'the callings', () => CL.sim()], ['data', 'Brynja, her name and voice', () => BRY.data()], ['data', 'talk by mood', () => TK78.data()], ['live', 'talk by mood, live', () => TK78.live()], ['sim', 'an old save names Sefa Brynja', () => BRY.sim()],
   ['sim', 'place first', () => PC.sim({stays: quick ? 12 : 24})], ['world', 'signature buildings', () => PC.world()],
   ['data', 'the Treasury', () => TS.data()], ['data', 'relics', () => RL.data()], ['sim', 'relics on a late realm', () => RL.sim()], ['sim', 'the Treasury', () => TS.sim({days: quick ? 30 : 45})],
   ['data', 'places\' scenes and legends', () => PC.scenes()], ['world', 'the scenes\' maps', () => PC.sceneMaps()], ['sim', 'places\' scenes and legends', () => PC.simScenes({stays: quick ? 8 : 16})],
@@ -226,6 +229,7 @@ const CHECKS = [
   ['data', 'epic journeys: the epics, words, tips, the director', () => EPX.data()], ['static', 'epic journeys: the game waits, held, saved', () => EPX.stat()], ['live', 'epic journeys: the pilot played to its end', () => EPX.live({quick})],
   ['data', 'camping inside a long dungeon: numbers, words, the model', () => NC130.data()], ['live', 'camping inside a long dungeon: every night played', () => NC130.live({grades: quick ? [6] : [4, 6, 7]})],
   ['data', 'furniture in use: every piece used or exempt', () => FU155.data()], ['world', 'furniture in use: a free side, never drawn over its user', () => FU155.world()], ['live', 'furniture in use: used naturally, coming and going', () => FU155.live({secs: quick ? 12 : 20})],
+  ['data', 'building sites: stages, kit, poses', () => B206.data()], ['world', 'building sites: every stage drawn for every room and tier', () => B206.world()], ['live', 'building sites: the plot dressed, walls rising, builders at work', () => B206.live()],
   ['data', 'life in the Quarter: days, kinds, words', () => Q168.data()], ['live', 'life in the Quarter: a played day', () => Q168.live({hours: 24})], ['data', 'leaving together: words and paces', () => LV200.data()], ['live', 'leaving together: gathered, then out by the entrance', () => LV200.live()],
   ['data', 'a Company of five or six talks', () => T147.data()], ['live', 'everyone in a Company of five or six speaks', () => T147.live(quick ? {companies: ['cleric'], hours: 16, secs: 900} : {})],
   ['data', 'grand dungeons: widths, art, words', () => G126.data()], ['world', 'grand floors as built', () => G126.world({quick})], ['live', 'grand contracts with four and six', () => G126.live({grades: quick ? [6] : [4, 6, 8]})],
