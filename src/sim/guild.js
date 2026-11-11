@@ -58,7 +58,7 @@ const VALUE_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
 export function newGuild(){ return fixGuild(blank()); }
 function blank(){
   return {v: 1, gold: 0, heroes: {}, stash: [], materials: {scrap: 0, dust: 0, essence: 0, ember: 0}, applied: null, nextItem: 1, notes: [],
-    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true, fitGear: 'all', quests: 'all'}, bonds: {}, memory: [], contracts: 0,
+    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true, fitGear: 'all', quests: 'all', finder: 'steward'}, bonds: {}, memory: [], contracts: 0,
     clock: 0, rooms: {}, project: null, recruits: [], perks: {}, realm: null};
 }
 export function fixGuild(g){

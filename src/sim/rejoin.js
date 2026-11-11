@@ -91,6 +91,7 @@ export function rejoinHour(g){
   // a member who is neither with the Company nor on the way while it is out, and is fit: they go to find it
   const out = T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall');
   if (out) for (const n of C.members){ const h = g.heroes[n]; if (!h || injured(g, h) || (T.party || []).includes(n) || (T.carry || []).includes(n) || rejoinOf(g, n)) continue;
+    if (((g.realm && g.realm.loans) || []).some(L => L.name === n)) continue;      // out on a run with another guild: they come back to the Company when it is done (sim/finder.js)
     if (((g.squads && g.squads.list) || []).some(s => s.trip && (s.trip.party || s.members).includes(n))) continue;
     sendToCompany(g, n, 'hall'); }
   for (const q of L.slice()){

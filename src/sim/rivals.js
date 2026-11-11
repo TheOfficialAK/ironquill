@@ -11,7 +11,8 @@ import { earn, spend } from './ledger.js';
 import { dateWord } from './calendar.js';
 import { nightLegs, legAt, hourOfClock } from './travel.js';
 import { wallThread, wallEvents } from './wall.js';
-import { startLoan, LOAN_TUNE } from './loans.js';      // a hero lent to another guild goes there and back (iq-m5-144; watched through sim/beyond.js)
+import { startLoan, LOAN_TUNE } from './loans.js';
+import { postAsk, answerFinder, charterFinder, FINDER } from './finder.js';      // the Party Finder: the old request for a hero is an ask for a hand on a real run (iq-m5-211, D1)      // a hero lent to another guild goes there and back (iq-m5-144; watched through sim/beyond.js)
 import { arcById } from './arcs.js';
 import { feastsAhead } from './places.js';
 
@@ -55,6 +56,7 @@ export function rivalsHour(g){
     const T = q.trip;
     if (T && g.clock >= T.end){ finishTrip(g, q, T, r); q.trip = null; continue; }
     if (T || !isOnline(q, hour) || q.heroes.length < 3) continue;
+    if (q.pfAsk && g.clock < q.pfAsk) continue;      // a guild that asked the Party Finder for a hand waits for the answer before it sets out (sim/finder.js, iq-m5-211)
     if (((R.raids || {}).plan || {}).by === q.id) continue;      // a guild whose scouts are watching the hall stays home for its raid (iq-m5-136: its party set out on a contract and the raid was put off again and again)
     if (r() > ({raider: .5, trader: .3, builder: .25, glory: .45})[q.style]) continue;
     // pick a site for the party's level and rank, and an entrance
@@ -93,17 +95,31 @@ function pullTo(g, q, cands){
 const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 /* where a rival party is on its trip: 'out' and 'back' on the road, 'in' at the dungeon */
 export function rivalAt(g, q){ const T = q.trip; if (!T) return null;
-  if (T.oh != null){ const t = ((g.clock || 0) - T.start)/HOUR, bh = (T.end - T.start)/HOUR - T.oh - T.ih;      // f: the share of the road covered; mode 'camp' at night
+  if (T.oh != null){ const t = ((g.clock || 0) - T.start)/HOUR, hold = T.hold || 0, bh = (T.end - T.start)/HOUR - T.oh - hold - T.ih;      // f: the share of the road covered; mode 'camp' at night
     if (t < T.oh){ const a = legAt(T.lo, t / Math.max(.01, T.oh)); return {phase: 'out', f: a.l, mode: a.mode}; }
-    if (t < T.oh + T.ih) return {phase: 'in', f: 1};
-    const b = legAt(T.lb, (t - T.oh - T.ih) / Math.max(.01, bh)); return {phase: 'back', f: b.l, mode: b.mode}; }
+    if (t < T.oh + hold) return {phase: 'out', f: 1, mode: 'wait'};      // holding the door for a hero of the guild's on the way (sim/finder.js, iq-m5-211)
+    if (t < T.oh + hold + T.ih) return {phase: 'in', f: 1};
+    const b = legAt(T.lb, (t - T.oh - hold - T.ih) / Math.max(.01, bh)); return {phase: 'back', f: b.l, mode: b.mode}; }
   const f = (g.clock - T.start) / (T.end - T.start), tf = T.travel / (T.travel*2 + GRADES[siteById(T.site).grade].floors*.6);
   return f < tf ? {phase: 'out', f: f / tf} : f > 1 - tf ? {phase: 'back', f: (f - (1 - tf)) / tf} : {phase: 'in', f: 1}; }
 
+/* a trip planned for a run with a hero of the guild's (the Party Finder, iq-m5-211): out by the roads from its home,
+   holding the door at the dungeon's mouth until `ready` (the clock the hero gets there), in, and home. Returns the
+   trip, or null when the guild is already out */
+export function planHeldTrip(g, q, siteId, ready, fid){
+  const s = siteById(siteId); if (!s || q.trip || !q.alive) return null;
+  const ents = entrances(s), e = ents[(fid | 0) % ents.length], travel = Math.max(1, plen(route(q.home, s.node)) / 95);
+  const oL = nightLegs(travel, hourOfClock(g.clock)), hold = Math.max(0, ((ready || 0) - g.clock)/HOUR - oL.hours), ih = GRADES[s.grade].floors*.6, bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + hold + ih)*HOUR));
+  q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + hold + ih + bL.hours)*HOUR, travel, oh: oL.hours, hold, ih, lo: oL.legs, lb: bL.legs, finder: fid};
+  q.pfAsk = 0; return q.trip; }
+/* when a held trip goes in and comes out (clock) */
+export const tripIn = T => T.start + ((T.oh || 0) + (T.hold || 0))*HOUR;
+export const tripOut = T => tripIn(T) + (T.ih || 0)*HOUR;
+export const routeLen = (q, s) => Math.max(1, plen(route(q.home, s.node)) / 95);
 function finishTrip(g, q, T, r){
   const R = g.realm, s = siteById(T.site), G = GRADES[s.grade], lv = avgLv(q);
   const S = Math.log(levelFactor(lv, s.level)**2) / 2, p = 1 / (1 + Math.exp(-(-.1 + 3.5*S + 1.6*q.know - .35*Math.max(0, G.floors - 3))));
-  const won = r() < p && !T.lost;      // (a day in a dungeon that went badly for them beside the Company: turned back, beaten, robbed, sim/meet.js meetSettle, iq-m5-110)
+  const roll = r() < p, won = T.fwon != null ? !!T.fwon : roll && !T.lost;      // (a run with a hero of the guild's in it ends as the Party Finder settled it: sim/finder.js)      // (a day in a dungeon that went badly for them beside the Company: turned back, beaten, robbed, sim/meet.js meetSettle, iq-m5-110)
   q.know = Math.min(.95, q.know + .02);
   // XP: the guild's curve, a contract's worth at this level
   const xp = xpNeed(Math.max(1, Math.round(s.level))) / perLevel(s.level) * (won ? 1 : .4) * G.floors / 3;
@@ -186,6 +202,7 @@ export function wallHour(g){
   wallEvents(g, on, {avgLv, list: R.rivals.list.filter(q => q.alive), arcTitle: id => (arcById(id) || {title: 'a tale'}).title.replace(/^[IVX]+ · /, ''), feastsNow: feastsAhead(R.seed, H, 1).filter(f => f.start === H)});
   // a request for the guild, at most one open at a time
   if (!R.request && r() < .04){ const q = r.pick(on), kind = r.weighted([['lend', 2], ['trade', 2], ['tip', 1.5], ['truce', q.stand < -20 ? 2 : 0]]), lv = Math.round(avgLv(q)), gs = powerAt(lv) / 720;
+    if (kind === 'lend'){ postAsk(g, q, r, on); return; }      // (an ask for a hand on the wall; a request comes to you when one of ours fits)
     const s = r.pick(SITES.filter(z => !z.gone && R.sites[z.id] && R.sites[z.id].state === 'charted')) || SITES[0];
     R.request = {from: q.id, name: q.name, col: q.banner.cols[0], kind, until: g.clock + 6*HOUR, site: s.id, gold: Math.round((kind === 'lend' ? 400 : 900) * gs),
       text: ''};
@@ -195,6 +212,7 @@ export function wallHour(g){
 export function answerRequest(g, yes, intoStash, makeChest){
   const R = g.realm, Q = R.request; if (!Q) return; R.request = null;
   const q = R.rivals.list.find(z => z.id === Q.from), say = t => R.feed.push({day: dayNo(g), text: t, col: Q.col});
+  if (Q.kind === 'finder'){ const t = answerFinder(g, Q, yes); if (t) say(t); return; }
   if (!yes){ if (q) touchRival(g, q, -(Q.kind === 'truce' ? 10 : 3), 'request', `The «G» turned down their ${({lend: 'request for a hero', trade: 'offer of a chest', tip: 'tip', truce: 'truce'})[Q.kind]}.`); say(`The guild turned down ${Q.name}.`); return; }
   if (Q.kind === 'lend'){      // the hero really goes: by the roads, a day's work, home; paid at the end (iq-m5-144, sim/loans.js)
     const L = startLoan(g, {kind: 'rival', from: Q.from, guild: Q.name, col: Q.col, site: Q.site, gold: Q.gold});
@@ -206,6 +224,7 @@ export function answerRequest(g, yes, intoStash, makeChest){
 }
 /* the Charter's answer: Bold says yes to work and deals, Careful says no, Save never buys */
 export function charterAnswer(g){ const Q = g.realm.request, C = g.charter || {}; if (!Q) return false;
+  if (Q.kind === 'finder') return charterFinder(g);
   if (Q.kind === 'trade') return C.purse !== 'Save' && C.temperament === 'Bold'; if (Q.kind === 'lend') return C.care === 'Push' || C.temperament === 'Bold';
   return true; }
 
