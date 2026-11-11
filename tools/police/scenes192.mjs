@@ -57,13 +57,21 @@ export async function data(){
     for (const n of [1, 4, 8, 12]){ const notes = Array.from({length: n}, (_, i) => ({id: 'note' + i * 7, grade: 1 + i % 8})), B = LY.boardLayout(w, notes).boxes, Hb = LY.SCENE_H.board;
       for (const b of B) if (b.x < 8 || b.y < 8 || b.x + b.w > w - 8 || b.y + b.h > Hb - 8) lb.push(`board at ${w}: a notice past the frame`);
       for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (overlap(B[i], B[j])) lb.push(`board at ${w}: two notices overlap`); } }
+  // every other counter (iq-m5-210): the keeper and each offer's spot inside the scene, no two overlapping, never over the
+  // keeper, each offer on exactly one page, its label within its spot
+  for (let w = 220; w <= 440; w += 6) for (const kind of LY.COUNTER_KINDS) for (const n of [0, 1, 2, 3, 5, 8, 12, 14]){ const widths = Array.from({length: n}, (_, i) => 26 + (i*17) % 40), L = LY.counterLayout(kind, w, widths), seen = new Map();
+    if (L.keeper.x + L.keeper.w > L.x0 - 2) lb.push(`${kind} at ${w}: the keeper runs into the counter's offers`);
+    for (const pg of L.pages){ for (const b of pg){ seen.set(b.i, (seen.get(b.i) || 0) + 1); if (b.x < 0 || b.y < 0 || b.x + b.w > w || b.y + b.h > L.H) lb.push(`${kind} at ${w}: an offer at ${b.x},${b.y} outside the scene`);
+        if (kind !== 'stables' && b.w < Math.min(widths[b.i], L.x1 - L.x0)) lb.push(`${kind} at ${w}: an offer's spot narrower than its label`); if (overlap(b, L.keeper)) lb.push(`${kind} at ${w}: an offer over the keeper`); }
+      for (let i = 0; i < pg.length; i++) for (let j = i + 1; j < pg.length; j++) if (overlap(pg[i], pg[j])) lb.push(`${kind} at ${w}: two offers overlap`); }
+    for (let i = 0; i < n; i++) if (seen.get(i) !== 1) lb.push(`${kind} at ${w} with ${n} offers: offer ${i} on ${seen.get(i) || 0} pages`); }
   for (const b of [...new Set(lb)].slice(0, 10)) out.push(F('error', A, b, 'src/view/scenelayout.js'));
   // tips: what, a HOW and a page that exists
-  { const pages = new Set(HB.HANDBOOK.map(p => p.id)); for (const k of ['shopScene', 'tavernScene', 'boardScene', 'portraits']){ const t = T.tipOf(k); if (!t || !t.how) out.push(F('error', A, `The tip "${k}" is missing or has no HOW.`, 'src/view/scenetips.js')); else if (t.page && !pages.has(t.page)) out.push(F('error', A, `The tip "${k}" names a handbook page "${t.page}" that does not exist.`, 'src/view/scenetips.js')); } }
+  { const pages = new Set(HB.HANDBOOK.map(p => p.id)); for (const k of ['shopScene', 'tavernScene', 'boardScene', 'templeScene', 'shrineScene', 'apothecaryScene', 'stablesScene', 'smithyScene', 'jewellerScene', 'libraryScene', 'portraits']){ const t = T.tipOf(k); if (!t || !t.how) out.push(F('error', A, `The tip "${k}" is missing or has no HOW.`, 'src/view/scenetips.js')); else if (t.page && !pages.has(t.page)) out.push(F('error', A, `The tip "${k}" names a handbook page "${t.page}" that does not exist.`, 'src/view/scenetips.js')); } }
   return out; }
 
 export function statics(){
-  const out = [], need = [['src/view/servicesheet.js', ['shopScene(', 'tavernScene(', 'boardScene(', 'bust(']], ['src/view/hud.js', ['shopScene(', 'boardScene(', 'heroPortrait(']], ['src/view/talkcard.js', ['heroPortrait(', 'portrait(']], ['src/view/questsheet.js', ['portrait(']], ['src/view/portrait.js', ['paintBust(']]];
+  const out = [], need = [['src/view/servicesheet.js', ['shopScene(', 'tavernScene(', 'boardScene(', 'counterScene(', 'bust(']], ['src/view/hud.js', ['shopScene(', 'boardScene(', 'counterScene(', 'heroPortrait(']], ['src/view/counterscene.js', ['bust(', 'counterLayout(']], ['src/view/talkcard.js', ['heroPortrait(', 'portrait(']], ['src/view/questsheet.js', ['portrait(']], ['src/view/portrait.js', ['paintBust(']]];
   for (const [f, list] of need){ const s = read(f); for (const k of list) if (!s.includes(k)) out.push(F('error', A, `${f} no longer draws ${k.replace('(', '')}: the scene or the portrait is gone from it.`, f)); }
-  const sw = read('sw.js'); for (const f of ['src/view/bustrig.js', 'src/view/placescene.js', 'src/view/scenetips.js', 'src/view/scenelayout.js', 'src/view/portrait.js']) if (!sw.includes(`'${f}'`)) out.push(F('error', A, `${f} is not in the offline shell (sw.js SHELL).`, 'sw.js'));
+  const sw = read('sw.js'); for (const f of ['src/view/bustrig.js', 'src/view/placescene.js', 'src/view/counterscene.js', 'src/view/scenetips.js', 'src/view/scenelayout.js', 'src/view/portrait.js']) if (!sw.includes(`'${f}'`)) out.push(F('error', A, `${f} is not in the offline shell (sw.js SHELL).`, 'sw.js'));
   return out; }

@@ -34,6 +34,12 @@ import { shopScene, tavernScene, boardScene, stallSpec, SCENE_H } from './places
 import { folkSpec, heroSpec, bust } from './portrait.js';
 const folkSpecHero = p => heroSpec({name: p.name, cls: p.cls}, []);      // a recruit's bust: their look, their calling's clothes
 import { keeperOf } from '../sim/keepers.js';
+import { counterScene, counterKeeperSpec, SCENE_OF } from './counterscene.js';      // every other counter as a place (iq-m5-210)
+import { GEMS } from '../sim/forge.js';
+import { CLASS_INFO } from '../sim/classes.js';
+/* the services drawn as a counter scene, by what they offer; and the coats of the mounts in their stall */
+const COUNTER = {draughts: 'apothecary', mend: 'temple', hone: 'smithy', mounts: 'stables', gems: 'jeweller', books: 'library'};
+const MOUNT_COAT = [['#a8784a', '#8a5a32', '#6a4222', '#3a2414'], ['#8a8078', '#6a6058', '#4a423c', '#2a2420'], ['#8a4a2a', '#6a3218', '#4a200e', '#2a1408'], ['#3a3236', '#2a2428', '#1c181c', '#100c10']];
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
@@ -131,23 +137,48 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
         T(g, p.name, x + 50, by + 4, CREAM); il.forEach((l, i) => T(g, l, x + 50, by + 14 + i*9, DIM)); tl.forEach((l, i) => T(g, l, x + 50, by + 24 + ex + i*9, GOLD));
         if (h.tipHit){ h.tipHit(x + 48, by + 12, w - 130, 11, 'acumen'); let tx = x + 50; if (tl.length === 1) p.traits.forEach(t => { const nm = (TRAITS[t] || [t])[0], tw = textWidth(nm); h.tipHit(tx - 2, by + 22 + ex, tw + 4, 11, 'trait:' + t); tx += tw + textWidth(' · '); }); }
         btn(h, g, x + w - 84, by + 5, 70, person ? `${n(p.fee)}G` : on ? 'ADDED' : `ADD ${n(p.fee)}G`, person ? act({key: p.key}, `${p.name} is hired and sets out for the hall.`) : add({k: 'recruit', svc: m.svc, key: p.key, name: p.name, rec: p}, test, p.name), on ? GREEN : GOLD); }}); } }
-  else if (U.what === 'draughts'){ const c = draughtCost(G, m.place), T0 = fixTown(G), test = q => q.k === 'draughts', on = !person && inBasket(h, m.place, test);
-    B.push(h.tb(g, `Healing draughts at ${n(c)} gold each. The guild has ${T0.draughts || 0} packed for the Company's next contract (${DRAUGHT_CAP} at most).`, x + 10, w - 20, CREAM, 6, 'draughts'));
-    B.push({h: 26, draw: by => btn(h, g, x + 10, by, 120, person ? `BUY 4  ${n(c*4)}G` : on ? 'ADDED' : `ADD 4  ${n(c*4)}G`, person ? act({n: 4}, 'Draughts packed for the Company.') : add({k: 'draughts', n: 4}, test, 'Four draughts'), on ? GREEN : GOLD)}); }
-  else if (U.what === 'mend'){ const W0 = woundedHere(G, m.place);
-    B.push(h.tb(g, m.svc === 'shrine' ? 'The shrine\'s keeper cleans and dresses wounds: what is left of one heals twice as fast.' : 'The temple\'s healers mend the Company\'s wounded for an offering.', x + 10, w - 20, DIM, 6, 'mend'));
-    if (!W0.length) B.push(h.tb(g, here ? 'Nobody with the Company here needs mending.' : 'Only the wounded who are here can be mended.', x + 10, w - 20, FAINT));
-    for (const nm of W0){ const c = mendHere(G, m.place, m.svc, nm), hh = G.heroes[nm], left = Math.max(0, (hh.injuredUntil - G.clock)/75);
-      B.push({h: 26, draw: by => { T(g, nm, x + 10, by + 3, CREAM); T(g, `${left.toFixed(1)} h to mend`, x + 10, by + 13, '#ffb070'); btn(h, g, x + w - 92, by + 2, 82, `MEND  ${n(c)}G`, act({name: nm}, `${nm} is tended.`)); }}); } }
-  else if (U.what === 'hone'){ const L = honeable(G, m.place), c = honeCost(G, m.place);
-    B.push(h.tb(g, `The smith hones a piece once${P.services.includes('forge') ? ' (twice at the great forge)' : ''}, for ${n(c)} gold: five in a hundred more power. Deeper work is the guild forge's.`, x + 10, w - 20, DIM, 6, 'hone'));
-    if (!L.length) B.push(h.tb(g, 'Nothing the Company carries can be honed here.', x + 10, w - 20, FAINT));
-    for (const q of L.slice(0, 12)){ const nl = wrap(`${q.hero}: ${q.it.name} (${q.it.power})`, w - 110);
-      B.push({h: Math.max(24, nl.length*10 + 4), draw: by => { nl.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, RCOL[q.it.rar] || CREAM)); btn(h, g, x + w - 84, by, 74, `${n(c)}G`, act({hero: q.hero, slot: q.slot}, `${The(q.it.name)} is honed.`)); }}); } }
-  else if (U.what === 'mounts'){ const M0 = mountAt(G, m.place), test = q => q.k === 'mount', on = !person && inBasket(h, m.place, test);
-    if (!M0) B.push(h.tb(g, 'The guild travels by coach already. Nothing faster can be had.', x + 10, w - 20, GOLD));
-    else { B.push(h.tb(g, `${M0.name}: the Company travels ${Math.round((1 - M0.speed)*100)}% faster on foot. ${n(M0.price)} gold here.`, x + 10, w - 20, CREAM, 6, 'mount:' + M0.tier));
-      B.push({h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(M0.price)}G` : on ? 'ADDED' : `ADD  ${n(M0.price)}G`, person ? act({}, `${M0.name} joins the guild.`) : add({k: 'mount', tier: M0.tier, name: M0.name}, test, M0.name), on ? GREEN : GOLD)}); } }
+  else if (COUNTER[U.what]){
+    // every other counter as a place (iq-m5-210): the keeper behind the counter, the place's own furnishing, and what it
+    // offers set out to tap (view/counterscene.js); a tap brings that offer's row to the counter below
+    const kind = SCENE_OF[m.svc] || COUNTER[U.what], offers = [], intro = [], empty = {v: null};
+    const careKinds = person ? ['dress', 'draught'].filter(k => CARE[k].svc.includes(m.svc)) : [];
+    if (U.what === 'draughts'){ const c = draughtCost(G, m.place), T0 = fixTown(G), test = q => q.k === 'draughts', on = !person && inBasket(h, m.place, test);
+      intro.push(h.tb(g, `Healing draughts at ${n(c)} gold each. The guild has ${T0.draughts || 0} packed for the Company's next contract (${DRAUGHT_CAP} at most).`, x + 10, w - 20, CREAM, 6, 'draughts'));
+      offers.push({key: 'draughts', label: 'HEALING', ic: {k: 'flask', col: '#c84a4a'}, tip: 'draughts', rows: () => [{h: 26, draw: by => btn(h, g, x + 10, by, 120, person ? `BUY 4  ${n(c*4)}G` : on ? 'ADDED' : `ADD 4  ${n(c*4)}G`, person ? act({n: 4}, 'Draughts packed for the Company.') : add({k: 'draughts', n: 4}, test, 'Four draughts'), on ? GREEN : GOLD)}]}); }
+    else if (U.what === 'mend'){ const W0 = woundedHere(G, m.place);
+      intro.push(h.tb(g, m.svc === 'shrine' ? 'The shrine\'s keeper cleans and dresses wounds: what is left of one heals twice as fast.' : 'The temple\'s healers mend the Company\'s wounded for an offering.', x + 10, w - 20, DIM, 6, 'mend'));
+      if (!W0.length){ intro.push(h.tb(g, here ? 'Nobody with the Company here needs mending.' : 'Only the wounded who are here can be mended.', x + 10, w - 20, FAINT)); empty.v = 'NOBODY TO MEND'; }
+      for (const nm of W0){ const c = mendHere(G, m.place, m.svc, nm), hh = G.heroes[nm], left = Math.max(0, (hh.injuredUntil - G.clock)/75);
+        offers.push({key: 'mend:' + nm, label: nm.split(' ')[0].toUpperCase(), ic: {k: 'basin'}, tip: 'mend', rows: () => [{h: 26, draw: by => { T(g, nm, x + 10, by + 3, CREAM); T(g, `${left.toFixed(1)} h to mend`, x + 10, by + 13, '#ffb070'); btn(h, g, x + w - 92, by + 2, 82, `MEND  ${n(c)}G`, act({name: nm}, `${nm} is tended.`)); }}]}); } }
+    else if (U.what === 'hone'){ const L = honeable(G, m.place), c = honeCost(G, m.place);
+      intro.push(h.tb(g, `The smith hones a piece once${P.services.includes('forge') ? ' (twice at the great forge)' : ''}, for ${n(c)} gold: five in a hundred more power. Deeper work is the guild forge's.`, x + 10, w - 20, DIM, 6, 'hone'));
+      if (!L.length){ intro.push(h.tb(g, 'Nothing the Company carries can be honed here.', x + 10, w - 20, FAINT)); empty.v = 'NOTHING TO HONE'; }
+      for (const q of L.slice(0, 12)){ const nl = wrap(`${q.hero}: ${q.it.name} (${q.it.power})`, w - 110);
+        offers.push({key: 'hone:' + q.hero + ':' + q.slot, label: q.hero.split(' ')[0].toUpperCase(), ic: {k: 'item', item: q.it}, tip: {item: q.it}, rows: () => [{h: Math.max(24, nl.length*10 + 4), draw: by => { nl.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, RCOL[q.it.rar] || CREAM)); btn(h, g, x + w - 84, by, 74, `${n(c)}G`, act({hero: q.hero, slot: q.slot}, `${The(q.it.name)} is honed.`)); }}]}); } }
+    else if (U.what === 'mounts'){ const M0 = mountAt(G, m.place), test = q => q.k === 'mount', on = !person && inBasket(h, m.place, test);
+      if (!M0){ intro.push(h.tb(g, 'The guild travels by coach already. Nothing faster can be had.', x + 10, w - 20, GOLD)); empty.v = 'NOTHING FASTER'; }
+      else { intro.push(h.tb(g, `${M0.name}: the Company travels ${Math.round((1 - M0.speed)*100)}% faster on foot. ${n(M0.price)} gold here.`, x + 10, w - 20, CREAM, 6, 'mount:' + M0.tier));
+        offers.push({key: 'mount', label: M0.name.split(' ').pop().toUpperCase(), ic: {mule: M0.tier === 1, coat: MOUNT_COAT[M0.tier % MOUNT_COAT.length]}, tip: 'mount:' + M0.tier, rows: () => [{h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(M0.price)}G` : on ? 'ADDED' : `ADD  ${n(M0.price)}G`, person ? act({}, `${M0.name} joins the guild.`) : add({k: 'mount', tier: M0.tier, name: M0.name}, test, M0.name), on ? GREEN : GOLD)}]}); } }
+    else if (U.what === 'gems'){ const Q = gemsAt(G, m.place);
+      if (!Q.length){ intro.push(h.tb(g, 'The jeweller\'s tray is empty until the next delivery.', x + 10, w - 20, FAINT)); empty.v = 'THE TRAY IS EMPTY'; }
+      for (const q of Q){ const test = z => z.k === 'gem' && z.key === q.key, on = !person && inBasket(h, m.place, test);
+        offers.push({key: q.key, label: (GEMS[q.gem.k] || {name: 'gem'}).name.toUpperCase(), ic: {k: 'gem', col: (GEMS[q.gem.k] || {}).col}, tip: {gem: q.gem}, rows: () => [{h: 24, draw: by => { T(g, q.name.replace(/^./, c => c.toUpperCase()), x + 10, by + 6, CREAM); h.tipHit && h.tipHit(x + 8, by + 3, w - 100, 13, {gem: q.gem}); btn(h, g, x + w - 84, by, 74, person ? `${n(q.price)}G` : on ? 'ADDED' : `ADD ${n(q.price)}G`, person ? act({key: q.key}, 'The gem goes in the pouch.') : add({k: 'gem', key: q.key, name: `a ${q.name}`}, test, 'The gem'), on ? GREEN : GOLD); }}]}); } }
+    else if (U.what === 'books'){ const b = bookAt(G, m.place);
+      if (!b){ intro.push(h.tb(g, 'No skill book for sale this week.', x + 10, w - 20, FAINT)); empty.v = 'NO BOOK THIS WEEK'; }
+      else { const test = z => z.k === 'book', on = !person && inBasket(h, m.place, test), ci = CLASS_INFO[b.cls];
+        offers.push({key: b.key, label: (ci ? ci.name : b.cls).toUpperCase(), ic: {k: 'book', col: ci ? `rgb(${ci.col})` : null}, tip: 'skillBook', rows: () => [h.tb(g, `A ${b.cls}'s skill book, ${n(b.price)} gold. The guild's best ${b.cls} who can learn from it does.`, x + 10, w - 20, CREAM, 6, 'skillBook'),
+          {h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(b.price)}G` : on ? 'ADDED' : `ADD  ${n(b.price)}G`, person ? act({key: b.key}, 'The book is the guild\'s.') : add({k: 'book', key: b.key, name: `a ${b.cls}'s skill book`}, test, 'The book'), on ? GREEN : GOLD)}]}); } }
+    // care for the hurt (iq-m5-063, sim/care.js), on the same counter: field dressings and mending draughts, in person
+    if (careKinds.length){ const K = fixCare(G); intro.push(h.tb(g, `CARE FOR THE HURT  ·  the Company carries ${careStock(G)}.`, x + 10, w - 20, GOLD, 4, 'care'));
+      for (const k of careKinds){ const c = carePrice(G, m.place, k), nb = k === 'dress' ? 4 : 2, room = CARE.carry[k] - K[k], L = wrap(`${CARE_NAME[k][0].toUpperCase() + CARE_NAME[k].slice(1)} at ${n(c)} gold each (the Company carries ${CARE.carry[k]} at most).`, w - 130);
+        offers.push({key: 'care:' + k, label: k === 'dress' ? 'DRESSINGS' : 'MENDING', ic: {k: k === 'dress' ? 'bandage' : 'vial'}, tip: k === 'dress' ? 'dressings' : 'mendDraught', rows: () => [{h: Math.max(24, L.length*10 + 4), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, CREAM)); h.tipHit && h.tipHit(x + 8, by, w - 130, L.length*10 + 2, k === 'dress' ? 'dressings' : 'mendDraught');
+          const q = Math.max(1, Math.min(nb, room)); btn(h, g, x + w - 104, by, 94, room <= 0 ? 'FULL' : `BUY ${q}  ${n(c*q)}G`, () => { if (!here){ say(h, why('away')); return; } const r = buyCare(G, m.place, k, q); save(); say(h, r === 'ok' ? `${q === 1 ? CARE_ONE[k][0].toUpperCase() + CARE_ONE[k].slice(1) + ' goes' : q + ' ' + CARE_NAME[k] + ' go'} with the Company.` : r === 'full' ? 'The Company carries all it can.' : why(r)); }, room <= 0 ? FAINT : GOLD); }}]}); } }
+    B.push(...intro);
+    const csel = offers.some(q => q.key === m.sel) ? m.sel : (offers[0] || {}).key, kp = keeperOf(m.place, m.svc), Nk = kp && ((G.life || {}).npcs || {})[kp.id], Mk = (Nk && Nk.mem) || {};
+    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(h, g, x + 8, by, w - 16, {kind, seed: m.place + ':' + m.svc, offers, sel: csel, page: m.bay || 0, empty: empty.v,
+      keeperSpec: kp ? folkSpec(kp) : counterKeeperSpec(m.place + ':' + m.svc, kind), keeperId: kp ? kp.id : m.place + ':' + m.svc, keeperExpr: Mk.against ? 'wary' : Mk.helped ? 'smile' : 'neutral',
+      onPick: q => { m.sel = q.key; }, onPage: pg => { m.bay = pg; }, onKeeper: () => { if (kp && person && here && h.openTalk) h.openTalk(kp.id); else say(h, kp ? (person ? `${kp.name} keeps the counter. Talking to them is for when the Company is in ${P.name}.` : `${kp.name} keeps the counter. The courier deals with them.`) : 'The keeper nods and goes back to their work.'); }})});
+    for (const q of offers.filter(z => z.key === csel)) B.push(...q.rows()); }
   else if (U.what === 'notices'){ const S0 = noticesAt(G, m.place);
     B.push(h.tb(g, 'Work posted in the region. Tap a notice to read it, then tap it below to make it the Company\'s next stop.', x + 10, w - 20, DIM, 6, 'notices'));
     // the board as a scene (iq-m5-185): each piece of work a notice pinned up with its grade stamped; tap one to read it below
@@ -157,17 +188,8 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     for (const s of S0.filter(q => q.id === nsel)){ const L = wrap(`${s.name}  ·  Grade ${ROMAN[s.grade]}, level ${siteLevel(G, s)}`, w - 30);
       B.push({h: L.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 4); L.forEach((l, i) => T(g, l, x + 14, by + i*10, CREAM));
         h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: L.length*10 + 4, fn: () => { if (!here){ say(h, why('away')); return; } setNext(G, s.id); save(); say(h, `Next stop: ${s.name}.`); }, tip: 'site:' + s.id}); }}); } }
-  else if (U.what === 'gems'){ const Q = gemsAt(G, m.place);
-    if (!Q.length) B.push(h.tb(g, 'The jeweller\'s tray is empty until the next delivery.', x + 10, w - 20, FAINT));
-    for (const q of Q){ const test = z => z.k === 'gem' && z.key === q.key, on = !person && inBasket(h, m.place, test);
-      B.push({h: 24, draw: by => { T(g, q.name.replace(/^./, c => c.toUpperCase()), x + 10, by + 6, CREAM); h.tipHit && h.tipHit(x + 8, by + 3, w - 100, 13, {gem: q.gem}); btn(h, g, x + w - 84, by, 74, person ? `${n(q.price)}G` : on ? 'ADDED' : `ADD ${n(q.price)}G`, person ? act({key: q.key}, 'The gem goes in the pouch.') : add({k: 'gem', key: q.key, name: `a ${q.name}`}, test, 'The gem'), on ? GREEN : GOLD); }}); } }
-  else if (U.what === 'books'){ const b = bookAt(G, m.place);
-    if (!b) B.push(h.tb(g, 'No skill book for sale this week.', x + 10, w - 20, FAINT));
-    else { const test = z => z.k === 'book', on = !person && inBasket(h, m.place, test);
-      B.push(h.tb(g, `A ${b.cls}'s skill book, ${n(b.price)} gold. The guild's best ${b.cls} who can learn from it does.`, x + 10, w - 20, CREAM, 6, 'skillBook'));
-      B.push({h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(b.price)}G` : on ? 'ADDED' : `ADD  ${n(b.price)}G`, person ? act({key: b.key}, 'The book is the guild\'s.') : add({k: 'book', key: b.key, name: `a ${b.cls}'s skill book`}, test, 'The book'), on ? GREEN : GOLD)}); } }
   // care for the hurt (iq-m5-063, sim/care.js): field dressings and mending draughts, bought in person for the Company
-  if (person){ const kinds = ['dress', 'draught'].filter(k => CARE[k].svc.includes(m.svc)), K = fixCare(G);
+  if (person && !COUNTER[U.what]){ const kinds = ['dress', 'draught'].filter(k => CARE[k].svc.includes(m.svc)), K = fixCare(G);
     if (kinds.length){ B.push({h: 4, draw: () => {}}); B.push(h.tb(g, `CARE FOR THE HURT  ·  the Company carries ${careStock(G)}.`, x + 10, w - 20, GOLD, 4, 'care'));
       for (const k of kinds){ const c = carePrice(G, m.place, k), nb = k === 'dress' ? 4 : 2, room = CARE.carry[k] - K[k], L = wrap(`${CARE_NAME[k][0].toUpperCase() + CARE_NAME[k].slice(1)} at ${n(c)} gold each (the Company carries ${CARE.carry[k]} at most).`, w - 130);
         B.push({h: Math.max(24, L.length*10 + 4), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, CREAM)); h.tipHit && h.tipHit(x + 8, by, w - 130, L.length*10 + 2, k === 'dress' ? 'dressings' : 'mendDraught');
