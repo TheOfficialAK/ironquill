@@ -378,7 +378,8 @@ export const FEATURES = {
   'iq-m5-196': {what: 'road scenes by the way of travel, the coach', topics: ['ride'], wall: ['ride']},
   'iq-m5-202': {what: 'reunions: a hero back from mending, a lent day, a squad, a stand-in, a long trip or an epic', topics: ['reunion'], run: ['rejoin']},
   'iq-m5-197': {what: 'raids: squads called home, raiders on the road', topics: ['raid_coming', 'raid_after'], battle: ['raid', 'raidBack'], wall: ['raid_call']},
-  'iq-m5-206': {what: 'the guild growing: the hall filling, new hands, captains, squads out, on guard or drilling, a hire held for the gold (the mood families and lines in sim/growtalk.js, heard at the hall)', mood: ['crowd', 'newhands', 'captains', 'squadsout', 'guarding', 'training', 'tight'], wall: ['you_grow', 'you_grow_bad', 'you_captain', 'you_squads']}
+  'iq-m5-206': {what: 'the guild growing: the hall filling, new hands, captains, squads out, on guard or drilling, a hire held for the gold (the mood families and lines in sim/growtalk.js, heard at the hall)', mood: ['crowd', 'newhands', 'captains', 'squadsout', 'guarding', 'training', 'tight'], wall: ['you_grow', 'you_grow_bad', 'you_captain', 'you_squads']},
+  'iq-m5-209': {what: 'a named monster waiting for the guild, left by the squads to the Company (the mood family nemesis and its lines in sim/growtalk.js, heard at the hall)', mood: ['nemesis']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */

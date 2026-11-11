@@ -4388,6 +4388,25 @@ notes work").
   COMPANY) opened the next sheet with `back: m`, the sheet object itself; `hud.backOf` made that `{k: <the sheet>}`, which
   draws nothing. They use `prev: m` now, and `backOf` takes a sheet object as itself. The reach check fails any sheet opened
   with the sheet object as its back, or a back name the table of sheets does not know.
+## iq-m5-209: the renown gap after G2 found and mended: the named monsters come back to the Company (11 Nov, branch `work-renown208`, from main with iq-m5-201)
+The user, 11 Nov: ship iq-m5-201 as it is, then hunt down the renown gap (about a sixth slower than before G2) at its root, or give it a lever. Measured from iq-m5-201 (merged with main at iq-m5-197) against iq-m5-178 (before G2), seeds 4100 and 6100, with every change to the guild's renown traced to the line that made it (a measuring script only, nothing in the game):
+- The Company's contracts paid the same: 24,390 against 24,928 renown by day 750 on seed 4100, 25,183 against 25,077 on 6100; its wins as many (287 against 291) and of the same grades within a few; raids won and lost about the same.
+- The gap was the named monsters: a champion who downs a hero and gets away comes back until it is slain, and its fall pays the most renown a contract can (the guild settles the score, up to eight times a champion's worth). By day 750: 6,602 against 12,198 on seed 4100, 1,223 against 3,500 on 6100; by day 1,500 on iq-m5-201 15,602 and 6,508.
+- The cause: a named monster that is due comes back in the guild's next contract, the Company's or a squad's. Before G2 one squad worked beside the Company, so about half came back to the Company. With G2 a dozen squads take four contracts in five (on 6100 by day 750: 1,189 squad wins against 303 of the Company's), so most of them came back in a squad's contract, settled by the summary model for the pool's sliver of renown. G2 had already pooled the named monsters' clock and a squad's champion getting away (`beastClock`, `poolKeeps`), but not the meeting itself.
+- The mend (`src/sim/squads.js squadMonsters`, in `settleSquad`): a named monster that is due meets a squad's contract only as the pool's share (`poolKeeps` at `poolK`, the same rule as a squad's finds and haul), so all the squads together meet them about as often as one squad did; the rest wait for the Company's next contract. A lone squad (`poolK` 1) meets every one, as before G2; a plain champion is never taken out.
+
+The long road (renown at day 1,500; before G2 from iq-m5-178):
+
+| Seed | Before G2 | iq-m5-201 | iq-m5-209 |
+|---|---|---|---|
+| 4100 | 107,213 | 86,376 | 110,248 |
+| 6100 | 93,451 | 76,352 | 106,217 |
+
+The named monsters' renown by day 1,500: 37,458 and 35,215 (iq-m5-201: 15,602 and 6,508); the contracts' 56,878 and 58,027 (56,240 and 56,932). Rank B on seed 4100 by day 1,001 (iq-m5-201: after day 1,000). Gold at day 1,500: 25,024 and 241,716 in the coffers. Seed 6100 now runs a little ahead of before G2 and 4100 level with it: rough, as balance is meant to be (the named monsters are the long road's most variable renown).
+
+After the merge with main at iq-m5-204 (with iq-m5-206), seed 4100 again to day 1,500: 102,627 renown with the mend against 82,378 without it (before G2 107,213).
+
+Talk (the standing rule of 11 Nov): a named monster waiting for the guild is talked of at the hall (`src/sim/growtalk.js` family `nemesis`: 5 opening lines with their moods, 4 answers, 3 lines of the heroes' own; counts only). Checks: `tools/police/guild173.mjs` (data): a lone squad meets every named monster that is due, eight squads about an eighth of the time, a plain champion never taken out; the talk's families each with their lines.
 ## iq-m5-211: the Party Finder (11 Nov, branch `work-finder211`, from main at iq-m5-196)
 
 The user's point 21 of 11 Nov ("There should be a guild party finding queue that we can get our extra heroes not in a squad, or if we want to send a single hero to assist, founder or otherwise, to join in other guild dungeon runs. and this should be reflected in the guild chats as well as a request to join their run."), designed in `docs/designs/party-finder.md` and signed off "party finder, all as recommended" (A1 to G1) with F1 amended: "founder team can leave do runs themselves as long as there are 3 and with a healer (type) and tanker type. those that are out and about will rejoin the party when completed."

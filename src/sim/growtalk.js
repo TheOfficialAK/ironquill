@@ -26,6 +26,9 @@ export function growNow(g){
   if (L.some(q => !q.trip && (q.order || q.steward) === 'guard')) out.guarding = .9;
   if (L.some(q => !q.trip && (q.order || q.steward) === 'train')) out.training = .7;
   if (S.held != null && day - S.held < 5 && n >= old) out.tight = 1.1;
+  // a named monster waiting for the guild (iq-m5-209: the squads leave the old scores to the Company); the clock as
+  // sim/monsters.js beastClock reads it
+  const clock = g.beastClock != null ? g.beastClock : (g.contracts || 0); if (L.length && (((g.monsters || {}).named) || []).some(m => (m.dueAt || 0) <= clock)) out.nemesis = .8;
   return out;
 }
 
@@ -44,7 +47,9 @@ export const GROW_SETUP = {
   guarding: S("tense|The squad on guard has been round the wall twice already.", "wry|They've got the guard squad pacing the gate all night.", "lively|Good to have a squad at home. The vault sleeps easier."),
   training: S("lively|One of the squads is drilling on the field all day.", "wry|Hear that? The training squad's at the dummies again.", "weary|They've been at the drill since first light."),
   tight: S("tense|The Steward's holding off on hiring. The gold's tight.", "wry|No new hands this week. The Steward wants our gear paid for first.", "gloomy|Coin's thin. The Steward's counting every coin twice.",
-    "weary|More mouths than money, the Steward says.")};
+    "weary|More mouths than money, the Steward says."),
+  nemesis: S("tense|One of our old scores is out there again. I can feel it.", "wry|The squads won't touch the named ones. They leave them to us.", "lively|That brute's back. Good. I owe it one.",
+    "gloomy|It always comes back, doesn't it? Whatever we do.", "awed|Word from the squads: they saw its trail and turned for home.")};
 /* answers that follow them (sim/mood.js ANSWER): never food, gold, sleep or the dead unless every line of the family is
    about it (the language engine's answers-follow rule) */
 const A = S;
@@ -55,7 +60,8 @@ export const GROW_ANSWER = {
   squadsout: A("any|They'll be back.", "tense|As long as they all come home.", "wry|Keeps the Steward busy, anyway.", "lively|Spreads the name, that does.", "awed|We're everywhere now."),
   guarding: A("any|Better safe.", "wry|Somebody has to.", "tense|Can't be too careful with raiders about."),
   training: A("any|Sharp squads come home.", "wry|Rather them than me.", "weary|They'll ache tomorrow."),
-  tight: A("any|The Steward's no fool.", "tense|Gold comes back. It always does.", "gloomy|The coin's gone on gear, I suppose.", "wry|Lean weeks, then a fat contract. You'll see.", "any|Better than paying wages we haven't got.")};
+  tight: A("any|The Steward's no fool.", "tense|Gold comes back. It always does.", "gloomy|The coin's gone on gear, I suppose.", "wry|Lean weeks, then a fat contract. You'll see.", "any|Better than paying wages we haven't got."),
+  nemesis: A("any|Then we finish it this time.", "tense|Keep your guard up on the next one.", "wry|It's got a long memory. So have I.", "lively|Let it come.")};
 export const GROW_KIND = Object.fromEntries(Object.keys(GROW_SETUP).map(k => [k, "situation"]));
 
 /* a hero's line on its own at the hall (sim/chitchat.js heroChat), by situation */
@@ -66,7 +72,8 @@ export const GROW_SAY = {
   squadsout: ["A squad's back in. I'll hear the news at supper.", "The Muster board's changed again.", "Somebody's always out on the roads now."],
   guarding: ["Guard squad's on the wall. I'll sleep sound.", "The guard squad never sits down, do they?"],
   training: ["The drilling squad's making more noise than the forge.", "They've worn the dummies thin on the field."],
-  tight: ["The Steward says no more hires till the gear's paid for.", "Lean times. We'll make it back."]};
+  tight: ["The Steward says no more hires till the gear's paid for.", "Lean times. We'll make it back."],
+  nemesis: ["The squads leave the named ones to us now.", "Somewhere out there, one of the old scores is waiting.", "Next contract, we might meet it again."]};
 
 /* the Quarter's staff, by who they are (view/hallmap.js): the Steward, the cook, the quartermaster, the gate wardens,
    and the household's porters, clerks, novices and cooks */
