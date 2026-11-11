@@ -454,3 +454,6 @@ Then the order after the 27 points: dungeon puzzles and sprawling dungeons, ques
 - Release routine and checks: `CLAUDE.md` (Working from this repo).
 - Preview: https://claude.ai/artifact/ByKryN5GvCsciGgAvLSXqL (build folder `scratchpad/preview`, cloud stub `scratchpad/cloud-stub.js`).
 - Sign-offs page: https://claude.ai/artifact/2jP1tcX2AnWJU5UD5mjLoW. Design plan Docs artifact: https://claude.ai/artifact/EmYTzvqpyg3ibCcFkAPqQr (decisions table last row `.79270`, rev 111).
+
+## Addendum, 11 Nov: iq-m5-200 leaving together (branch `work-leave200`, from main at iq-m5-186)
+Built and pushed, not on main: when the Company (or a rival party, or heroes setting out from the Guild Quarter) leaves a place being looked at, they gather by the way out and walk through it together, fading out a few steps beyond; arrivals in by the same entrance. `src/view/leave.js`; check `tools/police/leave200.mjs`; shots `tools/shots200.cjs`; details in `docs/m5-living.md`. Next: merge to main when the user says.
