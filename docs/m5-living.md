@@ -4015,5 +4015,9 @@ in the Treasury at day 1,500):
 The gold is back near its pace before G2 (the coffers and the Treasury 0.52 and 0.84 million against 1.15 and 0.97; G2
 left 0.36 and 0.21), so the Treasury's commissions run again. Renown on the two seeds is 83,072 on average against G2's
 81,831 and 100,332 before G2: the gold did not bring the renown back; rank B came on days 1,205 and 1,146 (before G2 941
-and 1,131). Further out, seed 6100 at day 2,500: renown 150,966 against 187,409 before G2 (19% behind; before G2 reached rank A on day 2,623), the coffers and the Treasury 2.26 million against 2.54 million (the gold back to nine tenths), 61 heroes. What still keeps the bigger guild's renown behind is not found yet: an open question.
+and 1,131). Further out, seed 6100 at day 2,500: renown 150,966 against 187,409 before G2 (19% behind; before G2 reached rank A on day 2,623), the coffers and the Treasury 2.26 million against 2.54 million (the gold back to nine tenths), 61 heroes. After the merge with main at iq-m5-192 (its own changes to the sim since iq-m5-186), one seed again to day 1,500 (6100):
+main 81,037 renown with 0.36 million in the coffers and the Treasury, this build 73,380 with 0.52 million (62 heroes
+against 43): the renown 9% behind main this time where it was 16% ahead on iq-m5-186, inside one seed's swing. What still
+keeps the bigger guild's renown behind its pace before G2 is not found yet: an open question, put to the user (the default
+taken meanwhile: ship as is and keep it open).
 
