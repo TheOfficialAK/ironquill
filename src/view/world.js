@@ -573,7 +573,7 @@ export class WorldView {
         L2.forEach((o, i) => { if (!o.low) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); };
       /* outdoors, the walls' own shadows along the sun and a contact shadow at their foot, baked with the ground: a low
          wall's short one, a standing wall's long one (the old seat's standing corner: d.stand from view/hallmap.js) */
-      const wallShade = (q, Sx, c0, r0, cw, chh) => { if (!homeB || !SHADE.on) return; const tW = performance.now(), WS = globalThis.__IQ_WALLSHADE; try { wallShade0(q, Sx, c0, r0, cw, chh); } finally { if (WS){ const ms = performance.now() - tW; WS.n++; WS.ms += ms; WS.max = Math.max(WS.max, ms); } } };      // tools: its time (set globalThis.__IQ_WALLSHADE = {n: 0, ms: 0, max: 0})
+      const wallShade = (q, Sx, c0, r0, cw, chh) => { if (!homeB || !SHADE.on) return; const tW = performance.now(), WS = globalThis.__IQ_WALLSHADE; try { wallShade0(q, Sx, c0, r0, cw, chh); } finally { if (WS){ const ms = performance.now() - tW; WS.n++; WS.ms += ms; WS.max = Math.max(WS.max, ms); } } };      /* tools: its time (set globalThis.__IQ_WALLSHADE = {n: 0, ms: 0, max: 0}) */
       const wallShade0 = (q, Sx, c0, r0, cw, chh) => { const k = 2, fw = Math.ceil(cw/k), fh = Math.ceil(chh/k); let sun = null, ao = null;
         const P2 = (u, v) => { const [x, y] = Sx(u, v); return [x/k, y/k]; };
         for (let r = Math.max(0, r0 - 2); r < Math.min(d.H, r0 + CH); r++) for (let c = Math.max(0, c0 - 3); c < Math.min(d.W, c0 + CH); c++){ const i = r*d.W + c;
@@ -1031,7 +1031,7 @@ export class WorldView {
           g.imageSmoothingEnabled = false; g.drawImage(this.light, rx, ry, rw, rh, rx, ry, rw, rh); }
         else g.drawImage(lo, 0, 0, lo.width*lq, lo.height*lq); }
       else g.drawImage(this.light, 0, 0); g.restore(); }
-    { const P = globalThis.__IQ_LIGHT; if (P){ const ms = tLb + performance.now() - tM0; P.n++; P.ms += ms; P.max = Math.max(P.max, ms); if (P.all.length < 4000) P.all.push(ms); } }      // tools: the light pass's time (set globalThis.__IQ_LIGHT = {n: 0, ms: 0, max: 0, all: []})
+    { const P = globalThis.__IQ_LIGHT; if (P){ const ms = tLb + performance.now() - tM0; P.n++; P.ms += ms; P.max = Math.max(P.max, ms); if (P.all.length < 4000) P.all.push(ms); } }      /* tools: the light pass's time (set globalThis.__IQ_LIGHT = {n: 0, ms: 0, max: 0, all: []}) */
     if (LITDBG && LITDBG.nopost) return;      // (tools: the frame as lit, without what is drawn over the light after it)
     const overFloor = (px, py) => { const u = (px - ox)/TW, v = (py - oy)/TH, c = Math.floor((u + v)/2), r = Math.floor((v - u)/2); return isFloor(c, r) && exp[r*d.W + c]; };      // screen point to the cell under it
     drawWeather(g, run, W, H, now, S(cx, cy), ox, oy, cells, isFloor, S, overFloor);      // the visit's weather, as felt underground (view/weather.js)

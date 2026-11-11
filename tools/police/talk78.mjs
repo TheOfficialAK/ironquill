@@ -9,6 +9,7 @@
 //   live  a real contract with mood talk on: exchanges are told, and their ids are the mood engine's
 import path from 'path';
 import { ROOT, F } from './lib.mjs';
+import { setupFail } from './honest.mjs';      /* a check that cannot set up its case fails (iq-m5-213) */
 import { lineFaults } from './sim.mjs';
 const imp = f => import(path.join(ROOT, f));
 const HEALERISH = /\b(heal(s|ed|er|ers|ing)?|bandag\w*|stitch\w*|salves?|pray\w*|bless\w*|chapel|hymns?|amen|the light|saints?)\b/i;
@@ -61,8 +62,8 @@ export async function live(){
     const run = R.newRun({seed: 7800 + gr, level: site.level, grade: gr, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, party, site: site.id, name: site.name});
     while (!run.result && run.t < 9000){ R.step(run); for (const e of run.events) if (e.type === 'talk'){ talks++; if (/^m[0-9a-z]+$/.test(e.id)) mood++; } run.events.length = 0; }
     for (const id of run.heard) if (typeof id === 'string' && /^m[0-9a-z]+$/.test(id)) fam++; }
-  if (!talks) out.push(F('warn', 'mood', 'No conversation was told in two real contracts.', 'src/sim/run.js'));
-  else if (!mood) out.push(F('warn', 'mood', `No mood exchange was told in two real contracts (${talks} conversations).`, 'src/sim/talk.js chooseTalk'));
+  if (!talks) out.push(setupFail('mood', 'No conversation was told in two real contracts.', 'src/sim/run.js'));
+  else if (!mood) out.push(setupFail('mood', `No mood exchange was told in two real contracts (${talks} conversations).`, 'src/sim/talk.js chooseTalk'));
   out.push(F('info', 'mood', `Two real contracts: ${talks} conversations told, ${mood} of them mood exchanges.`, 'src/sim/talk.js'));
   return out;
 }

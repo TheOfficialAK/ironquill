@@ -1,0 +1,191 @@
+// The policing engine's table of checks (iq-m5-213: moved here from tools/police.mjs so the sequential run, the worker
+// pool and the tiers share one definition; tools/checks.mjs). Each entry [layer, name, fn]; registry(o) builds it for a
+// mode (o.quick, o.full, o.val for the command line's --name=value). A check's inputs for the cache and the touched tier
+// are read from the module its fn calls (ALIAS: the import name to the file), see tools/police/deps.mjs.
+import fs from 'fs';
+import path from 'path';
+import { execSync } from 'child_process';
+import { ROOT, F } from './lib.mjs';
+import * as CML from './commentlint.mjs';      /* code hidden by a line comment (iq-m5-213) */
+import * as PACE from './pace.mjs';      /* the pace guard (iq-m5-213) */
+import * as ST from './static.mjs';
+import * as DA from './data.mjs';
+import * as SI from './sim.mjs';
+import * as LI from './live.mjs';
+import * as AD from './advise.mjs';
+import * as WTS from './waits.mjs';      // what waits for you: the dots clear when dealt with, never a count (iq-m5-184)
+import * as LG from './language.mjs';      // the language engine: every word rule on every line the player reads (iq-m5-099)
+import * as RC from './rulechecks.mjs';      // standing rules no other check held (iq-m5-099)
+import * as RUL from './rules.mjs';      // the rules ledger and its meta-check (iq-m5-099)
+import * as WO from './world.mjs';
+import * as T191 from './tables191.mjs';      // tables and desks at a person's belt (iq-m5-195)
+import * as BA from './bases.mjs';
+import * as TI from './tips.mjs';
+import * as HS from './household.mjs';
+import * as GC from './gearcare.mjs';
+import * as RIG from './rig.mjs';
+import * as CL from './classes.mjs';
+import * as PC from './places.mjs';
+import * as HB from './handbook.mjs';
+import * as TS from './treasury.mjs';
+import * as RL from './relics.mjs';
+import * as CN from './content.mjs';
+import * as PZ from './puzzles.mjs';
+import * as LD from './ladder.mjs';      // the unlock ladder (iq-m5-077)
+import * as B81 from './bestiary81.mjs';      // more kinds of monsters and masters (iq-m5-081)
+import * as E190 from './foes190.mjs';      // the epic quests' foes and puzzles (E4)
+import * as QDP from './questdungeons.mjs';
+import * as SG from './straggle.mjs';
+import * as H82 from './heroes82.mjs';      // heroes, people and gear redrawn; floor loot; held lights (iq-m5-082)
+import * as BK191 from './backs191.mjs';      // true back views of every hero layer and the people (iq-m5-195)
+import * as Q64 from './quests64.mjs';
+import * as Q111 from './quests111.mjs';      // the quest rework (iq-m5-111)
+import * as COL from './collide.mjs';
+import * as WLK from './walk.mjs';      // the party walks like people (iq-m5-070)
+import * as SEA from './seats.mjs';      // anyone may sit on any seat (iq-m5-068)
+import * as TL from './townlife.mjs';      // town life: no flicker, doing what they say (iq-m5-083)
+import * as W67 from './world67.mjs';
+import * as X146 from './crossings146.mjs';      // a road scene's crossings and its water: no plank pasted on a river, nothing in the water that does not belong (iq-m5-146)
+import * as R67B from './realm67b.mjs';      // the realm map's placement: bridges, crossings, landings, pictures (iq-m5-067b)
+import * as W94 from './weather94.mjs';      // weather without flicker: eased, on the world, never indoors (iq-m5-094)
+import * as R87 from './realm87.mjs';      // the realm map to Cinderhold's standard: seasons, night, scatter, fog, labels (iq-m5-087)
+import * as L191 from './lush191realm.mjs';      // the realm map's open country filled: bounds, mills, ruins, wild things, the water's edges (iq-m5-195)
+import * as COLL from './collections.mjs';      // collections (iq-m5-191): the five books, the boons' one cap, never XP or renown, never a count
+import * as ST197 from './stress197.mjs';      // stress and earned traits (iq-m5-190): no Shaken past its camp, every fear can fade, the caps, plain words
+import * as R198 from './refill198.mjs';      // dungeons that fill up again, rumours that are sometimes wrong (iq-m5-188)
+import * as G163 from './guild163.mjs';      // the guild growth's G1 (iq-m5-163): beds and lodgings by rank, the hundred cap, the guild's level from the Company, the retainer, the old saves' beds kept
+import * as G173 from './guild173.mjs';
+import * as RD205 from './raid205.mjs';      // raids: the Steward calls squads home, the raiders on the road, the raid watched (iq-m5-197)      // the guild growth's G2 (iq-m5-173): captains, standing orders, the Muster board, squads paying their way, the renown pool
+import * as B145 from './build145.mjs';      // Build F (iq-m5-145): one local copy and the trim; Cinderhold's industry; the realm map's fog over everything, roofs' snow by the month, foundries, farmsteads
+import * as BRY from './brynja.mjs';
+import * as TK78 from './talk78.mjs';
+import * as GNM from './guildname.mjs';      // the guild's name everywhere and its banner (iq-m5-066e)
+import * as HRM from './hallrooms.mjs';      // the Guild Quarter's rooms (iq-m5-073)
+import * as AWY from './away.mjs';      // time away's worth and no replay on return (iq-m5-072)
+import * as SVC from './savecompat.mjs';      // every earlier build's saves load and play on (iq-m5-131)
+import * as WR92 from './wear92.mjs';
+import * as GG1 from './gearG1.mjs';
+import * as GG2 from './gearG2.mjs';      // the equipment spec's G2 (iq-m5-170)
+import * as SC192 from './scenes192.mjs';      // places as scenes, with portraits (iq-m5-185)
+import * as SA137 from './skillanim137.mjs';
+import * as HB137 from './heroB137.mjs';      // the founders' family names, the Paladin, the light held, the sturdier people, the trophies (iq-m5-137)      // every skill its own animation (iq-m5-137, the user's point 13)
+import * as SFX98 from './skillfx98.mjs';      // every skill and foe move its own, its side told apart, never a white-out (iq-m5-098)      // worn gear fit to fight: light wear never holds a contract (iq-m5-092)
+import * as T86 from './towns86.mjs';
+import * as C190 from './country190.mjs';      // the new country: older journeys unchanged, trails, the hamlets and Larkspire, hidden until reached, the models (iq-m5-187)      // the World Builder's bar for every town (iq-m5-086)
+import * as SWP from './swap.mjs';      // a Company of six: the founders for good, the extra seats and all that follows (iq-m5-093)
+import * as PK115 from './peek115.mjs';      // gathering places bigger, peeking in, the keepers' card (iq-m5-115)
+import * as CMP from './campnight.mjs';      // the Company's camp, watchable (iq-m5-100)
+import * as O110 from './others110.mjs';      // others in the dungeon the whole way (iq-m5-110)
+import * as D143 from './townD143.mjs';
+import * as F194 from './follow194.mjs';      // small agreed follow-ups: the elk, the Howe at a giant's size, WATCH AGAIN, the keeper's spot, the ground's stand-in, the rules ledger's gaps (iq-m5-192)      // the great days in the square, goods on show, the Quarter's people, shops bigger, the waterside (iq-m5-143)
+import * as WA191 from './water191.mjs';      // depth at every water's edge in towns: faces, banks, moorings, boats afloat (iq-m5-195)
+import * as F127 from './follow127.mjs';      // the faded building before a peeked room, keepers' rumours charted, the Save relic bid, squads' healers, rivals drawn (iq-m5-127)
+import * as RCH from './reach.mjs';      // the table of sheets: every sheet in it, its tab, what opens it, taps from the tab bar (iq-m5-162)
+import * as A136 from './fixA136.mjs';      // the next stop held, raids that come when they say, tolls gone round, the Cult's last chapter said plainly (iq-m5-136)
+import * as S154 from './stride154.mjs';      // feet that never slide: steps match the ground covered (iq-m5-154)
+import * as UL113 from './unitlight.mjs';      // people lit as a whole, the whole screen (iq-m5-113)
+import * as A116 from './audit116.mjs';
+import * as C144 from './camp144.mjs';      // sleepers in every camp, the build queue, a lent hero there and back (iq-m5-144)
+import * as NC130 from './nightcamp130.mjs';
+import * as EPX from './epics.mjs';      // epic journeys, the engine and the pilot (iq-m5-187)      // camping inside a long dungeon, the grand guardians a tenth stronger (iq-m5-130)
+import * as S204 from './scenefix204.mjs';      // road scenes by the way the Company travels, business then a spread, "on the way" only on the way, words that fit the hand (iq-m5-196)
+import * as FU155 from './furn155.mjs';      // every piece of furniture a person would use is used and drawn in use (iq-m5-155)
+import * as Q168 from './quarter168.mjs';      // life in the Guild Quarter: everyone's day (iq-m5-168)
+import * as LV200 from './leave200.mjs';      // leaving together: gathered by the way out, through it as one (iq-m5-194)
+import * as LP142 from './lairplace142.mjs';      // the lair at the end of the way, the walls built (iq-m5-142)
+import * as T147 from './talk147.mjs';      // a Company of five or six talks: newcomers, a cleric, groups, a fair cast (iq-m5-147)
+import * as TAC from './tactics.mjs';      // the battle AI's fight plan, build 1 (iq-m5-167): every calling, several parties
+import * as G126 from './grand126.mjs';      // the grand dungeons and corridors that fit them (iq-m5-126)      // the realism and World Builder audit's leftovers (iq-m5-116): fire on its source, and the rest
+
+/* the import name each check calls to its module file, read from the imports above */
+export const ALIAS = Object.fromEntries([...fs.readFileSync(new URL(import.meta.url), 'utf8').matchAll(/^import \* as (\w+) from '\.\/([\w.]+)'/gm)].map(m => [m[1], 'tools/police/' + m[2]]));
+
+export function registry(o = {}){
+  const quick = !!o.quick, full = !!o.full, val = o.val || ((k, d) => d);
+  const CHECKS = [
+    ['static', 'the rules ledger', () => RUL.ledger()], ['static', 'language: the source\'s words', () => LG.stat()], ['data', 'language: every table and tip', () => LG.tables()], ['sim', 'language: the save as read', () => LG.sim({days: quick ? 8 : 16})], ['sim', 'language: natural talk', () => LG.natural(quick ? {grades: [1, 3], secs: 900, days: 4, scenes: 4} : {})],
+    ['data', 'numbers the user signed off', () => RC.signed()], ['static', 'time waits for decisions', () => RC.clock()], ['static', 'the realm map\'s crowd budget', () => RC.crowd()], ['static', 'a native app\'s feel', () => RC.feel()], ['static', 'no model identifiers', () => RC.modelIds()], ['live', 'buildings stay shut', () => RC.shut({secs: quick ? 6 : 12})],
+    ['static', 'the table of sheets and their reach', () => RCH.stat()],
+    ['data', 'scenes and portraits: the rig, the layouts, the tips', () => SC192.data()], ['static', 'scenes and portraits: drawn where they belong', () => SC192.statics()],
+    ['static', 'the table of sheets and their reach', () => RCH.stat()], ['static', 'language: no dead ends', () => LG.deadEnds()], ['data', 'what waits for you', () => WTS.data()],
+    ['static', 'text rules', () => ST.textRules()], ['static', 'code hidden by a line comment', () => CML.check()], ['static', 'art references', () => ST.artRefs()], ['static', 'offline shell and version', () => ST.shell()], ['static', 'every file parses', () => ST.syntax()], ['static', 'handoff code map', () => ST.docs()],
+    ['data', 'events and scenes', () => DA.events()], ['data', 'tooltips', () => TI.data()], ['data', 'how and the handbook', () => HB.data()], ['static', 'tooltip keys', () => TI.keys()], ['data', 'services, camps, couriers', () => BA.data()], ['data', 'household and pack', () => HS.data()], ['data', 'gear and care', () => GC.data()], ['data', 'worn gear fit to fight', () => WR92.data()], ['data', 'skill and foe effects', () => SFX98.data()], ['data', 'every skill its own animation', () => SA137.data()], ['data', 'heroes and fights (iq-m5-137)', () => HB137.data()], ['data', 'the rig and scale', () => RIG.data()], ['data', 'the callings', () => CL.data()], ['data', 'places, curios, signatures', () => PC.data()], ['data', 'story arcs', () => DA.arcs()], ['data', 'skills', () => DA.skills()], ['data', 'monsters', () => DA.monsters()], ['data', 'world and roads', () => DA.world()], ['data', 'heroes, people and gear (iq-m5-082)', () => H82.data()], ['data', 'true backs (iq-m5-195)', () => BK191.data()],
+    ['sim', 'the pace guard', () => PACE.guard()],
+  ['sim', 'guilds over weeks', () => SI.guilds({guilds: quick ? 2 : +val('guilds', 4), days: quick ? 10 : +val('days', 30)})],
+    ['sim', 'ledger, couriers, camps', () => BA.sim({guilds: quick ? 2 : 4, days: quick ? 12 : 30})],
+    ['sim', 'household and pack', () => HS.sim({guilds: quick ? 2 : 4, days: quick ? 14 : 30})],
+    ['data', 'gear G1: bases, the card, the haul', () => GG1.data()], ['data', 'gear G2: affixes, bosses, traits, the Steward', () => GG2.data()], ['live', 'gear G2: the fight affixes in a fight', () => GG2.live()], ['sim', 'gear and care', () => GC.sim({guilds: quick ? 2 : 3, days: quick ? 14 : 24})], ['sim', 'worn gear fit to fight', () => WR92.sim({guilds: quick ? 2 : 3, days: quick ? 12 : 24})], ['sim', 'the callings', () => CL.sim()], ['data', 'Brynja, her name and voice', () => BRY.data()], ['data', 'talk by mood', () => TK78.data()], ['live', 'talk by mood, live', () => TK78.live()], ['sim', 'an old save names Sefa Brynja', () => BRY.sim()],
+    ['sim', 'place first', () => PC.sim({stays: quick ? 12 : 24})], ['world', 'signature buildings', () => PC.world()],
+    ['data', 'the Treasury', () => TS.data()], ['data', 'relics', () => RL.data()], ['sim', 'relics on a late realm', () => RL.sim()], ['sim', 'the Treasury', () => TS.sim({days: quick ? 30 : 45})],
+    ['data', 'places\' scenes and legends', () => PC.scenes()], ['world', 'the scenes\' maps', () => PC.sceneMaps()], ['sim', 'places\' scenes and legends', () => PC.simScenes({stays: quick ? 8 : 16})],
+    ['data', 'places, the second batch', () => PC.batch2()], ['world', 'the second batch\'s buildings', () => PC.batch2World()], ['sim', 'places, the second batch', () => PC.batch2Sim({stays: quick ? 5 : 10})],
+    ['data', 'places, the third batch', () => PC.batch3()], ['world', 'the third batch\'s buildings', () => PC.batch3World()], ['sim', 'places, the third batch', () => PC.batch3Sim({stays: quick ? 5 : 10})],
+    ['data', 'the sites\' masters', () => CN.bosses()], ['live', 'scenes: people apart', () => CN.spacing()], ['sim', 'transient dungeons and rivals', () => CN.sim({days: quick ? 10 : 20})],
+    ['data', 'the new monster families', () => B81.data()], ['live', 'contracts against the new families', () => B81.live({n: 1})],
+    ['data', 'the epic quests\' foes and puzzles', () => E190.data()], ['live', 'the epic quests\' foes in their settings', () => E190.live({n: 1})],
+    ['data', 'the unlock ladder', () => LD.data()], ['sim', 'the ladder\'s variety', () => LD.sim()], ['live', 'contracts with the ladder', () => LD.live({n: quick ? 1 : 2})],
+    ['data', 'dungeon puzzles', () => PZ.data()], ['world', 'sprawling floors', () => PZ.world()], ['live', 'puzzles never a dead end', () => PZ.live({n: quick ? 1 : 3})], ['live', 'the callings in a fight', () => CL.live()], ['data', 'life steal, seen', () => CL.leechData()], ['live', 'life steal shown, never changing a fight', () => CL.leechLive()],
+    ['data', 'a fuller world: roads, dungeons, families', () => W67.data()], ['live', 'meetings inside, beyond the dungeon', () => W67.live({n: quick ? 1 : 2})],
+    ['static', 'the guild\'s name in the source', () => GNM.stat()], ['data', 'the guild\'s name and banner', () => GNM.data()], ['sim', 'a guild renamed mid-play', () => GNM.sim({days: quick ? 12 : 24})],
+    ['data', 'the quest rework: givers, terms, choices, limits', () => Q111.data()], ['sim', 'the quest rework: pursued, haggled, chosen, paced', () => Q111.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 30})],
+    ['data', 'scene closings, the quest log, the wall', () => Q64.data()], ['sim', 'quests worked, the wall', () => Q64.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 30})], ['data', 'quest dungeons', () => QDP.data()], ['sim', 'quest dungeons over weeks', () => QDP.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 35})], ['live', 'quest dungeons played', () => QDP.live({n: quick ? 1 : 2, grades: quick ? [1, 4] : [1, 3, 5, 8]})], ['live', 'nobody left behind', () => SG.live({n: quick ? 1 : 3, grades: quick ? [1, 4] : [1, 3, 5, 8]})],
+    ['live', 'the party walks like people', () => WLK.live({n: quick ? 1 : 2, grades: quick ? [1, 4, 8] : [1, 2, 3, 4, 5, 6, 7, 8]})],
+    ['live', 'feet never slide', () => S154.check(quick ? {grades: [2], secs: 120, towns: [['town', 11]], townSecs: 15} : {})],
+    ['live', 'bodies take up space', () => COL.live({n: quick ? 1 : 2, grades: quick ? [1, 4] : [1, 3, 5, 8], qgrades: quick ? [1] : [1, 5], secs: quick ? 40 : 90})],
+    ['data', 'the hall\'s rooms: armoury, wall pieces', () => HRM.data()], ['live', 'the hall\'s rooms furnished, back walls standing', () => HRM.live()],
+    ['data', 'town life: performances and poses', () => TL.data()], ['live', 'town life: no flicker', () => TL.flicker({secs: quick ? 15 : 40})], ['live', 'town life: staff keep their hours', () => TL.staff()], ['live', 'town life: doing what they say', () => TL.perform({secs: quick ? 40 : 60, n: quick ? 40 : 0})],
+    ['data', 'seats: spots and facing', () => SEA.data()], ['live', 'anyone may sit on any seat', () => SEA.live({secs: quick ? 30 : 60})],
+    ['live', 'floor loot never left or taken twice', () => H82.live({n: quick ? 1 : 2})], ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
+    ['world', 'catalogue and art', () => WO.catalogue()], ['world', 'scale against a person', () => WO.scale()], ['world', 'tables at the belt (iq-m5-195)', () => T191.tables()], ['world', 'dungeon dressing, view only (iq-m5-195)', () => T191.dressing()], ['world', 'places as built', () => WO.layouts({quick})], ['world', 'works, repair, seasons', () => WO.hooks({quick})], ['world', 'realm map scale', () => WO.realmScale()], ['world', 'realm map crossings and placement', () => R67B.data()], ['world', 'scene crossings and the water', () => X146.scenes({quick})], ['advise', 'the scenes\' crossings', () => X146.advise({quick})], ['world', 'realm map seasons, night and scatter', () => R87.data()], ['world', 'the realm map\'s open country filled (iq-m5-195)', () => L191.world({quick})], ['data', 'the save kept once and trimmed (iq-m5-145)', () => B145.save()], ['world', 'Cinderhold\'s industry (iq-m5-145)', () => B145.industry()], ['data', 'the realm map: fog over all, snow by the month (iq-m5-145)', () => B145.realm()], ['data', 'beds and lodgings by rank, the retainer (iq-m5-163)', () => G163.data()], ['sim', 'beds, hires and the retainer over months (iq-m5-163)', () => G163.sim({quick})], ['data', 'collections: the books, the cap, never a count (iq-m5-191)', () => COLL.data()], ['sim', 'collections over weeks: the cap, no XP or renown (iq-m5-191)', () => COLL.sim({quick})], ['data', 'captains, orders, purses and the renown pool (iq-m5-173)', () => G173.data()], ['sim', 'squads at scale over weeks (iq-m5-173)', () => G173.sim({quick})], ['world', 'places grow', () => WO.growth({quick})], ['world', 'offers kept, rain outside, lodging', () => WO.keep76b()], ['world', 'gathering places bigger', () => PK115.gather({quick})], ['live', 'peeking in: visitable only, back walls standing', () => PK115.live({secs: quick ? 5 : 10})], ['data', 'the keeper\'s card in person only', () => PK115.data()], ['world', 'the World Builder\'s bar for every town', () => T86.bar({quick})], ['world', 'weather: steady, indoors, seasons', () => W94.data()], ['live', 'weather frame by frame', () => W94.frames()],
+    ['data', 'the raiders\' road and the raid watched (iq-m5-197)', () => RD205.data()], ['sim', 'squads called home for a raid (iq-m5-197)', () => RD205.sim({quick})],
+    ['world', 'catalogue and art', () => WO.catalogue()], ['world', 'scale against a person', () => WO.scale()], ['world', 'places as built', () => WO.layouts({quick})], ['world', 'works, repair, seasons', () => WO.hooks({quick})], ['world', 'realm map scale', () => WO.realmScale()], ['world', 'realm map crossings and placement', () => R67B.data()], ['world', 'scene crossings and the water', () => X146.scenes({quick})], ['advise', 'the scenes\' crossings', () => X146.advise({quick})], ['world', 'realm map seasons, night and scatter', () => R87.data()], ['data', 'the save kept once and trimmed (iq-m5-145)', () => B145.save()], ['world', 'Cinderhold\'s industry (iq-m5-145)', () => B145.industry()], ['data', 'the realm map: fog over all, snow by the month (iq-m5-145)', () => B145.realm()], ['data', 'beds and lodgings by rank, the retainer (iq-m5-163)', () => G163.data()], ['sim', 'beds, hires and the retainer over months (iq-m5-163)', () => G163.sim({quick})], ['data', 'captains, orders, purses and the renown pool (iq-m5-173)', () => G173.data()], ['sim', 'squads at scale over weeks (iq-m5-173)', () => G173.sim({quick})], ['world', 'places grow', () => WO.growth({quick})], ['world', 'offers kept, rain outside, lodging', () => WO.keep76b()], ['world', 'gathering places bigger', () => PK115.gather({quick})], ['live', 'peeking in: visitable only, back walls standing', () => PK115.live({secs: quick ? 5 : 10})], ['data', 'the keeper\'s card in person only', () => PK115.data()], ['world', 'the World Builder\'s bar for every town', () => T86.bar({quick})], ['world', 'the new country (iq-m5-187)', () => C190.country({quick})], ['advise', 'the new country', () => C190.advise()], ['world', 'weather: steady, indoors, seasons', () => W94.data()], ['live', 'weather frame by frame', () => W94.frames()],
+    ['data', 'stress, nerve and earned traits (iq-m5-190)', () => ST197.data()], ['sim', 'stress over months (iq-m5-190)', () => ST197.sim({quick})], ['live', 'stress in contracts: no Shaken past its camp (iq-m5-190)', () => ST197.live({quick})],
+    ['data', 'tenants and tales (iq-m5-188)', () => R198.data()], ['sim', 'tenants travel, tales settle (iq-m5-188)', () => R198.sim({quick})],
+    ['advise', 'proposals from play', () => AD.measure({guilds: quick ? 1 : 3, days: quick ? 30 : 60})], ['advise', 'couriers and camps', () => BA.advise({guilds: quick ? 1 : 2, days: quick ? 30 : 60})], ['advise', 'the world builder', () => WO.advise({quick})],
+    ['advise', 'the long road', () => full ? AD.longRoad({days: +val('road', 1500)}) : []],
+    ['advise', 'the Treasury on the long road', () => full ? TS.advise({days: +val('treroad', 2600)}) : []],
+    ['advise', 'relics on the long road', () => full ? RL.longRoad({days: +val('relicroad', 4500)}) : []],
+    ['data', 'a Company of six: seats, founders', () => SWP.data()], ['sim', 'the extra seats in every situation', () => SWP.sim({days: quick ? 8 : 12})], ['live', 'contracts with five and six', () => SWP.live({grades: quick ? [5] : [1, 5]})],
+    ['data', 'time away\'s worth and words', () => AWY.data()], ['static', 'time away settled unseen', () => AWY.stat()], ['sim', 'time away on one clock', () => AWY.sim({guilds: quick ? 1 : 2, warm: quick ? 10 : 20})],
+    ['data', 'the Company\'s camp: library, area, words', () => CMP.data()], ['sim', 'the Company\'s camp over weeks', () => CMP.sim({guilds: quick ? 1 : 2, days: quick ? 10 : 20})], ['live', 'the Company\'s camp: every happening played', () => CMP.live()],
+    ['data', 'others the whole way', () => O110.data()], ['live', 'others the whole way', () => O110.live({n: 1, grades: quick ? [1, 5] : [1, 4, 7]})],
+    ['static', 'people lit as a whole, the whole screen', () => UL113.stat()], ['live', 'people lit as a whole', () => UL113.frames()], ['live', 'decision cards\' buttons pressed', () => UL113.cards()],
+    ['world', 'fire on its source', () => A116.flames()], ['data', 'the audit\'s leftovers held', () => A116.leftovers()], ['live', 'never a white-out in a fight', () => A116.washout()],
+    ['data', 'road scenes by the way of travel, words that fit the hand', () => S204.data()], ['sim', 'road events on the leg they were staged for', () => S204.sim({days: quick ? 14 : 30, guilds: quick ? 1 : 2})], ['live', 'town life: business, then a spread', () => S204.live({secs: quick ? 70 : 120})],
+    ['data', 'camps, the build queue, loans: rules and words', () => C144.data()], ['sim', 'the build queue and loans over weeks', () => C144.sim({days: quick ? 40 : 70, guilds: quick ? 1 : 2, ldays: quick ? 12 : 24})], ['live', 'sleepers in every camp', () => C144.live({secs: quick ? 30 : 60})],
+    ['data', 'epic journeys: the epics, words, tips, the director', () => EPX.data()], ['static', 'epic journeys: the game waits, held, saved', () => EPX.stat()], ['live', 'epic journeys: the pilot played to its end', () => EPX.live({quick})],
+    ['data', 'camping inside a long dungeon: numbers, words, the model', () => NC130.data()], ['live', 'camping inside a long dungeon: every night played', () => NC130.live({grades: quick ? [6] : [4, 6, 7]})],
+    ['data', 'furniture in use: every piece used or exempt', () => FU155.data()], ['world', 'furniture in use: a free side, never drawn over its user', () => FU155.world()], ['live', 'furniture in use: used naturally, coming and going', () => FU155.live({secs: quick ? 12 : 20})],
+    ['data', 'life in the Quarter: days, kinds, words', () => Q168.data()], ['live', 'life in the Quarter: a played day', () => Q168.live({hours: 24})], ['data', 'leaving together: words and paces', () => LV200.data()], ['live', 'leaving together: gathered, then out by the entrance', () => LV200.live()],
+    ['data', 'a Company of five or six talks', () => T147.data()], ['live', 'everyone in a Company of five or six speaks', () => T147.live(quick ? {companies: ['cleric'], hours: 16, secs: 900} : {})],
+    ['data', 'grand dungeons: widths, art, words', () => G126.data()], ['world', 'grand floors as built', () => G126.world({quick})], ['live', 'grand contracts with four and six', () => G126.live({grades: quick ? [6] : [4, 6, 8]})],
+    ['world', 'the lair at the end of the way', () => LP142.world({quick})], ['live', 'the lair never passed and walked back to', () => LP142.live({grades: quick ? [2, 6] : [2, 5, 8]})], ['data', 'dungeon walls built', () => LP142.data()],
+    ['live', 'the room peeked into, seen', () => F127.live({secs: quick ? 4 : 8})], ['data', 'keepers\' rumours charted', () => F127.data()], ['sim', 'the Steward\'s relic bid under Save', () => F127.relicBid({days: quick ? 40 : 70})],
+    ['sim', 'squads prefer a healer seat', () => F127.squads()], ['sim', 'rivals drawn to the Company\'s dungeon', () => F127.rivals({guilds: quick ? 1 : 2, days: quick ? 45 : 90})],
+    ['sim', 'the next stop holds', () => A136.nextHolds({guilds: quick ? 1 : 2, days: quick ? 5 : 8})], ['sim', 'raids come when they say', () => A136.raidsTrue({seeds: quick ? 3 : 6, days: quick ? 40 : 50})],
+    ['live', 'a toll not paid goes round', () => A136.tollRound({guilds: quick ? 2 : 3, trips: quick ? 5 : 8})], ['data', 'the Cult\'s last chapter said plainly', () => A136.cultWords()],
+    ['data', 'the save corpus and migrations', () => SVC.data()], ['sim', 'earlier builds\' saves load and play on', () => SVC.sim({days: quick ? 2 : 4})], ['tools', 'earlier builds\' saves in the real game', () => SVC.tools()],
+    ['data', 'great days, goods on show, the Quarter\'s people', () => D143.data()], ['world', 'shops bigger and fitted out, the waterside', () => D143.world()], ['data', 'the water\'s edge in towns: the lap and its settings', () => WA191.data()], ['world', 'the water\'s edge in towns', () => WA191.world({quick})],
+    ['data', 'the fight plan: callings, families, calls, edicts', () => TAC.data()], ['live', 'the fight plan: every calling, several parties', () => TAC.live(quick ? {grades: [5], secs: 240} : {})],
+    ['data', 'follow-ups: the elk, the Howe, watch again, keepers', () => F194.data()], ['world', 'a giant\'s furniture in the Howe', () => F194.world()],
+    ['sim', 'squads\' quests never move standing', () => F194.sim()], ['static', 'the ground\'s stand-in while it bakes', () => F194.stat()],
+    ['tools', 'release checks', () => tools()]];
+  function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
+    { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }
+    { const txt = sh('node tools/raiddet.mjs'), rd = (txt.match(/\bsame\b/g) || []).length, lines = txt.split('\n').filter(l => /^\d+ /.test(l)).length, bad = /differ|DIFF|mismatch/i.test(txt);      // every raid case must replay the same, however many there are (four since the winged Quarter, iq-m5-049)
+      if (!rd || rd < lines || bad) out.push(F('error', 'determinism', `Raid replays: "same" ${rd} times of ${lines}${bad ? ', and one differs' : ''}.`, 'tools/raiddet.mjs')); }
+    const rt = sh('node tools/raidtest.mjs'); if (/FAIL/.test(rt) || !/PASS/.test(rt)) out.push(F('error', 'balance', `Raid pass bands fail: ${(rt.match(/pass bands:.*$/m) || [''])[0]}`, 'tools/raidtest.mjs'));
+    const lt = sh('node tools/lifetest.mjs'); if (!/replay same/.test(lt)) out.push(F('error', 'determinism', 'The life engine does not replay the same.', 'tools/lifetest.mjs'));
+    const port = process.env.PORT || 8765; let up = false; try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); up = true; } catch (e) {}
+    if (up){ const ua = sh('node tools/uiaudit.cjs /tmp/police-ui'); if (!/no overlaps or clipped text/.test(ua)){
+        /* one finding a screen (iq-m5-213), so a known failure owns only its own screens and a new one cannot hide behind it */
+        const blocks = []; for (const l of ua.split('\n')){ if (/^\S.* · \S/.test(l)) blocks.push([l.trim()]); else if (/^\s+\S/.test(l) && blocks.length) blocks[blocks.length - 1].push(l.trim()); }
+        for (const b of blocks) out.push(F('error', 'ui', `The UI audit: ${b[0]}: ${b.slice(1).join(' / ')}`, 'tools/uiaudit.cjs'));
+        if (!blocks.length) out.push(F('error', 'ui', `The UI audit found problems:\n${ua.split('\n').slice(-12).join('\n')}`, 'tools/uiaudit.cjs')); } }
+    if (up){ const aw = sh(`node tools/awaycheck.cjs /tmp/police-away ${port}`); if (!/away checks pass/.test(aw)) out.push(F('error', 'away', `The time-away check in the game failed:\n${aw.split('\n').slice(-8).join('\n')}`, 'tools/awaycheck.cjs')); }
+    else out.push(F('info', 'ui', `The UI audit was skipped (serve the folder with python3 -m http.server ${port}, and set PORT, to include it).`, 'tools/uiaudit.cjs'));
+    return out; }
+
+  const seen = new Set();      /* a check listed twice runs once */
+  return CHECKS.filter(([layer, name]) => { const id = `${layer}:${name}`; if (seen.has(id)) return false; seen.add(id); return true; })
+    .map(([layer, name, fn]) => ({layer, name, id: `${layer}:${name}`, fn, src: fn.toString()})); }
