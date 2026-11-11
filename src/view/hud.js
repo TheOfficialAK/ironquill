@@ -1690,12 +1690,12 @@ export class Hud {
     const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), rows = [];
     for (const l of wrap(`Grade ${roman(N.grade)} dungeons are open to the guild. Here is what they can hold:`, w - 20)) rows.push([l, CREAM]);
     for (const it of N.items){ rows.push([null]); for (const l of wrap(it.name.toUpperCase(), w - 20)) rows.push([l, GOLD]); for (const l of wrap(it.what, w - 20)) rows.push([l, DIM]); }
-    const ch = 18 + rows.reduce((a, r) => a + (r[0] == null ? 4 : 10), 0) + 26; panel(g, x, y + 8, w, ch, 'DEEPER DUNGEONS');
+    const TB = this.thumb(0), ch = 18 + rows.reduce((a, r) => a + (r[0] == null ? 4 : 10), 0) + Math.max(26, TB + 6); panel(g, x, y + 8, w, ch, 'DEEPER DUNGEONS');
     let ly = y + 18; for (const [l, c] of rows){ if (l == null){ ly += 4; continue; } T(g, l, x + 10, ly, c); ly += 10; }
-    const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
+    const by = y + 8 + ch - 4 - TB/2 - 8, bw = Math.floor((w - 30)/2);
     this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});      // (the card behind its buttons, as the camp's card, iq-m5-113)
     [['HANDBOOK', () => this.openHandbook('deeper')], ['GOT IT', () => dropNote(G)]].forEach(([t, fn], i) => { const bx = x + 10 + i*(bw + 10); nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, i ? GOLD : DIM, 'center');
-      this.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn}); });
+      this.hits.unshift({x: bx - 2, y: by + 8 - TB/2, w: bw + 4, h: TB, fn}); });
     return y + 8 + ch;
   }
   /* a new guild's welcome (iq-m5-132, the soft-launch audit: a new player landed on the map with the Company already on
@@ -2064,7 +2064,7 @@ export class Hud {
         if (by > cardB && free({x: bx, y: by, w: bw, h: bh})){ rec('bubble', {x: bx, y: by, w: bw, h: bh + 4}, b.text); speechBubble(g, bx, by, bw, bh, b.x*k); lines.forEach((l, i) => T(g, l, bx + 5, by + 3 + i*10, '#2c2839', 'left', false)); } }      // a speech bubble with its tail, never a plate (31 Oct)
       { const FLs = globalThis.__IQ_STEADY; if (FLs && FLs.on) FLs.hud = true; }
       for (const h of M.hits){ const hx = h.x*k, hy = h.y*k, hw = h.w*k, hh = h.h*k; if (hy < cardB || hy + hh > (sqC ? sqC.y : navY - fh)) continue;
-        this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, tip: String(h.id).startsWith('unit:') ? 'group' : String(h.id).startsWith('qk:') ? 'questMark:' + (h.mark || 'town') : String(h.id).startsWith('quest:') ? 'journal' : h.id === 'hall' ? 'hall' : String(h.id).startsWith('camp:') ? 'forwardCamp' : isSettlement(h.id) ? 'place:' + h.id : 'site:' + h.id, fn: () => { if (String(h.id).startsWith('unit:') && h.unit && h.unit.k === 'company' && h.unit.mode === 'camp' && campWatch(this.guild)) this.open({k: 'bivouac'}); else if (String(h.id).startsWith('unit:')) this.open({k: 'group', unit: h.unit, back: 'realm'}); else if (String(h.id).startsWith('qk:')) this.open({k: 'quest', key: h.id.slice(3), back: 'realm'}); else if (String(h.id).startsWith('quest:')) this.open({k: 'place', id: h.place, arc: h.id.slice(6), back: 'realm'}); else if (h.id === 'hall') this.open({k: 'hallmap'}); else if (String(h.id).startsWith('camp:')) this.open({k: 'camp', back: 'realm'}); else if (isSettlement(h.id)) this.open({k: 'place', id: h.id, back: 'realm'}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }
+        this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, fig: true, tip: String(h.id).startsWith('unit:') ? 'group' : String(h.id).startsWith('qk:') ? 'questMark:' + (h.mark || 'town') : String(h.id).startsWith('quest:') ? 'journal' : h.id === 'hall' ? 'hall' : String(h.id).startsWith('camp:') ? 'forwardCamp' : isSettlement(h.id) ? 'place:' + h.id : 'site:' + h.id, fn: () => { if (String(h.id).startsWith('unit:') && h.unit && h.unit.k === 'company' && h.unit.mode === 'camp' && campWatch(this.guild)) this.open({k: 'bivouac'}); else if (String(h.id).startsWith('unit:')) this.open({k: 'group', unit: h.unit, back: 'realm'}); else if (String(h.id).startsWith('qk:')) this.open({k: 'quest', key: h.id.slice(3), back: 'realm'}); else if (String(h.id).startsWith('quest:')) this.open({k: 'place', id: h.place, arc: h.id.slice(6), back: 'realm'}); else if (h.id === 'hall') this.open({k: 'hallmap'}); else if (String(h.id).startsWith('camp:')) this.open({k: 'camp', back: 'realm'}); else if (isSettlement(h.id)) this.open({k: 'place', id: h.id, back: 'realm'}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }
     // the card
     panel(g, 4, y0, cw, ph); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     if (CM){ let ly = y0 + 6; this.tipT(g, 'THE COMPANY', 12, ly, GOLD, 'left', 'company'); T(g, coSt, 4 + cw - 8, ly, coSt === 'IN A DUNGEON' ? GOLD : GREEN, 'right'); ly += 11;

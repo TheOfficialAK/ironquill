@@ -189,7 +189,7 @@ export function drawCardOpen(hud, g, W, H, top, bottom){
   const tabs = cur && cur !== it0, it = tabs && O.tab === 'worn' ? cur : it0;
   const rows = cardRows(hud, g, G, it, {who: O.who || who, where: it === it0 ? O.where : 'worn', other: tabs ? (it === it0 ? cur : it0) : null, slot: sl, pick: n => { O.who = n; O.tab = null; O.pg = 0; }}, x, w);
   hud.hits = [];      // (rows were made, not drawn: their hits come as they draw)
-  const TT = hud && hud.thumb ? Math.max(18, hud.thumb(2)) : 18, TAB = tabs ? TT + 4 : 0,      /* (the tabs a thumb's tap tall, iq-m5-215) */ FOOT = 28, PAGER = 24, room = Math.max(120, H - top - bottom - 20) - TAB - FOOT - 14;
+  const TT = hud && hud.thumb ? Math.max(18, hud.thumb(0)) : 18, TAB = tabs ? TT + 4 : 0,      /* (the tabs a thumb's tap tall, iq-m5-215) */ FOOT = 28, PAGER = 24, room = Math.max(120, H - top - bottom - 20) - TAB - FOOT - 14;
   const pages = []; { let cur2 = [], ch = 0; const need = rows.reduce((a, r) => a + r.h, 0), lim = need > room ? room - PAGER : room;
     for (const r of rows){ if (ch + r.h > lim && cur2.length){ pages.push(cur2); cur2 = []; ch = 0; } cur2.push(r); ch += r.h; } if (cur2.length) pages.push(cur2); }
   const pg = Math.min(O.pg || 0, pages.length - 1), bodyH = pages.length > 1 ? Math.max(...pages.map(p => p.reduce((a, r) => a + r.h, 0))) + PAGER : pages[0].reduce((a, r) => a + r.h, 0);
