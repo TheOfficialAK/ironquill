@@ -3828,3 +3828,33 @@ notice board", Greywater's board "The notice board", as build 3 renamed its labe
   --quick`, 46 saves); the police's static and data layers with no errors; the engine pass (ui, language) passes with warnings
   only (a voice's stamp three times in 2,626 lines, no night in Hollowmere Deep to watch, the giant bosses not built, an
   unplayed path in the tactics check, the cleric's share of lines).
+
+## iq-m5-201: the G2 follow-up, the gold kept for the Company's gear (11 Nov, branch `work-hire201`, from main at iq-m5-186)
+The user's answers of 8 Nov to G2's three open questions, "as recommended": (1) the guild's level stays as built (the
+Company and the longest-serving hands, as many as the old barracks held); (3) a squad's haul and gems stay in the renown
+pool; (2) the Steward hires past the old beds only while the gold also covers the Company's gear, and the lodgings' upkeep
+is lowered too if the gold is still drained. Built:
+- **A bed past the old barracks' waits for the Company's next piece** (`sim/steward.js gearFund`, `GEAR_KEEP` 1): on top
+  of the reserve and the next room's want, the coffers keep what a master's commission for the Company's least-levelled
+  member would cost (`sim/forge.js commCost`: its gold and the materials sent for; about 2,600 gold at day 100, 4,600 at
+  day 450 on seed 4100).
+- **The Steward's forge work for the Company and the longest-serving hands** (`sim/forge.js stewardForge`, `hall.js
+  coreRoster`): measured, the gold was drained by the forge, not the hiring: on seed 6100 at day 1,500 the forge took 2.06
+  million against main-before-G2's 1.63 million, the Steward tempering and socketing the gear of the dozens of squad
+  heroes at home while the Company was out; now, as before G2, he tends the Company and as many others as the old
+  barracks held, and the rest of a big roster wears what its contracts bring.
+- **The lodgings at half the upkeep** (`LODGE_UPKEEP` .5: the barracks' tiers IV and V and the four lodgings).
+- Check: `tools/police/guild173.mjs` data (the Company's piece kept back, the lodgings' rate, the forge's work only for the
+  core, with a guard that the check sets the Steward some work).
+
+Measured (`measure.mjs` in the session's scratch: one guild each, no input, Arm; renown and the gold the guild had or spent
+in the Treasury at day 1,500):
+| seed | before G2 (iq-m5-178) | main at iq-m5-186 (G2) | with the gear's gold only | and the forge for the core | and the lodgings' upkeep (built) |
+|---|---|---|---|---|---|
+| 4100 | 107,213; 175k + 973k | 90,673; 28k + 336k | 85,931; 16k + 388k | 81,786; 77k + 579k | 81,286; 46k + 476k |
+| 6100 | 93,451; 181k + 789k | 72,989; 8k + 202k | 83,930; 27k + 245k | 85,942; 48k + 592k | 84,857; 187k + 653k |
+The gold is back near its pace before G2 (the coffers and the Treasury 0.52 and 0.84 million against 1.15 and 0.97; G2
+left 0.36 and 0.21), so the Treasury's commissions run again. Renown on the two seeds is 83,072 on average against G2's
+81,831 and 100,332 before G2: the gold did not bring the renown back; rank B came on days 1,205 and 1,146 (before G2 941
+and 1,131). Further out, seed 6100 at day 2,500: renown 150,966 against 187,409 before G2 (19% behind; before G2 reached rank A on day 2,623), the coffers and the Treasury 2.26 million against 2.54 million (the gold back to nine tenths), 61 heroes. What still keeps the bigger guild's renown behind is not found yet: an open question.
+
