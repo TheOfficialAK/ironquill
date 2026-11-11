@@ -62,7 +62,7 @@ export function gearLayers(h){
   let w = g.weapon ? held('hw', h.cls, g.weapon) : null;
   if (!w){ const [k, v] = DEF[h.cls] || []; w = `hw_${h.cls}_${k}_${v}_unc_1`; }
   L.push(w);
-  h._lk = key; h._layers = L.filter(n => META[n]); h._layers.build = look.build; h._layers.fit = fitKinds(g); h._layers.fitCol = Object.fromEntries(h._layers.fit.map(k => [k, (FIT_BY_K[k] || {}).col])); return h._layers;      // (a hero's fittings drawn by the rig, iq-m5-193)
+  h._lk = key; h._layers = L.filter(n => META[n]); h._layers.build = look.build; h._layers.fit = fitKinds(g); h._layers.fitCol = Object.fromEntries(h._layers.fit.map(k => [k, (FIT_BY_K[k] || {}).col])); return h._layers;      // (a hero's fittings drawn by the rig, iq-m5-189)
 }
 /* the head of a hero as a portrait: the person, the clothes' collar, the hair, beard and helm, cropped round the head and
    drawn at twice the size into a box (x, y the box's top-left, z its scale over the 8x8 crop: 2 fills 16x16) */

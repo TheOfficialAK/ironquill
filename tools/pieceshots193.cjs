@@ -1,4 +1,4 @@
-// Shots of the third batch's set pieces (iq-m5-193, view/townstage3.js) at phone size: each staged on demand with
+// Shots of the third batch's set pieces (iq-m5-189, view/townstage3.js) at phone size: each staged on demand with
 // __iq.testHappen(id, {at: 'sig'}) in its own town (else Greywater), watched a while, then captured. Needs the local
 // server (python3 -m http.server <port>) and Playwright. Usage: node tools/pieceshots193.cjs <outdir> [port] [names]
 const { chromium } = require('playwright');

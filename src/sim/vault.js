@@ -26,7 +26,7 @@ import { relicPower, stealRelic, RELICS } from './relics.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { raidWarnDays, members as householdOf, shelterOf, stateOf } from './household.js';
-import { beggarWarn } from './puhooks.js';      // the Beggar King's children (iq-m5-193)
+import { beggarWarn } from './puhooks.js';      // the Beggar King's children (iq-m5-189)
 /* relics the Ashen Cult carried off: kept by the Cult (the end game will want them back) */
 const fixCultRelics = g => { const R = g.realm; R.cult = R.cult || {}; return R.cult.relics || (R.cult.relics = []); };
 
@@ -148,7 +148,7 @@ export const RAID_P = {raider: .0012, nemesis: .004};
 function scout(g, q, r){
   const R = g.realm.raids;
   // the household's own scouts see them sooner: the raid is spotted two days ahead instead of one (sim/household.js)
-  // (iq-m5-193: the Beggar King of Highmoor's children watching the roads see them a day sooner, never past two days;
+  // (iq-m5-189: the Beggar King of Highmoor's children watching the roads see them a day sooner, never past two days;
   // the raid's odds never change, only how early the guild hears, sim/puhooks.js beggarWarn)
   const hh = raidWarnDays(g), ahead = Math.min(2, hh + beggarWarn(g)), beg = ahead > hh;
   R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: (g.clock || 0) + Math.round(DAY*ahead) + r.int(-3, 3)*HOUR, seen: g.clock || 0, tries: 0, ahead};

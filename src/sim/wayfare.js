@@ -1,4 +1,4 @@
-/* The third batch's things of the fairs, the caravans, the war camps, the new villages and the realm (iq-m5-193;
+/* The third batch's things of the fairs, the caravans, the war camps, the new villages and the realm (iq-m5-189;
    sim/pursuits.js dispatches to here; the spec docs/m5-places-spec.md and docs/m5-places-ideas.json, signed off in
    rounds 4 and 5). Each is an activity of the life engine (sim/life.js, {pu: 1}) worked out here, as sim/pastimes.js
    does for the second batch:

@@ -29,7 +29,7 @@ import { lodgeWord } from './lodging.js';      // where a hero sleeps, inn or ta
 import { arcHour } from './arcs.js';
 import { streetEvent as evStreet, townEvent as evTown, feastHour as evFeast, TOWN_TITLE } from './events.js';
 import { rng, hashSeed } from './rng.js';
-import { PLACES, placeById, SERVICES, REGIONS } from './world.js';
+import { PLACES, placeById, SERVICES, REGIONS, regionsAt } from './world.js';
 /* a place's name, also for one that has gone (a fair packed up, a camp struck): remembered from the last time it stood */
 const GONE_NAMES = {};
 const pn = id => { const P = placeById(id); if (P){ GONE_NAMES[id] = P.name; return P.name; } return GONE_NAMES[id] || 'a camp now struck'; };
@@ -54,6 +54,8 @@ import { noteHappen } from './happen.js';
 import { goods, gemsFound, relicFound } from './pack.js';
 import { beginScene, endScene, placesHour, listsPlace, woundOf, siteNearPlace, listsTable } from './placescenes.js';
 import { legendsOf, legendById, truthOf, keepsakeOf, legendRec, REGION_BEAST, HOW_WORD } from './legends.js';
+import { tellTale, keeperSrc, openTale } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
+import { newsLine } from './refill.js';      // new tenants in the towns' news (iq-m5-188)
 import { findCurioId } from './curios.js';
 import { addHiddenWay, entrances } from './realm.js';
 import { SCENES } from './scene.js';
@@ -451,7 +453,7 @@ act('wake', 'at the village wake', 'churchhouse', [4, 6], 'day', {fun: 1.8, fait
 // every fair: the prize ring, once a day for each hero
 act('prizering', 'in the prize ring', 'prizebooth', [1, 2], 'day', {fame: 1.2, coin: .8, fun: .6}, [[1, {pt: 1}, '{pt}']],
   {cond: c => !c.hurt && c.pt.ringOk, cls: {knight: .6}, trait: {strong: 1.2, glory: .6, cautious: -.8}, say: ['Come on then, big man!', 'Three minutes. I can do three minutes.', 'Ow.', 'Again!', 'Is he made of stone?']});
-// ---- the third batch (iq-m5-193, sim/pursuits.js and sim/wayfare.js): the rest of the place ideas, each in a building
+// ---- the third batch (iq-m5-189, sim/pursuits.js and sim/wayfare.js): the rest of the place ideas, each in a building
 // of its own; pu: what it comes to is worked out there (pursuits.js pursuit), c.pu: who may take part now (pursuitCtx)
 // Highmoor: a thread through the rolls of the Great Library; the Beggar King's court in the Warrens
 act('threads', 'following a thread in the rolls', 'rollsroom', [2, 3], 'day', {lore: 1.4, quest: .6}, [[1, {pu: 1}, '{pu}']],
@@ -533,7 +535,7 @@ act('localfit', 'at the fitters\' shop', 'fitter', [2, 3], 'day', {gear: 1.2}, [
 // any town: a rival town's champion comes to answer a deed of the guild's for its neighbour (towns that compete)
 act('challenge', 'answering a rival town\'s champion', null, [1, 2], 'day', {fame: 1, fun: .6}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.pu.challengeOk, trait: {glory: .8, brave: .4, cautious: -.4}, say: ['From where, you say?', 'Name the contest.', 'Your town or mine?', 'Done.', 'Best of three.']});
-// the houses' seats (iq-m5-193, sim/houseseats.js): court with the house, a patron contract asked in person, the house's
+// the houses' seats (iq-m5-189, sim/houseseats.js): court with the house, a patron contract asked in person, the house's
 // own feast day, and Morrandt's hunt
 act('seatcourt', 'at the house\'s court', 'seathall', [2, 3], 'day', {fame: 1, lore: .4}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.hr >= 9 && c.hr < 17 && c.pu.courtOk, trait: {glory: .5, proud: .4, grumpy: -.5}, say: ['My lord.', 'The guild sends its respects.', 'A fine hall.', 'Long wait.', 'They are calling us up.']});
@@ -690,7 +692,7 @@ function choose(g, L, name, h, place, H, r){
     if (a.cls && a.cls[h.cls]) s += a.cls[h.cls];
     if (own.includes(a.id)) s = s*(PLACE_TUNE.homeOf[P.id] || PLACE_TUNE.home) + .3;      // place first (iq-m5-042): the place's own things come first
     if (a.id === 'rebuild' && ctx.called) s += 3;
-    if (a.id === 'challenge') s += 3;      // a rival town's champion waits for the Company (sim/wayfare.js): someone answers it (iq-m5-193)      // the town sent word it needs hands (sim/works.js rebuildCallHour): the Company answers it
+    if (a.id === 'challenge') s += 3;      // a rival town's champion waits for the Company (sim/wayfare.js): someone answers it (iq-m5-189)      // the town sent word it needs hands (sim/works.js rebuildCallHour): the Company answers it
     if (recent.includes(a.id) && !a.feast) s *= .35;
     if (a.id === 'sleep' && hr >= 6 && hr < 21) s = 0;
     if (s > 0) cands.push([a, s]); }
@@ -732,11 +734,18 @@ function siteNear(g, place, r, terrains){
   const pool = (ok.length ? ok : SITES.filter(s => s.grade === 1 && !s.dyn)).map(s => [s, Math.hypot(s.x - px, s.y - py)]).sort((a, b) => a[1] - b[1]).slice(0, 4);
   return pool.length ? r.pick(pool)[0] : SITES[0];
 }
-function rumourText(g, L, place, r){
+function rumourText(g, L, place, r, src){
   const R = g.realm, kinds = [];
   const unknown = SITES.filter(s => !s.gone && (!R.sites[s.id] || R.sites[s.id].state === 'rumour'));
   if (unknown.length) kinds.push(() => { const s = r.pick(unknown); if (!R.sites[s.id] && s.grade <= rankIndex(R.rank) + 3) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0};
-    return `there's a place called ${s.name} in ${REGIONS[regionOfSite(s)].name}. ${s.blurb}`; });
+    return `there's a place called ${s.name} in ${REGIONS[regionOfSite(s)].name}. ${s.blurb}${R.sites[s.id] ? tellTale(g, s, src || 'talk', place) : ''}`; });      // (with a tale of what is inside, true or not: sim/tales.js, iq-m5-188)
+  // a tale of a charted dungeon near by, true or not (sim/tales.js, iq-m5-188): how well it is held, or a hoard in it
+  { const P0 = placeById(place), at = P0 && NODES[P0.node], ri = rankIndex(R.rank);
+    const near = at ? SITES.filter(s => !s.gone && s.x != null && R.sites[s.id] && R.sites[s.id].state === 'charted' && s.grade <= ri + 1 && !openTale(g, s.id)).map(s => [s, Math.hypot(s.x - at[0], s.y - at[1])]).sort((a, b) => a[1] - b[1] || (a[0].id < b[0].id ? -1 : 1)).slice(0, 4).map(q => q[0]) : [];
+    if (near.length) kinds.push(() => { const s = r.pick(near); return `${s.name} is not far from here.${tellTale(g, s, src || 'talk', place)}`; }); }
+  // new tenants on the move or settled (sim/refill.js, iq-m5-188): the world's own news, only while there is some
+  { const ten = SITES.filter(s => R.sites[s.id] && R.sites[s.id].state === 'charted' && newsLine(g, s));
+    if (ten.length) kinds.push(() => `${newsLine(g, r.pick(ten))}.`); }
   const grown = SITES.filter(s => !s.gone && R.sites[s.id] && R.sites[s.id].grown);
   if (grown.length) kinds.push(() => { const s = r.pick(grown); return `${s.name} has grown bolder since nobody went; it's level ${s.level + R.sites[s.id].grown} now.`; });
   const named = ((g.monsters && g.monsters.named) || []).filter(n => !n.slain);
@@ -750,8 +759,8 @@ function rumourText(g, L, place, r){
     if (near.length) kinds.push(() => { const q = r.pick(near); hearLegend(g, L, q, place, hourOf(g)); return `${q.place === place ? 'they say' : `in ${pn(q.place)} they say`} ${q.rumour}.`; }); }
   return r.pick(kinds)();
 }
-const regionOfSite = s => { let best = 'vellmarch', d = 1e9; for (const [k, Rg] of Object.entries(REGIONS)){ const dd = Math.hypot(s.x - Rg.at[0], s.y - Rg.at[1]); if (dd < d){ d = dd; best = k; } } return best; };
-const houseFor = (h, place) => { const P0 = place && placeById(place); if (P0 && P0.seat && HOUSES[P0.seat]) return P0.seat;      // at a house's own seat, its own house (iq-m5-193)
+const regionOfSite = s => { let best = 'vellmarch', d = 1e9; for (const [k, Rg] of regionsAt(s.x, s.y)){ const dd = Math.hypot(s.x - Rg.at[0], s.y - Rg.at[1]); if (dd < d){ d = dd; best = k; } } return best; };
+const houseFor = (h, place) => { const P0 = place && placeById(place); if (P0 && P0.seat && HOUSES[P0.seat]) return P0.seat;      // at a house's own seat, its own house (iq-m5-189)
   const gr = gradeOfLevel(h.lv || 1); return Object.keys(HOUSES).find(k => HOUSES[k].band.includes(gr)) || 'varrow'; };
 const SIGHTS = {capital: ['the castle on its hill', 'the great arena', 'the Kingsroad gate', 'the cathedral\'s rose window', 'the guild row'], port: ['the lighthouse', 'the ships of the far islands', 'the smugglers\' steps', 'the fish market at dawn'],
   mining: ['the great forge', 'the slag hills', 'the mine head at shift change', 'the assay house'], hold: ['the keep on the pass', 'the frozen falls', 'the longhouse rafters'], stilt: ['the boardwalks at dusk', 'the drowned bell tower', 'the eel weirs'],
@@ -766,7 +775,7 @@ export const SIG_PIECE = {seam: P => `The shift bell rings at the pithead of ${P
   colt: P => `A wild colt off the moors is led into the round pen by the colt barn at ${P.name}.`, wisps: P => `Lights are moving out on the fen beyond ${P.name}, and the causeway-keeper takes down her lamp.`,
   clamp: P => `The burners of ${P.name} settle down for the night by their smoking clamps.`, flock: P => `A storm is coming to ${P.name}: the herders whistle the goats down off the high pastures.`,
   lifeboat: P => `A ship is on the rocks off ${P.name} in the storm: the lifeboat is launched from its house on the shingle.`, prizering: P => `The fair's strongman calls for challengers at the prize ring of ${P.name}.`,
-  // the third batch (iq-m5-193): its own things that are not feasts (the feasts are told by the events director)
+  // the third batch (iq-m5-189): its own things that are not feasts (the feasts are told by the events director)
   threads: P => `A lamp burns late in the rolls room of ${P.name}: someone of the Company is following an old thread.`, beggarking: P => `The Beggar King holds his court by brazier light in the Warrens of ${P.name}.`,
   freetrade: P => `Lanterns are doused along the night shore of ${P.name}: a boat is coming in without a light.`, cutters: P => `The gem-cutters of ${P.name} bend over their wheels in the cutters' hall.`,
   icefish: P => `Holes are cut in the lake ice at ${P.name}, and the ice-fishers settle down by them.`, holmgang: P => `The hazel poles go up by the law house of ${P.name}: a holmgang has been called.`,
@@ -825,7 +834,7 @@ function finish(g, L, name, a, H){
   const lk = luckK(h, place), [w, fx0, text0, luck] = r.weighted(tpl.out.map(o => [o, o[0]*(o[3] > 0 ? lk : 1)])), U = Math.max(2, Math.round(25*priceScale(g))), npc = personById(a.npc), T = g.realm.trip;      // known by name here: a lucky turn a touch likelier (sim/epithets.js)
   let fx = fx0, text = text0; const rec0 = placeRec(L, place), step = stepOf(rec0.regard), top = step >= 4;
   // standing pays (iq-m5-042): prices a step lower, a free bed among Friends, the place's own best reward at the top
-  if (fx.gold < 0){ fx = Object.assign({}, fx, {gold: fx.gold*STEP_PRICE[step]*flourK(g, place, a.id)});      // (the flour saved at Millbrook: meals and the market a little cheaper in Greywater and Highmoor, sim/puhooks.js, iq-m5-193)
+  if (fx.gold < 0){ fx = Object.assign({}, fx, {gold: fx.gold*STEP_PRICE[step]*flourK(g, place, a.id)});      // (the flour saved at Millbrook: meals and the market a little cheaper in Greywater and Highmoor, sim/puhooks.js, iq-m5-189)
     if ((a.id === 'sleep' && step >= 2) || (top && (place === 'highmoor' ? /^(sleep|meal|bath|spa)$/.test(a.id) : P.kind !== 'capital' && /^(sleep|meal)$/.test(a.id)))) fx.gold = 0; }
   if (top && place === 'reedmarsh' && a.id === 'eelrun' && fx.gold > 0) fx = Object.assign({}, fx, {gold: fx.gold*2});
   // a friend in town (sim/friends.js): a bed and a meal for nothing, first pick at the market (a tenth off)
@@ -855,7 +864,7 @@ function finish(g, L, name, a, H){
   if (fx.pt){ const X = {P, U, step, top, party: ((T && T.party) || []).filter(n => g.heroes[n]), population, placeRec: id => placeRec(L, id), offerKind: kind => offerKind(g, L, place, kind, H, r),
       spend: c => { spend(g, c, 'purchases'); L.tally.gold -= c; }, feed: (t, good) => feed(g, t, good ? {good: true} : {})};
     const R1 = pastime(g, L, a.id, name, place, H, r, X); if (R1){ fx = Object.assign({}, R1.fx); text = R1.text; luck2 = R1.luck; done.push(...(R1.done || [])); } else { fx = {mood: .02}; text = '{hero} spends a while about {place}.'; } }
-  // the third batch (iq-m5-193, sim/pursuits.js and sim/wayfare.js): the rest of the place ideas
+  // the third batch (iq-m5-189, sim/pursuits.js and sim/wayfare.js): the rest of the place ideas
   if (fx.pu){ const X = {P, U, step, top, party: ((T && T.party) || []).filter(n => g.heroes[n]), population, placeRec: id => placeRec(L, id), offerKind: kind => offerKind(g, L, place, kind, H, r),
       spend: c => { spend(g, c, 'purchases'); L.tally.gold -= c; }, hearLegend: q => hearLegend(g, L, q, place, H), feed: (t, good) => feed(g, t, good ? {good: true} : {})};
     const R1 = pursuit(g, L, a.id, name, place, H, r, X); if (R1){ fx = Object.assign({}, R1.fx); text = R1.text; luck2 = R1.luck; done.push(...(R1.done || [])); } else { fx = {mood: .02}; text = '{hero} spends a while about {place}.'; } }
@@ -868,7 +877,7 @@ function finish(g, L, name, a, H){
   if (fx.renown){ const n = Math.max(1, Math.round(fx.renown * Math.max(1, gradeOfLevel(h.lv || 1)/2))); g.realm.renown = (g.realm.renown || 0) + n; L.tally.renown += n; }
   if (fx.rep) addRep(g, houseFor(h, place), fx.rep, 'life');
   if (fx.regard) addRegard(placeRec(L, place), fx.regard*(h.cls === 'bard' && fx.regard > 0 ? 1.3 : 1));
-  if (fx.regard > 0) noteRegard(g, place, fx.regard, H, id => placeRec(L, id), t => feed(g, t));      // a great deed for a town cools its old rival (sim/wayfare.js, towns that compete, iq-m5-193)      // a bard wins a town's heart a third more (iq-m5-066)
+  if (fx.regard > 0) noteRegard(g, place, fx.regard, H, id => placeRec(L, id), t => feed(g, t));      // a great deed for a town cools its old rival (sim/wayfare.js, towns that compete, iq-m5-189)      // a bard wins a town's heart a third more (iq-m5-066)
   if (fx.bond && mate !== 'a stranger'){ const k = pairKey(name, mate); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bond, -1, 1); }
   if (fx.bondAll) for (const m of mates){ const k = pairKey(name, m); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bondAll, -1, 1); }
   if (fx.rel && npc){ const N0 = npcRec(L, npc.id); N0.rel[name] = clamp((N0.rel[name] || 0) + fx.rel, -1, 1); N0.met = N0.met || H; N0.last = H;
@@ -891,7 +900,7 @@ function finish(g, L, name, a, H){
     else v.itemname = it.name.toLowerCase().replace(/^(an?|the) /, ''); }
   if (fx.item === 'trinket'){ v.ware = pick(r, W.ware); }
   if (fx.recruit){ const R0 = g.recruits || (g.recruits = []); if (R0.length < 6){ const cls = v.cls, lv = Math.max(1, (h.lv || 1) - r.int(4, 12)); const nm = `${pick(r, FIRST)} ${pick(r, FAMILY)}`; if (!g.heroes[nm] && !R0.some(p => p.name === nm)){ R0.push({name: nm, cls, traits: [pick(r, Object.keys({brave: 1, cautious: 1, curious: 1, loyal: 1, strong: 1, cheerful: 1}))], acumen: Math.round((.45 + r()*.3)*100)/100, lv, fee: Math.round(U*(6 + lv/2))}); done.push(`${nm}, a ${cls}, will come to the hall to join.`); } } }
-  if (fx.rumour && !v.rumour) v.rumour = rumourText(g, L, place, r);
+  if (fx.rumour && !v.rumour) v.rumour = rumourText(g, L, place, r, a.id === 'friendwalk' ? 'friend' : /listen|coaching|docks|carters|passwatch|pilgrims/.test(a.id) ? 'traveller' : 'talk');
   if (fx.quest) offerQuest(g, L, place, a.npc, H, r, v);
   if (fx.questStep) v.questline = questStep(g, L, place, name, H, r) || `${name} asks around ${P.name}, without luck.`;
   // a curio (sim/curios.js): the places' own things now and then turn one up; it goes in the Company's pack
@@ -1061,7 +1070,7 @@ function finishQuest(g, L, q, H, r){
 /* a legend heard from a keeper of the view's own (iq-m5-127, sim/keepertalk.js hearKeeper): into the journal's LEGENDS, as
    NEWS puts one there (and looked into this stay when heard in its own place while the Company is there) */
 export function hearLegendFrom(g, q, place){ const L = fixLife(g); if (legendRec(L, q.id)) return null; return hearLegend(g, L, q, place, hourOf(g)); }
-export function keeperNews(g, pid){ const L = fixLife(g), place = pid.slice(0, pid.lastIndexOf(':')); return rumourText(g, L, place, rng(hashSeed('keepernews', g.realm.seed, pid, L.since))); }
+export function keeperNews(g, pid){ const L = fixLife(g), place = pid.slice(0, pid.lastIndexOf(':')), p = personById(pid); return rumourText(g, L, place, rng(hashSeed('keepernews', g.realm.seed, pid, L.since)), keeperSrc(p && p.work)); }
 /* WORK asked of a keeper in person: a quest of their own trade, offered to the player (never taken up by the Steward:
    the player asked), or null when they have none */
 export function offerFrom(g, pid){ const L = fixLife(g), place = pid.slice(0, pid.lastIndexOf(':')), H = hourOf(g); return offerQuest(g, L, place, pid, H, rng(hashSeed('keeperwork', g.realm.seed, pid, L.since)), {only: true, offer: true}) || null; }

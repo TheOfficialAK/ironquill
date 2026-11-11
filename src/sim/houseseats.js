@@ -1,4 +1,4 @@
-/* The houses' seats (house-seats, iq-m5-193; docs/m5-places-ideas.json). The three noble houses of sim/houses.js keep
+/* The houses' seats (house-seats, iq-m5-189; docs/m5-places-ideas.json). The three noble houses of sim/houses.js keep
    their seats in villages of their own (sim/world.js PLACES with `seat`): Varrow Mill, Ashcombe and Morrandt, each round
    its manor and the house's great hall (sim/places.js 'seathall'). While the Company stays in one:
      court with the house (each hero, once a stay)   an hour at the high table: the house's regard (less once it trusts

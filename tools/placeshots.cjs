@@ -66,7 +66,7 @@ const SIGS = [['fishmarket', 'saltmere', 'fishhall', 'nightmarket', 3.5, 'The ni
   // part 2 (iq-m5-043): the places' own scenes on their maps, mid-play (__iq.testPlaceScene), at phone size
   const SCN = [['scene-seam-breach', 'seam', {branch: 'breach', k: 3}, 9], ['scene-seam-tunnel', 'seam', {branch: 'tunnel', k: 11}, 13], ['scene-seam-shift', 'seam', {k: 1}, 6], ['scene-longhunt', 'longhunt', {k: 2}, 13],
     ['scene-lists', 'lists', {k: 4}, 9], ['scene-legend-wyrm', 'legend', {id: 'rm-wyrm', branch: 'beast'}, 8], ['scene-legend-stag', 'legend', {id: 'cw-stag', branch: 'find'}, 7], ['scene-legend-chapel', 'legend', {id: 'sm-seadoor', branch: 'stranger'}, 7],
-    // the third batch (iq-m5-193): a day's sail to Gull Rock: the crossing under sail, the seals on the rocks, the sea cave's fight
+    // the third batch (iq-m5-189): a day's sail to Gull Rock: the crossing under sail, the seals on the rocks, the sea cave's fight
     ['gullrock_crossing', 'gullrock', {branch: 'calm', k: 1}, 7], ['gullrock_seals', 'gullrock', {branch: 'calm', k: 30}, 17], ['gullrock_cave', 'gullrock', {branch: 'cave', k: 60}, 32]];
   for (const [file, k, o, secs] of SCN){ if (!want(file)) continue;
     const t = await p.evaluate(async ([k, o]) => { const q = window.__iq; q.hud.tipOpen = null; q.hud.modal = null; q.setSpeed(2); for (const h of Object.values(q.guild.heroes)){ h.injuredUntil = 0; if ((h.lv || 1) < 20){ h.lv = 20; } } return await q.testPlaceScene(k, o); }, [k, o]);

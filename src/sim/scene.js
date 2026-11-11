@@ -33,7 +33,7 @@ export const SW = 46, SH = 32;      // big enough that the edge of the world is 
 /* map: road | woods | camp | ford | bridge (washed out) | ferry | shrine | crossroads | ruin | pass | fen | farm | battle | barn | base (a forward camp)
    land: {terrain, region}; night: a fire is lit at a camp */
 export function buildArea(seed, map, land){
-  if (map === 'gullrock') return buildIsle(seed, land);      // Gull Rock: the sea and the island (iq-m5-193, sim/gullmap.js)
+  if (map === 'gullrock') return buildIsle(seed, land);      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
   const W = map === 'bivouac' ? 56 : SW, H = map === 'bivouac' ? 44 : SH, r = rng(hashSeed('area', seed, map));      // (the Company's camp a little bigger, so its country runs off past the screen's edge)
   const tiles = new Uint8Array(W*H).fill(T.FLOOR), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(2), sky = new Uint8Array(W*H).fill(1), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], decals = [], objs = [], at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
@@ -457,7 +457,7 @@ Object.assign(SCENES, {
     relic: [B('walk', 'set'), B('say', 'hero', 'Something is carved here, under the moss.'), B('act', 'hero', 'pry', 4), B('say', 'hero', 'A name... and a place. Something holy lay here once.'), B('say', 'lead', 'Then we follow it. Write it down.'), B('walk', 'end')],
     hoax: [B('walk', 'set'), B('say', 'hero', 'So this is where {legend} lives.'), B('act', 'all', 'rummage', 4), B('say', 'other', 'It is a goat. It was always a goat.'), B('say', 'lead', 'Somebody in town is laughing at us right now.'), B('walk', 'end')],
     stranger: [B('walk', 'set'), B('fx', 'wisp', 'set'), B('say', 'other', 'Did the air just go cold?'), B('say', 'hero', 'There is nothing here. And yet.'), B('wait', 3), B('fx', 'wisp', 'north'), B('say', 'lead', 'We go. Now. Do not look back.'), B('walk', 'end')]}}});
-// a day's sail to Gull Rock (iq-m5-193, sm-island-run; sim/gullrock.js settles it): the smack takes the Company over from
+// a day's sail to Gull Rock (iq-m5-189, sm-island-run; sim/gullrock.js settles it): the smack takes the Company over from
 // Saltmere's quay (the 'ferry' beat, under sail), then the island: the seals on the rocks, the wreck searched, the hermit's
 // cell, the sea cave; the branch is the day's turn (calm, the cave's dwellers, the hermit's lead), r: a rough crossing
 const GULL = {in: [B('walk', 'set'), B('say', 'npc0', 'In you get. Mind the gunwale.'), B('ferry'), B('say', 'npc0', 'Gull Rock. We go back on the evening tide.')],

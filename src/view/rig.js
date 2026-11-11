@@ -43,7 +43,7 @@ const rd = c => c.getContext('2d', {willReadFrequently: true});      // canvases
 export const RIG_BUDGET = {ms: 2, left: 2, at: -1};
 const spend = (now) => { if (globalThis.__IQ_RIG_NOBUDGET) return true; if (now !== RIG_BUDGET.at){ RIG_BUDGET.at = now; RIG_BUDGET.left = RIG_BUDGET.ms; } return RIG_BUDGET.left > 0; };
 const lum = (d, i) => .3*d[i] + .59*d[i + 1] + .11*d[i + 2];
-const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '') + (layers.fit && layers.fit.length ? '^' + layers.fit.join(',') : '');      // (a hero's fittings, iq-m5-193)
+const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '') + (layers.fit && layers.fit.length ? '^' + layers.fit.join(',') : '');      // (a hero's fittings, iq-m5-189)
 function lookOf(layers){
   const key = keyOf(layers); let L = LOOKS.get(key); if (L !== undefined) return L;
   L = null; try { L = buildLook(layers, key, layers.build); } catch (e) { L = null; if (globalThis.__IQ_RIGERR) globalThis.__IQ_RIGERR.push(String(e && e.stack || e)); }      // (a tool may ask what failed)
@@ -71,7 +71,7 @@ function squat(c, AY, rows, fam){
 }
 const STIFF = /^(tf_guard|tf_farmer|tf_lamplighter|tf_priest|tf_elder|tf_beggar|hs_scout)/;
 const shift = (c, dx, dy) => { if (!c || !dx && !dy) return c; const o = cv(c.width, c.height); o.getContext('2d').drawImage(c, dx, dy); return o; };
-/* a fitting worn (iq-m5-193, sim/fitting.js FIT): a few pixels of the craft in its own three tones, laid only over the
+/* a fitting worn (iq-m5-189, sim/fitting.js FIT): a few pixels of the craft in its own three tones, laid only over the
    figure's own pixels so it hugs the body: a fur collar (frost), oilcloth boot tops (flooded halls), an ash veil over the
    mouth (sifting ash), a silk sash at the waist (cold drafts), a sharkskin wrap at the grip (rain seeping in). m: a row of
    the figure (from the feet) to the composite's row; wdx, wdy: the weapon's shift */

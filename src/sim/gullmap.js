@@ -1,4 +1,4 @@
-/* Gull Rock's scene map (iq-m5-193, sm-island-run; sim/gullrock.js plays it, sim/scene.js buildArea hands the map
+/* Gull Rock's scene map (iq-m5-189, sm-island-run; sim/gullrock.js plays it, sim/scene.js buildArea hands the map
    'gullrock' here): open sea off Saltmere's coast, the end of the town's stone quay on the west edge with its landing
    stage, and Gull Rock a few hundred yards out: a ragged island of shingle and sea turf, a ridge of dark cliff along its
    north side with the sea cave's mouth at its foot, seals hauled out on the rocks of the south shore, a wreck broken on a

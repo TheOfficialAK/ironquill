@@ -1,4 +1,4 @@
-/* More to do in every place, the third batch: the lasting places' own (iq-m5-193; sim/pursuits.js dispatches to here;
+/* More to do in every place, the third batch: the lasting places' own (iq-m5-189; sim/pursuits.js dispatches to here;
    the spec docs/m5-places-ideas.json and docs/m5-places-spec.md, signed off in rounds 4 and 5). One function per
    activity, the pattern of sim/pastimes.js:
      threads (Highmoor, the rolls room)        a hero follows one thread through the old rolls over about three visits:

@@ -96,7 +96,7 @@ export const PIECES = {
   'sig:lifeboat': {k: 'crowd', svc: ['lifeboathouse'], dur: 3, title: 'the lifeboat'},
   'sig:wake': {k: 'crowd', svc: ['churchhouse'], dur: 10, title: 'the village wake'},
   'sig:prizering': {k: 'crowd', svc: ['prizebooth'], dur: 2, title: 'the prize ring'},
-  // the third batch (iq-m5-193, sim/pursuits.js and sim/wayfare.js): each at its own building; the feasts by their own key
+  // the third batch (iq-m5-189, sim/pursuits.js and sim/wayfare.js): each at its own building; the feasts by their own key
   'sig:threads': {k: 'crowd', svc: ['rollsroom', 'library'], dur: 2, title: 'a thread in the rolls'},
   'sig:beggarking': {k: 'crowd', svc: ['ragcourt'], dur: 2.5, title: 'the Beggar King\'s court'},
   'sig:freetrade': {k: 'crowd', svc: ['customhouse', 'docks'], dur: 3, title: 'the night shore'},
@@ -123,7 +123,7 @@ export const PIECES = {
   'sig:signon': {k: 'crowd', svc: ['masterwagon'], dur: 2.5, title: 'the caravan signing on guards'},
   'sig:fartales': {k: 'crowd', svc: ['masterwagon'], dur: 2.5, title: 'tales by the caravan\'s fire'},
   'sig:sortie': {k: 'crowd', svc: ['commandtent'], dur: 2, title: 'the house\'s sortie'},
-  // the houses' seats' feast days (iq-m5-193, sim/houseseats.js): in the house's great hall
+  // the houses' seats' feast days (iq-m5-189, sim/houseseats.js): in the house's great hall
   'sig:loafmass': {k: 'crowd', svc: ['seathall'], dur: 8, title: 'Loaf Mass'},
   'sig:roadfeast': {k: 'crowd', svc: ['seathall'], dur: 7, title: 'the Wayfarers\' Feast'},
   'sig:holdnight': {k: 'crowd', svc: ['seathall'], dur: 7, title: 'Hold Night'},

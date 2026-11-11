@@ -1,4 +1,4 @@
-/* The third batch's small effects where other engines read them (iq-m5-193, sim/pursuits1.js): read-only helpers on
+/* The third batch's small effects where other engines read them (iq-m5-189, sim/pursuits1.js): read-only helpers on
    g.realm.pu, kept in a small module of their own so the vault, the changing world, the prices, the roads, the road
    events and the journey can read them without the life engine's chain of imports. Nothing here draws a random number
    but seeded hashes, so a replay is the same.

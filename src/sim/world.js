@@ -8,7 +8,7 @@
    west. Its peaks run north into the Frostspine, its fens east towards the Gloamfen, its ash fields north-east
    towards the Cinder Reach. */
 
-export const CONTINENT = {w: 4400, h: 3400};
+export const CONTINENT = {w: 4400, h: 3400, top: -1200};      // (top: the northern band, iq-m5-187 E3: the map runs from y = top to h; nothing south of y 0 moved)
 export const VELLMARCH_AT = [300, 2100];             // Vellmarch's old map (640 x 1120) sits here on the continent
 /* the lakes (x, y, half-width, half-height), Vellmarch's three shifted with it; the map paints them, new places keep off them */
 export const LAKES = [...[[120, 470, 46, 28], [84, 440, 26, 16], [150, 930, 22, 12]].map(([x, y, a, b]) => [x + VELLMARCH_AT[0], y + VELLMARCH_AT[1], a, b]), [1720, 3110, 80, 44], [2320, 3060, 66, 36], [2250, 2450, 56, 32], [1100, 600, 46, 26], [2900, 2900, 40, 22]];
@@ -20,10 +20,23 @@ export const REGIONS = {
   heartland: {name: 'The Heartland', at: [2250, 1950], reach: 1000, ground: 'farm', grades: [2, 4], blurb: 'Rolling wheatland round the capital, down to the coast.'},
   gloamfen: {name: 'The Gloamfen', at: [1850, 2980], reach: 750, ground: 'marsh', grades: [3, 5], blurb: 'Black water and reed beds, the drowned crypts under them.'},
   cinder: {name: 'The Cinder Reach', at: [2400, 700], reach: 800, ground: 'ash', grades: [5, 7], blurb: 'Ash hills and smoking vents over the deepest mines in the land.'},
-  frostspine: {name: 'The Frostspine', at: [800, 900], reach: 800, ground: 'peaks', grades: [6, 8], blurb: 'Snowbound peaks; one pass and one hold.'}
+  frostspine: {name: 'The Frostspine', at: [800, 900], reach: 800, ground: 'peaks', grades: [6, 8], blurb: 'Snowbound peaks; one pass and one hold.'},
+  // the northern band (iq-m5-187, the epic quests' E3; choice 2A: the continent grows north and nothing existing moves).
+  // A point counts as the north's only north of y 0 (northRegion below), so every region the older lands were read in
+  // stays as it was: the five above are the only regions south of the band's edge
+  fells: {name: 'The High Fells', at: [1250, -560], reach: 760, ground: 'fells', grades: [5, 7], north: true, blurb: 'True high country beyond the Frostspine: summer meadows, larch and dwarf pine, scree, glaciers, and Whitecrown over all.'},
+  rimefields: {name: 'The Rimefields', at: [700, -840], reach: 300, ground: 'snow', grades: [5, 7], north: true, blurb: 'A snow plateau inside the High Fells: wind-carved drifts, a frozen mere and rime on the pines.'},
+  deepweald: {name: 'The Deepweald', at: [3350, -560], reach: 900, ground: 'weald', grades: [5, 7], north: true, blurb: 'Old-growth forest to the north-east coast: boles as wide as houses, ferns chest-high, mist in the hollows.'}
 };
+/* the regions a point is read in (iq-m5-187): north of y 0, the band's own (and only those); else the five older ones,
+   exactly as every lookup read them before the band was added. Each [id, region] */
+export const NORTH_EDGE = 0;
+const OLD_REGIONS = Object.entries(REGIONS).filter(([, R]) => !R.north), NEW_REGIONS = Object.entries(REGIONS).filter(([, R]) => R.north);
+export const regionsAt = (x, y) => y < NORTH_EDGE ? NEW_REGIONS : OLD_REGIONS;
+/* the nearest region by distance over reach, as the older lookups reckon it */
+export function nearRegion(x, y){ let best = null, bd = Infinity; for (const [k, R] of regionsAt(x, y)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 /* the coast: the sea lies east of this line (x by y), with a bay at Saltmere */
-export const COAST = [[4150, 0], [4100, 700], [4000, 1400], [3860, 1900], [3662, 2250], [3700, 2480], [3362, 2700], [3480, 2980], [3462, 3250], [3400, 3400]];      // the ports sit on it: Saltmere, Gullhaven, the Sallow's mouth
+export const COAST = [[4260, -1200], [4230, -820], [4190, -420], [4150, 0], [4100, 700], [4000, 1400], [3860, 1900], [3662, 2250], [3700, 2480], [3362, 2700], [3480, 2980], [3462, 3250], [3400, 3400]];      // the ports sit on it: Saltmere, Gullhaven, the Sallow's mouth
 
 /* the places people live, by size. Each city is several districts, each a full scene (view/citymap.js); services are
    the kinds of building the life engine (sim/life.js) sends people to. Greywater keeps the id 'town'. */
@@ -65,7 +78,7 @@ export const PLACES = [
   {id: 'ashby', name: 'Ashby', kind: 'village', region: 'cinder', node: 'v_ashby', size: 1, pop: 20, districts: ['green'], services: ['inn', 'smithy', 'shrine'], blurb: 'Charcoal burners and carters on the road to the mines.'},
   {id: 'coldwater', name: 'Coldwater', kind: 'village', region: 'frostspine', node: 'v_coldwater', size: 1, pop: 16, districts: ['green'], services: ['inn', 'shrine', 'stables'], blurb: 'The last warm hearth before the pass.'},
   {id: 'gullhaven', name: 'Gullhaven', kind: 'village', region: 'heartland', node: 'v_gullhaven', size: 1, pop: 20, districts: ['green'], services: ['inn', 'docks', 'shrine', 'fishmarket'], blurb: 'A fishing cove south of Saltmere.'},
-  // the houses' seats (iq-m5-193, house-seats): the three noble houses' own villages, each round its manor (sim/houses.js
+  // the houses' seats (iq-m5-189, house-seats): the three noble houses' own villages, each round its manor (sim/houses.js
   // HOUSES[seat]), where the house holds court, hunts and feasts (sim/houseseats.js). Last in the list, so every place
   // before keeps its place and order; each on a spur road of its own (WORLD_ROADS' end), so no older journey changes
   {id: 'varrowmill', name: 'Varrow Mill', kind: 'village', seat: 'varrow', region: 'vellmarch', node: 'v_varrow', size: 1, pop: 26, districts: ['green'], services: ['inn', 'manor', 'shrine', 'stables', 'board'], blurb: 'House Varrow\'s seat: the great mill on its race, the manor above it and the village that grinds the Heartland\'s bread.'},
@@ -101,7 +114,7 @@ export const WORLD_NODES = {
   // (iq-m5-067i, round 13: Brackley Fort's spur leaves the hall itself, about an hour out, n_brack above)
   n_howe: [330, 370], n_wolf: [1200, 200], n_brim: [2060, 190], n_gannet: [4000, 380], n_scar: [1820, 1000], n_sulph: [2800, 1030],
   n_seasaint: [3880, 1120], n_winter: [220, 1400], n_saltw: [3300, 2420], n_locks: [2090, 2720],
-  // the houses' seats (iq-m5-193): Varrow Mill above Millbrook, Ashcombe off the Kingsroad east of the capital, Morrandt above Hrimgard
+  // the houses' seats (iq-m5-189): Varrow Mill above Millbrook, Ashcombe off the Kingsroad east of the capital, Morrandt above Hrimgard
   v_varrow: [1170, 2490], v_ashcombe: [2720, 1760], v_morrandt: [1060, 820]
 };
 export const WORLD_ROADS = [
@@ -119,7 +132,7 @@ export const WORLD_ROADS = [
   // Sallowmouth's landing, a lane since iq-m5-067i, is a road journeys are planned over; last in the list, so the map's
   // draw order and the roads before it keep their places (sim/changes.js pickRoad)
   ['n_merrow', 'p_sallowmouth'],
-  // iq-m5-193: the houses' seats, each on a spur of its own, after every older road (so their indices and hours stay)
+  // iq-m5-189: the houses' seats, each on a spur of its own, after every older road (so their indices and hours stay)
   ['v_millbrook', 'v_varrow'], ['h3', 'v_ashcombe'], ['c_hrimgard', 'v_morrandt']
 ];
 /* lanes (iq-m5-067i): roads the map draws and its travellers walk (bridged, curved and policed like every other,
@@ -203,3 +216,59 @@ export const COACH_LINES = [
 /* how each way of travel goes: speed against walking, the fare per hour (scaled by local prices), the wait to board */
 export const TRAVEL = {foot: {speed: 1, fare: 0, board: 0, name: 'on foot'}, coach: {speed: 2.2, fare: 4, board: .75, name: 'by coach'},
   boat: {speed: 2.6, up: 1.5, fare: 3, board: .75, name: 'by riverboat'}, ship: {speed: 3.2, fare: 6, board: 1.5, name: 'by ship'}};
+
+/* ---------------------------------------------------------------- the new country (iq-m5-187, the epic quests' E3)
+   The continent's northern band (choice 2A, signed off 3 Nov): the High Fells and the Rimefields north of the Frostspine
+   and the Cinder Reach, the Deepweald over the north-east to the coast, Karrowdeep's two gates. Nothing that stood
+   before moves, and no journey between older places changes its hours: every way below is a spur that leaves the older
+   road graph at one node and never comes back to it, so no older journey can be shortened through it (proved for every
+   pair by tools/northhours.mjs and the policing's country190 check).
+     - roads (NORTH_ROADS): drawn and walked like any road, coaches never (no coach line runs on them);
+     - trails (TRAILS): footpaths, drawn thinner than roads and walked on foot or with mules only, their hours from the
+       ground they cross (sim/travel.js trailGoing): scree, snow and deep forest each slower than the roads' going.
+   Both stay off sim/realm.js ROADS, which the realm's draws read (sim/changes.js pickRoad), so no older draw moves. */
+/* Karrowdeep's two gates (map points): the West Door up a carved stair above Hrimgard, the East Gate above Cinderhold.
+   The under-kingdom runs under the mountains between them and is never a way on the map: the realm map draws its gates,
+   and a dashed line between them once it has been walked ((g.realm.epics || {}).walked || {}).karrow */
+export const KARROW = {west: [1010, 965], east: [2180, 500]};
+export const NORTH_NODES = {
+  v_cragfoot: [830, 400], t_crag1: [790, 760],            // Cragfoot, the hamlet at the High Fells' foot, and the trail's bend up the valley
+  k_west: KARROW.west, k_east: KARROW.east,               // the gates
+  v_fernhythe: [3300, 40], r_fern1: [2980, 980], r_fern2: [3260, 520],      // Fernhythe on the forest's edge, and the new road's bends from Ashby
+  t_green1: [3390, -300], c_larkspire: [3460, -660]       // the old Greenway into the Deepweald, and Larkspire at its end
+};
+Object.assign(WORLD_NODES, NORTH_NODES);
+export const NORTH_ROADS = [['v_ashby', 'r_fern1', 'r_fern2', 'v_fernhythe']];
+/* the carriers' coach runs out to Fernhythe on the new road (charcoal down, woodsmen up); never on a trail */
+COACH_LINES.push(['v_ashby', 'r_fern1', 'r_fern2', 'v_fernhythe']);
+/* the trails: id, name, its waypoints from the trailhead (the hours come from the ground sampled along it) */
+export const TRAILS = [
+  {id: 'cragtrail', name: 'the Crag Trail', ways: ['c_hrimgard', 't_crag1', 'v_cragfoot'], blurb: 'Up Hrimgard\'s valley and over the shoulder to Cragfoot: scree, snow bridges and switchbacks.'},
+  {id: 'doorstair', name: 'the Door Stair', ways: ['c_hrimgard', 'k_west'], stair: true, blurb: 'A stair cut in the mountain above Hrimgard to the West Door of Karrowdeep.'},
+  {id: 'gatestair', name: 'the Gate Stair', ways: ['c_cinderhold', 'k_east'], stair: true, blurb: 'The old carved way up from Cinderhold\'s cliff to Karrowdeep\'s East Gate.'},
+  {id: 'greenway', name: 'the Greenway', ways: ['v_fernhythe', 't_green1', 'c_larkspire'], blurb: 'The old forest road of the Wealdkin, overgrown and walked on foot, under the giant trees to Larkspire.'}
+];
+/* where each epic sets out from (a place id), read by the epic engine */
+export const TRAILHEADS = {karrow: 'hrimgard', bell: 'cragfoot', greenway: 'fernhythe', caravan: 'hrimgard'};
+/* landmarks of the new country the map draws and the treks aim at (map points) */
+export const NORTH_MARKS = {whitecrown: [1010, -500], hermitage: [1062, -436], mere: [690, -830], bellridge: [975, -556], ashblight: [2760, -170]};
+/* the hamlets at the trailheads: proper villages, laid out by the placer like any other, with the services their kind
+   needs (guides and kit at Cragfoot's trading post, mules at its stables; an inn at both) */
+PLACES.push(
+  {id: 'cragfoot', name: 'Cragfoot', kind: 'village', hamlet: true, region: 'fells', node: 'v_cragfoot', size: 1, pop: 14, districts: ['green'], services: ['inn', 'tradepost', 'stables', 'shrine', 'board'],
+    blurb: 'A stone hamlet at the foot of the High Fells: guides, mules, furs and rope for the climb, and an inn for those who come down.'},
+  {id: 'fernhythe', name: 'Fernhythe', kind: 'village', hamlet: true, region: 'deepweald', node: 'v_fernhythe', size: 1, pop: 16, districts: ['green'], services: ['inn', 'tradepost', 'shrine', 'apothecary', 'board'],
+    blurb: 'A woodcutters\' and charcoal-burners\' hamlet on the edge of the Deepweald, where the Greenway goes in under the trees.'});
+/* Larkspire (iq-m5-187): the Wealdkin's city at the end of the Greenway, a lasting place in its own style (weald: living
+   timber and carved stone, leaf-shingle roofs, lanterns of coloured glass), hidden until the Company has reached it:
+   it is in PLACES only for a guild with ((g.realm.epics || {}).reached || {}).larkspire (sim/changes.js syncDyn), so
+   nobody offers it, sends anyone there or names it before then; the realm map shows only lights in the trees */
+export const LARKSPIRE = {id: 'larkspire', name: 'Larkspire', kind: 'town', style: 'weald', hid: 'larkspire', region: 'deepweald', node: 'c_larkspire', size: 2, pop: 60,
+  districts: ['square', 'riverside', 'lanes'], services: ['inn', 'tavern', 'market', 'temple', 'apothecary', 'jeweller', 'tailor', 'gardens', 'library', 'board'],
+  blurb: 'The city of the Wealdkin among the giant trees: tree-halls on tiers, rope walkways, a waterfall, and lanterns lit tier by tier at dusk.'};
+/* the places kept back until reached (the tools lay them out with the rest) */
+export const HIDDEN_PLACES = [LARKSPIRE];
+export const larkspireReached = g => !!(((g && g.realm && g.realm.epics) || {}).reached || {}).larkspire;
+export const karrowWalked = g => !!(((g && g.realm && g.realm.epics) || {}).walked || {}).karrow;
+/* the Rimefields' frozen mere (iq-m5-187): far north of every older road, so no road's line changes for it */
+LAKES.push([690, -830, 74, 40]);

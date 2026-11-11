@@ -1,4 +1,4 @@
-/* Local crafts against the weather (iq-m5-193, the idea local-craft; played by sim/wayfare.js, felt in the dungeon by
+/* Local crafts against the weather (iq-m5-189, the idea local-craft; played by sim/wayfare.js, felt in the dungeon by
    sim/run.js wxFit, shown by view/itemcard.js and on the hero by view/rig.js). A leaf module: the item card and the rig
    read it without the life engine's side. */
 import { placeById } from './world.js';

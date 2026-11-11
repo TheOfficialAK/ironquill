@@ -24,9 +24,9 @@ import { goods } from '../sim/pack.js';
 import { BUILDINGS, feastNext } from '../sim/places.js';
 import { seamMeter, listsBoard, fixPS } from '../sim/placescenes.js';
 import { pastimeLines } from '../sim/pastimes.js';
-import { wayfareLines } from '../sim/wayfare.js';      // (iq-m5-193)
-import { placesLines } from '../sim/pursuits1.js';      // the lasting places' own (iq-m5-193)
-import { seatLines } from '../sim/houseseats.js';      // the houses' seats (iq-m5-193)
+import { wayfareLines } from '../sim/wayfare.js';      // (iq-m5-189)
+import { placesLines } from '../sim/pursuits1.js';      // the lasting places' own (iq-m5-189)
+import { seatLines } from '../sim/houseseats.js';      // the houses' seats (iq-m5-189)
 import { bar as hbar } from './header.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 

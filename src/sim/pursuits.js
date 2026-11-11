@@ -1,4 +1,4 @@
-/* More to do in every place, the third batch (iq-m5-193; the spec docs/m5-places-spec.md and docs/m5-places-ideas.json,
+/* More to do in every place, the third batch (iq-m5-189; the spec docs/m5-places-spec.md and docs/m5-places-ideas.json,
    signed off in rounds 4 and 5, 30 Oct: "all the other ideas after the first batch, plus many more special buildings and
    things heroes can do in town that gently move the guild, the hero or the story"). The rest of the place ideas: the
    lasting places' own here, the fairs', the caravans', the war camps', the new villages' and the realm-wide ones in

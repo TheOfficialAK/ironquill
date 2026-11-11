@@ -49,7 +49,7 @@ export async function data(){
     if (!LI.ACTIVITIES.some(a => a.feast === k)) out.push(F('error', 'feasts', `Nobody can take part in ${Fe.name}.`, 'src/sim/life.js')); }
   // every signature set piece is staged in the town
   for (const key of Object.keys(HP.PIECES).filter(k => k.startsWith('sig:'))){ const ev = key.slice(4); for (const k of HP.piecesFor(key)) if (!(TS.SCRIPTED[k] || []).includes(ev)) out.push(F('error', 'happen', `The signature "${ev}" is played as a ${k}, which has no staging for it.`, 'src/view/townstage.js')); }
-  // every set piece is noted when its thing happens (iq-m5-193): a feast's by the events director under its own key, any
+  // every set piece is noted when its thing happens (iq-m5-189): a feast's by the events director under its own key, any
   // other activity's by the life engine (SIG_PIECE) the first time the Company goes to it that day; else it is never played
   for (const a of LI.ACTIVITIES){ if (a.feast){ if (!HP.PIECES['sig:' + a.feast]) out.push(F('error', 'happen', `The feast "${a.feast}" has no set piece in the town.`, 'src/sim/happen.js')); continue; }
     if (HP.PIECES['sig:' + a.id] && LI.SIG_PIECE && !LI.SIG_PIECE[a.id] && !PL.FEASTS[a.id]) out.push(F('error', 'happen', `The set piece "${a.id}" is never noted: the life engine has no line for it (SIG_PIECE).`, 'src/sim/life.js')); }
@@ -138,7 +138,7 @@ export async function sceneMaps(){
     const d = SC.buildArea(seed, map, land), st = d.spots.start, at = `src/sim/scene.js (${map}${land.open ? ', broken through' : ''})`;
     for (const [k, p] of Object.entries(d.spots)){ if (k === 'cover' || k === 'seats' || !Array.isArray(p) || Array.isArray(p[0])) continue; const i = Math.floor(p[1])*d.W + Math.floor(p[0]);
       if (k !== 'boat' && (i < 0 || i >= d.W*d.H || d.tiles[i] !== T.FLOOR)){ out.push(F('error', 'scenes', `The ${map} map's spot "${k}" is not on open ground.`, at)); continue; }
-      const from = d.ferry && !['start', 'set'].includes(k) ? d.spots.land : st;      // (Gull Rock, iq-m5-193: the island's spots from where the smack lands them)
+      const from = d.ferry && !['start', 'set'].includes(k) ? d.spots.land : st;      // (Gull Rock, iq-m5-189: the island's spots from where the smack lands them)
       if (k === 'boat'){ if (d.tiles[i] === T.FLOOR) out.push(F('error', 'scenes', `The ${map} map's boat is moored on dry ground.`, at)); continue; }
       if (!PA.findPath(d, from[0], from[1], p[0], p[1])) out.push(F('error', 'scenes', `The ${map} map's spot "${k}" cannot be reached from ${from === st ? 'the way in' : 'the landing'}.`, at)); }
     if (map === 'gallery' && !(d.olights || []).length) out.push(F('warn', 'scenes', 'The deep seam\'s gallery has no lamps: it would be pitch dark.', at)); }
@@ -195,7 +195,7 @@ export async function batch2(){
     if (!t || !t.how) out.push(F('error', 'curios', `The prize ${c.name} has no tip saying how it is got.`, 'src/view/placetips.js'));
     if (!CA.CURIO_SHAPES.includes(c.shape)) out.push(F('error', 'curios', `The prize ${c.name} has no icon (shape "${c.shape}").`, 'src/view/curioart.js'));
     if (!c.src.every(a => LI.ACTIVITIES.some(x => x.id === a))) out.push(F('error', 'curios', `The prize ${c.name} is given by something that is not an activity.`, 'src/sim/places.js PRIZES'));
-    if (!PT.PASTIMES.includes(c.src[0]) && !PU3.PURSUITS.includes(c.src[0]) && !LI.ACTIVITIES.some(x => x.id === c.src[0] && (x.ps || x.out.some(o => o[1].keep === c.id)))) out.push(F('error', 'curios', `Nothing ever gives the prize ${c.name}.`, at)); }      // (the third batch's are given by sim/pursuits.js, or its scenes, iq-m5-193)
+    if (!PT.PASTIMES.includes(c.src[0]) && !PU3.PURSUITS.includes(c.src[0]) && !LI.ACTIVITIES.some(x => x.id === c.src[0] && (x.ps || x.out.some(o => o[1].keep === c.id)))) out.push(F('error', 'curios', `Nothing ever gives the prize ${c.name}.`, at)); }      // (the third batch's are given by sim/pursuits.js, or its scenes, iq-m5-189)
   for (const P of W.PLACES.filter(p => !p.dyn)){
     if (!/^Saint /.test(PL.saintOf(P))) out.push(F('error', 'batch two', `${P.name} has no saint of its own.`, 'src/sim/places.js saintOf'));
     if (P.kind === 'village' && !CU.CURIOS['pz_badge_' + P.id]) out.push(F('error', 'curios', `${P.name} gives no saint's badge at its wake.`, 'src/sim/curios.js'));
@@ -251,7 +251,7 @@ export async function batch2Sim({stays = 8} = {}){
   return out;
 }
 
-/* ------------------------------------------------------------------ the third batch (iq-m5-193): the rest of the place ideas
+/* ------------------------------------------------------------------ the third batch (iq-m5-189): the rest of the place ideas
    data   every idea of docs/m5-places-ideas.json not yet built before is now: its activities exist and ask sim/pursuits.js
           (or are a scene), its signature has a building with a tip, its feasts a line and a tip, its prizes a tip with a
           HOW and an activity that gives them, its words plain (the language engine's rules)

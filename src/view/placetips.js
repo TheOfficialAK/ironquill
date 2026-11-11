@@ -64,7 +64,7 @@ T.legends = {title: 'Local legends', what: 'Every place has its own legends, tol
 for (const [k, title, what] of [['heard', 'Heard', 'The guild has heard this legend told.'], ['looking', 'Being looked into', 'The Company is looking into this legend while it stays.'], ['true', 'True', 'The legend turned out true.'], ['hoax', 'A hoax', 'The legend turned out to be a hoax.'], ['stranger', 'Something stranger', 'The legend was neither true nor a hoax; nobody in town will talk about it.'], ['gone', 'Gone', 'The place has gone, and the legend with it.']])
   T['legend:' + k] = {title: `A legend: ${title}`, what, forWhat: k === 'true' ? 'A true legend gives a keepsake, a lead on a relic, a hidden way into a site, or a rare beast to fight.' : k === 'hoax' ? 'A laugh for the Company, and the town likes the guild a little better for taking it well.' : k === 'stranger' ? 'A chill, and a little lore for those who went.' : `Looked into by ${Object.values(HOW_WORD).join(', ')}, as the legend asks.`};
 T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for the next contract, to the hero whose palm she read.', forWhat: 'It comes true more often than not: a trap told of is known before anyone walks into it.'};
-// the houses' seats (iq-m5-193, sim/houseseats.js): their own HOW, since the Steward never steers the Company there for a feast
+// the houses' seats (iq-m5-189, sim/houseseats.js): their own HOW, since the Steward never steers the Company there for a feast
 { const SEATW = 'Make Varrow Mill, Ashcombe or Morrandt the Company\'s next stop (tap it on the MAP); its heroes go to the great hall on their own.';
   if (T['sig:house-seats']) T['sig:house-seats'].how = `${SEATW} From Acquainted, the steward gives a patron contract once a week.`;
   if (T['svc:seathall']){ T['svc:seathall'].how = `${SEATW} Its sheet says where the house stands with the guild and what its perk is.`; T['bld:seathall'] = T['svc:seathall']; }
@@ -73,7 +73,7 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
     holdnight: 'House Morrandt\'s feast day at Morrandt, once each festival month: the old lord drinks to everyone who held the north, by name, in the great hall.'};
   for (const k of Object.keys(FW)) if (T['feast:' + k]) T['feast:' + k].what = FW[k];
   for (const [k, w] of [['loafmass', 'Varrow Mill'], ['roadfeast', 'Ashcombe'], ['holdnight', 'Morrandt']]) if (T['feast:' + k]) T['feast:' + k].how = `Once each festival month: be in ${w} that day (the Steward never takes the Company there for it, so pick it yourself), and the heroes go to the feast on their own.`; }
-// the fairs', caravans', war camps', new villages' and the realm's things (iq-m5-193, sim/wayfare.js)
+// the fairs', caravans', war camps', new villages' and the realm's things (iq-m5-189, sim/wayfare.js)
 { const HOW = {
     'sig:fair-mummers': 'Be at a travelling fair of an evening: the players stage the guild\'s latest great deed once a fair, and the heroes go to watch. Clear dungeons and win trophies to give them something to play.',
     'svc:mummerscart': 'Be at a travelling fair of an evening; once a fair the play is staged on it, and the heroes go to watch.',
@@ -102,12 +102,12 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
   T.challenge = {title: 'A rival town\'s champion', what: 'Old rivals: Highmoor and Saltmere, Cinderhold and Hrimgard, Reedmarsh and Fenwick, Millbrook and Thornby. Great deeds for one cool the other a little, and now and then it sends a champion to wait for the Company.',
     forWhat: 'A bout or a contest for the town\'s pride: won, the rival town thinks better of the guild. The cooling never takes a town down a step of its standing.',
     how: 'Win a run of good deeds in one of those towns, then stay in its rival within three weeks: a hero answers the champion there on their own.'}; }
-// a day's sail to Gull Rock (iq-m5-193, sim/gullrock.js): a scene of its own, watched from Saltmere or the map
+// a day's sail to Gull Rock (iq-m5-189, sim/gullrock.js): a scene of its own, watched from Saltmere or the map
 { const GH = 'Make Saltmere the Company\'s next stop (tap it on the MAP). Once a stay, on a morning with no storm, the fit heroes take a smack out to Gull Rock on their own; WATCH shows the day as it happens; the Company waits for them before setting out.';
   if (T['sig:sm-island-run']) T['sig:sm-island-run'].how = GH;
   if (T['svc:smackhouse']){ T['svc:smackhouse'].how = `${GH}`; T['bld:smackhouse'] = T['svc:smackhouse']; }
   if (T['curio:pz_gullrock']) T['curio:pz_gullrock'].how = 'Picked up on the first day\'s sail to Gull Rock from Saltmere; after it, a sail now and then turns up another curio of the coast.'; }
-// the third batch, the lasting places' own (iq-m5-193, sim/pursuits1.js): how each prize is got, each thing's HOW, and the
+// the third batch, the lasting places' own (iq-m5-189, sim/pursuits1.js): how each prize is got, each thing's HOW, and the
 // small effects their sheets and the feed name
 { const STAY = w => `Make ${w} the Company's next stop (tap it on the MAP); its heroes take part on their own while it stays.`;
   const PZ3 = {pz_thread: 'Given when a hero of the Company comes to the end of a thread in the rolls room of Highmoor, a few visits after taking it up.', pz_alms: 'Given now and then by the Beggar King of Highmoor\'s Warrens to a hero who gives alms at his court.',

@@ -181,7 +181,7 @@ export const PERF = {
   flock: W('gate', '', null, 'out on the hills bringing down the flock', 'on the way out to bring down the flock', {}),
   wisps: W('gate', '', null, 'out on the fen following the wisps', 'on the way out to follow the wisps', {}),
   longhunt: W('gate', '', null, 'out riding the Long Hunt', 'riding out of {p} with the Long Hunt', {}),
-  // the third batch (iq-m5-193): each played in its own building or out from it
+  // the third batch (iq-m5-189): each played in its own building or out from it
   threads: W('sit', 'rollsroom library', 'readsit', 'following a thread through the old rolls in {b}', 'on the way to {b} to follow a thread', {at: DESK.concat(['longtable', 'f_table']), keeper: 'talk'}),
   beggarking: W('sit', 'ragcourt', 'talksit', 'listening at the Beggar King\'s court in {b}', 'on the way into the Warrens to {b}', {at: ['f_stool', 'f_bench', 'f_hearth', 'icrate', 'f_bedroll'], keeper: 'talk'}),
   freetrade: W('haul', 'customhouse docks', 'sack', 'out on the night shore below {b}', 'on the way down to the shore by {b}', {}),
@@ -212,8 +212,8 @@ export const PERF = {
   firstyear: W('haul', 'settlerhut', 'sack', 'lending the settlers a hand by {b}', 'on the way to {b} to lend a hand', {}),
   challenge: W('at', 'yard arena square', 'strike', 'answering a rival town\'s champion at {b}', 'on the way to meet the rival town\'s champion', {at: DUMMY.concat(['weaponrack'])}),
   localfit: W('at', 'fitter', 'hold', 'having a piece fitted at {b}', 'on the way to {b} for a fitting', {at: ['clothtable', 'dressform', 'f_table', 'f_rack'], keeper: 'talk'}),
-  gullrock: W('gate', '', null, 'out at sea on a day\'s sail to Gull Rock', 'on the way down to the quay for the Gull Rock smack', {}),      // (iq-m5-193: a scene of its own, sim/gullrock.js)
-  // the houses' seats (iq-m5-193, sim/houseseats.js): court and the feasts in the house's great hall, the steward at the manor, the hunt out of the village
+  gullrock: W('gate', '', null, 'out at sea on a day\'s sail to Gull Rock', 'on the way down to the quay for the Gull Rock smack', {}),      // (iq-m5-189: a scene of its own, sim/gullrock.js)
+  // the houses' seats (iq-m5-189, sim/houseseats.js): court and the feasts in the house's great hall, the steward at the manor, the hunt out of the village
   seatcourt: W('sit', 'seathall manor', 'talksit', 'at the house\'s court in {b}', 'on the way to the house\'s court at {b}', {at: TABLE.concat(['f_throne', 'f_standard']), keeper: 'talk'}),
   patronask: W('sit', 'manor', 'talksit', 'asking the house\'s steward for a contract at {b}', 'on the way to the steward at {b}', {at: TABLE.concat(['f_hearth']), keeper: 'talk'}),
   loafmass: W('sit', 'seathall', 'eatsit', 'eating the new bread at Loaf Mass in {b}', 'on the way to Loaf Mass at {b}', {at: TABLE}),
@@ -241,7 +241,7 @@ export const HOURS = {tavern: [11, 25], longhouse: [11, 25], taleroom: [17, 25],
   bathhouse: [8, 21], spa: [8, 21], stage: [14, 23], docks: [6, 20], shipwrights: [7, 19], boathouse: [7, 19], lodge: [6, 20], pithead: [6, 20], mine: [6, 20],
   inn: null, barracks: null, temple: null, shrine: null, churchhouse: null, seathall: null, cemetery: null, poorhouse: null, manor: null, castle: null, home: null, yard: null, gardens: null, square: null,
   watchhut: null, bothy: null, lifeboathouse: null, wisphouse: null, fold: null, weirs: null, barn: null, fortune: [10, 22], prizebooth: [10, 20], tiltyard: [9, 19], stiltloft: [9, 19],
-  // the third batch (iq-m5-193): those of the night or always open stay null (the Rag Court, the customs men's shore
+  // the third batch (iq-m5-189): those of the night or always open stay null (the Rag Court, the customs men's shore
   // watch, the furnace, the bell boatman's tide, the sluice in a flood, the drovers, the refuge, the moon tide, a
   // caravan's and a war camp's tents, the settlers' hut)
   rollsroom: [9, 18], cuttershall: [8, 18], smackhouse: [5, 20], icehut: [5, 16], lawhouse: [8, 20], cordhouse: [8, 18], militiahall: [7, 20], hedgeshed: [6, 19], reedstore: [6, 20],

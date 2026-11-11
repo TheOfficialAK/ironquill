@@ -1,4 +1,4 @@
-/* The third batch's set pieces (iq-m5-193): every new thing of the rest of the place ideas that happens in a town is
+/* The third batch's set pieces (iq-m5-189): every new thing of the rest of the place ideas that happens in a town is
    played there, at its own building, as the second batch's are (sim/happen.js 'sig:<act>'; the life engine notes one
    the first time the Company goes to it that day, the events director a feast as it starts). Each is staged by kind:
    the great nights as crowds round something worth seeing (Furnace Night's glowing channel and its fire-path walkers,

@@ -32,13 +32,13 @@ export const OWN = {
   ashby: ['charcoal', 'carters', 'clamp', 'burnerstale', 'cairns'],
   coldwater: ['passwatch', 'hunt', 'flock', 'passlog', 'lasthearth'],
   gullhaven: ['nets', 'fishing', 'docks', 'boat', 'lifeboat', 'moontide', 'eggs'],
-  // the houses' seats (iq-m5-193, sim/houseseats.js): court with the house, its feast day, a patron contract asked in person; Morrandt's hunt
+  // the houses' seats (iq-m5-189, sim/houseseats.js): court with the house, its feast day, a patron contract asked in person; Morrandt's hunt
   varrowmill: ['seatcourt', 'loafmass', 'patronask', 'mill'],
   ashcombe: ['seatcourt', 'roadfeast', 'patronask', 'coaching'],
   morrandt: ['seatcourt', 'holdnight', 'patronask', 'seathunt', 'hunt']
 };
 const KIND_OWN = {village: ['harvesthome', 'wake'], fair: ['fortune', 'arena', 'wager', 'duel', 'play', 'song', 'prizering', 'mummers', 'beastshow']};
-/* the places the world makes and unmakes, by what they are (iq-m5-193): a caravan's camp, a house's war camp, a new village */
+/* the places the world makes and unmakes, by what they are (iq-m5-189): a caravan's camp, a house's war camp, a new village */
 const DYN_OWN = {caravan: ['signon', 'fartales'], war: ['sortie', 'housedrill'], village: ['firstyear']};
 /* a place's own activities (by id, then by kind) */
 export function ownOf(P){ if (!P) return []; return [...new Set([...(OWN[P.id] || []), ...(KIND_OWN[P.kind] || []), ...(P.dyn && !P.guild ? DYN_OWN[P.dyn] || [] : [])])]; }
@@ -123,7 +123,7 @@ export const SIGS = {
   'fair-prize-ring': {name: 'The prize ring', kind: 'fair', bld: 'prizebooth',
     what: 'The fair\'s strongman and its wrestlers take on all comers in a roped ring for a purse.',
     forWhat: 'A little gold and a little renown for a strong hero who lasts or wins; bruises and pride for the rest.'},
-  // the third batch (iq-m5-193, sim/pursuits.js and sim/wayfare.js): the rest of the place ideas, each with a building of
+  // the third batch (iq-m5-189, sim/pursuits.js and sim/wayfare.js): the rest of the place ideas, each with a building of
   // its own (two share theirs: the burners tell what they see in their bothy, the caravan's fire and its master's wagon)
   'hm-reading-room': {name: 'Threads in the Great Library', place: 'highmoor', bld: 'rollsroom',
     what: 'A bookish hero follows one thread through the library\'s old rolls across a few visits, the keeper of the rolls turning up the next one each time.',
@@ -244,7 +244,7 @@ export const BUILDINGS = {
   lifeboathouse: {name: 'The lifeboat house', sig: 'gh-lifeboat', what: 'A stone boathouse on the shingle with the cove\'s lifeboat on its slip, ready for any storm.', forWhat: 'In a storm the lifeboat goes out from here, and the Company rows with the fishers.'},
   churchhouse: {name: 'The church house', sig: 'vil-patron-wake', what: 'A village\'s church house by the green, where the wake\'s ale is brewed and the saint\'s feast is laid.', forWhat: 'Shut most of the year; on the saint\'s day the wake starts from its door.'},
   prizebooth: {name: 'The prize ring', sig: 'fair-prize-ring', what: 'A great striped booth with a roped ring inside, the strongman\'s name painted over the flap.', forWhat: 'Each day of the fair a strong hero may try their luck in the ring.'},
-  // the third batch (iq-m5-193)
+  // the third batch (iq-m5-189)
   rollsroom: {name: 'The rolls room', sig: 'hm-reading-room', what: 'The Great Library\'s old wing of shelved rolls and chained ledgers, a long table under a lantern and the keeper of the rolls at his desk.', forWhat: 'A bookish hero follows a thread through the rolls here, a few visits long.'},
   ragcourt: {name: 'The Rag Court', sig: 'hm-beggar-king', what: 'A tumbledown hall in the Warrens, patched with sailcloth, where the blind Beggar King sits on a crate among his people.', forWhat: 'Once a visit, alms and an evening of listening buy what the city\'s beggars have seen.'},
   smackhouse: {name: 'The smack-masters\' house', sig: 'sm-island-run', what: 'A tarred fishers\' house on the quay where the smacks that sail to Gull Rock tie up, nets drying on its rails.', forWhat: 'A day\'s sail to Gull Rock sets out from here, once a stay, never in a storm.'},
@@ -315,7 +315,7 @@ export const FEASTS = {
     for: 'the river town races its boats on the Grey and the Company crews one: a win lifts the whole Company and brings the winners\' pennant home'},
   wake: {sig: 'vil-patron-wake', name: 'the village wake', at: P => P.kind === 'village', from: 9, len: 10, cycle: (seed, id) => 61 + hashSeed('wakecycle', seed, id) % 23,
     for: 'the village keeps its saint\'s day with a procession, a fair on the green and a tug of war: spirits, the village\'s thanks and the saint\'s blessing for the next contract'},
-  // the third batch (iq-m5-193): Furnace Night, low water at the bell tower, the hedge-laying match and the moon tide each
+  // the third batch (iq-m5-189): Furnace Night, low water at the bell tower, the hedge-laying match and the moon tide each
   // festival month; drovers' night twice a month. None of them steers the Company there (only the Anvil Trial's kind of
   // feast does, and those already fill the festival months)
   furnace: {sig: 'ch-furnace-night', name: 'Furnace Night', at: P => P.id === 'cinderhold', from: 19, len: 5, cycle: () => 28, steer: false,
@@ -328,7 +328,7 @@ export const FEASTS = {
     for: 'the drovers bring their herds down from the north: stories of northern dungeons and a paid stretch guarding the herds'},
   moontide: {sig: 'gh-moon-tide', name: 'the moon tide', at: P => P.id === 'gullhaven', from: 21, len: 5, cycle: () => 28, steer: false,
     for: 'the lowest tide of the month and the cove goes beachcombing with lanterns: a curio, salvage, now and then a message in a bottle'},
-  // the houses' seats (iq-m5-193): each house keeps its own feast day each festival month in its great hall. The Steward
+  // the houses' seats (iq-m5-189): each house keeps its own feast day each festival month in its great hall. The Steward
   // never takes the Company there for them (steer: false), so the road is the player's to choose
   loafmass: {sig: 'house-seats', name: 'Loaf Mass at Varrow Mill', at: P => P.id === 'varrowmill', from: 12, len: 8, cycle: () => 28, steer: false,
     for: 'House Varrow blesses the first loaves of the new flour and feeds the whole village in its great hall: spirits and the house\'s regard'},
@@ -430,7 +430,7 @@ export const PRIZES = [
   ['pz_coal', 'A burner\'s charcoal heart', 'prizes', 'ashby', ['clamp'], 'stone', ['#2a2026', '#e8602a'], 'The perfect lump from the heart of a clamp, kept by the burners for luck.'],
   ['pz_goatbell', 'A kid\'s bell', 'prizes', 'coldwater', ['flock'], 'bell', ['#c0c6d2', '#7a5a30'], 'The little bell of a kid found on the scree before a storm; the herders gave it to the guild.'],
   ['pz_shipbell', 'A wreck\'s bell', 'prizes', 'gullhaven', ['lifeboat'], 'bell', ['#d8a83a', '#2a5a8c'], 'A ship\'s bell the sea gave back after a storm, given by the captain whose crew the lifeboat saved.'],
-  // the third batch (iq-m5-193, sim/pursuits.js, sim/wayfare.js)
+  // the third batch (iq-m5-189, sim/pursuits.js, sim/wayfare.js)
   ['pz_thread', 'A keeper\'s slip', 'prizes', 'highmoor', ['threads'], 'card', ['#e8dcb8', '#6a3a2a'], 'The keeper of the rolls\' slip that ended a thread, in his small hand.'],
   ['pz_alms', 'The Beggar King\'s token', 'prizes', 'highmoor', ['beggarking'], 'token', ['#8a7a5a', '#3a2a1a'], 'A bent copper on a string: show it in the Warrens and the children will talk.'],
   ['pz_gullrock', 'A shell from Gull Rock', 'prizes', 'saltmere', ['gullrock'], 'pearl', ['#e8e0d8', '#5a7a8a'], 'A great whorled shell picked up on the rock where the seals haul out.'],

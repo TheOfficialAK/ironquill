@@ -10,14 +10,14 @@
    shared SITES and PLACES lists (syncDyn); a site that goes stays listed as gone for a while, so any contract, notice
    or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
 import { raidCheck, afterRaid } from './works.js';
-import { militiaTurns } from './puhooks.js';      // Greywater's militia (iq-m5-193)
+import { militiaTurns } from './puhooks.js';      // Greywater's militia (iq-m5-189)
 import { arcDay } from './arcs.js';
 import { endDay } from './endgame.js';
 import { relicsDay } from './relics.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed, TRANSIENT_FLOORS } from './realm.js';
 import { rawLine as roadLine, lineAt } from './roadline.js';      // the roads' own lines (iq-m5-067): a new place stands off the road as drawn (rawLine, iq-m5-067b: as before the roads were taken out of the rivers at wet waypoints, so nothing placed moves)
-import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById } from './world.js';
+import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById, regionsAt, HIDDEN_PLACES, larkspireReached } from './world.js';
 import { HOUSES } from './houses.js';
 import { FAMILIES } from './monsters.js';
 import { makeItem, sellPrice, canUse, score, slotFor } from './items.js';
@@ -52,7 +52,10 @@ export function fixDyn(g){
 /* ------------------------------------------------------------------ keeping SITES and PLACES in step with the save */
 export function syncDyn(g){
   for (let i = SITES.length - 1; i >= 0; i--) if (SITES[i].dyn) SITES.splice(i, 1);
-  for (let i = PLACES.length - 1; i >= 0; i--) if (PLACES[i].dyn) PLACES.splice(i, 1);
+  for (let i = PLACES.length - 1; i >= 0; i--) if (PLACES[i].dyn || PLACES[i].hid) PLACES.splice(i, 1);
+  // a place kept back until it is reached (iq-m5-187: Larkspire, at the end of the Greenway): listed for a guild that has
+  // reached it, and for no other, so nothing offers it, sends anyone there or names it before then
+  if (larkspireReached(g)) for (const P of HIDDEN_PLACES) if (!PLACES.includes(P)) PLACES.push(P);
   const D = g && g.realm ? fixDyn(g) : null; if (!D) return;
   for (const s of D.sites) SITES.push(s);
   for (const p of D.places) PLACES.push(p);
@@ -60,7 +63,7 @@ export function syncDyn(g){
 
 /* ------------------------------------------------------------------ where a new thing can go */
 const coastX = y => { for (let i = 0; i + 1 < COAST.length; i++){ const [x1, y1] = COAST[i], [x2, y2] = COAST[i + 1]; if (y >= y1 && y <= y2) return x1 + (x2 - x1)*(y - y1)/((y2 - y1) || 1); } return COAST[COAST.length - 1][0]; };
-export const regionAt = (x, y) => { let best = 'heartland', bd = Infinity; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; };
+export const regionAt = (x, y) => { let best = 'heartland', bd = Infinity; for (const [k, R] of regionsAt(x, y)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; };
 const nearRiver = (x, y, m) => RIVERS.some(rv => rv.pts.some(([px, py]) => Math.hypot(px - x, py - y) < m));
 /* a spot beside a road: [x, y, node] clear of the sea, the rivers, places and sites; off: how far from the road */
 /* a road for a new thing's spot: the roads as they stood before Sallowmouth's road (iq-m5-069) are picked by the same
@@ -220,7 +223,7 @@ function cultRaids(g, D, r, day){
   // the Treasury's works (sim/works.js): a place being rebuilt is never raided again until it is done, and a gatehouse or
   // a watchtower the guild built turns some raids away
   { const no = raidCheck(g, P.id, day); if (no){ if (no === 'guarded') feed(g, `The Ashen Cult came for ${P.name} in the night, found the watch the guild paid for on the walls, and melted back into the dark.`, {good: true}); return; } }
-  // a steady militia the guild drilled beats off a raid on Greywater while the Company is away (iq-m5-193, sim/puhooks.js)
+  // a steady militia the guild drilled beats off a raid on Greywater while the Company is away (iq-m5-189, sim/puhooks.js)
   if (here !== P.id && militiaTurns(g, P.id, day)){
     feed(g, `The Ashen Cult came for ${P.name} in the night; the militia the guild drilled rang the watch bell, levelled its pikes on the green and drove them off. The stalls stand.`, {good: true}); return; }
   const L = fixLife(g), rec = L.places[P.id] || (L.places[P.id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}), H = Math.floor((g.clock || 0)/HOUR);

@@ -16,12 +16,12 @@ const COUNTRY = {
   fen:   {tones: [[86, 108, 64], [70, 92, 54], [58, 78, 48], [46, 64, 42]], trees: ['f_willow', 'f_birch', 'f_deadtree'], under: ['f_reeds', 'f_reeds', 'f_bush'], dens: .2},
   deep:  {tones: [[52, 45, 40], [43, 37, 33], [35, 30, 27], [27, 23, 21]], trees: [], under: [], dens: 0},      // (the rock of the deep round a gallery, never page black: iq-m5-122)
   paving: {tones: [[132, 124, 116], [118, 110, 104], [104, 97, 92], [88, 82, 78]], trees: [], under: [], dens: 0},
-  sea: {tones: [[38, 82, 112], [34, 76, 106], [31, 70, 101], [28, 64, 96]], trees: [], under: [], dens: 0}};      // (open sea round Gull Rock, iq-m5-193; the quay runs on into Saltmere: d.marginLand)
+  sea: {tones: [[38, 82, 112], [34, 76, 106], [31, 70, 101], [28, 64, 96]], trees: [], under: [], dens: 0}};      // (open sea round Gull Rock, iq-m5-189; the quay runs on into Saltmere: d.marginLand)
 export function countryOf(d){ if (d.under) return 'deep'; if (d.sea) return 'sea'; if (d.map === 'lists') return 'paving'; if (d.rock === 'snow') return 'snow'; if (d.rock === 'ash') return 'ash'; if (d.region === 'gloamfen' || d.map === 'fen') return 'fen'; return 'grass'; }
 /* the margin of scene d: {cv, ox, oy} (the canvas, and where the map's cell (0, 0) top vertex lies in it) and its trees */
 export function marginOf(d){
   if (d.kind !== 'scene' || typeof document === 'undefined') return null; let E = CACHE.get(d); if (E) return E;
-  const M = d.sea ? 26 : M0;      // (the open sea runs on further: the view pans wide over the crossing, iq-m5-193)
+  const M = d.sea ? 26 : M0;      // (the open sea runs on further: the view pans wide over the crossing, iq-m5-189)
   const K = COUNTRY[countryOf(d)], W = d.W, H = d.H, ox = (H + 2*M)*TW, oy = 2*M*TH, cw = (W + H + 4*M)*TW, ch = (W + H + 4*M)*TH;
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const g = cv.getContext('2d'), img = g.createImageData(cw, ch), px = img.data, sd = (d.W*31 + d.H*7 + (d.map || '').length) | 0;
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++){

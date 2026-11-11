@@ -22,7 +22,7 @@ import { rng, hashSeed } from '../sim/rng.js';
 import { injured } from '../sim/hall.js';
 import { DAY, weatherAt } from '../sim/realm.js';
 import { gathering, HOUSES } from '../sim/houses.js';
-import { PLACES, SERVICES, placeById } from '../sim/world.js';
+import { PLACES, SERVICES, placeById, HIDDEN_PLACES } from '../sim/world.js';
 import { population, lifeNow } from '../sim/life.js';
 import { speak, actSay, freshPick } from '../sim/voices.js';
 import { makeSpec, painted, isPainted, shadeOf, tallOf } from './buildart.js';
@@ -153,9 +153,9 @@ const SVC = {inn: [20, 15, {r: [0, 1, 2, 5, 6], near: 'gate', k: .15}], tavern: 
   sagahouse: [11, 9, {r: [1, 3, 3, 3, 2]}], stiltloft: [7, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: .7}], boathouse: [9, 6, {r: [1, 3, 3, 3, 1], near: 'water', k: 1}],
   watchhut: [5, 5, {r: [3, 3, 2, 1, 0]}], coltbarn: [8, 6, {r: [2, 3, 3, 2, 0], near: 'gate', k: .4}], wisphouse: [5, 5, {r: [3, 3, 2, 1, 0]}], bothy: [6, 5, {r: [3, 3, 2, 1, 0]}],
   fold: [6, 5, {r: [3, 3, 2, 1, 0], near: 'gate', k: .4}], lifeboathouse: [7, 5, {r: [2, 3, 3, 2, 0], near: 'wet', k: 2.5}], churchhouse: [11, 8, {r: [1, 2, 3, 3, 3]}], prizebooth: [7, 6, {r: [1, 2, 3, 3, 3]}],
-  // the houses' seats (iq-m5-193): the house's great hall near its manor's grounds, on the green's street
+  // the houses' seats (iq-m5-189): the house's great hall near its manor's grounds, on the green's street
   seathall: [12, 8, {r: [1, 2, 4, 3, 2], near: 'noble', k: .8}],
-  // the third batch (iq-m5-193): the rolls room by the library, the Rag Court in the poor quarter, the smack-masters' house,
+  // the third batch (iq-m5-189): the rolls room by the library, the Rag Court in the poor quarter, the smack-masters' house,
   // the Customs House, the bell boatman's, the driftwood store, the ice-fishers' hut and the sluice house at the water
   // (wet), the Cutters' Hall and the furnace house by the mines (a great city's foundries, QNEAR), the knot-cord house
   // by the temple, the militia hall near the square, the drove yard and the carters' yard by the gate the herds and carts
@@ -214,7 +214,7 @@ const SIT_IN = {inn: 'sat at a table in {b} with something hot', tavern: 'sat at
   spa: 'sat in the warmth of {b}', bathhouse: 'sat in the steam of {b}', lodge: 'sat by the fire in {b}', prizebooth: 'sat watching the bouts at {b}',
   rollsroom: 'sat over the rolls in {b}', lawhouse: 'sat on the benches of {b}', refuge: 'sat by the fire in {b}', droveyard: 'sat with the drovers in {b}', settlerhut: 'sat at the settlers\' table in {b}', mummerscart: 'sat watching the mummers at {b}'};
 const EAT = new Set(['inn', 'tavern', 'longhouse', 'meadhall', 'parlour', 'taleroom']);
-/* the houses' seats (iq-m5-193): each house's manor and great hall by name (sim/houses.js HOUSES[k].seat) */
+/* the houses' seats (iq-m5-189): each house's manor and great hall by name (sim/houses.js HOUSES[k].seat) */
 const SEAT_NAMES = {varrow: ['Varrow House', 'Varrow\'s great hall'], ashcombe: ['Ashcombe Hall', 'Ashcombe\'s great hall'], morrandt: ['The Morrandt Keep', 'Morrandt\'s great hall']};
 const VILLAGE_SVC = {inn: [17, 13], smithy: [10, 8], shrine: [6, 6], stables: [9, 7], apothecary: [8, 8], tradepost: [10, 9], parlour: [9, 8], barn: [8, 6],
   watchhut: [5, 5], coltbarn: [7, 6], wisphouse: [5, 5], bothy: [6, 5], fold: [6, 5], lifeboathouse: [7, 5], churchhouse: [9, 7], seathall: [11, 7],
@@ -234,7 +234,7 @@ export function buildCity(placeId, works){ const g = buildCitySteps(placeId, wor
    main.js steps it a few milliseconds a frame behind the arrival's cover, CityMap.builder); every stage runs exactly as
    in one go, so the layout is the same to the byte. Yields the stage just done */
 export function* buildCitySteps(placeId, works){
-  const P = placeById(placeId) || placeById('town'), kind = P.kind, BIG = metroOf(P), N = PLACE_SIZE[P.id] || SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
+  const P = placeById(placeId) || HIDDEN_PLACES.find(q => q.id === placeId) || placeById('town'), kind = P.kind,      /* (a place kept back until reached, iq-m5-187: laid out the same for the tools and the realm map) */ BIG = metroOf(P), N = PLACE_SIZE[P.id] || SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
   let W = N, H = N;      // (let: the place may grow a quarter at an edge, growTown below)
   let tiles = new Uint8Array(W*H), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(1), sky = new Uint8Array(W*H), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], deco = [], decals = [], rooms = {}, bld = [], doorOut = [], horses = [], objs = [];
@@ -275,7 +275,7 @@ export function* buildCitySteps(placeId, works){
   /* trees by kind (iq-m5-029), for the region and the spot: oaks, birches and poplars about the farmland's towns, willows
      by water and all over the fen, blossom and a copper beech in gardens, firs and birches in the Frostspine, scorched
      red and gold leaves and a few cypresses in the Cinder Reach. Each place keeps to a few kinds so it reads as one place */
-  const TREES = townFlora(snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' ? 'field' : 'wood');      // the one nature table (src/world/rules.js), in 3D
+  const TREES = townFlora(region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' ? 'field' : 'wood');      /* (the new country's own, iq-m5-187) */      // the one nature table (src/world/rules.js), in 3D
   /* a tree of the place's kinds at (x, y) (h picks one): a broad one wants 2x2 off the streets, else a narrow kind */
   const tree = (x, y, where, h, onStreet) => { const L = TREES[where] || TREES.wild, k = L[(h >>> 0) % L.length], [w, hh2] = fpOf(k[0], k[1]);
     let ok = true; for (let yy = y; yy < y + hh2 && ok; yy++) for (let xx = x; xx < x + w && ok; xx++){ const i = at(xx, yy); if (i < 0 || street[i] && !onStreet) ok = false; }
@@ -298,7 +298,7 @@ export function* buildCitySteps(placeId, works){
     if (s === 'inn' || s === 'tavern') name = NAMES[s][(n - 1) % NAMES[s].length]; if (s === 'temple') name = TEMPLE_NAMES[kind] || name;
     if (s === 'guild'){ const gn = ['The Lantern Guild', 'The Sable Lantern', 'The Ninefold', 'The Crimson Wolves', 'The Gilded Hand'][(n - 1 + P.id.length) % 5]; name = gn + (/s$/.test(gn) ? '\'' : '\'s') + ' hall'; }      // (the Crimson Wolves' hall, never "Wolves's": the language engine's pass, iq-m5-115)
     if (s === 'manor') name = P.seat && SEAT_NAMES[P.seat] ? SEAT_NAMES[P.seat][0] : `${['Ashcombe', 'Valcourt', 'Thorne', 'Merrow', 'Halden'][(n - 1 + P.id.length) % 5]} House`;
-    if (s === 'seathall' && P.seat && SEAT_NAMES[P.seat]) name = SEAT_NAMES[P.seat][1];      // (the houses' seats, iq-m5-193: the manor and great hall by the house's own names)
+    if (s === 'seathall' && P.seat && SEAT_NAMES[P.seat]) name = SEAT_NAMES[P.seat][1];      // (the houses' seats, iq-m5-189: the manor and great hall by the house's own names)
     if (s === 'castle') name = kind === 'hold' ? 'The Keep' : BIG && kind === 'capital' ? 'The Palace' : 'The Castle'; return {id, name}; };
   const openRoom = (svc, x, y, w, h, name, cells) => { const nm = nameFor(svc); rooms[nm.id] = {id: nm.id, name: name || nm.name, x, y, w, h, service: svc};
     const b = {svc, id: nm.id, name: name || nm.name, x, y, w, h, ix: x, iy: y, iw: w, ih: h, open: true}; bld.push(b); return b; };
@@ -361,7 +361,7 @@ export function* buildCitySteps(placeId, works){
     else if (b.svc === 'courthall'){ nearPut('bannerpole', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 0, null, 2); nearPut('bannerpole', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 1, null, 2); nearPut('noticeboard', ox + (d0[3] ? 4 : 0), oy + (d0[2] ? 4 : 0), 0, {face: 'lane'}, 3); }
     else if (b.svc === 'anvilhall'){ nearPut('anvil', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 1, null, 2); nearPut('grindstone', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 0, null, 2); nearPut('barrelstack', ox + (d0[3] ? 4 : 0), oy + (d0[2] ? 4 : 0), 1, null, 3); }
     else if (b.svc === 'sagahouse' || b.svc === 'churchhouse' || b.svc === 'prizebooth'){ nearPut('bannerpole', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), b.svc === 'churchhouse' ? 1 : 0, null, 2); if (b.svc === 'churchhouse') nearPut('stonebench', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 0, {face: 'lane'}, 2); if (b.svc === 'sagahouse') nearPut('woodstack', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 0, {face: 'wall'}, 2); }
-    // the third batch (iq-m5-193): the smack drawn up bow to the water by the smack-masters' house with its nets; the
+    // the third batch (iq-m5-189): the smack drawn up bow to the water by the smack-masters' house with its nets; the
     // customs men's boat and their lamp at the shore steps; the bell boatman's skiff and creels; the driftwood store's
     // stacks and nets; the sluice gate in the millrace; the ice-holes cut by the ice-fishers' hut; the holmgang ground
     // beside the lawspeaker's house; Furnace Night's channel run out from the furnace house towards the street, a slag
@@ -558,6 +558,25 @@ export function* buildCitySteps(placeId, works){
   /* a mining and forge town's forges (iq-m5-145, Cinderhold's proposal of iq-m5-085): each forge and smithy's slag tipped
      beside it, a small heap on open ground off every street and clear of every door (the World Builder's placer, its
      own hashes, nothing else in the town moves); none in a village's smithy, which never had the furnace for it */
+  /* Larkspire (iq-m5-187, the Wealdkin's city; PLACE_STYLE weald): the town stands among giant trees, thirty people tall,
+     on open ground off the streets and clear of every building; tree-halls raised on their platforms between them, rope
+     walkways running out from the halls over the open ground, lantern posts of coloured glass along the streets, and the
+     falls where the river comes down at the town's edge. Through the placer, its own hashes; nothing else moves */
+  if (P.style === 'weald'){ const wh = (a, b, c) => hashSeed('weald', P.id, a, b, c);
+    const clear = (x, y, w, h, m) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0 || tiles[i] !== T.FLOOR || used[i] || street[i] || !sky[i]) return false; }
+      for (const B of bld) if (x - m < B.x + B.w && B.x < x + w + m && y - m < B.y + B.h && B.y < y + h + m) return false; return true; };
+    const halls = [];
+    for (let y = 3, n = 0; y < H - 6; y += 5) for (let x = 3 + (y % 2)*2; x < W - 6 && n < 18; x += 6){ const jx = x + wh(x, y, 1) % 3, jy = y + wh(x, y, 2) % 3;
+      if (wh(x, y, 3) % 5 < 3 && clear(jx, jy, 4, 4, 1) && obj('gianttree', jx, jy, wh(x, y, 4) % 4)) n++; }
+    for (let y = 4, n = 0; y < H - 5; y += 6) for (let x = 5; x < W - 5 && n < 7; x += 7){ const jx = x + wh(x, y, 5) % 3, jy = y + wh(x, y, 6) % 3;
+      if (wh(x, y, 7) % 3 === 0 && clear(jx, jy, 3, 3, 1)){ const q = obj('treehall', jx, jy, faced(n % 3, 0)); if (q){ n++; halls.push([jx, jy]); } } }
+    for (const [hx, hy] of halls) for (let k = 0, x = hx + 3; k < 5; k++, x++){ const i = at(x, hy + 1); if (i < 0 || tiles[i] !== T.FLOOR || used[i] || street[i] || !obj('walkway', x, hy + 1, faced(k && k < 4 ? 1 : 0, 0))) break; }
+    for (let i = 0, n = 0; i < W*H && n < 40; i++){ const x = i % W, y = (i / W) | 0; if (street[i] || tiles[i] !== T.FLOOR || used[i] || !sky[i] || (x + 2*y) % 7) continue;
+      if (![at(x + 1, y), at(x - 1, y), at(x, y + 1), at(x, y - 1)].some(j => j >= 0 && street[j])) continue; if (obj('lanternpost', x, y, wh(x, y, 8) % 3)) n++; }
+    // the falls on the river's bank, pouring into the water at its foot (its front, +y, over the river)
+    falls: for (let y = H - 22; y < H - 3; y++) for (let x = W - 6; x > 2; x--){ let ok = true; for (let yy = 0; yy < 2 && ok; yy++) for (let xx = 0; xx < 3; xx++){ const i = at(x + xx, y + yy); if (i < 0 || tiles[i] !== T.FLOOR || used[i] || street[i]) ok = false; }
+      for (let xx = 0; xx < 3 && ok; xx++){ const j = at(x + xx, y + 2); if (j < 0 || tiles[j] !== T.WATER) ok = false; }
+      if (ok && obj('waterfall', x, y, 0)) break falls; } }
   if (kind === 'mining'){ const offWay = own => (x, y, w, h) => { for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++){ const i = at(xx, yy); if (i < 0) return 'out'; if (street[i] && yy >= y && yy < y + h && xx >= x && xx < x + w) return 'street'; }
       for (const B of bld){ if (x < B.x + B.w && B.x < x + w && y < B.y + B.h && B.y < y + h) return 'building';      // (never inside a building or a walled yard)
         if (x + 1 < B.x + B.w && B.x < x + w + 2 && y + 1 < B.y + B.h && B.y < y + h + 2) return 'hidden';      // (nor just behind one, where it would never be seen)
@@ -728,7 +747,7 @@ export function* buildCitySteps(placeId, works){
   yield 'trees';
   // where people stand: the floor cells of each building, the streets, the squares; how each closed building looks
   for (const b of bld){ b.cells = []; for (let y = b.iy; y < b.iy + b.ih; y++) for (let x = b.ix; x < b.ix + b.iw; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) b.cells.push([x + .5, y + .5]); }
-    if (!b.open){ if (P.seat && HOUSES[P.seat] && (b.svc === 'manor' || b.svc === 'seathall')) b.cols = HOUSES[P.seat].cols;      // a house's seat flies its own colours (iq-m5-193)
+    if (!b.open){ if (P.seat && HOUSES[P.seat] && (b.svc === 'manor' || b.svc === 'seathall')) b.cols = HOUSES[P.seat].cols;      // a house's seat flies its own colours (iq-m5-189)
       b.spec = makeSpec(b, P); b.key = P.id + ':' + b.x + ',' + b.y; b.out = (b.doors || []).map(([x, y, sx, sy]) => [x + sx + .5, y + sy + .5]).filter(([x, y]) => { const i = at(Math.floor(x), Math.floor(y)); return i >= 0 && tiles[i] === T.FLOOR && !block[i]; }); } }
   const streets = []; for (let i = 0; i < W*H; i++) if (street[i] && tiles[i] === T.FLOOR && !block[i]) streets.push([i % W + .5, Math.floor(i / W) + .5]);
   // where carts can go: the wide streets, the square and the road out
@@ -1383,7 +1402,7 @@ export function* buildCitySteps(placeId, works){
       for (const need of roomy ? [roomy, 0] : [0]){ if (best) break;
       for (const R0 of runsS) for (const R of subRuns(R0)){ if (R.len < f) continue; for (let p = 0; p + f <= R.len; p++){ const Rt = plotRect(R, p, f, d); if (!freeR(Rt) || slotty(Rt) || need && (need > 1 && !freeR(side(R, Rt, need)) || !unbuilt({x: Rt.x - 1, y: Rt.y - 1, w: Rt.w + 2, h: Rt.h + 2}))) continue;
           const cx = Rt.x + Rt.w/2, cy = Rt.y + Rt.h/2; let sc = (want.r[R.rank] || 0)*6 - (want.near ? distTo(want.near, cx, cy)*want.k : 0) + rj()*3;
-          if (zoneAt(cx, cy) === 'poor' && s !== 'poorhouse' && s !== 'tavern') sc -= 8; if (village) sc -= dsq(cx, cy)*(want.out ? -.12 : .3);      // (iq-m5-193: a village's own country huts, out: towards its edge, leaving the core's plots to the works)
+          if (zoneAt(cx, cy) === 'poor' && s !== 'poorhouse' && s !== 'tavern') sc -= 8; if (village) sc -= dsq(cx, cy)*(want.out ? -.12 : .3);      // (iq-m5-189: a village's own country huts, out: towards its edge, leaving the core's plots to the works)
           if (front(R, Rt) && /^(guild|temple|bank|library|castle|arms|barracks|manor|inn|longhouse|spa|bathhouse|store)$/.test(s)) sc -= 40;
           const wd = wetS ? wetD[at(Math.floor(cx), Math.floor(cy))] : 0; if (wd > 15){ if (!dry || wd < dry.wd || wd === dry.wd && sc > dry.sc) dry = {R, p, sc, wd}; continue; }      // a boathouse keeps within reach of water (else as near as it can; fifteen cells since the quays and streets widened, iq-m5-053)
           if (!best || sc > best.sc) best = {R, p, sc, need}; } } }
@@ -1597,7 +1616,7 @@ export function* buildCitySteps(placeId, works){
         hedgeRing(F0, ht, [gapA]);
         if (crop === 'pasture') for (let k = 0; k < 2; k++) horses.push([fx + 2 + k*2.5, fy + fh/2]); }
       // a windmill on the open ground
-      if (!snowy && !ashy && !fen && kind !== 'hold') for (let mi = 0, mn = 0; mi < (BIG && BIG.mills || 1) && mn < (BIG && BIG.mills || 1); mi++){ for (let t = 0; t < 60; t++){ const x = r.int(2, W - 6), y = r.int(cliff + 2, H - 6); let ok = true; for (let yy = y - 1; yy < y + 4 && ok; yy++) for (let xx = x - 1; xx < x + 4 && ok; xx++){ const i = at(xx, yy); if (i < 0 || ZN[i] !== 9 || street[i] || used[i] || tiles[i] !== T.FLOOR || walled && inside(xx, yy)) ok = false; if (!walled && xx >= x0 - 2 && xx < x1 + 2 && yy >= cy0 - 2 && yy < y1 + 2) ok = false; }
+      if (!snowy && !ashy && !fen && kind !== 'hold' && region !== 'fells' && region !== 'deepweald') for (let mi = 0, mn = 0; mi < (BIG && BIG.mills || 1) && mn < (BIG && BIG.mills || 1); mi++){ for (let t = 0; t < 60; t++){ const x = r.int(2, W - 6), y = r.int(cliff + 2, H - 6); let ok = true; for (let yy = y - 1; yy < y + 4 && ok; yy++) for (let xx = x - 1; xx < x + 4 && ok; xx++){ const i = at(xx, yy); if (i < 0 || ZN[i] !== 9 || street[i] || used[i] || tiles[i] !== T.FLOOR || walled && inside(xx, yy)) ok = false; if (!walled && xx >= x0 - 2 && xx < x1 + 2 && yy >= cy0 - 2 && yy < y1 + 2) ok = false; }
           if (ok && obj('windmill', x, y, r.int(0, 1))){ obj('haywain', x + 3, y + 3, 0); mn++; break; } } } }
     yield 'fields';
     /* the fen round a town on stilts (iq-m5-143): open water was all there was beyond the last boardwalk; now reed beds in
@@ -2013,7 +2032,7 @@ function furnish(b, C){
     case 'meadhall': { back('f_hearth'); for (let x = ix + 2; x < X1 - 1; x += 4) put('f_hearth', x, cy); rows('f_table', 3, 3, 2); put('f_kegs', ix, iy); put('f_kegs', X1, iy); put('f_barrels', X1, Y1);
       wallDeco(['ibanner', 'itorch', 'iswords']); decals.push({c: cx, r: cy, type: 'd_straw'}); break; }
     case 'tannery': { for (let x = ix + 1; x < X1; x += 3) put('f_tub', x, cy) || put('f_barrels', x, cy); put('f_rack', ix, iy); put('f_rack', X1, iy); any('f_sacks'); for (let k = 0; k < 4; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: r.pick(['d_stain', 'd_mud'])}); wallDeco(['itorch', 'iherbs']); break; }
-    // the third batch (iq-m5-193): each building fitted for its trade
+    // the third batch (iq-m5-189): each building fitted for its trade
     case 'rollsroom': {        // the rolls room: shelves of rolls and chained ledgers, the long table under the lantern, the keeper's desk
       for (let x = ix; x <= X1; x += 2) put(x % 4 ? 'f_bookcase_r' : 'f_bookcase_l', x, iy); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_bench', cx - 1, cy + 1); put('f_bench', cx, cy + 1);
       put('f_desk', X1, Y1) || any('f_desk'); put('f_stool', X1 - 1, Y1); put('f_lectern', ix, Y1); put('f_candelabra', cx, cy - 1); decals.push({c: cx, r: cy, type: 'd_rug'}); wallDeco(['ishelf', 'itapestry']); break; }

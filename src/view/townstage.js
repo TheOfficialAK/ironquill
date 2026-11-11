@@ -1015,10 +1015,10 @@ function festoon(S, A, x, y, o){ o = o || {}; const R = o.R || 5, poles = [];
   if (o.crowd) gather(S, A, o.crowd, x, y, R*.7); }
 const FESTOON = {games: {R: 8, poles: 6, crowd: 6, full: true}, harvest: {R: 5}, eelrun: {R: 5, band: false}, regatta: {R: 5}, wake: {R: 5}, crowning: {R: 7, poles: 6, crowd: 6}, launch: {R: 5},
   stiltraces: {R: 5}, anviltrial: {R: 5, band: false}, prizering: {R: 4}, lists: {R: 6, band: false}, nightmarket: {R: 4, lanterns: true, band: false}, courtday: {R: 4, band: false, poles: 3}};
-// the third batch's set pieces (iq-m5-193, view/townstage3.js), with the helpers they share; dressed as the others are
+// the third batch's set pieces (iq-m5-189, view/townstage3.js), with the helpers they share; dressed as the others are
 thirdBatch(CROWD, {gather, placeProp, inside, doorOf, nearWater, waterRun, stringDraw, stageDraw, notesDraw, fireAt, tongue, plume, pick, rnd, clamp, FRONT, MEN, WATER_T: T.WATER,
   holdLantern, holdSpear, holdHammer, holdShovel, holdSack, holdStick, holdSword, holdBanner, holdDrum, holdFiddle, holdCup, holdBell, rider, houseOf, rotToward, faced, footOf});
-// the houses' seats' feast days (iq-m5-193, sim/houseseats.js): the house's great hall full, the lord at the high table,
+// the houses' seats' feast days (iq-m5-189, sim/houseseats.js): the house's great hall full, the lord at the high table,
 // a herald with the house's banner at the door
 const seatFeast = says => (S, A, g, x, y) => { const b = A.b, ins = inside(S, b) || [x, y], d = doorOf(A), H0 = houseOf(S.c.P && S.c.P.seat); A.focus = ins.slice();
   const lord = S.spawn(A, 'tf_noble_m', (d || S.entry(x, y, 'shop')).slice(), {extra: true}); lord.exit = (d || S.c.L.gate).slice(); A.lead = lord; A.waitFor = lord; S.go(lord, ins[0], ins[1] - .8, 1.1);

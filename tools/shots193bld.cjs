@@ -1,4 +1,4 @@
-// Shots of the third batch's buildings (iq-m5-193) in their towns at phone size. Needs a local server and Playwright.
+// Shots of the third batch's buildings (iq-m5-189) in their towns at phone size. Needs a local server and Playwright.
 // Usage: node tools/shots193bld.cjs <outdir> [port] [names]
 const { chromium } = require('playwright');
 const OUT = process.argv[2], PORT = process.argv[3] || 8791, ONLY = process.argv[4] ? process.argv[4].split(',') : null;

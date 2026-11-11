@@ -139,7 +139,7 @@ export function cardRows(hud, g, G, it, o, x, w){
         rows.push({h: L.length*10, draw: by => { socket(g, X, by, q); L.forEach((l, i) => T(g, l, X + 11, by + i*10, q ? CREAM : FAINT)); tip(X - 2, by - 2, iw + 4, L.length*10 + 2, q ? 'gem:' + q.k : 'socket'); }}); } }
     if (it.temper) line(temperWord(it.temper) + ' at the forge.', '#c8b890', 'forgeMark');
     if (it.made && it.made.line) line(it.made.line, '#c8b890', 'tre:commission'); }
-  if (it.fit && fitWord(it.fit)) line(fitWord(it.fit), '#c8b890', 'fitting');      // a local craft against a dungeon weather (sim/wayfare.js, iq-m5-193)
+  if (it.fit && fitWord(it.fit)) line(fitWord(it.fit), '#c8b890', 'fitting');      // a local craft against a dungeon weather (sim/wayfare.js, iq-m5-189)
   // who can wear it and what it is worth; the wearer's condition
   rule();
   { const y0 = salvageYield(it) || {}, sv = Object.entries(y0).map(([k, v]) => `${v} ${MATERIALS[k].toLowerCase()}`).join(', ');

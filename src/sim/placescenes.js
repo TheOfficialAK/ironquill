@@ -29,7 +29,7 @@ import { fixVault } from './vault.js';
 import { addRep } from './houses.js';
 import { gemsFound, matsFound } from './pack.js';
 import { feastAt, FEASTS } from './places.js';
-import { gullBegin, gullDone } from './gullrock.js';      // a day's sail to Gull Rock (iq-m5-193)
+import { gullBegin, gullDone } from './gullrock.js';      // a day's sail to Gull Rock (iq-m5-189)
 
 /* the knobs (the balance: renown and levels stay on the three-month road; gold about even) */
 export const PS_TUNE = {

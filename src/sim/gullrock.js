@@ -1,4 +1,4 @@
-/* A day's sail to Gull Rock (sm-island-run, iq-m5-193; the spec docs/m5-places-ideas.json, signed off in rounds 4 and 5):
+/* A day's sail to Gull Rock (sm-island-run, iq-m5-189; the spec docs/m5-places-ideas.json, signed off in rounds 4 and 5):
    once a stay in Saltmere, on a morning without a storm, a fishing smack from the smack-masters' house on the quay takes
    the Company out to Gull Rock for the day: the crossing (rough now and then), the landing, the seals hauled out on the
    south shore's rocks, the wreck broken on its reef, the hermit's beehive cell, the sea cave under the north cliff, and a
