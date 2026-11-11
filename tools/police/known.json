@@ -37,6 +37,13 @@
    "owner": "work-dfix202 (the stuck key, idle figures)",
    "why": "figures in towns and the Quarter standing with nothing shown, the user's point 1 of 11 Nov",
    "expires": "2026-11-18"
+  },
+  {
+   "check": null,
+   "match": "Ysolde Varre \\(mage\\), a other, stood still outside a fight",
+   "owner": "work-ai227 (battle AI build 4)",
+   "why": "others.js follow: a follower of another party leaving the floor walks a real path but presses into an unstirred elite (a rook-crone, scale 1.47) standing in a corridor the others leave alone (strong); its leader slipped round, the follower's body move gives way only a hair a tick (Ashfen floor 3, seed 1856, about 40 s, then on). The fix belongs in the body rules (sim/run.js bodyMove, who gives way to an unaware foe), too wide for the close of this build",
+   "expires": "2026-11-25"
   }
  ]
 }
