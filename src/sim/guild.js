@@ -278,6 +278,8 @@ function settleSite(g, run){
   if (!run.squadName) settleTale(g, run);      // the Company has seen for itself: the rumour settled in the quest book (sim/tales.js)      // a clear empties it until it fills again; a fall back leaves it whole (sim/refill.js, iq-m5-188)
   // a Deathmark call: turned back at the lair door, or fell back out of the arena (the boss heals, and remembers them)
   if (R.won) st.remember = 0;
+  else if (R.stairBack) RL.feed.push({day: dayNo(g), text: `At the stairs in ${s.name} the Steward read the floor below as beyond the party, and they turned back the way they came, leaving part of the haul behind.`, bad: true});
+  else if (R.backedOut) RL.feed.push({day: dayNo(g), text: `The party backed out of ${s.name} the way it came, leaving part of the haul behind.`, bad: true});
   else if (R.fellBack){ st.remember = Math.min(3, (st.remember || 0) + 1); RL.feed.push({day: dayNo(g), text: `The party fell back out of the lair at ${s.name}, leaving part of the haul behind. ${run.bossName ? The(run.bossName) : 'Its master'} will be ready for them next time.`, bad: true}); }
   else if (R.doorBack) RL.feed.push({day: dayNo(g), text: `At the lair door in ${s.name} the Steward judged the odds too long and turned the party back. They watched it from the door, and know it a little better.`});
   // a rival met inside: they remember how it went

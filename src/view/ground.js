@@ -620,6 +620,46 @@ export function waterSides(d){
       const k = edgeKind(I, j), as = span && span[j] ? 'bridge' : k >= 0 ? (side < 2 ? 'face' : 'away') : soft(j) ? (I.wdist && !built ? 'bank' : 'junction') : 'bare';
       out.push([c, r, side, as]); }); }
   return out; }
+/* where the water meets a soft bank, as the ground draws it (iq-m5-209, the user's answer (8) of 11 Nov: "water laps
+   gently at soft banks"): points along the drawn waterline of every soft bank (earth, grass, reeds, shingle, sand) in a
+   town or a road scene, for the lap each frame (view/waterlap.js bankLap). A town's and a scene pool's banks follow their
+   own distance field with its wobble (the same e as the ground's), a scene river's its course; the cut face's foot on the
+   side that looks to the eye (side -1), the lit edge across the water (side 1). Never where something built meets the
+   water (a quay, a deck, a wall: those have their faces and their own lap, waterEdges), never under a roof, never by a
+   ford or where the road wades. [wx, wy, nx, ny, side, k]: the point in cells, the way up the bank (towards the land),
+   and a hash for its phase; about four to a cell's side, worked out once per map. */
+const BANK_LINE = new WeakMap();
+const wsBuilt = (I, i) => { if (!I.ws || I.tiles[i] !== TILE.WATER) return false; const W = I.W, H = I.H, c = i % W, r = (i / W) | 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const x = c + dx, y = r + dy; if ((dx || dy) && x >= 0 && y >= 0 && x < W && y < H && (edgeKind(I, y*W + x) >= 0 || I.ws.span && I.ws.span[y*W + x])) return true; } return false; };
+export function bankLine(d){
+  let L = BANK_LINE.get(d); if (L) return L; L = []; BANK_LINE.set(d, L);
+  if (!d || !d.tiles || !d.W) return L; const I = info(d), W = I.W, H = I.H, s = I.seed, sky = d.sky || null;
+  const ok = (wc, wr, wet) => { const c = Math.floor(wc), r = Math.floor(wr); if (c < 0 || r < 0 || c >= W || r >= H) return false; const i = r*W + c, m = matOf(I, i);
+    if (m === M_FORD || I.ford && I.ford[i]) return false; if (sky && !sky[i] && m !== M_WATER) return false;
+    return wet ? m === M_WATER || m === M_GRASS || m === M_SAND : SOFT[m] && m !== M_PLANK; };
+  if (I.wdist && I.fk){
+    const eAt = (x, y) => field(I, I.wdist, x, y) + (vn(x*1.3, y*1.3, s + 161) - .5)*.5 + (vn(x*3.1, y*3.1, s + 162) - .5)*.16;
+    const sideAt = (x, y) => field(I, I.wdist, x + .3, y) - field(I, I.wdist, x - .3, y) + field(I, I.wdist, x, y + .3) - field(I, I.wdist, x, y - .3) < 0 ? -1 : 1;
+    const soft = j => I.tiles[j] === TILE.FLOOR && (I.fk[j] === M_GRASS || I.fk[j] === M_SAND) && !(I.ws && I.ws.span && I.ws.span[j]);
+    const N4 = [[-1, 0], [0, -1], [1, 0], [0, 1]];
+    for (let i = 0; i < W*H; i++){ if (I.tiles[i] !== TILE.WATER) continue; const c = i % W, r = (i / W) | 0;
+      if (!N4.some(([dx, dy]) => { const x = c + dx, y = r + dy; return x >= 0 && y >= 0 && x < W && y < H && soft(y*W + x); }) || wsBuilt(I, i)) continue;      // (a soft bank beside it, nothing built about it)
+      for (const [dx, dy] of N4){ const x = c + dx, y = r + dy; if (x < 0 || y < 0 || x >= W || y >= H || !soft(y*W + x)) continue;
+        for (const t of [.125, .375, .625, .875]){ const ex = dx ? c + .5 + dx*.5 : c + t, ey = dy ? r + .5 + dy*.5 : r + t, side = sideAt(ex, ey), tg = side < 0 ? -(BANK.face + .015) : -.035;
+          let a = -.9, ga = eAt(ex + dx*a, ey + dy*a) - tg; if (ga >= 0) continue; let b = null;
+          for (let k = 1; k <= 9; k++){ const q = -.9 + k*.2, gq = eAt(ex + dx*q, ey + dy*q) - tg; if (gq >= 0){ b = q; break; } a = q; }
+          if (b == null) continue;
+          for (let k = 0; k < 6; k++){ const m = (a + b)/2; if (eAt(ex + dx*m, ey + dy*m) - tg < 0) a = m; else b = m; }
+          const px = ex + dx*a, py = ey + dy*a, e0 = field(I, I.wdist, px, py); if (Math.abs(e0) > 1.5 || !ok(px, py, true)) continue;
+          const pc = Math.floor(px), pr = Math.floor(py); if (pc >= 0 && pr >= 0 && pc < W && pr < H && wsBuilt(I, pr*W + pc)) continue;
+          L.push([px, py, dx, dy, side, h2(c*4 + Math.round(t*8), r*4 + dx + 2*dy, s + 209)]); } } } }
+  else if (I.stream){ const St = I.stream, Ln = I.line;
+    for (let wr = .125; wr < H; wr += .25){ const a = (wr - .5)*St.f + St.ph, cx = St.x0 + Math.sin(a)*St.amp, sl = Math.cos(a)*St.amp*St.f, k = Math.sqrt(1 + sl*sl);
+      streamAt(St, cx, wr, s); const hw = STRHW;
+      for (const side of [-1, 1]){ const wc = cx + side*(hw - (side < 0 ? BANK.face : 0) - .02)*k; if (!ok(wc, wr, false)) continue;
+        if (Ln){ roadAt(Ln, wc, wr, s); if (Math.abs(ROADS) < ROADHW + .6) continue; }
+        L.push([wc, wr, side/k, -side*sl/k, side, h2(Math.round(wr*4), side + 5, s + 211)]); } } }
+  return L; }
 /* a scene's river banks (iq-m5-146, the user, 7 Nov: the river's banks were flat edges): the light comes from the upper
    left, so the bank on the water's west side shows its cut face to the eye: earth in the shade, roots and stones in it,
    darker down to a wet line where it meets the water, and the bank's shadow lying on the water beside it; the east bank's
