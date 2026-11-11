@@ -1594,7 +1594,7 @@ export class Hud {
     L.forEach((l, i) => T(g, l, 16, y + 16 + i*10, CREAM)); Wh.forEach((l, i) => T(g, l, 16, y + 16 + (L.length + i)*10, FAINT));
     const by = y + ch - 20, bw = Math.floor((w - 28)/2);
     [['STOP FOLLOWING', () => this.onFollow && this.onFollow(null)], ['NEXT HERO', () => this.onFollow && this.onFollow(this.followNext || F.name)]].forEach(([t, fn], i) => { const bx = 16 + i*(bw + 12);
-      nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn}); });
+      nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by - 8, w: bw + 4, h: 32, fn}); });
     this.hits.push({x: 8, y, w, h: ch, fn: () => {}});
     return y - 2;
   }
@@ -1644,7 +1644,7 @@ export class Hud {
     const E = this.squadBeyond(q), btns = [['STOP FOLLOWING', () => { this.followSquad = null; }], ['NEXT SQUAD', () => { const i = list.indexOf(q); this.followSquad = {id: list[(i + 1) % list.length].id, at: performance.now()/1000}; }]];
     if (E) btns.push(['WATCH', () => { this.followSquad = null; this.onWatchBeyond && this.onWatchBeyond(E); }]);
     const by = y + h - 20, bw = Math.floor((w - 16 - (btns.length - 1)*8)/btns.length);
-    btns.forEach(([t, fn], i) => { const bx = x + 8 + i*(bw + 8); nine(g, 'plate', bx, by, bw, 16, 4); T(g, fit(t, bw - 6), bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn}); });
+    btns.forEach(([t, fn], i) => { const bx = x + 8 + i*(bw + 8); nine(g, 'plate', bx, by, bw, 16, 4); T(g, fit(t, bw - 6), bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by - 8, w: bw + 4, h: 32, fn}); });
     this.hits.push({x, y, w, h, fn: () => {}});
     return y - 2;
   }
@@ -1742,7 +1742,7 @@ export class Hud {
     const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
     this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});      // (the card behind its buttons)
     [['HOW IT PLAYS', () => this.openHandbook('play')], ['GOT IT', () => { R.welcomed = true; this.onGuild && this.onGuild(); }]].forEach(([t, fn], i) => { const bx = x + 10 + i*(bw + 10); nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, i ? GOLD : DIM, 'center');
-      this.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn}); });
+      this.hits.unshift({x: bx - 2, y: by - 8, w: bw + 4, h: 32, fn}); });
     return y + 8 + ch;
   }
   /* one short tip the first time a screen is seen on this device, then never again */

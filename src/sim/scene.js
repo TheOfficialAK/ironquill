@@ -21,7 +21,7 @@ import { sceneFlora, campFlora } from '../world/rules.js';
 import { streamOf, streamS, streamX, roadY, ferryHw } from '../world/streams.js';
 import { seatsOf } from '../world/seats.js';
 import { buildIsle } from './gullmap.js';
-import { buildDeck, DECK_MAPS } from './deckmap.js';      // a riverboat's deck, a ship's, a quay (iq-m5-251)
+import { buildDeck, DECK_MAPS } from './deckmap.js';      // a riverboat's deck, a ship's, a quay (iq-m5-256)
 import { countryDress } from '../world/scenedress209.js';      // (iq-m5-209: view only, on the margin)
 
 export const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
@@ -36,7 +36,7 @@ export const SW = 46, SH = 32;      // big enough that the edge of the world is 
    land: {terrain, region}; night: a fire is lit at a camp */
 export function buildArea(seed, map, land){
   if (map === 'gullrock') return buildIsle(seed, land);
-  if (DECK_MAPS.has(map)) return buildDeck(seed, map, land);      // the water's own scenes (iq-m5-251, sim/deckmap.js)      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
+  if (DECK_MAPS.has(map)) return buildDeck(seed, map, land);      // the water's own scenes (iq-m5-256, sim/deckmap.js)      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
   const W = map === 'bivouac' ? 56 : SW, H = map === 'bivouac' ? 44 : SH, r = rng(hashSeed('area', seed, map));      // (the Company's camp a little bigger, so its country runs off past the screen's edge)
   const tiles = new Uint8Array(W*H).fill(T.FLOOR), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(2), sky = new Uint8Array(W*H).fill(1), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], decals = [], objs = [], at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
@@ -654,7 +654,7 @@ Object.assign(SCENES, {
 // (their last beats are their closing: how the squall passes, the horse shod, the long way round taken)
 for (const id of ['bridge', 'bridgemend', 'newbridge', 'ashsquall', 'shoe', 'herbs', 'fog', 'frost', 'shadow', 'pass']){ const S = SCENES[id]; S.close = {}; for (const [k, bs] of Object.entries(S.beats)){ S.close[k] = bs.slice(-2); S.beats[k] = bs.slice(0, -2); } }
 Object.assign(SCENE_TITLE_MORE, {bridgemend: 'MENDING THE BRIDGE', newbridge: 'THE BRIDGE MENDED', bridge: 'A BRIDGE WASHED OUT', ashsquall: 'AN ASH SQUALL', shoe: 'A THROWN SHOE', herbs: 'BLOODWORT BY THE ROAD', fog: 'FOG ON THE ROAD', frost: 'A KILLING FROST', shadow: 'A SHADOW OVER THE VALLEY', pass: 'THE TOP OF THE PASS'});
-/* the water's own scenes (iq-m5-251, sim/events.js WATER): on a riverboat's deck, a ship's or the quay as the Company
+/* the water's own scenes (iq-m5-256, sim/events.js WATER): on a riverboat's deck, a ship's or the quay as the Company
    boards (sim/deckmap.js); the map follows where the event fell (sim/events.js stageScenes), these are each one's usual */
 const MASTER = n => ({look: 'tf_sailor', at: 'stern', name: n || 'Master'});
 Object.assign(SCENES, {

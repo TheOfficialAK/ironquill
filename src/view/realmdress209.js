@@ -40,7 +40,7 @@ const TIMBER = ['#2a1e16', '#43301f', '#62482e', '#836444'];      // old timber,
 const IRON = ['#2a2a32', '#55565f', '#8c8d96'];
 const GLINT = [146, 152, 172], SCRUB = [[58, 66, 38], [80, 90, 48]];
 
-/* a peat stack (iq-m5-251, the user, 11 Nov: they read like loaves of bread at map scale): a low, square-cornered block of
+/* a peat stack (iq-m5-256, the user, 11 Nov: they read like loaves of bread at map scale): a low, square-cornered block of
    cut turves built in courses, flat on top with its top course set in a little, along the map's x (v even) or y. Its
    sides show the cut turf faces (dark peat, each turf's end with a darker seam round it, staggered course by course); its
    top the turves' dry brown backs with a fleck of the grass skin; snow on its top in the depth of winter */

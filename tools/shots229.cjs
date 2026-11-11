@@ -1,4 +1,4 @@
-// Screenshots of the water's own scenes (iq-m5-251): each on its deck or quay at a moment through it, at phone size.
+// Screenshots of the water's own scenes (iq-m5-256): each on its deck or quay at a moment through it, at phone size.
 // Usage: node tools/shots229.cjs <outdir> [port] [id[#branch][@frac][%river|sea|quay-river|quay-sea][~zoom],...] (serve the folder first)
 // With no list: every water scene on its usual deck, the quay with each vessel, and a fight midway.
 const { chromium } = require('playwright');

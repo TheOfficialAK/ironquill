@@ -27,7 +27,7 @@ import { BEDS, LODGINGS } from './hall.js';
 import { hallCondition } from './hallstage.js';
 import { freshBacks } from './backs.js';
 import { typeWord } from './armourtype.js';
-const WATER_IDS = ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'];      // (the water's own events, sim/events.js, iq-m5-251)
+const WATER_IDS = ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'];      // (the water's own events, sim/events.js, iq-m5-256)
 
 const L = (...a) => a;
 const day = g => Math.floor((g.clock || 0) / DAY) + 1;
@@ -284,8 +284,8 @@ export const TOPICS = [
     ex: L(['coach|Did you sleep at all in that coach?', 'With my head on your shoulder. You didn\'t notice.'],
       ['boat|Riverboat again on the way back?', 'If the purse allows. My feet vote yes.'],
       ['ship|weary|How\'s your stomach?', 'Ask me when the ground stops moving.'])},
-  /* on the water (iq-m5-251): what befell the Company on a riverboat, a ship or the quay, talked over for a day or two after */
-  {id: 'afloat', feat: ['iq-m5-251'], where: 'town,camp,hall', w: 1.4,
+  /* on the water (iq-m5-256): what befell the Company on a riverboat, a ship or the quay, talked over for a day or two after */
+  {id: 'afloat', feat: ['iq-m5-256'], where: 'town,camp,hall', w: 1.4,
     live: g => { const D = g.ev && g.ev.log, d = day(g) - 1, W = new Set(WATER_IDS); if (!D) return null; for (let i = D.length - 1; i >= 0; i--){ const q = D[i]; if (d - q.day > 2) break; if (W.has(q.id)) return {ev: q.id}; } return null; },
     say: L('pirates|tense|River pirates. On a riverboat. In broad day.', 'pirates|wry|I\'ve never seen a man jump back into a boat so fast.', 'pirates|The master still owes us a drink for that.',
       'overboard|weary|I can still taste the river.', 'overboard|That line went out just in time.', 'overboard|tense|I thought we\'d lost him under the hull.',
@@ -592,7 +592,7 @@ export const FEATURES = {
   'iq-m5-229': {what: 'the Party Finder: a hero out on another guild\'s run, the farewell, a stand-in in the seat, on the way back, a name on the queue; the welcome home and catching up inside a dungeon', topics: ['finder'], run: ['rejoin'], wall: ['pf_ask', 'pf_offer', 'pf_take', 'pf_thanks', 'pf_grumble', 'pf_short']},
   'iq-m5-232': {what: 'the way forced when the party gets nowhere (the progress watchdog)', run: ['forced']},
   'iq-m5-216': {what: 'the history audit\'s gaps: the bell when raiders pass, the bridge mended, the ferryman\'s bell, Gull Rock\'s way home, a local fitting, a wake\'s mark', topics: ['bell_rung', 'bridge_wash', 'ferry_bell', 'gull_back', 'fitted', 'wake_mark']},
-  'iq-m5-251': {what: 'events on water journeys: river pirates, a man overboard, fog on the river, a fellow passenger, fishing, a squall, a stowaway, something in the sea, customs on the quay, a traveller stranded', topics: ['afloat']},
+  'iq-m5-256': {what: 'events on water journeys: river pirates, a man overboard, fog on the river, a fellow passenger, fishing, a squall, a stowaway, something in the sea, customs on the quay, a traveller stranded', topics: ['afloat']},
   'iq-m5-242': {what: 'armour by type: every piece shows on the hero by how it is made', topics: ['armour_look']},
   'iq-m5-235': {what: 'Godhand grows G3 to G5: five tiers, the Garrison Ward, the Steward\'s party in a raid, the great guilds', topics: ['tier_up', 'hall_proud', 'lodging_up', 'ward_muster', 'ward_after', 'great_guilds'], raid: ['gate', 'fall']}
 };

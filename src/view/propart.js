@@ -560,7 +560,7 @@ function scaleXY(S, f, cx, cy){ const X = cx*K, Y = cy*K; return S.map(q => { co
   if (q.cut) t.cut = scaleXY(q.cut, f, cx, cy); return t; }); }
 /* every model: (variant, seed) -> {w, h, solids, jets?, chim?} (footprint in tiles) */
 const creelIn = (x, y) => box(x - .14, y - .12, 3.5, x + .14, y + .12, 8, 'straw');
-/* a hull's sides round a deck at the water's level (iq-m5-251, the riverboat and the ship's deck below): near 0 the far
+/* a hull's sides round a deck at the water's level (iq-m5-256, the riverboat and the ship's deck below): near 0 the far
    side, the stern and the bow's far half; near 1 the near side, the bow's near half and the stem */
 function hullOf(near, o){ const s = [], {L, B, bow, stern, side} = o, x1 = stern + L, w = x1 + bow, top = side + 1.2, steps = bow*4, mid = B/2;
   const wallY = (y0, y1, xa, xb, z0, z1, m, op) => s.push(box(xa, y0, z0, xb, y1, z1, m, op));
@@ -1294,7 +1294,7 @@ export const MODELS = {
     s.push(rod([3.92, 1, 10], [3.98, 1, 15], 1.2, 'oak'), rod([.12, 1, 2], [.06, 1, 12], 1.6, 'oak'), box(.0, .94, 0, .14, 1.06, 9, 'oak'), rod([.1, 1, 11], [.75, 1, 12.5], .8, 'oak'));      // stem head, sternpost, rudder, tiller
     s.push(ell(3.3, 1.05, 4.6, .32, .3, 2, 'rope', {noLine: true}), box(3.0, .55, 3.6, 3.25, .8, 7, 'straw'));      // the nets in the bows, a creel
     return {w: 4, h: 2, solids: s}; },
-  /* the water's own scenes (iq-m5-251, sim/deckmap.js): the hull round a deck whose planks lie at the water's level (the
+  /* the water's own scenes (iq-m5-256, sim/deckmap.js): the hull round a deck whose planks lie at the water's level (the
      deck is the scene's floor, painted by view/ground.js), so the model is the sides and the ends, in two looks drawn in
      the scene's depth order (view/deckart.js): look 0 the far side, the stern and the bow's far half (behind everyone on
      the deck), look 1 the near side and the bow's near half with the stem (in front of them). Built stern at x = 0, the
