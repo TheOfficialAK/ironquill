@@ -76,3 +76,11 @@ export async function stalls({n = 2} = {}){
 if (import.meta.url === 'file://' + process.argv[1]){ const n = +(process.argv[2] || 1); const which = process.argv[3] || 'notice,helpers,locks,stalls';
   const r = []; if (which.includes('notice')) r.push(...await notice({n})); if (which.includes('helpers')) r.push(...await helpers({n})); if (which.includes('locks')) r.push(...await locks({n})); if (which.includes('stalls')) r.push(...await stalls({n}));
   for (const f of r) console.log(f.sev.toUpperCase(), f.area, f.text, f.fix || ''); }
+/* nobody stands about with nothing to do (iq-m5-222, tools/stand222.mjs): the leader still, no goal, outside a fight,
+   a puzzle and a night's camp but for the walk to the beds, longer than STAND seconds */
+export async function stands(){
+  const out = [], S = await imp('tools/stand222.mjs'), at = 'src/sim/dungeoncamp.js', R = S.standRuns();
+  for (const r of R) if (r.worst > S.STAND) out.push(F('error', 'logic', `${r.what}: the leader stood about with nothing to do for ${r.worst.toFixed(1)} s (${r.where}).`, at));
+  out.push(F('info', 'logic', `${R.length} contracts: the longest anyone stood about ${Math.max(...R.map(r => r.worst)).toFixed(1)} s (fails past ${S.STAND} s).`, at));
+  return out;
+}
