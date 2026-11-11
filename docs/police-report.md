@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-235`, 2026-11-11 15:09 UTC, 65 s. Layers: static, data (quick).
+Build `iq-m5-242`, 2026-11-11 15:32 UTC, 52 s. Layers: static, data (quick).
 
-**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 179 notes · 0 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 180 notes · 0 proposals (what to build or change next).
 
 ## Warnings
 
@@ -13,7 +13,7 @@ Build `iq-m5-235`, 2026-11-11 15:09 UTC, 65 s. Layers: static, data (quick).
 
 - **audit leftovers** · Seasons by the month, the scenes' own things, dungeon looks by kind, the Pilgrims' Way and a rescue's recruit held.  
   _where:_ tools/police/audit116.mjs
-- **backs** · 780 backs drawn of 780 wanted; 135 composed looks checked; the atlas 512 x 4214.  
+- **backs** · 780 backs drawn of 780 wanted; 135 composed looks checked; the atlas 512 x 5299.  
   _where:_ tools/art/backs191.py
 - **bestiary** · 22 families; the new ten breed at barrow 17, sylvan 9, bound 7, troll 19, giant 14, gloom 11, crone 11, wraith 20, brood 14, lurker 13 sites (counted by grade); masters: barrow 2, sylvan 1, bound 1, troll 1, giant 1, gloom 1, crone 1, wraith 1, brood 1, lurker 1.  
   _where:_ src/sim/monsters.js
@@ -23,6 +23,9 @@ Build `iq-m5-235`, 2026-11-11 15:09 UTC, 65 s. Layers: static, data (quick).
   _where:_ src/view/buildsite.js
 - **collections (iq-m5-191)** · The Armourer's Roll is a hook: when G3 lands, give it its sheet, its row in the table of sheets and its boon (src/sim/collections.js ROLL).  
   _where:_ src/sim/collections.js
+- **docs** · src/sim/armourtype.js is not in CLAUDE.md's code map.  
+  _where:_ CLAUDE.md  
+  _fix:_ Keep the handoff current.
 - **docs** · src/sim/displaytips.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
@@ -278,7 +281,7 @@ Build `iq-m5-235`, 2026-11-11 15:09 UTC, 65 s. Layers: static, data (quick).
   _where:_ src/sim/heattalk.js
 - **heroes** · People: 6 skin tones, 8 faces, 10 hair styles in 9 colours, 6 beards; 1066 weapons and off-hands, 349 icons, 234 floor sprites.  
   _where:_ tools/art/heroes82.py
-- **how** · 1723 tips say how to get, use or complete their thing (45 only describe); 73 handbook pages, 123 features each with a page; 1755 tips lead to their page.  
+- **how** · 1747 tips say how to get, use or complete their thing (45 only describe); 73 handbook pages, 123 features each with a page; 1779 tips lead to their page.  
   _where:_ src/view/tips.js
 - **iq-m5-137** · The founders' family names, the Paladin a holy warrior, the light held, the sturdier people and the modelled trophies hold.  
   _where:_ tools/police/heroB137.mjs
@@ -290,9 +293,9 @@ Build `iq-m5-235`, 2026-11-11 15:09 UTC, 65 s. Layers: static, data (quick).
   _where:_ src/sim/keepertalk.js keeperRumour, hearKeeper
 - **language** · Line breaks: 1548 handbook and tip texts wrapped at four widths; 0 bad breaks.  
   _where:_ src/gfx/font.js
-- **language** · The language engine read 29727 lines from 293 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
+- **language** · The language engine read 29973 lines from 294 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
   _where:_ src
-- **language** · Talk for every new feature: 23 builds, 46 situations forced on and heard; the bank holds 279 lines, 139 exchanges, 24 for townsfolk, 18 for keepers, 36 for the household, 29 for leaving (counts only).  
+- **language** · Talk for every new feature: 23 builds, 47 situations forced on and heard; the bank holds 287 lines, 143 exchanges, 24 for townsfolk, 18 for keepers, 38 for the household, 29 for leaving (counts only).  
   _where:_ src/sim/talkbank.js
 - **language** · No dead ends: 1 lines on sheets and cards name a place on screen; 1 sit beside the button that goes there.  
   _where:_ src/view, src/main.js
@@ -324,7 +327,7 @@ Build `iq-m5-235`, 2026-11-11 15:09 UTC, 65 s. Layers: static, data (quick).
   _where:_ src/sim/arcs.js
 - **rules** · 122 rule lines in CLAUDE.md, 142 ledger entries: 134 held by checks (7 with a gap noted), 0 by eye only, 9 about the work, 1 not built yet.  
   _where:_ tools/police/rules.mjs
-- **saves** · This build's own saves are not in the corpus yet (iq-m5-235); add them at release: node tools/savecompat.mjs --make .  
+- **saves** · This build's own saves are not in the corpus yet (iq-m5-242); add them at release: node tools/savecompat.mjs --make .  
   _where:_ tools/savecorpus/
 - **scenefix204** · Road events by how the Company travels, the coach in a scene, the fade and the closing card; words that fit the hand; "on the way" only on the way: checked.  
   _where:_ src/sim/events.js
@@ -364,7 +367,7 @@ Build `iq-m5-235`, 2026-11-11 15:09 UTC, 65 s. Layers: static, data (quick).
   _where:_ src/sim/tales.js
 - **the history audit's partial pieces (iq-m5-216)** · The bell: 18 rings over 18 raids from six homes.
 - **the history audit's partial pieces (iq-m5-216)** · The summary model: a tonic in thick fog +0.050 strength; one of two fitted against hard frost +0.0040, floors x0.9940.
-- **tooltips** · 1768 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 1792 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **town life** · 170 performances for 168 activities; 25 trades for the townsfolk.  
   _where:_ src/view/perform.js
