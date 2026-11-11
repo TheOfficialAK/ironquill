@@ -24,18 +24,18 @@ export function clockText(g){ const s = (g.clock || 0) % DAY, hh = Math.floor(s 
 const M = (scrap, dust, essence, ember) => ({scrap, dust, essence, ember});
 export const ROOMS = {
   barracks: {name: 'Barracks', what: 'Beds for heroes', eff: t => `Room for ${BEDS.barracks[t]} heroes`, cost: [[500, M(10, 0, 0, 0), 2], [1400, M(20, 6, 0, 0), 4], [3200, M(30, 12, 4, 0), 8], [6000, M(40, 16, 5, 1), 10], [12000, M(54, 22, 8, 2), 12]]},
-  tavern: {name: 'Tavern', what: 'Recruits and a warm fire', eff: t => t ? `${t + 1} recruits on offer, new faces every ${[0, 3, 2.5, 2][t]} days; resting heroes cheer up faster` : 'No recruits yet', cost: [[400, M(8, 0, 0, 0), 2], [1200, M(16, 4, 0, 0), 4], [3000, M(24, 10, 3, 0), 7]]},
+  tavern: {name: 'Tavern', what: 'Recruits and a warm fire', eff: t => t ? `${tavernFx(t).n} recruits on offer${tavernFx(t).seasoned ? ', one of them seasoned' : ''}, new faces every ${tavernFx(t).every} days; resting heroes cheer up faster` : 'No recruits yet', cost: [[400, M(8, 0, 0, 0), 2], [1200, M(16, 4, 0, 0), 4], [3000, M(24, 10, 3, 0), 7]]},
   infirmary: {name: 'Infirmary', what: 'Wounds mend here', eff: t => `Wounded heroes recover in ${MEND[t] === 1 ? 'a day' : Math.round(MEND[t]*24) + ' hours'}`, cost: [[600, M(6, 4, 0, 0), 3], [1600, M(12, 10, 2, 0), 5], [3600, M(20, 16, 6, 1), 8]]},
-  yard: {name: 'Training yard', what: 'Heroes at home sharpen up', eff: t => t ? `Heroes training at home gain acumen (+${[0, .002, .0035, .005][t]} a day) and ${[0, 2, 4, 6][t]}% of a contract's XP a day` : 'Heroes at home only rest', cost: [[700, M(14, 0, 0, 0), 3], [1800, M(24, 6, 0, 0), 5], [4000, M(36, 12, 4, 0), 9]]},
-  archive: {name: 'Archive', what: 'Notes on every boss', eff: t => t ? `Heroes at home learn ${[0, 25, 50, 75][t]}% of what the party learned of each boss` : 'Lessons stay with the heroes who were there', cost: [[800, M(4, 8, 0, 0), 3], [2000, M(8, 16, 3, 0), 6], [4400, M(12, 24, 8, 1), 9]]},
-  forge: {name: 'Forge', what: 'Salvage and crafting', eff: t => t ? `Salvage gives ${[0, 25, 50, 75][t]}% more materials. ${['', 'Temper gear and fuse gems', 'Also reforge and cut sockets', 'Also forge new pieces'][t]}` : 'Plain salvage only', cost: [[700, M(16, 2, 0, 0), 3], [1900, M(28, 8, 2, 0), 5], [4200, M(40, 14, 6, 2), 9]]},
-  armoury: {name: 'Armoury', what: 'Racks and stands for the guild\'s gear, beside the forge', eff: t => t ? `Gear is mended at the hall ${Math.round(ARMOURY.mend*t*100)}% quicker (${Math.round(ARMOURY.mend*ARMOURY.forge*t*100)}% with the Forge built beside it); the repairs bill is ${Math.round(ARMOURY.bill*t*100)}% less` : 'Spare gear lies about in heaps',
+  yard: {name: 'Training yard', what: 'Heroes at home sharpen up', eff: t => t ? `Heroes training at home gain acumen (+${yardFx(t).acu} a day) and ${Math.round(yardFx(t).xp*100)}% of a contract's XP a day` : 'Heroes at home only rest', cost: [[700, M(14, 0, 0, 0), 3], [1800, M(24, 6, 0, 0), 5], [4000, M(36, 12, 4, 0), 9]]},
+  archive: {name: 'Archive', what: 'Notes on every boss', eff: t => t ? `Heroes at home learn ${Math.round(archiveShare(t)*100)}% of what the party learned of each boss` : 'Lessons stay with the heroes who were there', cost: [[800, M(4, 8, 0, 0), 3], [2000, M(8, 16, 3, 0), 6], [4400, M(12, 24, 8, 1), 9]]},
+  forge: {name: 'Forge', what: 'Salvage and crafting', eff: t => t ? `Salvage gives ${Math.round(forgeFx(t).salv*100)}% more materials. ${['', 'Temper gear and fuse gems', 'Also reforge and cut sockets', 'Also forge new pieces', 'A second hearth works two orders at once', 'Two orders at once, each 15% quicker with the trip hammer'][t]}` : 'Plain salvage only', cost: [[700, M(16, 2, 0, 0), 3], [1900, M(28, 8, 2, 0), 5], [4200, M(40, 14, 6, 2), 9]]},
+  armoury: {name: 'Armoury', what: 'Racks and stands for the guild\'s gear, beside the forge', eff: t => t ? `Gear is mended at the hall ${Math.round(TIER_FX.armoury.mend[t]*100)}% quicker (${Math.round(TIER_FX.armoury.mend[t]*ARMOURY.forge*100)}% with the Forge built beside it); the repairs bill is ${Math.round(TIER_FX.armoury.bill[t]*100)}% less` : 'Spare gear lies about in heaps',
     cost: [[800, M(18, 4, 0, 0), 3], [2100, M(30, 10, 3, 0), 5], [4400, M(42, 16, 6, 2), 9]]},
-  chapel: {name: 'Chapel', what: 'Quiet, candles and calm', eff: t => t ? `Heroes resting at home recover mood ${[1, 1.5, 2, 2.5][t]}x faster; low spirits steady before contracts, and stress eases faster` : 'No chapel', cost: [[600, M(6, 6, 0, 0), 3], [1500, M(10, 10, 3, 0), 5], [3400, M(14, 18, 6, 1), 8]]},
+  chapel: {name: 'Chapel', what: 'Quiet, candles and calm', eff: t => t ? `Heroes resting at home recover mood ${chapelK(t)}x faster; low spirits steady before contracts, and stress eases faster` : 'No chapel', cost: [[600, M(6, 6, 0, 0), 3], [1500, M(10, 10, 3, 0), 5], [3400, M(14, 18, 6, 1), 8]]},
   vault: {name: 'Treasure room', what: 'The stash and the coffers', eff: t => t ? `${VAULT_LV[t]}: the stash holds ${STASH[t]} items, ${lockSlotsAt(t)} lock slots, a safe gold reserve. ${VAULT_DEF[t]}` : `A plain store room: the stash holds ${STASH[0]} items, ${lockSlotsAt(0)} lock slots, no safe reserve and nothing to slow a raider`,
     cost: [[900, M(20, 0, 0, 0), 3], [2200, M(30, 8, 2, 0), 6], [4800, M(44, 16, 6, 2), 10], [9600, M(60, 24, 10, 4), 12], [18000, M(80, 36, 16, 8), 14]]},
   maproom: {name: 'Map Room', what: 'Charts the realm', eff: t => `Sites up to Grade ${roman([2, 4, 6, 8][t])} are charted`, cost: [[1500, M(12, 8, 0, 0), 4], [9000, M(30, 24, 6, 0), 7], [40000, M(60, 50, 20, 6), 10]]},
-  trophy: {name: 'Trophy hall', what: 'Boss trophies on the walls', eff: t => (t ? `Each boss trophy lifts everyone's resting mood (${[0, 3, 5, 8][t]}% each, up to 25%)` : 'Trophies gather dust in a corner') + `; ${2 + 2*t} relic podiums`, cost: [[800, M(10, 4, 0, 0), 3], [2000, M(16, 8, 2, 0), 5], [4400, M(24, 14, 6, 2), 9]]},
+  trophy: {name: 'Trophy hall', what: 'Boss trophies on the walls', eff: t => (t ? `Each boss trophy lifts everyone's resting mood (${Math.round(TIER_FX.trophy[t]*100)}% each, up to 25%)` : 'Trophies gather dust in a corner') + `; ${2 + 2*t} relic podiums`, cost: [[800, M(10, 4, 0, 0), 3], [2000, M(16, 8, 2, 0), 5], [4400, M(24, 14, 6, 2), 9]]},
   // the lodgings (iq-m5-163, the guild growth's G1, signed off 7 Nov: "ok, all as proposed"): beds past the barracks, each
   // raised for gold once rank opens it (rank: the rank that opens it; rankTier: a tier that waits for a later rank)
   bunkhouse:    {name: 'Bunkhouse', what: 'A long timber-and-stone house of bunks', lodging: true, rank: 'D', eff: t => t ? `Room for ${BEDS.bunkhouse[t]} heroes` : 'Not raised yet', cost: [[2000, M(24, 6, 1, 0), 5], [4500, M(34, 10, 3, 0), 7], [9000, M(46, 16, 5, 1), 9]]},
@@ -43,6 +43,34 @@ export const ROOMS = {
   longbarracks: {name: 'Long Barracks', what: 'Two storeys of coursed stone with a stair tower', lodging: true, rank: 'B', eff: t => t ? `Room for ${BEDS.longbarracks[t]} heroes` : 'Not raised yet', cost: [[5000, M(36, 10, 3, 1), 8], [11000, M(50, 16, 5, 2), 10], [22000, M(66, 24, 8, 3), 12]]},
   keep:         {name: 'Garrison Keep', what: 'A gate tower and hall over the guild\'s own gate', lodging: true, rank: 'A', rankTier: {3: 'S'}, eff: t => t ? `Room for ${BEDS.keep[t]} heroes` : 'Not raised yet', cost: [[8000, M(44, 14, 4, 1), 10], [18000, M(60, 20, 7, 2), 12], [36000, M(80, 30, 10, 4), 14]]}
 };
+/* ---------------------------------------------------------------- five tiers for every room (iq-m5-218, the guild growth's G3,
+   signed off 7 Nov: "ok, all as proposed", B1). Every room but the Map Room (its tiers are the grades it charts) and the
+   treasure room (five levels already) rises through tiers IV and V; their gains are small and capped, the guild looking
+   and feeling grander rather than the road going quicker. Each table is read by tier, 0 (not built) to 5. A tier IV costs
+   about two and a half times its tier III, a tier V two and a half times that */
+export const TIER_FX = {
+  tavern:   {n: [0, 2, 3, 4, 5, 6], every: [0, 3, 2.5, 2, 1.75, 1.75], seasoned: [0, 0, 0, 0, 0, .1]},      // recruits on offer, days between, a seasoned one's sharper acumen
+  mend:     [1, .75, .55, .4, 8/24, 7/24],                                                                       // days a wound keeps a hero out (the infirmary)
+  yard:     {acu: [0, .002, .0035, .005, .0057, .0064], xp: [0, .02, .04, .06, .07, .08]},                       // a day's training at home (8% the cap)
+  archive:  [0, .25, .5, .75, .85, .95],                                                                         // the share of boss lore heroes at home learn
+  forge:    {salv: [0, .25, .5, .75, .9, 1], lanes: [0, 1, 1, 1, 2, 2], fast: [1, 1, 1, 1, 1, 1.15]},             // salvage, orders worked at once, how fast an order goes
+  armoury:  {mend: [0, .15, .3, .45, .55, .65], bill: [0, .05, .1, .15, .18, .2]},                               // mending quicker at the hall, the repairs bill less
+  chapel:   [1, 1.5, 2, 2.5, 2.75, 3],                                                                           // how much faster resting moods mend
+  trophy:   [0, .03, .05, .08, .08, .08]                                                                         // each boss trophy's lift (the mood cap stays 25%)
+};
+const fxAt = (arr, t) => arr[Math.max(0, Math.min(arr.length - 1, t | 0))];
+export const tavernFx = t => ({n: fxAt(TIER_FX.tavern.n, t), every: fxAt(TIER_FX.tavern.every, t), seasoned: fxAt(TIER_FX.tavern.seasoned, t)});
+export const mendDays = t => fxAt(TIER_FX.mend, t);
+export const yardFx = t => ({acu: fxAt(TIER_FX.yard.acu, t), xp: fxAt(TIER_FX.yard.xp, t)});
+export const archiveShare = t => fxAt(TIER_FX.archive, t);
+export const forgeFx = t => ({salv: fxAt(TIER_FX.forge.salv, t), lanes: fxAt(TIER_FX.forge.lanes, t), fast: fxAt(TIER_FX.forge.fast, t)});
+export const chapelK = t => fxAt(TIER_FX.chapel, t);
+/* the chapel's tier as stress reads it (sim/stress.js: STRESS.chapel a tier), on the same slower climb past tier III */
+export const chapelTier = t => (chapelK(t) - 1)*2;
+const T45 = (c3, k = 2.5) => { const [g3, m3, d3] = c3, mm = f => ({scrap: Math.round(m3.scrap*f), dust: Math.round(m3.dust*f), essence: Math.round(m3.essence*f), ember: Math.round(m3.ember*f) + 1});
+  const g4 = Math.round(g3*k/100)*100, g5 = Math.round(g4*k/100)*100; return [[g4, mm(1.4), d3 + 3], [g5, mm(1.9), d3 + 5]]; };
+export const FIVE_TIER = ['tavern', 'infirmary', 'yard', 'archive', 'forge', 'armoury', 'chapel', 'trophy'];
+for (const id of FIVE_TIER){ const C = ROOMS[id].cost; if (C.length === 3) C.push(...T45(C[2])); }
 /* ---------------------------------------------------------------- beds (iq-m5-163, G1 of the guild growth)
    The roster climbs to a hundred by beds and rank: the barracks through five tiers for gold alone (8, 12, 16, 20, 24;
    four before it is built, the founders' camp), and the four lodgings as rank opens them (the Bunkhouse at rank D, Captains'
@@ -92,15 +120,15 @@ export const VAULT_DEF = ['', 'One iron door.', 'An iron door; spike traps in th
 const STASH = [60, 80, 100, 120, 140, 160];
 /* 2 lock slots per level; the store room before any treasure room is built still has a strongbox for two */
 export const lockSlotsAt = t => Math.max(2, 2*t);
-/* rooms go to tier 3; the treasure room to level 5, the barracks to tier 5 (iq-m5-163), the lodgings to tier 3 */
+/* every room goes to tier 5 (iq-m5-218, G3) but the Map Room (3) and the lodgings (3); the treasure room's five levels */
 export const maxTier = id => ROOMS[id].cost.length;
 /* how long a wound keeps a hero out, in in-game days, by Infirmary tier: a day at most (the user's rule, 28 Oct) */
-export const MEND = [1, .75, .55, .4];
+export const MEND = TIER_FX.mend;
 /* the Trophy hall's lift to resting mood: 3/5/8% for each boss trophy by tier (its perk doubles it), at most +25%
    (the user's cap, 28 Oct) */
 export const TROPHY_CAP = .25;
 export const trophyLift = g => { const t = (g.rooms || {}).trophy || 0; if (!t) return 0; const n = (g.trophies || []).length * (((g.perks || {}).trophy || 0) ? 2 : 1);
-  return Math.min(TROPHY_CAP, n * [0, .03, .05, .08][t]); };
+  return Math.min(TROPHY_CAP, n * TIER_FX.trophy[Math.min(5, t)]); };
 export const ROOM_ORDER = ['barracks', 'tavern', 'infirmary', 'yard', 'archive', 'forge', 'armoury', 'chapel', 'vault', 'trophy', 'maproom'];
 /* the Armoury (iq-m5-073; the design plan: "Building the forge beside the armoury | Faster repairs → the Company sets out
    sooner after a hard fight → deeper floors become possible"; the user, 2 Nov: "add"). Its racks and stands keep the
@@ -111,9 +139,9 @@ export const ROOM_ORDER = ['barracks', 'tavern', 'infirmary', 'yard', 'archive',
    now) and repairs 15% (20% with the perk) cheaper */
 export const ARMOURY = {mend: .15, forge: 2, bill: .05, perk: .05};
 /* the hours of mending work an hour the armoury adds at the hall (sim/wear.js hallRate) */
-export function armouryMend(g){ const t = ((g && g.rooms) || {}).armoury || 0; if (!t) return 0; return ARMOURY.mend*t*(((g.rooms || {}).forge || 0) > 0 ? ARMOURY.forge : 1); }
+export function armouryMend(g){ const t = ((g && g.rooms) || {}).armoury || 0; if (!t) return 0; return TIER_FX.armoury.mend[Math.min(5, t)]*(((g.rooms || {}).forge || 0) > 0 ? ARMOURY.forge : 1); }
 /* what the repairs bill is multiplied by (sim/steward.js stewardSettle) */
-export function armouryBill(g){ const t = ((g && g.rooms) || {}).armoury || 0; if (!t) return 1; return 1 - ARMOURY.bill*t - (((g.perks || {}).armoury || 0) ? ARMOURY.perk : 0); }
+export function armouryBill(g){ const t = ((g && g.rooms) || {}).armoury || 0; if (!t) return 1; return 1 - TIER_FX.armoury.bill[Math.min(5, t)] - (((g.perks || {}).armoury || 0) ? ARMOURY.perk : 0); }
 /* the beds from the barracks alone (kept for older readers; every bed in the hall is guildBeds) */
 export const rosterCap = g => BEDS.barracks[Math.min(5, (g.rooms || {}).barracks || 0)];
 export const stashCap = g => STASH[g.rooms.vault || 0];
@@ -191,16 +219,16 @@ export function tickHall(g, secs, contractHeroes){
   for (const [name, h] of Object.entries(g.heroes)){
     if (away.has(name)) continue;
     // at home: training sharpens, resting (and the chapel) settles the mood
-    if (h.duty === 'train' && (g.rooms.yard || 0) > 0 && !injured(g, h)){ const f = 1 + .25*((g.perks || {}).yard || 0), per = [0, .002, .0035, .005][g.rooms.yard] * f; g.growthDue = g.growthDue || {}; g.growthDue[name] = (g.growthDue[name] || 0) + per*days;
-      const lv = h.lv || 1, gained = gainXp(h, name, [0, .02, .04, .06][g.rooms.yard] * f * days * xpNeed(lv) / perLevel(lv)); if (gained) note(g, `${name} trains up to level ${h.lv}.`); }
+    if (h.duty === 'train' && (g.rooms.yard || 0) > 0 && !injured(g, h)){ const f = 1 + .25*((g.perks || {}).yard || 0), per = yardFx(g.rooms.yard).acu * f; g.growthDue = g.growthDue || {}; g.growthDue[name] = (g.growthDue[name] || 0) + per*days;
+      const lv = h.lv || 1, gained = gainXp(h, name, yardFx(g.rooms.yard).xp * f * days * xpNeed(lv) / perLevel(lv)); if (gained) note(g, `${name} trains up to level ${h.lv}.`); }
     // on guard: a quiet shift earns a little XP
     if (h.duty === 'guard' && !injured(g, h)){ const lv = h.lv || 1, gained = gainXp(h, name, .015 * days * xpNeed(lv) / perLevel(lv)); if (gained) note(g, `${name} reaches level ${h.lv} on guard duty.`); }
-    const calm = (1 + .5*(g.rooms.chapel || 0)) * (1 + .2*((g.perks || {}).chapel || 0)) * (h.duty === 'rest' || h.duty === 'party' ? 1 : .5) * cookK;      // the household's cooks (sim/household.js)
+    const calm = chapelK(g.rooms.chapel || 0) * (1 + .2*((g.perks || {}).chapel || 0)) * (h.duty === 'rest' || h.duty === 'party' ? 1 : .5) * cookK;      // the household's cooks (sim/household.js)
     const lift = trophyLift(g) + prideK + GRANTED[Math.min(2, h.granted || 0)];      // the Trophy hall: resting moods settle a little above even, not at it (and the hall of heroes, and granted wishes)
     h.mood = lift + ((h.mood || 0) - lift) * Math.max(0, 1 - .5*days*calm);
   }
   // the tavern brings new faces
-  if ((g.rooms.tavern || 0) > 0){ const every = [0, 3, 2.5, 2][g.rooms.tavern] * DAY;
+  if ((g.rooms.tavern || 0) > 0){ const every = tavernFx(g.rooms.tavern).every * DAY;
     if (!g.recruitAt || g.clock >= g.recruitAt){ g.recruitAt = g.clock + every; g.recruits = [...(g.recruits || []).filter(p => p.novice), ...freshRecruits(g)]; } }      // a novice of the household who asked to train stays on the list
 }
 
@@ -212,10 +240,11 @@ const TRAIT_KEYS = Object.keys(TRAITS);
 function freshRecruits(g){
   const t = g.rooms.tavern || 0, r = rng(hashSeed(g.clock | 0, 'tavern')), out = [];
   const used = namesInUse(Object.assign({}, g, {recruits: []}));
-  for (let i = 0; i < t + 1; i++){
+  const T = tavernFx(t);
+  for (let i = 0; i < T.n; i++){
     const cls = anyCls(r); const nm = heroName(r, cls, used);      // a name nobody in Vellmarch has
     const a = r.pick(TRAIT_KEYS); const b = r.pick(TRAIT_KEYS.filter(k => k !== a && !(a === 'brave' && k === 'cautious') && !(a === 'cautious' && k === 'brave') && !(a === 'grumpy' && k === 'cheerful') && !(a === 'cheerful' && k === 'grumpy')));
-    const acumen = Math.round((.42 + r()*.3 + .04*((g.perks || {}).tavern || 0)) * 100) / 100, lv = Math.max(1, guildLevel(g) - 3 + r.int(0, 4) + (t - 1));
+    const acumen = Math.round((.42 + r()*.3 + .04*((g.perks || {}).tavern || 0) + (i === 0 ? T.seasoned : 0)) * 100) / 100, lv = Math.max(1, guildLevel(g) - 3 + r.int(0, 4) + (Math.min(3, t) - 1));      // (a seasoned recruit at tier V is sharper, never higher: tiers IV and V never lift recruits' levels)
     out.push({name: nm, cls, traits: [a, b], acumen, lv, fee: Math.round(recruitFee(acumen, lv) * (hasPerk(g, 'recruits') ? .75 : 1))});     // House Varrow's favour
   }
   return out;

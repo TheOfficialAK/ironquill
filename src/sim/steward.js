@@ -102,7 +102,14 @@ const ORDER = {
    once rank opens it, so the first two hundred days build as they did */
 const BEDS_WANT = 2;
 const BEDS_ORDER = [['barracks', 4], ['barracks', 5], ['bunkhouse', 1], ['bunkhouse', 2], ['captains', 1], ['bunkhouse', 3], ['captains', 2], ['longbarracks', 1], ['captains', 3], ['longbarracks', 2], ['keep', 1], ['longbarracks', 3], ['keep', 2], ['keep', 3]];
-for (const k of Object.keys(ORDER)) ORDER[k].push(...BEDS_ORDER);
+/* tiers IV and V of every room (iq-m5-218, G3) come late too, after every room's tier III, woven between the beds: the
+   rooms each Purse leans on first (Build the tavern and the yard, Arm the forge and the armoury, Save the infirmary and
+   the chapel), every tier IV before any tier V */
+const LATE_ROOMS = {Build: ['tavern', 'yard', 'infirmary', 'chapel', 'archive', 'trophy', 'forge', 'armoury'], Arm: ['forge', 'armoury', 'yard', 'infirmary', 'archive', 'tavern', 'chapel', 'trophy'],
+  Save: ['infirmary', 'chapel', 'tavern', 'yard', 'archive', 'forge', 'armoury', 'trophy']};
+for (const k of Object.keys(ORDER)){ const late = [...LATE_ROOMS[k].map(id => [id, 4]), ...LATE_ROOMS[k].map(id => [id, 5])], out = [];
+  for (let i = 0; i < Math.max(late.length, BEDS_ORDER.length); i++){ if (BEDS_ORDER[i]) out.push(BEDS_ORDER[i]); if (late[i]) out.push(late[i]); }
+  ORDER[k].push(...out); }
 /* how much more than the price the Purse wants in the coffers before it builds */
 const MARGIN = {Build: 1, Arm: 1.5, Save: 3};
 const REACH = [2, 4, 6, 8];
@@ -131,8 +138,9 @@ export function wishList(g){
   // the new beds (iq-m5-163) wait until every other room the Purse wants is built: they never jump ahead of a dearer room
   // the coffers are still filling for
   // and only when the beds are nearly full (BEDS_WANT free or fewer): a bed nobody can be carried in is upkeep for nothing
-  const isBeds = o => LODGINGS.includes(o.room) || (o.room === 'barracks' && o.tier > 3);
-  if (out.some(o => !isBeds(o)) || guildBeds(g) - Object.keys(g.heroes || {}).length - pendingRecruits(g).length > BEDS_WANT) return out.filter(o => !isBeds(o));
+  const isBeds = o => LODGINGS.includes(o.room) || (o.room === 'barracks' && o.tier > 3), isLate = o => isBeds(o) || o.tier > 3;      // (iq-m5-218: tiers IV and V of the rooms are late too)
+  if (out.some(o => !isLate(o))) return out.filter(o => !isLate(o));
+  if (guildBeds(g) - Object.keys(g.heroes || {}).length - pendingRecruits(g).length > BEDS_WANT) return out.filter(o => !isBeds(o));
   return out;
 }
 /* salvage is the only source of grave essence and ember shards, and the Arm Purse sells the epics that give them: when the

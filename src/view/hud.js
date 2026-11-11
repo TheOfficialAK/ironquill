@@ -2163,7 +2163,7 @@ export class Hud {
     this.tipHit(x + 8, ly - 12, w - 16, 12, 'forge'); this.tipT(g, `GOLD ${G.gold.toLocaleString('en')}`, x + 10, ly, GOLD, 'left', 'gold'); ly += 10;
     T(g, fit(`scrap ${G.materials.scrap || 0}  ·  dust ${G.materials.dust || 0}  ·  essence ${G.materials.essence || 0}  ·  shards ${G.materials.ember || 0}`, w - 20), x + 10, ly, FAINT); this.tipHit(x + 8, ly - 3, w - 16, 13, 'materials'); ly += 14;
     const costTxt = c => [c.gold ? `${c.gold.toLocaleString('en')}g` : '', ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v} ${k === 'ember' ? 'shard' : k}`)].filter(Boolean).join(', ');
-    if (!t){ para('Build the forge in the hall first (Guild, Hall). Tier 1 tempers gear and fuses gems; tier 2 reforges and cuts sockets; tier 3 forges new pieces.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
+    if (!t){ para('Build the forge in the hall first (Guild, Hall). Tier 1 tempers gear and fuses gems; tier 2 reforges and cuts sockets; tier 3 forges new pieces; tiers 4 and 5 work two orders at once.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
     if (tab === 'items'){
       // the heroes' worn gear (those at home first) and the stash's finer pieces
       const list = [];
