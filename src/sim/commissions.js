@@ -98,7 +98,7 @@ function bump(g, kind, n, test){
   if (!g.realm || !n) return; const C = fixComm(g), day = dayNo(g);
   for (const c of C.list){ if (c.kind !== kind || c.done || c.until < day || (test && !test(c))) continue;
     c.got = Math.min(c.need, c.got + n); if (c.got < c.need) continue; c.done = day;
-    g.realm.feed.push({day, text: `A commission on the guild board is met: ${KINDS[c.kind].words(c)}.${c.size === 'd' ? ` It pays ${rewardWords(c.reward)}.` : ' Choose its reward on the board.'}`, good: true});
+    g.realm.feed.push({day, text: `A commission is met: ${KINDS[c.kind].words(c)}.${c.size === 'd' ? ` It pays ${rewardWords(c.reward)}.` : ' Choose its reward on the board.'}`, good: true});
     if (c.size === 'd') pay(g, c, 0); }
 }
 function pay(g, c, i){

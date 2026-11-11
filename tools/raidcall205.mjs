@@ -16,7 +16,7 @@ export async function scenario(seed, up, o = {}){
   if (o.far !== false) for (const z of g.squads.list){ const T = z.trip; if (!T || T.recalled) continue; const k = 30*HOUR; T.arrive += k; T.done += k; T.end += 2*k; if (T.legs) T.legs = null; }
   if (o.yours){ g.charter.callSquads = false; for (const z of g.squads.list) z.order = 'contracts'; }      // the Charter keeps squads on your orders
   const R = g.realm, q = R.rivals.list.find(z => z.alive && z.heroes.length >= 4 && !z.trip) || R.rivals.list[0];
-  q.heroes = q.heroes.slice(0, 6).map(h => Object.assign(h, {lv: 14 + up})); while (q.heroes.length < 5) q.heroes.push({cls: 'knight', lv: 14 + up, name: 'Extra' + q.heroes.length});
+  q.heroes = q.heroes.slice(0, 6).map(h => Object.assign(h, {lv: 14 + up})); while (q.heroes.length < (o.band || 48)) q.heroes.push({cls: ['knight', 'ranger', 'mage', 'cleric'][q.heroes.length % 4], lv: 14 + up, name: 'Extra' + q.heroes.length});      // (iq-m5-218, G5: a great guild, so its warband is a real threat to the watch and the eight)
   q.alive = true; q.trip = null;
   const RR = VA.fixVault(g); RR.protectUntil = 0; RR.live = null; RR.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: g.clock + (o.at || 8)*HOUR, seen: g.clock, tries: 0}; VA.raidRoad(g, q, RR.plan);
   const before = g.squads.list.map(z => ({id: z.id, name: z.name, trip: !!z.trip, order: M.Sq ? null : null}));

@@ -5,3 +5,4 @@ node_modules/
 .impeccable/
 tools/art/sheet_x4.png
 .claude/worktrees/
+.cache/

@@ -23,7 +23,7 @@ export async function data(){
     C = await imp('src/world/catalogue.js'), RU = await imp('src/world/rules.js'), PA = await imp('src/view/propart.js'), TI = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), ST = await imp('src/sim/steward.js');
   // the armoury
   const A = H.ROOMS.armoury; if (!A){ out.push(F('error', 'hall rooms', 'There is no Armoury among the hall\'s rooms.', 'src/sim/hall.js')); return out; }
-  if (H.maxTier('armoury') !== 3) out.push(F('error', 'hall rooms', `The Armoury goes to tier ${H.maxTier('armoury')}, not 3 like the other rooms.`, 'src/sim/hall.js'));
+  if (H.maxTier('armoury') !== H.maxTier('forge')) out.push(F('error', 'hall rooms', `The Armoury goes to tier ${H.maxTier('armoury')}, not ${H.maxTier('forge')} like the other rooms.`, 'src/sim/hall.js'));      // (five since iq-m5-218, G3)
   if (!H.ROOM_ORDER.includes('armoury')) out.push(F('error', 'hall rooms', 'The Armoury is missing from ROOM_ORDER (the ROOMS list).', 'src/sim/hall.js'));
   const P = HG.PLAN.armoury, Fo = HG.PLAN.forge; if (!P) out.push(F('error', 'hall rooms', 'The Armoury has no old foundation on the estate\'s plan.', 'src/sim/hallgrid.js PLAN'));
   else { const gx = Math.max(P.x - (Fo.x + Fo.w), Fo.x - (P.x + P.w)), gy = Math.max(P.y - (Fo.y + Fo.h), Fo.y - (P.y + P.h));

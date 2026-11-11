@@ -14,6 +14,7 @@
 //          standing or talking but a murmur; every line said passes the talk rule (the views' own logs)
 import path from 'path';
 import { ROOT, F, read } from './lib.mjs';
+import { setupFail } from './honest.mjs';      /* a check that cannot set up its case fails (iq-m5-213) */
 import { player } from './sim.mjs';
 const imp = f => import(path.join(ROOT, f));
 const AW = 'src/sim/awake.js', SQ = 'src/sim/steward.js', LO = 'src/sim/loans.js';
@@ -127,14 +128,18 @@ export async function live(o){
     out.push(F('info', 'camp', `The Company's camp: ${lines} lines in the quiet nights, ${said} in the night's happenings (${unsaid} held back for the sleepers).`, 'src/view/campwatch.js')); }
   // ---- a night inside a long dungeon (sim/dungeoncamp.js): sleepers in their beds, silent but a murmur
   { const R = await imp('src/sim/run.js'), TR = await imp('src/sim/trip.js'), RO = await imp('tools/realopts.mjs'), site = RL.SITES.find(s => s.grade === 6 && !s.dyn && TR.grandOf(s));
-    if (site){ const op = RO.realOpts(site, 8806, 3), run = R.newRun(Object.assign({}, op, {seed: 8806, party: [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: site.level}))}));
-      let n = 0, nights = 0, inBed = 0, was = false; const seen = new Set();
+    /* (an at-level contract may be lost before the day is out, as the seed 8806 is since the battle AI's builds: the next
+       seeds in turn until one makes camp, each watched whole; iq-m5-213) */
+    if (site){ let nights = 0, inBed = 0; const tried = [];
+     for (const seed of [8806, 8807, 8808, 8809]){ if (nights) break; tried.push(seed);
+      const op = RO.realOpts(site, seed, 3), run = R.newRun(Object.assign({}, op, {seed, party: [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: site.level}))}));
+      let n = 0, was = false; const seen = new Set();
       while (!run.result && run.t < 40000 && n++ < 900000){ R.step(run); const N = run.busy && run.busy.kind === 'night' ? run.busy : null; if (N && !was) nights++; was = !!N;
         if (N && N.phase === 'sleep' && !N.inFight) for (const h of run.heroes) if (h.asleep){ inBed++; if (!h.bed) out.push(F('error', 'camp', `A night in ${site.name}: ${h.name} asleep with no bed.`, 'src/sim/dungeoncamp.js')); else if (Math.hypot(h.bed.cx - h.x, h.bed.cy - h.y) > 1.7)      /* (laid down beside it, drawn in it: view/world.js sleeper) */ out.push(F('error', 'camp', `A night in ${site.name}: ${h.name} asleep ${Math.hypot(h.bed.cx - h.x, h.bed.cy - h.y).toFixed(1)} cells from their bed (walked in their sleep).`, 'src/sim/dungeoncamp.js')); }
         for (const b of run.bubbles){ const k = b.id + '|' + b.text; if (seen.has(k)) continue; seen.add(k); const h = run.heroes.find(z => z.id === b.id); if (!h) continue;
-          const f = A.talkFault(b.text, h.name, run.heroes.filter(z => !z.asleep).map(z => z.name), run.heroes.filter(z => z.asleep).map(z => z.name)); if (f) out.push(F('error', 'camp', `A night in ${site.name}: ${h.name} says "${b.text}": ${f}.`, 'src/sim/dungeoncamp.js')); } }
-      if (!nights) out.push(F('warn', 'camp', `No night was made inside ${site.name} to watch the sleepers.`, 'src/sim/dungeoncamp.js'));
-      out.push(F('info', 'camp', `A night inside ${site.name}: ${nights} night(s), ${inBed} sleeper-ticks in bed.`, 'src/sim/dungeoncamp.js')); } }
+          const f = A.talkFault(b.text, h.name, run.heroes.filter(z => !z.asleep).map(z => z.name), run.heroes.filter(z => z.asleep).map(z => z.name)); if (f) out.push(F('error', 'camp', `A night in ${site.name}: ${h.name} says "${b.text}": ${f}.`, 'src/sim/dungeoncamp.js')); } } }
+      if (!nights) out.push(setupFail('camp', `No night was made inside ${site.name} to watch the sleepers.`, 'src/sim/dungeoncamp.js'));
+      out.push(F('info', 'camp', `A night inside ${site.name}: ${nights} night(s), ${inBed} sleeper-ticks in bed (seeds ${tried.join(', ')}).`, 'src/sim/dungeoncamp.js')); } }
   return dedupe(out); }
 function dedupe(L){ const seen = new Map(), out = []; for (const f of L){ const k = f.sev + f.text.replace(/\d+(\.\d+)?/g, '#'); if (seen.has(k)){ seen.get(k).n = (seen.get(k).n || 1) + 1; continue; } seen.set(k, f); out.push(f); } return out; }
 

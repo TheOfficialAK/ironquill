@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-238`, 2026-11-11 14:45 UTC, 69 s. Layers: static, data (quick).
+Build `iq-m5-235`, 2026-11-11 15:09 UTC, 65 s. Layers: static, data (quick).
 
-**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 181 notes · 0 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 179 notes · 0 proposals (what to build or change next).
 
 ## Warnings
 
@@ -13,14 +13,10 @@ Build `iq-m5-238`, 2026-11-11 14:45 UTC, 69 s. Layers: static, data (quick).
 
 - **audit leftovers** · Seasons by the month, the scenes' own things, dungeon looks by kind, the Pilgrims' Way and a rescue's recruit held.  
   _where:_ tools/police/audit116.mjs
-- **backs** · 780 backs drawn of 780 wanted; 135 composed looks checked; the atlas 512 x 4241.  
+- **backs** · 780 backs drawn of 780 wanted; 135 composed looks checked; the atlas 512 x 4214.  
   _where:_ tools/art/backs191.py
-- **backs: crowns and mythic masters (iq-m5-238)** · the crown's back on its front's grid; 3 mythic masters drawn from behind; shots: node tools/shots238.cjs <dir> [port]  
-  _where:_ tools/shots238.cjs
 - **bestiary** · 22 families; the new ten breed at barrow 17, sylvan 9, bound 7, troll 19, giant 14, gloom 11, crone 11, wraith 20, brood 14, lurker 13 sites (counted by grade); masters: barrow 2, sylvan 1, bound 1, troll 1, giant 1, gloom 1, crone 1, wraith 1, brood 1, lurker 1.  
   _where:_ src/sim/monsters.js
-- **boss mechanics (iq-m5-226)** · 59 masters' ways drawn: one at III and IV, two at V and VI, three at VII and VIII, the same each time; Tyrant one more; every family worded; 7 battle kinds in every voice (counts only).  
-  _where:_ src/sim/bossmech.js
 - **brynja** · Brynja has 594 lines of her own (153 conversations with her part); the founders can still cast 618 of the older conversations.  
   _where:_ src/sim/banter.js
 - **building site** · The Quarter's talk about the building work: 136 lines in 8 situations and every voice (kept private).  
@@ -282,7 +278,7 @@ Build `iq-m5-238`, 2026-11-11 14:45 UTC, 69 s. Layers: static, data (quick).
   _where:_ src/sim/heattalk.js
 - **heroes** · People: 6 skin tones, 8 faces, 10 hair styles in 9 colours, 6 beards; 1066 weapons and off-hands, 349 icons, 234 floor sprites.  
   _where:_ tools/art/heroes82.py
-- **how** · 1768 tips say how to get, use or complete their thing (45 only describe); 74 handbook pages, 125 features each with a page; 1800 tips lead to their page.  
+- **how** · 1723 tips say how to get, use or complete their thing (45 only describe); 73 handbook pages, 123 features each with a page; 1755 tips lead to their page.  
   _where:_ src/view/tips.js
 - **iq-m5-137** · The founders' family names, the Paladin a holy warrior, the light held, the sturdier people and the modelled trophies hold.  
   _where:_ tools/police/heroB137.mjs
@@ -292,15 +288,15 @@ Build `iq-m5-238`, 2026-11-11 14:45 UTC, 69 s. Layers: static, data (quick).
   _where:_ src/sim/keepertalk.js
 - **keepers** · 51 keepers' rumours heard in person across the lasting places: 5 dungeons and 12 legends charted, once a stay each.  
   _where:_ src/sim/keepertalk.js keeperRumour, hearKeeper
-- **language** · Line breaks: 1553 handbook and tip texts wrapped at four widths; 0 bad breaks.  
+- **language** · Line breaks: 1548 handbook and tip texts wrapped at four widths; 0 bad breaks.  
   _where:_ src/gfx/font.js
-- **language** · The language engine read 30159 lines from 295 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
+- **language** · The language engine read 29727 lines from 293 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
   _where:_ src
-- **language** · Talk for every new feature: 25 builds, 42 situations forced on and heard; the bank holds 266 lines, 134 exchanges, 26 for townsfolk, 20 for keepers, 28 for the household, 29 for leaving (counts only).  
+- **language** · Talk for every new feature: 23 builds, 46 situations forced on and heard; the bank holds 279 lines, 139 exchanges, 24 for townsfolk, 18 for keepers, 36 for the household, 29 for leaving (counts only).  
   _where:_ src/sim/talkbank.js
 - **language** · No dead ends: 1 lines on sheets and cards name a place on screen; 1 sit beside the button that goes there.  
   _where:_ src/view, src/main.js
-- **language** · Words that fit the speaker: 19007 lines filled for 54123 speakers (every calling, weapon kind, founder or not); mismatches 0 where nothing gates them, 1 turned away by a gate (the casting or the bubble) (conversations 1); reasons: speaks of their blade without one 1.  
+- **language** · Words that fit the speaker: 18825 lines filled for 51393 speakers (every calling, weapon kind, founder or not); mismatches 0 where nothing gates them, 1 turned away by a gate (the casting or the bubble) (conversations 1); reasons: speaks of their blade without one 1.  
   _where:_ src/sim/wordfit.js
 - **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
   _where:_ src/sim/run.js LEECH_SOURCES
@@ -328,7 +324,7 @@ Build `iq-m5-238`, 2026-11-11 14:45 UTC, 69 s. Layers: static, data (quick).
   _where:_ src/sim/arcs.js
 - **rules** · 122 rule lines in CLAUDE.md, 142 ledger entries: 134 held by checks (7 with a gap noted), 0 by eye only, 9 about the work, 1 not built yet.  
   _where:_ tools/police/rules.mjs
-- **saves** · This build's own saves are not in the corpus yet (iq-m5-238); add them at release: node tools/savecompat.mjs --make .  
+- **saves** · This build's own saves are not in the corpus yet (iq-m5-235); add them at release: node tools/savecompat.mjs --make .  
   _where:_ tools/savecorpus/
 - **scenefix204** · Road events by how the Company travels, the coach in a scene, the fade and the closing card; words that fit the hand; "on the way" only on the way: checked.  
   _where:_ src/sim/events.js
@@ -368,7 +364,7 @@ Build `iq-m5-238`, 2026-11-11 14:45 UTC, 69 s. Layers: static, data (quick).
   _where:_ src/sim/tales.js
 - **the history audit's partial pieces (iq-m5-216)** · The bell: 18 rings over 18 raids from six homes.
 - **the history audit's partial pieces (iq-m5-216)** · The summary model: a tonic in thick fog +0.050 strength; one of two fitted against hard frost +0.0040, floors x0.9940.
-- **tooltips** · 1813 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 1768 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **town life** · 170 performances for 168 activities; 25 trades for the townsfolk.  
   _where:_ src/view/perform.js
