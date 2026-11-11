@@ -4,6 +4,7 @@
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
 import { HAUL } from './sim/haul.js';
 import { crossStage } from './view/crossart.js';
+import { rideFrame } from './view/sceneride.js';      // the Company's coach in a road scene (iq-m5-196)
 import { GUILD_NAME, setGuildName, renameGuild, DEFAULT_NAME, FOUNDER, setFounderName } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
 import { loadGuild, resumeRun, adoptGuild, newGuildFromZero } from './sim/save.js';      // loading any earlier build's save (iq-m5-131)
@@ -329,6 +330,7 @@ function raidView(dt = 0){
 }
 /* an event on the Company's road (sim/scene.js): settled when it set out, replayed here in step with the hall clock so
    watching changes nothing. A new one brings you to it when you are looking at the realm map; elsewhere a chip offers it */
+const SCENE_FADE = {ms: 1400, wait: 5.5};      // a road scene's fade at its end, and how long it waits at most for the Company to climb back into its coach (iq-m5-196)
 let sceneRun = null, sceneSeen = null, sceneAuto = false, forcedScene = null, sceneLast = null;      // forcedScene: a test scene (__iq.testScene); sceneLast: the scene watched last, kept for its closing card (iq-m5-064)
 function sceneView(){
   if (forcedScene && guild.clock - forcedScene.start > forcedScene.e.scene.time + 2) forcedScene = null;
@@ -365,6 +367,9 @@ function sceneFrame(sr){
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
   if (d.under) return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'});
   const XS = crossStage(sr) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
+  const RD = rideFrame(sr, performance.now()/1000);      // met by coach: the coach, and who is down from it (view/sceneride.js, iq-m5-196)
+  if (RD){ const P = RD.alighting ? [...sr.heroes, RD.coach] : [...RD.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs, RD.coach, RD.coach], cam2 = RD.aboard ? [RD.coach.x, RD.coach.y] : [P.reduce((a, e) => a + e.x, 0)/P.length, P.reduce((a, e) => a + e.y, 0)/P.length];      // (the coach in view: the party and the coach while they climb down, then weighed twice, and followed once all are aboard)
+    return Object.assign(Object.create(sr), {heroes: [...RD.heroes, RD.coach, ...sr.npcs], foes, home: true, bars: true, cam: cam2, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: XS.stageGround || null}); }
   return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: XS.stageGround || null}); }
 /* the hall's clock: in-game days pass while you play, not while paused */
 /* the epic is watched (iq-m5-187) when nothing of another place is on screen: the epic's own scene or dungeon, or a
@@ -617,12 +622,15 @@ function frame(now){
   { const CN = guild.realm.campNote; if (CN && hud.campNoteAt !== CN.at && !catchUp){ hud.campNoteAt = CN.at; if (guild.clock - CN.at < DAY/4) hud.note = {text: CN.text, t: 0}; } }      // the Steward's forward camp, told when it goes up (sim/camps.js)
   { const TN = guild.realm.treNote; if (TN && hud.treNoteAt !== TN.at && !catchUp){ hud.treNoteAt = TN.at; if (guild.clock - TN.at < DAY/4) hud.note = {text: TN.text, t: 0}; } }      // a commission handed over at the forge: the hall's moment (sim/forge.js)
   let sv = sceneView();
-  // how it ended (iq-m5-064, the user's point 4): a road scene that has played out stays on screen with its closing card
-  // until CONTINUE (or a while); only the view waits, the clock goes on
-  if (hud.watchScene && sceneLast && (!sv || sv.result)){ const C = hud.sceneCard; if (!C || C.run !== sceneLast.run) hud.sceneCard = {run: sceneLast.run, e: sceneLast.e, t0: performance.now()};
-    if (!sv){ if (hud.sceneCard.done || performance.now() - hud.sceneCard.t0 > 20000){ sceneLast = null; hud.sceneCard = null; } else sv = sceneLast.run; } }
-  if (!hud.watchScene && sceneLast && !sv){ sceneLast = null; hud.sceneCard = null; }
-  hud.sceneRun = sv; hud.sceneLive = sv && !(hud.sceneCard && hud.sceneCard.run === sv && !sceneRun) ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
+  // how it ended (iq-m5-196, the user's point 4, after iq-m5-064's card): a road scene that has played out, the Company
+  // gone on towards the map's edge (by coach, everyone back aboard), fades away by itself and the map comes back with a
+  // small card of how it ended (hud.sceneToast: a tap or a while closes it); only the view waits, the clock goes on
+  if (hud.watchScene && sceneLast && (!sv || sv.result)){ const R0 = sceneLast.run, now = performance.now();
+    let F = hud.sceneFade; if (!F || F.run !== R0){ const RD = R0.ride ? rideFrame(R0, now/1000) : null; if (!RD || RD.aboard || (R0._ride && R0._ride.endAt != null && now/1000 - R0._ride.endAt > SCENE_FADE.wait)) F = hud.sceneFade = {run: R0, e: sceneLast.e, t0: now}; }
+    if (F && now - F.t0 >= SCENE_FADE.ms){ hud.sceneToast = {run: R0, e: sceneLast.e, t0: now}; hud.sceneFade = null; sceneLast = null; sv = null; }
+    else if (!sv) sv = R0; }
+  if (!hud.watchScene && sceneLast && !sv){ sceneLast = null; hud.sceneFade = null; }
+  hud.sceneRun = sv; hud.sceneLive = sv && !(hud.sceneFade && hud.sceneFade.run === sv) && !(sv.result && !sceneRun) ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
   if (!sv && hud.watchScene){ hud.watchScene = false; if ((sceneAuto || !hud.modal) && !epicDeepNow()) hud.open(hud.sceneBack || {k: 'realm'}); sceneAuto = false; hud.sceneBack = null; }      // (an epic's deep: its dungeon is what shows, iq-m5-187)
   const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inCamp ? 'camp' : hud.inBivouac ? 'bivouac' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
   hud.mode = mode; realm.zoom = 1; let grew = false;
@@ -928,12 +936,13 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     epicSkip: async (stage) => { const EP = await import('./sim/epic.js'), O = EP.epicOn(guild); if (!O) return null; const P = EP.EPICS[O.id], i = P.stages.findIndex(q => q.id === stage); if (i < 0) return null;
       run = null; guild.realm.trip.phase = 'epic'; delete guild.realm.trip.epicDeep; O.si = i - 1; O.queue = []; O.cur = null; return i; },
     get epic(){ return (guild.realm.epics || {}).on || null; },
-    testScene: async (id, luck, branch, card, land) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
+    testScene: async (id, luck, branch, card, land, ride) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
       const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);
       const party = names.map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });
       const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0)/party.length)), sc = {luck: luck ?? 1, branch: branch ?? null, grade: 2};
       const o = {seed: 1000 + id.length*77 + (luck ?? 1), id, map: S.map, land: land || {terrain: 'farm', region: 'vellmarch'}, level, party, luck: sc.luck, branch: sc.branch, grade: 2, foes: S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [],
         vars: {hero: names[1] || names[0], dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn', rivalCols: ['#c43a3a', '#f2c55e']}};
+      if (ride) o.ride = ride;      // met by coach (iq-m5-196)
       forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}, card: card || null}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
     // test harness: play one of the places' own scenes now (iq-m5-043): __iq.testPlaceScene('seam', {branch: 'breach'}),
     // ('longhunt'), ('lists'), ('legend', {id: 'rm-wyrm', branch: 'beast'}); shown as if the Company were in its town

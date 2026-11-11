@@ -63,6 +63,9 @@ import { questTitle, questAsk, chooseFork } from '../sim/questlog.js';
 import { questsMode, lifeNow, companyHere } from '../sim/life.js';
 import { talkCard } from './talkcard.js';
 import { SCENE_MEANS } from '../sim/scene.js';
+const SCENE_TOAST = {ms: 9000}, SCENE_FADE_MS = 1400;
+/* a road scene met by coach told as one (iq-m5-196): the Company rides on, never walks on */
+const byCoach = t => t.replace(/\b(walks|walk|walked|walking) on\b/g, (m, w) => ({walks: 'rides', walk: 'ride', walked: 'rode', walking: 'riding'})[w] + ' on');      // a road scene's closing card over the map, and its fade (iq-m5-196; main.js SCENE_FADE)
 import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
 import { qdSheet, qdWithCompany } from '../sim/questdungeons.js';
 import { endMarks } from '../sim/endgame.js';
@@ -358,6 +361,7 @@ export class Hud {
       const AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null;      // the fading sheet is not part of the screen's layout
       g.save(); g.globalAlpha = 1 - p; g.translate(0, Math.round(p*10)); try { this.drawModalBody(g, run, ...this.sheetGeom); } catch (e) { A.out = null; } g.restore(); globalThis.__IQ_AUDIT = AU;
       this._ghost = false; this._modal = cur; this.sel = sel; this.hits = keep; }
+    if (this.sceneToast && this.mode !== 'scene' && !this.catchUp) this.sceneToastDraw(g, W, H);      // how a road scene ended, once it has faded (iq-m5-196)
     if (this.cardOpen && !this.catchUp) drawCardOpen(this, g, W, H, (top || 0) + 6, this.bottom || 0);      // a piece's card over everything (view/itemcard.js, iq-m5-158)
     if (this.tipOpen) this.drawTipOpen(g, W, H, top);
   }
@@ -400,7 +404,7 @@ export class Hud {
     this.hits = []; this.navLit = null; this.scrollZone = null;      // (set again by drawNav when the tab bar is drawn this frame; the scroll window by scrollBlocks)
     this._run = run;      // (the contract whose result card may wait: view/waits.js 'haul')
     CO.place = this.guild ? companyPlace(this.guild) : null;      // (a town or forward camp the Company stays in lights COMPANY, view/sheets.js)
-    if (this.mode === 'scene' && this.sceneRun) return this.sceneHud(g, this.sceneRun, W, H, top);
+    if (this.mode === 'scene' && this.sceneRun){ this.sceneHud(g, this.sceneRun, W, H, top); this.sceneFadeOver(g, W, H, this.sceneRun); return; }
     // a sheet over a map (the town, the realm, the hall, the forward camp): the map stays behind it, the strip on top
     const sheetOver = (place) => { const navY = H - 40 - (this.bottom || 0); this.drawNav(g, W, H, navY); this.drawModal(g, run, W, H, top + 4 + (this.stripH || STRIP_H), navY); this.hits.push(...this.navHits);
       statusStrip(this, g, W, top, {place, cloud, tip: this.mode === 'town' ? 'place:' + this.townPlace : this.mode === 'camp' ? 'forwardCamp' : this.mode === 'bivouac' ? 'companyCamp' : this.mode === 'realm' ? 'region:' + (this.realmPlace || 'vellmarch') : 'hall'}); this.drawNote(g, W, navY); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); };
@@ -2051,7 +2055,6 @@ export class Hud {
       const v = Math.max(0, h.hp / h.maxHp); g.fillStyle = '#c83a3a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 3); g.fillStyle = '#ee6a5a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 1); });
     // how it ended (iq-m5-064, the user's point 4): once the scene has played out, a card says what was gained or lost,
     // who was hurt and what it means; CONTINUE goes back
-    if (this.sceneCard && this.sceneCard.run === run && !this.sceneCard.done){ this.sceneCardDraw(g, W, navY, run); this.drawNote(g, W, navY); return; }
     if (EPIC){ if (epicCards(this, g, W, H)){ this.drawNote(g, W, navY); return; }
       const bws = Math.floor((W - 30)/2); [['THE WAY SO FAR', () => this.open({k: 'epic', back: null})], ['THE MAP', () => { this.watchScene = false; this.open({k: 'realm', co: true}); }]].forEach(([t, fn], i) => { const bx = 10 + i*(bws + 10);
         nine(g, 'plate', bx, navY + 6, bws, 18, 4); T(g, t, bx + bws/2, navY + 11, i ? DIM : GOLD, 'center'); this.hits.push({x: bx - 2, y: navY + 2, w: bws + 4, h: 26, fn, tip: i ? 'epicWaits' : 'epicWay'}); });
@@ -2062,10 +2065,11 @@ export class Hud {
     this.hits.push({x: W/2 - bw0/2 - 4, y: navY + 2, w: bw0 + 8, h: 26, fn: () => { this.watchScene = false; this.sceneBack = null; this.open(S.place ? {k: 'town', place: S.place} : {k: 'realm'}); }});
     this.drawNote(g, W, navY);
   }
-  /* the closing card of a road scene (iq-m5-064): the feed's line, what was gained or lost, who was hurt, what it means */
-  sceneCardDraw(g, W, navY, run){
-    const C = this.sceneCard, e = C.e || {}, K = e.card, R = run.result || {}, w = W - 16, lines = [], S = run.scene;
-    const said = K ? K.text : R.lost ? 'The Company went down, and their attackers took what they could and left.' : R.fought ? (R.fled ? 'The fight is won; the rest ran.' : 'The fight is won.') : `${S.title.charAt(0) + S.title.slice(1).toLowerCase()}, and the Company walks on.`;
+  /* how a road scene ended (iq-m5-064; since iq-m5-196, the user's point 4, a small card over the map once the scene has
+     faded away by itself): the feed's line, what was gained or lost, who was hurt, what it means */
+  sceneLines(C){
+    const run = C.run, e = C.e || {}, K = e.card, R = run.result || {}, lines = [], S = run.scene;
+    const said = K ? K.text : R.lost ? 'The Company went down, and their attackers took what they could and left.' : R.fought ? (R.fled ? 'The fight is won; the rest ran.' : 'The fight is won.') : `${S.title.charAt(0) + S.title.slice(1).toLowerCase()}, and the Company ${run.ride === 'coach' ? 'rides' : 'walks'} on.`;
     lines.push([said, CREAM]);
     // what came of it, in plain words (the user, 2 Nov: "Gained or lost" read oddly): what was earned, what it cost, how spirits went
     const n = v => Math.abs(v).toLocaleString('en'), and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
@@ -2075,16 +2079,22 @@ export class Hud {
     if (cost.length) lines.push([`It cost the Company ${and(cost)}.`, '#ffb070']);
     if (K && Math.abs(K.mood) >= .01) lines.push([K.mood > 0 ? 'Spirits are up.' : 'Spirits are down.', K.mood > 0 ? GREEN : '#ffb070']);
     const hurt = K ? K.hurt : Object.entries(R.hp || {}).filter(([, f]) => f < .75).map(([n]) => n);
-    lines.push([hurt.length ? `Hurt: ${hurt.length > 1 ? hurt.slice(0, -1).join(', ') + ' and ' + hurt[hurt.length - 1] : hurt[0]}, bandaged on the road; they mend as they walk.` : 'Nobody hurt.', hurt.length ? '#ffb070' : DIM]);
+    if (hurt.length) lines.push([`Hurt: ${and(hurt)}, bandaged on the road; they mend as they ${run.ride === 'coach' ? 'ride' : 'walk'}.`, '#ffb070']);
     const M = SCENE_MEANS, luck = K ? K.luck : R.lost ? -1 : R.fought ? 1 : 0, lost = K ? K.lost : R.lost;
     lines.push([`${lost ? M.lost : luck > 0 ? M.good : luck < 0 ? M.bad : M.none}${K && K.detour >= .5 ? ' ' + M.detour(Math.round(K.detour)) : ''}`, DIM]);
-    const L = lines.map(([t, c]) => [wrap(t, w - 16), c]), ch = 16 + L.reduce((a, [l]) => a + l.length*10 + 3, 0) + 24, y = navY - ch - 2;
-    panel(g, 8, y, w, ch, 'HOW IT ENDED'); let ly = y + 10; this.tipHit(8, y - 8, w, 14, 'sceneOutcome');
-    for (const [l, c] of L){ l.forEach(t => { T(g, t, 16, ly, c); ly += 10; }); ly += 3; }
-    const bw = 110; nine(g, 'plate', W/2 - bw/2, y + ch - 22, bw, 18, 4); T(g, 'CONTINUE', W/2, y + ch - 17, GOLD, 'center');
-    this.hits.push({x: W/2 - bw/2 - 4, y: y + ch - 26, w: bw + 8, h: 26, fn: () => { C.done = true; }});
-    this.hits.push({x: 8, y, w, h: ch, fn: () => {}});
-  }
+    return run.ride === 'coach' ? lines.map(([t, c]) => [byCoach(t), c]) : lines; }
+  /* the small card itself: just above the tab bar of the screen the scene gave way to, closed by a tap on it or after
+     SCENE_TOAST.ms; it takes only the taps on itself */
+  sceneToastDraw(g, W, H){
+    const C = this.sceneToast, age = performance.now() - C.t0; if (age > SCENE_TOAST.ms || !C.run){ this.sceneToast = null; return; }
+    const w = W - 16, S = C.run.scene, L = this.sceneLines(C).map(([t, c]) => [wrap(t, w - 16), c]), ch = 14 + L.reduce((a, [l]) => a + l.length*10 + 2, 0) + 4;
+    const y = H - 40 - (this.bottom || 0) - ch - 8, a = Math.min(1, age/220, (SCENE_TOAST.ms - age)/400), lift = Math.round((1 - Math.min(1, age/220))*8);
+    g.save(); g.globalAlpha = Math.max(0, a); panel(g, 8, y + lift, w, ch, `HOW IT ENDED: ${S.title.toUpperCase()}`); let ly = y + lift + 8;
+    for (const [l, c] of L){ l.forEach(t => { T(g, t, 16, ly, c); ly += 10; }); ly += 2; } g.restore();
+    this.hits.unshift({x: 8, y: y - 10, w, h: ch + 10, fn: () => { this.sceneToast = null; }, tip: 'sceneOutcome'}); }
+  /* the scene fading away at its end (iq-m5-196) */
+  sceneFadeOver(g, W, H, run){ const F = this.sceneFade; if (!F || F.run !== run) return;
+    const p = Math.min(1, (performance.now() - F.t0)/SCENE_FADE_MS); g.fillStyle = `rgba(7,6,10,${(.95*ease(p)).toFixed(3)})`; g.fillRect(0, 0, W, H); this.hits = []; }
   eventChip(g, W, ry){
     if (this.epicHeld){ const eh = epicChip(this, g, W, ry); if (eh) return eh; }      // an epic waiting for the player (iq-m5-187)
     if (this.sceneLive && !this.watchScene && !(this.sceneRun && /^epic:/.test(this.sceneRun.scene.id || ''))){ const txt = `${this.scenePlace ? `IN ${String(placeName(this.scenePlace)).toUpperCase()}` : 'ON THE ROAD'}: ${this.sceneLive.toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
