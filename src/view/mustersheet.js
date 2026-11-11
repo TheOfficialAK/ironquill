@@ -8,6 +8,7 @@
    - above them: how many squads the beds and the captains allow, how the squads pay their way, and the renown pool.
    Drawn by the UI engine's rules: one page when it fits, else pages with arrows; every line in full. View only but for the
    order the player sets (sim/muster.js setOrder). */
+import { callLine } from '../sim/raidcall.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { chip } from './header.js';
@@ -38,6 +39,7 @@ export function musterSheet(h, g, x, y, w, ht){
     : `No squads yet: three heroes outside the Company on the Squads job form one, as many as the beds and the captains allow (${cap} now).`, x + 10, w - 20, DIM, 6, 'muster'));
   B.push(h.tb(g, 'Each squad pays its heroes from its own purse, its takings; the guild keeps its tenth of what they bring home, and pays only what a purse cannot.', x + 10, w - 20, FAINT, 5, 'squadPurse'));
   B.push(h.tb(g, `The renown pool: what the squads bring in renown is one share, so many squads bring about what ${POOL.squads === 1 ? 'one' : POOL.squads} did. ${e > POOL.squads ? `With ${e} out earning, each brings ${Math.round(k*100)}% of a squad's share.` : 'Each squad brings its full share now.'} This season: ${money(poolSeason(G))} renown.`, x + 10, w - 20, FAINT, 6, 'renownPool'));
+  { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 6, 'raidCall')); }      // the Steward's call for a raid (iq-m5-197)
   for (const q of L){ const ow = textWidth('CHANGE ORDER') + 12, LL = wrap(leadLine(G, q), w - 30), OL = wrap(orderLine(q), w - 30), WL = wrap(squadLine(G, q) + (q.trip && q.trip.callHome ? ', then home' : '') + '.', w - 30);
     const QQ = q.quests || {done: 0, gold: 0}, RL = wrap(`${q.record.won} cleared  ·  ${q.record.lost} fell back  ·  ${QQ.done} quest${QQ.done === 1 ? '' : 's'} of their own  ·  ${money(q.record.gold + QQ.gold)} gold`, w - 30), PL = wrap(purseLine(G, q), w - 30);
     const bh = 16 + (LL.length + OL.length + WL.length + RL.length + PL.length)*10 + 4;
@@ -45,7 +47,7 @@ export function musterSheet(h, g, x, y, w, ht){
       g.fillStyle = q.cols[0]; g.fillRect(x + 12, by + 1, 4, 9); g.fillStyle = q.cols[1]; g.fillRect(x + 13, by + 4, 2, 3);
       T(g, q.name.toUpperCase(), x + 22, by + 2, CREAM); chip(h, g, x + w - 12 - ow, by - 1, 'CHANGE ORDER', () => { m.pop = q.id; }); h.withTip('orders');
       let yy = by + 16; const put = (A, col, tip) => { A.forEach((l, j) => T(g, l, x + 14, yy + j*10, col)); if (tip) h.tipHit(x + 12, yy - 2, w - 28, A.length*10 + 2, tip); yy += A.length*10; };
-      put(LL, DIM, canCaptain(G.heroes[q.leader]) ? 'captain' : 'squads'); put(OL, orderByYou(q) ? GOLD : CREAM, 'order:' + orderOf(q)); put(WL, q.trip ? GREEN : FAINT, 'followSquad'); put(RL, FAINT, 'squadQuests'); put(PL, q.resting && !q.trip ? AMBER : FAINT, 'squadPurse'); }}); }
+      put(LL, DIM, canCaptain(G.heroes[q.leader]) ? 'captain' : 'squads'); put(OL, q.raidCall ? '#ff9a8a' : orderByYou(q) ? GOLD : CREAM, q.raidCall ? 'raidCall' : 'order:' + orderOf(q)); put(WL, q.trip ? GREEN : FAINT, 'followSquad'); put(RL, FAINT, 'squadQuests'); put(PL, q.resting && !q.trip ? AMBER : FAINT, 'squadPurse'); }}); }
   h.pagedBlocks(g, 'muster', B, x, y + 14, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
