@@ -6,6 +6,9 @@
 //                 and in their sight, and the neutral stand off and fight back only when set upon (point 13): a friendly
 //                 party in reach of the fight, in sight, not fighting it for more than HELP seconds fails, as does a
 //                 contract where nobody of theirs ever joined a fight; an archer of theirs looses real arrows
+//   no floor holds the user's own case (the Greywater Catacombs, Grade II, a party of three at level 7 listed Brynja,
+//                 Brann, Wren, tools/floorstall202.mjs): a stretch with no new room, fight, puzzle or camp over STALL s
+//                 fails; and every hero is in the marching order whichever of them is listed first (the cause)
 //   no lock holds real contracts with the lost key likeliest on every floor (tools/keystall202.mjs), alone and with others
 //                 in the halls: a lock held longer than KEY_FAIL seconds of the dungeon's clock fails (point 20)
 // Run on its own: node tools/police/dfix202.mjs [n]
@@ -60,6 +63,16 @@ export async function locks({n = 1, grades = [3, 5]} = {}){
   out.push(F('info', 'logic', `${R.runs} contracts with the lost key: ${R.locks} locks met, ${R.forced} broken open, the longest held ${Math.round(R.worst)} s (fails past ${K.KEY_FAIL} s).`, at));
   return out;
 }
-if (import.meta.url === 'file://' + process.argv[1]){ const n = +(process.argv[2] || 1); const which = process.argv[3] || 'notice,helpers,locks';
-  const r = []; if (which.includes('notice')) r.push(...await notice({n})); if (which.includes('helpers')) r.push(...await helpers({n})); if (which.includes('locks')) r.push(...await locks({n}));
+export async function stalls({n = 2} = {}){
+  const out = [], RN = await imp('src/sim/run.js'), FS = await imp('tools/floorstall202.mjs'), at = 'src/sim/run.js';
+  const P = [['Brynja', 'berserker'], ['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage']];
+  for (let k = 0; k < P.length; k++){ const party = P.slice(k).concat(P.slice(0, k)).map(([name, cls]) => ({name, cls, lv: 7})), run = RN.newRun({seed: 11 + k, party, heard: new Set()});
+    const miss = run.heroes.filter(h => !run.order.includes(h.id)).length; if (miss) out.push(F('error', 'logic', `A party listed ${party.map(h => h.name).join(', ')} leaves ${miss} of them out of the marching order: they never follow, and a search they begin never ends.`, at)); }
+  const R = FS.stallRuns('catacombs', n, ['brynja', 'brann', 'wren'], 7);
+  for (const b of R.bad) out.push(F('error', 'logic', `A floor held the party: ${b}.`, at));
+  out.push(F('info', 'logic', `${R.runs} contracts in the Greywater Catacombs with a party of three at level 7: the longest with no new room, fight or puzzle ${Math.round(R.worst)} s (fails past ${FS.STALL} s).`, at));
+  return out;
+}
+if (import.meta.url === 'file://' + process.argv[1]){ const n = +(process.argv[2] || 1); const which = process.argv[3] || 'notice,helpers,locks,stalls';
+  const r = []; if (which.includes('notice')) r.push(...await notice({n})); if (which.includes('helpers')) r.push(...await helpers({n})); if (which.includes('locks')) r.push(...await locks({n})); if (which.includes('stalls')) r.push(...await stalls({n}));
   for (const f of r) console.log(f.sev.toUpperCase(), f.area, f.text, f.fix || ''); }

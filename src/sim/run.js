@@ -242,7 +242,7 @@ export function newRun(opts){
     if (mods.survey) run.survey = true;      // a cartographer's survey (Treasury II, sim/scholars.js): the first two traps of each floor known, the lair door read surer
     if (mods.hpOf) for (const h of run.heroes) if (mods.hpOf[h.name] != null) h.hp = Math.min(h.hp, Math.max(1, Math.round(h.maxHp*mods.hpOf[h.name]))); }      // a fight on the road (sim/scene.js): each hero's own hurts
   if (!run.best && opts.guild && opts.guild.best) run.best = opts.guild.best;
-  run.order = run.heroes.slice(1).map(h => h.id);
+  run.order = run.heroes.slice(1).concat(run.heroes.slice(0, 1)).map(h => h.id);      // (everyone: the leader is skipped as it walks, whoever it is. It was everyone but the first, as if the first always led: a party listed Brynja, Brann, Wren is led by Brann, and Brynja, never in the order, never followed, and a search she began never ended; the party stood on the Greywater Catacombs' third floor for an hour, the user's point 20, iq-m5-202)
   // the monster builder's roster for this contract (none in test runs, which keep the M1 skeletons exactly)
   run.roster = opts.monsters || null;
   // the visit's weather (contractOpts; none for test runs and raids): fog shortens sight, rain damps fire, ash feeds it, snow slows, wind spoils arrows
