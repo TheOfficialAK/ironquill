@@ -534,8 +534,8 @@ TOPICS.push(
       const own = pick(hero(g, o && o.name)); if (own) return {k: 'own', piece: own};
       const m = ((o && o.mates) || []).find(n => n !== (o && o.name) && pick(hero(g, n))); return m ? {k: 'mate', mate: m, piece: pick(hero(g, m))} : null; },
     say: L('mate|{mate}\'s {piece} suits them. Makes them look like they mean it.', 'own|This {piece} took some getting used to. I\'d not give it up now.', 'own|wry|Every strap on this {piece} has an opinion about how I sit.',
-      'own|I had the {piece} looked over in town. Good work, whoever made it.', 'mate|Did you see {mate} in that {piece}? You could pick them out across a field.', 'own|There\'s a knack to getting into a {piece} quick. I\'m learning it.',
-      'own|wry|My last one was lighter. This {piece} is warmer, I\'ll give it that.', 'own|awed|First time I wore a {piece} like this, I couldn\'t stop looking at the work in it.'),
+      'own|I had the {piece} looked over in town. Good work, whoever made it.', 'mate|Did you see {mate} in that {piece}? You\'d know them across a field.', 'own|There\'s a knack to getting into a {piece} quick. I\'m learning it.',
+      'own|wry|My last one was lighter. This {piece} is warmer, I\'ll give it that.', 'own|awed|The first {piece} I wore, I couldn\'t stop admiring the work.'),
     ex: L(['own|What do you make of this {piece}?', 'It suits you. Looks like it was made for you.'], ['own|wry|Help me with these straps? This {piece} fights back.', 'Hold still, then.'],
       ['mate|Seen {mate} in that {piece}?', 'Hard to miss. Made to last, that one.'], ['own|You get used to the weight of a {piece}, don\'t you?', 'After a day on the road. Mostly.']),
     house: L('Mind the straps on that {piece} when you hang it up.', 'Oil for the buckles, and the {piece} wants brushing down.')}
