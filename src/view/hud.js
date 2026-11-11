@@ -619,7 +619,7 @@ export class Hud {
       ['TREASURE ROOM', () => this.open({k: 'vault', back: 'hallmap'}), 'treasureRoom'], ['TROPHIES', () => this.open({k: 'room', id: 'trophy', back: 'hallmap'}), 'room:trophy']];
     { const need = PLATES.map(([nm]) => textWidth(nm) + 10), avail = w - 16 - (PLATES.length - 1)*4, sum = need.reduce((a, b) => a + b, 0), one = sum <= avail, extra = one ? (avail - sum)/PLATES.length : 0;      // (plates as wide as their words, never shortened; two to a row where four do not fit)
       let bx = 12, by = ly; PLATES.forEach(([nm, fn, tip], i) => { const bw = one ? Math.floor(need[i] + extra) : Math.floor((w - 20)/2); if (!one && i === 2){ bx = 12; by += 20; }
-        nine(g, 'plate', bx, by, bw, 16, 4); T(g, nm, bx + bw/2, by + 5, CREAM, 'center'); this.hits.push({x: bx, y: by, w: bw, h: 16, fn, tip}); this.dotIf(g, 'hall', nm, bx + bw, by); bx += bw + 4; }); }
+        nine(g, 'plate', bx, by, bw, 16, 4); T(g, nm, bx + bw/2, by + 5, CREAM, 'center'); this.hits.push({x: bx, y: by, w: bw, h: 16, fn, tip}); this.tallLast(); this.dotIf(g, 'hall', nm, bx + bw, by); bx += bw + 4; }); }
     if (!RR && !P) this.tipHit(8, y0 + 4, w - 8, rows.length*10 + 2, 'stage:' + hallStage(G)); else if (P) this.tipHit(8, y0 + 4, w - 8, rows.length*10 + 2, 'building');
     this.headerB = y0 + ph;
     const out = awayNames(G).filter(n => G.heroes[n]).length, home = Object.keys(G.heroes).length - out;
@@ -2043,7 +2043,7 @@ export class Hud {
     panel(g, 4, y0, cw, ph); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     if (CM){ let ly = y0 + 6; this.tipT(g, 'THE COMPANY', 12, ly, GOLD, 'left', 'company'); T(g, coSt, 4 + cw - 8, ly, coSt === 'IN A DUNGEON' ? GOLD : GREEN, 'right'); ly += 11;
       if (WL){ this.waitLine(g, 8, ly - 2, cw - 8, WL); ly += wlH; }
-      pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM)); this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => this.onCompanyMap && this.onCompanyMap(), tip: 'company'}); ly += pl.length*10;      // (tap: the map glides back to the Company)
+      pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM)); this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => this.onCompanyMap && this.onCompanyMap(), tip: 'company'}); this.tallLast(28); ly += pl.length*10;      // (tap: the map glides back to the Company)
       if (prog != null){ g.fillStyle = '#121018'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
       this.tipHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
       for (const row of coRows){ let cx = 12; for (const [t, fn, tip] of row){ const c0 = chip(this, g, cx, ly + 2, t, fn); this.withTip(tip); this.dotIf(g, 'company', t, cx + c0, ly + 2); cx += c0 + 6; } ly += 18; } }
@@ -2054,7 +2054,7 @@ export class Hud {
     const bx = 12 + textWidth(`RANK ${R.rank}`) + 6; if (next){ const lo = RANKS[ri][1]; hbar(g, bx, ly + 2, 32, (R.renown - lo) / (next[1] - lo)); }
     if (rkOne) this.tipT(g, rkText, bx + 38, ly, FAINT, 'left', 'renown'); else { ly += 10; this.tipT(g, rkText, 12, ly, FAINT, 'left', 'renown'); }
     ly += 10; pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM));
-    this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => this.companyView(), tip: 'findCompany'});      // tap where the Company is: COMPANY (iq-m5-172)
+    this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => this.companyView(), tip: 'findCompany'}); this.tallLast(28);      // tap where the Company is: COMPANY (iq-m5-172)
     ly += pl.length*10;
     if (prog != null){ g.fillStyle = '#121018'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
     this.tipHit(8, ly - 2, cw - 8, gl.length*10 + 2, 'cult'); gl.forEach(([l, c]) => { T(g, l, 12, ly, c); ly += 10; });
