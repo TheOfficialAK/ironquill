@@ -331,7 +331,7 @@ export const SCALE = {
   pitprop: {h: [1.1, 1.5]}, gamepole: {h: [1.1, 1.5]}, tiltrail: {h: [.45, .7]}, stand: {h: [1.6, 2.2]}, heraldboard: {h: [1.8, 2.4]}, headframe: {h: [3, 4.2]},
   // the second batch (iq-m5-047): a cog's hull (its sterncastle well over a man; a little higher on the stocks), a rowing
   // boat's gunwale and stem post up to a man's thigh, a charcoal clamp to the waist, a barrow a little over the waist
-  reeds: {h: [.4, .8]}, landing: {h: [.9, 1.4], across: [2, 2]}, bridgestub: {h: [.6, 1.2], across: [2, 2]}, ferryboat: {h: [.25, .8], across: [3, 3]},      // (iq-m5-146: a road scene's crossings; the ferry's rope post a head over a man, the boat's sides to his knee)
+  reeds: {h: [.4, .8]}, landing: {h: [.9, 1.4], across: [2, 2]}, bridgestub: {h: [.6, 1.2], across: [2, 2]}, ferryboat: {h: [.25, .8], across: [3, 3]}, gullsmack: {h: [2.2, 3.4], across: [4, 4]}, seal: {h: [.15, .5], across: [1.5, 2.2]}, wreck: {h: [.6, 1.4], across: [4, 4]}, seacave: {h: [1.2, 2], across: [3, 3]}, hermitcell: {h: [1.2, 1.7], across: [2, 2]},      // (Gull Rock, iq-m5-189: the smack's mast three men up, a grey seal longer than a man lying)      // (iq-m5-146: a road scene's crossings; the ferry's rope post a head over a man, the boat's sides to his knee)
   hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, netrack: {h: [.8, 1.1]}, creels: {h: [.2, .6]}, punt: {h: [.1, .4], across: [2, 2]}, boatshed: {h: [1.4, 2.2]}, plinth: {h: [.5, .75]}, showstand: {h: [.65, 1]}, showcase: {h: [.55, .8]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
   // round 6: a bridge's parapet at a man's hip (its newels at the ends to his shoulder); a cast bell in its frame a head
   // over a man; a tanner's rack of hides at about his height
@@ -340,6 +340,12 @@ export const SCALE = {
   // awning over a man's head, the ropewalk's low roof a head over a man, the tan vats at the waist, the bell mould in its
   // pit a little under the waist, a fire pit's flames knee high
   leanto: {h: [.7, 1.05], across: [2, 2], clear: [.65, 1]}, litter: {h: [.12, .35], across: [2, 2], long: LIE, lie: [.1, .25]}, packmule: {h: [.8, 1.25], across: [2, 2]}, overhang: {h: [1.3, 1.8], across: [3, 3], clear: [1, 1.4]}, delvemouth: {h: [.6, 1.6], across: [3, 3]},
+  // the third batch (iq-m5-189): a cutter's bench at the waist, an ice-fisher's stool and rod at the knee, the holmgang
+  // poles to a man's chest, the cooling channel barely off the ground, a cairn to the waist, the cage wagon's roof and the
+  // stage's frame over a man's head, a smack's mast twice a man, a drovers' pen and its beasts to the waist, the sluice's
+  // wheel over a man's head, a stack of reed to the waist
+  cutwheel: {h: [.5, .9]}, icehole: {h: [.2, .6]}, hazelring: {h: [.7, 1.1], across: [3, 3]}, slagrun: {h: [.03, .2]}, cagewagon: {h: [1.1, 1.7], across: [2, 2]}, stagewagon: {h: [1.4, 2.1], across: [2, 2]},
+  smack: {h: [1.5, 2.4], across: [3, 3]}, cattlepen: {h: [.5, 1], across: [2, 2]}, sluicegate: {h: [1, 1.7]}, reedstack: {h: [.35, .8], across: [2, 2]},
   stack: {h: [3.2, 3.9]}, strongtower: {h: [2.6, 3.2], across: [2, 2]}, shipgoods: {h: [1.4, 1.8], clear: [1.02, 1.4]}, ropebay: {h: [1, 1.3]}, tanvat: {h: [.45, .65]}, castpit: {h: [.5, .8]}, firepit: {h: [.3, .6]}, anchor: {h: [1.4, 1.9]},
   // what a person lies on (iq-m5-055, the user: "the beds' sizes are not proportionate to the size of the persons"): long
   // enough for a grown man and a pillow (LIE), its mattress about knee high (a bedroll on the ground, a couch at the hip)
@@ -365,13 +371,26 @@ export const SCALE = {
    checks both (tools/police/world.mjs scale) */
 export const SPRITE_SCALE = {f_table: [.4, .65], f_desk: [.4, .65], f_maptable: [.4, .65], f_stool: [.25, .45], f_bench: [.25, .5], f_kegs: [.45, .75], f_tub: [.3, .55], f_sauna_bench: [.3, .55],
   f_lectern: [.5, .75], f_altar: [.6, 1], f_bookcase_l: [1, 1.4], f_bookcase_r: [1, 1.4], f_apothecary: [1, 1.4], f_screen: [.7, 1.1], f_stove: [.6, 1]};
+/* a giant's place built to a giant's size (iq-m5-192; the realism audit of 3 Nov: the Frost Giants' Howe "at a giant's
+   scale: furniture and doors scaled up in its rooms"): in a dungeon of these settings (sim/settings.js: the giant's
+   barrow, the Howe) the furniture a giant uses is drawn at the giants' own size against a person (k, the same as the
+   monster builder's giants, sim/monsters.js B.giant.big), and its gates and barriers stand that much taller. What is
+   the dead's or the delvers' own (bones, skulls, candles, webs, gold, chests, shackles, cages, the puzzles' pieces and a
+   key's pedestal) keeps a person's size: the giants did not leave it. The view only (src/view/world.js giantK); the
+   floor's layout, its cells and its paths are unchanged, so no fight or contract changes. The policing holds it
+   (tools/police/follow194.mjs: every kind in it a known sprite, scaled pieces never overlapping one another) */
+export const GIANT_SCALE = {k: 1.45, sets: ['giant'],
+  kinds: ['f_table', 'f_stool', 'f_bench', 'f_throne', 'f_sarc', 'f_sarc_broken', 'f_coffin', 'f_rack', 'f_rack_rust', 'f_barrels', 'f_urn', 'f_urn_s', 'f_desk', 'f_lectern', 'f_bookcase_l', 'f_bookcase_r',
+    'f_altar', 'f_candelabra', 'f_brazier_stone', 'f_sacks', 'statue', 'brazier', 'icrate', 'istand', 'ianvil'],
+  doors: 1.45,
+  beds: ['f_bunk']};      // (a giant's bunk is no person's bed: drawn as the setting's own graves at a giant's size, view/world.js bunkAs, never a bed in 3D)
 /* the Guild Quarter's wall pieces (iq-m5-073, view/walldeco.js), in people: h how tall the piece is, top how high its top
    hangs off the floor. The wall stands about a man and a half (44 of 30 px). Banners, tapestries and windows hang over
    a man's head; shelves, racks, pegs and the notice board at a reach; a sconce at the shoulder */
 export const WALL_SCALE = {wd_shield: {h: [.3, .6], top: [1.05, 1.3]}, wd_arms: {h: [.6, 1], top: [1.15, 1.35]}, wd_banner: {h: [.8, 1.1], top: [1.2, 1.4]}, wd_tapestry: {h: [.65, 1], top: [1.15, 1.35]},
   wd_window: {h: [.55, .8], top: [1, 1.2]}, wd_rack: {h: [.4, .65], top: [1, 1.25]}, wd_armour: {h: [.8, 1.05], top: [1.1, 1.3]}, wd_tools: {h: [.4, .65], top: [1, 1.2]}, wd_shelf: {h: [.5, .75], top: [.95, 1.15]},
   wd_map: {h: [.55, .8], top: [1.1, 1.3]}, wd_portrait: {h: [.45, .65], top: [1, 1.2]}, wd_pegs: {h: [.65, .85], top: [1, 1.2]}, wd_board: {h: [.45, .65], top: [.95, 1.15]}, wd_sconce: {h: [.3, .5], top: [.95, 1.15]},
-  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}};
+  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}, wd_honours: {h: [1, 1.35], top: [1.3, 1.5]}};      // (the Hall of Fame's honours board, iq-m5-191: a tall board, as in old halls)
 export const LIE_IN3D = ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage', 'ianvil'];
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */

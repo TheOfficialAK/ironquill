@@ -771,7 +771,8 @@ class World {
     const Gm = 38;
     for (let j = Math.floor(Y0/Gm); j < (Y0 + CH)/Gm; j++) for (let i = Math.floor(X0/Gm); i < (X0 + CH)/Gm; i++){
       const x = i*Gm + hsh(i, j, 21)*Gm*.8, y = j*Gm + hsh(j, i, 22)*Gm*.8; if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
-      if (kAt(x, y) !== 'peaks' || blockedAt(x, y, 6)) continue; const ridge = n(x/170 + 30, y/170, 3); if (ridge < .5 || hsh(i, j, 24) < .3) continue;      // the mountains stand in ranges along ridges, with high moor between
+      if (kAt(x, y) !== 'peaks' || blockedAt(x, y, 6)) continue;
+      if (zones.some(z => z.place && y > z.y - 10 && y - z.y < z.r + 90 && Math.abs(x - z.x) < z.r + 80)) continue; const ridge = n(x/170 + 30, y/170, 3); if (ridge < .5 || hsh(i, j, 24) < .3) continue;      // the mountains stand in ranges along ridges, with high moor between      // (never a mountain in front of a place, hiding its houses: iq-m5-189, Morrandt under the peaks)
       const e = n(x/120, y/120, 3) + (1800 - y)/4000 + (ridge - .5), sz = e > .7 ? 2 : e > .52 ? 1 : 0;
       place(x, y, A.mountain(sz, Math.floor(hsh(i, j, 23)*5), sz === 2 || y < 1500 ? .38 : sz === 1 ? .22 : 1)); }
     // the new country's marks (iq-m5-187): Whitecrown over the High Fells, the greatest mountain on the map (two ranges'

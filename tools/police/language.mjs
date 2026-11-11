@@ -183,7 +183,7 @@ export async function rendered(lines){
    too often, names in too many lines, the same line again inside a stay, lines too long for a bubble, battle banter too
    long or too light for how the fight is going, cheer while a friend is down, stagey phrasing, exposition, a hero naming
    themself. The camp's happenings are read too, and reported as counts only (the user keeps them private) */
-export const NATURAL = {stampShare: .12, nameShare: .15, repeatShare: .03, long: 84};
+export const NATURAL = {stampShare: .12, nameShare: .15, repeatShare: .03, long: 84, offtopic: .03, replies: 20};      // (offtopic: the share of answers that may go off the line's topic; replies: the fewest answers to read, iq-m5-192)
 export async function natural(o = {}){
   const out = [], NT = await imp('tools/police/naturaltalk.mjs'), at = 'src/sim/voices.js, src/sim/talk.js, src/sim/mood.js, src/sim/chitchat.js';
   const streams = await NT.sampleAll({contracts: {grades: o.grades || [1, 4], secs: o.secs || 1200}, scenes: {max: o.scenes || 6}, views: {seeds: [5150], days: o.days || 5, perHour: 4}});
@@ -207,6 +207,11 @@ export async function natural(o = {}){
   if (R.stamped/n > NATURAL.stampShare) out.push(FR('natural', 'warn', 'language', `A voice's stamp (opener, closer, catchphrase, oath) in ${(100*R.stamped/n).toFixed(1)}% of lines (at most ${100*NATURAL.stampShare}%): a seasoning, not every line.`, 'src/sim/voices.js TALK_TUNE'));
   if (R.named/n > NATURAL.nameShare) out.push(FR('natural', 'warn', 'language', `A friend named in ${(100*R.named/n).toFixed(1)}% of lines (at most ${100*NATURAL.nameShare}%).`, 'src/sim/voices.js trimNames'));
   const rep = pub('repeat'), npub = n - ((R.bySrc['camp happenings'] || {}).n || 0); if (rep/Math.max(1, npub) > NATURAL.repeatShare) out.push(FR('natural', 'warn', 'language', `The same line again inside a stay: ${rep} of ${npub} lines heard (in ${ex('repeat')}).`, at));
-  out.push(F('info', 'language', `Natural talk: ${n} lines heard (${Object.entries(R.bySrc).map(([s, v]) => `${s} ${v.n}`).join(', ')}); named ${(100*R.named/n).toFixed(1)}%, stamped ${(100*R.stamped/n).toFixed(1)}%, stiff ${(100*R.stiff/n).toFixed(1)}%; ` +
+  // replies follow the line (iq-m5-192, the rules ledger's gap): every answer read against the line it answers; an answer
+  // on a topic of its own (food, gold, sleep, grief) to a line about another is off the line; a few may happen in a long
+  // talk, more is scripted ping-pong
+  { const off = pub('reply-offtopic'); if (R.replies < NATURAL.replies) out.push(FR('natural', 'warn', 'language', `Only ${R.replies} answers were heard to read against their lines (at least ${NATURAL.replies} wanted): the replies check has too little to go on.`, 'tools/police/naturaltalk.mjs'));
+    else if (off > Math.max(1, NATURAL.offtopic*R.replies)) out.push(FR('natural', 'error', 'language', `Answers that do not follow the line: ${off} of ${R.replies} (at most ${100*NATURAL.offtopic}%), in ${ex('reply-offtopic')}.`, 'src/sim/mood.js ANSWER, src/sim/talk.js', 'The rule: natural talk (3 Nov), answers follow what was said.')); }
+  out.push(F('info', 'language', `Natural talk: ${n} lines heard (${Object.entries(R.bySrc).map(([s, v]) => `${s} ${v.n}`).join(', ')}); answers ${R.replies} (${R.topical} with a topic each side), named ${(100*R.named/n).toFixed(1)}%, stamped ${(100*R.stamped/n).toFixed(1)}%, stiff ${(100*R.stiff/n).toFixed(1)}%; ` +
     Object.entries(K).filter(([k]) => k !== 'stiff').map(([k, v]) => `${k} ${v}`).join(', ') + '. By ear: node tools/talkaudit114.mjs --sample=40.', 'tools/talkaudit114.mjs'));
   return out; }

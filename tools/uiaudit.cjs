@@ -28,7 +28,9 @@ const STATES = [
   ['contract', `q.hud.open({k: 'contract'});`],
   ['log', `q.hud.open({k: 'log'});`],
   ['map', `q.hud.open({k: 'map'});`],
-  ['guild', `q.hud.open({k: 'guild'}); q.guild.charter.edicts = ['servants', 'cleric', 'potions']; q.hud.edictInfo = 'Clear servants first: Kill a boss\\'s summoned servants before the boss.';`],
+  // the lair door's card (GO IN / FALL BACK), the rules ledger's gap held by eye till iq-m5-192: drawn over the dungeon with the Steward's call
+  ['lair-door', `q.hud.modal = null; q.hud.banner = null; q.hud.toast = null; const r = q.run; r.state = 'run'; r.bossName = r.bossName || 'The Bone Warden'; r.door = {t: 8, call: {word: 'grim', back: true}, odds: .41}; r.doorPick = null; await new Promise(z => setTimeout(z, 300));`],
+  ['guild', `if (q.run) q.run.door = null; q.hud.open({k: 'guild'}); q.guild.charter.edicts = ['servants', 'cleric', 'potions']; q.hud.edictInfo = 'Clear servants first: Kill a boss\\'s summoned servants before the boss.';`],
   ['roster', `q.hud.open({k: 'roster'});`],
   ['hall', `const G = q.guild; G.gold = 9000; G.materials = {scrap: 40, dust: 20, essence: 4, ember: 1}; G.rooms = {barracks: 1, tavern: 2, vault: 1}; if (!G.project){ const m = await import('/src/sim/hall.js'); m.startProject(G, 'infirmary', {materials: true}); G.project.objectives[0].accepted = true; } q.hud.open({k: 'build', back: 'hallmap'});`],
   ['room', `q.hud.open({k: 'room', id: 'archive'});`],
@@ -50,7 +52,10 @@ const STATES = [
   ['hallmap-npc', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 1500)); const H = q.hall, w = [...H.walkers.values()].filter(w => w.staff && !w.upstairs).sort((a, b) => (H.doingOf(b).length) - (H.doingOf(a).length)).find(w => { const I = H.personInfo(w.id, q.guild); return I && I.worth; }); if (w){ H.cam = [w.x, w.y]; q.hud.onNpc(w.id); } await new Promise(r => setTimeout(r, 800));`],      // someone of the Quarter tapped: their card, their day in its words (iq-m5-168)
   ['hallmap-room', `q.hud.npc = null; q.hud.open({k: 'room', id: 'tavern', back: 'hallmap'});`],
   ['ladder-note', `const L = await import('/src/sim/ladder.js'); L.fixLadder(q.guild); q.guild.realm.ladder.notes = [{grade: 6, items: L.ladderAt(6).map(x => ({name: x.name, what: x.what}))}]; q.hud.open({k: 'hallmap'}); q.hall.cam = null; await new Promise(r => setTimeout(r, 1500));`],      // the what's-new note (iq-m5-077)
-  ['curios', `if (q.guild.realm.ladder) q.guild.realm.ladder.notes = []; q.hud.open({k: 'curios', back: 'hallmap'});`],      // the cabinet of curiosities (its words clear of the X)
+  ['curios', `if (q.guild.realm.ladder) q.guild.realm.ladder.notes = []; q.hud.open({k: 'curios', back: 'hallmap'});`],
+  ['collections', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'collections', prev: q.hud.modal});`],      // the five books and the boons together (iq-m5-191)
+  ['deeds', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'collections', prev: q.hud.modal}); const D = await import('/src/sim/deeds.js'); D.checkDeeds(q.guild); q.hud.open({k: 'deeds', prev: q.hud.modal});`],
+  ['fame', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'collections', prev: q.hud.modal}); q.hud.open({k: 'fame', prev: q.hud.modal});`],      // the cabinet of curiosities (its words clear of the X)
   ['hallmap-note', `q.hud.open({k: 'hallmap'}); q.hud.note = {text: 'The Steward will work towards it.', t: 0};`],
   ['hero-note', `q.hud.open({k: 'hero', id: q.run.heroes[1].id}); q.hud.note = {text: 'Vigilant: better at spotting traps and hidden things.', t: 0};`],
   ['stash', `const G = q.guild; q.hud.open({k: 'stash', page: 0}); q.hud.sel = G.stash.slice().sort((a, b) => (b.affixes || []).length - (a.affixes || []).length)[0]?.uid;`],
@@ -71,6 +76,14 @@ const STATES = [
   ['site-charted', `q.hud.open({k: 'site', id: 'sexton', back: 'realm'}); const st = q.guild.realm.sites.sexton; st.clears = 3; st.visits = 4; st.last = 2; st.grown = 2; st.quietUntil = q.guild.clock + 3000;`],
   ['site-rumour', `q.hud.open({k: 'site', id: 'catacombs', back: 'realm'}); q.guild.realm.sites.catacombs.state = 'rumour';`],
   ['feed', `const F = q.guild.realm.feed; for (let i = 0; i < 30; i++) F.push({day: 3 + i, text: i % 3 ? 'Brann, Wren, Odrin and Brynja set out for The Greywater Catacombs (Grade II).' : 'Cleared Hollow Oak Tomb (Grade I): +15 renown.', good: !(i % 3)}); q.hud.open({k: 'feed', back: 'realm'});`],
+  // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192): the feed's plate, then the sheet with four to watch
+  ['beyond', `const B = await import('/src/sim/beyond.js'), g = q.guild, ns = Object.keys(g.heroes); window.__beyondWas = JSON.stringify(g.realm.beyond || null); g.realm.beyond = {n: 0, list: []};
+    B.noteBeyond(g, {kind: 'cultraid', seed: 11, party: B.townWatch(2, 14), lv: 14, grade: 2, won: false, night: true, land: {region: 'vellmarch'}, where: 'Millbrook', sub: 'The watch of Millbrook', line: 'The Ashen Cult raided Millbrook.'});
+    B.noteBeyond(g, {kind: 'squad', seed: 12, party: B.snapParty(g, ns.slice(0, 3)), lv: 12, grade: 2, fam: 'undead', won: true, land: {terrain: 'farm'}, where: 'Reedmarsh Crypt', sub: 'The Grey Pennants at Reedmarsh Crypt', line: 'The Grey Pennants cleared Reedmarsh Crypt.'});
+    B.noteBeyond(g, {kind: 'rescue', seed: 13, party: B.snapParty(g, ns.slice(0, 4)), lv: 12, grade: 2, won: true, by: 'village', land: {terrain: 'farm'}, where: 'the Barrow of Ashes', sub: 'Out of the Barrow of Ashes', line: 'Bearers from Millbrook carried the Company out of the Barrow of Ashes.'});
+    B.noteBeyond(g, {kind: 'lend', seed: 14, party: B.snapParty(g, ns.slice(0, 1)), lv: 12, grade: 2, won: true, land: {terrain: 'farm'}, where: 'Greywater', sub: 'A hero lent to the Iron Wolves', line: 'A hero went to help the Iron Wolves.'}); g.realm.loans = (g.realm.loans || []).concat([{beyond: g.realm.beyond.n, phase: 'job', audit: true}]);
+    q.hud.open({k: 'feed'}); q.hud.open({k: 'beyond', prev: q.hud.modal});`],
+  ['beyond-done', `const g = q.guild; g.realm.loans = (g.realm.loans || []).filter(L => !L.audit); g.realm.beyond = JSON.parse(window.__beyondWas || 'null') || {n: 0, list: []}; q.hud.open({k: 'feed'});`],
   ['away', `const L = []; for (let i = 0; i < 40; i++) L.push({day: 2 + Math.floor(i/6), name: ["Miller's Barrow", "Sexton's Cellar", 'Hollow Oak Tomb', 'Greywater Catacombs'][i % 4], won: i % 5 !== 0, floors: 1, gold: 120 + i*7, items: 4, best: i % 7 === 0 ? {name: 'Whisperthorn', rar: 'leg', power: 120} : null, fallen: [], injured: []});
     q.guild.realm.report = {hours: 61.5, lived: 2.6, days: 8, log: L, levels: [['Brann', 4, 9], ['Wren', 4, 9], ['Odrin', 4, 8], ['Brynja', 4, 9]], gold: 18350, renown: 640, rank: 'E', rooms: true, feed: [], gone: []}; q.hud.open({k: 'away'});`],
   ['town', `q.guild.gold = 5000; q.guild.realm.renown = 400; q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 1500));`],

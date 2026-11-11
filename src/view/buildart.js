@@ -125,6 +125,48 @@ const USE = {
   lifeboathouse: {st: [1, 1], tall: 1.3, wide: 1, steep: 1.1, sign: 'buoy', chim: 0},
   churchhouse: {st: [2, 2], chim: 2, sign: 'ale', flowers: 1},
   prizebooth: {st: [1, 1], tall: 1.2, sign: 'fist', awning: 1},
+  // the third batch (iq-m5-189): Highmoor's rolls room (the library's old wing: two storeys of dressed stone under a hip
+  // roof, dormers, a bundle of rolls over the door) and the Rag Court (one low storey patched with sailcloth, a beggar's
+  // bowl); Saltmere's smack-masters' house (a net) and the Customs House (stone, the Crown's banner, a crown, barred);
+  // Cinderhold's Cutters' Hall (a cut stone) and its great furnace house (one tall storey under a great stack, soot, a
+  // ladle); Hrimgard's ice-fishers' hut (a turf roof, a hook) and the lawspeaker's house (steep, carved gable horns, an
+  // axe); Reedmarsh's knot-cord house (steep, a knot) and the bell boatman's house (a bell); Greywater's militia hall
+  // (long, a bell cote, crossed pikes); Millbrook's sluice house (a mill wheel); Thornby's hedgers' shed (low and wide, a
+  // billhook) and the drovers' bothy (an ox); Fenwick's reed store (tall and steep, a sheaf of reed) and the herb-wife's
+  // cottage (flowers, a leaf); Ashby's carters' shelter (wide, a wheel); Coldwater's pass-keeper's house (two storeys, a
+  // horn) and the refuge (thick, two chimneys, a flame); Gullhaven's driftwood store (low, a shell) and the cliff-men's
+  // hut (an egg); at a fair the mummers' tent (a mask) and the beast show (a paw), a caravan master's pavilion (scales), a
+  // war camp's command tent (a sword), a new village's common hut (an axe), and the fitters' shop (its place's craft:
+  // FITTER_SIGN)
+  rollsroom: {st: [2, 2], imp: 1, roof: 'hip', dormers: 1, chim: 1, sign: 'rolls', quoins: 1},
+  ragcourt: {st: [1, 1], tall: 1.1, poor: 1, chim: 1, sign: 'bowl', awning: 1},
+  smackhouse: {st: [1, 2], chim: 1, sign: 'net', wide: 1},
+  customhouse: {st: [2, 2], imp: 1, roof: 'hip', banner: 1, quoins: 1, chim: 1, sign: 'crown', barred: 1},
+  cuttershall: {st: [2, 2], tall: 1.15, chim: 1, sign: 'facet', banner: 1, quoins: 1},
+  furnacehouse: {st: [1, 1], tall: 1.55, big: 1, soot: 1, chim: 1, bigChim: 1, sign: 'ladle', wide: 1},
+  icehut: {st: [1, 1], chim: 1, sign: 'hook', roofMat: 'turf'},
+  lawhouse: {st: [1, 1], tall: 1.35, steep: 1.35, chim: 1, sign: 'axe', banner: 1, horns: 1},
+  cordhouse: {st: [1, 1], tall: 1.2, steep: 1.3, chim: 1, sign: 'knot'},
+  // the houses' seats (iq-m5-189): the house's great hall, tall under a hip roof, arched doors and its banner in the house's colours (b.cols)
+  seathall: {st: [1, 1], tall: 1.45, imp: 1, roof: 'hip', banner: 1, arched: 1, chim: 2, quoins: 1, wide: 1},
+  bellhut: {st: [1, 1], chim: 1, sign: 'bell'},
+  militiahall: {st: [1, 1], tall: 1.35, wide: 1, chim: 1, sign: 'lances', banner: 1, tower: 'bell'},
+  sluicehouse: {st: [1, 2], chim: 1, sign: 'wheel'},
+  hedgeshed: {st: [1, 1], tall: .95, wide: 1, steep: .9, sign: 'bill', chim: 0},
+  droveyard: {st: [1, 1], chim: 1, sign: 'ox'},
+  reedstore: {st: [1, 1], tall: 1.4, steep: 1.3, wide: 1, sign: 'sheaf', chim: 0},
+  herbhouse: {st: [1, 1], chim: 1, sign: 'leaf', flowers: 1},
+  cartyard: {st: [1, 1], tall: 1.1, wide: 1, sign: 'wheel', chim: 1},
+  passhouse: {st: [2, 2], chim: 1, sign: 'horn', quoins: 1},
+  refuge: {st: [1, 1], tall: 1.15, chim: 2, sign: 'flame', quoins: 1},
+  driftstore: {st: [1, 1], wide: 1, steep: .95, sign: 'shell', chim: 0},
+  eggerhut: {st: [1, 1], chim: 1, sign: 'egg'},
+  mummerscart: {st: [1, 1], tall: 1.2, sign: 'mask', awning: 1},
+  beastwagon: {st: [1, 1], tall: 1.15, sign: 'paw', awning: 1},
+  masterwagon: {st: [1, 1], tall: 1.2, sign: 'scales', banner: 1},
+  commandtent: {st: [1, 1], tall: 1.3, sign: 'sword', banner: 1},
+  settlerhut: {st: [1, 1], chim: 1, sign: 'axe'},
+  fitter: {st: [2, 2], chim: 1, sign: 'shears', awning: 1, flowers: 1},
   // the new districts (round 6, sim/districts.js), each city its own: Highmoor's Merchant Companies' Hall (three storeys,
   // a pyramid tower and the companies' banner, a bale-mark over the door) and glassworks (one tall storey, a great
   // smoking chimney, a goblet sign); Saltmere's ship chandler's (two storeys, an awning, a lantern) and ropewalk (long,
@@ -198,7 +240,10 @@ const GUILD_SHUTTER = '#46586e';
 
 /* Cinderhold's buildings that work with fire (iq-m5-085): a furnace mouth glowing at the foot of a wall, its soot fanned
    up the stone above it, sparks at the mouth, its light on the street at night */
-const HOT = {smithy: 1, forge: 1, anvilhall: 1, bellfoundry: 1, glassworks: 1, pithead: 1, bothy: 1};
+const HOT = {smithy: 1, forge: 1, anvilhall: 1, bellfoundry: 1, glassworks: 1, pithead: 1, bothy: 1, furnacehouse: 1, cuttershall: 1};
+/* the fitters' shop reads its place's own craft (iq-m5-189): furs in Hrimgard, oilcloth in Reedmarsh, ash veils in
+   Cinderhold, sharkskin in Saltmere, silk in Highmoor */
+export const FITTER_SIGN = {hrimgard: 'hide', reedmarsh: 'drop', cinderhold: 'veil', saltmere: 'shark', highmoor: 'spool'};
 /* where a hot building's furnace mouth goes: on the front (A) or side (B) wall, as far from its doors as it can be, at
    least a pace and a half off them and a tile in from the corners; null when no wall has room */
 function furnOf(b, doors){ for (const side of b.w >= 4 ? ['A', 'B'] : ['B', 'A']){ const len = side === 'A' ? b.w : b.h; if (len < 3) continue; let best = null, bd = -1;
@@ -227,10 +272,10 @@ export function makeSpec(b, P){
   const steep = (st.steep || 1)*(u.steep || 1)*(look.roof === 'thatch' ? 1.12 : 1);
   return {kind: 'house', w: b.w, h: b.h, svc: b.svc, seed, storeys, hz, roof, ridge, steep, imp, poor, style: STYLE_KEY.get(st) || 'town', grandPalace: b.grand === 'palace',
     wall: u.wall || look.wall, base: u.wall || (imp || poor ? look.wall : st.base || look.wall), timber: !u.wall && !!st.timber && !imp && !(poor && look.wall === 'wattle' && rf(4) < .5), roofMat: u.roofMat || look.roof,
-    soot: !!(st.soot || u.soot), chim: b.chim || (u.chim != null ? u.chim : 0), big: !!u.big, sign: u.sign, awning: u.awning, banner: G && G.banner || u.banner, flowers: u.flowers || (b.svc === 'home' && !poor && rf(5) < .45 && st.wall !== 'logs'),
+    soot: !!(st.soot || u.soot), chim: b.chim || (u.chim != null ? u.chim : 0), big: !!u.big, sign: b.svc === 'fitter' && FITTER_SIGN[P.id] || u.sign, awning: u.awning, banner: G && G.banner || u.banner, flowers: u.flowers || (b.svc === 'home' && !poor && rf(5) < .45 && st.wall !== 'logs'),
     dormers: u.dormers || (b.svc === 'home' && storeys >= 2 && rf(6) < .35), tower: G && G.tower || u.tower, towers: u.towers, ...(G ? {tw: G.tw, grand: b.grand} : {}), arched: u.arched, wide: u.wide, steam: u.steam,
     ...(u.arcade ? {arcade: 1} : {}), ...(u.barred ? {barred: 1, ironDoor: 1} : {}), ...(u.quoins ? {quoins: 1} : {}), ...(u.horns ? {horns: 1} : {}), ...(u.louvre ? {louvre: 1} : {}), ...(u.bigChim ? {bigChim: 1} : {}),
-    shutter: SHUTTER[h0(7) % SHUTTER.length], bannerC: BANNER[h0(8) % BANNER.length], doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side),
+    shutter: SHUTTER[h0(7) % SHUTTER.length], bannerC: b.cols || BANNER[h0(8) % BANNER.length], doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side),
     snow: !u.roofMat && look.roof === 'snow', ...(st.soot ? cinderOf(b, u) : {})};
 }
 /* a building of the Cinder Reach (iq-m5-085): its stone dressed and sooted, iron at its doors and windows, a furnace mouth
@@ -260,7 +305,7 @@ function guildSpec(b, P, st, seed, h0){
 export function guildKey(b, P){ const sp = makeSpec(b, P);
   return (P.id || 'hall') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.raising ? ':r' + sp.raising : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join('') + (P.banner ? ':' + P.banner.join('') : '') + (P.arms ? ':' + P.arms.div + '/' + P.arms.em : ''); }      // (the guild's livery: new colours, new banners, sim/livery.js)
 function tentSpec(b, P, st, seed, u, rf){
-  const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune';
+  const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune' || b.svc === 'mummerscart' || b.svc === 'beastwagon';
   const ground = P.region === 'frostspine';
   return {kind: 'tent', w: b.w, h: b.h, svc: b.svc, seed, hz: big ? 14 : 8, roof: big && rf(1) < .5 ? 'hip' : 'gable', ridge: b.w >= b.h ? 'x' : 'y', steep: big ? 1.15 : 1.3, storeys: 1,
     wall: 'canvas', base: 'canvas', roofMat: 'canvas', stripes: stripes ? (b.svc === 'fortune' ? STRIPE[3] : STRIPE[(seed >>> 4) % STRIPE.length]) : null, snow: ground, pennant: BANNER[(seed >>> 6) % BANNER.length],
@@ -289,7 +334,15 @@ const ICON = {
   ale: ['######', '#####.', '.####.', '.####.', '..##..', '.####.'], fist: ['.####.', '######', '######', '#####.', '.####.', '..##..'],
   // the new districts (round 6)
   bale: ['######', '#.##.#', '##..##', '##..##', '#.##.#', '######'], glass: ['######', '#....#', '.#..#.', '..##..', '..##..', '.####.'], rope: ['.####.', '#....#', '#.##.#', '#.##.#', '#....#', '.####.'],
-  assay: ['#.##.#', '######', '#.##.#', '......', '.####.', '..##..'], bell: ['..##..', '.####.', '.####.', '.####.', '######', '..##..'], hide: ['#....#', '.####.', '.####.', '######', '.####.', '#....#']};
+  assay: ['#.##.#', '######', '#.##.#', '......', '.####.', '..##..'], bell: ['..##..', '.####.', '.####.', '.####.', '######', '..##..'], hide: ['#....#', '.####.', '.####.', '######', '.####.', '#....#'],
+  // the third batch (iq-m5-189)
+  rolls: ['.####.', '#....#', '.####.', '.####.', '#....#', '.####.'], bowl: ['......', '#....#', '#....#', '.####.', '..##..', '.####.'], net: ['#.#.#.', '.#.#.#', '#.#.#.', '.#.#.#', '#.#.#.', '.#.#.#'],
+  crown: ['#.##.#', '#.##.#', '######', '######', '.####.', '......'], facet: ['..##..', '.#..#.', '######', '#.##.#', '.#..#.', '..##..'], ladle: ['#.....', '.#....', '..#...', '..####', '..####', '...##.'],
+  hook: ['..##..', '...#..', '...#..', '#..#..', '#..#..', '.##...'], axe: ['.###..', '#####.', '.####.', '..#...', '..#...', '..#...'], knot: ['.##...', '#..#..', '#.##.#', '.##..#', '...#.#', '....#.'],
+  ox: ['#....#', '.####.', '######', '.####.', '.#..#.', '.#..#.'], bill: ['.###..', '#..#..', '...#..', '...#..', '...#..', '...#..'], leaf: ['...###', '..####', '.####.', '####..', '.#....', '#.....'],
+  wheel: ['.####.', '#.##.#', '######', '######', '#.##.#', '.####.'], shell: ['.####.', '#.##.#', '#.##.#', '######', '.####.', '..##..'], egg: ['..##..', '.####.', '.####.', '######', '######', '.####.'],
+  mask: ['######', '#.##.#', '######', '######', '#....#', '.####.'], paw: ['#.#.#.', '......', '.###..', '#####.', '#####.', '.###..'], drop: ['..#...', '.###..', '.###..', '#####.', '#####.', '.###..'],
+  veil: ['######', '######', '#.##.#', '######', '.#..#.', '..##..'], shark: ['...#..', '..##..', '.###..', '####..', '######', '......'], spool: ['######', '.####.', '.#..#.', '.####.', '.####.', '######']};
 
 /* paints spec sp into a canvas: returns {cv, ox, oy (the canvas's top-left relative to the footprint's top corner on
    screen), strips [{x, y0, y1, k}], wins [x, y, w, h], glass, chim [x, y, soot], ridges [[x0, y0, x1, y1]], px} */
