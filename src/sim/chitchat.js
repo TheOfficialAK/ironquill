@@ -12,6 +12,10 @@ import { seasonAt } from './calendar.js';
 import { precipFalls } from '../world/rules.js';
 import { FORGE_SAY } from './powertalk.js';
 import { POWERS } from './powers.js';
+import { FEATURES, TIER_NEWS_DAYS } from './talkbank.js';
+import { ROOMS } from './hall.js';
+import { hallCondition } from './hallstage.js';
+import { the } from './words.js';
 /* the sky as it is said where they are (iq-m5-094): a wet day falls as snow in the cold country in the depth of winter
    (world/rules.js precipFalls, as the views draw it), so the talk is of snow there, not rain. Talk only */
 function skyOf(g, o){ const W = weatherAt(g); if (W.k !== 'rain' && W.k !== 'storm') return W; const P = o && o.place ? placeById(o.place) : null, n = P ? NODES[P.node] : [HALL.x, HALL.y];
@@ -76,6 +80,8 @@ export function heroChat(g, name, where, o, rnd){
   if (where === 'hall') add(HALL_SAY, 2);
   if (where === 'hall' && g.forge){ const day = Math.floor((g.clock || 0)/DAY), R = g.forge.roll || {}, L = Object.entries(R).filter(([id, e]) => POWERS[id] && e && e.day != null && day - e.day <= 3).sort((a, b) => b[1].day - a[1].day)[0], I = g.forge.lastImprint;      // the forge's news (iq-m5-199)
     if (L) add(FORGE_SAY.learned, 2.5, {power: POWERS[L[0]][0]}); if (I && POWERS[I.pid] && day - I.day <= 3) add(FORGE_SAY.imprinted, 3, {power: POWERS[I.pid][0]}); }
+  if (where === 'hall' && g.hallNews && ROOMS[g.hallNews.room] && Math.floor((g.clock || 0)/DAY) + 1 - (g.hallNews.day || 0) <= TIER_NEWS_DAYS) add(FEATURES.tierRaised.lines, 2.5, {room: the(ROOMS[g.hallNews.room].name)});      // a room raised past tier III (iq-m5-218)
+  if (where === 'hall' && hallCondition(g) >= 5) add(FEATURES.hallProud.lines, .5);
   if (where === 'camp') add(CAMP_SAY, 2);
   // a newcomer's own weeks (iq-m5-147, sim/newtalk.js): their own lines while they find their feet, and a founder's word
   // about one of them who is there (a founder only: the newcomer's friends at the hall are the founders)

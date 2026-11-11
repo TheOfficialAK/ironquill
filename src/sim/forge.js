@@ -254,14 +254,15 @@ function reforge(g, it, wearer, r, ai){
 export function forgeTick(g, secs, away){
   const F = fixForge(g); if (!F.queue.length) return;
   // (iq-m5-218, G3: a tier IV forge's second hearth works two orders at once, a tier V's trip hammer 15% quicker)
-  const FX = forgeFx(tierOf(g)), A = new Set(away || []), busy = new Set();
+  const FX = forgeFx(tierOf(g)), A = new Set(away || []), taken = new Set(), ok = j => !j.fid || !(() => { const at = findItem(g, j.fid); return at && A.has(at.where); })();   // gear out on a contract waits for its wearer
+  const first = F.queue.filter(ok).slice(0, FX.lanes); for (const j of first) taken.add(j);      // each hearth starts on its own order
   for (let lane = 0; lane < FX.lanes; lane++){
-    let left = secs * smithSpeed(g, away) * FX.fast;
-    while (left > 0 && F.queue.length){
-      const job = F.queue.find(j => !busy.has(j) && (!j.fid || !(() => { const at = findItem(g, j.fid); return at && A.has(at.where); })()));   // gear out on a contract waits for its wearer
-      if (!job) break;
+    let left = secs * smithSpeed(g, away) * FX.fast, job = first[lane];
+    while (left > 0 && job){
       const d = Math.min(left, job.left); job.left -= d; left -= d;
-      if (job.left <= 0){ F.queue.splice(F.queue.indexOf(job), 1); finish(g, job); } else busy.add(job);
+      if (job.left > 0) break;
+      F.queue.splice(F.queue.indexOf(job), 1); finish(g, job);
+      job = F.queue.find(j => !taken.has(j) && ok(j)); if (job) taken.add(job);
     }
   }
 }

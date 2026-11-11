@@ -195,6 +195,7 @@ const traitHas = (h, t) => (h.traits || []).includes(t);
 export const injured = (g, h) => (h.injuredUntil || 0) > (g.clock || 0);
 function finishProject(g){
   const p = g.project; g.rooms[p.room] = p.tier; g.project = null;
+  if (p.tier > 3 && !ROOMS[p.room].lodging) g.hallNews = {room: p.room, tier: p.tier, day: dayOf(g)};      // (iq-m5-218: what heroes at home talk about, sim/talkbank.js; read only by the talk)
   const perks = p.objectives.filter(o => o.done && o.reward === 'perk'); for (const o of perks){ g.perks = g.perks || {}; g.perks[p.room] = (g.perks[p.room] || 0) + 1; }
   note(g, `${The(ROOMS[p.room].name)} is finished${p.tier > 1 ? ' (tier ' + p.tier + ')' : ''}. ${ROOMS[p.room].eff(p.tier)}.`);
 }
