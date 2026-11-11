@@ -34,7 +34,7 @@ const BY_ACT = {
   harvesthome: ['Last-Sheaf', 'of the Harvest'], wake: ['the Tug-Puller', 'of the Rope'], fortune: ['the Far-Seer'], prizering: ['the Unthrown', 'Ring-Breaker']};
 /* a place's own, when what was done most has no form of its own */
 const BY_PLACE = {highmoor: 'the Highmoor Blade', saltmere: 'the Saltmere Lantern', cinderhold: 'Ash-Hand', hrimgard: 'Frost-Friend', reedmarsh: 'Reed-Walker', town: 'the Grey\'s Own',
-  millbrook: 'of the Mill Road', thornby: 'of the Hedges', fenwick: 'Fen-Friend', ashby: 'Soot-Brow', coldwater: 'of the Pass', gullhaven: 'of the Cove'};
+  millbrook: 'of the Mill Road', thornby: 'of the Hedges', fenwick: 'Fen-Friend', ashby: 'Soot-Brow', coldwater: 'of the Pass', gullhaven: 'of the Cove', cragfoot: 'Fell-Walker', fernhythe: 'of the Greenwood', larkspire: 'Leaf-Friend'};
 /* a name with its local title: "Brann the Eel-Catcher", "Wren of the Long Hunt", "Odrin Long-Legs" */
 export const withEpithet = (name, form) => `${name} ${form}`;
 /* the hero's local titles: [{place, form, act, day}] */
