@@ -1,4 +1,4 @@
-# Checkpoint addendum (11 Nov 2026): iq-m5-244 (built as iq-m5-217) on branch `work-sets217` (the equipment spec's G5, item sets; from main at iq-m5-199, merged with main at iq-m5-209, iq-m5-228, iq-m5-233, iq-m5-237 and iq-m5-242; pushed, not on main)
+# Checkpoint addendum (11 Nov 2026): iq-m5-244 (built as iq-m5-217) on branch `work-sets217` (the equipment spec's G5, item sets; from main at iq-m5-199, merged with main at iq-m5-209, iq-m5-228, iq-m5-233, iq-m5-237, iq-m5-242 and iq-m5-243; pushed, not on main)
 Decision 7A, signed off 7 Nov: six sets of four (five regions and the wanderers'), two- and four-piece bonuses, a master's drop in the home region's Grade V+ dungeons decided before the contract from its own stream, each set's quest in one dungeon with bad-luck protection only there (sure by the fifth dry run, never said), seals from a second copy and four seals into a missing piece at the forge, the card's set block in sea-green, each set's own trims, icons and floor sprites (`tools/art/sets217.py`), the forge's SETS tab, the quest book's AN ITEM SET. Talk: `sim/settalk.js` (204 private lines) and, merged with main at iq-m5-202, the talk bank's situation `sets` with FEATURES `iq-m5-217` (the parent's word: main's registry, not one of our own). Checks `tools/police/sets217.mjs`; details in `docs/m5-living.md`.
 
 # Checkpoint addendum (11 Nov 2026): iq-m5-242 on branch `work-armour242` (armour by type; from main at iq-m5-235, merged with main at iq-m5-237; pushed, not on main)
@@ -579,3 +579,12 @@ Each engine's one error is the same Battle AI check named above (failing on main
 After the last merge (iq-m5-229): determinism "same" on all 25 cases and every one identical to main (night camp four's stall is
 gone on main); the language engine's words-fit, natural talk and talk-for-every-feature checks, every file parsing and the offline
 shell pass.
+
+## Addendum, 11 Nov: iq-m5-243 (built as iq-m5-215, branch `work-uiguard215`, from main at 5bf706d, merged with `work-uifix203` and main at iq-m5-201, iq-m5-209, iq-m5-229 and iq-m5-233)
+The history audit's recommendations 5, 6, 7 and 10 (signed off "all as per your recommendations"): the navigation round
+trip and the HUD's blank-sheet guard (`tools/navtrip215.cjs`); the UI audit's worst case on the iPhone 16 Pro and the 17 Pro Max (the user's rule of 11 Nov: the game is for the 16 Pro and newer),
+the HUD's reserved rectangles kept clear by every label, tap targets grown to a thumb's size (`src/view/tapslop.js`) and held
+to 40 CSS px, the chronicle's three lines, every target pressed; one number formatter (`src/sim/numfmt.js`) and the
+raw-number rules on every surface; the anti-flicker probe (`tools/flicker215.cjs`). Checks `tools/police/uiguard215.mjs`,
+`tools/police/numbers215.mjs`; details in `docs/m5-living.md`. The user's decision (11 Nov, "follow your recommendations"): buttons 40 CSS px after
+their tap areas grow, full-width rows 28, rows between 28 and 44 warnings for a later layout build; all fixed in this build. Built on uifix203, so it lands after it; the parent may renumber the token.

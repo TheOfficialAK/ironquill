@@ -12,6 +12,7 @@
    and ventures (sim/ledger.js IN_KINDS.holdings). The overlap rules: ventures carry goods, never items (the trading
    post sells adventurers' finds, the auction its lots); the changing world's caravans are their own.
    State: g.realm.tre.ventures = [{id, from, to, mode, goods, stake, fee, start, end, back, at, fate, k, told, state}]. */
+import { whole } from './numfmt.js';
 import { rng, hashSeed } from './rng.js';
 import { HOUR, dayNo } from './realm.js';
 import { PLACES, placeById } from './world.js';
@@ -29,7 +30,7 @@ const LINES = {fair: ['The {goods} sold well enough in {to}', 'A steady market i
   lost: ['Bandits took the {goods} on the road to {to}', 'A fire in a {to} warehouse took the {goods}'], windfall: ['{to} was short of {goods}, and paid what was asked', 'The {goods} reached {to} the week the price doubled']};
 const SHIP_LOST = ['A storm off the coast sent the cargo of {goods} to the bottom', 'Pirates took the ship and the {goods} with it'];
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
-const money = v => Math.round(v).toLocaleString('en');
+const money = v => whole(v);
 export const fixVentures = g => { const T = fixTreasury(g); if (!T) return []; return T.ventures || (T.ventures = []); };
 export const venturesOut = g => fixVentures(g).filter(v => v.state === 'out');
 export const shareOf = (g, size) => trePrice(g, VENTURE_TUNE[size], 1, 1000);

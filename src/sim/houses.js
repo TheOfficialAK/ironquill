@@ -5,6 +5,7 @@
    The houses take turns holding a Guild Ball in Greywater's square every ten days or so, and the town holds a Harvest
    Fair now and then: rival guilds come, the guild's heroes at home go, and what happens there (dances, quarrels,
    introductions) is told in the feed. The town map shows them. Everything is seeded from the hall clock. */
+import { whole } from './numfmt.js';
 import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, siteById, blocked, dayNo, DAY, HOUR } from './realm.js';
@@ -127,7 +128,7 @@ export function patronAct(g, k, act, cost, pay, by){
   const why = whyNotPatron(g, k, act, cost); if (why) return why; const H = fixPat(g), P = PATRON[act], h = HOUSES[k];
   pay(g, cost, `${P.name} for ${h.name}`); H.pat[k] = (H.pat[k] || 0) + P.pts;
   if (act === 'dowry') H.dowry[k] = dayNo(g); if (act === 'ball') H.sponsor[k] = H.nextBall;
-  const lead = by === 'steward' ? 'The Steward' : 'The guild', gold = Math.round(cost).toLocaleString('en');
+  const lead = by === 'steward' ? 'The Steward' : 'The guild', gold = whole(cost);
   feed(g, act === 'gift' ? `${lead} sends ${h.name} a gift worthy of a sworn friend: ${gold} gold.` : act === 'ball' ? `${lead} sponsors ${h.name}'s next Guild Ball in Greywater (${gold} gold): more lanterns, more musicians and more guilds.` : `${lead} gives the dowry for a match between ${h.name} and an old friend of the guild (${gold} gold). The house will not forget it.`, {good: true, col: h.cols[0]});
   if (H.titles[k] == null && H.pat[k] >= PATRON.title){ H.titles[k] = dayNo(g); feed(g, `${h.name} names the guild ${TITLES[k].title}, with a seat at its table. ${TITLES[k].perk}`, {good: true, col: h.cols[0]}); }
   return null;

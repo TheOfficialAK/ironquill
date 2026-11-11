@@ -48,6 +48,7 @@ import { wantedBy, clearStash } from './guild.js';
 import { noteBeyond, snapParty } from './beyond.js';
 import { guildCols } from './heraldry.js';
 import { noteBack } from './backs.js';
+import { whole } from './numfmt.js';
 const guildColOf = g => guildCols(g)[0];
 
 /* the live contract's door, set by main.js: (g, name) => true when one of the Company has joined the contract being
@@ -181,7 +182,7 @@ function requestOf(g, A, picks, by){
   const text = by === 'ask' ? `${A.guild} wants ${WANT_WORD[A.want]} of level ${A.lv} or better for a run at ${siteName(A.site)}. They pay {gold} gold and a share of the haul by heads.`
     : `${A.guild} will take ${n} on their run at ${siteName(A.site)}, a share of the haul by heads.`;
   return {from: A.from, name: A.guild, col: A.col, kind: 'finder', by, ask: A.id, until: g.clock + FINDER.until*HOUR, site: A.site, grade: A.grade, want: A.want, lv: A.lv, gold: by === 'ask' ? A.fee : 0,
-    hero: n, picks: picks.slice(0, 6), hours: hrs, short: A.short, young: A.young, text: text.replace('{gold}', (by === 'ask' ? A.fee : 0).toLocaleString('en'))}; }
+    hero: n, picks: picks.slice(0, 6), hours: hrs, short: A.short, young: A.young, text: text.replace('{gold}', whole(by === 'ask' ? A.fee : 0))}; }
 /* the player chooses who goes, from the request's picks */
 export function pickHero(g, n){ const Q = R_(g).request; if (!Q || Q.kind !== 'finder' || !(Q.picks || []).includes(n)) return false; Q.hero = n; const A = askById(g, Q.ask); if (A) Q.hours = awayHours(g, n, A); return true; }
 export const askById = (g, id) => ((fixFinder(g) || {asks: []}).asks).find(a => a.id === id) || null;
@@ -295,7 +296,7 @@ function payOut(g, L, q){ const res = L.res || {}, h = g.heroes[L.name], F = fix
   if (h){ h.finderRuns = (h.finderRuns || 0) + 1; if (res.won) h.finderWon = (h.finderWon || 0) + 1; }
   noteBack(g, {names: [L.name], from: 'loan', guild: L.guild, won: !!res.won, since: L.start});      // (the reunion talk reads it, sim/talkbank.js)
   const where = L.comp ? 'back with the Company' : 'home';
-  feed(g, res.fell ? `${L.name} is ${where} from a run that fell through: +${(res.fee || 0).toLocaleString('en')} gold for the trouble.` : `${L.name} is ${where} from the run with ${L.guild}: +${gold.toLocaleString('en')} gold${res.short ? ' (they shorted the share)' : ''}${piece ? `, and ${piece} for the stash` : ''}.`, {col: L.col, good: !!res.won});
+  feed(g, res.fell ? `${L.name} is ${where} from a run that fell through: +${whole(res.fee || 0)} gold for the trouble.` : `${L.name} is ${where} from the run with ${L.guild}: +${whole(gold)} gold${res.short ? ' (they shorted the share)' : ''}${piece ? `, and ${piece} for the stash` : ''}.`, {col: L.col, good: !!res.won});
   F.log.push({id: L.id, name: L.name, guild: L.guild, site: L.site, won: !!res.won, fell: !!res.fell, gold, xp: res.xp || 0, renown: rn, piece, short: !!res.short, at: g.clock}); if (F.log.length > FINDER.keep) F.log.splice(0, F.log.length - FINDER.keep); }
 
 /* ---------------------------------------------------------------- stand-ins (the user's refinement of 11 Nov) */

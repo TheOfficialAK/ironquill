@@ -13,6 +13,7 @@
    levelled one. Nothing here gives levels to anyone the guild already has.
    State: h.squire = {name, since, by, unpaid, paidDay}; g.realm.tre.squired (squires raised so far). Names from their
    own seeded stream. */
+import { whole } from './numfmt.js';
 import { rng, hashSeed } from './rng.js';
 import { HOUR, dayNo } from './realm.js';
 import { heroName, namesInUse } from './names.js';
@@ -23,7 +24,7 @@ import { walkHome } from './couriers.js';
 import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen, fixTreasury } from './treasury.js';
 
 export const SQUIRE_TUNE = {wage: 30, days: 70, mend: .1, under: 6, unpaid: 3};
-const money = v => Math.round(v).toLocaleString('en');
+const money = v => whole(v);
 export const squireWage = g => trePrice(g, SQUIRE_TUNE.wage, 1, 3);
 export const squiresOut = g => Object.entries(g.heroes || {}).filter(([, h]) => h.squire).map(([n, h]) => ({master: n, s: h.squire}));
 const allNames = g => { const u = namesInUse(g); for (const {s} of squiresOut(g)) u.add(s.name); return u; };

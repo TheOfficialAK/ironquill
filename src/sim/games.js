@@ -16,6 +16,7 @@
    State: g.realm.games = {next: {place, start, end, by, season, tourney, final}, held: [{season, place, day, results, by}]};
    next.tourney = {h, field: [{name, us, lv, gear, cls, guild, q}]} (q a rival's id), next.final = {o, start, time, place,
    a, b, won}. */
+import { whole } from './numfmt.js';
 import { rng, hashSeed } from './rng.js';
 import { HOUR, dayNo, gradeOfLevel, powerAt } from './realm.js';
 import { placeById } from './world.js';
@@ -57,7 +58,7 @@ export function hostGames(g, placeId, by){
   trePay(g, cost, 'games', `The «G» Games in ${P.name}`);
   const H = g.realm.lastHour != null ? g.realm.lastHour : Math.floor((g.clock || 0)/HOUR), day0 = Math.floor(H/24) + GAMES.herald;
   G.next = {place: placeId, start: day0*24 + 9, end: (day0 + GAMES.days)*24 + 18, by, season: seasonOf(g), cost};
-  treFeed(g, `${by === 'steward' ? 'The Steward calls' : 'The guild calls'} the «G» Games in ${P.name}: ${Math.round(cost).toLocaleString('en')} gold. Heralds cry them round the realm; they open in ${GAMES.herald} days, two days of tourney, archery, melee and a fair.`, {good: true});
+  treFeed(g, `${by === 'steward' ? 'The Steward calls' : 'The guild calls'} the «G» Games in ${P.name}: ${whole(cost)} gold. Heralds cry them round the realm; they open in ${GAMES.herald} days, two days of tourney, archery, melee and a fair.`, {good: true});
   return null;
 }
 /* are the Games on in a place now (for the town scene and the Steward) */

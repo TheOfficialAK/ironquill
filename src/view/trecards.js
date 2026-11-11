@@ -1,13 +1,14 @@
 /* The Treasury sheets' small parts (iq-m5-045, shared since Treasury II, iq-m5-046): colours, the panel, buttons,
    headings, cards with a button or two at their right and a progress bar, the words for days. Drawn in the HUD's own
    style by the UI engine's rules (text wrapped, never cut short); nothing here touches the guild. */
+import { whole } from '../sim/numfmt.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { HOUR } from '../sim/realm.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
 export const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', ORANGE = '#ffb070';
-export const n = v => Math.round(v).toLocaleString('en');
+export const n = v => whole(v);
 export const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 export const say = (h, text) => { h.note = {text, t: 0}; };
 export const save = h => { h.onGuild && h.onGuild(); };
@@ -28,13 +29,13 @@ export const bar = (g, x, y, w, f, col) => { g.fillStyle = '#121018'; g.fillRect
    its right, a bar of progress under the text, tappable as a whole (o.tap) or for its tip (o.tip) */
 export function card(h, g, x, w, lines, o){
   o = o || {}; const list = o.btns || (o.btn ? [[o.btn, o.fn, o.col]] : []), bw = list.length ? (o.bw || 74) : 0, L = []; for (const [t, col] of lines) for (const l of wrap(t, w - 30 - (bw ? bw + 8 : 0))) L.push([l, col]);
-  const need = list.length ? list.length*24 : 0, ch = Math.max(need, L.length*10 + 6 + (o.bar != null ? 7 : 0));
+  const BP = h.thumb ? Math.max(24, h.thumb()) : 24, need = list.length ? list.length*BP : 0,      /* (BP: buttons a thumb's tap apart, iq-m5-215) */ ch = Math.max(need, L.length*10 + 6 + (o.bar != null ? 7 : 0));
   return {h: ch + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, ch);
     L.forEach(([l, col], i) => T(g, l, x + 14, by + 1 + i*10, col));
     if (o.bar != null) bar(g, x + 14, by + L.length*10 + 3, w - 30 - (bw ? bw + 8 : 0), o.bar, o.barCol);
     if (o.tap) h.hits.push({x: x + 8, y: by - 2, w: w - 16 - (bw ? bw + 10 : 0), h: ch, fn: o.tap, tip: o.tip || null}); else if (o.tip) h.tipHit(x + 8, by - 2, w - 16 - (bw ? bw + 10 : 0), ch, o.tip);
     const y0 = by + Math.max(0, Math.round((ch - need)/2));
-    list.forEach(([label, fn, col], i) => btn(h, g, x + w - 14 - bw, y0 + i*24, bw, label, fn, col)); }};
+    list.forEach(([label, fn, col], i) => { btn(h, g, x + w - 14 - bw, y0 + i*BP + Math.round((BP - 24)/2), bw, label, fn, col); const z = h.hits[h.hits.length - 1]; if (z && z.h < BP - 2){ z.y = y0 + i*BP + 1; z.h = BP - 2; } }); }};
 }
 export const hourNow = G => G.realm.lastHour != null ? G.realm.lastHour : Math.floor((G.clock || 0)/HOUR);
 export const daysLeft = (G, until) => Math.max(0, (until - hourNow(G))/24);

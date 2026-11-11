@@ -2,6 +2,7 @@
    The party runs itself. The leader commits to a direction and explores the frontier, deciding along the way when
    it has seen enough to go down. The others walk their own line behind, stop to look at things, break off to search
    what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
+import * as NF from './numfmt.js';
 import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk that knows it (iq-m5-144)
 import { loadout, skillOf, rankMul } from './skills.js';
 import { rng, hashSeed } from './rng.js';
@@ -1366,7 +1367,7 @@ function gatherDrops(run){
 }
 /* a piece's gain in the chronicle, in the card's own number ("+12% damage a second"; it read a raw fraction of power) */
 const GAIN_WORD = {dps: 'damage a second', tough: 'toughness', hps: 'healing a second'};
-function gainWords(c){ const p = c.up*100, n = Math.abs(p) < 9.95 ? Math.round(p*10)/10 : Math.round(p); return `+${n}% ${GAIN_WORD[c.main] || 'by the Steward\'s reckoning'}`; }
+function gainWords(c){ return `+${NF.pct(c.up)} ${GAIN_WORD[c.main] || 'by the Steward\'s reckoning'}`; }      // (one formatter, sim/numfmt.js, iq-m5-215)
 /* a hero comes by an item: wear it if it is better, hand it to whoever it suits best, or bag it for the guild */
 function obtain(run, finder, it){
   const cands = standing(run).filter(h => canUse(h.cls, it, h.lv)).map(h => { const sl = slotFor(h, it); const F = fitGain(h, it, sl); return {h, sl, up: F.gain, main: F.main}; }).filter(c => c.up > 0).sort((a, b) => b.up - a.up);

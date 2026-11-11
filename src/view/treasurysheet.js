@@ -170,10 +170,10 @@ export function auctionSheet(h, g, x, y, w, ht, closeBtn){
   for (const lot of lots){ const mine = bidOn(G, lot.id), by = (fixAuction(G).bids[lot.id] || {}).by, next = mine ? Math.round(mine*1.25) : Math.round(lot.reserve*1.2);
     const tip = lot.k === 'gem' ? {gem: lot.gem} : lot.k === 'item' ? {item: lot.item} : lot.k === 'tome' ? 'skill:' + lot.tome : lot.k === 'relic' ? 'relic:' + lot.relic : lot.k === 'master' ? 'master:' + lot.master : null;
     const lines = [[cap(lot.name), CREAM], [`${LOT_WORD[lot.k]}  ·  reserve ${n(lot.reserve)}`, DIM], [mine ? `${by === 'steward' ? 'The Steward\'s' : 'Your'} highest bid: ${n(mine)}` : 'No bid from the guild.', mine ? GREEN : FAINT]];
-    const L = []; for (const [t, col] of lines) for (const l of wrap(t, w - 134)) L.push([l, col]); const ch = Math.max(mine ? 50 : 26, L.length*10 + 6);
+    const L = []; for (const [t, col] of lines) for (const l of wrap(t, w - 134)) L.push([l, col]); const BP = h.thumb ? Math.max(24, h.thumb()) : 24, ch = Math.max(mine ? 2*BP + 2 : BP + 2, L.length*10 + 6);      /* (the two buttons a thumb's tap apart, iq-m5-215) */
     B.push({h: ch + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, ch); L.forEach(([l, col], i) => T(g, l, x + 14, by + 1 + i*10, col)); if (tip) h.tipHit(x + 8, by - 2, w - 126, ch, tip);
       btn(h, g, x + w - 110, by, 96, mine ? `RAISE ${n(next)}` : `BID ${n(next)}`, () => { const why = setBid(G, lot.id, next, 'you'); if (why) say(h, why); else { save(h); say(h, `Highest bid ${n(next)}.`); } }, G.gold >= next ? GOLD : FAINT);
-      if (mine) btn(h, g, x + w - 110, by + 24, 96, 'WITHDRAW', () => { setBid(G, lot.id, 0); save(h); say(h, 'Bid withdrawn.'); }, DIM); }}); }
+      if (mine) btn(h, g, x + w - 110, by + BP, 96, 'WITHDRAW', () => { setBid(G, lot.id, 0); save(h); say(h, 'Bid withdrawn.'); }, DIM); }}); }
   const S = lastSale(G); if (S){ B.push(head(h, g, x, w, `THE LAST SALE, ${onDay(S.day, G).toUpperCase()}`));
     for (const q of S.lots) B.push(h.tb(g, `${cap(q.name)}: ${q.winner ? `${q.winner === 'us' ? 'the guild' : q.winner}, ${n(q.price)}` : 'unsold'}`, x + 10, w - 20, q.winner === 'us' ? GREEN : FAINT, 2)); }
   h.pagedBlocks(g, 'auction', keep(B), x, y + 12, w, y + ht - 8);

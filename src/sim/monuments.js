@@ -11,6 +11,7 @@
    little renown inside the Treasury's season cap (sim/treasury.js treRenown). Seen for good.
    State: g.realm.works[place] (kind 'monument', with until, due, begin, cost, by, names); g.realm.tre.memorial =
    {start, until, done, by, cost, names}. One seeded stream (the rival who remarks on it); nothing else rolls dice. */
+import { whole } from './numfmt.js';
 import { placeById, PLACES } from './world.js';
 import { TOWNS } from '../world/towns.js';
 import { addWork, finishWork } from '../world/works.js';
@@ -25,7 +26,7 @@ import { rivalSays } from './rivals.js';
 export const MONUMENT_TUNE = {base: 45000, days: 16, regard: 10, renown: 6, memorial: {base: 80000, days: 20, renown: 10}};
 const SIZE_K = {village: .7, town: 1, stilt: .9, hold: 1.2, mining: 1.3, port: 1.4, capital: 1.7};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
-const money = v => Math.round(v).toLocaleString('en');
+const money = v => whole(v);
 const names = g => (fixCompany(g).members || []).filter(n => g.heroes[n]).slice(0, 4);
 const listOf = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || 'the Company';
 

@@ -9,6 +9,7 @@
    (a count) and h.wishAt (the day the next may come). The wishes' own seeded stream; nothing else rolls dice.
    Round 6 (31 Oct): the Steward grants the small ones (smallWish) by any Purse, within that Purse's margin and the
    floor (stewardSmallWish, sim/treasury.js stewardMayAny); the larger ones still only by Arm, or by your hand. */
+import { whole } from './numfmt.js';
 import { stressWish } from './stress.js';
 import { rng, hashSeed } from './rng.js';
 import { dayNo } from './realm.js';
@@ -32,7 +33,7 @@ export const WISH_TUNE = {serve: 30, every: [90, 150], wait: 30, open: 3, lift: 
    portrait, a lute); its price still grows with the guild's. The Steward grants these on any Purse; the larger ones only
    by the Arm Purse, or by your own hand */
 export const smallWish = kind => !!WISHES[kind] && WISHES[kind][1] <= WISH_TUNE.small;
-const money = v => Math.round(v).toLocaleString('en');
+const money = v => whole(v);
 const fill = (t, n) => t.replace(/\{h\}/g, n).replace(/\{his\}/g, 'their');      // (heroes are named, never gendered: "their")
 export const fixWishes = g => { const T = fixTreasury(g); if (!T) return []; return T.wishes || (T.wishes = []); };
 export const openWishes = g => fixWishes(g).filter(w => w.state === 'open' && g.heroes[w.hero]);

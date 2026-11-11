@@ -12,6 +12,7 @@
    The Bestiary records every combination and counts each family's kills: 100, 400, 1200 and 3000 kills raise its tier
    (+1%, +2%, +3%, +4% damage and armour against it); the top tier with every role beaten and 3 of its champions slain
    completes the chapter: +10% damage and armour, and +10% gold and loot chance from that family. Everything here is seeded, so contracts replay exactly. */
+import { whole } from './numfmt.js';
 import { poolKeeps } from './muster.js';
 import { rng, hashSeed } from './rng.js';
 import { famsOf, leanOf, SITE_SET, SETTINGS } from './settings.js';
@@ -343,7 +344,7 @@ export function settleMonsters(g, run, feed, trophy){
   if (menagerieOn(g)){ const carry = BZ.carry || (BZ.carry = {}), slain = {}; for (const s of mon.slain || []) if (!mon.kills) slain[s.fam] = (slain[s.fam] || 0) + 1; for (const [f, n] of Object.entries(mon.kills || {})) slain[f] = (slain[f] || 0) + n;
     for (const [f, n] of Object.entries(slain)){ const c = (carry[f] || 0) + n*.1, add = Math.floor(c); carry[f] = Math.round((c - add)*100)/100; if (add) BZ.kills[f] = (BZ.kills[f] || 0) + add; } }
   for (const fam of Object.keys(FAMILIES)){ const t = tierOf(BZ.kills[fam] || 0);
-    if (t > was[fam] && !BZ.done[fam]) feed(`The Bestiary: ${BEST_TIERS[t - 1].name} of ${FAMILIES[fam].plural} (${BEST_TIERS[t - 1].kills.toLocaleString('en')} slain). +${Math.round(BEST_TIERS[t - 1].b*100)}% damage and armour against them.`, true);
+    if (t > was[fam] && !BZ.done[fam]) feed(`The Bestiary: ${BEST_TIERS[t - 1].name} of ${FAMILIES[fam].plural} (${whole(BEST_TIERS[t - 1].kills)} slain). +${Math.round(BEST_TIERS[t - 1].b*100)}% damage and armour against them.`, true);
     if (!BZ.done[fam] && completes(BZ, fam)){ BZ.done[fam] = true; feed(`The Bestiary's chapter on ${FAMILIES[fam].plural} is complete: +${Math.round(BEST_DONE*100)}% damage and armour against them, and +10% gold and loot from them, for good.`, true); } }
   // the last few contracts' combinations, for the director
   M.recent = (M.recent || []).concat(mon.roster || []).slice(-15);

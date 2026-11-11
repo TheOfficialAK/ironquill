@@ -7,6 +7,7 @@
    lacks a calling. After each contract (stewardSettle, from settle) the Company's gear is mended for a small fee.
    Every coin in and out is kept in a week of day books (g.realm.steward.days) for the Guild screen. Nothing here rolls
    dice, and none of it touches a contract, so replays stay exact. */
+import { whole } from './numfmt.js';
 import { commissionsDay } from './commissions.js';
 import { subsDay } from './subclasses.js';
 import { isFront, isHealer, fillCls } from './classes.js';
@@ -33,7 +34,7 @@ import { setsDay } from './sets.js';      // item sets (iq-m5-217)
    twice that for a hero who went down */
 export const STEWARD_TUNE = {wage: 40, upkeep: .0025, upRise: 3, repair: .005};
 const feed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
-const money = n => Math.round(n).toLocaleString('en');
+const money = n => whole(n);
 
 export function fixSteward(g){
   const R = g.realm; if (!R) return null;

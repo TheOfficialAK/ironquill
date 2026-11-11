@@ -19,6 +19,8 @@ import * as WG from './watch.mjs';      // the stillness and progress watchdogs 
 import * as RC from './rulechecks.mjs';      // standing rules no other check held (iq-m5-099)
 import * as RUL from './rules.mjs';
 import * as UF203 from './uifix203.mjs';      // the user's notes of 11 Nov: numbers whole, the feed's scroll, the screensaver, the ways back (iq-m5-203)      // the rules ledger and its meta-check (iq-m5-099)
+import * as NUM215 from './numbers215.mjs';      // one formatter, raw numbers on every surface (iq-m5-215)
+import * as UG215 from './uiguard215.mjs';      // the UI guards: reserved HUD boxes, tap areas, the blank sheet, the chronicle, the round trip, the probe, the version button (iq-m5-215)
 import * as WO from './world.mjs';
 import * as T191 from './tables191.mjs';
 import * as DD209 from './dundress209.mjs';      // a dungeon room's standing furniture by its kind (iq-m5-209)      // tables and desks at a person's belt (iq-m5-195)
@@ -124,6 +126,8 @@ export function registry(o = {}){
     ['static', 'the rules ledger', () => RUL.ledger()], ['static', 'language: the source\'s words', () => LG.stat()], ['data', 'language: every table and tip', () => LG.tables()], ['sim', 'language: the save as read', () => LG.sim({days: quick ? 8 : 16})], ['sim', 'language: natural talk', () => LG.natural(quick ? {grades: [1, 3], secs: 900, days: 4, scenes: 4} : {})], ['data', 'language: talk for every new feature', () => LG.situations()],
     ['data', 'numbers the user signed off', () => RC.signed()], ['static', 'time waits for decisions', () => RC.clock()], ['static', 'the realm map\'s crowd budget', () => RC.crowd()], ['static', 'a native app\'s feel', () => RC.feel()], ['static', 'no model identifiers', () => RC.modelIds()], ['live', 'buildings stay shut', () => RC.shut({secs: quick ? 6 : 12})],
     ['static', 'the table of sheets and their reach', () => RCH.stat()],
+  ['static', 'the UI guards wired', () => UG215.statics()], ['data', 'tap areas grown, never shared', () => UG215.data()], ['sim', 'the chronicle in three lines', () => UG215.sim(quick ? {runs: [[12, 1, 0], [36, 5, 1]]} : {})], ['tools', 'the navigation round trip and the anti-flicker probe', () => UG215.tools()],
+  ['data', 'one number formatter', () => NUM215.data()], ['static', 'numbers grouped by the formatter', () => NUM215.statics()], ['sim', 'no raw numbers on any surface', () => NUM215.sim(quick ? {days: 6, runs: [[11, 1], [41, 5]]} : {})],
     ['data', 'numbers and ranges one colour, whole', () => UF203.data()], ['sim', 'no raw decimals in the chronicle', () => UF203.sim(quick ? {runs: [[11, 1], [37, 3]]} : {})], ['static', 'the feed scrolls, the screen kept awake, the ways back', () => UF203.statics()], ['tools', 'the 11 Nov notes pressed in the game', () => UF203.tools()],
     ['data', 'scenes and portraits: the rig, the layouts, the tips', () => SC192.data()], ['static', 'scenes and portraits: drawn where they belong', () => SC192.statics()],
     ['static', 'the table of sheets and their reach', () => RCH.stat()], ['static', 'language: no dead ends', () => LG.deadEnds()], ['data', 'what waits for you', () => WTS.data()],

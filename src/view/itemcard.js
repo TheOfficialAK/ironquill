@@ -15,6 +15,7 @@
    brackets for epic, a crest for legendary, a double frame with crest, gem and glow for ancestral. It takes the
    sheet's width, pages itself when it runs past the screen (never a scroll bar), and every line opens its tip. View
    only: reading it changes nothing. */
+import { whole } from '../sim/numfmt.js';
 import { fitWord } from '../sim/fitting.js';
 import { nine, blit, big } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
@@ -51,7 +52,7 @@ const AKCOL = {o: ['#ff9a7a', '#c84a3a', '#5e2222'], d: ['#a8d0ff', '#4a7ad0', '
 /* who can wear a piece, in words ("Knights, paladins and berserkers") */
 function whoWears(it){ const c = Object.keys(KIT).filter(k => canUse(k, it)).map(k => className(k).toLowerCase() + 's');
   if (c.length >= Object.keys(KIT).length) return 'Anyone'; if (!c.length) return 'Nobody'; const s = c.length === 1 ? c[0] : c.slice(0, -1).join(', ') + ' and ' + c[c.length - 1]; return s[0].toUpperCase() + s.slice(1); }
-const num = v => Math.round(v).toLocaleString('en');
+const num = v => whole(v);
 /* an affix's range in words for the card's right edge: "15-22%" */
 const rangeText = R => `${pc(R[0]).replace('%', '')}-${pc(R[1])}`;
 const temperWord = n => n === 1 ? 'Tempered once' : n === 2 ? 'Tempered twice' : `Tempered ${['', '', '', 'three', 'four', 'five'][n] || n} times`;
@@ -181,8 +182,9 @@ export function cardRows(hud, g, G, it, o, x, w){
   // BEST FOR: every hero who could wear it, with their own change; a tap makes the card theirs
   { const BF = bestForAll(G, it, W && W.name).slice(0, 8); if (BF.length){ rule(); rows.push({h: 10, draw: by => { const a = T(g, 'BEST FOR', X, by, FAINT); tip(X - 2, by - 2, a + 4, 12, 'bestFor'); }});
       for (const b of BF){ const t = b.worn ? `${b.name}: wears it` : !b.lvOk ? `${b.name}: from level ${b.from}` : `${b.name}: ${pctWord(b.d)} ${MAIN_WORD[b.main]}`, col = b.worn ? GOLD : !b.lvOk ? FAINT : b.d > .0005 ? GREEN : b.d < -.0005 ? RED : DIM;
-        rows.push({h: 11, draw: by => { const mine = b.name === who; if (mine){ g.fillStyle = 'rgba(242,197,94,.12)'; g.fillRect(X - 2, by - 2, iw + 4, 11); } T(g, fit(t, iw - 6), X + 4, by, col);
-          if (hud && o.pick) hud.hits.push({x: X - 2, y: by - 2, w: iw + 4, h: 11, fn: () => o.pick(b.name), tip: 'bestFor'}); }}); } } }
+        const RH = hud && o.pick && hud.thumb ? Math.max(11, hud.thumb(0, 28)) : 11, ry = Math.floor((RH - 11)/2);      /* (a row a thumb can tap: 28 CSS px, the user's decision of 11 Nov) */
+        rows.push({h: RH, draw: by => { const mine = b.name === who; if (mine){ g.fillStyle = 'rgba(242,197,94,.12)'; g.fillRect(X - 2, by - 2, iw + 4, RH); } T(g, fit(t, iw - 6), X + 4, by + ry, col);
+          if (hud && o.pick) hud.hits.push({x: X - 2, y: by - 2, w: iw + 4, h: RH, fn: () => o.pick(b.name), tip: 'bestFor'}); }}); } } }
   // the Steward's line
   { const S = stewardWord(G, it, o.where); rule(); line(S.text, '#cfc6e4', S.tip); }
   return rows;
@@ -205,7 +207,7 @@ export function drawCardOpen(hud, g, W, H, top, bottom){
   const tabs = cur && cur !== it0, it = tabs && O.tab === 'worn' ? cur : it0;
   const rows = cardRows(hud, g, G, it, {who: O.who || who, where: it === it0 ? O.where : 'worn', other: tabs ? (it === it0 ? cur : it0) : null, slot: sl, pick: n => { O.who = n; O.tab = null; O.pg = 0; }}, x, w);
   hud.hits = [];      // (rows were made, not drawn: their hits come as they draw)
-  const TAB = tabs ? 22 : 0, FOOT = 28, PAGER = 24, room = Math.max(120, H - top - bottom - 20) - TAB - FOOT - 14;
+  const TT = hud && hud.thumb ? Math.max(18, hud.thumb(0)) : 18, TAB = tabs ? TT + 4 : 0,      /* (the tabs a thumb's tap tall, iq-m5-215) */ FOOT = 28, PAGER = 24, room = Math.max(120, H - top - bottom - 20) - TAB - FOOT - 14;
   const pages = []; { let cur2 = [], ch = 0; const need = rows.reduce((a, r) => a + r.h, 0), lim = need > room ? room - PAGER : room;
     for (const r of rows){ if (ch + r.h > lim && cur2.length){ pages.push(cur2); cur2 = []; ch = 0; } cur2.push(r); ch += r.h; } if (cur2.length) pages.push(cur2); }
   const pg = Math.min(O.pg || 0, pages.length - 1), bodyH = pages.length > 1 ? Math.max(...pages.map(p => p.reduce((a, r) => a + r.h, 0))) + PAGER : pages[0].reduce((a, r) => a + r.h, 0);
@@ -215,8 +217,8 @@ export function drawCardOpen(hud, g, W, H, top, bottom){
   let by = py + 10;
   if (tabs){ const tw = Math.floor((w - 24)/2);
     for (const [i, k, lab] of [[0, null, 'THIS PIECE'], [1, 'worn', 'WORN NOW']]){ const bx = x + 10 + i*(tw + 4), on = (O.tab || null) === k;
-      nine(g, 'plate', bx, by, tw, 18, 4); T(g, fit(lab, tw - 8), bx + tw/2, by + 6, on ? GOLD : FAINT, 'center'); if (on){ g.fillStyle = GOLD; g.fillRect(bx + 6, by + 15, tw - 12, 1); }
-      hud.hits.push({x: bx, y: by, w: tw, h: 18, fn: () => { O.tab = k; O.pg = 0; }, tip: k ? 'wornNow' : 'itemCard'}); }
+      nine(g, 'plate', bx, by, tw, TT, 4); T(g, fit(lab, tw - 8), bx + tw/2, by + Math.round(TT/2) - 3, on ? GOLD : FAINT, 'center'); if (on){ g.fillStyle = GOLD; g.fillRect(bx + 6, by + TT - 3, tw - 12, 1); }
+      hud.hits.push({x: bx, y: by, w: tw, h: TT, fn: () => { O.tab = k; O.pg = 0; }, tip: k ? 'wornNow' : 'itemCard'}); }
     by += TAB; }
   for (const r of pages[pg]){ r.draw(by); by += r.h; }
   if (pages.length > 1) hud.pager(g, x, py + 10 + TAB + bodyH - PAGER + 2, w, pg, pages.length, v => { O.pg = v; });

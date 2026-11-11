@@ -58,9 +58,9 @@ export function questBlocks(h, g, x, w, back, place){
   const past = log.filter(e => e.group === 'past');
   if (past.length){      // done and lapsed quests folded away until asked for (the user, 1 Nov: they took up too much room); never a count
     const open = !!h.questPastOpen;
-    B.push({h: 18, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 15);
+    const SH = Math.max(18, h.thumb ? h.thumb() + 2 : 18); B.push({h: SH, draw: by => { by += Math.round((SH - 18)/2); g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 15);
       h.tipT(g, 'DONE AND GONE', x + 14, by + 3, GOLD, 'left', 'questGroup:past'); T(g, open ? 'HIDE' : 'SHOW', x + w - 14, by + 3, CREAM, 'right');
-      h.hits.push({x: x + w/2, y: by, w: w/2 - 8, h: 15, fn: () => { h.questPastOpen = !open; }}); }});
+      h.hits.push({x: x + w/2, y: by + 8 - (SH - 2)/2, w: w/2 - 8, h: SH - 2, fn: () => { h.questPastOpen = !open; }}); }});
     if (open) for (const e of past.slice(0, 8)) B.push(entryBlock(h, g, x, w, e, back)); }
   return B;
 }

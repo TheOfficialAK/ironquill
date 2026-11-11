@@ -16,6 +16,7 @@
    the boss lore; the bathhouse is for the hale, the infirmary's spa for the wounded; the hall of heroes is not the
    trophy hall. Nothing here gives renown or levels.
    State: g.realm.tre.wings[id] = {start, until, done, by, cost, shut, unpaid, paidDay}. No dice. */
+import { whole } from './numfmt.js';
 import { HOUR, dayNo } from './realm.js';
 import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen, fixTreasury } from './treasury.js';
 import { hallStage } from './hallgrid.js';
@@ -28,7 +29,7 @@ export const WINGS = {
   bathhouse: {name: 'The bathhouse', base: 130000, daily: 160, days: 20, gives: 'Hot water and steam for the hale: moods at the hall settle a little faster.', done: 'the furnace is lit and the pools steam'}};
 export const WING_TUNE = {stage: 2, unpaid: 3, mood: .03, calm: 1.07, kills: .1, study: {days: 2/3, cost: .8}};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
-const money = v => Math.round(v).toLocaleString('en');
+const money = v => whole(v);
 export const fixWings = g => { const T = fixTreasury(g); if (!T) return {}; return T.wings || (T.wings = {}); };
 const recOf = (g, id) => (((g.realm || {}).tre || {}).wings || {})[id] || null;
 /* a wing that stands and is kept: its boon holds */
