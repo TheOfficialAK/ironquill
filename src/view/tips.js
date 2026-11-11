@@ -15,6 +15,8 @@
 import { STRESS_TIPS } from '../sim/stress.js';
 import { setTips } from '../sim/sets.js';
 import { ladderTips } from '../sim/ladder.js';
+import { heatTips } from '../sim/heat.js';
+import { COMM_TIPS } from '../sim/commissions.js';
 import { SUB_TIPS } from '../sim/subclasses.js';
 import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
 import { RELICS } from '../sim/relics.js';
@@ -192,6 +194,10 @@ export const TIPS = {
   founder: {title: 'A founder', what: 'One of the four who founded the guild. They ride with the Company for good and cannot be swapped out.', forWhat: 'The Company\'s heart: their voices, their tales, their bonds.'},
   standIn: {title: 'Stand-ins', what: 'A hero who fills an empty seat in the Company.', forWhat: 'Only fills empty seats: the Company waits for its own wounded rather than replace them.'},
   squads: {title: 'Squads', what: 'Parties of three or four heroes outside the Company, on the Squads job, each under a captain once the guild has a few.', forWhat: 'They work on their standing orders: contracts a touch under their level (never a Deathmark), quests of their own, the hall\'s watch, training. They pay their own wages and hand the guild a share.'},
+  settings: {title: 'SETTINGS', what: 'How the screen behaves while the game is open: when the screensaver comes on, and whether the phone may lock itself.', forWhat: 'The screen is kept lit while you watch; these choose when it rests.'},
+  saverAfter: {title: 'SCREENSAVER AFTER', what: 'How long the screen stays lit untouched before it darkens to a dim picture of the Company where it is, with the time.', forWhat: 'It saves the screen and the battery while the game runs on underneath; the picture drifts a little so nothing burns in.'},
+  phoneLock: {title: 'LET THE PHONE LOCK', what: 'Whether the game lets the phone dim and lock itself after an hour in the screensaver.', forWhat: 'After an hour the phone is let rest, to save the battery; NEVER keeps it lit for as long as the game is open.'},
+  heroWhere: {title: 'WHERE THEY ARE', what: 'The pin on a hero\'s portrait on the HEROES list shows where that hero is now.', forWhat: 'With the Company: in its town, camp or dungeon, followed. At home: in the Guild Quarter, followed. In a squad: on the realm map with its card. Alone on the road, mending or lent out: their point on the realm map.'},
   findCompany: {title: 'COMPANY', what: 'The tab that shows the Company where it is: the dungeon while a contract plays, its town or forward camp while it stays in one, else the realm map gliding to it, with its card.', forWhat: 'Watching the Company is the game: from anywhere it is one tap. Its card says what it is doing and what comes next, with CHANGE NEXT STOP, QUESTS, PACK and SQUADS.'},
   tabHeroes: {title: 'HEROES', what: 'The tab for the guild\'s people: everyone in the guild with what they are doing, and beside it the STASH, the TAVERN and the RELICS.', forWhat: 'Jobs, gear, recruits and relics in one place, each one tap.'},
   tabMap: {title: 'MAP', what: 'The realm map to look round: places, dungeons, roads and who is on them.', forWhat: 'To find a place or dungeon and send the Company there, and to see the realm\'s news.'},
@@ -589,6 +595,10 @@ const HOW = {
   founder: 'Nothing to do: they stay. While one mends, the fittest free hero stands in for them.',
   standIn: 'Comes by itself when a seat is empty: the fittest free hero, of the same calling first.',
   squads: 'Put heroes on the Squads job on the HEROES list. One squad and one more for each of the Barracks\' first three tiers; past those, one for each captain, as the beds allow. THE MUSTER BOARD shows them all.',
+  settings: 'SETTINGS is a tile on the Guild screen (GUILD at the bottom). Your choices are kept with the guild.',
+  saverAfter: 'On SETTINGS (a tile of the Guild screen) pick 15 MIN, 30 MIN (the usual), 1 HOUR or NEVER. Any touch wakes the screen and does nothing else.',
+  phoneLock: 'On SETTINGS (a tile of the Guild screen) pick AFTER AN HOUR (the usual) or NEVER.',
+  heroWhere: 'Tap the portrait on a hero\'s row on the HEROES list. The rest of the row opens their page. Drag to look around; that lets go of them.',
   findCompany: 'Tap COMPANY at the bottom, or THE COMPANY on the HEROES list. In a town its card has SERVICES, QUESTS HERE and PEOPLE; on the road CHANGE NEXT STOP, QUESTS, PACK and SQUADS.',
   tabHeroes: 'Tap HEROES at the bottom, then a hero for their page, or STASH, TAVERN or RELICS at its top.',
   tabMap: 'Tap MAP at the bottom; drag to look round, pinch to zoom, and tap a place or dungeon for its sheet.',
@@ -777,6 +787,7 @@ addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(setTips());      // item sets (iq-m5-217)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
+addTips(heatTips()); addTips(COMM_TIPS);      // the Heat dial and the commissions (iq-m5-203)
 addTips(FOE_TIPS);      // the epic quests' foes' tricks (E4)
 for (const [k, G] of Object.entries(GREAT_BEASTS)) addTips({['great:' + k]: {title: G.name, what: G.what, forWhat: G.words, how: 'Met only at the end of its epic, at its lair: a GO IN or FALL BACK card first. Felled, it is a trophy and enters the Bestiary.', page: 'bestiary'}});      // the great beasts (E4)
 addTips(puzzleTips()); addTips(qdTips()); addTips(QUEST_TIPS);      // the quest rework (iq-m5-111)      // quest dungeons (iq-m5-058)

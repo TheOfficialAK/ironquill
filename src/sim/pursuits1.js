@@ -55,6 +55,7 @@ import { touchRival } from './rivals.js';
 import { PU_TUNE, regionOfNode, siteRegion, beggarWarn, militiaLv, militiaSteady, militiaTurns, flourK, cairnOn, cairnK, passOn, roadDangerK, leadFor, cordsFor, tonics, placesDepart } from './puhooks.js';
 export { PU_TUNE, beggarWarn, militiaLv, militiaSteady, militiaTurns, flourK, cairnOn, cairnK, passOn, roadDangerK, leadFor, cordsFor, tonics, placesDepart };
 import { dateOf } from './calendar.js';
+import { NORTH_DONE, northCtx, northLines } from './pursuits2.js';      // the trailhead hamlets, Cragfoot and Fernhythe (iq-m5-208)
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const has = (h, t) => !!h && (h.traits || []).includes(t);
@@ -359,7 +360,7 @@ function eggs(g, L, name, place, H, r, X){
 
 /* ------------------------------------------------------------------ the life engine's hooks */
 export const PLACES_DONE = {threads, beggarking: beggarKing, freetrade: freeTrade, cutters, furnacenight: furnaceNight, icefish: iceFish, holmgang, knotcords: knotCords, lowwater: lowWater,
-  militia, millwheel: millWheel, hedgelay: hedgeLay, drovers, thatchbee: thatchBee, herbround: herbRound, burnerstale: burnersTale, cairns, passlog: passLog, lasthearth: lastHearth, moontide: moonTide, eggs};
+  militia, millwheel: millWheel, hedgelay: hedgeLay, drovers, thatchbee: thatchBee, herbround: herbRound, burnerstale: burnersTale, cairns, passlog: passLog, lasthearth: lastHearth, moontide: moonTide, eggs, ...NORTH_DONE};
 /* may a hero take part now: the flags the activities' conditions read (c.pu) */
 export function placesCtx(g, L, name, place, H){
   const P = placeById(place); if (!P || !g.realm) return {};
@@ -376,6 +377,7 @@ export function placesCtx(g, L, name, place, H){
   else if (place === 'ashby'){ out.burnerOk = !(R.burner && R.burner.stay === since) && !other('burnerstale'); out.cairnOk = R.cairnAsk !== since && !cairnOn(g) && !other('cairns') && ashSpell(g, dayNo(g)); }
   else if (place === 'coldwater'){ out.passOk = R.passStay !== since && !other('passlog'); out.hearthOk = hearthNight(g, nt) && !pu['hearth:' + nt] && !other('lasthearth'); }
   else if (place === 'gullhaven') out.eggOk = eggSeason(g) && !(L.puEgg && L.puEgg[name] === day);
+  else Object.assign(out, northCtx(g, L, name, place, H));
   return out;
 }
 
@@ -404,5 +406,6 @@ export function placesLines(g, P, svc, H){ if (!P || !g.realm) return []; const 
   if (svc === 'cartyard') out.push(cairnOn(g) ? {text: 'The cairns stand: the ash roads are quicker and safer for now.', col: 'gold', tip: 'ashCairns'} : {text: 'After a dry, windy spell the carters ask the Company to raise the fallen cairns.', col: 'faint', tip: 'ashCairns'});
   if (svc === 'passhouse') out.push(passOn(g) ? {text: `The pass log says ${R.pass.log}: the Frostspine's roads hold fewer surprises for now.`, col: 'gold', tip: 'passLog'} : {text: 'Each stay a hero climbs to the col to read the snow for the log.', col: 'faint', tip: 'passLog'});
   if (svc === 'driftstore') next('moontide', 'the next moon tide');
+  out.push(...northLines(g, P, svc));
   if (svc === 'eggerhut') out.push({text: eggSeason(g) ? 'The gulls are nesting: the cove\'s young go down the cliffs for eggs.' : 'The gulls nest from Seedtide to Highsun; until then the ropes hang in the hut.', col: eggSeason(g) ? 'cream' : 'faint', tip: 'sig:gh-cliff-eggs'});
   return out; }

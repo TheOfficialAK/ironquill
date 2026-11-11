@@ -82,6 +82,11 @@ export const STATS = {
   vs_beast:   ['Bane of beasts', .05, v => `+${pc(v)} damage to grave beasts`]
 };
 /* a percentage: small values keep one decimal (1.6%, not 2%: the spec's 4A), larger ones are whole */
+/* a number for the player: whole, or one decimal under 10 (the card's rule, iq-m5-203) */
+export function num(v){ const a = Math.abs(v); return String(a < 9.95 ? Math.round(v*10)/10 : Math.round(v)); }
+/* a fit's gain in words, as the card reads it (iq-m5-203: never a raw share like +0.0299): " (+3% damage a second)" */
+export const MAINW = {dps: 'damage a second', tough: 'toughness', hps: 'healing a second'};
+export function gainText(F){ if (!F) return ''; const k = F.main, v = k ? F.ch[k] : F.gain; if (!(v > 0)) return ''; return ` (+${pc(v)}${k ? ' ' + MAINW[k] : ' better'})`; }
 export function pc(v){ const p = v*100; return (Math.abs(p) < 9.95 ? String(Math.round(p*10)/10) : String(Math.round(p))) + '%'; }
 const TIER = [1, 1.6, 2.3, 3.1, 4, 5.2];               // tier I..V (index 1..5); the ancestral greater affix reaches past V
 /* which stats each slot can roll */

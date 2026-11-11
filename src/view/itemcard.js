@@ -124,15 +124,16 @@ export function cardRows(hud, g, G, it, o, x, w){
   // the affixes, each with its mark, its range on the right with a small bar for where the roll sits, a gold pip for a
   // top roll, a star for a greater one (iq-m5-170, the spec's 4A); a skill-tied one names its calling, a sworn friend who
   if ((it.affixes || []).length){ rule();
-    for (const a of it.affixes){ const R = affixRange(a), rt = R ? rangeText(R) : null, rw = rt ? textWidth(rt) + 12 : 0, top = topRoll(a), diff = o.other && !(o.other.affixes || []).some(b => b.st === a.st);
+    for (const a of it.affixes){ const R = affixRange(a), rt = R ? rangeText(R) : null, top = topRoll(a), diff = o.other && !(o.other.affixes || []).some(b => b.st === a.st), rw = rt ? textWidth(rt) + 12 + (top ? 8 : 0) + (a.greater ? 8 : 0) + (diff ? 6 : 0) : 0;      // (the pip, the star and the change mark take room too: the range never runs into the words, iq-m5-203)
       const sc = a.st === 'skill' && a.sk ? skillCalling(a.sk) : null, tail = sc && (!hh || hh.cls !== sc) ? ` (a ${className(sc).toLowerCase()}'s skill)` : '';
       const L = wrap(affixText(a) + tail, iw - 12 - rw - 8), sw = a.st === 'sworn' && who ? swornOf(G, who) : null;
-      rows.push({h: Math.max(L.length*10, R ? 12 : 10), draw: by => { amark(g, X, by + 1, a); L.forEach((l, i) => T(g, l, X + 10, by + i*10, a.greater ? GOLD : CREAM));
+      rows.push({h: Math.max(L.length*10, R ? 15 : 10), draw: by => { amark(g, X, by + 1, a); L.forEach((l, i) => T(g, l, X + 10, by + i*10, a.greater ? GOLD : CREAM));
         let rx = X + iw - (diff ? 6 : 0);
-        if (a.greater){ T(g, '*', rx, by, GOLD, 'right'); rx -= 7; }
-        if (top){ g.fillStyle = '#7a5418'; g.fillRect(rx - 4, by + 2, 4, 4); g.fillStyle = GOLD; g.fillRect(rx - 4, by + 2, 3, 3); g.fillStyle = '#fff2bc'; g.fillRect(rx - 4, by + 2, 1, 1); tip(rx - 6, by - 1, 8, 9, 'topRoll'); rx -= 7; }
+        if (a.greater){ T(g, '*', rx, by, GOLD, 'right'); rx -= 8; }
+        if (top){ g.fillStyle = '#7a5418'; g.fillRect(rx - 4, by + 2, 4, 4); g.fillStyle = GOLD; g.fillRect(rx - 4, by + 2, 3, 3); g.fillStyle = '#fff2bc'; g.fillRect(rx - 4, by + 2, 1, 1); tip(rx - 6, by - 1, 8, 9, 'topRoll'); rx -= 8; }
         if (rt){ const tw = T(g, rt, rx, by, FAINT, 'right'), bx = rx - tw, bwid = tw, at = Math.round(rollAt(a)*(bwid - 2));
-          g.fillStyle = '#3a3448'; g.fillRect(bx, by + 9, bwid, 1); g.fillStyle = top ? GOLD : '#a39cba'; g.fillRect(bx + at, by + 8, 2, 3);
+          // the bar for where the roll sits, under the range and clear of its digits and their shadow (the user's photo, 11 Nov: the tick sat over them)
+          g.fillStyle = '#3a3448'; g.fillRect(bx, by + 11, bwid, 1); g.fillStyle = top ? GOLD : '#a39cba'; g.fillRect(bx + at, by + 10, 2, 3);
           tip(bx - 2, by - 2, tw + 4, 14, 'affixRange'); }
         if (diff){ g.fillStyle = GOLD; g.fillRect(X + iw - 2, by + 3, 2, 2); }
         tip(X - 2, by - 2, iw - rw - 4, L.length*10 + 2, a.greater ? 'greaterRoll' : 'stat:' + a.st); }});

@@ -4206,6 +4206,46 @@ A new tier on a standing building (`b.retier`) keeps its walls, roof and dressin
 **The Treasury's wings and the memorial (the user's yes, 11 Nov).** The masons also build the Treasury's new wings and the founders' memorial, by the same stages: `sitesOf` reads every site at once (the room project, a wing being raised, the memorial) with its stage by the time it has had (a wing's and the memorial's `start` and `until`, in game hours). A wing is a guild building on its own plot, so it is painted and dressed exactly as a room is. The memorial on the square (`hallgrid.js memorialPlot`, the same cells it stands on) is set out with a line and stone (1), its plinth rising in scaffolding with a gin pole (2), the Company set up in stone under the scaffold (3), the last of it struck with a mortar board left (4); the old flat scaffold sprites there give way to them. The three masons come in for their working day whenever a wing or the memorial is under way, as well as with a project's craftsmen, and share their days between the sites; heroes on BUILD stay at the guild's own room project. The check covers both (every wing's plot painted at every stage; a wing and the memorial laid out at each stage, dressed, never alike, the masons at work), the shots tool takes them (`wing-s1` to `s4`, `memorial-s1` to `s4`).
 
 
+## iq-m5-203: the Heat dial and daily and weekly commissions (8 Nov, branch `work-heat199`, from main at iq-m5-178, merged with main at iq-m5-186, iq-m5-192, iq-m5-197 and iq-m5-200)
+The design of 8 Nov (`docs/designs/m5-designs.md`, sections 4 and 5), signed off "all as recommended": 10A, 11A, 12A, 13A, 14A.
+
+**The Heat dial** (`src/sim/heat.js`):
+- On the Charter (the CHARTER tile): HEAT 0 to 5, each step's words, the modifiers the guild's deepest grade allows as tiles (tap to bar; Tyrant shown faint until the boss mechanics register `HEAT_HOOKS.tyrant`). Opens at rank E (`HEAT_TUNE.rank`).
+- Steps by grade (`STEPS`): 1 at II, 2 at III and IV, 3 at V and VI, 4 at VII, 5 at VIII.
+- Modifiers (`ALL_MODS`): the ladder's floor conditions (`mod:<k>`, laid on every floor in turn, collapsing never the last), the elites' auras (`aura:<k>`, every elite carries one), Fortified (foes a tenth tougher and harder-hitting), Short rations (the packs at three fifths), Hunted (an aware elite with an aura stalks one floor, `delve.js hunter`), Tyrant (a hook). Drawn from the contract's own stream, no more floor conditions than floors, never the last contract's set (`drawMods`, `g.realm.heat.last`).
+- The Steward (`heatFor`, called as the Company sets out in `trip.js`, kept as `T.heat`): set aside for a quest, a story step, a quest dungeon and a first clear; one step dropped after a loss (`g.realm.heat.drop`); capped by the grade; squads never (`contractOpts(..., noHeat)`); `contractOpts` lays it on the ladder's plan (`applyHeat`) and passes `opts.heat` to the run.
+- Each step also stands the floor's guardians a little stronger (`HEAT_TUNE.guard`): measured, the modifiers alone barely moved a Grade VIII contract (21 of 24 at Heat 0, 2 and 5).
+- Pays (`heatSettle`, from `guild.js settle`, the Company's only): 12% more gold a step (booked as Contracts), 12% a step of what the haul would salvage as materials, finer finds within the grade's limit (`findK`, in `run.js lootRarity`/`dropLoot` and the summary model), Heat deeds (`g.realm.heat.deeds`: a first win at each step, a step with nobody down, Heat 5 at Grade VIII; for the Book of Deeds when Collections is built). Never XP, levels or renown.
+- Time away: the summary model reads `opts.heat` (finer finds; the master's fight `HEAT_AWAY.fight` a step).
+- Seen: "Heat 2: Cursed, Hunted" in gold on the dungeon's header, on the contract's card with its pay, on the Company's card while on the road; the floor's condition named as before.
+
+**Commissions** (`src/sim/commissions.js`, `src/view/commsheet.js`):
+- Posted by `commissionsDay` (from `stewardDay`) on their own stream: three dailies a day (a contract in the rain, a dungeon cleared, a puzzle solved, elites put down, a gem, a curio, an evening at a tavern, a squad's contract, a contract won under Heat) and two weeklies each seventh day (a master of a family slain with nobody down, a town's standing raised a step, four dungeons cleared, the deepest grade's work, five puzzles, three squads' contracts); only kinds the guild can meet now. A daily stays seven days, a weekly fourteen; then it comes down.
+- Filled only by real work (`commContract` from `settle`, watched or settled while away; `commCurio` from `findCurio`; `commAct` from the life engine's `finish`). A met daily pays at once; a met weekly offers three rewards (yours on the board, else the Steward's by the Purse after two days). Gold (Quests and events in the ledger), materials, a gem, field dressings and mending draughts, a skill book now and then; scaled by `priceScale`. Never XP or renown. A feed line when one is met.
+- The Steward's lean (`commLean` in `realm.js pickContract`: +1.2 for a site that would serve one, +2.6 for the pinned one) and his reason says so; only in his own ordinary pick, never over the player's pick, the story, the hall's defence or the wounded. PIN on the board.
+- Seen: pinned notes on NOTICES and the first three in the quest book after the quests; the tips `commissions`, `commPin`; the handbook pages "The Heat dial" and "Commissions".
+
+**Saves:** the Charter's `heat` 0 and `heatBar` [] by default, `g.realm.heat` and `g.realm.comm` made on first use; no migration (savecompat: every corpus save loads and plays on).
+
+**Talk** (the standing rule of 11 Nov, `src/sim/heattalk.js`; the lines kept private, counts only): two dungeon topics, a floor under Heat and a guardian made stronger by it, open and reply in all thirteen voices (`HEAT_T`, laid into `talk.js` beside the others; `heat_on` noted as the Company goes in, `heat_guard` when a guardian is first seen, said as a bark since talk never lands at first sight); the chronicle's lines for both (`HEAT_LOG`, picked by the seed); chit-chat in towns, the hall and camps about a commission in hand, pinned or just met, a weekly's choice, the dial up, a step dropped, a Heat deed (`COMM_SAY`, `HEAT_SAY`, in `chitchat.js heroChat` at low weights); the wall's posts of a guild's own hard contract, the guild's Heat deed and the boards' commissions (`WALL_HEAT`, with replies). 312 lines in all. Counted by `node tools/heattalk199.mjs [n]`: 8 Heat contracts gave 5 chronicle lines (the log keeps its last lines), 7 conversations on the floor under Heat and 18 guardian barks; Heat off, none. 300 days at the dial at 3: 9 posts of a guild's own Heat feat, 2 on the guild's, 48 on the boards in 3,701; about 12% of the hall's chit-chat touches commissions or the dial. The policing's data check holds every voice and the bubble's length; the language engine's checks 0 errors (its one warning, a voice's stamp repeated, is main's too).
+
+**Measured.** At-level wins (`MON=1 SITES=all node tools/gradetest.mjs 24 <grade>` with `HEAT=`), rough as the user asks:
+
+| Grade | Heat 0 | Heat 1 | Heat 2 | Heat 3 | Heat 4 | Heat 5 |
+|---|---|---|---|---|---|---|
+| II | 16 | 19* | | | | |
+| IV | 17 | | 18 | | | |
+| V | 19 | | | 14 | | |
+| VII | 22 | | | | 14 | |
+| VIII | 21 | | | | | 16 |
+
+(24 runs each; Grades II and IV on seeds 24 to 47, the others 0 to 23. Before the guardians' toll the modifiers alone barely moved the top grades: VIII 21, 21, 21 at Heat 0, 2 and 5. The toll is `HEAT_TUNE.guard` .02 a step a grade, with `top` .15 more a grade past VI. *Grade II measured with an earlier, flat toll of .06 a step, now .04: 24 runs swing by four either way there.) The summary model (`node tools/heataway199.mjs`): Grade II 85, 82; III 77, 74, 72; V 85, 79, 78, 72; VIII 91, 84, 84, 81, 73, 76 (Heat 0 upwards).
+
+The long road (`node tools/heat199.mjs 4500 <seed>`, seeds 4100, 5200, 6100, 7300), rank A by day: without commissions 3,020, 3,070, 3,406, 3,136 (mean 3,158); with them 3,161, 3,262, 3,079, 3,160 (3,165); with them and the dial at 2, 3,011, 3,289, 3,079, 3,011 (3,098: within the seeds' spread). Commissions met about 7,100 of 10,950 posted over 4,500 days, about 225,000 gold. At Heat 2, 1,170 to 1,200 contracts of about 1,350 ran under Heat (won 82%; all contracts 84% against 95% at Heat 0); Heat's extra gold about 2 million, most of it spent by the Treasury (one seed ended with 304,000 banked).
+
+**Fixed on the way:** a commission's field dressings and draughts never past what the Company can carry (the policing's "gear and care").
+
+**Open (sent to the user):** the guardians' toll as the way to make Heat felt at the top grades; Tyrant waits for the boss mechanics' hook; the Heat deeds (`g.realm.heat.deeds`) wait for the Book of Deeds (now on main as collections) to read them.
 ## iq-m5-202: talk for every new feature (11 Nov, branch `work-talk212`, from main at iq-m5-197)
 The user's standing rule of 11 Nov ("for any of the new builds and features, ensure the language and conversations engines updates and improves its bank so it encompasses every reaction and change in situation accordingly"), applied to the sixteen builds from iq-m5-167 to iq-m5-197 that came before the rule. Cosmetic only. **The lines stay private:** counts and kinds below, never a line.
 
@@ -4241,6 +4281,133 @@ The user's standing rule of 11 Nov ("for any of the new builds and features, ens
 **Found on the way, fixed at its root:** the ladder's ambush (`sim/delve.js ambush`) picked which hero the ambushers caught from the talk's own random stream, so any change in how much was said changed who was hurt (one contract in eight of the comparison). It now draws from a stream of its own, seeded by the contract and the floor. With that, 24 contracts (Grades I to VIII) end exactly as on main with the same fix, with all the new talk on.
 
 **Checks:** `data:language: talk for every new feature` (`tools/police/language.mjs situations`): every build in `SITUATION_BUILDS` has its situations in `FEATURES`, and each, forced on in a played guild (`tools/police/naturaltalk.mjs sampleSituations`, slots from `SAMPLES`), gives heroes lines and exchanges, reaches the views' own `heroChat`, and its test never throws; battle kinds in all thirteen voices, the dungeon's entries, the wall's subjects and leaving's lines present. A situation stripped of its talk fails (tried). The sampled lines are read by natural talk's rules with the rest (`natural`, `tools/talkaudit114.mjs`, source 'situations').
+## iq-m5-204: nobody stands about while camp is made (11 Nov, branch `work-dfix222`, from main at iq-m5-201)
+The watchdog build's finding after iq-m5-200: in the grand contract the determinism tool camps in (Kingsgrave, seed 7331, four heroes) the leader stood with no goal for over 18 s on the third floor, and the same in a Grade V escort quest dungeon. Not the walking order, the key or the noticing: the night's camp inside the dungeon. Each sleeper walks to a spot beside their bed's head, a quarter of the way to the fire, before the camp is pitched; that spot was worked out by sum alone and could land in water or a wall, or so close to either that a body could not stand there. The one whose bed it was never reached it, so the camp waited out its limit (`goMax`, about 90 s there) with everyone standing still. iq-m5-200's changes only moved where that contract happened to camp.
+- Each bedside spot is worked out once as the camp is made, on open ground with a body's width round it: a quarter of the way to the fire, else nearer the bed, else the bed's head or middle (`sim/dungeoncamp.js bedsides`, read by `besideBed`).
+- On the way to their beds the party steps round each other as friends do in a small camp (`h.thruT` in the night's `go` and `settle`), as the watch already does to the doorway.
+- Seed 7331 with four: the longest stand 93 s on main, 2.9 s now; the escort quest dungeon 6.2 s; pitching the camp itself (a fixed 14 s of work, the fire lit and the hurt seen to) is not standing about.
+- Check `tools/stand222.mjs` (the grand contract with four and six, another seed, a Grade V escort and rescue quest dungeon; a stand with no goal outside a fight, a puzzle, the lair door, the stair and the camp's pitching, sleep and striking past 18 s fails), in the policing as `live:nobody stands about (iq-m5-204)` (`tools/police/dfix202.mjs stands`).
+
+## iq-m5-208: every other counter as a place, and Cragfoot's and Fernhythe's own things to do (11 Nov, branch `work-places210`, from main at iq-m5-196, merged with main at iq-m5-201)
+The user's two answers of 11 Nov.
+
+**1. Every other counter drawn as a place** ("Not actual cutscenes, just places that heroes can visit"). After the shop, the tavern's recruits and the notice board (iq-m5-185), every service with a counter is drawn as itself at the top of its sheet, in the same style (`src/view/counterscene.js`; the layout pure in `src/view/scenelayout.js counterLayout`, so the policing checks it in Node):
+- the temple (pale ashlar, the coloured window and its light, the altar in its cloth under the sun disc, the votive stand, the altar rail as the counter) and the shrine (rough stone, the niche and its figure, flowers, candles on the ledge): a basin for each of the Company's wounded who are here (its mending below), and the field dressings;
+- the apothecary (shelves of jars, herbs drying from the beam, the copper still, the mortar): the healing draughts, and in person the mending draughts and dressings;
+- the stables (boarded stalls, the hay rack, saddle and bridles, straw, the lantern; the stables' own horses dozing): the guild's next mount in its stall (a mule, a draught horse);
+- the smithy (sooted stone, the forge's live glow, the rack of tongs and hammers, the bellows, the workbench): each piece the Company carries that can be honed, under its wearer's name;
+- the jeweller (panelled walls, the glass case, the lamp, the velvet tray): the gems on the tray;
+- the library (shelves of books to the beam, the ladder, the lamp on the desk): this week's skill book, under its calling's name.
+The keeper stands behind the counter in their portrait (the town's own keeper, else one of the view's own by the counter's trade); a tap on them talks while the Company is in the town. A tap on an offer brings its row to the counter below (buy, mend, hone, or add to the courier's order); more than the counter holds pages by the arrows. Greywater's own temple and stables (`hud.js templeSheet`, `stablesSheet`) are drawn the same way. The care for the hurt is set out on the same counter for the apothecary, the temple and the shrine (the market keeps its rows below). Tips `templeScene`, `shrineScene`, `apothecaryScene`, `stablesScene`, `smithyScene`, `jewellerScene`, `libraryScene`; the handbook's towns page. View only.
+
+**Talk for the new counters** (the user's standing rule of 11 Nov, talk for every new feature): each counter's keeper has a few words of their own counter by the day's mood (easy, a feast's merry, a raided town's grim), said in their voice (`sim/keepertalk.js COUNTER_SAY`, 47 lines over seven counters, its own stream); the heroes have a word about the town's counters (`sim/chitchat.js COUNTER_TALK`, 16 lines). The lines stay private.
+
+**2. Cragfoot and Fernhythe** (the epic quests' trailhead hamlets, iq-m5-187) had almost nothing of their own (the "place first" share 0% and 3%). Six activities in the style of the iq-m5-189 place ideas (`src/sim/pursuits2.js`, called through `sim/pursuits1.js`; `docs/m5-places-ideas.json` six new ideas, so the police's batch-three checks hold them): at Cragfoot, out with the fell guides (`fellguide`, the High Fells' road dangers rarer for six days), the mule string (`mulestring`, a little gold) and the fell lamp at night (`felllamp`, a climber brought in, now and then a recruit, the `cf-lamp` legend heard); at Fernhythe, felling with the woodcutters (`felling`, a share of the timber's price), the loaf for the hart at dawn or dusk (`firstloaf`, the `fh-hart` legend, a blessing on the next contract's mood) and the Wealdkin's moot (`wealdmoot`, the Deepweald's road dangers rarer, a leaf-salve). Never renown, wounds of an hour or two. Four new buildings through the World Builder in each place's own style (the guides' hut, the mule fold, the woodcutters' lodge, the moot-lodge), set pieces, follow-card words, local names, prizes, tips with a HOW and the handbook page `places3`; `PLACE_TUNE.homeOf` cragfoot 3.4 and fernhythe 3, `blockOf` 1. The heroes' talk about the hamlets by mood (`chitchat.js PLACE_SAY`, 20 lines) and while at each activity (5 lines each). `node tools/lifetest.mjs`: Cragfoot 21%, Fernhythe 22% (the band 20 to 30%); every other place's row unchanged.
+
+**Checks.** Determinism "same" everywhere; the counters' layouts at every width and kind (`tools/police/scenes192.mjs`); the UI audit's service screens "no overlaps or clipped text" (the full run's one flag, the stash tab, passes when run again); shots `node tools/shots210.cjs <dir> [port]`. Already failing on main and left alone: "life in the Quarter: a played day" (everyone on the move at once at rank F; it passed in the last run), the Cinder Reach's open grass at 10.0% in Thawmoot, and the fight plan's "no pull into a passage under a Careful Charter with Hold the doorways".
+
+**Noticed, not changed:** the hamlets' life log can read "Jutta the apothecary the apothecary", and eel stew is served in Fernhythe (older code).
+### The guild growing, talked about (iq-m5-206, built as part of iq-m5-201, the user's rule of 11 Nov, "Talk for every new feature")
+Merged again with main at iq-m5-197. G2 and this follow-up add situations the Quarter now talks about: the hall filling past the old barracks, new hands hired this week, captains named, squads out on the roads, a squad kept home on guard or drilling, and a hire the Steward holds back for the gold (`S.held`, marked in `sim/steward.js`, read only by the talk). `src/sim/growtalk.js` holds them: seven new families for the mood engine (`GROW_SETUP` with 35 opening lines, each with its mood, joined to `mood.js SETUP`; `GROW_ANSWER` with 32 answers that keep to what was said), 20 lines of the heroes' own at the hall (`heroChat`, half the weight of the hall's usual lines), 27 lines for the staff (the Steward, the cook, the quartermaster, both gate wardens, porters, clerks, novices and the household's cooks; at most about a third of a staff member's lines while something is going on), and four new kinds of wall post with 27 lines (the roster passing 20, 36, 52 and 72 heroes, warmly or warily by the other guild's standing; a new captain; squads met on the roads), on a random stream of their own, so every other post comes out as before. Lines private: counts only. The language engine's pass: `tools/police/guild173.mjs` (data) checks every situation has its lines, answers and wall posts, that a crowd guild is talked of as filling and a new guild is not, that the talk's old beds are the hall's, and that every line is contracted, short enough for a bubble and free of the stagey words; the natural talk check (`sim:language: natural talk`) runs over the whole bank.
+
+
+
+## iq-m5-203: the user's notes of 11 Nov on the installed app (11 Nov, branch `work-uifix203`, from main at iq-m5-186)
+The user's points 2, 3, 8, 10, 11, 14, 16 and 19 (their numbers kept), each found at its root and held by a check
+(`tools/police/uifix203.mjs`; pressed in the real game by `node tools/uifix203.cjs [port] [shotdir]`, which prints "the 11 Nov
+notes work").
+- **(2) Numbers one colour, whole.** The tint for numbers in body text (`gfx/legible.js numMask`) read "12-18%" (the item
+  card's affix range, `view/itemcard.js rangeText`) as a code like iq-m5-014, so "-18%" stayed plain, and left the joiner of
+  "+12–18%" and "12% to 18%" untinted. A range is now one number: the joiner between two numbers takes their tint (`RANGE`),
+  and a dash is a code's only when the token before it has a letter (`codeBefore`). `gfx/font.js wrap` never breaks a range
+  over two lines (`keepRanges`), so a number never changes colour at a line break. Checked: eight range shapes, three codes,
+  wrapping, and all 180 of the item card's ranges tinted whole.
+- **(3) The realm feed scrolls.** Oldest first, newest at the foot, opening at its foot and staying there as lines arrive
+  (`hud.js feedSheet`, `scrollBlocks`: a clipped window, an offset, no scroll bar); a finger on the list moves it, a fling
+  glides to a stop (`SCROLL`, `hud.tick`), a drag is never a tap, the page never moves (`main.js press`, `move`, `tap`:
+  `drag.scroll`, `scrollBy`, `scrollFling`). The sheet-measuring pass leaves the list's state alone. Lines half out of the
+  window are not recorded for the UI audit (`globalThis.__IQ_CLIP` in `gfx/font.js text`). The Text rule amended in
+  CLAUDE.md and its ledger entry; every other sheet keeps its pages (the static check fails any other `scrollBlocks`).
+- **(8) Where each hero is.** A pin on each portrait on the HEROES list; the portrait tapped shows the hero (`hud.showHero`): a
+  Company member in its town or camp with the view following them (or the dungeon, or the realm map gliding to the Company),
+  a squad's on the realm map with its card, one at the hall in the Quarter followed, one on the road alone, mending or lent
+  out at their point on the realm map (`rejoinPt`, `loanAt`; `main.js onRealmPoint`, a glide that does not snap back to the
+  Company, `glide.fixed`). The rest of the row still opens their page; THE COMPANY line and each squad's FOLLOW as before.
+  Tip `heroWhere`.
+- **(10) The HALL tab from the vault level.** `hud.tabTo('hall')` in the Quarter now calls `onHallHome` (`main.js`): up from
+  the vault level as UP TO THE HALL does, letting go of anyone followed.
+- **(11) A raid never locks the camera.** The raid's camera followed the raiders every frame and a drag panned the hall's own
+  camera, which a raid does not use. Now a drag moves the raid's camera freely (`main.js raidCam`, `panRaid`, also by a
+  pinch), a tap on anyone in the raid follows them (`world.js` hit labels `unit:`, `hud.onRaidFollow`), the card says
+  "Looking around" or "Following ..." with FOLLOW THE RAID to go back to the camera that follows the raiders. Live raids and
+  replays alike; view only.
+- **(14) "(+0.029947372828 power)".** A hero fitting a find in a dungeon logged the raw share from `fitGain` (`run.js
+  obtain`). It now reads as the Steward's fit line does, "(+3% damage a second)" (`sim/items.js gainText`, shared with
+  `guild.js fitLine`); the stash's "Best on" line rounds its power; the gear sheet's changes go through `num` (whole, one
+  decimal under 10). The language engine's new word rule `long-decimal` fails any line the player reads with a number past
+  two decimals; the sim check plays contracts and reads every chronicle line with it.
+- **(16) The screen kept awake, and the screensaver** (`view/saver.js`). The Screen Wake Lock is asked for when the game
+  opens and again whenever it comes back into view (silent where unsupported). After 30 minutes untouched the screen eases
+  dark over six seconds into the screensaver: the Company where it is (shown as the COMPANY tab shows it), at 16%, the
+  interface hidden, the time and where the Company is in the middle, four frames a second, the whole picture drifting up to
+  six pixels every 90 seconds (no burn-in). The game runs on underneath at its own pace (each frame carries the time since
+  the last). Any touch wakes it and does nothing else; the screen comes back as it was left. **The wake lock is let go after
+  an hour in the screensaver** (90 minutes untouched), so a phone left for hours dims and locks itself as it would anyway;
+  `SAVER.release` holds that. Off under automated browsers (the tools), unless a tool turns it on.
+- **From the user's photos (relayed 11 Nov).** (2) On the item card the roll bar's tick sat just under the range's digits,
+  against their shadow, so "2.6–3.8%" looked broken: the bar now lies under the range clear of the digits (the row 15 tall,
+  the bar at `by + 11`), the range keeps one colour, and the room kept for it counts the gold pip, the star and the change
+  mark, so it never runs into the words on the narrowest phone. (14) The line in the photo was the dungeon's chronicle,
+  "Brann puts on the Shield of Quiet Bells (+0.0373... power)": the same `run.js obtain` line fixed above. **New: speech
+  bubbles in the dungeon** went under the minimap and off the screen's left edge. The dungeon HUD now records its boxes
+  each frame (`hud.runBoxes`: the strip and the left card, the speed buttons and the map, the chronicle down to the tab
+  bar), the dungeon view keeps speech clear of them (`world.js avoid`, set by `main.js`), and a bubble past the edge is
+  nudged in up to `BUBBLE_NUDGE` (40 px) with its tail still on its speaker, else left unsaid for now. `tools/uifix203.cjs`
+  plays three contracts and reads every bubble drawn (about 300 a contract): none under a box, none cut by the edge.
+- **SETTINGS (the user's answer, 11 Nov: "Yes, with ability to change settings").** A SETTINGS tile on the Guild screen
+  (`view/sheets.js` row `settings`, `hud.settingsSheet`): SCREENSAVER AFTER 15 MIN, 30 MIN (the default), 1 HOUR or NEVER,
+  and LET THE PHONE LOCK after an hour in the screensaver (the default) or NEVER. Kept in the save (`g.settings`, read by
+  `view/saver.js settingsOf`, applied each frame by `applySettings`); tips `settings`, `saverAfter`, `phoneLock`; a line on
+  the handbook's time page.
+- **Found on the way and fixed (the parent's go-ahead, 11 Nov).** The font's `&` and `#` had sat inside a comment since
+  iq-m5-162 and drew as `?` (`gfx/font.js`; the static check fails a glyph inside a comment). The status strip ran off an
+  iPhone SE with a long date and "Storm and sleet": on a narrow phone the year is left out, and if it still does not fit the
+  clock takes a row of its own (`view/header.js statusStrip`, `clockLine(G, noYear)`). The stash's latest note (a long
+  commission line) was drawn at a fixed spot and ran past the sheet's foot: it is placed by its own height now. The new
+  decimals rule also caught the training yard's tip ("+0.005 a day"): it reads "+0.01 every 2 days", the scale the hero page
+  shows acumen in (the rates unchanged). The reach check caught two more `back: m` in the raid's card on the realm map
+  (iq-m5-197's TREASURE ROOM and THEIR GUILD): `prev: m`. Talk: nothing in this build is something the heroes would
+  notice, so no lines were added to the talk banks. Merged with main at iq-m5-199, whose own fix of the same chronicle line
+  (`run.js gainWords`) now writes it; `items.js gainText` stays for the Steward's fit line, and the chronicle check holds both.
+- **The epic's card (the full UI audit, 11 Nov).** The realm map's labels stepped aside from the camp's and the seat's cards
+  but not from the epic's ("AN EPIC JOURNEY", iq-m5-187), so a place's name could lie under it wherever the camera stood
+  (it showed in the full audit only because an earlier screen left the map there; the live check found it on the iPhone 17
+  Pro too). The card's box is among those the labels keep clear of now (`hud.js realmHud`, `epicAskGeom`);
+  `tools/uifix203.cjs` looks at the map with each of 40 places under the card.
+- **(19) Closing a rival guild's page showed a blank sheet.** OTHER GUILDS' rows and a realm group card's THEIR GUILD (and THE
+  COMPANY) opened the next sheet with `back: m`, the sheet object itself; `hud.backOf` made that `{k: <the sheet>}`, which
+  draws nothing. They use `prev: m` now, and `backOf` takes a sheet object as itself. The reach check fails any sheet opened
+  with the sheet object as its back, or a back name the table of sheets does not know.
+## iq-m5-209: the renown gap after G2 found and mended: the named monsters come back to the Company (11 Nov, branch `work-renown208`, from main with iq-m5-201)
+The user, 11 Nov: ship iq-m5-201 as it is, then hunt down the renown gap (about a sixth slower than before G2) at its root, or give it a lever. Measured from iq-m5-201 (merged with main at iq-m5-197) against iq-m5-178 (before G2), seeds 4100 and 6100, with every change to the guild's renown traced to the line that made it (a measuring script only, nothing in the game):
+- The Company's contracts paid the same: 24,390 against 24,928 renown by day 750 on seed 4100, 25,183 against 25,077 on 6100; its wins as many (287 against 291) and of the same grades within a few; raids won and lost about the same.
+- The gap was the named monsters: a champion who downs a hero and gets away comes back until it is slain, and its fall pays the most renown a contract can (the guild settles the score, up to eight times a champion's worth). By day 750: 6,602 against 12,198 on seed 4100, 1,223 against 3,500 on 6100; by day 1,500 on iq-m5-201 15,602 and 6,508.
+- The cause: a named monster that is due comes back in the guild's next contract, the Company's or a squad's. Before G2 one squad worked beside the Company, so about half came back to the Company. With G2 a dozen squads take four contracts in five (on 6100 by day 750: 1,189 squad wins against 303 of the Company's), so most of them came back in a squad's contract, settled by the summary model for the pool's sliver of renown. G2 had already pooled the named monsters' clock and a squad's champion getting away (`beastClock`, `poolKeeps`), but not the meeting itself.
+- The mend (`src/sim/squads.js squadMonsters`, in `settleSquad`): a named monster that is due meets a squad's contract only as the pool's share (`poolKeeps` at `poolK`, the same rule as a squad's finds and haul), so all the squads together meet them about as often as one squad did; the rest wait for the Company's next contract. A lone squad (`poolK` 1) meets every one, as before G2; a plain champion is never taken out.
+
+The long road (renown at day 1,500; before G2 from iq-m5-178):
+
+| Seed | Before G2 | iq-m5-201 | iq-m5-209 |
+|---|---|---|---|
+| 4100 | 107,213 | 86,376 | 110,248 |
+| 6100 | 93,451 | 76,352 | 106,217 |
+
+The named monsters' renown by day 1,500: 37,458 and 35,215 (iq-m5-201: 15,602 and 6,508); the contracts' 56,878 and 58,027 (56,240 and 56,932). Rank B on seed 4100 by day 1,001 (iq-m5-201: after day 1,000). Gold at day 1,500: 25,024 and 241,716 in the coffers. Seed 6100 now runs a little ahead of before G2 and 4100 level with it: rough, as balance is meant to be (the named monsters are the long road's most variable renown).
+
+After the merge with main at iq-m5-204 (with iq-m5-206), seed 4100 again to day 1,500: 102,627 renown with the mend against 82,378 without it (before G2 107,213).
+
+Talk (the standing rule of 11 Nov): a named monster waiting for the guild is talked of at the hall (`src/sim/growtalk.js` family `nemesis`: 5 opening lines with their moods, 4 answers, 3 lines of the heroes' own; counts only). Checks: `tools/police/guild173.mjs` (data): a lone squad meets every named monster that is due, eight squads about an eighth of the time, a plain champion never taken out; the talk's families each with their lines.
+
 ## iq-m5-217: item sets, the equipment spec's G5 (11 Nov, branch `work-sets217`, from main at iq-m5-199)
 Decision 7A, signed off 7 Nov ("all as recommended"): six sets of four pieces in the legendary band, drawn in sea-green.
 - **The sets** (`src/sim/setdata.js`): the Oathbound (Vellmarch; knights and paladins, plate), the Fenwitch's Weeds (the Gloamfen; mages and warlocks, cloth), the Cinderborn (the Cinder Reach; berserkers and rogues, leather), the Rimewalker (the Frostspine; rangers and bards, leather), the Dawn Choir (the Heartland; clerics and mages, cloth), and the Wayfarer's Tokens (anywhere, any calling, jewellery only). Each has a two-piece bonus (one or two stats) and a four-piece power (`SET_POWERS`, the library's own row with two callings `'a|b'`, on a mechanic the fight already plays for every calling: bell, killCd, killHaste, lowDmg, fightWard, steady). The sets' powers are not in the library: never rolled, never learned by the Roll (`sim/powers.js PWR` merges them for the fight; `run.js` reads `PWR`).

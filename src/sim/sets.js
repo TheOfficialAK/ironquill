@@ -20,6 +20,7 @@ import { siteById, blocked, siteLevel, dayNo } from './realm.js';
 import { siteRegion } from './curios.js';
 import { rng, hashSeed } from './rng.js';
 import { powerText } from './powers.js';
+import { the } from './words.js';
 
 export const SETQ = {grade: 5, home: .045, any: .012, base: .22, step: .16, sure: 4, near: 4, seals: 4, ember: 1, every: 2};
 /* base + step a dry run: the chance a quest run's master leaves a piece; after `sure` dry runs one always comes. near:
@@ -114,8 +115,8 @@ export function sealPiece(g, id, by){ const why = sealWhy(g, id); if (why) retur
   S.seals[id] -= SETQ.seals; g.materials.ember -= SETQ.ember; S.made[id] = day;
   const lv = coLevel(g), it = makeSetPiece(rng(hashSeed('sealpc', id, p, day)), lv, 0, id, p); it.uid = 'i' + (g.nextItem = (g.nextItem || 1), g.nextItem++); it.at = g.clock || 0; it.forged = true;
   (g.stash || (g.stash = [])).push(it); S.lastSeal = {id, p, day, name: it.name};
-  feed(g, `The forge turns ${SETQ.seals} seals of ${SETS[id].name} into the ${it.name}${by === 'you' ? ', as you asked' : ''}.`); noteFound(g, id, p, it.name);
-  return `The forge makes the ${it.name}.`; }
+  feed(g, `The forge turns ${SETQ.seals} seals of ${SETS[id].name} into ${the(it.name)}${by === 'you' ? ', as you asked' : ''}.`); noteFound(g, id, p, it.name);
+  return `The forge makes ${the(it.name)}.`; }
 
 /* -------------------------------------------------------------------- the Steward and the quest book */
 /* the quest dungeons the Steward may take next (an open set quest, one he has not run in SETQ.every days) */
