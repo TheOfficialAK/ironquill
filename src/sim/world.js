@@ -77,8 +77,16 @@ export const PLACES = [
   {id: 'fenwick', name: 'Fenwick', kind: 'village', region: 'gloamfen', node: 'v_fenwick', size: 1, pop: 18, districts: ['green'], services: ['inn', 'shrine', 'apothecary'], blurb: 'Eel-fishers and reed-cutters on the fen\'s edge.'},
   {id: 'ashby', name: 'Ashby', kind: 'village', region: 'cinder', node: 'v_ashby', size: 1, pop: 20, districts: ['green'], services: ['inn', 'smithy', 'shrine'], blurb: 'Charcoal burners and carters on the road to the mines.'},
   {id: 'coldwater', name: 'Coldwater', kind: 'village', region: 'frostspine', node: 'v_coldwater', size: 1, pop: 16, districts: ['green'], services: ['inn', 'shrine', 'stables'], blurb: 'The last warm hearth before the pass.'},
-  {id: 'gullhaven', name: 'Gullhaven', kind: 'village', region: 'heartland', node: 'v_gullhaven', size: 1, pop: 20, districts: ['green'], services: ['inn', 'docks', 'shrine', 'fishmarket'], blurb: 'A fishing cove south of Saltmere.'}
+  {id: 'gullhaven', name: 'Gullhaven', kind: 'village', region: 'heartland', node: 'v_gullhaven', size: 1, pop: 20, districts: ['green'], services: ['inn', 'docks', 'shrine', 'fishmarket'], blurb: 'A fishing cove south of Saltmere.'},
+  // the houses' seats (iq-m5-189, house-seats): the three noble houses' own villages, each round its manor (sim/houses.js
+  // HOUSES[seat]), where the house holds court, hunts and feasts (sim/houseseats.js). Last in the list, so every place
+  // before keeps its place and order; each on a spur road of its own (WORLD_ROADS' end), so no older journey changes
+  {id: 'varrowmill', name: 'Varrow Mill', kind: 'village', seat: 'varrow', region: 'vellmarch', node: 'v_varrow', size: 1, pop: 26, districts: ['green'], services: ['inn', 'manor', 'shrine', 'stables', 'board'], blurb: 'House Varrow\'s seat: the great mill on its race, the manor above it and the village that grinds the Heartland\'s bread.'},
+  {id: 'ashcombe', name: 'Ashcombe', kind: 'village', seat: 'ashcombe', region: 'heartland', node: 'v_ashcombe', size: 1, pop: 24, districts: ['green'], services: ['inn', 'manor', 'shrine', 'stables', 'board'], blurb: 'House Ashcombe\'s seat: Ashcombe Hall in its park off the Kingsroad, and the coaching village at its gate.'},
+  {id: 'morrandt', name: 'Morrandt', kind: 'village', seat: 'morrandt', region: 'frostspine', node: 'v_morrandt', size: 1, pop: 22, districts: ['green'], services: ['inn', 'manor', 'shrine', 'stables', 'board'], blurb: 'House Morrandt\'s seat: the Morrandt Keep on its crag above the hold road, and the hunters\' village under its walls.'}
 ];
+/* the house whose seat a place is (or null) */
+export const seatOf = P => (P && P.seat) || null;
 export const placeById = id => PLACES.find(p => p.id === id);
 /* how long the Company stays when it stops in a place, on top of its rest: long enough for the life engine
    (sim/life.js) to fill the days with what people do there */
@@ -105,7 +113,9 @@ export const WORLD_NODES = {
   // more on spurs into the far gaps, Grades IV to VIII
   // (iq-m5-067i, round 13: Brackley Fort's spur leaves the hall itself, about an hour out, n_brack above)
   n_howe: [330, 370], n_wolf: [1200, 200], n_brim: [2060, 190], n_gannet: [4000, 380], n_scar: [1820, 1000], n_sulph: [2800, 1030],
-  n_seasaint: [3880, 1120], n_winter: [220, 1400], n_saltw: [3300, 2420], n_locks: [2090, 2720]
+  n_seasaint: [3880, 1120], n_winter: [220, 1400], n_saltw: [3300, 2420], n_locks: [2090, 2720],
+  // the houses' seats (iq-m5-189): Varrow Mill above Millbrook, Ashcombe off the Kingsroad east of the capital, Morrandt above Hrimgard
+  v_varrow: [1170, 2490], v_ashcombe: [2720, 1760], v_morrandt: [1060, 820]
 };
 export const WORLD_ROADS = [
   ['town', 'w1', 'v_millbrook', 'w2', 'w3', 'c_highmoor'], ['v_millbrook', 'c_reedmarsh'], ['c_reedmarsh', 'g1'], ['c_reedmarsh', 'g2', 'v_fenwick', 'g3'],
@@ -121,7 +131,9 @@ export const WORLD_ROADS = [
   // iq-m5-069 (the user, 2 Nov: "sure" to making it a real road): the lane down from the Wreck of the Merrow's track to
   // Sallowmouth's landing, a lane since iq-m5-067i, is a road journeys are planned over; last in the list, so the map's
   // draw order and the roads before it keep their places (sim/changes.js pickRoad)
-  ['n_merrow', 'p_sallowmouth']
+  ['n_merrow', 'p_sallowmouth'],
+  // iq-m5-189: the houses' seats, each on a spur of its own, after every older road (so their indices and hours stay)
+  ['v_millbrook', 'v_varrow'], ['h3', 'v_ashcombe'], ['c_hrimgard', 'v_morrandt']
 ];
 /* lanes (iq-m5-067i): roads the map draws and its travellers walk (bridged, curved and policed like every other,
    src/world/crossings.js, sim/roadline.js) which no journey is planned over. Sallowmouth's, the only one, became a real

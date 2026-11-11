@@ -9,7 +9,7 @@
    board of oak (bevelled rim lit on its upper left and shaded below, the grain, a carved line, a brass plate) and throws
    a soft cast shadow down and to the right on the wall behind it; on a pedestal or as the trophy hall's centrepiece it
    stands on a short turned stand, drawn at twice the detail when it is the centrepiece. A stolen one leaves an empty
-   hook on a bare board. Each look is varied by its kind: the beasts' heads (a wolf's, a bear's, a tusker's), the
+   hook on a bare board. Each look is varied by its kind: the beasts' heads (a wolf's, a bear's, a tusker's, the frost elk's), the
    families' (a troll's nose and tusks, a demon's horns, a fey stag's antlers, the brood's eyes and mandibles, a
    lurker's teeth, a giant's beard, a crone's hooked nose, a construct's runes, a wraith in its hood, a cultist's mask),
    the masters' skull, helm and horned skull, and the Champion's Laurel. Drawn once per look and scale into a cached
@@ -18,7 +18,7 @@ const SUN = (() => { const v = [-.5, -.7, .6], n = Math.hypot(...v); return v.ma
 /* the ramps, lightest first (hue-shifted: warm lights, cool darks, never black) */
 const MAT = {
   fur: ['#b8885a', '#8e623c', '#624228', '#3e2a1e'], furgrey: ['#eceef2', '#bcc0cc', '#868ca0', '#525870'], furdark: ['#8e6a4a', '#684832', '#483222', '#2e2018'],
-  boar: ['#a28066', '#7a5a44', '#563e2e', '#36271e'], bone: ['#f4ecd8', '#d4c8aa', '#a6967c', '#6c6054'], horn: ['#ece0c4', '#c0a884', '#8a7252', '#564636'],
+  boar: ['#a28066', '#7a5a44', '#563e2e', '#36271e'], elk: ['#c6ae92', '#977d64', '#68564a', '#40363c'], bone: ['#f4ecd8', '#d4c8aa', '#a6967c', '#6c6054'], horn: ['#ece0c4', '#c0a884', '#8a7252', '#564636'],
   horndark: ['#6a6070', '#4a4252', '#302a38', '#1e1a26'], ivory: ['#fffaf0', '#eae0c8', '#bcac8c', '#7e705c'], iron: ['#d0d4de', '#969eb0', '#626a7e', '#3c4054'],
   stone: ['#c2beb4', '#96928a', '#6c6870', '#46424e'], troll: ['#a4b882', '#7a925c', '#566a42', '#38462e'], demon: ['#e0704e', '#ae4430', '#782c26', '#4c1c20'],
   drowned: ['#a2c8bc', '#729c94', '#4e7070', '#304a54'], cap: ['#e0a070', '#b66c40', '#80462e', '#522c24'], stem: ['#f0e6d0', '#cfc2a6', '#9e9280', '#6a6058'],
@@ -30,7 +30,7 @@ const MAT = {
   nose: ['#5a4a48', '#3e3234', '#2a2226', '#1a1418'], socket: ['#3a2e34', '#2a2026', '#1e161c', '#140e14'], pink: ['#d89a8e', '#b0706a', '#7e4c4c', '#523234'],
   wood: ['#b48250', '#8a5e38', '#623f26', '#3e281a'], brass: ['#f6dc8a', '#cca04a', '#906a2e', '#5c4222'], ribbon: ['#e05a4a', '#b03434', '#7a2228', '#4c1820']
 };
-const FURRY = new Set(['fur', 'furgrey', 'furdark', 'boar', 'beard', 'hair', 'bark']);
+const FURRY = new Set(['elk', 'fur', 'furgrey', 'furdark', 'boar', 'beard', 'hair', 'bark']);
 /* the solids: E ellipsoid; C a chain of spheres [[x, y, z, r], ...] (horns, antlers, ears, tusks); G a glow, lit from within */
 const E = (x, y, z, rx, ry, rz, m, o) => Object.assign({t: 'e', c: [x, y, z], r: [rx, ry, rz], m}, o || {});
 const C = (pts, m, o) => Object.assign({t: 'c', pts, m}, o || {});
@@ -51,6 +51,8 @@ const LOOKS = {
   'hunt:bear': () => [E(0, -.4, 1, 4.9, 4.4, 3.8, 'furdark'), E(0, 1.8, 3.8, 2.7, 2, 2.4, 'furdark'), E(0, 1.2, 6, 1.2, .9, .6, 'nose'), E(0, 3.4, 3, 2.2, 1.1, 2, 'furdark'), ...roundEars('furdark', 3.9, -3.9, 1.5), ...eyes(1.9, -.9, 3.9, .6, null)],
   'hunt:boar': () => [E(0, -.6, 1, 4.3, 4, 3.6, 'boar'), E(0, 1.6, 3.6, 2.6, 2, 3, 'boar'), E(0, 1.8, 6.4, 1.5, 1.2, .6, 'pink'), ...both(s => C([[s*1.8, 3, 5, .8], [s*3, 1.6, 5.4, .55], [s*3.4, -.2, 5, .35]], 'ivory')),
     C([[0, -4.6, 1.4, 1.1], [0, -3, 3.2, .9], [0, -5.2, -.6, 1]], 'furdark'), ...pointy('boar', 3, -3, 3, 1.4), ...eyes(1.9, -.9, 3.8, .55, null)],
+  'hunt:elk': () => [E(0, -.8, 1, 3.8, 3.6, 3.2, 'elk'), E(0, 2.4, 3.6, 2.2, 2.6, 2.6, 'elk'), E(0, 4.2, 5.2, 1.5, 1.2, .9, 'nose'),      // the frost elk's long head and soft muzzle (iq-m5-192)
+    E(0, 4.6, 1.6, 1.4, 1.6, 1.4, 'hair'), ...both(s => E(s*3.6, -2.2, .4, 1.5, .8, .5, 'elk')), ...antlers('horn', 1.15), ...eyes(1.8, -.6, 3.4, .55, null)],
   'fam:troll': () => [E(0, -.4, 1, 4.6, 4.4, 3.8, 'troll'), E(0, 1.2, 4.6, 1.6, 2.1, 1.6, 'troll'), E(0, 3.4, 2.8, 3, 1.4, 2.4, 'troll'), ...both(s => C([[s*1.9, 3.6, 4.4, .6], [s*2.2, 2.2, 4.8, .4]], 'ivory')),
     ...both(s => C([[s*4, -1.2, .8, 1.2], [s*6, -1.8, .2, .8], [s*7.4, -1.4, 0, .4]], 'troll')), ...[[-2.4, -4.2], [0, -4.8], [2.4, -4.2], [-1.2, -4.6], [1.2, -4.6]].map(([x, y]) => E(x, y, 1.6, 1.3, 1, 1, 'leaf')), ...eyes(1.8, -1.2, 3.6, .55, '255,200,90')],
   'fam:undead': () => [E(0, -.8, 1, 4, 4, 3.4, 'ghoul'), E(0, 2.8, 2.4, 2.6, 1.6, 2.2, 'ghoul'), ...both(s => E(s*1.7, -.9, 3.5, 1.1, 1, .5, 'socket')), ...eyes(1.7, -.9, 3.9, .5, '170,255,150'),

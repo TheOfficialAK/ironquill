@@ -289,6 +289,12 @@ export const PERSON0 = 30, WORLD_K = PERSON0/PERSON;
 export const BODY = {knee: .12, seat: .24, waist: .36, chest: .48, shoulder: .6, eye: .8};      // (iq-m5-137: measured again on the sturdier figure, 25 px: tools/proportions137.py)
 const WAIST = [.5, .86], HEAD = [1.02, 1.6], LIE = [1.05, 1.45], SEAT = [.2, .3];      // (iq-m5-137: a seat may stand a row over the shorter sitter's hip, a cart's bed at a short man's chest)      // a seat at the sitter's hip (BODY.seat)
 export const DOORWAY = [.92, 1.2];
+/* a table's or a desk's top at a person's belt (iq-m5-195, agreed 1 Nov): .37 to .45 of the person as now drawn (9 to
+   11 of 25 px), never the chest; a counter stays at the waist as it is (SCALE counter, stall). Measured on the 3D tables'
+   dims.top and on the table sprites' pixels as drawn (src/gfx/tabletop.js tableTop; tools/police/tables191.mjs) */
+export const TABLE_TOP = [.37, .45];
+/* the table- and desk-like pieces held to it: sprites (lowered as the atlas loads, gfx/tabletop.js TABLE_LOWER) and 3D models */
+export const TABLE_SPRITES = ['f_table', 'f_desk', 'f_maptable'], TABLE_MODELS = ['longtable', 'clothtable'];
 export const SCALE = {
   // the square's centrepieces, by the place's size
   fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
@@ -305,7 +311,7 @@ export const SCALE = {
   shrine: {h: [.9, 1.5]}, stonebench: {h: [.2, .3], across: [2, 2], seat: SEAT}, bench: {h: [.42, .62], across: [2, 2], seat: SEAT}, settle: {h: [.42, .62], seat: SEAT}, lamp: {h: [1.4, 2.1]}, lamppost: {h: [1.4, 2.1]}, bollard: {h: [.4, .7]},
   // the market: stalls and booths at the waist with headroom under the awning; carts' beds a little over the waist
   stall: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD}, booth: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD},
-  marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [.95, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]},
+  marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [.95, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]}, coachgo: {h: [1.6, 2.1]},
   // goods stood about
   barrelstack: {h: [.5, 1.1]}, cratestack: {h: [.35, 1]}, cargo: {h: [.3, .9]}, sacks: {h: [.35, .7]}, baskets: {h: [.3, .7]}, crate: {h: [.35, .9]}, barrow: {h: [.4, .8]}, rainbarrel: {h: [.4, .7]},
   planter: {h: [.25, .9]}, pot: {h: [.4, 1.2]}, firewood: {h: [.45, .9]}, woodstack: {h: [.5, 1]}, haystack: {h: [.8, 1.6]}, washline: {h: [1, 1.4]}, orecart: {h: [.45, .75]}, minehead: {h: [2.2, 3]},
@@ -320,7 +326,7 @@ export const SCALE = {
   hedge: {h: [.35, .7]}, hedgetall: {h: [.6, 1.1]}, wall_lo: {h: [.29, .6]}, wall_post: {h: [.6, .9]}, fence: {h: [.3, .6]}, paling: {h: [.3, .6]}, grave: {h: [.25, .7]}, flowerbed: {h: [.15, .3]}, topiary: {h: [.7, 1.2]},
   // the guild's gear and things indoors
   weaponrack: {h: [.8, 1.7]}, armourstand: {h: [1, 1.6]}, target: {h: [.8, 1.2]}, dummy: {h: [1, 1.4]}, ringrope: {h: [.5, .9]}, anvil: {h: [.6, .9]}, grindstone: {h: [.8, 1.1]},
-  longtable: {h: [.6, .8]}, hitchrail: {h: [.6, 1.4]}, oven: {h: [.9, 1.3]}, breadrack: {h: [.8, 1.1]}, dressform: {h: [.9, 1.2]}, clothtable: {h: [.6, .9]}, counter: {h: [.6, .8]},
+  longtable: {h: [.45, .65], top: TABLE_TOP, seat: SEAT}, hitchrail: {h: [.6, 1.4]}, oven: {h: [.9, 1.3]}, breadrack: {h: [.8, 1.1]}, dressform: {h: [.9, 1.2]}, clothtable: {h: [.55, .85], top: TABLE_TOP}, counter: {h: [.6, .8]},
   // (iq-m5-073: the smith's tub at the knee, its tongs to the waist; a shield rack to the chest; a chest at the knee)
   strongbox: {h: [.3, .5]}, quench: {h: [.38, .8]}, shieldrack: {h: [.6, 1]}, gearchest: {h: [.35, .6]}, spapool: {h: [.1, .2]}, hotspring: {h: [.2, .35]},
   // the signatures' (iq-m5-042): an iced slab at a counter's height, eel traps knee high, a weir's stakes and lantern a
@@ -331,8 +337,8 @@ export const SCALE = {
   pitprop: {h: [1.1, 1.5]}, gamepole: {h: [1.1, 1.5]}, tiltrail: {h: [.45, .7]}, stand: {h: [1.6, 2.2]}, heraldboard: {h: [1.8, 2.4]}, headframe: {h: [3, 4.2]},
   // the second batch (iq-m5-047): a cog's hull (its sterncastle well over a man; a little higher on the stocks), a rowing
   // boat's gunwale and stem post up to a man's thigh, a charcoal clamp to the waist, a barrow a little over the waist
-  reeds: {h: [.4, .8]}, landing: {h: [.9, 1.4], across: [2, 2]}, bridgestub: {h: [.6, 1.2], across: [2, 2]}, ferryboat: {h: [.25, .8], across: [3, 3]},      // (iq-m5-146: a road scene's crossings; the ferry's rope post a head over a man, the boat's sides to his knee)
-  hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, netrack: {h: [.8, 1.1]}, creels: {h: [.2, .6]}, punt: {h: [.1, .4], across: [2, 2]}, boatshed: {h: [1.4, 2.2]}, plinth: {h: [.5, .75]}, showstand: {h: [.65, 1]}, showcase: {h: [.55, .8]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
+  reeds: {h: [.4, .8]}, landing: {h: [.9, 1.4], across: [2, 2]}, bridgestub: {h: [.6, 1.2], across: [2, 2]}, ferryboat: {h: [.25, .8], across: [3, 3]}, gullsmack: {h: [2.2, 3.4], across: [4, 4]}, seal: {h: [.15, .5], across: [1.5, 2.2]}, wreck: {h: [.6, 1.4], across: [4, 4]}, seacave: {h: [1.2, 2], across: [3, 3]}, hermitcell: {h: [1.2, 1.7], across: [2, 2]},      // (Gull Rock, iq-m5-189: the smack's mast three men up, a grey seal longer than a man lying)      // (iq-m5-146: a road scene's crossings; the ferry's rope post a head over a man, the boat's sides to his knee)
+  hull: {h: [1.2, 2.5], across: [4, 4]}, skiff: {h: [.25, .7], across: [2, 2]}, netrack: {h: [.8, 1.1]}, mooring: {h: [.35, .75]}, creels: {h: [.2, .6]}, punt: {h: [.1, .4], across: [2, 2]}, boatshed: {h: [1.4, 2.2]}, plinth: {h: [.5, .75]}, showstand: {h: [.65, 1]}, showcase: {h: [.55, .8]}, clamp: {h: [.4, .8]}, barrowmound: {h: [.55, 1]},
   // round 6: a bridge's parapet at a man's hip (its newels at the ends to his shoulder); a cast bell in its frame a head
   // over a man; a tanner's rack of hides at about his height
   bridgewall: {h: [.45, 1.15]}, bellframe: {h: [1.3, 2.25]}, hiderack: {h: [.8, 1.2]}, kiln: {h: [2.6, 3.3], across: [3, 3]},
@@ -340,6 +346,12 @@ export const SCALE = {
   // awning over a man's head, the ropewalk's low roof a head over a man, the tan vats at the waist, the bell mould in its
   // pit a little under the waist, a fire pit's flames knee high
   leanto: {h: [.7, 1.05], across: [2, 2], clear: [.65, 1]}, litter: {h: [.12, .35], across: [2, 2], long: LIE, lie: [.1, .25]}, packmule: {h: [.8, 1.25], across: [2, 2]}, overhang: {h: [1.3, 1.8], across: [3, 3], clear: [1, 1.4]}, delvemouth: {h: [.6, 1.6], across: [3, 3]},
+  // the third batch (iq-m5-189): a cutter's bench at the waist, an ice-fisher's stool and rod at the knee, the holmgang
+  // poles to a man's chest, the cooling channel barely off the ground, a cairn to the waist, the cage wagon's roof and the
+  // stage's frame over a man's head, a smack's mast twice a man, a drovers' pen and its beasts to the waist, the sluice's
+  // wheel over a man's head, a stack of reed to the waist
+  cutwheel: {h: [.5, .9]}, icehole: {h: [.2, .6]}, hazelring: {h: [.7, 1.1], across: [3, 3]}, slagrun: {h: [.03, .2]}, cagewagon: {h: [1.1, 1.7], across: [2, 2]}, stagewagon: {h: [1.4, 2.1], across: [2, 2]},
+  smack: {h: [1.5, 2.4], across: [3, 3]}, cattlepen: {h: [.5, 1], across: [2, 2]}, sluicegate: {h: [1, 1.7]}, reedstack: {h: [.35, .8], across: [2, 2]},
   stack: {h: [3.2, 3.9]}, strongtower: {h: [2.6, 3.2], across: [2, 2]}, shipgoods: {h: [1.4, 1.8], clear: [1.02, 1.4]}, ropebay: {h: [1, 1.3]}, tanvat: {h: [.45, .65]}, castpit: {h: [.5, .8]}, firepit: {h: [.3, .6]}, anchor: {h: [1.4, 1.9]},
   // what a person lies on (iq-m5-055, the user: "the beds' sizes are not proportionate to the size of the persons"): long
   // enough for a grown man and a pillow (LIE), its mattress about knee high (a bedroll on the ground, a couch at the hip)
@@ -365,13 +377,26 @@ export const SCALE = {
    checks both (tools/police/world.mjs scale) */
 export const SPRITE_SCALE = {f_table: [.4, .65], f_desk: [.4, .65], f_maptable: [.4, .65], f_stool: [.25, .45], f_bench: [.25, .5], f_kegs: [.45, .75], f_tub: [.3, .55], f_sauna_bench: [.3, .55],
   f_lectern: [.5, .75], f_altar: [.6, 1], f_bookcase_l: [1, 1.4], f_bookcase_r: [1, 1.4], f_apothecary: [1, 1.4], f_screen: [.7, 1.1], f_stove: [.6, 1]};
+/* a giant's place built to a giant's size (iq-m5-192; the realism audit of 3 Nov: the Frost Giants' Howe "at a giant's
+   scale: furniture and doors scaled up in its rooms"): in a dungeon of these settings (sim/settings.js: the giant's
+   barrow, the Howe) the furniture a giant uses is drawn at the giants' own size against a person (k, the same as the
+   monster builder's giants, sim/monsters.js B.giant.big), and its gates and barriers stand that much taller. What is
+   the dead's or the delvers' own (bones, skulls, candles, webs, gold, chests, shackles, cages, the puzzles' pieces and a
+   key's pedestal) keeps a person's size: the giants did not leave it. The view only (src/view/world.js giantK); the
+   floor's layout, its cells and its paths are unchanged, so no fight or contract changes. The policing holds it
+   (tools/police/follow194.mjs: every kind in it a known sprite, scaled pieces never overlapping one another) */
+export const GIANT_SCALE = {k: 1.45, sets: ['giant'],
+  kinds: ['f_table', 'f_stool', 'f_bench', 'f_throne', 'f_sarc', 'f_sarc_broken', 'f_coffin', 'f_rack', 'f_rack_rust', 'f_barrels', 'f_urn', 'f_urn_s', 'f_desk', 'f_lectern', 'f_bookcase_l', 'f_bookcase_r',
+    'f_altar', 'f_candelabra', 'f_brazier_stone', 'f_sacks', 'statue', 'brazier', 'icrate', 'istand', 'ianvil'],
+  doors: 1.45,
+  beds: ['f_bunk']};      // (a giant's bunk is no person's bed: drawn as the setting's own graves at a giant's size, view/world.js bunkAs, never a bed in 3D)
 /* the Guild Quarter's wall pieces (iq-m5-073, view/walldeco.js), in people: h how tall the piece is, top how high its top
    hangs off the floor. The wall stands about a man and a half (44 of 30 px). Banners, tapestries and windows hang over
    a man's head; shelves, racks, pegs and the notice board at a reach; a sconce at the shoulder */
 export const WALL_SCALE = {wd_shield: {h: [.3, .6], top: [1.05, 1.3]}, wd_arms: {h: [.6, 1], top: [1.15, 1.35]}, wd_banner: {h: [.8, 1.1], top: [1.2, 1.4]}, wd_tapestry: {h: [.65, 1], top: [1.15, 1.35]},
   wd_window: {h: [.55, .8], top: [1, 1.2]}, wd_rack: {h: [.4, .65], top: [1, 1.25]}, wd_armour: {h: [.8, 1.05], top: [1.1, 1.3]}, wd_tools: {h: [.4, .65], top: [1, 1.2]}, wd_shelf: {h: [.5, .75], top: [.95, 1.15]},
   wd_map: {h: [.55, .8], top: [1.1, 1.3]}, wd_portrait: {h: [.45, .65], top: [1, 1.2]}, wd_pegs: {h: [.65, .85], top: [1, 1.2]}, wd_board: {h: [.45, .65], top: [.95, 1.15]}, wd_sconce: {h: [.3, .5], top: [.95, 1.15]},
-  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}};
+  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}, wd_honours: {h: [1, 1.35], top: [1.3, 1.5]}};      // (the Hall of Fame's honours board, iq-m5-191: a tall board, as in old halls)
 export const LIE_IN3D = ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage', 'ianvil'];
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */
@@ -380,7 +405,7 @@ export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what:
   const RH = R.h.map(v => +(v*WORLD_K).toFixed(3));      // (the whole height in the old person: the world kept its size, iq-m5-137)
   if (h < RH[0] - 1e-6 || h > RH[1] + 1e-6) out.push({what: 'height', got: +h.toFixed(2), want: RH});
   if (R.across && (a < R.across[0] || a > R.across[1])) out.push({what: 'across', got: a, want: R.across});
-  for (const k of ['bed', 'counter', 'clear', 'door', 'long', 'lie', 'seat']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
+  for (const k of ['bed', 'counter', 'clear', 'door', 'long', 'lie', 'seat', 'top']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
   return out; }
 /* ------------------------------------------------------------------ the realm map's scale (30 Oct) */
 /* The user, 30 Oct: "the realism engine needs to look at scaling of things, like a boat vs the river it's travelling
@@ -410,7 +435,11 @@ export const REALM_SCALE = {
   house: {wall: [7, 9], roof: [4, 6], foot: [8, 14], city: 3},         // a town's houses on the map (city: the storey a great city's houses in its heart rise over a town's, iq-m5-087)
   // a great city's landmarks on the map (view/citymap.js METRO): their tops (screen pixels) by grandeur, the capital's
   // cathedral spire highest, then its palace, the port's lighthouse, the mining guilds' hall; all far over the houses
-  landmark: {spire: 62, palace: 50, lighthouse: 40, guildhall: 32}
+  landmark: {spire: 62, palace: 50, lighthouse: 40, guildhall: 32},
+  // the open country's own (iq-m5-195, the lushness pass; screen pixels, a person 9): a hedge's height (a young one, a
+  // grown one), a drystone wall and a wattle hurdle (under a person's waist and chest), a tower mill to its cap (twice
+  // a farmhouse's ridge), the wild things to the shoulder or the crown
+  lush: {hedge: [4, 5.5], wall: 3, wattle: 3.5, mill: 22, deer: 6, hare: 3, heron: 6}
 };
 /* the rules the realism engine holds the realm map to: each says what it keeps in proportion */
 export const SCALE_RULES = {
@@ -423,6 +452,9 @@ export const SCALE_RULES = {
   personHouse: 'a person stands lower than the ridge of the smallest house',
   landmarks: 'a great city\'s landmarks stand by grandeur: the capital\'s spire over its palace, over the port\'s lighthouse, over the mining guilds\' hall, all over the tallest house',
   horsePerson: 'a horse stands taller than a person, but less than half as tall again',
+  lushBounds: 'a field\'s bound stands lower than a person: a hedge under head height, a drystone wall and a wattle hurdle under the waist and chest, lower than a hedge',
+  lushMill: 'a tower mill out in the country stands taller than a farmhouse\'s ridge and lower than a great city\'s lowest landmark',
+  lushGame: 'the wild things stand lower than a person: a deer and a heron to about two thirds of one, a hare to a third',
   cartRoad: 'a wagon and a coach are narrower than the road they travel',
   cartBridge: 'a bridge\'s deck takes a wagon and a coach'
 };

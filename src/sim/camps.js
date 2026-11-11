@@ -12,6 +12,7 @@
    and read by the hourly step, so the hour plays the same however the answer came. Nothing here rolls dice.
    The overlap rule (no overlap with the hall or the Treasury's chapter houses) is the BASES table below: the hall alone
    holds the vault, the forge, the rooms and the raids; a camp is never set where a chapter house stands. */
+import { stressHour } from './stress.js';
 import { epicHour } from './epic.js';
 import { stewardMayFit, keptFrom } from './gear.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
@@ -197,6 +198,7 @@ export function basesHour(g){
   if (!g || !g.realm) return;
   seatHour(g);      // a seat the rank opens in the Company: the Steward's suggestion for it (sim/company.js, a Company of six)
   campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g); loansHour(g); qdHour(g);      // (loansHour: a hero lent out goes there and back, sim/loans.js, iq-m5-144)
+  stressHour(g);      // stress let out where each hero rests; fears pass with time (sim/stress.js, iq-m5-190)
   campNightHour(g);      // the Company's own camp by the road or at a dungeon: its happenings settled at their hour (sim/campnight.js)
   careHour(g);      // field dressings and mending draughts for the Company's wounded (sim/care.js)      // (and the quest dungeons' people: sim/questdungeons.js) heroes mending away from the Company and travelling back to it (sim/rejoin.js)
   wearHour(g);      // worn gear mended where each hero rests (sim/wear.js)

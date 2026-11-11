@@ -3830,6 +3830,23 @@ notice board", Greywater's board "The notice board", as build 3 renamed its labe
   unplayed path in the tactics check, the cleric's share of lines).
 
 
+## iq-m5-191 (built as iq-m5-196): collections (8 Nov, branch `work-coll196`, from main at iq-m5-178, merged with main at iq-m5-180, iq-m5-186 and iq-m5-189)
+
+The design's section 3 (`docs/designs/m5-designs.md`), signed off 8 Nov, "all as recommended".
+
+**7A, where they live.** One COLLECTIONS tile on the Guild screen (`GUILD_TILES`; the BESTIARY and CABINET tiles go into it) opens `view/collectsheet.js collectionsSheet`: a plate for each open book (`sim/collections.js BOOKS`: THE BESTIARY, THE CABINET, THE ARMOURER'S ROLL once open, THE BOOK OF DEEDS, THE HALL OF FAME), then THE BOONS TOGETHER. Each keeps its place in the Quarter: the cabinet on the archive's sheet, the Hall of Fame on the trophy room's sheet and on the great hall's wall, the Roll at the forge when G3 brings it. Rows in `view/sheets.js`: `collections` (often: two taps), `deeds`, `fame`; `bestiary` and `curios` now opened from `collections` (three taps, within the budget).
+
+**The Book of Deeds** (`src/sim/deeds.js`). Chapters (`CHAPTERS`) and deeds (`DEEDS`, each with what it is, how it is done and a hint): Dungeons (a master slain at each grade, a named monster, a Deathmark with nobody down, a grand dungeon mastered), The Road (each region's great city reached, a toll talked down), Towns (Friends, Freemen and Heroes of a town, a burned town rebuilt with the Company's help, the Games hosted), Battles (a raid held, a raid held with nobody down, the Cult driven from the hall, a champion of the Lists). Heat and Commissions is a hook (`open: false`) for those builds. Read by `checkDeeds` after every contract and once a day (`changes.js worldDay`); most deeds from what saves already keep, three noted as they happen (`markDeed`: the clean Deathmark and the grand clear in `guild.js settle`, the toll in `events.js logEv`). An old save's first reading is quiet (no feed lines). 9A: the sheet shows the deeds done with their day and at most two hints a chapter (`HINTS_SHOWN`), never totals or what remains; a whole chapter's boon (`boonWords`).
+
+**The Hall of Fame** (`src/sim/fame.js`). `g.fame`: the first master at each grade (read once from the trophies), the deepest floor reached, and each hero's contracts and masters (`fameAfter`, from `settle`, the Company's and the squads'; counted from the day it was first kept, `g.fame.from`, which the sheet says). Honours: local names, deeds of legend, the rite; scars by name; days served (founders from day 1, others from `h.joined`). On the walls: `wallOf` (a row a first clear and a row a hero with an honour, five at most; portrait looks for the heroes with honours), `fameKey` redresses the hall (`view/hallmap.js`); `view/walldeco.js wd_honours` (a two-cell oak-framed board on a deep blue field, a pediment with the guild's arms, a ruled heading, a gilt line for each honour and a carved empty rule for each to come), hung on the great hall's north wall and in the hall of heroes wing with portraits (`view/hallrooms.js` 'fame' and 'faceN' entries, `setFameWall`). Scale `WALL_SCALE.wd_honours`, catalogue `wd`.
+
+**8A, the boons** (`src/sim/collections.js`). Kinds: gold from the Company's contracts (`settle`, where the Cabinet's sets were: now `collBoon(g, 'gold', region)`), quicker mending (`startOf` mendDays, the downed's `injuredUntil`), towns warming quicker (the visit's regard in `life.js beginStay` and the heroes' good turns). Sources: the Cabinet's gold, the deeds' whole chapters (Dungeons +2% gold, The Road +4% standing, Towns +6% standing, Battles 6% mending), the Hall of Fame (+2% standing from a first clear at Grade IV, +4% at Grade VIII), the Roll (nothing until G3). Each kind together at most `COLL_CAP` .10. No XP or renown from any of it. The Bestiary's own edge against a family stays its own; the Cabinet's regional renown share was as built in iq-m5-042 until the user's answer of 11 Nov (below).
+
+**Fixed on the way.** A two-cell wall piece was drawn at its first cell's depth, so the next cell's wall covered its far half (every tapestry, rack and map in the Quarter): now drawn after its last cell (`view/world.js`).
+
+**The user's two answers (11 Nov).** (1) The Cabinet's regional sets no longer give renown (8A: no book gives renown): a whole regional set now gives +2% gold from contracts in its region and its towns warm 2% quicker (`sim/curios.js curioBoon` returns `{gold, standing}`; `collections.js shares` reads the town's region for standing, `life.js placeRegion`), under the same cap. (2) The hall of heroes wing's statues stand along the front of the room (`sim/hallgrid.js furnishWing`), so the portraits and the honours board on the back walls are seen.
+
+**Checks.** `tools/police/collections.mjs` (data: the tile and the books, the kinds, the cap with every book at its most, no XP or renown written, every deed, chapter and record tip with a HOW and the page, hints never a count, the sheet never drawing "N OF M", old saves' deeds read back quietly; sim: weeks of play with the cap held daily, deeds never undone, records only growing, and every contract settled twice, with every boon at its most and with none: the same renown and XP). Rules ledger `collections`; the UI audit's `collections`, `deeds`, `fame`; shots `node tools/shotscoll196.cjs <dir> [prefix] [port]` (`docs/shots/coll196/`). Handbook page `collections`.
 ## iq-m5-188: dungeons that fill up again, and rumours that are sometimes wrong (8 Nov, branch `work-refill198`, from main at iq-m5-178, merged with main at iq-m5-180 and iq-m5-186)
 The last M5 designs' sections 6 and 7 (`docs/designs/m5-designs.md`), signed off 8 Nov "all as recommended": 15A, 16A, 17A, 18A, 19A.
 
@@ -3852,6 +3869,249 @@ The design signed off on 3 Nov (`docs/designs/epic-quests.md`; choices 1A the wh
 **E5, the pilot: The Long Dark of Karrowdeep.** From Hrimgard: the West Stair (a trek in the snow), the Door of Marks (the lamp-script read), the Lamp Road (a deep), Old Tobias Lamb's lamp room (a haven), the Hall of a Thousand Pillars (the light-wells opened), the Pillared Deep, the Drowned Workings, the Hammer Hall (a haven, the great bellows restarted and the iron guardians woken), the Gnawer (the master, GO IN or FALL BACK), the East Gate (a trek out into the ash country above Cinderhold). Measured headless (`node tools/epicplay.mjs karrow <seed> <4|5|6>`): about 130 game hours, about two hours of watching at normal speed; a Company of level 62 sometimes beaten once in a deep and carried back to its haven, then through.
 
 **Checks.** `tools/police/epics.mjs` (data: every built epic whole, havens before the master, words that never count what is left, tips with a HOW and real pages, the Charter's switch, the director; static: the game waits while away, the epic held and saved; live: the pilot played to its end with four, five, six and without founders and under-levelled, continuity at the end, the same seed the same, held never moving, renown an hour against real Grade VI contracts). Shots `node tools/shots190.cjs <dir> [port] [names]`; the record's are in `docs/shots/epic190/`.
+
+## iq-m5-189 (built as iq-m5-193): the rest of the place ideas (8 Nov, branch `work-places193`, from main at iq-m5-178, merged with main at iq-m5-188)
+The 32 place ideas left from rounds 4 and 5 ("all the other ideas after the first batch, plus many more special buildings
+and things heroes can do in town"; specs `docs/m5-places-ideas.json`, `docs/m5-places-spec.md`), built as the second
+batch was: each a signature with a building of its own (`sim/places.js` SIGS, BUILDINGS; the burners' word and the caravan's
+tales and the war camp's drill share a building with their neighbour), an activity of the life engine (`sim/life.js`, out
+`{pu: 1}`) worked out in `sim/pursuits.js` (the dispatcher, `IDEAS`, `PURSUITS`), and a set piece in its town.
+
+**The great places** (`sim/pursuits1.js`, hooks the other engines read in `sim/puhooks.js`, state `g.realm.pu`):
+threads in Highmoor's rolls (a thread over about three visits ends in a hidden way in, `addHiddenWay`, or a lead the next
+contract there reads as a survey; can run cold); the Beggar King (alms buy three weeks' watching: a rival's scouts seen a
+day sooner, `vault.js scout`; the raid's odds never change); the Free Traders or the customs men by the Charter's temperament
+(`R.pu.shore`; gold and a ship's writ, or regard and the Cult's threat a little lower; caught: a fine); the cutters' marks
+(Apprentice, Journeyman, Master over visits; one recut a visit of a gem the Company carries, a grade finer, cheaper than
+the forge's fuse, it can crack); Furnace Night (feast `furnace`, the Ember charm); ice-fishing outside the summer months
+(the larder); holmgang (the hold's respect, now and then a recruit); the knot-cords (among Reedmarsh's friends: the next
+Gloamfen contract's first traps known); low water at the bell tower (feast `lowwater`: the clapper, the bell's legend, a
+rare relic lead); Greywater's militia (front fighters drill it; steady, it beats off a Cult raid on Greywater while the
+Company is away, `changes.js cultRaids`; it slackens if left; never the hall's raids). **The villages:** the mill wheel in
+flood (bread and supplies 10% cheaper in Greywater and Highmoor for five days, `services.js priceK`), the hedge-laying match
+(feast `hedgelay`), drovers' night (feast `drovers`: a northern dungeon charted, a guard stretch by the dice), a thatching
+bee, the herb-wife's round (a fen tonic, used once in a dungeon's fog, `run.js`), what the burners see (a Cult camp broken
+up), the ash-road cairns (ten days of quicker, safer ash roads, `roads.js roadK`, `events.js weightOf`), the pass log (six
+days of safer Frostspine roads), the last hearth (a pilgrim's blessing, a rival's goodwill, a recruit), the moon tide
+(feast `moontide`: salvage, a message in a bottle and its legend), egging on the cliffs (Seedtide to Highsun).
+
+**A day's sail to Gull Rock** (`sim/gullrock.js`, the map `sim/gullmap.js`, played as the places' scenes are,
+`sim/placescenes.js`): the smack sails from Saltmere's quay to the island (seals, a wreck, a hermit's cell, a sea cave with
+water lurkers); never in a storm; at most once a stay, four or five hours; finds from the wreck, the shell, a rare relic
+lead, renown only for clearing the cave and once a festival month. Models `gullsmack`, `seal`, `wreck`, `hermitcell`,
+`seacave` in `view/propart.js`.
+
+**On the road** (`sim/wayfare.js`, `sim/fitting.js`, state `g.realm.wayfare`): the mummers play the guild's deeds once a
+fair; the beast show (bought free into the menagerie when it is built, or a chase); signing on with a caravan (a guard's
+pay, its market a tenth cheaper while it stays; travel untouched); tales by its fire (a far dungeon charted); a house's
+sortie from its war camp (a lair nearby cleared, the house's regard) and its dawn drill; a new village's first year (hands
+lent grow its next service, the founding stone); local crafts in five places (`localfit`: one fitting a piece against one
+dungeon weather, 40% of that weather's bite on its wearer, `run.js wxFit`; a line on the item card, a trim on the hero);
+towns that compete (a great deed in one cools its rival a little; its champion may come to the next stay, `challenge`).
+
+**The houses' seats** (`sim/houseseats.js`): Varrow Mill, Ashcombe and Morrandt, three villages added at the end of
+`PLACES` round each house's manor and its great hall (`seathall`, in the house's colours), on spurs added at the end of the
+roads (older journeys' hours unchanged): court with the house, a patron contract asked in person (paid by the patron rules
+as they were), each house's feast (`loafmass`, `roadfeast`, `holdnight`), Morrandt's hunt; the perk shown on the hall's sheet.
+
+**The view:** 27 buildings drawn, placed and furnished (`view/buildart.js`, `view/citymap.js`, `world/catalogue.js`,
+`view/perform.js`, `sim/keepertalk.js`), 11 new props (`cutwheel`, `icehole`, `hazelring`, `slagrun`, `cairn`,
+`cagewagon`, `stagewagon`, `smack`, `cattlepen`, `sluicegate`, `reedstack`); 30 set pieces (`sim/happen.js`, staged by
+`view/townstage3.js`); 29 prizes on the cabinet's prizes shelf; tips with a HOW and the handbook page "Still more in every
+place" (`places3`). Shots in `docs/shots/places193/`; tools `tools/shots193bld.cjs`, `tools/pieceshots193.cjs`.
+
+**Conservative calls:** riding with a caravan leaves travel untouched (pay and a discount only); the pass log's warned
+slide saves no hours (dangers rarer only); the knot-cords mark traps, not flooded rooms; the militia's bell when raiders
+pass towards the hall is not built (the Beggar King gives the early word); recuts only for gems the Company carries; the
+seats are villages with a `seat` field, no new kind; no price nudge between competing towns; Saltmere's sharkskin grip is
+against the wet (Highmoor's silk takes drafts); the summary model does not read tonics or fittings (small).
+
+**Checks (merged with main at iq-m5-186):** the policing's static, data, world and sim layers 0 errors (the new
+`batch3`, `batch3World`, `batch3Sim` among them); the engine pass on logic, continuity, language, ui, world and lighting
+every engine passes (no rule broken); determinism "same" 23 times; continuity 20 30 "no breaks"; savecompat --quick all 46
+load and play on (before the merge); lifetest: every place 21 to 29% on its own things but Saltmere 32% (the sail cut
+to four or five hours; inside the policing's 17 to 33%). Found and left, the same on main: "nobody left behind" (9, a
+berserker's leap on The Long Stair and a lair quest's stragglers), "household and pack" (a hire below the reserve) and
+three stash screens' gear lines crossing their slate in the UI audit. The long road, branch against main at 500-day steps
+on seeds 4100, 5200, 6100, 7300: rank A by day 3000 on 5200 and 6100 (main: on all four, by 2500 on 4100 and 7300; the
+branch's runs on those two were stopped at 2500, still at B); renown a day at day 2500 about 90 against 97: a touch slower,
+never shorter.
+
+## iq-m5-190 (built as iq-m5-197): stress and earned traits (8 Nov, branch `work-stress197`, from main at iq-m5-178, merged with main at iq-m5-186 and iq-m5-189)
+The M5 designs' section 2 (`docs/designs/m5-designs.md`), signed off 8 Nov "all as recommended": 4A, 5A, 6A. All of it in `src/sim/stress.js`.
+
+**Stress (4A).** A number from 0 to 1 on every hero (`h.stress`), apart from mood, shown in four words: Calm, Strained, Frayed, At the edge (`stressWord`).
+- In a contract every event that moves mood moves stress too (`run.js moodEvent` calls `stressEvent`): a hero going down (+.2, a quarter of it to the rest), a friend going down (+.07 to each other), near death, a trap, the dead rising, bad luck at the dice, a lost save, the torches running out on dark going (once a floor), a retreat (+.15 to all). Brave and pious heroes take less, cautious and superstitious more (a superstitious one half again among the dead); Deathmark-proven a fifth less; a fear's own kind of place half again; Steadfast half.
+- It falls with every win (−.12), a master or lieutenant down, a short breather (−.04) and a night camped inside (−.25 quiet, −.12 rough).
+- Between contracts the hourly round (`stressHour`, from `camps.js basesHour`) lets it out by where the hero is: at home .02 an hour (the chapel a quarter more a tier, the bathhouse wing 30% more), camped .025 (a restless camp .012), with the healers .012, in a town .008, on the road .004; a bard in the Company 15% more for the others. In town, an activity lets it out by its building (`stressLife` from `life.js`): a tavern .12, a temple .15, the bathhouse .15, the spa .2, a stage or the tale room .1, gardens and the inn a little; a granted wish .3.
+
+**The check of nerve.** At 1, a check (its own stream, `run.nr`, so nothing else moves), at most two a hero a contract: FINDS COURAGE (about one in four; braver, more pious or Deathmark-proven a little more often), SHAKEN (about 45%; superstitious or in a fear's place more often, brave or kept Steadfast less), else HOLDS FIRM. After it the stress sits at .8 (holds), .75 (shaken) or .4 (courage). Shaken: blows a tenth weaker, the act clock 10% slower, acumen −.03, until the next camp (a breather or a night: `stressCamp`); never carried home. The word floats over the hero, the chronicle says it plainly, a small violet mark sits beside a shaken hero's health bar and a gold star beside one who found courage.
+
+**Virtues (5A).** Steadfast (stress rises half as fast, blows on them 5% lighter), Fierce (+6% damage), Hopeful (+8% healing, and the others' mood lifts .05), drawn by calling and traits; it lasts the rest of the contract. Found three times, the same one is kept as a trait at half strength, one a hero (`h.earned.kept`).
+
+**Honours and fears (6A).** Honours, two at most a hero: a family's bane (three of its masters slain by the hero's own last blow: +4% damage against it), Deathmark-proven (three Deathmark battles won without falling: stress a fifth slower), Shield of the Fallen (twelve times standing while a friend went down, in contracts won: a friend's fall stresses them half as much). Fears, one at most: of the dead, the deep, the dark, a three-in-ten chance a contract when downed by the dead or in that kind of place (stress half again there, blows 3% weaker). Every fear passes: after 28 days, after three wins in its kind of place without falling, or with care (a prayer, vigil or confession at a temple; days at home with a chapel). Each shows among the traits on the hero page with its tip.
+
+**Time away.** The summary model reads it lightly: a hero at the edge counts .03 less in the party's strength, and a summary contract moves stress from what it settled (a fall, the others' falls, won or lost, floors, nights inside), never past .95; honours and fears come only from played contracts.
+
+**Saves.** Save version 5: every hero starts calm with nothing earned, nobody shaken (`save.js MIGRATIONS[5]`); `fixGuild` fills the same for anything else.
+
+**Words.** Mood's bottom word is now Downcast (was Shaken), so Shaken means only the check of nerve; the chapel's line says stress eases faster. What a shaken or brave hero says is not written anywhere here.
+
+**Measured.** At-level wins (`MON=1 tools/gradetest.mjs 24`; grades VII and VIII not reached before the runs' time limit):
+
+| Grade | Without stress | Stress from calm | Stress from 0.6 |
+|---|---|---|---|
+| I | 17/24 | 17/24 | 18/24 |
+| II | 21/24 | 21/24 | 22/24 |
+| III | 20/24 | 20/24 | 19/24 |
+| IV | 17/24 | 17/24 | 19/24 |
+| V | 21/24 | 21/24 | 21/24 |
+| VI | 21/24 | 21/24 | 18/24 |
+
+From calm a single contract builds stress to 0.9 or so but never to the check, so wins are unchanged; a stressed party swings a contract or two either way. `tools/stress197.mjs 8 1,3,5,7 0.6`: 0.9 to 3.8 checks a contract, 77 in all (held firm 19, shaken 38, found courage 17, 22%). Grades I and IV sit under the band before stress too.
+
+**Engine pass** (`--engines=logic,continuity,language,ui`, before the merge with iq-m5-186): every engine passed, 0 errors; the warnings were other systems' (a night inside Hollowmere Deep not made, a voice's stamp, the rivals' pull, the giant bosses, the path guardian, a cleric's share of lines). Continuity 20 30 "no breaks"; determinism 23 "same"; the save corpus loads and migrates.
+
+**Checks.** `tools/police/stress197.mjs` (data: the numbers, words, tips with a HOW, the handbook page, the migration, `stressFaults`; sim: guilds for months, faults every hour; live: stressed real contracts at four grades: no Shaken past a camp, checks capped, courage about one in four, stress carried home). Measures `node tools/stress197.mjs [runs] [grades] [start]`; `STRESS=<start>` in `tools/gradetest.mjs` plays with stress on. Shots `node tools/shotsStress197.cjs <dir> [port]` (in `docs/shots/stress197/`).
+
+## iq-m5-196: road scenes by the way the Company travels, business then a spread, "on the way" only on the way, words that fit the hand (11 Nov, branch `work-scenefix204`, from main at iq-m5-186)
+The user's points 4, 6, 9 and 12 of 11 Nov, seen on the installed app (their photos did not reach us). Departures from towns,
+the Quarter and camps are left to `work-leave200`.
+
+- **(4) Road scenes by the way the Company travels.** Cause: a road event was chosen and staged on the road map on foot
+  wherever it fell, whether the Company was walking, in a coach, on a riverboat or on a ship (`sim/events.js roadEvents`
+  never read the journey's legs), and the scene's end left a big card over a frozen scene until CONTINUE. Fix:
+  - each event takes the travel mode of the leg it falls on (`fitRide`, from `sim/travel.js legAt`; a night's halt counts as
+    on foot). Nothing on the road befalls a boat or a ship: an event that would fall on a leg afloat moves to the nearest leg
+    on land (spread when two land on one); a journey all afloat has none, save a story's road step, met as they step ashore.
+    After the spacing (`fitScenes`) each event is pinned to fire where it was staged (`pinRides`: the share of the clock at
+    which the Company has travelled that far, the scenes' halts before it left out), so the map and the scene agree. Played
+    for 3 guilds over 40 days with gold for fares: 15 coach scenes on coach legs, 75 on foot, 42 at night halts, none afloat,
+    none off its leg (one at a night's halt on a coach journey, pushed by the spacing).
+  - a scene met by coach (`o.ride`) opens with the Company climbing down one by one (`sim/run.js alightTime`, a wait beat:
+    0.45 s, then 0.38 s each, 0.35 s to settle), so watching and the settled result agree; scenes on foot are exactly as
+    before (`node tools/determinism.mjs` the same). The coach (`view/propart.js coachgo`, `coachArt`: a lacquered body,
+    glazed windows and doors, the luggage on the roof, the coachman on his box, a pair on a pole, four facings, wheels that
+    turn) stands pulled up in a lane beside where the road comes in; each steps down from its door; as they walk on it comes
+    up behind them, each climbs back in as it draws level, and it drives on off the map, the camera following it
+    (`view/sceneride.js rideFrame`; view only). Turned back (a toll not paid), they walk back to it and it turns round.
+  - the end: once the Company has gone on towards the map's edge (by coach, everyone aboard, or 5.5 s at most), the scene
+    fades by itself (`main.js SCENE_FADE`, 1.4 s) back to the map, and a small card says how it ended (`hud.sceneToast`,
+    `sceneLines`, `sceneToastDraw`: just above the tab bar; a tap on it or 9 s closes it; "rides on" by coach).
+- **(6) Standing in the quest building.** Cause: the quest step itself (`quest` in `sim/life.js`) is a walk round the town
+  asking, which moves; but business at a keeper's counter, a desk or a board is held by the life engine for one to five game
+  hours (the notice board an hour, the guild hall, a bounty at the barracks, the bank, the shops, the temple's confession,
+  the tailor, the anvil three to six), and the view played all of it as one pose at one spot: one to four minutes of
+  standing still. Fix (view only, `view/perform.js`): the business takes `BIZ` seconds (10 to 50 by the kind), then the rest
+  of the stint is spread over what one does there (`LINGER`: sat a while, over a drink where they serve one; looking about;
+  a word with the folk there; at the board the rest of the notices or a passer-by; at the anvil watching the smith or sat
+  on a bench), each 14 to 30 s, never the same twice running; a new stint of the same activity starts with the business
+  again (`lifeNow` now gives the view each act's `from` hour). The life engine's activities and their lengths are unchanged.
+- **(9) "On the way" once there.** Cause: the card said the way's words whenever a path was left (`perfWords`), so a hero
+  inside the tavern walking the last steps to a table read "on the way to the tavern for a drink"; in the Quarter, someone
+  crossing the room they were bound for read "On the way to the great hall" (`hallmap.js doingOf`). Fix: `perform.js
+  arrived` (inside the building, or within two steps of the spot) gives the doing words; the Quarter says "on the way" only
+  to another room.
+- **(12) Words and poses that fit the hand.** Cause: the anvil's words ("holding a blade out ... while the smith hones it")
+  and others assumed a blade whatever the hero carried. Fix (`view/kitwords.js`): what is in the weapon hand (the piece's
+  kind, else the calling's usual) decides the anvil's work and pose (a blade honed, a mace trued, new arrowheads beaten out
+  with the ranger watching, a staff shod, a buckle mended), the words on the way there, drill (an archer to the butts
+  first), a lesson at the butts for an archer, the butts for one with no bow (watching, a turn with a borrowed bow), the
+  Quarter's grindstone (arrowheads, their own blade, a knife), the training yard's lines (one naming arrows, a blade, a
+  shield, a staff or a mage only from one it fits), and the yard's rack ("a practice weapon").
+- Check `tools/police/scenefix204.mjs` (data: the road's events by the leg, the climb down, the coach, the fade and the card,
+  no weapon named that is not in the hand for every activity and calling, "on the way" never once there; sim: guilds over
+  weeks with every road event fired on its leg; live: each business played in a town, never held at one spot in one pose
+  past it); in `tools/police.mjs` as "road scenes by the way of travel, words that fit the hand", "road events on the leg
+  they were staged for" and "town life: business, then a spread"; the rules ledger's `town-life`, `p24-endings` and `follow`.
+  The UI audit has `scene-coach` and waits for the fade in `scene-card`.
+## iq-m5-192: small agreed follow-ups (8 Nov, branch `work-follow194`, built as iq-m5-194, from main at iq-m5-178, merged with main at iq-m5-186, iq-m5-189 and iq-m5-190)
+
+The open items' section 4 (`docs/open-items.md`), each agreed earlier and not yet built. The engines that ran: the World Builder (the elk, the Howe, the ground, the keeper), the UI engine (WATCH AGAIN, the Company's rows, the lair door's card), logic (squads and standing, skills hidden), language (the new words, natural talk's replies), continuity (determinism, continuity, saves).
+
+- **The Long Hunt's frost elk** (agreed 3 Nov, the missed items; the old tusker stood in). Drawn through the art pipeline (`tools/art/follow194.py`, exec'd last by `tools/art/sprites.py`, so every older sprite keeps its place; the atlas grows by one sprite, `mq_beast_elk`): side-on on the beasts' 36 x 30 canvas, a heavy humped shoulder, a deep chest, long thin legs, a long head held low with a bell under the throat, a pale frosted mane and rump, broad antlers swept back with their tines, the far legs and antler in shade; never read as the fey stag (slender, high-necked, ghost-pale) nor a horse. The monster builder's look `elk` (a beast, never in a dungeon's roster), the hunt's scene foe `elk` at the tusker's strength (hp 28, damage 6, big 2.3, frost), `PS_TUNE.hunt.beasts` cave bear, white wolf, frost elk; its name "the frost elk of the Frostspine", its head for the trophies (`hunt:elk` in `view/trophyart.js`, the antlers and the bell as solids), a crown spot for a champion. The tusker's name, strength and head stay for a hunt saved under it. Measured (`node tools/hunttest.mjs`): won 77% overall (the band as before), the longest wound 6 hours; the elk 6/6 to 9/11 with four riders.
+- **The Frost Giants' Howe at a giant's size** (the realism audit, 3 Nov). The World Builder's measure `GIANT_SCALE` (`src/world/rules.js`): in a dungeon of the giant's settings (the giant's barrow and the Howe) the furniture a giant uses (tables, stools, benches, thrones, sarcophagi and coffins, racks, barrels, urns, desks, lecterns, bookcases, altars, candelabra, braziers, sacks, statues, crates, stands) is drawn at 1.45 times a person's, the giants' own size (`sim/monsters.js` `big`), its gates and barriers a giant's height; what the dead or the delvers left (bones, skulls, candles, webs, gold, chests, shackles, cages, the puzzles' pieces, a key's pedestal) keeps a person's size; a bunk there is no person's bed but the setting's own graves at a giant's size (`beds`). View only (`view/world.js giantOf`, `giantK`; `main.js` keeps bunks out of the beds in 3D there): the floor's cells and paths are unchanged, so no fight changes. A boat was left off the list (wider than two cells at that size).
+- **WATCH AGAIN** (the missed items, 3 Nov: the WATCH chip lasts a day, the list was missing). The realm feed (tap the feed's line at the foot of the map) opens with a WATCH AGAIN plate when anything beyond the dungeon can be watched again; its sheet (`view/beyondsheet.js`, row `beyond` in `view/sheets.js`, from the feed, three taps from MAP) lists the last six (`sim/beyond.js watchList`, `WATCH_LIST`), newest first: its kind, who and where, the date, how it ended, WATCH (played from the start as it happened, `main.js watchBeyond`); a lent hero still at the job says so and waits. The tip `watchAgain` and the handbook's "Beyond the dungeon, watched" page say how.
+- **The ground's stand-in.** While a ground chunk bakes under a heavy load, each cell is a flat diamond in its floor's own tone (the mean of its tile, `view/world.js floorTone`, `plainFloor`), never the old tiles' alternating four (the checkerboard that flashed in the Guild Quarter).
+- **The keeper's spot** (`view/perform.js keeperSpot`): across the furniture from the hero; where that is wall (a counter against a wall), at one of its ends a touch beyond its line, facing the hero over its corner; beside the hero only when neither is free.
+- **The rules ledger's gaps, each held now** (`tools/police/rules.mjs`): the Company's rows never split over pages (the pager's keep groups, `view/uiengine.js pageSplit`, on the roster and the Company's sheet); the lair door's card in the UI audit (`lair-door`); squads' own quests never move a town's standing, won or lost (sim); unlearned book, tome and deed skills hidden on the hero page (`sim/skills.js shownSkills`, every calling and path); natural talk's replies (the language engine fails answers off the line's topic past 3% of those heard, `NATURAL.offtopic`; it reads every answer, 232 in a run); the start page's still land (`tools/startstill.cjs` now ends "the land stands still on every backdrop": every baked layer laid in the same place frame to frame, what moves under 15% of the scene; A 6.2%, B 0.3%, C 8 to 12%, D 6.5%; the engine pass runs it with a server). The chronicle's three lines is the one gap left on that entry.
+- **Google sign-in** struck from `docs/readiness-early.md` (the user confirmed it is set up, 8 Nov).
+- **The debug handle's** `sceneRun`, `catching` and `raidRun` were inside a comment on their line in `main.js` (so `__iq.sceneRun` was undefined for every tool); moved out.
+- **Checks:** `tools/police/follow194.mjs` (static: the ground's stand-in; data: the elk, the giant's measure, WATCH AGAIN, the keeper's spot, skills hidden, the Company's rows; world: a giant's furniture on the Howe's and the giant's barrow's floors, never past two cells; sim: squads' quests and standing), each mutation-tested (a keeper beside the hero, the keep groups off: both fail); the UI audit's `lair-door`, `beyond`, `beyond-done`. Shots `node tools/shots194.cjs <dir> [port] [names]` (elk-rig, howe-room, howe-room-before, feed-watch, watch-again, quarter-ground-baking); small copies in `docs/shots/follow194/`.
+- **Found, not changed (for the user):** a dungeon chronicle line reads "puts on the Cinder Hood (+0.014703964970800806 power)" (`sim/run.js` line ~1183, `pick.up` not rounded).
+
+## iq-m5-194 (built as iq-m5-200): leaving together (11 Nov, branch `work-leave200`, from main at iq-m5-186, merged with main at iq-m5-192)
+The user, 8 Nov: "when heroes leave locations they should gather then walk out the entrance not just disappear suddenly from the map". Until now, when the Company's trip left its rest at a place, the town (`view/citymap.js sync`), the Guild Quarter (`view/hallmap.js sync`) and the forward camp (`view/campmap.js sync`) deleted its walkers at once, and the Company's camp by the road closed with "The Company has struck camp and moved on". Arrivals already walked in from the town's gate.
+
+What is built (view only; nothing reads or changes the guild):
+- **One leaving step for every place** (`src/view/leave.js`). Each map hands it an adapter (`leaveA`: its grid, its entrance, the way in towards its heart, who is still on the map, how they break off, what is on the screen). When a group the player is looking at leaves (the map drawn within `LEAVE.seen` 1.5 s; `main.js` sets `seenT` on the town, the hall, the forward camp and the camp by the road), its members are not deleted: each breaks off what they were doing (out of a happening, up from a seat as a glide, down from the inn's rooms, out of a building, out of bed or the lodge's loft, up from the vault level by the treasure room's stairs, a keeper serving them let go), walks to its place round a gathering spot (`gatherAt`: open ground with all eight cells round it free, 3 to 9 steps in from the gate along the ground people walk, on the inside of it), and waits facing the way out. Once all are there and a moment has passed (`LEAVE.hold`), they set off one after another (`LEAVE.gap` 0.65 s) in marching order (`marchOrder`: the tank and front first, the healers and the wounded in the middle, the ranged at the back), at the group's pace (the wounded helped along at `LEAVE.hurt`), walk through the gate and on a few steps down the road beyond it (`LEAVE.past` 4), fading out as they go (`e.fadeK`, drawn by `view/world.js`), and only then leave the map.
+- **Off the screen** a walker is simply where it is going (the town's own rule): put on its path just short of where it comes into view (`skipAhead`; the town's `onScreen`, the screen itself, not the drawing window that reaches past it). A place not being looked at drops them at once, as before; so does a scene built after they left.
+- **Bounded**: past `LEAVE.hurry` 45 s the last ones hurry along, and nothing lasts past `LEAVE.cap` 90 s of play (under two game hours at the town's pace), so the scene never lags far behind the sim.
+- **Who**: the Company in every town and city (`h_` walkers; anyone else of the guild leaving Greywater as their own group), a rival guild's party leaving a town (`r_`, one group a guild), heroes setting out from the Guild Quarter (the Company as one group, the rest, a squad or someone going to mend, as another), the forward camp (the trodden way to the road's east edge, the way on), the Company's camp by the road (`view/campwatch.js strike`: the scene plays on while everyone gets up, the carried wounded helped onto their feet, gathers where the trodden way meets the road and walks off east along it; then it closes as before). Single townsfolk going home already walked; left as they were.
+- **Arrivals match**: a Company (or two or more heroes home at the Quarter) arriving while looked at comes in at the same entrance in file, gathers a moment (`LEAVE.arriveHold`) and then goes about its business (`beginArrive`).
+- **The card** says what is seen (`LEAVE_WORDS`): "Leaving what they were doing to meet the others", "Gathering by the way out", "Waiting by the way out for the others", "Setting out", "Setting out, helped along by the others", "Coming in with the others" (`main.js townDoing`, `hallDoing`).
+- **Wanted back**: a member the sim puts back in the place while leaving is theirs again at once (`cancelLeave`).
+- **The realm map** already sets the Company's marker out along its road from the place (`RealmMap.partyPt` from the journey's own path); left unchanged.
+
+Checks: `tools/police/leave200.mjs` (data: the words plain and British, the paces in order, the cap short, nothing written to the guild; live: Greywater with the Company and with a rival party, Saltmere, the Guild Quarter, a forward camp with a wounded hero and the camp by the road, each ticked headless while looked at and sent on its way: nobody vanishes outside the step, nobody leaves in sight but at the entrance or faded out beyond it, nobody before the group has gathered, every group sets out gathered and is gone within the cap; a town not looked at drops them at once). Each place gathers in 8 to 25 s and is through the entrance by 15 to 47 s. Shots `node tools/shots200.cjs <dir> [port] [town,hall]` (Saltmere and the Quarter, shot as each step comes, with the card's words printed).
+
+## iq-m5-197: raids, the squads and the raiders on the map (11 Nov, branch `work-raid205`, from main at iq-m5-186)
+The user's point 7 (11 Nov): "steward should automatically control and change any nearby squads within the travel time of the incoming raid of the hall to return to guard. not ALL the heroes but just enough so the hall isn't definitely lost. and we should always be able to [view] the raid after/while it's happening. and we should be able to see on the realm map where the attackers are."
+
+**Found first.** Before this build every squad on its outward road turned back the moment scouts were seen (`squads.js squadsHour`: `recall(..., 'the hall is threatened')`), whatever the defence, while a squad in a dungeon or on its way home was never called; the Steward's morning orders set one or two squads already at home to guard. The raiders appeared at the gate from nowhere: their guild stayed home and only two scouts circled the hall on the map. A raid's replay could not be started while another raid was on (`main.js watchRaid` returned nothing), and the feed's raid line offered nothing to watch until the raid was over.
+
+**Built.**
+- `src/sim/raidcall.js`: the hour after a raid is scouted (or the Cult's assault planned) the Steward reads the defence with the raid's own fight (`readDefence`: `run.js resolveRaid` on the inputs the raid will have, `vault.js raidDefenders` at its hour with the heroes who will be away, the raiders as many as they may bring and one fewer, `homeAdvantage`), on three readings (`READ`). Two held is a fair fight. Below it he calls squads home one at a time (`raidCall`): those that can be at the hall before the raid (`homeBy`: at home, home anyway, or turned back on their outward road; a squad inside a dungeon or walking home too late cannot), nearest first by the six hours, then the strongest, reading again after each; he stops at a fair fight, so the rest stay out (six at most). A squad that would change nothing under the defence's cap (the old barracks' count until G5) is not called, and the feed says the cap stopped him. A called squad's order is GUARD THE HALL (`q.raidCall`, read first by `muster.js orderOf`), so it stays home and answers the bell after the guards on post; it goes back to its own order once the raid and its two days of protection are past (`raidCallHour`). The blanket turn-back is gone; no squad sets out while a raid threatens, as before. The morning orders still set one squad at home (two from eight) to guard while raiders come, as signed off for G2; the call adds just enough on top.
+- The Charter's SQUADS IN A RAID (`charter.callSquads`): ANY SQUAD (the default: the hall comes first and your order comes back after the raid) or ONLY HIS OWN (squads on your orders are left as you set them; the feed says so).
+- The Company is not called here: the Steward's existing rule (`company.js stewardNext`) already brings it home when the hall is threatened.
+- The raiders' road (`vault.js raidRoad`, `raidersAt`, `plan.road`): from their guild's home (`q.home`) to the hall along the roads, by day and camped by the road at night (`travel.js nightLegs`, as every guild's parties); they set out at the latest quarter hour that brings them to the gate by the plan's hour (the raid now comes within a quarter hour of it); a road longer than the warning sets out at once and the raid comes when they arrive. Drawn on the realm map in the guild's colours with its tag, "<NAME> · RAIDERS", counted in the crowd budget of rival parties (`view/realmmap.js`); tapped, the scouts at the hall, the Cult's zealots on the ridge and the party on the road open the raiders' card (`view/groupsheet.js 'raiders'`: where they are, how many, who leads, when they reach the gate, the Steward's call, TREASURE ROOM or WATCH THE RAID, THEIR GUILD). A rival's page says its raiders are mustering or on the road (`rivals.js rivalNow`). The Cult keeps its torches on the ridge (it musters there within the day).
+- Watching: the feed's line "… raid the hall" carries the raid's start and offers WATCH while it is on, WATCH REPLAY after; the raid chip on the map and the hall, the treasure room's WATCH and the raiders' card all go to the raid under way (`hud.onWatchLive`, which also puts a replay away); WATCH REPLAY works while another raid is on (the replay plays, then the live raid comes back; a raid that begins during a replay takes over).
+- Words: the Muster board, the treasure room and the raiders' card say what the Steward read and whom he called (`callLine`); tips `raidCall`, `raidCall:on`, `raidCall:off`, `raiders`; the handbook's treasure room page.
+- Hooks for G5: `READ` and `readDefence` take any defence party; `plan.read` keeps what was read (before, after, called, capped, late, yours); `R.live.read` too.
+
+**Checks.** `tools/police/raid205.mjs` (data: the raiders' road from every home at five hours of the day: never before the scouting, at the gate at the raid's hour, never backwards, camped at night outside the last hours they may press on; a raid scouted closer than their road put back to their arrival; the tips; WATCH on the feed's line, the chip, the treasure room and the card, WATCH REPLAY during a live raid; sim: guilds with their squads far afield, the Steward's call when the hall reads as lost, never every squad when fewer make it fair, nobody called past the raid's hour, never a Company hero, the Charter's ONLY HIS OWN kept, every order restored after the protection, the continuity engine on every squad member). Tool `node tools/raidcall205.mjs [guilds] [strength] [v] [hours]` (the reading, who was called, the raiders' road). In the tool's weak-defence case one squad of three out was turned back and the reading went from 0 held of 3 to 3 of 3.
+
+**Open.** The default of SQUADS IN A RAID (he may call squads on your orders) is the Steward's call for now; the user may prefer ONLY HIS OWN.
+## iq-m5-195 (built as iq-m5-191): the lushness and realism pass (8 to 11 Nov, branch `work-lush191`, from main at iq-m5-178, merged with main at iq-m5-186, iq-m5-191, iq-m5-192 and iq-m5-194)
+The pass agreed between 27 Oct and 2 Nov (`docs/open-items.md` 3b), built in four parts, view only (determinism 23 of 23 "same"). Each part's full record, with every number, is in `docs/lush191/`: `realm.md`, `water.md`, `backs.md`, `quarter.md`. Shots are in `docs/shots/lush191/` (53 PNGs, 1.8 MB).
+
+**1. The realm map's open country** (`view/realmmap.js` `World.bake`, `view/realmart.js`; sizes `REALM_SCALE.lush` and `SCALE_RULES` `lushBounds`, `lushMill`, `lushGame`; odds `LUSH_TUNE`, `on: false` the old map):
+- Field bounds that stand up where the ground paints a hedge (`A.bound`): hedgerows by the month in the lowland (hawthorn in flower in Seedtide and Blossomtide, bare in winter), drystone walls in the uplands, the Frostspine and the Cinder Reach, wattle hurdles in the fen; gateways; snow only where the ground shows it.
+- Tower mills on the highest rise near farms (`A.towerMill`, one a chunk at most), wells by farmyards, ruins from the site art's own parts (`A.ruin`: a broken tower, a roofless chapel, a stone ring, a tumbled wall, a cairn), deer, hares and herons by day only, never walking and outside the crowd budget.
+- Lakes and rivers: a lit lip on the bank facing the light, a shadow band under it, a wet line.
+- Numbers: open grass by region Heartland 6.1% to 2.6%, Frostspine 1.4% to 0.5%, Cinder 9.2% to 7.5%, Vellmarch 4.3% to 3.8%, Gloamfen 1.0%. A chunk's bake 20.9 to 22.8 ms median, the whole map 1,132 to 1,180 ms; frames within noise (day 9.6 to 9.4 ms, night 10.7 to 9.6, panning 5.9 to 6.8).
+- Check `tools/police/lush191realm.mjs` (the map baked in Node, `tools/police/lush191stub.mjs`): nothing on roads, water, places, sites or crossings; open grass under 10% a region and never more than without; the same twice; placing time within bounds; the crowd budget unchanged.
+
+**2. Depth at every water's edge in towns** (`view/ground.js` `WSIDE`, `townFace`, `faceAt`, `edgeKind`, `waterEdges`, `waterSides`; `view/waterlap.js`; model `mooring` in `view/propart.js`):
+- Four built edges hang their faces into the water, baked with the ground: a timber wharf (lit lip, edge board, fenders, piles with bracing, ladders, weed), a stone quay (coping, coursed blocks, rings with rust runs, steps down, a wet band with weed), a wall's foot and a fen house on stilts; each with a rippled reflection, a shadow and a lap line; soft banks take the scenes' cut-bank relief.
+- The lap runs along each built edge's foot; moored boats' lines sag to the water to a post, ring or cleat.
+- Saltmere's quay is stone with a straight front (it was timber stepping in and out), one more crane, creels at the piers' roots, the mole's bollards on its edge; boats moored at Saltmere, Greywater, Highmoor, Coldwater and Reedmarsh through the placer; a skiff half on Gullhaven's jetty and a punt half under a deck fixed. `src/world/towns.js` rewritten.
+- Cost: frames within noise, panning Saltmere at 1.6x about +0.6 ms; Saltmere's first cold open about +450 ms (6%). `WATER=0` in `tools/townperf.cjs` and `tools/townopen135.cjs` compares.
+- Check `tools/police/water191.mjs` (ledger `cross146`).
+
+**3. True back views and armour bands that read** (`tools/art/backs191.py`, last in `sprites.py`; a back pass `_BK`/`bk()` in `tools/art/heroes82.py`; `view/backs.js`; `view/rig.js` `L.mkB`, `L.OB`, `L.trueBack`):
+- 754 backs `<name>_bk` on the front's anchor: 48 bodies, 180 hair, 45 sets of clothes, 90 headgear, 90 armour, 135 boots, 15 path capes, 90 off-hands, 61 townsfolk, household and nurses; what is the same either side (gloves, crests, tomes, daggers, the harp, the buckler) or hidden (beards) in `HERO_ART.backs`. A look's back is composed only when first seen from behind; crowds and sitters on seats facing away now show their backs; monsters keep the old covered face.
+- Armour: band 1 and band 2 read alike for every calling and band 3 did not read for the rogue, mage, warlock and cleric; now band 2 changes the value and band 3 the silhouette, front and back (the knight's spaulders then layered pauldrons and tassets, the berserker's byrnie, the ranger's and rogue's studded brigandine and the rogue's bandolier, the mage's mantle then stole and collar, the warlock's skull pauldron, the cleric's mail tippet); the full table in `docs/lush191/backs.md`.
+- Atlas 512x3144 (2,536 sprites) to 512x3569 (3,290); a walking figure 25.6 to 32 µs before, 22 to 28 after; a fight's median frame 18.5 to 27.8 ms before, 17.6 to 20.5 after (a shared machine).
+- Check `tools/police/backs191.mjs` (ledger Polish and facing): 744 of 744 backs drawn, each differs from its front, shows no face, keeps its feet and outline, and the rig takes it.
+
+**4. Tables at the belt, the Quarter's grounds, the dungeons dressed:**
+- `world/rules.js TABLE_TOP` [.37, .45] of a person; `gfx/tabletop.js` shortens the table sprites' legs as the atlas loads (`gfx/draw.js atlas` an `export let`); `f_table` and `f_desk` .44 to .40, `f_maptable` .48 to .40, the `longtable` .54 to .40 with its benches .36 to .24, the `clothtable` .44 to .40. Users' hands in `USES` already met the new tops; counters left at the waist. `SPRITE_SCALE`'s table entries kept (they measure the whole sprite).
+- `view/estate.js dressEstate`: the ruin's foundations overgrown (brambles, nettles, ferns, saplings, fallen stones, logs); as it is restored, hedges down the lanes (tall from rank A), woodstacks, rain butts, a well, log seats, a dovecote from rank C, the kitchen garden's rows, flower beds in season, every bare lawn given a clump, a seat or a pile, the meadow's trees, drifts and rocks; nothing on lanes, doorways, use spots or the archers' lanes; the month in the redress key.
+- `view/dundress.js`: 13 kinds of dressing by the dungeon's kind, flat pieces baked into the floor chunks, one or two standing pieces a room against a back wall; never on stairs, gates, seals, traps, puzzles, chasms, bridges, a dais, keys or chests; the sim's floor untouched.
+- Frames (a shared machine): the Quarter still 49.8 to 52.3 ms, zoomed out 49.6 to 61.9 (the hedges likely cost a few ms; an idle A/B would tell), a fight 17 to 20 to 16 to 18, Greywater still 37.5 to 34.8.
+- Checks `tools/police/tables191.mjs` (`tables` under `p24-scale`, `dressing` under `lush`).
+
+**Checks on the merged branch** (11 Nov): the policing's static, data and world layers 0 errors (1 warning: the giant bosses not built); determinism 23 of 23 "same"; continuity 20 30 "no breaks"; the UI audit's only finding, a line on the stash sheet crossing a slate edge ("the materials the forge lacked sent for, about 14 days"), is on main too (three screens there, two here), so it is not this build's; savecompat not run (every release is now a save reset). The engine pass (`--since origin/main --engines=world,lighting,weather,ui`), every engine passed:
+
+| Engine | Rules | Checks run | Errors | Warnings | Result | What it caught |
+|---|---|---|---|---|---|---|
+| ui | 37 | 68 of 77 | 0 | 3 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
+| world | 50 | 107 of 113 | 0 | 2 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
+| lighting | 19 | 55 of 57 | 0 | 1 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
+| weather | 5 | 24 of 26 | 0 | 1 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
+
+**Open questions** (for the user): the knight's band 2 is still the smallest step (steel on steel; a coloured brigandine instead?); Saltmere's quay made stone (keep, or the timber wharf back?); a moving lap on soft banks and boats bobbing; the fen and the Cinder Reach still the barest ground (peat cuttings, eel traps, slag tips want a sign-off); the hedges' bocage over the Heartland (lighter?); a pack or bedroll layer on the Company on the road; monsters' backs; more standing dressing in dungeons.
 ## iq-m5-202: foes that notice, others that help, a lock that never holds (11 Nov, branch `work-dfix202`, from main at iq-m5-186)
 The user's points 1, 13 and 20.
 - **(1) "people in red cloaks standing around" that the heroes walked past.** Not respawning (main has none inside a contract). They were the Ashen Cult's own monsters (look `red`: Cult zealots, adepts, knives), unaware foes. Measured over 18 real contracts at Grades I, III and V: foes stood unstirred in the party's view for up to 50 s. Two causes: the party's view (`run.js reveal`) is a disc of 5.5 tiles with no line of sight, so rooms behind a wall were drawn with their foes in them; and a foe noticed the party only within 5.2 tiles (less in fog) with line of sight, shorter than the party's own light. Fixed:
@@ -3862,4 +4122,5 @@ The user's points 1, 13 and 20.
 - **(13) Treasure hunters with bows who did not help.** The others' own fight task dropped every foe that had noticed the Company (`!f.aware`), and no meeting could begin during a fight. Now (`sim/meet.js JOIN`, `joinFight`): when the Company's fight comes within 7 tiles of them and in their sight, friendly, trading and needy parties join it as a team for the fight (the shared kill order `allyTarget`, out of the lanes `laneStep`, the held passage `allySpot`), then split what was found by heads and go their way (a first meeting greets the party after); the neutral and the greedy stand off out of reach, weapons out, and fight back only when set upon (foes take a body of theirs in the way as fair game, `run.js fairGame`); cutthroats wait for their own moment as before. Their archers, mages and bards loose real arrows, bolts and notes (`blow`, `mApi.shoot`), drawn as the Company's are.
 - **(20) The key "missing though gone from the pedestal", over 100 minutes stuck.** The empty pedestal was the vault key's (the party had already taken it); the lock they stood at was the lost-key puzzle's grate. Its keeper, a body, lay in a one-cell nook beside a solid prop, and the spot a searcher walks to was closer to the wall than a body can stand: every hero walked up, stopped half a pace short, gave up after 6 s and the next tried, for 15 minutes on the dungeon clock (the seed found by `tools/keystall202.mjs`). Also, other parties searched bodies and could take the key's keeper, leaving the key lost for good. Fixed: a searcher held up within arm's reach of the thing searched gets on with it (`run.js actStep`); others never search the body that holds a lost key (`others.js takes`); and never a dead end: a key looked for `PZ.keyWait` 150 s, its keeper searched by someone else, or out of everyone's reach, and the lock is broken instead with a line in the chronicle (`run.js puzzleGoal`).
 - **(20) The user's own case** (their photos: the Greywater Catacombs, Grade II, floor 3, a party of three at level 7, Brynja, Brann, Wren, the clock past 100 minutes): the party's marching order was built as everyone after the first hero (`run.order = heroes.slice(1)`), as if the first always led. Listed Brynja first, the party is led by Brann (the paladin holds the front), so Brynja was never in the order: she never followed, and a search she began beside the way was never stepped, never finished and never given up, while the others waited on her. On main that case sat 1,077 s on floor 3 and ran to 74 minutes; now the order holds everyone (the leader skipped as it walks, whoever it is) and the longest stretch with nothing new is 138 s.
+- **Talk for what this build adds** (the user's standing rule of 11 Nov): two new kinds of battle banter in `sim/talk.js BATTLE` (another party come to the fight; a sleeper woken in its niche or under the water), said once a fight and never while a friend is down, and `PUZZLE_TALK` with two kinds (a lock broken when the key cannot be had or a puzzle forced; the long way round), spoken by the hero who decides it (`puzzleLine`, the puzzles' `A.talk`); each kind has three lines in each of the thirteen voices (lines kept private).
 - **Checks:** `tools/police/dfix202.mjs` (and `stalls`: every hero in the marching order whoever is listed first, and the user's case through `tools/floorstall202.mjs`, a stretch with no new room, fight, puzzle or camp over 1,200 s on the dungeon's clock fails) (live: `notice`, a foe in plain sight within the party's light unstirred over 3 s fails; `helpers`, a friendly party in reach and sight of the Company's fight not fighting it over 4 s fails, and someone must join and someone must shoot; `locks`, through `tools/keystall202.mjs`, a lock held over 300 s fails), registered in `tools/police.mjs` and the rules ledger's round-2 and others entries. `node tools/keystall202.mjs [runs] [grades] [v]` on its own.

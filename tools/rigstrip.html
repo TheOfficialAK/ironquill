@@ -32,7 +32,7 @@ strips.forEach((S, row) => {
     // drive the unit's state the way the sim would, then draw the frame at 'now'
     const drive = (t) => rigDraw && rigDraw(g, e, layers, -999, -999, e.facing, 1, t, o);
     if (S.bench){ let A; try { A = art(S.bench, S.v || 0); } catch (err) { A = art('bench', S.v || 0); } const bx = i*CELL[0] + 32, by = row*CELL[1] + 30; const seats = S.seats || [[.5, .5], [1.5, .5]];
-      const fig = () => seats.forEach(([sx, sy], k) => { const ex = Object.assign({}, e, {id: e.id + 'k' + k, anim: Object.assign({}, e.anim, {work: k === 1 && S.stand ? 0 : 'sit'})}), X = bx + (sx - sy)*16, Y = by + (sx + sy)*8;
+      const fig = () => seats.forEach(([sx, sy], k) => { const ex = Object.assign({}, e, {id: e.id + 'k' + k, seatView: S.seatView, anim: Object.assign({}, e.anim, {work: k === 1 && S.stand ? 0 : 'sit'})}), X = bx + (sx - sy)*16, Y = by + (sx + sy)*8;
         if (rigDraw) rigDraw(g, ex, layers, X, Y, e.facing, 1, 10, {}); else oldDraw(g, ex, layers, X, Y, e.facing); });
       if (S.behind) fig(); if (A.sh) g.drawImage(A.sh.cv, bx + A.sh.ox, by + A.sh.oy); g.drawImage(A.cv, bx + A.ox, by + A.oy); if (!S.behind) fig(); continue; }
     if (S.pose === 'walk' || S.pose === 'run' || S.pose === 'back'){ const sp = S.pose === 'run' ? .22 : .1; o = {moving: true, dx: S.pose === 'back' ? -sp : sp, dy: S.pose === 'back' ? -sp*.2 : 0}; drive(t0 - .5); drive(t0 - .25); e.anim.walk = i/n*(2*Math.PI/5.5); }

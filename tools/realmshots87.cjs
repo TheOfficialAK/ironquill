@@ -3,6 +3,7 @@
 // from one fixed realm and one fixed spring day so a before and an after can be laid side by side.
 // Usage: node tools/realmshots87.cjs <outdir> <port> [names]       (names: only views whose name starts with one of these)
 //        PERF=1 node tools/realmshots87.cjs <outdir> <port>          (bake and frame times instead of shots)
+//        PERF=1 LUSH=0 node tools/realmshots87.cjs <outdir> <port>   (the same with iq-m5-195's lushness pass switched off)
 const { chromium } = require('playwright');
 const OUT = process.argv[2] || '/tmp/shots87', PORT = process.argv[3] || '8872', ONLY = process.argv[4] ? process.argv[4].split(',') : null;
 (async () => {
@@ -19,7 +20,7 @@ const OUT = process.argv[2] || '/tmp/shots87', PORT = process.argv[3] || '8872',
     q.hud.modal = null; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 1200)); return out; });
   console.log('days', JSON.stringify(days));
   if (process.env.PERF){ // bake times (a fresh world, the same chunks) and frame times (standing still and panning)
-    const r = await p.evaluate(async () => { const q = window.__iq, g = q.guild, M = q.realm, R = await import('/src/sim/realm.js');
+    const r = await p.evaluate(async (LUSH) => { const q = window.__iq, g = q.guild, M = q.realm, R = await import('/src/sim/realm.js'); if (LUSH === '0'){ const RM = await import('/src/view/realmmap.js'); if (RM.LUSH_TUNE) RM.LUSH_TUNE.on = false; }      // (LUSH=0: the open country without iq-m5-195's lushness pass, for a before)
       g.clock = (6 - 1)*1800 + 11*75; globalThis.__IQ_RB = {}; M.world = null; M.seed = null; const t0 = performance.now(); M.ensure(g); const make = performance.now() - t0;
       const pts = [[620, 2660], [2250, 1950], [1850, 2980], [2400, 700], [800, 900], [3500, 2350]], bake = [];
       // each chunk baked six times, its least time kept (the machine is shared: the least is the fairest measure)
@@ -37,7 +38,7 @@ const OUT = process.argv[2] || '/tmp/shots87', PORT = process.argv[3] || '8872',
         if (d){ g.clock = (d - 1)*1800 + 8*75; M.cam = [1850, 2980]; for (let k = 0; k < 400 && !M.warm; k++){ M.draw(o, g, cv.width, cv.height, k/20); M.tick(g, .05, 8); }
           let bm = 1e9, bp = 1e9; for (let rep = 0; rep < 3; rep++){ const ts = []; for (let k = 0; k < 60; k++){ M.tick(g, .05, 8); const t = performance.now(); M.draw(o, g, cv.width, cv.height, 10 + k/20); ts.push(performance.now() - t); } ts.sort((a, b2) => a - b2); bm = Math.min(bm, med(ts)); bp = Math.min(bp, ts[Math.floor(ts.length*.9)]); }
           frames.fog = {med: +bm.toFixed(2), p90: +bp.toFixed(2)}; } }
-      const RB = globalThis.__IQ_RB; globalThis.__IQ_RB = null; return {groups: globalThis.__IQ_GRP, parts: RB && RB.n ? {ground: +(RB.ground/RB.n).toFixed(1), place: +(RB.place/RB.n).toFixed(1), paint: +(RB.paint/RB.n).toFixed(1), items: Math.round(RB.items/RB.n)} : null, make: +make.toFixed(1), bakeMed: +med(bake).toFixed(1), bakeMax: +bake[bake.length - 1].toFixed(1), bakeSum: +sum(bake).toFixed(0), n: bake.length, frames}; });
+      const RB = globalThis.__IQ_RB; globalThis.__IQ_RB = null; return {groups: globalThis.__IQ_GRP, parts: RB && RB.n ? {ground: +(RB.ground/RB.n).toFixed(1), place: +(RB.place/RB.n).toFixed(1), paint: +(RB.paint/RB.n).toFixed(1), items: Math.round(RB.items/RB.n)} : null, make: +make.toFixed(1), bakeMed: +med(bake).toFixed(1), bakeMax: +bake[bake.length - 1].toFixed(1), bakeSum: +sum(bake).toFixed(0), n: bake.length, frames}; }, process.env.LUSH || '1');
     console.log(JSON.stringify(r)); if (errs.length) console.log('page errors:', [...new Set(errs)].slice(0, 10)); await b.close(); return; }
   const V = [];
   const RG = {vellmarch: [620, 2560], heartland: [2250, 1950], gloamfen: [1850, 2980], cinder: [2400, 700], frostspine: [800, 900], coast: [3640, 2300]};

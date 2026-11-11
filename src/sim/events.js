@@ -14,6 +14,7 @@
 
    Entry points: roadEvents(g, dest, leg) when the Company sets out (fired along the way by fireRoad), streetEvent(...)
    each hour the Company is in a place, townEvent(...) once a day for each known place. Seeded and deterministic. */
+import { markDeed } from './deeds.js';
 import { like, isHealer } from './classes.js';
 import { touchRival, ambushFor, ambushAfter, ambushParty, AMBUSH } from './rivals.js';
 import { houseOf } from './houses.js';
@@ -34,7 +35,9 @@ import { noteHappen } from './happen.js';
 import { onRiver, feastsAhead, addRegard, saintOf } from './places.js';
 import { move, spend } from './ledger.js';
 import { robPack } from './pack.js';
-import { roadSafe, ROAD_TUNE } from './roads.js';      // the guild's waystations (Treasury II, W4)
+import { legAt } from './travel.js';      // how the Company travels where each event falls (iq-m5-196)
+import { roadSafe, ROAD_TUNE } from './roads.js';
+import { roadDangerK } from './puhooks.js';      // the guild's waystations (Treasury II, W4)
 import { wingOn } from './wings.js';      // the observatory's forecasts (Treasury II, H1)
 import { titleOn } from './houses.js';      // the Warden of the Ashcombe Roads (Treasury II, P1)
 
@@ -304,6 +307,7 @@ function weightOf(e, c){
   if (e.region && regionOf(c) && e.region.includes(regionOf(c))) w *= 2;           // each region leans to its own
   if (e.danger) w *= 1 + .15*Math.max(0, rankIndex(c.g.realm.rank)) * (e.id === 'ambush' ? roadMult(c.g) : 1);      // the dangers grow with the guild
   if (e.danger && c.at === 'road') w *= c.safeK == null ? 1 : c.safeK;      // the guild's waystation on the way, and the Ashcombe road wardens (Treasury II)
+  if (c.at === 'road') w *= roadDangerK(c.g, e, regionOf(c));      // the pass log read at Coldwater, the ash-road cairns raised at Ashby (sim/puhooks.js, iq-m5-189)
   if (e.id === 'ambush' && c.wx === 'storm' && !c.forecast) w *= 1.5;      // (the observatory sees the storm coming)
   if (e.wx && c.forecast && c.at === 'road') w *= .7;
   if (e.wx && e.wx.includes(c.wx) && c.wx !== 'clear') w *= 3;      // the weather's own events come with it (iq-m5-064: mud, fog and the ford in spate never happened)
@@ -351,10 +355,40 @@ export function roadEvents(g, dest, leg, party, path){
   if (arc){ out.push({id: 'arc:' + arc.id, at: .3 + r()*.4, res: {text: '', fx: {}, luck: 1, hero: c.party.length ? pick(r, c.party) : null, say: arc.say}, detour: 0}); }
   else if (r() < chance){ const e = choose(c, r); if (e) add(e); }
   if (out.length && r() < .22*phase(g)){ const e = choose(c, r); if (e && e.id !== out[0].id) add(e); }
+  fitRide(out, path);      // each event where the Company is on the road, by how it travels there (iq-m5-196)
   T.road = out.length ? 0 : Math.min(3, T.road + 1);
   out.sort((a, b) => a.at - b.at);
   stageScenes(g, out, c, dest, r);
   return out;
+}
+/* how the Company travels where an event falls (iq-m5-196, the user's point 4: "if by coach i shouldn't suddenly be in the
+   instance on foot"): the mode of the journey's leg at that share of it (sim/travel.js legAt), a night's halt counted as
+   on foot. Nothing on the road befalls a riverboat or a ship: an event that would fall on a leg afloat is moved to the
+   nearest leg on land (on foot or by coach), spread when two land on one; on a journey all afloat it does not happen,
+   save a story's road step, met as they step ashore. e.mode: foot or coach; e.mf: where on the journey it falls (the
+   share of the travelling time, for pinRides) */
+export const AFLOAT = new Set(['boat', 'ship']);
+export const rideAt = (legs, f) => { const m = legAt(legs, f).mode; return m === 'camp' ? 'foot' : m; };
+export function fitRide(out, path){
+  const legs = path && path.legs; if (!legs || !legs.length){ for (const e of out){ e.mode = 'foot'; e.mf = e.at; } return out; }
+  const land = legs.filter(L => (L.mode === 'foot' || L.mode === 'coach') && L.t1 > L.t0), per = new Map(), kept = [];
+  for (const e of out){ let m = rideAt(legs, e.at);
+    if (AFLOAT.has(m)){
+      if (!land.length){ if (!String(e.id).startsWith('arc:')) continue; e.at = .96; m = 'foot'; }
+      else { const mid = L => (L.t0 + L.t1)/2, L = land.slice().sort((a, b) => Math.abs(mid(a) - e.at) - Math.abs(mid(b) - e.at))[0], k = per.get(L) || 0; per.set(L, k + 1);
+        e.at = L.t0 + (L.t1 - L.t0)*Math.min(.8, .3 + .2*k); m = L.mode; } }
+    e.mode = m; e.mf = e.at; kept.push(e); }
+  out.length = 0; out.push(...kept); return out;
+}
+/* once the journey's events are spaced (fitScenes), each is pinned to fire where it was staged (by coach on its coach leg,
+   on foot off it): the share
+   of the clock at which the Company has travelled e.mf of the way (sim/company.js movedFrac leaves out the halts of the
+   scenes before it), still spaced as fitScenes spaces them */
+export function pinRides(events, span){
+  const H = events.reduce((a, e) => a + (e.halt || 0), 0); let t = 0, prev = 0;
+  for (const e of events){ let at = e.mf != null ? (e.mf*(span - H) + prev)/span : e.at;
+    if (at*span < t) at = t/span; e.at = Math.min(.97, at); t = e.at*span + (e.halt || 0) + 30; prev += e.halt || 0; }
+  return events;
 }
 /* each event with people or beasts in it is played out on a small piece of the road (sim/scene.js), now, from its own
    seed: a fight's hurts become each hero's (hpOf, instead of the old flat hp), a duel's result picks the line, and the
@@ -373,6 +407,7 @@ function stageScenes(g, out, c, dest, r){
     e.vars = {hero, cleric: v.cleric, dest: dest.name, house: v.house, rival: v.rival}; e.houseKey = c.houseKey; e.rivalId = rv ? rv.id : null;
     const o = {seed: hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), id, map: S.map, land: {terrain: c.terrain, region: c.region}, level, party, hpStart: Object.assign({}, hpStart),
       luck: sc.luck, branch: sc.branch, grade: sc.grade, night: !!S.night || c.night, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
+      ...(e.mode === 'coach' ? {ride: 'coach'} : {}),      // met by coach: the coach in the scene (sim/run.js newScene, view/sceneride.js)
       foes: id === 'waylay' && rv ? ambushParty(g, rv, level).heroes.map(h => ({kind: 'rival', n: 1, cls: h.cls, at: 'end'})) : S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [], vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};
     if (res.foeK) o.foeK = res.foeK;      // an ambushed guild's heroes fight at their own level against the Company's
     const R = resolveScene(o).result;
@@ -480,7 +515,17 @@ export const FEAST_LINE = {eelrun: P => `The eels run at the dark of the moon: a
   anviltrial: P => `The forgemasters of ${P.name} open the Anvil Trial: smiths from across the realm strike before the judges in the Anvil Hall.`,
   stiltraces: P => `It is a feast day in ${P.name}, and the stilt races are on across the channels and boardwalks.`,
   regatta: P => `The Grey regatta is on at ${P.name}: coracles and barges race on the river, and the banks are lined with people.`,
-  wake: P => `${P.name} keeps ${saintOf(P)}'s day as its wake: a procession to the shrine, a fair on the green and a tug of war.`};
+  wake: P => `${P.name} keeps ${saintOf(P)}'s day as its wake: a procession to the shrine, a fair on the green and a tug of war.`,
+  // the houses' seats (iq-m5-189, sim/houseseats.js)
+  loafmass: P => `It is Loaf Mass at ${P.name}: House Varrow blesses the first loaves of the new flour, and the whole village eats in its great hall.`,
+  roadfeast: P => `House Ashcombe keeps the Wayfarers' Feast at ${P.name}: its tables are set for everyone on the road today.`,
+  holdnight: P => `It is Hold Night at ${P.name}: House Morrandt drinks to everyone who held the north this year, under its banners in the great hall.`,
+  // the lasting places' own (iq-m5-189, sim/pursuits1.js)
+  furnace: P => `It is Furnace Night in ${P.name}: the great furnace is relit, iron runs through the square, and the bold walk the fire-path.`,
+  lowwater: P => `The water is down at ${P.name}: the bell boatman can row out into the drowned tower's top room until it comes back.`,
+  hedgelay: P => `It is the hedge-laying match at ${P.name}: the whole village is out along the lanes with billhooks and stakes.`,
+  drovers: P => `The drovers are in at ${P.name} with their herds from the north: the drove yard and the inn are full tonight.`,
+  moontide: P => `The moon tide is out at ${P.name}: the sands lie bare and the cove goes beachcombing with lanterns.`};
 export function feastHour(g, L, H, K){
   if (L.feastH === H) return; L.feastH = H;
   for (const q of feastsAhead(g.realm.seed, H, 1)){ if (q.start !== H) continue; const P = placeById(q.place); if (!P) continue;
@@ -519,4 +564,5 @@ function applyFx(g, c, res, o){
   if (F.rumour && R.feed){ /* the rumour itself is told by the life engine in town; on the road it is part of the line */ }
   return null;
 }
-function logEv(g, at, id, text){ const D = fixEvents(g); D.log.push({day: dayNo(g), at, id, text}); if (D.log.length > 60) D.log.splice(0, D.log.length - 60); }
+function logEv(g, at, id, text){ if (id === 'toll' && /^TALKED THEM DOWN/.test(text || '')) markDeed(g, 'toll');      // the Book of Deeds (iq-m5-191)
+  const D = fixEvents(g); D.log.push({day: dayNo(g), at, id, text}); if (D.log.length > 60) D.log.splice(0, D.log.length - 60); }

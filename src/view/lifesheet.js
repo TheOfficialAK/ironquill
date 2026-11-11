@@ -24,6 +24,9 @@ import { goods } from '../sim/pack.js';
 import { BUILDINGS, feastNext } from '../sim/places.js';
 import { seamMeter, listsBoard, fixPS } from '../sim/placescenes.js';
 import { pastimeLines } from '../sim/pastimes.js';
+import { wayfareLines } from '../sim/wayfare.js';      // (iq-m5-189)
+import { placesLines } from '../sim/pursuits1.js';      // the lasting places' own (iq-m5-189)
+import { seatLines } from '../sim/houseseats.js';      // the houses' seats (iq-m5-189)
 import { bar as hbar } from './header.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
@@ -93,7 +96,7 @@ export function buildingSheet(h, g, x, y, w, ht, closeBtn, para){
     for (const e of Bd) B.push(h.tb(g, `${e.place}. ${e.name}, ${e.guild}`, x + 10, w - 20, e.us ? GOLD : e.place <= 3 ? CREAM : DIM, 0, 'kingsLists'));
     const q = feastNext(G.realm.seed, P.id, hourOf(G)); if (q) B.push(h.tb(g, q.start <= hourOf(G) ? 'The crowning is under way in the tiltyard.' : `The next crowning: in ${Math.max(1, Math.round((q.start - hourOf(G))/24))} days.`, x + 10, w - 20, FAINT, 4, 'feast:crowning')); }
   // the second batch (iq-m5-047, sim/pastimes.js): what the building's own thing has on, and what it came to last time
-  { const PL2 = pastimeLines(G, P, svc, hourOf(G)); if (PL2.length){ B.push(head(h, g, x + 10, w - 20, ((BUILDINGS[svc] && BUILDINGS[svc].name) || 'HERE').toUpperCase()));
+  { const PL2 = pastimeLines(G, P, svc, hourOf(G)).concat(wayfareLines(G, P, svc, hourOf(G)), seatLines(G, P, svc, hourOf(G)), placesLines(G, P, svc, hourOf(G))); if (PL2.length){ B.push(head(h, g, x + 10, w - 20, ((BUILDINGS[svc] && BUILDINGS[svc].name) || 'HERE').toUpperCase()));
     for (const ln of PL2) B.push(h.tb(g, ln.text, x + 10, w - 20, ln.col === 'gold' ? GOLD : ln.col === 'cream' ? CREAM : FAINT, 4, ln.tip || null)); } }
   if (staff.length){ B.push(head(h, g, x + 10, w - 20, 'WHO WORKS HERE'));
     const here = companyHere(G) === P.id, MK = here ? keeperMarks(G, P.id) : {};
