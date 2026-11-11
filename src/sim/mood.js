@@ -75,6 +75,16 @@ export const SETUP = {
   hall: S('merry|Home. Our own roof and our own beds.', 'lively|The hall grows every time we come back.', 'weary|I am sleeping until noon. Nobody wake me.', 'awed|Remember when this was a ruin and a tent?',
     'wry|The Steward has found another ledger. He looks thrilled.'),
   road: S('weary|How many more miles?', 'lively|Open road and good company!', 'wry|Every milestone says the same thing: further.', 'tense|Quiet road. Too quiet for my liking.', 'awed|Look back. You can see how far we came.'),
+  // the country and the kit this build added (iq-m5-209): the fen's peat and eel traps, the Reach's slag and old workings,
+  // water at the bank and boats on their lines, packs and bedrolls on the road
+  fenland: S('weary|Peat smoke and wet reeds. That smell gets in your clothes.', 'wry|Somebody cut half this bog and stacked it to dry. Brave of them.', 'tense|Keep to the withy fences. The ground between them is lying.',
+    'lively|Eel traps all along the dyke. Supper, if we ask nicely.', 'gloomy|Black water either side, and peat banks like old graves.', 'awed|The fen goes on to the sky. Nothing but reeds and stacks of turf.'),
+  cinder: S('gloomy|Slag tips as far as you can see. Nothing grows on them.', 'tense|Old workings everywhere. Mind where you put your feet.', 'wry|Lovely country. Ash, spoil, and more ash.',
+    'awed|Look at that headframe, half fallen in. Somebody dug deep here once.', 'weary|My throat is full of grit already.', 'lively|Warm underfoot, at least. The hills are still burning down there.'),
+  waterside: S('merry|Hear the water at the bank? Better than any lullaby.', 'awed|Boats nodding on their lines. Peaceful, that.', 'wry|The boats rock and my stomach rocks with them.',
+    'weary|I could sit and watch the water lap all day.', 'tense|Still water, and something moving under it.', 'lively|Look at them bob! I want a boat.'),
+  pack: S('weary|This pack gets heavier every mile. I am sure of it.', 'wry|Whose bright idea was the second pot? It is on my back.', 'merry|Bedroll, bread, a dry shirt. What more does anyone need?',
+    'tense|Straps tight. If we have to run, I am not leaving my kit.', 'gloomy|My shoulders ache from the straps already.', 'lively|Packs on, boots laced, and the road ahead of us.'),
   town: S('lively|Busy streets. I love a busy street.', 'wry|Everyone stares at the gear. Every time.', 'merry|Fresh bread on the air. Somebody buy some.', 'tense|Too many people. Keep a hand on your purse.',
     'awed|Look at the size of that bell tower.'),
   // the situation
@@ -99,7 +109,7 @@ export const SETUP = {
 export const FAMILIES = Object.keys(SETUP);
 /* what each family is, in a word, for the notes and the policing */
 export const FAMILY_KIND = {storm: 'weather', rain: 'weather', fog: 'weather', snow: 'weather', night: 'light', dawn: 'light', clear: 'weather', ash: 'weather', frost: 'weather', flood: 'weather', drip: 'weather', draft: 'weather', mist: 'weather',
-  crypt: 'place', sewer: 'place', frostvault: 'place', forge: 'place', ruin: 'place', wreck: 'place', fey: 'place', mine: 'place', depths: 'place', burned: 'place', feast: 'place', tavern: 'place', camp: 'place', hall: 'place', road: 'place', town: 'place',
+  crypt: 'place', sewer: 'place', frostvault: 'place', forge: 'place', ruin: 'place', wreck: 'place', fey: 'place', mine: 'place', depths: 'place', burned: 'place', feast: 'place', tavern: 'place', camp: 'place', hall: 'place', road: 'place', town: 'place', fenland: 'place', cinder: 'place', waterside: 'place', pack: 'situation',
   hardfight: 'situation', fallen: 'situation', wounded: 'situation', lowsupply: 'situation', victory: 'situation', bossdoor: 'situation', wealth: 'situation', hardship: 'situation', cult: 'situation', rival: 'situation',
   puzzle: 'call-back', elite: 'call-back', named: 'call-back'};
 
