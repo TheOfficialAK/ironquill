@@ -32,7 +32,7 @@ export function namesInUse(g){
   return used;
 }
 /* a fresh name for a hero of this class that nobody in the realm has; a byname breaks the rare tie */
-/* a first name and a family name that are not the same word ("Lark Lark": iq-m5-231, the parent's yes of 11 Nov): the
+/* a first name and a family name that are not the same word ("Lark Lark": iq-m5-233, the parent's yes of 11 Nov): the
    family name drawn again, from the same seeded stream, only when it matches; a name already given is never changed */
 export function firstAndFamily(r, F){ const f = r.pick(F); let s = r.pick(FAMILY); while (s === f) s = r.pick(FAMILY); return `${f} ${s}`; }
 export function heroName(r, cls, used){

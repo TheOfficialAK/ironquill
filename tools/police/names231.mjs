@@ -1,4 +1,4 @@
-// A hero's first and family name never the same word (iq-m5-231, the parent's yes of 11 Nov: a recruit named "Lark
+// A hero's first and family name never the same word (iq-m5-233, the parent's yes of 11 Nov: a recruit named "Lark
 // Lark" was seen; Lark, Rook, Yarrow, Wick and Pell are both first names and family names in src/sim/names.js).
 // The policing's pass:
 //   data  every calling's names drawn from many seeds (the plain pair, the byname, the numbered tie) never repeat the
@@ -6,7 +6,7 @@
 //         named so in an old save keeps the name when the save is loaded (names are never redrawn)
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
-const NAME = 'names: never "Lark Lark" (iq-m5-231)';
+const NAME = 'names: never "Lark Lark" (iq-m5-233)';
 
 export async function data(){
   const out = [], err = (t, w) => out.push(F('error', NAME, t, w || 'src/sim/names.js'));
