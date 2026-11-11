@@ -4,7 +4,7 @@ const hs = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h
 export const SCENE_H = {shop: 132, tavern: 120, board: 124};
 /* where the wares go: the rack (weapons and off-hand pieces), two shelves, and stands on the counter for the pick on show.
    Returns {rack, shelves, stands, keeper, counterY} with slot boxes relative to the scene's top-left */
-export function shopLayout(w, pitch = 24){      // (pitch: the shelves' slots apart; the shop passes a thumb's tap, iq-m5-215) const H = SCENE_H.shop, cy = H - 40, rack = [], shelves = [], stands = [];
+export function shopLayout(w, pitch = 24){ /* (pitch: the shelves' slots apart; the shop passes a thumb's tap, iq-m5-215) */ const H = SCENE_H.shop, cy = H - 40, rack = [], shelves = [], stands = [];
   const rx0 = 8, rw = 30; for (let i = 0; i < 2; i++) rack.push({x: rx0 + 7, y: 14 + i*36, w: 18, h: 18});
   const sx0 = rx0 + rw + 12, sx1 = w - 10, n = Math.max(2, Math.floor((sx1 - sx0)/Math.max(24, pitch)));
   for (const sy of [20, 52]) for (let i = 0; i < n; i++) shelves.push({x: sx0 + 3 + i*Math.floor((sx1 - sx0)/n) + Math.floor((Math.floor((sx1 - sx0)/n) - 18)/2), y: sy, w: 18, h: 18});
