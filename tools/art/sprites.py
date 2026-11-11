@@ -746,6 +746,7 @@ exec(open('/home/claude/ironquill/tools/art/bestiary81.py').read())  # ten new m
 exec(open('/home/claude/ironquill/tools/art/grand126.py').read())   # the grand dungeons' set pieces (iq-m5-126), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/epic190.py').read())    # the epic quests' foes and great beasts (E4), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/follow194.py').read())  # the Long Hunt's frost elk (iq-m5-192), last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/backs191.py').read())   # true back views of every hero layer and the people (iq-m5-195), appended last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/gear182.py').read())    # the generic legendaries and ancestrals by base (iq-m5-182), last so nothing moves
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())

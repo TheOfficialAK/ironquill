@@ -88,6 +88,27 @@ def _G182():
                         elif kind == 'dagger': A['dagger'](s, var, mat, b, True)
                         elif kind == 'lute': A['lute'](s, var, mat, b)
                         finish_o(s, kind, var, mat, b); reg82('ho_%s_%s_%s_%s_%d' % (cls, kind, var, mat, b), s)
+    # their backs (iq-m5-195's true back views, tools/art/backs191.py): a shield's planks and straps, a quiver slung across
+    # the back, a lute's neck over the shoulder, drawn by the same functions with the back switch on (reg82 names them
+    # `<name>_bk`); the gem and runes are on the face, so the back shows the material and its trim only
+    if '_BK' in globals():
+        _BK[0] = True
+        try:
+            for mat in ('leg', 'anc'):
+                M = MAT[mat]
+                for cls, kinds in OFFS.items():
+                    for kind in kinds:
+                        if kind not in ('shield', 'quiver', 'lute'): continue
+                        for var in O_KINDS[kind]:
+                            if var in ('harp', 'buckler'): continue
+                            for b in (1, 2, 3):
+                                s = new()
+                                if kind == 'shield': A['shield'](s, var, mat, b)
+                                elif kind == 'quiver': A['quiver'](s, mat, b, (M['s'], M['r']))
+                                else: A['lute'](s, var, mat, b)
+                                reg82('ho_%s_%s_%s_%s_%d' % (cls, kind, var, mat, b), s)
+        finally:
+            _BK[0] = False
     # the icons: the base's own icon in the material, runes on its metal's lit flat and its gem; then laid on the floor
     CL = I['CLOTH']; CL['leg'] = ramp4('#b0582a'); CL['anc'] = ramp4('#8a1a2a')
     def icon_finish(s, kind, mat):

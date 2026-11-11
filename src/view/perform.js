@@ -22,6 +22,7 @@ import { T } from '../sim/dungeon.js';
 import { book as bookSeat } from './seating.js';
 import { SIT_WORK } from './rigdata.js';
 import { USES, BEDS, USE_TUNE, FOLK, kindsFor, poseOf, useSpots, leanOf, noteUse } from '../world/uses.js';
+import { kitFit } from './kitwords.js';      // the words and pose fitted to what the hero carries (iq-m5-196)
 
 /* how a performance is played:
    sit    a seat inside the building (sat with `pose`), else stood at its furniture `at` with the standing pose
@@ -330,6 +331,30 @@ export function perfFor(act, service, over){
   if (service) return W('stand', service, 'look', 'busy at {b}', 'on the way to {b}', {});
   return W('round', '', 'look', 'about the streets of {p}', null, {});
 }
+/* business done at a keeper's counter, a desk or a board (iq-m5-196, the user's point 6, 11 Nov: "when heroes are in town for
+   a quest they seem to just stand in the quest building forever almost"): the life engine keeps a hero at it an hour or
+   more (sim/life.js ACTIVITIES), which is a minute and more of standing still on screen. The business itself takes BIZ
+   seconds (the view's); then the rest of the stint is spread over what one does there (LINGER: sat a while, looking
+   about, a word with the folk there, watching the smith), each a while (LINGER_FOR seconds), never the same twice running */
+export const BIZ = {board: 12, guildhall: 22, bounty: 26, counting: 18, market: 16, browse: 24, haggle: 22, gift: 20, furs: 22, physic: 14, jeweller: 22, bakery: 10,
+  almsgiving: 14, confess: 30, blessing: 20, racks: 30, tailor: 34, lodge: 30, nightmarket: 24, temper: 40, masterwork: 50, fitting: 40};
+export const LINGER_FOR = [14, 30];
+const ANVIL_ACTS = new Set(['temper', 'masterwork', 'fitting']), DRINK_IN = new Set(['inn', 'tavern', 'longhouse', 'taleroom', 'parlour', 'sagahouse', 'fishhall']);
+export function lingerOpts(act, svc, P0){ const b = P0.b.join(' ');
+  if (ANVIL_ACTS.has(act)) return [['look', W('at', b, 'look', 'watching the smith at work in {b}, the piece on the anvil', null, {at: ANVIL})], ['sit', W('sit', b, 'sit', 'sat on a bench in {b} while the smith works', null, {at: TABLE})], ['talk', W('stand', b, 'talk', 'passing the time with the smith\'s folk in {b} while the work goes on', null, {})]];
+  if (act === 'board') return [['read', W('at', b, 'read', 'reading the rest of the notices on {b}', null, {at: ['noticeboard', 'f_sign']})], ['talk', W('stand', b, 'talk', 'talking a notice over with a passer-by at {b}', null, {})], ['look', W('stand', b, 'look', 'watching the street go by beside {b}', null, {})]];
+  const pub = DRINK_IN.has(svc);
+  return [['sit', W('sit', b, pub ? 'sipsit' : 'talksit', pub ? 'sat over a drink in {b}, the business done' : 'sat a while in {b}, the business done', null, {at: TABLE.concat(['pew', 'f_bench', 'stonebench'])})],
+    ['look', W('at', b, 'look', 'looking about {b} while they are there', null, {at: P0.at || []})], ['talk', W('stand', b, 'talk', 'passing the time of day with the folk of {b}', null, {})]];
+}
+function lingerStart(map, w, a, o){
+  const L = w.lingerOf, P0 = perfFor(a.act, a.service), opts = lingerOpts(a.act, a.service || P0.b[0], P0).filter(([k]) => k !== L.last);
+  while (opts.length){ const [k, P] = opts.splice(Math.floor(Math.random()*opts.length), 1)[0];
+    startPerf(map, w, a, o, null, P); if (!w.pf) continue;
+    if (k === 'sit' && !(w.seatGo || w.seated)){ endPerf(map, w); w.pf = null; continue; }      // (no seat free: something else)
+    w.pf.act = a.act; w.pf.after = true; w.pf.afterFor = LINGER_FOR[0] + Math.random()*(LINGER_FOR[1] - LINGER_FOR[0]); L.last = k; return true; }
+  return false;
+}
 /* no building for it here (a place the life engine would not send it to): its own words, about the town */
 function about(P, a){ return Object.assign({}, P, {how: 'round', b: [], pose: 'look', now: (a.title || 'busy') + ' about {p}', way: null});
 }
@@ -409,13 +434,19 @@ export function perfStep(map, w, dt, o){
   if (pf.state === 'go'){ beginPerf(map, w); return true; }      // (got there without a path: simply there)
   if (pf.state === 'wait'){ if (pf.t > (pf.shut ? 20 : 2.5) + Math.random()*2){ const was = pf.spot; w.pf = null; startPerf(map, w, a, o, was); } return true; }
   if (w.task) map.doTask(w, dt);
+  // the business done (iq-m5-196, the user's point 6): a word at the counter or the board, then the rest of the stint
+  // spread naturally (sat a while, looking about, a word with the folk there), never stood at the counter for an hour
+  { const biz = BIZ[pf.act]; if (biz && pf.state === 'do' && (pf.after ? pf.t > pf.afterFor : pf.t > biz)){ if (!pf.after) w.lingerOf = {act: pf.act, from: a.from, last: null}; endPerf(map, w); if (!w.pf) startPerf(map, w, a, o); return true; } }
   if (pf.legs && pf.t > pf.pause){ nextLeg(map, w); return true; }
   if (pf.P.hop && pf.t > pf.P.hop && Math.random() < dt/4){ const keep = pf.act; endPerf(map, w); w.pf = null; startPerf(map, w, a, o); if (w.pf) w.pf.act = keep; }      // market day: on to another stall now and then
   return true;
 }
+const heroOf = (map, w) => (map.g && map.g.heroes && map.g.heroes[w.name]) || (w.cls ? {cls: w.cls} : null);
 function startPerf(map, w, a, o, avoid, over){
+  if (!over && BIZ[a.act] && w.lingerOf && w.lingerOf.act === a.act && w.lingerOf.from === a.from){ if (lingerStart(map, w, a, o)) return; }
+  if (!over) w.lingerOf = null;      // (a new stint: the business first)
   w.anim.work = null; w.anim.atk = 0;
-  const P = perfFor(a.act, a.service, over), pf = {act: a.act, P, t: 0, state: 'go', pose: P.pose, now: P.now, way: P.way, B: null, spot: null}; w.pf = pf; w.task = null; w.next = null;
+  const P = over ? over : kitFit(perfFor(a.act, a.service), a.act, heroOf(map, w)), pf = {act: a.act, P, t: 0, state: 'go', pose: P.pose, now: P.now, way: P.way, B: null, spot: null}; w.pf = pf; w.task = null; w.next = null;
   if (w.seated || w.seatGo){ map.unseatW(w); }
   w.dance = 0;
   // heavy rain (the weather engine's shelter): nothing out in the open; under a roof till it passes, and the card says so
@@ -530,10 +561,14 @@ export function attendArrive(map, q){ if (!q.attend || !q.attendTask) return fal
 /* the card's words now: on the way, waiting for a place, or doing it */
 export function perfWords(map, w){
   const pf = w.pf; if (!pf) return null;
-  const go = pf.state === 'go' && (!pf.legs || !pf.there) && w.path && w.path.length;      // (a round or a haul: its own words once there, the way's before)
+  // (a round or a haul: its own words once there, the way's before; iq-m5-196, the user's point 9: never "on the way" once
+  // there, in the building or a step or two from the spot, only the last steps to the table or the counter left)
+  const go = pf.state === 'go' && (!pf.legs || !pf.there) && w.path && w.path.length && !arrived(w, pf);
   const s = pf.state === 'wait' ? (pf.shut ? 'waiting for {b} to open' : `waiting for a free place at {b}`) : go ? pf.way || pf.now : pf.now;
   return fill(s, map, pf.B);
 }
+/* already there: inside the building it is done in, or within a couple of steps of its spot */
+export const arrived = (w, pf) => !!(pf && ((pf.B && !pf.B.sq && pf.B.cells && inside(pf.B, w) && !(pf.P && (pf.P.how === 'into' || pf.P.how === 'gate'))) || (pf.spot && pf.spot.at && !pf.legs && Math.hypot(w.x - pf.spot.at[0], w.y - pf.spot.at[1]) < 2.2)));
 /* what is seen matches the words (for the policing, tools/police/townlife.mjs): 'go' walking there, 'wait' waiting by its
    door, 'do' at its place in its pose, or null (not doing what the card says) */
 export function perfSeen(map, w){

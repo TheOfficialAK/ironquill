@@ -90,7 +90,8 @@ export async function data(){
     const HAND = {paladin: {sword: 'knight', axe: 'knight', shield: 'knight'}, warlock: {staff: 'mage', tome: 'mage'}}, C = await imp('src/sim/classes.js');
     for (const cls of C.CALLINGS){ const K = I.KIT[cls]; if (!K) continue;
       for (const [p, kinds] of [['hw', K.weapon], ['ho', K.offhand]]) for (const kind of kinds){ const who = (HAND[cls] || {})[kind] || cls;
-        for (const v of V[kind] || []) for (const m of ['leg', 'anc']) for (const b of [1, 2, 3]){ const n = `${p}_${who}_${kind}_${v}_${m}_${b}`; if (!META[n]){ miss++; if (ex.length < 4) ex.push(n); } } } }
+        for (const v of V[kind] || []) for (const m of ['leg', 'anc']) for (const b of [1, 2, 3]){ const n = `${p}_${who}_${kind}_${v}_${m}_${b}`; if (!META[n]){ miss++; if (ex.length < 4) ex.push(n); }
+          if (p === 'ho' && ['shield', 'quiver', 'lute'].includes(kind) && !['harp', 'buckler'].includes(v) && META[`${p}_${who}_${kind}_${v}_epi_${b}_bk`] && !META[n + '_bk']){ miss++; if (ex.length < 4) ex.push(n + '_bk'); } } } }      // (its back where the epic one has a back, iq-m5-195's true backs)
     let icm = 0;
     for (const n of Object.keys(META).filter(n => /^ic_.*_(leg|anc)$/.test(n) && !n.startsWith('ic_u_'))) if (!META['lf_' + n.slice(3)]){ icm++; if (ex.length < 6) ex.push('lf_' + n.slice(3)); }
     const icons = Object.keys(META).filter(n => /^ic_.*_(leg|anc)$/.test(n) && !n.startsWith('ic_u_')).length;

@@ -14,9 +14,9 @@ const PORT = process.argv[2] || '8865';
       .concat(['tf_man_a', 'tf_woman_b', 'tf_merchant', 'tf_guard', 'hs_porter', 'a_dog'].map((n, i) => ({id: 't' + i, layers: [n], anim: {walk: 0, atk: 0, hit: 0, cast: 0}, facing: 1})));
     const L = units.map(u => u.layers || gearLayers(u)), N = 400, now0 = performance.now()/1000;
     const old = k => { const t = performance.now(); for (let j = 0; j < N; j++) units.forEach((u, i) => { for (const n of L[i]) spr(g, n, 40 + (i % 8)*60, 60 + Math.floor(i/8)*60 + (j % 20)*40, u.facing < 0, 1); }); return (performance.now() - t)/(N*units.length)*1000; };
-    const rig = (moving) => { const t = performance.now(); for (let j = 0; j < N; j++) units.forEach((u, i) => { u.anim.walk = j*.03; rigDraw(g, u, L[i], 40 + (i % 8)*60, 60 + Math.floor(i/8)*60 + (j % 20)*40, u.facing, 1, now0 + j*.016, {moving, dx: moving ? .1 : 0, dy: 0, wx: moving ? j*.03 : 0, wy: 0}); }); return (performance.now() - t)/(N*units.length)*1000; };
-    old(); rig(true); rig(false);      // warm both
-    return {oldUs: +old().toFixed(1), rigWalkUs: +rig(true).toFixed(1), rigIdleUs: +rig(false).toFixed(1)}; });
+    const rig = (moving) => { const t = performance.now(); for (let j = 0; j < N; j++) units.forEach((u, i) => { u.anim.walk = j*.03; rigDraw(g, u, L[i], 40 + (i % 8)*60, 60 + Math.floor(i/8)*60 + (j % 20)*40, u.facing, 1, now0 + j*.016, {moving: !!moving, dx: moving === 'back' ? -.1 : moving ? .1 : 0, dy: moving === 'back' ? -.02 : 0, wx: moving ? (moving === 'back' ? -1 : 1)*j*.03 : 0, wy: 0}); }); return (performance.now() - t)/(N*units.length)*1000; };
+    old(); rig(true); rig(false); rig('back');      // warm both (and walking away up the screen, from behind: iq-m5-195)
+    return {oldUs: +old().toFixed(1), rigWalkUs: +rig(true).toFixed(1), rigIdleUs: +rig(false).toFixed(1), rigBackUs: +rig('back').toFixed(1)}; });
   console.log('microseconds a figure:', JSON.stringify(r));
   await b.close();
 })();

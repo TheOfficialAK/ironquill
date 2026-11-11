@@ -14,20 +14,33 @@ import { guildPole } from './bannerart.js';
 import { guildCols, heraldryOf } from '../sim/livery.js';
 import { heroChat } from '../sim/chitchat.js';
 import { speak } from '../sim/voices.js';
-import { talkFault, murmur } from '../sim/awake.js';      // who is awake, and talk that knows it (iq-m5-144)
+import { talkFault, murmur } from '../sim/awake.js';
+import { beginLeave, leaveTick, looking } from './leave.js';      // breaking camp: up, gathered on the road and off along it (iq-m5-194)      // who is awake, and talk that knows it (iq-m5-144)
 
 const PACE = 1.5;
 export class CampWatch {
   constructor(){ this.key = null; this.run = null; this.fx = []; this.chat = 4; this.zz = 2; }
   /* the scene for the hour: a happening's (stored when it was settled) or the quiet hour's own */
   sync(g){
-    const W = campWatch(g); this.W = W; if (!W) return null; const rec = W.rec, s = W.slot, want = s ? 's:' + s.h + ':' + s.id : 'q:' + W.hour;
+    const W = campWatch(g);
+    // the camp struck while it was being watched (iq-m5-194, the user: "when heroes leave locations they should gather then
+    // walk out the entrance not just disappear suddenly"): the scene plays on a little, the sim no longer stepped, while
+    // everyone gets up, gathers where the trodden way meets the road and walks off along it; then the scene ends as before
+    if (!W && this.run && (this.tail || looking(this))){ if (!this.tail) this.strike(); return this.tail && this.run.heroes.length ? this.run : (this.tail = null, this.run = null, this.key = null, null); }
+    this.tail = null; this.W = W; if (!W) return null; const rec = W.rec, s = W.slot, want = s ? 's:' + s.h + ':' + s.id : 'q:' + W.hour;
     if (rec.key !== this.key){ this.key = rec.key; this.run = null; this.playing = null; this.cam = null; }
     // a happening starts the moment its hour comes; the quiet hour changes only once whatever is playing has finished
     const busy = this.run && !this.run.result && this.playing && this.playing.startsWith('s:');
     if (this.playing !== want && (s && !this.playing?.startsWith('s:' + s.h) || !busy)){ const o = s ? s.o : routineOpts(g, rec, W.hour);
       if (o){ this.run = newScene(o); this.playing = want; this.dress(g); this.fx = []; this.px = null; } }
     return this.run; }
+  /* breaking camp: everyone up (the carried helped along on their feet), off along the road east, the way on */
+  strike(){ const run = this.run, d = run.d, R = d.road, fire = d.spots.fire; let gate = null;
+    for (let x = d.W - 1; x > d.W - 6 && !gate; x--) for (let y = 0; y < d.H; y++){ const i = y*d.W + x; if (R && R[i] && d.tiles[i] === 1 && !(d.block && d.block[i])){ gate = [x + .5, y + .5]; break; } }
+    gate = gate || [d.W - 1.5, d.H/2]; const far = Math.round(Math.hypot(gate[0] - fire[0], gate[1] - fire[1]));
+    this.tail = {d, gate, inward: fire, from: [Math.max(3, far - 12), Math.max(6, far - 7)], key: 'biv', has: h => run.heroes.includes(h), remove: h => { const i = run.heroes.indexOf(h); if (i >= 0) run.heroes.splice(i, 1); if (this.px) this.px.delete(h); },
+      prep: h => { h.sleep = false; h.inTent = false; if (h.carried){ h.carried = false; h.hurt = true; } h.rest = null; h.downed = false; h.seated = null; h.seatView = null; h.dk = 0; if (h.anim){ h.anim.work = null; h.anim.walk = h.anim.walk || 0; } h.workT = 0; }};
+    if (!beginLeave(this, this.tail, run.heroes.slice(), {id: 'camp', who: 'company'})) this.tail = null; }
   /* the camp's 3D things (bedrolls at a person's length, the banner in the guild's colours) */
   dress(g){ const d = this.run.d;
     if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {blocked: (x, y) => !!d.block[y*d.W + x]}));
@@ -35,6 +48,7 @@ export class CampWatch {
     // each bedroll's 3D bed (inside3d gave its prop p.bed): the sleeper lies in it
     this.bedOf = new Map(); const B = d.spots.beds || []; B.forEach((b, i) => { if (b.cell){ const p = d.props.find(q => Math.floor(q.x) === b.cell[0] && Math.floor(q.y) === b.cell[1] && q.bed); if (p) this.bedOf.set(i, p.bed); } else if (b.type !== 'tent') this.bedOf.set(i, b); }); }
   tick(g, dt){ const run = this.run; if (!run) return;
+    if (this.tail){ leaveTick(this, this.tail, dt); for (const b of run.bubbles) b.t -= dt; run.bubbles = run.bubbles.filter(b => b.t > 0); return; }
     this.acc = (this.acc || 0) + dt*PACE; let n = 0; while (this.acc >= .05 && n++ < 40){ this.acc -= .05; if (!run.result) sceneStep(run); else { run.t += .05; for (const b of run.bubbles) b.t -= .05; run.bubbles = run.bubbles.filter(b => b.t > 0); }
       for (const e of run.events) if (e.type === 'campfx') this.fx.push({k: e.k, x: e.x, y: e.y, t: 0, life: e.k === 'aurora' ? 9 : e.k === 'star' ? 1.6 : e.k === 'flies' ? 8 : e.k === 'wisp' ? 7 : e.k === 'eyes' ? 5 : 4, seed: Math.random()*9}); }
     for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life);
