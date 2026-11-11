@@ -50,7 +50,7 @@ export const stepsAt = grade => STEPS[Math.max(0, Math.min(8, grade | 0))] || 0;
 export function fixHeat(g){
   const C = g.charter || (g.charter = {}); if (C.heat == null) C.heat = 0; if (!Array.isArray(C.heatBar)) C.heatBar = [];
   const R = g.realm || (g.realm = {}); const H = R.heat || (R.heat = {});
-  if (!Array.isArray(H.last)) H.last = []; if (H.drop == null) H.drop = 0; if (!H.deeds) H.deeds = {}; if (H.runs == null) H.runs = 0; if (H.won == null) H.won = 0;
+  if (!Array.isArray(H.last)) H.last = []; if (H.drop == null) H.drop = 0; if (!H.deeds) H.deeds = {}; if (H.runs == null) H.runs = 0; if (H.won == null) H.won = 0; if (!H.sites || typeof H.sites !== 'object') H.sites = {};
   return H;
 }
 export const heatOpen = g => !!(g && g.realm && rankIndex(g.realm.rank || 'F') >= rankIndex(HEAT_TUNE.rank));
@@ -123,6 +123,7 @@ export function heatSettle(g, run, earnFn, dayNo, salvageYield){
   if (Object.keys(got).length) R.heatMats = got;
   if (R.won){ H.won++;
     const D = H.deeds, day = dayNo(g), fresh = [], down = (run.heroes || []).some(h => h.downed || h.dead);
+    const sid = run.site || (run.ropts || {}).site; if (sid){ const S = H.sites || (H.sites = {}); if (!(S[sid] >= heat.n)) S[sid] = heat.n; }      // the highest step each dungeon was cleared at (the Book of Deeds' Heat chapter, iq-m5-238)
     const k1 = 'won' + heat.n; if (!D[k1]){ D[k1] = day; fresh.push(`a contract won at Heat ${heat.n}`); }
     if (!down){ const k2 = 'clean' + heat.n; if (!D[k2]){ D[k2] = day; fresh.push(`Heat ${heat.n} with nobody down`); } }
     if (heat.n >= 5 && R.grade >= 8 || heat.n >= 5 && (run.ropts || {}).grade >= 8){ if (!D.top){ D.top = day; fresh.push('the hardest Heat in the deepest dungeon'); } }
@@ -143,7 +144,7 @@ export function heatTips(){
   const T = {
     heat: {title: 'The Heat dial', what: 'Your own say in how hard the Company\'s contracts are: from 0 to 5, each step adds one modifier the dungeon\'s grade allows.', forWhat: 'Bigger rewards for harder going: about an eighth more gold and materials a step and finer finds, never XP or renown.', how: `Set it on the Charter (the CHARTER tile on the Guild screen), from rank ${HEAT_TUNE.rank}. The Steward applies it to ordinary contracts, never quests or first clears. Grade II allows one step, VIII five.`, page: 'heat'},
     heatBar: {title: 'Barred modifiers', what: 'Modifiers the Heat dial never draws for the Company.', forWhat: 'Keep Heat to the kinds of hardship you like watching.', how: 'Tap a modifier on the Charter\'s Heat list to bar it, tap again to let it back.', page: 'heat'},
-    heatDeed: {title: 'Heat deeds', what: 'The guild\'s marks for contracts won under Heat: a first win at each step, a step with nobody down, the hardest Heat in the deepest dungeon.', forWhat: 'A record of what the Company dared, kept for the guild\'s book.', how: 'Win contracts with the Heat dial up.', page: 'heat'}};
+    heatDeed: {title: 'Heat deeds', what: 'The guild\'s marks for contracts won under Heat: a first win at each step, a step with nobody down, the hardest Heat in the deepest dungeon.', forWhat: 'A record of what the Company dared, kept in the Book of Deeds\' chapter Heat and Commissions, with each dungeon cleared at Heat 3 and at Heat 5.', how: 'Turn the Heat dial up on the Charter and win the Company\'s contracts: Heat 3 is allowed from Grade V, Heat 5 only at Grade VIII. See them under COLLECTIONS, THE BOOK OF DEEDS.', page: 'heat'}};
   for (const k of ALL_MODS){ const I = heatInfo(k); T['heat:' + k] = {title: I.name, what: I.what, forWhat: 'One step of Heat: harder going for more in the packs home.', how: `Drawn by the Heat dial from Grade ${ROMAN[Math.max(2, I.grade)]} contracts on${I.hook ? ', once the masters\' new mechanics are in the game' : ''}. Bar it on the Charter if you would rather not see it.`, page: 'heat'}; }
   return T;
 }

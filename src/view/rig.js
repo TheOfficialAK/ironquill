@@ -440,6 +440,10 @@ function viewOf(s, e, dx, dy, now, moving){
   return s.view;
 }
 
+/* which way a figure drawn outside the rig is seen (the mythic masters, view/mythicart.js, iq-m5-238): the rig's own turn,
+   front or back, with its hold and its settling back to the front when it stands */
+export function viewFor(e, dx, dy, now, moving){ return viewOf(stateOf(e, now), e, dx, dy, now, moving); }
+
 /* ------------------------------------------------------------------ the draw */
 /* draws unit e (its layers) with its feet at (x, y), facing fc (1 right, -1 left), scale sc; o: {moving, dx, dy (its
    step this tick), fight (in a fight), work (what it is doing), carrying}. Returns what overlays need ({tint(g, col),

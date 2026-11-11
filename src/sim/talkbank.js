@@ -203,6 +203,17 @@ export const TOPICS = [
     ex: L(['Did you see what it did when it was nearly done?', 'I saw. I was in the middle of it.'], ['weary|I didn\'t know they could do that.', 'Neither did it, I think, till it was hurt.'],
       ['rite|Who broke off that chant?', 'Does it matter? Someone did. Thank them.'], ['twin|Which one was the real one?', 'Both, near as I could tell.'], ['servants|Why did we go for the little one first?', 'Because it kept mending the big one.']),
     folk: L('They say the dungeon masters out there are getting cleverer.'), keeper: L('Heard your lot met something nasty. You look like it.')},
+  /* a dungeon cleared at Heat 3 or Heat 5 for the Book of Deeds (iq-m5-238): talked over for a few days after */
+  {id: 'heat_cleared', feat: ['iq-m5-238'], where: 'hall,town,camp', w: 1,
+    live: g => { const D = (g.deeds && g.deeds.done) || {}, now = day(g); let best = null;
+      for (const [k, d] of Object.entries(D)){ const m = /^heat([35])_(.+)$/.exec(k); if (!m || now - d > 3) continue; if (!best || d > best.d || d === best.d && +m[1] > best.n) best = {d, n: +m[1], id: m[2]}; }
+      if (!best) return null; const S = SITES.find(x => x.id === best.id); return {k: best.n === 5 ? 'five' : 'three', site: S ? S.name : 'that place'}; },
+    say: L('three|weary|The dial was up and we still came out. I\'ll take it.', 'three|wry|Somebody turned the Heat up. Somebody should buy the drinks.', 'three|That was harder than it had any right to be.',
+      'five|awed|Heat five. I didn\'t think anyone came out of that.', 'five|weary|I\'ve never been so tired and so pleased at once.', 'five|They\'ll write that one in the book. They already have.',
+      'It\'s in the guild\'s book now. Our names under it.'),
+    ex: L(['three|Was it worth turning the dial up?', 'Count the packs we brought home and ask me again.'], ['five|Would you do that again?', 'Ask me in a week. Not today.'],
+      ['Did you see the Steward\'s face when we walked back in?', 'He was already writing it in the book.']),
+    folk: L('They say your lot went in the hard way, and came out.'), keeper: L('Heard you did that place the hard way. You\'ll want a seat.')},
   /* the lushness pass (iq-m5-195): the country by the month as people see it on the road */
   {id: 'country', feat: ['iq-m5-195'], where: 'camp,town', w: .9,
     live: g => { const s = seasonAt(day(g)); return s ? {season: s.season} : null; },
@@ -417,11 +428,13 @@ export const FEATURES = {
   'iq-m5-197': {what: 'raids: squads called home, raiders on the road', topics: ['raid_coming', 'raid_after'], battle: ['raid', 'raidBack'], wall: ['raid_call']},
   'iq-m5-206': {what: 'the guild growing: the hall filling, new hands, captains, squads out, on guard or drilling, a hire held for the gold (the mood families and lines in sim/growtalk.js, heard at the hall)', mood: ['crowd', 'newhands', 'captains', 'squadsout', 'guarding', 'training', 'tight'], wall: ['you_grow', 'you_grow_bad', 'you_captain', 'you_squads']},
   'iq-m5-226': {what: 'a master\'s ways by grade: seen, answered, hurting and its last stand in a fight, and talked over afterwards', topics: ['master_ways'], battle: ['mechCall', 'mechBack', 'mechDone', 'mechDoneBack', 'mechBad', 'fury', 'furyBack']},
+  'iq-m5-238': {what: 'a dungeon cleared at Heat 3 or Heat 5, written in the Book of Deeds, talked over for a few days after', topics: ['heat_cleared']},
   'iq-m5-209': {what: 'a named monster waiting for the guild, left by the squads to the Company (the mood family nemesis and its lines in sim/growtalk.js, heard at the hall)', mood: ['nemesis']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
   master_ways: ['servants', 'ground', 'rite', 'ward', 'twin', 'last'].map(k => ({k, site: 'the Frost Vault'})),
   worked: [{land: 'fen'}, {land: 'cinder'}], water: [{}], kit: [{}],
   tac_plan: [{lead: 'Brann'}], beds: [{lodge: 'the bunkhouse', full: true}], muster: [{cap: 'Halvard', order: 'roads', n: 4}],

@@ -279,7 +279,7 @@ export const HANDBOOK = [
     'It holds 24 pieces of gear and 12 gems.',
     'The Company sheet, PACK tab.'),
   P('collections', 'Collections: the guild\'s books',
-    'The guild\'s books behind COLLECTIONS on the Guild screen: the Bestiary, the Cabinet of Curiosities, the Book of Deeds (achievements in chapters: Dungeons, The Road, Towns, Battles) and the Hall of Fame (first clears, the deepest dungeon, every hero\'s record).',
+    'The guild\'s books behind COLLECTIONS on the Guild screen: the Bestiary, the Cabinet of Curiosities, the Book of Deeds (achievements in chapters: Dungeons, The Road, Towns, Battles, and Heat and Commissions) and the Hall of Fame (first clears, the deepest dungeon, every hero\'s record).',
     'Nothing to set: read them. The Book of Deeds hints at what may come in each chapter; follow the hints.',
     'Every book fills by itself as the guild works: kills, curios, deeds and records. The honours hang on the great hall\'s walls, the portraits in the hall of heroes once it is built.',
     'A whole chapter of deeds gives a small boon for good; the guild\'s first clears at Grade IV and VIII make towns warm quicker. All the books together give at most +10% of each kind (gold from contracts, mending, towns warming) and never experience or renown.',

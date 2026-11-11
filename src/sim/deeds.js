@@ -1,6 +1,6 @@
 /* The Book of Deeds (iq-m5-191, the collections design, signed off 8 Nov "all as recommended": 7A, 8A, 9A). The
-   guild's achievements in chapters: Dungeons, The Road, Towns, Battles, and Heat and Commissions (a hook: its deeds come
-   with those builds and the chapter stays out of sight until then). A deed is done once and kept for good (g.deeds.done
+   guild's achievements in chapters: Dungeons, The Road, Towns, Battles, and Heat and Commissions (open since iq-m5-238:
+   the Heat dial's deeds and each dungeon cleared at Heat 3 and Heat 5; commissions may add theirs). A deed is done once and kept for good (g.deeds.done
    {id: day}); most are read from what the save already records (trophies, the places' standing, the raids' log, the
    events' log, the heroes' rare deeds, the Games held, the towns rebuilt), so an old save's deeds are found the first
    time the book is read, quietly, without a flood of lines in the feed. A few are noted as they happen (markDeed: a
@@ -9,7 +9,8 @@
    are or how many remain. A whole chapter gives a small lasting boon (sim/collections.js holds every book's boons under
    one shared cap; never XP or renown).
    Deterministic: it reads the guild and writes only g.deeds and a feed line. */
-import { siteById, GRADES, dayNo } from './realm.js';
+import { siteById, GRADES, dayNo, SITES } from './realm.js';
+import { stepsAt } from './heat.js';
 import { PLACES, REGIONS } from './world.js';
 
 const rgn = k => REGIONS[k].name.replace(/^The /, 'the ');      // a region's name inside a sentence
@@ -18,6 +19,11 @@ const life = g => (g.life && g.life.places) || {};
 const raids = g => ((g.realm && g.realm.raids && g.realm.raids.log) || []).concat(g.realm && g.realm.raids && g.realm.raids.last ? [g.realm.raids.last] : []);
 const heroDeed = (g, k) => Object.values(g.heroes || {}).some(h => h && h.rare && h.rare.deeds && h.rare.deeds[k]);
 const noted = (g, k) => !!(((g.deeds || {}).noted || {})[k]);
+/* the Heat dial's records (sim/heat.js heatSettle): the guild's own deeds, and the highest step each dungeon was cleared at */
+const heatD = g => (g.realm && g.realm.heat && g.realm.heat.deeds) || {};
+const heatAt = (g, id) => ((g.realm && g.realm.heat && g.realm.heat.sites) || {})[id] || 0;
+/* the dungeons a step can be won at: every lasting site whose grade allows it (Heat 3 from Grade V, Heat 5 at VIII) */
+const HEAT_SITES = n => SITES.filter(s => !s.dyn && stepsAt(s.grade) >= n).sort((a, b) => a.grade - b.grade || (a.name < b.name ? -1 : 1));
 /* the great city of each region: the place with the most people in it */
 export const GREAT_CITY = (() => { const by = {}; for (const P of Object.values(PLACES)){ if (P.dyn) continue; const q = by[P.region]; if (!q || (P.pop || 0) > (q.pop || 0)) by[P.region] = P; } return by; })();
 /* a master slain at a grade: a site's own trophy of that grade, or a cleared site of that grade still on record */
@@ -32,7 +38,7 @@ export const CHAPTERS = [
   {k: 'road', name: 'The Road', boon: {standing: .04}, blurb: 'The great cities reached, and the road\'s troubles met well.'},
   {k: 'towns', name: 'Towns', boon: {standing: .06}, blurb: 'What the towns think of the guild.'},
   {k: 'battles', name: 'Battles', boon: {mend: .06}, blurb: 'The hall held, and fights won with honour.'},
-  {k: 'heat', name: 'Heat and Commissions', boon: {gold: .01}, open: false, blurb: 'Contracts made harder by choice, and the board\'s commissions.'}];
+  {k: 'heat', name: 'Heat and Commissions', boon: {gold: .01}, blurb: 'Contracts made harder by choice on the Heat dial, each dungeon cleared at Heat 3 and at Heat 5.'}];
 export const chapterOf = k => CHAPTERS.find(c => c.k === k) || null;
 export const chapterOpen = c => c && c.open !== false;
 
@@ -65,7 +71,17 @@ export const DEEDS = [
   D('cult', 'battles', 'The Cult driven from the hall', 'The Ashen Cult\'s assault on the hall was beaten back.', 'Hold the hall when the Cult\'s threat runs full and it marches on the Guild Quarter.', 'The Cult may one day march on the hall itself.',
     g => raids(g).some(e => e && e.won && /Cult/.test(e.by || ''))),
   D('champion', 'battles', 'A champion of the Lists', 'A hero of the guild was crowned in the King\'s Lists at Highmoor.', 'Stay in Highmoor in a festival month; knights and fighters ride in the Lists, and the best three are crowned.', 'The King\'s Lists have yet to crown a hero of the guild.',
-    g => heroDeed(g, 'champion'))];
+    g => heroDeed(g, 'champion')),
+  /* Heat (iq-m5-238, the user, 11 Nov): the guild's first contract won under Heat, a step held with nobody down, and each
+     dungeon cleared at Heat 3 and at Heat 5, kept per site; the hints name a grade, never a count of what is left */
+  D('heat_first', 'heat', 'A contract won under Heat', 'The Company won a contract with the Heat dial turned up.', 'Turn up the Heat dial on the Charter (from rank E) and win one of the Company\'s ordinary contracts.', 'The Heat dial has yet to be turned up and won.',
+    g => Object.keys(heatD(g)).some(k => k.startsWith('won'))),
+  D('heat_clean', 'heat', 'Heat 3 with nobody down', 'A contract won at Heat 3 or more without a single hero knocked down.', 'Win a contract at Heat 3 or higher (from Grade V) with the whole party on its feet.', 'Hard going under Heat could be won cleaner.',
+    g => Object.keys(heatD(g)).some(k => k.startsWith('clean') && +k.slice(5) >= 3)),
+  ...[3, 5].flatMap(n => HEAT_SITES(n).map(s => D(`heat${n}_${s.id}`, 'heat', `${s.name} cleared at Heat ${n}`, `The Company cleared ${s.name} with the Heat dial at ${n} or higher.`,
+    `Set the Heat dial to ${n} or more on the Charter and win a contract at ${s.name} (Grade ${ROMAN[s.grade]}; its first clear never takes Heat).`, `A Grade ${ROMAN[s.grade]} dungeon could be cleared at Heat ${n}.`, g => heatAt(g, s.id) >= n))),
+  D('heat_top', 'heat', 'The hardest Heat in the deepest dungeon', 'A Grade VIII contract won at Heat 5.', 'Win a Grade VIII contract with the Heat dial at 5.', 'There is a Heat no Company has yet come through.',
+    g => !!heatD(g).top)];
 export const deedById = id => DEEDS.find(d => d.id === id) || null;
 export const deedsOf = ch => DEEDS.filter(d => d.ch === ch);
 
@@ -98,8 +114,8 @@ export function chapterPage(g, k){ const B = fixDeeds(g), L = deedsOf(k), done =
 export function deedsBoon(g){ const o = {gold: 0, mend: 0, standing: 0}; for (const c of CHAPTERS) if (chapterOpen(c) && chapterWhole(g, c.k)) for (const k in c.boon) o[k] = (o[k] || 0) + c.boon[k]; return o; }
 
 export const DEED_TIPS = (() => { const T = {
-  deeds: {title: 'The Book of Deeds', what: 'The guild\'s achievements, kept in chapters: Dungeons, The Road, Towns and Battles.', forWhat: 'A whole chapter gives a small boon that lasts. The book shows what is done and a hint of what may come, never how much is left.',
-    how: 'Open COLLECTIONS on the Guild screen, then THE BOOK OF DEEDS. Deeds come from playing: clearing dungeons, travelling, helping towns and holding the hall.'},
+  deeds: {title: 'The Book of Deeds', what: 'The guild\'s achievements, kept in chapters: Dungeons, The Road, Towns, Battles, and Heat and Commissions.', forWhat: 'A whole chapter gives a small boon that lasts. The book shows what is done and a hint of what may come, never how much is left.',
+    how: 'Open COLLECTIONS on the Guild screen, then THE BOOK OF DEEDS. Deeds come from playing: clearing dungeons, travelling, helping towns, holding the hall and winning under Heat.'},
   deedHint: {title: 'A hint', what: 'Something the guild has not done yet.', forWhat: 'The book only hints; what the deed is and how it is done show once it is done.', how: 'Follow the hint: the chapter says where to look.'}};
   for (const c of CHAPTERS) T['deedch:' + c.k] = {title: c.name, what: c.blurb, forWhat: `When the chapter is whole: ${boonWords(c.boon).replace(/\.$/, '').toLowerCase()}, for good.`, how: 'Every deed of the chapter done. The book never says how many there are.'};
   for (const d of DEEDS) T['deed:' + d.id] = {title: d.name, what: d.what, forWhat: `A deed in the chapter ${chapterOf(d.ch).name}.`, how: d.how};
