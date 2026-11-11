@@ -232,7 +232,7 @@ export const HANDBOOK = [
   P('vault', 'The treasure room and raids',
     'The vault under the treasure house holds the stash and the coffers. Its five levels add lock slots, a safe reserve of gold, and doors, traps and wards. Raider guilds, and the Ashen Cult at full threat, may raid the hall.',
     'Raise the treasure room, set guards (the Guard job, or SET GUARDS on its sheet), lock your best spare pieces. When scouts are seen, tap the raiders on the realm map to see where they are and when they arrive; the Charter\'s SQUADS IN A RAID says whether the Steward may call squads on your own orders.',
-    'Scouts watch the hall a day ahead while a warband of four to ten rides in; towns they pass ring their bells. If the hall would likely fall, the Steward calls home just enough squads. The watch and up to eight more defend it; the Steward and the gate wardens wear the raiders down at the gate and fall back before they are hurt.',
+    'Scouts see a warband of four to ten a day ahead; towns they pass ring their bells. If the hall would likely fall, the Steward calls home just enough squads that can be back before the raid. The watch and up to eight more defend it; the Steward and the gate wardens wear the raiders down and fall back before they are hurt.',
     'A raid beaten off wins renown; one lost costs gold above the reserve, items, a trophy, renown and sometimes a relic, then two days of protection. Watch a raid under way from WATCH on its feed line or chip; WATCH REPLAY shows the last three again.',
     'TREASURE ROOM on the HALL card, then the treasure room\'s sheet.'),
   P('relics', 'Relics and trophies',

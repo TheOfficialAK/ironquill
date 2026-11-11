@@ -4,6 +4,7 @@
 //         trophy hall's mood cap 25%, recruits' levels never lifted), a tier IV forge working two orders at once, the
 //         great hall's condition on the new scale (steps 1 to 4 as before, the proudest only past every room at tier III),
 //         the Steward building tiers IV and V only after every room's tier III, the talk for a room raised
+import fs from 'fs';
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const NAME = 'the guild growth G3 to G5 (iq-m5-218)';
@@ -95,16 +96,19 @@ export async function g5(o){
   if (TP && !(TP.TIPS || {}).members) err('No tip for the rankings\' MEMBERS column.', 'src/view/tips.js');
   for (const k of ['ward_after', 'great_guilds']) if (!(TB.TOPICS.find(T => T.id === k) || {}).say) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
   if (!(TB.WARD_SAY.gate || []).length || !(TB.WARD_SAY.fall || []).length) err('No words for the Steward\'s party in a raid.', 'src/sim/talkbank.js');
-  // a squad on your own order called home for a raid only from within about a day's travel, and back to that order after
-  // (the user, 11 Nov; sim/raidcall.js OWN_REACH, ownTooFar, raidCallHour)
-  { const RC = await imp('src/sim/raidcall.js'), RL = await imp('src/sim/realm.js'), g = G.newGuild(), t = g.clock || 0, D = RL.DAY;
-    const mine = {id: 1, order: 'roads'}, his = {id: 2, order: null};
-    if (RC.OWN_REACH > D*1.25 || RC.OWN_REACH < D*.75) err('A squad on your order may be called from more or less than about a day away.', 'src/sim/raidcall.js');
-    if (!RC.ownTooFar(g, mine, {at: t + D*1.6})) err('A squad on your order a day and a half away is still called for a raid.', 'src/sim/raidcall.js');
-    if (RC.ownTooFar(g, mine, {at: t + D*.5})) err('A squad on your order half a day away is not called for a raid.', 'src/sim/raidcall.js');
-    if (RC.ownTooFar(g, his, {at: t + D*1.6})) err('A squad on the Steward\'s own order is held to a day\'s reach.', 'src/sim/raidcall.js');
-    g.squads = {list: [Object.assign({}, mine, {raidCall: {by: 'X', at: t, was: 'roads'}})]}; g.realm.raids = {}; RC.raidCallHour(g);
+  // a squad is called home for a raid only if it can be home before the raiders arrive, whoever set its orders (the
+  // user, 11 Nov); one that cannot carries on and the feed says so; a called squad goes back to its order after
+  { const RC = await imp('src/sim/raidcall.js'), RL = await imp('src/sim/realm.js'), g = G.newGuild(), H1 = RL.HOUR; g.clock = 100*H1; const t = g.clock;
+    if ('OWN_REACH' in RC || 'ownTooFar' in RC) err('A squad on your order is still held to a day\'s reach rather than the raid\'s arrival.', 'src/sim/raidcall.js');
+    const out = {id: 1, name: 'Out Squad', order: 'roads', trip: {start: t - 10*H1, arrive: t + 5*H1, end: t + 40*H1}}, near = {id: 2, name: 'Near Squad', order: null, trip: {start: t - 2*H1, arrive: t + 6*H1, end: t + 30*H1}};
+    const at = t + 8*H1;      // the raiders arrive in eight hours: Out Squad would need ten to turn back, Near Squad two
+    if (RC.homeBy(g, out, at)) err('A squad that cannot be home before the raiders arrive is counted as back in time.', 'src/sim/raidcall.js');
+    if (!RC.homeBy(g, near, at)) err('A squad that can be home before the raiders arrive is not counted as back in time.', 'src/sim/raidcall.js');
+    const mine = Object.assign({}, near, {order: 'roads'}), hb = RC.homeBy(g, mine, at); if (!hb || hb.at > at) err('A squad on your order that can be home in time is held back.', 'src/sim/raidcall.js');
+    const src = fs.readFileSync(new URL('../../src/sim/raidcall.js', import.meta.url), 'utf8');
+    if (!/cannot be home before the raiders arrive/.test(src)) err('The feed does not say why a squad that cannot be home in time carries on.', 'src/sim/raidcall.js');
+    g.squads = {list: [Object.assign({}, mine, {trip: null, raidCall: {by: 'X', at: t, was: 'roads'}})]}; g.realm.raids = {}; RC.raidCallHour(g);
     if (g.squads.list[0].raidCall || g.squads.list[0].order !== 'roads') err('A squad on your order does not go back to it after the raid.', 'src/sim/raidcall.js');
-    const tip = RC.CALL_TIPS['raidCall:on'] || {}; if (!/day/.test(tip.what || '')) err('The SQUADS IN A RAID tip does not say a squad on your order is called only within a day\'s travel.', 'src/sim/raidcall.js'); }
+    for (const k of ['raidCall', 'raidCall:on']){ const T = RC.CALL_TIPS[k] || {}; if (!/before the raiders arrive/.test((T.what || '') + (T.how || ''))) err(`The tip ${k} does not say a squad is called only if it can be home before the raiders arrive.`, 'src/sim/raidcall.js'); } }
   return out;
 }
