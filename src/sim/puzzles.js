@@ -21,7 +21,7 @@ export const PZ = {
   tries: 3,            // attempts before the party goes round or forces it
   dc: [11, .5, .5],    // how hard: base, + per grade, + per floor (a grade VIII floor's deepest about 17)
   ideal: 6, also: 3, trait: 2,      // the bonus for the calling that suits it, a second calling, a trait that helps
-  gather: 2.6, study: [4.2, 6.2], device: [1.6, 2.4], after: 2.4, force: [7, 10],
+  gather: 2.6, study: [4.2, 6.2], device: [1.6, 2.4], after: 2.4, force: [7, 10], forceAt: 1.6,      // (forceAt: how near the barrier the one breaking it must stand, iq-m5-227)
   hurt: {runes: .045, plates: .04, bars: .03, levers: .03, statues: .03, riddle: .03, bridge: .04, flood: 0,
     cairns: .02, snowbridge: .04, lampscript: .04, relight: .03, lightwell: .03, cagelift: .04, singing: .035, roots: .04, bellwheel: .03, icecross: .04},      // (the epics' ten, E4)      // a fail's hurt, a share of health (kept light: tools/gradetest.mjs)
   secretFromSolve: .3,      // the chance solving one also opens a hidden door on the floor, if there is one
@@ -308,7 +308,7 @@ export function puzzleStep(run, heroes, A){
   const hold = (list) => list.forEach((h, i) => { const [x, y] = waitSpot(p, i, list.length); if (!A.move(h, x, y, .3, .8)) h.facing = ((p.front[0] - h.x) - (p.front[1] - h.y)) > 0 ? 1 : -1; });
   const who = () => heroes.find(h => h.id === b.cur);
   if (b.ph === 'gather'){ hold(heroes); if (b.t > PZ.gather){ next(run, heroes, A); } return; }
-  if (P.how === 'cross') return crossStep(run, heroes, A);
+  if (P.how === 'cross' && b.ph !== 'force') return crossStep(run, heroes, A);
   const h = who(); if (!h){ next(run, heroes, A); return; }
   if (b.ph === 'walk'){ hold(others(h)); const T = b.spot; if (A.move(h, T[0], T[1], .35, 1.05) || b.t > 7){ b.ph = 'work'; b.t = 0; b.dur = P.how === 'sequence' ? A.r.range(PZ.device[0], PZ.device[1]) : A.r.range(PZ.study[0], PZ.study[1]);
       h.anim.work = P.verb; if (P.how !== 'sequence' || b.dev === 0) A.say(h, P.how === 'quiet' || V.try ? A.br.pick(V.try || ['Let me see.']) : 'Let me see.');
@@ -327,7 +327,11 @@ export function puzzleStep(run, heroes, A){
     if (ok){ solved(run, p, h, A); return; }
     failed(run, p, h, A); return; }
   if (b.ph === 'after'){ hold(heroes); if (b.t < PZ.after) return; if (p.state === 'shut') next(run, heroes, A); else { run.busy = null; run.events.push({type: 'puzzle', id: p.id, ph: 'end'}); } return; }
-  if (b.ph === 'force'){ hold(others(h)); const T = b.spot; if (!b.there){ if (A.move(h, T[0], T[1], .35, 1.05) || b.t > 7){ b.there = true; b.t = 0; A.say(h, A.br.pick(FORCE_SAY[p.kind] || FORCE_SAY.any)); } return; }
+  if (b.ph === 'force'){ hold(others(h)); const T = b.spot; if (!b.there){ const at = Math.hypot(h.x - T[0], h.y - T[1]);
+      if (A.move(h, T[0], T[1], .35, 1.05) || (b.t > 7 && at < PZ.forceAt)){ b.there = true; b.t = 0; A.say(h, A.br.pick(FORCE_SAY[p.kind] || FORCE_SAY.any)); }
+      else if (b.t > 16){ run.busy = null; p.forceIt = false; run.events.push({type: 'puzzle', id: p.id, ph: 'end'}); A.log(`${h.name} cannot get at it to break it.`, 'warn'); }      // (never broken from afar: iq-m5-227)
+      return; }
+    if (Math.hypot(h.x - T[0], h.y - T[1]) > PZ.forceAt){ b.there = false; return; }      // (pushed off it: back to it first)
     h.anim.work = 'pry'; if (b.t < b.dur) return; h.anim.work = 0; forced(run, p, h, A); b.ph = 'after'; b.t = 0; return; }
 }
 const CHIP = {
@@ -346,6 +350,7 @@ function devSpot(run, p, i, A){ const dp = A.prop(p.devs[i]); if (!dp) return p.
 /* the next to try, or the end of trying: round the long way, or force it */
 function next(run, heroes, A){
   const b = run.busy, p = b.p, P = PUZZLES[p.kind];
+  if (p.forceIt && !(P.how === 'key' && p.haveKey)){ forceIt(run, heroes, A); return; }      // the progress watchdog's rung 2 (sim/progress.js, iq-m5-227): no more trying, the strongest breaks it
   if (P.how === 'cross'){ b.ph = 'test'; b.t = 0; return; }
   if (P.how === 'key'){ if (!p.haveKey && p.forceNow){ giveUp(run, heroes, A); return; }
     if (!p.haveKey){ p.needKey = true; if (!p.toldKey){ p.toldKey = true; A.log('Locked. The key must be somewhere on this floor; they keep looking.'); } run.busy = null; run.events.push({type: 'puzzle', id: p.id, ph: 'end'}); return; }
@@ -381,8 +386,16 @@ function giveUp(run, heroes, A){
   b.cur = strong.id; b.ph = 'force'; b.t = 0; b.there = false; b.spot = p.at; b.dur = A.r.range(PZ.force[0], PZ.force[1]);
   A.log(`Nobody can work it out. ${strong.name} means to force a way through.`, 'warn'); if (A.talk) A.talk(strong, 'broke');
 }
+/* the way forced at the progress watchdog's call: the strongest suitable hero (one at the front, else the hardiest) walks
+   to the barrier and breaks it there over a few seconds (the 'force' phase: the pry pose, a word, a light wound) */
+function forceIt(run, heroes, A){
+  const b = run.busy, p = b.p, strong = heroes.slice().sort((a, c) => ((isFront(c) ? 1 : 0) - (isFront(a) ? 1 : 0)) || (c.maxHp - a.maxHp))[0];
+  if (!strong) return; b.cur = strong.id; b.ph = 'force'; b.t = 0; b.there = false; b.spot = p.at; b.dur = A.r.range(PZ.force[0], PZ.force[1]); b.unlock = false; b.watch = true;
+  A.log(`${strong.name} steps up to break it.`, 'warn'); if (A.talk) A.talk(strong, 'broke');
+}
 function forced(run, p, h, A){
   const b = run.busy;
+  if (globalThis.__IQ_FORCE) globalThis.__IQ_FORCE.push({seed: run.seed, p: p.id, kind: p.kind, by: h.name, d: Math.hypot(h.x - b.spot[0], h.y - b.spot[1]), watch: !!b.watch, unlock: !!b.unlock, key: !!p.haveKey});      // (the policing's eyes: who broke it, from how near)
   if (b.unlock){ const P = PUZZLES[p.kind]; A.log(P.variants[p.variant].win, 'gold'); A.open(p, 'solved'); A.earn(3); A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.stats.solved = (A.stats.solved || 0) + 1; return; }
   A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.stats.forced = (A.stats.forced || 0) + 1;
   if (p.kind === 'bars' || p.kind === 'runes' || p.kind === 'riddle' || p.kind === 'plates'){ A.blast(p); A.hurtPct(h, .04); A.log(`${h.name} takes a crowbar and a hammer to it until the stone gives. It costs them in bruises and time.`, 'warn'); }      // (never the powder bombs: they are kept for the lair, sim/run.js bombStep)

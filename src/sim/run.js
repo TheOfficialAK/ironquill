@@ -37,7 +37,7 @@ import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foe
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight } from './dungeoncamp.js';
 import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: only reads, only while a check has it on (iq-m5-232)
-import { progressTick } from './progress.js';
+import { progressTick, studyStep, endOut } from './progress.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
@@ -930,7 +930,7 @@ function puzzleGoal(run, L, any){
 
 /* ------------------------------------------------------------------ deciding when this floor is done */
 function decide(run, force){
-  if (run.descending || run.engaging || run.door) return;
+  if (run.descending || run.engaging || run.door || run.walkOut) return;
   const d = run.d, known = d.lastFloor ? run.arenaSeen : run.stairsSeen;
   if (!known && (!run.sprawl || run.pushOn)) return;      // (on a contract's floor the end is left till last: the party may decide before it has seen it, iq-m5-142)
   if (d.lastFloor && run.quest && questHold(run, qApi(run), force)) return;      // the lair waits until the quest's aim is met (or cannot be)
@@ -1102,12 +1102,13 @@ function stillFrontier(run, i){ const d = run.d, W = d.W, x = i % W, y = (i / W)
   for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const j = (y + dy)*W + x + dx; if (!run.explored[j] && (d.tiles[j] === T.FLOOR || d.tiles[j] === T.STAIRS)) return true; } return false; }
 function pickGoal(run){
   const d = run.d, L = leader(run); if (!L) return null;
+  if (run.walkOut) return {x: d.start[0], y: d.start[1], why: 'out', near: 1.2};      // turned back on foot by the progress watchdog: out the way they came in (sim/progress.js, iq-m5-227)
   // loot lying where we can see it
   for (const dr of run.drops) if (!dr.taken && !dr.claim && (run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)] && Math.hypot(dr.x - L.x, dr.y - L.y) < 7 || run.descending && Math.hypot(dr.x - L.x, dr.y - L.y) < 12)) return {x: dr.x, y: dr.y, why: 'loot', drop: dr, near: .6};      // (iq-m5-082: before going down, back for what still lies near; the rest is gathered on the way, gatherDrops)
   if (run.quest){ const qg = questGoal(run, L, qApi(run)); if (qg) return qg; }      // the quest's aim on the last floor (sim/questrun.js)
   const keyProp = d.props.find(p => p.key && !p.taken);
-  if (keyProp && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};      // (not while a puzzle bars the way to it)
-  if (run.keyHeld && !run.gateOpen && d.gates.some(([x, y]) => run.explored[y*d.W + x])){
+  if (keyProp && !run.vaultLeft && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};      // (not while a puzzle bars the way to it)
+  if (run.keyHeld && !run.gateOpen && !run.vaultLeft && d.gates.some(([x, y]) => run.explored[y*d.W + x])){
     if (!run.gateApproach){
       for (const [gx, gy] of d.gates){ for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x = gx + dx, y = gy + dy;
         if (!passable(d, x, y) || d.roomOf[y*d.W + x] === d.vault) continue;
@@ -1116,7 +1117,7 @@ function pickGoal(run){
     if (run.gateApproach) return {x: run.gateApproach.x, y: run.gateApproach.y, why: 'gate', near: .9};
   }
   const chest = d.props.find(p => p.chest && !p.opened);
-  if (chest && run.gateOpen && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [chest.x, chest.y], true))) return {x: chest.x, y: chest.y, why: 'chest', near: 1.35};
+  if (chest && run.gateOpen && !run.vaultLeft && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [chest.x, chest.y], true))) return {x: chest.x, y: chest.y, why: 'chest', near: 1.35};
   { const pg = puzzleGoal(run, L); if (pg) return pg; }      // a puzzle in the way (iq-m5-057)
   // the way down (or to the lair) seen but barred: the barrier on the way is the party's next goal, seen or not
   if ((run.descending || run.engaging || run.pushOn) && d.puzzles && d.puzzles.some(p => p.state === 'shut' && (p.role === 'way' || p.role === 'bridge'))){
@@ -2777,9 +2778,10 @@ const GA = new WeakMap();
 function gApi(run){ let A = GA.get(run); if (A) return A;
   A = {leader: () => leader(run), log: (t, k) => logLine(run, t, k), say: (h, t) => { const l = freshLine(run, h, t); if (l) bubble(run, h, l); }, pick: L => run.br.pick(L),
     walkLen: (L, g) => { const p = findPath(run.d, L.x, L.y, g.x, g.y, {gateOpen: run.gateOpen}); if (!p) return Math.hypot(g.x - L.x, g.y - L.y); let n = 0, x = L.x, y = L.y; for (const q of p){ n += Math.hypot(q[0] - x, q[1] - y); x = q[0]; y = q[1]; } return n; },      // (the walk's length, not its waypoints)
-    decide: f => decide(run, f), open: p => pzApi(run).open(p, 'forced'),
+    decide: f => decide(run, f), standing: () => standing(run),
+    route: (L, x, y) => findPath(run.d, L.x, L.y, x, y, {gateOpen: run.gateOpen}),      // (the walkable route the marks show, iq-m5-227)
     unbusy: () => { if (run.busy && run.busy.kind === 'quest') questBreak(run); for (const h of run.heroes) h.anim.work = 0; run.busy = null; run.events.push({type: 'camp_end'}); },
-    down: () => { gatherDrops(run); logLine(run, 'The party descends.'); run.events.push({type: 'descend'}); }};
+    };
   GA.set(run, A); return A; }
 function stepCore(run){
   run.tick++; run.t += DT; run.events.length = 0;
@@ -2835,7 +2837,7 @@ function stepCore(run){
   if (!fighting && run.busy && (run.busy.kind === 'puzzle' || run.busy.kind === 'quest' || run.busy.kind === 'ladder')) run.floorStart += DT;      // time spent on a puzzle (or a quest's work) does not hurry the party off the floor
   if (!fighting && !run.busy && run.tick % 20 === 0 && nightWant(run, nApi(run))) nightBegin(run, nApi(run));      // a day's waking hours inside: camp for the night (iq-m5-130)
   if (!fighting && run.busy && run.busy.kind === 'night') nightStep(run, heroes, nApi(run));
-  else if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : run.busy.kind === 'ladder' ? ladderBusy(run, heroes, lApi(run)) : campStep(run, heroes));
+  else if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : run.busy.kind === 'ladder' ? ladderBusy(run, heroes, lApi(run)) : run.busy.kind === 'study' ? studyStep(run, heroes, gApi(run)) : campStep(run, heroes));
   else if (!fighting) walkStep(run, heroes);
   if (!(N && N.phase !== 'go' && !fighting)) talkStep(run, fighting);
   skillFx(run);
@@ -3078,6 +3080,7 @@ function onArrive(run, g){
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
       obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
   else if (g.why === 'explore' || g.why === 'loot' || g.why === 'push') run.goal = null;
+  else if (g.why === 'out'){ run.goal = null; endOut(run, gApi(run)); }      // back at the way in: the contract ends as a fall back
   else if (g.why === 'puzzle'){ run.goal = null; if (g.p.state === 'shut'){ if (run.lad) twistBegin(run, g.p, lApi(run)); if (run.quest) questChip(run, g.p, qApi(run)); puzzleBegin(run, g.p, pzApi(run)); } }
   else if (g.why === 'quest'){ run.goal = null; questArrive(run, qApi(run)); }
   else if (g.why === 'pzkey'){ run.goal = null; const k = d.props[g.p.keyProp]; if (k && !k.searched && !k.claim) startSearch(run, L, k); }
