@@ -263,7 +263,7 @@ export const SCALE = {
   shrine: {h: [.9, 1.5]}, stonebench: {h: [.2, .3], across: [2, 2], seat: SEAT}, bench: {h: [.42, .62], across: [2, 2], seat: SEAT}, settle: {h: [.42, .62], seat: SEAT}, lamp: {h: [1.4, 2.1]}, lamppost: {h: [1.4, 2.1]}, bollard: {h: [.4, .7]},
   // the market: stalls and booths at the waist with headroom under the awning; carts' beds a little over the waist
   stall: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD}, booth: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD},
-  marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [.95, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]},
+  marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [.95, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]}, coachgo: {h: [2.2, 3]},
   // goods stood about
   barrelstack: {h: [.5, 1.1]}, cratestack: {h: [.35, 1]}, cargo: {h: [.3, .9]}, sacks: {h: [.35, .7]}, baskets: {h: [.3, .7]}, crate: {h: [.35, .9]}, barrow: {h: [.4, .8]}, rainbarrel: {h: [.4, .7]},
   planter: {h: [.25, .9]}, pot: {h: [.4, 1.2]}, firewood: {h: [.45, .9]}, woodstack: {h: [.5, 1]}, haystack: {h: [.8, 1.6]}, washline: {h: [1, 1.4]}, orecart: {h: [.45, .75]}, minehead: {h: [2.2, 3]},

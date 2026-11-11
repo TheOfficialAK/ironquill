@@ -34,6 +34,7 @@ import { noteHappen } from './happen.js';
 import { onRiver, feastsAhead, addRegard, saintOf } from './places.js';
 import { move, spend } from './ledger.js';
 import { robPack } from './pack.js';
+import { legAt } from './travel.js';      // how the Company travels where each event falls (iq-m5-204)
 import { roadSafe, ROAD_TUNE } from './roads.js';      // the guild's waystations (Treasury II, W4)
 import { wingOn } from './wings.js';      // the observatory's forecasts (Treasury II, H1)
 import { titleOn } from './houses.js';      // the Warden of the Ashcombe Roads (Treasury II, P1)
@@ -351,10 +352,40 @@ export function roadEvents(g, dest, leg, party, path){
   if (arc){ out.push({id: 'arc:' + arc.id, at: .3 + r()*.4, res: {text: '', fx: {}, luck: 1, hero: c.party.length ? pick(r, c.party) : null, say: arc.say}, detour: 0}); }
   else if (r() < chance){ const e = choose(c, r); if (e) add(e); }
   if (out.length && r() < .22*phase(g)){ const e = choose(c, r); if (e && e.id !== out[0].id) add(e); }
+  fitRide(out, path);      // each event where the Company is on the road, by how it travels there (iq-m5-204)
   T.road = out.length ? 0 : Math.min(3, T.road + 1);
   out.sort((a, b) => a.at - b.at);
   stageScenes(g, out, c, dest, r);
   return out;
+}
+/* how the Company travels where an event falls (iq-m5-204, the user's point 4: "if by coach i shouldn't suddenly be in the
+   instance on foot"): the mode of the journey's leg at that share of it (sim/travel.js legAt), a night's halt counted as
+   on foot. Nothing on the road befalls a riverboat or a ship: an event that would fall on a leg afloat is moved to the
+   nearest leg on land (on foot or by coach), spread when two land on one; on a journey all afloat it does not happen,
+   save a story's road step, met as they step ashore. e.mode: foot or coach; e.mf: where on the journey it falls (the
+   share of the travelling time, for pinRides) */
+export const AFLOAT = new Set(['boat', 'ship']);
+export const rideAt = (legs, f) => { const m = legAt(legs, f).mode; return m === 'camp' ? 'foot' : m; };
+export function fitRide(out, path){
+  const legs = path && path.legs; if (!legs || !legs.length){ for (const e of out){ e.mode = 'foot'; e.mf = e.at; } return out; }
+  const land = legs.filter(L => (L.mode === 'foot' || L.mode === 'coach') && L.t1 > L.t0), per = new Map(), kept = [];
+  for (const e of out){ let m = rideAt(legs, e.at);
+    if (AFLOAT.has(m)){
+      if (!land.length){ if (!String(e.id).startsWith('arc:')) continue; e.at = .96; m = 'foot'; }
+      else { const mid = L => (L.t0 + L.t1)/2, L = land.slice().sort((a, b) => Math.abs(mid(a) - e.at) - Math.abs(mid(b) - e.at))[0], k = per.get(L) || 0; per.set(L, k + 1);
+        e.at = L.t0 + (L.t1 - L.t0)*Math.min(.8, .3 + .2*k); m = L.mode; } }
+    e.mode = m; e.mf = e.at; kept.push(e); }
+  out.length = 0; out.push(...kept); return out;
+}
+/* once the journey's events are spaced (fitScenes), each is pinned to fire where it was staged (by coach on its coach leg,
+   on foot off it): the share
+   of the clock at which the Company has travelled e.mf of the way (sim/company.js movedFrac leaves out the halts of the
+   scenes before it), still spaced as fitScenes spaces them */
+export function pinRides(events, span){
+  const H = events.reduce((a, e) => a + (e.halt || 0), 0); let t = 0, prev = 0;
+  for (const e of events){ let at = e.mf != null ? (e.mf*(span - H) + prev)/span : e.at;
+    if (at*span < t) at = t/span; e.at = Math.min(.97, at); t = e.at*span + (e.halt || 0) + 30; prev += e.halt || 0; }
+  return events;
 }
 /* each event with people or beasts in it is played out on a small piece of the road (sim/scene.js), now, from its own
    seed: a fight's hurts become each hero's (hpOf, instead of the old flat hp), a duel's result picks the line, and the
@@ -373,6 +404,7 @@ function stageScenes(g, out, c, dest, r){
     e.vars = {hero, cleric: v.cleric, dest: dest.name, house: v.house, rival: v.rival}; e.houseKey = c.houseKey; e.rivalId = rv ? rv.id : null;
     const o = {seed: hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), id, map: S.map, land: {terrain: c.terrain, region: c.region}, level, party, hpStart: Object.assign({}, hpStart),
       luck: sc.luck, branch: sc.branch, grade: sc.grade, night: !!S.night || c.night, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
+      ...(e.mode === 'coach' ? {ride: 'coach'} : {}),      // met by coach: the coach in the scene (sim/run.js newScene, view/sceneride.js)
       foes: id === 'waylay' && rv ? ambushParty(g, rv, level).heroes.map(h => ({kind: 'rival', n: 1, cls: h.cls, at: 'end'})) : S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [], vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};
     if (res.foeK) o.foeK = res.foeK;      // an ambushed guild's heroes fight at their own level against the Company's
     const R = resolveScene(o).result;

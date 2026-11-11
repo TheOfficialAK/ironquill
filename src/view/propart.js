@@ -1113,6 +1113,24 @@ export const MODELS = {
     if (v & 1) s.push(box(2.55, .35, 0, 2.7, .5, 10, 'rstone'));
     return {w: 3, h: 2, solids: s}; },
   counter: (v) => ({w: 1, h: 1, solids: turn([box(0, .3, 0, 1, .7, 14, 'oak'), box(-.02, .26, 14, 1.02, .74, 16, 'wood'), box(.3, .38, 16, .5, .6, 18, 'gold'), box(.6, .36, 16, .72, .5, 20, 'gold')], v >= 4)}),
+  // a road coach on the move (iq-m5-204, the user's point 4: a road scene met by coach has the coach in it): a lacquered
+  // body hung between big rear and smaller front wheels, glazed windows and a door each side, a luggage rail and the
+  // baggage on the roof, the coachman up on his box with the reins, a pair of horses on a pole; along +x like cartgo
+  coachgo: (v, sd) => { const s = [], fr = v & 1, body = ['red', 'blue', 'green', 'black'][(v >> 1) % 4], coat = ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) % 4], y0 = .2, y1 = .8, ym = .5, x0 = .06, x1 = 1.5;
+    for (const [x, r] of [[x0 + .3, 12], [x1 - .22, 9.5]]){ for (const y of [y0 - .07, y1 + .07]) wheel(x, y, r, 'y', 'oak', s, fr ? .5 : 0); s.push(rod([x, y0 - .03, r], [x, y1 + .03, r], 1.3, 'iron', {noLine: true})); }
+    s.push(box(x0 + .02, ym - .08, 9, x1 + .08, ym + .08, 11.5, 'oak'));                                                     // the perch under it all
+    s.push(box(x0 + .1, y0, 13, x1 - .12, y1, 20, 'oak'), box(x0 + .08, y0 + .01, 20, x1 - .1, y1 - .01, 37, body));          // the body: its boot below, the lacquered box above
+    s.push(box(x0 + .05, y0 - .02, 37, x1 - .07, y1 + .02, 39.5, 'black'), box(x0 + .2, y0 + .06, 39.5, x1 - .3, y1 - .06, 45, 'canvas'), box(x0 + .5, y0 + .14, 45, x0 + .8, y1 - .14, 48.5, 'leather'));      // the roof, the baggage under its cloth
+    for (const y of [y0 - .015, y1 + .015]){ const ys = y < ym ? y - .012 : y + .012;
+      s.push(box(x0 + .22, ys - .006, 26, x0 + .58, ys + .006, 34, 'soot', {noLine: true}), box(x0 + .9, ys - .006, 26, x1 - .26, ys + .006, 34, 'soot', {noLine: true}));      // the windows, dark glass
+      s.push(box(x0 + .64, ys - .008, 21, x0 + .84, ys + .008, 35.5, 'black', {noLine: true}), box(x0 + .8, ys - .012, 27, x0 + .82, ys + .012, 28.5, 'gold', {noLine: true}));      // the door and its handle
+      s.push(rod([x0 + .6, y < ym ? y - .05 : y + .05, 16], [x0 + .84, y < ym ? y - .05 : y + .05, 16], .8, 'iron', {noLine: true})); }      // the step
+    s.push(box(x1 - .14, y0 + .06, 31, x1 + .14, y1 - .06, 33, 'wood'), box(x1 + .1, y0 + .06, 22, x1 + .14, y1 - .06, 31, 'oak'));      // the coachman's box and its footboard
+    { const dx = x1; s.push(ell(dx, ym, 39, .13, .12, 7, 'blue'), sph(dx + .02, ym, 48.5, 3.4, 'skin'), cone(dx + .02, ym, .15, .1, 50.5, 55, 'black'), rod([dx + .05, ym - .1, 38], [dx + .32, ym - .08, 35], 1, 'blue', {noLine: true}), rod([dx + .05, ym + .1, 38], [dx + .32, ym + .08, 35], 1, 'blue', {noLine: true})); }
+    s.push(rod([x1 + .08, ym, 11], [x1 + 1.5, ym, 20], 1.3, 'oak'));                                                          // the pole between the pair
+    for (const y of [ym - .2, ym + .2]){ horse(x1 + .3, y, coat, fr, s); s.push(rod([x1 + .95, y, 21], [x1 + .1, y, 14], .55, 'leather', {noLine: true}), rod([x1 + 1.3, y, 33], [x1 + .4, y, 36], .45, 'leather', {noLine: true})); }      // the traces and the reins
+    for (const y of [y0 - .02, y1 + .02]) s.push(sph(x1 - .1, y, 34, 1.6, 'lampglass'));                                       // the lamps by the box
+    return {w: 4, h: 1, solids: s, noShadow: false}; },
   // a horse and cart on the move (frame: legs, and the wheels turned half a spoke), along +x; the caller turns it for the other ways
   cartgo: (v, sd) => { const s = [], kind = ['hay', 'barrels', 'cover', 'produce', 'sacks', 'crates'][(v >> 1) % 6]; cart({x0: 0, len: 1.4, y0: .18, wid: .66, kind, four: kind === 'hay' || kind === 'cover', sd, bz: 12, wheel: 10, side: kind === 'hay' ? 3 : 5, horse: 1, coat: ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) % 4], frame: v & 1, driver: ['blue', 'red', 'green', 'ochre'][(v >> 2) % 4]}, s);
     return {w: 4, h: 1, solids: s, noShadow: false}; },  /* ---- more variety (iq-m5-029): trees by kind, the street's and the yard's things, the guild's training gear ---- */
@@ -1652,6 +1670,14 @@ const GO = new PixelLru('carts 3D', 2.5e6, A => A.cv.width*A.cv.height);      //
 export function cartArt(v, dir, frame){ const k = v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
   const md = MODELS.cartgo((v << 1 | frame) & 255, 7), mid = 1.6;
   // turn the model: +x as built; +y swaps; the reverse ways mirror about the middle
+  let S = md.solids; if (dir === 1 || dir === 3) S = S.map(swapXY);
+  if (dir === 2 || dir === 3){ const ax = dir === 2 ? 0 : 1; S = S.map(s => mirror(s, ax, mid*2)); }
+  const P = paintModel({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false});
+  const cx = dir % 2 ? .5 : mid, cy = dir % 2 ? mid : .5; A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0};
+  GO.set(k, A); return A; }
+/* a coach on the move (iq-m5-204): the four ways it can face, two strides each, as cartArt */
+export function coachArt(v, dir, frame){ const k = 'coach:' + v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
+  const md = MODELS.coachgo((v << 1 | frame) & 255, 7), mid = 1.6;
   let S = md.solids; if (dir === 1 || dir === 3) S = S.map(swapXY);
   if (dir === 2 || dir === 3){ const ax = dir === 2 ? 0 : 1; S = S.map(s => mirror(s, ax, mid*2)); }
   const P = paintModel({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false});
