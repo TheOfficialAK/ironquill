@@ -4177,3 +4177,42 @@ A new tier on a standing building (`b.retier`) keeps its walls, roof and dressin
 
 **The Treasury's wings and the memorial (the user's yes, 11 Nov).** The masons also build the Treasury's new wings and the founders' memorial, by the same stages: `sitesOf` reads every site at once (the room project, a wing being raised, the memorial) with its stage by the time it has had (a wing's and the memorial's `start` and `until`, in game hours). A wing is a guild building on its own plot, so it is painted and dressed exactly as a room is. The memorial on the square (`hallgrid.js memorialPlot`, the same cells it stands on) is set out with a line and stone (1), its plinth rising in scaffolding with a gin pole (2), the Company set up in stone under the scaffold (3), the last of it struck with a mortar board left (4); the old flat scaffold sprites there give way to them. The three masons come in for their working day whenever a wing or the memorial is under way, as well as with a project's craftsmen, and share their days between the sites; heroes on BUILD stay at the guild's own room project. The check covers both (every wing's plot painted at every stage; a wing and the memorial laid out at each stage, dressed, never alike, the masons at work), the shots tool takes them (`wing-s1` to `s4`, `memorial-s1` to `s4`).
 
+
+## iq-m5-213: checks that tell the truth, and fast (11 Nov, branch `work-checks213`, from main at iq-m5-197, merged with main at iq-m5-200)
+
+The history audit's recommendations 1, 2, 11, 12 and 13 (`docs/designs/history-audit.html`, its Prevention and Release checks sections; signed off by the user "all as per your recommendations"). The checks only: no game situation is added, so the talk banks are unchanged.
+
+**1. Main green.** Every check failing on main is fixed at its root or owned:
+- The realm map's open country (iq-m5-195): the quick form read every third chunk and put the Cinder Reach at 10.0% open against its 10% cap; the whole map reads 7.6%. Quick now reads at the full density (one month), so the reading is the true one; the cap and the art are unchanged.
+- The Fernhythe moss warning: the weald's nature table lists moss rocks, but the catalogue never gave them the weald (`src/world/catalogue.js`).
+- The dungeon camp's watch at Hollowmere Deep (`sleepers in every camp`, `tools/police/camp144.mjs`): its one seed lost the contract on floor 2 before any night (an at-level loss, inside the band), so the case was never set up; it now tries four seeds in turn and stops at the first contract that makes a night, each watched whole.
+- Bodies overlapping and household and pack: both pass at their default length on main and the branch once each check runs on its own seeded stream (the old failures came from unseeded sequential runs).
+- Owned, in `tools/police/known.json` (each with its check, its case, the owner build, an expiry of 25 Nov and why): "nobody left behind" (the left-behind cases only; a jump still fails) by `work-tacticsC175`, the UI audit's stash line on the SE, the small Android and the 17 Pro installed by `work-uifix203`.
+- `tools/police/known.mjs applyKnown`: an error not in the baseline fails the policing, the tiers and the engine pass; an entry past its expiry fails; an entry not seen is reported so it can be struck. "On main too" excuses nothing. The UI audit's release finding is now one finding a screen, so a baseline entry owns only its own screens.
+
+**2. The comment lint** (`tools/police/commentlint.mjs`, static, "code hidden by a line comment"): every `//` comment in `src/`, read outside strings, templates, regular expressions and block comments, fails when its text looks like code (`; const`, `name(...);`, `=>`, a closing brace, an assignment, a declaration). It found 12; three were code that never ran since the commit that wrote it: the reading room's globe and candelabra (`view/citymap.js`), `f_weeds2`'s countries and the hitch rail's turn (`world/catalogue.js`), now restored. With its countries back, the town's edge planting puts `f_weeds` where `f_weeds2` does not belong (the same draw, so nothing else moves). The other nine were notes, now `/* */`. The design rule is in CLAUDE.md's User rules.
+
+**11. Honest checks** (`tools/police/honest.mjs`):
+- `setupFail`: a check that cannot set up its case fails. Nineteen such warnings became failures, among them no night made in a camp, no visitor fought in the night, no quest dungeon opened, no conversation told, no rival drawn, no saves in the corpus, the crowd check unable to build the Quarter and the Long Hunt never ridden.
+- `withSeed`: every check runs with `Math.random` on its own stream, seeded by its name, the same whichever worker runs it.
+- `writeWhole`: reports and JSON are written to a temporary file and moved into place.
+- The canaries (`tools/police/canaries.mjs`, 14 of them, the weekly tier, about 11 s): the comment lint, the baseline, the pace guard, seeding, `setupFail`, the language engine's word rules, the rules ledger, nobody left behind (a pinned hero), bodies take up space (two held together), the continuity engine (a teleport), tooltips, every file parses, the handbook, and determinism. Each was shown to bite by breaking what it guards.
+
+**12. The pace guard** (`tools/police/pace.mjs`, "sim:the pace guard"; `tools/paceguard.mjs [--store]`): two seeds (4100, 6100) for 500 game days with no input. It reads the day a hero reaches level 20 and 40, the days of ranks D and C, and renown on day 300, and checks them against `tools/police/pace.json` (stored from main at iq-m5-200, da0028f). It fails outside 15%, and it also fails when a milestone main never reached is now reached, or the reverse. Main's values: level 20 on day 98 and 92, rank D on 111 and 111, rank C on 437 and 458, renown on day 300 10,091 and 9,863. Level 40 is not reached within 500 days on main, so a change that brings it inside fails. About two minutes. The touched tier runs it when `PACE_FILES` change (the guild, the Steward, the squads, the muster, the squads' quests, the realm).
+
+**13. The release checks in tiers** (`tools/checks.mjs`):
+- The table of checks moved from `tools/police.mjs` to `tools/police/registry.mjs`; checks listed twice run once.
+- The pool: three forked workers (`tools/police/worker.mjs`) at a low priority, the longest checks first, and a worker that dies is replaced.
+- Inputs (`tools/police/deps.mjs`): a check's input files are its module's imports to the end, the files its code names (never in comments) and all of `src/` when it walks the source. They run from 19 to 531 files a check.
+- The cache (`.cache/checks.json`, not committed): a check whose inputs, mode and fn are unchanged gives what it gave and is reported "unchanged".
+- The tiers:
+  - `smoke`: static, data, world.
+  - `touched`: smoke, the sim and live checks whose inputs changed since `--since`, and the pace guard by its files.
+  - `full`: every layer at release length, with the advisor and the release tools.
+  - `canary`: the canaries.
+  - `--dry` lists a tier's checks; `--no-cache` runs everything.
+- Timings (`tools/police/report.mjs`): each check's seconds against its layer's budget (static 15, data 30, world 60, sim 150, live 240, advise 300 s; three times as long in full), with those over budget and the slowest ten listed.
+- `tools/police.mjs` keeps its sequential run, with the same seeding, baseline, report and timings.
+- `tools/enginepass.mjs` runs the ledger's checks through the tiers: touched by default, `--tier=`, `--full`. Known failures are listed apart and fail no engine; an expired one does.
+
+Rules ledger: five new entries (`main-green`, `line-comments`, `honest-checks`, `pace-guard`, `check-tiers`). The nightly full tier and the weekly canaries want a scheduled task the user sets up; none was created (the ledger notes it as a gap).
