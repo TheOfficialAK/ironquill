@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-219`, 2026-11-11 07:28 UTC, 56 s. Layers: static, data.
+Build `iq-m5-219`, 2026-11-11 08:14 UTC, 59 s. Layers: static, data.
 
-**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 165 notes · 0 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 166 notes · 0 proposals (what to build or change next).
 
 ## Warnings
 
@@ -29,16 +29,7 @@ Build `iq-m5-219`, 2026-11-11 07:28 UTC, 56 s. Layers: static, data.
 - **docs** · src/sim/epicfoes.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
-- **docs** · src/sim/epictalk.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
 - **docs** · src/sim/lodging.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/sim/makers.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/view/makerssheet.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
 - **epic foes** · 4 families, 4 great beasts, 4 settings, 10 puzzle kinds checked.  
@@ -53,7 +44,7 @@ Build `iq-m5-219`, 2026-11-11 07:28 UTC, 56 s. Layers: static, data.
   _where:_ src/sim/bases.js
 - **gear G1** · The card's damage a second against a measured fight: knight Broadsword 98%, paladin Mace 104%, berserker War Axe 99%, rogue Dirk 95%, rogue Curved Dagger 94%, ranger Longbow 92%, ranger Recurve 92%, mage Rod 99%, warlock Staff 96%, bard Arming Sword 92%.  
   _where:_ src/sim/run.js heroFight
-- **gear G1** · A played contract's haul: 19 pieces (18 worn on the way), worn, salvaged.  
+- **gear G1** · A played contract's haul: 24 pieces (21 worn on the way), worn, sold, salvaged.  
   _where:_ src/sim/haul.js
 - **gear G1** · Bases, the card's numbers, its tips and handbook page, THE HAUL and the view-only loot moment all hold.  
   _where:_ src/sim/bases.js
@@ -89,6 +80,10 @@ Build `iq-m5-219`, 2026-11-11 07:28 UTC, 56 s. Layers: static, data.
   _where:_ src/sim/guildname.js
 - **hall rooms** · The Armoury: Gear is mended at the hall 45% quicker (90% with the Forge built beside it); the repairs bill is 15% less. Wall pieces: 16.  
   _where:_ src/sim/hall.js
+- **handbook** · The handbook maps "the Heat dial", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "Heat deeds", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "stress", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "the check of nerve", which the policing's feature list does not know.  
@@ -265,9 +260,11 @@ Build `iq-m5-219`, 2026-11-11 07:28 UTC, 56 s. Layers: static, data.
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "the purpose of a visit", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
+- **heat and commissions (iq-m5-203)** · Talk: 2 dungeon topics in 13 voices, 312 lines in all (chronicle, chit-chat, wall).  
+  _where:_ src/sim/heattalk.js
 - **heroes** · People: 6 skin tones, 8 faces, 10 hair styles in 9 colours, 6 beards; 1066 weapons and off-hands, 349 icons, 234 floor sprites.  
   _where:_ tools/art/heroes82.py
-- **how** · 1649 tips say how to get, use or complete their thing (44 only describe); 70 handbook pages, 122 features each with a page; 1684 tips lead to their page.  
+- **how** · 1673 tips say how to get, use or complete their thing (44 only describe); 72 handbook pages, 122 features each with a page; 1708 tips lead to their page.  
   _where:_ src/view/tips.js
 - **iq-m5-137** · The founders' family names, the Paladin a holy warrior, the light held, the sturdier people and the modelled trophies hold.  
   _where:_ tools/police/heroB137.mjs
@@ -277,10 +274,12 @@ Build `iq-m5-219`, 2026-11-11 07:28 UTC, 56 s. Layers: static, data.
   _where:_ src/sim/keepertalk.js
 - **keepers** · 49 keepers' rumours heard in person across the lasting places: 5 dungeons and 12 legends charted, once a stay each.  
   _where:_ src/sim/keepertalk.js keeperRumour, hearKeeper
-- **language** · Line breaks: 1534 handbook and tip texts wrapped at four widths; 0 bad breaks.  
+- **language** · Line breaks: 1544 handbook and tip texts wrapped at four widths; 0 bad breaks.  
   _where:_ src/gfx/font.js
-- **language** · The language engine read 26540 lines from 268 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
+- **language** · The language engine read 27847 lines from 274 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
   _where:_ src
+- **language** · Talk for every new feature: 16 builds, 30 situations forced on and heard; the bank holds 184 lines, 92 exchanges, 17 for townsfolk, 14 for keepers, 28 for the household, 29 for leaving (counts only).  
+  _where:_ src/sim/talkbank.js
 - **language** · No dead ends: 1 lines on sheets and cards name a place on screen; 1 sit beside the button that goes there.  
   _where:_ src/view, src/main.js
 - **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
@@ -299,11 +298,11 @@ Build `iq-m5-219`, 2026-11-11 07:28 UTC, 56 s. Layers: static, data.
   _where:_ src/sim/puzzles.js
 - **quests** · Town quest kinds: 24, with a choice: 10; turning points in the story: 5.  
   _where:_ src/sim/questkinds.js
-- **quests** · Scenes with a closing: 59; the wall builds from 430 parts.  
+- **quests** · Scenes with a closing: 59; the wall builds from 499 parts.  
   _where:_ src/sim/scene.js
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
   _where:_ src/sim/arcs.js
-- **rules** · 117 rule lines in CLAUDE.md, 137 ledger entries: 128 held by checks (7 with a gap noted), 1 by eye only, 9 about the work, 1 not built yet.  
+- **rules** · 118 rule lines in CLAUDE.md, 138 ledger entries: 129 held by checks (7 with a gap noted), 1 by eye only, 9 about the work, 1 not built yet.  
   _where:_ tools/police/rules.mjs
 - **saves** · This build's own saves are not in the corpus yet (iq-m5-219); add them at release: node tools/savecompat.mjs --make .  
   _where:_ tools/savecorpus/
@@ -337,13 +336,13 @@ Build `iq-m5-219`, 2026-11-11 07:28 UTC, 56 s. Layers: static, data.
   _where:_ src/sim/banter.js
 - **talk147** · Parts cast over the library, clericRogue: Brann 2162, Wren 1522, Odrin 1613, Brynja 1893, Mirela 1684, Corwin 1494.  
   _where:_ src/sim/banter.js
-- **talk147** · A Company of five or six: 108 newcomer conversations (welcome 31, history 16, past 7, settling 28, friends 16, belong 10), 24 a cleric's (16 with the Paladin), 18 for five or six; views: 38 newcomer exchanges, 28 single lines, 12 group exchanges; muttering for rogue, warlock, bard, cleric.  
+- **talk147** · A Company of five or six: 108 newcomer conversations (welcome 31, history 16, past 7, settling 28, friends 16, belong 10), 24 a cleric's (16 with the Paladin), 18 for five or six; views: 47 newcomer exchanges, 28 single lines, 12 group exchanges; muttering for rogue, warlock, bard, cleric.  
   _where:_ src/sim/newtalk.js
 - **tenants and tales (iq-m5-188)** · New tenants in 24% of 3720 resettlings worked out.  
   _where:_ src/sim/refill.js
 - **tenants and tales (iq-m5-188)** · Tales off 26% (firm 10%), worse 50% of those.  
   _where:_ src/sim/tales.js
-- **tooltips** · 1693 tips in the glossary, every one complete and within the card.  
+- **tooltips** · 1717 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **town life** · 164 performances for 162 activities; 25 trades for the townsfolk.  
   _where:_ src/view/perform.js

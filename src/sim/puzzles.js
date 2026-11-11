@@ -26,6 +26,7 @@ export const PZ = {
     cairns: .02, snowbridge: .04, lampscript: .04, relight: .03, lightwell: .03, cagelift: .04, singing: .035, roots: .04, bellwheel: .03, icecross: .04},      // (the epics' ten, E4)      // a fail's hurt, a share of health (kept light: tools/gradetest.mjs)
   secretFromSolve: .3,      // the chance solving one also opens a hidden door on the floor, if there is one
   leadP: .12,               // the chance a sealed room's stash holds a lead (a relic a little likelier, sim/relics.js)
+  keyWait: 150,             // a lost key looked for this long (the dungeon's seconds, its m:ss) and the lock is broken instead: never a dead end (the user's point 20, iq-m5-200; held by tools/keystall202.mjs)
   wing: {Bold: .95, Steady: .85, Careful: .7}      // the chance the party takes a side wing, before supplies, wounds and time
 };
 
@@ -375,10 +376,10 @@ function failed(run, p, h, A){
 /* out of tries: the long way round when there is one and this is not the only way on, else force it */
 function giveUp(run, heroes, A){
   const b = run.busy, p = b.p, L = A.leader() || heroes[0];
-  if (p.role !== 'way' && A.reachable(p)){ p.state = 'left'; A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.log(`${L.name} gives it up. They will go the long way round.`); run.busy = null; run.events.push({type: 'puzzle', id: p.id, ph: 'end'}); return; }
+  if (p.role !== 'way' && A.reachable(p)){ p.state = 'left'; A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.log(`${L.name} gives it up. They will go the long way round.`); if (A.talk) A.talk(L, 'round'); run.busy = null; run.events.push({type: 'puzzle', id: p.id, ph: 'end'}); return; }
   const strong = heroes.slice().sort((a, c) => (isFront(c) ? 1 : 0) - (isFront(a) ? 1 : 0))[0];
   b.cur = strong.id; b.ph = 'force'; b.t = 0; b.there = false; b.spot = p.at; b.dur = A.r.range(PZ.force[0], PZ.force[1]);
-  A.log(`Nobody can work it out. ${strong.name} means to force a way through.`, 'warn');
+  A.log(`Nobody can work it out. ${strong.name} means to force a way through.`, 'warn'); if (A.talk) A.talk(strong, 'broke');
 }
 function forced(run, p, h, A){
   const b = run.busy;

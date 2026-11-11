@@ -11,7 +11,6 @@ import { weatherAt, DAY, HOUR, powerAt, NODES, HALL } from './realm.js';
 import { seasonAt } from './calendar.js';
 import { precipFalls } from '../world/rules.js';
 import { FORGE_SAY } from './powertalk.js';
-import { epicTalk, EPIC_SAY } from './epictalk.js';
 import { POWERS } from './powers.js';
 /* the sky as it is said where they are (iq-m5-094): a wet day falls as snow in the cold country in the depth of winter
    (world/rules.js precipFalls, as the views draw it), so the talk is of snow there, not rain. Talk only */
@@ -22,6 +21,8 @@ import { questLog } from './questlog.js';
 import { saidLately, VIEW_MEM } from './voices.js';
 import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
 import { FOUNDER_PART } from './classes.js';
+import { COMM_SAY, HEAT_SAY } from './heattalk.js';      // commissions and the Heat dial in talk (iq-m5-203)
+import { topicChat, topicExchange, otherLine, reunionExchange, TALKBANK_TUNE } from './talkbank.js';      // what is going on, as the builds since natural talk added it (iq-m5-202)
 
 const PLACE_KIND = {
   capital: ['I have never seen so many people in one street.', 'The palace looks taller every time.', 'Everything in {place} costs twice what it should.', 'You could get lost in {place} for a week.', 'The cathedral bells again. Every hour, on the hour.', 'Half the realm\'s gold walks these streets.'],
@@ -64,7 +65,7 @@ const CAMP_SAY = ['Who\'s got first watch?', 'Pass the bread, and the salt.', 'A
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 /* the count of lines it can say (for the notes and the policing) */
 export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY, FORGE_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length;
-export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY, FORGE_SAY, EPIC_SAY};
+export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY, FORGE_SAY};
 
 export function heroChat(g, name, where, o, rnd){
   const r = rnd || Math.random, pick = a => a[Math.floor(r()*a.length)], P = o && o.place ? placeById(o.place) : null, mates = ((o && o.mates) || []).filter(n => n !== name && g.heroes[n]);
@@ -78,12 +79,22 @@ export function heroChat(g, name, where, o, rnd){
   if (where === 'hall' && g.forge){ const day = Math.floor((g.clock || 0)/DAY), R = g.forge.roll || {}, L = Object.entries(R).filter(([id, e]) => POWERS[id] && e && e.day != null && day - e.day <= 3).sort((a, b) => b[1].day - a[1].day)[0], I = g.forge.lastImprint;      // the forge's news (iq-m5-199)
     if (L) add(FORGE_SAY.learned, 2.5, {power: POWERS[L[0]][0]}); if (I && POWERS[I.pid] && day - I.day <= 3) add(FORGE_SAY.imprinted, 3, {power: POWERS[I.pid][0]}); }
   if (where === 'camp') add(CAMP_SAY, 2);
-  for (const [L, w, v] of epicTalk(g, name, where, o)) add(L, w, v);      // the epics and what they leave behind (iq-m5-219, sim/epictalk.js)
+  // the guild board's commissions and the Heat dial, read only (iq-m5-203): a note in hand or pinned, one just met, the dial
+  { const C = (g.realm || {}).comm, day = Math.floor((g.clock || 0)/DAY), log = (C && C.log) || [], last = log[log.length - 1];
+    if (last && day - last.day < 1) add(last.size === 'w' ? COMM_SAY.done.concat(COMM_SAY.weekly) : COMM_SAY.done, .25);
+    else if (C && (C.list || []).some(c => !c.done && c.got > 0)) add(C.pin ? COMM_SAY.pinned.concat(COMM_SAY.open) : COMM_SAY.open, where === 'town' ? .35 : .2);
+    if (C && (C.list || []).some(c => c.done && !c.paid)) add(COMM_SAY.weekly, .3);
+    const Hh = (g.realm || {}).heat, dial = ((g.charter || {}).heat) | 0;
+    if (Hh && Hh.drop && dial) add(HEAT_SAY.loss, .5); else if (dial && Hh && Hh.runs) add(HEAT_SAY.on, .25);
+    if (Hh && Hh.deeds && Object.values(Hh.deeds).some(d => day - d <= 2)) add(HEAT_SAY.deed, .8); }
   // a newcomer's own weeks (iq-m5-147, sim/newtalk.js): their own lines while they find their feet, and a founder's word
   // about one of them who is there (a founder only: the newcomer's friends at the hall are the founders)
   LAST.kind = null; const st = joinStage(g, name), newMate = FOUNDER_PART[name] ? mates.find(n => joinStage(g, n)) : null;
   if (st && NEW_SAY[st]) add(sayHere(NEW_SAY[st], where), 6*JOIN_TUNE.views[st], {}, 'newcomer');
   else if (newMate){ const ns = joinStage(g, newMate); if (ABOUT_NEW[ns]) add(sayHere(ABOUT_NEW[ns], where), 3*JOIN_TUNE.views[ns], {new: newMate}, 'newcomer'); }
+  // what is going on now (sim/talkbank.js, iq-m5-202): a raid coming, squads called home, a dungeon filled again, a friend
+  // worn thin, the coach ride in; weighed up when something is going on, so the talk follows the situation
+  { const tc = topicChat(g, name, where, o, r, t => saidLately(null, t)); if (tc) add([tc.text], TALKBANK_TUNE.chat, {}, 'topic:' + tc.topic); }
   if (!pool.length) return null;
   // a line said lately (by anyone) is not said again inside the span (iq-m5-114); a pool with nothing fresh steps aside
   for (const p of pool) p[0] = p[0].filter(t => !saidLately(null, fill(t, p[2]))); const live = pool.filter(p => p[0].length); if (!live.length) return null;
@@ -129,6 +140,12 @@ export function heroExchange(g, name, where, o, rnd){
   // a newcomer's weeks, and a full Company together (iq-m5-147)
   const nx = newcomerExchange(g, name, mates, where, o, r); if (nx) return nx;
   const ch = chorus(name, mates, where, r); if (ch) return ch;
+  // a reunion (sim/talkbank.js, iq-m5-202): the welcome or the returner's own words, the answer, then the news since
+  if (r() < TALKBANK_TUNE.reunion){ const rx = reunionExchange(g, name, Object.assign({}, o, {mates: mates.map(m => m.name)}), r, t => saidLately(null, t)); if (rx) return rx; }
+  // an exchange about what is going on (sim/talkbank.js, iq-m5-202): the reply from one of the others, never the friend it is about
+  if (r() < TALKBANK_TUNE.ex){ const tx = topicExchange(g, name, where, Object.assign({}, o, {mates: mates.map(m => m.name)}), r, t => saidLately(null, t));
+    if (tx){ const by = mates.filter(m => !tx.about || m.name !== tx.about), b = by.length ? by[Math.floor(r()*by.length)] : null;
+      if (b) return {text: tx.text, by: name, mood: tx.mood, fam: 'topic', topic: tx.topic, reply: {name: b.name, text: tx.reply}}; } }
   // the speaker opens (else another of them, when nothing fits the speaker); one of the others answers. Those who may
   // answer are drawn from everyone there (iq-m5-147: before, only the first three, so a fifth or sixth never answered)
   const pool = mates.slice(); for (let i = pool.length - 1; i > 0; i--){ const j = Math.floor(r()*(i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
@@ -175,6 +192,7 @@ export function folkMood(g, role, o, rnd){
   const T = role === 'minstrel' ? MINSTREL : role === 'patron' ? PATRON : FOLK, keys = [];
   if (o && o.raided) keys.push('burned', 'burned'); if (o && o.feast) keys.push('feast', 'feast'); if (W.k === 'storm') keys.push('storm'); if (W.k === 'fog') keys.push('fog'); if (W.k === 'snow') keys.push('snow');
   if (cult) keys.push('cult'); if (H >= 5 && H < 8) keys.push('dawn'); if (H >= 23 || H < 3) keys.push('late'); if (o && o.hardship) keys.push('hardship');
+  if (role === 'folk' && r() < TALKBANK_TUNE.folk){ const x = otherLine(g, 'folk', 'town', o || {}, r, t => saidLately(null, t)); if (x) return x.text; }      // what is going on (sim/talkbank.js, iq-m5-202)
   const ok = keys.filter(k => T[k]); if (!ok.length || r() < .45) return null;
   const L = T[ok[Math.floor(r()*ok.length)]]; return L[Math.floor(r()*L.length)];
 }

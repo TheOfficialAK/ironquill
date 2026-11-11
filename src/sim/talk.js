@@ -9,6 +9,7 @@
    4. Lines are built from pieces with slots (names, items, bosses, numbers), so the same moment rarely sounds the same.
    5. Turn-taking: two to four turns; a fight cuts a conversation off and it may pick back up afterwards.
    6. Memory: heroes bring up earlier contracts. How they talk to each other nudges their bonds when the contract ends. */
+import { runTopics } from './talkrun.js';
 import { CONVOS, SOLO, THEMES, SOLO_CLS } from './banter.js';
 import { POWER_TALK, POWER_FIERCE } from './powertalk.js';      // legendary finds and powers going off (iq-m5-199)
 import { letterOf, castParts, partsOf, FOUNDER_PART } from './classes.js';
@@ -16,6 +17,7 @@ import { NEW_CONVOS, JOIN_TUNE, fitsNew, fillNew } from './newtalk.js';
 import { hasTrait } from './people.js';
 import { voiceFor, speak, newTalkMem, saidLately, noteSaid } from './voices.js';
 import { moodExchange } from './mood.js';
+import { HEAT_T, HEAT_LIFE, HEAT_W } from './heattalk.js';      // the Heat dial's topics (iq-m5-203)
 
 /* ---------------------------------------------------------------- blackboard */
 const LIFE = {power_find: 120, power_fired: 50, equip: 60, great_loot: 120, gold: 40, cache: 60, trap_spotted: 40, trap_hit: 50, rise: 50, hurt: 60, ally_down: 120,
@@ -820,6 +822,7 @@ const FIERCE = {
   shaken: {open: ["Look at me. Nothing gets past me to you. Nothing.", "Hey. Stand by me. Breathe. We've got this.", "My gran said fear's just your blood asking for a job. Give it one."],
     reply: ["Right. Thank you. Right.", "I needed that. I am ready.", "Ha. All right. Let us go."]}
 };
+Object.assign(T, HEAT_T); Object.assign(LIFE, HEAT_LIFE); Object.assign(W0, HEAT_W);      // a floor under Heat, a guardian made stronger (sim/heattalk.js; fierce written in)
 Object.assign(T, POWER_TALK);      // (iq-m5-199, sim/powertalk.js)
 for (const [k, g] of Object.entries(FIERCE)) for (const part of ['open', 'reply', 'chime']) if (g[part] && T[k] && T[k][part]) T[k][part].fierce = g[part];
 for (const [k, g] of Object.entries(POWER_FIERCE)) for (const part of ['open', 'reply', 'chime']) if (g[part] && T[k] && T[k][part]) T[k][part].fierce = g[part];
@@ -1086,9 +1089,17 @@ function fromMood(run, B, st){
    find or a tally, and nothing is said in a light voice; a line said lately is not said again inside the span */
 const CHEERY = new Set(['power_find', 'power_fired', 'gold', 'equip', 'great_loot', 'kills', 'cache', 'nat20', 'interrupt', 'close', 'odds', 'memory']);
 export const friendDown = run => (run.heroes || []).some(h => h.downed && h.alive && !h.dead) || (run.bb || []).some(f => f.k === 'ally_down' && run.t - f.t < 60);
+/* what is going on in this contract (sim/talkrun.js, iq-m5-202): a doorway held, a tale proved wrong, new tenants, an epic's
+   long dark, a friend shaken; an exchange of two, once a contract each */
+export const BANK_RUN = {chance: .3};
+function fromBank(run, B, st){ if (st.length < 2) return null; const L = runTopics(run, friendDown(run)); if (!L.length) return null; const x = pick(B, L), v = x.v;
+  const about = v.b ? st.find(h => h.name === v.b) : null; let a, b;
+  if (x.E.b === 'about'){ if (!about) return null; b = about; a = pick(B, st.filter(h => h !== about)); } else { a = pick(B, st); b = pick(B, st.filter(h => h !== a)); }
+  if (!a || !b) return null; const fl = t => t.replace(/\{b\}/g, b.name); (run.talk.bank || (run.talk.bank = new Set())).add(x.E.id);
+  return {id: 'bank:' + x.E.id, pri: 1, topic: 'bank', mood: x.mood, lines: [{h: a, text: fl(x.open)}, {h: b, text: fl(x.reply)}]}; }
 export function chooseTalk(run, st){
   const B = run.br; run.ctx = run.ctx.filter(c => c.until > run.t);
-  const c = fromFacts(run, B, st) || (B() < .35 ? fromPeople(run, B, st) : null) || (B() < .45 ? fromMood(run, B, st) : null) || fromLibrary(run, B, st) || fromPeople(run, B, st);
+  const c = fromFacts(run, B, st) || (B() < BANK_RUN.chance ? fromBank(run, B, st) : null) || (B() < .35 ? fromPeople(run, B, st) : null) || (B() < .45 ? fromMood(run, B, st) : null) || fromLibrary(run, B, st) || fromPeople(run, B, st);
   if (!c) return c;
   const down = friendDown(run), M = vmem(run);
   if (down && (CHEERY.has(c.topic) || (c.mood && ['merry', 'lively', 'wry', 'triumphant'].includes(c.mood)) || (!c.topic && !c.mood && c.pri === 0))) return null;
@@ -1172,8 +1183,73 @@ export const BATTLE = {
     warm: ['{b}! Hold on!', 'I\'m coming, {b}!', 'Stay with me, {b}!'], eager: ['{b}! No!', '{b}, get up!', 'Somebody help {b}!'], nervous: ['{b}! Oh gods!', '{b} is down! {b}!', 'No, no, {b}!'],
     blunt: ['{b} down!', 'Cover {b}.', 'Get {b}.'], poetic: ['{b}! Hold on!', 'Not {b}. Not {b}.', '{b}!'], devout: ['{b}! Hold on!', 'I\'m coming, {b}!', 'Stay with us, {b}!'],
     sly: ['Get {b} up!', '{b}! Don\'t you dare!', 'Cover {b}!'], cheerful: ['{b}! Up you get!', 'Hold on, {b}!', '{b}!'], stoic: ['{b}.', 'Cover {b}.', 'To {b}.'],
-    fierce: ['{b}! Nobody touches {b}!', 'Get away from {b}!', '{b}! Get up!']})
+    fierce: ['{b}! Nobody touches {b}!', 'Get away from {b}!', '{b}! Get up!']}),
+  /* iq-m5-202: the battle AI's calls answered (iq-m5-167, 171), a shaken friend steadied and courage found (iq-m5-190),
+     the hall defended against raiders (iq-m5-197). Short, and never light */
+  callBack: BT({gruff: ['On it.', 'Got it.', 'With you.'], dry: ['Fine. That one.', 'If you insist.', 'On it.'], grand: ['As you say!', 'At once!', 'Consider it done.'],
+    warm: ['Right with you!', 'Got it, love!', 'On my way!'], eager: ['On it!', 'Got it! Going!', 'Leave it to me!'], nervous: ['That one? Right!', 'Going! Going!', 'Yes, yes!'],
+    blunt: ['On it.', 'Yes.', 'Moving.'], poetic: ['That one, then.', 'With you.', 'Going.'], devout: ['With you!', 'I\'m on it.', 'Right behind you.'],
+    sly: ['Already there.', 'Mine, then.', 'Thought you\'d say that.'], cheerful: ['On it!', 'Right you are!', 'Going!'], stoic: ['Yes.', 'Moving.', 'On it.'],
+    fierce: ['Mine!', 'Point and I go!', 'On it!']}),
+  pullBack: BT({gruff: ['Back. Fine.', 'Door it is.', 'Let them come.'], dry: ['Running away, then.', 'The door. Lovely.', 'After you.'], grand: ['To the door!', 'A sound plan.', 'Fall back to the door!'],
+    warm: ['Coming!', 'Back with you!', 'To the door, all!'], eager: ['Back! Got it!', 'To the door!', 'Ooh, clever!'], nervous: ['Back! Yes! Back!', 'The door, the door!', 'Going back!'],
+    blunt: ['Back.', 'Door.', 'Moving.'], poetic: ['Let them come to us.', 'To the doorway.', 'Back, then.'], devout: ['To the door!', 'Stay together!', 'With you!'],
+    sly: ['Make them queue.', 'Bottleneck. Nice.', 'Let them squeeze.'], cheerful: ['To the door!', 'Back we go!', 'Coming!'], stoic: ['Back.', 'Door.', 'Hold there.'],
+    fierce: ['Fine! Come to me, then!', 'Back! Only a step!', 'Let them squeeze!']}),
+  regroupBack: BT({gruff: ['With you.', 'Close up.', 'Back a step.'], dry: ['Tactical, is it?', 'Coming.', 'Two steps. Fine.'], grand: ['To you!', 'Reform the line!', 'Together!'],
+    warm: ['Coming, love!', 'Together, all!', 'I\'m here!'], eager: ['Coming!', 'On you!', 'Here!'], nervous: ['Wait for me!', 'Coming! Coming!', 'Here! Here!'],
+    blunt: ['Here.', 'Closing.', 'On you.'], poetic: ['Together, then.', 'Here.', 'Closing in.'], devout: ['Here! Close in!', 'With you!', 'Together!'],
+    sly: ['Right behind you.', 'Here. Mostly.', 'Coming.'], cheerful: ['Here!', 'Coming!', 'All together!'], stoic: ['Here.', 'Closing.', 'With you.'],
+    fierce: ['Fine! Then forward!', 'Here! Again!', 'On you!']}),
+  steady: BT({gruff: ['Breathe, {b}.', 'Steady, {b}. I\'m here.', 'Look at me, {b}.'], dry: ['Deep breath, {b}.', 'Stay with us, {b}.', 'One thing at a time.'], grand: ['Courage, {b}!', 'Steady, {b}!', 'Hold fast, {b}.'],
+    warm: ['I\'ve got you, {b}.', 'Breathe, love.', 'Stay by me, {b}.'], eager: ['You\'re all right, {b}!', 'Stay with me!', 'We\'ve got this, {b}!'], nervous: ['Easy, {b}. Easy.', 'Breathe, {b}.', 'Stay close, {b}.'],
+    blunt: ['Breathe.', 'Eyes on me.', 'Steady, {b}.'], poetic: ['Breathe, {b}.', 'I\'m here, {b}.', 'Slow now.'], devout: ['Peace, {b}. I\'m here.', 'Breathe, {b}.', 'Stay by me.'],
+    sly: ['Easy, {b}. Easy.', 'With me, {b}.', 'Breathe.'], cheerful: ['Steady, {b}!', 'Stay with me!', 'Breathe, {b}.'], stoic: ['Breathe.', 'Steady.', 'With me.'],
+    fierce: ['Behind me, {b}!', 'Breathe, cub. I\'ve got you.', 'Stay by me, {b}!']}),
+  steadyBack: BT({gruff: ['I\'m here.', 'I\'m fine.', 'Give me a moment.'], dry: ['Working on it.', 'I\'m here. Mostly.', 'Trying.'], grand: ['I am... I\'m here.', 'A moment.', 'I\'ll hold.'],
+    warm: ['I\'m here.', 'Thank you.', 'I\'m all right.'], eager: ['I\'m here!', 'I\'m all right!', 'Still here.'], nervous: ['I can\'t...', 'I\'m here. I\'m here.', 'Don\'t leave me.'],
+    blunt: ['Here.', 'Fine.', 'Moving.'], poetic: ['I\'m here.', 'A moment.', 'Breathing.'], devout: ['I\'m here.', 'Thank you.', 'Still standing.'],
+    sly: ['Fine. Fine.', 'Still here.', 'I\'m all right.'], cheerful: ['I\'m here.', 'Still standing.', 'Right. I\'m here.'], stoic: ['Here.', 'Yes.', 'Holding.'],
+    fierce: ['I\'m here.', 'Still standing.', 'I\'ll hold.']}),
+  brave: BT({gruff: ['Come on, then!', 'Right. My turn.', 'Not one step back.'], dry: ['Oh, enough of this.', 'My turn.', 'Right. Watch this.'], grand: ['To me! Now!', 'Not one step back!', 'Follow me!'],
+    warm: ['Not them. Not today.', 'I\'ve got this.', 'Stay behind me!'], eager: ['I can do this!', 'Come on!', 'Now!'], nervous: ['No more running.', 'I can. I can!', 'Not today.'],
+    blunt: ['Enough.', 'My turn.', 'Now.'], poetic: ['Not today.', 'Here I stand.', 'Come, then.'], devout: ['Not today!', 'Stand with me!', 'I\'ll hold here!'],
+    sly: ['Right. Enough.', 'My turn now.', 'Watch this.'], cheerful: ['Come on, then!', 'Not today!', 'Right!'], stoic: ['Enough.', 'Now.', 'I stand.'],
+    fierce: ['COME ON!', 'Who\'s next?', 'Not one step!']}),
+  braveBack: BT({gruff: ['That\'s it.', 'Good.', 'With you.'], dry: ['Well, look at you.', 'There it is.', 'About time.'], grand: ['That\'s the spirit!', 'Well done!', 'Bravely!'],
+    warm: ['That\'s it, love!', 'With you!', 'Good!'], eager: ['Yes! Go!', 'That\'s it!', 'Go on!'], nervous: ['Oh. Good.', 'Go on, then!', 'Yes!'],
+    blunt: ['Good.', 'Go.', 'There.'], poetic: ['There you are.', 'Go on.', 'That\'s it.'], devout: ['With you!', 'Good, good!', 'Stand firm!'],
+    sly: ['Show-off.', 'There it is.', 'Go on, then.'], cheerful: ['That\'s it!', 'Go on!', 'Ha! Yes!'], stoic: ['Good.', 'Go.', 'There.'],
+    fierce: ['THAT\'S IT!', 'Go! Go!', 'With you!']}),
+  raid: BT({gruff: ['Not in our hall.', 'Hold the stair!', 'Nobody gets past.'], dry: ['Uninvited. Rude.', 'Wipe your feet.', 'We\'re closed.'], grand: ['Hold the hall!', 'Not one step further!', 'Defend the vault!'],
+    warm: ['Not our home!', 'Hold them here!', 'Protect the hall!'], eager: ['They\'re in! Get them!', 'Hold the gate!', 'Not our vault!'], nervous: ['They\'re in the hall!', 'Hold them! Please!', 'The vault!'],
+    blunt: ['Hold.', 'Out.', 'Not here.'], poetic: ['Not under our roof.', 'Hold the door.', 'This is ours.'], devout: ['Hold the hall!', 'Not here!', 'Stand together!'],
+    sly: ['Hands off the gold.', 'Wrong door, friend.', 'Nice try.'], cheerful: ['Out you go!', 'Hold the gate!', 'Not today!'], stoic: ['Hold.', 'Not here.', 'Out.'],
+    fierce: ['Our hall! OUT!', 'Come on, thieves!', 'Not one coin!']}),
+  raidBack: BT({gruff: ['Hold.', 'With you.', 'Shoulder to shoulder.'], dry: ['Doing my best.', 'Working on it.', 'Agreed.'], grand: ['To the vault!', 'Hold!', 'With you!'],
+    warm: ['With you!', 'Together!', 'Hold on!'], eager: ['Yes!', 'On it!', 'Get them!'], nervous: ['Trying!', 'Hold! Hold!', 'With you!'],
+    blunt: ['Hold.', 'Yes.', 'Moving.'], poetic: ['With you.', 'Hold.', 'Ours.'], devout: ['With you!', 'Hold!', 'Together!'],
+    sly: ['Agreed.', 'Get them out.', 'With you.'], cheerful: ['Right!', 'Together!', 'On it!'], stoic: ['Hold.', 'Yes.', 'With you.'],
+    fierce: ['OUT!', 'With you!', 'Break them!']})
 };
+/* a call of the fight's plan answered by one of the others (sim/tactics.js CALLS: the focus, the pull to the doorway, the
+   regroup; iq-m5-202): queued a moment after the call, on the run's banter stream only */
+export const ANSWER_CALL = {call: 'callBack', pull: 'pullBack', hold: 'pullBack', regroup: 'regroupBack', chance: .5, after: 1.3};
+export function answerCall(run, by, kind){
+  const tk = run.talk, k = ANSWER_CALL[kind], B = run.br; if (!tk || !k || !B) return; tk.called = {kind, t: run.t};      // (talked over after the fight, sim/talkrun.js)
+  const st = run.heroes.filter(h => h !== by && h.alive && !h.downed && !h.dead && !h.asleep && !h.sleep); if (!st.length || B() >= ANSWER_CALL.chance) return;
+  const h = pick(B, st), L0 = (BATTLE[k] || {})[voiceOf(h)] || BATTLE[k].stoic, L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return;
+  const t = pick(B, L); noteSaid(vmem(run), t); (tk.bq || (tk.bq = [])).push({t: run.t + ANSWER_CALL.after, h, text: t, meta: {way: 'even', kind: k, light: false}}); }
+/* the hall defended (iq-m5-202): now and then a defender shouts, another answers. The raid's own banter stream (run.br) */
+export const RAID_TALK = {every: [5, 10], answer: .55};
+export function raidTalk(run, heroes, say){
+  const T = run.raidTalk || (run.raidTalk = {next: 2 + run.br()*3, q: []}), B = run.br;
+  if (T.q.length && T.q[0].t <= run.t){ const q = T.q.shift(); if (q.h.alive && !q.h.downed) say(q.h, q.text); }
+  if (run.t < T.next) return; T.next = run.t + RAID_TALK.every[0] + B()*(RAID_TALK.every[1] - RAID_TALK.every[0]);
+  const st = heroes.filter(h => h.alive && !h.downed && !h.asleep && !h.sleep); if (!st.length) return;
+  const line = (k, h) => { const L0 = BATTLE[k][voiceOf(h)] || BATTLE[k].stoic, L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; };
+  const a = pick(B, st), t = line('raid', a); if (!t) return; say(a, t);
+  const o = st.filter(h => h !== a); if (o.length && B() < RAID_TALK.answer){ const b = pick(B, o), t2 = line('raidBack', b); if (t2) T.q.push({t: run.t + 1.4, h: b, text: t2}); } }
 const BWORD = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const bnum = n => BWORD[n] || String(n);
 const capFirst = t => t.replace(/^([a-z])/, m => m.toUpperCase());
@@ -1185,18 +1261,61 @@ export function fightWay(run, st){
   return hp > .6 && foes <= Math.max(1, Math.floor(st.length/2)) ? 'good' : 'even'; }
 /* called every tick of a fight (run.js talkStep): watches who landed a kill and who took a blow, and now and then says a
    line, with an answer a moment later. Returns nothing; bubbles through say(h, text) */
+/* iq-m5-200 (the user, 11 Nov: talk for every new feature): another party fighting beside the Company, and a foe that
+   lay still in its niche or under the water waking as they pass; said once a fight, never while a friend is down */
+Object.assign(BATTLE, {
+  allies: BT({gruff: ['Good. More blades.', 'Took their time.', 'Help\'s help. Take it.'], dry: ['Company. How thoughtful.', 'Oh, now they join in.', 'Reinforcements. How novel.'],
+    grand: ['Welcome, friends! To arms!', 'Allies at our side!', 'Well met, and well timed!'], warm: ['Oh, thank goodness. Help!', 'Bless them, they\'re with us.', 'Friends! Stay close, all of you.'],
+    eager: ['They\'re with us! Brilliant!', 'More of us! Come on!', 'Look, help!'], nervous: ['They\'re on our side? Good. Good.', 'Oh thank the gods.', 'Are they helping? They\'re helping.'],
+    blunt: ['Help. Use it.', 'They\'re with us.', 'Good. Fight.'], poetic: ['Strangers become shield-friends.', 'Two fires against one dark.', 'Well. Not alone after all.'],
+    devout: ['The gods send help.', 'Blessed are those who stand with us.', 'Light keep them too.'], sly: ['Free help? I\'ll take it.', 'Watch them. Then thank them.', 'Handy. Who\'s paying?'],
+    cheerful: ['Ooh, friends! Lovely!', 'The more the merrier!', 'Hello there! Mind the axe!'], stoic: ['Allies. Hold together.', 'With them, then.', 'Good. Hold.'],
+    fierce: ['Ha! More for the fight!', 'Welcome to the fray!', 'Fight with us, then!']}),
+  woke: BT({gruff: ['That one\'s awake.', 'Wasn\'t dead. Is now.', 'Watch the walls.'], dry: ['Oh good, it was only napping.', 'Not as dead as advertised.', 'Lovely. It moves.'],
+    grand: ['It wakes! Stand fast!', 'The sleeper stirs!', 'Up it comes. Meet it!'], warm: ['Careful! That one\'s up!', 'Oh no you don\'t. Back!', 'Mind yourselves, it\'s moving!'],
+    eager: ['It moved! It\'s alive!', 'Whoa! Up it comes!', 'Got a live one!'], nervous: ['It moved. Did that just move?', 'Oh gods it\'s awake.', 'I knew it. I knew it!'],
+    blunt: ['Awake. Kill it.', 'It\'s up.', 'Moving one.'], poetic: ['The stone remembers how to walk.', 'What slept, wakes.', 'Old bones, new anger.'],
+    devout: ['Rest denied. Back to your sleep!', 'The unquiet wakes. Light, guard us.', 'Back to your grave!'], sly: ['Playing dead. Clever thing.', 'Saw that coming. Mostly.', 'Sneaky. I like it. Kill it.'],
+    cheerful: ['Ooh, a surprise one!', 'Up and about, are we?', 'Morning! Now go back down.'], stoic: ['It wakes. Ready.', 'Steady. It\'s up.', 'Meet it.'],
+    fierce: ['Awake? Good! Come on!', 'Wake up and fight me!', 'Ha! Up you come!']})});
+/* a puzzle given up: the lock broken when the key cannot be had, or the long way round (iq-m5-200) */
+export const PUZZLE_TALK = {
+  broke: BT({gruff: ['Enough looking. Break it.', 'Key or no key, it opens.', 'Stand back. I\'ll have it off.'], dry: ['We could keep looking. Or we could hit it.', 'The key\'s clearly shy. Hammer, then.', 'Subtlety is overrated.'],
+    grand: ['No lock shall hold us!', 'We shall make our own key!', 'Stand aside. This door yields today.'], warm: ['Let\'s not lose the whole day to it.', 'Right. We\'ll open it the hard way.', 'Careful of your hands, now.'],
+    eager: ['Can I break it? Let me break it!', 'Forget the key!', 'Smash it!'], nervous: ['Is breaking it allowed?', 'Fine, break it. Quickly.', 'Please let it open.'],
+    blunt: ['Break it.', 'No key. Force it.', 'Hammer.'], poetic: ['Every lock has a weaker friend: the hinge.', 'Iron yields to patience. Or to iron.', 'The key is lost. The door need not be.'],
+    devout: ['Forgive us. We must go on.', 'The way must open. Gods, give me strength.', 'May this be the right path.'], sly: ['Locks are only polite requests.', 'I know a trick or two. Mostly this one.', 'Keys are for the honest.'],
+    cheerful: ['Right! Hitting time!', 'New key coming up!', 'One smashed lock, coming up!'], stoic: ['We go through.', 'Force it.', 'Through, then.'],
+    fierce: ['Out of my way, door!', 'I\'ll make a hole!', 'Doors fear me!']}),
+  round: BT({gruff: ['Long way, then.', 'Not worth it. Round.', 'Fine. We walk.'], dry: ['The scenic route it is.', 'I did want more walking.', 'Defeated by a door. Charming.'],
+    grand: ['Another road shall serve!', 'We go around. For now.', 'This puzzle may keep its secret.'], warm: ['Never mind. There\'s another way.', 'Let\'s not fret over it.', 'Round we go, then.'],
+    eager: ['Round it is! Come on!', 'Shortcut, but backwards!', 'Another way! Let\'s go!'], nervous: ['Is the long way safe?', 'Round. Fine. Stay close.', 'I didn\'t like that door anyway.'],
+    blunt: ['Round.', 'Other way.', 'Leave it.'], poetic: ['The long road has its own stories.', 'Some doors are only for looking at.', 'Around, then, like water.'],
+    devout: ['Another path is given.', 'The gods close one door.', 'We go where we may.'], sly: ['Never liked front doors.', 'There\'s always a back way.', 'We\'ll come back for it. Maybe.'],
+    cheerful: ['A nice walk, then!', 'Round we go!', 'More to see this way!'], stoic: ['We go round.', 'Leave it.', 'Onward.'],
+    fierce: ['Bah! Round, then!', 'It got lucky.', 'Next time, door.']})};
+export function puzzleLine(run, h, kind){ const L0 = (PUZZLE_TALK[kind] || {})[voiceOf(h)] || (PUZZLE_TALK[kind] || {}).stoic; if (!L0) return null; const M = vmem(run), L = L0.filter(t => !saidLately(M, t)); if (!L.length) return null; const t = pick(run.br, L); noteSaid(M, t); return tidy(run, t); }
 export function battleTalk(run, st, say){
   const tk = run.talk, B = run.br, snap = tk.bsnap || (tk.bsnap = {});
   let kill = null, blow = null;
   for (const h of run.heroes){ const s = snap[h.id] || (snap[h.id] = {k: h.kills || 0, hp: h.hp});
     if (h.alive && !h.downed){ if ((h.kills || 0) > s.k) kill = h; if (s.hp - h.hp > h.maxHp*.24 && h.hp > 0) blow = h; }
     s.k = h.kills || 0; s.hp = h.hp; }
+  // a friend shaken, or one who finds courage (sim/stress.js nerve, iq-m5-202): a word to them, their answer
+  const nv = tk.nv || (tk.nv = {}); let shook = null, brave = null;
+  for (const h of run.heroes){ const s = nv[h.id] || (nv[h.id] = {sh: !!h.shaken, v: h.virtue || null}); if (h.alive && !h.downed){ if (h.shaken && !s.sh) shook = h; if (h.virtue && h.virtue !== s.v) brave = h; } s.sh = !!h.shaken; s.v = h.virtue || null; }
   if (tk.bq && tk.bq.length){ const q = tk.bq[0]; if (q.t <= run.t){ tk.bq.shift(); tk.bmeta = q.meta; if (q.h.alive && !q.h.downed && !(q.meta.light && friendDown(run))) say(q.h, q.text); } }
+  if ((shook || brave) && st.length >= 2){ const fl = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m), one = (k, h) => { const L0 = (BATTLE[k] || {})[voiceOf(h)] || BATTLE[k].stoic, L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; };
+    if (shook){ const by = pick(B, st.filter(q => q !== shook)), t = by && one('steady', by); if (t){ tk.bmeta = {way: fightWay(run, st), kind: 'steady', light: false}; say(by, capFirst(fl(t, {b: shook.name}))); const t2 = one('steadyBack', shook); if (t2) (tk.bq || (tk.bq = [])).push({t: run.t + 1.5, h: shook, text: t2, meta: {way: 'bad', kind: 'steadyBack', light: false}}); tk.bnext = run.t + 3; return; } }
+    if (brave){ const t = one('brave', brave); if (t){ tk.bmeta = {way: fightWay(run, st), kind: 'brave', light: false}; say(brave, t); const by = pick(B, st.filter(q => q !== brave)), t2 = by && one('braveBack', by); if (t2) (tk.bq || (tk.bq = [])).push({t: run.t + 1.4, h: by, text: t2, meta: {way: 'even', kind: 'braveBack', light: false}}); tk.bnext = run.t + 3; return; } } }
   if (run.t < (tk.bnext || 0) || st.length < 2) return;
   let k1 = null; const way = fightWay(run, st), line = (kind, h) => { if (!k1) k1 = kind; const L0 = (BATTLE[kind] || {})[voiceOf(h)] || (BATTLE[kind] || {}).stoic, L = L0 && L0.filter(t => !saidLately(vmem(run), t)); if (!L || !L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; };
   const LIGHT = new Set(['score', 'scoreBack', 'kill', 'killBack', 'turn', 'turnBack']);
   const others = h => st.filter(q => q !== h), out = (h, text, k2, h2, sub) => { tk.bmeta = {way, kind: k1, light: LIGHT.has(k1)}; say(h, capFirst(text)); if (k2 && h2){ const t2 = line(k2, h2); if (t2) (tk.bq || (tk.bq = [])).push({t: run.t + 1.6, h: h2, text: capFirst(fill(t2, sub)), meta: {way, kind: k2, light: LIGHT.has(k2)}}); } tk.bnext = run.t + 7 + B()*8; };
   const fill = (t, s) => t.replace(/\{(\w+)\}/g, (m, k) => s[k] != null ? s[k] : m);
+  if (way !== 'bad' && !friendDown(run)){      // others come to the fight, or a sleeper wakes (iq-m5-200): once each a fight
+    const M = run.meet; if (M && M.mode && M.mode.k === 'team' && M.mode.assist && tk.allyFight !== run.fightNo){ tk.allyFight = run.fightNo; const a = pick(B, st), t = line('allies', a); if (t){ out(a, t); return; } }
+    if (tk.woke != null && run.t - tk.woke < 3 && tk.wokeFight !== run.fightNo){ tk.wokeFight = run.fightNo; const a = pick(B, st), t = line('woke', a); if (t){ out(a, t); return; } } }
   if (way === 'bad'){ if (B() > .35) { tk.bnext = run.t + 3; return; }
     const down = run.heroes.find(h => h.downed && h.alive && !h.dead), a = pick(B, st);
     if (down && a !== down){ const t = line('down', a); if (t){ out(a, fill(t, {b: down.name})); return; } }
