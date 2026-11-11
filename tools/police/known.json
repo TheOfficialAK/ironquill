@@ -1,6 +1,33 @@
-{"about": "Failures the watchdogs find that another build is already fixing (tools/police/watch.mjs): reported as a warning naming the owner until the entry expires, an error after. Each: the check (or any), a pattern its text matches, the owning build, why, and the expiry date.",
+{
+ "about": "Failures the watchdogs find that another build is already fixing (tools/police/watch.mjs): reported as a warning naming the owner until the entry expires, an error after. Each: the check (or any), a pattern its text matches, the owning build, why, and the expiry date.",
  "entries": [
-  {"check": null, "match": "a hero, stood still in a fight", "owner": "work-tacticsC175 (Battle AI build 3: freezes and stragglers)", "why": "ranged heroes and the healer stop acting with a target in sight; the freezes of the user's point 15", "expires": "2026-11-18"},
-  {"check": null, "match": "a foe, stood still in a fight", "owner": "work-tacticsC175 (Battle AI build 3: freezes and stragglers)", "why": "foes held up short of their mark, the same family of freezes on the other side", "expires": "2026-11-18"},
-  {"check": null, "match": "a person, stood still for over", "owner": "work-dfix202 (the stuck key, idle figures)", "why": "figures in towns and the Quarter standing with nothing shown, the user's point 1 of 11 Nov", "expires": "2026-11-18"}
- ]}
+  {
+   "check": null,
+   "match": "a hero, stood still in a fight",
+   "owner": "work-tacticsC175 (Battle AI build 3: freezes and stragglers)",
+   "why": "ranged heroes and the healer stop acting with a target in sight; the freezes of the user's point 15",
+   "expires": "2026-11-18"
+  },
+  {
+   "check": null,
+   "match": "a hero, stood still outside a fight",
+   "owner": "work-tacticsC175 (Battle AI build 3: freezes and stragglers)",
+   "why": "a hero left standing while the party goes on (the stragglers of the user's point 17)",
+   "expires": "2026-11-18"
+  },
+  {
+   "check": null,
+   "match": "a foe, stood still in a fight",
+   "owner": "work-tacticsC175 (Battle AI build 3: freezes and stragglers)",
+   "why": "foes held up short of their mark, the same family of freezes on the other side",
+   "expires": "2026-11-18"
+  },
+  {
+   "check": null,
+   "match": "a person, stood still for over",
+   "owner": "work-dfix202 (the stuck key, idle figures)",
+   "why": "figures in towns and the Quarter standing with nothing shown, the user's point 1 of 11 Nov",
+   "expires": "2026-11-18"
+  }
+ ]
+}
