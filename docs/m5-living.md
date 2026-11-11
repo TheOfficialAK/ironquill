@@ -3922,6 +3922,44 @@ line in the chronicle (once a floor or a fight, the call itself in a speaking ma
 the talk rule asks: 8 new kinds, 31 lines. A small crimson mark over the hero a master has called (`view/world.js
 calledMark`, view only), its tip (`tacCalled`) and the handbook's page "How the party fights" extended.
 
+**The user's points 15, 17 and 18 (11 Nov), added to this build.**
+- **(15) Everyone freezing but one hero and the boss.** Found by a freeze detector over real contracts (anyone standing
+  still and not acting for over 3 s while a fight is on, outside a cage, a cast, a camp or sleep; and all but one hero so
+  at once): on main about 6.5 such episodes a fight-minute and 91 group freezes in 12 contracts at Grades II, IV and VI.
+  About 85 of the 91 came at one thing: a master or lieutenant of the Sentinel frame in its bulwark (it bites whoever
+  hits it for 6 s), where every hero who had read it stopped and stood facing it, while the tank, still healing or not
+  yet reading it, and the boss went on. Now a hero holding off steps back out of its reach and circles a little, ready
+  to go back in (`sim/run.js holdOff`). Also: a hero at the edge of a marked area they had read was held quite still
+  until it landed, and a brand walks with its bearer for 4 s, so those near her stood rooted while she moved; now only a
+  mark about to land holds them, never one that walks (`dodgeStep`); and a held passage or place behind the holder is
+  held as a line, turned to the foe and shifting half a pace either way (`shuffle`), and is shorter (`TAC.doorHold` 8 s
+  from 12, the foes' stand-off 5 s from 7). Group freezes fell from 91 to 6 to 8 in the same contracts (56 to 4 for a
+  party of three four levels under), idle episodes by about half.
+- **(17) Heroes left standing while the rest move on.** In the same contracts nobody was left more than 12 tiles behind
+  the leader for 20 s outside a fight, before or after; the freezes above were the part of it in a fight. The live check
+  "nobody left behind": {{STRAG}}. The user's case (the Greywater Catacombs, an hour on floor 3, the party apart) is the
+  stuck floor and its key, in work-dfix202.
+- **(18) Backing out of a dungeon** (the user: "as long as they feel they can handle it as far as they can, then just
+  back out if they feel in imminent danger, provided its reasonable realistic to exit without feeling like a safety net
+  that takes away any real 'danger' in the game"). The rule as built (`sim/run.js backOut`, `BACKOUT`): taking on a
+  harder dungeon is fine and the party pushes on while it holds; the leader calls the retreat only when the danger is
+  imminent and plain: heroes down (one under Careful, two under Steady, three under Bold, never all but none), those
+  standing at 35% of their health or less on average, and the foes in the fight outweighing them by the plan's own
+  reckoning (`weightRatio`: 1.4 times under Careful, 1.9 Steady, 2.6 Bold). The way out is the way they came (back
+  along the leader's own steps), carrying the fallen, chased, the rear taking a parting blow; it fails when a foe stands
+  across that way, when someone hurt is pinned, or by the odds of a Deathmark fall back (`fallbackChance`, about half),
+  and then they fight on and the danger is real. Twice a contract at most, half a minute apart; a success costs what a
+  fall back costs (a quarter of the finds, the master remembers them). Never in a Deathmark lair (its own fall back), a
+  road scene or a raid. Measured (12 contracts each, the founders): at Grades II, IV and VI a retreat was tried 6 times
+  and got clear 3 times (6 of 12 contracts lost); at Grades III and V tried 9 times, clear 3 (5 lost); three heroes four
+  levels under at Grade II tried 6 times, clear 2 (8 lost). A first setting (the rest under 40%, the chokepoint's
+  margins) was tried in most contracts being lost and was tightened. A retreat is tried only in a fight already being
+  lost, and gets clear about a third of the time.
+- Checks: `tools/police/tactics.mjs freezes` (in the live check): the founders at Grades II, IV and VI and three heroes
+  four levels under at Grades II and III: group freezes, a hero idle over 6 s, a hero left behind over 20 s, every
+  retreat only when the danger was plain, tries and successes kept modest (a quarter of the contracts at most, three in
+  four clear at most). The rules' wording in CLAUDE.md (Backing out of a dungeon, Fights never freeze) and the ledger.
+
 **Measured** (main at iq-m5-171 against this build, the same seeds; rough, as the user wants it). At-level wins, the
 founders, `MON=1 node tools/gradetest.mjs 24`:
 

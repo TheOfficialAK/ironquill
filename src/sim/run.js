@@ -418,7 +418,7 @@ function enterFloor(run, idx){
     d.foes.forEach((f, i) => { if (f.boss || f.lt || !FOES[f.kind] || !['skel', 'skel_archer', 'skel_elite'].includes(f.kind)) dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt}));
       else spawnMonster(run, i === champAt ? 'champion' : f.kind === 'skel_archer' ? 'ranged' : f.kind === 'skel_elite' ? 'elite' : 'front', f.x, f.y, f.room, scale); });
   }
-  run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5;
+  run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5; h.leap = null; h.leapZ = 0; h.spot = null; h.hoAt = null; h.dodge = null;      // (a leap begun on the floor above ends with it: a berserker struck down mid-leap flew on to the old floor's landing point into the new floor's rock and walked out through the walls, the policing's "nobody left behind" on main, iq-m5-183; struck down in the air she now comes down where she is)
     if (!passable(d, Math.floor(h.x), Math.floor(h.y))){ h.x = h.px = sx; h.y = h.py = sy; } h.path = null; h.act = null; });
   if (run.quest) questFloor(run, qApi(run));
   if (run.meet) meetFloor(run, mApi(run));
@@ -1377,7 +1377,7 @@ function hurt(run, src, tgt, amount, kind){
       tgt.spared = true; tgt.hp = Math.round(tgt.maxHp*.3); run.events.push({type: 'heal', x: tgt.x, y: tgt.y, n: tgt.hp, id: tgt.id}); logLine(run, `The Heart of Hollowmere keeps ${tgt.name} on their feet.`, 'gold'); moodEvent(run, 'near_death', tgt); note(run, 'hurt', {who: tgt});
     } else {
       if (src && src.rank === 'champion' && run.mon.champion && !run.mon.champion.downed.includes(tgt.name)) run.mon.champion.downed.push(tgt.name);
-      tgt.downed = true; tgt.rot = null; tgt.burn = null; tgt.poison = null; tgt.chill = 0; tgt.ward = 0; run.downs = (run.downs || 0) + 1; run.events.push({type: 'down', id: tgt.id}); moodEvent(run, 'self_down', tgt); moodEvent(run, 'ally_down', tgt); note(run, 'ally_down', {who: tgt}); run.notables.push({k: 'down', who: tgt.name, floor: run.floorIdx + 1});
+      tgt.downed = true; tgt.leap = null; tgt.leapZ = 0; tgt.rot = null; tgt.burn = null; tgt.poison = null; tgt.chill = 0; tgt.ward = 0; run.downs = (run.downs || 0) + 1; run.events.push({type: 'down', id: tgt.id}); moodEvent(run, 'self_down', tgt); moodEvent(run, 'ally_down', tgt); note(run, 'ally_down', {who: tgt}); run.notables.push({k: 'down', who: tgt.name, floor: run.floorIdx + 1});
       if (tgt.caged){ const c = run.foes.find(q => q.id === tgt.caged); if (c) freeCage(run, c, false); }
       if (run.deathmark && cellRoom(run, tgt.x, tgt.y) === run.d.exit){ tgt.grave = true; logLine(run, `${tgt.name} falls in the Deathmark battle, gravely wounded: out of this fight, and home for a week.`, 'bad'); }
       else logLine(run, run.raid || run.scene ? `${tgt.name} is down.` : `${tgt.name} is down: out for ${(run.mendDays || 1) >= 1 ? 'a day' : `${Math.round((run.mendDays || 1)*24)} hours`} once home.`, 'bad');
