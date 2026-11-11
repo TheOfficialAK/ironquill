@@ -14,6 +14,7 @@ import { META, atlas, sprTint } from '../gfx/draw.js';
 import { weaponGlow } from '../gfx/depth.js';
 import { useArt } from './skillfx.js';
 import { lookOf, personLayers } from './herolook.js';
+import { fitKinds, FIT_BY_K } from '../sim/fitting.js';
 
 export const bandOf = it => !it ? 1 : it.power < 180 ? 1 : it.power < 480 ? 2 : 3;
 const VAR = {sword: [['Broadsword', 'broad'], ['Arming', 'arming'], ['Longsword', 'long']], axe: [['Bearded', 'beard'], ['War Axe', 'war']],
@@ -46,7 +47,7 @@ function held(p, cls0, it){
    wears by the chest's rarity, boots, gloves, armour by tier, a beard, the hair (cut by the headgear), the helm (only
    when one is worn), a path's crest, the off-hand, the weapon. The array carries the hero's build (view/rig.js) */
 export function gearLayers(h){
-  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) : '-').join('|') + h.cls + (h.sub || '') + (h.name || '');
+  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') : '-').join('|') + h.cls + (h.sub || '') + (h.name || '');
   if (h._lk === key) return h._layers;
   const look = lookOf(h.name || h.cls, h.cls), hh = g.helm ? 'hh_' + h.cls + '_' + plain(g.helm) : null, helm = hh && bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh;
   const P = personLayers(look, helm && META[helm] ? helm : null), L = [];
@@ -61,7 +62,7 @@ export function gearLayers(h){
   let w = g.weapon ? held('hw', h.cls, g.weapon) : null;
   if (!w){ const [k, v] = DEF[h.cls] || []; w = `hw_${h.cls}_${k}_${v}_unc_1`; }
   L.push(w);
-  h._lk = key; h._layers = L.filter(n => META[n]); h._layers.build = look.build; return h._layers;
+  h._lk = key; h._layers = L.filter(n => META[n]); h._layers.build = look.build; h._layers.fit = fitKinds(g); h._layers.fitCol = Object.fromEntries(h._layers.fit.map(k => [k, (FIT_BY_K[k] || {}).col])); return h._layers;      // (a hero's fittings drawn by the rig, iq-m5-189)
 }
 /* the head of a hero as a portrait: the person, the clothes' collar, the hair, beard and helm, cropped round the head and
    drawn at twice the size into a box (x, y the box's top-left, z its scale over the 8x8 crop: 2 fills 16x16) */

@@ -20,27 +20,33 @@ import { hashSeed } from './rng.js';
 
 /* ------------------------------------------------------------------ place first: each place's own things to do */
 export const OWN = {
-  town: ['yarns', 'talltales', 'quay', 'regatta'],
-  highmoor: ['study', 'lore', 'noble', 'gardens', 'feast', 'play', 'song', 'tourney', 'duel', 'wager', 'race', 'arena', 'tailor', 'counting', 'almsgiving', 'lists', 'crowning', 'courtday'],
-  saltmere: ['docks', 'boat', 'smugglers', 'tattoo', 'fishing', 'nightmarket', 'launch'],
-  cinderhold: ['masterwork', 'mine', 'jeweller', 'slaghills', 'seam', 'anviltrial'],
-  hrimgard: ['longhouse', 'hunt', 'feast', 'furs', 'longhunt', 'lodge', 'saga'],
-  reedmarsh: ['boat', 'fishing', 'weirs', 'eelrun', 'stiltraces'],
-  millbrook: ['notables', 'mill', 'barrowwatch'],
-  thornby: ['coaching', 'stables', 'colt'],
-  fenwick: ['reedcut', 'eelpots', 'wisps'],
-  ashby: ['charcoal', 'carters', 'clamp'],
-  coldwater: ['passwatch', 'hunt', 'flock'],
-  gullhaven: ['nets', 'fishing', 'docks', 'boat', 'lifeboat']
+  town: ['yarns', 'talltales', 'quay', 'regatta', 'militia'],
+  highmoor: ['study', 'lore', 'noble', 'gardens', 'feast', 'play', 'song', 'tourney', 'duel', 'wager', 'race', 'arena', 'tailor', 'counting', 'almsgiving', 'lists', 'crowning', 'courtday', 'threads', 'beggarking', 'localfit'],
+  saltmere: ['docks', 'boat', 'smugglers', 'tattoo', 'fishing', 'nightmarket', 'launch', 'gullrock', 'freetrade', 'localfit'],
+  cinderhold: ['masterwork', 'mine', 'jeweller', 'slaghills', 'seam', 'anviltrial', 'cutters', 'furnacenight', 'localfit'],
+  hrimgard: ['longhouse', 'hunt', 'feast', 'furs', 'longhunt', 'lodge', 'saga', 'icefish', 'holmgang', 'localfit'],
+  reedmarsh: ['boat', 'fishing', 'weirs', 'eelrun', 'stiltraces', 'knotcords', 'lowwater', 'localfit'],
+  millbrook: ['notables', 'mill', 'barrowwatch', 'millwheel'],
+  thornby: ['coaching', 'stables', 'colt', 'hedgelay', 'drovers'],
+  fenwick: ['reedcut', 'eelpots', 'wisps', 'thatchbee', 'herbround'],
+  ashby: ['charcoal', 'carters', 'clamp', 'burnerstale', 'cairns'],
+  coldwater: ['passwatch', 'hunt', 'flock', 'passlog', 'lasthearth'],
+  gullhaven: ['nets', 'fishing', 'docks', 'boat', 'lifeboat', 'moontide', 'eggs'],
+  // the houses' seats (iq-m5-189, sim/houseseats.js): court with the house, its feast day, a patron contract asked in person; Morrandt's hunt
+  varrowmill: ['seatcourt', 'loafmass', 'patronask', 'mill'],
+  ashcombe: ['seatcourt', 'roadfeast', 'patronask', 'coaching'],
+  morrandt: ['seatcourt', 'holdnight', 'patronask', 'seathunt', 'hunt']
 };
-const KIND_OWN = {village: ['harvesthome', 'wake'], fair: ['fortune', 'arena', 'wager', 'duel', 'play', 'song', 'prizering']};
+const KIND_OWN = {village: ['harvesthome', 'wake'], fair: ['fortune', 'arena', 'wager', 'duel', 'play', 'song', 'prizering', 'mummers', 'beastshow']};
+/* the places the world makes and unmakes, by what they are (iq-m5-189): a caravan's camp, a house's war camp, a new village */
+const DYN_OWN = {caravan: ['signon', 'fartales'], war: ['sortie', 'housedrill'], village: ['firstyear']};
 /* a place's own activities (by id, then by kind) */
-export function ownOf(P){ if (!P) return []; return [...new Set([...(OWN[P.id] || []), ...(KIND_OWN[P.kind] || [])])]; }
+export function ownOf(P){ if (!P) return []; return [...new Set([...(OWN[P.id] || []), ...(KIND_OWN[P.kind] || []), ...(P.dyn && !P.guild ? DYN_OWN[P.dyn] || [] : [])])]; }
 /* the life engine's tilt (tools/lifetest.mjs measures it: 20 to 30% of a stay's hours on the place's own things) */
 export const PLACE_TUNE = {on: true, home: 1.6, block: 3,
   // the weight by place, measured (tools/lifetest.mjs) so each lands in the 20 to 30% band: a capital has a dozen things
   // of its own and needs little help; a village one or two, and its stay is short and mostly asleep
-  homeOf: {highmoor: .9, coldwater: 1, hrimgard: 1.05, cinderhold: .95, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.9, gullhaven: 1.8},
+  homeOf: {saltmere: .9, highmoor: .85, coldwater: 1, hrimgard: 1.05, cinderhold: .7, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.0, gullhaven: 1.8, varrowmill: 2.3, ashcombe: 2.1, morrandt: 1.1},
   blockOf: {village: 2, highmoor: 8, coldwater: 4, hrimgard: 4, cinderhold: 4}};
 
 /* ------------------------------------------------------------------ the signatures and their buildings */
@@ -116,7 +122,102 @@ export const SIGS = {
     forWhat: 'Spirits and the village\'s thanks; the saint\'s blessing goes with the Company to its next contract, and a pilgrim\'s badge to the cabinet.'},
   'fair-prize-ring': {name: 'The prize ring', kind: 'fair', bld: 'prizebooth',
     what: 'The fair\'s strongman and its wrestlers take on all comers in a roped ring for a purse.',
-    forWhat: 'A little gold and a little renown for a strong hero who lasts or wins; bruises and pride for the rest.'}};
+    forWhat: 'A little gold and a little renown for a strong hero who lasts or wins; bruises and pride for the rest.'},
+  // the third batch (iq-m5-189, sim/pursuits.js and sim/wayfare.js): the rest of the place ideas, each with a building of
+  // its own (two share theirs: the burners tell what they see in their bothy, the caravan's fire and its master's wagon)
+  'hm-reading-room': {name: 'Threads in the Great Library', place: 'highmoor', bld: 'rollsroom',
+    what: 'A bookish hero follows one thread through the library\'s old rolls across a few visits, the keeper of the rolls turning up the next one each time.',
+    forWhat: 'A thread ends in a find: a hidden way into a dungeon, or how its master fights, known before the Company goes in; experience, and now and then a skill book. A thread can run cold.'},
+  'hm-beggar-king': {name: 'The Beggar King of the Warrens', place: 'highmoor', bld: 'ragcourt',
+    what: 'In Highmoor\'s poor quarter a blind old man holds court over the city\'s beggars and urchins, who see everything.',
+    forWhat: 'Alms and an evening of listening: word of a rival\'s raid on the hall a day sooner, and news of the Cult and the other guilds. Now and then his word is wrong.'},
+  'sm-island-run': {name: 'A day\'s sail to Gull Rock', place: 'saltmere', bld: 'smackhouse', scene: true,
+    what: 'A fishing smack takes the Company out to Gull Rock for the day: a seal colony, a wreck on the rocks, a hermit\'s cell and a sea cave.',
+    forWhat: 'Finds from the wreck, a curio, now and then a lead on a relic; the Bestiary\'s sea beasts if something lives in the cave; the fishers\' regard. Never in a storm.'},
+  'sm-free-traders': {name: 'The Free Traders or the Customs House', place: 'saltmere', bld: 'customhouse',
+    what: 'Smugglers work Saltmere\'s night shore. A Bold guild helps the Free Traders land their boats; a Careful one walks the shore with the customs men.',
+    forWhat: 'The Free Traders pay in gold and now and then a free passage by ship; the customs men in thanks and a reward, and fewer Cult arms on the coast. Caught smuggling: a fine and lost standing.'},
+  'ch-cutters-mark': {name: 'The gem-cutters\' marks', place: 'cinderhold', bld: 'cuttershall',
+    what: 'The cutters\' guild takes a hero as an apprentice over several visits: an Apprentice\'s mark, a Journeyman\'s, then a Master\'s.',
+    forWhat: 'With a mark, one of the gems the Company carries may be recut a grade finer on the benches each visit, once a gem and for a fee. A recut can crack: the gem keeps its grade and the fee is lost.'},
+  'ch-furnace-night': {name: 'Furnace Night', place: 'cinderhold', bld: 'furnacehouse',
+    what: 'Each festival month the great furnaces are relit, iron runs through the square in a glowing channel, and the bold walk the fire-path barefoot over the cooling slag.',
+    forWhat: 'Spirits, bonds and the town\'s regard; a hero who walks it through unscathed wins an Ember charm. Scorched feet cost an hour or two and some pride.'},
+  'hg-ice-fishing': {name: 'Ice-fishing on the lake', place: 'hrimgard', bld: 'icehut',
+    what: 'On cold mornings the hold\'s folk cut holes in the lake ice and sit on stools over them, and a hero joins them.',
+    forWhat: 'Spirits and bonds (the patient love it), fish for the Company\'s larder on its next contract, the hold\'s regard. Through the ice: a chill of a few hours.'},
+  'hg-holmgang': {name: 'Holmgang', place: 'hrimgard', bld: 'lawhouse',
+    what: 'Now and then a hold warrior who thinks little of southern guilds calls a hero of the Company to a formal duel inside hazel poles. First blood ends it.',
+    forWhat: 'Won: the hold\'s respect, and a warrior from the longhouse may ask to join. Lost: pride, and a wound of an hour or two.'},
+  'rm-knot-cords': {name: 'The knot-cord keepers', place: 'reedmarsh', bld: 'cordhouse',
+    what: 'The stilt-folk keep their records in knotted cords. Once the guild is among Reedmarsh\'s friends, the elders untie the old cords for it.',
+    forWhat: 'What the cords tell of the drowned places of the Gloamfen, where the floors flood and which doors are false: on the Company\'s next contract there, its first traps are known before it goes in.'},
+  'rm-low-water': {name: 'The bell tower at low water', place: 'reedmarsh', bld: 'bellhut',
+    what: 'Each festival month the water drops far enough to reach the top room of the old bell tower, sunk when the marsh rose, and a boatman takes a hero in for an hour.',
+    forWhat: 'A curio, now and then a lead on a relic, a part of the drowned bell\'s story. If the water comes back early, anything dropped is fished out the next month.'},
+  'gw-militia': {name: 'Drilling the Greywater militia', place: 'town', bld: 'militiahall',
+    what: 'Heroes of the guild who fight at the front drill Greywater\'s militia on the green: shield walls, pikes and the watch bell.',
+    forWhat: 'Experience for the teacher and the town\'s regard. A steady militia beats off a Cult raid on Greywater even while the Company is away; left alone, it slackens. It never fights in the hall\'s raids.'},
+  'mb-mill-wheel': {name: 'The mill wheel in flood', place: 'millbrook', bld: 'sluicehouse',
+    what: 'In heavy rain the brook floods, the wheel jams with branches and the millrace runs wild, and strong heroes wade in with poles and ropes.',
+    forWhat: 'The flour is saved: bread and supplies stay cheap in Greywater and Highmoor for a few days, and Millbrook is grateful. Swept off their feet: an hour or two.'},
+  'th-hedge-laying': {name: 'The hedge-laying match', place: 'thornby', bld: 'hedgeshed',
+    what: 'Each festival month every man and woman of Thornby lays a length of hedge with billhook and stakes, and guests are given a stretch and judged with the rest.',
+    forWhat: 'Spirits and the village\'s regard; strong heroes shine, and a winner\'s billhook goes to the hall. Cut hands for an hour.'},
+  'th-drovers-night': {name: 'Drovers\' night', place: 'thornby', bld: 'droveyard',
+    what: 'Twice a festival month the drovers bring their herds down from the north and fill the drove yard and the inn with stories of the Frostspine and the Cinder Reach.',
+    forWhat: 'Word of dungeons in the north, charted sooner; a paid stretch guarding the herds on the road, where rustlers may come; the village\'s regard.'},
+  'fw-thatching-bee': {name: 'A thatching bee', place: 'fenwick', bld: 'reedstore',
+    what: 'Now and then a roof in Fenwick needs new reed: the cutters bring bundles, everyone climbs, the roof is done by sundown and there is a supper.',
+    forWhat: 'Bonds, spirits and the village\'s regard, strong and cheerful heroes most. A fall from the ladder costs an hour or two.'},
+  'fw-herb-wife': {name: 'The herb-wife\'s round', place: 'fenwick', bld: 'herbhouse',
+    what: 'Fenwick\'s herb-wife walks the fen at dawn for marsh herbs, and a hero carries the basket and learns which plant does what.',
+    forWhat: 'A fen tonic for the Company: once, in a dungeon\'s fog, it clears the eyes. The village\'s regard; leech bites.'},
+  'ab-burners-eyes': {name: 'What the burners see', place: 'ashby', bld: 'bothy',
+    what: 'The burners live in the woods all season and see who passes at night. Over the clamp they tell it: hooded men, carts with no marks, a camp in a hollow.',
+    forWhat: 'Once a visit: a Cult cell found and broken up (the Cult\'s threat a little lower), word of the other guilds. Acting on it can mean a fight.'},
+  'ab-ash-cairns': {name: 'Raising the ash-road cairns', place: 'ashby', bld: 'cartyard',
+    what: 'Ash and wind knock down the cairns that mark the road to Cinderhold, and the carters ask the Company to raise the fallen ones on its way.',
+    forWhat: 'For some days the ash roads are a little quicker and the dangers on them a little rarer; the carters\' regard. It costs a few hours\' work.'},
+  'cw-pass-log': {name: 'Reading the pass', place: 'coldwater', bld: 'passhouse',
+    what: 'Coldwater keeps the log of the pass. A hero climbs to the col with the pass-keeper to look at the snow, and the log says open, heavy or shut for the next days.',
+    forWhat: 'For a few days the Frostspine\'s roads hold fewer surprises for the Company, slides and wolves among them. Coldwater\'s regard; a small slide costs an hour or two.'},
+  'cw-last-hearth': {name: 'The last hearth', place: 'coldwater', bld: 'refuge',
+    what: 'Travellers come down from the pass half-frozen, and the Company carries them in to the fire of the pass refuge: a pedlar, a pilgrim, sometimes a hurt hero of a rival guild.',
+    forWhat: 'A rival guild\'s goodwill if it is one of theirs, a pilgrim\'s blessing, now and then a recruit.'},
+  'gh-moon-tide': {name: 'The moon tide', place: 'gullhaven', bld: 'driftstore',
+    what: 'At the full moon\'s lowest tide each festival month the cove\'s sands give up what the sea took, and Gullhaven goes beachcombing with lanterns.',
+    forWhat: 'A curio, salvage for the forge, now and then a message in a bottle and the story it tells. The tide turns fast: wet boots.'},
+  'gh-cliff-eggs': {name: 'Egging on the cliffs', place: 'gullhaven', bld: 'eggerhut',
+    what: 'While the gulls nest, from Seedtide to Highsun, the cove\'s young go down the cliffs on ropes for eggs, and a ranger is welcome on the rope.',
+    forWhat: 'Spirits, the cove\'s regard and a little gold. A slip costs an hour or two.'},
+  'fair-mummers': {name: 'The mummers play the guild', kind: 'fair', bld: 'mummerscart',
+    what: 'The travelling players stage the guild\'s own deeds from what the realm has heard: badly, loudly, with a painted dragon.',
+    forWhat: 'Once a fair: spirits (or blushes) and a little renown; a hero with a deed in the play gets a laugh line.'},
+  'fair-beast-show': {name: 'The beast show', kind: 'fair', bld: 'beastwagon',
+    what: 'A showman keeps a caged beast at the fair. The Company can buy it free and see it back to the wild; now and then it breaks out first.',
+    forWhat: 'The Bestiary notes its kind, the fair\'s regard and spirits; a freed beast goes to the guild\'s menagerie if one is built. Gold to free it; a chase if it breaks out.'},
+  'car-ride-along': {name: 'Riding with the caravan', dyn: 'caravan', bld: 'masterwagon',
+    what: 'When a caravan camps by the road, the Company can ride as its guards for a stretch.',
+    forWhat: 'A guard\'s pay and the merchants\' goods at a guard\'s discount while it stays; caravans draw bandits.'},
+  'car-far-tales': {name: 'Tales from the edge of the map', dyn: 'caravan', bld: 'masterwagon',
+    what: 'Round the caravan\'s fire at night the merchants talk of where they came from: the far coasts and the lands past the Frostspine.',
+    forWhat: 'Word that charts dungeons far from the hall, and now and then a curio from far away.'},
+  'war-sortie': {name: 'The house\'s sortie', dyn: 'war', bld: 'commandtent',
+    what: 'A noble house\'s war camp musters against a lair nearby, and the Company rides out with the house\'s soldiers and fights beside them.',
+    forWhat: 'The house\'s regard, a good deal of it; experience, a cut of the spoils and the lair cleared. A real fight: wounds of hours.'},
+  'war-drill': {name: 'Drill with the house\'s men', dyn: 'war', bld: 'commandtent',
+    what: 'The camp\'s sergeants run drills from dawn, and the Company\'s fighters join in and teach.',
+    forWhat: 'Experience and a little of the house\'s regard.'},
+  'nv-first-year': {name: 'The first year', dyn: 'village', bld: 'settlerhut',
+    what: 'A new village needs everything at once: a well dug, a barn raised, a fence set. Each time the Company stops there it lends a hand.',
+    forWhat: 'The village\'s regard; with enough hands it grows its next service sooner, and a founding stone names the guild that helped it stand.'},
+  'house-seats': {name: 'The houses\' seats', places: ['varrowmill', 'ashcombe', 'morrandt'], bld: 'seathall',
+    what: 'Each of the three noble houses keeps its seat in a village of its own: Varrow Mill, Ashcombe and Morrandt, a manor and its great hall where the house holds court, feasts and, in the north, hunts.',
+    forWhat: 'Court with the house raises its regard for the guild; the house\'s own feast day; once a week a patron contract asked for in person; and the house\'s perk is told where it comes from.'},
+  'local-craft': {name: 'Local crafts against the weather', places: ['hrimgard', 'reedmarsh', 'cinderhold', 'saltmere', 'highmoor'], bld: 'fitter',
+    what: 'Each of five places has craftsmen who make one thing nobody else does: fur linings, oilcloth, ash veils, sharkskin grips and silk padding.',
+    forWhat: 'One fitting a piece of gear, fitted in a few hours of a stay: it blunts one dungeon weather (frost, flood, ash, the wet or drafts) for its wearer. A new fitting replaces the old.'}};
 /* the buildings: a use for the towns' closed buildings (view/buildart.js USE), its name and its tip */
 export const BUILDINGS = {
   fishhall: {name: 'The night fish market', sig: 'sm-night-market', what: 'A long market hall of grey stone on the quays, open-fronted under its awnings, with ice-houses at its back.', forWhat: 'Opens from the small hours while the Company is in Saltmere: the night fish market.'},
@@ -142,10 +243,40 @@ export const BUILDINGS = {
   fold: {name: 'The herders\' fold', sig: 'cw-bringing-down', what: 'A stone fold-house under the pass with walled pens for the goats, where the flock is brought before a storm.', forWhat: 'When a storm is coming a hero helps the herders bring the flock down to it.'},
   lifeboathouse: {name: 'The lifeboat house', sig: 'gh-lifeboat', what: 'A stone boathouse on the shingle with the cove\'s lifeboat on its slip, ready for any storm.', forWhat: 'In a storm the lifeboat goes out from here, and the Company rows with the fishers.'},
   churchhouse: {name: 'The church house', sig: 'vil-patron-wake', what: 'A village\'s church house by the green, where the wake\'s ale is brewed and the saint\'s feast is laid.', forWhat: 'Shut most of the year; on the saint\'s day the wake starts from its door.'},
-  prizebooth: {name: 'The prize ring', sig: 'fair-prize-ring', what: 'A great striped booth with a roped ring inside, the strongman\'s name painted over the flap.', forWhat: 'Each day of the fair a strong hero may try their luck in the ring.'}};
+  prizebooth: {name: 'The prize ring', sig: 'fair-prize-ring', what: 'A great striped booth with a roped ring inside, the strongman\'s name painted over the flap.', forWhat: 'Each day of the fair a strong hero may try their luck in the ring.'},
+  // the third batch (iq-m5-189)
+  rollsroom: {name: 'The rolls room', sig: 'hm-reading-room', what: 'The Great Library\'s old wing of shelved rolls and chained ledgers, a long table under a lantern and the keeper of the rolls at his desk.', forWhat: 'A bookish hero follows a thread through the rolls here, a few visits long.'},
+  ragcourt: {name: 'The Rag Court', sig: 'hm-beggar-king', what: 'A tumbledown hall in the Warrens, patched with sailcloth, where the blind Beggar King sits on a crate among his people.', forWhat: 'Once a visit, alms and an evening of listening buy what the city\'s beggars have seen.'},
+  smackhouse: {name: 'The smack-masters\' house', sig: 'sm-island-run', what: 'A tarred fishers\' house on the quay where the smacks that sail to Gull Rock tie up, nets drying on its rails.', forWhat: 'A day\'s sail to Gull Rock sets out from here, once a stay, never in a storm.'},
+  customhouse: {name: 'The Customs House', sig: 'sm-free-traders', what: 'A stone house on the quay with the Crown\'s arms over its door, a lantern at the shore steps and the customs men\'s boat below.', forWhat: 'At night the Company walks the shore from here with the customs men, or slips down the steps to help the Free Traders land.'},
+  cuttershall: {name: 'The Cutters\' Hall', sig: 'ch-cutters-mark', what: 'The gem-cutters\' guild hall, its long benches of cutting wheels under tall north windows, the marks of its masters over the door.', forWhat: 'A hero takes a lesson here each visit towards the cutters\' marks, and the guild\'s gems are recut on its benches.'},
+  furnacehouse: {name: 'The great furnace house', sig: 'ch-furnace-night', what: 'The town\'s oldest furnace under a tall stone stack, its tapping channel running out to the square.', forWhat: 'Relit each festival month for Furnace Night: iron runs through the square and the bold walk the fire-path.'},
+  icehut: {name: 'The ice-fishers\' hut', sig: 'hg-ice-fishing', what: 'A turf-roofed hut at the lake\'s edge, ice-saws and stools stacked by its door and the catch hung to freeze.', forWhat: 'On cold mornings the hold goes out on the ice from here, and a hero joins them.'},
+  lawhouse: {name: 'The lawspeaker\'s house', sig: 'hg-holmgang', what: 'The lawspeaker\'s hall of carved logs, with the hazel poles of the holmgang ground stacked against its wall.', forWhat: 'A challenge to holmgang is called here, and fought on the ground beside it.'},
+  cordhouse: {name: 'The knot-cord house', sig: 'rm-knot-cords', what: 'A round house on stilts by the temple, its walls hung with the knotted cords of the stilt-folk\'s records.', forWhat: 'Once the guild is among Reedmarsh\'s friends, the elders read the old cords for it here.'},
+  bellhut: {name: 'The bell boatman\'s house', sig: 'rm-low-water', what: 'A boatman\'s house on its stilts, facing out across the water to the top of the drowned bell tower.', forWhat: 'At low water each festival month the boatman rows a hero from here into the tower\'s top room.'},
+  militiahall: {name: 'The militia\'s drill hall', sig: 'gw-militia', what: 'A plain timber hall by the green, pikes racked inside and the watch bell hung in its gable.', forWhat: 'The guild\'s front-line fighters drill Greywater\'s militia from here.'},
+  sluicehouse: {name: 'The sluice house', sig: 'mb-mill-wheel', what: 'The miller\'s stone sluice house over the millrace, its gate wheel, poles and ropes ready for a flood.', forWhat: 'In heavy rain the strong go out from here to free the jammed wheel.'},
+  hedgeshed: {name: 'The hedgers\' shed', sig: 'th-hedge-laying', what: 'A long open-fronted shed where the billhooks hang and the hazel stakes and binders are stacked.', forWhat: 'The hedge-laying match starts from here each festival month.'},
+  droveyard: {name: 'The drove yard', sig: 'th-drovers-night', what: 'A walled yard of pens and a drovers\' bothy by the road north, where the herds stand overnight.', forWhat: 'Twice a festival month the drovers come in, and their herds need guards on the road on.'},
+  reedstore: {name: 'The reed store', sig: 'fw-thatching-bee', what: 'A long barn stacked to the rafters with bundles of cut reed, the thatchers\' ladders along its side.', forWhat: 'A thatching bee starts from here now and then, and the supper after is laid in it.'},
+  herbhouse: {name: 'The herb-wife\'s cottage', sig: 'fw-herb-wife', what: 'A low cottage with bunches of drying herbs under its eaves and a garden of marsh plants by the door.', forWhat: 'In the mornings a hero carries the herb-wife\'s basket from here.'},
+  cartyard: {name: 'The carters\' yard', sig: 'ab-ash-cairns', what: 'A yard of carts, harness and stacked stone at the head of the ash road, the carters\' shelter at its back.', forWhat: 'After a dry, windy spell the carters ask the Company here to raise the fallen cairns on its way.'},
+  passhouse: {name: 'The pass-keeper\'s house', sig: 'cw-pass-log', what: 'A stone house at the top of the village where the log of the pass is kept, a horn by the door for the mist.', forWhat: 'Each stay a hero climbs to the col from here to read the snow.'},
+  refuge: {name: 'The pass refuge', sig: 'cw-last-hearth', what: 'A thick-walled refuge at the foot of the pass with a fire that is never let out.', forWhat: 'Travellers coming down off the pass are brought in to its fire.'},
+  driftstore: {name: 'The driftwood store', sig: 'gh-moon-tide', what: 'A shed of grey driftwood above the shingle, where what the sea gives back is sorted and dried.', forWhat: 'At the moon tide each festival month the cove goes beachcombing from here with lanterns.'},
+  eggerhut: {name: 'The cliff-men\'s hut', sig: 'gh-cliff-eggs', what: 'A stone hut at the cliff top with coils of rope, iron stakes and egg baskets.', forWhat: 'While the gulls nest, the cove\'s young go down the cliffs from here.'},
+  mummerscart: {name: 'The mummers\' wagon', sig: 'fair-mummers', what: 'A painted wagon that opens into a stage, a canvas dragon folded on its roof.', forWhat: 'Once a fair the players stage the guild\'s deeds on it.'},
+  beastwagon: {name: 'The beast show', sig: 'fair-beast-show', what: 'A showman\'s wagon with a barred cage, a striped awning and a painted board of the beast inside.', forWhat: 'Now and then the Company may buy the beast free; now and then it breaks out first.'},
+  masterwagon: {name: 'The caravan master\'s wagon', sig: 'car-ride-along', what: 'The great covered wagon at the head of the ring, the caravan\'s banner on its pole and its fire before it.', forWhat: 'The Company signs on as the caravan\'s guards here, and at night the merchants tell their tales round its fire.'},
+  commandtent: {name: 'The command tent', sig: 'war-sortie', what: 'The house\'s great tent at the head of the camp, its banner on a tall pole, the drill ground before it.', forWhat: 'The house musters its sorties here, and its sergeants drill on the ground before it at dawn.'},
+  settlerhut: {name: 'The settlers\' common hut', sig: 'nv-first-year', what: 'The first hut the settlers raised, where they eat together while their own homes go up.', forWhat: 'Each time the Company stops here it lends the settlers a hand.'},
+  seathall: {name: 'The house\'s great hall', sig: 'house-seats', what: 'The house\'s long hall of audience beside its manor, its banners in the house\'s colours down both walls and the lord\'s chair at the high table.', forWhat: 'The house holds court here while the Company is in the village, and its feast is laid here on the house\'s own feast day.'},
+  fitter: {name: 'The fitters\' shop', sig: 'local-craft', what: 'A craftsman\'s shop of the place\'s own trade: fur linings, oilcloth, ash veils, sharkskin grips or silk padding.', forWhat: 'A piece of the Company\'s gear is fitted here against one dungeon weather while the Company stays.'}};
 /* the signature buildings a place has, beside its services */
+export const sigHere = (S, P) => !!P && (S.place ? S.place === P.id : S.places ? S.places.includes(P.id) : S.dyn ? P.dyn === S.dyn && !P.guild : S.kind === P.kind);
 export function sigBuildings(P){ if (!P) return []; const out = [];
-  for (const S of Object.values(SIGS)) if (S.place ? S.place === P.id : S.kind === P.kind) out.push(S.bld);
+  for (const S of Object.values(SIGS)) if (sigHere(S, P) && !out.includes(S.bld)) out.push(S.bld);
   return out; }
 /* does a place have a building of this kind (a service, or a signature's own) */
 /* the training yard (iq-m5-052, the user's point 2): every town and city has one by its size, a village a small one,
@@ -183,7 +314,28 @@ export const FEASTS = {
   regatta: {sig: 'gw-regatta', name: 'the Grey regatta', at: P => P.id === 'town', from: 10, len: 5, cycle: () => 28,
     for: 'the river town races its boats on the Grey and the Company crews one: a win lifts the whole Company and brings the winners\' pennant home'},
   wake: {sig: 'vil-patron-wake', name: 'the village wake', at: P => P.kind === 'village', from: 9, len: 10, cycle: (seed, id) => 61 + hashSeed('wakecycle', seed, id) % 23,
-    for: 'the village keeps its saint\'s day with a procession, a fair on the green and a tug of war: spirits, the village\'s thanks and the saint\'s blessing for the next contract'}};
+    for: 'the village keeps its saint\'s day with a procession, a fair on the green and a tug of war: spirits, the village\'s thanks and the saint\'s blessing for the next contract'},
+  // the third batch (iq-m5-189): Furnace Night, low water at the bell tower, the hedge-laying match and the moon tide each
+  // festival month; drovers' night twice a month. None of them steers the Company there (only the Anvil Trial's kind of
+  // feast does, and those already fill the festival months)
+  furnace: {sig: 'ch-furnace-night', name: 'Furnace Night', at: P => P.id === 'cinderhold', from: 19, len: 5, cycle: () => 28, steer: false,
+    for: 'the great furnaces are relit, iron runs through the square and the bold walk the fire-path: spirits, the town\'s regard and an Ember charm for one who walks it unscathed'},
+  lowwater: {sig: 'rm-low-water', name: 'low water at the bell tower', at: P => P.id === 'reedmarsh', from: 7, len: 6, cycle: () => 28, steer: false,
+    for: 'the water drops far enough to reach the drowned bell tower\'s top room: a curio, part of the bell\'s story, now and then a lead on a relic'},
+  hedgelay: {sig: 'th-hedge-laying', name: 'the hedge-laying match', at: P => P.id === 'thornby', from: 9, len: 7, cycle: () => 28, steer: false,
+    for: 'every one of the village lays a length of hedge and guests are judged with the rest: spirits, the village\'s regard and a winner\'s billhook'},
+  drovers: {sig: 'th-drovers-night', name: 'drovers\' night', at: P => P.id === 'thornby', from: 17, len: 8, cycle: () => 14, steer: false,
+    for: 'the drovers bring their herds down from the north: stories of northern dungeons and a paid stretch guarding the herds'},
+  moontide: {sig: 'gh-moon-tide', name: 'the moon tide', at: P => P.id === 'gullhaven', from: 21, len: 5, cycle: () => 28, steer: false,
+    for: 'the lowest tide of the month and the cove goes beachcombing with lanterns: a curio, salvage, now and then a message in a bottle'},
+  // the houses' seats (iq-m5-189): each house keeps its own feast day each festival month in its great hall. The Steward
+  // never takes the Company there for them (steer: false), so the road is the player's to choose
+  loafmass: {sig: 'house-seats', name: 'Loaf Mass at Varrow Mill', at: P => P.id === 'varrowmill', from: 12, len: 8, cycle: () => 28, steer: false,
+    for: 'House Varrow blesses the first loaves of the new flour and feeds the whole village in its great hall: spirits and the house\'s regard'},
+  roadfeast: {sig: 'house-seats', name: 'the Wayfarers\' Feast at Ashcombe', at: P => P.id === 'ashcombe', from: 17, len: 7, cycle: () => 28, steer: false,
+    for: 'House Ashcombe sets its tables for everyone on the road that day, as it has since the Kingsroad was cut: spirits, bonds and the house\'s regard'},
+  holdnight: {sig: 'house-seats', name: 'Hold Night at the Morrandt Keep', at: P => P.id === 'morrandt', from: 18, len: 7, cycle: () => 28, steer: false,
+    for: 'House Morrandt drinks to everyone who has held the north, by name, under its banners: spirits and the house\'s regard, and a toast to the guild when its deeds are worth it'}};
 const feastDays = (seed, k, id) => { const F = FEASTS[k], c = F.cycle(seed >>> 0, id), off = hashSeed('feastday', seed >>> 0, k, id) % c; return [c, off]; };
 /* the feast on in a place at hour H (or null): {k, start, end, name} */
 export function feastAt(seed, placeId, H){
@@ -277,4 +429,34 @@ export const PRIZES = [
   ['pz_wisp', 'A wisp-lantern', 'prizes', 'fenwick', ['wisps'], 'jar', ['#b8f0c8', '#3a4a2a'], 'An old horn lantern found in a cache on the fen; on still nights it glows a little green.'],
   ['pz_coal', 'A burner\'s charcoal heart', 'prizes', 'ashby', ['clamp'], 'stone', ['#2a2026', '#e8602a'], 'The perfect lump from the heart of a clamp, kept by the burners for luck.'],
   ['pz_goatbell', 'A kid\'s bell', 'prizes', 'coldwater', ['flock'], 'bell', ['#c0c6d2', '#7a5a30'], 'The little bell of a kid found on the scree before a storm; the herders gave it to the guild.'],
-  ['pz_shipbell', 'A wreck\'s bell', 'prizes', 'gullhaven', ['lifeboat'], 'bell', ['#d8a83a', '#2a5a8c'], 'A ship\'s bell the sea gave back after a storm, given by the captain whose crew the lifeboat saved.']];
+  ['pz_shipbell', 'A wreck\'s bell', 'prizes', 'gullhaven', ['lifeboat'], 'bell', ['#d8a83a', '#2a5a8c'], 'A ship\'s bell the sea gave back after a storm, given by the captain whose crew the lifeboat saved.'],
+  // the third batch (iq-m5-189, sim/pursuits.js, sim/wayfare.js)
+  ['pz_thread', 'A keeper\'s slip', 'prizes', 'highmoor', ['threads'], 'card', ['#e8dcb8', '#6a3a2a'], 'The keeper of the rolls\' slip that ended a thread, in his small hand.'],
+  ['pz_alms', 'The Beggar King\'s token', 'prizes', 'highmoor', ['beggarking'], 'token', ['#8a7a5a', '#3a2a1a'], 'A bent copper on a string: show it in the Warrens and the children will talk.'],
+  ['pz_gullrock', 'A shell from Gull Rock', 'prizes', 'saltmere', ['gullrock'], 'pearl', ['#e8e0d8', '#5a7a8a'], 'A great whorled shell picked up on the rock where the seals haul out.'],
+  ['pz_darklamp', 'A Free Trader\'s dark lantern', 'prizes', 'saltmere', ['freetrade'], 'torch', ['#3a3a42', '#e8b04a'], 'A shuttered lantern that shows a light only out to sea.'],
+  ['pz_customs', 'A customs seal', 'prizes', 'saltmere', ['freetrade'], 'badge', ['#b83a3a', '#f2e8d0'], 'The Crown\'s seal for goods landed honestly, given in thanks by the customs men.'],
+  ['pz_mark', 'A cutter\'s mark', 'prizes', 'cinderhold', ['cutters'], 'shard', ['#a8d8e8', '#4a4a5a'], 'A chip of clear crystal cut with a master\'s mark, given when the hero earned theirs.'],
+  ['pz_ember', 'An Ember charm', 'prizes', 'cinderhold', ['furnacenight'], 'charm', ['#e8602a', '#2a2026'], 'A bead of slag from the fire-path, given to one who walked it unscathed.'],
+  ['pz_icehook', 'A bone fish-hook', 'prizes', 'hrimgard', ['icefish'], 'hook', ['#e8e4d8', '#4a6a8a'], 'Carved by an old fisher on the ice for a hero who sat the cold out with her.'],
+  ['pz_hazel', 'A holmgang pole', 'prizes', 'hrimgard', ['holmgang'], 'stilt', ['#8a6a3a', '#c8b078'], 'One of the hazel poles of a holmgang the guild won, given by the lawspeaker.'],
+  ['pz_knot', 'A knot-cord', 'prizes', 'reedmarsh', ['knotcords'], 'cord', ['#c8a868', '#5a3a1a'], 'A cord knotted with the guild\'s name, for the stilt-folk\'s records and the guild\'s own.'],
+  ['pz_clapper', 'The drowned bell\'s clapper', 'prizes', 'reedmarsh', ['lowwater'], 'bell', ['#5a7a6a', '#a87e50'], 'Green with the fen; it lay in the tower\'s top room at low water.'],
+  ['pz_pike', 'A militia pike-head', 'prizes', 'town', ['militia'], 'nail', ['#9a9aa8', '#5a3a20'], 'The militia\'s thanks once it stood steady: the head of the first pike it drilled with.'],
+  ['pz_millpeg', 'A mill-wheel peg', 'prizes', 'millbrook', ['millwheel'], 'tally', ['#a87e50', '#3a5a8a'], 'An oak peg from the wheel the Company freed in the flood.'],
+  ['pz_billhook', 'A winner\'s billhook', 'prizes', 'thornby', ['hedgelay'], 'hook', ['#9a9aa8', '#7a5a30'], 'The prize of Thornby\'s hedge-laying match, kept bright for the hall.'],
+  ['pz_drover', 'A drover\'s horn', 'prizes', 'thornby', ['drovers'], 'horn', ['#d8c8a8', '#5a3a20'], 'A cow horn for calling the herd, given by a drover the Company guarded.'],
+  ['pz_thatch', 'A reed dolly', 'prizes', 'fenwick', ['thatchbee'], 'dolly', ['#d8b860', '#5a7a3a'], 'Plaited from the last bundle of a roof the Company helped to thatch.'],
+  ['pz_herbs', 'A herb-wife\'s pomander', 'prizes', 'fenwick', ['herbround'], 'pomander', ['#8ab868', '#6a3a8a'], 'Bog myrtle and meadowsweet in a cloth ball: it keeps the leeches off, she says.'],
+  ['pz_burner', 'A burner\'s whistle', 'prizes', 'ashby', ['burnerstale'], 'whistle', ['#6a5a4a', '#e8602a'], 'The burners\' signal in the woods at night, given to the guild that broke up a Cult camp.'],
+  ['pz_cairn', 'A cairn-stone', 'prizes', 'ashby', ['cairns'], 'stone', ['#8a8a92', '#3a3a42'], 'The top stone of a cairn the Company raised on the ash road.'],
+  ['pz_passlog', 'A page of the pass log', 'prizes', 'coldwater', ['passlog'], 'card', ['#f2e8d0', '#3a5a8a'], 'The page that warned of a slide, signed by the pass-keeper.'],
+  ['pz_hearth', 'A pilgrim\'s token', 'prizes', 'coldwater', ['lasthearth'], 'token', ['#c8962e', '#5a2a1a'], 'Left by the fire of the pass refuge by a pilgrim the Company brought in.'],
+  ['pz_bottle', 'A message in a bottle', 'prizes', 'gullhaven', ['moontide'], 'bottle', ['#7ab8a0', '#e8dcb8'], 'Sealed with wax and found at the moon tide; the message inside is kept.'],
+  ['pz_egg', 'A blown gull\'s egg', 'prizes', 'gullhaven', ['eggs'], 'pearl', ['#e8e4d0', '#8a7a5a'], 'Speckled and light as air, from a ledge halfway down the cliff.'],
+  ['pz_mask', 'A mummer\'s mask', 'prizes', 'fair', ['mummers'], 'favour', ['#e8d27a', '#b83a3a'], 'The painted mask of the player who played a hero of the Company, given after the play.'],
+  ['pz_collar', 'A beast\'s collar', 'prizes', 'fair', ['beastshow'], 'cage', ['#7a5a30', '#c8c0b0'], 'The showman\'s collar off a beast the Company set free.'],
+  ['pz_seal', 'A caravan master\'s seal', 'prizes', '*', ['signon'], 'coin', ['#d8a83a', '#5a2a5a'], 'A merchant house\'s seal, given to guards who saw a caravan through.'],
+  ['pz_fartale', 'A far-coast compass', 'prizes', '*', ['fartales'], 'compass', ['#c8962e', '#2a5a6a'], 'A merchant\'s compass from past the edge of the map, its rose marked in a strange hand.'],
+  ['pz_sortie', 'A sortie ribbon', 'prizes', '*', ['sortie'], 'pennant', ['#b83a3a', '#e8b04a'], 'A house\'s ribbon for the guild that rode out with its soldiers.'],
+  ['pz_stone', 'A founding stone\'s chip', 'prizes', '*', ['firstyear'], 'rune', ['#a8a090', '#3a3a3a'], 'Cut from the founding stone of a new village, beside the guild\'s name.']];

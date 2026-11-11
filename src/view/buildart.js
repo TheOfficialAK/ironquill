@@ -44,7 +44,11 @@ const MAT = {
   // the mead hall's turf roof, snow lying on its lit slopes (iq-m5-049b)
   turf: ['#eef4f6', '#b8cc9a', '#8aa268', '#66804a', '#465c32'],
   // the guild's own estate (iq-m5-036): mid-grey dressed stone and dark blue-grey slate, as the chosen look (B, grey)
-  greystone: ['#aaa4b0', '#8a8490', '#7e7884', '#726c78', '#5a5562'], guildslate: ['#545a76', '#464c66', '#3e425a', '#2e3144', '#24263a']};
+  greystone: ['#aaa4b0', '#8a8490', '#7e7884', '#726c78', '#5a5562'], guildslate: ['#545a76', '#464c66', '#3e425a', '#2e3144', '#24263a'],
+  // the Wealdkin's (iq-m5-187, Larkspire): living timber (whole trunks grown into walls, warm and silver-grey where old),
+  // carved pale stone at the foot, and roofs of leaf-shaped shingles in moss and leaf greens
+  livewood: ['#c8a476', '#a8845a', '#866642', '#644a30', '#402e1e'], carved: ['#f0ead8', '#dcd4bc', '#c0b69a', '#9a9078', '#6e6656'],
+  leafshingle: ['#b2c870', '#8aa84e', '#68883a', '#4a6a2c', '#30481e']};
 const SHUTTER = ['#4a7a5a', '#4a6a9a', '#9a4a3a', '#6a5a3a', '#3a6a6a', '#7a5a8a'];
 const BANNER = [['#b83a3a', '#f2c55e'], ['#3a5aa8', '#f2e8d0'], ['#2e7a4e', '#f2c55e'], ['#6a3a8a', '#e8dcc0'], ['#1e1e2a', '#c8402e'], ['#c8962e', '#3a2414']];
 const STRIPE = [['#d8483c', '#f4ecd8'], ['#3a6ab8', '#f2d266'], ['#3a8a5a', '#f4ecd8'], ['#8a4aa8', '#f2d266'], ['#e08a2a', '#7a2a2a']];
@@ -58,7 +62,7 @@ const STYLE_KEY = new Map(Object.entries(STYLE).map(([k, v]) => [v, k]));
    kind of place's weather on its walls: the damp, the splashed earth, the salt or the frost at a wall's foot (foot: its
    colour, how high it climbs, how strong), the streaks run down from the eaves (streak, streakK), broad stains (stain),
    and how often a patch of plaster has fallen to show the wattle or the stone under it (fall) */
-export const TRIM_OF = {plaster: 'timber', wattle: 'timber', logs: 'timber', planks: 'timber', whitewash: 'stone', stone: 'stone', brick: 'stone', darkstone: 'cindertrim'};
+export const TRIM_OF = {plaster: 'timber', wattle: 'timber', logs: 'timber', planks: 'timber', whitewash: 'stone', stone: 'stone', brick: 'stone', darkstone: 'cindertrim', livewood: 'carved', carved: 'carved'};
 const CHINK = [pack(166, 152, 124), pack(112, 120, 84)];      // (the logs' chinking: clay, and moss in it)
 export const WEATHERING = {
   town: {foot: [92, 96, 62], footH: 10, footK: .42, streak: [58, 56, 60], streakK: .5, stain: .26, fall: .6},
@@ -66,7 +70,12 @@ export const WEATHERING = {
   port: {foot: [66, 102, 90], footH: 11, footK: .44, salt: [236, 234, 222], streak: [92, 100, 96], streakK: .45, stain: .2, fall: .55},
   hold: {foot: [226, 232, 244], footH: 7, footK: .5, streak: [62, 52, 46], streakK: .4, stain: .3, fall: 0},
   stilt: {foot: [56, 88, 50], footH: 16, footK: .56, streak: [52, 60, 48], streakK: .5, stain: .42, fall: 0},
-  village: {foot: [116, 92, 62], footH: 9, footK: .4, streak: [66, 62, 54], streakK: .4, stain: .28, fall: .8}};
+  village: {foot: [116, 92, 62], footH: 9, footK: .4, streak: [66, 62, 54], streakK: .4, stain: .28, fall: .8},
+  // the new country (iq-m5-187): Larkspire's living walls greened with moss at the foot and streaked by the drip from the
+  // leaves; the fells' stone with lichen and the snow's damp; the forest's edge earthy and mossy
+  weald: {foot: [74, 104, 58], footH: 12, footK: .46, streak: [56, 70, 48], streakK: .5, stain: .3, fall: 0},
+  fells: {foot: [176, 172, 128], footH: 8, footK: .4, streak: [70, 70, 66], streakK: .4, stain: .26, fall: 0},
+  wealdedge: {foot: [86, 96, 58], footH: 11, footK: .44, streak: [60, 62, 50], streakK: .45, stain: .3, fall: .3}};
 /* how each kind of building is built: storeys [min, max], roof shape, a tower, chimneys, a sign, an awning, a banner */
 const USE = {
   home: {st: [1, 2], chim: 1}, inn: {st: [2, 3], chim: 2, sign: 'bed', flowers: 1}, tavern: {st: [2, 2], chim: 1, sign: 'mug'},
@@ -116,6 +125,48 @@ const USE = {
   lifeboathouse: {st: [1, 1], tall: 1.3, wide: 1, steep: 1.1, sign: 'buoy', chim: 0},
   churchhouse: {st: [2, 2], chim: 2, sign: 'ale', flowers: 1},
   prizebooth: {st: [1, 1], tall: 1.2, sign: 'fist', awning: 1},
+  // the third batch (iq-m5-189): Highmoor's rolls room (the library's old wing: two storeys of dressed stone under a hip
+  // roof, dormers, a bundle of rolls over the door) and the Rag Court (one low storey patched with sailcloth, a beggar's
+  // bowl); Saltmere's smack-masters' house (a net) and the Customs House (stone, the Crown's banner, a crown, barred);
+  // Cinderhold's Cutters' Hall (a cut stone) and its great furnace house (one tall storey under a great stack, soot, a
+  // ladle); Hrimgard's ice-fishers' hut (a turf roof, a hook) and the lawspeaker's house (steep, carved gable horns, an
+  // axe); Reedmarsh's knot-cord house (steep, a knot) and the bell boatman's house (a bell); Greywater's militia hall
+  // (long, a bell cote, crossed pikes); Millbrook's sluice house (a mill wheel); Thornby's hedgers' shed (low and wide, a
+  // billhook) and the drovers' bothy (an ox); Fenwick's reed store (tall and steep, a sheaf of reed) and the herb-wife's
+  // cottage (flowers, a leaf); Ashby's carters' shelter (wide, a wheel); Coldwater's pass-keeper's house (two storeys, a
+  // horn) and the refuge (thick, two chimneys, a flame); Gullhaven's driftwood store (low, a shell) and the cliff-men's
+  // hut (an egg); at a fair the mummers' tent (a mask) and the beast show (a paw), a caravan master's pavilion (scales), a
+  // war camp's command tent (a sword), a new village's common hut (an axe), and the fitters' shop (its place's craft:
+  // FITTER_SIGN)
+  rollsroom: {st: [2, 2], imp: 1, roof: 'hip', dormers: 1, chim: 1, sign: 'rolls', quoins: 1},
+  ragcourt: {st: [1, 1], tall: 1.1, poor: 1, chim: 1, sign: 'bowl', awning: 1},
+  smackhouse: {st: [1, 2], chim: 1, sign: 'net', wide: 1},
+  customhouse: {st: [2, 2], imp: 1, roof: 'hip', banner: 1, quoins: 1, chim: 1, sign: 'crown', barred: 1},
+  cuttershall: {st: [2, 2], tall: 1.15, chim: 1, sign: 'facet', banner: 1, quoins: 1},
+  furnacehouse: {st: [1, 1], tall: 1.55, big: 1, soot: 1, chim: 1, bigChim: 1, sign: 'ladle', wide: 1},
+  icehut: {st: [1, 1], chim: 1, sign: 'hook', roofMat: 'turf'},
+  lawhouse: {st: [1, 1], tall: 1.35, steep: 1.35, chim: 1, sign: 'axe', banner: 1, horns: 1},
+  cordhouse: {st: [1, 1], tall: 1.2, steep: 1.3, chim: 1, sign: 'knot'},
+  // the houses' seats (iq-m5-189): the house's great hall, tall under a hip roof, arched doors and its banner in the house's colours (b.cols)
+  seathall: {st: [1, 1], tall: 1.45, imp: 1, roof: 'hip', banner: 1, arched: 1, chim: 2, quoins: 1, wide: 1},
+  bellhut: {st: [1, 1], chim: 1, sign: 'bell'},
+  militiahall: {st: [1, 1], tall: 1.35, wide: 1, chim: 1, sign: 'lances', banner: 1, tower: 'bell'},
+  sluicehouse: {st: [1, 2], chim: 1, sign: 'wheel'},
+  hedgeshed: {st: [1, 1], tall: .95, wide: 1, steep: .9, sign: 'bill', chim: 0},
+  droveyard: {st: [1, 1], chim: 1, sign: 'ox'},
+  reedstore: {st: [1, 1], tall: 1.4, steep: 1.3, wide: 1, sign: 'sheaf', chim: 0},
+  herbhouse: {st: [1, 1], chim: 1, sign: 'leaf', flowers: 1},
+  cartyard: {st: [1, 1], tall: 1.1, wide: 1, sign: 'wheel', chim: 1},
+  passhouse: {st: [2, 2], chim: 1, sign: 'horn', quoins: 1},
+  refuge: {st: [1, 1], tall: 1.15, chim: 2, sign: 'flame', quoins: 1},
+  driftstore: {st: [1, 1], wide: 1, steep: .95, sign: 'shell', chim: 0},
+  eggerhut: {st: [1, 1], chim: 1, sign: 'egg'},
+  mummerscart: {st: [1, 1], tall: 1.2, sign: 'mask', awning: 1},
+  beastwagon: {st: [1, 1], tall: 1.15, sign: 'paw', awning: 1},
+  masterwagon: {st: [1, 1], tall: 1.2, sign: 'scales', banner: 1},
+  commandtent: {st: [1, 1], tall: 1.3, sign: 'sword', banner: 1},
+  settlerhut: {st: [1, 1], chim: 1, sign: 'axe'},
+  fitter: {st: [2, 2], chim: 1, sign: 'shears', awning: 1, flowers: 1},
   // the new districts (round 6, sim/districts.js), each city its own: Highmoor's Merchant Companies' Hall (three storeys,
   // a pyramid tower and the companies' banner, a bale-mark over the door) and glassworks (one tall storey, a great
   // smoking chimney, a goblet sign); Saltmere's ship chandler's (two storeys, an awning, a lantern) and ropewalk (long,
@@ -189,7 +240,10 @@ const GUILD_SHUTTER = '#46586e';
 
 /* Cinderhold's buildings that work with fire (iq-m5-085): a furnace mouth glowing at the foot of a wall, its soot fanned
    up the stone above it, sparks at the mouth, its light on the street at night */
-const HOT = {smithy: 1, forge: 1, anvilhall: 1, bellfoundry: 1, glassworks: 1, pithead: 1, bothy: 1};
+const HOT = {smithy: 1, forge: 1, anvilhall: 1, bellfoundry: 1, glassworks: 1, pithead: 1, bothy: 1, furnacehouse: 1, cuttershall: 1};
+/* the fitters' shop reads its place's own craft (iq-m5-189): furs in Hrimgard, oilcloth in Reedmarsh, ash veils in
+   Cinderhold, sharkskin in Saltmere, silk in Highmoor */
+export const FITTER_SIGN = {hrimgard: 'hide', reedmarsh: 'drop', cinderhold: 'veil', saltmere: 'shark', highmoor: 'spool'};
 /* where a hot building's furnace mouth goes: on the front (A) or side (B) wall, as far from its doors as it can be, at
    least a pace and a half off them and a tile in from the corners; null when no wall has room */
 function furnOf(b, doors){ for (const side of b.w >= 4 ? ['A', 'B'] : ['B', 'A']){ const len = side === 'A' ? b.w : b.h; if (len < 3) continue; let best = null, bd = -1;
@@ -218,10 +272,10 @@ export function makeSpec(b, P){
   const steep = (st.steep || 1)*(u.steep || 1)*(look.roof === 'thatch' ? 1.12 : 1);
   return {kind: 'house', w: b.w, h: b.h, svc: b.svc, seed, storeys, hz, roof, ridge, steep, imp, poor, style: STYLE_KEY.get(st) || 'town', grandPalace: b.grand === 'palace',
     wall: u.wall || look.wall, base: u.wall || (imp || poor ? look.wall : st.base || look.wall), timber: !u.wall && !!st.timber && !imp && !(poor && look.wall === 'wattle' && rf(4) < .5), roofMat: u.roofMat || look.roof,
-    soot: !!(st.soot || u.soot), chim: b.chim || (u.chim != null ? u.chim : 0), big: !!u.big, sign: u.sign, awning: u.awning, banner: G && G.banner || u.banner, flowers: u.flowers || (b.svc === 'home' && !poor && rf(5) < .45 && st.wall !== 'logs'),
+    soot: !!(st.soot || u.soot), chim: b.chim || (u.chim != null ? u.chim : 0), big: !!u.big, sign: b.svc === 'fitter' && FITTER_SIGN[P.id] || u.sign, awning: u.awning, banner: G && G.banner || u.banner, flowers: u.flowers || (b.svc === 'home' && !poor && rf(5) < .45 && st.wall !== 'logs'),
     dormers: u.dormers || (b.svc === 'home' && storeys >= 2 && rf(6) < .35), tower: G && G.tower || u.tower, towers: u.towers, ...(G ? {tw: G.tw, grand: b.grand} : {}), arched: u.arched, wide: u.wide, steam: u.steam,
     ...(u.arcade ? {arcade: 1} : {}), ...(u.barred ? {barred: 1, ironDoor: 1} : {}), ...(u.quoins ? {quoins: 1} : {}), ...(u.horns ? {horns: 1} : {}), ...(u.louvre ? {louvre: 1} : {}), ...(u.bigChim ? {bigChim: 1} : {}),
-    shutter: SHUTTER[h0(7) % SHUTTER.length], bannerC: BANNER[h0(8) % BANNER.length], doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side),
+    shutter: SHUTTER[h0(7) % SHUTTER.length], bannerC: b.cols || BANNER[h0(8) % BANNER.length], doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side),
     snow: !u.roofMat && look.roof === 'snow', ...(st.soot ? cinderOf(b, u) : {})};
 }
 /* a building of the Cinder Reach (iq-m5-085): its stone dressed and sooted, iron at its doors and windows, a furnace mouth
@@ -251,7 +305,7 @@ function guildSpec(b, P, st, seed, h0){
 export function guildKey(b, P){ const sp = makeSpec(b, P);
   return (P.id || 'hall') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.raising ? ':r' + sp.raising : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join('') + (P.banner ? ':' + P.banner.join('') : '') + (P.arms ? ':' + P.arms.div + '/' + P.arms.em : ''); }      // (the guild's livery: new colours, new banners, sim/livery.js)
 function tentSpec(b, P, st, seed, u, rf){
-  const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune';
+  const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune' || b.svc === 'mummerscart' || b.svc === 'beastwagon';
   const ground = P.region === 'frostspine';
   return {kind: 'tent', w: b.w, h: b.h, svc: b.svc, seed, hz: big ? 14 : 8, roof: big && rf(1) < .5 ? 'hip' : 'gable', ridge: b.w >= b.h ? 'x' : 'y', steep: big ? 1.15 : 1.3, storeys: 1,
     wall: 'canvas', base: 'canvas', roofMat: 'canvas', stripes: stripes ? (b.svc === 'fortune' ? STRIPE[3] : STRIPE[(seed >>> 4) % STRIPE.length]) : null, snow: ground, pennant: BANNER[(seed >>> 6) % BANNER.length],
@@ -280,7 +334,15 @@ const ICON = {
   ale: ['######', '#####.', '.####.', '.####.', '..##..', '.####.'], fist: ['.####.', '######', '######', '#####.', '.####.', '..##..'],
   // the new districts (round 6)
   bale: ['######', '#.##.#', '##..##', '##..##', '#.##.#', '######'], glass: ['######', '#....#', '.#..#.', '..##..', '..##..', '.####.'], rope: ['.####.', '#....#', '#.##.#', '#.##.#', '#....#', '.####.'],
-  assay: ['#.##.#', '######', '#.##.#', '......', '.####.', '..##..'], bell: ['..##..', '.####.', '.####.', '.####.', '######', '..##..'], hide: ['#....#', '.####.', '.####.', '######', '.####.', '#....#']};
+  assay: ['#.##.#', '######', '#.##.#', '......', '.####.', '..##..'], bell: ['..##..', '.####.', '.####.', '.####.', '######', '..##..'], hide: ['#....#', '.####.', '.####.', '######', '.####.', '#....#'],
+  // the third batch (iq-m5-189)
+  rolls: ['.####.', '#....#', '.####.', '.####.', '#....#', '.####.'], bowl: ['......', '#....#', '#....#', '.####.', '..##..', '.####.'], net: ['#.#.#.', '.#.#.#', '#.#.#.', '.#.#.#', '#.#.#.', '.#.#.#'],
+  crown: ['#.##.#', '#.##.#', '######', '######', '.####.', '......'], facet: ['..##..', '.#..#.', '######', '#.##.#', '.#..#.', '..##..'], ladle: ['#.....', '.#....', '..#...', '..####', '..####', '...##.'],
+  hook: ['..##..', '...#..', '...#..', '#..#..', '#..#..', '.##...'], axe: ['.###..', '#####.', '.####.', '..#...', '..#...', '..#...'], knot: ['.##...', '#..#..', '#.##.#', '.##..#', '...#.#', '....#.'],
+  ox: ['#....#', '.####.', '######', '.####.', '.#..#.', '.#..#.'], bill: ['.###..', '#..#..', '...#..', '...#..', '...#..', '...#..'], leaf: ['...###', '..####', '.####.', '####..', '.#....', '#.....'],
+  wheel: ['.####.', '#.##.#', '######', '######', '#.##.#', '.####.'], shell: ['.####.', '#.##.#', '#.##.#', '######', '.####.', '..##..'], egg: ['..##..', '.####.', '.####.', '######', '######', '.####.'],
+  mask: ['######', '#.##.#', '######', '######', '#....#', '.####.'], paw: ['#.#.#.', '......', '.###..', '#####.', '#####.', '.###..'], drop: ['..#...', '.###..', '.###..', '#####.', '#####.', '.###..'],
+  veil: ['######', '######', '#.##.#', '######', '.#..#.', '..##..'], shark: ['...#..', '..##..', '.###..', '####..', '######', '......'], spool: ['######', '.####.', '.#..#.', '.####.', '.####.', '######']};
 
 /* paints spec sp into a canvas: returns {cv, ox, oy (the canvas's top-left relative to the footprint's top corner on
    screen), strips [{x, y0, y1, k}], wins [x, y, w, h], glass, chim [x, y, soot], ridges [[x0, y0, x1, y1]], px} */
@@ -413,6 +475,17 @@ export function paint(sp){
         if (lz < 1) return hh(u | 0, li, sd + 152) < .3 ? CHINK[1] : CHINK[0];
         const kx = (u + li*37) % 41; if (kx < 2.6 && lz > 1.5 && lz < 4.5 && hh(Math.floor((u + li*37)/41), li, sd + 153) < .5) return kx < 1.2 ? R[4] : R[3];      // a knot
         return lz < 1.8 ? R[g < .3 ? 0 : 1] : lz < 3.2 ? R[g < .6 ? 1 : 2] : lz < 4.6 ? R[g < .5 ? 2 : 3] : R[3]; }
+      case 'carved': return ashlarAt(R, u, z);      // (the Wealdkin's dressed pale stone, iq-m5-187)
+      case 'livewood': { /* living timber (iq-m5-187, Larkspire): upright trunks grown side by side, each rounded (lit on its
+           left, shaded to its right), the grain running up it in long streaks, a band of carved knotwork every storey and,
+           now and then, a living twig of leaves breaking out of the wall */
+        const tw = 8, ti = Math.floor(u/tw), pu = u - ti*tw, tt = hh(ti, 7, sd + 191);
+        if (pu < .9) return R[4]; if ((z | 0) % SH === SH - 3 || (z | 0) % SH === SH - 1) return R[pu < 3 ? 1 : 2];      // the carved band
+        if ((z | 0) % SH === SH - 2) return ((u | 0) + ((z / SH) | 0)) % 3 ? R[3] : R[1];
+        const gr = hh(u | 0, Math.floor(z/7), sd + 192); let c = R[pu < 2.4 ? 0 : pu < 5.2 ? 1 : pu < 7 ? 2 : 3]; if (gr < .1) c = R[Math.min(4, (pu < 2.4 ? 0 : pu < 5.2 ? 1 : 2) + 1)];
+        if (tt > .86) c = tintc(c, 176, 172, 160, .25);      // an older trunk, gone silver
+        if (hh(ti, Math.floor(z/9), sd + 193) < .025 && pu > 2 && pu < 6) return pack(98, 142, 68);      // a living twig
+        return c; }
       case 'planks': { if (!WX){ const pu = u % 5; return pu < 1 ? R[4] : pu < 2 ? R[1] : R[hh(Math.floor(u/5), 0, sd) < .4 ? 2 : 3]; }
         /* boards and battens (iq-m5-086, Reedmarsh): broad boards of their own tones with their grain running up them, a
            batten over each seam lit on its edge, the nails' heads, now and then a board newer than the rest */
@@ -537,6 +610,13 @@ export function paint(sp){
         let c = r < .9 ? R[n < .2 ? 0 : 1] : R[n < .1 ? 0 : n < .75 ? 1 : 2];
         const pv = vnoise(s, q, 14, sd + 88); if (pv > .7) c = tintc(c, 120, 110, 130, .12); else if (pv < .25) c = tintc(c, 70, 84, 112, .1);      // slates of a few quarries, in broad patches
         if (t > .8 && vnoise(s, q, 4, sd + 89) > .8 - (t - .8)*.8) c = tintc(c, 104, 128, 70, .45);      // moss on the lowest courses
+        return c; }
+      case 'leafshingle': { /* leaf shingles (iq-m5-187): rows of pointed leaf-shaped shingles, each overlapping the row
+           below, lit along its midrib and darker at its point's shadow; the greens of a few seasons in broad patches */
+        const course = Math.floor(q/4), r = q % 4, off = (course & 1)*3, li = Math.floor((s + off)/6), lu = (s + off) - li*6, n = hh(li, course, sd + 194);
+        if (t > .97) return R[3]; if (t < .05) return R[(s | 0) % 4 < 2 ? 1 : 2];
+        const tip = Math.abs(lu - 3) + r*.9; if (tip > 4.2) return R[4]; if (r >= 3.3) return R[3];
+        let c = R[lu > 2.5 && lu < 3.5 ? 0 : n < .3 ? 1 : 2]; const pv = WX ? nAt(THV, s, q) : .5; if (pv > .7) c = tintc(c, 150, 170, 80, .2); else if (pv < .26) c = tintc(c, 90, 110, 60, .18);
         return c; }
       case 'slate': case 'darkslate': case 'blue': { const course = Math.floor(q/3), r = q % 3, off = (course & 1)*4, ti = Math.floor((s + off)/7);
         if ((s + off) % 7 < 1) return R[4]; if (r >= 2.2) return R[3]; const n = hh(ti, course, sd); let c = R[n < .15 ? 0 : n < .8 ? 1 : 2];

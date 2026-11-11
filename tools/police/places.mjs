@@ -49,6 +49,10 @@ export async function data(){
     if (!LI.ACTIVITIES.some(a => a.feast === k)) out.push(F('error', 'feasts', `Nobody can take part in ${Fe.name}.`, 'src/sim/life.js')); }
   // every signature set piece is staged in the town
   for (const key of Object.keys(HP.PIECES).filter(k => k.startsWith('sig:'))){ const ev = key.slice(4); for (const k of HP.piecesFor(key)) if (!(TS.SCRIPTED[k] || []).includes(ev)) out.push(F('error', 'happen', `The signature "${ev}" is played as a ${k}, which has no staging for it.`, 'src/view/townstage.js')); }
+  // every set piece is noted when its thing happens (iq-m5-189): a feast's by the events director under its own key, any
+  // other activity's by the life engine (SIG_PIECE) the first time the Company goes to it that day; else it is never played
+  for (const a of LI.ACTIVITIES){ if (a.feast){ if (!HP.PIECES['sig:' + a.feast]) out.push(F('error', 'happen', `The feast "${a.feast}" has no set piece in the town.`, 'src/sim/happen.js')); continue; }
+    if (HP.PIECES['sig:' + a.id] && LI.SIG_PIECE && !LI.SIG_PIECE[a.id] && !PL.FEASTS[a.id]) out.push(F('error', 'happen', `The set piece "${a.id}" is never noted: the life engine has no line for it (SIG_PIECE).`, 'src/sim/life.js')); }
   // the lantern festival floats lanterns down a river: only where one runs (the spec's slip)
   const lan = EV.EVENTS.find(e => e.id === 'lanterns'); for (const P of W.PLACES) if (lan && lan.need({P, g: {realm: {rivals: {list: []}, cult: {threat: 0}}}}) && !PL.onRiver(P)) out.push(F('error', 'events', `The lantern festival can come to ${P.name}, which has no river to float them on.`, 'src/sim/events.js'));
   // street events in their country
@@ -130,11 +134,13 @@ export async function scenes(){
 /* the scenes' maps: every spot their beats walk to is on open ground the Company can reach from where it comes in */
 export async function sceneMaps(){
   const out = [], SC = await imp('src/sim/scene.js'), PA = await imp('src/sim/path.js'), { T } = await imp('src/sim/dungeon.js');
-  for (const [map, land] of [['gallery', {terrain: 'ash', region: 'cinder'}], ['gallery', {terrain: 'ash', region: 'cinder', open: true}], ['hunt', {terrain: 'peaks', region: 'frostspine'}], ['lists', {terrain: 'farm', region: 'heartland'}]]) for (const seed of [1, 7, 23]){
+  for (const [map, land] of [['gallery', {terrain: 'ash', region: 'cinder'}], ['gallery', {terrain: 'ash', region: 'cinder', open: true}], ['hunt', {terrain: 'peaks', region: 'frostspine'}], ['lists', {terrain: 'farm', region: 'heartland'}], ['gullrock', {terrain: 'farm', region: 'heartland'}]]) for (const seed of [1, 7, 23]){
     const d = SC.buildArea(seed, map, land), st = d.spots.start, at = `src/sim/scene.js (${map}${land.open ? ', broken through' : ''})`;
     for (const [k, p] of Object.entries(d.spots)){ if (k === 'cover' || k === 'seats' || !Array.isArray(p) || Array.isArray(p[0])) continue; const i = Math.floor(p[1])*d.W + Math.floor(p[0]);
-      if (i < 0 || i >= d.W*d.H || d.tiles[i] !== T.FLOOR){ out.push(F('error', 'scenes', `The ${map} map's spot "${k}" is not on open ground.`, at)); continue; }
-      if (!PA.findPath(d, st[0], st[1], p[0], p[1])) out.push(F('error', 'scenes', `The ${map} map's spot "${k}" cannot be reached from the way in.`, at)); }
+      if (k !== 'boat' && (i < 0 || i >= d.W*d.H || d.tiles[i] !== T.FLOOR)){ out.push(F('error', 'scenes', `The ${map} map's spot "${k}" is not on open ground.`, at)); continue; }
+      const from = d.ferry && !['start', 'set'].includes(k) ? d.spots.land : st;      // (Gull Rock, iq-m5-189: the island's spots from where the smack lands them)
+      if (k === 'boat'){ if (d.tiles[i] === T.FLOOR) out.push(F('error', 'scenes', `The ${map} map's boat is moored on dry ground.`, at)); continue; }
+      if (!PA.findPath(d, from[0], from[1], p[0], p[1])) out.push(F('error', 'scenes', `The ${map} map's spot "${k}" cannot be reached from ${from === st ? 'the way in' : 'the landing'}.`, at)); }
     if (map === 'gallery' && !(d.olights || []).length) out.push(F('warn', 'scenes', 'The deep seam\'s gallery has no lamps: it would be pitch dark.', at)); }
   return out;
 }
@@ -142,7 +148,7 @@ export async function sceneMaps(){
    looked into, the Company never sets out with someone still down the seam or out on the hunt, wounds only of hours */
 export async function simScenes({stays = 10} = {}){
   const out = [], G = await imp('src/sim/guild.js'), LI = await imp('src/sim/life.js'), W = await imp('src/sim/world.js'), R = await imp('src/sim/realm.js'), IT = await imp('src/sim/items.js'), RN = await imp('src/sim/rng.js'), PL = await imp('src/sim/places.js'), TR = await imp('src/sim/trip.js');
-  for (const pid of ['cinderhold', 'hrimgard', 'highmoor', 'reedmarsh', 'coldwater']){ const P = W.placeById(pid);
+  for (const pid of ['cinderhold', 'hrimgard', 'highmoor', 'reedmarsh', 'coldwater', 'saltmere']){ const P = W.placeById(pid);
     const g = G.newGuild(); g.realm.seed = 41; g.realm.rank = 'D'; g.rooms = {maproom: 3, tavern: 1}; R.chart(g); const r = RN.rng(41);
     for (const h of Object.values(g.heroes)){ h.lv = 30; h.gear = {}; for (const s of IT.SLOTS) if (s !== 'ring2') h.gear[s] = IT.makeItem(r, 30, 0, 'rar', {slot: s}); }
     g.gold = 1600; g.clock = 9*R.HOUR; g.realm.lastHour = 9; let bouts = 0, stayN = 0, maxW = 0, left = 0;
@@ -155,6 +161,7 @@ export async function simScenes({stays = 10} = {}){
     if (pid === 'cinderhold'){ const S = (g.realm.seam || {}).cinderhold; if (!S || !S.marks) out.push(F('warn', 'deep seam', `${stays} stays in Cinderhold and the deep seam never broke through.`, 'src/sim/placescenes.js PS_TUNE.seam')); else out.push(F('info', 'deep seam', `${stays} stays in Cinderhold: ${S.shifts} shifts, ${S.marks} breakthroughs (${S.finds.map(f => f.k).join(', ')}).`, 'src/sim/placescenes.js')); }
     if (pid === 'hrimgard'){ const Hn = g.realm.hunt || {}; if (!Hn.n) out.push(F('warn', 'long hunt', `${stays} long stays in Hrimgard and the Company never rode the Long Hunt.`, 'src/sim/places.js FEASTS.longhunt')); else out.push(F('info', 'long hunt', `Hrimgard: the Long Hunt ridden ${Hn.n} times, the beast brought down ${Hn.won}.`, 'src/sim/placescenes.js')); }
     if (pid === 'highmoor'){ if (bouts > 1) out.push(F('error', 'kings lists', `A stay in Highmoor saw ${bouts} bouts of the King's Lists (one a visit).`, 'src/sim/life.js listsOk')); const lg = (g.realm.lists || {}).log || []; if (!lg.length) out.push(F('warn', 'kings lists', `${stays} stays in Highmoor and no bout of the King's Lists.`, 'src/sim/life.js')); else out.push(F('info', 'kings lists', `Highmoor: ${lg.length} bouts in ${stays} stays, ${lg.filter(q => q.won).length} won.`, 'src/sim/placescenes.js')); }
+    if (pid === 'saltmere'){ const Gr = g.realm.gull || {}; if (!Gr.n) out.push(F('warn', 'gull rock', `${stays} stays in Saltmere and the Company never sailed to Gull Rock.`, 'src/sim/gullrock.js gullCtx')); else if (Gr.n > stays) out.push(F('error', 'gull rock', `${Gr.n} sails to Gull Rock in ${stays} stays (once a stay).`, 'src/sim/gullrock.js')); else out.push(F('info', 'gull rock', `Saltmere: ${Gr.n} sails to Gull Rock in ${stays} stays (${Gr.rough || 0} rough, the sea cave fought ${Gr.cave || 0}, cleared ${Gr.won || 0}, ${Gr.leads || 0} relic leads).`, 'src/sim/gullrock.js')); }
     if (!heard.length) out.push(F('warn', 'legends', `${stays} stays in ${P.name} and the Company never heard its legend.`, 'src/sim/life.js beginStay'));
     else out.push(F('info', 'legends', `${P.name}: ${heard.length > 1 ? 'its legends' : 'its legend'} heard; ${done ? 'looked into' : 'not looked into yet'}.`, 'src/sim/legends.js'));
     if (left) out.push(F('error', 'continuity', `In ${P.name} the Company set out ${left} time${left > 1 ? 's' : ''} with someone still in a scene (down the seam, out on the hunt).`, 'src/sim/trip.js'));
@@ -179,6 +186,7 @@ export async function simScenes({stays = 10} = {}){
 export async function batch2(){
   const out = [], PL = await imp('src/sim/places.js'), PT = await imp('src/sim/pastimes.js'), LI = await imp('src/sim/life.js'), EV = await imp('src/sim/events.js'), CU = await imp('src/sim/curios.js'), CA = await imp('src/view/curioart.js');
   const TI = await imp('src/view/tips.js'), W = await imp('src/sim/world.js'), EP = await imp('src/sim/epithets.js'), FR = await imp('src/sim/friends.js'), at = 'src/sim/pastimes.js';
+  const PU3 = await imp('src/sim/pursuits.js');
   for (const k of Object.keys(PL.FEASTS)) if (!EV.FEAST_LINE[k]) out.push(F('error', 'feasts', `The feast "${k}" has no line for the events director: it would fail the hour it starts.`, 'src/sim/events.js FEAST_LINE'));
   for (const id of PT.PASTIMES){ const a = LI.ACTIVITIES.find(x => x.id === id); if (!a){ out.push(F('error', 'batch two', `"${id}" is worked out by sim/pastimes.js but is not an activity.`, 'src/sim/life.js')); continue; }
     if (!a.out.some(o => o[1].pt)) out.push(F('error', 'batch two', `The activity "${id}" never asks sim/pastimes.js what it comes to.`, 'src/sim/life.js'));
@@ -187,7 +195,7 @@ export async function batch2(){
     if (!t || !t.how) out.push(F('error', 'curios', `The prize ${c.name} has no tip saying how it is got.`, 'src/view/placetips.js'));
     if (!CA.CURIO_SHAPES.includes(c.shape)) out.push(F('error', 'curios', `The prize ${c.name} has no icon (shape "${c.shape}").`, 'src/view/curioart.js'));
     if (!c.src.every(a => LI.ACTIVITIES.some(x => x.id === a))) out.push(F('error', 'curios', `The prize ${c.name} is given by something that is not an activity.`, 'src/sim/places.js PRIZES'));
-    if (!PT.PASTIMES.includes(c.src[0]) && !LI.ACTIVITIES.some(x => x.id === c.src[0] && x.out.some(o => o[1].keep === c.id))) out.push(F('error', 'curios', `Nothing ever gives the prize ${c.name}.`, at)); }
+    if (!PT.PASTIMES.includes(c.src[0]) && !PU3.PURSUITS.includes(c.src[0]) && !LI.ACTIVITIES.some(x => x.id === c.src[0] && (x.ps || x.out.some(o => o[1].keep === c.id)))) out.push(F('error', 'curios', `Nothing ever gives the prize ${c.name}.`, at)); }      // (the third batch's are given by sim/pursuits.js, or its scenes, iq-m5-189)
   for (const P of W.PLACES.filter(p => !p.dyn)){
     if (!/^Saint /.test(PL.saintOf(P))) out.push(F('error', 'batch two', `${P.name} has no saint of its own.`, 'src/sim/places.js saintOf'));
     if (P.kind === 'village' && !CU.CURIOS['pz_badge_' + P.id]) out.push(F('error', 'curios', `${P.name} gives no saint's badge at its wake.`, 'src/sim/curios.js'));
@@ -240,5 +248,74 @@ export async function batch2Sim({stays = 8} = {}){
     if (P.kind === 'village' && !n.wake) out.push(F('info', 'batch two', `${stays} long stays in ${P.name} and its wake did not come round (it comes every two or three festival months).`, 'src/sim/places.js FEASTS.wake')); }
   if (wmax > 6) out.push(F('warn', 'hard but fair', `A hero came out of the batch's things with a wound of ${Math.round(wmax)} hours (an hour or two at most is meant).`, 'src/sim/pastimes.js'));
   if (!faults) out.push(F('info', 'batch two', `Played ${stays} long stays in each lasting place: ${Object.entries(WANT).map(([p, a]) => `${a} ${(seen[p] || {})[a] || 0}`).join(', ')}; renown over all those stays, by place: ${Object.entries(renown).map(([p, v]) => `${p} ${v}`).join(', ')}.`, 'src/sim/pastimes.js'));
+  return out;
+}
+
+/* ------------------------------------------------------------------ the third batch (iq-m5-189): the rest of the place ideas
+   data   every idea of docs/m5-places-ideas.json not yet built before is now: its activities exist and ask sim/pursuits.js
+          (or are a scene), its signature has a building with a tip, its feasts a line and a tip, its prizes a tip with a
+          HOW and an activity that gives them, its words plain (the language engine's rules)
+   world  every lasting place's new buildings stand and can be walked into (the generic check above holds them); the
+          dynamic places (a caravan, a war camp, a fair, a new village) build theirs too
+   sim    long stays in every place the batch lives in: how often each thing happens, the worst wound (an hour or two),
+          renown from the batch per place (capped), no unfilled text, NaN or undefined in the life log */
+const IDEA_SKIP = new Set(['hm-kings-lists', 'ch-deep-seam', 'hg-long-hunt']);
+export async function batch3(){
+  const out = [], PL = await imp('src/sim/places.js'), PU = await imp('src/sim/pursuits.js'), LI = await imp('src/sim/life.js'), EV = await imp('src/sim/events.js'), CU = await imp('src/sim/curios.js');
+  const TI = await imp('src/view/tips.js'), LG = await imp('tools/police/language.mjs'), fs = await import('fs'), at = 'src/sim/pursuits.js';
+  const ideas = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/m5-places-ideas.json'), 'utf8')), srcAll = fs.readdirSync(path.join(ROOT, 'src/sim')).map(f => fs.readFileSync(path.join(ROOT, 'src/sim', f), 'utf8')).join('\n');
+  const acts = new Map(LI.ACTIVITIES.map(a => [a.id, a]));
+  for (const I of ideas){ if (I.batch1 || IDEA_SKIP.has(I.id) || !PU.IDEAS[I.id]) continue;      // (the first two batches' ideas are held by their own checks)
+    if (!srcAll.includes(`'${I.id}'`)) { out.push(F('error', 'batch three', `The place idea "${I.name}" (${I.id}) is not built.`, at)); continue; }
+    const ids = PU.IDEAS[I.id]; if (!ids) continue;      // (the first two batches' ideas are held by their own checks)
+    if (!ids.length) out.push(F('error', 'batch three', `"${I.name}" has no activity that plays it.`, at));
+    for (const id of ids){ const a = acts.get(id); if (!a){ out.push(F('error', 'batch three', `"${I.name}"'s activity "${id}" does not exist.`, 'src/sim/life.js')); continue; }
+      if (!a.ps && !a.out.some(o => o[1].pu)) out.push(F('error', 'batch three', `The activity "${id}" never asks sim/pursuits.js what it comes to.`, 'src/sim/life.js'));
+      if (!a.ps && !PU.PURSUITS.includes(id)) out.push(F('error', 'batch three', `Nothing works out what "${id}" (${I.name}) comes to.`, at)); }
+    const S = PL.SIGS[I.id]; if (S && !TI.tipOf('sig:' + I.id)) out.push(F('error', 'batch three', `"${I.name}" has no tip.`, 'src/view/placetips.js'));
+    if (!S && !TI.tipOf('sig:' + I.id)) out.push(F('error', 'batch three', `"${I.name}" has neither a signature nor a tip.`, 'src/view/placetips.js'));
+    if (S) for (const s of [S.what, S.forWhat]) for (const R of LG.wordFaults(s)) out.push(F('error', 'words', `"${I.name}": ${R.what || R.id}.`, 'src/sim/places.js SIGS')); }
+  for (const id of PU.PURSUITS) if (!acts.has(id)) out.push(F('error', 'batch three', `"${id}" is worked out by sim/pursuits.js but is not an activity.`, at));
+  for (const k of ['furnace', 'lowwater', 'hedgelay', 'drovers', 'moontide']){ if (!PL.FEASTS[k]){ out.push(F('error', 'feasts', `The feast "${k}" is gone.`, 'src/sim/places.js')); continue; }
+    if (!EV.FEAST_LINE[k]) out.push(F('error', 'feasts', `The feast "${k}" has no line for the events director.`, 'src/sim/events.js FEAST_LINE')); }
+  const P3 = PL.PRIZES.slice(PL.PRIZES.findIndex(p => p[0] === 'pz_thread'));
+  for (const p of P3){ const c = CU.CURIOS[p[0]], t = TI.tipOf('curio:' + p[0]); if (!c) { out.push(F('error', 'curios', `The prize ${p[1]} is not a curio.`, 'src/sim/curios.js')); continue; }
+    if (!t || !t.how) out.push(F('error', 'curios', `The prize ${p[1]} has no tip saying how it is got.`, 'src/view/placetips.js'));
+    if (!srcAll.includes(`'${p[0]}'`.replace(/^'|'$/g, '')) || (srcAll.split(p[0]).length < 3)) out.push(F('warn', 'curios', `Nothing seems to give the prize ${p[1]} (${p[0]} is named only in its table).`, at)); }
+  return out;
+}
+export async function batch3World(){
+  const out = [], PL = await imp('src/sim/places.js'), CM = await imp('src/view/citymap.js'), at = 'src/view/citymap.js';
+  // the dynamic places' own buildings: a caravan, a war camp, a fair and a new village, made up as sim/changes.js makes them
+  const fake = [{id: 'dyntest_caravan1', name: 'The Saffron caravan', kind: 'camp', dyn: 'caravan', region: 'heartland', size: 1, pop: 16, districts: ['camp'], services: ['tradepost', 'market', 'stables', 'board']},
+    {id: 'dyntest_war1', name: 'House Varrow\'s war camp', kind: 'camp', dyn: 'war', house: 'varrow', region: 'heartland', size: 1, pop: 20, districts: ['camp'], services: ['barracks', 'smithy', 'temple', 'board']},
+    {id: 'dyntest_fair1', name: 'Hob\'s Fair', kind: 'fair', dyn: 'fair', region: 'heartland', size: 1, pop: 30, districts: ['fairground'], services: ['market', 'stage', 'arena', 'tavern', 'board']},
+    {id: 'dyntest_village1', name: 'Newsted', kind: 'village', dyn: 'village', region: 'heartland', size: 1, pop: 18, districts: ['green'], services: ['inn', 'shrine', 'board']}];
+  const W = await imp('src/sim/world.js'), node = (W.PLACES.find(p => p.id === 'thornby') || {}).node;
+  for (const P0 of fake){ const P = Object.assign({node, x: undefined, y: undefined}, P0); W.PLACES.push(P);
+    try { const L = CM.buildCity(P.id); for (const s of PL.sigBuildings(P)) if (!L.bld.some(b => b.svc === s)) out.push(F('error', 'batch three', `${P.name} (a ${P.dyn}) has no ${PL.BUILDINGS[s].name}.`, at)); }
+    catch (e){ out.push(F('error', 'batch three', `A ${P.dyn} could not be laid out: ${e.message}.`, at)); }
+    finally { W.PLACES.splice(W.PLACES.indexOf(P), 1); } }
+  return out;
+}
+export async function batch3Sim({stays = 8} = {}){
+  const out = [], G = await imp('src/sim/guild.js'), LI = await imp('src/sim/life.js'), W = await imp('src/sim/world.js'), R = await imp('src/sim/realm.js'), IT = await imp('src/sim/items.js'), RN = await imp('src/sim/rng.js'), PU = await imp('src/sim/pursuits.js'), PL = await imp('src/sim/places.js');
+  const mine = new Set(Object.values(PU.IDEAS).flat()), seen = {}, renown = {}; let wmax = 0, bad = 0;
+  for (const P of W.PLACES.filter(p => !p.dyn && PL.ownOf(p).some(a => mine.has(a)))){ const g = G.newGuild(); g.realm.seed = 5193; g.realm.rank = 'C'; g.rooms = {maproom: 3, tavern: 1, forge: 1}; R.chart(g); const r = RN.rng(7);
+    for (const h of Object.values(g.heroes)){ h.lv = 40; h.gear = {}; for (const s of IT.SLOTS) if (s !== 'ring2') h.gear[s] = IT.makeItem(r, 40, 0, 'rar', {slot: s}); }
+    g.gold = 5000; g.clock = 9*R.HOUR; g.realm.lastHour = 9; LI.fixLife(g); g.life.places[P.id] = {visits: 10, regard: 40, price: 1, fest: -1, last: 0};
+    const n = {}; let ren = 0;
+    for (let i = 0; i < stays; i++){ const party = Object.keys(g.heroes).slice(0, 4); g.realm.trip = {phase: 'home', place: P.id, party, readyAt: g.clock + 72*R.HOUR};
+      for (let k = 0; k < 72; k++){ g.clock += R.HOUR; g.realm.lastHour++; const r0 = g.realm.renown || 0; LI.lifeHour(g);
+        for (const a of Object.values(g.life.acts)) if (a.from === g.realm.lastHour && mine.has(a.id)){ n[a.id] = (n[a.id] || 0) + 1; ren += (g.realm.renown || 0) - r0; }
+        for (const h of Object.values(g.heroes)) if (h.injuredUntil > g.clock) wmax = Math.max(wmax, (h.injuredUntil - g.clock)/R.HOUR); }
+      g.realm.trip = {phase: 'out', kind: 'move', party}; LI.lifeHour(g); for (let k = 0; k < 24*(1 + i % 3); k++){ g.clock += R.HOUR; g.realm.lastHour++; LI.lifeHour(g); } }
+    for (const e of g.life.log || []) if (/undefined|NaN|\{[a-z]+\}|\.\.\./.test(e.text)){ bad++; if (bad < 4) out.push(F('error', 'batch three', `${P.name}'s life log: "${e.text.slice(0, 140)}".`, 'src/sim/pursuits1.js')); }
+    if (!Number.isFinite(g.gold)) out.push(F('error', 'batch three', `${P.name}: the guild's gold is not a number after the stays.`, 'src/sim/pursuits.js'));
+    seen[P.id] = n; renown[P.id] = ren;
+    if (ren > stays*3) out.push(F('info', 'renown caps', `${P.name}: ${ren} renown in ${stays} stays in the hours the batch's things began (the hour's other renown counts too; the batch's own is capped in sim/pursuits1.js and sim/wayfare.js).`, 'src/sim/pursuits1.js'));
+    for (const a of PL.ownOf(P).filter(a => mine.has(a))) if (!n[a]) out.push(F('info', 'batch three', `${stays} long stays in ${P.name} and nobody took up "${a}" (some come round only in their weather, season or feast).`, 'src/sim/life.js')); }
+  if (wmax > 6) out.push(F('warn', 'hard but fair', `A hero came out of the batch's things with a wound of ${Math.round(wmax)} hours (an hour or two at most is meant).`, 'src/sim/pursuits1.js'));
+  out.push(F('info', 'batch three', `Played ${stays} long stays in each place of the third batch: ${Object.entries(seen).map(([p, n]) => `${p} ${Object.entries(n).map(([a, v]) => a + ' ' + v).join(' ')}`).join('; ')}; renown by place: ${Object.entries(renown).map(([p, v]) => `${p} ${v}`).join(', ')}; worst wound ${Math.round(wmax)} h.`, 'src/sim/pursuits.js'));
   return out;
 }
