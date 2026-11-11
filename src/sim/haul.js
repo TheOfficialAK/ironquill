@@ -12,7 +12,7 @@ export const noteFate = (it, how) => { if (it) FATES.set(sig(it), how); };
 export const RANK = {anc: 0, leg: 1, epi: 2, rar: 3, unc: 4, com: 5};
 /* a piece's light copy for the record (what its card needs) */
 export function lite(it){ if (!it) return null; const o = {name: it.name, rar: it.rar, slot: it.slot, kind: it.kind, ic: it.ic, power: it.power, affixes: (it.affixes || []).map(a => Object.assign({}, a))};
-  for (const k of ['base', 'unique', 'temper']) if (it[k] != null) o[k] = it[k]; if (it.sockets) o.sockets = it.sockets.map(q => q && Object.assign({}, q)); return o; }
+  for (const k of ['base', 'unique', 'temper']) if (it[k] != null) o[k] = it[k]; if (it.pw) o.pw = Object.assign({}, it.pw); if (it.sockets) o.sockets = it.sockets.map(q => q && Object.assign({}, q)); return o; }
 /* where a piece is now: {fate: 'worn', who} | 'stash' | 'pack' | 'camp' | 'sold' | 'salvaged' | 'cleared' */
 export function whereNow(g, it){
   const s = sig(it);
@@ -38,4 +38,4 @@ export function findLive(g, it){
   return (g.stash || []).find(q => sig(q) === s) || ((((g.company || {}).pack || {}).items) || []).find(q => sig(q) === s) || null;
 }
 /* the words for where a piece ended */
-export const FATE_WORD = {stash: 'to the stash', pack: 'in the pack', camp: 'at the forward camp', sold: 'sold', salvaged: 'salvaged', cleared: 'sold or left behind', worn: 'worn'};
+export const FATE_WORD = {stash: 'to the stash', pack: 'in the pack', camp: 'at the forward camp', sold: 'sold', salvaged: 'salvaged', learned: 'salvaged, its power learned for the Armourer\'s Roll', cleared: 'sold or left behind', worn: 'worn'};

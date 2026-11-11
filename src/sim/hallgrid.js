@@ -28,6 +28,9 @@ export const HALL_GROWTH = ['', 'The lanes of the old estate are cleared and the
   'The seat of a rank S guild: towers at the gate and banners on every roof.'];
 import { rankOf, hallCondition, STAGES, hallStage } from './hallstage.js';      // (in a small module the start page can read before the game has loaded, iq-m5-088)
 export { hallCondition, STAGES, hallStage };
+/* the founders' memorial's plot on the square's east side (Treasury II, F2): read by view/hallmap.js to dress it while the
+   masons work (iq-m5-198); the same cells buildHall puts it on */
+export const memorialPlot = () => ({x: SQUARE.x + SQUARE.w - 2, y: SQUARE.y + 6, w: 2, h: 3});
 /* how far the great hall has been mended: 0 (the ruin a new guild moves into) to 5 (proud). Every room tier built counts,
    and each rank counts for one (a step every four) */
 export const CONDITION = ['A ruin', 'Patched up', 'Kept', 'Comfortable', 'Fine', 'Proud'];
@@ -246,7 +249,7 @@ export function buildHall(g, opts){
   if (r >= 2){ put('statue', SQUARE.x, SQUARE.y + 1); put('statue', SQUARE.x + SQUARE.w - 1, SQUARE.y + 1); }
   // the founders' memorial (Treasury II, F2; sim/monuments.js): the Company in stone on the square's east side, clear of
   // the way through and of the centrepiece; a plot in scaffolding while the masons work
-  { const ms = memorialState(g), mx = SQUARE.x + SQUARE.w - 2, my = SQUARE.y + 6;
+  { const ms = memorialState(g), {x: mx, y: my} = memorialPlot();
     if (ms === 'built') putV('monument', mx, my, 0, {why: 'structure', cond: 'new'});
     else if (ms === 'raising'){ put('f_scaffold', mx, my); put('f_scaffold', mx + 1, my + 1); put('f_rubble', mx, my + 2); } }
   if (c >= 3) for (const [x, y] of [[SQUARE.x, SQUARE.y + SQUARE.h - 2], [SQUARE.x + SQUARE.w - 1, SQUARE.y + SQUARE.h - 2]]) put('f_lamp', x, y, {light: 'lamp'});

@@ -288,6 +288,10 @@ C.bld_chapterhouse.unused = 'a guild\'s chapter house in a city (the Treasury, i
 for (const u of ['mcompanies', 'glassworks', 'chandlery', 'ropewalk', 'assayhouse', 'bellfoundry', 'meadhall', 'tannery']) C['bld_' + u].unused = 'found only in a city\'s new district, raised with its market or craft hall (sim/districts.js); placed through addWork';
 // a work site while something is built (src/world/works.js): its scaffolding and its dressed stone, in 3D
 M('set', 'scaffold stonepile', {life: {workers: true}});
+// the Guild Quarter's building site by its stages (iq-m5-198, view/buildsite.js): placed by view/hallmap.js on and round a
+// room being raised, never by the placer at large
+M('set', 'blockpile timberstack slatestack mortarboard limetub framestack ginpole sawhorse setline', {life: {workers: true}});
+for (const m of ['timberstack', 'slatestack', 'limetub', 'framestack', 'ginpole', 'sawhorse', 'setline']) set(m, {turn: 4});
 
 /* ------------------------------------------------------------------ facing (30 Oct, the user: "like for market carts in
    town, there should be more than 1 direction it faces right? assuming there is a round market area, a 3 or 4 side cart
