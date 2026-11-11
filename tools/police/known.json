@@ -13,7 +13,7 @@
    "case": "/The UI audit: .* \u00b7 tab-heroes-stash: edge: \"[^\"]*(materials the forge lacked|lacked sent for)[^\"]*\" crosses a slate/",
    "owner": "work-uifix203",
    "expires": "2026-11-25",
-   "why": "The stash's forge-materials line crosses its slate on the SE, the small Android and the 17 Pro installed; the UI fixes' build owns it."
+   "why": "The stash's forge-materials line crosses its slate on the iPhone 17 Pro installed (a target phone), as well as on the SE and the small Android (no longer targets once work-uiguard215 changes the audit's phones); the UI fixes' build owns it."
   },
   {
    "check": "live:the fight plan: every calling, several parties",
