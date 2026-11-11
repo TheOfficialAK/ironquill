@@ -3829,6 +3829,297 @@ notice board", Greywater's board "The notice board", as build 3 renamed its labe
   only (a voice's stamp three times in 2,626 lines, no night in Hollowmere Deep to watch, the giant bosses not built, an
   unplayed path in the tactics check, the cleric's share of lines).
 
+## iq-m5-225 (built as iq-m5-175): the battle AI, build 3 of 4: timing and leaders (8 to 11 Nov, branch `work-tacticsC175`, from main at iq-m5-171, merged with main at iq-m5-186)
+The third of the four builds the user signed off on 7 Nov ("all as recommended", with the two additions: several parties
+fighting together or near each other, and every calling and path). Build 1 gave each side a plan and a kill order, build 2
+its ground; this one is about when, and about the foes' leaders, for both sides in the same build (the proposal's rule).
+
+**Skills spent for a reason (the heroes)** (`sim/tactics.js skillOrder`, `skillGate`, `skillDone`; read in `sim/run.js skillStep`).
+- **A hard fight and an easy one.** The plan now says whether a fight is hard (a master, lieutenant, champion or elite in
+  it, more foes than heroes, two or more of their healers, casters or summoners, or someone already badly hurt;
+  `hardFight`). In an easy fight nothing is held: skills go as soon as they fit, as before, so it ends quickly.
+- **The opening.** For the first four seconds of a hard fight (`TAC.open`) a hero tries marks and rallying cries before the
+  heavy blows; in the rest of a hard fight a mark before the blows it opens the way for.
+- **A mark, then the heavy blow while it is on.** A mark goes on the called foe when it can reach it; a heavy blow (a strike,
+  cleave, chain, blast, line, the Unmaking, falling stars, a curse with real weight) on a foe already laid open goes at
+  once, and one with a mark on its way to its foe (anyone's, the paladin's Hammer of Judgement and the breakers included)
+  waits at most `TAC.combo` (1.6 s) for it. The one striking calls it now and then.
+- **Stuns and snares kept for danger.** In a hard fight a stun, snare, charm or ice tomb goes on the foe about to do harm
+  in reach (`dangerFoe`: a caster, healer or summoner of theirs about to act, a channel under way, a blade on someone at
+  the back, the healer first, a champion on anyone; masters and lieutenants are cut short, not stunned), retargeted from
+  whatever the hero was hitting; with none, it is kept at most `TAC.stunHold` (9 s), then spent on the focus. The one
+  casting it calls it now and then.
+- **The big ones kept for what waits ahead** (`saveFor`). A skill slow to come back (15 s or more) and for harm or a
+  rallying cry (`bigSkill`; never a heal, a revive or a way out) is kept back in a fight that is not hard while a master
+  or lieutenant still to come stands within `TAC.near` (16 paces) of the leader, unless the hero is in trouble or someone
+  is badly hurt; then spent in that fight. The leader says so once a floor, and the chronicle says when they let loose.
+- **Healing and warding ahead of the blow** (`sim/run.js aheadOf`, `selfAheadOf`). The healer reads the telegraphs as
+  everyone does: marked ground about to land (within `TAC.ahead`, 1.6 s) on a hero who will not be out of it (one who has
+  not read it, one caged, a brand's bearer), or a death bolt being cast at someone that nobody is ready to cut short; when
+  it would leave them under a quarter of their health, she wards them (and anyone under the same mark) if her ward is
+  ready, else heals them now, before it lands. Renew, the Beacon and Sanctuary do the same, and a hero's own ward goes up
+  under a bolt or a brand they have read. The telegraphs themselves are unchanged: the same marks, the same time to read
+  them.
+
+**Masters and lieutenants that lead (the foes, 4A)** (`masterCall`, `callFor`, `calledOf`, `guardOf`, `placeAdd`).
+- **A master's call (from Grade V).** Every 11 s (`TAC.call`) a master or lieutenant in the fight singles out the softest
+  hero it can see who is not the tank (the more so when hurt), and for 7 s its servants (those it raised, and those of its
+  own room) turn on that hero together; its own marked moves (the death bolt, the brand, the bone prison, a lieutenant's
+  lash) go to that hero too, as fair as before: the same telegraph, the same time to read it, only who and when change. The
+  tank's taunt still pulls the servants back. Never on someone outside the Company, never on the tank.
+- **Guards (from Grade III).** The two blades nearest a master or lieutenant in its own room step into the way of the hero
+  coming for it (the tank first), standing between them, then fight him. A lieutenant never stands in its master's lair
+  (one holds each floor above the last), so it is the blades round each, master or lieutenant, that guard it.
+- **Summonings placed with intent (from Grade III).** One of each summoning (a master's raised dead, a lieutenant's call, a
+  summoner's lesser things) rises by the back line, beside the softest hero the summoner can see, on the side away from
+  the tank (a bowman a few paces off with a clear shot), always inside the summoner's own room; the rest beside the
+  summoner as before.
+
+**The full plan on the road and in raids** (build 1's softening lifted). Road fights: the foes at their full sharpness by
+grade (`TAC.scene` 1, was .6), the blades taking the leader's call, the tank's line in front of his back line, the ranged
+with their lanes, cover and the healer's pocket (`spotCtx`), and the road's archers behind their own blades (`foeGround`
+formations); no doorways, pulls or regroups on the open road. Raids on the hall: the defenders' kill order puts a raider
+running with a sack first (`TAC.use.raid`), and the raiders' blades aim by role as their archers already did. Everything
+above (skills, heals ahead) runs in both.
+
+**Chokepoints by real battle logic (the user, 8 Nov).** Build 2 left open whether Steady should pull more often; the user
+decided it "based on real world battle logic": real fighters fall back to a chokepoint whenever they are outnumbered or
+under missile fire and one is close, weighing the foe's strength, not only heads. So `doorPlan` (`sim/tactics.js`) no
+longer counts heads: it weighs the foes in the fight against the party (`weightRatio`: each side's standing health times
+the harm it deals a second, a Lanchester reckoning, so two great brutes outweigh three rats and a hurt party weighs less),
+and counts their archers and casters shooting from where the party cannot reach them in a few paces (`shootersOut`: more
+than `TAC.far`, 7 paces, from the line's holder, or behind one of their own blades). The temperament sets the margin
+(`TAC.crowd`): Careful (and the edict "Hold the doorways") at a small one (the foes at 1.15 of the party's weight, or two
+such shooters), Steady at a clear one (1.5, or two), Bold only when badly outmatched (2, or three), since even bold
+fighters use a doorway against a far stronger force. The bare reckoning leaves out armour, healing, draughts and skills,
+so an even fight is set at `TAC.even` (.3) of it, from the first plans of real contracts at Grades II to VII. The safety
+rules of build 2 stand (a cleared passage within a few paces behind, nobody drawn off alone, never in a master's fight,
+the stand-off and hold limits). Measured on 24 real contracts a Charter (the first plan of every fight; most are passages
+held where the line's holder already stands, a pull needing the passage within a few paces behind him):
+
+| Charter, line-up | fights | chokepoints (of them pulls) | one in |
+|---|---|---|---|
+| Steady, the founders | 305 | 3 (0) | 102 |
+| Steady, knight, rogue, warlock, cleric | 302 | 12 (0) | 25 |
+| Careful, knight, rogue, warlock, cleric | 357 | 22 (2) | 16 |
+| Bold, knight, rogue, warlock, cleric | 411 | 5 (1) | 82 |
+
+Steady about one fight in forty over the two line-ups (the stronger founders less, as a stronger party would), Careful one
+in sixteen, Bold one in eighty. Build 2's head count gave Steady about one in thirty passages held and one pull in three
+hundred. A first setting (the even fight at .2, shooters from 6 paces) gave Steady one in nine to fifteen: too often.
+
+**Several parties (the user's first addition).** A party teamed up with the Company keeps its kill order and lanes; a
+master's call never falls on them; the foes reckon with them as before.
+
+**Every calling and path (the second addition).** The timing reads each skill by its kind and cooldown, never by calling:
+every calling's stuns, marks, heavy blows, big skills and heals are timed the same way, and a path's skills with them.
+Note: the default four skills a hero carries (the rarest, then the most used, `sim/skills.js loadout`) rarely include a
+stun or a mark; a player who sets them on the hero page sees them used for a reason (an open question below).
+
+**Calls and marks (5A).** Words for a heavy blow on a marked foe, a stun on danger, a ward or heal ahead (in the speaker's
+own voice, a bubble now and then); the big skills kept and spent, a master's call, its guards and a summoning by the back
+line in the chronicle (once a floor or a fight, the call itself in a speaking master's bubble). The lines kept private as
+the talk rule asks: 8 new kinds, 31 lines. A small crimson mark over the hero a master has called (`view/world.js
+calledMark`, view only), its tip (`tacCalled`) and the handbook's page "How the party fights" extended.
+
+**The user's points 15, 17 and 18 (11 Nov), added to this build.**
+- **(15) Everyone freezing but one hero and the boss.** Found by a freeze detector over real contracts (anyone standing
+  still and not acting for over 3 s while a fight is on, outside a cage, a cast, a camp or sleep; and all but one hero so
+  at once): on main about 6.5 such episodes a fight-minute and 91 group freezes in 12 contracts at Grades II, IV and VI.
+  About 85 of the 91 came at one thing: a master or lieutenant of the Sentinel frame in its bulwark (it bites whoever
+  hits it for 6 s), where every hero who had read it stopped and stood facing it, while the tank, still healing or not
+  yet reading it, and the boss went on. Now a hero holding off steps back out of its reach and circles a little, ready
+  to go back in (`sim/run.js holdOff`). Also: a hero at the edge of a marked area they had read was held quite still
+  until it landed, and a brand walks with its bearer for 4 s, so those near her stood rooted while she moved; now only a
+  mark about to land holds them, never one that walks (`dodgeStep`); and a held passage or place behind the holder is
+  held as a line, turned to the foe and shifting half a pace either way (`shuffle`), and is shorter (`TAC.doorHold` 8 s
+  from 12, the foes' stand-off 5 s from 7). Group freezes fell from 91 to 6 to 10 in the same contracts (56 to 4 for a
+  party of three four levels under), idle episodes by about half.
+- **(15), the rest of it (11 Nov, with the watchdog build's cases).** Two more roots of heroes standing still in a fight
+  with a foe in sight: a berserker going round a master to its flank, the flank spot against a nook's wall where no body
+  fits, stood there a minute (`sideStep`: a spot needs room for a body and a straight way to it, and a flank getting
+  nowhere is let be for six seconds); and a melee hero facing a foe in sight with no way to it, across a gap or behind
+  bars, walked into the wall for good (`heroAct`: after a second and a half it is let be for six seconds and another foe
+  taken, or with none the hero falls back beside the nearest friend). Holding off a bulwark now picks an open spot round
+  it, never one through a wall. Read on the same contracts (the founders at level, Grades I, III, V and VIII, two seeds,
+  a hero still over 3 s with a foe within 6 paces in sight, a cage not counted): main at iq-m5-194 259 times (most of
+  them at a bulwark), this build 6, each of 3 to 4 s and none over 6.
+- **(17) Heroes left standing while the rest move on.** In the same contracts nobody was left more than 12 tiles behind
+  the leader for 20 s outside a fight, before or after; the freezes above were the part of it in a fight. The live check
+  "nobody left behind" (`tools/police/straggle.mjs`) passes on this build: 42 contracts watched, nobody left more than 12 tiles behind for 20 s, the longest anyone was that far behind 8 s (the last-resort walk on the leader's steps used 34 times). On main at iq-m5-194 it failed nine times: Brynja mid-leap as a floor ended was carried to the next floor still in the air and landed at the old floor's landing spot, inside rock (the Long Stair, Grade VII, a party of six, seed 2412), and three heroes stood 20 tiles behind in a Grade VIII lair quest dungeon; the leap is now dropped on falling and on every floor's start (`hurt`, `enterFloor`), and the same contract replayed on main with those two lines has no step onto rock. The user's case (the Greywater Catacombs, an hour on floor 3, the party apart) is the
+  stuck floor and its key, in work-dfix202.
+- **(18) Backing out of a dungeon** (the user: "as long as they feel they can handle it as far as they can, then just
+  back out if they feel in imminent danger, provided its reasonable realistic to exit without feeling like a safety net
+  that takes away any real 'danger' in the game"). The rule as built (`sim/run.js backOut`, `BACKOUT`): taking on a
+  harder dungeon is fine and the party pushes on while it holds; the leader calls the retreat only when the danger is
+  imminent and plain: heroes down (one under Careful, two under Steady, three under Bold, never all but none), those
+  standing at 35% of their health or less on average, and the foes in the fight outweighing them by the plan's own
+  reckoning (`weightRatio`: 1.4 times under Careful, 1.9 Steady, 2.6 Bold). The way out is the way they came (back
+  along the leader's own steps), carrying the fallen, chased, the rear taking a parting blow; it fails when a foe stands
+  across that way, when someone hurt is pinned, or by the odds of a Deathmark fall back (`fallbackChance`, about half),
+  and then they fight on and the danger is real. Twice a contract at most, half a minute apart; a success costs what a
+  fall back costs (a quarter of the finds; the master never saw them, so it does not remember them, and the feed says
+  they backed out, not that they fell back out of the lair). Never in a Deathmark lair (its own fall back), a road scene
+  or a raid. **The read at each stair down** (the user's sign-off of 11 Nov): before going down the Steward reads the
+  floor below as he reads the lair door (`sim/away.js bossOdds` for its lieutenant, or its master on the last floor, by
+  those standing and how hurt they are, a little off as a judgement is: `doorCall`, its own seeded stream); only when the
+  read is under half the Charter's bar (`STAIR.far`), clearly beyond them and not merely hard, they turn back the way
+  they came, at a fall back's cost (`sim/run.js stairRead`; the feed and the chronicle say so, and the leader says it in
+  their voice with an answer). Read for every grade's sites with the founders: fresh at level the floor below reads 1.4
+  to 1.7 times the bar at its lowest, four levels under with three heroes 0.8 to 1.0, eight under 0.7 to 1.0, so it
+  turns them back only once heroes are lost on the way: in the freezes check's 15 contracts (9 at level, 6 four levels
+  under) the stairs were read 41 times and nobody turned back at level or under; retreats there were tried 4 times and got
+  clear twice. Measured (12 contracts each, the founders): at Grades II, IV and VI a retreat was tried 6 times
+  and got clear 3 times (6 of 12 contracts lost); at Grades III and V tried 9 times, clear 3 (5 lost); three heroes four
+  levels under at Grade II tried 6 times, clear 2 (8 lost). A first setting (the rest under 40%, the chokepoint's
+  margins) was tried in most contracts being lost and was tightened. A retreat is tried only in a fight already being
+  lost, and gets clear about a third of the time.
+- Checks: `tools/police/tactics.mjs freezes` (in the live check): the founders at Grades II, IV and VI and three heroes
+  four levels under at Grades II and III: group freezes, a hero idle over 6 s, a hero left behind over 20 s, every
+  retreat only when the danger was plain, tries and successes kept modest (a quarter of the contracts at most, three in
+  four clear at most). The rules' wording in CLAUDE.md (Backing out of a dungeon, Fights never freeze) and the ledger.
+
+**Measured** (main against this build, the same seeds; rough, as the user wants it). At-level wins, the
+founders, `MON=1 node tools/gradetest.mjs 24`:
+
+| Grade | main at iq-m5-194 | this build |
+|---|---|---|
+| I (Sexton's Cellar) | 17/24 (71%) | 24/24 (100%) |
+| II (Drowned Bell Crypt) | 21/24 (88%) | 22/24 (92%) |
+| III (The Pale Watch) | 20/24 (83%) | 24/24 (100%) |
+| IV (Saint Orra's Reliquary) | 17/24 (71%) | 21/24 (88%) |
+| V (Gloamfen Necropolis) | 21/24 (88%) | 20/24 (83%) |
+| VI (The Sunless Abbey) | 21/24 (88%) | 24/24 (100%) |
+| VII (Kingsgrave) | 22/24 (92%) | 21/24 (88%) |
+| VIII (Oswin's Tomb) | 22/24 (92%) | 24/24 (100%) |
+
+(The last small changes after the measure: a master calls the softest it sees, a hurt blade before a whole archer only when badly hurt, and its archers and casters follow the call only onto the back line, else they keep to the soft; the aim audit now counts those that follow a call too, and foe archers from Grade V aim at the back line 34% of the time.) Measured again after the merge with main at iq-m5-194, with the Steward's stun or mark in the four, the voiced calls, the
+read at the stairs and the freezes mended (the last two small changes after it, a hold given up for a friend caught
+alone and a pull only with everyone near the passage, touch about one fight in forty and were not measured again). Main
+runs 71 to 92%, this build 83 to 100%: four grades at every contract won, so the plan with its stuns, marks and no
+frozen heroes makes an at-level party a little stronger than the band's top. Rough, as the user wants it; build 4 (the
+band at every grade) takes it back into 75 to 95%.
+
+The audit's counts, `tools/tactics_measure.mjs` on its 28 contracts, and a new line-up carrying its stuns and marks
+(knight, ranger, rogue, bard with Sunder, Hunter's Mark and Snare, Cheap Shot and Death Mark, Lullaby and Discord; Grades
+III, V and VII, two each):
+
+| measure | main (iq-m5-171) | this build |
+|---|---|---|
+| wins | 22 of 28 | 20 of 28 |
+| fight length (s) | 11.2 | 11.1 |
+| the back line within arm's reach of a melee foe | 7.6% | 8.8% |
+| melee foes in contact with the back line | 9.0% | 10.5% |
+| foe archers and casters aiming at the tank | 63.6% | 64.5% |
+| foe archers and casters aiming at the back line | 16.1% | 18.1% |
+| melee foes aiming at the back line | 4.1% | 5.6% |
+| heroes on the same foe (attackers per target) | 2.66 | 2.67 |
+| heroes on the called foe | 85.2% | 84.1% |
+| target switches per kill | 1.61 | 1.70 |
+| switches leaving a foe under 35% | 37.1% | 38.4% |
+|   of them, the foe still standing a second on | 19.6% | 19.4% |
+| damage wasted on foes already dead | 10.8% | 10.4% |
+| damage taken: tank / front / back | 46% / 24% / 30% | 44% / 22% / 34% |
+| damage taken from marked ground | 50.2% | 50.8% |
+| boss casts cut short (of the cuttable) | 87.3% | 85.8% |
+| skills recovering when the boss is met | 16.4% | 16.3% |
+| the tank in a passage or doorway | 20.5% | 24.7% |
+| healing wasted on full health | 3.6% | 3.7% |
+| taunts per fight | 1.69 | 1.62 |
+| heroes downed per contract | 2.93 | 2.89 |
+| the plan's focus a fallen foe | 1.57% | 1.50% |
+| a hero's target already fallen | 9.48% of ticks | 9.36% of ticks |
+| the leader's calls per fight | 0.56 | 0.53 |
+| passages held per 10 fights (of them pulls) | 0.34 (0.03) | 0.38 (0.04) |
+| regroups per 10 fights | 0.22 | 0.34 |
+| a friend standing in a ranged hero's firing lane (not at the foe) | 8.8% | 8.0% |
+| the back line in cover from foe archers | 50.3% | 48.3% |
+| the cleric's distance from the tank (paces) | 3.49 | 3.44 |
+| foe archers and casters behind one of their blades | 32.6% | 30.2% |
+| stuns and snares on a foe about to do harm | 28.0% of 75 | 50.7% of 69 |
+| big skills spent in a master's or lieutenant's fight | 31.9% of 4354 | 32.0% of 4080 |
+| heavy blows on a foe laid open by a mark | 2.3% of 4979 | 2.6% of 4498 |
+| telegraphed blows met warded or just healed | 21.9% of 1137 | 24.6% of 1079 |
+| a master's servants on the same hero | 76.8% (Grade V up 76.7%) | 75.9% (Grade V up 76.3%) |
+| a guard between the tank and its master | 4.5% | 6.5% |
+| summoned risen within reach of the back line | 53.1% (2.8 paces) | 51.9% (2.8 paces) |
+| computer time per minute of contract (ms) | 552 | 594 |
+
+The line-up carrying its stuns and marks (knight, ranger, rogue, bard: no healer, so every contract lost on both sides; a line-up for counting, not winning):
+
+| measure | main (iq-m5-171) | this build |
+|---|---|---|
+| wins | 0 of 6 | 0 of 6 |
+| skills recovering when the boss is met | 21.2% | 17.0% |
+| heroes downed per contract | 4.33 | 5.50 |
+| stuns and snares on a foe about to do harm | 10.7% of 534 | 49.4% of 405 |
+| big skills spent in a master's or lieutenant's fight | 28.8% of 156 | 26.3% of 160 |
+| heavy blows on a foe laid open by a mark | 87.5% of 343 | 81.9% of 403 |
+| telegraphed blows met warded or just healed | 23.7% of 97 | 16.5% of 121 |
+
+Read (the audit's counts were taken before the merge with iq-m5-178's gear, like for like against main at iq-m5-171): a stun
+or snare goes on a foe about to do harm half the time, from 28% (from 11% in the line-up carrying them); telegraphed blows
+met warded or just healed a quarter of the time, from 22%; the tank in a passage a quarter of the time, from 21% (the
+chokepoint rule), regroups a little more often; a guard between the tank and its master 6.5% of the time, from 4.5%. Other
+counts barely move in the audit's mix, for reasons worth knowing for build 4: the default four skills rarely carry a stun
+or a mark, so heavy blows on a marked foe stay rare (2.6% from 2.3%) unless a player sets them (the marks line-up: 82 to
+88% either way, marks being everywhere); the big skills kept near a lair show in the timing check (none still coming back
+when a master is met) but not in the audit's "skills recovering when the boss is met", which counts every skill at the first
+master or lieutenant, most of them quick (16.3% from 16.4%; the marks line-up 17% from 21%); a master's servants were
+already on one hero three times in four (76%), and a summoning by the back line is one of three or four that rise, whose
+distance from it the audit reads the same (2.8 paces). Fights the same length, damage into the dead the same, computer time
+about a tenth more (594 ms a minute of contract against 552; the machine was heavily loaded, so within its noise).
+
+**Checks.** `tools/police/tactics.mjs` gains `timing()` (live, inside the live check): the line-ups of four to six at Grades
+III, V and VII (quick: V) and one carrying its stuns and marks: stuns in hard fights on the foe about to do harm at least
+45% of the time; the big skills kept near a lair, spent in a master's or lieutenant's fight, never kept in a hard fight,
+and at most a third still coming back when the master is met; heavy blows on a marked foe; heals and wards ahead, and
+whether the blow came; masters' calls from Grade V only, never on an ally or the tank, the servants on the called hero
+while it lasts (45% at least, the taunted left out); guards standing between (a quarter of the time at least); summonings
+by the back line inside their master's room, never further than a few paces from it; every calling casting; fifteen road
+fights on the full plan (none to the limit, the blades on the call), three raids on the full plan (planned, none to the
+bells); a party teamed up at Grade V. The data check: the crimson mark's tip and page, the new calls' words, every
+calling with something to time, the masters' calls from Grade V. `tools/tactics_measure.mjs` counts stuns on danger, big
+skills spent in a master's or lieutenant's fight, heavy blows on a marked foe, telegraphed blows met warded or just
+healed, a master's servants on the same hero, a guard between the tank and its master, and how near the back line the
+summoned rise (from what is on the floor, so main reads the same), and a `marks` line-up. Shots: `tools/shots175.cjs`.
+**Checks run on the final code** (after the merges with main at iq-m5-197 and iq-m5-207): `node tools/police/tactics.mjs freezes`
+pass (15 contracts: 5 group freezes, 5 heroes idle over 6 s, 0 left behind, retreats tried 4, clear 3, 39 stair reads,
+none turned back), the quick live fight-plan check pass (foe archers at the back line from Grade V 34%), `ground` pass, `timing` pass (27 contracts: stuns on danger 66%, 0% big skills still coming back at the master,
+servants on the called 63%, guards between 32%), `data` pass; "nobody left behind" pass (above); the language engine's
+natural talk 0 errors; `node tools/determinism.mjs` same in all 25; `raiddet` same three times; `raidtest` both PASS;
+`scenetest 4 3,15,40,80` no time-outs (the Cult's raid on a town lost once, as before); `continuity 20 30` no breaks;
+`awaycheck` away checks pass.
+Sim change: results of contracts, scenes and raids move; determinism the same; old saves load and play on.
+
+**The user's answers (11 Nov):** (1) yes: where a hero's calling has a stun or a mark, the Steward carries one of them
+in the four, so the timing shows without the player setting it, and a skill the player set by hand is never displaced
+(`sim/skills.js loadout`, `TIMED`: in the place of the Steward's own last pick, never a heal, a revive or the beacon; a
+knight carries Sunder from level 25, a ranger Hunter's Mark, a rogue Cheap Shot, a mage and a warlock their Hex, a bard
+Lullaby, the paladin his Hammer; the berserker and the cleric have none; the tip on carried skills and the handbook say
+so; the data check "the Steward carries a stun or a mark" in `tools/police/tactics.mjs`). (2) No: one lieutenant a floor,
+as built; "lieutenants guarding their master" stays the blades round each master or lieutenant guarding it.
+
+**Talk for every new feature** (the user's rule of 11 Nov): what this build adds is said by the heroes too, in their own
+voices and by how the fight is going, with a friend's answer a moment later (`src/sim/battlecalls.js`): 23 banks over
+the 13 voices, 663 lines (12 calls with their answers, two urgent banks for a fight going badly, the light ones unsaid
+then): a heavy blow on a foe laid open, a stun on the foe about to do harm, a ward or heal ahead, the big skills kept for
+the master and spent in its fight, a hero a master called and their answer, its guards in the way, the retreat called,
+carrying the fallen or covering the rear, the retreat failing and the fight on (and the leader's word back), a straggler
+catching up and the leader's answer. Said through `run.js tacTalkSay` (never the same kind twice inside 9 s, never the
+same line inside the talk memory), `retreatTalk`, `catchUpTalk`; cosmetic, on the banter stream. The lines stay private
+(counts only). Heard in four contracts (three of them under-levelled): 1,041 bubbles, about 200 of them these calls and
+answers, three retreats called. Every line within a battle bubble (40 letters), none stiff, stagey or cheerful in the
+urgent banks; the language engine's natural talk check: 0 errors, one warning (a voice's stamp again within a few lines, 3 in 3,117 lines heard; 1,424 heard in dungeons, 235 answers, names in 3.1%, stamps in 2.4%).
+
+**Open, for build 4:** (1) The Cult's raid on a town, a scene beyond the dungeon, is lost a little more often on its
+bad-luck branch with the full plan on the road (8 of 60 runs against 4 of 60 on main at iq-m5-171; ambushes and bandit
+camps none either way): left for build 4's balance. (2) The dials: how far ahead the big skills are kept (`TAC.near`, 16
+paces: the audit's "skills recovering when the boss is met" did not move), how many of a summoning rise by the back line
+(`TAC.place.n`, 1), the masters' call from Grade V (`TAC.call`), and the chokepoint's calibration (`TAC.even`,
+`TAC.crowd`). (3) At-level wins now 83 to 100% (four grades at 24 of 24): back into the band in build 4.
+
+
 ## iq-m5-201: the G2 follow-up, the gold kept for the Company's gear (11 Nov, branch `work-hire201`, from main at iq-m5-186)
 The user's answers of 8 Nov to G2's three open questions, "as recommended": (1) the guild's level stays as built (the
 Company and the longest-serving hands, as many as the old barracks held); (3) a squad's haul and gems stay in the renown
@@ -4206,7 +4497,7 @@ A new tier on a standing building (`b.retier`) keeps its walls, roof and dressin
 **The Treasury's wings and the memorial (the user's yes, 11 Nov).** The masons also build the Treasury's new wings and the founders' memorial, by the same stages: `sitesOf` reads every site at once (the room project, a wing being raised, the memorial) with its stage by the time it has had (a wing's and the memorial's `start` and `until`, in game hours). A wing is a guild building on its own plot, so it is painted and dressed exactly as a room is. The memorial on the square (`hallgrid.js memorialPlot`, the same cells it stands on) is set out with a line and stone (1), its plinth rising in scaffolding with a gin pole (2), the Company set up in stone under the scaffold (3), the last of it struck with a mortar board left (4); the old flat scaffold sprites there give way to them. The three masons come in for their working day whenever a wing or the memorial is under way, as well as with a project's craftsmen, and share their days between the sites; heroes on BUILD stay at the guild's own room project. The check covers both (every wing's plot painted at every stage; a wing and the memorial laid out at each stage, dressed, never alike, the masons at work), the shots tool takes them (`wing-s1` to `s4`, `memorial-s1` to `s4`).
 
 
-## iq-m5-218: Godhand grows, G3 to G5: five tiers, the look and the Garrison Ward, rivals and raids at scale (11 Nov, branch `work-guild218`, from main at iq-m5-199, merged with main at iq-m5-200 and iq-m5-204)
+## iq-m5-235 (built as iq-m5-218): Godhand grows, G3 to G5: five tiers, the look and the Garrison Ward, rivals and raids at scale (11 Nov, branch `work-guild218`, from main at iq-m5-199, merged with main at iq-m5-200, iq-m5-204, iq-m5-224 and iq-m5-233)
 The guild growth's last three builds (`docs/designs/guild-growth.md`, signed off 7 Nov "ok, all as proposed": B1, the look, F1; the defence party added 8 Nov). Saves treated as reset (the coordinator); nothing to migrate (tiers only grow, the old tiers keep their effects).
 
 **G3, five tiers for every room.** The tavern, infirmary, training yard, archive, forge, armoury, chapel and trophy hall rise through tiers IV and V (`sim/hall.js TIER_FX`, `FIVE_TIER`; the Map Room keeps three, its tiers the grades charted; the treasure room its five levels; the barracks already five). Costs about two and a half times the tier before (tier V 19k to 28k gold), materials and days a little more. Small, capped gains: the tavern five recruits every 1.75 days, then six with one seasoned (sharper, never higher: tiers IV and V never lift recruits' levels); wounds mend in 8 h, then 7 h (the raid's own wound table too); the yard 7%, then 8% of a contract's XP a day (the cap); the archive 85%, 95%; the forge's salvage +90%, +100%, a second hearth working two orders at once at IV (`sim/forge.js forgeTick`, each hearth starting on its own order) and a trip hammer 15% quicker at V; the armoury 55%, 65% quicker and repairs 18%, 20% less; the chapel 2.75x, 3x (stress reads it on the same slower climb, `chapelTier`); the trophy hall 10 and 12 podiums, the mood cap 25% kept. The great hall's condition on the new scale (`sim/hallstage.js hallPoints`, `PROUD` 46): steps 1 to 4 every four points as before, the proudest only past what every room at tier III and the rank once made, so it climbs with tiers IV and V. The Steward builds tiers IV and V only once every room is at tier III, woven between the new beds, each Purse's favourites first (`sim/steward.js LATE_ROOMS`). Words: every room's line by tier, the handbook's Guild Quarter and forge pages.
@@ -4217,11 +4508,34 @@ The guild growth's last three builds (`docs/designs/guild-growth.md`, signed off
 
 **Balance, rough.** Raid test (`tools/raidtest.mjs`, both pass bands PASS): a fresh guild with no vault lost 15% of its raids (main 42%), a fresh strongroom 21% (main 50%; twenty-odd raids each, so read as direction); guarded tier-2 vaults never lost on either. Without the Steward's party the numbers are main's: the party is what holds a young hall a little better, as the user wanted ("so the hall isn't definitely lost"). The long road (`tools/balance.mjs 2 1500 500`, two guilds, Arm, against main at iq-m5-204): at day 1,500 renown 83,284 against 77,503 (+7%), the Company's level 60.5 against 59.1, rank B on both, the roster 48.5 against 60.5. Found on the way: tiers IV and V had starved hiring (17 heroes at day 1,500): past the old beds the Steward hires only above the reserve and the next room's price, and that price was now a tier V. Fixed: a tier IV or V he saves for never holds back a bed, beds wanted come before any tier IV or V, and a tier IV or V wants two and a half times the Purse's margin (`LATE_MARGIN`).
 
-**Talk.** In the talk bank of iq-m5-202 (`src/sim/talkbank.js`): six situations with their live tests (`tier_up` a room raised past tier III, `hall_proud`, `lodging_up` a lodging raised, `ward_muster` the squads at the muster field, `ward_after` the hall after the Steward's party fought, `great_guilds`), each with a hero's lines, exchanges and the household's, `SAMPLES` for the policing, `FEATURES['iq-m5-218']`; and `WARD_SAY` (the warden at the gate, a warden falling back) for the raid's bubbles in `sim/run.js`. `g.hallNews` (from `sim/hall.js finishProject`) and `R.last.wardens` are read only by the talk. Private: counts only.
+**Talk.** In the talk bank of iq-m5-202 (`src/sim/talkbank.js`): six situations with their live tests (`tier_up` a room raised past tier III, `hall_proud`, `lodging_up` a lodging raised, `ward_muster` the squads at the muster field, `ward_after` the hall after the Steward's party fought, `great_guilds`), each with a hero's lines, exchanges and the household's, `SAMPLES` for the policing, `FEATURES['iq-m5-235']`; and `WARD_SAY` (the warden at the gate, a warden falling back) for the raid's bubbles in `sim/run.js`. `g.hallNews` (from `sim/hall.js finishProject`) and `R.last.wardens` are read only by the talk. Private: counts only.
 
 **Checks.** `tools/police/guild218.mjs` (g3 data: tiers, costs, words, tables, caps, the forge's hearths, the hall's condition, the Steward's order, the talk; g4 world: the ward at rank D, its margin, no buildings overlapping, one bed a hero in every lodging and the barracks, every use drawn; g5 sim: rivals five to eighty, the warband four to ten, the bell's eight, the party in every raid, never downed, falling back, replays exact, the MEMBERS tip, the talk). `tools/police/rivals218.mjs [days] [seed]` prints the rivals' rolls along the way. Shots `node tools/shots218.cjs <dir> [prefix] [port] [names]` (DSF for the scale): each room at tier III and V, the ward's buildings, the ward at ranks D and S, zoomed out, at night.
 
 **Open.** The roster runs about a fifth smaller than main's by day 1,500 and renown a little ahead: inside two guilds' spread, not tuned further (rough on purpose). The realm map's "cinder leaves 10% open grass" check fails on main too (10.0%; 10.1 to 10.3% here). The Steward's party softens raids on young halls more than on main (above): the user's word on whether that is the right size. The squads are not yet seen forming up on the muster field and leaving through the ward's gate (they leave from the estate as before; the hall view's leaving lives in `view/leave.js`): a follow-up. The ward's buildings use the guild style's procedural art; a closer look at the Keep at rank S in shots before release.
+## iq-m5-219: epic journeys, E6 to E8 (version iq-m5-228, built as iq-m5-219; 11 Nov, branch `work-epic219`, from main at iq-m5-199)
+The rest of the epic design signed off on 3 Nov (`docs/designs/epic-quests.md`; 7B: the story's epics on top of Acts III to V, so the story runs longer). E1 to E5 (the engine, treks, the new country, foes and puzzles, the pilot) were iq-m5-187.
+
+**E6, the other side epics (`src/sim/epic.js EPICS`, `built: true`).** Each its own country, families, deeps, havens, set pieces with their own words, a master and its card's words (`S.lair`), and rewards:
+- **The Bell on Whitecrown** (Grade V, level 46, Thawmoot to Leaffall; Agnes Thorley at Cragfoot, Maud Ferrers the guide): up from Cragfoot through the hay meadows (alpine flora), the shielings (haven), the Shepherd's Stair (snow), the Ice Fall (snow bridge, the avalanche), the storm hut (a haven with a fight at the door against the Rimeborn), the hermitage's ice caves (a deep in `rimeice`, the Brothers brought out), the bell ridge (the storm roc), the bell rung (the frozen bell-wheel), down on the sled-runners. Rewards: the storm roc's feather, a keepsake, Cragfoot's thanks, a summit cairn with the guild's banner on the realm map (`E.cairns`, `view/realmmap.js`), Maud Ferrers asking to join when a bed is free (through `couriers.js rescueJoinHour`).
+- **The Greenway to Larkspire** (Grade V, level 52; Linnet at Fernhythe): the Weald's edge and the Greenway (weald flora, the Wend's ferryman), the Quiet Glade (a haven with a choice card, CUT THROUGH or GO ROUND, the Charter's call by default: the Wealdkin's regard and half a day), the Wandering Paths (the singing stones), **Larkspire** (a city stage: reached at dusk, listed on the map at once through `world.js HOOKS.syncDyn`, a stay of 18 hours with the makers' counters open in person, `O.city`), Greyrood (a deep), the Grey Heart, clean fire (the roots cleansed), home by the open Greenway. Rewards: the Grey Heart's ash, a lantern of Larkspire, the thanks of Larkspire and Fernhythe, the Cult set back a little, the Wealdkin runner.
+- **The Lost Caravan** (Grade VII, level 72, Hearthfall to Candlemark; Sigrun Pell of the furriers' kin, Ulf the sledge driver): onto the Rimefields (a new budget country `rime`), reading the trail and the whiteout, the frozen mere (haven), the ice crossing, the rime wood with its wolves, the hollow under the ice (the caravan folk freed), the Hollow Wind, the long run home. Rewards: a shard of the Hollow Wind, a furrier's winter cloak, Hrimgard's thanks, one of the rescued asking to join.
+
+**Larkspire's makers (`src/sim/makers.js`, `view/makerssheet.js`, 4A).** Four makers, six one-of-a-kind pieces (the Bow That Sings, Mistweave Cloak, the Quiet Staff, Thornward Mail, the Lantern Blade, Swanmantle), each made at the Company's level as a legendary of its kind within the equip limit, carrying one enchantment of its own (`sim/powers.js MAKER_POWERS`: on `POWERS` but not enumerable, so never rolled, never learned for the Armourer's Roll, the library still 45), played in the fight (`sim/run.js`: one shot in four sings on into a second foe; unseen for the first seconds of a fight; thorns; a held light that bites the Lightless and shadow; spells the Lightless hear from less far off; heals that leave a mending light, `mkGlow`/`glowStep`), drawn with the powers' looks and said by `powertalk.js power_fired`. Known to the Wealdkin opens the first three, Friends the rest, the top step leaf-runes (one enchantment cut into a hero's own epic-or-finer piece with no power, one a hero). In person while the Company is in Larkspire or staying there on the Greenway; once the Greenway is done SEND BY RUNNER (`couriers.js sendGoods`, kind `runner`). Maker pieces are never sold, salvaged or left behind by the Steward (`guild.js clearStash`, `tidy`, `pack.js`). The Mistweave counts as warm kit (the warmth burns half as fast for its share of the party). Prices by `trePrice`. Opened from Larkspire's services (THE MAKERS' HALLS) and the epic's stage line while staying there; row `makers` in `view/sheets.js`.
+
+**E7, the story's epics (7B, `src/sim/arcs.js EPS`).** A new step kind `epic` added on top of the named steps: The Ninth Level in Act III after the Slag Kings (Hask Ember's cage lift, the warm wind's galleries, the miners' last camp, where the rock is warm, the Hollow's Warden on the Ember Stair), The White Causeway in Act IV after the Mire Fane (by flat-boat into the drowned wood, the causeway in the mist, Sorrel the Wealdkin exile's hut, the court's grey gardens, the drowned alder halls, the Withered Gardener), The Road to Ashgate in Act V after the allies are won (the high pass by Wolfsgate with two of the allied guilds' people in every scene, the frozen garrison, the watch-house, the deeps under Wolfsgate, the Frost Warden, down to the Ashgate, the allies holding the door; the allies' standing raised). The step sets `st.epic`; `epic.js epicOpen` offers a story epic only while its act waits on it (never by rank), Osric asks on his card, and the act goes on once it is done. The quest book's step says it waits on the journey (`questlog.js`). Masters of the story's epics are the monster builder's masters of their family with their own names (`epicDeepOpts`, `S.boss`).
+
+**The Underway (`sim/travel.js`).** Once The Long Dark of Karrowdeep has been walked, an edge between Karrowdeep's gates (`UNDERWAY.going` 1.1, on foot) joins the journey graph; Hrimgard to Cinderhold 28 h by the roads, 23.3 h by the Underway (plans cached by it). Rivals and squads of a guild that has walked it may take it too.
+
+**Skyiron (`sim/forge.js`).** The Long Dark brings four bars into the forge's store (`g.materials`; the pilot had put them in a field nothing read). COMMISSIONS: IN SKYIRON before ORDER takes two bars (`SKY_NEED`); the piece is named Skyiron, `it.sky`, the same power as any commission, its own blue-grey sheen running down it (`view/gearart.js skySheen`, the skyiron ramp of `view/propart.js`).
+
+**The engine, generalised.** Per epic and stage: the deeps' country and setting (`where`, `set`), who carries a beaten party back (`rescuers`, the haven's keeper), the havens' greetings by country, a haven's fight, a city stage, choice cards (`card: 'choice'`, `cardWords` for the view), set pieces' own lines, the approach before a master by country, the fall back's words, trek legs for the high fells, the snowfields, the Deepweald and the fen (`TREK_EV`), new scene foes (Rimeborn, crag wolves, barkhusks, briar hounds, the frozen dead), budgets for `rime` and `marsh`, furs on the snowfields, lanterns in the fen's fog, the realm map's point out to each journey's landmark and back. The scene builder takes a trek's own flora (`land.flora`: alpine, glacier, weald) for scenes that name it; nothing else changes. Trailheads named from the world's places.
+
+**Talk (the standing rule of 11 Nov).** Eight new situations in the talk bank (`sim/talkbank.js`, FEATURES `iq-m5-219`, with SAMPLES for the language engine): a journey waiting (for its season or the story's yes), a trailhead town (heroes, townsfolk and keepers), a journey just done, Larkspire reached, a maker's piece or leaf-rune worn, skyiron and the Underway, the Wealdkin runner come in (and the household's word on it), someone met on the way waiting for a bed; exchanges with replies; about 60 private lines. The scenes' own new words are in `epic.js` (four new trek countries, the set pieces', havens' and masters' lines: about 150 private lines); a maker's enchantment going off is said by `powertalk.js power_fired`.
+
+**Measured.** Every epic played headless from the player's yes (`node tools/epicplay.mjs <id> 4100 4`; the play tool now moves the calendar into an epic's season first): Karrowdeep 135 game hours (113 min at normal speed), the Bell 65 h (54 min), the Greenway 76 h (63 min), the Lost Caravan to its end, the Ninth Level 38 h (32 min), the White Causeway 86 h (71 min, beaten once and carried back to the exile's hut, then through), the Road to Ashgate 58 h (48 min); each comes out where it should, no fault. Shorter to watch than the design's guesses (the deeps run quicker than estimated), as the pilot was. The long road: see the checkpoint addendum.
+
+**Checks.** `tools/police/epics.mjs` (data: the makers' pieces legendary within the limit and never rolled, the story's epics in their acts and never offered without one, the new handbook pages; live: every built epic played to its end, its continuity), the UI audit's `makers`, `tools/epicroad219.mjs` (the long road with and without epics). Handbook pages `highcountry`, `larkspire`, `storyepics`, `skyiron`; tips `epicChoice`, `epicStory`, `skyiron`, `underway`, `summitCairn`, `makers`, `leafRune`, `runner`.
 ## iq-m5-203: the Heat dial and daily and weekly commissions (8 Nov, branch `work-heat199`, from main at iq-m5-178, merged with main at iq-m5-186, iq-m5-192, iq-m5-197 and iq-m5-200)
 The design of 8 Nov (`docs/designs/m5-designs.md`, sections 4 and 5), signed off "all as recommended": 10A, 11A, 12A, 13A, 14A.
 
@@ -4304,6 +4618,87 @@ The watchdog build's finding after iq-m5-200: in the grand contract the determin
 - Seed 7331 with four: the longest stand 93 s on main, 2.9 s now; the escort quest dungeon 6.2 s; pitching the camp itself (a fixed 14 s of work, the fire lit and the hurt seen to) is not standing about.
 - Check `tools/stand222.mjs` (the grand contract with four and six, another seed, a Grade V escort and rescue quest dungeon; a stand with no goal outside a fight, a puzzle, the lair door, the stair and the camp's pitching, sleep and striking past 18 s fails), in the policing as `live:nobody stands about (iq-m5-204)` (`tools/police/dfix202.mjs stands`).
 
+## iq-m5-233 (built as iq-m5-216): the history audit's gaps (11 Nov, branch `work-gaps216`, from main at 5bf706d, merged with main at iq-m5-204, iq-m5-225 and iq-m5-232)
+
+Renumbered iq-m5-233 by the coordinator (226 to 230 were other builds'); the code's comments and the talk bank's FEATURES keep the build's own name, iq-m5-216.
+
+**Never "Lark Lark" (the parent's yes, 11 Nov).** Lark, Rook and Yarrow (rangers'), Wick and Pell (rogues') and Lark (bards') are first names and family names both in `src/sim/names.js`, so a recruit could be named "Lark Lark" (seen in `tools/awaycheck.cjs`). `heroName` now draws through `firstAndFamily`: the family name is drawn again from the same seeded stream only when it matches the first name, so names stay seeded and deterministic, and a name already given (it is kept in the save) never changes. The townsfolk's and keepers' lists share no word. Check `tools/police/names231.mjs` (data: 1,500 names a calling with the byname and the numbered tie, never a repeat, the same seed the same names, an old save's "Lark Lark" kept on loading; it fails on the old draw with "Rook Rook").
+
+The user signed off the history audit (`docs/designs/history-audit.html`) "all as per your recommendations" (11 Nov).
+This build closes its true gaps 15 (time away by the server clock, "no flat sprite" on every surface), the crossings'
+proposals of iq-m5-146, and recommendation 18's partial pieces. Full notes by part: `docs/gaps216/flat.md`,
+`docs/gaps216/crossings.md`, `docs/gaps216/partial.md`; shots `docs/shots/gaps216/`.
+
+**Time away by the server clock (the 25 Oct design).** `src/net/servertime.js`: the server's time read once on load (and
+again on coming back to the app) by a HEAD request for the page, which the offline shell never answers (sw.js serves GET
+only), so its Date header is Firebase Hosting's clock (`readServerClock`, `CLOCK`: the offset, its source). Every save is
+stamped in the server's time too (`g.atS`, `g.leftAtS`); a save adopted from the cloud is measured by the cloud head's own
+`serverAt` (`stampOf`; stamped by `cloud.js writeSave` and never read before). `awayFrom(at, atS)`: never more than the
+server says, never negative; an older save stamped by the device only takes the smaller of the device's and the server's
+reading; offline the device's clock, capped at a day (`CLOCK_TUNE.offlineCap`), and the save light's line says so
+(`view/header.js saveState`, `clockLine`). `main.js` restore waits for the read (2.5 s at most; it starts while the art
+loads). Checked by `tools/awaycheck.cjs` (six clocks: honest, the phone moved on three days, moved back a day, a device
+stamp only, offline honest and offline moved on: two hours each by the server, a day capped offline, the note) and the
+static half of `tools/police/away.mjs` (no absence measured by `Date.now()` alone, every absence through `awayFrom`).
+
+**No flat sprite on any surface.** `tools/police/flat216.mjs` (world: "no flat sprite on any surface (iq-m5-216)"; advise:
+"what would want a 3D model next"): towns (18 lasting places, a new village, an endowed guild village, a caravan, a fair),
+the Guild Quarter (ranks F, C, S at every condition), dungeons (two sites of every setting and crypt kind, the view's own
+dressing), road scenes and camps, and the realm map's bake and moving layer. A MUST3D kind flat under the sky, a sprite
+drawn flat where its 3D model exists without a written reason (the catalogue's `flat` reasons: indoors, woods, searched,
+cramped, scale), a piece without a contact shadow (`gfx/shade.js DEPTH_KINDS`, `spriteShadows`, shared with `depth.js`),
+a realm piece without a shadow: 101 errors on main, 0 now. Fixed through the World Builder (view only): dummies, butts,
+racks, stands, standards, pillars, scaffolds and ferns in 3D under the sky; the Quarter's ruins and scaffolded rooms read
+as under the sky (the weather's sky map); open-air dungeons' casks, sacks, crates and dressing in 3D (`catalogue.js
+dungeonPieces`); caravans' and fairs' stalls, carts and casks; floor candles' contact shadow; the realm map's sleepers,
+tents, stumps, slag heaps, sheep, the dog, the ferryman and the jetty's shadow. Left: indoor furniture keeps its lit
+sprites (reason `indoors`; moving it touches seats, use and peeking), the ports' moored ship (no model its size), a
+pixel-level contact check (the rule reads names and heights).
+
+**The crossings' proposals of iq-m5-146 (the user: yes to all four).**
+- The ferryman's hut and a bell at each landing: the boat waits at the far landing; the nearest of the Company rings the
+  bell (beat `bell`), the ferryman poles over (`fetch`), then the crossing as before (`sim/run.js bellBeat`, `fetchBeat`;
+  the bell swung with its sound shown, `view/crossart.js`).
+- A ford's depth post in the water by the stones and a wayside cross on the far bank, where the healer kneels at the end.
+- The washed-out bridge remembered (`src/sim/roadcross.js`, `g.realm.washouts`; old saves none): about a week being mended
+  (`bridgemend`: carpenters, the long way round), then mended (`newbridge`: a new span); no wash-out there again for 42
+  days; both only ever forced, from their own stream.
+- The road scene's ferry is the realm map's own (`ferriesOn`, `sceneFerry`: its name, river, breadth, the hut's bank); the
+  ferryman met only at the map's ferries (both on the Sallow, so rarer across the realm); the map draws the scene's boat,
+  pole, hut and bells, a tap a ferry card (tip `ferries`).
+- Models in four facings, in the catalogue, SCALE and `uses.js` EXEMPT: ferryhut, ferrybell, depthpost, waycross,
+  bridgedeck, bridgework, timberstack, the mended bridgestub. Checks: `crossings146.mjs`'s `pieces`, the sim check "the
+  crossings remembered: the bridge mended, the map's ferry (iq-m5-216)".
+
+**The partial pieces (recommendation 18).**
+- The militia's bell when raiders pass (`src/sim/militiabell.js`, from `vault.js raidHour`): each town or village on the
+  raiders' road rings once a raid: the feed, the town's news, a set piece in the town (`sig:militiabell`,
+  `view/townstage3.js CROWD.militiabell`), the raiders' card and the treasure room; Greywater's steady militia counts
+  them. No change to the raid's hour, party or fight, on purpose (the scouting already gives the word); on today's map it
+  is Greywater's bell that rings.
+- Gull Rock's way home shown: back to the island's landing, the smack sails to Saltmere's quay (`['ferry', 'back']`,
+  `ferryBeat(run, S, sd)`; the outward crossing unchanged); a scene's own time limit (`SCENES.gullrock.cap` 240).
+- CHOOSE THE PIECE (`src/view/fitsheet.js`, row `fitpick` in `view/sheets.js`, from the fitters' shop's sheet; in person
+  only; the Steward's pick the default; `wayfare.js fitChoices`, `setFitFor`).
+- The Pilgrims' stamp at a village wake (`pilgrims.js wakeMark`): a hero on the Way gets the village saint's mark once a
+  village; at Millbrook and Gullhaven it is that station's stamp; elsewhere a lesser mark (a small lift that day, on the
+  scrip, never towards the Badge).
+- The time-away model reads tonics and fittings (`away.js WX_AWAY`, `wxAway`, `wxOdds`): a fen tonic cancels fog's bite, a
+  fitting blunts 40% of its weather's by the share fitted; without either, exactly as before.
+- Left for later by the user (11 Nov): tenants' news that can be wrong, and roads' tales.
+
+**Talk for every new feature.** The talk bank's FEATURES `iq-m5-216` with six situations (`bell_rung`, `bridge_wash`,
+`ferry_bell`, `gull_back`, `fitted`, `wake_mark`: heroes' lines, exchanges, folk and keepers), plus the scenes' own lines
+(the ferry's bell, fetch and fare, the ford's post and cross, the bridge mending and mended), chit-chat, keepers' rumours,
+the feed and the set piece; counts in the part notes, the lines kept private. The language engine's situations check
+covers the build (`SITUATION_BUILDS`).
+
+**The user's answers to recommendation 17 (records only, no change):** the epic pilot kept as built (about two hours, the
+Gnawer's strength, a third of a deep's finds left on a wipe); the gear G2 boss match cap of about an eighth kept.
+
+**Found on the way:** a trailing `//` note in the merge hid the rest of a line in `main.js` (the audit's "code behind a line
+comment"), caught by the first browser run and written as `/* */`; `tools/police/raid205.mjs`'s quick pair no longer met a
+raid read as lost once the crossings moved the road events (4100 and 8500 now; the full five unchanged).
 ## iq-m5-208: every other counter as a place, and Cragfoot's and Fernhythe's own things to do (11 Nov, branch `work-places210`, from main at iq-m5-196, merged with main at iq-m5-201)
 The user's two answers of 11 Nov.
 
@@ -4465,3 +4860,80 @@ The user's answers of 11 Nov to the open questions at the end of iq-m5-195, buil
 **Talk for it all** (the user's standing rule of 11 Nov): situations `worked`, `water` and `kit` in `src/sim/talkbank.js` (FEATURES `iq-m5-224`), the mood engine's families `fenland`, `cinder`, `waterside` and `pack` (road scenes by their country and crossing, towns by their region and water), lines in the stilt and mining towns, ports, villages and camps; counts only: the bank now holds 176 lines, 83 exchanges and 17 for townsfolk. A happy hero's flourish is never added past what a bubble takes (`talk.js voiced`; a great find's long name with it ran to 95 letters).
 
 **Merge with main at iq-m5-204:** the atlas rebuilt through the pipeline from both sides' scripts (3,933 sprites: main's 3,831 and the 102 backs); main's `gear182.py` runs after `backs191.py` (generic legendary icons, no hero layers, so no backs wanted).
+## iq-m5-229 (built as iq-m5-211): the Party Finder (11 Nov, branch `work-finder211`, from main at iq-m5-196, merged with main at iq-m5-198 to iq-m5-228)
+
+The user's point 21 of 11 Nov ("There should be a guild party finding queue that we can get our extra heroes not in a squad, or if we want to send a single hero to assist, founder or otherwise, to join in other guild dungeon runs. and this should be reflected in the guild chats as well as a request to join their run."), designed in `docs/designs/party-finder.md` and signed off "party finder, all as recommended" (A1 to G1) with F1 amended: "founder team can leave do runs themselves as long as there are 3 and with a healer (type) and tanker type. those that are out and about will rejoin the party when completed."
+
+**PF1, the rules (`src/sim/finder.js`).** The queue `g.realm.finder.queue`: heroes put on it by the player, or by the Steward under the Charter's PARTY FINDER switch (`charter.finder`: OFF, YOUR CHOICE ONLY, THE STEWARD'S by default; the Steward keeps one, two or three heroes outside the Company and the squads on it, by Careful, Steady, Bold). Who may go (`finderWhy`): fit, not on a guard post or in a squad, not away; the Company's own only by the player's hand, never while the hall is threatened, only while the Company stays somewhere. Asks (B1): the old request for a hero for a day is now a guild planning a trip posting an ask for a hand on the wall (`postAsk`, from `sim/rivals.js wallHour`; what its party lacks: someone who heals, someone at the front, a ranged hand, or a hand; a level; the site; the fee); when one of ours fits, the request comes to the player (kind `finder`: the Steward's pick first, the picks to choose from, `pickHero`; the hours away; a warning when the guild may short the share or is young), and the Charter answers when its six hours run out (`charterFinder`: a hero on the queue goes unless the Charter is Careful; one only offered from the retainer by the old rule of lending; never one of the Company). Offers: a hero on the queue posted under the guild's own name now and then, and a guild whose next trip fits takes them on a few hours later (`finderHour`). The run: the hero sets out by the roads (`startRun`, a loan of kind `finder` in `g.realm.loans`, so `heroWhere`, `awayNames`, the map and the continuity engine read it as they read loans; D1), the other guild's trip planned to hold the door at the mouth until the hero is there (`sim/rivals.js planHeldTrip`, `rivalAt`'s hold, never more than about half a day of waiting), settled as they go in from the mixed party (our hero with their gear, the other guild's best three with their calling's kit, the guild's knowledge of the place as theirs) by the summary model's odds floor by floor (`settleRun`, `sim/away.js bossOdds`), the other guild's own trip ending the same way (`finishTrip`'s `fwon`). What comes back once home (`payOut`): a share of the haul's gold by heads (the other guilds' own rate, 1,300 a floor at the grade's scale), the fee when they asked (cut on a loss), XP at the grade and length (less for an easy dungeon), a piece now and then that is an upgrade at home (the stash rule holds), standing with that guild (capped 30 a season), renown at a squad's quarter of a share by heads into the squads' pool (`sim/muster.js earners`: a run out counts a quarter of an earning squad; `notePool`). The ledger's new kind The Party Finder. G1: one out at ranks F and E, two at D and C, three from B; never with a guild that counts us Nemesis; a Rival or raiding guild may short the share (about one run in three, half the share, standing lost and a word on the wall). Risks: knocks within a day; a hero not of the Company who falls in a lost Deathmark battle is gravely wounded and goes to the healers (`sendToMend`); a run that falls through (the guild never comes, or falls apart) pays a quarter of the fee.
+
+**F1 as amended, the Company's rule.** One of the Company leaves it where it stays (out of `T.party`); while they are out, `sim/trip.js fieldable` lets the rest set out only when at least three remain with someone who heals and someone who tanks (`canCarryOn`: `isHealer`, `isTank`; a paladin fills both), with no stand-in for the one away (`sim/company.js companyParty` leaves them out of the seats), else it waits where it stays and says why ("waits for Brann, back from a run with the Ember Hounds in about 30 hours"). They step back at a Deathmark lair door (the share 0.85). Home: back by the roads to where the Company is going (`companyGoal`), joining it there, or following it (`sim/rejoin.js sendToCompany`); `rejoinHour` never sends a member out on a run to find the Company. The continuity engine allows a member to leave the Company for a run from where it stays and to rejoin it from one (`whereAll`'s `run`, `home`, `to`).
+
+**F1 refined (the user, 11 Nov, by the parent session).** Stand-ins: `pickStandIn` (the fittest free hero at the hall for the seat), at the hall through `companyParty` (a member out on a run is now a seat a stand-in may fill), away by the roads (`sendToCompany` from the hall, `T.stand[member]`), handed back by `releaseLeavers` where the Company rests once the member is in its party again (inside a contract, after it). Never a suicide mission: with a member away and nobody in their seat, `trip.js` reads `longOdds` (every floor's guardian by `away.js bossOdds` for the short Company, against the Charter's door bar times `FINDER.suicide` 0.6) and waits instead ("will not take on ... the odds for 3 are too long"); on two played guilds a normal party reads 0.7 to 0.98, a short one a few points less, so only real long shots are refused. Joining a contract under way: `sim/run.js joinRun` (the hero builder factored out as `buildHero`; the join `{tick, p, gh}` kept in `run.ropts.joins`, so a replay takes them in on the same tick; in by the floor's way in, the plan rethought, `run.rejoined` for the dungeon's rejoin talk, `partySize` again for the foes met after); `main.js joinLive` is the door (`FINDER_HOOKS.join`), used by `finder.js backToCompany` and by a rejoin journey marked `run` waiting at the site (`rejoin.js`); in the tools and in time away the contract is settled whole at its start, so the member rejoins at the camp. `tools/finderjoin211.mjs`: real Grade II contracts with three plus one and six plus one joining a third of the way in, each the same when played again from its options, the joiner catching up in 6 to 221 seconds. The card's line: `runLine` adds who stands in and that they hand the seat back on arrival. Talk: the Party Finder's situation in the talk bank (`sim/talkbank.js` topic `finder`: the farewell, away, a stand-in in the seat and the stand-in's own words, on the way back, a name on the queue; 18 lines and 9 exchanges; FEATURES `iq-m5-211` with the run's rejoin and the wall's six kinds; `language.mjs SITUATION_BUILDS`), the welcome home through the reunion (`noteBack` from 'loan'); the earlier chit-chat lines folded into it.
+
+**A Company of three.** Fights below four were not scaled (`pk` was at least 1), so a Company of three met foes sized for four: Grade II 5 of 16 (paladin, mage, berserker) and 11 of 16 (paladin, ranger, mage) against 14 of 16 for the founders' four. Now a three on a contract meets foes a little fewer in strength (`sim/run.js PARTY_TUNE.small` {hp 1.25, dmg 1, boss 1.4, bossDmg 1.25} on n/4; scenes untouched): Grades II to IV over 16 runs each, MON=1, paladin, mage, berserker 11, 9, 10 of 16; paladin, ranger, mage 13, 14, 12 of 16; the four 14, 13 of 16 at II and III. The summary model reads a three a little weaker to match (`sim/away.js CAL.comp.three` -.15; squads, which are their own kind, untouched).
+
+**PF2, the wall (`src/sim/wall.js`).** `pf_ask`, `pf_offer` (our own posts, under «G», in a plain style of their own, `STYLE.us`, with no stamps), `pf_take`, `pf_thanks`, `pf_grumble`, `pf_short`, with their replies; never repeated inside the wall's span. A post carries `p.pf`.
+
+**PF3, the screens** (HEROES › FINDER in `src/view/findersheet.js`, the hero page's ON THE FINDER line and button, the request card's choice of who goes, the wall's › OPEN IN THE FINDER, the dot on HEROES and FINDER, the Charter's PARTY FINDER switch, tips `FINDER_TIPS`, the handbook page `finder`, the sheets table's row): see the screens' notes below.
+
+**PF4, watching (C1).** As a lent hero's day: the WATCH chip and the run's fight (`noteBeyond` kind `finder`, played as the lend scene), the hero on the realm map on the road there and back and at the mouth (`loanAt`), and met for real inside when the Company is in the same dungeon: `sim/meet.js planMeet` always meets a party carrying a hero of ours, friendly, our hero's calling among them and named in the feed ("a party of the Ember Hounds with Wren of the «G» among them").
+
+**PF5, the long road.** Measured roughly on two seeds against main (`tools/roadlog.mjs 1200 300`, the Steward's queue at its default): the Company's levels the same at every step (32, 43, 49, 51 by days 300 to 1,200), rank D at day 300 and rank C at day 600 on both; renown a day summed over the three stretches to day 900: seed 4100 main 135, branch 142; seed 5200 main 147, branch 133 (the branch's mean a little under main's: the road does not shorten). Rough, as the user asked, not tuned to a number.
+
+**Talk (the standing rule "talk for every new feature").** Three new kinds of hero lines (a friend out on another guild's run, a run just done, a name on the queue; `FINDER_TALK`, read by `sim/chitchat.js heroChat` in the hall, towns and camps) beside the wall's six kinds; the lines kept private.
+
+**The screens' notes.** The FINDER tab (fifth of HEROES), the hero page's block, the request card (`hud.finderRequest`: who goes with the picks as chips, hours away, fee and share, the warnings, whether the Company carries on), the wall's chip › OPEN IN THE FINDER, the waits kind `finder` (tab HEROES, chip FINDER), the Charter's switch, the Company-out line on the realm's Company card, its town card and the HEROES list, the realm map's labels (WITH <GUILD>, ON A RUN, TO THE COMPANY), the loan card titled OUT ON A RUN, the beyond scene titled A RUN WITH ANOTHER GUILD; the UI audit's twelve finder states.
+
+**Checks.** `tools/police/finder.mjs` (data: runs at once by rank, the modes, the tips with a HOW, the handbook page, the wall's words, the Company's rule as a table, the FINDER row within two taps; sim: two guilds for weeks with a hero of the hall and a founder on the finder and the player's yes to the Company's requests: `finderFaults` every hour, continuity, the Company setting out with three, a healer and a tank and no stand-in, a share and renown within their rates, no Nemesis; the rule: a ranger founder away and the Company carries on, the Paladin away and it waits saying who for, both rejoin), in the policing as "the Party Finder: rules and words", "runs over weeks", "the Company carries on or waits"; the rules ledger's `together` (amended) and `party-finder`.
+
+## iq-m5-232: the watchdogs and the words gate (branch `work-watch214`, 11 Nov, from main at iq-m5-197, merged with main at iq-m5-200, iq-m5-204, iq-m5-223 and iq-m5-229)
+
+The history audit (`docs/designs/history-audit.html`, signed off 11 Nov "all as per your recommendations"): its prevention kinds 1, 2, 3 and 6 and recommendations 3, 4 and 9. Three general guards in place of a narrow check for each case. `work-tacticsC175` (Battle AI 3, freezes and stragglers) and `work-dfix202` (the stuck key, idle figures) fix today's cases; these guards catch the whole kind from now on, and their fixes are left as they are.
+
+**The stillness watchdog** (`src/sim/watchdog.js`). It only reads. While a check turns it on (`WD.on`, `watchOn`), `sim/run.js step` and `sceneStep` call `watchTick` after every tick, and `view/citymap.js` and `view/hallmap.js` call `watchMap` at the top of every tick. Every unit is asked why it may be standing still (`stillWhy`):
+- the whole run: over, the stairs, the lair door, a puzzle, a quest's work, the camp, a scene's beat, a meeting;
+- a hero: down, asleep, a leap, stunned, searching, sat, swinging or casting, holding a line, regrouping, between blows, talking, looking round, waiting for the others, with the party;
+- a foe: dormant, unaware, yielded, swinging, waiting in its lair, lost them, holding; also a reason the sim gives it at a deliberate hold (`u.still`, `u.stillT`: "its role" after `monsterAct`, an enemy healer keeping behind its line; "in formation" after `foeGround`);
+- another party's member: its `doing` (work, talk, wait, fight);
+- the quest's person: caged, carried, at its work, keeping clear of a fight, with the party;
+- a scene's people: staged;
+- a town's or the Quarter's walker (`walkerWhy`): indoors, sat, lying, a pose of work, watching, a performance under way, a task, waiting, its job, talk.
+
+What it flags:
+- **Still with no reason:** a unit still with no reason for over 6 s while in a fight (an opponent within 9 tiles it can see or walk to in 12; a hero at the stairs while a friend fights elsewhere is not in it), or over 20 s outside one. A unit with no way to any opponent at all is excused ("no way to them").
+- **The catch-up sprint:** a unit faster than a run (1.35 times its calling's speed, at least 2.6 tiles a second) for over 3 s.
+- **Unnoticed:** a foe a standing, unhidden hero passes well inside its notice range, in sight, for over 4 s without it noticing.
+- **Another party standing by:** another party standing still with no reason.
+- **A stalled fight:** nobody hurt or healed for 20 s.
+
+Each finding is a snapshot: who, the seed and site, the floor, the time, where they stood, the run's state, the last reason it had, and the leader's goal. `tools/police.mjs` arms it before the first live check. Around every live check it collects what was seen (`tools/police/watch.mjs mark`, `collect`): straggle, walk, tactics, others110, the road scenes, town life and the Quarter's day, and all the rest, so no check has to remember. The last check, "the watchdogs: summary", gives one line of totals and plays a small sample of its own when it runs alone. Failures already being fixed elsewhere are in `tools/police/known.json` (check, pattern, owning build, expiry). They are warnings naming the owner until 18 Nov, and errors after that date.
+
+What it found on main's play (77 runs: one contract per grade at 1, 3, 5 and 8, the four quest dungeons at Grades 1 and 5, every road scene):
+- about 50 units still with no reason, mostly ranged heroes and the mage. For example, the ranger stops shooting with the master in sight 4 tiles away (Sexton's Cellar, seed 5071, from 191 s). These are the freezes of the user's point 15, owned by `work-tacticsC175`.
+- a few foes held short of their mark;
+- no sprints, no stalled fights;
+- no idle figures in Greywater over two minutes at 11:00.
+
+**The progress watchdog** (`src/sim/progress.js`, `progressTick` from `sim/run.js step` through `gApi`). A contract must make something new at least every quarter of a game hour (18.75 run seconds) outside fights, camps, the lair door, the stairs and a wait for stragglers. Progress is any of: a cell or room seen, a foe down, a find, a step down, a key or a gate, a puzzle's or a quest's step, the leader nearer its goal than at any time since it set out for it (a goal set out for more than three times stops counting), or the leader walking on more than 4 paces. Walking alone counts for at most two game hours.
+
+When the time runs out it climbs one rung of the last resort:
+1. Another way: goals and paths dropped, passed-by wings and puzzles back on the list, the end decided if known.
+2. Forced: the barrier on the way broken, a lost key's lock forced, a stalled piece of work left.
+3. The way found: the floor's plan "found scratched on the walls", the end known.
+4. On: down the stairs, or turned back from a lair they cannot reach.
+
+Each rung has a chronicle line and a word from the leader (from the talk stream, through the words gate). It is kept in `run.prog.warn` and reported as a warning by the policing, so the cause still gets fixed. It is the sim's own: no dice, no clock. The determinism tool prints "same" on all 25 cases. Before the merge with iq-m5-200, every case ended exactly as on main. Since that merge, one case differs from main: "night camp four" (the grand contract at seed 7331). Its leader has no goal on floor 3 around 1060 s, a stall that came with main's iq-m5-199 and 200, so rung 1 is climbed there and the run goes on from it. The other 24 cases are identical. There is no stored baseline to change; the case replays the same. After the merge with iq-m5-229 all 25 cases end exactly as on main again: main's later fixes took that stall away.
+
+Measured with it on and off over the same 77 runs (`node tools/watch214.mjs`, `OFF=1`): it climbed a rung in one run, a Grade 5 escort dungeon, where the leader stood with no goal for about 40 s on floor 3. That run took 4713 s instead of 4660. Two early false alarms were mended before this: a walk to a barrier the leader had stood near earlier, and a leader walking a longer way round than the shortest.
+
+**Words that fit the speaker** (`src/sim/wordfit.js`). One gate for every filled line.
+- **The tags.** A line's tags are read from its words in the speaker's own mouth: "my bow", "my blade", "my staff" or spells, "my shield", prayers, an offer to heal, "my lute". They can also be written in as `{#tag}` (`plainLine` strips them). Being awake and a founder's own story are tags too, and `about` gives a he or she.
+- **The test.** `unfit(line, h, m)` checks the tags against what the hero carries (the weapon hand and the off hand, else the calling's kit in `sim/items.js KIT`) and their calling, and against the moment: asleep, a founder's own story, who is called he or she (only the founders are gendered).
+- **Where it is asked.** Every bubble in a contract or scene (`sim/run.js bubble`: an unfit line is not shown). The conversations' casting (`sim/talk.js fitGate`: a part goes only to heroes its own lines fit). `suits` for theme answers and muttering. The training yard's lines (`view/kitwords.js lineFits`).
+- **The property test.** The language engine's `wordsFit` (`tools/police/language.mjs`, "language: words that fit the speaker") fills every bank with every calling, every weapon and off-hand pair the calling may carry, and the founders. That is 17,901 lines for 37,533 speakers: the barks, the conversations, the newcomers' conversations and own words, chit-chat, moods and battle banter. A line its own chooser would give to someone it does not fit is an error; one turned away by the casting or the bubble is counted. It found two lines a speaker could not fit: one chit-chat line rewritten, and one conversation now cast only to a hero it fits. It ends on known mismatches it must catch (a canary).
+
+Talk: the forced way forward has its own lines and chronicle lines by rung (`progress.js SAY`, `LOG`: four rungs, three or four lines each). The party's exchanges about it afterwards are in the run bank (`sim/talkrun.js RUN_BANK` entry `forced`, live for two minutes after a rung outside a fight; five exchanges), and `sim/talkbank.js FEATURES` lists it under `iq-m5-232`. Counts only.
+
+The bubble's length (the parent session's ask, 11 Nov): main failed natural talk with one dungeon line longer than a bubble. The cause was a mood's flourish (`sim/talk.js`, the closer the dry and other voices add in a high or shaky mood) added to a line already near the limit. The flourish is now added only when the whole line still fits `TALK_FIT` (84). The gate also fails any filled line longer than that (`wordfit.js FIT_LEN`, which the language engine checks equals `TALK_FIT` and `NATURAL.long`).
+
+Checks (11 Nov, after the merge with iq-m5-223): determinism "same" on all 25 cases ("night camp four" differs from main as above); continuity 20 30 "no breaks"; police `--quick` 1 error, the fight plan's "no pull into a passage", which fails the same on main; the language engine's words-fit test and natural talk pass. Over the policing run the watchdogs saw 3,497 runs and maps (84,830 units): 998 still with no reason, all the known freezes reported as warnings owned by `work-tacticsC175` and `work-dfix202` until 18 Nov; no sprints, no foe left unnoticed (an early finding came from a line of sight that let barriers through, now the sim's own `los`), no idle party, no stalled fight; the way forced 3 times (all rung 1). The engine pass table is in the checkpoint addendum's report.

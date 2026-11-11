@@ -1,8 +1,8 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-218`, 2026-11-11 10:51 UTC, 81 s. Layers: static, data (quick).
+Build `iq-m5-235`, 2026-11-11 14:30 UTC, 82 s. Layers: static, data (quick).
 
-**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 164 notes · 0 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 179 notes · 0 proposals (what to build or change next).
 
 ## Warnings
 
@@ -38,13 +38,13 @@ Build `iq-m5-218`, 2026-11-11 10:51 UTC, 81 s. Layers: static, data (quick).
   _where:_ src/sim/skills.js
 - **follow-ups** · The Company's rows on one page: 400 sheets paged.  
   _where:_ src/view/uiengine.js
-- **furniture in use** · Catalogue furniture: 154 used at their work, 12 seats, 10 beds, 100 only looked at (EXEMPT, each with its reason).  
+- **furniture in use** · Catalogue furniture: 154 used at their work, 12 seats, 10 beds, 106 only looked at (EXEMPT, each with its reason).  
   _where:_ src/world/uses.js
 - **gear G1** · Damage a second across each calling's bases: knight 3.1%, ranger 0.0%, mage 0.0%, cleric 0.0%, paladin 3.1%, berserker 3.1%, rogue 4.6%, warlock 0.1%, bard 3.1%.  
   _where:_ src/sim/bases.js
 - **gear G1** · The card's damage a second against a measured fight: knight Broadsword 98%, paladin Mace 104%, berserker War Axe 99%, rogue Dirk 95%, rogue Curved Dagger 94%, ranger Longbow 92%, ranger Recurve 92%, mage Rod 99%, warlock Staff 96%, bard Arming Sword 92%.  
   _where:_ src/sim/run.js heroFight
-- **gear G1** · A played contract's haul: 24 pieces (21 worn on the way), worn, sold, salvaged.  
+- **gear G1** · A played contract's haul: 12 pieces (12 worn on the way), worn.  
   _where:_ src/sim/haul.js
 - **gear G1** · Bases, the card's numbers, its tips and handbook page, THE HAUL and the view-only loot moment all hold.  
   _where:_ src/sim/bases.js
@@ -80,6 +80,12 @@ Build `iq-m5-218`, 2026-11-11 10:51 UTC, 81 s. Layers: static, data (quick).
   _where:_ src/sim/guildname.js
 - **hall rooms** · The Armoury: Gear is mended at the hall 45% quicker (90% with the Forge built beside it); the repairs bill is 15% less. Wall pieces: 16.  
   _where:_ src/sim/hall.js
+- **handbook** · The handbook maps "the bell when raiders pass", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "the party finder", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "finder runs", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "settings", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "screensaver", which the policing's feature list does not know.  
@@ -150,9 +156,27 @@ Build `iq-m5-218`, 2026-11-11 10:51 UTC, 81 s. Layers: static, data (quick).
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "Karrowdeep", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "high country", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "Larkspire", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "makers", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "leaf-runes", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "story journeys", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "skyiron", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "Underway", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "budgets", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "fight plan", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "crimson mark", which the policing's feature list does not know.  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "saved skills", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "focus mark", which the policing's feature list does not know.  
   _where:_ tools/police/handbook.mjs
@@ -254,7 +278,7 @@ Build `iq-m5-218`, 2026-11-11 10:51 UTC, 81 s. Layers: static, data (quick).
   _where:_ src/sim/heattalk.js
 - **heroes** · People: 6 skin tones, 8 faces, 10 hair styles in 9 colours, 6 beards; 1066 weapons and off-hands, 349 icons, 234 floor sprites.  
   _where:_ tools/art/heroes82.py
-- **how** · 1704 tips say how to get, use or complete their thing (44 only describe); 68 handbook pages, 123 features each with a page; 1735 tips lead to their page.  
+- **how** · 1723 tips say how to get, use or complete their thing (45 only describe); 73 handbook pages, 123 features each with a page; 1755 tips lead to their page.  
   _where:_ src/view/tips.js
 - **iq-m5-137** · The founders' family names, the Paladin a holy warrior, the light held, the sturdier people and the modelled trophies hold.  
   _where:_ tools/police/heroB137.mjs
@@ -264,21 +288,23 @@ Build `iq-m5-218`, 2026-11-11 10:51 UTC, 81 s. Layers: static, data (quick).
   _where:_ src/sim/keepertalk.js
 - **keepers** · 51 keepers' rumours heard in person across the lasting places: 5 dungeons and 12 legends charted, once a stay each.  
   _where:_ src/sim/keepertalk.js keeperRumour, hearKeeper
-- **language** · Line breaks: 1524 handbook and tip texts wrapped at four widths; 0 bad breaks.  
+- **language** · Line breaks: 1548 handbook and tip texts wrapped at four widths; 0 bad breaks.  
   _where:_ src/gfx/font.js
-- **language** · The language engine read 28205 lines from 282 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
+- **language** · The language engine read 29727 lines from 293 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
   _where:_ src
-- **language** · Talk for every new feature: 19 builds, 31 situations forced on and heard; the bank holds 205 lines, 96 exchanges, 17 for townsfolk, 11 for keepers, 32 for the household, 29 for leaving (counts only).  
+- **language** · Talk for every new feature: 23 builds, 46 situations forced on and heard; the bank holds 279 lines, 139 exchanges, 24 for townsfolk, 18 for keepers, 36 for the household, 29 for leaving (counts only).  
   _where:_ src/sim/talkbank.js
 - **language** · No dead ends: 1 lines on sheets and cards name a place on screen; 1 sit beside the button that goes there.  
   _where:_ src/view, src/main.js
+- **language** · Words that fit the speaker: 18825 lines filled for 51393 speakers (every calling, weapon kind, founder or not); mismatches 0 where nothing gates them, 1 turned away by a gate (the casting or the bubble) (conversations 1); reasons: speaks of their blade without one 1.  
+  _where:_ src/sim/wordfit.js
 - **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
   _where:_ src/sim/run.js LEECH_SOURCES
 - **lighting** · People are lit as a whole by the light where they stand; the canvas fills the screen to its foot and the strip to its top.  
   _where:_ src/view/unitlight.js
 - **monbacks** · 102 monster backs drawn of 102 wanted; 54 side-on looks on their gaits; 70 of 70 monster looks resolve from behind.  
   _where:_ tools/art/monbacks209.py
-- **mood** · Talk by mood: 271 openings in 54 families, 468 answers and 52 push-backs over 13 voices, 81 townsfolk lines; 20332 two-line exchanges; 82 written conversations by family. Sampled 266 exchanges: storm 8, crowd 8, feast 7, rain 7, crypt 7, depths 6, hardfight 6, camp 6, night 6, newhands 6, fog 6, victory 6, waterside 6, cinder 6, fenland 6, bossdoor 6, pack 6, tavern 6, burned 6, squadsout 6, town 5, ruin 5, road 5, captains 5, hall 5, snow 5, nemesis 5, fey 5, wreck 5, frostvault 5, dawn 5, forge 5, sewer 5, elite 4, lowsupply 4, named 4, hardship 4, clear 4, puzzle 4, wounded 4, tight 4, wealth 4, ash 4, flood 4, mine 4, frost 4, cult 4, rival 3, training 3, drip 3, draft 3, guarding 3, mist 2, fallen 1. Lines by context: node tools/moodsample.mjs.  
+- **mood** · Talk by mood: 271 openings in 54 families, 468 answers and 52 push-backs over 13 voices, 90 townsfolk lines; 20332 two-line exchanges; 82 written conversations by family. Sampled 266 exchanges: storm 8, crowd 8, feast 7, rain 7, crypt 7, depths 6, hardfight 6, camp 6, night 6, newhands 6, fog 6, victory 6, waterside 6, cinder 6, fenland 6, bossdoor 6, pack 6, tavern 6, burned 6, squadsout 6, town 5, ruin 5, road 5, captains 5, hall 5, snow 5, nemesis 5, fey 5, wreck 5, frostvault 5, dawn 5, forge 5, sewer 5, elite 4, lowsupply 4, named 4, hardship 4, clear 4, puzzle 4, wounded 4, tight 4, wealth 4, ash 4, flood 4, mine 4, frost 4, cult 4, rival 3, training 3, drip 3, draft 3, guarding 3, mist 2, fallen 1. Lines by context: node tools/moodsample.mjs.  
   _where:_ src/sim/mood.js
 - **packs** · 9 callings in 4 kinds of kit, each drawn from the front and from behind either way, at most 56 fills a hero a frame.  
   _where:_ src/view/travelkit.js
@@ -292,13 +318,13 @@ Build `iq-m5-218`, 2026-11-11 10:51 UTC, 81 s. Layers: static, data (quick).
   _where:_ src/sim/puzzles.js
 - **quests** · Town quest kinds: 24, with a choice: 10; turning points in the story: 5.  
   _where:_ src/sim/questkinds.js
-- **quests** · Scenes with a closing: 59; the wall builds from 526 parts.  
+- **quests** · Scenes with a closing: 61; the wall builds from 561 parts.  
   _where:_ src/sim/scene.js
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
   _where:_ src/sim/arcs.js
-- **rules** · 119 rule lines in CLAUDE.md, 139 ledger entries: 130 held by checks (7 with a gap noted), 1 by eye only, 9 about the work, 1 not built yet.  
+- **rules** · 122 rule lines in CLAUDE.md, 142 ledger entries: 134 held by checks (7 with a gap noted), 0 by eye only, 9 about the work, 1 not built yet.  
   _where:_ tools/police/rules.mjs
-- **saves** · This build's own saves are not in the corpus yet (iq-m5-218); add them at release: node tools/savecompat.mjs --make .  
+- **saves** · This build's own saves are not in the corpus yet (iq-m5-235); add them at release: node tools/savecompat.mjs --make .  
   _where:_ tools/savecorpus/
 - **scenefix204** · Road events by how the Company travels, the coach in a scene, the fade and the closing card; words that fit the hand; "on the way" only on the way: checked.  
   _where:_ src/sim/events.js
@@ -308,12 +334,12 @@ Build `iq-m5-218`, 2026-11-11 10:51 UTC, 81 s. Layers: static, data (quick).
   _where:_ src/view/bustrig.js
 - **seats** · Seats in the registry: 14 kinds.  
   _where:_ src/world/seats.js
-- **sheets** · 63 sheets and 6 scenes in the table. Taps from the tab bar today: 3: bestiary, deeds, fame, rival, games, commission, buildq, lodgings, curios, beyond; 2: charter, epic, ledger, treasury, household, couriers, notices, wall, collections, houses, handbook, settings, banner, ranks, works, auction, build, room, vault, forge, ghero, muster, recruits, stash, relics, company, site, place, group, feed, request, away, quests, quest, life, building, keeper, talk, svcs, svc, merchant, temple, stables, campstash, hero, item, supply, contract, boss, map, log; 1: guild, roster.  
+- **sheets** · 66 sheets and 6 scenes in the table. Taps from the tab bar today: 3: bestiary, deeds, fame, rival, games, commission, buildq, lodgings, curios, beyond, fitpick; 2: charter, epic, ledger, treasury, household, couriers, notices, wall, collections, houses, handbook, settings, banner, ranks, works, auction, build, room, vault, forge, ghero, muster, recruits, stash, relics, finder, company, site, place, group, feed, request, away, quests, quest, life, building, keeper, talk, svcs, makers, svc, merchant, temple, stables, campstash, hero, item, supply, contract, boss, map, log; 1: guild, roster.  
   _where:_ src/view/sheets.js SHEETS  
-  _fix:_ Within the budgets: 22 sheets used often at two taps or fewer, every sheet at three or fewer.
-- **sheets** · 63 sheets and 6 scenes in the table. Taps from the tab bar today: 3: bestiary, deeds, fame, rival, games, commission, buildq, lodgings, curios, beyond; 2: charter, epic, ledger, treasury, household, couriers, notices, wall, collections, houses, handbook, settings, banner, ranks, works, auction, build, room, vault, forge, ghero, muster, recruits, stash, relics, company, site, place, group, feed, request, away, quests, quest, life, building, keeper, talk, svcs, svc, merchant, temple, stables, campstash, hero, item, supply, contract, boss, map, log; 1: guild, roster.  
+  _fix:_ Within the budgets: 23 sheets used often at two taps or fewer, every sheet at three or fewer.
+- **sheets** · 66 sheets and 6 scenes in the table. Taps from the tab bar today: 3: bestiary, deeds, fame, rival, games, commission, buildq, lodgings, curios, beyond, fitpick; 2: charter, epic, ledger, treasury, household, couriers, notices, wall, collections, houses, handbook, settings, banner, ranks, works, auction, build, room, vault, forge, ghero, muster, recruits, stash, relics, finder, company, site, place, group, feed, request, away, quests, quest, life, building, keeper, talk, svcs, makers, svc, merchant, temple, stables, campstash, hero, item, supply, contract, boss, map, log; 1: guild, roster.  
   _where:_ src/view/sheets.js SHEETS  
-  _fix:_ Within the budgets: 22 sheets used often at two taps or fewer, every sheet at three or fewer.
+  _fix:_ Within the budgets: 23 sheets used often at two taps or fewer, every sheet at three or fewer.
 - **signed off** · Every signed-off number checked stands as the user signed it.  
   _where:_ tools/police/rulechecks.mjs
 - **skill animation** · 209 cast skills, each its own animation: the closest pair (g_death, s_mark) shares 67% of its shapes (fails at 75%).  
@@ -336,12 +362,14 @@ Build `iq-m5-218`, 2026-11-11 10:51 UTC, 81 s. Layers: static, data (quick).
   _where:_ src/sim/refill.js
 - **tenants and tales (iq-m5-188)** · Tales off 26% (firm 10%), worse 50% of those.  
   _where:_ src/sim/tales.js
-- **tooltips** · 1748 tips in the glossary, every one complete and within the card.  
+- **the history audit's partial pieces (iq-m5-216)** · The bell: 18 rings over 18 raids from six homes.
+- **the history audit's partial pieces (iq-m5-216)** · The summary model: a tonic in thick fog +0.050 strength; one of two fitted against hard frost +0.0040, floors x0.9940.
+- **tooltips** · 1768 tips in the glossary, every one complete and within the card.  
   _where:_ src/view/tips.js
 - **town life** · 170 performances for 168 activities; 25 trades for the townsfolk.  
   _where:_ src/view/perform.js
 - **ui** · Numbers tinted whole: ranges, codes and wrapping checked; 180 item card ranges tinted whole.  
   _where:_ src/gfx/legible.js
-- **waits** · What waits: 7 kinds (haul on company, offer on company, lend on map, raise on hall, request on guild, urgent on guild, path on heroes); 6 brought about and dealt with; each dot cleared.  
+- **waits** · What waits: 8 kinds (haul on company, offer on company, lend on map, raise on hall, request on guild, finder on heroes, urgent on guild, path on heroes); 6 brought about and dealt with; each dot cleared.  
   _where:_ src/view/waits.js
 

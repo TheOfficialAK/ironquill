@@ -28,6 +28,7 @@ export const KINDS = {
   lend: {tab: 'map', chip: 'WATCH', seen: true, what: 'A hero lent to another guild has had a day worth watching.'},
   raise: {tab: 'hall', chip: 'BUILD', seen: false, what: 'A room can be raised now, the gold and materials in hand.'},
   request: {tab: 'guild', chip: null, seen: false, what: 'Another guild asks a favour, with a deadline.'},
+  finder: {tab: 'heroes', chip: 'FINDER', seen: false, what: 'Another guild asks for a hand on its run, or takes up one of ours offered on the Party Finder, with a deadline.'},      // (iq-m5-211: the FINDER tab of HEROES)
   urgent: {tab: 'guild', chip: 'NOTICES', seen: true, what: 'An urgent notice is posted, for a while only.'},
   path: {tab: 'heroes', chip: null, seen: false, what: 'A hero has reached level 10 and can choose a path.'},
 };
@@ -52,9 +53,11 @@ export function waitsOf(G, o = {}){
     const off = L.filter(e => e.group === 'offered' && !isSeen('offer:' + e.key));
     if (off.length) out.push({id: 'offer', key: 'offer:' + off[0].key, keys: off.map(e => 'offer:' + e.key), text: off[0].giver ? `${off[0].giver.name} in ${off[0].giver.placeName} offers the Company a quest: ${off[0].title}.` : `A quest is offered: ${off[0].title}.`, btn: 'QUESTS', open: {k: 'quests'}}); }
   { const BE = beyondNow(G, o.beyondSeen);
-    if (BE && BE.kind === 'lend' && !isSeen('lend:' + BE.id)) out.push({id: 'lend', key: 'lend:' + BE.id, text: `${BE.line || BE.sub || 'A lent hero\'s day'}: it can be watched for a while.`, btn: 'WATCH', act: 'beyond', be: BE}); }
+    if (BE && (BE.kind === 'lend' || BE.kind === 'finder') && !isSeen('lend:' + BE.id)) out.push({id: 'lend', key: 'lend:' + BE.id, text: `${BE.line || BE.sub || (BE.kind === 'finder' ? 'A run with another guild' : 'A lent hero\'s day')}: it can be watched for a while.`, btn: 'WATCH', act: 'beyond', be: BE}); }
   if (o.raise) out.push({id: 'raise', key: 'raise:' + o.raise.id, text: o.raise.text, btn: 'RAISE IT', open: {k: 'room', id: o.raise.id, back: 'hallmap'}});
-  if (R.request){ const Q = R.request; out.push({id: 'request', key: 'request:' + (Q.until || 0), text: `${Q.name} asks a favour of the guild. Answer within ${Math.max(1, Math.ceil((Q.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ANSWER', open: {k: 'request'}}); }
+  if (R.request && R.request.kind === 'finder'){ const Q = R.request, s = siteById(Q.site), n = Math.max(1, Math.ceil((Q.until - (G.clock || 0))/HOUR)), hrs = n === 1 ? 'an' : String(n);
+    out.push({id: 'finder', key: 'finder:' + (Q.until || 0), text: Q.by === 'offer' ? `${Q.name} will take ${Q.hero} on a run at ${s ? s.name : 'a dungeon'}. Answer within ${hrs} hour${n === 1 ? '' : 's'}.` : `${Q.name} asks for a hand on a run at ${s ? s.name : 'a dungeon'}. Answer within ${hrs} hour${n === 1 ? '' : 's'}.`, btn: 'ANSWER', open: {k: 'request'}}); }
+  else if (R.request){ const Q = R.request; out.push({id: 'request', key: 'request:' + (Q.until || 0), text: `${Q.name} asks a favour of the guild. Answer within ${Math.max(1, Math.ceil((Q.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ANSWER', open: {k: 'request'}}); }
   { let Tn = null; try { Tn = fixTown(G); } catch (e) { Tn = null; } const U = Tn && Tn.urgent ? siteById(Tn.urgent.site) : null, uk = U ? 'urgent:' + U.id + ':' + (Tn.urgent.until || Tn.urgent.day || 0) : null;
     if (U && !isSeen(uk)) out.push({id: 'urgent', key: uk, text: `An urgent notice: ${U.name}, while it lasts.`, btn: 'NOTICES', open: {k: 'notices'}}); }
   { const n = Object.keys(G.heroes || {}).find(n => subReady(G.heroes[n]));

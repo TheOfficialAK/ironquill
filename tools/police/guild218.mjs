@@ -35,7 +35,7 @@ export async function g3(){
   // the talk
   const topic = id => TB.TOPICS.find(T => T.id === id); for (const k of ['tier_up', 'hall_proud']) if (!topic(k) || !(topic(k).say || []).length) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
   for (const k of ['tier_up', 'lodging_up']) for (const l of (topic(k) || {}).say || []) if (/^\{room\}/.test(TB.parseLine(l).text)) err(`A line opens on its room's name: "${k}".`, 'src/sim/talkbank.js');
-  if (!(TB.FEATURES['iq-m5-218'] || {}).topics) err('The talk bank does not answer for iq-m5-218.', 'src/sim/talkbank.js');
+  if (!(TB.FEATURES['iq-m5-235'] || {}).topics) err('The talk bank does not answer for iq-m5-235.', 'src/sim/talkbank.js');
   return out;
 }
 //   g4    the look: the Garrison Ward laid out from rank D (never before, unless a lodging stands), inside the grid with a
@@ -56,6 +56,12 @@ export async function g4(){
   const BA = await imp('src/view/buildart.js').catch(() => null);
   if (BA && BA.GUILD_USES) for (const b of L.bld) if (b.svc && !BA.GUILD_USES.includes(b.svc)) err(`${b.name}'s use ${b.svc} has no guild art.`, 'src/view/buildart.js');
   for (const k of ['lodging_up', 'ward_muster']) if (!(TB.TOPICS.find(T => T.id === k) || {}).say) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
+  // setting out from the ward (iq-m5-235): every lodging's door reaches the Quarter's way out, and through the ward's gate
+  { const P = await imp('src/sim/path.js'), r = L.rooms.gate || L.rooms.great, gx = Math.floor(r.x + r.w/2), gy = Math.floor(r.y + r.h - 1), WG = HG.WARD_GATE;
+    for (const id of H.LODGINGS){ const b = L.bld.find(q => q.id === id); if (!b || !b.doors || !b.doors.length) continue; const dr = b.doors[0], dx = dr.x ?? dr[0], dy = dr.y ?? dr[1];
+      const p = P.findPath(d, dx, dy, gx, gy); if (!p){ err(`No way from ${b.name}'s door to the Quarter's gate.`); continue; }
+      const over = p.find(q => { const x = Math.floor(q[0]), y = Math.floor(q[1]); return (x === W.x - 1 || x === W.x + W.w) && y >= W.y - 1 && y <= W.y + W.h && !(x === W.x - 1 && y >= WG.y && y < WG.y + WG.h); });
+      if (over) err(`The way out from ${b.name} crosses the ward's wall at ${Math.floor(over[0])},${Math.floor(over[1])}, not its gate.`); } }
   return out;
 }
 //   g5    rivals and raids: every rival's roll within five to eighty and its wage never ruining a great guild; the warband

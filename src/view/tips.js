@@ -45,6 +45,7 @@ import { pageFor, pageById } from './handbook.js';
 import { PACK_TIPS } from '../sim/pack.js';
 import { GEAR_TIPS } from '../sim/gear.js';
 import { EPIC_TIPS } from '../sim/epic.js';      // epic journeys (iq-m5-187)
+import { MAKER_TIPS } from '../sim/makers.js';
 import { QUEST_TIPS } from '../sim/questkinds.js';
 import { BANNER_TIPS } from './bannerart.js';
 import { CARE_TIPS } from '../sim/care.js';
@@ -52,6 +53,7 @@ import { DISPLAY_TIPS } from '../sim/displaytips.js';
 import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
 import { CALL_TIPS } from '../sim/raidcall.js';      // the Steward's call and the raiders on the road (iq-m5-197)
+import { BELL_TIPS } from '../sim/militiabell.js';      // the bell rung as raiders pass a town (iq-m5-216)
 import { SCENE_TIPS } from './scenetips.js';      // places as scenes, with portraits (iq-m5-185)
 import { REFILL_TIPS } from '../sim/refill.js';
 import { TALE_TIPS } from '../sim/tales.js';      // dungeons that fill again, rumours sometimes wrong (iq-m5-188)
@@ -61,6 +63,7 @@ import { CAMP_TIPS } from '../sim/campnight.js';
 import { DCAMP_TIPS } from '../sim/dungeoncamp.js';
 import { DEED_TIPS } from '../sim/deeds.js'; import { FAME_TIPS } from '../sim/fame.js'; import { COLL_TIPS } from '../sim/collections.js';      // collections (iq-m5-191)      // camping inside a long dungeon (iq-m5-130)
 import { TREASURY_TIPS } from '../sim/treasury.js';
+import { FINDER_TIPS } from '../sim/finder.js';      // the Party Finder (iq-m5-211)
 import { placeTips } from './placetips.js';
 import { puzzleTips } from '../sim/puzzles.js';
 import { qdTips } from '../sim/questdungeons.js';
@@ -186,9 +189,10 @@ export const TIPS = {
   toll: {title: 'Toll chains', what: 'A lordling\'s men chaining a road for a toll, met on the Company\'s journeys in the heartland and Vellmarch.', forWhat: 'The best talker bargains: talked down for nothing, a bargain at half, a deal with a writ to carry, or no deal. With no deal the Company pays, or it comes to blows: a real fight on the road.',
     how: 'Set the Charter\'s temperament. With no deal, Bold nearly always fights; Steady refuses the full toll and half the time the toll men draw; Careful pays, though one time in four they want the whole purse. Noble houses\' regard helps.', page: 'events'},
   travellers: {title: 'Travellers', what: 'The folk of the realm on the roads: merchants, carters, drovers, pilgrims, patrols and coaches.', forWhat: 'They make the roads live; the Company meets them in road events.', how: 'Tap a group on the realm map to see who they are and where they are bound; the guild cannot hire or attack them.', page: 'travel'},
+  ferries: {title: 'Ferries', what: 'Where a road meets a river too broad to bridge, a ferryman poles travellers over in a flat-bottomed boat on a rope between two landings. His hut stands by one landing, and a bell at each calls him over.', forWhat: 'The road goes on over the river. The Company meets the ferryman only at these crossings, and the scene played on the road is this ferry.', how: 'The Company crosses on its own when its road goes this way; send it somewhere over the river and watch the crossing on the road.', page: 'travel'},
   ships: {title: 'Ships', what: 'Cogs and carracks trading along the coast.', forWhat: 'The Company can take passage between the ports: faster than the coast road, for a fare.', how: 'The Company takes ship on its own when it is the quickest way the purse allows; send it to a port town across the water.', page: 'travel'},
   wall: {title: 'The wall', what: 'Notes other guilds pin up for all to read.', forWhat: 'Boasts, warnings and news of the realm\'s guilds.'},
-  request: {title: 'A request', what: 'Another guild asks the guild for a favour, like lending a hero.', forWhat: 'Accept or decline before the timer runs out, or the Charter answers for you.'},
+  request: {title: 'A request', what: 'Another guild asks the guild a favour: a hand on its dungeon run (the Party Finder), a chest to buy, a tip or a truce.', forWhat: 'Accept or decline before the timer runs out, or the Charter answers for you. For a run, choose first who goes.'},
   // the journey and the Company
   company: {title: 'The Company', what: 'The guild\'s own party: the four founders, who ride with it for good, and up to two more seats the guild\'s rank opens.', forWhat: 'You choose where they go next; at each place they act on their own. They come and go together.'},
   seats: {title: 'The Company\'s seats', what: 'Room in the Company beside the four founders: a fifth seat at rank C, a sixth at rank A.', forWhat: 'One more hero in every fight, every conversation and every stay; the dungeons grow to match, and some grow larger and deeper.'},
@@ -300,10 +304,11 @@ for (const [k, [what, forWhat]] of Object.entries(OPT)){ const [a, b] = k.split(
 const EDICT = {servants: ['Clear servants first', 'Kill a boss\'s summoned servants before the boss.'], leader: ['Go for the leader', 'Ignore servants and strike the boss.'],
   cleric: ['Guard the cleric', 'The back line never strays far from the cleric.'], interrupts: ['Save interrupts', 'Shield Bash is kept for boss casts, always.'],
   search: ['Search everything', 'Stop for every chest, shelf and coffin.'], nosearch: ['No detours', 'Only search what is on the way.'], potions: ['Drink early', 'Heroes drink draughts sooner.'],
-  doors: ['Hold the doorways', 'In a crowded room, or one full of archers, the front steps back into the passage behind, if it is clear, and the foes come through the doorway a few at a time.'], casters: ['Casters first', 'The leader calls healers, casters, summoners and archers first, before the brutes in front of them.']};      // (iq-m5-167, the battle AI)
+  doors: ['Hold the doorways', 'When the foes in a room are a little stronger than the party, or two of their archers or casters shoot from out of reach, the front steps back into a clear passage and the foes come through the doorway a few at a time.'], casters: ['Casters first', 'The leader calls healers, casters, summoners and archers first, before the brutes in front of them.']};      // (iq-m5-167, the battle AI)
 for (const [k, [title, what]] of Object.entries(EDICT)) TIPS['edict:' + k] = {title: `Edict: ${title}`, what, forWhat: 'A standing order the Steward weighs in every fight. Up to three at once.'};
-TIPS.tacHold = {title: 'The shield mark', what: 'The small gold shield over a hero in a fight: the one holding a passage, the rest of the party behind them.', forWhat: 'When a room is crowded or full of archers and the way behind is clear, the front draws the foes out and steps back into the passage, so they come through the doorway a few at a time.'};
+TIPS.tacHold = {title: 'The shield mark', what: 'The small gold shield over a hero in a fight: the one holding a passage, the rest of the party behind them.', forWhat: 'When the foes clearly outweigh the party, or shoot from where it cannot reach them, and the way behind is clear, the front draws the foes out and steps back into the passage, so they come through the doorway a few at a time.'};
 TIPS.tacRally = {title: 'The pennant mark', what: 'The small gold pennant over a hero in a fight: the one the party has stepped back a few paces to, to regroup.', forWhat: 'When the line breaks (two badly hurt, the healer chased, a second pack joining), the party gives a little ground, drinks and pulls together, then fights on from there.'};      // (iq-m5-171, the battle AI's ground)
+TIPS.tacCalled = {title: 'The crimson mark', what: 'The small crimson mark over a hero in a fight: the one a master or lieutenant has singled out, that its servants turn on together for a few seconds.', forWhat: 'From Grade V the masters lead their side: they call a target (the softest they can see), and their own marked blows go there too. The tank\'s taunt pulls the servants back; the healer wards the one called before a blow lands.'};      // (iq-m5-175, the battle AI's timing and leaders)
 TIPS.tacMark = {title: 'The focus mark', what: 'The small gold mark over a foe in a fight: the one the party\'s leader has called, that everyone turns on together.', forWhat: 'The leader (the tank, or the sharpest hero when there is none) calls the foe that matters most: their healer, a caster or a summoner before the brutes, a foe nearly dead finished off.'};
 TIPS['steward:on'] = {title: 'The Steward builds', what: 'The Steward builds rooms and hires recruits by the Purse.', forWhat: 'It always keeps a week of wages and upkeep in hand, and a recruit a week at most.'};
 TIPS['steward:off'] = {title: 'In your hands', what: 'Only you start building work and hire recruits; the Steward builds only what you queue.', forWhat: 'Wages, upkeep and repairs are still paid.'};
@@ -546,6 +551,7 @@ const HOW = {
   edicts: 'Tap an edict on the CHARTER to give it or drop it; three at most, and some clash.',
   tacHold: 'Nothing to do: the party chooses its ground in every fight. A Careful temperament or the edict Hold the doorways on the CHARTER has it pull back into a passage sooner; Bold presses into the room.',
   tacRally: 'Nothing to do: the leader calls it when the line breaks, twice a fight at most, and never more than a few paces back. Seat someone who heals and keep draughts in the packs.',
+  tacCalled: 'Nothing to do: the foes do it from Grade V. Seat a tank to taunt the servants back and someone who heals to ward the one called; a hero with a stun keeps it for the foe about to do harm.',
   tacMark: 'Nothing to do: the leader calls it in every fight. "Casters first" on the CHARTER has him call healers, casters, summoners and archers first; a sharper leader picks better, and heroes grow sharper with every fight.',
   buildHire: 'Switch BUILDING AND HIRING on the CHARTER.',
   buildQueue: 'Open a room (BUILD on the HALL card, or its plate on the hall map) and choose ADD TO YOUR QUEUE; reorder or remove entries in YOUR BUILD QUEUE under BUILD, which says what each waits on.',
@@ -594,7 +600,7 @@ const HOW = {
   fair: 'Heroes at home go by themselves when the fair comes to Greywater.',
   rivals: 'Nothing to set: outdo them. Open OTHER GUILDS on the Guild screen to see every guild.',
   wall: 'Read it on THE WALL (a tile of the Guild screen).',
-  request: 'Open it from the realm card and accept or decline within six hours, or the Charter answers.',
+  request: 'Open it from the realm card, or for a run from HEROES and its FINDER tab, and accept or decline within six hours, or the Charter answers.',
   company: 'Fill the extra seats on the Company sheet (a chip on the COMPANY card, or ADD on the HEROES list); pick its next stop there or from READY. A newcomer travels to the Company; one who leaves a seat keeps it until then, then goes home.',
   seats: 'Raise the guild\'s rank: C opens the fifth seat, A the sixth. The Steward suggests who should fill a new seat; ADD, CHANGE or EMPTY it on the Company sheet. An empty seat stays empty.',
   founder: 'Nothing to do: they stay. While one mends, the fittest free hero stands in for them.',
@@ -633,7 +639,7 @@ const HOW = {
   graveWound: 'Only from a fall in a Deathmark battle. The hero mends at the nearest healers and comes back by themselves.',
   jobs: 'Tap a hero\'s job on the HEROES list and pick from the list.',
   skills: 'Learned by level and from skill books; rare ones from tomes, deeds and the rite. Choose the four on the hero\'s page.',
-  carried: 'Tap a known skill on the hero\'s page to carry it or set it down; the Steward fills any empty slot.',
+  carried: 'Tap a known skill on the hero\'s page to carry it or set it down; the Steward fills any empty slot, and finds room for a stun or a mark when the hero knows one (never in place of one you chose).',
   skillRank: 'Ranks rise with levels; a skill book of a known skill adds one, and each tome read again adds one to a mastery skill.',
   rareSkills: 'Mastery: a tome from a Grade VII or VIII final boss, read at level 60 to 80. Legendary: from level 50, a deed of legend. Ascended: level 100 and the rite at the Ashgate.',
   contract: 'Pick a site as the Company\'s next stop, or let the Steward choose; squads take their own.',
@@ -786,9 +792,11 @@ addTips(SCENE_TIPS);
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
 addTips(EPIC_TIPS);
+addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(DEED_TIPS); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS);      // the Company's camp (iq-m5-100)
+addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(DEED_TIPS); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
+addTips(FINDER_TIPS);      // the Party Finder (iq-m5-211)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
 addTips(heatTips()); addTips(COMM_TIPS);      // the Heat dial and the commissions (iq-m5-203)

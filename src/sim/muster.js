@@ -53,7 +53,7 @@ export function setOrder(g, id, order){ const q = ((g.squads && g.squads.list) |
 /* the squads' renown and Bestiary kills in one pooled share: all the squads earning together bring what `squads` squads'
    quarter shares would */
 export const POOL = {squads: 1};
-export const earners = g => ((g && g.squads && g.squads.list) || []).filter(q => ORDERS[orderOf(q)].earns).length;
+export const earners = g => ((g && g.squads && g.squads.list) || []).filter(q => ORDERS[orderOf(q)].earns).length + .25*((g && g.realm && g.realm.loans) || []).filter(L => L.kind === 'finder').length;      // (a hero out on a Party Finder run earns into the pool as a quarter of a squad: iq-m5-211, E1)
 export const poolK = g => Math.min(1, POOL.squads / Math.max(1, earners(g)));
 /* what the pool has brought in (the Muster board): the renown of the last 28 days, by day */
 export function notePool(g, renown){ const R = g && g.realm; if (!R || !(renown > 0)) return; const P = R.sqPool || (R.sqPool = {days: []}), d = Math.floor((g.clock || 0) / 1800) + 1;

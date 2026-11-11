@@ -42,6 +42,8 @@ export async function play(o = {}){
   const E = EP.fixEpics(g);
   // heard of, asked, taken on
   for (let h = 0; h < 30 && !EP.epicHeard(g, id); h++) advance(RE.HOUR);
+  // an epic of the high country keeps to its season (5A): the calendar moved on to its months first (iq-m5-219)
+  for (let d = 0; d < 400 && !EP.inSeason(g, id); d++) g.clock += RE.DAY;
   const why = EP.epicReady(g, id); if (why.length){ for (let h = 0; h < 72 && EP.epicReady(g, id).length; h++) advance(RE.HOUR); }
   const said = EP.answerEpic(g, true, id); log.push('take it on: ' + said);
   E.watching = true;

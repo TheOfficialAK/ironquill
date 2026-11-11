@@ -24,7 +24,8 @@ import { goods } from '../sim/pack.js';
 import { BUILDINGS, feastNext } from '../sim/places.js';
 import { seamMeter, listsBoard, fixPS } from '../sim/placescenes.js';
 import { pastimeLines } from '../sim/pastimes.js';
-import { wayfareLines } from '../sim/wayfare.js';      // (iq-m5-189)
+import { wayfareLines, fitChoices } from '../sim/wayfare.js';      // (iq-m5-189; the fitters' pick, iq-m5-216)
+import { FIT } from '../sim/fitting.js';
 import { placesLines } from '../sim/pursuits1.js';      // the lasting places' own (iq-m5-189)
 import { seatLines } from '../sim/houseseats.js';      // the houses' seats (iq-m5-189)
 import { bar as hbar } from './header.js';
@@ -98,6 +99,11 @@ export function buildingSheet(h, g, x, y, w, ht, closeBtn, para){
   // the second batch (iq-m5-047, sim/pastimes.js): what the building's own thing has on, and what it came to last time
   { const PL2 = pastimeLines(G, P, svc, hourOf(G)).concat(wayfareLines(G, P, svc, hourOf(G)), seatLines(G, P, svc, hourOf(G)), placesLines(G, P, svc, hourOf(G))); if (PL2.length){ B.push(head(h, g, x + 10, w - 20, ((BUILDINGS[svc] && BUILDINGS[svc].name) || 'HERE').toUpperCase()));
     for (const ln of PL2) B.push(h.tb(g, ln.text, x + 10, w - 20, ln.col === 'gold' ? GOLD : ln.col === 'cream' ? CREAM : FAINT, 4, ln.tip || null)); } }
+  // the fitters' shop: which piece the craft fits, your choice in person (iq-m5-216, view/fitsheet.js)
+  if (svc === 'fitter' && P && FIT[P.id]){ const here = companyHere(G) === P.id, C = fitChoices(G, P.id, (G.company && G.company.members) || []), who = C.yours || C.steward;
+    if (who) B.push(h.tb(g, `${C.yours ? 'Your pick' : 'The Steward\'s pick'} for the next fitting: ${who.n}'s ${(C.rows.find(q => q.n === who.n && q.s === who.s) || {it: {name: 'piece'}}).it.name}.`, x + 10, w - 20, C.yours ? GOLD : CREAM, 4, 'fitPick'));
+    B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'CHOOSE THE PIECE', null, here ? GOLD : FAINT); h.hits[h.hits.length - 1].fn = () => h.open({k: 'fitpick', place: P.id, prev: m}); h.hits[h.hits.length - 1].tip = 'fitPick'; }});
+    if (!here) B.push(h.tb(g, `Only in person: the Company is not in ${P.name}.`, x + 10, w - 20, FAINT, 4)); }
   if (staff.length){ B.push(head(h, g, x + 10, w - 20, 'WHO WORKS HERE'));
     const here = companyHere(G) === P.id, MK = here ? keeperMarks(G, P.id) : {};
     for (const p of staff){ const n = L.npcs[p.id], best = n ? Object.entries(n.rel).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] : null;

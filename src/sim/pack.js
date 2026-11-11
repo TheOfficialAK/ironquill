@@ -112,7 +112,7 @@ export function fitPack(g){
   // once full, the load is lightened to half, so a carrier rides with a good load rather than one piece at a time
   const over = gear.length - Math.floor(PACK.gear/2), spot = companySpot(g), Pl = placeById(spot), market = Pl && MARKETS.some(s => (Pl.services || []).includes(s));
   const val = it => sellPrice(it), useless = gear.filter(it => !wantedBy(g, it) && !keptFor(g, it)).sort((a, b) => val(a) - val(b)), rest = gear.filter(it => wantedBy(g, it)).sort((a, b) => val(a) - val(b));
-  const out = [...useless, ...rest].filter(it => !keptFor(g, it)).slice(0, over), take = new Set(out);      // a piece kept for a hero stays in the pack (sim/gear.js)
+  const out = [...useless, ...rest].filter(it => !keptFor(g, it) && !it.maker).slice(0, over), take = new Set(out);      // a piece kept for a hero stays in the pack (sim/gear.js)
   if (market){ const sold = out.filter(it => useless.includes(it)); if (sold.length){ let gold = 0; for (const it of sold){ gold += sellPrice(it); take.delete(it); }
       P.items = P.items.filter(it => !sold.includes(it)); earn(g, gold, 'sales'); P.sold += sold.length;
       logIt(g, `Sold ${sold.length === 1 ? the(sold[0].name) : `${sold.length} pieces nobody can use`} in ${Pl.name} for ${gold} gold: the pack was full.`); } }

@@ -1303,7 +1303,7 @@ const SITE_ART = {
    its river; a cog four times a rowing boat; a great carrack twice a riverboat's length and longer than any house, with
    its castles fore and aft. Hulls lit on the side facing the light, decks planked, square sails across the masts. */
 export const headOf = (dx, dy) => ((Math.round(Math.atan2(dy, dx)/(Math.PI/8)) % 16) + 16) % 16;
-const VESSEL = {rowboat: {fb: 1.2, house: null, masts: [], sail: 0}, raft: {fb: .8, house: null, masts: [], sail: 0, flat: true},
+const VESSEL = {rowboat: {fb: 1.2, house: null, masts: [], sail: 0}, raft: {fb: 1.4, house: null, masts: [], sail: 0, flat: true},      // (raft: the ferry boat, the road scenes' own, iq-m5-216)
   riverboat: {fb: 1.6, house: [-.5, -.22, 2.6], masts: [.05], sail: .75}, cog: {fb: 2.4, house: [-.5, -.28, 3.2], masts: [.02], sail: .8, fore: [.3, .5, 1.6]},
   carrack: {fb: 3, house: [-.5, -.24, 4.2], masts: [.16, -.14], sail: .82, fore: [.28, .5, 2.4], sprit: true}};
 export function vessel(kind, v, head){
@@ -1327,7 +1327,13 @@ export function vessel(kind, v, head){
     // the planking along the deck
     for (let s = -B/2 + 1; s < B/2 - .5; s += 1.2){ const [a1, b1] = Q(-L/2 + .6, s, K.fb), [a2, b2] = Q(L*.3, s, K.fb), N = Math.max(1, Math.round(Math.hypot(a2 - a1, b2 - b1))); g.fillStyle = wood[1]; for (let k = 0; k <= N; k += 2) g.fillRect(Math.round(a1 + (a2 - a1)*k/N), Math.round(b1 + (b2 - b1)*k/N), 1, 1); }
     if (kind === 'rowboat'){ g.fillStyle = wood[3]; for (const u of [-.8, .9]){ const [a1, b1] = Q(u, -B/2 + .3, K.fb), [a2, b2] = Q(u, B/2 - .3, K.fb); g.fillRect(Math.round(Math.min(a1, a2)), Math.round((b1 + b2)/2), Math.max(1, Math.round(Math.abs(a2 - a1))), 1); } }
-    if (kind === 'raft'){ g.fillStyle = '#c8b48a'; const [a1, b1] = Q(-1, -.5, K.fb); g.fillRect(Math.round(a1) - 1, Math.round(b1) - 2, 3, 2); }
+    // the ferry boat as the road scenes draw it (view/propart.js ferryboat, iq-m5-216): a flat-bottomed scow, its planked
+    // sides standing up round an open well (the floor a shade down inside the gunwale), the gunwale capped, its ends raked
+    // as aprons, the rope post amidships on the upstream side with its iron ring
+    if (kind === 'raft'){ const fl = [[-L/2 + .9, -B/2 + .7], [L/2 - .9, -B/2 + .7], [L/2 - .9, B/2 - .7], [-L/2 + .9, B/2 - .7]].reverse(); poly(g, fl.map(([u, s]) => Q(u, s, K.fb - .2)), wood[0]);
+      for (let u = -L/2 + 1.4; u < L/2 - 1; u += 1.3){ const [a1, b1] = Q(u, -B/2 + .8, K.fb - .2), [a2, b2] = Q(u, B/2 - .8, K.fb - .2), N = Math.max(1, Math.round(Math.hypot(a2 - a1, b2 - b1))); g.fillStyle = wood[1]; for (let k = 0; k <= N; k += 2) g.fillRect(Math.round(a1 + (a2 - a1)*k/N), Math.round(b1 + (b2 - b1)*k/N), 1, 1); }
+      for (const u of [-L/2, L/2]){ const [a1, b1] = Q(u, -B/2, K.fb), [a2, b2] = Q(u, B/2, K.fb), N = Math.max(1, Math.round(Math.hypot(a2 - a1, b2 - b1))); g.fillStyle = wood[3]; for (let k = 0; k <= N; k++) g.fillRect(Math.round(a1 + (a2 - a1)*k/N), Math.round(b1 + (b2 - b1)*k/N), 1, 1); }      // the aprons' lit edge
+      const [pa, pb] = Q(0, -B/2 + .5, K.fb), [qa, qb] = Q(0, -B/2 + .5, K.fb + 3.4); g.fillStyle = wood[0]; g.fillRect(Math.round(pa), Math.round(qb), 1, Math.max(1, Math.round(pb - qb))); g.fillStyle = '#5c606c'; g.fillRect(Math.round(qa) - 1, Math.round(qb), 1, 1); g.fillRect(Math.round(qa) + 1, Math.round(qb), 1, 1); }
     // the stern castle or deckhouse, the fore castle, the bowsprit
     const P2 = [wood[0], wood[1], wood[2]];
     if (K.house){ const [u0, u1, hz] = K.house; box(L*u0 + .3, L*u1, -B*.42, B*.42, K.fb, K.fb + hz, P2, wood[3]);
@@ -1368,7 +1374,11 @@ export function jetty(len, ux, uy){
     for (const sd of sides){ const [a, b] = at(len - .5, sd, Z); g.fillStyle = wood[0]; g.fillRect(Math.round(a), Math.round(b) - 4, 2, 5); g.fillStyle = wood[1]; g.fillRect(Math.round(a), Math.round(b) - 4, 1, 1); }
     const [ca, cb] = at(2, 0, Z); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(ca) - 2, Math.round(cb) - 4, 4, 4); g.fillStyle = '#a07a42'; g.fillRect(Math.round(ca) - 2, Math.round(cb) - 4, 4, 1);
     const [ba, bb] = at(4.5, front*.5, Z); g.fillStyle = '#5a3a22'; g.fillRect(Math.round(ba) - 1, Math.round(bb) - 3, 3, 3); g.fillStyle = '#8a6a3a'; g.fillRect(Math.round(ba) - 1, Math.round(bb) - 2, 3, 1);
-    outline(c, OUT); const [ax, ay] = Q(0, 0, 0); return S(c, Math.round(ax), Math.round(ay)); });
+    outline(c, OUT);
+    // its shadow on the water (iq-m5-216, no flat sprite on any surface): the deck laid down on the water's face a little to
+    // the lower right of it (the one sun), under everything drawn, so the jetty stands on its piles rather than lying on the stream
+    g.save(); g.globalCompositeOperation = 'destination-over'; poly(g, [at(0, -W/2, 0), at(len, -W/2, 0), at(len, W/2, 0), at(0, W/2, 0)].map(([a, b]) => [a + 2, b + 1]), 'rgba(20,16,34,.34)'); g.restore();
+    const [ax, ay] = Q(0, 0, 0); return S(c, Math.round(ax), Math.round(ay)); });
 }
 /* the stage coach, seen from the isometric camera like the wagons and at the same scale (30 Oct: its old side view had
    horses half the size of a rider's): a lacquered body slung between four wheels, its windows lit at night and filled

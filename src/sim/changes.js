@@ -19,7 +19,7 @@ import { relicsDay } from './relics.js';
 import { rng, hashSeed } from './rng.js';
 import { SITES, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed, TRANSIENT_FLOORS } from './realm.js';
 import { rawLine as roadLine, lineAt } from './roadline.js';      // the roads' own lines (iq-m5-067): a new place stands off the road as drawn (rawLine, iq-m5-067b: as before the roads were taken out of the rivers at wet waypoints, so nothing placed moves)
-import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById, regionsAt, HIDDEN_PLACES, larkspireReached } from './world.js';
+import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById, regionsAt, HIDDEN_PLACES, larkspireReached, HOOKS } from './world.js';
 import { HOUSES } from './houses.js';
 import { FAMILIES } from './monsters.js';
 import { makeItem, sellPrice, canUse, score, slotFor } from './items.js';
@@ -290,3 +290,4 @@ export function postHour(g, intoStash){
       if (gain > 1.25 && (!best || gain > best.gain)) best = {it, gain}; } }
   if (best){ buyPost(g, T.place, best.it.uid, it => goods(g, it, 'bought', intoStash)); D.stewardDone = {[key]: 1}; }      // it travels with the Company (sim/pack.js)
 }
+HOOKS.syncDyn = g => syncDyn(g);      // (an epic reaching Larkspire lists it at once: sim/epic.js, iq-m5-219)

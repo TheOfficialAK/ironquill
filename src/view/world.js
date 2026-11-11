@@ -190,6 +190,12 @@ function rallyMark(g, x, y, now){ const b = Math.floor(now*3) % 2, yy = y - 7 - 
   g.fillStyle = '#2a1a08'; g.fillRect(x - 1, yy - 1, 3, 9); g.fillRect(x + 1, yy - 1, 5, 5);
   g.fillStyle = '#c9a25a'; g.fillRect(x, yy, 1, 7); g.fillStyle = '#ffd36a'; g.fillRect(x + 1, yy, 4, 3); g.fillStyle = '#fff3c4'; g.fillRect(x + 1, yy, 2, 1); }
 
+/* the master's call (iq-m5-175, 5A for build 3): over the hero a master or lieutenant has singled out for its servants, a
+   small crimson mark, a down-pointing barb with a dark edge (view only: run.tac.mcalls) */
+function calledMark(g, x, y, now){ const b = Math.floor(now*4) % 2, yy = y - 5 - b;
+  g.fillStyle = '#1a0606'; g.fillRect(x - 3, yy - 1, 7, 3); g.fillRect(x - 2, yy + 2, 5, 1); g.fillRect(x - 1, yy + 3, 3, 1); g.fillRect(x, yy + 4, 1, 1);
+  g.fillStyle = '#e0303a'; g.fillRect(x - 2, yy, 5, 1); g.fillRect(x - 1, yy + 1, 3, 2); g.fillRect(x, yy + 3, 1, 1);
+  g.fillStyle = '#ff9a8a'; g.fillRect(x - 2, yy, 2, 1); }
 /* a floor's own tone: the mean colour of its tile in the atlas, read once (iq-m5-192: the stand-in while a ground chunk
    bakes); the tools read GROUND_FALLBACK.n to see that the stand-in was drawn */
 export const GROUND_FALLBACK = {n: 0};
@@ -476,6 +482,8 @@ export class WorldView {
       if (foe && e.aware && run.inFight && run.tac && run.tac.mark === e.id && !run.home && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)) focusMark(g, Math.round(x), top - 3, now);
       if (!foe && !run.home && !e.downed && (e.shaken || e.virtue) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)){ const mx = Math.round(x + w/2) + 3; if (e.shaken) shakenMark(g, mx, top + 2, now); else virtueMark(g, mx, top + 2, now); }      // (sim/stress.js)
       { const TP = !foe && run.inFight && !run.home && run.tac && run.tac.plan && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars) ? run.tac.plan : null;
+        const MC = !foe && run.inFight && !run.home && run.tac && run.tac.mcalls && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars) ? Object.values(run.tac.mcalls).find(c => c.on === e.id && c.until > run.t) : null;
+        if (MC) calledMark(g, Math.round(x) + (TP && ((TP.regroup && TP.regroup.by === e.id) || (TP.held && TP.held.by === e.id)) ? 7 : 0), top - 3, now);      // a master's call on this hero (iq-m5-175)
         if (TP && TP.regroup && TP.regroup.by === e.id) rallyMark(g, Math.round(x), top - 3, now); else if (TP && TP.held && TP.held.by === e.id) holdMark(g, Math.round(x), top - 3, now); } }
   }
   heroOverlay(g, run, h, x, y, now){
