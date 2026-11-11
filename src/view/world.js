@@ -986,7 +986,8 @@ export class WorldView {
         if (run.foes.includes(e) && !(vis[Math.floor(e.y)*d.W + Math.floor(e.x)] || e.aware)) continue;
         const ex = lerp(e, 'x'), ey = lerp(e, 'y'), [sx, sy] = S(ex, ey); if (sx < -40 || sx > W + 40 || sy < -20 || sy > H + 40) continue;
         const sc = e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || (e.small || e.animal ? .6 : 1); throwFrom(ex, ey, sx, sy, e.id, 13*sc, 7*sc, .72); }
-      for (const p of propsOf(d, run)){ if (!(p.solid || p.group != null) || p.light || p.r3 || p.type === 'gone' || stopsLight(p.type)) continue;      // (and the rooms' standing dressing, iq-m5-209: view/dundress.js) const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci]) continue;
+      for (const p of propsOf(d, run)){ if (!(p.solid || p.group != null) || p.light || p.r3 || p.type === 'gone' || stopsLight(p.type)) continue;      /* and the rooms' standing dressing, iq-m5-209: view/dundress.js */
+        const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci]) continue;      /* (restored, iq-m5-213: hidden after the note's //) */
         const [sx, sy] = S(p.x, p.y); if (sx < -40 || sx > W + 40 || sy < -20 || sy > H + 40) continue; const m = META[spriteOf(p.type)] || META[p.type]; if (!m) continue;
         throwFrom(p.x, p.y, sx, sy, null, 10, Math.min(22, m[2]*.7), .5); } }
     { const P = globalThis.__IQ_LIGHT; if (P) P.shadow = (P.shadow || 0) + performance.now() - tS0; }      // tools: the shadows' time
