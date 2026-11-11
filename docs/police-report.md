@@ -1,19 +1,13 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-226`, 2026-11-11 11:08 UTC, 89 s. Layers: static, data (quick).
+Build `iq-m5-226`, 2026-11-11 11:23 UTC, 89 s. Layers: static, data (quick).
 
-**0 errors** (bugs a player can meet) · **4 warnings** (wrong, inconsistent, or against a standing rule) · 167 notes · 0 proposals (what to build or change next).
+**0 errors** (bugs a player can meet) · **1 warnings** (wrong, inconsistent, or against a standing rule) · 167 notes · 0 proposals (what to build or change next).
 
 ## Warnings
 
-- **handbook** · The page "A master's ways": WHAT IT IS is 481 letters (at most 330: concise).  
-  _where:_ src/view/handbook.js
 - **rules** · giant-bosses: M6: the giant bosses are not built yet; the monster builder's masters are held now.  
   _where:_ tools/police/rules.mjs
-- **tooltips** · The tip "bossMech": its what is 240 letters (at most 230).  
-  _where:_ src/view/tips.js
-- **tooltips** · The tip "bossMech": its how is 289 letters (at most 240).  
-  _where:_ src/view/tips.js
 
 ## Notes
 
@@ -23,15 +17,14 @@ Build `iq-m5-226`, 2026-11-11 11:08 UTC, 89 s. Layers: static, data (quick).
   _where:_ tools/art/backs191.py
 - **bestiary** · 22 families; the new ten breed at barrow 17, sylvan 9, bound 7, troll 19, giant 14, gloom 11, crone 11, wraith 20, brood 14, lurker 13 sites (counted by grade); masters: barrow 2, sylvan 1, bound 1, troll 1, giant 1, gloom 1, crone 1, wraith 1, brood 1, lurker 1.  
   _where:_ src/sim/monsters.js
+- **boss mechanics (iq-m5-226)** · 59 masters' ways drawn: one at III and IV, two at V and VI, three at VII and VIII, the same each time; Tyrant one more; every family worded; 7 battle kinds in every voice (counts only).  
+  _where:_ src/sim/bossmech.js
 - **brynja** · Brynja has 594 lines of her own (153 conversations with her part); the founders can still cast 618 of the older conversations.  
   _where:_ src/sim/banter.js
 - **building site** · The Quarter's talk about the building work: 136 lines in 8 situations and every voice (kept private).  
   _where:_ src/view/buildsite.js
 - **collections (iq-m5-191)** · The Armourer's Roll is a hook: when G3 lands, give it its sheet, its row in the table of sheets and its boon (src/sim/collections.js ROLL).  
   _where:_ src/sim/collections.js
-- **docs** · src/sim/bossmech.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
 - **docs** · src/sim/displaytips.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
@@ -39,9 +32,6 @@ Build `iq-m5-226`, 2026-11-11 11:08 UTC, 89 s. Layers: static, data (quick).
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
 - **docs** · src/sim/lodging.js is not in CLAUDE.md's code map.  
-  _where:_ CLAUDE.md  
-  _fix:_ Keep the handoff current.
-- **docs** · src/sim/mechtalk.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
 - **epic foes** · 4 families, 4 great beasts, 4 settings, 10 puzzle kinds checked.  
@@ -352,6 +342,8 @@ Build `iq-m5-226`, 2026-11-11 11:08 UTC, 89 s. Layers: static, data (quick).
   _where:_ src/sim/refill.js
 - **tenants and tales (iq-m5-188)** · Tales off 26% (firm 10%), worse 50% of those.  
   _where:_ src/sim/tales.js
+- **tooltips** · 1747 tips in the glossary, every one complete and within the card.  
+  _where:_ src/view/tips.js
 - **town life** · 170 performances for 168 activities; 25 trades for the townsfolk.  
   _where:_ src/view/perform.js
 - **ui** · Numbers tinted whole: ranges, codes and wrapping checked; 180 item card ranges tinted whole.  
