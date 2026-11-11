@@ -45,7 +45,7 @@ const MAT = {
   turf: ['#eef4f6', '#b8cc9a', '#8aa268', '#66804a', '#465c32'],
   // the guild's own estate (iq-m5-036): mid-grey dressed stone and dark blue-grey slate, as the chosen look (B, grey)
   greystone: ['#aaa4b0', '#8a8490', '#7e7884', '#726c78', '#5a5562'], guildslate: ['#545a76', '#464c66', '#3e425a', '#2e3144', '#24263a'],
-  // the Wealdkin's (iq-m5-190, Larkspire): living timber (whole trunks grown into walls, warm and silver-grey where old),
+  // the Wealdkin's (iq-m5-187, Larkspire): living timber (whole trunks grown into walls, warm and silver-grey where old),
   // carved pale stone at the foot, and roofs of leaf-shaped shingles in moss and leaf greens
   livewood: ['#c8a476', '#a8845a', '#866642', '#644a30', '#402e1e'], carved: ['#f0ead8', '#dcd4bc', '#c0b69a', '#9a9078', '#6e6656'],
   leafshingle: ['#b2c870', '#8aa84e', '#68883a', '#4a6a2c', '#30481e']};
@@ -71,7 +71,7 @@ export const WEATHERING = {
   hold: {foot: [226, 232, 244], footH: 7, footK: .5, streak: [62, 52, 46], streakK: .4, stain: .3, fall: 0},
   stilt: {foot: [56, 88, 50], footH: 16, footK: .56, streak: [52, 60, 48], streakK: .5, stain: .42, fall: 0},
   village: {foot: [116, 92, 62], footH: 9, footK: .4, streak: [66, 62, 54], streakK: .4, stain: .28, fall: .8},
-  // the new country (iq-m5-190): Larkspire's living walls greened with moss at the foot and streaked by the drip from the
+  // the new country (iq-m5-187): Larkspire's living walls greened with moss at the foot and streaked by the drip from the
   // leaves; the fells' stone with lichen and the snow's damp; the forest's edge earthy and mossy
   weald: {foot: [74, 104, 58], footH: 12, footK: .46, streak: [56, 70, 48], streakK: .5, stain: .3, fall: 0},
   fells: {foot: [176, 172, 128], footH: 8, footK: .4, streak: [70, 70, 66], streakK: .4, stain: .26, fall: 0},
@@ -422,8 +422,8 @@ export function paint(sp){
         if (lz < 1) return hh(u | 0, li, sd + 152) < .3 ? CHINK[1] : CHINK[0];
         const kx = (u + li*37) % 41; if (kx < 2.6 && lz > 1.5 && lz < 4.5 && hh(Math.floor((u + li*37)/41), li, sd + 153) < .5) return kx < 1.2 ? R[4] : R[3];      // a knot
         return lz < 1.8 ? R[g < .3 ? 0 : 1] : lz < 3.2 ? R[g < .6 ? 1 : 2] : lz < 4.6 ? R[g < .5 ? 2 : 3] : R[3]; }
-      case 'carved': return ashlarAt(R, u, z);      // (the Wealdkin's dressed pale stone, iq-m5-190)
-      case 'livewood': { /* living timber (iq-m5-190, Larkspire): upright trunks grown side by side, each rounded (lit on its
+      case 'carved': return ashlarAt(R, u, z);      // (the Wealdkin's dressed pale stone, iq-m5-187)
+      case 'livewood': { /* living timber (iq-m5-187, Larkspire): upright trunks grown side by side, each rounded (lit on its
            left, shaded to its right), the grain running up it in long streaks, a band of carved knotwork every storey and,
            now and then, a living twig of leaves breaking out of the wall */
         const tw = 8, ti = Math.floor(u/tw), pu = u - ti*tw, tt = hh(ti, 7, sd + 191);
@@ -558,7 +558,7 @@ export function paint(sp){
         const pv = vnoise(s, q, 14, sd + 88); if (pv > .7) c = tintc(c, 120, 110, 130, .12); else if (pv < .25) c = tintc(c, 70, 84, 112, .1);      // slates of a few quarries, in broad patches
         if (t > .8 && vnoise(s, q, 4, sd + 89) > .8 - (t - .8)*.8) c = tintc(c, 104, 128, 70, .45);      // moss on the lowest courses
         return c; }
-      case 'leafshingle': { /* leaf shingles (iq-m5-190): rows of pointed leaf-shaped shingles, each overlapping the row
+      case 'leafshingle': { /* leaf shingles (iq-m5-187): rows of pointed leaf-shaped shingles, each overlapping the row
            below, lit along its midrib and darker at its point's shadow; the greens of a few seasons in broad patches */
         const course = Math.floor(q/4), r = q % 4, off = (course & 1)*3, li = Math.floor((s + off)/6), lu = (s + off) - li*6, n = hh(li, course, sd + 194);
         if (t > .97) return R[3]; if (t < .05) return R[(s | 0) % 4 < 2 ? 1 : 2];

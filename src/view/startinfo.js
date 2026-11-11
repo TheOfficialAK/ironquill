@@ -16,7 +16,7 @@ import { gearLayers } from './gearart.js';      // (the Company's looks as the g
 export const NIGHT = [21, 5];      // the night's hours on the realm's clock (B, the Founders' Table)
 export function startScene(g){
   const T = g.realm && g.realm.trip, hour = Math.floor(((g.clock || 0) % DAY)/(DAY/24));
-  if (T && (T.phase === 'delve' || T.phase === 'epic')) return 'lair';      // (an epic journey, iq-m5-190: under the mountain)
+  if (T && (T.phase === 'delve' || T.phase === 'epic')) return 'lair';      // (an epic journey, iq-m5-187: under the mountain)
   if (T && (T.phase === 'out' || T.phase === 'back')){ const at = partyAt(g); if (!at || at.mode !== 'camp') return 'road'; }
   return hour >= NIGHT[0] || hour < NIGHT[1] ? 'night' : 'dawn';
 }
@@ -25,7 +25,7 @@ export function startWhere(g){
   const T = g.realm && g.realm.trip;
   if (!T || (T.phase === 'home' && (!T.place || T.place === 'hall'))) return 'The Company is at the hall.';
   if (T.phase === 'home'){ const s = siteById(T.place); return s ? `The Company camps at ${the(s.name)}.` : `The Company is in ${placeName(T.place)}.`; }
-  if (T.phase === 'epic') return 'The Company is waiting on its journey: CONTINUE to go on.';      // (iq-m5-190: it waits while you are away)
+  if (T.phase === 'epic') return 'The Company is waiting on its journey: CONTINUE to go on.';      // (iq-m5-187: it waits while you are away)
   if (T.phase === 'delve'){ const s = siteById(T.site); return s ? `The Company is inside ${the(s.name)}.` : 'The Company is inside a dungeon.'; }
   const to = T.dest || T.site, name = to ? (siteById(to) ? the(siteById(to).name) : placeName(to)) : null, at = partyAt(g);
   if (!name) return 'The Company is on the road.';

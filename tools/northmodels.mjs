@@ -1,4 +1,4 @@
-// The new country's models (iq-m5-190, E3): each built in its four facings, its footprint against the catalogue's, its
+// The new country's models (iq-m5-187, E3): each built in its four facings, its footprint against the catalogue's, its
 // height in people against its scale rule (src/world/rules.js SCALE). Prints a line a model and "models fit".
 // Usage: node tools/northmodels.mjs
 import { buildModel, hasArt } from '../src/view/propart.js';

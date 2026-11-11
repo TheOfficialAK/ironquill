@@ -8,7 +8,7 @@
    west. Its peaks run north into the Frostspine, its fens east towards the Gloamfen, its ash fields north-east
    towards the Cinder Reach. */
 
-export const CONTINENT = {w: 4400, h: 3400, top: -1200};      // (top: the northern band, iq-m5-190 E3: the map runs from y = top to h; nothing south of y 0 moved)
+export const CONTINENT = {w: 4400, h: 3400, top: -1200};      // (top: the northern band, iq-m5-187 E3: the map runs from y = top to h; nothing south of y 0 moved)
 export const VELLMARCH_AT = [300, 2100];             // Vellmarch's old map (640 x 1120) sits here on the continent
 /* the lakes (x, y, half-width, half-height), Vellmarch's three shifted with it; the map paints them, new places keep off them */
 export const LAKES = [...[[120, 470, 46, 28], [84, 440, 26, 16], [150, 930, 22, 12]].map(([x, y, a, b]) => [x + VELLMARCH_AT[0], y + VELLMARCH_AT[1], a, b]), [1720, 3110, 80, 44], [2320, 3060, 66, 36], [2250, 2450, 56, 32], [1100, 600, 46, 26], [2900, 2900, 40, 22]];
@@ -21,14 +21,14 @@ export const REGIONS = {
   gloamfen: {name: 'The Gloamfen', at: [1850, 2980], reach: 750, ground: 'marsh', grades: [3, 5], blurb: 'Black water and reed beds, the drowned crypts under them.'},
   cinder: {name: 'The Cinder Reach', at: [2400, 700], reach: 800, ground: 'ash', grades: [5, 7], blurb: 'Ash hills and smoking vents over the deepest mines in the land.'},
   frostspine: {name: 'The Frostspine', at: [800, 900], reach: 800, ground: 'peaks', grades: [6, 8], blurb: 'Snowbound peaks; one pass and one hold.'},
-  // the northern band (iq-m5-190, the epic quests' E3; choice 2A: the continent grows north and nothing existing moves).
+  // the northern band (iq-m5-187, the epic quests' E3; choice 2A: the continent grows north and nothing existing moves).
   // A point counts as the north's only north of y 0 (northRegion below), so every region the older lands were read in
   // stays as it was: the five above are the only regions south of the band's edge
   fells: {name: 'The High Fells', at: [1250, -560], reach: 760, ground: 'fells', grades: [5, 7], north: true, blurb: 'True high country beyond the Frostspine: summer meadows, larch and dwarf pine, scree, glaciers, and Whitecrown over all.'},
   rimefields: {name: 'The Rimefields', at: [700, -840], reach: 300, ground: 'snow', grades: [5, 7], north: true, blurb: 'A snow plateau inside the High Fells: wind-carved drifts, a frozen mere and rime on the pines.'},
   deepweald: {name: 'The Deepweald', at: [3350, -560], reach: 900, ground: 'weald', grades: [5, 7], north: true, blurb: 'Old-growth forest to the north-east coast: boles as wide as houses, ferns chest-high, mist in the hollows.'}
 };
-/* the regions a point is read in (iq-m5-190): north of y 0, the band's own (and only those); else the five older ones,
+/* the regions a point is read in (iq-m5-187): north of y 0, the band's own (and only those); else the five older ones,
    exactly as every lookup read them before the band was added. Each [id, region] */
 export const NORTH_EDGE = 0;
 const OLD_REGIONS = Object.entries(REGIONS).filter(([, R]) => !R.north), NEW_REGIONS = Object.entries(REGIONS).filter(([, R]) => R.north);
@@ -205,7 +205,7 @@ export const COACH_LINES = [
 export const TRAVEL = {foot: {speed: 1, fare: 0, board: 0, name: 'on foot'}, coach: {speed: 2.2, fare: 4, board: .75, name: 'by coach'},
   boat: {speed: 2.6, up: 1.5, fare: 3, board: .75, name: 'by riverboat'}, ship: {speed: 3.2, fare: 6, board: 1.5, name: 'by ship'}};
 
-/* ---------------------------------------------------------------- the new country (iq-m5-190, the epic quests' E3)
+/* ---------------------------------------------------------------- the new country (iq-m5-187, the epic quests' E3)
    The continent's northern band (choice 2A, signed off 3 Nov): the High Fells and the Rimefields north of the Frostspine
    and the Cinder Reach, the Deepweald over the north-east to the coast, Karrowdeep's two gates. Nothing that stood
    before moves, and no journey between older places changes its hours: every way below is a spur that leaves the older
@@ -247,7 +247,7 @@ PLACES.push(
     blurb: 'A stone hamlet at the foot of the High Fells: guides, mules, furs and rope for the climb, and an inn for those who come down.'},
   {id: 'fernhythe', name: 'Fernhythe', kind: 'village', hamlet: true, region: 'deepweald', node: 'v_fernhythe', size: 1, pop: 16, districts: ['green'], services: ['inn', 'tradepost', 'shrine', 'apothecary', 'board'],
     blurb: 'A woodcutters\' and charcoal-burners\' hamlet on the edge of the Deepweald, where the Greenway goes in under the trees.'});
-/* Larkspire (iq-m5-190): the Wealdkin's city at the end of the Greenway, a lasting place in its own style (weald: living
+/* Larkspire (iq-m5-187): the Wealdkin's city at the end of the Greenway, a lasting place in its own style (weald: living
    timber and carved stone, leaf-shingle roofs, lanterns of coloured glass), hidden until the Company has reached it:
    it is in PLACES only for a guild with ((g.realm.epics || {}).reached || {}).larkspire (sim/changes.js syncDyn), so
    nobody offers it, sends anyone there or names it before then; the realm map shows only lights in the trees */
@@ -258,5 +258,5 @@ export const LARKSPIRE = {id: 'larkspire', name: 'Larkspire', kind: 'town', styl
 export const HIDDEN_PLACES = [LARKSPIRE];
 export const larkspireReached = g => !!(((g && g.realm && g.realm.epics) || {}).reached || {}).larkspire;
 export const karrowWalked = g => !!(((g && g.realm && g.realm.epics) || {}).walked || {}).karrow;
-/* the Rimefields' frozen mere (iq-m5-190): far north of every older road, so no road's line changes for it */
+/* the Rimefields' frozen mere (iq-m5-187): far north of every older road, so no road's line changes for it */
 LAKES.push([690, -830, 74, 40]);

@@ -201,7 +201,7 @@ export function basesHour(g){
   careHour(g);      // field dressings and mending draughts for the Company's wounded (sim/care.js)      // (and the quest dungeons' people: sim/questdungeons.js) heroes mending away from the Company and travelling back to it (sim/rejoin.js)
   wearHour(g);      // worn gear mended where each hero rests (sim/wear.js)
   householdHour(g);      // the household: helpers walking in, errands, the healers' aides (sim/household.js)
-  epicHour(g);      // epic journeys: word of them, Osric's TAKE IT ON card, the way to the trailhead (sim/epic.js, iq-m5-190)
+  epicHour(g);      // epic journeys: word of them, Osric's TAKE IT ON card, the way to the trailhead (sim/epic.js, iq-m5-187)
   treasuryHour(g);      // the Treasury: scar care at the temples, the auction's sale, the Games (sim/treasuryhub.js)
   reconcile(g);      // the ledger's balance is the gold in the coffers (sim/ledger.js)
 }

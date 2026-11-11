@@ -1578,7 +1578,7 @@ export const MODELS = {
    cottage's eaves, a fruit tree is half again a man; the trunks and crowns are stretched upwards (girths unchanged), the
    heights checked against SCALE in src/world/rules.js by the policing */
 
-/* ------------------------------------------------------------------ the new country (iq-m5-190, the epic quests' E3)
+/* ------------------------------------------------------------------ the new country (iq-m5-187, the epic quests' E3)
    The props the treks, the havens and Larkspire are dressed with, in 3D like every other, built as drawn facing +y (each
    facing is the same solids turned and lit again, turnModel) and measured against a person (src/world/rules.js SCALE).
    Materials of their own: glacier ice, the Wealdkin's living timber, carved pale stone and leaf shingles, their lanterns'
@@ -1844,7 +1844,7 @@ export function buildModel(type, v, sd){ type = modelOf(type); const md = MODELS
 /* the seasons on the living things (ready for M6, src/world/rules.js SEASON): autumn's reds and golds, winter's bare
    boughs with snow on them (the firs snowy), spring's blossom on the green */
 export const SEASONAL = new Set(['oak', 'birch', 'willow', 'poplar', 'autumntree', 'blossomtree', 'fir', 'yew', 'fruittree', 'hedge', 'hedgetall', 'topiary', 'flowerbed', 'larch']);
-const LEAVES = new Set(['leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'yew', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'flowers', 'turf', 'larchleaf']);      /* (larch: gold in autumn, bare in winter, iq-m5-190) */
+const LEAVES = new Set(['leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'yew', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'flowers', 'turf', 'larchleaf']);      /* (larch: gold in autumn, bare in winter, iq-m5-187) */
 function seasonal(S, se, sd){ const out = [];
   S.forEach((q, i) => { const t = Object.assign({}, q), r = hh(i, sd, 51);
     if (LEAVES.has(q.m)){ if (se === 'autumn') t.m = r < .4 ? 'autumn' : r < .7 ? 'rust' : 'goldleaf';

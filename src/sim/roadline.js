@@ -32,7 +32,7 @@ export function groundAt(x, y){
   if (lx > -20 && lx < 660 && ly > -40 && ly < 1140) return ly < 250 || (ly < 330 && lx > 380) ? 'peaks' : ly < 640 ? 'hills' : ly < 880 ? 'wood' : 'farm';
   let best = 'farm', bd = Infinity; for (const R of regionsAt(x, y).map(e => e[1])){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = R.ground; } } return best;
 }
-const ROUGH = {farm: .45, wood: .6, hills: .8, marsh: .3, ash: .6, peaks: 1, fells: .95, snow: .7, weald: .7};      // (the new country's grounds, iq-m5-190)
+const ROUGH = {farm: .45, wood: .6, hills: .8, marsh: .3, ash: .6, peaks: 1, fells: .95, snow: .7, weald: .7};      // (the new country's grounds, iq-m5-187)
 const segX = (A, B, C, D) => { const den = (B[0] - A[0])*(D[1] - C[1]) - (B[1] - A[1])*(D[0] - C[0]); if (!den) return null;
   const t = ((C[0] - A[0])*(D[1] - C[1]) - (C[1] - A[1])*(D[0] - C[0]))/den, u = ((C[0] - A[0])*(B[1] - A[1]) - (C[1] - A[1])*(B[0] - A[0]))/den;
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? {t, u, x: A[0] + (B[0] - A[0])*t, y: A[1] + (B[1] - A[1])*t} : null; };

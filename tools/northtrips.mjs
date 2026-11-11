@@ -1,4 +1,4 @@
-// The new country's journeys (iq-m5-190, E3): the hours from the older places to the hamlets, the gates and Larkspire,
+// The new country's journeys (iq-m5-187, E3): the hours from the older places to the hamlets, the gates and Larkspire,
 // each leg's mode, on foot and with the guild's best mounts and purse (mounts never speed a trail).
 // Usage: node tools/northtrips.mjs
 import { newGuild } from '../src/sim/guild.js';

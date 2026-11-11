@@ -27,7 +27,7 @@ export const REASONS = {
 /* ------------------------------------------------------------------ countries */
 /* the kind of country a place or a piece of road lies in (the scenes' word for it): snow, ash, fen, hills, field, wood */
 export function countryOf(region, terrain, map){
-  const nc = NORTH_COUNTRY[terrain] || NORTH_COUNTRY[region]; if (nc) return nc;      // (the new country's own, iq-m5-190)
+  const nc = NORTH_COUNTRY[terrain] || NORTH_COUNTRY[region]; if (nc) return nc;      // (the new country's own, iq-m5-187)
   const snowy = region === 'frostspine' || terrain === 'peaks', ashy = region === 'cinder' || terrain === 'ash', fen = region === 'gloamfen' || terrain === 'marsh' || map === 'fen' || terrain === 'stilt';
   return snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : terrain === 'hills' ? 'hills' : region === 'heartland' ? 'field' : 'wood';
 }
@@ -46,7 +46,7 @@ export const SPECIES = {
   willow: {sprite: 'f_willow', model: 'willow', realm: 'willow'}, alder: {sprite: 'f_tree2', model: 'birch', realm: 'alder'}, deadtree: {sprite: 'f_deadtree', model: null, realm: 'dead'},
   charred: {sprite: 'f_charred', model: null, realm: 'dead'}, blossom: {sprite: 'f_tree', model: 'blossomtree', realm: 'broad'}, fruit: {sprite: 'f_tree', model: 'fruittree', realm: 'broad'},
   yew: {sprite: 'f_pine', model: 'yew', realm: 'pine'},
-  // the new country's (iq-m5-190): larch and the wind-bent dwarf pine of the High Fells, juniper on the scree, and the
+  // the new country's (iq-m5-187): larch and the wind-bent dwarf pine of the High Fells, juniper on the scree, and the
   // Deepweald's giant trees (thirty people tall) with their younger kin; drawn in 3D everywhere (no flat sprite of them)
   larch: {sprite: 'larch', model: 'larch', realm: 'pine'}, krummholz: {sprite: 'krummholz', model: 'krummholz', realm: 'pine'}, juniper: {sprite: 'juniper', model: 'juniper', realm: 'pine'},
   giant: {sprite: 'gianttree', model: 'gianttree', realm: 'giant'}, wealdoak: {sprite: 'oak', model: 'oak', realm: 'oak'}, wealdyew: {sprite: 'yew', model: 'yew', realm: 'pine'}};
@@ -70,7 +70,7 @@ export const NATURE = {
   wood: {trees: [['oak', 3], ['tree', 2], ['tree2', 2], ['birch', 2], ['autumn', 1], ['autumn2', 1], ['poplar', 1], ['pine', 1], ['spruce', 1], ['sapling', 1]],
     under: [['f_bracken', 3], ['f_bush', 3], ['f_bush_berry', 1], ['f_bush_flower', 1], ['f_tallgrass', 1], ['f_rock_moss', 2], ['f_log', 1], ['f_shrooms', 1], ['f_stump', 1], ['f_weeds2', 1]],
     forest: [['oak', 3], ['tree', 3], ['birch', 1.5], ['pine', 1]], open: ['tree2', 'tree'], town: Object.assign({avenue: [['birch', 0]]}, TOWN)}};
-/* the new country (iq-m5-190, the epic quests' E3): three more countries in the one table, so the realm map, the treks'
+/* the new country (iq-m5-187, the epic quests' E3): three more countries in the one table, so the realm map, the treks'
    maps and the camps agree. Their trees and undergrowth are 3D models (src/view/propart.js), placed by the same placer.
      alpine  the High Fells: meadow flowers, juniper, krummholz pine and larch, scree fans, cairns with weathered ribbons
      glacier the snow above them and the Rimefields: drifts, cornices, crevasses, seracs, ice falls, wind crust
@@ -92,7 +92,7 @@ const NORTH_NATURE = {
     decals: ['d_moss', 'd_leaves', 'd_dirt'], fog: .12},
   under: {trees: [], under: [], forest: [], open: [], town: {wild: [], green: [], garden: [], yard: [], avenue: []}, decals: [], fog: 0}};
 Object.assign(NATURE, NORTH_NATURE);
-/* the land words a trek's map asks with (iq-m5-190) and the regions of the band, by their country */
+/* the land words a trek's map asks with (iq-m5-187) and the regions of the band, by their country */
 export const NORTH_COUNTRY = {fells: 'alpine', alpine: 'alpine', snow: null, glacier: 'glacier', rimefields: 'glacier', weald: 'weald', deepweald: 'weald', under: 'under'};
 const LAND = {fells: 'alpine', alpine: 'alpine', snow: 'glacier', glacier: 'glacier', weald: 'weald', under: 'under'};
 /* the trees along water, any country but the frozen and the burnt (the realm map) */
@@ -101,7 +101,7 @@ export const WET = [['willow', 4], ['alder', 2], ['birch', 1]];
 export const REGION_COUNTRY = {vellmarch: 'wood', heartland: 'field', gloamfen: 'fen', frostspine: 'snow', cinder: 'ash', fells: 'alpine', rimefields: 'glacier', deepweald: 'weald'};
 /* a road scene's trees and undergrowth (sprites, or for the new country its 3D models).
    sceneFlora(c, o): c a country (snow, ash, fen, hills, field, wood, alpine, glacier, weald, under), or with o.land a trek
-   map's land word (fells, snow, weald, under: iq-m5-190), so 'snow' asked as a land is the high snow (glacier) and a
+   map's land word (fells, snow, weald, under: iq-m5-187), so 'snow' asked as a land is the high snow (glacier) and a
    country's 'snow' stays the Frostspine's as the road scenes always had it. Also {decals, fog} for the new country */
 export const sceneFlora = (c, o) => { const k = o && o.land ? LAND[c] || c : c, N = NATURE[k] || NATURE.wood;
   return Object.assign({trees: spOf(N.trees, 'sprite'), under: N.under.slice()}, N.decals ? {decals: N.decals.slice(), fog: N.fog || 0} : {}); };
@@ -166,7 +166,7 @@ export const PLACE_STYLE = {
   camp: {tent: true}, fair: {tent: true, stripes: true},
   // the guild's own estate, the Guild Quarter (iq-m5-036): grey dressed stone and slate, no timber framing
   guild: {wall: 'greystone', base: 'greystone', roofs: ['guildslate'], imp: {wall: 'greystone', roof: 'guildslate'}, poor: {wall: 'greystone', roof: 'guildslate'}},
-  // the Wealdkin's (iq-m5-190, Larkspire): living timber over carved pale stone, leaf-shingle roofs, lanterns of coloured
+  // the Wealdkin's (iq-m5-187, Larkspire): living timber over carved pale stone, leaf-shingle roofs, lanterns of coloured
   // glass at the doors and eaves (view/buildart.js livewood, leafshingle, glasslamp)
   weald: {wall: 'livewood', base: 'carved', roofs: ['leafshingle', 'leafshingle', 'leafshingle'], imp: {wall: 'carved', roof: 'leafshingle'}, poor: {wall: 'livewood', roof: 'leafshingle'}, lamps: 'glass', tall: 1},
   // the High Fells' hamlets (Cragfoot): rubble stone and turf, low against the wind
@@ -343,7 +343,7 @@ export const SCALE = {
   stack: {h: [3.2, 3.9]}, strongtower: {h: [2.6, 3.2], across: [2, 2]}, shipgoods: {h: [1.4, 1.8], clear: [1.02, 1.4]}, ropebay: {h: [1, 1.3]}, tanvat: {h: [.45, .65]}, castpit: {h: [.5, .8]}, firepit: {h: [.3, .6]}, anchor: {h: [1.4, 1.9]},
   // what a person lies on (iq-m5-055, the user: "the beds' sizes are not proportionate to the size of the persons"): long
   // enough for a grown man and a pillow (LIE), its mattress about knee high (a bedroll on the ground, a couch at the hip)
-  // the new country (iq-m5-190), heights in the old person (WORLD_K: x 1.2 for today's people). A giant tree is thirty of
+  // the new country (iq-m5-187), heights in the old person (WORLD_K: x 1.2 for today's people). A giant tree is thirty of
   // today's people tall (25 old, 750 px), a tree-hall a storey over a man's head on its platform, a storm hut and a
   // shieling a man's height at the eaves and a door he stoops for, a rope bridge's hand ropes at the waist, a chained
   // cliff path's pins at the hip, the Brothers' great bell-frame (look 8) twice a man over the ridge, a mine pillar a

@@ -182,7 +182,7 @@ export function settle(g, run){
   if (g.memory.length > 30) g.memory.splice(0, g.memory.length - 30);
   // the whole party down: nobody walks out on their own, so someone has to carry them out (the user, 28 Oct: "if heroes
   // all get knocked out then we need to be logical on how they get transported back or out"); it costs, never for good
-  // (an epic's deep, iq-m5-190: those who would be there carry them back to the last haven instead, sim/epic.js; a share of
+  // (an epic's deep, iq-m5-187: those who would be there carry them back to the last haven instead, sim/epic.js; a share of
   // what they found is left behind)
   if (run.epic && !R.won){ const keep = Math.ceil(run.items.length*(1 - 1/3)); run.items = run.items.slice(0, keep); }
   if (!run.epic && !R.won && run.heroes.some(h => !h.dead) && run.heroes.every(h => h.downed || h.dead)) rescue(g, run);

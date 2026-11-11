@@ -1,4 +1,4 @@
-/* An epic played from the player's yes to its end, headless (iq-m5-190): a guild at the epic's band takes it on, travels
+/* An epic played from the player's yes to its end, headless (iq-m5-187): a guild at the epic's band takes it on, travels
    to the trailhead, and plays every stage as the game does (scenes settled from their seeds and their time passed on
    the clock; each deep a real contract stepped tick by tick and settled; cards answered by the Charter's call).
    Prints the way walked, each stage's time, the budgets, wipes, and what it paid an hour against a contract's pace.

@@ -21,7 +21,7 @@
    rest by worth against the journey), and questVisit and the contracts (sim/company.js) follow that order.
    Never a count of steps or of quests. State: g.qlog = {acc, drop, track, seen, work, visitDay}; keys 'arc:<id>' and
    'life:<id>'. Deterministic: nothing here draws from a random stream (haggling and choices roll in sim/life.js). */
-import { epicEntries, answerEpic } from './epic.js';      // epic journeys in the quest book (iq-m5-190)
+import { epicEntries, answerEpic } from './epic.js';      // epic journeys in the quest book (iq-m5-187)
 import { fixArcs, arcById, journal, KIND_WORD, arcTaken, storyPaced, storyWhen, arcBeats, arcAsk, answerArc, arcAskHour, ownAway, ownWaitWords } from './arcs.js';
 import { fixLife, QUESTS, stepText, personById, takeUpLife, QL_TUNE, questsMode, stewardTakes, questWorth, haggleQuest, answerFork, relWord, termsGold, beat } from './life.js';
 import { QK, askLine, lateWords, hasLimit } from './questkinds.js';

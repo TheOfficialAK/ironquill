@@ -1,4 +1,4 @@
-// Shots of the epic journeys' pilot (iq-m5-190): Osric's card, the West Stair trek, the Door of Marks, Old Tobias's lamp
+// Shots of the epic journeys' pilot (iq-m5-187): Osric's card, the West Stair trek, the Door of Marks, Old Tobias's lamp
 // room (a haven, with its stage card), Karrowdeep's halls (a deep), the Hall of a Thousand Pillars, the Hammer Hall, the
 // master's card and the Gnawer, THE WAY SO FAR, the epic in the quest book, the chip while it waits, and the East Gate.
 // Usage: python3 -m http.server <port> (in the checkout), then node tools/shots190.cjs <dir> [port] [names,...]

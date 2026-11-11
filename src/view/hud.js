@@ -1,6 +1,6 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
 import { epicLine, epicCards, epicAskCard, epicChip, epicSheet } from './epicview.js';
-import { EPICS, stageNow } from '../sim/epic.js';      // epic journeys (iq-m5-190)
+import { EPICS, stageNow } from '../sim/epic.js';      // epic journeys (iq-m5-187)
 import { nextNote, dropNote } from '../sim/ladder.js';      // the what's-new note (iq-m5-077)
 import { AWAY_WORDS } from '../sim/awaytime.js';      // time away's worth in plain words (iq-m5-072)
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
@@ -207,7 +207,7 @@ const FEED_LIVE = (G, s) => s && (s.k === 'site' ? !!siteById(s.id) : s.k === 'r
 function coWhere(G){ const T = G.realm && G.realm.trip; if (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall')) return 'at the hall';
   if (T.phase === 'out' || T.phase === 'back') return `on the road to ${T.kind === 'move' ? placeName(T.dest) : (siteById(T.site) || {}).name || 'a dungeon'}`;
   if (T.phase === 'delve') return `in ${(siteById(T.site) || {}).name || 'a dungeon'}`;
-  if (T.phase === 'epic') return `on ${(EPICS[T.epic] || {}).name || 'an epic journey'}`;      // (iq-m5-190)
+  if (T.phase === 'epic') return `on ${(EPICS[T.epic] || {}).name || 'an epic journey'}`;      // (iq-m5-187)
   return placeById(T.place) ? `in ${placeName(T.place)}` : String(T.place).startsWith('camp:') ? `at ${placeName(T.place)}` : `at camp by ${(siteById(T.place) || {}).name || 'a dungeon'}`; }
 /* the tab bar's marks (iq-m5-172): the atlas's for COMPANY, HEROES, MAP and HALL; GUILD's banner drawn here, tinted */
 const NAV_ICON = {company: 'tab_delve', heroes: 'tab_heroes', map: 'tab_quests', hall: 'tab_guild'};
@@ -429,7 +429,7 @@ export class Hud {
     speedBox(this, g, W - 107, y0 + 8, 103);
     panel(g, W - 107, y0 + 32, 103, 82); this.minimap(g, run, W - 107 + 51, y0 + 38);
     this.headerB = y0 + 8 + Math.max(cardH, 106);
-    if (run.epic){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }      // an epic's stage and its budgets (iq-m5-190)
+    if (run.epic){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }      // an epic's stage and its budgets (iq-m5-187)
     const cy = y0 + 8 + cardH + 6, ch = 0;
     // loot toast
     if (this.toast){ const dr = this.toast.drop, a = Math.min(1, (6 - this.toast.t) * 2);
@@ -527,7 +527,7 @@ export class Hud {
      gliding to the Company (following it on the road), with the Company's card */
   companyView(){ const G = this.guild, T = G && G.realm && G.realm.trip; this.followSquad = null; this.follow = null; this.findCard = null;
     if (T && T.phase === 'delve' && this.live){ this.modal = null; this.showResult = null; return; }
-    if (T && T.phase === 'epic'){ this.modal = null; this.showResult = null; this.watchScene = !T.epicDeep; return; }      // on an epic journey: its scene or its dungeon (iq-m5-190)
+    if (T && T.phase === 'epic'){ this.modal = null; this.showResult = null; this.watchScene = !T.epicDeep; return; }      // on an epic journey: its scene or its dungeon (iq-m5-187)
     const P = G ? companyPlace(G) : null;
     if (P && P !== 'hall' && isSettlement(P)) return this.open({k: 'town', place: P});
     if (P && String(P).startsWith('camp:') && theCamp(G)) return this.open({k: 'camp'});
@@ -710,7 +710,7 @@ export class Hud {
           T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
           this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.quests = v; save(); }, tip: 'questsCharter:' + v}); });
         dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // epic journeys (iq-m5-190): Osric suggests one when the Company is ready (ASK ME), or never; only your yes begins one
+    // epic journeys (iq-m5-187): Osric suggests one when the Company is ready (ASK ME), or never; only your yes begins one
     { const on = (C.epics || 'ask') !== 'never', dl = wrap(on ? 'When the Company is ready for an epic journey, Osric asks you on a card: TAKE IT ON or NOT YET. Only your yes begins one, and you watch it.' : 'Osric never suggests an epic journey. They wait in the quest book: TAKE IT ON there when you want one.', w - 20);
       B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'EPIC JOURNEYS', x + 10, by, DIM, 'left', 'epicsCharter'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
         [['ASK ME', 'ask'], ['NEVER SUGGEST', 'never']].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = (on ? 'ask' : 'never') === v;
@@ -1283,7 +1283,7 @@ export class Hud {
     } else if (m.k === 'build'){ panel(g, x, y, w, h, 'BUILD'); this.hallTab(g, run, x, y + 12, w, h - 12, para, () => { this.onGuild && this.onGuild(); }); this.hits.push({x, y, w, h, fn: () => {}});      // the HALL tab's BUILD (iq-m5-172): what is being built, the week's books, the queue and the rooms
     } else if (m.k === 'buildq'){ buildQueueSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'lodgings'){ lodgingsSheet(this, g, x, y, w, h, closeBtn);
-    } else if (m.k === 'epic'){ epicSheet(this, g, x, y, w, h, closeBtn);      // THE WAY SO FAR (iq-m5-190)
+    } else if (m.k === 'epic'){ epicSheet(this, g, x, y, w, h, closeBtn);      // THE WAY SO FAR (iq-m5-187)
     } else if (m.k === 'muster'){ musterSheet(this, g, x, y, w, h);
     } else if (m.k === 'vault'){
       this.vaultSheet(g, x, y, w, h, closeBtn, para);
@@ -1469,7 +1469,7 @@ export class Hud {
   findWhere(){ const G = this.guild, T = G && G.realm && G.realm.trip; if (!G) return null;
     if (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall')) return {text: 'AT THE HALL  ·  GO THERE', fn: () => this.open({k: 'hallmap'})};
     if (T.phase === 'delve'){ const s = siteById(T.site); return s && this.live ? {text: `IN ${s.name.toUpperCase()}  ·  WATCH`, fn: () => { this.modal = null; this.showResult = null; }} : null; }
-    if (T.phase === 'epic') return {text: `ON ${String((EPICS[T.epic] || {}).name || 'AN EPIC JOURNEY').toUpperCase()}  ·  WATCH`, fn: () => this.companyView()};      // (iq-m5-190)
+    if (T.phase === 'epic') return {text: `ON ${String((EPICS[T.epic] || {}).name || 'AN EPIC JOURNEY').toUpperCase()}  ·  WATCH`, fn: () => this.companyView()};      // (iq-m5-187)
     if (T.phase !== 'home') return null;
     if (String(T.place).startsWith('camp:')) return theCamp(G) ? {text: 'AT THE FORWARD CAMP  ·  GO THERE', fn: () => this.open({k: 'camp'})} : null;
     if (isSettlement(T.place)) return {text: `IN ${String(placeName(T.place)).toUpperCase()}  ·  GO THERE`, fn: () => this.open({k: 'town', place: T.place})};
@@ -1869,7 +1869,7 @@ export class Hud {
     if (T.phase === 'out') return [T.smith && T.why ? `The Company is on the road ${T.why}  ·  ${left.toFixed(1)} h` : `The Company is on the road to ${T.kind === 'move' ? placeName(T.dest) : s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)];      // (a detour to a smith says why: sim/wear.js smithDetour)
     if (T.phase === 'back') return [`The Company is walking home from ${s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)];
     if (T.phase === 'delve') return [`The Company is in ${s.name}  ·  Grade ${roman(s.grade)}, level ${siteLevel(G, s)}`, null];
-    if (T.phase === 'epic'){ const S0 = stageNow(G); return [`The Company is on ${(EPICS[T.epic] || {}).name || 'an epic journey'}${S0 ? `: ${S0.name}` : ''}`, null]; }      // (iq-m5-190)
+    if (T.phase === 'epic'){ const S0 = stageNow(G); return [`The Company is on ${(EPICS[T.epic] || {}).name || 'an epic journey'}${S0 ? `: ${S0.name}` : ''}`, null]; }      // (iq-m5-187)
     const wait = Math.max(0, (readyFor(G, T) - G.clock) / HOUR);      // (with a pick waiting, its rest is cut short: the same hours as the next stop's line)
     const gw = gearHold(G, T.party || []), gearOn = gw && gw >= readyFor(G, T) - HOUR/2 && !/^(waits|has no)/.test(T.why || '');      // its gear being mended holds the next contract (sim/wear.js)
     return [`The Company ${T.why || 'rests'}${gearOn ? `  ·  gear being mended: ready by ${readyWord(G, gw)}` : wait > 0 && !/^(stays|waits|has no)/.test(T.why || '') ? `  ·  sets out in ${wait.toFixed(1)} h` : ''}`, null];
@@ -1977,7 +1977,7 @@ export class Hud {
     const sub = wrap(S.sub || `On the road to ${V.dest || 'the next stop'}`, cw - 16), ph = 8 + sub.length*10 + 2;
     panel(g, 4, y0, cw, ph); sub.forEach((l, i) => T(g, l, 12, y0 + 6 + i*10, DIM)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     this.headerB = y0 + Math.max(ph, 18);
-    const EPIC = /^epic:/.test(S.id || '');      // an epic's scene (iq-m5-190): its stage and budgets under the header, its cards, and the way so far
+    const EPIC = /^epic:/.test(S.id || '');      // an epic's scene (iq-m5-187): its stage and budgets under the header, its cards, and the way so far
     if (EPIC){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }
     const navY = H - 34 - (this.bottom || 0), partyY = navY - 66;
     const tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < 3; i--){ const l = run.log[i];
@@ -2030,7 +2030,7 @@ export class Hud {
     this.hits.push({x: 8, y, w, h: ch, fn: () => {}});
   }
   eventChip(g, W, ry){
-    if (this.epicHeld){ const eh = epicChip(this, g, W, ry); if (eh) return eh; }      // an epic waiting for the player (iq-m5-190)
+    if (this.epicHeld){ const eh = epicChip(this, g, W, ry); if (eh) return eh; }      // an epic waiting for the player (iq-m5-187)
     if (this.sceneLive && !this.watchScene && !(this.sceneRun && /^epic:/.test(this.sceneRun.scene.id || ''))){ const txt = `${this.scenePlace ? `IN ${String(placeName(this.scenePlace)).toUpperCase()}` : 'ON THE ROAD'}: ${this.sceneLive.toUpperCase()}  ·  WATCH`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
       g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, 14);
       T(g, fit(txt, tw - 12), x + 8, ry + 4, GOLD); this.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => { this.watchScene = true; this.modal = null; }}); return 18; }
@@ -2531,7 +2531,7 @@ export class Hud {
     for (const [t, c] of lost){ T(g, t, x + 12, yy, c); yy += 11; }
     const bw = 140, bx = Math.round(W/2 - bw/2), by = y + h - 30;
     nine(g, 'plate', bx, by, bw, 20, 4); T(g, 'CONTINUE', W/2, by + 7, GOLD, 'center');
-    this.hits.push({x: bx, y: by, w: bw, h: 20, fn: () => { this.showResult = null; this.haulPg = 0; if (this.guild && this.guild.realm && this.guild.realm.trip && this.guild.realm.trip.phase === 'epic') return this.companyView(); this.open({k: 'realm'}); this.realmMap && (this.realmMap.cam = null); }});      // (on an epic: on with the journey, iq-m5-190)
+    this.hits.push({x: bx, y: by, w: bw, h: 20, fn: () => { this.showResult = null; this.haulPg = 0; if (this.guild && this.guild.realm && this.guild.realm.trip && this.guild.realm.trip.phase === 'epic') return this.companyView(); this.open({k: 'realm'}); this.realmMap && (this.realmMap.cam = null); }});      // (on an epic: on with the journey, iq-m5-187)
   }
 }
 /* THE HAUL's rows (iq-m5-158): each piece's name and what came of it, in plain words: "Brann wears it: +12% damage a

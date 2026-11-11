@@ -1,4 +1,4 @@
-/* The kit drawn on the heroes on an epic journey (iq-m5-190, the design's E2: "fur cloaks and hoods, ... coiled rope,
+/* The kit drawn on the heroes on an epic journey (iq-m5-187, the design's E2: "fur cloaks and hoods, ... coiled rope,
    lanterns on poles ... all of it is drawn on the heroes and carried in the pack"). Over the rigged figure, in its own
    ramps with a lit side and a shaded side (the pixel-world-design rules: banded light, no black outline, hue-shifted
    shadows): in the snow and the high country a fur hood up and a fur collar; everywhere a pack on the back with its

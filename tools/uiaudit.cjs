@@ -334,7 +334,7 @@ const STATES = [
   ['start-new', `q.startTest({info: {scene: 'dawn', stage: 0, fresh: true}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-longname', `q.guild.name = 'The Lantern Wardens of Highmoor Vale'; q.startTest({info: {scene: 'dawn', stage: 3}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-closed', `q.startTest(null); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
-  // epic journeys (iq-m5-190): Osric's card, the quest book's entry, a trek's scene with its stage line, the stage's card at a
+  // epic journeys (iq-m5-187): Osric's card, the quest book's entry, a trek's scene with its stage line, the stage's card at a
   // haven, THE WAY SO FAR, the chip while it waits, the master's card
   ['epic-ask', `q.hud.modal = null; q.hud.showResult = null; await q.testEpic('karrow', {ask: true}); q.hud.open({k: 'realm', co: true}); await new Promise(r => setTimeout(r, 1500));`],
   ['epic-quest', `q.guild.realm.epics.ask = null; q.hud.open({k: 'quest', key: 'epic:karrow', back: 'realm'});`],

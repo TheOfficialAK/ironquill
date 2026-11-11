@@ -135,7 +135,7 @@ New materials in `propart.js` (`ice`, `dice`, `livewood`, `carved`, `leafshingle
 - `node tools/northhours.mjs` with `BASE=` a checkout of the build before: **5550 journeys compared, hours unchanged**
   (every pair of the hall, the older places and every lasting site, under four guilds: weather, stables 0 to 3, purses
   Arm, Save and Build, gold for fares; hours, fares and each leg's mode and hours).
-- `tools/police/country190.mjs` (world layer, "the new country (iq-m5-190)", and an advise line): a 793-journey
+- `tools/police/country190.mjs` (world layer, "the new country (iq-m5-187)", and an advise line): a 793-journey
   fingerprint from the build before (`tools/police/northhours.base.json`), every new way a spur, the older regions
   south of the edge on a 50-pixel grid, trails on dry ground, walked and slower than roads, trailheads, the gates never
   joined by a way, Larkspire hidden until reached (and listed once reached), the three places' services and Larkspire's

@@ -1,4 +1,4 @@
-// The northern band's proof (iq-m5-190, E3): no journey between older places changes its hours. Plans every pair of the
+// The northern band's proof (iq-m5-187, E3): no journey between older places changes its hours. Plans every pair of the
 // older places, the hall, every lasting site and the forward camps' sites with this build and with another tree (the
 // build before, BASE=<dir> holding its src/), under a spread of guilds (weather, the stables, the purse, the coach), and
 // compares sim/company.js pathBetween's hours, fares and legs, and the walking road's length (no guild). Prints

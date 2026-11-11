@@ -1,4 +1,4 @@
-// Epic journeys (iq-m5-190; the design signed off 3 Nov, E1 to E5 built: the engine, treks, the new country's hooks, the
+// Epic journeys (iq-m5-187; the design signed off 3 Nov, E1 to E5 built: the engine, treks, the new country's hooks, the
 // foes and puzzles, the pilot The Long Dark of Karrowdeep).
 //   data    every built epic whole (stages of known kinds, a master at the end, havens, a giver, a trailhead and an end),
 //           the unbuilt ones never offered, the words plain (no counts of stages, legs or deeps anywhere a player reads),

@@ -119,7 +119,7 @@ export function rankUp(g){
    Coordinates are map pixels on a 640 x 1120 canvas. The town and the hall sit in the south; the further north, the
    higher the grade. Each site lists the road node it hangs off. */
 /* the continent (sim/world.js): Vellmarch's own layout below is shifted by VELLMARCH_AT to its south-west corner */
-export const MAP_W = CONTINENT.w, MAP_H = CONTINENT.h, MAP_TOP = CONTINENT.top || 0;      // (MAP_TOP: the northern band's top, iq-m5-190; the map runs from y MAP_TOP to MAP_H)
+export const MAP_W = CONTINENT.w, MAP_H = CONTINENT.h, MAP_TOP = CONTINENT.top || 0;      // (MAP_TOP: the northern band's top, iq-m5-187; the map runs from y MAP_TOP to MAP_H)
 const [VX, VY] = VELLMARCH_AT, vm = ([x, y]) => [x + VX, y + VY];
 export const TOWN = {id: 'town', name: 'Greywater', x: 318 + VX, y: 1000 + VY};
 export const HALL = {id: 'hall', name: '«G» Hall', x: 262 + VX, y: 1046 + VY};
@@ -136,7 +136,7 @@ const VROADS = [
 export const ROADS = [...VROADS, ...WORLD_ROADS];
 /* every road the map draws: the roads, and the lanes no journey is planned over (sim/world.js WORLD_LANES, iq-m5-067i) */
 export const MAP_ROADS = [...ROADS, ...WORLD_LANES, ...NORTH_ROADS];
-/* the new country's ways (iq-m5-190): its road and its trails, spurs off the older graph walked by route() below (sim/travel.js plans them too) but
+/* the new country's ways (iq-m5-187): its road and its trails, spurs off the older graph walked by route() below (sim/travel.js plans them too) but
    never in ROADS, so the realm's draws over ROADS (sim/changes.js pickRoad) stay as they were. TRAIL_WAYS: each trail's chain */
 export const TRAIL_WAYS = TRAILS.map(t => t.ways), NORTH_WAYS = [...NORTH_ROADS, ...TRAIL_WAYS];
 /* the sites: [id, name, grade, level, node, terrain, blurb] */

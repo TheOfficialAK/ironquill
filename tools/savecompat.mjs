@@ -110,7 +110,7 @@ const CHAINS = [
       play: {days: 20, until: '!!(g.realm.camp && (g.realm.camp.state === "up" || g.realm.camp.place || g.realm.camp.at))'}},
     {label: 'company5', note: 'rank C opened a fifth seat: a Company of five', pre: ANSWER, play: {days: 12, until: '(g.company && g.company.members.length >= 5)'}},
     {label: 'veteran', note: 'a late veteran: level 80, rank S, the vault and rooms built up', act: SEASON(80, 'S', 650000) + ` for (const k of Object.keys(g.rooms)) g.rooms[k] = Math.max(g.rooms[k] || 0, 3); g.gold = 450000;`, pre: ANSWER, play: {days: 3}},
-    // (iq-m5-190) mid-epic: the Company on The Long Dark of Karrowdeep, in its first deep (the cards answered by the Charter)
+    // (iq-m5-187) mid-epic: the Company on The Long Dark of Karrowdeep, in its first deep (the cards answered by the Charter)
     {label: 'epic', note: 'mid-epic: on The Long Dark of Karrowdeep, in the Lamp Road', act: `const I = window.__iq; if (!I.testEpic) return false; return I.testEpic('karrow', {gear: false}).then(() => { I.guild.realm.epics.watching = true; return true; });`,
       pre: ANSWER + ` const O = g.realm.epics && g.realm.epics.on; if (O && O.cur && O.cur.k === 'card' && !O.cur.answer) O.cur.answer = O.cur.def; if (g.realm.epics) g.realm.epics.watching = true;`, play: {days: 4, dt: 20, until: '!!(I.run && I.run.epic && !I.run.result)'}}]},
 ];

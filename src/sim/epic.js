@@ -1,4 +1,4 @@
-/* Epic journeys (signed off 3 Nov: the design's choices 1A, 2A, 3A, 4A, 5A, 6A and 7B; built as E1 to E5 in iq-m5-190).
+/* Epic journeys (signed off 3 Nov: the design's choices 1A, 2A, 3A, 4A, 5A, 6A and 7B; built as E1 to E5 in iq-m5-187).
    An epic is a long quest played as one journey: walking stages (treks), havens to rest at, grand dungeon stretches
    (deeps), set pieces and a master at the end. It is the Company's alone, begun only by the player's yes, and played
    while the player watches: it never moves while the player is away (the whole game waits, 1A: main.js beginAway), never

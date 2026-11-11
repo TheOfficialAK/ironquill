@@ -60,7 +60,7 @@ const L0 = [
   ['ab-burner', 'ashby', 'The burner who never sleeps', 'one old charcoal burner in the woods above Ashby has watched the same clamp for a hundred years', 'night', null, 'curio',
     ['An ember that never goes out', 'charm', ['#e8602a', '#3a2c20'], 'A coal in a little iron cage that glows on and on, and is never hot to hold.'],
     'The old burner is there, by his clamp, and he gives {hero} a coal from it in a little iron cage: it glows and glows and never burns the hand.', 'The burner who never sleeps is four brothers who look very alike and take the watch in turns.', 'The clamp is cold and the burner gone, but his stool is warm, and his pipe is still smoking.'],
-  // the new country's hamlets (iq-m5-190)
+  // the new country's hamlets (iq-m5-187)
   ['cf-lamp', 'cragfoot', 'The lamp on the fell', 'on the darkest nights a lamp moves along the fellside above Cragfoot, where no path runs, and a lost climber who follows it comes down safe', 'night', null, 'curio',
     ['A guide\'s horn lantern', 'torch', ['#e8c060', '#4a3a2a'], 'A small horn-paned lantern, old and dented, that still lights at a touch.'],
     'Near midnight the lamp moves on the fellside; {hero} climbs to where it stood and finds an old horn lantern set on a cairn, its wick still warm.', 'The lamp on the fell is the innkeeper\'s daughter, checking her father\'s snares by lantern light.', 'The lamp comes down the fell towards {hero}, stops a stone\'s throw away, and goes out. In the morning there are boot prints in the frost, very old-fashioned ones.'],

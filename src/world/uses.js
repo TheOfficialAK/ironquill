@@ -143,7 +143,7 @@ export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'la
   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
-  // the new country (iq-m5-190): ways walked over, the deep's dressing, lights and marks looked at
+  // the new country (iq-m5-187): ways walked over, the deep's dressing, lights and marks looked at
   ropebridge: 'a bridge walked over (the walkers are its use)', chainpath: 'a ledge walked along, the chain held in passing', walkway: 'a walkway walked over between the halls',
   minepillar: 'a pillar holding up the hall\'s rock', lampniche: 'a lamp burning in the wall, lit by the trek when it is relit', oreboat: 'a barge left in the flooded workings',
   bellows: 'a water-wheel bellows working on its own', lanternpost: 'a lantern lit at dusk, looked at', cairn: 'a cairn, read for the way and added to in passing',

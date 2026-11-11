@@ -41,7 +41,7 @@ import { HOUSEHOLD_TIPS, ROLES as HROLES } from '../sim/household.js';
 import { pageFor, pageById } from './handbook.js';
 import { PACK_TIPS } from '../sim/pack.js';
 import { GEAR_TIPS } from '../sim/gear.js';
-import { EPIC_TIPS } from '../sim/epic.js';      // epic journeys (iq-m5-190)
+import { EPIC_TIPS } from '../sim/epic.js';      // epic journeys (iq-m5-187)
 import { QUEST_TIPS } from '../sim/questkinds.js';
 import { BANNER_TIPS } from './bannerart.js';
 import { CARE_TIPS } from '../sim/care.js';
@@ -403,7 +403,7 @@ export function placeTip(id){ const P = placeById(id) || HIDDEN_PLACES.find(q =>
   return {title: P.name, what: `${KIND_PLACE[P.kind] || 'A place'}${R ? ' in ' + R.name.replace(/^The /, 'the ') : ''}. ${P.blurb ? dot(P.blurb) : ''}`.trim(), forWhat: `Its services: ${list((P.services || []).map(s => (SERVICES[s] || s).toLowerCase()).slice(0, 7))}. The Company can stay, shop and hire here.`,
     how: `Make it the next stop: tap it on the realm map and pick GO HERE NEXT. Its services open while the Company stays; once it has stayed, couriers can ride there.`, page: 'towns'}; }
 for (const P of PLACES) TIPS['place:' + P.id] = placeTip(P.id);
-for (const P of HIDDEN_PLACES) TIPS['place:' + P.id] = placeTip(P.id);      // (a place kept back until reached, iq-m5-190: its tip is only ever opened from its own label, shown once it is reached)
+for (const P of HIDDEN_PLACES) TIPS['place:' + P.id] = placeTip(P.id);      // (a place kept back until reached, iq-m5-187: its tip is only ever opened from its own label, shown once it is reached)
 TIPS.trail = {title: 'Trails', what: 'Footpaths into the high country and the old forest, thinner than the roads on the map.', forWhat: 'Walked on foot or with mules only: no coach, boat or ship runs on them, and no mount quickens them. Scree, snow and deep forest each make the going slower.', how: 'The Company takes a trail when its next stop lies at the end of one: Cragfoot from Hrimgard, Karrowdeep\'s gates above Hrimgard and Cinderhold, the Greenway from Fernhythe.', page: 'travel'};
 for (const [k, R] of Object.entries(REGIONS)) TIPS['region:' + k] = {title: R.name, what: 'A region of the continent, with its own towns, sites and tales.', forWhat: 'The Company can travel there by road, coach, riverboat or ship.'};
 const SVC_TEXT = {

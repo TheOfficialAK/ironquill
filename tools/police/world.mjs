@@ -52,7 +52,7 @@ async function samples(quick){
     const HV = new HM.HallMap(); HV.sync(g, new Set()); const relics = HV.podiumSpots(), trophies = HV.trophySpots();
     out.push({view: 'hall', key: `hall rank ${rank}, condition ${HV.L.cond}`, d: HV.L.d, objs: HV.objs, keep: HV.L.keep, stand: relics.concat(trophies.filter(q => q.k !== 'mount')), ledger: P.LEDGERS.list.filter(q => q.view === 'hall').pop(), ledger3d: P.LEDGERS.list.filter(q => q.view === 'hall3d').pop(), cond: HV.L.cond}); }
   // every place (and a new village, a camp and a fair, as the changing world makes them)
-  const places = W.PLACES.concat(quick ? [] : W.HIDDEN_PLACES || []).filter(p => !p.dyn).slice(0, quick ? 6 : 99), extra = [      // (Larkspire, kept back until reached, laid out with the rest: iq-m5-190)
+  const places = W.PLACES.concat(quick ? [] : W.HIDDEN_PLACES || []).filter(p => !p.dyn).slice(0, quick ? 6 : 99), extra = [      // (Larkspire, kept back until reached, laid out with the rest: iq-m5-187)
     {id: 'wbtest_v', name: 'Brightwell', kind: 'village', region: 'heartland', node: 'town', size: 1, pop: 18, districts: ['green'], services: ['inn', 'shrine', 'board'], dyn: 'village', x: 0, y: 0},
     // a guild village grown and fully endowed with late Build gold (round 6, sim/villages.js ENDOW): every gift laid out by the World Builder
     {id: 'wbtest_gv', name: 'Quillford', kind: 'town', region: 'vellmarch', node: 'town', size: 2, pop: 44, districts: ['green'], services: ['inn', 'tavern', 'smithy', 'market', 'temple', 'board', 'stables', 'bakery', 'apothecary', 'tailor', 'bathhouse', 'armoury', 'library'], dyn: 'village', guild: true, stage: 2, endow: ['stables', 'bakery', 'apothecary', 'tailor', 'bathhouse', 'armoury', 'library'], x: 0, y: 0},

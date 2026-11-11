@@ -1,4 +1,4 @@
-/* Epic journeys on screen (iq-m5-190; the sim is sim/epic.js). Drawn in the HUD's style by the UI engine's rules: every
+/* Epic journeys on screen (iq-m5-187; the sim is sim/epic.js). Drawn in the HUD's style by the UI engine's rules: every
    line in full and wrapped, pages instead of scrolling, cards sized to their words, the bar at a sheet's foot.
    - epicLine: the stage's name and the three budgets in words (WARMTH plenty · LIGHT enough · FOOD running low), under
      the header of the epic's scene and its dungeon;

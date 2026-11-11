@@ -52,7 +52,7 @@ export function fixDyn(g){
 export function syncDyn(g){
   for (let i = SITES.length - 1; i >= 0; i--) if (SITES[i].dyn) SITES.splice(i, 1);
   for (let i = PLACES.length - 1; i >= 0; i--) if (PLACES[i].dyn || PLACES[i].hid) PLACES.splice(i, 1);
-  // a place kept back until it is reached (iq-m5-190: Larkspire, at the end of the Greenway): listed for a guild that has
+  // a place kept back until it is reached (iq-m5-187: Larkspire, at the end of the Greenway): listed for a guild that has
   // reached it, and for no other, so nothing offers it, sends anyone there or names it before then
   if (larkspireReached(g)) for (const P of HIDDEN_PLACES) if (!PLACES.includes(P)) PLACES.push(P);
   const D = g && g.realm ? fixDyn(g) : null; if (!D) return;

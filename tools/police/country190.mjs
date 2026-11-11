@@ -1,4 +1,4 @@
-// The new country (iq-m5-190, the epic quests' E3; choice 2A: the continent grows a northern band and nothing existing
+// The new country (iq-m5-187, the epic quests' E3; choice 2A: the continent grows a northern band and nothing existing
 // moves). The World Builder's and the logic engine's checks on it, from the data alone (no browser):
 //   hours      every older journey takes the hours, fare and legs it took before the band (a fingerprint of 793
 //              journeys between the hall, the older places and the lasting sites, under four guilds' weather, stables

@@ -21,7 +21,7 @@ function edges(){
   if (EDGES) return EDGES; EDGES = [];
   const add = (a, b, mode, pts, dir, chord) => { const hl = chord ? pathLen(chord) : pathLen(pts), go = goingOf(chord || pts); EDGES.push([a, b, mode, pts, dir || 0, hl, go]); EDGES.push([b, a, mode, pts.slice().reverse(), -(dir || 0), hl, go]); };
   for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++) add(road[i], road[i + 1], 'foot', roadLine(road[i], road[i + 1]), 0, [NODES[road[i]], NODES[road[i + 1]]]);
-  // the new country (iq-m5-190): its road walked as any road; its trails on foot or with mules only, their going from the
+  // the new country (iq-m5-187): its road walked as any road; its trails on foot or with mules only, their going from the
   // ground along them (trailGoing), never a coach, a boat or a mount's pace (carried as a going below 0: edgeHours)
   for (const road of NORTH_ROADS) for (let i = 0; i + 1 < road.length; i++) add(road[i], road[i + 1], 'foot', roadLine(road[i], road[i + 1]), 0, [NODES[road[i]], NODES[road[i + 1]]]);
   for (const T of TRAILS) for (let i = 0; i + 1 < T.ways.length; i++){ const a = T.ways[i], b = T.ways[i + 1], pts = roadLine(a, b), hl = pathLen([NODES[a], NODES[b]]), go = -trailGoing([NODES[a], NODES[b]], T);
@@ -40,7 +40,7 @@ function nearest(pts, p){ let best = 0, bd = Infinity; pts.forEach((q, i) => { c
 const GOING = {farm: 1, marsh: 1.3, ash: 1.15, peaks: 1.35};
 function goingOf(pts){ const [x, y] = pts[Math.floor(pts.length/2)] || pts[0]; let best = 'farm', bd = Infinity;
   for (const R of regionsAt(x, y).map(e => e[1])){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = R.ground; } } return GOING[best] || 1; }
-/* a trail's going (iq-m5-190): slower than any road over the same ground, and slower still over scree, snow and deep
+/* a trail's going (iq-m5-187): slower than any road over the same ground, and slower still over scree, snow and deep
    forest; read along its chord (eight points), a carved stair the slowest of all */
 export const TRAIL_GOING = {farm: 1.15, wood: 1.3, hills: 1.4, marsh: 1.5, ash: 1.3, peaks: 1.6, fells: 1.55, snow: 1.9, weald: 1.45, stair: 1.8};
 export function trailGoing(chord, T){ if (T && T.stair) return TRAIL_GOING.stair; const [A, B] = chord; let s = 0; for (let k = 0; k < 8; k++){ const t = (k + .5)/8; s += TRAIL_GOING[groundAt(A[0] + (B[0] - A[0])*t, A[1] + (B[1] - A[1])*t)] || 1.4; } return Math.round(s/8*100)/100; }

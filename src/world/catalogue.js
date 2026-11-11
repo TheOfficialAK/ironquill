@@ -110,7 +110,7 @@ M('nature', 'reeds'); set('reeds', {aff: ['water', 'fen'], wet: true, b: 'soft'}
 M('set', 'landing bridgestub', {b: 'walk', bank: true}); set('landing', {aff: ['ferry', 'river'], foot: [2, 2]}); set('bridgestub', {aff: ['bridge', 'river'], foot: [2, 2]});      // (bank: half on the bank, half out over the water; walked onto, never in the way)
 M('vehicle', 'ferryboat'); set('ferryboat', {aff: ['ferry', 'water'], foot: [3, 2], afloat: true}); set('skiff', {afloat: true}); set('hull', {afloat: true});
 M('street', 'bellframe hiderack'); set('bellframe', {aff: ['bellfoundry']}); set('hiderack', {aff: ['tannery']});
-// the new country (iq-m5-190, the epic quests' E3; src/view/propart.js): the havens and the ways of the High Fells, the
+// the new country (iq-m5-187, the epic quests' E3; src/view/propart.js): the havens and the ways of the High Fells, the
 // Mattock Kings' halls under the mountains, the Wealdkin's city, and the three countries' nature (src/world/rules.js
 // NATURE alpine, glacier, weald). The bellframe's great look (8 on) is the Brothers' frame on Whitecrown's ridge
 M('building', 'stormhut shieling treehall'); set('stormhut', {aff: ['haven', 'pass', 'camp'], foot: [2, 2], solo: true, biomes: ['alpine', 'glacier', 'snow']}); set('shieling', {aff: ['haven', 'meadow', 'camp'], foot: [2, 2], biomes: ['alpine']});
@@ -149,7 +149,7 @@ for (const id of ['tiltrail', 'gamepole', 'stand', 'heraldboard', 'pitprop', 'be
 set('lychgate', {b: 'walk', aff: ['churchyard']});
 for (const id of ['hedge', 'fence', 'paling', 'wall_lo', 'wall_post', 'grave', 'flowerbed']) set(id, {low: true});
 for (const [id, crown, biomes] of [['oak', 1, ['field', 'wood', 'hills', 'weald']], ['birch', 1, ['fen', 'snow', 'hills', 'wood', 'field', 'weald', 'alpine']], ['willow', 1, ['fen', 'field', 'wood', 'weald']], ['poplar', 1, ['field', 'wood', 'ash']],
-  ['autumntree', 1, ['ash', 'field', 'wood']], ['blossomtree', 1, ['field', 'fen', 'wood', 'weald']], ['fir', 1, ['snow', 'hills', 'ash', 'alpine', 'glacier', 'weald']], ['yew', 1, ['field', 'wood', 'hills', 'snow', 'fen', 'ash', 'weald']], ['fruittree', 1, ['field', 'wood', 'fen', 'hills', 'alpine', 'weald']]])      /* (the new country's, iq-m5-190: rowan and crab apple in the hamlets' gardens) */
+  ['autumntree', 1, ['ash', 'field', 'wood']], ['blossomtree', 1, ['field', 'fen', 'wood', 'weald']], ['fir', 1, ['snow', 'hills', 'ash', 'alpine', 'glacier', 'weald']], ['yew', 1, ['field', 'wood', 'hills', 'snow', 'fen', 'ash', 'weald']], ['fruittree', 1, ['field', 'wood', 'fen', 'hills', 'alpine', 'weald']]])      /* (the new country's, iq-m5-187: rowan and crab apple in the hamlets' gardens) */
   set(id, {tree: crown, biomes, season: true});
 // lights in 3D (phase 2): the lamps and lanterns, the wayside shrine's candles, the baker's oven
 set('lamp', {light: LIGHT.lamp3d, space: 4}); set('lighthouse', {light: LIGHT.beacon, aff: ['docks']}); set('lamppost', {light: LIGHT.lantern, space: 4}); set('shrine', {light: LIGHT.shrine}); set('oven', {light: LIGHT.oven});
@@ -312,7 +312,7 @@ const FRONT = {
   bridgewall: [1, 'free'], bellframe: [0, 'lane'], hiderack: [0, 'free'], kiln: [0, 'free'],
   leanto: [0, 'centre'], litter: [0, 'free'], packmule: [1, 'free'], overhang: [0, 'centre'], delvemouth: [0, 'centre'],
   stack: [0, 'free'], strongtower: [0, 'lane'], castpit: [0, 'free'], shipgoods: [0, 'lane'], ropebay: [0, 'free'], tanvat: [0, 'free'], firepit: [0, 'free'], anchor: [0, 'free'],
-  // the new country (iq-m5-190): the huts face their path, a tree-hall its square, a niche and a cliff path put their backs
+  // the new country (iq-m5-187): the huts face their path, a tree-hall its square, a niche and a cliff path put their backs
   // to the rock, the ways run along their span (set by the trek's map), the rest is round or set by its own lie
   stormhut: [0, 'lane'], shieling: [0, 'lane'], treehall: [0, 'centre'], chainpath: [0, 'wall'], lampniche: [0, 'wall'], ropebridge: [1, 'free'], walkway: [1, 'free'], oreboat: [1, 'free'],
   bellows: [0, 'free'], waterfall: [0, 'free'], lanternpost: [0, 'free'], cairn: [0, 'free'], minepillar: [0, 'free'], gianttree: [0, 'free'], larch: [0, 'free'], krummholz: [0, 'free'], juniper: [0, 'free'],

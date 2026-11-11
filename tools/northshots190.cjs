@@ -1,4 +1,4 @@
-// The new country at phone size (iq-m5-190, the epic quests' E3): the northern band on the realm map (zoomed out, the
+// The new country at phone size (iq-m5-187, the epic quests' E3): the northern band on the realm map (zoomed out, the
 // High Fells, the Rimefields, Whitecrown, the Deepweald and the Ashblight, the trails, Karrowdeep's gates, Larkspire's
 // lights before it is reached and the town on the map after, the dashed way once walked; by day, in winter and at night)
 // and the three places walked into (Cragfoot, Fernhythe, Larkspire: the square, the edge and the town zoomed out; night).
