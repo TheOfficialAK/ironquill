@@ -1,4 +1,4 @@
-// Nobody stands about with nothing to do (iq-m5-222, the watchdog's finding): the leader stood still with no goal for
+// Nobody stands about with nothing to do (iq-m5-204, the watchdog's finding): the leader stood still with no goal for
 // over 18 s, outside a fight, a puzzle, the lair door, the stair and a night's camp (pitching it, a fixed 14 s of work
 // with the fire lit and the hurt seen to, sleeping and breaking it; the walk to the beds counts), on the third floor of the grand
 // contract the determinism tool camps in (seed 7331) and in a Grade V escort quest dungeon. The cause was the night's

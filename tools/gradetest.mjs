@@ -11,7 +11,9 @@ import { directorRoster, championSpec, fixMonsters, siteBosses } from '../src/si
 import { SITES, GRADES } from '../src/sim/realm.js';
 import { visitWeather, bigOf, isGreat, grandOf } from '../src/sim/trip.js';      // BIG=auto grows the great places for a party of five or six as contracts do (iq-m5-093); BIG=1|2 forces it
 import { placeWhere } from '../src/sim/puzzles.js';
-import { planLadder } from '../src/sim/ladder.js';      // NOLAD=1 plays without the unlock ladder (iq-m5-077)
+import { planLadder } from '../src/sim/ladder.js';
+// HEAT=n plays every contract with the Heat dial at n (capped by the grade, sim/heat.js, iq-m5-203); HEATMODS=fortified,mod:cursed forces the set
+import { heatPool, drawMods, applyHeat, stepsAt, HEAT_TUNE } from '../src/sim/heat.js'; if (process.env.HGUARD) HEAT_TUNE.guard = +process.env.HGUARD;      // HGUARD=k tries another guardians' toll a step and grade      // NOLAD=1 plays without the unlock ladder (iq-m5-077)
 // BOSSF=3:.86,4:.9 tries other boss strengths by grade (GRADES[].bossF) without editing realm.js (iq-m5-060)
 // PARTYK=hp:dmg:boss:bossDmg:heal tries other exponents for a Company of five or six (PARTY_TUNE in src/sim/run.js, iq-m5-093); PARTY=paladin,ranger,mage,berserker,cleric plays five
 if (process.env.PARTYK){ const [a, b, c, d, e] = process.env.PARTYK.split(':').map(Number); Object.assign(PARTY_TUNE, {hp: a, dmg: b, boss: c != null ? c : a, bossDmg: d != null ? d : b, heal: e || 0}); }
@@ -45,8 +47,9 @@ for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; fo
     let monsters = null, bosses = null; if (process.env.MON){ bosses = siteBosses(site, lts.slice(0, NF - 1)); }
     if (process.env.MON){ const g = {contracts: s}; fixMonsters(g); const ros = directorRoster(g, site, s*31 + gr); monsters = {list: ros.list, champ: championSpec(g, ros)}; }
     const weather = process.env.WX ? (process.env.WX === 'site' ? visitWeather(null, site, s*7919 + gr) : {k: process.env.WX, strength: 1}) : null;
+    const HN = Math.min(+(process.env.HEAT || 0), stepsAt(gr)), HEATO = !HN ? null : {n: HN, mods: process.env.HEATMODS ? process.env.HEATMODS.split(',') : drawMods(heatPool(gr, [], NF), HN, NF, [], s*7919 + gr, site.id)};
     const run = newRun({seed: s*7919 + gr, level: site.level, grade: gr, floors: NF, big, grand,      // the grand dungeons (iq-m5-126): GRAND=0 plays them as before
-      finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ, gearBoost: GK(gr), ladder: process.env.MON && !process.env.NOLAD ? planLadder({grade: gr, floors: NF, seed: s*7919 + gr, site: site.id}) : null, stress: process.env.STRESS != null ? +process.env.STRESS : undefined});      // STRESS=0 plays with stress on, from calm (iq-m5-190); unset, without
+      finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ, gearBoost: GK(gr), heat: HEATO, ladder: process.env.MON && !process.env.NOLAD ? applyHeat(planLadder({grade: gr, floors: NF, seed: s*7919 + gr, site: site.id}), HEATO, NF, s*7919 + gr) : null, stress: process.env.STRESS != null ? +process.env.STRESS : undefined});      // STRESS=0 plays with stress on, from calm (iq-m5-190); unset, without
     while (!run.result && run.t < 12000){ step(run);
       if (process.env.DEALT) for (const e of run.events) if (e.type === 'heal' && e.src != null && e.n > 0){ const by = run.heroes.find(q => q.id === e.src); if (by) HEALT[by.cls] = (HEALT[by.cls] || 0) + e.n; }
       if (process.env.DEALT) for (const e of run.events) if (e.type === 'leech' && e.style === 'smite' && e.n > 0) HEALT['paladin (his blows)'] = (HEALT['paladin (his blows)'] || 0) + e.n;

@@ -190,7 +190,7 @@ const besideBed = (N, b) => { if (b.at) return b.at; const hx = b.cx - b.dx*.5, 
 /* where each sleeper stands to lie down: beside the bed's head, a step towards the fire, on open ground. Worked out once
    as the camp is made; a quarter of the way to the fire can land in a wall's cell beside a bed laid along it, and the one
    whose bed it was could never reach it, so the party stood waiting a minute and a half each night with nothing to do
-   (the watchdog's grand contract, iq-m5-222). Then the bed's head itself, then its middle */
+   (the watchdog's grand contract, iq-m5-204). Then the bed's head itself, then its middle */
 function bedsides(run, N){ const ok = (x, y) => groundOK(run, Math.floor(x), Math.floor(y), new Set()), R = .3, free = (x, y) => ok(x, y) && ok(x - R, y) && ok(x + R, y) && ok(x, y - R) && ok(x, y + R);      // (a body's width of open ground round it: one by the water's edge stood short of it for good)
   for (const b of N.beds){ b.at = null; const hx = b.cx - b.dx*.5, hy = b.cy - b.dy*.5;
     for (const k of [.25, .15, .05]){ const x = hx + (N.x - hx)*k, y = hy + (N.y - hy)*k; if (free(x, y)){ b.at = [x, y]; break; } }
@@ -203,7 +203,7 @@ function getUp(h){ h.asleep = false; h.bed = null; h.wakeAt = null; h.toBed = fa
 export function nightStep(run, heroes, A){
   const N = run.busy, C = run.qnpc && run.busy.bedOf[run.qnpc.id] != null ? run.qnpc : null;
   if (N.phase === 'go' || N.phase === 'settle'){ N.go += A.DT; let all = true;
-    for (const h of heroes){ if (N.phase === 'settle' && h.asleep) continue; const b = bedOf(N, h), at = besideBed(N, b); h.thruT = run.t + .2; h.thruAll = false; if (!A.move(h, at[0], at[1], .35, N.phase === 'settle' ? .8 : 1)) all = false; }      // (stepping round each other to their beds, as friends do in a small camp: one boxed in by the others stood a minute and a half, iq-m5-222)
+    for (const h of heroes){ if (N.phase === 'settle' && h.asleep) continue; const b = bedOf(N, h), at = besideBed(N, b); h.thruT = run.t + .2; h.thruAll = false; if (!A.move(h, at[0], at[1], .35, N.phase === 'settle' ? .8 : 1)) all = false; }      // (stepping round each other to their beds, as friends do in a small camp: one boxed in by the others stood a minute and a half, iq-m5-204)
     if (C && N.phase === 'settle' && !C.downed && C.st !== 'work'){ const b = bedOf(N, C), at = besideBed(N, b); if (Math.hypot(at[0] - C.x, at[1] - C.y) > .4){ A.moveE(C, at[0], at[1], A.speed*.9, .35); all = false; } }
     if (N.phase === 'settle'){ if (all || N.go > 30){ N.phase = 'sleep'; settle(run, N, A); } return; }
     // (some of them could not get there in time, held up far off: the camp is not made here, and they go on and camp a
