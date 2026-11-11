@@ -898,7 +898,7 @@ function backOut(run, heroes, near){
   const blocked = pool.some(f => Math.hypot(f.x - way.x, f.y - way.y) < Math.max(2, dc - .5));      // a foe across the way they came
   const pinned = up.find(h => h.hp < h.maxHp*.35 && pool.some(f => Math.hypot(f.x - h.x, f.y - h.y) < 1.3));
   const p = fallbackChance(T0, all.length, {quick: up.some(isScout), blocked, pinned: !!pinned, carry: down.length}), ok = run.r() < p;
-  tacAudit('retreat', run, {down: down.length, n: all.length, need, hp: up.reduce((a, h) => a + h.hp/h.maxHp, 0)/up.length, w: weightRatio(run, up, pool), temper: T0, ok, blocked, pinned: !!pinned, grade: run.grade || 1, level: run.level, floor: run.floorIdx + 1});
+  tacAudit('retreat', run, {seed: run.seed, down: down.length, n: all.length, need, hp: up.reduce((a, h) => a + h.hp/h.maxHp, 0)/up.length, w: weightRatio(run, up, pool), temper: T0, ok, blocked, pinned: !!pinned, grade: run.grade || 1, level: run.level, floor: run.floorIdx + 1});
   if (ok){ run.fellBack = true; run.backedOut = true; run.state = 'lost'; run.endT = 3;
     const rear = up.slice().sort((a, b) => (isTank(b) - isTank(a)) || b.hp - a.hp)[0]; if (rear){ rear.hp = Math.max(1, rear.hp - Math.round(rear.maxHp*BACKOUT.parting)); run.events.push({type: 'dmg', x: rear.x, y: rear.y, n: Math.round(rear.maxHp*BACKOUT.parting), team: 0, kind: 'melee'}); }
     logLine(run, `${L.name} calls the retreat${down.length ? `; they carry ${andList(down.map(h => h.name))} back the way they came` : ', back the way they came'}, ${rear ? rear.name + ' covering the rear' : 'the foes at their heels'}. They get clear.`, 'warn'); retreatTalk(run, L, rear, down, true);
@@ -1631,8 +1631,14 @@ function shuffle(run, h, at, f){
 function holdOff(run, h, f){
   const c = CLASSES[h.cls], d0 = dist(h, f) || 1, want = BACKLINE.has(c.role) ? Math.max(d0, 3) : Math.max(2.3, (KF(f).range || 1.5) + 1);
   if (d0 < want - .2){ moveToward(run, h, f.x + (h.x - f.x)/d0*want, f.y + (h.y - f.y)/d0*want, c.speed, {near: .2}); h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1; return; }
-  h.hoT = (h.hoT || 0) - DT; if (h.hoT <= 0 || !h.hoAt){ h.hoT = 1.3 + ((h.id*7) % 5)*.15; h.hoS = -(h.hoS || 1); const a = Math.atan2(h.y - f.y, h.x - f.x) + h.hoS*.3;
-    h.hoAt = [f.x + Math.cos(a)*want, f.y + Math.sin(a)*want]; }
+  const open = (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y) && !barred(run.d, h.x, h.y, x, y);
+  if (h.hoAt && !open(h.hoAt[0], h.hoAt[1])) h.hoT = 0;      // (a wall in the way: another spot at once, never stood against it)
+  h.hoT = (h.hoT || 0) - DT; if (h.hoT <= 0 || !h.hoAt){ h.hoT = 1.3 + ((h.id*7) % 5)*.15; h.hoS = -(h.hoS || 1); const a0 = Math.atan2(h.y - f.y, h.x - f.x); h.hoAt = null;
+    // the next spot round it: this way or that, a little or more, at its distance or a pace nearer (a passage's walls
+    // leave room for few of them), else a pace straight back
+    for (const [da, dr] of [[.3, 0], [-.3, 0], [.6, 0], [-.6, 0], [.3, -.8], [-.3, -.8], [0, .8]]){ const a = a0 + h.hoS*da, r = Math.max(2.3, want + dr), x = f.x + Math.cos(a)*r, y = f.y + Math.sin(a)*r;
+      if (open(x, y) && Math.hypot(x - h.x, y - h.y) > .3){ h.hoAt = [x, y]; break; } }
+    if (!h.hoAt) h.hoAt = [h.x + (h.hoS > 0 ? .4 : -.4), h.y]; }
   if (passable(run.d, Math.floor(h.hoAt[0]), Math.floor(h.hoAt[1]), run.gateOpen) && !solidAt(run, h.hoAt[0], h.hoAt[1]) && Math.hypot(h.hoAt[0] - h.x, h.hoAt[1] - h.y) > .1) moveToward(run, h, h.hoAt[0], h.hoAt[1], c.speed*.55, {near: .1});
   h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1;
 }

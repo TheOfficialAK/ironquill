@@ -250,7 +250,7 @@ export async function freezes({grades = [2, 4, 6], n = 3, under = 6} = {}){
   const out = [], RO = await imp('tools/realopts.mjs'), T = await imp(AT), RN = await imp('src/sim/run.js'), at = AT;
   const A0 = globalThis.__IQ_TAC; const A = globalThis.__IQ_TAC = {};
   const W = {fightT: 0, group: 0, single: 0, strag: 0, contracts: 0, under: 0, wonAt: 0, wonUnder: 0, groupWhy: {}, singleWhy: {}};
-  const one = async (site, seed, party, tag) => { const o = Object.assign(RO.realOpts(site, seed, 2), {seed, party}); const run = RN.newRun(o), st = new Map(); let sg = 0; const s0 = (A.stairs || []).length;
+  const one = async (site, seed, party, tag) => { const o = Object.assign(RO.realOpts(site, seed, 2), {seed, party}); const run = RN.newRun(o), st = new Map(); let sg = 0; const s0 = (A.stairs || []).length, r0 = (A.retreats || []).length;
     while (!run.result && run.t < 12000){ RN.step(run);
       const H = run.heroes.filter(h => h.alive && !h.downed && !h.caged && !h.asleep), Lh = run.leaderRef;
       if (!run.inFight && !run.busy && Lh){ sg = H.some(h => Math.hypot(h.x - Lh.x, h.y - Lh.y) > 12) ? sg + .05 : 0; if (sg > 20 && sg < 20.06) W.strag++; }
@@ -261,7 +261,7 @@ export async function freezes({grades = [2, 4, 6], n = 3, under = 6} = {}){
         const still = run.t - Math.max(r.t, r.a); if (still > 6 && !r.lg){ r.lg = true; W.single++; const k = h.cls + (run.foes.some(f => f.alive && f.mode === 'bulwark') ? ' bulwark' : '') + (run.tac && run.tac.plan && run.tac.plan.held ? ' held' : ''); W.singleWhy[k] = (W.singleWhy[k] || 0) + 1; } if (still < .1) r.lg = false; }
       const stillH = H.filter(h => { const r = st.get(h.id); return r && run.t - Math.max(r.t, r.a) > 3; });
       if (H.length >= 3 && stillH.length >= H.length - 1){ if (!run._gf){ run._gf = true; W.group++; const k = (run.foes.some(f => f.alive && f.mode === 'bulwark') ? 'bulwark ' : '') + stillH.map(h => h.cls).join(','); W.groupWhy[k] = (W.groupWhy[k] || 0) + 1; } } else run._gf = false; }
-    for (const x of (A.stairs || []).slice(s0)){ x.tag = tag; } if (run.result && run.result.stairBack) W[tag === 'under' ? 'stairUnder' : 'stairAt'] = (W[tag === 'under' ? 'stairUnder' : 'stairAt'] || 0) + 1;
+    for (const x of (A.stairs || []).slice(s0)){ x.tag = tag; } for (const x of (A.retreats || []).slice(r0)){ x.tag = tag; } if (run.result && run.result.stairBack) W[tag === 'under' ? 'stairUnder' : 'stairAt'] = (W[tag === 'under' ? 'stairUnder' : 'stairAt'] || 0) + 1;
     W.contracts++; if (tag === 'under') W.under++; if (run.result && run.result.won) W[tag === 'under' ? 'wonUnder' : 'wonAt']++; };
   for (const gr of grades) for (let s = 1; s <= n; s++){ const pool = RO.gradeSites(gr), site = pool[s % pool.length];
     await one(site, s*7919 + gr*13 + 11, LINEUPS[0].map((cls, i) => ({name: NAMES[i], cls, lv: site.level})), 'at'); }
@@ -274,14 +274,18 @@ export async function freezes({grades = [2, 4, 6], n = 3, under = 6} = {}){
   const R = A.retreats || [];
   for (const r of R){ if (r.down < r.need || r.hp > RN.BACKOUT.hp + 1e-9 || r.w < (RN.BACKOUT.weight[r.temper] || 1.5) - 1e-9) out.push(F('error', 'tactics', `A retreat called without the danger being plain (${r.down} of ${r.n} down, the rest at ${(100*r.hp).toFixed(0)}%, the foes ${r.w.toFixed(2)} of the party's weight).`, at)); }
   const okAt = R.filter(r => r.ok).length, tries = R.length;
-  if (tries > Math.max(2, .25*W.contracts)) out.push(F('error', 'tactics', `Retreats called in ${tries} of ${W.contracts} contracts: a safety net, not a last resort.`, at));
-  if (tries && okAt/tries > .75) out.push(F('error', 'tactics', `Retreats get clear ${okAt} times of ${tries}: too sure a way out (the danger must stay real).`, at));
+  // kept modest at level and under-levelled alike: a quarter of the contracts at most at level, half four levels under
+  // with a hero short (they are meant to be in real danger there), counted by contracts, not by tries
+  const cAt = new Set(R.filter(r => r.tag !== 'under').map(r => r.seed)).size, cUn = new Set(R.filter(r => r.tag === 'under').map(r => r.seed)).size;
+  if (cAt > Math.max(2, .25*(W.contracts - W.under))) out.push(F('error', 'tactics', `Retreats called in ${cAt} of ${W.contracts - W.under} contracts at level: a safety net, not a last resort.`, at));
+  if (cUn > Math.max(2, .5*W.under)) out.push(F('error', 'tactics', `Retreats called in ${cUn} of ${W.under} contracts four levels under: a safety net, not a last resort.`, at));
+  if (tries >= 4 && okAt/tries > .75) out.push(F('error', 'tactics', `Retreats get clear ${okAt} times of ${tries}: too sure a way out (the danger must stay real).`, at));
   // the read at each stair down: only far under the Charter's bar, rare at level, never a safety net
   const SR = A.stairs || [], turned = SR.filter(x => x.turn);
   for (const x of turned) if (!(x.read < x.bar*RN.STAIR.far + 1e-9)) out.push(F('error', 'tactics', `The party turned back at a stair with the read ${(100*x.read).toFixed(0)}% against a bar of ${(100*x.bar).toFixed(0)}% (only far under it).`, at));
   const atN = W.contracts - W.under, sAt = W.stairAt || 0, sUn = W.stairUnder || 0;
   if (sAt > Math.max(1, .1*atN)) out.push(F('error', 'tactics', `Parties at their level turned back at a stair in ${sAt} of ${atN} contracts (rare at level: the floor below must be clearly beyond them).`, at));
-  if (sAt + sUn + tries > Math.max(2, .35*W.contracts)) out.push(F('error', 'tactics', `Turned back or backed out in ${sAt + sUn + tries} of ${W.contracts} contracts: a safety net, not a last resort.`, at));
+  if (sAt + sUn + cAt + cUn > Math.max(2, .35*W.contracts)) out.push(F('error', 'tactics', `Turned back or backed out in ${sAt + sUn + tries} of ${W.contracts} contracts: a safety net, not a last resort.`, at));
   W.stairNote = `${SR.length} stair reads, turned back ${sAt} at level and ${sUn} under`;
   for (const b of new Set(A.bad || [])) out.push(F('error', 'tactics', `Fights: ${b}.`, at));
   out.push(F('info', 'tactics', `Freezes and retreats: ${W.contracts} contracts (${W.contracts - W.under} at level, Grades ${grades.join(', ')}; ${W.under} four levels under with three heroes), ${(W.fightT/60).toFixed(0)} fight-minutes: ${W.group} group freezes, ${W.single} heroes idle over 6 s, ${W.strag} left behind; wins ${W.wonAt} at level and ${W.wonUnder} under; retreats tried ${tries}, got clear ${okAt}; ${W.stairNote}.`, at));

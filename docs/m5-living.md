@@ -3949,8 +3949,16 @@ calledMark`, view only), its tip (`tacCalled`) and the handbook's page "How the 
   along the leader's own steps), carrying the fallen, chased, the rear taking a parting blow; it fails when a foe stands
   across that way, when someone hurt is pinned, or by the odds of a Deathmark fall back (`fallbackChance`, about half),
   and then they fight on and the danger is real. Twice a contract at most, half a minute apart; a success costs what a
-  fall back costs (a quarter of the finds, the master remembers them). Never in a Deathmark lair (its own fall back), a
-  road scene or a raid. Measured (12 contracts each, the founders): at Grades II, IV and VI a retreat was tried 6 times
+  fall back costs (a quarter of the finds; the master never saw them, so it does not remember them, and the feed says
+  they backed out, not that they fell back out of the lair). Never in a Deathmark lair (its own fall back), a road scene
+  or a raid. **The read at each stair down** (the user's sign-off of 11 Nov): before going down the Steward reads the
+  floor below as he reads the lair door (`sim/away.js bossOdds` for its lieutenant, or its master on the last floor, by
+  those standing and how hurt they are, a little off as a judgement is: `doorCall`, its own seeded stream); only when the
+  read is under half the Charter's bar (`STAIR.far`), clearly beyond them and not merely hard, they turn back the way
+  they came, at a fall back's cost (`sim/run.js stairRead`; the feed and the chronicle say so, and the leader says it in
+  their voice with an answer). Read for every grade's sites with the founders: fresh at level the floor below reads 1.4
+  to 1.7 times the bar at its lowest, four levels under with three heroes 0.8 to 1.0, eight under 0.7 to 1.0, so it
+  turns them back only once heroes are lost on the way: {{STAIRS}}. Measured (12 contracts each, the founders): at Grades II, IV and VI a retreat was tried 6 times
   and got clear 3 times (6 of 12 contracts lost); at Grades III and V tried 9 times, clear 3 (5 lost); three heroes four
   levels under at Grade II tried 6 times, clear 2 (8 lost). A first setting (the rest under 40%, the chokepoint's
   margins) was tried in most contracts being lost and was tightened. A retreat is tried only in a fight already being
