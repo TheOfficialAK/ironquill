@@ -18,7 +18,8 @@ import { text, textWidth, wrap } from '../gfx/font.js';
 import { setGuildName, fillGuild } from '../sim/guildname.js';
 import { dateWord } from '../sim/calendar.js';
 import { cloth } from './bannerart.js';
-import { TWO, askWords, summaryShort } from '../sim/twosaves.js';      // two saves, rolling: NEW GAME and SWITCH TO PREVIOUS GUILD (iq-m5-223)
+import { TWO, askWords, summaryShort } from '../sim/twosaves.js';
+import { versionPlate, versionWords } from './update.js';      // the version as a button (iq-m5-241)      // two saves, rolling: NEW GAME and SWITCH TO PREVIOUS GUILD (iq-m5-223)
 
 export const START_TUNE = {resume: 600, fps: 30, loadFps: 20, fadeOut: .2, fadeIn: .25, cross: .8, budget: 8};      // budget: milliseconds of a scene's building a frame; loadFps: the frame rate while the game loads (leaving it the time)      // resume: seconds away before the start page shows on coming back
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a';
@@ -126,7 +127,7 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   const S = START; buildStep(); holdStep(); const sc = S.sc;
   S.t += S.still ? 0 : dt; if (S.prev) S.cross = Math.min(1, S.cross + dt/START_TUNE.cross); if (S.cross >= 1) S.prev = null;
   if (S.exit >= 0){ S.exit += dt; if (S.still || S.exit >= START_TUNE.fadeOut){ endStart(); return true; } }
-  const p = progress(), ready = startReady(), key = [Math.round(p*31), ready, S.gate && JSON.stringify(S.gate), S.exit >= 0, S.saves ? (S.saves.other ? S.saves.other.at : 1) : 0, S.ask ? [S.ask.kind, S.ask.second, Math.round((S.ask.held || 0)*20), S.ask.busy, S.ask.err].join() : '', ug.canvas.width, ug.canvas.height, sc ? sc.key : '-', (START.info || {}).where].join('|');
+  const p = progress(), ready = startReady(), key = [Math.round(p*31), ready, S.gate && JSON.stringify(S.gate), S.exit >= 0, S.saves ? (S.saves.other ? S.saves.other.at : 1) : 0, S.ask ? [S.ask.kind, S.ask.second, Math.round((S.ask.held || 0)*20), S.ask.busy, S.ask.err].join() : '', ug.canvas.width, ug.canvas.height, sc ? sc.key : '-', (START.info || {}).where, versionWords()].join('|');
   const audit = globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.on;      // (the UI audit reads every frame it asks for)
   if (!audit && S.still && S.key === key && S.last >= 0) return false;
   if (!audit && !S.still && S.last >= 0 && now - S.last < Math.max(1000/(ready ? START_TUNE.fps : START_TUNE.loadFps), (S.cost || 0)*(ready ? 1.5 : 12)) - 2 && S.exit < 0) return false;
@@ -187,7 +188,7 @@ function card(g, C, W, ready, p){
   { const nm = fillGuild('«G»').toUpperCase(); if (C.tx + textWidth(nm)*2 <= W - C.M) big(g, nm, C.tx, y + 3, CREAM); else text(g, nm, C.tx, y + 7, CREAM); }      // a long name at the plain size, never past the card's edge
   const rk = `Rank ${I.rank || 'F'}`, rw = text(g, rk, C.tx, y + 22, GOLD); text(g, dateWord(I.day || 1), C.tx + rw + 8, y + 22, DIM);
   let ly = y + 38;
-  if (C.ask){ askCard(g, C, W, x, ly); text(g, (globalThis.APP_VERSION || '').toUpperCase(), W/2, g.canvas.height - 10 - (C.bottom || 0), FAINT, 'center'); return; }
+  if (C.ask){ askCard(g, C, W, x, ly); verPlate(g, W, C); return; }
   for (const l of C.lines){ text(g, l, x, ly, DIM); ly += 10; }
   ly += 8;
   if (C.gate){ const G = S.gate; for (const l of C.gl) { text(g, l, W/2, ly, G.mode === 'error' ? RED : DIM, 'center'); ly += 10; }
@@ -202,8 +203,11 @@ function card(g, C, W, ready, p){
   else { const st = STEPS.find(s => (S.p[s.id] || 0) < 1), bw = C.aw; text(g, st ? st.word : 'Ready', x, ly, DIM);
     g.fillStyle = '#1a1624'; g.fillRect(x, ly + 10, bw, 6); g.fillStyle = '#3a3450'; g.fillRect(x, ly + 10, bw, 1);
     const segs = Math.floor((bw - 2)/6), on = Math.floor(p*segs); for (let i = 0; i < on; i++){ g.fillStyle = i === on - 1 ? '#fff2a8' : i % 2 ? '#d8a83a' : '#f2d266'; g.fillRect(x + 1 + i*6, ly + 12, 5, 3); } }
-  text(g, (globalThis.APP_VERSION || '').toUpperCase(), W/2, g.canvas.height - 10 - (C.bottom || 0), FAINT, 'center');
+  verPlate(g, W, C);
 }
+/* the version at the foot, a plate to tap for a newer build (iq-m5-241, view/update.js): only once the game is in charge of taps */
+function verPlate(g, W, C){ const y = g.canvas.height - 14 - (C.bottom || 0), th = globalThis.__IQ_THUMB || 40;
+  versionPlate(g, W/2, y, th, START.hits, () => START.onVersion && START.onVersion(), text, textWidth); const z = START.hits[START.hits.length - 1]; z.y = Math.min(z.y, g.canvas.height - z.h); }      // (its tap kept on the screen: grown up from the foot)
 /* (iq-m5-223) the two saves. A quiet button: the plain letters, a thin frame, no gold */
 function quiet(g, cx, y, label, fn){ const tw = textWidth(label), w = Math.max(96, tw + 20), h = 16, x = Math.round(cx - w/2); y = Math.round(y);
   g.fillStyle = 'rgba(20,16,32,.55)'; g.fillRect(x, y, w, h); g.fillStyle = '#4a4262'; g.fillRect(x, y, w, 1); g.fillRect(x, y + h - 1, w, 1); g.fillRect(x, y, 1, h); g.fillRect(x + w - 1, y, 1, h);

@@ -1,6 +1,7 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
 import { TAP, swallow } from './tapslop.js';
 import { whole } from '../sim/numfmt.js';
+import { versionPlate } from './update.js';      // the version as a button (iq-m5-241)
 import { stageOf, siteLine } from './buildsite.js';      // a room being raised, by stages (iq-m5-198)
 import { stressWord, earnedOf, VIRTUES } from '../sim/stress.js';
 import { epicLine, epicCards, epicAskCard, epicAskGeom, epicChip, epicSheet } from './epicview.js';
@@ -2325,6 +2326,10 @@ export class Hud {
     ly += 6; this.tipT(g, 'LET THE PHONE LOCK', x + 10, ly, GOLD, 'left', 'phoneLock'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, PHONE_LOCK.map(([v, nm]) => [String(v), nm, 'phoneLock']), String(S.lock), k => { setSetting(G, 'lock', +k); save(); }); ly += 22;
     para(S.lock ? 'After an hour in the screensaver the game lets the phone dim and lock itself as it would, to save the battery.' : 'The phone never locks itself while the game is open. It uses more battery.', DIM);
+    // the version as a button (iq-m5-241, view/update.js): a tap looks for a newer build, saves and reloads into it
+    ly += 6; this.tipT(g, 'VERSION', x + 10, ly, GOLD, 'left', 'version'); ly += 10;
+    { const TB = this.thumb(0); versionPlate(g, x + w/2, ly + Math.round((TB - 14)/2), TB, this.hits, () => this.onVersion && this.onVersion(), T, textWidth); ly += TB + 2; }
+    para('Tap the version to look for a newer build. If there is one, the guild is saved and the game reloads into it: no need to remove the app from the Home Screen.', DIM);
     return ly; }
   /* a row of tabs sized to their labels, spread over the width given */
   tabs(g, x, y, w, list, cur, set){

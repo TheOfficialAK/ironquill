@@ -82,6 +82,7 @@ import { campWatch, testRecord, CN_TEST } from './sim/campnight.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
 import { gamesSceneNow } from './sim/games.js';      // the Games' tourney final, fought in the tiltyard (round 6)
+import { checkUpdate } from './view/update.js';      // the version as a button (iq-m5-241)
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
 import { startSummary } from './view/startinfo.js';
 import { fullHeight } from './view/screenfit.js';      // the whole screen, to its foot (iq-m5-113)
@@ -609,7 +610,7 @@ function layout(){
   const ws = Math.max(2, Math.round(W / 390)), us = uiScaleOf(W);      // (uiScaleOf: Math.max(2, Math.round(W / 293)) * UI_SCALE, shared with the start page)   // world: a wide bird's-eye view; the UI at 0.8 of its old size (more fits on one page)
   world.width = Math.ceil(W / ws); world.height = Math.ceil(H / ws);
   ui.width = Math.ceil(W / us); ui.height = Math.ceil(H / us);
-  dev = {W, H, ws, us, dpr}; hud.cssPx = us / dpr;      // (CSS px a UI unit: the HUD sizes thumb-sized rows by it, iq-m5-215)
+  dev = {W, H, ws, us, dpr}; hud.cssPx = us / dpr; globalThis.__IQ_THUMB = hud.thumb(0);      // (CSS px a UI unit: the HUD sizes thumb-sized rows by it, iq-m5-215)
   view.resize(world.width, world.height); hallView.resize(world.width, world.height); townView.resize(world.width, world.height); sceneWV.resize(world.width, world.height); campView.resize(world.width, world.height); bivView.resize(world.width, world.height);
   // iOS paints a soft fade below the status bar; keep every panel clear of it (inset + a 20pt band), and clear of the home indicator
   const probe = document.getElementById('safe'), probeB = document.getElementById('safeb');
@@ -949,6 +950,10 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
   hud.onWatchBeyond = e => watchBeyond(e);
   hud.onWatchRaid = at => watchRaid(at);
+  // the version as a button (iq-m5-241, view/update.js): a newer build saved into, then reloaded; never while time away
+  // is settling or the two saves are being swapped
+  hud.onVersion = START.onVersion = () => checkUpdate({busy: () => catchUp ? 'time away is still being settled' : swapping ? 'the saves are being swapped' : null,
+    save: () => { saveGuild(); try { localStorage.setItem(SAVE, localSnap()); } catch (e) {} saveHeard(); cloud.push(); }, flush: () => cloud.flush()});
   hud.onWatchLive = () => { raidAgain = null; hud.raidAgain = null; raidRun = null; hud.open({k: 'hallmap'}); return true; };      // the raid under way, from any of its WATCH chips (iq-m5-197)      // a past raid watched again (iq-m5-136)
   // COMPANY (iq-m5-172, the UI redesign's A1; it took over FIND THE COMPANY, iq-m5-084, the user, 3 Nov: "tap to bring us
   // to where the company is ... instead of having to pan all the way back"): with the realm map following the Company, the

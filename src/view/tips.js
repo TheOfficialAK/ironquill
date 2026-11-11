@@ -55,7 +55,8 @@ import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
 import { CALL_TIPS } from '../sim/raidcall.js';      // the Steward's call and the raiders on the road (iq-m5-197)
 import { BELL_TIPS } from '../sim/militiabell.js';      // the bell rung as raiders pass a town (iq-m5-216)
-import { SCENE_TIPS } from './scenetips.js';      // places as scenes, with portraits (iq-m5-185)
+import { SCENE_TIPS } from './scenetips.js';
+import { UPDATE_TIPS } from './update.js';      // the version as a button (iq-m5-241)      // places as scenes, with portraits (iq-m5-185)
 import { REFILL_TIPS } from '../sim/refill.js';
 import { TALE_TIPS } from '../sim/tales.js';      // dungeons that fill again, rumours sometimes wrong (iq-m5-188)
 import { WEAR_TIPS } from '../sim/wear.js';
@@ -787,6 +788,7 @@ export function tipOf(s){
   return null;
 }
 addTips(SCENE_TIPS);
+addTips(UPDATE_TIPS);
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
 addTips(EPIC_TIPS);
