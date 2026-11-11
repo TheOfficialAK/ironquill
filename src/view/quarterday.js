@@ -16,9 +16,11 @@ import { voiceFor } from '../sim/voices.js';
 
 export const QDAY = {
   jitter: .35,      // hours either way each boundary of a person's day moves, by the person and the day
-  mealJitter: .18,  // a meal's start moves less: they sit down at about the same time, never all at once
+  mealJitter: .28,  /* a meal's start moves less than the rest: they sit down at about the same time, never all at once, drifting in over half an hour or so */
   pick: [80, 170],  // seconds a free-time pick lasts before another is chosen (the free block goes on)
   stint: 3,      // a task at work lasts this much longer than it once did between walks (iq-m5-168: a stint, never a dash)
+  windUp: 10,       /* seconds at most a person finishes what they are at when their day turns (a meal called, the meal over, morning): each their own, so they set off at their own times */
+  spare: [30, 70],  /* seconds a spare while at work lasts (nothing pressing: their own time a while, then a look for work again), never a whole afternoon */
   rainOut: 2        // a day's rain at this strength or more (sim/realm.js weatherAt sev; a storm always) keeps free time indoors
 };
 

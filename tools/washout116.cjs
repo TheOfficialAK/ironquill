@@ -10,6 +10,10 @@ const out = process.argv[2] || null, N = +(process.argv[3] || 4), PORT = process
 (async () => {
   if (out) fs.mkdirSync(out, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 1}), p = await c.newPage();
+  /* seeded (iq-m5-213, honest checks): a fresh guild seeds its realm from the clock, so the page's clock starts at a fixed
+     moment and moves in whole minutes, and Math.random runs on a fixed stream: the same fights every run */
+  await c.addInitScript(() => { const real = Date.now, t0 = real(), base = 1.7e12; Date.now = () => base + Math.floor((real() - t0)/60000)*60000;
+    let a = 4100; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0)/4294967296; }; });
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1200); await p.evaluate(() => localStorage.clear()); await p.reload();
   await p.waitForFunction(() => window.__iq, null, {timeout: 180000}); await p.waitForTimeout(1200);
   let bad = 0, worst = 0, frames = 0;

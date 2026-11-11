@@ -279,7 +279,7 @@ export class Hud {
   get modal(){ return this._modal; }
   set modal(v){ const o = this._modal; this._modal = v; if (o !== v) this.waitSeen(v); if (o === v || !this.anim) return;
     // a sheet drawn only to fade out or to be measured may find its data gone and close itself from inside its draw
-    // ({k: 'realm'}): that is no change of sheet, so it must not restart the fade (the user's point 10, 31 Oct: the grey
+    /* ({k: 'realm'}): that is no change of sheet, so it must not restart the fade (the user's point 10, 31 Oct: the grey */
     // overlay left on screen after accepting a request, the fade reset every frame and its dim never lifting)
     if (this._ghost) return;
     if (isSheet(v)){ this.anim.sheet = isSheet(o) ? .35 : 0; this.anim.dimHeld = isSheet(o); }      // sheet to sheet: a shorter slide, and the dim behind stays put (31 Oct)

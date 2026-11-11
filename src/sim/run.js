@@ -540,7 +540,8 @@ function ltSigStep(run, f, heroes, tgt, e){
   if (f.tm[key] == null) f.tm[key] = L.first; if (f.tm[key] > 0) return false;
   if (run.zones.some(z => z.kit === f.kit && z.t > 0)) return false;      // never on top of its frame's own marked ground: it waits for that to land
   const v = M.el === 'physical' ? null : M.el;
-  if (M.key === 'lash'){ const back = heroes.filter(h => !isTank(h) && dist(f, h) < 7), t0 = back.length ? run.r.pick(back) : tgt, t = calledOf(run, f, back) || t0;      // (the one it called, iq-m5-175) if (!t || dist(f, t) > 7) return false;
+  if (M.key === 'lash'){ const back = heroes.filter(h => !isTank(h) && dist(f, h) < 7), t0 = back.length ? run.r.pick(back) : tgt, t = calledOf(run, f, back) || t0;      /* the one it called, iq-m5-175 */
+    if (!t || dist(f, t) > 7) return false;      /* (restored, iq-m5-213: it had been hidden after the note's //) */
     let dx = t.x - f.x, dy = t.y - f.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; f.tm[key] = L.cd;
     addZone(run, {shape: 'line', x: f.x, y: f.y, dx, dy, len: Math.min(5.5, l + .9), w: 1.1, t: 1.2, pct: L.pct*e, kit: f.kit, big: false, kind: 'ltlash', fx, lt: M.key, el: v});
     startCast(run, f, M.name, 1.2, false, () => run.events.push({type: 'ltsig', key: M.key, fx, id: f.id, x: f.x, y: f.y, tx: f.x + dx*Math.min(5.5, l + .9), ty: f.y + dy*Math.min(5.5, l + .9), el: v}));
@@ -1102,10 +1103,14 @@ function frontier(run, L){
 }
 function stillFrontier(run, i){ const d = run.d, W = d.W, x = i % W, y = (i / W) | 0;
   for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const j = (y + dy)*W + x + dx; if (!run.explored[j] && (d.tiles[j] === T.FLOOR || d.tiles[j] === T.STAIRS)) return true; } return false; }
+/* loot lying where the leader can see it, near (iq-m5-082: before going down, back for what still lies near; the rest is
+   gathered on the way, gatherDrops) */
+function lootGoal(run, L){ const d = run.d;
+  for (const dr of run.drops) if (!dr.taken && !dr.claim && (run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)] && Math.hypot(dr.x - L.x, dr.y - L.y) < 7 || run.descending && Math.hypot(dr.x - L.x, dr.y - L.y) < 12)) return {x: dr.x, y: dr.y, why: 'loot', drop: dr, near: .6};
+  return null; }
 function pickGoal(run){
   const d = run.d, L = leader(run); if (!L) return null;
-  // loot lying where we can see it
-  for (const dr of run.drops) if (!dr.taken && !dr.claim && (run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)] && Math.hypot(dr.x - L.x, dr.y - L.y) < 7 || run.descending && Math.hypot(dr.x - L.x, dr.y - L.y) < 12)) return {x: dr.x, y: dr.y, why: 'loot', drop: dr, near: .6};      // (iq-m5-082: before going down, back for what still lies near; the rest is gathered on the way, gatherDrops)
+  { const lg = lootGoal(run, L); if (lg) return lg; }      /* loot lying where we can see it */
   if (run.quest){ const qg = questGoal(run, L, qApi(run)); if (qg) return qg; }      // the quest's aim on the last floor (sim/questrun.js)
   const keyProp = d.props.find(p => p.key && !p.taken);
   if (keyProp && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};      // (not while a puzzle bars the way to it)
@@ -2918,6 +2923,7 @@ function walkStep(run, heroes){
   if (run.goal && run.goal.why === 'explore' && run.tick % 4 === 0 && !stillFrontier(run, run.goal.cell)) run.goal = null;
   if (run.goal && run.goal.why === 'loot' && (run.goal.drop.taken)) run.goal = null;
   if (!run.goal || (run.goal.why === 'explore' && run.tick % 20 === 0 && run.drops.some(dr => run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)]))) run.goal = pickGoal(run);
+  else if (run.goal.why === 'push' && run.tick % 20 === 0 && !run.foes.some(f => f.alive && f.aware && f.team === 1 && Math.hypot(f.x - L.x, f.y - L.y) < 10)){ const lg = lootGoal(run, L); if (lg) run.goal = lg; }      /* (iq-m5-213: a piece a foe left in sight is picked up before the party presses on to the floor's end; the push walked past it, and a wipe further on left it lying) */
   // the leader slows for anyone lagging or busy, and waits for anyone far behind
   // (iq-m5-062, the user's point 17: the archer left behind): how far each is by the way they must walk, measured once a
   // second (a wall between them is no short way round); one with no way to the leader at all is waited for longer while

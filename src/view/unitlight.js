@@ -17,7 +17,7 @@ export const UNITLIGHT = {on: true, max: 48};      // a debug switch (__iq.unitL
 
 let M = null, C = null, DIRTY = null;
 const sized = (c, w, h, grow) => { if (!c) c = document.createElement('canvas'); if (grow ? c.width < w || c.height < h : c.width !== w || c.height !== h){ c.width = grow ? Math.max(c.width, w) : w; c.height = grow ? Math.max(c.height, h) : h; } return c; };
-const ctx2 = c => { const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; return q; };
+const ctx2 = c => { const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.imageSmoothingEnabled = false; return q; };      /* (crisp as the scene draws them: a sleeper laid turned in a bed was drawn again smoothed, its cell's rim half clear, so the floor's light showed through round its edge, iq-m5-213) */
 export const overlaps = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
 /* a frame's work: W, H the light's size; src the light buffer as built and its scale (a smaller buffer is lq times
