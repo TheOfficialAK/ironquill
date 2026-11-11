@@ -7,7 +7,7 @@ import { epicStep, epicStarts, epicBegin, fixEpics, EPICS } from './epic.js';   
 import { lacking, fills } from './classes.js';
 import { setOut, fareWithWrits } from './pastimes.js';
 import { arcSites } from './arcs.js';
-import { roadEvents, fireRoad, fitScenes } from './events.js';
+import { roadEvents, fireRoad, fitScenes, pinRides } from './events.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { speak } from './voices.js';
@@ -38,6 +38,7 @@ import { chapterOpen, chapterArrive, chaptersOpen, CHAPTER_TUNE } from './chapte
 import { hasTemple, templePlaces } from './works.js';
 import { placeWhere, recentPuzzles, PZ, siteKindOf } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
 import { surveyOn } from './scholars.js';
+import { placesDepart } from './puhooks.js';      // the third batch's leads and tonics (iq-m5-189)
 import { planMeet } from './meet.js';
 import { takeLarder } from './campnight.js';
 import { gearHold, readyWord, smithDetour, wearHour, mendSpot, wornEnough } from './wear.js';      // worn gear mended before the next contract (iq-m5-067j)      // others met inside a dungeon (iq-m5-067)      // a cartographer's survey of the site (Treasury II, K1)
@@ -373,12 +374,13 @@ export function tripStep(g){
     qdDepart(g, place, site.id);      // whoever travels with the Company and is not needed there goes home from here (sim/questdungeons.js)
     const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)
-    fitScenes(events, end - g.clock);
+    pinRides(fitScenes(events, end - g.clock), end - g.clock);
     const pot = takeDraughts(g), sup0 = porterSupplies(g, place), lard = takeLarder(g), sup = lard ? Object.assign({}, sup0 || {}, {bread: ((sup0 || {}).bread || 0) + lard}) : sup0;      // a meal or two from the camps in the packs (sim/campnight.js)      // the household's porters pack one more of what ran short (sim/household.js)
     const ent = pickEntrance(g, site);
     R.trip = {phase: 'out', kind: 'contract', why: pick && dest ? 'your pick' : sWhy, quest: (pick && pick.quest) || (sn0 && sn0.quest) || null, from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);
     if (surveyOn(g, site.id)) R.trip.mods.survey = true;      // the first traps of each floor known, the lair read surer (sim/scholars.js, sim/run.js)
+    for (const t of placesDepart(g, site, R.trip, visitWeather(g, site, R.trip.seed))) R.feed.push({day: dayNo(g), text: t, good: true});      // a thread's lead, a knot-cord reading, a fen tonic, a pilgrim's blessing (sim/puhooks.js, iq-m5-189)
     // a fortune told at a fair (sim/life.js, fair-fortune) goes with the hero it was told to: a true warning of a trap is a
     // trap known before it is walked into (sim/run.js)
     { const Fo = R.fortune; if (Fo && F.names.includes(Fo.hero)){ R.fortune = null; if (Fo.truth && Fo.kind === 'trap') R.trip.mods.fortune = 'trap';
@@ -447,7 +449,7 @@ export function tripBack(g){
 function moveTo(g, place, dest, party, carry, stand, why, asked, mend){
   const R = g.realm, path = withNights(groomed(g, place, pathBetween(place, dest, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party, path);
   let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);
-  fitScenes(events, end - g.clock);
+  pinRides(fitScenes(events, end - g.clock), end - g.clock);
   R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why: why || (asked ? 'your pick' : null)};
   if (mend) R.trip.mend = true;      // to the healers: the stay there is the rest and the mending, no more
   payFare(g, path);

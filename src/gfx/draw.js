@@ -3,8 +3,9 @@ import { META } from './atlas-meta.js';
 import { DEPTH, lit } from './depth.js';
 import { fillGuild } from '../sim/guildname.js';      // the guild's name in big letters too (iq-m5-066e)
 export { META };
-export const atlas = new Image();
-export const ready = new Promise((res, rej) => { atlas.onload = res; atlas.onerror = rej; atlas.src = 'assets/atlas.png'; });
+import { lowerAtlas } from './tabletop.js';      // tables and desks at a person's belt (iq-m5-195)
+export let atlas = new Image();
+export const ready = new Promise((res, rej) => { const img = atlas; img.onload = () => { atlas = lowerAtlas(img, META); res(); }; img.onerror = rej; img.src = 'assets/atlas.png'; });
 
 const FLIP = new Map();
 function flipped(n){

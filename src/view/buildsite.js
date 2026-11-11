@@ -14,7 +14,9 @@
    view/hallmap.js from siteWalls (the walls' heights, cell by cell) and siteDress (the 3D things on and round the
    plot); the builders' work by siteWork (poses in view/rigdata.js: mallet, haul, hoist, saw). */
 
-import { DAY } from '../sim/hall.js';
+/* a game day in clock seconds (sim/hall.js DAY; written here so this view module never pulls the sim in ahead of the
+   game's own load order; the policing checks the two agree) */
+export const DAY = 1800;
 
 export const STAGES = 4;
 /* what each stage is called on the room's card and in a builder's line (plain words, never a count of what is left) */

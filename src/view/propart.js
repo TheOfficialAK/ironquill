@@ -74,7 +74,10 @@ const MAT = {
   // its own; the mortar and rubble core between them; moss; a weathered limestone for statues; fallen petals; a dark
   // gnarled bark for the orchard's and the blossom's trees
   rstone: {r: R5('#e4dac2', '#d4c8ac', '#b8ab8e', '#998c70', '#74684f'), tex: 'rough'}, rstone2: {r: R5('#dcd2b8', '#ccc0a2', '#ad9f82', '#8e8166', '#6a5f48'), tex: 'rough'},
-  rstone3: {r: R5('#d6ccb2', '#c4b89c', '#a69a7e', '#877a60', '#645a44'), tex: 'rough'}, rnew: {r: R5('#f0e8d6', '#e2d8c0', '#c8bca2', '#a89c82', '#80765e'), tex: 'rough'},
+  rstone3: {r: R5('#d6ccb2', '#c4b89c', '#a69a7e', '#877a60', '#645a44'), tex: 'rough'},
+  // Gull Rock (iq-m5-189): a grey seal's mottled hide and a pup's pale fur, a smack's tan-barked sail, the island's dark wet shore rock
+  seal: {r: R5('#a39c94', '#878079', '#6c6662', '#534e4d', '#3a3638'), tex: 'rough'}, sealpup: {r: R5('#f2ece0', '#ddd4c4', '#c2b8a6', '#a09684', '#7a7062')},
+  tanbark: {r: R5('#d88c5a', '#c07446', '#a25c36', '#80462a', '#5c3220')}, searock: {r: R5('#948b80', '#7a7268', '#625c56', '#4b4746', '#343136'), tex: 'rough'}, rnew: {r: R5('#f0e8d6', '#e2d8c0', '#c8bca2', '#a89c82', '#80765e'), tex: 'rough'},
   mortar: {r: R5('#b0a286', '#9c8e72', '#867a60', '#6e634e', '#524a3a'), tex: 'soil'}, moss: {r: R5('#94b45c', '#7a9a4a', '#5a7a36', '#44602a', '#30461e'), tex: 'leaf'},
   lime: {r: R5('#eee8da', '#dcd4c2', '#c2b8a2', '#a09682', '#746c5c'), tex: 'rough'}, petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
   gnarl: {r: R5('#8a7262', '#6e5a4a', '#584638', '#42342a', '#2a201a'), tex: 'grain'}};
@@ -802,9 +805,10 @@ export const MODELS = {
   breadrack: () => { const s = []; for (const x of [.1, .9]) s.push(box(x - .05, .3, 0, x + .05, .7, 26, 'oak')); for (const z of [6, 14, 22]){ s.push(box(.08, .32, z, .92, .68, z + 1.4, 'wood'));
       for (let k = 0; k < 4; k++) s.push(ell(.2 + k*.2, .5, z + 3.4, .08, .13, 2.2, 'bread')); } return {w: 1, h: 1, solids: s}; },
   dressform: (v) => ({w: 1, h: 1, solids: [cyl(.5, .5, .2, 0, 1.5, 'oak'), cyl(.5, .5, .04, 1.5, 14, 'oak'), cone(.5, .5, .24, .16, 13, 24, ['red', 'blue', 'purple', 'green', 'ochre'][v % 5]), ell(.5, .5, 26, .17, .12, 4, ['red', 'blue', 'purple', 'green', 'ochre'][v % 5]), cyl(.5, .5, .05, 28, 31, 'oak')]}),
-  clothtable: (v) => { const s = [box(.06, .2, 9, .94, .8, 11, 'oak')]; for (const x of [.12, .88]) for (const y of [.26, .74]) s.push(box(x - .04, y - .04, 0, x + .04, y + .04, 9, 'oak'));
-    ['red', 'blue', 'ochre', 'green', 'purple', 'cream'].slice(0, 4).forEach((m, k) => s.push(rod([.18 + k*.2, .26, 14], [.18 + k*.2, .74, 14], 3, m))); s.push(rod([.3, .3, 19.5], [.3, .7, 19.5], 3, 'cream'), rod([.62, .3, 19.5], [.62, .7, 19.5], 3, 'red'));
-    return {w: 1, h: 1, solids: s}; },
+  // (iq-m5-195: the board's top at a person's belt, 10 px of a 25 px person, src/world/rules.js TABLE_TOP; was 11)
+  clothtable: (v) => { const T = 10, s = [box(.06, .2, T - 2, .94, .8, T, 'oak')]; for (const x of [.12, .88]) for (const y of [.26, .74]) s.push(box(x - .04, y - .04, 0, x + .04, y + .04, T - 2, 'oak'));
+    ['red', 'blue', 'ochre', 'green', 'purple', 'cream'].slice(0, 4).forEach((m, k) => s.push(rod([.18 + k*.2, .26, T + 3], [.18 + k*.2, .74, T + 3], 3, m))); s.push(rod([.3, .3, T + 8.5], [.3, .7, T + 8.5], 3, 'cream'), rod([.62, .3, T + 8.5], [.62, .7, T + 8.5], 3, 'red'));
+    return {w: 1, h: 1, solids: s, dims: {top: T}}; },
   spapool: (v) => { const s = [box(0, 0, 0, 2, 2, 4, 'pale', {cut: [box(.25, .25, 1.5, 1.75, 1.75, 20, 'pale')]}), box(.25, .25, 0, 1.75, 1.75, 3, 'water', {noShadow: true, noLine: true})];
     return {w: 2, h: 2, solids: s, chim: [[1, 1, 4, 2]]}; },
   hotspring: () => { const s = [cyl(1, 1, .95, 0, 3, 'dark', {cut: [cyl(1, 1, .8, 1.5, 20, 'dark')]}), cyl(1, 1, .82, 0, 2.4, 'water', {noShadow: true, noLine: true})]; for (let k = 0; k < 7; k++){ const a = k/7*Math.PI*2; s.push(sph(1 + Math.cos(a)*.98, 1 + Math.sin(a)*.98, 2.5, 3.2 + (k % 3), 'dark')); }
@@ -1048,6 +1052,15 @@ export const MODELS = {
   /* the waterside (iq-m5-143, the user, 7 Nov: "Gullhaven's jetty and Reedmarsh look poorly and unrealistically built"):
      a fisher's net hung to dry on its rack (two posts, a pole, the mesh with its cork floats and its lead line), a stack of
      wicker creels, an open boathouse of timber and thatch with a boat drawn up inside on its slip, a fen punt with its pole */
+  /* a mooring post (iq-m5-195, the lushness pass: depth at the water's edge): a stout oak post at the edge of a bank or a
+     quay, its head rounded and weathered dark, an iron band below it, a rope taken twice round it with its end hanging
+     and a coil of it at its foot; look 1 a stone one, a mooring stone with its iron ring */
+  mooring: (v) => { const s = [];
+    if (v % 2){ s.push(box(.33, .33, 0, .67, .67, 12, 'stone'), box(.31, .31, 12, .69, .69, 13.4, 'pale'), rod([.5, .3, 9.5], [.5, .25, 6.5], 1.1, 'iron', {noLine: true}), rod([.5, .25, 6.5], [.5, .3, 4], 1.1, 'iron', {noLine: true})); return {w: 1, h: 1, solids: s}; }
+    s.push(cyl(.5, .5, .15, 0, 15, 'oak'), sph(.5, .5, 15, 2.3, 'wood'), cyl(.5, .5, .158, 12, 13.2, 'iron', {noLine: true}));
+    for (const z of [8.2, 9.6]) s.push(cyl(.5, .5, .175, z, z + 1, 'rope', {noLine: true}));
+    s.push(rod([.36, .58, 9], [.3, .66, 3], .7, 'rope', {noLine: true}), cyl(.72, .7, .13, 0, 1.2, 'rope', {noLine: true, cut: [cyl(.72, .7, .06, -1, 3, 'rope')]}));
+    return {w: 1, h: 1, solids: s}; },
   netrack: (v) => { const s = [], m = v % 2 ? 'oak' : 'wood';
     for (const x of [.14, 1.86]) s.push(rod([x, .5, 0], [x, .5, 27], 1.3, m));
     s.push(rod([.06, .5, 25.5], [1.94, .5, 25.5], .9, m));
@@ -1146,6 +1159,66 @@ export const MODELS = {
     for (const x of [.62, 2.38]) s.push(box(x - .05, 1.5, T + 1, x + .05, 1.62, T + 2.4, 'iron', {noLine: true}));      // cleats
     if (v & 1) s.push(rod([.62, 1.55, T + 1.8], [2.7, 1.5, T + 2.6], .6, 'wood', {noLine: true}));      // the pole, stowed
     return {w: 3, h: 2, solids: s}; },
+  /* Gull Rock (iq-m5-189, sm-island-run), built bow or front to +x / +y like the second batch's boats:
+     - a fishing smack (look 0 under sail: the tan-barked lugsail set on its yard; 1 moored, the sail furled on the boom):
+       a clinker hull tarred below and painted along its sheer strake, its floor at a hand above the water (the deck the
+       Company sits on, view/crossart.js DECK), two thwarts, the mast stepped forward, the tiller and rudder astern, a heap
+       of nets and a creel in the bows;
+     - a grey seal hauled out on the rocks (look 0 lying flat, 1 its head up, 2 a pale pup), two cells long, a person's
+       length and more;
+     - the wreck on the rocks: a broken hull heeled on a reef, its far side's ribs and strakes still standing, the near side
+       stove in to stubs, the stem post up, the snapped mast lying across, weed and barnacles at the waterline;
+     - the hermit's cell: a beehive hut of unmortared stone, each course corbelled in over the last, its low doorway
+       (dark inside) on its front with a lintel stone, a small stone cross beside it */
+  gullsmack: (v) => { const s = [], k = v & 1, T = 10, inner = ell(2, 1, T + 1, 1.78, .64, 8, 'wood'), top = box(-1, -1, T, 5, 3, 80, 'wood'), under = box(-1, -1, -40, 5, 3, 0, 'wood');
+    s.push(ell(2, 1, T, 1.96, .8, 12, 'wood', {cut: [top, under, inner]}));
+    s.push(ell(2, 1, T, 1.97, .81, 12, 'black', {noLine: true, cut: [box(-1, -1, 5, 5, 3, 80, 'wood'), under, inner]}));      // tarred below the wale
+    s.push(ell(2, 1, T, 1.975, .815, 12, 'red', {noLine: true, cut: [top, box(-1, -1, -40, 5, 3, 7.6, 'wood'), inner]}));     // the painted sheer strake
+    s.push(box(.55, .45, 3, 3.45, 1.55, 3.6, 'wood', {noLine: true}));      // the floor boards
+    for (const x of [1.35, 2.35]) s.push(box(x - .1, .32, 6, x + .1, 1.68, 6.9, 'oak', {noLine: true}));      // thwarts
+    s.push(cyl(2.95, 1, .075, 3, 74, 'oak'), cyl(2.95, 1, .085, 70, 72, 'iron', {noLine: true}));      // the mast
+    if (!k){ s.push(box(1.05, .975, 19, 2.88, 1.025, 62, 'tanbark'));      // the sail set: a lugsail aft of the mast
+      for (const z of [27, 35]) s.push(box(1.08, .96, z, 2.86, 1.04, z + .6, 'oak', {noLine: true, noShadow: true}));      // reef bands
+      s.push(rod([3.1, 1, 61], [.95, 1, 68], 1.1, 'oak'), rod([2.95, 1, 19], [1.0, 1, 18.5], 1, 'oak'), rod([2.95, 1, 72], [.6, 1, 11], .3, 'rope', {noLine: true})); }
+    else s.push(rod([2.95, 1, 16], [.9, 1, 14], 1.1, 'oak'), ell(1.9, 1, 16.5, .95, .12, 1.8, 'tanbark'), rod([2.95, 1, 72], [.6, 1, 11], .3, 'rope', {noLine: true}));      // furled on the boom
+    s.push(rod([3.92, 1, 10], [3.98, 1, 15], 1.2, 'oak'), rod([.12, 1, 2], [.06, 1, 12], 1.6, 'oak'), box(.0, .94, 0, .14, 1.06, 9, 'oak'), rod([.1, 1, 11], [.75, 1, 12.5], .8, 'oak'));      // stem head, sternpost, rudder, tiller
+    s.push(ell(3.3, 1.05, 4.6, .32, .3, 2, 'rope', {noLine: true}), box(3.0, .55, 3.6, 3.25, .8, 7, 'straw'));      // the nets in the bows, a creel
+    return {w: 4, h: 2, solids: s}; },
+  seal: (v) => { const k = v % 3, m = k === 2 ? 'sealpup' : 'seal', f = k === 2 ? .68 : 1, s = [], cut = {cut: [box(-1, -1, -20, 3, 2, 0, m)]};
+    const X = x => 1 - (1 - x)*f;
+    s.push(ell(X(.9), .5, 3.4*f, .78*f, .26*f, 3.8*f, m, cut));      // the body, fat and tapering
+    s.push(ell(X(.3), .5, 2*f, .3*f, .17*f, 2.2*f, m, cut));      // the hindquarters
+    if (k === 1) s.push(ell(X(1.66), .5, 8.6*f, .17*f, .14*f, 3.6*f, m), ell(X(1.82), .5, 9*f, .1*f, .09*f, 1.6*f, 'dark', {noLine: true}));      // the head up, looking about
+    else s.push(ell(X(1.72), .5, 3.2*f, .2*f, .16*f, 2.6*f, m, cut), ell(X(1.9), .5, 3.1*f, .1*f, .09*f, 1.5*f, 'dark', {noLine: true}));      // the head laid down
+    for (const sd of [-1, 1]) s.push(rod([X(.08), .5 + sd*.05*f, 1*f], [X(-.08), .5 + sd*.2*f, .8*f], 1.1*f, m, {noLine: true}), ell(X(1.25), .5 + sd*.27*f, 1.2*f, .14*f, .06*f, .8*f, m, {noLine: true}));      // the tail's flippers, the fore-flippers
+    if (k !== 2) for (const [x, y] of [[.7, .32], [1.05, .3], [.9, .38]]) s.push(ell(X(x), y, 5.6*f, .05, .04, .6, 'dark', {noLine: true, noShadow: true}));      // its mottling
+    return {w: 2, h: 1, solids: s}; },
+  wreck: (v) => { const s = [], tilt = x => .9 + (x - 2)*.05;
+    s.push(ell(2, 1, 0, 1.95, .9, 5, 'searock', {cut: [box(-1, -1, -20, 5, 3, 0, 'searock')]}), ell(.7, 1.5, 0, .55, .4, 7, 'searock', {cut: [box(-1, -1, -20, 5, 3, 0, 'searock')]}));      // the reef she broke on
+    s.push(rod([.35, 1.1, 5], [3.6, .95, 6.5], 1.8, 'char'), rod([3.6, .95, 6.5], [3.92, .9, 26], 1.8, 'char'));      // keel and stem post
+    for (let i = 0; i < 8; i++){ const x = .6 + i*.4, h = 22 - Math.abs(i - 3.5)*2.2, y0 = tilt(x);
+      s.push(rod([x, y0, 6], [x, .3, 12], 1.1, 'wood', {noLine: true}), rod([x, .3, 12], [x, .22, h], 1.1, 'wood', {noLine: true}));      // the far side's ribs, standing
+      if (i % 2 === 0) s.push(rod([x, y0, 6], [x, 1.5, 9 + (i % 3)], 1, 'wood', {noLine: true})); }      // the near side's, stove in to stubs
+    for (const [z, a, b] of [[10, .5, 2.4], [10, 2.8, 3.5], [15, .9, 3.2], [19, 1.6, 2.6]]) s.push(box(a, .18, z, b, .3, z + 2.6, 'wood'));      // the far side's strakes, with their gaps
+    s.push(rod([.5, 1.75, 2.5], [3.4, 1.35, 6], 1.4, 'oak'), rod([3.4, 1.35, 6], [3.75, 1.3, 6.6], .9, 'oak', {noLine: true}));      // the mast, snapped and lying across
+    for (const [x, y, r] of [[.9, 1.3, .3], [2.6, 1.55, .35], [1.8, .4, .25], [3.2, .7, .2]]) s.push(ell(x, y, 3.5, r, r*.6, 1.4, 'moss', {noLine: true}));      // weed at the waterline
+    for (const [x, y] of [[1.2, .3], [2.2, .28], [3, .32]]) s.push(ell(x, y, 8, .08, .03, .8, 'pale', {noLine: true, noShadow: true}));      // barnacles
+    return {w: 4, h: 2, solids: s}; },
+  // the sea cave's mouth under Gull Rock's cliff: a shoulder of the same dark shore rock, a tall black mouth, a tide pool
+  // before it, weed and wrack along the wet line (the cliff itself is the scene's natural rock either side)
+  seacave: (v) => { const s = [], under = box(-1, -1, -40, 4, 3, 0, 'searock');
+    s.push(ell(1.5, .95, 0, 1.5, .95, 40, 'searock', {cut: [under]}), ell(.35, 1.2, 0, .5, .6, 24, 'searock', {cut: [under]}), ell(2.7, 1.15, 0, .45, .65, 28, 'searock', {cut: [under]}));
+    s.push(ell(1.5, 1.72, 0, .62, .22, 26, 'soot', {noLine: true, cut: [under]}), ell(1.5, 1.86, 0, .5, .1, 18, 'dark', {noLine: true, noShadow: true, cut: [under]}));      // the mouth, black within
+    s.push(ell(1.5, 1.93, .2, .6, .07, .5, 'dwater', {noLine: true, noShadow: true}));      // the tide pool's skin at its foot
+    for (const [x, y, r] of [[.6, 1.7, .22], [2.4, 1.75, .25], [1.0, 1.9, .14]]) s.push(ell(x, y, 2, r, r*.7, 2.6, 'searock'));
+    for (const [x, y] of [[.85, 1.78], [2.1, 1.82], [1.5, 1.98]]) s.push(ell(x, y, 1, .2, .06, 1, 'moss', {noLine: true}));
+    return {w: 3, h: 2, solids: s}; },
+  hermitcell: (v) => { const s = [], c = 1, door = box(.82, 1.3, 0, 1.18, 2.2, 12.5, 'searock');
+    for (let k = 0; k < 10; k++){ const z = k*3.5, r = .86*(1 - Math.pow(k/10.5, 1.7)); s.push(cyl(c, c, r, z, z + 3.5, k % 2 ? 'rstone3' : 'rstone2', {cut: [door]})); }
+    s.push(cyl(c, c, .14, 35, 37.5, 'searock'));      // the capstone
+    s.push(box(.84, 1.3, 0, 1.16, 1.36, 12, 'soot', {noLine: true}), box(.76, 1.74, 12, 1.24, 1.9, 14, 'searock'));      // dark within, the lintel
+    s.push(box(1.62, .2, 0, 1.94, .5, 2.5, 'rstone3'), box(1.74, .3, 2.5, 1.82, .38, 20, 'rstone2'), box(1.74, .2, 13, 1.82, .48, 15.5, 'rstone2'));      // a little stone cross on its step
+    return {w: 2, h: 2, solids: s}; },
   barrowmound: (v) => { const pass = box(1.3, 1.45, -1, 1.7, 2.4, 11, 'turf'), s = [ell(1.5, 1, 0, 1.46, .86, 21, 'turf', {cut: [box(-1, -1, -40, 4, 3, 0, 'turf'), pass]}), box(1.3, 1.45, 0, 1.7, 1.52, 11, 'soot', {noLine: true})];
     for (let i = 0; i < 5; i++){ const x = .5 + i*.5, y = .45 + (i % 2)*.12; s.push(ell(x, y, 19 - Math.abs(i - 2)*3.5, .3, .2, 2.4, i % 2 ? 'moss' : 'grass', {noLine: true})); }
     s.push(box(1.16, 1.76, 0, 1.3, 1.92, 13, 'dark'), box(1.7, 1.76, 0, 1.84, 1.92, 13, 'dark'), box(1.1, 1.72, 12.5, 1.9, 1.96, 16, 'dark'));
@@ -1153,6 +1226,24 @@ export const MODELS = {
     if (v & 1) s.push(box(2.55, .35, 0, 2.7, .5, 10, 'rstone'));
     return {w: 3, h: 2, solids: s}; },
   counter: (v) => ({w: 1, h: 1, solids: turn([box(0, .3, 0, 1, .7, 14, 'oak'), box(-.02, .26, 14, 1.02, .74, 16, 'wood'), box(.3, .38, 16, .5, .6, 18, 'gold'), box(.6, .36, 16, .72, .5, 20, 'gold')], v >= 4)}),
+  // a road coach on the move (iq-m5-196, the user's point 4: a road scene met by coach has the coach in it): a lacquered
+  // body hung between big rear and smaller front wheels, glazed windows and a door each side, a luggage rail and the
+  // baggage on the roof, the coachman up on his box with the reins, a pair of horses on a pole; along +x like cartgo
+  coachgo: (v, sd) => { const s = [], fr = v & 1, body = ['red', 'blue', 'green', 'black'][(v >> 1) % 4], coat = ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) % 4], y0 = .2, y1 = .8, ym = .5, x0 = .06, x1 = 1.5;
+    for (const [x, r] of [[x0 + .3, 12], [x1 - .22, 9.5]]){ for (const y of [y0 - .07, y1 + .07]) wheel(x, y, r, 'y', 'oak', s, fr ? .5 : 0); s.push(rod([x, y0 - .03, r], [x, y1 + .03, r], 1.3, 'iron', {noLine: true})); }
+    s.push(box(x0 + .02, ym - .08, 9, x1 + .08, ym + .08, 11.5, 'oak'));                                                     // the perch under it all
+    s.push(box(x0 + .1, y0, 13, x1 - .12, y1, 20, 'oak'), box(x0 + .08, y0 + .01, 20, x1 - .1, y1 - .01, 37, body));          // the body: its boot below, the lacquered box above
+    s.push(box(x0 + .05, y0 - .02, 37, x1 - .07, y1 + .02, 39.5, 'black'), box(x0 + .2, y0 + .06, 39.5, x1 - .3, y1 - .06, 45, 'canvas'), box(x0 + .5, y0 + .14, 45, x0 + .8, y1 - .14, 48.5, 'leather'));      // the roof, the baggage under its cloth
+    for (const y of [y0 - .015, y1 + .015]){ const ys = y < ym ? y - .012 : y + .012;
+      s.push(box(x0 + .22, ys - .006, 26, x0 + .58, ys + .006, 34, 'soot', {noLine: true}), box(x0 + .9, ys - .006, 26, x1 - .26, ys + .006, 34, 'soot', {noLine: true}));      // the windows, dark glass
+      s.push(box(x0 + .64, ys - .008, 21, x0 + .84, ys + .008, 35.5, 'black', {noLine: true}), box(x0 + .8, ys - .012, 27, x0 + .82, ys + .012, 28.5, 'gold', {noLine: true}));      // the door and its handle
+      s.push(rod([x0 + .6, y < ym ? y - .05 : y + .05, 16], [x0 + .84, y < ym ? y - .05 : y + .05, 16], .8, 'iron', {noLine: true})); }      // the step
+    s.push(box(x1 - .14, y0 + .06, 31, x1 + .14, y1 - .06, 33, 'wood'), box(x1 + .1, y0 + .06, 22, x1 + .14, y1 - .06, 31, 'oak'));      // the coachman's box and its footboard
+    { const dx = x1; s.push(ell(dx, ym, 39, .13, .12, 7, 'blue'), sph(dx + .02, ym, 48.5, 3.4, 'skin'), cone(dx + .02, ym, .15, .1, 50.5, 55, 'black'), rod([dx + .05, ym - .1, 38], [dx + .32, ym - .08, 35], 1, 'blue', {noLine: true}), rod([dx + .05, ym + .1, 38], [dx + .32, ym + .08, 35], 1, 'blue', {noLine: true})); }
+    s.push(rod([x1 + .08, ym, 11], [x1 + 1.5, ym, 20], 1.3, 'oak'));                                                          // the pole between the pair
+    for (const y of [ym - .2, ym + .2]){ horse(x1 + .3, y, coat, fr, s); s.push(rod([x1 + .95, y, 21], [x1 + .1, y, 14], .55, 'leather', {noLine: true}), rod([x1 + 1.3, y, 33], [x1 + .4, y, 36], .45, 'leather', {noLine: true})); }      // the traces and the reins
+    for (const y of [y0 - .02, y1 + .02]) s.push(sph(x1 - .1, y, 34, 1.6, 'lampglass'));                                       // the lamps by the box
+    return {w: 4, h: 1, solids: s, noShadow: false}; },
   // a horse and cart on the move (frame: legs, and the wheels turned half a spoke), along +x; the caller turns it for the other ways
   cartgo: (v, sd) => { const s = [], kind = ['hay', 'barrels', 'cover', 'produce', 'sacks', 'crates'][(v >> 1) % 6]; cart({x0: 0, len: 1.4, y0: .18, wid: .66, kind, four: kind === 'hay' || kind === 'cover', sd, bz: 12, wheel: 10, side: kind === 'hay' ? 3 : 5, horse: 1, coat: ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) % 4], frame: v & 1, driver: ['blue', 'red', 'green', 'ochre'][(v >> 2) % 4]}, s);
     return {w: 4, h: 1, solids: s, noShadow: false}; },  /* ---- more variety (iq-m5-029): trees by kind, the street's and the yard's things, the guild's training gear ---- */
@@ -1447,12 +1538,14 @@ export const MODELS = {
     s.push(rod([.5, .4, 18], [.5, .6, 18], 10, v % 2 ? 'grey' : 'stone'), rod([.5, .22, 18], [.5, .8, 18], 1, 'iron'), rod([.5, .8, 18], [.5, .86, 25], .9, 'iron'), rod([.5, .86, 25], [.42, .86, 25], 1, 'oak'));
     return {w: 1, h: 1, solids: s}; },
   // a long table (2x1) with benches either side, laid: plates, tankards, bread, a candle; a red runner (v odd); v >= 4 turned
-  longtable: (v, sd) => { const s = [box(.08, .3, 11, 1.92, .7, 13.4, 'oak'), box(.18, .36, 0, .28, .64, 11, 'oak'), box(1.72, .36, 0, 1.82, .64, 11, 'oak'), rod([.28, .5, 4], [1.72, .5, 4], 1.2, 'oak')];
-    for (const [y0, y1] of [[.04, .22], [.78, .96]]) s.push(box(.12, y0, 7, 1.88, y1, 9, 'oak'), box(.2, y0 + .03, 0, .26, y1 - .03, 7, 'oak'), box(1.74, y0 + .03, 0, 1.8, y1 - .03, 7, 'oak'));
-    if (v % 2) s.push(box(.1, .42, 13.4, 1.9, .58, 13.9, 'red', {noLine: true}));
-    for (let k = 0; k < 4; k++){ const x = .35 + k*.42; for (const y of [.37, .63]) s.push(cyl(x, y, .07, 13.4, 14.2, 'pale', {noLine: true})); s.push(cyl(x + .14, k % 2 ? .4 : .6, .035, 13.4, 17, k % 2 ? 'pale' : 'iron')); }
-    s.push(ell(.95, .5, 15.5, .14, .07, 2.4, 'bread'), cyl(1.18, .5, .025, 13.9, 19, 'cream'), box(1.165, .485, 19, 1.195, .515, 21, 'fire', {noShadow: true}));
-    return {w: 2, h: 1, solids: turn(s, v >= 4)}; },
+  // (iq-m5-195: the board's top at a person's belt, T = 10 px of a 25 px person (src/world/rules.js TABLE_TOP; was 13.4,
+  // the chest), its benches' seats at the sitter's hip, B = 6 (BODY.seat; were 9). What lies on it moves down with it)
+  longtable: (v, sd) => { const T = 10, B = 6, D = T - 13.4, s = [box(.08, .3, T - 2.4, 1.92, .7, T, 'oak'), box(.18, .36, 0, .28, .64, T - 2.4, 'oak'), box(1.72, .36, 0, 1.82, .64, T - 2.4, 'oak'), rod([.28, .5, 3], [1.72, .5, 3], 1.2, 'oak')];
+    for (const [y0, y1] of [[.04, .22], [.78, .96]]) s.push(box(.12, y0, B - 1.8, 1.88, y1, B, 'oak'), box(.2, y0 + .03, 0, .26, y1 - .03, B - 1.8, 'oak'), box(1.74, y0 + .03, 0, 1.8, y1 - .03, B - 1.8, 'oak'));
+    if (v % 2) s.push(box(.1, .42, T, 1.9, .58, T + .5, 'red', {noLine: true}));
+    for (let k = 0; k < 4; k++){ const x = .35 + k*.42; for (const y of [.37, .63]) s.push(cyl(x, y, .07, T, T + .8, 'pale', {noLine: true})); s.push(cyl(x + .14, k % 2 ? .4 : .6, .035, T, T + 3.6, k % 2 ? 'pale' : 'iron')); }
+    s.push(ell(.95, .5, 15.5 + D, .14, .07, 2.4, 'bread'), cyl(1.18, .5, .025, T + .5, 19 + D, 'cream'), box(1.165, .485, 19 + D, 1.195, .515, 21 + D, 'fire', {noShadow: true}));
+    return {w: 2, h: 1, solids: turn(s, v >= 4), dims: {top: T, seat: B}}; },
   /* the things a person lies on (iq-m5-055, the user: "the beds' sizes are not proportionate to the size of the persons"):
      two cells long, so a grown man lies in one with a pillow at his head and room at his feet (src/world/rules.js SCALE
      bed, cot, bedroll, couch: about one person and a fifth long). Built along x with the head at x = 0; turned by the
@@ -1612,6 +1705,98 @@ export const MODELS = {
     for (const [x, z] of [[.3, 15.8], [.5, 15.8], [.7, 15.8], [.38, 21.8], [.62, 21.8]]) s.push(ell(x, .3, z + 2.6, .08, .02, 2.5, (x*10 | 0) % 2 ? 'cream' : 'blue', {noLine: true}));
     s.push(cyl(.24, .38, .05, 9, 12.4, 'clay'), cyl(.76, .38, .05, 9, 11.6, 'pale'));
     return {w: 1, h: 1, solids: s}; },
+  /* the third batch's buildings (iq-m5-189), dressed with the things of their trades, each built as the real thing is:
+     - a gem-cutter's bench: the bench on its legs, the flat lap turning on its spindle, the treadle below and its drive
+       wheel at the end, a bowl of water and the stone on its dop stick (its back to the wall, worked from the front);
+     - an ice-fisher's hole: a disc of lake ice, the black hole cut in it with the chips round its lip, a three-legged
+       stool beside it and a short rod propped over the hole (look 1: a catch laid on the ice);
+     - the holmgang ground: a cloak pegged out on the ground inside its hazel poles, a rope run from pole to pole;
+     - a length of Furnace Night's channel: a trough dug in sand with banked sides (look 0 the slag cooled grey in it,
+       look 1 the iron still glowing), run along x and turned by the caller;
+     - a cairn of the ash road: field stones piled up, the biggest at the foot, a capstone;
+     - the beast show's cage wagon: a four-wheeled wagon with an iron-barred cage on its bed under a painted roof board,
+       the beast crouched in the dark of it with its eyes catching the light (its front, +y, the barred side to the crowd);
+     - the mummers' stage wagon: its bed boarded out as a stage, a painted backcloth on a frame at the back, a valance,
+       the canvas dragon folded along the top;
+     - a fishing smack: a decked hull three paces long, its mast and the red sail furled on its boom (bow towards +x);
+     - a drovers' pen: hurdles round two beasts standing in the straw (looks by coat);
+     - a sluice gate: the board in its grooved posts, the cross beam and the winding wheel that lifts it;
+     - a stack of cut reed: bundles laid in courses, tied, the butts out (along x) */
+  cutwheel: (v) => { const s = [], m = v % 2 ? 'oak' : 'wood';
+    for (const [x, y] of [[.16, .28], [.84, .28], [.16, .7], [.84, .7]]) s.push(box(x - .04, y - .04, 0, x + .04, y + .04, 15, m));
+    s.push(box(.1, .22, 15, .9, .76, 17.5, m), box(.12, .26, 4, .88, .32, 5.5, m, {noLine: true}));          // the bench, its stretcher
+    s.push(cyl(.42, .5, .03, 17.5, 19.5, 'iron'), cyl(.42, .5, .2, 19.5, 20.6, 'iron'), cyl(.42, .5, .17, 20.6, 21, 'pale', {noLine: true}));      // the lap on its spindle
+    s.push(rod([.9, .47, 9], [.9, .53, 9], 4.6, 'oak'), cyl(.9, .5, .03, 0, 9, 'iron', {noLine: true}), rod([.9, .5, 9], [.42, .5, 18], .4, 'leather', {noLine: true}));        // the drive wheel and its belt
+    s.push(box(.3, .5, .6, .72, .82, 1.6, 'oak'), rod([.5, .78, 1.2], [.86, .5, 8.5], .7, 'oak', {noLine: true}));             // the treadle
+    s.push(cyl(.72, .36, .08, 17.5, 19.6, 'clay'), cyl(.72, .36, .06, 19, 19.7, 'water', {noLine: true}));
+    s.push(rod([.42, .64, 18.5], [.46, .5, 21.4], .5, 'oak', {noLine: true}), sph(.45, .52, 21.8, 1.1, ['blue', 'red', 'green'][v % 3], {noLine: true}));      // the stone on its dop stick
+    return {w: 1, h: 1, solids: s}; },
+  icehole: (v) => { const s = [];
+    s.push(ell(.5, .5, 0, .48, .46, 1.4, 'snow', {noShadow: true, keep: 1}), ell(.42, .48, 1.2, .17, .15, .5, 'dwater', {noLine: true, noShadow: true}));      // the ice and the hole in it
+    for (let i = 0; i < 6; i++){ const a = i*1.05 + .3; s.push(sph(.42 + Math.cos(a)*.22, .48 + Math.sin(a)*.2, 1.6, .9, 'snow', {noLine: true})); }      // the chips round its lip
+    for (const [x, y] of [[.7, .74], [.86, .72], [.78, .88]]) s.push(rod([x, y, 0], [.79 + (x - .79)*.3, .78 + (y - .78)*.3, 8], .7, 'oak', {noLine: true}));
+    s.push(cyl(.79, .78, .13, 8, 9.6, 'oak'));                                                                 // the stool
+    s.push(rod([.66, .64, 2], [.36, .44, 12], .45, 'oak', {noLine: true}), rod([.36, .44, 12], [.4, .47, 2], .2, 'rope', {noLine: true, noShadow: true}));      // the rod over the hole, its line
+    if (v % 2) s.push(ell(.22, .76, 2, .13, .04, 1.3, 'pale', {noLine: true}), ell(.18, .7, 2, .11, .04, 1.2, 'grey', {noLine: true}));      // the catch on the ice
+    return {w: 1, h: 1, solids: s}; },
+  hazelring: (v) => { const s = [], P = [[.2, .2], [1.5, .14], [2.8, .2], [2.86, 1.5], [2.8, 2.8], [1.5, 2.86], [.2, 2.8], [.14, 1.5]];
+    s.push(box(.7, .7, 0, 2.3, 2.3, .6, v % 2 ? 'blue' : 'red', {noShadow: true, noLine: true}), box(.76, .76, .6, 2.24, 2.24, .8, v % 2 ? 'cloth' : 'ochre', {noShadow: true, noLine: true}));      // the cloak, pegged out
+    for (const [x, y] of [[.72, .72], [2.28, .72], [.72, 2.28], [2.28, 2.28]]) s.push(cyl(x, y, .03, 0, 2.4, 'oak', {noLine: true}));
+    P.forEach(([x, y], i) => { s.push(rod([x, y, 0], [x + (i % 2 ? 0 : .02), y, 26], .9, 'birch'), sph(x, y, 26.4, .9, 'bark', {noLine: true})); });
+    for (let i = 0; i < P.length; i++){ const [a, b] = [P[i], P[(i + 1) % P.length]]; s.push(rod([a[0], a[1], 22], [(a[0] + b[0])/2, (a[1] + b[1])/2, 19.5], .35, 'rope', {noLine: true, noShadow: true}), rod([(a[0] + b[0])/2, (a[1] + b[1])/2, 19.5], [b[0], b[1], 22], .35, 'rope', {noLine: true, noShadow: true})); }
+    return {w: 3, h: 3, solids: s}; },
+  slagrun: (v) => { const s = [], hot = v % 2;
+    s.push(box(0, .12, 0, 1, .32, 2.2, 'earth', {noShadow: true}), box(0, .68, 0, 1, .88, 2.2, 'earth', {noShadow: true}));      // the banked sides
+    s.push(box(0, .3, 0, 1, .7, .7, hot ? 'ember' : 'slag', {noLine: true, noShadow: true, keep: 1}));
+    if (hot) s.push(box(.05, .4, .7, .95, .6, 1, 'fire', {noLine: true, noShadow: true})); else for (let i = 0; i < 3; i++) s.push(sph(.2 + i*.3, .5 + (i % 2 ? .08 : -.06), 1, 1.1, 'slagrust', {noLine: true, noShadow: true}));
+    return {w: 1, h: 1, solids: s}; },
+  cagewagon: (v, sd) => { const s = [], x0 = .08, len = 1.52, y0 = .15, wid = .7, x1 = x0 + len, y1 = y0 + wid, top = 13 + 1.6 + 2.5, roofC = ['red', 'blue', 'green', 'purple'][v % 4];
+    cart({x0, len, y0, wid, kind: null, four: 1, sd, bz: 13, wheel: 11, side: 2.5, pole: 1}, s);
+    s.push(ell((x0 + x1)/2 - .1, (y0 + y1)/2, top + 7, .42, .22, 7, ['black', 'bay', 'dapple', 'chestnut'][(v >> 2) % 4]), sph((x0 + x1)/2 + .26, (y0 + y1)/2 + .06, top + 10, 4.2, ['black', 'bay', 'dapple', 'chestnut'][(v >> 2) % 4]));      // the beast, crouched
+    s.push(sph((x0 + x1)/2 + .3, y1 - .2, top + 11, .8, 'gold', {noLine: true}), sph((x0 + x1)/2 + .38, y1 - .22, top + 11, .8, 'gold', {noLine: true}));      // its eyes
+    for (let k = 0; k <= 10; k++){ const x = x0 + .03 + k*(len - .06)/10; for (const y of [y0 + .03, y1 - .03]) s.push(rod([x, y, top], [x, y, top + 21], .45, 'iron', {noLine: true})); }
+    for (let k = 0; k <= 4; k++){ const y = y0 + .03 + k*(wid - .06)/4; for (const x of [x0 + .03, x1 - .03]) s.push(rod([x, y, top], [x, y, top + 21], .45, 'iron', {noLine: true})); }
+    for (const z of [top + 1, top + 11]) for (const y of [y0 + .03, y1 - .03]) s.push(rod([x0 + .02, y, z], [x1 - .02, y, z], .55, 'iron', {noLine: true}));
+    s.push(box(x0 - .03, y0 - .04, top + 21, x1 + .03, y1 + .04, top + 23, 'oak'), box(x0 - .01, y0 - .02, top + 23, x1 + .01, y1 + .02, top + 24.4, roofC));        // the roof board
+    s.push(box(x0 + .3, y1 + .05, top + 15, x1 - .3, y1 + .07, top + 21, 'cream'), box(x0 + .36, y1 + .07, top + 16.4, x1 - .36, y1 + .08, top + 19.6, roofC, {noLine: true}));        // the painted board
+    return {w: 2, h: 1, solids: s, dims: {bed: 13 + 1.6 + 2.5}}; },
+  stagewagon: (v, sd) => { const s = [], x0 = .08, len = 1.6, y0 = .1, wid = .8, x1 = x0 + len, y1 = y0 + wid, top = 13 + 1.6 + 1.5, cl = ['blue', 'purple', 'green', 'red'][v % 4];
+    cart({x0, len, y0, wid, kind: null, four: 1, sd, bz: 13, wheel: 10, side: 1.5}, s);
+    for (const x of [x0 + .04, x1 - .04]) s.push(box(x - .04, y0 + .02, top, x + .04, y0 + .1, top + 34, 'oak'));               // the frame's posts
+    s.push(box(x0 + .04, y0 + .03, top + 2, x1 - .04, y0 + .07, top + 31, cl), sph((x0 + x1)/2 + .3, y0 + .08, top + 23, 4.6, 'gold', {noLine: true}), box(x0 + .2, y0 + .075, top + 5, x0 + .7, y0 + .085, top + 12, 'green', {noLine: true}));      // the backcloth: a sun, a hill
+    s.push(box(x0, y0 + .02, top + 31, x1, y0 + .14, top + 34, 'red'));                                       // the valance's rail
+    for (let k = 0; k < 8; k++){ const x = x0 + .1 + k*(len - .2)/7; s.push(ell(x, y0 + .14, top + 30.5, .09, .02, 2.2, k % 2 ? 'gold' : 'red', {noLine: true})); }
+    s.push(ell((x0 + x1)/2, y0 + .12, top + 37, .7, .1, 3.4, 'green'), sph(x1 - .08, y0 + .12, top + 38, 3.2, 'green'), sph(x1 + .02, y0 + .12, top + 37.6, 1.6, 'red', {noLine: true}));      // the canvas dragon folded on top, its head
+    for (let k = 0; k < 4; k++) s.push(cone(x0 + .3 + k*.32, y0 + .12, .06, .01, top + 39, top + 43, 'green', {noLine: true}));      // its spines
+    s.push(box(x0 + .1, y1 - .2, top, x0 + .3, y1 - .06, top + 5, 'wood'), cyl(x1 - .2, y1 - .16, .08, top, top + 6, 'oak'));      // a prop chest, a stool
+    return {w: 2, h: 1, solids: s, dims: {bed: top}}; },
+  smack: (v) => { const s = [], [hm, bm] = [['black', 'oak'], ['black', 'red'], ['dark', 'blue'], ['black', 'green']][v & 3];
+    s.push(ell(1.5, .5, 12, 1.46, .44, 12, hm, {cut: [box(-1, -1, 12, 4, 2, 40, 'wood'), ell(1.5, .5, 13, 1.36, .36, 11, 'wood')]}), ell(1.5, .5, 12, 1.47, .45, 12, bm, {noLine: true, cut: [box(-1, -1, 12, 4, 2, 40, 'wood'), box(-1, -1, -5, 4, 2, 10, 'wood'), ell(1.5, .5, 13, 1.37, .37, 11, 'wood')]}));
+    s.push(box(.3, .2, 9, 2.7, .8, 10.5, 'wood', {noLine: true}), box(1.9, .3, 10.5, 2.5, .7, 15, 'oak'));    // the deck, the hatch
+    s.push(rod([1.2, .5, 10], [1.2, .5, 58], 1.2, 'oak'), rod([1.16, .5, 16], [2.6, .5, 15], .9, 'oak'), rod([1.2, .5, 17.5], [2.5, .5, 16.5], 2.6, 'red', {noLine: true}));      // the mast, the boom, the furled sail
+    s.push(rod([1.2, .5, 56], [2.96, .5, 12], .3, 'rope', {noLine: true, noShadow: true}), rod([1.2, .5, 56], [.08, .5, 12], .3, 'rope', {noLine: true, noShadow: true}));      // the stays
+    s.push(ell(.6, .5, 11.5, .18, .14, 2, 'rope', {noLine: true}), box(.4, .34, 10.5, .8, .5, 13, 'straw'));   // a coil, a basket of fish
+    return {w: 3, h: 1, solids: s}; },
+  cattlepen: (v) => { const s = [];
+    for (const [xa, ya, xb, yb] of [[.1, .1, 1.9, .1], [1.9, .1, 1.9, 1.9], [.1, 1.9, .8, 1.9], [1.3, 1.9, 1.9, 1.9], [.1, .1, .1, 1.9]]){ const n = Math.max(2, Math.round(Math.hypot(xb - xa, yb - ya)/.45));
+      for (let k = 0; k <= n; k++){ const x = xa + (xb - xa)*k/n, y = ya + (yb - ya)*k/n; s.push(rod([x, y, 0], [x, y, 14], .8, 'oak')); }
+      for (const z of [5, 9.5, 13]) s.push(rod([xa, ya, z], [xb, yb, z], .55, 'wood', {noLine: true})); }
+    s.push(box(.2, .2, 0, 1.8, 1.8, .4, 'hay', {noShadow: true, noLine: true}));
+    const cow = (x, y, dir, coat) => { s.push(ell(x, y, 15, .34, .16, 6.4, coat), sph(x + dir*.42, y, 17, 3.4, coat), cone(x + dir*.5, y - .1, .03, .01, 19.5, 22, 'pale', {noLine: true}), cone(x + dir*.5, y + .1, .03, .01, 19.5, 22, 'pale', {noLine: true}));
+      for (const [dx, dy] of [[-.22, -.08], [-.22, .08], [.22, -.08], [.22, .08]]) s.push(rod([x + dx, y + dy, 11], [x + dx, y + dy, 0], 1.2, coat, {noLine: true})); };
+    const coats = [['bay', 'black'], ['chestnut', 'cream'], ['black', 'dapple']][v % 3]; cow(.72, .62, 1, coats[0]); cow(1.24, 1.34, -1, coats[1]);
+    s.push(box(1.4, .3, 0, 1.8, .55, 5, 'wood'));      // the water trough
+    return {w: 2, h: 2, solids: s}; },
+  sluicegate: (v) => { const s = [];
+    for (const x of [.14, .86]) s.push(box(x - .08, .38, 0, x + .08, .62, 34, 'oak'));
+    s.push(box(.22, .44, 0, .78, .56, 18, 'wood'), box(.2, .43, 9, .8, .57, 10.5, 'iron', {noLine: true}));      // the board, its iron band
+    s.push(box(.04, .36, 34, .96, .64, 37, 'oak'), rod([.5, .5, 18], [.5, .5, 40], .7, 'iron', {noLine: true}));   // the cross beam, the rack
+    s.push(rod([.5, .62, 40], [.5, .68, 40], 7.5, 'iron'), rod([.5, .69, 34], [.5, .69, 46], .6, 'oak', {noLine: true}), rod([.32, .69, 40], [.68, .69, 40], .6, 'oak', {noLine: true}), rod([.5, .5, 40], [.5, .7, 40], .8, 'iron', {noLine: true}));      // the winding wheel and its handle
+    return {w: 1, h: 1, solids: s}; },
+  reedstack: (v) => { const s = [], m = v % 2 ? 'thatch' : 'straw';
+    for (let row = 0; row < 3; row++){ const n = 3 - (row === 2 ? 1 : 0); for (let k = 0; k < n; k++){ const y = .28 + k*(.44/(n - 1 || 1)) + (row === 2 ? .11 : 0), z = 3.2 + row*5.6;
+      s.push(rod([.1, y, z], [1.9, y, z], 3.2, m, k ? {noLine: false} : null)); for (const x of [.5, 1.5]) s.push(rod([x, y - .02, z], [x + .04, y + .02, z], 3.5, 'rope', {noLine: true})); } }
+    return {w: 2, h: 1, solids: s}; },
 };
 
 /* trees stood taller (30 Oct, the user: "the realism engine needs to look at scaling of things"): a grown tree tops a
@@ -1920,6 +2105,14 @@ const GO = new PixelLru('carts 3D', 2.5e6, A => A.cv.width*A.cv.height);      //
 export function cartArt(v, dir, frame){ const k = v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
   const md = MODELS.cartgo((v << 1 | frame) & 255, 7), mid = 1.6;
   // turn the model: +x as built; +y swaps; the reverse ways mirror about the middle
+  let S = md.solids; if (dir === 1 || dir === 3) S = S.map(swapXY);
+  if (dir === 2 || dir === 3){ const ax = dir === 2 ? 0 : 1; S = S.map(s => mirror(s, ax, mid*2)); }
+  const P = paintModel({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false});
+  const cx = dir % 2 ? .5 : mid, cy = dir % 2 ? mid : .5; A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0};
+  GO.set(k, A); return A; }
+/* a coach on the move (iq-m5-196): the four ways it can face, two strides each, as cartArt */
+export function coachArt(v, dir, frame){ const k = 'coach:' + v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
+  const md = MODELS.coachgo((v << 1 | frame) & 255, 7), mid = 1.6;
   let S = md.solids; if (dir === 1 || dir === 3) S = S.map(swapXY);
   if (dir === 2 || dir === 3){ const ax = dir === 2 ? 0 : 1; S = S.map(s => mirror(s, ax, mid*2)); }
   const P = paintModel({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false});

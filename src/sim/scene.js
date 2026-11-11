@@ -20,6 +20,7 @@ import { placer, keepLedger } from '../world/place.js';
 import { sceneFlora, campFlora } from '../world/rules.js';
 import { streamOf, streamS, streamX, roadY } from '../world/streams.js';
 import { seatsOf } from '../world/seats.js';
+import { buildIsle } from './gullmap.js';
 
 export const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
 export const SW = 46, SH = 32;      // big enough that the edge of the world is seldom on screen
@@ -32,6 +33,7 @@ export const SW = 46, SH = 32;      // big enough that the edge of the world is 
 /* map: road | woods | camp | ford | bridge (washed out) | ferry | shrine | crossroads | ruin | pass | fen | farm | battle | barn | base (a forward camp)
    land: {terrain, region}; night: a fire is lit at a camp */
 export function buildArea(seed, map, land){
+  if (map === 'gullrock') return buildIsle(seed, land);      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
   const W = map === 'bivouac' ? 56 : SW, H = map === 'bivouac' ? 44 : SH, r = rng(hashSeed('area', seed, map));      // (the Company's camp a little bigger, so its country runs off past the screen's edge)
   const tiles = new Uint8Array(W*H).fill(T.FLOOR), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(2), sky = new Uint8Array(W*H).fill(1), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], decals = [], objs = [], at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
@@ -455,6 +457,23 @@ Object.assign(SCENES, {
     relic: [B('walk', 'set'), B('say', 'hero', 'Something is carved here, under the moss.'), B('act', 'hero', 'pry', 4), B('say', 'hero', 'A name... and a place. Something holy lay here once.'), B('say', 'lead', 'Then we follow it. Write it down.'), B('walk', 'end')],
     hoax: [B('walk', 'set'), B('say', 'hero', 'So this is where {legend} lives.'), B('act', 'all', 'rummage', 4), B('say', 'other', 'It is a goat. It was always a goat.'), B('say', 'lead', 'Somebody in town is laughing at us right now.'), B('walk', 'end')],
     stranger: [B('walk', 'set'), B('fx', 'wisp', 'set'), B('say', 'other', 'Did the air just go cold?'), B('say', 'hero', 'There is nothing here. And yet.'), B('wait', 3), B('fx', 'wisp', 'north'), B('say', 'lead', 'We go. Now. Do not look back.'), B('walk', 'end')]}}});
+// a day's sail to Gull Rock (iq-m5-189, sm-island-run; sim/gullrock.js settles it): the smack takes the Company over from
+// Saltmere's quay (the 'ferry' beat, under sail), then the island: the seals on the rocks, the wreck searched, the hermit's
+// cell, the sea cave; the branch is the day's turn (calm, the cave's dwellers, the hermit's lead), r: a rough crossing
+const GULL = {in: [B('walk', 'set'), B('say', 'npc0', 'In you get. Mind the gunwale.'), B('ferry'), B('say', 'npc0', 'Gull Rock. We go back on the evening tide.')],
+  rough: [B('walk', 'set'), B('say', 'npc0', 'She will be lively past the point. Hold on.'), B('ferry'), B('say', 'other', 'Solid ground. Thank every saint.'), B('act', 'other', 'kneel', 2), B('say', 'npc0', 'Gull Rock. We go back on the evening tide.')],
+  seals: [B('walk', 'seals'), B('say', 'hero', 'Seals! Look at them all.'), B('act', 'all', 'sit', 3), B('say', 'other', 'That big one is staring at me.')],
+  wreck: [B('walk', 'wreck'), B('act', 'hero', 'rummage', 3), B('act', 'other', 'pry', 3), B('fx', 'gold', 'wreck'), B('say', 'hero', 'Something wedged under the ribs!')],
+  cell: [B('walk', 'cell'), B('say', 'npc1', 'Few come out to the rock. Sit a while.'), B('act', 'all', 'sit', 3)],
+  lead: [B('say', 'npc1', 'Something holy was kept here once.'), B('say', 'lead', 'What became of it?'), B('say', 'npc1', 'Raiders. Ask in the harbour who remembers.')],
+  empty: [B('walk', 'cavemouth'), B('act', 'hero', 'search', 2), B('say', 'other', 'Nothing in there but the sea.')],
+  cave: [B('walk', 'cavemouth'), B('say', 'hero', 'Back! Something in the water!'), B('fight', {flee: .8}), ifW('say', 'lead', 'That is the last of them.'), ifW('act', 'all', 'rummage', 2), ifL('say', 'lead', 'To the boat! Leave the cave be!')],
+  home: [B('walk', 'end')]};
+const GULL_DAY = {calm: ['seals', 'wreck', 'cell', 'empty'], cave: ['seals', 'wreck', 'cave'], lead: ['seals', 'wreck', 'cell', 'lead']};
+const gullBeats = () => { const o = {}; for (const [k, parts] of Object.entries(GULL_DAY)) for (const rough of [false, true]) o[(rough ? 'r' : '') + k] = [...GULL[rough ? 'rough' : 'in'], ...parts.flatMap(p => GULL[p]), ...GULL.home]; return o; };
+Object.assign(SCENES, {gullrock: {map: 'gullrock', place: true, land: {terrain: 'farm', region: 'heartland'}, branches: ['calm', 'cave', 'lead', 'rcalm', 'rcave', 'rlead'],
+  foes: c => /cave/.test(String(c.branch)) ? [{kind: 'lurker', n: 1 + (c.grade >= 4 ? 1 : 0)}, {kind: 'lurkfry', n: 2}] : [],
+  npcs: () => [{look: 'tf_sailor', at: 'set', name: 'Skipper'}, {look: 'tf_elder', at: 'cell', name: 'The hermit'}], beats: gullBeats()}});
 // the guild's Games' tourney final (round 6, 31 Oct; sim/games.js stageFinal): fought in the tiltyard like a bout of the
 // King's Lists, settled by the Games' own dice first and shown ending the same way. {hero} is the finalist on the near
 // side (the guild's, when one of its heroes made the final), {foe} the other
@@ -478,7 +497,7 @@ Object.assign(SCENES, {
     beats: {ok: [B('walk', 'mid'), B('say', 'lead', 'To the gate! They are in the lanes!'), B('fight', {flee: .8}), B('say', 'lead', 'Put out the fires. Then count the hurt.'), B('walk', 'start')],
       bad: [B('walk', 'mid'), B('say', 'lead', 'Hold them at the barn! Hold!'), B('fight'), B('say', 'lead', 'The granary is burning... we cannot hold.'), B('walk', 'start')]}, close: {any: BYD_CLOSE}}});
 Object.assign(SCENE_TITLE_MORE, {beyond_squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', beyond_lend: 'A HERO LENT TO ANOTHER GUILD', beyond_rescue: 'CARRIED OUT', beyond_cultraid: 'THE CULT FALLS ON A TOWN'});
-Object.assign(SCENE_TITLE_MORE, {seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL'});
+Object.assign(SCENE_TITLE_MORE, {gullrock: 'A DAY\'S SAIL TO GULL ROCK', seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL'});
 /* weather lines, trivial finds and passing moments stay text (the user's "unless it's like finding gold") */
 /* ------------------------------------------------------------------ the closings (iq-m5-064, the user's point 4: "every
    road event has a definite ending and fitting animation, a meaningful conclusion"). Each scene ends on what it came to:
@@ -577,4 +596,4 @@ export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE
   oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID'};
 export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || SCENE_TITLE_MORE[id] || 'ON THE ROAD';
 /* the places' own scenes, which the Company watches in a town rather than on the road */
-export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal'];
+export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock'];

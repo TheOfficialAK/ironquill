@@ -49,6 +49,7 @@ export async function data(){
   for (const f of [0, .1, .24, .26, .5, .74, .76, .99, 1.2]){ p.done = f*8; seen.push(S.stageOf(p)); }
   if (seen.join() !== '1,1,1,2,3,3,4,4,4') say(out, 'error', `The stage read from the work done runs ${seen.join(', ')} (want 1, 1, 1, 2, 3, 3, 4, 4, 4).`);
   if (S.stageOf(null) !== 0) say(out, 'error', 'A guild with no project reads a stage.');
+  { const H = await imp('src/sim/hall.js'); if (S.DAY !== H.DAY) say(out, 'error', `view/buildsite.js reckons a day ${S.DAY} clock seconds, the sim ${H.DAY}.`); }
   for (const L of Object.values(S.SITE_SAY)) for (const t of L) if (/\bday \d|\d+ (rooms?|floors?|steps?)\b/i.test(t)) say(out, 'error', `A builder's line counts what is left: "${t}".`);
   return out; }
 

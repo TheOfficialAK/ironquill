@@ -2,7 +2,7 @@
 // realm map does: hud.open({k: 'town', place})) to its first frame drawn, cold (nothing built) and warmed (built in the
 // background while the realm map was open, main.js townWarm), on the installed iPhone 17 Pro shape. Each place in a
 // fresh page, so every cache starts empty. While warming it also times the realm map's frames (the map must stay smooth).
-// Usage: node tools/townopen135.cjs [port] [places] [modes]   (SLOW=4 slows the CPU like a phone; modes cold,warm)
+// Usage: node tools/townopen135.cjs [port] [places] [modes]   (SLOW=4 slows the CPU like a phone; modes cold,warm; WATER=0 the water's edges without their faces and lap, iq-m5-195)
 const { chromium } = require('playwright');
 const PORT = process.argv[2] || '19260', PLACES = (process.argv[3] || 'town,saltmere,highmoor').split(','), MODES = (process.argv[4] || 'cold,warm').split(','), SLOW = +(process.env.SLOW || 1);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -15,6 +15,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForFunction(() => window.__iq && window.__iq.hud, null, {timeout: 90000}); await p.evaluate(() => localStorage.clear()); await p.reload();
     await p.waitForFunction(() => window.__iq && window.__iq.hud && !(window.__iq.start && window.__iq.start.on), null, {timeout: 120000}); await wait(1500);
     const cdp = await c.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW});
+    if (process.env.WATER === '0') await p.evaluate(async () => { (await import('/src/view/ground.js')).WSIDE.on = false; (await import('/src/view/waterlap.js')).LAP.on = false; });      // the towns' water's edges without their faces and lap (iq-m5-195), to tell their cost
     await p.evaluate(id => { const q = window.__iq; q.setSpeed(1); q.hud.open({k: 'realm'}); if (q.warmTo) q.warmTo(id, !!id); }, mode === 'warm' ? id : null);
     let realm = null, warmMs = null;
     if (mode === 'pair'){      // the realm map's frames in one page: 12 s with nothing warming, then 12 s warming this town

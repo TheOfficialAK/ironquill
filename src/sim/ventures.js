@@ -23,7 +23,8 @@ import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen, 
 export const VENTURE_TUNE = {small: 15000, large: 45000, fee: .04, open: 2, slow: 1.4, trade: 48, window: 7, rest: 14,
   fates: [['fair', 65, .05, .12], ['poor', 20, -.35, -.1], ['lost', 8, -1, -.6], ['windfall', 7, .3, .7]]};
 const GOODS = {town: 'wool and cheese', highmoor: 'cloth and glassware', saltmere: 'salt fish and rope', cinderhold: 'iron and coal', hrimgard: 'furs and amber', reedmarsh: 'eels and reed mats',
-  millbrook: 'flour', thornby: 'apples and cider', fenwick: 'peat', ashby: 'charcoal', coldwater: 'hides', gullhaven: 'oysters and salt'};
+  millbrook: 'flour', thornby: 'apples and cider', fenwick: 'peat', ashby: 'charcoal', coldwater: 'hides', gullhaven: 'oysters and salt',
+  varrowmill: 'flour', ashcombe: 'horses', morrandt: 'pelts'};
 const LINES = {fair: ['The {goods} sold well enough in {to}', 'A steady market in {to} for the {goods}'], poor: ['The {goods} met a glut in {to} and a toll too many on the way', 'Rain spoiled part of the {goods} before {to}'],
   lost: ['Bandits took the {goods} on the road to {to}', 'A fire in a {to} warehouse took the {goods}'], windfall: ['{to} was short of {goods}, and paid what was asked', 'The {goods} reached {to} the week the price doubled']};
 const SHIP_LOST = ['A storm off the coast sent the cargo of {goods} to the bottom', 'Pirates took the ship and the {goods} with it'];

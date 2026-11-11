@@ -332,7 +332,8 @@ function furnishWing(id, b, put, deco){
   const {x, y, w, h} = b, X = x + w - 1, Y = y + h - 1, top = (type, k) => deco.push({c: x + k, r: y - 1, face: 'L', type});
   if (id === 'library'){ for (let k = 0; k < w; k += 2) put(k % 4 ? 'f_bookcase_r' : 'f_bookcase_l', x + k, y); put('f_desk', x + 1, y + 2); put('f_lectern', X - 1, y + 2); put('f_candelabra', x, Y - 1); put('f_desk', x + 1, Y - 2); top('itorch', 1); }
   else if (id === 'observatory'){ put('f_globe', x + 1, y + 1); put('f_maptable', X - 1, y); put('f_desk', X, Y); put('f_candelabra', x, Y); top('itorch', 1); }
-  else if (id === 'heroes'){ for (let k = 0; k < w; k += 2) put('statue', x + k, y); put('f_standard', x, Y); put('pedestal', x + 2, y + 2); put('pedestal', x + 5, y + 2); put('f_candelabra', X - 1, Y); top('itapestry_l', 1); top('itorch', 4); }
+  else if (id === 'heroes'){ put('statue', x + 1, Y); put('statue', x + 5, Y); put('f_standard', x, Y);      // the statues along the front, so the portraits and the honours board on the back walls are seen (the user, 11 Nov)
+    put('pedestal', x + 2, y + 2); put('pedestal', x + 5, y + 2); put('f_candelabra', X - 1, Y); top('itapestry_l', 1); top('itorch', 4); }
   else if (id === 'menagerie'){ for (let k = 1; k < w; k += 3) put('f_cage', x + k, y); put('f_hay', X, Y); put('f_bucket', X - 1, Y); put('f_hay', X, y + 2); top('itorch', 2); }
   else if (id === 'bathhouse'){ put('f_stove', x, y, {light: 'hearth'}); put('f_sauna_bench', x + 1, y); put('f_tub', x + 3, y); put('f_tub', x + 5, y); put('f_towels', x, Y); put('f_spa_bucket', x + 1, Y); top('itorch', 3); }
 }

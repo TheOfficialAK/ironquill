@@ -9,7 +9,8 @@ import { bossSpec } from './monsters.js';
 import { rng, hashSeed } from './rng.js';
 import { cultParty, afterAssault } from './cult.js';
 import { hasPerk } from './houses.js';
-import { DAY, HOUR, dayNo, powerAt, gradeOfLevel, xpNeed, gainXp, capRarity, siteById, GRADES, renownFor } from './realm.js';
+import { DAY, HOUR, dayNo, powerAt, gradeOfLevel, xpNeed, gainXp, capRarity, siteById, GRADES, renownFor, route } from './realm.js';
+import { nightLegs, hourOfClock, legAt } from './travel.js';
 /* a lost raid's renown: at most this many wins' worth at the guild's grade (iq-m5-060) */
 export const RAID_RENOWN_WINS = 8;
 import { guildLevel, injured, lockSlotsAt, VAULT_LV, postBound, oldBeds } from './hall.js';
@@ -26,6 +27,7 @@ import { relicPower, stealRelic, RELICS } from './relics.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { raidWarnDays, members as householdOf, shelterOf, stateOf } from './household.js';
+import { beggarWarn } from './puhooks.js';      // the Beggar King's children (iq-m5-189)
 /* relics the Ashen Cult carried off: kept by the Cult (the end game will want them back) */
 const fixCultRelics = g => { const R = g.realm; R.cult = R.cult || {}; return R.cult.relics || (R.cult.relics = []); };
 
@@ -147,12 +149,35 @@ export const RAID_P = {raider: .0012, nemesis: .004};
 function scout(g, q, r){
   const R = g.realm.raids;
   // the household's own scouts see them sooner: the raid is spotted two days ahead instead of one (sim/household.js)
-  const ahead = raidWarnDays(g);
+  // (iq-m5-189: the Beggar King of Highmoor's children watching the roads see them a day sooner, never past two days;
+  // the raid's odds never change, only how early the guild hears, sim/puhooks.js beggarWarn)
+  const hh = raidWarnDays(g), ahead = Math.min(2, hh + beggarWarn(g)), beg = ahead > hh;
   R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: (g.clock || 0) + Math.round(DAY*ahead) + r.int(-3, 3)*HOUR, seen: g.clock || 0, tries: 0, ahead};
+  raidRoad(g, q, R.plan);      // the raiders set out from their own home in time to arrive when the raid comes (iq-m5-197)
   touchRival(g, q, -5, 'raid', 'Their scouts were seen watching «G»\'s hall.');
-  feed(g, ahead >= 1.5 ? `The household's scouts saw riders in ${q.name} colours watching the hall from the woods. A raid may come within two days.` : `Scouts in ${q.name} colours were seen watching the hall. A raid may come within a day.`, {bad: true, col: q.banner.cols[0], rival: q.id});
+  feed(g, ahead >= 1.5 ? `${beg ? 'The Beggar King\'s children in Highmoor' : 'The household\'s scouts'} saw riders in ${q.name} colours watching the hall from the woods. A raid may come within two days.` : `Scouts in ${q.name} colours were seen watching the hall. A raid may come within a day.`, {bad: true, col: q.banner.cols[0], rival: q.id});
   if (r() < .5) rivalChat(g, q, 'scout', r);
 }
+/* the raiders' road (iq-m5-197, the user's point 7: "we should be able to see on the realm map where the attackers are"):
+   from the scouting to the raid, the raiding party travels from its guild's home to the hall along the roads, by day,
+   camped by the road at night (sim/travel.js nightLegs, as every guild's parties); it sets out so as to arrive at the
+   hour the plan has (the plan's dice are drawn as before), and when the road is longer than the warning it sets out at
+   once and the raid comes when it arrives. P.road {from, leave, oh, lo}; nobody appears at the gate without travelling */
+const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
+export function raidRoad(g, q, P){
+  const from = q.home || 'town', travel = Math.max(1, plen(route(from, 'hall')) / 95), now = g.clock || 0;
+  // the latest hour (by the quarter) to set out and still be there by the plan's hour, nights on the road counted
+  let leave = null, L = null;
+  for (let k = Math.ceil(travel*4)/4; k <= travel + 36; k += .25){ const t0 = P.at - k*HOUR, W = nightLegs(travel, hourOfClock(t0)); if (W.hours <= k + 1e-6){ leave = t0; L = W; break; } }
+  if (leave == null || leave < now){ leave = now; L = nightLegs(travel, hourOfClock(now)); }
+  P.at = leave + L.hours*HOUR;      // (within a quarter hour of the plan's, or later when the road is longer than the warning)
+  P.road = {from, leave, oh: L.hours, lo: L.legs}; return P.road;
+}
+/* where the raiders are: 'home' (mustering before they set out), 'road' with the share of the road covered and its mode
+   ('camp' at night), 'gate' once they are there; null with no plan or no road (the Cult on the ridge) */
+export function raidersAt(g){ const P = g.realm && g.realm.raids && g.realm.raids.plan, D = P && P.road; if (!D) return null;
+  const t = g.clock || 0; if (t < D.leave) return {phase: 'home', f: 0, mode: 'foot'}; if (t >= P.at) return {phase: 'gate', f: 1, mode: 'foot'};
+  const a = legAt(D.lo, (t - D.leave) / Math.max(1, P.at - D.leave)); return {phase: 'road', f: a.l, mode: a.mode}; }
 /* who is in the hall when the raiders come, and where: guards on post in the treasure room, the off shift asleep in the
    barracks, the others about their duties (asleep, at night) */
 export function raidDefenders(g, hour, away){
@@ -188,8 +213,8 @@ function startRaid(g, hr, away){
   const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), raiders,
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   const run = resolveRaid(inputs);
-  R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols};
-  feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id});
+  R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null};
+  feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock});      // (replay: the line offers WATCH while the raid is on and WATCH REPLAY after, iq-m5-197)
   // the household never fights: they bar themselves in and are never hurt (sim/household.js)
   { const hh = householdOf(g).filter(m => stateOf(g, m) === 'home'); if (hh.length) feed(g, `The household, ${hh.length} strong, bars itself in the ${shelterOf(g) === 'chapel' ? 'chapel' : 'household lodge'} until it is over.`); }
 }
