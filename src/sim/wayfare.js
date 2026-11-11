@@ -185,9 +185,31 @@ function firstyear(g, L, name, place, H, r, X){
    fitted against this weather; the player's own pick, g.realm.wayfare.fitFor {hero, slot}, first when it still fits */
 export function fitPick(g, place, party){ const F = FIT[place]; if (!F) return null; const names = party.filter(n => g.heroes[n]);
   const want = g.realm.wayfare && g.realm.wayfare.fitFor, ok = (n, s) => { const it = g.heroes[n] && g.heroes[n].gear && g.heroes[n].gear[s]; return it && !(it.fit && it.fit.k === F.k) && !fitKinds(g.heroes[n].gear).includes(F.k) ? it : null; };
-  if (want && names.includes(want.hero) && F.slots.includes(want.slot) && ok(want.hero, want.slot)) return {n: want.hero, s: want.slot, it: ok(want.hero, want.slot)};
+  if (want && (!want.place || want.place === place) && names.includes(want.hero) && F.slots.includes(want.slot) && ok(want.hero, want.slot)) return {n: want.hero, s: want.slot, it: ok(want.hero, want.slot), yours: true};
   const order = names.slice().sort((a, b) => (F.who(g.heroes[b].cls) ? 1 : 0) - (F.who(g.heroes[a].cls) ? 1 : 0));
   for (const bare of [true, false]) for (const n of order) for (const s of F.slots){ const it = ok(n, s); if (it && (!bare || !it.fit)) return {n, s, it}; } return null; }      // (a bare piece before one fitted against another weather)
+/* the player's own pick (iq-m5-216, the history audit: "a screen to pick which piece a local craft fits"; view/fitsheet.js):
+   in person, in one of the five towns while the Company stays there, any worn piece of a slot the craft fits, on a hero of
+   the Company here. Kept as g.realm.wayfare.fitFor {hero, slot, place} and read first by fitPick when it still fits; the
+   Steward's pick otherwise. fitChoices: the rows the sheet shows [{n, s, it, ok, why, was}] (ok false: that piece, or another
+   of the hero's, already carries this fitting), the Steward's own pick without yours, yours, and whether this stay's
+   fitting is done. Read only */
+export function fitChoices(g, place, party){ const F = FIT[place]; if (!F) return {rows: [], steward: null, yours: null, done: false, F: null};
+  const names = (party || []).filter(n => g.heroes[n]), W = (g.realm && g.realm.wayfare) || {}, want = W.fitFor && (!W.fitFor.place || W.fitFor.place === place) ? W.fitFor : null, rows = [];
+  for (const n of names){ const gear = g.heroes[n].gear || {}, has = fitKinds(gear).includes(F.k);
+    for (const sl of F.slots){ const it = gear[sl]; if (!it) continue; const here = !!(it.fit && it.fit.k === F.k);
+      rows.push({n, s: sl, it, ok: !here && !has, why: here ? 'fitted' : has ? 'other' : null, was: !here && it.fit && FIT_BY_K[it.fit.k] ? FIT_BY_K[it.fit.k].what : null}); } }
+  const keep = W.fitFor; W.fitFor = null; const st = fitPick(g, place, names); if (keep) W.fitFor = keep; else delete W.fitFor;
+  const yours = want && rows.some(q => q.ok && q.n === want.hero && q.s === want.slot) ? {n: want.hero, s: want.slot} : null;
+  const done = !!(g.life && g.life.place === place && (W.fit || {})[place] === g.life.since);
+  return {rows, steward: st ? {n: st.n, s: st.s} : null, yours, done, F}; }
+/* choose a piece (hero null: back to the Steward's pick); in person only (here). 'ok', 'away' or 'fits' (it cannot take
+   this fitting) */
+export function setFitFor(g, place, hero, slot, here){ const W = W0(g);
+  if (!here) return 'away';
+  if (hero == null){ if (W.fitFor && (!W.fitFor.place || W.fitFor.place === place)) delete W.fitFor; return 'ok'; }
+  const C = fitChoices(g, place, [hero]), row = C.rows.find(q => q.n === hero && q.s === slot); if (!row || !row.ok) return 'fits';
+  W.fitFor = {hero, slot, place}; return 'ok'; }
 function fitting(g, L, name, place, H, r, X){
   const F = FIT[place], S = sub(g, 'fit'); S[place] = L.since; const pick = F && fitPick(g, place, X.party.length ? X.party : [name]);
   if (!pick) return {fx: {mood: .02}, done: [], luck: 0, text: '{hero} looks over the fitters\' work at {place}: every piece the Company would have fitted already is.'};

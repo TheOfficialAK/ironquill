@@ -36,7 +36,7 @@ import { theCamp } from '../sim/camps.js';
 import { couriersOut, courierAt } from '../sim/couriers.js';
 import { errandsOut, errandAt, ROLES as HROLES } from '../sim/household.js';
 import { roadSegs, routeLine, lineAt } from '../sim/roadline.js';
-import { mapCrossings, mapLandings, deckZ, placeStreets, siteSpot, roadNear } from '../world/crossings.js';      // where the roads and streets cross water: bridges, ferries, causeways (iq-m5-067b)
+import { mapCrossings, mapLandings, deckZ, placeStreets, siteSpot, roadNear, waterAt } from '../world/crossings.js';      // where the roads and streets cross water: bridges, ferries, causeways (iq-m5-067b)
 import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dungeons' pictures by their setting (iq-m5-067)      // the roads' own lines (iq-m5-067)
 import { routeNodes } from '../sim/realm.js';
 import { raidersAt } from '../sim/vault.js';      // the raiders on their road to the hall (iq-m5-197)
@@ -46,6 +46,7 @@ import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
 import { mapKitOf as kitOf } from './travelkit.js';      // packs and bedrolls on the Company's walkers (iq-m5-209)
 import { rejoinPt, rejoinCamped } from '../sim/rejoin.js';
 import { loanAt } from '../sim/loans.js';      // a hero lent to another guild, on the map (iq-m5-144)
+import { ferryName } from '../sim/roadcross.js';      // the ferry's name, as its road scene has it (iq-m5-216)
 import { guildCols, decorOn, heraldryOf, heraldryKey } from '../sim/livery.js';
 import { flagAt } from './bannerart.js';      // the guild's banner, its design in its livery's colours (iq-m5-066e)
 /* a flag of the guild's on the map: its cloth W by H with its top left at (x, y), outline round it */
@@ -877,10 +878,10 @@ export class World {
     for (const [gx, gy] of this.gates) if (gx >= X0 && gx < X0 + CH && gy >= Y0 && gy < Y0 + CH) place(gx, gy, A.siteSprite('gate', false, 3, {grade: 6, terrain: 'peaks'}));
     // the places' buildings and the bridges anchored in this chunk
     for (const s of PL.structs) if (s.x >= X0 && s.x < X0 + CH && s.y >= Y0 && s.y < Y0 + CH) items.push(s);
-    for (const b of this.bridges) if (b.x >= X0 && b.x < X0 + CH && b.y >= Y0 && b.y < Y0 + CH) items.push({x: b.a[0], y: b.a[1], s: A.span(b.len, b.ux, b.uy, b.k, b.mat, b.wet, b.piers), d: b.x + b.y - 2, noShadow: true});      // (in the chunk of its middle, drawn from its first end: its shadow is in the sprite)
-    for (const f of this.ferries) if (f.x >= X0 && f.x < X0 + CH && f.y >= Y0 && f.y < Y0 + CH) for (const [e, sg] of [[f.a, 1], [f.b, -1]]) items.push({x: e[0], y: e[1], s: A.slipway(f.ux*sg, f.uy*sg), d: e[0] + e[1], noShadow: true});      // a ferry's slipway on each bank
-    for (const L of this.landings) if (L.x >= X0 && L.x < X0 + CH && L.y >= Y0 && L.y < Y0 + CH){ items.push({x: L.x, y: L.y, s: A.jetty(L.len, L.ux, L.uy), d: L.x + L.y + (L.ux + L.uy)*L.len/2, noShadow: true});
-      if (!RLAP.on){ const bt = Math.max(4.6, L.len*.6), bx = L.x + L.ux*bt - L.uy*5, by = L.y + L.uy*bt + L.ux*5; /* the rowing boat alongside, afloat (police: rowInRiver) */ items.push({x: bx, y: by, s: A.vessel('rowboat', L.len, A.headOf(L.ux, L.uy)), d: bx + by, noShadow: true}); } }      // (iq-m5-209: else drawn live, bobbing: view/realmlap.js)
+    for (const b of this.bridges) if (b.x >= X0 && b.x < X0 + CH && b.y >= Y0 && b.y < Y0 + CH) items.push({x: b.a[0], y: b.a[1], s: A.span(b.len, b.ux, b.uy, b.k, b.mat, b.wet, b.piers), d: b.x + b.y - 2, noShadow: 'own'});      // (in the chunk of its middle, drawn from its first end: its shadow is in the sprite)
+    for (const f of this.ferries) if (f.x >= X0 && f.x < X0 + CH && f.y >= Y0 && f.y < Y0 + CH) for (const [e, sg] of [[f.a, 1], [f.b, -1]]) items.push({x: e[0], y: e[1], s: A.slipway(f.ux*sg, f.uy*sg), d: e[0] + e[1], noShadow: 'own'});      // a ferry's slipway on each bank
+    for (const L of this.landings) if (L.x >= X0 && L.x < X0 + CH && L.y >= Y0 && L.y < Y0 + CH){ items.push({x: L.x, y: L.y, s: A.jetty(L.len, L.ux, L.uy), d: L.x + L.y + (L.ux + L.uy)*L.len/2, noShadow: 'own'});
+      if (!RLAP.on){ const bt = Math.max(4.6, L.len*.6), bx = L.x + L.ux*bt - L.uy*5, by = L.y + L.uy*bt + L.ux*5; /* the rowing boat alongside, afloat (police: rowInRiver) */ items.push({x: bx, y: by, s: A.vessel('rowboat', L.len, A.headOf(L.ux, L.uy)), d: bx + by, noShadow: 'own'}); } }      // (iq-m5-209: else drawn live, bobbing: view/realmlap.js)
     items.sort((p, q) => p.d - q.d); const tb2 = TB ? performance.now() : 0;
     // every tree, rock, house and mountain casts a shadow on the ground, down and to the right, before anything stands on it
     for (const it of items){ if (it.noShadow) continue; const s = it.s, sh = shadowOf(s); if (!sh) continue; sg.globalAlpha = sh.a; sg.drawImage(sh.c, Math.round(IX(it.x, it.y) - ox - s.ax + sh.dx), Math.round(IY(it.x, it.y) - oy - s.ay + sh.dy)); }
@@ -890,7 +891,7 @@ export class World {
     // the tall things (trees, rocks, houses, mountains) kept so a unit walking behind one is hidden by it (occlude)
     const tall = items.filter(it => !it.noShadow && it.s && it.s.c && it.s.c.height >= 12).map(it => ({ix: IX(it.x, it.y), iy: IY(it.x, it.y), s: litOf(it.s)}));
     if (TB){ const tb3 = performance.now(); TB.ground = (TB.ground || 0) + tb1 - tb0; TB.place = (TB.place || 0) + tb2 - tb1; TB.paint = (TB.paint || 0) + tb3 - tb2; TB.n = (TB.n || 0) + 1; TB.items = (TB.items || 0) + items.length; }
-    const probe = globalThis.__IQ_LUSHPROBE ? {items: items.map(it => [it.x, it.y]), steads: steads.length, kAt, field: (x, y) => !!this.field(x, y).k, roads, rivers} : null;      // (the policing's eyes: tools/police/lush191realm.mjs)
+    const probe = globalThis.__IQ_LUSHPROBE ? {items: items.map(it => [it.x, it.y]), depth: items.map(it => [it.noShadow || 0, it.s && it.s.c ? it.s.c.height : 0, !!(it.s && it.s.run), it.s && it.s.own || null]), steads: steads.length, kAt, field: (x, y) => !!this.field(x, y).k, roads, rivers} : null;      // (the policing's eyes: tools/police/lush191realm.mjs)
     return {g: gc, s: sc, gx: minIX, gy: minIY, sx: ox, sy: oy, tall, wins, smokes, beasts, X0, Y0, lush, game, mills, probe};
   }
   chunk(ci, cj, mayBake){
@@ -916,6 +917,8 @@ const heroLook = (cls, name, cols) => `${cls}|${cols ? cols[0] : A.GUILD[0]}|${c
 let TRACK = null;      // while the moving things are drawn: where each stands on screen, for occlude()
 /* a colt's coat (sim/pastimes.js COATS) as the map's horse palette */
 const COLT_COAT = [4, 0, 2, 1];
+/* (sw: the soft shadow under it, its width; every piece the living layer draws stands on one but a fire and what bakes its
+   own, iq-m5-216: tools/police/flat216.mjs reads each call) */
 function putSprite(c, sp, x, y, fl, sw){ const s = fl ? A.flip(sp) : sp; if (sw){ const sh = A.shadow(sw); c.drawImage(sh.c, x - sh.ax, y - sh.ay); } c.drawImage(s.c, x - s.ax, y - s.ay); if (TRACK) TRACK.push({x: x - s.ax, y: y - s.ay, w: s.c.width, h: s.c.height, fy: y}); return s; }
 /* the trees, rocks, houses and mountains that stand in front of a moving thing and overlap it are drawn again over it,
    so a party walking into a wood goes in among the trees, not over them; anything standing nearer still keeps its place */
@@ -986,7 +989,7 @@ function roadCamp(c, S, wx, wy, dx, dy, looks, t, ph, lamps, beasts, sleep){
   const seats = [[-6, 0, false], [6, -1, true], [-3, -4, false], [4, -4, true], [-1, 4, false], [7, 3, true]];
   if (sleep){ const beds = [[-12, 1], [3, 2], [-11, -5], [4, -5], [-5, 6], [-4, -8]], watch = looks.length > 1 ? 0 : -1;
     looks.slice(0, 6).forEach((lk, i) => { if (i === watch){ list.push({y: y + 3, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), x + 9, y + 3, false, 6)}); return; }      // the watch, sat up by the fire
-      const [bx, by] = beds[i % beds.length]; list.push({y: y + by, d: () => putSprite(c, A.sleeping(lk, Math.floor(ph*3) + i), x + bx + 8, y + by, false, 0)}); });
+      const [bx, by] = beds[i % beds.length]; list.push({y: y + by, d: () => putSprite(c, A.sleeping(lk, Math.floor(ph*3) + i), x + bx + 8, y + by, false, 12)}); });
     for (let i = 0; i < (beasts || 0); i++) list.push({y: y - 6 + i*3, d: () => putSprite(c, A.mule(Math.floor(ph*7) + i, 0), x - 12 - i*6, y - 6 + i*3, false, 9)});
     list.sort((a, b) => a.y - b.y); for (const it of list) it.d(); return; }
   looks.slice(0, 6).forEach((lk, i) => { if (i === 0 && looks.length > 2){ list.push({y: y + 3, d: () => putPerson(c, lk, x + 10, y + 3, 1, 1, t, ph, null, null, true)}); return; }
@@ -1038,8 +1041,8 @@ export class RealmMap {
       if (e.kind === 'farm'){ for (const [dx, dy] of [[-12, 2], [-4, 6], [4, 3]]) putSprite(c, A.haystack(v + dx), x + dx, y + dy, false, 8); const sp = A.house(9, 8, HW[0], HR[0] + 1, {wall: 'timber', roof: 'straw', chimney: true}, v); castOn(c, sp, x + 12, y - 2); c.drawImage(litOf(sp).c, x + 12 - sp.ax, y - 2 - sp.ay); }
       else if (e.kind === 'vineyard'){ for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++){ c.fillStyle = (r + k) & 1 ? '#3e6a2a' : '#4e7e32'; c.fillRect(x - 16 + k*4 + r*2, y - 4 + r*3, 3, 2); c.fillStyle = '#5a3a4a'; c.fillRect(x - 15 + k*4 + r*2, y - 3 + r*3, 1, 1); }
         const sp = A.house(8, 7, HW[0], HR[0], {wall: 'stone', roof: 'red', chimney: true}, v); castOn(c, sp, x + 14, y - 4); c.drawImage(litOf(sp).c, x + 14 - sp.ax, y - 4 - sp.ay); }
-      else if (e.kind === 'mine'){ putSprite(c, A.headframe(v), x, y, false, 12); putSprite(c, A.slag(v), x - 14, y + 4, false, 0); }
-      else { for (const [dx, dy] of [[-12, 4], [-6, 8], [-14, 9]]) putSprite(c, A.stump(v + dx, false), x + dx, y + dy, false, 0); const sp = A.house(8, 6, HW[0], HR[0], {wall: 'wood', roof: 'brown', chimney: false}, v); castOn(c, sp, x + 8, y - 2); c.drawImage(litOf(sp).c, x + 8 - sp.ax, y - 2 - sp.ay); }
+      else if (e.kind === 'mine'){ putSprite(c, A.headframe(v), x, y, false, 12); putSprite(c, A.slag(v), x - 14, y + 4, false, 16); }
+      else { for (const [dx, dy] of [[-12, 4], [-6, 8], [-14, 9]]) putSprite(c, A.stump(v + dx, false), x + dx, y + dy, false, 6); const sp = A.house(8, 6, HW[0], HR[0], {wall: 'wood', roof: 'brown', chimney: false}, v); castOn(c, sp, x + 8, y - 2); c.drawImage(litOf(sp).c, x + 8 - sp.ax, y - 2 - sp.ay); }
       pole(x + 2, y - 2, 16); }
     // the guild's ventures on the move
     for (const vt of venturesOut(g)){ const at = ventureAt(g, vt); if (!at) continue; const [x, y] = S(at.mode === 'ship' ? seaward(at.x, at.y)[0] : at.x, at.mode === 'ship' ? seaward(at.x, at.y)[1] : at.y); if (off(x, y, 40)) continue;
@@ -1302,7 +1305,7 @@ export class RealmMap {
     // round the fire when it rests there
     { const C = theCamp(g); if (C){ const [x, y] = S(C.pt[0], C.pt[1]); if (!(x < -60 || x > vw + 60 || y < -60 || y > vh + 60)){
       if (T && T.phase === 'home' && T.place === C.id){ /* drawn below with the Company round the fire (campScene) */ }
-      else { const list = [{y: y - 6, d: () => putSprite(c, A.camptent(0, A.GUILD), x - 10, y - 6, false, 0)}, {y: y - 10, d: () => putSprite(c, A.camptent(1), x + 12, y - 10, false, 0)}];
+      else { const list = [{y: y - 6, d: () => putSprite(c, A.camptent(0, A.GUILD), x - 10, y - 6, false, 18)}, {y: y - 10, d: () => putSprite(c, A.camptent(1), x + 12, y - 10, false, 18)}];
         list.push({y: y + 3, d: () => { putSprite(c, A.campfire(Math.floor(t*9) % 3), x + 2, y + 3, false, 0); glow(c, x + 2, y, 10, '255,170,80', night ? .45 : .2); }});
         list.push({y: y - 1, d: () => { c.fillStyle = P.out; c.fillRect(x - 1, y - 20, 1, 19); gflag(c, g, x, y - 20, 6, 5); }});
         list.sort((p, q) => p.y - q.y); for (const it of list) it.d(); this.labels.push({x, y: y + 12, text: 'FORWARD CAMP', town: true}); }
@@ -1331,9 +1334,9 @@ export class RealmMap {
       const sp0 = kind === 'deer' ? A.deer(v, fr) : kind === 'hare' ? A.hare(v, fr) : A.heron(fr), sp = fl ? A.flip(sp0) : sp0, X = Math.round(x), Y = Math.round(y);
       if (kind !== 'hare'){ const sh = A.shadow(kind === 'deer' ? 4 : 2); c.drawImage(sh.c, X - sh.ax, Y - sh.ay); } c.drawImage(sp.c, X - sp.ax, Y - sp.ay); } }
     for (const F of this.flocks){ const [fx, fy] = S(F.x, F.y); if (fx < -40 || fx > vw + 40 || fy < -30 || fy > vh + 30) continue; const list = [];
-      for (const q of F.sheep){ const [x, y] = S(F.x + q.ox, F.y + q.oy); list.push({y, d: () => putSprite(c, A.sheep(q.v, q.mv > 0 ? 2 + (Math.floor(t*8 + q.ph) & 1) : Math.sin(t*.6 + q.ph) > .2 ? 1 : 0), x, y, q.vx - q.vy < 0, 0)}); }
+      for (const q of F.sheep){ const [x, y] = S(F.x + q.ox, F.y + q.oy); list.push({y, d: () => putSprite(c, A.sheep(q.v, q.mv > 0 ? 2 + (Math.floor(t*8 + q.ph) & 1) : Math.sin(t*.6 + q.ph) > .2 ? 1 : 0), x, y, q.vx - q.vy < 0, 7)}); }
       { const [x, y] = S(F.x - 16, F.y + 10); list.push({y, d: () => putPerson(c, `shepherd|||${F.v}`, x, y, 1, 0, t, 0, {rain: rainy}, null, true)}); }
-      { const ra = 20, [x, y] = S(F.x + Math.cos(F.a)*ra, F.y + Math.sin(F.a)*ra*.8); list.push({y, d: () => putSprite(c, A.dog(Math.floor(t*10) & 1), x, y, -Math.sin(F.a) - Math.cos(F.a)*.8 < 0, 0)}); }
+      { const ra = 20, [x, y] = S(F.x + Math.cos(F.a)*ra, F.y + Math.sin(F.a)*ra*.8); list.push({y, d: () => putSprite(c, A.dog(Math.floor(t*10) & 1), x, y, -Math.sin(F.a) - Math.cos(F.a)*.8 < 0, 6)}); }
       list.sort((p, q) => p.y - q.y); for (const it of list) it.d(); }
     // the realism engine's crowd budget: only so many travellers on screen at once (about four groups by day and two by
     // night for a phone's view, more when zoomed out), the same ones kept from frame to frame, so the roads look used,
@@ -1379,7 +1382,7 @@ export class RealmMap {
         putPerson(c, lk, x, y, 1, 0, t, q.id*3, null, lit ? lamps : null, true); }
       else { const b = loanAt(Object.assign(Object.create(g), {clock: (g.clock || 0) + 300}), q).pt || a; putPerson(c, lk, x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.id*3, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false); }
       unitHit(this, x, y, {k: 'loan', id: q.id});
-      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'job' ? 'WITH ' + String(q.guild).toUpperCase() : q.phase === 'out' ? 'LENT OUT' : 'GOING HOME'}`, col: A.GUILD[1]}); }
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'job' || q.phase === 'wait' ? 'WITH ' + String(q.guild).toUpperCase() : q.phase === 'out' ? (q.kind === 'finder' ? 'ON A RUN' : 'LENT OUT') : q.kind === 'finder' && q.comp ? 'TO THE COMPANY' : 'GOING HOME'}`, col: A.GUILD[1]}); }      // (a finder run, iq-m5-211: waiting at the mouth is drawn as at work, and one of the Company goes back to it)
     for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : stepFr('t' + cv.ph, x, y, t, STEP_C.h), k = cv.kind, v = cv.v;
       unitHit(this, x, y, {k: 'travellers', kind: k, n: cv.n || 1, to: cv.pts[cv.pts.length - 1], from: cv.pts[0]});      // tap them for who they are (the user's point 11)
       if (cv.camp && k !== 'coach' && k !== 'cart'){ const lk = k === 'merchant' ? 'merchant' : k === 'pilgrims' ? 'pilgrim' : k === 'rider' ? 'scout' : 'drover', n = k === 'mules' || k === 'drover' || k === 'rider' ? 1 : cv.n;
@@ -1410,7 +1413,17 @@ export class RealmMap {
       c.fillStyle = '#4a3a2a'; const n = Math.max(1, Math.round(Math.hypot(bx0 - ax0, by0 - ay0))); for (let i = 0; i <= n; i += 2) c.fillRect(Math.round(ax0 + (bx0 - ax0)*i/n), Math.round(ay0 + (by0 - ay0)*i/n) - 4, 1, 1);
       c.fillStyle = P.out; c.fillRect(ax0, ay0 - 6, 2, 7); c.fillRect(bx0, by0 - 6, 2, 7); c.fillStyle = '#7a5a3a'; c.fillRect(ax0, ay0 - 6, 1, 6); c.fillRect(bx0, by0 - 6, 1, 6);
       const q = (Math.sin(t*.25 + fe.ph) + 1)/2, lo = fe.wet[0] + 2.5, hi = fe.wet[1] - 2.5, tt = lo + (hi - lo)*(.08 + q*.84), rf = A.vessel('raft', 1, A.headOf(fe.ux, fe.uy)), [rx, ry] = S(fe.a[0] + fe.ux*tt, fe.a[1] + fe.uy*tt); c.drawImage(rf.c, rx - rf.ax, ry - rf.ay);
-      putSprite(c, A.person('ferry', 'stand', 'r', 0), rx + 1, ry - 1, fe.ux - fe.uy < 0, 0); }
+      putSprite(c, A.person('ferry', 'stand', 'r', 0), rx + 1, ry - 1, fe.ux - fe.uy < 0, 6);
+      // (iq-m5-216) as the road scene has it (sim/roadcross.js): his pole down into the water, his hut on the first bank by
+      // the slipway's head, back from the water beside the road, and a bell on its post at each slipway; tapped,
+      // the ferry's card with its name
+      { const pp = Math.sin(t*1.1 + fe.ph)*.5 + .5, [wx0, wy0] = S(fe.a[0] + fe.ux*(tt - 1.6 - pp*1.2), fe.a[1] + fe.uy*(tt - 1.6 - pp*1.2)); c.fillStyle = '#6c4c2c'; const n2 = Math.max(1, Math.round(Math.hypot(wx0 - (rx + 1), wy0 + 1 - (ry - 9)))); for (let i = 0; i <= n2; i++) c.fillRect(Math.round(rx + 1 + (wx0 - rx - 1)*i/n2), Math.round(ry - 9 + (wy0 + 1 - ry + 9)*i/n2), 1, 1); }
+      { const nx = -fe.uy, ny = fe.ux;
+        if (!fe._side){ const ok = sg => [[4, 7], [6, 8], [3, 9]].some(([b, o]) => !waterAt(fe.a[0] - fe.ux*b + nx*o*sg, fe.a[1] - fe.uy*b + ny*o*sg)); fe._side = nx + ny < 0 ? (ok(1) ? 1 : -1) : (ok(-1) ? -1 : 1); }      // (on dry ground, whichever side of the road has it)
+        const sd = fe._side, hx = fe.a[0] - fe.ux*4 + nx*7*sd, hy = fe.a[1] - fe.uy*4 + ny*7*sd, [x, y] = S(hx, hy);
+        if (!fe._hut) fe._hut = A.house(5, 4, 6, 4, {wall: 'timber', roof: 'brown', chimney: true}, 31); const sp = fe._hut; castOn(c, sp, x, y); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
+        for (const [e, sg] of [[fe.a, 1], [fe.b, -1]]){ const [bx, by] = S(e[0] - fe.ux*sg*1.2 + nx*3.2*sd, e[1] - fe.uy*sg*1.2 + ny*3.2*sd); c.fillStyle = P.out; c.fillRect(bx - 1, by - 6, 3, 1); c.fillRect(bx - 1, by - 5, 1, 5); c.fillRect(bx + 1, by - 5, 1, 5); c.fillStyle = '#d8a83a'; c.fillRect(bx, by - 5, 1, 2); c.fillStyle = '#7a5a3a'; c.fillRect(bx - 1, by - 7, 3, 1); } }
+      { const N = ferryName(fe); unitHit(this, rx, ry, {k: 'ferry', name: N.name, river: N.river}); } }
     for (const sh of this.sail){ const [lx, ly, ddx, ddy] = along(sh.pts, sh.f), [wx, wy] = seaward(lx, ly), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -50 || y > vh + 10) continue;
       if (Wd.kindAt(wx, wy) !== 'sea' && !Wd.onRiver(wx, wy, 2)) continue;      // a lane's stretch over land (until the lanes keep to the water) shows no ship
       const sp = A.vessel(sh.big ? 'carrack' : 'cog', sh.v, A.headOf(ddx, ddy)), bob = Math.round(Math.sin(t*1.4 + sh.v)); { const L0 = Math.hypot(ddx, ddy) || 1, [wx2, wy2] = S(wx - ddx/L0*18, wy - ddy/L0*18); c.fillStyle = 'rgba(220,235,245,.45)'; c.fillRect(wx2 - 4, wy2, 8, 1); c.fillRect(wx2 - 7, wy2 + 1, 3, 1); c.fillRect(wx2 + 4, wy2 + 1, 3, 1); } c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob);
@@ -1459,7 +1472,7 @@ export class RealmMap {
     // stones, the fighters sitting round it (the knight standing watch by the banner) and the wounded lying by the warmth
     const campScene = (x0, y0, x, y, tag = true) => {      // (tag: false when the Company's tag is put on by the road party below, so it is never named twice)
       const fx = x + 10, fy = y + 5, list = [], fighters = (T.party || []).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), hurt = (T.carry || []).filter(n => g.heroes[n]);
-      list.push({y: y - 6, d: () => putSprite(c, A.camptent(0, A.GUILD), x - 10, y - 6, false, 0)}, {y: y - 12, d: () => putSprite(c, A.camptent(1), x + 14, y - 12, false, 0)});
+      list.push({y: y - 6, d: () => putSprite(c, A.camptent(0, A.GUILD), x - 10, y - 6, false, 18)}, {y: y - 12, d: () => putSprite(c, A.camptent(1), x + 14, y - 12, false, 18)});
       list.push({y: y - 1, d: () => { c.fillStyle = P.out; c.fillRect(x + 1, y - 19, 1, 19); c.fillStyle = '#e8c860'; c.fillRect(x + 1, y - 20, 1, 1); const wv = Math.floor(t*3) & 1;
         gflag(c, g, x + 2, y - 18, 6, 5, wv); }});
       list.push({y: fy, d: () => { putSprite(c, A.campfire(Math.floor(t*9) % 3), fx, fy, false, 0); if (Math.sin(t*5) > .5){ c.fillStyle = '#ffb040'; c.fillRect(fx + Math.round(Math.sin(t*2)*2), fy - 9 - Math.round((t*6) % 5), 1, 1); } }});
@@ -1470,9 +1483,9 @@ export class RealmMap {
       const seats = [[-7, 0, false], [7, -1, true], [-4, -5, false], [5, -5, true], [-2, 5, false], [9, 3, true]];      // (six round the fire for a Company of six)
       fighters.slice(0, 6).forEach((n, i) => { const h = g.heroes[n], lk = heroLook(h.cls, n); if (i === 0 && fighters.length > 1){ list.push({y: y + 2, d: () => putPerson(c, lk, x + 4, y + 2, 1, 1, t, 0, null, null, true)}); return; }
         const [dx, dy, fl] = seats[i % seats.length];
-        if (sleepy){ const [bx, by] = [[-13, 1], [4, 2], [-12, -5], [5, -6], [-5, 7], [-4, -9]][i % 6]; list.push({y: fy + by, d: () => putSprite(c, A.sleeping(lk, i + n.length), fx + bx + 8, fy + by, false, 0)}); return; }      // asleep in their bedrolls, the watch up (iq-m5-144)
+        if (sleepy){ const [bx, by] = [[-13, 1], [4, 2], [-12, -5], [5, -6], [-5, 7], [-4, -9]][i % 6]; list.push({y: fy + by, d: () => putSprite(c, A.sleeping(lk, i + n.length), fx + bx + 8, fy + by, false, 12)}); return; }      // asleep in their bedrolls, the watch up (iq-m5-144)
         list.push({y: fy + dy, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), fx + dx, fy + dy, fl, 6)}); });
-      hurt.slice(0, 2).forEach((n, i) => { const lk = heroLook(g.heroes[n].cls, n); list.push({y: fy + 8 + i, d: () => putSprite(c, A.lying(lk), fx + (i ? -10 : 3), fy + 8 + i, !!i, 0)}); });
+      hurt.slice(0, 2).forEach((n, i) => { const lk = heroLook(g.heroes[n].cls, n); list.push({y: fy + 8 + i, d: () => putSprite(c, A.lying(lk), fx + (i ? -10 : 3), fy + 8 + i, !!i, 12)}); });
       list.sort((p, q) => p.y - q.y); for (const it of list) it.d();
       glow(c, fx, fy - 3, 12, '255,170,80', night ? .5 : .25); if (lit) lamps.push([fx, fy - 3, 2]);
       if (tag) this.labels.push({unit: true, own: true, x: x + 4, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); };

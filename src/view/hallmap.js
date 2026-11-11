@@ -4,6 +4,7 @@
    level below; and the hall's staff at work (the smith at the anvil, the cook at the hearth, the priest at the altar,
    the scribe, the healer, the quartermaster, the gate wardens, the gardener). Daylight follows the hall clock.
    Cosmetic only: it reads the guild and never changes it, so it can use Math.random freely. */
+import { WD, watchMap } from '../sim/watchdog.js';
 import { isRanged } from '../sim/classes.js';
 import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
 import { staffGrow } from '../sim/growtalk.js';      // the staff on the guild growing (iq-m5-201)
@@ -347,8 +348,9 @@ export class HallMap {
         if ((h % 1000)/1000 >= dens || d.tiles[i] !== 1 || d.block[i] || keep.has(i) || held.has(i) || used[i] || inB(x, y)) continue;
         let u = (h >>> 10) % 100/100*tot, pick = soft[0][0]; for (const [id, w] of soft){ u -= w; if (u < 0){ pick = id; break; } }
         d.props.push({type: pick, x: x + .5, y: y + .5, view: true}); held.add(i); } }
-    // outdoors, a well, a bench, a lamp, a cart, a fence, hay and firewood are drawn in 3D like the rest of the grounds (src/world/catalogue.js as3d)
-    this.r3 = as3d(d.props, (x, y) => !inB(x, y), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3), () => true));      // statues in 3D indoors too, so a pair never differs
+    // outdoors, a well, a bench, a lamp, a cart, a fence, hay and firewood are drawn in 3D like the rest of the grounds (src/world/catalogue.js as3d); under the sky
+    // means what the weather says (d.sky, closeUp): the old foundations and a room still in scaffolding are open to it (iq-m5-216)
+    this.r3 = as3d(d.props, (x, y) => !!(d.sky ? d.sky[y*W + x] : !inB(x, y)), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3), () => true));      // statues in 3D indoors too, so a pair never differs
     // the beds, cots, bedrolls and the massage couch two cells long, at a person's size, and the forge's anvils on their
     // stumps (iq-m5-055, src/world/catalogue.js inside3d); a bed's second cell is kept clear here, in the view's own copy
     // of the grid (the sim's raids build their own and are unchanged)
@@ -850,6 +852,7 @@ export class HallMap {
     if (w.seated && !w.glide){ if (!rise(w)) unseat(w, this.seats); } else if (w.seatGo) unseat(w, this.seats); }
   walker(id, name, cls, gear, x, y){ return {id, name, cls, gear, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}, path: null, wait: Math.random()*2, job: null, t: 0}; }
   tick(g, dt){
+    if (WD.on) watchMap(this, dt, 'the Guild Quarter');      // the stillness watchdog, only while a check has it on (sim/watchdog.js, iq-m5-232)
     this.clock += dt; this.events = []; this.openStep(dt);
     for (const [k, w] of this.walkers){ const h = w.staff || w.animal ? null : g.heroes[k]; if (!w.staff && !w.animal && !h) continue;
       w.px = w.x; w.py = w.y; for (const a of ['atk', 'hit', 'cast']) w.anim[a] = Math.max(0, w.anim[a] - dt);
@@ -1017,7 +1020,7 @@ export class HallMap {
      the raid is fought on the hall as the sim knows it, so where a raider or a defender crosses a piece, the piece is
      drawn faint (knocked aside in the fight) rather than walked through */
   raidDressing(run){ const d = run.d, W = d.W, B = (this.L && this.L.bld) || [];
-    if (!d._r3) d._r3 = as3d(d.props, (x, y) => x < d.raid.zoneX && !B.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3 && p.x < d.raid.zoneX), () => true));
+    if (!d._r3) d._r3 = as3d(d.props, (x, y) => x < d.raid.zoneX && !B.some(b => b.state === 'built' && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3 && p.x < d.raid.zoneX), () => true));
     const objs = (this.objs || []).concat(d._r3); if (!objs.length) return [];
     const at = new Set(); for (const e of run.heroes.concat(run.foes)) if (e.alive !== false || e.downed) at.add(Math.floor(e.y)*W + Math.floor(e.x));
     return objs.map(o => { let a = 1; for (let y = o.y - 1; y <= o.y + o.h && a === 1; y++) for (let x = o.x - 1; x <= o.x + o.w; x++) if (at.has(y*W + x) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h){ a = .35; break; }

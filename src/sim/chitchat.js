@@ -7,7 +7,8 @@
    heroChat(g, name, where, o, rnd): where 'town' | 'hall' | 'camp'; o: {place, mates: [names], night, wet}. Returns a
    line or null (the caller then uses its old lines). */
 import { placeById, RIVERS } from './world.js';
-import { weatherAt, DAY, HOUR, powerAt, NODES, HALL } from './realm.js';
+import { weatherAt, DAY, HOUR, powerAt, NODES, HALL, dayNo } from './realm.js';
+import { bellNow } from './militiabell.js';      // the bell rung when raiders passed (iq-m5-216)
 import { seasonAt } from './calendar.js';
 import { precipFalls } from '../world/rules.js';
 import { FORGE_SAY } from './powertalk.js';
@@ -23,6 +24,7 @@ import { questLog } from './questlog.js';
 import { saidLately, VIEW_MEM } from './voices.js';
 import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
 import { FOUNDER_PART } from './classes.js';
+import { washouts } from './roadcross.js';      // the bridges the flood took (iq-m5-216)
 import { growNow, GROW_SAY } from './growtalk.js';      // the guild growing: new hands, captains, squads, the hall filling (iq-m5-201)
 import { COMM_SAY, HEAT_SAY } from './heattalk.js';      // commissions and the Heat dial in talk (iq-m5-203)
 import { topicChat, topicExchange, otherLine, reunionExchange, TALKBANK_TUNE } from './talkbank.js';      // what is going on, as the builds since natural talk added it (iq-m5-202)
@@ -35,7 +37,7 @@ const PLACE_KIND = {
   stilt: ['Everything in {place} is damp. Everything.', 'Mind the boardwalk, it bites.', 'Eels again for supper, then.', 'The fen goes on forever from up here.', 'Peat stacks drying on every bank. They burn it for everything.', 'Count the eel traps along that dyke. Somebody eats well.', 'Hear the water slapping under the boardwalk?'],
   town: ['A good honest town, {place}.', 'The inn in {place} does a decent stew.', 'Quiet streets. I could get used to it.', 'Market day, by the look of it.', 'Folk here have long memories.'],
   village: ['Peaceful. Too peaceful.', 'Good to have the pack off for a while.', 'Everyone here knows everyone. And now they know us.', 'Smell the hay. That is a proper smell.', 'Not much to {place}, but what there is, is kind.'],
-  fair: ['I lost a silver at the ring toss already.', 'Fried bread! Somebody hold my shield.', 'Every fair is the same fair, and I love it.'],
+  fair: ['I lost a silver at the ring toss already.', 'Fried bread! Somebody hold my pack.', 'Every fair is the same fair, and I love it.'],
   camp: ['A camp is a camp. Mud and canvas.', 'Keep your hand on your purse in a war camp.']};
 const PURPOSE_SAY = {
   restock: ['Draughts first, then the ale.', 'Who has the list for the market?', 'We need bandages more than we need cake.', 'Supplies, then we sleep. Then we go.'],
@@ -73,10 +75,26 @@ const CAMP_SAY = ['Packs down. My shoulders thank you.', 'Unroll the bedrolls be
   'Shove up, you\'re in the smoke.', 'Who packed the onions? Thank you.', 'That log\'s too wet. It\'ll only spit.', 'My back\'s going to hate this ground.', 'Somebody stir the pot.', 'Listen to the wind in those trees.',
   'Don\'t sit on my bedroll.', 'Is that owl following us?', 'I\'ll sleep in my boots tonight.'];
 
+/* the road's crossings remembered (iq-m5-216, sim/roadcross.js): the bridge the Company found washed out, while it is
+   mended and once it has walked over it new */
+const BRIDGE_SAY = {mending: ['That bridge by {near} will be a week yet. Wet boots till then.', 'Still the ford by {near}, I suppose.', 'At least someone\'s mending that bridge by {near}.', 'My boots haven\'t dried since that ford.'],
+  mended: ['Good work on that new bridge by {near}.', 'I like a bridge that smells of fresh pine.', 'Dry feet over the river by {near}. Small mercies.', 'They built that bridge back quicker than I thought.']};
+/* what has just happened where they are (iq-m5-216, the history audit's partial pieces): the bell rung when raiders passed
+   on their road to the hall (sim/militiabell.js), the Company back off the evening tide from Gull Rock (sim/gullrock.js),
+   a piece of the speaker's own just fitted by a local craft (sim/wayfare.js), a village wake's mark on the speaker's
+   pilgrim's scrip (sim/pilgrims.js). Each only while it is fresh, and only where it happened */
+const NOW_SAY = {
+  bell: ['That bell. Whoever it was, they were riding for our hall.', 'Raiders on the road home, and us stood here.', 'I hope the guards heard the bell too.', 'Did anyone see their colours?', 'They rang it for us, that bell. Decent of them.', 'If they want the hall, they can come through the gate like everyone else.'],
+  gull: ['My legs still think they are on the boat.', 'Solid ground. I will never take it for granted again.', 'Those seals were the best thing I have seen all year.', 'I can still taste the salt.', 'The skipper never stopped humming, the whole way back.', 'Gull Rock from the quay looks so small now.'],
+  gullRough: ['I am never getting in a boat again. Until the next time.', 'Somebody hold my head. The ground is still moving.', 'That crossing back was worse than the one out.'],
+  gullCave: ['Whatever was in that cave, I am glad we left it.', 'We should have stayed out of that cave.', 'The tide brought us home, and I have never been so glad of it.'],
+  fitted: ['Feel this. They did a proper job on it.', 'Fitted for the weather down there. Let us hope it is worth the coin.', 'It sits better already.', 'The fitters here know their trade.', 'I will think kindly of this town when it is cold and wet below.'],
+  bellHall: ['A bell rang for us down the road. They are coming.', 'Word from the bell: they will be at the gate soon.', 'Shutters up, blades out. The bell has rung.', 'Let them come. We heard them coming.'],
+  wake: ['Another mark on my scrip. A wake counts for something.', 'The procession was lovely. The saint\'s mark is on my scrip.', 'I walked behind the saint today. It felt right.', 'Small shrines are holy too.', 'The priest marked my scrip and wished me a good road.']};
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 /* the count of lines it can say (for the notes and the policing) */
-export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY, FORGE_SAY, SET_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length + Object.values(PLACE_SAY).reduce((a, M) => a + M.bright.length + M.gloom.length, 0);
-export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY, FORGE_SAY, PLACE_SAY, SET_SAY};
+export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY, FORGE_SAY, NOW_SAY, BRIDGE_SAY, SET_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length + Object.values(PLACE_SAY).reduce((a, M) => a + M.bright.length + M.gloom.length, 0);
+export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY, FORGE_SAY, PLACE_SAY, NOW_SAY, BRIDGE_SAY, SET_SAY};
 
 /* the town's counters as the heroes see them (iq-m5-208: every counter drawn as a place, and talk for every new
    feature): a word about a place's temple, apothecary, stables, smithy, jeweller or library when the town has one */
@@ -95,9 +113,20 @@ export function heroChat(g, name, where, o, rnd){
   if (mates.length && !VIEW_MEM.names.slice(-3).some(Boolean)) add(MATE_SAY, 2, {mate: pick(mates)});      // (not straight after a line that named someone, iq-m5-114)
   const W = skyOf(g, o), wx = o && o.night ? 'night' : W.k === 'cloud' ? null : W.k; if (wx) add(WX_SAY[wx], wx === 'clear' ? .8 : 1.6);
   const q = questLog(g).find(e => e.state === 'inhand' || e.tracked) || questLog(g).find(e => e.state === 'accepted'); if (q) add(QUEST_SAY, where === 'town' ? 1.2 : .8, {quest: q.title});
-  if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const PS = PLACE_SAY[P.id]; if (PS) add(PS[(o && o.night) || ['rain', 'storm', 'fog', 'snow'].includes(W.k) ? 'gloom' : 'bright'], 1.8); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
+  if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const PS = PLACE_SAY[P.id]; if (PS) add(PS[(o && o.night) || ['rain', 'storm', 'fog', 'snow'].includes(W.k) ? 'gloom' : 'bright'], 1.8); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6);
+    // what has just happened here (iq-m5-216)
+    const day = dayNo(g), h = g.heroes[name];
+    if (bellNow(g, P.id)) add(NOW_SAY.bell, 2.6, {}, 'bell');
+    const GR = g.realm && g.realm.gull, last = GR && GR.finds && GR.finds[GR.finds.length - 1];
+    if (P.id === 'saltmere' && last && last.day === day) add(last.k === 'cave' && !last.won ? NOW_SAY.gullCave : last.rough ? NOW_SAY.gullRough.concat(NOW_SAY.gull) : NOW_SAY.gull, 2, {}, 'gullback');
+    if (h && Object.values(h.gear || {}).some(it => it && it.fit && it.fit.place === P.id && it.fit.day === day)) add(NOW_SAY.fitted, 2.2, {}, 'fitted');
+    const wm = h && h.scrip && h.scrip.wakes && h.scrip.wakes[h.scrip.wakes.length - 1]; if (wm && wm.place === P.id && wm.day === day) add(NOW_SAY.wake, 2.2, {}, 'wakemark'); }
   if (where === 'town' && P){ const cs = Object.keys(COUNTER_TALK).filter(k => P.services.includes(k)); if (cs.length) add(cs.flatMap(k => COUNTER_TALK[k]), .7); }      // the town's counters (iq-m5-208)
-  if (where === 'hall'){ add(HALL_SAY, 2); for (const [k, w] of Object.entries(growNow(g))) add(GROW_SAY[k], .5*w); }
+  // the bridge by the road (iq-m5-216): while it is mended after the Company found it gone, and for a few days after it
+  // crossed it new
+  { const day = Math.floor((g.clock || 0)/DAY) + 1, W = washouts(g).filter(w => w.seen != null ? day - w.seen <= 4 : day - w.day <= 6).slice(-1)[0];
+    if (W && where !== 'hall') add(BRIDGE_SAY[W.seen != null ? 'mended' : 'mending'], .9, {near: W.near}); }
+  if (where === 'hall'){ add(HALL_SAY, 2); for (const [k, w] of Object.entries(growNow(g))) add(GROW_SAY[k], .5*w); const RP = g.realm && g.realm.raids && g.realm.raids.plan; if (RP && RP.bells && RP.bells.length) add(NOW_SAY.bellHall, 3, {}, 'bell'); }      /* the bell's word reached the hall (iq-m5-216) */
   if (where === 'hall' && g.forge){ const day = Math.floor((g.clock || 0)/DAY), R = g.forge.roll || {}, L = Object.entries(R).filter(([id, e]) => POWERS[id] && e && e.day != null && day - e.day <= 3).sort((a, b) => b[1].day - a[1].day)[0], I = g.forge.lastImprint;      // the forge's news (iq-m5-199)
     if (L) add(FORGE_SAY.learned, 2.5, {power: POWERS[L[0]][0]}); if (I && POWERS[I.pid] && day - I.day <= 3) add(FORGE_SAY.imprinted, 3, {power: POWERS[I.pid][0]}); }
   if (g.sets && (where === 'hall' || where === 'town')){ const day = Math.floor((g.clock || 0)/DAY) + 1, S = g.sets;      // the sets' news (iq-m5-217, sim/sets.js)
@@ -218,6 +247,7 @@ export function followOn(ans, text){
 export function folkMood(g, role, o, rnd){
   const r = rnd || Math.random, H = hour(g), W = skyOf(g, o), cult = ((((g.realm && g.realm.cult) || {}).threat) || 0) >= 60;
   const T = role === 'minstrel' ? MINSTREL : role === 'patron' ? PATRON : FOLK, keys = [];
+  if (o && o.place && bellNow(g, o.place)) keys.push('bell', 'bell');      // raiders passed on their road to the hall (iq-m5-216)
   if (o && o.raided) keys.push('burned', 'burned'); if (o && o.feast) keys.push('feast', 'feast'); if (W.k === 'storm') keys.push('storm'); if (W.k === 'fog') keys.push('fog'); if (W.k === 'snow') keys.push('snow');
   if (cult) keys.push('cult'); if (H >= 5 && H < 8) keys.push('dawn'); if (H >= 23 || H < 3) keys.push('late'); if (o && o.hardship) keys.push('hardship');
   if (role === 'folk' && r() < TALKBANK_TUNE.folk){ const x = otherLine(g, 'folk', 'town', o || {}, r, t => saidLately(null, t)); if (x) return x.text; }      // what is going on (sim/talkbank.js, iq-m5-202)

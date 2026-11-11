@@ -4,6 +4,7 @@
    one card for what matters on that screen, with speed controls at its right where time can be sped up. The strip
    sits below the iOS top fade on every phone (main.js layout: the safe-area inset plus a margin).
    Takes the Hud (h) for its hits and helpers; draws only text and panels. Nothing here changes the guild. */
+import { clockLine as clockNote } from '../net/servertime.js';      // the clock time away was read by (iq-m5-216)
 import { onDay, dateWord } from '../sim/calendar.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -18,7 +19,8 @@ export const STRIP_H = 13;
 export function clockLine(G, noYear){ const DAYS = 1800, s = (G.clock || 0) % DAYS, hr = s / DAYS * 24, hh = Math.floor(hr), mm = Math.floor((hr - hh)*6)*10;      // (noYear: the year left out on a narrow phone, iq-m5-203)
   return `${noYear ? dateWord(dayOf(G)).replace(/, Year \d+$/, '') : dateWord(dayOf(G))}  ·  ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}  ·  ${wxWord(weatherAt(G))}`; }
 /* the save: {col, problem, where} from the cloud (src/net/cloud.js) and the local save (main.js) */
-export function saveState(h, cloud){
+export function saveState(h, cloud){ const S = saveState0(h, cloud), n = clockNote(); if (n) S.where = `${S.where} ${n}`; return S; }      // (iq-m5-216: the clock time away was read by, when not the server's)
+function saveState0(h, cloud){
   const now = performance.now()/1000, saving = h.savedAt && now - h.savedAt < .6, err = h.saveErr;
   if (err) return {col: RED, problem: err, where: 'The guild could not be saved on this device. Free some space in the browser\'s storage, then it saves again.'};
   if (h.loadErr) return {col: RED, problem: h.loadErr, where: h.loadWhere || 'The save on this device could not be read, so a new guild began. The old save is kept aside on this device, and the cloud asks which guild to keep.'};      // (iq-m5-131, src/sim/save.js; iq-m5-145: picked up from the copy kept on the device, main.js recoverLocal)

@@ -3,6 +3,7 @@
    dungeon, makes camp and rests. A move stop (the hall or Greywater): it walks there and rests. Every step is driven by
    the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
    Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
+import { companyOutOnRun, canCarryOn, unfilled, longOdds } from './finder.js';      // the Party Finder: the Company carries on or waits for one of its own out on a run (iq-m5-211)
 import { commLean, leanWords } from './commissions.js';
 import { noteBack, noteHome, noteLeft } from './backs.js';
 import { epicStep, epicStarts, epicBegin, fixEpics, EPICS } from './epic.js';      // epic journeys (iq-m5-187)
@@ -123,7 +124,8 @@ function fieldable(g, place){
     const present = [...(T.party || []), ...(T.carry || [])].filter(n => H(n)), names = present.filter(n => !injured(g, H(n))), hurt = present.filter(n => injured(g, H(n)));
     const stand = Object.fromEntries(Object.entries(T.stand || {}).filter(([, s]) => present.includes(s)));
     const lack = lacking(names.map(n => H(n).cls));
-    if (lack.length || names.length < 3) return {names: null, hurt, present, why: hurt.length ? `waits for ${listNames(hurt)} to mend` : 'is short of hands'};
+    if (lack.length || names.length < 3) return {names: null, hurt, present, why: hurt.length ? `waits for ${listNames(hurt)} to mend` : runWait(g) || 'is short of hands'};
+    if (companyOutOnRun(g).length && !canCarryOn(g, names)) return {names: null, hurt, present, why: runWait(g)};      // (one of the Company out on a Party Finder run: carry on only with three, a healer and a tank; F1 as amended)
     return {names, stand, hurt, present};
   }
   // at the hall the Company waits for every member to be fit and home: they come and go together (the user, 30 Oct);
@@ -131,12 +133,16 @@ function fieldable(g, place){
   { const C = fixCompany(g), mending = C.members.filter(n => H(n) && injured(g, H(n)) && !rejoinOf(g, n)), coming = C.members.filter(n => H(n) && rejoinOf(g, n));
     if (mending.length || coming.length) return {names: null, why: [mending.length ? `waits for ${listNames(mending)} to mend` : '', coming.length ? `waits for ${listNames(coming)} to come home` : ''].filter(Boolean).join(' and ') + ' (the Company sets out together)'}; }
   const P = companyParty(g), names = P.names;
+  if (companyOutOnRun(g).length && !canCarryOn(g, names)) return {names: null, why: runWait(g)};
   const lack = lacking(names.map(n => H(n).cls));
   if (lack.length) return {names: null, why: waitWhy(g, lack)};
   if (names.length < 3){ const hurt = fixCompany(g).members.filter(n => H(n) && injured(g, H(n)));
     return {names: null, why: hurt.length ? `waits for ${listNames(hurt)} to mend (nobody else is free to stand in)` : 'waits for a third hero to be free'}; }
   return {names, stand: P.stand};
 }
+/* the Company waits for one of its own out on a Party Finder run (sim/finder.js): who, with whom, when back */
+function runWait(g){ const out = companyOutOnRun(g); if (!out.length) return null;
+  return `waits for ${out.map(L => { const b = Math.max(1, Math.round(((L.phase === 'back' ? L.end : L.outAt + (L.end - L.start)) - g.clock)/HOUR)); return `${L.name}, back from a run with ${L.guild} in about ${b === 1 ? 'an hour' : b + ' hours'}`; }).join(', and ')} (without them it would be fewer than three, or nobody to heal or to tank)`; }
 /* why the Company cannot set out without a knight or a cleric, in words that fit: who is mending, or that nobody of
    that calling is free */
 function waitWhy(g, lack){
@@ -379,6 +385,10 @@ export function tripStep(g){
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
     const sWhy = !site ? null : dest ? (pick ? null : why) : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract to suit the Company's level (${lv}) near ${placeName(place)}` + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c));      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
+    // one of the Company out on a Party Finder run with nobody in their seat: never a suicide mission (sim/finder.js longOdds)
+    { const gap = unfilled(g, F.stand); if (gap.length){ const lo = longOdds(g, site, F.names);
+      if (lo){ const w = `will not take on ${site.name} while ${listNames(gap)} is away on a run: the odds for ${F.names.length} are too long (about ${Math.round(lo.p*100)} in a hundred)`;
+        R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + 2*HOUR, restUntil: null, why: w}); if (pick) R.next = null; noteWait(g, w); return null; } } }
     qdDepart(g, place, site.id);      // whoever travels with the Company and is not needed there goes home from here (sim/questdungeons.js)
     const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)

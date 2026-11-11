@@ -55,15 +55,17 @@ const light = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) retur
 export function planMeet(g, site, seed, floors, lv){
   const r = rng(hashSeed('meet', seed >>> 0, site.id)), R = g.realm || {}, list = ((R.rivals || {}).list || []).filter(q => q.alive && (q.heroes || []).length >= 3);
   const inside = list.filter(q => q.trip && q.trip.site === site.id && (rivalAt(g, q) || {}).phase === 'in').sort((a, b) => a.id - b.id);      // (continuity: only a party whose own trip has it here)
-  const p = inside.length ? MEET.inSite : Math.min(MEET.max, MEET.base + MEET.perFloor*(floors || 1));
+  // a party carrying a hero of the guild's on a Party Finder run (sim/finder.js, iq-m5-211, C1): always met, and friendly
+  const ours = inside.map(q => [q, ((R.loans || []).find(L => L.kind === 'finder' && L.id === q.trip.finder && L.phase === 'job') || null)]).find(([, L]) => L);
+  const p = ours ? 1 : inside.length ? MEET.inSite : Math.min(MEET.max, MEET.base + MEET.perFloor*(floors || 1));
   if (r() >= p) return null;
-  const q = inside.length ? r.pick(inside) : null, temper = temperOf(r, q), head = r.range(MEET.head[0], MEET.head[1]);
-  if (q){ const hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, 4), plv = Math.round(hs.reduce((a, h) => a + h.lv, 0)/hs.length);
-    return {who: 'rival', id: q.id, name: q.name, cols: (q.banner || {}).cols || null, n: hs.length, cls: hs.map(h => h.cls), lv: plv, siteLv: lv, temper, kind: KIND[temper], head, brawl: true, pace: .92 + r()*.16, uid: q.id}; }
+  const q = ours ? ours[0] : inside.length ? r.pick(inside) : null, temper0 = temperOf(r, q), temper = ours ? 'friendly' : temper0, head = r.range(MEET.head[0], MEET.head[1]);
+  if (q){ const hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, ours ? 3 : 4), plv = Math.round(hs.reduce((a, h) => a + h.lv, 0)/hs.length), oh = ours && g.heroes[ours[1].name];
+    return Object.assign({who: 'rival', id: q.id, name: q.name, cols: (q.banner || {}).cols || null, n: hs.length + (oh ? 1 : 0), cls: (oh ? [oh.cls] : []).concat(hs.map(h => h.cls)), lv: plv, siteLv: lv, temper, kind: KIND[temper], head, brawl: !oh, pace: .92 + r()*.16, uid: q.id}, oh ? {ours: ours[1].name} : {}); }
   const n = temper === 'cutthroat' ? r.int(2, 3) : temper === 'needy' ? 2 : r.weighted([[1, .35], [2, .45], [3, .2]]), cls = Array.from({length: n}, () => r.pick(HUNT_CLS));
   return {who: 'hunter', id: null, name: r.pick(HUNTERS), cols: null, n, cls, lv: Math.max(1, lv + r.int(-3, 1)), siteLv: lv, temper, kind: KIND[temper], head, brawl: false, pace: .9 + r()*.16, uid: r.int(1, 999)};
 }
-const callIt = M => M.who === 'rival' ? `a party of ${the(M.name)}` : M.n > 1 ? `${M.name} and ${M.n > 2 ? 'two partners' : 'a partner'}, treasure hunters` : `${M.name}, a treasure hunter`;
+const callIt = M => M.who === 'rival' ? `a party of ${the(M.name)}${M.ours ? ` with ${M.ours} of the «G» among them` : ''}` : M.n > 1 ? `${M.name} and ${M.n > 2 ? 'two partners' : 'a partner'}, treasure hunters` : `${M.name}, a treasure hunter`;
 const LINES = {
   help: ['Well met. Shall we clear this level together?', 'Two parties are better than one down here.', 'We will take the left flank.', 'Room for a few more blades?'],
   trade: ['A trade? We have spare draughts.', 'Coin for kit, friend. Fair?', 'We drew a map of this level. Interested?'],

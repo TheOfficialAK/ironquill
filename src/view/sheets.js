@@ -44,7 +44,7 @@ export const SCENES = {
 export const SHEETS = {
   // the guild as a whole (the GUILD tab: the Guild screen and its tiles, iq-m5-176, D1; each tile one tap)
   guild: {name: 'THE GUILD', tab: 'guild', from: ['tab:guild', 'realm'], often: true},
-  charter: {name: 'THE CHARTER', tab: 'guild', from: ['guild'], often: true},
+  charter: {name: 'THE CHARTER', tab: 'guild', from: ['guild', 'finder'], often: true},
   epic: {name: 'THE WAY SO FAR', tab: 'company', from: ['run', 'quest']},      // an epic journey's route as walked (iq-m5-187, view/epicview.js)
   ledger: {name: 'THE LEDGER', tab: 'guild', from: ['guild', 'hallmap', 'realm', 'town', 'run'], often: true},      // (the gold in the strip opens it on every screen, iq-m5-184)
   treasury: {name: 'THE TREASURY', tab: 'guild', from: ['guild', 'banner'], often: true},
@@ -74,13 +74,14 @@ export const SHEETS = {
   vault: {name: 'THE TREASURE ROOM', tab: 'hall', from: ['hallmap', 'build'], often: true},
   forge: {name: 'THE FORGE', tab: 'hall', from: ['hallmap', 'room'], often: true},
   curios: {name: 'THE CABINET', tab: 'guild', from: ['collections', 'room']},      // (a book of COLLECTIONS since iq-m5-191; the archive's door where it stands)
-  // heroes (the HEROES tab: HEROES · STASH · TAVERN · RELICS, tabs of one sheet)
-  roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'vault', 'room', 'forge'], often: true},      // (SET DUTIES on a room and the forge, iq-m5-184)
+  // heroes (the HEROES tab: HEROES · STASH · TAVERN · RELICS · FINDER, tabs of one sheet)
+  roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'vault', 'room', 'forge', 'finder'], often: true},      // (SET DUTIES on a room and the forge, iq-m5-184)
   ghero: {name: null, tab: 'heroes', from: ['roster', 'feed'], often: true},
   muster: {name: 'THE MUSTER BOARD', tab: 'heroes', from: ['roster', 'guild', 'charter', 'lodgings']},      // every squad, its captain and its orders (iq-m5-173)
   recruits: {name: 'THE TAVERN', tab: 'heroes', from: ['roster']},
   stash: {name: 'THE STASH', tab: 'heroes', from: ['roster'], often: true},
   relics: {name: 'RELICS', tab: 'heroes', from: ['roster', 'room']},
+  finder: {name: 'FINDER', tab: 'heroes', from: ['roster', 'wall'], often: true},      // the Party Finder (iq-m5-211, view/findersheet.js): HEROES › FINDER, and › OPEN IN THE FINDER on the wall
   company: {name: 'THE COMPANY', tab: null, from: ['realm', 'roster', 'town', 'group'], often: true},
   // the realm (a sheet opened from the map is the map's; from the Company's view, the Company's)
   site: {name: null, tab: null, from: ['realm', 'place', 'feed']},
@@ -88,13 +89,14 @@ export const SHEETS = {
   group: {name: null, tab: null, from: ['realm']},
   feed: {name: 'THE REALM FEED', tab: null, from: ['realm']},
   beyond: {name: 'WATCH AGAIN', tab: null, from: ['feed']},      // the older happenings beyond the dungeon (iq-m5-192)
-  request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild', 'feed']},
+  request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild', 'feed', 'roster', 'finder']},
   away: {name: 'SINCE YOU LEFT', tab: null, from: ['realm']},
   quests: {name: 'QUESTS', tab: null, from: ['realm', 'town', 'life', 'guild', 'feed'], often: true},      // the one quest book (iq-m5-176, C1): QUESTS, THE STORY, LEGENDS, THE END GAME
   quest: {name: 'THE QUEST', tab: null, from: ['quests', 'talk', 'realm'], often: true},
   // a town and a camp (the Company's town is the COMPANY tab's, any other the map's)
   life: {name: 'THE COMPANY HERE', tab: 'company', from: ['town'], often: true},
   building: {name: null, tab: null, from: ['town']},
+  fitpick: {name: 'CHOOSE THE PIECE', tab: null, from: ['building']},      // which piece a local craft fits, in person (iq-m5-216, view/fitsheet.js)
   keeper: {name: null, tab: null, from: ['town']},
   talk: {name: null, tab: null, from: ['town', 'svcs']},
   svcs: {name: 'THE SERVICES', tab: null, from: ['town', 'couriers'], often: true},

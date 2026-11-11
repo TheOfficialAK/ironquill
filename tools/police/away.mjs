@@ -44,6 +44,13 @@ export function stat(){
   if (!/fitsAway\(catchUp/.test(m)) out.push(F('error', 'away', 'A contract settled while away can run past the time away (fitsAway).', f));
   if (!/presentNow\(\)/.test(m)) out.push(F('error', 'away', 'The scenes in step with the clock are not brought to now when time away is settled (presentNow).', f));
   if (!/if \(this\.catchUp\)\{ A\.mode = 0; this\.hits = \[\]/.test(read('src/view/hud.js'))) out.push(F('error', 'away', 'The HUD draws more than the cover while time away is settled.', 'src/view/hud.js'));
+  // (iq-m5-216) time away by the server's clock (the 25 Oct design): read once on load, every absence measured through
+  // awayFrom (never more than the server says, never negative; offline the device's clock, capped, and said)
+  if (!/readServerClock\(\)/.test(m)) out.push(F('error', 'away', 'The game does not read the server\'s clock on load (src/net/servertime.js readServerClock).', f));
+  for (const re of [/Date\.now\(\) - \(guild\.at/, /Date\.now\(\) - s\.at\)/, /Date\.now\(\) - \(guild\.leftAt/]) if (re.test(m)) out.push(F('error', 'away', 'An absence is measured by the device\'s clock alone, not through awayFrom (src/net/servertime.js): changing the phone\'s clock or device would skip or repeat time.', f, 'The 25 Oct design.'));
+  if ((m.match(/awayFrom\(/g) || []).length < 3) out.push(F('error', 'away', 'Not every absence (the load, the cloud\'s adopted save, coming back to the app) goes through awayFrom.', f));
+  { const T = read('src/net/servertime.js'); if (!/method: 'HEAD'/.test(T) || !/offlineCap/.test(T)) out.push(F('error', 'away', 'The server clock is not read past the offline shell (a HEAD request) or offline absences are not capped.', 'src/net/servertime.js')); }
+  if (!/clockNote\(\)/.test(read('src/view/header.js'))) out.push(F('error', 'away', 'The save light\'s line does not say when the device\'s clock measured the time away.', 'src/view/header.js'));
   // the debug handle's getters the live checks wait on (iq-m5-180: from iq-m5-132 to 176 they sat inside a line comment, so
   // __iq.catching read undefined, tools/awaycheck.cjs waited 0.4 s and called every slower catch-up "never finished")
   for (const k of ['catching', 'sceneRun', 'raidRun']){ const ln = m.split('\n').find(l => l.includes(`get ${k}(){`));

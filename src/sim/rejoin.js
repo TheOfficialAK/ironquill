@@ -16,6 +16,7 @@ import { placeById, PLACES } from './world.js';
 import { injured } from './hall.js';
 import { fixCompany, pathBetween, legHours, placeName, placePt, keptWith } from './company.js';
 import { withNights, hourOfClock, legAt } from './travel.js';
+import { FINDER_HOOKS } from './finder.js';
 /* a journey of their own, from a to b: by the roads, coaches and boats, with nights camped by the road like everyone else
    on the road (sim/travel.js withNights; the user, 3 Nov). {path (with .legs, the night halts in them), h: hours} */
 export function trek(g, a, b){ const raw = pathBetween(a, b, g); return nightsOf(g, raw); }
@@ -93,6 +94,7 @@ export function rejoinHour(g){
   // a member who is neither with the Company nor on the way while it is out, and is fit: they go to find it
   const out = T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall');
   if (out) for (const n of C.members){ const h = g.heroes[n]; if (!h || injured(g, h) || (T.party || []).includes(n) || (T.carry || []).includes(n) || rejoinOf(g, n)) continue;
+    if (((g.realm && g.realm.loans) || []).some(L => L.name === n)) continue;      // out on a run with another guild: they come back to the Company when it is done (sim/finder.js)
     if (((g.squads && g.squads.list) || []).some(s => s.trip && (s.trip.party || s.members).includes(n))) continue;
     sendToCompany(g, n, 'hall'); }
   for (const q of L.slice()){
@@ -119,7 +121,9 @@ export function rejoinHour(g){
       if (restsAt(g, q.to)){ if (!T.carry) T.carry = []; (injured(g, h) ? T.carry : T.party).push(q.name); L.splice(L.indexOf(q), 1); backFrom(g, q, h);
         feed(g, `${q.name} rejoins the Company at ${where(q.to)}.`, true); continue; }
       // the Company has moved on (or is in the dungeon here): follow it, or wait at its camp until it comes out
-      const T2 = g.realm.trip; if (T2 && T2.phase === 'delve' && T2.site === q.to) continue;
+      const T2 = g.realm.trip; if (T2 && T2.phase === 'delve' && T2.site === q.to){
+        if (q.run && FINDER_HOOKS.join && FINDER_HOOKS.join(g, q.name)){ L.splice(L.indexOf(q), 1); feed(g, `${q.name} goes in after the Company and catches up with it.`, true); }      // back from a Party Finder run: in after them (iq-m5-211)
+        continue; }
       const to = companyGoal(g); if (to === q.to) continue;
       const {path, h: hrs} = trek(g, q.to, to);
       Object.assign(q, {phase: 'road', from: q.to, to, start: g.clock, end: g.clock + hrs*HOUR, path}); }

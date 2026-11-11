@@ -49,11 +49,11 @@ export async function scenes(){
       let run; try { run = R.newScene({seed: 97 + id.length*31 + luck, id, map: S.map, land: S.land || {terrain: 'farm', region: 'vellmarch'}, level: 20, party, luck, branch, grade: 3, foes: S.foes ? S.foes(c) : [], npcs: S.npcs ? S.npcs(c) : [],
         vars: Object.assign({hero: party[1].name, dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn'}, S.vars || {})}); } catch (e){ add('error', 'crash', `Scene ${id} failed to start: ${e.message}`, where); continue; }
       const heard = new Set();
-      try { while (!run.result && run.tick < 4000){ R.sceneStep(run);
+      try { while (!run.result && run.tick < 5400){ R.sceneStep(run);
         for (const b of run.bubbles) if (!heard.has(b)){ heard.add(b); const who = [...run.heroes, ...run.npcs, ...run.foes].find(e => e.id === b.id); readLine(add, run, who && who.team === 0 ? who : null, b.text, who && who.team === 0 ? `A ${who.cls}'s line` : 'A bystander\'s line', where); } } }
       catch (e){ add('error', 'crash', `Scene ${id} crashed: ${e.message}`, `${where} · ${String(e.stack).split('\n')[1] || ''}`.trim()); continue; }
       if (!run.result) add('error', 'scenes', `Scene ${id} never ends.`, where);
-      else { if (run.result.time >= 170) add('warn', 'scenes', `Scene ${id} ran to its time limit (${run.result.time} s): something in it is stuck.`, where);
+      else { if (run.result.time >= (S.cap || 170)) add('warn', 'scenes', `Scene ${id} ran to its time limit (${run.result.time} s): something in it is stuck.`, where);
         if (run.heroes.some(h => h.dead)) add('error', 'scenes', `A hero died in scene ${id} (nobody should die on the road).`, where);
         if (S.beats && Object.values(S.beats).flat().some(b => b[0] === 'fight') && run.foes.some(f => f.alive && !f.fled && !f.fleeing && !f.bound && f.sceneKind && !f.hidden) && !run.result.lost) add('warn', 'scenes', `Scene ${id} ended with a foe still standing and not running.`, where); } } }
   for (const f of out) if (f.n > 1) f.text += ` (seen ${f.n} times)`;
