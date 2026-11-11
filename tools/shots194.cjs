@@ -1,4 +1,4 @@
-// Screenshots for iq-m5-191 (small agreed follow-ups) at phone size, 402x874: the Long Hunt's frost elk on the game's rig
+// Screenshots for iq-m5-192 (small agreed follow-ups) at phone size, 402x874: the Long Hunt's frost elk on the game's rig
 // (walking, at bay, beside the stag and a person: elk-rig), the
 // Frost Giants' Howe's rooms with a giant's furniture and doors (and the same room drawn at a person's size, before), the
 // realm feed with its WATCH AGAIN plate and the WATCH AGAIN sheet, the Guild Quarter's ground while its chunks are still

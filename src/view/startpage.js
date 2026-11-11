@@ -134,7 +134,7 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   const cg = COMP.g;
   const paintScene = (scene, a) => { cg.globalAlpha = a;
     scene.layers.forEach((Ly, i) => { const dx = 0;
-      if (Ly.c){ cg.drawImage(Ly.c, dx, 0, CW, CH); const ST = globalThis.__IQ_STILL; if (ST) ST.push([scene.key, i, dx, 0, CW, CH]); }      // (tools/startstill.cjs: where each baked layer is laid, frame by frame, iq-m5-191)
+      if (Ly.c){ cg.drawImage(Ly.c, dx, 0, CW, CH); const ST = globalThis.__IQ_STILL; if (ST) ST.push([scene.key, i, dx, 0, CW, CH]); }      // (tools/startstill.cjs: where each baked layer is laid, frame by frame, iq-m5-192)
       if (Ly.live){ const c = scene.canv[i], g = c.getContext('2d'); g.clearRect(0, 0, SW, SH); g.imageSmoothingEnabled = false; scene.live(Ly.live, g, S.t + 2, Math.min(.05, dt), S.still, START.info); cg.drawImage(c, dx, 0, CW, CH); } });
     cg.globalAlpha = 1; };
   // while the scene is still being built (a first launch): the sky alone, in the scene's colours

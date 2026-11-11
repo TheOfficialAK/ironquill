@@ -94,7 +94,7 @@ const B = {
   red:     {body: 'biped', look: 'red', heads: ['hood', 'horns'], base: 'mb_cultist_red', hp: 'mh_cultist_'},
   black:   {body: 'biped', look: 'black', heads: ['hoodk', 'mask'], base: 'mb_cultist_black', hp: 'mh_cultist_'},
   wolf:    {body: 'quad', look: 'wolf', sprite: 'mq_beast_wolf'}, boar: {body: 'quad', look: 'boar', sprite: 'mq_beast_boar'},
-  elk:     {body: 'quad', look: 'elk', sprite: 'mq_beast_elk'},      // the Long Hunt's frost elk (iq-m5-191), never in a dungeon's roster
+  elk:     {body: 'quad', look: 'elk', sprite: 'mq_beast_elk'},      // the Long Hunt's frost elk (iq-m5-192), never in a dungeon's roster
   beetle:  {body: 'crawl', look: 'beetle', sprite: 'mc_beast_beetle'}, centipede: {body: 'crawl', look: 'centipede', sprite: 'mc_beast_centipede'},
   rats:    {body: 'swarm', look: 'rats', sprite: 'ms_beast_rats'}, bats: {body: 'swarm', look: 'bats', sprite: 'ms_beast_bats'},
   // iq-m5-067 (tools/art/world67.py)

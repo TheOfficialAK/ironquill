@@ -11,7 +11,8 @@ import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
 import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR } from './classes.js';
-import { hasTrait, restingMood, moodEvent, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
+import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
+import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS } from './stress.js';
 import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark } from './talk.js';
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS, GRAND_BOSS } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
@@ -236,6 +237,7 @@ export function newRun(opts){
     refresh(run, h); h.hp = Math.round(h.maxHp*(h.hpStart || 1));
     run.heroes.push(h);
   });
+  stressInit(run, opts, (t, c) => logLine(run, t, c));      // stress carried in from the guild, the check of nerve's own stream (sim/stress.js, iq-m5-190)
   partySize(run);      // a Company of five or six: the foes grow with it, and the packs carry more (iq-m5-093)
   // the road: an ambush leaves the party bruised, a pedlar sells them draughts
   const mods = opts.guild && opts.guild.mods;
@@ -391,7 +393,9 @@ function partyStrength(run, master){
   // gear's offence compounds (faster kills mean fewer mechanics and no enrage), so the boss leans a little further into it
   return {off: Math.max(.5, Math.pow(off, 1.35)), def: Math.max(.5, Math.pow(def, 1.1)), adds: Math.max(.5, Math.sqrt(off*def))};
 }
-const stat = (h, k) => (h && h.st && h.st[k]) || 0;
+const stat = (h, k) => ((h && h.st && h.st[k]) || 0) + (k === 'heal' && h && h.vHeal ? h.vHeal : 0);      // (a hopeful hero's virtue heals more, sim/stress.js)
+/* mood and stress move together: every event that moves a hero's mood moves their stress (sim/stress.js, iq-m5-190) */
+function moodEvent(run, kind, who){ moodOnly(run, kind, who); stressEvent(run, kind, who); }
 const cdMul = h => 1 - Math.min(.4, stat(h, 'cdr'));
 
 function enterFloor(run, idx){
@@ -587,10 +591,11 @@ function darkWhy(run){
 }
 /* out of a fight, on dark going and with no torch burning, the ranger (else the leader) lights one */
 function torchStep(run, heroes){
-  if (torchLit(run) || run.supplies.torch <= 0 || run.raid || run.scene) return;
+  if (torchLit(run) || run.raid || run.scene) return;
+  if (run.supplies.torch <= 0){ if (run.stressOn && run.torchOutF !== run.floorIdx && darkWhy(run)){ run.torchOutF = run.floorIdx; run.torchOut = true; stressEvent(run, 'torch_out'); } return; }      // the torches run out on dark going (sim/stress.js)
   const why = darkWhy(run); if (!why) return;
   const h = heroes.find(isScout) || leader(run); if (!h) return;
-  run.supplies.torch--; tally(run, 'torch'); run.torchT = run.t + TORCH_T;
+  run.supplies.torch--; tally(run, 'torch'); run.torchT = run.t + TORCH_T; run.torchOut = false;
   run.events.push({type: 'use', k: 'torch', id: h.id, x: h.x, y: h.y});
   logLine(run, run.torchLog === run.floorIdx ? `${h.name} lights a fresh torch.` : `${h.name} lights a torch ${why}.`); run.torchLog = run.floorIdx;
 }
@@ -1293,6 +1298,9 @@ function hurt(run, src, tgt, amount, kind){
   if ((!raw || kind === 'mech') && tgt.team === 0){ const pal = auraOn(run, tgt); if (pal) amount *= 1 - pal; if (tgt.rage) amount *= 1 - tgt.rage*CLASS_TUNE.rage.dr; }      // (the aura and rage soften a great foe's blows of power too)      // a paladin's aura near them; a berserker's rage dulls the pain
   if (!raw && hero && hero.rage) amount *= 1 + hero.rage*CLASS_TUNE.rage.per + (hero.hp < hero.maxHp*.5 ? CLASS_TUNE.rage.low : 0);      // a berserker's rage
   if (tgt.team === 1 && tgt.k) tgt.lastHit = run.t;
+  if (tgt.team === 1 && hero) tgt.lastBy = hero.name;      // whose hand (a family's bane, sim/stress.js)
+  if (run.stressOn && !raw && hero) amount *= stressDmg(run, hero, tgt);      // shaken, fierce, a fear's place, a family's bane
+  if (run.stressOn && tgt.team === 0) amount *= stressTaken(run, tgt);      // steadfast
   // a raid on the hall: the guild fights on ground it knows (HOME), and each defender's first blow comes from cover
   if (run.raid && !raw){ if (hero){ amount *= homeOf(run, hero); if (hero.ambush){ hero.ambush = false; amount *= AMBUSH_BY[hero.post] || AMBUSH; tgt.cd = Math.max(tgt.cd || 0, .8);
       if (!run.raid.ambushed){ run.raid.ambushed = true; logLine(run, `Ambush! ${hero.name} strikes from cover.`, 'gold'); } } }
@@ -1366,6 +1374,7 @@ function hurt(run, src, tgt, amount, kind){
       tgt.spared = true; tgt.hp = Math.round(tgt.maxHp*.3); run.events.push({type: 'heal', x: tgt.x, y: tgt.y, n: tgt.hp, id: tgt.id}); logLine(run, `The Heart of Hollowmere keeps ${tgt.name} on their feet.`, 'gold'); moodEvent(run, 'near_death', tgt); note(run, 'hurt', {who: tgt});
     } else {
       if (src && src.rank === 'champion' && run.mon.champion && !run.mon.champion.downed.includes(tgt.name)) run.mon.champion.downed.push(tgt.name);
+      stressDown(run, tgt, src);      // what brought them down and where (a fear, sim/stress.js)
       tgt.downed = true; tgt.rot = null; tgt.burn = null; tgt.poison = null; tgt.chill = 0; tgt.ward = 0; run.downs = (run.downs || 0) + 1; run.events.push({type: 'down', id: tgt.id}); moodEvent(run, 'self_down', tgt); moodEvent(run, 'ally_down', tgt); note(run, 'ally_down', {who: tgt}); run.notables.push({k: 'down', who: tgt.name, floor: run.floorIdx + 1});
       if (tgt.caged){ const c = run.foes.find(q => q.id === tgt.caged); if (c) freeCage(run, c, false); }
       if (run.deathmark && cellRoom(run, tgt.x, tgt.y) === run.d.exit){ tgt.grave = true; logLine(run, `${tgt.name} falls in the Deathmark battle, gravely wounded: out of this fight, and home for a week.`, 'bad'); }
@@ -1518,7 +1527,8 @@ function heroAct(run, h, foesNear){
   const c = CLASSES[h.cls];
   for (const q of h.skills || []) q.cdT -= DT; h.skG = (h.skG || 0) - DT;
   if (stat(h, 'wind') && h.windFight !== run.fightNo && h.hp > 0 && h.hp < h.maxHp*AFX.windAt && foesNear && foesNear.length) secondWind(run, h);      // once a fight (iq-m5-170)
-  h.cd -= DT; h.cd2 -= DT; h.cd3 -= DT; h.bashCD -= DT; h.pinCD -= DT; h.burstCD -= DT; h.cleanseCD -= DT; h.wardCD -= DT; h.healCD = (h.healCD || 0) - DT; h.leapCD = (h.leapCD || 0) - DT;
+  { const aT = run.stressOn && h.shaken ? DT*stressAct(run, h) : DT; h.cd -= aT; h.cd2 -= aT; h.cd3 -= aT; }      // shaken: slower to act (sim/stress.js)
+  h.bashCD -= DT; h.pinCD -= DT; h.burstCD -= DT; h.cleanseCD -= DT; h.wardCD -= DT; h.healCD = (h.healCD || 0) - DT; h.leapCD = (h.leapCD || 0) - DT;
   if (h.rage > 0 && run.t - (h.rageT || 0) > CLASS_TUNE.rage.fade) h.rage = Math.max(0, h.rage - CLASS_TUNE.rage.drop*DT);      // a berserker's rage cools when nothing has hit it a while
   if (h.leap) return leapFly(run, h);                          // in the air: nothing else until it lands
   if (h.wardT > 0){ h.wardT -= DT; if (h.wardT <= 0) h.ward = 0; }
@@ -2005,7 +2015,7 @@ const zm = z => z.ash === true ? 'ash' : z.kind;
 const castM = c => c.name === 'Death Bolt' ? 'bolt' : c.name === 'Ashen Ward' ? 'ward' : 'cast';
 const INTER = {gravecaller: 'bolt', warden: 'ward'};
 /* a move never seen before takes far longer to read than a familiar one */
-const acu = h => h.acumen - ((h.mood || 0) < -.55 ? .05 : 0);
+const acu = h => h.acumen - ((h.mood || 0) < -.55 ? .05 : 0) - (h.shaken ? STRESS.shaken.acumen : 0);      // (shaken: a little slower to follow the plan)
 function readTime(run, h, m){ return Math.max(.1, (READ[m] || .6)*(1.9 - 1.75*acu(h))*(2.2 - .5*lesson(run, h, m))); }
 function zoneGap(z, e){
   if (z.shape === 'circle') return Math.hypot(e.x - z.x, e.y - z.y) - z.r;
@@ -2217,6 +2227,7 @@ function bossHealthTriggers(run, f){
     const K = standing(run).find(isTank); if (K && lesson(run, K, 'bulwark') >= 1) say(run, K, 'hold'); }
 }
 function bossDown(run, f){
+  stressMaster(run, f);      // a master's last blow, for a family's bane (sim/stress.js)
   if (f.lt && (run.downs || 0) === (f.downsAt || 0)) run.stats.flawless++;
   moodEvent(run, f.lt ? 'lieutenant_down' : 'boss_down'); note(run, 'boss_down', {boss: f.name}); run.notables.push({k: 'boss', boss: f.name, floor: run.floorIdx + 1});
   { const st = standing(run); for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) bondEvent(run, st[i], st[j], .02); }
@@ -2775,7 +2786,7 @@ function makeCamp(run, why){
   run.busy = {kind: 'camp', t: 9 + run.r()*5, x, y};
   run.lastCamp = run.t;
   if (run.supplies.bread > 0) run.supplies.bread--;
-  logLine(run, why); run.events.push({type: 'camp', x, y}); ctx(run, 'camp', 3, 12); note(run, 'camp'); moodEvent(run, 'camp');
+  logLine(run, why); run.events.push({type: 'camp', x, y}); ctx(run, 'camp', 3, 12); note(run, 'camp'); moodEvent(run, 'camp'); stressCamp(run);      // the shaken steady (sim/stress.js)
   for (const h of standing(run)) if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; }
 }
 function campStep(run, heroes){
@@ -2807,7 +2818,7 @@ function finish(run){
     gems: (run.gems || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
     quest: run.quest ? questResult(run) : undefined, meet: run.meet ? meetResult(run) : undefined, ladder: ladderResult(run), nights: run.nights ? Object.assign({}, run.nights) : undefined,
-    stats: Object.assign({}, run.stats), grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])), bonds, memory: mem.slice(0, 4)};
+    stats: Object.assign({}, run.stats), grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])), bonds, memory: mem.slice(0, 4), stress: stressResult(run)};
   run.events.push({type: 'end', result: run.result});
 }
 
@@ -3066,7 +3077,7 @@ const SCENE_FOE = {
   cavebear: {mon: {fam: 'beast', look: 'bear', role: 'brute', el: 'physical'}, hp: 30, dmg: 6, name: 'The cave bear', big: 2.4, layers: ['mq_beast_bear']},
   whitewolf: {mon: {fam: 'beast', look: 'wolf', role: 'skirmisher', el: 'frost'}, hp: 26, dmg: 5.5, name: 'The white wolf of the pass', big: 2.1, tint: '#dfeaff'},
   tusker: {mon: {fam: 'beast', look: 'boar', role: 'brute', el: 'physical'}, hp: 28, dmg: 6, name: 'The old tusker', big: 2.3},
-  elk: {mon: {fam: 'beast', look: 'elk', role: 'brute', el: 'frost'}, hp: 28, dmg: 6, name: 'The frost elk', big: 2.3},      // iq-m5-191: the tusker's strength, in its own body
+  elk: {mon: {fam: 'beast', look: 'elk', role: 'brute', el: 'frost'}, hp: 28, dmg: 6, name: 'The frost elk', big: 2.3},      // iq-m5-192: the tusker's strength, in its own body
   // what breaks through into the deep seam
   burrower: {mon: {fam: 'beast', look: 'centipede', role: 'archer', el: 'poison'}, hp: 3.4, dmg: 1.2, name: 'Deep centipede'},
   tunnelrats: {mon: {fam: 'beast', look: 'rats', role: 'skirmisher', el: 'physical'}, hp: 2.4, dmg: .9, name: 'Tunnel rats'},

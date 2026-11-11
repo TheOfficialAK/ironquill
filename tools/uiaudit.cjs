@@ -28,7 +28,7 @@ const STATES = [
   ['contract', `q.hud.open({k: 'contract'});`],
   ['log', `q.hud.open({k: 'log'});`],
   ['map', `q.hud.open({k: 'map'});`],
-  // the lair door's card (GO IN / FALL BACK), the rules ledger's gap held by eye till iq-m5-191: drawn over the dungeon with the Steward's call
+  // the lair door's card (GO IN / FALL BACK), the rules ledger's gap held by eye till iq-m5-192: drawn over the dungeon with the Steward's call
   ['lair-door', `q.hud.modal = null; q.hud.banner = null; q.hud.toast = null; const r = q.run; r.state = 'run'; r.bossName = r.bossName || 'The Bone Warden'; r.door = {t: 8, call: {word: 'grim', back: true}, odds: .41}; r.doorPick = null; await new Promise(z => setTimeout(z, 300));`],
   ['guild', `if (q.run) q.run.door = null; q.hud.open({k: 'guild'}); q.guild.charter.edicts = ['servants', 'cleric', 'potions']; q.hud.edictInfo = 'Clear servants first: Kill a boss\\'s summoned servants before the boss.';`],
   ['roster', `q.hud.open({k: 'roster'});`],
@@ -73,7 +73,7 @@ const STATES = [
   ['site-charted', `q.hud.open({k: 'site', id: 'sexton', back: 'realm'}); const st = q.guild.realm.sites.sexton; st.clears = 3; st.visits = 4; st.last = 2; st.grown = 2; st.quietUntil = q.guild.clock + 3000;`],
   ['site-rumour', `q.hud.open({k: 'site', id: 'catacombs', back: 'realm'}); q.guild.realm.sites.catacombs.state = 'rumour';`],
   ['feed', `const F = q.guild.realm.feed; for (let i = 0; i < 30; i++) F.push({day: 3 + i, text: i % 3 ? 'Brann, Wren, Odrin and Brynja set out for The Greywater Catacombs (Grade II).' : 'Cleared Hollow Oak Tomb (Grade I): +15 renown.', good: !(i % 3)}); q.hud.open({k: 'feed', back: 'realm'});`],
-  // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-191): the feed's plate, then the sheet with four to watch
+  // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192): the feed's plate, then the sheet with four to watch
   ['beyond', `const B = await import('/src/sim/beyond.js'), g = q.guild, ns = Object.keys(g.heroes); window.__beyondWas = JSON.stringify(g.realm.beyond || null); g.realm.beyond = {n: 0, list: []};
     B.noteBeyond(g, {kind: 'cultraid', seed: 11, party: B.townWatch(2, 14), lv: 14, grade: 2, won: false, night: true, land: {region: 'vellmarch'}, where: 'Millbrook', sub: 'The watch of Millbrook', line: 'The Ashen Cult raided Millbrook.'});
     B.noteBeyond(g, {kind: 'squad', seed: 12, party: B.snapParty(g, ns.slice(0, 3)), lv: 12, grade: 2, fam: 'undead', won: true, land: {terrain: 'farm'}, where: 'Reedmarsh Crypt', sub: 'The Grey Pennants at Reedmarsh Crypt', line: 'The Grey Pennants cleared Reedmarsh Crypt.'});

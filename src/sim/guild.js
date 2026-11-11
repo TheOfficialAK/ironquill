@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { stressSettle, fixStress } from './stress.js';
 import { poolKeeps } from './muster.js';
 import { FATES, noteFate, haulOf } from './haul.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
@@ -68,7 +69,7 @@ export function fixGuild(g){
   const veteran = !n.realm && Object.keys(n.heroes).length > 0;                    // a save from before the realm existed
   if (!Object.keys(n.heroes).length && !n.contracts && !n.clock) n.clock = 8 * RDAY / 24;                     // a new guild wakes at eight in the morning
   if (!Object.keys(n.heroes).length && !n.contracts) for (const f of FOUNDERS) n.heroes[f.name] = {cls: f.cls, surname: f.surname, lv: 1, xp: 0, perks: [], acumen: f.acumen, traits: PERSONA[f.name].traits, gear: {}, mood: .1, duty: 'party'};
-  for (const [nm, h] of Object.entries(n.heroes)){ if (!h.duty) h.duty = 'party'; if (!h.gear) h.gear = {}; if (!h.traits && PERSONA[nm]) h.traits = PERSONA[nm].traits; const F = FOUNDERS.find(f => f.name === nm); if (F){ if (!h.surname) h.surname = F.surname;      /* an old save's founders get their family names (iq-m5-137) */ if (h.acumen == null) h.acumen = F.acumen; if (h.lv == null) h.lv = F.lv; }
+  for (const [nm, h] of Object.entries(n.heroes)){ fixStress(h); if (!h.duty) h.duty = 'party'; if (!h.gear) h.gear = {}; if (!h.traits && PERSONA[nm]) h.traits = PERSONA[nm].traits; const F = FOUNDERS.find(f => f.name === nm); if (F){ if (!h.surname) h.surname = F.surname;      /* an old save's founders get their family names (iq-m5-137) */ if (h.acumen == null) h.acumen = F.acumen; if (h.lv == null) h.lv = F.lv; }
     if (h.lv == null) h.lv = 1; if (h.xp == null) h.xp = 0; if (!h.perks) h.perks = []; }
   if (!n.realm){ n.realm = freshRealm(Math.floor((n.clock || 0) * 7 + Object.keys(n.heroes).join('').length * 104729 + Date.now() % 100000));
     // a veteran guild from before M4 keeps its standing: rank S and the whole map, so its heroes have somewhere to go
@@ -177,6 +178,7 @@ export function settle(g, run){
   if (R.bonds){ g.bonds = clone(R.bonds); for (const k in g.bonds) g.bonds[k] = Math.round(g.bonds[k]*.97*1000)/1000; }
   if (!run.squadName) for (const h of run.heroes || []){ const G = g.heroes[h.name]; if (G && G.settling > 0) G.settling--; }      // a newcomer settles in over a few of the Company's contracts (sim/people.js SETTLE)
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
+  stressSettle(g, run);      // stress carried home, a virtue found, honours and fears from what they did (sim/stress.js, iq-m5-190)
   if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: R.won}, R.stats));
   g.contracts = (g.contracts || 0) + 1;
   g.beastClock = Math.round(((g.beastClock != null ? g.beastClock : g.contracts - 1) + (run.squadName && run.poolK != null ? run.poolK : 1))*1000)/1000;      // the named monsters' clock (sim/monsters.js beastClock, iq-m5-173)

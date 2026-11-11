@@ -358,7 +358,7 @@ export function rankHow(S, h){
   return S.lv ? 'a skill book of it, or a famous trainer\'s lessons at the hall' : 'another skill book of it';
 }
 
-/* the skills a hero's page lists (iq-m5-191, moved from view/hud.js skillBlocks so a check can hold it): the calling's
+/* the skills a hero's page lists (iq-m5-192, moved from view/hud.js skillBlocks so a check can hold it): the calling's
    own by level, the path's, then the rare ones; a skill from a book, a tome or a deed stays unseen until it is learned
    (the user, 30 Oct: "rare and unique skills hidden on the hero page until known"). tools/police/follow194.mjs */
 export function shownSkills(hh, G){ const K = known(hh, G);

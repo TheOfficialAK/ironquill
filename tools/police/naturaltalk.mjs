@@ -39,7 +39,7 @@ export const MAX_LEN = 72, BATTLE_LEN = 40;
    returns {n, bySrc: {src: {n, kinds}}, kinds: {kind: n}, ex: {kind: [{src, text}]}, named, stamped, stiff} */
 export async function readStreams(streams, o = {}){
   const V = await imp('src/sim/voices.js'), span = o.span || 60;
-  const R = {n: 0, kinds: {}, bySrc: {}, ex: {}, named: 0, stamped: 0, stiff: 0, nameLines: {}, perHero: {}, replies: 0, topical: 0};      // (replies: answers read; topical: those where both lines have a topic to compare, iq-m5-191)
+  const R = {n: 0, kinds: {}, bySrc: {}, ex: {}, named: 0, stamped: 0, stiff: 0, nameLines: {}, perHero: {}, replies: 0, topical: 0};      // (replies: answers read; topical: those where both lines have a topic to compare, iq-m5-192)
   const hit = (src, kind, text) => { R.kinds[kind] = (R.kinds[kind] || 0) + 1; const S = R.bySrc[src] || (R.bySrc[src] = {n: 0, kinds: {}}); S.kinds[kind] = (S.kinds[kind] || 0) + 1;
     const E = R.ex[kind] || (R.ex[kind] = []); if (E.length < (o.examples || 12) && !E.some(e => e.text === text)) E.push({src, text}); };
   for (const S of streams){

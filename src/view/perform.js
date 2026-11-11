@@ -498,7 +498,7 @@ function haulStart(map, w, B){
 }
 function haulBeat(w){ w.anim.work = 'rummage'; }
 
-/* where the keeper stands to serve a hero at a piece of furniture f (iq-m5-191): across it from the hero; where that is
+/* where the keeper stands to serve a hero at a piece of furniture f (iq-m5-192): across it from the hero; where that is
    wall (a counter against the wall) at one of its ends, on the far side of the line through it, facing the hero over its
    corner; beside the hero only when neither is free. Returns [x, y] with .how ('across', 'end' or 'beside'), or null */
 export function keeperSpot(d, w, f){

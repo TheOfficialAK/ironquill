@@ -1,4 +1,4 @@
-// Small agreed follow-ups (iq-m5-191) held by checks:
+// Small agreed follow-ups (iq-m5-192) held by checks:
 //   data    the Long Hunt's frost elk drawn and wired (look, sprite, scene foe, name, trophy head, crown); the giant's
 //           measure for the Frost Giants' Howe (every kind a known sprite, the giants' own size, the doors with it);
 //           WATCH AGAIN wired (its row in the table of sheets, the feed's plate, its tip with a HOW and a page, the list

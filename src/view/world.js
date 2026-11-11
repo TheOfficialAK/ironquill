@@ -175,10 +175,10 @@ function rallyMark(g, x, y, now){ const b = Math.floor(now*3) % 2, yy = y - 7 - 
   g.fillStyle = '#2a1a08'; g.fillRect(x - 1, yy - 1, 3, 9); g.fillRect(x + 1, yy - 1, 5, 5);
   g.fillStyle = '#c9a25a'; g.fillRect(x, yy, 1, 7); g.fillStyle = '#ffd36a'; g.fillRect(x + 1, yy, 4, 3); g.fillStyle = '#fff3c4'; g.fillRect(x + 1, yy, 2, 1); }
 
-/* a floor's own tone: the mean colour of its tile in the atlas, read once (iq-m5-191: the stand-in while a ground chunk
+/* a floor's own tone: the mean colour of its tile in the atlas, read once (iq-m5-192: the stand-in while a ground chunk
    bakes); the tools read GROUND_FALLBACK.n to see that the stand-in was drawn */
 export const GROUND_FALLBACK = {n: 0};
-/* a giant's place (iq-m5-191, src/world/rules.js GIANT_SCALE): the size its furniture and doors are drawn at, 1 elsewhere */
+/* a giant's place (iq-m5-192, src/world/rules.js GIANT_SCALE): the size its furniture and doors are drawn at, 1 elsewhere */
 const GIANT_KINDS = new Set(GIANT_SCALE.kinds);
 export const giantOf = run => !run.home && run.where && GIANT_SCALE.sets.includes(run.where.set) ? GIANT_SCALE.k : 1;
 export const giantK = (run, type) => GIANT_KINDS.has(type) ? giantOf(run) : 1;
@@ -191,6 +191,14 @@ export function floorTone(n){ let k = FLOOR_TONE.get(n); if (k !== undefined) re
     for (let y = sy; y < sy + h; y++) for (let x = sx; x < sx + w; x++){ const i = (y*W + x)*4; if (D[i + 3] < 200) continue; R += D[i]; G += D[i + 1]; B += D[i + 2]; N++; }
     if (N) k = `rgb(${Math.round(R/N)},${Math.round(G/N)},${Math.round(B/N)})`; } catch (e) { k = null; } }
   FLOOR_TONE.set(n, k); return k; }
+/* stress (iq-m5-190, sim/stress.js): beside a shaken hero's health bar a small trembling violet mark, beside a hero who
+   found courage a small gold star (view only: e.shaken, e.virtue) */
+function shakenMark(g, x, y, now){ const j = Math.floor(now*8) % 2;
+  g.fillStyle = '#1a1024'; g.fillRect(x - 1, y - 4, 5, 6);
+  g.fillStyle = '#c8a0ff'; g.fillRect(x + j, y - 3, 1, 1); g.fillRect(x + 1 - j, y - 2, 1, 1); g.fillRect(x + j, y - 1, 1, 1); g.fillRect(x + 2, y - 3, 1, 3); g.fillStyle = '#ffffff'; g.fillRect(x + 2, y + 1, 1, 0); }
+function virtueMark(g, x, y, now){ const b = Math.floor(now*2) % 2;
+  g.fillStyle = '#2a1a08'; g.fillRect(x - 1, y - 4, 5, 5); g.fillStyle = '#ffd36a'; g.fillRect(x + 1, y - 4 + b*0, 1, 5); g.fillRect(x - 1, y - 2, 5, 1); g.fillStyle = '#fff3c4'; g.fillRect(x + 1, y - 2, 1, 1); }
+
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -305,6 +313,7 @@ export class WorldView {
         // in plain words: a lucky break, a near thing, or bad luck (the die icon still says it was chance)
         const txt = e.word ? e.word : e.kind === 'spot' ? (e.r === 20 ? 'SHARP EYES!' : 'SPOTTED IT') : e.r === 20 ? 'LUCKY! SHRUGS IT OFF' : e.r === 1 ? 'UNLUCKY! TAKES IT ALL' : e.ok ? 'RESISTS: HALF HURT' : 'CAUGHT';
         this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: txt, roll: true, ok: e.ok, nat: e.r === 20 || e.r === 1, dx: 0, dy: 20, follow: true, life: 1.4}); }
+      else if (e.type === 'nerve') this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.out === 'courage' ? 'FINDS COURAGE!' : e.out === 'shaken' ? 'SHAKEN' : 'HOLDS FIRM', roll: true, ok: e.out !== 'shaken', nat: e.out === 'courage', dx: 0, dy: 22, follow: true, life: 1.8});      // the check of nerve, in plain words (sim/stress.js, iq-m5-190)
       else if (e.type === 'skill'){ if (e.sid) spellIngest(e, this.fx, this.nums, run); else this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, dx: 0, dy: 12, follow: true, life: 1.3}); }      // every cast, its side told apart (iq-m5-098, view/spells.js)
       else if (e.type === 'gold') this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + e.n + 'g', gold: true, dx: 0, dy: 0});
       else if (e.type === 'floor'){ this.floorKey = -1; this.cam = null; this.dead.clear(); }
@@ -445,6 +454,7 @@ export class WorldView {
         g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(Math.round(x - w/2), top, Math.round(w*v), 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(Math.round(x - w/2), top + 1, Math.round(w*v), 1);
         if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } }
       if (foe && e.aware && run.inFight && run.tac && run.tac.mark === e.id && !run.home && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)) focusMark(g, Math.round(x), top - 3, now);
+      if (!foe && !run.home && !e.downed && (e.shaken || e.virtue) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)){ const mx = Math.round(x + w/2) + 3; if (e.shaken) shakenMark(g, mx, top + 2, now); else virtueMark(g, mx, top + 2, now); }      // (sim/stress.js)
       { const TP = !foe && run.inFight && !run.home && run.tac && run.tac.plan && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars) ? run.tac.plan : null;
         if (TP && TP.regroup && TP.regroup.by === e.id) rallyMark(g, Math.round(x), top - 3, now); else if (TP && TP.held && TP.held.by === e.id) holdMark(g, Math.round(x), top - 3, now); } }
   }
@@ -522,7 +532,7 @@ export class WorldView {
     const steps = (g, x, y) => { for (let s = 0; s < 4; s++){ g.fillStyle = `rgba(6,5,8,${.3 + s*.17})`; g.beginPath(); g.moveTo(x - 16 + s*4, y + 8 + s*2); g.lineTo(x + s*4, y + s*2); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16 - s*0); g.closePath(); g.fill(); } };
     const pitAt = (c, r) => d.chasm && c >= 0 && r >= 0 && d.chasm[r*d.W + c];      // (a chasm's edge throws no wall's shade)
     // a chunk's stand-in while its painted ground bakes: each cell a flat diamond in its floor's own tone (the mean of its
-    // tile, FLOOR_TONE), the stairs as they are, one path a tone (iq-m5-191; GROUND_FALLBACK counts it for the tools)
+    // tile, FLOOR_TONE), the stairs as they are, one path a tone (iq-m5-192; GROUND_FALLBACK counts it for the tools)
     const plainFloor = (g, list) => { const by = new Map(); GROUND_FALLBACK.n++;
       for (const [c, r, x, y] of list){ const t = at(c, r); let k = null;
         const n = t === TILE.FLOOR || t === TILE.GATE || t === TILE.STAIRS ? `${fp(c, r)}_0_0` : t === TILE.WATER ? 'iwater' : null; if (n) k = floorTone(n);
@@ -587,7 +597,7 @@ export class WorldView {
           for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (ex(r*d.W + c)){ const [x, y] = Sx(c, r); list.push([c, r, x, y]); }
           const decals = (d.decals || []).filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && ex(dc.r*d.W + dc.c));
           // the ground is painted a few milliseconds a frame (more the first time a place is seen): till this chunk's is
-          // done each cell is a plain tone of its floor (iq-m5-191: the old tiles cell by cell flashed a checkerboard in the
+          // done each cell is a plain tone of its floor (iq-m5-192: the old tiles cell by cell flashed a checkerboard in the
           // Guild Quarter under a heavy load; plainFloor)
           const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
           if (GROUND.on && !G){ plainFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy])); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
@@ -675,7 +685,7 @@ export class WorldView {
     }
     // gates: iron bars standing on the gate cells until opened
     if (!run.gateOpen) for (const [c, r] of d.gates){ if (!exp[r*d.W + c]) continue; const [x, y] = S(c, r);
-      const GK = giantOf(run);      // (a giant's gate stands a giant's height, iq-m5-191)
+      const GK = giantOf(run);      // (a giant's gate stands a giant's height, iq-m5-192)
       add(c + r + .9, () => { if (GK > 1){ g.save(); g.translate(0, y + 10); g.scale(1, GK); g.translate(0, -(y + 10)); } g.fillStyle = '#2a2d36'; for (let i = -12; i <= 12; i += 4){ g.fillRect(x + i, y - 18 + Math.abs(i)*0 + 8, 2, 20); } g.fillStyle = '#6a7180'; for (let i = -12; i <= 12; i += 4) g.fillRect(x + i, y - 10, 1, 20); g.fillStyle = '#4a4f5c'; g.fillRect(x - 13, y - 8, 27, 2); if (GK > 1) g.restore(); }, null, {ob: [x - 14, y + 10 - 22*GK, x + 14, y + 12]}); }
     // wall dressing on back walls only
     for (const dc of d.deco){ const {c, r} = dc; dc.shown = false; if (!exp[r*d.W + c] || hid && hid[r*d.W + c]) continue;
@@ -692,7 +702,7 @@ export class WorldView {
     // a puzzle's barrier standing shut on its cells; the raised dais and gallery with their steps (iq-m5-057)
     if (PZA) for (const [i, p] of PZA){ if (d.tiles[i] !== TILE.SEAL || p.look === 'water' || p.look === 'bridge' || !exp[i]) continue; const c = i % d.W, r = (i / d.W) | 0, [x, y] = S(c, r);
       const ax = p.role === 'room' ? null : Math.abs(p.away[0]) > Math.abs(p.away[1]) ? [1, 0] : [0, 1];
-      const GK = giantOf(run);      // (a giant's door a giant's height, iq-m5-191)
+      const GK = giantOf(run);      // (a giant's door a giant's height, iq-m5-192)
       add(c + r + .9, () => { if (GK > 1){ g.save(); g.translate(0, y + 8); g.scale(1, GK); g.translate(0, -(y + 8)); } drawBarrier(g, x, y, p.look, p.variant, ax, now, (c*7 + r*13) % 11); if (GK > 1) g.restore(); }, [x - 16, y + 8 - 42*GK, x + 16, y + 16]); }
     // a quest dungeon's aim (iq-m5-058, view/questart.js): the captive's cell (its back before them, its front after), what
     // an escort came for, the thieves' cache
@@ -718,7 +728,7 @@ export class WorldView {
       if (p.type === 'f_rubble' && run.home){ const hv = (Math.floor(p.x)*73856093 ^ Math.floor(p.y)*19349663) >>> 0, sn = ['f_rubble', 'f_rocks', 'f_rubble', 'f_rock_moss', 'd_rubble'][hv % 5], fl = !!(hv & 8);      // (the ruin's fallen stones of more than one shape and either way about, iq-m5-116)
         add(p.x + p.y - .6, () => spr(g, sn, x, y, fl)); continue; }
       if (p.type === 'f_bunk' && run.where && !run.home){ const B = bunkAs(run.where); if (B){ const sn = B[(Math.floor(p.x) + Math.floor(p.y)) % B.length], k = giantK(run, sn); add(p.x + p.y, () => spr(g, sn, x, y, p.flip, k), boxOf(sn, x, y, k)); continue; } }      // (iq-m5-116; the audit: "neat bunks in tombs")
-      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = SEASON.month != null && d.map !== 'bivouac' && TREEY.has(p.type) ? seasonTree(spriteOf(p.type), SEASON.month, treeHash(p.x, p.y)) : spriteOf(p.type), k = giantK(run, p.type);      /* (a tree as the month has it, iq-m5-116; a giant's furniture at a giant's size, iq-m5-191) */ add(p.x + p.y - (flat ? .6 : 0), () => { spr(g, sn, x, y, p.flip, k); if (lit) lit(); }, flat ? null : boxOf(sn, x, y, k)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
+      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = SEASON.month != null && d.map !== 'bivouac' && TREEY.has(p.type) ? seasonTree(spriteOf(p.type), SEASON.month, treeHash(p.x, p.y)) : spriteOf(p.type), k = giantK(run, p.type);      /* (a tree as the month has it, iq-m5-116; a giant's furniture at a giant's size, iq-m5-192) */ add(p.x + p.y - (flat ? .6 : 0), () => { spr(g, sn, x, y, p.flip, k); if (lit) lit(); }, flat ? null : boxOf(sn, x, y, k)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
       const name = p.type === 'irack_l' ? 'rack' : p.type, k = giantK(run, p.type);
       add(p.x + p.y, () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); }, boxOf(name, x, y + 6, k));
     }

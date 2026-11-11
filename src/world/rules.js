@@ -371,7 +371,7 @@ export const SCALE = {
    checks both (tools/police/world.mjs scale) */
 export const SPRITE_SCALE = {f_table: [.4, .65], f_desk: [.4, .65], f_maptable: [.4, .65], f_stool: [.25, .45], f_bench: [.25, .5], f_kegs: [.45, .75], f_tub: [.3, .55], f_sauna_bench: [.3, .55],
   f_lectern: [.5, .75], f_altar: [.6, 1], f_bookcase_l: [1, 1.4], f_bookcase_r: [1, 1.4], f_apothecary: [1, 1.4], f_screen: [.7, 1.1], f_stove: [.6, 1]};
-/* a giant's place built to a giant's size (iq-m5-191; the realism audit of 3 Nov: the Frost Giants' Howe "at a giant's
+/* a giant's place built to a giant's size (iq-m5-192; the realism audit of 3 Nov: the Frost Giants' Howe "at a giant's
    scale: furniture and doors scaled up in its rooms"): in a dungeon of these settings (sim/settings.js: the giant's
    barrow, the Howe) the furniture a giant uses is drawn at the giants' own size against a person (k, the same as the
    monster builder's giants, sim/monsters.js B.giant.big), and its gates and barriers stand that much taller. What is
