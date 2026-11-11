@@ -1990,6 +1990,78 @@ Object.assign(MODELS, {
   if (v & 1) s.push(ell(.5, .5, Z + 5, .5, .1, 1.8, 'snow', {noLine: true}));
   return {w: 1, h: 1, solids: s}; }; }
 
+/* ------------------------------------------------------------------ a dungeon room's standing dressing (iq-m5-209, the
+   user's (12) of 11 Nov: "more standing furniture in dungeon rooms by the room's kind"; view/dundress.js). What a room of
+   that kind gathers along its walls and has no sprite or model yet: an ossuary's shelves of bones, a bier with its
+   shrouded dead, a forge's coal bin, a frost vault's rimed urns, a wreck's ribs, a coil of rope, a den's nest and a
+   sewer's culvert with its grate. Built as drawn with their backs to -y and their fronts to +y (turned and lit again for
+   the other walls by turnModel), measured against a person (src/world/rules.js SCALE). */
+Object.assign(MAT, {
+  bone: {r: R5('#fbf4e2', '#eadcbc', '#d2c09a', '#ac9876', '#7a6a52')}, slime: {r: R5('#b8c47a', '#96a85a', '#748a42', '#566a30', '#3a4a20'), tex: 'rough'},
+  rime: {r: R5('#f8fcff', '#e0eef8', '#bcd6ea', '#8eb2d0', '#5e82a6'), tex: 'rough'}, coal: {r: R5('#6e6a72', '#55525a', '#403e46', '#2e2c34', '#1e1c24'), tex: 'rough'}});
+const skull = (x, y, z, r, s) => { s.push(sph(x, y, z, r, 'bone'), ell(x, y + .03, z - r*.55, r*.75/K, r*.5/K, r*.42, 'bone', {noLine: true}),
+  sph(x - .045, y + r/K*.86, z + .2, r*.3, 'soot', {noLine: true, noShadow: true}), sph(x + .045, y + r/K*.86, z + .2, r*.3, 'soot', {noLine: true, noShadow: true})); };
+const longbone = (x0, y0, x1, y1, z, s) => s.push(rod([x0, y0, z], [x1, y1, z], .7, 'bone', {noLine: true}), sph(x0, y0, z, 1.1, 'bone', {noLine: true}), sph(x1, y1, z, 1.1, 'bone', {noLine: true}));
+Object.assign(MODELS, {
+  // an ossuary's shelves (1x1, its back to the wall): a stone frame of three shelves, skulls in a row on each with the long
+  // bones stacked under them, ends out (as a charnel house keeps them); v odd a shelf fallen in, its bones on the floor
+  boneshelf: (v) => { const s = [], y0 = .08, y1 = .44, broke = v & 1;
+    s.push(box(.06, y0, 0, .94, y0 + .06, 34, 'dark'), box(.06, y0, 0, .14, y1, 34, 'stone'), box(.86, y0, 0, .94, y1, 34, 'stone'), box(.04, y0 - .02, 34, .96, y1 + .03, 36.5, 'stone'));
+    [1.5, 12.5, 23.5].forEach((z, k) => { if (broke && k === 1) return; s.push(box(.14, y0, z - 1.5, .86, y1, z, 'stone'));
+      for (let i = 0; i < 4; i++) longbone(.2, .2 + i*.05, .8, .2 + i*.05, z + 1 + (i & 1)*1.2, s);
+      for (const x of [.27, .5, .73]) skull(x, .36, z + 5.6, 2.3, s); });
+    if (broke){ longbone(.22, .62, .66, .74, 1, s); longbone(.4, .58, .78, .62, 1.6, s); skull(.34, .78, 2.2, 2.2, s); s.push(box(.18, y0 + .02, 11, .5, y1, 12.6, 'stone')); }
+    return {w: 1, h: 1, solids: s}; },
+  // a bier (2x1, along its wall: a grown man's length): a low stone plinth, a slab, the dead laid out under a shroud (the
+  // head, the hands folded, the feet), a cold candle stub at the head and the foot
+  bier: (v) => { const s = [], m = v % 2 ? 'dark' : 'stone', sh = v % 3 === 2 ? 'canvas' : 'cream';
+    s.push(box(.18, .22, 0, 1.82, .78, 3, m), box(.24, .27, 3, 1.76, .73, 9, m, {dots: ['moss', .05]}), box(.14, .2, 9, 1.86, .8, 11.4, m));
+    s.push(ell(1.05, .5, 13, .62, .2, 3.4, sh), sph(.4, .5, 14.6, 3, sh), ell(1.02, .5, 16.2, .12, .11, 1.4, sh, {noLine: true}), ell(1.62, .44, 14.2, .06, .05, 1.8, sh, {noLine: true}), ell(1.62, .56, 14.2, .06, .05, 1.8, sh, {noLine: true}));
+    for (const [x, y] of [[.2, .26], [1.8, .74]]) s.push(cyl(x, y, .07, 11.4, 12, 'cream', {noLine: true}), cyl(x, y, .04, 12, 16, 'cream', {noLine: true}));
+    return {w: 2, h: 1, solids: s}; },
+  // a coal bin against a forge's wall (1x1): three plank sides, the coal heaped in it and spilled at its mouth, a shovel
+  coalbin: (v) => { const s = [], m = v % 2 ? 'char' : 'oak';
+    s.push(box(.08, .1, 0, .92, .18, 13, m), box(.08, .18, 0, .16, .74, 11, m), box(.84, .18, 0, .92, .74, 11, m), box(.16, .18, 0, .84, .72, 1.2, m, {noLine: true}));
+    for (const z of [3, 8]) s.push(box(.07, .09, z, .93, .19, z + 1.1, 'iron', {noLine: true}));
+    s.push(ell(.5, .42, 4, .32, .26, 8.5, 'coal'), ell(.44, .66, .6, .26, .14, 2.2, 'coal', {noShadow: true}), ell(.66, .78, .3, .1, .07, 1.2, 'coal', {noShadow: true}));
+    s.push(rod([.7, .62, 1.4], [.78, .3, 17], .6, 'oak'), obox([.68, .7, 1.2], [1, 0, 0], [0, .97, -.24], [0, .24, .97], 1.6, 2.2, .35, 'iron'));
+    return {w: 1, h: 1, solids: s}; },
+  // a frost vault's urns (1x1): a great urn of dark stone and a small one beside it, rimed white on their shoulders and
+  // rims, ice at their feet; v odd the small one lies broken
+  rimeurn: (v) => { const s = [], urn = (x, y, h, r) => { s.push(cone(x, y, r*.5, r*.8, 0, h*.22, 'dark', {dots: ['rime', .12]}), ell(x, y, h*.5, r, r, h*.32, 'dark', {dots: ['rime', .22]}), cone(x, y, r*.42, r*.36, h*.76, h*.9, 'dark'), cone(x, y, r*.4, r*.62, h*.9, h, 'dark'),
+      ell(x, y, h*.66, r*.86, r*.86, h*.14, 'rime', {noLine: true}), cyl(x, y, r*.58, h - .6, h + .6, 'rime', {noLine: true})); };
+    urn(.4, .38, 22, .22); if (v & 1){ s.push(obox([.72, .66, 3], [.8, .6, 0], [-.6, .8, 0], [0, 0, 1], 4.6, 3.2, 3, 'dark', {dots: ['rime', .3]}), ell(.58, .78, .6, .06, .05, 1.2, 'dark')); } else urn(.72, .66, 13, .14);
+    s.push(ell(.52, .52, .2, .4, .34, .9, 'ice', {noShadow: true, noLine: true}), cone(.2, .56, .04, 0, 0, 4, 'ice', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // a wreck's ribs (2x1, along its wall): the keel half sunk in the sand, the ribs of one side rising and curving in, a
+  // few planks still nailed on, the far side broken off short; grey weathered timber
+  hullribs: (v) => { const s = [], m = v % 2 ? 'grey' : 'oak';
+    s.push(ell(1, .52, 0, .95, .32, 1.6, 'earth', {noShadow: true, noLine: true}), obox([1, .52, 1.2], [1, 0, 0], [0, 1, 0], [0, 0, 1], .92*K, .06*K, 1.8, m), rod([1.88, .52, 1], [1.96, .48, 30], 1.8, m));
+    for (let i = 0; i < 5; i++){ const x = .26 + i*.36, t = i === 4 ? .62 : 1 - (i % 2)*.14;
+      s.push(rod([x, .52, 1.5], [x, .3, 11*t], 1.6, m), rod([x, .3, 11*t], [x, .22, 22*t], 1.5, m), rod([x, .22, 22*t], [x, .28, 30*t], 1.3, m), rod([x, .52, 1.5], [x, .68, 6 + (i % 2)*3], 1.4, m)); }
+    s.push(box(.2, .27, 13, 1.4, .31, 16, m), box(.6, .21, 21, 1.1, .25, 23.6, m), rod([.3, .78, .6], [1.2, .86, .6], 1, 'rope', {noLine: true}));
+    return {w: 2, h: 1, solids: s}; },
+  // a coil of rope on the floor (1x1): three turns laid flat, one on another, its end trailing; a pulley block beside it
+  ropecoil: (v) => { const s = [], x = .44, y = .46;
+    [[.32, 0], [.3, 2], [.25, 4]].forEach(([r, z]) => s.push(cyl(x, y, r, z, z + 1.9, 'rope', {cut: [cyl(x, y, r - .085, z - 1, z + 4, 'rope')]})));
+    s.push(rod([x + .2, y + .14, .9], [.86, .8, .7], .85, 'rope', {noLine: true}));
+    if (!(v & 1)) s.push(box(.74, .18, 0, .88, .3, 4.6, 'oak'), cyl(.81, .24, .05, 1.4, 3.4, 'iron', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // a beast's nest in a den (1x1): a ring of sticks and old bones round a hollow of straw and fur, a gnawed skull at its lip
+  nest: (v) => { const s = []; s.push(cone(.5, .52, .32, .38, 0, 5, 'bark', {cut: [ell(.5, .52, 6.4, .27, .23, 4.4, 'bark')]}), ell(.5, .52, 2.2, .26, .22, 1.2, v % 2 ? 'mane' : 'straw', {noLine: true}));
+    for (let k = 0; k < 14; k++){ const a = k/14*Math.PI*2 + (v % 3)*.3, r0 = .3 + (k % 3)*.04, r1 = .5 - (k % 2)*.06; s.push(rod([.5 + Math.cos(a)*r0, .52 + Math.sin(a)*r0*.9, 4 + (k % 3)], [.5 + Math.cos(a + .9)*r1, .52 + Math.sin(a + .9)*r1*.9, .8 + (k % 4)], .8, k % 4 === 1 ? 'bone' : k % 2 ? 'bark' : 'char')); }
+    skull(.8, .8, 2, 2.2, s); longbone(.12, .66, .32, .9, .8, s);
+    return {w: 1, h: 1, solids: s}; },
+  // a culvert in a sewer's wall (1x1, its back to the wall): an arched outlet in dressed stone at the floor, iron bars
+  // across it, a trickle of dark water out over a slimed lip into a puddle
+  culvert: (v) => { const s = [], y0 = .06, y1 = .3;
+    s.push(box(.06, y0, 0, .94, y1, 24, 'stone', {cut: [box(.24, 0, 0, .76, y1 + .1, 10, 'stone'), rod([.24, .5*y1, 10], [.76, .5*y1, 10], 6.6, 'stone', {cut: []})], dots: ['moss', .07]}));
+    s.push(box(.04, y0, 24, .96, y1 + .04, 26.6, 'stone'), box(.24, y0, 0, .76, y0 + .04, 16, 'dark', {noLine: true}));
+    for (const x of [.32, .44, .56, .68]) s.push(cyl(x, y1 - .04, .02, 0, 15.5, 'iron', {noLine: true}));
+    s.push(box(.26, y1 - .06, 9, .74, y1 - .02, 10.2, 'iron', {noLine: true}), box(.2, y1, 0, .8, y1 + .12, 1.4, 'slime'), ell(.5, .58, .1, .3, .2, .5, 'dwater', {noShadow: true, noLine: true}), box(.44, y1 - .02, .4, .56, .52, 1, 'dwater', {noShadow: true, noLine: true}));
+    return {w: 1, h: 1, solids: s}; }});
+
+
 function scaleZ(S, f){ return S.map(q => { const t = Object.assign({}, q); t.bb = [q.bb[0], q.bb[1], q.bb[2]*f, q.bb[3], q.bb[4], q.bb[5]*f];
   if (q.k === 'poly') t.pl = q.pl.map(([a, b, c, d]) => { const l = Math.hypot(a, b, c/f); return [a/l, b/l, c/f/l, d/l]; });
   else if (q.k === 'cone'){ t.z0 = q.z0*f; t.z1 = q.z1*f; }

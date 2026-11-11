@@ -147,6 +147,11 @@ export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'la
   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
+  // a dungeon room's standing dressing (iq-m5-209, view/dundress.js): drawn beside the walls by the view, never where the party
+  // goes, so nobody works at it; what a dungeon of that kind has gathered, looked at in passing
+  boneshelf: 'an ossuary\'s shelves of bones, never touched', bier: 'the dead laid out on a bier, never touched', coalbin: 'a dead forge\'s coal, left in its bin',
+  rimeurn: 'urns rimed over in a frost vault, never touched', hullribs: 'a wreck\'s ribs in the sand', ropecoil: 'a coil of rope left on the floor', nest: 'a beast\'s nest in its den',
+  culvert: 'a sewer\'s outlet in the wall, its grate rusted shut',
   // the new country (iq-m5-187): ways walked over, the deep's dressing, lights and marks looked at
   ropebridge: 'a bridge walked over (the walkers are its use)', chainpath: 'a ledge walked along, the chain held in passing', walkway: 'a walkway walked over between the halls',
   minepillar: 'a pillar holding up the hall\'s rock', lampniche: 'a lamp burning in the wall, lit by the trek when it is relit', oreboat: 'a barge left in the flooded workings',

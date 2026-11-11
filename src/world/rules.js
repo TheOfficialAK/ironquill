@@ -364,6 +364,10 @@ export const SCALE = {
   gianttree: {h: [24, 26.7], across: [4, 4]}, treehall: {h: [3.2, 4.6], across: [3, 3], door: DOORWAY}, walkway: {h: [1.6, 2.6]}, lanternpost: {h: [1.3, 1.9]},
   stormhut: {h: [1.3, 1.9], across: [2, 2], door: DOORWAY}, shieling: {h: [1.1, 1.6], across: [2, 2], door: DOORWAY}, ropebridge: {h: [.45, .9], across: [3, 3]}, chainpath: {h: [.5, 1.2]},
   minepillar: {h: [3.6, 5.2]}, lampniche: {h: [.7, 1.1]}, oreboat: {h: [.25, .6], across: [3, 3]}, bellows: {h: [1.8, 2.6], across: [3, 3]}, cairn: {h: [.4, 1.1]},
+  // a dungeon room's standing dressing (iq-m5-209, view/dundress.js): an ossuary's shelves over a man's head, a bier's
+  // slab at the knee with the dead on it, a coal bin at the thigh, a great urn to the chest, a wreck's ribs over a man,
+  // a coil of rope and a nest at the ankle, a culvert's arch at the shoulder
+  boneshelf: {h: [1.2, 1.7]}, bier: {h: [.5, .9], across: [2, 2]}, coalbin: {h: [.5, .9]}, rimeurn: {h: [.7, 1.1]}, hullribs: {h: [1, 1.5], across: [2, 2]}, ropecoil: {h: [.12, .35]}, nest: {h: [.12, .4]}, culvert: {h: [.85, 1.25]},
   // their country's nature
   larch: {h: [2, 2.9]}, krummholz: {h: [.4, .9], across: [2, 2]}, juniper: {h: [.25, .6]}, meadow: {h: [.05, .3]}, scree: {h: [.05, .3]},
   drift: {h: [.1, .45]}, windcrust: {h: [.02, .15]}, serac: {h: [.9, 2], across: [2, 2]}, crevasse: {h: [.01, .15], across: [2, 2]}, cornice: {h: [.25, .7], across: [2, 2]}, icefall: {h: [1.6, 2.8], across: [2, 2]},
