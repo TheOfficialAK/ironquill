@@ -113,6 +113,7 @@ pilot; **7B, the story epics are added on top of Acts III to V's steps, so the s
 | E8 Checks and the long road | The epics' police check, the UI audit's cases, tips and the handbook pages; the long road measured with and without epics. (The dungeon nights' effect on the long road was left unmeasured on the user's word on 4 Nov; take it in here.) | same; checkpoint iq-m5-130 |
 
 ### 3b. The lushness and realism pass
+**Built in iq-m5-191** (branch `work-lush191`; `docs/m5-living.md`, `docs/lush191/`): all five parts below; open questions listed there.
 | Part | Agreed | Source |
 |---|---|---|
 | A fuller realm map: hedgerows, stone walls, farmsteads, windmills, wells, fences, flowers, rocks, ruins and wildlife; travellers and other heroes on the roads; no open grass between features. The same for the hall and the dungeons. (iq-m5-087 began this with clusters and farmsteads.) | 27 Oct | CLAUDE.md "Next", lushness |
