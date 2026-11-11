@@ -8,6 +8,7 @@
 //          urgent notice read, an offered quest once the quest book is opened); the tip 'waits' without a HOW
 // Run on its own: node tools/police/waits.mjs
 import { F, read } from './lib.mjs';
+import { setupFail } from './honest.mjs';      /* a check that cannot set up its case fails (iq-m5-213) */
 const imp = p => import(new URL('../../' + p, import.meta.url));
 
 export async function data(){
@@ -49,7 +50,7 @@ export async function data(){
   // an offered quest: in a guild played on, once one is offered; gone once the quest book is opened
   { const { player } = await imp('tools/police/sim.mjs'), P = await player(5150); let O = null;
     for (let h = 0; h < 24*20 && !O; h++){ P.advance(RE.HOUR); if (h % 6 === 0) O = W.waitsOf(P.g, {}).find(w => w.id === 'offer'); }
-    if (!O) out.push(F('info', 'waits', 'No quest was offered in 20 days of play (seed 5150): the offered quest\'s dot was not tried.', at));
+    if (!O) out.push(setupFail('waits', 'No quest was offered in 20 days of play (seed 5150): the offered quest\'s dot was not tried.', at));
     else { all.push(O); check('An offered quest has no QUESTS button.', O.open && O.open.k === 'quests' && O.chip === 'QUESTS');
       W.markSeen(O.keys || [O.key]); check('An offered quest still shows once the quest book was opened.', !W.waitsOf(P.g, {}).some(w => w.id === 'offer' && (O.keys || []).includes(w.key))); } }
   W.forgetSeen();

@@ -19,7 +19,7 @@
 import { DAY, HOUR, dayNo } from './realm.js';
 import { hashSeed } from './rng.js';
 import { resolveRaid } from './run.js';
-import { raidDefenders, homeAdvantage, hallTre, vaultTier } from './vault.js';
+import { raidDefenders, homeAdvantage, hallTre, vaultTier, wardensAt, warbandSize, RAID_TUNE } from './vault.js';
 import { guildLevel, injured, oldBeds } from './hall.js';
 import { cultParty } from './cult.js';
 import { ORDERS, orderOf, orderByYou } from './muster.js';
@@ -49,11 +49,12 @@ export function readDefence(g, P, home, guard){
   const was = L.map(z => z.raidCall); for (const z of L) if (guard.has(z.id)) z.raidCall = z.raidCall || {read: true};
   let defenders; try { defenders = raidDefenders(g, hr, away); } finally { L.forEach((z, i) => { if (was[i] === undefined) delete z.raidCall; else z.raidCall = was[i]; }); }
   if (!defenders.length) return {p: 0, n: READ.seeds, defenders};
-  const base = {level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders,
+  const base = {level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders, wardens: wardensAt(g, hr),
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr)};
   const top = q.heroes.slice().sort((a, b) => b.lv - a.lv).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
   let held = 0;
-  for (let k = 0; k < READ.seeds; k++){ const n = Math.max(3, Math.min(6, q.heroes.length - (k % 2)));
+  const most = warbandSize(g, q, {int: () => 0});      // (iq-m5-218, G5: the warband as many as they may bring, and one fewer)
+  for (let k = 0; k < READ.seeds; k++){ const n = Math.max(Math.min(q.heroes.length, RAID_TUNE.min), most - (k % 2));
     const run = resolveRaid(clone(Object.assign({}, base, {seed: hashSeed('raidread', q.id, P.at | 0, k) >>> 0, raiders: top.slice(0, n)})));
     if (run.result.won) held++; }
   return {p: held / READ.seeds, held, n: READ.seeds, defenders};
@@ -84,16 +85,16 @@ export function raidCall(g, P, recall){
   for (const {q, hb} of reach){ if (out.called.length >= READ.most || cur.held >= READ.fair) break;
     const h2 = new Set(home); if (hb.turn) for (const n of q.members) h2.add(n); const g2 = new Set(guard); g2.add(q.id);
     const next = readDefence(g, P, h2, g2);
-    if (sig(next.defenders) === sig(cur.defenders)){ out.capped = out.capped || next.defenders.length >= oldBeds(g); continue; }      // under the defence's cap it would change nothing
+    if (sig(next.defenders) === sig(cur.defenders)){ out.capped = out.capped || next.defenders.length >= RAID_TUNE.bell + next.defenders.filter(d => d.post === 'guard').length; continue; }      // under the defence's cap it would change nothing
     guard.add(q.id); if (hb.turn) for (const n of q.members) home.add(n); cur = next;
     out.called.push({id: q.id, name: q.name, turn: hb.turn, by: hb.at, own: orderByYou(q) ? q.order : null}); }
   out.held = cur.held;
   for (const c of out.called){ const q = L.find(z => z.id === c.id); q.raidCall = {by: P.name, at: P.at, was: orderOf(q)};
     if (c.turn) recall(g, q, 'the Steward calls it home to guard the hall'); }
   const who = P.cult ? 'the Ashen Cult\'s assault' : `${P.name}'s raid`, col = (P.cols || [])[0];
-  if (out.called.length) feed(g, `The Steward calls ${and(out.called.map(c => c.name))} home to guard the hall against ${who}: without ${out.called.length === 1 ? 'it' : 'them'} the hall would very likely fall.${out.held >= READ.fair ? ' Now it should be a fair fight.' : ' Even so it will be hard.'}`, {bad: out.held < READ.fair, col});
-  else if (out.capped) feed(g, `The Steward reads the hall's defence against ${who} as weak, but no squad would help: a raid is fought by as many as the old barracks held (${oldBeds(g)}), and they are home.`, {bad: true, col});
-  else if (out.late.length || out.yours.length) feed(g, `The Steward reads the hall's defence against ${who} as weak${out.late.length ? `, and no squad can be back in time` : ''}${out.yours.length ? `${out.late.length ? '; ' : ', and '}the Charter leaves ${and(out.yours)} on your orders` : ''}.`, {bad: true, col});
+  if (out.called.length) feed(g, `The Steward calls ${and(out.called.map(c => c.name))} home to guard the hall against ${who}: without ${out.called.length === 1 ? 'it' : 'them'} the hall would very likely fall.${out.held >= READ.fair ? ' Now it should be a fair fight.' : ' Even so it will be hard.'}${out.late.length ? ` ${and(out.late)} cannot be home before the raiders arrive and ${out.late.length === 1 ? 'carries' : 'carry'} on with ${out.late.length === 1 ? 'its' : 'their'} orders.` : ''}`, {bad: out.held < READ.fair, col});
+  else if (out.capped) feed(g, `The Steward reads the hall's defence against ${who} as weak, but no squad would help: a raid is fought by the watch on post and up to ${RAID_TUNE.bell} who answer the bell, and they are home.`, {bad: true, col});
+  else if (out.late.length || out.yours.length) feed(g, `The Steward reads the hall's defence against ${who} as weak${out.late.length ? `, and ${and(out.late)} cannot be home before the raiders arrive, so ${out.late.length === 1 ? 'it carries' : 'they carry'} on with ${out.late.length === 1 ? 'its' : 'their'} orders` : ''}${out.yours.length ? `${out.late.length ? '; ' : ', and '}the Charter leaves ${and(out.yours)} on your orders` : ''}.`, {bad: true, col});
   return out;
 }
 /* the call ends after the raid and the two days of protection (or when the scouts go with no raid): each squad back to
@@ -110,12 +111,12 @@ export function callLine(g){ const R = g.realm.raids || {}, P = R.plan || R.live
   const n = I.called.length;
   if (n) return `The Steward called ${and(I.called.map(c => c.name))} home to guard the hall: his reading of the defence went from ${I.before} held of ${I.n} to ${I.held} of ${I.n}.`;
   if (I.before >= READ.fair) return `The Steward reads the defence as a fair fight (${I.before} held of ${I.n}): no squad called home.`;
-  if (I.capped) return `The defence reads weak (${I.before} held of ${I.n}), but a raid is fought by as many as the old barracks held (${oldBeds(g)}), so no squad would help.`;
+  if (I.capped) return `The defence reads weak (${I.before} held of ${I.n}), but a raid is fought by the watch on post and up to ${RAID_TUNE.bell} who answer the bell, so no squad would help.`;
   return `The defence reads weak (${I.before} held of ${I.n}), and no squad could be called home in time.`; }
 export const CALL_TIPS = {
-  raidCall: {title: 'Squads called home for a raid', what: 'When scouts are seen, the Steward reads how the hall would fare. If it would very likely fall, he calls home just enough squads to make it a fair fight, those back in time first.', forWhat: 'So the hall holds without calling everyone home. Called squads guard it, then go back to their orders after the protection.',
-    how: 'It happens by itself; the feed, the Muster board and the treasure room say whom he called. The Charter\'s SQUADS IN A RAID decides whether he may call squads on your orders.'},
-  'raidCall:on': {title: 'Any squad', what: 'The Steward may call home squads you gave an order to, for the raid only.', forWhat: 'The hall comes first; your order comes back after the raid.', how: 'Choose it on the Charter (GUILD, then CHARTER), under SQUADS IN A RAID.'},
+  raidCall: {title: 'Squads called home for a raid', what: 'When scouts are seen, the Steward reads how the hall would fare. If it would very likely fall, he calls home just enough squads to make it a fair fight, only those that can be home before the raiders arrive, nearest first.', forWhat: 'So the hall holds without calling everyone home. Called squads guard it, then go back to their orders after the protection.',
+    how: 'It happens by itself; the feed and the Muster board say whom he called. The Charter\'s SQUADS IN A RAID says if he may call squads on your orders. He calls only squads that can be home before the raiders arrive; the rest carry on.'},
+  'raidCall:on': {title: 'Any squad', what: 'The Steward may call home squads you gave an order to, for the raid only, if it can be home before the raiders arrive.', forWhat: 'The hall comes first; your order comes back after the raid.', how: 'Choose it on the Charter (GUILD, then CHARTER), under SQUADS IN A RAID.'},
   'raidCall:off': {title: 'Only his own', what: 'The Steward calls home only squads whose orders he set; yours stay as you set them, even if the hall may fall.', forWhat: 'For when you want your squads\' orders kept whatever comes.', how: 'Choose it on the Charter (GUILD, then CHARTER), under SQUADS IN A RAID.'},
   raiders: {title: 'Raiders on the road', what: 'The raiding party, riding from its own guild\'s home to the hall along the roads: by day, camped by the road at night. It strikes when it arrives.', forWhat: 'So you can see where the attackers are and how long the hall has.',
     how: 'Tap them on the realm map for who they are, how many and when they arrive. Guards on post and squads at home help the defence; the Steward calls squads home if the hall would very likely fall.'}};

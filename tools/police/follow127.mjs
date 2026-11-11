@@ -16,6 +16,7 @@
 //          (inside only after its road), one guild at a time, and the continuity engine finds no break
 // Run on its own: node tools/police/follow127.mjs
 import { F } from './lib.mjs';
+import { setupFail } from './honest.mjs';      /* a check that cannot set up its case fails (iq-m5-213) */
 import { player } from './sim.mjs';
 import { lateGuild } from './treasury.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -122,7 +123,7 @@ export async function rivals({guilds = 2, days = 90} = {}){
         for (const q of on){ if (seen.has(q.trip)) continue; seen.add(q.trip); const a = RV.rivalAt(g, q); if (a && a.phase === 'in' && q.trip.oh > 0){ breaks++; ex = ex || `${q.name} inside the moment it set out`; } } } }
     pulled += (g.realm.rivals || {}).pulled || 0; }
   if (breaks) out.push(F('error', 'rivals', `A rival party drawn to the Company's dungeon broke continuity (${ex}).`, at, 'Nobody appears anywhere without travelling there.'));
-  if (!pulled) out.push(F('warn', 'rivals', `No rival guild was drawn to the Company's dungeon in ${guilds} guilds' ${days} days.`, at));
+  if (!pulled) out.push(setupFail('rivals', `No rival guild was drawn to the Company's dungeon in ${guilds} guilds' ${days} days.`, at));
   out.push(F('info', 'rivals', `${guilds} guilds, ${days} days: ${pulled} rival parties set out for the Company's dungeon, each from its own home along the roads.`, at));
   return out; }
 

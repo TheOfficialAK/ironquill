@@ -1,5 +1,14 @@
 {
- "about": "Failures the watchdogs find that another build is already fixing (tools/police/watch.mjs): reported as a warning naming the owner until the entry expires, an error after. Each: the check (or any), a pattern its text matches, the owning build, why, and the expiry date.",
+ "about": "Two lists. known: failures on main owned by a build in flight (iq-m5-213, read by tools/police/known.mjs): the policing, the tiers and the engine pass fail on any error not listed and on any entry past its expiry; case is words in the finding or /a regex/. entries: the watchdogs' own (iq-m5-232, read by tools/police/watch.mjs): Failures the watchdogs find that another build is already fixing (tools/police/watch.mjs): reported as a warning naming the owner until the entry expires, an error after. Each: the check (or any), a pattern its text matches, the owning build, why, and the expiry date.",
+ "known": [
+  {
+   "check": "tools:release checks",
+   "case": "/The UI audit: .* · tab-heroes-stash: edge: \"[^\"]*(materials the forge lacked|lacked sent for)[^\"]*\" crosses a slate/",
+   "owner": "work-uifix203",
+   "expires": "2026-11-25",
+   "why": "The stash's forge-materials line crosses its slate on the iPhone 17 Pro installed (a target phone), as well as on the SE and the small Android (no longer targets once work-uiguard215 changes the audit's phones); the UI fixes' build owns it."
+  }
+ ],
  "entries": [
   {
    "check": null,

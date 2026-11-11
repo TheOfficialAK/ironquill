@@ -12,7 +12,8 @@ import { ROOT, F } from './lib.mjs';
 const imp = f => import(path.join(ROOT, f));
 
 export async function data(){
-  const out = [], R = await imp('src/sim/relics.js'); if (typeof globalThis.Image === 'undefined') globalThis.Image = class {};
+  if (typeof globalThis.Image === 'undefined') globalThis.Image = class {};      /* before the imports (iq-m5-213: it had leaned on a stub an earlier check left) */
+  const out = [], R = await imp('src/sim/relics.js');
   const A = await imp('src/view/relicart.js'), ids = Object.keys(R.RELICS), at = 'src/sim/relics.js';
   for (const id of ids){ const N = R.RELICS[id], I = A.RELIC_ICONS[id];
     if (!I || I.length !== 11 || I.some(row => row.length !== 11 || /[^ oabc]/.test(row))) out.push(F('error', 'relics', `The relic ${N[0]} has no 11 x 11 icon.`, 'src/view/relicart.js RELIC_ICONS'));

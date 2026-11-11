@@ -23,7 +23,7 @@ import { collBoon } from './collections.js';      // the books' boons under one 
 import { checkDeeds, markDeed } from './deeds.js';
 import { fameAfter } from './fame.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText } from './items.js';
-import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND } from './hall.js';
+import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND, forgeFx } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
 import { joinStage } from './newtalk.js';      // a newcomer's place in the Company, for their talk (iq-m5-147)
 import { entState, GRADES } from './realm.js';
@@ -327,7 +327,7 @@ export function salvage(g, uid){
   noteFate(g.stash[i], 'salvaged'); return salvageRaw(g, i);
 }
 function salvageRaw(g, i){
-  const y = salvageYield(g.stash[i]), f = (1 + .25*((g.rooms || {}).forge || 0) + .1*((g.perks || {}).forge || 0)) * (1 + relicPower(g, 'salvage')); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }
+  const y = salvageYield(g.stash[i]), f = (1 + forgeFx((g.rooms || {}).forge || 0).salv + .1*((g.perks || {}).forge || 0)) * (1 + relicPower(g, 'salvage')); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }
   g.stash.splice(i, 1); return y;
 }
 /* a grave wound: out for about a week (the infirmary and the Heart's relic shorten it), a scar chosen from the contract's

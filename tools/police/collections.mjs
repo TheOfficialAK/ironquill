@@ -9,6 +9,7 @@
 //         Fame's counts only grow; and at each contract the same settle with every boon at its most against none: the
 //         same renown and the same XP to the point, only the gold may differ
 import { F, read } from './lib.mjs';
+import { setupFail } from './honest.mjs';      /* a check that cannot set up its case fails (iq-m5-213) */
 import { player } from './sim.mjs';
 import fs from 'fs';
 import zlib from 'zlib';
@@ -55,7 +56,7 @@ export async function data(){
       if (g.realm.feed.length !== fl) err(`${b}/${f}: the first reading of an old save wrote ${g.realm.feed.length - fl} lines in the feed.`, 'src/sim/deeds.js');
       if ((g.trophies || []).some(t => t.grade === 1 && !t.named) && !D.deedDone(g, 'master1')) err(`${b}/${f}: a Grade I master in the trophies, but the deed is not read back.`, 'src/sim/deeds.js');
       FA.fixFame(g); if ((g.trophies || []).some(t => t.grade === 1 && !t.named) && !g.fame.firsts[1]) err(`${b}/${f}: the Hall of Fame did not read its first clear from the trophies.`, 'src/sim/fame.js'); }
-    if (!n) out.push(F('warn', AREA, 'No old saves in the corpus to read deeds back from.', 'tools/savecorpus')); } catch (e) { err('Reading the corpus failed: ' + e.message, 'tools/savecorpus'); }
+    if (!n) out.push(setupFail(AREA, 'No old saves in the corpus to read deeds back from.', 'tools/savecorpus')); } catch (e) { err('Reading the corpus failed: ' + e.message, 'tools/savecorpus'); }
   return out;
 }
 
@@ -88,7 +89,7 @@ export async function sim({quick} = {}){
     if (!boards()) err('The great hall\'s honours board did not go up for the guild\'s first clear.', 'src/view/hallmap.js');
     if (hm.L !== L0 || [...hm.walkers.values()].some((w, i) => w.job !== jobs[i])) err('A new honour rebuilt the Guild Quarter and reset everyone in it.', 'src/view/hallmap.js'); }
   catch (e) { err('The Quarter could not be played headless for the honours: ' + e.message, 'src/view/hallmap.js'); }
-  if (!compared) out.push(F('warn', AREA, 'No contract was settled to compare the boons against.', 'tools/police/collections.mjs'));
-  if (!deeds) out.push(F('warn', AREA, 'Guilds played for weeks did no deed at all.', 'src/sim/deeds.js'));
+  if (!compared) out.push(setupFail(AREA, 'No contract was settled to compare the boons against.', 'tools/police/collections.mjs'));
+  if (!deeds) out.push(setupFail(AREA, 'Guilds played for weeks did no deed at all.', 'src/sim/deeds.js'));
   return out;
 }
