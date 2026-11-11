@@ -4133,6 +4133,6 @@ The equipment spec's third build (`docs/m5-equipment-spec.md`, signed off 7 Nov:
 
 **Found on the way:** a piece picked up in a fight was told in the chronicle as "(+0.11879956231542885 power)" since G2 changed the Steward's gain to the card's share (`sim/run.js obtain`); it now says the gain in the card's own number ("+12% damage a second", `gainWords`).
 
-**Merges:** with main at iq-m5-186 (squads at scale, places as scenes, UI 4) and iq-m5-192; the atlas rebuilt through the pipeline each time main's art changed (main's sprites in place pixel for pixel, the 478 generic legendary sprites appended after `follow194.py`).
+**Merges:** with main at iq-m5-186 (squads at scale, places as scenes, UI 4), iq-m5-192 and iq-m5-197; the atlas rebuilt through the pipeline each time main's art changed (main's sprites in place pixel for pixel, the generic legendary sprites appended last, after `backs191.py`); with iq-m5-195's true back views the legendary and ancestral shields, quivers and lutes have their backs too (36 more, `gear182.py` with the back switch; `tools/police/gearG3.mjs` holds them), 514 sprites in all.
 
 **Signed off (the user, 11 Nov, all four as built):** the Armourer's Roll never learns a named unique's power; the named uniques stay about one legendary find in five and one ancestral in three (`UNIQUE_SHARE`); a filled page of the Roll gives that calling +2% damage and +2% healing for good (`ROLL_PAGE`); imprinting stays the player's choice only (the Steward salvages a spare legendary for the Roll but never imprints).
