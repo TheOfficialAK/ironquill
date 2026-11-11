@@ -211,16 +211,27 @@ Object.assign(CYCLES, {
 });
 for (const k of ['fish', 'pipe', 'pipesit', 'sweep', 'cardsit']) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 export const QUARTER_POSES = ['fish', 'pipe', 'pipesit', 'sweep', 'cardsit'];
+/* a room being raised in the Guild Quarter (iq-m5-198, view/buildsite.js): a mason's mallet on the chisel held to a
+   course (the far hand on the chisel), a dressed block carried at the chest in both hands (walking too), the gin pole's
+   rope hauled hand over hand, a timber sawn on its trestle (the far hand steadying it) */
+Object.assign(CYCLES, {
+  mallet: [{ar: [-1.5, 1, -1], bk: [2, 0], hd: [1, 1], tool: 'mallet'}, {ar: [-1.0, 2, 0], bk: [2, 0], hd: [1, 1], tool: 'mallet'}, {ar: [-.55, 2, 1], bk: [2, 0], hd: [1, 1], g: [1, 0], tool: 'mallet'}, {ar: [-.7, 2, 0], bk: [2, 0], hd: [1, 1], tool: 'mallet'}],
+  haul: [{ar: [-1.2, 2, 0], bk: [2, 0], tool: 'block', g: [0, 1]}],
+  hoist: [{ar: [-2.6, 0, -3], bk: [0, -2], hd: [0, -1], tool: 'rope'}, {ar: [-2.2, 1, -2], bk: [1, -3], hd: [0, -1], tool: 'rope'}, {ar: [-1.6, 1, -1], bk: [1, -2], g: [0, 1], tool: 'rope'}, {ar: [-2.2, 1, -2], bk: [0, -3], tool: 'rope'}],
+  saw: [{ar: [-.8, 1, 0], bk: [2, 1], hd: [1, 1], tool: 'saw'}, {ar: [-.8, 3, 0], bk: [2, 1], hd: [1, 1], tool: 'saw'}, {ar: [-.85, 5, 0], bk: [2, 1], hd: [1, 1], g: [1, 0], tool: 'saw'}, {ar: [-.8, 3, 0], bk: [2, 1], hd: [1, 1], tool: 'saw'}]
+});
+export const SITE_POSES = ['mallet', 'haul', 'hoist', 'saw'];
+for (const k of SITE_POSES) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 export const USE_POSES = ['crank', 'pump', 'sort', 'wash', 'wipe', 'tap', 'grind', 'chop', 'scatter', 'mend', 'leanon', 'weavesit', 'spinsit'];
 for (const k of USE_POSES) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 /* the poses sat on a seat (view/seating.js: a sitter is drawn at the hip, its back turned or not) */
 export const SIT_WORK = new Set(['sit', 'sipsit', 'eatsit', 'readsit', 'writesit', 'dicesit', 'talksit', 'soaksit', 'pipesit', 'cardsit']);
 /* the poses that are also carried while walking (the legs walk, the arms keep it): a barmaid's tankard, a sack */
-export const WALK_HOLD = {serve: 'serve', sack: 'sack', pipe: 'pipe'};
+export const WALK_HOLD = {serve: 'serve', sack: 'sack', pipe: 'pipe', haul: 'haul'};
 /* how fast a work's frames loop, cycles a second (the rest at .8) */
 export const WORK_RATE = {pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, talk: .55, point: .45,
   hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3,
-  fish: .3, pipe: .22, pipesit: .22, sweep: 1.1, cardsit: .3, crank: .55, pump: .9, sort: .3, wash: .8, wipe: .9, tap: .35, grind: 1.4, chop: .85, scatter: .7, mend: 1.6, leanon: .2, weavesit: .9, spinsit: 1.1};
+  mallet: 1.5, haul: .3, hoist: .7, saw: 1.6, fish: .3, pipe: .22, pipesit: .22, sweep: 1.1, cardsit: .3, crank: .55, pump: .9, sort: .3, wash: .8, wipe: .9, tap: .35, grind: 1.4, chop: .85, scatter: .7, mend: 1.6, leanon: .2, weavesit: .9, spinsit: 1.1};
 /* life engine activities and closing beats (anim.work) to their pose */
 export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry', rummage: 'rummage', search: 'rummage', browse: 'browse', study: 'browse',
   kneel: 'kneel', bind: 'bandage', bandage: 'bandage', light: 'kneel', mourn: 'mourn', sit: 'sit', pray: 'pray', wave: 'wave', salute: 'salute',
@@ -231,7 +242,9 @@ export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry',
   // iq-m5-155 (src/world/uses.js): using the furniture
   crank: 'crank', pump: 'pump', sort: 'sort', wash: 'wash', wipe: 'wipe', tap: 'tap', grind: 'grind', chop: 'chop', scatter: 'scatter', mend: 'mend', leanon: 'leanon', weavesit: 'weavesit', spinsit: 'spinsit',
   // iq-m5-168 (view/hallmap.js): life in the Guild Quarter
-  fish: 'fish', pipe: 'pipe', pipesit: 'pipesit', sweep: 'sweep', cardsit: 'cardsit'};
+  fish: 'fish', pipe: 'pipe', pipesit: 'pipesit', sweep: 'sweep', cardsit: 'cardsit',
+  // iq-m5-198 (view/buildsite.js): the builders at a room being raised
+  mallet: 'mallet', haul: 'haul', hoist: 'hoist', saw: 'saw'};
 /* the frames of everything above, so the policing can count them */
 export const POSES = Object.assign({}, Object.fromEntries(Object.entries(ATTACKS).map(([k, A]) => ['atk:' + k, A.keys.length])), Object.fromEntries(Object.entries(CYCLES).map(([k, c]) => [k, c.length])));
 /* the attack frames a cached animation is cut into (a frame each 1/8 of its time) */

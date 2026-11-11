@@ -489,10 +489,10 @@ export const CALLS = {
   /* the ground (iq-m5-171) */
   pull:     {say: ['Back to the door!', 'Into the passage, let them come!', 'Back! Make them come to us!', 'Pull back, hold the doorway!'],
              log: ['{L} draws the foes out, then pulls back into the passage: they must come through the doorway.', 'At {L}\'s word the party steps back into the passage to meet them at the doorway.', '{L} draws them out and back into the passage, to take them a few at a time.']},
-  hold:     {say: ['Hold here!', 'Let them come to us!', 'Hold the passage!'],
-             log: ['{L} holds the passage and lets them come.', 'The party holds the passage: the foes must come to them.']},
+  hold:     {say: ['Hold here!', 'Let them come to us!', 'Hold the passage!', 'Nobody steps out!'],
+             log: ['{L} holds the passage and lets them come.', 'The party holds the passage: the foes must come to them.', 'At {L}\'s word nobody steps out of the passage: let them come.', '{L} plants the line in the passage and waits for them.']},
   regroup:  {say: ['Back to me!', 'On me, pull together!', 'Fall in on me!', 'Give ground, to me!'],
-             log: ['{L} calls the party back a few paces to regroup.', 'The line gives a little ground and pulls together round {L}.', 'At {L}\'s word they step back together, then press on again.']},
+             log: ['{L} calls the party back a few paces to regroup.', 'The line gives a little ground and pulls together round {L}.', 'At {L}\'s word they step back together, then press on again.', 'The party gives a few paces at {L}\'s call and closes up again.', '{L} pulls the line back a step to stop it coming apart.']},
   help:     {say: ['Help me!', 'Get it off me!', 'I\'m beset, help!', 'On me, quickly!']},
   door:     {say: ['Break through!', 'Force the door!', 'Through them!', 'Drag them out!'],
              log: ['They throw themselves at the doorway.', 'The brutes try to force their way through the doorway.']},

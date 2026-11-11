@@ -182,10 +182,35 @@ export async function rendered(lines){
    too often, names in too many lines, the same line again inside a stay, lines too long for a bubble, battle banter too
    long or too light for how the fight is going, cheer while a friend is down, stagey phrasing, exposition, a hero naming
    themself. The camp's happenings are read too, and reported as counts only (the user keeps them private) */
+/* talk for every new feature (iq-m5-202; the user, 11 Nov: "for any of the new builds and features, ensure the language
+   and conversations engines updates and improves its bank so it encompasses every reaction and change in situation
+   accordingly"): every build since natural talk was set down has its situations in the talk bank (src/sim/talkbank.js
+   FEATURES), and each, forced on in a played guild, gives heroes something to say and an exchange with a reply that
+   follows, through the views' own calls; its battle kinds have every voice; its dungeon exchanges and the wall's posts
+   exist; its live test never throws. A situation with no talk to draw on fails. Counts only: the lines stay private */
+export const SITUATION_BUILDS = ['iq-m5-167', 'iq-m5-169', 'iq-m5-171', 'iq-m5-184', 'iq-m5-185', 'iq-m5-186', 'iq-m5-187', 'iq-m5-188', 'iq-m5-189', 'iq-m5-190', 'iq-m5-191', 'iq-m5-192', 'iq-m5-194', 'iq-m5-195', 'iq-m5-196', 'iq-m5-197', 'iq-m5-206'];
+export const SITUATION_MIN = {say: 3, ex: 2, wired: 1, battle: 13, run: 2, wall: 4, leave: 3};
+export async function situations(cover){
+  const out = [], TB = await imp('src/sim/talkbank.js'), W = await imp('src/sim/wall.js'), at = 'src/sim/talkbank.js', bad = (what, where) => out.push(FR('natural', 'error', 'language', what, where || at, 'The rule: talk for every new feature (11 Nov).'));
+  if (!cover){ cover = {}; const NT = await imp('tools/police/naturaltalk.mjs'); await NT.sampleSituations({cover}); }
+  for (const b of SITUATION_BUILDS) if (!TB.FEATURES[b]) bad(`${b} has no situations in the talk bank (FEATURES): nobody would talk about it.`);
+  let n = 0;
+  for (const [b, F] of Object.entries(TB.FEATURES)){
+    for (const id of F.topics || []){ const c = cover[id]; n++; if (!c){ bad(`${b}: situation ${id} is not in the bank.`); continue; }
+      if (c.threw) bad(`${b}: situation ${id}'s test throws on a played guild (${c.threw}).`);
+      if (c.say < SITUATION_MIN.say) bad(`${b}: situation ${id} gave heroes ${c.say} lines when forced on (at least ${SITUATION_MIN.say}).`);
+      if (c.ex < SITUATION_MIN.ex) bad(`${b}: situation ${id} gave ${c.ex} exchanges with a reply (at least ${SITUATION_MIN.ex}).`);
+      if (c.wired < SITUATION_MIN.wired) bad(`${b}: situation ${id} never reached the views' own talk (heroChat) when forced on.`, 'src/sim/chitchat.js'); }
+    for (const k of F.battle || []){ const c = cover['battle:' + k]; if (!c || c.voices < SITUATION_MIN.battle) bad(`${b}: battle banter ${k} has ${c ? c.voices : 0} of 13 voices.`, 'src/sim/talk.js BATTLE'); }
+    for (const k of F.run || []){ const c = cover['run:' + k]; if (!c || c.ex < SITUATION_MIN.run) bad(`${b}: the dungeon's exchange ${k} has ${c ? c.ex : 0} (at least ${SITUATION_MIN.run}).`, 'src/sim/talkrun.js'); }
+    for (const k of F.wall || []){ const L = W.WALL_CORE[k]; if (!Array.isArray(L) || L.length < SITUATION_MIN.wall) bad(`${b}: the wall has ${L ? L.length : 0} posts on ${k} (at least ${SITUATION_MIN.wall}).`, 'src/sim/wall.js'); }
+    if (F.leave) for (const k of Object.keys(TB.LEAVE_SAY)){ const c = cover['leave:' + k]; if (!c || c.n < SITUATION_MIN.leave) bad(`${b}: leaving together has ${c ? c.n : 0} lines for ${k}.`); } }
+  const C = TB.bankCounts(); out.push(F('info', 'language', `Talk for every new feature: ${SITUATION_BUILDS.length} builds, ${n} situations forced on and heard; the bank holds ${C.say} lines, ${C.ex} exchanges, ${C.folk} for townsfolk, ${C.keeper} for keepers, ${C.house} for the household, ${C.leave} for leaving (counts only).`, at));
+  return out; }
 export const NATURAL = {stampShare: .12, nameShare: .15, repeatShare: .03, long: 84, offtopic: .03, replies: 20};      // (offtopic: the share of answers that may go off the line's topic; replies: the fewest answers to read, iq-m5-192)
 export async function natural(o = {}){
   const out = [], NT = await imp('tools/police/naturaltalk.mjs'), at = 'src/sim/voices.js, src/sim/talk.js, src/sim/mood.js, src/sim/chitchat.js';
-  const streams = await NT.sampleAll({contracts: {grades: o.grades || [1, 4], secs: o.secs || 1200}, scenes: {max: o.scenes || 6}, views: {seeds: [5150], days: o.days || 5, perHour: 4}});
+  const cover = {}, streams = await NT.sampleAll({contracts: {grades: o.grades || [1, 4], secs: o.secs || 1200}, scenes: {max: o.scenes || 6}, views: {seeds: [5150], days: o.days || 5, perHour: 4}, situations: {cover}});      // (the new situations' talk read with the rest; their coverage is its own check, situations())
   // (the lines themselves stay private from the user, like the camp's happenings: findings give counts and where, never
   // a quote; node tools/talkaudit114.mjs --examples=N shows them to whoever is fixing them)
   const R = await NT.readStreams(streams, {examples: 3}), K = R.kinds, n = R.n || 1, ex = k => [...new Set((R.ex[k] || []).filter(e => e.src !== 'camp happenings').map(e => e.src))].join(', ') || 'heard';
