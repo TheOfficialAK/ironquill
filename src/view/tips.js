@@ -45,6 +45,7 @@ import { CARE_TIPS } from '../sim/care.js';
 import { DISPLAY_TIPS } from '../sim/displaytips.js';
 import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
+import { SCENE_TIPS } from './scenetips.js';      // places as scenes, with portraits (iq-m5-185)
 import { WEAR_TIPS } from '../sim/wear.js';
 import { READ_TIPS } from '../sim/itemread.js';
 import { CAMP_TIPS } from '../sim/campnight.js';
@@ -181,12 +182,24 @@ export const TIPS = {
   seats: {title: 'The Company\'s seats', what: 'Room in the Company beside the four founders: a fifth seat at rank C, a sixth at rank A.', forWhat: 'One more hero in every fight, every conversation and every stay; the dungeons grow to match, and some grow larger and deeper.'},
   founder: {title: 'A founder', what: 'One of the four who founded the guild. They ride with the Company for good and cannot be swapped out.', forWhat: 'The Company\'s heart: their voices, their tales, their bonds.'},
   standIn: {title: 'Stand-ins', what: 'A hero who fills an empty seat in the Company.', forWhat: 'Only fills empty seats: the Company waits for its own wounded rather than replace them.'},
-  squads: {title: 'Squads', what: 'Parties of three or four heroes outside the Company, on the Squads job.', forWhat: 'They take their own contracts, a touch under their level and never a Deathmark battle, and now and then quests of their own, and hand the guild a share.'},
+  squads: {title: 'Squads', what: 'Parties of three or four heroes outside the Company, on the Squads job, each under a captain once the guild has a few.', forWhat: 'They work on their standing orders: contracts a touch under their level (never a Deathmark), quests of their own, the hall\'s watch, training. They pay their own wages and hand the guild a share.'},
   findCompany: {title: 'COMPANY', what: 'The tab that shows the Company where it is: the dungeon while a contract plays, its town or forward camp while it stays in one, else the realm map gliding to it, with its card.', forWhat: 'Watching the Company is the game: from anywhere it is one tap. Its card says what it is doing and what comes next, with CHANGE NEXT STOP, QUESTS, PACK and SQUADS.'},
   tabHeroes: {title: 'HEROES', what: 'The tab for the guild\'s people: everyone in the guild with what they are doing, and beside it the STASH, the TAVERN and the RELICS.', forWhat: 'Jobs, gear, recruits and relics in one place, each one tap.'},
   tabMap: {title: 'MAP', what: 'The realm map to look round: places, dungeons, roads and who is on them.', forWhat: 'To find a place or dungeon and send the Company there, and to see the realm\'s news.'},
   tabHall: {title: 'HALL', what: 'The Guild Quarter, the guild\'s seat, with its card: what is being built, a room that can be started now, and BUILD, FORGE, TREASURE ROOM and TROPHIES.', forWhat: 'The hall grows the guild: rooms, gear, the treasure and the trophies.'},
+  waits: {title: 'Something waits for you', what: 'A dot on a tab, and on the chip or tile that leads there: a quest offered, a room to raise, a rival\'s request, an urgent notice, a path to choose, a lent hero\'s day or a haul to read. The tab\'s card leads with a line.', forWhat: 'Seeing at a glance where to look next, without counting anything.'},
   tabGuild: {title: 'GUILD', what: 'The Guild screen: rank, gold and renown, then a tile for each part of the guild, from the Charter and the Treasury to the story, the Bestiary, the other guilds and the Handbook.', forWhat: 'Running the guild as a whole.'},
+  captain: {title: 'Captains', what: 'A hero of level 20 or more with the knack for leading (sharp wits and the traits others follow) who leads a squad. Captains lodge on Captains\' Row once it is raised.', forWhat: 'Every squad past the first few needs one, so the captains decide how many squads the guild can run, up to about twenty-three at a hundred heroes.'},
+  muster: {title: 'The Muster board', what: 'One sheet with every squad on a line: its captain, its standing order, where it is, its record and its purse.', forWhat: 'To see the squads at a glance and change any squad\'s order without running it by hand.'},
+  orders: {title: 'Standing orders', what: 'What a squad does until told otherwise: take contracts, hunt for the Bestiary, work the roads, guard the hall, train, or follow the Company a day behind.', forWhat: 'The Steward sets them each morning by the Charter unless you give one; yours stands until you change it.'},
+  'order:contracts': {title: 'Take contracts', what: 'The squad picks contracts a touch under its level, never a Deathmark battle, and now and then work of its own from a town\'s notice board.', forWhat: 'Gold for its purse and a share for the guild, gear for the stash, XP and kills for the Bestiary.'},
+  'order:bestiary': {title: 'Hunt for the Bestiary', what: 'The squad takes the contracts where the guild\'s Bestiary has most to learn: the families it has met least.', forWhat: 'The Bestiary\'s tiers sooner (a squad\'s kills count half, and share the renown pool).'},
+  'order:roads': {title: 'Work the roads', what: 'The squad takes escorts and bounties from the notice boards of towns the guild knows, and a contract only when the boards have nothing.', forWhat: 'Steady pay from the towns and a little renown, closer to home.'},
+  'order:guard': {title: 'Guard the hall', what: 'The squad stays at the hall and stands first in its defence when raiders come; a quiet watch teaches a little.', forWhat: 'Keeping strong hands at home while raiders or the Cult threaten.'},
+  'order:train': {title: 'Train', what: 'The squad stays at the hall and drills in the training yard, as a hero on the Training job does; without a yard they drill a little.', forWhat: 'XP for a squad too green for the contracts the guild can take.'},
+  'order:follow': {title: 'Follow the Company', what: 'A day behind the Company, the squad takes the contract nearest to where the Company went; it waits at the hall while the Company is home.', forWhat: 'Hands close by: a squad at the same dungeon carries the Company out if it all goes down there.'},
+  squadPurse: {title: 'A squad\'s purse', what: 'The squad\'s own takings: what it keeps of its contracts and quests after the guild\'s tenth.', forWhat: 'It pays the squad\'s wages first; the guild pays only what it cannot. A purse holds a month of wages; the rest goes on the squad\'s kit and keep. A squad home from a loss with its purse near empty rests a while on half a wage.'},
+  renownPool: {title: 'The renown pool', what: 'One share of renown for all the squads together: with more out earning than one, each brings a part of a squad\'s share; their Bestiary kills and what they bring the stash (gear, gems, books, relics) are shared the same way.', forWhat: 'Many squads bring about what one did, so the road to rank S stays as long as it was. The Company\'s own renown is never pooled.'},
   followSquad: {title: 'Following a squad', what: 'The realm map keeps one of the guild\'s squads in the middle, with a card saying what it is doing.', forWhat: 'To see where a squad is and what it is at: on the road, camped, in a dungeon, at work of its own or resting at the hall.'},
   squadQuests: {title: 'A squad\'s own quests', what: 'Work a squad takes up by itself from a town\'s notice board: a bounty on a beast, an escort for a merchant\'s wagons, goods to deliver, a lair to clear.', forWhat: 'A smaller share of gold and renown for the guild and a little XP for the squad. It never moves the Company\'s quests or story.'},
   nextStop: {title: 'Next stop', what: 'Where the Company goes when it next sets out. Unless you pick, the Steward chooses, and the line names the place and why.', forWhat: 'Nothing to answer each time: leave it to the Steward, or pick a site, a town or the hall when you want a say.'},
@@ -469,7 +482,7 @@ TIPS.road = {title: 'The road', what: 'How long the Company takes to get there, 
 export const NO_HOW = ['weather:', 'dwx:', 'el:', 'maffix:', 'in:', 'out:'];
 const CHARTER_TAB = 'Set it on the CHARTER (a tile of the Guild screen); it counts from the next contract.';
 const HOW = {
-  gold: 'Contracts bring most of it; the squads\' share, sales, events and quests add more. You spend it on rooms, recruits, the forge, couriers and shops; the Steward pays wages and upkeep by itself.',
+  gold: 'Contracts bring most of it; the squads\' share, sales, events and quests add more. You spend it on rooms, recruits, the forge, couriers and shops; the Steward pays wages and upkeep by itself. Tap the gold at the top for the ledger.',
   renown: 'Clear contracts, harder grades and first clears above all; deeds, events and the squads (a quarter of theirs) add more. It only grows, though a lost raid costs a little.',
   rank: 'Earn the renown and clear the proving site the next rank asks for; the guild then rises by itself. The Guild screen shows what the next rank needs.',
   leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Open OTHER GUILDS on the Guild screen to see the list.',
@@ -531,9 +544,9 @@ const HOW = {
   inPerson: 'Make the town the Company\'s next stop; while it stays there, SERVICES opens over the counter.',
   draughts: 'Buy them at an apothecary or the Greywater merchant, in person or by courier; the Steward stocks up before each contract.',
   recruits: 'Hire them from the HEROES list once a Tavern stands, or at a town\'s tavern, inn or longhouse, in person or by courier. A free bed is needed; the Steward hires by the Purse too.',
-  beds: 'Raise the Barracks for gold: 4 beds, then 8, 12, 16, 20 and 24 (one more with each perk). Then the lodgings as rank opens them (LODGINGS under BUILD, on HALL). The Steward hires up to 10 beds (and the perks); past them, hire in person.',
+  beds: 'Raise the Barracks for gold: 4 beds, then 8, 12, 16, 20 and 24 (one more with each perk). Then the lodgings as rank opens them (LODGINGS under BUILD, on HALL). The Steward fills them by the Purse, a few a week; or hire at the Tavern.',
   lodgings: 'Open LODGINGS under BUILD on the HALL card: the Bunkhouse opens at rank D, Captains\' Row at C, the Long Barracks at B, the Garrison Keep at A (its top tier at S). Raise one or queue it; the Steward builds them by the Purse.',
-  retainer: 'Nothing to do: the Steward pays it every day. A hero leaves it for a full wage by joining the Company or a squad (party duty); the squads take heroes as the old barracks held them, in the order they joined.',
+  retainer: 'Nothing to do: the Steward pays it every day. A hero leaves it for a full wage by joining the Company or a squad (the Squads job); a squad\'s wages come from its own purse first.',
   mounts: 'Buy one at a stables (Greywater\'s, or a town\'s in person or by courier). House Ashcombe lends a coach once it trusts the guild.',
   hone: 'At a town\'s smithy, in person, while the Company is there; once per piece.',
   mend: 'At a temple or shrine, in person, while the Company is in town. With Care set to Protect, the Steward takes the wounded there.',
@@ -563,12 +576,24 @@ const HOW = {
   seats: 'Raise the guild\'s rank: C opens the fifth seat, A the sixth. The Steward suggests who should fill a new seat; ADD, CHANGE or EMPTY it on the Company sheet. An empty seat stays empty.',
   founder: 'Nothing to do: they stay. While one mends, the fittest free hero stands in for them.',
   standIn: 'Comes by itself when a seat is empty: the fittest free hero, of the same calling first.',
-  squads: 'Put heroes on the Squads job on the HEROES list. One squad at a time, and one more for each Barracks tier.',
+  squads: 'Put heroes on the Squads job on the HEROES list. One squad and one more for each of the Barracks\' first three tiers; past those, one for each captain, as the beds allow. THE MUSTER BOARD shows them all.',
   findCompany: 'Tap COMPANY at the bottom, or THE COMPANY on the HEROES list. In a town its card has SERVICES, QUESTS HERE and PEOPLE; on the road CHANGE NEXT STOP, QUESTS, PACK and SQUADS.',
   tabHeroes: 'Tap HEROES at the bottom, then a hero for their page, or STASH, TAVERN or RELICS at its top.',
   tabMap: 'Tap MAP at the bottom; drag to look round, pinch to zoom, and tap a place or dungeon for its sheet.',
   tabHall: 'Tap HALL at the bottom; drag to look round, tap a room\'s name plate on the map for its sheet, or a plate on the card.',
+  waits: 'Tap the button on the line: it goes straight there. The dot goes when it is dealt with (the request answered, the room started, the path chosen, the haul read), or once you have opened the quest book or NOTICES.',
   tabGuild: 'Tap GUILD at the bottom; each tile on it opens one part of the guild, and the gold opens the ledger.',
+  captain: 'Nothing to appoint: a hero on the Squads job becomes a captain at level 20 with the knack (good wits, steady traits; rarely the lazy or greedy). Hire sharp recruits and level them; raise Captains\' Row (rank C) to house them.',
+  muster: 'Open THE MUSTER BOARD on the HEROES list, the MUSTER tile on the Guild screen, the Charter or LODGINGS. Tap CHANGE ORDER by a squad to give it a standing order.',
+  orders: 'On THE MUSTER BOARD, tap CHANGE ORDER by a squad and pick one, or LEAVE IT TO THE STEWARD. With fewer than three squads the Steward has them all take contracts.',
+  'order:contracts': 'On THE MUSTER BOARD, CHANGE ORDER, then TAKE CONTRACTS. The Steward\'s choice for most squads.',
+  'order:bestiary': 'On THE MUSTER BOARD, CHANGE ORDER, then HUNT FOR THE BESTIARY. The Steward sets one squad in three or four to it while the Bestiary is unfinished.',
+  'order:roads': 'On THE MUSTER BOARD, CHANGE ORDER, then WORK THE ROADS. The more towns the guild knows, the more work the boards hold. The Steward sets some squads to it under the Build and Save Purses.',
+  'order:guard': 'On THE MUSTER BOARD, CHANGE ORDER, then GUARD THE HALL. The Steward sets one squad to it (two from eight squads) while raiders or the Cult threaten.',
+  'order:train': 'On THE MUSTER BOARD, CHANGE ORDER, then TRAIN. Raise the Training yard for more XP. The Steward sets a squad to it when no contract the guild can take suits its level.',
+  'order:follow': 'On THE MUSTER BOARD, CHANGE ORDER, then FOLLOW THE COMPANY. The Steward sets his strongest free squad to it while the Company is away under the Charter\'s Care: Protect.',
+  squadPurse: 'Nothing to do: it fills from the squad\'s own work. A squad that wins often keeps its purse full; THE MUSTER BOARD shows each one.',
+  renownPool: 'Nothing to set: it works by itself. The Company\'s contracts and quests are what move the guild\'s renown most; the squads add one pooled share.',
   followSquad: 'Tap FOLLOW by a squad on the HEROES list or the Company sheet\'s SQUADS tab, or a squad\'s pennant on the realm map. A drag or STOP FOLLOWING lets go.',
   squadQuests: 'Nothing to set: squads choose their own from the boards of towns the guild knows. More squads (Barracks tiers) and more known towns mean more of it.',
   nextStop: 'CHANGE beside it on the Heroes page, the Company sheet\'s NEXT STOP tab, or GO HERE NEXT on a place\'s sheet; STEWARD hands it back.',
@@ -614,7 +639,7 @@ const HOW = {
   speed: 'Tap the speed box at the right of a card.',
   save: 'Nothing to do: the guild saves by itself. Tap the light to read where it is saved.',
   sinceYouLeft: 'Opens by itself when you come back.',
-  feed: 'Open it from the news line at the foot of the realm card.',
+  feed: 'Open it from the news line at the foot of the map. A line with an arrow at its end opens what it names: the dungeon, the town, the rival guild, the hero or the quest book.',
   hall: 'Raise rooms from BUILD on the HALL card, or tap a room\'s plate on the hall map.',
   hallStage: 'Rooms mend the great hall; rank restores the grounds: the hall restored up to rank D, the grounds at C and B, the seat at A and S, as far as the great hall is mended.',
   building: 'Start it from BUILD on the HALL card; heroes on the Build job and town craftsmen speed it up.',
@@ -730,6 +755,7 @@ export function tipOf(s){
   if (s.title && s.what) return s;
   return null;
 }
+addTips(SCENE_TIPS);
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)

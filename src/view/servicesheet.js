@@ -30,6 +30,10 @@ import { itemIcon } from './gearart.js';
 import { the, The } from '../sim/words.js';
 import { notable, askers, askBuy, askLine, ASK_WORD } from '../sim/display.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
+import { shopScene, tavernScene, boardScene, stallSpec, SCENE_H } from './placescene.js';      // places as scenes (iq-m5-185)
+import { folkSpec, heroSpec, bust } from './portrait.js';
+const folkSpecHero = p => heroSpec({name: p.name, cls: p.cls}, []);      // a recruit's bust: their look, their calling's clothes
+import { keeperOf } from '../sim/keepers.js';
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
@@ -52,7 +56,7 @@ const why = r => ({cost: 'Not enough gold.', gone: 'Someone else got there first
 export function svcsSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, P = placeById(m.place), person = m.via === 'person' && inPerson(G, m.place), B = [];
   panel(g, x, y, w, ht, `${P.name.toUpperCase()}${person ? '' : '  ·  BY COURIER'}`); closeBtn();
-  if (m.via === 'person' && !person) B.push(h.tb(g, `The Company is not in ${P.name} any more. Its services are open by courier from the Guild screen.`, x + 10, w - 44, FAINT, 6, 'couriers'));
+  if (m.via === 'person' && !person) B.push(h.tbGo(g, `The Company is not in ${P.name} any more. Its services are open to you by courier, slower and for a fee.`, x + 10, w - 44, FAINT, 6, 'ORDER BY COURIER', () => { m.via = 'courier'; }, 'svcs', 'couriers'));      // (there and then, iq-m5-184, F1)
   else if (person) B.push(h.tb(g, `The Company is here: buy, hire and have things done in person.`, x + 10, w - 44, DIM, 6, 'inPerson'));
   else { const C = courierPlan(G, m.place); B.push(h.tb(g, `A courier rides from the hall: about ${Math.round(C.out.hours)} h there and ${Math.round(C.back.hours)} h back, for a fee of ${n(C.fee)} gold. Goods are paid for in ${P.name} if they are still there, and travel back with the courier; recruits ride beside it.`, x + 10, w - 44, DIM, 6)); }
   for (const S of servicesAt(m.place, G)){ if (!person && S.personal) continue;
@@ -84,7 +88,15 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
   B.push(h.tb(g, sub, x + 10, w - 44, FAINT, 4, 'svc:' + m.svc));
   const act = (o, label) => person ? () => { if (!here){ say(h, why('away')); return; } const r = buyHere(G, m.place, m.svc, o, it => goods(G, it, 'bought', q => addToStash(G, q)), rec => walkHome(G, m.place, rec)); /* bought in person: it travels in the Company's pack (sim/pack.js) */ save(); say(h, r === 'ok' ? label : why(r)); } : null;
   const add = (line, test, label) => () => { toggle(h, m.place, line, test); say(h, inBasket(h, m.place, test) ? `${label} goes on the courier's order.` : `${label} comes off the order.`); };
-  if (U.what === 'gear' || U.what === 'post'){ const items = shelf(G, m.place, m.svc), shows = notable(G, m.place, m.svc);
+  if (U.what === 'gear' || U.what === 'post'){ const items0 = shelf(G, m.place, m.svc), shows0 = notable(G, m.place, m.svc);
+    // the shop as a scene (iq-m5-185): the keeper behind the counter, the wares on the shelves, the rack and the stands; a
+    // tap on a piece opens its card and brings its row to the counter below
+    const all = items0.concat(shows0), sel = all.some(q => q.uid === m.sel) ? m.sel : (shows0[0] || items0[0] || {}).uid, kp = keeperOf(m.place, m.svc);
+    const Nk = kp && ((G.life || {}).npcs || {})[kp.id], Mk = (Nk && Nk.mem) || {};
+    B.push({h: SCENE_H.shop + 6, draw: by => shopScene(h, g, x + 8, by, w - 16, {seed: m.place + ':' + m.svc, items: items0, shows: shows0, sel, page: m.bay || 0,
+      keeperSpec: kp ? folkSpec(kp) : stallSpec(m.place + ':' + m.svc), keeperId: kp ? kp.id : m.place + ':' + m.svc, keeperExpr: Mk.against ? 'wary' : Mk.helped ? 'smile' : 'neutral',
+      onPick: it => { m.sel = it.uid; h.tip({item: it}); }, onPage: pg => { m.bay = pg; }, onKeeper: () => { if (kp && person && here && h.openTalk) h.openTalk(kp.id); else say(h, kp ? (person ? `${kp.name} keeps the counter. Talking to them is for when the Company is in ${P.name}.` : `${kp.name} keeps the counter. The courier deals with them.`) : 'The keeper nods and goes back to the ledger.'); }})});
+    const items = items0.filter(q => q.uid === sel), shows = shows0.filter(q => q.uid === sel);
     // on show (iq-m5-143, the user's point 8): the pick of the shelf on its stands, and one of the Company asked to buy a
     // piece for themselves (in person only; sim/display.js)
     if (shows.length){ B.push({h: 14, draw: by => { T(g, 'ON SHOW', x + 10, by + 2, GOLD); h.tipHit && h.tipHit(x + 7, by - 1, textWidth('ON SHOW') + 6, 13, 'notable'); }});
@@ -100,7 +112,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
           for (const row of rows){ let bx = x + 34; for (const i of row){ const a = A[i], nm = a.name.split(' ')[0].toUpperCase();
               btn(h, g, bx, ry, bw[i], 'ASK ' + nm, () => { const r = askBuy(G, m.place, m.svc, it.uid, a.name, (pl, sv, o, into) => buyHere(G, pl, sv, o, into, () => {})); save(); say(h, askLine(a.name, it, r)); if (r === 'ok' || r === 'kept') h.onErrand && h.onErrand(a.name, m.place, m.svc, the(it.name)); }, a.up > 0 ? GREEN : GOLD); h.withTip && h.withTip('askBuy'); bx += bw[i] + 6; }
             ry += 24; } }}); } }
-    if (!items.length) B.push(h.tb(g, 'The shelves are bare until the next delivery.', x + 10, w - 20, FAINT));
+    if (!items0.length) B.push(h.tb(g, 'The shelves are bare until the next delivery.', x + 10, w - 20, FAINT));
     for (const it of items){ const up = upgradeFor(G, it), nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up ? `+${Math.round(up.up)} for ${up.name}` : 'no upgrade'}${it.seller ? `  ·  from ${it.seller}` : ''}`, w - 130);
       const test = q => q.k === 'item' && q.uid === it.uid, on = !person && inBasket(h, m.place, test);
       B.push({h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1); h.tipHit && h.tipHit(x + 8, by - 2, w - 100, Math.max(22, (nl.length + dl.length)*10 + 2), {item: it});
@@ -110,11 +122,14 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
   else if (U.what === 'recruits'){ const R = recruitsAt(G, m.place, m.svc), free = bedsFree(G);
     B.push(h.tb(g, `${free > 0 ? `${free} bed${free === 1 ? '' : 's'} free at the hall.` : 'No bed free at the hall.'} ${person ? 'A recruit hired here makes their own way to the hall.' : 'Hired recruits ride back with the courier.'}`, x + 10, w - 20, DIM, 4, 'recruits'));
     if (!R.length) B.push(h.tb(g, (G.realm.renown || 0) < 300 ? `Nobody in ${P.name} has heard enough of the guild to want to join it yet.` : 'Nobody is looking for a guild here just now. New faces come in every few days.', x + 10, w - 20, FAINT));
-    for (const p of R){ const test = q => q.k === 'recruit' && q.key === p.key, on = !person && inBasket(h, m.place, test), tl = wrap(p.traits.map(t => (TRAITS[t] || [t])[0]).join(' · '), w - 140), il = wrap(`${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  ACUMEN ${p.acumen.toFixed(2)}`, w - 130), ex = (il.length - 1)*9;      // (the calling's line wraps clear of the button on a narrow phone)
-      B.push({h: 34 + tl.length*9 + ex, draw: by => { nine(g, 'slate', x + 8, by, w - 16, 30 + tl.length*9 + ex);
-        g.fillStyle = '#16131e'; g.fillRect(x + 14, by + 4, 18, 22 + tl.length*9 - 4); for (const L of heroLayers({cls: p.cls, gear: {}, name: p.name})) if (META[L]) spr(g, L, x + 23, by + 24 + tl.length*9 - 4, false, 1);
-        T(g, p.name, x + 38, by + 4, CREAM); il.forEach((l, i) => T(g, l, x + 38, by + 14 + i*9, DIM)); tl.forEach((l, i) => T(g, l, x + 38, by + 24 + ex + i*9, GOLD));
-        if (h.tipHit){ h.tipHit(x + 36, by + 12, w - 130, 11, 'acumen'); let tx = x + 38; if (tl.length === 1) p.traits.forEach(t => { const nm = (TRAITS[t] || [t])[0], tw = textWidth(nm); h.tipHit(tx - 2, by + 22 + ex, tw + 4, 11, 'trait:' + t); tx += tw + textWidth(' · '); }); }
+    // the tavern as a scene (iq-m5-185): who is looking for a guild, sat at the tables; tap one to see them here below
+    const rsel = R.some(q => q.key === m.sel) ? m.sel : (R[0] || {}).key;
+    if (R.length) B.push({h: SCENE_H.tavern + 6, draw: by => tavernScene(h, g, x + 8, by, w - 16, {recruits: R, sel: rsel, page: m.bay || 0, layers: p => heroLayers({cls: p.cls, gear: {}, name: p.name}), onPick: p => { m.sel = p.key; }, onPage: pg => { m.bay = pg; }})});
+    for (const p of R.filter(q => q.key === rsel)){ const test = q => q.k === 'recruit' && q.key === p.key, on = !person && inBasket(h, m.place, test), tl = wrap(p.traits.map(t => (TRAITS[t] || [t])[0]).join(' · '), w - 150), il = wrap(`${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  ACUMEN ${p.acumen.toFixed(2)}`, w - 142), ex = (il.length - 1)*9;      // (the calling's line wraps clear of the button on a narrow phone)
+      B.push({h: Math.max(46, 34 + tl.length*9 + ex), draw: by => { nine(g, 'slate', x + 8, by, w - 16, Math.max(42, 30 + tl.length*9 + ex));
+        bust(g, folkSpecHero(p), p.name, x + 12, by + 3, 1, {expr: 'smile', frame: false});
+        T(g, p.name, x + 50, by + 4, CREAM); il.forEach((l, i) => T(g, l, x + 50, by + 14 + i*9, DIM)); tl.forEach((l, i) => T(g, l, x + 50, by + 24 + ex + i*9, GOLD));
+        if (h.tipHit){ h.tipHit(x + 48, by + 12, w - 130, 11, 'acumen'); let tx = x + 50; if (tl.length === 1) p.traits.forEach(t => { const nm = (TRAITS[t] || [t])[0], tw = textWidth(nm); h.tipHit(tx - 2, by + 22 + ex, tw + 4, 11, 'trait:' + t); tx += tw + textWidth(' · '); }); }
         btn(h, g, x + w - 84, by + 5, 70, person ? `${n(p.fee)}G` : on ? 'ADDED' : `ADD ${n(p.fee)}G`, person ? act({key: p.key}, `${p.name} is hired and sets out for the hall.`) : add({k: 'recruit', svc: m.svc, key: p.key, name: p.name, rec: p}, test, p.name), on ? GREEN : GOLD); }}); } }
   else if (U.what === 'draughts'){ const c = draughtCost(G, m.place), T0 = fixTown(G), test = q => q.k === 'draughts', on = !person && inBasket(h, m.place, test);
     B.push(h.tb(g, `Healing draughts at ${n(c)} gold each. The guild has ${T0.draughts || 0} packed for the Company's next contract (${DRAUGHT_CAP} at most).`, x + 10, w - 20, CREAM, 6, 'draughts'));
@@ -134,9 +149,12 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     else { B.push(h.tb(g, `${M0.name}: the Company travels ${Math.round((1 - M0.speed)*100)}% faster on foot. ${n(M0.price)} gold here.`, x + 10, w - 20, CREAM, 6, 'mount:' + M0.tier));
       B.push({h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(M0.price)}G` : on ? 'ADDED' : `ADD  ${n(M0.price)}G`, person ? act({}, `${M0.name} joins the guild.`) : add({k: 'mount', tier: M0.tier, name: M0.name}, test, M0.name), on ? GREEN : GOLD)}); } }
   else if (U.what === 'notices'){ const S0 = noticesAt(G, m.place);
-    B.push(h.tb(g, 'Work posted in the region. Tap one to make it the Company\'s next stop.', x + 10, w - 20, DIM, 6, 'notices'));
-    if (!S0.length) B.push(h.tb(g, 'Nothing posted that the guild can take.', x + 10, w - 20, FAINT));
-    for (const s of S0){ const L = wrap(`${s.name}  ·  Grade ${ROMAN[s.grade]}, level ${siteLevel(G, s)}`, w - 30);
+    B.push(h.tb(g, 'Work posted in the region. Tap a notice to read it, then tap it below to make it the Company\'s next stop.', x + 10, w - 20, DIM, 6, 'notices'));
+    // the board as a scene (iq-m5-185): each piece of work a notice pinned up with its grade stamped; tap one to read it below
+    const nsel = S0.some(q => q.id === m.sel) ? m.sel : (S0[0] || {}).id, urgent = (fixTown(G).urgent || {}).site;
+    B.push({h: SCENE_H.board + 6, draw: by => boardScene(h, g, x + 8, by, w - 16, {notes: S0.map(q => ({id: q.id, grade: q.grade, seal: q.id === urgent ? 'red' : null, tip: 'site:' + q.id})), sel: nsel, page: m.bay || 0,
+      onPick: q => { m.sel = q.id; }, onPage: pg => { m.bay = pg; }, empty: 'Nothing posted that the guild can take.'})});
+    for (const s of S0.filter(q => q.id === nsel)){ const L = wrap(`${s.name}  ·  Grade ${ROMAN[s.grade]}, level ${siteLevel(G, s)}`, w - 30);
       B.push({h: L.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 4); L.forEach((l, i) => T(g, l, x + 14, by + i*10, CREAM));
         h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: L.length*10 + 4, fn: () => { if (!here){ say(h, why('away')); return; } setNext(G, s.id); save(); say(h, `Next stop: ${s.name}.`); }, tip: 'site:' + s.id}); }}); } }
   else if (U.what === 'gems'){ const Q = gemsAt(G, m.place);

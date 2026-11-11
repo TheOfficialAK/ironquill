@@ -62,7 +62,7 @@ export function servicesAt(placeId, g){
   return list.filter(s => SERVICE_USE[s] && (s !== 'tradepost' || hasPost(placeId))).map(s => Object.assign({svc: s, name: serviceName(placeId, s)}, SERVICE_USE[s]));
 }
 /* a building's name as the guild knows it (Greywater's have their own) */
-const GREY = {tavern: 'The Drowned Lantern', market: 'The merchant', temple: 'The temple', stables: 'The stables', board: 'The guild board', inn: 'The inn', smithy: 'The smithy', apothecary: 'The apothecary', tradepost: 'The trading post'};
+const GREY = {tavern: 'The Drowned Lantern', market: 'The merchant', temple: 'The temple', stables: 'The stables', board: 'The notice board', inn: 'The inn', smithy: 'The smithy', apothecary: 'The apothecary', tradepost: 'The trading post'};
 export const serviceName = (placeId, svc) => placeId === 'town' && GREY[svc] ? GREY[svc] : (SERVICES[svc] || svc).replace(/^./, c => c.toUpperCase());
 
 /* where the Company is staying now (null when it is not resting in a settlement) */
