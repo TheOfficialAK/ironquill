@@ -10,6 +10,8 @@
 // someone it does not fit (tools/police/language.mjs wordsFit).
 import { MURMURS } from './awake.js';
 import { KIT } from './items.js';
+/* the longest line a bubble takes (as sim/talk.js TALK_FIT; a number here, talk.js importing this file) */
+export const FIT_LEN = 84;
 
 /* what each calling carries in the weapon hand when its gear does not say (as view/kitwords.js) */
 export const BY_CLS = {knight: 'sword', paladin: 'mace', berserker: 'axe', ranger: 'bow', rogue: 'dagger', mage: 'staff', warlock: 'staff', cleric: 'mace', bard: 'lute'};
@@ -48,6 +50,7 @@ export function tagsOf(line){ const t = String(line || ''), out = new Set();
    part letter, own: true when the line tells the speaker's own story}) */
 export function unfit(line, h, m){
   const t = String(line || ''); if (!t || !h) return null; m = m || {};
+  if (plainLine(t).length > FIT_LEN) return `longer than a bubble takes (${plainLine(t).length} letters, at most ${FIT_LEN})`;
   if ((m.asleep != null ? m.asleep : h.asleep || h.sleep) && !MURMURS.includes(plainLine(t)) && !/^z+\.?$/i.test(t)) return 'speaks while asleep';
   const tags = tagsOf(t); if (tags.has('awake') && (h.asleep || m.asleep)) return 'needs to be awake';
   if (h.cls && h.team !== 1) for (const k of tags){ const R = TAGS[k]; if (R && !R.ok(h)) return R.why; }

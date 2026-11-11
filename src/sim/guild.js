@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { commContract } from './commissions.js';
 import { stressSettle, fixStress } from './stress.js';
 import { poolKeeps } from './muster.js';
 import { FATES, noteFate, haulOf } from './haul.js';
@@ -47,6 +48,7 @@ import { campTakes, toCamp } from './camps.js';
 import { companyAway, packGear, gemsFound, relicFound } from './pack.js';
 import { awayNames } from './company.js';
 import { qdSettle } from './questdungeons.js';
+import { heatSettle } from './heat.js';
 import { stewardMayFit, keptFrom, keptFor, gearSpot } from './gear.js';
 import { refillAfter } from './refill.js';
 import { taleGold, settleTale } from './tales.js';
@@ -58,7 +60,7 @@ const VALUE_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
 export function newGuild(){ return fixGuild(blank()); }
 function blank(){
   return {v: 1, gold: 0, heroes: {}, stash: [], materials: {scrap: 0, dust: 0, essence: 0, ember: 0}, applied: null, nextItem: 1, notes: [],
-    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true, fitGear: 'all', quests: 'all'}, bonds: {}, memory: [], contracts: 0,
+    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true, fitGear: 'all', quests: 'all', heat: 0, heatBar: []}, bonds: {}, memory: [], contracts: 0,
     clock: 0, rooms: {}, project: null, recruits: [], perks: {}, realm: null};
 }
 export function fixGuild(g){
@@ -205,9 +207,11 @@ export function settle(g, run){
   earn(g, run.result.gold, ck);
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ earn(g, rg, ck); run.result.gold += rg; }      // the Crown of the Low Kings
   const cs = run.site && siteById(run.site), cbg = cs && !run.squadName ? collBoon(g, 'gold', siteRegion(cs)) : 0, cg = Math.round(run.result.gold*cbg); if (cg){ earn(g, cg, ck); run.result.gold += cg; }      // the books' gold (a full set of curios, a whole chapter of deeds, the guild's fame), under one cap (sim/collections.js, iq-m5-191)
+  heatSettle(g, run, earn, dayNo, salvageYield);      // the Heat dial's extra gold and materials, its deeds (sim/heat.js, iq-m5-203): never XP or renown
   stewardSettle(g, run);      // the contract's gold in the day books; the Company's gear mended (sim/steward.js)
   wearAfter(g, run);      // the party's gear worn by how hard it was: mended before its next contract (sim/wear.js, iq-m5-067j)
   settleSite(g, run);
+  commContract(g, run);      // the guild board's commissions (sim/commissions.js, iq-m5-203): filled only by work done
   if (!run.squadName) qdSettle(g, run);      // a quest dungeon's aim met or not (sim/questdungeons.js): its quest moves on
   if (!run.squadName){ lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
   if (!run.squadName) rareDeeds(g, run);      // deeds that open legendary skills
