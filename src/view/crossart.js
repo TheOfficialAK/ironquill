@@ -29,7 +29,9 @@ export function crossStage(sr){
   const d = sr.d, F = d.ferry; if (!F) return null;
   const B = boatOf(sr), man = sr.npcs && sr.npcs[0] && sr.npcs[0].alive ? sr.npcs[0] : null, poling = !!(man && man.pole), crossing = B.ph === 'cross';
   for (const e of [...sr.heroes, ...(sr.npcs || [])]) e.lift = deckUnder(sr, e, B);
-  const A = art('ferryboat', faced(poling ? 0 : 1, 0)), ox = B.x - F.len/2, oy = B.y - 1;
+  // a boat under sail (Gull Rock's smack, iq-m5-189, sim/gullmap.js): its sail set while it crosses, furled on the boom
+  // moored; no rope across open sea and no pole: the skipper sits at the tiller
+  const sail = !!F.sail, A = sail ? art(F.boat || 'gullsmack', faced(crossing ? 0 : 1, 0)) : art(F.boat || 'ferryboat', faced(poling ? 0 : 1, 0)), ox = B.x - F.len/2, oy = B.y - 1;
   const bob = now => Math.round(Math.sin(now*1.6 + 1.1)*.9);
   const ringPt = now => [B.x, B.y - .7, 20 + bob(now)];
   const stage = [], stageGround = [];
@@ -37,12 +39,12 @@ export function crossStage(sr){
   stage.push({x: ox, y: oy, dk: F.len/2 + 1 - 1.2, draw: (g, x, y, now) => { g.drawImage(A.cv, Math.round(x + A.ox), Math.round(y + A.oy) + bob(now)); }});
   // the rope: post to ring to post, sagging, upstream of the boat (drawn before anyone on the water)
   const [pa, pb] = F.posts, top = F.rope + 5;
-  stage.push({x: pa[0], y: pa[1], dk: -.4, draw: (g, x, y, now, H) => { const S = H.S, r = ringPt(now);
+  if (!sail) stage.push({x: pa[0], y: pa[1], dk: -.4, draw: (g, x, y, now, H) => { const S = H.S, r = ringPt(now);
     const seg = (p, q, za, zb, sag) => { const P = []; for (let k = 0; k <= 16; k++){ const t = k/16, [sx, sy] = S(p[0] + (q[0] - p[0])*t, p[1] + (q[1] - p[1])*t); P.push([sx, sy - (za + (zb - za)*t) + sag*4*t*(1 - t)]); } return P; };
     const line = (P, c, dy) => { g.strokeStyle = c; g.lineWidth = 1; g.beginPath(); P.forEach(([px, py], i) => i ? g.lineTo(Math.round(px) + .5, Math.round(py + dy) + .5) : g.moveTo(Math.round(px) + .5, Math.round(py + dy) + .5)); g.stroke(); };
     for (const P of [seg(pa, r, top, r[2], 6), seg(r, pb, r[2], top, 6)]){ line(P, ROPE_D, 1); line(P, ROPE, 0); } }});
   // the pole, while he poles: set astern, pushed, swung forward and set again
-  if (man && poling) stage.push({x: man.x, y: man.y, dk: .02, draw: (g, x, y, now, H) => { const S = H.S, ph = (now*.55) % 1, push = ph < .7 ? ph/.7 : 1 - (ph - .7)/.3;
+  if (man && poling && !sail) stage.push({x: man.x, y: man.y, dk: .02, draw: (g, x, y, now, H) => { const S = H.S, ph = (now*.55) % 1, push = ph < .7 ? ph/.7 : 1 - (ph - .7)/.3;
     const [hx, hy] = [x + 4, y - 22 - (man.lift || 0)], wx = man.x - .35 - push*.75, [tx, ty] = S(wx, man.y + .55);
     const inW = ph < .7, ex = inW ? tx : hx + (tx - hx)*.55, ey = inW ? ty + 2 : hy + (ty - hy)*.5;
     g.strokeStyle = '#6c4c2c'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(hx - 6, hy - 8); g.lineTo(ex, ey); g.stroke();
@@ -57,8 +59,9 @@ export function crossStage(sr){
     for (let k = 0; k < 2; k++){ const t = ((now*.35 + k*.5) % 1); ring(.12 + t*.55, (.32*(1 - t)).toFixed(3), [3, 4]); }
     if (crossing){ for (let k = 0; k < 6; k++){ const t = ((now*.8 + k/6) % 1), u = B.x - F.len/2 - .2 - t*2.2, w = .35 + t*.9, a = (.38*(1 - t)).toFixed(3);
         for (const sg of [-1, 1]){ const [x, y] = S(u, B.y + sg*w); g.fillStyle = FOAM + a + ')'; g.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); } } }
-    if (man && poling){ const ph = (now*.55) % 1; if (ph < .7){ const push = ph/.7, [x, y] = S(man.x - .35 - push*.75, man.y + .55), r = 2 + push*5; g.strokeStyle = FOAM + (.5*(1 - push)).toFixed(3) + ')'; g.beginPath(); g.ellipse(x, y + 2, r, r/2, 0, 0, 7); g.stroke(); } }
+    if (man && poling && !sail){ const ph = (now*.55) % 1; if (ph < .7){ const push = ph/.7, [x, y] = S(man.x - .35 - push*.75, man.y + .55), r = 2 + push*5; g.strokeStyle = FOAM + (.5*(1 - push)).toFixed(3) + ')'; g.beginPath(); g.ellipse(x, y + 2, r, r/2, 0, 0, 7); g.stroke(); } }
     // the rope's shadow on the water, faint, cast along the sun
+    if (sail) return;
     const r = ringPt(now); g.strokeStyle = SHADOW + '.22)'; g.lineWidth = 1; g.beginPath();
     for (let k = 0; k <= 24; k++){ const t = k/24, p = t < .5 ? [pa[0] + (r[0] - pa[0])*t*2, pa[1] + (r[1] - pa[1])*t*2] : [r[0] + (pb[0] - r[0])*(t - .5)*2, r[1] + (pb[1] - r[1])*(t - .5)*2], [x, y] = S(p[0] + .9, p[1] + .35); k ? g.lineTo(x, y) : g.moveTo(x, y); }
     g.stroke(); });

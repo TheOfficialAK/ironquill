@@ -29,6 +29,7 @@ import { fixVault } from './vault.js';
 import { addRep } from './houses.js';
 import { gemsFound, matsFound } from './pack.js';
 import { feastAt, FEASTS } from './places.js';
+import { gullBegin, gullDone } from './gullrock.js';      // a day's sail to Gull Rock (iq-m5-189)
 
 /* the knobs (the balance: renown and levels stay on the three-month road; gold about even) */
 export const PS_TUNE = {
@@ -243,6 +244,7 @@ export function beginScene(g, L, act, place, H, names){
   if (act === 'seam') return seamShift(g, L, place, H, names);
   if (act === 'longhunt') return huntBegin(g, L, place, H, names);
   if (act === 'lists') return listsBout(g, L, place, H, names[0]);
+  if (act === 'gullrock') return gullBegin(g, L, place, H, names);
   return null;
 }
 /* one of those in it finishes: what it comes to for them ({fx, text, luck, done}) */
@@ -251,6 +253,7 @@ export function endScene(g, L, sc, name, r, feed){
   if (sc.k === 'seam') return seamDone(g, L, sc, name, P, r, feed);
   if (sc.k === 'longhunt') return huntDone(g, L, sc, name, P, r, feed);
   if (sc.k === 'lists') return listsDone(g, L, sc, name, P, r, feed);
+  if (sc.k === 'gullrock') return gullDone(g, L, sc, name, r, feed);
   return null;
 }
 /* each hour: the crowning when it comes round, the heralds' day */

@@ -82,10 +82,15 @@ export async function data(){
 
 /* guilds over weeks, with gold for fares: every road event fires on the leg it was staged for */
 export async function sim(o){
-  o = o || {}; const out = [], TR = await imp('src/sim/travel.js'), CO = await imp('src/sim/company.js'), tally = {}, bad = [];
+  o = o || {}; const out = [], TR = await imp('src/sim/travel.js'), tally = {}, bad = [];
   for (const seed of (o.seeds || [11, 22]).slice(0, o.guilds || 2)){ const P = await player(seed), g = P.g; g.gold += 4000; const seen = new Set();
     for (let h = 0; h < 24*(o.days || 30); h++){ P.advance(75); const T = g.realm.trip; if (!T || !T.events) continue;
-      for (const e of T.events){ if (e.firedAt == null || seen.has(e)) continue; seen.add(e); const m = T.legs ? TR.legAt(T.legs, CO.movedFrac(T, e.firedAt)).mode : 'foot', k = (e.mode || 'foot') + '>' + m; tally[k] = (tally[k] || 0) + 1;
+      // (where it is due: the player here steps an hour at a time, so an event fires up to an hour after it is due; the
+      // game steps twenty times a second. Due: the share of the travelling done at its share of the clock, the halts of the
+      // scenes before it left out, as sim/company.js movedFrac reckons it)
+      const span = Math.max(1, T.end - T.start), H = T.events.reduce((a, x) => a + (x.halt || 0), 0);
+      for (const e of T.events){ if (e.firedAt == null || seen.has(e)) continue; seen.add(e); const prev = T.events.filter(x => x !== e && x.at < e.at).reduce((a, x) => a + (x.halt || 0), 0), due = (e.at*span - prev)/Math.max(1, span - H);
+        const m = T.legs ? TR.legAt(T.legs, Math.max(0, Math.min(1, due))).mode : 'foot', k = (e.mode || 'foot') + '>' + m; tally[k] = (tally[k] || 0) + 1;
         if (m === 'boat' || m === 'ship' || (e.mode === 'coach') !== (m === 'coach') && !(e.mode === 'coach' && m === 'camp')) bad.push(`${e.id} staged ${e.mode || 'foot'}, fired ${m}`); } } }
   if (bad.length) out.push(F('error', 'road scenes', `Road events fired off the leg they were staged for: ${bad.slice(0, 6).join('; ')}${bad.length > 6 ? ` and ${bad.length - 6} more` : ''}.`, AT));
   out.push(F('info', 'road scenes', `Road events by staged and fired leg: ${Object.entries(tally).map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}.`, AT));

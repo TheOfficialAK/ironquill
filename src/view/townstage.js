@@ -30,6 +30,7 @@ import { findPath } from '../sim/path.js';
 import { HOUSES, gathering } from '../sim/houses.js';
 import { T } from '../sim/dungeon.js';
 import { faced, footOf, rotToward, frontOf, DIRS } from '../world/catalogue.js';
+import { thirdBatch, FESTOON3 } from './townstage3.js';
 
 const rnd = Math.random, pick = a => a[Math.floor(rnd()*a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const MEN = ['tf_man_a', 'tf_man_b', 'tf_man_c', 'tf_man_d', 'tf_docker', 'tf_miner', 'tf_farmer', 'tf_sailor', 'tf_porter', 'tf_smith'];
@@ -1014,6 +1015,21 @@ function festoon(S, A, x, y, o){ o = o || {}; const R = o.R || 5, poles = [];
   if (o.crowd) gather(S, A, o.crowd, x, y, R*.7); }
 const FESTOON = {games: {R: 8, poles: 6, crowd: 6, full: true}, harvest: {R: 5}, eelrun: {R: 5, band: false}, regatta: {R: 5}, wake: {R: 5}, crowning: {R: 7, poles: 6, crowd: 6}, launch: {R: 5},
   stiltraces: {R: 5}, anviltrial: {R: 5, band: false}, prizering: {R: 4}, lists: {R: 6, band: false}, nightmarket: {R: 4, lanterns: true, band: false}, courtday: {R: 4, band: false, poles: 3}};
+// the third batch's set pieces (iq-m5-189, view/townstage3.js), with the helpers they share; dressed as the others are
+thirdBatch(CROWD, {gather, placeProp, inside, doorOf, nearWater, waterRun, stringDraw, stageDraw, notesDraw, fireAt, tongue, plume, pick, rnd, clamp, FRONT, MEN, WATER_T: T.WATER,
+  holdLantern, holdSpear, holdHammer, holdShovel, holdSack, holdStick, holdSword, holdBanner, holdDrum, holdFiddle, holdCup, holdBell, rider, houseOf, rotToward, faced, footOf});
+// the houses' seats' feast days (iq-m5-189, sim/houseseats.js): the house's great hall full, the lord at the high table,
+// a herald with the house's banner at the door
+const seatFeast = says => (S, A, g, x, y) => { const b = A.b, ins = inside(S, b) || [x, y], d = doorOf(A), H0 = houseOf(S.c.P && S.c.P.seat); A.focus = ins.slice();
+  const lord = S.spawn(A, 'tf_noble_m', (d || S.entry(x, y, 'shop')).slice(), {extra: true}); lord.exit = (d || S.c.L.gate).slice(); A.lead = lord; A.waitFor = lord; S.go(lord, ins[0], ins[1] - .8, 1.1);
+  if (d){ const hp = S.near(d[0] + .6, d[1] + .6, 2, true); if (hp){ const hd = S.spawn(A, 'tf_man_b', hp.slice(), {extra: true}); hd.exit = d.slice(); hd.hold = holdBanner(H0.cols); } }
+  gather(S, A, 9, ins[0], ins[1] + .4, 1.6); const cells = b && b.cells && b.cells.length ? b.cells : [ins]; for (const w of A.crowd){ const c0 = pick(cells); S.go(w, c0[0], c0[1], 1.2); w.look = [ins[0], ins[1] - .8]; }
+  A.talk = [[() => lord, says, 2], [() => pick(A.crowd), ['Hear, hear!', 'To the house!', 'Pass it down.', 'Long life to my lord!'], 2]]; A.centre = ins.slice(); };
+CROWD.loafmass = seatFeast(['Bless the new flour.', 'Break the bread, all of you.', 'Bread before banners!']);
+CROWD.roadfeast = seatFeast(['Sit, travellers, sit.', 'The road remembers.', 'No one leaves Ashcombe hungry.']);
+CROWD.holdnight = seatFeast(['To all who held the north!', 'Fill the horns.', 'We hold the north.']);
+Object.assign(FESTOON, {loafmass: {R: 4, band: false}, roadfeast: {R: 4, lanterns: true}, holdnight: {R: 4, band: false, lanterns: true}});
+Object.assign(FESTOON, FESTOON3);
 for (const [k, o] of Object.entries(FESTOON)){ const f = CROWD[k]; if (!f) continue;
   CROWD[k] = (S, A, g, x, y) => { f(S, A, g, x, y); if (A.dead) return; const at = A.focus || [x, y]; try { festoon(S, A, at[0], at[1], o);
       if (o.full){ const fp = S.clear(at[0] + o.R - 3, at[1] + 2, 3); if (fp){ const f0 = placeProp(S, A, 'firepit', 0, Math.floor(fp[0]), Math.floor(fp[1]), 1, 1, 2); if (f0){ A.draws.push(spitDraw(f0.x + .5, f0.y + .5)); A.lights.push({x: f0.x + .5, y: f0.y + .5, z: 10, r: 30, c: '255,150,70', a: .75, flick: .8}); placeProp(S, A, 'barrelstack', 1, f0.x + 2, f0.y + 1, 1, 1, 2); } } } } catch (e) {} }; }

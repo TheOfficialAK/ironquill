@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { stressSettle, fixStress } from './stress.js';
 import { poolKeeps } from './muster.js';
 import { FATES, noteFate, haulOf } from './haul.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
@@ -44,6 +45,8 @@ import { companyAway, packGear, gemsFound, relicFound } from './pack.js';
 import { awayNames } from './company.js';
 import { qdSettle } from './questdungeons.js';
 import { stewardMayFit, keptFrom, keptFor, gearSpot } from './gear.js';
+import { refillAfter } from './refill.js';
+import { taleGold, settleTale } from './tales.js';
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -66,7 +69,7 @@ export function fixGuild(g){
   const veteran = !n.realm && Object.keys(n.heroes).length > 0;                    // a save from before the realm existed
   if (!Object.keys(n.heroes).length && !n.contracts && !n.clock) n.clock = 8 * RDAY / 24;                     // a new guild wakes at eight in the morning
   if (!Object.keys(n.heroes).length && !n.contracts) for (const f of FOUNDERS) n.heroes[f.name] = {cls: f.cls, surname: f.surname, lv: 1, xp: 0, perks: [], acumen: f.acumen, traits: PERSONA[f.name].traits, gear: {}, mood: .1, duty: 'party'};
-  for (const [nm, h] of Object.entries(n.heroes)){ if (!h.duty) h.duty = 'party'; if (!h.gear) h.gear = {}; if (!h.traits && PERSONA[nm]) h.traits = PERSONA[nm].traits; const F = FOUNDERS.find(f => f.name === nm); if (F){ if (!h.surname) h.surname = F.surname;      /* an old save's founders get their family names (iq-m5-137) */ if (h.acumen == null) h.acumen = F.acumen; if (h.lv == null) h.lv = F.lv; }
+  for (const [nm, h] of Object.entries(n.heroes)){ fixStress(h); if (!h.duty) h.duty = 'party'; if (!h.gear) h.gear = {}; if (!h.traits && PERSONA[nm]) h.traits = PERSONA[nm].traits; const F = FOUNDERS.find(f => f.name === nm); if (F){ if (!h.surname) h.surname = F.surname;      /* an old save's founders get their family names (iq-m5-137) */ if (h.acumen == null) h.acumen = F.acumen; if (h.lv == null) h.lv = F.lv; }
     if (h.lv == null) h.lv = 1; if (h.xp == null) h.xp = 0; if (!h.perks) h.perks = []; }
   if (!n.realm){ n.realm = freshRealm(Math.floor((n.clock || 0) * 7 + Object.keys(n.heroes).join('').length * 104729 + Date.now() % 100000));
     // a veteran guild from before M4 keeps its standing: rank S and the whole map, so its heroes have somewhere to go
@@ -175,6 +178,7 @@ export function settle(g, run){
   if (R.bonds){ g.bonds = clone(R.bonds); for (const k in g.bonds) g.bonds[k] = Math.round(g.bonds[k]*.97*1000)/1000; }
   if (!run.squadName) for (const h of run.heroes || []){ const G = g.heroes[h.name]; if (G && G.settling > 0) G.settling--; }      // a newcomer settles in over a few of the Company's contracts (sim/people.js SETTLE)
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
+  stressSettle(g, run);      // stress carried home, a virtue found, honours and fears from what they did (sim/stress.js, iq-m5-190)
   if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: R.won}, R.stats));
   g.contracts = (g.contracts || 0) + 1;
   g.beastClock = Math.round(((g.beastClock != null ? g.beastClock : g.contracts - 1) + (run.squadName && run.poolK != null ? run.poolK : 1))*1000)/1000;      // the named monsters' clock (sim/monsters.js beastClock, iq-m5-173)
@@ -182,7 +186,10 @@ export function settle(g, run){
   if (g.memory.length > 30) g.memory.splice(0, g.memory.length - 30);
   // the whole party down: nobody walks out on their own, so someone has to carry them out (the user, 28 Oct: "if heroes
   // all get knocked out then we need to be logical on how they get transported back or out"); it costs, never for good
-  if (!R.won && run.heroes.some(h => !h.dead) && run.heroes.every(h => h.downed || h.dead)) rescue(g, run);
+  // (an epic's deep, iq-m5-187: those who would be there carry them back to the last haven instead, sim/epic.js; a share of
+  // what they found is left behind)
+  if (run.epic && !R.won){ const keep = Math.ceil(run.items.length*(1 - 1/3)); run.items = run.items.slice(0, keep); }
+  if (!run.epic && !R.won && run.heroes.some(h => !h.dead) && run.heroes.every(h => h.downed || h.dead)) rescue(g, run);
   // near a forward camp, the haul waits at the camp (sim/camps.js); a Company out on the road carries the rest home in its
   // pack (sim/pack.js: upgrades for those with it are worn at once); a squad's haul goes to the hall's stash as before
   // a squad's haul and gems share the renown pool too (iq-m5-173, sim/muster.js): many squads bring the stash about what one
@@ -191,6 +198,7 @@ export function settle(g, run){
   { const camp = campTakes(g, run), pack = !run.squadName && !camp && companyAway(g); for (const it of run.items) camp ? toCamp(g, it) : pack ? packGear(g, it, 'haul') : intoStash(g, it); }
   if (!run.squadName && run.supplies) fixShort(g, run);      // what the Company ran out of, for the porters (sim/household.js)
   const ck = run.squadName ? 'squads' : 'contracts';      // the hall's ledger (sim/ledger.js)
+  { const tk = taleGold(run.ropts && !run.squadName ? run.ropts.tale : null); if (tk !== 1) run.result.gold = Math.round(run.result.gold*tk); }      // a hoard as the tale had it, true or not (sim/tales.js, iq-m5-188)
   earn(g, run.result.gold, ck);
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ earn(g, rg, ck); run.result.gold += rg; }      // the Crown of the Low Kings
   const cs = run.site && siteById(run.site), cbo = cs && !run.squadName ? curioBoon(g, siteRegion(cs)) : {gold: 0, renown: 0}, cg = Math.round(run.result.gold*cbo.gold); if (cg){ earn(g, cg, ck); run.result.gold += cg; }      // a full set of curios (sim/curios.js), capped
@@ -255,6 +263,8 @@ function settleSite(g, run){
   if (bRec && bRec.kills === 1) RL.feed.push({day: dayNo(g), text: `The Bestiary records a new master: ${BS.name}, ${({undead: 'one of the undead', cultist: 'of the Ashen Cult', beast: 'a great beast', construct: 'an engine of the old smiths', fungal: 'a great growth of the dark', drowned: 'one of the drowned', fey: 'one of the Old Folk', demon: 'a demon out of the pit', barrow: 'a king of the barrow dead', sylvan: 'an old spirit of the woods', bound: 'a spirit that broke its bindings', troll: 'a troll grown old and huge', giant: 'a lord of the giants', gloom: 'a seer of the Sightless', crone: 'a mother of the rook-crones', wraith: 'a queen of the pale spirits', brood: 'a brood queen of the spiders', lurker: 'a lurker grown huge in the dark'})[BS.fam] || 'a great foe'}, the lord of ${s.name}.`, good: true});
   if (R.won && !R.summary && R.time > 0 && !run.squadName){ const mn = Math.round(R.time/60*10)/10; if (st.fast == null || mn < st.fast) st.fast = mn; }      // the guild's fastest clear here, played out (the leaderboards, sim/rivals.js boards)
   if (R.won){ st.clears++; st.grown = 0; st.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; }
+  refillAfter(g, s, R.won);
+  if (!run.squadName) settleTale(g, run);      // the Company has seen for itself: the rumour settled in the quest book (sim/tales.js)      // a clear empties it until it fills again; a fall back leaves it whole (sim/refill.js, iq-m5-188)
   // a Deathmark call: turned back at the lair door, or fell back out of the arena (the boss heals, and remembers them)
   if (R.won) st.remember = 0;
   else if (R.fellBack){ st.remember = Math.min(3, (st.remember || 0) + 1); RL.feed.push({day: dayNo(g), text: `The party fell back out of the lair at ${s.name}, leaving part of the haul behind. ${run.bossName ? The(run.bossName) : 'Its master'} will be ready for them next time.`, bad: true}); }

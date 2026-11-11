@@ -335,6 +335,16 @@ const STATES = [
   ['start-new', `q.startTest({info: {scene: 'dawn', stage: 0, fresh: true}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-longname', `q.guild.name = 'The Lantern Wardens of Highmoor Vale'; q.startTest({info: {scene: 'dawn', stage: 3}, ready: true, t: 3}); await new Promise(r => { const f = () => (q.start.sc && !q.start.pend && !q.start.prev) ? r() : setTimeout(f, 50); f(); });`],
   ['start-closed', `q.startTest(null); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
+  // epic journeys (iq-m5-187): Osric's card, the quest book's entry, a trek's scene with its stage line, the stage's card at a
+  // haven, THE WAY SO FAR, the chip while it waits, the master's card
+  ['epic-ask', `q.hud.modal = null; q.hud.showResult = null; await q.testEpic('karrow', {ask: true}); q.hud.open({k: 'realm', co: true}); await new Promise(r => setTimeout(r, 1500));`],
+  ['epic-quest', `q.guild.realm.epics.ask = null; q.hud.open({k: 'quest', key: 'epic:karrow', back: 'realm'});`],
+  ['epic-trek', `q.hud.open({k: 'realm', co: true}); await q.testEpic('karrow'); for (let i = 0; i < 6 && !q.epic; i++) q.advance(40); q.hud.companyView(); await new Promise(r => setTimeout(r, 4000));`],
+  ['epic-way', `q.hud.open({k: 'epic', back: null});`],
+  ['epic-haven', `q.hud.modal = null; await q.epicSkip('lamproom'); q.advance(5); q.hud.companyView(); await new Promise(r => setTimeout(r, 2500)); const O = q.epic; if (O){ O.queue = [{k: 'card', card: 'stop'}]; O.cur = null; } q.advance(5); q.hud.companyView(); await new Promise(r => setTimeout(r, 800));`],
+  ['epic-waits', `const O = q.epic; if (O && O.cur && O.cur.k === 'card') O.cur.answer = 'on'; q.hud.open({k: 'realm', co: true}); await new Promise(r => setTimeout(r, 800));`],
+  ['epic-lair', `q.hud.companyView(); await q.epicSkip('gnawer'); q.advance(5); q.hud.companyView(); await new Promise(r => setTimeout(r, 1500)); const O = q.epic; if (O && O.cur && O.cur.k === 'scene') O.cur.at -= 9999; q.advance(5); q.hud.companyView(); await new Promise(r => setTimeout(r, 800));`],
+  ['epic-end', `const G = q.guild; G.realm.epics.on = null; G.realm.trip = {phase: 'home', place: 'hrimgard', party: G.company.members.slice(), carry: [], readyAt: G.clock, restUntil: G.clock}; q.hud.watchScene = false; q.hud.open({k: 'realm'});`],
   // (last: it leaves a contract under way, so no later state is drawn over its result card)
   ['run-six', `const G = q.guild; q.hud.open(null); q.hud.modal = null; const T = G.realm.trip || (G.realm.trip = {}); T.party = G.company.members.filter(n => G.heroes[n]).slice(0, 6); T.phase = 'home'; T.place = 'hall'; q.testRun({seed: 4250, site: 'palewatch'}); q.step(30); q.hud.modal = null; q.hud.toast = null;`],
 ];

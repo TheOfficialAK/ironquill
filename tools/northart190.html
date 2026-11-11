@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#58704a"><canvas id="c"></canvas>
+<script type="module">
+// iq-m5-187 (E3): the new country's models in their four facings on their own ground, each row with a person beside it
+// for scale (a 25 px figure, today's person), by day; ?night=1 dims the ground and lights the glass (tools/northart190.cjs)
+import { art } from '/src/view/propart.js';
+const Q = new URLSearchParams(location.search), ids = (Q.get('ids') || '').split(',').filter(Boolean), night = Q.get('night') === '1', ground = Q.get('ground') || '#6a8a52';
+const arts = ids.map(id => [0, 1, 2, 3].map(rot => art(id, (Number(Q.get('look')) || 0) | 4096 | (rot << 10))));
+const rowH = arts.map(r => Math.max(...r.map(A => A.cv.height)) + 18), W = Math.max(...arts.map(r => r.reduce((a, A) => a + Math.max(40, A.cv.width + 10), 60))), H = rowH.reduce((a, b) => a + b, 10);
+const c = document.getElementById('c'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+g.fillStyle = ground; g.fillRect(0, 0, W, H);
+let y = 6;
+arts.forEach((row, i) => { const base = y + rowH[i] - 10; let x = 10;
+  g.fillStyle = '#2a2232'; g.fillRect(x + 6, base - 25, 6, 25); g.fillStyle = '#e2b28c'; g.fillRect(x + 6, base - 25, 6, 5); x += 30;      // a person, 25 px
+  for (const A of row){ const cx = x - A.ox, ty = base - (A.oy + A.cv.height);      // (the footprint's top corner, so the model's left edge is at x and its foot on the row's base)
+    if (A.sh) g.drawImage(A.sh.cv, Math.round(cx + A.sh.ox), Math.round(ty + A.sh.oy));
+    g.drawImage(A.cv, Math.round(cx + A.ox), Math.round(ty + A.oy)); x += Math.max(40, A.cv.width + 10); }
+  y += rowH[i]; });
+if (night){ g.globalCompositeOperation = 'multiply'; g.fillStyle = '#3a4466'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+window.done = true;
+</script>

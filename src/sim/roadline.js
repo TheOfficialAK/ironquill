@@ -14,7 +14,7 @@
    the roads (the Company, squads, rivals, couriers, the household, the map's traffic) walks the same line the map draws.
    Pure geometry from the world's fixed tables: no random streams, the same on every machine and every save. */
 import { NODES, MAP_ROADS as ROADS, SITES } from './realm.js';      // (the lanes too, iq-m5-067i: everything here is the map's)
-import { RIVERS, LAKES, COAST, REGIONS, VELLMARCH_AT, PLACES } from './world.js';
+import { RIVERS, LAKES, COAST, REGIONS, VELLMARCH_AT, PLACES, regionsAt } from './world.js';
 import { realmRivers, coastLine, riverHalf, townOnMap } from '../world/rules.js';
 import { TOWNS } from '../world/towns.js';
 
@@ -30,9 +30,9 @@ const [VX, VY] = VELLMARCH_AT;
 export function groundAt(x, y){
   const lx = x - VX, ly = y - VY;
   if (lx > -20 && lx < 660 && ly > -40 && ly < 1140) return ly < 250 || (ly < 330 && lx > 380) ? 'peaks' : ly < 640 ? 'hills' : ly < 880 ? 'wood' : 'farm';
-  let best = 'farm', bd = Infinity; for (const R of Object.values(REGIONS)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = R.ground; } } return best;
+  let best = 'farm', bd = Infinity; for (const R of regionsAt(x, y).map(e => e[1])){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = R.ground; } } return best;
 }
-const ROUGH = {farm: .45, wood: .6, hills: .8, marsh: .3, ash: .6, peaks: 1};
+const ROUGH = {farm: .45, wood: .6, hills: .8, marsh: .3, ash: .6, peaks: 1, fells: .95, snow: .7, weald: .7};      // (the new country's grounds, iq-m5-187)
 const segX = (A, B, C, D) => { const den = (B[0] - A[0])*(D[1] - C[1]) - (B[1] - A[1])*(D[0] - C[0]); if (!den) return null;
   const t = ((C[0] - A[0])*(D[1] - C[1]) - (C[1] - A[1])*(D[0] - C[0]))/den, u = ((C[0] - A[0])*(B[1] - A[1]) - (C[1] - A[1])*(B[0] - A[0]))/den;
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? {t, u, x: A[0] + (B[0] - A[0])*t, y: A[1] + (B[1] - A[1])*t} : null; };
@@ -130,7 +130,7 @@ export function spline(C){
 /* the control points of a stretch at a calm k (1 the full meander, less when tried again) */
 export function controls(a, b, k, flip){
   const A = NODES[a], B = NODES[b], L = dist(A, B), ux = (B[0] - A[0])/(L || 1), uy = (B[1] - A[1])/(L || 1), nx = -uy, ny = ux, h1 = hash(a + '|' + b), h2 = hash(b + '/' + a);
-  const g = [.25, .5, .75].map(t => groundAt(A[0] + (B[0] - A[0])*t, A[1] + (B[1] - A[1])*t)), rough = g.reduce((s, q) => s + (ROUGH[q] || .5), 0)/3, peaks = g[1] === 'peaks';
+  const g = [.25, .5, .75].map(t => groundAt(A[0] + (B[0] - A[0])*t, A[1] + (B[1] - A[1])*t)), rough = g.reduce((s, q) => s + (ROUGH[q] || .5), 0)/3, peaks = g[1] === 'peaks' || g[1] === 'fells';
   const amp = Math.max(3, Math.min(80, L*(.065 + .1*rough)))*k, n = Math.max(1, Math.round(L/ROADLINE.ctrl));
   const k1 = 1 + Math.floor(h1*2.99), k2 = 2 + Math.floor(h2*3.99), p1 = h2*6.283, p2 = h1*6.283;
   // where it crosses rivers (on the chord): the road meets the water square on there

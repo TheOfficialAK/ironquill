@@ -76,7 +76,7 @@ export function scholarsDay(g){
 export function stewardScholars(g){
   if (!treOpen(g, 'scholars')) return false; const next = g.realm.next, s = next && siteById(next);
   if (s && !whyNotSurvey(g, s.id) && stewardMay(g, 'scholars', surveyCost(g, s.id))){ if (!orderSurvey(g, s.id, 'steward')){ stewardActed(g); return true; } }
-  const fam = Object.keys(FAMILIES).filter(f => !whyNotStudy(g, f)).sort((a, b) => killsOf(g, b) - killsOf(g, a) || (a < b ? -1 : 1))[0]; if (!fam) return false;
+  const fam = Object.keys(FAMILIES).filter(f => !FAMILIES[f].epic && !whyNotStudy(g, f)).sort((a, b) => killsOf(g, b) - killsOf(g, a) || (a < b ? -1 : 1))[0]; if (!fam) return false;
   if (!stewardMay(g, 'scholars', studyCost(g, fam))) return false; if (orderStudy(g, fam, 'steward')) return false; stewardActed(g); return true;
 }
 export { dayNo };
