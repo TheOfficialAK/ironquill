@@ -16,6 +16,7 @@ import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { dayNo, HOUR, DAY, SITES, rankIndex, weatherAt, siteById } from './realm.js';
 import { placeById } from './world.js';
+import { WALL_HEAT, WALL_HEAT_REPLY } from './heattalk.js';      // Heat feats and the commissions boards on the wall (iq-m5-203)
 
 export const WALL_TUNE = {span: 160, keep: 60, chatter: .22, reply: .38, reply2: .14, jab: .05};
 const hourOf = g => Math.floor((g.clock || 0) / HOUR);
@@ -99,7 +100,7 @@ const CORE = {
   ambush_won: ['{us} tried to jump us on the road', '{us} ambush went well for us', 'nice try {us}', '{us} laid an ambush and got sent home', 'tell {us} to bring more next time'],
   statue: ['saw the new statue in {town}. bit much', '{us} put up a statue of themselves in {town}. we should do that', 'pigeons love the new statue in {town}', 'the statue in {town} looks nothing like them', 'they unveiled a statue in {town} today. there was cake',
     'went to {town} and everyone kept pointing at the statue', 'if we save {town} next time do we get a statue too', 'that statue in {town} is taller than they are'],
-  /* iq-m5-212: what the builds since natural talk added, as the other guilds would post about it */
+  /* iq-m5-202: what the builds since natural talk added, as the other guilds would post about it */
   raid_call: ['{us} pulled squads home off the roads. somebody is about to have a bad night', 'saw {us} squads marching home in a hurry', '{us} steward smells a raid coming', 'whoever is raiding {us}, they are ready for you',
     'all those {us} squads heading home at once. interesting', '{us} called their guard home. smart'],
   epic: ['{us} set out on some long road north. weeks, they say', 'heard {us} took on an epic journey. brave or daft', '{us} bought every lamp in {town} for some long trip', 'no sign of {us} on the roads lately. off somewhere deep',
@@ -113,8 +114,9 @@ const CORE = {
   country: ['the hedgerows are full of birds this week', 'saw deer by the road outside {town}', 'the mills are working day and night', 'herons all along the river to {town}', 'drystone walls for miles, nobody to talk to', 'hares in every field'],
   ride: ['coach to {town} was full again', 'took the riverboat, slept the whole way', 'the coach driver to {town} sings. badly', 'my spine still remembers that coach road', 'ship to the coast was rough, two of us were sick'],
   places3_re: ['same', 'worth it though', 'never again', 'we went too']};
+Object.assign(CORE, WALL_HEAT);      // a guild's own Heat feat, the guild's, the boards' commissions (sim/heattalk.js)
 /* which answers a post draws, by its subject */
-const REPLY = {clear: ['congrats', 'congrats', 'mock'], loss: ['sympathy', 'mock', 'advice'], lfg: ['join', 'decline'], trade: ['haggle', 'haggle'], you_good: ['agree', 'disagree'], you_bad: ['agree', 'disagree'], met_good: ['agree'], met_bad: ['agree', 'disagree'], wx: ['agree'], cult_up: ['agree', 'advice'],
+const REPLY = {heat_brag: WALL_HEAT_REPLY.heat_brag, you_heat: WALL_HEAT_REPLY.you_heat, comm_board: WALL_HEAT_REPLY.comm_board, clear: ['congrats', 'congrats', 'mock'], loss: ['sympathy', 'mock', 'advice'], lfg: ['join', 'decline'], trade: ['haggle', 'haggle'], you_good: ['agree', 'disagree'], you_bad: ['agree', 'disagree'], met_good: ['agree'], met_bad: ['agree', 'disagree'], wx: ['agree'], cult_up: ['agree', 'advice'],
   cult_down: ['agree'], rumour: ['agree', 'disagree'], rival_deed: ['agree', 'disagree'], you_rank: ['congrats', 'disagree'], you_tale: ['congrats', 'agree'], feast: ['agree'], games: ['agree', 'join'], auction: ['agree'], jab: ['jab_back'],
   raid_won: ['mock', 'agree'], raid_lost: ['mock', 'sympathy'], scout: ['agree'], statue: ['agree', 'disagree'], chatter: ['agree', 'disagree'], raid_call: ['agree', 'advice'], epic: ['agree', 'congrats'], refill: ['agree', 'advice'], tale_off: ['agree', 'sympathy'], captains: ['agree', 'disagree'], fame: ['congrats', 'agree'], places3: ['places3_re', 'agree'], country: ['agree'], ride: ['agree', 'places3_re'], grim: ['sympathy', 'agree'], merry: ['agree', 'congrats'], ambushed: ['agree'], ambush_won: ['mock']};
 /* how many parts the language engine has to put posts together from (for the policing and the notes) */
@@ -190,7 +192,9 @@ export function wallEvents(g, on, ctx){
   { const Gm = (R.games || {}).next; if (Gm && Gm.place && Gm.start != null && Sn.games !== Gm.start){ Sn.games = Gm.start; const q = q0(); wallThread(g, q, 'games', Object.assign(base(q), {town: (placeById(Gm.place) || {name: 'town'}).name}), on); } }
   { const Au = R.auction, last = Au && (Au.results || [])[Au.results.length - 1]; if (last && Sn.auction !== last.week && (last.lots || []).length){ Sn.auction = last.week; if (r() < .6){ const q = q0(), lot = last.lots.find(l => l.winner && l.winner !== 'us') || last.lots[0];
       wallThread(g, q, 'auction', Object.assign(base(q), {lot: String(lot.name || 'the top lot').replace(/^The /, 'the ')}), on); } } }
-  // what the builds since natural talk added (iq-m5-212): squads called home before a raid, an epic set out, a dungeon
+  // the guild's own Heat deed: another guild remarks on it (iq-m5-203)
+  { const n = Object.keys(((R.heat || {}).deeds) || {}).length; if (Sn.heat == null) Sn.heat = n; if (n > Sn.heat){ Sn.heat = n; if (r() < .5){ const q = q0(); wallThread(g, q, 'you_heat', base(q), on); } } }
+  // what the builds since natural talk added (iq-m5-202): squads called home before a raid, an epic set out, a dungeon
   // filled again, a tale proved wrong, captains, a new name on the honours board
   { const P = R.raids && R.raids.plan, I = P && P.read; if (I && (I.called || []).length && Sn.raidCall !== P.at){ Sn.raidCall = P.at; const by = on.filter(z => z.id !== P.by); if (by.length && r() < .6){ const q = r.pick(by); wallThread(g, q, 'raid_call', base(q), on); } } }
   { const O = R.epics && R.epics.on; if (O && Sn.epic !== O.seed && r() < .5){ Sn.epic = O.seed; const q = q0(); wallThread(g, q, 'epic', base(q), on); } }
@@ -203,6 +207,6 @@ export function wallEvents(g, on, ctx){
     if (bad) wallThread(g, a, 'jab', Object.assign(base(a), {rival: b.name.toLowerCase(), target: b}), [a, b]); }
   // the old timer's chatter: looking for a party, trading, the day's small talk, a word about the guild
   if (r() < WALL_TUNE.chatter){ const q = q0(), b = base(q), key = r.weighted([['lfg', 3], ['trade', 2], ['chatter', 3], [(q.stand || 0) < -20 ? 'you_bad' : 'you_good', R.renown > 100 ? 1.2 : 0],
-      ['grim', (((R.cult && R.cult.threat) || 0) >= 60 ? 2 : 0) + (weatherAt(g).k === 'storm' ? 1.2 : 0)], ['merry', ((ctx.feastsNow || []).length ? 2 : 0) + (weatherAt(g).k === 'clear' ? .4 : 0)], ['places3', .5], ['country', weatherAt(g).k === 'clear' ? .6 : .2], ['ride', .4]]);
+      ['grim', (((R.cult && R.cult.threat) || 0) >= 60 ? 2 : 0) + (weatherAt(g).k === 'storm' ? 1.2 : 0)], ['merry', ((ctx.feastsNow || []).length ? 2 : 0) + (weatherAt(g).k === 'clear' ? .4 : 0)], ['places3', .5], ['country', weatherAt(g).k === 'clear' ? .6 : .2], ['ride', .4], ['heat_brag', rankIndex(q.rank) >= 2 ? .5 : 0], ['comm_board', .35]]);      // (a guild's own Heat feat, the boards' commissions: iq-m5-203)
     wallThread(g, q, key, Object.assign(b, {rar: r.pick(['rare', 'fine', 'masterwork', 'gilded']), slot: r.pick(SLOTS)}), on); }
 }

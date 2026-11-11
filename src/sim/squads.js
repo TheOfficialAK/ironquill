@@ -162,7 +162,7 @@ export function squadsHour(g, know){
     const T = q.trip;
     if (T){
       if (!T.recalled && !T.settled && (g.clock || 0) >= T.done){ if (T.sq){ if (finishQuest(g, q, know)) settled = true; } else { settleSquad(g, q, know); settled = true; } }
-      if ((g.clock || 0) >= T.end){ noteBack(g, {names: (T.party || q.members || []).filter(n => g.heroes[n]), from: 'squad', squad: q.name, since: T.start, won: q.lastWon});      // (home to the Quarter: for the talk, iq-m5-212)
+      if ((g.clock || 0) >= T.end){ noteBack(g, {names: (T.party || q.members || []).filter(n => g.heroes[n]), from: 'squad', squad: q.name, since: T.start, won: q.lastWon});      // (home to the Quarter: for the talk, iq-m5-202)
         q.trip = null; q.readyAt = (g.clock || 0) + REST[(g.charter || {}).care || 'Balanced']*HOUR*(1 - relicPower(g, 'rest')) + (q.resting ? PURSE.rest*DAY : 0); }      // (a squad home from a loss with its purse near empty rests a while longer, on half a wage: sim/steward.js)
       continue;
     }
@@ -209,7 +209,7 @@ function finishQuest(g, q, know){
 /* a squad's contract, settled by the summary model; the feed says who it was; returns whether it was won */
 function settleSquad(g, q, know, forQuest){
   const T = q.trip, site = siteById(T.site), names = T.party.filter(n => g.heroes[n]); T.settled = true; if (names.length < 2) return false;
-  const opts = contractOpts(g, site, T.ent), gs = startOf(g, site, names); gs.mods = null;
+  const opts = contractOpts(g, site, T.ent, true), gs = startOf(g, site, names); gs.mods = null;      // (a squad never carries the Company's Heat, iq-m5-203)
   const k = poolK(g);      // the renown pool (iq-m5-173, the guild growth's E1): every squad earning shares one pooled share
   const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id; res.squadName = q.name; res.renownShare = SQ_TUNE.renown*k; res.poolK = k;
   // a squad's kills count half towards the Bestiary: the chapters are the Company's to earn (and the pool shares them)

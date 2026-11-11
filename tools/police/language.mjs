@@ -182,7 +182,7 @@ export async function rendered(lines){
    too often, names in too many lines, the same line again inside a stay, lines too long for a bubble, battle banter too
    long or too light for how the fight is going, cheer while a friend is down, stagey phrasing, exposition, a hero naming
    themself. The camp's happenings are read too, and reported as counts only (the user keeps them private) */
-/* talk for every new feature (iq-m5-212; the user, 11 Nov: "for any of the new builds and features, ensure the language
+/* talk for every new feature (iq-m5-202; the user, 11 Nov: "for any of the new builds and features, ensure the language
    and conversations engines updates and improves its bank so it encompasses every reaction and change in situation
    accordingly"): every build since natural talk was set down has its situations in the talk bank (src/sim/talkbank.js
    FEATURES), and each, forced on in a played guild, gives heroes something to say and an exchange with a reply that

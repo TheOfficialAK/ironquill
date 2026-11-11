@@ -178,7 +178,7 @@ export function keeperTalk(g, K, o = {}){
   const hr = (H % 24 + 24) % 24, f = feastAt((g.realm && g.realm.seed) || 0, place, H), th = (g.realm && g.realm.cult && g.realm.cult.threat) || 0, ri = rankIndex((g.realm && g.realm.rank) || 'F');
   const on = raidedNow(g, place) ? pick(ON.raided) : f ? pick(ON.feast).replace('{f}', f.name) : th > 55 ? pick(ON.cultHigh) : ri >= 4 && st.step < 2 ? pick(ON.rankHigh) : ri <= 0 && tier === 's' && r() < .35 ? pick(ON.rankLow) : r() < .5 ? pick(ON.cultLow) : null;
   if (on) lines.push(fill(on));
-  // what else is going on that a keeper would mention across the counter (sim/talkbank.js, iq-m5-212): raiders seen on the
+  // what else is going on that a keeper would mention across the counter (sim/talkbank.js, iq-m5-202): raiders seen on the
   // road, a dungeon near by filling again, the squads passing through, the board and the shelves
   if (r() < TALKBANK_TUNE.keeper){ const x = otherLine(g, 'keeper', 'town', {place}, r); if (x && !lines.includes(x.text)) lines.push(x.text); }
   // the weather and the hour, said indoors

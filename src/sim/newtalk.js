@@ -221,7 +221,7 @@ export const NEW_EX = {
     E('town', 'N', 'Is {place} always this busy?', 'Wait till market day.'),
     E('camp', 'N', 'Which side of the fire do I take?', 'Whichever side the smoke isn\'t.'),
     E('camp', 'F', 'First night out with us. Keep your boots by your bedroll.', 'Already have. Somebody told me about the badger.'),
-    // iq-m5-212: the guild as it has grown (the Muster board, the honours board, the lodgings, a fight's plan)
+    // iq-m5-202: the guild as it has grown (the Muster board, the honours board, the lodgings, a fight's plan)
     E('hall', 'N', 'What\'s that board with all the names on it?', 'The Muster board. Every squad and its orders.'),
     E('hall', 'N', 'Whose names are those on the honours board?', 'People who earned it. Yours could go up one day.'),
     E('hall', 'F', 'Your bunk\'s the one by the window, {new}.', 'In the new lodgings? They still smell of sawdust.'),

@@ -39,6 +39,7 @@ export function ladderFloor(run, A){
   // the mythic: an elite of this floor (else a monster in a room) made into one
   if (P.mythic && P.mythic.floor === idx){ const pool = run.foes.filter(f => f.alive && f.m && !f.minion && f.rank === 'elite'), pool2 = pool.length ? pool : run.foes.filter(f => f.alive && f.m && !f.minion && f.rank === 'normal' && f.room >= 0 && f.room !== d.exit);
     if (pool2.length) makeMythic(run, L.lr.pick(pool2), P.mythic.aura, A); }
+  if (P.hunted && P.hunted.floor === idx) hunter(run, A);      // Heat: Hunted (sim/heat.js)
   // the happening on its floor
   L.ev = null;
   if (P.event && P.event.floor === idx){ const rm = eventRoom(run, P.event.kind); if (rm) placeEvent(run, P.event.kind, rm, A); }
@@ -50,6 +51,14 @@ function eventRoom(run, kind){
   if (!ok.length) return null;
   const far = ok.slice().sort((a, b) => Math.hypot(b.cx - sx, b.cy - sy) - Math.hypot(a.cx - sx, a.cy - sy));
   return kind === 'vault' ? far[0] : far[Math.min(far.length - 1, L.lr.int(0, Math.min(2, far.length - 1)))];
+}
+/* Heat's Hunted: an elite wakes in a far room and stalks the party from room to room until it is put down */
+function hunter(run, A){
+  const d = run.d, rm = eventRoom(run, 'vault'); if (!rm) return; const at = freeAt(run, A, Math.floor(rm.cx) + .5, Math.floor(rm.cy) + .5); if (!at) return;
+  const f = A.spawnElite(at[0], at[1], rm.id); f.aware = true; f.hunter = true;
+  const ok = Object.keys(AURAS).filter(k => AURAS[k].grade <= run.grade); if (ok.length && !f.aura) giveAura(run, f, run.lad.lr.pick(ok), A);
+  f.name = 'Stalking ' + f.name.charAt(0).toLowerCase() + f.name.slice(1); run.lad.met.hunted = true;
+  A.log('Something on this floor has caught the party\'s scent, and it is coming. (Hunted)', 'warn');
 }
 function freeAt(run, A, x, y){ for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [0, 2], [-2, 0], [0, -2]]) if (A.free(x + dx, y + dy)) return [x + dx, y + dy]; return null; }
 function placeEvent(run, kind, rm, A){
@@ -68,6 +77,7 @@ function placeEvent(run, kind, rm, A){
    the slot what it did) */
 export function eliteAura(run, f, A){
   const L = run.lad; if (!L || !L.plan.auras.length || run.raid || run.scene) return;
+  if (L.plan.heatAuras && L.plan.heatAuras.length){ giveAura(run, f, L.lr.pick(L.plan.heatAuras), A); f.affixes = []; f.name = `${AURAS[f.aura].name} ${f.baseName.charAt(0).toLowerCase() + f.baseName.slice(1)}`; return; }      // Heat: every elite carries the Heat's aura (sim/heat.js)
   if (L.lr() >= LAD.elite[run.grade] && !(L.plan.deep && L.lr() < .3)) return;
   giveAura(run, f, L.lr.pick(L.plan.auras), A);
   f.affixes = []; f.name = `${AURAS[f.aura].name} ${f.baseName.charAt(0).toLowerCase() + f.baseName.slice(1)}`;
@@ -166,7 +176,7 @@ function ambush(run, heroes, A){
   const ok = A.check(spot, 10 + run.grade, Math.round(((spot.st && spot.st.spot) || 0)), ['SPOTTED IT', 'AMBUSH!']);
   if (ok){ L.met.ambush = 'spotted'; A.log(`${spot.name} hears them a heartbeat early: monsters closing in from behind! The party turns and strikes first.`, 'gold'); for (const f of foes){ A.hurtFoe(f, f.maxHp*.18); f.cd = 2.2; } }
   else { L.met.ambush = 'missed'; A.log('Ambush! Monsters burst out of the dark behind the party and strike before anyone turns.', 'bad');
-    const backs = heroes.filter(h => !A.isTank(h)), ar = rng(hashSeed(run.seed, 'ambushed', run.floorIdx)); for (const f of foes){ const h = ar.pick(backs.length ? backs : heroes); A.hurtPct(h, .045); } }      // (who is caught: a stream of its own, never the talk's, iq-m5-212: talk drawn more or less never changes who is hurt)
+    const backs = heroes.filter(h => !A.isTank(h)), ar = rng(hashSeed(run.seed, 'ambushed', run.floorIdx)); for (const f of foes){ const h = ar.pick(backs.length ? backs : heroes); A.hurtPct(h, .045); } }      // (who is caught: a stream of its own, never the talk's, iq-m5-202: talk drawn more or less never changes who is hurt)
 }
 /* the happening's staging while the party sees to it (run.busy.kind 'ladder'): walk there, kneel or bind, the dice, after */
 export function ladderBusy(run, heroes, A){
