@@ -1,36 +1,34 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-197`, 2026-11-11 06:38 UTC, 6 s. Layers: live (default). 1 checks.
+Build `iq-m5-213`, 2026-11-11 06:55 UTC, 346 s. Layers: live (default). 1 checks.
 
-**1 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **0 warnings** · 3 notes · 0 proposals.
-
-**The run fails:** 1 error not in the baseline.
-
-## Errors
-
-- **camp** · The check could not set up its case: No night was made inside Hollowmere Deep to watch the sleepers.  
-  _check:_ live:sleepers in every camp  
-  _where:_ src/sim/dungeoncamp.js
+**0 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **0 warnings** · 5 notes · 0 proposals.
 
 ## Notes
 
-- **camp** · The forward camp: 12 sleepers counted in the small hours, 107 lines said.  
-  _check:_ live:sleepers in every camp  
-  _where:_ src/view/campmap.js
-- **camp** · The Company's camp: 11 lines in the quiet nights, 124 in the night's happenings (24 held back for the sleepers).  
-  _check:_ live:sleepers in every camp  
-  _where:_ src/view/campwatch.js
-- **camp** · A night inside Hollowmere Deep: 0 night(s), 0 sleeper-ticks in bed.  
-  _check:_ live:sleepers in every camp  
-  _where:_ src/sim/dungeoncamp.js
+- **bodies** · Sim runs watched: 88; overlaps past 0.6 s: 0; held up too long: 0; the last resort (walked through): 0; squeezed past a friend: 77; the longest overlap: 0.45 s.  
+  _check:_ live:bodies take up space  
+  _where:_ src/sim/run.js
+- **bodies** · greywater: about 37 people in view, the longest overlap 0.00 s.  
+  _check:_ live:bodies take up space  
+  _where:_ src/view/crowd.js
+- **bodies** · highmoor: about 103 people in view, the longest overlap 0.30 s.  
+  _check:_ live:bodies take up space  
+  _where:_ src/view/crowd.js
+- **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.00 s.  
+  _check:_ live:bodies take up space  
+  _where:_ src/view/crowd.js
+- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 3575; slipped through (last resort): 184.  
+  _check:_ live:bodies take up space  
+  _where:_ src/view/crowd.js
 
 ## Timings
 
-**The slowest ten:** live:sleepers in every camp 6.5 s.
+**The slowest ten:** live:bodies take up space 346.4 s.
 
-**Every check within its budget.**
+**Over budget (1):** live:bodies take up space 346.4 s of 240 s.
 
 | Check | Seconds | Budget | Findings |
 |---|---|---|---|
-| live:sleepers in every camp | 6.5 | 240 | 4 |
+| live:bodies take up space | 346.4 | 240 | 5 |
 

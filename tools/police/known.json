@@ -1,1 +1,7 @@
-{"known": []}
+{
+ "about": "Known failures on main, each owned by a build in flight (iq-m5-213, the history audit's recommendation 1). The policing, the tiers and the engine pass fail on any error not listed here and on any entry past its expiry. case: words in the finding, or /a regex/. Strike an entry once its build lands the fix.",
+ "known": [
+  {"check": "live:nobody left behind", "case": "/was left (with no way to the others|\\d+ tiles behind) for over 20 seconds/", "owner": "work-tacticsC175", "expires": "2026-11-25", "why": "The battle AI's build 3 owns the party waiting at the lair and the straggle cases (9 on main, 11 Nov)."},
+  {"check": "tools:release checks", "case": "/The UI audit: .* · tab-heroes-stash: edge: \"[^\"]*(materials the forge lacked|lacked sent for)[^\"]*\" crosses a slate/", "owner": "work-uifix203", "expires": "2026-11-25", "why": "The stash's forge-materials line crosses its slate on the SE, the small Android and the 17 Pro installed; the UI fixes' build owns it."}
+ ]
+}
