@@ -305,7 +305,7 @@ export const TOPICS = [
       ['stranded|Who was that we took aboard?', 'Someone who\'ll remember the guild kindly. That\'s enough.']),
     folk: L('pirates|They say pirates were on the river again.', 'squall|Bad weather out at sea this week.', 'seabeast|Sailors are talking about something seen off the coast.', 'harbourtoll|The customs men on the quay are worse than the weather.', 'fogbank|River fog\'s been thick of a morning.'),
     keeper: L('pirates|Keep your purse close on the river boats. There\'s talk of pirates.', 'harbourtoll|The duty on the quay went up again. Everyone\'s complaining.', 'seabeast|A sailor drank here last night swearing he saw a sea serpent.', 'squall|Ships came in battered from the squalls.'),
-    house: L('pirates|The Company had pirates on the river, they say. Came home grinning about it.', 'seabeast|They\'re saying the Company saw something in the sea. The cook doesn\'t believe a word.', 'overboard|One of ours went into the river after a deckhand, I hear.')},
+    house: L('pirates|The Company had pirates on the river, they say. Came home grinning about it.', 'seabeast|Word is the Company saw something in the sea. Cook doesn\'t believe it.', 'overboard|One of ours went into the river after a deckhand, I hear.')},
   /* raids: the raid scouted, squads called home, the raiders on the road, the raid after (iq-m5-197) */
   {id: 'raid_coming', feat: ['iq-m5-197'], where: 'hall,town,camp', w: 2.2,
     live: g => { const R = raids(g), P = R.plan; if (!P || R.live) return null; const called = squads(g).filter(q => q.raidCall).map(sqName).filter(Boolean), road = P.road && (g.clock || 0) >= (P.road.leave || 0);
