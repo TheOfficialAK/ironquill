@@ -3859,7 +3859,7 @@ The pass agreed between 27 Oct and 2 Nov (`docs/open-items.md` 3b), built in fou
 - Frames (a shared machine): the Quarter still 49.8 to 52.3 ms, zoomed out 49.6 to 61.9 (the hedges likely cost a few ms; an idle A/B would tell), a fight 17 to 20 to 16 to 18, Greywater still 37.5 to 34.8.
 - Checks `tools/police/tables191.mjs` (`tables` under `p24-scale`, `dressing` under `lush`).
 
-**Checks on the merged branch** (11 Nov): the policing's static, data and world layers 0 errors (1 warning: the giant bosses not built); determinism 23 of 23 "same"; continuity 20 30 "no breaks"; the UI audit's only finding, a line on the stash sheet crossing a slate edge ("the materials the forge lacked sent for, about 14 days"), is on main too (three screens there, two here), so it is not this build's; savecompat not run (every release is now a save reset). The engine pass (), every engine passed:
+**Checks on the merged branch** (11 Nov): the policing's static, data and world layers 0 errors (1 warning: the giant bosses not built); determinism 23 of 23 "same"; continuity 20 30 "no breaks"; the UI audit's only finding, a line on the stash sheet crossing a slate edge ("the materials the forge lacked sent for, about 14 days"), is on main too (three screens there, two here), so it is not this build's; savecompat not run (every release is now a save reset). The engine pass (`--since origin/main --engines=world,lighting,weather,ui`), every engine passed:
 
 | Engine | Rules | Checks run | Errors | Warnings | Result | What it caught |
 |---|---|---|---|---|---|---|
