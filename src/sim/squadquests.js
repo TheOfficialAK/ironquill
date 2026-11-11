@@ -60,11 +60,11 @@ export function timeAtLen(legs, l){
 /* the quest a squad finds on the boards this hour, or null. lv: the squad's level; sites: the contracts it could take
    (sim/squads.js, the same rules: no Deathmark, nowhere another of the guild's parties is, no quest dungeon);
    hoursTo(a, b): the road's hours between two places */
-export function findQuest(g, q, lv, sites, hoursTo, r){
-  if (r() >= SQQ_TUNE.odds) return null;
+export function findQuest(g, q, lv, sites, hoursTo, r, o){
+  if (r() >= (o && o.force ? 1 : SQQ_TUNE.odds)) return null;      // (o: a squad working the roads takes such work whenever the boards have it, iq-m5-173)
   const towns = knownPlaces(g).filter(id => placeOf(id) && hoursTo('hall', id) <= SQQ_TUNE.reach);
   if (!towns.length) return null;
-  const A = towns[r.int(0, towns.length - 1)], kinds = ['bounty', 'bounty', 'escort', 'deliver', 'lair'], kind = kinds[r.int(0, kinds.length - 1)];
+  const A = towns[r.int(0, towns.length - 1)], kinds = (o && o.kinds) || ['bounty', 'bounty', 'escort', 'deliver', 'lair'], kind = kinds[r.int(0, kinds.length - 1)];
   const qlv = Math.min(lv, SQQ_TUNE.lvCap), purse = Math.round(SQQ_TUNE.purse[kind]*numScale(qlv)/numScale(10)*(.85 + r()*.3));
   const Q = {kind, from: A, purse, lv: qlv, id: `${q.id}-${Math.floor((g.clock || 0)/HOUR)}`};
   if (kind === 'bounty'){ const B = BEASTS[regionOf(A)] || BEASTS.vellmarch; Q.beast = B[r.int(0, B.length - 1)]; Q.dest = A; }
@@ -89,15 +89,16 @@ export const taskHours = (Q, r) => Q.kind === 'bounty' ? r.int(SQQ_TUNE.hunt[0],
 const odds = (Q, lv) => Q.kind === 'deliver' ? .95 : Q.kind === 'escort' ? Math.max(.6, Math.min(.95, .82 + .02*(lv - Q.lv))) : Math.max(.35, Math.min(.92, .7 + .03*(lv - Q.lv)));
 /* a quest's end, settled when its work is done: the purse, the guild's share, renown, XP, a wound; returns the outcome.
    won: for a lair, whether its contract was won (sim/squads.js settles that first by the summary model) */
-export function settleQuest(g, q, T, won){
+export function settleQuest(g, q, T, won, poolK){
   const Q = T.sq, names = (T.party || []).filter(n => g.heroes[n]), r = rng(hashSeed('squadq-end', q.id, T.start | 0, (g.realm || {}).seed || 0));
   const lv = names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/Math.max(1, names.length);
   const ok = Q.kind === 'lair' ? !!won : r() < odds(Q, lv);
-  const R = g.realm, out = {ok, gold: 0, renown: 0, hurt: null};
+  const R = g.realm, out = {ok, gold: 0, renown: 0, hurt: null, keep: 0}, pk = poolK == null ? 1 : poolK;
   if (ok){
     const share = Math.round(Q.purse*Math.min(1, SQQ_TUNE.share*(1 + relicPower(g, 'squad'))));
     if (share > 0){ earn(g, share, 'squads'); out.gold = share; }
-    const rn = Math.max(Q.kind === 'deliver' ? 0 : 1, Math.round(renownFor({grade: Math.min(2, gradeOfLevel(Q.lv)), floors: 1}, {won: true}, false)*SQQ_TUNE.renown[Q.kind]*SQQ_TUNE.renownShare));      // a quarter of what a like contract's win would bring
+    out.keep = Math.max(0, Q.purse - share);      // the rest is the squad's own purse, which pays its wages (iq-m5-173, sim/squads.js)
+    const rn0 = renownFor({grade: Math.min(2, gradeOfLevel(Q.lv)), floors: 1}, {won: true}, false)*SQQ_TUNE.renown[Q.kind]*SQQ_TUNE.renownShare*pk, rn = Q.kind === 'deliver' ? Math.round(rn0) : pk < 1 ? Math.round(rn0) : Math.max(1, Math.round(rn0));      // a quarter of what a like contract's win would bring (and the renown pool's share of it, iq-m5-173)
     if (rn){ R.renown += rn; out.renown = rn; }
     const xk = SQQ_TUNE.xp[Q.kind]; if (xk) for (const n of names){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*xk)); }
   } else if (Q.kind !== 'lair' && Q.kind !== 'deliver' && names.length){

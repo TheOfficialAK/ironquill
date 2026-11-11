@@ -38,7 +38,10 @@ const STATES = [
   ['room-lodging', `q.hud.open({k: 'room', id: 'bunkhouse'});`],
   ['lodgings-built', `const G = q.guild; window.__lodgeWas = JSON.stringify({rank: G.realm.rank, rooms: G.rooms, perks: G.perks}); G.realm.rank = 'A'; Object.assign(G.rooms, {barracks: 5, bunkhouse: 3, captains: 2, longbarracks: 1, keep: 2}); G.perks.barracks = 2; for (let k = 0; k < 30; k++) G.heroes['Lodger ' + k] = {cls: 'knight', lv: 20, traits: ['brave', 'strong'], acumen: .6, xp: 0, perks: [], gear: {}, mood: 0, duty: k % 3 ? 'party' : 'train'}; q.hud.open({k: 'lodgings'});`],
   ['room-keep', `q.hud.open({k: 'room', id: 'keep'});`],
-  ['lodgings-back', `const G = q.guild, W = JSON.parse(window.__lodgeWas || 'null'); for (const n of Object.keys(G.heroes)) if (n.startsWith('Lodger ')) delete G.heroes[n]; if (W){ G.realm.rank = W.rank; G.rooms = W.rooms; G.perks = W.perks; } q.hud.open({k: 'build', back: 'hallmap'});`],
+  ['muster', `const G = q.guild, SQ = await import('/src/sim/squads.js'); window.__musterWas = JSON.stringify(G.squads || {}); SQ.squadsHour(G, {}); const L = G.squads.list; if (L[1]) L[1].order = 'guard'; if (L[2]){ L[2].resting = true; L[2].purse = 12; } if (L[0]) L[0].purse = 2480; q.hud.open({k: 'muster', prev: {k: 'roster'}});`],      // the Muster board (iq-m5-173)
+  ['muster-pick', `const L = q.guild.squads.list; q.hud.open({k: 'muster', prev: {k: 'roster'}, pop: L.length ? L[0].id : null});`],
+  ['charter-squads', `q.hud.open({k: 'charter'});`],
+  ['lodgings-back', `const G = q.guild, W = JSON.parse(window.__lodgeWas || 'null'); for (const n of Object.keys(G.heroes)) if (n.startsWith('Lodger ')) delete G.heroes[n]; if (window.__musterWas) G.squads = JSON.parse(window.__musterWas); if (W){ G.realm.rank = W.rank; G.rooms = W.rooms; G.perks = W.perks; } q.hud.open({k: 'guild', tab: 'hall'});`],
   ['room-queued', `q.hud.open({k: 'room', id: 'chapel'});`],
   ['recruits', `const G = q.guild; G.recruits = [{name: 'Thessaly', cls: 'mage', traits: ['superstitious', 'glory'], acumen: .66, lv: 88, fee: 1246}, {name: 'Kestrel', cls: 'ranger', traits: ['cautious', 'strong'], acumen: .51, lv: 72, fee: 1047}, {name: 'Hilde', cls: 'cleric', traits: ['pious', 'grumpy'], acumen: .6, lv: 80, fee: 1160}]; q.hud.open({k: 'recruits'});`],
   ['roster-full', `const G = q.guild; G.heroes.Kestrel = {cls: 'ranger', traits: ['cautious', 'strong'], acumen: .51, lv: 72, gear: {}, duty: 'train', mood: 0}; G.heroes.Thessaly = {cls: 'mage', traits: ['superstitious', 'glory'], acumen: .66, lv: 88, gear: {}, duty: 'build', mood: -.3, injuredUntil: G.clock + 2000}; q.hud.open({k: 'roster'});`],
@@ -80,6 +83,16 @@ const STATES = [
   ['merchant', `q.hud.open({k: 'merchant', back: 'town'});`],
   ['temple', `const n = Object.keys(q.guild.heroes)[0]; q.guild.heroes[n].injuredUntil = q.guild.clock + 3000; q.hud.open({k: 'temple', back: 'town'});`],
   ['stables', `q.hud.open({k: 'stables', back: 'town'});`],
+  // what waits for you (iq-m5-184, B1): a request and an urgent notice on GUILD, a room to raise on HALL, a path on HEROES;
+  // the shortcuts (F1): a town the Company is not in with ORDER BY COURIER, the gold opening the ledger
+  ['waits-guild', `const G = q.guild, RE = await import('/src/sim/realm.js'), TW = await import('/src/sim/town.js'); window.__wq = G.realm.request; G.realm.request = {id: 'x', name: 'The Ashen Pact', until: G.clock + 6*RE.HOUR, site: 'thornfield', col: '#a04040', kind: 'help'}; TW.fixTown(G).urgent = {site: 'thornfield', until: G.clock + 2*RE.DAY, why: 'Hurry.'}; (await import('/src/view/waits.js')).forgetSeen(); q.hud.open({k: 'guild'});`],
+  ['waits-guild-map', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
+  ['waits-hall', `const G = q.guild, TW = await import('/src/sim/town.js'); G.realm.request = window.__wq || null; TW.fixTown(G).urgent = null; window.__wp = G.project; G.project = null; window.__wg = G.gold; G.gold = 99999; q.hud.open({k: 'hallmap'}); q.hall.cam = null; await new Promise(r => setTimeout(r, 1200));`],
+  ['waits-heroes', `const G = q.guild; G.project = window.__wp || null; G.gold = window.__wg; const n = Object.keys(G.heroes).find(n => !G.company.members.includes(n)) || Object.keys(G.heroes)[0], h = G.heroes[n]; window.__wh = [n, h.lv, h.sub]; h.lv = Math.max(10, h.lv || 1); delete h.sub; q.hud.open({k: 'roster'});`],
+  ['waits-done', `const G = q.guild, [n, lv, sub] = window.__wh || []; if (n){ G.heroes[n].lv = lv; if (sub) G.heroes[n].sub = sub; } q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 300));`],
+  ['town-away', `q.hud.open({k: 'town', place: 'saltmere'}); await new Promise(r => { const t0 = Date.now(), f = () => (q.town && q.town.ready) || Date.now() - t0 > 20000 ? r() : setTimeout(f, 200); f(); }); await new Promise(r => setTimeout(r, 600));`],
+  ['svcs-courier', `q.hud.open({k: 'svcs', place: 'saltmere', via: 'courier', back: 'town'});`],
+  ['ledger-strip', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 300)); q.hud.openLedger();`],
   ['ranks', `for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'ranks', back: 'realm'}); q.hud.note = null;`],
   // the other guilds and the groups on the roads (iq-m5-054)
   ['ranks-deepest', `for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'ranks', back: 'realm', tab: 'deepest'}); q.hud.note = null;`],
@@ -120,6 +133,8 @@ const STATES = [
     G.gems = [{id: 'a', k: 'ruby', t: 0}, {id: 'b', k: 'ruby', t: 0}, {id: 'c', k: 'ruby', t: 0}, {id: 'd', k: 'onyx', t: 1, fam: 'undead'}, {id: 'e', k: 'sapphire', t: 2}];
     const it = Object.values(G.heroes[n[0]].gear).find(q => q && q.rar !== 'com') || G.heroes[n[0]].gear.weapon; it.rar = it.rar === 'com' ? 'rar' : it.rar; it.sockets = [{k: 'onyx', t: 1, fam: 'undead'}, null]; it.temper = 2;
     q.hud.open({k: 'forge', back: 'hallmap'}); q.hud.sel = it.uid || it.fid || n[0] + it.slot + it.name;`],
+  ['forge-long', `const G = q.guild, n = Object.keys(G.heroes), it = Object.values(G.heroes[n[0]].gear).find(z => z && z.rar !== 'com') || G.heroes[n[0]].gear.weapon; window.__fa = it.affixes; it.affixes = [{st: 'sear', v: .065}, {st: 'bleed', v: .077, greater: true}].concat(it.affixes || []).slice(0, 4); q.hud.open({k: 'forge', back: 'hallmap'}); q.hud.sel = it.uid || it.fid || n[0] + it.slot + it.name;`],      // (the longest fight affixes, wrapped on a narrow phone, iq-m5-184)
+  ['forge-long-back', `const G = q.guild, n = Object.keys(G.heroes), it = Object.values(G.heroes[n[0]].gear).find(z => z && z.rar !== 'com') || G.heroes[n[0]].gear.weapon; it.affixes = window.__fa; q.hud.open({k: 'forge', back: 'hallmap'});`],
   ['forge-gems', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'gems'});`],
   ['forge-new', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'new'});`],
   ['forge-smiths', `const m = await import('/src/sim/forge.js'); const G = q.guild; G.forge.offer = null; G.forge.master = null; m.offerMaster(G, 'road', 'The Pale Watch'); m.setJourneyman(G, true); const it = G.stash.find(z => z.rar !== 'com') || G.stash[0]; if (it) m.order(G, 'temper', it); m.order(G, 'forge', null, {slot: 'chest', cls: 'cleric'}); q.hud.open({k: 'forge', back: 'hallmap', tab: 'smiths'}); q.hud.note = null;`],
@@ -361,6 +376,7 @@ const STATES = [
         const below = t => A.texts.some(u => u !== t && Math.abs(u.y - t.y - 10) <= 1 && (Math.abs(u.x - t.x) <= 1 || Math.abs(u.x + u.w/2 - t.x - t.w/2) <= 2)), dangle = [...new Set(A.texts.filter(t => t.str !== t.str.toUpperCase() && /\s(a|an|the|of|to|in|on|at|by|and|or|for|&)$/i.test(t.str.trim()) && below(t)).map(t => `line ends on "${t.str.trim().split(' ').pop()}": ${t.str.trim()}`))];
         const seen = [...new Set(FD.filter(f => !f.poi).map(f => `faded for ${f.who}, who is not with the Company nor followed`))]; A.on = false; const W = A.texts.length ? A.texts[0].c : 0;
         const T = A.texts.filter(t => t.str.trim());
+        const HS = (q.hud.hits || []).map(z => ({x: z.x, y: z.y, w: z.w, h: z.h, go: z.go || null}));      // (the buttons beside the words, for the dead-end check, iq-m5-184)
         const over = [], off = [];
         for (let i = 0; i < T.length; i++){ const a = T[i];
           if (a.x < 0 || a.x + a.w > W) off.push(a.str);
@@ -441,12 +457,14 @@ const STATES = [
             for (const h of q.start.hits || []){ const y1 = (h.y + h.h)*us/dpr; if (y1 > Math.min(ch, ih) - ib + .5) foot.push(`a start page button is cut by the screen's foot: it ends at ${Math.round(y1)}px, the window ${ih}px, the home indicator ${Math.round(ib)}px`); } }
           if (!q.hud.arriving && !q.hud.catchUp){ const g2 = cv.getContext('2d'), bare = y => { const D = g2.getImageData(0, y, cv.width, 1).data; let n = 0; for (let i = 0; i < D.length; i += 4) if (Math.abs(D[i] - 7) <= 1 && Math.abs(D[i + 1] - 6) <= 1 && Math.abs(D[i + 2] - 10) <= 1) n++; return n/(D.length/4); };
             if (bare(cv.height - 1) > .9) foot.push('black band at the foot: the last row is bare page black'); } }      // (the top: the strip's ground to the edge is held by the static check; a sheet's dim over it reads near black on purpose)
-        return {nav, foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str)};
+        return {nav, foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str), deadT: T.map(t => ({str: t.str, x: t.x, y: t.y, w: t.w})), deadH: HS, dots: (A.dots || []).length, book: !!(q.hud.modal && q.hud.modal.k === 'handbook')};
       }, [js, process.env.TIPS !== '0']); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));
       res.words = await LGM.rendered(res.said || []);
-      if (res.nav.length || res.foot.length || res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length || res.words.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.nav) console.log('   nav: ' + o); for (const o of res.foot) console.log('   screen: ' + o); for (const o of res.words) console.log('   words: ' + o); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
+      // no dead ends (iq-m5-184, the UI redesign's build 4): a line that sends you somewhere sits beside a button that goes there
+      res.dead = res.book ? [] : LGM.deadRendered(res.deadT || [], res.deadH || []);      // (the Handbook's pages explain where things are, as tips do)
+      if (res.nav.length || res.foot.length || res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length || res.words.length || res.dead.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.nav) console.log('   nav: ' + o); for (const o of res.foot) console.log('   screen: ' + o); for (const o of res.words) console.log('   words: ' + o); for (const o of res.dead) console.log('   dead end: ' + o); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
         await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`}); }
       else if (process.env.ALL) await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`});
     }
