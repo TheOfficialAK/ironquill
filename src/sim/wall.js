@@ -16,6 +16,7 @@ import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { dayNo, HOUR, DAY, SITES, rankIndex, weatherAt, siteById } from './realm.js';
 import { placeById } from './world.js';
+import { captainsOf } from './muster.js';      // the guild's captains, for the board's talk of them (iq-m5-201)
 
 export const WALL_TUNE = {span: 160, keep: 60, chatter: .22, reply: .38, reply2: .14, jab: .05};
 const hourOf = g => Math.floor((g.clock || 0) / HOUR);
@@ -80,6 +81,16 @@ const CORE = {
   jab_back: ['says the guild that lost its banner in a ditch', 'come and say that at {site}', 'at least we finish what we start', 'we will see who is laughing at the next clear', 'cheap words from cheap blades', 'jealousy is a terrible thing'],
   tookquest: ['took that job in {place}, {quest}. {us} let it slide, so', 'picked up {quest} in {place}. easy coin {us} left on the table', 'anyone else see {us} walk past {quest} in {place}? we did it', '{quest}, {place}: ours now',
     'if {us} wants the {place} work they should answer faster', 'did {quest} in {place} today. whoever let it lapse, thanks', 'the folk of {place} asked {us} first. they asked us second. we said yes', 'easy job in {place}: {quest}. done'],
+  // the guild growing (iq-m5-201, talk for every new feature): other guilds see the hall fill, its captains named and its
+  // squads on the roads; warmly or warily by their standing
+  you_grow: ["{us} hiring again? the hall must be bursting", "{us} has more heroes than we have spoons", "half the tavern in {town} signed with {us} this month", "{us} is turning into a small army, good luck to them",
+    "saw a line at the {us} gate. recruits, all of them", "{us} keeps growing. fair play", "whoever builds the {us} bunks is getting rich", "{us} roll gets longer every week"],
+  you_grow_bad: ["{us} is hiring half the realm. what for, I wonder", "all those blades at {us}. watch your borders", "{us} buying up every sellsword in {town}", "too many heroes, not enough sense, {us}",
+    "{us} can hire all they like, numbers are not skill", "nobody needs that many guards, {us}"],
+  you_captain: ["{us} has captains now. very grand", "met a {us} captain on the {town} road. knew the job", "{us} captains running their own squads, good set up", "a {us} captain bought the whole inn a round in {town}",
+    "the {us} captains look sharp", "{us} made a {cls} a captain. bold"],
+  you_squads: ["{us} squads all over the roads this week", "ran into a {us} squad near {site}. polite enough", "{us} had a squad at {site} before us. again", "a {us} squad cleared the bounties off the {town} board",
+    "is every road in the realm a {us} road now?", "{us} squad camped by the {town} bridge last night", "{us} squads keep the roads safer, I will give them that"],
   agree: ['this', 'agreed', 'same here', 'seconded', 'saw it too', 'every word of it', 'cannot argue with that', 'too right'],
   disagree: ['not how I heard it', 'rubbish', 'you would say that', 'tell that to the people of {town}', 'wishful thinking', 'not a chance'],
   congrats: ['well done', 'good work', 'fair play', 'nice one', 'deserved', 'the ale is on you then', 'about time', 'respect'],
@@ -102,6 +113,7 @@ const CORE = {
 /* which answers a post draws, by its subject */
 const REPLY = {clear: ['congrats', 'congrats', 'mock'], loss: ['sympathy', 'mock', 'advice'], lfg: ['join', 'decline'], trade: ['haggle', 'haggle'], you_good: ['agree', 'disagree'], you_bad: ['agree', 'disagree'], met_good: ['agree'], met_bad: ['agree', 'disagree'], wx: ['agree'], cult_up: ['agree', 'advice'],
   cult_down: ['agree'], rumour: ['agree', 'disagree'], rival_deed: ['agree', 'disagree'], you_rank: ['congrats', 'disagree'], you_tale: ['congrats', 'agree'], feast: ['agree'], games: ['agree', 'join'], auction: ['agree'], jab: ['jab_back'],
+  you_grow: ['agree', 'disagree'], you_grow_bad: ['agree', 'disagree'], you_captain: ['congrats', 'agree'], you_squads: ['agree', 'disagree'],
   raid_won: ['mock', 'agree'], raid_lost: ['mock', 'sympathy'], scout: ['agree'], statue: ['agree', 'disagree'], chatter: ['agree', 'disagree'], grim: ['sympathy', 'agree'], merry: ['agree', 'congrats'], ambushed: ['agree'], ambush_won: ['mock']};
 /* how many parts the language engine has to put posts together from (for the policing and the notes) */
 export const wallParts = () => { let n = 0; for (const v of Object.values(CORE)) n += Array.isArray(v) ? v.length : Object.values(v).reduce((a, b) => a + b.length, 0);
@@ -176,6 +188,14 @@ export function wallEvents(g, on, ctx){
   { const Gm = (R.games || {}).next; if (Gm && Gm.place && Gm.start != null && Sn.games !== Gm.start){ Sn.games = Gm.start; const q = q0(); wallThread(g, q, 'games', Object.assign(base(q), {town: (placeById(Gm.place) || {name: 'town'}).name}), on); } }
   { const Au = R.auction, last = Au && (Au.results || [])[Au.results.length - 1]; if (last && Sn.auction !== last.week && (last.lots || []).length){ Sn.auction = last.week; if (r() < .6){ const q = q0(), lot = last.lots.find(l => l.winner && l.winner !== 'us') || last.lots[0];
       wallThread(g, q, 'auction', Object.assign(base(q), {lot: String(lot.name || 'the top lot').replace(/^The /, 'the ')}), on); } } }
+  // the guild growing (iq-m5-201): the roster passing a band, a captain named, its squads out on the roads; on a stream
+  // of its own, so the posts above come out as before
+  if (on.length){ const rg = rng(hashSeed('wallgrow', H, R.seed)), n = Object.keys(g.heroes || {}).length, band = n >= 72 ? 4 : n >= 52 ? 3 : n >= 36 ? 2 : n >= 20 ? 1 : 0, caps = captainsOf(g).length, gb = q => ({site: pickSite(rg, q).name, town: townOf(rg, g), cls: anyCls(rg), lv: Math.max(1, Math.round(ctx.avgLv(q))), g: pickSite(rg, q).grade}), out = ((g.squads && g.squads.list) || []).filter(z => z.trip).length;
+    if (Sn.grow == null) Sn.grow = band; if (Sn.caps == null) Sn.caps = caps;
+    if (band > Sn.grow){ Sn.grow = band; const q = rg.pick(on); wallThread(g, q, (q.stand || 0) < -20 ? 'you_grow_bad' : 'you_grow', gb(q), on); }
+    else if (caps > Sn.caps){ Sn.caps = caps; if (rg() < .7){ const q = rg.pick(on); wallThread(g, q, 'you_captain', gb(q), on); } }
+    else if (out >= 3 && H % 24 >= 9 && Sn.sq !== day && rg() < .08){ Sn.sq = day; const q = rg.pick(on); wallThread(g, q, 'you_squads', gb(q), on); }
+    if (band < Sn.grow) Sn.grow = band; if (caps < Sn.caps) Sn.caps = caps; }
   // two guilds with bad blood between them trade jabs now and then
   if (on.length >= 2 && r() < WALL_TUNE.jab){ const a = r.pick(on), b = r.pick(on.filter(z => z.id !== a.id)), bad = hashSeed('feud', Math.min(a.id, b.id), Math.max(a.id, b.id)) % 3 === 0;
     if (bad) wallThread(g, a, 'jab', Object.assign(base(a), {rival: b.name.toLowerCase(), target: b}), [a, b]); }

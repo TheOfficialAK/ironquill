@@ -6,6 +6,7 @@
    Cosmetic only: it reads the guild and never changes it, so it can use Math.random freely. */
 import { isRanged } from '../sim/classes.js';
 import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
+import { staffGrow } from '../sim/growtalk.js';      // the staff on the guild growing (iq-m5-201)
 import { shelf } from '../sim/curios.js';
 import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
@@ -844,7 +845,7 @@ export class HallMap {
     if ((this.chat -= dt) <= 0 && this.walkers.size){ this.chat = 4 + Math.random()*6;
       const w = pick([...this.walkers.values()].filter(q => !q.animal && !q.downed && !q.upstairs && !q.path && !this.bubbles.some(b => b.id === q.id))); if (w){
         let text;
-        if (w.staff) text = speak(w.staff, pick(w.staff.say));
+        if (w.staff) text = speak(w.staff, staffGrow(g, w.staff) || pick(w.staff.say));
         else { const h = g.heroes[w.name]; if (!h) return; const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
           { const pool = (LINES[act][v] || LINES[act].stoic).filter(l => lineFits(l, h)); text = freshPick(pool.length ? pool : LINES[act].stoic); } if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)

@@ -19,6 +19,7 @@ import { questLog } from './questlog.js';
 import { saidLately, VIEW_MEM } from './voices.js';
 import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
 import { FOUNDER_PART } from './classes.js';
+import { growNow, GROW_SAY } from './growtalk.js';      // the guild growing: new hands, captains, squads, the hall filling (iq-m5-201)
 
 const PLACE_KIND = {
   capital: ['I have never seen so many people in one street.', 'The palace looks taller every time.', 'Everything in {place} costs twice what it should.', 'You could get lost in {place} for a week.', 'The cathedral bells again. Every hour, on the hour.', 'Half the realm\'s gold walks these streets.'],
@@ -71,7 +72,7 @@ export function heroChat(g, name, where, o, rnd){
   const W = skyOf(g, o), wx = o && o.night ? 'night' : W.k === 'cloud' ? null : W.k; if (wx) add(WX_SAY[wx], wx === 'clear' ? .8 : 1.6);
   const q = questLog(g).find(e => e.state === 'inhand' || e.tracked) || questLog(g).find(e => e.state === 'accepted'); if (q) add(QUEST_SAY, where === 'town' ? 1.2 : .8, {quest: q.title});
   if (where === 'town' && P){ add(PLACE_KIND[P.kind] || PLACE_KIND.town, 2.2, {place: P.name}); const Lp = g.life && g.life.place === P.id && g.life.purpose; if (Lp && PURPOSE_SAY[Lp.k]) add(PURPOSE_SAY[Lp.k], 1.6); }
-  if (where === 'hall') add(HALL_SAY, 2);
+  if (where === 'hall'){ add(HALL_SAY, 2); for (const [k, w] of Object.entries(growNow(g))) add(GROW_SAY[k], .5*w); }
   if (where === 'camp') add(CAMP_SAY, 2);
   // a newcomer's own weeks (iq-m5-147, sim/newtalk.js): their own lines while they find their feet, and a founder's word
   // about one of them who is there (a founder only: the newcomer's friends at the hall are the founders)
@@ -99,7 +100,7 @@ export function townMood(g, where, o){
   const night = o.night != null ? o.night : H < 6 || H >= 21;
   if (W.k === 'storm') add('storm', 2); else if (W.k === 'rain') add('rain', W.sev >= 2 ? 1.6 : 1); else if (W.k === 'fog') add('fog', 1.4); else if (W.k === 'snow') add('snow', 1.4); else if (W.k === 'clear' && !night) add('clear', .7);
   if (night) add('night', 1.1); else if (H >= 5 && H < 8) add('dawn', 1.2);
-  if (where === 'hall') add('hall', 1.5); else if (where === 'camp') add('camp', 1.6);
+  if (where === 'hall'){ add('hall', 1.5); for (const [k, w] of Object.entries(growNow(g))) add(k, w); } else if (where === 'camp') add('camp', 1.6);
   else { add('town', 1);
     if (o.raided) add('burned', 3); if (o.feast) add('feast', 3); if (o.tavern || H >= 20 || H < 2) add('tavern', o.tavern ? 2.2 : .6); }
   if (o.road) add('road', 1.2);

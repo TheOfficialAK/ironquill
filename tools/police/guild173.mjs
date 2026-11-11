@@ -89,6 +89,19 @@ export async function data(){
     const core = new Set(H.coreRoster(g)); g.forge.queue = []; for (const [n, h] of Object.entries(g.heroes)){ h.gear.weapon = Object.assign(IT(k++), core.has(n) ? {rar: 'com'} : {}); } FO.stewardForge(g);      // (nothing left to temper in the core: the rest must be let be)
     const owner = fid => Object.entries(g.heroes).find(([, h]) => Object.values(h.gear || {}).some(it => it && it.fid === fid));
     for (const j of (g.forge || {}).queue || []){ if (!j.fid) continue; const o = owner(j.fid); if (o && !core.has(o[0])) err(`The Steward's forge works on ${o[0]}, outside the Company and the longest-serving hands.`, 'src/sim/forge.js'); } }
+  // talk for every new feature (11 Nov): the guild growing is talked about at the hall, by mood, by the staff and on the
+  // wall; each situation has its opening lines, answers and lines of its own; on a crowd guild the talk finds it; the
+  // talk's old beds the hall's own; every line natural (contracted, short, nothing stagey), counted only
+  { const GT = await imp('src/sim/growtalk.js'), MO = await imp('src/sim/mood.js'), WA = await imp('src/sim/wall.js'), NT = await imp('tools/police/naturaltalk.mjs'), at = 'src/sim/growtalk.js';
+    for (const k of Object.keys(GT.GROW_SETUP)){ if (!MO.SETUP[k]) err(`The mood engine has no "${k}" family for the guild growing.`, 'src/sim/mood.js'); if (!(GT.GROW_ANSWER[k] || []).length) err(`No answers for the guild growing's "${k}".`, at); if (!(GT.GROW_SAY[k] || []).length) err(`No lines of its own for "${k}" at the hall.`, at); }
+    for (const k of ['you_grow', 'you_grow_bad', 'you_captain', 'you_squads']) if (!(WA.WALL_CORE[k] || []).length) err(`The wall has nothing for "${k}".`, 'src/sim/wall.js');
+    const g = crowd(G, H, 40, 30); if (GT.oldBedsOf(g) !== H.oldBeds(g)) err(`The talk counts ${GT.oldBedsOf(g)} old beds, the hall ${H.oldBeds(g)}.`, at);
+    for (const b of [0, 1, 2, 3]){ const g0 = G.newGuild(); g0.rooms.barracks = b; if (GT.oldBedsOf(g0) !== H.oldBeds(g0)) err(`With the barracks at tier ${b} the talk counts ${GT.oldBedsOf(g0)} old beds, the hall ${H.oldBeds(g0)}.`, at); }
+    const now = GT.growNow(g); if (!(now.crowd > 0)) err('A guild far past the old beds is not talked of as filling up.', at);
+    if (Object.keys(GT.growNow(G.newGuild())).length) err('A new guild is talked of as growing.', at);
+    const lines = [...Object.values(GT.GROW_SETUP).flat().map(x => x[1]), ...Object.values(GT.GROW_ANSWER).flat().map(x => x[1]), ...Object.values(GT.GROW_SAY).flat(), ...Object.values(GT.GROW_STAFF).flat()];
+    const bad = lines.filter(t => t.length > NT.MAX_LEN || NT.STIFF.test(t) || NT.STAGEY.test(t) || NT.EXPO.test(t) || NT.FEEL.test(t));
+    if (bad.length) err(`${bad.length} of the ${lines.length} lines on the guild growing read stiff, stagey or too long for a bubble (counted only).`, at); }
   // the save: version 4 retires the extra mark; no save in the corpus keeps one
   if (!(SV.SAVE_VER >= 4) || typeof SV.MIGRATIONS[4] !== 'function') err('The save\'s version 4 (the hold lifted) is missing.', 'src/sim/save.js');
   { const root = new URL('../savecorpus/', import.meta.url);
