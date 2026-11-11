@@ -1,4 +1,4 @@
-# Checkpoint addendum (11 Nov 2026): iq-m5-208 on branch `work-renown208` (the renown gap after G2; from main at e0b2d00 with iq-m5-201; pushed, not on main)
+# Checkpoint addendum (11 Nov 2026): iq-m5-209 on branch `work-renown208` (the renown gap after G2; from main at e0b2d00 with iq-m5-201; pushed, not on main)
 The user's call of 11 Nov: ship iq-m5-201 as it is, then find the renown gap's cause. Found: the named monsters came back mostly in the squads' contracts (a dozen squads take four contracts in five) and were settled for the pool's sliver; the Company's own contracts paid the same as before G2. Mended at the root: a named monster that is due meets a squad only as the pool's share (`src/sim/squads.js squadMonsters`). Renown at day 1,500: 110,248 and 106,217 on seeds 4100 and 6100 (before G2 107,213 and 93,451; iq-m5-201 86,376 and 76,352). The hall talks of a named monster waiting (`growtalk.js nemesis`). Details in `docs/m5-living.md`. Next: merge to main after iq-m5-201.
 
 # Checkpoint addendum (11 Nov 2026): iq-m5-206 on branch `work-hire201` (the guild growing talked about; merged with main at iq-m5-204; pushed, not on main)

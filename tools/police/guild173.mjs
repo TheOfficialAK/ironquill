@@ -89,7 +89,7 @@ export async function data(){
     const core = new Set(H.coreRoster(g)); g.forge.queue = []; for (const [n, h] of Object.entries(g.heroes)){ h.gear.weapon = Object.assign(IT(k++), core.has(n) ? {rar: 'com'} : {}); } FO.stewardForge(g);      // (nothing left to temper in the core: the rest must be let be)
     const owner = fid => Object.entries(g.heroes).find(([, h]) => Object.values(h.gear || {}).some(it => it && it.fid === fid));
     for (const j of (g.forge || {}).queue || []){ if (!j.fid) continue; const o = owner(j.fid); if (o && !core.has(o[0])) err(`The Steward's forge works on ${o[0]}, outside the Company and the longest-serving hands.`, 'src/sim/forge.js'); } }
-  // the named monsters meet the squads as the pool's share (iq-m5-208): one squad meets every one that is due, many squads
+  // the named monsters meet the squads as the pool's share (iq-m5-209): one squad meets every one that is due, many squads
   // together about what one did; a plain champion is never taken out
   { const n = (k, champ) => { let c = 0; for (let i = 0; i < 4000; i++) if (SQ.squadMonsters({list: [], champ}, i*7919 + 3, k).champ) c++; return c/4000; };
     if (n(1, {named: 1}) !== 1) err('A lone squad does not meet a named monster that is due.');

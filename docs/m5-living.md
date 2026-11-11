@@ -4291,7 +4291,7 @@ The watchdog build's finding after iq-m5-200: in the grand contract the determin
 ### The guild growing, talked about (iq-m5-206, built as part of iq-m5-201, the user's rule of 11 Nov, "Talk for every new feature")
 Merged again with main at iq-m5-197. G2 and this follow-up add situations the Quarter now talks about: the hall filling past the old barracks, new hands hired this week, captains named, squads out on the roads, a squad kept home on guard or drilling, and a hire the Steward holds back for the gold (`S.held`, marked in `sim/steward.js`, read only by the talk). `src/sim/growtalk.js` holds them: seven new families for the mood engine (`GROW_SETUP` with 35 opening lines, each with its mood, joined to `mood.js SETUP`; `GROW_ANSWER` with 32 answers that keep to what was said), 20 lines of the heroes' own at the hall (`heroChat`, half the weight of the hall's usual lines), 27 lines for the staff (the Steward, the cook, the quartermaster, both gate wardens, porters, clerks, novices and the household's cooks; at most about a third of a staff member's lines while something is going on), and four new kinds of wall post with 27 lines (the roster passing 20, 36, 52 and 72 heroes, warmly or warily by the other guild's standing; a new captain; squads met on the roads), on a random stream of their own, so every other post comes out as before. Lines private: counts only. The language engine's pass: `tools/police/guild173.mjs` (data) checks every situation has its lines, answers and wall posts, that a crowd guild is talked of as filling and a new guild is not, that the talk's old beds are the hall's, and that every line is contracted, short enough for a bubble and free of the stagey words; the natural talk check (`sim:language: natural talk`) runs over the whole bank.
 
-## iq-m5-208: the renown gap after G2 found and mended: the named monsters come back to the Company (11 Nov, branch `work-renown208`, from main with iq-m5-201)
+## iq-m5-209: the renown gap after G2 found and mended: the named monsters come back to the Company (11 Nov, branch `work-renown208`, from main with iq-m5-201)
 The user, 11 Nov: ship iq-m5-201 as it is, then hunt down the renown gap (about a sixth slower than before G2) at its root, or give it a lever. Measured from iq-m5-201 (merged with main at iq-m5-197) against iq-m5-178 (before G2), seeds 4100 and 6100, with every change to the guild's renown traced to the line that made it (a measuring script only, nothing in the game):
 - The Company's contracts paid the same: 24,390 against 24,928 renown by day 750 on seed 4100, 25,183 against 25,077 on 6100; its wins as many (287 against 291) and of the same grades within a few; raids won and lost about the same.
 - The gap was the named monsters: a champion who downs a hero and gets away comes back until it is slain, and its fall pays the most renown a contract can (the guild settles the score, up to eight times a champion's worth). By day 750: 6,602 against 12,198 on seed 4100, 1,223 against 3,500 on 6100; by day 1,500 on iq-m5-201 15,602 and 6,508.
@@ -4300,11 +4300,13 @@ The user, 11 Nov: ship iq-m5-201 as it is, then hunt down the renown gap (about 
 
 The long road (renown at day 1,500; before G2 from iq-m5-178):
 
-| Seed | Before G2 | iq-m5-201 | iq-m5-208 |
+| Seed | Before G2 | iq-m5-201 | iq-m5-209 |
 |---|---|---|---|
 | 4100 | 107,213 | 86,376 | 110,248 |
 | 6100 | 93,451 | 76,352 | 106,217 |
 
 The named monsters' renown by day 1,500: 37,458 and 35,215 (iq-m5-201: 15,602 and 6,508); the contracts' 56,878 and 58,027 (56,240 and 56,932). Rank B on seed 4100 by day 1,001 (iq-m5-201: after day 1,000). Gold at day 1,500: 25,024 and 241,716 in the coffers. Seed 6100 now runs a little ahead of before G2 and 4100 level with it: rough, as balance is meant to be (the named monsters are the long road's most variable renown).
+
+After the merge with main at iq-m5-204 (with iq-m5-206), seed 4100 again to day 1,500: 102,627 renown with the mend against 82,378 without it (before G2 107,213).
 
 Talk (the standing rule of 11 Nov): a named monster waiting for the guild is talked of at the hall (`src/sim/growtalk.js` family `nemesis`: 5 opening lines with their moods, 4 answers, 3 lines of the heroes' own; counts only). Checks: `tools/police/guild173.mjs` (data): a lone squad meets every named monster that is due, eight squads about an eighth of the time, a plain champion never taken out; the talk's families each with their lines.

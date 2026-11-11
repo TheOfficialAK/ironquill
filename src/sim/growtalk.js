@@ -26,7 +26,7 @@ export function growNow(g){
   if (L.some(q => !q.trip && (q.order || q.steward) === 'guard')) out.guarding = .9;
   if (L.some(q => !q.trip && (q.order || q.steward) === 'train')) out.training = .7;
   if (S.held != null && day - S.held < 5 && n >= old) out.tight = 1.1;
-  // a named monster waiting for the guild (iq-m5-208: the squads leave the old scores to the Company); the clock as
+  // a named monster waiting for the guild (iq-m5-209: the squads leave the old scores to the Company); the clock as
   // sim/monsters.js beastClock reads it
   const clock = g.beastClock != null ? g.beastClock : (g.contracts || 0); if (L.length && (((g.monsters || {}).named) || []).some(m => (m.dueAt || 0) <= clock)) out.nemesis = .8;
   return out;
