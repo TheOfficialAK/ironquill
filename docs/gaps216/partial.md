@@ -113,4 +113,36 @@ The rule, written in the tip `wakeMark` and the handbook's "Village nights and f
 
 ## Checks and results
 
-See the report at the end of this file (filled in after the runs).
+- `node tools/police.mjs --quick`: 3 errors. Two are the new files not yet in `sw.js` SHELL (`src/sim/militiabell.js`,
+  `src/view/fitsheet.js`: the parent adds them). The third, "the realm map's open country filled" (Thawmoot, the Cinder
+  Reach at 10.0% open grass against a 10% bar), came under load in the long run and passes run on its own on this branch
+  (0 errors) as on main: view only, nothing here touches the realm map. The new check (`tools/police/gaps216.mjs`) 0 errors
+  (18 rings over 18 raids from six homes; the summary model's numbers as above). Warnings all the same on main: a night in
+  Hollowmere Deep not made, a voice's stamp again (3 in 2,626), Cragfoot and Fernhythe's own share, giant bosses not built,
+  the path guardian not played in the fight plan's sample, Odrin's share as a cleric. (The tips and handbook pages this
+  build lengthened were cut back under their limits: 0 warnings.)
+- `node tools/determinism.mjs`: "same" 23 times.
+- `node tools/continuity.mjs 20 30`: "no breaks".
+- The UI audit, `PORT=18433 ONLY=highmoor,fitter-bld,fitpick node tools/uiaudit.cjs`: "no overlaps or clipped text"
+  (the new states `fitter-bld`, `fitpick`; looked at by eye too: the shop's sheet with CHOOSE THE PIECE, and the pick with
+  YOUR PICK, the Steward's marked, an already-fitted piece, a fitting it would replace; its bar BACK TO THE FITTERS' SHOP).
+- `node tools/scenetest.mjs` on Gull Rock: 170 to 183 s with four (was 112 to 124 s), up to 216 s with six, inside its 240.
+- `node tools/enginepass.mjs --since origin/main --engines=logic,continuity,language,ui`:
+
+| Engine | Rules | Checks run | Errors | Warnings | Result | What it caught |
+|---|---|---|---|---|---|---|
+| language | 39 | 91 of 103 | 0 | 4 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
+| ui | 43 | 86 of 100 | 0 | 3 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
+| logic | 69 | 144 of 160 | 0 | 6 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
+| continuity | 23 | 71 of 85 | 0 | 6 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
+
+  No rule broken; every engine passed (2,936 s, quick; the warnings are those above, all on main).
+
+## Left, and why
+
+- Tenants' news that can be wrong and the roads' tales: kept for later, as the user decided on 11 Nov.
+- The bell gives words, not a stronger defence: a raid's fight and hour are tuned and read from the scouting; a guild that
+  wants the bell to rouse the off-shift guards or re-read the Steward's call is a sign-off question, not built.
+- The fitters' pick is of worn pieces only (a fitting acts from what is worn); a piece in the pack is not offered.
+- Not run here: savecompat, raidtest and raiddet (the raid's own numbers are untouched; the plan only gains `bells`, which an
+  older save simply lacks), the full UI audit (narrowed to the new states as asked).
