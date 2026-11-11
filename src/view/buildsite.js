@@ -14,8 +14,11 @@
    view/hallmap.js from siteWalls (the walls' heights, cell by cell) and siteDress (the 3D things on and round the
    plot); the builders' work by siteWork (poses in view/rigdata.js: mallet, haul, hoist, saw). */
 
+import { DAY } from '../sim/hall.js';
+
 export const STAGES = 4;
 /* what each stage is called on the room's card and in a builder's line (plain words, never a count of what is left) */
+export const MEMORIAL_WORDS = {1: 'Setting out the plinth', 2: 'The plinth going up', 3: 'The Company set up in stone', 4: 'The last of the scaffolding coming down'};
 export const STAGE_WORDS = {1: 'Setting out the footings', 2: 'The walls going up', 3: 'The roof timbers going on', 4: 'Slating the roof and glazing'};
 export const RETIER_WORDS = {1: 'Scaffolding going up', 2: 'Masons at work on the new tier', 3: 'Timber and slate going up', 4: 'Finishing the new tier'};
 /* the wall cells' heights at the usual zoom (px; view/world.js WALL is 44, CUT 14): the footings two courses, the walls
@@ -29,8 +32,19 @@ export function stageOf(p){ if (!p || !(p.days > 0)) return 0; const f = Math.ma
    (the hall grid's L.rooms) */
 export function siteOf(g, rooms){ const p = g && g.project; if (!p || !p.room) return null; const st = stageOf(p), R = rooms && rooms[p.room];
   const standing = !!(R && R.tier > 0); return {room: p.room, stage: st, retier: standing, tier: p.tier || 1, crafts: !!p.craftsmen}; }
+/* every site in the Quarter now (iq-m5-206; the user, 11 Nov: the masons also build the Treasury's wings and the founders'
+   memorial, by the same stages): the room project (siteOf), a wing being raised (g.realm.tre.wings: its start and until,
+   in game hours) and the memorial on the square (g.realm.tre.memorial), each with its stage by the time it has had */
+const hourOf = g => Math.floor((g.clock || 0) / (DAY/24));
+export const stageAt = f => 1 + Math.floor(Math.max(0, Math.min(.999, f))*STAGES);
+const timeStage = (r, H) => stageAt(r.until > r.start ? (H - r.start)/(r.until - r.start) : 0);
+export function sitesOf(g, rooms){ const out = [], s = siteOf(g, rooms); if (s) out.push(s); if (!g || !g.realm) return out;
+  const T = g.realm.tre || {}, H = hourOf(g);
+  for (const [id, w] of Object.entries(T.wings || {})) if (w && w.done == null && w.start <= H) out.push({room: id, stage: timeStage(w, H), retier: false, tier: 1, crafts: true, wing: true});
+  const M = T.memorial; if (M && M.done == null && M.start <= H) out.push({room: 'memorial', stage: timeStage(M, H), retier: false, crafts: true, memorial: true});
+  return out; }
 /* what the site's card says it is at */
-export function siteLine(s){ if (!s) return ''; return (s.retier ? RETIER_WORDS : STAGE_WORDS)[s.stage] || ''; }
+export function siteLine(s){ if (!s) return ''; return (s.memorial ? MEMORIAL_WORDS : s.retier ? RETIER_WORDS : STAGE_WORDS)[s.stage] || ''; }
 
 const hs = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 

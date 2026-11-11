@@ -9,7 +9,7 @@ import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
 import { shelf } from '../sim/curios.js';
 import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
-import { buildHall, LANES } from '../sim/hallgrid.js';
+import { buildHall, LANES, memorialPlot } from '../sim/hallgrid.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
@@ -30,7 +30,7 @@ import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf, faced } fr
 import { setArms, setNight } from './walldeco.js';      // the guild's arms on its shields and tapestries (iq-m5-073)
 import { furnishRooms, hangWalls } from './hallrooms.js';      // every room furnished, its back walls hung (iq-m5-073)
 import { NATURE } from '../world/rules.js';
-import { siteOf, stageOf, siteWalls, siteDress, siteWork, WORK_AT, workWords, siteSay, siteLine } from './buildsite.js';      // a room being raised, by stages (iq-m5-206)
+import { sitesOf, siteWalls, siteDress, siteWork, WORK_AT, workWords, siteSay, siteLine } from './buildsite.js';      // a room being raised, by stages (iq-m5-206)
 import { placer, keepLedger } from '../world/place.js';
 import { USES, USE_TUNE, hallKinds, useSpots, noteUse, leanOf } from '../world/uses.js';      // the furniture in use (iq-m5-155)
 import { members as householdOf, stateOf, ROLES as HROLES, hhFx, shelterOf } from '../sim/household.js';
@@ -352,35 +352,52 @@ export class HallMap {
      give way to the stage's things in 3D (in the view's own copy of the grid: the sim's raids build theirs unchanged),
      inside along its walls and outside by its door; a new tier on a standing building has its scaffolding and its
      materials outside only. Nothing may close the way in */
-  siteDress(held, keep){ const S = this.site, L = this.L, d = L.d, W = d.W; this.siteObjs = []; if (!S) return;
-    const B = (L.bld || []).find(b => b.id === S.room), Rm = L.rooms[S.room]; if (!B || !Rm) return;
-    const rel = (p, dx, dy) => Math.floor(p.x) === Rm.x + dx && Math.floor(p.y) === Rm.y + dy;
-    for (const p of d.props){ const old = B.state === 'raising' ? /^(f_scaffold|f_woodpile|f_bucket|icrate|f_rubble)$/.test(p.type) && Math.floor(p.x) >= B.x && Math.floor(p.x) < B.x + B.w && Math.floor(p.y) >= B.y && Math.floor(p.y) < B.y + B.h
-      : (p.type === 'f_scaffold' && rel(p, 1, 0)) || (p.type === 'f_bucket' && rel(p, 1, Rm.h - 1));
-      if (!old) continue; p.r3 = true; const i = Math.floor(p.y)*W + Math.floor(p.x); d.block[i] = 0; held.delete(i); }
-    const propAt = new Set(d.props.filter(p => !p.r3).map(p => Math.floor(p.y)*W + Math.floor(p.x))), objAt = new Set();
-    for (const o of (this.objs || []).concat(this.r3 || [])) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) objAt.add(y*W + x);
-    const free = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= d.H) return false; const i = y*W + x; return d.tiles[i] === 1 && !d.block[i] && !held.has(i) && !keep.has(i) && !propAt.has(i) && !objAt.has(i); };
-    const door = (B.doors || [])[0], from = door ? [door[0] + door[2]*2 + .5, door[1] + door[3]*2 + .5] : null, mid = [Rm.x + Rm.w/2, Rm.y + Rm.h/2];
+  siteDress(held, keep){ const L = this.L, d = L.d, W = d.W; this.siteObjs = []; if (!this.sites || !this.sites.length) return;
+    const propAt = () => new Set(d.props.filter(p => !p.r3).map(p => Math.floor(p.y)*W + Math.floor(p.x)));
+    const objAt = new Set(); for (const o of (this.objs || []).concat(this.r3 || [])) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) objAt.add(y*W + x);
     const TURN = new Set(['timberstack', 'slatestack', 'limetub', 'framestack', 'ginpole', 'sawhorse', 'setline']);
-    for (const it of siteDress(B, S.stage, S.retier, free)){ const i = it.y*W + it.x; d.block[i] = 1;
-      if (from && !it.out && !findPath(d, from[0], from[1], Math.floor(mid[0]) + .5, Math.floor(mid[1]) + .5)){ d.block[i] = 0; continue; }      // (never shutting the way in)
-      const o = {type: it.type, v: TURN.has(it.type) ? faced(it.v, it.rot) : it.v, x: it.x, y: it.y, w: 1, h: 1, site: true}; held.add(i); this.r3.push(o); this.siteObjs.push(o); } }
-  /* a builder's work at the site (iq-m5-206): by the stage's poses (view/buildsite.js siteWork): at a stack, the gin pole
-     or the sawhorse, or at the wall itself with mallet and chisel (inside along a new room's walls, outside a standing
-     building's front); a block hauled from a stack to the wall in two legs. force: one pose (a porter hauls) */
-  siteJob(w, force){ const S = this.site; if (!S || !this.siteObjs) return null; const L = this.L, d = L.d, B = (L.bld || []).find(b => b.id === S.room); if (!B) return null;
-    const pose = force || siteWork(S, Math.random()), name = roomName(S.room), objs = this.siteObjs, taken = this.spotsTaken ? this.spotsTaken(w) : new Set();
+    const add = (S, type, x, y, v, rot, w, h) => { const o = {type, v: TURN.has(type) ? faced(v, rot || 0) : v, x, y, w: w || 1, h: h || 1, site: true, siteId: S.room};
+      for (let yy = y; yy < y + o.h; yy++) for (let xx = x; xx < x + o.w; xx++){ const i = yy*W + xx; d.block[i] = 1; held.add(i); objAt.add(i); } this.r3.push(o); this.siteObjs.push(o); return o; };
+    for (const S of this.sites){
+      if (S.memorial){ /* the founders' memorial on the square (Treasury II, F2): its plinth's footing set out, the plinth rising
+           in scaffolding with a gin pole, the Company in stone set up under the scaffold, then the last of it struck */
+        const M = memorialPlot(), inPlot = (x, y) => x >= M.x && x < M.x + 2 && y >= M.y && y < M.y + 3;
+        for (const p of d.props) if (/^(f_scaffold|f_rubble)$/.test(p.type) && inPlot(Math.floor(p.x), Math.floor(p.y))){ p.r3 = true; const i = Math.floor(p.y)*W + Math.floor(p.x); d.block[i] = 0; held.delete(i); }
+        const st = S.stage, x = M.x, y = M.y;
+        if (st === 1){ add(S, 'setline', x, y, 0, 0); add(S, 'blockpile', x + 1, y + 1, 1); }
+        else if (st === 2){ add(S, 'blockpile', x, y, 0); add(S, 'scaffold', x + 1, y + 1, 1); add(S, 'ginpole', x, y + 2, 0, 1); }
+        else { add(S, 'monument', x, y, 0, 0, 2, 2); add(S, st === 3 ? 'scaffold' : 'mortarboard', x + 1, y + 2, 1); if (st === 3) add(S, 'ginpole', x, y + 2, 0, 1); }
+        continue; }
+      const B = (L.bld || []).find(b => b.id === S.room), Rm = L.rooms[S.room]; if (!B || !Rm) continue;
+      const rel = (p, dx, dy) => Math.floor(p.x) === Rm.x + dx && Math.floor(p.y) === Rm.y + dy;
+      for (const p of d.props){ const old = B.state === 'raising' ? /^(f_scaffold|f_woodpile|f_bucket|icrate|f_rubble)$/.test(p.type) && Math.floor(p.x) >= B.x && Math.floor(p.x) < B.x + B.w && Math.floor(p.y) >= B.y && Math.floor(p.y) < B.y + B.h
+        : (p.type === 'f_scaffold' && rel(p, 1, 0)) || (p.type === 'f_bucket' && rel(p, 1, Rm.h - 1));
+        if (!old) continue; p.r3 = true; const i = Math.floor(p.y)*W + Math.floor(p.x); d.block[i] = 0; held.delete(i); }
+      const PA = propAt(), free = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= d.H) return false; const i = y*W + x; return d.tiles[i] === 1 && !d.block[i] && !held.has(i) && !keep.has(i) && !PA.has(i) && !objAt.has(i); };
+      const door = (B.doors || [])[0], from = door ? [door[0] + door[2]*2 + .5, door[1] + door[3]*2 + .5] : null, mid = [Rm.x + Rm.w/2, Rm.y + Rm.h/2];
+      for (const it of siteDress(B, S.stage, S.retier, free)){ const i = it.y*W + it.x; d.block[i] = 1;
+        if (from && !it.out && !findPath(d, from[0], from[1], Math.floor(mid[0]) + .5, Math.floor(mid[1]) + .5)){ d.block[i] = 0; continue; }      // (never shutting the way in)
+        d.block[i] = 0; add(S, it.type, it.x, it.y, it.v, it.rot); } } }
+  /* a builder's work at a site (iq-m5-206): by the stage's poses (view/buildsite.js siteWork): at a stack, the gin pole or
+     the sawhorse, or at the wall itself with mallet and chisel (inside along a new room's walls, outside a standing
+     building's front, round the memorial's plinth); a block hauled from a stack to the wall in two legs. force: one pose
+     (a porter hauls); only: the room project alone (a hero on BUILD works on the guild's own project) */
+  siteJob(w, force, only){ if (!this.sites || !this.sites.length || !this.siteObjs) return null; const L = this.L, d = L.d;
+    const pool = only ? this.sites.filter(s => !s.wing && !s.memorial) : this.sites; if (!pool.length) return null;
+    const S = pool.length > 1 && Math.random() < .5 ? pick(pool) : pool[0];
+    const B = S.memorial ? null : (L.bld || []).find(b => b.id === S.room); if (!S.memorial && !B) return null;
+    const pose = force || siteWork(S, Math.random()), name = S.memorial ? 'the founders\' memorial' : roomName(S.room), objs = this.siteObjs.filter(o => o.siteId === S.room), taken = this.spotsTaken ? this.spotsTaken(w) : new Set();
     const near = types => { const c = objs.filter(o => types.includes(o.type)); for (let n = 0; n < 4 && c.length; n++){ const o = pick(c), at = this.bedside(o); if (at && !taken.has(Math.floor(at[0]) + ',' + Math.floor(at[1]))) return {at, face: {x: o.x + .5, y: o.y + .5}}; } return null; };
     const wallSpot = () => { const out = [];
-      if (S.retier){ for (let x = B.x; x < B.x + B.w; x++) out.push([x, B.y + B.h, x, B.y + B.h - 1]); for (let y = B.y; y < B.y + B.h; y++) out.push([B.x + B.w, y, B.x + B.w - 1, y]); }
+      if (S.memorial){ const M = memorialPlot(); for (const [x, y] of [[M.x - 1, M.y], [M.x - 1, M.y + 1], [M.x + 2, M.y], [M.x + 2, M.y + 1], [M.x, M.y - 1], [M.x + 1, M.y - 1]]) out.push([x, y, x < M.x ? M.x : x > M.x + 1 ? M.x + 1 : x, y < M.y ? M.y : y, true]); }
+      else if (S.retier){ for (let x = B.x; x < B.x + B.w; x++) out.push([x, B.y + B.h, x, B.y + B.h - 1]); for (let y = B.y; y < B.y + B.h; y++) out.push([B.x + B.w, y, B.x + B.w - 1, y]); }
       else { for (let x = B.x + 1; x < B.x + B.w - 1; x++) out.push([x, B.y + 1, x, B.y], [x, B.y + B.h - 2, x, B.y + B.h - 1]); for (let y = B.y + 2; y < B.y + B.h - 2; y++) out.push([B.x + 1, y, B.x, y], [B.x + B.w - 2, y, B.x + B.w - 1, y]); }
-      const ok = out.filter(([x, y, wx, wy]) => d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x] && d.tiles[wy*d.W + wx] === 0 && !taken.has(x + ',' + y)); if (!ok.length) return null;
+      const ok = out.filter(([x, y, wx, wy, any]) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x] && (any || d.tiles[wy*d.W + wx] === 0) && !taken.has(x + ',' + y)); if (!ok.length) return null;
       const [x, y, wx, wy] = pick(ok); return {at: [x + .5, y + .5], face: {x: wx + .5, y: wy + .5}}; };
     const dur = () => 6 + Math.random()*6;
-    if (pose === 'haul'){ const a = near(WORK_AT.haul), b = wallSpot(); if (a && b) return {spot: a, act: 'build', pose: 'rummage', dur: 1.8, words: workWords('haul', S, name), then: {spot: b, act: 'build', pose: 'mallet', carry: 'haul', dur: 3 + Math.random()*3, words: workWords('mallet', S, name)}}; }
-    const at = WORK_AT[pose]; if (at && pose !== 'haul'){ const sp = near(at); if (sp) return {spot: sp, act: 'build', pose, dur: dur(), words: workWords(pose, S, name)}; }
-    const b = wallSpot(); if (b) return {spot: b, act: 'build', pose: 'mallet', dur: dur(), words: workWords('mallet', S, name)};
+    if (pose === 'haul'){ const a = near(WORK_AT.haul), b = wallSpot(); if (a && b) return {spot: a, act: 'build', pose: 'rummage', dur: 1.8, site: S.room, words: workWords('haul', S, name), then: {spot: b, act: 'build', pose: 'mallet', carry: 'haul', site: S.room, dur: 3 + Math.random()*3, words: workWords('mallet', S, name)}}; }
+    const at = WORK_AT[pose]; if (at && pose !== 'haul'){ const sp = near(at); if (sp) return {spot: sp, act: 'build', pose, site: S.room, dur: dur(), words: workWords(pose, S, name)}; }
+    const b = wallSpot(); if (b) return {spot: b, act: 'build', pose: 'mallet', site: S.room, dur: dur(), words: workWords('mallet', S, name)};
     return null; }
   /* a bed nobody is asleep in (two in one bed only when every bed is taken) */
   bedTaken(q){ for (const o of this.walkers.values()) if (o.job && o.job.act === 'sleep' && o.job.spot === q) return true; return false; }
@@ -432,7 +449,7 @@ export class HallMap {
     if (w.animal) return this.animalJob(g, w);
     const st = w.staff, hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)), S = this.S;
     if (st && st.act === 'visit') return this.workJob(g, w, h);
-    if (st && st.mason){ const sj = this.siteJob(w); return sj || {room: this.site ? this.site.room : 'court', act: 'stand', pose: 'look', dur: 6, words: 'Looking over the work.', phase: 'work'}; }      // the hired masons at the site all their working day (iq-m5-206)
+    if (st && st.mason){ const sj = this.siteJob(w); return sj || {room: this.sites && this.sites[0] && !this.sites[0].memorial ? this.sites[0].room : 'court', act: 'stand', pose: 'look', dur: 6, words: 'Looking over the work.', phase: 'work'}; }      // the hired masons at the site all their working day (iq-m5-206)
     if (st && st.hh){ const RD = (g.realm || {}).raids || {}; if (RD.live || (RD.plan && (RD.plan.at - (g.clock || 0)) < DAY/8)) return this.hhJob(g, w, hr); }      // (raiders about: to the chapel)
     if (!st && h && injured(g, h)){ const b = S.bunk.filter(s => this.inRoom(s.at, 'infirmary')); return b.length ? {spot: this.freeBed(b), act: 'sleep', dur: 30, words: 'Laid up in the infirmary, mending.'} : {room: this.L.rooms.barracks && this.L.rooms.barracks.tier > 0 ? 'barracks' : 'great', act: 'hurt', dur: 12, words: 'Resting a wound.'}; }
     if (!st && h && h.duty === 'guard'){ const sh = this.shift; if (sh && sh.post.includes(w.name) && S.post.length) return {spot: {at: pick(S.post)}, act: 'stand', dur: 20 + Math.random()*20, below: true, phase: 'work', words: 'On guard in the vault level.'}; }
@@ -596,7 +613,7 @@ export class HallMap {
       if (st.act === 'stand'){ if (!w.post || !this.inRoom(w.post, room) || Math.random() < .15) w.post = this.spot(room); return {spot: {at: w.post}, act: 'stand', pose: 'look', dur: 30, words: room === 'gate' ? 'Keeping the gate: who comes and who goes.' : `Keeping watch in ${roomName(room)}.`}; }      // (at their post, a look up the road now and then; iq-m5-168)
       return {room, act: 'stand', pose: 'look', dur: 6 + Math.random()*8, words: `About their work in ${roomName(room)}.`}; }
     if (h.duty === 'smith' && built('forge') && S.anvil.length) return {spot: any(S.anvil), act: 'hammer', dur: 12};
-    if (h.duty === 'build'){ const sj = g.project && this.siteJob(w); if (sj) return sj; return {room: g.project ? g.project.room : 'great', act: g.project ? 'build' : 'idle', dur: 6 + Math.random()*6}; }      // (at the site's work by its stage, iq-m5-206)
+    if (h.duty === 'build'){ const sj = g.project && this.siteJob(w, null, true); if (sj) return sj; return {room: g.project ? g.project.room : 'great', act: g.project ? 'build' : 'idle', dur: 6 + Math.random()*6}; }      // (at the site's work by its stage, iq-m5-206)
     if (!(this.L.cond > 0) && Math.random() < .7){ const uj = this.useJob(w, 'novice', null) || this.useJob(w, 'porter', null) || this.useJob(w, 'gardener', null); if (uj) return Object.assign(uj, {words: useWords(uj.spot.type, uj.pose).replace(/\.$/, ': the camp\'s chores, done by their own hands.')}); }      // the old seat in ruins: no staff to speak of, the founders do the camp's chores themselves (iq-m5-168)
     const cover = this.sky && this.sky.shelter;            // a downpour or a storm: nobody stays out in the courtyard
     if (h.duty === 'train' && cover) return {room: 'great', act: 'spar', dur: 8 + Math.random()*6};
@@ -642,7 +659,7 @@ export class HallMap {
     const cover = this.sky && this.sky.shelter, rooms = st.rooms.filter(id => ok(id) && !(cover && ['court', 'garden', 'orchard', 'pond', 'paddock', 'gate'].includes(id)));
     const room = rooms.includes(w.workRoom) && Math.random() < .9 ? w.workRoom : rooms.length ? pick(rooms) : pick(['great', 'tavern', 'lodge'].filter(id => ok(id)).concat(['great'])); w.workRoom = room;      // driven in by the rain: under a roof (and most often on at the room they were working in, iq-m5-168)
     if (st.hh === 'cook' && this.dinersNow().length && Math.random() < .6){ const sv = this.serveJob(w); if (sv) return sv; }      // serving at the others' meal (iq-m5-168)
-    if ((st.hh === 'porter' || st.hh === 'apprentice') && this.site && !cover && Math.random() < .45){ const sj = this.siteJob(w, st.hh === 'porter' ? 'haul' : null); if (sj) return sj; }      // a hand at the building site: porters carry the stone, apprentices work with the masons (iq-m5-206)
+    if ((st.hh === 'porter' || st.hh === 'apprentice') && this.sites && this.sites.length && !cover && Math.random() < .45){ const sj = this.siteJob(w, st.hh === 'porter' ? 'haul' : null); if (sj) return sj; }      // a hand at the building site: porters carry the stone, apprentices work with the masons (iq-m5-206)
     if (st.act === 'carry' && Math.random() < .6){ const dj = this.deliverJob(w); if (dj) return dj; }      // a delivery from the stores to where it is wanted
     if (st.act === 'sweep' && Math.random() < .45){ const sw = this.sweepJob(w, rooms.filter(id => !['pond', 'paddock', 'orchard', 'garden'].includes(id))); if (sw) return sw; }      // the floors swept with a broom
     if (Math.random() < USE_TUNE.hallUse){ const uj = this.useJob(w, st.hh, [room]) || this.useJob(w, st.hh, rooms.length ? rooms : null); if (uj) return uj; }      // at the furniture of their work: the well, the woodpile, the crates, the dresser (iq-m5-155)
@@ -692,8 +709,8 @@ export class HallMap {
      easing in and out. The guild's own houses are always open (29 Oct); a room's sheet keeps its own building cut away
      even when zoomed out. The great hall's ruin and the old foundations have no roof to lift */
   closeUp(){ const L = this.L, d = L.d, P = {id: 'hall', kind: 'guild', banner: this.g ? guildCols(this.g) : null, arms: this.g ? heraldryOf(this.g) : null};      // (and its banner's design, iq-m5-066e)      // (the guild's colours on its banners, sim/livery.js)
-    const SITE = this.site = this.g ? siteOf(this.g, L.rooms) : null;      // the room being worked on and its stage (iq-m5-206, view/buildsite.js)
-    this.closed = (L.bld || []).filter(b => b.state !== 'ruin').map(b => { const sb = {svc: b.svc, x: b.x, y: b.y, w: b.w, h: b.h, doors: b.doors, tier: Math.max(1, b.tier || 1)}; if (b.state === 'raising'){ sb.raising = .5; sb.stage = SITE && SITE.room === b.id ? SITE.stage : 2; } else if (SITE && SITE.retier && SITE.room === b.id) sb.retier = SITE.stage; if (b.cond) sb.cond = b.cond;
+    const SITES = this.sites = this.g ? sitesOf(this.g, L.rooms) : [], SITE = this.site = SITES.find(s => !s.wing && !s.memorial) || null, siteFor = id => SITES.find(s => s.room === id);      // the rooms, wings and the memorial being worked on and their stages (iq-m5-206, view/buildsite.js)
+    this.closed = (L.bld || []).filter(b => b.state !== 'ruin').map(b => { const sb = {svc: b.svc, x: b.x, y: b.y, w: b.w, h: b.h, doors: b.doors, tier: Math.max(1, b.tier || 1)}; if (b.state === 'raising'){ sb.raising = .5; sb.stage = (siteFor(b.id) || {stage: 2}).stage; } else if (SITE && SITE.retier && SITE.room === b.id) sb.retier = SITE.stage; if (b.cond) sb.cond = b.cond;
       return {id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, spec: makeSpec(sb, P), key: guildKey(sb, P), openK: 0, hidden: false, room: b.room}; });
     this.owner = new Int16Array(d.W*d.H).fill(-1); d.hide = new Uint8Array(d.W*d.H); d.cut = new Uint8Array(d.W*d.H);
     this.closed.forEach((b, i) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ this.owner[y*d.W + x] = i; d.cut[y*d.W + x] = 1; } });
@@ -722,9 +739,9 @@ export class HallMap {
         const run = x - f.x + y - f.y, jag = ((x*7 + y*13) % 3)*3; d.stand.set(i, Math.max(14, Math.min(44, 44 - Math.max(0, run - 3)*5) - (run > 3 ? jag : 0))); } }
     /* a room being raised (iq-m5-206): its footings two courses high, then its walls rising course by course, their tops
        ragged, the front walls kept under the usual cut so the work inside is seen; from the third stage it stands as built */
-    const RB = SITE && !SITE.retier && (L.bld || []).find(b => b.id === SITE.room && b.state === 'raising');
-    if (RB && SITE.stage <= 2){ const m = siteWalls(RB, SITE.stage, d); if (m.size){ d.stand = d.stand || new Map();
-      for (const [i, hgt] of m){ const x = i % d.W, y = (i / d.W) | 0, front = y === RB.y + RB.h - 1 || x === RB.x + RB.w - 1; d.stand.set(i, front ? Math.min(hgt, SITE.stage === 1 ? hgt : 12) : hgt); d.back[i] = 0; } } } }
+    for (const S of SITES){ if (S.retier || S.memorial || S.stage > 2) continue; const RB = (L.bld || []).find(b => b.id === S.room && b.state === 'raising'); if (!RB) continue;
+      const m = siteWalls(RB, S.stage, d); if (!m.size) continue; d.stand = d.stand || new Map();
+      for (const [i, hgt] of m){ const x = i % d.W, y = (i / d.W) | 0, front = y === RB.y + RB.h - 1 || x === RB.x + RB.w - 1; d.stand.set(i, front ? Math.min(hgt, S.stage === 1 ? hgt : 12) : hgt); d.back[i] = 0; } } }
   /* walls down at the usual zoom; zoomed out past WHOLE_Z (with a little give, so a pinch resting near it never flickers)
      every building eases up whole, and eases down again when zoomed back in (main.js sets this.zoom) */
   openStep(dt){ if (!this.closed) return; const z = this.zoom || 1;
@@ -737,7 +754,7 @@ export class HallMap {
     this.g = g;
     this.tidy = hhFx(g).tidy;      // the household's gardeners keep the grounds tidy (sim/household.js)
     this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
-    const key = JSON.stringify([g.rooms, g.project && g.project.room, g.project && stageOf(g.project), g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), liveryKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
+    const key = JSON.stringify([g.rooms, g.project && g.project.room, sitesOf(g, null).map(q => q.room + q.stage).join(), g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), liveryKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
     if (key !== this.key){ this.key = key; this.L = buildHall(g); this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.spots(); this.U = this.uses(); this.QS = this.quarterSpots(); this.seats = seatBook(this.L.d, this.objs.concat(this.r3 || [])); this.shots = []; for (const w of this.walkers.values()){ unseat(w, null); w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
     const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.hourF = ((g.clock || 0) % DAY) / (DAY/24); setNight(hr < 6 || hr >= 20); this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
@@ -753,7 +770,7 @@ export class HallMap {
         const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; this.walkers.set(st.id, w); } }
     // the hired masons and their labourer at a room being raised, when the project has craftsmen (sim/hall.js startProject's
     // craftsmen: the work goes quicker), in through the gate for their working day and gone at its end (iq-m5-206)
-    { const on = !!(g.project && g.project.craftsmen && hr >= 7 && hr < 18);
+    { const on = !!(((g.project && g.project.craftsmen) || sitesOf(g, null).some(q => q.wing || q.memorial)) && hr >= 7 && hr < 18);      // (with a project's craftsmen, and always for the Treasury's wings and the memorial, which pay for masons)
       for (const [id, name, look] of MASONS){ const w0 = this.walkers.get(id); if (!on){ if (w0) this.walkers.delete(id); continue; } if (w0) continue;
         const st = {id, name, cls: 'knight', room: 'gate', act: 'mason', mason: true, say: MASON_SAY}; const [x, y] = this.spot('gate'); const w = this.walker(id, name, st.cls, {}, x, y); w.staff = st; w.layers = [look]; this.walkers.set(id, w); } }
     for (const A of ANIMALS){ const here = (this.L.cond || 0) <= A.until && (!A.needs || (R[A.needs] && R[A.needs].tier > 0)) && (!A.rank || (this.L.rank || 0) >= A.rank);
@@ -864,11 +881,11 @@ export class HallMap {
     if ((this.chat -= dt) <= 0 && this.walkers.size){ this.chat = 4 + Math.random()*6;
       const w = pick([...this.walkers.values()].filter(q => !q.animal && !q.downed && !q.upstairs && !q.path && !this.bubbles.some(b => b.id === q.id))); if (w){
         let text;
-        const atSite = this.site && w.job && w.job.act === 'build';      // the sounds of the work at a room being raised (iq-m5-206)
-        if (w.staff) text = speak(w.staff, atSite && Math.random() < .55 ? siteSay(this.site, Math.random()) : pick(w.staff.say));
+        const jobSite = w.job && w.job.act === 'build' && this.sites && (this.sites.find(q => q.room === w.job.site) || this.sites[0]), atSite = !!jobSite;      // the sounds of the work at a room being raised (iq-m5-206)
+        if (w.staff) text = speak(w.staff, atSite && Math.random() < .55 ? siteSay(jobSite, Math.random()) : pick(w.staff.say));
         else { const h = g.heroes[w.name]; if (!h) return; const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
-          text = atSite && Math.random() < .35 ? siteSay(this.site, Math.random()) : freshPick(LINES[act][v] || LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
+          text = atSite && Math.random() < .35 ? siteSay(jobSite, Math.random()) : freshPick(LINES[act][v] || LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
           const mw = moodWord(h.mood || 0); if (mw === 'Shaken' || mw === 'Uneasy') text = freshPick(SHAKEN); else if (mw === 'Inspired' && Math.random() < .4) text = freshPick(INSPIRED);
           if (w.job && w.job.below && Math.random() < .5) text = freshPick(BELOW);
           // an exchange in the hall's mood (iq-m5-078, sim/mood.js): the weather, the guild's purse, a friend away mending

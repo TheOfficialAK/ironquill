@@ -9,7 +9,8 @@
 //          the finished room, the footings lower than the half-raised walls, no lamp lit in a window nor smoke from a
 //          chimney until it is finished, scaffolding seen from the second stage, the boarding seen on the slating roof,
 //          a new tier keeping its walls and roof (its picture mostly the finished room's)
-//   live   the Quarter laid out with a room at each stage and a tier going on (view/hallmap.js): the stage's things
+//   live   the Quarter laid out with a room at each stage and a tier going on, and a wing and the founders' memorial (the
+//          masons build them too, the user, 11 Nov) (view/hallmap.js): the stage's things
 //          placed on and round the plot, never in its doorway, its inside still reached from its door; at the usual zoom
 //          the footings and the half-raised walls stand lower than a standing back wall, rising from stage to stage, the
 //          front walls no higher than the cut; the builders' jobs at the site in the stage's poses
@@ -28,6 +29,7 @@ const hasCol = (d, hex) => { const r = parseInt(hex.slice(1, 3), 16), g = parseI
 const same = (a, b) => { let n = 0, m = 0; const L = Math.min(a.length, b.length); for (let i = 0; i < L; i += 4){ if (!a[i + 3] && !b[i + 3]) continue; m++; if (a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2] && a[i + 3] === b[i + 3]) n++; } return m ? n/m : 1; };
 
 export async function data(){
+  await imp('src/sim/guild.js');      // (the sim's modules load in the game's own order)
   const out = [], S = await imp('src/view/buildsite.js'), PA = await imp('src/view/propart.js'), C = await imp('src/world/catalogue.js'), RD = await imp('src/view/rigdata.js');
   const CAT = C.CATALOGUE || {};
   for (let st = 1; st <= S.STAGES; st++){ if (!S.STAGE_WORDS[st] || !S.RETIER_WORDS[st]) say(out, 'error', `Stage ${st} has no words for the room's card.`);
@@ -54,7 +56,8 @@ export async function world(){
   stubCanvas(); await imp('src/sim/guild.js');
   const out = [], BA = await imp('src/view/buildart.js'), HG = await imp('src/sim/hallgrid.js'), H = await imp('src/sim/hall.js');
   const P = {id: 'hall', kind: 'guild'}, tally = {rooms: 0, pictures: 0};
-  for (const [id, f] of Object.entries(HG.PLAN)){ if (id === 'great' || !H.ROOMS[id]) continue; tally.rooms++;
+  const PLOTS = Object.entries(HG.PLAN).filter(([id]) => id !== 'great' && H.ROOMS[id]).concat(Object.entries(HG.WINGS_B || {}).map(([id, f]) => ['wing ' + id, f]));      // (the Treasury's wings too, raised by the same masons, iq-m5-206)
+  for (const [id, f] of PLOTS){ tally.rooms++;
     const base = {svc: f.svc, x: f.x, y: f.y, w: f.w, h: f.h, doors: [], tier: 1}, paint = sb => { tally.pictures++; return BA.paint(BA.makeSpec(sb, P)); };
     let done, P0; try { P0 = paint(base); done = px(P0); } catch (e){ say(out, 'error', `The finished ${id} could not be painted: ${e.message}`, 'src/view/buildart.js'); continue; }
     const pics = [], hs = new Set([hashOf(done)]);
@@ -68,7 +71,7 @@ export async function world(){
       pics[st] = solid(d); }
     if (pics[1] && pics[2] && !(pics[1] < pics[2])) say(out, 'error', `The ${id}'s footings (stage 1) cover as much as its half-raised walls (stage 2).`, 'src/view/buildart.js');
     // a new tier on the standing building, at every tier and stage
-    for (let t = 2; t <= H.maxTier(id); t++) for (let st = 1; st <= 4; st++){ let r; try { r = paint(Object.assign({}, base, {tier: t - 1, retier: st})); } catch (e){ say(out, 'error', `The ${id}'s tier ${t} going on (stage ${st}) could not be painted: ${e.message}`, 'src/view/buildart.js'); continue; }
+    for (let t = 2; t <= (H.ROOMS[id] ? H.maxTier(id) : 1); t++) for (let st = 1; st <= 4; st++){ let r; try { r = paint(Object.assign({}, base, {tier: t - 1, retier: st})); } catch (e){ say(out, 'error', `The ${id}'s tier ${t} going on (stage ${st}) could not be painted: ${e.message}`, 'src/view/buildart.js'); continue; }
       const d = px(r), plain = px(paint(Object.assign({}, base, {tier: t - 1})));
       if (!d || hashOf(d) === hashOf(plain)) say(out, 'error', `The ${id}'s tier ${t} going on (stage ${st}) looks just like the standing building: no scaffolding or materials.`, 'src/view/buildart.js');
       else if (same(d, plain) < .55) say(out, 'error', `The ${id}'s tier ${t} going on (stage ${st}) is drawn like a rebuild from the ground (${Math.round(same(d, plain)*100)}% of it the standing building).`, 'src/view/buildart.js'); } }
@@ -95,6 +98,19 @@ export async function live(){
     for (let n = 0; n < 24; n++){ const w = {id: 'x' + n, x: R.x + 1.5, y: R.y + 1.5}; const j = h.siteJob(w); if (!j) continue; jobs++; poses.add(j.then ? 'haul' : j.pose);
       if (j.act !== 'build') say(out, 'error', `${where}: a builder's job is "${j.act}", not building.`, 'src/view/hallmap.js siteJob');
       if (!S.SITE_WORK[re ? 're' : st].some(([p]) => p === (j.then ? 'haul' : j.pose)) && j.pose !== 'mallet') say(out, 'warn', `${where}: a builder works in "${j.pose}", not one of the stage's poses.`, 'src/view/hallmap.js siteJob'); } }
+  // the Treasury's wings and the founders' memorial, raised by the masons by the same stages (the user, 11 Nov)
+  { const TR = await imp('src/sim/treasury.js'), HG = await imp('src/sim/hallgrid.js'); const seen = {wing: new Set(), memorial: new Set()};
+    for (let st = 1; st <= 4; st++){ const g = GU.newGuild(); for (const id of Object.keys(H.ROOMS)) g.rooms[id] = Math.min(3, H.maxTier(id)); g.realm.rank = 'B';
+      const hr = Math.floor((g.clock || 0)/(H.DAY/24)), T = TR.fixTreasury(g), start = hr - Math.round((st - .5)/4*100);
+      T.wings = {library: {start, until: start + 100, done: null}}; T.memorial = {start, until: start + 100, done: null};
+      let h; try { h = new HM.HallMap(); h.sync(g, new Set()); } catch (e){ say(out, 'error', `Could not lay out the Quarter with a wing and the memorial at stage ${st}: ${e.message}`, 'src/view/hallmap.js'); continue; }
+      for (const k of ['library', 'memorial']){ const S = (h.sites || []).find(s => s.room === k); if (!S || S.stage !== st){ say(out, 'error', `The ${k} is read at stage ${S && S.stage}, not ${st}.`, 'src/view/buildsite.js sitesOf'); continue; }
+        const objs = (h.siteObjs || []).filter(o => o.siteId === k); if (!objs.length) say(out, 'error', `The ${k} at stage ${st} has nothing on its plot.`, 'src/view/hallmap.js siteDress');
+        seen[k === 'library' ? 'wing' : 'memorial'].add(objs.map(o => o.type).sort().join()); }
+      const wb = (h.closed || []).find(b => b.id === 'library'); if (!wb || wb.spec.stage !== st) say(out, 'error', `The library wing is painted at stage ${wb && wb.spec.stage}, not ${st}.`, 'src/view/hallmap.js closeUp');
+      const M = HG.memorialPlot(); if ((h.L.d.props || []).some(p => !p.r3 && /^f_scaffold$/.test(p.type) && Math.floor(p.x) >= M.x && Math.floor(p.x) < M.x + 2 && Math.floor(p.y) >= M.y && Math.floor(p.y) < M.y + 3)) say(out, 'error', `The memorial's old flat scaffold sprite still shows at stage ${st}.`, 'src/view/hallmap.js siteDress');
+      let n = 0; for (let k = 0; k < 20; k++){ const j = h.siteJob({id: 'm' + k, x: 40, y: 40}); if (j && (j.site === 'library' || j.site === 'memorial')) n++; } if (!n) say(out, 'error', `No mason finds work at the wing or the memorial at stage ${st}.`, 'src/view/hallmap.js siteJob'); }
+    for (const k of ['wing', 'memorial']) if (seen[k].size < 3) say(out, 'error', `The ${k}'s plot looks the same at several stages (${seen[k].size} different of 4).`, 'src/view/buildsite.js'); }
   for (const [room, H2] of Object.entries(heights)) if (H2[1] != null && H2[2] != null && !(H2[1] < H2[2])) say(out, 'error', `The ${room}'s footings stand ${H2[1]} px at the usual zoom, no lower than its half-raised walls (${H2[2]} px).`, 'src/view/hallmap.js closeUp');
   if (!jobs) say(out, 'error', 'No builder finds work at a site.', 'src/view/hallmap.js siteJob');
   for (const p of ['mallet', 'haul', 'hoist', 'saw']) if (!poses.has(p)) say(out, 'warn', `No builder was seen at "${p}" in the sample.`, 'src/view/hallmap.js siteJob');

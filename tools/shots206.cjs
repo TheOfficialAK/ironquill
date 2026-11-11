@@ -24,6 +24,15 @@ for (const room of ['forge', 'chapel', 'maproom', 'archive']){
 }
 for (const room of ['tavern', 'barracks']) for (const st of [1, 3]){ SHOTS.push([`${room}-tier-s${st}-down`, at(room, st, true, 1.5)]); SHOTS.push([`${room}-tier-s${st}-whole`, at(room, st, true, .5)]); }
 SHOTS.push(['forge-s2-night', at('forge', 2, false, .5, 22)]);
+// the Treasury's library wing and the founders' memorial, raised by the masons by the same stages (the user, 11 Nov)
+const treat = (st, z, cam) => `const g = q.guild, HA = await import('/src/sim/hall.js'), TR = await import('/src/sim/treasury.js');
+  for (const id of Object.keys(HA.ROOMS)) g.rooms[id] = Math.min(3, HA.maxTier(id)); g.realm.rank = 'B'; g.realm.welcomed = true; g.project = null;
+  const D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + 11*D/24; q.advance(1); g.realm.rank = 'B'; const RL = await import('/src/sim/realm.js'); for (let s = 1; s < 400; s++){ g.realm.seed = s; if (RL.weatherAt(g).k === 'clear') break; }
+  const hr = Math.floor(g.clock/(D/24)), start = hr - Math.round((${st} - .5)/4*100), T = TR.fixTreasury(g); T.wings = {library: {start, until: start + 100, done: null}}; T.memorial = {start, until: start + 100, done: null};
+  if (g.realm.ladder && g.realm.ladder.notes) g.realm.ladder.notes.length = 0;
+  q.hud.modal = null; q.hud.open({k: 'hallmap'}); await wait(400); const r = ${cam === 'memorial' ? "(await import('/src/sim/hallgrid.js')).memorialPlot()" : "q.hall.L.rooms.library"};
+  q.hall.cam = [r.x + r.w/2, r.y + r.h/2]; q.zoom(${z}, 'hall'); q.setSpeed(1); await wait(4200); q.setSpeed(0);`;
+for (const st of [1, 2, 3, 4]){ SHOTS.push([`wing-s${st}-whole`, treat(st, .5, 'wing')]); SHOTS.push([`wing-s${st}-down`, treat(st, 1.1, 'wing')]); SHOTS.push([`memorial-s${st}`, treat(st, 1.3, 'memorial')]); }
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch();
