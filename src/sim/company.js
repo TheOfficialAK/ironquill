@@ -202,6 +202,7 @@ export function heroWhere(g, n){
     if (T.phase === 'delve') return 'WOUNDED, AT CAMP';
     if (T.phase === 'out' || T.phase === 'back') return nightHalt(g, T) ? 'WOUNDED, CAMPED BY THE ROAD' : 'WOUNDED, ON THE ROAD';
     return placeById(T.place) ? 'WOUNDED, IN ' + placeName(T.place).toUpperCase() : 'WOUNDED, AT CAMP'; }
+  if (T && T.phase === 'epic' && ((T.party || []).includes(n) || (T.carry || []).includes(n))) return (T.carry || []).includes(n) ? 'WOUNDED, ON AN EPIC JOURNEY' : 'ON AN EPIC JOURNEY';      // (iq-m5-187)
   if (T && (T.party || []).includes(n)){
     if (T.phase === 'delve') return 'ON CONTRACT';
     if (T.phase === 'out' || T.phase === 'back') return nightHalt(g, T) ? 'CAMPED BY THE ROAD' : 'ON THE ROAD';

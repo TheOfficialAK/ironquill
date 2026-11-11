@@ -1,12 +1,14 @@
 /* The realm of Vellmarch: levels and XP, item power, dungeon grades, guild rank, the sites on the map, travel and the
    Steward's choice of contract. Everything here is plain data and pure functions of the guild and the hall clock, so it
    replays exactly. Nothing here runs inside a contract except the level and power curves. */
-import { CONTINENT, VELLMARCH_AT, WORLD_NODES, WORLD_ROADS, WORLD_SITES, WORLD_OFF, WORLD_LANES } from './world.js';
+import { CONTINENT, VELLMARCH_AT, WORLD_NODES, WORLD_ROADS, WORLD_SITES, WORLD_OFF, WORLD_LANES, NORTH_ROADS, TRAILS } from './world.js';
 import { SITE_SET } from './settings.js';      // each site's setting (iq-m5-067): its walls, its monsters, its picture
 import { rng, hashSeed } from './rng.js';
 import { roadMult } from './cult.js';
 import { hasPerk, patronFor } from './houses.js';
 import { pickPerk, PERKS } from './people.js';
+import { refillDay } from './refill.js';
+import { talesDay } from './tales.js';      // dungeons that fill up again (iq-m5-188)
 
 /* ---------------------------------------------------------------- levels */
 export const MAX_LV = 100;
@@ -119,7 +121,7 @@ export function rankUp(g){
    Coordinates are map pixels on a 640 x 1120 canvas. The town and the hall sit in the south; the further north, the
    higher the grade. Each site lists the road node it hangs off. */
 /* the continent (sim/world.js): Vellmarch's own layout below is shifted by VELLMARCH_AT to its south-west corner */
-export const MAP_W = CONTINENT.w, MAP_H = CONTINENT.h;
+export const MAP_W = CONTINENT.w, MAP_H = CONTINENT.h, MAP_TOP = CONTINENT.top || 0;      // (MAP_TOP: the northern band's top, iq-m5-187; the map runs from y MAP_TOP to MAP_H)
 const [VX, VY] = VELLMARCH_AT, vm = ([x, y]) => [x + VX, y + VY];
 export const TOWN = {id: 'town', name: 'Greywater', x: 318 + VX, y: 1000 + VY};
 export const HALL = {id: 'hall', name: '«G» Hall', x: 262 + VX, y: 1046 + VY};
@@ -135,7 +137,10 @@ const VROADS = [
   ['s8', 's9', 's10'], ['s9', 's12', 's14', 's18'], ['s11', 's12'], ['s12', 's15', 's17'], ['s15', 's16', 's18'], ['s16', 's19', 's20'], ['s13', 's17', 's19'], ['s6', 's9']];
 export const ROADS = [...VROADS, ...WORLD_ROADS];
 /* every road the map draws: the roads, and the lanes no journey is planned over (sim/world.js WORLD_LANES, iq-m5-067i) */
-export const MAP_ROADS = [...ROADS, ...WORLD_LANES];
+export const MAP_ROADS = [...ROADS, ...WORLD_LANES, ...NORTH_ROADS];
+/* the new country's ways (iq-m5-187): its road and its trails, spurs off the older graph walked by route() below (sim/travel.js plans them too) but
+   never in ROADS, so the realm's draws over ROADS (sim/changes.js pickRoad) stay as they were. TRAIL_WAYS: each trail's chain */
+export const TRAIL_WAYS = TRAILS.map(t => t.ways), NORTH_WAYS = [...NORTH_ROADS, ...TRAIL_WAYS];
 /* the sites: [id, name, grade, level, node, terrain, blurb] */
 const SITE_ROWS = [
   ['millers', "Miller's Barrow", 1, 1, 's1', 'farm', 'A grave mound behind the old mill. Children dare each other to touch it.'],
@@ -209,7 +214,7 @@ export function pickEntrance(g, site){
 }
 
 /* ---------------------------------------------------------------- roads: shortest path over the road graph */
-const ADJ = (() => { const a = {}; for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++){ const p = road[i], q = road[i + 1];
+const ADJ = (() => { const a = {}; for (const road of [...ROADS, ...NORTH_WAYS]) for (let i = 0; i + 1 < road.length; i++){ const p = road[i], q = road[i + 1];
   (a[p] = a[p] || []).push(q); (a[q] = a[q] || []).push(p); } return a; })();
 const nd = id => NODES[id];
 export function route(from, to){ return routeNodes(from, to).map(nd); }
@@ -278,6 +283,7 @@ export function realmDay(g){
   for (const s of SITES){ const st = R.sites[s.id]; if (!st || st.state !== 'charted') continue;
     const idle = day - (st.last || 0);
     if (st.clears && idle > 9 && st.grown < 3 && (day % 5 === 0)){ st.grown++; R.feed.push({day, text: `${s.name} grows bolder while nobody comes (level ${s.level + st.grown}).`}); } }
+  refillDay(g); talesDay(g);      // (a tale of a place gone is put away, sim/tales.js) cleared dungeons fill again, now and then with new tenants who travel there (sim/refill.js, iq-m5-188)
 }
 /* can the guild take this contract at all? returns null if so, or the reason not */
 export function blocked(g, s){
