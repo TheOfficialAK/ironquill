@@ -239,11 +239,11 @@ const swapIo = () => ({
   cloudOn: cloud.mode !== 'off', cloudReady: cloud.mode === 'google' && cloud.confirmed && !cloud.overlay,
   current: currentRecord, other: () => readBackup('other'), cloudOther: async () => recordOf(await cloud.readLane('run_previous')),
   keepLocal: map => keepMany(map), keepCloud: (R, P) => cloud.swapLanes(R, P), writeCurrent, newId: () => swapId()});
-async function swapGuilds(kind, held){
+async function swapGuilds(kind, held, wipe){
   if (swapping || catchUp) return {ok: false, why: 'Nothing was changed.'};
   swapping = true; paused = true; cloud.holdPush = true;
   for (let i = 0; i < 40 && cloud.status === 'SYNCING'; i++) await new Promise(r => setTimeout(r, 250));      // a save already on its way to the cloud lands first
-  let r; try { r = await swapSaves(kind, {held}, swapIo()); } catch (e){ r = {ok: false, why: 'Nothing was changed: ' + e.message + '.'}; }
+  let r; try { r = await swapSaves(kind, {held, wipe: !!wipe}, swapIo()); } catch (e){ r = {ok: false, why: 'Nothing was changed: ' + e.message + '.'}; }
   if (r.ok || r.partial){ location.reload(); return r; }
   swapping = false; paused = false; cloud.holdPush = false; acc = 0; last = performance.now(); return r;
 }

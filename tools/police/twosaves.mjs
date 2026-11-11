@@ -6,7 +6,7 @@
 // the guild. Static: the start page shows the buttons only when ready and never NEW GAME on a new guild's BEGIN, the
 // cloud's swap is one batch, and nothing is saved while the swap is under way.
 import { F, read } from './lib.mjs';
-import { swapSaves, finishSwap, payloadOf, recordOf, TWO, saveSummary } from '../../src/sim/twosaves.js';
+import { swapSaves, finishSwap, payloadOf, recordOf, TWO, saveSummary, askWords } from '../../src/sim/twosaves.js';
 import { fixGuild } from '../../src/sim/guild.js';
 
 function world(o = {}){
@@ -42,8 +42,18 @@ export async function sim(){
       if (!r.why) bad(`${kind.toUpperCase()} refused with ${why} but said nothing.`);
       if (!same(S, S0)) bad(`${kind.toUpperCase()} with ${why} changed the saves.`);
       if (S.idb.pending) bad(`${kind.toUpperCase()} with ${why} left a swap staged on the device.`); } }
+  // NEW GAME with a guild kept aside: refused without the second confirmation; with none kept aside, one hold is enough
+  { const {S, io} = world(), S0 = JSON.stringify(S), r = await swapSaves('new', {held: 2.5}, io);
+    if (r.ok || !same(S, S0) || !/second/.test(r.why || '')) bad('NEW GAME wiped the guild kept aside without the second confirmation.');
+    const W = world(); const g = JSON.parse(W.S.local.guild); delete g.other; W.S.local.guild = JSON.stringify(g); W.S.idb = {}; W.S.cloud.run_previous = null;
+    const r2 = await swapSaves('new', {held: 2.1}, W.io); if (!r2.ok) bad(`NEW GAME with nothing kept aside asked for a second confirmation: ${r2.why}`); }
+  // the card says what is wiped and what moves
+  { const A = askWords('new', {name: 'Alpha', rank: 'C', day: 9, heroes: 5, gold: 10}, {name: 'Beta', rank: 'D', day: 3}), N = askWords('new', {name: 'Alpha', rank: 'C', day: 9, heroes: 5, gold: 10}, null), W2 = askWords('new', {name: 'Alpha'}, {name: 'Beta', rank: 'D', day: 3}, true);
+    if (!/Wiped for good: Beta/.test(A.lines.join(' ')) || !/switch to it first/.test(A.lines.join(' ')) || !/Moves to the previous slot: Alpha/.test(A.lines.join(' '))) bad('NEW GAME\'s card does not say which guild is wiped for good and which moves to the previous slot.', 'askWords');
+    if (!/Nothing is wiped/.test(N.lines.join(' '))) bad('NEW GAME\'s card does not say nothing is wiped when no guild is kept aside.', 'askWords');
+    if (!/WIPE BETA FOR GOOD/.test(W2.title)) bad('The second confirmation does not name the guild wiped.', 'askWords'); }
   // NEW GAME: the guild in play becomes the previous one, the older previous one is gone, a new guild from zero in play
-  { const {S, io} = world(), r = await swapSaves('new', {held: 2.05}, io), H = held(S);
+  { const {S, io} = world(), r = await swapSaves('new', {held: 2.05, wipe: true}, io), H = held(S);
     if (!r.ok) bad(`NEW GAME did not go through: ${r.why}`);
     if (H.all.size !== TWO.keep) bad(`After NEW GAME the stores hold ${H.all.size} guilds (${[...H.all].join(', ')}), not two.`);
     if (H.dev[1] !== 'Alpha' || H.cl[1] !== 'Alpha') bad('After NEW GAME the guild put aside is not the previous one on both the device and the cloud.');

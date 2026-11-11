@@ -93,7 +93,7 @@ function cardLayout(W, H, bottom){
   const el = gate && START.gate.error && START.gate.mode !== 'error' ? wrap(START.gate.error, aw) : [];
   let slot = gate ? gl.length*10 + 28 + (el.length ? el.length*10 + 4 : 0) : 26;
   // (iq-m5-223) NEW GAME and SWITCH TO PREVIOUS GUILD below CONTINUE, small and quiet; or the card that confirms one
-  const sv = !gate && START.saves, ask = !gate && START.ask && sv ? START.ask : null, aw2 = ask ? askWords(ask.kind, sv.cur, sv.other) : null;
+  const sv = !gate && START.saves, ask = !gate && START.ask && sv ? START.ask : null, aw2 = ask ? askWords(ask.kind, sv.cur, sv.other, ask.second) : null;
   const al = aw2 ? aw2.lines.flatMap(l => wrap(l, aw).concat([''])).slice(0, -1) : [], ae = ask && ask.err ? wrap(ask.err, aw) : [];
   const small = sv && !ask && START.ready ? (I.fresh ? 0 : 1) + (sv.other ? 1 : 0) : 0, ol = sv && sv.other && !ask ? wrap(summaryShort(sv.other), aw) : [];
   if (ask) slot = 14 + al.length*10 + 8 + 24 + 6 + (ae.length ? ae.length*10 + 4 : 0) + 20;
@@ -126,7 +126,7 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   const S = START; buildStep(); holdStep(); const sc = S.sc;
   S.t += S.still ? 0 : dt; if (S.prev) S.cross = Math.min(1, S.cross + dt/START_TUNE.cross); if (S.cross >= 1) S.prev = null;
   if (S.exit >= 0){ S.exit += dt; if (S.still || S.exit >= START_TUNE.fadeOut){ endStart(); return true; } }
-  const p = progress(), ready = startReady(), key = [Math.round(p*31), ready, S.gate && JSON.stringify(S.gate), S.exit >= 0, S.saves ? (S.saves.other ? S.saves.other.at : 1) : 0, S.ask ? [S.ask.kind, Math.round((S.ask.held || 0)*20), S.ask.busy, S.ask.err].join() : '', ug.canvas.width, ug.canvas.height, sc ? sc.key : '-', (START.info || {}).where].join('|');
+  const p = progress(), ready = startReady(), key = [Math.round(p*31), ready, S.gate && JSON.stringify(S.gate), S.exit >= 0, S.saves ? (S.saves.other ? S.saves.other.at : 1) : 0, S.ask ? [S.ask.kind, S.ask.second, Math.round((S.ask.held || 0)*20), S.ask.busy, S.ask.err].join() : '', ug.canvas.width, ug.canvas.height, sc ? sc.key : '-', (START.info || {}).where].join('|');
   const audit = globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.on;      // (the UI audit reads every frame it asks for)
   if (!audit && S.still && S.key === key && S.last >= 0) return false;
   if (!audit && !S.still && S.last >= 0 && now - S.last < Math.max(1000/(ready ? START_TUNE.fps : START_TUNE.loadFps), (S.cost || 0)*(ready ? 1.5 : 12)) - 2 && S.exit < 0) return false;
@@ -208,14 +208,16 @@ function card(g, C, W, ready, p){
 function quiet(g, cx, y, label, fn){ const tw = textWidth(label), w = Math.max(96, tw + 20), h = 16, x = Math.round(cx - w/2); y = Math.round(y);
   g.fillStyle = 'rgba(20,16,32,.55)'; g.fillRect(x, y, w, h); g.fillStyle = '#4a4262'; g.fillRect(x, y, w, 1); g.fillRect(x, y + h - 1, w, 1); g.fillRect(x, y, 1, h); g.fillRect(x + w - 1, y, 1, h);
   text(g, label, Math.round(cx - tw/2), y + 4, DIM); START.hits.push({x, y: y - 2, w, h: h + 4, fn}); }
-export function openAsk(kind){ if (!START.saves || START.exit >= 0) return; if (kind === 'switch' && !START.saves.other) return; START.ask = {kind, held: 0, busy: false, err: null}; START.holding = null; }
+export function openAsk(kind){ if (!START.saves || START.exit >= 0) return; if (kind === 'switch' && !START.saves.other) return; START.ask = {kind, held: 0, busy: false, err: null, second: false}; START.holding = null; }
 export const closeAsk = () => { if (START.ask && START.ask.busy) return; START.ask = null; START.holding = null; };
 /* the hold: a finger down on the hold button (main.js press) fills it over TWO.hold seconds; lifted early, nothing */
 export function holdDown(x, y){ const A = START.ask; if (!A || A.busy) return false; const h = START.hits.find(h => h.hold && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h); if (!h) return false; START.holding = {t0: performance.now()}; return true; }
 export function holdUp(){ const was = !!START.holding; START.holding = null; if (START.ask && !START.ask.busy) START.ask.held = 0; return was; }
 function holdStep(){ const A = START.ask, H = START.holding; if (!A || !H || A.busy) return; A.held = (performance.now() - H.t0)/1000;
-  if (A.held < TWO.hold) return; START.holding = null; A.busy = true; A.err = null; const held = A.held;
-  Promise.resolve(START.saves && START.saves.go ? START.saves.go(A.kind, held) : {ok: false, why: 'Nothing was changed.'}).then(r => {
+  if (A.held < TWO.hold) return; START.holding = null;
+  if (A.kind === 'new' && START.saves && START.saves.other && !A.second){ A.second = true; A.held = 0; A.err = null; return; }      // a guild wiped for good: a second hold (the user, 11 Nov)
+  A.busy = true; A.err = null; const held = A.held, wipe = !!A.second;
+  Promise.resolve(START.saves && START.saves.go ? START.saves.go(A.kind, held, wipe) : {ok: false, why: 'Nothing was changed.'}).then(r => {
     if (START.ask !== A) return; if (!r || !r.ok){ A.busy = !!(r && r.partial); A.err = (r && r.why) || 'Nothing was changed.'; A.held = 0; } }, e => { if (START.ask !== A) return; A.busy = false; A.held = 0; A.err = 'Nothing was changed: ' + (e && e.message || 'it did not go through') + '.'; }); }
 function askCard(g, C, W, x, ly){ const A = START.ask, w2 = C.aw2;
   text(g, w2.title, x, ly, GOLD); ly += 14;

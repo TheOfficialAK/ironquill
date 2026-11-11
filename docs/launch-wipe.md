@@ -62,7 +62,9 @@ desktop browser's console); the cloud's `run_prelaunch` document holds it too.
   guild in play aside as the previous one, replacing any older previous one, which is then gone, and starts a new guild
   from zero the way the launch wipe does (`src/sim/save.js newGuildFromZero`; the game's local storage cleared except
   the sign-in and the device's id). SWITCH TO PREVIOUS GUILD swaps the two; neither is lost.
-- Each is confirmed on its own card naming the guild put aside, by holding a button for two seconds.
+- Each is confirmed on its own card by holding a button for two seconds. NEW GAME's card says which guild is wiped for good
+  (the one kept aside; "To keep it, switch to it first") or that nothing is wiped, and which moves to the previous slot;
+  a second hold is asked only when a guild is wiped.
 - The previous guild is kept on the device (IndexedDB, key `other`) and in the cloud as `guilds/<uid>/lanes/run_previous`,
   written in one batch with the guild's own lane **before** anything on the device is replaced; if either cannot keep
   it, nothing changes and the card says so. It needs the account signed in and online.

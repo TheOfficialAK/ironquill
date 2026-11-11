@@ -3,7 +3,9 @@
    and one other, the previous. NEW GAME on the start page puts the guild in play aside as the previous one (the older
    previous one is then gone) and starts a new guild from zero, as the launch wipe does; SWITCH TO PREVIOUS GUILD swaps
    the two, so neither is ever lost. Each is confirmed on its own card by holding a button for two seconds (TWO.hold):
-   nothing happens by accident.
+   nothing happens by accident. NEW GAME wipes the guild kept aside for good (the user, 11 Nov): its card names it, or
+   says nothing is wiped, names the guild that moves to the previous slot, and, only when one is wiped, asks a second
+   hold (proof.wipe).
    Where the previous guild is kept: on the device in IndexedDB (src/net/backup.js, key 'other') and in the cloud as
    guilds/<uid>/lanes/run_previous (src/net/cloud.js swapLanes: the previous lane and the guild's own lane written in one
    batch, so the cloud holds both or neither). Both are written and confirmed BEFORE anything on the device is
@@ -28,15 +30,18 @@ export function saveSummary(g, at){
 export const summaryShort = s => s ? `${s.name}, rank ${s.rank}, ${dateWord(s.day || 1)}` : '';
 export const summaryLine = s => s ? `${s.name}: ${dateWord(s.day || 1)}, rank ${s.rank}, ${s.heroes} hero${s.heroes === 1 ? '' : 'es'}, ${(s.gold || 0).toLocaleString('en')} gold` : '';
 /* the words of the confirming card, by kind (the start page draws them) */
-export function askWords(kind, cur, other){
+export function askWords(kind, cur, other, second){
+  if (kind === 'new' && second) return {title: `WIPE ${String(other.name).toUpperCase()} FOR GOOD?`, lines: [
+    `Wiped for good: ${summaryLine(other)}. It cannot be brought back.`,
+    'To keep it, cancel and switch to it first.'], hold: 'HOLD TO WIPE IT'};
   if (kind === 'new') return {title: 'START A NEW GAME?', lines: [
-    `The guild in play is put aside: ${summaryLine(cur)}.`,
-    'It becomes your previous guild, kept on this device and in your account, and you can switch back to it from here.',
-    other ? `The guild kept aside now, ${summaryShort(other)}, is then gone for good.` : 'The new guild starts from nothing: the four founders at level 1 in the ruined hall.'],
-    hold: 'HOLD TO START OVER'};
+    other ? `Wiped for good: ${summaryShort(other)}, the guild kept aside now. To keep it, switch to it first.` : 'Nothing is wiped: no other guild is kept yet.',
+    `Moves to the previous slot: ${summaryLine(cur)}. It is kept on this device and in your account, and you can switch back to it from here.`,
+    'The new guild starts from nothing: the four founders at level 1 in the ruined hall.'],
+    hold: other ? 'HOLD, THEN CONFIRM' : 'HOLD TO START OVER'};
   return {title: 'SWITCH TO THE PREVIOUS GUILD?', lines: [
     `Back in play: ${summaryLine(other)}. Its time away counts from when it was put aside.`,
-    `The guild in play is put aside in its place: ${summaryLine(cur)}. Neither is lost.`],
+    `Moves to the previous slot: ${summaryLine(cur)}. Nothing is wiped.`],
     hold: 'HOLD TO SWITCH'};
 }
 export const newId = r => 'ng-' + Math.floor((r == null ? Math.random() : r)*36**6).toString(36).padStart(6, '0');
@@ -90,6 +95,8 @@ export async function swapSaves(kind, proof, io){
   if (!proof || !(proof.held >= TWO.hold)) return no('Nothing was changed: hold the button for two seconds to confirm.');
   if (io.cloudOn && !io.cloudReady) return no('Nothing was changed: connect to the internet first, so your account can keep both guilds.');
   const now = io.now ? io.now() : Date.now(), cur = io.current(now); if (!cur || !cur.guild) return no('Nothing was changed: the guild in play could not be read.');
+  let named = null; try { named = JSON.parse(cur.guild).other || null; } catch (e) {}
+  if (kind === 'new' && named && !proof.wipe) return no(`Nothing was changed: ${named.name} would be wiped for good, so it asks a second time.`);      // (the user, 11 Nov: a second confirmation only when a guild is wiped)
   let target;
   if (kind === 'new') target = newRecord(io.newId(), now);
   else {
