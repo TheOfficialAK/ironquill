@@ -238,7 +238,7 @@ export function newRun(opts){
     run.heroes.push(h);
   });
   stressInit(run, opts, (t, c) => logLine(run, t, c));      // stress carried in from the guild, the check of nerve's own stream (sim/stress.js, iq-m5-190)
-  partySize(run);      // a Company of five or six: the foes grow with it, and the packs carry more (iq-m5-093)
+  partySize(run, !!opts.site);      // a Company of five or six: the foes grow with it, and the packs carry more (iq-m5-093); a Company of three on a contract, a little less (iq-m5-211)
   // the road: an ambush leaves the party bruised, a pedlar sells them draughts
   const mods = opts.guild && opts.guild.mods;
   if (mods){ if (mods.hp) for (const h of run.heroes) h.hp = Math.min(h.hp, Math.round(h.maxHp*mods.hp)); if (mods.pot) run.supplies.pot_hp += mods.pot;
@@ -508,10 +508,11 @@ function spawnMonster(run, slot, x, y, room, scale, base){
 /* a Company of five or six (the user, 3 Nov): foes and guardians grow with the party, so an at-level five or six wins
    about as often as an at-level four (tools/gradetest.mjs PARTY=...); the packs carry more of what is shared out.
    Four or fewer: as before. PARTY_TUNE: the exponents on the party's size over four */
-export const PARTY_TUNE = {hp: 1.5, dmg: 1.25, boss: 1.75, bossDmg: 1.75, heal: {5: .85, 6: .1}};      // heal: foes' blows the more for each healer past the first, by the party's size (a second healer outlasts its count, the more so in five: tools/gradetest.mjs, 3 Nov)
-function partySize(run){ const n = run.heroes.length; run.pk = Math.max(1, n / 4);
-  const hk = typeof PARTY_TUNE.heal === 'number' ? PARTY_TUNE.heal : (PARTY_TUNE.heal || {})[Math.min(6, n)] || 0, hf = run.pk > 1 ? 1 + hk*Math.max(0, run.heroes.filter(h => isHealer(h.cls)).length - 1) : 1;
-  run.pkH = Math.pow(run.pk, PARTY_TUNE.hp); run.pkD = Math.pow(run.pk, PARTY_TUNE.dmg)*hf; run.pkB = Math.pow(run.pk, PARTY_TUNE.boss); run.pkBD = Math.pow(run.pk, PARTY_TUNE.bossDmg)*hf;
+export const PARTY_TUNE = {hp: 1.5, dmg: 1.25, boss: 1.75, bossDmg: 1.75, heal: {5: .85, 6: .1},
+  small: {hp: 1.25, dmg: 1, boss: 1.4, bossDmg: 1.25}};      // small: a Company of three on a contract (one of its own out on a Party Finder run, iq-m5-211, F1 as amended): the foes a little fewer in strength, so three play sensibly, a touch harder than four (tools/gradetest.mjs PARTY=paladin,mage,berserker)      // heal: foes' blows the more for each healer past the first, by the party's size (a second healer outlasts its count, the more so in five: tools/gradetest.mjs, 3 Nov)
+function partySize(run, small){ const n = run.heroes.length; run.pk = small && n === 3 ? n / 4 : Math.max(1, n / 4);
+  const hk = typeof PARTY_TUNE.heal === 'number' ? PARTY_TUNE.heal : (PARTY_TUNE.heal || {})[Math.min(6, n)] || 0, hf = run.pk > 1 ? 1 + hk*Math.max(0, run.heroes.filter(h => isHealer(h.cls)).length - 1) : 1, X = run.pk < 1 ? PARTY_TUNE.small : PARTY_TUNE;
+  run.pkH = Math.pow(run.pk, X.hp); run.pkD = Math.pow(run.pk, X.dmg)*hf; run.pkB = Math.pow(run.pk, X.boss); run.pkBD = Math.pow(run.pk, X.bossDmg)*hf;
   if (run.pk > 1 && !run.scene) for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread']) run.supplies[k] = Math.round(run.supplies[k]*run.pk); }
 function spawnFoe(run, kind, x, y, room, o){
   const k = o.k || FOES[kind], scale = o.scale || 1 + .28*run.dep;
@@ -526,7 +527,7 @@ function spawnFoe(run, kind, x, y, room, o){
   }
   if (run.useSkills){ const t = Math.max(0, Math.min(1, (SKILL_TUNE.fadeLv - (run.level || 1)) / 45)); hp *= 1 + SKILL_TUNE.foeHp*t; sc *= 1 + SKILL_TUNE.foeDmg*t; }
   if (run.tale && !k.kit && !o.boss){ const tf = taleFoe(run.tale); if (tf){ hp *= tf.hp; sc *= tf.dmg; } }      // a rumour of the garrison, true or not (sim/tales.js, iq-m5-188): its floors' foes, never its master
-  if (run.pk > 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; }      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
+  if (run.pk !== 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; }      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
     hp: Math.round(hp), maxHp: Math.round(hp), scale: sc, cd: run.r.range(0, 1), cd2: 4, alive: true, aware: !!o.aware, facing: -1,
     boss: !!o.boss, elite: !!o.elite, lt: !!o.lt, kit: k.kit, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0};
