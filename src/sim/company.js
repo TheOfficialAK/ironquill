@@ -343,6 +343,6 @@ export function stewardPreview(g){
   const cw = campWork(g, lv); if (cw) return {place: cw.id, name: cw.name, why: 'work near the forward camp'};
   const s = pickContract(g, lv, null, placePt(from), pickSalt(T)); if (!s) return null;
   const st = R.sites[s.id] || {}, urgent = g.town && g.town.urgent && g.town.urgent.site === s.id;
-  return {place: s.id, name: s.name, why: urgent ? 'the urgent notice on the guild board' : !st.clears ? `a first clear near the party's level (site level ${siteLevel(g, s)})` : `a good fit for the party's level (site level ${siteLevel(g, s)})`};
+  return {place: s.id, name: s.name, why: urgent ? 'the urgent notice on the notice board' : !st.clears ? `a first clear near the party's level (site level ${siteLevel(g, s)})` : `a good fit for the party's level (site level ${siteLevel(g, s)})`};
 }
 export { SITES, GRADES, NODES };

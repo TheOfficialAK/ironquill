@@ -13,6 +13,7 @@ import { DAY, HOUR, dayNo, powerAt, gradeOfLevel, xpNeed, gainXp, capRarity, sit
 /* a lost raid's renown: at most this many wins' worth at the guild's grade (iq-m5-060) */
 export const RAID_RENOWN_WINS = 8;
 import { guildLevel, injured, lockSlotsAt, VAULT_LV, postBound, oldBeds } from './hall.js';
+import { orderOf } from './muster.js';
 import { hasTrait } from './people.js';
 import { sellPrice, makeItem } from './items.js';
 import { resolveRaid } from './run.js';
@@ -160,7 +161,8 @@ export function raidDefenders(g, hour, away){
   // (iq-m5-163: until the guild growth's G5 brings the watch and up to eight who answer the bell, a raid is fought by as
   // many as the old barracks held: the guards on post first, then by the order they joined; the rest keep to their lodgings)
   const home = Object.entries(g.heroes).filter(([n, h]) => !out.has(n) && !injured(g, h)), cap = oldBeds(g);
-  const fight = home.length > cap ? home.filter(([n]) => sh.post.includes(n)).concat(home.filter(([n]) => !sh.post.includes(n))).slice(0, cap) : home;
+  const watch = new Set(((g.squads && g.squads.list) || []).filter(q => orderOf(q) === 'guard').flatMap(q => q.members || []));      // a squad set to guard the hall answers the bell next (iq-m5-173)
+  const fight = home.length > cap ? home.filter(([n]) => sh.post.includes(n)).concat(home.filter(([n]) => !sh.post.includes(n) && watch.has(n)), home.filter(([n]) => !sh.post.includes(n) && !watch.has(n))).slice(0, cap) : home;
   const keepOrder = new Set(fight.map(([n]) => n));
   return home.filter(([n]) => keepOrder.has(n)).map(([n, h]) => {
     const post = sh.post.includes(n) ? 'guard' : sh.sleep.includes(n) || night ? 'sleep' : 'home';

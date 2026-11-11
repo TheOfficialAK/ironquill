@@ -21,7 +21,8 @@ import { pendingRecruits } from './services.js';
 import { placeName } from './company.js';
 import { hhFx, householdWages, householdDay } from './household.js';
 import { treasuryDay } from './treasuryhub.js';
-import { titleOn } from './houses.js';      // Knight-Captain of Varrow (Treasury II, P1)
+import { titleOn } from './houses.js';
+import { PURSE } from './muster.js';      // the squads' purses (iq-m5-173)      // Knight-Captain of Varrow (Treasury II, P1)
 
 /* the tuning: a hero's wage is about three times a guard's post pay, and grows with the hero's level as the gold found
    does; a day's upkeep is 0.25% of what the built rooms cost, more as the guild rises (servants, stores and prices at its
@@ -51,7 +52,7 @@ export const heroWage = h => Math.max(2, Math.round(STEWARD_TUNE.wage * powerAt(
 export const RETAINER = .5;
 export function working(g){ const W = new Set(((g.company && g.company.members) || []).filter(n => g.heroes && g.heroes[n])), R = g.realm || {}, T = R.trip || {};
   for (const n of (T.party || []).concat(T.carry || [])) W.add(n);
-  for (const q of (g.squads && g.squads.list) || []) for (const n of q.members || []) W.add(n);
+  for (const q of (g.squads && g.squads.list) || []) if (!q.resting || q.trip) for (const n of q.members || []) W.add(n);      // (a squad home from a loss with an empty purse rests on half a wage, iq-m5-173)
   for (const L of R.loans || []) W.add(L.name);
   for (const q of R.rejoin || []) W.add(q.name);
   return W; }
@@ -61,13 +62,22 @@ const owed = (h, half) => { const w = half ? Math.round(heroWage(h)*RETAINER) : 
 /* each hero's wage today: {name: gold} */
 export function wagesOf(g){ const W = working(g), out = {}; for (const [n, h] of Object.entries(g.heroes || {})) out[n] = owed(h, !W.has(n)); return out; }
 export const wagesDue = g => Object.values(wagesOf(g)).reduce((a, w) => a + w, 0);
+/* squads pay their own way (iq-m5-173, the guild growth's D1, signed off 7 Nov): a squad's members are paid from its own
+   purse (its takings, kept in sim/squads.js) first, and the guild pays only what the purse cannot; a purse holds at most
+   PURSE.days of its wages, the rest going on the squad's own kit and keep. squadPays: {name: gold the purse pays today} */
+export function squadPays(g, due){ const out = {}; due = due || wagesOf(g);
+  for (const q of ((g.squads && g.squads.list) || []).slice().sort((a, b) => a.id - b.id)){ let p = Math.max(0, q.purse || 0);
+    for (const n of q.members || []){ const w = due[n] || 0, t = Math.min(p, w); if (t > 0){ out[n] = t; p -= t; } } }
+  return out; }
+/* what the guild itself pays in wages today (the reserve reads it) */
+export const guildWagesDue = g => { const due = wagesOf(g), P = squadPays(g, due); return Object.entries(due).reduce((a, [n, w]) => a + w - (P[n] || 0), 0); };
 /* the hall's upkeep: 0.25% a day of what every built tier cost, by the level of the guild's best four */
 export function upkeepDue(g){
   let s = 0; for (const [id, t] of Object.entries(g.rooms || {})) for (let i = 0; i < Math.min(t || 0, maxTier(id)); i++) s += ROOMS[id].cost[i][0];
   return Math.round(s * STEWARD_TUNE.upkeep * (.6 + STEWARD_TUNE.upRise * powerAt(topLevel(g)) / 720) * hhFx(g).upkeep * (titleOn(g, 'varrow') ? .95 : 1));      // the household's novices keep the hall for less (sim/household.js); Varrow's granaries (the guild's title, sim/houses.js)
 }
 /* what the Steward never spends below: a week of wages (the household's too) and upkeep, and the Company's fares */
-export const reserve = g => Math.round(7 * (wagesDue(g) + householdWages(g) + upkeepDue(g)) + 150 + 600 * powerAt(guildLevel(g)) / 720);
+export const reserve = g => Math.round(7 * (guildWagesDue(g) + householdWages(g) + upkeepDue(g)) + 150 + 600 * powerAt(guildLevel(g)) / 720);
 
 /* a contract is settled: its gold is income, and the Company's gear goes to be mended (squads mend their own) */
 export function stewardSettle(g, run){
@@ -230,8 +240,11 @@ function stewardDay0(g){
   // wages and upkeep come first; a hero left unpaid sulks, an unkept hall waits for better days
   // iq-m5-132 (the soft-launch audit): a new guild starts with empty coffers, and its founders draw no wage until the
   // first contract has paid (a fresh guild's first lines in the feed were two days of unpaid wages and sour moods)
-  const unpaid = [], founding = !(g.contracts > 0), due = wagesOf(g);
-  for (const [n, h] of Object.entries(g.heroes)){ if (founding) break; const w = due[n] || 0; if (!w) continue; if (g.gold >= w){ spend(g, w, 'wages'); b.wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .1); } }
+  const unpaid = [], founding = !(g.contracts > 0), due = wagesOf(g), SQ = new Map(); for (const q of (g.squads && g.squads.list) || []) for (const n of q.members || []) SQ.set(n, q);
+  for (const [n, h] of Object.entries(g.heroes)){ if (founding) break; let w = due[n] || 0; if (!w) continue;
+    const q = SQ.get(n); if (q && q.purse > 0){ const t = Math.min(q.purse, w); q.purse -= t; w -= t; q.paid = (q.paid || 0) + t; if (!w) continue; }      // a squad's own purse first (iq-m5-173)
+    if (g.gold >= w){ spend(g, w, 'wages'); b.wages += w; if (q) q.cost = (q.cost || 0) + w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .1); } }
+  for (const q of (g.squads && g.squads.list) || []){ const cap = PURSE.days*q.members.reduce((a, n) => a + (g.heroes[n] ? heroWage(g.heroes[n]) : 0), 0); if (q.purse > cap){ q.kit = (q.kit || 0) + q.purse - cap; q.purse = cap; } }      // past a month of wages, a squad's purse goes on its own kit and keep
   if (unpaid.length) feed(g, `The coffers could not cover ${unpaid.length === 1 ? unpaid[0] + '\'s wage' : unpaid.length + ' heroes\' wages'} today.`, {bad: true});
   const up = Math.min(upkeepDue(g), Math.max(0, g.gold)); if (up > 0){ spend(g, up, 'upkeep'); b.upkeep += up; }
   // the household: its wages, the novice who asks to train, the Steward's hires by the Purse, the day's errands (sim/household.js)
@@ -258,12 +271,14 @@ function stewardDay0(g){
   if (!Array.isArray(S.hires)) S.hires = S.hired > -99 ? [S.hired] : [];      // (an older save: its one hire of the week)
   S.hires = S.hires.filter(d => day - d < 7);
   if (Object.keys(g.heroes).length + pendingRecruits(g).length < beds && S.hired !== day && S.hires.length < (HIRE_WEEK[purse] || 1)){ const c = pickRecruit(g);
-    // a bed past the old barracks' (a hero the squads cannot take yet, who rests at home on the retainer) is filled only
-    // from gold to spare: twice the reserve and the next room's want kept back, as the Treasury keeps them
+    // a bed past the old barracks' is filled only from gold to spare: the reserve and the next room's want kept back (G1 kept
+    // twice the reserve back, as the Treasury does, while those heroes waited at home; since G2 they go out in squads that
+    // pay their own way, so a bed comes before the Treasury's spending: measured on seed 4100, 21 heroes by day 1,000 with
+    // twice the reserve, 39 with it once, the brief's 30 to 36)
     // and only while the last week's takings, after the wages, the household, the upkeep and the repairs, pay the newcomer's
     // retainer twice over: until G2 sends them out in squads that pay their own way, the guild keeps only the roster its
     // income carries (the user's rule: the hall must never be starved)
-    const past = Object.keys(g.heroes).length + pendingRecruits(g).length >= oldBeds(g), plan = past ? ownPlan(g) : null, floor = past ? 2*reserve(g) + (plan ? plan.want || 0 : 0) : reserve(g);
+    const past = Object.keys(g.heroes).length + pendingRecruits(g).length >= oldBeds(g), plan = past ? ownPlan(g) : null, floor = past ? reserve(g) + (plan ? plan.want || 0 : 0) : reserve(g);
     const carried = !past || !c || carries(g, Math.round(heroWage({lv: c.p.lv})*RETAINER));
     if (c && carried && g.gold >= floor + c.p.fee * (purse === 'Save' ? 3 : 1)){ const {name, cls, fee} = c.p;
       if (hire(g, c.i) === 'ok'){ S.hired = day; S.hires.push(day); b.hire += fee; S.lastHire = {day, text: `The Steward hired ${name}, a ${cls}, for ${money(fee)} gold.`}; feed(g, S.lastHire.text); } }
