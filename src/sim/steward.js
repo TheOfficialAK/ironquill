@@ -295,6 +295,7 @@ function stewardDay0(g){
     // income carries (the user's rule: the hall must never be starved)
     const past = Object.keys(g.heroes).length + pendingRecruits(g).length >= oldBeds(g), plan = past ? ownPlan(g) : null, floor = past ? reserve(g) + (plan ? plan.want || 0 : 0) + gearFund(g) : reserve(g);      // (and the Company's gear, iq-m5-201)
     const carried = !past || !c || carries(g, Math.round(heroWage({lv: c.p.lv})*RETAINER));
+    if (past && c && carried && g.gold < floor + c.p.fee * (purse === 'Save' ? 3 : 1)) S.held = day;      // a hire held back for the gold (the Quarter talks of it: sim/growtalk.js)
     if (c && carried && g.gold >= floor + c.p.fee * (purse === 'Save' ? 3 : 1)){ const {name, cls, fee} = c.p;
       if (hire(g, c.i) === 'ok'){ S.hired = day; S.hires.push(day); b.hire += fee; S.lastHire = {day, text: `The Steward hired ${name}, a ${cls}, for ${money(fee)} gold.`}; feed(g, S.lastHire.text); } }
     // a calling the guild lacks that the hall's tavern cannot supply: a courier to a town that has one (sim/couriers.js)

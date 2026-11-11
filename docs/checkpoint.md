@@ -1,3 +1,6 @@
+# Checkpoint addendum (11 Nov 2026): iq-m5-206 on branch `work-hire201` (the guild growing talked about; merged with main at iq-m5-204; pushed, not on main)
+The rest of iq-m5-201 already on main; this adds the talk on the guild growing (`src/sim/growtalk.js`, `sim/talkbank.js FEATURES` 'iq-m5-206'). Details in `docs/m5-living.md`.
+
 # Checkpoint addendum (11 Nov 2026): iq-m5-203 on branch `work-heat199` (the Heat dial and daily and weekly commissions; from main at iq-m5-178, merged with main at iq-m5-186, iq-m5-192 and iq-m5-197; pushed, not on main)
 The design of 8 Nov, sections 4 and 5 (10A to 14A, "all as recommended"): the Charter's HEAT dial 0 to 5 from rank E (steps by grade, modifiers drawn from the grade's list and barred at will, never the same set twice, the guardians a little stronger a step; the Steward applies it to the Company's ordinary contracts only, a step off after a loss; 12% more gold and materials a step, finer finds, deeds; never XP or renown; the summary model reads it), and commissions (three a day, two a week on NOTICES and in the quest book, filled only by real work, the Steward's lean in his own pick, PIN, goods only, a weekly's choice of three). Talk for both (`src/sim/heattalk.js`). Measured: about 4 to 8 points of at-level wins a step; rank A on the long road unchanged within the seeds' spread with commissions and the dial at 2. The coordinator renumbers the token at release. Open, sent to the user: the guardians' toll, Tyrant waiting for the boss mechanics, the Heat deeds for the Book of Deeds. Details in `docs/m5-living.md`.
 # Checkpoint addendum (11 Nov 2026): iq-m5-201 on branch `work-hire201` (the G2 follow-up; from main at iq-m5-186, merged with main at 0def847; pushed, not on main)
@@ -502,3 +505,12 @@ The user's point 7: the Steward calls just enough squads home for a raid (`sim/r
 
 ## Addendum, 11 Nov: iq-m5-202 talk for every new feature (branch `work-talk212`, from main at iq-m5-197)
 The user's rule of 11 Nov applied to the builds iq-m5-167 to 197: one talk bank of situations (`src/sim/talkbank.js`), the dungeon's exchanges (`src/sim/talkrun.js`), nine battle kinds, leaving words, the wall's new subjects, a newcomer's exchanges, reunions (`src/sim/backs.js`; the Party Finder sets `run.rejoined = {name, t}` for its rejoin exchange); counts in `docs/m5-living.md` (lines private). Fixed at its root: the ladder's ambush drew its victim from the talk's stream (`sim/delve.js`). New check `data:language: talk for every new feature`. Next builds: add each new feature's situations to `FEATURES` (the check fails a build listed in `SITUATION_BUILDS` without them; add new builds to that list).
+
+
+## Addendum, 11 Nov: iq-m5-203 (branch `work-uifix203`, from main at iq-m5-186)
+The user's notes of 11 Nov on the installed app, points 2, 3, 8, 10, 11, 14, 16 and 19: ranges tinted whole and never broken
+over a line; the realm feed scrolling, newest at the foot (the Text rule amended); a pin on each hero's portrait showing where
+they are; the HALL tab up from the vault level; a free raid camera with tap to follow; no raw decimals ("+3% damage a
+second"); the screen kept awake with a screensaver after 30 minutes (the wake lock let go after an hour in it); a rival
+guild's page going back where it came from. Checks `tools/police/uifix203.mjs`, `tools/uifix203.cjs`; details in
+`docs/m5-living.md`. Not merged to main; the parent may renumber the token at release.

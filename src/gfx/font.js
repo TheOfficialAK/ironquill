@@ -32,7 +32,8 @@ y:R('.....|.....|#...#|#...#|#...#|#...#|.####|....#|.###.'), z:R('.....|.....|#
 '(':R('.#|#.|#.|#.|#.|#.|.#'), ')':R('#.|.#|.#|.#|.#|.#|#.'), '!':R('#|#|#|#|#|.|#'), '?':R('.###.|#...#|....#|..##.|..#..|.....|..#..'),
 "'":R('#|#|.|.|.|.|.'), '’':R('#|#|.|.|.|.|.'), '"':R('#.#|#.#|...|...|...|...|...'), '·':R('.|.|.|#|.|.|.'), '×':R('...|...|#.#|.#.|#.#|...|...'),
   '*':R('.....|#.#.#|.###.|#####|.###.|#.#.#|.....'), '[':R('##|#.|#.|#.|#.|#.|##'), ']':R('##|.#|.#|.#|.#|.#|##'), '=':R('....|....|####|....|####|....|....'), '<':R('...#|..#.|.#..|#...|.#..|..#.|...#'),
-  '>':R('#...|.#..|..#.|...#|..#.|.#..|#...'), '›':R('...|#..|.#.|..#|.#.|#..|...'),      // (a sheet's path in its title, iq-m5-162) '&':R('.##..|#..#.|#.#..|.#...|#.#.#|#..#.|.##.#'), '#':R('.#.#.|#####|.#.#.|.#.#.|.#.#.|#####|.#.#.'),
+  '>':R('#...|.#..|..#.|...#|..#.|.#..|#...'), '›':R('...|#..|.#.|..#|.#.|#..|...'),      // (› a sheet's path in its title, iq-m5-162; & and # out of this comment again, iq-m5-203)
+  '&':R('.##..|#..#.|#.#..|.#...|#.#.#|#..#.|.##.#'), '#':R('.#.#.|#####|.#.#.|.#.#.|.#.#.|#####|.#.#.'),
 ' ':R('...|...|...|...|...|...|...')
 };
 
@@ -55,7 +56,8 @@ export function text(g, str, x, y, col, align, shadow){
   x = Math.round(align === 'right' ? x - w : align === 'center' ? x - w/2 : x); y = Math.round(y);
   // layout audit (tools/uiaudit.cjs): every string drawn, where, and any character the font lacks
   const MS = globalThis.__IQ_MEASURE; if (MS){ if (y > MS.lim) MS.tail = true; else if (y + 8 > MS.max) MS.max = y + 8; }      // a sheet being measured (hud.js)
-  const A = globalThis.__IQ_AUDIT; if (A && A.on){ A.texts.push({str, x, y, w, h: 7, c: g.canvas && g.canvas.width, cv: g.canvas, col: typeof col === 'string' ? col.toLowerCase() : null, alpha: g.globalAlpha, seq: A.seq = (A.seq || 0) + 1}); for (const ch of str) if (!G[ch]) A.missing.add(ch); if (mw != null && w > mw) (A.cut = A.cut || []).push(str); }
+  const CL = globalThis.__IQ_CLIP, hid = CL && (y < CL[0] || y + 7 > CL[1]);      // a line half out of a scroll window (iq-m5-203) is not on screen to be read
+  const A = globalThis.__IQ_AUDIT; if (A && A.on && !hid){ A.texts.push({str, x, y, w, h: 7, c: g.canvas && g.canvas.width, cv: g.canvas, col: typeof col === 'string' ? col.toLowerCase() : null, alpha: g.globalAlpha, seq: A.seq = (A.seq || 0) + 1}); for (const ch of str) if (!G[ch]) A.missing.add(ch); if (mw != null && w > mw) (A.cut = A.cut || []).push(str); }
   if (shadow !== false) draw(g, str, x, y + 1, shadow || 'rgba(8,4,2,.9)', tight);
   draw(g, str, x, y, col, tight, LEGIBLE.on);
   return w;
@@ -66,9 +68,16 @@ export function fit(str, width){ const s = new String(fillGuild(String(str))); s
 /* lines broken the way a typesetter would (the UI engine's rule, the user, 31 Oct): a short word that leans on the next
    one (a, an, the, of, to, in, on, at, by, and, or, I) never ends a line but goes down with the word it belongs to, and
    a last line is not left with one lonely word when the line above can spare one */
+/* a range is never broken over two lines (the user, 11 Nov): "12% to 18%" and "3 – 5" travel as one word */
+const NUM_END = /[0-9]%?[)\].,;:]*$/, NUM_START = /^[(+\-−]?[0-9]/;
+export function keepRanges(words){ const out = [];
+  for (let k = 0; k < words.length; k++){ const w = words[k];
+    if (out.length && NUM_END.test(out[out.length - 1]) && /^(to|–|-|−)$/.test(w) && k + 1 < words.length && NUM_START.test(words[k + 1])){ out[out.length - 1] += ' ' + w + ' ' + words[k + 1]; k++; continue; }
+    out.push(w); }
+  return out; }
 export const BINDS = /^(a|an|the|of|to|in|on|at|by|as|or|and|is|for|I|&)$/i;
 export function wrap(str, width){
-  const words = fillGuild(String(str)).split(' '), lines = []; let cur = [];
+  const words = keepRanges(fillGuild(String(str)).split(' ')), lines = []; let cur = [];
   const fits = a => textWidth(a.join(' ')) <= width;
   for (const w of words){ const t = cur.concat(w);
     if (cur.length && !fits(t)){ let carry = [];
