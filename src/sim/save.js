@@ -37,7 +37,7 @@ export const MIGRATIONS = {
   // so every hero may serve in a squad. Nothing else changes: a squad's purse and orders start empty (sim/squads.js
   // fixSquads), the Steward's orders come at the next hour
   4: g => { for (const h of Object.values(g.heroes || {})) if (h && h.extra) delete h.extra; },
-  // 5 (iq-m5-197, stress and earned traits): every hero starts at rest, calm, with nothing earned yet; nobody is shaken
+  // 5 (iq-m5-190, stress and earned traits): every hero starts at rest, calm, with nothing earned yet; nobody is shaken
   // at the guild (Shaken ends at a camp, sim/stress.js)
   5: g => { for (const h of Object.values(g.heroes || {})){ if (!h || typeof h !== 'object') continue; if (typeof h.stress !== 'number') h.stress = 0; if (!h.earned) h.earned = {honours: [], fear: null, kept: null, found: {}, deeds: {}}; delete h.shaken; } },
 };

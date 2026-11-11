@@ -280,7 +280,7 @@ function breakCamp(run, N, A, heroes){
     if (h.downed && !h.grave){ h.downed = false; h.hp = Math.max(h.hp, Math.round(h.maxHp*.25)); A.log(`${h.name} is up again after the night, stiff but on their feet.`); }
     const m = Math.max(-DCAMP.mood.cap, Math.min(DCAMP.mood.cap, (N.rough ? DCAMP.mood.rough : DCAMP.mood.quiet) + (N.hungry ? DCAMP.mood.hungry : 0)));
     h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + m)); }
-  stressCamp(run, N.rough ? 'nightRough' : 'night');      // a night's rest lets stress out, and the shaken steady (sim/stress.js, iq-m5-197)
+  stressCamp(run, N.rough ? 'nightRough' : 'night');      // a night's rest lets stress out, and the shaken steady (sim/stress.js, iq-m5-190)
   const C = run.qnpc; if (C && C.asleep) getUp(C);
   const L = run.nights || (run.nights = {n: 0, quiet: 0, rough: 0, happen: 0, fights: 0, hours: 0});
   L.n++; if (N.rough) L.rough++; else L.quiet++; L.happen += N.happen; if (N.fought) L.fights++; L.hours += (run.t - N.start)/HOUR;

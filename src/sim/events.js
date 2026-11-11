@@ -21,7 +21,7 @@ import { openBy } from './changes.js';      // something on the road or a rumour
 import { rng, hashSeed } from './rng.js';
 import { dayNo, weatherAt, rankIndex, siteById, HOUR, DAY, NODES } from './realm.js';
 const ptOf = P => !P ? null : P.x != null ? [P.x, P.y] : NODES[P.node] || null;
-import { placeById, REGIONS } from './world.js';
+import { placeById, REGIONS, regionsAt } from './world.js';
 import { roadMult, shiftThreat } from './cult.js';
 import { HOUSES, addRep, fixHouses, repTier } from './houses.js';
 import { offerMaster } from './forge.js';
@@ -34,7 +34,8 @@ import { noteHappen } from './happen.js';
 import { onRiver, feastsAhead, addRegard, saintOf } from './places.js';
 import { move, spend } from './ledger.js';
 import { robPack } from './pack.js';
-import { roadSafe, ROAD_TUNE } from './roads.js';      // the guild's waystations (Treasury II, W4)
+import { roadSafe, ROAD_TUNE } from './roads.js';
+import { roadDangerK } from './puhooks.js';      // the guild's waystations (Treasury II, W4)
 import { wingOn } from './wings.js';      // the observatory's forecasts (Treasury II, H1)
 import { titleOn } from './houses.js';      // the Warden of the Ashcombe Roads (Treasury II, P1)
 
@@ -304,6 +305,7 @@ function weightOf(e, c){
   if (e.region && regionOf(c) && e.region.includes(regionOf(c))) w *= 2;           // each region leans to its own
   if (e.danger) w *= 1 + .15*Math.max(0, rankIndex(c.g.realm.rank)) * (e.id === 'ambush' ? roadMult(c.g) : 1);      // the dangers grow with the guild
   if (e.danger && c.at === 'road') w *= c.safeK == null ? 1 : c.safeK;      // the guild's waystation on the way, and the Ashcombe road wardens (Treasury II)
+  if (c.at === 'road') w *= roadDangerK(c.g, e, regionOf(c));      // the pass log read at Coldwater, the ash-road cairns raised at Ashby (sim/puhooks.js, iq-m5-189)
   if (e.id === 'ambush' && c.wx === 'storm' && !c.forecast) w *= 1.5;      // (the observatory sees the storm coming)
   if (e.wx && c.forecast && c.at === 'road') w *= .7;
   if (e.wx && e.wx.includes(c.wx) && c.wx !== 'clear') w *= 3;      // the weather's own events come with it (iq-m5-064: mud, fog and the ford in spate never happened)
@@ -402,7 +404,7 @@ export function fitScenes(events, span){
   let t = 0; for (const e of events){ const want = Math.max(e.at*span, t); e.at = Math.min(.97, want/span); t = e.at*span + (e.halt || 0) + 30; }
   return events;
 }
-function regionNear(site){ let best = null, bd = 1e9; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(site.x - R.at[0], site.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
+function regionNear(site){ let best = null, bd = 1e9; for (const [k, R] of regionsAt(site.x, site.y)){ const d = Math.hypot(site.x - R.at[0], site.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 /* a road event happening, part way along: effects on the trip (T.mods), the party and the guild; returns the feed line */
 export function fireRoad(g, T, e){
   e.firedAt = g.clock;
@@ -480,7 +482,17 @@ export const FEAST_LINE = {eelrun: P => `The eels run at the dark of the moon: a
   anviltrial: P => `The forgemasters of ${P.name} open the Anvil Trial: smiths from across the realm strike before the judges in the Anvil Hall.`,
   stiltraces: P => `It is a feast day in ${P.name}, and the stilt races are on across the channels and boardwalks.`,
   regatta: P => `The Grey regatta is on at ${P.name}: coracles and barges race on the river, and the banks are lined with people.`,
-  wake: P => `${P.name} keeps ${saintOf(P)}'s day as its wake: a procession to the shrine, a fair on the green and a tug of war.`};
+  wake: P => `${P.name} keeps ${saintOf(P)}'s day as its wake: a procession to the shrine, a fair on the green and a tug of war.`,
+  // the houses' seats (iq-m5-189, sim/houseseats.js)
+  loafmass: P => `It is Loaf Mass at ${P.name}: House Varrow blesses the first loaves of the new flour, and the whole village eats in its great hall.`,
+  roadfeast: P => `House Ashcombe keeps the Wayfarers' Feast at ${P.name}: its tables are set for everyone on the road today.`,
+  holdnight: P => `It is Hold Night at ${P.name}: House Morrandt drinks to everyone who held the north this year, under its banners in the great hall.`,
+  // the lasting places' own (iq-m5-189, sim/pursuits1.js)
+  furnace: P => `It is Furnace Night in ${P.name}: the great furnace is relit, iron runs through the square, and the bold walk the fire-path.`,
+  lowwater: P => `The water is down at ${P.name}: the bell boatman can row out into the drowned tower's top room until it comes back.`,
+  hedgelay: P => `It is the hedge-laying match at ${P.name}: the whole village is out along the lanes with billhooks and stakes.`,
+  drovers: P => `The drovers are in at ${P.name} with their herds from the north: the drove yard and the inn are full tonight.`,
+  moontide: P => `The moon tide is out at ${P.name}: the sands lie bare and the cove goes beachcombing with lanterns.`};
 export function feastHour(g, L, H, K){
   if (L.feastH === H) return; L.feastH = H;
   for (const q of feastsAhead(g.realm.seed, H, 1)){ if (q.start !== H) continue; const P = placeById(q.place); if (!P) continue;

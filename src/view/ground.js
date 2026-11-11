@@ -161,7 +161,8 @@ function info(d){
       const wx = l + r + 1, wy = u + dn + 1; if (wx >= 14 && wy >= 3 && wy <= 12){ axis[i] = 1; mid[i] = y + .5 + (dn - u)/2; half[i] = wy/2; } else if (wy >= 14 && wx >= 3 && wx <= 12){ axis[i] = 2; mid[i] = x + .5 + (r - l)/2; half[i] = wx/2; } } }
   // the snow (view/citymap.js d.snow: 1 lying, 2 trodden, 3 dusting the paving), spread soft over its neighbours like the ash
   let snowF = null, trodF = null;
-  if (d.snow){ snowF = new Float32Array(N); trodF = new Float32Array(N); for (let i = 0; i < N; i++){ snowF[i] = d.snow[i] === 3 ? .52 : d.snow[i] ? 1 : 0; trodF[i] = d.snow[i] === 2 ? 1 : 0; }      // (3: paving, only dusted)
+  const SNW = d.snow || (LK && LK.snow) || null;      // (a town's, or an epic dungeon's look, E4)
+  if (SNW){ snowF = new Float32Array(N); trodF = new Float32Array(N); for (let i = 0; i < N; i++){ snowF[i] = SNW[i] === 3 ? .52 : SNW[i] ? 1 : 0; trodF[i] = SNW[i] === 2 ? 1 : 0; }      // (3: paving, only dusted)
     const tmp = new Float32Array(N); for (const F of [snowF, trodF]) for (let pass = 0; pass < 2; pass++){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let a = 0, n = 0; for (let dx = -1; dx <= 1; dx++){ const xx = x + dx; if (xx < 0 || xx >= W) continue; a += F[y*W + xx]; n++; } tmp[y*W + x] = a/n; }
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let a = 0, n = 0; for (let dy = -1; dy <= 1; dy++){ const yy = y + dy; if (yy < 0 || yy >= H) continue; a += tmp[yy*W + x]; n++; } F[y*W + x] = a/n; } } }
   // a road scene's pools and shores (a fen's pools, a camp's lake or sea; not a river, which has its own course): a signed

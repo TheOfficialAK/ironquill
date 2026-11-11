@@ -1,4 +1,4 @@
-// Screenshots for iq-m5-197 (stress and earned traits) at phone size (402x874 at 3x):
+// Screenshots for iq-m5-190 (stress and earned traits) at phone size (402x874 at 3x):
 //   hero_stress      a hero's page with STRESS beside the mood, an honour and a fear among the traits
 //   nerve_courage    the moment a hero FINDS COURAGE in a real contract, the word over them and the chronicle's line
 //   nerve_shaken     a shaken hero a few seconds on, the violet mark beside their health bar

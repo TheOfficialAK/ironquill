@@ -1,4 +1,4 @@
-// Stress and earned traits (iq-m5-197; the M5 designs, section 2, signed off 8 Nov: 4A, 5A, 6A). The policing's pass:
+// Stress and earned traits (iq-m5-190; the M5 designs, section 2, signed off 8 Nov: 4A, 5A, 6A). The policing's pass:
 //   data  the numbers as signed off (four words, a check of nerve with courage about one in four, two honours and one
 //         fear at most, one kept virtue at three finds); every fear has its ways back (time, wins, care) and every term a
 //         tip with a HOW and the handbook page; the words plain (no dice jargon); the save's migration 5 brings an old
@@ -9,7 +9,7 @@
 //         two checks a hero a contract, courage about one time in four, every hero's stress carried home in the result
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
-const AREA = 'stress (iq-m5-197)';
+const AREA = 'stress (iq-m5-190)';
 
 export async function data(){
   const out = [], err = (t, w) => out.push(F('error', AREA, t, w || 'src/sim/stress.js'));

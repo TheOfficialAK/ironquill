@@ -1,4 +1,4 @@
-// Stress in real contracts (iq-m5-197): how it builds, how often a check of nerve comes and how it falls.
+// Stress in real contracts (iq-m5-190): how it builds, how often a check of nerve comes and how it falls.
 // node tools/stress197.mjs [runs] [grades] [start stress]   (counts only: what heroes say stays private)
 import { newRun, step } from '../src/sim/run.js';
 import { SITES } from '../src/sim/realm.js';

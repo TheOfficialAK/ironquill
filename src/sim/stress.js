@@ -1,4 +1,4 @@
-/* Stress and earned traits (iq-m5-197; the M5 designs, section 2, signed off 8 Nov "all as recommended": 4A, 5A, 6A).
+/* Stress and earned traits (iq-m5-190; the M5 designs, section 2, signed off 8 Nov "all as recommended": 4A, 5A, 6A).
 
    Stress is its own bar beside mood: mood is how a hero feels today, stress what has built up over the trip and needs
    rest to let out. 0 is calm, 1 the breaking point; four words (Calm, Strained, Frayed, At the edge).
