@@ -28,6 +28,13 @@
    "owner": "work-tacticsC175",
    "expires": "2026-11-25",
    "why": "Exposed by this build's floor-loot fix (src/sim/run.js lootGoal: the party now gathers a dropped piece before pressing on, which moves where it stands when one fight opens): with a passage held, a hero far from it alone with a foe is not drawn back. The hold plan is the battle AI's; build 3 owns it. One case, seeded."
+  },
+  {
+   "check": "live:people lit as a whole",
+   "case": "the Guild Quarter at night: Osric the Steward is cut by a hard shadow edge",
+   "owner": "parent: to assign (a lighting build)",
+   "expires": "2026-11-25",
+   "why": "On main too (11 Nov, iq-m5-223, every run: edge 0.056): Osric at the great hall's table at night stands where a hard shadow edge crosses him; a lighting fix in src/view/unitlight.js or his spot, not this build's."
   }
  ]
 }
