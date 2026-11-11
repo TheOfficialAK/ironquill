@@ -126,10 +126,24 @@ Changed: `src/sim/events.js`, `src/sim/scene.js`, `src/sim/run.js`, `src/sim/chi
 - `node tools/police.mjs --quick --only=static,data,world`: 2 errors, neither from this work's sim or art:
   `src/sim/roadcross.js` not in `sw.js` SHELL (the parent adds it), and "the realm map's open country filled":
   "Thawmoot: cinder leaves 10.0% of its land open grass", which fails the same on a clean export of 5bf706d.
-- `node tools/determinism.mjs`: DET_RESULT
+- `node tools/determinism.mjs`: 23 same, none different (the road scenes, raids, camps, quests and weather included).
 - `node tools/scenetest.mjs 4 3,15,40,80`: sane; at each level ferryman 60 to 66 s (was about 35: the bell, the
   fetching over), ford 45 to 56 s, bridge 45 to 47 s, bridgemend 49 to 52 s, newbridge 40 to 44 s; nobody hurt.
-- Engine pass (`node tools/enginepass.mjs --since origin/main --engines=world,lighting,language`): ENGINE_TABLE
+- Engine pass. `--engines=world,lighting,language` was stopped by the session's 30-minute limit for a background
+  run, inside the language engine's long live checks (grand contracts with four and six); every language check it had
+  run passed: the source's words, every table and tip, the save as read, natural talk (0 errors, 1 warning), no dead
+  ends, a Company of five or six talks, scene closings and the quest log. Three errors on the way, each checked: the
+  realm map's cinder grass (main's own, above); "floor loot never left or taken twice" (2 errors under the shared
+  machine's load; 0 on a rerun, and 0 on main); "squads called home for a raid (iq-m5-197)" quick (its two seeds no
+  longer meet a raid that reads as lost, the journeys now take other road events; at its full five seeds it passes, 0
+  errors). Then `--engines=world,lighting` ran to its end (1,964 s):
+
+| Engine | Rules | Checks run | Errors | Warnings | Result | What it caught |
+|---|---|---|---|---|---|---|
+| world | 53 | 118 of 126 | 1 | 4 | FAIL | Thawmoot: cinder leaves 10.0% of its land open grass (over 10%). |
+| lighting | 20 | 59 of 63 | 0 | 1 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
+
+  The world engine's one error is the realm map's cinder grass, which main has too.
 
 ## Shots (`docs/shots/gaps216/`, phone size from `tools/sceneshots146.cjs` and `tools/realmshots67b.cjs`, port 18422)
 
