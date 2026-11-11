@@ -541,6 +541,7 @@ function audit(k, run, a, b, c){ const A = globalThis.__IQ_TAC; if (!A) return;
   if (k === 'regroup'){ (A.regroups || (A.regroups = [])).push({at: a.at.slice(), from: a.from, why: a.why, t: run.t, grade: run.grade || 1});
     if (a.from && Math.hypot(a.at[0] - a.from[0], a.at[1] - a.from[1]) > TAC.regroup.far + .5) (A.bad || (A.bad = [])).push('a regroup further back than a few paces'); }
   if (k === 'retreat'){ (A.retreats || (A.retreats = [])).push(a); }
+  if (k === 'stair'){ (A.stairs || (A.stairs = [])).push(a); }      // the read at each stair down (iq-m5-183)
   if (k === 'ratio'){ (A.ratios || (A.ratios = [])).push([Math.round(a*100)/100, b]); }
   if (k === 'why'){ const w = A.why || (A.why = {}); w[a] = (w[a] || 0) + 1; }
   if (k === 'flee' || k === 'hang' || k === 'screen'){ A[k] = (A[k] || 0) + 1; if (k === 'hang' && b && run.t > b.standoff + .1) (A.bad || (A.bad = [])).push('archers hanging back past the stand-off'); }

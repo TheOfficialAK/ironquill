@@ -911,6 +911,28 @@ function backOut(run, heroes, near){
 function catchUpTalk(run, heroes){ const L = leadOf(heroes); if (!L || heroes.length < 2) return; const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null}), G = R.lag || (R.lag = {});
   for (const h of heroes){ if (h === L) continue; const dd = dist(h, L);
     if (dd > 9) G[h.id] = true; else if (G[h.id] && dd < 3){ delete G[h.id]; tacTalkSay(run, h, 'catchup', {by: L}); } } }
+/* the read at the stairs (iq-m5-183; the user's sign-off of 11 Nov, point 18): at each stair down the Steward reads the
+   floor below as he reads the lair door (sim/away.js bossOdds for its lieutenant, or its master on the last floor, by the
+   party's strength, how hurt they are, a little off as a judgement is) against the Charter's bar; only when the read is
+   far under it (STAIR.far of the bar), not merely hard, they turn back up the way they came before going down. They have
+   walked that way and nothing is in sight, so it does not fail; it costs what a fall back costs (a share of the haul).
+   Once a stair; never on a road scene, a raid or a quest's own floors. true: they turned back */
+export const STAIR = {far: .5};
+function stairRead(run){
+  if (!run.site || run.scene || run.raid || run.quest || run.floorIdx + 1 >= run.floors) return false;
+  const next = run.floorIdx + 1, last = next === run.floors - 1, party = standing(run);      // (those who can fight down there: the fallen are carried)
+  if (!party.length) return false;
+  const kind = last ? run.finalBoss : (run.lts && run.lts[next]) || 'sentinel', kit = bossKit(kind);
+  const k = last && run.bosses && run.bosses.final ? run.bosses.final.k || 1 : 1;
+  const odds = bossOdds(party, run.level, run.know, kit, next, run.grade, last, k*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*Math.pow(party.length/4, 1.5)*(.6 + .4*avgHp(run))*Math.pow(.88, run.remember || 0);
+  const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'stair' + next))), turn = call.read < call.bar*STAIR.far;
+  tacAudit('stair', run, {read: call.read, bar: call.bar, turn, grade: run.grade || 1, level: run.level, floor: next, temper: run.charter.temperament || 'Steady'});
+  if (!turn) return false;
+  run.fellBack = true; run.backedOut = true; run.stairBack = true; run.state = 'lost'; run.endT = 3;
+  const L = leader(run) || party[0], down = run.heroes.filter(h => h.downed && !h.dead && !h.grave);
+  logLine(run, `At the stairs the Steward reads what waits below and calls it beyond them. ${L ? L.name : 'The party'} turns them back the way they came${down.length ? `, carrying ${andList(down.map(h => h.name))}` : ''}.`, 'warn');
+  if (L) tacTalkSay(run, L, 'stairBack', {force: true, by: friendOf(run, L)});
+  run.events.push({type: 'fallback', ok: true, out: true, stair: true}); return true; }
 /* the retreat said (iq-m5-183): the leader calls it, a friend answers carrying the fallen or covering the rear, or, when
    there is no getting away, that they fight on, and the leader a word back (sim/battlecalls.js; cosmetic) */
 function retreatTalk(run, L, rear, down, ok){ const by = (rear && rear !== L && rear.alive && !rear.downed ? rear : null) || friendOf(run, L);
@@ -2710,7 +2732,7 @@ export function step(run){
   // (they come down after the others, the next floor starts them all at its foot)
   const nearSt = h => Math.hypot(h.x - d.stairs[0] - .5, h.y - d.stairs[1]) < 3;
   if (atStairs && ((run.stairWait > 4 && heroes.every(h => nearSt(h) || h.act || Math.hypot(h.x - d.stairs[0] - .5, h.y - d.stairs[1]) < 6)) || run.stairWait > 20 || heroes.every(h => nearSt(h) && !h.act))){
-    run.stairWait = 0; run.fade = 1.2; gatherDrops(run); logLine(run, 'The party descends.'); run.events.push({type: 'descend'});
+    run.stairWait = 0; if (stairRead(run)) return; run.fade = 1.2; gatherDrops(run); logLine(run, 'The party descends.'); run.events.push({type: 'descend'});
   }
   if (run.tick % 4 === 0) reveal(run);
   if (run.lad) ladderHeal(run);      // a cursed floor or a rot fog takes back its share of the tick's healing (iq-m5-077)
@@ -2949,7 +2971,7 @@ function finish(run){
   if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
   run.result = {won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name), grave: run.heroes.filter(h => h.grave && !h.dead).map(h => h.name),
-    gems: (run.gems || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
+    gems: (run.gems || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, backedOut: !!run.backedOut, stairBack: !!run.stairBack, boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
     quest: run.quest ? questResult(run) : undefined, meet: run.meet ? meetResult(run) : undefined, ladder: ladderResult(run), nights: run.nights ? Object.assign({}, run.nights) : undefined,
     stats: Object.assign({}, run.stats), grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])), bonds, memory: mem.slice(0, 4), stress: stressResult(run)};

@@ -95,6 +95,15 @@ export const TAC_TALK = {
   fightOnBack: V({gruff: ['Together, then.', 'Shoulder to shoulder.'], dry: ['Of course.', 'Naturally.'], grand: ['To the last!', 'Stand with me!'], warm: ['Together. Always.', 'I\'m with you.'],
     eager: ['With you!', 'Let\'s go!'], nervous: ['Stay close!', 'Don\'t leave me!'], blunt: ['Yes.', 'Fight.'], poetic: ['Together, then.', 'Side by side.'], devout: ['Stand together.', 'I\'m with you.'],
     sly: ['Make it count.', 'Dirty, then.'], cheerful: ['Together!', 'Come on!'], stoic: ['Stand.', 'Yes.'], fierce: ['YES!', 'Make them bleed!']}),
+  stairBack: V({gruff: ['Not down there. Back.', 'Too much below. We turn.'], dry: ['Down there? No, thank you.', 'I\'ve seen enough. Back.'],
+    grand: ['Below is beyond us. Back!', 'We turn here. No shame in it.'], warm: ['Not today, loves. Back up.', 'Too much down there. Home.'],
+    eager: ['Down there? Really? No.', 'Fine, we go back.'], nervous: ['I\'m not going down there.', 'Back, please. Back.'], blunt: ['Too much. Back.', 'We turn.'],
+    poetic: ['That dark\'s not ours. Back.', 'Not that stair. Not today.'], devout: ['We turn back here.', 'Not down there. Back.'],
+    sly: ['Down there? Not for any pay.', 'Back the way we came.'], cheerful: ['Right, back up we go.', 'Not that way. Back.'], stoic: ['Back.', 'Not down there.'],
+    fierce: ['Back. For now.', 'Grr. Fine. Back.']}),
+  stairAgree: V({gruff: ['Aye. Wise.', 'Fair call.'], dry: ['Best idea all day.', 'No argument here.'], grand: ['Wisely judged.', 'Another day.'], warm: ['Good. Let\'s go.', 'Right you are.'],
+    eager: ['Next time, then!', 'Aw. Fine.'], nervous: ['Oh, thank goodness.', 'Yes. Yes, back.'], blunt: ['Agreed.', 'Go.'], poetic: ['Another day, then.', 'The dark can wait.'],
+    devout: ['Wisely done.', 'Another day.'], sly: ['Smart.', 'Live to loot again.'], cheerful: ['Next time!', 'Back we go!'], stoic: ['Agreed.', 'Yes.'], fierce: ['Next time it\'s mine.', 'Hmph. Next time.']}),
   catchup: V({gruff: ['Coming. Coming.', 'Wait up.'], dry: ['Don\'t wait for me, then.', 'Thanks for waiting.'], grand: ['I\'m here. Go on.', 'With you again.'], warm: ['Wait for me, loves!', 'Here I am!'],
     eager: ['Wait! I\'m here!', 'Coming! Coming!'], nervous: ['Don\'t leave me behind!', 'Wait! Please wait!'], blunt: ['Here.', 'Back.'], poetic: ['Sorry. I\'m here.', 'Found you.'],
     devout: ['I\'m with you.', 'Here. Sorry.'], sly: ['Miss me?', 'Just looking around.'], cheerful: ['Here I am!', 'Back again!'], stoic: ['Here.', 'With you.'],
@@ -104,7 +113,7 @@ export const TAC_TALK = {
     devout: ['Stay with us.', 'Good. Close now.'], sly: ['Find anything?', 'Took your time.'], cheerful: ['There you are!', 'Welcome back!'], stoic: ['Close up.', 'Good.'], fierce: ['Keep up, you!', 'About time!']})
 };
 /* the answer each call gets, and the urgent bank in a bad fight */
-export const TAC_REPLY = {combo: 'comboBack', stun: 'stunBack', ahead: 'aheadBack', save: 'saveBack', spend: 'spendBack', called: 'calledBack', guard: 'guardBack', fightOn: 'fightOnBack', catchup: 'catchupBack'};
+export const TAC_REPLY = {combo: 'comboBack', stun: 'stunBack', ahead: 'aheadBack', save: 'saveBack', spend: 'spendBack', called: 'calledBack', guard: 'guardBack', fightOn: 'fightOnBack', catchup: 'catchupBack', stairBack: 'stairAgree'};
 export const TAC_BAD = {stun: 'stunBad', ahead: 'aheadBad'};
 const LIGHT = new Set(['combo', 'save', 'guard', 'catchup']);      // unsaid while a fight goes badly
 export const TAC_TALK_GAP = 9;      // seconds between two of the same kind
