@@ -13,7 +13,8 @@ const OUT = process.argv[2] || '/tmp/uiaudit', ONLY = process.env.ONLY ? new Set
 // (the installed app, iq-m5-113, iq-m5-123: an iPhone 17 Pro added to the home screen with the old translucent status bar,
 // whose window ends a status bar short of the screen on iOS 26 (WebKit bug 301108, the user's screenshots of 3 Nov): what
 // is drawn past the window never shows, so the canvas must be the window's height and every button whole above its foot)
-const PHONES = [['iPhone 17 Pro', 402, 874, 3, 62, 34], ['iPhone SE', 375, 667, 2, 20, 0], ['Pro Max', 440, 956, 3, 62, 34], ['Android small', 360, 780, 3, 24, 0], ['iPhone 17 Pro installed', 402, 874, 3, 62, 34, 63], ['iPhone 17 Pro app', 402, 874, 3, 0, 34, 62]];      // (iq-m5-136: added again since iq-m5-123's opaque status bar: the window starts under iOS's black bar, no inset, the game's own fade at its top)
+// (the phones the game is for, the user's standing rule of 11 Nov: the iPhone 16 Pro and newer, Pro and Pro Max sizes; the SE and the small Android dropped)
+const PHONES = [['iPhone 17 Pro', 402, 874, 3, 62, 34], ['iPhone 16 Pro', 402, 874, 3, 62, 34], ['iPhone 16 Pro Max', 440, 956, 3, 62, 34], ['iPhone 17 Pro Max', 440, 956, 3, 62, 34], ['iPhone 17 Pro installed', 402, 874, 3, 62, 34, 63], ['iPhone 17 Pro app', 402, 874, 3, 0, 34, 62]];      // (iq-m5-136: added again since iq-m5-123's opaque status bar: the window starts under iOS's black bar, no inset, the game's own fade at its top)
 const STATES = [
   ['hud', `q.hud.modal = null;`],
   ['hud+toast', `q.hud.modal = null; const it = q.run.heroes[1].gear.weapon; q.hud.toast = {drop: Object.assign({}, it, {rar: 'leg', name: 'Heart of Hollowmere'}), up: 120, who: 'Wren', t: 0};`],
@@ -370,7 +371,7 @@ const STATES = [
   ['chronicle-busy', `q.hud.modal = null; q.hud.showResult = null; q.testRun({seed: 4251, site: 'palewatch'}); q.step(40); q.hud.modal = null; q.hud.toast = null; const r = q.run, N = r.heroes.map(h => h.name);
     for (let i = 0; i < 14; i++) r.log.push({t: r.t, kind: ['bad', 'gold', 'warn', 'info'][i % 4], text: i % 3 ? N[i % N.length] + ' strikes the Bone Warden for 1,240 and the blow echoes down the long hall of the barrow, where the old kings lie' : N[i % N.length] + ' is down!'}); await new Promise(z => setTimeout(z, 300));`],
   // worst-case content (iq-m5-215, the history audit's recommendation 6): the longest guild, place and hero names, seven-digit
-  // gold, the longest weather words, a Company of six, every chip at once; on the iPhone SE and the small Android only (WORST)
+  // gold, the longest weather words, a Company of six, every chip at once; on the narrowest and the widest phones the game is for (WORST: the iPhone 16 Pro and the 17 Pro Max)
   ['worst-setup', `const G = q.guild, RE = await import('/src/sim/realm.js'), TW = await import('/src/sim/town.js'), WX = await import('/src/view/wxmix.js'); q.hud.modal = null; q.hud.showResult = null;
     G.name = 'The Lantern Wardens of Highmoor Vale'; G.gold = 9876543; let d = Math.floor(G.clock/1800) + 1; while (RE.weatherAt(G, d).k !== 'storm' && d < 2000) d++; G.clock = d*1800 + 900; WX.WX_HERE.precip = 1;
     const LONG = ['Wilhelmina Ashcombe', 'Bartholomew Stormhald', 'Evangeline Hollowell', 'Maximilian Varrowmere', 'Seraphina Ashenford', 'Theodoric Brightwater'], base = Object.values(G.heroes)[0];
@@ -413,7 +414,7 @@ const STATES = [
     // play one contract so the stash has items, then start the next
     await p.evaluate(() => { const q = window.__iq; q.setSpeed(0); q.guild.realm.welcomed = true; let k = 0; while (!q.run && k++ < 300) q.advance(300);      // (the new guild's welcome card has its own states, iq-m5-132)
       while (q.run && !q.run.result) q.step(200); let j = 0; while ((!q.run || q.run.result) && j++ < 600) q.advance(300); q.step(600); q.hud.modal = null; q.hud.showResult = null; });
-    const WORST = (process.env.WORST_PHONES || 'iPhone SE,Android small').split(','), PRESS = process.env.PRESS !== '0' && phone === (process.env.PRESS_PHONE || 'iPhone 17 Pro');
+    const WORST = (process.env.WORST_PHONES || 'iPhone 16 Pro,iPhone 17 Pro Max').split(','), PRESS = process.env.PRESS !== '0' && phone === (process.env.PRESS_PHONE || 'iPhone 17 Pro');
     for (const [name, js] of STATES){ if (ONLY && !ONLY.has(name)) continue; if (name.startsWith('worst-') && !WORST.includes(phone)) continue;      // (the worst case on the narrowest phones, iq-m5-215)
       let res; try { res = await p.evaluate(async ([js, TIPS_ON, PRESS_ON]) => {
         const q = window.__iq; q.hud.note = null; const stage = async kit => { const m = await import('/src/sim/run.js'); const f = m.stageBoss(q.run, kit); q.step(200); return f; };

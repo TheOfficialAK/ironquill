@@ -508,7 +508,7 @@ guild's page going back where it came from. Checks `tools/police/uifix203.mjs`, 
 
 ## Addendum, 11 Nov: iq-m5-215 (branch `work-uiguard215`, from main at 5bf706d, merged with `work-uifix203` and main at iq-m5-201)
 The history audit's recommendations 5, 6, 7 and 10 (signed off "all as per your recommendations"): the navigation round
-trip and the HUD's blank-sheet guard (`tools/navtrip215.cjs`); the UI audit's worst case on the SE and the small Android,
+trip and the HUD's blank-sheet guard (`tools/navtrip215.cjs`); the UI audit's worst case on the iPhone 16 Pro and the 17 Pro Max (the user's rule of 11 Nov: the game is for the 16 Pro and newer),
 the HUD's reserved rectangles kept clear by every label, tap targets grown to a thumb's size (`src/view/tapslop.js`) and held
 to 40 CSS px, the chronicle's three lines, every target pressed; one number formatter (`src/sim/numfmt.js`) and the
 raw-number rules on every surface; the anti-flicker probe (`tools/flicker215.cjs`). Checks `tools/police/uiguard215.mjs`,

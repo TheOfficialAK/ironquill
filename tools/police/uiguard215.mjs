@@ -7,14 +7,14 @@
 //   data    the grown tap areas: never two over one point, never off the screen, never smaller than the drawn button, a
 //           background never grown, and a tap at a button's middle always takes it
 //   sim     the dungeon's chronicle: every line real contracts write fits three lines on the narrowest phone (the iPhone
-//           SE's room), so the ticker never needs a fourth (the rules ledger's ui28 gap)
+//           iPhone 16 Pro's room, the narrowest the game is for), so the ticker never needs a fourth (the rules ledger's ui28 gap)
 //   tools   (with PORT) tools/navtrip215.cjs (every sheet's way there and back, every tab from every scene) and
 //           tools/flicker215.cjs (words, facing and draw order steady); the UI audit itself is a release tool
 // Run on its own: node tools/police/uiguard215.mjs
 import { execSync } from 'child_process';
 import { F, read, ROOT } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
-export const NARROW = 313;      // the iPhone SE's UI width (375 CSS px at 0.8 of the old size): the chronicle's room is NARROW - 16
+export const NARROW = 377;      // the iPhone 16 Pro's UI width (402 CSS px at 0.8 of the old size), the narrowest phone the game is for (the user, 11 Nov): the chronicle's room is NARROW - 16
 
 export async function statics(){
   const out = [], H = read('src/view/hud.js'), M = read('src/main.js'), W = read('src/view/world.js'), A = read('tools/uiaudit.cjs'), FT = read('src/gfx/font.js');
@@ -31,7 +31,7 @@ export async function statics(){
   need(/this\.tickInfo = \{n: tick\.length/.test(H), 'The chronicle does not say what it drew (hud.tickInfo).', 'src/view/hud.js');
   for (const s of ['worst-setup', 'worst-dungeon', 'worst-town', 'chronicle-busy']) need(A.includes(`['${s}'`), `The UI audit has no '${s}' state.`, 'tools/uiaudit.cjs STATES');
   for (const s of ['hud box: ', 'tap: ', 'chronicle: ', 'press: ']) need(A.includes(`'   ${s}'`), `The UI audit does not report "${s.trim()}".`, 'tools/uiaudit.cjs');
-  need(/iPhone SE,Android small/.test(A), 'The worst case is not tried on the iPhone SE and the small Android.', 'tools/uiaudit.cjs WORST_PHONES');
+  need(/iPhone 16 Pro,iPhone 17 Pro Max/.test(A) && !/'iPhone SE'|'Android small'/.test(A), 'The worst case is not tried on the iPhone 16 Pro and the 17 Pro Max, or a phone the game is not for is still audited.', 'tools/uiaudit.cjs WORST_PHONES');
   return out; }
 
 export async function data(){
@@ -64,8 +64,8 @@ export async function sim(o = {}){
     try { const S = RO.gradeSites(grade), site = S[seed % S.length]; run = newRun(Object.assign(RO.realOpts(site, seed), {seed, party: LINE.slice(0, six ? 6 : 4).map(([name, cls]) => ({name, cls, lv: Math.max(1, site.level - 2)}))})); } catch (e){ out.push(F('error', 'ui', `A contract for the chronicle check could not be built: ${e.message}`, 'tools/police/uiguard215.mjs')); continue; }
     runs++; for (let t = 0; t < 40000 && !run.result; t++) step(run);
     for (const l of run.log || []){ if (l.kind === 'talk') continue; lines++; const s = G.fillGuild(String(l.text || ''), 'The Lantern Wardens of Highmoor Vale'), n = wrap(s, NARROW - 16).length; most = Math.max(most, n);
-      if (n > 3 && !seen.has(s)){ seen.add(s); out.push(F('error', 'ui', `A chronicle line wraps to ${n} lines on the iPhone SE (three at most): "${s.slice(0, 110)}"`, 'src/sim/run.js (the line\'s words)', 'Say it in fewer words: the ticker shows three lines, each in full.')); } } }
-  out.push(F('info', 'ui', `${runs} contracts: ${lines} chronicle lines read at the iPhone SE's width, the longest ${most} lines.`, 'src/view/hud.js ticker'));
+      if (n > 3 && !seen.has(s)){ seen.add(s); out.push(F('error', 'ui', `A chronicle line wraps to ${n} lines on the iPhone 16 Pro (three at most): "${s.slice(0, 110)}"`, 'src/sim/run.js (the line\'s words)', 'Say it in fewer words: the ticker shows three lines, each in full.')); } } }
+  out.push(F('info', 'ui', `${runs} contracts: ${lines} chronicle lines read at the iPhone 16 Pro's width, the longest ${most} lines.`, 'src/view/hud.js ticker'));
   return out.slice(0, 20); }
 
 export async function tools(){
