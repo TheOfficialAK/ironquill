@@ -29,6 +29,11 @@
 # and writes src/gfx/hero-meta.js (the faces, hair, tones and which headgear covers what) for view/herolook.js.
 import math, json
 
+# The back pass (iq-m5-191, tools/art/backs191.py): while _BK[0] is set, reg82 registers a layer as `<name>_bk`, its
+# back as seen from behind (walking up the screen), and bk() tells the drawing to draw the back: no face, buttons or
+# buckles; seams, straps crossing, cloaks and hoods over the back; the arms' shading turned (the far arm of the front is
+# the near one from behind, view/rig.js draws it over the body). Off, everything here draws exactly as before.
+_BK = [False]
 def _H82():
     W, Hh, AX, AY = 26, 40, 13, 34
     # ------------------------------------------------------------------ the kit (as monsters80.py)
@@ -79,6 +84,7 @@ def _H82():
     def new(): return S(W, Hh)
     def reg82(name, s, ax=AX, ay=AY):
         """registers a layer cropped to what it paints, its anchor moved with the crop (a 1x1 clear pixel when empty)"""
+        if _BK[0]: name = name + '_bk'
         im = s.img(); b = im.getbbox()
         if not b:
             from PIL import Image as _I
@@ -91,7 +97,7 @@ def _H82():
         """a hue-shifted ramp of four tones from a mid colour: warm towards the light, cool towards the dark, never black"""
         return [hexmix(base, light, .42), base, hexmix(base, dark, .34), hexmix(base, dark, .6)]
     globals()['_H82_KIT'] = dict(seg=seg, ell=ell, polyp=polyp, band=band, limb=limb, blob=blob, poly=poly, lit=lit, dots=dots, line=line, rows=rows,
-                                 new=new, reg82=reg82, hexmix=hexmix, ramp4=ramp4)
+                                 new=new, reg82=reg82, hexmix=hexmix, ramp4=ramp4, bk=lambda: _BK[0])
     EYE, EYE2 = '#2a160e', '#251409'          # (the rig finds the face by these, view/rig.js backData)
 
     # ------------------------------------------------------------------ people: skin tones, faces, hair, beards
@@ -232,6 +238,7 @@ _H82()
 def _H82b():
     K = _H82_KIT; seg, ell, polyp, band, limb, blob, poly, lit, dots, line, rows, new, reg82, hexmix, ramp4 = (K[k] for k in
         ('seg', 'ell', 'polyp', 'band', 'limb', 'blob', 'poly', 'lit', 'dots', 'line', 'rows', 'new', 'reg82', 'hexmix', 'ramp4'))
+    bk = K['bk']
     RARS = ['unc', 'rar', 'epi', 'leg', 'anc']
     CLS = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard']
     # ------------------------------------------------------------------ materials (lightest first; five for metal)
@@ -272,7 +279,7 @@ def _H82b():
         return [(x + (d if x > cx else -d), y + (d*.5 if y > cy else -d*.5)) for (x, y) in pts]
     # ------------------------------------------------------------------ garments
     def sleeve(s, side, R, to='wrist', r=.3, k=0, cuff=None):
-        segs = FAR if side == 'far' else NEAR; kk = k + (1 if side == 'far' else 0); P = set()
+        segs = FAR if side == 'far' else NEAR; kk = k + (1 if side == ('near' if bk() else 'far') else 0); P = set()
         if to in ('elbow', 'wrist', 'bell'): P |= set(seg(*segs[0], 1.05 + r))
         if to in ('wrist', 'bell'): P |= set(seg(*segs[1], .9 + r))
         if to == 'cap': P |= set(seg(segs[0][0], segs[0][1], (segs[0][0] + segs[0][2])/2, (segs[0][1] + segs[0][3])/2, 1.1 + r))
@@ -291,6 +298,9 @@ def _H82b():
         band(s, Q, R, k); s.p(13, 26, R[min(3, k + 2)]); s.p(13, 27, R[min(3, k + 2)])
         return P | Q
     def shoes(s, R):
+        if bk():                                                                                         # from behind: the heels, the toes pointing away
+            band(s, [(10, 33), (11, 33), (12, 33), (10, 34), (11, 34), (12, 34)], R, 1); s.p(12, 34, R[3]); s.p(10, 33, R[1])
+            band(s, [(14, 33), (15, 33), (16, 33), (14, 34), (15, 34), (16, 34), (17, 34)], R); s.p(14, 33, R[0]); s.p(17, 34, R[2]); return
         band(s, [(10, 33), (11, 33), (12, 33), (9, 34), (10, 34), (11, 34), (12, 34), (13, 34)], R, 1); s.p(13, 34, R[2])
         band(s, [(14, 33), (15, 33), (16, 33), (14, 34), (15, 34), (16, 34), (17, 34), (18, 34)], R); s.p(17, 33, R[1]); s.p(18, 34, R[2])
     def torso(s, R, k=0, d=.35, bottom=24.8, cut=(.3, .72)):
@@ -306,7 +316,8 @@ def _H82b():
     def belt(s, R, y=22, buckle=None, x0=10, x1=17):
         for x in range(x0, x1): s.p(x, y, R[2] if x < 12 else R[1] if x < 15 else R[2])
         s.p(x0, y, R[3])
-        if buckle: s.p(15, y, buckle[0]); s.p(16, y, buckle[1])
+        if buckle and not bk(): s.p(15, y, buckle[0]); s.p(16, y, buckle[1])
+        if bk(): s.p(13, y, R[3])                                                                        # from behind: the strap's end through its loop
     def mail(s, P, M, k=0):
         """a mail shirt: the rings as a checker of two tones within the banded light"""
         P = set(P); rows_ = {}
@@ -332,12 +343,16 @@ def _H82b():
         M = STEEL[r]; T = TRIM[r]; C = O('knight', r); A = O('paladin', r)
         if pal: C = IVORY
         mail(s, legs(s, M[1:], 0), M, 0)                                                                   # mail chausses
-        mail(s, sleeve(s, 'far', M[1:], 'wrist'), M, 1)
+        mail(s, sleeve(s, 'far', M[1:], 'wrist'), M, 0 if bk() else 1)
         heavy = r in ('epi', 'leg', 'anc')
         mail(s, torso(s, M[1:], 0), M); mail(s, skirt(s, M[1:], 27.4, .6), M)                               # the hauberk to mid-thigh
-        if heavy:                                                                                          # a breastplate over it
+        if heavy:                                                                                          # a breastplate over it (from behind its backplate)
             bp = plate(s, polyp([(10.2, 13.2), (16.8, 13.2), (17.2, 16.5), (16.2, 20.6), (10.8, 20.6), (10, 16.5)]), M)
-            for y in range(14, 20): s.p(14, y, M[0] if y < 17 else M[1])                                     # the ridge down the middle
+            if bk():
+                for y in range(14, 20): s.p(13, y, M[3]); s.p(12, y, M[0] if y < 17 else M[1])                  # the groove of the spine, its lit lip
+                for (x, y) in ((11, 14), (15, 14), (11, 19), (15, 19)): s.p(x, y, M[2])                       # rivets of the straps
+            else:
+                for y in range(14, 20): s.p(14, y, M[0] if y < 17 else M[1])                                 # the ridge down the middle
             if r in ('leg', 'anc'):
                 for (x, y) in bp:
                     if (x, y - 1) not in bp or (x - 1, y) not in bp or (x + 1, y) not in bp: s.p(x, y, T[1])
@@ -350,15 +365,22 @@ def _H82b():
             if pal and ((x - 1, y) not in P or (x + 1, y) not in P) and y > 21: s.p(x, y, A[1])
         for y in range(23, 30):
             if (13, y) in P: s.p(13, y, C[2])
-        if not heavy: emblem(s, 'sun' if pal else ('lion' if r != 'unc' else 'cross'), A if pal else ramp4('#f6e8b8'), 13, 16)
+        if bk():                                                                                            # from behind: the surcoat's back, a paladin's sun on it
+            if not heavy and pal: emblem(s, 'sun', A, 13, 16)
+            elif not heavy:
+                for y in range(15, 21): s.p(13, y, C[2])                                                    # its back seam
+        elif not heavy: emblem(s, 'sun' if pal else ('lion' if r != 'unc' else 'cross'), A if pal else ramp4('#f6e8b8'), 13, 16)
         elif pal: emblem(s, 'sun', A, 13, 23)
         belt(s, LEATH['unc'] if r in ('unc', 'rar') else ramp4('#6a3a24'), 21, T)
         shoes(s, LEATH['unc'])
+        kf, kn = (0, 1) if bk() else (1, 0)                                                                  # (from behind the far arm is the near one)
         if heavy:                                                                                           # plate on the far arm
-            plate(s, seg(*FAR[1], 1.25), M, 1); blob(s, FAR[0][2], FAR[0][3], 1.3, 1.1, [M[0], M[1], M[3], M[4]], 1)
-        mail(s, sleeve(s, 'near', M[1:], 'wrist'), M)
-        if heavy: plate(s, seg(*NEAR[1], 1.25), M); blob(s, NEAR[0][2], NEAR[0][3], 1.3, 1.1, [M[0], M[1], M[3], M[4]])
+            plate(s, seg(*FAR[1], 1.25), M, kf); blob(s, FAR[0][2], FAR[0][3], 1.3, 1.1, [M[0], M[1], M[3], M[4]], kf)
+        mail(s, sleeve(s, 'near', M[1:], 'wrist'), M, kn)
+        if heavy: plate(s, seg(*NEAR[1], 1.25), M, kn); blob(s, NEAR[0][2], NEAR[0][3], 1.3, 1.1, [M[0], M[1], M[3], M[4]], kn)
         for x in range(11, 17): s.p(x, 12, M[2] if x > 13 else M[1])                                         # the mail's collar
+        if bk():
+            for x in range(12, 16): s.p(x, 11, M[1] if x < 14 else M[2])                                     # from behind: the coif's fold over the nape
     def b_berserker(s, r):
         Sh = O('berserker', r); L = LEATH['unc'] if r in ('unc', 'leg') else LEATH[r]; T = TRIM[r]
         legs(s, TROUS if r != 'anc' else DLEATH, 0)                                                        # wool breeches, cross-gartered
@@ -368,12 +390,17 @@ def _H82b():
             for y in range(24, 28):
                 if (x, y) in k: s.p(x, y, L[3])
         torso(s, L, 0, .25)                                                                                # a sleeveless jerkin, laced, the arms bare
-        for y in range(14, 21, 2): s.p(14, y, L[3]); s.p(13, y + 1, HEMP[1])
-        line(s, 10, 13, 16, 21, DLEATH[1]); line(s, 11, 13, 17, 20, DLEATH[2])                             # a crossed harness
-        s.p(13, 17, T[0]); s.p(14, 17, T[1])
-        band(s, [(x, y) for y in (21, 22) for x in range(10, 17)], Sh); s.p(16, 23, Sh[1]); s.p(16, 24, Sh[2]); s.p(17, 25, Sh[2])   # the sash, knotted
+        if bk():                                                                                            # from behind: the harness crossed over the back, a ring where it meets
+            line(s, 10, 13, 16, 21, DLEATH[1]); line(s, 16, 13, 10, 21, DLEATH[2]); s.p(13, 17, T[0]); s.p(12, 17, T[1])
+            band(s, [(x, y) for y in (21, 22) for x in range(10, 17)], Sh); s.p(10, 23, Sh[1]); s.p(10, 24, Sh[2]); s.p(9, 25, Sh[2])   # the sash's knot at the side
+        else:
+            for y in range(14, 21, 2): s.p(14, y, L[3]); s.p(13, y + 1, HEMP[1])
+            line(s, 10, 13, 16, 21, DLEATH[1]); line(s, 11, 13, 17, 20, DLEATH[2])                         # a crossed harness
+            s.p(13, 17, T[0]); s.p(14, 17, T[1])
+            band(s, [(x, y) for y in (21, 22) for x in range(10, 17)], Sh); s.p(16, 23, Sh[1]); s.p(16, 24, Sh[2]); s.p(17, 25, Sh[2])   # the sash, knotted
         shoes(s, FURD)
-        fur = polyp([(9, 12.2), (17.8, 12.2), (18.6, 14.8), (16, 15.4), (13.4, 14.6), (10.6, 15.6), (8.4, 15)])    # fur over the shoulders
+        fur = polyp([(9, 12.2), (17.8, 12.2), (18.6, 14.8), (16, 15.4), (13.4, 14.6), (10.6, 15.6), (8.4, 15)] if not bk() else
+                    [(9, 12.2), (17.8, 12.2), (18.4, 14.8), (16.4, 16.2), (13.4, 17), (10.4, 16.4), (8.4, 15)])     # fur over the shoulders (lower down the back)
         band(s, fur, FURR)
         for (x, y) in fur:
             if (x + y*2) % 3 == 0: s.p(x, y, FURR[2] if y > 13 else FURR[0])
@@ -381,6 +408,7 @@ def _H82b():
             for (x, y) in ((8, 17), (9, 17), (18, 17), (19, 17)): s.p(x, y, T[1] if x % 2 else T[0])
     def b_ranger(s, r):
         C = O('ranger', r); L = LEATH[r]; T = TRIM[r]
+        if bk(): return b_ranger_back(s, r, C, L, T)
         band(s, polyp([(9.2, 12.4), (12, 12.4), (12.2, 20), (11.4, 30.4), (8.4, 30.8), (7, 27.4), (7.8, 16)]), C, 1, (.4, .8))   # the cloak behind
         for y in range(18, 30, 3): s.p(9, y, C[3])
         legs(s, TROUS, 0)
@@ -398,34 +426,69 @@ def _H82b():
         s.p(12, 13, C[3]); s.p(13, 13, C[2])
         if GEM[r]: lit(s, 15, 12, GEM[r][1])
         else: s.p(15, 12, T[1])
+    def b_ranger_back(s, r, C, L, T):
+        """the ranger from behind: the cloak over the back from the shoulders to the knees, the hood lying on it"""
+        legs(s, TROUS, 0)
+        sleeve(s, 'near', LINEN[1:] + [LINEN[3]], 'wrist')                                                  # (the bow arm, beyond the body from behind)
+        for (x, y) in seg(19.2, 19.2, 20.1, 20.1, .8): s.p(x, y, L[1])
+        torso(s, LINEN, 0, .2); belt(s, DLEATH, 21, T)
+        shoes(s, LEATH['unc'])
+        sleeve(s, 'far', LINEN[1:] + [LINEN[3]], 'wrist')
+        cl = polyp([(9.2, 12.4), (16.6, 12.4), (17.4, 16), (17.6, 24), (17, 30.2), (13, 30.8), (9.2, 30.6), (7.8, 26.4), (8, 16)]); Cs = set(cl)
+        band(s, cl, C, 0, (.34, .76))
+        for (x0, y0) in ((10, 18), (12, 20), (15, 19)): line(s, x0, y0, x0 + (1 if x0 > 13 else -1 if x0 < 11 else 0), 30, C[2])   # its folds
+        for (x, y) in Cs:
+            if (x, y + 1) not in Cs: s.p(x, y, C[3])
+        hd = polyp([(10, 11.8), (16.2, 11.8), (16, 14), (13.2, 16.6), (10.4, 14.2)]); Hs = set(hd)                # the hood lying on the shoulders
+        band(s, hd, C, 0)
+        for (x, y) in Hs:
+            if (x, y + 1) not in Hs: s.p(x, y, C[3])
+        s.p(13, 13, C[2]); s.p(13, 14, C[3]); s.p(12, 13, C[2])
     def b_rogue(s, r):
         C = O('rogue', r); L = DLEATH if r in ('unc', 'rar') else LEATH[r]; T = TRIM[r]
         legs(s, WOOLD, 0)
         sleeve(s, 'far', WOOLD[1:] + [WOOLD[3]], 'wrist')
         torso(s, L, 0, .3, 26); skirt(s, L, 26.6, .3, top=22)
-        for (x0, y0, x1, y1) in ((10, 15, 16, 18), (10, 18, 16, 21)): line(s, x0, y0, x1, y1, DLEATH[3])     # buckled straps across
-        for (x, y) in ((15, 17), (15, 20)): s.p(x, y, T[1])
+        if bk():                                                                                            # from behind: the straps crossed over the back, buckled where they meet
+            line(s, 10, 14, 16, 20, DLEATH[3]); line(s, 16, 14, 10, 20, DLEATH[3]); s.p(13, 17, T[1]); s.p(12, 17, T[2])
+        else:
+            for (x0, y0, x1, y1) in ((10, 15, 16, 18), (10, 18, 16, 21)): line(s, x0, y0, x1, y1, DLEATH[3])     # buckled straps across
+            for (x, y) in ((15, 17), (15, 20)): s.p(x, y, T[1])
         belt(s, DLEATH, 22, T)
         for (x, y) in ((10, 23), (10, 24), (10, 25), (11, 25)): s.p(x, y, STEEL['unc'][3])                      # a knife's sheath at the hip
         shoes(s, DLEATH)
         sleeve(s, 'near', WOOLD[1:] + [WOOLD[3]], 'wrist')
         for (x, y) in seg(19.2, 19.2, 20.1, 20.1, .8): s.p(x, y, L[1])
-        band(s, polyp([(10.4, 11.6), (16.6, 11.4), (17, 13.6), (13.6, 14.6), (10, 13.8)]), C)                  # the scarf about the neck
-        s.p(11, 14, C[2]); s.p(10, 15, C[2]); s.p(10, 16, C[3])
+        if bk():                                                                                            # the scarf's knot at the nape, its ends hanging down the back
+            band(s, polyp([(10.4, 11.6), (16.6, 11.4), (16.8, 13.2), (10.4, 13.4)]), C)
+            for (x, y, c) in ((12, 14, 1), (13, 14, 2), (12, 15, 1), (12, 16, 2), (13, 15, 3), (11, 17, 2)): s.p(x, y, C[c])
+        else:
+            band(s, polyp([(10.4, 11.6), (16.6, 11.4), (17, 13.6), (13.6, 14.6), (10, 13.8)]), C)                  # the scarf about the neck
+            s.p(11, 14, C[2]); s.p(10, 15, C[2]); s.p(10, 16, C[3])
     def robe(s, R, bottom=33.8, flare=1.4):
         torso(s, R, 0, .35); skirt(s, R, bottom, flare, top=20)
     def b_mage(s, r, war=False):
         C = O('warlock' if war else 'mage', r); T = TRIM[r]; R = BLKROBE if war else C; L2 = C if war else ramp4(hexmix(OUT['mage'][r], '#f0e0c0', .5))
         sleeve(s, 'far', R, 'bell')
         robe(s, R)
-        P = set(polyp([(12.4, 13), (14.6, 13), (15, 33.6), (12, 33.6)]))                                      # the front panel and its trim
-        band(s, P, L2, 0)
-        for (x, y) in P:
+        if bk():                                                                                            # from behind: the robe's back seam, its hood lying down
+            for y in range(21, 34): s.p(13, y, R[2]) if s.get(13, y) else None
+            hd = polyp([(10, 12), (16.4, 12), (16, 15), (13.2, 18.4), (10.4, 15)]); Hs = set(hd); band(s, hd, R, 0)
+            for (x, y) in Hs:
+                if (x, y + 1) not in Hs: s.p(x, y, L2[1] if not war else C[1])                              # the hood's lining at its rim
+            s.p(13, 14, R[2]); s.p(13, 15, R[3])
+        else:
+          P = set(polyp([(12.4, 13), (14.6, 13), (15, 33.6), (12, 33.6)]))                                      # the front panel and its trim
+          band(s, P, L2, 0)
+          for (x, y) in P:
             if (x - 1, y) not in P or (x + 1, y) not in P: s.p(x, y, T[1] if r != 'unc' else L2[2])
         for x in range(9, 19):
             if s.get(x, 33): s.p(x, 33, T[2])
         belt(s, HEMP if not war else ramp4('#6e6a78'), 20, T if r != 'unc' else None, 10, 17)
-        if war:
+        if war and bk():
+            band(s, polyp([(9.4, 10.8), (17.6, 10.8), (17.8, 14.2), (13.4, 14.8), (9.2, 14.4)]), BLKROBE, 0)      # the high collar round the back of the neck
+            for x in range(10, 17): s.p(x, 11, BLKROBE[1] if x < 14 else BLKROBE[2])
+        elif war:
             s.p(14, 20, '#e8e0c8'); s.p(14, 21, '#a89c88')                                                   # a skull clasp
             band(s, polyp([(9.4, 10.8), (11.2, 11.2), (11.6, 13.6), (9.2, 14.4)]), BLKROBE, 0)                   # the high collar
             band(s, polyp([(15.6, 11.2), (17.6, 10.8), (17.8, 14.4), (15.6, 13.6)]), BLKROBE, 1)
@@ -433,7 +496,7 @@ def _H82b():
             band(s, [(15, 21), (16, 21), (15, 22), (16, 22)], LEATH['unc'], 1)                               # a pouch on the belt
         shoes(s, ramp4('#5a4a44'))
         sleeve(s, 'near', R, 'bell', cuff=T)
-        if GEM[r]: lit(s, 13, 13, GEM[r][1]); s.p(13, 14, T[1])
+        if GEM[r] and not bk(): lit(s, 13, 13, GEM[r][1]); s.p(13, 14, T[1])
     def b_cleric(s, r):
         C = O('cleric', r); T = TRIM[r]; AL = ramp4('#ece6d6')
         sleeve(s, 'far', AL, 'bell')
@@ -443,7 +506,7 @@ def _H82b():
         band(s, sc, C, 0, (.36, .72)); P = set(sc)
         for (x, y) in P:
             if (x, y + 1) not in P or (x - 1, y) not in P or (x + 1, y) not in P: s.p(x, y, T[1])
-        emblem(s, 'sun' if r in ('leg', 'anc') else 'cross', TRIM['leg'] if r != 'unc' else ramp4('#f6f0dc'), 13, 16)
+        if not bk(): emblem(s, 'sun' if r in ('leg', 'anc') else 'cross', TRIM['leg'] if r != 'unc' else ramp4('#f6f0dc'), 13, 16)   # (a scapular hangs behind as before, plain)
         belt(s, HEMP, 21, None, 10, 17); s.p(16, 22, HEMP[1]); s.p(16, 23, HEMP[2]); s.p(16, 24, HEMP[3])
         shoes(s, LEATH['unc'])
         sleeve(s, 'near', AL, 'bell', cuff=T)
@@ -453,13 +516,18 @@ def _H82b():
         sleeve(s, 'far', C, 'wrist')
         torso(s, C, 0, .35, 25); skirt(s, C, 26.2, .6, top=22)                                                 # the doublet and its skirt
         for (x, y) in ((11, 15), (12, 17), (11, 19), (15, 15), (16, 17), (15, 19)): s.p(x, y, LN[0])           # slashed, the lining showing
-        for y in range(14, 22, 2): s.p(13, y, T[1])                                                             # buttons down the front
+        if bk():
+            for y in range(14, 22): s.p(13, y, C[2])                                                            # from behind: the doublet's back seam
+        else:
+            for y in range(14, 22, 2): s.p(13, y, T[1])                                                         # buttons down the front
         belt(s, L, 22, T)
         shoes(s, L)
         sleeve(s, 'near', C, 'wrist')
-        blob(s, 18.2, 15.4, 1.6, 1.6, C); s.p(18, 15, LN[0]); s.p(19, 16, LN[1])                                # a puffed shoulder, slashed
-        blob(s, 9.4, 15.4, 1.4, 1.5, C, 1); s.p(9, 15, LN[1])
-        cape = polyp([(8.6, 12.2), (12.6, 12.4), (11.8, 20.6), (8.2, 21.2), (7.4, 17)]); Cs = set(cape)         # a half-cape over the far shoulder
+        kf, kn = (0, 1) if bk() else (1, 0)
+        blob(s, 18.2, 15.4, 1.6, 1.6, C, kn); s.p(18, 15, LN[0]); s.p(19, 16, LN[1])                            # a puffed shoulder, slashed
+        blob(s, 9.4, 15.4, 1.4, 1.5, C, kf); s.p(9, 15, LN[1])
+        cape = polyp([(8.6, 12.2), (12.6, 12.4), (11.8, 20.6), (8.2, 21.2), (7.4, 17)] if not bk() else          # a half-cape over the far shoulder (over the back, from behind)
+                     [(8.4, 12.2), (14.4, 12.4), (14.2, 21.4), (8.2, 21.8), (7.4, 17)]); Cs = set(cape)
         band(s, cape, LN, 1)
         for (x, y) in cape:
             if (x, y + 1) not in Cs: s.p(x, y, T[1])
@@ -479,6 +547,7 @@ _H82b()
 def _H82c():
     K = _H82_KIT; seg, ell, polyp, band, limb, blob, poly, lit, dots, line, rows, new, reg82, hexmix, ramp4 = (K[k] for k in
         ('seg', 'ell', 'polyp', 'band', 'limb', 'blob', 'poly', 'lit', 'dots', 'line', 'rows', 'new', 'reg82', 'hexmix', 'ramp4'))
+    bk = K['bk']
     G = _H82_GEAR; STEEL, TRIM, GEM, LEATH, DLEATH, FURR, FURD, BLKROBE, HEMP, O, FAR, NEAR, LEGF, LEGN, mail, plate, RARS, CLS, LINEN = (G[k] for k in
         ('STEEL', 'TRIM', 'GEM', 'LEATH', 'DLEATH', 'FURR', 'FURD', 'BLKROBE', 'HEMP', 'O', 'FAR', 'NEAR', 'LEGF', 'LEGN', 'mail', 'plate', 'RARS', 'CLS', 'LINEN'))
     P5 = lambda M: M if len(M) < 5 else [M[0], M[1], M[3], M[4]]
@@ -493,23 +562,36 @@ def _H82c():
         band(s, skull(13, 6.2, 3.7, 3.4, lambda x, y: y <= 6), P5(M))
         band(s, polyp([(7.6, 6.2), (18.6, 6.2), (17.6, 7.6), (8.6, 7.6)]), P5(M), 1)                       # the brim, down at the edge
         for x in range(9, 18): s.p(x, 7, M[3] if x > 14 else M[2])
-        s.p(12, 3, M[0]); s.p(13, 6, T[1]); s.p(11, 6, T[2])                                                   # a rivet band
+        if bk():
+            s.p(12, 3, M[0]); s.p(10, 6, T[1]); s.p(13, 6, T[2]); s.p(15, 6, T[2]); s.p(13, 4, M[2]); s.p(13, 5, M[3])   # the rivets round the back, the seam of its dome
+        else: s.p(12, 3, M[0]); s.p(13, 6, T[1]); s.p(11, 6, T[2])                                             # a rivet band
     def nasal(s, M, T):
         band(s, polyp([(9.6, 7.6), (10.4, 5), (13, 2.2), (15.6, 5), (16.6, 7.6)]), P5(M))
         for x in range(10, 17): s.p(x, 7, T[1] if x % 2 else T[2])
-        dots(s, [(16, 8), (16, 9)], M[1]); s.p(16, 10, M[2])                                                  # the nasal down the nose
+        if bk():
+            for y in range(3, 7): s.p(13, y, M[3] if y > 3 else M[2])                                       # from behind: the seam where its plates meet
+            band(s, [(x, 8) for x in range(10, 17)], P5(M), 1)                                                  # the neck guard
+        else: dots(s, [(16, 8), (16, 9)], M[1]); s.p(16, 10, M[2])                                            # the nasal down the nose
         s.p(12, 3, M[0]); s.p(11, 4, M[0])
     def bascinet(s, M, T, aventail=True):
         band(s, polyp([(9.4, 8), (10, 5), (12.6, 2.6), (15.2, 4.4), (16.8, 7.6), (16.6, 8)]), P5(M))
         s.p(12, 3, M[0]); s.p(11, 4, M[0])
-        if aventail:                                                                                         # the mail curtain, open at the face
-            A = [(x, y) for y in range(8, 14) for x in range(9, 17) if (x <= 12 or y >= 11) and not (y < 11 and x >= 13)]
-            A = [(x, y) for (x, y) in A if not (y >= 12 and x >= 15)]
+        if bk() and not aventail:                                                                             # from behind: its tail drawn down over the nape in two lames
+            for x in range(10, 17): s.p(x, 8, M[2] if x < 13 else M[3]); s.p(x, 9, M[3] if x < 15 else M[4])
+            for y in range(4, 8): s.p(13, y, M[3])
+        if aventail:                                                                                         # the mail curtain, open at the face (closed behind)
+            A = [(x, y) for y in range(8, 14) for x in range(9, 17) if bk() or (x <= 12 or y >= 11) and not (y < 11 and x >= 13)]
+            A = [(x, y) for (x, y) in A if not (y >= 12 and x >= 15) or bk() and y < 13]
             mail(s, A, M, 0)
             for x in range(9, 17): s.p(x, 8, T[1]) if s.get(x, 8) else None
     def greathelm(s, M, T, slit='#1c1620', cross=True):
         band(s, polyp([(9.6, 4), (16.6, 4), (17, 12.4), (9.4, 12.4)]), P5(M), 0, (.28, .7))
         for x in range(10, 17): s.p(x, 4, M[1] if x < 14 else M[2])
+        if bk():                                                                                             # from behind: plain plates, a riveted seam down the middle, the lacing at the nape
+            for y in range(5, 12): s.p(13, y, T[1] if cross and y % 2 else M[3])
+            for x in range(10, 17): s.p(x, 11, M[3] if x % 2 else M[4])
+            for y in range(5, 12): s.p(10, y, M[1])
+            return
         for x in range(12, 17): s.p(x, 8, slit)                                                              # the sight
         s.p(17, 8, M[3])
         for (x, y) in ((15, 10), (16, 11), (15, 11)): s.p(x, y, M[4])                                       # breaths
@@ -519,14 +601,24 @@ def _H82c():
         for y in range(5, 12): s.p(10, y, M[1])
     def sallet(s, M, T, plume=None):
         band(s, polyp([(8.6, 9.6), (9.6, 5.4), (12.4, 3.4), (15.6, 4.2), (17, 7.2), (17.2, 11.6), (14.6, 12.6), (12, 11.2), (9.8, 11.2)]), P5(M))
-        for x in range(12, 17): s.p(x, 8, '#1c1620')
-        line(s, 12, 9, 17, 9, M[1]); s.p(12, 4, M[0]); s.p(13, 4, M[0])
-        for y in range(5, 8): s.p(14, y, T[1])
+        if bk():                                                                                             # from behind: its comb down the back to the flared tail, no sight
+            for y in range(4, 10): s.p(12, y, M[0] if y < 7 else M[1]); s.p(13, y, M[3])
+            line(s, 9, 10, 16, 11, M[3]); s.p(12, 4, M[0])
+        else:
+          for x in range(12, 17): s.p(x, 8, '#1c1620')
+          line(s, 12, 9, 17, 9, M[1]); s.p(12, 4, M[0]); s.p(13, 4, M[0])
+          for y in range(5, 8): s.p(14, y, T[1])
         if plume:
             for (x, y, c) in ((11, 3, 0), (10, 2, 0), (9, 2, 1), (8, 3, 1), (7, 4, 2), (12, 2, 1), (11, 1, 1), (10, 1, 2), (8, 2, 2), (7, 3, 3)): s.p(x, y, plume[c])
     def wings(s, C=('#ffffff', '#e2e6ee', '#aab2c4')):
         for (x, y, c) in ((8, 6, 0), (7, 5, 0), (6, 4, 1), (7, 6, 1), (6, 5, 2), (8, 7, 2), (17, 6, 1), (18, 5, 1), (18, 6, 2)): s.p(x, y, C[c])
     def hood(s, C, T=None, peak=True, deep=False):
+        if bk():                                                                                              # from behind: the hood whole, its back seam, gathered at the nape
+            P = polyp([(8.6, 12.6), (9, 6.6), (10.6, 3.8), (13.2, 3), (15.6, 4), (17.2, 6.4), (17, 10.6), (16.2, 12.8), (13.2, 13.4)]); band(s, P, C)
+            if peak: s.p(9, 5, C[1]); s.p(8, 6, C[1])
+            for y in range(4, 11): s.p(13 if y < 8 else 12, y, C[2])
+            for (x, y) in ((11, 12), (12, 12), (14, 12), (15, 12)): s.p(x, y, C[3])
+            return
         P = polyp([(8.6, 12.6), (9, 6.6), (10.6, 3.8), (13.2, 3), (15.6, 4), (17.4, 6.4), (16.8, 7.2), (13.6, 6.8), (12.6, 7.8), (12.2, 11.6), (13.2, 12.8)])
         band(s, P, C)                                                                                         # the face left open under its brow
         if peak: s.p(9, 5, C[1]); s.p(8, 6, C[1])
@@ -535,28 +627,42 @@ def _H82c():
             band(s, polyp([(13, 6.4), (17.2, 6.4), (17.2, 8), (13, 7.6)]), C, 1)
         if T: s.p(13, 12, T[1])
     def mask(s, C):
+        if bk(): s.p(10, 9, C[2]); s.p(9, 10, C[3]); return                                                  # from behind: only its tie at the back of the head
         band(s, [(13, 10), (14, 10), (15, 10), (16, 10), (13, 11), (14, 11), (15, 11), (16, 9), (17, 9)], C, 1)
     def pointed(s, C, T, tall=False, star=None):
         top = 0 if tall else 1
         band(s, polyp([(10.6, 5.8), (11.6, 3.4), (12.4, top + .6), (11, top - 1), (13.6, top + .8), (15.6, 5.8)]), C)
         band(s, polyp([(7.4, 6.4), (18.8, 6.4), (17.6, 7.6), (8.6, 7.6)]), C, 1)                          # the brim, above the eyes
         for x in range(11, 16): s.p(x, 5, T[1] if x % 2 else T[2])
-        if star: lit(s, 13, 5, star[0]); lit(s, 12, 5, star[1])
+        if star and not bk(): lit(s, 13, 5, star[0]); lit(s, 12, 5, star[1])
+        if bk():                                                                                              # from behind: the cone's seam, the band's knot and its tails
+            for y in range(top + 1, 5): s.p(12, y, C[2])
+            s.p(11, 6, T[0]); s.p(12, 6, T[1]); s.p(11, 7, T[1]); s.p(11, 8, T[2]); s.p(12, 8, T[2])
     def circlet(s, T, gem=None, crown=False, halo=False):
         for x in range(10, 17): s.p(x, 6, T[1] if x < 14 else T[2])
         s.p(10, 7, T[2])
-        if gem: lit(s, 14, 6, gem[1]); lit(s, 14, 5, gem[0])
+        if bk(): s.p(12, 6, T[2]); s.p(13, 6, T[1])                                                           # from behind: its clasp, no stone
+        elif gem: lit(s, 14, 6, gem[1]); lit(s, 14, 5, gem[0])
         if crown:
             for x in (11, 13, 15): s.p(x, 5, T[0]); s.p(x, 4, T[1])
-            if gem: lit(s, 13, 4, gem[1])
+            if gem and not bk(): lit(s, 13, 4, gem[1])
         if halo:
             for (x, y) in ((10, 3), (11, 2), (12, 2), (13, 2), (14, 2), (15, 2), (16, 3)): lit(s, x, y, '#fff6c8')
     def headband(s, C, T=None):
         for x in range(10, 17): s.p(x, 6, C[1] if x < 14 else C[2])
-        s.p(10, 7, C[2]); s.p(9, 8, C[1]); s.p(9, 9, C[2]); s.p(8, 10, C[2])                                  # its tails
+        if bk(): s.p(12, 7, C[1]); s.p(13, 7, C[2]); s.p(12, 8, C[1]); s.p(13, 9, C[2]); s.p(12, 10, C[2]); s.p(13, 11, C[3])   # from behind: the knot, its tails down the nape
+        else: s.p(10, 7, C[2]); s.p(9, 8, C[1]); s.p(9, 9, C[2]); s.p(8, 10, C[2])                            # its tails
         if T:
             for x in (11, 14): s.p(x, 6, T[1])
     def pelt(s, F, bear=False):
+        if bk():                                                                                              # from behind: the beast's back over the head and down the shoulders
+            P = polyp([(8.4, 14), (8.6, 7.6), (10.4, 4.2), (14, 3.4), (17.2, 5.4), (17.4, 10), (16.4, 13.4), (13, 14.8)]); band(s, P, F)
+            for (x, y) in P:
+                if (x*2 + y) % 3 == 0: s.p(x, y, F[2] if y > 6 else F[0])
+            for y in range(5, 14): s.p(13, y, F[2] if y % 2 else F[3])                                          # the line of its spine
+            if bear: band(s, polyp([(11.4, 2.6), (16.6, 3), (17.4, 5), (12.4, 5.6)]), ['#f2ead2', '#cdbf9e', '#968a72', '#5c5460'])   # the skull's crown
+            else: dots(s, [(12, 3), (15, 3)], F[0]); s.p(12, 2, F[1]); s.p(15, 2, F[1])                         # the ears' backs
+            return
         P = polyp([(8.4, 14), (8.6, 7.6), (10.4, 4.2), (14, 3.4), (17.2, 5.4), (17.4, 7.2), (14.4, 6.6), (11.8, 7.8), (11.8, 12), (12.6, 14)])
         band(s, P, F)
         for (x, y) in P:
@@ -570,8 +676,10 @@ def _H82c():
     def horned(s, M, T):
         band(s, skull(13, 7, 3.6, 3.3, lambda x, y: y <= 7), P5(M))
         for x in range(10, 17): s.p(x, 7, T[1] if x % 3 else T[2])
-        for (x, y) in ((14, 8), (16, 8), (15, 9)): s.p(x, y, M[2])                                          # the spectacle round the eyes
-        s.p(15, 8, M[1])
+        if bk(): band(s, [(x, 8) for x in range(10, 17)], P5(M), 1)                                            # from behind: the neck guard
+        else:
+            for (x, y) in ((14, 8), (16, 8), (15, 9)): s.p(x, y, M[2])                                      # the spectacle round the eyes
+            s.p(15, 8, M[1])
         for (x, y, c) in ((9, 5, 0), (8, 4, 0), (8, 3, 1), (9, 2, 1), (17, 5, 1), (18, 4, 1), (18, 3, 2)): s.p(x, y, ['#f0e4c4', '#c2a882', '#8a7058'][c])
     def beret(s, C, T, plume=None, wide=False):
         if wide:
@@ -579,6 +687,9 @@ def _H82c():
         else:
             band(s, polyp([(9.4, 7), (10.2, 4.4), (13.4, 3.4), (17, 4.8), (17.6, 6.6), (14, 6.6), (11.4, 7.6)]), C)
         for x in range(10, 16): s.p(x, 7 if wide else 6, T[2]) if s.get(x, 7 if wide else 6) else None
+        if bk():                                                                                              # from behind: the band's bow and its ribbons
+            yb = 7 if wide else 6
+            s.p(12, yb, T[0]); s.p(13, yb, T[1]); s.p(12, yb + 1, T[1]); s.p(13, yb + 2, T[2]); s.p(12, yb + 2, C[2])
         if plume:
             for (x, y, c) in ((10, 3, 0), (9, 2, 0), (8, 1, 1), (7, 1, 1), (6, 2, 2), (11, 4, 1), (7, 0, 2)): s.p(x, y, plume[c])
     def mitre(s, T):
@@ -586,8 +697,19 @@ def _H82c():
         band(s, polyp([(10.4, 7.4), (10.6, 3.4), (13.2, .6), (15.8, 3.4), (16, 7.4)]), W2)
         for y in range(1, 8): s.p(13, y, T[1])
         for x in range(10, 17): s.p(x, 7, T[1])
-        lit(s, 13, 3, '#f6d6ff')
+        if bk():                                                                                              # from behind: the two lappets hanging down the back
+            for (x, k) in ((11, 0), (15, 1)):
+                for y in range(8, 13): s.p(x, y, W2[1 + k])
+                s.p(x, 13, T[1])
+        else: lit(s, 13, 3, '#f6d6ff')
     def cowl(s, R, L, horns=None):
+        if bk():                                                                                              # from behind: the cowl whole, its seam
+            P = polyp([(8.6, 13.6), (9, 6.6), (10.8, 3.6), (13.4, 3), (16, 4.2), (17.6, 7.6), (17.6, 12), (15.8, 13.8), (13.4, 14)]); band(s, P, R)
+            for y in range(4, 12): s.p(13, y, R[2])
+            for x in range(10, 17): s.p(x, 13, R[3])
+            if horns:
+                for (x, y, c) in ((10, 3, 1), (9, 2, 0), (9, 1, 0), (10, 0, 1), (16, 3, 1), (17, 2, 1), (17, 1, 2), (16, 0, 2)): s.p(x, y, horns[c])
+            return
         P = polyp([(8.6, 13.6), (9, 6.6), (10.8, 3.6), (13.4, 3), (16, 4.2), (17.6, 7.6), (17.6, 10.4), (16.4, 8.2), (14.2, 7.2), (12.6, 8), (12.4, 12), (13.4, 13.6)])
         band(s, P, R)
         for (x, y) in ((13, 7), (14, 7), (15, 8), (16, 8), (12, 8), (12, 9), (12, 10), (12, 11)): s.p(x, y, L[2])   # the lining at the rim
@@ -618,18 +740,18 @@ def _H82c():
             if b3: horned(s, M, T); cov = 'cap'
             elif r == 'unc': headband(s, ramp4('#c8483a')); cov = 'open'
             elif r == 'rar': headband(s, ramp4('#8c929e'), T); cov = 'open'
-            elif r == 'epi': headband(s, ramp4('#e8b848'), GEM['epi']); lit(s, 13, 6, GEM['epi'][1]); cov = 'open'
+            elif r == 'epi': headband(s, ramp4('#e8b848'), GEM['epi']); (None if bk() else lit(s, 13, 6, GEM['epi'][1])); cov = 'open'
             elif r == 'leg': pelt(s, FURD); cov = 'cap'
             else: pelt(s, ramp4('#5c4a44'), True); cov = 'cap'
         elif cls == 'ranger':
             C = O('ranger', r); hood(s, C, T)
             if b3:
                 for (x, y, c) in ((10, 4, 0), (9, 3, 0), (8, 2, 1), (7, 2, 1), (6, 3, 2)): s.p(x, y, ['#fff4dc', '#d8d0c0', '#9a8a7a'][c])
-                if GEM[r]: lit(s, 11, 5, GEM[r][1])
+                if GEM[r] and not bk(): lit(s, 11, 5, GEM[r][1])
             cov = 'cap'
         elif cls == 'rogue':
             C = O('rogue', r); hood(s, C, T, deep=b3); mask(s, ramp4(hexmix(C[1], '#1c1820', .45)))
-            if b3:
+            if b3 and not bk():
                 for (x, y) in ((14, 8), (16, 8)): lit(s, x, y, '#c8d0e0')
             cov = 'coif'
         elif cls in ('mage',):
@@ -645,85 +767,175 @@ def _H82c():
             else: circlet(s, T, GEM['anc'], crown=True); cov = 'open'
         elif cls == 'bard':
             C = O('bard', r); beret(s, C, T, ['#ffffff', '#e8e0d0', '#b0a898'] if r == 'unc' else ramp4(hexmix(C[1], '#ffffff', .4)), b3); cov = 'cap'
-        if cov in ('cap', 'coif'):                                                                            # the eyes always show under a hood, a hat or an open helm
+        if cov in ('cap', 'coif') and not bk():                                                               # the eyes always show under a hood, a hat or an open helm
             for (x, y) in ((13, 8), (15, 8)): s.a[y][x] = None
-        name = 'hh_%s_%s%s' % (cls, r, '_3' if b3 else ''); reg82(name, s); COVER[name] = cov
+        name = 'hh_%s_%s%s' % (cls, r, '_3' if b3 else ''); reg82(name, s)
+        if not bk(): COVER[name] = cov
     for cls in CLS:
         for r in RARS:
             hk(cls, r, False); hk(cls, r, True)
     # ------------------------------------------------------------------ armour pieces by the chest's band (2, 3)
-    def pauldron(s, cx, cy, M, k, big=False, T=None):
-        rx, ry = (2.6, 2.0) if big else (2.0, 1.6)
+    # iq-m5-191 (the armour bands made to read at a glance, front and back): band 1 is the clothes alone; band 2 adds a
+    # medium layer that changes the figure's value (plate shoulders and couters, a mail byrnie, a studded brigandine, a
+    # knife bandolier, a contrasting mantle); band 3 changes the silhouette (raised layered pauldrons with tassets, a
+    # spiked iron shoulder and a heavy pelt, a trimmed capelet, a standing collar and a stole, a skull pauldron, a mail
+    # tippet). From behind (bk()) the same pieces are seen from the back: a culet for the tassets, straps crossing the
+    # other way, a knife across the small of the back, a sigil worked on the mantle.
+    def pauldron(s, cx, cy, M, k, size=0, T=None):
+        """a shoulder plate: size 0 a small cop, 1 a spaulder past the arm's edge with its lame, 2 a great pauldron raised
+        above the shoulder line with two lames and a lit flange"""
+        rx, ry = ((2.0, 1.6), (2.5, 1.8), (2.9, 2.2))[size]
         P = blob(s, cx, cy, rx, ry, P5(M), k)
-        if big:
+        if size >= 1:
             for (x, y) in P:
-                if (x, y + 1) not in P: s.p(x, y, M[3 + 0])
-            line(s, int(cx - rx + 1), int(cy + ry - .5), int(cx + rx - 1), int(cy + ry - .5), M[2])         # a lame below
-            for x in range(int(cx - rx + 1), int(cx + rx)): s.p(x, int(cy + ry + .6), M[2 + (1 if x > cx else 0)])
+                if (x, y + 1) not in P: s.p(x, y, M[3])
+            for n in range(size):                                                                      # the lames below, each a shade darker
+                yy = int(cy + ry + .6) + n
+                for x in range(int(cx - rx + 1 + n*.5), int(cx + rx - n*.5)): s.p(x, yy, M[min(4, 2 + n + (1 if x > cx else 0))])
+        if size == 2:                                                                                  # the flange standing up on its top
+            for x in range(int(cx - 1), int(cx + 2)): s.p(x, int(cy - ry), M[0])
         if T: s.p(int(cx), int(cy - ry + 1), T[1])
+        return P
+    def couter(s, x, y, M, k, T=None):
+        blob(s, x, y, 1.3, 1.1, P5(M), k)
+        if T: s.p(int(x), int(y), T[1])
+    def studs(s, P, c, step=2, off=0):
+        for (x, y) in P:
+            if (x + off) % step == 0 and (y + off) % step == 1: s.p(x, y, c)
+    def trim_hem(s, P, c):
+        Ps = set(P)
+        for (x, y) in Ps:
+            if (x, y + 1) not in Ps: s.p(x, y, c)
     def ha(cls, r, b):
         M = STEEL[r]; T = TRIM[r]; s = new(); C = O(cls, r)
+        B = bk(); kf, kn = (0, 1) if B else (1, 0)                                                     # (from behind the far shoulder is the near one)
         if cls in ('knight', 'paladin'):
             if cls == 'paladin' and r in ('leg', 'anc'): M = STEEL['epi']
-            band(s, [(x, y) for y in (11, 12) for x in range(11, 17)], P5(M))                                 # the gorget
-            pauldron(s, 9.4, 13.8, M, 1, b == 3, T if r != 'unc' else None)
+            band(s, [(x, y) for y in (11, 12) for x in range(11, 17)], P5(M))                             # the gorget
+            if B:
+                for x in range(11, 17): s.p(x, 12, M[3] if x % 2 else M[2])                              # from behind: its lames over the nape
+            Tp = T if r != 'unc' else None
+            sides = [(9.4, kf), (17.8, kn)] if not B else [(17.8, kn), (9.4, kf)]                        # the farther shoulder first
+            for (cx, k) in sides:
+                pauldron(s, cx, 13.6 if b == 3 else 13.8, M, k, 2 if b == 3 else 1, Tp)
+            couter(s, 8.8, 18.4, M, kf, Tp if b == 3 else None); couter(s, 18.6, 18.2, M, kn, Tp if b == 3 else None)   # couters on both elbows
             if b == 3:
-                for (x, y) in ell(8.8, 18.4, 1.3, 1.1): s.p(x, y, M[2])                                     # couters
-                for side in (LEGF, LEGN):
-                    blob(s, side[0][2], side[0][3], 1.5, 1.2, P5(M), 1 if side is LEGF else 0)              # knee cops
-                    s.p(int(side[0][2]), int(side[0][3]), T[1])
-                for (x0, k) in ((10, 1), (14, 0)):                                                           # tassets over the thighs
-                    band(s, polyp([(x0, 22.6), (x0 + 3.4, 22.6), (x0 + 3.2, 25.6), (x0 + .2, 25.6)]), P5(M), k)
-                    line(s, x0, 24, x0 + 3, 24, M[3])
-            pauldron(s, 17.8, 13.8, M, 0, b == 3, T if r != 'unc' else None)
-            if b == 3: blob(s, 18.6, 18.2, 1.3, 1.1, P5(M)); s.p(18, 18, T[1])
+                if B:                                                                                     # a culet over the seat, in two lames
+                    band(s, polyp([(10, 22.4), (17, 22.4), (17.2, 25.4), (9.8, 25.4)]), P5(M), 0)
+                    line(s, 10, 24, 17, 24, M[3]); s.p(13, 23, M[3])
+                else:
+                    for side in (LEGF, LEGN):
+                        blob(s, side[0][2], side[0][3], 1.5, 1.2, P5(M), 1 if side is LEGF else 0)          # knee cops
+                        s.p(int(side[0][2]), int(side[0][3]), T[1])
+                    for (x0, k) in ((10, 1), (14, 0)):                                                       # tassets over the thighs
+                        band(s, polyp([(x0, 22.6), (x0 + 3.4, 22.6), (x0 + 3.2, 25.6), (x0 + .2, 25.6)]), P5(M), k)
+                        line(s, x0, 24, x0 + 3, 24, M[3])
         elif cls == 'berserker':
-            F = FURR if b == 2 else FURD
-            P = polyp([(8, 11.8), (18.6, 11.8), (19.8, 15.4), (16.6, 16.4), (13.4, 15.2), (10.4, 16.8), (7.4, 16)])
-            band(s, P, F)
-            for (x, y) in P:
-                if (x + y*2) % 3 == 0: s.p(x, y, F[2] if y > 13 else F[0])
-            if b == 3:
-                pauldron(s, 18.2, 14.2, M, 0, False, T); s.p(18, 12, M[0]); s.p(19, 12, M[1])                  # an iron shoulder, spiked
-                for (x, y) in ((11, 16), (12, 17), (13, 18), (14, 19), (15, 20)): s.p(x, y, M[2] if (x + y) % 2 else M[1])   # a chain across
+            # band 2 and 3: a mail byrnie over the chest and the upper arms, the harness over it
+            By = polyp([(10, 13.2), (16.8, 13.2), (17.4, 15), (16.8, 18.6), (16.4, 20.6), (10.6, 20.6), (10.4, 18.6), (9.8, 15)])
+            mail(s, By, M, 0)
+            mail(s, seg(*FAR[0], 1.35), M, kf); mail(s, seg(*NEAR[0], 1.35), M, kn)
+            for (x, y) in By:
+                if (x, y + 1) not in set(By): s.p(x, y, M[3])                                              # its hem
+            if B: line(s, 10, 13, 16, 20, DLEATH[1]); line(s, 16, 13, 10, 20, DLEATH[2]); s.p(13, 17, T[0])
+            else: line(s, 10, 13, 16, 20, DLEATH[1]); line(s, 11, 13, 17, 19, DLEATH[2]); s.p(13, 16, T[0])
+            if b == 2:
+                F = FURR; P = polyp([(9, 12.2), (17.8, 12.2), (18.4, 14.2), (16, 14.8), (13.4, 14.2), (10.6, 15), (8.4, 14.4)])
+                band(s, P, F)
+                for (x, y) in P:
+                    if (x + y*2) % 3 == 0: s.p(x, y, F[2] if y > 13 else F[0])
+            else:                                                                                           # a heavy dark pelt, an iron shoulder spiked
+                F = FURD
+                P = polyp([(8, 11.8), (18.6, 11.8), (19.8, 15.4), (16.6, 16.4), (13.4, 15.2), (10.4, 16.8), (7.4, 16)] if not B else
+                          [(8, 11.8), (18.6, 11.8), (19.6, 15.4), (16.6, 17.4), (13.4, 18.2), (10.4, 17.6), (7.4, 16)])
+                band(s, P, F, 0)
+                for (x, y) in P:
+                    if (x + y*2) % 3 == 0: s.p(x, y, F[2] if y > 13 else F[0])
+                pauldron(s, 18.2, 14.2, M, kn, 1, T); s.p(18, 12, M[0]); s.p(19, 11, M[1]); s.p(17, 12, M[1])   # its spikes
+                if B:
+                    for (x, y) in ((15, 16), (14, 17), (13, 18), (12, 19), (11, 20)): s.p(x, y, M[2] if (x + y) % 2 else M[1])   # a chain across the back
+                else:
+                    for (x, y) in ((11, 16), (12, 17), (13, 18), (14, 19), (15, 20)): s.p(x, y, M[2] if (x + y) % 2 else M[1])   # a chain across
         elif cls in ('ranger', 'rogue'):
             L = LEATH[r] if cls == 'ranger' else (DLEATH if r in ('unc', 'rar') else LEATH[r])
-            if b == 2:
-                band(s, [(x, y) for y in (11, 12) for x in range(11, 17)], C)                                  # a quilted collar
-                pauldron(s, 17.8, 14, L if True else L, 0)
-                s.p(18, 14, T[1])
+            Lk = ramp4(hexmix(L[1], '#1c1428', .3))                                                      # a studded vest, darker than the jerkin under it
+            Sm = STEEL['unc'] if r == 'unc' else STEEL[r]
+            vest = polyp([(10.4, 13.4), (16.6, 13.4), (17.2, 17), (16.6, 21.2), (10.4, 21.2), (9.8, 17)])
+            band(s, vest, Lk); studs(s, vest, Sm[0])
+            if not B:
+                for y in range(14, 21): s.p(13, y, Lk[3])                                                  # its opening down the front
+            band(s, [(x, y) for y in (11, 12) for x in range(11, 17)], C)                                  # a quilted collar
+            for x in range(11, 17, 2): s.p(x, 12, C[2])
+            if cls == 'rogue':
+                if B:                                                                                       # from behind: the strap the other way, a knife across the small of the back
+                    line(s, 16, 13, 10, 21, DLEATH[3])
+                    for x in range(9, 15): s.p(x, 21, Sm[1] if x < 14 else Sm[2])
+                    s.p(15, 21, DLEATH[1]); s.p(16, 21, DLEATH[0]); s.p(17, 21, T[1])
+                else:                                                                                       # a bandolier of throwing knives
+                    line(s, 10, 13, 16, 21, DLEATH[3])
+                    for (x, y) in ((11, 14), (12, 16), (14, 18), (15, 20)): s.p(x, y, Sm[0]); s.p(x + 1, y, Sm[2])
+            sides = [(9.2, kf), (17.8, kn)] if not B else [(17.8, kn), (9.2, kf)]
+            if b == 3:
+                cape = polyp([(8.4, 11.8), (17.8, 11.8), (19, 15.6), (13.4, 17), (8, 16.4)] if not B else
+                             [(8.4, 11.8), (17.8, 11.8), (19, 15.6), (13.4, 18), (8, 16.6)])                 # a capelet, its hem trimmed
+                band(s, cape, C); trim_hem(s, cape, T[1] if r != 'unc' else C[0])
+                if B: s.p(13, 15, T[1]); s.p(13, 16, T[2])                                                  # its point
+                for (cx, k) in sides:
+                    pauldron(s, cx, 14.6, L, k, 1);
+                    for dx in (-1, 1): s.p(int(cx) + dx, 14, Sm[0])                                        # steel studs on the leather
             else:
-                cape = polyp([(8.4, 11.8), (17.8, 11.8), (19, 15.6), (13.4, 17), (8, 16.4)])                    # a capelet, its hem trimmed
-                band(s, cape, C); Pc = set(cape)
-                for (x, y) in Pc:
-                    if (x, y + 1) not in Pc: s.p(x, y, T[1])
-                pauldron(s, 17.8, 14.6, L, 0)
-                for (x, y) in ((17, 14), (19, 14), (18, 15)): s.p(x, y, T[0])
+                for (cx, k) in sides: pauldron(s, cx, 14, L, k, 0, T)
         elif cls in ('mage', 'warlock', 'cleric'):
-            Cm = ramp4(hexmix(C[1], '#f0e0c0', .35)) if cls != 'warlock' else C
-            if cls == 'cleric':
-                for (x0, k) in ((11, 0), (15, 1)):                                                             # a stole down the front
+            if cls == 'warlock': Cm = C
+            elif cls == 'mage': Cm = ramp4(hexmix(C[1], '#1c1428', .32))                                  # a mantle deeper than the robe
+            else: Cm = ramp4(hexmix(C[1], '#f0e0c0', .35))
+            Tm = T[1] if r != 'unc' else ramp4(hexmix(C[1], '#fff4dc', .6))[0]
+            if cls == 'cleric' and not B:
+                for (x0, k) in ((11, 0), (15, 1)):                                                         # a stole down the front
                     for y in range(12, 30): s.p(x0, y, C[k + (1 if y > 22 else 0)])
                     s.p(x0, 29, T[1]); s.p(x0, 30, T[2])
-            P = polyp([(8.6, 11.6), (17.8, 11.6), (18.8, 14.8 + (1 if b == 3 else 0)), (13.4, 16.6 + (1 if b == 3 else 0)), (8, 15.8 + (1 if b == 3 else 0))])
-            band(s, P, Cm); Pc = set(P)
-            for (x, y) in Pc:
-                if (x, y + 1) not in Pc: s.p(x, y, T[1])
+            low = 1 if b == 3 else 0
+            P = polyp([(8.6, 11.6), (17.8, 11.6), (18.8, 14.8 + low), (13.4, 16.6 + low + (1 if B else 0)), (8, 15.8 + low)])
+            if cls == 'cleric' and b == 3: mail(s, P, STEEL[r], 0)                                        # a mail tippet over the shoulders
+            else: band(s, P, Cm)
+            trim_hem(s, P, Tm)
+            if B and cls == 'mage':                                                                          # a sigil worked on the back of the mantle
+                for (x, y) in ((12, 13), (13, 12), (14, 13), (13, 14)): s.p(x, y, Tm)
+            elif not B and cls != 'warlock': s.p(13, 12, Tm); s.p(13, 13, Cm[3])                             # the brooch at the throat
+            if cls == 'cleric' and B:
+                for x in (11, 15): s.p(x, 12, C[1]); s.p(x, 11, C[0])                                        # the stole round the back of the neck
+            if cls in ('mage', 'warlock'):                                                                  # a broad girdle, a scroll case hung at the hip
+                Gd = ramp4(Tm) if r != 'unc' else ramp4('#8a6a44')
+                for x in range(10, 17): s.p(x, 20, Gd[1] if x < 13 else Gd[2])
+                band(s, [(16, y) for y in range(21, 26)] + [(17, y) for y in range(21, 26)], ['#c8925e', '#9a6a40', '#6c4628', '#46301e'], 1 if B else 0)
+                s.p(16, 21, Gd[0]); s.p(17, 25, Gd[2])
             if b == 3:
-                band(s, polyp([(9, 9.8), (11, 10.4), (11.2, 12.6), (9, 12.6)]), Cm, 0)                          # the tall collar
-                band(s, polyp([(15.8, 10.4), (17.8, 9.8), (18, 12.6), (15.8, 12.6)]), Cm, 1)
-                lit(s, 13, 13, (GEM[r] or ('#fff2b0', '#f0c050'))[1]); s.p(12, 13, T[1]); s.p(14, 13, T[1])
+                if B: band(s, polyp([(9, 9.8), (17.8, 9.8), (18, 12.6), (9, 12.6)]), Cm, 0)                  # the tall collar round the back
+                else:
+                    band(s, polyp([(9, 9.8), (11, 10.4), (11.2, 12.6), (9, 12.6)]), Cm, 0)                      # the tall collar
+                    band(s, polyp([(15.8, 10.4), (17.8, 9.8), (18, 12.6), (15.8, 12.6)]), Cm, 1)
+                    lit(s, 13, 13, (GEM[r] or ('#fff2b0', '#f0c050'))[1]); s.p(12, 13, T[1]); s.p(14, 13, T[1])
+                if cls == 'mage' and not B:                                                                   # a stole of the trim's colour down the front
+                    for (x0, k) in ((12, 0), (14, 1)):
+                        for y in range(14, 30): s.p(x0, y, ramp4(Tm)[k + (1 if y > 24 else 0)])
+                if cls == 'warlock':                                                                          # a bone pauldron, a skull on the shoulder
+                    BN = ['#f2ead2', '#cdbf9e', '#968a72', '#5c5460']
+                    band(s, ell(18.2, 13.6, 2.2, 1.9), BN, kn)
+                    if not B: s.p(18, 13, '#2a2024'); s.p(19, 13, '#2a2024'); s.p(19, 14, BN[2])           # its eyes
         elif cls == 'bard':
             if b == 2:
-                line(s, 10, 13, 16, 22, T[1]); line(s, 11, 13, 17, 22, C[2])                                 # a sash across
-                blob(s, 18.2, 15, 1.7, 1.7, C); s.p(18, 15, T[0])
+                if B: line(s, 16, 13, 10, 22, T[1]); line(s, 17, 13, 11, 22, C[2])                          # the sash across the back
+                else: line(s, 10, 13, 16, 22, T[1]); line(s, 11, 13, 17, 22, C[2])                          # a sash across
+                blob(s, 18.2, 15, 1.7, 1.7, C, kn); s.p(18, 15, T[0])
             else:
-                cape = polyp([(8.2, 11.6), (13, 11.6), (12.6, 24), (8.6, 25), (6.6, 20)]); Pc = set(cape)
-                band(s, cape, C, 1)
+                cape = polyp([(8.2, 11.6), (13, 11.6), (12.6, 24), (8.6, 25), (6.6, 20)] if not B else
+                             [(8.2, 11.6), (15, 11.8), (14.6, 24.4), (8.6, 25), (6.6, 20)]); Pc = set(cape)
+                band(s, cape, C, 1 if not B else 0)
                 for (x, y) in Pc:
                     if (x - 1, y) not in Pc and y < 18: s.p(x, y, FURR[1])
-                for x in range(8, 14): s.p(x, 12, FURR[0] if x % 2 else FURR[1])
-                s.p(16, 13, T[1])
+                for x in range(8, 14 if not B else 16): s.p(x, 12, FURR[0] if x % 2 else FURR[1])
+                trim_hem(s, cape, T[1])
+                if not B: s.p(16, 13, T[1])
         reg82('ha_%s_%s_%d' % (cls, r, b), s)
     for cls in CLS:
         for r in RARS:
@@ -762,21 +974,27 @@ def _H82c():
             ax, ay = Lg[1][2], Lg[1][3]
             if top < 33: band(s, seg(ax, top, ax, ay, 1.2), L if kd != 'cloth' else (C if b > 1 else ramp4('#7a6a5a')), k)
             foot = [(x, 33) for x in range(fx[0] + 1, fx[1] - 1)] + [(x, 34) for x in range(fx[0], fx[1])]
+            if bk(): foot = [(x, 33) for x in range(fx[0] + 1, fx[1] - 1)] + [(x, 34) for x in range(fx[0] + 1, fx[1] - (1 if k else 0))]   # from behind: the heel
             band(s, foot, L if kd != 'cloth' else ramp4('#6a5a52'), k)
+            if bk(): s.p(fx[0] + 1, 33, (L if kd != 'cloth' else ramp4('#6a5a52'))[0 if not k else 1])          # the heel catching the light
             if kd == 'plate' and b >= 2:
                 band(s, seg(ax, top + .4, ax, ay - .2, 1.15), P5(M), k)                                     # the greave
                 if b == 3:
-                    band(s, [(x, 34) for x in range(fx[0], fx[1] + 1)] + [(x, 33) for x in range(fx[0] + 1, fx[1] - 1)], P5(M), k)   # the sabaton, pointed
-                    s.p(fx[1], 34, M[3]); blob(s, ax, top - .2, 1.4, 1.1, P5(M), k); s.p(int(ax), int(top), T[1])
+                    if bk(): band(s, [(x, 34) for x in range(fx[0] + 1, fx[1] - (1 if k else 0))] + [(x, 33) for x in range(fx[0] + 1, fx[1] - 1)], P5(M), k)   # the sabaton's heel
+                    else: band(s, [(x, 34) for x in range(fx[0], fx[1] + 1)] + [(x, 33) for x in range(fx[0] + 1, fx[1] - 1)], P5(M), k); s.p(fx[1], 34, M[3])   # the sabaton, pointed
+                    blob(s, ax, top - .2, 1.4, 1.1, P5(M), k)
+                    if not bk(): s.p(int(ax), int(top), T[1])
             if kd == 'leather' and b >= 2:
                 for x in range(int(ax - 1), int(ax + 2)): s.p(x, int(top), L[0] if b == 2 else L[1])            # the cuff turned down
                 if b == 3: s.p(int(ax), int(top) + 2, T[1]); s.p(int(ax) + 1, int(top) + 2, T[2])                # a buckle
-            if kd == 'cloth' and b == 3: s.p(fx[1] - 1, 34, T[1]); s.p(fx[1] - 2, 33, T[0])                    # gilded toe caps
+            if kd == 'cloth' and b == 3 and not bk(): s.p(fx[1] - 1, 34, T[1]); s.p(fx[1] - 2, 33, T[0])        # gilded toe caps
             if kd == 'cloth' and b == 2: s.p(int(ax), int(top), T[1])
         reg82('hbt_%s_%s_%d' % (cls, r, b), s)
     for cls in CLS:
         for r in RARS:
-            for b in (1, 2, 3): gloves(cls, r, b); boots(cls, r, b)
+            for b in (1, 2, 3):
+                if not bk(): gloves(cls, r, b)                                                              # (a hand of two or three pixels reads the same from behind)
+                boots(cls, r, b)
     # ------------------------------------------------------------------ the paths' marks: a cape behind, a crest on the head
     PATHS = {'guardian': ('#4a6a9a', '#c8d0dc'), 'warlord': ('#a83a2a', '#e8b040'), 'templar': ('#e8e0c8', '#d03a32'), 'lightwarden': ('#f4ecd0', None),
              'bloodrager': ('#7a1a1a', None), 'ravager': (None, '#e8603a'), 'beastmaster': ('#6a5030', '#a0a8b0'), 'sharpshooter': (None, '#c83a3a'),
@@ -784,7 +1002,16 @@ def _H82c():
              'oracle': ('#6a5aa8', None), 'inquisitor': ('#8a2a2a', '#e8c040'), 'demonologist': ('#3a1a3a', None), 'hexblade': (None, '#5aa040'),
              'skald': ('#8a3a2a', '#e8c860'), 'minstrel': ('#4a8a6a', None)}
     for p, (cape, crest) in PATHS.items():
-        if cape:
+        if cape and bk():                                                                                  # from behind: over the whole back, gathered at the shoulders
+            s = new(); C = ramp4(cape)
+            P = polyp([(8.8, 12.2), (17.4, 12.2), (17.8, 16), (18.2, 24), (17.8, 31.4), (13, 32.2), (8.2, 31.8), (7, 24), (7.8, 15)]); Ps = set(P)
+            band(s, P, C, 0, (.34, .78))
+            for (x0, y0, x1) in ((10, 17, 9), (12, 20, 12), (15, 18, 16)): line(s, x0, y0, x1, 31, C[2])        # its folds
+            for x in range(9, 18): s.p(x, 12, C[0] if x < 13 else C[1])                                        # the fold over the shoulders
+            for (x, y) in Ps:
+                if (x, y + 1) not in Ps: s.p(x, y, C[3])
+            reg82('hc_' + p, s)
+        elif cape:
             s = new(); C = ramp4(cape)
             P = polyp([(9.4, 12.4), (17, 12.4), (16.6, 20), (15.6, 31.4), (11, 32.2), (6.4, 31.2), (6.6, 22), (8.2, 15)])
             band(s, P, C, 1, (.36, .8))
@@ -792,12 +1019,13 @@ def _H82c():
             for (x, y) in P:
                 if (x, y + 1) not in set(P): s.p(x, y, C[3])
             reg82('hc_' + p, s)
-        if crest:
+        if crest and not bk():                                                                             # (a crest reads the same from behind)
             s = new(); C = ramp4(crest)
             for (x, y, c) in ((13, 3, 0), (12, 2, 0), (11, 2, 1), (10, 2, 1), (9, 3, 1), (8, 4, 2), (12, 1, 1), (11, 1, 2), (9, 2, 2), (8, 3, 3), (7, 5, 3), (13, 2, 1)): s.p(x, y, C[c])
             reg82('hp_' + p, s)
-    globals()['_H82_META']['cover'] = COVER
-    globals()['_H82_META']['paths'] = {p: [1 if c else 0, 1 if cr else 0] for p, (c, cr) in PATHS.items()}
+    if not bk():
+        globals()['_H82_META']['cover'] = COVER
+        globals()['_H82_META']['paths'] = {p: [1 if c else 0, 1 if cr else 0] for p, (c, cr) in PATHS.items()}
 
 _H82c()
 
@@ -805,6 +1033,7 @@ _H82c()
 def _H82d():
     K = _H82_KIT; seg, ell, polyp, band, limb, blob, poly, lit, dots, line, rows, new, reg82, hexmix, ramp4 = (K[k] for k in
         ('seg', 'ell', 'polyp', 'band', 'limb', 'blob', 'poly', 'lit', 'dots', 'line', 'rows', 'new', 'reg82', 'hexmix', 'ramp4'))
+    bk = K['bk']
     G = _H82_GEAR; OUT = G['OUT']
     # materials by rarity: com rusted iron and old wood; unc plain iron; rar blued steel and silver; epi bright steel, gold
     # and a gem; the uniques' legendary gilded with ember runes, ancestral blackened with red gold and crimson runes
@@ -937,6 +1166,17 @@ def _H82d():
         if var == 'heater': pts = [(3.4, 15), (10.6, 15), (10.8, 21), (9.2, 25.6), (7, 27.6), (4.8, 25.6), (3.2, 21)]
         elif var == 'kite': pts = [(3.6, 13.6), (10.4, 13.6), (10.6, 18), (9, 25), (7, 31), (5, 25), (3.4, 18)]
         else: pts = None
+        if pts and bk():                                                                                     # from behind: its back, planks, the arm straps and the guige
+            P = set(polyp(pts)); W = M['w']; band(s, P, W, 0, (.32, .7))
+            for x in range(4, 11, 2):
+                for y in range(13, 32):
+                    if (x, y) in P and (x - 1, y) in P: s.p(x, y, W[2])
+            for (x, y) in P:
+                if (x - 1, y) not in P or (x + 1, y) not in P or (x, y - 1) not in P or (x, y + 1) not in P: s.p(x, y, T[1] if (x - 1, y) not in P or (x, y - 1) not in P else T[2])
+            for yy in (17, 22):
+                for x in range(5, 10): s.p(x, yy, '#4a2c18' if x % 4 else '#a8a090')                          # the enarmes
+            s.p(5, 15, '#3a2414'); s.p(9, 15, '#3a2414')
+            return
         if pts:
             P = set(polyp(pts)); band(s, P, F if mat != 'com' else M['w'], 0, (.32, .7))
             if mat == 'com':
@@ -970,6 +1210,14 @@ def _H82d():
         if b == 3: s.p(10, 22, M['t'][1]); s.p(10, 23, M['t'][2])                                            # a clasp
     def quiver(s, mat, b, glow=None):
         M = MAT[mat]; L = ['#c8925e', '#9a6a40', '#6c4628', '#46301e'] if mat in ('com', 'unc') else ramp4(hexmix(M['f'][1], '#6a4028', .5))
+        if bk():                                                                                             # from behind: slung across the back, hip to shoulder, the strap over it
+            band(s, seg(10.6, 24.4, 15.4, 13.4, 1.5), L, 0)
+            for (x, y) in seg(10.6, 24.4, 15.4, 13.4, .3)[::3]: s.p(x, y, M['t'][1] if b >= 2 else L[3])
+            line(s, 9, 14, 16, 22, ['#5a3a22', '#46301e'][0])
+            for i, (x, y) in enumerate(((15, 12), (16, 11), (14, 11), (15, 10), (16, 10), (17, 11))):
+                if glow: lit(s, x, y, glow[i % 2])
+                else: s.p(x, y, ['#f0ece0', '#c83a3a', '#e8e0d0', '#5a5a64'][i % 4])
+            return
         band(s, seg(7.2, 24.6, 10, 13.6, 1.5), L, 1)
         for (x, y) in seg(7.2, 24.6, 10, 13.6, .3)[::3]: s.p(x, y, M['t'][1] if b >= 2 else L[3])
         for i, (x, y) in enumerate(((9, 12), (10, 11), (11, 12), (10, 10), (11, 10), (12, 11))):                 # the fletchings
@@ -986,6 +1234,11 @@ def _H82d():
         if b >= 2: s.p(int(HX), 18, M['t'][1])
     def lute(s, var, mat, b, strings=None):
         M = MAT[mat]; W2 = M['w'] if mat != 'com' else ['#c68e5a', '#9c6a3e', '#744a28', '#4a2c16']
+        if var == 'lute' and bk():                                                                           # from behind: the neck and pegbox over the shoulder, the strap down the back
+            for i in range(2, 7): s.p(int(13 - i*.9), int(20 - i*.85), W2[2])
+            band(s, [(7, 13), (6, 13), (6, 14), (7, 14)], W2, 0); s.p(6, 12, W2[1])
+            line(s, 9, 14, 16, 22, '#5a3a22'); s.p(16, 23, W2[1]); s.p(17, 23, W2[2])
+            return
         if var == 'lute':
             band(s, ell(14.6, 21.6, 2.8, 2.4), W2)                                                           # the bowl across the belly
             lit(s, 14, 21, '#2a1a10') if False else s.p(14, 21, W2[3])                                     # the rose
@@ -1105,8 +1358,30 @@ def _H82d():
                 if u == 'kingsbane' and r == 'leg': continue
                 for cls in clss:
                     s = new(); fn(s, r); reg82('%s_%s_u_%s_%s' % (p, cls, u, r), s)
+    def off_backs():
+        """the back pass (iq-m5-191): the off-hands that look different from behind (a quiver slung on the back, a
+        shield's back, a lute's neck over the shoulder); the rest (tomes, hatchets, daggers, a harp at the side) read the same"""
+        BACK_O = ('shield', 'quiver', 'lute')
+        for cls, kinds in OFFS.items():
+            for kind in kinds:
+                if kind not in BACK_O: continue
+                for var in O_KINDS[kind]:
+                    if var == 'harp' or var == 'buckler': continue
+                    for mat in MATS:
+                        for b in (1, 2, 3):
+                            s = new(); draw_o(s, cls, kind, var, mat, b); reg82('ho_%s_%s_%s_%s_%d' % (cls, kind, var, mat, b), s)
+        for cls, kinds in OLDO.items():
+            for kind in kinds:
+                if kind not in BACK_O: continue
+                for r in ('unc', 'rar', 'epi', 'leg', 'anc'):
+                    m, b = MATOF[r]; s = new(); draw_o(s, cls, kind, O_KINDS[kind][0], m, b); reg82('ho_%s_%s_%s' % (cls, kind, r), s)
+        for u in ('orra', 'endless', 'silverstring'):
+            fn, clss = UO[u]
+            for r in ('leg', 'anc'):
+                for cls in clss:
+                    s = new(); fn(s, r); reg82('ho_%s_u_%s_%s' % (cls, u, r), s)
     globals()['_H82_ARMS'] = dict(MAT=MAT, sword=sword, axe=axe, mace=mace, dagger=dagger, staff=staff, bow=bow, shield=shield, tome=tome, quiver=quiver, hatchet=hatchet, lute=lute,
-        UW=UW, UO=UO, W_KINDS=W_KINDS, O_KINDS=O_KINDS)
+        UW=UW, UO=UO, W_KINDS=W_KINDS, O_KINDS=O_KINDS, off_backs=off_backs)
 
 _H82d()
 
@@ -1114,6 +1389,7 @@ _H82d()
 def _H82e():
     K = _H82_KIT; seg, ell, polyp, band, limb, blob, poly, lit, dots, line, rows, new, reg82, hexmix, ramp4 = (K[k] for k in
         ('seg', 'ell', 'polyp', 'band', 'limb', 'blob', 'poly', 'lit', 'dots', 'line', 'rows', 'new', 'reg82', 'hexmix', 'ramp4'))
+    bk = K['bk']
     G = _H82_GEAR; P = _H82_PEOPLE
     STEEL, TRIM, LINEN, LEATH, DLEATH, FURR, TROUS, WOOLD, HEMP, legs, shoes, torso, skirt, belt, mail, FAR, LEGF, LEGN = (G[k] for k in
         ('STEEL', 'TRIM', 'LINEN', 'LEATH', 'DLEATH', 'FURR', 'TROUS', 'WOOLD', 'HEMP', 'legs', 'shoes', 'torso', 'skirt', 'belt', 'mail', 'FAR', 'LEGF', 'LEGN'))
@@ -1121,16 +1397,21 @@ def _H82e():
     NEARH = [(17.4, 14.2, 18.1, 18.4), (18.1, 18.6, 18.5, 21.8)]; HANDH = (18.6, 22.8)        # the near arm hanging, the hand at the hip
     def person(s, K_, face, hang=True):
         """the plain person with the near arm hanging (townsfolk), or forward (as the heroes)"""
+        kf, kn = (0, 1) if bk() else (1, 0)                                                                 # (from behind the far arm is the near one)
         limb(s, 11.6, 24.4, 11.4, 28.6, 1.45, K_, 1); limb(s, 11.4, 28.8, 11.2, 32.6, 1.05, K_, 1)
-        band(s, [(10, 33), (11, 33), (12, 33), (10, 34), (11, 34), (12, 34), (13, 34)], K_, 1)
-        limb(s, 9.6, 14.2, 8.9, 18.4, 1.05, K_, 1); limb(s, 8.9, 18.6, 8.6, 21.6, .9, K_, 1); blob(s, 8.7, 22.6, 1.15, 1.05, K_, 1)
+        band(s, [(10, 33), (11, 33), (12, 33), (10, 34), (11, 34), (12, 34)] + ([] if bk() else [(13, 34)]), K_, 1)
+        if bk(): limb(s, *NEARH[0], 1.1, K_, kn); limb(s, *NEARH[1], .95, K_, kn); blob(s, HANDH[0], HANDH[1], 1.1, 1.05, K_, kn)
+        limb(s, 9.6, 14.2, 8.9, 18.4, 1.05, K_, kf); limb(s, 8.9, 18.6, 8.6, 21.6, .9, K_, kf); blob(s, 8.7, 22.6, 1.15, 1.05, K_, kf)
         poly(s, [(10, 12.6), (16.8, 12.6), (17.6, 14.2), (16.9, 18.6), (16.3, 21.5), (16.7, 24.8), (10.4, 24.8), (10.6, 21.5), (10.4, 18.6), (9.7, 14.2)], K_)
         limb(s, 14.9, 24.4, 15.2, 28.6, 1.5, K_); limb(s, 15.2, 28.8, 15.1, 32.6, 1.1, K_)
-        band(s, [(14, 33), (15, 33), (16, 33), (14, 34), (15, 34), (16, 34), (17, 34)], K_)
-        limb(s, *NEARH[0], 1.1, K_); limb(s, *NEARH[1], .95, K_); blob(s, HANDH[0], HANDH[1], 1.1, 1.05, K_)
+        band(s, [(14, 33), (15, 33), (16, 33), (14, 34), (15, 34), (16, 34)] + ([] if bk() else [(17, 34)]), K_)
+        if not bk(): limb(s, *NEARH[0], 1.1, K_); limb(s, *NEARH[1], .95, K_); blob(s, HANDH[0], HANDH[1], 1.1, 1.05, K_)
         for y in (11, 12): dots(s, [(12, y), (13, y), (14, y)], K_[2])
+        if bk():
+            for y in range(15, 22): s.p(13, y, K_[2])                                                        # the spine, the shoulder blades
+            s.p(11, 15, K_[0]); s.p(15, 15, K_[2])
     def sleeve(s, side, R, to='wrist', r=.3, cuff=None):
-        segs = FAR if side == 'far' else NEARH; kk = 1 if side == 'far' else 0; Q = set()
+        segs = FAR if side == 'far' else NEARH; kk = 1 if side == ('near' if bk() else 'far') else 0; Q = set()
         if to in ('elbow', 'wrist', 'bell'): Q |= set(seg(*segs[0], 1.05 + r))
         if to in ('wrist', 'bell'): Q |= set(seg(*segs[1], .9 + r))
         if to == 'bell': Q |= set(ell(segs[1][2], segs[1][3] - .2, 1.6, 1.3))
@@ -1138,10 +1419,35 @@ def _H82e():
         if cuff: s.p(int(segs[1][2]), int(segs[1][3]), cuff)
         return Q
     def apron(s, C, top=19, bottom=30):
+        if bk():                                                                                            # from behind: only its strings, tied in a bow at the small of the back
+            y = max(top, 20) if top > 16 else 21
+            for x in range(10, 17): s.p(x, y, C[1] if x < 13 else C[2])
+            for (x, yy, c) in ((12, y - 1, 0), (14, y - 1, 1), (12, y + 1, 1), (14, y + 1, 2), (13, y + 2, 2), (13, y + 3, 3)): s.p(x, yy, C[c])
+            if top < 16:                                                                                     # a bib apron's strap over the nape
+                for (x, yy) in ((12, 12), (13, 12), (14, 12), (12, 13), (14, 13)): s.p(x, yy, C[2])
+            return set()
         A = polyp([(11.4, top), (16.2, top), (16.6, bottom), (11, bottom)]); band(s, A, C, 0, (.34, .74))
         for x in range(11, 17): s.p(x, top, C[2])
         return set(A)
     def hat(s, kind, C):
+        if bk():                                                                                            # from behind (iq-m5-191)
+            if kind == 'cap':
+                band(s, polyp([(9.4, 7.4), (10.4, 4.4), (14.6, 4), (16.6, 6), (16.6, 7.4)]), C); s.p(13, 7, C[2]); return       # no peak
+            if kind == 'coif':
+                band(s, polyp([(9.2, 12), (9.4, 6.2), (11, 4.2), (14.6, 4), (16.6, 6.2), (16.8, 10.4), (15.6, 12.4), (12.6, 12.6)]), C)   # the whole head, gathered at the nape
+                for y in range(5, 11): s.p(13, y, C[2])
+                return
+            if kind == 'wimple':
+                band(s, polyp([(8.8, 14), (9, 6.2), (11, 3.8), (14.8, 3.8), (16.8, 6.2), (17, 9.6), (17.4, 14.2), (15, 16), (11, 16)]), C)   # the veil down the back
+                for (x0, y0) in ((11, 9), (14, 9)): line(s, x0, y0, x0, 15, C[2])
+                return
+            if kind == 'bandana':
+                band(s, polyp([(9.6, 7), (10.4, 4.6), (14.6, 4.2), (16.6, 6.4), (16.4, 7.4)]), C); s.p(12, 8, C[1]); s.p(13, 8, C[2]); s.p(12, 9, C[2]); s.p(13, 10, C[3]); return   # its knot and tails
+            if kind == 'leather':
+                band(s, polyp([(9.6, 7.2), (10.4, 4.6), (14.6, 4.2), (16.8, 6.4), (17.2, 7.2)]), C); lit(s, 14, 3, '#fff6c8'); return     # the candle's flame over the crown
+            if kind == 'circlet':
+                for x in range(10, 17): s.p(x, 6, C[1] if x < 14 else C[2])
+                return
         if kind == 'straw':
             band(s, polyp([(7.4, 6.4), (18.6, 6.4), (17.4, 7.6), (8.6, 7.6)]), C, 1); band(s, polyp([(10, 6.6), (11, 4.2), (15, 4.2), (16, 6.6)]), C)
             for x in range(10, 17): s.p(x, 6, C[2] if x % 2 else C[1])
@@ -1190,6 +1496,12 @@ def _H82e():
             if C: dots(s, [(18, int(hy)), (19, int(hy)), (20, int(hy) - 1)], C)
         elif kind == 'book':
             band(s, [(x, y) for y in range(21, 25) for x in range(17, 20)], ['#a83a3a', '#7a2a2a', '#521c20', '#341218']); s.p(20, 22, '#efe6cc'); s.p(20, 23, '#efe6cc')
+        elif kind == 'lute' and bk():                                                                        # from behind: its neck over the shoulder, its strap down the back
+            W2 = ['#e0a86a', '#b07a40', '#7c5028', '#4e3018']
+            for i in range(2, 7): s.p(int(13.6 - i*.9), int(20.4 - i*.85), W2[2])
+            band(s, [(7, 13), (7, 14), (8, 14)], W2, 0); line(s, 9, 14, 16, 22, '#5a3a22')
+        elif kind == 'satchel' and bk():
+            line(s, 16, 13, 10, 21, '#6c4628'); band(s, [(x, y) for y in range(21, 25) for x in range(15, 19)], LEATH['unc'], 1)   # its strap over the back, the bag at the hip
         elif kind == 'lute':
             W2 = ['#e0a86a', '#b07a40', '#7c5028', '#4e3018']; band(s, ell(15.4, 21.6, 2.6, 2.2), W2); s.p(15, 21, W2[3])
             for i in range(1, 7): s.p(int(13.6 - i*.9), int(20.4 - i*.85), W2[2])
@@ -1230,12 +1542,17 @@ def _H82e():
         if apron_c: apron(s, apron_c, 20, 31)
         belt(s, ramp4(hexmix(C[1], '#3a2a24', .5)), 20, None, 11, 17)
         sleeve(s, 'near', C, 'wrist')
-        if shawl:
+        if shawl and bk():                                                                                  # from behind: the shawl falls to a point down the back
+            Sh = polyp([(8.6, 12.4), (17.6, 12.4), (18.2, 15.2), (13.4, 20.4), (8.4, 15.8)]); band(s, Sh, shawl)
+            if trim: s.p(13, 19, trim[0]); s.p(13, 20, trim[1])
+        elif shawl:
             Sh = polyp([(8.6, 12.4), (17.6, 12.4), (18.4, 15.2), (13.4, 17.4), (8.4, 16)]); band(s, Sh, shawl)
             if trim: s.p(13, 16, trim[0]); s.p(13, 17, trim[1])
     def tunic(s, C, Tr=TROUS, sl='wrist', length=27.2, shoe=None, belt_c=None):
         legs(s, Tr, 0)
         sleeve(s, 'far', C, sl); torso(s, C, 0, .3); skirt(s, C, length, .6, top=21)
+        if bk():
+            for y in range(14, 21): s.p(13, y, C[2])                                                         # from behind: the tunic's back seam
         belt(s, belt_c or DLEATH, 21, ('#d8c8a0', '#a8946a'))
         shoes(s, shoe or LEATH['unc'])
         sleeve(s, 'near', C, sl)
@@ -1244,12 +1561,20 @@ def _H82e():
         for (x0, y0) in ((11, 24), (14, 25)): line(s, x0, y0, x0, 33, C[2])
         belt(s, belt_c or HEMP, 20, None, 10, 17); s.p(16, 21, (belt_c or HEMP)[1]); s.p(16, 22, (belt_c or HEMP)[2])
         shoes(s, ramp4('#5a4a44')); sleeve(s, 'near', C, 'bell')
+        if bk():                                                                                            # from behind: the robe's hood lying down
+            hd = polyp([(10.2, 12), (16.2, 12), (15.8, 14.8), (13.2, 17.6), (10.6, 14.8)]); Hs = set(hd); band(s, hd, C, 0)
+            for (x, y) in Hs:
+                if (x, y + 1) not in Hs: s.p(x, y, C[3])
+            s.p(13, 14, C[2])
     R = ramp4
+    def front(fn):
+        """a detail only on the front (a nurse's cross on her apron, a steward's chain, laces): left off the back"""
+        return (lambda s: None) if bk() else fn
     def make(name, tone, face, hair, col, beard, outfit, headwear=None, hold=None, child=False, after=None):
         s = new(); Kt = TONES[tone]
         person(s, Kt, face); P['head'](s, Kt, face, tone)
         outfit(s)
-        if beard: BEARDS[beard](s, HAIRC[col])
+        if beard and not bk(): BEARDS[beard](s, HAIRC[col])                                            # (a beard is hidden from behind)
         if hair:
             if headwear and headwear[0] not in ('circlet',):
                 s2 = new(); HAIRS[hair](s2, HAIRC[col]); P['under_cap'](s2)
@@ -1302,16 +1627,16 @@ def _H82e():
      ('tf_scholar', 'olive', 'ml', 'crop', 'black', 'short', lambda s: robe(s, R('#3a3a4a'), R('#6a5a4a')), ('cap', '#2a2a34'), 'book'),
      ('tf_sailor', 'tan', 'mj', 'curly', 'dark', 'stubble', lambda s: (tunic(s, R('#ece6d6'), R('#3a4a6a'), 'elbow', 25), [s.p(x, y, '#3a5a9a') for y in (15, 17, 19, 21) for x in range(10, 17) if s.get(x, y)]), ('bandana', '#c83a3a'), None),
      ('tf_nun', 'pale', 'f', None, 'brown', None, lambda s: robe(s, R('#3a3640'), R('#5a5458')), ('wimple', R('#f4f0e6')), None),
-     ('tf_wench', 'fair', 'fr', 'bun', 'auburn', None, lambda s: (dress(s, R('#8a3a3a'), R('#f2ecdc')), band(s, polyp([(10.6, 12.6), (16.4, 12.6), (16.2, 14.4), (10.8, 14.4)]), R('#f2ecdc')), [s.p(13, y, '#4a2a24') for y in (15, 17, 19)]), None, 'tankard'),
+     ('tf_wench', 'fair', 'fr', 'bun', 'auburn', None, lambda s: (dress(s, R('#8a3a3a'), R('#f2ecdc')), band(s, polyp([(10.6, 12.6), (16.4, 12.6), (16.2, 14.4), (10.8, 14.4)]), R('#f2ecdc')), front(lambda s: [s.p(13, y, '#4a2a24') for y in (15, 17, 19)])(s)), None, 'tankard'),
      ('tf_lamplighter', 'fair', 'ml', 'crop', 'grey', 'stubble', lambda s: tunic(s, R('#3a3a48'), R('#2a2a34'), 'wrist', 29), ('cap', '#2a2a34'), 'pole'),
      ('tf_porter', 'brown', 'm', 'crop', 'dark', None, lambda s: tunic(s, R('#9a7a5a'), R('#5a5040')), None, 'crate'),
      # (new, iq-m5-082) the courtesans of the inns: tasteful, gowned, a shawl over the shoulders
      ('tf_courtesan', 'olive', 'f', 'long', 'black', None, lambda s: dress(s, R('#7a1e36'), None, R('#e8c060'), True, R('#e8c060')), None, 'flowers'),
      ('tf_courtesan_b', 'fair', 'fr', 'bun', 'golden', None, lambda s: dress(s, R('#2a6a6a'), None, R('#d8c8e8'), True, R('#e8c060')), ('circlet', R('#e8c060')), None),
      # nurses and the spa's attendants
-     ('np_nurse_a', 'fair', 'f', 'bun', 'ginger', None, lambda s: (dress(s, R('#6a8ac8'), W_), [s.p(x, y, '#d03a3a') for (x, y) in ((13, 23), (13, 22), (13, 24), (12, 23), (14, 23))]), ('coif', '#f4f0e6'), None),
-     ('np_nurse_b', 'tan', 'fr', 'tied', 'dark', None, lambda s: (dress(s, R('#6a8ac8'), W_), [s.p(x, y, '#d03a3a') for (x, y) in ((13, 23), (13, 22), (13, 24), (12, 23), (14, 23))]), ('coif', '#f4f0e6'), None),
-     ('np_nurse_c', 'dark', 'f', 'bun', 'black', None, lambda s: (dress(s, R('#6a8ac8'), W_), [s.p(x, y, '#d03a3a') for (x, y) in ((13, 23), (13, 22), (13, 24), (12, 23), (14, 23))]), ('coif', '#f4f0e6'), None),
+     ('np_nurse_a', 'fair', 'f', 'bun', 'ginger', None, lambda s: (dress(s, R('#6a8ac8'), W_), front(lambda s: [s.p(x, y, '#d03a3a') for (x, y) in ((13, 23), (13, 22), (13, 24), (12, 23), (14, 23))])(s)), ('coif', '#f4f0e6'), None),
+     ('np_nurse_b', 'tan', 'fr', 'tied', 'dark', None, lambda s: (dress(s, R('#6a8ac8'), W_), front(lambda s: [s.p(x, y, '#d03a3a') for (x, y) in ((13, 23), (13, 22), (13, 24), (12, 23), (14, 23))])(s)), ('coif', '#f4f0e6'), None),
+     ('np_nurse_c', 'dark', 'f', 'bun', 'black', None, lambda s: (dress(s, R('#6a8ac8'), W_), front(lambda s: [s.p(x, y, '#d03a3a') for (x, y) in ((13, 23), (13, 22), (13, 24), (12, 23), (14, 23))])(s)), ('coif', '#f4f0e6'), None),
      ('np_spa_a', 'olive', 'f', 'bun', 'brown', None, lambda s: robe(s, R('#f2ecdc'), R('#9ac0a0')), None, 'towel'),
      ('np_spa_b', 'brown', 'fr', 'tied', 'black', None, lambda s: robe(s, R('#f2ecdc'), R('#9ac0a0')), None, 'towel'),
     ]
@@ -1322,11 +1647,11 @@ def _H82e():
      ('clerk', [('pale', 'ml', 'crop', 'grey', None), ('fair', 'f', 'bun', 'auburn', None)], lambda s: robe(s, R('#2e3446'), R('#6a5a4a')), None, 'quill'),
      ('courier', [('tan', 'm', 'wavy', 'brown', None), ('fair', 'f', 'tied', 'flaxen', None)], lambda s: tunic(s, R('#5a6a3a'), R('#4a4652'), 'wrist', 27, LEATH['epi']), ('cap', '#3a4a2a'), 'satchel'),
      ('scout', [('olive', 'ml', 'crop', 'dark', 'stubble'), ('fair', 'f', 'tied', 'brown', None)], lambda s: tunic(s, R('#3e5a34'), R('#4a443a')), ('coif', '#3e5a34'), 'staff'),
-     ('aide', [('fair', 'fr', 'bun', 'brown', None), ('brown', 'm', 'crop', 'black', None)], lambda s: (tunic(s, R('#ece6d6'), R('#6a8ac8')), [s.p(x, y, '#d03a3a') for (x, y) in ((13, 17), (13, 16), (13, 18), (12, 17), (14, 17))]), None, None),
+     ('aide', [('fair', 'fr', 'bun', 'brown', None), ('brown', 'm', 'crop', 'black', None)], lambda s: (tunic(s, R('#ece6d6'), R('#6a8ac8')), front(lambda s: [s.p(x, y, '#d03a3a') for (x, y) in ((13, 17), (13, 16), (13, 18), (12, 17), (14, 17))])(s)), None, None),
      ('apprentice', [('fair', 'y', 'curly', 'ginger', None), ('tan', 'y', 'tied', 'black', None)], lambda s: (tunic(s, R('#8a7a68'), TROUS, 'elbow'), apron(s, R('#7a5a3a'), 16, 28)), None, 'hammer'),
      ('groom', [('tan', 'mj', 'crop', 'brown', 'short'), ('fair', 'f', 'braids', 'auburn', None)], lambda s: tunic(s, R('#6a5a3a'), R('#4a443a'), 'elbow'), None, 'brush'),
      ('gardener', [('brown', 'ml', 'crop', 'grey', 'short'), ('fair', 'fr', 'bun', 'brown', None)], lambda s: (tunic(s, R('#7a8a5a'), R('#5a5040')), apron(s, R('#9a7a54'), 20, 29)), ('straw', '#e8c878'), 'trowel'),
-     ('steward', [('fair', 'mo', 'crop', 'grey', 'short'), ('pale', 'ml', 'crop', 'white', 'full')], lambda s: (robe(s, R('#2e2a3e'), R('#6a5a4a')), [s.p(x, y, '#e8c860') for (x, y) in ((11, 13), (12, 14), (13, 15), (14, 14), (15, 13))]), None, 'keys'),
+     ('steward', [('fair', 'mo', 'crop', 'grey', 'short'), ('pale', 'ml', 'crop', 'white', 'full')], lambda s: (robe(s, R('#2e2a3e'), R('#6a5a4a')), front(lambda s: [s.p(x, y, '#e8c860') for (x, y) in ((11, 13), (12, 14), (13, 15), (14, 14), (15, 13))])(s)), None, 'keys'),
      ('squire', [('fair', 'y', 'crop', 'brown', None), ('olive', 'y', 'tied', 'black', None)], lambda s: (mail(s, torso(s, R('#8c929e'), 0, .3), STEEL['unc']), tunic(s, R('#3a5a9a'), R('#6a6470'), 'wrist', 26.6)), None, None),
     ]
     for (name, tone, face, hair, col, beard, outfit, hw, hold, *rest) in NPC:
@@ -1341,6 +1666,7 @@ _H82e()
 def _H82f():
     K = _H82_KIT; seg, ell, polyp, band, limb, blob, poly, lit, dots, line, rows, new, reg82, hexmix, ramp4 = (K[k] for k in
         ('seg', 'ell', 'polyp', 'band', 'limb', 'blob', 'poly', 'lit', 'dots', 'line', 'rows', 'new', 'reg82', 'hexmix', 'ramp4'))
+    bk = K['bk']
     A = _H82_ARMS; MAT = A['MAT']; G = _H82_GEAR
     from PIL import Image as _I
     def P5(M): return M if len(M) < 5 else [M[0], M[1], M[3], M[4]]

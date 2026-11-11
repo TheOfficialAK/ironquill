@@ -8,13 +8,16 @@
    view/rigdata.js (head, torso, the near arm with the weapon and gloves, the far arm and cloak, two legs, the off-hand);
    a pose moves them a pixel at a time and turns the weapon arm about the shoulder. Each pose's frame is painted once,
    lit like every other figure (look C: gfx/depth.js) and kept in an LRU by look, view, pose, frame and facing, so a
-   crowd costs one drawImage a figure. Seen from behind (walking up the screen) the face is covered by the back of the
-   head and the weapon goes behind the body.
+   crowd costs one drawImage a figure. Seen from behind (walking up the screen) a hero or one of the people is drawn from
+   their true back (iq-m5-191, tools/art/backs191.py: each layer's `<name>_bk`, composed by backLayers) and the weapon
+   goes behind the body; a look with no drawn back (the monsters) keeps the old way, its face covered by the back of the
+   head (backData).
 
    Cosmetic only: it reads what the unit shows (moving, its walk, its attack and cast timers, hit, downed, the leap's
    height, its work) and keeps its own clock per unit in a WeakMap; the sim's state is never written. ANIM.on = false
    brings back the old drawing (view/world.js). */
 import { META, atlas } from '../gfx/draw.js';
+import { backLayers } from './backs.js';
 import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
@@ -83,6 +86,8 @@ function buildLook(layers, key, build){
   const body = squat(rebuild(comp(bodyN), B0[0], B0[1], AX, cutY), AY, sq && PROP.cuts[fam], fam), weap = shift(comp(weapN), B0[1], -B0[0] + dw), off = shift(comp(offN), 0, -B0[0] + dof);
   const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
   const D = rd(body).getImageData(0, 0, CW, CH);
+  // the true back (iq-m5-191): the same layers' backs, built the same way (the build's rows and columns, the sturdier cut)
+  const backN = !GAITS.includes(fam) && (fam === 'hero' || fam === 'person' || fam === 'child') ? backLayers(bodyN) : null, offB = backN && offN.length ? backLayers(offN) : null;
   let top = CH, bot = 0, x0 = CW, x1 = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (D.data[(y*CW + x)*4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
   L.box = [x0 - AX, top - AY, x1 - AX, bot - AY]; L.darkRow = Math.floor((top - AY)*.36);      // the lower third a little darker (as gfx/depth.js lights a figure)
   L.D = D; L.sets = {};      // the lit parts for each view and facing, cut when first wanted (setOf)
@@ -94,7 +99,12 @@ function buildLook(layers, key, build){
     if (sq){ const m = y => squatY(y, fam); F = Object.assign({}, F, {head: m(F.head), arm: [F.arm[0], m(F.arm[1]), m(F.arm[2])], pivot: [F.pivot[0], m(F.pivot[1])], back: [F.back[0], m(F.back[1]), m(F.back[2])], legs: m(F.legs),
       hand: F.hand && [F.hand[0], m(F.hand[1])], far: F.far && [F.far[0], m(F.far[1])], near: F.near && [F.near[0], m(F.near[1])], sitDrop: fam === 'child' ? Math.max(1, (F.sitDrop || 2) - 1) : PROP.sitDrop, kneel: fam === 'child' ? 2 : PROP.kneel}); }      // the rig's rows on the sturdier figure
     if (fam === 'person' && STIFF.test(layers[0])) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a long thing held (a spear, a pole, a fork, a staff) keeps the arm still, so it never breaks at the shoulder
-    L.F = F; L.B = backData(L, D); L.back = !!L.B;
+    // the back is composed only when first seen from behind (backOf), so a look never seen walking away costs nothing more
+    L.F = F; L.B = backN ? true : backData(L, D); L.back = !!L.B; L.trueBack = !!backN;
+    if (backN) L.mkB = () => { const DB = rd(squat(rebuild(comp(backN), B0[0], B0[1], AX, cutY), AY, sq && PROP.cuts[fam], fam)).getImageData(0, 0, CW, CH), b = L.box;
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (DB.data[(y*CW + x)*4 + 3] > 40){ b[0] = Math.min(b[0], x - AX); b[2] = Math.max(b[2], x - AX); b[1] = Math.min(b[1], y - AY); b[3] = Math.max(b[3], y - AY); }      // (the box holds the back too)
+      if (off && offB && offB.join() !== offN.join()) L.OB = rd(shift(comp(offB), 0, -B0[0] + dof)).getImageData(0, 0, CW, CH);      // an off-hand seen from behind (a quiver on the back, a shield's back)
+      L.mkB = null; return DB; };
   }
   L.weap = weap && crop(weap);
   if (off) L.OD = rd(off).getImageData(0, 0, CW, CH);
@@ -111,9 +121,12 @@ function buildLook(layers, key, build){
    wanted; null when the frame's budget is spent (the figure is drawn the old way this frame) */
 function setOf(L, view, flip, now){
   const k = (view === 'back' && L.B ? 'b' : 'f') + (flip ? '1' : '0'); if (L.sets[k]) return L.sets[k];
-  if (!spend(now)) return null; const t0 = performance.now(), src = k[0] === 'b' ? L.B : L.D, lit = lightData(L, src, flip);
+  if (!spend(now)) return null; const t0 = performance.now();
+  if (k[0] === 'b' && L.B === true) L.B = L.mkB();      // (the true back, composed the first time it is wanted)
+  const src = k[0] === 'b' ? L.B : L.D, lit = lightData(L, src, flip);
   const S = L.gait ? gaitParts(L, lit) : figureParts(L, lit, L.F);
-  S.off = L.OD ? part(L, lightData(L, L.OD, flip), () => true, true) : null;
+  const OD = k[0] === 'b' && L.OB ? L.OB : L.OD;
+  S.off = OD ? part(L, lightData(L, OD, flip), () => true, true) : null;
   const dt = performance.now() - t0; RIG_BUDGET.left -= dt; ANIM.sets++; ANIM.setMs += dt; return (L.sets[k] = S);
 }
 /* a canvas cropped to what it holds: {c, x, y} (its top-left in the look's canvas), or null when empty */
@@ -413,10 +426,11 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     const t0 = performance.now(), had = LOOKS.has(key); L = lookOf(layers); if (!had) RIG_BUDGET.left -= performance.now() - t0; BYARR.set(layers, L); }
   if (!L) return null;
   o = o || {}; const s = stateOf(e, now), flip = fc < 0, A = e.anim || {}, moving = !!o.moving;
-  // a crowd (townsfolk, the household, nurses: L.crowd) walks on four of the six steps, breathes on two, and is seen from
-  // the front, so a great city's hundreds of people want a third as many frames painted (view/rig.js RIG_BUDGET)
+  // a crowd (townsfolk, the household, nurses: L.crowd) walks on four of the six steps and breathes on two, so a great
+  // city's hundreds of people want a third as many frames painted (view/rig.js RIG_BUDGET); since iq-m5-191 it is seen
+  // from behind too, from its true back, walking up the screen (a look with only the old covered face keeps to the front)
   const crowd = L.fam === 'person' || L.fam === 'child';
-  let P = null, pk = '', sq = null, rot = 0, view = L.gait || !L.back || crowd ? 'front' : viewOf(s, e, o.dx || 0, o.dy || 0, now, moving);
+  let P = null, pk = '', sq = null, rot = 0, view = L.gait || !L.back || crowd && !L.trueBack ? 'front' : viewOf(s, e, o.dx || 0, o.dy || 0, now, moving);
   if (e.seatView != null && !moving && SIT_WORK.has(A.work)){ view = e.seatView === 'back' && L.back && !L.gait ? 'back' : 'front'; if (e.seatView === 'back' && view === 'front') e.noBack = true; }      // (a look with no back of its own is told so, and keeps to seats facing the eye, view/seating.js)      // sat facing the way the seat faces (iq-m5-068, view/seating.js)
   const speed = Math.hypot(o.dx || 0, o.dy || 0)/.05, cyc = (name, n, ph) => { const C = (L.gait ? GAIT : CYCLES)[name]; let i = ((Math.floor(ph*C.length) % C.length) + C.length) % C.length;
     if (crowd && (name === 'walk' || name === 'run')) i = [0, 0, 2, 3, 3, 5][i]; else if (crowd && name === 'idle') i = i < 2 ? 0 : 1; pk += name + i; return C[i]; };
