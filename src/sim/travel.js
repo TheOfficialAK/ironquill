@@ -7,7 +7,8 @@
 import { NODES, ROADS, weatherAt, pathLen } from './realm.js';
 import { RIVERS, SEA_LANES, COACH_LINES, TRAVEL, REGIONS, regionsAt, NORTH_ROADS, TRAILS, karrowWalked } from './world.js';
 import { hasPerk } from './houses.js';
-import { roadK, roadsKey } from './roads.js';      // the guild's paved roads and bridges (Treasury II, W4)
+import { roadK, roadsKey } from './roads.js';
+import { roadWeigh, roadTrue, roadTalesKey } from './roadtales.js';      // tales of the roads (iq-m5-265)      // the guild's paved roads and bridges (Treasury II, W4)
 import { roadLine, groundAt } from './roadline.js';      // the roads' own lines (iq-m5-067): walked along the curve the map draws
 
 const FOOT = 95;                                               // map px an hour on foot
@@ -62,10 +63,12 @@ function edgeHours(g, mode, len, dir, go){
    boats and ships may be used (a fare per hour of each, at local prices) */
 const PLANS = new Map();
 export function planTrip(g, a, b, paid, priceK, startPt, endPt){
-  const W = weatherAt(g), ck = [a, b, paid ? 1 : 0, W.k, W.sev, (g.realm || {}).stable || 0, hasPerk(g, 'coach') ? 1 : 0, startPt || '', endPt || '', Math.round((priceK || 1)*100), roadsKey(g), karrowWalked(g) ? 'u' : ''].join('|');
+  const W = weatherAt(g), ck = [a, b, paid ? 1 : 0, W.k, W.sev, (g.realm || {}).stable || 0, hasPerk(g, 'coach') ? 1 : 0, startPt || '', endPt || '', Math.round((priceK || 1)*100), roadsKey(g), karrowWalked(g) ? 'u' : '', roadTalesKey(g)].join('|');
   if (PLANS.has(ck)) return PLANS.get(ck);
   const out = plan0(g, a, b, paid, priceK, startPt, endPt); if (PLANS.size > 500) PLANS.clear(); PLANS.set(ck, out); return out;
 }
+/* a road tale in the Steward's reckoning (his weighing of the claim) and in the road's own hours (what is true) */
+const rtK = (g, a, b, mode) => mode === 'foot' || mode === 'coach' ? roadWeigh(g, a, b)*roadTrue(g, a, b) : 1;
 const ADJ = () => { if (ADJ.m) return ADJ.m; const m = new Map(); for (const e of edges()){ if (!m.has(e[0])) m.set(e[0], []); m.get(e[0]).push(e); } return (ADJ.m = m); };
 /* the way round (iq-m5-136, the user's point 12: a toll the Company will not pay): the quickest plan on foot from node a
    to node b that never uses the road between avoid[0] and avoid[1], or null when there is none. Not cached */
@@ -77,7 +80,7 @@ function plan0(g, a, b, paid, priceK, startPt, endPt, avoid){
     let k = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[k][0]) k = i; const [h, n, m] = Q.splice(k, 1)[0];
     const cur = best.get(key(n, m)); if (!cur || h > cur.h + 1e-9) continue; if (n === b) break;
     for (const e of ADJ().get(n) || []){ const [, to, mode, , dir, hl, go] = e; if (mode !== 'foot' && !paid) continue; if (e[7] === 'underway' && !karrowWalked(g)) continue; if (avoid && ((n === avoid[0] && to === avoid[1]) || (n === avoid[1] && to === avoid[0]))) continue;
-      const hh = h + edgeHours(g, mode, hl, dir, go)*roadK(g, n, to, mode) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
+      const hh = h + edgeHours(g, mode, hl, dir, go)*roadK(g, n, to, mode)*rtK(g, n, to, mode) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
       if (!best.has(kk) || hh < best.get(kk).h - 1e-9){ best.set(kk, {h: hh, prev: [n, m, e]}); Q.push([hh, to, mode]); } }
   }
   let end = null; for (const m of Object.keys(TRAVEL)){ const v = best.get(key(b, m)); if (v && (!end || v.h < end.v.h)) end = {m, v}; }
@@ -88,7 +91,7 @@ function plan0(g, a, b, paid, priceK, startPt, endPt, avoid){
   if (startPt && dist(startPt, NODES[a]) > .5) steps.unshift([null, a, 'foot', [startPt, NODES[a]], 0, dist(startPt, NODES[a]), goingOf([startPt, NODES[a]])]);
   if (endPt && dist(endPt, NODES[b]) > .5) steps.push([b, null, 'foot', [NODES[b], endPt], 0, dist(NODES[b], endPt), goingOf([NODES[b], endPt])]);
   const pts = [steps.length ? steps[0][3][0] : NODES[a]], legs = []; let hours = 0, fare = 0, len = 0;
-  for (const e of steps){ const [ea, eb, mode, epts, dir, hl, go] = e, el = pathLen(epts), eh = edgeHours(g, mode, hl, dir, go)*roadK(g, ea, eb, mode) + (legs.length && legs[legs.length - 1].mode !== mode && mode !== 'foot' ? TRAVEL[mode].board : !legs.length && mode !== 'foot' ? TRAVEL[mode].board : 0);
+  for (const e of steps){ const [ea, eb, mode, epts, dir, hl, go] = e, el = pathLen(epts), eh = edgeHours(g, mode, hl, dir, go)*roadK(g, ea, eb, mode)*(mode === 'foot' || mode === 'coach' ? roadTrue(g, ea, eb) : 1) + (legs.length && legs[legs.length - 1].mode !== mode && mode !== 'foot' ? TRAVEL[mode].board : !legs.length && mode !== 'foot' ? TRAVEL[mode].board : 0);
     for (let i = 1; i < epts.length; i++) pts.push(epts[i]);
     const last = legs[legs.length - 1];
     if (last && last.mode === mode){ last.h += eh; last.l += el; } else legs.push({mode, h: eh, l: el});

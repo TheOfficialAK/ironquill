@@ -17,6 +17,10 @@ import { SITES, siteById, dayNo } from './realm.js';
 import { famsOf } from './settings.js';
 import { FAMILIES, famGrade, bossSpec } from './monsters.js';
 
+/* the news of new tenants can be wrong about who they are (iq-m5-265, the user's tick): about one telling in four names
+   another family, from its own stream (never the talk's); the true family is never changed, and the Company sees for
+   itself when it next goes in (refillAfter). NEWS.wrong the rate */
+export const NEWS = {wrong: .25};
 export const REFILL = {quiet: 6, jitter: 3, newP: .25, near: 260, travel: [1, 3], speed: 120};      // quiet: days after a clear before it fills (6 to 8); newP: the share of resettlings that bring new tenants; near: how far (map units) a lair may send them from; speed: map units a day on the move
 /* each family as tenants, in words: [who they are, a few of them] */
 export const TENANT_WORDS = {undead: ['the restless dead', 'a few of the dead'], cultist: ['a cell of the Ashen Cult', 'hooded Cult folk'], beast: ['a pack of grave beasts', 'grave beasts'],
@@ -49,15 +53,22 @@ export function resettle(seed, s, clears){
 export function tenantsOf(g, s){ const st = g && g.realm && g.realm.sites[s.id], f = st && st.fill; return f && f.k === 'new' && f.at != null && dayNo(g) >= f.at && lasting(s) ? f.fam : null; }
 /* new tenants still on the road there (for the towns' news and the site's sheet) */
 export function tenantsComing(g, s){ const st = g && g.realm && g.realm.sites[s.id], f = st && st.fill; return f && f.k === 'new' && f.at != null && dayNo(g) < f.at ? f : null; }
+/* who the news says they are (pure, by seed, site and clears): the true family three times in four, else another its
+   country might send or its own kind */
+export function newsSaid(seed, s, clears, fam){ const r = rng(hashSeed('refillnews', seed >>> 0, s.id, clears || 0));
+  if (r() >= NEWS.wrong) return fam; const L = famsOf(s).filter(f => FAMILIES[f] && f !== fam); return L.length ? L[Math.floor(r()*L.length)] : fam; }
+/* the family the guild has been told of: the truth once seen, else the news (an older record: the truth) */
+const told = f => f.seen || !f.said ? f.fam : f.said;
+const wordsOf = fam => TENANT_WORDS[fam] || [FAMILIES[fam].plural, FAMILIES[fam].plural];
 const fromWords = f => f.from ? (siteById(f.from) || {name: 'a lair close by'}).name : f.wild;
 /* the site's sheet's line, once the guild has heard (the feed told it) */
 export function heldLine(g, s){
   const st = g.realm.sites[s.id], f = st && st.fill; if (!f || f.k !== 'new' || !lasting(s)) return null;
-  const W = TENANT_WORDS[f.fam] || [FAMILIES[f.fam].plural, FAMILIES[f.fam].plural];
-  return tenantsOf(g, s) ? `New tenants: ${W[0]}, come from ${fromWords(f)}, under its old master` : `${cap(W[1])} on the move from ${fromWords(f)}, coming to settle it`;
+  const W = wordsOf(told(f));
+  return tenantsOf(g, s) ? `${f.seen || !f.said || f.said === f.fam ? 'New tenants' : 'Said to hold it'}: ${W[0]}, come from ${fromWords(f)}, under its old master` : `${cap(W[1])} on the move from ${fromWords(f)}, coming to settle it`;
 }
 /* the towns' news of them, in a gossip's words */
-export function newsLine(g, s){ const st = g.realm.sites[s.id], f = st && st.fill; if (!f || f.k !== 'new' || !lasting(s)) return null; const W = TENANT_WORDS[f.fam] || [FAMILIES[f.fam].plural, FAMILIES[f.fam].plural];
+export function newsLine(g, s){ const st = g.realm.sites[s.id], f = st && st.fill; if (!f || f.k !== 'new' || !lasting(s)) return null; const W = wordsOf(told(f));
   return tenantsOf(g, s) ? `${W[0]} have moved into ${s.name}, come from ${fromWords(f)}; its old master still keeps the lair` : `${W[1]} were seen leaving ${fromWords(f)}, heading for ${s.name}`; }
 const cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;
 /* the guild's feed, told as they set out and as they arrive (the world's own news) */
@@ -70,21 +81,24 @@ export function refillDay(g){
     const f = st.fill;
     if (!f){ if (day < st.cleared + REFILL.quiet) continue; const P = resettle(R.seed, s, st.clears); if (day < st.cleared + P.quiet) continue;
       if (P.k === 'own'){ st.fill = {k: 'own', day}; continue; }
-      st.fill = {k: 'new', day, fam: P.fam, from: P.from, wild: P.wild, at: day + P.days, told: 0};
-      const W = TENANT_WORDS[P.fam] || [FAMILIES[P.fam].plural, FAMILIES[P.fam].plural];
+      st.fill = {k: 'new', day, fam: P.fam, from: P.from, wild: P.wild, at: day + P.days, told: 0, said: newsSaid(R.seed, s, st.clears, P.fam)};
+      const W = wordsOf(st.fill.said);
       feed(g, `${cap(W[1])} ${P.from ? `were seen leaving ${fromWords(st.fill)}` : `were seen coming down out of ${P.wild}`}, on the road towards ${s.name}, empty since the guild cleared it.`);
       continue; }
-    if (f.k === 'new' && !f.told && day >= f.at){ f.told = 1; const W = TENANT_WORDS[f.fam] || [FAMILIES[f.fam].plural];
+    if (f.k === 'new' && !f.told && day >= f.at){ f.told = 1; const W = wordsOf(told(f));
       feed(g, `${s.name} has new tenants: ${W[0]}, come from ${fromWords(f)}, have settled its halls. Its old master still keeps the lair.`); } }
 }
 /* a contract there settled (sim/guild.js settleSite): a clear empties it again; a fall back leaves it whole (16A) */
-export function refillAfter(g, s, won){ const st = g.realm.sites[s.id]; if (!st || !won) return; st.cleared = dayNo(g); st.fill = null; }
+export function refillAfter(g, s, won, company){ const st = g.realm.sites[s.id]; if (!st) return;
+  const f = st.fill; if (company && f && f.k === 'new' && f.at != null && dayNo(g) >= f.at && f.said && !f.seen){ f.seen = dayNo(g) || 1;      // the Company has seen for itself
+    if (f.said !== f.fam) feed(g, `The talk of ${s.name}'s new tenants was wrong: not ${wordsOf(f.said)[0]} but ${wordsOf(f.fam)[0]}.`); }
+  if (!won) return; st.cleared = dayNo(g); st.fill = null; }
 /* the policing's eyes: what is wrong with the tenants of a guild (nobody holds a site before they travelled there) */
 export function refillFaults(g){
   const out = [], R = g.realm, day = dayNo(g);
   for (const s of SITES){ const st = R.sites[s.id], f = st && st.fill; if (!f) continue;
     if (s.dyn && f.k === 'new') out.push(`${s.id}: a short-lived dungeon resettled`);
-    if (f.k === 'new'){ if (f.at == null || f.at <= f.day) out.push(`${s.id}: tenants with no journey`); if (!FAMILIES[f.fam] || !famsOf(s).includes(f.fam)) out.push(`${s.id}: tenants its setting does not breed (${f.fam})`); if (f.fam === ownKind(s)) out.push(`${s.id}: new tenants of its own kind`);
+    if (f.k === 'new'){ if (f.at == null || f.at <= f.day) out.push(`${s.id}: tenants with no journey`); if (!FAMILIES[f.fam] || !famsOf(s).includes(f.fam)) out.push(`${s.id}: tenants its setting does not breed (${f.fam})`); if (f.said && !FAMILIES[f.said]) out.push(`${s.id}: news of an unknown family (${f.said})`); if (f.fam === ownKind(s)) out.push(`${s.id}: new tenants of its own kind`);
       if (day >= f.at && !f.told && R.lastDay === day) out.push(`${s.id}: tenants arrived untold`); } }
   return out;
 }

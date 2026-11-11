@@ -206,3 +206,15 @@ birthdays in the tavern. The "while you were away" highlight replays were overru
 | The gear G2 boss match cap | Kept at about an eighth. | the same |
 | The crossings' proposals of iq-m5-146 | Yes to all four: built in iq-m5-216. | the same |
 | The partial pieces (recommendation 18) | Built in iq-m5-216, except tenants' news that can be wrong and roads' tales (later). | the same |
+
+## Early ideas decided (11 Nov; the user's choices on the 25 Oct plan's undecided ideas above)
+| Idea | Decision |
+|---|---|
+| Enemies that adapt (a family the Company keeps beating the same way slowly shifts its make-up, small and never unfair) | Yes: a design for sign-off first, with M6's designs (it touches difficulty). |
+| A personal quest at Ascension I (a hero's own quest from their past when they first pass level 100) | Yes: built with Ascension, after the end game. |
+| Hollow Rifts (short-lived event dungeons with stacked modifiers) | In M6. |
+| Guild raids (three parties of four in one huge dungeon) | In M6. |
+| Mythic grades past VIII | In M6. |
+| The Hollow Descent (an endless dive, its record in the Hall of Fame) | After the end game. |
+| Share cards, birthdays in the tavern, the seed shown after a run, story arcs for pairs of heroes | Not wanted. |
+| Daily and weekly commissions, dungeons that repopulate, rumours sometimes wrong, the Heat dial | Built (iq-m5-188, iq-m5-203; tenants' news and roads' tales iq-m5-265). |

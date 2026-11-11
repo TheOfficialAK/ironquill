@@ -16,7 +16,7 @@ export const SAVER = {idle: 1800, ease: 6, fps: 4, dim: .16, drift: 90, px: 6, r
    after 15 minutes, 30 minutes (the default), an hour or never; the phone let lock after an hour in it (the default) or never */
 export const SAVER_AFTER = [[900, '15 MIN'], [1800, '30 MIN'], [3600, '1 HOUR'], [0, 'NEVER']];
 export const PHONE_LOCK = [[3600, 'AFTER AN HOUR'], [0, 'NEVER']];
-export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600}; }
+export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600, text: [0, 1, 2].includes(S.text) ? S.text : 0}; }      // text: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
 export function setSetting(g, k, v){ g.settings = Object.assign({}, g.settings || {}, {[k]: v}); }
 /* the settings applied each frame (main.js): never is for ever */
 export function applySettings(g){ const S = settingsOf(g); SAVER.idle = S.saver || Infinity; SAVER.release = S.lock || Infinity; }

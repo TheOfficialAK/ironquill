@@ -58,7 +58,8 @@ import { noteHappen } from './happen.js';
 import { goods, gemsFound, relicFound } from './pack.js';
 import { beginScene, endScene, placesHour, listsPlace, woundOf, siteNearPlace, listsTable } from './placescenes.js';
 import { legendsOf, legendById, truthOf, keepsakeOf, legendRec, REGION_BEAST, HOW_WORD } from './legends.js';
-import { tellTale, keeperSrc, openTale } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
+import { tellTale, keeperSrc, openTale } from './tales.js';
+import { tellRoad } from './roadtales.js';      // tales of the roads (iq-m5-265)      // rumours that are sometimes wrong (iq-m5-188)
 import { newsLine } from './refill.js';      // new tenants in the towns' news (iq-m5-188)
 import { findCurioId } from './curios.js';
 import { addHiddenWay, entrances } from './realm.js';
@@ -770,7 +771,8 @@ function rumourText(g, L, place, r, src){
   if (named.length) kinds.push(() => { const n = r.pick(named); return `${n.base || n.title} has been seen again. People say it remembers the guild.`; });
   const rv = R.rivals && R.rivals.list && R.rivals.list.filter(q => q.alive);
   if (rv && rv.length) kinds.push(() => { const q = r.pick(rv); return `${q.name} are hiring, and their leader ${q.leader || 'has a temper'}.`; });
-  kinds.push(() => `the road to ${r.pick(PLACES.filter(p => p.id !== place)).name} is ${r.pick(['flooded at the ford', 'watched by bandits', 'safe this month', 'full of pilgrims'])}.`);
+  kinds.push(() => { const w = place ? tellRoad(g, place, src || 'talk') : '';      // a road out of the town, true or not (sim/roadtales.js, iq-m5-265); else the old word of the roads
+    return w ? 'o' + w.trim().slice(1) : `the road to ${r.pick(PLACES.filter(p => p.id !== place)).name} is ${r.pick(['flooded at the ford', 'watched by bandits', 'safe this month', 'full of pilgrims'])}.`; });
   kinds.push(() => `the Ashen Cult ${((R.cult && R.cult.threat) || 0) > 50 ? 'grows bolder every week' : 'is quiet, for now'}.`);
   // a local legend (sim/legends.js), of this place or one the guild knows: heard, it goes in the journal
   { const near = [place, ...Object.keys(L.places || {}).filter(id => id !== place && placeById(id))].flatMap(id => legendsOf(placeById(id), R.seed)).filter(q => !legendRec(L, q.id));

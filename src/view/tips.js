@@ -62,6 +62,7 @@ import { SCENE_TIPS } from './scenetips.js';
 import { UPDATE_TIPS } from './update.js';      // the version as a button (iq-m5-241)      // places as scenes, with portraits (iq-m5-185)
 import { REFILL_TIPS } from '../sim/refill.js';
 import { TALE_TIPS } from '../sim/tales.js';      // dungeons that fill again, rumours sometimes wrong (iq-m5-188)
+import { ROADTALE_TIPS } from '../sim/roadtales.js';      // tales of the roads (iq-m5-265)
 import { WEAR_TIPS } from '../sim/wear.js';
 import { READ_TIPS } from '../sim/itemread.js';
 import { CAMP_TIPS } from '../sim/campnight.js';
@@ -205,6 +206,7 @@ export const TIPS = {
   standIn: {title: 'Stand-ins', what: 'A hero who fills an empty seat in the Company.', forWhat: 'Only fills empty seats: the Company waits for its own wounded rather than replace them.'},
   squads: {title: 'Squads', what: 'Parties of three or four heroes outside the Company, on the Squads job, each under a captain once the guild has a few.', forWhat: 'They work on their standing orders: contracts a touch under their level (never a Deathmark), quests of their own, the hall\'s watch, training. They pay their own wages and hand the guild a share.'},
   settings: {title: 'SETTINGS', what: 'How the screen behaves while the game is open: when the screensaver comes on, and whether the phone may lock itself.', forWhat: 'The screen is kept lit while you watch; these choose when it rests.'},
+  textSize: {title: 'TEXT SIZE', what: 'How large the game draws its words, buttons and cards.', forWhat: 'Easier reading. At a larger size sheets wrap and page sooner, and nothing is cut short.'},
   saverAfter: {title: 'SCREENSAVER AFTER', what: 'How long the screen stays lit untouched before it darkens to a dim picture of the Company where it is, with the time.', forWhat: 'It saves the screen and the battery while the game runs on underneath; the picture drifts a little so nothing burns in.'},
   phoneLock: {title: 'LET THE PHONE LOCK', what: 'Whether the game lets the phone dim and lock itself after an hour in the screensaver.', forWhat: 'After an hour the phone is let rest, to save the battery; NEVER keeps it lit for as long as the game is open.'},
   heroWhere: {title: 'WHERE THEY ARE', what: 'The pin on a hero\'s portrait on the HEROES list shows where that hero is now.', forWhat: 'With the Company: in its town, camp or dungeon, followed. At home: in the Guild Quarter, followed. In a squad: on the realm map with its card. Alone on the road, mending or lent out: their point on the realm map.'},
@@ -614,6 +616,7 @@ const HOW = {
   standIn: 'Comes by itself when a seat is empty: the fittest free hero, of the same calling first.',
   squads: 'Put heroes on the Squads job on the HEROES list. One squad and one more for each of the Barracks\' first three tiers; past those, one for each captain, as the beds allow. THE MUSTER BOARD shows them all.',
   settings: 'SETTINGS is a tile on the Guild screen (GUILD at the bottom). Your choices are kept with the guild.',
+  textSize: 'On SETTINGS (a tile of the Guild screen) pick STANDARD, LARGE or LARGER. It is kept with the guild and takes effect at once.',
   saverAfter: 'On SETTINGS (a tile of the Guild screen) pick 15 MIN, 30 MIN (the usual), 1 HOUR or NEVER. Any touch wakes the screen and does nothing else.',
   phoneLock: 'On SETTINGS (a tile of the Guild screen) pick AFTER AN HOUR (the usual) or NEVER.',
   heroWhere: 'Tap the portrait on a hero\'s row on the HEROES list. The rest of the row opens their page. Drag to look around; that lets go of them.',
@@ -803,7 +806,7 @@ addTips(TREASURY_TIPS);
 addTips(EPIC_TIPS);
 addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
+addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(FINDER_TIPS);      // the Party Finder (iq-m5-211)
 addTips(TYPE_TIPS);      // armour by type (iq-m5-242)

@@ -38,7 +38,8 @@ import { robPack } from './pack.js';
 import { legAt } from './travel.js';      // how the Company travels where each event falls (iq-m5-196)
 import { ferriesOn, sceneFerry, washAt, washesOn, washKey, noteWash, sawMended, sawMending } from './roadcross.js';      // the road's crossings (iq-m5-216)
 import { roadSafe, ROAD_TUNE } from './roads.js';
-import { roadDangerK } from './puhooks.js';      // the guild's waystations (Treasury II, W4)
+import { roadDangerK } from './puhooks.js';
+import { roadTaleDanger } from './roadtales.js';      // true bandits on the way (iq-m5-265)      // the guild's waystations (Treasury II, W4)
 import { wingOn } from './wings.js';      // the observatory's forecasts (Treasury II, H1)
 import { titleOn } from './houses.js';      // the Warden of the Ashcombe Roads (Treasury II, P1)
 
@@ -409,6 +410,7 @@ export function roadEvents(g, dest, leg, party, path){
   const c = ctxOf(g, 'road', {terrain: site ? site.terrain : null, region: P ? P.region : site ? regionNear(site) : null, party: (party || Object.keys(g.heroes)).filter(n => g.heroes[n])});
   // Treasury II: a waystation on the way, the Ashcombe road wardens, the observatory's forecasts (each 1 when not there)
   { const k = (1 - ROAD_TUNE.inn.safe*roadSafe(g, path))*(titleOn(g, 'ashcombe') ? .8 : 1); if (k !== 1) c.safeK = k; if (wingOn(g, 'observatory')) c.forecast = true; }
+  { const bk = roadTaleDanger(g, path); if (bk !== 1) c.safeK = (c.safeK == null ? 1 : c.safeK)*bk; }
   c.ferries = ferriesOn(g, path);      // the realm map's ferries on the way (iq-m5-216): the ferryman is met only at one
   const T = c.D.tension, chance = clamp((.5 + T.road*.25)*phase(g), .25, .92), out = [];
   const add = e => { mark(c, e); c.hero = null; const res = resolve(c, e, r); out.push({id: e.id, at: .2 + r()*.6, res, detour: (res.fx && res.fx.detour) || 0}); };
