@@ -557,3 +557,6 @@ The engine pass (`--since origin/main --engines=logic,continuity,language`, quic
 | continuity | 25 | 76 of 92 | 1 | 94 | FAIL | No pull into a passage in any of the line-ups under a Careful Charter with "Hold the doorways". |
 
 Each engine's one error is the same Battle AI check named above (failing on main too); nothing of this build's.
+After the last merge (iq-m5-229): determinism "same" on all 25 cases and every one identical to main (night camp four's stall is
+gone on main); the language engine's words-fit, natural talk and talk-for-every-feature checks, every file parsing and the offline
+shell pass.
