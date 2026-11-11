@@ -118,6 +118,10 @@ M('vehicle', 'ferryboat'); set('ferryboat', {aff: ['ferry', 'water'], foot: [3, 
 // Gull Rock (iq-m5-189, sm-island-run): the fishing smack that takes the Company over (drawn where the 'ferry' beat has
 // it, view/crossart.js), the grey seals hauled out on the island's rocks, the wreck on its reef, the hermit's beehive cell
 M('vehicle', 'gullsmack'); set('gullsmack', {aff: ['sea', 'docks', 'water'], foot: [4, 2], afloat: true});
+// the water's own scenes (iq-m5-229, sim/deckmap.js): the hull round a riverboat's or a ship's deck (drawn by view/deckart.js,
+// its two looks either side of the people on deck), the masts stepped through the deck, the master's deckhouse aft
+M('vehicle', 'riverboat shipdeck'); set('riverboat', {aff: ['river', 'water'], foot: [15, 4], afloat: true}); set('shipdeck', {aff: ['sea', 'water'], foot: [20, 5], afloat: true});
+M('set', 'mast deckhouse'); set('mast', {aff: ['deck']}); set('deckhouse', {aff: ['deck'], foot: [2, 2]});
 M('animal', 'seal'); set('seal', {aff: ['sea', 'shore'], foot: [2, 1]}); M('set', 'wreck'); set('wreck', {aff: ['sea', 'shore'], foot: [4, 2], solo: true});
 M('nature', 'seacave'); set('seacave', {aff: ['shore', 'sea'], foot: [3, 2], solo: true});
 M('building', 'hermitcell'); set('hermitcell', {aff: ['shore', 'shrine'], foot: [2, 2], solo: true});
@@ -348,7 +352,8 @@ const FRONT = {
   hull: [1, 'free'], skiff: [1, 'free'], barrowmound: [0, 'free'], clamp: [0, 'free'],
   // round 6: a bridge's sides run with its deck (set by the bridge, each piece built for its place); the bell faces the
   // street it is shown to, the hides are hung along the yard
-  landing: [1, 'free'], bridgestub: [1, 'free'], ferryboat: [1, 'free'],      // (iq-m5-146: set by the crossing, out over the water)
+  landing: [1, 'free'], bridgestub: [1, 'free'], ferryboat: [1, 'free'],
+  riverboat: [1, 'free'], shipdeck: [1, 'free'], mast: [0, 'free'], deckhouse: [0, 'free'],      // (iq-m5-229: set by the deck's map)      // (iq-m5-146: set by the crossing, out over the water)
   bridgewall: [1, 'free'], bellframe: [0, 'lane'], hiderack: [0, 'free'], kiln: [0, 'free'],
   leanto: [0, 'centre'], litter: [0, 'free'], packmule: [1, 'free'], overhang: [0, 'centre'], delvemouth: [0, 'centre'],
   stack: [0, 'free'], strongtower: [0, 'lane'], castpit: [0, 'free'], shipgoods: [0, 'lane'], ropebay: [0, 'free'], tanvat: [0, 'free'], firepit: [0, 'free'], anchor: [0, 'free'],

@@ -558,6 +558,26 @@ function scaleXY(S, f, cx, cy){ const X = cx*K, Y = cy*K; return S.map(q => { co
   if (q.cut) t.cut = scaleXY(q.cut, f, cx, cy); return t; }); }
 /* every model: (variant, seed) -> {w, h, solids, jets?, chim?} (footprint in tiles) */
 const creelIn = (x, y) => box(x - .14, y - .12, 3.5, x + .14, y + .12, 8, 'straw');
+/* a hull's sides round a deck at the water's level (iq-m5-229, the riverboat and the ship's deck below): near 0 the far
+   side, the stern and the bow's far half; near 1 the near side, the bow's near half and the stem */
+function hullOf(near, o){ const s = [], {L, B, bow, stern, side} = o, x1 = stern + L, w = x1 + bow, top = side + 1.2, steps = bow*4, mid = B/2;
+  const wallY = (y0, y1, xa, xb, z0, z1, m, op) => s.push(box(xa, y0, z0, xb, y1, z1, m, op));
+  const sideRun = y => { const out = y > mid ? 1 : -1, ya = y - (out > 0 ? .14 : 0), yb = y + (out > 0 ? 0 : .14);
+    wallY(ya, yb, stern, x1, 0, side, o.hull); wallY(ya - .02*out, yb + .02*out, stern, x1, 0, 2, o.tar, {noLine: true});
+    wallY(ya - .01*out, yb + .01*out, stern, x1, side - 2.4, side - 1.3, o.band, {noLine: true}); wallY(ya - .03, yb + .03, stern - .05, x1, side, top, o.cap);
+    if (o.rail){ for (let x = stern + .3; x < x1; x += .6) s.push(cyl(x, y, .045, top, top + o.rail, o.cap)); wallY(ya, yb, stern, x1, top + o.rail, top + o.rail + 1, o.cap); }
+    if (o.ship) for (const x of [stern + 7.5, stern + 13.5]) for (const dx of [-.25, 0, .25]) s.push(rod([x + dx, y + out*.05, 3], [x + dx, y + out*.05, top + o.rail], .35, 'iron', {noLine: true})); };
+  const bowRun = sg => { for (let k = 0; k < steps; k++){ const t0 = k/steps, t1 = (k + 1)/steps, xa = x1 + bow*t0, xb = x1 + bow*t1, ya = sg > 0 ? B - mid*t0*t0 : mid*t0*t0, rise = (o.ship ? 5 : 3)*t1;
+      const y0 = sg > 0 ? ya - .16 : ya, y1 = sg > 0 ? ya : ya + .16; s.push(box(xa, y0, 0, xb, y1, side + rise, o.hull), box(xa, y0 - .02, side + rise, xb, y1 + .02, top + rise, o.cap), box(xa, y0 - .01, 0, xb, y1 + .01, 2, o.tar, {noLine: true})); } };
+  if (!near){ sideRun(0); bowRun(-1);
+    const tr = o.ship ? side + 8 : side + 2; s.push(box(stern - .4, 0, 0, stern, B, tr, o.hull), box(stern - .44, -.02, tr, stern + .04, B + .02, tr + 1.2, o.cap), box(stern - .42, 0, 0, stern - .38, B, 2, o.tar, {noLine: true}));      // the transom
+    if (!o.quay) s.push(box(.08, mid - .06, 0, stern - .4, mid + .06, side + 2, 'oak'), rod([stern - .4, mid, side + 3], [.12, mid, side + 3.6], .9, 'oak'));      // the rudder and its head (look 2: moored stern to the quay, the gangway over it)
+    if (o.ship) s.push(cyl(stern - .2, mid, .12, tr + 1.2, tr + 6, 'lampglass', {noLine: true}), cyl(stern - .2, mid, .15, tr + 6, tr + 7, 'iron')); }
+  else { sideRun(B); bowRun(1);
+    s.push(cyl(w - .12, mid, .13, 0, top + (o.ship ? 9 : 6), 'oak'));      // the stem post
+    if (o.ship) s.push(rod([w - .14, mid, top + 6], [w - .02, mid, top + 13], 1.2, 'oak'));      // the bowsprit, rising
+    else for (const x of [stern + 3, stern + 7, stern + 10]) s.push(ell(x, B + .06, side - 3.5, .16, .07, 1.6, 'rope', {noLine: true})); }      // rope fenders on the near side
+  return {w, h: B, solids: s}; }
 export const MODELS = {
   // the grand fountain of a capital's square (6x6, 30 Oct: grander, "a realistic sense of grandeur"): a wide octagonal
   // basin on a step, a raised inner basin with four bronze spouts, a three-tiered centrepiece on a pedestal well over a
@@ -1188,6 +1208,35 @@ export const MODELS = {
     s.push(rod([3.92, 1, 10], [3.98, 1, 15], 1.2, 'oak'), rod([.12, 1, 2], [.06, 1, 12], 1.6, 'oak'), box(.0, .94, 0, .14, 1.06, 9, 'oak'), rod([.1, 1, 11], [.75, 1, 12.5], .8, 'oak'));      // stem head, sternpost, rudder, tiller
     s.push(ell(3.3, 1.05, 4.6, .32, .3, 2, 'rope', {noLine: true}), box(3.0, .55, 3.6, 3.25, .8, 7, 'straw'));      // the nets in the bows, a creel
     return {w: 4, h: 2, solids: s}; },
+  /* the water's own scenes (iq-m5-229, sim/deckmap.js): the hull round a deck whose planks lie at the water's level (the
+     deck is the scene's floor, painted by view/ground.js), so the model is the sides and the ends, in two looks drawn in
+     the scene's depth order (view/deckart.js): look 0 the far side, the stern and the bow's far half (behind everyone on
+     the deck), look 1 the near side and the bow's near half with the stem (in front of them). Built stern at x = 0, the
+     deck from x = stern to stern + L, the bow beyond it to +x; a person stands 25 high:
+     - riverboat: a broad river barge, its sides of tarred oak to a man's knee with a capping rail, a painted strake, rope
+       fenders on the near side, a transom stern with its rudder, the bow raked to a stem post;
+     - shipdeck: a ship's waist, its black sides higher with a rail on turned posts above the bulwark, a gilt band, chain
+       plates for the shrouds, a tall transom with the stern lantern, the bow's sweep to the stem and the bowsprit;
+     - mast: stepped through the deck, its yard across with the sail furled on it, a shroud or two down to the side
+       (look 0 a riverboat's, 1 a ship's mainmast with its top, 2 the foremast);
+     - deckhouse: the master's cabin aft, planked, a door with a small window, a pitched tarred roof and a stovepipe
+       (look 1 a ship's, painted and lettered with a brass lamp by the door) */
+  riverboat: (v) => hullOf(v & 1, {quay: v & 2, L: 12, B: 4, bow: 2, stern: 1, side: 7, rail: 0, hull: 'oak', band: 'red', tar: 'soot', cap: 'wood'}),
+  shipdeck: (v) => hullOf(v & 1, {quay: v & 2, L: 16, B: 5, bow: 3, stern: 1, side: 9, rail: 6, hull: 'black', band: 'gold', tar: 'char', cap: 'wood', ship: true}),
+  mast: (v) => { const k = v % 3, H = k === 0 ? 58 : k === 1 ? 96 : 82, s = [], sail = k ? 'cream' : 'tanbark';
+    s.push(cyl(.5, .5, k ? .11 : .085, 0, H, 'oak'), cyl(.5, .5, k ? .14 : .1, 0, 3, 'iron', {noLine: true}));      // the mast, its partners at the deck
+    const yz = H*.82; s.push(rod([.5, .02, yz], [.5, .98, yz], k ? 1.3 : 1, 'oak'), ell(.5, .5, yz - 2.2, .07, .44, 2.6, sail));      // the yard across the beam, the sail furled under it
+    if (k === 1) s.push(box(.3, .3, H*.66, .7, .7, H*.66 + 2.4, 'wood'));      // the top
+    for (const y of [.04, .96]) s.push(rod([.5, .5, H*.75], [.5, y, 2], .35, 'rope', {noLine: true}));      // shrouds down to the sides
+    s.push(rod([.5, .5, H], [.56, .5, H + 6], .6, k ? 'red' : 'blue', {noLine: true}));      // a pennant
+    return {w: 1, h: 1, solids: s}; },
+  deckhouse: (v) => { const k = v & 1, s = [], wall = k ? 'cream' : 'wood', roof = k ? 'wood' : 'soot', Hh = 26;
+    s.push(box(.08, .1, 0, 1.92, 1.9, Hh, wall), box(.04, .06, Hh, 1.96, 1.94, Hh + 1.4, 'oak'));
+    s.push(pent(.0, .02, 2, 1.98, Hh + 7, Hh + 1.4, 'x', roof));
+    s.push(box(1.92, .55, 0, 1.96, 1.2, 21, 'oak'), box(1.95, .68, 13, 1.97, 1.07, 18, 'lampglass', {noLine: true}));      // the door and its little window, forward
+    s.push(cyl(.5, 1.4, .07, Hh + 3, Hh + 14, 'iron'), cyl(.5, 1.4, .09, Hh + 13, Hh + 14.5, 'iron', {noLine: true}));      // the stovepipe
+    if (k) s.push(box(1.94, 1.3, 15, 2, 1.45, 19, 'gold', {noLine: true}), box(1.92, .12, 20, 1.95, .5, 23, 'red', {noLine: true}));      // the brass lamp, a painted board
+    return {w: 2, h: 2, solids: s}; },
   seal: (v) => { const k = v % 3, m = k === 2 ? 'sealpup' : 'seal', f = k === 2 ? .68 : 1, s = [], cut = {cut: [box(-1, -1, -20, 3, 2, 0, m)]};
     const X = x => 1 - (1 - x)*f;
     s.push(ell(X(.9), .5, 3.4*f, .78*f, .26*f, 3.8*f, m, cut));      // the body, fat and tapering

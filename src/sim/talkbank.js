@@ -25,6 +25,7 @@ import { SITES, DAY, HOUR } from './realm.js';
 import { seasonAt } from './calendar.js';
 import { BEDS, LODGINGS } from './hall.js';
 import { freshBacks } from './backs.js';
+const WATER_IDS = ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'];      // (the water's own events, sim/events.js, iq-m5-229)
 
 const L = (...a) => a;
 const day = g => Math.floor((g.clock || 0) / DAY) + 1;
@@ -281,6 +282,28 @@ export const TOPICS = [
     ex: L(['coach|Did you sleep at all in that coach?', 'With my head on your shoulder. You didn\'t notice.'],
       ['boat|Riverboat again on the way back?', 'If the purse allows. My feet vote yes.'],
       ['ship|weary|How\'s your stomach?', 'Ask me when the ground stops moving.'])},
+  /* on the water (iq-m5-229): what befell the Company on a riverboat, a ship or the quay, talked over for a day or two after */
+  {id: 'afloat', feat: ['iq-m5-229'], where: 'town,camp,hall', w: 1.4,
+    live: g => { const D = g.ev && g.ev.log, d = day(g) - 1, W = new Set(WATER_IDS); if (!D) return null; for (let i = D.length - 1; i >= 0; i--){ const q = D[i]; if (d - q.day > 2) break; if (W.has(q.id)) return {ev: q.id}; } return null; },
+    say: L('pirates|tense|River pirates. On a riverboat. In broad day.', 'pirates|wry|I\'ve never seen a man jump back into a boat so fast.', 'pirates|The master still owes us a drink for that.',
+      'overboard|weary|I can still taste the river.', 'overboard|That line went out just in time.', 'overboard|tense|I thought we\'d lost him under the hull.',
+      'fogbank|You couldn\'t see your own hand in that fog.', 'fogbank|weary|Tied to a willow half the morning, waiting.', 'fogbank|awed|The river was so quiet in the fog. Like the world had stopped.',
+      'passenger|That tale on the boat\'s been going round my head.', 'passenger|Funny who you meet on a riverboat.', 'passenger|I want to see the place that old one talked about.',
+      'fishing|merry|Best fish I\'ve eaten all year. Caught it myself.', 'fishing|wry|Some of us caught supper. Some of us caught a boot.',
+      'squall|weary|I\'m still wet from that squall. Somewhere.', 'squall|tense|When that spar swung round I thought we were done.', 'squall|The sea doesn\'t warn you. It just arrives.',
+      'stowaway|I keep wondering where that boy will end up.', 'stowaway|wry|A stowaway with a stolen purse. Not his best idea.',
+      'seabeast|awed|That eye. The size of a cartwheel, I swear it.', 'seabeast|Nobody believes us about the thing in the water.', 'seabeast|tense|I won\'t sleep on deck again. Not ever.',
+      'harbourtoll|A duty on our own packs. The nerve of them.', 'harbourtoll|wry|Customs men. Toll men with a stamp.',
+      'stranded|I hope that traveller got where she was going.', 'stranded|There\'s always room for one more. That\'s what I say.'),
+    ex: L(['pirates|Did you see their faces when they came over the side?', 'Not for long. They went straight back over it.'], ['pirates|tense|Are the rivers always like that?', 'Only when the reeds are tall.'],
+      ['overboard|Were you scared, in the water?', 'Too cold to be scared. Ask me now, though.'], ['fogbank|How did you know which way, in the fog?', 'You listen. The water tells you where the stones are.'],
+      ['passenger|Do you believe that tale on the boat?', 'Half of it. The worse half.'], ['fishing|merry|Who caught the big one?', 'Who do you think?'],
+      ['squall|weary|Is your stomach right yet?', 'Ask me when the ground stops moving.'], ['stowaway|Should we have paid for the boy?', 'We did. And I\'d do it again.'],
+      ['seabeast|awed|What was it, do you think?', 'Something older than ships. Leave it at that.'], ['harbourtoll|Did we really pay that duty?', 'We paid. Don\'t remind me.'],
+      ['stranded|Who was that we took aboard?', 'Someone who\'ll remember the guild kindly. That\'s enough.']),
+    folk: L('pirates|They say pirates were on the river again.', 'squall|Bad weather out at sea this week.', 'seabeast|Sailors are talking about something seen off the coast.', 'harbourtoll|The customs men on the quay are worse than the weather.', 'fogbank|River fog\'s been thick of a morning.'),
+    keeper: L('pirates|Keep your purse close on the river boats. There\'s talk of pirates.', 'harbourtoll|The duty on the quay went up again. Everyone\'s complaining.', 'seabeast|A sailor drank here last night swearing he saw a sea serpent.', 'squall|Ships came in battered from the squalls.'),
+    house: L('pirates|The Company had pirates on the river, they say. Came home grinning about it.', 'seabeast|They\'re saying the Company saw something in the sea. The cook doesn\'t believe a word.', 'overboard|One of ours went into the river after a deckhand, I hear.')},
   /* raids: the raid scouted, squads called home, the raiders on the road, the raid after (iq-m5-197) */
   {id: 'raid_coming', feat: ['iq-m5-197'], where: 'hall,town,camp', w: 2.2,
     live: g => { const R = raids(g), P = R.plan; if (!P || R.live) return null; const called = squads(g).filter(q => q.raidCall).map(sqName).filter(Boolean), road = P.road && (g.clock || 0) >= (P.road.leave || 0);
@@ -450,7 +473,8 @@ export const FEATURES = {
   'iq-m5-197': {what: 'raids: squads called home, raiders on the road', topics: ['raid_coming', 'raid_after'], battle: ['raid', 'raidBack'], wall: ['raid_call']},
   'iq-m5-206': {what: 'the guild growing: the hall filling, new hands, captains, squads out, on guard or drilling, a hire held for the gold (the mood families and lines in sim/growtalk.js, heard at the hall)', mood: ['crowd', 'newhands', 'captains', 'squadsout', 'guarding', 'training', 'tight'], wall: ['you_grow', 'you_grow_bad', 'you_captain', 'you_squads']},
   'iq-m5-209': {what: 'a named monster waiting for the guild, left by the squads to the Company (the mood family nemesis and its lines in sim/growtalk.js, heard at the hall)', mood: ['nemesis']},
-  'iq-m5-228': {what: 'epic journeys E6 to E8: the other journeys, Larkspire and its makers, the story\'s journeys, skyiron and the Underway', topics: ['epic_waits', 'epic_trailhead', 'epic_journey', 'epic_larkspire', 'epic_makers', 'epic_skyiron', 'epic_runner', 'epic_joining']}
+  'iq-m5-228': {what: 'epic journeys E6 to E8: the other journeys, Larkspire and its makers, the story\'s journeys, skyiron and the Underway', topics: ['epic_waits', 'epic_trailhead', 'epic_journey', 'epic_larkspire', 'epic_makers', 'epic_skyiron', 'epic_runner', 'epic_joining']},
+  'iq-m5-229': {what: 'events on water journeys: river pirates, a man overboard, fog on the river, a fellow passenger, fishing, a squall, a stowaway, something in the sea, customs on the quay, a traveller stranded', topics: ['afloat']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
@@ -459,6 +483,7 @@ export const SAMPLES = {
   tac_plan: [{lead: 'Brann'}], beds: [{lodge: 'the bunkhouse', full: true}], muster: [{cap: 'Halvard', order: 'roads', n: 4}],
   waits: [{k: 'request', rival: 'The Gilded Horn'}, {k: 'path'}], scenes: [{place: 'Greywater'}],
   epic_ask: [{}], epic_on: [{low: 'the light'}, {low: null}], epic_done: [{}],
+  afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),
   epic_waits: [{story: true, season: false}], epic_trailhead: [{place: 'Cragfoot'}], epic_journey: [{road: 'the Greenway'}], epic_larkspire: [{}], epic_makers: [{item: 'The Bow That Sings'}], epic_skyiron: [{k: 'piece'}], epic_runner: [{}], epic_joining: [{name: 'Maud Ferrers'}],
   refill: [{site: 'the Sunken Crypt', coming: true}], tale: [{site: 'the Sunken Crypt', wrong: 'worse'}, {site: 'the Sunken Crypt', wrong: 'better'}, {site: 'the Sunken Crypt', wrong: null}],
   pursuit: [{mate: 'Wren', doing: 'out on the ice, fishing'}], stress_self: [{edge: true}], stress_mate: [{mate: 'Odrin'}],

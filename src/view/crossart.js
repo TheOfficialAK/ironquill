@@ -14,6 +14,7 @@
    Cosmetic only: reads the scene, never changes what happens. */
 import { art } from './propart.js';
 import { faced } from '../world/catalogue.js';
+import { deckStage } from './deckart.js';      // a deck on the water (iq-m5-229)
 
 const DECK = {boat: 3, landing: 5};
 const ROPE = '#8c7350', ROPE_D = '#5a4630', FOAM = 'rgba(214,236,246,', SHADOW = 'rgba(20,16,34,';
@@ -26,7 +27,7 @@ function deckUnder(sr, e, B){ const F = sr.d.ferry, L = F.len/2 + .05;
   return 0; }
 /* the scene's moving crossing: {stage, stageGround}, or null where it has none */
 export function crossStage(sr){
-  const d = sr.d, F = d.ferry; if (!F) return null;
+  const d = sr.d, F = d.ferry; if (d.vessel) return deckStage(sr); if (!F) return null;
   const B = boatOf(sr), man = sr.npcs && sr.npcs[0] && sr.npcs[0].alive ? sr.npcs[0] : null, poling = !!(man && man.pole), crossing = B.ph === 'cross';
   for (const e of [...sr.heroes, ...(sr.npcs || [])]) e.lift = deckUnder(sr, e, B);
   // a boat under sail (Gull Rock's smack, iq-m5-189, sim/gullmap.js): its sail set while it crosses, furled on the boom

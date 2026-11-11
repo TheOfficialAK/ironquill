@@ -71,11 +71,13 @@ export async function scenes({quick} = {}){
 /* the World Builder proposes (engines propose): what the crossings and the water would want next */
 export async function advise({quick} = {}){
   const out = [], C = await imp('src/world/catalogue.js'), byMap = {};
-  for (const q of await built(true)){ if (q.err) continue; const d = q.d, m = byMap[q.m] || (byMap[q.m] = {water: 0, reeds: 0, n: 0}); m.n++; m.water += d.tiles.reduce((a, t) => a + (t === 2), 0); m.reeds += (d.props || []).filter(p => /reeds/.test(p.type)).length; }
+  for (const q of await built(true)){ if (q.err || q.d.sea) continue; const d = q.d,      // (open water, a deck or Gull Rock: no banks for reeds, iq-m5-229)
+    m = byMap[q.m] || (byMap[q.m] = {water: 0, reeds: 0, n: 0}); m.n++; m.water += d.tiles.reduce((a, t) => a + (t === 2), 0); m.reeds += (d.props || []).filter(p => /reeds/.test(p.type)).length; }
   const idea = t => out.push(F('idea', 'crossings', t, 'src/sim/scene.js'));
   if (byMap.ferry) idea('The ferry: a ferryman\'s hut by the west landing with a bell on a post to call him over, and a lantern on the rope post for the evening crossings.');
   if (byMap.ford) idea('The ford: a depth post beside the stones (marked in notches, the flood\'s line on it), and a wayside cross on the far bank where travellers give thanks.');
   if (byMap.bridge) idea('The washed-out bridge: carpenters at work on the stub when the Company comes back that way a week later, then a new span (a road works record like the town works).');
   for (const [m, v] of Object.entries(byMap)) if (v.water/v.n > 60 && v.reeds/v.n < 4) idea(`The ${m} map has water (${Math.round(v.water/v.n)} cells) but few reeds (${(v.reeds/v.n).toFixed(1)}): reed beds, ducks on the water and a heron on the bank.`);
+  if (C.entry('riverboat')) idea('The decks (iq-m5-229): gulls wheeling over a ship and settling on its yards, a towpath horse on a river\'s bank hauling a barge past, the riverboat\'s cook at a brazier on deck at dusk.');
   if (C.entry('ferryboat')) idea('Boats on the realm map\'s rivers at the scene\'s crossing: the same ferry drawn at the map\'s own ferry when the Company is there (src/world/crossings.js), so the map and the scene agree.');
   return out; }
