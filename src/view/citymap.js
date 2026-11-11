@@ -45,6 +45,7 @@ import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, per
 import { USE_TUNE, leanOf, noteUse } from '../world/uses.js';      // the furniture in use (iq-m5-155)      // doing what they say (iq-m5-083)
 import { crowdStep, CROWD } from './crowd.js';
 import { SIT, seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep } from './seating.js';
+import { beginLeave, beginArrive, cancelLeave, leaveTick } from './leave.js';      // leaving together by the gate, and coming in by it (iq-m5-200)
 import { BUILDINGS, sigBuildings, YARD_SIZE, feastAt } from '../sim/places.js';
 import { districtOf, DISTRICT_BLD } from '../sim/districts.js';
 
@@ -2307,7 +2308,10 @@ export class CityMap {
     const E = this.place === 'town' ? gathering(g) : null; this.event = E; this.g = g;
     const vis = this.visitors(g, E), want = new Set(vis.map(v => 'r_' + v.h.name));
     for (const {q, h} of vis) if (!this.walkers.has('r_' + h.name)){ const [x, y] = this.L.gate; this.walkers.set('r_' + h.name, this.walker('r_' + h.name, h.name, null, x, y, {rival: q.name, cls: h.cls, banner: q.banner.cols, wait: Math.random()*2})); delete this.walkers.get('r_' + h.name).layers; }
-    for (const k of [...this.walkers.keys()]) if (k.startsWith('r_') && !want.has(k)) this.walkers.delete(k);
+    // a rival party leaving: gathered by the gate and out through it together while the town is looked at (iq-m5-200)
+    { const by = new Map(); for (const [k, w] of this.walkers) if (k.startsWith('r_') && !want.has(k) && !w.leave){ if (w.away || w.outOfTown){ this.walkers.delete(k); continue; } const q = by.get(w.rival) || []; q.push(w); by.set(w.rival, q); }
+      for (const [rv, ws] of by) if (!beginLeave(this, this.leaveA(), ws, {id: 'r:' + rv + ':' + ((g.clock || 0) | 0), who: rv})) for (const w of ws) this.walkers.delete(w.id);
+      for (const k of want){ const w = this.walkers.get(k); if (w && w.leave && w.leave.grp.kind === 'leave') cancelLeave(this, w); } }
     // the guild's own: in Greywater, heroes resting at home; anywhere, the Company when it is staying here (its wounded too, resting)
     // the marks over heads (iq-m5-111, sim/keepers.js): a gold ! over a keeper with work, a silver ? over someone a quest
     // wants; only while the Company is here (refreshed now and then: reading the marks walks the quests)
@@ -2315,12 +2319,33 @@ export class CityMap {
     const T0 = g.realm && g.realm.trip, staying = T0 && T0.phase === 'home' && (T0.place || 'hall') === this.place;
     const here0 = staying ? new Set(T0.party || []) : new Set(), hurt0 = staying ? new Set(T0.carry || []) : new Set();
     const here = Object.entries(g.heroes || {}).filter(([n, h]) => here0.has(n) || hurt0.has(n) || (this.place === 'town' && !away.has(n) && !injured(g, h) && (E ? h.duty !== 'guard' : h.duty === 'rest' || h.duty === 'party')));
-    for (const [n, h] of here) if (!this.walkers.has('h_' + n)){ const [x, y] = this.L.gate; const w = this.walker('h_' + n, n, null, x, y, {hero: true, cls: h.cls, gear: h.gear, wait: Math.random()*2}); delete w.layers; this.walkers.set('h_' + n, w); }
-    for (const k of [...this.walkers.keys()]) if (k.startsWith('h_') && !here.some(([n]) => 'h_' + n === k)) this.walkers.delete(k);
+    const fresh = []; for (const [n, h] of here) if (!this.walkers.has('h_' + n)){ const [x, y] = this.L.gate; const w = this.walker('h_' + n, n, null, x, y, {hero: true, cls: h.cls, gear: h.gear, wait: Math.random()*2}); delete w.layers; this.walkers.set('h_' + n, w); if (here0.has(n) || hurt0.has(n)) fresh.push(w); }
+    // leaving (iq-m5-200, the user: "when heroes leave locations they should gather then walk out the entrance not just
+    // disappear suddenly from the map"): the Company gathers by the gate and walks out through it together; anyone else of
+    // the guild going (out of Greywater) the same; dropped at once only when the town is not being looked at
+    { const inH = new Set(here.map(([n]) => 'h_' + n)), co = [], rest = [];
+      for (const [k, w] of this.walkers){ if (!k.startsWith('h_')) continue; if (inH.has(k)){ if (w.leave && w.leave.grp.kind === 'leave') cancelLeave(this, w); continue; } if (w.leave) continue;
+        if (w.outOfTown){ this.walkers.delete(k); continue; } (w.company ? co : rest).push(w); }
+      for (const [ws, id] of [[co, 'company'], [rest, 'guild']]) if (ws.length && !beginLeave(this, this.leaveA(), ws, {id: id + ':' + ((g.clock || 0) | 0), who: id})) for (const w of ws) this.walkers.delete(w.id);
+      if (fresh.length > 1 && this.ready && T0 && T0.phase === 'home') beginArrive(this, this.leaveA(), fresh, {id: 'in:' + ((g.clock || 0) | 0), who: 'company'}); }
     for (const [n, h] of here){ const w = this.walkers.get('h_' + n); if (w){ w.gear = h.gear; w.cls = h.cls; w.name = n; w.company = here0.has(n) || hurt0.has(n); w.nameTag = w.company; w.hurt = hurt0.has(n) || injured(g, h); } }
     let now = null; try { now = lifeNow(g); } catch (e) { now = null; }
     this.life = now && now.place === this.place ? now.acts || {} : null;
   }
+  /* the town to view/leave.js (iq-m5-200): its grid, its gate, who is still here, how they go */
+  leaveA(){ const d = this.L.d; if (this._la && this._la.d === d) return this._la;
+    return (this._la = {d, gate: this.L.gate, inward: this.L.square, key: 'town', has: w => this.walkers.get(w.id) === w, remove: w => { if (this.walkers.get(w.id) === w){ unseat(w, this.seats); this.walkers.delete(w.id); } },
+      prep: w => this.leavePrep(w), busy: w => { if (w.cast) this.leavePrep(w); return !!w.glide; }, inView: (x, y) => this.onScreen(x, y)}); }
+  /* on the screen itself (the window drawn reaches past it for tall roofs and shadows: winSize) */
+  onScreen(x, y){ const w = this.win; if (!w) return true; const u = x - y, v = x + y; return Math.abs(u - w.u) <= w.wu - 2 && v - w.v >= -(w.vt - 6) && v - w.v <= w.vb - 18; }
+  /* breaking off: out of a happening, up from a seat (a glide: view/seating.js), down from the rooms upstairs, out of the
+     building they were in, the keeper serving them let go */
+  leavePrep(w){ if (w.cast){ const A = this.stage && this.stage.acts && this.stage.acts.get(w.cast); if (A) this.stage.release(A, w); w.cast = null; }
+    if (w.upstairs) this.comeDown(w); w.bedAt = null; w.errand = null;
+    if (w.pf){ const pf = w.pf; if (pf.keeper && pf.keeper.attend === w){ pf.keeper.attend = null; pf.keeper.task = null; pf.keeper.anim.work = null; pf.keeper.wait = 0; } w.pf = null; }
+    if (w.inBld){ const dd = this.doorstep(w.inBld); w.inBld = null; if (dd){ w.x = w.px = dd[0]; w.y = w.py = dd[1]; } }
+    w.away = false; w.outOfTown = false;
+    if (w.seated && !w.glide){ if (!rise(w)) unseat(w, this.seats); } else if (w.seatGo) unseat(w, this.seats); }
   /* the window of the city near the camera: only there do people walk the streets cell by cell (elsewhere they are
      simply where they are going), and only there is anything drawn */
   /* the window follows the screen (the user's point 27, 31 Oct: "when panning right the assets on the left disappear too
@@ -2514,6 +2539,7 @@ export class CityMap {
     for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y;
       if (w.cast && (w.seated || w.seatGo)) unseat(w, SB);      // taken up by a happening: on their feet at once
       if (w.glide){ seatStep(w, dt, SB); continue; }      // settling onto a seat or getting up (view/seating.js)
+      if (w.leave) continue;      // leaving together, or just come in (view/leave.js moves them)
       if (w.hero && perfStep(this, w, dt, o)) continue;      // a hero at what the life engine says they are doing (view/perform.js, iq-m5-083)
       if (w.attend) keeperStep(this, w);      // (its hero gone: back to its own work)
       if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy);
@@ -2539,6 +2565,7 @@ export class CityMap {
       if (w.seatGo && w.sitFor){ w.wait = w.sitFor[0] + Math.random()*(w.sitFor[1] - w.sitFor[0]); w.sitFor = null; continue; }      // how long they stay sat
       w.wait = w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.cart ? 4 + Math.random()*6 : w.crowd ? 2 + Math.random()*7
         : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : 5 + Math.random()*12; }
+    if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-200)
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
     this.stage.tick(g, dt);      // the town's happenings: after everyone has moved, so those it moves itself walk too
     crowdStep(this.L.d, this.walkers.values(), dt, this._crowd || (this._crowd = {near: (x, y, m) => this.inWin(x, y, CROWD.pad + (m || 0))}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)

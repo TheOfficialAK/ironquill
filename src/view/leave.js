@@ -1,0 +1,182 @@
+/* Leaving together (iq-m5-200, the user, 8 Nov: "when heroes leave locations they should gather then walk out the entrance
+   not just disappear suddenly from the map"). When a group the player can see leaves a place (the Company, a rival
+   guild's party, heroes setting out from the Guild Quarter), its members are not taken off the map at once: each breaks
+   off what it was doing (up from a seat, down from the inn's rooms, out of a building), walks to a gathering place by
+   the way out (open ground near the gate, clear of furniture, found once by gatherAt), waits there till all are
+   gathered, then they walk out through the entrance together in their marching order (the front first, the wounded
+   helped along in the middle at their pace, the ranged at the back) and are gone only once through it. Arrivals match:
+   in by the same entrance, a moment gathered, then about their business.
+
+   A cosmetic tail only: the sim already has them on the road (sim/trip.js); nothing here reads or changes the guild's
+   state. It plays only while the place is being looked at (a map drawn within LEAVE.seen seconds); a place not looked
+   at, or built after they left, drops them as before. LEAVE.cap bounds it, so the scene never lags far behind the sim
+   (at the town's pace a game hour is fifty seconds of play; the tail is at most LEAVE.cap of those).
+
+   A map hands an adapter A: {d (the grid), gate [x, y] (the entrance), inward [x, y] (towards the place's heart), from [a, b] (steps in from the gate, else LEAVE.from), has(w) (still on the map), remove(w), prep(w) (break off what
+   they are doing), inView(x, y) (on screen; off it a walker is simply where it is going, as the town's own rule), speed}.
+   The map calls leaveTick(map, A, dt) once a tick and skips its own steps for walkers with w.leave. */
+import { findPath } from '../sim/path.js';
+import { T } from '../sim/dungeon.js';
+import { turnTo } from './steady.js';
+import { isFront, isTank, isHealer, isRanged } from '../sim/classes.js';
+
+export const LEAVE = {
+  on: true,
+  seen: 1.5,        // s: a map drawn within this long is being looked at
+  near: 1.15,       // a member within this of its place is gathered
+  hold: [1.1, 1.9], // s the group stands gathered before setting out
+  arriveHold: [1.2, 2.2],
+  gap: .65,         // s between each setting out in file
+  hurry: 45,        // s: past this the last ones hurry along (a run)
+  cap: 90,          // s: the whole tail never longer (at the town's pace under two game hours)
+  walk: 1.35, run: 2.4, hurt: .8,      // tiles a second (the wounded helped along: the group keeps to their pace)
+  from: [3, 9],     // the gathering place: this many steps in from the gate
+  past: 4,          // steps on down the road beyond the gate, fading out as they go
+};
+/* what the card says (main.js townDoing, hallDoing; view/campmap.js) */
+export const LEAVE_WORDS = {
+  break: 'Leaving what they were doing to meet the others',
+  gather: 'Gathering by the way out',
+  wait: 'Waiting by the way out for the others',
+  out: 'Setting out',
+  helped: 'Setting out, helped along by the others',
+  arrive: 'Coming in with the others',
+  arriveWait: 'Gathered with the others, just arrived',
+};
+/* the policing's eyes (tools/police/leave200.mjs): every walker taken off, with where and whether it could be seen */
+export const LEAVE_LOG = {on: false, gone: [], groups: []};
+
+const free = (d, x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === T.FLOOR && !(d.block && d.block[y*d.W + x]);
+const openAt = (d, x, y) => { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (free(d, x + dx, y + dy)) n++; return n; };
+
+/* the gathering place by an entrance: open ground (a cell with all eight round it free) LEAVE.from steps in from the gate
+   along the ground people walk, the most open nearest the middle of that band; and a place for each of n members round
+   it (free cells nearest it, never the same twice). Cached on the grid by the gate */
+export function gatherAt(d, gate, n, key, inward, from){
+  const F = from || LEAVE.from;
+  const K = '_gather' + (key || '') + Math.floor(gate[0]) + ',' + Math.floor(gate[1]); let G = d[K];
+  if (!G){ const W = d.W, N = W*d.H, dist = new Int16Array(N).fill(-1), q = []; let gx = Math.floor(gate[0]), gy = Math.floor(gate[1]);
+    if (!free(d, gx, gy)){ let best = null; for (let r = 1; r < 5 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (!best && free(d, gx + dx, gy + dy)) best = [gx + dx, gy + dy]; if (best) [gx, gy] = best; }
+    if (free(d, gx, gy)){ dist[gy*W + gx] = 0; q.push(gy*W + gx); }
+    for (let k = 0; k < q.length; k++){ const i = q[k], x = i % W, y = (i / W) | 0; if (dist[i] >= F[1] + 4) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = x + dx, ny = y + dy; if (!free(d, nx, ny)) continue; const j = ny*W + nx; if (dist[j] >= 0) continue; dist[j] = dist[i] + 1; q.push(j); } }
+    let best = null, bs = -1e9; const mid = (F[0] + F[1])/2;
+    for (const i of q){ const s0 = dist[i]; if (s0 < F[0] || s0 > F[1]) continue; const x = i % W, y = (i / W) | 0, o = openAt(d, x, y);
+      let ring = 0; for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [-2, -1], [1, 2], [-1, -2]]) if (free(d, x + dx, y + dy)) ring++;
+      if (inward && Math.hypot(x + .5 - inward[0], y + .5 - inward[1]) > Math.hypot(gx + .5 - inward[0], gy + .5 - inward[1]) - 1.5) continue;      // (inside the gate, never on the road beyond it)
+      const s = o*3 + ring - Math.abs(s0 - mid)*.8; if (s > bs){ bs = s; best = i; } }
+    if (best == null) best = q.length ? q[Math.min(q.length - 1, 4)] : gy*W + gx;
+    const at = [best % W + .5, ((best / W) | 0) + .5];
+    // the places round it, nearest first (out to two steps, then whatever is near)
+    const S = []; for (let r = 0; r <= 3 && S.length < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = Math.floor(at[0]) + dx, y = Math.floor(at[1]) + dy; if (free(d, x, y)) S.push([x + .5, y + .5]); }
+    S.sort((a, b) => Math.hypot(a[0] - at[0], a[1] - at[1]) - Math.hypot(b[0] - at[0], b[1] - at[1]));
+    G = d[K] = {at, slots: S.length ? S : [at], gate: [gx + .5, gy + .5], steps: dist[best]}; }
+  return G;
+}
+
+/* the marching order: the front first, then the rest, the healers and the wounded in the middle, the ranged at the back */
+function rankOf(w){ if (w.hurt) return 2.5; const c = w.cls; if (!c) return 1; if (isTank(c)) return 0; if (isFront(c)) return .5; if (isRanged(c)) return 3; if (isHealer(c)) return 2; return 1; }
+export function marchOrder(ws){ return ws.slice().sort((a, b) => rankOf(a) - rankOf(b) || String(a.name || a.id).localeCompare(String(b.name || b.id))); }
+
+/* a map's adapter's looked-at test: drawn within LEAVE.seen */
+export const looking = map => !!(map && map.seenT && (typeof performance !== 'undefined' ? performance.now() : Date.now()) - map.seenT < LEAVE.seen*1000);
+
+/* the group ws (walkers on the map) leaves: true when it will be played, false when the map should drop them now */
+export function beginLeave(map, A, ws, o){
+  o = o || {}; ws = ws.filter(Boolean); if (!ws.length) return true;
+  if (!LEAVE.on || !looking(map)) return false;
+  const list = map._leave || (map._leave = []);
+  const order = marchOrder(ws), G = gatherAt(A.d, A.gate, order.length, A.key, A.inward, A.from), grp = {kind: 'leave', id: o.id || 'g' + list.length, who: o.who || '', members: order, t: 0, phase: 'gather', G, holdFor: LEAVE.hold[0] + Math.random()*(LEAVE.hold[1] - LEAVE.hold[0]), pace: Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk))};
+  // the places: the first of the file nearest the gate
+  const slots = G.slots.slice().sort((a, b) => Math.hypot(a[0] - G.gate[0], a[1] - G.gate[1]) - Math.hypot(b[0] - G.gate[0], b[1] - G.gate[1]));
+  order.forEach((w, k) => { const prev = w.leave; if (prev && prev.grp && prev.grp !== grp) drop(prev.grp, w);
+    try { A.prep && A.prep(w); } catch (e) {}
+    w.leave = {grp, k, slot: slots[k % slots.length], state: 'go', words: LEAVE_WORDS.break}; w.path = null; w.wait = 0; w.task = null; w.next = null; w.dance = 0; if (w.anim){ w.anim.work = null; w.anim.atk = 0; } });
+  grp.pace = Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk));      // (after breaking off: a carried hero is on their feet now, helped along)
+  list.push(grp); if (LEAVE_LOG.on) LEAVE_LOG.groups.push({id: grp.id, who: grp.who, n: order.length, kind: 'leave', gatheredAt: null, outAt: null});
+  return true;
+}
+/* a group comes in by the entrance (the members just made at the gate): in, a moment gathered, then their own way */
+export function beginArrive(map, A, ws, o){
+  o = o || {}; ws = ws.filter(Boolean); if (!LEAVE.on || ws.length < 2 || !looking(map)) return false;
+  const list = map._leave || (map._leave = []), order = marchOrder(ws), G = gatherAt(A.d, A.gate, order.length, A.key, A.inward, A.from);
+  const grp = {kind: 'arrive', id: o.id || 'a' + list.length, who: o.who || '', members: order, t: 0, phase: 'in', G, holdFor: LEAVE.arriveHold[0] + Math.random()*(LEAVE.arriveHold[1] - LEAVE.arriveHold[0]), pace: Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk))};
+  const slots = G.slots.slice().sort((a, b) => Math.hypot(a[0] - G.gate[0], a[1] - G.gate[1]) - Math.hypot(b[0] - G.gate[0], b[1] - G.gate[1]));
+  order.forEach((w, k) => { w.x = w.px = G.gate[0]; w.y = w.py = G.gate[1]; w.leave = {grp, k, slot: slots[k % slots.length], state: 'wait', words: LEAVE_WORDS.arrive, at: k*LEAVE.gap}; w.path = null; w.wait = 0; });
+  list.push(grp); return true;
+}
+/* someone of a leaving group wanted back (the Company turned back for them, or is staying after all): theirs again */
+export function cancelLeave(map, w){ const L = w && w.leave; if (!L) return; drop(L.grp, w); w.leave = null; w.path = null; w.wait = 0; w.doing = null; }
+function drop(grp, w){ const i = grp.members.indexOf(w); if (i >= 0) grp.members.splice(i, 1); }
+
+/* the words for the card: null when the walker is not leaving or coming in */
+export function leaveWords(w){ const L = w && w.leave; return L ? L.words : null; }
+
+/* off the screen a walker is simply where it is going (the town's own rule): it is put on its path just short of where
+   the path comes into view, and walks from there */
+function skipAhead(w, inView){ const P = w.path; if (!P || !P.length) return; let k = P.findIndex(p => inView(p[0], p[1])); if (k < 0) k = P.length - 1; else k = Math.max(0, k - 1);
+  const q = P[k]; w.x = w.px = q[0]; w.y = w.py = q[1]; P.splice(0, k + 1); }
+/* a few steps on past the gate, away from the place's heart, on ground that can be walked (null when there is none) */
+function beyond(A, G){ if (G.beyond !== undefined) return G.beyond; G.beyond = null; const inw = A.inward; if (!inw) return null;
+  const ux = G.gate[0] - inw[0], uy = G.gate[1] - inw[1], l = Math.hypot(ux, uy) || 1;
+  for (const k of [LEAVE.past, LEAVE.past - 1, LEAVE.past - 2]){ if (k < 1.5) break; const x = G.gate[0] + ux/l*k, y = G.gate[1] + uy/l*k, p = findPath(A.d, G.gate[0], G.gate[1], x, y); if (p && p.length && p.length <= k*2 && free(A.d, Math.floor(x), Math.floor(y))){ G.beyond = [Math.floor(x) + .5, Math.floor(y) + .5]; break; } }
+  return G.beyond; }
+/* still being brought out by the map (getting up from a seat is a glide the map plays) */
+const busy = (A, w) => A.busy ? A.busy(w) : !!w.glide;
+function pathTo(A, w, x, y){ const p = findPath(A.d, w.x, w.y, x, y); if (p && p.length){ p[p.length - 1] = [x, y]; return p; } return [[x, y]]; }
+/* one step along the walker's path at the given speed; true when at its end */
+function stepAlong(w, sp, dt){
+  if (!w.path || !w.path.length) return true; let left = sp*dt;
+  while (left > 0 && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy);
+    if (dist <= left){ w.x = tx; w.y = ty; w.path.shift(); left -= dist; } else { w.x += dx/dist*left; w.y += dy/dist*left; left = 0; } turnTo(w, dx, dy); }
+  w.anim.walk += dt; return !w.path.length; }
+const faceGate = (w, G) => { const f = G.gate; w.facing = (f[0] - w.x - (f[1] - w.y)) >= 0 ? 1 : -1; };
+
+/* every leaving and arriving group moved one tick */
+export function leaveTick(map, A, dt){
+  const list = map._leave; if (!list || !list.length) return;
+  const seen = looking(map), inView = A.inView || (() => true);
+  for (const grp of list.slice()){
+    grp.t += dt; const G = grp.G, M = grp.members.filter(w => !A.has || A.has(w)); grp.members = M;
+    if (!M.length){ list.splice(list.indexOf(grp), 1); continue; }
+    // not looked at any more (the player went elsewhere), or past the cap: the rest go as the map would have them go
+    if (!seen || grp.t > LEAVE.cap){ for (const w of M) finish(map, A, grp, w, !seen ? 'unseen' : 'cap'); list.splice(list.indexOf(grp), 1); continue; }
+    const hurry = grp.t > LEAVE.hurry, pace = hurry ? LEAVE.run : grp.pace;
+    if (grp.kind === 'arrive'){ arriveTick(map, A, grp, dt, pace, inView); continue; }
+    // gathering: each to its place; once all are there (or the stragglers out of sight), a moment, then out in file
+    if (grp.phase === 'gather'){ let all = true;
+      for (const w of M){ const L = w.leave; if (busy(A, w)){ all = false; continue; }
+        if (L.state === 'go'){ if (!inView(w.x, w.y) && !inView(L.slot[0], L.slot[1])){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; w.path = null; L.state = 'there'; }
+          else { if (!w.path){ w.path = pathTo(A, w, L.slot[0], L.slot[1]); if (!inView(w.x, w.y)) skipAhead(w, inView); } L.words = Math.hypot(w.x - L.slot[0], w.y - L.slot[1]) > 6 ? LEAVE_WORDS.break : LEAVE_WORDS.gather; if (stepAlong(w, hurry ? LEAVE.run : w.hurt ? LEAVE.hurt : LEAVE.walk, dt) || Math.hypot(w.x - L.slot[0], w.y - L.slot[1]) < .2){ L.state = 'there'; w.path = null; } } }
+        if (L.state === 'there'){ faceGate(w, G); L.words = LEAVE_WORDS.wait; if (w.anim) w.anim.work = null; }
+        if (L.state !== 'there' || Math.hypot(w.x - L.slot[0], w.y - L.slot[1]) > LEAVE.near + .8) all = false; }
+      if (all){ grp.ready = (grp.ready || 0) + dt; if (grp.ready >= grp.holdFor){ grp.phase = 'out'; grp.tOut = 0; if (LEAVE_LOG.on){ const R = LEAVE_LOG.groups.find(q => q.id === grp.id); if (R){ R.gatheredAt = grp.t - grp.ready; R.outAt = grp.t; R.spread = Math.max(...M.map(w => Math.hypot(w.x - G.at[0], w.y - G.at[1]))); } }
+          M.forEach((w, k) => { w.leave.state = 'wait'; w.leave.at = k*LEAVE.gap; }); } }
+      continue; }
+    // out: each in turn through the gate, at the group's pace (the slowest), gone once through it
+    grp.tOut += dt;
+    for (const w of M){ const L = w.leave; if (L.state === 'wait'){ L.words = LEAVE_WORDS.out; faceGate(w, G); if (grp.tOut < L.at) continue; L.state = 'walk'; w.path = pathTo(A, w, G.gate[0], G.gate[1]); }
+      L.words = M.some(q => q.hurt) ? LEAVE_WORDS.helped : LEAVE_WORDS.out;
+      if (!inView(w.x, w.y) && !inView(G.gate[0], G.gate[1])){ finish(map, A, grp, w, 'out'); continue; }
+      if (L.state === 'walk' && (stepAlong(w, pace, dt) || Math.hypot(w.x - G.gate[0], w.y - G.gate[1]) < .35)){ const B = beyond(A, G);      // through the gate: on a few steps down the road beyond, fading out
+        if (!B){ finish(map, A, grp, w, 'gate'); continue; } L.state = 'past'; L.from = [w.x, w.y]; w.path = [B.slice()]; }
+      if (L.state === 'past'){ const done = stepAlong(w, pace, dt), D = Math.hypot(G.beyond[0] - L.from[0], G.beyond[1] - L.from[1]) || 1, k = Math.min(1, Math.hypot(w.x - L.from[0], w.y - L.from[1])/D); w.fadeK = Math.max(0, 1 - k);
+        if (done || k >= 1){ w.fadeK = null; finish(map, A, grp, w, 'past'); } } }
+    if (!grp.members.length) list.splice(list.indexOf(grp), 1);
+  }
+}
+function arriveTick(map, A, grp, dt, pace, inView){
+  const G = grp.G, M = grp.members; grp.tIn = (grp.tIn || 0) + dt;
+  if (grp.phase === 'in'){ let all = true;
+    for (const w of M){ const L = w.leave; if (L.state === 'wait'){ if (grp.tIn < L.at){ all = false; continue; } L.state = 'walk'; w.path = pathTo(A, w, L.slot[0], L.slot[1]); }
+      if (L.state === 'walk'){ if (!inView(w.x, w.y) && !inView(L.slot[0], L.slot[1])){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; w.path = null; L.state = 'there'; } else if (stepAlong(w, pace, dt)){ L.state = 'there'; w.path = null; } }
+      if (L.state === 'there'){ L.words = LEAVE_WORDS.arriveWait; faceGate(w, {gate: [G.at[0]*2 - G.gate[0], G.at[1]*2 - G.gate[1]]}); } else all = false; }
+    if (all){ grp.ready = (grp.ready || 0) + dt; if (grp.ready >= grp.holdFor) grp.phase = 'done'; } }
+  if (grp.phase === 'done'){ for (const w of M){ w.leave = null; w.path = null; w.wait = Math.random()*.8; } map._leave.splice(map._leave.indexOf(grp), 1); }
+}
+function finish(map, A, grp, w, how){
+  drop(grp, w); w.leave = null; w.fadeK = null;
+  if (LEAVE_LOG.on) LEAVE_LOG.gone.push({id: w.id, grp: grp.id, kind: grp.kind, how, x: w.x, y: w.y, gate: G0(grp), past: grp.G.beyond ? Math.hypot(w.x - grp.G.gate[0], w.y - grp.G.gate[1]) : 0, seen: how !== 'unseen' && (A.inView ? A.inView(w.x, w.y) : true), phase: grp.phase, t: grp.t});
+  A.remove(w);
+}
+const G0 = grp => grp.G.gate.slice();

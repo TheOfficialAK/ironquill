@@ -17,6 +17,7 @@ import { art } from './propart.js';
 import { speak, freshPick } from '../sim/voices.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
+import { beginLeave, cancelLeave, leaveTick, leaveWords } from './leave.js';      // breaking camp together and out by the road (iq-m5-200)
 import { campSleeps, talkFault, murmur } from '../sim/awake.js';      // the camp's night: who sleeps, and talk that knows it (iq-m5-144)
 import { DAY, HOUR } from '../sim/realm.js';
 
@@ -59,7 +60,10 @@ export class CampMap {
     names.forEach((n, i) => { const h = g.heroes[n]; let w = this.walkers.get('h_' + n);
       if (!w){ const at = this.S.seats[i % this.S.seats.length]; w = {id: 'h_' + n, name: n, cls: h.cls, gear: h.gear, x: at[0], y: at[1], px: at[0], py: at[1], alive: true, downed: false, hp: 1, maxHp: 1, facing: i % 2 ? -1 : 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 2 + i, hero: true, seat: i % 4}; this.walkers.set(w.id, w); }
       w.gear = h.gear; w.cls = h.cls; w.nameTag = true; w.hurt = (T.carry || []).includes(n); w.downed = w.hurt || !!w.lying; });
-    for (const k of [...this.walkers.keys()]) if (k.startsWith('h_') && !names.includes(k.slice(2))){ unseat(this.walkers.get(k), this.seats); this.walkers.delete(k); }
+    // the Company moving on (iq-m5-200): up, gathered where the trodden way meets the road, and off along it together
+    // while the camp is looked at; dropped at once only when it is not
+    { const go = []; for (const [k, w] of this.walkers){ if (!k.startsWith('h_')) continue; if (names.includes(k.slice(2))){ if (w.leave) cancelLeave(this, w); continue; } if (!w.leave) go.push(w); }
+      if (go.length && !beginLeave(this, this.leaveA(), go, {id: 'company:' + ((g.clock || 0) | 0), who: 'company'})) for (const w of go){ unseat(w, this.seats); this.walkers.delete(w.id); } }
     const away = ((g.realm.couriers && g.realm.couriers.list) || []).some(c => c.kind === 'messenger' && c.from === this.id && c.state !== 'done');
     for (const k of ['messenger', 'horse']){ const w = this.walkers.get(k); if (w) w.away = away; }
     // the night (iq-m5-144): the Company turns in one by one to the bedrolls round the fire (or the guild's tent), one of
@@ -72,9 +76,16 @@ export class CampMap {
     // the camp's standard flies the guild's banner, its design in its livery's colours (iq-m5-066e, view/bannerart.js)
     const gk = heraldryKey(g) + guildCols(g).join(''); if (this._gk !== gk){ this._gk = gk; for (const b of this.buildings) if (b.type === 'bannerpole') b.B = guildPole(art('bannerpole', b.v), heraldryOf(g), guildCols(g)); }
   }
+  /* the camp to view/leave.js (iq-m5-200): the road's end at the map's east edge (the way on), the fire its heart */
+  leaveA(){ if (this._la) return this._la; const d = this.d, R = d.road; let gate = null;
+    for (let x = d.W - 1; x > d.W - 6 && !gate; x--) for (let y = 0; y < d.H; y++){ const i = y*d.W + x; if (R && R[i] && d.tiles[i] === 1 && !d.block[i]){ gate = [x + .5, y + .5]; break; } }
+    return (this._la = {d, gate: gate || [d.W - 1.5, d.H/2], inward: this.S.fire, from: [Math.max(3, Math.round(Math.hypot(gate ? gate[0] - this.S.fire[0] : 0, gate ? gate[1] - this.S.fire[1] : 0)) - 10), Math.max(6, Math.round(Math.hypot(gate ? gate[0] - this.S.fire[0] : 0, gate ? gate[1] - this.S.fire[1] : 0)) - 6)], key: 'camp', has: w => this.walkers.get(w.id) === w, remove: w => { if (this.walkers.get(w.id) === w){ unseat(w, this.seats); this.walkers.delete(w.id); } },
+      prep: w => { if (w.lying) this.getUp(w); w.inTent = false; w.sleepy = false; w.useAt = null; w.useLean = null; if (w.anim) w.anim.work = null; if (w.seated && !w.glide){ if (!rise(w)) unseat(w, this.seats); } else if (w.seatGo) unseat(w, this.seats); w.downed = false; }}); }
+  doing(w){ return leaveWords(w); }
   tick(g, dt){
     const d = this.d;
-    for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y; if (w.away){ if (w.seated || w.seatGo) unseat(w, this.seats); continue; }
+    for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y; if (w.leave){ if (w.glide) seatStep(w, dt, this.seats); continue; }      // breaking camp together (view/leave.js moves them)
+      if (w.away){ if (w.seated || w.seatGo) unseat(w, this.seats); continue; }
       if (w.inTent) { if (!w.sleepy && !w.abed){ w.inTent = false; w.wait = 1 + Math.random()*3; } else continue; }      // asleep under canvas: out of sight until morning
       if (w.lying){ if (w.sleepy) continue; this.getUp(w); }      // asleep in a bedroll: never stands, walks or talks until they wake
       if ((w.sleepy || w.abed) && !w.glide && !(w.path && w.path.length)){ if (w.seated || w.seatGo){ unseat(w, this.seats); w.seatGo = false; } if (this.toBed(w)) continue; }
@@ -89,6 +100,7 @@ export class CampMap {
       if (w.role === 'smith' && Math.hypot(this.S.anvil[0] - w.x, this.S.anvil[1] - w.y) < .8) w.anim.work = 'pry';
       if (w.useAt && !(w.path && w.path.length)) this.atUse(w);
       w.wait = w.animal ? 6 + Math.random()*10 : w.seatGo ? 12 + Math.random()*16 : 5 + Math.random()*9; }
+    if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-200)
     crowdStep(d, [...this.walkers.values()].filter(w => !w.lying && !w.inTent && !w.away), dt, this._crowd || (this._crowd = {}));      // bodies (iq-m5-065b, view/crowd.js); a sleeper is never shoved
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
     if ((this.chat -= dt) <= 0){ this.chat = (this.night ? 4 : 2) + Math.random()*3;

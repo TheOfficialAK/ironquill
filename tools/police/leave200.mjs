@@ -1,0 +1,100 @@
+// Leaving together (iq-m5-200, the user, 8 Nov: "when heroes leave locations they should gather then walk out the entrance
+// not just disappear suddenly from the map"). Every place the Company is shown in is ticked headless while it is looked
+// at, the Company (and a rival party, a squad of heroes from the Quarter) sent on its way, and every walker that goes is
+// followed:
+//   gone    a walker of the group taken off the map while it could be seen, anywhere but at the entrance (within NEAR
+//           of the gate) or faded out on the road a few steps beyond it (LEAVE.past) fails; one taken off the map without the leaving step at all (popped) fails;
+//   gather  a group that sets out before all are gathered (its members' spread round the gathering place over SPREAD),
+//           or never sets out, fails;
+//   cap     a group still about after LEAVE.cap fails (the tail must never lag far behind the sim);
+//   unseen  a place not looked at drops them at once, as before (no tail is played).
+// Places: Greywater (the Company and a rival party), Saltmere (a big town), the Guild Quarter (the Company, then two
+// heroes on their own), a forward camp (with a wounded hero helped along) and the Company's camp by the road.
+// Run on its own: node tools/police/leave200.mjs
+import { F } from './lib.mjs';
+const imp = p => import(new URL('../../' + p, import.meta.url));
+export const NEAR = 1.2, SPREAD = 5.5;
+const AT = 'src/view/leave.js';
+
+function stubCanvas(){ if (globalThis.document) return;
+  const ctx = () => new Proxy({}, {get: (t, k) => { if (k in t) return t[k]; if (k === 'getImageData' || k === 'createImageData') return (a, b, w, h) => ({data: new Uint8ClampedArray(Math.max(4, (w || a || 1)*(h || b || 1)*4)), width: w || a, height: h || b});
+    if (k === 'measureText') return () => ({width: 1}); if (k === 'canvas') return {width: 1, height: 1}; return () => ({addColorStop(){}}); }, set: (t, k, v) => { t[k] = v; return true; }});
+  globalThis.document = {__leave200: true, createElement: () => ({width: 1, height: 1, getContext: ctx, style: {}})};
+  if (!globalThis.Image) globalThis.Image = class { constructor(){ this.width = 1; this.height = 1; } set src(v){ this.onload && this.onload(); } };
+  if (!globalThis.OffscreenCanvas) globalThis.OffscreenCanvas = class { constructor(w, h){ this.width = w; this.height = h; } getContext(){ return ctx(); } };
+  if (!globalThis.window) globalThis.window = {addEventListener(){}, devicePixelRatio: 1}; }
+function seeded(seed){ let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0)/4294967296; }; }
+
+/* the words and numbers: plain, British, the cap short */
+export async function data(){
+  const out = [], LV = await imp(AT);
+  for (const [k, s] of Object.entries(LV.LEAVE_WORDS)){ if (/\.\.\.|  |\{|undefined/.test(s) || !/^[A-Z]/.test(s)) out.push(F('error', 'leaving together', `The card's words "${k}" are not plain: "${s}".`, AT));
+    if (/\b(color|center|gather around)\b/i.test(s)) out.push(F('error', 'leaving together', `American wording in "${k}": "${s}".`, AT)); }
+  if (!(LV.LEAVE.cap <= 120)) out.push(F('error', 'leaving together', `LEAVE.cap is ${LV.LEAVE.cap} s: the tail may lag far behind the sim.`, AT));
+  if (!(LV.LEAVE.hurt < LV.LEAVE.walk && LV.LEAVE.walk < LV.LEAVE.run)) out.push(F('error', 'leaving together', 'The paces are out of order (the wounded slower than a walk, a walk slower than a run).', AT));
+  const S = (await import('fs')).readFileSync(new URL('../../src/view/leave.js', import.meta.url), 'utf8');
+  if (/g\.(heroes|realm|clock)\s*=|\.trip\.\w+\s*=/.test(S)) out.push(F('error', 'leaving together', 'view/leave.js writes to the guild: it must stay cosmetic.', AT));
+  return out; }
+
+/* one place through a departure: mk() the map, tick(dt) one frame (looked at), go() sends them, heroes() who is drawn */
+async function play(name, o, LV){
+  const out = [], {map, tick, go, heroes, inView, gate} = o, dt = 1/30;
+  for (let i = 0; i < (o.warm || 10)/dt; i++){ map.seenT = performance.now(); tick(dt); }
+  const before = heroes(); if (!before.length){ out.push(F('warn', 'leaving together', `${name}: nobody of the group was on the map to leave.`, AT)); return {out, rows: []}; }
+  LV.LEAVE_LOG.on = true; LV.LEAVE_LOG.gone.length = 0; LV.LEAVE_LOG.groups.length = 0; go();
+  let t = 0, seenAll = new Map(before.map(w => [w, true]));
+  for (; t < LV.LEAVE.cap + 10; t += dt){ map.seenT = performance.now(); const was = heroes(); tick(dt); const now = new Set(heroes());
+    for (const w of was) if (!now.has(w) && !LV.LEAVE_LOG.gone.some(q => q.id === w.id)) out.push(F('error', 'leaving together', `${name}: ${w.name || w.id} vanished at ${w.x.toFixed(1)}, ${w.y.toFixed(1)} without walking out (taken off the map by something else).`, AT));
+    if (!now.size) break; }
+  const G = gate(); for (const q of LV.LEAVE_LOG.gone){ if (q.seen && q.how !== 'gate' && q.how !== 'out' && q.how !== 'past') out.push(F('error', 'leaving together', `${name}: ${q.id} was taken off the map in sight (${q.how}) at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}.`, AT));
+    if (q.how === 'past' && q.past < 1.2) out.push(F('error', 'leaving together', `${name}: ${q.id} faded out in the gateway itself, not down the road beyond it.`, AT));
+    if (q.how === 'gate' && Math.hypot(q.x - G[0], q.y - G[1]) > NEAR + .3) out.push(F('error', 'leaving together', `${name}: ${q.id} left ${Math.hypot(q.x - G[0], q.y - G[1]).toFixed(1)} tiles short of the entrance.`, AT));
+    if (q.phase === 'gather' && q.seen) out.push(F('error', 'leaving together', `${name}: ${q.id} left before the group had gathered.`, AT)); }
+  for (const R of LV.LEAVE_LOG.groups){ if (R.outAt == null) out.push(F('error', 'leaving together', `${name}: the group ${R.id} never gathered and set out.`, AT));
+    else if (R.spread > SPREAD) out.push(F('error', 'leaving together', `${name}: the group ${R.id} set out spread over ${R.spread.toFixed(1)} tiles, not gathered.`, AT)); }
+  if (heroes().length) out.push(F('error', 'leaving together', `${name}: ${heroes().length} still about ${t.toFixed(0)} s after they set off (past LEAVE.cap).`, AT));
+  LV.LEAVE_LOG.on = false; void seenAll; void inView;
+  const R0 = LV.LEAVE_LOG.groups[0];
+  return {out, rows: [`${name}: ${before.length} gathered in ${R0 && R0.gatheredAt != null ? R0.gatheredAt.toFixed(0) : '?'} s, through the entrance by ${t.toFixed(0)} s`]};
+}
+
+export async function live(){
+  stubCanvas(); const out = [], LV = await imp(AT), GU = await imp('src/sim/guild.js'), rows = [];
+  const R0 = Math.random; Math.random = seeded(200);
+  try {
+    const fresh = () => { const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0; g.clock = 1800*3 + 11*75; return g; };
+    // the towns: the Company staying, then on the road
+    const CM = await imp('src/view/citymap.js');
+    for (const id of ['town', 'saltmere']){ const g = fresh(), names = Object.keys(g.heroes).slice(0, 4), away = new Set(names); g.realm.trip = {phase: 'home', place: id, party: names, carry: []};
+      const c = new CM.CityMap(id); c.sync(g, away); c.ready = true; c.cam = [c.L.gate[0] - 3, c.L.gate[1] - 3]; c.setWin();
+      const r = await play(`${c.P.name}, the Company`, {map: c, tick: dt => { c.sync(g, away); c.tick(g, dt); }, go: () => { g.realm.trip.phase = 'out'; }, heroes: () => [...c.walkers.values()].filter(w => w.hero && w.company), gate: () => c.L.gate}, LV);
+      out.push(...r.out); rows.push(...r.rows); }
+    // a rival party in Greywater (its visit over)
+    { const g = fresh(), c = new CM.CityMap('town'), away = new Set(Object.keys(g.heroes)); let vis = [{q: {name: 'the Wolves', banner: {cols: ['#333', '#ccc']}}, h: {name: 'Garran', cls: 'knight'}}, {q: {name: 'the Wolves', banner: {cols: ['#333', '#ccc']}}, h: {name: 'Isolde', cls: 'ranger'}}, {q: {name: 'the Wolves', banner: {cols: ['#333', '#ccc']}}, h: {name: 'Tamsin', cls: 'cleric'}}];
+      c.visitors = () => vis; c.sync(g, away); c.ready = true; c.cam = [c.L.gate[0] - 3, c.L.gate[1] - 3]; c.setWin();
+      const r = await play('Greywater, a rival party', {map: c, tick: dt => { c.sync(g, away); c.tick(g, dt); }, go: () => { vis = []; }, heroes: () => [...c.walkers.values()].filter(w => w.rival), gate: () => c.L.gate}, LV);
+      out.push(...r.out); rows.push(...r.rows); }
+    // the Guild Quarter: the Company sets out; then two heroes on their own (a squad)
+    { const HM = await imp('src/view/hallmap.js'); const g = fresh(), names = Object.keys(g.heroes).slice(0, 4); g.realm.trip = {phase: 'home', place: 'hall', party: names, carry: []}; let away = new Set();
+      const h = new HM.HallMap(); h.sync(g, away);
+      const r = await play('the Guild Quarter, the Company', {map: h, tick: dt => { h.sync(g, away); h.tick(g, dt); }, go: () => { away = new Set(names); g.realm.trip.phase = 'out'; }, heroes: () => [...h.walkers.values()].filter(w => !w.staff && !w.animal), gate: () => h.leaveA().gate, warm: 12}, LV);
+      out.push(...r.out); rows.push(...r.rows); }
+    // a forward camp, one of them wounded
+    { const CP = await imp('src/view/campmap.js'); const g = fresh(), names = Object.keys(g.heroes).slice(0, 4); g.realm.trip = {phase: 'home', place: 'fc1', party: names.slice(0, 3), carry: [names[3]]};
+      const c = new CP.CampMap({id: 'fc1', place: 'saltmere', at: 0});
+      const r = await play('a forward camp, one wounded', {map: c, tick: dt => { c.sync(g); c.tick(g, dt); }, go: () => { g.realm.trip.phase = 'out'; }, heroes: () => [...c.walkers.values()].filter(w => w.hero), gate: () => c.leaveA().gate}, LV);
+      out.push(...r.out); rows.push(...r.rows); }
+    // the Company's camp by the road, struck
+    { const CW = await imp('src/view/campwatch.js'), CN = await imp('src/sim/campnight.js'); const g = fresh(), names = Object.keys(g.heroes).slice(0, 4);
+      CN.testRecord(g, {party: names.slice(0, 3), carry: [names[3]], loc: 'forest'}); const b = new CW.CampWatch();
+      const r = await play('the camp by the road, struck', {map: b, tick: dt => { if (b.sync(g)) b.tick(g, dt); }, go: () => { CN.CN_TEST.rec = null; }, heroes: () => b.run ? b.run.heroes.slice() : [], gate: () => b.tail ? b.tail.gate : [0, 0], warm: 5}, LV);
+      CN.CN_TEST.rec = null; out.push(...r.out); rows.push(...r.rows); }
+    // not looked at: dropped at once, no tail
+    { const g = fresh(), names = Object.keys(g.heroes).slice(0, 4), away = new Set(names); g.realm.trip = {phase: 'home', place: 'saltmere', party: names, carry: []};
+      const c = new CM.CityMap('saltmere'); c.sync(g, away); c.ready = true; c.setWin(); for (let i = 0; i < 60; i++) c.tick(g, 1/30);
+      g.realm.trip.phase = 'out'; c.sync(g, away); if ([...c.walkers.values()].some(w => w.hero && w.company)) out.push(F('error', 'leaving together', 'A town nobody is looking at kept the Company after it left (the tail must play only while it is looked at).', AT)); }
+  } finally { Math.random = R0; }
+  out.push(F('info', 'leaving together', rows.join('; ') + '.', AT));
+  return out; }
+
+if (import.meta.url === `file://${process.argv[1]}`){ const r = [...await data(), ...await live()]; for (const f of r) console.log(f.sev.padEnd(5), f.text); console.log(r.filter(f => f.sev === 'error').length ? 'FAIL' : 'leaving together holds'); }
