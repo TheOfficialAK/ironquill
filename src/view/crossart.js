@@ -16,6 +16,7 @@
    Cosmetic only: reads the scene, never changes what happens. */
 import { art } from './propart.js';
 import { faced, lookOf } from '../world/catalogue.js';
+import { deckStage } from './deckart.js';      // a deck on the water (iq-m5-256)
 
 const DECK = {boat: 3, landing: 5, bridge: 12};
 const ROPE = '#8c7350', ROPE_D = '#5a4630', FOAM = 'rgba(214,236,246,', SHADOW = 'rgba(20,16,34,';
@@ -64,7 +65,7 @@ function bridgeLift(sr){
     e.lift = z; e.dk = z ? 1.2 : 0; }      // (on the boards: drawn over the span they stand on, the near rail's posts their only cover)
 }
 export function crossStage(sr){
-  const d = sr.d, F = d.ferry; if (!F){ bridgeLift(sr); const st = [], gr = []; laps(sr, gr); return gr.length ? {stage: st, stageGround: gr} : null; }
+  const d = sr.d, F = d.ferry; if (d.vessel) return deckStage(sr); if (!F){ bridgeLift(sr); const st = [], gr = []; laps(sr, gr); return gr.length ? {stage: st, stageGround: gr} : null; }
   const B = boatOf(sr), man = sr.npcs && sr.npcs[0] && sr.npcs[0].alive ? sr.npcs[0] : null, poling = !!(man && man.pole), crossing = B.ph === 'cross' || B.ph === 'come', dir = B.ph === 'come' || B.back ? -1 : 1;      // (come: fetched over by the bell, and back: the crossing home, both the other way, iq-m5-216)
   for (const e of [...sr.heroes, ...(sr.npcs || [])]) e.lift = deckUnder(sr, e, B);
   // a boat under sail (Gull Rock's smack, iq-m5-189, sim/gullmap.js): its sail set while it crosses, furled on the boom
