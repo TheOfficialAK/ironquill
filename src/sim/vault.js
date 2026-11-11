@@ -193,7 +193,7 @@ export function warbandSize(g, q, r){ const ours = Object.keys(g.heroes || {}).l
 export const wardLevel = g => Math.max(1, Math.round(guildLevel(g) - 3 - (5 - hallCondition(g))/2));
 /* their strength besides their level, by the hall's condition: a ruin's wardens and Steward are worn men with old blades
    (a quarter of a fighter's blows and health), a proud hall's are fed, drilled and armed (.65) */
-export const wardK = g => Math.round((.25 + .08*hallCondition(g))*100)/100;
+export const wardK = g => Math.round((.47 + .08*hallCondition(g))*100)/100;      // (.25 + .08 till 11 Nov; with raiders no longer swinging at a warden who has fallen back, the user's raids won by the raiders about a quarter to three in ten)
 /* the defence party at the hour of the raid: who, where and their kit (seeded, so the replay is exact) */
 export function wardensAt(g, hour){ const night = hour < 6 || hour >= 22, lv = wardLevel(g), kit = (n, cls) => starterKit(rng(hashSeed('warden', n, g.realm ? g.realm.seed : 1)), cls, lv);
   const watchOf = hour >= 6 && hour < 14 ? 'Gareth' : hour >= 14 && hour < 22 ? 'Wynn' : null;

@@ -95,5 +95,16 @@ export async function g5(o){
   if (TP && !(TP.TIPS || {}).members) err('No tip for the rankings\' MEMBERS column.', 'src/view/tips.js');
   for (const k of ['ward_after', 'great_guilds']) if (!(TB.TOPICS.find(T => T.id === k) || {}).say) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
   if (!(TB.WARD_SAY.gate || []).length || !(TB.WARD_SAY.fall || []).length) err('No words for the Steward\'s party in a raid.', 'src/sim/talkbank.js');
+  // a squad on your own order called home for a raid only from within about a day's travel, and back to that order after
+  // (the user, 11 Nov; sim/raidcall.js OWN_REACH, ownTooFar, raidCallHour)
+  { const RC = await imp('src/sim/raidcall.js'), RL = await imp('src/sim/realm.js'), g = G.newGuild(), t = g.clock || 0, D = RL.DAY;
+    const mine = {id: 1, order: 'roads'}, his = {id: 2, order: null};
+    if (RC.OWN_REACH > D*1.25 || RC.OWN_REACH < D*.75) err('A squad on your order may be called from more or less than about a day away.', 'src/sim/raidcall.js');
+    if (!RC.ownTooFar(g, mine, {at: t + D*1.6})) err('A squad on your order a day and a half away is still called for a raid.', 'src/sim/raidcall.js');
+    if (RC.ownTooFar(g, mine, {at: t + D*.5})) err('A squad on your order half a day away is not called for a raid.', 'src/sim/raidcall.js');
+    if (RC.ownTooFar(g, his, {at: t + D*1.6})) err('A squad on the Steward\'s own order is held to a day\'s reach.', 'src/sim/raidcall.js');
+    g.squads = {list: [Object.assign({}, mine, {raidCall: {by: 'X', at: t, was: 'roads'}})]}; g.realm.raids = {}; RC.raidCallHour(g);
+    if (g.squads.list[0].raidCall || g.squads.list[0].order !== 'roads') err('A squad on your order does not go back to it after the raid.', 'src/sim/raidcall.js');
+    const tip = RC.CALL_TIPS['raidCall:on'] || {}; if (!/day/.test(tip.what || '')) err('The SQUADS IN A RAID tip does not say a squad on your order is called only within a day\'s travel.', 'src/sim/raidcall.js'); }
   return out;
 }

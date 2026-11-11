@@ -28,6 +28,10 @@ import { withCompany } from './pack.js';
 
 /* the reading: how many readings, how many of them must hold for a fair fight; at most `most` squads called */
 export const READ = {seeds: 3, fair: 2, most: 6};
+/* a squad on a standing order the player set is called only from within about a day's travel of the hall (the user, 11 Nov);
+   the Steward's own squads from as far as can be back in time */
+export const OWN_REACH = DAY;
+export const ownTooFar = (g, q, hb) => !!(hb && orderByYou(q) && hb.at - (g.clock || 0) > OWN_REACH);
 const clone = o => JSON.parse(JSON.stringify(o));
 const hourOf = at => Math.floor(((at || 0) % DAY) / HOUR);
 /* the raiding party as the raid will find it: the rival's (or the Cult's) */
@@ -72,12 +76,13 @@ export function raidCall(g, P, recall){
   // at the hall by then anyway: squads at home (no squad sets out while a raid threatens) and those home before it
   const home = new Set(), reach = [];
   for (const q of L){ const hb = homeBy(g, q, P.at); if (hb && !hb.turn) for (const n of q.members) home.add(n); }
-  const read0 = readDefence(g, P, home, new Set()), out = {held: read0.held || 0, n: read0.n, before: read0.held || 0, called: [], capped: false, late: [], yours: [], at: g.clock || 0};
+  const read0 = readDefence(g, P, home, new Set()), out = {held: read0.held || 0, n: read0.n, before: read0.held || 0, called: [], capped: false, late: [], yours: [], far: [], at: g.clock || 0};
   P.read = out;
   if ((read0.held || 0) >= READ.fair) return out;      // a fair fight already: nobody called
   for (const q of L){ if (q.raidCall || fitOf(q).length < 2) continue;
     if (orderByYou(q) && !mayYours){ out.yours.push(q.name); continue; }
     const hb = homeBy(g, q, P.at); if (!hb){ if (q.trip) out.late.push(q.name); continue; }
+    if (ownTooFar(g, q, hb)){ (out.far || (out.far = [])).push(q.name); continue; }
     reach.push({q, hb}); }
   // nearest first (by the six hours), then the best fit
   reach.sort((a, b) => Math.floor((a.hb.at - (g.clock || 0)) / (6*HOUR)) - Math.floor((b.hb.at - (g.clock || 0)) / (6*HOUR)) || strength(g, b.q) - strength(g, a.q) || a.q.id - b.q.id);
@@ -115,8 +120,8 @@ export function callLine(g){ const R = g.realm.raids || {}, P = R.plan || R.live
   return `The defence reads weak (${I.before} held of ${I.n}), and no squad could be called home in time.`; }
 export const CALL_TIPS = {
   raidCall: {title: 'Squads called home for a raid', what: 'When scouts are seen, the Steward reads how the hall would fare. If it would very likely fall, he calls home just enough squads to make it a fair fight, those back in time first.', forWhat: 'So the hall holds without calling everyone home. Called squads guard it, then go back to their orders after the protection.',
-    how: 'It happens by itself; the feed, the Muster board and the treasure room say whom he called. The Charter\'s SQUADS IN A RAID decides whether he may call squads on your orders.'},
-  'raidCall:on': {title: 'Any squad', what: 'The Steward may call home squads you gave an order to, for the raid only.', forWhat: 'The hall comes first; your order comes back after the raid.', how: 'Choose it on the Charter (GUILD, then CHARTER), under SQUADS IN A RAID.'},
+    how: 'It happens by itself; the feed and the Muster board say whom he called. The Charter\'s SQUADS IN A RAID says if he may call squads on your orders: only within about a day\'s travel, their orders back after.'},
+  'raidCall:on': {title: 'Any squad', what: 'The Steward may call home squads you gave an order to, for the raid only, and only one within about a day\'s travel of the hall.', forWhat: 'The hall comes first; your order comes back after the raid.', how: 'Choose it on the Charter (GUILD, then CHARTER), under SQUADS IN A RAID.'},
   'raidCall:off': {title: 'Only his own', what: 'The Steward calls home only squads whose orders he set; yours stay as you set them, even if the hall may fall.', forWhat: 'For when you want your squads\' orders kept whatever comes.', how: 'Choose it on the Charter (GUILD, then CHARTER), under SQUADS IN A RAID.'},
   raiders: {title: 'Raiders on the road', what: 'The raiding party, riding from its own guild\'s home to the hall along the roads: by day, camped by the road at night. It strikes when it arrives.', forWhat: 'So you can see where the attackers are and how long the hall has.',
     how: 'Tap them on the realm map for who they are, how many and when they arrive. Guards on post and squads at home help the defence; the Steward calls squads home if the hall would very likely fall.'}};
