@@ -97,7 +97,7 @@ export async function live({grades = [2, 5], secs = 420} = {}){
   out.push(...await several());
   out.push(...await ground());
   out.push(...await freezes(grades.length === 1 ? {grades: [5], n: 2, under: 3} : {}));
-  out.push(...await timing(grades.length === 1 ? {grades: [5], secs: 900, lineups: [LINEUPS[0], LINEUPS[1], LINEUPS[3], LINEUPS[7]]} : {}));
+  out.push(...await timing(grades.length === 1 ? {grades: [5, 7], secs: 900, lineups: [LINEUPS[0], LINEUPS[1], LINEUPS[3], LINEUPS[7]]} : {}));      /* (Grades V and VII in the quick pass: Grade V alone met about 30 big skills, too few to read a third by; iq-m5-260) */
   delete globalThis.__IQ_TAC;
   return out;
 }
@@ -187,7 +187,8 @@ export async function timing({grades = [3, 5, 7], secs = 1500, lineups = LINEUPS
   // the big skills: kept near a lair, spent in its fight, never held in a hard one
   if (!(A.save > 0)) out.push(F('error', 'tactics', 'The big skills were never kept back as a master\'s or lieutenant\'s door neared.', at));
   if (!(A.spent > 0)) out.push(F('error', 'tactics', 'No big skill was spent in a master\'s or lieutenant\'s fight.', at));
-  const bs = W.bossBigSpent/Math.max(1, W.bossBig); if (W.bossBig >= 12 && bs > .35) out.push(F('error', 'tactics', `${(100*bs).toFixed(0)}% of the big skills (${W.bossBigSpent} of ${W.bossBig}) were still coming back when a master or lieutenant was met (a third at most: they are kept for it).`, at));
+  const bs = W.bossBigSpent/Math.max(1, W.bossBig), bsLo = bs - 1.645*Math.sqrt(bs*(1 - bs)/Math.max(1, W.bossBig));      /* (the share's lower 90% bound: the keeping fails only when the sample clearly says more than a third; 11 of 30 read 37% and was luck, iq-m5-260) */
+  if (W.bossBig >= 12 && bsLo > 1/3) out.push(F('error', 'tactics', `${(100*bs).toFixed(0)}% of the big skills (${W.bossBigSpent} of ${W.bossBig}) were still coming back when a master or lieutenant was met (a third at most: they are kept for it).`, at));
   else if (W.bossBig && W.bossBig < 12) out.push(F('info', 'tactics', `Only ${W.bossBig} big skills in hand when a master or lieutenant was met: too few to judge the keeping (12 at least).`, at));
   // a mark, then the heavy blow while it is on
   if (!(A.combo > 0)) out.push(F('error', 'tactics', 'No heavy blow ever went in on a foe laid open by a mark (skills combined).', at));

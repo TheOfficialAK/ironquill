@@ -25,7 +25,7 @@ import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-
 import { rollGem, gemName } from './forge.js';
 import { heatRun, HEAT_HOOKS, heatInfo } from './heat.js';
 import { HEAT_LOG, HEAT_T } from './heattalk.js';      // the chronicle's Heat lines (iq-m5-203)
-import { POWERS, powerFit, ROLL_PAGE, rollPages } from './powers.js';      // legendary and ancestral powers (iq-m5-199)
+import { POWERS, PWR, powerFit, ROLL_PAGE, rollPages } from './powers.js';      // legendary and ancestral powers (iq-m5-199)
 import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, hitK, thornsBack, ladderMark, ladderHeal, ladderDown, ladderLtDown, twistBegin, twistDone, ladderResult } from './delve.js';      // the unlock ladder in the dungeon (iq-m5-077)
 import { buildArea, sceneSpec, sceneTitle, sceneDress } from './scene.js';
 import { the, The } from './words.js';
@@ -37,6 +37,7 @@ import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, q
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
 import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
+import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight } from './dungeoncamp.js';
 import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH } from './bossmech.js';      // the new boss mechanics by grade (iq-m5-226)
 import { mechLine, mechKind, MECH_REPLY, MECH_TALK_GAP } from './mechtalk.js';
@@ -44,6 +45,7 @@ import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: o
 import { progressTick, studyStep, endOut } from './progress.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
+import { dropPiece } from './sets.js';
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
 export const DT = 0.05;
@@ -211,7 +213,7 @@ export function newRun(opts){
   const run = {
     seed, epic: opts.epic || null, epicKit: (opts.epic && opts.epic.kit) || null, grade: opts.grade || 8, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0, grand: opts.grand || 0,
     level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
-    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, tale: opts.tale || null, tenants: opts.tenants || null,
+    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, tale: opts.tale || null, tenants: opts.tenants || null, setDrop: opts.setDrop || null, setQuest: opts.setQuest || null, setGot: null,
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
     heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3},
@@ -312,17 +314,17 @@ const has = (h, u) => !!(h && h.uq && h.uq.has(u));
    every PWT.name seconds, view/powerfx.js) and, the first time in a contract, a chronicle line. */
 export const PWT = {name: 3.5, look: 1.2, echo: 1, quick: .35, mendCap: .3, wardR: 2.5, chillR: 2.4, burstR: 1.8, bellR: 2, procK: .6, procR: 2.2, low: .5, steady: .3};
 function pwSet(run, h, pw){ h.pw = pw || {}; h.pwSk = null; h.pwK = null;
-  for (const [id, v] of Object.entries(h.pw)){ const P = POWERS[id]; if (!P) continue;
+  for (const [id, v] of Object.entries(h.pw)){ const P = PWR[id]; if (!P) continue;
     if (P[4]) ((h.pwSk || (h.pwSk = {}))[P[4]] || (h.pwSk[P[4]] = [])).push([id, v]); else { const K = h.pwK || (h.pwK = {}); K[P[3]] = Math.max(K[P[3]] || 0, v); } }
   if (h.pwK && h.pwK.bell) run.pwBell = true; }
-function pwFire(run, h, id, o){ const P = POWERS[id]; if (!P) return; const t = run.t, L = h.pwLk || (h.pwLk = {}); if ((L[id] || -99) > t && !(o && o.force)) return; L[id] = t + PWT.look;
+function pwFire(run, h, id, o){ const P = PWR[id]; if (!P) return; const t = run.t, L = h.pwLk || (h.pwLk = {}); if ((L[id] || -99) > t && !(o && o.force)) return; L[id] = t + PWT.look;
   const S = run.pwSaid || (run.pwSaid = new Set()), first = !S.has(id + '|' + h.id), nm = first || !(h.pwNm > t); if (nm) h.pwNm = t + PWT.name;      // (the first time it fires, its name always shows)
   run.events.push(Object.assign({type: 'power', id: h.id, pid: id, look: P[9], name: P[0], nm, x: h.x, y: h.y}, o || {}));
-  if (first){ S.add(id + '|' + h.id); if (!run.scene) note(run, 'power_fired', {who: h, item: P[0]});      /* the Company's word on it (sim/powertalk.js) */ const a = o && o.to != null ? run.heroes.find(q => q.id === o.to) : null;
+  if (first){ S.add(id + '|' + h.id); if (!run.scene) note(run, SET_POWERS[id] ? 'set_fired' : 'power_fired', {who: h, item: P[0]});      /* the Company's word on it (sim/powertalk.js) */ const a = o && o.to != null ? run.heroes.find(q => q.id === o.to) : null;
     if (!run.scene) logLine(run, `${h.name}'s ${P[0]} ${P[8].replace('{a}', a ? a.name : 'an ally')}.`, 'power'); } }
 /* a skill as a power changes it before it is cast: its power, its time, one more target, its reach */
 function pwPre(h, q, L){ const qq = Object.assign({}, q);
-  for (const [id, v] of L){ const k = POWERS[id][3];
+  for (const [id, v] of L){ const k = PWR[id][3];
     if (k === 'boost') qq.power = qq.power*(1 + v);
     else if (k === 'long'){ qq.dur = (q.dur || 6)*(1 + v); if (q.stun) qq.stun = q.stun*(1 + v); }
     else if (k === 'more'){ qq.n = (q.n || 1) + 1; qq.power = qq.power*(1 + v); }
@@ -332,7 +334,7 @@ function pwSnap(run, h, X){ let foes = 0, allies = 0; for (const f of run.foes) 
 /* ...and after it: the echo, a share of it to an ally, a ward shared, the foe laid open, the ground slick, a burst */
 function pwPost(run, h, q, qq, X, L, snap){
   const t = run.t, at = X.at || X.tgt, mostHurt = (r, not) => run.heroes.filter(a => a.alive && !a.downed && !not.includes(a) && a.hp < a.maxHp && dist(h, a) < r).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
-  for (const [id, v] of L){ const k = POWERS[id][3], tx = at ? at.x : h.x, ty = at ? at.y : h.y;
+  for (const [id, v] of L){ const k = PWR[id][3], tx = at ? at.x : h.x, ty = at ? at.y : h.y;
     if (k === 'echo'){ (run.pwq || (run.pwq = [])).push({at: t + (id === 'viper' ? PWT.quick : PWT.echo), hid: h.id, q: Object.assign({}, qq, {power: qq.power*v}), tid: at && at.team === 1 ? at.id : null, pid: id}); continue; }
     if (k === 'mend'){ let foes = 0, allies = 0; for (const f of run.foes) if (f.alive && f.team === 1) foes += f.hp; for (const a of run.heroes) if (a.alive && !a.downed) allies += a.hp;
       const done = Math.max(0, snap.foes - foes) + Math.max(0, allies - snap.allies), a = mostHurt(6, [X.at && X.at.team === 0 ? X.at : null, h === X.at ? h : null].filter(Boolean)); if (!a || !(done > 0)) continue;
@@ -361,7 +363,7 @@ function pwKill(run, h){ const K = h.pwK; if (!K || !h.alive || h.downed) return
   if (K.killHeal){ const n = Math.round(h.maxHp*K.killHeal); h.hp = Math.min(h.maxHp, h.hp + n); run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id, src: h.id}); pwFire(run, h, pwOfKind(h, 'killHeal')); }
   if (K.killHaste){ h.buffs = (h.buffs || []).filter(b => !(b.pwHaste && b.until > run.t)); h.buffs.push({k: 'aspd', v: K.killHaste, until: run.t + 4, pwHaste: true}); pwFire(run, h, pwOfKind(h, 'killHaste')); }
   if (K.killCd){ for (const q of h.skills || []) if (q.kind !== 'passive' && q.cdT > 0) q.cdT = Math.max(0, q.cdT - K.killCd); pwFire(run, h, pwOfKind(h, 'killCd')); } }
-const pwOfKind = (h, k) => Object.keys(h.pw || {}).find(id => POWERS[id] && POWERS[id][3] === k);
+const pwOfKind = (h, k) => Object.keys(h.pw || {}).find(id => PWR[id] && PWR[id][3] === k);
 /* a hero's numbers for the hero page, as a fight at their own level would show them: health, damage per blow, armour
    and, for a healer, how much one prayer heals (the same formulas as refresh and the fight; reads only) */
 export function heroSheetStats(h){
@@ -1409,7 +1411,7 @@ function obtain(run, finder, it){
   h.gear[pick.sl] = it; if (old) run.items.push(old); refresh(run, h); run.upgrades++;
   (run.haul || (run.haul = [])).push({it, who: h.name, slot: pick.sl, old: old || null});      // THE HAUL's record (sim/haul.js, iq-m5-158): no dice, nothing read back by the fight
   run.events.push({type: 'equip', id: h.id, n: Math.round(pick.up*1000)/10, ic: it.ic, rar: it.rar, drop: it, from: finder.id});
-  note(run, it.rar === 'leg' || it.rar === 'anc' ? 'power_find' : it.rar === 'epi' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]});      /* (a legendary's own talk, iq-m5-199) */ moodEvent(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', h);
+  note(run, it.set ? 'set_find' : it.rar === 'leg' || it.rar === 'anc' ? 'power_find' : it.rar === 'epi' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]});      /* (a legendary's own talk, iq-m5-199) */ moodEvent(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', h);
   if (h !== finder) bondEvent(run, finder, h, .012);
   if ((it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc') && hasTrait(h, 'greedy')) for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, -.025);   // nobody likes watching the greedy one gloat
   if (h === finder){ logLine(run, `${h.name} puts on ${the(it.name)} (${gainWords(pick)}).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
@@ -1627,6 +1629,9 @@ function dropLoot(run, foe){
   rar = capRarity(run.grade, rar);                                    // a dungeon's grade sets the best it can drop
   const it = rar === 'anc' && foe.kind === 'boss' && run.grade >= 7 ? Object.assign(kingsbane(run.r, run.level), {id: run.nextId++}) : newItem(run, rar);
   dropAt(run, it, foe.x, foe.y);
+  if (foe.boss && run.floorIdx >= run.floors - 1){      // a set piece beside the master's hoard (iq-m5-217, sim/sets.js): decided before the contract, made from its own stream
+    if (run.setDrop && !run.setGot){ const sp = Object.assign(dropPiece(run.setDrop, run.seed, run.level, run.floorIdx), {id: run.nextId++}); run.setGot = run.setDrop.set; dropAt(run, sp, foe.x + .6, foe.y + .4); logLine(run, `Beside the master lies ${the(sp.name)}, a piece of ${SETS[sp.set.id].name}.`, 'gold'); }
+    else if (run.setQuest){ const L = leader(run) || standing(run)[0]; if (L) note(run, 'set_dry', {who: L, item: SETS[run.setQuest].name.replace(/^The /, 'the ')}); } }
 }
 function dropAt(run, it, x, y){
   let lx = x, ly = y; if (!passable(run.d, Math.floor(lx), Math.floor(ly), run.gateOpen) || solidAt(run, lx, ly)){ for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]) if (passable(run.d, Math.floor(lx) + dx, Math.floor(ly) + dy, run.gateOpen) && !solidAt(run, lx + dx, ly + dy)){ lx = Math.floor(lx) + dx + .5; ly = Math.floor(ly) + dy + .5; break; } }
@@ -3186,7 +3191,7 @@ function finish(run){
   // falling back costs: part of the haul is dropped in the scramble out
   if (run.fellBack){ const lose = Math.floor(run.items.length*.25); for (let i = 0; i < lose; i++) run.items.splice(Math.floor(run.r()*run.items.length), 1); run.gold = Math.round(run.gold*.8); logLine(run, 'In the scramble out, part of the haul is left behind.'); }
   if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
-  run.result = {won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
+  run.result = {setGot: run.setGot || null, won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name), grave: run.heroes.filter(h => h.grave && !h.dead).map(h => h.name),
     gems: (run.gems || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, backedOut: !!run.backedOut, stairBack: !!run.stairBack, boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,

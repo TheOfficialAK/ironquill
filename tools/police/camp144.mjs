@@ -64,7 +64,7 @@ export async function sim(o){
     out.push(F('info', 'queue', `${mine ? 'In the player\'s hands' : 'The Steward building'}: queued ${order.join(', ')}; started ${started.join(', ') || 'nothing'}.`, SQ)); }
   // ---- loans: guilds asked for a hero every few days, saying yes
   let loans = 0, done = 0;
-  for (let k = 0; k < (o.guilds || 2); k++){ const P = await player(5200 + k*977), g = P.g; let prev = Ct.snapshot(g), gold0 = null;
+  for (let k = 0; k < (o.guilds || 2) || (!loans && k < (o.guilds || 2) + 3); k++){ const P = await player(5200 + k*977), g = P.g; let prev = Ct.snapshot(g), gold0 = null;      /* (a guild whose every hero is in the Company or a squad has nobody to lend: the next guild is tried, the case is the loan, not the luck; iq-m5-260) */
     for (let h = 0; h < (o.ldays || 24)*24; h++){
       if (h % 72 === 30 && !g.realm.request && !(g.realm.loans || []).length){ const q = ((g.realm.rivals || {}).list || []).find(z => z.alive), s = RL.SITES.find(z => !z.gone && g.realm.sites[z.id] && g.realm.sites[z.id].state === 'charted');
         if (q && s){ g.realm.request = {from: q.id, name: q.name, col: q.banner.cols[0], kind: 'lend', until: g.clock + 6*HOUR, site: s.id, gold: 400, text: ''}; const before = g.gold; Ri.answerRequest(g, true, () => {}, () => null);

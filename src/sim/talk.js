@@ -13,6 +13,7 @@ import { runTopics } from './talkrun.js';
 import { CONVOS, SOLO, THEMES, SOLO_CLS } from './banter.js';
 import { fits as wordsFit } from './wordfit.js';
 import { POWER_TALK, POWER_FIERCE } from './powertalk.js';      // legendary finds and powers going off (iq-m5-199)
+import { SET_TALK, SET_FIERCE } from './settalk.js';      // item sets (iq-m5-217)
 import { letterOf, castParts, partsOf, FOUNDER_PART } from './classes.js';
 import { NEW_CONVOS, JOIN_TUNE, fitsNew, fillNew } from './newtalk.js';
 import { hasTrait } from './people.js';
@@ -22,9 +23,9 @@ import { MECH_TALK } from './mechtalk.js';      // a master's ways in the heroes
 import { HEAT_T, HEAT_LIFE, HEAT_W } from './heattalk.js';      // the Heat dial's topics (iq-m5-203)
 
 /* ---------------------------------------------------------------- blackboard */
-const LIFE = {power_find: 120, power_fired: 50, equip: 60, great_loot: 120, gold: 40, cache: 60, trap_spotted: 40, trap_hit: 50, rise: 50, hurt: 60, ally_down: 120,
+const LIFE = {set_find: 120, set_fired: 50, set_dry: 90, power_find: 120, power_fired: 50, equip: 60, great_loot: 120, gold: 40, cache: 60, trap_spotted: 40, trap_hit: 50, rise: 50, hurt: 60, ally_down: 120,
   boss_seen: 40, boss_down: 150, nat20: 45, save_fail: 40, new_floor: 50, low_potions: 120, camp: 30, interrupt: 45, kills: 60, rescue: 70};
-const W0 = {power_find: .95, power_fired: .6, equip: .55, great_loot: .9, gold: .35, cache: .7, trap_spotted: .5, trap_hit: .6, rise: .6, hurt: .7, ally_down: .95,
+const W0 = {set_find: .95, set_fired: .6, set_dry: .8, power_find: .95, power_fired: .6, equip: .55, great_loot: .9, gold: .35, cache: .7, trap_spotted: .5, trap_hit: .6, rise: .6, hurt: .7, ally_down: .95,
   boss_seen: .8, boss_down: 1, nat20: .65, save_fail: .45, new_floor: .5, low_potions: .55, camp: .4, interrupt: .55, kills: .4, rescue: .75};
 export function note(run, k, data){
   if (!run.bb) run.bb = [];
@@ -826,7 +827,9 @@ const FIERCE = {
 };
 Object.assign(T, HEAT_T); Object.assign(LIFE, HEAT_LIFE); Object.assign(W0, HEAT_W);      // a floor under Heat, a guardian made stronger (sim/heattalk.js; fierce written in)
 Object.assign(T, POWER_TALK);      // (iq-m5-199, sim/powertalk.js)
+Object.assign(T, SET_TALK);      // (iq-m5-217, sim/settalk.js)
 for (const [k, g] of Object.entries(FIERCE)) for (const part of ['open', 'reply', 'chime']) if (g[part] && T[k] && T[k][part]) T[k][part].fierce = g[part];
+for (const [k, g] of Object.entries(SET_FIERCE)) for (const part of ['open', 'reply', 'chime']) if (g[part] && T[k] && T[k][part]) T[k][part].fierce = g[part];
 for (const [k, g] of Object.entries(POWER_FIERCE)) for (const part of ['open', 'reply', 'chime']) if (g[part] && T[k] && T[k][part]) T[k][part].fierce = g[part];
 /* mood: a shaken hero stumbles into a line, a happy one finishes it with a flourish; fights cut talk short; it resumes */
 const SHAKY = {

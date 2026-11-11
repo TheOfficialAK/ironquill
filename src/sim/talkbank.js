@@ -26,6 +26,8 @@ import { seasonAt } from './calendar.js';
 import { BEDS, LODGINGS } from './hall.js';
 import { hallCondition } from './hallstage.js';
 import { freshBacks } from './backs.js';
+import { SETS as ITEM_SETS } from './setdata.js';
+const SET_NAME = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.name])), SET_QUEST = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.quest]));
 import { typeWord } from './armourtype.js';
 const WATER_IDS = ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'];      // (the water's own events, sim/events.js, iq-m5-256)
 
@@ -248,8 +250,8 @@ export const TOPICS = [
     ex: L(['Did you see what it did when it was nearly done?', 'I saw. I was in the middle of it.'], ['weary|I didn\'t know they could do that.', 'Neither did it, I think, till it was hurt.'],
       ['rite|Who broke off that chant?', 'Does it matter? Someone did. Thank them.'], ['twin|Which one was the real one?', 'Both, near as I could tell.'], ['servants|Why did we go for the little one first?', 'Because it kept mending the big one.']),
     folk: L('They say the dungeon masters out there are getting cleverer.'), keeper: L('Heard your lot met something nasty. You look like it.')},
-  /* a dungeon cleared at Heat 3 or Heat 5 for the Book of Deeds (iq-m5-258): talked over for a few days after */
-  {id: 'heat_cleared', feat: ['iq-m5-258'], where: 'hall,town,camp', w: 1,
+  /* a dungeon cleared at Heat 3 or Heat 5 for the Book of Deeds (iq-m5-261): talked over for a few days after */
+  {id: 'heat_cleared', feat: ['iq-m5-261'], where: 'hall,town,camp', w: 1,
     live: g => { const D = (g.deeds && g.deeds.done) || {}, now = day(g); let best = null;
       for (const [k, d] of Object.entries(D)){ const m = /^heat([35])_(.+)$/.exec(k); if (!m || now - d > 3) continue; if (!best || d > best.d || d === best.d && +m[1] > best.n) best = {d, n: +m[1], id: m[2]}; }
       if (!best) return null; const S = SITES.find(x => x.id === best.id); return {k: best.n === 5 ? 'five' : 'three', site: S ? S.name : 'that place'}; },
@@ -347,6 +349,26 @@ export const TOPICS = [
       ['lost|tense|What did {by} take?', 'Enough to hurt. Not enough to stop us.']),
     folk: L('won|Heard the «G» hall saw off raiders. Good for them.', 'lost|They say raiders got into the «G» vault. Shocking.'),
     house: L('won|Sweep the yard. Raiders leave a mess even when they lose.', 'lost|grieving|Tidy what they broke. Quietly now.')},
+  /* item sets: a piece found, a set's quest in the book, a set made whole (iq-m5-217, sim/sets.js; the dungeon's own word
+     on a set piece, its power and a dry quest run is sim/settalk.js, laid into sim/talk.js) */
+  {id: 'sets', feat: ['iq-m5-217'], where: 'hall,town,camp', w: 1,
+    live: g => { const S = g.sets; if (!S || !S.got) return null; const d = day(g), nm = id => (SET_NAME[id] || 'the set').replace(/^The /, 'the ');
+      for (const [id, Q] of Object.entries(S.q || {})) if (Q && Q.done != null && d - Q.done <= 6) return {set: nm(id), k: 'whole'};
+      for (const [id, Q] of Object.entries(S.q || {})) if (Q && Q.open != null && Q.done == null) return {set: nm(id), site: siteName(SET_QUEST[id]) || 'its dungeon', k: 'quest'};
+      const id = Object.keys(S.got).find(k => (S.got[k] || []).length); return id ? {set: nm(id), k: 'found'} : null; },
+    say: L('found|That piece of {set} has the look of something with brothers.', 'found|Somebody once wore the whole of {set}. I\'d like to see it.', 'found|wry|I keep catching {set} in the corner of my eye. It\'s the trim.',
+      'quest|The rest of {set} is in {site}, Osric says.', 'quest|tense|Back to {site} again, I expect. Until it gives up the rest.', 'quest|One more trip to {site} and it\'ll turn up. It has to.',
+      'whole|triumphant|All of {set}, together again. Took us long enough.', 'whole|Put the whole of {set} on and you stand differently.', 'whole|merry|I said we\'d finish {set}. Nobody believed me.',
+      'Matching kit used to be for show. Not this kind.', 'Salvage the second one. The smiths want the seal.'),
+    ex: L(['found|Is that a piece of {set}?', 'It is. The rest is out there somewhere.'],
+      ['found|What\'s so special about matching armour?', 'Wear enough of it and it starts to work together. You\'ll see.'],
+      ['quest|Why do we keep going back to {site}?', 'The rest of {set} is down there. It turns up in the end.'],
+      ['quest|tense|Nothing again. How many times now?', 'Doesn\'t matter. It comes. It always does in the end.'],
+      ['whole|Does it feel different, the whole of {set}?', 'Like it was made for the four of us to wear together.'],
+      ['whole|wry|Now what? Start another set?', 'Why not. There\'s more than one out there.']),
+    folk: L('The «G» lot keep going back to the same old dungeon. Looking for something.', 'Saw one of the «G» in matched armour. Very fine.'),
+    keeper: L('Old harness turns up now and then. Never the whole of it, mind.', 'If you\'re after matched pieces, they say the old dungeons hold them.'),
+    house: L('The smiths have a seal on the bench again. Set work.', 'Polish the matched pieces separately. The Steward was particular about it.')},
   /* the history audit's gaps (iq-m5-216): the bell rung as raiders passed, the bridge washed out and mended, the
      ferryman fetched by his bell, Gull Rock's evening tide home, a piece fitted by a local craft, a wake's mark */
   {id: 'bell_rung', feat: ['iq-m5-216'], where: 'town,hall,camp', w: 2,
@@ -515,8 +537,9 @@ function absentOf(g, name, o){ const M = o && o.mates; if (!M || !M.length) retu
    views' memory), so nothing comes round again inside the span */
 export function topicChat(g, name, where, o, r, seen){ const R = r || Math.random, live = liveTopics(g, where, Object.assign({}, o, {name})); if (!live.length) return null;
   const grave = friendHurt(g, Object.assign({}, o, {name})), pool = [];
+  const me = name ? new RegExp(`\\b${String(name).replace(/\W/g, '')}\\b`) : null;      // (never a line that names its own speaker: natural talk, iq-m5-217)
   const gone = absentOf(g, name, o);
-  for (const {T, v} of live){ const ls = linesOf(T, 'say', v, {grave}).filter(x => !(seen && seen(x.text)) && !(gone && gone.test(x.text))); if (ls.length) pool.push([T, ls]); }
+  for (const {T, v} of live){ const ls = linesOf(T, 'say', v, {grave}).filter(x => !(seen && seen(x.text)) && !(gone && gone.test(x.text)) && !(me && me.test(x.text))); if (ls.length) pool.push([T, ls]); }
   if (!pool.length) return null; let x = R()*pool.reduce((a, p) => a + p[0].w, 0);
   for (const [T, ls] of pool){ x -= T.w; if (x <= 0){ const l = ls[Math.floor(R()*ls.length)]; return {text: l.text, mood: l.mood, topic: T.id}; } }
   const [T, ls] = pool[pool.length - 1], l = ls[Math.floor(R()*ls.length)]; return {text: l.text, mood: l.mood, topic: T.id}; }
@@ -604,6 +627,7 @@ export const FEATURES = {
   'iq-m5-195': {what: 'the lushness pass: the country by the month', topics: ['country'], wall: ['country']},
   'iq-m5-196': {what: 'road scenes by the way of travel, the coach', topics: ['ride'], wall: ['ride']},
   'iq-m5-202': {what: 'reunions: a hero back from mending, a lent day, a squad, a stand-in, a long trip or an epic', topics: ['reunion'], run: ['rejoin']},
+  'iq-m5-217': {what: 'item sets: a piece found, a set\'s quest, a set made whole', topics: ['sets']},
   'iq-m5-224': {what: 'the working country, water at the banks, packs and bedrolls on the road', topics: ['worked', 'water', 'kit']},
   'iq-m5-197': {what: 'raids: squads called home, raiders on the road', topics: ['raid_coming', 'raid_after'], battle: ['raid', 'raidBack'], wall: ['raid_call']},
   'iq-m5-206': {what: 'the guild growing: the hall filling, new hands, captains, squads out, on guard or drilling, a hire held for the gold (the mood families and lines in sim/growtalk.js, heard at the hall)', mood: ['crowd', 'newhands', 'captains', 'squadsout', 'guarding', 'training', 'tight'], wall: ['you_grow', 'you_grow_bad', 'you_captain', 'you_squads']},
@@ -616,7 +640,7 @@ export const FEATURES = {
   'iq-m5-242': {what: 'armour by type: every piece shows on the hero by how it is made', topics: ['armour_look']},
   'iq-m5-235': {what: 'Godhand grows G3 to G5: five tiers, the Garrison Ward, the Steward\'s party in a raid, the great guilds', topics: ['tier_up', 'hall_proud', 'lodging_up', 'ward_muster', 'ward_after', 'great_guilds'], raid: ['gate', 'fall']},
   'iq-m5-226': {what: 'a master\'s ways by grade: seen, answered, hurting and its last stand in a fight, and talked over afterwards', topics: ['master_ways'], battle: ['mechCall', 'mechBack', 'mechDone', 'mechDoneBack', 'mechBad', 'fury', 'furyBack']},
-  'iq-m5-258': {what: 'a dungeon cleared at Heat 3 or Heat 5, written in the Book of Deeds, talked over for a few days after', topics: ['heat_cleared']}
+  'iq-m5-261': {what: 'a dungeon cleared at Heat 3 or Heat 5, written in the Book of Deeds, talked over for a few days after', topics: ['heat_cleared']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
@@ -638,6 +662,7 @@ export const SAMPLES = {
   pursuit: [{mate: 'Wren', doing: 'out on the ice, fishing'}], stress_self: [{edge: true}], stress_mate: [{mate: 'Odrin'}],
   nerve: [{k: 'fear', fear: 'the dark'}, {k: 'honour'}, {k: 'virtue'}], deeds: [{k: 'deed'}, {k: 'fame'}], follow: [{k: 'hunt'}, {k: 'howe'}],
   country: [{season: 'spring'}, {season: 'summer'}, {season: 'autumn'}, {season: 'winter'}, {season: 'summer', port: true}], ride: [{mode: 'coach'}, {mode: 'boat'}, {mode: 'ship'}],
+  sets: [{set: 'the Oathbound', k: 'found'}, {set: 'the Oathbound', site: 'Sixth Dawn', k: 'quest'}, {set: 'the Oathbound', k: 'whole'}],
   raid_coming: [{by: 'The Gilded Horn', cap: 'Halvard', road: true}, {by: 'The Gilded Horn', cap: null, road: false}], raid_after: [{by: 'The Gilded Horn', won: true}, {by: 'The Gilded Horn', won: false}],
   reunion: ['mend', 'company', 'loan', 'squad', 'standin', 'trip', 'epic'].flatMap(from => ['them', 'me'].flatMap(side => ['glad', 'worry', 'sober'].map(tone => ({side, who: 'Brynja', from, tone, stand: 'Halvard', guild: 'The Gilded Horn', squad: 'Halvard\'s Wardens', rec: {names: ['Brynja'], from, t: 0, since: 0}}))))};
 /* counts only, for the notes and the policing (never the lines) */

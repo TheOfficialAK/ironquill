@@ -46,6 +46,7 @@ import { placesDepart } from './puhooks.js';      // the third batch's leads and
 import { planMeet } from './meet.js';
 import { takeLarder } from './campnight.js';
 import { gearHold, readyWord, smithDetour, wearHour, mendSpot, wornEnough } from './wear.js';      // worn gear mended before the next contract (iq-m5-067j)      // others met inside a dungeon (iq-m5-067)      // a cartographer's survey of the site (Treasury II, K1)
+import { planSet, questSetAt } from './sets.js';      // item sets (iq-m5-217)
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 export const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -92,6 +93,7 @@ export function contractOpts(g, site, entK, noHeat){
     where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span),
     heat: HT, ladder: applyHeat(planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}), HT, NF, seed),
     tenants: ten || null,      // (the talk's only: new tenants on its floors, sim/talkrun.js, iq-m5-202)
+    setDrop: planSet(g, site, seed, !quest && (entK == null || (T && T.site === site.id && entK === T.ent))), setQuest: !quest && (entK == null || (T && T.site === site.id && entK === T.ent)) ? questSetAt(g, site.id) : null,      // a set piece beside the master's hoard, decided now from the visit's own stream; a set's quest run (sim/sets.js, iq-m5-217)
     tale: !quest && (entK == null || (T && T.site === site.id && entK === T.ent)) ? taleFor(g, site, T && T.site === site.id ? T.party : null, !!(T && T.site === site.id && T.mods && T.mods.survey)) : null};      // a rumour of what is inside, true or not (sim/tales.js, iq-m5-188): the Company's own contract only      // the unlock ladder's plan (sim/ladder.js, iq-m5-077)      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
 }
 /* what the weather is like underground this visit: the sky's weather felt below, by the site's terrain; seeded by the

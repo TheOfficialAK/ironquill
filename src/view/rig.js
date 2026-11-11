@@ -440,7 +440,7 @@ function viewOf(s, e, dx, dy, now, moving){
   return s.view;
 }
 
-/* which way a figure drawn outside the rig is seen (the mythic masters, view/mythicart.js, iq-m5-258): the rig's own turn,
+/* which way a figure drawn outside the rig is seen (the mythic masters, view/mythicart.js, iq-m5-261): the rig's own turn,
    front or back, with its hold and its settling back to the front when it stands */
 export function viewFor(e, dx, dy, now, moving){ return viewOf(stateOf(e, now), e, dx, dy, now, moving); }
 

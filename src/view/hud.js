@@ -68,6 +68,8 @@ import { packStrip } from './packstrip.js';      // beyond the dungeon, to watch
 import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
 import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled } from '../sim/forge.js';
 import { POWERS, pageOf } from '../sim/powers.js';
+import { fixSets, missingOf, sealWhy, sealPiece } from '../sim/sets.js';
+import { SETS, SET_IDS } from '../sim/setdata.js';      // item sets (iq-m5-217)
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
@@ -2370,7 +2372,7 @@ export class Hud {
     const G = this.guild, F = fixForge(G), m = this.modal, tab = m.tab || 'items', save = () => this.onGuild && this.onGuild(), t = forgeTier(G);
     const say = why => { this.note = {text: why, t: 0}; };
     panel(g, x, y, w, h, 'FORGE'); closeBtn(); let ly = y + 10;
-    this.tabs(g, x + 10, ly, w - 54, [['items', 'GEAR', 'forge'], ['gems', 'GEMS', 'gems'], ['new', 'NEW', 'recipe:forge'], ['smiths', 'SMITHS', 'smiths'], ['queue', 'QUEUE', 'forgeQueue'], ['roll', 'ROLL', 'roll']], tab, k => { m.tab = k; this.sel = null; });
+    this.tabs(g, x + 10, ly, w - 54, [['items', 'GEAR', 'forge'], ['gems', 'GEMS', 'gems'], ['new', 'NEW', 'recipe:forge'], ['smiths', 'SMITHS', 'smiths'], ['queue', 'QUEUE', 'forgeQueue'], ['roll', 'ROLL', 'roll'], ['sets', 'SETS', 'itemSet']], tab, k => { m.tab = k; this.sel = null; });
     ly += 22;
     const away = new Set(awayNames(G)), sp = smithSpeed(G, [...away]);
     T(g, fit(`TIER ${t}  ·  QUEUE ${F.queue.length}/6  ·  ${sp ? `SMITHS X${sp.toFixed(1)}` : 'NO SMITH'}`, w - 20), x + 10, ly, t ? DIM : FAINT); ly += 10;
@@ -2415,6 +2417,19 @@ export class Hud {
       { const RP = t >= 2 ? reforgePlan(G, it, e.who ? G.heroes[e.who] : null, rfA) : null; if (RP){ const ly0 = ly; ly = para(RP.text, x + 10, ly + 2, w - 20, DIM); this.tipHit(x + 8, ly0, w - 16, ly - ly0, 'reforgePlan');
         const opts = reforgeable(it); if (opts.length > 1){ ly += 2; this.button(g, x + 10, ly, w - 20, 'CHOOSE AFFIX', null, GOLD); this.withTip('reforgeChoose');      /* the player's own pick (the spec's 5A, signed off 7 Nov): each tap the next affix, then the Steward's again */
           this.hits[this.hits.length - 1].fn = () => { const L = opts.filter(i => i !== RP.steward), at = rfA == null ? -1 : L.indexOf(rfA); this.rfA = {key: this.sel, ai: at + 1 < L.length ? L[at + 1] : null}; }; ly += 24; } } }      // what a reforge would roll, before you pay (iq-m5-199)
+    }
+    if (tab === 'sets'){      // the item sets the guild knows of, its seals, and a missing piece made from four of them (iq-m5-217, sim/sets.js)
+      const S = fixSets(G), blocks = [], known = SET_IDS.filter(id => (S.got[id] || []).length || (S.q[id] && S.q[id].open != null) || S.seals[id]);
+      const para2 = (t, col, tip) => { const L = wrap(t, w - 20); blocks.push({h: L.length*10 + 2, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + i*10, col)); if (tip) this.tipHit(x + 8, by - 2, w - 16, L.length*10 + 2, tip); }}); };
+      blocks.push({h: 12, draw: by => this.tipT(g, 'ITEM SETS', x + 10, by, FAINT, 'left', 'itemSet')});
+      if (!known.length) para2('No set piece found yet. Masters of Grade V and harder dungeons drop them now and then, and a set\'s quest goes into the quest book once a piece turns up or the Company nears its dungeon.', FAINT, 'itemSet');
+      for (const id of known){ const T0 = SETS[id], got = (S.got[id] || []).map(p => T0.pieces[p][1]), n = S.seals[id] || 0, miss = missingOf(G, id).length, why = sealWhy(G, id);
+        blocks.push({h: 13, draw: by => this.tipT(g, T0.name.toUpperCase(), x + 10, by + 3, '#4fd0b0', 'left', 'iset:' + id)});
+        para2(got.length ? `Found: ${got.join(', ')}.` : 'Heard of: no piece found yet.', got.length ? CREAM : DIM, 'iset:' + id);
+        para2(!miss ? 'Whole: every piece is the guild\'s.' : n ? `Seals: ${n}.` : 'No seals yet: a second copy of a piece salvages into one.', !miss ? '#a8f0dc' : DIM, 'setSeal');
+        if (miss && n) blocks.push({h: 24, draw: by => { const fb = 150, fx = Math.round(x + w/2 - fb/2); this.button(g, fx, by + 1, fb, why ? 'CAN\'T MAKE ONE' : 'MAKE A PIECE', null, why ? FAINT : GOLD); this.withTip('setSeal');
+          this.hits[this.hits.length - 1].fn = () => { const r = why || sealPiece(G, id, 'you'); if (!why) save(); say(r); }; }}); }
+      this.pagedBlocks(g, 'sets', blocks, x, ly, w, y + h - 8);
     }
     if (tab === 'roll'){      // the Armourer's Roll: the powers learned, by calling, and imprinting one on an epic piece (iq-m5-199)
       const E = rollEntries(G), blocks = [], C = imprintable(G);

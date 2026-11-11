@@ -53,19 +53,24 @@ function held(p, cls0, it){
 /* every layer of a hero, in drawing order (iq-m5-082): a path's cape behind, the person (skin and face), what the calling
    wears by the chest's rarity, boots, gloves, armour by tier, a beard, the hair (cut by the headgear), the helm (only
    when one is worn), a path's crest, the off-hand, the weapon. The array carries the hero's build (view/rig.js) */
+/* a set piece's own trim and colour (iq-m5-217, tools/art/sets217.py): its layer recoloured for the set, when drawn */
+const setL = (it, n) => it && it.set && META[`st_${it.set.id}_${n}`] ? `st_${it.set.id}_${n}` : n;
+/* a set piece's own layer (drawn from its calling's layer, tools/art/sets217.py) where there is one, else the typed layer */
+const setOr = (it, untyped, typed) => { if (it && it.set){ const n = untyped(), s = setL(it, n); if (s !== n) return s; } return typed(); };
 export function gearLayers(h){
   const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') : '-').join('|') + h.cls + (h.sub || '') + (h.name || '');
   if (h._lk === key) return h._layers;
   const look = lookOf(h.name || h.cls, h.cls), helm = headOf(h.cls, g.helm);
   const P = personLayers(look, helm && META[helm] ? helm : null), L = [];
   if (h.sub && META['hc_' + h.sub]) L.push('hc_' + h.sub);
-  const ct = typeOf(g.chest), body = bodyOf(h.cls, g.chest, ct);
+  const ct = typeOf(g.chest), body = setOr(g.chest, () => 'hb_' + h.cls + '_' + plain(g.chest), () => bodyOf(h.cls, g.chest, ct));
   L.push(P.skin, body);
-  if (g.boots) L.push(feetOf('hbt', h.cls, g.boots, 'treads'));      // boots and gloves (iq-m5-063), by their own type (iq-m5-242)
-  if (g.gloves) L.push(feetOf('hgl', h.cls, g.gloves, 'gauntlets'));
+  if (g.boots) L.push(setOr(g.boots, () => `hbt_${h.cls}_${plain(g.boots)}_${bandOf(g.boots)}`, () => feetOf('hbt', h.cls, g.boots, 'treads')));      // boots and gloves (iq-m5-063), by their own type (iq-m5-242); a set piece in its set's trim (iq-m5-217)
+  if (g.gloves) L.push(setOr(g.gloves, () => `hgl_${h.cls}_${plain(g.gloves)}_${bandOf(g.gloves)}`, () => feetOf('hgl', h.cls, g.gloves, 'gauntlets')));
   const cb = g.chest ? bandOf(g.chest) : 1;
-  if (cb >= 2){ const a = 'ha_' + h.cls + '_' + plain(g.chest) + '_' + cb; L.push(body !== 'hb_' + h.cls + '_' + plain(g.chest) && META[a + '_p'] ? a + '_p' : a); }      // (a typed body keeps its chest seen: the band's pieces without their chest cover)
-  if (P.beard) L.push(P.beard); if (P.hair) L.push(P.hair); if (helm) L.push(helm);
+  if (cb >= 2){ const a = 'ha_' + h.cls + '_' + plain(g.chest) + '_' + cb; L.push(setL(g.chest, a) !== a ? setL(g.chest, a) : body !== 'hb_' + h.cls + '_' + plain(g.chest) && META[a + '_p'] ? a + '_p' : a); }      // (a typed body keeps its chest seen: the band's pieces without their chest cover)
+  const helmL = g.helm ? setOr(g.helm, () => { const hh = 'hh_' + h.cls + '_' + plain(g.helm); return bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh; }, () => helm) : null;
+  if (P.beard) L.push(P.beard); if (P.hair) L.push(P.hair); if (helmL) L.push(helmL);
   if (h.sub && META['hp_' + h.sub]) L.push('hp_' + h.sub);
   if (g.offhand){ const o = held('ho', h.cls, g.offhand); if (o) L.push(o); }
   let w = g.weapon ? held('hw', h.cls, g.weapon) : null;
@@ -105,6 +110,7 @@ const ICON_SLOT = {helm: 1, chest: 1, gloves: 1, boots: 1};
 export function itemIcon(it){
   if (!it) return 'ic_trinket';
   if (it.unique && META[`ic_u_${it.unique}_${it.rar}`]) return `ic_u_${it.unique}_${it.rar}`;
+  if (it.set && META[`ic_st_${it.set.id}_${it.set.p}`]) return `ic_st_${it.set.id}_${it.set.p}`;      // a set piece's own icon (iq-m5-217)
   const slot = it.slot === 'ring2' ? 'ring' : it.slot, m = mat(it);
   const key = ICON_SLOT[slot] ? `${slot}_${it.kind}` : slot === 'ring' || slot === 'amulet' || slot === 'trinket' ? `${slot}_${variantOf(Object.assign({}, it, {kind: slot}))}` : it.kind === 'quiver' ? 'quiver' : `${it.kind}_${variantOf(it)}`;
   const n = `ic_${key}_${m}`; return META[n] ? n : META[`ic_${key}_epi`] && (m === 'leg' || m === 'anc') ? `ic_${key}_epi` : 'ic_' + it.ic;

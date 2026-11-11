@@ -12,6 +12,8 @@ import { bellNow } from './militiabell.js';      // the bell rung when raiders p
 import { seasonAt } from './calendar.js';
 import { precipFalls } from '../world/rules.js';
 import { FORGE_SAY } from './powertalk.js';
+import { SET_SAY } from './settalk.js';      // item sets (iq-m5-217)
+import { SETS } from './setdata.js';
 import { POWERS } from './powers.js';
 /* the sky as it is said where they are (iq-m5-094): a wet day falls as snow in the cold country in the depth of winter
    (world/rules.js precipFalls, as the views draw it), so the talk is of snow there, not rain. Talk only */
@@ -91,8 +93,8 @@ const NOW_SAY = {
   wake: ['Another mark on my scrip. A wake counts for something.', 'The procession was lovely. The saint\'s mark is on my scrip.', 'I walked behind the saint today. It felt right.', 'Small shrines are holy too.', 'The priest marked my scrip and wished me a good road.']};
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 /* the count of lines it can say (for the notes and the policing) */
-export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY, FORGE_SAY, NOW_SAY, BRIDGE_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length + Object.values(PLACE_SAY).reduce((a, M) => a + M.bright.length + M.gloom.length, 0);
-export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY, FORGE_SAY, PLACE_SAY, NOW_SAY, BRIDGE_SAY};
+export const chitchatLines = () => [PLACE_KIND, PURPOSE_SAY, WX_SAY, FORGE_SAY, NOW_SAY, BRIDGE_SAY, SET_SAY].reduce((a, T) => a + Object.values(T).reduce((b, x) => b + x.length, 0), 0) + QUEST_SAY.length + MATE_SAY.length + HALL_SAY.length + CAMP_SAY.length + Object.values(PLACE_SAY).reduce((a, M) => a + M.bright.length + M.gloom.length, 0);
+export const CHITCHAT = {PLACE_KIND, PURPOSE_SAY, QUEST_SAY, WX_SAY, MATE_SAY, HALL_SAY, CAMP_SAY, FORGE_SAY, PLACE_SAY, NOW_SAY, BRIDGE_SAY, SET_SAY};
 
 /* the town's counters as the heroes see them (iq-m5-208: every counter drawn as a place, and talk for every new
    feature): a word about a place's temple, apothecary, stables, smithy, jeweller or library when the town has one */
@@ -127,6 +129,9 @@ export function heroChat(g, name, where, o, rnd){
   if (where === 'hall'){ add(HALL_SAY, 2); for (const [k, w] of Object.entries(growNow(g))) add(GROW_SAY[k], .5*w); const RP = g.realm && g.realm.raids && g.realm.raids.plan; if (RP && RP.bells && RP.bells.length) add(NOW_SAY.bellHall, 3, {}, 'bell'); }      /* the bell's word reached the hall (iq-m5-216) */
   if (where === 'hall' && g.forge){ const day = Math.floor((g.clock || 0)/DAY), R = g.forge.roll || {}, L = Object.entries(R).filter(([id, e]) => POWERS[id] && e && e.day != null && day - e.day <= 3).sort((a, b) => b[1].day - a[1].day)[0], I = g.forge.lastImprint;      // the forge's news (iq-m5-199)
     if (L) add(FORGE_SAY.learned, 2.5, {power: POWERS[L[0]][0]}); if (I && POWERS[I.pid] && day - I.day <= 3) add(FORGE_SAY.imprinted, 3, {power: POWERS[I.pid][0]}); }
+  if (g.sets && (where === 'hall' || where === 'town')){ const day = Math.floor((g.clock || 0)/DAY) + 1, S = g.sets;      // the sets' news (iq-m5-217, sim/sets.js)
+    if (where === 'hall' && S.lastSeal && day - S.lastSeal.day <= 3) add(SET_SAY.sealed, 2.5, {item: S.lastSeal.name});
+    for (const [id, Q] of Object.entries(S.q || {})){ if (!SETS[id] || !Q) continue; if (Q.done != null && day - Q.done <= 5) add(SET_SAY.whole, 2.5, {set: SETS[id].name.replace(/^The /, 'the ')}); else if (Q.open != null && Q.done == null && day - Q.open <= 4) add(SET_SAY.heard, 1.6, {set: SETS[id].name.replace(/^The /, 'the ')}); } }
   if (where === 'camp') add(CAMP_SAY, 2);
   // the guild board's commissions and the Heat dial, read only (iq-m5-203): a note in hand or pinned, one just met, the dial
   { const C = (g.realm || {}).comm, day = Math.floor((g.clock || 0)/DAY), log = (C && C.log) || [], last = log[log.length - 1];

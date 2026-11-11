@@ -11,7 +11,7 @@
               shards of ice turning slowly round her and a cold mist at her hem;
      thunder: the Thunder Colossus: a colossus of grey stone and green-bronze plates, a storm caught behind a grille in its
               chest, lightning crawling over it, a slit visor glowing.
-   (x, y) is the feet on screen; sc the size; fc the facing (1 right, -1 left); o.back seen from behind (iq-m5-258).
+   (x, y) is the feet on screen; sc the size; fc the facing (1 right, -1 left); o.back seen from behind (iq-m5-261).
    Reads the unit, never changes it. */
 const SH = 'rgba(20,16,34,';
 const R = {
@@ -157,7 +157,7 @@ function thunder(g, now, moving, hit){
   const halo = g.createRadialGradient(0, T - 11, 2, 0, T - 11, 24); halo.addColorStop(0, `rgba(150,190,255,${.16*fl})`); halo.addColorStop(1, 'rgba(150,190,255,0)'); g.fillStyle = halo; g.fillRect(-24, T - 35, 48, 48);
   g.restore();
 }
-/* ---------------------------------------------------------------- seen from behind (iq-m5-258; the user, 11 Nov: the
+/* ---------------------------------------------------------------- seen from behind (iq-m5-261; the user, 11 Nov: the
    mythic masters walking away up the screen). The same figure from its back in the same sun: the silhouette, the feet and
    the size kept; the face, the eyes and the chest's light hidden; what the back shows drawn in its place (a spine of
    bony plates and the fire pouring off it, a mantle and a veil of rime, a vented stone back with the storm leaking at its

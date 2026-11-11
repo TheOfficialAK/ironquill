@@ -116,14 +116,14 @@ const heads = (q, n) => q.members.includes(n);
 
 export async function rivals({guilds = 2, days = 90} = {}){
   const out = [], at = 'src/sim/rivals.js pullTo', RV = await imp('src/sim/rivals.js'); let pulled = 0, breaks = 0, two = 0, ex = '';
-  for (let k = 0; k < guilds; k++){ const {g, advance, M} = await player(6127 + k*1000); let prev = M.Ct.snapshot(g); const seen = new Set();
+  for (let k = 0; k < guilds || (!pulled && k < guilds + 3); k++){ const {g, advance, M} = await player(6127 + k*1000);      /* (a guild no rival is drawn after in its days: the next guild is tried, the case is the pull, not the luck; iq-m5-260) */ let prev = M.Ct.snapshot(g); const seen = new Set();
     for (let h = 0; h < days*24; h++){ const p0 = (g.realm.rivals || {}).pulled || 0; advance(M.Re.HOUR);
       for (const b of M.Ct.continuity(g, prev)) if (/rival|guild/i.test(b.text)){ breaks++; ex = ex || b.text; } prev = M.Ct.snapshot(g);
       if (((g.realm.rivals || {}).pulled || 0) > p0){ const T = g.realm.trip, on = g.realm.rivals.list.filter(q => q.alive && q.trip && T && q.trip.site === T.site);
         for (const q of on){ if (seen.has(q.trip)) continue; seen.add(q.trip); const a = RV.rivalAt(g, q); if (a && a.phase === 'in' && q.trip.oh > 0){ breaks++; ex = ex || `${q.name} inside the moment it set out`; } } } }
     pulled += (g.realm.rivals || {}).pulled || 0; }
   if (breaks) out.push(F('error', 'rivals', `A rival party drawn to the Company's dungeon broke continuity (${ex}).`, at, 'Nobody appears anywhere without travelling there.'));
-  if (!pulled) out.push(setupFail('rivals', `No rival guild was drawn to the Company's dungeon in ${guilds} guilds' ${days} days.`, at));
+  if (!pulled) out.push(setupFail('rivals', `No rival guild was drawn to the Company's dungeon in ${guilds + 3} guilds' ${days} days.`, at));
   out.push(F('info', 'rivals', `${guilds} guilds, ${days} days: ${pulled} rival parties set out for the Company's dungeon, each from its own home along the roads.`, at));
   return out; }
 

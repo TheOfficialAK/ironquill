@@ -18,6 +18,7 @@ import { TALE } from './tales.js';
 import { rollGem } from './forge.js';
 import { MEET_AWAY } from './meet.js';
 import { nightsIn, nightLen, DCAMP } from './dungeoncamp.js';
+import { dropPiece } from './sets.js';      // item sets (iq-m5-217)
 
 /* each boss's moves, for reading what the party has learned of it */
 export const MOVES = {gravecaller: ['bolt', 'adds', 'hands'], sentinel: ['sweep', 'charge', 'brand', 'bulwark', 'stomp'], warden: ['slam', 'prison', 'ward', 'rot']};
@@ -135,7 +136,7 @@ export function resolveContract(gs, opts, seed, know){
     return {name: p.name, cls: p.cls, lv: p.lv, xp: p.xp || 0, perks: (p.perks || []).slice(), acumen: p.acumen || .65, traits: p.traits, gear, downed: false, dead: false, mood: gh.mood || 0, stress: gh.stress || 0}; });
   party.three = party.length === 3 && !gs.squad;      // (the Company as three: CAL.comp.three; a squad is its own kind)
   const items = [], haul = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
-  let gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
+  let setGot = null, gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
   const wxA = wxAway(party, opts.weather, !!((gs.mods && gs.mods.tonic) || (opts.guild && opts.guild.mods && opts.guild.mods.tonic)));      // a fen tonic in the fog, the fittings against the weather below (iq-m5-216)
   const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
   const HN = opts.heat && opts.heat.n || 0, HK = {find: findK(HN), fight: Math.pow(HEAT_AWAY.fight, HN)};      // the Heat dial (sim/heat.js, iq-m5-203): finer finds, a harder fight on every floor
@@ -166,7 +167,7 @@ export function resolveContract(gs, opts, seed, know){
       gold += Math.round((last ? 900 : 300 + 150*fd)*gs2*CG.gold);
       const it = makeItem(r, L, floor, capRarity(opts.grade, last ? 'anc' : r() < .3 ? 'leg' : 'epi')); upgrade(party, it, items, haul);
       if (!last) earn(XPW.floor);
-      else { won = true; earn(XPW.floor + XPW.win); }
+      else { won = true; earn(XPW.floor + XPW.win); if (opts.setDrop){ const sp = dropPiece(opts.setDrop, seed, L, floor); upgrade(party, sp, items, haul); setGot = opts.setDrop.set; } }      // a set piece beside the master's hoard (iq-m5-217, sim/sets.js), as in a watched contract
       // even a win leaves someone bruised now and then
       if (r() < (sv ? SURVEY_AWAY.bruise : .25)){ const h = r.pick(party); h.downed = true; }
       if (!last) for (const h of party) h.downed = false;      // the healer lifts them back up between floors
@@ -190,7 +191,7 @@ export function resolveContract(gs, opts, seed, know){
   // the nights they made camp inside (sim/dungeoncamp.js): the hours of rest are part of the contract, as when watched
   const nights = opts.level ? nightsIn(t, NIGHT_AWAY) : 0; if (nights){ t += nights*nightLen(); for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + nights*NIGHT_AWAY.mood)); }
   for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + (won ? .35 : -.3)));
-  const result = {won, floors: floorsDone, slain, gold, items: items.slice(), upgrades: 0, time: Math.max(60, t),
+  const result = {setGot, won, floors: floorsDone, slain, gold, items: items.slice(), upgrades: 0, time: Math.max(60, t),
     fallen: party.filter(h => h.dead).map(h => h.name), injured: party.filter(h => h.downed && !h.dead).map(h => h.name), grave: party.filter(h => h.grave).map(h => h.name),
     stats, grow: Object.fromEntries(party.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])),
     moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true, doorBack, fellBack, remember: fellBack, nights: nights ? {n: nights} : undefined};

@@ -31,12 +31,16 @@ import { readFor, bestForAll, stewardWord, conditionOf, wearerOf, MAIN_WORD, pct
 import { CLASSES, className } from '../sim/classes.js';
 import { gemName, gemText, GEMS } from '../sim/forge.js';
 import { the } from '../sim/words.js';
+import { SETS, SET_COL, SET_POWERS } from '../sim/setdata.js';
+import { setsWorn } from '../sim/items.js';
+import { twoWords, fourWords, gotOf } from '../sim/sets.js';
 
 export const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 export const RNAME = {com: 'Common', anc: 'Ancestral', leg: 'Legendary', epi: 'Epic', rar: 'Rare', unc: 'Uncommon'};
 /* each rarity's ramp, lightest first (hue-shifted: warm lights, cool darks; never black) */
 export const RAMP = {com: ['#e8e2f2', '#bdb6cc', '#6f6888', '#3a3448'], unc: ['#d4f4b0', '#7fd06a', '#4a8a3e', '#26422c'], rar: ['#d0e6ff', '#6aaef4', '#3a6ab0', '#22355e'],
-  epi: ['#f4d8ff', '#d08af0', '#8a4ab0', '#432862'], leg: ['#ffdcaa', '#f39a48', '#b0582a', '#5a2c22'], anc: ['#fff2bc', '#ffcf5a', '#c08a2a', '#664218']};
+  epi: ['#f4d8ff', '#d08af0', '#8a4ab0', '#432862'], leg: ['#ffdcaa', '#f39a48', '#b0582a', '#5a2c22'], anc: ['#fff2bc', '#ffcf5a', '#c08a2a', '#664218'],
+  set: ['#c8fff0', '#4fd0b0', '#2a8a74', '#163e3a']};      // a set piece's sea-green (iq-m5-217): the legendary band's frame in its own colour
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', POW = '#f3a85a';
 const SLOTW = {weapon: 'weapon hand', offhand: 'off hand', helm: 'head', chest: 'body', gloves: 'hands', boots: 'feet', amulet: 'neck', ring: 'finger', ring2: 'finger', trinket: 'trinket'};
 const KINDW = {sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'hand axe', dagger: 'dagger', lute: 'lute', plate: 'plate', leather: 'leather', cloth: 'cloth', ring: 'ring', amulet: 'amulet', trinket: 'trinket'};
@@ -54,9 +58,9 @@ const rangeText = R => `${pc(R[0]).replace('%', '')}-${pc(R[1])}`;
 const temperWord = n => n === 1 ? 'Tempered once' : n === 2 ? 'Tempered twice' : `Tempered ${['', '', '', 'three', 'four', 'five'][n] || n} times`;
 
 /* ------------------------------------------------------------------ the frame, by rarity (drawn in canvas) */
-export function drawFrame(g, x, y, w, h, rar, now){
+export function drawFrame(g, x, y, w, h, rar0, now){
   nine(g, 'slate', x, y, w, h, 4);
-  const R = RAMP[rar] || RAMP.com, px = (c, a, b, ww, hh) => { g.fillStyle = c; g.fillRect(Math.round(a), Math.round(b), ww || 1, hh || 1); };
+  const R = RAMP[rar0] || RAMP.com, rar = rar0 === 'set' ? 'leg' : rar0, px = (c, a, b, ww, hh) => { g.fillStyle = c; g.fillRect(Math.round(a), Math.round(b), ww || 1, hh || 1); };
   if (rar === 'com') return;
   // a thin rule inside the slate: lit along the top and left, its shade along the bottom and right
   const rule = (k, c0, c1) => { px(c0, x + k, y + k, w - 2*k, 1); px(c0, x + k, y + k, 1, h - 2*k); px(c1, x + k, y + h - k - 1, w - 2*k, 1); px(c1, x + w - k - 1, y + k, 1, h - 2*k); };
@@ -97,10 +101,10 @@ export function cardRows(hud, g, G, it, o, x, w){
   const W = wearerOf(G, it), who = o.who && G.heroes[o.who] ? o.who : W ? W.name : (bestForAll(G, it).find(b => b.lvOk && b.d > 0) || bestForAll(G, it)[0] || {}).name, hh = who && G.heroes[who];
   // the name, its icon in its ring, rarity, base and slot, power
   { const NL = []; let cur = ''; for (const wd of it.name.split(' ')){ const t = cur ? cur + ' ' + wd : wd; if (cur && textWidth(t)*1.9 > iw - 30) { NL.push(cur); cur = wd; } else cur = t; } if (cur) NL.push(cur);
-    const base = baseOf(it), kw = base ? base.toLowerCase() : KINDW[it.kind] || it.kind, sub = `${RNAME[it.rar]} ${kw}  ·  ${SLOTW[it.slot] || it.slot}`;
+    const base = baseOf(it), kw = base ? base.toLowerCase() : KINDW[it.kind] || it.kind, sub = `${it.set ? 'Set piece,' : RNAME[it.rar]} ${kw}  ·  ${SLOTW[it.slot] || it.slot}`, ncol = it.set ? SET_COL : RCOL[it.rar];
     rows.push({h: Math.max(26, NL.length*15 + 2), draw: by => { blit(g, 'sslot', X, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, X, by); blit(g, itemIcon(it), X + 1, by + 1);
-      NL.forEach((l, i) => big(g, l, X + 28, by - 2 + i*15, RCOL[it.rar])); tip(X - 2, by - 2, iw + 4, NL.length*15 + 2, 'itemCard'); }});
-    rows.push({h: 10, draw: by => { const a = T(g, sub, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, 'rarity:' + it.rar); }});
+      NL.forEach((l, i) => big(g, l, X + 28, by - 2 + i*15, ncol)); tip(X - 2, by - 2, iw + 4, NL.length*15 + 2, 'itemCard'); }});
+    rows.push({h: 10, draw: by => { const a = T(g, sub, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, it.set ? 'itemSet' : 'rarity:' + it.rar); }});
     { const tw = typeWord(it); if (tw) rows.push({h: 10, draw: by => { const a = T(g, `Worn as ${tw}`, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, typeTip(it)); }}); }      // how it is made (iq-m5-242)
     rows.push({h: 12, draw: by => { const a = T(g, `Item power ${num(it.power)}`, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, 'power'); if (it.locked){ T(g, 'LOCKED', X + iw, by, GOLD, 'right'); tip(X + iw - 40, by - 2, 42, 12, 'locked'); } }}); }
   // the main number for the hero the card is for, with its change; a weapon's blow and pace
@@ -150,6 +154,18 @@ export function cardRows(hud, g, G, it, o, x, w){
         if (why) line(why, FAINT, 'powerIdle'); }
       if (it.imprinted) line('Imprinted at the forge from the Armourer\'s Roll.', '#c8b890', 'imprint');
       const wl = it.pw && !wearerOf(G, it) ? wouldLearn(G, it) : null; if (wl) line(wl === 'new' ? 'The forge has not learned this power: salvaging the piece teaches it to the Armourer\'s Roll.' : 'Stronger than the Armourer\'s Roll holds: salvaging it teaches the forge the stronger.', '#c8b890', 'rollLearn'); } }
+  // a set piece's set (iq-m5-217, the spec's 7A): its name in sea-green, the four pieces lit as the card's hero wears them,
+  // the two- and four-piece bonuses lit once they are worn, and a word when the set is not made for this hero
+  if (it.set && SETS[it.set.id]){ const S = SETS[it.set.id], worn = hh ? (setsWorn(hh.gear || {})[it.set.id] || []) : [], n = worn.length, got = gotOf(G, it.set.id); rule();
+    rows.push({h: 12, draw: by => { const a = T(g, S.name.toUpperCase(), X, by, SET_COL); tip(X - 2, by - 2, a + 4, 12, 'iset:' + it.set.id); if (hh){ const t = n ? `${who} wears ${['', 'one', 'two', 'three', 'all four'][n]}` : `${who} wears none`; T(g, t, X + iw, by, FAINT, 'right'); } }});
+    S.pieces.forEach(([sl, nm], p) => { const on = worn.includes(p), seen = got.includes(p);
+      rows.push({h: 10, draw: by => { g.fillStyle = on ? SET_COL : seen ? '#3a6a60' : '#2a2a36'; g.fillRect(X + 2, by + 2, 4, 4); if (on){ g.fillStyle = '#c8fff0'; g.fillRect(X + 2, by + 2, 1, 1); }
+        T(g, nm + (on ? '' : seen ? '' : '  (not found yet)'), X + 10, by, on ? CREAM : seen ? DIM : FAINT); tip(X - 2, by - 2, iw + 4, 10, 'iset:' + it.set.id); }}); });
+    const L2 = wrap(`Two pieces: ${twoWords(it.set.id)}.`, iw), L4 = wrap(`All four: ${fourWords(it.set.id)}`, iw), c2 = n >= 2 ? '#a8f0dc' : FAINT, c4 = n >= 4 ? '#a8f0dc' : FAINT;
+    rows.push({h: L2.length*10 + 2, draw: by => { L2.forEach((l, i) => T(g, l, X, by + 2 + i*10, c2)); tip(X - 2, by, iw + 4, L2.length*10 + 2, 'itemSet'); }});
+    rows.push({h: L4.length*10, draw: by => { L4.forEach((l, i) => T(g, l, X, by + i*10, c4)); tip(X - 2, by - 2, iw + 4, L4.length*10 + 2, 'itemSet'); }});
+    if (hh && S.cls && !S.cls.includes(hh.cls)) line(`Made for ${S.cls.map(c => className(c).toLowerCase() + 's').join(' and ')}: the four-piece power does nothing for ${who}.`, FAINT, 'itemSet');
+    if (!wearerOf(G, it)) line('A second copy of a set piece salvages into its set\'s seal; four seals make a missing piece at the forge.', '#c8b890', 'setSeal'); }
   // sockets and the forge's marks
   { const S = it.sockets || []; if (S.length){ rule();
       for (const q of S){ const t = q ? `${gemName(q)}: ${gemText(q)}` : 'An empty socket', L = wrap(t, iw - 12);
@@ -196,7 +212,7 @@ export function drawCardOpen(hud, g, W, H, top, bottom){
     for (const r of rows){ if (ch + r.h > lim && cur2.length){ pages.push(cur2); cur2 = []; ch = 0; } cur2.push(r); ch += r.h; } if (cur2.length) pages.push(cur2); }
   const pg = Math.min(O.pg || 0, pages.length - 1), bodyH = pages.length > 1 ? Math.max(...pages.map(p => p.reduce((a, r) => a + r.h, 0))) + PAGER : pages[0].reduce((a, r) => a + r.h, 0);
   const ph = bodyH + TAB + FOOT + 14, py = Math.max(top + 8, H - bottom - ph - 8);
-  drawFrame(g, x, py, w, ph, it.rar, now);
+  drawFrame(g, x, py, w, ph, it.set ? 'set' : it.rar, now);
   if (globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.boxes) globalThis.__IQ_AUDIT.boxes.push({x, y: py, w, h: ph, solid: true, kind: 'card'});
   let by = py + 10;
   if (tabs){ const tw = Math.floor((w - 24)/2);
