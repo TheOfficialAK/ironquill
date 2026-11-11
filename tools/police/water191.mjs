@@ -34,11 +34,11 @@ export async function world({quick} = {}){
     const soft = (n.bank || 0) + (n.junction || 0); if (soft && (n.junction || 0) > soft*.2) out.push(F('warn', 'the waterside', `${name}: ${n.junction} of ${soft} soft banks meet something built and keep only their soft edge, no relief.`, at));
     if (!n.face && !n.bank) out.push(F('error', 'the waterside', `${name}: no water's edge has a face or a bank.`, at));
     // ---- a sample of faces really painted: the pixels below the edge are stone or timber, not water
-    const faces = S.filter(q => q[3] === 'face'); let painted = 0, tried = 0;
-    for (let k = 0; k < faces.length && tried < 6; k += Math.max(1, Math.floor(faces.length/6))){ const [c, r] = faces[k], [u0, v0, u1, v1] = G.chunkBox(c, r, 1); tried++;
+    const faces = S.filter(q => q[3] === 'face'); let painted = 0, tried = 0; const doc = globalThis.document; globalThis.document = undefined;      // (the pixels themselves, not a canvas: another check may have left a document about)
+    try { for (let k = 0; k < faces.length && tried < 6; k += Math.max(1, Math.floor(faces.length/6))){ const [c, r] = faces[k], [u0, v0, u1, v1] = G.chunkBox(c, r, 1); tried++;
       const buf = G.groundChunk(d, c, r, 1, u0, v0, u1 - u0, v1 - v0, 191, null); let solid = 0;
       for (const p of buf){ if (!(p >>> 24)) continue; const R = p & 255, B = (p >>> 16) & 255; if (R >= B*.9) solid++; }
-      if (solid >= 12) painted++; }
+      if (solid >= 12) painted++; } } finally { globalThis.document = doc; }
     if (tried && painted < tried) out.push(F('error', 'the waterside', `${name}: ${tried - painted} of ${tried} sampled built edges show no face in the water below them.`, at));
     // ---- mooring things on the edge, never in the water; a post off the street; nothing on a door's step
     const near = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H && wet(yy*W + xx)) return true; } return false; };
