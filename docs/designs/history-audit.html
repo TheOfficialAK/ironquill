@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History audit</title>
+<style>
+:root{
+  --bg:#f7f5f0; --card:#ffffff; --ink:#1f1d1a; --dim:#5f5a52; --rule:#e2ddd3;
+  --accent:#7a4b12; --miss:#a32a1f; --part:#9a6a00; --queue:#2f5d8a; --ok:#2f6b3a;
+  --chip:#efe9dd; --code:#f0ece4;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16151a; --card:#201f25; --ink:#ece8e1; --dim:#a8a297; --rule:#34323a;
+    --accent:#e0a75a; --miss:#ff8a7a; --part:#e6c15a; --queue:#8fbcef; --ok:#8fd19c;
+    --chip:#2b2930; --code:#2a2830;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16151a; --card:#201f25; --ink:#ece8e1; --dim:#a8a297; --rule:#34323a;
+  --accent:#e0a75a; --miss:#ff8a7a; --part:#e6c15a; --queue:#8fbcef; --ok:#8fd19c;
+  --chip:#2b2930; --code:#2a2830;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.7rem;margin:.2em 0 .1em}
+.sub{color:var(--dim);margin:0 0 1.2em;font-size:.92rem}
+h2{font-size:1.25rem;margin:2em 0 .6em;padding-top:.6em;border-top:2px solid var(--rule);color:var(--accent)}
+h3{font-size:1.02rem;margin:1.4em 0 .4em}
+p{margin:.5em 0}
+ul,ol{padding-left:1.25em;margin:.4em 0}
+li{margin:.35em 0}
+nav{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;font-size:.92rem}
+nav a{color:var(--accent);text-decoration:none;display:inline-block;margin:2px 10px 2px 0}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;margin:10px 0}
+.card h3{margin-top:0}
+.k{font-size:.78rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--dim);margin-top:.5em}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--chip);margin-right:4px;vertical-align:1px}
+.miss{color:var(--miss)} .part{color:var(--part)} .queue{color:var(--queue)} .ok{color:var(--ok)}
+code{font:.85em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+.small{font-size:.88rem;color:var(--dim)}
+ol.recs>li{margin:.7em 0}
+ol.recs>li b{color:var(--accent)}
+.sum li{margin:.6em 0}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+td,th{border-bottom:1px solid var(--rule);padding:6px 4px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600}
+.wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>History audit</h1>
+<p class="sub">Ironquill, main at iq-m5-197, 11 Nov 2026. Everything you asked for since 24 Oct, checked against the code. Reading and grepping only; no game code changed.</p>
+
+<nav>
+<a href="#summary">Summary</a><a href="#left">Left out</a><a href="#partial">Built but partial</a><a href="#queued">Queued by agreement</a><a href="#prevent">Prevention</a><a href="#release">Release checks</a><a href="#recs">Recommendations</a>
+</nav>
+
+<h2 id="summary">Summary</h2>
+<p>Very little you asked for has been forgotten. Most of what is not built is queued on purpose (M6, after the end game, launch) or in flight now. The bigger risk is how bugs come back. Five findings matter most.</p>
+<ol class="sum">
+<li><b>Main is not green, and that hides bugs.</b> Several checks have failed on main for days and were waved through as "on main too": nobody left behind (9 failures), household and pack (1), a stash line crossing its panel in the UI audit (3 screens), bodies overlapping, the dungeon camp's watch in Hollowmere Deep, a Fernhythe moss warning. Your points 15, 17 and 20 and the iPhone SE stash line were all visible in these red checks before you reported them.</li>
+<li><b>Three kinds of bug keep coming back:</b> people standing still or left behind (at least 12 reports), text and bubbles overflowing (at least 10), and views not returning where they should (at least 7). Each fix added a narrow check for its own case. None of them guards the whole kind.</li>
+<li><b>Code hidden behind a line comment has broken the game three times</b> (the realm map on 30 Oct; the debug getters from iq-m5-132 to 180, which made the time-away check call every slow catch-up "never finished"; and three lines in the G3 build on 11 Nov). One small lint would stop this for good.</li>
+<li><b>Your new rule of 11 Nov, talk for every new feature, has no real check.</b> Its ledger entry points at the general talk checks and an eye-only review. Nothing fails when a new situation has no lines.</li>
+<li><b>A few true gaps:</b> time away is read from the phone's clock, not Firebase's server clock (the 25 Oct design); the reforge does not let you choose which affix to roll (signed off 7 Nov; G3 only shows its plan); no check holds the 44 px tap targets or the chronicle's three lines; and the save-compatibility check has been skipped since the 8 Nov reset, although the soft-launch rule needs it again once you play the wiped guild.</li>
+</ol>
+
+<h2 id="left">Left out</h2>
+<p>Asked for, approved or signed off, not built, and not in flight or queued. Each was confirmed by searching the code on main.</p>
+
+<div class="card">
+<h3><span class="tag miss">MISSING</span> Time away by the server clock</h3>
+<div class="k">Your words</div>
+<p>Design plan, Firebase table (25 Oct, approved): "Time away: measured with Firebase's server clock, so changing devices or the phone clock can't skip or repeat time."</p>
+<div class="k">Why missing</div>
+<p>The cloud stamps <code>head.serverAt</code> (<code>src/net/cloud.js:44</code>) but nothing reads it. Time away is <code>Date.now() - guild.at</code> (<code>src/main.js:530</code>), the device clock.</p>
+<div class="k">Fix</div>
+<p>On load, read the server time once and cap the absence by it (never more than the server says; never negative).</p>
+</div>
+
+<div class="card">
+<h3><span class="tag miss">MISSING</span> Reforge: choose the affix</h3>
+<div class="k">Your words</div>
+<p>Equipment spec, signed off 7 Nov ("all as recommended"): "Reforge says the range it rolls in before you pay, and lets you choose which affix to reroll."</p>
+<div class="k">Why missing</div>
+<p>On main the reforge picks the affix the wearer wants least. The G3 branch adds the plan before you pay (<code>reforgePlan</code> in <code>src/sim/itemread.js</code>) but still picks for you. No choice of affix in <code>src/</code> on either.</p>
+<div class="k">Fix</div>
+<p>Add CHOOSE AFFIX to the reforge (the Steward keeps his pick as the default) inside G3 before it lands.</p>
+</div>
+
+<div class="card">
+<h3><span class="tag miss">MISSING</span> Tap targets of 44 px</h3>
+<div class="k">Your words</div>
+<p>Design plan, phone rules (25 Oct, approved): "Tap targets are at least 44 px."</p>
+<div class="k">Why missing</div>
+<p>No check measures a button's hit area. <code>tools/uiaudit.cjs</code> checks overlaps, clipping, the foot bar and the words, not target size. At 0.8 scale some chips and arrows are likely smaller.</p>
+<div class="k">Fix</div>
+<p>The UI audit lists every hit rectangle on each screen and fails one under 40 CSS px either way (warn under 44).</p>
+</div>
+
+<div class="card">
+<h3><span class="tag miss">MISSING</span> The chronicle's three lines, held by a check</h3>
+<div class="k">Your words</div>
+<p>UI rule (28 Oct): "the dungeon chronicle ticker shows up to 3 lines". Every rule must be held by a check (3 Nov).</p>
+<div class="k">Why missing</div>
+<p>The ledger's <code>ui28</code> entry says so itself: "The chronicle's three lines are not held by a check." Iq-m5-192 closed the other six gaps but left this one.</p>
+<div class="k">Fix</div>
+<p>A UI audit state in a busy fight that fails when the ticker draws a fourth line or cuts a line.</p>
+</div>
+
+<div class="card">
+<h3><span class="tag miss">NO ANSWER</span> The crossings' proposals</h3>
+<div class="k">Where</div>
+<p>Iq-m5-146 (7 Nov, <code>docs/m5-living.md</code>): a ferryman's hut and bell, a ford's depth post and wayside cross, the washed-out bridge mended a week later, the scene's ferry drawn at the realm map's own ferry.</p>
+<div class="k">Why listed</div>
+<p>Offered to you, never answered, never built (no such models in <code>src/view/propart.js</code>). Your "older proposals: yes" came before them.</p>
+<div class="k">Fix</div>
+<p>Say yes or no; if yes, a small World Builder build.</p>
+</div>
+
+<h3>Pieces the in-flight builds may miss</h3>
+<ul>
+<li><b>(18) Retreat when a dungeon is beyond them.</b> Battle AI 3 backs out only mid-fight, once already losing. Your words were about a dungeon "clearly beyond them". Consider a read at each stair too, as the Steward does at the lair door.</li>
+<li><b>(17) Running to catch up.</b> Battle AI 3 fixes the freezes. Nothing yet checks the sprint after a freeze. The stillness watchdog below would.</li>
+<li><b>(14) The raw power gain</b> is fixed twice, in the UI fixes and in G3, on the same line of <code>src/sim/run.js</code>. Expect a merge clash; keep one.</li>
+<li><b>Nobody left behind.</b> Battle AI 3's living doc still has an unfilled placeholder (<code>{{STRAG}}</code>) where the check's result should be. Run it and fill it before merging.</li>
+<li><b>(21) The Party Finder.</b> Signed off 11 Nov (all as recommended, with your changes on stand-ins and the Company carrying on); building now.</li>
+<li><b>(16) The screensaver.</b> Test the wake lock on the installed iPhone app itself; installed web apps have had wake-lock quirks.</li>
+<li><b>Talk catch-up and reunions; counters as scenes, Cragfoot and Fernhythe:</b> no branch pushed yet, so not checked. Main's Fernhythe moss warning should go with the second.</li>
+<li><b>The household-and-pack failure on main</b> belongs to no build in flight.</li>
+</ul>
+
+<h2 id="partial">Built but partial</h2>
+<div class="wrap">
+<table>
+<tr><th>What</th><th>What is missing</th><th>Source</th></tr>
+<tr><td>Rumours that are sometimes wrong</td><td>Roads' tales are not built; a rumour of who holds a dungeon is always true.</td><td>Designs 18A and 19A (8 Nov); iq-m5-188 notes</td></tr>
+<tr><td>The rest of the place ideas</td><td>The militia's bell when raiders pass is not built; Gull Rock's return crossing is told, not shown; no screen to pick which piece a local craft fits; the time-away model ignores tonics and fittings.</td><td>Rounds 4 and 5; iq-m5-189 notes</td></tr>
+<tr><td>The Pilgrims' Way</td><td>No stamp at a village wake. Stamps come only from acts of faith at the seven stations.</td><td>Round 7 (30 Oct); <code>src/sim/pilgrims.js</code></td></tr>
+<tr><td>Guild growth</td><td>Beds go to 100 in the rules, but the lodgings are not drawn on the estate (G4); raids are still fought by the old barracks' numbers (G5).</td><td>Signed off 7 Nov; ledger <code>guild-grow</code></td></tr>
+<tr><td>Collections</td><td>The Armourer's Roll and the Heat and Commissions chapters are hooks until G3 and the Heat build land (both in flight).</td><td>8 Nov; ledger <code>collections</code></td></tr>
+<tr><td>Epic journeys</td><td>The Underway as a route once walked; skyiron commissions (the metal is given, the forge never uses it).</td><td>iq-m5-187 notes</td></tr>
+<tr><td>Talk for every new feature</td><td>A rule with no check of its own (see Prevention).</td><td>11 Nov</td></tr>
+<tr><td>Depth everywhere</td><td>Held by eye only, the one rule with no check at all.</td><td>30 Oct; ledger <code>depth</code></td></tr>
+<tr><td>Saves survive every update</td><td><code>tools/savecompat.mjs</code> not run since the 8 Nov reset ("every release is now a save reset"). Fine now; wrong once you play the wiped guild.</td><td>Soft launch (4 Nov)</td></tr>
+</table>
+</div>
+
+<h3>Waiting on your answer</h3>
+<ul>
+<li>The epic pilot (Karrowdeep): it plays in about two hours against the design's three and a half; is the Gnawer (its great beast) strong enough; and a wipe leaves a third of a deep's finds behind. Keep as built?</li>
+<li>Gear G2's boss match: masters meet the kit expected at the grade, capped at about an eighth either way. Is an eighth the right cap?</li>
+<li>The crossings' proposals of 7 Nov (above, under Left out).</li>
+<li class="small">Already answered on 11 Nov: squads in a raid, the stress words and numbers, the lushness questions.</li>
+</ul>
+
+<h2 id="queued">Queued by agreement</h2>
+<h3 class="queue">Signed off, not started (M5)</h3>
+<ul>
+<li>New boss mechanics by grade (8 Nov).</li>
+<li>Battle AI build 4: balance and the time-away refit.</li>
+<li>Gear G5: six sets, set quests with bad-luck protection, seals, set trims.</li>
+<li>Guild growth G3 to G5: five tiers for every room, the lodgings drawn, rivals of 5 to 80, raids at scale, the Steward and the gate wardens as a small defence party.</li>
+<li>Epic journeys E6 to E8: the Bell on Whitecrown, the Greenway to Larkspire, the Lost Caravan; the story's epics on top of Acts III to V (7B); the long road with and without epics.</li>
+<li>The final weave audit (ask you first).</li>
+</ul>
+<h3 class="queue">M6</h3>
+<ul>
+<li>Raiding rival halls (from Act III; scouts' list; parties of 4 to 12; revenge raids within 3 days; truces and alliances).</li>
+<li>Giant bosses and world bosses (the end game's world boss mark waits on them).</li>
+<li>Joint dungeon raids and teamwork events (a design first); Hollow Rifts and guild raids; warbands of eight.</li>
+<li>Seasons and the feast calendar; hero stats; loyalty and poaching; audio.</li>
+<li>The Treasury's war items R1 to R3 and P4; raiders' own kits; chapter-house squads.</li>
+</ul>
+<h3 class="queue">After the end game</h3>
+<ul>
+<li>A new realm, Ascension ranks, Dynasty; the legacy Treasury (L1 to L3, K2); mythic grades, the Hollow Descent, the New Chronicle.</li>
+</ul>
+<h3 class="queue">Launch</h3>
+<ul>
+<li>A text size setting; reduce motion for the whole game (only the start page follows it today); save slots with export and import; the wipe; the final deploy.</li>
+</ul>
+
+<h2 id="prevent">Prevention by kind of bug</h2>
+<p>Every bug you have reported since 24 Oct, grouped. "Check" says what exists today and whether it should have caught the bug.</p>
+
+<div class="card">
+<h3>1. People freezing, left behind or stuck in a crowd</h3>
+<div class="k">Times</div>
+<p>The archer who stopped following (31 Oct); the party at a chasm's edge (iq-m5-150); heroes walking through each other at the ferry (159); a leap that froze a fight (159); the watch pinned against a sleeper (171); a party waiting for ever in the lair (178); 11 Nov points 15 and 17; nobody left behind failing 9 times on main.</p>
+<div class="k">Check</div>
+<p><code>straggle.mjs</code>, <code>walk.mjs</code>, <code>collide.mjs</code>, and Battle AI 3's new freeze check. Straggle was red on main and should have caught point 17; nothing watched fights for freezes before point 15.</p>
+<div class="k">Tweak</div>
+<p><b>One stillness watchdog in the sim</b>, used by every live check, not one: each unit carries the reason it is still (swinging, casting, a puzzle, a search, sat, asleep, a talk, holding a line). A hero, foe, other party or quest person still for over 6 s in a fight, or 20 s outside, with no reason, fails with a snapshot. A unit moving faster than a run for over 3 s (the catch-up sprint) fails too.</p>
+</div>
+
+<div class="card">
+<h3>2. Things standing idle, or not doing what they say</h3>
+<div class="k">Times</div>
+<p>Heroes said to be doing something but not (iq-m5-083); heroes in a building with nothing to do (27 points, 2); the Company dawdling (27 points, 6); a racing party by an emptied chest (110); 11 Nov points 1 (red-cloaked figures idle), 6 (stood in quest buildings), 9 ("on the way" when there), 13 (treasure hunters not helping).</p>
+<div class="k">Check</div>
+<p><code>townlife.mjs</code>, <code>quarter168.mjs</code>, <code>scenefix204.mjs</code>. Each covers one place. Foes that never notice and other parties that stand by had no check at all.</p>
+<div class="k">Tweak</div>
+<p>The same watchdog covers foes and other parties. Plus a design rule: the follow card's words come from the same state that drives the pose (one source), and the check compares the words with what is drawn.</p>
+</div>
+
+<div class="card">
+<h3>3. Stuck progress: keys, puzzles, the end of a floor</h3>
+<div class="k">Times</div>
+<p>The escort loop for months (iq-m5-060); the boss room walked past and back to (7 Nov, 4); the chasm (150); the grand contract mistaken for a dead end (159); the toll's line (159); the lair wait (178); 11 Nov point 20, the lost key for 100 minutes.</p>
+<div class="k">Check</div>
+<p><code>puzzles.mjs</code> (never a dead end), <code>grand126.mjs</code> (a cap). They test that a way exists, not that the party takes it in time.</p>
+<div class="k">Tweak</div>
+<p><b>A progress watchdog</b> per contract: something new (a room seen, a foe down, a find, a step down, a puzzle step) at least every 15 game minutes outside camp and fights. In the sim, a last resort after that time: force the way (the long way round, the lock broken, the key found by search), logged as a warning so the cause still gets fixed.</p>
+</div>
+
+<div class="card">
+<h3>4. Text and bubbles overflowing or clipped</h3>
+<div class="k">Times</div>
+<p>READY text out of its box (27 points, 4); speech bubbles cut at the edge (089b, and again 11 Nov); bubbles under the minimap; the forge line across the stash panel on the SE (on main for days); the status strip on the SE; badly broken lines (31 Oct); the black band and bar at the foot (113, 123).</p>
+<div class="k">Check</div>
+<p><code>tools/uiaudit.cjs</code> on five phones, the SE among them. It missed the strip because its content was short in the test.</p>
+<div class="k">Tweak</div>
+<p><b>Worst-case content</b> for the audit: the longest place name, seven-digit gold, the longest weather words, the longest hero and guild names, six heroes, every chip at once, on the SE and the small Android. And <b>reserved HUD rectangles</b> (the header, the minimap, the tab bar, the screen's edges): any bubble, tag or plate drawn into one fails, in every view.</p>
+</div>
+
+<div class="card">
+<h3>5. Raw numbers and odd number colours</h3>
+<div class="k">Times</div>
+<p>"+-95 gold" (30 Oct); "Day N" (until 051); a power gain with ten decimals (found 8 Nov, left, reported by you 11 Nov); the training yard's raw acumen; number colours split across lines and on the range bar (11 Nov).</p>
+<div class="k">Check</div>
+<p>None until the UI fixes' new <code>long-decimal</code> rule. The 8 Nov find was written down as "found, not changed".</p>
+<div class="k">Tweak</div>
+<p>Widen the rule to every surface (feed, chronicle, cards, tips, toasts from live runs) and to <code>NaN</code>, <code>undefined</code>, <code>null</code>, <code>Infinity</code>, <code>[object</code>, "+-" and "-0". One formatter for every player number. And a process rule: a bug found in passing is fixed the same day or opened as an item with an owner build.</p>
+</div>
+
+<div class="card">
+<h3>6. Wrong words for the hero, the calling or the moment</h3>
+<div class="k">Times</div>
+<p>Founders named for whoever was there; Brynja's old cleric lines; knock-out wording; "the Godhand"; "delve"; the Cult's "last tale"; sleepers spoken to (7 Nov, 10); a blade at the anvil for a ranger (11 Nov, 12); clumsy copy (31 Oct).</p>
+<div class="k">Check</div>
+<p>The language engine's word rules and the live bubble checks. Good for words that should never appear; weak for words that do not fit this speaker.</p>
+<div class="k">Tweak</div>
+<p>One gate for every filled line: tags on the line (needs a blade, a bow, awake, a she), checked against the speaker. A property test fills each template with every calling, weapon kind and sex and fails any mismatch.</p>
+</div>
+
+<div class="card">
+<h3>7. Views not returning to the right place</h3>
+<div class="k">Times</div>
+<p>A grey overlay left after a sheet (31 Oct); the dim brightening between sheets (27 points, 19); a sheet in another town jumping to Greywater (7 Nov, 23); FIND THE COMPANY (22); 11 Nov: the HALL tab not leaving the vault (10), a blank sheet after a guild page (19), panning in a raid (11).</p>
+<div class="k">Check</div>
+<p>The UI audit's <code>nav:</code> lines and <code>reach.mjs</code>. They test that a bar goes where it says, not that you land back where you were.</p>
+<div class="k">Tweak</div>
+<p><b>A round-trip test</b> from the table of sheets: open each sheet from each place that opens it, close it, and compare the scene, place, camera, lit tab and sheet stack with before. Press every tab from every scene and check its home. In the HUD itself, a sheet that draws nothing closes and logs a fault.</p>
+</div>
+
+<div class="card">
+<h3>8. Flicker</h3>
+<div class="k">Times</div>
+<p>Facing flicking (27 points, 9); the time line jumping (8); fog when zoomed out (26); people in town (083); weather (094); the ground shifting on the start page (103); the NEXT line between two places (7 Nov, 1).</p>
+<div class="k">Check</div>
+<p>Separate tools per case (<code>flicker83.cjs</code>, <code>weather94.mjs</code>, <code>nextflicker136.mjs</code>, <code>startstill.cjs</code>).</p>
+<div class="k">Tweak</div>
+<p>One stability probe: each frame, sample the player-facing strings (header, NEXT, follow card, chips) and each unit's facing and draw order; A to B and back to A within a second fails.</p>
+</div>
+
+<div class="card">
+<h3>9. Scale and proportion</h3>
+<div class="k">Times</div>
+<p>Benches and furniture (31 Oct); a boat against its river (30 Oct); beds (055); tables at the chest; the figures' proportions (7 Nov, 6); the Frost Giants' Howe; the coach (196).</p>
+<div class="k">Check</div>
+<p>Good: the scale tables and the world layer's scale checks. Each miss was a new kind of thing with no scale entry yet.</p>
+<div class="k">Tweak</div>
+<p>Fail any catalogue entry without a scale entry (no default).</p>
+</div>
+
+<div class="card">
+<h3>10. Flat, sticker-like or old-style art</h3>
+<div class="k">Times</div>
+<p>Raided towns (29 Oct); market carts in the earliest style and the site art "a hill with a hole" (30 Oct); the firewood stack; the pits; the start page "sticker pasted", then B and C "cheaply 3D"; Cinderhold "cheaply drawn"; the plank bridge (7 Nov).</p>
+<div class="k">Check</div>
+<p><code>crossings146.mjs</code> fails a flat sprite where a model exists, but only in road scenes. Depth is held by eye only.</p>
+<div class="k">Tweak</div>
+<p>Run the "no flat sprite, contact shadow present" rule on every surface (towns, the Quarter, dungeons, the realm map). New art passes the pixel-world-design quality gate before it is placed.</p>
+</div>
+
+<div class="card">
+<h3>11. Buttons that do nothing</h3>
+<div class="k">Times</div>
+<p>GO HERE (27 points, 5); the decision cards' buttons (113).</p>
+<div class="k">Check</div>
+<p><code>gohere.cjs</code>, <code>cardpress113.cjs</code>, the dead-end rule (184): one case each.</p>
+<div class="k">Tweak</div>
+<p>The UI audit presses every hit target on every state and fails one that changes nothing.</p>
+</div>
+
+<div class="card">
+<h3>12. Code hidden by a line comment</h3>
+<div class="k">Times</div>
+<p>The realm map (30 Oct); the debug getters from iq-m5-132 to 180; three lines in G3 (11 Nov).</p>
+<div class="k">Check</div>
+<p><code>away.mjs</code> guards three getters only; the syntax check cannot see it (the code still parses).</p>
+<div class="k">Tweak</div>
+<p>A static lint over <code>src/</code>: after a line's <code>//</code>, fail text that looks like code (<code>; const</code>, <code>name(...);</code>, <code>=&gt;</code>, a closing brace). Design rule: trailing notes on long lines use <code>/* */</code>.</p>
+</div>
+
+<div class="card">
+<h3>13. Checks that lie or wobble</h3>
+<div class="k">Times</div>
+<p>The time-away check's false "never finished" (132 to 180); "people lit as a whole" flaky (129); "staff keep their hours" flaky (132); the crowd check unseeded and the furniture check's clock (159); a police report overwritten by a partial run (G3); a check that warns "no night was made" instead of failing; an unfilled result placeholder in a doc.</p>
+<div class="k">Tweak</div>
+<p>Every live check seeded. A check that cannot set up its case fails. A small canary per major check (a known-bad case it must catch), run weekly. The report is written to a temporary file and moved only when the run is whole.</p>
+</div>
+
+<div class="card">
+<h3>14. Pace drifting</h3>
+<div class="k">Times</div>
+<p>The Company ran away when the guild's level was read from it (172); renown about a sixth slower since G2 (11 Nov).</p>
+<div class="k">Check</div>
+<p>Only manual long roads (<code>balance.mjs</code>, <code>roadlog.mjs</code>).</p>
+<div class="k">Tweak</div>
+<p>A short pace guard: two seeds, 500 game days, milestones (level 20 and 40, ranks D and C, renown at day 300) against stored values; outside about 15% fails. Run on any build touching the sim's guild, Steward, squads or realm. It stays rough on purpose, as you asked.</p>
+</div>
+
+<div class="card">
+<h3>15. A rule with no check: talk for every new feature</h3>
+<p>Harvest every situation the code can report (each <code>note()</code> and mood event kind, feed kind, scene, signature, trip phase, raid state). Each must have lines in its bank for each voice family, or be listed as silent with a reason. A new kind with neither fails. Counts only in the report, so the lines stay private.</p>
+</div>
+
+<h2 id="release">Release checks</h2>
+<ul>
+<li><b>Today:</b> <code>tools/police.mjs</code> runs about 247 checks one after another in one process (21 static, 82 data, 44 world, 41 sim, 48 live, 9 advisor, 2 tools). Static, data and world alone took 167 s on 11 Nov. <code>--quick</code> takes 25 to 40 minutes under load, so builds skip layers.</li>
+<li><b>Known reds are carried forward</b> as "on main too". That lets a new failure hide behind an old one.</li>
+<li><b>savecompat</b> is skipped while saves are treated as reset.</li>
+</ul>
+<h3>Make them fast and reliable</h3>
+<ol>
+<li><b>Three tiers.</b> Smoke on every build: static, data and world (about 3 minutes). Touched: the sim and live checks of the engines a change touches, by file dependency, not only by engine name. Full: nightly by a scheduled task when the machine is quiet.</li>
+<li><b>Run in parallel.</b> A pool of three workers by check, each with its own seed; heavy runs at low priority.</li>
+<li><b>Cache by input.</b> A check whose imported files have not changed since its last pass on main is skipped and reported as "unchanged".</li>
+<li><b>Timings.</b> Each check's seconds in the report, with a budget; the slowest ten listed, so slow checks get trimmed.</li>
+<li><b>A baseline of known failures</b> (<code>tools/police/known.json</code>: the check, the case, the owner build, an expiry). The engine pass fails on anything not in it, and on any entry past its expiry.</li>
+<li><b>Atomic reports.</b> Written whole or not at all.</li>
+<li><b>savecompat back</b> the day you start the wiped guild: a fresh corpus from the deployed build.</li>
+</ol>
+
+<h2 id="recs">Recommendations in order</h2>
+<p class="small">Answer "ok" for all, or by number.</p>
+<ol class="recs">
+<li><b>Get main green and keep it green.</b> Fix or own every red check on main (the in-flight builds cover most); add the baseline of known failures with owners and expiry dates; no more "on main too".</li>
+<li><b>Add the comment lint</b> for code after a <code>//</code>, and use <code>/* */</code> for trailing notes.</li>
+<li><b>Add the stillness watchdog</b> to the sim and run it in every live check (heroes, foes, other parties, quest people; still with no reason, or sprinting to catch up).</li>
+<li><b>Add the progress watchdog</b> per contract, with the sim's last-resort way forward logged as a warning.</li>
+<li><b>Add the navigation round-trip test</b> from the table of sheets, and the HUD's guard against a blank sheet.</li>
+<li><b>Give the UI audit worst-case content and reserved HUD rectangles</b>, plus a 44 px tap-target check and the chronicle's three-line state.</li>
+<li><b>Widen the raw-number rule</b> to every surface and to NaN, undefined and the like; one number formatter; a found bug is fixed or ticketed the same day.</li>
+<li><b>Give "talk for every new feature" a coverage check</b> (every situation kind has lines, or is silent with a reason).</li>
+<li><b>One gate for words that fit the speaker</b>, with the property test over every calling, weapon and sex.</li>
+<li><b>One anti-flicker probe</b> for strings, facing and draw order.</li>
+<li><b>Checks must run their case</b> (fail, not warn, when they cannot), all seeded, with canaries and atomic reports.</li>
+<li><b>A short pace guard</b> for builds that touch the economy and renown.</li>
+<li><b>Make the release checks fast:</b> three tiers, parallel workers, caching by input, timings and budgets.</li>
+<li><b>Bring savecompat back</b> once you play the wiped guild.</li>
+<li><b>Close the true gaps:</b> time away by the server clock; CHOOSE AFFIX on the reforge (inside G3); "no flat sprite" on every surface.</li>
+<li><b>Battle AI 3 and the dungeon fixes:</b> add a read at each stair for a dungeon clearly beyond the party; fill the straggle result in its doc; keep one of the two raw-gain fixes at merge.</li>
+<li><b>Answer the waiting questions</b> above (the epic pilot, the boss match cap, the crossings' proposals).</li>
+<li><b>Decide the small partial pieces:</b> the militia's bell, roads' tales and tenants' news that can be wrong, the Pilgrims' stamp at a wake, a screen to pick a local craft's piece. Build, or strike them from the list.</li>
+</ol>
+<p class="small">Hero talk and camp happenings are not quoted anywhere here; counts and kinds only.</p>
+</main>
+</body>
+</html>

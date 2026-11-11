@@ -26,7 +26,7 @@ export const PZ = {
     cairns: .02, snowbridge: .04, lampscript: .04, relight: .03, lightwell: .03, cagelift: .04, singing: .035, roots: .04, bellwheel: .03, icecross: .04},      // (the epics' ten, E4)      // a fail's hurt, a share of health (kept light: tools/gradetest.mjs)
   secretFromSolve: .3,      // the chance solving one also opens a hidden door on the floor, if there is one
   leadP: .12,               // the chance a sealed room's stash holds a lead (a relic a little likelier, sim/relics.js)
-  keyWait: 150,             // a lost key looked for this long (the dungeon's seconds, its m:ss) and the lock is broken instead: never a dead end (the user's point 20, iq-m5-202; held by tools/keystall202.mjs)
+  keyWait: 150,             // a lost key looked for this long (the dungeon's seconds, its m:ss) and the lock is broken instead: never a dead end (the user's point 20, iq-m5-200; held by tools/keystall202.mjs)
   wing: {Bold: .95, Steady: .85, Careful: .7}      // the chance the party takes a side wing, before supplies, wounds and time
 };
 

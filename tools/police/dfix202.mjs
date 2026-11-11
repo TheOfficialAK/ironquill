@@ -1,4 +1,4 @@
-// The user's points 1, 13 and 20 (iq-m5-202). The policing's pass, live layer:
+// The user's points 1, 13 and 20 (iq-m5-200). The policing's pass, live layer:
 //   foes notice   real contracts at a few grades: a foe not yet stirred that a standing hero has in plain sight within the
 //                 party's light, outside the lair before the party goes in and never asleep in a niche or under water,
 //                 for more than STARE seconds running is a party walking past foes that never react (point 1)

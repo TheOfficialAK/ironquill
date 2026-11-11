@@ -1,4 +1,4 @@
-// No floor holds a party (iq-m5-202, the user's point 20: Greywater Catacombs, Grade II, floor 3, a party of three at level
+// No floor holds a party (iq-m5-200, the user's point 20: Greywater Catacombs, Grade II, floor 3, a party of three at level
 // 7, the contract clock past 100 minutes and still short of the lair). Real contracts at a site, played to their end; a
 // stretch of the dungeon's clock with no new room seen, no fight, no puzzle worked and no night's camp longer than
 // STALL seconds (its m:ss: 20 minutes) fails, and so does a contract that never ends.

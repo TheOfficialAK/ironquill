@@ -1,4 +1,4 @@
-// The lost key never stalls a party (iq-m5-202, the user's point 20: "the heroes ended up spending over 100mins stuck in
+// The lost key never stalls a party (iq-m5-200, the user's point 20: "the heroes ended up spending over 100mins stuck in
 // the dungeon"). Real contracts with the lost-key puzzle made the likeliest on every floor (the other kinds' fits set to
 // nothing in this tool only), with nobody else in the halls and with another party working them (they search bodies, and
 // the key's keeper is a body), at a few grades. For every lock met it reads how long from the party finding it locked to

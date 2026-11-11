@@ -30,7 +30,7 @@ export const MEET = {base: .06, perFloor: .05, max: .4, inSite: .9, near: 5.2, a
   race: 20, raceReach: 16, split: .3, purse: [30, 12], rob: .3, yieldAt: .15, brawl: .5, head: [-.8, 1.5]};
 /* the summary model's share of the haul when others work the same halls (measured by tools/meettest.mjs; iq-m5-110) */
 export const MEET_AWAY = {gold: .97};
-/* the Company's fight close by (the user's point 13, iq-m5-202: "we met treasure hunters visually armed with bows but they
+/* the Company's fight close by (the user's point 13, iq-m5-200: "we met treasure hunters visually armed with bows but they
    didn't bother helping"): within `r` of a foe in it, in sight, friends, traders and the needy come to the party's side;
    the neutral and the greedy stand off, and fight back if set upon; cutthroats wait for their own moment */
 export const JOIN = {r: 7, off: 3.2, back: 1.5, friendly: 'join', trader: 'join', needy: 'join', neutral: 'stand', greedy: 'stand'};
@@ -100,7 +100,7 @@ export function meetFloor(run, A){ const M = run.meet; if (!M) return;
 /* each step */
 export function meetTick(run, heroes, fighting, A){
   const M = run.meet; if (!M || M.done) return; const O = M.O, dt = Math.max(0, run.t - O.lastT); O.lastT = run.t;
-  const held = fighting && joinFight(run, M, A, dt);      // the Company's fight close by: joined, or stood off from (iq-m5-202)
+  const held = fighting && joinFight(run, M, A, dt);      // the Company's fight close by: joined, or stood off from (iq-m5-200)
   if (M.mode) modeStep(run, M, A, heroes, fighting, dt);
   else if (held) {}
   else if (O.phase === 'here') onWork(run, M, A, dt);
