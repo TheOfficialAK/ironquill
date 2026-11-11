@@ -3895,6 +3895,16 @@ notes work").
   the last). Any touch wakes it and does nothing else; the screen comes back as it was left. **The wake lock is let go after
   an hour in the screensaver** (90 minutes untouched), so a phone left for hours dims and locks itself as it would anyway;
   `SAVER.release` holds that. Off under automated browsers (the tools), unless a tool turns it on.
+- **From the user's photos (relayed 11 Nov).** (2) On the item card the roll bar's tick sat just under the range's digits,
+  against their shadow, so "2.6–3.8%" looked broken: the bar now lies under the range clear of the digits (the row 15 tall,
+  the bar at `by + 11`), the range keeps one colour, and the room kept for it counts the gold pip, the star and the change
+  mark, so it never runs into the words on the narrowest phone. (14) The line in the photo was the dungeon's chronicle,
+  "Brann puts on the Shield of Quiet Bells (+0.0373... power)": the same `run.js obtain` line fixed above. **New: speech
+  bubbles in the dungeon** went under the minimap and off the screen's left edge. The dungeon HUD now records its boxes
+  each frame (`hud.runBoxes`: the strip and the left card, the speed buttons and the map, the chronicle down to the tab
+  bar), the dungeon view keeps speech clear of them (`world.js avoid`, set by `main.js`), and a bubble past the edge is
+  nudged in up to `BUBBLE_NUDGE` (40 px) with its tail still on its speaker, else left unsaid for now. `tools/uifix203.cjs`
+  plays three contracts and reads every bubble drawn (about 300 a contract): none under a box, none cut by the edge.
 - **(19) Closing a rival guild's page showed a blank sheet.** OTHER GUILDS' rows and a realm group card's THEIR GUILD (and THE
   COMPANY) opened the next sheet with `back: m`, the sheet object itself; `hud.backOf` made that `{k: <the sheet>}`, which
   draws nothing. They use `prev: m` now, and `backOf` takes a sheet object as itself. The reach check fails any sheet opened
