@@ -101,6 +101,7 @@ M('wall', 'bridgewall'); set('bridgewall', {aff: ['bridge', 'river']});
 // over a slip with its boat, a fen punt; the pick of a shop's goods on show (point 8): a plinth, a stand, a glazed case
 M('street', 'netrack creels'); M('vehicle', 'punt'); M('building', 'boatshed'); M('furniture', 'plinth showstand showcase');
 set('netrack', {aff: ['docks', 'water', 'weirs'], foot: [2, 1]}); set('creels', {aff: ['docks', 'water', 'weirs'], wet: true}); set('punt', {aff: ['water', 'weirs', 'docks'], foot: [2, 1], wet: true});
+M('street', 'mooring'); set('mooring', {aff: ['docks', 'water', 'river']});      // (a post or a stone at the water's edge, a boat's line made fast to it, iq-m5-195)
 set('skiff', {wet: true}); set('eeltrap', {wet: true});      // (a boat afloat or drawn up, a trap or a creel sunk at the stilts or stacked on the shore)
 set('boatshed', {aff: ['docks', 'water'], foot: [3, 3], solo: true}); set('plinth', {aff: ['market', 'armoury', 'forge', 'arms', 'jeweller', 'tradepost']}); set('showstand', {aff: ['market', 'armoury', 'forge', 'arms', 'smithy']}); set('showcase', {aff: ['market', 'jeweller', 'tradepost', 'armoury']});
 // a road scene's crossings (iq-m5-146, the user, 7 Nov: "the bridge is just some plank"): a ferry's landing stage on its
@@ -341,7 +342,7 @@ const FRONT = {
   stormhut: [0, 'lane'], shieling: [0, 'lane'], treehall: [0, 'centre'], chainpath: [0, 'wall'], lampniche: [0, 'wall'], ropebridge: [1, 'free'], walkway: [1, 'free'], oreboat: [1, 'free'],
   bellows: [0, 'free'], waterfall: [0, 'free'], lanternpost: [0, 'free'], cairn: [0, 'free'], minepillar: [0, 'free'], gianttree: [0, 'free'], larch: [0, 'free'], krummholz: [0, 'free'], juniper: [0, 'free'],
   meadow: [0, 'free'], scree: [0, 'free'], drift: [0, 'free'], windcrust: [0, 'free'], serac: [0, 'free'], crevasse: [0, 'free'], cornice: [0, 'free'], icefall: [0, 'free'], fern: [0, 'free'], foxglove: [0, 'free'], buttress: [0, 'free'], nurselog: [0, 'free'],
-  netrack: [0, 'free'], creels: [0, 'free'], punt: [0, 'free'], boatshed: [0, 'free'], plinth: [0, 'free'], showstand: [0, 'wall'], showcase: [0, 'wall'],
+  netrack: [0, 'free'], creels: [0, 'free'], mooring: [0, 'free'], punt: [0, 'free'], boatshed: [0, 'free'], plinth: [0, 'free'], showstand: [0, 'wall'], showcase: [0, 'wall'],
   // the third batch (iq-m5-189): a cutter's bench backs onto its wall, the cage's barred side and the stage face the fair's clearing, a
   // smack its bow to the water like a skiff (set by the caller), a channel runs its way (set by the caller)
   cutwheel: [0, 'wall'], icehole: [0, 'free'], hazelring: [0, 'free'], slagrun: [0, 'free'], cagewagon: [0, 'centre'], stagewagon: [0, 'centre'], smack: [1, 'free'], cattlepen: [0, 'free'], sluicegate: [0, 'free'], reedstack: [0, 'free']};

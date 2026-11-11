@@ -480,3 +480,6 @@ Then the order after the 27 points: dungeon puzzles and sprawling dungeons, ques
 
 ## Addendum, 11 Nov: iq-m5-194 (built as iq-m5-200) leaving together (branch `work-leave200`, from main at iq-m5-186, merged with main at iq-m5-192)
 Built and pushed, not on main: when the Company (or a rival party, or heroes setting out from the Guild Quarter) leaves a place being looked at, they gather by the way out and walk through it together, fading out a few steps beyond; arrivals in by the same entrance. `src/view/leave.js`; check `tools/police/leave200.mjs`; shots `tools/shots200.cjs`; details in `docs/m5-living.md`. Next: merge to main when the user says.
+## Addendum, 11 Nov: iq-m5-195, the lushness and realism pass
+- Built on `work-lush191` (from main at iq-m5-178, merged with main at iq-m5-186; the coordinator renumbers the token at release): the realm map's open country, the water's edges in towns, true back views and armour bands, tables at the belt, the Guild Quarter's grounds and dungeon dressing. View only. Details in `docs/m5-living.md` and `docs/lush191/`.
+- Waiting on the user: the open questions at the end of that section (the knight's band 2, Saltmere's stone quay, bobbing boats and soft-bank laps, the fen's and the Cinder Reach's bare ground, the hedges' density, a pack layer, monsters' backs).
