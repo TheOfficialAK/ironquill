@@ -65,10 +65,10 @@ export function statusStrip(h, g, W, top, o){
   h.stripH = H0;
   // the pursued quest (iq-m5-111, the quest rework): a slim banner under the strip on the realm map, in town and at the
   // hall; a tap opens its card
-  if (o.quest){ const PB = pursuedBanner(G); if (PB){ const by = top + H0 + 1, txt = `>  ${PB.text}`, L = wrap(txt, W - 20), bh = L.length*10 + 3;
+  if (o.quest){ const PB = pursuedBanner(G); if (PB){ const by = top + H0 + 1, txt = `>  ${PB.text}`, L = wrap(txt, W - 20), bh = Math.max(L.length*10 + 3, h.thumb ? h.thumb(2, 28) : 0), ty = by + Math.round((bh - L.length*10 - 3)/2);      // (a thumb's row, iq-m5-215)
     g.fillStyle = 'rgba(42,36,24,.94)'; g.fillRect(0, by, W, bh); g.fillStyle = GOLD; g.fillRect(0, by, 3, bh); g.fillStyle = '#4a4460'; g.fillRect(0, by + bh, W, 1);
     if (globalThis.__IQ_AUDIT) globalThis.__IQ_AUDIT.boxes.push({n: 'questbanner', x: 0, y: by, w: W, h: bh});
-    L.forEach((l, i) => T(g, l, 8, by + 2 + i*10, GOLD)); h.hits.unshift({x: 0, y: by, w: W, h: bh + 2, fn: () => h.open({k: 'quest', key: PB.key, back: h.mode === 'town' ? 'town' : h.mode === 'realm' ? 'realm' : 'hallmap'}), tip: 'questBanner'});
+    L.forEach((l, i) => T(g, l, 8, ty + 2 + i*10, GOLD)); h.hits.unshift({x: 0, y: by, w: W, h: bh + 2, fn: () => h.open({k: 'quest', key: PB.key, back: h.mode === 'town' ? 'town' : h.mode === 'realm' ? 'realm' : 'hallmap'}), tip: 'questBanner'});
     return by + bh + 1; } }
   return top + H0 + 1;
 }

@@ -33,7 +33,7 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
   const buttons = (list, gap) => {      // a row of buttons that wraps to more rows, each sized to its word
     const W0 = list.map(b => textWidth(b.label) + 14), R = [[]]; let cw = 0; list.forEach((b, i) => { if (cw + W0[i] > iw && R[R.length - 1].length){ R.push([]); cw = 0; } R[R.length - 1].push([b, W0[i]]); cw += W0[i] + 4; });
     for (const r of R){ const spare = (iw - r.reduce((a, [, bw]) => a + bw + 4, -4))/r.length;
-      rows.push({h: 24, draw: (by, H) => { let bx = px + 8; for (const [b, bw0] of r){ const bw = Math.floor(bw0 + spare); nine(g, 'plate', bx, by, bw, 20, 4); T(g, fit(b.label, bw - 6), bx + bw/2, by + 7, b.col || GOLD, 'center'); H.push({x: bx, y: by, w: bw, h: 20, fn: b.fn, tip: b.tip}); bx += bw + 4; } }}); }
+      const BH = Math.max(24, h.thumb ? h.thumb() : 24); rows.push({h: BH, draw: (by, H) => { let bx = px + 8; for (const [b, bw0] of r){ const bw = Math.floor(bw0 + spare); const oy = by + Math.round((BH - 24)/2); nine(g, 'plate', bx, oy, bw, 20, 4); T(g, fit(b.label, bw - 6), bx + bw/2, oy + 7, b.col || GOLD, 'center'); H.push({x: bx, y: by, w: bw, h: BH - 2, fn: b.fn, tip: b.tip}); bx += bw + 4; } }}); }
     if (gap) rows.push({h: gap, draw: () => {}}); };
   // the worn piece
   if (it){ for (const r of cardRows(h, g, G, it, {who: n, where: 'worn', slot: sl}, px, pw)) rows.push(r); }      // the worn piece's card (view/itemcard.js, iq-m5-158)
@@ -46,9 +46,9 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
     if (!L.length) line(swap ? 'Nobody here wears something this hero could wear in its place.' : `Nobody ${SPOT_WORD[spot]} can wear it.`, FAINT);
     for (const t of L){ const o = G.heroes[t.name], cl = changeLine(o, t.slot, it), back = swap && t.back ? changeLine(hh, sl, t.back) : '';
       const txt = `${t.name}: ${cl || 'no change'}${swap && t.back ? `; ${n} gets ${the(t.back.name)}${back ? ` (${back})` : ''}` : t.back ? `; ${the(t.back.name)} goes into ${STORE_WORD[spot]}` : ''}.`, L2 = wrap(txt, iw - 68);
-      rows.push({h: Math.max(22, L2.length*10 + 4), draw: (by, H) => { L2.forEach((l, i) => T(g, l, px + 8, by + 2 + i*10, i === 0 && better(cl) ? GREEN : DIM)); const bx = px + pw - 70;
+      const RH = Math.max(h.thumb ? h.thumb() : 24, L2.length*10 + 4); rows.push({h: RH, draw: (by, H) => { L2.forEach((l, i) => T(g, l, px + 8, by + 2 + i*10, i === 0 && better(cl) ? GREEN : DIM)); const bx = px + pw - 70;
         nine(g, 'plate', bx, by, 62, 20, 4); T(g, swap ? 'SWAP' : 'GIVE', bx + 31, by + 7, GOLD, 'center');
-        H.push({x: bx, y: by, w: 62, h: 20, fn: () => done(givePiece(G, n, sl, t.name, swap), swap ? `${n} and ${t.name} swap: ${t.name} wears ${the(it.name)}.` : `${n} gives ${the(it.name)} to ${t.name}.`), tip: swap ? 'swapWith' : 'giveTo'}); }}); }
+        H.push({x: bx, y: by - 1, w: 62, h: RH - 2, fn: () => done(givePiece(G, n, sl, t.name, swap), swap ? `${n} and ${t.name} swap: ${t.name} wears ${the(it.name)}.` : `${n} gives ${the(it.name)} to ${t.name}.`), tip: swap ? 'swapWith' : 'giveTo'}); }}); }
     buttons([{label: 'BACK TO THE SLOT', col: DIM, fn: () => { m.pop = {k: 'slot', id: sl}; }}]); }
   else {
     const T0 = it ? takersOf(G, n, sl) : [];
@@ -63,11 +63,11 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
     if (!C.length) line(`Nothing in ${STORE_WORD[spot]} or worn by anyone ${SPOT_WORD[spot]} fits ${n}'s ${SLOT_WORD[sl]}.`, FAINT);
     for (const c of C){ const R0 = readFor(hh, c.it, sl), d0 = R0.ch[R0.main], cl = Math.abs(d0) >= .0005 ? `${pctWord(d0)} ${MAIN_WORD[R0.main]}` : '', from = c.from === 'stash' ? 'in the stash' : c.from === 'pack' ? 'in the pack' : `worn by ${c.from}`;
       const nl = wrap(`${c.it.name}  ·  ${c.it.power}`, iw - 92), dl = wrap(`${cl || 'no change'}  ·  ${from}${c.it.keepFor === n ? ', kept for ' + n : ''}`, iw - 92), lab = c.from === 'stash' || c.from === 'pack' ? 'WEAR' : c.swap ? 'SWAP' : 'TAKE';
-      rows.push({h: Math.max(h.thumb ? h.thumb() : 24, (nl.length + dl.length)*10 + 4), draw: (by, H) => {      /* (a thumb's tap a row, iq-m5-215) */ blit(g, 'sslot', px + 8, by); if (c.it.rar !== 'com') blit(g, 'sring_' + c.it.rar, px + 8, by); blit(g, itemIcon(c.it), px + 9, by + 1);
+      const RH = Math.max(h.thumb ? h.thumb() : 24, (nl.length + dl.length)*10 + 4); rows.push({h: RH, draw: (by, H) => {      /* (a thumb's tap a row, iq-m5-215) */ blit(g, 'sslot', px + 8, by); if (c.it.rar !== 'com') blit(g, 'sring_' + c.it.rar, px + 8, by); blit(g, itemIcon(c.it), px + 9, by + 1);
         nl.forEach((l, i) => T(g, l, px + 32, by + 1 + i*10, RCOL[c.it.rar] || CREAM)); dl.forEach((l, i) => T(g, l, px + 32, by + 1 + (nl.length + i)*10, better(cl) ? GREEN : cl ? RED : FAINT));
-        H.push({x: px + 6, y: by - 1, w: iw - 60, h: 22, tip: {item: c.it, who: n}});
+        H.push({x: px + 6, y: by - 1, w: iw - 60, h: RH - 2, tip: {item: c.it, who: n}});
         const bx = px + pw - 66; nine(g, 'plate', bx, by, 58, 20, 4); T(g, lab, bx + 29, by + 7, lab === 'WEAR' ? GREEN : GOLD, 'center');
-        H.push({x: bx, y: by, w: 58, h: 20, fn: () => done(wearPiece(G, n, sl, c.it), lab === 'SWAP' ? `${n} and ${c.from} swap: ${n} wears ${the(c.it.name)}.` : lab === 'TAKE' ? `${n} takes ${the(c.it.name)} from ${c.from}.` : `${n} now wears ${the(c.it.name)}.`), tip: 'slotList'}); }}); } }
+        H.push({x: bx, y: by - 1, w: 58, h: RH - 2, fn: () => done(wearPiece(G, n, sl, c.it), lab === 'SWAP' ? `${n} and ${c.from} swap: ${n} wears ${the(c.it.name)}.` : lab === 'TAKE' ? `${n} takes ${the(c.it.name)} from ${c.from}.` : `${n} now wears ${the(c.it.name)}.`), tip: 'slotList'}); }}); } }
   // the popup's box: up to most of the page, paged when the rows will not fit (the UI engine: never a scroll bar)
   const maxH = Math.max(120, ht - 40), PAGER = 24, pages = [];
   { let cur = [], ch = 0; const room = maxH - 12; const need = rows.reduce((a, r) => a + r.h, 0), lim = need > room ? room - PAGER : room;
