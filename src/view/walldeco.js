@@ -119,6 +119,27 @@ const PIECES = {
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) P.p(x0 + x, y0 + y, y < 5 ? R.dark[2] : R.dark[3]);
     const C = [R.red, R.blue, R.green, R.leather][v % 4], skin = ['#f0c8a0', '#d8a07a', '#b07850', '#8a5a3a'][v % 4], hair = [R.dark[1], R.gold[3], R.dark[3], R.stone[2]][(v >> 2) % 4];
     P.r(x0 + 4, y0 + 3, 3, 3, skin); P.r(x0 + 4, y0 + 2, 3, 1, hair); P.p(x0 + 3, y0 + 3, hair); P.r(x0 + 2, y0 + 7, 7, 5, C[1]); P.r(x0 + 2, y0 + 7, 1, 5, C[0]); P.r(x0 + 5, y0 + 6, 1, 1, skin); } },
+  // the guild's honours board, two cells long (iq-m5-191, the Hall of Fame on the great hall's wall): a dark oak board
+  // in a moulded frame, a pediment with the guild's arms, a ruled heading, and a row of gilt lettering for each honour
+  // (v: the rows filled, from sim/fame.js wallOf, up to five); the rows still to come are carved and empty
+  wd_honours: {span: 2, hang: [2, 40], draw(P, v){ const x0 = 4, y0 = 11, W = 24, H = 26, rows = Math.max(0, Math.min(5, v | 0)), F = R.night;
+    P.ring(x0 - 2, y0 - 2, W + 4, H + 4, R.oak, R.oak[4]);      // the moulded frame
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const lit = x === 0 || y === 0, shade = x === W - 1 || y === H - 1, grain = (x*3 + y*7) % 11 === 0;
+      P.p(x0 + x, y0 + y, lit ? F[0] : shade || grain ? F[2] : F[1], F[2]); }      // the painted field: deep blue, lit on its upper left
+    // the pediment: a low gable of oak over the board's middle, the guild's arms on it
+    for (let k = 0; k < 5; k++) P.r(x0 + 6 + k, y0 - 3 - k, W - 12 - 2*k, 1, k ? R.oak[1] : R.oak[2], R.oak[4]);
+    P.p(x0 + 11, y0 - 8, R.gold[1], R.gold[4]); P.p(x0 + 12, y0 - 8, R.gold[2], R.gold[4]);
+    P.outline(); const S = cloth(ARMS.design, ARMS.cols, 6, 7, 'hang'); P.c.drawImage(S, x0 + 9, y0 - 5);
+    // the heading: one gilt line across the middle, a rule beneath
+    for (let x = 5; x < W - 5; x++){ P.p(x0 + x, y0 + 3, R.gold[(x % 5) === 0 ? 2 : 1]); P.p(x0 + x, y0 + 4, R.gold[3]); }
+    P.r(x0 + 2, y0 + 6, W - 4, 1, R.gold[2]);
+    // a gilt line for each honour (its words, then its year at the right), an empty carved rule for each to come
+    for (let i = 0; i < 5; i++){ const y = y0 + 9 + i*3 + (i > 2 ? 1 : 0); if (i < rows){ let x = 2, k = i*5 + 1;
+        while (x < W - 7){ const len = Math.min(3 + (k*7 % 4), W - 7 - x); for (let j = 0; j < len; j++){ P.p(x0 + x + j, y, R.gold[1]); P.p(x0 + x + j, y + 1, R.gold[3]); } x += len + 2; k++; }
+        P.r(x0 + W - 5, y, 3, 1, R.gold[2]); P.r(x0 + W - 5, y + 1, 3, 1, R.gold[3]); }
+      else P.r(x0 + 2, y + 1, W - 4, 1, F[2]); }
+    P.r(x0 - 3, y0 + H + 2, W + 6, 1, R.oak[0], R.oak[4]); P.r(x0 - 3, y0 + H + 3, W + 6, 1, R.oak[2], R.oak[4]);      // the moulded ledge under it
+  } },
   // cloaks and a satchel on a row of pegs
   wd_pegs: {span: 1, hang: [10, 32], draw(P, v){ P.r(1, 10, 14, 2, R.oak[1], R.oak[3]); for (const x of [3, 8, 13]) P.p(x, 12, R.oak[3]);
     const C = [[R.red, R.green], [R.blue, R.leather], [R.green, R.cream]][v % 3];

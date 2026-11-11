@@ -4,3 +4,4 @@ node_modules/
 .DS_Store
 .impeccable/
 tools/art/sheet_x4.png
+.claude/worktrees/
