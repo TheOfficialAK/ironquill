@@ -1,0 +1,81 @@
+/* An epic played from the player's yes to its end, headless (iq-m5-187): a guild at the epic's band takes it on, travels
+   to the trailhead, and plays every stage as the game does (scenes settled from their seeds and their time passed on
+   the clock; each deep a real contract stepped tick by tick and settled; cards answered by the Charter's call).
+   Prints the way walked, each stage's time, the budgets, wipes, and what it paid an hour against a contract's pace.
+     node tools/epicplay.mjs [id] [seed] [party size 4|5|6] [founders 1|0] [level]
+   The policing (tools/police/epics.mjs) calls play() from here. */
+import { pathToFileURL } from 'node:url';
+const imp = p => import(pathToFileURL(process.cwd() + '/' + p).href);
+
+export async function play(o = {}){
+  const id = o.id || 'karrow', seed = o.seed || 4100, n = o.n || 4;
+  const SIM = await imp('tools/police/sim.mjs'), P = await SIM.player(seed), {g, M} = P;
+  const EP = await imp('src/sim/epic.js'), RU = await imp('src/sim/run.js'), I = await imp('src/sim/items.js'), RNG = await imp('src/sim/rng.js'), H = await imp('src/sim/hall.js'), RE = await imp('src/sim/realm.js');
+  const G = M.G, Tr = M.Tr, Co = M.Co, CT = M.Ct, CL = await imp('src/sim/classes.js');
+  const E0 = EP.EPICS[id], lv = o.level || E0.level + 2;
+  for (const [nm, h] of Object.entries(g.heroes)){ h.lv = lv; h.xp = 0; h.gear = I.starterKit(RNG.rng(RNG.hashSeed('epicplay', nm, seed)), h.cls, lv - 1); }
+  Object.assign(g.realm, {rank: ['F', 'E', 'D', 'C', 'B', 'A', 'S'][Math.min(6, E0.grade - 1)], renown: 90000}); g.gold = 400000;
+  for (const r of Object.keys(H.ROOMS)) g.rooms[r] = Math.min(3, H.maxTier(r));
+  // a Company of five or six (two more heroes join the founders), or one without founders (the policing's)
+  const C = Co.fixCompany(g);
+  if (n > 4 || o.founders === false){ const want = o.founders === false ? n : n - 4, cls = ['cleric', 'knight', 'rogue', 'bard', 'warlock', 'ranger'];
+    for (let i = 0; i < want; i++){ const nm = ['Ysolde Marr', 'Corwin Dale', 'Tamsin Reeve', 'Hale Brennick', 'Ottilie Fenn', 'Jory Ash'][i]; g.heroes[nm] = {cls: cls[i % cls.length], lv, xp: 0, perks: [], traits: [], mood: 0, duty: 'party', gear: I.starterKit(RNG.rng(RNG.hashSeed('epicplay', nm)), cls[i % cls.length], lv - 1), joined: 1}; }
+    const extra = Object.keys(g.heroes).filter(x => !C.members.includes(x)).slice(0, want);
+    C.members = o.founders === false ? extra : C.members.concat(extra); }
+  const log = [], dull = [], rec = {wipes: 0, deeps: 0, deepT: 0, sceneT: 0, faults: [], stages: [], cards: [], clock0: 0};
+  const xp0 = () => C.members.reduce((a, m) => a + (g.heroes[m] ? RE.xpNeed ? 0 : 0 : 0), 0);
+  // the deeps, as main.js plays them: a real contract, stepped, then settled
+  const deep = () => { const T = g.realm.trip, opts = EP.epicDeepOpts(g), gs = G.startOf(g, null, T.party);
+    const run = RU.newRun(Object.assign({seed: T.seed, heard: [], know: {}, growth: {}, guild: gs}, opts)); run.ropts = opts; let k = 0;
+    while (!run.result && k++ < 400000){ RU.step(run); if (run.door && run.state === 'run' && !run.doorPick) run.doorPick = 'in'; }
+    if (!run.result) rec.faults.push(`a deep (${opts.name}) never ended`);
+    H.tickHall(g, run.t, T.party); G.settle(g, run); EP.epicAfterDeep(g, run); rec.deeps++; rec.deepT += run.t;
+    if (!run.result.won) rec.wipes++; log.push(`  deep ${opts.name}: ${run.result.won ? 'won' : 'lost'} in ${Math.round(run.t/60)} min (floors ${run.result.floors})`); };
+  const advance = secs => { const before = g.realm.trip && g.realm.trip.phase; P.hooks.fits = null;
+    // the trip's own step, with the epic's deeps played here (sim.mjs's advance plays only the realm's contracts)
+    H.tickHall(g, secs, Co.awayNames(g));
+    const day = RE.dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; M.Re.realmDay(g); M.To.townDay(g); M.Va.vaultDay(g); M.Fo.forgeDay(g); M.Ho.housesDay(g); M.Cu.cultDay(g); M.Ch.worldDay(g); M.St.stewardDay(g); }
+    const hr = Math.floor(g.clock / RE.HOUR); if (g.realm.lastHour == null) g.realm.lastHour = hr - 1;
+    for (let i = 0; g.realm.lastHour < hr && i < 48; i++){ g.realm.lastHour++; Co.fixCompany(g); M.Rl.fixRelics(g); M.Sq.squadsHour(g, {}); M.Li.lifeHour(g); M.Ch.postHour(g, it => G.addToStash(g, it)); M.Ba.basesHour(g); M.Ri.rivalsHour(g); M.Ri.wallHour(g); }
+    for (let i = 0; i < 6; i++){ const r = Tr.tripStep(g); if (!r) break;
+      if (r === 'delve'){ const T = g.realm.trip; if (T.phase === 'epic') deep(); else { const site = RE.siteById(T.site), op = Tr.contractOpts(g, site), gs = G.startOf(g, site, T.party), S = M.Aw.resolveContract(gs, op, T.seed, {}); S.ropts = op; H.tickHall(g, S.t, T.party); G.settle(g, S); Tr.tripBack(g); } } } };
+  const E = EP.fixEpics(g);
+  // heard of, asked, taken on
+  for (let h = 0; h < 30 && !EP.epicHeard(g, id); h++) advance(RE.HOUR);
+  const why = EP.epicReady(g, id); if (why.length){ for (let h = 0; h < 72 && EP.epicReady(g, id).length; h++) advance(RE.HOUR); }
+  const said = EP.answerEpic(g, true, id); log.push('take it on: ' + said);
+  E.watching = true;
+  // to the trailhead and into the epic
+  for (let h = 0; h < 24*14 && !E.on; h++) advance(RE.HOUR/2);
+  if (!E.on){ rec.faults.push(`the epic never began (${g.realm.trip.phase} at ${g.realm.trip.place || g.realm.trip.dest}; ${g.realm.trip.why || ''})`); return {log, rec}; }
+  rec.clock0 = g.clock; const xs0 = Object.fromEntries(C.members.map(m => [m, (g.heroes[m] || {}).lv])), ren0 = g.realm.renown, gold0 = g.gold;
+  let lastEv = g.clock, prevKey = '', st0 = g.clock, si0 = -1; const STEP = 10;
+  for (let t = 0; t < 400000 && E.on; t++){
+    const O = E.on; if (O.si !== si0){ if (si0 >= 0) rec.stages.push({si: si0, name: (E0.stages[si0] || {}).name, min: Math.round((g.clock - st0)/60)}); si0 = O.si; st0 = g.clock; }
+    if (O.cur && O.cur.k === 'card' && !O.cur.answer){ rec.cards.push(O.cur.card + ':' + O.cur.def); EP.answerCard(g, o.leave && O.cur.card === 'stop' && O.cur.haven && !rec.left ? (rec.left = 'leave') : null); }
+    // the director's promise: a stretch of a trek's leg with nothing in it stays under EPIC_TUNE.dull
+    if (O.cur && O.cur.k === 'scene' && O.cur.kind === 'leg' && O.cur.o.id + O.cur.at !== prevKey){ prevKey = O.cur.o.id + O.cur.at; const B = O.cur.o.spec.beats.any; let gap = 0;
+      const R = RU.newScene(O.cur.o); let last = 0; while (!R.result){ RU.sceneStep(R); const b = R.scene.beats[R.scene.bi]; if (b && b[0] !== 'walk' || R.inFight) last = R.t; else if (R.t - last > gap) gap = R.t - last; if (R.t > 400) break; }
+      if (gap > EP.EPIC_TUNE.dull) dull.push(`${O.cur.o.title}: ${Math.round(gap)} s with nothing`); rec.sceneT += O.cur.time; }
+    for (const f of EP.epicFaults(g)) rec.faults.push(f);
+    if (process.env.SEGS && O.cur && O.cur !== rec._c){ rec._c = O.cur; console.log(`${Math.round((g.clock - rec.clock0))}s si ${O.si} ${O.cur.k} ${O.cur.kind || O.cur.card || ''} ${O.cur.time ? Math.round(O.cur.time) + 's' : ''} ${O.cur.until ? Math.round(O.cur.until - g.clock) + 's' : ''}`); }
+    advance(STEP);
+    if (rec.left && !E.on && !rec.back){ rec.back = true; log.push('  left for now at ' + (E.left[id] || {}).havenAt); EP.answerEpic(g, true, id); for (let h = 0; h < 96 && !E.on; h++) advance(RE.HOUR/2); log.push('  back in: ' + !!E.on); }
+  }
+  if (E.on) rec.faults.push(`the epic never ended (stuck at stage ${E.on.si}, ${E.on.cur && E.on.cur.k})`);
+  if (si0 >= 0) rec.stages.push({si: si0, name: (E0.stages[si0] || {}).name, min: Math.round((g.clock - st0)/60)});
+  rec.hours = (g.clock - rec.clock0)/RE.HOUR; rec.realMin = (g.clock - rec.clock0)/1.5/60;
+  rec.renown = g.realm.renown - ren0; rec.gold = g.gold - gold0; rec.done = !!E.done[id]; rec.dull = dull; rec.levels = C.members.map(m => `${m.split(' ')[0]} ${xs0[m]}→${(g.heroes[m] || {}).lv}`);
+  rec.paid = (E.done[id] && g.realm.epics) ? null : null; rec.end = g.realm.trip.place; rec.feed = g.realm.feed.slice(-6).map(f => f.text);
+  return {log, rec, g}; }
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href){
+  const [id, seed, n, f, lv] = process.argv.slice(2);
+  const t0 = Date.now(), R = await play({id: id || 'karrow', seed: +seed || 4100, n: +n || 4, founders: f !== '0', level: lv ? +lv : null, leave: process.env.LEAVE === '1'});
+  for (const l of R.log) console.log(l);
+  const r = R.rec; console.log(`done ${r.done}, came out at ${r.end}; ${r.deeps} deeps, ${r.wipes} wipes; ${Math.round(r.hours)} game hours (${Math.round(r.realMin)} min at 1x)`);
+  for (const s of r.stages) console.log(`  ${s.name}: ${s.min} clock min`);
+  console.log('levels', r.levels.join(', ')); console.log(`renown +${r.renown}, gold +${r.gold}`); console.log('cards', r.cards.join(' '));
+  if (r.dull.length) console.log('DULL', r.dull.join('; ')); if (r.faults.length) console.log('FAULTS', [...new Set(r.faults)].join('; '));
+  for (const l of r.feed) console.log('  feed: ' + l); console.log(`(${Math.round((Date.now() - t0)/1000)} s)`);
+}

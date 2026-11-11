@@ -1,4 +1,4 @@
-/* The Hall of Fame (iq-m5-196, the collections design, signed off 8 Nov): the guild's own records (its first master
+/* The Hall of Fame (iq-m5-192, the collections design, signed off 8 Nov): the guild's own records (its first master
    slain at each grade, its deepest dungeon) and each hero's record (contracts, masters slain, honours, scars, days
    served, and who has served longest). Shown in the COLLECTIONS book of the same name and on the great hall's walls in
    the Guild Quarter (view/hallrooms.js, an honours board); once the hall of heroes wing is built its portraits hang

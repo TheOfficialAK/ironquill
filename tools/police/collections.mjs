@@ -1,4 +1,4 @@
-// Collections (iq-m5-196; the design signed off 8 Nov, "all as recommended": 7A, 8A, 9A). The policing's pass:
+// Collections (iq-m5-192; the design signed off 8 Nov, "all as recommended": 7A, 8A, 9A). The policing's pass:
 //   data  one COLLECTIONS tile on the Guild screen opening the five books (the Bestiary and the Cabinet no longer tiles
 //         of their own; the Armourer's Roll shut until the equipment build G3), every book's sheet in the table of sheets;
 //         the boons: only gold, mending and standing (never XP or renown), small, and every book together never past the
@@ -13,7 +13,7 @@ import { player } from './sim.mjs';
 import fs from 'fs';
 import zlib from 'zlib';
 const imp = p => import(new URL('../../' + p, import.meta.url));
-const AREA = 'collections (iq-m5-196)';
+const AREA = 'collections (iq-m5-192)';
 
 export async function data(){
   const out = [], err = (t, w) => out.push(F('error', AREA, t, w || 'src/sim/collections.js'));

@@ -1,4 +1,4 @@
-/* Collections (iq-m5-196, the design signed off 8 Nov, "all as recommended"): five books behind one COLLECTIONS tile on
+/* Collections (iq-m5-192, the design signed off 8 Nov, "all as recommended"): five books behind one COLLECTIONS tile on
    the Guild screen (7A): the Bestiary, the Cabinet of Curiosities, the Armourer's Roll (a hook until the equipment build
    G3 brings the legendary powers: ROLL), the Book of Deeds (sim/deeds.js) and the Hall of Fame (sim/fame.js). Each also
    keeps its place in the Quarter: the cabinet in the archive, the Roll at the forge, the Hall of Fame on the great hall's

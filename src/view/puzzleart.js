@@ -36,6 +36,7 @@ const dot = (g, [a, b], w, h, col) => { g.fillStyle = col; g.fillRect(Math.round
 export function drawBarrier(g, x, y, look, variant, axis, now, seedN){
   const thin = axis ? (axis[0] ? [.32, .68, 0, 1] : [0, 1, .32, .68]) : [.06, .94, .06, .94], [c0, c1, r0, r1] = thin, cx = (c0 + c1)/2, cy = (r0 + r1)/2;
   const [sx, sy] = P(x, y, cx, cy); contact(g, sx, sy, 15, .42);
+  if (EPIC_LOOKS.has(look)) return drawEpicBarrier(g, x, y, look, variant, axis, now, seedN, thin);      // the epic quests' own (E4)
   if (look === 'bars' && variant === 'rockfall') return rubble(g, x, y, seedN);
   const ramp = look === 'slab' ? R.pale : look === 'iron' || (look === 'bars' && (variant === 'swollen' || variant === 'beam')) ? R.wood : look === 'grate' || look === 'bars' ? R.iron : R.stone;
   const out = ramp === R.pale ? R.paleO : ramp === R.wood ? R.woodO : ramp === R.iron ? R.ironO : R.stoneO;
@@ -124,4 +125,97 @@ export function drawStash(g, x, y, open){
   const m = F.L(.5, .55); g.fillStyle = R.gold[1]; g.fillRect(Math.round(m[0]) - 1, Math.round(m[1]) - 1, 3, 3);
   if (open){ const [a, b] = P(x - 16, y - 8, .3, .3), [c] = P(x - 16, y - 8, .7, .3); poly(g, [[a, b - 9], [c, b - 5 - 9], [c, b - 5 - 17], [a, b - 17]], R.wood[2], R.woodO);
     const [ix, iy] = P(x - 16, y - 8, .5, .5); g.fillStyle = '#2a1e18'; g.fillRect(Math.round(ix) - 4, Math.round(iy) - 10, 8, 3); }
+}
+
+/* ------------------------------------------------------------------ the epic quests' puzzles (E4), by hand at the same
+   standard: one light from the upper left, four-tone ramps lightest first, coloured outlines, glows drawn last */
+const RE = {
+  kstone: ['#b4aca4', '#938b84', '#746d69', '#57514f'], kstoneO: '#2c2628',      // the Mattock Kings' squared stone
+  ice: ['#e8f6ff', '#b4daf2', '#82b4dc', '#5a86b4'], iceO: '#2c4466',
+  greystone: ['#c8c6c0', '#a09e9a', '#7a7a7c', '#55565e'], greyO: '#2e2f38',
+  rot: ['#9a8a7a', '#74685e', '#524a46', '#363034'], rotO: '#221c22',
+  bronze: ['#e6b46a', '#b8823e', '#86582a', '#56381e'], snow: ['#ffffff', '#e2eef8', '#bcd2e6', '#94acc6']
+};
+const LAMP = '255,190,90', SAP = '170,230,120', BELL = '200,230,255';
+const pt = (g, [a, b], col, w, h) => { g.fillStyle = col; g.fillRect(Math.round(a), Math.round(b), w || 1, h || 1); };
+const seg = (g, a, b, col, w) => { g.strokeStyle = col; g.lineWidth = w || 1; g.beginPath(); g.moveTo(Math.round(a[0]) + .5, Math.round(a[1]) + .5); g.lineTo(Math.round(b[0]) + .5, Math.round(b[1]) + .5); g.stroke(); g.lineWidth = 1; };
+const halo = (g, [a, b], col, k, rr) => { g.fillStyle = `rgba(${col},${(k*.28).toFixed(2)})`; g.fillRect(Math.round(a) - rr, Math.round(b) - rr, rr*2 + 1, rr*2 + 1); g.fillStyle = `rgba(${col},${k.toFixed(2)})`; g.fillRect(Math.round(a), Math.round(b), 1, 1); };
+export const EPIC_LOOKS = new Set(['cairn', 'lampscript', 'lampdoor', 'shutter', 'cage', 'stones', 'roots', 'bellwheel']);
+export function drawEpicBarrier(g, x, y, look, variant, axis, now, seedN, thin){
+  const [c0, c1, r0, r1] = thin;
+  if (look === 'cairn'){      // a cairn of stacked fell-stones in the cloud, and the next one faint beyond it
+    const stones = [[.5, .5, 9, 4], [.45, .48, 7, 4], [.55, .47, 6, 3], [.5, .46, 4, 3]]; let lift = 0;
+    for (let i = 0; i < stones.length; i++){ const [c, r, w, h] = stones[i], [px, py] = P(x, y, c, r);
+      g.fillStyle = RE.greyO; g.fillRect(Math.round(px - w/2) - 1, Math.round(py - lift - h) - 1, w + 2, h + 2);
+      g.fillStyle = RE.greystone[2]; g.fillRect(Math.round(px - w/2), Math.round(py - lift - h), w, h);
+      g.fillStyle = RE.greystone[1]; g.fillRect(Math.round(px - w/2), Math.round(py - lift - h), Math.ceil(w*.55), h - 1);
+      g.fillStyle = RE.greystone[0]; g.fillRect(Math.round(px - w/2) + 1, Math.round(py - lift - h), Math.ceil(w*.4), 1);
+      g.fillStyle = RE.snow[1]; g.fillRect(Math.round(px - w/2) + 1, Math.round(py - lift - h) - 1, w - 2, 1); lift += h; }
+    const drift = (Math.sin(now*.5 + seedN) + 1)*.5, [mx, my] = P(x, y, .5, .5);
+    g.fillStyle = `rgba(230,236,244,${(.18 + .14*drift).toFixed(2)})`; g.fillRect(Math.round(mx) - 14, Math.round(my) - 22, 28, 10); g.fillRect(Math.round(mx) - 10, Math.round(my) - 30, 20, 8);
+    return; }
+  if (look === 'stones'){      // two singing stones, grey and lichened, their song a shimmer between them
+    for (const [c, r, h] of [[c0 + .15, r0 + .2, 28], [c1 - .15, r1 - .2, 24]]){ const [px, py] = P(x, y, c, r); contact(g, px, py, 6, .4);
+      poly(g, [[px - 4, py], [px - 3, py - h], [px + 1, py - h - 3], [px + 4, py - h + 2], [px + 4, py]], RE.greystone[1], RE.greyO);
+      poly(g, [[px + 1, py - h - 3], [px + 4, py - h + 2], [px + 4, py], [px + 1, py]], RE.greystone[2]);
+      pt(g, [px - 2, py - h + 4], RE.greystone[0], 1, h - 8); pt(g, [px - 1, py - 10], '#b8b464', 2, 1); pt(g, [px + 2, py - 16], '#a8a456', 1, 2); }
+    const k = .45 + .35*Math.sin(now*3 + seedN), [a, b] = P(x, y, c0 + .15, r0 + .2), [c, d] = P(x, y, c1 - .15, r1 - .2);
+    for (let i = 0; i < 5; i++){ const t = ((now*.6 + i/5) % 1), px = a + (c - a)*t, py = b + (d - b)*t - 14 - Math.sin(t*Math.PI)*6; halo(g, [px, py], BELL, k*(1 - Math.abs(t - .5)), 1); }
+    return; }
+  if (look === 'roots'){      // grey rotting roots knotted across the way, rot weeping from them, their sickly glow
+    const R0 = RE.rot, s = seedN;
+    for (let i = 0; i < 4; i++){ const a = P(x, y, c0 + (i % 2 ? .1 : .9), r0 + .2*i), b = P(x, y, c1 - (i % 2 ? .1 : .9), r1 - .2*i), up = 10 + 6*((s + i) % 3);
+      for (let k = 0; k <= 10; k++){ const t = k/10, px = a[0] + (b[0] - a[0])*t, py = a[1] + (b[1] - a[1])*t - Math.sin(t*Math.PI)*up;
+        g.fillStyle = R0[3]; g.fillRect(Math.round(px) - 2, Math.round(py) - 1, 5, 4); g.fillStyle = R0[i % 2 ? 1 : 2]; g.fillRect(Math.round(px) - 2, Math.round(py) - 1, 4, 3); g.fillStyle = R0[0]; g.fillRect(Math.round(px) - 1, Math.round(py) - 1, 2, 1); } }
+    const k = .4 + .3*Math.sin(now*1.7 + s); for (const [c, r] of [[.3, .5], [.62, .44], [.5, .7]]){ const [px, py] = P(x, y, c, r); halo(g, [px, py - 10], SAP, k, 1); pt(g, [px, py - 8], '#6a7a3a', 1, 3); }
+    return; }
+  if (look === 'bellwheel'){      // a frame of rimed timber, a bronze bell on its wheel, icicles from the yoke
+    const [px, py] = P(x, y, .5, .5); contact(g, px, py, 14, .4);
+    for (const dx of [-11, 10]){ g.fillStyle = R.woodO; g.fillRect(Math.round(px + dx) - 1, Math.round(py) - 36, 4, 37); g.fillStyle = R.wood[dx < 0 ? 1 : 2]; g.fillRect(Math.round(px + dx), Math.round(py) - 35, 2, 35); }
+    g.fillStyle = R.wood[0]; g.fillRect(Math.round(px) - 12, Math.round(py) - 37, 25, 2); g.fillStyle = RE.snow[0]; g.fillRect(Math.round(px) - 12, Math.round(py) - 38, 25, 1);
+    const sw = Math.sin(now*.3 + seedN)*.06; g.strokeStyle = R.iron[2]; g.lineWidth = 2; g.beginPath(); g.arc(Math.round(px) + 12, Math.round(py) - 30, 5, 0, 7); g.stroke(); g.lineWidth = 1;
+    poly(g, [[px - 6 + sw*10, py - 34], [px + 6 + sw*10, py - 34], [px + 8, py - 18], [px - 8, py - 18]], RE.bronze[1], RE.bronze[3]);
+    poly(g, [[px + 1, py - 34], [px + 6, py - 34], [px + 8, py - 18], [px + 2, py - 18]], RE.bronze[2]);
+    pt(g, [px - 5, py - 32], RE.bronze[0], 2, 12); pt(g, [px - 9, py - 19], RE.bronze[1], 18, 2); pt(g, [px - 1, py - 17], R.iron[2], 2, 3);
+    for (let i = -10; i <= 10; i += 3){ const L = 2 + ((i + seedN*3) & 3); pt(g, [px + i, py - 35], RE.ice[1], 1, L); }
+    pt(g, [px - 7, py - 28], RE.snow[1], 3, 1); pt(g, [px + 3, py - 31], RE.snow[1], 3, 1);
+    return; }
+  const ramp = look === 'cage' ? R.iron : RE.kstone, out = look === 'cage' ? R.ironO : RE.kstoneO, h = look === 'cage' ? 36 : 38;
+  if (look === 'cage'){      // the shaft's mouth, dark, and the iron cage hanging in it on its chain
+    box(g, x, y, c0, c1, r0, r1, 4, RE.kstone, RE.kstoneO);
+    const [px, py] = P(x, y, (c0 + c1)/2, (r0 + r1)/2), bob = Math.round(Math.sin(now*.8 + seedN));
+    g.fillStyle = '#16121c'; g.beginPath(); g.ellipse(Math.round(px), Math.round(py) - 2, 12, 5, 0, 0, 7); g.fill();
+    seg(g, [px, py - 44], [px, py - 30 + bob], R.iron[2]);
+    for (let k = 0; k < 7; k++) pt(g, [px - 7 + k*2.3, py - 30 + bob], R.iron[k < 3 ? 1 : 2], 1, 20);
+    pt(g, [px - 8, py - 31 + bob], R.iron[0], 17, 2); pt(g, [px - 8, py - 11 + bob], R.iron[2], 17, 2); pt(g, [px - 8, py - 21 + bob], R.iron[1], 17, 1);
+    pt(g, [px - 9, py - 31 + bob], R.ironO, 1, 22); pt(g, [px + 9, py - 31 + bob], R.ironO, 1, 22);
+    return; }
+  // a door of the Mattock Kings: great squared blocks, a lintel, and over it the lamp-script, the lamps, the shutter's sun
+  const F = box(g, x, y, c0, c1, r0, r1, h, ramp, out), faces = axis ? [axis[0] ? F.Rt : F.L] : [F.L, F.Rt];
+  for (const B of faces){
+    for (const v of [.33, .66]){ const a = B(0, v), b = B(1, v); seg(g, a, b, ramp[3]); }      // the coursing of its blocks
+    { const a = B(.5, 0), b = B(.5, .33); seg(g, a, b, ramp[3]); const c = B(.3, .33), d = B(.3, .66); seg(g, c, d, ramp[3]); const e = B(.7, .66), f2 = B(.7, 1); seg(g, e, f2, ramp[3]); }
+    { const a = B(.05, .9), b = B(.95, .9); seg(g, a, b, ramp[0]); }      // the lintel's lit edge
+    if (look === 'lampscript' || look === 'lampdoor'){ const n = look === 'lampscript' ? 6 : 3, pul = .55 + .35*Math.sin(now*2 + seedN);
+      for (let i = 0; i < n; i++){ const u = .18 + (i % 3)*.32, v = look === 'lampscript' ? .5 + Math.floor(i/3)*.22 : .62, m = B(u, v);
+        pt(g, [m[0] - 1, m[1] - 1], '#141016', 3, 3); const lit = ((i*7 + seedN) % 3) !== 0 || look === 'lampdoor'; if (lit) halo(g, [m[0], m[1]], LAMP, pul*(look === 'lampdoor' ? .5 : 1), 1); else pt(g, [m[0], m[1]], RE.bronze[3]); } }
+    else if (look === 'shutter'){ const m = B(.5, .55), k = .5 + .3*Math.sin(now*.7 + seedN);      // a carved sun, and a thin bar of daylight across it from above
+      g.strokeStyle = RE.kstone[0]; g.beginPath(); g.arc(Math.round(m[0]) + .5, Math.round(m[1]) + .5, 4, 0, 7); g.stroke();
+      for (let a = 0; a < 8; a++) pt(g, [m[0] + Math.cos(a*Math.PI/4)*7, m[1] + Math.sin(a*Math.PI/4)*7], RE.kstone[3]);
+      g.fillStyle = `rgba(255,244,210,${(k*.35).toFixed(2)})`; g.fillRect(Math.round(m[0]) - 2, Math.round(m[1]) - 30, 4, 30); }
+  }
+}
+/* a floor lamp of the Mattock Kings (relight's device): a squat bronze lamp on a stone foot, lit once worked */
+export function drawFloorLamp(g, x, y, lit, now){
+  contact(g, x, y, 6, .42);
+  g.fillStyle = RE.kstoneO; g.fillRect(Math.round(x) - 4, Math.round(y) - 9, 9, 10); g.fillStyle = RE.kstone[1]; g.fillRect(Math.round(x) - 3, Math.round(y) - 8, 4, 8); g.fillStyle = RE.kstone[2]; g.fillRect(Math.round(x) + 1, Math.round(y) - 8, 3, 8); g.fillStyle = RE.kstone[0]; g.fillRect(Math.round(x) - 3, Math.round(y) - 9, 7, 1);
+  g.fillStyle = RE.bronze[3]; g.fillRect(Math.round(x) - 4, Math.round(y) - 13, 9, 4); g.fillStyle = RE.bronze[1]; g.fillRect(Math.round(x) - 3, Math.round(y) - 13, 5, 3); g.fillStyle = RE.bronze[0]; g.fillRect(Math.round(x) - 3, Math.round(y) - 13, 3, 1);
+  if (lit > .5){ const f = .7 + .3*Math.sin(now*11 + x); g.fillStyle = `rgba(${LAMP},.3)`; g.fillRect(Math.round(x) - 3, Math.round(y) - 20, 7, 7); g.fillStyle = `rgba(255,214,120,${f.toFixed(2)})`; g.fillRect(Math.round(x), Math.round(y) - 17, 1, 3); g.fillStyle = '#fff4d0'; g.fillRect(Math.round(x), Math.round(y) - 15, 1, 1); }
+}
+/* a counterweight of the cage lift: a stack of iron-banded stone blocks hung on its chain from a wheel */
+export function drawWeight(g, x, y, pulled){
+  contact(g, x, y, 6, .4); const up = Math.round((pulled || 0)*5);
+  g.fillStyle = R.woodO; g.fillRect(Math.round(x) - 7, Math.round(y) - 26, 2, 27); g.fillRect(Math.round(x) + 6, Math.round(y) - 26, 2, 27); g.fillStyle = R.wood[1]; g.fillRect(Math.round(x) - 7, Math.round(y) - 27, 15, 2);
+  g.strokeStyle = R.iron[2]; g.beginPath(); g.arc(Math.round(x) + .5, Math.round(y) - 24, 3, 0, 7); g.stroke(); seg(g, [x, y - 21], [x, y - 14 - up], R.iron[1]);
+  for (let i = 0; i < 2; i++){ const yy = Math.round(y) - 13 + i*6 - up; g.fillStyle = RE.kstoneO; g.fillRect(Math.round(x) - 4, yy, 9, 6); g.fillStyle = RE.kstone[1]; g.fillRect(Math.round(x) - 3, yy + 1, 4, 4); g.fillStyle = RE.kstone[2]; g.fillRect(Math.round(x) + 1, yy + 1, 3, 4); g.fillStyle = R.iron[2]; g.fillRect(Math.round(x) - 4, yy + 2, 9, 1); }
 }

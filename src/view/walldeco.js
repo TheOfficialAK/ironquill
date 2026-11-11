@@ -119,7 +119,7 @@ const PIECES = {
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) P.p(x0 + x, y0 + y, y < 5 ? R.dark[2] : R.dark[3]);
     const C = [R.red, R.blue, R.green, R.leather][v % 4], skin = ['#f0c8a0', '#d8a07a', '#b07850', '#8a5a3a'][v % 4], hair = [R.dark[1], R.gold[3], R.dark[3], R.stone[2]][(v >> 2) % 4];
     P.r(x0 + 4, y0 + 3, 3, 3, skin); P.r(x0 + 4, y0 + 2, 3, 1, hair); P.p(x0 + 3, y0 + 3, hair); P.r(x0 + 2, y0 + 7, 7, 5, C[1]); P.r(x0 + 2, y0 + 7, 1, 5, C[0]); P.r(x0 + 5, y0 + 6, 1, 1, skin); } },
-  // the guild's honours board, two cells long (iq-m5-196, the Hall of Fame on the great hall's wall): a dark oak board
+  // the guild's honours board, two cells long (iq-m5-192, the Hall of Fame on the great hall's wall): a dark oak board
   // in a moulded frame, a pediment with the guild's arms, a ruled heading, and a row of gilt lettering for each honour
   // (v: the rows filled, from sim/fame.js wallOf, up to five); the rows still to come are carved and empty
   wd_honours: {span: 2, hang: [2, 40], draw(P, v){ const x0 = 4, y0 = 11, W = 24, H = 26, rows = Math.max(0, Math.min(5, v | 0)), F = R.night;

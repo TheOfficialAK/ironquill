@@ -1,4 +1,4 @@
-/* The Book of Deeds (iq-m5-196, the collections design, signed off 8 Nov "all as recommended": 7A, 8A, 9A). The
+/* The Book of Deeds (iq-m5-192, the collections design, signed off 8 Nov "all as recommended": 7A, 8A, 9A). The
    guild's achievements in chapters: Dungeons, The Road, Towns, Battles, and Heat and Commissions (a hook: its deeds come
    with those builds and the chapter stays out of sight until then). A deed is done once and kept for good (g.deeds.done
    {id: day}); most are read from what the save already records (trophies, the places' standing, the raids' log, the

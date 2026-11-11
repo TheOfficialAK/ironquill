@@ -1,4 +1,4 @@
-// Screenshots for iq-m5-196 (collections) at phone size, 402x874 at 3x: the Guild screen's tiles with COLLECTIONS, the
+// Screenshots for iq-m5-192 (collections) at phone size, 402x874 at 3x: the Guild screen's tiles with COLLECTIONS, the
 // COLLECTIONS sheet with its five books and the boons together, the Book of Deeds, the Hall of Fame, the Bestiary and the
 // Cabinet opened from it, and the Hall of Fame on the great hall's walls in the Guild Quarter (the honours board, by day
 // and by night), and the hall of heroes wing's portraits.

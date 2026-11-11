@@ -7,7 +7,7 @@
    hero, place}), which the pack unpacks at the hall onto the archive's cabinet (g.cabinet). Nothing here rolls dice but
    the life engine's own stream, passed in.
    Seeded and deterministic: the finds draw only from the stream the life engine passes in. */
-import { placeById, REGIONS, PLACES } from './world.js';
+import { placeById, REGIONS, PLACES, regionsAt } from './world.js';
 import { PRIZES, saintOf } from './places.js';
 import { dayNo } from './realm.js';
 import { packGear, companyAway } from './pack.js';
@@ -143,7 +143,7 @@ export function curioBoon(g, region){ const S = g.cabinetSets; if (!S || !S.leng
   for (const k of S){ const T = SETS[k]; if (!T) continue; if (T.region && T.region !== region) continue; gold += T.boon.gold; standing += T.boon.standing || 0; }
   return {gold: Math.min(BOON_CAP, gold), standing: Math.min(BOON_CAP, standing)}; }
 /* the region a dungeon site lies in (the nearest region's heart, by its reach) */
-export function siteRegion(s){ let best = 'vellmarch', bd = 1e9; for (const [k, R] of Object.entries(REGIONS)){ const d = Math.hypot(s.x - R.at[0], s.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
+export function siteRegion(s){ let best = 'vellmarch', bd = 1e9; for (const [k, R] of regionsAt(s.x, s.y)){ const d = Math.hypot(s.x - R.at[0], s.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 /* how a set stands: found (on the shelf), carried (in the pack), of n */
 export function setState(g, k){ const L = setOf(k), sh = shelf(g), ca = carried(g);
   return {n: L.length, found: L.filter(c => sh.some(s => s.id === c.id)).length, carried: L.filter(c => ca.some(s => s.id === c.id)).length, whole: (g.cabinetSets || []).includes(k)}; }

@@ -28,6 +28,7 @@ import { legendsOf } from './legends.js';
 import { companyPlace } from './company.js';
 import { seasonAt, today } from './calendar.js';
 import { the } from './words.js';
+import { tellTale, keeperSrc } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 
 /* every: hours a keeper's talk stays the same */
 export const KEEPER_TUNE = {every: 2};
@@ -43,7 +44,10 @@ const GROUP = {tavern: 'drink', inn: 'drink', longhouse: 'drink', taleroom: 'dri
   stables: 'horse', coltbarn: 'horse', fold: 'horse', barn: 'horse',
   library: 'learned', courthall: 'learned', guild: 'learned', castle: 'learned', manor: 'learned',
   barracks: 'watch', arms: 'watch', watchhut: 'watch', lodge: 'watch', wisphouse: 'watch', bothy: 'watch',
-  bathhouse: 'bath', spa: 'bath'};
+  bathhouse: 'bath', spa: 'bath',
+  rollsroom: 'learned', cordhouse: 'learned', passhouse: 'learned', customhouse: 'watch', militiahall: 'watch', lawhouse: 'watch', commandtent: 'watch', refuge: 'faith', ragcourt: 'drink', droveyard: 'drink', masterwagon: 'trade',
+  smackhouse: 'trade', bellhut: 'trade', driftstore: 'trade', icehut: 'trade', eggerhut: 'trade', cuttershall: 'smith', furnacehouse: 'smith', fitter: 'trade', herbhouse: 'trade', mummerscart: 'trade', beastwagon: 'trade',
+  sluicehouse: 'horse', hedgeshed: 'horse', reedstore: 'horse', cartyard: 'horse', settlerhut: 'horse'};
 export const groupOf = svc => GROUP[svc] || 'other';
 
 /* who runs a building the life engine's people do not staff (a signature building, a work): what they are called, and the
@@ -53,7 +57,13 @@ export const KEEPER_ROLE = {taleroom: ['keeper of the tale room', 'innkeeper'], 
   barn: ['farmer', 'farmer'], fold: ['shepherd', 'farmer'], coltbarn: ['horse-breaker', 'ostler'], watchhut: ['barrow-watcher', 'watchman'], wisphouse: ['causeway-keeper', 'watchman'], bothy: ['charcoal-burner', 'woodcutter'],
   churchhouse: ['churchwarden', 'priest'], courthall: ['clerk of the court', 'scholar'], pithead: ['pit captain', 'smith'], anvilhall: ['master of the Anvil Hall', 'smith'], lodge: ['master of the hunt', 'watchman'],
   fortune: ['fortune-teller', 'trader'], prizebooth: ['ringmaster', 'trader'], markethall: ['warden of the market hall', 'trader'], crafthall: ['master of the craft hall', 'smith'],
-  glassworks: ['master glassmaker', 'trader'], chandlery: ['ship chandler', 'trader'], tannery: ['master tanner', 'trader'], assayhouse: ['assay master', 'scholar'], bellfoundry: ['bellfounder', 'smith'], mcompanies: ['warden of the merchant companies', 'scholar']};
+  glassworks: ['master glassmaker', 'trader'], chandlery: ['ship chandler', 'trader'], tannery: ['master tanner', 'trader'], assayhouse: ['assay master', 'scholar'], bellfoundry: ['bellfounder', 'smith'], mcompanies: ['warden of the merchant companies', 'scholar'],
+  // the third batch (iq-m5-189)
+  rollsroom: ['keeper of the rolls', 'scholar'], ragcourt: ['king of the beggars', 'woodcutter'], smackhouse: ['smack-master', 'trader'], customhouse: ['customs officer', 'watchman'], cuttershall: ['master cutter', 'smith'],
+  furnacehouse: ['furnace master', 'smith'], icehut: ['ice-fisher', 'trader'], lawhouse: ['lawspeaker', 'scholar'], cordhouse: ['knot-cord elder', 'scholar'], bellhut: ['bell boatman', 'trader'], militiahall: ['militia captain', 'watchman'],
+  sluicehouse: ['miller', 'farmer'], hedgeshed: ['hedger', 'farmer'], droveyard: ['drove master', 'farmer'], reedstore: ['reed-cutter', 'farmer'], herbhouse: ['herb-wife', 'trader'], cartyard: ['carter', 'farmer'],
+  passhouse: ['pass-keeper', 'watchman'], refuge: ['refuge keeper', 'priest'], driftstore: ['beachcomber', 'trader'], eggerhut: ['cliff-man', 'farmer'], mummerscart: ['mummers\' master', 'trader'], beastwagon: ['showman', 'trader'],
+  masterwagon: ['caravan master', 'trader'], commandtent: ['sergeant', 'watchman'], settlerhut: ['headman', 'farmer'], fitter: ['fitter', 'trader']};
 const FIRST = ['Aldo', 'Bertil', 'Cora', 'Dunstan', 'Edda', 'Fenn', 'Greta', 'Hob', 'Ilsa', 'Jory', 'Katrin', 'Lowe', 'Mabel', 'Nell', 'Osgar', 'Petra', 'Quill', 'Rowan', 'Sabine', 'Tobin', 'Ulla', 'Wat', 'Yolanda', 'Elric'];
 const FAMILY = ['Ashdown', 'Brightwater', 'Coppersmith', 'Dunmore', 'Fallow', 'Gorse', 'Hartwell', 'Kettle', 'Larkin', 'Marsh', 'Oakes', 'Pell', 'Reed', 'Sallow', 'Thatcher', 'Underhill', 'Wren', 'Yarrow'];
 /* a view keeper's name: the same for the building every time */
@@ -123,7 +133,7 @@ export function keeperRumour(g, K){
   if (at){ const near = SITES.filter(s => !s.gone && s.x != null).map(s => [s, Math.hypot(s.x - at[0], s.y - at[1])]).sort((a, b) => a[1] - b[1] || (a[0].id < b[0].id ? -1 : 1)).slice(0, 4);
     for (const [s] of near){ const dx = s.x - at[0], dy = s.y - at[1], dir = Math.abs(dx) > Math.abs(dy) * 2 ? (dx > 0 ? 'east' : 'west') : Math.abs(dy) > Math.abs(dx) * 2 ? (dy > 0 ? 'south' : 'north') : `${dy > 0 ? 'south' : 'north'}-${dx > 0 ? 'east' : 'west'}`;
       const st = R.sites && R.sites[s.id], known = !!(st && st.state === 'charted'), fear = s.grade >= rankIndex(R.rank || 'F') + 3 ? 'Nobody who went in last year came out.' : s.grade >= 4 ? 'Dangerous, they say.' : 'Not so bad, if you keep your wits.';
-      opts.push([known ? 'known' : 'dungeon', () => ({text: known ? `You'll know ${the(s.name)}, ${dir} of here. ${fear}` : `Have you heard of ${the(s.name)}, ${dir} of here? ${fear}`, site: known ? null : s})]); } }
+      opts.push([known ? 'known' : 'dungeon', () => ({text: known ? `You'll know ${the(s.name)}, ${dir} of here. ${fear}` : `Have you heard of ${the(s.name)}, ${dir} of here? ${fear}`, site: known ? null : s, about: s})]); } }
   const rv = ((R.rivals && R.rivals.list) || []).filter(q => q.alive && q.name).slice(0, 12);
   if (rv.length) opts.push(['rival', () => { const q = rv[Math.floor(r()*rv.length)], d = (q.deeds || []).slice(-1)[0];
     return {text: d && d.text ? `Word is: ${d.text.replace(/\.$/, '')}.` : `${q.name} came through last month, ${q.leader ? `${q.leader} at their head` : 'loud as anything'}. Watch your purse around them.`}; }]);
@@ -144,6 +154,7 @@ export function hearKeeper(g, K){
     if (!R.sites[Q.site.id]) R.sites[Q.site.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0};
     chart(g); rec.charted = R.sites[Q.site.id].state === 'charted' ? 'chart' : 'site'; rec.name = Q.site.name; }
   else if (Q.legend && hearLegendFrom(g, Q.legend, K.place)){ rec.charted = 'legend'; rec.name = Q.legend.name; }
+  if (Q.about && R.sites[Q.about.id]){ const w = tellTale(g, Q.about, rec.charted === 'chart' ? 'maproom' : keeperSrc(K.svc), K.place); if (w) rec.tale = w.trim(); }      // a tale of what is inside, true or not (sim/tales.js, iq-m5-188)
   return rec;
 }
 /* what the card says the rumour did, in plain words (never a count) */
