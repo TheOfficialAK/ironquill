@@ -13,7 +13,7 @@
 // The sim calls watchTick after each step only while WD.on (sim/run.js step, sceneStep); a check turns it on with
 // watchOn(), reads watchOf(run) after a run, and adds the faults to its own findings (tools/police/watch.mjs).
 import { CLASSES } from './classes.js';
-import { findPath } from './path.js';
+import { findPath, los } from './path.js';
 
 export const WD = {on: false, fight: 6, calm: 20, sprint: 3, runK: 1.35, fastMin: 2.6, unseen: 4, stall: 20, budget: 40, moved: .35};
 
@@ -150,7 +150,7 @@ export function watchTick(run){
         if (S.still > lim2 && !S.said){ S.said = true; fault(run, W, kind === 'other' ? 'idle party' : 'still', u, kind, S, `stood still ${inIt ? 'in a fight' : 'outside a fight'} for over ${lim2} s with no reason`); } } }
     // a foe a standing hero passes in sight of, for a while, without it ever noticing
     if (kind === 'foe' && !u.aware && !u.dormant && !runWhy(run) && !(u.stunT > run.t) && !(run.d && u.room >= 0 && run.d.rooms && run.d.rooms[u.room] && run.d.rooms[u.room].type === 'boss' && !run.arena) && !run.scene){
-      const seen = standing(run).some(h => !(h.hidden > run.t) && dist(h, u) < (u.boss ? 7 : 5.2)*((run.wx && run.wx.sight) || 1)*.85 && lineFree(run.d, u.x, u.y, h.x, h.y));      // (well inside the sim's own reach of notice, sim/run.js foeAct, the weather's sight with it)
+      const seen = standing(run).some(h => !(h.hidden > run.t) && dist(h, u) < (u.boss ? 7 : 5.2)*((run.wx && run.wx.sight) || 1)*.85 && (!run.d || !run.d.tiles || los(run.d, u.x, u.y, h.x, h.y)));      // (the sim's own line of sight, barriers and chasms blocking it; well inside the sim's own reach of notice, sim/run.js foeAct, the weather's sight with it)
       S.unseen = seen ? S.unseen + dt : 0;
       if (S.unseen > WD.unseen && !S.unseenSaid){ S.unseenSaid = true; fault(run, W, 'unnoticed', u, kind, S, `never noticed a hero passing in its sight for over ${WD.unseen} s`); } }
   }
