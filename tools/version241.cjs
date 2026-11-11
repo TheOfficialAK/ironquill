@@ -38,6 +38,7 @@ const PORT = +(process.argv[2] || 8791), ROOT = path.join(__dirname, '..');
     await p.evaluate(() => { const q = window.__iq; q.hud.modal = null; });
     await tapPlate(); await nav; await ready();
     await p.waitForTimeout(2500);      // (the new worker clears the old caches as it activates, just after it takes over)
+    console.log('after:', JSON.stringify(await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); const st = w => w && w.state; return {act: st(r.active), wait: st(r.waiting), inst: st(r.installing), ctl: !!navigator.serviceWorker.controller, t: performance.now()}; })));
     const v2 = await p.evaluate(() => window.APP_VERSION), C1 = await p.evaluate(() => caches.keys());
     if (v2 !== v1) bad.push(`after the tap the page runs ${v2}, not ${v1}`);
     if (C1.includes(v0)) bad.push(`the old build's cache ${v0} is still there`);
