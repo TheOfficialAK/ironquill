@@ -40,7 +40,7 @@ export function counterLayout(kind, w, widths){ const H = SCENE_H.counter, cy = 
   const n = (widths || []).length;
   if (kind === 'stables'){ const sw = 60, per = Math.max(1, Math.floor((x1 - x0)/sw));
     for (let i = 0; i < n; i++){ const p = (i/per) | 0, k = i % per; (pages[p] || (pages[p] = [])).push({i, x: x0 + k*sw + 4, y: cy - 46, w: sw - 8, h: 46}); } }
-  else { let row = [], cx = x0; for (let i = 0; i < n; i++){ const ww = Math.min(x1 - x0, Math.max(26, widths[i]));
+  else { let row = [], cx = x0; for (let i = 0; i < n; i++){ const ww = Math.min(x1 - x0, Math.max(36, widths[i]));      /* (36: a thumb's tap with its hit, iq-m5-215) */
       if (row.length && cx + ww > x1){ pages.push(row); row = []; cx = x0; } row.push({i, x: cx, y: cy - 20, w: ww, h: 20}); cx += ww + 6; }
     if (row.length) pages.push(row); }
   if (!pages.length) pages.push([]);
