@@ -28,7 +28,7 @@ const PLACE_KIND = {
   stilt: ['Everything in {place} is damp. Everything.', 'Mind the boardwalk, it bites.', 'Eels again for supper, then.', 'The fen goes on forever from up here.'],
   town: ['A good honest town, {place}.', 'The inn in {place} does a decent stew.', 'Quiet streets. I could get used to it.', 'Market day, by the look of it.', 'Folk here have long memories.'],
   village: ['Peaceful. Too peaceful.', 'Everyone here knows everyone. And now they know us.', 'Smell the hay. That is a proper smell.', 'Not much to {place}, but what there is, is kind.'],
-  fair: ['I lost a silver at the ring toss already.', 'Fried bread! Somebody hold my shield.', 'Every fair is the same fair, and I love it.'],
+  fair: ['I lost a silver at the ring toss already.', 'Fried bread! Somebody hold my pack.', 'Every fair is the same fair, and I love it.'],
   camp: ['A camp is a camp. Mud and canvas.', 'Keep your hand on your purse in a war camp.']};
 const PURPOSE_SAY = {
   restock: ['Draughts first, then the ale.', 'Who has the list for the market?', 'We need bandages more than we need cake.', 'Supplies, then we sleep. Then we go.'],

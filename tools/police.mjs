@@ -83,7 +83,8 @@ import * as SI from './police/sim.mjs';
 import * as LI from './police/live.mjs';
 import * as AD from './police/advise.mjs';
 import * as WTS from './police/waits.mjs';      // what waits for you: the dots clear when dealt with, never a count (iq-m5-184)
-import * as LG from './police/language.mjs';      // the language engine: every word rule on every line the player reads (iq-m5-099)
+import * as LG from './police/language.mjs';
+import * as WG from './police/watch.mjs';      // the stillness and progress watchdogs over every live check (iq-m5-214)      // the language engine: every word rule on every line the player reads (iq-m5-099)
 import * as RC from './police/rulechecks.mjs';      // standing rules no other check held (iq-m5-099)
 import * as RUL from './police/rules.mjs';      // the rules ledger and its meta-check (iq-m5-099)
 import * as WO from './police/world.mjs';
@@ -237,6 +238,8 @@ const CHECKS = [
   ['data', 'the fight plan: callings, families, calls, edicts', () => TAC.data()], ['live', 'the fight plan: every calling, several parties', () => TAC.live(quick ? {grades: [5], secs: 240} : {})],
   ['data', 'follow-ups: the elk, the Howe, watch again, keepers', () => F194.data()], ['world', 'a giant\'s furniture in the Howe', () => F194.world()],
   ['sim', 'squads\' quests never move standing', () => F194.sim()], ['static', 'the ground\'s stand-in while it bakes', () => F194.stat()],
+  ['data', 'language: words that fit the speaker', () => LG.wordsFit()],
+  ['live', 'the watchdogs: summary', () => WG.summary()],
   ['tools', 'release checks', () => tools()]];
 function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
   { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }
@@ -251,10 +254,11 @@ function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROO
   return out; }
 
 const t0 = Date.now(), all = [], ran = [];
+if (!only || only.split(',').includes('live')) await WG.arm();      // (armed before the first live check: every run it plays is watched)
 for (const [layer, name, fn] of CHECKS){
   if (only && !only.split(',').includes(layer)) continue; if (layer === 'tools' && !full) continue; if (pick && !pick.has(`${layer}:${name}`) && !pick.has(name)) continue;
   const t = Date.now(); process.stdout.write(`${layer.padEnd(7)} ${name.padEnd(28)} `);
-  let got; try { got = await fn(); } catch (e){ got = [F('error', 'police', `The check itself failed: ${e.message}`, String(e.stack).split('\n')[1] || '')]; }
+  const wm = WG.mark(); let got; try { got = await fn(); if (layer === 'live' && name !== 'the watchdogs: summary') got = got.concat(WG.collect(wm, name)); } catch (e){ got = [F('error', 'police', `The check itself failed: ${e.message}`, String(e.stack).split('\n')[1] || '')]; }
   for (const f of got){ f.layer = layer; f.check = `${layer}:${name}`; } all.push(...got); ran.push([layer, name, got.length]);
   const c = s => got.filter(f => f.sev === s).length; console.log(`${c('error')} errors, ${c('warn')} warnings, ${c('info')} notes${c('idea') ? `, ${c('idea')} proposals` : ''}  (${((Date.now() - t)/1000).toFixed(1)} s)`); }
 all.sort((a, b) => SEV[a.sev] - SEV[b.sev] || a.area.localeCompare(b.area));

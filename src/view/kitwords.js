@@ -3,6 +3,7 @@
    the calling's usual) decides what the smith works on while they wait at the anvil, whether drill means the dummies or
    the butts, what they put to the grindstone, and which of the training yard's lines are theirs to say. View only:
    nothing here touches the sim. */
+import { fits as wordsFit } from '../sim/wordfit.js';
 const BY_CLS = {knight: 'sword', paladin: 'mace', berserker: 'axe', ranger: 'bow', rogue: 'dagger', mage: 'staff', warlock: 'staff', cleric: 'mace', bard: 'lute'};
 const NOUN = {sword: 'blade', dagger: 'dagger', axe: 'axe', hatchet: 'hatchet', mace: 'mace', staff: 'staff', bow: 'bow'};
 export const EDGED = new Set(['sword', 'dagger', 'axe', 'hatchet']);
@@ -39,6 +40,6 @@ export function kitFit(P, act, h){
 /* a line said at training or work that names a weapon or a calling: only from one it fits */
 const LINE_KIT = [[/\barrows?\b|\bbowstring\b|\bnock\b|\bquiver\b/i, k => k === 'bow'], [/\bblades?\b|\bsword\b/i, k => EDGED.has(k)], [/\bshield\b/i, (k, h) => !!(h && h.gear && h.gear.off && h.gear.off.kind === 'shield') || ['knight', 'paladin'].includes(h && h.cls)],
   [/\ba mage\b/i, (k, h) => ['mage', 'warlock'].includes(h && h.cls)], [/\bstaff\b/i, k => k === 'staff']];
-export function lineFits(line, h){ const k = kitOf(h); for (const [re, ok] of LINE_KIT) if (re.test(line) && !ok(k, h)) return false; return true; }
+export function lineFits(line, h){ const k = kitOf(h); for (const [re, ok] of LINE_KIT) if (re.test(line) && !ok(k, h)) return false; return wordsFit(line, h); }      // (and the one gate's own tests, sim/wordfit.js, iq-m5-214)
 /* the grindstone's words by what they carry */
 export function grindWords(h){ const k = kitOf(h); return k === 'bow' ? 'Putting an edge on arrowheads at the grindstone.' : EDGED.has(k) ? `Putting an edge on their ${NOUN[k]} at the grindstone.` : 'Sharpening a knife at the grindstone.'; }

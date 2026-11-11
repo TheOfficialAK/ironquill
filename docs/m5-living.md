@@ -4112,3 +4112,53 @@ The pass agreed between 27 Oct and 2 Nov (`docs/open-items.md` 3b), built in fou
 | weather | 5 | 24 of 26 | 0 | 1 | pass | warnings only: No night was made inside Hollowmere Deep to watch the sleepers. |
 
 **Open questions** (for the user): the knight's band 2 is still the smallest step (steel on steel; a coloured brigandine instead?); Saltmere's quay made stone (keep, or the timber wharf back?); a moving lap on soft banks and boats bobbing; the fen and the Cinder Reach still the barest ground (peat cuttings, eel traps, slag tips want a sign-off); the hedges' bocage over the Heartland (lighter?); a pack or bedroll layer on the Company on the road; monsters' backs; more standing dressing in dungeons.
+
+## iq-m5-214: the watchdogs and the words gate (branch `work-watch214`, 11 Nov, from main at iq-m5-197)
+
+The history audit (`docs/designs/history-audit.html`, signed off 11 Nov "all as per your recommendations"): its prevention kinds 1, 2, 3 and 6 and recommendations 3, 4 and 9. Three general guards in place of a narrow check for each case. `work-tacticsC175` (Battle AI 3, freezes and stragglers) and `work-dfix202` (the stuck key, idle figures) fix today's cases; these guards catch the whole kind from now on, and their fixes are left as they are.
+
+**The stillness watchdog** (`src/sim/watchdog.js`). It only reads. While a check turns it on (`WD.on`, `watchOn`), `sim/run.js step` and `sceneStep` call `watchTick` after every tick, and `view/citymap.js` and `view/hallmap.js` call `watchMap` at the top of every tick. Every unit is asked why it may be standing still (`stillWhy`):
+- the whole run: over, the stairs, the lair door, a puzzle, a quest's work, the camp, a scene's beat, a meeting;
+- a hero: down, asleep, a leap, stunned, searching, sat, swinging or casting, holding a line, regrouping, between blows, talking, looking round, waiting for the others, with the party;
+- a foe: dormant, unaware, yielded, swinging, waiting in its lair, lost them, holding; also a reason the sim gives it at a deliberate hold (`u.still`, `u.stillT`: "its role" after `monsterAct`, an enemy healer keeping behind its line; "in formation" after `foeGround`);
+- another party's member: its `doing` (work, talk, wait, fight);
+- the quest's person: caged, carried, at its work, keeping clear of a fight, with the party;
+- a scene's people: staged;
+- a town's or the Quarter's walker (`walkerWhy`): indoors, sat, lying, a pose of work, watching, a performance under way, a task, waiting, its job, talk.
+
+What it flags:
+- **Still with no reason:** a unit still with no reason for over 6 s while in a fight (an opponent within 9 tiles it can see or walk to in 12; a hero at the stairs while a friend fights elsewhere is not in it), or over 20 s outside one. A unit with no way to any opponent at all is excused ("no way to them").
+- **The catch-up sprint:** a unit faster than a run (1.35 times its calling's speed, at least 2.6 tiles a second) for over 3 s.
+- **Unnoticed:** a foe a standing, unhidden hero passes well inside its notice range, in sight, for over 4 s without it noticing.
+- **Another party standing by:** another party standing still with no reason.
+- **A stalled fight:** nobody hurt or healed for 20 s.
+
+Each finding is a snapshot: who, the seed and site, the floor, the time, where they stood, the run's state, the last reason it had, and the leader's goal. `tools/police.mjs` arms it before the first live check. Around every live check it collects what was seen (`tools/police/watch.mjs mark`, `collect`): straggle, walk, tactics, others110, the road scenes, town life and the Quarter's day, and all the rest, so no check has to remember. The last check, "the watchdogs: summary", gives one line of totals and plays a small sample of its own when it runs alone. Failures already being fixed elsewhere are in `tools/police/known.json` (check, pattern, owning build, expiry). They are warnings naming the owner until 18 Nov, and errors after that date.
+
+What it found on main's play (77 runs: one contract per grade at 1, 3, 5 and 8, the four quest dungeons at Grades 1 and 5, every road scene):
+- about 50 units still with no reason, mostly ranged heroes and the mage. For example, the ranger stops shooting with the master in sight 4 tiles away (Sexton's Cellar, seed 5071, from 191 s). These are the freezes of the user's point 15, owned by `work-tacticsC175`.
+- a few foes held short of their mark;
+- no sprints, no stalled fights;
+- no idle figures in Greywater over two minutes at 11:00.
+
+**The progress watchdog** (`src/sim/progress.js`, `progressTick` from `sim/run.js step` through `gApi`). A contract must make something new at least every quarter of a game hour (18.75 run seconds) outside fights, camps, the lair door, the stairs and a wait for stragglers. Progress is any of: a cell or room seen, a foe down, a find, a step down, a key or a gate, a puzzle's or a quest's step, the leader nearer its goal than at any time since it set out for it (a goal set out for more than three times stops counting), or the leader walking on more than 4 paces. Walking alone counts for at most two game hours.
+
+When the time runs out it climbs one rung of the last resort:
+1. Another way: goals and paths dropped, passed-by wings and puzzles back on the list, the end decided if known.
+2. Forced: the barrier on the way broken, a lost key's lock forced, a stalled piece of work left.
+3. The way found: the floor's plan "found scratched on the walls", the end known.
+4. On: down the stairs, or turned back from a lair they cannot reach.
+
+Each rung has a chronicle line and a word from the leader (from the talk stream, through the words gate). It is kept in `run.prog.warn` and reported as a warning by the policing, so the cause still gets fixed. It is the sim's own: no dice, no clock. The determinism tool prints "same" on every case, and its 24 cases end exactly as on main (same positions, health, gold and floor: nothing there stalls). No baseline was changed.
+
+Measured with it on and off over the same 77 runs (`node tools/watch214.mjs`, `OFF=1`): it climbed a rung in one run, a Grade 5 escort dungeon, where the leader stood with no goal for about 40 s on floor 3. That run took 4713 s instead of 4660. Two early false alarms were mended before this: a walk to a barrier the leader had stood near earlier, and a leader walking a longer way round than the shortest.
+
+**Words that fit the speaker** (`src/sim/wordfit.js`). One gate for every filled line.
+- **The tags.** A line's tags are read from its words in the speaker's own mouth: "my bow", "my blade", "my staff" or spells, "my shield", prayers, an offer to heal, "my lute". They can also be written in as `{#tag}` (`plainLine` strips them). Being awake and a founder's own story are tags too, and `about` gives a he or she.
+- **The test.** `unfit(line, h, m)` checks the tags against what the hero carries (the weapon hand and the off hand, else the calling's kit in `sim/items.js KIT`) and their calling, and against the moment: asleep, a founder's own story, who is called he or she (only the founders are gendered).
+- **Where it is asked.** Every bubble in a contract or scene (`sim/run.js bubble`: an unfit line is not shown). The conversations' casting (`sim/talk.js fitGate`: a part goes only to heroes its own lines fit). `suits` for theme answers and muttering. The training yard's lines (`view/kitwords.js lineFits`).
+- **The property test.** The language engine's `wordsFit` (`tools/police/language.mjs`, "language: words that fit the speaker") fills every bank with every calling, every weapon and off-hand pair the calling may carry, and the founders. That is 17,901 lines for 37,533 speakers: the barks, the conversations, the newcomers' conversations and own words, chit-chat, moods and battle banter. A line its own chooser would give to someone it does not fit is an error; one turned away by the casting or the bubble is counted. It found two lines a speaker could not fit: one chit-chat line rewritten, and one conversation now cast only to a hero it fits. It ends on known mismatches it must catch (a canary).
+
+Talk: the forced way forward has its own lines and chronicle lines, by rung (`progress.js SAY`, `LOG`; counts only: four rungs, three or four words each). They move to `src/sim/talkbank.js FEATURES` once iq-m5-212 lands.
+
+Checks (11 Nov): determinism "same" on every case and identical to main; the language property test passes; police `--quick`, continuity 20 30 and the engine pass for logic, continuity and language: see the checkpoint addendum.
