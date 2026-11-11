@@ -50,6 +50,16 @@ export async function data(){
   if (seen.join() !== '1,1,1,2,3,3,4,4,4') say(out, 'error', `The stage read from the work done runs ${seen.join(', ')} (want 1, 1, 1, 2, 3, 3, 4, 4, 4).`);
   if (S.stageOf(null) !== 0) say(out, 'error', 'A guild with no project reads a stage.');
   { const H = await imp('src/sim/hall.js'); if (S.DAY !== H.DAY) say(out, 'error', `view/buildsite.js reckons a day ${S.DAY} clock seconds, the sim ${H.DAY}.`); }
+  // the Quarter talks about the work (the user's rule of 11 Nov, talk for every new feature): every situation (the masons
+  // in, each stage, a new tier, the memorial, a room finished) has plain lines and a line in every hero voice, a mood, all
+  // short enough for a bubble; counts only, the lines stay private
+  { const V = await imp('src/sim/voices.js'), MO = await imp('src/sim/mood.js'); let n = 0;
+    for (const k of ['arrive', 1, 2, 3, 4, 'tier', 'memorial', 'done']){ const B = S.SITE_TALK[k]; if (!B){ say(out, 'error', `Nobody talks about the building work's "${k}".`); continue; }
+      if (B.any.length < 3) say(out, 'error', `The building work's "${k}" has only ${B.any.length} plain lines.`);
+      for (const v of Object.keys(V.VOICES)) if (!(B.v[v] && B.v[v].length)) say(out, 'error', `The ${v} voice has nothing to say about the building work's "${k}".`);
+      if (!MO.MOODS.includes(S.SITE_MOOD[k])) say(out, 'error', `The building work's "${k}" has no mood the talk knows.`);
+      for (const t of B.any.concat(...Object.values(B.v))){ n++; if (t.length > 40) say(out, 'error', `A line about the building work's "${k}" runs ${t.length} letters, too long for a bubble.`); } }
+    say(out, 'info', `The Quarter's talk about the building work: ${n} lines in 8 situations and every voice (kept private).`); }
   for (const L of Object.values(S.SITE_SAY)) for (const t of L) if (/\bday \d|\d+ (rooms?|floors?|steps?)\b/i.test(t)) say(out, 'error', `A builder's line counts what is left: "${t}".`);
   return out; }
 

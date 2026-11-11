@@ -114,7 +114,7 @@ export async function sampleScenes(o = {}){
 /* the Company's chatter at the hall, in towns and round the fire, as the views pick it, from a guild played for days */
 export async function sampleViews(o = {}){
   const RNG = await imp('src/sim/rng.js'), { player } = await imp('tools/police/sim.mjs'), Re = await imp('src/sim/realm.js'), W = await imp('src/sim/world.js');
-  const CC = await imp('src/sim/chitchat.js'), V = await imp('src/sim/voices.js'), HM = await imp('src/view/hallmap.js'), CM = await imp('src/view/citymap.js'), CP = await imp('src/view/campmap.js');
+  const CC = await imp('src/sim/chitchat.js'), V = await imp('src/sim/voices.js'), HM = await imp('src/view/hallmap.js'), CM = await imp('src/view/citymap.js'), CP = await imp('src/view/campmap.js'), BS = await imp('src/view/buildsite.js');      // (the Quarter talking about its building work, iq-m5-206)
   const out = [], keep = Math.random;
   try { for (const seed of o.seeds || [5150, 6161]){
     const P = await player(seed), g = P.g; Math.random = RNG.rng(RNG.hashSeed(seed, 'talkaudit'));
@@ -129,7 +129,8 @@ export async function sampleViews(o = {}){
       const key = where + ':' + (T.place || 'road'); if (key !== at){ at = key; S = {src: where, where: where === 'town' ? Pl.name : where, names: Object.keys(g.heroes), lines: []}; out.push(S); }
       for (let i = 0; i < (o.perHour || 6); i++){
         const name = pick(mates), H = g.heroes[name], who = {name, cls: H.cls, traits: H.traits || []}; let text = null, ans = null;
-        if (where === 'hall'){ const act = pick(['idle', 'rest', 'rest', 'train', 'build']), v = V.voiceFor(who);
+        if (where === 'hall'){ const act = pick(['idle', 'rest', 'rest', 'train', 'build', 'site']), v = V.voiceFor(who);
+          if (act === 'site'){ const k = pick(Object.keys(BS.SITE_TALK)); text = BS.siteRemark(k, v, Math.random()); S.lines.push({who, text: V.speak(who, text, null, BS.SITE_MOOD[k], {names: Object.keys(g.heroes)}), ctx: {}}); continue; }
           text = V.freshPick(HM.HALL_LINES[act][v] || HM.HALL_LINES[act].stoic); if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = CC.heroChat(g, name, 'hall', {mates}) || text;
           if ((act === 'idle' || act === 'rest') && Math.random() < .3){ ans = CC.heroExchange(g, name, 'hall', {mates}); if (ans && ans.by === name) text = ans.text; else ans = null; } }
         else if (where === 'town'){ const wet = (Re.weatherAt(g).k === 'rain' || Re.weatherAt(g).k === 'storm');

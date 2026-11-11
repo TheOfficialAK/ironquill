@@ -104,3 +104,43 @@ export const SITE_SAY = {1: ['Line\'s true. Peg it there.', 'Mind the trench.', 
   4: ['Slates up!', 'Glazier\'s in at noon.', 'Down comes the scaffold soon.', 'Nearly there now.'],
   re: ['New stone on old walls.', 'Mind the slates coming off.', 'Keep it neat round the door.']};
 export function siteSay(s, r){ const L = SITE_SAY[s && s.retier ? 're' : s ? s.stage : 2] || SITE_SAY[2]; return L[Math.floor(r*L.length) % L.length]; }
+
+/* the Quarter talking about the work (iq-m5-206; the user's standing rule of 11 Nov, "talk for every new feature"): the
+   heroes at home, the staff and the household remark on a site by what they see of it (the masons coming in, the
+   footings, the walls rising, the roof going on, the slates and glass, a new tier, the memorial) and on a room just
+   finished, a day or so after; heroes by their voice (sim/voices.js), everyone else plainly, each said through speak()
+   with the mood the work puts them in. The lines are kept private (counts only in docs and reports). */
+const T = (any, v) => ({any, v});
+export const SITE_TALK = {
+  arrive: T(['Masons at the gate again.', 'Here come the masons.', 'Early start for the masons.', 'They\'ve brought more stone.'],
+    {gruff: ['Masons. Good. Hard workers.'], dry: ['Ah, the hammering returns.'], grand: ['The craftsmen arrive. Splendid.'], warm: ['Morning to the masons!'], eager: ['The masons are here!'], nervous: ['So many carts of stone...'],
+     blunt: ['Masons in. Work starts.'], poetic: ['Here come the stone-singers.'], devout: ['Bless the hands that build.'], sly: ['Wonder what they charge a day.'], cheerful: ['Ooh, the masons are back!'], stoic: ['The masons are in.'], fierce: ['Masons. Make it strong.']}),
+  1: T(['They\'re marking out the footings.', 'You can see the old line again.', 'Strings and pegs everywhere.', 'Mind the trench there.'],
+    {gruff: ['Footings first. Always.'], dry: ['A very nice hole in the ground.'], grand: ['Here a great hall begins.'], warm: ['It\'s a start, isn\'t it?'], eager: ['Is that where the door goes?'], nervous: ['Don\'t trip on the strings.'],
+     blunt: ['Lines are straight. Good.'], poetic: ['The old stones remember their places.'], devout: ['Let it stand on firm ground.'], sly: ['Those pegs are worth stealing.'], cheerful: ['It\'s happening at last!'], stoic: ['A start.'], fierce: ['Dig deep. Build it to last.']}),
+  2: T(['The walls are coming up nicely.', 'Another course since this morning.', 'Look at the scaffold go up.', 'That hoist never stops.'],
+    {gruff: ['Good stone. Tight joints.'], dry: ['Half a wall. Thrilling.'], grand: ['It rises as our name does.'], warm: ['It\'s really taking shape.'], eager: ['It\'s taller than me now!'], nervous: ['That scaffold looks shaky.'],
+     blunt: ['Halfway. Keep at it.'], poetic: ['Course on course, like years.'], devout: ['Steady hands, steady walls.'], sly: ['I could climb that by supper.'], cheerful: ['Look how high it\'s got!'], stoic: ['The walls rise.'], fierce: ['Thick walls. I like it.']}),
+  3: T(['The roof timbers are going on.', 'You can see the shape of it now.', 'All rafters and sky up there.', 'They\'re hauling beams all day.'],
+    {gruff: ['Good oak in those rafters.'], dry: ['A roof made mostly of air.'], grand: ['Behold, the bones of a hall.'], warm: ['Almost a proper roof!'], eager: ['Can we go up there?'], nervous: ['Nobody fall, please.'],
+     blunt: ['Roof next. Then done.'], poetic: ['Its ribs against the sky.'], devout: ['A roof to keep us, soon.'], sly: ['Nice view from that ridge.'], cheerful: ['It looks like a house now!'], stoic: ['The frame is up.'], fierce: ['Strong beams. Good.']}),
+  4: T(['They\'re slating the roof.', 'The glass is going in.', 'The scaffold\'s coming down.', 'Nearly there, by the look of it.'],
+    {gruff: ['Slates on. Nearly done.'], dry: ['Windows. How civilised.'], grand: ['The finishing touches, at last.'], warm: ['We\'ll be in it soon.'], eager: ['Is it nearly finished?'], nervous: ['Watch for falling slates.'],
+     blunt: ['Glass in. Scaffold out.'], poetic: ['It wears its slates like armour.'], devout: ['Soon a blessing for the door.'], sly: ['I\'ll take the room by the window.'], cheerful: ['So close now!'], stoic: ['Almost done.'], fierce: ['Finish it. Then we celebrate.']}),
+  tier: T(['They\'re adding to it again.', 'Scaffold\'s up on that wall.', 'More work on the old place.', 'They\'re making it bigger.'],
+    {gruff: ['More room. About time.'], dry: ['Bigger, apparently. Again.'], grand: ['It grows as we grow.'], warm: ['More room for everyone.'], eager: ['What are they adding?'], nervous: ['Is it safe to go in?'],
+     blunt: ['Good. We need the room.'], poetic: ['A new verse on an old song.'], devout: ['May it serve us well.'], sly: ['Mind they don\'t pinch our things.'], cheerful: ['Ooh, it\'s getting bigger!'], stoic: ['They build on.'], fierce: ['Bigger. Better.']}),
+  memorial: T(['The memorial\'s going up.', 'They\'re carving the founders.', 'Look, a face in the stone.', 'That\'ll stand for ages.'],
+    {gruff: ['Fine carving, that.'], dry: ['A statue. How humbling.'], grand: ['Our deeds, set in stone.'], warm: ['They got the smile right.'], eager: ['Is that us? It\'s us!'], nervous: ['Is my nose really that big?'],
+     blunt: ['Good likeness.'], poetic: ['Stone to remember us by.'], devout: ['Let it honour the fallen too.'], sly: ['They made me taller. Good.'], cheerful: ['It\'s wonderful!'], stoic: ['It will outlast us.'], fierce: ['Make my axe bigger.']}),
+  done: T(['It\'s finished. Have you been in?', 'Smells of new mortar in there.', 'The new room\'s done at last.', 'No more hammering, thank goodness.'],
+    {gruff: ['Good work. Solid.'], dry: ['Done. And only a little late.'], grand: ['A fitting addition to our seat.'], warm: ['It\'s lovely in there.'], eager: ['Come and see the new room!'], nervous: ['I hope the roof holds.'],
+     blunt: ['Done. Good.'], poetic: ['New stone, already ours.'], devout: ['We should bless it tonight.'], sly: ['I\'ve already picked my corner.'], cheerful: ['It\'s finished! It\'s perfect!'], stoic: ['It is done.'], fierce: ['Built strong. As it should be.']})};
+/* the mood the work puts people in (sim/mood.js MOODS), by what is being said about */
+export const SITE_MOOD = {arrive: 'lively', 1: 'lively', 2: 'lively', 3: 'awed', 4: 'merry', tier: 'lively', memorial: 'awed', done: 'triumphant'};
+/* what is talked about at a site: its stage, a new tier, the memorial */
+export const talkKey = s => !s ? null : s.memorial ? 'memorial' : s.retier ? 'tier' : s.stage;
+/* a remark: a hero's in their voice (now and then the plain pool), anyone else's plain; r a random in [0, 1) */
+export function siteRemark(key, voice, r){ const B = SITE_TALK[key]; if (!B) return null; const own = voice && B.v[voice];
+  if (own && own.length && r < .55) return own[Math.floor(r/.55*own.length) % own.length];
+  return B.any[Math.floor(r*B.any.length) % B.any.length]; }
