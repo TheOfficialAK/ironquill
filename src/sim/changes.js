@@ -120,7 +120,7 @@ export function worldDay(g){
   syncDyn(g);
   arcDay(g);      // story arcs: new ones, ranks, allies, waiting (sim/arcs.js)
   endDay(g);      // the end game's marks (sim/endgame.js)
-  checkDeeds(g); fixFame(g);      // the Book of Deeds read once a day, the Hall of Fame kept (sim/deeds.js, sim/fame.js, iq-m5-192)
+  checkDeeds(g); fixFame(g);      // the Book of Deeds read once a day, the Hall of Fame kept (sim/deeds.js, sim/fame.js, iq-m5-191)
   relicsDay(g);      // relics that rivals and the Cult lose go back out into the world (sim/relics.js, round 6)
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
   // what has run its course goes (never while someone is on the way there or inside)

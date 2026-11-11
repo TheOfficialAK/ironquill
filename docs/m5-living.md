@@ -3830,7 +3830,7 @@ notice board", Greywater's board "The notice board", as build 3 renamed its labe
   unplayed path in the tactics check, the cleric's share of lines).
 
 
-## iq-m5-192 (built as iq-m5-196): collections (8 Nov, branch `work-coll196`, from main at iq-m5-178, merged with main at iq-m5-180, iq-m5-186 and iq-m5-189)
+## iq-m5-191 (built as iq-m5-196): collections (8 Nov, branch `work-coll196`, from main at iq-m5-178, merged with main at iq-m5-180, iq-m5-186 and iq-m5-189)
 
 The design's section 3 (`docs/designs/m5-designs.md`), signed off 8 Nov, "all as recommended".
 
@@ -3936,3 +3936,40 @@ three stash screens' gear lines crossing their slate in the UI audit. The long r
 on seeds 4100, 5200, 6100, 7300: rank A by day 3000 on 5200 and 6100 (main: on all four, by 2500 on 4100 and 7300; the
 branch's runs on those two were stopped at 2500, still at B); renown a day at day 2500 about 90 against 97: a touch slower,
 never shorter.
+
+## iq-m5-190 (built as iq-m5-197): stress and earned traits (8 Nov, branch `work-stress197`, from main at iq-m5-178, merged with main at iq-m5-186 and iq-m5-189)
+The M5 designs' section 2 (`docs/designs/m5-designs.md`), signed off 8 Nov "all as recommended": 4A, 5A, 6A. All of it in `src/sim/stress.js`.
+
+**Stress (4A).** A number from 0 to 1 on every hero (`h.stress`), apart from mood, shown in four words: Calm, Strained, Frayed, At the edge (`stressWord`).
+- In a contract every event that moves mood moves stress too (`run.js moodEvent` calls `stressEvent`): a hero going down (+.2, a quarter of it to the rest), a friend going down (+.07 to each other), near death, a trap, the dead rising, bad luck at the dice, a lost save, the torches running out on dark going (once a floor), a retreat (+.15 to all). Brave and pious heroes take less, cautious and superstitious more (a superstitious one half again among the dead); Deathmark-proven a fifth less; a fear's own kind of place half again; Steadfast half.
+- It falls with every win (−.12), a master or lieutenant down, a short breather (−.04) and a night camped inside (−.25 quiet, −.12 rough).
+- Between contracts the hourly round (`stressHour`, from `camps.js basesHour`) lets it out by where the hero is: at home .02 an hour (the chapel a quarter more a tier, the bathhouse wing 30% more), camped .025 (a restless camp .012), with the healers .012, in a town .008, on the road .004; a bard in the Company 15% more for the others. In town, an activity lets it out by its building (`stressLife` from `life.js`): a tavern .12, a temple .15, the bathhouse .15, the spa .2, a stage or the tale room .1, gardens and the inn a little; a granted wish .3.
+
+**The check of nerve.** At 1, a check (its own stream, `run.nr`, so nothing else moves), at most two a hero a contract: FINDS COURAGE (about one in four; braver, more pious or Deathmark-proven a little more often), SHAKEN (about 45%; superstitious or in a fear's place more often, brave or kept Steadfast less), else HOLDS FIRM. After it the stress sits at .8 (holds), .75 (shaken) or .4 (courage). Shaken: blows a tenth weaker, the act clock 10% slower, acumen −.03, until the next camp (a breather or a night: `stressCamp`); never carried home. The word floats over the hero, the chronicle says it plainly, a small violet mark sits beside a shaken hero's health bar and a gold star beside one who found courage.
+
+**Virtues (5A).** Steadfast (stress rises half as fast, blows on them 5% lighter), Fierce (+6% damage), Hopeful (+8% healing, and the others' mood lifts .05), drawn by calling and traits; it lasts the rest of the contract. Found three times, the same one is kept as a trait at half strength, one a hero (`h.earned.kept`).
+
+**Honours and fears (6A).** Honours, two at most a hero: a family's bane (three of its masters slain by the hero's own last blow: +4% damage against it), Deathmark-proven (three Deathmark battles won without falling: stress a fifth slower), Shield of the Fallen (twelve times standing while a friend went down, in contracts won: a friend's fall stresses them half as much). Fears, one at most: of the dead, the deep, the dark, a three-in-ten chance a contract when downed by the dead or in that kind of place (stress half again there, blows 3% weaker). Every fear passes: after 28 days, after three wins in its kind of place without falling, or with care (a prayer, vigil or confession at a temple; days at home with a chapel). Each shows among the traits on the hero page with its tip.
+
+**Time away.** The summary model reads it lightly: a hero at the edge counts .03 less in the party's strength, and a summary contract moves stress from what it settled (a fall, the others' falls, won or lost, floors, nights inside), never past .95; honours and fears come only from played contracts.
+
+**Saves.** Save version 5: every hero starts calm with nothing earned, nobody shaken (`save.js MIGRATIONS[5]`); `fixGuild` fills the same for anything else.
+
+**Words.** Mood's bottom word is now Downcast (was Shaken), so Shaken means only the check of nerve; the chapel's line says stress eases faster. What a shaken or brave hero says is not written anywhere here.
+
+**Measured.** At-level wins (`MON=1 tools/gradetest.mjs 24`; grades VII and VIII not reached before the runs' time limit):
+
+| Grade | Without stress | Stress from calm | Stress from 0.6 |
+|---|---|---|---|
+| I | 17/24 | 17/24 | 18/24 |
+| II | 21/24 | 21/24 | 22/24 |
+| III | 20/24 | 20/24 | 19/24 |
+| IV | 17/24 | 17/24 | 19/24 |
+| V | 21/24 | 21/24 | 21/24 |
+| VI | 21/24 | 21/24 | 18/24 |
+
+From calm a single contract builds stress to 0.9 or so but never to the check, so wins are unchanged; a stressed party swings a contract or two either way. `tools/stress197.mjs 8 1,3,5,7 0.6`: 0.9 to 3.8 checks a contract, 77 in all (held firm 19, shaken 38, found courage 17, 22%). Grades I and IV sit under the band before stress too.
+
+**Engine pass** (`--engines=logic,continuity,language,ui`, before the merge with iq-m5-186): every engine passed, 0 errors; the warnings were other systems' (a night inside Hollowmere Deep not made, a voice's stamp, the rivals' pull, the giant bosses, the path guardian, a cleric's share of lines). Continuity 20 30 "no breaks"; determinism 23 "same"; the save corpus loads and migrates.
+
+**Checks.** `tools/police/stress197.mjs` (data: the numbers, words, tips with a HOW, the handbook page, the migration, `stressFaults`; sim: guilds for months, faults every hour; live: stressed real contracts at four grades: no Shaken past a camp, checks capped, courage about one in four, stress carried home). Measures `node tools/stress197.mjs [runs] [grades] [start]`; `STRESS=<start>` in `tools/gradetest.mjs` plays with stress on. Shots `node tools/shotsStress197.cjs <dir> [port]` (in `docs/shots/stress197/`).

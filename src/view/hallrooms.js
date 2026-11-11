@@ -41,7 +41,7 @@ export const HANG = {
 
 /* the wall pieces hung on a building's two back walls: the sim's old dressing on those walls (its torches and banners,
    sim/hallgrid.js) taken down first, so every piece is drawn one way. B: the building (L.bld), t its tier */
-/* the Hall of Fame on the walls (iq-m5-192; sim/fame.js wallOf, set by view/hallmap.js before it dresses the hall): the
+/* the Hall of Fame on the walls (iq-m5-191; sim/fame.js wallOf, set by view/hallmap.js before it dresses the hall): the
    honours board's rows, and the portrait looks of the heroes with honours for the hall of heroes wing. A 'fame' piece
    hangs only once there is an honour to show; a 'faceN' portrait shows the Nth such hero (else the wing's own look) */
 let FAME = {rows: 0, faces: []};

@@ -23,7 +23,8 @@
    for the guild, and quests: chains of steps across people, places and dungeons (QUESTS, 12 kinds), a few with rare
    rewards, never certain. Once a day, the people of every place the guild knows get on with their own lives (trade,
    gossip, quarrels, courtship, weddings, thefts, festivals, illness), which moves prices, regard and rumours. */
-import { collBoon } from './collections.js';      // the books' standing boon (iq-m5-192)
+import { collBoon } from './collections.js';      // the books' standing boon (iq-m5-191)
+import { stressLife } from './stress.js';
 import { like } from './classes.js';
 import { pilgrimStamp } from './pilgrims.js';
 import { lodgeWord } from './lodging.js';      // where a hero sleeps, inn or tavern (iq-m5-077)
@@ -33,7 +34,7 @@ import { rng, hashSeed } from './rng.js';
 import { PLACES, placeById, SERVICES, REGIONS, regionsAt } from './world.js';
 /* a place's name, also for one that has gone (a fair packed up, a camp struck): remembered from the last time it stood */
 const GONE_NAMES = {};
-const placeRegion = id => { const P = placeById(id); return (P && P.region) || null; };      // a town's region, for the Cabinet's regional sets (iq-m5-192)
+const placeRegion = id => { const P = placeById(id); return (P && P.region) || null; };      // a town's region, for the Cabinet's regional sets (iq-m5-191)
 const pn = id => { const P = placeById(id); if (P){ GONE_NAMES[id] = P.name; return P.name; } return GONE_NAMES[id] || 'a camp now struck'; };
 import { gainXp, xpNeed, powerCap, SITES, siteById, dayNo, HOUR, DAY, gradeOfLevel, roman, NODES, mapReach, rankIndex } from './realm.js';
 import { traitsOf, pairKey, DRILL } from './people.js';
@@ -873,12 +874,13 @@ function finish(g, L, name, a, H){
   if (fx.keep){ const c = findCurioId(g, fx.keep, place, name, `Won by ${name} ${tpl.title} in ${P.name}`); if (c) done.push(`${c.name.replace(/^./, m => m.toUpperCase())} goes in the Company's pack for the cabinet.`); }
   // effects
   if (fx.mood) h.mood = clamp((h.mood || 0) + fx.mood, -1, 1);
+  if (!(luck2 < 0)) stressLife(g, name, a.at);      // an evening at the tavern, a prayer, the baths: stress let out (sim/stress.js, iq-m5-190)
   if (fx.xp){ const xp = Math.round(xpNeed(h.lv || 1) * fx.xp); const up = gainXp(h, name, xp); L.tally.xp += xp; if (up) done.push(`${name} reaches level ${h.lv}!`); }
   if (fx.gold){ const d = Math.round(fx.gold * U * (fx.gold < 0 ? placeRec(L, place).price : 1)); const paid = fx.gold < 0 ? -Math.min(g.gold, -d) : d; move(g, paid, 'quests', 'purchases'); L.tally.gold += paid; }
   const DBG = globalThis.__LIFE_DEBUG, g0 = g.gold;      // what things cost follows the place's prices this week
   if (fx.renown){ const n = Math.max(1, Math.round(fx.renown * Math.max(1, gradeOfLevel(h.lv || 1)/2))); g.realm.renown = (g.realm.renown || 0) + n; L.tally.renown += n; }
   if (fx.rep) addRep(g, houseFor(h, place), fx.rep, 'life');
-  if (fx.regard) addRegard(placeRec(L, place), fx.regard*(h.cls === 'bard' && fx.regard > 0 ? 1.3 : 1)*(fx.regard > 0 ? 1 + collBoon(g, 'standing', placeRegion(place)) : 1));      // the books' boon (iq-m5-192)
+  if (fx.regard) addRegard(placeRec(L, place), fx.regard*(h.cls === 'bard' && fx.regard > 0 ? 1.3 : 1)*(fx.regard > 0 ? 1 + collBoon(g, 'standing', placeRegion(place)) : 1));      // the books' boon (iq-m5-191)
   if (fx.regard > 0) noteRegard(g, place, fx.regard, H, id => placeRec(L, id), t => feed(g, t));      // a great deed for a town cools its old rival (sim/wayfare.js, towns that compete, iq-m5-189)      // a bard wins a town's heart a third more (iq-m5-066)
   if (fx.bond && mate !== 'a stranger'){ const k = pairKey(name, mate); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bond, -1, 1); }
   if (fx.bondAll) for (const m of mates){ const k = pairKey(name, m); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bondAll, -1, 1); }
@@ -1329,7 +1331,7 @@ function beginStay(g, L, place, H){
   // what the Company came for (sim/trip.js T.purpose; iq-m5-064): each hero's first hours here go to it
   { const T0 = g.realm.trip, P0 = T0 && T0.place === place ? T0.purpose : null; L.purpose = P0 && PURPOSE[P0.k] ? Object.assign({}, P0, {until: H + 10, done: {}}) : {k: 'restock', until: H + 10, done: {}};
     log(L, H, place, `The Company comes to ${pn(place)} ${purposeWords(g, L.purpose)}.`, 0); }
-  if (again) addRegard(rec, 1.5*(1 + collBoon(g, 'standing', placeRegion(place))));      // standing grows with visits (iq-m5-042); the books' boon (iq-m5-192)
+  if (again) addRegard(rec, 1.5*(1 + collBoon(g, 'standing', placeRegion(place))));      // standing grows with visits (iq-m5-042); the books' boon (iq-m5-191)
   const r = rng(hashSeed('lifearrive', g.realm.seed, H, place)), step = stepOf(rec.regard); questsOnArrival(g, L, place, H, r);
   log(L, H, place, `The Company takes rooms in ${pn(place)}.`, 0);
   // standing's rewards on arrival: the gossips' first word (Known), a named friend who brings local work (Freemen)

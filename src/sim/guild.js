@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { stressSettle, fixStress } from './stress.js';
 import { poolKeeps } from './muster.js';
 import { FATES, noteFate, haulOf } from './haul.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
@@ -17,7 +18,7 @@ import { notePuzzles } from './puzzles.js';
 import { noteLadder, ladderNotes, topGradeOf, LAD } from './ladder.js';      // the unlock ladder (iq-m5-077)
 import { openDeep } from './changes.js';
 import { siteRegion } from './curios.js';
-import { collBoon } from './collections.js';      // the books' boons under one cap (iq-m5-192)
+import { collBoon } from './collections.js';      // the books' boons under one cap (iq-m5-191)
 import { checkDeeds, markDeed } from './deeds.js';
 import { fameAfter } from './fame.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield } from './items.js';
@@ -71,7 +72,7 @@ export function fixGuild(g){
   const veteran = !n.realm && Object.keys(n.heroes).length > 0;                    // a save from before the realm existed
   if (!Object.keys(n.heroes).length && !n.contracts && !n.clock) n.clock = 8 * RDAY / 24;                     // a new guild wakes at eight in the morning
   if (!Object.keys(n.heroes).length && !n.contracts) for (const f of FOUNDERS) n.heroes[f.name] = {cls: f.cls, surname: f.surname, lv: 1, xp: 0, perks: [], acumen: f.acumen, traits: PERSONA[f.name].traits, gear: {}, mood: .1, duty: 'party'};
-  for (const [nm, h] of Object.entries(n.heroes)){ if (!h.duty) h.duty = 'party'; if (!h.gear) h.gear = {}; if (!h.traits && PERSONA[nm]) h.traits = PERSONA[nm].traits; const F = FOUNDERS.find(f => f.name === nm); if (F){ if (!h.surname) h.surname = F.surname;      /* an old save's founders get their family names (iq-m5-137) */ if (h.acumen == null) h.acumen = F.acumen; if (h.lv == null) h.lv = F.lv; }
+  for (const [nm, h] of Object.entries(n.heroes)){ fixStress(h); if (!h.duty) h.duty = 'party'; if (!h.gear) h.gear = {}; if (!h.traits && PERSONA[nm]) h.traits = PERSONA[nm].traits; const F = FOUNDERS.find(f => f.name === nm); if (F){ if (!h.surname) h.surname = F.surname;      /* an old save's founders get their family names (iq-m5-137) */ if (h.acumen == null) h.acumen = F.acumen; if (h.lv == null) h.lv = F.lv; }
     if (h.lv == null) h.lv = 1; if (h.xp == null) h.xp = 0; if (!h.perks) h.perks = []; }
   if (!n.realm){ n.realm = freshRealm(Math.floor((n.clock || 0) * 7 + Object.keys(n.heroes).join('').length * 104729 + Date.now() % 100000));
     // a veteran guild from before M4 keeps its standing: rank S and the whole map, so its heroes have somewhere to go
@@ -180,6 +181,7 @@ export function settle(g, run){
   if (R.bonds){ g.bonds = clone(R.bonds); for (const k in g.bonds) g.bonds[k] = Math.round(g.bonds[k]*.97*1000)/1000; }
   if (!run.squadName) for (const h of run.heroes || []){ const G = g.heroes[h.name]; if (G && G.settling > 0) G.settling--; }      // a newcomer settles in over a few of the Company's contracts (sim/people.js SETTLE)
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
+  stressSettle(g, run);      // stress carried home, a virtue found, honours and fears from what they did (sim/stress.js, iq-m5-190)
   if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: R.won}, R.stats));
   g.contracts = (g.contracts || 0) + 1;
   g.beastClock = Math.round(((g.beastClock != null ? g.beastClock : g.contracts - 1) + (run.squadName && run.poolK != null ? run.poolK : 1))*1000)/1000;      // the named monsters' clock (sim/monsters.js beastClock, iq-m5-173)
@@ -202,14 +204,14 @@ export function settle(g, run){
   { const tk = taleGold(run.ropts && !run.squadName ? run.ropts.tale : null); if (tk !== 1) run.result.gold = Math.round(run.result.gold*tk); }      // a hoard as the tale had it, true or not (sim/tales.js, iq-m5-188)
   earn(g, run.result.gold, ck);
   const rg = Math.round(run.result.gold * relicPower(g, 'gold')); if (rg){ earn(g, rg, ck); run.result.gold += rg; }      // the Crown of the Low Kings
-  const cs = run.site && siteById(run.site), cbg = cs && !run.squadName ? collBoon(g, 'gold', siteRegion(cs)) : 0, cg = Math.round(run.result.gold*cbg); if (cg){ earn(g, cg, ck); run.result.gold += cg; }      // the books' gold (a full set of curios, a whole chapter of deeds, the guild's fame), under one cap (sim/collections.js, iq-m5-192)
+  const cs = run.site && siteById(run.site), cbg = cs && !run.squadName ? collBoon(g, 'gold', siteRegion(cs)) : 0, cg = Math.round(run.result.gold*cbg); if (cg){ earn(g, cg, ck); run.result.gold += cg; }      // the books' gold (a full set of curios, a whole chapter of deeds, the guild's fame), under one cap (sim/collections.js, iq-m5-191)
   stewardSettle(g, run);      // the contract's gold in the day books; the Company's gear mended (sim/steward.js)
   wearAfter(g, run);      // the party's gear worn by how hard it was: mended before its next contract (sim/wear.js, iq-m5-067j)
   settleSite(g, run);
   if (!run.squadName) qdSettle(g, run);      // a quest dungeon's aim met or not (sim/questdungeons.js): its quest moves on
   if (!run.squadName){ lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
   if (!run.squadName) rareDeeds(g, run);      // deeds that open legendary skills
-  fameAfter(g, run);      // the Hall of Fame's records (sim/fame.js, iq-m5-192)
+  fameAfter(g, run);      // the Hall of Fame's records (sim/fame.js, iq-m5-191)
   if (!run.squadName && R.won){ const gs0 = cs && GRADES[cs.grade]; if (gs0 && gs0.deathmark && R.flawlessBoss) markDeed(g, 'deathmark'); if (run.grand || (run.ropts && run.ropts.grand)) markDeed(g, 'grand'); }
   checkDeeds(g);      // the Book of Deeds (sim/deeds.js)
   const finds = !run.squadName || poolKeeps(run.seed, run.poolK == null ? 1 : run.poolK);      // a squad's chance at a find shares the renown pool (sim/muster.js, iq-m5-173)

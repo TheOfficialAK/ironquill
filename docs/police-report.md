@@ -1,6 +1,6 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-192`, 2026-11-11 03:52 UTC, 193 s. Layers: static, data, world.
+Build `iq-m5-191`, 2026-11-11 03:52 UTC, 193 s. Layers: static, data, world.
 
 **0 errors** (bugs a player can meet) · **7 warnings** (wrong, inconsistent, or against a standing rule) · 278 notes · 0 proposals (what to build or change next).
 
@@ -29,7 +29,7 @@ Build `iq-m5-192`, 2026-11-11 03:52 UTC, 193 s. Layers: static, data, world.
   _where:_ src/sim/monsters.js
 - **brynja** · Brynja has 594 lines of her own (153 conversations with her part); the founders can still cast 618 of the older conversations.  
   _where:_ src/sim/banter.js
-- **collections (iq-m5-192)** · The Armourer's Roll is a hook: when G3 lands, give it its sheet, its row in the table of sheets and its boon (src/sim/collections.js ROLL).  
+- **collections (iq-m5-191)** · The Armourer's Roll is a hook: when G3 lands, give it its sheet, its row in the table of sheets and its boon (src/sim/collections.js ROLL).  
   _where:_ src/sim/collections.js
 - **docs** · src/sim/displaytips.js is not in CLAUDE.md's code map.  
   _where:_ CLAUDE.md  
@@ -284,7 +284,7 @@ Build `iq-m5-192`, 2026-11-11 03:52 UTC, 193 s. Layers: static, data, world.
   _where:_ src/view/realmmap.js
 - **rules** · 112 rule lines in CLAUDE.md, 132 ledger entries: 123 held by checks (12 with a gap noted), 1 by eye only, 9 about the work, 1 not built yet.  
   _where:_ tools/police/rules.mjs
-- **saves** · This build's own saves are not in the corpus yet (iq-m5-192); add them at release: node tools/savecompat.mjs --make .  
+- **saves** · This build's own saves are not in the corpus yet (iq-m5-191); add them at release: node tools/savecompat.mjs --make .  
   _where:_ tools/savecorpus/
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _where:_ src/sim/scene.js (scene toll)

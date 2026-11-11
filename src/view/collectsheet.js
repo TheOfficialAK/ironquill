@@ -1,4 +1,4 @@
-/* Collections as sheets (iq-m5-192, the design signed off 8 Nov: 7A one COLLECTIONS tile opening the five books, 8A the
+/* Collections as sheets (iq-m5-191, the design signed off 8 Nov: 7A one COLLECTIONS tile opening the five books, 8A the
    boons under one cap, 9A the Book of Deeds shows what is done and a hint or two, never how many remain).
      collectionsSheet  the five books (each a plate that opens it; the Armourer's Roll only once it is open), then the
                        books' boons together under their one cap;

@@ -532,5 +532,5 @@ function applyFx(g, c, res, o){
   if (F.rumour && R.feed){ /* the rumour itself is told by the life engine in town; on the road it is part of the line */ }
   return null;
 }
-function logEv(g, at, id, text){ if (id === 'toll' && /^TALKED THEM DOWN/.test(text || '')) markDeed(g, 'toll');      // the Book of Deeds (iq-m5-192)
+function logEv(g, at, id, text){ if (id === 'toll' && /^TALKED THEM DOWN/.test(text || '')) markDeed(g, 'toll');      // the Book of Deeds (iq-m5-191)
   const D = fixEvents(g); D.log.push({day: dayNo(g), at, id, text}); if (D.log.length > 60) D.log.splice(0, D.log.length - 60); }
