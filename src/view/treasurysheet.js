@@ -19,7 +19,7 @@ import { TRE_ITEMS, fixTreasury, treBooks, treFloor, renownRoom, purseLine, treL
 import { offers, worksIn, underWay, finished, workName, fundWork, whyNotWork, letterOf, rebuildCost, workDays, scorched, rebuilding, WORKS, scorchedPlaces } from '../sim/works.js';
 import { districtLine, districtOf, districtStanding, DISTRICT_BLD } from '../sim/districts.js';
 import { chapterRec, chapterOpen, chapterFits, chapterCost, chapterDaily, buyChapter, CHAPTER_TUNE } from '../sim/chapter.js';
-import { MASTERS, fixForge, commissionsOut, commBusy, commCost, commGain, orderCommission, slotWord, fixComm } from '../sim/forge.js';
+import { MASTERS, fixForge, commissionsOut, commBusy, commCost, commGain, orderCommission, slotWord, fixComm, skyironHeld, SKY_NEED } from '../sim/forge.js';
 import { untended, careHere, heroAt, beginScarCare, scarCareCost, fixScarCare } from '../sim/town.js';
 import { lotsFor, bidOn, setBid, lastSale, hoursToSale, fixAuction, AUCTION, LOT_WORD } from '../sim/auction.js';
 import { gamesPlaces, gamesCost, hostGames, whyNotGames, fixGames, lastGames, gamesOn, EVENTS } from '../sim/games.js';
@@ -199,6 +199,10 @@ export function commissionSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, B = [], F = fixForge(G), Cm = (G.company && G.company.members) || [];
   panel(g, x, y, w, ht, 'COMMISSIONS'); closeBtn();
   B.push(h.tb(g, 'A named piece for one hero, made at the hall\'s forge over two weeks or more: the best rarity the hero\'s grade allows, at the most power their level can wear. One at a time for each master.', x + 10, w - 44, DIM, 6, 'tre:commission'));
+  // skyiron out of Karrowdeep (iq-m5-219): a commission forged in it has its own blue-grey look, at the usual power
+  const sky = skyironHeld(G), inSky = !!(h.modal && h.modal.sky) && sky >= SKY_NEED;
+  if (sky || (h.modal && h.modal.sky)) B.push(card(h, g, x, w, [[`Skyiron: the forge holds ${sky} bar${sky === 1 ? '' : 's'}`, CREAM], [inSky ? `The next piece ordered is forged in skyiron (${SKY_NEED} bars): its own look, the same power.` : `A piece in skyiron takes ${SKY_NEED} bars: its own look, the same power.`, DIM]],
+    {btn: inSky ? 'IN SKYIRON' : 'PLAIN', bw: 70, fn: () => { if (sky < SKY_NEED){ say(h, `A skyiron piece takes ${SKY_NEED} bars; the forge has ${sky}.`); return; } h.modal.sky = !h.modal.sky; }, col: sky >= SKY_NEED ? GOLD : FAINT, tip: 'skyiron'}));
   for (const id of F.masters){ const M = MASTERS[id]; if (!M) continue;
     B.push(head(h, g, x, w, M.name.toUpperCase(), 'master:' + id));
     if (!M.slots.length){ B.push(h.tb(g, 'A gemcutter makes no pieces of their own.', x + 10, w - 20, FAINT, 4)); continue; }
@@ -209,7 +213,7 @@ export function commissionSheet(h, g, x, y, w, ht, closeBtn){
     if (!cands.length) B.push(h.tb(g, 'Nobody would gain from a piece of theirs now.', x + 10, w - 20, FAINT, 4));
     for (const c of cands.slice(0, 3)){ const cost = commCost(G, G.heroes[c.nm], c.s), tot = cost.gold + cost.buy;
       B.push(card(h, g, x, w, [[`${c.nm}: ${slotWord(c.s)}`, CREAM], [`About ${Math.round(c.gain*100)}% better  ·  ${n(tot)} gold  ·  ${cost.days} days${cost.buy ? '  ·  with materials sent for' : ''}`, DIM]],
-        {btn: 'ORDER', bw: 60, fn: () => { const why = orderCommission(G, id, c.nm, c.s, 'you'); if (why) say(h, why); else { save(h); say(h, `${M.name} takes the commission.`); } }, col: G.gold >= tot ? GOLD : FAINT, tip: 'tre:commission'})); } }
+        {btn: 'ORDER', bw: 60, fn: () => { const why = orderCommission(G, id, c.nm, c.s, 'you', inSky); if (why) say(h, why); else { if (inSky) h.modal.sky = false; save(h); say(h, `${M.name} takes the commission${inSky ? ', to be forged in skyiron' : ''}.`); } }, col: G.gold >= tot ? GOLD : FAINT, tip: 'tre:commission'})); } }
   if (!F.masters.length) B.push(h.tb(g, 'No master works the forge yet. Masters pass through Greywater now and then, or share a fire with the Company on the road.', x + 10, w - 20, FAINT, 4));
   const done = fixComm(G).filter(c => c.done).slice(-3).reverse(); if (done.length){ B.push(head(h, g, x, w, 'MADE')); for (const c of done) B.push(h.tb(g, `${onDay(c.done, G)}: ${slotWord(c.slot)} for ${c.hero}, by ${(MASTERS[c.master] || {name: 'a master'}).name}.`, x + 10, w - 20, FAINT, 2)); }
   h.pagedBlocks(g, 'commission', keep(B), x, y + 12, w, y + ht - 8);

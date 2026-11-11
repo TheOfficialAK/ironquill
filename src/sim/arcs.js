@@ -30,6 +30,9 @@ const RK = (rank, text, done, fx) => ({k: 'rank', rank, text, done, fx});
 const AL = (n, text, done, fx) => ({k: 'allies', n, text, done, fx});
 const W = (days, text, done, fx) => ({k: 'wait', days, text, done, fx});
 const CH = (text, by) => ({k: 'choice', text, by});
+/* a story epic (iq-m5-219, the epic design's 7B: added on top of the named steps of Acts III to V, so the story runs
+   longer): the step waits until the journey is done (sim/epic.js; begun only by the player's yes) */
+const EPS = (epic, text, done, fx) => ({k: 'epic', epic, text, done, fx});
 
 export const ARCS = [
   // ---------------------------------------------------------------- the main story
@@ -59,6 +62,7 @@ export const ARCS = [
     C('emberdeep', 'Go down the Emberdeep Mine.', 'Deep in Emberdeep the rock is warm as skin. One of the Company comes back up quieter than they went down.', {touch: 1}),
     RD('cinder', 'Cross the Cinder Reach with the warm wind at your backs.', 'On the road across the Cinder Reach, {hero} wakes the Company in the night, sure they heard the gate breathe.'),
     C('slagkings', 'Clear the Hall of the Slag Kings for the second page.', 'In the Hall of the Slag Kings the second page waits on an anvil that has not cooled in two hundred years.', {renown: 10}),
+    EPS('ninth', 'Go down past the ninth level with Hask Ember, the old miner, and see what is growing in the warm rock.', 'Below the ninth level the Company sees it with its own eyes: the Hollow, growing in rock as warm as skin.', {renown: 8}),
     CH('The second page is the guild\'s. Decide who keeps it while the Hollow grows.', {
       Bold: {label: 'THE COMPANY CARRIES IT', text: 'The Company carries the second page with it, wrapped in oilcloth. The realm hears the guild does not hide from what it found.', fx: {renown: 6}},
       Steady: {label: 'THE HALL\'S STRONGROOM', text: 'The second page goes into the hall\'s strongroom, under lock and guard. The Company sleeps easier.', fx: {mood: .05}},
@@ -67,6 +71,7 @@ export const ARCS = [
   {id: 'main4', kind: 'main', title: 'IV · The Withered Court', region: 'gloamfen', gr: 5, after: 'main3', steps: [
     V('reedmarsh', 'Go to Reedmarsh, where the stilt-folk keep the old court\'s records.', 'The stilt-folk of Reedmarsh keep a tally of the old court in knotted cords. One knot is for Oswin, and it is black.'),
     C('mirefane', 'Find the way to the court through the Mire Fane.', 'Beyond the Mire Fane a causeway of white stone runs west, overgrown and unbroken.'),
+    EPS('causeway', 'Walk the white causeway west to the one who knows the truth of the court.', 'At the end of the white causeway Sorrel, a Wealdkin exile, tells the truth: the Ashen Court was once a Wealdkin court, withered by Oswin\'s pact.', {renown: 10}),
     C('ashencourt', 'Read the third page in the Ashen Court.', 'In the Ashen Court the third page tells the truth: Oswin never sealed the gate. He made a pact with what lies beneath it.', {renown: 15}),
     CH('Decide what the guild does with Oswin\'s pact.', {
       Bold: {label: 'BREAK THE PACT BY FORCE', text: 'The Steward decides for the guild: the pact will be broken by force. The Cult loses its master\'s favour, and the houses mutter at the guild\'s pride.', fx: {cult: -15, repAll: -5}},
@@ -77,6 +82,7 @@ export const ARCS = [
     C('oswin', 'Open Oswin\'s Tomb and recover Kingsbane.', 'Oswin\'s Tomb gives up Kingsbane, the blade he carried to the gate, and the last line of his journal: forgive me.', {renown: 20}),
     C('frostvault', 'Take the fourth page from the Frost Vault.', 'The fourth page lies frozen into the floor of the Frost Vault. With it the journal is whole, and so is the way to the Ash King.', {renown: 20}),
     AL(3, 'Win three rival guilds round to stand with the «G» at the Ashgate.', 'Three rival guilds swear to stand with the «G» when it goes down to the Ashgate.'),
+    EPS('ashgate', 'March with the allied guilds over the high pass by Wolfsgate to the Ashgate.', 'The allied guilds hold the Ashgate\'s door, and the way down to the Ash King lies open.', {renown: 15}),
     C('ash', 'The Crypt of Ash: the Deathmark battle against the Ash King.', 'The Ash King falls in the Crypt of Ash. The Ashgate is shut, and this time no pact holds it.', {renown: 50, cult: -30}),
     CH('The Ash King is dead. Decide what becomes of Kingsbane.', {
       Bold: {label: 'THE GUILD KEEPS IT', text: 'Kingsbane stays with the «G», and the realm knows it. Every guild wants to see it.', fx: {renown: 15}},
@@ -236,6 +242,7 @@ function start(g, a, r){
 /* a step that settles itself as soon as it comes up (a rank already held, a choice) */
 function begin(g, a){ const s = stepOf(g, a.id); if (!s) return;
   if (s.k === 'clear' && s.qd) openQD(g, 'arc:' + a.id, Object.assign({site: s.site, title: a.title}, s.qd));      // the quest's own dungeon (sim/questdungeons.js)
+  if (s.k === 'epic'){ const st = fixArcs(g).on[a.id]; if (st) st.epic = s.epic; if ((((g.realm.epics || {}).done) || {})[s.epic]) advance(g, a.id); return; }      // (a story epic, iq-m5-219: sim/epic.js offers it while st.epic is set)
   if (s.k === 'rank' && rankIndex(g.realm.rank) >= rankIndex(s.rank)) advance(g, a.id);
   else if (s.k === 'choice'){ const A = fixArcs(g), t = (g.charter || {}).temperament || 'Steady';      // a turning point: the player's on a decision card (iq-m5-111), the Charter's call by default
     A.ask = {id: a.id, at: hourNow(g), def: s.by[t] ? t : 'Steady'}; feed(g, `A turning point in "${a.title}": ${words(g, a, A.on[a.id], s.text)} Answer it on its card, or the Steward decides by the Charter.`, {quest: a.id}); } }
@@ -279,7 +286,7 @@ function advance(g, id, quiet, extra){
   const A = fixArcs(g), st = A.on[id], a = ARC[id]; if (!st || !a) return; const s = a.steps[st.step];
   if (!quiet && s.done){ const t = words(g, a, st, s.done, extra); feed(g, t, {good: true, quest: id}); noteBeat(g, id, t); }
   if (!quiet || s.k !== 'choice') applyFx(g, s.fx, a, st);
-  st.step++; st.since = dayNo(g); st.hours = 0;
+  st.step++; st.since = dayNo(g); st.hours = 0; delete st.epic;
   if (st.step >= a.steps.length){ delete A.on[id]; A.done[id] = dayNo(g); applyFx(g, a.reward, a, st); feed(g, `Quest done: "${a.title}". ${words(g, a, st, a.end)}`, {good: true, quest: id}); return; }
   begin(g, a);
 }
@@ -297,7 +304,8 @@ export function arcDay(g){
   for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (!s) continue; const st = A.on[id];
     if (s.k === 'rank' && rankIndex(g.realm.rank) >= rankIndex(s.rank)) advance(g, id);
     else if (s.k === 'allies' && ((g.realm.rivals || {}).list || []).filter(q => q.alive && (q.stand || 0) >= 25).length >= s.n) advance(g, id);
-    else if (s.k === 'wait' && day - st.since >= s.days) advance(g, id); }
+    else if (s.k === 'wait' && day - st.since >= s.days) advance(g, id);
+    else if (s.k === 'epic'){ st.epic = s.epic; if ((((g.realm.epics || {}).done) || {})[s.epic]){ delete st.epic; advance(g, id); } } }
 }
 /* each hour the Company is in a place: visits and stays */
 export function arcHour(g, place){

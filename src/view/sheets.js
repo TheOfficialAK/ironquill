@@ -99,6 +99,7 @@ export const SHEETS = {
   keeper: {name: null, tab: null, from: ['town']},
   talk: {name: null, tab: null, from: ['town', 'svcs']},
   svcs: {name: 'THE SERVICES', tab: null, from: ['town', 'couriers'], often: true},
+  makers: {name: 'THE MAKERS\' HALLS', tab: null, from: ['svcs', 'run']},      // Larkspire's makers (iq-m5-219, view/makerssheet.js)
   svc: {name: null, tab: null, from: ['svcs', 'town', 'talk']},
   merchant: {name: 'THE MERCHANT', tab: null, from: ['town']},
   temple: {name: 'THE TEMPLE', tab: null, from: ['town']},

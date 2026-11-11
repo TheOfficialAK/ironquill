@@ -241,7 +241,7 @@ export function clearStash(g){
   // guild needs (the next rooms, the forge's working stock) and sells the rest; without one, the old rule by rarity
   const smith = ((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0, need = smith ? matNeed(g) : null;
   const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]);      // the richest salvage first
-  for (const it of order){ if (it.locked || keptFor(g, it) || wanted(g, it) || (it.forHero && g.heroes[it.forHero])) continue;      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
+  for (const it of order){ if (it.locked || it.maker || keptFor(g, it) || wanted(g, it) || (it.forHero && g.heroes[it.forHero])) continue;      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
     if (wouldLearn(g, it)){ salvage(g, it.uid); salvaged++; continue; }      // a legendary nobody wants teaches the forge its power (the Armourer's Roll, iq-m5-199)
     if (need){ const y = salvageYield(it), use = Object.keys(y).some(k => (need[k] || 0) > 0);
       if (use){ const got = salvage(g, it.uid) || {}; for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; } else { gold += sell(g, it.uid); sold++; } continue; }
@@ -252,7 +252,7 @@ export function clearStash(g){
 export function tidy(g){
   clearStash(g);
   if (g.stash.length <= stashCap(g) + 10*((g.perks || {}).vault || 0)) return;
-  const order = g.stash.filter(it => !it.locked && !keptFor(g, it)).sort((a, b) => (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));
+  const order = g.stash.filter(it => !it.locked && !it.maker && !keptFor(g, it)).sort((a, b) => (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));
   let salvaged = 0, sold = 0, gold = 0;
   while (g.stash.length > stashCap(g) + 10*((g.perks || {}).vault || 0) && order.length){
     const it = order.shift();
@@ -278,6 +278,8 @@ function settleSite(g, run){
   if (!run.squadName) settleTale(g, run);      // the Company has seen for itself: the rumour settled in the quest book (sim/tales.js)      // a clear empties it until it fills again; a fall back leaves it whole (sim/refill.js, iq-m5-188)
   // a Deathmark call: turned back at the lair door, or fell back out of the arena (the boss heals, and remembers them)
   if (R.won) st.remember = 0;
+  else if (R.stairBack) RL.feed.push({day: dayNo(g), text: `At the stairs in ${s.name} the Steward read the floor below as beyond the party, and they turned back the way they came, leaving part of the haul behind.`, bad: true});
+  else if (R.backedOut) RL.feed.push({day: dayNo(g), text: `The party backed out of ${s.name} the way it came, leaving part of the haul behind.`, bad: true});
   else if (R.fellBack){ st.remember = Math.min(3, (st.remember || 0) + 1); RL.feed.push({day: dayNo(g), text: `The party fell back out of the lair at ${s.name}, leaving part of the haul behind. ${run.bossName ? The(run.bossName) : 'Its master'} will be ready for them next time.`, bad: true}); }
   else if (R.doorBack) RL.feed.push({day: dayNo(g), text: `At the lair door in ${s.name} the Steward judged the odds too long and turned the party back. They watched it from the door, and know it a little better.`});
   // a rival met inside: they remember how it went
