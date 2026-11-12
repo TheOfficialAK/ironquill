@@ -3,6 +3,7 @@
    dungeon, makes camp and rests. A move stop (the hall or Greywater): it walks there and rests. Every step is driven by
    the guild's clock and seeded randomness, so it plays out the same whether you watch it, fast-forward it or are away.
    Old saves may still hold a party walking home ('back'); it finishes the walk and rests at the hall. */
+import { roadTalesWalked } from './roadtales.js';
 import { companyOutOnRun, canCarryOn, unfilled, longOdds } from './finder.js';      // the Party Finder: the Company carries on or waits for one of its own out on a run (iq-m5-211)
 import { commLean, leanWords } from './commissions.js';
 import { noteBack, noteHome, noteLeft } from './backs.js';
@@ -416,6 +417,7 @@ export function tripStep(g){
     const f = (g.clock - T.start) / Math.max(1, T.end - T.start);
     for (const e of T.events) if (!e.done && f >= e.at){ e.done = true; roadEvent(g, T, e); if (T.phase === 'out' && (e.turnBack || (e.res && e.res.branch === 'round')) && tollRound(g, T, e)) break; }      // a toll it will not pay: back and round by another way (iq-m5-136)
     if (g.clock < T.end) return null;
+    if (T.path) roadTalesWalked(g, T.path);      // the road travelled: its tales settled (sim/roadtales.js, iq-m5-265)
     if (T.phase === 'out' && T.kind !== 'move'){ T.phase = 'delve'; T.at = g.clock; return 'delve'; }
     // arrived at the hall or Greywater (or home from an old walk back): rest there
     const place = T.phase === 'back' ? 'hall' : T.dest;

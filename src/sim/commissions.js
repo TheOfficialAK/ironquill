@@ -108,12 +108,21 @@ function pay(g, c, i){
   else if (w.k === 'gem') addGems(g, [rollGem(rng(hashSeed('commgem', c.id, (g.realm.seed >>> 0) || 0)), w.grade)]);
   else if (w.k === 'supplies'){ const K = fixCare(g); K.dress = Math.min(CARE.carry.dress, K.dress + w.dress); K.draught = Math.min(CARE.carry.draught, K.draught + w.draught); }      // never past what the Company can carry (the rest stays in the giver's stores)
   else if (w.k === 'book') gainBook(g, rng(hashSeed('commbook', c.id, (g.realm.seed >>> 0) || 0)), 'A commission paid it');
-  const C = fixComm(g); C.met++; if (w.k === 'gold') C.paidGold += w.gold; C.log.push({day: dayNo(g), kind: c.kind, fam: c.fam || null, size: c.size, took: w}); if (C.log.length > COMM.log) C.log.splice(0, C.log.length - COMM.log);
+  const C = fixComm(g); C.met++; noteMet(g, C, c, i);
+  if (w.k === 'gold') C.paidGold += w.gold; C.log.push({day: dayNo(g), kind: c.kind, fam: c.fam || null, size: c.size, took: w}); if (C.log.length > COMM.log) C.log.splice(0, C.log.length - COMM.log);
   if (C.pin === c.id) C.pin = null;
   C.list = C.list.filter(q => q !== c);
 }
+/* the Book of Deeds' records (iq-m5-265): dailies and weeklies met, a run of days with a daily met, a weekly's reward
+   chosen by your hand; kept beside the board, read by sim/deeds.js commRec (old saves read back from the log) */
+function noteMet(g, C, c, i){ const day = dayNo(g);
+  if (c.size === 'd'){ C.dMet = (C.dMet || 0) + 1; if (C.runDay !== day){ C.run = C.runDay === day - 1 ? (C.run || 0) + 1 : 1; C.runDay = day; C.best = Math.max(C.best || 0, C.run); } }
+  else { C.wMet = (C.wMet || 0) + 1; if (i != null && C.choosing === c.id) C.yours = (C.yours || 0) + 1; } }
+export function commRec(g){ const C = (g.realm && g.realm.comm) || {}, L = C.log || [];
+  return {met: C.met || 0, d: Math.max(C.dMet || 0, L.filter(x => x.size === 'd').length), w: Math.max(C.wMet || 0, L.filter(x => x.size === 'w').length), best: C.best || 0, yours: C.yours || 0,
+    kinds: new Set(L.map(x => x.kind)).size}; }
 /* the player's choice of a met weekly's reward */
-export function chooseReward(g, id, i){ const C = fixComm(g), c = C.list.find(q => q.id === id); if (!c || !c.done || c.paid || c.size !== 'w') return false; pay(g, c, i); return true; }
+export function chooseReward(g, id, i){ const C = fixComm(g), c = C.list.find(q => q.id === id); if (!c || !c.done || c.paid || c.size !== 'w') return false; C.choosing = c.id; pay(g, c, i); C.choosing = null; return true; }
 export function pinComm(g, id){ const C = fixComm(g); C.pin = C.pin === id ? null : (C.list.some(c => c.id === id && !c.done) ? id : C.pin); return C.pin; }
 
 /* ---- the hooks (each called from where the guild's work is settled) */

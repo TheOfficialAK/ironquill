@@ -453,6 +453,7 @@ const STATES = [
             (A.under = A.under || []).push({x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), cv: this.canvas, seq: A.seq = (A.seq || 0) + 1});
           return F.call(this, x, y, w, h); }; }
       window.dispatchEvent(new Event('resize')); try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {} }); await p.waitForTimeout(1300);
+    if (process.env.TEXT) await p.evaluate(t => { const q = window.__iq; q.guild.settings = Object.assign({}, q.guild.settings || {}, {text: t}); }, +process.env.TEXT);      // TEXT=0|1|2: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
     // play one contract so the stash has items, then start the next
     await p.evaluate(() => { const q = window.__iq; q.setSpeed(0); q.guild.realm.welcomed = true; let k = 0; while (!q.run && k++ < 300) q.advance(300);      // (the new guild's welcome card has its own states, iq-m5-132)
       while (q.run && !q.run.result) q.step(200); let j = 0; while ((!q.run || q.run.result) && j++ < 600) q.advance(300); q.step(600); q.hud.modal = null; q.hud.showResult = null; });

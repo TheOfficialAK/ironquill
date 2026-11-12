@@ -51,7 +51,8 @@ import { musterSheet } from './mustersheet.js';      // the Muster board (iq-m5-
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
-import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK } from './saver.js';      // SETTINGS (iq-m5-203)
+import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK } from './saver.js';
+import { TEXT_SIZE } from './uiengine.js';      // the text size (iq-m5-265)      // SETTINGS (iq-m5-203)
 import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
 import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, buyItem, buyDraughts, buyStable, mend, restock, fixTown } from '../sim/town.js';
@@ -129,7 +130,8 @@ import { finderSheet, finderHeroBlocks, MODE_LINE as FINDER_LINE, carryWithout }
 import { waitLineFinder, finderMode, setFinderMode, FINDER_MODES, pickHero, canCarryOn } from '../sim/finder.js';
 import { className } from '../sim/classes.js';
 import { heldLine } from '../sim/refill.js';      // new tenants (iq-m5-188)
-import { openTale, taleLines, heardTales } from '../sim/tales.js';      // rumours that are sometimes wrong (iq-m5-188)
+import { openTale, taleLines, heardTales } from '../sim/tales.js';
+import { heardRoads, roadTaleLines } from '../sim/roadtales.js';      // tales of the roads (iq-m5-265)      // rumours that are sometimes wrong (iq-m5-188)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER_W = '#ffb070';
 /* sheets: the bar under them, the height they are measured in, and the ones that always fill the screen (they get the
@@ -694,6 +696,14 @@ export class Hud {
           B.push({h: 10 + (nl.length + hl.length + el.length)*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 6 + (nl.length + hl.length + el.length)*10 + 4);
             nl.forEach((l, i) => T(g, l, x + 14, by + 3 + i*10, CREAM)); hl.forEach((l, i) => T(g, l, x + 14, by + 3 + (nl.length + i)*10, DIM)); el.forEach((l, i) => T(g, l, x + 14, by + 3 + (nl.length + hl.length + i)*10, col));
             this.tipHit(x + 8, by, w - 16, 6 + (nl.length + hl.length + el.length)*10, 'tale'); }}); }
+        B.push({h: 6, draw: () => {}}); } }
+    // tales of the roads (iq-m5-265, sim/roadtales.js): the same, settled once the Company has travelled the road
+    { const TL = heardRoads(G).filter(t => !place || t.place === place).map(t => roadTaleLines(G, t));
+      if (TL.length){ B.push({h: 14, draw: by => this.tipT(g, 'TALES OF THE ROADS', x + 10, by + 3, GOLD, 'left', 'roadTale')});
+        for (const L of TL){ const nl = wrap(L.name, w - 28), hl = wrap(L.head, w - 28), el = wrap(L.end, w - 28), col = L.settled ? DIM : FAINT;
+          B.push({h: 10 + (nl.length + hl.length + el.length)*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 6 + (nl.length + hl.length + el.length)*10 + 4);
+            nl.forEach((l, i) => T(g, l, x + 14, by + 3 + i*10, CREAM)); hl.forEach((l, i) => T(g, l, x + 14, by + 3 + (nl.length + i)*10, DIM)); el.forEach((l, i) => T(g, l, x + 14, by + 3 + (nl.length + hl.length + i)*10, col));
+            this.tipHit(x + 8, by, w - 16, 6 + (nl.length + hl.length + el.length)*10, 'roadTale'); }}); }
         B.push({h: 6, draw: () => {}}); } }
     if (!Lg.length) B.push(this.tb(g, place ? 'No legend of this place heard yet. The Company hears them in the inns and on the quays, and looks into them when it stays.' : 'No legends heard yet. Every place has its own; the Company hears them in the inns and on the quays, and looks into them when it stays.', x + 10, w - 20, DIM, 4, 'legends'));
     for (const {q, rec} of Lg){ const tl = wrap(q.name, w - 28), nl = wrap(legendLine(G, q, rec), w - 28), done = !['heard', 'looking'].includes(rec.state), col = rec.state === 'true' ? GOLD : done ? DIM : CREAM;
@@ -2342,6 +2352,10 @@ export class Hud {
     ly += 6; this.tipT(g, 'LET THE PHONE LOCK', x + 10, ly, GOLD, 'left', 'phoneLock'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, PHONE_LOCK.map(([v, nm]) => [String(v), nm, 'phoneLock']), String(S.lock), k => { setSetting(G, 'lock', +k); save(); }); ly += 22;
     para(S.lock ? 'After an hour in the screensaver the game lets the phone dim and lock itself as it would, to save the battery.' : 'The phone never locks itself while the game is open. It uses more battery.', DIM);
+    // the text size (iq-m5-265, view/uiengine.js TEXT_SIZE): the whole interface drawn larger, laid out in the room it has
+    ly += 6; this.tipT(g, 'TEXT SIZE', x + 10, ly, GOLD, 'left', 'textSize'); ly += 12;
+    this.tabs(g, x + 10, ly, w - 20, TEXT_SIZE.map(([v, nm]) => [String(v), nm, 'textSize']), String(S.text), k => { setSetting(G, 'text', +k); save(); }); ly += 22;
+    para(S.text ? 'Words, buttons and cards are drawn larger. Long sheets wrap and page sooner; nothing is cut short.' : 'Words, buttons and cards at their usual size. Choose a larger size if the words are hard to read.', DIM);
     // the version as a button (iq-m5-241, view/update.js): a tap looks for a newer build, saves and reloads into it
     ly += 6; this.tipT(g, 'VERSION', x + 10, ly, GOLD, 'left', 'version'); ly += 10;
     { const TB = this.thumb(0); versionPlate(g, x + w/2, ly + Math.round((TB - 14)/2), TB, this.hits, () => this.onVersion && this.onVersion(), T, textWidth); ly += TB + 2; }

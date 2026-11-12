@@ -11,6 +11,7 @@
    Deterministic: it reads the guild and writes only g.deeds and a feed line. */
 import { siteById, GRADES, dayNo, SITES } from './realm.js';
 import { stepsAt } from './heat.js';
+import { commRec } from './commissions.js';
 import { PLACES, REGIONS } from './world.js';
 
 const rgn = k => REGIONS[k].name.replace(/^The /, 'the ');      // a region's name inside a sentence
@@ -38,7 +39,7 @@ export const CHAPTERS = [
   {k: 'road', name: 'The Road', boon: {standing: .04}, blurb: 'The great cities reached, and the road\'s troubles met well.'},
   {k: 'towns', name: 'Towns', boon: {standing: .06}, blurb: 'What the towns think of the guild.'},
   {k: 'battles', name: 'Battles', boon: {mend: .06}, blurb: 'The hall held, and fights won with honour.'},
-  {k: 'heat', name: 'Heat and Commissions', boon: {gold: .01}, blurb: 'Contracts made harder by choice on the Heat dial, each dungeon cleared at Heat 3 and at Heat 5.'}];
+  {k: 'heat', name: 'Heat and Commissions', boon: {gold: .01}, blurb: 'Contracts made harder by choice on the Heat dial, each dungeon cleared at Heat 3 and at Heat 5, and the board\'s commissions met.'}];
 export const chapterOf = k => CHAPTERS.find(c => c.k === k) || null;
 export const chapterOpen = c => c && c.open !== false;
 
@@ -79,7 +80,18 @@ export const DEEDS = [
   D('heat_clean', 'heat', 'Heat 3 with nobody down', 'A contract won at Heat 3 or more without a single hero knocked down.', 'Win a contract at Heat 3 or higher (from Grade V) with the whole party on its feet.', 'Hard going under Heat could be won cleaner.',
     g => Object.keys(heatD(g)).some(k => k.startsWith('clean') && +k.slice(5) >= 3)),
   D('heat_top', 'heat', 'The hardest Heat in the deepest dungeon', 'A Grade VIII contract won at Heat 5.', 'Win a Grade VIII contract with the Heat dial at 5.', 'There is a Heat no Company has yet come through.',
-    g => !!heatD(g).top)];
+    g => !!heatD(g).top),
+  /* commissions (iq-m5-265): read from the board's own records (sim/commissions.js commRec), old saves from its log */
+  D('comm_daily', 'heat', 'A daily commission met', 'The guild met one of the board\'s daily commissions.', 'Look at the commissions on NOTICES (Guild screen) and let the guild\'s own work fill one: a contract, a puzzle, a curio, a tavern\'s evening.', 'The board\'s small daily tasks have yet to be met.',
+    g => commRec(g).d > 0),
+  D('comm_weekly', 'heat', 'A weekly commission met', 'The guild met one of the board\'s larger weekly commissions.', 'A weekly stays up two weeks: clear dungeons, solve puzzles or raise a town\'s standing as it asks.', 'The larger tasks of the week wait on the board.',
+    g => commRec(g).w > 0),
+  D('comm_pick', 'heat', 'A weekly\'s reward chosen', 'You chose the reward of a met weekly commission yourself.', 'When a weekly is met, choose one of its three rewards on the board within two days, before the Steward chooses by the Purse.', 'A met weekly offers a choice not yet made by your own hand.',
+    g => commRec(g).yours > 0),
+  D('comm_run', 'heat', 'Five days of dailies', 'A daily commission met on five days running.', 'Keep the Company and the squads at work: a daily met each day for five days in a row. Pinning one helps the Steward lean to it.', 'The board rewards steady work day after day.',
+    g => commRec(g).best >= 5),
+  D('comm_many', 'heat', 'Thirty commissions met', 'The guild has met thirty commissions of the board.', 'Keep meeting the board\'s dailies and weeklies; they fill from the guild\'s own work, watched or while you are away.', 'Many more commissions would make a name on the board.',
+    g => commRec(g).met >= 30)];
 /* each dungeon cleared at Heat 3 and Heat 5 (iq-m5-261): one deed a lasting site, laid in before the chapter's last deed on
    first use (realm.js is still loading when this file is first read, through sim/events.js and sim/changes.js) */
 const HEAT_HINT = {3: 'could be cleared with the Heat dial turned up hard', 5: 'could be cleared with the Heat dial at its top'};
