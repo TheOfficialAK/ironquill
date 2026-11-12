@@ -437,7 +437,7 @@ export class Hud {
     this.hits.unshift({x: 0, y: 0, w: W, h: H, keep: true, fn: () => { this.tipOpen = null; }});
     // a card on pages turns on a tap on it (the last page closes); its handbook line opens that page of the handbook
     if (Q.pages > 1) this.hits.unshift({x: Q.x, y: Q.y, w: Q.w, h: Q.h, fn: () => { if (O.pg + 1 >= Q.pages) this.tipOpen = null; else O.pg = (O.pg || 0) + 1; }});
-    if (Q.link){ const LH = Math.max(Q.link.h + 4, this.thumb(0, 28)); this.hits.unshift({x: Q.link.x, y: Q.link.y + Q.link.h/2 - LH/2, w: Q.link.w, h: LH, fn: () => { this.tipOpen = null; this.openHandbook(Q.link.page); }}); }
+    if (Q.link){ const LH = Math.max(Q.link.h + 4, this.thumb(0, Q.link.w >= .6*W ? 28 : undefined));      /* (a full-width row's floor only when it is one: on a wide screen at a small size the card is narrower, iq-m5-268) */ this.hits.unshift({x: Q.link.x, y: Q.link.y + Q.link.h/2 - LH/2, w: Q.link.w, h: LH, fn: () => { this.tipOpen = null; this.openHandbook(Q.link.page); }}); }
     this.tipBox = Q;
   }
   drawScreen(g, run, W, H, top, speed, cloud){
@@ -955,7 +955,7 @@ export class Hud {
     this.button(g, bx2, ly, bw2, qok ? 'ADD TO YOUR QUEUE' : qshut ? `AT RANK ${tierRank(m.id, qt)}` : qn ? 'QUEUED' : 'QUEUE FULL', null, qok ? GOLD : FAINT); this.withTip('buildQueue');
     this.hits[this.hits.length - 1].fn = () => { if (qshut){ this.note = {text: `${R.name}${qt > 1 ? ', tier ' + qt : ''} opens at rank ${tierRank(m.id, qt)}.`, t: 0}; return; } if (!qok){ this.open({k: 'buildq', prev: m}); return; } queueRoom(G, m.id); save(); this.note = {text: `${R.name}${qt > 1 ? (m.id === 'vault' ? ', level ' : ', tier ') + qt : ''} is added to your build queue.`, t: 0}; };
     { const ql = qn ? `In your build queue: ${qn === 1 ? 'the next tier' : qn + ' tiers'}.` : null, wl = [why ? why + '.' : null, ql].filter(Boolean).join(' ');
-      if (wl && ql) this.goPara(g, wl, x + 10, ly + 40, w - 20, FAINT, 'YOUR QUEUE', () => this.open({k: 'buildq', prev: m}), 'buildq'); else if (wl) para(wl, x + 10, ly + 24, w - 20, FAINT); }
+      if (wl && ql) this.goPara(g, wl, x + 10, ly + 44, w - 20, FAINT, 'YOUR QUEUE', () => this.open({k: 'buildq', prev: m}), 'buildq'); else if (wl) para(wl, x + 10, ly + 24, w - 20, FAINT); }
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   /* the roster: everyone in the guild, their duty at home, and the tavern */
@@ -1027,7 +1027,7 @@ export class Hud {
     if (!sq.length) blocks.push(this.tb(g, 'Heroes beyond the Company form squads of 3 or 4 and take their own contracts.', x + 10, w - 20, FAINT, 4));
     blocks.push({h: 26, draw: by => { const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 2, bw, 'THE MUSTER BOARD', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'muster', prev: this.modal}); this.withTip('muster'); }});      // every squad, its captain and its orders (iq-m5-173)
     for (const q of sq){ const fw = textWidth('FOLLOW') + 12, L = wrap(`${q.name}: ${squadLine(G, q)}`, w - 30 - fw);      // tap: the realm map follows the squad (iq-m5-071)
-      blocks.push({h: Math.max(18, L.length*10 + 6), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, DIM)); this.hits.push({x: x + 8, y: by, w: w - 26 - fw, h: L.length*10 + 2, fn: () => this.followSquadOn(q.id), tip: 'followSquad'});
+      blocks.push({h: Math.max(22, L.length*10 + 8), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, DIM)); this.hits.push({x: x + 8, y: by, w: w - 26 - fw, h: L.length*10 + 4,      /* (a little more room round FOLLOW: a thumb's tap at SMALL on the Pro Max, iq-m5-268) */ fn: () => this.followSquadOn(q.id), tip: 'followSquad'});
         chip(this, g, x + w - 10 - fw, by + 1, 'FOLLOW', () => this.followSquadOn(q.id)); this.withTip('followSquad'); }});
       for (const n of q.members) if (G.heroes[n] && !co.includes(n)) row(n, 'job'); }
     head('AT THE HALL', hall.length ? 'each at a job' : 'nobody yet');
@@ -2352,10 +2352,10 @@ export class Hud {
     ly += 6; this.tipT(g, 'LET THE PHONE LOCK', x + 10, ly, GOLD, 'left', 'phoneLock'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, PHONE_LOCK.map(([v, nm]) => [String(v), nm, 'phoneLock']), String(S.lock), k => { setSetting(G, 'lock', +k); save(); }); ly += 22;
     para(S.lock ? 'After an hour in the screensaver the game lets the phone dim and lock itself as it would, to save the battery.' : 'The phone never locks itself while the game is open. It uses more battery.', DIM);
-    // the text size (iq-m5-265, view/uiengine.js TEXT_SIZE): the whole interface drawn larger, laid out in the room it has
+    // the text size (iq-m5-265, iq-m5-268; view/uiengine.js TEXT_SIZE): the whole interface drawn smaller or larger, laid out in the room it has
     ly += 6; this.tipT(g, 'TEXT SIZE', x + 10, ly, GOLD, 'left', 'textSize'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, TEXT_SIZE.map(([v, nm]) => [String(v), nm, 'textSize']), String(S.text), k => { setSetting(G, 'text', +k); save(); }); ly += 22;
-    para(S.text ? 'Words, buttons and cards are drawn larger. Long sheets wrap and page sooner; nothing is cut short.' : 'Words, buttons and cards at their usual size. Choose a larger size if the words are hard to read.', DIM);
+    para(S.text > 0 ? 'Words, buttons and cards are drawn larger. Long sheets wrap and page sooner; nothing is cut short.' : S.text < 0 ? 'Words, buttons and cards are drawn smaller where the screen has room (a Pro Max), so more fits on a page. On a Pro they are already as small as a thumb\'s tap allows.' : 'Words, buttons and cards at their usual size. Choose another size if they are hard to read or you want more on a page.', DIM);
     // the version as a button (iq-m5-241, view/update.js): a tap looks for a newer build, saves and reloads into it
     ly += 6; this.tipT(g, 'VERSION', x + 10, ly, GOLD, 'left', 'version'); ly += 10;
     { const TB = this.thumb(0); versionPlate(g, x + w/2, ly + Math.round((TB - 14)/2), TB, this.hits, () => this.onVersion && this.onVersion(), T, textWidth); ly += TB + 2; }

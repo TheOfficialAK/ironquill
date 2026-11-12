@@ -609,7 +609,7 @@ function layout(){
   const dpr = window.devicePixelRatio || 1, cw = window.innerWidth, ch = fullHeight();      // (the whole screen, to its foot, as src/boot.js)
   const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
   canvas.width = W; canvas.height = H; canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
-  const ws = Math.max(2, Math.round(W / 390)), us = uiScaleFor(uiScaleOf(W), W, guild);      // (times the player's text size, iq-m5-265: view/uiengine.js)      // (uiScaleOf: Math.max(2, Math.round(W / 293)) * UI_SCALE, shared with the start page)   // world: a wide bird's-eye view; the UI at 0.8 of its old size (more fits on one page)
+  const ws = Math.max(2, Math.round(W / 390)), us = uiScaleFor(uiScaleOf(W), W, guild, dpr);      // (times the player's text size, iq-m5-265: view/uiengine.js)      // (uiScaleOf: Math.max(2, Math.round(W / 293)) * UI_SCALE, shared with the start page)   // world: a wide bird's-eye view; the UI at 0.8 of its old size (more fits on one page)
   world.width = Math.ceil(W / ws); world.height = Math.ceil(H / ws);
   ui.width = Math.ceil(W / us); ui.height = Math.ceil(H / us);
   dev = {W, H, ws, us, dpr, tk: textK(guild)}; hud.cssPx = us / dpr; globalThis.__IQ_THUMB = hud.thumb(0);      // (CSS px a UI unit: the HUD sizes thumb-sized rows by it, iq-m5-215)

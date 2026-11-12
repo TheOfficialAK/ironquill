@@ -1,7 +1,7 @@
 """Contact sheets of every lasting place's inn, tavern and market, before and after (iq-m5-269), from the shots
-tools/shots268.cjs takes (prefixes 'before' and 'after'): outside.png (each inn and tavern from the street), inside.png
+tools/shots269.cjs takes (prefixes 'before' and 'after'): outside.png (each inn and tavern from the street), inside.png
 (peeked into) and market.png. Each tile is the phone's screen below its header and above the tab bar, at 0.6 of its size.
-Usage: python3 tools/sheet268.py <dir>"""
+Usage: python3 tools/sheet269.py <dir>"""
 import os, sys
 from PIL import Image, ImageDraw
 
