@@ -97,9 +97,14 @@ was short and taken once.
   the Cult's threat or rank, never on something that cannot be; about 32 street events in 120 guild-days over 30 kinds
   leaves a dozen unseen by chance. The water's own check (`tools/police/water229.mjs`) plays them.
 
+- **A raid's countdown to take stolen goods back leads nowhere** (the advisor, `src/sim/vault.js`): the treasure room
+  shows how long is left to win back what a raid took, but the revenge raid is M6's, so nothing can be done in the time.
+  Word it as lost (or as "until M6") before players wait on it, or leave it for M6; the user's call.
+
 ### Design questions for the user
 
-- The three above (the rivals at Grade VIII, the end game's world boss, the extra mark that can be lost).
+- The four above (the rivals at Grade VIII, the end game's world boss, the extra mark that can be lost, the raid's
+  countdown) (the rivals at Grade VIII, the end game's world boss, the extra mark that can be lost).
 - **COMPANY in a town opens the town where its camera was left** (at first its square), not on the Company: the card
   says where they are, and tapping a hero follows them. Should COMPANY bring the camera to the Company in a town, as it
   glides to them on the map?
@@ -140,3 +145,16 @@ The user's rule (12 Nov): outside dungeons nothing pans or follows unasked, and 
 | `tools/police/weave275.mjs`, `tools/police/registry.mjs` | the two checks | |
 
 ## The runs
+
+| Run | Result |
+|---|---|
+| `node tools/continuity.mjs 6 20` (before and after the fixes) | no breaks, both times |
+| `node tools/eventseen.mjs 2 60` | 63 of 89 road, street and water events happened; the rest read above |
+| `node tools/storyroad272.mjs 2200 4100 without 250` (stopped at day 2,000, the launch code) | Act II's Blackwater waits for rank C (day 42 to 402), Act III opens day 425, rank B day 976, Emberdeep then the Slag Kings wait for rank A, rank A day 1,960 (level 66), Act III done day 1,966, Act IV's Mire Fane and The White Causeway by day 1,980, then the Ashen Court waits for rank S: as iq-m5-274 measured; Act V's Grade VIII steps are the ones this audit opened (rank S is about day 4,200, so the long road does not reach them in a short run; `weave275.mjs data` proves them open) |
+| `node tools/police.mjs --only=advise --quick` | 0 errors, 8 proposals: the raid's countdown (above), forward camps seldom asked for in the first 30 days, events unseen in 30 days, 101 catalogued things never placed in the sampled places, the props still lit sprites under the sky (bushes and bracken first), three for the crossings (a ferry lantern at dusk, the washed-out stretch on the realm map, gulls and a towpath horse by the decks) |
+| the reach, dead-end, tooltip, handbook checks and the rules ledger | 0 errors; 3 warnings (the handbook page's length above, and the ledger's two notes that M6's giant bosses and the early ideas are not built) |
+| every file parses, the code map, the comment lint | 0 errors |
+| `node tools/determinism.mjs` (after the sim changes) | 25 of 25 same |
+| the two new checks (`weave275.mjs`) | pass on this branch; on the launch build the data check fails with the three Act V steps and the Crypt of Ash, the static one with the map following |
+
+Not run, by the brief: save compatibility (the guild is wiped at launch), the full tier (running in the launch tree).
