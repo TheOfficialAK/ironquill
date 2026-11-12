@@ -136,6 +136,25 @@ export const TOPICS = [
       ['Any of those recruits any good?', 'One. Sat quiet, watched the door. I liked that.']),
     folk: L('The board\'s full of work this week, if you can read.', 'The smith\'s put his best blade on the stand outside.'),
     keeper: L('Take your time. Everything on the shelves is for sale.', 'New stock on the top shelf. Mind your elbows.', 'The board out front is full. Pick something before someone else does.')},
+  /* the trades' goods on show (iq-m5-273): the armourer's harness, the apothecary's bottles and still, the smith's new
+     work, the jeweller's trays, the tailor's bolts, the baker's table, the trading post's shelves */
+  {id: 'displays', feat: ['iq-m5-273'], where: 'town', w: .7,
+    live: (g, o) => { const P = o && o.place && placeById(o.place); if (!P) return null; const ks = ['armoury', 'apothecary', 'smithy', 'jeweller', 'tailor', 'bakery', 'tradepost'].filter(k => (P.services || []).includes(k));
+      return ks.length ? {k: ks[(day(g) + P.name.length) % ks.length], place: P.name} : null; },
+    say: L('armoury|awed|There\'s a full harness on a stand in the armourer\'s. Plume and all.', 'armoury|wry|A barrel of swords by the armourer\'s door, hilts up like a bunch of flowers.',
+      'armoury|Someone\'s polished every helm on the armourer\'s shelves. Twice, by the look.',
+      'apothecary|Bottles behind the apothecary\'s counter, every one a different colour.', 'apothecary|wry|There\'s a skull on the apothecary\'s bench. I hope it\'s for teaching.',
+      'apothecary|The apothecary\'s still was going. Smelled like burnt honey.',
+      'smithy|New horseshoes on the smith\'s board, still black from the fire.', 'smithy|tense|A bar on the smith\'s bench was still glowing. I kept my hands to myself.',
+      'jeweller|awed|Rings on velvet under the jeweller\'s glass. I didn\'t dare breathe on it.', 'tailor|Bolts of cloth to the beams at the tailor\'s. Every colour going.',
+      'bakery|merry|Baskets of loaves out on the baker\'s table. I nearly bought the lot.', 'tradepost|Rope, lanterns, pots. The trading post has a bit of everything on its shelves.'),
+    ex: L(['armoury|Did you see the harness on the stand?', 'I did. I\'d need a year\'s pay and a bigger chest.'], ['apothecary|What do you think\'s in all those bottles?', 'Half of it mends you. I\'d not guess which half.'],
+      ['smithy|Anything good on the smith\'s rack?', 'Good tools, honest work. Nothing I\'d trade for what I carry.'], ['jeweller|Window shopping at the jeweller\'s?', 'Window wishing, more like.'],
+      ['tailor|Shall we get new cloaks while we\'re here?', 'If the tailor takes promises, yes.'], ['bakery|merry|Is that bread I can smell?', 'The whole street can smell it. Come on.']),
+    folk: L('armoury|The armourer\'s put a new harness out. Folk stop to stare at it.', 'apothecary|The apothecary\'s got a fresh row of bottles in. Good for a cough, she says.',
+      'smithy|The smith hung out a new run of shoes this morning.', 'bakery|Get to the baker\'s early. The table\'s bare by noon.', 'Every shop in {place} has its best out today.'),
+    keeper: L('armoury|Every suit on the stands is fitted to order. Try a helm, if you like.', 'apothecary|Mind the bottles. Some of them bite.', 'smithy|New work on the rack. Mind, it\'s still warm.',
+      'jeweller|Look with your eyes, if you please. The trays are counted.', 'tailor|Pick a bolt. I\'ll have it cut by morning.', 'bakery|Straight from the oven. Mind your fingers.', 'tradepost|If it isn\'t on the shelves, I can send for it.')},
   /* epic journeys (iq-m5-187): asked, under way, and remembered */
   {id: 'epic_ask', feat: ['iq-m5-187'], where: 'hall,town,camp', w: 1.6,
     live: g => { const E = g.realm && g.realm.epics; return E && E.ask && !E.on ? {} : null; },
@@ -728,6 +747,7 @@ export const FEATURES = {
   'iq-m5-226': {what: 'a master\'s ways by grade: seen, answered, hurting and its last stand in a fight, and talked over afterwards', topics: ['master_ways'], battle: ['mechCall', 'mechBack', 'mechDone', 'mechDoneBack', 'mechBad', 'fury', 'furyBack']},
   'iq-m5-261': {what: 'a dungeon cleared at Heat 3 or Heat 5, written in the Book of Deeds, talked over for a few days after', topics: ['heat_cleared']},
   'iq-m5-266': {what: 'Charter presets and the Guild\'s Annals: a new page of the Annals, a new Charter', topics: ['annals', 'charter_preset']},
+  'iq-m5-273': {what: 'the trades\' goods on show in their rooms', topics: ['displays']},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
@@ -744,7 +764,7 @@ export const SAMPLES = {
   finder: [{k: 'leaving', guild: 'The Gilded Horn', ours: 'company'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company', s: 'stand', stand: 'Halvard'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company', s: 'standing'}, {k: 'soon', guild: 'The Gilded Horn', ours: 'hall'}, {k: 'queued'}],
   worked: [{land: 'fen'}, {land: 'cinder'}], water: [{}], kit: [{}],
   tac_plan: [{lead: 'Brann'}], beds: [{lodge: 'the bunkhouse', full: true}], muster: [{cap: 'Halvard', order: 'roads', n: 4}],
-  waits: [{k: 'request', rival: 'The Gilded Horn'}, {k: 'path'}], scenes: [{place: 'Greywater'}],
+  waits: [{k: 'request', rival: 'The Gilded Horn'}, {k: 'path'}], scenes: [{place: 'Greywater'}], displays: ['armoury', 'apothecary', 'smithy', 'jeweller', 'tailor', 'bakery', 'tradepost'].map(k => ({k, place: 'Saltmere'})),
   epic_ask: [{}], epic_on: [{low: 'the light'}, {low: null}], epic_done: [{}],
   tenant_news: [{site: 'the Sunken Crypt', k: 'wrong'}, {site: 'the Sunken Crypt', k: 'heard'}],
   road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),

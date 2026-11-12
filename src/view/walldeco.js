@@ -214,6 +214,24 @@ const PIECES = {
     P.ring(1, 12, 14, 3, F); P.ring(0, 12, 2, 20, F); P.ring(14, 12, 2, 20, F); P.ring(0, 29, 16, 3, F);
     for (const x of [3, 7, 11]){ P.r(x, 25, 2, 4, R.iron[2], R.iron[4]); P.p(x, 25, R.iron[0]); } if (v % 2) P.r(6, 26, 3, 3, R.parch[2], R.parch[3]);
     P.r(1, 32, 14, 2, F[1], F[3]); P.r(2, 10, 12, 2, F[2], F[3]); } },
+  // the trades' goods on show (iq-m5-273): blades hung on pegs for sale, a longsword, a falchion and a dagger (v odd: an
+  // arming sword and a long knife), each its guard, grip and pommel
+  wd_blades: {span: 1, hang: [8, 26], draw(P, v){ for (const [y, n, cur] of [[11, 12, 0], [17, 10, 1], [23, 7, 0]]){ const x0 = 2, L = v % 2 && y === 17 ? 11 : n;
+      P.p(4, y - 2, R.oak[2], R.oak[4]); P.p(11, y - 2, R.oak[2], R.oak[4]);
+      for (let x = 0; x < L; x++){ const dy = cur && x > L - 4 ? -1 : 0; P.p(x0 + 3 + x, y + dy, R.steel[1], R.steel[4]); P.p(x0 + 3 + x, y + 1 + dy, R.steel[2], R.steel[4]); }
+      P.r(x0 + 2, y - 1, 1, 4, R.gold[2], R.gold[4]); P.r(x0, y, 2, 2, R.leather[1], R.leather[3]); P.p(x0 - 1, y, R.gold[1], R.gold[4]); }
+    P.outline(); } },
+  // a painted heater shield for sale before two crossed spears, its field and charge by v (a chevron, a pale or a bend)
+  wd_heater: {span: 1, hang: [5, 30], draw(P, v){ const F = [R.red, R.blue, R.green, R.gold][v % 4], C = [R.cream, R.gold, R.cream, R.red][v % 4], ch = (v >> 2) % 3;
+    P.line(1, 5, 14, 29, R.oak[1], R.oak[3]); P.line(14, 5, 1, 29, R.oak[2], R.oak[4]); P.r(0, 4, 2, 2, R.steel[1], R.steel[4]); P.r(14, 4, 2, 2, R.steel[1], R.steel[4]);
+    for (let y = 0; y < 14; y++){ const half = y < 8 ? 5 : Math.max(1, 5 - Math.ceil((y - 7)*.8)); for (let x = -half; x < half; x++){ const X = 8 + x, Y = 11 + y;
+      const on = ch === 0 ? Math.abs(y - 6 - Math.abs(x + .5)*.9) < 1.3 : ch === 1 ? Math.abs(x + .5) < 1.6 : Math.abs(x - y + 6) < 1.4;
+      P.p(X, Y, on ? C[1] : (x < -half + 1 ? F[0] : x >= half - 1 ? F[2] : F[1]), F[3]); } }
+    P.r(7, 16, 2, 2, R.iron[1], R.iron[4]); P.outline(); } },
+  // the smith's board of work: horseshoes on their nails in two rows, a pair of new hinges and a latch
+  wd_shoes: {span: 1, hang: [12, 26], draw(P, v){ P.r(1, 12, 14, 13, R.oak[2], R.oak[4]); P.r(1, 12, 14, 1, R.oak[1], R.oak[4]); P.r(1, 18, 14, 1, R.oak[3]);
+    for (const [x, y] of [[2, 14], [6, 14], [10, 14], [3, 20], [7, 20]]){ P.r(x, y, 1, 4, R.iron[1], R.iron[4]); P.r(x + 2, y, 1, 4, R.iron[2], R.iron[4]); P.p(x + 1, y + 3, R.iron[2], R.iron[4]); P.p(x + 1, y - 1, R.iron[3]); }
+    P.r(11, 20, 3, 1, R.iron[1], R.iron[4]); P.r(11, 22, 3, 1, R.iron[2], R.iron[4]); P.p(11, 21, R.iron[3]); P.outline(); } },
   wd_panel: {span: 1, hang: [20, 44], draw(P, v){ P.r(0, 20, 16, 24, R.dark[1], R.dark[3]); P.r(0, 20, 16, 1, R.gold[1], R.gold[3]); P.r(0, 21, 16, 1, R.dark[0]);
     for (const x0 of [1, 9]){ P.r(x0, 23, 6, 17, R.oak[2]); P.r(x0, 23, 6, 1, R.oak[1]); P.r(x0, 23, 1, 17, R.oak[1]); P.r(x0 + 5, 23, 1, 17, R.oak[3]); for (let y = 25; y < 38; y += 2) P.p(x0 + 2 + (y >> 1) % 2, y, R.oak[3]); }
     if (v % 2){ P.r(5, 26, 6, 4, R.gold[1], R.gold[3]); P.r(6, 27, 4, 1, R.gold[3]); } P.r(0, 41, 16, 3, R.dark[2], R.dark[3]); } }};

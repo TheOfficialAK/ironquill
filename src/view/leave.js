@@ -28,6 +28,8 @@ export const LEAVE = {
   hold: [1.1, 1.9], // s the group stands gathered before setting out
   arriveHold: [1.2, 2.2],
   gap: .65,         // s between each setting out in file
+  stuck: 3,         // s a walker on its way to its place may make no headway (pushed back by someone standing there) before it stops where it is, if near (iq-m5-273)
+  stuckNear: 2.6,   // tiles: near enough to stand with the group where it is
   hurry: 45,        // s: past this the last ones hurry along (a run)
   cap: 90,          // s: the whole tail never longer (at the town's pace under two game hours)
   walk: 1.35, run: 2.4, hurt: .8,      // tiles a second (the wounded helped along: the group keeps to their pace)
@@ -155,6 +157,9 @@ export function leaveTick(map, A, dt){
       for (const w of M){ const L = w.leave; if (busy(A, w)){ all = false; continue; }
         if (L.state === 'go'){ if (!inView(w.x, w.y) && !inView(L.slot[0], L.slot[1])){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; w.path = null; L.state = 'there'; }
           else { if (!w.path){ w.path = pathTo(A, w, L.slot[0], L.slot[1]); if (!inView(w.x, w.y)) skipAhead(w, inView); } L.words = Math.hypot(w.x - L.slot[0], w.y - L.slot[1]) > 6 ? LEAVE_WORDS.break : LEAVE_WORDS.gather; if (stepAlong(w, hurry ? LEAVE.run : w.hurt ? LEAVE.hurt : LEAVE.walk, dt) || Math.hypot(w.x - L.slot[0], w.y - L.slot[1]) < .2){ L.state = 'there'; w.path = null; } } }
+        if (L.state === 'go'){ const d0 = Math.hypot(w.x - L.slot[0], w.y - L.slot[1]);      // no headway (the crowd pushing it back off a place someone stands on): stand where it is, near, or find the way again
+          if (L.best == null || d0 < L.best - .05){ L.best = d0; L.stuckT = 0; } else if ((L.stuckT = (L.stuckT || 0) + dt) > LEAVE.stuck){ L.stuckT = 0; L.best = null;
+            if (d0 < LEAVE.stuckNear){ L.slot = [w.x, w.y]; w.path = null; L.state = 'there'; } else w.path = pathTo(A, w, L.slot[0], L.slot[1]); } }
         if (L.state === 'there'){ faceGate(w, G); L.words = LEAVE_WORDS.wait; if (w.anim) w.anim.work = null; }
         if (L.state !== 'there' || Math.hypot(w.x - L.slot[0], w.y - L.slot[1]) > LEAVE.near + .8) all = false; }
       if (!all && grp.t > LEAVE_TALK.waitAfter){ const there = M.find(w => w.leave && w.leave.state === 'there'); if (there) talk(A, grp, 'wait', there); }

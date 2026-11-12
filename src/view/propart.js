@@ -2333,6 +2333,162 @@ Object.assign(MODELS, {
     s.push(box(.26, y1 - .06, 9, .74, y1 - .02, 10.2, 'iron', {noLine: true}), box(.2, y1, 0, .8, y1 + .12, 1.4, 'slime'), ell(.5, .58, .1, .3, .2, .5, 'dwater', {noShadow: true, noLine: true}), box(.44, y1 - .02, .4, .56, .52, 1, 'dwater', {noShadow: true, noLine: true}));
     return {w: 1, h: 1, solids: s}; }});
 
+/* ------------------------------------------------------------------ the trades' goods on show (iq-m5-273)
+   The user, 12 Nov: "places get displays like a blacksmith or armour shop would ... stuff on display. or in an apothecary
+   have potions or scientific stuff". Each trade's room shows what it sells, read at a glance from the peek and when heroes
+   are inside: the armourer's full harness on stands, a table with a helm and a breastplate, shelves of helms and
+   gauntlets, polearms, hammers and axes racked, a barrel of swords; the smith's finished tools hung and racked and his
+   pieces cooling on a bench, one still glowing; the apothecary's shelves of coloured bottles and jars, a still with its
+   glass over a coal, the bench with its mortar, scale and skull; the jeweller's velvet trays under a propped glass lid;
+   the tailor's bolts in their pigeonholes and garments on a rail; the baker's table of baskets; the trader's shelves of
+   goods by kind. Each 1x1, built as drawn with its back to -y and its front to +y (turned and lit again for the west wall
+   by turnModel), measured against a person (src/world/rules.js SCALE), placed by view/citymap.js enrich (DISPLAY). */
+Object.assign(MAT, {
+  copper: {r: R5('#f6c08a', '#e09260', '#bc6c40', '#8e4c2c', '#5e301c')},
+  velvet: {r: R5('#c4506a', '#9a3450', '#74223c', '#52162a', '#340c1c')}, velvetb: {r: R5('#6a78c4', '#4a589e', '#343e7a', '#242a58', '#161a3a')},
+  glass: {r: R5('#f2fbff', '#cfe8f4', '#a4cce2', '#78a4c4', '#4e7698')},
+  pgreen: {r: R5('#c8f4a0', '#86d866', '#4ea844', '#2e7a34', '#1c5026')}, pred: {r: R5('#ffb0a8', '#f06a6a', '#c4384a', '#8e2238', '#5a1428')},
+  pblue: {r: R5('#c0e4ff', '#7ab4f4', '#4a7ed6', '#3054a4', '#1e3470')}, pviolet: {r: R5('#e6c4ff', '#b888ee', '#8a5ac8', '#603c9a', '#3e2468')},
+  pamber: {r: R5('#fff0b0', '#f6c860', '#d8962e', '#a46a1e', '#6c4412')}, hotiron: {r: R5('#fff0b0', '#ffc04a', '#f27a2a', '#c04418', '#7a2410'), glow: 1}});
+const TABARD = ['red', 'blue', 'green', 'purple', 'ochre', 'crimson', 'navy', 'teal'];
+const POTION = ['pgreen', 'pred', 'pblue', 'pviolet', 'pamber', 'pgreen', 'clay', 'pred', 'cream', 'pblue'];
+/* a standing set of shelves (1x1, its back to the wall): two sides, a back, the boards at the heights given */
+const shelves = (zs, m, s) => { const top = zs[zs.length - 1] + 1.4; s.push(box(.06, .06, 0, .94, .11, top, m), box(.06, .06, 0, .12, .44, top, m), box(.88, .06, 0, .94, .44, top, m));
+  for (const z of zs) s.push(box(.06, .1, z, .94, .44, z + 1.4, m)); return top + 1.4; };
+/* a bottle, flask or jar standing at (x, y, z), by its kind; the cork or lid on it */
+const bottle = (x, y, z, k, m, s) => { const cork = (z1) => s.push(cyl(x, y, .02, z1, z1 + 1, 'leather', {noLine: true}));
+  if (k === 0){ s.push(sph(x, y, z + 2.1, 2.1, m), cyl(x, y, .02, z + 4, z + 5.6, 'glass', {noLine: true})); cork(z + 5.6); }
+  else if (k === 1){ s.push(cyl(x, y, .045, z, z + 4.6, m), cone(x, y, .045, .02, z + 4.6, z + 6, m, {noLine: true})); cork(z + 6); }
+  else if (k === 2){ s.push(cyl(x, y, .06, z, z + 3.6, m), cyl(x, y, .066, z + 3.6, z + 4.4, m === 'clay' ? 'oak' : 'clay', {noLine: true})); }
+  else { s.push(box(x - .04, y - .04, z, x + .04, y + .04, z + 4, m), cyl(x, y, .018, z + 4, z + 5.2, 'glass', {noLine: true})); cork(z + 5.2); } };
+/* a horseshoe hung on a peg or laid flat: three short rods in a U */
+const shoe = (x, y, z, flat, s) => { if (flat){ s.push(rod([x - .05, y + .05, z], [x - .05, y - .04, z], .7, 'iron', {noLine: true}), rod([x + .05, y + .05, z], [x + .05, y - .04, z], .7, 'iron', {noLine: true}), rod([x - .05, y - .05, z], [x + .05, y - .05, z], .7, 'iron', {noLine: true})); }
+  else s.push(rod([x - .05, y, z + 3.4], [x - .05, y, z + .6], .7, 'iron', {noLine: true}), rod([x + .05, y, z + 3.4], [x + .05, y, z + .6], .7, 'iron', {noLine: true}), rod([x - .05, y, z + .4], [x + .05, y, z + .4], .7, 'iron', {noLine: true})); };
+/* a helm by its kind: a kettle hat with its brim (0), a pointed bascinet with its visor's slit (1), a great helm (2) */
+const helm = (x, y, z, k, m, s) => { if (k === 0) s.push(cyl(x, y, .12, z, z + .9, m), ell(x, y, z + .9, .08, .08, 3.4, m, {cut: [box(x - .2, y - .2, z - 6, x + .2, y + .2, z + .9, m)]}));
+  else if (k === 1) s.push(cone(x, y, .085, .02, z, z + 6, m), box(x - .05, y + .07, z + 2.2, x + .05, y + .09, z + 2.9, 'soot', {noLine: true}));
+  else s.push(cyl(x, y, .08, z, z + 5, m), ell(x, y, z + 5, .08, .08, 1.2, m), box(x - .055, y + .065, z + 2.8, x + .055, y + .085, z + 3.5, 'soot', {noLine: true})); };
+Object.assign(MODELS, {
+  // a full harness on its stand (1x1, its back to the wall): sabatons, greaves and knees, the cuisses under a fauld, the
+  // tabard in a colour, the breastplate, pauldrons, arms and gauntlets, the gorget and a helm with its slit; the metal by v
+  // & 3 (bright steel with a plume, blackened iron, steel trimmed in gilt, latten), the tabard by v >> 2
+  suitstand: (v) => { const k = v & 3, m = ['steel', 'iron', 'steel', 'copper'][k], t = TABARD[(v >> 2) % TABARD.length], s = [box(.22, .36, 0, .78, .64, 1.6, 'oak'), cyl(.5, .44, .03, 1.6, 30, 'oak')];
+    for (const x of [.41, .59]) s.push(box(x - .05, .44, 1.6, x + .05, .64, 3.4, m), cyl(x, .5, .05, 3.4, 12, m), sph(x, .53, 12.4, 1.5, m), cyl(x, .5, .06, 13, 18, m));
+    s.push(cone(.5, .5, .2, .16, 16.5, 20.5, m), box(.41, .6, 9.5, .59, .63, 20.5, t, {noLine: true}), cone(.5, .5, .14, .17, 20, 24.5, m), ell(.5, .5, 25, .17, .12, 5, m));
+    s.push(box(.33, .38, 20, .67, .62, 21.2, 'leather', {noLine: true}), sph(.5, .62, 20.6, .9, 'gold', {noLine: true}));
+    for (const x of [.3, .7]) s.push(ell(x, .5, 28.6, .09, .1, 2.6, m), rod([x, .5, 27.5], [x + (x < .5 ? -.02 : .02), .54, 19.5], 1.4, m), sph(x + (x < .5 ? -.02 : .02), .55, 18.6, 1.6, m));
+    s.push(cyl(.5, .5, .07, 29.5, 31.5, m)); helm(.5, .5, 31.5, 1 + (k & 1), m, s);
+    if (k === 0) s.push(ell(.5, .47, 39.6, .035, .11, 2.6, t === 'red' ? 'cream' : 'red', {noLine: true}));
+    if (k === 2) s.push(box(.36, .61, 23, .64, .63, 24, 'gold', {noLine: true}), cone(.5, .5, .03, .005, 37.5, 40, 'gold', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // the armourer's display table (1x1, free): a board at a belt's height under a cloth, a helm, a breastplate on its little
+  // stand and a pair of gauntlets laid by them
+  armstable: (v) => { const T = 10, s = [box(.06, .14, T - 1.6, .94, .86, T, 'oak')]; for (const x of [.12, .88]) for (const y of [.2, .8]) s.push(box(x - .04, y - .04, 0, x + .04, y + .04, T - 1.6, 'oak'));
+    s.push(box(.1, .3, T, .9, .7, T + .4, v % 2 ? 'velvetb' : 'velvet', {noLine: true}), box(.1, .66, T - 3, .9, .7, T, v % 2 ? 'velvetb' : 'velvet', {noLine: true}));
+    helm(.28, .48, T + .4, v % 3, 'steel', s);
+    s.push(cyl(.66, .46, .02, T + .4, T + 3, 'oak'), ell(.66, .46, T + 7.4, .15, .08, 4.6, 'steel'), box(.56, .53, T + 5.6, .76, .55, T + 6.2, 'gold', {noLine: true}));
+    for (const [x, y] of [[.44, .72], [.54, .76]]) s.push(box(x - .04, y - .05, T + .4, x + .04, y + .05, T + 2, 'iron'));
+    return {w: 1, h: 1, solids: s, dims: {top: T}}; },
+  // shelves of helms and gauntlets (1x1, its back to the wall): helms of three kinds on the upper boards, gauntlets and a
+  // mail coif below
+  helmshelf: (v) => { const s = [], zs = [1, 12, 23]; shelves(zs, 'oak', s);
+    for (let i = 0; i < 3; i++){ const x = .24 + i*.26, k = (i + v) % 3; helm(x, .27, 24.4, k, i === 1 && v % 2 ? 'iron' : 'steel', s); helm(x, .27, 13.4, (k + 1) % 3, 'steel', s); }
+    for (const x of [.26, .44, .62, .78]) s.push(box(x - .05, .2, 2.4, x + .05, .36, 4.6, x > .5 ? 'iron' : 'steel'));
+    return {w: 1, h: 1, solids: s}; },
+  // a rack of polearms (1x1, its back to the wall): a halberd, a glaive, a bill and a spear stood in it, and on the front
+  // rail a warhammer and two axes hung by their hafts
+  polerack: (v) => { const s = [box(.06, .3, 0, .94, .62, 2, 'oak'), box(.08, .3, 2, .14, .38, 30, 'oak'), box(.86, .3, 2, .92, .38, 30, 'oak'), box(.06, .3, 27, .94, .38, 29.4, 'oak'), box(.08, .54, 13, .92, .6, 14.6, 'oak')];
+    const pole = (x, h) => s.push(rod([x, .36, 2], [x, .32, h], .75, 'oak'));
+    pole(.22, 44); s.push(obox([.27, .32, 40], [1, 0, 0], [0, 1, 0], [0, 0, 1], .09*K, .5, 3.8, 'steel'), cone(.22, .32, .02, 0, 44, 49, 'steel'), box(.15, .31, 40.5, .2, .33, 41.5, 'steel', {noLine: true}));
+    pole(.4, 42); s.push(obox([.42, .32, 44.5], [0, 0, 1], [0, 1, 0], [1, 0, 0], 4.8, .5, .05*K, 'steel'));
+    pole(.58, 40); s.push(obox([.6, .32, 42], [0, 0, 1], [0, 1, 0], [1, 0, 0], 3.2, .35, .04*K, 'steel'), cone(.58, .32, .016, 0, 44, 46, 'steel', {noLine: true}));
+    pole(.76, 38); s.push(cone(.76, .32, .03, 0, 38, 44, 'steel'));
+    s.push(rod([.3, .62, 14], [.3, .64, 4], .7, 'oak'), box(.25, .6, 14, .35, .66, 17, 'iron'), rod([.5, .62, 14], [.5, .64, 4.5], .7, 'oak'), obox([.53, .64, 15], [1, 0, 0], [0, 1, 0], [0, 0, 1], .05*K, .4, 2.4, 'steel'));
+    s.push(rod([.7, .62, 14], [.7, .64, 5], .7, 'oak'), obox([.73, .64, 15.4], [1, 0, 0], [0, 1, 0], [0, 0, 1], .05*K, .4, 2, v % 2 ? 'iron' : 'steel'));
+    return {w: 1, h: 1, solids: s}; },
+  // a barrel of swords (1x1, free): an open cask, its hoops, five swords stood in it hilt up and a little askew
+  swordbarrel: (v) => { const s = [cyl(.5, .5, .24, 0, 14, 'oak', {cut: [cyl(.5, .5, .2, 1.5, 30, 'oak')]}), cyl(.5, .5, .25, 2, 3, 'iron', {noLine: true}), cyl(.5, .5, .25, 11, 12, 'iron', {noLine: true}), cyl(.5, .5, .2, 0, 10, 'dark', {noShadow: true, noLine: true})];
+    for (const [x, y, lean] of [[.4, .42, -.04], [.58, .44, .03], [.48, .56, .0], [.36, .58, -.03], [.62, .6, .05]]){ const tx = x + lean, ty = y - .02, z0 = 8;
+      s.push(rod([x, y, z0], [tx, ty, 17], .55, 'steel', {noLine: true}), obox([tx, ty, 17.4], [1, 0, 0], [0, 1, 0], [0, 0, 1], .08*K, .5, .6, 'iron'), rod([tx, ty, 18], [tx + lean*.4, ty, 22], .7, 'leather'), sph(tx + lean*.5, ty, 22.8, 1.1, v % 2 ? 'iron' : 'gold')); }
+    return {w: 1, h: 1, solids: s}; },
+  // the smith's rack of finished work (1x1, its back to the wall): a frame of two rails, hammers, tongs, a sickle and an
+  // axe hung from the top rail, horseshoes on pegs along the lower
+  toolrack: (v) => { const s = [box(.06, .08, 0, .12, .2, 32, 'oak'), box(.88, .08, 0, .94, .2, 32, 'oak'), box(.06, .1, 29, .94, .2, 31, 'oak'), box(.06, .1, 15, .94, .2, 16.6, 'oak')];
+    s.push(rod([.22, .24, 29], [.22, .24, 19], .7, 'oak'), box(.17, .21, 17.6, .27, .27, 19.6, 'iron'));
+    s.push(rod([.36, .24, 29], [.33, .24, 18], .5, 'iron', {noLine: true}), rod([.38, .24, 29], [.41, .24, 18], .5, 'iron', {noLine: true}));
+    s.push(rod([.54, .24, 29], [.54, .24, 21], .6, 'oak'), obox([.58, .24, 21], [.7, 0, -.7], [0, 1, 0], [.7, 0, .7], .1*K, .3, .7, 'steel'));
+    s.push(rod([.74, .24, 29], [.74, .24, 19], .7, 'oak'), obox([.78, .25, 20], [1, 0, 0], [0, 1, 0], [0, 0, 1], .05*K, .4, 2.2, 'steel'));
+    for (const x of [.24, .42, .6, .78]) shoe(x, .22, 10.5 + (x*10 % 2), false, s);
+    if (v % 2) s.push(box(.2, .12, 0, .8, .36, 5, 'wood'), box(.24, .14, 5, .5, .34, 6.2, 'iron'));
+    return {w: 1, h: 1, solids: s}; },
+  // the cooling bench (1x1, free): a low iron-topped bench, a new blade and horseshoes laid out, one bar still glowing
+  cooltable: (v) => { const T = 8, s = [box(.08, .2, T - 1.4, .92, .8, T, 'oak'), box(.1, .22, T, .9, .78, T + .5, 'iron', {noLine: true})];
+    for (const x of [.14, .86]) for (const y of [.26, .74]) s.push(box(x - .04, y - .04, 0, x + .04, y + .04, T - 1.4, 'oak'));
+    s.push(box(.18, .34, T + .5, .74, .4, T + 1.3, 'steel'), box(.74, .32, T + .5, .82, .42, T + 1.5, 'iron'));
+    shoe(.3, .6, T + .9, true, s); shoe(.5, .62, T + .9, true, s);
+    s.push(box(.64, .54, T + .5, .86, .62, T + 1.4, 'hotiron', {noShadow: true}));
+    if (v % 2) s.push(rod([.16, .7, T + 1], [.4, .74, T + 1], .6, 'iron', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // the apothecary's shelves (1x1, its back to the wall): three boards of bottles, flasks and jars in their colours
+  potionshelf: (v) => { const s = [], zs = [1, 12, 23, 33], m0 = v % 2 ? 'oak' : 'wood';
+    s.push(box(.06, .08, 0, .12, .42, 34.4, m0), box(.88, .08, 0, .94, .42, 34.4, m0)); for (const z of zs) s.push(box(.06, .1, z, .94, .42, z + 1.2, m0));      // (open-backed: the bottles stand out against the wall)
+    for (let j = 1; j < zs.length; j++){ let x = .22; for (let i = 0; x < .8; i++){ const h = hh(i, j, v + 7), k = [0, 0, 1, 2, 3][Math.floor(h*5)], m = POTION[(i*3 + j*5 + v) % POTION.length];
+      if (k === 0) s.push(sph(x, .27, zs[j - 1] + 3.8, 2.6, m), cyl(x, .27, .022, zs[j - 1] + 6, zs[j - 1] + 7.8, 'glass', {noLine: true}), cyl(x, .27, .026, zs[j - 1] + 7.8, zs[j - 1] + 8.8, 'leather', {noLine: true}));
+      else bottle(x, .27, zs[j - 1] + 1.2, k, m, s); x += .19; } }
+    return {w: 1, h: 1, solids: s}; },
+  // the still (1x1, free): a squat stone hearth with a coal glowing in its mouth, the copper pot on it, the glass head,
+  // the long arm down to the receiving flask on its stand, a drop in it
+  alembic: (v) => { const s = [box(.18, .26, 0, .58, .66, 9, 'stone'), box(.3, .64, 2, .46, .67, 6, 'hotiron', {noShadow: true, noLine: true}), cyl(.38, .46, .16, 9, 10.4, 'iron')];
+    s.push(ell(.38, .46, 14.6, .16, .16, 4.8, 'copper', {cut: [box(-1, -1, -20, 2, 2, 10.4, 'copper')]}), cyl(.38, .46, .045, 19, 21, 'copper'), ell(.38, .46, 22.6, .065, .065, 2.2, 'glass'));
+    s.push(rod([.42, .47, 23], [.72, .5, 15.4], .5, 'copper', {noLine: true}), cyl(.78, .52, .08, 0, 9, 'oak'), box(.68, .42, 9, .88, .62, 10, 'oak'), sph(.78, .52, 12.4, 2.4, v % 2 ? 'pgreen' : 'pamber'), cyl(.78, .52, .02, 14.4, 16.4, 'glass', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // the apothecary's bench (1x1, free): its board at a belt's height, the mortar and pestle, a brass scale with its pans,
+  // a skull, flasks and an open book
+  herbtable: (v) => { const T = 10, s = [box(.06, .14, T - 1.6, .94, .86, T, 'wood')]; for (const x of [.12, .88]) for (const y of [.2, .8]) s.push(box(x - .04, y - .04, 0, x + .04, y + .04, T - 1.6, 'wood'));
+    s.push(cone(.24, .64, .07, .09, T, T + 3, 'stone', {cut: [cone(.24, .64, .05, .07, T + 1, T + 6, 'stone')]}), rod([.24, .64, T + 1.5], [.3, .58, T + 6], .7, 'pale'));
+    s.push(cyl(.5, .34, .06, T, T + .6, 'gold'), cyl(.5, .34, .012, T + .6, T + 8, 'gold', {noLine: true}), rod([.38, .34, T + 8], [.62, .34, T + 8], .45, 'gold', {noLine: true}),
+      cyl(.38, .34, .05, T + 4.4, T + 5, 'gold', {noLine: true}), cyl(.62, .34, .05, T + 4.8, T + 5.4, 'gold', {noLine: true}));
+    skull(.76, .32, T + 2.1, 2.2, s);
+    bottle(.42, .66, T, 0, v % 2 ? 'pblue' : 'pred', s); bottle(.56, .7, T, 1, 'pgreen', s);
+    s.push(box(.64, .56, T, .78, .78, T + .8, 'cream'), box(.78, .56, T, .9, .78, T + .9, 'cream'), box(.76, .58, T + .8, .8, .76, T + 1.1, 'leather', {noLine: true}));
+    return {w: 1, h: 1, solids: s, dims: {top: T}}; },
+  // the jeweller's case (1x1, its back to the wall): an oak case at a counter's height, velvet trays of rings, gems and a
+  // gold chain, its glass lid propped open behind them
+  jewelcase: (v) => { const T = 13, vel = v % 2 ? 'velvetb' : 'velvet', s = [box(.08, .16, 0, .92, .84, T, 'oak'), box(.06, .14, T, .94, .86, T + 1.2, 'oak')];
+    s.push(box(.12, .2, T + 1.2, .5, .8, T + 1.8, vel, {noLine: true}), box(.52, .2, T + 1.2, .88, .8, T + 1.8, vel === 'velvet' ? 'velvetb' : 'velvet', {noLine: true}));
+    for (const [x, y] of [[.2, .34], [.32, .34], [.44, .34], [.2, .56], [.32, .56], [.44, .56]]) s.push(cyl(x, y, .03, T + 1.8, T + 2.6, 'gold', {noLine: true, cut: [cyl(x, y, .015, T, T + 4, 'gold')]}));
+    const G = ['glassrose', 'glassteal', 'glassamber'];
+    for (let i = 0; i < 6; i++){ const x = .6 + (i % 3)*.1, y = .34 + Math.floor(i/3)*.18; s.push(sph(x, y, T + 2.6, 1, G[(i + v) % 3], {noLine: true})); }
+    for (let i = 0; i < 7; i++){ const a = i/6*Math.PI; s.push(sph(.32 + Math.cos(a)*.16, .72 - Math.sin(a)*.06, T + 2.1, .5, 'gold', {noLine: true, noShadow: true})); }
+    s.push(obox([.5, .2, T + 5], [1, 0, 0], [0, -.4, .92], [0, -.92, -.4], .38*K, 3.8, .3, 'lampglass', {noLine: true}), box(.12, .1, T + 1.2, .88, .16, T + 1.8, 'oak', {noLine: true}));
+    return {w: 1, h: 1, solids: s, dims: {counter: T}}; },
+  // the tailor's bolts (1x1, its back to the wall): pigeonholes of oak, a bolt of cloth lying in each in its colour
+  boltrack: (v) => { const s = [], zs = [1, 10, 19, 28]; shelves(zs, 'oak', s); for (const x of [.36, .64]) s.push(box(x - .02, .08, 1, x + .02, .42, 28, 'oak', {noLine: true}));
+    const C = ['red', 'blue', 'cream', 'green', 'ochre', 'purple', 'crimson', 'teal', 'navy', 'saffron', 'wool', 'russet'];
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++){ const x = .235 + i*.265, z = zs[j] + 1.4, m = C[(i + j*3 + v*5) % C.length]; s.push(rod([x, .14, z + 2.3], [x, .42, z + 2.3], 2.2, m)); }
+    return {w: 1, h: 1, solids: s}; },
+  // a rail of garments (1x1, its back to the wall): two posts and a pole, cloaks and a tunic hung from it on pegs
+  garmentrail: (v) => { const s = [box(.08, .3, 0, .14, .4, 32, 'oak'), box(.86, .3, 0, .92, .4, 32, 'oak'), box(.06, .28, 0, .16, .42, 1.4, 'oak'), box(.84, .28, 0, .94, .42, 1.4, 'oak'), rod([.1, .35, 30], [.9, .35, 30], .9, 'oak')];
+    const C = ['red', 'green', 'blue', 'ochre', 'purple', 'cream', 'russet', 'navy'];
+    for (let i = 0; i < 3; i++){ const x = .28 + i*.22, m = C[(i + v*3) % C.length];
+      if (i === 1) s.push(box(x - .08, .31, 14, x + .08, .4, 28.6, m), box(x - .13, .31, 22, x + .13, .4, 28, m));
+      else s.push(cone(x, .36, .1, .05, 8, 28.6, m)); s.push(cyl(x, .35, .015, 28.6, 30, 'iron', {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
+  // the baker's table (1x1, free): its board at a belt's height, a basket of loaves, a cob, a pie and a row of buns
+  breadtable: (v) => { const T = 10, s = [box(.06, .14, T - 1.6, .94, .86, T, 'wood'), box(.08, .16, T, .92, .84, T + .3, 'cream', {noLine: true})]; for (const x of [.12, .88]) for (const y of [.2, .8]) s.push(box(x - .04, y - .04, 0, x + .04, y + .04, T - 1.6, 'wood'));
+    s.push(cyl(.3, .4, .17, T + .3, T + 3.6, 'straw', {cut: [cyl(.3, .4, .14, T + 1.2, T + 8, 'straw')]})); for (const [x, y] of [[.24, .36], [.36, .38], [.3, .46]]) s.push(ell(x, y, T + 3.4, .08, .05, 1.8, 'bread'));
+    s.push(ell(.7, .36, T + 1.6, .12, .12, 2.6, 'bread'), cyl(.66, .64, .13, T + .3, T + 2, v % 2 ? 'pumpkin' : 'bread'), box(.6, .6, T + 2, .72, .68, T + 2.3, 'cream', {noLine: true}));
+    for (let i = 0; i < 3; i++) s.push(sph(.24 + i*.11, .7, T + 1.2, 1.2, 'bread'));
+    return {w: 1, h: 1, solids: s, dims: {top: T}}; },
+  // a trader's shelves (1x1, its back to the wall): goods by kind on three boards: pots and jars, coils of rope and folded
+  // cloth, lanterns and small crates (v picks the order)
+  goodsshelf: (v) => { const s = [], zs = [1, 12, 23]; shelves(zs, 'wood', s); const row = (k, z) => {
+      if (k === 0) for (const x of [.22, .42, .62, .8]) s.push(sph(x, .26, z + 2.4, 2.4, 'clay'), cyl(x, .26, .03, z + 4.4, z + 5.4, 'clay', {noLine: true}));
+      else if (k === 1){ for (const x of [.24, .46]) s.push(cyl(x, .26, .09, z, z + 2.4, 'rope', {cut: [cyl(x, .26, .04, z - 1, z + 5, 'rope')]})); s.push(box(.58, .16, z, .84, .38, z + 1.6, 'red'), box(.6, .17, z + 1.6, .82, .37, z + 3.2, 'blue'), box(.58, .16, z + 3.2, .84, .38, z + 4.4, 'cream')); }
+      else { for (const x of [.24, .48]) s.push(box(x - .06, .2, z, x + .06, .32, z + 4.6, 'iron'), box(x - .045, .21, z + .8, x + .045, .31, z + 3.8, 'lampglass', {noLine: true}), cone(x, .26, .07, .02, z + 4.6, z + 6, 'iron', {noLine: true})); crate(.62, .16, z, .22, 6.6, s); } };
+    for (let j = 0; j < 3; j++) row((j + v) % 3, zs[j] + 1.4);
+    return {w: 1, h: 1, solids: s}; }});
+
 
 function scaleZ(S, f){ return S.map(q => { const t = Object.assign({}, q); t.bb = [q.bb[0], q.bb[1], q.bb[2]*f, q.bb[3], q.bb[4], q.bb[5]*f];
   if (q.k === 'poly') t.pl = q.pl.map(([a, b, c, d]) => { const l = Math.hypot(a, b, c/f); return [a/l, b/l, c/f/l, d/l]; });
