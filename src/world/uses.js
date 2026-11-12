@@ -58,6 +58,7 @@ export const USES = {
   fishslab: U('wipe', .38, 'fish gutted and laid out on it', {by: 'fish|trader|seller|stallholder', folk: true}),
   // shops, stalls and goods
   stall: U('browse', .4, 'its goods set out by the stallholder', {side: 'front', by: SHOP + '|fruit|cloth', folk: true}), booth: U('browse', .4, 'its goods set out', {side: 'front', by: SHOP + '|fruit|cloth|fish', folk: true}),
+  trestle: U('browse', .4, 'its goods set out on the boards', {side: 'front', by: SHOP + '|fruit|cloth|fish', folk: true}), tradebooth: U('browse', .4, 'its goods set out under the shutter', {side: 'front', by: SHOP + '|fruit|cloth|fish', folk: true}),      /* (a place's own stalls, iq-m5-269) */
   marketcart: U('browse', .4, 'its goods set out on the tailboard', {by: SHOP + '|fruit|carter', folk: true}),
   f_stall_r: U('browse', .4, 'its goods set out', {by: SHOP + '|fish|sailor', folk: true}), f_stall_g: U('browse', .4, 'its goods set out', {by: SHOP + '|fish', folk: true}), f_stall_b: U('browse', .4, 'its goods set out', {by: SHOP + '|fish|sailor', folk: true}), f_stall_y: U('browse', .4, 'its goods set out', {by: SHOP + '|fish', folk: true}),
   baskets: U('rummage', .25, 'picked through', {by: SHOP + '|fruit|stallholder', folk: true}),

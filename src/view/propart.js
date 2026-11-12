@@ -14,6 +14,7 @@
 import { hashSeed } from '../sim/rng.js';
 import { footOf, modelOf, rotOf, lookOf } from '../world/catalogue.js';
 import { PixelLru } from '../gfx/lru.js';
+import { stallDecode } from '../world/identity.js';      // a place's own stalls: cloth, shape, goods (iq-m5-269)
 import { SHADE, blurA, shadeCanvas } from '../gfx/shade.js';
 
 const TW = 16, TH = 8, K = 19.6;                  // K: a tile's length in z pixels, so round things stay round
@@ -64,7 +65,13 @@ const MAT = {
   // the Cinder Reach's own stall cloths (iq-m5-145, Cinderhold's proposal of iq-m5-085): dyes that keep in a soot-laden
   // air, madder, bottle green, woad, plum, rust and an ash-grey linen, a step or two darker than the lowland's (cindered)
   cred: {r: R5('#a4584a', '#844034', '#642e28', '#46201e', '#2c1416')}, cgreen: {r: R5('#6a8058', '#4c6240', '#384a30', '#283624', '#1a2418')},
-  cblue: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c')}, cpurple: {r: R5('#82688c', '#644e70', '#4a3a54', '#34283c', '#221a28')},
+  cblue: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c')},
+  // a place's own stall cloths (iq-m5-269, src/world/identity.js CLOTHS): a port's navy and sailcloth, the fen's olive and
+  // russet, the north's undyed wool with madder and crimson, the capital's saffron and teal
+  navy: {r: R5('#5a70a8', '#3e5288', '#2c3c68', '#1e2a4a', '#141c30')}, sail: {r: R5('#fbf8ee', '#ece6d4', '#d2c8b0', '#aa9e86', '#7a705e')},
+  teal: {r: R5('#6ab4ac', '#46928c', '#32706c', '#22504e', '#163432')}, olive: {r: R5('#a6a466', '#86844a', '#666436', '#484626', '#2e2c18')},
+  russet: {r: R5('#c27a52', '#a05c3a', '#7c442a', '#58301e', '#3a1e14')}, crimson: {r: R5('#e0606a', '#bc3c4c', '#902a3a', '#641c2a', '#40121c')},
+  saffron: {r: R5('#ffe08a', '#f4c050', '#d89c30', '#a87420', '#744e14')}, cpurple: {r: R5('#82688c', '#644e70', '#4a3a54', '#34283c', '#221a28')},
   cochre: {r: R5('#b08650', '#8e6838', '#6c4e2a', '#4c3620', '#302214')}, ccream: {r: R5('#b8b0a2', '#9a9284', '#7c766a', '#5e5952', '#3e3b38')},
   // a forge's and a smelter's slag (iq-m5-145): glassy blue-black clinker, its cooled skin catching the light, and the
   // rust of the iron left in it
@@ -487,7 +494,7 @@ function sword(x, y, z, out, m){ out.push(box(x - .025, y - .008, z, x + .025, y
    the awning burned to scraps on blackened posts, one snapped and down, the goods spilt and charred, ash under it all */
 const ST = {top: 49, low: 37, cz: 15};
 const STALL_COL = [['red', 'cream'], ['green', 'cream'], ['blue', 'cream'], ['purple', 'ochre'], ['ochre', 'cream']];
-function stallBody(s, x0, x1, g, v, sd, cond){ const [m1, m2] = STALL_COL[g], W = x1 - x0, xm = (x0 + x1)/2, z = ST.cz;
+function stallBody(s, x0, x1, g, v, sd, cond, cloth, shape){ const [m1, m2] = cloth || STALL_COL[g % 5], W = x1 - x0, xm = (x0 + x1)/2, z = ST.cz;
   if (cond === 'burned'){ const snap = hh(v, sd, 7) < .5 ? 0 : 1, zAt = y => ST.top - (y - .2)/.86*(ST.top - ST.low), sz = 24 + hh(v, sd, 8)*6;
     s.push(ell(xm, .62, 0, W/2 + .04, .42, .8, 'ash', {noShadow: true, noLine: true, keep: 1}), box(x0 + .04, .42, z - 2.4, x1 - .04, .88, z - 1, 'oak'), obox([xm, .66, 4], [.96, 0, .28], [0, 1, 0], [-.28, 0, .96], W*.3*K, .2*K, 1, 'oak'));
     for (const x of [x0 + .1, x1 - .1]) s.push(rod([x, .44, 0], [x, .62, z - 2.4], .9, 'oak'), rod([x, .86, 0], [x, .68, z - 2.4], .9, 'oak'));
@@ -503,6 +510,18 @@ function stallBody(s, x0, x1, g, v, sd, cond){ const [m1, m2] = STALL_COL[g], W 
   // the trestles and the counter's boards
   for (const x of [x0 + .1, x1 - .1]) s.push(rod([x, .44, 0], [x, .62, z - 1.6], .9, 'oak'), rod([x, .86, 0], [x, .68, z - 1.6], .9, 'oak'), rod([x, .5, 5], [x, .8, 5], .6, 'oak', {noLine: true}));
   s.push(box(x0 + .02, .4, z - 1.6, x1 - .02, .9, z, 'oak'), box(x0, .38, z - .4, x1, .92, z, 'wood'));
+  // a trestle (iq-m5-269): no skirt, the legs seen, a plain cloth on the boards, a sunshade sloping from two poles behind
+  if (shape === 'trestle'){ s.push(box(x0 + .04, .4, z, x1 - .04, .9, z + .4, m2, {noLine: true}), box(x0 + .04, .89, z - 3, x1 - .04, .905, z + .4, m1, {noLine: true}));
+    for (const x of [x0 + .12, x1 - .12]) s.push(box(x - .03, .2, 0, x + .03, .26, 38, 'oak'));
+    s.push(pent(x0 + .02, .16, x1 - .02, .82, 39, 31, 'y', m1), rod([x0 + .12, .82, 31], [x0 + .12, .82, 26], .3, 'rope', {noLine: true}), rod([x1 - .12, .82, 31], [x1 - .12, .82, 26], .3, 'rope', {noLine: true}));
+    stallGoods(s, x0, x1, g, sd, z); return; }
+  // a timber booth (iq-m5-269): a boarded back and sides, a pent roof of boards, the shutter propped up as a hood over the
+  // counter, a painted board along its head in the cloth's colours
+  if (shape === 'booth'){ s.push(box(x0, .14, 0, x1, .24, ST.top, 'wood'), box(x0, .24, 0, x0 + .06, .9, ST.low, 'wood'), box(x1 - .06, .24, 0, x1, .9, ST.low, 'wood'));
+    s.push(box(x0 + .02, .9, 0, x1 - .02, .93, z - .4, 'wood'), pent(x0 - .04, .1, x1 + .04, .98, ST.top + 2, ST.low + 1, 'y', 'oak'));
+    s.push(obox([xm, 1.02, ST.low - 3], [1, 0, 0], [0, .5, .866], [0, -.866, .5], W*.48*K, .22*K, .6, 'wood'), box(x0 + .06, .9, ST.low - 7, x1 - .06, .93, ST.low - 3, m1, {noLine: true}), box(x0 + .06, .931, ST.low - 6, x1 - .06, .934, ST.low - 4, m2, {noLine: true}));
+    s.push(box(x0 + .08, .26, 24, x1 - .08, .38, 25.4, 'wood'));
+    stallGoods(s, x0, x1, g, sd, z); return; }
   // the cloth hung down the front, in folds, and its hem in the stall's colour
   const nf = Math.max(4, Math.round(W/.13)); for (let k = 0; k < nf; k++){ const a = x0 + .03 + k*(W - .06)/nf, b = a + (W - .06)/nf, d = k % 2 ? .012 : 0;
     s.push(box(a, .905 + d, 3.5, b, .925 + d, z - .4, 'cream', {noLine: k > 0}), box(a, .907 + d, 3.5, b, .928 + d, 5.4, m1, {noLine: true})); }
@@ -514,7 +533,12 @@ function stallBody(s, x0, x1, g, v, sd, cond){ const [m1, m2] = STALL_COL[g], W 
     else if (g === 2) s.push(rod([x, .33, 33.5], [x, .33, 27], .3, 'rope', {noLine: true}), ell(x, .33, 24.5, .03, .025, 3.5, 'fish'));
     else s.push(cone(x, .34, .045, .055, 25.4, 25.4 + 4 + k*3, k < .5 ? 'clay' : 'cream'), cyl(x, .34, .035, 29.4 + k*3, 30.4 + k*3, 'oak', {noLine: true})); }
   awning(x0 - .02, .2, x1 + .02, 1.06, ST.top, ST.low, m1, m2, s);
-  // the goods on the counter
+  stallGoods(s, x0, x1, g, sd, z);
+}
+/* the goods on a stall's counter by trade (g, src/world/identity.js GOODS): apples (0), greens (1), fish (2), cloth (3), pots
+   and bread (4); iq-m5-269: ore and tools (5), eels and reed bundles (6), furs (7), spices in their dishes and fine cloth
+   (8), salt in sacks and heaped (9) */
+function stallGoods(s, x0, x1, g, sd, z){ const W = x1 - x0;
   if (g === 0){ const n = Math.max(1, Math.round(W/.62)); for (let i = 0; i < n; i++){ const x = x0 + W*(i + .5)/n; s.push(box(x - .24*Math.min(1, W/.8), .43, z, x + .24*Math.min(1, W/.8), .86, z + 4, 'wood', {cut: [box(x - .2*Math.min(1, W/.8), .47, z + 2, x + .2*Math.min(1, W/.8), .82, z + 20, 'wood')]}));
       for (const [dx, dy] of [[-.12, -.08], [.12, -.08], [0, .08], [-.13, .1], [.13, .1], [0, -.06]]) s.push(sph(x + dx*Math.min(1, W/.8), .64 + dy, z + 5, 2.3, i === 1 ? 'green' : 'apple')); } }
   else if (g === 1){ for (let x = x0 + .2; x < x1 - .1; x += .33){ s.push(sph(x, .55, z + 3, 3.3, 'cabbage'), sph(x + .12, .76, z + 2.6, 2.8, hh(x*10, sd, 2) < .5 ? 'pumpkin' : 'cabbage')); }
@@ -522,7 +546,16 @@ function stallBody(s, x0, x1, g, v, sd, cond){ const [m1, m2] = STALL_COL[g], W 
   else if (g === 2){ s.push(box(x0 + .06, .42, z, x1 - .06, .88, z + 1.2, 'pale', {noLine: true})); for (const y of [.52, .66, .8]) for (let x = x0 + .18; x < x1 - .1; x += .3) s.push(ell(x + (y === .66 ? .12 : 0), y, z + 2.4, .13, .045, 1.8, 'fish')); }
   else if (g === 3){ const C = ['red', 'blue', 'ochre', 'green', 'purple', 'cream']; for (let k = 0, n = Math.round(W/.21); k < n; k++) s.push(rod([x0 + .16 + k*.21, .44, z + 2.6], [x0 + .16 + k*.21, .84, z + 2.6], 2.6, C[k % 6]));
     for (let k = 0, n = Math.round(W/.4); k < n; k++) s.push(rod([x0 + .34 + k*.38, .48, z + 7.4], [x0 + .34 + k*.38, .8, z + 7.4], 2.6, C[(k + 3) % 6])); }
-  else { for (let x = x0 + .2; x < x1 - .1; x += .42){ s.push(cone(x, .56, .09, .12, z, z + 6, 'clay', {cut: [cyl(x, .56, .07, z + 3, z + 12, 'clay')]}), cyl(x, .56, .08, z + 6, z + 7, 'clay'), ell(x + .17, .77, z + 2, .09, .05, 2.4, 'bread')); } }
+  else if (g === 4 || g > 9){ for (let x = x0 + .2; x < x1 - .1; x += .42){ s.push(cone(x, .56, .09, .12, z, z + 6, 'clay', {cut: [cyl(x, .56, .07, z + 3, z + 12, 'clay')]}), cyl(x, .56, .08, z + 6, z + 7, 'clay'), ell(x + .17, .77, z + 2, .09, .05, 2.4, 'bread')); } }
+  else if (g === 5){ for (let x = x0 + .18; x < x1 - .1; x += .3){ s.push(sph(x, .55, z + 2.2, 2.4, hh(x*10, sd, 3) < .5 ? 'iron' : 'coal'), sph(x + .1, .7, z + 1.8, 1.9, 'rust')); }
+    s.push(rod([x0 + .2, .8, z + 1], [x0 + .62, .76, z + 1], .7, 'steel'), rod([x0 + .58, .7, z + 1], [x0 + .62, .86, z + 1], .9, 'oak'), rod([x1 - .5, .8, z + 1], [x1 - .2, .82, z + 1], .7, 'steel')); }
+  else if (g === 6){ for (let x = x0 + .2; x < x1 - .12; x += .34){ s.push(ell(x, .58, z + 1.4, .13, .1, 1.6, 'fish'), ell(x + .02, .6, z + 2.6, .08, .06, 1.2, 'fish')); }
+    for (const x of [x0 + .14, x1 - .14]) s.push(rod([x, .82, z + 1], [x + (x < x0 + .5 ? .14 : -.14), .4, z + 13], 1.2, 'straw', {noLine: true}), rod([x + .03, .82, z + 1], [x + (x < x0 + .5 ? .16 : -.12), .42, z + 12], 1, 'osier', {noLine: true})); }
+  else if (g === 7){ const C = ['leather', 'wool', 'bark', 'leather']; for (let k = 0, n = Math.max(2, Math.round(W/.38)); k < n; k++){ const x = x0 + .2 + k*(W - .4)/Math.max(1, n - 1); s.push(ell(x, .64, z + .6 + k*.5, .2, .2, .7, C[k % 4], {noLine: k > 0})); }
+    s.push(rod([x0 + .14, .4, 26], [x1 - .14, .4, 26], .5, 'oak', {noLine: true})); for (let x = x0 + .3; x < x1 - .2; x += .44) s.push(box(x - .1, .36, 15, x + .1, .4, 25.5, x*7 % 2 < 1 ? 'leather' : 'wool')); }
+  else if (g === 8){ const C = ['red', 'ochre', 'saffron', 'rust', 'green']; for (let k = 0, x = x0 + .2; x < x1 - .1; x += .26, k++){ s.push(cyl(x, .56, .1, z, z + 1.2, 'bronze'), cone(x, .56, .085, .02, z + 1.2, z + 4, C[k % 5])); }
+    for (let k = 0, x = x0 + .25; x < x1 - .15; x += .4, k++) s.push(rod([x, .76, z + 1.8], [x + .26, .78, z + 1.8], 2.4, ['purple', 'saffron', 'crimson', 'teal'][k % 4])); }
+  else if (g === 9){ for (let x = x0 + .22; x < x1 - .15; x += .5){ sack(x, .6, z, .13, true, 'canvas', s); s.push(cone(x + .22, .72, .11, .02, z, z + 4, 'snow')); } }
 }
 /* a statue's figure, H px tall from its feet at z (a man stands about 29): a knight with a raised sword (0), a robed sage
    with a book (1), a queen with an orb (2), a water-bearer pouring from a jar (3); in material m */
@@ -1458,10 +1491,14 @@ export const MODELS = {
   // a market stall (2x1, redrawn 30 Oct): boards on trestles at a trader's waist, a cloth hung down the front in folds, a
   // shelf of stock at the back, a striped awning with a scalloped valance on posts a head above the people at the counter;
   // goods by trade: apples (0), greens (1), fish (2), cloth (3), pots and bread (4); v >= 5 turned
-  stall: (v, sd, cond) => { const rot = v >= 5, s = []; stallBody(s, .06, 1.94, v % 5, v, sd, cond); return {w: 2, h: 1, solids: turn(s, rot), dims: {counter: ST.cz, clear: ST.low - 4.6}}; },
+  stall: (v, sd, cond) => { const D = stallDecode(v), s = []; stallBody(s, .06, 1.94, D.trade, v, sd, cond, D.cloth); return {w: 2, h: 1, solids: turn(s, D.rot), dims: {counter: ST.cz, clear: ST.low - 4.6}}; },
+  // a place's other stalls (iq-m5-269, src/world/identity.js STALL_SHAPES): a bare trestle under a sunshade, a timber booth
+  // with its boarded roof and propped shutter; v as a stall's (its goods and cloth from 10 on)
+  trestle: (v, sd, cond) => { const D = stallDecode(v), s = []; stallBody(s, .06, 1.94, D.trade, v, sd, cond, D.cloth, cond === 'burned' ? null : 'trestle'); return {w: 2, h: 1, solids: turn(s, D.rot), dims: {counter: ST.cz, clear: 31 - 4.6}}; },
+  tradebooth: (v, sd, cond) => { const D = stallDecode(v), s = []; stallBody(s, .06, 1.94, D.trade, v, sd, cond, D.cloth, cond === 'burned' ? null : 'booth'); return {w: 2, h: 1, solids: turn(s, D.rot), dims: {counter: ST.cz, clear: ST.low - 4.6}}; },
   // a single trader's booth (1x1): the same stall made small, for the fairs' and the fish market's rows; trade by v % 4
   // (apples on red, greens on green, fish on blue, pots and bread on yellow), as the old flat stalls were coloured
-  booth: (v, sd, cond) => { const s = []; stallBody(s, .08, .92, [0, 1, 2, 4][v % 4], v, sd, cond); return {w: 1, h: 1, solids: s, dims: {counter: ST.cz, clear: ST.low - 4.6}}; },
+  booth: (v, sd, cond) => { const D = v >= 10 ? stallDecode(v) : null, s = []; stallBody(s, .08, .92, D ? D.trade : [0, 1, 2, 4][v % 4], v, sd, cond, D && D.cloth); return {w: 1, h: 1, solids: s, dims: {counter: ST.cz, clear: ST.low - 4.6}}; },
   // goods stood about a town (30 Oct: the old flat sprites outdoors drawn in 3D, src/world/catalogue.js as3d): a heap of
   // sacks (f_sacks), a slatted crate (icrate), a washing line (f_washline), a mooring bollard (f_bollard), an ore tub on rails
   sacks: (v, sd) => { const s = [], k = v % 3;
@@ -2417,6 +2454,6 @@ function unlit(S, type){ const to = /lamp|lantern/.test(type) ? 'lampglass' : 's
 const CINDER_MAT = {stone: 'basalt', pale: 'trimstone', lime: 'trimstone', rstone: 'rbasalt', rstone2: 'rbasalt', rstone3: 'rbasalt', rnew: 'rbasalt', mortar: 'ash', tile: 'slate'};
 /* (iq-m5-145) the stalls', booths' and market carts' cloths in the Reach's own darker dyes: their awnings, skirts, hems
    and trader's boards; the goods on them keep their colours */
-const CINDER_CLOTH = Object.assign({red: 'cred', green: 'cgreen', blue: 'cblue', purple: 'cpurple', ochre: 'cochre', cream: 'ccream'}, CINDER_MAT), CLOTHED = new Set(['stall', 'booth', 'marketcart']);
+const CINDER_CLOTH = Object.assign({red: 'cred', green: 'cgreen', blue: 'cblue', purple: 'cpurple', ochre: 'cochre', cream: 'ccream'}, CINDER_MAT), CLOTHED = new Set(['stall', 'booth', 'marketcart', 'trestle', 'tradebooth']);
 function cindered(S, cloth){ const T = cloth ? CINDER_CLOTH : CINDER_MAT; return S.map(q => { const m = T[q.m]; if (!m && !q.cut) return q; const t = Object.assign({}, q); if (m) t.m = m; if (q.cut) t.cut = cindered(q.cut, cloth); return t; }); }
 export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);

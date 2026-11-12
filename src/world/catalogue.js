@@ -179,7 +179,9 @@ for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['founta
   ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
   ['cartgo', 4, 1], ['coachgo', 4, 1], ['lighthouse', 3, 3], ['oak', 2, 2], ['willow', 2, 2], ['stall', 2, 1], ['hitchrail', 2, 1], ['tent', 2, 2], ['longtable', 2, 1]]) set(id, {foot: [w, h]});
 for (const id of ['trough', 'haywain', 'wagon', 'marketcart', 'shed', 'lychgate', 'longtable', 'washline', 'orecart']) set(id, {turn: 4});
-set('stall', {turn: 5}); set('bench', {foot: [2, 1]}); set('stonebench', {foot: [2, 1]});      /* two cells long (iq-m5-065) */
+set('stall', {turn: 5}); set('bench', {foot: [2, 1]});
+/* a place's other stalls (iq-m5-269, src/world/identity.js): a bare trestle under a sunshade and a timber booth, faced like a stall */
+M('street', 'trestle tradebooth'); for (const id of ['trestle', 'tradebooth']) set(id, {foot: [2, 1], turn: 5, cond: true, aff: ['square', 'market']}); set('stonebench', {foot: [2, 1]});      /* two cells long (iq-m5-065) */
 set('hitchrail', {turn: 8});
 // the 1x1 things that were drawn turned from variant 4 (their footprint does not change, but their facing does)
 for (const id of ['handcart', 'woodstack', 'hedge', 'hedgetall', 'wall_lo', 'fence', 'paling', 'bench', 'settle', 'counter', 'noticeboard', 'barrow', 'innsign', 'stonebench', 'ringrope', 'weaponrack', 'target']) set(id, {turn: 4});
@@ -280,6 +282,7 @@ set('itorch', {light: {k: 'torch', z: 18, sched: 'always'}});
 // walls by view/hallrooms.js: the guild's shields and banners, a tapestry, a window, racks, armour on pegs, the smith's
 // tools, shelves, a map, a portrait, cloaks on pegs, a notice board, a candle sconce, drying herbs
 def('wd', 'wall', 'wd_shield wd_arms wd_banner wd_tapestry wd_window wd_rack wd_armour wd_tools wd_shelf wd_map wd_portrait wd_pegs wd_board wd_sconce wd_herbs wd_honours', {b: 'walk', aff: ['hall']});
+def('wd', 'wall', 'wd_net wd_wheel wd_lanterns wd_oars wd_eeltrap wd_reeds wd_lamps wd_antlers wd_pelt wd_panel', {b: 'walk', aff: ['inn', 'tavern', 'hall']});      // a place's own fittings (iq-m5-269, src/world/identity.js FITTINGS)
 set('wd_sconce', {light: {k: 'candle', z: 24, sched: 'always'}});
 set('idoor', {unused: 'a door in a wall; doors are drawn by the buildings and the floor plan, never as a piece'});
 set('irack', {unused: 'the old wall rack, drawn as rack; the freestanding f_rack took its place'});
@@ -348,7 +351,7 @@ for (const m of ['timberstack', 'slatestack', 'limetub', 'framestack', 'ginpole'
 export const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 const FRONT = {
   // the market's and the street's
-  stall: [0, 'centre'], booth: [0, 'centre'], marketcart: [0, 'centre'], handcart: [0, 'lane'], wagon: [0, 'lane'], haywain: [0, 'lane'], barrow: [0, 'lane'],
+  stall: [0, 'centre'], trestle: [0, 'centre'], tradebooth: [0, 'centre'], booth: [0, 'centre'], marketcart: [0, 'centre'], handcart: [0, 'lane'], wagon: [0, 'lane'], haywain: [0, 'lane'], barrow: [0, 'lane'],
   bench: [2, 'centre'], settle: [2, 'centre'], stonebench: [0, 'centre'], noticeboard: [0, 'lane'], innsign: [1, 'lane'], milestone: [0, 'lane'], shrine: [0, 'lane'], pump: [0, 'lane'], lamppost: [0, 'lane'],
   trough: [0, 'wall'], hitchrail: [0, 'wall'], gallows: [0, 'centre'], pillory: [0, 'centre'], bannerpole: [0, 'free'],
   // the yards'

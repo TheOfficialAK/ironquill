@@ -10,6 +10,7 @@
 import { hashSeed } from '../sim/rng.js';
 import { toneAt } from './bannerart.js';      // the guild's banner design (iq-m5-066e): sp.arms {div, em}
 import { PLACE_STYLE as STYLE, styleOf } from '../world/rules.js';
+import { buildingLook, BOARDS } from '../world/identity.js';      // each place's own forms and signs (iq-m5-269)
 import { SHADE, SUN, blurA, shadeCanvas, fillPoly, hull } from '../gfx/shade.js';
 
 export const SH = 30;                                        // a storey, in pixels (a townsman is about 30 tall)
@@ -26,6 +27,8 @@ const PC = new Map();
 function ramp(hexes, f){ const k = hexes.join() + f; let v = PC.get(k); if (v) return v;
   v = new Uint32Array(hexes.map(h => { const [r, g, b] = hexRGB(h); return f >= 1 ? pack(r*f, g*f, b*f) : pack(r*f, g*f, b*f + (1 - f)*26); })); PC.set(k, v); return v; }
 const col = (h, f) => ramp([h], f || 1)[0];
+/* a sign board's ramp from its paint (iq-m5-269): [lit edge, field, shade, frame] */
+function boardRamp(hex){ const [r, g, b] = hexRGB(hex), t = k => '#' + [r, g, b].map(c => Math.max(0, Math.min(255, Math.round(c*k))).toString(16).padStart(2, '0')).join(''); return ramp([t(1.25), hex, t(.78), t(.5)], 1); }
 
 const MAT = {
   // Cinderhold's dark stone (iq-m5-085, the user: "looks cheaply drawn"): no longer a flat lavender, a sooty basalt grey,
@@ -303,14 +306,30 @@ export function makeSpec(b, P){
   const roof = u.roof || (area >= 120 && b.svc !== 'longhouse' && b.svc !== 'temple' ? 'hip' : 'gable');
   const ridge = b.svc === 'temple' ? (b.w >= b.h ? 'x' : 'y') : b.w >= b.h ? 'x' : 'y';
   const steep = (st.steep || 1)*(u.steep || 1)*(look.roof === 'thatch' ? 1.12 : 1);
-  return {kind: 'house', w: b.w, h: b.h, svc: b.svc, seed, storeys, hz, roof, ridge, steep, imp, poor, style: STYLE_KEY.get(st) || 'town', grandPalace: b.grand === 'palace',
+  return ownLook(b, P, {kind: 'house', w: b.w, h: b.h, svc: b.svc, seed, storeys, hz, roof, ridge, steep, imp, poor, style: STYLE_KEY.get(st) || 'town', grandPalace: b.grand === 'palace',
     wall: u.wall || look.wall, base: u.wall || (imp || poor ? look.wall : st.base || look.wall), timber: !u.wall && !!st.timber && !imp && !(poor && look.wall === 'wattle' && rf(4) < .5), roofMat: u.roofMat || look.roof,
     soot: !!(st.soot || u.soot), chim: b.chim || (u.chim != null ? u.chim : 0), big: !!u.big, sign: b.svc === 'fitter' && FITTER_SIGN[P.id] || u.sign, awning: u.awning, banner: G && G.banner || u.banner, flowers: u.flowers || (b.svc === 'home' && !poor && rf(5) < .45 && st.wall !== 'logs'),
     dormers: u.dormers || (b.svc === 'home' && storeys >= 2 && rf(6) < .35), tower: G && G.tower || u.tower, towers: u.towers, ...(G ? {tw: G.tw, grand: b.grand} : {}), arched: u.arched, wide: u.wide, steam: u.steam,
     ...(u.arcade ? {arcade: 1} : {}), ...(u.barred ? {barred: 1, ironDoor: 1} : {}), ...(u.quoins ? {quoins: 1} : {}), ...(u.horns ? {horns: 1} : {}), ...(u.louvre ? {louvre: 1} : {}), ...(u.bigChim ? {bigChim: 1} : {}),
     shutter: SHUTTER[h0(7) % SHUTTER.length], bannerC: b.cols || BANNER[h0(8) % BANNER.length], doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side),
-    snow: !u.roofMat && look.roof === 'snow', ...(st.soot ? cinderOf(b, u) : {})};
+    snow: !u.roofMat && look.roof === 'snow', ...(st.soot ? cinderOf(b, u) : {})});
 }
+/* a key building's own form and sign (iq-m5-269, src/world/identity.js): an inn's or tavern's gable to the street or its
+   ridge along it, a jettied upper storey, a porch, a coaching arch, a bay window, an outside stair, a hipped roof, a
+   storey more, lanterns, window boxes; its sign's device and board; a shop's frontage the same way, a temple's tower */
+function ownLook(b, P, sp){ if (!P || P.kind === 'guild' || b.grand || sp.poor) return sp; const nth = Math.max(0, (+String(b.id || '').split('-')[1] || 1) - 1);
+  const L = buildingLook(P, b.svc, nth); if (!L || !L.form) return sp; const F = L.form, two = sp.storeys >= 2;
+  if (F.gable) sp.ridge = 'y'; else if (F.hip || b.svc === 'inn' || b.svc === 'tavern') sp.ridge = b.w >= b.h ? 'x' : 'y';
+  const pub = b.svc === 'inn' || b.svc === 'tavern', imp = sp.imp;
+  if (F.hip && sp.roof === 'gable') sp.roof = 'hip'; else if (!F.hip && pub && sp.roof === 'hip') sp.roof = 'gable';      // (a big house hipped only when its form says so)
+  if (F.up && sp.storeys < 3 && !b.low){ sp.storeys++; sp.hz += SH; }
+  if (F.porch) sp.porch = 1; if (F.dormers && Math.min(b.w, b.h) >= 6) sp.dormers = 1; if (F.lamps) sp.lamps = 1; if (F.flowers && !imp) sp.flowers = 1;
+  if (F.awning != null && sp.awning != null && !imp) sp.awning = F.awning;
+  if (F.jetty && (two || F.up) && !imp) sp.jetty = 1; if (F.bay && !imp) sp.bay = 1;      /* (a temple, a guild hall or a bank keeps its dressed stone: no jetty, bay or window boxes) */ if (F.arch && b.w >= 7) sp.yardArch = 1; if (F.stair && (two || F.up) && b.h >= 5) sp.outStair = 1;
+  if (L.device) sp.sign = L.device; if (L.board && BOARDS[L.board]) sp.board = BOARDS[L.board];
+  if (b.svc === 'temple' && L.tower && !b.grand) sp.tower = L.tower;
+  sp.own = (F.id || '') + ':' + (L.device || '') + ':' + (L.board || ''); return sp; }
+export const OWN_LOOK = ownLook;
 /* a building of the Cinder Reach (iq-m5-085): its stone dressed and sooted, iron at its doors and windows, a furnace mouth
    where it works with fire */
 function cinderOf(b, u){ const doors = (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5)})).filter(d => d.side);
@@ -354,7 +373,7 @@ function tentSpec(b, P, st, seed, u, rf){
 
 /* ------------------------------------------------------------------ painting in 3D */
 const hh = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const ICON = {
+export const ICON = {
   mug: ['.###..', '#####.', '.###.#', '.###.#', '.###..', '.###..'], bed: ['#.....', '#..##.', '######', '######', '#....#', '......'],
   anvil: ['......', '######', '.####.', '..##..', '.####.', '######'], sword: ['....#.', '...#..', '..#...', '##....', '.#....', '#.#...'],
   shoe: ['.####.', '#....#', '#....#', '#....#', '##..##', '......'], bottle: ['..##..', '..##..', '.####.', '######', '######', '.####.'],
@@ -382,7 +401,14 @@ const ICON = {
   ox: ['#....#', '.####.', '######', '.####.', '.#..#.', '.#..#.'], bill: ['.###..', '#..#..', '...#..', '...#..', '...#..', '...#..'], leaf: ['...###', '..####', '.####.', '####..', '.#....', '#.....'],
   wheel: ['.####.', '#.##.#', '######', '######', '#.##.#', '.####.'], shell: ['.####.', '#.##.#', '#.##.#', '######', '.####.', '..##..'], egg: ['..##..', '.####.', '.####.', '######', '######', '.####.'],
   mask: ['######', '#.##.#', '######', '######', '#....#', '.####.'], paw: ['#.#.#.', '......', '.###..', '#####.', '#####.', '.###..'], drop: ['..#...', '.###..', '.###..', '#####.', '#####.', '.###..'],
-  veil: ['######', '######', '#.##.#', '######', '.#..#.', '..##..'], shark: ['...#..', '..##..', '.###..', '####..', '######', '......'], spool: ['######', '.####.', '.#..#.', '.####.', '.####.', '######']};
+  veil: ['######', '######', '#.##.#', '######', '.#..#.', '..##..'], shark: ['...#..', '..##..', '.###..', '####..', '######', '......'], spool: ['######', '.####.', '.#..#.', '.####.', '.####.', '######'],
+  // the inns' and taverns' own devices (iq-m5-269, src/world/identity.js DEVICES)
+  fox: ['#...#.', '##.##.', '#####.', '.###..', '..#...', '......'], ship: ['..#...', '.##...', '###...', '..#...', '######', '.####.'], stag: ['#.#.#.', '.###..', '..#...', '.###..', '.#.#..', '.#.#..'],
+  boar: ['......', '.####.', '######', '#####.', '.#..#.', '......'], swan: ['.##...', '#.#...', '..#...', '..####', '.#####', '..###.'], moon: ['..###.', '.##...', '##....', '##....', '.##...', '..###.'],
+  sun: ['#.#.#.', '.###..', '#####.', '.###..', '#.#.#.', '......'], key: ['.##...', '#..#..', '.##...', '..#...', '..##..', '..#.#.'], rose: ['.###..', '#####.', '##.##.', '.###..', '..#...', '.##...'],
+  bear: ['#...#.', '#####.', '##.##.', '#####.', '.###..', '......'], owl: ['#...#.', '#####.', '#.#.#.', '#####.', '.###..', '.#.#..'], cock: ['.#....', '###...', '.###.#', '.####.', '..##..', '..#.#.'],
+  plough: ['#.....', '.#....', '..####', '..##..', '.#..#.', '#.....'], heron: ['.##...', '..#...', '..#...', '.###..', '..#...', '..#.#.'], wolf: ['#.....', '##...#', '#####.', '.####.', '.#..#.', '......'],
+  gull: ['......', '#....#', '.#..#.', '..##..', '......', '......'], star: ['..#...', '..#...', '#####.', '.###..', '.#.#..', '#...#.']};
 
 /* paints spec sp into a canvas: returns {cv, ox, oy (the canvas's top-left relative to the footprint's top corner on
    screen), strips [{x, y0, y1, k}], wins [x, y, w, h], glass, chim [x, y, soot], ridges [[x0, y0, x1, y1]], px} */
@@ -1109,7 +1135,8 @@ export function paint(sp){
         if (fd.side === 'A'){ face([[a0, h, z1], [a1, h, z1], [a1, h + .9, z1 - 7], [a0, h + .9, z1 - 7]], (x) => S2[Math.floor(x*16/5) & 1], .05);
           face([[a0, h + .9, z1 - 7], [a1, h + .9, z1 - 7], [a1, h + .9, z1 - 10], [a0, h + .9, z1 - 10]], (x, y, z) => { const u = x*16 % 5; return z < z1 - 9 && (u < 1 || u > 4) ? 0 : S3[Math.floor(x*16/5) & 1]; }, .05); }
         else { face([[w, h - a0, z1], [w, h - a1, z1], [w + .9, h - a1, z1 - 7], [w + .9, h - a0, z1 - 7]], (x, y) => S3[Math.floor((h - y)*16/5) & 1], .05); } } }
-    if (sp.sign && fd && !RAISE){ const at = fd.at + (fd.two || sp.wide ? 1.1 : .75), Wd = BURN ? ramp(['#4a382c', '#3a2c22', '#2e231c', '#221913'], 1) : ramp(MAT.timber, 1), Ir = col('#2a2a30'), Ic = col(BURN ? '#8a7448' : '#f2d266'), icon = ICON[sp.sign] || ICON.mug;
+    ownDress();
+    if (sp.sign && fd && !RAISE){ const at = fd.at + (fd.two || sp.wide ? 1.1 : .75), Wd = BURN ? ramp(['#4a382c', '#3a2c22', '#2e231c', '#221913'], 1) : sp.board ? boardRamp(sp.board[0]) : ramp(MAT.timber, 1), Ir = col('#2a2a30'), Ic = col(BURN ? '#8a7448' : sp.board ? sp.board[1] : '#f2d266'), icon = ICON[sp.sign] || ICON.mug;
       if (fd.side === 'A'){ face([[at, h, 29], [at, h + .9, 29], [at, h + .9, 28], [at, h, 28]], () => Ir, .05);
         face([[at, h + .2, 27], [at, h + .85, 27], [at, h + .85, 17], [at, h + .2, 17]], (x, y, z) => { const lu = (y - h - .2)*16, lz = 27 - z; if (lu < 1 || lu > 9.4 || lz < 1 || lz > 9) return Wd[3]; const ix = Math.floor(lu - 2), iy = Math.floor(lz - 2); return icon[iy] && icon[iy][ix] === '#' ? Ic : Wd[1]; }, .05); }
       else { face([[w, h - at, 29], [w + .9, h - at, 29], [w + .9, h - at, 28], [w, h - at, 28]], () => Ir, .05);
@@ -1247,6 +1274,37 @@ export function paint(sp){
       for (const a of [a0 + .06, a1 - .06]) quad(a - .03, h + .05, dh - 6, a + .03, h + .05, dh, () => Tb[3], .05);
       face([[a0, h, dh + 7], [a1, h, dh + 7], [a1, h + .5, dh + 1], [a0, h + .5, dh + 1]], (x, y, z) => { const q = (h + .5 - y)*20; return (q | 0) % 3 === 0 ? Rr[3] : (x*16 | 0) % 6 === 0 ? Rr[2] : Rr[1]; }, .06);
       face([[a0, h + .5, dh + 1], [a1, h + .5, dh + 1], [a1, h + .5, dh - 1], [a0, h + .5, dh - 1]], () => Rd[3], .06); } } }
+  /* a place's own key building (iq-m5-269, src/world/identity.js): its jettied upper storey on a bressumer and brackets,
+     a coaching arch through to the yard, a bay window by the door, an outside stair up the side wall, and the porch's
+     hood a town house may have too; each built of real solids (box: lit faces, its seams) in the house's own timber or
+     stone, its glass lit at night */
+  function ownDress(){ if (sp.guild || sp.kind === 'tent' || RAISE || ST) return; const fd = sp.doors.find(d => d.side === 'A'), TM = sp.timber || /plaster|wattle|logs|planks/.test(sp.wall) ? 'timber' : TRIM;
+    const BAD = BURN && BURN.lv > 1;
+    if (sp.jetty && sp.storeys >= 2 && !BAD){ const z = SH + 2; box(.02, h, w - .02, h + .2, z - 3, z, 'timber');
+      for (let x = .5; x < w - .3; x += 1.6) if (!fd || Math.abs(x - fd.at) > .7) box(x - .06, h, x + .06, h + .17, z - 9, z - 3, 'timber');
+      if (sp.storeys >= 3) box(.02, h, w - .02, h + .14, 2*SH - 1, 2*SH + 1, 'timber'); }
+    if (sp.porch && fd){ const dw = (fd.two || sp.wide ? 1.25 : .76) + .4, a0 = fd.at - dw/2, a1 = fd.at + dw/2, dh = (sp.imp || fd.two || sp.wide ? DOOR.great : DOOR.h) + 5, Rr = ramp(MAT[sp.roofMat] || MAT.slate, 1), Rd = ramp(MAT[sp.roofMat] || MAT.slate, .8), Tb = ramp(MAT.timber, 1);
+      for (const a of [a0 + .06, a1 - .06]) quad(a - .03, h + .05, dh - 6, a + .03, h + .05, dh, () => Tb[3], .05);
+      face([[a0, h, dh + 7], [a1, h, dh + 7], [a1, h + .5, dh + 1], [a0, h + .5, dh + 1]], (x, y, z) => { const q = (h + .5 - y)*20; return (q | 0) % 3 === 0 ? Rr[3] : (x*16 | 0) % 6 === 0 ? Rr[2] : Rr[1]; }, .06);
+      face([[a0, h + .5, dh + 1], [a1, h + .5, dh + 1], [a1, h + .5, dh - 1], [a0, h + .5, dh - 1]], () => Rd[3], .06); }
+    // the coaching arch at the end of the front away from the door, dark through to the yard, a ring of dressed stone
+    let archAt = null; if (sp.yardArch && w >= 7){ archAt = fd && fd.at < w/2 ? w - 1.25 : 1.25; const aw = 1.5, ah = Math.min(30, (sp.storeys >= 2 ? SH : SH*.8) + 1), r = aw*8, spr = ah - r, Dk = col('#221c22'), Dk2 = col('#34282c'), Cb = col('#4a4044'), Rg = ramp(MAT.stone, 1.1);
+      const a0 = archAt - aw/2; face([[a0, h + .015, ah], [a0 + aw, h + .015, ah], [a0 + aw, h + .015, 0], [a0, h + .015, 0]], (x, y, z) => { const lu = (x - a0)*16, dx = lu - r, dz = z - spr, d2 = z > spr ? Math.sqrt(dx*dx + dz*dz) : Math.abs(dx);
+        if (d2 > r + 2.2) return 0; if (d2 > r) return z > spr && Math.abs(dx) < 1.6 && z > ah - 3 ? Rg[0] : Rg[((lu*1.3 + z*.7) | 0) % 3 ? 1 : 2]; if (z < 3) return Cb; return lu < 3 || z > ah - 4 ? Dk2 : Dk; }, .07); }
+    // a bay window by the door: a box of the house's timber or stone standing out from the wall, its leaded glass, a lead-capped top
+    if (sp.bay && fd){ let at = fd.at + 1.95; if (at + .7 > w - .1 || (archAt != null && Math.abs(at - archAt) < 1.5)) at = fd.at - 1.95; if (at - .7 > .1 && (archAt == null || Math.abs(at - archAt) >= 1.5)){
+      const a0 = at - .6, a1 = at + .6, z0 = 3, z1 = 21, Gl = col('#f0d488'), G0 = col('#2c3648'), G1 = col('#3a4a62'), Ld = col('#1e2430'), n0 = glassAt.length;
+      box(a0, h, a1, h + .34, 0, z0 + 4, TM); box(a0, h, a1, h + .34, z1, z1 + 2.5, TM, {topFn: () => ramp(MAT.iron, 1.1)[1]});
+      for (const x of [a0, a0 + .08, a1 - .08]) box(x, h + .02, x + .08, h + .34, z0 + 4, z1, 'timber');
+      face([[a0 + .08, h + .345, z1], [a1 - .08, h + .345, z1], [a1 - .08, h + .345, z0 + 4], [a0 + .08, h + .345, z0 + 4]], (x, y, z) => { const lu = (x - a0 - .08)*16, lz = z - z0 - 4; if (Math.abs(lu - 8) < .6 || Math.abs(lz - 9) < .5) return Ld; if ((lu + lz) % 4 < .7) return G1; return lu < 2.5 && lz > 11 ? col('#8ea6c6') : G0; }, .08, Gl);
+      wins.push({n0, n1: glassAt.length, lit: hh(sd, 77, 3) < .85}); } }
+    // an outside stair up the side wall to a door on the upper floor, on its stepped stone or timber base, a rail
+    if (sp.outStair && sp.storeys >= 2 && h >= 5 && !sp.doors.some(d => d.side === 'B' && d.at < 4)){ const n = 7, run = .34, y0 = h - .25, rise = SH/n;
+      for (let k = 0; k < n; k++) box(w, y0 - (k + 1)*run, w + .44, y0 - k*run, 0, (k + 1)*rise, TM === 'timber' ? 'timber' : TRIM);
+      const yl = y0 - n*run; box(w, yl - .7, w + .44, yl, SH - 2, SH, TM === 'timber' ? 'timber' : TRIM); box(w + .34, yl - .7, w + .44, yl - .6, 0, SH - 2, 'timber');
+      const Dr = ramp(MAT.timber, .8); face([[w + .012, yl - .12, SH + DOOR.h - 4], [w + .012, yl - .62, SH + DOOR.h - 4], [w + .012, yl - .62, SH], [w + .012, yl - .12, SH]], (x, y, z) => (((yl - y)*16) | 0) % 3 === 0 ? Dr[3] : Dr[1], .07);
+      const Ra = ramp(MAT.timber, .9); for (let k = 0; k <= n; k += 2){ const yy = y0 - k*run; box(w + .38, yy - .05, w + .44, yy, k*rise, k*rise + 9, 'timber'); }
+      face([[w + .43, y0, 9], [w + .43, yl - .7, SH + 9], [w + .43, yl - .7, SH + 8], [w + .43, y0, 8]], () => Ra[1], .09); } }
   /* an opening in a wall still being raised: no frame or glass yet, the sill catching the light */
   function hole(side, at, z0, wd, ht, plane){ if (ht < 2) return; const D = col(side === 'A' ? '#26222c' : '#1e1a24'), D2 = ramp(MAT[sp.wall], side === 'A' ? 1.05 : .85)[1], a0 = at - wd/2, a1 = at + wd/2;
     const fn = (z) => z - z0 < 1.4 ? D2 : D;

@@ -21,6 +21,7 @@
 
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
 import { placeById, RIVERS } from './world.js';
+import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
 import { SITES, DAY, HOUR } from './realm.js';
 import { seasonAt } from './calendar.js';
 import { BEDS, LODGINGS } from './hall.js';
@@ -98,6 +99,28 @@ export const TOPICS = [
       ['path|Which path would you take, in my boots?', 'The one that suits you. Not the one that sounds grand.'],
       ['path|tense|What if I pick the wrong path?', 'Then you\'ll be good at the wrong thing. You\'ll still be good.']),
     house: L('request|There\'s a letter on the Steward\'s desk with a guild seal on it.', 'request|A rider from another guild, waiting for an answer.')},
+  /* a place's own looks (iq-m5-269, src/world/identity.js): its inn's sign and name, its tavern, its market's stalls and
+     goods, remarked on now and then in town by the Company, the townsfolk and the keepers; k the place's country */
+  {id: 'own_place', feat: ['iq-m5-269'], where: 'town', w: .7,
+    live: (g, o) => { const P = o && o.place && placeById(o.place); if (!P || P.kind === 'camp' || P.kind === 'fair') return null; const I = identityOf(P); if (!I) return null;
+      return {k: I.fit, inn: I.inn.name, tavern: I.tavern.name, place: P.name, lay: I.market.layout}; },
+    say: L('Did you see the sign over {inn}? Somebody painted that with love.', 'wry|{inn}. I\'d have called it something else, but the ale\'s decent.',
+      'I like {tavern}. Every town\'s tap room looks the same, and that one doesn\'t.', 'merry|They know how to keep a house in {place}.',
+      'port|There\'s a ship\'s wheel on the wall in there. Off a real ship, they say.', 'port|wry|Nets on every wall. I keep looking for the fish.', 'port|The stalls here smell of salt and tar.',
+      'fen|Eel traps hung up in the tap room. Fen folk waste nothing.', 'fen|The reeds on the floor in there are fresh. Smells like the marsh.', 'fen|wry|Eels on every stall. Eels for supper, I expect.',
+      'mine|The lamps over the bar are miners\' lamps. Still smell of the pit.', 'mine|There\'s ore on half the stalls. And soot on all of them.', 'mine|wry|Even the beams in there are black.',
+      'frost|Antlers over the door, furs on the walls. Warm in there, at least.', 'frost|The stalls here sell more fur than food.', 'frost|wry|I counted the antlers. I stopped at twenty.',
+      'capital|Panelled walls and brass. You could eat off the floor.', 'capital|Saffron, silk, spices. I can\'t afford the smell of that market.', 'capital|wry|A tavern with carpets. Mind your boots.',
+      'lowland|Market day here is a proper one. Apples, cloth, the lot.', 'lowland|The trestles are out in the square. Busy.', 'weald|Everything on those stalls was grown, not made.'),
+    ex: L(['Have you been in {inn} yet?', 'Not yet. The sign\'s enough to bring me in.'], ['What\'s {tavern} like?', 'Loud, warm and cheap. What more is there?'],
+      ['port|Why the ship\'s wheel on the wall?', 'Every house on the coast has one. Or says it has.'], ['fen|Is that an eel trap over the bar?', 'It is. Don\'t ask what\'s in it.'],
+      ['mine|Why\'s it so dark in there?', 'Soot. A hundred years of it. They like it that way.'], ['frost|Who shot all those stags?', 'Somebody\'s grandfather, and his grandfather.'],
+      ['capital|Is that real brass on the bar?', 'Polished every morning, by the look.'], ['lowland|Anything worth buying in the market?', 'Apples. Always apples.'],
+      ['weald|Do they sell anything that isn\'t green?', 'Bread. Sometimes.']),
+    folk: L('You\'ll want {inn}. Best beds in {place}.', 'Mind the step at {tavern}. Everyone falls down it once.', 'port|Fresh off the boats, the fish on our stalls. Every morning.',
+      'fen|Best eels in the fen, our market.', 'mine|Need a pick? Our stalls sell the best this side of the Reach.', 'frost|Our furs keep you alive up here. Buy two.',
+      'capital|Our market has spices from across the sea.', 'lowland|Market day\'s the day to be here.', 'weald|Everything here grew on a branch this year.'),
+    keeper: L('Welcome to {inn}. Mind the sign, it swings in a wind.', 'That sign\'s been over the door longer than I have.', 'The house has had that name since my grandmother\'s time.')},
   /* places as scenes, with portraits (iq-m5-185): the shop's shelves, the tavern's tables, the notice board */
   {id: 'scenes', feat: ['iq-m5-185'], where: 'town', w: .9,
     live: (g, o) => { const P = o && o.place && placeById(o.place); return P ? {place: P.name} : null; },
@@ -667,12 +690,14 @@ export const FEATURES = {
   'iq-m5-235': {what: 'Godhand grows G3 to G5: five tiers, the Garrison Ward, the Steward\'s party in a raid, the great guilds', topics: ['tier_up', 'hall_proud', 'lodging_up', 'ward_muster', 'ward_after', 'great_guilds'], raid: ['gate', 'fall']},
   'iq-m5-226': {what: 'a master\'s ways by grade: seen, answered, hurting and its last stand in a fight, and talked over afterwards', topics: ['master_ways'], battle: ['mechCall', 'mechBack', 'mechDone', 'mechDoneBack', 'mechBad', 'fury', 'furyBack']},
   'iq-m5-261': {what: 'a dungeon cleared at Heat 3 or Heat 5, written in the Book of Deeds, talked over for a few days after', topics: ['heat_cleared']},
-  'iq-m5-266': {what: 'Charter presets and the Guild\'s Annals: a new page of the Annals, a new Charter', topics: ['annals', 'charter_preset']}
+  'iq-m5-266': {what: 'Charter presets and the Guild\'s Annals: a new page of the Annals, a new Charter', topics: ['annals', 'charter_preset']},
+  'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
+  own_place: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, inn: 'The Red Fox', tavern: 'The Bell', place: 'Saltmere', lay: 'ring'})),
   annals: ['proud', 'hard', 'quiet'].map(k => ({k, month: 'Highsun, Year 1137'})), charter_preset: ['bold', 'careful', 'rich', 'rank', 'hands'].map(k => ({k})),
   master_ways: ['servants', 'ground', 'rite', 'ward', 'twin', 'last'].map(k => ({k, site: 'the Frost Vault'})),
   armour_look: [{k: 'own', piece: 'brigandine'}, {k: 'mate', piece: 'sallet', mate: 'Wren'}],

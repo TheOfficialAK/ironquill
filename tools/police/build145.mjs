@@ -47,7 +47,7 @@ export async function industry(){
   if (tubs.length && onRail.length < tubs.length/2) err(`Only ${onRail.length} of ${tubs.length} ore tubs stand on the rails.`);
   for (const s of slag){ for (const b of L.bld) if (!b.open && s.x < b.x + b.w && b.x < s.x + s.w && s.y < b.y + b.h && b.y < s.y + s.h) err(`A slag heap at ${s.x},${s.y} stands inside ${b.name || b.svc}.`);
     for (const b of L.bld) for (const q of b.doors || []){ const dx = q[0] + q[2], dy = q[1] + q[3]; if (dx >= s.x && dx < s.x + s.w && dy >= s.y && dy < s.y + s.h) err(`A slag heap at ${s.x},${s.y} blocks the door of ${b.name || b.svc}.`); } }
-  const pa = src('src/view/propart.js'); if (!/const CINDER_CLOTH = /.test(pa) || !/CLOTHED = new Set\(\['stall', 'booth', 'marketcart'\]\)/.test(pa)) err('The Cinder Reach\'s stalls are no longer in its own darker cloths.', 'src/view/propart.js');
+  const pa = src('src/view/propart.js'); if (!/const CINDER_CLOTH = /.test(pa) || !/CLOTHED = new Set\(\['stall', 'booth', 'marketcart'(, '[a-z]+')*\]\)/.test(pa)) err('The Cinder Reach\'s stalls are no longer in its own darker cloths.', 'src/view/propart.js');
   return out; }
 
 export async function realm(){

@@ -154,7 +154,42 @@ const PIECES = {
   // dried herbs hung in bunches from a cord (the infirmary, the kitchens)
   wd_herbs: {span: 1, hang: [8, 24], draw(P, v){ P.line(1, 8, 14, 9, R.cream[2]); for (const [x, k] of [[3, 0], [7, 1], [11, 2]]){ const C = [R.herb, R.green, R.clay][(k + v) % 3]; P.r(x, 9, 1, 3, R.cream[3]);
       for (let y = 12; y < 20; y++) for (let dx = -1 - (y > 14 ? 1 : 0); dx <= 1 + (y > 15 ? 1 : 0); dx++) if ((dx + y) % 3) P.p(x + dx, y, C[(y + dx + 4) % 3], C[3]); }
-    P.outline(); } }};
+    P.outline(); } },
+  /* a place's own common room and shop (iq-m5-269, src/world/identity.js FITTINGS): a port's net with its cork floats, a
+     ship's wheel, ship's lanterns and crossed oars; the fen's eel traps and tied reeds; a mining town's lamps on their
+     rail; the Frostspine's antlers on their board and a stretched pelt; the capital's oak panelling with its brass rail */
+  wd_net: {span: 1, hang: [8, 30], draw(P, v){ const F = v % 2 ? R.red : R.gold; P.p(2, 8, R.oak[2], R.oak[4]); P.p(13, 8, R.oak[2], R.oak[4]);
+    for (let y = 9; y < 30; y++){ const sag = Math.round(Math.sin((y - 9)/21*Math.PI)*2), x0 = 2 + Math.max(0, y - 22)*.5, x1 = 13 - Math.max(0, y - 24)*.6;
+      for (let x = Math.ceil(x0); x <= x1; x++) if ((x + y + sag) % 3 === 0 || (x - y + 30) % 3 === 0) P.p(x, y, (x + y) % 2 ? R.cream[2] : R.cream[3]); }
+    for (const [x, y] of [[4, 12], [8, 10], [11, 13], [6, 20], [10, 22]]){ P.r(x, y, 2, 2, F[1], F[3]); P.p(x, y, F[0]); }
+    P.outline(); } },
+  wd_wheel: {span: 1, hang: [9, 26], draw(P, v){ const cx = 8, cy = 17;
+    for (let k = 0; k < 8; k++){ const a = k*Math.PI/4, ex = Math.round(cx + Math.cos(a)*8), ey = Math.round(cy + Math.sin(a)*8); P.line(cx, cy, ex, ey, R.oak[k < 4 ? 1 : 2], R.oak[4]); P.p(ex, ey, R.oak[0], R.oak[4]); }
+    for (let a = 0; a < 64; a++){ const t = a/64*Math.PI*2, x = Math.round(cx + Math.cos(t)*5), y = Math.round(cy + Math.sin(t)*5); P.p(x, y, y < cy ? R.oak[1] : R.oak[2], R.oak[4]); }
+    P.r(cx - 1, cy - 1, 3, 3, R.gold[1], R.gold[3]); P.p(cx - 1, cy - 1, R.gold[0]); P.outline(); } },
+  wd_lanterns: {span: 1, hang: [8, 24], draw(P, v){ const M = v % 2 ? R.iron : R.gold, G = v % 2 ? ['#f2d48a', '#d8b060'] : ['#ffe8a0', '#f2c45a']; P.r(1, 8, 14, 1, R.oak[1], R.oak[3]);
+    for (const [x, y] of [[3, 9], [10, 11]]){ P.r(x + 2, y, 1, 2, M[2]); P.r(x, y + 2, 5, 1, M[1], M[3]); P.r(x, y + 3, 5, 7, M[2], M[3]); P.r(x + 1, y + 4, 3, 5, G[0]); P.p(x + 1, y + 8, G[1]); P.p(x + 3, y + 4, G[1]); P.r(x, y + 10, 5, 1, M[1], M[3]); P.r(x + 1, y + 11, 3, 1, M[2], M[3]); }
+    P.outline(); } },
+  wd_oars: {span: 1, hang: [6, 32], draw(P, v){ P.line(2, 6, 13, 28, R.oak[1], R.oak[3]); P.line(13, 6, 2, 28, R.oak[2], R.oak[4]);
+    for (const [x, y, d] of [[11, 26, 1], [0, 26, -1]]) P.r(x, y, 4, 6, d > 0 ? R.oak[0] : R.oak[1], R.oak[3]); P.r(6, 15, 4, 3, R.rope ? R.rope[1] : R.cream[2], R.cream[3]); P.outline(); } },
+  wd_eeltrap: {span: 1, hang: [9, 28], draw(P, v){ const W = R.leather; P.p(8, 9, R.iron[2]); P.r(7, 10, 3, 1, R.cream[3]);
+    for (let y = 11; y < 28; y++){ const hw = Math.round(1 + (y - 11)*.25); for (let x = 8 - hw; x <= 8 + hw; x++) P.p(x, y, (x + y) % 2 ? W[1] : (y % 3 ? W[0] : W[2]), W[3]); }
+    P.r(4, 27, 9, 1, W[2], W[3]); if (v % 2){ for (let y = 16; y < 26; y++) P.p(13, y, R.herb[(y >> 1) % 3], R.herb[3]); P.p(12, 16, R.herb[0]); } P.outline(); } },
+  wd_reeds: {span: 1, hang: [6, 28], draw(P, v){ for (const [x0, k] of [[3, 0], [8, 1], [12, 2]]){ P.r(x0 - 1, 6 + k, 3, 1, R.red[2], R.red[3]);
+      for (let y = 7 + k; y < 28 - k; y++) for (let dx = -1; dx <= 1; dx++) P.p(x0 + dx + (y > 20 ? dx : 0), y, (dx + y) % 3 ? R.herb[1] : R.cream[2], R.herb[3]);
+      P.r(x0 - 1, 17, 3, 1, R.red[1], R.red[3]); } P.outline(); } },
+  wd_lamps: {span: 1, hang: [12, 24], draw(P, v){ P.r(1, 12, 14, 1, R.iron[1], R.iron[3]); const M = v % 2 ? R.iron : R.gold;
+    for (const x of [2, 7, 12]){ P.p(x + 1, 13, R.iron[2]); P.r(x, 14, 3, 1, M[1], M[3]); P.r(x, 15, 3, 6, M[x === 7 ? 2 : 1], M[3]); P.p(x + 1, 16, '#ffd884'); P.p(x + 1, 17, '#f2b450'); P.r(x - 1, 21, 5, 1, M[2], M[3]); P.p(x + 1, 22, R.iron[2]); }
+    P.outline(); P.c.fillStyle = 'rgba(30,24,30,.22)'; P.c.fillRect(2, 3, 13, 8); } },
+  wd_antlers: {span: 1, hang: [6, 22], draw(P, v){ P.ring(5, 14, 6, 8, R.oak, R.oak[4]); P.r(6, 15, 4, 6, R.oak[1]); P.r(7, 12, 2, 3, R.leather[1], R.leather[3]);
+    const T = R.cream; for (const sx of [-1, 1]){ P.line(8 + sx, 12, 8 + sx*6, 6, T[1], T[3]); P.line(8 + sx*3, 9, 8 + sx*3, 6, T[1], T[3]); P.line(8 + sx*5, 7, 8 + sx*7, 9, T[2], T[3]); if (v % 2) P.line(8 + sx*2, 10, 8 + sx*1, 7, T[1], T[3]); }
+    P.outline(); } },
+  wd_pelt: {span: 1, hang: [7, 30], draw(P, v){ const F = v % 2 ? R.stone : R.leather; P.line(2, 7, 13, 7, R.oak[2], R.oak[4]);
+    for (let y = 8; y < 30; y++){ const hw = y < 11 ? 3 + (y - 8) : y > 26 ? 5 - (y - 26) : y % 6 < 2 ? 6 : 5; for (let x = 8 - hw; x <= 7 + hw; x++) P.p(x, y, (x*3 + y*5) % 7 < 2 ? F[2] : (x + y) % 4 ? F[1] : F[0], F[3]); }
+    for (const [x, y] of [[1, 12], [14, 12], [2, 22], [13, 22]]) P.p(x, y, F[2], F[3]); P.outline(); } },
+  wd_panel: {span: 1, hang: [20, 44], draw(P, v){ P.r(0, 20, 16, 24, R.dark[1], R.dark[3]); P.r(0, 20, 16, 1, R.gold[1], R.gold[3]); P.r(0, 21, 16, 1, R.dark[0]);
+    for (const x0 of [1, 9]){ P.r(x0, 23, 6, 17, R.oak[2]); P.r(x0, 23, 6, 1, R.oak[1]); P.r(x0, 23, 1, 17, R.oak[1]); P.r(x0 + 5, 23, 1, 17, R.oak[3]); for (let y = 25; y < 38; y += 2) P.p(x0 + 2 + (y >> 1) % 2, y, R.oak[3]); }
+    if (v % 2){ P.r(5, 26, 6, 4, R.gold[1], R.gold[3]); P.r(6, 27, 4, 1, R.gold[3]); } P.r(0, 41, 16, 3, R.dark[2], R.dark[3]); } }};
 export const WALL_PIECES = Object.keys(PIECES);
 export const pieceSpan = t => (PIECES[t] && PIECES[t].span) || 1;
 /* how high a piece hangs: [its top, its bottom] in pixels down from the wall's top (WALL high); for the scale checks */

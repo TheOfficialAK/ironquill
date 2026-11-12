@@ -38,7 +38,7 @@ import { kitFit } from './kitwords.js';      // the words and pose fitted to wha
 const W = (how, b, pose, now, way, o) => Object.assign({how, b: b ? b.split(' ') : [], pose, now, way}, o || {});
 const TABLE = ['f_table', 'counter', 'f_bench', 'settle', 'chair', 'f_stool'], DESK = ['f_desk', 'f_lectern', 'f_bookcase_l', 'f_bookcase_r'], COUNTER = ['counter', 'f_table', 'f_desk', 'istand', 'ichest'];
 const ANVIL = ['ianvil', 'iforge', 'anvil'], ALTAR = ['f_altar', 'pew', 'f_bench', 'f_candles'], HEARTH = ['f_hearth', 'f_stove', 'cookpot', 'oven'], HORSE = ['f_hay', 'f_bucket', 'f_fence_v', 'handcart', 'hitchrail', 'trough'];
-const DUMMY = ['dummy', 'f_dummy'], BUTTS = ['target', 'f_butt'], STALL = ['stall', 'booth', 'marketcart', 'counter', 'f_stall_r', 'f_stall_g', 'f_stall_b', 'f_stall_y', 'baskets', 'crate', 'sacks'];
+const DUMMY = ['dummy', 'f_dummy'], BUTTS = ['target', 'f_butt'], STALL = ['stall', 'trestle', 'tradebooth', 'booth', 'marketcart', 'counter', 'f_stall_r', 'f_stall_g', 'f_stall_b', 'f_stall_y', 'baskets', 'crate', 'sacks'];
 const PEW = v => ({pew: v + ' at a pew in {b}', f_bench: v + ' at a pew in {b}', f_candles: v + ' by the candles in {b}'});
 export const PERF = {
   // the common room: drinks, meals, talk, dice, cards, letters

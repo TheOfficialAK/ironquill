@@ -204,7 +204,7 @@ export function layoutSummary(L){
   const c0 = q ? L.objs.find(o => mid[0] >= o.x - 1 && mid[0] < o.x + o.w + 1 && mid[1] >= o.y - 1 && mid[1] < o.y + o.h + 1 && /fountain|cross|well/.test(o.type)) : null;
   return {buildings: closed.length, homes: closed.filter(b => b.svc === 'home').length, temple: has('temple') || has('shrine'), castle: has('castle'), arena: has('arena'), gardens: has('gardens'),
     docks: has('docks'), mine: has('mine'), inn: has('inn') || has('tavern'), market: has('market'), windmill: n('windmill') > 0, walls: !!L.walled, cranes: n('crane'), manors: L.bld.filter(b => b.svc === 'manor').length,
-    stalls: n('stall'), centre: c0 ? c0.type : null, tents: closed.filter(b => b.spec.kind === 'tent').length,
+    stalls: n('stall') + n('trestle') + n('tradebooth'), centre: c0 ? c0.type : null, tents: closed.filter(b => b.spec.kind === 'tent').length,
     roofs: count(closed.map(b => b.spec.roofMat)), walling: count(closed.map(b => b.spec.wall)), ...(L.round ? {round: L.round.R} : {}),      // round: a round market's radius (view/citymap.js ROUND)
     // a river through the town (round 6): its side of the square, the way it runs, along the edge or through, the main
     // bridge from the square's middle, how many bridges
@@ -322,7 +322,7 @@ export const SCALE = {
   innstair: {h: [1.9, 2.6]}, loftladder: {h: [1.8, 2.6]}, loom: {h: [.65, .95]}, spinwheel: {h: [.45, .75]}, washstand: {h: [.4, .62]}, cookpot: {h: [.4, .7]}, dresser: {h: [.8, 1.1]},
   shrine: {h: [.9, 1.5]}, stonebench: {h: [.2, .3], across: [2, 2], seat: SEAT}, bench: {h: [.42, .62], across: [2, 2], seat: SEAT}, settle: {h: [.42, .62], seat: SEAT}, lamp: {h: [1.4, 2.1]}, lamppost: {h: [1.4, 2.1]}, bollard: {h: [.4, .7]},
   // the market: stalls and booths at the waist with headroom under the awning; carts' beds a little over the waist
-  stall: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD}, booth: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD},
+  stall: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD}, trestle: {h: [1.1, 1.6], counter: [.45, .62], clear: [.95, 1.3]}, tradebooth: {h: [1.4, 2], counter: [.45, .62], clear: HEAD}, booth: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD},
   marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [.95, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]}, coachgo: {h: [1.6, 2.1]},
   // goods stood about
   barrelstack: {h: [.5, 1.1]}, cratestack: {h: [.35, 1]}, cargo: {h: [.3, .9]}, sacks: {h: [.35, .7]}, baskets: {h: [.3, .7]}, crate: {h: [.35, .9]}, barrow: {h: [.4, .8]}, rainbarrel: {h: [.4, .7]},
@@ -414,7 +414,12 @@ export const GIANT_SCALE = {k: 1.45, sets: ['giant'],
 export const WALL_SCALE = {wd_shield: {h: [.3, .6], top: [1.05, 1.3]}, wd_arms: {h: [.6, 1], top: [1.15, 1.35]}, wd_banner: {h: [.8, 1.1], top: [1.2, 1.4]}, wd_tapestry: {h: [.65, 1], top: [1.15, 1.35]},
   wd_window: {h: [.55, .8], top: [1, 1.2]}, wd_rack: {h: [.4, .65], top: [1, 1.25]}, wd_armour: {h: [.8, 1.05], top: [1.1, 1.3]}, wd_tools: {h: [.4, .65], top: [1, 1.2]}, wd_shelf: {h: [.5, .75], top: [.95, 1.15]},
   wd_map: {h: [.55, .8], top: [1.1, 1.3]}, wd_portrait: {h: [.45, .65], top: [1, 1.2]}, wd_pegs: {h: [.65, .85], top: [1, 1.2]}, wd_board: {h: [.45, .65], top: [.95, 1.15]}, wd_sconce: {h: [.3, .5], top: [.95, 1.15]},
-  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}, wd_honours: {h: [1, 1.35], top: [1.3, 1.5]}};      // (the Hall of Fame's honours board, iq-m5-191: a tall board, as in old halls)
+  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}, wd_honours: {h: [1, 1.35], top: [1.3, 1.5]},
+  // a place's own fittings (iq-m5-269): nets and oars hung high, a wheel and lanterns at the head, the lamps on their rail
+  // by the shoulder, antlers over a door's height, a pelt stretched, panelling to a man's waist and more
+  wd_net: {h: [.6, .85], top: [1.1, 1.3]}, wd_wheel: {h: [.45, .7], top: [1.05, 1.25]}, wd_lanterns: {h: [.45, .65], top: [1.1, 1.3]}, wd_oars: {h: [.75, 1], top: [1.2, 1.35]},
+  wd_eeltrap: {h: [.5, .75], top: [1.05, 1.25]}, wd_reeds: {h: [.6, .85], top: [1.2, 1.35]}, wd_lamps: {h: [.3, .5], top: [.95, 1.15]}, wd_antlers: {h: [.45, .65], top: [1.2, 1.35]},
+  wd_pelt: {h: [.65, .9], top: [1.15, 1.3]}, wd_panel: {h: [.7, .9], top: [.7, .9]}};      // (the Hall of Fame's honours board, iq-m5-191: a tall board, as in old halls)
 export const LIE_IN3D = ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage', 'ianvil'];
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */

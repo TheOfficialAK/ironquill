@@ -20,6 +20,20 @@ import { text as T, textWidth } from '../gfx/font.js';
 import { itemIcon } from './gearart.js';
 import { bust, folkSpec } from './portrait.js';
 import { SCENE_H, counterLayout, stallCount, COUNTER_KINDS } from './scenelayout.js';
+import { ICON } from './buildart.js';
+import { identityOf, BOARDS } from '../world/identity.js';
+import { placeById } from '../sim/world.js';
+/* the town's own banner on the back wall beside the keeper (iq-m5-269, src/world/identity.js): the place's board colours
+   for this counter, a device of its country (a port's anchor, the fen's eel, a mining town's picks, the Frostspine's
+   antlers, the capital's crown, the lowland's sheaf, the weald's leaf), hung from a rod, its tails swallow-cut */
+const FIT_DEVICE = {port: 'anchor', fen: 'eel', mine: 'picks', frost: 'antlers', capital: 'crown', lowland: 'sheaf', weald: 'leaf'};
+function townBanner(g, seed, kind, cy){ const pid = String(seed || '').split(':')[0], P = placeById(pid === 'greywater' ? 'town' : pid), I = P && identityOf(P); if (!I) return;
+  const S = I.shops[kind === 'smithy' ? 'smithy' : kind] || I.shops.apothecary, B = BOARDS[S.board] || BOARDS.oxblood, ic = ICON[FIT_DEVICE[I.fit]] || ICON.sheaf, x0 = 3, y0 = 6, Hh = Math.min(26, cy - 40);
+  if (Hh < 14) return; rect(g, '#3a2414', x0 - 1, y0 - 2, 11, 2); rect(g, '#5a3a20', x0 - 1, y0 - 2, 11, 1);
+  for (let y = 0; y < Hh; y++){ const tail = y >= Hh - 4 ? y - (Hh - 4) : -1; for (let x = 0; x < 9; x++){ if (tail >= 0 && Math.abs(x - 4) <= tail) continue; rect(g, x === 0 ? shadeHex(B[0], 1.2) : x === 8 ? shadeHex(B[0], .7) : B[0], x0 + x, y0 + y, 1, 1); } }
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) if (ic[j][i] === '#') rect(g, B[1], x0 + 2 + i - (i > 4 ? 1 : 0), y0 + 5 + j, 1, 1);
+  rect(g, 'rgba(20,16,34,.35)', x0 + 9, y0, 1, Hh - 3); }
+function shadeHex(h, k){ const n = parseInt(h.slice(1), 16); return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(c => Math.max(0, Math.min(255, Math.round(c*k))).toString(16).padStart(2, '0')).join(''); }
 export { counterLayout, COUNTER_KINDS };
 
 const hs = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
@@ -175,6 +189,7 @@ export function counterScene(h, g, x, y, w, o){ const kind = COUNTER_KINDS.inclu
   const pages = L.pages.length, p = Math.max(0, Math.min(o.page || 0, pages - 1)), here = L.pages[p];
   g.save(); g.beginPath(); g.rect(x, y, w, H); g.clip();
   g.drawImage(baked(kind + ':' + w, w, H, q => BACK[kind](q, w, H, cy)), x, y); OX = x; OY = y;
+  townBanner(g, o.seed, kind, cy);      // (the town's own colours and country, iq-m5-269)
   // the stables' own horses dozing in the stalls nobody is buying from
   if (kind === 'stables'){ const used = new Set(here.map(s => Math.round((s.x - 62)/60))); for (let i = 0; i < stallCount(w); i++) if (!used.has(i) && hs(o.seed + 'stall' + i) % 3) horse(g, 58 + i*60 + 14, cy - 22, COATS[hs(o.seed + 'coat' + i) % COATS.length], false, false, t); }
   const K = L.keeper; bust(g, o.keeperSpec, o.keeperId, OX + K.x, OY + K.y, 1, {frame: false, expr: o.keeperExpr || 'neutral', talk: o.talk});
