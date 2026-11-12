@@ -31,7 +31,7 @@
    battle is gravely wounded and goes to the healers.
    State g.realm.finder = {queue: [{name, you, at}], asks: [...], offer: {...} | null, n, log: [...], stand: {id: [season,
    gained]}, last: {name: clock}}. Deterministic: every draw on its own seeded stream; the sim never reads the view. */
-import { DAY, HOUR, dayNo, siteById, GRADES, powerAt, xpNeed, perLevel, renownFor, rankIndex, gainXp, SITES, capRarity } from './realm.js';
+import { DAY, HOUR, dayNo, siteById, GRADES, powerAt, xpNeed, perLevel, renownFor, rankIndex, gradeTop, gainXp, SITES, capRarity } from './realm.js';
 import { rng, hashSeed } from './rng.js';
 import { earn } from './ledger.js';
 import { isHealer, isTank, isFront, isRanged, className } from './classes.js';
@@ -153,7 +153,7 @@ const nemesis = q => !q || standWord(q.stand || 0) === 'Nemesis';
 
 /* a site for a guild's run: as rivalsHour picks one for its party, for its level and rank */
 function siteFor(g, q, r){ const R = R_(g), day = dayNo(g), lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);
-  const c = SITES.filter(s => !s.gone && s.grade <= ri + 1 && s.level <= top + 1 && (R.sites[s.id] || {}).state === 'charted' && !(s.dyn && s.until != null && day >= s.until)); if (!c.length) return null;
+  const c = SITES.filter(s => !s.gone && s.grade <= gradeTop(q.rank) && s.level <= top + 1 && (R.sites[s.id] || {}).state === 'charted' && !(s.dyn && s.until != null && day >= s.until)); if (!c.length) return null;
   return c.sort((a, b) => b.level - a.level)[Math.min(c.length - 1, r.int(0, 2))]; }
 const gsOf = lv => powerAt(Math.max(1, Math.round(lv))) / 720;
 /* how long a hero would be away for a run: there by the roads, the wait, inside, and back (hours, rounded) */

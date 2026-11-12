@@ -601,7 +601,7 @@ export class Hud {
     if (T && T.phase === 'delve' && this.live){ this.modal = null; this.showResult = null; return; }
     if (T && T.phase === 'epic'){ this.modal = null; this.showResult = null; this.watchScene = !T.epicDeep; return; }      // on an epic journey: its scene or its dungeon (iq-m5-187)
     const P = G ? companyPlace(G) : null;
-    if (P && P !== 'hall' && isSettlement(P)) return this.open({k: 'town', place: P});
+    if (P && P !== 'hall' && isSettlement(P)){ this.open({k: 'town', place: P}); this.onCompanyTown && this.onCompanyTown(P); return; }      // (iq-m5-275) the camera brought to the Company in its town
     if (P && String(P).startsWith('camp:') && theCamp(G)) return this.open({k: 'camp'});
     this.open({k: 'realm', co: true}); this.onCompanyMap && this.onCompanyMap(); }
   /* the hall view: the map fills the screen; a slim card on top, room plates to tap, the tabs below */

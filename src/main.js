@@ -174,6 +174,7 @@ FINDER_HOOKS.join = joinLive;      // (the Party Finder's member joining a contr
 let catchUp = null;                                           // time away still being worked through
 let warming = false;                                          // the game's first frame drawn unseen behind the start page (iq-m5-088)
 let pendingWatch = null;                                      // a happening to show when its town opens (view/townstage.js)
+let pendingCo = null;      // (iq-m5-275, the user: COMPANY in a town brings the camera to the Company, then holds) the town to frame them in, once
 
 const SAVE = 'ironquill.m1.run', HEARD = 'ironquill.heard';
 /* the standard game speed: "1x" on the speed bar runs the simulation at 1.5 times its base rate */
@@ -746,6 +747,7 @@ function frame(now){
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
     hud.arriving = null; const tqT = performance.now(), town = curTown(); lastTown = town; town.seenT = performance.now(); town.sync(guild, townAway(town.place || 'town')); town.vnow = vt*1000; town.tick(guild, vdt); townView.tick(vdt); if (globalThis.__IQ_TOWN) globalThis.__IQ_TOWN.tick.push(performance.now() - tqT);
     hud.townHappen = town.stage.live(guild);
+    if (pendingCo && pendingCo.place === town.place){ const W = [...town.walkers.values()].filter(w => String(w.id || '').startsWith('h_')); if (W.length){ town.cam = [W.reduce((a, w) => a + w.x, 0)/W.length, W.reduce((a, w) => a + w.y, 0)/W.length]; pendingCo = null; } else if (++pendingCo.n > 120) pendingCo = null; }
     if (pendingWatch && pendingWatch.place === town.place){ const f = town.stage.focus(pendingWatch.key); if (f){ town.cam = f; town.stage.follow = true; pendingWatch = null; zoomT.town = clampZ('town', Math.max(zoomT.town, 1.6)); } else if (++pendingWatch.n > 90) pendingWatch = null; }
     if (town.stage.follow && town.stage.watch){ const A = town.stage.acts.get(town.stage.watch), f = A && !A.over && (A.focus || A.spot); if (f && town.cam){ town.cam[0] += (f[0] - town.cam[0])*Math.min(1, dt*2.5); town.cam[1] += (f[1] - town.cam[1])*Math.min(1, dt*2.5); } }
     town.followId = null; followIn('town', [...town.walkers.values()].filter(w => w.hero), w => townDoing(town, w), w => townWhere(town, w), dt, town);
@@ -1009,6 +1011,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   // the forward camp question (sim/camps.js): the answer is kept on the guild and acted on in the next hour
   hud.onCampAnswer = yes => { if (answerCamp(guild, yes)){ hud.note = {text: yes ? 'The Steward will see the camp set up within the hour.' : 'No camp this time.', t: 0}; saveGuild(); save(); } };
   // a street or town event playing in a town: go there (if need be) and follow it (view/townstage.js)
+  hud.onCompanyTown = place => { pendingCo = {place, n: 0}; };
   hud.onWatchHappen = (key, place) => { const p = place || hud.townPlace || 'town'; if (!hud.inTown || (hud.townPlace || 'town') !== p) hud.open({k: 'town', place: p}); pendingWatch = {key, place: p, n: 0}; };
   hud.onDoor = k => { if (run && run.door){ run.doorPick = k; if (run.ropts) run.ropts.door = k; save(); } };      // the lair door: your word, kept in the run's options so a replay goes the same way
   hud.onWatch = () => { hud.open(null); hud.modal = null; };

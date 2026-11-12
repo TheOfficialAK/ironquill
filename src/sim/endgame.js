@@ -44,7 +44,7 @@ export const NEEDS = [
   ['rank', 'Raise the guild to rank S.'],
   ['ash', 'Clear the Crypt of Ash.'],
   ['top', 'Stand first among all the guilds by renown for a week running.'],
-  ['boss', 'Slay the great beast that walks the realm when it comes.'],
+  ['boss', 'Slay the great beast that walks the realm. It has not come yet: it arrives in a later update.'],      /* (iq-m5-275, the user: say it comes later; the world boss is M6's) */
   ['extra', null]];
 export function fixEnd(g){
   const R = g.realm; if (!R) return null; const E = R.end || (R.end = {met: {}, top: 0});
