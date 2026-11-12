@@ -56,6 +56,7 @@ export function road(o = {}){
       if (epics){ E.watching = true; if (E.ask && !E.ask.answer) EP.answerEpic(g, true, E.ask.id); if (E.on && E.on.cur && E.on.cur.k === 'card' && !E.on.cur.answer) EP.answerCard(g, null); }
       else { E.watching = false; if (E.ask) EP.answerEpic(g, false, E.ask.id); for (const st of Object.values((g.arcs || {}).on || {})) if (st && st.epic && !E.done[st.epic]){ E.done[st.epic] = dayNo(g); E.skipped = Object.assign({}, E.skipped, {[st.epic]: 1}); } }
       const on = !!E.on; advance(HOUR); if (on) epicH++; }
+    if (o.onDay) o.onDay(g, d, E);      // (a watcher's hook: tools/storyroad272.mjs)
     if (d >= next){ next += block; out.push({day: d, lv: lv(), rank: g.realm.rank, renown: Math.round(g.realm.renown || 0), acts: acts(), epics: Object.keys(E.done).filter(id => !(E.skipped || {})[id]).join(' ') || '-'}); } }
   return {rows: out, epicHours: epicH, deepMin: Math.round(deepT/60), secs: Math.round((Date.now() - t0)/1000)}; }
 
