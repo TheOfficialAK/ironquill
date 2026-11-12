@@ -8,16 +8,26 @@
    - Concision: rows say one thing per line; a list that always fits (the Company's four) is never split over pages. */
 export { numMask, numTint } from '../gfx/legible.js';
 
-/* the text size (iq-m5-265, the user's tick): a SETTINGS choice kept in the save (g.settings.text), applied to the whole UI's
-   scale (main.js layout), so every sheet, card, chip and bubble lays itself out in the room it has at that size:
-   wrapped and paged as at the standard size, never cut short. The UI audit runs at each (TEXT=0,1,2) */
-export const TEXT_SIZE = [[0, 'STANDARD', 1], [1, 'LARGE', 1.12], [2, 'LARGER', 1.25]];
-export const textStep = g => { const v = g && g.settings && g.settings.text; return TEXT_SIZE[v] ? v : 0; };
-export const textK = g => TEXT_SIZE[textStep(g)][2];
+/* the text size (iq-m5-265, the user's tick; iq-m5-268, the user, 12 Nov: "remove larger sizes, if anything i would want
+   smaller"): a SETTINGS choice kept in the save (g.settings.text), applied to the whole UI's scale (main.js layout), so
+   every sheet, card, chip and bubble lays itself out in the room it has at that size: wrapped and paged as at the standard
+   size, never cut short. Kept values: 0 the standard, 1 large, -1 small; a save with iq-m5-265's LARGER (2) reads as LARGE.
+   Shown in this order. The UI audit runs at each (TEXT=small|standard|large) */
+export const TEXT_SIZE = [[-1, 'SMALL', .8], [0, 'STANDARD', 1], [1, 'LARGE', 1.2]];
+const OLD_TEXT = {2: 1};      // (iq-m5-265's LARGER)
+export const textStep = g => { let v = g && g.settings && g.settings.text; if (OLD_TEXT[v] != null) v = OLD_TEXT[v]; return TEXT_SIZE.some(t => t[0] === v) ? v : 0; };
+export const textK = g => TEXT_SIZE.find(t => t[0] === textStep(g))[2];
 /* never narrower than the sheets were laid out for: a larger size stops where the UI would fall under TEXT_FLOOR units
    wide (the iPhone Pro Max is already near it at the standard size, so it grows least) */
 export const TEXT_FLOOR = 320;
-export const uiScaleFor = (base, W, g) => Math.max(base, Math.min(base*textK(g), W/TEXT_FLOOR));
+/* never smaller than every screen was laid out and checked for (iq-m5-268): a UI unit never under TEXT_MIN CSS px, the
+   iPhone 16 Pro's standard (its 7-unit capitals 7.5 CSS px), where every button's tap holds the 40 CSS px floor
+   (view/tapslop.js). Under it the HUD's fixed buttons (the speed box, the dungeon's party rows and belt, chips and tabs)
+   fall to 31 to 35 CSS px, so on the 16 and 17 Pro SMALL stays at the standard size; the Pro Max has the room and goes
+   to 0.8 */
+export const TEXT_MIN = 16/15;
+export const uiScaleFor = (base, W, g, dpr = 1) => { const k = textK(g);
+  return k >= 1 ? Math.max(base, Math.min(base*k, W/TEXT_FLOOR)) : Math.min(base, Math.max(base*k, TEXT_MIN*dpr)); };
 const SPEED = 14;            // the height closes this share of the gap per second (about a fifth of a second to settle)
 /* the height to draw sheet m at this frame, easing towards target; a newly opened sheet starts at its full height
    (it already slides in), and a sheet whose target changes eases from where it is */

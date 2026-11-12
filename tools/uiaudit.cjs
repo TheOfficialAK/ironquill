@@ -8,6 +8,7 @@
 // Text that spills out of its box (the user, 31 Oct: "pick next stop" ran out of its READY box and nothing caught it):
 // besides the 9-slice plates (draw.js nine), every solid filled box a chip, tag or button is drawn with (fillRect, 9 to
 // 40 px tall) is noted, and a line whose middle sits in the last such box drawn under it must fit inside it.
+const TEXT_VAL = t => ({small: -1, standard: 0, large: 1})[String(t).toLowerCase()] ?? +t;
 const { chromium } = require('playwright');
 const OUT = process.argv[2] || '/tmp/uiaudit', ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;      // ONLY=a,b: just those states (and what they need before them)
 // (the installed app, iq-m5-113, iq-m5-123: an iPhone 17 Pro added to the home screen with the old translucent status bar,
@@ -453,7 +454,7 @@ const STATES = [
             (A.under = A.under || []).push({x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), cv: this.canvas, seq: A.seq = (A.seq || 0) + 1});
           return F.call(this, x, y, w, h); }; }
       window.dispatchEvent(new Event('resize')); try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {} }); await p.waitForTimeout(1300);
-    if (process.env.TEXT) await p.evaluate(t => { const q = window.__iq; q.guild.settings = Object.assign({}, q.guild.settings || {}, {text: t}); }, +process.env.TEXT);      // TEXT=0|1|2: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
+    if (process.env.TEXT) await p.evaluate(t => { const q = window.__iq; q.guild.settings = Object.assign({}, q.guild.settings || {}, {text: t}); }, TEXT_VAL(process.env.TEXT));      // TEXT=small|standard|large (or the kept value -1|0|1): the text size (iq-m5-265, iq-m5-268, view/uiengine.js TEXT_SIZE)
     // play one contract so the stash has items, then start the next
     await p.evaluate(() => { const q = window.__iq; q.setSpeed(0); q.guild.realm.welcomed = true; let k = 0; while (!q.run && k++ < 300) q.advance(300);      // (the new guild's welcome card has its own states, iq-m5-132)
       while (q.run && !q.run.result) q.step(200); let j = 0; while ((!q.run || q.run.result) && j++ < 600) q.advance(300); q.step(600); q.hud.modal = null; q.hud.showResult = null; });
@@ -549,7 +550,7 @@ const STATES = [
         const foot = []; { const cv = document.getElementById('screen'), ch = parseFloat(cv.style.height) || 0, ih = window.innerHeight;
           if (ch > ih + 1) foot.push(`the canvas is ${ch}px tall in a window of ${ih}px: its last ${Math.round(ch - ih)}px never show on an installed iPhone`);
           if (ch < ih - 1) foot.push(`the canvas is ${ch}px tall in a window of ${ih}px: a black band at the foot`);
-          if (q.start && q.start.on){ const dpr = cv.width/(parseFloat(cv.style.width) || cv.width), us = Math.max(2, Math.round(cv.width/293))*.8, ib = (document.getElementById('safeb') || {getBoundingClientRect: () => ({height: 0})}).getBoundingClientRect().height;
+          if (q.start && q.start.on){ const dpr = cv.width/(parseFloat(cv.style.width) || cv.width), us = (q.dev && q.dev.us) || Math.max(2, Math.round(cv.width/293))*.8, ib = (document.getElementById('safeb') || {getBoundingClientRect: () => ({height: 0})}).getBoundingClientRect().height;
             for (const h of q.start.hits || []){ const y1 = (h.y + h.h)*us/dpr; if (y1 > Math.min(ch, ih) - ib + .5) foot.push(`a start page button is cut by the screen's foot: it ends at ${Math.round(y1)}px, the window ${ih}px, the home indicator ${Math.round(ib)}px`); } }
           if (!q.hud.arriving && !q.hud.catchUp){ const g2 = cv.getContext('2d'), bare = y => { const D = g2.getImageData(0, y, cv.width, 1).data; let n = 0; for (let i = 0; i < D.length; i += 4) if (Math.abs(D[i] - 7) <= 1 && Math.abs(D[i + 1] - 6) <= 1 && Math.abs(D[i + 2] - 10) <= 1) n++; return n/(D.length/4); };
             if (bare(cv.height - 1) > .9) foot.push('black band at the foot: the last row is bare page black'); } }      // (the top: the strip's ground to the edge is held by the static check; a sheet's dim over it reads near black on purpose)
