@@ -113,6 +113,7 @@ import * as C144 from './camp144.mjs';      // sleepers in every camp, the build
 import * as NC130 from './nightcamp130.mjs';
 import * as EPX from './epics.mjs';      // epic journeys, the engine and the pilot (iq-m5-187)      // camping inside a long dungeon, the grand guardians a tenth stronger (iq-m5-130)
 import * as S204 from './scenefix204.mjs';      // road scenes by the way the Company travels, business then a spread, "on the way" only on the way, words that fit the hand (iq-m5-196)
+import * as SC274 from './scenecam274.mjs';      // road scenes hold their frame: no following, never empty ground, a drag looks round (12 Nov 2026)
 import * as FU155 from './furn155.mjs';      // every piece of furniture a person would use is used and drawn in use (iq-m5-155)
 import * as Q168 from './quarter168.mjs';      // life in the Guild Quarter: everyone's day (iq-m5-168)
 import * as PK209 from './packs209.mjs';      // packs and bedrolls on the Company's road, off everywhere else (iq-m5-209)
@@ -181,6 +182,7 @@ export function registry(o = {}){
     ['data', 'others the whole way', () => O110.data()], ['live', 'others the whole way', () => O110.live({n: 1, grades: quick ? [1, 5] : [1, 4, 7]})], ['live', 'foes notice the party (iq-m5-200)', () => D202.notice({grades: quick ? [1, 3] : [1, 3, 5]})], ['live', 'others join the Company\'s fights (iq-m5-200)', () => D202.helpers({grades: quick ? [3] : [1, 3, 5]})], ['live', 'no lock holds the party (iq-m5-200)', () => D202.locks({grades: quick ? [3] : [3, 5]})], ['live', 'no floor holds the party (iq-m5-200)', () => D202.stalls({n: quick ? 1 : 3})], ['live', 'nobody stands about (iq-m5-204)', () => D202.stands()],
     ['static', 'people lit as a whole, the whole screen', () => UL113.stat()], ['live', 'people lit as a whole', () => UL113.frames()], ['live', 'decision cards\' buttons pressed', () => UL113.cards()],
     ['world', 'fire on its source', () => A116.flames()], ['data', 'the audit\'s leftovers held', () => A116.leftovers()], ['live', 'never a white-out in a fight', () => A116.washout()],
+    ['static', 'road scenes hold their frame', () => SC274.statics()], ['tools', 'road scenes hold their frame: every scene in the browser', () => SC274.tools()],
     ['data', 'road scenes by the way of travel, words that fit the hand', () => S204.data()], ['sim', 'road events on the leg they were staged for', () => S204.sim({days: quick ? 14 : 30, guilds: quick ? 1 : 2})], ['live', 'town life: business, then a spread', () => S204.live({secs: quick ? 70 : 120})],
     ['data', 'camps, the build queue, loans: rules and words', () => C144.data()], ['sim', 'the build queue and loans over weeks', () => C144.sim({days: quick ? 40 : 70, guilds: quick ? 1 : 2, ldays: quick ? 12 : 24})], ['live', 'sleepers in every camp', () => C144.live({secs: quick ? 30 : 60})],
     ['data', 'epic journeys: the epics, words, tips, the director', () => EPX.data()], ['static', 'epic journeys: the game waits, held, saved', () => EPX.stat()], ['live', 'epic journeys: the pilot played to its end', () => EPX.live({quick})],
