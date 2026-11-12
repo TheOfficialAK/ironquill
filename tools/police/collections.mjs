@@ -23,7 +23,7 @@ export async function data(){
   const tiles = S.GUILD_TILES.map(t => t[0]);
   if (!tiles.includes('collections')) err('The Guild screen has no COLLECTIONS tile.', 'src/view/sheets.js');
   for (const k of ['bestiary', 'curios']) if (tiles.includes(k)) err(`The Guild screen still has a tile of its own for ${k}: it is a book of COLLECTIONS (7A).`, 'src/view/sheets.js');
-  if (C.BOOKS.map(b => b[0]).join() !== 'bestiary,curios,roll,deeds,fame') err('COLLECTIONS does not hold the five books in order.');
+  if (C.BOOKS.map(b => b[0]).join() !== 'bestiary,curios,roll,deeds,fame,annals') err('COLLECTIONS does not hold the books in order.')      /* the Annals the sixth (iq-m5-266) */;
   for (const [k] of C.BOOKS) if (k !== 'roll' && (!S.SHEETS[k] || !(S.SHEETS[k].from || []).includes('collections'))) err(`The book ${k} has no row in the table of sheets opened from COLLECTIONS.`, 'src/view/sheets.js');
   const g0 = G.newGuild(); if (C.openBooks(g0).some(b => b[0] === 'roll')) err('The Armourer\'s Roll shows before the forge has a roll to keep.');
   if (S.SHEETS.roll ? !read('src/view/hud.js').includes("m.k === 'roll'") : C.ROLL.open({roll: {on: true}}) && !read('src/view/hud.js').includes("m.k === 'roll'")) out.push(F('info', AREA, 'The Armourer\'s Roll is a hook: when G3 lands, give it its sheet, its row in the table of sheets and its boon (src/sim/collections.js ROLL).', 'src/sim/collections.js'));

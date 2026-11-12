@@ -37,7 +37,7 @@ export function pageSplit(blocks, room){
   for (let i = 0; i < blocks.length; i++){ const b = blocks[i];
     let gh = b.h; if (b.keep && (i === 0 || blocks[i - 1].keep !== b.keep)) for (let j = i + 1; j < blocks.length && blocks[j].keep === b.keep; j++) gh += blocks[j].h;      // the whole group, at its first block
     const lead = b.keep && (i === 0 || blocks[i - 1].keep !== b.keep), need = lead && gh <= room ? gh : b.h;
-    if (hh + need > room && pages[pages.length - 1].length && (lead || !b.keep || hh + b.h > room)){ pages.push([]); hh = 0; }
+    if ((b.brk || hh + need > room) && pages[pages.length - 1].length && (b.brk || lead || !b.keep || hh + b.h > room)){ pages.push([]); hh = 0; }      // (b.brk: a block that starts a page of its own, the Annals' months, iq-m5-266)
     pages[pages.length - 1].push(b); hh += b.h; }
   return pages; }
 

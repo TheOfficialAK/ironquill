@@ -15,6 +15,14 @@ import { openBooks, boonSummary, BOON_KINDS, COLL_CAP } from '../sim/collections
 import { CHAPTERS, chapterOpen, chapterPage, boonWords, fixDeeds } from '../sim/deeds.js';
 import { fixFame, heroRecords, longestServed } from '../sim/fame.js';
 import { className } from '../sim/classes.js';
+import { fixAnnals } from '../sim/annals.js';      // the Guild's Annals (iq-m5-266)
+import { siteById } from '../sim/realm.js';
+import { siteKindOf } from '../sim/puzzles.js';
+import { siteSprite } from './realmart.js';
+import { cloth } from './bannerart.js';
+import { guildCols, heraldryOf } from '../sim/livery.js';
+import { heroPortrait } from './portrait.js';
+import { heroLayers } from './world.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
@@ -70,5 +78,31 @@ export function fameSheet(h, g, x, y, w, ht, closeBtn){
     const W = lines.map(([t, c]) => [wrap(t, w - 28), c]), hh = W.reduce((a, [l]) => a + l.length*10, 0);
     B.push({h: hh + 6, draw: by => { let yy = by; for (const [l, c] of W) for (const s of l){ T(g, s, x + 14, yy, c); yy += 10; } h.tipHit(x + 10, by - 2, w - 20, hh + 2, 'fameHero'); }}); }
   h.pagedBlocks(g, 'fame', B, x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+
+/* the Guild's Annals (iq-m5-266): a page a month, newest first, each month starting a page of its own (b.brk) turned by
+   the arrows; its picture the guild's banner, the place of the month's great fight and the faces of those it was about */
+const strHash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h*31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
+function annalsPicture(h, g, G, x, w, P){ const ph = 44;
+  return {h: ph + 6, draw: by => { nine(g, 'plate', x + 10, by, w - 20, ph, 4);
+    try { const cv = cloth(heraldryOf(G), guildCols(G), 15, 18, 'hang'); g.imageSmoothingEnabled = false; g.drawImage(cv, x + 16, by + 4, 30, 36); } catch (e) {}
+    const st = P.pics && P.pics.site && siteById(P.pics.site);
+    if (st){ try { const sp = siteSprite(siteKindOf(st), false, strHash(st.id) % 7, {grade: st.grade, cleared: true, terrain: st.terrain}), sw = Math.min(sp.w, 70), sh = Math.min(sp.h, ph - 4), sx = Math.round(x + 54 + (70 - sw)/2);
+      g.drawImage(sp.c, 0, Math.max(0, sp.h - sh), sw, sh, sx, by + 2 + (ph - 4 - sh), sw, sh); } catch (e) {} }
+    const faces = ((P.pics && P.pics.heroes) || []).filter(n => G.heroes[n]).slice(0, 3);
+    faces.forEach((n, i) => { const hh = Object.assign({name: n}, G.heroes[n]); try { heroPortrait(g, hh, heroLayers(hh), x + w - 16 - (faces.length - i)*34, by + 4, 1, {expr: 'neutral'}); } catch (e) {} });
+    h.tipHit(x + 10, by, w - 20, ph, P.recon ? 'annalsRecon' : 'annalsPage'); }}; }
+export function annalsSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, A = fixAnnals(G), B = [];
+  panel(g, x, y, w, ht, 'THE ANNALS'); closeBtn();
+  const pages = ((A && A.pages) || []).slice().reverse();
+  if (!pages.length) B.push(h.tb(g, 'The first page is written when this month ends. The Annals keep the guild\'s story, a page for every month.', x + 10, w - 20, FAINT, 6, 'annals'));
+  pages.forEach((P, i) => {
+    B.push(Object.assign({brk: i > 0}, head(h, g, x + 10, String(P.title || '').toUpperCase(), P.recon ? 'annalsRecon' : 'annalsPage')));
+    if (P.recon) B.push(h.tb(g, 'Written afterwards, from the guild\'s records.', x + 14, w - 24, FAINT, 2, 'annalsRecon'));
+    B.push(annalsPicture(h, g, G, x, w, P));
+    for (const l of P.lines || []) B.push(h.tb(g, l, x + 14, w - 24, CREAM, 4, 'annalsPage')); });
+  h.pagedBlocks(g, 'annals', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
