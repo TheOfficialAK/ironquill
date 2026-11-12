@@ -73,8 +73,10 @@ const CASES = [['30min', 1800], ['1hour', 3600], ['1day', 86400], ['3days', 3*86
       await c2.addInitScript(([store, shift]) => { if (!sessionStorage.getItem('aw216')){ localStorage.clear(); for (const k in store) localStorage.setItem(k, store[k]); sessionStorage.setItem('aw216', '1'); }
         globalThis.__IQ_AWAY = {}; if (shift){ const D = Date; class FD extends D { constructor(...a){ if (a.length) super(...a); else super(D.now() + shift); } static now(){ return D.now() + shift; } } globalThis.Date = FD; } }, [store, shift]);
       if (!online) await p2.route('**/*', r => r.request().method() === 'HEAD' ? r.abort() : r.continue());
-      await p2.goto(`http://localhost:${PORT}/?dev=1`); await p2.waitForTimeout(5000);
-      const R = await p2.evaluate(async () => { const A = globalThis.__IQ_AWAY, H = await import('/src/view/header.js'), q = window.__iq; return {real: A.begin ? A.begin.real : 0, src: q.clock && q.clock.src, where: H.saveState(q.hud, null).where}; });
+      await p2.goto(`http://localhost:${PORT}/?dev=1`);
+      /* (until the game is up and has counted the time away, a minute at most, never a fixed wait: a loaded machine boots it slower) */
+      await p2.waitForFunction(() => window.__iq && globalThis.__IQ_AWAY && globalThis.__IQ_AWAY.begin, null, {timeout: 60000}).catch(() => {}); await p2.waitForTimeout(1000);
+      const R = await p2.evaluate(async () => { const A = globalThis.__IQ_AWAY || {}, H = await import('/src/view/header.js'), q = window.__iq; if (!q) return {real: 0, src: 'the game never came up', where: ''}; return {real: A.begin ? A.begin.real : 0, src: q.clock && q.clock.src, where: H.saveState(q.hud, null).where}; });
       const ok = Math.abs(R.real - want) <= tol, says = /device's clock/.test(R.where);
       console.log(`clock: ${name.padEnd(28)} read ${R.src}, away counted ${(R.real/3600).toFixed(2)} h (want ${(want/3600).toFixed(2)} h)${says ? '; the save light says the device clock was used' : ''}`);
       if (!ok) fails.push(`clock ${name}: away counted ${Math.round(R.real)} s, wanted ${want} s`);

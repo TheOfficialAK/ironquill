@@ -105,9 +105,10 @@ export const TOPICS = [
      goods, remarked on now and then in town by the Company, the townsfolk and the keepers; k the place's country */
   {id: 'own_place', feat: ['iq-m5-269'], where: 'town', w: .7,
     live: (g, o) => { const P = o && o.place && placeById(o.place); if (!P || P.kind === 'camp' || P.kind === 'fair') return null; const I = identityOf(P); if (!I) return null;
-      return {k: I.fit, inn: I.inn.name, tavern: I.tavern.name, place: P.name, lay: I.market.layout}; },
-    say: L('Did you see the sign over {inn}? Somebody painted that with love.', 'wry|{inn}. I\'d have called it something else, but the ale\'s decent.',
-      'I like {tavern}. Every town\'s tap room looks the same, and that one doesn\'t.', 'merry|They know how to keep a house in {place}.',
+      const low = n => String(n).replace(/^The /, 'the ');      /* (said mid-line: "at the Drowned Lantern", never "at The Drowned Lantern") */
+      return {k: I.fit, inn: low(I.inn.name), Inn: I.inn.name, tavern: low(I.tavern.name), place: P.name, lay: I.market.layout}; },
+    say: L('Did you see the sign over {inn}? Somebody painted that with love.', 'wry|{Inn}. I\'d have called it something else, but the ale\'s decent.',
+      'I like {tavern}. Not every tap room looks like that one.', 'merry|They know how to keep a house in {place}.',
       'port|There\'s a ship\'s wheel on the wall in there. Off a real ship, they say.', 'port|wry|Nets on every wall. I keep looking for the fish.', 'port|The stalls here smell of salt and tar.',
       'fen|Eel traps hung up in the tap room. Fen folk waste nothing.', 'fen|The reeds on the floor in there are fresh. Smells like the marsh.', 'fen|wry|Eels on every stall. Eels for supper, I expect.',
       'mine|The lamps over the bar are miners\' lamps. Still smell of the pit.', 'mine|There\'s ore on half the stalls. And soot on all of them.', 'mine|wry|Even the beams in there are black.',
@@ -731,7 +732,7 @@ export const FEATURES = {
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
-  own_place: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, inn: 'The Red Fox', tavern: 'The Bell', place: 'Saltmere', lay: 'ring'})),
+  own_place: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, inn: 'the Red Fox', Inn: 'The Red Fox', tavern: 'the Bell', place: 'Saltmere', lay: 'ring'})),
   annals: ['proud', 'hard', 'quiet'].map(k => ({k, month: 'Highsun, Year 1137'})), charter_preset: ['bold', 'careful', 'rich', 'rank', 'hands'].map(k => ({k})),
   master_ways: ['servants', 'ground', 'rite', 'ward', 'twin', 'last'].map(k => ({k, site: 'the Frost Vault'})),
   armour_look: [{k: 'own', piece: 'brigandine'}, {k: 'mate', piece: 'sallet', mate: 'Wren'}],

@@ -46,10 +46,14 @@ export async function play(o = {}){
   for (let d = 0; d < 400 && !EP.inSeason(g, id); d++) g.clock += RE.DAY;
   const why = EP.epicReady(g, id); if (why.length){ for (let h = 0; h < 72 && EP.epicReady(g, id).length; h++) advance(RE.HOUR); }
   const said = EP.answerEpic(g, true, id); log.push('take it on: ' + said);
+
   E.watching = true;
   // to the trailhead and into the epic
   for (let h = 0; h < 24*14 && !E.on; h++) advance(RE.HOUR/2);
-  if (!E.on){ rec.faults.push(`the epic never began (${g.realm.trip.phase} at ${g.realm.trip.place || g.realm.trip.dest}; ${g.realm.trip.why || ''})`); return {log, rec}; }
+  if (!E.on){ rec.faults.push(`the epic never began (${g.realm.trip.phase} at ${g.realm.trip.place || g.realm.trip.dest}; ${g.realm.trip.why || ''}; ${said})`); rec.dull = dull; return {log, rec, g}; }
+  // (under-levelled for the journey itself: Osric takes it on only at his level, at the yes and again at the trailhead, so
+  // the Company is brought down once it is under way, to see it beaten and carried back to a haven)
+  if (o.drop) for (const m of C.members) if (g.heroes[m]) Object.assign(g.heroes[m], {lv: o.drop, xp: 0});
   rec.clock0 = g.clock; const xs0 = Object.fromEntries(C.members.map(m => [m, (g.heroes[m] || {}).lv])), ren0 = g.realm.renown, gold0 = g.gold;
   let lastEv = g.clock, prevKey = '', st0 = g.clock, si0 = -1; const STEP = 10;
   for (let t = 0; t < 400000 && E.on; t++){

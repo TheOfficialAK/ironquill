@@ -49,6 +49,9 @@ export async function sim(opts){
       if (Q && Q.kind === 'finder' && ((g.company || {}).members || []).includes(Q.hero)) Ri.answerRequest(g, true, () => {}, () => null);      // the player's hand: yes to a run for one of the Company
       if (dayNo(g) >= 8 && h % 24 === 9){ const C = (g.company || {}).members || []; const n = pick++ % 2 ? C.find(x => g.heroes[x] && g.heroes[x].cls === 'ranger') : Object.keys(g.heroes).find(x => !C.includes(x) && Fi.mayGo(g, x, true));
         if (n && !Fi.onQueue(g, n) && !Fi.isOnFinderRun(g, n)) Fi.putOnFinder(g, n, true); }
+      // (the player's hand is a step of its own: what an answer sets going is checked against the hour before it, and the
+      // hour's play against the state the answer left)
+      for (const b of Ct.continuity(g, prev)) { tally.breaks++; add(`continuity: ${b.text || b}`, `seed ${seed}, day ${dayNo(g)}, the player's hand`); } prev = Ct.snapshot(g);
       const T0 = g.realm.trip, party0 = T0 && T0.phase === 'home' ? (T0.party || []).slice() : null;
       advance(HOUR);
       for (const f of Fi.finderFaults(g)) add(f, `seed ${seed}, day ${dayNo(g)}`);

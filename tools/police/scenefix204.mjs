@@ -91,7 +91,8 @@ export async function sim(o){
       const span = Math.max(1, T.end - T.start), H = T.events.reduce((a, x) => a + (x.halt || 0), 0);
       for (const e of T.events){ if (e.firedAt == null || seen.has(e)) continue; seen.add(e); const prev = T.events.filter(x => x !== e && x.at < e.at).reduce((a, x) => a + (x.halt || 0), 0), due = (e.at*span - prev)/Math.max(1, span - H);
         const m = T.legs ? TR.legAt(T.legs, Math.max(0, Math.min(1, due))).mode : 'foot', k = (e.mode || 'foot') + '>' + m; tally[k] = (tally[k] || 0) + 1;
-        if (m === 'boat' || m === 'ship' || (e.mode === 'coach') !== (m === 'coach') && !(e.mode === 'coach' && m === 'camp')) bad.push(`${e.id} staged ${e.mode || 'foot'}, fired ${m}`); } } }
+        const afloat = e.mode === 'boat' || e.mode === 'ship';      /* (the water's own events, iq-m5-256, are staged on a boat or a ship and fire there) */
+        if (afloat ? m !== e.mode : m === 'boat' || m === 'ship' || (e.mode === 'coach') !== (m === 'coach') && !(e.mode === 'coach' && m === 'camp')) bad.push(`${e.id} staged ${e.mode || 'foot'}, fired ${m}`); } } }
   if (bad.length) out.push(F('error', 'road scenes', `Road events fired off the leg they were staged for: ${bad.slice(0, 6).join('; ')}${bad.length > 6 ? ` and ${bad.length - 6} more` : ''}.`, AT));
   out.push(F('info', 'road scenes', `Road events by staged and fired leg: ${Object.entries(tally).map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}.`, AT));
   return out;

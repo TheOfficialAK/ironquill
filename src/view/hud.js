@@ -2363,8 +2363,13 @@ export class Hud {
     return ly; }
   /* a row of tabs sized to their labels, spread over the width given */
   tabs(g, x, y, w, list, cur, set){
-    const at = [], need = list.map(([, nm]) => textWidth(nm) + 10), gap = 4, extra = Math.max(0, w - need.reduce((a, b) => a + b, 0) - gap*(list.length - 1)) / list.length; let bx = x;
-    list.forEach(([k, nm], i) => { const tw = Math.floor(need[i] + extra), on = cur === k; nine(g, 'plate', bx, y, tw, 16, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, y + .5, tw - 1, 15); }
+    const at = [], need = list.map(([, nm]) => textWidth(nm) + 10), gap = 4, room = w - gap*(list.length - 1); let bx = x;
+    /* the room left over raises the narrowest tabs first (a level they all reach, the longer words past it), so a short word
+       among seven tabs is never left too narrow for a thumb (iq-m5-270: the forge's NEW at 39 CSS px) */
+    let lv = 0; if (need.reduce((a, n) => a + n, 0) < room){ lv = room/list.length;
+      for (let it = 0; it < 8; it++){ const sum = need.reduce((a, n) => a + Math.max(n, lv), 0), low = need.filter(n => n <= lv).length; if (Math.abs(sum - room) < .5 || !low) break; lv += (room - sum)/low; } }
+    const widths = need.map(n => Math.max(n, lv)), extra = 0;
+    list.forEach(([k, nm], i) => { const tw = Math.floor(widths[i] + extra), on = cur === k; nine(g, 'plate', bx, y, tw, 16, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, y + .5, tw - 1, 15); }
       T(g, nm, bx + tw/2, y + 5, on ? GOLD : FAINT, 'center'); const hx = bx, TH = Math.max(16, this.thumb(0)); this.hits.push({x: hx, y: y + 20 - TH, w: tw, h: TH, fn: () => set(k), tip: list[i][2], on});      /* (a thumb's tap, grown up over the title's row: iq-m5-215) */      /* (on: the tab showing, which a press leaves as it is) */ at.push([k, bx, tw]); bx += tw + gap; });
     return at;
   }

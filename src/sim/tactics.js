@@ -139,11 +139,13 @@ export function heroPlan(run, heroes, near){
   let hold = null, door = false; if (B.length){ const bx = B.reduce((a, h) => a + h.x, 0)/B.length, by = B.reduce((a, h) => a + h.y, 0)/B.length, l = Math.hypot(cx - bx, cy - by) || 1, s = Math.min(1, TAC.hold/l); hold = [bx + (cx - bx)*s, by + (cy - by)*s]; }
   // the ground (iq-m5-171, build 2): a held passage or a pull (2A, 6A), stepping back to regroup (3A)
   const holder0 = heroes.filter(isTank).sort(byId)[0] || heroes.filter(isFront).sort(byId)[0], no = run.fightNo || 0;
+  // (a passage is planned once a fight and held at most TAC.doorHold: never planned afresh at every rethink, which kept
+  // its stand-off from ever ending; iq-m5-270)
   if (R.door && R.door.no === no) door = R.door.until > run.t && (!holder0 || R.door.by === holder0.id) ? R.door : null;
+  else { R.door = doorPlan(run, holder0, heroes, pool, E, T0, no, cx, cy); door = R.door && R.door.until > run.t ? R.door : null; if (door) audit('door', run, door, heroes, pool); }
   // a friend caught alone far from the passage (a piece picked up, a foe that came round): the hold is given up and the
   // party goes to them (iq-m5-225: never a hero left on their own while the rest wait in a doorway)
   if (door && heroes.some(h => !heroes.some(o => o !== h && D(o, h) < 3.5) && pool.some(f => f.alive && f.kind !== 'cage' && D(f, h) < 2.2) && Math.hypot(h.x - door.at[0], h.y - door.at[1]) > 6)){ R.door.until = run.t; door = null; audit('why', run, 'alone'); }
-  else { R.door = doorPlan(run, holder0, heroes, pool, E, T0, no, cx, cy); door = R.door && R.door.until > run.t ? R.door : null; if (door) audit('door', run, door, heroes, pool); }
   if (door && pool.every(f => !door.foes.includes(f.id))){ door.until = run.t; door = null; }      // (the room the passage was held against is empty: on)
   if (door) hold = door.at.slice();
   const rg = regroupPlan(run, R, heroes, pool, holder0, door, B, cx, cy, no);

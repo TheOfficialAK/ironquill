@@ -75,16 +75,16 @@ export async function contractRate(grade, level, n){
 
 export async function live(o = {}){
   const out = [], EP = await imp(at), PL = await imp('tools/epicplay.mjs'), CT = await imp('src/sim/continuity.js');
-  const runs = o.quick ? [{n: 4}] : [{n: 4}, {n: 5}, {n: 6}, {n: 4, founders: false}, {n: 4, level: 54, why: 'under-levelled, so it may be beaten and carried back'}];
+  const runs = o.quick ? [{n: 4}] : [{n: 4}, {n: 5}, {n: 6}, {n: 4, founders: false}, {n: 4, drop: 54, why: 'under-levelled, so it may be beaten and carried back'}];
   let first = null;
-  for (const r of runs){ const label = `${r.founders === false ? 'a party without founders' : `a Company of ${r.n}`}${r.level ? ` at level ${r.level}` : ''}`;
-    const R = await PL.play({id: 'karrow', seed: 4100, n: r.n, founders: r.founders, level: r.level}), x = R.rec;
-    if (!x.done && !r.level) out.push(F('error', 'epics', `The pilot with ${label} did not end: ${x.faults.join('; ') || 'stuck'}.`, at));
+  for (const r of runs){ const label = `${r.founders === false ? 'a party without founders' : `a Company of ${r.n}`}${r.drop ? ` at level ${r.drop}` : ''}`;
+    const R = await PL.play({id: 'karrow', seed: 4100, n: r.n, founders: r.founders, drop: r.drop}), x = R.rec;
+    if (!x.done && !r.drop) out.push(F('error', 'epics', `The pilot with ${label} did not end: ${x.faults.join('; ') || 'stuck'}.`, at));
     if (x.done && x.end !== 'cinderhold') out.push(F('error', 'epics', `The pilot with ${label} came out at ${x.end}, not Cinderhold.`, at));
     for (const f of new Set(x.faults)) out.push(F('error', 'epics', `${label}: ${f}`, at));
-    for (const d of x.dull) out.push(F('warn', 'epics', `${label}: a dull stretch: ${d}.`, at + ' trekLeg'));
+    for (const d of x.dull || []) out.push(F('warn', 'epics', `${label}: a dull stretch: ${d}.`, at + ' trekLeg'));
     for (const b of CT.continuity(R.g, null)) out.push(F('error', 'epics', `${label}, at the end: ${b.text}`, 'src/sim/continuity.js'));
-    if (r.level && !x.wipes) out.push(F('info', 'epics', `${label}: never beaten, so the carry back to a haven was not seen here.`, at));
+    if (r.drop && !x.wipes) out.push(F('info', 'epics', `${label}: never beaten, so the carry back to a haven was not seen here.`, at));
     if (!first) first = {x, R}; }
   // every other journey built (iq-m5-219: the Bell, the Greenway, the Lost Caravan and the story's three) played from the
   // player's yes to its end: it comes out where it should, no fault, nothing dull, continuity at the end
@@ -93,7 +93,7 @@ export async function live(o = {}){
     if (!x.done) out.push(F('error', 'epics', `${P.name} did not end: ${x.faults.join('; ') || 'stuck'}.`, at));
     else if (x.end !== P.to) out.push(F('error', 'epics', `${P.name} came out at ${x.end}, not ${P.to}.`, at));
     for (const f of new Set(x.faults)) out.push(F('error', 'epics', `${P.name}: ${f}`, at));
-    for (const d of x.dull) out.push(F('warn', 'epics', `${P.name}: a dull stretch: ${d}.`, at + ' trekLeg'));
+    for (const d of x.dull || []) out.push(F('warn', 'epics', `${P.name}: a dull stretch: ${d}.`, at + ' trekLeg'));
     for (const b of CT.continuity(R.g, null)) out.push(F('error', 'epics', `${P.name}, at the end: ${b.text}`, 'src/sim/continuity.js'));
     out.push(F('info', 'epics', `${P.name}: ${Math.round(x.hours)} game hours, ${Math.round(x.realMin)} minutes at normal speed, ${x.deeps} deeps, ${x.wipes} beaten, renown +${x.renown}.`, at)); }
   // the same seed plays the same

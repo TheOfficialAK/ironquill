@@ -28,6 +28,7 @@
 import { stressCamp } from './stress.js';
 import { rng, hashSeed } from './rng.js';
 import { HOUR } from './realm.js';
+import { passable } from './path.js';
 
 export const DCAMP = {
   wake: 16,            // hours awake inside before they make camp for the night (a day's waking hours)
@@ -117,6 +118,11 @@ function bedsAt(run, cx, cy, n, bad, room){ const d = run.d, used = new Set([cy*
   return beds.length >= n ? beds : null; }
 /* the spot for the night: a seen, cleared room near the party (a dead end or a small room first) with ground round a
    middle for the fire and a bed for each */
+/* how far each cell is to walk from (x, y), in cells (-1: no way there); the camp's reach is a walk, not a line on the map */
+function walkFrom(run, x, y){ const d = run.d, W = d.W, out = new Int32Array(W*d.H).fill(-1), s = Math.floor(y)*W + Math.floor(x), q = [s]; out[s] = 0;
+  for (let qi = 0; qi < q.length; qi++){ const i = q[qi], cx = i % W, cy = (i / W) | 0, v = out[i]; if (v >= DCAMP.reach*2) continue;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = cx + dx, ny = cy + dy, j = ny*W + nx; if (nx >= 0 && ny >= 0 && nx < W && ny < d.H && out[j] < 0 && passable(d, nx, ny, run.gateOpen)){ out[j] = v + 1; q.push(j); } } }
+  return out; }
 export function campSpot(run, A, n){
   const d = run.d, L = A.leader(); if (!L) return null; const bad = badCells(run), lx = Math.floor(L.x), ly = Math.floor(L.y);
   const foesIn = new Set(run.foes.filter(f => f.alive && !f.hidden && f.kind !== 'cage').map(f => d.roomOf[Math.floor(f.y)*d.W + Math.floor(f.x)]));
@@ -124,7 +130,7 @@ export function campSpot(run, A, n){
   d.rooms.forEach((r, i) => { if (!run.roomSeen || !run.roomSeen[i] || foesIn.has(i) || ['boss', 'vault', 'stairs', 'key'].includes(r.type) || (wet && wet.has(i)) || i === d.exit) return;
     const far = Math.hypot(r.cx - L.x, r.cy - L.y); if (far > DCAMP.reach) return;
     const links = (r.links || []).length, small = r.w*r.h <= 64; cand.push({i, r, s: far*.9 - (links <= 1 ? 14 : links === 2 ? 4 : 0) - (small ? 3 : 0)}); });
-  cand.sort((a, b) => a.s - b.s);
+  cand.sort((a, b) => a.s - b.s); let walk = null;
   for (const c of cand.slice(0, 6)){ const r = c.r, mouths = mouthsOf(d, c.i);
     // the middle: the floor cell with room round it, furthest from the doorways (a back wall to sleep against)
     let best = null;
@@ -135,6 +141,7 @@ export function campSpot(run, A, n){
     if (!best) continue; const bad2 = new Set(bad); for (const m of mouths) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) bad2.add(m + dy*d.W + dx);      // (a doorway and the cells by it kept clear: the barricade and the way out)
     const beds = bedsAt(run, best.x, best.y, n, bad2, c.i); if (!beds) continue;
     if (!A.reach([L.x, L.y], [best.x + .5, best.y + .5])) continue;
+    { const WD = walk || (walk = walkFrom(run, L.x, L.y)), w = WD[best.y*d.W + best.x]; if (w < 0 || w > DCAMP.reach*1.5) continue; }      /* (near on the map but a long way round: one that walks faster lay down while the rest were still on the way, and ran back when the camp was given up; iq-m5-270) */
     return {room: c.i, x: best.x, y: best.y, beds, mouths}; }
   return null;
 }
