@@ -955,7 +955,7 @@ export class Hud {
     this.button(g, bx2, ly, bw2, qok ? 'ADD TO YOUR QUEUE' : qshut ? `AT RANK ${tierRank(m.id, qt)}` : qn ? 'QUEUED' : 'QUEUE FULL', null, qok ? GOLD : FAINT); this.withTip('buildQueue');
     this.hits[this.hits.length - 1].fn = () => { if (qshut){ this.note = {text: `${R.name}${qt > 1 ? ', tier ' + qt : ''} opens at rank ${tierRank(m.id, qt)}.`, t: 0}; return; } if (!qok){ this.open({k: 'buildq', prev: m}); return; } queueRoom(G, m.id); save(); this.note = {text: `${R.name}${qt > 1 ? (m.id === 'vault' ? ', level ' : ', tier ') + qt : ''} is added to your build queue.`, t: 0}; };
     { const ql = qn ? `In your build queue: ${qn === 1 ? 'the next tier' : qn + ' tiers'}.` : null, wl = [why ? why + '.' : null, ql].filter(Boolean).join(' ');
-      if (wl && ql) this.goPara(g, wl, x + 10, ly + 40, w - 20, FAINT, 'YOUR QUEUE', () => this.open({k: 'buildq', prev: m}), 'buildq'); else if (wl) para(wl, x + 10, ly + 24, w - 20, FAINT); }
+      if (wl && ql) this.goPara(g, wl, x + 10, ly + 44, w - 20, FAINT, 'YOUR QUEUE', () => this.open({k: 'buildq', prev: m}), 'buildq'); else if (wl) para(wl, x + 10, ly + 24, w - 20, FAINT); }
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   /* the roster: everyone in the guild, their duty at home, and the tavern */
@@ -1027,7 +1027,7 @@ export class Hud {
     if (!sq.length) blocks.push(this.tb(g, 'Heroes beyond the Company form squads of 3 or 4 and take their own contracts.', x + 10, w - 20, FAINT, 4));
     blocks.push({h: 26, draw: by => { const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 2, bw, 'THE MUSTER BOARD', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'muster', prev: this.modal}); this.withTip('muster'); }});      // every squad, its captain and its orders (iq-m5-173)
     for (const q of sq){ const fw = textWidth('FOLLOW') + 12, L = wrap(`${q.name}: ${squadLine(G, q)}`, w - 30 - fw);      // tap: the realm map follows the squad (iq-m5-071)
-      blocks.push({h: Math.max(18, L.length*10 + 6), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, DIM)); this.hits.push({x: x + 8, y: by, w: w - 26 - fw, h: L.length*10 + 2, fn: () => this.followSquadOn(q.id), tip: 'followSquad'});
+      blocks.push({h: Math.max(22, L.length*10 + 8), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, DIM)); this.hits.push({x: x + 8, y: by, w: w - 26 - fw, h: L.length*10 + 4,      /* (a little more room round FOLLOW: a thumb's tap at SMALL on the Pro Max, iq-m5-268) */ fn: () => this.followSquadOn(q.id), tip: 'followSquad'});
         chip(this, g, x + w - 10 - fw, by + 1, 'FOLLOW', () => this.followSquadOn(q.id)); this.withTip('followSquad'); }});
       for (const n of q.members) if (G.heroes[n] && !co.includes(n)) row(n, 'job'); }
     head('AT THE HALL', hall.length ? 'each at a job' : 'nobody yet');
