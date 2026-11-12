@@ -82,7 +82,8 @@ async function lane(){ if (!queue.length) return; let w = await fresh();
     const c = s => r.findings.filter(f => f.sev === s).length;
     console.log(`${job.c.layer.padEnd(7)} ${job.c.name.slice(0, 60).padEnd(60)} ${c('error')} errors, ${c('warn')} warnings  (${r.secs.toFixed(1)} s)`);
     const broke = r.findings.some(f => /The check itself failed|The worker running this check stopped/.test(f.text));
-    if (job.key && !broke) cache[job.ck] = {key: job.key, findings: r.findings.map(({check, layer, ...f}) => f), secs: r.secs, at: new Date().toISOString()}; }
+    if (job.key && !broke){ cache[job.ck] = {key: job.key, findings: r.findings.map(({check, layer, ...f}) => f), secs: r.secs, at: new Date().toISOString()};
+      try { fs.mkdirSync(path.dirname(CACHE), {recursive: true}); writeWhole(CACHE, JSON.stringify(cache)); } catch (e) {} } }      /* (12 Nov) kept as each check finishes, so a machine restarted mid-run resumes where it stopped */
   w.kill(); }
 await Promise.all(Array.from({length: Math.min(workers, Math.max(1, queue.length))}, lane));
 if (alone.length){ queue.push(...alone); await lane(); }      /* the browser checks, one at a time on a quiet machine */
