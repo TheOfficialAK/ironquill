@@ -767,6 +767,7 @@ function frame(now){
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
     realm.sky = theSky(); { const c0 = realm.cam || [HALL.x, HALL.y]; WX_HERE.precip = precipFor(guild, null, [c0[0], c0[1], regionAt(c0[0], c0[1])]); }      // (the header says what falls where the map looks)
     realm.tick(guild, vdt * Math.max(1, speed), hour); realm.uiK = k;
+    if (realm.follow && !hud.realmCo) realm.follow = false;      /* the map to browse (MAP) holds still: only the Company's own map (COMPANY) eases after it on the road (iq-m5-275, the weave audit) */
     if (hud.followSquad){ const q = ((guild.squads || {}).list || []).find(z => z.id === hud.followSquad.id);      // a squad followed (iq-m5-071): the map keeps it in the middle, easing there
       if (!q) hud.followSquad = null; else { const p = squadPt(guild, q), c = realm.cam || p, e = Math.min(1, dt*4); realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); } }
     if (realm.glide){ const p = (!realm.glide.fixed && realm.companyPt(guild)) || realm.glide.to, c = realm.cam || p, e = Math.min(1, dt*5);      // gliding to the Company (COMPANY), on to it if it walks
