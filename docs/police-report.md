@@ -1,6 +1,6 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-269`, 2026-11-12 03:05 UTC, 248 s. Layers: static, data, world (default). 163 checks.
+Build `iq-m5-269`, 2026-11-12 03:39 UTC, 240 s. Layers: static, data, world (default). 163 checks.
 
 **0 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **3 warnings** · 286 notes · 0 proposals.
 
@@ -570,9 +570,9 @@ Build `iq-m5-269`, 2026-11-12 03:05 UTC, 248 s. Layers: static, data, world (def
 - **realm map** · Seasons by the calendar: Thawmoot bud, Seedtide fresh, Blossomtide fresh, Highsun summer, Haysel summer, Reaping summer, Leaffall turn, Mistmoon autumn, Hearthfall fall, Frostmoot bare, Deepwinter bare, Candlemark bare; night from 21:00, a quarter of the windows or fewer lit by midnight.  
   _check:_ world:realm map seasons, night and scatter  
   _where:_ src/view/realmmap.js
-- **realm map** · Thawmoot: 99 chunks; eeltrap 53, game:deer 19, game:hare 49, game:heron 32, hedge 1337, mill 15, peat:cut 23, peat:stack 35, ruin:cairn 7, ruin:chapel 4, ruin:ring 4, ruin:tower 5, ruin:wall 5, wall 702, wattle 31, well 7, withy 122, work:adit 10, work:frame 8, work:pit 15, work:rails 39, work:scrub 76, work:spoil 49, work:tip 23, work:tub 5; open grass by region frostspine 0.5% (0.5% before iq-m5-209, 1.4% without the pass), cinder 4.9% (7.6% before iq-m5-209, 9.2% without the pass), heartland 4.3% (2.6% before iq-m5-209, 6.1% without the pass), vellmarch 3.8% (3.8% before iq-m5-209, 4.3% without the pass), gloamfen 0.9% (1.0% before iq-m5-209, 1.0% without the pass); Heartland hedge pieces 1276 (2231 before); placing 59 ms a chunk (58 without).  
+- **realm map** · Thawmoot: 99 chunks; eeltrap 53, game:deer 19, game:hare 49, game:heron 32, hedge 1337, mill 15, peat:cut 23, peat:stack 35, ruin:cairn 7, ruin:chapel 4, ruin:ring 4, ruin:tower 5, ruin:wall 5, wall 702, wattle 31, well 7, withy 122, work:adit 10, work:frame 8, work:pit 15, work:rails 39, work:scrub 76, work:spoil 49, work:tip 23, work:tub 5; open grass by region frostspine 0.5% (0.5% before iq-m5-209, 1.4% without the pass), cinder 4.9% (7.6% before iq-m5-209, 9.2% without the pass), heartland 4.3% (2.6% before iq-m5-209, 6.1% without the pass), vellmarch 3.8% (3.8% before iq-m5-209, 4.3% without the pass), gloamfen 0.9% (1.0% before iq-m5-209, 1.0% without the pass); Heartland hedge pieces 1276 (2231 before); placing 59 ms a chunk (59 without).  
   _check:_ world:the realm map's open country filled (iq-m5-195)
-- **realm map** · Deepwinter: 99 chunks; eeltrap 53, game:deer 19, game:hare 49, game:heron 32, hedge 1337, mill 15, peat:cut 23, peat:stack 35, ruin:cairn 7, ruin:chapel 4, ruin:ring 4, ruin:tower 5, ruin:wall 5, wall 702, wattle 31, well 7, withy 122, work:adit 10, work:frame 8, work:pit 15, work:rails 39, work:scrub 76, work:spoil 49, work:tip 23, work:tub 5; open grass by region frostspine 0.5% (0.5% before iq-m5-209, 1.4% without the pass), cinder 4.9% (7.6% before iq-m5-209, 9.2% without the pass), heartland 5.0% (3.1% before iq-m5-209, 7.1% without the pass), vellmarch 3.8% (3.8% before iq-m5-209, 4.3% without the pass), gloamfen 0.9% (1.0% before iq-m5-209, 1.0% without the pass); Heartland hedge pieces 1276 (2231 before); placing 63 ms a chunk (62 without).  
+- **realm map** · Deepwinter: 99 chunks; eeltrap 53, game:deer 19, game:hare 49, game:heron 32, hedge 1337, mill 15, peat:cut 23, peat:stack 35, ruin:cairn 7, ruin:chapel 4, ruin:ring 4, ruin:tower 5, ruin:wall 5, wall 702, wattle 31, well 7, withy 122, work:adit 10, work:frame 8, work:pit 15, work:rails 39, work:scrub 76, work:spoil 49, work:tip 23, work:tub 5; open grass by region frostspine 0.5% (0.5% before iq-m5-209, 1.4% without the pass), cinder 4.9% (7.6% before iq-m5-209, 9.2% without the pass), heartland 5.0% (3.1% before iq-m5-209, 7.1% without the pass), vellmarch 3.8% (3.8% before iq-m5-209, 4.3% without the pass), gloamfen 0.9% (1.0% before iq-m5-209, 1.0% without the pass); Heartland hedge pieces 1276 (2231 before); placing 62 ms a chunk (61 without).  
   _check:_ world:the realm map's open country filled (iq-m5-195)
 - **rules** · 131 rule lines in CLAUDE.md, 151 ledger entries: 142 held by checks (5 with a gap noted), 0 by eye only, 10 about the work, 2 not built yet.  
   _check:_ static:the rules ledger  
@@ -877,16 +877,16 @@ Build `iq-m5-269`, 2026-11-12 03:05 UTC, 248 s. Layers: static, data, world (def
 
 ## Timings
 
-**The slowest ten:** world:the realm map's open country filled (iq-m5-195) 75.0 s; world:grand floors as built 15.1 s; data:the Treasury 13.3 s; world:places as built 12.6 s; world:no flat sprite on any surface (iq-m5-216) 12.0 s; world:the new country (iq-m5-187) 9.8 s; static:every file parses 8.1 s; world:works, repair, seasons 7.5 s; world:places grow 7.5 s; world:weather: steady, indoors, seasons 6.6 s.
+**The slowest ten:** world:the realm map's open country filled (iq-m5-195) 76.2 s; world:places as built 13.3 s; data:the Treasury 13.0 s; world:grand floors as built 12.6 s; world:no flat sprite on any surface (iq-m5-216) 12.1 s; static:every file parses 8.3 s; world:the new country (iq-m5-187) 8.2 s; world:works, repair, seasons 7.9 s; world:places grow 7.4 s; world:weather: steady, indoors, seasons 6.1 s.
 
-**Over budget (1):** world:the realm map's open country filled (iq-m5-195) 75.0 s of 60 s.
+**Over budget (1):** world:the realm map's open country filled (iq-m5-195) 76.2 s of 60 s.
 
 | Check | Seconds | Budget | Findings |
 |---|---|---|---|
 | static:the rules ledger | 0.0 | 15 | 3 |
 | static:language: the source's words | 0.3 | 15 | 0 |
-| data:language: every table and tip | 0.7 | 30 | 2 |
-| data:language: talk for every new feature | 3.9 | 30 | 1 |
+| data:language: every table and tip | 0.6 | 30 | 2 |
+| data:language: talk for every new feature | 3.4 | 30 | 1 |
 | data:numbers the user signed off | 0.0 | 30 | 1 |
 | static:time waits for decisions | 0.0 | 15 | 0 |
 | static:the realm map's crowd budget | 0.0 | 15 | 0 |
@@ -899,15 +899,15 @@ Build `iq-m5-269`, 2026-11-12 03:05 UTC, 248 s. Layers: static, data, world (def
 | static:numbers grouped by the formatter | 0.0 | 15 | 0 |
 | data:numbers and ranges one colour, whole | 0.0 | 30 | 1 |
 | static:the feed scrolls, the screen kept awake, the ways back | 0.0 | 15 | 0 |
-| data:scenes and portraits: the rig, the layouts, the tips | 0.6 | 30 | 1 |
+| data:scenes and portraits: the rig, the layouts, the tips | 0.5 | 30 | 1 |
 | static:scenes and portraits: drawn where they belong | 0.0 | 15 | 0 |
 | static:language: no dead ends | 0.0 | 15 | 1 |
-| data:what waits for you | 0.7 | 30 | 1 |
+| data:what waits for you | 0.6 | 30 | 1 |
 | static:text rules | 0.2 | 15 | 0 |
-| static:code hidden by a line comment | 0.3 | 15 | 0 |
-| static:art references | 0.6 | 15 | 0 |
+| static:code hidden by a line comment | 0.2 | 15 | 0 |
+| static:art references | 0.7 | 15 | 0 |
 | static:offline shell and version | 0.0 | 15 | 0 |
-| static:every file parses | 8.1 | 30 | 0 |
+| static:every file parses | 8.3 | 30 | 0 |
 | static:handoff code map | 0.0 | 15 | 3 |
 | data:events and scenes | 0.0 | 30 | 2 |
 | data:tooltips | 0.2 | 30 | 1 |
@@ -917,8 +917,8 @@ Build `iq-m5-269`, 2026-11-12 03:05 UTC, 248 s. Layers: static, data, world (def
 | data:household and pack | 0.0 | 30 | 0 |
 | data:gear and care | 0.0 | 30 | 0 |
 | data:worn gear fit to fight | 0.0 | 30 | 0 |
-| data:skill and foe effects | 5.1 | 30 | 1 |
-| data:every skill its own animation | 3.7 | 30 | 1 |
+| data:skill and foe effects | 4.9 | 30 | 1 |
+| data:every skill its own animation | 3.5 | 30 | 1 |
 | data:heroes and fights (iq-m5-137) | 0.1 | 30 | 1 |
 | data:the rig and scale | 0.0 | 30 | 0 |
 | data:the callings | 0.0 | 30 | 0 |
@@ -930,8 +930,8 @@ Build `iq-m5-269`, 2026-11-12 03:05 UTC, 248 s. Layers: static, data, world (def
 | data:heroes, people and gear (iq-m5-082) | 0.0 | 30 | 1 |
 | data:armour by type (iq-m5-242) | 0.0 | 30 | 1 |
 | data:true backs (iq-m5-195) | 0.2 | 30 | 1 |
-| data:monster backs (iq-m5-209) | 0.2 | 30 | 1 |
-| data:gear G1: bases, the card, the haul | 5.1 | 30 | 4 |
+| data:monster backs (iq-m5-209) | 0.1 | 30 | 1 |
+| data:gear G1: bases, the card, the haul | 4.7 | 30 | 4 |
 | data:gear G2: affixes, bosses, traits, the Steward | 0.1 | 30 | 6 |
 | data:gear G3: powers, the Roll, the art | 0.1 | 30 | 7 |
 | data:item sets: six sets, bonuses, tips, art | 0.0 | 30 | 1 |
@@ -939,10 +939,10 @@ Build `iq-m5-269`, 2026-11-12 03:05 UTC, 248 s. Layers: static, data, world (def
 | data:item sets: their talk | 0.0 | 30 | 1 |
 | data:Brynja, her name and voice | 0.1 | 30 | 1 |
 | data:talk by mood | 0.1 | 30 | 1 |
-| world:signature buildings | 3.7 | 60 | 0 |
-| data:the Treasury | 13.3 | 30 | 0 |
+| world:signature buildings | 3.4 | 60 | 0 |
+| data:the Treasury | 13.0 | 30 | 0 |
 | data:relics | 0.0 | 30 | 0 |
-| data:places' scenes and legends | 0.9 | 30 | 0 |
+| data:places' scenes and legends | 0.7 | 30 | 0 |
 | world:the scenes' maps | 0.0 | 60 | 0 |
 | data:places, the second batch | 0.0 | 30 | 0 |
 | world:the second batch's buildings | 2.3 | 60 | 0 |
@@ -970,39 +970,39 @@ Build `iq-m5-269`, 2026-11-12 03:05 UTC, 248 s. Layers: static, data, world (def
 | data:the five ticks (iq-m5-265) | 0.0 | 30 | 2 |
 | world:each place's own looks (iq-m5-269) | 0.6 | 60 | 1 |
 | world:catalogue and art | 0.1 | 60 | 0 |
-| world:scale against a person | 4.6 | 60 | 1 |
+| world:scale against a person | 4.8 | 60 | 1 |
 | world:tables at the belt (iq-m5-195) | 0.0 | 60 | 1 |
-| world:dungeon dressing, view only (iq-m5-195) | 0.6 | 60 | 1 |
-| world:standing dressing by the room's kind (iq-m5-209) | 1.8 | 60 | 1 |
-| world:places as built | 12.6 | 60 | 15 |
-| world:works, repair, seasons | 7.5 | 60 | 28 |
+| world:dungeon dressing, view only (iq-m5-195) | 0.5 | 60 | 1 |
+| world:standing dressing by the room's kind (iq-m5-209) | 1.7 | 60 | 1 |
+| world:places as built | 13.3 | 60 | 15 |
+| world:works, repair, seasons | 7.9 | 60 | 28 |
 | world:realm map scale | 0.0 | 60 | 1 |
 | world:realm map crossings and placement | 0.2 | 60 | 1 |
-| world:scene crossings and the water | 1.5 | 60 | 1 |
+| world:scene crossings and the water | 1.3 | 60 | 1 |
 | data:events on the water: scenes, decks, slots (iq-m5-256) | 0.0 | 30 | 0 |
 | world:realm map seasons, night and scatter | 0.0 | 60 | 1 |
-| world:the realm map's open country filled (iq-m5-195) | 75.0 | 60 | 2 |
-| world:the fen's and the Reach's working country round towns and scenes (iq-m5-209) | 1.3 | 60 | 1 |
+| world:the realm map's open country filled (iq-m5-195) | 76.2 | 60 | 2 |
+| world:the fen's and the Reach's working country round towns and scenes (iq-m5-209) | 1.1 | 60 | 1 |
 | data:the save kept once and trimmed (iq-m5-145) | 0.0 | 30 | 0 |
 | world:Cinderhold's industry (iq-m5-145) | 0.3 | 60 | 0 |
 | data:the realm map: fog over all, snow by the month (iq-m5-145) | 0.0 | 30 | 0 |
 | data:beds and lodgings by rank, the retainer (iq-m5-163) | 0.3 | 30 | 0 |
 | data:collections: the books, the cap, never a count (iq-m5-191) | 0.1 | 30 | 1 |
 | data:captains, orders, purses and the renown pool (iq-m5-173) | 0.3 | 30 | 0 |
-| world:places grow | 7.5 | 60 | 10 |
-| world:offers kept, rain outside, lodging | 2.9 | 60 | 3 |
-| world:gathering places bigger | 2.3 | 60 | 1 |
+| world:places grow | 7.4 | 60 | 10 |
+| world:offers kept, rain outside, lodging | 2.8 | 60 | 3 |
+| world:gathering places bigger | 2.2 | 60 | 1 |
 | data:the keeper's card in person only | 0.7 | 30 | 1 |
-| world:the World Builder's bar for every town | 2.4 | 60 | 1 |
-| world:weather: steady, indoors, seasons | 6.6 | 60 | 3 |
+| world:the World Builder's bar for every town | 2.3 | 60 | 1 |
+| world:weather: steady, indoors, seasons | 6.1 | 60 | 3 |
 | data:the raiders' road and the raid watched (iq-m5-197) | 0.0 | 30 | 0 |
-| world:the new country (iq-m5-187) | 9.8 | 60 | 5 |
+| world:the new country (iq-m5-187) | 8.2 | 60 | 5 |
 | data:stress, nerve and earned traits (iq-m5-190) | 0.0 | 30 | 0 |
 | data:tenants and tales (iq-m5-188) | 0.1 | 30 | 2 |
-| data:a Company of six: seats, founders | 0.3 | 30 | 1 |
+| data:a Company of six: seats, founders | 0.1 | 30 | 1 |
 | data:time away's worth and words | 0.0 | 30 | 0 |
 | static:time away settled unseen | 0.0 | 15 | 0 |
-| data:the Company's camp: library, area, words | 0.3 | 30 | 0 |
+| data:the Company's camp: library, area, words | 0.2 | 30 | 0 |
 | data:others the whole way | 0.0 | 30 | 0 |
 | static:people lit as a whole, the whole screen | 0.0 | 15 | 1 |
 | world:fire on its source | 0.0 | 60 | 1 |
@@ -1013,36 +1013,36 @@ Build `iq-m5-269`, 2026-11-12 03:05 UTC, 248 s. Layers: static, data, world (def
 | static:epic journeys: the game waits, held, saved | 0.0 | 15 | 0 |
 | data:camping inside a long dungeon: numbers, words, the model | 0.0 | 30 | 0 |
 | data:furniture in use: every piece used or exempt | 0.0 | 30 | 1 |
-| world:furniture in use: a free side, never drawn over its user | 2.6 | 60 | 1 |
+| world:furniture in use: a free side, never drawn over its user | 2.5 | 60 | 1 |
 | data:building sites: stages, kit, poses | 0.0 | 30 | 1 |
-| world:building sites: every stage drawn for every room and tier | 4.9 | 60 | 1 |
+| world:building sites: every stage drawn for every room and tier | 4.6 | 60 | 1 |
 | data:life in the Quarter: days, kinds, words | 0.0 | 30 | 0 |
 | data:leaving together: words and paces | 0.0 | 30 | 0 |
 | data:packs on the road: every calling, front and back | 0.0 | 30 | 1 |
 | static:packs on the road only | 0.0 | 15 | 0 |
 | data:a Company of five or six talks | 0.4 | 30 | 5 |
 | data:grand dungeons: widths, art, words | 0.0 | 30 | 0 |
-| world:grand floors as built | 15.1 | 60 | 1 |
-| world:the lair at the end of the way | 6.3 | 60 | 1 |
+| world:grand floors as built | 12.6 | 60 | 1 |
+| world:the lair at the end of the way | 5.3 | 60 | 1 |
 | data:dungeon walls built | 0.0 | 30 | 0 |
-| data:keepers' rumours charted | 2.5 | 30 | 1 |
+| data:keepers' rumours charted | 2.4 | 30 | 1 |
 | data:the Cult's last chapter said plainly | 0.0 | 30 | 0 |
 | static:two saves: the start page's buttons and the hold | 0.0 | 15 | 0 |
-| data:the save corpus and migrations | 1.4 | 30 | 1 |
+| data:the save corpus and migrations | 1.5 | 30 | 1 |
 | data:great days, goods on show, the Quarter's people | 0.0 | 30 | 0 |
 | world:shops bigger and fitted out, the waterside | 2.2 | 60 | 0 |
 | data:the water's edge in towns: the lap and its settings | 0.0 | 30 | 0 |
-| world:the water's edge in towns | 2.4 | 60 | 0 |
+| world:the water's edge in towns | 2.3 | 60 | 0 |
 | data:the water lapping and the boats bobbing | 0.0 | 30 | 0 |
-| world:the lap at soft banks and on the realm map | 2.6 | 60 | 1 |
+| world:the lap at soft banks and on the realm map | 2.3 | 60 | 1 |
 | data:the fight plan: callings, families, calls, edicts | 0.0 | 30 | 0 |
 | data:follow-ups: the elk, the Howe, watch again, keepers | 0.0 | 30 | 2 |
 | world:a giant's furniture in the Howe | 0.2 | 60 | 1 |
 | static:the ground's stand-in while it bakes | 0.0 | 15 | 0 |
-| data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) | 1.4 | 30 | 2 |
+| data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) | 1.3 | 30 | 2 |
 | data:names: never "Lark Lark" (iq-m5-233) | 0.0 | 30 | 0 |
 | data:the Party Finder: rules and words | 0.0 | 30 | 0 |
-| world:no flat sprite on any surface (iq-m5-216) | 12.0 | 60 | 7 |
+| world:no flat sprite on any surface (iq-m5-216) | 12.1 | 60 | 7 |
 | data:language: words that fit the speaker | 0.1 | 30 | 1 |
 | data:five tiers for every room (iq-m5-218) | 0.0 | 30 | 0 |
 | world:the Garrison Ward and one bed a hero (iq-m5-218) | 0.0 | 60 | 0 |
