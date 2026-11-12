@@ -44,6 +44,19 @@ export async function world({quick} = {}){
     if (sz.size !== 2) err(`${id}'s four facings do not swap its footprint (${[...sz]}).`, 'src/view/propart.js turnModel'); }
   const WD = fs.readFileSync(path.join(ROOT, 'src/view/walldeco.js'), 'utf8');
   for (const L of Object.values(ID.FITTINGS)) for (const [t] of L.walls){ if (!CAT.entry(t)) err(`the wall piece ${t} is not catalogued.`, 'src/world/catalogue.js'); if (!RU.WALL_SCALE[t]) err(`the wall piece ${t} has no scale rule.`, 'src/world/rules.js WALL_SCALE'); if (!new RegExp('\\b' + t + ': \\{span').test(WD)) err(`the wall piece ${t} is not drawn.`, 'src/view/walldeco.js'); }
+  // 4b. the halls inside: each layout its own set of things (the stair's place, a gallery, a snug, a hatch, a cellar),
+  // the snug's screens and the cellar's trap as catalogued 3D models in scale, the beams by country drawn
+  const feats = new Set(); for (const H of ID.PUB_HALLS){ const f = [H.hearth, H.seat, H.stair, H.gallery ? 'g' : '', H.snug ? 's' : '', H.hatch ? 'h' : '', H.cellar ? 'c' : ''].join('/'); if (feats.has(f)) err(`the hall ${H.id} has the same things as another.`); feats.add(f);
+    if (!H.stair || [H.gallery, H.snug, H.hatch, H.cellar].filter(Boolean).length < 2) err(`the hall ${H.id} has too little of its own (a stair's place and two of gallery, snug, hatch, cellar).`); }
+  for (const id of ['snugscreen', 'cellartrap']){ const E = CAT.entry(id); if (!E || E.k !== 'model') { err(`${id} is not catalogued as a 3D model.`, 'src/world/catalogue.js'); continue; } if (!RU.SCALE[id]) err(`${id} has no scale rule.`, 'src/world/rules.js SCALE');
+    for (const v of [0, 4]){ const md = PA.buildModel(id, v, 1), fl = RU.scaleFaults(id, md); if (!md.solids.length) err(`${id} draws nothing.`, 'src/view/propart.js'); if (fl.length) err(`${id} is out of scale: ${fl.map(q => q.what + ' ' + q.got).join(', ')}.`, 'src/world/rules.js SCALE'); } }
+  for (const t of ['wd_beam', 'wd_gallery', 'wd_hatch']) if (!new RegExp('\\b' + t + ': \\{span').test(WD)) err(`the wall piece ${t} is not drawn.`, 'src/view/walldeco.js');
+  for (const L of Object.values(ID.FITTINGS)) if (!['oak', 'pine', 'sea', 'fen', 'soot'].includes(L.beams)) err(`a country's beams (${L.beams}) are not drawn.`);
+  if (ID.FITTINGS.mine.beams !== 'soot') err('the mining towns\' beams are not soot-black.');
+  // 4c. a jettied form on a house of two storeys or more stands its upper storey out (sp.jetty, painted in view/buildart.js)
+  for (const P of lasting){ for (const svc of ['inn', 'tavern']){ const L = ID.buildingLook(P, svc, 0); if (!L || !L.form.jetty) continue; const b = {svc, id: svc, x: 4, y: 4, w: 12, h: 9, doors: [[9, 13, 0, 1]]}, a = BS.makeSpec(b, P);
+    if (a.storeys >= 2 && !a.imp && !a.jetty) err(`${P.id}: its ${svc} is jettied by its form but not drawn so.`, 'src/view/buildart.js ownLook'); } }
+  if (!/const JS = sp\.jetty/.test(BA) || !/h \+ J, JZ/.test(BA)) err('the jettied storey is not painted out over the street.', 'src/view/buildart.js paint');
   // 5. stall variants
   for (let g = 0; g < 10; g++) for (let c = 0; c < ID.CLOTH_SETS.length*5; c += 3) for (const rot of [0, 1]){ const v = ID.stallV(rot, {goods: g, cloth: c}), D = ID.stallDecode(v);
     if (v >= 1024 || D.trade !== g || D.rot !== !!rot || !D.cloth) { err(`a stall's variant ${v} does not round-trip (goods ${g}, cloth ${c}).`); break; } }

@@ -139,7 +139,7 @@ function check(S, C, out, seen){
   if (view === 'city' && S.L && S.L.plan) metroPlan(S, C, say);
   if (view === 'city' && S.L && S.L.street && !S.place.dyn) streetWidths(S, say);
   const deco = new Map(); for (const q of d.deco || []) deco.set(q.c + ',' + q.r + q.face, q.type);
-  for (const q of d.deco || []){ if (q.type === 'itorch') continue; const nb = q.face === 'L' ? (q.c + 1) + ',' + q.r + q.face : q.c + ',' + (q.r + 1) + q.face; if (deco.get(nb) === q.type) say('warn', `the wall piece ${q.type} is hung twice running at ${q.c},${q.r}.`); }
+  for (const q of d.deco || []){ if (q.type === 'itorch' || q.run) continue;      /* (a run along the wall: a common room's beam or gallery, iq-m5-269) */ const nb = q.face === 'L' ? (q.c + 1) + ',' + q.r + q.face : q.c + ',' + (q.r + 1) + q.face; if (deco.get(nb) === q.type) say('warn', `the wall piece ${q.type} is hung twice running at ${q.c},${q.r}.`); }
   return {things, open}; }
 
 /* facing (30 Oct, the user: "like for market carts in town, there should be more than 1 direction it faces right?"):

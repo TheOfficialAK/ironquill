@@ -1397,6 +1397,16 @@ export const MODELS = {
     for (const [x, y] of [[.3, 1.35], [.85, 1.8], [2.15, 1.8], [2.72, 1.3]]) s.push(ell(x, y, 1.5, .1, .08, 2.2, (x*7 | 0) % 2 ? 'rstone' : 'rstone2'));
     if (v & 1) s.push(box(2.55, .35, 0, 2.7, .5, 10, 'rstone'));
     return {w: 3, h: 2, solids: s}; },
+  /* a common room's snug (iq-m5-269): a high-backed panelled screen of dark oak, its top rail and a post at each end,
+     shutting a corner table off from the room; front to +y, turned by the placer */
+  snugscreen: (v) => { const s = [box(0, .44, 0, 1, .56, 22, 'oak'), box(-.02, .4, 22, 1.02, .6, 24, 'wood'), box(0, .4, 0, .1, .6, 25, 'wood'), box(.9, .4, 0, 1, .6, 25, 'wood')];
+    for (const x of [.22, .62]) s.push(box(x, .56, 5, x + .26, .58, 18, 'wood', {noLine: true}));
+    return {w: 1, h: 1, solids: turn(s, v >= 4), dims: {top: 24}}; },
+  /* the cellar's trap in a common room's floor (iq-m5-269): oak boards in an iron-bound frame, its ring, flush with the
+     floor; the barrels are stacked beside it by the room */
+  cellartrap: (v) => { const s = [box(.1, .1, 0, .9, .9, 1.2, 'oak'), box(.06, .06, 0, .94, .14, 1.6, 'iron'), box(.06, .86, 0, .94, .94, 1.6, 'iron'), box(.06, .06, 0, .14, .94, 1.6, 'iron'), box(.86, .06, 0, .94, .94, 1.6, 'iron')];
+    for (const y of [.3, .5, .7]) s.push(box(.14, y - .01, 1.2, .86, y + .01, 1.4, 'wood', {noLine: true})); s.push(cyl(.5 + (v % 2 ? .18 : -.18), .5, .08, 1.2, 2, 'iron'));
+    return {w: 1, h: 1, solids: s}; },
   counter: (v) => ({w: 1, h: 1, solids: turn([box(0, .3, 0, 1, .7, 14, 'oak'), box(-.02, .26, 14, 1.02, .74, 16, 'wood'), box(.3, .38, 16, .5, .6, 18, 'gold'), box(.6, .36, 16, .72, .5, 20, 'gold')], v >= 4)}),
   // a road coach on the move (iq-m5-196, the user's point 4: a road scene met by coach has the coach in it): a lacquered
   // body hung between big rear and smaller front wheels, glazed windows and a door each side, a luggage rail and the

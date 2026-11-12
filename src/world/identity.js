@@ -44,12 +44,15 @@ export const PUB_DOOR = [
 /* the common room's layouts inside (view/citymap.js commonRoom): the bar along the back wall long or short, the hearth
    on its wall or a fire pit in the middle of the floor, tables in groups, long tables or booths along the side wall */
 export const PUB_HALLS = [
-  {id: 'hearth-groups', hearth: 'wall', seat: 'groups', bar: 5},
-  {id: 'pit-long', hearth: 'centre', seat: 'long', bar: 4},
-  {id: 'hearth-booths', hearth: 'wall', seat: 'booths', bar: 5},
-  {id: 'pit-groups', hearth: 'centre', seat: 'groups', bar: 3},
-  {id: 'hearth-long', hearth: 'wall', seat: 'long', bar: 3},
-  {id: 'pit-booths', hearth: 'centre', seat: 'booths', bar: 4}];
+  {id: 'hearth-groups', hearth: 'wall', seat: 'groups', bar: 5, stair: 'side', snug: 1, hatch: 1},
+  {id: 'pit-long', hearth: 'centre', seat: 'long', bar: 4, stair: 'back', gallery: 1, cellar: 1},
+  {id: 'hearth-booths', hearth: 'wall', seat: 'booths', bar: 5, stair: 'back', cellar: 1, hatch: 1},
+  {id: 'pit-groups', hearth: 'centre', seat: 'groups', bar: 3, stair: 'side', gallery: 1, snug: 1},
+  {id: 'hearth-long', hearth: 'wall', seat: 'long', bar: 3, stair: 'back', snug: 1, gallery: 1},
+  {id: 'pit-booths', hearth: 'centre', seat: 'booths', bar: 4, stair: 'side', hatch: 1, cellar: 1}];
+/* each hall's own things besides (view/citymap.js commonRoom): the stair up its side wall or along its back wall, a
+   gallery along the back wall at the stair's head, a snug (a corner table shut off by high-backed screens, a settle in
+   it), a serving hatch through to the kitchen, the cellar's trap behind the bar */
 
 /* the sign's devices: its 6x6 picture (view/buildart.js ICON), the board's colour and the names the house goes by */
 export const DEVICES = {
@@ -101,7 +104,7 @@ const BOARD_BY = {port: ['navy', 'blue', 'cream', 'black'], capital: ['plum', 'b
 export const FITTINGS = {
   port: {walls: [['wd_net', 0], ['wd_wheel', 0], ['wd_lanterns', 0], ['wd_net', 1], ['wd_oars', 0]], floor: ['creels', 'barrelstack'], beams: 'sea'},
   fen: {walls: [['wd_eeltrap', 0], ['wd_reeds', 0], ['wd_eeltrap', 1], ['wd_lanterns', 1], ['wd_herbs', 2]], floor: ['eeltrap'], mat: 1, beams: 'fen'},
-  mine: {walls: [['wd_lamps', 0], ['wd_tools', 0], ['wd_lamps', 1], ['wd_shelf', 2]], floor: ['barrelstack'], beams: 'soot'},
+  mine: {walls: [['wd_lamps', 0], ['wd_tools', 0], ['wd_lamps', 1], ['wd_shelf', 2]], floor: ['barrelstack', 'orecart'], beams: 'soot'},
   frost: {walls: [['wd_antlers', 0], ['wd_pelt', 0], ['wd_antlers', 1], ['wd_pelt', 1], ['wd_tools', 1]], floor: ['firewood'], beams: 'pine'},
   capital: {walls: [['wd_panel', 0], ['wd_portrait', 2], ['wd_panel', 1], ['wd_sconce', 0]], floor: ['planter'], beams: 'oak'},
   lowland: {walls: [['wd_shelf', 2], ['wd_herbs', 1], ['wd_board', 0], ['wd_shelf', 3], ['wd_pegs', 0]], floor: ['barrelstack'], beams: 'oak'},

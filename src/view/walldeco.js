@@ -24,6 +24,8 @@ const R = {
   clay: ['#e8a878', '#c47a4e', '#8e5034', '#5a3024'], herb: ['#b8d47a', '#7ea24e', '#52763a', '#304a2a'], sky: ['#cfe8f6', '#9cc8e8', '#78a8d4'], night: ['#3a4a78', '#26325a', '#1a2040'],
   stone: ['#d6d0d8', '#aaa4b0', '#7e7888', '#56505e'], wax: ['#fff6dc', '#f0e2b8', '#c8b48a'], fire: ['#fff6b0', '#ffd24a', '#ff9a2a', '#e0601e']};
 const SHADOW = 'rgba(20,16,34,.42)';
+/* the common rooms' beams by country (lightest first): oak, pine, a port's tarred oak, the fen's grey willow, soot-black */
+const BEAM = [['#9a6e44', '#74502e', '#5a3c22', '#3a2616'], ['#d8b07a', '#b48a56', '#8e6a3e', '#644626'], ['#5e4a3e', '#44362e', '#322822', '#201a18'], ['#a49c8a', '#847c6c', '#665e52', '#46403a'], ['#3e3634', '#2a2424', '#1e1a1a', '#121010']];
 const mk = (w, h) => { const c = (typeof OffscreenCanvas !== 'undefined' && typeof document === 'undefined') ? new OffscreenCanvas(w, h) : document.createElement('canvas'); c.width = w; c.height = h; return c; };
 let ARMS = {design: {div: 'plain', em: 'quill'}, cols: ['#1e2a5a', '#e8b04a'], key: ''};
 /* the guild's own colours and arms for its shields, banners and tapestries (view/hallmap.js closeUp) */
@@ -187,6 +189,31 @@ const PIECES = {
   wd_pelt: {span: 1, hang: [7, 30], draw(P, v){ const F = v % 2 ? R.stone : R.leather; P.line(2, 7, 13, 7, R.oak[2], R.oak[4]);
     for (let y = 8; y < 30; y++){ const hw = y < 11 ? 3 + (y - 8) : y > 26 ? 5 - (y - 26) : y % 6 < 2 ? 6 : 5; for (let x = 8 - hw; x <= 7 + hw; x++) P.p(x, y, (x*3 + y*5) % 7 < 2 ? F[2] : (x + y) % 4 ? F[1] : F[0], F[3]); }
     for (const [x, y] of [[1, 12], [14, 12], [2, 22], [13, 22]]) P.p(x, y, F[2], F[3]); P.outline(); } },
+  /* a common room's ceiling beam along its back wall (iq-m5-269, the user: "the mining town's soot-dark beams, and
+     smoke-stained ceilings and walls"): the wall plate under the ceiling with the joists' ends over it, a post every third
+     cell; v: the timber by country (0 oak, 1 pine, 2 a port's tarred oak, 3 the fen's grey willow, 4 a mining town's beam
+     black with soot), +8 a post, +16 over the hearth; a mining town's wall smoke-stained from the ceiling down, the
+     heaviest over the fire; laid under the other pieces (dk), no cast shadow but the beam's own */
+  wd_beam: {span: 1, hang: [4, 44], wash: 1, draw(P, v){ const k = v & 7, post = v & 8, hot = v & 16, B = BEAM[k] || BEAM[0], T = 4;
+    if (k === 4 || hot){ const deep = k === 4 ? (hot ? 34 : 28) : 14, a0 = k === 4 ? (hot ? .86 : .72) : .34;
+      for (let y = T + 6; y < Math.min(44, T + 6 + deep); y++){ const t = (y - T - 6)/deep, a = a0*Math.pow(1 - t, 1.3); for (let x = 0; x < 16; x++){ const wob = hot ? Math.abs(x - 8)/8 : 0, n = ((x*7 + y*13) % 5)/12; const aa = Math.max(0, a*(1 - wob*.5) - n*.05); if (aa > .02) P.p(x, y, `rgba(${k === 4 ? '22,18,20' : '40,30,24'},${aa.toFixed(3)})`); } } }
+    P.r(0, T, 16, 6, B[1]); P.r(0, T, 16, 1, B[0]); P.r(0, T + 5, 16, 1, B[3]); for (let x = 2; x < 16; x += 5) P.p(x, T + 2 + (x % 3), B[2]);
+    P.r(0, T + 6, 16, 1, 'rgba(20,16,34,.35)');
+    for (const x of [3, 11]){ P.r(x, T, 3, 3, B[2]); P.p(x, T, B[0]); P.p(x + 2, T + 2, B[3]); }
+    if (post){ P.r(6, T + 6, 4, 34 - T, B[1]); P.r(6, T + 6, 1, 34 - T, B[0]); P.r(9, T + 6, 1, 34 - T, B[3]); P.r(10, T + 7, 1, 33 - T, 'rgba(20,16,34,.3)'); P.r(5, T + 6, 6, 2, B[2]); for (let y = T + 12; y < 42; y += 7) P.p(7 + (y % 2), y, B[2]); } } },
+  /* a serving hatch through the back wall to the kitchen (iq-m5-269): its oak frame, the shelf with tankards and a loaf,
+     the kitchen's warm dark behind, the shutter hooked up */
+  /* a gallery along a common room's back wall at the stair's head (iq-m5-269): its floor beam on the joists, turned
+     balusters, the rail on top, the rooms' dark doors behind; v odd a door, the timber by country as the beam's */
+  wd_gallery: {span: 1, hang: [0, 18], draw(P, v){ const B = BEAM[v >> 1 & 7] || BEAM[0];
+    P.r(0, 0, 16, 14, v % 2 ? '#2a2026' : '#3a2e2c'); if (v % 2){ P.r(4, 1, 8, 13, '#1c1618'); P.r(4, 1, 8, 1, B[2]); P.r(10, 7, 1, 1, R.gold[2]); }
+    P.r(0, 2, 16, 2, B[1], B[3]); P.r(0, 2, 16, 1, B[0]);
+    for (let x = 1; x < 16; x += 3){ P.r(x, 4, 2, 8, B[1], B[3]); P.p(x, 4, B[0]); P.p(x, 7, B[2]); P.p(x + 1, 7, B[3]); }
+    P.r(0, 12, 16, 4, B[1], B[3]); P.r(0, 12, 16, 1, B[0]); P.r(0, 15, 16, 1, B[3]); for (const x of [2, 7, 12]) P.r(x, 16, 3, 2, B[2], B[3]); } },
+  wd_hatch: {span: 1, hang: [12, 34], draw(P, v){ const F = R.oak; P.r(1, 14, 14, 16, '#2a1c18'); P.r(2, 15, 12, 14, v % 2 ? '#5a3a24' : '#4a3020'); P.r(2, 15, 12, 3, '#6e4628');
+    P.ring(1, 12, 14, 3, F); P.ring(0, 12, 2, 20, F); P.ring(14, 12, 2, 20, F); P.ring(0, 29, 16, 3, F);
+    for (const x of [3, 7, 11]){ P.r(x, 25, 2, 4, R.iron[2], R.iron[4]); P.p(x, 25, R.iron[0]); } if (v % 2) P.r(6, 26, 3, 3, R.parch[2], R.parch[3]);
+    P.r(1, 32, 14, 2, F[1], F[3]); P.r(2, 10, 12, 2, F[2], F[3]); } },
   wd_panel: {span: 1, hang: [20, 44], draw(P, v){ P.r(0, 20, 16, 24, R.dark[1], R.dark[3]); P.r(0, 20, 16, 1, R.gold[1], R.gold[3]); P.r(0, 21, 16, 1, R.dark[0]);
     for (const x0 of [1, 9]){ P.r(x0, 23, 6, 17, R.oak[2]); P.r(x0, 23, 6, 1, R.oak[1]); P.r(x0, 23, 1, 17, R.oak[1]); P.r(x0 + 5, 23, 1, 17, R.oak[3]); for (let y = 25; y < 38; y += 2) P.p(x0 + 2 + (y >> 1) % 2, y, R.oak[3]); }
     if (v % 2){ P.r(5, 26, 6, 4, R.gold[1], R.gold[3]); P.r(6, 27, 4, 1, R.gold[3]); } P.r(0, 41, 16, 3, R.dark[2], R.dark[3]); } }};
@@ -203,7 +230,7 @@ function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' 
   const D = PIECES[type]; if (!D) return null; const w = FACE*D.span, P = painter(w, WALL); D.draw(P, v | 0);
   const out = mk(w, WALL), c = out.getContext('2d');
   const sh = mk(w, WALL), s = sh.getContext('2d'); s.drawImage(P.cv, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = SHADOW; s.fillRect(0, 0, w, WALL);
-  c.globalAlpha = .55; c.drawImage(sh, 2, 2); c.globalAlpha = .35; c.drawImage(sh, 1, 3); c.drawImage(sh, 3, 1); c.globalAlpha = 1; c.drawImage(P.cv, 0, 0);
+  if (!D.wash){ c.globalAlpha = .55; c.drawImage(sh, 2, 2); c.globalAlpha = .35; c.drawImage(sh, 1, 3); c.drawImage(sh, 3, 1); } c.globalAlpha = 1; c.drawImage(P.cv, 0, 0);
   if (face === 'R'){ c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(28,22,46,.2)'; c.fillRect(0, 0, w, WALL); c.globalCompositeOperation = 'source-over'; }
   if (ART.size > 300) ART.delete(ART.keys().next().value); ART.set(key, out); return out; }
 

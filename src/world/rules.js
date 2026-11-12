@@ -322,7 +322,7 @@ export const SCALE = {
   innstair: {h: [1.9, 2.6]}, loftladder: {h: [1.8, 2.6]}, loom: {h: [.65, .95]}, spinwheel: {h: [.45, .75]}, washstand: {h: [.4, .62]}, cookpot: {h: [.4, .7]}, dresser: {h: [.8, 1.1]},
   shrine: {h: [.9, 1.5]}, stonebench: {h: [.2, .3], across: [2, 2], seat: SEAT}, bench: {h: [.42, .62], across: [2, 2], seat: SEAT}, settle: {h: [.42, .62], seat: SEAT}, lamp: {h: [1.4, 2.1]}, lamppost: {h: [1.4, 2.1]}, bollard: {h: [.4, .7]},
   // the market: stalls and booths at the waist with headroom under the awning; carts' beds a little over the waist
-  stall: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD}, trestle: {h: [1.1, 1.6], counter: [.45, .62], clear: [.95, 1.3]}, tradebooth: {h: [1.4, 2], counter: [.45, .62], clear: HEAD}, booth: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD},
+  snugscreen: {h: [.75, 1]}, cellartrap: {h: [.03, .1]}, stall: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD}, trestle: {h: [1.1, 1.6], counter: [.45, .62], clear: [.95, 1.3]}, tradebooth: {h: [1.4, 2], counter: [.45, .62], clear: HEAD}, booth: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD},
   marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [.95, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]}, coachgo: {h: [1.6, 2.1]},
   // goods stood about
   barrelstack: {h: [.5, 1.1]}, cratestack: {h: [.35, 1]}, cargo: {h: [.3, .9]}, sacks: {h: [.35, .7]}, baskets: {h: [.3, .7]}, crate: {h: [.35, .9]}, barrow: {h: [.4, .8]}, rainbarrel: {h: [.4, .7]},
@@ -419,7 +419,7 @@ export const WALL_SCALE = {wd_shield: {h: [.3, .6], top: [1.05, 1.3]}, wd_arms: 
   // by the shoulder, antlers over a door's height, a pelt stretched, panelling to a man's waist and more
   wd_net: {h: [.6, .85], top: [1.1, 1.3]}, wd_wheel: {h: [.45, .7], top: [1.05, 1.25]}, wd_lanterns: {h: [.45, .65], top: [1.1, 1.3]}, wd_oars: {h: [.75, 1], top: [1.2, 1.35]},
   wd_eeltrap: {h: [.5, .75], top: [1.05, 1.25]}, wd_reeds: {h: [.6, .85], top: [1.2, 1.35]}, wd_lamps: {h: [.3, .5], top: [.95, 1.15]}, wd_antlers: {h: [.45, .65], top: [1.2, 1.35]},
-  wd_pelt: {h: [.65, .9], top: [1.15, 1.3]}, wd_panel: {h: [.7, .9], top: [.7, .9]}};      // (the Hall of Fame's honours board, iq-m5-191: a tall board, as in old halls)
+  wd_pelt: {h: [.65, .9], top: [1.15, 1.3]}, wd_panel: {h: [.7, .9], top: [.7, .9]}, wd_beam: {h: [1.25, 1.4], top: [1.3, 1.4]}, wd_hatch: {h: [.65, .8], top: [1, 1.1]}, wd_gallery: {h: [.55, .65], top: [1.4, 1.5]}};      // (the Hall of Fame's honours board, iq-m5-191: a tall board, as in old halls)
 export const LIE_IN3D = ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage', 'ianvil'];
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */

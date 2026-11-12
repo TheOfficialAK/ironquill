@@ -261,6 +261,7 @@ set('loom', {aff: ['home', 'tailor']}); set('spinwheel', {aff: ['home', 'tailor'
 // the Guild Quarter's rooms (iq-m5-073): the smith's quench tub, a rack of shields, an iron-bound chest
 M('furniture', 'quench shieldrack gearchest');
 // an inn's stair to the rooms upstairs (iq-m5-076): one cell wide, three long, its landing and door at the back wall
+M('furniture', 'snugscreen cellartrap'); set('snugscreen', {aff: ['inn', 'tavern']}); set('cellartrap', {aff: ['inn', 'tavern']});      // a common room's snug and its cellar (iq-m5-269)
 M('furniture', 'innstair'); set('innstair', {foot: [1, 3], aff: ['inn', 'tavern']});
 // the lodge's ladder to its loft (iq-m5-168): one cell against the back wall, up to a hatch
 M('furniture', 'loftladder'); set('loftladder', {aff: ['lodge', 'home', 'barn']});
@@ -282,7 +283,7 @@ set('itorch', {light: {k: 'torch', z: 18, sched: 'always'}});
 // walls by view/hallrooms.js: the guild's shields and banners, a tapestry, a window, racks, armour on pegs, the smith's
 // tools, shelves, a map, a portrait, cloaks on pegs, a notice board, a candle sconce, drying herbs
 def('wd', 'wall', 'wd_shield wd_arms wd_banner wd_tapestry wd_window wd_rack wd_armour wd_tools wd_shelf wd_map wd_portrait wd_pegs wd_board wd_sconce wd_herbs wd_honours', {b: 'walk', aff: ['hall']});
-def('wd', 'wall', 'wd_net wd_wheel wd_lanterns wd_oars wd_eeltrap wd_reeds wd_lamps wd_antlers wd_pelt wd_panel', {b: 'walk', aff: ['inn', 'tavern', 'hall']});      // a place's own fittings (iq-m5-269, src/world/identity.js FITTINGS)
+def('wd', 'wall', 'wd_net wd_wheel wd_lanterns wd_oars wd_eeltrap wd_reeds wd_lamps wd_antlers wd_pelt wd_panel wd_beam wd_hatch wd_gallery', {b: 'walk', aff: ['inn', 'tavern', 'hall']});      // a place's own fittings (iq-m5-269, src/world/identity.js FITTINGS)
 set('wd_sconce', {light: {k: 'candle', z: 24, sched: 'always'}});
 set('idoor', {unused: 'a door in a wall; doors are drawn by the buildings and the floor plan, never as a piece'});
 set('irack', {unused: 'the old wall rack, drawn as rack; the freestanding f_rack took its place'});
@@ -351,7 +352,7 @@ for (const m of ['timberstack', 'slatestack', 'limetub', 'framestack', 'ginpole'
 export const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 const FRONT = {
   // the market's and the street's
-  stall: [0, 'centre'], trestle: [0, 'centre'], tradebooth: [0, 'centre'], booth: [0, 'centre'], marketcart: [0, 'centre'], handcart: [0, 'lane'], wagon: [0, 'lane'], haywain: [0, 'lane'], barrow: [0, 'lane'],
+  snugscreen: [0, 'free'], stall: [0, 'centre'], trestle: [0, 'centre'], tradebooth: [0, 'centre'], booth: [0, 'centre'], marketcart: [0, 'centre'], handcart: [0, 'lane'], wagon: [0, 'lane'], haywain: [0, 'lane'], barrow: [0, 'lane'],
   bench: [2, 'centre'], settle: [2, 'centre'], stonebench: [0, 'centre'], noticeboard: [0, 'lane'], innsign: [1, 'lane'], milestone: [0, 'lane'], shrine: [0, 'lane'], pump: [0, 'lane'], lamppost: [0, 'lane'],
   trough: [0, 'wall'], hitchrail: [0, 'wall'], gallows: [0, 'centre'], pillory: [0, 'centre'], bannerpole: [0, 'free'],
   // the yards'

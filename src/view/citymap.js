@@ -2235,13 +2235,13 @@ function commonRoom(b, C, F){
   // the stair: up the side wall to a landing at the back (else along the back wall to a landing in the corner)
   for (let x = ix + 1; x <= X1; x++) K(x, iy + 3);      // the way along the bar and the hearth
   K(ix, iy + 3); K(ix + 1, iy + 3);
-  let st = !leftDoor || cy > iy + 3 ? obj('innstair', ix, iy, 0, {in: b, test}) : null;
-  if (st) P.stair = {foot: [ix + .5, iy + 3.5], top: [ix + .5, iy + .3]};
-  else { keep.delete(at(ix + 3, iy)); st = obj('innstair', ix, iy, faced(0, 1), {in: b, test}); if (st){ K(ix + 3, iy); K(ix + 3, iy + 1); P.stair = {foot: [ix + 3.5, iy + .5], top: [ix + .3, iy + .5]}; } }
+  const HL = (C.P && buildingLook(C.P, b.svc, Math.max(0, (+String(b.id || '').split('-')[1] || 1) - 1)) || {}).hall || {hearth: 'wall', seat: 'groups', bar: 5};
+  const side = () => { const s0 = !leftDoor || cy > iy + 3 ? obj('innstair', ix, iy, 0, {in: b, test}) : null; if (s0) P.stair = {foot: [ix + .5, iy + 3.5], top: [ix + .5, iy + .3]}; return s0; };
+  const back = () => { const was = keep.has(at(ix + 3, iy)); keep.delete(at(ix + 3, iy)); const s0 = obj('innstair', ix, iy, faced(0, 1), {in: b, test}); if (s0){ K(ix + 3, iy); K(ix + 3, iy + 1); P.stair = {foot: [ix + 3.5, iy + .5], top: [ix + .3, iy + .5]}; } else if (was) K(ix + 3, iy); return s0; };
+  const st = HL.stair === 'back' ? back() || side() : side() || back();      /* (up the side wall or along the back, by the hall: iq-m5-269) */
   // the bar: kegs and casks on the back wall, the long counter two cells out, the barkeep between
   // the house's own hall (iq-m5-269, src/world/identity.js PUB_HALLS): the bar's length, the hearth on its wall or a fire
   // pit in the middle of the floor, tables in groups, long tables or booths down the side; its walls dressed by its country
-  const HL = (C.P && buildingLook(C.P, b.svc, Math.max(0, (+String(b.id || '').split('-')[1] || 1) - 1)) || {}).hall || {hearth: 'wall', seat: 'groups', bar: 5};
   let bx0 = Math.max(ix + 4, X1 - (HL.bar - 1)); if (topDoor) while (bx0 <= cx && bx0 < X1 - 1) bx0++;
   if (topDoor) for (let x = bx0; x <= X1; x++) if (keep.has(at(x, iy))) bx0 = x + 1;
   for (let x = bx0; x <= X1; x++){ put((x - bx0) % 3 === 1 ? 'f_barrels' : 'f_kegs', x, iy, {test}); obj('counter', x, iy + 2, 0, {in: b, test}); }
@@ -2260,6 +2260,14 @@ function commonRoom(b, C, F){
   decals.push({c: sx0, r: sy0, type: 'd_rug'}); put('f_candelabra', ix, Math.min(Y1, sy0 + 2), {test: (x, y) => x === sx0 && y === sy0 ? 'way' : null}) || put('f_candelabra', ix, Math.max(iy + 4, sy0 - 1));
   // the tables, groups of four or five: chairs either side, a stool at each end
   const took = new Set(), free3 = (x, y) => { for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) if (inside(xx, yy) && (keep.has(at(xx, yy)) || took.has(at(xx, yy)))) return false; return true; };
+  // a snug in the corner by the front wall (iq-m5-269): a table shut off by two high-backed screens, a settle against the
+  // side wall and a chair, the room's quiet corner
+  if (HL.snug && Y1 - 2 > iy + 6 && iw >= 9){ const tx = ix + 1, ty = Y1 - 1, cells = [];
+    for (let y = ty - 1; y <= Y1; y++) for (let x = ix; x <= ix + 2; x++) cells.push([x, y]);
+    if (cells.every(([x, y]) => inside(x, y) && !keep.has(at(x, y)) && !took.has(at(x, y))) && put('f_table', tx, ty, {test})){
+      for (const [x, y] of cells) took.add(at(x, y));
+      obj('snugscreen', ix, ty - 1, 0, {in: b}); obj('snugscreen', ix + 1, ty - 1, 0, {in: b}); obj('snugscreen', ix + 2, ty, 4, {in: b}); obj('snugscreen', ix + 2, Y1, 4, {in: b});
+      const a = F.seatAt('settle', ix, ty, tx, ty), c = F.seatAt('chair', tx, Y1, tx, ty); if (a || c) P.tables.push([tx + .5, ty + .5]); P.snug = [tx + .5, ty + .5]; } }
   // booths down the east wall: a table between two high-backed settles, each booth its own (iq-m5-269)
   if (HL.seat === 'booths') for (let y = iy + 5; y + 1 <= Y1; y += 3){ const x = X1 - 1; if (!free3(x, y)) continue; if (!put('f_table', x, y, {test})) continue;
     const a = F.seatAt('settle', x, y - 1, x, y), c = F.seatAt('settle', x, y + 1, x, y); for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) took.add(at(xx, yy)); if (a || c) P.tables.push([x + .5, y + .5]); }
@@ -2276,9 +2284,21 @@ function commonRoom(b, C, F){
   // its walls dressed by its country and trade (src/world/identity.js FITTINGS: a port's nets and ship's wheel, the fen's
   // eel traps and reeds, a mining town's lamps, the Frostspine's antlers and furs, the capital's panelling and brass)
   const FT = C.P && identityOf(C.P) ? FITTINGS[identityOf(C.P).fit] : null;
-  if (FT && C.deco){ const L = FT.walls, skipN = x => x <= ix + 3 || Math.abs(x - hx) <= 1, skipW = y => y <= iy + 3; let k = (hashSeed('fit268', C.P.id, b.x) % L.length);
-    for (let x = ix + 4; x <= X1; x += 3){ if (skipN(x)) continue; const q = L[k++ % L.length]; C.deco.push({c: x, r: iy - 1, face: 'L', type: q[0], k: 'wd', v: q[1], span: 1}); if (x + 1 <= X1 && k % 2) C.deco.push({c: x + 1, r: iy - 1, face: 'L', type: 'itorch'}); }
-    for (let y = iy + 4; y <= Y1; y += 3){ if (skipW(y)) continue; const q = L[k++ % L.length]; C.deco.push({c: ix - 1, r: y, face: 'R', type: q[0], k: 'wd', v: q[1], span: 1}); }
+  // the hall's own: the cellar's trap behind the bar's far end with its barrels; the serving hatch beside the bar; the
+  // gallery along the back wall from the stair's head; the ceiling's beam along both back walls in the country's timber
+  // (a mining town's soot-black over smoke-stained walls), a post every third cell
+  const BEAMS = {oak: 0, pine: 1, sea: 2, fen: 3, soot: 4}, bk = FT ? BEAMS[FT.beams] || 0 : 0;
+  if (HL.cellar && obj('cellartrap', X1, iy + 1, (hashSeed('cellar', b.x, b.y) & 1), {in: b, test})) P.cellar = [X1 + .5, iy + 1.5];
+  const hatchX = HL.hatch ? bx0 - 1 : null;
+  if (C.deco){ const hearthX = P.hearth && !pit ? Math.floor(P.hearth[0]) : null;
+    for (let x = ix; x <= X1; x++) C.deco.push({c: x, r: iy - 1, face: 'L', type: 'wd_beam', k: 'wd', v: bk + ((x - ix) % 3 === 2 ? 8 : 0) + (hearthX != null && Math.abs(x - hearthX) <= 1 ? 16 : 0), span: 1, dk: -.006, run: 1});
+    for (let y = iy; y <= Y1; y++) C.deco.push({c: ix - 1, r: y, face: 'R', type: 'wd_beam', k: 'wd', v: bk + ((y - iy) % 3 === 2 ? 8 : 0), span: 1, dk: -.006, run: 1});
+    if (HL.gallery) for (let x = ix; x < bx0; x++) C.deco.push({c: x, r: iy - 1, face: 'L', type: 'wd_gallery', k: 'wd', v: bk*2 + ((x - ix) % 2), span: 1, dk: -.003, run: 1});
+    if (hatchX != null && hatchX > ix + 2 && (hearthX == null || Math.abs(hatchX - hearthX) > 0)) C.deco.push({c: hatchX, r: iy - 1, face: 'L', type: 'wd_hatch', k: 'wd', v: hashSeed('hatch', b.x) & 1, span: 1}); }
+  if (FT && FT.floor) { let n = 0; for (let y = Y1; y >= iy + 5 && n < 2; y -= 2){ const id = FT.floor[n % FT.floor.length]; if (inside(ix, y) && !keep.has(at(ix, y)) && !took.has(at(ix, y)) && obj(id, ix, y, 0, {in: b, test})){ took.add(at(ix, y)); n++; } } }
+  if (FT && C.deco){ const L = FT.walls, skipN = x => x <= ix + 3 || Math.abs(x - hx) <= 1 || x === hatchX, skipW = y => y <= iy + 3; let k = (hashSeed('fit268', C.P.id, b.x) % L.length);
+    for (let x = ix + 4; x <= X1; x += 2){ if (skipN(x)) continue; const q = L[k++ % L.length]; C.deco.push({c: x, r: iy - 1, face: 'L', type: q[0], k: 'wd', v: q[1], span: 1}); if (x + 1 <= X1 && k % 2) C.deco.push({c: x + 1, r: iy - 1, face: 'L', type: 'itorch'}); }
+    for (let y = iy + 4; y <= Y1; y += 2){ if (skipW(y)) continue; const q = L[k++ % L.length]; C.deco.push({c: ix - 1, r: y, face: 'R', type: q[0], k: 'wd', v: q[1], span: 1}); }
     if (FT.mat) for (let k2 = 0; k2 < 2; k2++) decals.push({c: ix + 2 + r.int(0, Math.max(0, iw - 4)), r: iy + 5 + r.int(0, Math.max(0, ih - 6)), type: 'd_rug'}); }
   else F.wallDeco(['itorch', 'ibanner', 'ishelf']);
   for (let k = 0; k < 3; k++) decals.push({c: ix + 1 + r.int(0, iw - 2), r: iy + 4 + r.int(0, Math.max(0, ih - 5)), type: 'd_straw'});

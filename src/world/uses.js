@@ -151,6 +151,9 @@ export const EXEMPT = {
   // the road's crossings (iq-m5-216): rung, read, prayed at and walked over in their scenes' own beats
   ferrybell: 'a ferry bell, rung by one of the Company in the ferry scene\'s own beat (sim/run.js bellBeat)', depthpost: 'a ford\'s depth post standing in the water, read from the bank', waycross: 'a wayside cross, knelt before in the ford scene\'s closing beat',
   bridgedeck: 'a bridge\'s new span, walked over', bridgework: 'a bridge\'s new bent in the stream, worked at by the carpenters\' beat in its scene', banktimber: 'a stack of sawn timber at the bank, drawn on by the carpenters',
+  // a common room's own (iq-m5-269): the snug's screens stand round its table (the settle and chair in it are sat on);
+  // the cellar's trap is lifted after hours, the room shut, to bring the barrels up
+  snugscreen: 'a snug\'s high-backed screen round its table: the settle and the chair inside are what is sat on', cellartrap: 'the cellar\'s trap behind the bar, lifted after hours when the room is shut',
   // a dungeon room's standing dressing (iq-m5-209, view/dundress.js): drawn beside the walls by the view, never where the party
   // goes, so nobody works at it; what a dungeon of that kind has gathered, looked at in passing
   boneshelf: 'an ossuary\'s shelves of bones, never touched', bier: 'the dead laid out on a bier, never touched', coalbin: 'a dead forge\'s coal, left in its bin',

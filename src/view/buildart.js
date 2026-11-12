@@ -44,6 +44,8 @@ const MAT = {
   darkslate: ['#706c7a', '#5c5866', '#4e4a58', '#403c4a', '#2a2630'], thatch: ['#e4c87e', '#ccac62', '#b4944e', '#94763c', '#6c5428'],
   snow: ['#ffffff', '#f0f6fe', '#dee8f6', '#c6d2e8', '#9eaccc'], copper: ['#8ec6ac', '#6caa90', '#568e76', '#42745e', '#2c5242'],
   flag: ['#c8c0b0', '#b4ac9a', '#a09886', '#888070', '#686050'],
+  // a mining town's oak gone black with soot (iq-m5-269): its jettied storey's bressumer and brackets
+  sootbeam: ['#5a4e4a', '#463c3a', '#36302e', '#282222', '#181414'],
   // the mead hall's turf roof, snow lying on its lit slopes (iq-m5-049b)
   turf: ['#eef4f6', '#b8cc9a', '#8aa268', '#66804a', '#465c32'],
   // the guild's own estate (iq-m5-036): mid-grey dressed stone and dark blue-grey slate, as the chosen look (B, grey)
@@ -431,6 +433,11 @@ export function paint(sp){
      face, 2 the east; u along the wall and z up, px), what it is (1 timber, 2 the stone base) and whether it is part of
      the roof's hole (1 the dark inside, 2 a charred rafter): the walls' soot, the fallen plaster and the embers need them */
   const BURN = sp.cond === 'burned' ? burnPlan(sp) : null, CIN = !!sp.cinder && sp.kind !== 'tent', NPX = BURN || CIN || (!sp.guild && sp.kind !== 'tent' && !sp.cinder) ? CW*CH : 0;      /* (and every other town's: its weathering, iq-m5-086) */      // (a Cinder Reach building keeps where each wall pixel is too: its soot, iq-m5-085)
+  /* a jettied upper storey (iq-m5-269, the user's "the jetty for real"): the storeys above the ground floor stand out J
+     tiles over the street on the side of the front door, on a bressumer and brackets (ownDress), the overhang's shadow
+     on the wall below; their windows go out with them */
+  const JS = sp.jetty && sp.storeys >= 2 && !ST && !(BURN && BURN.lv > 1) ? (sp.doors.some(d => d.side === 'A') ? 'A' : sp.doors.some(d => d.side === 'B') ? 'B' : null) : null, J = JS ? .32 : 0, JZ = SH;
+  const jp = (side, z, plane) => side === JS && z >= JZ - 1 ? plane + J : plane;      // a window's or a sill's plane on the jettied side
   const TRIM = CIN ? 'cindertrim' : sp.guild || sp.kind === 'tent' ? sp.wall : TRIM_OF[sp.wall] || 'stone';      // (the Cinder Reach's sills and lintels in its paler dressed stone, iq-m5-085)
   /* every other town's buildings weathered by their place (iq-m5-086, the user: "get the world builder to take a pass at
      every town"): WX, and the place's weather (WEA: the damp or dust at a wall's foot, the streaks, the salt, the frost) */
@@ -603,8 +610,14 @@ export function paint(sp){
     { const tx = w - T0 - 1.3, ty = T0 + .25; if (tx > T0 + .2) box(tx, ty, tx + .9, ty + .45, .5, 4, 'planks', {quiet: 1, top: 'flag'}); }
   } else {
   const wallA = wallFn(sp.wall, fA, 0, w*16, hz), wallB = wallFn(sp.wall, fB, 0, h*16, hz);
+  const under = (c, z) => { if (!J || z < JZ - 7 || z >= JZ) return c; const k = .58 + .42*(JZ - z)/7; return pack((c & 255)*k, ((c >> 8) & 255)*k, ((c >> 16) & 255)*k + (1 - k)*10); };      // (the overhang's shadow on the wall below it)
+  if (JS === 'A'){ WSIDE = 1; quad(0, h, 0, w, h, JZ, (x, y, z) => under(wallA(RU = x*16, RZ = z), z)); quad(0, h + J, JZ, w, h + J, hz, (x, y, z) => wallA(RU = x*16, RZ = z));
+    WSIDE = 2; quad(w, h, 0, w, 0, hz, (x, y, z) => wallB(RU = (h - y)*16, RZ = z)); quad(w, h + J, JZ, w, h, hz, (x, y, z) => wallB(RU = 0, RZ = z)); WSIDE = 0; }
+  else if (JS === 'B'){ WSIDE = 1; quad(0, h, 0, w, h, hz, (x, y, z) => wallA(RU = x*16, RZ = z)); quad(w, h, JZ, w + J, h, hz, (x, y, z) => wallA(RU = w*16, RZ = z));
+    WSIDE = 2; quad(w, h, 0, w, 0, JZ, (x, y, z) => under(wallB(RU = (h - y)*16, RZ = z), z)); quad(w + J, h, JZ, w + J, 0, hz, (x, y, z) => wallB(RU = (h - y)*16, RZ = z)); WSIDE = 0; }
+  else {
   WSIDE = 1; quad(0, h, 0, w, h, hz, (x, y, z) => wallA(RU = x*16, RZ = z));
-  WSIDE = 2; quad(w, h, 0, w, 0, hz, (x, y, z) => wallB(RU = (h - y)*16, RZ = z)); WSIDE = 0;
+  WSIDE = 2; quad(w, h, 0, w, 0, hz, (x, y, z) => wallB(RU = (h - y)*16, RZ = z)); WSIDE = 0; }
   const wallN = wallFn(sp.wall, .7, 0, w*16, hz), wallW = wallFn(sp.wall, .7, 0, h*16, hz);
   if (BURN && BURN.open) WSIDE = 3;                              // seen through a burned roof: their inner faces
   quad(0, 0, 0, w, 0, hz, (x, y, z) => wallN(RU = x*16, RZ = z));        // the back walls (seen only past a corner)
@@ -631,7 +644,7 @@ export function paint(sp){
 
   // ---------------- the roof
   TAG = 2;
-  const rmat = sp.roofMat, Zr = hz + rise, oh = sp.kind === 'tent' ? .1 : .32, ox = sp.kind === 'tent' ? .05 : .16, Ze = hz - (sp.kind === 'tent' ? 0 : 3);
+  const rmat = sp.roofMat, Zr = hz + rise, oh = sp.kind === 'tent' ? .1 : J ? J + .14 : .32, ox = sp.kind === 'tent' ? .05 : J ? J + .14 : .16, Ze = hz - (sp.kind === 'tent' ? 0 : 3);
   const roofFn = (f, len, toS, toT) => { const R = ramp(MAT[rmat], f), slopeLen = Math.hypot(run*12, rise), RC = ramp(MAT[rmat], f*.9)[rmat === 'thatch' ? 3 : 2];
     return (x, y, z) => { const s = toS(x, y), t = toT(x, y), q = t*slopeLen;
       if (RAFT) return rafterAt(s, q, t, slopeLen, f);
@@ -817,7 +830,7 @@ export function paint(sp){
   } else if (sp.ridge === 'x'){
     const ym = h/2;
     face([[-ox, ym, Zr], [w + ox, ym, Zr], [w + ox, -oh, Ze], [-ox, -oh, Ze]], roofFn(.72, w, (x) => (x + ox)*16, (x, y) => (ym - y)/(ym + oh)));
-    const G = gableFn(fB, h); WSIDE = 2; face([[w, 0, hz], [w, h, hz], [w, ym, Zr]], (x, y, z) => G(RU = (h - y)*16, RZ = z, (Zr - z) - Math.abs(y - ym)*(rise/ym))); WSIDE = 0;
+    const G = gableFn(fB, h), gx = JS === 'B' ? w + J : w; WSIDE = 2; face([[gx, 0, hz], [gx, h, hz], [gx, ym, Zr]], (x, y, z) => G(RU = (h - y)*16, RZ = z, (Zr - z) - Math.abs(y - ym)*(rise/ym))); WSIDE = 0;
     face([[-ox, ym, Zr], [w + ox, ym, Zr], [w + ox, h + oh, Ze], [-ox, h + oh, Ze]], roofFn(1, w, (x) => (x + ox)*16, (x, y) => (y - ym)/(h - ym + oh)));
     if (sp.kind !== 'tent' && !sp.guild) bargeX(w + ox, ym, Zr, h, oh, Ze);
     if (sp.horns && !RAISE){ hornsX(w + ox, ym, Zr); hornsX(-ox, ym, Zr); }
@@ -825,7 +838,7 @@ export function paint(sp){
   } else {
     const xm = w/2;
     face([[xm, -ox, Zr], [xm, h + ox, Zr], [-oh, h + ox, Ze], [-oh, -ox, Ze]], roofFn(.7, h, (x, y) => (y + ox)*16, (x) => (xm - x)/(xm + oh)));
-    const G = gableFn(fA, w); WSIDE = 1; face([[0, h, hz], [w, h, hz], [xm, h, Zr]], (x, y, z) => G(RU = x*16, RZ = z, (Zr - z) - Math.abs(x - xm)*(rise/xm))); WSIDE = 0;
+    const G = gableFn(fA, w), gy = JS === 'A' ? h + J : h; WSIDE = 1; face([[0, gy, hz], [w, gy, hz], [xm, gy, Zr]], (x, y, z) => G(RU = x*16, RZ = z, (Zr - z) - Math.abs(x - xm)*(rise/xm))); WSIDE = 0;
     face([[xm, -ox, Zr], [xm, h + ox, Zr], [w + oh, h + ox, Ze], [w + oh, -ox, Ze]], roofFn(.86, h, (x, y) => (y + ox)*16, (x) => (x - xm)/(w - xm + oh)));
     if (sp.kind !== 'tent' && !sp.guild) bargeY(xm, h + ox, Zr, w, oh, Ze);
     if (sp.horns && !RAISE){ hornsY(xm, h + ox, Zr); hornsY(xm, -ox, Zr); }
@@ -1103,7 +1116,7 @@ export function paint(sp){
         if (arc && TRIM === 'stone') ring(d.side, d.at - dw/2, d.at + dw/2, 0, dh, pl); else lintel(d.side, d.at - dw/2 - .08, d.at + dw/2 + .08, dh, pl); } }      // the guild's doors: round-headed, under a ring of voussoirs
     // windows: on every storey of both seen faces, a tile and a half apart, never over a door
     const LAN = sp.svc === 'temple' || sp.lancet, wwd = LAN ? .5 : .38, SHs = sp.guild ? (hz - 4)/sp.storeys : SH, gal = [], bays = [];
-    for (const [side, len, plane] of [['A', w, h], ['B', h, w]]){
+    for (const [side, len, plane0] of [['A', w, h], ['B', h, w]]){ let plane = plane0;
       const step = LAN ? 2.2 : len >= 8 ? 1.7 : 1.5, n = Math.max(1, Math.floor((len - .8)/step)), s0 = (len - (n - 1)*step)/2;
       for (let s = 0; s < (LAN ? 1 : sp.storeys); s++) for (let k = 0; k < n; k++){ const at = s0 + k*step;
         if (LAN){ if (sp.doors.some(d => d.side === side && Math.abs(d.at - at) < 1.3)) continue; if (RAISE){ if (zt > 14) hole(side, at, 10, .5, Math.min(Math.min(36, hz - 18), zt - 11), plane); continue; }
@@ -1112,7 +1125,7 @@ export function paint(sp){
         if (sp.tower && sp.tower !== 'bell' && side === 'A' && at < 3.6 && sp.tower === 'spire') continue;
         if ((sp.svc === 'stables' || sp.stalls) && s === 0 && side === 'A') continue;
         if (sp.arcade && s === 0) continue;
-        const W3 = sp.win, wz = W3 && W3[2] ? W3[2] + s*SHs : Math.round(s*SHs) + (s === 0 ? 9 : 10), wd2 = W3 ? W3[0] : wwd, wh = W3 ? W3[1] : s === 0 ? 10 : 11;
+        const W3 = sp.win, wz = W3 && W3[2] ? W3[2] + s*SHs : Math.round(s*SHs) + (s === 0 ? 9 : 10), wd2 = W3 ? W3[0] : wwd, wh = W3 ? W3[1] : s === 0 ? 10 : 11; plane = jp(side, wz, plane0);
         if (RAISE){ if (wz < zt - 3) hole(side, at, wz, wd2, Math.min(wh, zt - wz - 1), plane); continue; }
         if (sp.guild && !W3){ gwin(side, at, s, wz, plane); if (s === 0) bays.push([side, at]); continue; }
         if (CIN && sp.furn && s === 0 && sp.furn.side === side && Math.abs(sp.furn.at - at) < 1.1) continue;      // never over the furnace mouth
@@ -1280,9 +1293,13 @@ export function paint(sp){
      stone, its glass lit at night */
   function ownDress(){ if (sp.guild || sp.kind === 'tent' || RAISE || ST) return; const fd = sp.doors.find(d => d.side === 'A'), TM = sp.timber || /plaster|wattle|logs|planks/.test(sp.wall) ? 'timber' : TRIM;
     const BAD = BURN && BURN.lv > 1;
-    if (sp.jetty && sp.storeys >= 2 && !BAD){ const z = SH + 2; box(.02, h, w - .02, h + .2, z - 3, z, 'timber');
-      for (let x = .5; x < w - .3; x += 1.6) if (!fd || Math.abs(x - fd.at) > .7) box(x - .06, h, x + .06, h + .17, z - 9, z - 3, 'timber');
-      if (sp.storeys >= 3) box(.02, h, w - .02, h + .14, 2*SH - 1, 2*SH + 1, 'timber'); }
+    if (JS){ const z = JZ, Tm = sp.cinder ? 'sootbeam' : 'timber', d0 = sp.doors.find(d => d.side === JS), L = JS === 'A' ? w : h;
+      // the bressumer the upper storey stands on, the joists' ends under it, a curved bracket down to the wall every bay
+      if (JS === 'A'){ box(0, h, w + .02, h + J + .04, z - 3, z + 1, Tm); for (let x = .25; x < w - .1; x += .5) box(x - .05, h, x + .05, h + J, z - 4.5, z - 3, Tm);
+        for (let x = .55; x < w - .3; x += 1.55) if (!d0 || Math.abs(x - d0.at) > .75){ box(x - .06, h, x + .06, h + .08, z - 12, z - 3, Tm); box(x - .06, h + .08, x + .06, h + .17, z - 8, z - 3, Tm); box(x - .06, h + .17, x + .06, h + J, z - 5, z - 3, Tm); } }
+      else { box(w, -.02, w + J + .04, h, z - 3, z + 1, Tm); for (let y = .25; y < h - .1; y += .5) box(w, y - .05, w + J, y + .05, z - 4.5, z - 3, Tm);
+        for (let a = .55; a < L - .3; a += 1.55) if (!d0 || Math.abs(a - d0.at) > .75){ const y = h - a; box(w, y - .06, w + .08, y + .06, z - 12, z - 3, Tm); box(w + .08, y - .06, w + .17, y + .06, z - 8, z - 3, Tm); box(w + .17, y - .06, w + J, y + .06, z - 5, z - 3, Tm); } }
+      if (sp.storeys >= 3){ if (JS === 'A') box(0, h + J, w, h + J + .1, 2*SH - 1, 2*SH + 1, Tm); else box(w + J, 0, w + J + .1, h, 2*SH - 1, 2*SH + 1, Tm); } }
     if (sp.porch && fd){ const dw = (fd.two || sp.wide ? 1.25 : .76) + .4, a0 = fd.at - dw/2, a1 = fd.at + dw/2, dh = (sp.imp || fd.two || sp.wide ? DOOR.great : DOOR.h) + 5, Rr = ramp(MAT[sp.roofMat] || MAT.slate, 1), Rd = ramp(MAT[sp.roofMat] || MAT.slate, .8), Tb = ramp(MAT.timber, 1);
       for (const a of [a0 + .06, a1 - .06]) quad(a - .03, h + .05, dh - 6, a + .03, h + .05, dh, () => Tb[3], .05);
       face([[a0, h, dh + 7], [a1, h, dh + 7], [a1, h + .5, dh + 1], [a0, h + .5, dh + 1]], (x, y, z) => { const q = (h + .5 - y)*20; return (q | 0) % 3 === 0 ? Rr[3] : (x*16 | 0) % 6 === 0 ? Rr[2] : Rr[1]; }, .06);
