@@ -341,6 +341,12 @@ export const SCALE = {
   weaponrack: {h: [.8, 1.7]}, armourstand: {h: [1, 1.6]}, target: {h: [.8, 1.2]}, dummy: {h: [1, 1.4]}, ringrope: {h: [.5, .9]}, anvil: {h: [.6, .9]}, grindstone: {h: [.8, 1.1]},
   longtable: {h: [.45, .65], top: TABLE_TOP, seat: SEAT}, hitchrail: {h: [.6, 1.4]}, oven: {h: [.9, 1.3]}, breadrack: {h: [.8, 1.1]}, dressform: {h: [.9, 1.2]}, clothtable: {h: [.55, .85], top: TABLE_TOP}, counter: {h: [.6, .8]},
   // (iq-m5-073: the smith's tub at the knee, its tongs to the waist; a shield rack to the chest; a chest at the knee)
+  // the trades' goods on show (iq-m5-273): a harness on its stand a man's height, shelves of goods and bottles to a reach,
+  // halberds and glaives a head over a man, tables at the belt, a barrel of swords hilt up at the waist, the jeweller's
+  // case at a counter's height
+  suitstand: {h: [1.1, 1.45]}, armstable: {h: [.55, .85], top: TABLE_TOP}, helmshelf: {h: [.9, 1.2]}, polerack: {h: [1.4, 1.75]}, swordbarrel: {h: [.6, .9]}, toolrack: {h: [.9, 1.2]}, cooltable: {h: [.25, .45]},
+  potionshelf: {h: [.95, 1.25]}, alembic: {h: [.7, 1]}, herbtable: {h: [.45, .75], top: TABLE_TOP}, jewelcase: {h: [.6, .9], counter: [.45, .6]}, boltrack: {h: [.85, 1.15]}, garmentrail: {h: [.9, 1.2]},
+  breadtable: {h: [.4, .65], top: TABLE_TOP}, goodsshelf: {h: [.9, 1.2]},
   strongbox: {h: [.3, .5]}, quench: {h: [.38, .8]}, shieldrack: {h: [.6, 1]}, gearchest: {h: [.35, .6]}, spapool: {h: [.1, .2]}, hotspring: {h: [.2, .35]},
   // the signatures' (iq-m5-042): an iced slab at a counter's height, eel traps knee high, a weir's stakes and lantern a
   // little over half a man out of the water, the cabinet of curiosities a head taller than its keeper's waist
@@ -411,7 +417,8 @@ export const GIANT_SCALE = {k: 1.45, sets: ['giant'],
 /* the Guild Quarter's wall pieces (iq-m5-073, view/walldeco.js), in people: h how tall the piece is, top how high its top
    hangs off the floor. The wall stands about a man and a half (44 of 30 px). Banners, tapestries and windows hang over
    a man's head; shelves, racks, pegs and the notice board at a reach; a sconce at the shoulder */
-export const WALL_SCALE = {wd_shield: {h: [.3, .6], top: [1.05, 1.3]}, wd_arms: {h: [.6, 1], top: [1.15, 1.35]}, wd_banner: {h: [.8, 1.1], top: [1.2, 1.4]}, wd_tapestry: {h: [.65, 1], top: [1.15, 1.35]},
+export const WALL_SCALE = {wd_blades: {h: [.5, .7], top: [1.1, 1.3]}, wd_heater: {h: [.7, .95], top: [1.2, 1.35]}, wd_shoes: {h: [.4, .55], top: [1, 1.15]},      // the trades' goods on show (iq-m5-273)
+  wd_shield: {h: [.3, .6], top: [1.05, 1.3]}, wd_arms: {h: [.6, 1], top: [1.15, 1.35]}, wd_banner: {h: [.8, 1.1], top: [1.2, 1.4]}, wd_tapestry: {h: [.65, 1], top: [1.15, 1.35]},
   wd_window: {h: [.55, .8], top: [1, 1.2]}, wd_rack: {h: [.4, .65], top: [1, 1.25]}, wd_armour: {h: [.8, 1.05], top: [1.1, 1.3]}, wd_tools: {h: [.4, .65], top: [1, 1.2]}, wd_shelf: {h: [.5, .75], top: [.95, 1.15]},
   wd_map: {h: [.55, .8], top: [1.1, 1.3]}, wd_portrait: {h: [.45, .65], top: [1, 1.2]}, wd_pegs: {h: [.65, .85], top: [1, 1.2]}, wd_board: {h: [.45, .65], top: [.95, 1.15]}, wd_sconce: {h: [.3, .5], top: [.95, 1.15]},
   wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}, wd_honours: {h: [1, 1.35], top: [1.3, 1.5]},

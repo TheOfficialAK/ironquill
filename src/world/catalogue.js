@@ -266,6 +266,13 @@ M('furniture', 'innstair'); set('innstair', {foot: [1, 3], aff: ['inn', 'tavern'
 // the lodge's ladder to its loft (iq-m5-168): one cell against the back wall, up to a hatch
 M('furniture', 'loftladder'); set('loftladder', {aff: ['lodge', 'home', 'barn']});
 set('quench', {aff: ['forge', 'smithy']}); set('shieldrack', {aff: ['armoury', 'barracks', 'yard']}); set('gearchest', {aff: ['armoury', 'barracks', 'vault', 'home']});
+// the trades' goods on show (iq-m5-273, view/propart.js, placed by view/citymap.js enrich DISPLAY): the armourer's harness,
+// table, helm shelves, polearms and barrel of swords; the smith's rack of work and cooling bench; the apothecary's
+// shelves of bottles, still and bench; the jeweller's case; the tailor's bolts and rail; the baker's table; the trader's shelves
+M('furniture', 'suitstand armstable helmshelf polerack swordbarrel toolrack cooltable potionshelf alembic herbtable jewelcase boltrack garmentrail breadtable goodsshelf');
+for (const id of ['suitstand', 'armstable', 'helmshelf', 'polerack', 'swordbarrel']) set(id, {aff: ['armoury', 'arms']});
+for (const id of ['toolrack', 'cooltable']) set(id, {aff: ['smithy', 'forge']}); for (const id of ['potionshelf', 'alembic', 'herbtable']) set(id, {aff: ['apothecary', 'herbhouse']});
+set('jewelcase', {aff: ['jeweller']}); for (const id of ['boltrack', 'garmentrail']) set(id, {aff: ['tailor', 'fitter']}); set('breadtable', {aff: ['bakery']}); set('goodsshelf', {aff: ['market', 'tradepost', 'store', 'chandlery', 'merchant']});
 set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedroll', {in3d: ['bedroll', 2]}); set('f_massage', {in3d: ['couch', 2]}); set('ianvil', {in3d: ['anvil', 1]});
 for (const id of ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage']) set(id, {flat: (C[id].flat || []).concat(['cramped'])});      // (no free second cell for it: REASONS.cramped, iq-m5-216)
 // made, and kept back on purpose
@@ -284,6 +291,7 @@ set('itorch', {light: {k: 'torch', z: 18, sched: 'always'}});
 // tools, shelves, a map, a portrait, cloaks on pegs, a notice board, a candle sconce, drying herbs
 def('wd', 'wall', 'wd_shield wd_arms wd_banner wd_tapestry wd_window wd_rack wd_armour wd_tools wd_shelf wd_map wd_portrait wd_pegs wd_board wd_sconce wd_herbs wd_honours', {b: 'walk', aff: ['hall']});
 def('wd', 'wall', 'wd_net wd_wheel wd_lanterns wd_oars wd_eeltrap wd_reeds wd_lamps wd_antlers wd_pelt wd_panel wd_beam wd_hatch wd_gallery', {b: 'walk', aff: ['inn', 'tavern', 'hall']});      // a place's own fittings (iq-m5-269, src/world/identity.js FITTINGS)
+def('wd', 'wall', 'wd_blades wd_heater wd_shoes', {b: 'walk', aff: ['armoury', 'smithy', 'forge', 'arms']});      // the trades' goods on show (iq-m5-273)
 set('wd_sconce', {light: {k: 'candle', z: 24, sched: 'always'}});
 set('idoor', {unused: 'a door in a wall; doors are drawn by the buildings and the floor plan, never as a piece'});
 set('irack', {unused: 'the old wall rack, drawn as rack; the freestanding f_rack took its place'});
@@ -389,6 +397,8 @@ const FRONT = {
   stormhut: [0, 'lane'], shieling: [0, 'lane'], treehall: [0, 'centre'], chainpath: [0, 'wall'], lampniche: [0, 'wall'], ropebridge: [1, 'free'], walkway: [1, 'free'], oreboat: [1, 'free'],
   bellows: [0, 'free'], waterfall: [0, 'free'], lanternpost: [0, 'free'], cairn: [0, 'free'], minepillar: [0, 'free'], gianttree: [0, 'free'], larch: [0, 'free'], krummholz: [0, 'free'], juniper: [0, 'free'],
   meadow: [0, 'free'], scree: [0, 'free'], drift: [0, 'free'], windcrust: [0, 'free'], serac: [0, 'free'], crevasse: [0, 'free'], cornice: [0, 'free'], icefall: [0, 'free'], fern: [0, 'free'], foxglove: [0, 'free'], buttress: [0, 'free'], nurselog: [0, 'free'],
+  suitstand: [0, 'wall'], armstable: [0, 'free'], helmshelf: [0, 'wall'], polerack: [0, 'wall'], swordbarrel: [0, 'free'], toolrack: [0, 'wall'], cooltable: [0, 'free'], potionshelf: [0, 'wall'], alembic: [0, 'free'],
+  herbtable: [0, 'free'], jewelcase: [0, 'wall'], boltrack: [0, 'wall'], garmentrail: [0, 'wall'], breadtable: [0, 'free'], goodsshelf: [0, 'wall'],      // the trades' goods on show (iq-m5-273)
   netrack: [0, 'free'], creels: [0, 'free'], mooring: [0, 'free'], punt: [0, 'free'], boatshed: [0, 'free'], plinth: [0, 'free'], showstand: [0, 'wall'], showcase: [0, 'wall'],
   // the third batch (iq-m5-189): a cutter's bench backs onto its wall, the cage's barred side and the stage face the fair's clearing, a
   // smack its bow to the water like a skiff (set by the caller), a channel runs its way (set by the caller)
