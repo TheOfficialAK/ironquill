@@ -1,6 +1,6 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-267`, 2026-11-12 00:17 UTC, 67 s. Layers: static, data (quick). 126 checks.
+Build `iq-m5-267`, 2026-11-12 00:53 UTC, 66 s. Layers: static, data (quick). 126 checks.
 
 **0 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **3 warnings** · 193 notes · 0 proposals.
 
@@ -601,16 +601,16 @@ Build `iq-m5-267`, 2026-11-12 00:17 UTC, 67 s. Layers: static, data (quick). 126
 
 ## Timings
 
-**The slowest ten:** data:the Treasury 16.1 s; static:every file parses 11.0 s; data:skill and foe effects 7.4 s; data:gear G1: bases, the card, the haul 6.1 s; data:every skill its own animation 4.7 s; data:language: talk for every new feature 4.1 s; data:keepers' rumours charted 2.9 s; data:the save corpus and migrations 1.7 s; data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) 1.6 s; data:places' scenes and legends 1.0 s.
+**The slowest ten:** data:the Treasury 16.8 s; static:every file parses 10.3 s; data:skill and foe effects 7.0 s; data:gear G1: bases, the card, the haul 6.0 s; data:every skill its own animation 4.4 s; data:language: talk for every new feature 4.0 s; data:keepers' rumours charted 3.3 s; data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) 1.7 s; data:the save corpus and migrations 1.7 s; data:places' scenes and legends 0.9 s.
 
 **Every check within its budget.**
 
 | Check | Seconds | Budget | Findings |
 |---|---|---|---|
-| static:the rules ledger | 0.0 | 15 | 3 |
+| static:the rules ledger | 0.1 | 15 | 3 |
 | static:language: the source's words | 0.3 | 15 | 0 |
-| data:language: every table and tip | 0.8 | 30 | 2 |
-| data:language: talk for every new feature | 4.1 | 30 | 1 |
+| data:language: every table and tip | 0.7 | 30 | 2 |
+| data:language: talk for every new feature | 4.0 | 30 | 1 |
 | data:numbers the user signed off | 0.0 | 30 | 1 |
 | static:time waits for decisions | 0.0 | 15 | 0 |
 | static:the realm map's crowd budget | 0.0 | 15 | 0 |
@@ -625,24 +625,24 @@ Build `iq-m5-267`, 2026-11-12 00:17 UTC, 67 s. Layers: static, data (quick). 126
 | static:the feed scrolls, the screen kept awake, the ways back | 0.0 | 15 | 0 |
 | data:scenes and portraits: the rig, the layouts, the tips | 0.9 | 30 | 1 |
 | static:scenes and portraits: drawn where they belong | 0.0 | 15 | 0 |
-| static:language: no dead ends | 0.0 | 15 | 1 |
-| data:what waits for you | 0.8 | 30 | 1 |
+| static:language: no dead ends | 0.1 | 15 | 1 |
+| data:what waits for you | 0.7 | 30 | 1 |
 | static:text rules | 0.2 | 15 | 0 |
 | static:code hidden by a line comment | 0.3 | 15 | 0 |
 | static:art references | 0.7 | 15 | 0 |
 | static:offline shell and version | 0.0 | 15 | 0 |
-| static:every file parses | 11.0 | 30 | 0 |
+| static:every file parses | 10.3 | 30 | 0 |
 | static:handoff code map | 0.0 | 15 | 3 |
 | data:events and scenes | 0.0 | 30 | 2 |
-| data:tooltips | 0.3 | 30 | 1 |
+| data:tooltips | 0.2 | 30 | 1 |
 | data:how and the handbook | 0.0 | 30 | 106 |
 | static:tooltip keys | 0.0 | 15 | 0 |
 | data:services, camps, couriers | 0.1 | 30 | 0 |
 | data:household and pack | 0.0 | 30 | 0 |
 | data:gear and care | 0.0 | 30 | 0 |
 | data:worn gear fit to fight | 0.0 | 30 | 0 |
-| data:skill and foe effects | 7.4 | 30 | 1 |
-| data:every skill its own animation | 4.7 | 30 | 1 |
+| data:skill and foe effects | 7.0 | 30 | 1 |
+| data:every skill its own animation | 4.4 | 30 | 1 |
 | data:heroes and fights (iq-m5-137) | 0.1 | 30 | 1 |
 | data:the rig and scale | 0.0 | 30 | 0 |
 | data:the callings | 0.0 | 30 | 0 |
@@ -655,17 +655,17 @@ Build `iq-m5-267`, 2026-11-12 00:17 UTC, 67 s. Layers: static, data (quick). 126
 | data:armour by type (iq-m5-242) | 0.0 | 30 | 1 |
 | data:true backs (iq-m5-195) | 0.2 | 30 | 1 |
 | data:monster backs (iq-m5-209) | 0.1 | 30 | 1 |
-| data:gear G1: bases, the card, the haul | 6.1 | 30 | 4 |
+| data:gear G1: bases, the card, the haul | 6.0 | 30 | 4 |
 | data:gear G2: affixes, bosses, traits, the Steward | 0.1 | 30 | 6 |
 | data:gear G3: powers, the Roll, the art | 0.1 | 30 | 7 |
 | data:item sets: six sets, bonuses, tips, art | 0.0 | 30 | 1 |
 | data:Charter presets: the dials only, never Heat or your picks | 0.0 | 30 | 0 |
 | data:item sets: their talk | 0.0 | 30 | 1 |
-| data:Brynja, her name and voice | 0.1 | 30 | 1 |
+| data:Brynja, her name and voice | 0.2 | 30 | 1 |
 | data:talk by mood | 0.1 | 30 | 1 |
-| data:the Treasury | 16.1 | 30 | 0 |
+| data:the Treasury | 16.8 | 30 | 0 |
 | data:relics | 0.0 | 30 | 0 |
-| data:places' scenes and legends | 1.0 | 30 | 0 |
+| data:places' scenes and legends | 0.9 | 30 | 0 |
 | data:places, the second batch | 0.0 | 30 | 0 |
 | data:places, the third batch | 0.2 | 30 | 0 |
 | data:the sites' masters | 0.0 | 30 | 0 |
@@ -674,7 +674,7 @@ Build `iq-m5-267`, 2026-11-12 00:17 UTC, 67 s. Layers: static, data (quick). 126
 | data:the unlock ladder | 0.0 | 30 | 0 |
 | data:dungeon puzzles | 0.0 | 30 | 4 |
 | data:life steal, seen | 0.0 | 30 | 1 |
-| data:a fuller world: roads, dungeons, families | 0.4 | 30 | 0 |
+| data:a fuller world: roads, dungeons, families | 0.5 | 30 | 0 |
 | static:the guild's name in the source | 0.1 | 15 | 1 |
 | data:the guild's name and banner | 0.2 | 30 | 1 |
 | data:the quest rework: givers, terms, choices, limits | 0.0 | 30 | 1 |
@@ -690,14 +690,14 @@ Build `iq-m5-267`, 2026-11-12 00:17 UTC, 67 s. Layers: static, data (quick). 126
 | data:events on the water: scenes, decks, slots (iq-m5-256) | 0.0 | 30 | 0 |
 | data:the save kept once and trimmed (iq-m5-145) | 0.0 | 30 | 0 |
 | data:the realm map: fog over all, snow by the month (iq-m5-145) | 0.0 | 30 | 0 |
-| data:beds and lodgings by rank, the retainer (iq-m5-163) | 0.5 | 30 | 0 |
+| data:beds and lodgings by rank, the retainer (iq-m5-163) | 0.4 | 30 | 0 |
 | data:collections: the books, the cap, never a count (iq-m5-191) | 0.1 | 30 | 1 |
-| data:captains, orders, purses and the renown pool (iq-m5-173) | 0.4 | 30 | 0 |
+| data:captains, orders, purses and the renown pool (iq-m5-173) | 0.3 | 30 | 0 |
 | data:the keeper's card in person only | 0.9 | 30 | 1 |
 | data:the raiders' road and the raid watched (iq-m5-197) | 0.0 | 30 | 0 |
 | data:stress, nerve and earned traits (iq-m5-190) | 0.0 | 30 | 0 |
 | data:tenants and tales (iq-m5-188) | 0.1 | 30 | 2 |
-| data:a Company of six: seats, founders | 0.1 | 30 | 1 |
+| data:a Company of six: seats, founders | 0.2 | 30 | 1 |
 | data:time away's worth and words | 0.0 | 30 | 0 |
 | static:time away settled unseen | 0.0 | 15 | 0 |
 | data:the Company's camp: library, area, words | 0.2 | 30 | 0 |
@@ -718,7 +718,7 @@ Build `iq-m5-267`, 2026-11-12 00:17 UTC, 67 s. Layers: static, data (quick). 126
 | data:a Company of five or six talks | 0.5 | 30 | 5 |
 | data:grand dungeons: widths, art, words | 0.0 | 30 | 0 |
 | data:dungeon walls built | 0.1 | 30 | 0 |
-| data:keepers' rumours charted | 2.9 | 30 | 1 |
+| data:keepers' rumours charted | 3.3 | 30 | 1 |
 | data:the Cult's last chapter said plainly | 0.0 | 30 | 0 |
 | static:two saves: the start page's buttons and the hold | 0.0 | 15 | 0 |
 | data:the save corpus and migrations | 1.7 | 30 | 1 |
@@ -728,7 +728,7 @@ Build `iq-m5-267`, 2026-11-12 00:17 UTC, 67 s. Layers: static, data (quick). 126
 | data:the fight plan: callings, families, calls, edicts | 0.0 | 30 | 0 |
 | data:follow-ups: the elk, the Howe, watch again, keepers | 0.0 | 30 | 2 |
 | static:the ground's stand-in while it bakes | 0.0 | 15 | 0 |
-| data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) | 1.6 | 30 | 2 |
+| data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) | 1.7 | 30 | 2 |
 | data:names: never "Lark Lark" (iq-m5-233) | 0.0 | 30 | 0 |
 | data:the Party Finder: rules and words | 0.0 | 30 | 0 |
 | data:language: words that fit the speaker | 0.1 | 30 | 1 |

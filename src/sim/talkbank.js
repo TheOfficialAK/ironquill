@@ -30,6 +30,7 @@ import { SETS as ITEM_SETS } from './setdata.js';
 const SET_NAME = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.name])), SET_QUEST = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.quest]));
 import { typeWord } from './armourtype.js';
 import { stretchName, stretchById } from './roads.js';      // tales of the roads (iq-m5-265)
+const roadShort = s => stretchName(s).replace(/^the road from .+ to /, 'the road to ');      // short enough for a bubble
 const WATER_IDS = ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'];      // (the water's own events, sim/events.js, iq-m5-256)
 
 const L = (...a) => a;
@@ -198,24 +199,24 @@ export const TOPICS = [
       for (const id of Object.keys(S)){ const f = S[id] && S[id].fill; if (!f || f.k !== 'new' || !f.said || !liveSite(id)) continue;
         if (f.seen && f.said !== f.fam && day(g) - f.seen <= 10) return {site: siteName(id), k: 'wrong'}; if (!f.seen && !heard) heard = {site: siteName(id), k: 'heard'}; }
       return heard; },
-    say: L('wrong|wry|So much for the news about {site}. Wrong lot entirely.', 'wrong|tense|Whoever named the things in {site} never set foot in it.', 'wrong|Next time someone tells me who\'s moved in somewhere, I\'ll go and look first.',
-      'heard|Something\'s moved into {site}, they say. Depends who you ask what.', 'heard|wry|Three people, three different stories about {site}.'),
+    say: L('wrong|wry|So much for the news about {site}. Wrong lot.', 'wrong|tense|Whoever named what\'s in {site} never went in.', 'wrong|Next time someone tells me who\'s moved in somewhere, I\'ll go and look first.',
+      'heard|Something\'s moved into {site}. Who, depends who you ask.', 'heard|wry|Three people, three different stories about {site}.'),
     ex: L(['wrong|Did the news about {site} get any of it right?', 'Where it was. That\'s about all.'],
       ['heard|Who\'s supposed to be in {site} now?', 'Depends on the teller. We\'ll see for ourselves.']),
-    folk: L('heard|My cousin swears she saw them going up the road to {site}. Or something like them.', 'wrong|Funny, we all had it wrong about {site}.')},
+    folk: L('heard|My cousin swears she saw them heading for {site}.', 'wrong|Funny, we all had it wrong about {site}.')},
   /* tales of the roads (iq-m5-265, sim/roadtales.js): told, and settled once the road is travelled */
   {id: 'road_tale', feat: ['iq-m5-265'], where: 'hall,town,camp', w: 1.2,
     live: g => { const T = (((g.realm || {}).roadTales || {}).list) || [];
-      const s = T.slice().reverse().find(t => t.set != null && day(g) - t.set <= 10 && stretchById(t.st)); if (s) return {road: stretchName(stretchById(s.st)), k: s.truth === 'told' ? 'true' : 'false', kind: s.kind};
-      const o = T.slice().reverse().find(t => t.set == null && stretchById(t.st)); return o ? {road: stretchName(stretchById(o.st)), k: 'heard', kind: o.kind} : null; },
-    say: L('false|wry|Not a bandit in sight on {road}. Somebody owes me a drink.', 'false|They had {road} all wrong.', 'true|bandits|tense|They were right about {road}. Keep your eyes open next time.',
-      'true|quick|merry|That track along {road} saved us a good while.', 'true|bridge|weary|Bridge was out, just like they said. Wet boots all afternoon.', 'heard|Heard something about {road}. Might be nothing.',
-      'heard|bandits|tense|If there are bandits on {road}, I want to know before we\'re on it.', 'heard|quick|A quicker way, they say. They always say that.'),
+      const s = T.slice().reverse().find(t => t.set != null && day(g) - t.set <= 10 && stretchById(t.st)); if (s) return {road: roadShort(stretchById(s.st)), k: s.truth === 'told' ? 'true' : 'false', kind: s.kind};
+      const o = T.slice().reverse().find(t => t.set == null && stretchById(t.st)); return o ? {road: roadShort(stretchById(o.st)), k: 'heard', kind: o.kind} : null; },
+    say: L('false|wry|Not a bandit in sight on {road}.', 'false|They had {road} all wrong.', 'true|bandits|tense|They were right about {road}. Eyes open.',
+      'true|quick|merry|That track on {road} saved us a while.', 'true|bridge|weary|Bridge out, as they said. Wet boots all day.', 'heard|Heard something about {road}. Might be nothing.',
+      'heard|bandits|tense|Bandits on {road}? I\'d like to know first.', 'heard|quick|A quicker way, they say. They always say that.'),
     ex: L(['false|Did you see any trouble on {road}?', 'Not a soul. Tall tales, the lot of it.'],
       ['true|So they were right about {road}?', 'This time. Don\'t get used to it.'],
       ['heard|Do we believe what they said about {road}?', 'The Steward will weigh it. That\'s his worry, not ours.']),
     keeper: L('heard|That\'s what the carters say, mind. Carters say a lot.', 'false|Well, I only passed it on.'),
-    folk: L('heard|Watch yourselves on {road}. Or don\'t. Depends who you believe.')},
+    folk: L('heard|Watch yourselves on {road}. Or don\'t.')},
   /* commissions met for the Book of Deeds (iq-m5-265, sim/deeds.js comm_*) */
   {id: 'comm_deed', feat: ['iq-m5-265'], where: 'hall,town', w: .9,
     live: g => { const B = (g.deeds && g.deeds.done) || {}; const k = Object.keys(B).find(id => id.startsWith('comm_') && day(g) - B[id] <= 7 && B[id] > ((g.deeds || {}).from || 0)); return k ? {k: 'deed'} : null; },
@@ -718,7 +719,7 @@ export const SAMPLES = {
   waits: [{k: 'request', rival: 'The Gilded Horn'}, {k: 'path'}], scenes: [{place: 'Greywater'}],
   epic_ask: [{}], epic_on: [{low: 'the light'}, {low: null}], epic_done: [{}],
   tenant_news: [{site: 'the Sunken Crypt', k: 'wrong'}, {site: 'the Sunken Crypt', k: 'heard'}],
-  road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road from Millbrook to Greywater', k, kind}))),
+  road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),
   comm_deed: [{k: 'deed'}],
   afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),
   epic_waits: [{story: true, season: false}], epic_trailhead: [{place: 'Cragfoot'}], epic_journey: [{road: 'the Greenway'}], epic_larkspire: [{}], epic_makers: [{item: 'The Bow That Sings'}], epic_skyiron: [{k: 'piece'}], epic_runner: [{}], epic_joining: [{name: 'Maud Ferrers'}],
