@@ -209,7 +209,8 @@ export const EPICS = {
         words: 'A long sledge run home through the night with the rescued.'}],
     rewards: {trophy: 'A shard of the Hollow Wind', curio: 'A furrier\'s winter cloak', regard: ['hrimgard'], regardK: 12, joins: {name: 'Eir Pell', cls: 'cleric', from: 'hrimgard'}}},
   // E7 (iq-m5-219): the story's epics, added on top of Acts III to V (7B), each offered when its act reaches it (sim/arcs.js EPS)
-  ninth: {name: 'The Ninth Level', kind: 'story', act: 3, built: true, grade: 4, level: 34, season: null, from: 'cinderhold', to: 'cinderhold', fams: ['lightless', 'demon'], set: 'karrow',
+  // (pitched to arrival, iq-m5-274, the user: each at the grade and level of its act's last dungeon, the Slag Kings' VI 66, the Ashen Court's VII 72, the Crypt of Ash's VIII 88; they had been set at the act's opening grade, IV 34, V 46, VII 78, and the Company came to them twenty to thirty levels over)
+  ninth: {name: 'The Ninth Level', kind: 'story', act: 3, built: true, grade: 6, level: 66, season: null, from: 'cinderhold', to: 'cinderhold', fams: ['lightless', 'demon'], set: 'karrow',
     giver: {name: 'Hask Ember', role: 'an old miner', place: 'cinderhold', look: 'tf_man_d'}, where: {kind: 'karrow', set: 'karrow', terrain: 'ash', region: 'cinder'}, rescuers: 'Hask Ember and the cage-men',
     say: 'Past the ninth level the lads won\'t go. The wind comes up warm, and the rock down there is warm as a body. I\'ll work the cage for you. I want to know what\'s growing.',
     what: 'Down Cinderhold\'s pithead in the cage lift past the levels the miners refuse, into the warm wind\'s galleries where they break into the eastern edge of Karrowdeep, and the Hollow growing in the rock.',
@@ -232,7 +233,7 @@ export const EPICS = {
       {id: 'up', k: 'trek', name: 'Back up the shaft', map: 'gallery', land: {terrain: 'ash', region: 'cinder', open: false}, country: 'under', legs: 2,
         words: 'Back up the shaft in the cage, into Cinderhold\'s smoke.'}],
     rewards: {trophy: 'A shard of the warm stone', regard: ['cinderhold'], regardK: 8}},
-  causeway: {name: 'The White Causeway', kind: 'story', act: 4, built: true, grade: 5, level: 46, season: null, from: 'reedmarsh', to: 'reedmarsh', fams: ['blight', 'drowned'], set: 'weald',
+  causeway: {name: 'The White Causeway', kind: 'story', act: 4, built: true, grade: 7, level: 72, season: null, from: 'reedmarsh', to: 'reedmarsh', fams: ['blight', 'drowned'], set: 'weald',
     giver: {name: 'Mother Teal', role: 'the tally-keeper', place: 'reedmarsh', look: 'tf_elder'}, where: {kind: 'weald', set: 'weald', terrain: 'marsh', region: 'gloamfen'}, rescuers: 'the stilt-folk\'s boatmen',
     say: 'The black knot is for Oswin, and the court remembers it. Take a flat-boat into the drowned wood and walk the white causeway west. There is one who lives at the end of it who knows the truth. Ask her.',
     what: 'By flat-boat from Reedmarsh into a drowned wood of alder and black water, then the long walk west along the white causeway in the mist, to a Wealdkin exile who knows what the Ashen Court once was.',
@@ -256,7 +257,7 @@ export const EPICS = {
       {id: 'back', k: 'trek', name: 'Back along the causeway', map: 'road', land: {terrain: 'marsh', region: 'gloamfen'}, country: 'marsh', legs: 2,
         words: 'Back along the causeway and by flat-boat to Reedmarsh.'}],
     rewards: {trophy: 'A white stone of the causeway', regard: ['reedmarsh'], regardK: 10}},
-  ashgate: {name: 'The Road to Ashgate', kind: 'story', act: 5, built: true, grade: 7, level: 78, season: null, from: 'hrimgard', to: 'hrimgard', fams: ['rimeborn', 'undead'], set: 'rimeice', allies: true,
+  ashgate: {name: 'The Road to Ashgate', kind: 'story', act: 5, built: true, grade: 8, level: 88, season: null, from: 'hrimgard', to: 'hrimgard', fams: ['rimeborn', 'undead'], set: 'rimeice', allies: true,
     giver: {name: 'Jarl Halvard', role: 'the hold\'s lord', place: 'hrimgard', look: 'tf_noble_m'}, where: {kind: 'icecave', set: 'rimeice', terrain: 'peaks', region: 'frostspine'}, rescuers: 'the allied guilds',
     say: 'The guilds that swore to stand with you are here, eating me out of my hall. Good. The high pass by Wolfsgate is deep in snow and the garrison has not answered since the turn of the year. March over it together, and the way to the Ashgate is yours.',
     what: 'A march with the allied guilds from Hrimgard over the high pass by Wolfsgate in deep snow, past the garrison frozen at its posts, and down across the snowfields to the Ashgate, where the allies hold the door.',

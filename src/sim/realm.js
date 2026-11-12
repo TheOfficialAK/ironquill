@@ -96,14 +96,18 @@ export { RANKS, rankIndex };
 /* how renown grows with the grade (round 3, 28 Oct: rank S late in a three-month road, thresholds unchanged): g^1.35 then,
    re-paced to g^1.62 in the balance pass (iq-m5-060: rank S had drifted past the three months as places, quests and puzzles
    took more of the Company's days; a Grade II win pays a fifth more, Grade VI about 1.6 times, Grade VIII about 1.75 times) */
-export const RENOWN_TUNE = {exp: 1.62};
+/* iq-m5-274 (the user, 12 Nov: "Ranks A and S sooner"): the top of the road had drifted slow (rank A about day 2,400 or
+   later, rank S some 4,000 days after it), so a contract from Grade V up is worth more: `high` by grade, monotone with the
+   grade (V 29.7, VI 32.8, VII 35.1, VIII 39.4 against g^1.62's 13.5, 18.2, 23.4, 29.2), the thresholds unchanged;
+   Grades I to IV untouched, so the first 500 days do not move (Grade V opens at rank B) */
+export const RENOWN_TUNE = {exp: 1.62, high: {5: 2.2, 6: 1.8, 7: 1.5, 8: 1.35}};
 export function renownFor(site, R, first){
   const g = site.grade; let n = 0;
   const G2 = Math.pow(g, RENOWN_TUNE.exp);
   if (R.won){ n = 5*G2; if (first) n *= 3; if (R.flawlessBoss) n *= 1.5; }
   else n = Math.max(1, Math.round(G2*.6*(R.floors / site.floors)));
   n += 2*g*(R.stats && R.stats.lts || 0);
-  return Math.round(n);
+  return Math.round(n*(RENOWN_TUNE.high[g] || 1));
 }
 /* the hardest site of each grade must be cleared before the guild can rank past it */
 export const provingSite = grade => SITES.filter(s => s.grade === grade && !s.dyn).sort((a, b) => b.level - a.level)[0];
@@ -291,7 +295,7 @@ export function blocked(g, s){
   const R = g.realm, st = R.sites[s.id];
   if (s.gone) return 'Gone';
   if (!st || st.state !== 'charted') return 'Not charted yet';
-  if (s.grade > rankIndex(R.rank) + 1) return `Needs rank ${GRADES[s.grade].rank}`;
+  if (rankIndex(R.rank) < rankIndex(GRADES[s.grade].rank)) return `Needs rank ${GRADES[s.grade].rank}`;      /* (the grade's own rank, iq-m5-274: the old `grade > rank's index + 1` is the same for Grades I to VII but barred Grade VIII even at rank S, so Act V's dungeons and the Crypt of Ash never opened) */
   if (s.grade > mapReach(g)) return 'Beyond the Map Room\'s reach';
   return null;
 }
