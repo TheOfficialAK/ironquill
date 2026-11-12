@@ -31,6 +31,7 @@ import { SETS as ITEM_SETS } from './setdata.js';
 const SET_NAME = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.name])), SET_QUEST = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.quest]));
 import { typeWord } from './armourtype.js';
 import { stretchName, stretchById } from './roads.js';      // tales of the roads (iq-m5-265)
+import { isOpen as isOpenTale } from './roadtales.js';      /* a road tale told and not gone stale (iq-m5-270) */
 const roadShort = s => stretchName(s).replace(/^the road from .+ to /, 'the road to ');      // short enough for a bubble
 const WATER_IDS = ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'];      // (the water's own events, sim/events.js, iq-m5-256)
 
@@ -220,7 +221,8 @@ export const TOPICS = [
   /* news of new tenants that was wrong (iq-m5-265, sim/refill.js NEWS): heard, and seen for themselves */
   {id: 'tenant_news', feat: ['iq-m5-265'], where: 'hall,town,camp', w: 1.1,
     live: g => { const S = (g.realm && g.realm.sites) || {}; let heard = null;
-      for (const id of Object.keys(S)){ const f = S[id] && S[id].fill; if (!f || f.k !== 'new' || !f.said || !liveSite(id)) continue;
+      for (const id of Object.keys(S)){ if (S[id] && S[id].newsWrong && day(g) - S[id].newsWrong <= 10 && liveSite(id)) return {site: siteName(id), k: 'wrong'};      /* the news proved wrong, whether or not the clear emptied it since (iq-m5-270) */
+        const f = S[id] && S[id].fill; if (!f || f.k !== 'new' || !f.said || !liveSite(id)) continue;
         if (f.seen && f.said !== f.fam && day(g) - f.seen <= 10) return {site: siteName(id), k: 'wrong'}; if (!f.seen && !heard) heard = {site: siteName(id), k: 'heard'}; }
       return heard; },
     say: L('wrong|wry|So much for the news about {site}. Wrong lot.', 'wrong|tense|Whoever named what\'s in {site} never went in.', 'wrong|Next time someone tells me who\'s moved in somewhere, I\'ll go and look first.',
@@ -231,8 +233,8 @@ export const TOPICS = [
   /* tales of the roads (iq-m5-265, sim/roadtales.js): told, and settled once the road is travelled */
   {id: 'road_tale', feat: ['iq-m5-265'], where: 'hall,town,camp', w: 1.2,
     live: g => { const T = (((g.realm || {}).roadTales || {}).list) || [];
-      const s = T.slice().reverse().find(t => t.set != null && day(g) - t.set <= 10 && stretchById(t.st)); if (s) return {road: roadShort(stretchById(s.st)), k: s.truth === 'told' ? 'true' : 'false', kind: s.kind};
-      const o = T.slice().reverse().find(t => t.set == null && stretchById(t.st)); return o ? {road: roadShort(stretchById(o.st)), k: 'heard', kind: o.kind} : null; },
+      const s = T.slice().reverse().find(t => t.set != null && !t.lapsed && day(g) - t.set <= 10 && stretchById(t.st)); if (s) return {road: roadShort(stretchById(s.st)), k: s.truth === 'told' ? 'true' : 'false', kind: s.kind};
+      const o = T.slice().reverse().find(t => isOpenTale(g, t) && stretchById(t.st)); return o ? {road: roadShort(stretchById(o.st)), k: 'heard', kind: o.kind} : null; },
     say: L('false|wry|Not a bandit in sight on {road}.', 'false|They had {road} all wrong.', 'true|bandits|tense|They were right about {road}. Eyes open.',
       'true|quick|merry|That track on {road} saved us a while.', 'true|bridge|weary|Bridge out, as they said. Wet boots all day.', 'heard|Heard something about {road}. Might be nothing.',
       'heard|bandits|tense|Bandits on {road}? I\'d like to know first.', 'heard|quick|A quicker way, they say. They always say that.'),

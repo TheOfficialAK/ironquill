@@ -91,7 +91,7 @@ export function refillDay(g){
 /* a contract there settled (sim/guild.js settleSite): a clear empties it again; a fall back leaves it whole (16A) */
 export function refillAfter(g, s, won, company){ const st = g.realm.sites[s.id]; if (!st) return;
   const f = st.fill; if (company && f && f.k === 'new' && f.at != null && dayNo(g) >= f.at && f.said && !f.seen){ f.seen = dayNo(g) || 1;      // the Company has seen for itself
-    if (f.said !== f.fam) feed(g, `The talk of ${s.name}'s new tenants was wrong: not ${wordsOf(f.said)[0]} but ${wordsOf(f.fam)[0]}.`); }
+    if (f.said !== f.fam){ feed(g, `The talk of ${s.name}'s new tenants was wrong: not ${wordsOf(f.said)[0]} but ${wordsOf(f.fam)[0]}.`); st.newsWrong = f.seen; } }      /* (kept past the clear for the talk, which read f.seen after a won clear had emptied it: the pre-deploy review, iq-m5-270) */
   if (!won) return; st.cleared = dayNo(g); st.fill = null; }
 /* the policing's eyes: what is wrong with the tenants of a guild (nobody holds a site before they travelled there) */
 export function refillFaults(g){

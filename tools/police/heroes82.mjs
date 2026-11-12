@@ -69,7 +69,7 @@ export async function data(){
 /* floor loot in real contracts: every piece a foe leaves is watched from the floor to a hero's hands */
 export async function live(o){
   const out = [], RN = await imp('src/sim/run.js'), RL = await imp('src/sim/realm.js'), GU = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), g = GU.newGuild();
-  let pieces = 0, taken = 0, left = 0, twice = 0, unseen = 0, runs = 0;
+  let pieces = 0, taken = 0, left = 0, twice = 0, unseen = 0, runs = 0, wiped = 0;
   for (let gr = 1; gr <= 8; gr++){ const pool = RL.SITES.filter(s => s.grade === gr && !s.dyn);
     for (let s = 0; s < ((o && o.n) || 2); s++){ const site = pool[s % pool.length], seed = 8200 + gr*53 + s*31, opts = TR.contractOpts(g, site);
       opts.seed = seed; opts.level = site.level; opts.party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: site.level}));
@@ -77,8 +77,9 @@ export async function live(o){
       while (!run.result && run.t < 9000){ run.events = []; RN.step(run);
         for (const dr of run.drops) if (!lying.has(dr)){ lying.set(dr, floor); pieces++; }
         for (const e of run.events) if ((e.type === 'equip' || e.type === 'loot') && e.drop && e.drop.x != null){ if (got.has(e.drop)){ twice++; out.push(F('error', 'heroes', `${site.name}: ${e.drop.name} was picked up twice.`, 'src/sim/run.js')); } got.add(e.drop); if (!lying.has(e.drop)) unseen++; else { lying.delete(e.drop); taken++; } }
-        if (run.floorIdx !== floor || run.result){ for (const [dr, f] of lying) if (f === floor && !dr.taken){ left++; if (left <= 5) out.push(F('error', 'heroes', `${site.name} (grade ${gr}, seed ${seed}): ${dr.name} (${dr.rar}) was left on floor ${f + 1}.`, 'src/sim/run.js')); lying.delete(dr); } floor = run.floorIdx; } } } }
-  out.push(F('info', 'heroes', `Floor loot over ${runs} contracts: ${pieces + unseen} pieces left by foes, ${taken + unseen} taken from the floor (${unseen} the moment they fell, at a hero's feet: the view shows those lying a moment first, view/floorloot.js), ${left} left behind, ${twice} taken twice.`, 'src/sim/run.js'));
+        if (run.floorIdx !== floor || run.result){ for (const [dr, f] of lying) if (f === floor && !dr.taken){ if (run.result && run.allDown){ wiped++; lying.delete(dr); continue; }      /* the whole party down: nobody stands to pick it up, and the rescue leaves part of the finds behind by design (iq-m5-270) */
+          left++; if (left <= 5) out.push(F('error', 'heroes', `${site.name} (grade ${gr}, seed ${seed}): ${dr.name} (${dr.rar}) was left on floor ${f + 1}.`, 'src/sim/run.js')); lying.delete(dr); } floor = run.floorIdx; } } } }
+  out.push(F('info', 'heroes', `Floor loot over ${runs} contracts: ${pieces + unseen} pieces left by foes, ${taken + unseen} taken from the floor (${unseen} the moment they fell, at a hero's feet: the view shows those lying a moment first, view/floorloot.js), ${left} left behind, ${twice} taken twice${wiped ? `; ${wiped} lying when the whole party fell (left by the rescue, as designed)` : ''}.`, 'src/sim/run.js'));
   if (left) out.push(F('error', 'heroes', `${left} pieces a foe left were left behind on a floor the party left.`, 'src/sim/run.js gatherDrops'));
   return out;
 }

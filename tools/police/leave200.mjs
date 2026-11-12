@@ -39,11 +39,14 @@ export async function data(){
 /* one place through a departure: mk() the map, tick(dt) one frame (looked at), go() sends them, heroes() who is drawn */
 async function play(name, o, LV){
   const out = [], {map, tick, go, heroes, inView, gate} = o, dt = 1/30;
-  for (let i = 0; i < (o.warm || 10)/dt; i++){ map.seenT = performance.now(); tick(dt); }
+  /* looked at the whole time: seenT a minute ahead, so a frame slowed by a starved machine (the release pool, 12 Nov) never reads as
+     the town put away, which drops the walkers at once by design and read as heroes vanishing (iq-m5-270) */
+  const look = () => { map.seenT = performance.now() + 60000; };
+  for (let i = 0; i < (o.warm || 10)/dt; i++){ look(); tick(dt); }
   const before = heroes(); if (!before.length){ out.push(F('warn', 'leaving together', `${name}: nobody of the group was on the map to leave.`, AT)); return {out, rows: []}; }
   LV.LEAVE_LOG.on = true; LV.LEAVE_LOG.gone.length = 0; LV.LEAVE_LOG.groups.length = 0; go();
   let t = 0, seenAll = new Map(before.map(w => [w, true]));
-  for (; t < LV.LEAVE.cap + 10; t += dt){ map.seenT = performance.now(); const was = heroes(); tick(dt); const now = new Set(heroes());
+  for (; t < LV.LEAVE.cap + 10; t += dt){ look(); const was = heroes(); tick(dt); const now = new Set(heroes());
     for (const w of was) if (!now.has(w) && !LV.LEAVE_LOG.gone.some(q => q.id === w.id)) out.push(F('error', 'leaving together', `${name}: ${w.name || w.id} vanished at ${w.x.toFixed(1)}, ${w.y.toFixed(1)} without walking out (taken off the map by something else).`, AT));
     if (!now.size) break; }
   const G = gate(); for (const q of LV.LEAVE_LOG.gone){ if (q.seen && q.how !== 'gate' && q.how !== 'out' && q.how !== 'past') out.push(F('error', 'leaving together', `${name}: ${q.id} was taken off the map in sight (${q.how}) at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}.`, AT));
