@@ -13,7 +13,7 @@ import { rideFrame } from './view/sceneride.js';      // the Company's coach in 
 import { GUILD_NAME, setGuildName, renameGuild, DEFAULT_NAME, FOUNDER, setFounderName } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
 import { loadGuild, resumeRun, adoptGuild, newGuildFromZero } from './sim/save.js';      // loading any earlier build's save (iq-m5-131)
-import { keepBackup, readBackup, keepLast, launchWipe, keepMany } from './net/backup.js';
+import { keepBackup, readBackup, keepLast, launchWipe, autoWipe, keepMany } from './net/backup.js';
 import { swapSaves, saveSummary, finishSwap, recordOf, newId as swapId } from './sim/twosaves.js';      // two saves, rolling: NEW GAME and SWITCH TO PREVIOUS GUILD (iq-m5-223)
 import { trimSave } from './sim/trim.js';      // what grows without end, kept to what the player and the sim read (iq-m5-145)
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
@@ -217,11 +217,11 @@ function saveGuild(){ if (swapping) return; try { trimSave(guild); guild.atS = s
    old guild is kept aside first (this device's backup slot, and the cloud's run_prelaunch); if the cloud cannot keep
    it, nothing changes. Then the four founders start again at level 1 in the ruined hall, and every other device's
    older guild gives way to this one (src/net/cloud.js settle) */
-let wipeAsk = launchWipe();
+let wipeAsk = launchWipe(), wipeAuto = !wipeAsk;      // (12 Nov 2026) the launch build's own wipe, asked of no one: backup.js autoWipe
 const KEEP_KEYS = new Set(['ironquill.device', 'ironquill.account', 'ironquill.uid', 'ironquill.boot', 'ironquill.cloud.last']);
-async function wipeForLaunch(id){
+async function wipeForLaunch(id, auto){
   const was = `${guild.name}: ${dateWord(todayOf(guild))}, rank ${guild.realm.rank}, ${Object.keys(guild.heroes).length} heroes, ${whole((guild.gold || 0))} gold`;
-  const typed = window.prompt(`START A NEW GUILD FROM ZERO?\n\n${was}.\n\nThis guild is replaced by a new one: the four founders at level 1 in the ruined hall, nothing else. The old guild is kept aside on this device and in the cloud, never deleted.\n\nType NEW GUILD to start over.`, '');
+  const typed = auto ? 'NEW GUILD' : window.prompt(`START A NEW GUILD FROM ZERO?\n\n${was}.\n\nThis guild is replaced by a new one: the four founders at level 1 in the ruined hall, nothing else. The old guild is kept aside on this device and in the cloud, never deleted.\n\nType NEW GUILD to start over.`, '');
   if (String(typed || '').trim().toUpperCase() !== 'NEW GUILD'){ hud.note = {text: 'Nothing was changed: the guild plays on.', t: 0}; return false; }
   paused = true;
   let raw = null, snapRaw = null; try { raw = localStorage.getItem('ironquill.guild'); snapRaw = localStorage.getItem(SAVE); } catch (e) {}
@@ -654,7 +654,9 @@ function frame(now){
   if (cloud.gate && !START.on) openStart('gate', startSummary(guild));
   if (START.on && !warming){ startFrame(dt, now); requestAnimationFrame(frame); return; }
   if (catchUp && !paused) awayStep();
-  if (wipeAsk && !START.on && !catchUp && wipeAsk !== guild.wipe && (cloud.mode === 'off' || (cloud.mode === 'google' && cloud.confirmed && !cloud.overlay))){ const id = wipeAsk; wipeAsk = null; wipeForLaunch(id); }
+  if ((wipeAsk || wipeAuto) && !START.on && !catchUp && (cloud.mode === 'off' || (cloud.mode === 'google' && cloud.confirmed && !cloud.overlay))){
+    const auto = !wipeAsk, id = wipeAsk || (LOAD.source !== 'new' || cloud.mode === 'google' ? autoWipe(guild) : null); wipeAsk = null; wipeAuto = false;
+    if (id && id !== guild.wipe) wipeForLaunch(id, auto); }
   // time away being settled: only the cover is drawn (WHILE YOU WERE AWAY), so nothing is ever seen fast-forwarding
   if (catchUp){ hud.guild = guild; hud.catchUp = catchUp; hud.tick(dt); ug.clearRect(0, 0, ui.width, ui.height); hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
     ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
