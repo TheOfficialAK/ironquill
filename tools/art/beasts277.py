@@ -319,6 +319,47 @@ def broodqueen():
     legs(0, 1)
     reg('mgc_gb_brood', s, 48, 44)
 for f in (ossuary, ashcolossus, mountainjarl, rootking, engine, broodqueen): f()
+# their true backs (seen walking away, view/backs.js '<name>_bk'): the front turned about (what is held changes hands as it
+# would seen from behind), then the face painted out and each its own back: the colossus's spine and the backs of its ribs,
+# the ash giant's split along its spine, the jarl's mossed back, the root-king's bark, the engine's furnace grate
+def back_from(name, paint):
+    im, ax, ay = SPR[name]; s = S(im.width, im.height, False); px = im.load()      # (its outline came with the front)
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[im.width - 1 - x, y]
+            if a > 40: s.p(x, y, '#%02x%02x%02x' % (r, g, b))
+    paint(s); reg(name + '_bk', s, im.width - ax, ay)
+def bk_ossuary(s):
+    blob(s, 25, 10, 7, 7, BN, 0); blob(s, 25, 14, 5, 2.4, BN, 1)
+    for (x, y) in ((22, 6), (28, 7), (25, 4)): s.p(x, y, BN[2])                                                        # the cracked back of the great skull
+    poly(s, [(13, 18), (37, 18), (39, 30), (33, 39), (17, 39), (11, 30)], SOUL, 1)
+    for i, y in enumerate(range(20, 38, 3)):
+        w = 12 - abs(i - 2)*1.2
+        for x in range(int(25 - w), int(25 + w) + 1): s.p(x, y + int(abs(x - 25)*.12), BN[2] if x < 25 else BN[1])
+    limb(s, 25, 41, 25, 15, 1.8, BN, 0)
+    for y in range(17, 41, 3): s.p(24, y, BN[0]); s.p(26, y, BN[2])                                                   # the knuckles of the spine
+    lit(s, 21, 27, '#4ac890'); lit(s, 29, 30, '#4ac890')                                                               # the soul-fire, faint between the ribs
+def bk_ash(s):
+    blob(s, 25, 11, 6, 6, ASHB, 0)
+    for (x0, y0, x1, y1) in ((25, 18, 24, 26), (24, 26, 26, 34), (26, 34, 25, 42), (18, 24, 22, 28), (32, 24, 28, 29)): s.line(x0, y0, x1, y1, EMB[2])   # its back split along the spine, the fire showing
+    for (x, y) in ((25, 22), (24, 30), (26, 38)): lit(s, x, y, EMB[1])
+def bk_mountain(s):
+    blob(s, 25, 12, 6, 7, GRN, 0); blob(s, 25, 9, 5, 4, MSS, 0)
+    poly(s, [(12, 20), (38, 20), (36, 34), (14, 34)], MSS, 1)                                                          # moss grown thick over its back
+    for (x, y) in ((16, 24), (22, 27), (30, 23), (34, 29), (19, 31)): s.p(x, y, MSS[0])
+    for (cx, cy) in ((20, 37), (30, 39)): blob(s, cx, cy, 2.4, 1.6, STN, 0)                                             # stones bedded in it
+def bk_root(s):
+    blob(s, 25, 12, 6, 7, WBRK, 0)
+    for x in range(14, 37, 3): s.line(x, 19, x + 1, 45, WBRK[2] if x % 2 else WBRK[3])
+    blob(s, 25, 30, 3, 4, WBRK, 2); lit(s, 25, 31, '#ffcc4a')                                                          # a hollow in the trunk, a light in it
+    for (x, y) in ((18, 22), (31, 36)): blob(s, x, y, 1.8, 1.1, ['#f2d8a0', '#dcb878', '#bc9458', '#94703e'], 0)
+def bk_engine(s):
+    poly(s, [(19, 4), (31, 4), (32, 15), (18, 15)], BRZ, 1)
+    poly(s, [(15, 22), (35, 22), (34, 38), (16, 38)], BRZ, 1)
+    for y in range(25, 37, 3): s.line(18, y, 32, y, IRN[2])                                                            # the furnace grate in its back
+    for (x, y) in ((20, 27), (25, 30), (30, 27), (22, 33), (28, 33)): lit(s, x, y, EMB[2])
+    for (x, y) in ((16, 23), (34, 23), (16, 37), (34, 37)): s.p(x, y, BRZ[0])
+for (n, fn) in (('mg_gb_ossuary', bk_ossuary), ('mg_gb_ash', bk_ash), ('mg_gb_mountain', bk_mountain), ('mg_gb_root', bk_root), ('mg_gb_engine', bk_engine)): back_from(n, fn)
 
 # ------------------------------------------------------------------ the beasts' prizes (choice 11: "one unique piece in the
 # legendary band"; the user's rule of 13 Nov: rewards with their own looks): each kind's piece its own icon, 16 x 16 like the
