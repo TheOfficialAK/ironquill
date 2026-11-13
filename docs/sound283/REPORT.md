@@ -90,14 +90,45 @@ Read only from what the view already draws (`view/world.js ingest`), never from 
 
 Measured in Chromium on a phone's shape (`node tools/sound283.cjs`), each scene with sound on and then with MUSIC and EFFECTS off. Two numbers:
 
-- **The sound code itself on the main thread** (timed directly round every call), milliseconds of each played second. CPU_TABLE
+- **The sound code itself on the main thread** (timed directly round every call), milliseconds of each played second.
+
+| Scene | Score chosen | Most voices at once | Notes / effects in the window | Sound code, on | Sound code, both switches off | Main thread on / off |
+|---|---|---|---|---|---|---|
+| The Guild Quarter (ruins) | `quarter:0:day` | 9 | 12 / 1 | 1.65 ms/s | 1.14 ms/s | 986 / 955 ms/s |
+| Greywater | `town:town:day` | 17 | 30 / 16 | 3.55 ms/s | 0.75 ms/s | 778 / 743 ms/s |
+| The realm map | `realm:vellmarch` | 10 | 12 / 3 | 1.40 ms/s | 0.47 ms/s | 575 / 578 ms/s |
+| A dungeon fight | `dun:barrow:fight` | 24 | 32 / 112 | 5.18 ms/s | 1.23 ms/s | 961 / 996 ms/s |
+
+  So the sound costs about 0.15% to 0.5% of the main thread (a busy fight the most). Each window was 6 s, twice over, on against off; `docs/sound283/cpu.json` has the raw figures. The "off" column is still about 1 ms/s in these windows because the ambience is still fading out in the 1.5 s after the switch; once everything has let go, both-off returns at once.
 - **The main thread's busy time** (Chrome's TaskDuration): on this machine the headless browser draws the game with all the CPU it has (600 to 1,000 ms a second either way), so the difference between on and off is within its noise. The direct timing above is the honest figure.
 
 The synthesis itself runs on the browser's audio thread, not the main thread. To keep it light: the score is scheduled in small batches, plucked notes are buffers worked out once, the room's air is one delay line rather than a convolution reverb, the vibrato is one shared oscillator, ambience beds stop once silent, and voices are capped.
 
 ## Checks
 
-CHECKS_TABLE
+| Check | Result |
+|---|---|
+| `tools/police/sound283.mjs` (registered: data "every place and effect has a sound", static "the sound settings and the Sound page", sim "sound never touches the sim") | 0 errors: the engine runs with no AudioContext and never throws; all 8 Quarter scores, every town (day and night), the road and the map in 8 countries, 22 dungeon settings and kinds, their lairs, 3 camps and the start page each have a score with a signature of its own; every event type `view/world.js` ingests has an entry; every effect has a recipe; a contract read every step for cues ends identically to one not read; the switches survive a save round trip; on by default |
+| Canary "sound never touches the sim" (`tools/police/canaries.mjs`) | alive: passes on the shipped engine, and the sim check's comparison catches a reader that nudges the run |
+| `node tools/checks.mjs --tier=smoke` | 168 checks, 0 errors (warnings were there before this build) |
+| `node tools/checks.mjs --tier=touched --since origin/main` (run by the engine pass) | 183 checks, 0 errors, 53 warnings, none from this build |
+| `node tools/checks.mjs --tier=canary` | 16 canaries, 0 errors |
+| `node tools/determinism.mjs` | "same" in all 25 cases |
+| UI audit on SETTINGS (`PORT=… ONLY=settings node tools/uiaudit.cjs`) | "no overlaps or clipped text"; no tap target under 44 CSS px |
+| `node tools/sound283.cjs` (Playwright, Chromium, phone shape) | "sound plays": no AudioContext before a touch; one key press (a touch's stand-in) unlocks it and it runs; each visit chose its own score; the fight was heard; nothing threw |
+
+Engine pass, `node tools/enginepass.mjs --since origin/main --engines=ui,language,logic,continuity`:
+
+| Engine | Rules | Checks run | Errors | Warnings | Result | What it caught |
+|---|---|---|---|---|---|---|
+| language | 44 | 119 of 146 | 0 | 35 | pass | warnings only: the "Time, speed and time away" page is over its length guide (already so on main) |
+| ui | 50 | 106 of 136 | 0 | 32 | pass | warnings only (the same) |
+| logic | 79 | 149 of 199 | 0 | 50 | pass | warnings only (the same) |
+| continuity | 31 | 84 of 115 | 0 | 35 | pass | warnings only: one stagey line in 4,229 heard (already so on main) |
+
+No rule broken; every engine passed. The World Builder, lighting and weather engines weren't run: nothing they own changed (no art, places or weather drawing; the sound only reads the eased weather).
+
+Found and fixed on the way: (1) the check's first stub of a canvas leaked into the checks after it (four false errors in the smoke tier); it now uses the shared stub, restored afterwards. (2) Greywater's first section of eight bars came up near-silent, so a town could sit 13 s with only its drone; a score never opens on its near silence now, and near silence keeps one soft note a bar. (3) The voice count leaned on "ended" callbacks and could creep up; voices are now counted by their own end times, which can't leak.
 
 ## Samples
 

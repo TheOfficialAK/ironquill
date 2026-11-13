@@ -45,7 +45,7 @@ const SAMPLE_KEYS = ['start', 'quarter:0:day', 'quarter:2:day', 'quarter:3:night
       await setSound(on); await p.waitForTimeout(1500);
       if (name === 'fight') await p.evaluate(() => { const r = window.__iq.run; if (r && (r.result || !r.inFight)) { const q = window.__iq; q.testRun({seed: 11 + Math.floor(Math.random()*90), site: 'millers'}); const r2 = q.run, f = r2.foes.find(f => f.alive && !f.boss); if (f) for (const h of r2.heroes){ h.x = f.x - 2; h.y = f.y; } } });
       await p.evaluate(() => { const A = globalThis.__IQ_SOUND; A.peak = {music: 0, fx: 0}; A.n0 = A.notes; A.p0 = Object.values(A.played).reduce((a, b) => a + b, 0); A.both = 0; A.c0 = A.cost || 0; A.w0 = performance.now();
-        A.probe = setInterval(() => { A.both = Math.max(A.both, A.voices.music + A.voices.fx); }, 100); });
+        A.probe = setInterval(() => { A.both = Math.max(A.both, A.sounding ? A.sounding('music') + A.sounding('fx') : A.voices.music + A.voices.fx); }, 100); });
       const a = await busy(); await p.waitForTimeout(SECS*1000); const z = await busy();
       const s = await p.evaluate(() => { const A = globalThis.__IQ_SOUND; clearInterval(A.probe); return {cost: ((A.cost || 0) - A.c0)/(performance.now() - A.w0)*1000, key: A.key, peak: A.both, notes: A.notes - A.n0, fx: Object.values(A.played).reduce((a, b) => a + b, 0) - A.p0, mode: window.__iq.hud.mode, state: A.ctx && A.ctx.state, errors: A.errors, err: A.lastError || ''}; });
       const per = (z.task - a.task)/(z.t - a.t)*1000;

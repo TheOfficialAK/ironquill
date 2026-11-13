@@ -13,27 +13,27 @@ function osc(c, type, f, t, end){ const o = c.createOscillator(); o.type = type;
 
 /* ---- the score's instruments: (G, out, t, midi, dur, vel) ---- */
 const pluck = (bright, decay, tone, len) => (G, out, t, m, dur, v) => { const c = G.ctx, s = c.createBufferSource(); s.buffer = pluckBuf(c, m, bright, decay, len);
-  const g = gainAt(c, v*.55), lp = filt(c, 'lowpass', tone); s.connect(lp); lp.connect(g); g.connect(out); s.start(t); s.stop(t + Math.min(len, dur + 1.2)); track('music', s); };
+  const g = gainAt(c, v*.55), lp = filt(c, 'lowpass', tone); s.connect(lp); lp.connect(g); g.connect(out); s.start(t); s.stop(t + Math.min(len, dur + 1.2)); track('music', s, t + Math.min(len, dur + 1.2)); };
 const blown = (main, mix, breath, att) => (G, out, t, m, dur, v) => { const c = G.ctx, f = hz(m), end = t + dur, g = gainAt(c, 0);
   const a = osc(c, main, f, t, end + .4), b = osc(c, 'sine', f*2, t, end + .4), bg = gainAt(c, mix); G.vib.connect(a.detune); a.connect(g); b.connect(bg); bg.connect(g);
-  env(g.gain, t, att, v*.32, .2, v*.26, end, .25); g.connect(out); track('music', a);
+  env(g.gain, t, att, v*.32, .2, v*.26, end, .25); g.connect(out); track('music', a, end + .4);
   if (breath){ const n = c.createBufferSource(); n.buffer = noise(c, 'white'); const bp = filt(c, 'bandpass', f*2, 4), ng = gainAt(c, 0); n.connect(bp); bp.connect(ng); ng.connect(out);
     env(ng.gain, t, .02, v*breath, .06, 0, t + .08, .05); n.start(t); n.stop(t + .2); } };
 const bowed = (tone, att) => (G, out, t, m, dur, v) => { const c = G.ctx, f = hz(m), end = t + dur, o = osc(c, 'sawtooth', f, t, end + .5), lp = filt(c, 'lowpass', tone, .7), g = gainAt(c, 0);
-  G.vib.connect(o.detune); o.connect(lp); lp.connect(g); env(g.gain, t, att, v*.2, .3, v*.16, end, .3); g.connect(out); track('music', o); };
+  G.vib.connect(o.detune); o.connect(lp); lp.connect(g); env(g.gain, t, att, v*.2, .3, v*.16, end, .3); g.connect(out); track('music', o, end + .5); };
 const reed = (G, out, t, m, dur, v) => { const c = G.ctx, f = hz(m), end = t + dur, o = osc(c, 'sawtooth', f, t, end + .3), bp = filt(c, 'bandpass', f*2.5, 1.4), lp = filt(c, 'lowpass', 2600), g = gainAt(c, 0);
-  o.connect(bp); bp.connect(lp); lp.connect(g); env(g.gain, t, .05, v*.42, .2, v*.34, end, .18); g.connect(out); track('music', o); };
+  o.connect(bp); bp.connect(lp); lp.connect(g); env(g.gain, t, .05, v*.42, .2, v*.34, end, .18); g.connect(out); track('music', o, end + .3); };
 const held = (type, det, tone, att, rel, k) => (G, out, t, m, dur, v) => { const c = G.ctx, f = hz(m), end = t + dur, lp = filt(c, 'lowpass', tone, .6), g = gainAt(c, 0);
   let first = null; for (const d of det){ const o = osc(c, type, f, t, end + rel + .1); o.detune.value = d; o.connect(lp); first = first || o; }
   if (type === 'sawtooth'){ const pk = filt(c, 'peaking', 820, 2); pk.gain.value = 6; lp.connect(pk); pk.connect(g); } else lp.connect(g);
-  env(g.gain, t, att, v*k, .5, v*k*.85, end, rel); g.connect(out); track('music', first); };
+  env(g.gain, t, att, v*k, .5, v*k*.85, end, rel); g.connect(out); track('music', first, end + rel + .1); };
 const struck = (parts, gains, decay, k) => (G, out, t, m, dur, v) => { const c = G.ctx, f = hz(m), g = gainAt(c, v*k); g.connect(out); let first = null;
   parts.forEach((p, i) => { const o = osc(c, 'sine', f*p, t, t + decay*1.2), og = gainAt(c, 0); og.gain.setValueAtTime(gains[i], t); og.gain.setTargetAtTime(0, t + .002, decay*(1 - i*.18)/4); o.connect(og); og.connect(g); first = first || o; });
-  track('music', first); };
+  track('music', first, t + decay*1.2); };
 const drum = (f0, f1, len, nf, nk, k) => (G, out, t, m, dur, v) => { const c = G.ctx, o = osc(c, 'sine', f0, t, t + len + .05), g = gainAt(c, 0);
   o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len*.8); o.connect(g); g.gain.setValueAtTime(v*k, t); g.gain.exponentialRampToValueAtTime(.0005, t + len); g.connect(out);
   const n = c.createBufferSource(); n.buffer = noise(c, 'white'); const nf2 = filt(c, nf > 1500 ? 'highpass' : 'lowpass', nf), ng = gainAt(c, v*nk); ng.gain.setTargetAtTime(0, t, .02);
-  n.connect(nf2); nf2.connect(ng); ng.connect(out); n.start(t); n.stop(t + .12); track('music', o); };
+  n.connect(nf2); nf2.connect(ng); ng.connect(out); n.start(t); n.stop(t + .12); track('music', o, t + len + .05); };
 
 export const INST = {
   lute: pluck(.55, .996, 3000, 1.4), harp: pluck(.8, .9975, 4200, 1.8), dulcimer: pluck(.95, .994, 5200, 1.1), cittern: pluck(.7, .993, 3600, 1),
@@ -127,5 +127,5 @@ export const FX_KINDS = Object.keys(FX);
 export function sound(G, kind, t, v, o, at){ const R = FX[kind]; if (!R || !G) return false; if (!room('fx')){ A.dropped++; return false; }
   const c = G.ctx; let out = G.fx; if (at && c.createStereoPanner && at.pan){ const p = c.createStereoPanner(); p.pan.value = Math.max(-.85, Math.min(.85, at.pan)); p.connect(G.fx); out = p; }
   const src = R(G, out, t, v, o || {}); A.played[kind] = (A.played[kind] || 0) + 1;
-  if (src) track('fx', src); else { A.voices.fx++; setTimeout(() => { A.voices.fx = Math.max(0, A.voices.fx - 1); }, 900); }
+  track('fx', src, t + (kind === 'thunder' ? 2.6 : kind === 'levelup' || kind === 'loot' || kind === 'bell' ? 1.6 : .8));
   return true; }

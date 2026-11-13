@@ -30,10 +30,11 @@ export class Player {
   playBar(bar, t0, beat){ const sp = this.sp, r = seeded(hashOf(this.seed, bar)), sec = Math.floor(bar/8), rs = seeded(hashOf(this.seed, 's', sec)), meter = sp.meter;
     // the section: by the hash and the score's air (more air, more quiet sections); a fight never goes quiet
     let kind = 'full'; { const w = SECTIONS.map(([k, x]) => [k, k === 'quiet' ? x*(.4 + 1.6*sp.air)*(this.dz > .2 ? 0 : 1) : k === 'full' ? x*(1.3 - sp.air) : x]), tot = w.reduce((a, q) => a + q[1], 0); let u = rs()*tot; for (const [k, x] of w){ if ((u -= x) <= 0){ kind = k; break; } } }
-    if (sec === 0 && bar < 2) kind = sp.bed ? 'bed' : 'tune';      /* (a score begins softly) */
+    if (sec === 0){ if (kind === 'quiet') kind = 'full'; if (bar < 2) kind = sp.bed ? 'bed' : 'tune'; }      /* (a score begins softly, and never with its near silence) */
     const prog = sp.prog, idx = Math.floor(bar/sp.half) % prog.length; let deg = prog[idx]; if (r() < .18) deg = (deg + (r() < .5 ? 2 : 5)) % 7;
     const chord = [deg, deg + 2, deg + 4], D = this.dz;
     // the bed: its figure by its kind, notes a beat by its rate (a fight's quicker)
+    if (sp.bed && kind === 'quiet' && r() < .7){ const B = sp.bed; this.note(B.inst, t0, this.pitch(deg, (B.oct || 0)), beat*meter, B.lvl*.6); }      /* (near silence keeps one soft note a bar) */
     if (sp.bed && kind !== 'tune' && kind !== 'quiet'){ const B = sp.bed, rate = B.rate*(1 + (D > .35 ? 1 : 0)), steps = Math.max(1, Math.round(meter*rate)), dt = beat*meter/steps, oct = B.oct || 0, fig = Math.floor(rs()*4);
       for (let i = 0; i < steps; i++){ const tt = t0 + i*dt;
         if (B.kind === 'strum'){ if (i % Math.max(1, Math.round(steps/(meter > 3 ? 2 : 1))) === 0) chord.forEach((c, j) => this.note(B.inst, tt + j*.028, this.pitch(c, oct), beat*1.6, B.lvl*(i ? .75 : 1))); continue; }

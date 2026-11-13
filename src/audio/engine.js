@@ -69,10 +69,13 @@ export function applyLevels(){ if (!A.ctx || !A.g) return; guard(() => { const t
 export function setHidden(h){ A.hidden = !!h; if (!A.ctx) return; applyLevels();
   guard(() => { if (h) setTimeout(() => { if (A.hidden && A.ctx.state === 'running') A.ctx.suspend().catch(() => {}); }, 400); else if (A.ctx.state !== 'running') A.ctx.resume().catch(() => {}); }); }
 
-/* voices: a count of what sounds on each bus, so neither runs past its cap */
-export function room(bus){ if (A.offline) return true; return A.voices[bus] < (bus === 'music' ? SOUND.musicMax : SOUND.fxMax); }
-export function track(bus, src){ if (A.offline) return () => {}; A.voices[bus]++; if (A.voices[bus] > A.peak[bus]) A.peak[bus] = A.voices[bus]; let done = false;
-  const end = () => { if (!done){ done = true; A.voices[bus] = Math.max(0, A.voices[bus] - 1); } }; src.onended = end; return end; }
+/* voices: what sounds on each bus, kept as the time each one ends (never a callback that might not come), so neither
+   bus runs past its cap and a count can never leak */
+const ENDS = {music: [], fx: []};
+const live_ = bus => { const t = A.ctx ? A.ctx.currentTime : 0, L = ENDS[bus]; let i = 0; while (i < L.length) if (L[i] <= t) L.splice(i, 1); else i++; A.voices[bus] = L.length; return L.length; };
+export function room(bus){ if (A.offline) return true; return live_(bus) < (bus === 'music' ? SOUND.musicMax : SOUND.fxMax); }
+export function track(bus, src, end){ if (A.offline) return; const t = A.ctx ? A.ctx.currentTime : 0; ENDS[bus].push(end != null ? end : t + 2); const n = live_(bus); if (n > A.peak[bus]) A.peak[bus] = n; }
+export const sounding = bus => live_(bus);
 
 /* noise worked out once a context: white (a second) and brown (two seconds, for wind, rain and crowds) */
 const NOISE = new WeakMap();
@@ -98,3 +101,4 @@ export const hz = m => 440*Math.pow(2, (m - 69)/12);
 /* a seeded stream (mulberry32), and a string's hash, for the score's own choices: never Math.random, never the sim's */
 export function seeded(n){ let a = n >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0)/4294967296; }; }
 export function hashOf(...xs){ let h = 2166136261; for (const x of xs){ const s = String(x); for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= 0x9e37; h = Math.imul(h, 16777619); } return h >>> 0; }
+A.sounding = sounding;
