@@ -99,7 +99,7 @@ import { SERVICE_USE } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { makersSheet } from './makerssheet.js';
 import { raidsSheet, raidAskCard } from './raidsheet.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
-import { warReplay, warLive, raidsMode, setRaidsMode, raidingOpen, RAIDS_MODES, RAIDS_WORD } from '../sim/warband.js';
+import { poss, warReplay, warLive, raidsMode, setRaidsMode, raidingOpen, RAIDS_MODES, RAIDS_WORD } from '../sim/warband.js';
 import { treasuryTab, worksSheet, auctionSheet, gamesSheet, commissionSheet, crusadeBlocks } from './treasurysheet.js';
 import { patronBlocks } from './treasury2sheet.js';
 import { TOWNS } from '../world/towns.js';
@@ -616,7 +616,7 @@ export class Hud {
     const add = (text, col, wd) => { for (const l of wrap(text, wd || w - 16)) rows.push({l, col}); };
     let lookAt = -1;
     if (RR){ const up = RR.foes.filter(f => f.alive).length, def = RR.heroes.filter(hh => hh.alive && !hh.downed).length, last = RR.log[RR.log.length - 1];
-      if (RR.raid && RR.raid.ours){ const hn = ((RR.raid.host || {}).name || 'A RIVAL').toUpperCase(); add(`${this.raidAgain && this.raidAgain.replay ? 'REPLAY: ' : ''}THE WARBAND AT ${hn}'S HALL  ·  ${up} of it inside  ·  ${def} defender${def === 1 ? '' : 's'} standing`, GOLD); if (last) add(last.text, CREAM); }      // our raid on a rival's hall (iq-m5-276)
+      if (RR.raid && RR.raid.ours){ const hn = poss(((RR.raid.host || {}).name || 'a rival').toUpperCase()); add(`${this.raidAgain && this.raidAgain.replay ? 'REPLAY: ' : ''}THE WARBAND AT ${hn} HALL  ·  ${up} of it inside  ·  ${def} defender${def === 1 ? '' : 's'} standing`, GOLD); if (last) add(last.text, CREAM); }      // our raid on a rival's hall (iq-m5-276)
       else add(`${this.raidAgain ? `REPLAY: ${this.raidAgain.name.toUpperCase()}, ${onDay(this.raidAgain.day, G).toUpperCase()}` : 'RAID'}  ·  ${up} raider${up === 1 ? '' : 's'} in the hall  ·  ${def} defender${def === 1 ? '' : 's'} standing`, '#ff9a8a'); if (last) add(last.text, CREAM);
       if (this.raidLook){ lookAt = rows.length; add(this.raidLook.who ? `Following ${this.raidLook.who}. Drag to look around.` : 'Looking around. Tap someone to follow them.', DIM, w - 26 - textWidth('FOLLOW THE RAID') - 12); } }
     else if (P){ const R = ROOMS[P.room], left = Math.max(0, (P.days - P.done) / buildSpeed(G)); add(`Building ${R.name}${P.tier > 1 ? ', tier ' + P.tier : ''}`, CREAM, w - 90); bar = {left, f: Math.min(1, P.done / P.days)}; }

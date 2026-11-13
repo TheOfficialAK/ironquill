@@ -64,7 +64,7 @@ import { perfWords } from './view/perform.js';      // the follow card's words f
 import { lifeHour } from './sim/life.js';
 import { worldDay, postHour } from './sim/changes.js';
 import { raidHour, vaultDay, fixVault, raidReplay, raidRoad } from './sim/vault.js';
-import { warReplay, warLive } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
+import { warReplay, poss } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
 import { forgeDay } from './sim/forge.js';
 import { stewardDay } from './sim/steward.js';
 import { housesDay, housesHour } from './sim/houses.js';
@@ -367,10 +367,10 @@ function watchRaid(at){ const E = raidReplay(guild, at); if (!E) return false;  
   raidAgain = {E, t: 0, over: 0, live: ((guild.realm.raids || {}).live || {}).start ?? null}; raidRun = null; hud.open({k: 'hallmap'}); hud.banner = {text: 'THE RAID AGAIN', sub: `${E.name} at the gate, ${onDay(E.day, guild)}`, t: 0}; return true; }
 /* our warband's raid on a rival's hall (iq-m5-276, sim/warband.js): watched live from the moment it is at (its kept inputs
    replayed from the start, brought to now) or again as a replay; played on the rival's own hall, built from the inputs */
-function watchWar(at, live){ const B = warLive(guild), E0 = live && B && B.at === at ? B : warReplay(guild, at); if (!E0) return false;
+function watchWar(at, live){ const B = (guild.realm.war || {}).band, E0 = live && B && B.at === at && (guild.clock || 0) >= B.at ? B : warReplay(guild, at); if (!E0) return false;
   const E = {at, day: E0.day || Math.floor(at/DAY) + 1, name: E0.name, cols: E0.cols, inputs: E0.inputs, ours: true, replay: !live};
   raidAgain = {E, t: live ? Math.max(0, (guild.clock || 0) - at) : 0, over: 0, live: ((guild.realm.raids || {}).live || {}).start ?? null}; raidRun = null; hud.open({k: 'hallmap'});
-  hud.banner = {text: live ? 'THE WARBAND' : 'THE RAID AGAIN', sub: `At ${E.name}'s hall${live ? '' : ', ' + onDay(E.day, guild)}`, t: 0}; return true; }
+  hud.banner = {text: live ? 'THE WARBAND' : 'THE RAID AGAIN', sub: `At ${poss(E.name)} hall${live ? '' : ', ' + onDay(E.day, guild)}`, t: 0}; return true; }
 function raidView(dt = 0){
   const L = guild.realm.raids && guild.realm.raids.live; if (L && raidAgain && raidAgain.live !== L.start) raidAgain = null;      // a raid that begins puts a replay away; one chosen while it was on plays on
   const src = raidAgain ? raidAgain.E.inputs : L ? L.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null;

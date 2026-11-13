@@ -29,6 +29,7 @@ import { findQuest, joinPath, timeAtLen, taskHours, settleQuest, takeLine, endLi
 import { along } from './realm.js';
 import { placePt, placeName } from './company.js';
 import { raidCall, raidCallHour } from './raidcall.js';      // the Steward calls just enough squads home for a raid (iq-m5-197)
+import { poss } from './warband.js';      // a name's possessive (iq-m5-276)
 
 const KIND = ['Lance', 'Band', 'Blades', 'Watch', 'Spears', 'Lanterns', 'Wardens', 'Hounds', 'Shields', 'Ravens'];
 const PENNANT = [['#2a4a7a', '#e8d070'], ['#6a2a2a', '#f0e0c0'], ['#2a5a3a', '#e8e0b0'], ['#4a2a6a', '#e0c8f0'], ['#5a4a1a', '#f0d890'], ['#1a4a4a', '#c8f0e8']];
@@ -273,7 +274,7 @@ export function squadLine(g, q){
   if (!A) return injuredCount(g, q) ? `Resting at the hall (${injuredCount(g, q)} wounded)` : (g.clock || 0) < (q.readyAt || 0) ? 'Resting at the hall' : 'At the hall, ready';
   if (q.trip.recalled) return 'Turning back for the hall';
   if (q.trip.raid != null){ const nm = (((g.realm.rivals || {}).list || []).find(z => z.id === q.trip.raid) || {}).name || 'a rival guild';      // with the warband on a rival's hall (iq-m5-276)
-    return A.mode === 'camp' ? `Camped by the road with the warband` : A.phase === 'out' ? `Riding with the warband on ${nm}'s hall` : A.phase === 'delve' ? `With the warband at ${nm}'s hall` : `Riding home from ${nm}'s hall`; }
+    return A.mode === 'camp' ? `Camped by the road with the warband` : A.phase === 'out' ? `Riding with the warband on ${poss(nm)} hall` : A.phase === 'delve' ? `With the warband at ${poss(nm)} hall` : `Riding home from ${poss(nm)} hall`; }
   if (q.trip.sq){ const w = questWhere(g, q.trip, A.phase); if (w) return A.mode === 'camp' ? `${w}; camped by the road for the night` : w; return `Walking home from ${placeName(q.trip.dest)}`; }
   if (A.mode === 'camp') return A.phase === 'out' ? `Camped by the road to ${s.name}` : `Camped by the road home from ${s.name}`;
   if (A.phase === 'out') return `On the road to ${s.name}`;

@@ -14,7 +14,7 @@ import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { fixWar, raidTargets, whyNot, sendScouts, scoutFee, reportLines, proposeWarband, readOdds, oddsWord, launchRaid, bandLine, warLive, warReplays, raidsMode, setRaidsMode, RAIDS_WORD, RAIDS_MODES,
-  raidingOpen, answerAsk, rivalById, seatName, RAID6, stolenBy } from '../sim/warband.js';
+  raidingOpen, answerAsk, rivalById, seatName, RAID6, stolenBy, poss } from '../sim/warband.js';
 import { CHEST, FORT_WORD, FORT_LINE, fortTier, fortRaising, fortPrice, fortWhy, raiseFort, insurePrice, insured, takeInsurance, stopInsurance, ransoms, ransomPrice, payRansom,
   chestOf, chestStep, fillChest, emptyChest, sellPrice, sellswordsFor, hireSellswords } from '../sim/warchest.js';
 import { standWord } from '../sim/rivals.js';
@@ -115,7 +115,7 @@ function recordBlocks(h, g, x, w){
   const G = h.guild, W = fixWar(G), B = [], ours = (W.log || []).slice().reverse(), theirs = ((G.realm.raids || {}).log || []).slice().reverse();
   B.push(h.tb(g, 'RAIDS THE WARBAND MADE', x + 10, w - 20, GOLD, 2, 'raidRecord'));
   if (!ours.length) B.push(h.tb(g, 'None yet.', x + 10, w - 20, FAINT, 2));
-  for (const l of ours.slice(0, 8)) B.push(h.tb(g, `${onDay(l.day, G)}: ${l.name}'s hall. ${l.won ? `Won: ${whole(l.gold)} gold, ${l.items.length} piece${l.items.length === 1 ? '' : 's'}${l.relic ? ', ' + RELICS[l.relic][0] : ''}, +${l.renown} renown.` : `Beaten off${l.renown ? `, −${l.renown} renown` : ''}.`}`, x + 10, w - 20, l.won ? GREEN : RED, 2));
+  for (const l of ours.slice(0, 8)) B.push(h.tb(g, `${onDay(l.day, G)}: ${poss(l.name)} hall. ${l.won ? `Won: ${whole(l.gold)} gold, ${l.items.length} piece${l.items.length === 1 ? '' : 's'}${l.relic ? ', ' + RELICS[l.relic][0] : ''}, +${l.renown} renown.` : `Beaten off${l.renown ? `, −${l.renown} renown` : ''}.`}`, x + 10, w - 20, l.won ? GREEN : RED, 2));
   B.push(h.tb(g, 'RAIDS ON THE HALL', x + 10, w - 20, GOLD, 2, 'raids'));
   if (!theirs.length) B.push(h.tb(g, 'None yet.', x + 10, w - 20, FAINT, 2));
   for (const l of theirs.slice(0, 6)) B.push(h.tb(g, `${onDay(l.day, G)}: ${l.by}. ${l.won ? 'The hall held.' : `They got away with ${whole(l.gold)} gold.`}`, x + 10, w - 20, l.won ? GREEN : RED, 2));
@@ -123,7 +123,7 @@ function recordBlocks(h, g, x, w){
   if (tr.length){ B.push(h.tb(g, 'TRUCES', x + 10, w - 20, GOLD, 2, 'truce')); for (const [q, u] of tr) B.push(h.tb(g, `${q.name}: until ${onDay(Math.floor(u/1800) + 1, G)}.`, x + 10, w - 20, CREAM, 2)); }
   if ((W.banners || []).length){ B.push(h.tb(g, 'BANNERS ON THE GREAT HALL\'S WALL', x + 10, w - 20, GOLD, 2, 'banners')); B.push(h.tb(g, W.banners.map(b => b.name).join(', ') + '.', x + 10, w - 20, CREAM, 4)); }
   const R = warReplays(G).slice().reverse(); if (R.length){ B.push(h.tb(g, 'WATCH AGAIN', x + 10, w - 20, GOLD, 2, 'raidReplay'));
-    for (const E of R) B.push({h: 22, draw: by => { T(g, `${E.name}'s hall, ${onDay(E.day, G)}: ${E.won ? 'won' : 'beaten off'}`, x + 10, by + 5, CREAM); const lb = 'WATCH REPLAY', bw = textWidth(lb) + 18; btn(h, g, x + w - 10 - bw, by, bw, lb, () => h.onWatchWar && h.onWatchWar(E.at, false), GOLD, 'raidReplay'); }}); }
+    for (const E of R) B.push({h: 22, draw: by => { T(g, `${poss(E.name)} hall, ${onDay(E.day, G)}: ${E.won ? 'won' : 'beaten off'}`, x + 10, by + 5, CREAM); const lb = 'WATCH REPLAY', bw = textWidth(lb) + 18; btn(h, g, x + w - 10 - bw, by, bw, lb, () => h.onWatchWar && h.onWatchWar(E.at, false), GOLD, 'raidReplay'); }}); }
   return B;
 }
 
@@ -131,7 +131,7 @@ function recordBlocks(h, g, x, w){
 export function raidAskGeom(h, W, y){ const G = h.guild, A = G && G.realm && G.realm.war && G.realm.war.ask; if (!A || h.catchUp) return null; const q = rivalById(G, A.id); if (!q) return null;
   const w = Math.min(W - 16, 300), x = Math.round((W - w)/2);
   const say0 = A.kind === 'truce' ? `${q.name} send a rider under a white flag: after two raids each way, they offer a truce. No raids either way for six weeks, and the grudge set aside.`
-    : A.revenge ? `Osric: "${q.name} still hold what they took from our hall. The warband could ride now and win it back: ${A.odds}, I reckon."` : `Osric: "${q.name}'s hall is thinly held, by the scouts' word. The warband could ride now: ${A.odds}, I reckon."`;
+    : A.revenge ? `Osric: "${q.name} still hold what they took from our hall. The warband could ride now and win it back: ${A.odds}, I reckon."` : `Osric: "${poss(q.name)} hall is thinly held, by the scouts' word. The warband could ride now: ${A.odds}, I reckon."`;
   const L = wrap(say0, w - 20); return {x, y, w, L, A, q, h: 18 + L.length*10 + 26 + 10}; }
 export function raidAskCard(h, g, W, H, y){ const Q = raidAskGeom(h, W, y); if (!Q) return y; const {x, w, L, A} = Q, G = h.guild; h.deciding = true;
   const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, A.kind === 'truce' ? 'A TRUCE?' : 'RIDE ON THEIR HALL?'); L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
