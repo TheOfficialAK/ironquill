@@ -5265,6 +5265,11 @@ The Company is about level 66 at rank A, 75 by day 2,500.
 **Checks.** Determinism 25 of 25 same; continuity 20 guilds for 30 days, no breaks; the pace guard within 15% of main; the epics' data and static checks 0 errors; the touched tier and the engine pass (logic, continuity) were still running at the time limit, with 0 errors in every check that had finished.
 
 
+## iq-m5-284: the fog's clear patch round the party smooth (13 Nov, branch `work-fogring-284`)
+- **What the user saw:** black round rings round the heroes in Miller's Barrow under marsh vapour.
+- **Why:** in a dungeon with fog or marsh vapour the clear patch round the party's light was cut out of the fog layer in four ellipses of fixed strength (1, .75, .5, .25), and on a dark floor their edges read as rings.
+- **The change:** one smooth radial fade, clear to the old radius and easing out to 1.8 of it (`src/view/weather.js fog`); view only, the sim untouched (determinism same). Shots `docs/shots/fog284/` before and after.
+
 ## iq-m5-282: the cloud read and written directly (13 Nov, branch `work-cloud-282`)
 - **What the user saw:** on iq-m5-279 the save light still amber. With iq-m5-279's backup (the server asked itself after 8 s) an amber light means no answer from the server at all, to the read or to a save.
 - **The change:** Firestore keeps its copy of the cloud in memory only (`memoryLocalCache` in `src/net/cloud.js start`); the persistent copy in IndexedDB is known to wedge in iOS Home Screen apps, and the game already keeps its own save on the device, so nothing is lost by it. A save not answered in 30 s fails as `deadline-exceeded` and is retried with the red light and its words (`inTime`, `CONFIRM.write`); after 20 s of waiting the light says since when and the cloud's last error, or that there is none (`Cloud.waitWords`, `CONFIRM.slow`; `view/header.js saveState`); the moment the status became SYNCING is kept (`syncSince`).
