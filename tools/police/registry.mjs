@@ -81,6 +81,7 @@ import * as GNM from './guildname.mjs';      // the guild's name everywhere and 
 import * as HRM from './hallrooms.mjs';      // the Guild Quarter's rooms (iq-m5-073)
 import * as AWY from './away.mjs';      // time away's worth and no replay on return (iq-m5-072)
 import * as SVC from './savecompat.mjs';
+import * as DIS280 from './dismiss280.mjs';      // letting a hero go: DISMISS on the hero page (iq-m5-280)
 import * as TWO223 from './twosaves.mjs';      // two saves, rolling: NEW GAME and SWITCH TO PREVIOUS GUILD (iq-m5-223)      // every earlier build's saves load and play on (iq-m5-131)
 import * as WR92 from './wear92.mjs';
 import * as GG1 from './gearG1.mjs';
@@ -201,6 +202,7 @@ export function registry(o = {}){
     ['sim', 'the next stop holds', () => A136.nextHolds({guilds: quick ? 1 : 2, days: quick ? 5 : 8})], ['sim', 'raids come when they say', () => A136.raidsTrue({seeds: quick ? 3 : 6, days: quick ? 40 : 50})],
     ['live', 'a toll not paid goes round', () => A136.tollRound({guilds: quick ? 2 : 3, trips: quick ? 5 : 8})], ['data', 'the Cult\'s last chapter said plainly', () => A136.cultWords()],
     ['static', 'two saves: the start page\'s buttons and the hold', () => TWO223.statics()], ['sim', 'two saves: exactly two, never one lost, never without the hold', () => TWO223.sim()],
+    ['data', 'letting a hero go: the hold, the card, tips, talk', () => DIS280.data()], ['sim', 'letting a hero go: refused and allowed, gear, ledger, squads, nothing left dangling', () => DIS280.sim()], ['sim', 'letting a hero go: reading it never changes the save', () => DIS280.determinism()],
     ['data', 'the save corpus and migrations', () => SVC.data()], ['sim', 'earlier builds\' saves load and play on', () => SVC.sim({days: quick ? 2 : 4})], ['tools', 'earlier builds\' saves in the real game', () => SVC.tools()],
     ['data', 'great days, goods on show, the Quarter\'s people', () => D143.data()], ['world', 'shops bigger and fitted out, the waterside', () => D143.world()], ['data', 'the water\'s edge in towns: the lap and its settings', () => WA191.data()], ['world', 'the water\'s edge in towns', () => WA191.world({quick})], ['data', 'the water lapping and the boats bobbing', () => WA191.lap()], ['world', 'the lap at soft banks and on the realm map', () => WA191.lapWorld({quick})],
     ['data', 'the fight plan: callings, families, calls, edicts', () => TAC.data()], ['live', 'the fight plan: every calling, several parties', () => TAC.live(quick ? {grades: [5], secs: 240} : {})],
