@@ -51,7 +51,7 @@ import { musterSheet } from './mustersheet.js';      // the Muster board (iq-m5-
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
-import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK } from './saver.js';
+import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH } from './saver.js';
 import { TEXT_SIZE } from './uiengine.js';      // the text size (iq-m5-265)      // SETTINGS (iq-m5-203)
 import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
@@ -131,6 +131,8 @@ import { waitLineFinder, finderMode, setFinderMode, FINDER_MODES, pickHero, canC
 import { className } from '../sim/classes.js';
 import { heldLine } from '../sim/refill.js';      // new tenants (iq-m5-188)
 import { openTale, taleLines, heardTales } from '../sim/tales.js';
+import { waitShown } from './waitfoes.js';
+import { liveDraw } from './framepace.js';      // waiting monsters seen only as far as the party sees (iq-m5-281)
 import { heardRoads, roadTaleLines } from '../sim/roadtales.js';      // tales of the roads (iq-m5-265)      // rumours that are sometimes wrong (iq-m5-188)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER_W = '#ffb070';
@@ -1315,7 +1317,7 @@ export class Hud {
     // the height when a tab or page changes it, so the sheet grows or shrinks instead of snapping
     if (!this._measuring && !FULL_SHEETS.has(m.k)){ const need = this.measureSheet(run, W, H, y0, navY, top0); if (need) h = Math.min(need, full); }
     const hc = this._measuring ? h : sheetHeight(this.anim, m, h), bottom = foot ? navY - 8 - SHEET_FOOT : top0 + h;
-    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc;
+    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc; if (!this._measuring) this.sheetEasing = hc !== h;      /* (still easing: no quiet frame, view/framepace.js, iq-m5-281) */
     if (hc !== h){ g.save(); g.beginPath(); g.rect(0, bottom - hc - 16, W, hc + 16); g.clip(); }
     const n0 = DRAWN.n; PATH.m = m; try { this.drawSheet(g, run, W, H, y0, navY); } finally { PATH.m = null; } this._geo = null; this._pageSlack = 0;
     // a sheet that draws nothing (the user, 11 Nov, point 19: a blank sheet after a guild page): closed, back where it came
@@ -2356,6 +2358,10 @@ export class Hud {
     ly += 6; this.tipT(g, 'TEXT SIZE', x + 10, ly, GOLD, 'left', 'textSize'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, TEXT_SIZE.map(([v, nm]) => [String(v), nm, 'textSize']), String(S.text), k => { setSetting(G, 'text', +k); save(); }); ly += 22;
     para(S.text > 0 ? 'Words, buttons and cards are drawn larger. Long sheets wrap and page sooner; nothing is cut short.' : S.text < 0 ? 'Words, buttons and cards are drawn smaller where the screen has room (a Pro Max), so more fits on a page. On a Pro they are already as small as a thumb\'s tap allows.' : 'Words, buttons and cards at their usual size. Choose another size if they are hard to read or you want more on a page.', DIM);
+    // how smoothly it is drawn (iq-m5-281, view/framepace.js): 30 frames a second, easier on the phone, or SMOOTH up to 60
+    ly += 6; this.tipT(g, 'FRAMES A SECOND', x + 10, ly, GOLD, 'left', 'smooth'); ly += 12;
+    this.tabs(g, x + 10, ly, w - 20, SMOOTH.map(([v, nm]) => [String(v), nm, 'smooth']), String(S.smooth), k => { setSetting(G, 'smooth', +k); save(); }); ly += 22;
+    para(S.smooth ? 'Drawn up to 60 frames a second at all times: smoother to watch, but the phone works harder, uses more battery and may grow warm.' : 'Drawn at 30 frames a second, up to 60 while a finger is on the screen, and only a few while nothing moves: easier on the phone and its battery.', DIM);
     // the version as a button (iq-m5-241, view/update.js): a tap looks for a newer build, saves and reloads into it
     ly += 6; this.tipT(g, 'VERSION', x + 10, ly, GOLD, 'left', 'version'); ly += 10;
     { const TB = this.thumb(0); versionPlate(g, x + w/2, ly + Math.round((TB - 14)/2), TB, this.hits, () => this.onVersion && this.onVersion(), T, textWidth); ly += TB + 2; }
@@ -2666,7 +2672,7 @@ export class Hud {
   }
   /* relics: what the guild holds and which stand on podiums, what each does, and who else holds one */
   relicSheet(g, x, y, w, h, closeBtn, para){
-    const G = this.guild, X = fixRelics(G), save = () => this.onGuild && this.onGuild(), say = t => { this.note = {text: t, t: 0}; }, now = performance.now()/1000;
+    const G = this.guild, X = fixRelics(G), save = () => this.onGuild && this.onGuild(), say = t => { this.note = {text: t, t: 0}; }, now = performance.now()/1000; liveDraw();      /* (the relics glow on their sheet: no quiet frame, iq-m5-281) */
     panel(g, x, y, w, h, 'RELICS'); closeBtn(); const B = [];
     { const th = this.heroTabs(g, x, y, w, 'relics'); y += th; h -= th; }      // (iq-m5-172)
     B.push(this.tb(g, `Relics are one of a kind. On a podium in the hall, each gives the whole guild its power. A boss, a champion or a named monster may carry one, but nothing is ever certain. Raiders who get in may carry one off, and what a rival or the Cult loses goes back out into the realm. Podiums: ${X.shown.length} of ${podiums(G)} (two more for each Trophy hall tier).`, x + 10, w - 20, FAINT, 6, 'podium'));
@@ -2842,7 +2848,7 @@ export class Hud {
     for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){ const i = r*d.W + c, t = d.tiles[i]; if (!t || !run.explored[i]) continue;
       const [x, y] = P(c, r); g.fillStyle = t === TILE.WATER ? '#4a7ab0' : t === TILE.STAIRS ? '#f2c55e' : t === TILE.GATE ? '#7a8290' : t === TILE.SEAL ? '#b08a5a' : run.visible[i] ? '#b8b0cc' : '#7a7394'; g.fillRect(x, y, Math.max(2, Math.round(k*1.2)), Math.max(1, Math.round(k*.6))); }
     const dot = (x0, y0, col) => { const [x, y] = P(x0, y0); g.fillStyle = '#121018'; g.fillRect(x - 2, y - 1, 4, 3); g.fillStyle = col; g.fillRect(x - 1, y, 2, 1); };
-    for (const f of run.foes) if (f.alive && run.visible[Math.floor(f.y)*d.W + Math.floor(f.x)]) dot(f.x, f.y, f.boss ? '#ff4040' : RED);
+    for (const f of run.foes) if (f.alive && run.visible[Math.floor(f.y)*d.W + Math.floor(f.x)] && waitShown(run, f)) dot(f.x, f.y, f.boss ? '#ff4040' : RED);      /* (a waiting foe only once the party truly sees it, iq-m5-281) */
     for (const dr of run.drops) if (!dr.taken) dot(dr.x, dr.y, RCOL[dr.rar]);
     for (const h of run.heroes) if (!h.downed) dot(h.x, h.y, GOLD);
   }

@@ -15,6 +15,7 @@
    on one brings its row to the counter below (the sheet, view/servicesheet.js). More than the counter holds: the arrows
    at the right. One light from the upper left; everything that stands has its shadow down to the right. Never scrolls:
    a fixed height. The layout is pure (view/scenelayout.js counterLayout), so the policing checks it in Node. View only. */
+import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
 import { blit } from '../gfx/draw.js';
 import { text as T, textWidth } from '../gfx/font.js';
 import { itemIcon } from './gearart.js';
@@ -185,7 +186,7 @@ export function offerIcon(g, ic, x, y, t){ const k = ic.k, c = ic.col;
 /* o: {kind, seed, offers: [{key, label, ic: {k, col, item, coat, mule}, tip}], sel, page, keeperSpec, keeperId, keeperExpr,
    talk, empty (words when nothing is on offer), onPick(offer), onPage(p), onKeeper()} → {H, pages, page} */
 export const labelW = s => textWidth(String(s || '')) + 6;
-export function counterScene(h, g, x, y, w, o){ const kind = COUNTER_KINDS.includes(o.kind) ? o.kind : 'apothecary', offers = o.offers || [], L = counterLayout(kind, w, offers.map(q => labelW(q.label))), H = L.H, cy = L.cy, t = performance.now()/1000;
+export function counterScene(h, g, x, y, w, o){ liveDraw(); const kind = COUNTER_KINDS.includes(o.kind) ? o.kind : 'apothecary', offers = o.offers || [], L = counterLayout(kind, w, offers.map(q => labelW(q.label))), H = L.H, cy = L.cy, t = performance.now()/1000;
   const pages = L.pages.length, p = Math.max(0, Math.min(o.page || 0, pages - 1)), here = L.pages[p];
   g.save(); g.beginPath(); g.rect(x, y, w, H); g.clip();
   g.drawImage(baked(kind + ':' + w, w, H, q => BACK[kind](q, w, H, cy)), x, y); OX = x; OY = y;

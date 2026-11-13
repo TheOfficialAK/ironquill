@@ -75,6 +75,13 @@ async function determinismCanary(sig){ sig = sig || detSig; const R = await imp(
   const a = play(7919, N), b = play(7919, N), c = play(7920, N), d = play(7919, N - 1), why = [];
   if (a !== b) why.push('the same seed played twice differs'); if (a === c) why.push('another seed reads the same'); if (a === d) why.push('one tick less reads the same');
   return why.length ? fail('determinism', why.join('; ') + '.', 'tools/determinism.mjs') : []; }
+/* waiting monsters (tools/police/waitfoes281.mjs bySight): the old drawing (a foe not stirred drawn whenever any hero has
+   it in a line, at any distance, popping in and out) at Brackley Fort in fog must be caught */
+async function waitfoesCanary(WF){ WF = WF || await import('./waitfoes281.mjs'); const RL = await imp('src/sim/realm.js'), W = await imp('src/view/waitfoes.js'), PA = await imp('src/sim/path.js');
+  const site = RL.SITES.find(s => /Brackley/.test(s.name)) || RL.SITES.find(s => s.grade === 1); if (!site) return [setupFail('waiting monsters', 'no Grade I site to play')];
+  const old = (run, f) => !W.waiting(run, f) ? 1 : run.heroes.some(h => h.alive && !h.downed && PA.los(run.d, h.x, h.y, f.x, f.y)) ? 1 : 0;
+  const R = await WF.oneRun(site, 1281, {k: 'fog', strength: 1}, {broken: old});
+  return R.bad && R.bad !== 'the contract never finished' ? [] : fail('waiting monsters', 'the old drawing (unstirred foes in any line of sight, at any distance, popping in) was not caught.', 'tools/police/waitfoes281.mjs'); }
 export const CANARIES = [
   {name: 'code hidden by a line comment', guards: 'static:code hidden by a line comment', fn: () => CML.canary()},
   {name: 'the known failures', guards: 'the baseline (tools/police/known.mjs)', fn: () => KN.canary()},
@@ -103,6 +110,7 @@ export const CANARIES = [
   {name: 'every file parses', guards: 'static:every file parses', fn: () => syntaxCanary()},
   {name: 'how and the handbook', guards: 'data:how and the handbook', fn: () => handbookCanary()},
   {name: 'determinism', guards: 'tools/determinism.mjs', fn: () => determinismCanary()},
+  {name: 'waiting monsters', guards: 'live:waiting monsters', fn: () => waitfoesCanary()},
 ];
 /* the canaries' own bodies, each taking the module it tests (for proving a canary bites: hand it a broken copy) */
-export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, determinismCanary};
+export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, determinismCanary, waitfoesCanary};

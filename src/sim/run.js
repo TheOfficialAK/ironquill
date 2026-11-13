@@ -2149,6 +2149,9 @@ function skillFx(run){
 }
 /* noticing the party (iq-m5-200): past the party's own light by this much, heard within `hear` with a walk of `walk` steps */
 export const NOTICE = {past: .3, hear: 3.2, walk: 5};
+/* how far a foe sees the party, and so how far the party sees a foe that has not stirred (iq-m5-281): the one reach the
+   sim notices by and the view draws by (view/waitfoes.js); pure, never written */
+export function sightReach(run, f){ return Math.max((f && f.boss ? 7 : 5.2)*WX(run).sight, 5.5*lightOf(run) + NOTICE.past); }
 /* another party in reach of a foe: one fighting beside the Company, or one standing off from its fight (sim/meet.js standOff) */
 const fairGame = run => { const S = alliesOf(run); if (S.length) return S; const M = run.meet; return M && M.standT != null && M.standT >= run.tick - 1 ? (run.strangers || []).filter(s => s.alive && !s.downed) : []; };
 /* a foe that lost the party walks back to where it stood */
@@ -2167,7 +2170,7 @@ function foeAct(run, f){
     if (f.room >= 0 && run.d.rooms[f.room].type === 'boss' && !run.arena) return;   // the arena sleeps until the party comes for it
     // noticed: in sight as far as the party itself sees them, or heard close by round a corner (the user's point 1, iq-m5-200:
     // a party saw a room of cultists standing about and walked past them, the foes' notice shorter than the party's light)
-    const seeR = Math.max((f.boss ? 7 : 5.2)*WX(run).sight, 5.5*lightOf(run) + NOTICE.past);
+    const seeR = sightReach(run, f);
     for (const h of heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk))){
       f.aware = true; f.back = false; for (const o of run.foes) if (o.alive && o.room === f.room && f.room >= 0){ o.aware = true; o.back = false; } break; } }
     if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); else if (f.back) backToPost(run, f, k); return; }      // (a foe another party is fighting turns on them, sim/others.js)

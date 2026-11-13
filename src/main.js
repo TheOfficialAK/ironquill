@@ -32,7 +32,8 @@ import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dre
 import { beyondScene } from './view/beyondscene.js';      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
-import { SV, initSaver, touched, applySettings, saverTick, saverShift, saverUi, drawSaver } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
+import { SV, initSaver, touched, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
+import { drawNow, settle as settlePace, watchInput } from './view/framepace.js';      // easier on the phone: 30 frames a second, 60 under a finger, a few when nothing moves (iq-m5-281)
 import { text as fontText, textWidth as fontWidth, wrap as fontWrap } from './gfx/font.js';
 import { clockText as hallClock } from './sim/hall.js';
 import { HallMap, daylight } from './view/hallmap.js';
@@ -686,6 +687,7 @@ function frame(now){
   applySettings(guild);      // the player's SETTINGS (iq-m5-203)
   if (dev && guild && dev.tk !== textK(guild)) layout();      // the text size changed (iq-m5-265): the UI laid out again at its new scale
   if (saverTick(now, !START.on && !catchUp && !warming)){ requestAnimationFrame(frame); return; }      // the screensaver's few frames a second: the next frame's step carries the time between
+  if (!START.on && !catchUp && !warming && !SV.on && !hud.arriving && !drawNow(now, settingsOf(guild).smooth)){ requestAnimationFrame(frame); return; }      // easier on the phone (view/framepace.js, iq-m5-281): a frame not drawn does nothing; the next drawn one's step carries the time between; never while time away or a town's first opening is under way
   const dt = Math.min(.25, (now - last) / 1000); last = now;
   // the start page (iq-m5-088): on a cold launch, on coming back after a while, and until there is an account (it took
   // the old title card's place); time away is settled behind it, and the game waits for CONTINUE
@@ -707,11 +709,11 @@ function frame(now){
   SKY = skyNow(guild, vdt);      // the sky, eased once a frame for every view (view/wxmix.js)
   const L = live();
   if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding) acc += dt * speed * PACE * nightPace(run);      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
-  let n = 0;
-  if (L) while (acc >= DT && n < 40){ step(run); noteHeard(run); view.ingest(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
+  let n = 0; const NCAP = Math.ceil(40*Math.max(1, dt*60));      // (the steps a frame may take grow with the time since the last drawn one: at 30 or 5 frames a second the sim keeps real time, iq-m5-281)
+  if (L) while (acc >= DT && n < NCAP){ step(run); noteHeard(run); view.ingest(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
   else acc = 0;
   if (run && run.result && guild.applied !== run.seed) settleRun();
-  if (n >= 40) acc = 0;
+  if (n >= NCAP) acc = 0;
   view.tick(vdt * Math.max(speed, 1) * PACE); hud.tick(dt);
   const alpha = speed ? acc / DT : 1;
   ug.clearRect(0, 0, ui.width, ui.height);
@@ -808,7 +810,18 @@ function frame(now){
   if (SV.on) drawSaver(ctx, canvas.width, canvas.height, dev.us, {width: fontWidth, wrap: fontWrap, draw: (g, t, x, y, c, al) => fontText(g, t, x, y, c, al)}, {time: hallClock(guild).split('  ·  ').pop(), where: `The Company is ${coWhere(guild)}.`});
   topFade(ctx, canvas.width, dev.us);      // a gentle fade under iOS's black status bar, the header below it (the user's point 14, iq-m5-136)
   startFadeIn(ctx, dev, dt);      // the game comes up out of the dark after the start page
+  paceAfter(mode, alpha);
   requestAnimationFrame(frame);
+}
+/* after a drawn frame (iq-m5-281, view/framepace.js settle): quiet only while nothing on screen can be seen to move: the
+   game paused (every scene drawn frozen), no sheet, tab, card, note, tip, scroll or fade still easing, and what is shown
+   (the scene, the sheet, its tab and page, every camera and zoom) the same as the frame before */
+const camSig = c => c ? c[0].toFixed(1) + ',' + c[1].toFixed(1) : '-';
+function paceAfter(mode){
+  const A = hud.anim || {}, m = hud.modal, Z = hud.scrollZone && hud.scrollZone.S, tip = hud.tipOpen && performance.now()/1000 - hud.tipOpen.at < .3;
+  const busy = A.sheet < 1 || A.tab < 1 || A.mode < 1 || !!A.out || !!(Z && (Z.vel || Z.held)) || !!hud.note || !!hud.toast || !!hud.banner || !!tip || !!hud.sceneToast || !!hud.sceneFade || !!(hud.sheetEasing && hud.modal) || START.fadeIn > 0 || !!realm.glide || !!hud.followSquad || cloud.mode === 'connecting';
+  const sig = [mode, m && m.k, m && m.tab, m && m.page, m && m.pg, m && m.sel, hud.sel && (hud.sel.uid || hud.sel), Object.values(zoomC).map(z => z.toFixed(3)).join(), camSig(realm.cam), camSig(view.cam), camSig(townView.cam), camSig(hallView.cam), camSig(sceneWV.cam), camSig(campView.cam), camSig(bivView.cam), speed, hud.deciding, !!hud.cardOpen].join('|');
+  settlePace({still: speed === 0 && !catchUp, busy, sig});
 }
 /* a frame of the start page: the account's state, time away settled step by step (its share of the bar), the card from
    the save as it stands; nothing of the game is drawn behind it, and the game's clock waits */
@@ -963,6 +976,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   layout(); await restore(); settleSwap();
   if (!START.on) openStart('cold', startSummary(guild)); else startInfo(startSummary(guild));      // (src/boot.js opened it; the save as the game reads it)
   window.addEventListener('resize', layout);
+  watchInput(window);      // every touch wakes the next frame at once (view/framepace.js, iq-m5-281)
   canvas.addEventListener('pointerdown', press); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', tap);
   initSaver(performance.now());
   // the screensaver shows the Company where it is (as the COMPANY tab does); waking puts back what was on screen

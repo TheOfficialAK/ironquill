@@ -9,6 +9,7 @@
      one to read it below (and, for work in the region, make it the Company's next stop).
    One light from the upper left; everything that stands has a shadow down to the right. Never scrolls: the scene is a
    fixed height that fits every phone. The layouts are pure (no drawing) so the policing checks them in Node. View only. */
+import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
 import { blit, spr, META } from '../gfx/draw.js';
 import { text as T, textWidth } from '../gfx/font.js';
 import { itemIcon } from './gearart.js';
@@ -75,7 +76,7 @@ function dressing(g, b, k){ const x = b.x, y = b.y + 18;
     case 2: rect(g, WOOD[1], x + 2, y - 11, 14, 11); rect(g, WOOD[0], x + 2, y - 11, 14, 2); rect(g, WOOD[2], x + 2, y - 6, 14, 1); rect(g, WOOD[3], x + 15, y - 11, 1, 11); rect(g, WOOD[3], x + 8, y - 9, 1, 9); break;
     default: rect(g, '#a88a5a', x + 3, y - 8, 12, 8); rect(g, '#c8aa7a', x + 3, y - 8, 12, 2); for (let i = 0; i < 3; i++) rect(g, '#7a603a', x + 4 + i*4, y - 6, 1, 5); rect(g, '#5e4a2a', x + 14, y - 8, 1, 8); } }
 /* the shop scene at (x, y), w wide. o: {seed, items, shows, sel, page, keeper (a person), here, onPick(it), onPage(p), onKeeper()} */
-export function shopScene(h, g, x, y, w, o){ const L = shopLayout(w, h.thumb ? h.thumb() : 24), H = L.H, t = performance.now()/1000;
+export function shopScene(h, g, x, y, w, o){ liveDraw(); const L = shopLayout(w, h.thumb ? h.thumb() : 24), H = L.H, t = performance.now()/1000;
   g.save(); g.beginPath(); g.rect(x, y, w, H); g.clip();
   g.drawImage(at0(() => baked('shop:' + w + ':' + o.seed, w, H, (q) => shopBack(q, w, H, L, o.seed))), x, y); OX = x; OY = y;
   const P = placeWares(L, o.items || [], o.shows || [], o.page);
@@ -112,7 +113,7 @@ function tavernBack(g, w, H){ wallPaint(g, 0, 0, w, 70, ['#8a6a4a', '#6e5238', '
 function fire(g, x, y, t){ for (let i = 0; i < 5; i++){ const f = Math.sin(t*8 + i*1.7), hh = 8 + Math.round(f*3) + (i % 2 ? 2 : 4); rect(g, '#d84a1c', x + i*4, y - hh, 4, hh); rect(g, '#f6a23a', x + i*4 + 1, y - hh + 3, 2, hh - 3); rect(g, '#fff0a0', x + i*4 + 1, y - 3, 2, 3); }
   const G = g.createRadialGradient ? g.createRadialGradient(x + 10 + OX, y - 6 + OY, 2, x + 10 + OX, y - 6 + OY, 60) : null; if (G){ G.addColorStop(0, 'rgba(255,170,90,.3)'); G.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = G; g.fillRect(x - 50 + OX, y - 66 + OY, 120, 120); } }
 /* the tavern scene: o {recruits: [{key, name, cls}], sel, page, layers(p), onPick(p), onPage(p)} */
-export function tavernScene(h, g, x, y, w, o){ const R = o.recruits || [], L = tavernLayout(w, R.length), H = L.H, t = performance.now()/1000, pages = Math.max(1, Math.ceil(R.length/L.per)), p = Math.min(o.page || 0, pages - 1);
+export function tavernScene(h, g, x, y, w, o){ liveDraw(); const R = o.recruits || [], L = tavernLayout(w, R.length), H = L.H, t = performance.now()/1000, pages = Math.max(1, Math.ceil(R.length/L.per)), p = Math.min(o.page || 0, pages - 1);
   g.save(); g.beginPath(); g.rect(x, y, w, H); g.clip();
   g.drawImage(at0(() => baked('tavern:' + w, w, H, q => tavernBack(q, w, H))), x, y); OX = x; OY = y; fire(g, w - 38, 70, t);
   const sat = R.slice(p*L.per, (p + 1)*L.per);
@@ -156,7 +157,7 @@ function note(g, b, sel){ const n = b.n, hh = hs(n.id), paper = n.paper || ((hh 
   else { const px = b.x + Math.round(b.w/2), py = b.y + 1; rect(g, '#7a1a1a', px, py, 3, 3); rect(g, '#e85a4a', px, py, 2, 2); rect(g, SH, px + 2, py + 3, 2, 1); }
   if (sel){ g.strokeStyle = '#f2c55e'; g.lineWidth = 1; g.strokeRect(OX + b.x - 1.5, OY + b.y - 1.5, b.w + 3, b.h + 3); } }
 /* the board scene: o {notes, sel, page, onPick(n), onPage(p), empty (words when nothing is pinned)} */
-export function boardScene(h, g, x, y, w, o){ const N = o.notes || [], L0 = boardLayout(w, []), pages = Math.max(1, Math.ceil(N.length/Math.max(1, L0.per || boardLayout(w, [{id: 'a'}]).per))), per = boardLayout(w, N).per;
+export function boardScene(h, g, x, y, w, o){ liveDraw(); const N = o.notes || [], L0 = boardLayout(w, []), pages = Math.max(1, Math.ceil(N.length/Math.max(1, L0.per || boardLayout(w, [{id: 'a'}]).per))), per = boardLayout(w, N).per;
   const p = Math.min(o.page || 0, Math.max(0, Math.ceil(N.length/per) - 1)), L = boardLayout(w, N.slice(p*per)), H = L.H, np = Math.max(1, Math.ceil(N.length/per));
   g.save(); g.beginPath(); g.rect(x, y, w, H); g.clip();
   g.drawImage(at0(() => baked('board:' + w, w, H, q => boardBack(q, w, H))), x, y); OX = x; OY = y;
