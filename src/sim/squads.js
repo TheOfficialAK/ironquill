@@ -141,7 +141,7 @@ function pickNear(g, q, at, r){ const c = candidates(g, q, true); if (!c.length)
   return c.map(s => [s, Math.hypot(s.x - px, s.y - py) + 4*Math.abs(siteLevel(g, s) - (lv - 1)) + r()*2]).sort((a, b) => a[1] - b[1])[0][0]; }
 /* recall: a squad still on the outward road turns back; one in a dungeon comes home when it is done */
 export function recall(g, q, why){
-  const T = q.trip; if (!T || T.recalled) return false; const t = g.clock || 0;
+  const T = q.trip; if (!T || T.recalled || T.raid != null) return false; const t = g.clock || 0;      // (a squad with the warband rides on with it, iq-m5-276)
   if (t >= T.arrive){ T.callHome = true; return false; }
   const f = legAt(T.legs, (t - T.start) / Math.max(1, T.arrive - T.start)).l;      // how far along the road it had got
   Object.assign(T, {recalled: true, turn: t, end: t + (t - T.start), f0: f});
@@ -272,6 +272,8 @@ export function squadLine(g, q){
   const A = squadAt(g, q), s = q.trip && siteById(q.trip.site);
   if (!A) return injuredCount(g, q) ? `Resting at the hall (${injuredCount(g, q)} wounded)` : (g.clock || 0) < (q.readyAt || 0) ? 'Resting at the hall' : 'At the hall, ready';
   if (q.trip.recalled) return 'Turning back for the hall';
+  if (q.trip.raid != null){ const nm = (((g.realm.rivals || {}).list || []).find(z => z.id === q.trip.raid) || {}).name || 'a rival guild';      // with the warband on a rival's hall (iq-m5-276)
+    return A.mode === 'camp' ? `Camped by the road with the warband` : A.phase === 'out' ? `Riding with the warband on ${nm}'s hall` : A.phase === 'delve' ? `With the warband at ${nm}'s hall` : `Riding home from ${nm}'s hall`; }
   if (q.trip.sq){ const w = questWhere(g, q.trip, A.phase); if (w) return A.mode === 'camp' ? `${w}; camped by the road for the night` : w; return `Walking home from ${placeName(q.trip.dest)}`; }
   if (A.mode === 'camp') return A.phase === 'out' ? `Camped by the road to ${s.name}` : `Camped by the road home from ${s.name}`;
   if (A.phase === 'out') return `On the road to ${s.name}`;
@@ -289,7 +291,7 @@ export function squadPt(g, q){
   return along(T.path, Math.max(0, Math.min(1, A.f))).slice(0, 2);
 }
 /* what a squad is doing, a word for the card's chip: at the hall, on the road, camped, in a dungeon, on a quest's work */
-export function squadState(g, q){ const A = squadAt(g, q); if (!A) return injuredCount(g, q) ? 'mending' : 'hall'; if (A.mode === 'camp') return 'camp'; if (A.phase === 'delve') return q.trip.sq && q.trip.sq.kind !== 'lair' ? 'work' : 'dungeon'; return 'road'; }
+export function squadState(g, q){ const A = squadAt(g, q); if (!A) return injuredCount(g, q) ? 'mending' : 'hall'; if (A.mode === 'camp') return 'camp'; if (A.phase === 'delve') return q.trip.raid != null ? 'raid' : q.trip.sq && q.trip.sq.kind !== 'lair' ? 'work' : 'dungeon'; return 'road'; }
 const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
 const injuredCount = (g, q) => q.members.filter(n => injured(g, g.heroes[n])).length;
 export { DAY };

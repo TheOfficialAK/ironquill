@@ -3234,8 +3234,8 @@ const AMBUSH_BY = {guard: 2, gate: 1.6, home: 1.6, sleep: 1.3};
 export function newRaid(o){
   // (the Quarter as it stood: its new wings and the founders' memorial, sim/vault.js hallTre; none in a raid that began before them)
   const H0 = o.hall || {}, tre = {wings: Object.fromEntries(Object.entries(H0.wings || {}).map(([id, st]) => [id, {start: 0, done: st === 'built' ? 0 : null}])), ...(H0.memorial ? {memorial: {start: 0, done: H0.memorial === 'built' ? 0 : null}} : {})};
-  const seed = o.seed >>> 0, L = buildHall({rooms: o.rooms || {}, realm: {rank: o.rank || 'F', tre}, clock: 0}, {raid: true}), d = L.d, P = d.raid, vt = o.vt || 0;
-  const run = {seed, raid: {vt, home: o.home ? o.home.mult : HOME, alarm: null, door: P.door ? {hp: 0, max: 0} : null, escaped: [], sealed: [], collapsed: false, done: false, endT: 0, rival: o.rival || {}, total: (o.raiders || []).length,
+  const seed = o.seed >>> 0, L = buildHall({rooms: o.rooms || {}, realm: {rank: o.rank || 'F', tre, war: {fort: H0.fort || 0}}, clock: 0}, {raid: true}), d = L.d, P = d.raid, vt = o.vt || 0;
+  const run = {seed, raid: {away: !!o.away, ours: !!o.ours, host: o.host || null, vt, home: o.home ? o.home.mult : HOME, alarm: null, door: P.door ? {hp: 0, max: 0} : null, escaped: [], sealed: [], collapsed: false, done: false, endT: 0, rival: o.rival || {}, total: (o.raiders || []).length,
       chamber: L.rooms.chamber.idx, maze: L.rooms.maze ? L.rooms.maze.idx : -1, hall: L.rooms.great.idx},
     grade: 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the hall',
     r: rng(hashSeed(seed, 'raid')), br: rng(hashSeed(seed, 'raidtalk')), heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
@@ -3278,17 +3278,17 @@ export function newRaid(o){
   // the raiders, in a file up the road
   const [ex, ey] = P.entry;
   (o.raiders || []).forEach((q, i) => {
-    const kind = RAIDER[q.cls] || 'r_knight', k = FOES[kind], sc = levelFactor(q.lv, run.level) * (o.tune || 1);
-    const f = {id: run.nextId++, team: 1, kind, name: q.name || k.name, sprite: null, cls: q.cls, gear: starterKit(rng(hashSeed(seed, 'raider', i)), q.cls, q.lv), lv: q.lv,
+    const kind = RAIDER[q.cls] || 'r_knight', k = FOES[kind], sc = levelFactor(q.lv, run.level) * (o.tune || 1) * (q.k || 1);      // (q.k: our warband's heroes by their gear, iq-m5-276)
+    const f = {id: run.nextId++, team: 1, kind, name: q.name || k.name, sprite: null, cls: q.cls, gear: q.gear || starterKit(rng(hashSeed(seed, 'raider', i)), q.cls, q.lv), lv: q.lv, ours: !!q.ours, sell: !!q.sell, raidKit: true,
       x: ex + .5 + (i % 2), y: ey + .5 - Math.floor(i / 2)*.9, px: 0, py: 0, room: -1, hp: Math.round(k.hp*sc), maxHp: Math.round(k.hp*sc), scale: sc, cd: r.range(0, 1), cd2: 2,
       alive: true, aware: true, facing: -1, boss: false, elite: true, lt: false, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0,
-      phase: 'in', loot: 0, carry: false, maze: null, banner: o.rival && o.rival.cols};
+      phase: 'in', loot: 0, carry: false, maze: null, banner: o.rival && o.rival.cols, doorHp: q.k ? Math.round(k.hp*levelFactor(q.lv, run.level)*(o.tune || 1)) : 0};
     if (o.rival && o.rival.cult){ f.layers = layersFor({fam: 'cultist', look: i % 2 ? 'red' : 'black', role: {knight: 'brute', ranger: 'archer', mage: 'caster', cleric: 'healer', paladin: 'brute', berserker: 'brute', rogue: 'archer', warlock: 'caster', bard: 'healer'}[q.cls] || 'brute', el: 'fire', head: i % 2}); f.tint = ELEMENT.fire.tint; }   // zealots, not adventurers
     f.px = f.x; f.py = f.y; run.foes.push(f);
   });
-  if (run.raid.door){ const tot = run.foes.reduce((a, f) => a + f.maxHp, 0); run.raid.door.hp = run.raid.door.max = Math.round(tot * .45); }
+  if (run.raid.door){ const tot = run.foes.reduce((a, f) => a + (f.doorHp || f.maxHp), 0); run.raid.door.hp = run.raid.door.max = Math.round(tot * .45); }      // (by the raiders' numbers, never our warband's own gear: iq-m5-276)
   if (vt >= 3){ run.raid.alarm = 0; logLine(run, 'The ward on the treasure room flares: raiders at the gate!', 'warn'); }
-  else logLine(run, `Raiders under ${(o.rival && o.rival.name) || 'a rival banner'} slip in at the gate.`, 'warn');
+  else logLine(run, o.ours ? `The warband slips in at the gate of ${(o.host && o.host.name) || 'the rival hall'}.` : `Raiders under ${(o.rival && o.rival.name) || 'a rival banner'} slip in at the gate.`, 'warn');
   return run;
 }
 /* the room plates the hall view shows, for the raid's replay */
@@ -3353,14 +3353,14 @@ function raiderAct(run, f){
     const [lx, ly] = R.loot;
     if (zoneOf(run, f) === 0 || Math.hypot(lx - f.x, ly - f.y) > 1.3){ travel(run, f, lx, ly, sp, {near: 1}); return; }
     f.anim.work = 'rummage'; f.loot += DT;
-    if (f.loot > 5){ f.carry = true; f.phase = 'out'; f.anim.work = null; logLine(run, 'A raider fills a sack and runs for the stairs.', 'bad'); }
+    if (f.loot > 5){ f.carry = true; f.phase = 'out'; f.anim.work = null; logLine(run, R.ours ? `${f.name} fills a sack and runs for the stairs.` : 'A raider fills a sack and runs for the stairs.', R.ours ? 'gold' : 'bad'); }
     return;
   }
   // out: up the stairs, through the hall and away down the road
   const [ex, ey] = P.entry;
   if (zoneOf(run, f) === 0 && Math.hypot(ex + .5 - f.x, ey + .5 - f.y) < 1.1){
     R.escaped.push(f); run.foes = run.foes.filter(q => q !== f);
-    logLine(run, f.carry ? 'A raider gets away with a sack of the guild\'s things.' : 'A raider flees empty-handed.', f.carry ? 'bad' : ''); return; }
+    logLine(run, R.ours ? (f.carry ? `${f.name} gets out with a sack of their things.` : `${f.name} gets out empty-handed.`) : f.carry ? 'A raider gets away with a sack of the guild\'s things.' : 'A raider flees empty-handed.', f.carry ? (R.ours ? 'gold' : 'bad') : ''); return; }
   travel(run, f, ex + .5, ey + .5, sp, {near: .9});
 }
 /* a raider fights whoever is in front of them: in reach, they strike; out of reach, they close in (archers keep their distance) */
@@ -3414,7 +3414,7 @@ export function raidStep(run){
   }
   // the raiders lose heart when half of them are down, and nobody stays past the bells
   const down = run.foes.filter(f => !f.alive).length + R.sealed.length;
-  if (!R.retreat && (down*2 >= R.total || run.t > 240)){ R.retreat = true; for (const f of run.foes) if (f.alive && f.phase === 'in'){ f.phase = 'out'; f.maze = 0; } if (raiders.length) logLine(run, 'The raiders break and run for the gate!', 'gold'); }
+  if (!R.retreat && (down*2 >= R.total || run.t > 240)){ R.retreat = true; for (const f of run.foes) if (f.alive && f.phase === 'in'){ f.phase = 'out'; f.maze = 0; } if (raiders.length) logLine(run, R.ours ? 'The warband breaks and runs for the gate!' : 'The raiders break and run for the gate!', R.ours ? 'warn' : 'gold'); }
   for (const f of run.foes) if (f.alive) raiderAct(run, f);
   // traps in the approach: a raider who steps on one makes a saving throw or takes a fifth of their health
   for (const tr of d.traps){ tr.sprung -= DT; tr.got = tr.got || {}; for (const f of run.foes) if (f.alive && tr.sprung <= 0 && !tr.got[f.id] && Math.hypot(tr.x - f.x, tr.y - f.y) < .55){ tr.sprung = 2.5; tr.got[f.id] = 1;
@@ -3438,8 +3438,8 @@ function finishRaid(run){
   const carried = R.escaped.filter(f => f.carry).length, raiders = R.total;
   const fell = run.foes.filter(f => !f.alive && !R.escaped.includes(f));
   const won = carried === 0;
-  logLine(run, won ? 'The raid is beaten off.' : `The raiders get away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of the guild's things.`, won ? 'gold' : 'bad');
-  run.result = {won, raiders, carried, share: raiders ? carried / raiders : 0, fallen: fell.map(f => ({cls: f.cls, lv: f.lv})), sealed: R.sealed.map(f => ({cls: f.cls, lv: f.lv})), time: run.t,
+  logLine(run, R.ours ? (won ? 'The warband is beaten off.' : `The warband gets away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of their things.`) : won ? 'The raid is beaten off.' : `The raiders get away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of the guild's things.`, (won !== !!R.ours) ? 'gold' : 'bad');
+  run.result = {won, raiders, carried, share: raiders ? carried / raiders : 0, fallen: fell.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), sealed: R.sealed.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), time: run.t,
     downed: run.heroes.filter(h => h.downed).map(h => h.name), alarm: R.alarm, door: R.door ? R.door.hp <= 0 : null,
     grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100]))};
   run.events.push({type: 'end', result: run.result});

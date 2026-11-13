@@ -98,6 +98,8 @@ import { campWatch, campLine } from '../sim/campnight.js';
 import { SERVICE_USE } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { makersSheet } from './makerssheet.js';
+import { raidsSheet, raidAskCard } from './raidsheet.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
+import { warReplay, warLive, raidsMode, setRaidsMode, raidingOpen, RAIDS_MODES, RAIDS_WORD } from '../sim/warband.js';
 import { treasuryTab, worksSheet, auctionSheet, gamesSheet, commissionSheet, crusadeBlocks } from './treasurysheet.js';
 import { patronBlocks } from './treasury2sheet.js';
 import { TOWNS } from '../world/towns.js';
@@ -223,7 +225,7 @@ function raiseNow(G){ if (G.project) return null; const opt = {materials: G.char
    rival's request still open, the rival guild it names, a dungeon, a town, one of the guild's heroes, else the quest book
    for a quest or a tale, NOTICES for an urgent notice. null when it names nothing that has a sheet. View only */
 const FEED_SUBJ = new WeakMap();
-function feedSubject(G, f){ if (!f || f.replay != null) return null; if (FEED_SUBJ.has(f)) return FEED_SUBJ.get(f);
+function feedSubject(G, f){ if (!f || f.replay != null || f.war != null) return null; if (f.raids) return {k: 'raids', tip: 'raids'}; if (FEED_SUBJ.has(f)) return FEED_SUBJ.get(f);
   const t = String(f.text || ''), R = G.realm, has = n => n && n.length > 3 && t.includes(String(n).replace(/^The /, '')); let s = null;
   if (R.request && /asks a favour|request/i.test(t) && has(R.request.name)) s = {k: 'request', tip: 'request'};
   if (!s){ const S = SITES.filter(z => has(z.name)).sort((a, b) => b.name.length - a.name.length)[0]; if (S) s = {k: 'site', id: S.id, tip: 'site:' + S.id}; }
@@ -614,7 +616,8 @@ export class Hud {
     const add = (text, col, wd) => { for (const l of wrap(text, wd || w - 16)) rows.push({l, col}); };
     let lookAt = -1;
     if (RR){ const up = RR.foes.filter(f => f.alive).length, def = RR.heroes.filter(hh => hh.alive && !hh.downed).length, last = RR.log[RR.log.length - 1];
-      add(`${this.raidAgain ? `REPLAY: ${this.raidAgain.name.toUpperCase()}, ${onDay(this.raidAgain.day, G).toUpperCase()}` : 'RAID'}  ·  ${up} raider${up === 1 ? '' : 's'} in the hall  ·  ${def} defender${def === 1 ? '' : 's'} standing`, '#ff9a8a'); if (last) add(last.text, CREAM);
+      if (RR.raid && RR.raid.ours){ const hn = ((RR.raid.host || {}).name || 'A RIVAL').toUpperCase(); add(`${this.raidAgain && this.raidAgain.replay ? 'REPLAY: ' : ''}THE WARBAND AT ${hn}'S HALL  ·  ${up} of it inside  ·  ${def} defender${def === 1 ? '' : 's'} standing`, GOLD); if (last) add(last.text, CREAM); }      // our raid on a rival's hall (iq-m5-276)
+      else add(`${this.raidAgain ? `REPLAY: ${this.raidAgain.name.toUpperCase()}, ${onDay(this.raidAgain.day, G).toUpperCase()}` : 'RAID'}  ·  ${up} raider${up === 1 ? '' : 's'} in the hall  ·  ${def} defender${def === 1 ? '' : 's'} standing`, '#ff9a8a'); if (last) add(last.text, CREAM);
       if (this.raidLook){ lookAt = rows.length; add(this.raidLook.who ? `Following ${this.raidLook.who}. Drag to look around.` : 'Looking around. Tap someone to follow them.', DIM, w - 26 - textWidth('FOLLOW THE RAID') - 12); } }
     else if (P){ const R = ROOMS[P.room], left = Math.max(0, (P.days - P.done) / buildSpeed(G)); add(`Building ${R.name}${P.tier > 1 ? ', tier ' + P.tier : ''}`, CREAM, w - 90); bar = {left, f: Math.min(1, P.done / P.days)}; }
     else { const c = hallCondition(G), st = hallStage(G); add(c === 0 ? `${STAGES[0]}. ${CONDITION_HINT[0]}` : `${STAGES[st]}. The great hall is ${CONDITION[c].toLowerCase()}.${c < 5 ? ' ' + CONDITION_HINT[c] : ''}`, c < 2 ? '#c8a878' : FAINT); }
@@ -647,7 +650,7 @@ export class Hud {
     this.threatChip(g, W, cy, 'hallmap'); const ey = cy - (this.threat() ? PP : 0), eh = this.eventChip(g, W, ey) || 0;
     const chipTop = eh ? ey - 1 : this.threat() ? cy - 1 : null;      // the note sits clear above the chips (iq-m5-076: the raid's note lay over them on a Pro Max)
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('unit:')){ const id = t.id.slice(5), uid = /^\d+$/.test(id) ? +id : id; this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onRaidFollow && this.onRaidFollow(uid), fig: true}); } else if (String(t.id).startsWith('hallnpc:')){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onNpc && this.onNpc(id), tip: 'hallPeople', fig: true}); } else if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n), fig: true}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fig: true, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
-    epicAskCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); this.welcomeCard(g, W, H, y0 + ph + 6);
+    epicAskCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); this.welcomeCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('hall', 'Drag to look around. Tap a hero to follow them.');
     if (this.note){ const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), ny = (chipTop != null ? chipTop - 4 : Math.min(fTop - 4, navY - 24)) - th;
@@ -783,6 +786,14 @@ export class Hud {
           nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
           T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
           this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.callSquads = v; save(); }, tip: v ? 'raidCall:on' : 'raidCall:off'}); });
+        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
+    // raids on rival halls (iq-m5-276, the M6 design's 5A): ASK ME, THE STEWARD'S, NEVER
+    { const M0 = raidsMode(G), dl = wrap(({ask: 'The Steward asks on a card before the warband rides (when a guild that took from us can be raided back, or a scouted hall is thinly held); you can always ride from RAIDS.', steward: 'The Steward sends the warband himself, only against guilds that count us Rival or Nemesis, never while the hall is threatened, and sends scouts first.', never: 'No raids on rival halls: the warband never rides.'})[M0] + (raidingOpen(G) ? '' : ' (Raiding opens at rank C.)'), w - 20);
+      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'RAIDS', x + 10, by, DIM, 'left', 'raidsCharter'); const yy = by + 10, bw = Math.floor((w - 28) / 3);
+        RAIDS_MODES.forEach((v, i) => { const bx = x + 10 + i*(bw + 4), sel = M0 === v;
+          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
+          T(g, fit(RAIDS_WORD[v], bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
+          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { setRaidsMode(G, v); save(); }, tip: 'raids:' + v}); });
         dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
     // who builds and hires (round 3, 28 Oct): the Steward by the Purse, or the player alone
     { const on = C.stewardBuilds !== false, dl = wrap(on ? 'The Steward builds rooms (your queue first) and hires recruits by the Purse, keeping a week of wages and upkeep in hand.' : 'Only you start building work and hire recruits; the Steward builds only what you queue. Wages, upkeep and repairs are still paid.', w - 20);
@@ -1506,6 +1517,7 @@ export class Hud {
     } else if (m.k === 'fitpick'){ fitSheet(this, g, x, y, w, h, closeBtn);      // (iq-m5-216)
     } else if (m.k === 'keeper'){ keeperSheet(this, g, x, y, w, h, closeBtn);      // the person in charge of a place (iq-m5-115)
     } else if (m.k === 'life'){ lifeSheet(this, g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'raids'){ raidsSheet(this, g, x, y, w, h, closeBtn);      // RAIDS (iq-m5-276)
     } else if (m.k === 'makers'){ makersSheet(this, g, x, y, w, h, closeBtn, para);      // Larkspire's makers (iq-m5-219)
     } else if (m.k === 'svcs'){ svcsSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'svc'){ svcSheet(this, g, x, y, w, h, closeBtn, para);
@@ -1583,7 +1595,7 @@ export class Hud {
     if (this.sceneLive && this.scenePlace === place && !this.watchScene){ const txt = `${this.sceneLive.toUpperCase()}  ·  WATCH`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x0 = 8, ry = chipTop + 2 - PP - (ch - 14);
       g.fillStyle = '#0c0a12'; g.fillRect(x0, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x0 + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x0 + 1, ry, 3, ch);
       CL.forEach((l, i) => T(g, l, x0 + 8, ry + 4 + i*10, GOLD)); this.hits.push({x: x0, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { this.sceneBack = {k: 'town', place}; this.watchScene = true; this.modal = null; }}); this.tallLast(); chipTop = ry - 2; }
-    epicAskCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6);
+    epicAskCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('town', 'Tap a hero to follow them.');
     this.drawNote(g, W, Math.min(navY - 26, chipTop));
@@ -1661,7 +1673,7 @@ export class Hud {
     const C = this.squadCardGeom(W, bottom); if (!C) return bottom; const {q, x, y, w, h, L1, L2, L3} = C, G = this.guild, list = fixSquads(G).list;
     panel(g, x, y, w, h); g.fillStyle = q.cols[0]; g.fillRect(x + 8, y + 5, 4, 9); g.fillStyle = q.cols[1]; g.fillRect(x + 9, y + 8, 2, 3);
     this.tipT(g, `FOLLOWING ${q.name.toUpperCase()}`, x + 16, y + 5, GOLD, 'left', 'followSquad');
-    const st = {hall: 'AT THE HALL', mending: 'MENDING', camp: 'CAMPED', dungeon: 'IN A DUNGEON', work: 'AT THEIR WORK', road: 'ON THE ROAD'}[squadState(G, q)] || '';
+    const st = {hall: 'AT THE HALL', mending: 'MENDING', camp: 'CAMPED', dungeon: 'IN A DUNGEON', work: 'AT THEIR WORK', road: 'ON THE ROAD', raid: 'ON A RAID'}[squadState(G, q)] || '';
     T(g, st, x + w - 8, y + 5, DIM, 'right');
     let ly = y + 16; L1.forEach(l => { T(g, l, x + 8, ly, CREAM); ly += 10; }); L2.forEach(l => { T(g, l, x + 8, ly, DIM); ly += 10; });
     if (L3.length){ this.tipHit(x + 6, ly - 2, w - 12, L3.length*10 + 2, 'squadQuests'); L3.forEach(l => { T(g, l, x + 8, ly, FAINT); ly += 10; }); }
@@ -2191,7 +2203,7 @@ export class Hud {
     if (fLast){ const col = fLast.bad ? '#ff9a8a' : fLast.good ? GREEN : '#cfc6e4'; g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach((l, i) => T(g, l, 8, navY - fh + 3 + Math.round((fh - fl.length*10 - 8)/2) + i*10, col)); this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
     const chipsTop = this.hits.slice(h0).reduce((m, h) => h.y + h.h < navY - fh - 2 ? Math.min(m, h.y) : m, 1e9);
     if (sqC) this.squadCard(g, W, sqB);
-    if (!this.catchUp){ epicAskCard(this, g, W, H, cardB + 4); this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); this.welcomeCard(g, W, H, cardB + 4); }
+    if (!this.catchUp){ epicAskCard(this, g, W, H, cardB + 4); this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); this.welcomeCard(g, W, H, cardB + 4); if (!this.deciding) raidAskCard(this, g, W, H, cardB + 4); }
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.drawNote(g, W, Math.min(sqC ? sqC.y - 4 : 1e9, navY - 4 - fh - CHS, chipsTop + 4, fc ? fc.y - 4 : fb ? fb.y - 4 : 1e9));      // (above a followed squad's card, and the FIND THE COMPANY button)
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
@@ -2742,10 +2754,10 @@ export class Hud {
     const F = this.guild.realm.feed; panel(g, x, y, w, h, 'REALM FEED'); closeBtn();
     let ly = y + 14; const rows = [];
     // the realm's calendar (31 Oct): each day's lines under its date, "3 Thawmoot", instead of a Day N column
-    let last = null; for (let i = 0; i < F.length; i++){ const f = F[i],      /* oldest at the top, the newest at the foot (the user, 11 Nov) */ col = f.bad ? '#ff9a8a' : f.good ? GREEN : '#cfc6e4', rep = f.replay != null && (raidReplay(this.guild, f.replay) || ((this.guild.realm.raids || {}).live || {}).start === f.replay) ? f.replay : null, sj = !rep && FEED_LIVE(this.guild, feedSubject(this.guild, f)) ? feedSubject(this.guild, f) : null; const ln = wrap(f.text, w - 36 - (rep ? textWidth('WATCH REPLAY') + 18 : sj ? 12 : 0));      // a raid kept to be watched again: WATCH REPLAY beside its line (iq-m5-136)
+    let last = null; for (let i = 0; i < F.length; i++){ const f = F[i],      /* oldest at the top, the newest at the foot (the user, 11 Nov) */ col = f.bad ? '#ff9a8a' : f.good ? GREEN : '#cfc6e4', rep = f.replay != null && (raidReplay(this.guild, f.replay) || ((this.guild.realm.raids || {}).live || {}).start === f.replay) ? f.replay : f.war != null && (warReplay(this.guild, f.war) || (warLive(this.guild) || {}).at === f.war) ? 'w' + f.war : null,      /* (our warband's raid on a rival's hall, iq-m5-276) */ sj = !rep && FEED_LIVE(this.guild, feedSubject(this.guild, f)) ? feedSubject(this.guild, f) : null; const ln = wrap(f.text, w - 36 - (rep ? textWidth('WATCH REPLAY') + 18 : sj ? 12 : 0));      // a raid kept to be watched again: WATCH REPLAY beside its line (iq-m5-136)
       if (f.day !== last){ last = f.day; rows.push([onDay(f.day, this.guild).toUpperCase(), null, FAINT, null]); } rows.push([null, ln, col, f.col, rep, sj]); }
     const fm = this.modal, WA = feedWatchRow(this, g, x, w); if (WA){ WA.draw(ly); ly += WA.h; }      // WATCH AGAIN on top, kept still above the list (iq-m5-192)
-    this.scrollBlocks(g, 'feed', rows.map(([d, ln, col, dot, rep, sj]) => d ? {h: 12, draw: by => { T(g, d, x + 10, by + 1, GOLD); g.fillStyle = '#3a3448'; g.fillRect(x + 14 + textWidth(d), by + 4, Math.max(0, w - 24 - textWidth(d) - 4), 1); }} : (rep ? {h: Math.max(ln.length*10 + 3, 18), draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); const live = ((this.guild.realm.raids || {}).live || {}).start === rep, lb = live ? 'WATCH' : 'WATCH REPLAY', cw0 = textWidth(lb) + 12; chip(this, g, x + w - 10 - cw0, by - 2, lb, () => { if (live) this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}); else this.onWatchRaid && this.onWatchRaid(rep); }); this.withTip(live ? 'raids' : 'raidReplay'); }} : {h: ln.length*10 + 3, draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col));
+    this.scrollBlocks(g, 'feed', rows.map(([d, ln, col, dot, rep, sj]) => d ? {h: 12, draw: by => { T(g, d, x + 10, by + 1, GOLD); g.fillStyle = '#3a3448'; g.fillRect(x + 14 + textWidth(d), by + 4, Math.max(0, w - 24 - textWidth(d) - 4), 1); }} : (rep ? {h: Math.max(ln.length*10 + 3, 18), draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); const war = typeof rep === 'string', live = war ? (warLive(this.guild) || {}).at === +rep.slice(1) : ((this.guild.realm.raids || {}).live || {}).start === rep, lb = live ? 'WATCH' : 'WATCH REPLAY', cw0 = textWidth(lb) + 12; chip(this, g, x + w - 10 - cw0, by - 2, lb, () => { if (war) return this.onWatchWar && this.onWatchWar(+rep.slice(1), live); if (live) this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}); else this.onWatchRaid && this.onWatchRaid(rep); }); this.withTip(live ? 'raids' : 'raidReplay'); }} : {h: ln.length*10 + 3, draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col));
         if (sj){ T(g, '›', x + w - 14, by, GOLD, 'right'); this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: ln.length*10 + 3, fn: () => this.open(Object.assign({}, sj, {tip: undefined, prev: fm})), tip: sj.tip || undefined, go: sj.k}); } }})), x, ly, w, y + h - 8, {bottom: true});      // (a line opens what it is about, iq-m5-184; scrolled, newest at the foot, iq-m5-203)
     if (!rows.length && !WA) para('Nothing has happened yet.', x + 10, ly, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});

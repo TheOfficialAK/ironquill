@@ -118,7 +118,7 @@ export function visitWeather(g, site, seed){
 export const visitSeed = (g, site, k) => hashSeed(site.id, k || 0, (g.realm.sites[site.id] || {}).visits || 0, g.realm.seed, (g.clock || 0) | 0) >>> 0;
 
 /* the Company as it can set out now (fit members and stand-ins), or null with the reason */
-function fieldable(g, place){
+export function fieldable(g, place){
   const H = n => g.heroes[n], T = g.realm.trip;
   if (place && place !== 'hall' && T){
     // away from the hall the Company can only set out with who is there: nobody walks in from the hall to stand in
@@ -237,7 +237,7 @@ export function pickWhen(g){
    stands (on foot only; a coach, boat or ship goes on to its stop, a journey to the healers too); decided once a pick */
 function reroute(g, T){
   const N = nextStop(g); if (!N || N.looked === T.start) return false; N.looked = T.start;
-  if (T.phase !== 'out' || T.kind !== 'move' || T.mend || T.turned || !T.from || !T.path || !T.path.length || T.dest === N.place || sceneNow(g)) return false;
+  if (T.phase !== 'out' || T.kind !== 'move' || T.mend || T.turned || T.raid != null || !T.from || !T.path || !T.path.length || T.dest === N.place || sceneNow(g)) return false;
   const legs = T.legs || []; if (legs.some(L => L.mode !== 'foot' && L.mode !== 'camp')) return false;
   const f = movedFrac(T, g.clock), l = legAt(legs, f).l; if (l <= .02 || l >= .98) return false;
   const walk = legs.length ? legs.filter(L => L.mode !== 'camp').reduce((a, L) => a + (L.h || 0), 0) : (T.end - T.start)/HOUR, backH = Math.max(.3, walk*l);
@@ -433,6 +433,7 @@ export function tripStep(g){
     if (place === 'hall') noteHome(g, (T.party || []).concat(T.carry || []));      // (home after a long trip: for the talk, iq-m5-202)
     Object.assign(T, {phase: 'home', place, arrived: g.clock, restUntil: g.clock + rest*HOUR, readyAt: g.clock + (rest + stay)*HOUR, why: base && !smith ? base.why : T.mend ? `rests at ${placeName(place)} while the wounded are tended` : smith ? 'has its gear mended' : stay ? `stays in ${placeName(place)}${(w => w ? ' ' + w : '')(purposeWords(g, T.purpose))}` : `rests at ${placeName(place)}`});
     if (smith){ wearHour(g); const sp = mendSpot(g, (T.party || [])[0]); T.why = `has its gear mended by ${sp.by}`; }      // the smith's pace from now
+    if (T.raid != null && T.raidEnd){ T.readyAt = Math.max(T.readyAt, T.raidEnd + 6*HOUR); T.restUntil = Math.max(T.restUntil || 0, T.raidEnd); T.why = 'waits at the edge of the rival\'s hall with the warband'; }      // a warband's ride (sim/warband.js): it waits for the raid and rests after it
     if (base && base.tended.length) R.feed.push({day: dayNo(g), text: `At ${isCamp(place) ? 'the forward camp' : 'the chapter house'} the wounds of ${listNames(base.tended)} are cleaned and dressed.`, good: true});
     if (place === 'hall'){ fixCompany(g).since = 0; T.carry = []; unpackHall(g); }      // home: the pack is unpacked into the stash (sim/pack.js)
     else if (base && isCamp(place)) unpackCamp(g);      // at the forward camp, the gear goes into its small stash (a chapter house keeps none: the pack stays with the Company)
@@ -479,6 +480,14 @@ function moveTo(g, place, dest, party, carry, stand, why, asked, mend){
   if (mend) R.trip.mend = true;      // to the healers: the stay there is the rest and the mending, no more
   payFare(g, path);
   R.feed.push({day: dayNo(g), text: `The Company sets out for ${placeName(dest)}${howGo(path)}${why ? `: ${why}` : asked ? ', as you asked' : ''}.`});
+}
+/* the warband's ride on a rival's hall (iq-m5-276, sim/warband.js launchRaid): the Company on the road to the hall's edge
+   with nothing befalling it on the way (it keeps off the roads' business), then camped there until the raid is over and
+   rested; the player's pick waits for it (reroute leaves it be) */
+export function raidMove(g, place, dest, party, carry, stand, why, rivalId, raidEnd){
+  const R = g.realm; R.next = null; moveTo(g, place, dest, party, carry, stand, why, false);
+  const T = R.trip; T.events = []; T.raid = rivalId; T.raidEnd = raidEnd;
+  T.end = g.clock + legHours(g, T.path)*HOUR; return T;
 }
 /* the nearest place that can heal the wounded (the hall, or a town with a temple), when getting there and being tended
    is quicker than waiting where they are; else null */

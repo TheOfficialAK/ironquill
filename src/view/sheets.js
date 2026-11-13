@@ -58,6 +58,7 @@ export const SHEETS = {
   fame: {name: 'THE HALL OF FAME', tab: 'guild', from: ['collections', 'room']},
   annals: {name: 'THE ANNALS', tab: 'guild', from: ['collections']},      // the Guild's Annals, a page a month (iq-m5-266)
   houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guild', 'treasury>power'], often: true},
+  raids: {name: 'RAIDS', tab: 'guild', from: ['guild', 'rival', 'feed', 'hallmap']},      // rival halls, the warband and the war chest (iq-m5-276, view/raidsheet.js)
   handbook: {name: 'THE HANDBOOK', tab: 'guild', from: ['guild'], often: true},
   settings: {name: 'SETTINGS', tab: 'guild', from: ['guild']},      // the screen and the screensaver (iq-m5-203)
   banner: {name: 'THE BANNER', tab: 'guild', from: ['guild']},
@@ -131,6 +132,7 @@ export const GUILD_TILES = [
   ['notices', 'NOTICES', 'Work and news', 'notices'],
   ['wall', 'THE WALL', 'What the guilds say', 'wall'],
   ['houses', 'NOBLE HOUSES', 'Favour and the crusade', 'houses'],
+  ['raids', 'RAIDS', 'Rival halls and the war chest', 'raids'],      // (iq-m5-276)
   ['ranks', 'OTHER GUILDS', 'Rankings and rivals', 'rivals'],
   ['collections', 'COLLECTIONS', 'Bestiary, cabinet, deeds, fame', 'collections'],
   ['banner', 'BANNER', 'The name and the design', 'banner'],

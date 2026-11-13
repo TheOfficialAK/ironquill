@@ -64,6 +64,7 @@ import { perfWords } from './view/perform.js';      // the follow card's words f
 import { lifeHour } from './sim/life.js';
 import { worldDay, postHour } from './sim/changes.js';
 import { raidHour, vaultDay, fixVault, raidReplay, raidRoad } from './sim/vault.js';
+import { warReplay, warLive } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
 import { forgeDay } from './sim/forge.js';
 import { stewardDay } from './sim/steward.js';
 import { housesDay, housesHour } from './sim/houses.js';
@@ -364,6 +365,12 @@ function panRaid(sx, sy){ if (!raidRun) return; const d = raidRun.d, c = raidCam
   raidCam.follow = null; raidCam.free = [Math.max(2, Math.min(d.W - 2, c[0] - dX)), Math.max(2, Math.min(d.H - 2, c[1] - dY))]; if (raidRun) raidRun.cam = raidCam.free.slice(); }
 function watchRaid(at){ const E = raidReplay(guild, at); if (!E) return false;      // (iq-m5-197: a past raid can be watched while another is on; the live one again from its chip, watchLive)
   raidAgain = {E, t: 0, over: 0, live: ((guild.realm.raids || {}).live || {}).start ?? null}; raidRun = null; hud.open({k: 'hallmap'}); hud.banner = {text: 'THE RAID AGAIN', sub: `${E.name} at the gate, ${onDay(E.day, guild)}`, t: 0}; return true; }
+/* our warband's raid on a rival's hall (iq-m5-276, sim/warband.js): watched live from the moment it is at (its kept inputs
+   replayed from the start, brought to now) or again as a replay; played on the rival's own hall, built from the inputs */
+function watchWar(at, live){ const B = warLive(guild), E0 = live && B && B.at === at ? B : warReplay(guild, at); if (!E0) return false;
+  const E = {at, day: E0.day || Math.floor(at/DAY) + 1, name: E0.name, cols: E0.cols, inputs: E0.inputs, ours: true, replay: !live};
+  raidAgain = {E, t: live ? Math.max(0, (guild.clock || 0) - at) : 0, over: 0, live: ((guild.realm.raids || {}).live || {}).start ?? null}; raidRun = null; hud.open({k: 'hallmap'});
+  hud.banner = {text: live ? 'THE WARBAND' : 'THE RAID AGAIN', sub: `At ${E.name}'s hall${live ? '' : ', ' + onDay(E.day, guild)}`, t: 0}; return true; }
 function raidView(dt = 0){
   const L = guild.realm.raids && guild.realm.raids.live; if (L && raidAgain && raidAgain.live !== L.start) raidAgain = null;      // a raid that begins puts a replay away; one chosen while it was on plays on
   const src = raidAgain ? raidAgain.E.inputs : L ? L.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null;
@@ -996,6 +1003,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   // is settling or the two saves are being swapped
   hud.onVersion = START.onVersion = () => checkUpdate({busy: () => catchUp ? 'time away is still being settled' : swapping ? 'the saves are being swapped' : null,
     save: () => { saveGuild(); try { localStorage.setItem(SAVE, localSnap()); } catch (e) {} saveHeard(); cloud.push(); }, flush: () => cloud.flush()});
+  hud.onWatchWar = (at, live) => watchWar(at, live);      // our warband's raid, live or again (iq-m5-276)
   hud.onWatchLive = () => { raidAgain = null; hud.raidAgain = null; raidRun = null; hud.open({k: 'hallmap'}); return true; };      // the raid under way, from any of its WATCH chips (iq-m5-197)      // a past raid watched again (iq-m5-136)
   // COMPANY (iq-m5-172, the UI redesign's A1; it took over FIND THE COMPANY, iq-m5-084, the user, 3 Nov: "tap to bring us
   // to where the company is ... instead of having to pan all the way back"): with the realm map following the Company, the

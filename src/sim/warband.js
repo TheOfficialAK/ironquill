@@ -1,0 +1,359 @@
+/* Raiding rival guilds' halls (iq-m5-276, M6.1; the M6 design signed off 13 Nov, docs/designs/m6-design.html, Part 1
+   choices 1A to 7A with the additions 26, 27, 30 and 31). From rank C the guild may ride on another guild's hall, as the
+   other guilds have long ridden on ours (sim/vault.js).
+   - Targets (1A): only guilds near the guild's strength (the Company's level against the best of theirs, RAID6.band), never
+     one far above, never one raided twice in four weeks (nobody farmed), never one under a truce or still protected. Each
+     comes with a scout's report: the hall's size, the guards seen, who is home and who is out on a real trip (their own
+     trip on the realm map; 30: a hall is weaker while its party is out), what the vault may hold. About one report in four
+     is off (one in ten with the War Room's charts), worse or better, never said which until the raid settles it (the
+     rumours' pattern, sim/tales.js).
+   - The warband (2A): the Company and up to two squads at home, four to twelve, with a sellsword band if one is hired
+     (sim/warchest.js). The Steward proposes it; you may leave a squad behind. The Company rides from where it rests and
+     the squads from the hall along the real roads, by day and camped at night; they meet at the rival's hall and go in
+     together. Seen on the realm map as the Company and the squads always are.
+   - Played (3A): on the rival's own hall, built by the Guild Quarter's generator (sim/hallgrid.js) at their size, in their
+     colours, by the raid engine (sim/run.js newRaid with `away`): their heroes at home defend it, ours are the raiders.
+     Settled from its seed when the warband sets out, like every scene, and played in step with the clock when it comes,
+     watched live or as a replay (the last RAID6.replays kept).
+   - Takings (4A): the rules of a raid on us: 15 to 35% of the gold above their safe reserve, 2 to 5 pieces best first, a
+     trophy for the hall and at most one relic off a podium; locked heirlooms never (a rival's are not in reach); renown
+     capped at about a week of wins (RAID_RENOWN_WINS). A raid beaten off costs a little renown and pride, wounds that
+     mend within a day, never a hero.
+   - The Charter's RAIDS (5A): ASK ME (the default), THE STEWARD'S or NEVER. The Steward raids only guilds that count us
+     Rival or Nemesis, never while the hall is threatened; asked, a card waits for your answer (time stands still).
+   - What follows (6A): the raided guild holds a grudge and may ride back within days (sim/vault.js raidHour reads
+     W.revenge); both sides are protected two days after a raid; after two raids each way a truce is offered on a card; a
+     guild that raided us can be raided back within three days to win back what it took (the countdown is R.stolen's).
+   - Captured banners (27) hang in the great hall; a rival who raids us and wins takes theirs back down.
+   Deterministic: every die on a stream of its own (warhour, warraid, warscout), so contracts and the life engine replay as
+   before; nothing here runs unless the guild has reached rank C. State g.realm.war, empty on an older save. */
+import { rng, hashSeed } from './rng.js';
+import { DAY, HOUR, dayNo, powerAt, rankIndex, gradeOfLevel, renownFor, capRarity, siteById, SITES, gainXp, xpNeed, perLevel } from './realm.js';
+import { avgLv, touchRival, standWord, rivalChat, rivalDeed } from './rivals.js';
+import { resolveRaid } from './run.js';
+import { RAID_RENOWN_WINS, fixVault } from './vault.js';
+import { guildLevel, injured, ROOMS } from './hall.js';
+import { makeItem } from './items.js';
+import { addToStash, tidy } from './guild.js';
+import { RELICS, gainRelic } from './relics.js';
+import { fixCompany, pathBetween, legHours, placeName } from './company.js';
+import { withNights, reversePath, hourOfClock } from './travel.js';
+import { fixSquads } from './squads.js';
+import { fieldable, raidMove } from './trip.js';
+import { guildCols, heraldryOf } from './heraldry.js';
+import { the } from './words.js';
+import { earn, spend } from './ledger.js';
+import { trePrice } from './treasury.js';
+import { chestPay, sellswordsFor, fortTier } from './warchest.js';
+import { whole } from './numfmt.js';
+
+export const RAID6 = {
+  rank: 3,                                   // rank C
+  band: [.78, 1.22],                         // their best heroes' level against the Company's: nobody far above, nobody farmed
+  farm: {days: 28, n: 1},                    // at most one raid on the same guild in four weeks
+  scout: {base: 40, wrong: .25, firm: .1, fresh: 2},      // a scout's fee (by the price scale), how often a report is off, with the War Room, days it stays fresh
+  band4: {min: 4, max: 12, squads: 2},
+  post: {share: .12, min: 2}, bell: 8,       // a rival hall's watch on post, and up to eight more who answer the bell (as ours, sim/vault.js RAID_TUNE)
+  protect: 2,                                // days both sides are left alone after a raid
+  revenge: {from: 2, to: 6},                 // a raided guild may ride back between these days
+  truce: {each: 2, days: 42},
+  take: {lo: .15, hi: .35, items: [2, 5]},
+  renown: {k: 2.4, lost: .6},                // a won raid about 2.4 contracts' renown at the grade; a lost one costs about .6 of one
+  ask: {hours: 12},                          // an unanswered card: the Charter's call after this many game hours
+  tune: 2.8,                                 // our heroes as raiders against the raid engine's foes (rough: equal numbers about two in five, half again as many about three in four; tools/raid276.mjs)
+  replays: 3, stay: 2,                       // raids kept to watch again; hours the warband gathers at the hall's edge
+  steward: {hour: 9, k: 1.05}};              // the Steward looks at the targets once a day; the warband he sends must read at least this strong
+export const RAIDS_MODES = ['ask', 'steward', 'never'];
+export const RAIDS_WORD = {ask: 'ASK ME', steward: 'THE STEWARD\'S', never: 'NEVER'};
+export const raidsMode = g => { const m = ((g && g.charter) || {}).raids; return RAIDS_MODES.includes(m) ? m : 'ask'; };
+export const setRaidsMode = (g, m) => { if (RAIDS_MODES.includes(m)){ g.charter = g.charter || {}; g.charter.raids = m; } };
+export const raidingOpen = g => rankIndex(((g && g.realm) || {}).rank || 'F') >= RAID6.rank;
+
+export function fixWar(g){
+  const R = g && g.realm; if (!R) return null;
+  const W = R.war || (R.war = {}), D = {scouts: {}, band: null, replays: [], log: [], banners: [], count: {}, truce: {}, revenge: {}, ask: null, cool: {}, asked: {}};
+  for (const k in D) if (W[k] === undefined) W[k] = D[k];
+  return W;
+}
+const feed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
+const listNames = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || 'nobody';
+const rivalsOf = g => ((g.realm.rivals || {}).list || []).filter(q => q.alive);
+export const rivalById = (g, id) => ((g.realm.rivals || {}).list || []).find(q => q.id === id) || null;
+
+/* ---------------------------------------------------------------- a rival's hall */
+/* where a guild's hall stands: Greywater's, or by the road at its home's crossing (the dungeon there is the landmark the
+   Company makes for; after the raid it camps by it as after a contract) */
+export function seatOf(q){ if (!q || q.home === 'town' || !q.home) return 'town'; const s = SITES.find(x => x.node === q.home && !x.dyn); return s ? s.id : 'town'; }
+export const seatName = q => { const p = seatOf(q); return p === 'town' ? 'Greywater' : `the road by ${the(placeName(p))}`; };
+/* the hall's size by how many heroes the guild keeps (its rooms by tier, the treasure room's level) */
+export function hallTier(q){ const n = (q.heroes || []).length; return n < 8 ? 1 : n < 16 ? 2 : n < 30 ? 3 : n < 50 ? 4 : 5; }
+export const HALL_WORD = ['a ruin', 'a small hall', 'a fair hall', 'a strong hall', 'a great hall', 'a seat of power'];
+export function rivalRooms(q){ const t = hallTier(q), out = {};
+  for (const id of ['barracks', 'tavern', 'infirmary', 'yard', 'archive', 'forge', 'armoury', 'chapel', 'vault', 'trophy', 'maproom']) out[id] = Math.min(ROOMS[id].cost.length, id === 'maproom' ? Math.min(3, t - 1) : id === 'vault' ? t : t);
+  return out; }
+/* their safe reserve (as ours, by the treasure room's level, in their own money) and what lies above it */
+const SAFE = [0, 1, 2.5, 5, 9, 15];
+export const rivalSafe = q => Math.round(SAFE[Math.min(5, hallTier(q))] * 1000 * powerAt(Math.max(1, avgLv(q))) / 720);
+export const rivalExposed = q => Math.max(0, (q.gold || 0) - rivalSafe(q));
+/* who of theirs is out on their own trip (their best four, the party the realm map shows), and who is home at a moment */
+export function outAt(q, t){ const T = q.trip; if (!T || T.end <= t || T.start > t) return []; return q.heroes.slice().map((h, i) => [h, i]).sort((a, b) => b[0].lv - a[0].lv || a[1] - b[1]).slice(0, 4).map(([, i]) => i); }
+export function homeAt(q, t){ const out = new Set(outAt(q, t)); return q.heroes.map((h, i) => [h, i]).filter(([, i]) => !out.has(i)); }
+/* their watch: on post, and up to RAID6.bell more who answer the bell (by level) */
+export function watchOf(q, t){ const H = homeAt(q, t).sort((a, b) => b[0].lv - a[0].lv || a[1] - b[1]), post = Math.max(RAID6.post.min, Math.round(q.heroes.length*RAID6.post.share));
+  return {post: Math.min(post, H.length), fight: H.slice(0, post + RAID6.bell), home: H.length}; }
+/* the strength we read a guild by: the level of its best heroes, and ours: the Company's */
+const topLv = q => { const hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, 6); return hs.length ? hs.reduce((a, h) => a + h.lv, 0)/hs.length : 0; };
+export function companyLv(g){ const C = fixCompany(g), n = C.members.filter(m => g.heroes[m]); return n.length ? n.reduce((a, m) => a + (g.heroes[m].lv || 1), 0)/n.length : guildLevel(g); }
+
+/* ---------------------------------------------------------------- targets */
+const raidsOn = (W, id, since) => W.log.filter(l => l.by === id && l.ours && l.at >= since).length;
+export function stolenBy(g, id){ const R = fixVault(g); return (R && R.stolen || []).find(s => s.by === id && s.until > (g.clock || 0)) || null; }
+/* why a guild cannot be raided now, or null */
+export function whyNot(g, q){
+  const W = fixWar(g), t = g.clock || 0; if (!q || !q.alive) return 'That guild is no more.';
+  if (!raidingOpen(g)) return 'Raiding rival halls opens at rank C.';
+  if (raidsMode(g) === 'never') return 'The Charter says NEVER to raids.';
+  if ((W.truce[q.id] || 0) > t) return `A truce holds with ${q.name} until ${dateIn(g, W.truce[q.id])}.`;
+  if ((W.cool[q.id] || 0) > t) return `${q.name} were raided lately: they are left alone two days.`;
+  if (q.heroes.length < 3) return `${q.name} have too few heroes to keep a hall worth riding on.`;
+  const ours = companyLv(g), theirs = topLv(q), rev = stolenBy(g, q.id);
+  if (!rev && theirs > ours*RAID6.band[1] + 3) return `${q.name} are far stronger than the Company.`;
+  if (!rev && theirs < ours*RAID6.band[0] - 3) return `${q.name} are far weaker: no honour in it.`;
+  if (!rev && raidsOn(W, q.id, t - RAID6.farm.days*DAY) >= RAID6.farm.n) return `The guild raided ${q.name} within four weeks: they are left alone a while.`;
+  return null;
+}
+const dateIn = (g, at) => { const h = Math.max(0, Math.round((at - (g.clock || 0))/HOUR)); return h < 24 ? `in ${h} hour${h === 1 ? '' : 's'}` : `in ${Math.round(h/24)} day${Math.round(h/24) === 1 ? '' : 's'}`; };
+/* every guild that might be raided: [{q, why, report, revenge, stand}] best first (the ones that took from us, then
+   Nemesis and Rival, then by how near their strength is) */
+export function raidTargets(g){
+  if (!g.realm || !g.realm.rivals) return []; const W = fixWar(g), ours = companyLv(g);
+  return rivalsOf(g).map(q => ({q, why: whyNot(g, q), report: W.scouts[q.id] || null, revenge: stolenBy(g, q.id), stand: standWord(q.stand || 0)}))
+    .filter(e => !e.why || e.revenge || e.report || (q => Math.abs(topLv(q) - ours) <= ours*.5 + 6)(e.q))
+    .sort((a, b) => (!!b.revenge - !!a.revenge) || (!!a.why - !!b.why) || ((a.q.stand || 0) - (b.q.stand || 0)) || Math.abs(topLv(a.q) - ours) - Math.abs(topLv(b.q) - ours)).slice(0, 12);
+}
+
+/* ---------------------------------------------------------------- scouts */
+export const scoutFee = g => trePrice(g, RAID6.scout.base, 1, 15);
+/* the household's scouts (or hired ones) ride to the hall and back with what they saw: the report comes when they are
+   back. Paid from the war chest first, then the coffers. Returns null, or why not */
+export function sendScouts(g, q, by){
+  const W = fixWar(g); if (!q || !q.alive) return 'That guild is no more.'; if (!raidingOpen(g)) return 'Raiding rival halls opens at rank C.';
+  const S = W.scouts[q.id]; if (S && S.at > (g.clock || 0)) return 'Scouts are already on their way.';
+  const fee = scoutFee(g); if (!chestPay(g, fee, `scouts to ${q.name}'s hall`)) return 'The coffers cannot pay the scouts.';
+  const hrs = Math.max(2, Math.round(legHours(g, pathBetween('hall', seatOf(q), g))*1.6)), t = g.clock || 0;
+  W.scouts[q.id] = {sent: t, at: t + hrs*HOUR, by: by || 'you', ready: false};
+  feed(g, `Scouts ride for ${q.name}'s hall by ${seatName(q)}; they will be back in about ${hrs} hours.`, {rival: q.id, col: q.banner.cols[0]});
+  return null;
+}
+/* what the scouts saw (truth now) and what they say (sometimes off) */
+function writeReport(g, q, S){
+  const t = g.clock || 0, r = rng(hashSeed('warscout', q.id, S.sent | 0, g.realm.seed)), Wt = watchOf(q, t), out = outAt(q, t), war = ((g.rooms || {}).maproom || 0) >= 4;
+  const truth = {home: Wt.home, post: Wt.post, fight: Wt.fight.length, out: out.length, back: out.length ? q.trip.end : null, site: out.length ? q.trip.site : null, vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
+  const off = r() < (war ? RAID6.scout.firm : RAID6.scout.wrong) ? (r() < .5 ? 'worse' : 'better') : null;      // worse: they are stronger than told; better: weaker
+  const k = off === 'worse' ? .7 : off === 'better' ? 1.35 : 1, kv = off === 'worse' ? 1.4 : off === 'better' ? .65 : 1;
+  const said = Object.assign({}, truth, {home: Math.max(1, Math.round(truth.home*k)), fight: Math.max(1, Math.round(truth.fight*k)), vault: Math.round(truth.vault*kv*(.85 + r()*.3))});
+  Object.assign(S, {ready: true, day: dayNo(g), seen: t, truth, said, off, src: war ? 'the War Room\'s scouts' : 'the scouts'});
+  return S;
+}
+/* a report in words, as the scouts tell it (never saying whether it is right) */
+export function reportLines(g, q, S){
+  if (!S) return ['No scouts have been to their hall. SEND SCOUTS to learn who is home and what the vault may hold.'];
+  if (!S.ready) return [`Scouts are on their way to ${seatName(q)}: back ${dateIn(g, S.at)}.`];
+  const s = S.said, age = Math.max(0, Math.round(((g.clock || 0) - S.seen)/HOUR)), old = age > RAID6.scout.fresh*24;
+  const L = [`${(S.src || 'the scouts').replace(/^./, c => c.toUpperCase())} saw it ${age < 2 ? 'just now' : age < 24 ? `${age} hours ago` : `${Math.round(age/24)} days ago`}${old ? ' (old news by now)' : ''}.`,
+    `${HALL_WORD[s.hall].replace(/^./, c => c.toUpperCase())} by ${seatName(q)}, a guild of ${s.size}. About ${s.home} at home, ${s.post} on watch, perhaps ${s.fight} who would answer the bell.`,
+    s.out ? `Their party of ${s.out} was out at ${the(placeName(s.site) || 'a dungeon')}, back ${dateIn(g, s.back)}${s.back < (g.clock || 0) ? ' (back by now)' : ''}.` : 'All of them were at home.',
+    `Their vault may hold about ${whole(s.vault)} gold above what is locked away.`];
+  return L;
+}
+
+/* ---------------------------------------------------------------- the warband */
+/* squads that could ride: at home, fit enough, not resting, not called to guard (the Steward picks the strongest) */
+function squadsFree(g){ const L = (fixSquads(g).list || []).filter(q => !q.trip && !q.resting && (g.clock || 0) >= (q.readyAt || 0) && !q.raidCall);
+  return L.map(q => ({q, fit: q.members.filter(n => g.heroes[n] && !injured(g, g.heroes[n]))})).filter(e => e.fit.length >= 3)
+    .sort((a, b) => b.fit.reduce((s, n) => s + g.heroes[n].lv, 0) - a.fit.reduce((s, n) => s + g.heroes[n].lv, 0) || a.q.id - b.q.id); }
+/* can the Company ride now, and who of it: at rest, not on an epic, not out on a contract */
+export function companyFree(g){
+  const T = g.realm.trip; if (T && T.phase !== 'home') return {why: T.phase === 'epic' ? 'The Company is on an epic journey.' : 'The Company is out on the road or in a dungeon; it can ride once it rests.'};
+  const F = fieldable(g, T ? T.place || 'hall' : 'hall'); if (!F.names) return {why: `The Company ${F.why || 'cannot set out yet'}.`};
+  return {names: F.names, place: T ? T.place || 'hall' : 'hall', carry: (F.hurt || []).slice(), stand: F.stand || {}};
+}
+/* the Steward's proposal: the Company and up to two squads, four to twelve; skip: squad ids left behind by the player */
+export function proposeWarband(g, q, skip){
+  const C = companyFree(g); if (!C.names) return {why: C.why};
+  const sk = new Set(skip || []), sq = squadsFree(g).filter(e => !sk.has(e.q.id)), names = C.names.slice(), squads = [];
+  for (const e of sq){ if (squads.length >= RAID6.band4.squads) break; const room = RAID6.band4.max - names.length; if (room < 3) break; const take = e.fit.slice(0, room); names.push(...take); squads.push({id: e.q.id, name: e.q.name, names: take}); }
+  const sell = sellswordsFor(g);
+  return {names, company: C.names, squads, place: C.place, carry: C.carry, stand: C.stand, sell, size: names.length + (sell ? sell.n : 0), all: sq.map(e => ({id: e.q.id, name: e.q.name, n: e.fit.length}))};
+}
+/* how strong the warband reads against the hall (a rough reckoning, never the fight itself): >1 the warband the stronger */
+export function readOdds(g, q, P, S){
+  const t = g.clock || 0, Wt = watchOf(q, t), said = S && S.ready ? S.said : null, fight = said ? said.fight : Wt.fight.length;
+  const theirLv = said ? (said.best || topLv(q)) : topLv(q), us = P.names.reduce((a, n) => a + powerAt(g.heroes[n].lv || 1), 0) + (P.sell ? P.sell.n*powerAt(Math.max(1, guildLevel(g) - 2)) : 0);
+  const them = Math.max(1, fight) * powerAt(Math.max(1, Math.round(theirLv*.92))) * (1.12 + .03*hallTier(q));
+  return us / them;
+}
+export const oddsWord = k => k >= 1.5 ? 'good odds' : k >= 1.1 ? 'fair odds' : k >= .8 ? 'an even fight' : 'long odds';
+/* our heroes as raiders: their strength by their gear against what their level expects (a little either way) */
+function raiderOf(g, n){ const h = g.heroes[n], G = h.gear || {}, P = ['weapon', 'chest', 'helm', 'offhand', 'gloves', 'boots'].map(k => G[k] ? G[k].power || 0 : 0).filter(Boolean),
+  want = powerAt(h.lv || 1), have = P.length ? P.reduce((a, b) => a + b, 0)/P.length : want*.8;
+  return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(G)), k: Math.round(Math.max(.85, Math.min(1.2, have/want))*RAID6.tune*100)/100, ours: true}; }
+/* the raid's inputs at the hour it comes: their hall, their heroes at home, our warband (sim/run.js newRaid) */
+export function raidInputs(g, q, P, at){
+  const hr = Math.floor((at % DAY)/HOUR), night = hr < 6 || hr >= 22, Wt = watchOf(q, at), t = hallTier(q), lv = Math.max(1, Math.round(avgLv(q)));
+  const defenders = Wt.fight.map(([h, i], k) => ({name: h.name || `${q.name.split(' ').pop()} ${h.cls} ${i + 1}`, cls: h.cls, lv: h.lv || 1, xp: 0, perks: [], acumen: Math.min(.9, .5 + (q.know || .4)*.4), traits: [], mood: .1, gear: undefined,
+    post: k < Wt.post ? 'guard' : night ? 'sleep' : 'home', room: k < Wt.post ? 'vault' : night ? 'barracks' : ['great', 'tavern', 'yard', 'forge'][k % 4]}));
+  const before = fixWar(g).log.filter(l => l.by === q.id && l.ours).length, pct = 12 + 2*t + 2*Math.min(3, t) - Math.min(12, 4*before) - (night ? 3 : 0);
+  const raiders = P.names.map(n => raiderOf(g, n)).concat(P.sell ? P.sell.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, sell: true})) : []);
+  return {seed: hashSeed('warraid', q.id, at | 0, g.realm.seed) >>> 0, level: lv, rank: q.rank || 'F', rooms: rivalRooms(q), hall: {}, vt: Math.min(5, t), defenders, wardens: [], raiders,
+    rival: {id: 'us', name: '«G»', cols: guildCols(g).slice(), ours: true}, host: {id: q.id, name: q.name, cols: q.banner.cols.slice(), charge: q.banner.charge}, away: true, ours: true,
+    potions: 4, charter: {}, bonds: {}, home: {mult: Math.max(1, Math.min(1.4, 1 + pct/100)), pct: Math.max(0, Math.min(40, pct))}};
+}
+/* the warband sets out (the player's RIDE, or the Steward's): the Company on the road to the hall's edge, the squads from
+   the hall, the raid settled now from its seed, played when they get there. Returns null, or why not */
+export function launchRaid(g, q, o){
+  o = o || {}; const W = fixWar(g), why = whyNot(g, q); if (why && !stolenBy(g, q && q.id)) return why;
+  if (!q || !q.alive) return 'That guild is no more.';
+  if (W.band) return 'A warband is already out.';
+  const RR = g.realm.raids || {}; if (RR.plan || RR.live) return 'Raiders are coming for our own hall: the warband stays to defend it.';
+  const P = proposeWarband(g, q, o.skip); if (!P.names) return P.why;
+  if (P.names.length + (P.sell ? P.sell.n : 0) < RAID6.band4.min) return `A warband needs at least ${RAID6.band4.min}.`;
+  const seat = seatOf(q), t0 = g.clock || 0;
+  // the Company's road (no road events on a warband's ride: it keeps off the roads' business) and the squads'
+  const cPath = withNights(pathBetween(P.place, seat, g), hourOfClock(t0)), cAt = t0 + legHours(g, cPath)*HOUR;
+  const sq = P.squads.map(s => { const raw = pathBetween('hall', seat, g), path = withNights(raw, hourOfClock(t0)); return Object.assign({}, s, {raw, path, arrive: t0 + legHours(g, path)*HOUR}); });
+  const at = Math.max(cAt, ...sq.map(s => s.arrive)) + RAID6.stay*HOUR;
+  const inputs = raidInputs(g, q, P, at), run = resolveRaid(inputs), res = run.result, end = at + res.time + 2;
+  raidMove(g, P.place, seat, P.company, P.carry, P.stand, `rides with the warband on ${q.name}'s hall`, q.id, end);
+  for (const s of sq){ const Q = fixSquads(g).list.find(z => z.id === s.id); if (!Q) continue; const back = withNights(reversePath(s.raw), hourOfClock(end)), bh = legHours(g, back);
+    Q.trip = {raid: q.id, dest: seat, party: s.names.slice(), seed: inputs.seed, start: t0, arrive: s.arrive, done: end, end: end + bh*HOUR, path: s.path, legs: s.path.legs || null, legsB: back.legs || null, pathB: back, settled: true, order: 'raid'}; }
+  if (P.sell) P.sell.used = true;
+  W.band = {by: q.id, name: q.name, cols: q.banner.cols.slice(), seat, start: t0, at, end, names: P.names.slice(), company: P.company.slice(), squads: P.squads.map(s => s.id), sell: P.sell ? P.sell.n : 0, inputs, result: res, report: W.scouts[q.id] ? W.scouts[q.id].off || 'right' : null, by_: o.by || 'you', live: false};
+  W.asked[q.id] = t0; W.ask = null;
+  feed(g, `«G»'s warband rides on ${q.name}'s hall by ${seatName(q)}: ${listNames(P.company)}${P.squads.length ? ` with ${listNames(P.squads.map(s => s.name))}` : ''}${P.sell ? ` and ${P.sell.n} sellswords` : ''}, ${P.names.length + (P.sell ? P.sell.n : 0)} in all. They should be at the gate ${dateIn(g, at)}.`, {rival: q.id, col: q.banner.cols[0]});
+  touchRival(g, q, -3, 'raid', 'A warband of «G» was seen riding on their hall.');
+  return null;
+}
+/* where the warband is: 'ride' (the Company and the squads on the roads), 'live' (in the hall), null with none */
+export function bandNow(g){ const W = g.realm && g.realm.war, B = W && W.band; if (!B) return null; const t = g.clock || 0; return t < B.at ? 'ride' : 'live'; }
+
+/* ---------------------------------------------------------------- the hour */
+export function warHour(g){
+  const W = fixWar(g); if (!W) return; const t = g.clock || 0;
+  for (const [id, S] of Object.entries(W.scouts)){ if (!S.ready && t >= S.at){ const q = rivalById(g, +id); if (!q || !q.alive){ delete W.scouts[id]; continue; }
+      writeReport(g, q, S); feed(g, `The scouts are back from ${q.name}'s hall: ${S.said.home} at home, ${S.said.out ? `a party of ${S.said.out} out` : 'nobody out'}, a vault worth the ride. The report is on RAIDS.`, {rival: q.id, col: q.banner.cols[0], raids: true}); }
+    if (S.ready && t - S.seen > 10*DAY) delete W.scouts[id]; }
+  for (const k of Object.keys(W.revenge)) if (W.revenge[k].until < t) delete W.revenge[k];
+  const B = W.band;
+  if (B){ if (!B.live && t >= B.at){ B.live = true; feed(g, `«G»'s warband breaks in at ${B.name}'s gate!`, {rival: B.by, col: B.cols[0], war: B.at}); }
+    if (t >= B.end) settleWar(g); }
+  if (W.ask && t > W.ask.until) answerAsk(g, W.ask.kind === 'truce' ? charterTruce(g) : false, true);
+  if (!B && raidingOpen(g) && Math.floor((t % DAY)/HOUR) === RAID6.steward.hour) stewardRaids(g);
+}
+
+/* ---------------------------------------------------------------- the settlement */
+export function settleWar(g){
+  const W = fixWar(g), B = W.band; if (!B) return null; W.band = null;
+  const q = rivalById(g, B.by), res = B.result, RL = g.realm, gr = gradeOfLevel(guildLevel(g)), r = rng(hashSeed('warend', B.at | 0, RL.seed)), t = g.clock || 0;
+  const carried = res.carried || 0, won = carried > 0, k = Math.min(1, (res.share || 0)*1.5), fell = new Set((res.fallen || []).map(f => f.name).concat((res.sealed || []).map(f => f.name)));
+  const out = {day: dayNo(g), at: B.at, by: B.by, name: B.name, col: B.cols[0], ours: true, won, names: B.names.slice(), fell: [...fell].filter(n => g.heroes[n]), gold: 0, items: [], trophy: null, relic: null, renown: 0, back: null, report: B.report};
+  // the wounded mend within a day (the user's rule, 28 Oct); nobody is lost
+  for (const n of out.fell){ const h = g.heroes[n]; h.injuredUntil = Math.max(h.injuredUntil || 0, t + (.5 + r()*.5)*DAY*[1, .8, .65, .5, .45, .4][(g.rooms || {}).infirmary || 0]); }
+  // what they learned: a fifth of a contract's worth, more for a win
+  for (const n of B.names){ const h = g.heroes[n]; if (!h) continue; gainXp(h, n, Math.round(xpNeed(h.lv || 1)/perLevel(h.lv || 1)*(won ? .3 : .15))); h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .15 : -.12))); }
+  const unit = renownFor({grade: gr, floors: 1}, {won: true, floors: 1}), cap = RAID_RENOWN_WINS*unit;
+  if (won && q){
+    out.gold = Math.min(q.gold || 0, Math.round(rivalExposed(q)*(RAID6.take.lo + (RAID6.take.hi - RAID6.take.lo)*k))); q.gold -= out.gold; if (out.gold) earn(g, out.gold, 'raids');
+    const n = RAID6.take.items[0] + Math.round((RAID6.take.items[1] - RAID6.take.items[0])*k), lv = Math.max(1, Math.round(avgLv(q)));
+    const got = []; for (let i = 0; i < n; i++) got.push(makeItem(r, lv, 0, capRarity(gradeOfLevel(lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1.2], ['leg', lv >= 30 ? .3 : 0]]))));
+    got.sort((a, b) => (b.power || 0) - (a.power || 0)); for (const it of got){ it.from = q.name; addToStash(g, it); } out.items = got.map(it => it.name);
+    // a trophy off their walls: the head of a beast of a kind they hunt
+    const fams = ['undead', 'beast', 'cultist', 'goblin', 'crawler'], fam = fams[(q.id | 0) % fams.length];
+    out.trophy = {site: null, name: `A trophy of ${q.name}'s, taken from their hall`, grade: Math.max(1, gradeOfLevel(lv)), day: dayNo(g), fam, look: 'fam:' + fam, from: q.id}; (g.trophies || (g.trophies = [])).push(out.trophy);
+    // at most one relic off a podium (about half the time, as theirs from ours)
+    if ((q.relics || []).length && r() < .5){ const id = r.pick(q.relics); q.relics = q.relics.filter(z => z !== id); if (gainRelic(g, id, `Taken from ${q.name}'s hall`)) out.relic = id; }
+    // what they took from us, won back within the three days
+    const S = stolenBy(g, q.id); if (S){ const R0 = fixVault(g); R0.stolen = R0.stolen.filter(z => z !== S);
+      const gb = Math.min(q.gold || 0, S.gold || 0); if (gb){ q.gold -= gb; earn(g, gb, 'raids'); }
+      for (const it of S.items || []) addToStash(g, it); if (S.trophy){ g.trophies.push(S.trophy); }
+      if (S.relic && (q.relics || []).includes(S.relic)){ q.relics = q.relics.filter(z => z !== S.relic); gainRelic(g, S.relic, `Won back from ${q.name}`); }
+      out.back = {gold: gb, items: (S.items || []).length, trophy: !!S.trophy, relic: S.relic || null}; }
+    // their banner, hung in the great hall (27)
+    W.banners = W.banners.filter(b => b.by !== q.id).concat([{by: q.id, name: q.name, cols: q.banner.cols.slice(), charge: q.banner.charge, day: dayNo(g)}]).slice(-8);
+    out.renown = Math.min(cap, Math.round(RAID6.renown.k*unit*(.6 + .4*k))); RL.renown = (RL.renown || 0) + out.renown;
+    q.renown = Math.max(0, (q.renown || 0) - Math.round(out.renown/2));
+    touchRival(g, q, -25, 'raid', '«G» raided their hall and got away with it.'); rivalDeed(g, q, 'Their hall was raided by «G».');
+    if (r() < .7) rivalChat(g, q, 'raided_by', r);
+    tidy(g);
+  } else if (q){
+    out.renown = Math.min(RL.renown || 0, Math.round(RAID6.renown.lost*unit)); RL.renown = (RL.renown || 0) - out.renown; q.renown = (q.renown || 0) + Math.round(out.renown/2);
+    touchRival(g, q, -15, 'raid', 'They beat off a raid by «G».'); rivalDeed(g, q, 'Beat off a raid by «G» on their hall.');
+    if (r() < .7) rivalChat(g, q, 'beat_raid', r);
+  }
+  // what follows: a grudge, their revenge within days, both sides left alone two days, the count for a truce
+  if (q){ q.grudge = Math.min(3, (q.grudge || 0) + 1); W.revenge[q.id] = {from: t + RAID6.revenge.from*DAY, until: t + RAID6.revenge.to*DAY};
+    W.cool[q.id] = t + RAID6.protect*DAY; const C = W.count[q.id] || (W.count[q.id] = {ours: 0, theirs: 0}); C.ours++; truceCheck(g, q); }
+  const lost = [out.gold ? `${whole(out.gold)} gold` : '', out.items.length ? `${out.items.length} piece${out.items.length === 1 ? '' : 's'} from their stash` : '', out.trophy ? 'a trophy' : '', out.relic ? RELICS[out.relic][0].replace(/^The /, 'the ') : ''].filter(Boolean);
+  feed(g, won ? `The raid on ${B.name}'s hall is a success: the warband gets away with ${listNames(lost)}${out.back ? ', and wins back what they took from us' : ''}; +${out.renown} renown.${out.fell.length ? ` ${listNames(out.fell)} ${out.fell.length > 1 ? 'are' : 'is'} hurt, mending within a day.` : ''}`
+    : `The raid on ${B.name}'s hall is beaten off; the warband rides back empty-handed${out.renown ? `, −${out.renown} renown` : ''}.${out.fell.length ? ` ${listNames(out.fell)} ${out.fell.length > 1 ? 'are' : 'is'} hurt, mending within a day.` : ''}`, {good: won, bad: !won, rival: B.by, col: B.cols[0], war: B.at});
+  if (B.report === 'worse' || B.report === 'better') feed(g, `The scouts had it wrong: ${B.name}'s hall was ${B.report === 'worse' ? 'better held' : 'more thinly held'} than they said.`, {rival: B.by});
+  // the Company rests by the hall's edge before it goes on (it is camped there by trip.js raidMove)
+  const T = g.realm.trip; if (T && T.raid === B.by && T.phase === 'home') T.readyAt = Math.max(T.readyAt || 0, t + 6*HOUR);
+  W.log.push(out); if (W.log.length > 20) W.log.shift();
+  W.replays = W.replays.concat([{at: B.at, day: out.day, name: B.name, cols: B.cols, won, inputs: B.inputs}]).slice(-RAID6.replays);
+  return out;
+}
+/* a raid on our hall, as it ends (sim/vault.js settleRaid): the count, the truce, their banner taken back */
+export function noteRaidOnUs(g, q, won){
+  const W = fixWar(g); if (!W || !q || q.cult) return; const C = W.count[q.id] || (W.count[q.id] = {ours: 0, theirs: 0}); C.theirs++;
+  if (!won){ const had = W.banners.some(b => b.by === q.id); W.banners = W.banners.filter(b => b.by !== q.id); if (had) feed(g, `${q.name} take their banner back down from the great hall's wall.`, {bad: true, rival: q.id, col: q.banner.cols[0]}); }
+  delete W.revenge[q.id]; truceCheck(g, q);
+}
+/* after two raids each way, a truce on a card */
+function truceCheck(g, q){ const W = fixWar(g), C = W.count[q.id]; if (!C || C.ours < RAID6.truce.each || C.theirs < RAID6.truce.each || W.ask) return;
+  if ((W.truce[q.id] || 0) > (g.clock || 0)) return;
+  W.ask = {kind: 'truce', id: q.id, name: q.name, at: g.clock || 0, until: (g.clock || 0) + RAID6.ask.hours*HOUR, def: charterTruce(g)}; }
+const charterTruce = g => ((g.charter || {}).temperament || 'Steady') !== 'Bold';
+/* the answer to a card: a truce, or a raid the Steward asks about; quiet when the Charter answered (time ran out) */
+export function answerAsk(g, yes, byCharter){
+  const W = fixWar(g), A = W.ask; if (!A) return null; W.ask = null; const q = rivalById(g, A.id); if (!q) return null;
+  if (A.kind === 'truce'){
+    if (yes){ W.truce[q.id] = (g.clock || 0) + RAID6.truce.days*DAY; W.count[q.id] = {ours: 0, theirs: 0}; q.grudge = 0; delete W.revenge[q.id]; q.stand = Math.max(q.stand || 0, -10);
+      feed(g, `A truce with ${q.name}${byCharter ? ', by the Charter' : ''}: no raids either way for six weeks.`, {good: true, rival: q.id, col: q.banner.cols[0]}); rivalDeed(g, q, 'Made a truce with «G».'); return 'truce'; }
+    W.count[q.id] = {ours: 0, theirs: 0}; feed(g, `No truce with ${q.name}${byCharter ? ', by the Charter' : ''}: the feud goes on.`, {rival: q.id, col: q.banner.cols[0]}); return 'feud'; }
+  if (A.kind === 'raid'){ if (!yes){ if (!byCharter) feed(g, `The Steward will not ride on ${q.name}'s hall for now.`, {rival: q.id}); return 'no'; }
+    const why = launchRaid(g, q, {by: 'you'}); if (why){ feed(g, `The warband cannot ride: ${why}`, {rival: q.id}); return 'no'; } return 'ride'; }
+  return null;
+}
+/* the Steward's day: under ASK ME a card when a guild that took from us can be raided back, or a scouted hall is weak;
+   under THE STEWARD'S the same, ridden without asking, and scouts sent to a Rival or Nemesis in reach */
+export function stewardRaids(g){
+  const mode = raidsMode(g); if (mode === 'never' || !raidingOpen(g)) return;
+  const W = fixWar(g), RR = g.realm.raids || {}; if (W.band || W.ask || RR.plan || RR.live) return;
+  const C = companyFree(g); if (!C.names) return;
+  const t = g.clock || 0, cands = raidTargets(g).filter(e => !e.why || e.revenge);
+  for (const e of cands){ const q = e.q, hostile = (q.stand || 0) < -20;
+    if ((W.asked[q.id] || -1e9) > t - 3*DAY) continue;
+    if (!e.revenge && !hostile) continue;      /* (only a guild that counts us Rival or Nemesis, or one that took from us) */
+    const S = e.report && e.report.ready && t - e.report.seen < RAID6.scout.fresh*DAY ? e.report : null;
+    if (!e.revenge && !S){ if (mode === 'steward' && !(e.report && !e.report.ready)){ sendScouts(g, q, 'steward'); W.asked[q.id] = t - 2*DAY; return; } continue; }
+    const P = proposeWarband(g, q); if (!P.names) return; const k = readOdds(g, q, P, S);
+    if (!e.revenge && k < RAID6.steward.k) continue;
+    if (mode === 'steward'){ const why = launchRaid(g, q, {by: 'steward'}); if (!why) feed(g, `The Steward sends the warband${e.revenge ? ' to win back what was taken' : ''}: ${oddsWord(k)}, he reckons.`, {rival: q.id}); return; }
+    W.ask = {kind: 'raid', id: q.id, name: q.name, at: t, until: t + RAID6.ask.hours*HOUR, revenge: !!e.revenge, odds: oddsWord(k), def: false}; W.asked[q.id] = t; return;
+  }
+}
+/* the realm map's and the cards' words */
+export function bandLine(g){ const B = fixWar(g).band; if (!B) return null; const t = g.clock || 0;
+  return t < B.at ? `The warband rides on ${B.name}'s hall: at the gate ${dateIn(g, B.at)}.` : `The warband is inside ${B.name}'s hall.`; }
+export const warReplays = g => ((g.realm && g.realm.war && g.realm.war.replays) || []);
+export const warReplay = (g, at) => warReplays(g).find(e => e.at === at) || null;
+export const warLive = g => { const B = g.realm && g.realm.war && g.realm.war.band; return B && B.live ? B : null; };
+/* the war's state for the continuity engine and the policing: what a raid took never past its caps */
+export function warFaults(g){
+  const W = g.realm && g.realm.war, out = []; if (!W) return out;
+  for (const l of W.log){ if (l.items && l.items.length > RAID6.take.items[1]) out.push(`a raid took ${l.items.length} pieces`); if (l.relic && l.ours && W.log.filter(x => x.at === l.at && x.relic).length > 1) out.push('two relics in one raid'); }
+  const B = W.band; if (B){ for (const n of B.names) if (!g.heroes[n]) out.push(`${n} rides with the warband but is not of the guild`); if (B.names.length + (B.sell || 0) > RAID6.band4.max + 4) out.push('a warband past twelve'); }
+  return out;
+}
+export const heraldryCols = g => ({cols: guildCols(g), her: heraldryOf(g)});
