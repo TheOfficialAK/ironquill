@@ -4,7 +4,7 @@
    fire) and the odd sound of the place (a voice, a bird, a crackle, an anvil, a bell on the hour, thunder after the
    flash). soundHear reads a step's events (audio/hear.js) into effects placed by distance and side; soundTap is a
    soft tap on a button. On by default, MUSIC and EFFECTS each its own switch and a volume on SETTINGS (g.settings).
-   The first touch unlocks it (engine.js unlock); hidden, it is suspended; under the screensaver it is ducked.
+   The first touch unlocks it (engine.js unlock); hidden, it is suspended; under the screensaver it is silent.
    View only: it reads the guild and the run and writes to neither. */
 import { A, SOUND, volOf, unlock, applyLevels, setHidden, live, guard, noise, hz, seeded, buildGraph } from './engine.js';
 import { sound } from './voices.js';
@@ -124,7 +124,7 @@ function frameIn(o){ {
   const key = scoreKey(st); if (key !== S.key && A.want.music){ const sp = specFor(key, PK); for (const p of S.old) if (p.done && t > p.done) S.old.splice(S.old.indexOf(p), 1);
     if (S.cur){ S.cur.stop(t + .05); S.old.push(S.cur); } S.cur = new Player(A.g, key, sp); S.cur.start(t + .1, S.key ? SOUND.fade : 2); S.key = key; A.key = key; }
   if (!A.want.music && S.cur){ S.cur.stop(t); S.old.push(S.cur); S.cur = null; S.key = null; }
-  if (S.cur){ S.cur.setDanger(st.danger || 0); S.cur.schedule(t + SOUND.ahead); }
+  if (S.cur){ S.cur.setDanger(st.danger || 0); if (A.duck > 0) S.cur.schedule(t + SOUND.ahead); else S.cur.skip(t + SOUND.ahead); }      /* (silent under the screensaver: nothing scheduled) */
   // the ambience and the place's small sounds
   if (A.want.fx){ const AM = ambienceOf(st, o); (S.beds || (S.beds = new Beds(A.g))).set(AM.beds, t);
     for (const [k, rate] of Object.entries(AM.rates)) if (rate > 0 && R() < rate*SOUND.every) play(k, {}, {pan: R()*1.4 - .7}, k === 'voice' ? .5 + R()*.5 : .6 + R()*.4);

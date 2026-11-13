@@ -8,7 +8,7 @@ All sound is made by the game itself on the Web Audio API: oscillators, noise an
 
 | File | What it does |
 |---|---|
-| `src/audio/engine.js` | The context (made silently on the first touch), the master and its limiter, three buses (score, effects, ambience), one shared echo, one shared vibrato, voice caps (16 notes, 10 effects), noise and plucked-string buffers, the switches, the volume, hidden and ducked. Never throws without an AudioContext. |
+| `src/audio/engine.js` | The context (made silently on the first touch), the master and its limiter, three buses (score, effects, ambience), one shared echo, one shared vibrato, voice caps (16 notes, 10 effects), noise and plucked-string buffers, the switches, the volume, hidden and the screensaver. Never throws without an AudioContext. |
 | `src/audio/voices.js` | 21 instruments (lute, harp, dulcimer, cittern; flute, recorder, shawm, fiddle, viol; choir, organ, hum, horn; bell, chime, gong, anvil, drip; tabor, frame drum, heartbeat), 6 drones, and 21 effect recipes (blows by style, bow, arrow, spells by 20 elements, heal, footsteps on 9 grounds, thud, trap, coins, level gained, the loot call by rarity, door, anvil, thunder, bell, bird, crackle, a murmured voice, a soft tap, a page). |
 | `src/audio/scores.js` | Every place's score as data, and how a moment becomes a score's key. |
 | `src/audio/composer.js` | Plays a score a bar at a time, scheduled 1.2 s ahead in one batch every 0.3 s (never every frame). |
@@ -83,7 +83,7 @@ Read only from what the view already draws (`view/world.js ingest`), never from 
 
 - On by default; MUSIC, EFFECTS and VOLUME on SETTINGS, kept in the save (`g.settings`); both off is silent and the engine does almost nothing.
 - The first touch unlocks it silently; before it nothing is made. On Safari it asks for the "ambient" audio session, so it mixes with the phone's own audio and keeps to the silent switch.
-- Hidden: the context is suspended. Screensaver: the score ducked to a third, effects silent.
+- Hidden: the context is suspended. Screensaver: silent, the score and the effects alike (the score's bars let pass unscheduled, so it picks up in time on waking).
 - Nothing throws where there is no AudioContext, and nothing waits.
 
 ## CPU (the user's phone heats up)
@@ -134,10 +134,10 @@ Found and fixed on the way: (1) the check's first stub of a canvas leaked into t
 
 Twenty scores rendered offline (OfflineAudioContext, 9 s, mono, 16 kHz) under `docs/sound283/`: `start`, `quarter-0-day`, `quarter-2-day`, `quarter-3-night`, `town-town-day` (Greywater), `town-highmoor-day`, `town-saltmere-day`, `town-cinderhold-day`, `town-hrimgard-day`, `town-reedmarsh-night`, `realm-vellmarch`, `road-fells`, `dun-crypt`, `dun-sewer`, `dun-feyhall`, `dun-forge`, `dun-frost`, `dun-crypt-fight`, `lair-giant`, `camp-road`. Each sample is normalised; in the game the score sits quieter under the effects.
 
-## Open, for the user's decision
+## Decided (13 Nov) and open
 
-1. **Hearing it on the phone:** these samples are the first true check of the character. Every place's mode, instruments and pace are data in `src/audio/scores.js`, so any place that sounds wrong is a quick change.
-2. **The default volume:** MEDIUM (0.7). Change it if it's too loud.
-3. **The silent switch:** on Safari the game follows the phone's silent switch (the "ambient" audio session), so a phone on silent plays nothing. The alternative is "playback", which plays through the silent switch. Kept as ambient unless you say.
+1. **Hearing it on the phone:** no changes asked for yet. These samples are the first true check of the character. Every place's mode, instruments and pace are data in `src/audio/scores.js`, so any place that sounds wrong is a quick change.
+2. **The default volume:** MEDIUM (0.7). Decided: kept as built.
+3. **The silent switch:** on Safari the game follows the phone's silent switch (the "ambient" audio session), so a phone on silent plays nothing. Decided: kept as built (ambient).
 4. **Not on the iPhone yet:** checked in Chromium only. iOS Safari's first-touch unlock and its suspend-on-lock follow the same code paths, but the real phone is the true test once it's deployed.
-5. **The screensaver:** the score carries on at a third of its volume and effects go quiet. Silence it entirely instead?
+5. **The screensaver:** decided: fully silent (it had carried on at a third). `SOUND.saverDuck` 0; nothing is scheduled while it is on (`Player.skip`).

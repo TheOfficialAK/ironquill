@@ -40,7 +40,7 @@ export const HANDBOOK = [
   P('sound', 'Sound',
     'Music and the sounds of the world, made by the game itself as it plays, so it works offline. A quiet score follows what you watch: the Quarter, each town, the road, the map, each kind of dungeon, a fight as it worsens, a lair, a camp at night.',
     'On SETTINGS (a Guild screen tile) turn MUSIC and EFFECTS on or off and pick the VOLUME. Sound starts with your first touch after the game opens; the phone\'s silent switch keeps it quiet.',
-    'Nothing to run: the score changes by itself when the place or the moment does, fading from one into the next. It goes quiet under the screensaver and stops while the game is hidden.',
+    'Nothing to run: the score changes by itself when the place or the moment does, fading from one into the next. It goes silent under the screensaver and stops while the game is hidden.',
     'Nothing to finish: every place has a score of its own, so new places sound new.',
     'SETTINGS on the Guild screen (GUILD at the bottom): MUSIC, EFFECTS and VOLUME.'),
   P('rank', 'Rank, renown and grades',

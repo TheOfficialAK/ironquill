@@ -13,7 +13,7 @@ export const SOUND = {
   musicMax: 16,        /* the score's notes sounding at once */
   fade: 3.2,           /* a score's cross-fade into the next, in seconds */
   levels: {music: .42, fx: .62, amb: .5},
-  saverDuck: .3,       /* the score under the screensaver; its effects go quiet */
+  saverDuck: 0,        /* the score under the screensaver: silent, as its effects are (the user, 13 Nov) */
   rate: 22050,         /* the plucked strings' buffers are worked out at this rate */
 };
 /* the volume the player picks on SETTINGS (view/saver.js settingsOf .vol) */

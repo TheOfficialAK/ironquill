@@ -31,6 +31,12 @@ export async function data(){ const out = [], undo = stubCanvas(); try {
     E.A.offline = true; let scheduled = 0; try { for (const key of ['start', 'town:town:day', 'dun:crypt:fight', 'lair:giant']){ const p = new C.Player(G, key, SC.specFor(key, PK)); p.start(0, 1); p.setDanger(.6); p.dz = .6; E.A.notes = 0; for (let i = 0; i < 40; i++) p.schedule(100); scheduled += E.A.notes; } } finally { E.A.offline = false; }
     if (!scheduled) out.push(F('error', 'sound', 'the composer scheduled no notes against a stub context.', 'src/audio/composer.js'));
   } catch (e) { out.push(F('error', 'sound', `the engine or composer threw against a stub context: ${e.message}`, 'src/audio/engine.js')); }
+  // under the screensaver it is silent (the user, 13 Nov): the score's level 0, and its bars let pass with no note scheduled
+  if (E.SOUND.saverDuck !== 0) out.push(F('error', 'sound', `the score under the screensaver is at ${E.SOUND.saverDuck}, not silent.`, 'src/audio/engine.js', 'Under the screensaver the score goes fully silent, as the effects do (the user, 13 Nov).'));
+  try { const G = E.buildGraph(stubCtx()), p = new C.Player(G, 'town:town:day', SC.specFor('town:town:day', new Proxy({}, {get: () => ({region: 'vellmarch', kind: 'town'})}))); p.start(0, 1); const n0 = E.A.notes, b0 = p.bar; p.skip(60);
+    if (E.A.notes !== n0) out.push(F('error', 'sound', 'Player.skip scheduled notes; under the screensaver nothing should be scheduled.', 'src/audio/composer.js'));
+    if (p.bar <= b0 || p.at < 60) out.push(F('error', 'sound', 'Player.skip did not move the score on to the clock, so it would burst on waking.', 'src/audio/composer.js')); }
+  catch (e) { out.push(F('error', 'sound', `Player.skip threw: ${e.message}`, 'src/audio/composer.js')); }
   // every place maps to a score of its own (a distinct signature)
   const PK = Object.fromEntries(W.PLACES.map(P => [P.id, {region: P.region, kind: P.kind}])), keys = new Set(), sigs = new Map(), add = k => { keys.add(k); const s = SC.signature(k, PK); if (sigs.has(s) && sigs.get(s) !== k) return [k, sigs.get(s)]; sigs.set(s, k); return null; };
   const clash = [];

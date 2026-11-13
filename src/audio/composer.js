@@ -27,6 +27,8 @@ export class Player {
   /* the bars up to `until`, from where the last batch left off */
   schedule(until){ if (this.done || this.at == null) return; this.dz += (this.danger - this.dz)*.35;
     let n = 0; while (this.at < until && n < 8){ const len = this.beatLen()*this.sp.meter; guard(() => this.playBar(this.bar, this.at, this.beatLen())); this.at += len; this.bar++; n++; } }
+  /* the bars up to `until` let pass unplayed (under the screensaver), so the score picks up where the clock is */
+  skip(until){ if (this.done || this.at == null) return; let n = 0; while (this.at < until && n < 4000){ this.at += this.beatLen()*this.sp.meter; this.bar++; n++; } }
   playBar(bar, t0, beat){ const sp = this.sp, r = seeded(hashOf(this.seed, bar)), sec = Math.floor(bar/8), rs = seeded(hashOf(this.seed, 's', sec)), meter = sp.meter;
     // the section: by the hash and the score's air (more air, more quiet sections); a fight never goes quiet
     let kind = 'full'; { const w = SECTIONS.map(([k, x]) => [k, k === 'quiet' ? x*(.4 + 1.6*sp.air)*(this.dz > .2 ? 0 : 1) : k === 'full' ? x*(1.3 - sp.air) : x]), tot = w.reduce((a, q) => a + q[1], 0); let u = rs()*tot; for (const [k, x] of w){ if ((u -= x) <= 0){ kind = k; break; } } }

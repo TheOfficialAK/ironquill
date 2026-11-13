@@ -624,7 +624,7 @@ const HOW = {
   saverAfter: 'On SETTINGS (a tile of the Guild screen) pick 15 MIN, 30 MIN (the usual), 1 HOUR or NEVER. Any touch wakes the screen and does nothing else.',
   phoneLock: 'On SETTINGS (a tile of the Guild screen) pick AFTER AN HOUR (the usual) or NEVER.',
   soundMusic: 'On SETTINGS (a tile of the Guild screen) set MUSIC to ON (the usual) or OFF. Sound starts with your first touch after the game opens; the phone\'s silent switch keeps it quiet.',
-  soundFx: 'On SETTINGS (a tile of the Guild screen) set EFFECTS to ON (the usual) or OFF. They go quiet under the screensaver and stop while the game is hidden.',
+  soundFx: 'On SETTINGS (a tile of the Guild screen) set EFFECTS to ON (the usual) or OFF. They and the music go silent under the screensaver and stop while the game is hidden.',
   soundVol: 'On SETTINGS (a tile of the Guild screen) pick QUIET, MEDIUM (the usual) or LOUD.',
   heroWhere: 'Tap the portrait on a hero\'s row on the HEROES list. The rest of the row opens their page. Drag to look around; that lets go of them.',
   findCompany: 'Tap COMPANY at the bottom, or THE COMPANY on the HEROES list. In a town its card has SERVICES, QUESTS HERE and PEOPLE; on the road CHANGE NEXT STOP, QUESTS, PACK and SQUADS.',
