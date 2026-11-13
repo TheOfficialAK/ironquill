@@ -32,13 +32,12 @@ import { PACK } from './pack.js';
 import { sendCarrier } from './couriers.js';
 import { oldCap, lead } from './squads.js';
 import { canCaptain } from './muster.js';
-import { TWO } from './twosaves.js';
 import { whole } from './numfmt.js';
 
-/* hold: seconds the button is held; wage: days of wages as the gift; dip: friends' mood by the bond, at most cap;
-   bond: the least bond that counts as a friend; talk: days the others talk of it; keep: let-go records kept; walk:
-   game seconds a view still walks them out */
-export const DISMISS = {hold: TWO.hold, wage: 7, dip: .15, cap: .1, bond: .1, talk: 5, keep: 12, walk: 6*HOUR};
+/* hold: seconds the button is held (as NEW GAME's, sim/twosaves.js TWO.hold; the policing holds them the same); wage:
+   days of wages as the gift; dip: friends' mood by the bond, at most cap; bond: the least bond that counts as a friend;
+   talk: days the others talk of it; keep: let-go records kept; walk: game hours a view still walks them out */
+export const DISMISS = {hold: 2, wage: 7, dip: .15, cap: .1, bond: .1, talk: 5, keep: 12, walk: 6};
 
 const T_ = g => (g.realm && g.realm.trip) || null;
 const withTrip = (g, n) => { const T = T_(g); return !!(T && [...(T.party || []), ...(T.carry || [])].includes(n)); };
@@ -150,7 +149,7 @@ export function dismissHero(g, n){
 /* the last let go within the talk's days (sim/talkbank.js let_go), or null */
 export function lastLetGo(g, days){ const L = (g && g.realm && g.realm.letGo) || [], d = dayNo(g); for (let i = L.length - 1; i >= 0; i--) if (d - L[i].day <= (days == null ? DISMISS.talk : days)) return L[i]; return null; }
 /* a walker the views should walk out as let go (view/hallmap.js, view/citymap.js): let go a little while ago and gone */
-export const lettingGo = (g, n) => ((g && g.realm && g.realm.letGo) || []).some(e => e.name === n && (g.clock || 0) - e.at < DISMISS.walk && !(g.heroes || {})[n]);
+export const lettingGo = (g, n) => ((g && g.realm && g.realm.letGo) || []).some(e => e.name === n && (g.clock || 0) - e.at < DISMISS.walk*HOUR && !(g.heroes || {})[n]);
 
 /* the tips (view/tips.js) */
 export const DISMISS_TIPS = {

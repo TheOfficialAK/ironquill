@@ -352,6 +352,23 @@ export const TOPICS = [
     folk: L('They say «G» keep a book of their own doings. A page a month.', 'Heard «G» write it all down. Even the bad parts.'),
     keeper: L('A guild that writes its story down means to be remembered.'),
     house: L('The new page of the Annals is on the reading desk, if anyone wants it.', 'Mind the ink on the Annals. The page is still drying.')},
+  /* a hero let go from the guild by your hand (iq-m5-280, sim/dismiss.js; g.realm.letGo read only): talked over for a
+     few days, by friends of theirs a little more sorrowfully; the Steward and the household too */
+  {id: 'let_go', feat: ['iq-m5-280'], where: 'hall,town,camp', w: 1,
+    live: (g, o) => { const L = (g.realm && g.realm.letGo) || [], e = L[L.length - 1]; if (!e || day(g) - (e.day || 0) > 5 || hero(g, e.name)) return null;
+      const who = String(e.name).split(' ')[0], me = o && o.name; if (me && String(me).split(' ')[0] === who) return null;
+      return {who, k: me && (e.sad || []).includes(me) ? 'friend' : 'plain'}; },
+    say: L('friend|gloomy|{who}\'s gone. Just like that. I keep looking for them at table.', 'friend|weary|I helped {who} pack. Didn\'t know what to say.', 'friend|grieving|I\'ll miss {who}. More than I let on.',
+      'friend|wry|{who} took my good whetstone with them. I hope it serves.', 'friend|I\'ll write to {who}. Somebody should.',
+      'plain|So {who}\'s left the guild. The beds are a little quieter.', 'plain|wry|One less snorer in the barracks. I won\'t say who it was.', 'plain|{who} went with a week\'s wage. That\'s fair dealing.',
+      'plain|tense|First {who}. I wonder who\'s next.', 'Every guild loses hands. Doesn\'t mean I like it.', 'gloomy|The roll\'s one name shorter. It shows.'),
+    ex: L(['friend|Did {who} say where they were going?', 'Home, I think. Or somewhere with fewer dungeons.'], ['friend|gloomy|Do you think {who} wanted to go?', 'I think {who} knew it was time. That\'s different.'],
+      ['plain|Why was {who} let go?', 'Not ours to ask. They went with their pay and their name.'], ['plain|wry|Is {who}\'s bunk free now?', 'Ask the Steward. And wash the blankets first.'],
+      ['tense|Are they letting more of us go?', 'Do your work and stop counting.'], ['Will {who} be all right?', 'A week\'s wage and a good name go a long way.']),
+    folk: L('Saw one of «G»\'s lot walk out with their pack. For good, they say.', 'Heard «G» let one of theirs go. Paid them fair, mind.'),
+    keeper: L('One of your lot came through with their pack and no guild badge. Gone their own way, I take it.'),
+    house: L('I\'ve struck {who} from the roll. Their gear is back in the stash, every piece.', 'The bed\'s stripped. Someone new will want it soon enough.', 'gloomy|{who} shook my hand at the gate. Quiet without them.',
+      'The Steward paid {who} a week out of his own ledger. All proper.', 'wry|The cook laid one place too many at supper. Habit.')},
   /* Charter presets (iq-m5-266): the Charter set at a stroke, talked about for a few days */
   {id: 'charter_preset', feat: ['iq-m5-266'], where: 'hall,town,camp', w: .7,
     live: g => { const A = (g.charter || {}).presetAt; if (!A || day(g) - (A.day || 0) > 3) return null; return {k: A.id}; },
@@ -599,7 +616,8 @@ export const LEAVE_SAY = {
   go: ['Right. Out we go.', 'Single file. Off we go.', 'All here? Then let\'s go.', 'Mind the gate.', 'Keep together on the road.'],
   hurt: ['Lean on me. Slowly.', 'Easy. We\'ll go at your pace.', 'I\'ve got your arm. Step.', 'Take your time. Nobody\'s leaving you.'],
   arrive: ['Here at last.', 'Made it. Boots off soon.', 'Home. Or near enough.', 'Somebody find the inn.', 'Right, stop here a moment.'],
-  rival: ['Move out.', 'On me, all of you.', 'Let\'s go before it rains.', 'Out the gate. Keep up.']
+  rival: ['Move out.', 'On me, all of you.', 'Let\'s go before it rains.', 'Out the gate. Keep up.'],
+  letgo: ['Well. That\'s me, then.', 'Look after each other.', 'Mind how you go, all of you.', 'I\'ll not forget this place.', 'No long faces. I\'m only leaving.']
 };
 /* a leaving line for a walker, in their voice where they are a hero (view/leave.js calls it through its map's say) */
 export function leaveLine(kind, r){ const R = r || Math.random, L0 = LEAVE_SAY[kind] || LEAVE_SAY.go; return L0[Math.floor(R()*L0.length)]; }
@@ -748,6 +766,7 @@ export const FEATURES = {
   'iq-m5-261': {what: 'a dungeon cleared at Heat 3 or Heat 5, written in the Book of Deeds, talked over for a few days after', topics: ['heat_cleared']},
   'iq-m5-266': {what: 'Charter presets and the Guild\'s Annals: a new page of the Annals, a new Charter', topics: ['annals', 'charter_preset']},
   'iq-m5-273': {what: 'the trades\' goods on show in their rooms', topics: ['displays']},
+  'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
@@ -755,6 +774,7 @@ export const FEATURES = {
 export const SAMPLES = {
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
   own_place: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, inn: 'the Red Fox', Inn: 'The Red Fox', tavern: 'the Bell', place: 'Saltmere', lay: 'ring'})),
+  let_go: ['friend', 'plain'].map(k => ({k, who: 'Halvard'})),
   annals: ['proud', 'hard', 'quiet'].map(k => ({k, month: 'Highsun, Year 1137'})), charter_preset: ['bold', 'careful', 'rich', 'rank', 'hands'].map(k => ({k})),
   master_ways: ['servants', 'ground', 'rite', 'ward', 'twin', 'last'].map(k => ({k, site: 'the Frost Vault'})),
   armour_look: [{k: 'own', piece: 'brigandine'}, {k: 'mate', piece: 'sallet', mate: 'Wren'}],
