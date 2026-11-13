@@ -1794,7 +1794,7 @@ export class Hud {
       if (R.carry.length) add(`${R.carry.length > 1 ? R.carry.slice(0, -1).join(', ') + ' and ' + R.carry[R.carry.length - 1] + ' lie' : R.carry[0] + ' lies'} on a litter by the fire.`, FAINT); }
     const ph = 8 + rows.length*10 + 2; panel(g, 4, y0, cw, ph); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     this.tipHit(8, y0 + 4, cw - 8, rows.length*10, 'companyCamp');
-    this.headerB = y0 + Math.max(ph, 18);
+    this.headerB = y0 + Math.max(ph, 18); this.footerT = navY - 26;      // (the space the camp is framed in, view/campframe.js, iq-m5-285)
     nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 26, w: 96, h: 22, fn: () => this.open({k: 'realm', co: true})});      // (the map following the Company, its card on top: iq-m5-172)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.drawNote(g, W, navY - 26);
@@ -1816,7 +1816,7 @@ export class Hud {
     const CW = C && T0 && T0.phase === 'home' && T0.place === C.id ? firstOn(this.waits(), 'company') : null, cwH = this.waitLine(g, 0, 0, w - 8, CW, true), ry0 = y0 + cwH;      // (the Company's camp: COMPANY's card leads with what waits, iq-m5-184)
     const ph = cwH + 8 + rows.length*10 + (C ? 18 : 0) + 2; panel(g, 4, y0, w, ph); if (CW) this.waitLine(g, 8, y0 + 4, w - 8, CW); rows.forEach(([l, c], i) => T(g, l, 12, ry0 + 6 + i*10, c));
     if (C){ chip(this, g, 12, ry0 + 6 + rows.length*10 + 2, 'STASH', () => this.open({k: 'campstash', back: 'camp'})); this.withTip('campStash'); this.tipHit(8, ry0 + 4, w - 8, rows.length*10, 'forwardCamp'); }
-    this.headerB = y0 + ph;
+    this.headerB = y0 + ph; this.footerT = navY - 26;      // (the space the camp is framed in, view/campframe.js, iq-m5-285)
     nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 26, w: 96, h: 22, fn: () => this.open({k: 'realm'})});
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.drawNote(g, W, navY - 26);

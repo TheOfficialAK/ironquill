@@ -111,6 +111,10 @@ export const CANARIES = [
   {name: 'how and the handbook', guards: 'data:how and the handbook', fn: () => handbookCanary()},
   {name: 'determinism', guards: 'tools/determinism.mjs', fn: () => determinismCanary()},
   {name: 'waiting monsters', guards: 'live:waiting monsters', fn: () => waitfoesCanary()},
+  {name: 'sleepers, sitters and the struck camp', guards: 'world:sleepers in their beds, every bed and facing (iq-m5-285), world:sitters on their seats, every seat and facing (iq-m5-285), sim:the camp struck before they go (iq-m5-285)', fn: () => campCanary()},
 ];
+/* sleepers, sitters and the struck camp (tools/police/camp285.mjs): a sleeper head to foot, under the bed or beside it, a
+   sitter behind a stump or beside it, a camp left half struck must each be caught */
+async function campCanary(M){ M = M || await import('./camp285.mjs'); const bad = await M.canary(); return bad.length ? fail('sleepers, sitters and the struck camp', bad.join('; ') + '.', 'tools/police/camp285.mjs') : []; }
 /* the canaries' own bodies, each taking the module it tests (for proving a canary bites: hand it a broken copy) */
-export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, determinismCanary, waitfoesCanary};
+export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, determinismCanary, waitfoesCanary, campCanary};

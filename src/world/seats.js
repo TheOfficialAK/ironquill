@@ -11,15 +11,18 @@ import { CATALOGUE, footOf, frontOf, rotOf, DIRS } from './catalogue.js';
 
 /* A seat: spots [[u, v], ...] in the thing's cells as built; ring {c: [u, v], r, n} for a round rim (n spots round it);
    face 'front' (the way its front faces), 'out' (away from its middle), 'any' (turned at the time to what is near);
+   rest: 1 a seat with a back to lean on (a bench, a settle, a pew, a chair, a throne), which hides a sitter whose back is
+   turned to the eye; a seat without one (a log, a stump, a stool, a rim) never does: whoever sits on it is drawn over it,
+   seen from either side (iq-m5-285, the user: "they sit beside or in front of them, off the seat");
    h the seat's height in pixels, at a sitter's hip (src/world/rules.js BODY.seat: 7 of a 30 pixel person, 6 of the 25 pixel one since iq-m5-137; a stool,
    a log or a rim a pixel or two either side); what it is, in words for the checks */
 export const SEATS = {
   // the 3D street and garden seats (src/view/propart.js), built facing -y (their backs to +y)
-  bench: {spots: [[.5, .5], [1.5, .5]], face: 'front', h: 7, what: 'a park bench, room for two'},
+  bench: {spots: [[.5, .5], [1.5, .5]], face: 'front', h: 7, rest: 1, what: 'a park bench, room for two'},
   stonebench: {spots: [[.5, .5], [1.5, .5]], face: 'front', h: 7, what: 'a stone bench, room for two'},
-  settle: {spots: [[.5, .5]], face: 'front', h: 7, what: 'a settle by a door or a fire'},
-  pew: {spots: [[.5, .5], [1.5, .5]], face: 'front', h: 7, what: 'a chapel pew, room for two'},
-  chair: {spots: [[.5, .5]], face: 'front', h: 7, what: 'a chair at a table'},
+  settle: {spots: [[.5, .5]], face: 'front', h: 7, rest: 1, what: 'a settle by a door or a fire'},
+  pew: {spots: [[.5, .5], [1.5, .5]], face: 'front', h: 7, rest: 1, what: 'a chapel pew, room for two'},
+  chair: {spots: [[.5, .5]], face: 'front', h: 7, rest: 1, what: 'a chair at a table'},
   logseat: {spots: [[.5, .5], [1.5, .5]], face: 'any', h: 6, what: 'a log rolled up to sit on'},
   stumpseat: {spots: [[.5, .5]], face: 'any', h: 6, what: 'a sawn stump to sit on'},
   // the low rim of a small fountain (a big one's basin stands too high for a seat, at a person's waist: none there)
@@ -31,7 +34,7 @@ export const SEATS = {
   f_log: {spots: [[.5, .5]], face: 'any', h: 6, what: 'a fallen log'},
   f_stump: {spots: [[.5, .5]], face: 'any', h: 7, what: 'a stump'},
   // a seat of state (iq-m5-155: every piece of furniture used): the lord's throne in a castle or a court, the great hall's high seat
-  f_throne: {spots: [[.5, .5]], face: 'any', h: 8, what: 'a throne'}};
+  f_throne: {spots: [[.5, .5]], face: 'any', h: 8, rest: 1, what: 'a throne'}};
 /* what a sitter turns to when the seat has no front of its own: the nearest of these within reach */
 export const FOCUS = /^(f_table|f_desk|f_maptable|longtable|f_hearth|f_stove|campfire|f_cookfire|firepit|fountain|fountain_small|fountain_grand|well|f_altar|cookpot|loom|spinwheel)$/;
 export const SEAT_TUNE = {fwd: .1, focusR: 2.6};
@@ -55,10 +58,10 @@ export function spotsOf(t, model){
     for (const p of pts){ const [u, v] = turnPt(p[0], p[1], rot, f0[0], f0[1]); let dir = null;
       if (S.face === 'front') dir = frontOf(t.type, t.v);
       else if (S.face === 'out'){ const [cu, cv] = turnPt(S.ring ? S.ring.c[0] : f0[0]/2, S.ring ? S.ring.c[1] : f0[1]/2, rot, f0[0], f0[1]), dx = u - cu, dy = v - cv; dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2); }
-      const x = t.x + u, y = t.y + v; out.push({x, y, dir, cell: [Math.floor(x), Math.floor(y)], key, of: t, type: t.type, out: S.face === 'out', h: S.h}); } }
+      const x = t.x + u, y = t.y + v; out.push({x, y, dir, cell: [Math.floor(x), Math.floor(y)], key, of: t, type: t.type, out: S.face === 'out', h: S.h, rest: !!S.rest}); } }
   else { const x = Math.floor(t.x), y = Math.floor(t.y), key = t.x + t.y - (t.solid ? 0 : .6);
     const dir = S.face === 'front' && t.face != null ? t.face : S.face === 'front' && t.flip != null ? (t.flip ? 1 : 0) : null;
-    out.push({x: x + .5, y: y + .5, dir, cell: [x, y], key, of: t, type: t.type, h: S.h}); }
+    out.push({x: x + .5, y: y + .5, dir, cell: [x, y], key, of: t, type: t.type, h: S.h, rest: !!S.rest}); }
   return out; }
 
 /* every seat on a map: d (its grid: tiles, block, W, H, props), objs (its 3D things, the sprites drawn in 3D among them
@@ -84,7 +87,7 @@ export function seatsOf(d, objs, o){
     s.focus = best; s.focusType = best && best[2] || null; if (best){ const dx = best[0] - s.x, dy = best[1] - s.y; s.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2); } else s.dir = ((s.cell[0]*7 + s.cell[1]*13) >>> 0) % 2; }
   // where the sitter is drawn: a little forward of the seat's middle, towards its front (the knees over the edge)
   for (const s of out){ const [dx, dy] = DIRS[s.dir]; s.sx = s.x + dx*SEAT_TUNE.fwd; s.sy = s.y + dy*SEAT_TUNE.fwd;
-    s.dk = (backOf(s.dir) && !s.out ? s.key - .03 : s.key + .03) - (s.sx + s.sy); s.fc = fcOf(s.dir); s.back = backOf(s.dir); }
+    s.dk = (backOf(s.dir) && s.rest ? s.key - .03 : s.key + .03) - (s.sx + s.sy); s.fc = fcOf(s.dir); s.back = backOf(s.dir); }
   return out; }
 const inThing = (t, x, y) => t.w != null && x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h;
 
