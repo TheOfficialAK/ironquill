@@ -19,7 +19,9 @@ import { pack, unpack, plainError } from './cloudform.js';      // the save as o
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 /* (iq-m5-279) how long the first read may wait for the listener before the server is asked itself (ms) */
-export const CONFIRM = {wait: 8000};
+export const CONFIRM = {wait: 8000, write: 30000, slow: 20000};
+/* (iq-m5-282) a promise that fails with the code 'deadline-exceeded' when it takes longer than ms */
+const inTime = (p, ms) => new Promise((ok, no) => { const t = setTimeout(() => no({code: 'deadline-exceeded', message: 'no answer in ' + Math.round(ms/1000) + ' s'}), ms); p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); }); });
 const LEASE_MS = 150000, RENEW_MS = 60000;
 const wire = o => JSON.parse(JSON.stringify(o));
 const DEVICE = (() => { try { let d = localStorage.getItem('ironquill.device'); if (!d){ d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ironquill.device', d); } return d; } catch (e) { return 'nostore'; } })();
@@ -32,6 +34,14 @@ const freshLocal = L => !(L.baseV > 0) && (!L.guild || (!L.guild.wipe && !(L.gui
 
 export class Cloud {
   /* hooks: getLocal() -> save, adopt(save), setBase(v, seed), pause(bool) */
+  /* (iq-m5-282) the save light's words while the cloud has been silent past CONFIRM.slow: since when, and its last error */
+  waitWords(who){
+    if (this.status !== 'SYNCING' || !this.syncSince || Date.now() - this.syncSince <= CONFIRM.slow) return null;
+    const t = new Date(this.syncSince), hm = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`, why = this.errorLine;
+    return {problem: 'The cloud has not answered yet.', where: `Saved on this device. Waiting for the cloud to answer for ${who} since ${hm}.${why ? ` The cloud said: ${why}.` : ' No error so far.'}`}; }
+  /* (iq-m5-282) the status, with the moment it began SYNCING (the save light says how long it has waited) */
+  get status(){ return this._status; }
+  set status(v){ if (v === 'SYNCING' && this._status !== 'SYNCING') this.syncSince = Date.now(); this._status = v; }
   constructor(hooks){
     this.h = hooks; this.mode = firebaseConfig ? 'connecting' : 'off'; this.status = ''; this.overlay = null; this.user = null;
     this.confirmed = false; this.queued = false; this.timer = 0; this.backoff = 5000; this.remote = null; this.leaseHeld = false; this.unsubs = []; this.readSeq = 0;
@@ -94,7 +104,10 @@ export class Cloud {
       if (this.app) return;                                     // already running; auth state drives the rest
       const app = this.app = initializeApp(firebaseConfig);
       this.auth = A.initializeAuth(app, {persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence], popupRedirectResolver: A.browserPopupRedirectResolver});
-      this.db = F.initializeFirestore(app, {localCache: F.persistentLocalCache({tabManager: F.persistentMultipleTabManager()})});
+      // (iq-m5-282) no copy of the cloud kept by Firestore on the device: the game keeps its own save there, and on the user's
+      // iPhone (an app on the Home Screen) the persistent copy never let a read or a write reach the server, so the light stayed
+      // amber for ever; with the copy in memory every read and write goes to the server itself
+      this.db = F.initializeFirestore(app, {localCache: F.memoryLocalCache()});
       // coming back from Google: a guest linked to an account that already has a guild switches to that account
       try { await A.getRedirectResult(this.auth); }
       catch (e){
@@ -223,7 +236,7 @@ export class Cloud {
     const v = Math.max(L.baseV || 0, this.remote ? this.remote.v : 0) + 1;
     const payload = wire({seed: L.seed, ticks: L.ticks, ropts: L.ropts || null, site: L.site || null, speed: L.speed, at: L.at, know: L.know || {}, growth: L.growth || {}, guildStart: L.guildStart || null, guild: L.guild || null, v, editedBy: DEVICE});
     try {
-      await this.writeSave('run', payload, true);
+      await inTime(this.writeSave('run', payload, true), CONFIRM.write);      // (iq-m5-282) a save the cloud never answers is a failure, said and tried again
       this.h.setBase(v, L.seed); this.remote = payload; this.status = 'SAVED'; this.backoff = 5000; this.lastErr = null;
     } catch (e){
       this.queued = true; this.status = 'RETRYING'; note('push', e.code || e.message); this.lastErr = {code: e.code || e.message, at: Date.now(), kind: 'push'};

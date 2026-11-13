@@ -472,6 +472,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     else if (SD){ const b = L.fam === 'horse' ? 0 : SD.at.bob; P = {g: [0, -b], nolegs: 1}; pk = 'gS' + b; }      // striding: the legs drawn apart (iq-m5-154)
     else if (moving) P = cyc(speed > 3.2 ? 'run' : 'walk', 4, L.fam === 'horse' ? walkPh*1.4 : walkPh*2);      // (the tables are read, never written: no copies a draw)
     else if (L.fam === 'bird' && (A.work === 'browse' || Math.sin(now*.9 + s.ph) > .82)) P = cyc('peck', 4, (now*1.6 + s.ph) % 1);
+    else if (o.work && GAIT[o.work] && L.fam !== 'swarm') P = cyc(o.work, 4, (now*(WORK_RATE[o.work] || .4) + s.ph) % 1);      // a beast waiting at its post (iq-m5-281, view/waitfoes.js)
     else P = cyc('idle', 4, (now*.35 + s.ph) % 1);
     if (L.fam === 'horse' && P.la){ P = Object.assign({}, P, {la: P.la.map(v => v*2), lb: P.lb.map(v => v*2), g: null}); }      // (a horse's long legs carry the stride; its body keeps level)
     if (L.fam === 'swarm'){ const j = Math.floor((now*8 + s.ph) % 4); P = {la: [j % 2, j < 2 ? -1 : 0], lb: [-(j % 2), j < 2 ? 0 : -1]}; pk = 'sw' + j; }
