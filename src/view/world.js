@@ -732,12 +732,13 @@ export class WorldView {
     for (const f of run.foes) if (f.kit && f.alive && foeOn(f)){ const c = f.glow || ({gravecaller: '170,110,255', sentinel: '255,140,60', warden: '140,210,255'})[f.kit];      // (a built boss glows in its element)
       const r = f.kind === 'boss' ? 1.3 : .9, pul = (.25 + Math.sin(now*3)*.06)*foeA(f); ell(lerp(f, 'x'), lerp(f, 'y'), r); g.fillStyle = `rgba(${c},${pul})`; g.fill(); }
     // traps that have been seen
-    for (const tr of d.traps) if (tr.seen){ const [x, y] = S(tr.x, tr.y); spr(g, 'spikes', x, y + 4); }
+    // (drawn in the depth order below, 13 Nov: the spikes stand up off the floor, so a wall behind them was drawn over them)
     // depth-sorted drawables
     // see-through (the user, 28 Oct: "any object that is obstructing them should have reduced opacity so we know its in
     // front of the person"): every tall thing is queued with its box on screen; anything drawn in front of a hero or a
     // person of interest that covers them is drawn faint
     const D = [], add = (k, f, box, m) => D.push([k, f, box, m]), focusR = [];      // (m: a person to light as a whole, or what covers them, view/unitlight.js)
+    for (const tr of d.traps) if (tr.seen){ const [x, y] = S(tr.x, tr.y); add(Math.floor(tr.x) + Math.floor(tr.y) + .5, () => spr(g, 'spikes', x, y + 4)); }      /* (a seen trap: after the walls behind its cell, before those in front) */
     for (const [k, f] of nearBridge) add(k, f);
     const boxOf = (n, x, y, k = 1) => { const m = META[n]; return m ? [x - m[4]*k, y - m[5]*k, x + (m[2] - m[4])*k, y + (m[3] - m[5])*k] : null; };
     for (const [c, r, x, y] of cells){

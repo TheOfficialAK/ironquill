@@ -5269,6 +5269,11 @@ The Company is about level 66 at rank A, 75 by day 2,500.
 - **What the user saw:** on the realm map's Company card in a dungeon, four buttons on a row and SQUADS alone below a wide gap; the next stop named the dungeon the Company was in, in brackets within brackets.
 - **The change (view and words only):** the card's buttons laid in as few rows as fit and shared evenly (five as three and two), the buttons their old size with rows 18 units apart and no band of empty card between them (the user, 13 Nov: "i don't want the buttons be that huge as before is finer just not have gaps"), each tap still a thumb tall (43 CSS px on the 17 Pro): the top row's reaches up over the next-stop line and is listed ahead of its tip, the bottom row's down past the card's foot, the user's pick (`src/view/hud.js` the realm card's `coRows`, `CO_STEP`); while the Company is in a dungeon and the Steward's pick would be that same dungeon, the line reads "Next stop: the Steward chooses when this contract ends." (`nextStopText`); the Steward's reasons read "a first clear near the party's level, at level 4" (`src/sim/company.js stewardPreview`, words only). Shots `docs/shots/cocard286/`.
 
+## A seen trap in front of the walls behind it (13 Nov, branch `work-herosheet-288`, for the next release)
+- **What the user saw:** "spike trap is drawn behind the walls".
+- **Why:** a seen trap's spikes were painted with the floor, before every wall, so a wall standing behind its cell was drawn over the spikes that stand up off the floor.
+- **The change (view only):** the spikes go into the depth order at their cell, after the walls behind it and before those in front (`src/view/world.js`, `d.traps`).
+
 ## A charge drawn as a rush (13 Nov, branch `work-herosheet-288`, for the next release)
 - **What the user saw:** "once an enemy is spotted the heroes just seemingly teleport to attack the monsters (melee in particular, or is that the crusaders charge?)".
 - **Why:** it was the charge: Crusader's Charge (the Paladin's level 3 skill, carried by Brann early on) and the knight's Shield Charge put the hero beside a foe up to 6 paces away in one step of the sim, every ten seconds or so.
