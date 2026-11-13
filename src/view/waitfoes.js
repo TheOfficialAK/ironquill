@@ -53,8 +53,8 @@ export const waitShown = (run, f) => !waiting(run, f) || waitAlpha(f) > .5;
 /* ------------------------------------------------------------------ idle at their posts */
 const hashOf = (...a) => { let h = 2166136261; for (const v of a){ const s = String(v); for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } h ^= 124; h = Math.imul(h, 16777619) >>> 0; } return h; };
 const unit = h => (h % 10007)/10007;
-const FIRE = new Set(['brazier', 'f_brazier_stone', 'firepit', 'campfire', 'f_campfire', 'hearth', 'cookfire']);
-const HOLY = new Set(['f_altar', 'altar', 'f_candelabra', 'shrine', 'f_shrine', 'f_idol', 'idol']);
+const FIRE = new Set(['brazier', 'f_brazier_stone', 'firepit', 'campfire', 'hearth', 'cookfire']);
+const HOLY = new Set(['f_altar', 'altar', 'f_candelabra', 'shrine', 'idol']);
 const TABLE = new Set(['f_table', 'longtable', 'f_maptable', 'table']);
 /* the things on a floor worth standing by: fires, altars and candles, tables (kept per floor and its props' count) */
 const SPOTS = new WeakMap();
