@@ -28,7 +28,7 @@ function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titl
 const say = (h, text) => { h.note = {text, t: 0}; };
 const btn = (h, g, x, y, w, label, fn, col, tip) => { h.button(g, x, y, w, label, null, col); const b = h.hits[h.hits.length - 1]; b.fn = fn; if (tip) b.tip = tip; };
 const act = (h, why, ok) => { if (why) say(h, why); else { if (ok) say(h, ok); h.onGuild && h.onGuild(); } };
-export const RAID_TABS = [['targets', 'TARGETS', 'raids'], ['chest', 'WAR CHEST', 'warchest'], ['record', 'RECORD', 'raidRecord']];
+export const RAID_TABS = [['targets', 'TARGETS', 'warRaids'], ['chest', 'WAR CHEST', 'warchest'], ['record', 'RECORD', 'raidRecord']];
 
 export function raidsSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, tab = RAID_TABS.some(t => t[0] === m.tab) ? m.tab : 'targets';
@@ -41,12 +41,12 @@ export function raidsSheet(h, g, x, y, w, ht, closeBtn){
 /* the Charter's switch and the warband's state, on top of the targets */
 function head(h, g, x, w){
   const G = h.guild, B = [], mode = raidsMode(G);
-  if (!raidingOpen(G)){ B.push(h.tb(g, 'Raiding rival halls opens at rank C. Until then the other guilds raid the hall, and the hall defends itself.', x + 10, w - 20, DIM, 6, 'raids')); return B; }
+  if (!raidingOpen(G)){ B.push(h.tb(g, 'Raiding rival halls opens at rank C. Until then the other guilds raid the hall, and the hall defends itself.', x + 10, w - 20, DIM, 6, 'warRaids')); return B; }
   B.push({h: 28, draw: by => { h.tipT(g, 'RAIDS BY THE CHARTER', x + 10, by, DIM, 'left', 'raidsCharter'); const bw = Math.floor((w - 28)/3);
     RAIDS_MODES.forEach((k, i) => { const bx = x + 10 + i*(bw + 4), on = mode === k; nine(g, 'plate', bx, by + 10, bw, 16, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, by + 10.5, bw - 1, 15); }
       T(g, RAIDS_WORD[k], bx + bw/2, by + 15, on ? GOLD : FAINT, 'center'); h.hits.push({x: bx, y: by + 10, w: bw, h: 16, fn: () => { setRaidsMode(G, k); h.onGuild && h.onGuild(); }, tip: 'raids:' + k}); }); }});
   const BL = bandLine(G); if (BL){ const live = warLive(G);
-    B.push({h: wrap(BL, w - 110).length*10 + 8, draw: by => { wrap(BL, w - 110).forEach((l, i) => T(g, l, x + 10, by + i*10, GOLD)); if (live){ const lb = 'WATCH', bw = textWidth(lb) + 18; btn(h, g, x + w - 10 - bw, by - 4, bw, lb, () => h.onWatchWar && h.onWatchWar(live.at, true), GOLD, 'raids'); } }}); }
+    B.push({h: wrap(BL, w - 110).length*10 + 8, draw: by => { wrap(BL, w - 110).forEach((l, i) => T(g, l, x + 10, by + i*10, GOLD)); if (live){ const lb = 'WATCH', bw = textWidth(lb) + 18; btn(h, g, x + w - 10 - bw, by - 4, bw, lb, () => h.onWatchWar && h.onWatchWar(live.at, true), GOLD, 'warRaids'); } }}); }
   return B;
 }
 function targetBlocks(h, g, x, w, m){
@@ -116,7 +116,7 @@ function recordBlocks(h, g, x, w){
   B.push(h.tb(g, 'RAIDS THE WARBAND MADE', x + 10, w - 20, GOLD, 2, 'raidRecord'));
   if (!ours.length) B.push(h.tb(g, 'None yet.', x + 10, w - 20, FAINT, 2));
   for (const l of ours.slice(0, 8)) B.push(h.tb(g, `${onDay(l.day, G)}: ${poss(l.name)} hall. ${l.won ? `Won: ${whole(l.gold)} gold, ${l.items.length} piece${l.items.length === 1 ? '' : 's'}${l.relic ? ', ' + RELICS[l.relic][0] : ''}, +${l.renown} renown.` : `Beaten off${l.renown ? `, −${l.renown} renown` : ''}.`}`, x + 10, w - 20, l.won ? GREEN : RED, 2));
-  B.push(h.tb(g, 'RAIDS ON THE HALL', x + 10, w - 20, GOLD, 2, 'raids'));
+  B.push(h.tb(g, 'RAIDS ON THE HALL', x + 10, w - 20, GOLD, 2, 'warRaids'));
   if (!theirs.length) B.push(h.tb(g, 'None yet.', x + 10, w - 20, FAINT, 2));
   for (const l of theirs.slice(0, 6)) B.push(h.tb(g, `${onDay(l.day, G)}: ${l.by}. ${l.won ? 'The hall held.' : `They got away with ${whole(l.gold)} gold.`}`, x + 10, w - 20, l.won ? GREEN : RED, 2));
   const tr = Object.entries(W.truce || {}).filter(([, u]) => u > (G.clock || 0)).map(([id, u]) => [rivalById(G, +id), u]).filter(([q]) => q);
@@ -138,6 +138,6 @@ export function raidAskCard(h, g, W, H, y){ const Q = raidAskGeom(h, W, y); if (
   const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2); h.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});
   const opts = A.kind === 'truce' ? [['A TRUCE', true], ['FIGHT ON', false]] : [['RIDE', true], ['NOT NOW', false]];
   opts.forEach(([t, v], i) => { const bx = x + 10 + i*(bw + 10), def = v === !!A.def; nine(g, 'plate', bx, by, bw, 16, 4); if (def){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, by + .5, bw - 1, 15); }
-    T(g, t, bx + bw/2, by + 5, v ? GOLD : DIM, 'center'); h.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn: () => { const r = answerAsk(G, v); h.note = {text: r === 'truce' ? 'A truce is made.' : r === 'ride' ? 'The warband rides.' : r === 'feud' ? 'The feud goes on.' : 'Not now.', t: 0}; h.onGuild && h.onGuild(); }, tip: A.kind === 'truce' ? 'truce' : 'raids'}); });
+    T(g, t, bx + bw/2, by + 5, v ? GOLD : DIM, 'center'); h.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn: () => { const r = answerAsk(G, v); h.note = {text: r === 'truce' ? 'A truce is made.' : r === 'ride' ? 'The warband rides.' : r === 'feud' ? 'The feud goes on.' : 'Not now.', t: 0}; h.onGuild && h.onGuild(); }, tip: A.kind === 'truce' ? 'truce' : 'warRaids'}); });
   if (globalThis.__IQ_AUDIT) globalThis.__IQ_AUDIT.boxes.push({n: 'raidask', x, y: y + 8, w, h: ch});
   return y + 8 + ch; }

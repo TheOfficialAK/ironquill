@@ -362,7 +362,7 @@ export const heraldryCols = g => ({cols: guildCols(g), her: heraldryOf(g)});
 
 /* ---------------------------------------------------------------- the glossary's words (view/tips.js addTips) */
 export const WAR_TIPS = {
-  raids: {title: 'Raids on rival halls', what: 'From rank C the guild\'s warband can ride on another guild\'s hall: the Company and up to two squads at home, four to twelve, with a sellsword band if hired.',
+  warRaids: {title: 'Raids on rival halls', what: 'From rank C the guild\'s warband can ride on another guild\'s hall: the Company and up to two squads at home, four to twelve, with a sellsword band if hired.',
     forWhat: 'Gold above their safe reserve, two to five pieces from their stash, a trophy, now and then a relic off a podium, their banner for the great hall and some renown (never more than about a week of wins).',
     how: 'RAIDS on the Guild screen, or RAID THEIR HALL on a guild\'s page: SEND SCOUTS, then PLAN THE RAID and RIDE. The raid is played on their own hall when the warband gets there; watch it from WATCH on its feed line or on RAIDS.'},
   raidsCharter: {title: 'Raids by the Charter', what: 'Who decides to raid: ASK ME (the Steward asks on a card), THE STEWARD\'S (he sends the warband himself) or NEVER.',

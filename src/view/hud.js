@@ -225,7 +225,7 @@ function raiseNow(G){ if (G.project) return null; const opt = {materials: G.char
    rival's request still open, the rival guild it names, a dungeon, a town, one of the guild's heroes, else the quest book
    for a quest or a tale, NOTICES for an urgent notice. null when it names nothing that has a sheet. View only */
 const FEED_SUBJ = new WeakMap();
-function feedSubject(G, f){ if (!f || f.replay != null || f.war != null) return null; if (f.raids) return {k: 'raids', tip: 'raids'}; if (FEED_SUBJ.has(f)) return FEED_SUBJ.get(f);
+function feedSubject(G, f){ if (!f || f.replay != null || f.war != null) return null; if (f.raids) return {k: 'raids', tip: 'warRaids'}; if (FEED_SUBJ.has(f)) return FEED_SUBJ.get(f);
   const t = String(f.text || ''), R = G.realm, has = n => n && n.length > 3 && t.includes(String(n).replace(/^The /, '')); let s = null;
   if (R.request && /asks a favour|request/i.test(t) && has(R.request.name)) s = {k: 'request', tip: 'request'};
   if (!s){ const S = SITES.filter(z => has(z.name)).sort((a, b) => b.name.length - a.name.length)[0]; if (S) s = {k: 'site', id: S.id, tip: 'site:' + S.id}; }

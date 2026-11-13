@@ -132,7 +132,7 @@ export const GUILD_TILES = [
   ['notices', 'NOTICES', 'Work and news', 'notices'],
   ['wall', 'THE WALL', 'What the guilds say', 'wall'],
   ['houses', 'NOBLE HOUSES', 'Favour and the crusade', 'houses'],
-  ['raids', 'RAIDS', 'Rival halls and the war chest', 'raids'],      // (iq-m5-276)
+  ['raids', 'RAIDS', 'Rival halls and the war chest', 'warRaids'],      // (iq-m5-276)
   ['ranks', 'OTHER GUILDS', 'Rankings and rivals', 'rivals'],
   ['collections', 'COLLECTIONS', 'Bestiary, cabinet, deeds, fame', 'collections'],
   ['banner', 'BANNER', 'The name and the design', 'banner'],

@@ -155,8 +155,8 @@ export function rivalSheet(h, g, x, y, w, ht, closeBtn){
   if (q.alive) ambushBlocks(h, g, x, w, q, B);
   // their hall (iq-m5-276, M6.1): RAID THEIR HALL opens RAIDS planning against them, or says why not
   if (q.alive && raidingOpen(G)){ const why = whyNot(G, q), rev = stolenBy(G, q.id);
-    B.push(h.tb(g, rev ? 'They hold what they took from our hall: ride within three days to win it back.' : why || `Their hall stands by ${seatName(q)}. Scouts say who is home before the warband rides.`, x + 10, w - 20, rev ? RED : why ? FAINT : DIM, 4, 'raids'));
-    B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'RAID THEIR HALL', null, why && !rev ? FAINT : null); const b = h.hits[h.hits.length - 1]; b.fn = () => h.open({k: 'raids', tab: 'targets', plan: q.id, prev: h.modal}); b.tip = 'raids'; }}); }
+    B.push(h.tb(g, rev ? 'They hold what they took from our hall: ride within three days to win it back.' : why || `Their hall stands by ${seatName(q)}. Scouts say who is home before the warband rides.`, x + 10, w - 20, rev ? RED : why ? FAINT : DIM, 4, 'warRaids'));
+    B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'RAID THEIR HALL', null, why && !rev ? FAINT : null); const b = h.hits[h.hits.length - 1]; b.fn = () => h.open({k: 'raids', tab: 'targets', plan: q.id, prev: h.modal}); b.tip = 'warRaids'; }}); }
   h.pagedBlocks(g, 'rival', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
