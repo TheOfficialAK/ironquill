@@ -111,6 +111,7 @@ export function soundFrame(o){ if (!A.ctx) return; const c0 = clock(); guard(() 
 const clock = () => typeof performance !== 'undefined' ? performance.now() : 0;
 function frameIn(o){ {
   A.duck = o.saver ? SOUND.saverDuck : 1; soundSettings(o.guild);
+  if (!A.want.music && !A.want.fx && !S.cur && !S.beds){ S.cues.length = 0; return; }      /* both switches off and everything let go: nothing to work out */
   if (A.ctx.state !== 'running'){ S.cues.length = 0; return; }
   const t = A.ctx.currentTime, st = stateOf(o);
   listenAt(o, st);
@@ -134,7 +135,7 @@ function frameIn(o){ {
     const pk = o.town ? o.town.peek : null; if (pk != null && pk >= 0 && pk !== S.peek) play('door', {}, null, .5); S.peek = pk;
     const rm = o.hud && o.hud.modal && o.hud.modal.k === 'room' ? o.hud.modal.id : null; if (rm && rm !== S.room) play('door', {}, null, .6); S.room = rm;
     const gold = o.guild ? o.guild.gold : null; if (S.lastGold != null && gold != null && gold < S.lastGold && (performance.now() - S.tapAt) < 900) play('coins', {}, null, .8); S.lastGold = gold; }
-  else if (S.beds) S.beds.set({}, t);
+  else if (S.beds){ S.beds.set({}, t); if (!Object.keys(S.beds.b).length) S.beds = null; }
 } }
 const TEMPLE = new Set(PLACES.filter(P => (P.services || []).some(s => s === 'temple' || s === 'shrine')).map(P => P.id));
 const placeHasTemple = id => TEMPLE.has(id);
