@@ -20,6 +20,7 @@ import { beginLeave, beginArrive, cancelLeave, leaveTick } from './leave.js';   
 import { seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep, SIT } from './seating.js';
 import { decorOn, guildCols, liveryKey, heraldryOf } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
 import { HERALDRY_EMS } from '../sim/heraldry.js';      // a rival's hall in its own colours and charge (iq-m5-276)
+import { dressRival } from './rivalhall.js';      // every guild's hall its own (iq-m5-276)
 import { wingsKey } from '../sim/wings.js';
 import { memorialState } from '../sim/monuments.js';
 import { trainerNow, TRAINERS } from '../sim/trainers.js';
@@ -1041,6 +1042,7 @@ export class HallMap {
      the raid is fought on the hall as the sim knows it, so where a raider or a defender crosses a piece, the piece is
      drawn faint (knocked aside in the fight) rather than walked through */
   raidDressing(run){ const d = run.d, W = d.W, away = !!(run.raid && run.raid.away), B = away ? [] : (this.L && this.L.bld) || [];      // (a rival's hall, iq-m5-276: its own furniture and banners, never ours)
+    if (away) dressRival(run);      // its stone, its ground, its rooms cut away and its back walls hung (view/rivalhall.js)
     if (!d._r3) d._r3 = as3d(d.props, (x, y) => x < d.raid.zoneX && !B.some(b => b.state === 'built' && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3 && p.x < d.raid.zoneX), () => true));
     const objs = (away ? (d.objs || []) : (this.objs || [])).concat(d._r3); if (!objs.length) return [];
     const host = away ? run.raid.host || {} : null, hostHer = host ? {div: 'plain', em: HERALDRY_EMS.includes(host.charge) ? host.charge : 'none'} : null;

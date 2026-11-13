@@ -46,6 +46,7 @@ import { earn, spend } from './ledger.js';
 import { trePrice } from './treasury.js';
 import { chestPay, fortTier } from './warchest.js';
 import { whole } from './numfmt.js';
+import { hallLook } from './rivalhall.js';      // every guild's hall its own (iq-m5-276; the user, 13 Nov)
 
 export const RAID6 = {
   rank: 3,                                   // rank C
@@ -208,7 +209,7 @@ export function raidInputs(g, q, P, at){
   const raiders = P.names.map(n => raiderOf(g, n));
   return {seed: hashSeed('warraid', q.id, at | 0, g.realm.seed) >>> 0, level: lv, rank: q.rank || 'F', rooms: rivalRooms(q), hall: {}, vt: Math.min(5, t), defenders, wardens: [], raiders,
     rival: {id: 'us', name: '«G»', cols: guildCols(g).slice(), ours: true}, host: {id: q.id, name: q.name, cols: q.banner.cols.slice(), charge: q.banner.charge}, away: true, ours: true,
-    potions: 4, charter: {}, bonds: {}, home: {mult: Math.max(1, Math.min(1.4, 1 + pct/100)), pct: Math.max(0, Math.min(40, pct))}};
+    potions: 4, charter: {}, bonds: {}, look: hallLook(q, g.realm.seed), home: {mult: Math.max(1, Math.min(1.4, 1 + pct/100)), pct: Math.max(0, Math.min(40, pct))}};
 }
 /* the warband sets out (the player's RIDE, or the Steward's): the Company on the road to the hall's edge, the squads from
    the hall, the raid settled now from its seed, played when they get there. Returns null, or why not */
@@ -379,6 +380,8 @@ export const WAR_TIPS = {
   fort: {title: 'The walls', what: 'The Quarter\'s walls raised to a man\'s height, then a gatehouse and towers, then pits and caltrops in the gate\'s approach, each tier raised by masons over days.',
     forWhat: 'Each tier makes the hall\'s defence stronger against raids, and the last trips raiders at the gate.', how: 'RAISE IT on RAIDS (WAR CHEST) from rank C; the Steward raises them by the Build Purse from spare gold.'},
   truce: {title: 'A truce', what: 'After two raids each way between the guild and another, they offer a truce on a card.', forWhat: 'No raids either way for six weeks, the grudge set aside.', how: 'Answer A TRUCE or FIGHT ON. Unanswered, the Charter decides: a Bold Charter fights on.'},
+  rivalHall: {title: 'Another guild\'s hall', what: 'Every guild\'s hall is its own: laid out on its own plots, walled and built in the stone of its home country, its yards, its tables and the head of its great hall by its ways (raiders, merchants, builders or glory-seekers), its walls hung with its own pieces in its arms, and its people in its house kit and cloak.',
+    forWhat: 'What the warband breaks into: the scouts\' report says what kind of hall it is.', how: 'Watch a raid on it from WATCH on its feed line or on RAIDS, or again from RECORD with WATCH REPLAY.'},
   banners: {title: 'Banners taken in raids', what: 'A rival\'s banner carried home from a raid, hung torn in the great hall.', forWhat: 'A mark of the guild\'s raids. A rival who raids our hall and wins takes theirs back down.', how: 'Win a raid on a rival\'s hall.'},
   raidRecord: {title: 'The raids\' record', what: 'Raids the warband made and raids on our hall, truces, banners, and the last three raids kept to watch again.', forWhat: 'So nothing is forgotten.', how: 'RECORD on RAIDS. WATCH REPLAY plays a raid again exactly as it went.'},
   warRoom: {title: 'The War Room', what: 'The Map Room\'s fourth tier: a table with a rival\'s hall in little, the scouts\' pins and the road. The Steward and the captains are seen at it while a raid is planned.', forWhat: 'Its scouts\' reports are wrong about one time in ten, not four.', how: 'Raise the Map Room\'s fourth tier from BUILD on the HALL card, from rank C.'},

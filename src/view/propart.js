@@ -93,6 +93,8 @@ const MAT = {
   tanbark: {r: R5('#d88c5a', '#c07446', '#a25c36', '#80462a', '#5c3220')}, searock: {r: R5('#948b80', '#7a7268', '#625c56', '#4b4746', '#343136'), tex: 'rough'}, rnew: {r: R5('#f0e8d6', '#e2d8c0', '#c8bca2', '#a89c82', '#80765e'), tex: 'rough'},
   mortar: {r: R5('#b0a286', '#9c8e72', '#867a60', '#6e634e', '#524a3a'), tex: 'soil'}, moss: {r: R5('#94b45c', '#7a9a4a', '#5a7a36', '#44602a', '#30461e'), tex: 'leaf'},
   lime: {r: R5('#eee8da', '#dcd4c2', '#c2b8a2', '#a09682', '#746c5c'), tex: 'rough'}, petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
+  // knapped flint of the downs (iq-m5-276): blue-black cores, grey-white cortex at the edges
+  flint: {r: R5('#dcdcdc', '#9a9aa8', '#6c6c7c', '#46465a', '#2c2c3a'), tex: 'rough'},
   gnarl: {r: R5('#8a7262', '#6e5a4a', '#584638', '#42342a', '#2a201a'), tex: 'grain'}};
 const FLOWERS = ['#f25a6a', '#f2d266', '#ffffff', '#e86aa8', '#9a6ae8', '#f29a4a', '#6ab0f2'].map(hexRGB);
 
@@ -792,6 +794,114 @@ export const MODELS = {
     for (const [x, y, m] of [[.8, 1.15, 'velvet'], [1.2, 1.2, 'velvet'], [1.0, .4, 'gold'], [.35, .35, 'velvetb']]) s.push(cyl(x, y, .015, T + .6, T + 3.4, 'iron'), sph(x, y, T + 3.6, .9, m));      // the scouts' pins
     for (const [x, y] of [[.16, .18], [1.84, 1.82]]) s.push(cyl(x, y, .05, T, T + 2.6, 'pale'), sph(x, y, T + 3, .5, 'gold', {noLine: true}));
     return {w: 2, h: 2, solids: s}; },
+  // ---- other guilds' halls (iq-m5-276; the user, 13 Nov: "ensure everything is designed so it's unique and detailed across
+  // all assets, the way locations are furnished"): each guild's hall walled by its home country, its yard by its ways, its
+  // great hall's head by what it values (src/sim/rivalhall.js)
+  // a stockade of split pine with sharpened tops, two lashings of rope, its foot banked with earth (the woods)
+  palisade: (v, sd) => { const s = [];
+    for (let k = 0; k < 6; k++){ const x = .085 + k*.166, hgt = 30 + hh(k, sd, 3)*8, r = .07 + hh(k, sd, 4)*.018; s.push(cyl(x, .5, r, 0, hgt, 'bark'), cone(x, .5, r, .008, hgt, hgt + 5 + hh(k, sd, 5)*2, 'wood'));
+      if (hh(k, sd, 6) < .3) s.push(box(x - .02, .5 - r - .005, hgt*.4, x + .02, .5 - r + .005, hgt*.4 + 6, 'char', {noLine: true})); }
+    for (const z of [9, 23]) s.push(box(0, .41, z, 1, .45, z + 1.6, 'rope', {noLine: true}));
+    s.push(box(0, .58, 0, 1, .74, 3.5, 'earth', {noLine: true}), box(0, .26, 0, 1, .4, 2.5, 'earth', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // a dry-stone wall of the high fells: courses of flat stones laid without mortar, battered in, a through-stone, its
+  // coping of upright stones (cock and hen), lichen and moss
+  drystone: (v, sd) => { const s = []; let z = 0;
+    for (let c = 0; c < 5; c++){ const hgt = 3 + hh(c, sd, 5)*1.4, n = 3 + ((c + v) % 2), in_ = c*.014;
+      for (let k = 0; k < n; k++){ const x0 = k/n + (k ? hh(c*7 + k, sd, 6)*.05 : 0), x1 = (k + 1)/n - .015; s.push(box(x0, .27 + in_, z, x1, .73 - in_, z + hgt - .5, ['rstone', 'rstone2', 'rstone3'][(c + k + v) % 3], {dots: ['moss', c < 2 ? .07 : .02]})); }
+      z += hgt; if (c === 2) s.push(box(.44, .2, z - 2.4, .6, .8, z - .6, 'rstone')); }
+    for (let k = 0; k < 8; k++){ const x = .06 + k*.125, up = k % 2 ? 4.2 : 5.6 + hh(k, sd, 8)*1.2; s.push(box(x - .045, .34, z, x + .045, .66, z + up, k % 3 ? 'rstone3' : 'rstone', {dots: ['moss', .06]})); }
+    return {w: 1, h: 1, solids: s}; },
+  // a wall of knapped flint laced with brick courses, a brick pier and a tiled coping (the downs)
+  flintwall: (v, sd) => { const s = [box(0, .3, 0, 1, .7, 21, 'flint', {dots: ['lime', .05]})];
+    for (const z of [6.5, 14]) s.push(box(-.005, .295, z, 1.005, .705, z + 1.6, 'brick', {noLine: true}));
+    const px = v % 2 ? .82 : 0; s.push(box(px, .26, 0, px + .18, .74, 23, 'brick'), gable(px - .01, .24, px + .19, .76, 23, 25.5, 'y', 'tile'));
+    s.push(gable(-.02, .27, 1.02, .73, 21, 24, 'x', 'tile'));
+    return {w: 1, h: 1, solids: s}; },
+  // a wall of the Cinder Reach's black basalt in its own hexagonal columns, bound with iron straps, slag at its foot
+  basaltwall: (v, sd) => { const s = [];
+    for (let k = 0; k < 5; k++){ const x = .1 + k*.2, hgt = 25 + hh(k, sd, 9)*9; s.push(prismN(x, .5, .105, 0, hgt, 'basalt', 6), prismN(x, .5, .1, hgt, hgt + 1.4, 'rbasalt', 6, {noLine: true})); }
+    for (const z of [9, 19]) s.push(box(0, .38, z, 1, .62, z + 1.3, 'iron', {noLine: true}));
+    for (let k = 0; k < 3; k++) s.push(sph(.2 + k*.3, .36, 1.5 + k*.6, 1.6, 'slag', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // a turf bank with a wattle hurdle along its crest, the withies woven in and out between stakes (the fen)
+  turfbank: (v, sd) => { const s = [box(0, .18, 0, 1, .82, 5, 'earth'), ell(.5, .5, 5, .56, .3, 3.4, 'turf', {noLine: true})];
+    for (let k = 0; k < 7; k++){ const x = .07 + k*.143; s.push(cyl(x, .5, .022, 6, 22 + hh(k, sd, 10)*2, 'osier')); }
+    for (let r = 0; r < 6; r++){ const z = 8 + r*2.3, off = r % 2 ? .015 : -.015; s.push(box(0, .48 + off, z, 1, .52 + off, z + 1.5, 'osier', {noLine: true})); }
+    for (let k = 0; k < 4; k++) s.push(cone(.15 + k*.24, .76, .05, .005, 3, 10 + hh(k, sd, 11)*4, 'osier', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // a coped ashlar wall in the Heartland's warm stone, a stepped buttress, a plinth and a moulded coping
+  ashlarwall: (v, sd) => { const s = [box(0, .26, 0, 1, .74, 3, 'trimstone'), box(0, .3, 3, 1, .7, 19, 'stone', {dots: ['moss', .03]}), box(-.02, .26, 19, 1.02, .74, 20.4, 'pale'), gable(-.02, .28, 1.02, .72, 20.4, 23, 'x', 'pale')];
+    for (const z of [8, 13.5]) s.push(box(0, .295, z, 1, .705, z + .5, 'mortar', {noLine: true}));
+    if (v % 2 === 0) s.push(box(.42, .16, 0, .58, .3, 12, 'stone'), pent(.42, .12, .58, .3, 14, 9, 'y', 'pale'));
+    return {w: 1, h: 1, solids: s}; },
+  // a raider guild's spoil-pole: taken shields hung on a crossed post, a horned helm on its top, a ribbon in a taken colour
+  spoilpole: (v, sd) => { const s = [cyl(.5, .5, .06, 0, 44, 'bark'), box(.18, .47, 34, .82, .53, 35.6, 'oak')], C = ['red', 'blue', 'green', 'ochre', 'black', 'purple', 'cream'];
+    for (let k = 0; k < 3; k++){ const x = .22 + k*.28, z = 22 + (k % 2)*6, m = C[Math.floor(hh(k, sd, 12)*C.length)]; s.push(ell(x, .44, z, .13, .025, 6, m), sph(x, .41, z, 1.2, 'iron', {noLine: true}), rod([x, .46, z + 5.5], [x, .5, 34], .35, 'rope', {noLine: true})); }
+    s.push(sph(.5, .5, 46.5, 3.2, 'iron'), rod([.42, .5, 47], [.3, .5, 51], .9, 'pale'), rod([.58, .5, 47], [.7, .5, 51], .9, 'pale'));
+    s.push(box(.47, .47, 36, .53, .53, 42, C[Math.floor(hh(9, sd, 13)*C.length)], {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // chevaux de frise: a beam set with crossed sharpened stakes, to break a rush at the gate (a raider guild)
+  chevaux: (v, sd) => { const s = [rod([0, .5, 4], [1, .5, 4], 2.4, 'bark')];
+    for (const x of [.15, .5, .85]){ s.push(rod([x, .18, 0], [x + .02, .82, 13], 1.3, 'wood'), rod([x, .82, 0], [x - .02, .18, 13], 1.3, 'wood'), cone(x + .02, .82, .025, .002, 12.5, 15, 'char', {noLine: true}), cone(x - .02, .18, .025, .002, 12.5, 15, 'char', {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
+  // a merchant guild's beam scales in their yard: an oak frame, the beam, two pans with goods, the weights stacked by it
+  tradescales: (v, sd) => { const s = [box(.12, .44, 0, .2, .56, 30, 'oak'), box(.8, .44, 0, .88, .56, 30, 'oak'), box(.1, .43, 30, .9, .57, 32, 'oak'), cyl(.5, .5, .03, 22, 30, 'iron'), box(.16, .48, 21, .84, .52, 22.4, 'iron')];
+    for (const x of [.22, .78]){ s.push(rod([x, .5, 21], [x, .5, 13], .3, 'rope', {noLine: true}), cone(x, .5, .11, .14, 11, 13, 'bronze')); }
+    s.push(sph(.22, .5, 14.5, 2.4, 'canvas'), box(.72, .44, 13, .84, .56, 15.5, 'wood'));
+    for (let k = 0; k < 3; k++) s.push(cyl(.5, .25, .07 - k*.015, k*1.6, k*1.6 + 1.5, 'iron'));
+    return {w: 1, h: 1, solids: s}; },
+  // bales of wool and cloth under a tarred tarpaulin, corded crates and a tun, ready for the road (a merchant guild)
+  tradebales: (v, sd) => { const s = [];
+    for (let k = 0; k < 3; k++){ const x0 = .08 + k*.34; s.push(box(x0, .14, 0, x0 + .3, .5, 9, k === 1 ? 'sail' : 'canvas'), box(x0 - .005, .135, 3, x0 + .305, .505, 4, 'rope', {noLine: true}), box(x0 + .13, .135, 0, x0 + .17, .505, 9, 'rope', {noLine: true})); }
+    s.push(box(.2, .18, 9, .52, .48, 17, 'cream'), box(.195, .175, 12.5, .525, .485, 13.4, 'rope', {noLine: true}));
+    crate(1.12, .2, 0, .34, 10, s); crate(1.5, .24, 0, .3, 8, s); barrel(1.65, .7, 0, .17, 13, s);
+    s.push(pent(.02, .08, 1.08, .56, 20, 11, 'y', 'soot'), box(.04, .1, 0, .07, .13, 20, 'oak'), box(1.02, .1, 0, 1.05, .13, 20, 'oak'));
+    return {w: 2, h: 1, solids: s}; },
+  // a mason's banker: a stone on a timber trestle, a capital half carved out of it, mallet and chisels, a heap of chippings
+  masonbench: (v, sd) => { const s = [box(.12, .2, 0, .2, .8, 13, 'oak'), box(.8, .2, 0, .88, .8, 13, 'oak'), box(.08, .16, 13, .92, .84, 15, 'oak'), box(.22, .26, 15, .78, .74, 21, 'lime')];
+    s.push(cyl(.5, .5, .16, 21, 26, 'lime'), cone(.5, .5, .16, .21, 26, 29, 'lime'), box(.3, .3, 29, .7, .7, 30.5, 'lime'));
+    s.push(cyl(.3, .78, .05, 15, 17.5, 'oak'), box(.27, .74, 17.5, .33, .82, 20, 'oak'), box(.66, .76, 15, .8, .79, 15.6, 'steel', {noLine: true}), box(.64, .82, 15, .74, .85, 15.6, 'steel', {noLine: true}));
+    for (let k = 0; k < 6; k++) s.push(sph(.18 + hh(k, sd, 14)*.64, .88 + hh(k, sd, 15)*.08, .6, .8 + hh(k, sd, 16), 'lime', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // a victory stele: a carved slab on stepped footings, bands of relief, a bronze plate with the deed, a laurel wreath
+  stele: (v, sd) => { const s = [box(.06, .14, 0, .94, .86, 3, 'trimstone'), box(.16, .24, 3, .84, .76, 6, 'stone'), box(.3, .38, 6, .7, .62, 44, 'pale')];
+    for (const z of [12, 22, 32]) s.push(box(.29, .37, z, .71, .63, z + 1.2, 'stone', {noLine: true}), box(.36, .365, z + 2, .64, .38, z + 7, 'lime', {noLine: true}));
+    s.push(pent(.28, .36, .72, .64, 48, 44, 'x', 'pale'), box(.4, .355, 38, .6, .37, 42, 'bronze', {noLine: true}));
+    for (let k = 0; k < 10; k++){ const a = k/10*6.283; s.push(sph(.5 + Math.cos(a)*.08, .35, 17 + Math.sin(a)*3.4, .9, 'leaf', {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
+  // the great hall's head, by what a guild values: a raider guild's long hearth down the nave with a spit over its embers
+  longhearth: (v, sd) => { const s = [box(0, .22, 0, 3, .78, 1, 'soot', {noLine: true})];
+    for (let k = 0; k < 14; k++){ const x = .1 + k*.215, side = k % 2 ? .22 : .78; s.push(ell(x, side, 1.4, .11, .08, 2, 'rstone', {noLine: true})); }
+    for (let k = 0; k < 4; k++) s.push(rod([.4 + k*.6, .38, 1.6], [.7 + k*.6, .62, 2.8], 1.4, 'char'));
+    for (let k = 0; k < 3; k++) s.push(cone(.7 + k*.8, .5, .18, .02, 1.5, 11 + hh(k, sd, 17)*3, 'fire', {noShadow: true, noLine: true}), cone(.75 + k*.8, .48, .1, .01, 2, 7, 'ember', {noShadow: true, noLine: true}));
+    for (const x of [.2, 2.8]) s.push(rod([x, .5, 0], [x - .05, .5, 16], .8, 'iron'), rod([x, .5, 0], [x + .05, .5, 16], .8, 'iron'));
+    s.push(rod([.15, .5, 15], [2.85, .5, 15], .7, 'iron'));
+    return {w: 3, h: 1, solids: s}; },
+  // a merchant guild's counting table: green baize, the ledgers, stacks of coin, an abacus and a small pair of scales
+  countingtable: (v, sd) => { const s = [box(.06, .1, 11, 1.94, .9, 12.6, 'oak')];
+    for (const x of [.12, 1.88]) for (const y of [.16, .84]) s.push(box(x - .04, y - .04, 0, x + .04, y + .04, 11, 'oak'));
+    s.push(box(.12, .16, 12.6, 1.88, .84, 13, 'green', {noLine: true}));
+    s.push(box(.2, .24, 13, .55, .5, 14.8, 'red'), box(.22, .26, 14.8, .53, .48, 15.3, 'cream', {noLine: true}), box(.3, .55, 13, .62, .78, 14.2, 'leather'));
+    for (let k = 0; k < 5; k++){ const x = .8 + (k % 3)*.12, y = .3 + Math.floor(k/3)*.14, n = 2 + Math.floor(hh(k, sd, 18)*4); s.push(cyl(x, y, .045, 13, 13 + n*.8, 'gold')); }
+    s.push(box(1.3, .25, 13, 1.32, .75, 17, 'oak'), box(1.7, .25, 13, 1.72, .75, 17, 'oak'), box(1.3, .25, 17, 1.72, .75, 17.6, 'oak'));
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) s.push(sph(1.38 + k*.09 + (r % 2)*.03, .32 + r*.12, 14 + r*.7, .9, r % 2 ? 'red' : 'cream', {noLine: true}));
+    s.push(cyl(1.0, .72, .02, 13, 17, 'bronze'), box(.9, .7, 17, 1.1, .74, 17.5, 'bronze'), cone(.92, .72, .04, .05, 15, 15.8, 'bronze'), cone(1.08, .72, .04, .05, 15, 15.8, 'bronze'));
+    return {w: 2, h: 1, solids: s}; },
+  // a builders' guild's pride: a model of a keep on a plinth, its towers and curtain wall, a square and dividers by it
+  hallmodel: (v, sd) => { const s = [box(.15, .15, 0, 1.85, 1.85, 9, 'trimstone'), box(.1, .1, 9, 1.9, 1.9, 10.4, 'pale')];
+    for (const [x, y] of [[.4, .4], [1.6, .4], [.4, 1.6], [1.6, 1.6]]) s.push(cyl(x, y, .14, 10.4, 19, 'stone'), cone(x, y, .17, .02, 19, 25, 'slate'));
+    s.push(box(.42, .34, 10.4, 1.58, .46, 15, 'stone'), box(.42, 1.54, 10.4, 1.58, 1.66, 15, 'stone'), box(.34, .42, 10.4, .46, 1.58, 15, 'stone'), box(1.54, .42, 10.4, 1.66, 1.58, 15, 'stone'));
+    s.push(box(.8, .8, 10.4, 1.2, 1.2, 21, 'stone'), gable(.76, .76, 1.24, 1.24, 21, 25, 'x', 'slate'), box(.95, .76, 10.4, 1.05, .79, 13.5, 'oak'));
+    s.push(rod([.25, 1.75, 10.6], [.6, 1.78, 10.6], .5, 'iron', {noLine: true}), rod([.25, 1.75, 10.6], [.27, 1.45, 10.6], .5, 'iron', {noLine: true}));
+    return {w: 2, h: 2, solids: s}; },
+  // a glory-seeking guild's high seat: carved and raised on a step under a canopy, standards either side
+  gloryseat: (v, sd) => { const s = [box(.1, .1, 0, 1.9, .9, 3, 'trimstone'), box(.6, .35, 3, 1.4, .85, 12, 'oak'), box(.6, .7, 12, 1.4, .85, 30, 'oak'), box(.55, .35, 12, .65, .8, 17, 'oak'), box(1.35, .35, 12, 1.45, .8, 17, 'oak')];
+    s.push(box(.65, .4, 12, 1.35, .8, 13.5, 'velvet', {noLine: true}), sph(1, .74, 31.5, 2.2, 'gold'));
+    for (const x of [.25, 1.75]) s.push(cyl(x, .8, .04, 3, 40, 'oak'), sph(x, .8, 41, 1.4, 'gold'));
+    s.push(box(.22, .76, 38, 1.78, .84, 39.5, 'oak'), pent(.22, .3, 1.78, .84, 40, 34, 'y', 'velvet'));
+    for (const x of [.1, 1.9]) s.push(cyl(x, .2, .03, 0, 34, 'oak'), box(x - .01, .2, 22, x + .01, .5, 33, 'velvetb'));
+    return {w: 2, h: 1, solids: s}; },
   wall_post: () => ({w: 1, h: 1, solids: [box(.28, .28, 0, .72, .72, 15, 'stone'), box(.24, .24, 15, .76, .76, 17.5, 'pale'), sph(.5, .5, 20, 2.6, 'pale')]}),
   fence: (v) => { const s = [], r = v >= 4; for (const x of [.1, .9]) s.push(box(x - .05, .45, 0, x + .05, .55, 11, 'grey')); s.push(box(0, .47, 4, 1, .53, 5.5, 'grey', {noLine: true}), box(0, .47, 8, 1, .53, 9.5, 'grey', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },
   paling: (v) => { const s = [], r = v >= 4; for (let x = .06; x < 1; x += .16) s.push(box(x - .04, .46, 0, x + .04, .54, 10 + (x * 10 % 2), 'wood', {noLine: true})); s.push(box(0, .44, 6, 1, .46, 7.5, 'oak', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },

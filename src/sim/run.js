@@ -3234,7 +3234,7 @@ const AMBUSH_BY = {guard: 2, gate: 1.6, home: 1.6, sleep: 1.3};
 export function newRaid(o){
   // (the Quarter as it stood: its new wings and the founders' memorial, sim/vault.js hallTre; none in a raid that began before them)
   const H0 = o.hall || {}, tre = {wings: Object.fromEntries(Object.entries(H0.wings || {}).map(([id, st]) => [id, {start: 0, done: st === 'built' ? 0 : null}])), ...(H0.memorial ? {memorial: {start: 0, done: H0.memorial === 'built' ? 0 : null}} : {})};
-  const seed = o.seed >>> 0, L = buildHall({rooms: o.rooms || {}, realm: {rank: o.rank || 'F', tre, war: {fort: H0.fort || 0}}, clock: 0}, {raid: true}), d = L.d, P = d.raid, vt = o.vt || 0;
+  const seed = o.seed >>> 0, L = buildHall({rooms: o.rooms || {}, realm: {rank: o.rank || 'F', tre, war: {fort: H0.fort || 0}}, clock: 0}, {raid: true, look: o.look || null}), d = L.d, P = d.raid, vt = o.vt || 0;
   const run = {seed, raid: {away: !!o.away, ours: !!o.ours, host: o.host || null, vt, home: o.home ? o.home.mult : HOME, alarm: null, door: P.door ? {hp: 0, max: 0} : null, escaped: [], sealed: [], collapsed: false, done: false, endT: 0, rival: o.rival || {}, total: (o.raiders || []).length,
       chamber: L.rooms.chamber.idx, maze: L.rooms.maze ? L.rooms.maze.idx : -1, hall: L.rooms.great.idx},
     grade: 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the hall',
@@ -3259,6 +3259,7 @@ export function newRaid(o){
       anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null, traits: p.traits || [],
       gear: kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .6, baseAcumen: p.acumen || .6,
       bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, post: p.post, room: p.room, ambush: true, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}};
+    if (o.look && o.look.house) houseKit(h, o.look.house);      // another guild's people in its house kit and cloak (iq-m5-276; look only)
     h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h); h.hp = h.maxHp;
     const [x, y] = p.post === 'guard' ? (P.posts.length ? P.posts[post++ % P.posts.length].map(v => v + .5) : spotIn('chamber', i)) : spotIn(p.room || 'great', i);
     h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; h.resp = null;
@@ -3291,6 +3292,11 @@ export function newRaid(o){
   else logLine(run, o.ours ? `The warband slips in at the gate of ${(o.host && o.host.name) || 'the rival hall'}.` : `Raiders under ${(o.rival && o.rival.name) || 'a rival banner'} slip in at the gate.`, 'warn');
   return run;
 }
+/* another guild's house kit (iq-m5-276, sim/rivalhall.js): the cut of its armour and helms and its cloak, on everyone of
+   its hall alike; look only (sim/armourtype.js: no number reads a piece's type) */
+function houseKit(h, H){ const G = h.gear || {};
+  for (const sl of ['chest', 'helm', 'gloves', 'boots']){ const it = G[sl]; if (!it || !it.kind) continue; const t = sl === 'helm' ? (H.helm || {})[it.kind] : H[it.kind]; if (t){ it.at = t; it.atHouse = true; } }
+  h.houseCloak = H.cloak || null; }
 /* the room plates the hall view shows, for the raid's replay */
 export function hallTags(L){ return Object.values(L.rooms).filter(r => r.name && r.max).map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, x: r.x + r.w/2, y: r.y})); }
 const zoneOf = (run, e) => e.x >= run.d.raid.zoneX ? 1 : 0;
