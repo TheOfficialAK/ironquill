@@ -1,0 +1,349 @@
+<title>M6 War and Wonders</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by part, with a rank ladder up top. Iron and ember. */
+:root{
+  --bg:#f3f2ef; --panel:#ffffff; --ink:#1d2126; --muted:#5b636c; --line:#d9d6cf;
+  --iron:#3a4450; --ember:#b8521f; --emberSoft:#f6e3d8; --rec:#1f6b4f; --recSoft:#dcefe6;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15181c; --panel:#1d2127; --ink:#e7e4de; --muted:#a1a8b0; --line:#323840;
+  --iron:#b7c1cc; --ember:#e48a55; --emberSoft:#3a2519; --rec:#6fcfa4; --recSoft:#16302a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15181c; --panel:#1d2127; --ink:#e7e4de; --muted:#a1a8b0; --line:#323840;
+  --iron:#b7c1cc; --ember:#e48a55; --emberSoft:#3a2519; --rec:#6fcfa4; --recSoft:#16302a; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:28px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:2.6rem;font-weight:700;letter-spacing:.01em}
+h2{font-size:1.7rem;font-weight:600;color:var(--iron);border-bottom:2px solid var(--line);padding-bottom:6px}
+h3{font-size:1.25rem;font-weight:600}
+p{margin:0}
+.lede{display:grid;gap:10px;color:var(--muted)}
+.lede strong{color:var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ember)}
+.how{background:var(--emberSoft);border-radius:8px;padding:14px 16px;display:grid;gap:6px}
+section{display:grid;gap:14px}
+.defs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.def{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:6px;min-width:0}
+.def .now{font-size:.9rem;color:var(--muted)}
+.tag{display:inline-block;font-family:var(--mono);font-size:.72rem;padding:2px 7px;border-radius:99px;background:var(--line);color:var(--ink)}
+.tag.no{background:var(--emberSoft);color:var(--ember)}
+.ladder{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:.92rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--display);font-size:1.05rem;font-weight:600;color:var(--iron)}
+td.rk{font-family:var(--display);font-size:1.4rem;font-weight:700;color:var(--ember);width:52px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:10px;min-width:0}
+.card header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.id{font-family:var(--mono);font-size:.85rem;color:var(--ember)}
+.q{color:var(--muted);font-size:.95rem}
+ol.opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.opts li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--line)}
+ol.opts li.r{background:var(--recSoft);border-color:transparent}
+ol.opts b.k{font-family:var(--mono);color:var(--iron)}
+ol.opts li.r b.k{color:var(--rec)}
+.pick{font-family:var(--mono);font-size:.7rem;color:var(--rec);letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
+.why{font-size:.9rem;color:var(--muted)}
+ul.plain{margin:0;padding-left:20px;display:grid;gap:6px}
+.order{counter-reset:b;list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.order li{counter-increment:b;display:grid;grid-template-columns:44px 1fr;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.order li::before{content:"M6." counter(b);font-family:var(--mono);color:var(--ember);font-size:.85rem;padding-top:2px}
+@media (prefers-reduced-motion: no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--iron)}}
+</style>
+
+<div class="wrap">
+  <header class="lede">
+    <span class="eyebrow">Ironquill · M6 design for sign-off · 13 Nov</span>
+    <h1>M6: war, great beasts and the turning year</h1>
+    <p>M6 was planned as the end game's milestone. You said raiding and world bosses should not wait for the far end, so this design spreads M6 across the middle of the game. <strong>World bosses roam from rank D. Raiding rival halls opens at rank C.</strong> Only the one great beast, the end game's mark, stays at rank S.</p>
+    <div class="how">
+      <p><strong>How to answer:</strong> reply "all as recommended", or name the choices you want changed (for example "9B, 24 off").</p>
+      <p>Each recommended choice is highlighted in green. Nothing here is built until you sign it off.</p>
+    </div>
+  </header>
+
+  <section>
+    <h2>What each one is, and what is in the game today</h2>
+    <div class="defs">
+      <div class="def"><h3>Raiding rival halls</h3><p>The Company, with squads if you like, rides to another guild's hall, breaks in past its guards and takes a share of its vault.</p><p class="now"><span class="tag no">Not built</span> Today rival guilds raid <em>your</em> hall, and you can lay an ambush for a rival's party on the road. No one can raid a rival's hall yet.</p></div>
+      <div class="def"><h3>World bosses</h3><p>A unique giant beast that roams the realm map itself, outside any dungeon. It closes roads and burns farms until someone brings it down.</p><p class="now"><span class="tag no">Not built</span> The end game's mark "slay the great beast" says it arrives in a later update. Dragons are held back for it and appear nowhere else.</p></div>
+      <div class="def"><h3>Giant bosses</h3><p>After a dungeon is cleared, a massive boss may wait in the room beyond. You choose whether the Company takes it alone, calls squads or asks another guild for help.</p><p class="now"><span class="tag no">Not built</span> Dungeon masters and their mechanics by grade are in. A boss beyond the lair is not.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>When each part opens</h2>
+    <p class="q">Everything is spread through the middle of the game, so each rank brings something new. The three-month road stays as it is: renown from all of this is capped, as it is today for contracts.</p>
+    <div class="ladder"><table>
+      <thead><tr><th>Rank</th><th>What opens</th></tr></thead>
+      <tbody>
+        <tr><td class="rk">E</td><td>Seasons that change the roads and prices, the feast calendar, hero stats on the hero page, sound</td></tr>
+        <tr><td class="rk">D</td><td>Lesser world bosses roam, alliances with friendly guilds, Hollow Rifts, enemies that adapt</td></tr>
+        <tr><td class="rk">C</td><td>Raiding rival halls, fortifications, the war chest, insurance and ransom, sellswords, joint dungeon runs</td></tr>
+        <tr><td class="rk">B</td><td>Elder world bosses, giant bosses beyond a cleared dungeon, guild raids of three parties</td></tr>
+        <tr><td class="rk">A</td><td>Coalitions against a nemesis guild, the hardest Rifts</td></tr>
+        <tr><td class="rk">S</td><td>The great beast (the end game's mark), mythic Grades IX and X</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Part 1 · Raiding rival halls (from rank C)</h2>
+
+    <article class="card"><header><span class="id">1</span><h3>Choosing a target</h3></header>
+      <p class="q">Which guilds can you raid, and what do you know about them first?</p>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>A list of guilds near your strength, so nobody is farmed and nobody far above you is offered. Each comes with a scout's report: hall size, guards seen, who is home or out on a trip, and what their vault might hold. Reports can be wrong, like rumours of dungeons.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Any rival at any time, with no report.</span></li>
+      </ol>
+      <p class="why">A matches the original plan's "targets matched to your power band" and reuses the rumour system, so scouting is worth something.</p>
+    </article>
+
+    <article class="card"><header><span class="id">2</span><h3>Who rides</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>The Company plus up to two squads, a warband of 4 to 12. The Steward proposes who goes and you can change it.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>The Company only.</span></li>
+        <li><b class="k">C</b><span>Squads only. The Company keeps to its own journey.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">3</span><h3>Watching it</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>The raid is played live on the rival's own hall. The hall is built by the same generator as your Guild Quarter, in their colours and at their size. It is settled when the warband sets out, like every scene, and you can watch it as it happens or later as a replay.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>A result card only.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">4</span><h3>What can be taken</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>The same rules as raids on you: 15 to 35% of their unlocked gold, 2 to 5 unlocked items (best first), a trophy for your hall and at most one relic from a podium. Locked heirlooms are never taken. Renown is capped at about a week of wins.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Gold only.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">5</span><h3>Who decides to raid</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>A new Charter switch, RAIDS: ASK ME (the default), THE STEWARD'S, or NEVER. The Steward only raids guilds that count you as Rival or Nemesis, and never when the hall is under threat.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Only by your hand, every time.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">6</span><h3>What follows</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>A raided guild holds a grudge and may ride back within days. After two raids each way, a truce is offered on a card. Both sides get 2 days' protection after a raid. The 3-day revenge raid to win back what was taken from you is switched on; its countdown already exists.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>No revenge raids: raiding is one-way.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">7</span><h3>Raiders' look</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>Every calling raids in a kit of its own: hoods, blackened plate, masks and dark cloaks, drawn from the front and from behind. Rival raiders get the same.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Raiders keep their normal gear.</span></li>
+      </ol>
+    </article>
+  </section>
+
+  <section>
+    <h2>Part 2 · Great beasts</h2>
+
+    <article class="card"><header><span class="id">8</span><h3>World bosses on the realm map (from rank D)</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>One at a time, a new one every 3 to 5 weeks of game time. It roams one region for about ten days, closing roads, burning a farmstead and scattering travellers, and is reported in the feed and on the wall. Rival guilds go after it too. Some fail; if one succeeds, that beast is theirs.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>It waits in a fixed lair until someone comes.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">9</span><h3>Three tiers of beast</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span><strong>Lesser</strong> from rank D, fought at about Grade IV. <strong>Elder</strong> from rank B, about Grade VI. <strong>The great beast</strong> at rank S: a dragon, the end game's mark. Each tier has its own monster-builder forms, skills and size, never a scaled-up dungeon monster.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Lesser and great only.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">10</span><h3>Fighting one</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>On an outdoor field sized to the beast, in its country and weather. The Company fights with any squads it calls and allied parties, up to 12. The party can fall back at a cost; the beast heals and remembers them.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>The Company alone.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">11</span><h3>What a kill earns</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>A great trophy mounted in the hall, one unique piece in the legendary band, a deed, a Hall of Fame line and the towns' thanks. Renown is capped like a strong contract's, so the road does not shorten.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>The same rewards, plus a relic each time.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">12</span><h3>Giant bosses beyond a cleared dungeon</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>From Grade V (rank B), about one clear in eight. A card asks: COMPANY ALONE, CALL SQUADS or ENLIST A GUILD, with the Steward's call as the default. The arena grows to fit the boss.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>From Grade III, about one clear in five.</span></li>
+      </ol>
+    </article>
+  </section>
+
+  <section>
+    <h2>Part 3 · Guilds together</h2>
+
+    <article class="card"><header><span class="id">13</span><h3>Alliances (from rank D)</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>A guild at Friendly standing may offer a pact; you can hold two at most. Allies answer your raid calls, join beast hunts and share joint runs. Neglect a pact, or decline its calls, and it can sour.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>No pacts. Help is asked for each time.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">14</span><h3>Joint runs and teamwork events (from rank C)</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>A dungeon cleared side by side with an ally, the haul shared by heads. A town held together against a Cult raid. A caravan escorted together. From rank A, a coalition against a Nemesis guild.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Joint dungeon runs only.</span></li>
+      </ol>
+    </article>
+  </section>
+
+  <section>
+    <h2>Part 4 · New ways into the deep</h2>
+
+    <article class="card"><header><span class="id">15</span><h3>Hollow Rifts (from rank D)</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>Short-lived event dungeons that open for about three days, with two to four modifiers stacked, finer finds and their own look. They are never a story step. A new Rift set arrives each season.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Rifts only after rank S.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">16</span><h3>Guild raids of three parties (from rank B)</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>Three parties of four take separate wings of one huge dungeon at once. A lever pulled in one wing opens the way in another. You watch any wing and switch between them.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Two parties, one dungeon.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">17</span><h3>Mythic Grades IX and X (after rank S)</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>Two grades past VIII, with item power carrying on along its curve. Rank S stays the top rank.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Leave them for after the end game.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">18</span><h3>Enemies that adapt (from rank D)</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>A monster family the Company keeps beating the same way slowly changes its make-up: more archers against a wall of shields, more casters against archers. The shift is worth about 5 points of win chance at most, is noted in the Bestiary, and fades back when you fight differently.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Not now.</span></li>
+      </ol>
+    </article>
+  </section>
+
+  <section>
+    <h2>Part 5 · The turning year</h2>
+
+    <article class="card"><header><span class="id">19</span><h3>Seasons that matter (from rank E)</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>By the calendar's months, which already change the look. Winter shuts the high passes and slows the roads, the thaw floods some fords, summer brings fairs, and harvest makes bread cheap. Every effect is small and told on a card. Time away counts them too.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Seasons stay a look only.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">20</span><h3>The feast calendar</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>The signature feasts, the Games and the Long Hunt fixed to days in the calendar, shown on a CALENDAR page so you can plan for them. The Steward plans around them too.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Keep their own cadence, as now.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">21</span><h3>Themed seasons of about four real weeks</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>Each one brings a new Rift set and a cosmetic reward: a banner emblem, a livery colour or a hall decoration. No power.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>None.</span></li>
+      </ol>
+    </article>
+  </section>
+
+  <section>
+    <h2>Part 6 · Heroes and sound</h2>
+
+    <article class="card"><header><span class="id">22</span><h3>Hero stats</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>Strength, Dexterity, Intellect, Will and Vitality on the hero page. They are worked out from calling, level, gear and drilling, never rerolled. Puzzle checks and saving throws read them, so a strong hero forces doors and a wise one reads runes.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Keep the numbers hidden.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">23</span><h3>Loyalty and poaching</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>This never touches the founders or seats 5 and 6. A squad hero who is passed over for weeks can be courted by a rival, with plenty of warning. A word, a raise or a granted wish keeps them, and loyalty has a floor so nobody storms out.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Off: nobody ever leaves.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">24</span><h3>Sound</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>Made in the browser with no files, so it works offline: steel, footsteps, fire, spells, rain, crowds and a quiet score that changes with the place. Off until you switch it on in SETTINGS (the iPhone needs a tap first), with music and effects on separate switches.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>On by default.</span></li>
+      </ol>
+    </article>
+  </section>
+
+  <section>
+    <h2>Part 7 · The Treasury's war chest (with raiding)</h2>
+
+    <article class="card"><header><span class="id">25</span><h3>Fortifications, insurance, the war chest and sellswords</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>All four, at rank C:<br>R1 walls, a gatehouse, towers and traps for the Quarter, drawn tier by tier, that make the defence stronger.<br>R2 insurance on the vault (a share back after a lost raid) and ransom for a stolen relic.<br>R3 a war chest the Steward funds raids and hunts from.<br>P4 a sellsword band hired for one raid or hunt.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Only fortifications and the war chest.</span></li>
+      </ol>
+    </article>
+  </section>
+
+  <section>
+    <h2>Part 8 · My additions</h2>
+    <p class="q">Things I'd add to make M6 feel alive. Say yes or no to each.</p>
+
+    <article class="card"><header><span class="id">26</span><h3>The War Room</h3></header>
+      <p>The Map Room's next tier: a table with a model of the target's hall, scout pins and the warband's route. Raids and hunts are planned there, and you see the Steward and captains bent over it in the Quarter.</p>
+    </article>
+    <article class="card"><header><span class="id">27</span><h3>Spoils on the walls</h3></header>
+      <p>A banner taken in a raid is hung in the great hall, and world bosses' heads go up as great mounts in the trophy room. A rival who wins their banner back takes it down.</p>
+    </article>
+    <article class="card"><header><span class="id">28</span><h3>The beast seen on the map</h3></header>
+      <p>Its shadow crosses the realm map, a scorched trail follows it, travellers flee and roads show as shut. A WATCH chip appears when it falls on a village.</p>
+    </article>
+    <article class="card"><header><span class="id">29</span><h3>The War Record</h3></header>
+      <p>A seventh book under COLLECTIONS: raids made and suffered, hunts, truces and pacts. It feeds the Annals' monthly page.</p>
+    </article>
+    <article class="card"><header><span class="id">30</span><h3>Strike while they are out</h3></header>
+      <p>A rival's hall is weaker while its parties are away on their real trips. The scout's report says who is home, so a raid's timing matters. Your hall works the same way against them.</p>
+    </article>
+    <article class="card"><header><span class="id">31</span><h3>Raid aftermath you can see</h3></header>
+      <p>After a raid on you, the Quarter shows the damage: a forced gate, scorched doors, the household sweeping up. It is mended over a day or two, with masons at work.</p>
+    </article>
+  </section>
+
+  <section>
+    <h2>Build order once signed off</h2>
+    <ol class="order">
+      <li><span>Raiding rival halls: targets, warband, the rival's hall built and played, takings, revenge and truces, raiders' kits, the War Room, R1 to R3, sellswords.</span></li>
+      <li><span>World bosses: three tiers on the realm map, the hunt field, trophies; then giant bosses beyond a cleared dungeon.</span></li>
+      <li><span>Guilds together: pacts, joint runs, teamwork events, coalitions.</span></li>
+      <li><span>The turning year: seasons with effects, the feast calendar, themed seasons.</span></li>
+      <li><span>New ways into the deep: Rifts, guild raids of three parties, enemies that adapt, mythic grades.</span></li>
+      <li><span>Heroes and sound: hero stats, loyalty and poaching, audio.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Rules every part keeps</h2>
+    <ul class="plain">
+      <li>The three-month road holds: renown from raids, beasts and Rifts is capped, and the pace guard checks it.</li>
+      <li>Hard but fair: nobody is lost for good. A lost raid or hunt costs time, gold, pride and wounds, never a hero.</li>
+      <li>Your live guild is safe: every new system starts empty on your existing save and fills in as you play. Every release passes the save check.</li>
+      <li>Every part gets its talk (heroes, townsfolk, the wall, the chronicle), its tips and a handbook page, and every engine checks it before it ships.</li>
+      <li>Balance stays rough on purpose: aimed at the band, not tuned to a number.</li>
+    </ul>
+  </section>
+</div>
