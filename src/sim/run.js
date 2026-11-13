@@ -19,7 +19,7 @@ import { tacTalk, tacLine, TAC_TALK_GAP } from './battlecalls.js';      // the p
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS, GRAND_BOSS } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { buildHall } from './hallgrid.js';
-import { WARD_SAY } from './talkbank.js';      // the Steward's party's words in a raid (iq-m5-218)
+import { WARD_SAY, WAR_SAY } from './talkbank.js';      // the Steward's party's words in a raid (iq-m5-218)
 import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP, MASTER_HP } from './monsters.js';
 import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-m5-081)
 import { rollGem, gemName } from './forge.js';
@@ -3315,6 +3315,8 @@ function respond(run, h){
   if (h.resp == null) h.resp = R.alarm + (h.post === 'guard' || h.post === 'gate' ? 0 : h.post === 'sleep' ? 3 + run.r()*2 : 2 + run.r()*3);
   return run.t >= h.resp;
 }
+/* our warband's words inside a rival's hall (iq-m5-276; sim/talkbank.js WAR_SAY, the lines private): the banter stream only */
+function warSay(run, f, k){ if (run.noTalk || !run.br || !WAR_SAY[k] || run.bubbles.some(b => b.id === f.id)) return; bubble(run, f, run.br.pick(WAR_SAY[k]), 2.2); }
 function raiderAct(run, f){
   const R = run.raid, d = run.d, P = d.raid, k = FOES[f.kind], heroes = standing(run), sp = k.speed*(f.phase === 'out' ? 1.05 : WARY);
   f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
@@ -3341,6 +3343,7 @@ function raiderAct(run, f){
       if (zoneOf(run, f) === 0 || Math.hypot(tx - f.x, ty - f.y) > 1.2){ travel(run, f, tx, ty, sp, {near: 1}); return; }
       // at the door: everyone hacks at it; the noise carries up the stairs
       if (R.alarm == null) raiseAlarm(run, 'Steel rings on the vault door below. The hall wakes!');
+      if (R.ours && !R.saidDoor){ R.saidDoor = true; warSay(run, f, 'door'); }
       f.facing = 1; if (f.cd <= 0){ f.cd = k.rate; f.anim.atk = .3; run.events.push({type: 'swing', id: f.id}); R.door.hp -= roll(run, k.dmg)*f.scale*(k.proj ? .5 : 1);
         if (R.door.hp <= 0){ run.gateOpen = true; for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; run.events.push({type: 'gate'}); logLine(run, 'The iron door gives way.', 'bad'); for (const h of run.heroes) h.path = null; } }
       return;
@@ -3353,7 +3356,7 @@ function raiderAct(run, f){
     const [lx, ly] = R.loot;
     if (zoneOf(run, f) === 0 || Math.hypot(lx - f.x, ly - f.y) > 1.3){ travel(run, f, lx, ly, sp, {near: 1}); return; }
     f.anim.work = 'rummage'; f.loot += DT;
-    if (f.loot > 5){ f.carry = true; f.phase = 'out'; f.anim.work = null; logLine(run, R.ours ? `${f.name} fills a sack and runs for the stairs.` : 'A raider fills a sack and runs for the stairs.', R.ours ? 'gold' : 'bad'); }
+    if (f.loot > 5){ f.carry = true; f.phase = 'out'; f.anim.work = null; if (R.ours) warSay(run, f, 'sack'); logLine(run, R.ours ? `${f.name} fills a sack and runs for the stairs.` : 'A raider fills a sack and runs for the stairs.', R.ours ? 'gold' : 'bad'); }
     return;
   }
   // out: up the stairs, through the hall and away down the road
@@ -3379,6 +3382,7 @@ export function raidStep(run){
   const R = run.raid, d = run.d; if (R.done) return;
   if (R.endT > 0){ R.endT -= DT; if (R.endT <= 0) finishRaid(run); return; }
   const heroes = standing(run), raiders = run.foes.filter(f => f.alive);
+  if (R.ours && !R.saidIn && raiders.length){ R.saidIn = true; warSay(run, raiders[0], 'in'); }
   if (raiders.length && run.br && !run.noTalk) raidTalk(run, heroes, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); });      // the defenders' shouts (sim/talk.js, iq-m5-202; the raid's banter stream only)
   // the alarm: a guard on post makes a perception check now and then (Vigilant guards are sharper); a raider seen by a
   // hero at home (or heard close by through a wall or a window: the Guild Quarter's houses stand apart) raises it; so does the first blow; the ward (Warded vault and up) raised it the moment they came in
@@ -3414,7 +3418,7 @@ export function raidStep(run){
   }
   // the raiders lose heart when half of them are down, and nobody stays past the bells
   const down = run.foes.filter(f => !f.alive).length + R.sealed.length;
-  if (!R.retreat && (down*2 >= R.total || run.t > 240)){ R.retreat = true; for (const f of run.foes) if (f.alive && f.phase === 'in'){ f.phase = 'out'; f.maze = 0; } if (raiders.length) logLine(run, R.ours ? 'The warband breaks and runs for the gate!' : 'The raiders break and run for the gate!', R.ours ? 'warn' : 'gold'); }
+  if (!R.retreat && (down*2 >= R.total || run.t > 240)){ R.retreat = true; if (R.ours){ const f0 = run.foes.find(f => f.alive); if (f0) warSay(run, f0, 'out'); } for (const f of run.foes) if (f.alive && f.phase === 'in'){ f.phase = 'out'; f.maze = 0; } if (raiders.length) logLine(run, R.ours ? 'The warband breaks and runs for the gate!' : 'The raiders break and run for the gate!', R.ours ? 'warn' : 'gold'); }
   for (const f of run.foes) if (f.alive) raiderAct(run, f);
   // traps in the approach: a raider who steps on one makes a saving throw or takes a fifth of their health
   for (const tr of d.traps){ tr.sprung -= DT; tr.got = tr.got || {}; for (const f of run.foes) if (f.alive && tr.sprung <= 0 && !tr.got[f.id] && Math.hypot(tr.x - f.x, tr.y - f.y) < .55){ tr.sprung = 2.5; tr.got[f.id] = 1;

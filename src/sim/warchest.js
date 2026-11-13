@@ -90,7 +90,7 @@ export function hireSellswords(g, by){ if (!open(g)) return 'Opens at rank C.'; 
 /* ---------------------------------------------------------------- the day: fortifications finished, insurance renewed, the Steward's hand */
 export function warchestDay(g){
   const W = g.realm && g.realm.war; if (!W) return;
-  const F = W.fortAt; if (F && (g.clock || 0) >= F.done){ W.fort = F.tier; W.fortAt = null; treNote(g, 'fort', `${FORT_WORD[F.tier]} finished`); feed(g, `The masons finish: ${FORT_WORD[F.tier].replace(/^./, c => c.toLowerCase())}. ${FORT_LINE[F.tier]}`, {good: true}); }
+  const F = W.fortAt; if (F && (g.clock || 0) >= F.done){ W.fort = F.tier; W.fortAt = null; W.fortDay = dayNo(g); treNote(g, 'fort', `${FORT_WORD[F.tier]} finished`); feed(g, `The masons finish: ${FORT_WORD[F.tier].replace(/^./, c => c.toLowerCase())}. ${FORT_LINE[F.tier]}`, {good: true}); }
   if (W.insure && W.insure.until <= (g.clock || 0) + DAY && W.insure.auto !== false){ if (takeInsurance(g)){ W.insure.auto = false; feed(g, 'The vault\'s insurance runs out: the coffers could not pay the week.', {bad: true}); } }
   if (W.sell && W.sell.used && dayNo(g) - W.sell.day > 0) W.sell = null;
 }
