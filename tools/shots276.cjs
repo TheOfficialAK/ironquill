@@ -13,7 +13,7 @@ require('fs').mkdirSync(OUT, {recursive: true});
   const shot = async n => { await p.waitForTimeout(700); await p.screenshot({path: `${OUT}/${PRE}${n}.png`}); console.log('shot', n); };
   // a guild at rank C with a warband to ride
   const ok = await p.evaluate(async () => { const q = window.__iq, g = q.guild, Wb = await import('/src/sim/warband.js'), I = await import('/src/sim/items.js'), R = await import('/src/sim/rng.js');
-    const r = R.rng(276); g.realm.seatAsk = null; g.realm.rank = 'C'; g.realm.renown = 16000; g.gold = 90000; Object.assign(g.rooms, {barracks: 4, vault: 3, maproom: 4, infirmary: 2});
+    const r = R.rng(276); g.realm.seatAsk = null; g.realm.welcomed = true; g.realm.rank = 'C'; g.realm.renown = 16000; g.gold = 90000; Object.assign(g.rooms, {barracks: 4, vault: 3, maproom: 4, infirmary: 2});
     for (const [n, h] of Object.entries(g.heroes)){ h.lv = 34; h.gear = I.starterKit(r, h.cls, 34); }
     const CLS = ['knight', 'cleric', 'rogue', 'mage', 'paladin', 'berserker', 'warlock', 'bard'];
     CLS.forEach((cls, i) => { g.heroes['Raider ' + 'ABCDEFGH'[i] + 'son'] = {cls, lv: 34, xp: 0, perks: [], acumen: .6, traits: ['brave'], gear: I.starterKit(r, cls, 34), mood: .2, duty: 'party', joined: 0}; });
@@ -34,6 +34,7 @@ require('fs').mkdirSync(OUT, {recursive: true});
     await p.evaluate(() => { const q = window.__iq; q.setSpeed && q.setSpeed(3); }); await p.waitForTimeout(9000); await shot('raid_inside');
     await p.waitForTimeout(9000); await shot('raid_later');
     await p.evaluate(() => { const q = window.__iq; q.setSpeed && q.setSpeed(1); q.guild.clock = q.guild.realm.war.band ? q.guild.realm.war.band.end + 75 : q.guild.clock; q.advance && q.advance(75); q.hud.open({k: 'raids', tab: 'record'}); }); await shot('raids_record');
+    await p.evaluate(() => { const q = window.__iq; q.hud.open({k: 'warrecord'}); }); await shot('war_record');
   }
   // the Quarter: the War Room's table, the walls, the banners taken, a raid's aftermath
   for (const [n, fort] of [['quarter_walls1', 1], ['quarter_walls3', 3]]){
