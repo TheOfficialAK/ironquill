@@ -54,6 +54,21 @@ export function launchWipe(){
     return localStorage.getItem('ironquill.wiped') === id ? null : id;
   } catch (e){ return null; }
 }
+/* the launch wipe done for the user (12 Nov 2026, the user: "the launch wipe, do it for me"): the launch build starts a
+   guild that predates it from zero once, by the same path as ?newguild=launch (main.js wipeForLaunch: the old guild kept
+   aside on the device and in the cloud's run_prelaunch first, else nothing changes) but without the typed question.
+   Never a guild started from zero after LAUNCH.from (a NEW GAME or a new account), never twice (the guild's own wipe id,
+   this device's 'ironquill.wiped'), and never after LAUNCH.until */
+export const LAUNCH = {id: 'launch', from: 1794496767618, until: Date.UTC(2026, 10, 26)};
+export function autoWipe(g, now = Date.now()){
+  try {
+    if (!g || now > LAUNCH.until) return null;
+    if (typeof navigator !== 'undefined' && navigator.webdriver && !globalThis.__IQ_WIPETEST) return null;      // never under the checks' automated browsers
+    if (g.wipe === LAUNCH.id || (g.wipedAt || 0) >= LAUNCH.from) return null;
+    if (localStorage.getItem('ironquill.wiped') === LAUNCH.id) return null;
+    return LAUNCH.id;
+  } catch (e){ return null; }
+}
 /* two saves, rolling (iq-m5-223, src/sim/twosaves.js): several records put (or, given null, deleted) in one
    transaction, so the device holds all of them or none; true once committed. Keys 'other' (the previous guild) and
    'pending' (a swap staged before the cloud has it) */

@@ -68,7 +68,7 @@ const STATES = [
   ['stash-p2', `q.hud.open({k: 'stash', page: 1}); q.hud.sel = null;`],
   ['realm', `q.hud.open({k: 'realm'}); q.realm.cam = null; await new Promise(r => setTimeout(r, 900));`],
   // a new guild's welcome card (iq-m5-132), on the map and in the hall
-  ['welcome', `q.guild.realm.welcomed = false; const c0 = q.guild.contracts; q.guild.contracts = 0; q.hud.open({k: 'realm'}); q.realm.cam = null; await new Promise(r => setTimeout(r, 900)); q.guild._c0 = c0;`],
+  ['welcome', `q.guild.realm.welcomed = false; const c0 = q.guild.contracts; q.guild.contracts = 0; q.hud.open({k: 'realm'}); q.realm.cam = null; await new Promise(r => setTimeout(r, 2400))      /* (iq-m5-275: the map settled under the card; 0.9 s caught a label still moving on a loaded machine) */; q.guild._c0 = c0;`],
   ['welcome-hall', `q.hud.open({k: 'hallmap'}); q.hall.cam = null; await new Promise(r => setTimeout(r, 1500));`],
   ['welcome-done', `q.guild.realm.welcomed = true; q.guild.contracts = q.guild._c0; delete q.guild._c0; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 300));`],
   ['realm-zoom1', `q.realm.setZoom(1); await new Promise(r => setTimeout(r, 600));`],

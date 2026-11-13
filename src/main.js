@@ -13,7 +13,7 @@ import { rideFrame } from './view/sceneride.js';      // the Company's coach in 
 import { GUILD_NAME, setGuildName, renameGuild, DEFAULT_NAME, FOUNDER, setFounderName } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
 import { loadGuild, resumeRun, adoptGuild, newGuildFromZero } from './sim/save.js';      // loading any earlier build's save (iq-m5-131)
-import { keepBackup, readBackup, keepLast, launchWipe, keepMany } from './net/backup.js';
+import { keepBackup, readBackup, keepLast, launchWipe, autoWipe, keepMany } from './net/backup.js';
 import { swapSaves, saveSummary, finishSwap, recordOf, newId as swapId } from './sim/twosaves.js';      // two saves, rolling: NEW GAME and SWITCH TO PREVIOUS GUILD (iq-m5-223)
 import { trimSave } from './sim/trim.js';      // what grows without end, kept to what the player and the sim read (iq-m5-145)
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
@@ -174,6 +174,7 @@ FINDER_HOOKS.join = joinLive;      // (the Party Finder's member joining a contr
 let catchUp = null;                                           // time away still being worked through
 let warming = false;                                          // the game's first frame drawn unseen behind the start page (iq-m5-088)
 let pendingWatch = null;                                      // a happening to show when its town opens (view/townstage.js)
+let pendingCo = null;      // (iq-m5-275, the user: COMPANY in a town brings the camera to the Company, then holds) the town to frame them in, once
 
 const SAVE = 'ironquill.m1.run', HEARD = 'ironquill.heard';
 /* the standard game speed: "1x" on the speed bar runs the simulation at 1.5 times its base rate */
@@ -217,11 +218,11 @@ function saveGuild(){ if (swapping) return; try { trimSave(guild); guild.atS = s
    old guild is kept aside first (this device's backup slot, and the cloud's run_prelaunch); if the cloud cannot keep
    it, nothing changes. Then the four founders start again at level 1 in the ruined hall, and every other device's
    older guild gives way to this one (src/net/cloud.js settle) */
-let wipeAsk = launchWipe();
+let wipeAsk = launchWipe(), wipeAuto = !wipeAsk;      // (12 Nov 2026) the launch build's own wipe, asked of no one: backup.js autoWipe
 const KEEP_KEYS = new Set(['ironquill.device', 'ironquill.account', 'ironquill.uid', 'ironquill.boot', 'ironquill.cloud.last']);
-async function wipeForLaunch(id){
+async function wipeForLaunch(id, auto){
   const was = `${guild.name}: ${dateWord(todayOf(guild))}, rank ${guild.realm.rank}, ${Object.keys(guild.heroes).length} heroes, ${whole((guild.gold || 0))} gold`;
-  const typed = window.prompt(`START A NEW GUILD FROM ZERO?\n\n${was}.\n\nThis guild is replaced by a new one: the four founders at level 1 in the ruined hall, nothing else. The old guild is kept aside on this device and in the cloud, never deleted.\n\nType NEW GUILD to start over.`, '');
+  const typed = auto ? 'NEW GUILD' : window.prompt(`START A NEW GUILD FROM ZERO?\n\n${was}.\n\nThis guild is replaced by a new one: the four founders at level 1 in the ruined hall, nothing else. The old guild is kept aside on this device and in the cloud, never deleted.\n\nType NEW GUILD to start over.`, '');
   if (String(typed || '').trim().toUpperCase() !== 'NEW GUILD'){ hud.note = {text: 'Nothing was changed: the guild plays on.', t: 0}; return false; }
   paused = true;
   let raw = null, snapRaw = null; try { raw = localStorage.getItem('ironquill.guild'); snapRaw = localStorage.getItem(SAVE); } catch (e) {}
@@ -414,9 +415,42 @@ const hourF = () => ((guild.clock || 0) % DAY) / (DAY/24);
 const theSky = () => SKY || (SKY = skyNow(guild, 0));
 const skyAt = (place, at, bg) => { const p = precipFor(guild, place, at); if (!bg) WX_HERE.precip = p; return Object.assign({}, theSky(), {precip: p, mist: at ? 0 : mistAt(guild, guild.clock || 0, place || 'hall')}); };      // (bg: a town made ready unseen; WX_HERE: the header's words for where you are looking)
 /* what the renderer draws of a scene: the Company and the people in it, the foes once they show, the 3D things */
+/* (12 Nov 2026, the user: "don't need to pan follow the parties outside of dungeons. like in instances. unnecessary")
+   a road scene's camera holds still: it is set as the scene opens between the Company and the meeting spot (the scenes rest at zoom 1, wide enough for both) and moves again only when the Company
+   is about to leave the screen (a scene's screen is about eight tiles across), then glides once to frame them and holds
+   there; never a camera that drifts after everyone each frame, never one resting on empty grass between two parties. A
+   drag looks round, and the camera keeps where it was put for SCENE_CAM.hand seconds. The dungeon's camera still
+   follows the party. Checked by tools/scenecam274.cjs */
+const SCENE_CAM = {x: .42, y: .36, hand: 10, hold: 2.5};      // hold: seconds a re-frame stands before another unless the Company would leave the screen      // the box the Company may walk in before the camera moves (a share of the screen each side), a drag's hold (s)
+const sceneCam = {key: null, c: null, hand: 0, n: 0};      // n: re-frames since the scene opened (the check reads it)
+function panScene(sx, sy){ const c = sceneCam.c, d = sceneCam.key; if (!c || !d) return; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2;
+  c[0] = Math.max(2, Math.min(d.W - 2, c[0] - dX)); c[1] = Math.max(2, Math.min(d.H - 2, c[1] - dY)); sceneCam.hand = performance.now() + SCENE_CAM.hand*1000; }
+function sceneFrameAt(sr, d, all){
+  const co = sr.heroes.filter(h => !h.downed && h.x != null), P = co.length ? co : all;
+  if (!P.length) return d.spots && d.spots.mid ? d.spots.mid.slice() : [d.W/2, d.H/2];
+  const px = P.reduce((a, e) => a + e.x, 0)/P.length, py = P.reduce((a, e) => a + e.y, 0)/P.length, m = d.spots && d.spots.mid;
+  if (!m) return [px, py];
+  // halfway between the Company and the meeting spot, as far as keeps the Company inside the box the camera allows
+  const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, lx = sw*SCENE_CAM.x*.8, ly = sh*SCENE_CAM.y*.8;
+  let X = ((m[0] - m[1]) - (px - py))*16/2, Y = ((m[0] + m[1]) - (px + py))*8/2;
+  X = Math.max(-lx, Math.min(lx, X)) + (px - py)*16; Y = Math.max(-ly, Math.min(ly, Y)) + (px + py)*8;
+  return [Math.max(2, Math.min(d.W - 2, (X/16 + Y/8)/2)), Math.max(2, Math.min(d.H - 2, (Y/8 - X/16)/2))]; }
+function sceneCamAt(sr, d, all){
+  if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; return sceneCam.c; }
+  if (performance.now() < sceneCam.hand) return sceneCam.c;
+  const co = sr.heroes.filter(h => !h.downed && h.x != null); if (!co.length) return sceneCam.c;
+  const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, c = sceneCam.c;
+  const mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;      // (the Company's middle: one hero wandering off alone never moves it)
+  const ox = Math.abs((mx - my - c[0] + c[1])*16), oy = Math.abs((mx + my - c[0] - c[1])*8), now = performance.now();
+  const out = (ox > sw*SCENE_CAM.x || oy > sh*SCENE_CAM.y) && (now - (sceneCam.at || 0) > SCENE_CAM.hold*1000 || ox > sw*.47 || oy > sh*.45);      /* a re-frame holds a moment before the next, unless they would be off the screen */
+  if (out){      // re-framed once, a little ahead of where they are going (they walk across the frame again before the next), then held
+    let LX = (mx - my - c[0] + c[1])*16, LY = (mx + my - c[0] - c[1])*8; const n = Math.hypot(LX/(sw*SCENE_CAM.x), LY/(sh*SCENE_CAM.y)) || 1;      // the way they were heading, in screen pixels
+    LX = LX/n*.5; LY = LY/n*.5;      // put them half the box behind the middle: never a re-frame that sets off another
+    const X = (mx - my)*16 + LX, Y = (mx + my)*8 + LY; sceneCam.c = [Math.max(2, Math.min(d.W - 2, (X/16 + Y/8)/2)), Math.max(2, Math.min(d.H - 2, (Y/8 - X/16)/2))]; sceneCam.n++; sceneCam.at = now; }
+  return sceneCam.c; }
 function sceneFrame(sr){
   const d = sr.d, foes = sr.foes.filter(f => !f.hidden), all = [...sr.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs];
-  const cam = all.length ? [all.reduce((a, e) => a + e.x, 0)/all.length, all.reduce((a, e) => a + e.y, 0)/all.length] : d.spots.mid;
+  const cam = sceneCamAt(sr, d, all);
   for (const h of sr.heroes) h.nameTag = true;
   if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
   const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [])      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
@@ -426,7 +460,7 @@ function sceneFrame(sr){
   if (XS.heaveAt) for (const b of buildings) b.heave = XS.heaveAt(b.x + .5, b.y + .5);      // a deck riding the water: what stands on it rides with it (view/deckart.js, iq-m5-264)
   const RD = rideFrame(sr, performance.now()/1000);      // met by coach: the coach, and who is down from it (view/sceneride.js, iq-m5-196)
   if (RD){ const P = RD.alighting ? [...sr.heroes, RD.coach] : [...RD.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs, RD.coach, RD.coach], cam2 = RD.aboard ? [RD.coach.x, RD.coach.y] : [P.reduce((a, e) => a + e.x, 0)/P.length, P.reduce((a, e) => a + e.y, 0)/P.length];      // (the coach in view: the party and the coach while they climb down, then weighed twice, and followed once all are aboard)
-    return Object.assign(Object.create(sr), {heroes: [...RD.heroes, RD.coach, ...sr.npcs], foes, home: true, bars: true, cam: cam2, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)}); }
+    return Object.assign(Object.create(sr), {heroes: [...RD.heroes, RD.coach, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)}); }
   return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)}); }
 /* the hall's clock: in-game days pass while you play, not while paused */
 /* the epic is watched (iq-m5-187) when nothing of another place is on screen: the epic's own scene or dungeon, or a
@@ -625,7 +659,7 @@ function layout(){
 /* zoom: each scene keeps its own, as a multiple of the base world scale, between its limits. While fingers pinch it
    follows them smoothly; let go and it eases to the nearest step where a world pixel is a whole number of screen
    pixels, so the pixel art rests crisp. The realm map starts at 2x (its old close view) and can pull back to 1x. */
-const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1.6], run: [.6, 3, .64], hall: [.45, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6], camp: [.8, 3, 1.8], bivouac: [.8, 3, 2]};      // the scenes rest at 0.8 of their old size by default; a dungeon pulls back further (0.64, iq-m5-057: the sprawl's halls, wings and chasms seen around the party)
+const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1], run: [.6, 3, .64], hall: [.45, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6], camp: [.8, 3, 1.8], bivouac: [.8, 3, 2]};      // the scenes rest at 0.8 of their old size by default; a dungeon pulls back further (0.64, iq-m5-057: the sprawl's halls, wings and chasms seen around the party)
 const zoomT = {}, zoomC = {}; for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
 const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
 // rest on a whole number of screen pixels per world pixel, or on the scene's default when that is nearer
@@ -654,7 +688,9 @@ function frame(now){
   if (cloud.gate && !START.on) openStart('gate', startSummary(guild));
   if (START.on && !warming){ startFrame(dt, now); requestAnimationFrame(frame); return; }
   if (catchUp && !paused) awayStep();
-  if (wipeAsk && !START.on && !catchUp && wipeAsk !== guild.wipe && (cloud.mode === 'off' || (cloud.mode === 'google' && cloud.confirmed && !cloud.overlay))){ const id = wipeAsk; wipeAsk = null; wipeForLaunch(id); }
+  if ((wipeAsk || wipeAuto) && !START.on && !catchUp && (cloud.mode === 'off' || (cloud.mode === 'google' && cloud.confirmed && !cloud.overlay))){
+    const auto = !wipeAsk, id = wipeAsk || (LOAD.source !== 'new' || cloud.mode === 'google' ? autoWipe(guild) : null); wipeAsk = null; wipeAuto = false;
+    if (id && id !== guild.wipe) wipeForLaunch(id, auto); }
   // time away being settled: only the cover is drawn (WHILE YOU WERE AWAY), so nothing is ever seen fast-forwarding
   if (catchUp){ hud.guild = guild; hud.catchUp = catchUp; hud.tick(dt); ug.clearRect(0, 0, ui.width, ui.height); hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
     ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
@@ -712,6 +748,7 @@ function frame(now){
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
     hud.arriving = null; const tqT = performance.now(), town = curTown(); lastTown = town; town.seenT = performance.now(); town.sync(guild, townAway(town.place || 'town')); town.vnow = vt*1000; town.tick(guild, vdt); townView.tick(vdt); if (globalThis.__IQ_TOWN) globalThis.__IQ_TOWN.tick.push(performance.now() - tqT);
     hud.townHappen = town.stage.live(guild);
+    if (pendingCo && pendingCo.place === town.place){ const W = [...town.walkers.values()].filter(w => String(w.id || '').startsWith('h_')); if (W.length){ town.cam = [W.reduce((a, w) => a + w.x, 0)/W.length, W.reduce((a, w) => a + w.y, 0)/W.length]; pendingCo = null; } else if (++pendingCo.n > 120) pendingCo = null; }
     if (pendingWatch && pendingWatch.place === town.place){ const f = town.stage.focus(pendingWatch.key); if (f){ town.cam = f; town.stage.follow = true; pendingWatch = null; zoomT.town = clampZ('town', Math.max(zoomT.town, 1.6)); } else if (++pendingWatch.n > 90) pendingWatch = null; }
     if (town.stage.follow && town.stage.watch){ const A = town.stage.acts.get(town.stage.watch), f = A && !A.over && (A.focus || A.spot); if (f && town.cam){ town.cam[0] += (f[0] - town.cam[0])*Math.min(1, dt*2.5); town.cam[1] += (f[1] - town.cam[1])*Math.min(1, dt*2.5); } }
     town.followId = null; followIn('town', [...town.walkers.values()].filter(w => w.hero), w => townDoing(town, w), w => townWhere(town, w), dt, town);
@@ -733,6 +770,7 @@ function frame(now){
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);
     realm.sky = theSky(); { const c0 = realm.cam || [HALL.x, HALL.y]; WX_HERE.precip = precipFor(guild, null, [c0[0], c0[1], regionAt(c0[0], c0[1])]); }      // (the header says what falls where the map looks)
     realm.tick(guild, vdt * Math.max(1, speed), hour); realm.uiK = k;
+    if (realm.follow && !hud.realmCo) realm.follow = false;      /* the map to browse (MAP) holds still: only the Company's own map (COMPANY) eases after it on the road (iq-m5-275, the weave audit) */
     if (hud.followSquad){ const q = ((guild.squads || {}).list || []).find(z => z.id === hud.followSquad.id);      // a squad followed (iq-m5-071): the map keeps it in the middle, easing there
       if (!q) hud.followSquad = null; else { const p = squadPt(guild, q), c = realm.cam || p, e = Math.min(1, dt*4); realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); } }
     if (realm.glide){ const p = (!realm.glide.fixed && realm.companyPt(guild)) || realm.glide.to, c = realm.cam || p, e = Math.min(1, dt*5);      // gliding to the Company (COMPANY), on to it if it walks
@@ -869,6 +907,7 @@ function move(ev){
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'town') curTown().pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'camp' && campMap) campMap.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'bivouac') bivouac.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
+  if (drag.moved > 6 && !hud.modal && hud.mode === 'scene') panScene(dx * dev.dpr / sc, dy * dev.dpr / sc);      // a road scene: look round (12 Nov)
   if (drag.moved > 6 && hud.follow) hud.follow = null;      // looking around lets go of the hero being followed
   if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
 }
@@ -973,6 +1012,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   // the forward camp question (sim/camps.js): the answer is kept on the guild and acted on in the next hour
   hud.onCampAnswer = yes => { if (answerCamp(guild, yes)){ hud.note = {text: yes ? 'The Steward will see the camp set up within the hour.' : 'No camp this time.', t: 0}; saveGuild(); save(); } };
   // a street or town event playing in a town: go there (if need be) and follow it (view/townstage.js)
+  hud.onCompanyTown = place => { pendingCo = {place, n: 0}; };
   hud.onWatchHappen = (key, place) => { const p = place || hud.townPlace || 'town'; if (!hud.inTown || (hud.townPlace || 'town') !== p) hud.open({k: 'town', place: p}); pendingWatch = {key, place: p, n: 0}; };
   hud.onDoor = k => { if (run && run.door){ run.doorPick = k; if (run.ropts) run.ropts.door = k; save(); } };      // the lair door: your word, kept in the run's options so a replay goes the same way
   hud.onWatch = () => { hud.open(null); hud.modal = null; };
@@ -989,7 +1029,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     document.body.appendChild(inp); inp.focus(); inp.select(); };
   window.__iq = {get view(){ return view; }, get guild(){ return guild; }, get saver(){ return SV; }, get dev(){ return dev; }, get raidCam(){ return raidCam; }, get realmMap(){ return realm; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
     advance: secs => advance(secs), away: secs => beginAway(secs), townReady: id => { const c = towns.get(id); return !!(c && c.ready && c.prebaked); },      // (the first-open timing, tools/firstrun132.cjs)
-    get catching(){ return catchUp; }, get clock(){ return CLOCK; }, get sceneRun(){ return sceneRun; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
+    get catching(){ return catchUp; }, get clock(){ return CLOCK; }, get sceneRun(){ return sceneRun; }, get sceneShown(){ return sceneView(); }, get sceneCam(){ return sceneCam; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
     // the light (view/lightcast.js): on = stopped by walls, soft = the soft light (off: the old banded pools)
     lightcast: async (on, soft) => { const {LIGHTCAST} = await import('./view/lightcast.js'); if (on != null) LIGHTCAST.on = !!on; if (soft != null) LIGHTCAST.soft = !!soft; return Object.assign({}, LIGHTCAST); },
     zoom: (z, mode) => { const m = mode || hud.mode; if (z != null) zoomT[m] = clampZ(m, z); return zoomC[m]; },

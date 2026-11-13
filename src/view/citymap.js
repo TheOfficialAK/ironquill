@@ -355,7 +355,7 @@ export function* buildCitySteps(placeId, works){
   yield 'layout';
 
   // ---------------- furnish every building for what it is
-  { let n = 0; for (const b of bld){ if (!b.open){ furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL, P}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs}); } if (++n % 8 === 0) yield 'furnish'; } }
+  { let n = 0; for (const b of bld){ if (!b.open){ furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL, P}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs, P}); } if (++n % 8 === 0) yield 'furnish'; } }
   // the signatures' own buildings dressed outside (iq-m5-042): weirs across the channels by the eel weirs and traps at
   // its door, the harvest barn's ricks and its haywain, iced slabs on the quay before the night fish market, a sign
   // hung over the tale room's and the parlour's doors; each through the placer, faced to its street
@@ -550,7 +550,7 @@ export function* buildCitySteps(placeId, works){
       for (let y = R0.y; y < R0.y + R0.h; y++) for (let x = R0.x; x < R0.x + R0.w; x++){ const i = at(x, y); if (used[i] || block[i]) dropAt(i); }
       const old = razed[n] || null, b = building(R0.x, R0.y, R0.w, R0.h, 'home', {poor: old ? old.poor : false, rich: old ? old.rich : false});
       if (!b) continue; b.grown = true; if (n < razed.length){ b.rehoused = true; G.rehoused++; } if (old && old.quarter) b.quarter = old.quarter; n++;
-      furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL, P}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs});
+      furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL, P}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs, P});
       if (q.gap){ const g0 = q.gap, hh = hashSeed('gqg', P.id, g0.x, g0.y); obj(hh % 2 ? 'flowerbed' : 'hedge', g0.x, g0.y + (g0.h > 2 ? 1 : 0), 0) || obj('hedge', g0.x, g0.y, 0); } }
     G.homes = n;
     // the green with its well and benches by the main street, trees in the gardens and along the ends
@@ -1958,7 +1958,7 @@ function furnish(b, C){
       if (iw*ih >= 80) put('f_quench', cx + 1, cy + 1) || put('f_quench', cx - 1, cy + 1);      // (iq-m5-143: the quench tub by the anvil in a smithy big enough for it)
       wallDeco(['iswords', 'itorch', 'chains']); break; }
     case 'armoury': {       // an armourer's: suits on their stands, racks of blades, the anvil and a small hearth for fitting
-      for (let x = ix; x <= X1; x += 2) inObj('armourstand', x, iy, (x - ix)/2 % 3) || put('istand', x, iy); put('ianvil', cx, cy + 1); put('brazier', X1, cy + 1); put('f_rack', ix, Y1); put('f_rack', X1, Y1); anyObj('dressform', 1, 3); put('f_desk', cx - 1, Y1 - 1);
+      for (let x = ix; x <= X1; x += 2) ((x - ix)/2 % 2 === 0 && inObj('suitstand', x, iy, suitLook(C.P, x))) || inObj('armourstand', x, iy, (x - ix)/2 % 3) || put('istand', x, iy);      /* (a full harness every other stand, iq-m5-273) */ put('ianvil', cx, cy + 1); put('brazier', X1, cy + 1); put('f_rack', ix, Y1); put('f_rack', X1, Y1); anyObj('dressform', 1, 3); put('f_desk', cx - 1, Y1 - 1);
       wallDeco(['iswords', 'ibanner', 'itorch']); break; }
     case 'temple': case 'shrine': {
       put('f_altar', cx, iy) || back('f_altar'); put('f_candelabra', cx - 2, iy); put('f_candelabra', cx + 2, iy);
@@ -1990,7 +1990,7 @@ function furnish(b, C){
       for (let k = 0; k < 4; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'});
       wallDeco(['itorch', 'iherbs']); break; }
     case 'apothecary': case 'jeweller': {
-      if (svc === 'apothecary'){ back('f_apothecary'); put('f_desk', cx, cy); any('f_planter'); put('f_candelabra', X1, Y1); wallDeco(['iherbs', 'ishelf']); }
+      if (svc === 'apothecary'){ back('f_apothecary'); put('f_desk', cx, cy); any('f_planter'); put('f_candelabra', X1, Y1); wallDeco(['iherbs', 'itorch']); }      /* (herbs, no shelf of books: the bottles stand on its shelves, iq-m5-273) */
       else { put('f_desk', cx, cy); put('istand', ix, iy); put('ichest', X1, iy); put('f_gold', X1, Y1); put('f_candelabra', ix, Y1); wallDeco(['ishelf', 'itapestry']); }
       break; }
     case 'tailor': {         // bolts of cloth on the table, dress forms, the cutting desk
@@ -2203,18 +2203,24 @@ const KIT = {
   poor: {wall: [['f_sacks', 2], ['f_woodpile', 2], ['f_bucket', 1]], floor: [['baskets', 2], ['f_bucket', 1], ['sacks', 1]], hang: [['niche', 2], ['iherbs', 1]], light: null, rug: 'd_straw', fill: .28},
   farm: {wall: [['f_hay', 3], ['f_woodpile', 1], ['f_rack', 1], ['f_sacks', 2]], floor: [['f_bucket', 2], ['baskets', 2], ['f_hay', 2], ['sacks', 1]], hang: [['iherbs', 2]], light: null, rug: 'd_straw', fill: .4},
   bath: {wall: [['f_towels', 2], ['f_planter', 2], ['f_spa_bucket', 1]], floor: [['f_fern', 2], ['f_spa_candles', 1], ['f_spa_bucket', 1], ['pot', 1]], hang: [['iherbs', 1]], light: 'f_spa_candles', rug: null, fill: .34},
+  // the finer trades' own (iq-m5-273): an apothecary's sacks of roots, baskets and pots of growing herbs, herbs hung
+  // on the walls (no shelves of books); a jeweller's strongboxes and plants, no sacks; a tailor's chests and baskets of trimmings
+  apoth: {wall: [['barrelstack', 1], ['strongbox', 1], ['f_sacks', 2]], floor: [['baskets', 2], ['pot', 2], ['f_planter', 2], ['sacks', 1]],
+    hang: [['iherbs', 4]], light: 'f_candelabra', rug: 'd_rug', counter: true, fill: .44},
+  fine: {wall: [['strongbox', 2], ['ichest', 1], ['f_planter', 1]], floor: [['pot', 1], ['f_planter', 1], ['f_stool', 1]], hang: [['itapestry', 2]], light: 'f_candelabra', rug: 'd_rug', counter: true, fill: .34},
+  cloth: {wall: [['ichest', 2], ['strongbox', 1], ['f_planter', 1]], floor: [['baskets', 3], ['f_stool', 1], ['pot', 1]], hang: [['itapestry', 2], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_rug', counter: true, fill: .4},
   arms: {wall: [['weaponrack', 2], ['armourstand', 2], ['f_rack', 2], ['ichest', 1]], floor: [['f_bucket', 1], ['crate', 1], ['f_stool', 1]], hang: [['iswords', 2], ['ibanner', 2]], light: 'f_candelabra', rug: 'd_straw', fill: .38}};
 /* the stands a shop sets its goods out on, by its trade (iq-m5-143) */
 export const SHOW_AT = {market: ['showcase', 'plinth', 'showstand'], armoury: ['showstand', 'plinth', 'showstand'], forge: ['showstand', 'plinth', 'showstand'], tradepost: ['showcase', 'plinth', 'showstand'], smithy: ['showstand', 'showstand']};
 const SMITH_WORK = ['ic_sword_arming_unc', 'ic_axe_beard_unc', 'ic_mace_mace_com', 'ic_sword_broad_com', 'ic_axe_war_unc'];
-const KIT_OF = {market: 'goods', merchant: 'goods', tradepost: 'goods', store: 'goods', chandlery: 'goods', ropewalk: 'goods', jeweller: 'goods', tailor: 'goods', apothecary: 'goods', bakery: 'goods', fishhall: 'goods', weirs: 'goods',
+const KIT_OF = {market: 'goods', merchant: 'goods', tradepost: 'goods', store: 'goods', chandlery: 'goods', ropewalk: 'goods', jeweller: 'fine', tailor: 'cloth', apothecary: 'apoth', bakery: 'goods', fishhall: 'goods', weirs: 'goods',
   inn: 'hall', tavern: 'hall', longhouse: 'hall', meadhall: 'hall', taleroom: 'hall', parlour: 'hall', churchhouse: 'hall', sagahouse: 'hall', lodge: 'hall', watchhut: 'hall', wisphouse: 'hall', bothy: 'poor',
   smithy: 'craft', forge: 'craft', anvilhall: 'craft', bellfoundry: 'craft', glassworks: 'craft', assayhouse: 'craft', shipwrights: 'craft', pithead: 'craft', stiltloft: 'craft', tannery: 'craft', boathouse: 'craft', lifeboathouse: 'craft',
   temple: 'holy', shrine: 'holy', library: 'learned', guild: 'learned', bank: 'learned', courthall: 'learned', mcompanies: 'learned', manor: 'noble', castle: 'noble', seathall: 'noble',
   stables: 'farm', barn: 'farm', coltbarn: 'farm', fold: 'farm', spa: 'bath', bathhouse: 'bath', armoury: 'arms', arms: 'arms', barracks: 'arms', poorhouse: 'poor', prizebooth: 'hall', fortune: 'learned',
   rollsroom: 'learned', ragcourt: 'poor', smackhouse: 'craft', customhouse: 'learned', cuttershall: 'craft', furnacehouse: 'craft', icehut: 'poor', lawhouse: 'hall', cordhouse: 'learned', bellhut: 'craft',
-  militiahall: 'arms', sluicehouse: 'craft', hedgeshed: 'farm', droveyard: 'farm', reedstore: 'farm', herbhouse: 'goods', cartyard: 'craft', passhouse: 'learned', refuge: 'hall', driftstore: 'goods', eggerhut: 'poor',
-  mummerscart: 'hall', beastwagon: 'farm', masterwagon: 'goods', commandtent: 'arms', settlerhut: 'hall', fitter: 'goods', guidehut: 'poor', mulefold: 'farm', fellerslodge: 'craft', mootlodge: 'learned'};
+  militiahall: 'arms', sluicehouse: 'craft', hedgeshed: 'farm', droveyard: 'farm', reedstore: 'farm', herbhouse: 'apoth', cartyard: 'craft', passhouse: 'learned', refuge: 'hall', driftstore: 'goods', eggerhut: 'poor',
+  mummerscart: 'hall', beastwagon: 'farm', masterwagon: 'goods', commandtent: 'arms', settlerhut: 'hall', fitter: 'cloth', guidehut: 'poor', mulefold: 'farm', fellerslodge: 'craft', mootlodge: 'learned'};
 /* the common room of an inn or a tavern (iq-m5-076, the user, 2 Nov: "is there like a bar or tavern in every town? it
    should be fairly large and have groups of heroes and the likes ... like in LOTR where theres some singing", and "the
    tavern is also where heroes would stay"): every lasting place's inn and tavern stands large (SVC, VILLAGE_SVC) and is
@@ -2304,6 +2310,50 @@ function commonRoom(b, C, F){
   for (let k = 0; k < 3; k++) decals.push({c: ix + 1 + r.int(0, iw - 2), r: iy + 4 + r.int(0, Math.max(0, ih - 5)), type: 'd_straw'});
   b.keep = keep; return true; }
 
+/* the trades' goods on show (iq-m5-273, the user, 12 Nov: "places get displays like a blacksmith or armour shop would ...
+   stuff on display. or in an apothecary have potions or scientific stuff"): what a trade sets out so its room is read at
+   a glance from the peek and while heroes are inside. wall: standing pieces with their backs to the two back walls (the
+   near ones are cut away), behind the counter where there is one; floor: pieces out in the room, short of the counter's
+   front and off the ways in; hang: wall pieces hung over the back walls where no tall piece stands ([type, look]). Each
+   through the World Builder's placer (never on a way, a door's clear way, the common room's keeps or another piece),
+   from the building's own stream; the rest of the room filled by its kit (KIT) round them. A place's metal and colours
+   by its country and its own seed (suitLook) */
+const DISPLAY = {
+  armoury: {wall: ['suitstand', 'helmshelf', 'polerack', 'suitstand', 'helmshelf', 'suitstand'], floor: ['armstable', 'swordbarrel'], hang: [['wd_blades', 0], ['wd_heater', 0], ['wd_armour', 0], ['wd_heater', 5], ['wd_blades', 1]]},
+  arms: {wall: ['polerack', 'suitstand'], floor: ['swordbarrel'], hang: [['wd_heater', 2], ['wd_blades', 0]]},
+  smithy: {wall: ['toolrack', 'polerack', 'toolrack'], floor: ['cooltable', 'quench', 'swordbarrel'], hang: [['wd_shoes', 0], ['wd_tools', 0], ['wd_blades', 1], ['wd_shoes', 1]]},
+  forge: {wall: ['toolrack', 'helmshelf', 'toolrack', 'polerack'], floor: ['cooltable', 'quench', 'swordbarrel', 'cooltable'], hang: [['wd_shoes', 0], ['wd_tools', 0], ['wd_blades', 0], ['wd_heater', 1]]},
+  apothecary: {wall: ['potionshelf', 'strongbox', 'potionshelf', 'potionshelf'], floor: ['herbtable', 'alembic'], hang: [['wd_herbs', 0], ['wd_shelf', 0], ['wd_herbs', 1], ['wd_herbs', 2]]},
+  herbhouse: {wall: ['potionshelf'], floor: ['alembic'], hang: [['wd_herbs', 1]]},
+  jeweller: {wall: ['jewelcase', 'strongbox', 'jewelcase'], floor: [], hang: [['wd_shelf', 3]]},
+  tailor: {wall: ['boltrack', 'garmentrail', 'boltrack', 'garmentrail'], floor: [], hang: [['wd_pegs', 0], ['wd_pegs', 1]]},
+  fitter: {wall: ['boltrack', 'garmentrail'], floor: [], hang: [['wd_pegs', 2]]},
+  bakery: {wall: [], floor: ['breadtable'], hang: [['wd_shelf', 2]]},
+  tradepost: {wall: ['goodsshelf', 'cratestack', 'goodsshelf'], floor: [], hang: [['wd_shelf', 3], ['wd_lanterns', 0]]},
+  store: {wall: ['goodsshelf'], floor: [], hang: []}, chandlery: {wall: ['goodsshelf', 'goodsshelf'], floor: [], hang: [['wd_lanterns', 1]]}};
+/* a harness's metal and its tabard by the place (view/propart.js suitstand: v & 3 the metal, v >> 2 the colour): the
+   Cinder Reach's blackened iron, the capital's gilt, the Frostspine's latten, bright steel elsewhere, a second metal now
+   and then; the tabards in the place's own colour, a neighbour or two beside it */
+const suitLook = (P, k) => { const h = hashSeed('suit273', P ? P.id : '', k), m0 = !P ? 0 : P.region === 'cinder' ? 1 : P.kind === 'capital' ? 2 : P.region === 'frostspine' ? 3 : 0;
+  return (k % 3 === 2 ? (m0 + 1 + (h & 1)) & 3 : m0) | (((hashSeed('tabard273', P ? P.id : '') + (h >> 3) % 2 + k) % 8) << 2); };
+function display(b, C, D, Q){
+  const {PL, at, deco} = C, {ix, iy, iw, ih} = b, X1 = ix + iw - 1, Y1 = iy + ih - 1, {test, way, r, counter} = Q, tall = new Set();
+  // the back walls, from the corner out along each in turn, so the pieces spread along both
+  const wallCells = []; for (let k = 0; k < Math.max(iw, ih); k++){ if (k < iw) wallCells.push([ix + k, iy]); if (k > 0 && k < ih) wallCells.push([ix, iy + k]); }
+  let n = 0, start = r.int(0, 1);
+  for (let i = 0; i < D.wall.length && n < Math.round((iw + ih)*.55); i++){ const id = D.wall[i], E = entry(id); if (!E) continue;
+    for (let j = 0; j < wallCells.length; j++){ const [x, y] = wallCells[(j*2 + start + i) % wallCells.length]; if (way.has(at(x, y)) || counter && x === ix && y > iy && y <= iy + 3) continue;      /* (the way round behind the counter kept: its end and the trader's lane) */
+      const v = id === 'suitstand' ? suitLook(C.P, i) : id === 'goodsshelf' || id === 'potionshelf' || id === 'boltrack' || id === 'helmshelf' ? i + r.int(0, 3) : r.int(0, 3);
+      if (PL.put(id, x, y, v, Object.assign({test, noRepeat: true}, E.k === 'model' ? {in: b} : null, E.front != null ? {face: 'wall'} : null))){ tall.add(at(x, y)); n++; break; } } }
+  // out on the floor: near the room's middle, short of the counter's front, never at the wall
+  const y0 = counter ? iy + 4 : iy + 1, cells = []; for (let y = y0; y <= Y1 - 1; y++) for (let x = ix + 1; x <= X1 - 1; x++) if (!way.has(at(x, y))) cells.push([Math.abs(x - (ix + iw/2)) + Math.abs(y - (y0 + Y1)/2) + r()*.5, x, y]);
+  cells.sort((p, q) => p[0] - q[0]);
+  for (const id of D.floor){ for (const [, x, y] of cells){ if (way.has(at(x - 1, y)) && way.has(at(x + 1, y))) continue; if (PL.put(id, x, y, r.int(0, 3), {test, noRepeat: true, in: b})) break; } }
+  // hung on the back walls where nothing tall stands in front, spaced
+  const slots = []; for (let x = ix + 1; x <= X1; x += 2) if (!tall.has(at(x, iy))) slots.push([x, iy - 1, 'L']); for (let y = iy + 2; y <= Y1; y += 2) if (!tall.has(at(ix, y))) slots.push([ix - 1, y, 'R']);
+  const has = new Set(deco.filter(d => d.r === iy - 1 && d.face === 'L' || d.c === ix - 1 && d.face === 'R').map(d => d.c + ',' + d.r)), near = (c, rr, f) => [-1, 0, 1].some(k => has.has(f === 'L' ? (c + k) + ',' + rr : c + ',' + (rr + k)));
+  let h = 0; for (const [c, rr, f] of r.shuffle(slots)){ if (h >= D.hang.length) break; if (near(c, rr, f)) continue; const [type, v] = D.hang[h++]; deco.push({c, r: rr, face: f, type, k: 'wd', v, span: 1}); has.add(c + ',' + rr); }
+}
 function enrich(b, C){
   const {PL, at, used, tiles, deco, decals} = C, {ix, iy, iw, ih, svc} = b, X1 = ix + iw - 1, Y1 = iy + ih - 1, cx = ix + Math.floor(iw/2), cy = iy + Math.floor(ih/2);
   if (iw < 2 || ih < 2) return; const K = KIT[svc === 'home' ? (b.poor ? 'poor' : 'home') : KIT_OF[svc] || 'goods'], r = rng(hashSeed('enrich', svc, b.x, b.y, b.w, b.h));
@@ -2330,6 +2380,7 @@ function enrich(b, C){
     cand.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
     const near1 = (x, y) => b.shows.some(q => Math.abs(q.x - x) + Math.abs(q.y - y) < 2);
     for (const [, x, y] of cand){ if (b.shows.length >= SA.length) break; if (near1(x, y)) continue; const id = SA[b.shows.length]; if (PL.put(id, x, y, b.shows.length % 2, {test, in: b, face: 'wall'})) b.shows.push({x, y, k: id}); } }
+  if (DISPLAY[svc] && !b.pub && iw >= 3 && ih >= 3) display(b, C, DISPLAY[svc], {test, way, r: rng(hashSeed('display273', svc, b.x, b.y, b.w, b.h)), counter: K.counter && ih >= 5 && iw >= 4});      // the trade's goods on show (iq-m5-273)
   // light enough to work and trade by: one in a small room, two in a big one
   if (K.light){ const n = iw*ih >= 30 ? 2 : 1, spots = [[ix, cy], [X1, cy], [cx, Y1], [ix, Y1], [X1, iy]]; let got = 0; for (const [x, y] of spots){ if (got >= n) break; if (PL.put(K.light, x, y, 0, {test, noRepeat: true, lightGap: 3})) got++; } }
   // along the walls (backs to them), then on the floor between, till about a third of the floor is taken

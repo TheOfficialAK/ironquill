@@ -3,8 +3,9 @@
 **Since iq-m5-223 the game also has NEW GAME on the start page** (the user, 11 Nov: two saves, rolling): see the last section. The launch wipe below is unchanged and still separate.
 
 The standing rule: before the live launch, wipe everything; the guild starts from absolute zero. This is how it is
-done, once, for the soft launch. **It has not been run.** It runs only when the user does it, and only after they type
-the confirmation.
+done, once, for the soft launch. **Since 12 Nov 2026 the launch build runs it for the user** (the user: "the launch wipe,
+do it for me"; see "The launch build's own wipe" below). By hand it runs only with the address below and the typed
+confirmation.
 
 ## What it does
 
@@ -71,3 +72,21 @@ desktop browser's console); the cloud's `run_prelaunch` document holds it too.
 - The guild swapped in carries a new wipe id, so other devices take it without the "two saves disagree" card, keeping
   their own copy aside as `run_backup`.
 - To undo a NEW GAME: SWITCH TO PREVIOUS GUILD on the start page.
+
+## The launch build's own wipe (12 Nov 2026)
+
+The user asked for the wipe to be done for them. The launch build carries it (`src/net/backup.js LAUNCH`, `autoWipe`;
+`src/main.js` calls `wipeForLaunch(id, true)`): the first time a device opens the launch build, signed in with the cloud
+read (or with no cloud) and nothing else on screen, a guild that predates the build starts again from zero by the very
+path above, without the typed question:
+
+- the old guild kept aside first, on the device (the backup slot) and in the cloud (`run_prelaunch`); if the cloud
+  cannot keep it, nothing changes and the game says so;
+- the new guild carries the id `launch`, so the home-screen app and every other device take it from the cloud, keeping
+  their own old copy aside as `run_backup`, and are never wiped themselves;
+- never a guild started from zero after `LAUNCH.from` (a NEW GAME or a new account after the launch build was made),
+  never twice (the guild's id, the device's `ironquill.wiped`), never after `LAUNCH.until` (26 Nov 2026), never a
+  brand-new guild with the cloud off, and never in the checks' automated browsers (`navigator.webdriver`, unless a test
+  sets `__IQ_WIPETEST`);
+- checked: `node tools/cloudtest.mjs` (the launch cases), and a browser run that loads an old guild in the launch build:
+  an automated browser leaves it, a phone-like run starts it from zero once, and a second load keeps the new guild.

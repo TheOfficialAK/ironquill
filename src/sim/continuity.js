@@ -33,6 +33,7 @@
    It changes nothing (it only reads), so it can run in the game (window.__iq.continuity()) and in tools/continuity.mjs,
    which plays guilds for weeks and must report no breaks before a release. */
 import { epicPt, epicFaults } from './epic.js';
+import { makersFaults } from './makers.js';      /* Larkspire's makers' pieces and leaf-runes (written in iq-m5-219, asked by nothing until the weave audit, iq-m5-275) */
 import { HALL, SITES, siteById, along, DAY, HOUR, dayNo, blocked } from './realm.js';
 import { placePt, fixCompany, keptWith, seatsFor } from './company.js';
 import { FOUNDERS } from './people.js';
@@ -93,6 +94,7 @@ export function continuity(g, prev){
     if (w.dup) add('double', n, `${n} is with ${w.with} and with ${w.dup.join(', ')} at once`);
   }
   for (const f of epicFaults(g)) add('epic', 'the Company', f);      // an epic journey's state (sim/epic.js, iq-m5-187)
+  for (const f of makersFaults(g)) add('makers', null, f);      // the makers' pieces sold and the leaf-runes cut (sim/makers.js)
   if (prev){ const hrs = Math.max(0, ((g.clock || 0) - prev.clock)/HOUR);
     for (const [n, w] of Object.entries(W)){ const p = prev.where[n]; if (!p || w.ghost) continue;
       const d = Math.hypot(w.pt[0] - p.pt[0], w.pt[1] - p.pt[1]); if (d > SPEED*hrs + 40) add('teleport', n, `${n} went from ${p.k} (${p.at}) to ${w.k} (${w.at}), ${Math.round(d)} map px in ${hrs.toFixed(1)} h`); }

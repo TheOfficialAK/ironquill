@@ -7,7 +7,7 @@ import { whole } from './numfmt.js';
 import { DEFAULT_NAME } from './guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { CALLINGS } from './classes.js';
 import { rng, hashSeed } from './rng.js';
-import { SITES, GRADES, RANKS, rankIndex, xpNeed, perLevel, powerAt, levelFactor, renownFor, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
+import { SITES, GRADES, RANKS, rankIndex, gradeTop, xpNeed, perLevel, powerAt, levelFactor, renownFor, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
 import { earn, spend } from './ledger.js';
 import { dateWord } from './calendar.js';
 import { nightLegs, legAt, hourOfClock } from './travel.js';
@@ -74,7 +74,7 @@ export function rivalsHour(g){
     if (r() > ({raider: .5, trader: .3, builder: .25, glory: .45})[q.style]) continue;
     // pick a site for the party's level and rank, and an entrance
     const lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);
-    const cands = SITES.filter(s => !s.gone && s.grade <= ri + 1 && s.level <= top + 1 && !(['lair', 'ruin', 'cave', 'crypt'].includes(s.dyn) && (R.sites[s.id] || {}).clears) && !(s.dyn && s.until != null && day >= s.until)); if (!cands.length) continue;      // (nor one whose time is up: their parties kept it on the map day after day, iq-m5-064)      // (a cleared transient dungeon is empty, iq-m5-054)
+    const cands = SITES.filter(s => !s.gone && s.grade <= gradeTop(q.rank) &&      /* (iq-m5-275: a rank S guild takes on Grade VIII too, the user's yes) */ s.level <= top + 1 && !(['lair', 'ruin', 'cave', 'crypt'].includes(s.dyn) && (R.sites[s.id] || {}).clears) && !(s.dyn && s.until != null && day >= s.until)); if (!cands.length) continue;      // (nor one whose time is up: their parties kept it on the map day after day, iq-m5-064)      // (a cleared transient dungeon is empty, iq-m5-054)
     let s = cands.sort((a, b) => b.level - a.level)[Math.min(cands.length - 1, r.int(0, 2))];
     // drawn to the Company's dungeon (iq-m5-127, the user, 4 Nov: "a modest pull so guilds feel more present while staying
     // continuous"): a guild for whom it is fit work now and then sets out for the dungeon the Company is on its way to,

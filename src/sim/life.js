@@ -37,7 +37,7 @@ import { PLACES, placeById, SERVICES, REGIONS, regionsAt } from './world.js';
 const GONE_NAMES = {};
 const placeRegion = id => { const P = placeById(id); return (P && P.region) || null; };      // a town's region, for the Cabinet's regional sets (iq-m5-191)
 const pn = id => { const P = placeById(id); if (P){ GONE_NAMES[id] = P.name; return P.name; } return GONE_NAMES[id] || 'a camp now struck'; };
-import { gainXp, xpNeed, powerCap, SITES, siteById, dayNo, HOUR, DAY, gradeOfLevel, roman, NODES, mapReach, rankIndex } from './realm.js';
+import { gainXp, xpNeed, powerCap, SITES, siteById, dayNo, HOUR, DAY, gradeOfLevel, roman, NODES, mapReach, rankIndex, gradeTop } from './realm.js';
 import { traitsOf, pairKey, DRILL } from './people.js';
 import { gainBook } from './skills.js';
 import { addRep, HOUSES } from './houses.js';
@@ -749,7 +749,7 @@ function story(g, L, tpl, v, r){
 }
 function siteNear(g, place, r, terrains){
   const P = placeById(place), [px, py] = NODES[P.node] || [0, 0], R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank);
-  const ok = SITES.filter(s => !s.gone && R.sites[s.id] && R.sites[s.id].state === 'charted' && s.grade <= Math.min(reach, ri + 1) && (!terrains || terrains.includes(s.terrain)));
+  const ok = SITES.filter(s => !s.gone && R.sites[s.id] && R.sites[s.id].state === 'charted' && s.grade <= Math.min(reach, gradeTop(R.rank)) && (!terrains || terrains.includes(s.terrain)));
   const pool = (ok.length ? ok : SITES.filter(s => s.grade === 1 && !s.dyn)).map(s => [s, Math.hypot(s.x - px, s.y - py)]).sort((a, b) => a[1] - b[1]).slice(0, 4);
   return pool.length ? r.pick(pool)[0] : SITES[0];
 }
@@ -760,7 +760,7 @@ function rumourText(g, L, place, r, src){
     return `there's a place called ${s.name} in ${REGIONS[regionOfSite(s)].name}. ${s.blurb}${R.sites[s.id] ? tellTale(g, s, src || 'talk', place) : ''}`; });      // (with a tale of what is inside, true or not: sim/tales.js, iq-m5-188)
   // a tale of a charted dungeon near by, true or not (sim/tales.js, iq-m5-188): how well it is held, or a hoard in it
   { const P0 = placeById(place), at = P0 && NODES[P0.node], ri = rankIndex(R.rank);
-    const near = at ? SITES.filter(s => !s.gone && s.x != null && R.sites[s.id] && R.sites[s.id].state === 'charted' && s.grade <= ri + 1 && !openTale(g, s.id)).map(s => [s, Math.hypot(s.x - at[0], s.y - at[1])]).sort((a, b) => a[1] - b[1] || (a[0].id < b[0].id ? -1 : 1)).slice(0, 4).map(q => q[0]) : [];
+    const near = at ? SITES.filter(s => !s.gone && s.x != null && R.sites[s.id] && R.sites[s.id].state === 'charted' && s.grade <= gradeTop(R.rank) && !openTale(g, s.id)).map(s => [s, Math.hypot(s.x - at[0], s.y - at[1])]).sort((a, b) => a[1] - b[1] || (a[0].id < b[0].id ? -1 : 1)).slice(0, 4).map(q => q[0]) : [];
     if (near.length) kinds.push(() => { const s = r.pick(near); return `${s.name} is not far from here.${tellTale(g, s, src || 'talk', place)}`; }); }
   // new tenants on the move or settled (sim/refill.js, iq-m5-188): the world's own news, only while there is some
   { const ten = SITES.filter(s => R.sites[s.id] && R.sites[s.id].state === 'charted' && newsLine(g, s));
@@ -1013,7 +1013,7 @@ const MALE = ['Aldo', 'Bram', 'Cuthbert', 'Dov', 'Elric', 'Finn', 'Godric', 'Hal
 const FEMALE = ['Ada', 'Alys', 'Bertha', 'Dagny', 'Edda', 'Fenna', 'Greta', 'Hesper', 'Ines', 'Jutta', 'Lena', 'Maude', 'Nell', 'Odile', 'Pia', 'Tilde', 'Ulla', 'Vera', 'Agathe', 'Elsbeth', 'Kerstin', 'Sabine'];
 function qdSpec(g, q, kind, c, r, giver, place, steps, Qn){
   const st = steps.find(s => s.qd), fam = giver.name.split(' ').pop(), P = placeById(place), lv = Math.max(1, ...((g.company || {}).members || []).filter(n => g.heroes[n]).map(n => g.heroes[n].lv || 1));
-  const grade = Math.max(1, Math.min(gradeOfLevel(lv), rankIndex(g.realm.rank) + 1, mapReach(g))), near = P ? (P.x != null ? [P.x, P.y] : NODES[P.node]) : null;
+  const grade = Math.max(1, Math.min(gradeOfLevel(lv), gradeTop(g.realm.rank), mapReach(g))), near = P ? (P.x != null ? [P.x, P.y] : NODES[P.node]) : null;
   const base = {title: q.name, grade, near, until: Math.ceil((Qn.until + 48)/24), fallback: c.near(r), open: q.open ? r.pick(q.open) : null};
   if (st.site){ base.site = st.site; base.open = null; }
   if (kind === 'apprentice'){ const ap = population(place).find(p => p.work === giver.work && /^apprentice/.test(p.role) && p.id !== giver.id), nm = ap ? null : `${pick(r, MALE.concat(FEMALE))} ${fam}`;

@@ -16,6 +16,7 @@ import { CHAPTERS, chapterOpen, chapterPage, boonWords, fixDeeds } from '../sim/
 import { fixFame, heroRecords, longestServed } from '../sim/fame.js';
 import { className } from '../sim/classes.js';
 import { fixAnnals } from '../sim/annals.js';      // the Guild's Annals (iq-m5-266)
+import { GUILD_NAME } from '../sim/guildname.js';
 import { siteById } from '../sim/realm.js';
 import { siteKindOf } from '../sim/puzzles.js';
 import { siteSprite } from './realmart.js';
@@ -93,16 +94,26 @@ function annalsPicture(h, g, G, x, w, P){ const ph = 44;
     const faces = ((P.pics && P.pics.heroes) || []).filter(n => G.heroes[n]).slice(0, 3);
     faces.forEach((n, i) => { const hh = Object.assign({name: n}, G.heroes[n]); try { heroPortrait(g, hh, heroLayers(hh), x + w - 16 - (faces.length - i)*34, by + 4, 1, {expr: 'neutral'}); } catch (e) {} });
     h.tipHit(x + 10, by, w - 20, ph, P.recon ? 'annalsRecon' : 'annalsPage'); }}; }
-export function annalsSheet(h, g, x, y, w, ht, closeBtn){
-  const G = h.guild, A = fixAnnals(G), B = [];
-  panel(g, x, y, w, ht, 'THE ANNALS'); closeBtn();
-  const pages = ((A && A.pages) || []).slice().reverse();
+/* (iq-m5-272: the blocks of every kept page were laid out, every line wrapped, on every draw, twice a frame with the
+   sheet's measuring; now built once and kept while nothing they show can have changed: the same annals, the same pages
+   and lines, the same guild name, the same place on the screen, the same canvas. The output is the same blocks) */
+const ANNALS_KEEP = new WeakMap();
+const annalsSig = (A, x, w) => { const P = A.pages || []; let n = 0; for (const p of P) n += ((p && p.lines) || []).length;
+  return `${P.length}|${n}|${x}|${w}|${GUILD_NAME.v}`; };
+function annalsBlocks(h, g, G, A, x, w){
+  const sig = annalsSig(A, x, w), K = ANNALS_KEEP.get(g); if (K && K.A === A && K.G === G && K.h === h && K.pages === A.pages && K.first === A.pages[0] && K.last === A.pages[A.pages.length - 1] && K.sig === sig) return K.B;
+  const B = [], pages = (A.pages || []).slice().reverse();
   if (!pages.length) B.push(h.tb(g, 'The first page is written when this month ends. The Annals keep the guild\'s story, a page for every month.', x + 10, w - 20, FAINT, 6, 'annals'));
   pages.forEach((P, i) => {
     B.push(Object.assign({brk: i > 0}, head(h, g, x + 10, String(P.title || '').toUpperCase(), P.recon ? 'annalsRecon' : 'annalsPage')));
     if (P.recon) B.push(h.tb(g, 'Written afterwards, from the guild\'s records.', x + 14, w - 24, FAINT, 2, 'annalsRecon'));
     B.push(annalsPicture(h, g, G, x, w, P));
     for (const l of P.lines || []) B.push(h.tb(g, l, x + 14, w - 24, CREAM, 4, 'annalsPage')); });
+  ANNALS_KEEP.set(g, {A, G, h, pages: A.pages, first: A.pages[0], last: A.pages[A.pages.length - 1], sig, B}); return B; }
+export function annalsSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, A = fixAnnals(G);
+  panel(g, x, y, w, ht, 'THE ANNALS'); closeBtn();
+  const B = A ? annalsBlocks(h, g, G, A, x, w) : [h.tb(g, 'The first page is written when this month ends. The Annals keep the guild\'s story, a page for every month.', x + 10, w - 20, FAINT, 6, 'annals')];
   h.pagedBlocks(g, 'annals', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

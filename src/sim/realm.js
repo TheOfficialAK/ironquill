@@ -96,23 +96,30 @@ export { RANKS, rankIndex };
 /* how renown grows with the grade (round 3, 28 Oct: rank S late in a three-month road, thresholds unchanged): g^1.35 then,
    re-paced to g^1.62 in the balance pass (iq-m5-060: rank S had drifted past the three months as places, quests and puzzles
    took more of the Company's days; a Grade II win pays a fifth more, Grade VI about 1.6 times, Grade VIII about 1.75 times) */
-export const RENOWN_TUNE = {exp: 1.62};
+/* iq-m5-274 (the user, 12 Nov: "Ranks A and S sooner"): the top of the road had drifted slow (rank A about day 2,400 or
+   later, rank S some 4,000 days after it), so a contract from Grade V up is worth more: `high` by grade, monotone with the
+   grade (V 29.7, VI 32.8, VII 35.1, VIII 39.4 against g^1.62's 13.5, 18.2, 23.4, 29.2), the thresholds unchanged;
+   Grades I to IV untouched, so the first 500 days do not move (Grade V opens at rank B) */
+export const RENOWN_TUNE = {exp: 1.62, high: {5: 2.2, 6: 1.8, 7: 1.5, 8: 1.35}};
 export function renownFor(site, R, first){
   const g = site.grade; let n = 0;
   const G2 = Math.pow(g, RENOWN_TUNE.exp);
   if (R.won){ n = 5*G2; if (first) n *= 3; if (R.flawlessBoss) n *= 1.5; }
   else n = Math.max(1, Math.round(G2*.6*(R.floors / site.floors)));
   n += 2*g*(R.stats && R.stats.lts || 0);
-  return Math.round(n);
+  return Math.round(n*(RENOWN_TUNE.high[g] || 1));
 }
 /* the hardest site of each grade must be cleared before the guild can rank past it */
+/* the highest grade a rank opens (iq-m5-275, the weave audit): each grade's own rank, so rank S opens Grades VII and VIII;
+   the same as the old `rank's index + 1` for Grades I to VII, which never charted Grade VIII even at rank S */
+export const gradeTop = rank => { const ri = rankIndex(rank || 'F'); let t = 1; for (let k = 1; k < GRADES.length; k++) if (rankIndex(GRADES[k].rank) <= ri) t = k; return t; };
 export const provingSite = grade => SITES.filter(s => s.grade === grade && !s.dyn).sort((a, b) => b.level - a.level)[0];
 export function rankUp(g){
   const R = g.realm; let i = rankIndex(R.rank), changed = false;
   while (i < RANKS.length - 1 && R.renown >= RANKS[i + 1][1]){
     const need = provingSite(i + 1); if (need && !(R.sites[need.id] && R.sites[need.id].clears)) break;
     i++; R.rank = RANKS[i][0]; changed = true;
-    note(g, `The guild is now rank ${R.rank}. Grade ${roman(i + 1)} contracts open up.`, 'gold');
+    const top = gradeTop(R.rank); note(g, `The guild is now rank ${R.rank}. ${top > i + 1 ? `Grades ${roman(i + 1)} and ${roman(top)}` : `Grade ${roman(i + 1)}`} contracts open up.`, 'gold');
     R.feed.push({day: dayNo(g), text: `Rank ${R.rank}: the guild's name carries further now.`});
   }
   return changed;
@@ -273,7 +280,7 @@ export function mapReach(g){ const t = (g.rooms || {}).maproom || 0; return [2, 
 export function chart(g){
   const R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank);
   for (const s of SITES){ const st = R.sites[s.id];
-    if (s.grade <= Math.min(reach, ri + 1) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st) R.feed.push({day: dayNo(g), text: `The Map Room charts ${s.name}.`}); }
+    if (s.grade <= Math.min(reach, gradeTop(R.rank)) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st) R.feed.push({day: dayNo(g), text: `The Map Room charts ${s.name}.`}); }
     else if (!st && s.grade <= ri + 2) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}; }
 }
 /* the level a site stands at now: sites left alone for a long time grow, up to 3 levels */
@@ -291,7 +298,7 @@ export function blocked(g, s){
   const R = g.realm, st = R.sites[s.id];
   if (s.gone) return 'Gone';
   if (!st || st.state !== 'charted') return 'Not charted yet';
-  if (s.grade > rankIndex(R.rank) + 1) return `Needs rank ${GRADES[s.grade].rank}`;
+  if (rankIndex(R.rank) < rankIndex(GRADES[s.grade].rank)) return `Needs rank ${GRADES[s.grade].rank}`;      /* (the grade's own rank, iq-m5-274: the old `grade > rank's index + 1` is the same for Grades I to VII but barred Grade VIII even at rank S, so Act V's dungeons and the Crypt of Ash never opened) */
   if (s.grade > mapReach(g)) return 'Beyond the Map Room\'s reach';
   return null;
 }

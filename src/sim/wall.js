@@ -14,7 +14,7 @@
    g.realm.wallLog (the last texts), g.realm.wallSeen (what has been reacted to). */
 import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
-import { dayNo, HOUR, DAY, SITES, rankIndex, weatherAt, siteById } from './realm.js';
+import { dayNo, HOUR, DAY, SITES, rankIndex, gradeTop, weatherAt, siteById } from './realm.js';
 import { placeById } from './world.js';
 import { captainsOf } from './muster.js';      // the guild's captains, for the board's talk of them (iq-m5-201)
 import { WALL_HEAT, WALL_HEAT_REPLY } from './heattalk.js';      // Heat feats and the commissions boards on the wall (iq-m5-203)
@@ -188,7 +188,7 @@ function replies(g, p, on, r, vars){
 export function wallThread(g, q, key, vars, on){ const r = rng(hashSeed('wallthread', g.clock | 0, q.id, key, g.realm.seed)), p = wallPost(g, q, key, vars, r); if (p && on) replies(g, p, on, r, vars || {}); return p; }
 
 /* ---------------------------------------------------------------- the hour: what happened, and the old timer's chatter */
-const pickSite = (r, q) => r.pick(SITES.filter(z => !z.gone && z.grade <= rankIndex(q.rank) + 1)) || SITES[0];
+const pickSite = (r, q) => r.pick(SITES.filter(z => !z.gone && z.grade <= gradeTop(q.rank))) || SITES[0];
 const townOf = (r, g) => { const known = Object.keys(((g.life || {}).places) || {}).filter(id => placeById(id)); return (placeById(known.length ? r.pick(known) : 'town') || placeById('town') || {name: 'Greywater'}).name; };
 const SLOTS = ['ring', 'helm', 'bow', 'staff', 'shield', 'blade', 'amulet', 'cloak', 'bracer', 'belt'];
 export function wallEvents(g, on, ctx){
