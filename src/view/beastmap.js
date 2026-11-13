@@ -1,0 +1,52 @@
+/* The great beasts on the realm map (iq-m5-277, M6.2; the M6 design's addition 28: "its shadow crosses the realm map, a
+   scorched trail follows it, travellers flee and roads show as shut"). Drawn by view/realmmap.js in its living layer, from
+   sim/beasts.js beastsOnMap: the beast itself in its own art at the map's scale with its soft shadow on the ground (a winged
+   one's wide shadow sweeping ahead of it when it flies), the ash and burned ground of its trail, the farmsteads it burned
+   with their smoke, the roads round its haunt barred and the travellers on them turning and running. Tapped, its card
+   (view/groupsheet.js 'beast'). View only: nothing here touches the sim. */
+import { META } from '../gfx/atlas-meta.js';
+import { atlas } from '../gfx/draw.js';
+import { roadSegs } from '../sim/roadline.js';
+import { placePt } from '../sim/company.js';
+import { KINDS } from '../sim/beastdata.js';
+import { beastsOnMap } from '../sim/beasts.js';
+
+export const BEAST_MAP = {scale: .5, ash: '#2a2420', ember: '#d86a2a', smoke: 'rgba(60,54,52,.42)', bar: ['#e8e2d2', '#a82a24'], flee: 4};
+const WINGED = new Set(['gryphon', 'dragon']);
+const hash = (a, b) => { let h = (a*374761393 + b*668265263) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h & 1023)/1023; };
+/* the roads it shuts: a barrier on each road leaving its haunt, a little way out (cached per haunt) */
+const BARS = new Map();
+function barsNear(near){ if (BARS.has(near)) return BARS.get(near); const [px, py] = placePt(near), out = [];
+  for (const [x1, y1, x2, y2] of roadSegs()){ for (const [ax, ay, bx, by] of [[x1, y1, x2, y2], [x2, y2, x1, y1]]){ const d = Math.hypot(ax - px, ay - py); if (d < 38 || d > 52) continue;
+      if (out.some(q => Math.hypot(q[0] - ax, q[1] - ay) < 30)) continue; out.push([ax, ay, bx - ax, by - ay]); } if (out.length >= 4) break; }
+  BARS.set(near, out); return out; }
+/* draw them all (M: the map, c: its context, S: world to screen, t: seconds, vw, vh: the screen; o: {hit, walker, label}) */
+export function drawBeastsOnMap(M, c, S, g, t, vw, vh, o){
+  const L = beastsOnMap(g); if (!L.length) return 0; let n = 0;
+  for (const B of L){ const K = KINDS[B.kind]; if (!K) continue;
+    // the trail: ash and burned ground between its haunts, older stretches fainter
+    for (let i = 0; i + 1 < B.trail.length; i++){ const [ax, ay] = B.trail[i], [bx, by] = B.trail[i + 1], len = Math.hypot(bx - ax, by - ay), steps = Math.min(60, Math.ceil(len/7)), age = (B.trail.length - 1 - i)/B.trail.length;
+      for (let s = 0; s <= steps; s++){ if (hash(i*97 + s, B.id) < .35 + age*.4) continue; const k = s/steps, wx = ax + (bx - ax)*k + (hash(s, i) - .5)*6, wy = ay + (by - ay)*k + (hash(i, s) - .5)*4, [x, y] = S(wx, wy);
+        if (x < -4 || y < -4 || x > vw + 4 || y > vh + 4) continue; c.fillStyle = BEAST_MAP.ash; c.globalAlpha = .55 - age*.35; c.fillRect(x, y, 2, 1); if (hash(s, B.id) < .15){ c.fillStyle = BEAST_MAP.ember; c.fillRect(x + 1, y, 1, 1); } }
+      c.globalAlpha = 1; }
+    // the farmsteads it burned: a charred patch, embers, a column of smoke
+    for (const f of B.burned){ const [x, y] = S(f.pt[0], f.pt[1]); if (x < -20 || y < -40 || x > vw + 20 || y > vh + 10) continue;
+      c.fillStyle = 'rgba(30,24,22,.6)'; c.beginPath(); c.ellipse(x, y, 7, 3.5, 0, 0, Math.PI*2); c.fill(); c.fillStyle = '#4a3a30'; c.fillRect(x - 3, y - 4, 2, 4); c.fillRect(x + 2, y - 3, 2, 3); c.fillStyle = BEAST_MAP.ember; c.fillRect(x - 1, y - 1, 1, 1); c.fillRect(x + 3, y - 1, 1, 1);
+      for (let k = 0; k < 5; k++){ const q = (t*.35 + k/5 + hash(f.day, k)) % 1; c.fillStyle = BEAST_MAP.smoke; c.globalAlpha = 1 - q; c.fillRect(Math.round(x + Math.sin(q*5 + k)*2 + q*4), Math.round(y - 5 - q*22), 2 + Math.round(q*2), 2); } c.globalAlpha = 1; }
+    // the roads it shuts: a barrier across each, red and white, with a guard's lantern
+    if (B.shut.length && !B.moving) for (const near of B.shut) for (const [bx, by, dx, dy] of barsNear(near)){ const [x, y] = S(bx, by); if (x < -10 || y < -10 || x > vw + 10 || y > vh + 10) continue;
+      c.fillStyle = '#3a2a1e'; c.fillRect(x - 4, y - 3, 1, 4); c.fillRect(x + 4, y - 3, 1, 4); for (let k = -4; k <= 4; k++){ c.fillStyle = BEAST_MAP.bar[(k + 8) % 2]; c.fillRect(x + k, y - 3, 1, 1); } c.fillStyle = '#f2c55e'; c.fillRect(x + 5, y - 5, 1, 1); void dx; void dy; }
+    // the beast: its shadow on the ground (a winged one's wide and ahead of it in flight), then the beast in its own art
+    const [x, y] = S(B.pt[0], B.pt[1]); if (x < -60 || y < -60 || x > vw + 60 || y > vh + 60) continue; n++;
+    const m = META[K.art], sc = BEAST_MAP.scale*(K.great ? 1.25 : 1), flying = WINGED.has(B.kind) && B.moving, lift = flying ? 14 + Math.sin(t*1.3 + B.id)*2 : 0;
+    c.fillStyle = 'rgba(16,12,20,.34)'; c.beginPath(); c.ellipse(x + (flying ? 10 : 2), y + (flying ? 6 : 1), m ? m[2]*sc*(flying ? .62 : .45) : 12, m ? m[3]*sc*(flying ? .22 : .14) : 4, 0, 0, Math.PI*2); c.fill();
+    if (m && atlas){ const [sx, sy, sw, sh, ax, ay] = m, face = B.trail.length > 1 ? Math.sign((B.trail[B.trail.length - 1][0] - B.trail[B.trail.length - 2][0]) - (B.trail[B.trail.length - 1][1] - B.trail[B.trail.length - 2][1])) || 1 : 1;
+      const bob = B.moving && !flying ? Math.round(Math.sin(t*6 + B.id)*.6) : 0, dw = Math.round(sw*sc), dh = Math.round(sh*sc), dx0 = Math.round(x - ax*sc), dy0 = Math.round(y - ay*sc - lift + bob);
+      c.save(); c.imageSmoothingEnabled = false; if (face < 0){ c.translate(x*2, 0); c.scale(-1, 1); } c.drawImage(atlas, sx, sy, sw, sh, dx0, dy0, dw, dh); c.restore(); }
+    else { c.fillStyle = '#3a2020'; c.fillRect(x - 8, y - 10, 16, 10); }
+    // travellers on the roads near it turn and run
+    if (!B.moving && o.walker) for (let k = 0; k < BEAST_MAP.flee; k++){ const a = hash(B.id, k)*Math.PI*2, q = (t*.12 + k/BEAST_MAP.flee) % 1, r = 18 + q*46, wx = B.pt[0] + Math.cos(a)*r, wy = B.pt[1] + Math.sin(a)*r*.7, [px, py] = S(wx, wy);
+      if (px < -10 || py < -20 || px > vw + 10 || py > vh + 10 || q > .85) continue; o.walker(['merchant', 'pilgrim'][k % 2] + '|||' + k, px, py, Math.cos(a) - Math.sin(a) < 0, Math.floor(t*8 + k)); }
+    if (o.label) o.label(x, y - (m ? m[3]*sc : 16) - lift - 4, B.name.toUpperCase());
+    if (o.hit) o.hit(x, y - lift, {k: 'beast', id: B.id}); }
+  return n; }

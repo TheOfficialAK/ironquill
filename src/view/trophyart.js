@@ -88,12 +88,23 @@ const LOOKS = {
   'fam:lightless': () => [E(0, -1, 1, 3.6, 4.6, 3.2, 'gloom'), E(0, 2.6, 2.8, 2.6, 1.6, 2.4, 'gloom'), ...pointy('gloom', 3, -1.6, 4, 3), E(0, 2.6, 4.6, 2, .6, .4, 'socket'), ...[-1.4, -.5, .5, 1.4].map(x => C([[x, 2.2, 4.9, .3], [x, 2.9, 5, .2]], 'ivory'))],
   'fam:blight': () => [E(0, -.6, 1, 3.8, 4.4, 3.2, 'bark'), E(0, 2.2, 3, 2.4, 1.8, 2.4, 'bark'), ...antlers('bark', .9), E(0, .4, 3.6, 1.6, 1.2, .5, 'socket'), G(-.6, .2, 4, .5, '200,240,120'), G(.7, .4, 4, .45, '200,240,120'), ...[[-3, 2.4], [3, 1.8]].map(([x, y]) => E(x, y, 2.4, 1.2, .9, .9, 'stem'))],
   'fam:rimeborn': () => [E(0, -.4, 1, 4.2, 4.6, 3.2, 'spirit'), E(0, 2.6, 2.6, 2.6, 1.4, 1.8, 'spirit'), ...both(s => C([[s*2.2, -3.6, 1.4, .8], [s*3.6, -6.6, .8, .55], [s*4.2, -9, .4, .3]], 'spirit')), ...eyes(1.6, -1, 3.5, .5, '120,200,255')],
+  // the great beasts (iq-m5-277, sim/beastdata.js KINDS[].look): each kind's head for the great mount in the hall
+  'beast:boar': () => [E(0, -.4, 1, 5.2, 4.6, 4, 'boar'), E(0, 1.8, 4.2, 3, 2.3, 3.4, 'boar'), E(0, 2, 7.2, 1.7, 1.3, .7, 'pink'), ...both(s => C([[s*2.1, 3.4, 5.6, 1], [s*3.6, 1.6, 6, .7], [s*4.2, -.8, 5.6, .45]], 'ivory')),
+    ...[-3, -1.5, 0, 1.5, 3].map(x => C([[x, -4.4, 1.6, .5], [x*1.2, -8.2, .6, .25]], 'horn')), ...pointy('boar', 3.4, -3.4, 3.4, 1.6), ...eyes(2.1, -.9, 4.2, .6, '255,120,80')],
+  'beast:wolf': () => [E(0, -.6, 1, 4.8, 4.4, 3.8, 'furgrey'), E(0, 2, 4.4, 2.6, 2, 3.8, 'furgrey'), E(0, 1.3, 8, 1, .8, .55, 'nose'), E(0, 3.6, 4, 2, 1, 2.4, 'furgrey'), ...both(s => C([[s*1.4, 4, 6, .45], [s*1.4, 5, 6.2, .3]], 'ivory')), ...pointy('furgrey', 3.1, -3.8, 5.6, 2), ...eyes(2, -1.1, 4, .7, '150,210,255')],
+  'beast:serpent': () => [E(0, -.4, 1.2, 4.2, 3.4, 4.2, 'lurker'), E(0, 1.8, 5, 2.8, 1.6, 3.4, 'lurker'), ...[-2.8, -1.4, 0, 1.4, 2.8].map(x => C([[x, -3.2, 1.6, .55], [x, -5.6, .8, .3]], 'leaf')), ...both(s => C([[s*1.2, 2.8, 7.2, .4], [s*1.2, 4, 7.4, .25]], 'ivory')), ...eyes(2.2, -1.2, 4, .65, '210,255,120')],
+  'beast:mammoth': () => [E(0, -.8, 1, 5.4, 5, 4.2, 'furdark'), E(0, 2.6, 4.2, 2, 3.6, 2, 'furdark'), ...both(s => C([[s*2, 3.4, 5, 1], [s*4, 6, 5.8, .8], [s*5.4, 5.4, 6.2, .55], [s*5.6, 3.4, 6, .3]], 'ivory')), ...roundEars('furdark', 5, -1.6, 2.2), ...eyes(2.4, -1.2, 4, .55, null)],
+  'beast:gryphon': () => [E(0, -.6, 1, 4, 4.4, 3.6, 'gold'), E(0, 1.4, 4.4, 1.8, 1.6, 2.2, 'gold'), C([[0, 1, 5.4, 1], [0, 2.6, 6.6, .7], [0, 4.2, 6.2, .4]], 'horn'), ...pointy('gold', 2.4, -3.6, 3, 1.2), ...eyes(1.8, -1.2, 3.8, .6, '255,210,90')],
+  'beast:treestag': () => [E(0, -.6, 1, 4, 4.2, 3.4, 'bark'), E(0, 2.2, 3.8, 2, 2.4, 2.6, 'bark'), ...antlers('bark', 1.35), ...[[-4, -6], [4.2, -7], [-5.4, -9], [5, -10.4], [0, -5]].map(([x, y]) => E(x, y, .6, 1.4, 1.1, 1, 'leaf')), ...eyes(1.8, -1, 3.8, .55, '170,255,120')],
+  'beast:behemoth': () => [E(0, -.4, 1, 5.2, 4.8, 4.2, 'demon'), E(0, 2.4, 4, 3, 2.2, 3, 'demon'), ...both(s => C([[s*3, -3, 1.4, 1.4], [s*5.4, -4.4, .8, 1.1], [s*6.6, -2.4, .4, .7], [s*6.4, -.4, .2, .4]], 'horndark')), ...[[-2, -1.4], [2, -2.2], [0, 3.4]].map(([x, y]) => G(x, y, 4.6, .45, '255,140,60')), ...eyes(2.2, -1, 4.2, .7, '255,170,60')],
+  'beast:dragon': () => [E(0, -.8, 1, 4.6, 4.2, 4, 'demon'), E(0, 2.4, 5.2, 2.6, 2, 4.4, 'demon'), E(0, 4, 4.8, 2.4, 1, 3.6, 'demon'), ...both(s => C([[s*2.4, -3.4, 1.2, 1.2], [s*4.2, -6.6, .4, .9], [s*5, -9.6, 0, .55], [s*4.6, -12, 0, .3]], 'horndark')),
+    ...both(s => C([[s*4.2, -.4, .6, .8], [s*6.4, -1.2, 0, .55], [s*7.6, .4, 0, .3]], 'horndark')), ...[-2, -.7, .7, 2].map(x => C([[x, 3.2, 7, .3], [x, 4, 7.2, .2]], 'ivory')), G(0, 3.8, 6.6, .7, '255,140,60'), ...eyes(2, -1.2, 4.4, .7, '255,200,60')],
   laurel: () => [...Array.from({length: 14}, (_, i) => { const a = i/14*Math.PI*2, r = 4.6; return E(Math.cos(a)*r, Math.sin(a)*r*1.05, 1.4, 1.5, .9, .8, i % 3 ? 'leaf' : 'gold'); }), E(-1, 5, 2.2, 1.2, .8, .6, 'ribbon'), E(1, 5, 2.2, 1.2, .8, .6, 'ribbon'),
     C([[-.6, 5.4, 2, .45], [-1.6, 7.6, 2, .35]], 'ribbon'), C([[.6, 5.4, 2, .45], [1.6, 7.6, 2, .35]], 'ribbon')]
 };
 export const TROPHY_LOOKS = Object.keys(LOOKS);
 /* a look the art knows (an unknown family's head is a beast's; anything else the Gravecaller's skull) */
-export const trophyLookOf = look => LOOKS[look] ? look : /^(fam|hunt):/.test(String(look)) ? 'fam:beast' : 'gravecaller';
+export const trophyLookOf = look => LOOKS[look] ? look : /^(fam|hunt|beast):/.test(String(look)) ? 'fam:beast' : 'gravecaller';
 /* a fixed grain (fur, bark) and its strokes: the ramp index nudged by one, never a new colour */
 const hash = (x, y) => { let h = (x*374761393 + y*668265263) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h & 1023)/1023; };
 const dark = hex => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return `rgb(${Math.round(r*.62)},${Math.round(g*.6)},${Math.min(255, Math.round(b*.68 + 6))})`; };

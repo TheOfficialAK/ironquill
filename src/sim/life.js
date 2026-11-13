@@ -163,7 +163,7 @@ const hourOf = g => (g.realm && g.realm.lastHour != null) ? g.realm.lastHour : M
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const relWord = v => v > .6 ? 'devoted' : v > .3 ? 'warm' : v > .08 ? 'friendly' : v > -.08 ? 'neutral' : v > -.3 ? 'cool' : 'hostile';
 function feed(g, text, o){ const R = g.realm; if (!R) return; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
-function stayingAt(g){ const T = g.realm && g.realm.trip; return T && T.phase === 'home' && T.place && placeById(T.place) ? T.place : null; }
+function stayingAt(g){ const T = g.realm && g.realm.trip; return T && T.phase === 'home' && !T.hunt && T.place && placeById(T.place) ? T.place : null; }      /* (out on a great beast's hunt: not living the town's life, iq-m5-277) */
 
 /* ------------------------------------------------------------------ word pools for the stories */
 const W = {

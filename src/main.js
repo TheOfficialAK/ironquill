@@ -83,6 +83,7 @@ import { campWatch, testRecord, CN_TEST } from './sim/campnight.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
 import { gamesSceneNow } from './sim/games.js';      // the Games' tourney final, fought in the tiltyard (round 6)
+import { beastSceneNow } from './sim/beasts.js';      // a great beast's hunt or a giant beyond the lair, watched in step with the clock (iq-m5-277)
 import { checkUpdate } from './view/update.js';      // the version as a button (iq-m5-241)
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
 import { startSummary } from './view/startinfo.js';
@@ -392,7 +393,7 @@ function sceneView(){
   if (forcedScene && guild.clock - forcedScene.start > forcedScene.e.scene.time + 2) forcedScene = null;
   // the road's scenes, and the places' own (iq-m5-043: the deep seam, the Long Hunt, the King's Lists, a legend out in the
   // country), played while the Company stays in a place: from the realm map or that town you are brought to it
-  const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : epicSceneNow(guild) || sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
+  const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : epicSceneNow(guild) || sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild) || beastSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
   const o = N.e.scene.o; hud.scenePlace = N.place || null;
   const sceneKey = (o.seed >>> 0) + '|' + o.id + '|' + (o.map || '') + '|' + (o.land ? o.land.terrain + '/' + o.land.region : '');      // (two test scenes may share a seed: iq-m5-146)
   if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = newScene(o); sceneRun.key = sceneKey; sceneWV.cam = null; sceneWV.dead = new Map();
@@ -585,7 +586,7 @@ function finishAway(){
 function presentNow(){
   for (let n = 0; n < 200; n++){ const before = raidRun ? raidRun.tick : -1; raidView(); if (!raidRun || raidRun.result || raidRun.tick === before) break; }
   if (raidRun) hallView.cam = null;
-  const N = sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild);
+  const N = sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild) || beastSceneNow(guild);      // (a great beast's hunt too, iq-m5-277)
   if (N){ const o = N.e.scene.o; if (!sceneRun || sceneRun.seed !== (o.seed >>> 0)){ sceneRun = newScene(o); sceneSeen = o.seed; sceneWV.cam = null; sceneWV.dead = new Map(); }
     const want = Math.floor(N.at / DT); for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 200000; n++) sceneStep(sceneRun);
     for (const f of sceneRun.foes) if (!f.alive) sceneWV.dead.set(f.id, 2); }

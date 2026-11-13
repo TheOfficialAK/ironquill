@@ -30,6 +30,7 @@ import { freshBacks } from './backs.js';
 import { SETS as ITEM_SETS } from './setdata.js';
 const SET_NAME = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.name])), SET_QUEST = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.quest]));
 import { typeWord } from './armourtype.js';
+import { KINDS as BEAST_KINDS } from './beastdata.js';      // the great beasts (iq-m5-277)
 import { stretchName, stretchById } from './roads.js';      // tales of the roads (iq-m5-265)
 import { isOpen as isOpenTale } from './roadtales.js';      /* a road tale told and not gone stale (iq-m5-270) */
 const roadShort = s => stretchName(s).replace(/^the road from .+ to /, 'the road to ');      // short enough for a bubble
@@ -138,6 +139,31 @@ export const TOPICS = [
     keeper: L('Take your time. Everything on the shelves is for sale.', 'New stock on the top shelf. Mind your elbows.', 'The board out front is full. Pick something before someone else does.')},
   /* the trades' goods on show (iq-m5-273): the armourer's harness, the apothecary's bottles and still, the smith's new
      work, the jeweller's trays, the tailor's bolts, the baker's table, the trading post's shelves */
+  /* the great beasts (iq-m5-277, M6.2, sim/beasts.js): one roaming near, the hunt coming or won, one lost to a rival guild,
+     a giant beyond a lair; heard in town, at the hall and at camp */
+  {id: 'beast_near', feat: ['iq-m5-277'], where: 'town,hall,camp', w: 1,
+    live: (g, o) => { const L = ((g.realm && g.realm.beasts && g.realm.beasts.list) || []).filter(b => !b.gone); if (!L.length) return null; const b = L[0], K = BEAST_KINDS[b.kind]; if (!K) return null;
+      const P = o && o.place && placeById(o.place), here = P && P.region === b.region; return {k: b.hunted ? 'hunt' : here ? 'here' : 'far', beast: K.name, Beast: K.name.replace(/^./, c => c.toUpperCase()), place: placeName(b.near) || 'the roads'}; },
+    say: L('here|tense|They say {beast} was seen near {place}. Keep your eyes on the treeline.', 'here|grim|Smoke over the fields again. That will be {beast}.', 'here|The roads round {place} are barred. Nobody is going that way.',
+      'far|Word from the road: {beast} is loose near {place}.', 'far|wry|Every guild in the realm is sharpening something for {beast}.', 'far|tense|I keep thinking about {beast}. Better it than a dungeon? Not sure.',
+      'hunt|eager|We hunt {beast}. Check your straps twice.', 'hunt|grim|Nobody bunches up when it turns. Nobody.', 'hunt|tense|Whatever happens out there, we carry each other home.'),
+    ex: L(['here|Is it true about {beast}?', 'True enough. The barriers are up on every road out of {place}.'], ['far|Will we go after {beast}?', 'If it comes near us, the guild gets first chance at it.'],
+      ['hunt|eager|Do you think it knows we are coming?', 'It will soon enough.'], ['hunt|tense|What if it turns on the healer?', 'Then we stand in front of the healer. That is the whole plan.'], ['far|wry|Another guild will get it first.', 'Let them try. Most come back carrying their own.']),
+    folk: L('here|My cousin\'s farm burned. They say it was {beast}.', 'here|tense|Nobody takes the road to {place} now. Not with {beast} out there.', 'far|They say a guild went after {beast} and came back carrying half their number.', 'Bar the doors tonight.'),
+    keeper: L('here|Trade\'s dead since {beast} came. Nobody travels.', 'far|Heard of {beast}? Every traveller talks of nothing else.', 'hunt|If you are hunting {beast}, eat first. On the house.'),
+    house: L('here|tense|The Steward says the roads near {place} are shut until it moves on.', 'far|There\'s talk of {beast} in every letter that comes in.')},
+  {id: 'beast_slain', feat: ['iq-m5-277'], where: 'town,hall,camp', w: 1.1,
+    live: g => { const S = ((g.realm && g.realm.beasts && g.realm.beasts.slain) || []).filter(s => day(g) - s.day <= 8); const s = S[S.length - 1]; if (!s) return null;
+      return {k: s.by === 'you' ? (s.kind === 'giant' ? 'giant' : 'ours') : 'theirs', beast: s.name.replace(/^The /, 'the '), by: s.by === 'you' ? '' : s.by}; },
+    say: L('ours|proud|We brought down {beast}. I keep saying it and it still sounds made up.', 'ours|merry|The towns are buying our drinks. I could get used to this.', 'ours|wry|My arms still hurt from {beast}.',
+      'theirs|wry|{by} got {beast}. Good for them, I suppose.', 'theirs|grim|{by} killed {beast}. They say another of its kind will come, and it will remember.',
+      'giant|proud|There was more beyond that lair than anyone knew. Not any more.', 'giant|tense|I still dream about that hall beyond the lair.'),
+    ex: L(['ours|proud|Did you see it go down?', 'I was underneath it at the time. I felt it go down.'], ['ours|merry|Where are you hanging the head?', 'Where everyone can see it. The great hall, obviously.'],
+      ['theirs|Should that have been us?', 'Maybe. There will be another.'], ['giant|How did nobody know that hall was there?', 'Nobody who found it came back to say.']),
+    folk: L('ours|They say the «G» brought down {beast}! Drinks are on the house tonight.', 'ours|awed|That\'s them, the ones who killed {beast}.', 'theirs|{by} killed {beast}, they say. The roads are open again.', 'giant|The «G» found something beyond a dungeon\'s lair, and killed it.'),
+    keeper: L('ours|For the ones who killed {beast}? Anything you like.', 'theirs|{by} came through here with {beast}\'s head on a cart. Loud lot.'),
+    house: L('ours|proud|The head is going up in the great hall. The porters are arguing about how.', 'ours|The towns have sent thanks. A whole cart of it, mostly cheese.', 'giant|The masons say they\'ve never mounted anything that big.')}
+,
   {id: 'displays', feat: ['iq-m5-273'], where: 'town', w: .7,
     live: (g, o) => { const P = o && o.place && placeById(o.place); if (!P) return null; const ks = ['armoury', 'apothecary', 'smithy', 'jeweller', 'tailor', 'bakery', 'tradepost'].filter(k => (P.services || []).includes(k));
       return ks.length ? {k: ks[(day(g) + P.name.length) % ks.length], place: P.name} : null; },
@@ -748,6 +774,7 @@ export const FEATURES = {
   'iq-m5-261': {what: 'a dungeon cleared at Heat 3 or Heat 5, written in the Book of Deeds, talked over for a few days after', topics: ['heat_cleared']},
   'iq-m5-266': {what: 'Charter presets and the Guild\'s Annals: a new page of the Annals, a new Charter', topics: ['annals', 'charter_preset']},
   'iq-m5-273': {what: 'the trades\' goods on show in their rooms', topics: ['displays']},
+  'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
@@ -769,6 +796,7 @@ export const SAMPLES = {
   tenant_news: [{site: 'the Sunken Crypt', k: 'wrong'}, {site: 'the Sunken Crypt', k: 'heard'}],
   road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),
   comm_deed: [{k: 'deed'}],
+  beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
   afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),
   epic_waits: [{story: true, season: false}], epic_trailhead: [{place: 'Cragfoot'}], epic_journey: [{road: 'the Greenway'}], epic_larkspire: [{}], epic_makers: [{item: 'The Bow That Sings'}], epic_skyiron: [{k: 'piece'}], epic_runner: [{}], epic_joining: [{name: 'Maud Ferrers'}],
   refill: [{site: 'the Sunken Crypt', coming: true}], tale: [{site: 'the Sunken Crypt', wrong: 'worse'}, {site: 'the Sunken Crypt', wrong: 'better'}, {site: 'the Sunken Crypt', wrong: null}],

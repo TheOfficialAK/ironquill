@@ -1,0 +1,355 @@
+/* The great beasts (iq-m5-277, M6.2; the M6 design signed off 13 Nov, docs/designs/m6-design.html, Part 2: choices 8 as
+   amended, 8b, 9, 10 as amended, 11 and 12, and the addition 28; 8c, the Party Finder's waiting room, comes with M6.3).
+
+   World bosses on the realm map, from rank D (8, 9): one at a time, a new one some three to five weeks after the last is
+   gone. It roams until it is killed: about two weeks in a region, moving from one haunt to the next round its villages,
+   closing the roads near it, burning a farmstead, scattering travellers, now and then falling on a village (a WATCH chip,
+   sim/beyond.js); then a journey of a few days to a neighbouring region, drawn on the map as it goes. It never simply
+   vanishes. Lesser beasts (rank D, about Grade IV) keep to the older lands; elder beasts (rank B, about Grade VI) roam the
+   north too; the great beast, the dragon, comes at rank S and is the end game's mark (sim/endgame.js E.bossSlain).
+   The Company's first chance (8b): when a beast is within a few days' travel of where the Company rests, a card offers the
+   hunt (HUNT IT, HUNT WITH SQUADS, LET IT GO), the Steward's call marked and taken if you are away. Rivals go after a beast
+   only once it has been out about two weeks or after you let it go, and a rival's hunt succeeds about one time in four; a
+   beast a rival kills comes back later as a new one of its kind that has learned: a little stronger, and harder to hurt
+   the way the last fell. A rival never kills the dragon. When you take part there is no cap: the fight is fought on the
+   scene engine (sim/run.js, sim/beastfight.js) and you win if you are strong enough.
+   The hunt (10): the Company travels to the village nearest the beast (a real journey by the roads, sim/trip.js), the
+   squads it called travel there from the hall in time (12 heroes at most), and the fight is played on a battlefield of the
+   beast's own country (sim/battlefield.js), settled from its seed as it begins and watched in step with the clock. The
+   party can fall back at a cost (wounds, mood, the day); the beast heals and remembers them.
+   A kill (11): a great trophy for the hall, one unique piece in the legendary band, a deed, a line in the Hall of Fame, the
+   towns' thanks, renown capped like a strong contract's (so the three-month road does not shorten).
+   Giant bosses beyond a cleared dungeon (12): from Grade V at rank B, about one clear in eight, a card asks COMPANY ALONE,
+   CALL SQUADS or ENLIST A GUILD (the Steward's call the default); the giant is fought in the hall beyond the lair, grown to
+   fit it, after whoever was called has travelled there.
+   Hard but fair: nobody is lost; a hunt lost costs wounds of hours, mood and time. Seeded: each day's and hour's own stream,
+   so the same guild gives the same beasts. Saves: g.realm.beasts starts empty and fills in as the guild reaches rank D. */
+import { rng, hashSeed } from './rng.js';
+import { DAY, HOUR, dayNo, rankIndex, renownFor, rankUp, siteById, gainXp, xpNeed, perLevel } from './realm.js';
+import { REGIONS, PLACES, placeById, nearRegion } from './world.js';
+import { priceScale } from './town.js';
+import { KINDS, TIERS, NEIGHBOURS, NORTH, kindsOf, CLS_ANSWER } from './beastdata.js';
+import { MOVES } from './beastfight.js';
+import { resolveScene } from './run.js';
+import { partyOf, charterOf, woundOf } from './placescenes.js';
+import { pathBetween, legHours, placePt, fixCompany } from './company.js';
+import { fixSquads } from './squads.js';
+import { withNights, reversePath, hourOfClock } from './travel.js';
+import { makeItem } from './items.js';
+import { earn } from './ledger.js';
+import { fixVault } from './vault.js';
+import { addRegard } from './places.js';
+import { rivalDeed } from './rivals.js';
+import { noteBeyond } from './beyond.js';
+import { goods } from './pack.js';
+import { addToStash } from './guild.js';
+import { injured } from './hall.js';
+import { bossSpec } from './monsters.js';
+import { markDeed } from './deeds.js';
+import { fixFame } from './fame.js';
+import { fixEnd } from './endgame.js';
+
+/* the knobs (rough on purpose: the band, never a number) */
+export const BEAST = {
+  first: [3, 8],          // days after the guild reaches rank D before the first is seen
+  every: [21, 35],        // days between one gone and the next (three to five weeks)
+  stay: [12, 16],         // days in a region
+  hop: [2, 4],            // days at a haunt before it moves to the next in the region
+  journey: [3, 5],        // days on the way to a neighbouring region
+  offer: 40,              // the card offers the hunt when the beast is within this many hours' travel of the Company
+  ask: .75,               // days the card waits while you are away before the Steward answers it
+  reoffer: 4,             // days before a beast let go (or that got away) can be offered again
+  rivalAfter: 14,         // days out before rivals may hunt it (or at once once you let it go)
+  rivalTry: .16,          // a day's chance a guild sets out after it once they may
+  rivalWin: .25,          // a rival's hunt succeeds about one time in four (8b)
+  farm: .22, village: .06, // a day's chance it burns a farmstead, falls on a village
+  squads: 2, most: 12,    // squads called at most, heroes in the fight at most
+  renown: 1.5,            // a kill's renown: a strong contract of its grade (a first clear is three; kept well under)
+  gold: 140,              // gold for a kill, by grade and the guild's price scale
+  xp: .25,                // of a level, to each hero who stood in it
+  wound: 1,               // wounds are the scene's own (sim/placescenes.js woundOf), hours at most
+  giant: {grade: 5, rank: 'B', odds: 1/8, hp: 340, dmg: 20, big: 1.35, lv: 4, ask: .5}};
+
+/* ------------------------------------------------------------------ the record */
+export function fixBeasts(g){ const R = g && g.realm; if (!R) return null;
+  const B = R.beasts || (R.beasts = {});
+  if (B.n == null) B.n = 0; if (!Array.isArray(B.list)) B.list = []; if (!B.kinds) B.kinds = {}; if (!Array.isArray(B.slain)) B.slain = []; if (!Array.isArray(B.log)) B.log = [];
+  return B; }
+export const liveBeasts = g => ((g.realm && g.realm.beasts && g.realm.beasts.list) || []).filter(b => !b.gone);
+export const beastById = (g, id) => ((g.realm && g.realm.beasts && g.realm.beasts.list) || []).find(b => b.id === id) || null;
+const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
+const logB = (g, text) => { const B = fixBeasts(g); B.log.push({day: dayNo(g), text}); if (B.log.length > 24) B.log.splice(0, B.log.length - 24); };
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const tierOpen = (g, tier) => rankIndex(g.realm.rank || 'F') >= rankIndex(TIERS[tier].rank);
+export const beastName = b => KINDS[b.kind].name + (b.learned ? (b.learned > 1 ? ', thrice-come' : ', come again') : '');
+
+/* ------------------------------------------------------------------ where it is */
+/* the places of a region (the lasting ones), and a haunt: the country a little way out from one of them */
+const placesIn = region => PLACES.filter(P => P.region === region && !P.dyn);
+function haunt(region, r){ const L = placesIn(region), R0 = REGIONS[region];
+  if (!L.length){ const near = nearestPlace(R0.at); return {near: near ? near.id : 'town', pt: [R0.at[0] + r.range(-60, 60), R0.at[1] + r.range(-60, 60)]}; }
+  const P = r.pick(L), [x, y] = placePt(P.id), a = r.range(0, Math.PI*2), d = r.range(70, 140);
+  return {near: P.id, pt: [Math.round(x + Math.cos(a)*d), Math.round(y + Math.sin(a)*d*.8)]}; }
+export function nearestPlace(pt){ let best = null, bd = Infinity; for (const P of PLACES){ if (P.dyn) continue; const [x, y] = placePt(P.id), d = Math.hypot(x - pt[0], y - pt[1]); if (d < bd){ bd = d; best = P; } } return best; }
+/* where a beast is on the realm map now (between its last haunt and the next, by the clock) */
+export function beastPt(g, b){ if (!b) return null; const t = g.clock || 0, k = b.t1 > b.t0 ? Math.max(0, Math.min(1, (t - b.t0)/(b.t1 - b.t0))) : 1;
+  return [b.from[0] + (b.to[0] - b.from[0])*k, b.from[1] + (b.to[1] - b.from[1])*k]; }
+export const onJourney = (g, b) => b.phase === 'journey' && (g.clock || 0) < b.t1;
+/* the roads it shuts: the stretches round the village it haunts (drawn on the map, said on its card) */
+export const shutNear = b => b && !b.gone && b.phase === 'roam' ? [b.near] : [];
+
+/* ------------------------------------------------------------------ the days */
+/* once a day (from sim/changes.js worldDay): the first beast and each after it, the roaming, the rivals' hunts */
+export function beastsDay(g){
+  const R = g.realm; if (!R || !R.rank || !tierOpen(g, 'lesser')) return; const B = fixBeasts(g), day = dayNo(g), r = rng(hashSeed('beasts', R.seed, day));
+  if (B.next == null) B.next = day + r.int(BEAST.first[0], BEAST.first[1]);
+  for (const b of B.list) if (!b.gone) roamDay(g, b, day, r);
+  for (const b of B.list) if (!b.gone) rivalDay(g, b, day, rng(hashSeed('beastrival', R.seed, day, b.id)));
+  if (!liveBeasts(g).length && day >= B.next) spawn(g, day, r);
+  if (B.list.length > 12) B.list = B.list.filter(b => !b.gone || day - b.gone.day < 60).slice(-12);
+}
+function pickTier(g, r){ const E = fixEnd(g); if (tierOpen(g, 'great') && !(E && E.bossSlain)) return 'great'; return tierOpen(g, 'elder') && r() < .55 ? 'elder' : 'lesser'; }
+function spawn(g, day, r){
+  const B = fixBeasts(g), tier = pickTier(g, r), P = B.pending && KINDS[B.pending] && KINDS[B.pending].tier !== 'great' && tierOpen(g, KINDS[B.pending].tier) ? B.pending : null;
+  const kind = P || (kinds => kinds.filter(k => k !== B.lastKind)[0] ? r.pick(kinds.filter(k => k !== B.lastKind)) : kinds[0])(kindsOf(tier)), K = KINDS[kind], kn = B.kinds[kind] || {};
+  const region = P ? r.pick(K.homes) : K.homes[0], H0 = haunt(region, r), t = g.clock || 0;
+  const b = {id: ++B.n, kind, tier: K.tier, born: day, region, since: day, stay: r.int(BEAST.stay[0], BEAST.stay[1]), next: day + r.int(BEAST.hop[0], BEAST.hop[1]), phase: 'roam', near: H0.near,
+    from: H0.pt.slice(), to: H0.pt.slice(), t0: t, t1: t, trail: [H0.pt.slice()], burned: [], learned: P ? kn.learned || 1 : 0, answer: P ? kn.answer || null : null, remember: 0, tries: 0, passed: false, offered: 0};
+  B.list.push(b); B.pending = null; B.lastKind = kind;
+  const where = placeById(H0.near), text = `${b.learned ? 'Another of its kind, and wiser for the last: ' : ''}${cap(beastName(b))} is seen in ${REGIONS[region].name}, near ${where ? where.name : 'the roads'}: ${K.what}. Roads close round it; the guilds of the realm talk of nothing else.`;
+  feed(g, text, {beast: b.id, bad: true}); logB(g, text);
+}
+function roamDay(g, b, day, r){
+  const t = g.clock || 0;
+  if (b.hunted) return;      // brought to bay: it waits for the hunters (choice 10)
+  if (b.phase === 'journey'){ if (t < b.t1) return; b.phase = 'roam'; b.region = b.dest; b.since = day; b.stay = r.int(BEAST.stay[0], BEAST.stay[1]); b.next = day + r.int(BEAST.hop[0], BEAST.hop[1]); b.offered = 0;
+    feed(g, `${cap(beastName(b))} has come into ${REGIONS[b.region].name}, near ${(placeById(b.near) || {}).name || 'the roads'}.`, {beast: b.id, bad: true}); return; }
+  // its haunt: a farmstead burned, now and then a village fallen on (watched from the realm card)
+  const P = placeById(b.near);
+  if (r() < BEAST.farm){ const p = beastPt(g, b), q = [Math.round(p[0] + r.range(-40, 40)), Math.round(p[1] + r.range(-30, 30))]; b.burned.push({pt: q, day}); if (b.burned.length > 8) b.burned.shift();
+    feed(g, `${cap(beastName(b))} burns a farmstead outside ${P ? P.name : 'a village'}; the family got away to the town.`, {beast: b.id}); }
+  else if (P && P.kind === 'village' && r() < BEAST.village){ const lv = Math.max(8, TIERS[b.tier].lv - 20);
+    noteBeyond(g, {kind: 'beast', seed: hashSeed('beastvillage', b.id, day) >>> 0, beast: b.kind, party: [{name: 'Reeve Hollis', cls: 'knight', lv}, {name: 'Old Tam', cls: 'ranger', lv}, {name: 'Goodwife Bree', cls: 'cleric', lv}], lv, grade: TIERS[b.tier].grade, won: false,
+      land: {terrain: 'farm', region: b.region}, where: P.name, sub: `${cap(beastName(b))} falls on ${P.name}`, line: `${cap(beastName(b))} fell on ${P.name}; its people fled to the woods and the watch could not hold it.`});
+    feed(g, `${cap(beastName(b))} falls on ${P.name}! Its people run for the woods; the village watch could not hold it.`, {beast: b.id, bad: true}); }
+  // the next haunt, or a journey to the next region
+  if (day - b.since >= b.stay){ const out = NEIGHBOURS[b.region].filter(k => b.tier !== 'lesser' || !NORTH.has(k)), dest = out.length ? r.pick(out) : b.region, H1 = haunt(dest, r), p = beastPt(g, b);
+    Object.assign(b, {phase: 'journey', dest, from: p, to: H1.pt, near: H1.near, t0: t, t1: t + r.int(BEAST.journey[0], BEAST.journey[1])*DAY}); b.trail.push(H1.pt.slice()); if (b.trail.length > 10) b.trail.shift();
+    feed(g, `${cap(beastName(b))} leaves ${REGIONS[b.region].name}, travelling towards ${REGIONS[dest].name}. Travellers on that road turn back.`, {beast: b.id}); return; }
+  if (day >= b.next){ const H1 = haunt(b.region, r), p = beastPt(g, b); Object.assign(b, {from: p, to: H1.pt, near: H1.near, t0: t, t1: t + .5*DAY, next: day + r.int(BEAST.hop[0], BEAST.hop[1])}); b.trail.push(H1.pt.slice()); if (b.trail.length > 10) b.trail.shift(); }
+}
+/* the realm's other guilds (8b): only after about two weeks, or once you let it go; about one hunt in four brings it down */
+export const rivalsMay = (g, b) => b.tier !== 'great' && !b.hunted && (b.passed || dayNo(g) - b.born >= BEAST.rivalAfter);
+function rivalDay(g, b, day, r){
+  if (!rivalsMay(g, b) || r() >= BEAST.rivalTry) return;
+  const L = ((g.realm.rivals || {}).list || []).filter(q => q.alive && !q.cult && (q.heroes || []).length && rankIndex(q.rank || 'F') >= rankIndex(TIERS[b.tier].rank) - 1);
+  if (!L.length) return; const q = r.pick(L), won = r() < BEAST.rivalWin, heroes = (q.heroes || []).slice().sort((a, c) => (c.lv || 1) - (a.lv || 1)).slice(0, 4);
+  b.tries++; const lead = heroes[0] || {cls: 'knight'}, nm = cap(beastName(b));
+  noteBeyond(g, {kind: 'beasthunt', seed: hashSeed('beasthunt', b.id, day) >>> 0, beast: b.kind, rival: q.name, party: heroes.map((h, i) => ({name: h.name || `${q.name.replace(/^The /, '')} ${['captain', 'blade', 'archer', 'sister'][i]}`, cls: h.cls, lv: h.lv || 1})),
+    lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: {terrain: 'farm', region: b.region}, where: (placeById(b.near) || {}).name || REGIONS[b.region].name, sub: `${q.name} hunt ${KINDS[b.kind].name}`,
+    line: won ? `${q.name} brought down ${KINDS[b.kind].name}.` : `${q.name} went after ${KINDS[b.kind].name} and were driven off.`});
+  if (!won){ const t = `${q.name} went after ${KINDS[b.kind].name} near ${(placeById(b.near) || {}).name || 'the roads'} and were driven off, carrying their wounded.`; rivalDeed(g, q, t, false); feed(g, t, {beast: b.id}); logB(g, t); return; }
+  // a rival's kill: gone, and its kind will be back wiser (the next of it learns how this one fell)
+  const B = fixBeasts(g), ans = CLS_ANSWER[lead.cls] || 'melee', kn = B.kinds[b.kind] || (B.kinds[b.kind] = {});
+  kn.learned = Math.min(3, (kn.learned || 0) + 1); kn.answer = ans; kn.lost = (kn.lost || 0) + 1;
+  b.gone = {day, by: q.name, rival: q.id}; B.pending = b.kind; B.next = day + r.int(BEAST.every[0], BEAST.every[1]); B.slain.push({day, kind: b.kind, name: KINDS[b.kind].name, by: q.name});
+  q.renown = (q.renown || 0) + Math.round(renownFor({grade: TIERS[b.tier].grade, floors: 1}, {won: true, floors: 1, stats: {}}, false)*BEAST.renown);
+  const t = `${q.name} have brought down ${nm} near ${(placeById(b.near) || {}).name || 'the roads'}. Its kind will not forget how it fell.`; rivalDeed(g, q, t, false); feed(g, t, {beast: b.id, bad: true}); logB(g, t); }
+
+/* ------------------------------------------------------------------ the card: the Company's first chance */
+const avgLv = (g, names) => names.length ? names.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/names.length : 1;
+const fieldNames = (g, T) => (T && T.party ? T.party : fixCompany(g).members).filter(n => g.heroes[n] && !injured(g, g.heroes[n]));
+/* the squads at home who could come (ready, three fit members, no trip of their own) */
+export function squadsFree(g){ const S = fixSquads(g), out = []; for (const q of S.list){ if (q.trip || q.resting || (g.clock || 0) < (q.readyAt || 0)) continue; const fit = q.members.filter(n => g.heroes[n] && !injured(g, g.heroes[n])); if (fit.length >= 3) out.push({q, fit}); } return out; }
+/* the Steward's read of a hunt: the Company's level against the beast's, by the Charter's Care (Push bolder, Protect warier) */
+export function stewardCall(g, b, names){
+  const lv = avgLv(g, names), want = TIERS[b.tier].lv + 4*(b.learned || 0) + 3*(b.remember || 0), care = (g.charter || {}).care || 'Balanced', lean = care === 'Push' ? 4 : care === 'Protect' ? -4 : 0, m = lv - want + lean;
+  const squads = squadsFree(g).length > 0, raid = !!((g.realm.raids || {}).plan || (g.realm.raids || {}).live);
+  if (raid || m < -12) return {call: 'pass', why: raid ? 'the hall is threatened' : `it is far beyond the Company yet (level ${Math.round(lv)} against about ${want})`};
+  if (m >= 8) return {call: 'alone', why: `the Company is ready for it (level ${Math.round(lv)} against about ${want})`};
+  if (squads) return {call: 'squads', why: `with squads beside it the Company can bring it down (level ${Math.round(lv)} against about ${want})`};
+  return m >= 0 ? {call: 'alone', why: `the Company can take it on (level ${Math.round(lv)} against about ${want})`} : {call: 'pass', why: `it is too strong for the Company alone (level ${Math.round(lv)} against about ${want}), and no squad is free`}; }
+/* once an hour (from sim/camps.js basesHour): a card when a beast comes within reach of the Company at rest; the Steward
+   answers it when you are away; a hunt asked for and a giant waiting go ahead (sim/trip.js) */
+export function beastsHour(g){
+  const R = g.realm; if (!R || !R.beasts) return; const B = fixBeasts(g), t = g.clock || 0, day = dayNo(g);
+  if (B.ask && t >= B.ask.until) answerBeast(g, B.ask.def, 'steward');
+  if (B.giant && !B.giant.answer && t >= B.giant.until) answerGiant(g, B.giant.def, 'steward');
+  for (const b of B.list) if (!b.gone && b.offered && !b.passed && day - b.offered >= BEAST.reoffer && !b.hunted) b.offered = 0;
+  if (B.ask || B.hunt) return;
+  const T = R.trip; if (!T || T.phase !== 'home' || T.hunt) return;
+  const names = fieldNames(g, T); if (names.length < 3) return;
+  for (const b of B.list){ if (b.gone || b.offered || b.hunted || !tierOpen(g, b.tier)) continue;
+    const path = pathBetween(T.place || 'hall', b.near, g), h = path ? legHours(g, path) : 999; if (h > BEAST.offer) continue;
+    const S = stewardCall(g, b, names); b.offered = day;
+    B.ask = {id: b.id, at: t, until: t + BEAST.ask*DAY, hours: Math.round(h), def: S.call, why: S.why, from: T.place || 'hall'};
+    feed(g, `Word comes of ${beastName(b)} near ${(placeById(b.near) || {}).name || 'the roads'}, about ${Math.max(1, Math.round(h))} hours away. The guild may hunt it first; the Steward would ${S.call === 'pass' ? 'let it go' : S.call === 'squads' ? 'hunt it with squads' : 'hunt it with the Company'}: ${S.why}.`, {beast: b.id});
+    return; } }
+/* the answer to the card: 'alone' or 'squads' to hunt, 'pass' to let it go (rivals may then hunt it) */
+export function answerBeast(g, call, by){
+  const B = fixBeasts(g), A = B.ask; if (!A) return null; const b = beastById(g, A.id); B.ask = null; B.lastAsk = Object.assign({}, A, {answer: call, by: by || 'you'});
+  if (!b || b.gone) return null;
+  if (call === 'pass'){ b.passed = true; feed(g, `The «G» lets ${beastName(b)} go${by === 'steward' ? ', as the Steward judged' : ''}. Other guilds will go after it now.`, {beast: b.id}); return 'pass'; }
+  b.hunted = true; B.hunt = {id: b.id, squads: call === 'squads', by: by || 'you', at: g.clock || 0};
+  feed(g, `The «G» will hunt ${beastName(b)}${call === 'squads' ? ', with squads called in' : ''}. The Company makes for ${(placeById(b.near) || {}).name || 'its haunt'} once it has rested.`, {beast: b.id, good: true});
+  return call; }
+
+/* ------------------------------------------------------------------ the hunt */
+/* setting out (sim/trip.js, the Company at rest and ready): where it goes and who comes. Returns {dest, b} or null */
+export function huntDest(g){ const B = fixBeasts(g), H = B && B.hunt; if (!H) return null; const b = beastById(g, H.id);
+  if (!b || b.gone){ B.hunt = null; return null; } return {dest: b.near, b}; }
+/* the squads called: those at home who can be there before the Company (arrive: the Company's arrival on the clock) */
+export function callSquads(g, dest, arrive, room){
+  const out = [], t0 = g.clock || 0; let left = room;
+  for (const {q, fit} of squadsFree(g)){ if (out.length >= BEAST.squads || left < 3) break;
+    const raw = pathBetween('hall', dest, g); if (!raw) continue; const path = withNights(raw, hourOfClock(t0)), h = legHours(g, path); if (t0 + h*HOUR > arrive) continue;
+    const party = fit.slice(0, left); left -= party.length;
+    q.trip = {hunt: true, dest, party, seed: hashSeed('squadhunt', q.id, t0 | 0) >>> 0, start: t0, arrive: t0 + h*HOUR, done: arrive + 3*HOUR, end: 0, path, legs: path.legs || null, legsB: null, settled: true};
+    const back = withNights(reversePath(raw), hourOfClock(q.trip.done)); q.trip.legsB = back.legs || null; q.trip.end = q.trip.done + legHours(g, back)*HOUR;
+    out.push({id: q.id, name: q.name, names: party.slice()}); feed(g, `${q.name} ride out to join the hunt at ${(placeById(dest) || {}).name || 'the beast'}.`, {squad: q.id}); }
+  return out; }
+/* the squads called stay at the beast's village until the fight is done, then ride home (their trip's done and end) */
+export function squadsWait(g, called, dest, until){ for (const s of called || []){ const q = fixSquads(g).list.find(z => z.id === s.id); if (!q || !q.trip) continue;
+    q.trip.done = until + 3*HOUR; const back = withNights(reversePath(pathBetween('hall', dest, g)), hourOfClock(q.trip.done)); q.trip.legsB = back.legs || null; q.trip.end = q.trip.done + legHours(g, back)*HOUR; } }
+/* the hunt set going (sim/trip.js, the Company at rest and ready, place: where it is; at: when it will be at the beast's
+   village): the squads called, and when the fight can begin (the last of them there) */
+export function huntSetOut(g, dest, at, room){ const B = fixBeasts(g), H = B.hunt; if (!H) return null;
+  H.called = H.squads ? callSquads(g, dest, at + 12*HOUR, room) : []; H.dest = dest;
+  H.start = Math.max(at, ...H.called.map(s => { const q = fixSquads(g).list.find(z => z.id === s.id); return q && q.trip ? q.trip.arrive : at; }));
+  squadsWait(g, H.called, dest, H.start + HOUR); return H; }
+/* the fight begins where the Company has arrived (sim/trip.js): settled now from its seed; T.hunt holds it while it plays */
+export function huntBegin(g, T, o0){
+  const B = fixBeasts(g), H = B.hunt, b = H && beastById(g, H.id); if (!b || b.gone){ if (B) B.hunt = null; return null; }
+  const K = KINDS[b.kind], names = fieldNames(g, T), sq = (H.called || []).flatMap(s => s.names).filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !names.includes(n)).slice(0, BEAST.most - names.length);
+  const all = names.concat(sq), seed = hashSeed('beasthuntscene', g.realm.seed, b.id, (g.clock || 0) | 0) >>> 0, r = rng(seed), field = r.pick(K.fields), P = placeById(b.near);
+  const o = {seed, id: 'beasthunt', map: field, land: {terrain: (P && P.kind === 'mining') ? 'ash' : 'farm', region: b.region}, level: TIERS[b.tier].lv, party: partyOf(g, all), luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true,
+    foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember}}], vars: {hero: all[0], dest: P ? P.name : 'the wilds', beast: KINDS[b.kind].name},
+    title: TIERS[b.tier].word === 'THE GREAT BEAST' ? 'THE GREAT BEAST AT BAY' : 'A GREAT BEAST AT BAY', sub: `${cap(beastName(b))}, near ${P ? P.name : 'the roads'}`, place: b.near, logTitle: `The hunt for ${beastName(b)}.`, ...(o0 || {})};
+  const res = resolveScene(o).result, t = g.clock || 0;
+  T.hunt = {k: 'beast', id: b.id, o, time: res.time, at: t, end: t + res.time, res: {hp: res.hp, downed: res.downed, lost: res.lost, slain: res.slain, bt: res.bt, fellBack: res.fellBack}, names: all, squads: (H.called || []).map(s => s.id)};
+  T.readyAt = Math.max(T.readyAt || 0, T.hunt.end + HOUR); T.why = `hunts ${beastName(b)}`;
+  return T.hunt; }
+/* the hunt or the giant fight under way, for the views (main.js sceneView): {e: {scene: {o, time}}, at, place} */
+export function beastSceneNow(g){ const T = g.realm && g.realm.trip, H = T && T.hunt; if (!H || T.phase !== 'home') return null; const at = (g.clock || 0) - H.at; if (at < 0 || at > H.time + 2) return null;
+  return {e: {scene: {o: H.o, time: H.time}}, at, place: H.o.place || null}; }
+/* the fight over (sim/trip.js, once its time has passed): what it settled */
+export function huntEnd(g, T){
+  const H = T.hunt; if (!H || H.applied) return null; H.applied = true; const res = H.res, day = dayNo(g), won = !!(res.bt && res.bt.hpF <= 0);
+  for (const n of H.names){ const h = g.heroes[n]; if (!h) continue; const w = woundOf(res, n); if (w) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + w*HOUR);
+    h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .1 : res.lost ? -.05 : -.02))); if (won) gainXp(h, n, BEAST.xp*xpNeed(h.lv || 1)/perLevel(h.lv || 1)); }
+  T.hunt = null; T.lastHunt = {k: H.k, id: H.id, won, fell: !!res.fellBack, day};
+  return H.k === 'giant' ? giantEnd(g, H, won, res) : beastEnd(g, H, won, res); }
+function beastEnd(g, H, won, res){
+  const B = fixBeasts(g), b = beastById(g, H.id); B.hunt = null; if (!b) return null; const K = KINDS[b.kind], day = dayNo(g), P = placeById(b.near), nm = beastName(b);
+  b.hunted = false;
+  if (!won){ b.remember++; b.offered = day; const t = res.fellBack || res.lost ? `The hunt for ${nm} is lost: the Company fell back near ${P ? P.name : 'its haunt'}, carrying its fallen. It heals, and it will remember them.` : `${cap(nm)} broke away, bleeding, before the Company could finish it. It will heal, and remember.`;
+    feed(g, t, {beast: b.id, bad: true}); logB(g, t); return {won: false, text: t}; }
+  const gr = TIERS[b.tier].grade, rn = Math.round(renownFor({grade: gr, floors: 1}, {won: true, floors: 1, stats: {}}, false)*BEAST.renown), R = g.realm;
+  R.renown = (R.renown || 0) + rn; rankUp(g);
+  const gold = Math.round(BEAST.gold*gr*priceScale(g)); earn(g, gold, 'quests');
+  // the prize: one piece in the legendary band, named for the beast
+  const r = rng(hashSeed('beastprize', R.seed, b.id)), it = makeItem(r, Math.max(1, TIERS[b.tier].lv - 2), 4, 'leg'); it.name = `${K.prize}'s ${it.base || it.name.split(' of ')[0]}`; it.beast = b.kind; if (g.nextItem != null) it.uid = 'i' + (g.nextItem++);
+  goods(g, it, 'the hunt', x => addToStash(g, x));
+  fixVault(g); g.trophies.push({site: 'beast:' + b.id, name: `The head of ${K.name}, brought down near ${P ? P.name : 'its haunt'}`, grade: gr, day, look: K.look, beast: b.kind});
+  for (const Pl of placesIn(b.region)){ const rec = g.life && g.life.places && g.life.places[Pl.id]; if (rec) addRegard(rec, b.tier === 'lesser' ? 6 : 10); }
+  b.gone = {day, by: 'you'}; B.slain.push({day, kind: b.kind, name: K.name, by: 'you', near: P ? P.name : null, names: H.names.slice()}); B.next = day + rng(hashSeed('beastnext', R.seed, day)).int(BEAST.every[0], BEAST.every[1]);
+  markDeed(g, 'beast_' + b.tier); const F = fixFame(g); (F.beasts || (F.beasts = [])).push({day, name: K.name, near: P ? P.name : null, by: H.names.slice(0, 6)});
+  if (b.kind === 'dragon'){ const E = fixEnd(g); if (E) E.bossSlain = day; }
+  const t = `${cap(nm)} is dead, brought down near ${P ? P.name : 'its haunt'}! Its head goes to the hall, ${it.name} to the guild, and every town of ${REGIONS[b.region].name} drinks to the «G».`;
+  feed(g, t, {beast: b.id, good: true}); logB(g, t); return {won: true, text: t, item: it, renown: rn, gold}; }
+
+/* ------------------------------------------------------------------ giant bosses beyond a cleared dungeon (choice 12) */
+const GIANT_TITLE = {undead: 'the Ossuary Colossus', beast: 'the Old One of the Deep', cultist: 'the Ash Colossus', construct: 'the Great Engine', fungal: 'the Mother Bloom', drowned: 'the Leviathan of the Cistern', fey: 'the Thorn King',
+  demon: 'the Pit Colossus', giant: 'the Mountain Jarl', troll: 'the Troll-Father', barrow: 'the Howe-Father', sylvan: 'the Root-King', bound: 'the Unbound Storm', crone: 'the Mother of Rooks', brood: 'the Brood-Queen'};
+const GIANT_MOVES = {beast: ['howl', 'tusks'], demon: ['ashbreath', 'stamp'], cultist: ['ashbreath', 'stamp'], sylvan: ['roots', 'mend'], fungal: ['roots', 'stamp'], fey: ['roots', 'tusks'], drowned: ['venom', 'stamp'], brood: ['venom', 'coil']};
+/* after a contract the Company won (sim/trip.js tripBack): sometimes something greater waits beyond the lair */
+export function giantAfter(g, T, site, won){
+  if (!won || !site || site.grade < BEAST.giant.grade || rankIndex(g.realm.rank || 'F') < rankIndex(BEAST.giant.rank) || site.dyn || (site.quest)) return null;
+  const B = fixBeasts(g); if (B.giant || B.hunt || B.ask) return null;
+  if (rng(hashSeed('giantbeyond', g.realm.seed, site.id, (g.clock || 0) | 0))() >= BEAST.giant.odds) return null;
+  const spec = bossSpec(site), fam = (spec && spec.fam) || 'undead', names = fieldNames(g, T), lv = site.level + BEAST.giant.lv, m = avgLv(g, names) - lv;
+  const friends = ((g.realm.rivals || {}).list || []).filter(q => q.alive && !q.cult && (q.stand || 0) >= 20 && (q.heroes || []).length >= 3);
+  const def = m >= 4 ? 'alone' : squadsFree(g).length ? 'squads' : friends.length ? 'guild' : 'alone', t = g.clock || 0;
+  B.giant = {site: site.id, at: t, until: t + BEAST.giant.ask*DAY, fam, name: cap(GIANT_TITLE[fam] || 'the Colossus beyond'), lv, def, friend: friends.length ? friends.sort((a, c) => (c.stand || 0) - (a.stand || 0))[0].id : null, answer: null};
+  feed(g, `Beyond the lair of ${site.name} something far greater stirs: ${GIANT_TITLE[fam] || 'a colossus'}. The Company waits at the camp for your word.`, {bad: true});
+  return B.giant; }
+export function answerGiant(g, call, by){
+  const B = fixBeasts(g), G = B.giant; if (!G || G.answer) return null; const R = g.realm, T = R.trip;
+  if (call === 'guild' && !G.friend) call = G.def === 'guild' ? 'alone' : G.def;
+  G.answer = call; G.by = by || 'you';
+  if (!T || T.phase !== 'home' || T.place !== G.site){ B.giant = null; return null; }      // (the Company has gone on: the thing beyond is left)
+  const site = siteById(G.site), t = g.clock || 0; let start = t, called = [], allies = null;
+  if (call === 'squads'){ called = callSquads(g, G.site, t + 2*DAY, BEAST.most - fieldNames(g, T).length); for (const s of called){ const q = fixSquads(g).list.find(z => z.id === s.id); if (q) start = Math.max(start, q.trip.arrive); } }
+  if (call === 'guild'){ const q = ((R.rivals || {}).list || []).find(z => z.id === G.friend); if (q){ const home = q.home && placeById(q.home) ? q.home : 'town', h = legHours(g, pathBetween(home, G.site, g) || []); start = Math.max(start, t + Math.min(48, h)*HOUR);
+      allies = {id: q.id, name: q.name, heroes: (q.heroes || []).slice().sort((a, c) => (c.lv || 1) - (a.lv || 1)).slice(0, 3).map((h, i) => ({name: `${['Ser', 'Mistress', 'Brother'][i]} ${(q.leader || 'Hale').split(' ').pop()} of ${q.name.replace(/^The /, '')}`.slice(0, 40), cls: h.cls, lv: h.lv || 1, gear: {}}))}; } }
+  squadsWait(g, called, G.site, start + HOUR);
+  G.start = start; G.called = called; G.allies = allies; T.readyAt = Math.max(T.readyAt || 0, start + HOUR); T.why = `waits to go back in for ${G.name.replace(/^The /, 'the ')}`;
+  feed(g, call === 'alone' ? `The Company goes back in alone for ${G.name.replace(/^The /, 'the ')}.` : call === 'squads' ? `The Company waits at ${site.name} for its squads before it goes back in.` : `The Company sends word to ${allies ? allies.name : 'a friendly guild'}; they come to stand with it beyond ${site.name}.`, {good: true});
+  return call; }
+/* the giant's fight begins once whoever was called is there (sim/trip.js, the Company at the site's camp) */
+export function giantBegin(g, T){
+  const B = fixBeasts(g), G = B.giant; if (!G || !G.answer || (g.clock || 0) < (G.start || 0)) return null; const site = siteById(G.site); B.giant = null; if (!site) return null;
+  const spec = bossSpec(site) || {fam: 'undead', look: 'skel', layers: ['mb_undead_skel'], el: 'physical', size: 1.6}, names = fieldNames(g, T);
+  const sq = (G.called || []).flatMap(s => s.names).filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !names.includes(n)).slice(0, BEAST.most - names.length), all = names.concat(sq);
+  const party = partyOf(g, all).concat(G.allies ? G.allies.heroes.map(h => Object.assign({ally: G.allies.id}, h)) : []).slice(0, BEAST.most);
+  const look = ['bear', 'boar', 'wolf', 'centipede', 'beetle'].includes(spec.look) ? spec.look : spec.look || 'skel';
+  const foe = {kind: 'giant', n: 1, at: 'set', spec: {mon: {fam: spec.fam, look, role: 'brute', el: spec.el || 'physical'}, hp: BEAST.giant.hp, dmg: BEAST.giant.dmg, name: G.name, big: Math.min(2.6, (spec.size || 1.6)*BEAST.giant.big), layers: spec.layers, beast: null},
+    beast: 'giant', bo: {moves: GIANT_MOVES[spec.fam] || ['stamp', 'tusks'], names: {stamp: 'Earth-Shaking Blow', tusks: 'Great Sweep'}}};
+  const seed = hashSeed('giantscene', g.realm.seed, site.id, (g.clock || 0) | 0) >>> 0;
+  const o = {seed, id: 'giantboss', map: 'bf_arena', land: {terrain: site.terrain || 'hills', region: nearRegion(site.x, site.y) || 'vellmarch'}, level: G.lv, party, luck: 0, grade: Math.min(8, site.grade + 1), night: false, charter: charterOf(g), noMatch: true,
+    foes: [foe], vars: {hero: all[0], dest: site.name}, title: 'A GIANT BEYOND THE LAIR', sub: `${G.name}, beyond ${site.name}`, place: site.id, logTitle: `${G.name}, beyond the lair of ${site.name}.`};
+  const res = resolveScene(o).result, t = g.clock || 0;
+  T.hunt = {k: 'giant', id: site.id, o, time: res.time, at: t, end: t + res.time, res: {hp: res.hp, downed: res.downed, lost: res.lost, slain: res.slain, bt: res.bt, fellBack: res.fellBack}, names: all, name: G.name, allies: G.allies};
+  T.readyAt = Math.max(T.readyAt || 0, T.hunt.end + HOUR); T.why = `fights ${G.name.replace(/^The /, 'the ')} beyond the lair`;
+  return T.hunt; }
+function giantEnd(g, H, won, res){
+  const site = siteById(H.id), day = dayNo(g), R = g.realm, B = fixBeasts(g), nm = H.name || 'the thing beyond';
+  if (H.allies){ const q = ((R.rivals || {}).list || []).find(z => z.id === H.allies.id); if (q){ q.stand = Math.min(100, (q.stand || 0) + (won ? 6 : 3)); rivalDeed(g, q, `${q.name} stood with the «G» against ${nm.replace(/^The /, 'the ')}.`, false); } }
+  if (!won){ const t = `${cap(nm)} drove the Company back out of the depths of ${site ? site.name : 'the dungeon'}; it is sealed in the dark again.`; feed(g, t, {bad: true}); logB(g, t); return {won: false, text: t}; }
+  const gr = Math.min(8, (site ? site.grade : 5) + 1), rn = Math.round(renownFor({grade: gr, floors: 1}, {won: true, floors: 1, stats: {}}, false)), gold = Math.round(BEAST.gold*gr*.8*priceScale(g));
+  R.renown = (R.renown || 0) + rn; rankUp(g); earn(g, H.allies ? Math.round(gold*(1 - 3/Math.max(4, H.names.length + 3))) : gold, 'contracts');
+  fixVault(g); g.trophies.push({site: 'giant:' + (site ? site.id : 'x') + ':' + day, name: `${cap(nm)}, from beyond the lair of ${site ? site.name : 'a dungeon'}`, grade: gr, day, look: 'fam:' + (site && bossSpec(site) ? bossSpec(site).fam : 'giant')});
+  markDeed(g, 'beast_giant'); B.slain.push({day, kind: 'giant', name: nm, by: 'you', near: site ? site.name : null, names: H.names.slice()});
+  const t = `${cap(nm)} is slain beyond the lair of ${site ? site.name : 'the dungeon'}! Its head goes to the hall.`; feed(g, t, {good: true}); logB(g, t); return {won: true, text: t, renown: rn}; }
+
+/* ------------------------------------------------------------------ for the views and the policing */
+/* the card's words (view/beastcard.js): the beast, how far, its tier, the Steward's call */
+export function askWords(g){ const B = g.realm && g.realm.beasts, A = B && B.ask; if (!A) return null; const b = beastById(g, A.id); if (!b) return null; const K = KINDS[b.kind], P = placeById(b.near);
+  return {b, K, title: TIERS[b.tier].word, text: `${cap(beastName(b))}, ${K.what}, is near ${P ? P.name : 'the roads'}, about ${Math.max(1, A.hours)} hours from the Company. The guild has the first chance at it; left alone, other guilds will go after it in time.${b.learned ? ` This one has learned: it ${(b.answer && {melee: 'takes blades less to heart', shot: 'keeps out of the archers\' sight', spell: 'shrugs off spells'}[b.answer]) || 'is harder'} than the last.` : ''}${b.remember ? ' It remembers the Company.' : ''}`,
+    def: A.def, why: A.why, squads: squadsFree(g).length}; }
+export function giantWords(g){ const B = g.realm && g.realm.beasts, G = B && B.giant; if (!G || G.answer) return null; const site = siteById(G.site);
+  const q = G.friend ? ((g.realm.rivals || {}).list || []).find(z => z.id === G.friend) : null;
+  return {G, title: 'A GIANT BEYOND THE LAIR', text: `Past the lair of ${site ? site.name : 'the dungeon'}, in a hall the Company had not found, waits ${G.name.replace(/^The /, 'the ')}: far greater than the master it just slew. Who goes back in?`, def: G.def, squads: squadsFree(g).length, friend: q ? q.name : null}; }
+/* the beasts as the map draws them: where, its trail, its burned farms, the roads it shuts */
+export function beastsOnMap(g){ return liveBeasts(g).map(b => ({id: b.id, kind: b.kind, tier: b.tier, pt: beastPt(g, b), moving: onJourney(g, b) || (g.clock || 0) < b.t1, trail: b.trail.slice(), burned: b.burned.slice(), near: b.near, shut: shutNear(b), hunted: !!b.hunted, name: beastName(b)})); }
+/* a beast's card (the realm map's tap, view/beastsheet.js) */
+export function beastLines(g, b){ const K = KINDS[b.kind], P = placeById(b.near), day = dayNo(g), out = [];
+  out.push(`${cap(K.what)}.`);
+  out.push(onJourney(g, b) ? `On the move from ${REGIONS[b.region].name} towards ${REGIONS[b.dest].name}.` : `Haunting the country round ${P ? P.name : 'the roads'}, in ${REGIONS[b.region].name}; the roads near it are shut.`);
+  out.push(b.hunted ? 'The Company is hunting it.' : rivalsMay(g, b) ? 'Other guilds are hunting it too.' : `The guild has the first chance at it for about ${Math.max(1, BEAST.rivalAfter - (day - b.born))} more days.`);
+  if (b.learned) out.push('It has learned from the last of its kind to fall.'); if (b.remember) out.push('It remembers the Company.');
+  return out; }
+export const BEAST_SEEN = g => (((g.realm || {}).beasts || {}).slain || []).length;
+/* the continuity engine's check (sim/continuity.js reads it): a beast never vanishes, never stands still without a reason */
+export function beastFaults(g){ const out = [], B = g.realm && g.realm.beasts; if (!B) return out;
+  for (const b of B.list){ if (b.gone){ if (!b.gone.by) out.push(`beast ${b.id} gone with nobody to have killed it`); continue; }
+    if (!REGIONS[b.region]) out.push(`beast ${b.id} in no region`); if (!placeById(b.near)) out.push(`beast ${b.id} near no place`); const p = beastPt(g, b); if (!p || !isFinite(p[0]) || !isFinite(p[1])) out.push(`beast ${b.id} has no point`); }
+  if (liveBeasts(g).length > 1) out.push('more than one beast roams at once');
+  return out; }
+export const BEAST_TIPS = {
+  greatBeast: {title: 'Great beasts', what: 'A world boss that roams the realm map from rank D: it haunts a region for about two weeks, shutting roads and burning farms, then travels to the next. It roams until someone kills it.',
+    how: 'When one comes within a few days\' travel of the Company, a card offers the hunt: HUNT IT, HUNT WITH SQUADS or LET IT GO. The Steward answers it when you are away. Tap the beast on the realm map for its card.', page: 'beasts'},
+  beastTiers: {title: 'Lesser, elder and great', what: 'Lesser beasts roam from rank D (about Grade IV), elder beasts from rank B (about Grade VI) and the north too, and at rank S the great beast, the dragon, the end game\'s mark.',
+    how: 'Raise the guild\'s rank to meet the stronger tiers; level the Company and call squads for the elder beasts and the dragon.', page: 'beasts'},
+  beastHunt: {title: 'The hunt', what: 'The Company travels to the village nearest the beast, the squads it called ride out from the hall to meet it there, and the fight is played on a battlefield of the beast\'s own country.',
+    how: 'Answer the card with HUNT IT or HUNT WITH SQUADS. Watch it from the realm map or the Company\'s card while it plays. If the fight turns, the Company falls back; the beast heals and remembers.', page: 'beasts'},
+  beastRivals: {title: 'Other guilds\' hunts', what: 'Other guilds go after a beast only once it has roamed about two weeks, or after you let it go, and bring it down about one time in four. One that falls to a rival comes back later as another of its kind that has learned.',
+    how: 'Hunt a beast while the guild has the first chance at it. Watch a rival\'s hunt from the realm card\'s WATCH chip. The dragon never falls to a rival.', page: 'beasts'},
+  beastPrize: {title: 'A beast\'s prize', what: 'A great trophy for the hall, one piece in the legendary band named for the beast, a deed, a line in the Hall of Fame, and the thanks of every town in its region. Its renown is like a strong contract\'s.',
+    how: 'Bring the beast down. The piece goes into the Company\'s pack, or the stash at the hall.', page: 'beasts'},
+  giantBeyond: {title: 'A giant beyond the lair', what: 'From Grade V at rank B, about one cleared dungeon in eight has something far greater waiting in a hall beyond the lair.',
+    how: 'A card asks COMPANY ALONE, CALL SQUADS or ENLIST A GUILD (a guild that counts the «G» Friendly); the Steward\'s call is marked and taken when you are away. Called help travels there first.', page: 'beasts'},
+  battlefield: {title: 'Battlefields', what: 'A beast is fought on a battlefield of its own country: a ravine with ledges, a burnt village, a ruined fort, a forest clearing with felled trunks, a frozen lake or a cliffside, with cover, rocks, wreckage and several ways in.',
+    how: 'Nothing to do: the World Builder lays it out from where the beast is. Rangers and casters use the cover, the front holds the beast.', page: 'beasts'}};
+/* the moves' names, for the policing's words */
+export const MOVE_NAMES = Object.values(MOVES).map(m => m.name);

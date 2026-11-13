@@ -17,6 +17,8 @@ import { onDay } from '../sim/calendar.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { avgLv, standWord, STYLE_WORD, STAND_WORD_LINE, rivalNow, ambushWhyNot, ambushFor, layAmbush, callOffAmbush, AMBUSH } from '../sim/rivals.js';
 import { squadLine } from '../sim/squads.js';
+import { beastById, beastName, beastLines } from '../sim/beasts.js';      // a great beast's card (iq-m5-277)
+import { TIERS } from '../sim/beastdata.js';
 import { raidersAt, raidCountdown } from '../sim/vault.js';
 import { callLine, raidParty } from '../sim/raidcall.js';
 import { bellLine } from '../sim/militiabell.js';      // the raiders on the road and the Steward's call (iq-m5-197)
@@ -89,6 +91,12 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 3, 'raidCall')); }
       B.push({h: 24, draw: by => { const bw = P.cult ? w - 20 : Math.floor((w - 24)/2); h.button(g, x + 10, by, bw, RD.live ? 'WATCH THE RAID' : 'TREASURE ROOM', null); h.hits[h.hits.length - 1].fn = () => RD.live ? (h.onWatchLive ? h.onWatchLive() : h.open({k: 'hallmap'})) : h.open({k: 'vault', prev: m});
         if (!P.cult){ h.button(g, x + 14 + bw, by, bw, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, prev: m}); } }}); } }
+  else if (U.k === 'beast'){ const b = beastById(G, U.id); title = b ? TIERS[b.tier].word : 'A GREAT BEAST';      // a great beast (iq-m5-277, sim/beasts.js)
+    if (!b || b.gone) B.push(h.tb(g, b && b.gone ? `It is dead, brought down by ${b.gone.by === 'you' ? 'the «G»' : b.gone.by}.` : 'It has gone.', x + 10, w - 20, FAINT));
+    else { B.push(h.tb(g, beastName(b).replace(/^./, c => c.toUpperCase()), x + 10, w - 20, GOLD, 3, 'greatBeast'));
+      for (const l of beastLines(G, b)) B.push(h.tb(g, l, x + 10, w - 20, CREAM, 3));
+      const A = (R.beasts || {}).ask; if (A && A.id === b.id) B.push(h.tb(g, 'Its card is waiting: answer it to hunt it or let it go.', x + 10, w - 20, GOLD, 3, 'beastHunt'));
+      B.push(h.tb(g, 'When it comes within a few days\' travel of the Company, a card offers the hunt. It is fought on a battlefield of its own country; the Company can call squads to it.', x + 10, w - 20, FAINT, 2, 'beastHunt')); } }
   else if (U.k === 'squad'){ const q = ((G.squads || {}).list || []).find(z => z.id === U.id); title = 'ONE OF THE GUILD\'S SQUADS';
     if (!q) B.push(h.tb(g, 'They are home again.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, String(q.name), x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, `${squadLine(G, q)}.`, x + 10, w - 20, CREAM, 3));

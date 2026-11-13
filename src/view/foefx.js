@@ -44,6 +44,7 @@ export const FOE_FX = {
   rockfall: {tele: 'rocks', strike: 'rocks', side: 'danger', life: .7, what: 'a collapsing hall: stones falling on the marked ground'},
   ltlash:   {tele: 'lash', strike: 'lash', side: 'danger', life: .55, what: 'a lieutenant\'s lash: a whip of its element along the line'},
   ltburst:  {tele: 'bubble', strike: 'explode', side: 'danger', life: .7, what: 'a lieutenant\'s burst: the ground bursts under the heroes'},
+  firebreath: {tele: 'arrows', strike: 'breath', side: 'danger', life: .8, what: 'a great beast\'s fire breath (Ash Breath, Dragonfire): a cone of flame rolling down the marked line, leaving the ground burning'},      // (the great beasts, iq-m5-277)
   bolt:     {strike: 'deathbolt', side: 'danger', life: .55, what: 'a death bolt from the boss to a hero'},
   cage:     {strike: 'bones', side: 'danger', life: .6, what: 'a bone prison bursting up round a hero'},
   rot:      {strike: 'rot', side: 'danger', life: .7, what: 'grave rot seeping into a hero: a green-black miasma sinking in'},

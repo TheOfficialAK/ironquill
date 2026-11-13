@@ -14,11 +14,15 @@ function optsOf(e, k){
   if (e.kind === 'lend' || e.kind === 'finder') return Object.assign(base, {id: 'beyond_lend', foes: foes('beyond_lend'), vars: Object.assign(base.vars, {rival: e.rival})});
   if (e.kind === 'rescue') return Object.assign(base, {id: 'beyond_rescue', foes: [], foeK: 1, luck: 1, npcs: e.by === 'rival' ? [{look: 'rival', at: 'end', name: e.byName}, {look: 'rival', at: 'end'}] : e.by === 'squad' ? [{look: 'rival', at: 'end', name: e.byName}, {look: 'rival', at: 'end'}] : [{look: 'tf_man_a', at: 'end', name: 'A bearer'}, {look: 'tf_man_d', at: 'end', name: 'A bearer'}, {look: 'tf_woman_b', at: 'end', name: 'The village herbwife'}],
     vars: Object.assign(base.vars, {rival: e.byName || ''})});
+  // the great beasts (iq-m5-277, sim/beasts.js): a beast falling on a village (its watch can only get the people clear), or
+  // another guild's hunt; fought at the beast's own strength, so the ladder steps it until the fight ends as it did
+  if (e.kind === 'beast' || e.kind === 'beasthunt') return Object.assign(base, {id: e.kind === 'beast' ? 'beyond_beast' : 'beyond_beasthunt', map: e.kind === 'beast' ? 'bf_burnt' : 'bf_clearing', noMatch: true, branch: null,
+    foes: [{kind: 'wb_' + e.beast, n: 1, at: 'set'}], vars: Object.assign(base.vars, {rival: e.rival || ''})});
   return Object.assign(base, {id: 'beyond_cultraid', foes: foes('beyond_cultraid'), branch: e.won ? 'ok' : 'bad'});
 }
 /* the scene for a note, ending as the note says (cosmetic: built only when watched) */
 export function beyondScene(e){
   const fight = e.kind !== 'rescue', L = e.won ? BEYOND.ladder.win : BEYOND.ladder.lose; let best = null;
-  for (const k of fight ? L : [1]){ const o = optsOf(e, k), run = resolveScene(o), R = run.result, won = !R.lost && !(R.min < .3 && !e.won); best = {o, time: R.time}; if (!fight || won === !!e.won) break; }      // (a fight that went badly: the party beaten down, or driven back with the worst of it)
+  for (const k of fight ? L : [1]){ const o = optsOf(e, k), run = resolveScene(o), R = run.result, won = R.bt ? R.bt.hpF <= 0 : !R.lost && !(R.min < .3 && !e.won); best = {o, time: R.time}; if (!fight || won === !!e.won) break; }      /* (a great beast's: won only when it falls, iq-m5-277) */      // (a fight that went badly: the party beaten down, or driven back with the worst of it)
   return best;
 }

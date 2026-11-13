@@ -116,6 +116,7 @@ export const busySite = (g, id) => { const R = g.realm, T = R.trip;
   return false; };
 const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T.place === id || T.to === id || T.dest === id)) || R.next === id); };
 
+import { beastsDay } from './beasts.js';
 export function worldDay(g){
   if (!g || !g.realm) return; const D = fixDyn(g), R = g.realm, day = dayNo(g); if (D.lastDay === day) return; D.lastDay = day;
   syncDyn(g);
@@ -123,6 +124,7 @@ export function worldDay(g){
   endDay(g);      // the end game's marks (sim/endgame.js)
   checkDeeds(g); fixFame(g); annalsDay(g);      // the Annals, a page a month (sim/annals.js, iq-m5-266); the Book of Deeds read once a day, the Hall of Fame kept (sim/deeds.js, sim/fame.js, iq-m5-191)
   relicsDay(g);      // relics that rivals and the Cult lose go back out into the world (sim/relics.js, round 6)
+  beastsDay(g);      // the great beasts: roaming, rivals' hunts, the next one (sim/beasts.js, iq-m5-277)
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
   // what has run its course goes (never while someone is on the way there or inside)
   for (const s of D.sites){ if (s.gone){ continue; } const st = R.sites[s.id];
