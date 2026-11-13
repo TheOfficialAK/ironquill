@@ -136,7 +136,7 @@ export async function strikes(o){ o = o || {}; const out = [], rows = [];
 /* -------------------------------------------------------------------- static */
 export async function statics(){ const w = read('src/view/world.js'), out = [], sl = (w.match(/  sleeper\(g, e, layers, S\)\{[\s\S]*?\n  \}/) || [''])[0];
   if (!/const inBed = bedOf\(e\)/.test(w) || !/if \(inBed\)\{ x0 = kx = inBed\.cx; y0 = ky = inBed\.cy; \}/.test(w)) out.push(F('error', 'world', 'A sleeper is laid where their own body stands, not at the bed (view/world.js unit).', 'src/view/world.js', 'Lay the sleeper at the bed: x0, y0 the bed\'s middle.'));
-  if (!/inBed \? sleeperKey\(inBed\)/.test(w)) out.push(F('error', 'world', 'A sleeper\'s draw order is no longer the bed\'s own (sleeperKey): the bed can cover them.', 'src/view/world.js'));
+  if (!/key0 = kx \+ ky \+ \(inBed \? BED_LAY\.after :/.test(w)) out.push(F('error', 'world', 'A sleeper\'s draw order is no longer the bed\'s own (at the bed, BED_LAY.after past its middle: view/bedlay.js sleeperKey): the bed can cover them.', 'src/view/world.js'));
   const iS = w.indexOf('if (inBed && !e.art)'), iSh = w.indexOf('if (SHADE.on){ const k = e.small ? .7 : 1, cb = contactBlob');
   if (iS < 0 || iSh < 0 || iS > iSh) out.push(F('error', 'world', 'A sleeper gets a standing person\'s shadow on the ground before their bed.', 'src/view/world.js'));
   const iBody = sl.search(/lyingOf\(still, ang\)/), iBl = sl.search(/crispFill\(g, P\)/); if (iBody < 0 || iBl < 0 || iBody > iBl) out.push(F('error', 'world', 'The blanket is no longer drawn after the sleeper\'s body (view/world.js sleeper).', 'src/view/world.js'));

@@ -21,6 +21,7 @@ const NIGHT_IN = `const cond = run => run.busy && run.busy.kind === 'night' && r
   for (const f of run.foes) if (!f.alive && q.view.dead) q.view.dead.set(f.id, 9); run.events.length = 0; if (q.view.fx) q.view.fx.length = 0; if (q.view.nums) q.view.nums.length = 0; run.bubbles.length = 0;
   q.hud.modal = null; q.hud.banner = null; q.setSpeed(0); q.zoom(1.9, 'run'); await wait(3500); if (q.view.fx) q.view.fx.length = 0; if (q.view.nums) q.view.nums.length = 0; await wait(600);`;
 const BARRACKS = `const g = q.guild, R = await import('/src/sim/realm.js'); q.testCamp(null); q.setSpeed(0); q.hud.modal = null; if (q.run && !q.run.result) q.step(40000);
+  g.rooms.barracks = Math.max(2, g.rooms.barracks || 0); g.hallProject = null; if (g.hall) g.hall.project = null; g.realm.trip = {phase: 'home', place: 'hall', party: g.company.members.slice(), carry: [], start: g.clock, readyAt: g.clock + 30*R.HOUR}; for (const h of Object.values(g.heroes)) h.injuredUntil = 0;
   q.hud.open({k: 'hallmap'}); await wait(800); const M = q.hall; const want = Math.floor(g.clock/R.DAY)*R.DAY + 23.5*R.HOUR; g.clock = want > g.clock ? want : want + R.DAY;
   for (let k = 0; k < 600; k++){ g.clock += .15; if (k % 5 === 0) M.sync(g, new Set()); M.tick(g, .1); }
   const r = M.L.rooms.barracks; M.cam = [r.x + r.w/2, r.y + r.h/2]; q.zoom(2, 'hall'); await wait(2500);`;

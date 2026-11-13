@@ -67,7 +67,7 @@ export class CampCam {
      scale; zNow the zoom on screen. Returns {cam (cells), z (wanted zoom, or null to leave it)} */
   step(key, d, buildings, people, V, ws, zNow, now){
     const B = campBoxes(d, buildings, people);
-    if (key !== this.key || (now - this.opened < CAMP_FRAME.settle && !this.pinched && now >= this.hand)){      // (opened: framed; for its first moments framed again each frame, while the HUD's card settles its height)
+    if (key !== this.key || (now - this.opened < CAMP_FRAME.settle && !this.pinched && now >= this.hand)){      /* (opened: framed; for its first moments framed again each frame, while the card settles its height) */
       if (key !== this.key){ this.key = key; this.hand = 0; this.n = 0; this.pinched = false; this.opened = now; this.dragged = false; }
       const F = fitFrame(B, V, ws); this.c = F ? F.cam : (d.spots.fire || [d.W/2, d.H/2]).slice(); this.z = F ? F.z : null; this.at = now; this.frame = F; return {cam: this.c, z: this.z}; }
     if (now < this.hand) return {cam: this.c, z: null};
