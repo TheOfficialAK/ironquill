@@ -1,3 +1,5 @@
+# Checkpoint addendum (13 Nov 2026): iq-m5-286 on branch `work-cocard-286` (the Company's card spaced evenly; the next stop never the dungeon it is in; from main at ae7f778)
+
 # Checkpoint addendum (13 Nov 2026): iq-m5-284 on branch `work-fogring-284` (the fog's clear patch round the party in one smooth fade; view only; from main at 97b065f; deployed 13 Nov)
 
 # Checkpoint addendum (13 Nov 2026): iq-m5-282 on branch `work-cloud-282` (the cloud read and written directly; from main at 648ecca)

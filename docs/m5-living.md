@@ -5265,6 +5265,10 @@ The Company is about level 66 at rank A, 75 by day 2,500.
 **Checks.** Determinism 25 of 25 same; continuity 20 guilds for 30 days, no breaks; the pace guard within 15% of main; the epics' data and static checks 0 errors; the touched tier and the engine pass (logic, continuity) were still running at the time limit, with 0 errors in every check that had finished.
 
 
+## iq-m5-286: the Company's card spaced evenly, and no next stop where it already is (13 Nov, branch `work-cocard-286`)
+- **What the user saw:** on the realm map's Company card in a dungeon, four buttons on a row and SQUADS alone below a wide gap; the next stop named the dungeon the Company was in, in brackets within brackets.
+- **The change (view and words only):** the card's buttons laid in as few rows as fit and shared evenly (five as three and two), each row's buttons widened to fill the card and as tall as their thumb-sized row (`src/view/hud.js` the realm card's `coRows`); while the Company is in a dungeon and the Steward's pick would be that same dungeon, the line reads "Next stop: the Steward chooses when this contract ends." (`nextStopText`); the Steward's reasons read "a first clear near the party's level, at level 4" (`src/sim/company.js stewardPreview`, words only). Shots `docs/shots/cocard286/`.
+
 ## iq-m5-284: the fog's clear patch round the party smooth (13 Nov, branch `work-fogring-284`)
 - **What the user saw:** black round rings round the heroes in Miller's Barrow under marsh vapour.
 - **Why:** in a dungeon with fog or marsh vapour the clear patch round the party's light was cut out of the fog layer in four ellipses of fixed strength (1, .75, .5, .25), and on a dark floor their edges read as rings.

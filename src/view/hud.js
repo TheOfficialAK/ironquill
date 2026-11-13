@@ -2074,6 +2074,7 @@ export class Hud {
   nextStopText(){
     const G = this.guild, N = nextStop(G); if (N){ const w = pickWhen(G), qt = questTitle(G, N.quest); return {text: `Next stop: ${placeName(N.place)}${qt ? ` for "${qt}"` : ''} (your pick)${w ? `, ${w}` : ''}.`, mine: true, tip: qt ? 'quests' : null}; }      // when it goes, said where the player looks (iq-m5-062); the quest it goes for (iq-m5-064)
     const P = stewardPreview(G); if (!P) return {text: 'Next stop: the Steward will choose once a contract fits.', mine: false};
+    { const T1 = G.realm.trip; if (T1 && T1.phase === 'delve' && P.place === T1.site) return {text: 'Next stop: the Steward chooses when this contract ends.', mine: false, tip: 'nextStop'}; }      // (iq-m5-286: never the dungeon the Company is already in)
     const tip = P.full && P.full !== P.why ? Object.assign({}, tipOf('nextStop'), {more: `The Steward's reason: the Company ${P.full.replace(/^for /, 'goes for ')}.`}) : 'nextStop';
     if (P.stay) return {text: `Next: the Company ${P.why}. The Steward's choice.`, mine: false, tip};
     const T0 = G.realm.trip, gw = !isStop(P.place) && T0 && T0.phase === 'home' ? gearHold(G, T0.party || []) : 0;      // a contract waits for the Company's gear to be mended (sim/wear.js)
@@ -2115,7 +2116,12 @@ export class Hud {
       else if (GO) coCh.push([P0 === 'hall' ? 'THE HALL' : String(P0).startsWith('camp:') ? 'THE CAMP' : String(placeName(P0)).toUpperCase(), GO.fn, P0 === 'hall' ? 'hall' : String(P0).startsWith('camp:') ? 'forwardCamp' : 'place:' + P0]);
       coCh.push(['CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', back: 'realm'}), 'nextStop'], ['QUESTS', () => this.open({k: 'quests', back: 'realm'}), 'quests'],
         ['PACK', () => this.open({k: 'company', tab: 'pack', back: 'realm'}), 'pack'], ['SQUADS', () => this.open({k: 'company', tab: 'squads', back: 'realm'}), 'squads']); }
-    const coRows = []; { let cur = [], cwd = 0; for (const c of coCh){ const c0 = textWidth(c[0]) + 12; if (cur.length && cwd + c0 > iw){ coRows.push(cur); cur = []; cwd = 0; } cur.push(c); cwd += c0 + 6; } if (cur.length) coRows.push(cur); }
+    // (iq-m5-286, the user: "looks weird spaced"): the chips laid in as few rows as fit, shared evenly between them (five as three
+    // and two, never four and one), each row's chips widened to fill the card's width and as tall as their thumb-sized row
+    const coRows = []; { const natW = c => textWidth(c[0]) + 12, fits = r => r.reduce((a, c) => a + natW(c), 0) + 6*(r.length - 1) <= iw;
+      let n = 0; { let cwd = 0, k = 0; for (const c of coCh){ const c0 = natW(c); if (k && cwd + c0 > iw){ n++; cwd = 0; k = 0; } cwd += c0 + 6; k++; } if (k) n++; }
+      for (let rows = Math.max(1, n); rows <= coCh.length && !coRows.length; rows++){ const per = Math.ceil(coCh.length/rows), split = []; for (let i = 0; i < coCh.length; i += per) split.push(coCh.slice(i, i + per)); if (split.every(fits)) coRows.push(...split); }
+      if (!coRows.length) coCh.forEach(c => coRows.push([c])); }
     const coSt = !CM ? '' : !TR || (TR.phase === 'home' && (TR.place || 'hall') === 'hall') ? 'AT THE HALL' : TR.phase === 'delve' ? 'IN A DUNGEON' : TR.phase !== 'home' ? (campWatch(G) ? 'CAMPED' : 'ON THE ROAD') : isSettlement(TR.place) ? 'IN TOWN' : 'AT CAMP';
     const fnL = CM ? this.finderCoLines(iw) : [];      // one of the Company out on a finder run: who, with whom, when back (iq-m5-211)
     const ph = wlH + (CM ? 6 + 11 + pl.length*10 + fnL.length*10 + (prog != null ? 6 : 0) + nx.length*10 + coRows.length*Math.max(18, this.thumb(0) - 2) + 2 : 6 + 10 + (rkOne ? 0 : 10) + pl.length*10 + (prog != null ? 6 : 0) + gl.length*10 + nx.length*10 + 20 + 2), cardB = y0 + ph + 4;
@@ -2163,7 +2169,11 @@ export class Hud {
       if (fnL.length){ this.tipHit(8, ly - 2, cw - 8, fnL.length*10 + 2, 'finderCompany'); fnL.forEach(l => { T(g, l, 12, ly, '#a8b8e8'); ly += 10; }); }
       this.tipHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
       const RP = Math.max(18, this.thumb(0) - 2), cy0 = Math.round((RP - 18)/2);      /* (chip rows a thumb apart, iq-m5-230) */
-      for (const row of coRows){ let cx = 12; for (const [t, fn, tip] of row){ const c0 = chip(this, g, cx, ly + 2 + cy0, t, fn); this.withTip(tip); const z = this.hits[this.hits.length - 1]; if (z && z.h < RP){ z.y = ly + 1; z.h = RP - 1; } this.dotIf(g, 'company', t, cx + c0, ly + 2 + cy0); cx += c0 + 6; } ly += RP; } }
+      const BH = Math.max(14, RP - 6);      /* (iq-m5-286: the plate as tall as its row allows, so no band of empty card between rows) */
+      for (const row of coRows){ const nat = row.map(([t]) => textWidth(t) + 12), extra = Math.max(0, iw - nat.reduce((a, b) => a + b, 0) - 6*(row.length - 1)); let cx = 12, left = extra;
+        row.forEach(([t, fn, tip], i) => { const add = i === row.length - 1 ? left : Math.floor(extra/row.length); left -= add; const bw = nat[i] + add, by = ly + Math.round((RP - BH)/2);
+          nine(g, 'plate', cx, by, bw, BH, 4); T(g, t, cx + bw/2, by + Math.round(BH/2) - 3, GOLD, 'center');
+          this.hits.push({x: cx - 2, y: ly + 1, w: bw + 4, h: RP - 1, fn}); this.withTip(tip); this.dotIf(g, 'company', t, cx + bw, by); cx += bw + 6; }); ly += RP; } }
     else {
     let ly = y0 + 6; const ri = rankIndex(R.rank), next = RANKS[ri + 1];
     if (WL){ this.waitLine(g, 8, ly - 2, cw - 8, WL); ly += wlH; }
