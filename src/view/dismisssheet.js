@@ -14,16 +14,16 @@ const first = n => String(n).split(' ')[0];
 /* the hero page's blocks: a line when it cannot be done now, and the button */
 export function dismissBlocks(h, g, x, w, n){
   const G = h.guild; if (!G.heroes[n] || isFounder(G, n)) return [];
-  const why = dismissWhy(G, n), BH = Math.max(24, h.thumb ? h.thumb() : 24), L = why ? wrap(`${first(n)} cannot be let go now: ${first(n)} ${why}.`, w - 20) : wrap(`${first(n)} may be let go from the guild for good.`, w - 20);
+  const why = dismissWhy(G, n), BH = Math.max(24, h.thumb ? h.thumb() : 24), L = why ? wrap(`Not now: ${first(n)} ${why}.`, w - 20) : wrap(`${first(n)} may be let go from the guild for good.`, w - 20);
   return [{h: 6, draw: by => { g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 2, w - 20, 1); }},
     {h: L.length*10 + BH + 6, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + i*10, why ? AMBER : FAINT)); h.tipHit(x + 8, by - 2, w - 16, L.length*10 + 2, why ? 'dismissNo' : 'dismiss');
       const bw = Math.min(w - 20, 160), bx = Math.round(x + w/2 - bw/2), yy = by + L.length*10 + 4, oy = yy + Math.round((BH - 20)/2);
       nine(g, 'plate', bx, oy, bw, 20, 4); T(g, 'DISMISS', bx + bw/2, oy + 7, why ? FAINT : RED, 'center');
-      h.hits.push({x: bx, y: yy, w: bw, h: BH, tip: why ? 'dismissNo' : 'dismiss', fn: () => { if (why){ h.note = {text: `${first(n)} cannot be let go now: ${first(n)} ${why}.`, t: 0}; return; } h.modal.pop = {k: 'dismiss'}; }}); }}]; }
+      h.hits.push({x: bx, y: yy, w: bw, h: BH, tip: why ? 'dismissNo' : 'dismiss', fn: () => { if (why){ h.note = {text: `Not now: ${first(n)} ${why}.`, t: 0}; return; } h.modal.pop = {k: 'dismiss'}; }}); }}]; }
 
 /* the card that confirms it, over the hero page: what happens, the hold, and CANCEL */
 export function dismissPop(h, g, m, hh, n, x, y, w, ht){
-  const G = h.guild, W = dismissWords(G, n), why = dismissWhy(G, n); if (!W || why){ m.pop = null; if (why) h.note = {text: `${first(n)} cannot be let go now: ${first(n)} ${why}.`, t: 0}; return; }
+  const G = h.guild, W = dismissWords(G, n), why = dismissWhy(G, n); if (!W || why){ m.pop = null; if (why) h.note = {text: `Not now: ${first(n)} ${why}.`, t: 0}; return; }
   const pw = w - 24, px = x + 12, iw = pw - 16, rows = [], BH = Math.max(24, h.thumb ? h.thumb() : 24), key = 'dismiss:' + n;
   for (const l of wrap(W.title, iw)) rows.push([l, GOLD]); rows.push(['', DIM]);
   W.lines.forEach((t, i) => { for (const l of wrap(t, iw)) rows.push([l, i === 0 ? CREAM : DIM]); });
@@ -34,10 +34,10 @@ export function dismissPop(h, g, m, hh, n, x, y, w, ht){
   nine(g, 'slate', px, py, pw, ph, 4); rows.forEach(([l, col], i) => { if (l) T(g, l, px + 8, py + 7 + i*10, col); });
   const H = [], f = h.holdFrac ? h.holdFrac(key) : 0, label = W.hold;
   // the hold button: dark until held, warming and filling with gold along its foot over the two seconds
-  { const bx = px + 8, bw = pw - 16, by = py + rows.length*10 + 10, oy = by + Math.round((BH - 22)/2), bh = 22;
+  { const bx = px + 8, bw = pw - 16, by = py + rows.length*10 + 10, bh = Math.max(22, BH - 6), oy = by + Math.round((BH - bh)/2);
     g.fillStyle = '#2a1e10'; g.fillRect(bx - 1, oy - 1, bw + 2, bh + 2); g.fillStyle = f > 0 ? (f >= 1 ? '#a87a24' : '#6e4c14') : '#3e2c14'; g.fillRect(bx, oy, bw, bh); g.fillStyle = f > 0 ? (f >= 1 ? '#d8a83a' : '#8a6420') : '#4e3a1c'; g.fillRect(bx + 1, oy + 1, bw - 2, 8);
     const fw = Math.round((bw - 4)*f); g.fillStyle = '#1e160a'; g.fillRect(bx + 2, oy + bh - 4, bw - 4, 3); if (fw > 0){ g.fillStyle = '#f2d266'; g.fillRect(bx + 2, oy + bh - 4, fw, 2); g.fillStyle = '#d8a83a'; g.fillRect(bx + 2, oy + bh - 2, fw, 1); }
-    T(g, fit(label, bw - 8), bx + bw/2, oy + 7, f > .5 ? '#fffbe0' : CREAM, 'center');
+    T(g, fit(label, bw - 8), bx + bw/2, oy + Math.round(bh/2) - 4, f > .5 ? '#fffbe0' : CREAM, 'center');
     H.push({x: bx, y: by, w: bw, h: BH, holdKey: key, secs: DISMISS.hold, tip: 'dismiss',
       hold: () => { const r = dismissHero(G, n); if (r.ok){ m.pop = null; h.onGuild && h.onGuild(); h.note = {text: `${n} has left the guild for good.`, t: 0}; } else { m.pop = null; h.note = {text: r.why, t: 0}; } },
       fn: () => { h.note = {text: `Keep a finger on ${label} for two seconds to let ${first(n)} go.`, t: 0}; }}); }

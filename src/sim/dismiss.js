@@ -78,7 +78,7 @@ export function dismissWords(g, n){
   const P = at === 'hall' ? null : placeById(at), into = at === 'hall' ? 'the hall\'s stash' : 'the Company\'s pack, which carries it home to the stash';
   const lines = [`${n} leaves the guild for good. There is no taking it back.`,
     worn ? `What ${f} wears (${worn} ${worn === 1 ? 'piece' : 'pieces'}) goes into ${into}.` : `${f} wears nothing of the guild's to hand back.`,
-    gift >= wage ? `A week's wage, ${whole(gift)} gold, goes with them as a parting gift.` : `A week's wage would be ${whole(wage)} gold; the coffers hold ${whole(gift)}, and that goes with them as a parting gift.`,
+    gift >= wage ? `A week's wage, ${whole(gift)} gold, goes with them as a parting gift.` : gift > 0 ? `A week's wage would be ${whole(wage)} gold; the coffers hold ${whole(gift)}, and that goes with them as a parting gift.` : `A week's wage would be ${whole(wage)} gold, but the coffers are empty: they go without a parting gift.`,
     `They walk out ${P ? `of ${P.name} by its way in` : 'through the Quarter\'s gate'}. Friends will be a little downcast for a while.`,
     'Their name stays in the Hall of Fame and the Annals.'];
   const C = fixCompany(g); if (C.members.includes(n)) lines.push(`${f} gives up a seat in the Company first.`);
@@ -141,7 +141,7 @@ export function dismissHero(g, n){
   const Lg = R.letGo || (R.letGo = []); Lg.push({name: n, cls: h.cls, lv: h.lv || 1, day, at: g.clock || 0, place: at, gift, pieces: pieces.length, sad: sad.slice(0, 6), squire: h.squire ? h.squire.name : null}); if (Lg.length > DISMISS.keep) Lg.splice(0, Lg.length - DISMISS.keep);
   { const A = R.annals && R.annals.cur; if (A){ (A.letGo || (A.letGo = [])).push(n); } }
   const where = at === 'hall' ? 'the hall' : (placeById(at) || {name: 'town'}).name;
-  feed(g, `${n} leaves the guild for good from ${where}, with a week's wage as a parting gift${pieces.length ? ` and ${pieces.length === 1 ? 'one piece' : pieces.length + ' pieces'} of gear handed in` : ''}.${carry.length ? ` A carrier takes ${carry.length === 1 ? 'one of them' : carry.length + ' of them'} home: the pack was full.` : ''}${h.squire ? ` ${h.squire.name}, their squire, goes home too.` : ''}${squad ? squad.broke ? ` ${squad.name} breaks up; its heroes wait for a new squad.` : squad.leader ? ` ${squad.leader} takes the lead of ${squad.name}.` : '' : ''}`);
+  feed(g, `${n} leaves the guild for good from ${where}${gift > 0 ? ', with a parting gift of ' + whole(gift) + ' gold' : ''}${pieces.length ? ` and ${pieces.length === 1 ? 'one piece' : pieces.length + ' pieces'} of gear handed in` : ''}.${carry.length ? ` A carrier takes ${carry.length === 1 ? 'one of them' : carry.length + ' of them'} home: the pack was full.` : ''}${h.squire ? ` ${h.squire.name}, their squire, goes home too.` : ''}${squad ? squad.broke ? ` ${squad.name} breaks up; its heroes wait for a new squad.` : squad.leader ? ` ${squad.leader} takes the lead of ${squad.name}.` : '' : ''}`);
   delete g.heroes[n];
   return {ok: true, gift, pieces, place: at, squad, carried: carry.length};
 }
@@ -154,6 +154,6 @@ export const lettingGo = (g, n) => ((g && g.realm && g.realm.letGo) || []).some(
 /* the tips (view/tips.js) */
 export const DISMISS_TIPS = {
   dismiss: {title: 'Letting a hero go', what: 'A hero who is not a founder can leave the guild for good. What they wear goes to the stash (in a town, the Company\'s pack carries it home), and they take a week\'s wage as a parting gift.', forWhat: 'Parting with a hero you no longer want, to free their bed and their wage. Friends are a little downcast for a while; their name stays in the Hall of Fame and the Annals.',
-    how: 'On the hero\'s own page under HEROES, tap DISMISS and hold the button on its card for two seconds. Only while they are at the hall or in a town with the Company, never on a contract, a squad\'s trip, another guild\'s run, the road or guard with raiders coming; never one of the four founders.', page: 'heroes'},
+    how: 'On their page under HEROES, tap DISMISS and hold its button two seconds. Only while they are at the hall or in a town with the Company, never out on a contract, a run or the road; never a founder.', page: 'heroes'},
   dismissNo: {title: 'Not now', what: 'A hero can be let go only while they are at the hall, or in a town where the Company rests.', forWhat: 'Nobody leaves the guild halfway down a dungeon, on the road or on another guild\'s run: they come home first.',
     how: 'Wait until they are home (the line under the button says what they are doing), then hold DISMISS on their page. The founders never leave.', page: 'heroes'}};

@@ -81,7 +81,7 @@ function writePage(g, S, to){ const from = S.from, inn = d => d >= from && d <= 
   const joined = Object.keys(heroesNow).filter(k => !S.heroes[k]), left = Object.keys(S.heroes).filter(k => !heroesNow[k] && !letGo.includes(k));
   if (joined.length) L.push(joined.length <= 3 ? `${list(joined)} joined «G».` : `${list(joined.slice(0, 2))} were among the new hands who joined «G».`);
   if (left.length) L.push(left.length <= 2 ? `${list(left)} left the guild.` : `Some hands left the guild, ${list(left.slice(0, 2))} among them.`);
-  if (letGo.length) L.push(letGo.length <= 2 ? `${list(letGo)} ${letGo.length > 1 ? 'were' : 'was'} let go, with a week's wage as a parting gift.` : `Some hands were let go, ${list(letGo.slice(0, 2))} among them, each with a week's wage.`);
+  if (letGo.length) L.push(letGo.length <= 2 ? `${list(letGo)} ${letGo.length > 1 ? 'were' : 'was'} let go from the guild, with thanks for their service.` : `Some hands were let go from the guild, ${list(letGo.slice(0, 2))} among them.`);
   const seats = (((g.company || {}).members) || []).filter(k => !S.co.includes(k) && !FOUNDERS.includes(k));
   if (seats.length) L.push(`${list(seats)} took a seat in the Company.`);
   let best = null; for (const k of Object.keys(heroesNow)) if (S.heroes[k]){ const up = (heroesNow[k].lv || 1) - S.heroes[k][0]; if (up > 0 && (!best || up > best.up)) best = {k, up, lv: heroesNow[k].lv}; }

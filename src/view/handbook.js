@@ -147,7 +147,7 @@ export const HANDBOOK = [
     'The WATCH chip on the map\'s card; WATCH AGAIN in the realm feed for the last few; the feed tells each one too. Raids on the hall play in the hall itself.'),
   P('heroes', 'Heroes',
     'Each hero has a calling (see The callings), a level from 1 to 100, two traits, a mood, bonds with the others, ten pieces of gear and skills.',
-    'On the HEROES list give each hero a job (squads, training, building, smithing, resting or guarding) and hire recruits once a Tavern stands. Open a hero to choose the four skills they carry. To let a hero who is not a founder go for good, hold DISMISS on their page for two seconds while they are at the hall or in a town with the Company: their gear goes to the stash and a week\'s wage goes with them.',
+    'On the HEROES list give each hero a job (squads, training, building, smithing, resting or guarding) and hire recruits once a Tavern stands. Open a hero to choose the four skills they carry. Hold DISMISS on a page to let a hero go for good.',
     'Heroes gain experience on contracts, on the road and in training, and rest, mend and cheer each other up on their own.',
     'Level 100 is the height of a hero\'s craft; the highest levels need the hardest grades. Each level hits harder and lasts longer, opens skills and lets a hero wear stronger gear.',
     'HEROES at the bottom; tap a hero for their page; STASH, TAVERN and RELICS at its top.'),
