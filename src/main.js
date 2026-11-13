@@ -255,13 +255,17 @@ function writeCurrent(rec, v){
     return true; } catch (e){ return false; }
 }
 const swapIo = () => ({
-  cloudOn: cloud.mode !== 'off', cloudReady: cloud.mode === 'google' && cloud.confirmed && !cloud.overlay,
+  cloudOn: cloud.mode !== 'off', cloudReady: cloud.mode === 'google' && cloud.confirmed && !cloud.overlay, cloudState: cloudState(),
   current: currentRecord, other: () => readBackup('other'), cloudOther: async () => recordOf(await cloud.readLane('run_previous')),
   keepLocal: map => keepMany(map), keepCloud: (R, P) => cloud.swapLanes(R, P), writeCurrent, newId: () => swapId()});
+/* the cloud's state for the swap's refusal (iq-m5-279) */
+const cloudState = () => typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : cloud.mode === 'signedout' ? 'signedout' : cloud.mode === 'error' ? 'error'
+  : cloud.overlay ? 'question' : 'reading';
 async function swapGuilds(kind, held, wipe){
   if (swapping || catchUp) return {ok: false, why: 'Nothing was changed.'};
   swapping = true; paused = true; cloud.holdPush = true;
   for (let i = 0; i < 40 && cloud.status === 'SYNCING'; i++) await new Promise(r => setTimeout(r, 250));      // a save already on its way to the cloud lands first
+  for (let i = 0; i < 60 && (cloud.mode === 'connecting' || (cloud.mode === 'google' && !cloud.confirmed && !cloud.overlay)); i++) await new Promise(r => setTimeout(r, 250));      // (iq-m5-279) the account's first read finishes first: pressed on the start page it may still be on its way
   let r; try { r = await swapSaves(kind, {held, wipe: !!wipe}, swapIo()); } catch (e){ r = {ok: false, why: 'Nothing was changed: ' + e.message + '.'}; }
   if (r.ok || r.partial){ location.reload(); return r; }
   swapping = false; paused = false; cloud.holdPush = false; acc = 0; last = performance.now(); return r;

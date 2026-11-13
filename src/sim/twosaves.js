@@ -90,11 +90,18 @@ export function pickOther(want, ...recs){
    'other' and the guild in play. A swap cut short is finished, or undone, at the next launch (finishSwap): nothing is
    lost at any step.
    Returns {ok, why, id, kept, put}: why says, in plain words, why nothing changed */
+/* why the cloud is not ready, in plain words (iq-m5-279; io.cloudState from main.js swapIo) */
+export const CLOUD_WHY = {
+  offline: 'Nothing was changed: this device is offline. Connect to the internet first, so your account can keep both guilds.',
+  signedout: 'Nothing was changed: sign in first, so your account can keep both guilds.',
+  reading: 'Nothing was changed: your account is still being read. Try again in a moment.',
+  question: 'Nothing was changed: answer the question about your saves first.',
+  error: 'Nothing was changed: your account could not be reached just now. Try again in a moment.'};
 export async function swapSaves(kind, proof, io){
   const no = why => ({ok: false, why});
   if (kind !== 'new' && kind !== 'switch') return no('Nothing was changed.');
   if (!proof || !(proof.held >= TWO.hold)) return no('Nothing was changed: hold the button for two seconds to confirm.');
-  if (io.cloudOn && !io.cloudReady) return no('Nothing was changed: connect to the internet first, so your account can keep both guilds.');
+  if (io.cloudOn && !io.cloudReady) return no(CLOUD_WHY[io.cloudState] || CLOUD_WHY.reading);      // (iq-m5-279: said as it is; it read "connect to the internet" while online and the account was still being read)
   const now = io.now ? io.now() : Date.now(), cur = io.current(now); if (!cur || !cur.guild) return no('Nothing was changed: the guild in play could not be read.');
   let named = null; try { named = JSON.parse(cur.guild).other || null; } catch (e) {}
   if (kind === 'new' && named && !proof.wipe) return no(`Nothing was changed: ${named.name} would be wiped for good, so it asks a second time.`);      // (the user, 11 Nov: a second confirmation only when a guild is wiped)

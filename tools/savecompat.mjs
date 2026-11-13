@@ -255,13 +255,19 @@ export async function nodeCheck(S, days){
 }
 
 /* ------------------------------------------------------------------ the browser half: the real game boots the save */
+const BOOT_CLOCK = 120;      // clock seconds (a game day is 1800) the boot may run before the check sets the speed to 0
 async function browserCheck(br, S, days){
   const fails = [], fail = m => fails.push(m), notes = [], errs = [];
   const ctx = await br.newContext({viewport: {width: 390, height: 844}}), page = await ctx.newPage();
   page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });
   try {
     const keys = Object.assign({}, S.keys), now = Date.now(), away = S.label === 'day30' ? 3*86400e3 : 0;      // (one save comes back after three days away; the rest at once, so what boots is the save as it was)
-    const rebase = s => { const o = JSON.parse(s); o.at = now - away; if (o.guild) o.guild.at = now - away; return JSON.stringify(o); };
+    // (iq-m5-278) the server stamp moves with the device stamp: since iq-m5-216 time away is read by the server's clock
+    // from atS (src/net/servertime.js awayFrom), so a save rebased by `at` alone still came back after however long
+    // ago it was made (a day for an older build's save, minutes for one just made) and the Steward's spending and the
+    // stash rule over that absence read as gold and items lost
+    const restamp = o => { if (!o) return; o.at = now - away; if (o.atS != null) o.atS = now - away; };
+    const rebase = s => { const o = JSON.parse(s); restamp(o); restamp(o.guild); return JSON.stringify(o); };
     keys['ironquill.guild'] = rebase(keys['ironquill.guild']); if (keys['ironquill.m1.run']) keys['ironquill.m1.run'] = rebase(keys['ironquill.m1.run']);
     const before = stats(JSON.parse(S.keys['ironquill.guild'])), snap = JSON.parse(S.keys['ironquill.m1.run'] || 'null');
     await page.goto(`http://127.0.0.1:${PORT}/index.html?dev=1`);
@@ -272,6 +278,10 @@ async function browserCheck(br, S, days){
     // (when time away was lived, or a contract that replayed to its end was settled, the Steward may have sold or
     // salvaged gear and spent gold: only heroes and a reset are held then)
     const st = stats(loaded.g), moved = away > 0 || st.contracts > before.contracts;
+    // (iq-m5-278) an honest setup: a save meant to come back at once must not have lived time away, or its losses
+    // are the absence's, not the load's (the boot itself runs the clock for a moment before the speed is set to 0)
+    if (!away && st.clock - before.clock > BOOT_CLOCK) fail(`setup: the save came back after time away it was not meant to (clock ${before.clock | 0} -> ${st.clock | 0})`);
+    if (process.env.SC_CLOCK) notes.push(`boot clock +${(st.clock - before.clock).toFixed(0)}`);
     if (moved){ st.gold = Math.max(st.gold, before.gold); st.renown = Math.max(st.renown, before.renown); for (const u of before.items) st.items.add(u); }
     lossCheck(before, st, fail, 'boot');
     if (loaded.loadNote) notes.push('load: ' + loaded.loadNote);
@@ -286,7 +296,7 @@ async function browserCheck(br, S, days){
     const r = await play(page, {days}); if (r.timeout) notes.push('play took long');
     const mid = await page.evaluate(() => { window.__iq.hud.onGuild(); const g = window.__iq.guild; return {gold: g.gold, heroes: Object.keys(g.heroes).sort(), clock: g.clock, renown: g.realm.renown}; });
     // the game saved: start it again from what it wrote (a minute later), and it must come back the same
-    await page.evaluate(() => { for (const k of ['ironquill.guild', 'ironquill.m1.run']){ const o = JSON.parse(localStorage.getItem(k) || 'null'); if (!o) continue; o.at = Date.now() - 5000; if (o.guild) o.guild.at = o.at; localStorage.setItem(k, JSON.stringify(o)); } });
+    await page.evaluate(() => { for (const k of ['ironquill.guild', 'ironquill.m1.run']){ const o = JSON.parse(localStorage.getItem(k) || 'null'); if (!o) continue; o.at = Date.now() - 5000; if (o.atS != null) o.atS = o.at; if (o.guild){ o.guild.at = o.at; if (o.guild.atS != null) o.guild.atS = o.at; } localStorage.setItem(k, JSON.stringify(o)); } });
     await page.reload(); await boot(page, PORT, errs);
     const back = await page.evaluate(() => { const g = window.__iq.guild; return {gold: g.gold, heroes: Object.keys(g.heroes).sort(), clock: g.clock, renown: g.realm.renown}; });
     if (back.heroes.join() !== mid.heroes.join() || back.clock < mid.clock - 1 || back.gold < mid.gold - 1 && back.clock - mid.clock < 30) fail(`after a save and a restart: clock ${mid.clock | 0} -> ${back.clock | 0}, gold ${mid.gold} -> ${back.gold}, heroes ${mid.heroes.length} -> ${back.heroes.length}`);

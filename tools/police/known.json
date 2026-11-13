@@ -7,20 +7,6 @@
    "owner": "work-uifix203",
    "expires": "2026-11-25",
    "why": "The stash's forge-materials line crosses its slate on the iPhone 17 Pro installed (a target phone), as well as on the SE and the small Android (no longer targets once work-uiguard215 changes the audit's phones); the UI fixes' build owns it."
-  },
-  {
-   "check": "tools:earlier builds' saves in the real game",
-   "case": "",
-   "owner": "the launch wipe (iq-m5-275)",
-   "expires": "2026-11-26",
-   "why": "The user, 12 Nov: \"save checks can skip, we will do a wipe anyway\". The launch build wipes the guild once; the save corpus starts again after it."
-  },
-  {
-   "check": "sim:earlier builds' saves load and play on",
-   "case": "",
-   "owner": "the launch wipe (iq-m5-275)",
-   "expires": "2026-11-26",
-   "why": "The user, 12 Nov: \"save checks can skip, we will do a wipe anyway\"."
   }
  ],
  "entries": [

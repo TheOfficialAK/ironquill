@@ -18,6 +18,8 @@ import { firebaseConfig, OWNER_EMAIL } from './firebase-config.js';
 import { pack, unpack, plainError } from './cloudform.js';      // the save as one string, never a nested map (iq-m5-131)
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
+/* (iq-m5-279) how long the first read may wait for the listener before the server is asked itself (ms) */
+export const CONFIRM = {wait: 8000};
 const LEASE_MS = 150000, RENEW_MS = 60000;
 const wire = o => JSON.parse(JSON.stringify(o));
 const DEVICE = (() => { try { let d = localStorage.getItem('ironquill.device'); if (!d){ d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ironquill.device', d); } return d; } catch (e) { return 'nostore'; } })();
@@ -124,9 +126,13 @@ export class Cloud {
     this.leaseRef = doc(this.db, 'guilds', u.uid, 'lanes', 'lease');
     this.backupRef = doc(this.db, 'guilds', u.uid, 'lanes', 'run_backup');
     let first = true;
-    this.unsubs.push(onSnapshot(this.runRef, s => {
+    // (iq-m5-279) metadata changes too: with the cache on the device, a server answer that matches the cached save is a
+    // change of metadata only (fromCache true to false), which the listener is never told of without this, so a device
+    // whose cache already held the cloud's save waited for ever: no green light, no pushes, no launch wipe, no NEW GAME
+    this.unsubs.push(onSnapshot(this.runRef, {includeMetadataChanges: true}, s => {
       if (s.metadata.hasPendingWrites) return;                    // our own write echo
       if (s.metadata.fromCache && first && navigator.onLine) return; // wait for the server's answer before trusting it
+      if (!first && s.metadata.fromCache) return;                   // (iq-m5-279) later cache-only echoes change nothing
       // (the save unpacked first; a read that fails never counts as an empty cloud: read again in a few seconds)
       const seq = ++this.readSeq, data = s.exists() ? s.data() : null;
       const take = R => { if (seq !== this.readSeq) return; this.remote = R; if (first){ first = false; this.firstRead(); } };
@@ -134,6 +140,21 @@ export class Cloud {
         setTimeout(async () => { if (seq !== this.readSeq || !this.user) return; try { const s2 = await this.F.getDoc(this.runRef); take(await this.readSave(s2.exists() ? s2.data() : null)); } catch (e2){ retry(e2); } }, 3000); };
       this.readSave(data).then(take, retry);
     }, e => { this.status = 'OFFLINE'; note('listen', e.code || e.message); }));
+    // (iq-m5-279) a backup: no first read from the listener within CONFIRM.wait while online, ask the server itself
+    // (never the cache), and again every CONFIRM.wait until a read lands; the listener's own answer still counts if it comes
+    const backup = async () => {
+      if (!first || this.user !== u) return;
+      if (!navigator.onLine){ setTimeout(backup, CONFIRM.wait); return; }
+      note('read', 'no answer yet: asking the server');
+      try {
+        const s = await (this.F.getDocFromServer || this.F.getDoc)(this.runRef);
+        if (!first || this.user !== u) return;
+        const R = await this.readSave(s.exists() ? s.data() : null);
+        if (!first || this.user !== u) return;
+        ++this.readSeq; this.remote = R; first = false; this.firstRead();
+      } catch (e){ note('read', e.code || e.message); this.lastErr = {code: 'read: ' + (e.code || e.message), at: Date.now(), kind: 'read'}; setTimeout(backup, CONFIRM.wait); }
+    };
+    setTimeout(backup, CONFIRM.wait);
     this.unsubs.push(onSnapshot(this.leaseRef, s => {
       if (s.metadata.hasPendingWrites || !this.confirmed) return;
       const L = s.data();
