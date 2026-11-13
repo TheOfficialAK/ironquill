@@ -340,6 +340,11 @@ export class WorldView {
 
   ingest(run){
     if (this.heldHits && this.heldHits.length){ const nowH = performance.now(); this.heldHits = this.heldHits.filter(q => { if (q.at > nowH) return true; dmgNum(this.nums, q.e, run, q.sk); if (!q.e.immune && !q.e.image) hitFx(this.fx, q.e); return false; }); }      /* (a charge's blow, shown as the charger reaches the foe) */
+    // a foe's charge this step (run.js moveFx 'rush'), looked for first: the blows along its line may come before it in the list
+    const rushNow = run.events.find(e => e.type === 'dash' && e.sk === 'rush') || null;
+    const rushAt = (R, x, y) => { const dx = R.x1 - R.x0, dy = R.y1 - R.y0, L2 = dx*dx + dy*dy; if (L2 < .01) return 0; const f = Math.max(0, Math.min(1, ((x - R.x0)*dx + (y - R.y0)*dy)/L2));
+      if (Math.hypot(R.x0 + dx*f - x, R.y0 + dy*f - y) > 1.8) return 0; const life = Math.min(1150, 260 + 150*Math.sqrt(L2)), u = f <= 0 ? 0 : f >= 1 ? 1 : (() => { let a = 0, b = 1; for (let i = 0; i < 12; i++){ const m = (a + b)/2; if (m*m*(3 - 2*m) < f) a = m; else b = m; } return (a + b)/2; })();
+      return performance.now() + life*u; };      /* (when the drawn charger, eased as the view draws it, passes that point) */
     for (const e of run.events){
       if (foeIngest(e, this.fx, this.nums, run)) continue;
       if (powerIngest(e, this.fx, this.nums)) continue;      // a legendary power firing (iq-m5-199, view/powerfx.js)
@@ -348,6 +353,9 @@ export class WorldView {
         // (13 Nov, the user: "the number should only show when he lands the hit physically"): a charge's blow is seen when the
         // charger, drawn running, reaches the foe; the number and the spark wait till then
         if (HD && performance.now() < HD.at && e.team === 1 && Math.hypot(e.x - HD.x, e.y - HD.y) < 2.2){ (this.heldHits || (this.heldHits = [])).push({e, sk, at: HD.at}); continue; }
+        // (13 Nov, the same for a foe's charge, the Ash Charge: a hero in its path is seen hit as the charger, drawn running,
+        // passes them, not when the charge begins)
+        if (e.team === 0 && rushNow){ const at = rushAt(rushNow, e.x, e.y); if (at){ (this.heldHits || (this.heldHits = [])).push({e, sk, at}); continue; } }
         dmgNum(this.nums, e, run, sk); if (!e.immune && !e.image) hitFx(this.fx, e); }      // calmer numbers: hits on one target summed, weighed and never a 0 (view/floatnums.js, iq-m5-287)
       else if (e.type === 'levelup'){ const same = this.nums.find(n => n.lvl && n.lv === e.lv && n.t < .8);      // (several at once: one LEVEL over them all, not one stacked on each, iq-m5-116)
         if (same){ same.ids = same.ids || [same.id]; if (!same.ids.includes(e.id)) same.ids.push(e.id); } else this.nums.push({id: e.id, lv: e.lv, x: 0, y: 0, t: 0, n: 'LEVEL ' + e.lv, gold: true, lvl: true, dx: 0, dy: 26, follow: true, life: 2.2}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.6}); this.fx.push({k: 'ward', id: e.id, t: 0, life: .8}); }
