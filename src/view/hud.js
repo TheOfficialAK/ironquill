@@ -93,6 +93,7 @@ import { SQQ_KINDS } from '../sim/squadquests.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 import { the, The } from '../sim/words.js';
 import { statusStrip, speedBox, chip, bar as hbar, STRIP_H, clockLine } from './header.js';
+const CO_STEP = 18;      /* (the Company card's chip rows: a 14-high chip and a 4 gap, 13 Nov) */
 import { theCamp, CAMP_TUNE } from '../sim/camps.js';
 import { campWatch, campLine } from '../sim/campnight.js';
 import { SERVICE_USE } from '../sim/services.js';
@@ -2117,14 +2118,14 @@ export class Hud {
       coCh.push(['CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', back: 'realm'}), 'nextStop'], ['QUESTS', () => this.open({k: 'quests', back: 'realm'}), 'quests'],
         ['PACK', () => this.open({k: 'company', tab: 'pack', back: 'realm'}), 'pack'], ['SQUADS', () => this.open({k: 'company', tab: 'squads', back: 'realm'}), 'squads']); }
     // (iq-m5-286, the user: "looks weird spaced"): the chips laid in as few rows as fit, shared evenly between them (five as three
-    // and two, never four and one), each row's chips widened to fill the card's width and as tall as their thumb-sized row
+    // and two, never four and one); their old size, rows CO_STEP apart with no band of empty card between them (the user, 13 Nov)
     const coRows = []; { const natW = c => textWidth(c[0]) + 12, fits = r => r.reduce((a, c) => a + natW(c), 0) + 6*(r.length - 1) <= iw;
       let n = 0; { let cwd = 0, k = 0; for (const c of coCh){ const c0 = natW(c); if (k && cwd + c0 > iw){ n++; cwd = 0; k = 0; } cwd += c0 + 6; k++; } if (k) n++; }
       for (let rows = Math.max(1, n); rows <= coCh.length && !coRows.length; rows++){ const per = Math.ceil(coCh.length/rows), split = []; for (let i = 0; i < coCh.length; i += per) split.push(coCh.slice(i, i + per)); if (split.every(fits)) coRows.push(...split); }
       if (!coRows.length) coCh.forEach(c => coRows.push([c])); }
     const coSt = !CM ? '' : !TR || (TR.phase === 'home' && (TR.place || 'hall') === 'hall') ? 'AT THE HALL' : TR.phase === 'delve' ? 'IN A DUNGEON' : TR.phase !== 'home' ? (campWatch(G) ? 'CAMPED' : 'ON THE ROAD') : isSettlement(TR.place) ? 'IN TOWN' : 'AT CAMP';
     const fnL = CM ? this.finderCoLines(iw) : [];      // one of the Company out on a finder run: who, with whom, when back (iq-m5-211)
-    const ph = wlH + (CM ? 6 + 11 + pl.length*10 + fnL.length*10 + (prog != null ? 6 : 0) + nx.length*10 + coRows.length*Math.max(18, this.thumb(0) - 2) + 2 : 6 + 10 + (rkOne ? 0 : 10) + pl.length*10 + (prog != null ? 6 : 0) + gl.length*10 + nx.length*10 + 20 + 2), cardB = y0 + ph + 4;
+    const ph = wlH + (CM ? 6 + 11 + pl.length*10 + fnL.length*10 + (prog != null ? 6 : 0) + nx.length*10 + coRows.length*CO_STEP + 2 : 6 + 10 + (rkOne ? 0 : 10) + pl.length*10 + (prog != null ? 6 : 0) + gl.length*10 + nx.length*10 + 20 + 2), cardB = y0 + ph + 4;
     this.headerB = cardB;
     const fLast = R.feed[R.feed.length - 1], fl = fLast ? wrap(`${onDay(fLast.day, G)}  ·  ${fLast.text}`, W - 16) : [], fh = fl.length ? Math.max(fl.length*10 + 8, this.thumb(0, 28) - 2) : 0;      // (the feed's line a thumb's row, iq-m5-215)
     const PP = this.thumb(0), CHS = PP*((R.request ? 1 : 0) + (this.threat() ? 1 : 0) + (gathering(G) ? 1 : 0));      // the chips over the feed, a thumb apart (iq-m5-215)
@@ -2167,13 +2168,18 @@ export class Hud {
       pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM)); this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => this.onCompanyMap && this.onCompanyMap(), tip: 'company'}); this.tallLast(28); ly += pl.length*10;      // (tap: the map glides back to the Company)
       if (prog != null){ g.fillStyle = '#121018'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
       if (fnL.length){ this.tipHit(8, ly - 2, cw - 8, fnL.length*10 + 2, 'finderCompany'); fnL.forEach(l => { T(g, l, 12, ly, '#a8b8e8'); ly += 10; }); }
+      const tipAt = this.hits.length;      /* (the chips' taps go in ahead of the next-stop line's tip, so a tap over it presses the top row) */
       this.tipHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
-      const RP = Math.max(18, this.thumb(0) - 2), cy0 = Math.round((RP - 18)/2);      /* (chip rows a thumb apart, iq-m5-230) */
-      const BH = Math.max(14, RP - 6);      /* (iq-m5-286: the plate as tall as its row allows, so no band of empty card between rows) */
-      for (const row of coRows){ const nat = row.map(([t]) => textWidth(t) + 12), extra = Math.max(0, iw - nat.reduce((a, b) => a + b, 0) - 6*(row.length - 1)); let cx = 12, left = extra;
-        row.forEach(([t, fn, tip], i) => { const add = i === row.length - 1 ? left : Math.floor(extra/row.length); left -= add; const bw = nat[i] + add, by = ly + Math.round((RP - BH)/2);
-          nine(g, 'plate', cx, by, bw, BH, 4); T(g, t, cx + bw/2, by + Math.round(BH/2) - 3, GOLD, 'center');
-          this.hits.push({x: cx - 2, y: ly + 1, w: bw + 4, h: RP - 1, fn}); this.withTip(tip); this.dotIf(g, 'company', t, cx + bw, by); cx += bw + 6; }); ly += RP; } }
+      // (13 Nov, the user's pick: old-size chips, rows close, every tap still a thumb tall: the top row's reaches up over the
+      // next-stop line, the bottom row's down past the card's foot, rows between meet halfway)
+      const RP = Math.max(22, this.thumb(0) + 1), nR = coRows.length, own = [];
+      coRows.forEach((row, ri) => { const py = ly + 2 + ri*CO_STEP; let cx = 12;
+        const top = ri > 0 ? py - (CO_STEP - 14)/2 : nR > 1 ? py + 14 + (CO_STEP - 14)/2 - RP : py + 7 - RP/2,
+          bot = ri < nR - 1 ? py + 14 + (CO_STEP - 14)/2 : nR > 1 ? py - (CO_STEP - 14)/2 + RP : py + 7 + RP/2;
+        for (const [t, fn, tip] of row){ const h0 = this.hits.length, c0 = chip(this, g, cx, py, t, fn); this.withTip(tip);
+          const z = this.hits[h0]; if (z){ z.x = cx - 3; z.w = c0 + 6; z.y = top; z.h = bot - top; own.push(...this.hits.splice(h0)); }
+          this.dotIf(g, 'company', t, cx + c0, py); cx += c0 + 6; } });
+      this.hits.splice(tipAt, 0, ...own); ly += nR*CO_STEP; }
     else {
     let ly = y0 + 6; const ri = rankIndex(R.rank), next = RANKS[ri + 1];
     if (WL){ this.waitLine(g, 8, ly - 2, cw - 8, WL); ly += wlH; }
