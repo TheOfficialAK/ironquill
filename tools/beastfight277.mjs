@@ -10,7 +10,7 @@ for (const k of kinds){ const K = KINDS[k], lv = TIERS[K.tier].lv;
   for (const n of sizes){ let won = 0, fell = 0, esc = 0, t = 0, down = 0;
     for (let i = 0; i < N; i++){
       const party = Array.from({length: n}, (_, j) => ({name: NAMES[j], cls: CLS[j], lv: lv + shift, gear: {}}));
-      const o = {seed: 1000 + i*7919, id: 'beasthunt', map: K.fields[i % K.fields.length], land: {terrain: 'farm', region: K.homes[0]}, level: lv, party, luck: 0, grade: TIERS[K.tier].grade, noMatch: true,
+      const o = {seed: 1000 + i*7919, id: 'beasthunt', map: K.fields[i % K.fields.length], land: {terrain: 'farm', region: K.homes[0], beast: k}, level: lv, party, luck: 0, grade: TIERS[K.tier].grade, noMatch: true,
         foes: [{kind: 'wb_' + k, n: 1, at: 'set'}], vars: {hero: party[0].name}};
       const R = resolveScene(o).result; t += R.time; down += R.downed.length;
       if (R.bt && R.bt.hpF <= 0) won++; else if (R.lost) fell++; else esc++; }

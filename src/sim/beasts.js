@@ -260,7 +260,7 @@ function beastEnd(g, H, won, res){
   feed(g, t, {beast: b.id, good: true}); logB(g, t); return {won: true, text: t, item: it, renown: rn, gold}; }
 
 /* ------------------------------------------------------------------ giant bosses beyond a cleared dungeon (choice 12) */
-const GIANT_TITLE = {undead: 'the Ossuary Colossus', beast: 'the Old One of the Deep', cultist: 'the Ash Colossus', construct: 'the Great Engine', fungal: 'the Mother Bloom', drowned: 'the Leviathan of the Cistern', fey: 'the Thorn King',
+export const GIANT_TITLE = {undead: 'the Ossuary Colossus', beast: 'the Old One of the Deep', cultist: 'the Ash Colossus', construct: 'the Great Engine', fungal: 'the Mother Bloom', drowned: 'the Leviathan of the Cistern', fey: 'the Thorn King',
   demon: 'the Pit Colossus', giant: 'the Mountain Jarl', troll: 'the Troll-Father', barrow: 'the Howe-Father', sylvan: 'the Root-King', bound: 'the Unbound Storm', crone: 'the Mother of Rooks', brood: 'the Brood-Queen',
   gloom: 'the Hollow Colossus', wraith: 'the Grave-Lord Colossus', lurker: 'the Deep-Mother', crag: 'the Crag-Father', lightless: 'the Unlit Engine', blight: 'the Blight Colossus', rimeborn: 'the Rime Jarl'};
 /* each giant its own body (tools/art/beasts277.py: never its lair's master scaled up, the giant bosses rule): six forms by
