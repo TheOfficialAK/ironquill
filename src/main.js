@@ -80,6 +80,7 @@ import { basesHour, theCamp, answerCamp } from './sim/camps.js';
 import { CampMap } from './view/campmap.js';
 import { leaveWords } from './view/leave.js';
 import { CampWatch } from './view/campwatch.js';
+import { visibleOf } from './view/campframe.js';      // the camp framed whole and held still (iq-m5-285)
 import { campWatch, testRecord, CN_TEST } from './sim/campnight.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
@@ -764,11 +765,16 @@ function frame(now){
     townView.minLabelY = (hud.headerB || safeTop + 60) + 4; townView.maxLabelY = hud.footerT || 0; townView.avoid = hud.reserve || null; townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'camp'){                                // the forward camp (view/campmap.js): the guild's own, always open
     const C = theCamp(guild); if (C && (!campMap || campMap.id !== C.id || campMap.at !== C.at)){ campMap = new CampMap(C); campMap.at = C.at; campView.cam = null; }
-    if (C){ campMap.seenT = performance.now(); campMap.sync(guild); campMap.tick(guild, vdt); campView.tick(vdt); const cv = campMap.view(); cv.sky = skyAt(C.id); cv.ambient = daylight(hourF(), cv.sky); campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.avoid = hud.reserve || null; campView.drawLabels(ug, k, ui.width); }
+    if (C){ campMap.seenT = performance.now(); campMap.sync(guild); campMap.tick(guild, vdt); campView.tick(vdt); const cv = campMap.view(); { const F = campMap.cc.step(campMap.id + ':' + campMap.at, campMap.d, campMap.buildings, cv.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.camp, performance.now()); cv.cam = F.cam; if (F.z != null && Math.abs(F.z - zoomC.camp) > 1e-3 && !pinch){ zoomT.camp = zoomC.camp = F.z; } }      /* framed as the camp by the road is (view/campframe.js, iq-m5-285) */ cv.sky = skyAt(C.id); cv.ambient = daylight(hourF(), cv.sky); campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.avoid = hud.reserve || null; campView.drawLabels(ug, k, ui.width); }
+    else if (campMap && !campMap.packed && performance.now() - (campMap.seenT || 0) < 1500){      // packing up for good while watched: struck on screen, then off along the road (view/campmap.js packTick, iq-m5-285)
+      campMap.seenT = performance.now(); if (campMap.packTick(vdt)) campMap.packed = true; campView.tick(vdt); const cv = campMap.view(); cv.sky = skyAt(campMap.place); cv.ambient = daylight(hourF(), cv.sky);
+      { const F = campMap.cc.step(campMap.id + ':' + campMap.at, campMap.d, campMap.buildings, cv.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.camp, performance.now()); cv.cam = F.cam; }
+      campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.avoid = hud.reserve || null; campView.drawLabels(ug, k, ui.width); }
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); } hud.tagHits = [];
   } else if (mode === 'bivouac'){                            // the Company's own camp by the road or at a dungeon (view/campwatch.js)
     bivouac.seenT = performance.now(); const sr = bivouac.sync(guild);
     if (sr){ bivouac.tick(guild, vdt); bivView.tick(vdt); const R0 = bivouac.W.rec, L = R0.land, sky = CN_TEST.rec ? Object.assign(asMix({k: L.wx === 'snow' ? 'rain' : L.wx, sev: L.sev}), {precip: L.wx === 'snow' ? 2 : 0}) : skyAt(null, [R0.pt[0], R0.pt[1], L.region]), v = bivouac.view(guild, sky, daylight(hourF(), sky));      // (the sky where the camp stands: snow or sleet by the map's month, view/wxmix.js)
+      { const F = bivouac.cc.step(bivouac.key, sr.d, bivouac.buildings, v.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.bivouac, performance.now()); v.cam = F.cam; if (F.z != null && Math.abs(F.z - zoomC.bivouac) > 1e-3 && !pinch){ zoomT.bivouac = zoomC.bivouac = F.z; } }      // the camp framed whole and held still (view/campframe.js, iq-m5-285)
       bivView.draw(wg, v, 1, vt); bivView.minLabelY = (hud.headerB || safeTop + 60) + 4; bivView.maxLabelY = hud.footerT || 0; bivView.avoid = hud.reserve || null; bivView.drawLabels(ug, k, ui.width); }
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); if (hud.modal && hud.modal.k === 'bivouac'){ hud.open({k: 'realm'}); hud.note = {text: 'The Company has struck camp and moved on.', t: 0}; } }
     hud.tagHits = [];
@@ -912,7 +918,7 @@ function move(ev){
   if (pinch && pts.size === 2){ const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, md = pinch.mode, sc0 = dev.ws * zoomC[md];
     // the map follows the fingers: their centre moves it, their spread zooms about it
     if (md !== 'run' && md !== 'scene') panMode(md, (mx - pinch.mx) * dev.dpr / sc0, (my - pinch.my) * dev.dpr / sc0);
-    pinch.mx = mx; pinch.my = my; focus[md] = [mx * dev.dpr, my * dev.dpr];
+    pinch.mx = mx; pinch.my = my; focus[md] = [mx * dev.dpr, my * dev.dpr]; if (md === 'bivouac') bivouac.cc.pinch(); else if (md === 'camp' && campMap) campMap.cc.pinch();      // (the player's own zoom kept in a camp, iq-m5-285)
     const z = clampZ(md, pinch.z * d / pinch.d); zoomAbout(md, z, mx * dev.dpr, my * dev.dpr); zoomT[md] = z;
     if (drag) drag.moved = 99; return; }
   if (pts.size > 1) return;
@@ -1105,7 +1111,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
     testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party && T.party.length ? T.party : Object.keys(guild.heroes).slice(0, 4));
       run = newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts)); run.ropts = opts; run.site = site.id; run.guildStart = gs;
-      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, get safeTop(){ return safeTop; }, get campMap(){ return campMap; }, get bivouac(){ return bivouac; }, campWatch: () => campWatch(guild), testCamp: o => { if (!o){ CN_TEST.rec = null; return null; } const r = testRecord(guild, o); bivouac.key = null; bivView.cam = null; hud.open({k: 'bivouac'}); return r; }, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud,
+      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, get safeTop(){ return safeTop; }, get campMap(){ return campMap; }, get bivouac(){ return bivouac; }, campWatch: () => campWatch(guild), strikeCamp: () => { if (!bivouac.run) return false; bivouac.forceStrike = true; return true; }, packCamp: () => { if (!campMap) return false; guild.realm.camp = null; return true; }, testCamp: o => { if (!o){ CN_TEST.rec = null; return null; } const r = testRecord(guild, o); bivouac.key = null; bivView.cam = null; hud.open({k: 'bivouac'}); return r; }, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud,
     // test harness (the UI audit, tools/startshots.cjs): the start page now, with this backdrop, these steps done and this account state; null closes it
     startTest: o => { if (!o){ START.on = false; START.test = false; START.bare = false; START.sc = null; START.pend = null; return null; }
       const info = Object.assign(startSummary(guild), o.info || {}); openStart(o.reason || 'cold', info); START.test = true; START.sc = null; START.pend = null; startInfo(info);

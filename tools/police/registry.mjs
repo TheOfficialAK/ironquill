@@ -115,6 +115,7 @@ import * as NC130 from './nightcamp130.mjs';
 import * as EPX from './epics.mjs';      // epic journeys, the engine and the pilot (iq-m5-187)      // camping inside a long dungeon, the grand guardians a tenth stronger (iq-m5-130)
 import * as S204 from './scenefix204.mjs';      // road scenes by the way the Company travels, business then a spread, "on the way" only on the way, words that fit the hand (iq-m5-196)
 import * as SC274 from './scenecam274.mjs';      // road scenes hold their frame: no following, never empty ground, a drag looks round (12 Nov 2026)
+import * as CP285 from './camp285.mjs';      // the camp framed, sleepers in their beds, sitters on their seats, the camp struck before they go (iq-m5-285)
 import * as WV275 from './weave275.mjs';      /* the final weave audit: every grade a rank opens charted and open, the map to browse holds still (iq-m5-275) */
 import * as FU155 from './furn155.mjs';      // every piece of furniture a person would use is used and drawn in use (iq-m5-155)
 import * as Q168 from './quarter168.mjs';      // life in the Guild Quarter: everyone's day (iq-m5-168)
@@ -186,6 +187,8 @@ export function registry(o = {}){
     ['world', 'fire on its source', () => A116.flames()], ['data', 'the audit\'s leftovers held', () => A116.leftovers()], ['live', 'never a white-out in a fight', () => A116.washout()],
     ['data', 'every grade a rank opens is charted and open (iq-m5-275)', () => WV275.data()], ['static', 'the map to browse holds still (iq-m5-275)', () => WV275.statics()],
     ['static', 'road scenes hold their frame', () => SC274.statics()], ['tools', 'road scenes hold their frame: every scene in the browser', () => SC274.tools()],
+    ['static', 'camps: sleepers at their beds, sitters on their seats, struck and framed (iq-m5-285)', () => CP285.statics()], ['world', 'sleepers in their beds, every bed and facing (iq-m5-285)', () => CP285.sleepers()], ['world', 'sitters on their seats, every seat and facing (iq-m5-285)', () => CP285.seats()],
+    ['data', 'the camp framed on the phones and held still (iq-m5-285)', () => CP285.frames()], ['sim', 'the camp struck before they go (iq-m5-285)', () => CP285.strikes()], ['tools', 'the camp framed in the browser (iq-m5-285)', () => CP285.tools()],
     ['data', 'road scenes by the way of travel, words that fit the hand', () => S204.data()], ['sim', 'road events on the leg they were staged for', () => S204.sim({days: quick ? 14 : 30, guilds: quick ? 1 : 2})], ['live', 'town life: business, then a spread', () => S204.live({secs: quick ? 70 : 120})],
     ['data', 'camps, the build queue, loans: rules and words', () => C144.data()], ['sim', 'the build queue and loans over weeks', () => C144.sim({days: quick ? 40 : 70, guilds: quick ? 1 : 2, ldays: quick ? 12 : 24})], ['live', 'sleepers in every camp', () => C144.live({secs: quick ? 30 : 60})],
     ['data', 'epic journeys: the epics, words, tips, the director', () => EPX.data()], ['static', 'epic journeys: the game waits, held, saved', () => EPX.stat()], ['live', 'epic journeys: the pilot played to its end', () => EPX.live({quick})],

@@ -1,0 +1,19 @@
+/* How a sleeper lies in a bed (iq-m5-285, the user, 13 Nov: "if you see the beds, they are clipping into it and not
+   really 'in the bed'"). A bed {cx, cy, dx, dy, type} (src/world/catalogue.js inside3d, or a camp's own spot) is two cells
+   long from its pillow (the -d end, where its model's head is) to its foot (+d); the sleeper lies along it from the
+   pillow to the foot, on its mattress at its height (LIE, pixels), and the blanket is laid over them from the chest down.
+   The order a frame draws them in: the bed's base (its 3D model, its own place in the depth order: bedModelKey), then the
+   sleeper (just after it: sleeperKey), then the blanket, drawn with the sleeper; never the figure over the bed's far end,
+   beside it or under it. Pure numbers, no drawing (view/world.js sleeper draws by them; tools/police/sleepers285.mjs
+   checks them for every bed and facing). */
+export const LIE = {bed: 12.4, cot: 11.8, bedroll: 3, couch: 16, litter: 5, leanto: 3};
+export const BED_LAY = {head: -.72, foot: .66, blanket: [-.22, .86], half: .33, after: .52};      // along the bed from its middle (u), the blanket's span, its half width, the sleeper's order past the bed's middle
+/* the bed's footprint in cells: its two cells along d (one across) */
+export function bedFoot(b){ const ax = Math.abs(b.dx || 0), ay = Math.abs(b.dy || 0); return {x0: b.cx - .5 - ax/2, y0: b.cy - .5 - ay/2, w: 1 + ax, h: 1 + ay}; }
+/* the bed's model in the depth order, as view/world.js draws a one- or two-cell 3D thing (base + w + h - 1 - .01) */
+export function bedModelKey(b){ const F = bedFoot(b); return Math.round(F.x0) + Math.round(F.y0) + F.w + F.h - 1 - .01; }
+/* the sleeper's place in the order: just after the bed's model */
+export const sleeperKey = b => b.cx + b.cy + BED_LAY.after;
+/* where the sleeper lies, in cells: the head on the pillow, the feet towards the foot, the blanket's four corners */
+export function lieLine(b){ const at = u => [b.cx + b.dx*u, b.cy + b.dy*u], px = -b.dy*BED_LAY.half, py = b.dx*BED_LAY.half, q = (u, w) => [b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w], [u0, u1] = BED_LAY.blanket;
+  return {head: at(BED_LAY.head), foot: at(BED_LAY.foot), blanket: [q(u0, -1), q(u0, 1), q(u1, 1), q(u1, -1)], z: (LIE[b.type] || 12)}; }
