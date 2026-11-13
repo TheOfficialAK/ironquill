@@ -32,6 +32,8 @@ import { SEASON, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { drawCliff } from './cliffart.js';
 import { marginOf, marginSprite } from './margin.js';
 import { fxFrame, fxGovern } from './fxbudget.js';
+import { Q } from './quality.js';      // the battery saver (iq-m5-287)
+import { NUMS, dmgNum, healNum, numLook } from './floatnums.js';      // calmer numbers (iq-m5-287)
 const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling', 'f_autumn', 'f_autumn2']), treeHash = (x, y) => { const v = Math.sin(Math.floor(x)*12.9898 + Math.floor(y)*78.233)*43758.5453; return v - Math.floor(v); };
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
 import { rigDraw, ANIM, figureStill, viewFor } from './rig.js';
@@ -143,7 +145,15 @@ function cutWall(g, n, x, y, own){ g.save(); g.beginPath(); g.moveTo(x - 16, y +
   g.fillStyle = 'rgba(20,16,34,.35)'; for (let k = 0; k < 16; k += 2){ g.fillRect(x - 16 + k, T + 10 + (k >> 1), 2, 1); g.fillRect(x + k, T + 17 - (k >> 1), 2, 1); } }      // the shadow under its lip
 function cresset(g, x, y){ const X = Math.round(x), Y = Math.round(y - CUT); g.fillStyle = '#24222a'; g.fillRect(X - 1, Y + 1, 2, 5); g.fillRect(X - 3, Y - 1, 6, 2); g.fillStyle = '#4a4652'; g.fillRect(X - 3, Y - 1, 6, 1); }
 let LIGHT_ID = 0;
-const DYN_MAX = 8, BAKE_MS = 6;      // the soft light: moving lights shaped in full a frame, and the time a frame may spend baking lights that stay put
+const PROP_CULL = 96;      // how far off the screen a piece's anchor may stand and still be drawn (px, twice that below the foot: the tallest piece, a ship, stands 110 and a giant's 1.45 times that; iq-m5-287)
+/* a number twice the size (iq-m5-287, view/floatnums.js): the pixel letters drawn once into a small canvas at their own
+   size, with their shadow, and stamped at a whole-pixel scale, so they stay crisp; the last few kept */
+const BIGT = new Map();
+function bigText(g, text, x, y, col, sc){
+  const key = text + '|' + col; let c = BIGT.get(key);
+  if (!c){ const w = textWidth(text) + 2; c = document.createElement('canvas'); c.width = w; c.height = 10; T(c.getContext('2d'), text, w/2, 1, col, 'center', '#1a0e08'); if (BIGT.size > 48) BIGT.delete(BIGT.keys().next().value); BIGT.set(key, c); }
+  const s0 = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(x - c.width*sc/2), Math.round(y - (sc - 1)*8 - sc), c.width*sc, c.height*sc); g.imageSmoothingEnabled = s0; return c.width*sc; }
+const BAKE_MS = 6;      // the soft light: the time a frame may spend baking lights that stay put (the moving lights shaped in full a frame are view/quality.js's, iq-m5-287)
 /* the little stalls drawn as sprites in a town the Cult burned (iq-m5-035): two in three burn; each is drawn from its own
    sprite with the awning burned to a few ragged scraps (what is left darkened) and the rest charred in three tones */
 const stallBurns = p => /^f_stall/.test(p.type) && (Math.floor(p.x)*7 + Math.floor(p.y)*3) % 3 !== 0;
@@ -333,10 +343,10 @@ export class WorldView {
       if (foeIngest(e, this.fx, this.nums, run)) continue;
       if (powerIngest(e, this.fx, this.nums)) continue;      // a legendary power firing (iq-m5-199, view/powerfx.js)
       if (affixIngest(e, this.fx)) continue;      // a fight affix acting (iq-m5-170, view/affixfx.js)      // a foe's move: danger to the Company, or theirs (iq-m5-098, view/foefx.js)
-      if (e.type === 'dmg'){ if (this.nums.length > 9) this.nums.shift(); this.nums.push({x: e.x, y: e.y, t: 0, n: Math.round(e.n*(run.ns || 1)), crit: e.crit, blocked: e.blocked, team: e.team, kind: e.kind, dx: (Math.random() - .5)*22, dy: Math.random()*8}); hitFx(this.fx, e); }
+      if (e.type === 'dmg'){ const CA = this.casts || (this.casts = []), sk = CA.some(c => run.t - c.t < NUMS.skillFor && Math.abs(c.x - e.x) + Math.abs(c.y - e.y) < NUMS.skillNear); dmgNum(this.nums, e, run, sk); if (!e.immune && !e.image) hitFx(this.fx, e); }      // calmer numbers: hits on one target summed, weighed and never a 0 (view/floatnums.js, iq-m5-287)
       else if (e.type === 'levelup'){ const same = this.nums.find(n => n.lvl && n.lv === e.lv && n.t < .8);      // (several at once: one LEVEL over them all, not one stacked on each, iq-m5-116)
         if (same){ same.ids = same.ids || [same.id]; if (!same.ids.includes(e.id)) same.ids.push(e.id); } else this.nums.push({id: e.id, lv: e.lv, x: 0, y: 0, t: 0, n: 'LEVEL ' + e.lv, gold: true, lvl: true, dx: 0, dy: 26, follow: true, life: 2.2}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.6}); this.fx.push({k: 'ward', id: e.id, t: 0, life: .8}); }
-      else if (e.type === 'heal') { this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + Math.round(e.n*(run.ns || 1)), heal: true, dx: (Math.random() - .5)*10, dy: 0}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); }
+      else if (e.type === 'heal') { healNum(this.nums, e, run, {}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); }      // (view/foefx.js takes every heal first)
       else if (e.type === 'burst') this.fx.push({k: 'burst', x: e.x, y: e.y, t: 0, life: .45});
       else if (e.type === 'chain' || e.type === 'pull' || e.type === 'auramend') this.fx.push({k: e.type, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.type === 'chain' ? .35 : e.type === 'pull' ? .5 : .6, seed: Math.random()*9});      // the unlock ladder (iq-m5-077)
       else if (e.type === 'shrine') this.fx.push({k: 'shrinefx', x: e.x, y: e.y, ok: e.ok, t: 0, life: 1.4});
@@ -348,7 +358,7 @@ export class WorldView {
       else if (e.type === 'die') this.dead.set(e.id, 0);
       else if (e.type === 'smash'){ const parts = []; for (let i = 0; i < 9; i++) parts.push([(Math.random() - .5)*2.4, -1.2 - Math.random()*1.6, Math.random()]); this.fx.push({k: 'smash', x: e.x, y: e.y, t: 0, life: .6, parts, kind: e.kind}); }
       else if (e.type === 'dust' || e.type === 'rise'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: e.type, x: e.x, y: e.y, t: 0, life: e.type === 'rise' ? .9 : .8, parts}); }
-      else if (e.type === 'equip'){ const pf = pickupFx(e, run, this.seenDrops); if (pf) this.fx.push(pf); else this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.drop ? itemIcon(e.drop) : 'ic_' + e.ic, rar: e.rar}); this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + (e.n < 9.95 ? e.n : Math.round(e.n)) + '%', gold: true, dx: 0, dy: 10, follow: true}); }      // (the gain in the card's own number, iq-m5-170)      // a rare or finer piece is seen lying and picked up (view/floorloot.js, iq-m5-082)
+      else if (e.type === 'equip'){ const pf = pickupFx(e, run, this.seenDrops); if (pf) this.fx.push(pf); else this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.drop ? itemIcon(e.drop) : 'ic_' + e.ic, rar: e.rar}); if (e.n >= .05) this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + (e.n < 9.95 ? e.n : Math.round(e.n)) + '%', gold: true, dx: 0, dy: 10, follow: true}); }      // (the gain in the card's own number, iq-m5-170)      // a rare or finer piece is seen lying and picked up (view/floorloot.js, iq-m5-082)
       else if (e.type === 'loot'){ const pf = pickupFx(e, run, this.seenDrops); if (pf) this.fx.push(pf); }
       else if (e.type === 'supply' || e.type === 'use'){ if (e.k === 'torch') this.torchBy = e.id; this.fx.push({k: 'pop', x: e.x, y: e.y, t: 0, life: 1.1, ic: 'c_' + e.k}); }
       else if (e.type === 'pray') this.fx.push({k: 'pray', id: e.id, t: 0, life: 2.2});
@@ -374,10 +384,10 @@ export class WorldView {
         const txt = e.word ? e.word : e.kind === 'spot' ? (e.r === 20 ? 'SHARP EYES!' : 'SPOTTED IT') : e.r === 20 ? 'LUCKY! SHRUGS IT OFF' : e.r === 1 ? 'UNLUCKY! TAKES IT ALL' : e.ok ? 'RESISTS: HALF HURT' : 'CAUGHT';
         this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: txt, roll: true, ok: e.ok, nat: e.r === 20 || e.r === 1, dx: 0, dy: 20, follow: true, life: 1.4}); }
       else if (e.type === 'nerve') this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.out === 'courage' ? 'FINDS COURAGE!' : e.out === 'shaken' ? 'SHAKEN' : 'HOLDS FIRM', roll: true, ok: e.out !== 'shaken', nat: e.out === 'courage', dx: 0, dy: 22, follow: true, life: 1.8});      // the check of nerve, in plain words (sim/stress.js, iq-m5-190)
-      else if (e.type === 'skill'){ if (e.sid) spellIngest(e, this.fx, this.nums, run); else this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, dx: 0, dy: 12, follow: true, life: 1.3}); }      // every cast, its side told apart (iq-m5-098, view/spells.js)
-      else if (e.type === 'gold') this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + e.n + 'g', gold: true, dx: 0, dy: 0});
+      else if (e.type === 'skill'){ { const CA = this.casts || (this.casts = []); CA.push({t: run.t, x: e.tx != null ? e.tx : e.x, y: e.ty != null ? e.ty : e.y}); if (CA.length > 8) CA.shift(); }      /* (where a skill lands, so its blows are drawn big: view/floatnums.js) */
+        if (e.sid) spellIngest(e, this.fx, this.nums, run); else this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, dx: 0, dy: 12, follow: true, life: 1.3}); }      // every cast, its side told apart (iq-m5-098, view/spells.js)
+      else if (e.type === 'gold'){ if (e.n > 0) this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + e.n + 'g', gold: true, dx: 0, dy: 0}); }      // (never a +0g)
       else if (e.type === 'floor'){ this.floorKey = -1; this.cam = null; this.dead.clear(); }
-      else if (e.type === 'dmg' && e.immune){ this.nums.push({x: e.x, y: e.y, t: 0, n: 'IMMUNE', blocked: true, dx: (Math.random() - .5)*10, dy: 4}); }
     }
   }
   tick(dt){
@@ -396,7 +406,7 @@ export class WorldView {
     const shut = (x, y, w, h) => x < 0 || y < 0 || x + w > W || y + h > Hc || AV.some(q => x < q.x + q.w && q.x < x + w && y < q.y + q.h && q.y < y + h);
     const rec = (kind, x, y, w, h, text) => { if (REC) REC.push({kind, x, y, w, h, W, H: Hc, text}); };
     const keep = [];      // what speech must keep clear of (the user, 31 Oct): building and room plates, the Company's name tags
-    for (const l of this.labels) if (l.kind === 'text'){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; const lx = Math.round(l.x*k), ly = Math.round(l.y*k) - (l.up || 0), lw = T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');
+    for (const l of this.labels) if (l.kind === 'text'){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; const lx = Math.round(l.x*k), ly = Math.round(l.y*k) - (l.up || 0), lw = l.sc > 1 ? bigText(g, l.text, lx, ly, l.col, l.sc) : T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');      // (a big hit twice the size, iq-m5-287)
       if (l.hold) keep.push({x: lx - lw/2 - 2, y: ly - 2, w: lw + 4, h: 11}); }      // a level-up stays clear of speech
     g.globalAlpha = 1;
     // the Company's name tags: stacked upward when heroes stand close, so every name stays readable (front ones first)
@@ -727,7 +737,7 @@ export class WorldView {
     const BL = run.buildings || null, hid = d.hide || null;
     const ambS = (run.ambient || '').match(/\d+/g), sunK = ambS ? Math.max(.55, Math.min(1, (+ambS[0] + +ambS[1] + +ambS[2])/3/170)) : 1;      // by night the moon's shadow, fainter
     if (BL){ g.fillStyle = 'rgba(20,16,34,.2)';
-      for (const b of BL){ if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y); g.drawImage(sh.cv, Math.round(tx + sh.ox), Math.round(ty + sh.oy) - (b.heave || 0)); } continue; }      // a thing drawn in 3D brings its own shadow
+      for (const b of BL){ if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y), X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); if (X < W && Y < H && X + sh.cv.width > 0 && Y + sh.cv.height > 0) g.drawImage(sh.cv, X, Y); } continue; }      // a thing drawn in 3D brings its own shadow (only one on the screen is drawn, iq-m5-287)
         if (b.B.scar){ const [tx, ty] = S(b.x, b.y), sc = b.B.scar; g.drawImage(sc.cv, Math.round(tx + sc.ox), Math.round(ty + sc.oy)); }      // a burned house: scorched ground, ash, fallen timbers, puddles
         // its soft shadow along the sun and the contact shadow at its foot (view/buildart.js shadeOf; depth everywhere,
         // 30 Oct), fading with the building when it opens
@@ -801,6 +811,7 @@ export class WorldView {
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
     const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [];
     for (const p of propsOf(d, run)){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
+      { const u = (p.x - p.y)*TW + ox, v = (p.x + p.y)*TH + oy; if (u < -PROP_CULL || u > W + PROP_CULL || v < -PROP_CULL/2 || v > H + PROP_CULL*2) continue; }      /* (a piece off the screen is not drawn, nor its shadow: the Guild Quarter's grounds drew some 1,300 a frame, iq-m5-287) */
       if (p.type.startsWith('pz_')){ const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);
         add(p.x + p.y, () => p.type === 'pz_lever' ? drawLever(g, x, y, p.pulled || 0, now) : p.type === 'pz_sluice' ? drawSluice(g, x, y, (p.pulled || 0)*7) : p.type === 'pz_lamp' ? drawFloorLamp(g, x, y, p.pulled || 0, now) : p.type === 'pz_weight' ? drawWeight(g, x, y, p.pulled || 0) : drawStash(g, x, y, p.type === 'pz_stash_open'), [x - 10, y - 28, x + 10, y + 2]); continue; }      // (the epics' lamps and counterweights, E4)      // r3: drawn as its 3D model (src/world/catalogue.js as3d)
       // a pedestal shows its key only while the key is on it (the user's point 22, 31 Oct): a taken vault key leaves the
@@ -1023,13 +1034,13 @@ export class WorldView {
     // and every solid thing near a light throws a short soft shadow away from the strongest one or two lights that see
     // them (by day only the sun's own shadow, as ever)
     const shadeK = soft ? (!open ? 1 : Math.max(0, Math.min(1, (140 - dim)/50))) : 0;
-    const tS0 = performance.now();
+    const tS0 = performance.now(), QS = Q();
     if (shadeK > 0 && LS.length){
       const throwFrom = (ex, ey, sx, sy, by, len0, w, k) => { let b1 = null, i1 = 0, b2 = null, i2 = 0;
         for (const Lq of LS){ if (by != null && Lq.by === by) continue; const R = Lq.r/21, dx = ex - Lq.tx, dy = ey - Lq.ty, dd = dx*dx + dy*dy; if (dd >= R*R || dd < .03) continue;
           const I = Lq.a*falloff(Math.sqrt(dd)/R); if (I < .05 || I <= i2) continue; if (!sees(blocked, Lq.tx, Lq.ty, ex, ey)) continue;
           if (I > i1){ b2 = b1; i2 = i1; b1 = Lq; i1 = I; } else { b2 = Lq; i2 = I; } }
-        for (const [Lq, I, m] of [[b1, i1, 1], [b2, i2, .55]]){ if (!Lq) continue; const [lx, ly] = S(Lq.tx, Lq.ty); let ux = sx - lx, uy = sy - ly; const n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n;
+        for (const [Lq, I, m] of QS.shadows > 1 ? [[b1, i1, 1], [b2, i2, .55]] : [[b1, i1, 1]]){ if (!Lq) continue;      /* (the battery saver: from the strongest light alone, view/quality.js) */ const [lx, ly] = S(Lq.tx, Lq.ty); let ux = sx - lx, uy = sy - ly; const n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n;
           shadowBlob(g, sx, sy, ux, uy, len0*(.6 + Math.min(.9, Math.hypot(ex - Lq.tx, ey - Lq.ty)*.25)), w, shadeK*m*k*Math.min(1, I*1.6)); } };
       for (const e of run.heroes.concat(run.foes)){ if (e.kind === 'cage' || e.art || e.hidden || e.away || e.downed || e.alive === false) continue;
         const fo = run.foes.includes(e); if (fo && !foeOn(e)) continue;      /* (a foe the party does not see throws no shadow, iq-m5-281) */
@@ -1047,7 +1058,7 @@ export class WorldView {
     const liftK = .5 + .28*smoothK((165 - dim)/70),      // (eased with the light, iq-m5-094: it stepped at two moments of every dusk)
        lift = c => open ? c.replace(/\d+/g, v => Math.round(255 - (255 - +v)*liftK)) : c;
     // the soft light is laid in a smaller buffer (about 260 px across) and scaled up smoothly; the old light, full size
-    const lq = soft ? Math.max(1, Math.round(W/260)) : 1; let LL = L, lo = null;
+    const QQ = Q(), lq = soft ? Math.max(1, Math.round(W/260)) + QQ.lightStep : 1; let LL = L, lo = null;      /* (the battery saver a step coarser, view/quality.js, iq-m5-287) */
     if (lq > 1){ lo = this.lightLo || (this.lightLo = document.createElement('canvas')); const lw = Math.ceil(W/lq), lh = Math.ceil(H/lq); if (lo.width !== lw || lo.height !== lh){ lo.width = lw; lo.height = lh; } LL = lo.getContext('2d'); LL.setTransform(1/lq, 0, 0, 1/lq, 0, 0); }
     LL.globalCompositeOperation = 'source-over'; LL.fillStyle = lift(run.ambient || 'rgb(74,68,88)'); LL.fillRect(0, 0, W, H);
     LL.globalCompositeOperation = 'lighter';
@@ -1068,9 +1079,10 @@ export class WorldView {
     const olamp = (tx, ty, x, y, r, rBase, c, a, key, rad) => {
       if (x + r < 0 || x - r > W || y + r*.62 < 0 || y - r*.62 - WALL > H) return; if (!LIGHTCAST.on) return lamp(x, y, r, c, a);
       if (!key){ if (!soft) return shaped(L, tx, ty, x, y, r, rBase, c, a, null, S);
-        if (dyn >= DYN_MAX) return softPool(LL, x, y, r, c, a); const n = dyn++ === 0 && !open ? 5 : 3, qx = Math.round(tx*12)/12, qy = Math.round(ty*12)/12;      // rays cached by where the light stands, to a twelfth of a cell
-        const key = 'd' + d._lid + ':' + qx + ',' + qy + ':' + n + ':' + rad + ':' + rBase + ':' + Math.round(y - S(tx, ty)[1]), [fx, fy] = S(qx, qy), oy = y - S(tx, ty)[1];
-        return movingLight(LL, lightShapes(blocked, qx, qy, rBase/17, n, rad, key, n > 3 ? 96 : 64), key, (px, py) => { const [u, v] = S(px, py); return [u - fx, v - fy - oy]; }, WALL, x, y, r, rBase, c, a, .1); }
+        if (dyn >= QQ.dyn) return softPool(LL, x, y, r, c, a); const n = dyn++ === 0 && !open ? QQ.partyPts : 3, qx = Math.round(tx*QQ.quant)/QQ.quant, qy = Math.round(ty*QQ.quant)/QQ.quant;      // rays cached by where the light stands, to a twelfth of a cell (a sixth under the battery saver, view/quality.js)
+        const key = 'd' + d._lid + ':' + qx + ',' + qy + ':' + n + ':' + rad + ':' + rBase + ':' + QQ.rayK + ':' + Math.round(y - S(tx, ty)[1]), [fx, fy] = S(qx, qy), oy = y - S(tx, ty)[1];
+        const PD = globalThis.__IQ_LIGHT, td0 = PD ? performance.now() : 0, out = movingLight(LL, lightShapes(blocked, qx, qy, rBase/17, n, rad, key, Math.round((n > 3 ? 96 : 64)*QQ.rayK)), key, (px, py) => { const [u, v] = S(px, py); return [u - fx, v - fy - oy]; }, WALL, x, y, r, rBase, c, a, .1);
+        if (PD) PD.dyn = (PD.dyn || 0) + performance.now() - td0; return out; }      /* (tools: the moving lights' time) */
       const k = (soft ? 's' : '') + d._lid + ':' + key; let sp = SPR.get(k);
       if (sp){ SPR.delete(k); SPR.set(k, sp); }
       else { if (soft && bakeMs > BAKE_MS) return softPool(LL, x, y, r, c, a*.8);
@@ -1124,7 +1136,7 @@ export class WorldView {
     const g0 = g, again = (q, f, FF) => { const nl = this.labels.length, nf = FLK ? FLK.cur.length : 0; g = q; try { if (FF){ q.save(); q.globalAlpha *= .38; f(); q.restore(); } else f(); } finally { g = g0; this.labels.length = nl; if (FLK) FLK.cur.length = nf; } };
     for (const [k, f, box, m] of D){ if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
       if (UL && (m || box && !box.many)){ if (m && m.li >= 0) notePerson(UL, q => again(q, f, FF), m); else { const ob = m ? m.ob || m.box : box; if (coversOne(UL, ob)) noteCover(UL, q => again(q, f, FF), ob); } } }
-    const tM0 = performance.now(); if (UL) finishUnitLight(UL); this.litApart = UL ? UL.seq.filter(q => !q.cover).map(q => q.id) : [];      // (tools: who was lit as a whole this frame)
+    const tM0 = performance.now(); if (UL) finishUnitLight(UL); { const PU = globalThis.__IQ_LIGHT; if (PU) PU.ul = (PU.ul || 0) + performance.now() - tM0; } this.litApart = UL ? UL.seq.filter(q => !q.cover).map(q => q.id) : [];      // (tools: who was lit as a whole this frame)
 
     // the people lit apart laid over the light, only over the part of the screen where they are (UL.R): there the smaller
     // buffer is first scaled up into the full one (a margin of its texels round it, so it joins the rest without a seam),
@@ -1235,9 +1247,9 @@ export class WorldView {
     if (!run.home) fxGovern(g, !!run.inFight);      // the budget damped if a fight's frame still runs bright (view/fxbudget.js, iq-m5-122)
     // floating numbers and speech bubbles
     for (const n of this.nums){ if (n.follow && n.ids && n.ids.length > 1){ const es = run.heroes.filter(h => n.ids.includes(h.id)); if (es.length){ n.x = es.reduce((a, h) => a + h.x, 0)/es.length; n.y = Math.min(...es.map(h => h.y)); } } else if (n.follow){ const e = (n.foe ? run.foes : run.heroes).find(h => h.id === n.id) || (run.qnpc && run.qnpc.id === n.id ? run.qnpc : null); if (e){ n.x = e.x; n.y = e.y; } }
-      const L = n.life || .9, [x, y] = S(n.x, n.y); const up = (n.roll ? Math.min(n.t, .4) : n.t) * 26 + (n.dy || 0), a = n.t > L - .3 ? 1 - (n.t - (L - .3))/.3 : 1; g.globalAlpha = Math.max(0, a);
+      const L = n.life || .9, [x, y] = S(n.x, n.y); const up = (n.roll ? Math.min(n.t, .4) : n.dmg || n.heal ? (n.t < .8 ? n.t : .8 + (n.t - .8)*.35) : n.t) * 26 + (n.dy || 0), a = n.t > L - .3 ? 1 - (n.t - (L - .3))/.3 : 1; g.globalAlpha = Math.max(0, a);
       const col = n.col ? n.col : n.skill ? '#8fd0ff' : n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
-      this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a), hold: !!n.lvl}); g.globalAlpha = 1; }
+      const NL = numLook(n); this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked && !n.wordOf ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a)*NL.a, hold: !!n.lvl, sc: NL.sc}); g.globalAlpha = 1; }      // (a big hit twice the size, a small one fainter: view/floatnums.js)
     // vignette (dungeons and raids)
     if (!open){ const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, d.under ? 'rgba(22,18,17,.85)' : 'rgba(7,6,10,.85)');      /* (underground in a scene the dark is the rock's, never the page's black: iq-m5-122) */ g.fillStyle = v; g.fillRect(0, 0, W, H); }
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits
