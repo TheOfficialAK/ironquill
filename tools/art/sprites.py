@@ -755,6 +755,7 @@ exec(open('/home/claude/ironquill/tools/art/gear182.py').read())    # the generi
 exec(open('/home/claude/ironquill/tools/art/armour242.py').read())  # armour by type: bodies, helms, gloves and boots for every calling (iq-m5-242), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/sets217.py').read())    # the item sets' trims, icons and floor sprites (iq-m5-217), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/backs238.py').read())   # a champion's crown seen from behind (iq-m5-261), last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/beasts277.py').read())  # the great beasts at their own sizes (iq-m5-277, M6.2), last so nothing moves
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}

@@ -79,7 +79,7 @@ export const liveBeasts = g => ((g.realm && g.realm.beasts && g.realm.beasts.lis
 export const beastById = (g, id) => ((g.realm && g.realm.beasts && g.realm.beasts.list) || []).find(b => b.id === id) || null;
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 const logB = (g, text) => { const B = fixBeasts(g); B.log.push({day: dayNo(g), text}); if (B.log.length > 24) B.log.splice(0, B.log.length - 24); };
-const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1), rn = k => (REGIONS[k] ? REGIONS[k].name : 'the wilds').replace(/^The /, 'the ');
 const tierOpen = (g, tier) => rankIndex(g.realm.rank || 'F') >= rankIndex(TIERS[tier].rank);
 export const beastName = b => KINDS[b.kind].name + (b.learned ? (b.learned > 1 ? ', thrice-come' : ', come again') : '');
 
@@ -116,14 +116,14 @@ function spawn(g, day, r){
   const b = {id: ++B.n, kind, tier: K.tier, born: day, region, since: day, stay: r.int(BEAST.stay[0], BEAST.stay[1]), next: day + r.int(BEAST.hop[0], BEAST.hop[1]), phase: 'roam', near: H0.near,
     from: H0.pt.slice(), to: H0.pt.slice(), t0: t, t1: t, trail: [H0.pt.slice()], burned: [], learned: P ? kn.learned || 1 : 0, answer: P ? kn.answer || null : null, remember: 0, tries: 0, passed: false, offered: 0};
   B.list.push(b); B.pending = null; B.lastKind = kind;
-  const where = placeById(H0.near), text = `${b.learned ? 'Another of its kind, and wiser for the last: ' : ''}${cap(beastName(b))} is seen in ${REGIONS[region].name}, near ${where ? where.name : 'the roads'}: ${K.what}. Roads close round it; the guilds of the realm talk of nothing else.`;
+  const where = placeById(H0.near), text = `${b.learned ? `Another of its kind is seen, wiser for the last (${beastName(b)}),` : `${cap(beastName(b))} is seen`} in ${rn(region)}, near ${where ? where.name : 'the roads'}: ${K.what}. Roads close round it; the guilds of the realm talk of nothing else.`;
   feed(g, text, {beast: b.id, bad: true}); logB(g, text);
 }
 function roamDay(g, b, day, r){
   const t = g.clock || 0;
   if (b.hunted) return;      // brought to bay: it waits for the hunters (choice 10)
   if (b.phase === 'journey'){ if (t < b.t1) return; b.phase = 'roam'; b.region = b.dest; b.since = day; b.stay = r.int(BEAST.stay[0], BEAST.stay[1]); b.next = day + r.int(BEAST.hop[0], BEAST.hop[1]); b.offered = 0;
-    feed(g, `${cap(beastName(b))} has come into ${REGIONS[b.region].name}, near ${(placeById(b.near) || {}).name || 'the roads'}.`, {beast: b.id, bad: true}); return; }
+    feed(g, `${cap(beastName(b))} has come into ${rn(b.region)}, near ${(placeById(b.near) || {}).name || 'the roads'}.`, {beast: b.id, bad: true}); return; }
   // its haunt: a farmstead burned, now and then a village fallen on (watched from the realm card)
   const P = placeById(b.near);
   if (r() < BEAST.farm){ const p = beastPt(g, b), q = [Math.round(p[0] + r.range(-40, 40)), Math.round(p[1] + r.range(-30, 30))]; b.burned.push({pt: q, day}); if (b.burned.length > 8) b.burned.shift();
@@ -135,7 +135,7 @@ function roamDay(g, b, day, r){
   // the next haunt, or a journey to the next region
   if (day - b.since >= b.stay){ const out = NEIGHBOURS[b.region].filter(k => b.tier !== 'lesser' || !NORTH.has(k)), dest = out.length ? r.pick(out) : b.region, H1 = haunt(dest, r), p = beastPt(g, b);
     Object.assign(b, {phase: 'journey', dest, from: p, to: H1.pt, near: H1.near, t0: t, t1: t + r.int(BEAST.journey[0], BEAST.journey[1])*DAY}); b.trail.push(H1.pt.slice()); if (b.trail.length > 10) b.trail.shift();
-    feed(g, `${cap(beastName(b))} leaves ${REGIONS[b.region].name}, travelling towards ${REGIONS[dest].name}. Travellers on that road turn back.`, {beast: b.id}); return; }
+    feed(g, `${cap(beastName(b))} leaves ${rn(b.region)}, travelling towards ${rn(dest)}. Travellers on that road turn back.`, {beast: b.id}); return; }
   if (day >= b.next){ const H1 = haunt(b.region, r), p = beastPt(g, b); Object.assign(b, {from: p, to: H1.pt, near: H1.near, t0: t, t1: t + .5*DAY, next: day + r.int(BEAST.hop[0], BEAST.hop[1])}); b.trail.push(H1.pt.slice()); if (b.trail.length > 10) b.trail.shift(); }
 }
 /* the realm's other guilds (8b): only after about two weeks, or once you let it go; about one hunt in four brings it down */
@@ -144,9 +144,9 @@ function rivalDay(g, b, day, r){
   if (!rivalsMay(g, b) || r() >= BEAST.rivalTry) return;
   const L = ((g.realm.rivals || {}).list || []).filter(q => q.alive && !q.cult && (q.heroes || []).length && rankIndex(q.rank || 'F') >= rankIndex(TIERS[b.tier].rank) - 1);
   if (!L.length) return; const q = r.pick(L), won = r() < BEAST.rivalWin, heroes = (q.heroes || []).slice().sort((a, c) => (c.lv || 1) - (a.lv || 1)).slice(0, 4);
-  b.tries++; const lead = heroes[0] || {cls: 'knight'}, nm = cap(beastName(b));
+  b.tries++; const lead = heroes[0] || {cls: 'knight'}, nm = beastName(b);
   noteBeyond(g, {kind: 'beasthunt', seed: hashSeed('beasthunt', b.id, day) >>> 0, beast: b.kind, rival: q.name, party: heroes.map((h, i) => ({name: h.name || `${q.name.replace(/^The /, '')} ${['captain', 'blade', 'archer', 'sister'][i]}`, cls: h.cls, lv: h.lv || 1})),
-    lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: {terrain: 'farm', region: b.region}, where: (placeById(b.near) || {}).name || REGIONS[b.region].name, sub: `${q.name} hunt ${KINDS[b.kind].name}`,
+    lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: {terrain: 'farm', region: b.region}, where: (placeById(b.near) || {}).name || rn(b.region), sub: `${q.name} hunt ${KINDS[b.kind].name}`,
     line: won ? `${q.name} brought down ${KINDS[b.kind].name}.` : `${q.name} went after ${KINDS[b.kind].name} and were driven off.`});
   if (!won){ const t = `${q.name} went after ${KINDS[b.kind].name} near ${(placeById(b.near) || {}).name || 'the roads'} and were driven off, carrying their wounded.`; rivalDeed(g, q, t, false); feed(g, t, {beast: b.id}); logB(g, t); return; }
   // a rival's kill: gone, and its kind will be back wiser (the next of it learns how this one fell)
@@ -255,7 +255,7 @@ function beastEnd(g, H, won, res){
   b.gone = {day, by: 'you'}; B.slain.push({day, kind: b.kind, name: K.name, by: 'you', near: P ? P.name : null, names: H.names.slice()}); B.next = day + rng(hashSeed('beastnext', R.seed, day)).int(BEAST.every[0], BEAST.every[1]);
   markDeed(g, 'beast_' + b.tier); const F = fixFame(g); (F.beasts || (F.beasts = [])).push({day, name: K.name, near: P ? P.name : null, by: H.names.slice(0, 6)});
   if (b.kind === 'dragon'){ const E = fixEnd(g); if (E) E.bossSlain = day; }
-  const t = `${cap(nm)} is dead, brought down near ${P ? P.name : 'its haunt'}! Its head goes to the hall, ${it.name} to the guild, and every town of ${REGIONS[b.region].name} drinks to the «G».`;
+  const t = `${cap(nm)} is dead, brought down near ${P ? P.name : 'its haunt'}! Its head goes to the hall, ${it.name} to the guild, and every town of ${rn(b.region)} drinks to the «G».`;
   feed(g, t, {beast: b.id, good: true}); logB(g, t); return {won: true, text: t, item: it, renown: rn, gold}; }
 
 /* ------------------------------------------------------------------ giant bosses beyond a cleared dungeon (choice 12) */
@@ -325,7 +325,7 @@ export function beastsOnMap(g){ return liveBeasts(g).map(b => ({id: b.id, kind: 
 /* a beast's card (the realm map's tap, view/beastsheet.js) */
 export function beastLines(g, b){ const K = KINDS[b.kind], P = placeById(b.near), day = dayNo(g), out = [];
   out.push(`${cap(K.what)}.`);
-  out.push(onJourney(g, b) ? `On the move from ${REGIONS[b.region].name} towards ${REGIONS[b.dest].name}.` : `Haunting the country round ${P ? P.name : 'the roads'}, in ${REGIONS[b.region].name}; the roads near it are shut.`);
+  out.push(onJourney(g, b) ? `On the move from ${rn(b.region)} towards ${rn(b.dest)}.` : `Haunting the country round ${P ? P.name : 'the roads'}, in ${rn(b.region)}; the roads near it are shut.`);
   out.push(b.hunted ? 'The Company is hunting it.' : rivalsMay(g, b) ? 'Other guilds are hunting it too.' : `The guild has the first chance at it for about ${Math.max(1, BEAST.rivalAfter - (day - b.born))} more days.`);
   if (b.learned) out.push('It has learned from the last of its kind to fall.'); if (b.remember) out.push('It remembers the Company.');
   return out; }
