@@ -1,73 +1,605 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 workers). Tier: smoke. Layers: static, data, world (quick). 168 checks.
+Build `iq-m5-277`, 2026-11-13 12:24 UTC, 5854 s (16659 s of checks across 3 workers). Tier: touched. Layers: static, data, world, sim, live (quick). 281 checks.
 
-**5 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **3 warnings** · 266 notes · 0 proposals.
+**1 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **114 warnings** · 459 notes · 0 proposals.
 
-**The run fails:** 5 errors not in the baseline.
+**The run fails:** 1 error not in the baseline.
 
 ## Errors
 
-- **monbacks** · The monster look "mg_gb_ossuary" has no back drawn ("mg_gb_ossuary_bk"): seen walking away it is drawn from its front.  
-  _check:_ data:monster backs (iq-m5-209)  
-  _where:_ tools/art/monbacks209.py
-- **monbacks** · The monster look "mg_gb_ash" has no back drawn ("mg_gb_ash_bk"): seen walking away it is drawn from its front.  
-  _check:_ data:monster backs (iq-m5-209)  
-  _where:_ tools/art/monbacks209.py
-- **monbacks** · The monster look "mg_gb_mountain" has no back drawn ("mg_gb_mountain_bk"): seen walking away it is drawn from its front.  
-  _check:_ data:monster backs (iq-m5-209)  
-  _where:_ tools/art/monbacks209.py
-- **monbacks** · The monster look "mg_gb_root" has no back drawn ("mg_gb_root_bk"): seen walking away it is drawn from its front.  
-  _check:_ data:monster backs (iq-m5-209)  
-  _where:_ tools/art/monbacks209.py
-- **monbacks** · The monster look "mg_gb_engine" has no back drawn ("mg_gb_engine_bk"): seen walking away it is drawn from its front.  
-  _check:_ data:monster backs (iq-m5-209)  
-  _where:_ tools/art/monbacks209.py
+- **pace** · The pace has drifted past 15% from main (137f744): seed 4100: lv40 was never reached on main, now 495.  
+  _check:_ sim:the pace guard  
+  _where:_ tools/police/pace.json  
+  _fix:_ A change to the pace needs the user's sign-off; if it is agreed, store the new values with node tools/paceguard.mjs --store.
 
 ## Warnings
 
 - **handbook** · The page "Time, speed and time away": WHAT YOU DO is 433 letters (at most 330: concise).  
   _check:_ data:how and the handbook  
   _where:_ src/view/handbook.js
+- **language** · Stagey phrasing nobody uses: 1 in 4252 lines heard (in situations; node tools/talkaudit114.mjs --examples=4 lists them).  
+  _check:_ sim:language: natural talk  
+  _where:_ src/sim/voices.js, src/sim/talk.js, src/sim/mood.js, src/sim/chitchat.js  
+  _fix:_ The rule: natural talk (3 Nov).
+- **language** · A voice's stamp again within a few lines: 2 in 4252 lines heard (in dungeon; node tools/talkaudit114.mjs --examples=4 lists them).  
+  _check:_ sim:language: natural talk  
+  _where:_ src/sim/voices.js, src/sim/talk.js, src/sim/mood.js, src/sim/chitchat.js  
+  _fix:_ The rule: natural talk (3 Nov).
+- **progress** · lowkings (seed 5365): nothing new for a quarter of an hour, so the way on was forced (rung 1) on floor 1 at 164 s (goal explore).  
+  _check:_ live:contracts with five and six  
+  _where:_ src/sim/progress.js  
+  _fix:_ the last resort played: find what held the party
+- **progress** · kingsgrave (seed 7331): nothing new for a quarter of an hour, so the way on was forced (rung 1) on floor 3 at 926 s (goal none).  
+  _check:_ live:nobody stands about (iq-m5-204)  
+  _where:_ src/sim/progress.js  
+  _fix:_ the last resort played: find what held the party
+- **progress** · ashfen (seed 1183): nothing new for a quarter of an hour, so the way on was forced (rung 1) on floor 1 at 331 s (goal puzzle).  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/progress.js  
+  _fix:_ the last resort played: find what held the party
+- **progress** · ashfen (seed 1183): nothing new for a quarter of an hour, so the way on was forced (rung 2) on floor 1 at 350 s (goal none).  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/progress.js  
+  _fix:_ the last resort played: find what held the party
+- **progress** · ashfen (seed 1183): nothing new for a quarter of an hour, so the way on was forced (rung 3) on floor 1 at 369 s (goal puzzle).  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/progress.js  
+  _fix:_ the last resort played: find what held the party
+- **progress** · ashfen (seed 1183): nothing new for a quarter of an hour, so the way on was forced (rung 4) on floor 1 at 393 s (goal puzzle).  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/progress.js  
+  _fix:_ the last resort played: find what held the party
+- **progress** · quietbells (seed 1305): nothing new for a quarter of an hour, so the way on was forced (rung 1) on floor 2 at 406 s (goal none).  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/progress.js  
+  _fix:_ the last resort played: find what held the party
+- **progress** · sumps (seed 2516): nothing new for a quarter of an hour, so the way on was forced (rung 1) on floor 1 at 165 s (goal push).  
+  _check:_ live:the watchdog never skips ahead (iq-m5-257)  
+  _where:_ src/sim/progress.js  
+  _fix:_ the last resort played: find what held the party
+- **progress** · sumps (seed 2516): nothing new for a quarter of an hour, so the way on was forced (rung 1) on floor 1 at 251 s (goal push).  
+  _check:_ live:the watchdog never skips ahead (iq-m5-257)  
+  _where:_ src/sim/progress.js  
+  _fix:_ the last resort played: find what held the party
+- **progress** · sumps (seed 2516): nothing new for a quarter of an hour, so the way on was forced (rung 2) on floor 1 at 271 s (goal push).  
+  _check:_ live:the watchdog never skips ahead (iq-m5-257)  
+  _where:_ src/sim/progress.js  
+  _fix:_ the last resort played: find what held the party
+- **progress** · sumps (seed 2516): nothing new for a quarter of an hour, so the way on was forced (rung 3) on floor 1 at 299 s (goal stairs).  
+  _check:_ live:the watchdog never skips ahead (iq-m5-257)  
+  _where:_ src/sim/progress.js  
+  _fix:_ the last resort played: find what held the party
+- **progress** · sumps (seed 2516): nothing new for a quarter of an hour, so the way on was forced (rung 4) on floor 1 at 324 s (goal none).  
+  _check:_ live:the watchdog never skips ahead (iq-m5-257)  
+  _where:_ src/sim/progress.js  
+  _fix:_ the last resort played: find what held the party
 - **rules** · early-ideas: Not built yet: enemies that adapt (a design for sign-off first, with M6), the Ascension I quest (with Ascension), Hollow Rifts, guild raids and mythic grades (M6), the Hollow Descent (after the end game).  
   _check:_ static:the rules ledger  
   _where:_ tools/police/rules.mjs
 - **rules** · m6-sooner: M6: signed off 13 Nov (docs/designs/m6-design.html); M6.2, the great beasts from rank D, built in iq-m5-277; raiding rival halls from rank C is M6.1's, the rest M6.3 to M6.6.  
   _check:_ static:the rules ledger  
   _where:_ tools/police/rules.mjs
+- **scenes** · Scene harbourtoll ended with a foe still standing and not running. (seen 3 times)  
+  _check:_ live:road scenes  
+  _where:_ scene harbourtoll (greed), party: no founders
+- **stillness** · catacombs (seed 8102): Barrow-wight (mon), a foe, stood still in a fight for over 6 s with no reason on floor 2 at 418 s, at 17.3,10.2 (and 3 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:contracts against the new families  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason unaware; goal push at 13,55.5
+- **stillness** · lowkings (seed 8104): Ashith the Unbound (boss), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 2491 s, at 60,20.3. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:contracts against the new families  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 61,26.5
+- **stillness** · ashfen (seed 8103): Ashgath the Gutter-King (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 217 s, at 6.3,46.7 (and 7 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:contracts against the new families  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 9,41.5
+- **stillness** · quietbells (seed 8105): Vulzul the Giant-Jarl (boss), a foe, stood still in a fight for over 6 s with no reason on floor 6 at 3112 s, at 71.5,68.5. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:contracts against the new families  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 71,72
+- **stillness** · quietbells (seed 905): Halvul the Barrow Boar (boss), a foe, stood still in a fight for over 6 s with no reason on floor 6 at 3870 s, at 67.5,67.8 (and 12 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the callings in a fight  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 65,76
+- **stillness** · catacombs (seed 915): Ashzul the Bone Lord (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 3 at 2157 s, at 36.5,46.5 (and 11 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the callings in a fight  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal arena at 41,50.5
+- **stillness** · ashfen (seed 8359): Ashzul the Old Bear of the Barrows (boss), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 1988 s, at 13,25.4. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:floor loot never left or taken twice  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason stunned; goal arena at 9,26.5
+- **stillness** · lowkings (seed 8412): Vulra the Moon-Eater (boss), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 2434 s, at 10.1,37.6 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:floor loot never left or taken twice  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":false,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 10,37
+- **stillness** · quietbells (seed 8465): Halvul the Barrow Boar (boss), a foe, stood still in a fight for over 6 s with no reason on floor 6 at 3731 s, at 12.3,57.5 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:floor loot never left or taken twice  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal arena at 13,55.5
+- **stillness** · hollowmere (seed 8518): Ulith the Howler in the Dark (boss), a foe, stood still in a fight for over 6 s with no reason on floor 7 at 5914 s, at 24.4,79.4 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:floor loot never left or taken twice  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":false,"aware":true,"doing":null,"scene":null}; last reason swinging; goal arena at 27,80.5
+- **stillness** · ashencourt (seed 8571): Ulek the Ember Prophet (boss), a foe, stood still in a fight for over 6 s with no reason on floor 7 at 4510 s, at 53.3,21.5. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:floor loot never left or taken twice  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 51.5,22.5
+- **stillness** · ash (seed 8624): Vampiric cave troll (mon), a foe, stood still in a fight for over 6 s with no reason on floor 6 at 4053 s, at 55.6,91.7 (and 2 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:floor loot never left or taken twice  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason unaware; goal none
+- **stillness** · mirefane (seed 5158): Tharvul the Brood Mother (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 2313 s, at 8.3,19.7 (and 2 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:contracts with the ladder  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 11,15.5
+- **stillness** · blackpyre (seed 5160): Skethune the Dung-King (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 2 at 532 s, at 74.7,57.3. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:contracts with the ladder  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 72,62.5
+- **stillness** · quietbells (seed 1830): Halvul the Barrow Boar (boss), a foe, stood still in a fight for over 6 s with no reason on floor 3 at 1072 s, at 34.8,52.5 (and 8 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:gear G3: every power in a fight  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":false,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 36.5,51.5
+- **stillness** · gloamfen (seed 1840): Tharmor the Charnel Brute (boss), a foe, stood still in a fight for over 6 s with no reason on floor 3 at 2026 s, at 40.3,60.8 (and 2 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:gear G3: every power in a fight  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 36,60
+- **stillness** · lowkings (seed 1870): Vulra the Moon-Eater (boss), a foe, stood still in a fight for over 6 s with no reason on floor 3 at 2378 s, at 17.6,13.5 (and 3 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:gear G3: every power in a fight  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason stunned; goal arena at 21,14.5
+- **stillness** · bell (seed 19763): Halra the Last Sexton (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 2 at 734 s, at 60.7,27.3. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:stress in contracts: no Shaken past its camp (iq-m5-190)  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 59,28.5
+- **stillness** · kingsroad (seed 19765): Vulkka the Lantern Lich (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 3 at 2145 s, at 22.3,53.3. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:stress in contracts: no Shaken past its camp (iq-m5-190)  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal arena at 26.5,60.5
+- **stillness** · gloamfen (seed 19856): Thorn-backed shadow crone talon (mon), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 695 s, at 53,17.5 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:stress in contracts: no Shaken past its camp (iq-m5-190)  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":null}; last reason unaware; goal explore at 50.5,16.5
+- **stillness** · sixthdawn (seed 19857): Noxmor the Last Sexton (boss), a foe, stood still in a fight for over 6 s with no reason on floor 6 at 2578 s, at 75,10.4 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:stress in contracts: no Shaken past its camp (iq-m5-190)  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 76,11.5
+- **stillness** · mirefane (seed 19858): Tharvul the Brood Mother (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 2038 s, at 8.3,14.3 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:stress in contracts: no Shaken past its camp (iq-m5-190)  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 10,15.5
+- **stillness** · a run: The Gravecaller (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 162 s, at 23.7,52.7 (and 29 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:puzzles never a dead end  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 19,50.5
+- **stillness** · lowkings (seed 4368): Vulra the Moon-Eater (boss), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 2146 s, at 17.3,13 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:bodies take up space  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 17,13.5
+- **stillness** · sexton (seed 3967420): Tharune the Last Sexton (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 149 s, at 3.5,12.5 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:bodies take up space  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal none
+- **stillness** · sexton (seed 3967420): Wren (ranger), a hero, stood still in a fight for over 6 s with no reason on floor 2 at 377 s, at 10.6,27.3. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:bodies take up space  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"doing":null,"scene":null}; last reason with the party; goal quest at 18.5,10.5
+- **stillness** · brackley (seed 531): Odrin (mage), a hero, stood still in a fight for over 6 s with no reason on floor 2 at 605 s, at 26.1,38.3. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:bodies take up space  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"doing":null,"scene":null}; last reason between blows; goal arena at 27,28.5
+- **stillness** · ashfen (seed 1707): Ashzul the Old Bear of the Barrows (boss), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 2620 s, at 33.3,51.7. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:gear G2: the fight affixes in a fight  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 35,52.5
+- **stillness** · quietbells (seed 1708): Halvul the Barrow Boar (boss), a foe, stood still in a fight for over 6 s with no reason on floor 6 at 4045 s, at 75.1,25.9. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:gear G2: the fight affixes in a fight  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 72.5,22.5
+- **stillness** · a run: Skeleton (skel), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 7 s, at 31.9,32 (and 3 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:gear G2: the fight affixes in a fight  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":null}; last reason swinging; goal none
+- **stillness** · millers (seed 2053): Odrin (mage), a hero, stood still in a fight for over 6 s with no reason on floor 1 at 197 s, at 9.8,24.5. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the party walks like people  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"doing":null,"scene":null}; last reason between blows; goal stairs at 15,23.5
+- **stillness** · lowkings (seed 2212): Vulra the Moon-Eater (boss), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 2496 s, at 64,24.2. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the party walks like people  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 63,30.5
+- **stillness** · ash (seed 2424): The Bone Warden (boss), a foe, stood still in a fight for over 6 s with no reason on floor 8 at 6275 s, at 105.3,68.3 (and 2 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the party walks like people  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 104,65
+- **stillness** · quietbells (seed 4405): Halvul the Barrow Boar (boss), a foe, stood still in a fight for over 6 s with no reason on floor 6 at 3119 s, at 59.7,77.5 (and 3 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:life steal shown, never changing a fight  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal arena at 58,80
+- **stillness** · catacombs (seed 4419): Ashzul the Bone Lord (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 3 at 2078 s, at 64.5,29.5 (and 5 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:life steal shown, never changing a fight  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal arena at 60.5,35.5
+- **stillness** · quietbells (seed 2175): Ulra the Candle-Eater (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 2 at 482 s, at 9.4,8.5 (and 3 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:item sets in a fight  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 11,10.5
+- **stillness** · gloamfen (seed 2176): Gorgath the Crowned Dead (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 305 s, at 8.3,8.4. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:item sets in a fight  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason stunned; goal stairs at 10,10.5
+- **stillness** · catacombs (seed 7802): Ashen guard (skel_elite), a foe, stood still in a fight for over 6 s with no reason on floor 2 at 371 s, at 28.5,58. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:talk by mood, live  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason unaware; goal stairs at 29,55.5
+- **stillness** · sexton (seed 799820): Tharune the Last Sexton (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 123 s, at 3.3,40.7 (and 14 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:quest dungeons played  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 5,37.5
+- **stillness** · sexton (seed 799820): Wren (ranger), a hero, stood still in a fight for over 6 s with no reason on floor 2 at 207 s, at 19.9,51.4. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:quest dungeons played  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"doing":null,"scene":null}; last reason talk; goal explore at 24.5,45.5
+- **stillness** · orra (seed 799823): The Toll-Taker (boss), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 2733 s, at 21.4,52.6 (and 5 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:quest dungeons played  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 25.5,55
+- **stillness** · orra (seed 799823): Brynja (cleric), a hero, stood still in a fight for over 6 s with no reason on floor 3 at 1881 s, at 29.4,10.1. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:quest dungeons played  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":false,"doing":null,"scene":null}; last reason swinging; goal stairs at 24,12.5
+- **stillness** · quietbells (seed 5411): Fire-wreathed cult zealot (mon), a foe, stood still in a fight for over 6 s with no reason on floor 6 at 2806 s, at 18,18.4 (and 5 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:others the whole way  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason lost them; goal arena at 19,18.5
+- **stillness** · ashfen (seed 1856): Ysolde Varre (mage), a other, stood still outside a fight for over 20 s with no reason on floor 3 at 1928 s, at 28.2,8.6. Known, owned by work-ai227 (battle AI build 4) until 2026-11-25.  
+  _check:_ live:others join the Company's fights (iq-m5-200)  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"doing":"walk","scene":null}; last reason work; goal stairs at 6,63.5
+- **stillness** · ashfen (seed 1855): Plague beetle (mon), a foe, stood still in a fight for over 6 s with no reason on floor 2 at 885 s, at 39.5,54.5 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:others join the Company's fights (iq-m5-200)  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal stairs at 44,53.5
+- **stillness** · ashfen (seed 7304): Ashzul the Old Bear of the Barrows (boss), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 2390 s, at 53.4,63.5 (and 5 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:no lock holds the party (iq-m5-200)  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 58.5,64
+- **stillness** · ashfen (seed 7304): A cleric of the Silver Keys (cleric), a other, stood still outside a fight for over 20 s with no reason on floor 2 at 469 s, at 30.3,11.5. Known, owned by work-ai227 (battle AI build 4) until 2026-11-25.  
+  _check:_ live:no lock holds the party (iq-m5-200)  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"doing":"walk","scene":null}; last reason busy:puzzle; goal explore at 30.5,28.5
+- **stillness** · mirefane (seed 4182): The Gravecaller (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 397 s, at 54.7,64.7 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:contracts with five and six  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 53,62.5
+- **stillness** · lowkings (seed 5378): Garran Holt (knight), a hero, stood still in a fight for over 6 s with no reason on floor 1 at 363 s, at 36.4,50.3 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:contracts with five and six  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"doing":null,"scene":null}; last reason between blows; goal stairs at 38,48.5
+- **stillness** · lowkings (seed 5378): Yskek the Dung-King (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 442 s, at 34.5,48.5. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:contracts with five and six  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 38,48.5
+- **stillness** · palewatch (seed 1670912): Garran Holt (knight), a hero, stood still in a fight for over 6 s with no reason on floor 4 at 2150 s, at 33.8,50.4 (and 4 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:contracts with five and six  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"doing":null,"scene":null}; last reason between blows; goal quest at 9.5,51.5
+- **stillness** · hollowmere (seed 8806): Ulith the Howler in the Dark (boss), a foe, stood still in a fight for over 6 s with no reason on floor 7 at 5023 s, at 13.1,72. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:sleepers in every camp  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 13,76
+- **stillness** · kingsgrave (seed 7331): Tam (rogue), a hero, stood still in a fight for over 6 s with no reason on floor 2 at 940 s, at 85.2,79.4 (and 2 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:nobody stands about (iq-m5-204)  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"doing":null,"scene":null}; last reason between blows; goal stairs at 86,82.5
+- **stillness** · gloamfen (seed 3999100): Kraune the Bone Lord (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 5 at 2937 s, at 77.7,50.3. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:nobody stands about (iq-m5-204)  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal none
+- **stillness** · a run: The Gravecaller (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 3 at 866 s, at 67.4,27.7 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:epic journeys: the pilot played to its end  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal none
+- **stillness** · hollowmere (seed 1664832903): Ulith the Howler in the Dark (boss), a foe, stood still in a fight for over 6 s with no reason on floor 7 at 6177 s, at 46.2,95.2. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:epic journeys: the pilot played to its end  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal arena at 48,94
+- **stillness** · ashfen (seed 14793): The Gravecaller (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 188 s, at 54.7,11.7 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:everyone in a Company of five or six speaks  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 49,8.5
+- **stillness** · catacombs (seed 14762): The Gravecaller (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 139 s, at 31.7,48.7 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:everyone in a Company of five or six speaks  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 29,43.5
+- **stillness** · hollowmere (seed 8878): Ulith the Howler in the Dark (boss), a foe, stood still in a fight for over 6 s with no reason on floor 7 at 6105 s, at 42.5,22.6 (and 4 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:camping inside a long dungeon: every night played  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal arena at 42,26.5
+- **stillness** · hollowmere (seed 8879): Tam (rogue), a hero, stood still in a fight for over 6 s with no reason on floor 8 at 6676 s, at 29,65.3 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:camping inside a long dungeon: every night played  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"doing":null,"scene":null}; last reason with the party; goal puzzle at 113.5,45.5
+- **stillness** · quietbells (seed 8811): Halvul the Barrow Boar (boss), a foe, stood still in a fight for over 6 s with no reason on floor 6 at 2768 s, at 22,55.8. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:camping inside a long dungeon: every night played  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 23,56.5
+- **stillness** · catacombs (seed 1122): Ashzul the Bone Lord (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 3 at 2093 s, at 9.5,32.5 (and 5 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal arena at 13.5,38.5
+- **stillness** · ashfen (seed 1183): Brann (knight), a hero, stood still outside a fight for over 20 s with no reason on floor 1 at 298 s, at 8.5,43.7. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"doing":null,"scene":null}; last reason talk; goal puzzle at 44.5,18
+- **stillness** · lowkings (seed 1244): Vulra the Moon-Eater (boss), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 2229 s, at 20.8,43.4 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal arena at 19,46
+- **stillness** · quietbells (seed 1305): Wisp mote (mon), a foe, stood still in a fight for over 6 s with no reason on floor 2 at 688 s, at 51.3,15.4 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":null}; last reason between blows; goal stairs at 51,13.5
+- **stillness** · hollowmere (seed 1366): Frenzied shadow great spider (mon), a foe, stood still in a fight for over 6 s with no reason on floor 6 at 2940 s, at 92.5,68.9 (and 6 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":null}; last reason unaware; goal explore at 92.5,67.5
+- **stillness** · ashencourt (seed 1427): Splitting bone crawler (mon), a foe, stood still in a fight for over 6 s with no reason on floor 3 at 1180 s, at 36.1,39.5 (and 2 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason unaware; goal none
+- **stillness** · ash (seed 1488): Kravul the Cinder Saint (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 2 at 854 s, at 28.3,4.3 (and 2 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal none
+- **stillness** · orra (seed 2212): Yskune the Ember Prophet (boss), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 2369 s, at 67,26.6 (and 16 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 69.5,34
+- **stillness** · mirefane (seed 2265): Tharvul the Brood Mother (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 2197 s, at 49.5,78.5. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal none
+- **stillness** · sexton (seed 2383620): Odrin (mage), a hero, stood still in a fight for over 6 s with no reason on floor 2 at 4466 s, at 13.2,21.3 (and 3 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"doing":null,"scene":null}; last reason between blows; goal quest at 53.5,10.5
+- **stillness** · sexton (seed 2383620): Tharune the Last Sexton (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 279 s, at 3.5,6.5. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal none
+- **stillness** · sunless (seed 7366): Graek the Ash Hierophant (boss), a foe, stood still in a fight for over 6 s with no reason on floor 6 at 3924 s, at 13.8,64.5. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the lair never passed and walked back to  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 16.5,63.5
+- **stillness** · hollowmere (seed 7366): Ulith the Howler in the Dark (boss), a foe, stood still in a fight for over 6 s with no reason on floor 7 at 4550 s, at 30,61.3. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the lair never passed and walked back to  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 32,62.5
+- **stillness** · blackwater (seed 2482): Kraix the Crowned Dead (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 3 at 720 s, at 60.3,10.7 (and 4 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the watchdog never skips ahead (iq-m5-257)  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason stunned; goal stairs at 63,6.5
+- **stillness** · sumps (seed 2516): Brann (paladin), a hero, stood still outside a fight for over 20 s with no reason on floor 1 at 295 s, at 8.7,22.3 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the watchdog never skips ahead (iq-m5-257)  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"doing":null,"scene":null}; last reason talk; goal stairs at 27,6.5
+- **stillness** · scene beyond_squad (seed 2847472062): Drowned bosun (mon), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 28 s, at 26.1,22.3 (and 10 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:meetings inside, beyond the dungeon  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":"fight"}; last reason stunned; goal none
+- **stillness** · scene beyond_cultraid (seed 817123177): Cultist (knight), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 26 s, at 17.2,17.4. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:meetings inside, beyond the dungeon  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":"fight"}; last reason between blows; goal none
+- **stillness** · scene waylay (seed 284): The Gilded Horn (knight), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 38 s, at 34.3,15.4 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:road scenes  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":"fight"}; last reason lost them; goal none
+- **stillness** · scene beyond_cultraid (seed 561): Cultist (mage), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 46 s, at 8.8,4.1. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:road scenes  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":"fight"}; last reason lost them; goal none
+- **stillness** · scene highwayman (seed 408): Halvard (knight), a hero, stood still in a fight for over 6 s with no reason on floor 1 at 25 s, at 23.2,12.8 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:road scenes  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"doing":null,"scene":"duel"}; last reason beat; goal none
+- **stillness** · scene toll (seed 222): Toll man (knight), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 32 s, at 24,15.8 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:road scenes  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":"fight"}; last reason between blows; goal none
+- **stillness** · a run: The Gravecaller (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 404 s, at 47.3,17.3 (and 2 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the epic quests' foes in their settings  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 49,19.5
+- **stillness** · hollowmere (seed 6142): Ulith the Howler in the Dark (boss), a foe, stood still in a fight for over 6 s with no reason on floor 7 at 6352 s, at 95.4,22.9 (and 22 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:grand contracts with four and six  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal arena at 95,22.5
+- **stillness** · scene waylay (seed 320): The Gilded Horn (knight), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 41 s, at 32.4,16.3. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":"fight"}; last reason between blows; goal none
+- **stillness** · palewatch (seed 5298): Burning ashen summoner (mon), a foe, stood still in a fight for over 6 s with no reason on floor 2 at 489 s, at 47.3,19.6. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":null}; last reason between blows; goal explore at 51.5,19.5
+- **stillness** · gloamfen (seed 5379): Odrin (warlock), a hero, stood still in a fight for over 6 s with no reason on floor 2 at 607 s, at 34.3,41. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"doing":null,"scene":null}; last reason talk; goal explore at 26.5,41.5
+- **stillness** · gloamfen (seed 7995): Tharmor the Charnel Brute (boss), a foe, stood still in a fight for over 6 s with no reason on floor 6 at 2610 s, at 8.9,33.8. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":false,"aware":true,"doing":null,"scene":null}; last reason between blows; goal arena at 9,40
+- **stillness** · sixthdawn (seed 15914): Vulra the Ember Prophet (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 3 at 628 s, at 35.7,60.3 (and 4 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal none
+- **stillness** · barrowdown (seed 4680): Ashoth the Moon-Eater (boss), a foe, stood still in a fight for over 6 s with no reason on floor 4 at 1952 s, at 40.3,65.1. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":true,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal arena at 43,66.5
+- **stillness** · seasaint (seed 6524): Tam (cleric), a hero, stood still in a fight for over 6 s with no reason on floor 2 at 540 s, at 8.6,11. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"doing":null,"scene":null}; last reason holding a line; goal none
+- **stillness** · quietbells (seed 6537): Ulra the Candle-Eater (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 2 at 844 s, at 50.5,28.5 (and 1 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal stairs at 46,25.5
+- **stillness** · scene ambush (seed 117): Bandit (knight), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 27 s, at 24.6,14.2. Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":false,"engaging":false,"pushOn":false,"aware":true,"doing":null,"scene":"fight"}; last reason stunned; goal none
+- **stillness** · millers (seed 835): The Gravecaller (gravecaller), a foe, stood still in a fight for over 6 s with no reason on floor 1 at 155 s, at 16.4,21.3 (and 10 more of this kind there). Known, owned by work-tacticsC175 (Battle AI build 3: freezes and stragglers) until 2026-11-18.  
+  _check:_ live:contracts  
+  _where:_ src/sim/watchdog.js  
+  _fix:_ state {"busy":null,"descending":true,"engaging":false,"pushOn":true,"aware":true,"doing":null,"scene":null}; last reason swinging; goal none
+- **tactics** · The path guardian (knight) was not played.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ tools/police/tactics.mjs
+- **talk147** · cleric: Brynja says 10.6% of the dungeon's talk (an even share 20%).  
+  _check:_ live:everyone in a Company of five or six speaks  
+  _where:_ src/sim/talk.js
 
 ## Notes
 
 - **audit leftovers** · Seasons by the month, the scenes' own things, dungeon looks by kind, the Pilgrims' Way and a rescue's recruit held.  
   _check:_ data:the audit's leftovers held  
   _where:_ tools/police/audit116.mjs
-- **backs** · 780 backs drawn of 780 wanted; 135 composed looks checked; the atlas 512 x 5579.  
+- **backs** · 780 backs drawn of 780 wanted; 135 composed looks checked; the atlas 512 x 5650.  
   _check:_ data:true backs (iq-m5-195)  
   _where:_ tools/art/backs191.py
 - **backs: crowns and mythic masters (iq-m5-261)** · the crown's back on its front's grid; 3 mythic masters drawn from behind; shots: node tools/shots238.cjs <dir> [port]  
   _check:_ data:the crowns and the mythic masters from behind (iq-m5-261)  
   _where:_ tools/shots238.cjs
+- **bases** · 2 guilds, 12 days with a player's hand: 2 forward camps, 15 couriers and walkers home, couriers and camps 1.8% of income.  
+  _check:_ sim:ledger, couriers, camps  
+  _where:_ tools/police/bases.mjs
+- **batch three** · 5 long stays in Cinderhold and nobody took up "furnacenight" (some come round only in their weather, season or feast).  
+  _check:_ sim:places, the third batch  
+  _where:_ src/sim/life.js
+- **batch three** · 5 long stays in Thornby and nobody took up "hedgelay" (some come round only in their weather, season or feast).  
+  _check:_ sim:places, the third batch  
+  _where:_ src/sim/life.js
+- **batch three** · 5 long stays in Gullhaven and nobody took up "moontide" (some come round only in their weather, season or feast).  
+  _check:_ sim:places, the third batch  
+  _where:_ src/sim/life.js
+- **batch three** · 5 long stays in Gullhaven and nobody took up "eggs" (some come round only in their weather, season or feast).  
+  _check:_ sim:places, the third batch  
+  _where:_ src/sim/life.js
+- **batch three** · 5 long stays in Varrow Mill and nobody took up "loafmass" (some come round only in their weather, season or feast).  
+  _check:_ sim:places, the third batch  
+  _where:_ src/sim/life.js
+- **batch three** · 5 long stays in Ashcombe and nobody took up "roadfeast" (some come round only in their weather, season or feast).  
+  _check:_ sim:places, the third batch  
+  _where:_ src/sim/life.js
+- **batch three** · 5 long stays in Morrandt and nobody took up "holdnight" (some come round only in their weather, season or feast).  
+  _check:_ sim:places, the third batch  
+  _where:_ src/sim/life.js
+- **batch three** · Played 5 long stays in each place of the third batch: town militia 7; highmoor threads 7 localfit 4 beggarking 1; saltmere localfit 4 gullrock 20 freetrade 3; cinderhold cutters 16 localfit 4; hrimgard holmgang 3 localfit 4 icefish 10; reedmarsh knotcords 7 localfit 4 lowwater 8; millbrook millwheel 5; thornby drovers 3; fenwick herbround 3 thatchbee 3; ashby cairns 1 burnerstale 5; coldwater passlog 7 lasthearth 2; gullhaven ; varrowmill patronask 5 seatcourt 19; ashcombe patronask 3 seatcourt 19; morrandt seatcourt 19 patronask 3 seathunt 16; cragfoot fellguide 5 mulestring 54 felllamp 9; fernhythe felling 52 wealdmoot 5 firstloaf 5; renown by place: town 0, highmoor 16, saltmere 27, cinderhold 3, hrimgard 12, reedmarsh 0, millbrook 0, thornby 0, fenwick 0, ashby 0, coldwater 8, gullhaven 0, varrowmill 0, ashcombe 3, morrandt 9, cragfoot 11, fernhythe 18; worst wound 6 h.  
+  _check:_ sim:places, the third batch  
+  _where:_ src/sim/pursuits.js
+- **batch two** · 5 long stays in Greywater (about 25 days) and nobody took part in its "regatta" (it comes round every 28 days).  
+  _check:_ sim:places, the second batch  
+  _where:_ src/sim/life.js
+- **batch two** · 5 long stays in Cinderhold (about 25 days) and nobody took part in its "anviltrial" (it comes round every 28 days).  
+  _check:_ sim:places, the second batch  
+  _where:_ src/sim/life.js
+- **batch two** · 5 long stays in Millbrook and its wake did not come round (it comes every two or three festival months).  
+  _check:_ sim:places, the second batch  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 5 long stays in Thornby and its wake did not come round (it comes every two or three festival months).  
+  _check:_ sim:places, the second batch  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 5 long stays in Fenwick and its wake did not come round (it comes every two or three festival months).  
+  _check:_ sim:places, the second batch  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 5 long stays in Ashby and its wake did not come round (it comes every two or three festival months).  
+  _check:_ sim:places, the second batch  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 5 long stays in Coldwater and its wake did not come round (it comes every two or three festival months).  
+  _check:_ sim:places, the second batch  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 5 long stays in Gullhaven and its wake did not come round (it comes every two or three festival months).  
+  _check:_ sim:places, the second batch  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 5 long stays in Ashcombe and its wake did not come round (it comes every two or three festival months).  
+  _check:_ sim:places, the second batch  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · 5 long stays in Fernhythe and its wake did not come round (it comes every two or three festival months).  
+  _check:_ sim:places, the second batch  
+  _where:_ src/sim/places.js FEASTS.wake
+- **batch two** · Played 5 long stays in each lasting place: courtday 10, launch 4, anviltrial 0, saga 2, stiltraces 13, regatta 0, barrowwatch 23, colt 9, wisps 17, clamp 12, flock 5, lifeboat 3; renown over all those stays, by place: town 39, highmoor 168, saltmere 54, cinderhold 24, hrimgard 102, reedmarsh 14, millbrook 31, thornby 113, fenwick 42, ashby 27, coldwater 120, gullhaven 153, varrowmill 61, ashcombe 62, morrandt 13, cragfoot 78, fernhythe 60.  
+  _check:_ sim:places, the second batch  
+  _where:_ src/sim/pastimes.js
 - **bestiary** · 22 families; the new ten breed at barrow 17, sylvan 9, bound 7, troll 19, giant 14, gloom 11, crone 11, wraith 20, brood 14, lurker 13 sites (counted by grade); masters: barrow 2, sylvan 1, bound 1, troll 1, giant 1, gloom 1, crone 1, wraith 1, brood 1, lurker 1.  
   _check:_ data:the new monster families  
   _where:_ src/sim/monsters.js
+- **bodies** · Sim runs watched: 96; overlaps past 0.6 s: 0; held up too long: 0; the last resort (walked through): 0; squeezed past a friend: 25; the longest overlap: 0.50 s.  
+  _check:_ live:bodies take up space  
+  _where:_ src/sim/run.js
+- **bodies** · greywater: about 33 people in view, the longest overlap 0.00 s.  
+  _check:_ live:bodies take up space  
+  _where:_ src/view/crowd.js
+- **bodies** · highmoor: about 87 people in view, the longest overlap 0.13 s.  
+  _check:_ live:bodies take up space  
+  _where:_ src/view/crowd.js
+- **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.07 s.  
+  _check:_ live:bodies take up space  
+  _where:_ src/view/crowd.js
+- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 1544; slipped through (last resort): 72.  
+  _check:_ live:bodies take up space  
+  _where:_ src/view/crowd.js
 - **boss mechanics (iq-m5-226)** · 59 masters' ways drawn: one at III and IV, two at V and VI, three at VII and VIII, the same each time; Tyrant one more; every family worded; 7 battle kinds in every voice (counts only).  
   _check:_ data:boss mechanics by grade (iq-m5-226)  
   _where:_ src/sim/bossmech.js
 - **brynja** · Brynja has 594 lines of her own (153 conversations with her part); the founders can still cast 618 of the older conversations.  
   _check:_ data:Brynja, her name and voice  
   _where:_ src/sim/banter.js
+- **building site** · Sites laid out: 16; builders' jobs 384, poses mallet, haul, kneel, hoist, saw.  
+  _check:_ live:building sites: the plot dressed, walls rising, builders at work  
+  _where:_ src/view/hallmap.js
 - **building site** · Rooms painted at every stage and tier: 15; pictures 379.  
   _check:_ world:building sites: every stage drawn for every room and tier  
   _where:_ src/view/buildart.js
 - **building site** · The Quarter's talk about the building work: 136 lines in 8 situations and every voice (kept private).  
   _check:_ data:building sites: stages, kit, poses  
   _where:_ src/view/buildsite.js
+- **buildings** · town: 71 closed buildings ticked 6 s at noon with nobody followed: 0 opened without a reason.  
+  _check:_ live:buildings stay shut  
+  _where:_ src/view/citymap.js tick (openFor)
+- **buildings** · saltmere: 242 closed buildings ticked 6 s at noon with nobody followed: 0 opened without a reason.  
+  _check:_ live:buildings stay shut  
+  _where:_ src/view/citymap.js tick (openFor)
+- **camp** · The forward camp: 12 sleepers counted in the small hours, 56 lines said.  
+  _check:_ live:sleepers in every camp  
+  _where:_ src/view/campmap.js
+- **camp** · The Company's camp: 7 lines in the quiet nights, 125 in the night's happenings (24 held back for the sleepers).  
+  _check:_ live:sleepers in every camp  
+  _where:_ src/view/campwatch.js
+- **camp** · A night inside Hollowmere Deep: 2 night(s), 72407 sleeper-ticks in bed (seeds 8806).  
+  _check:_ live:sleepers in every camp  
+  _where:_ src/sim/dungeoncamp.js
+- **camp** · Guild 1: 23 camps and 23 happenings in 10 days.  
+  _check:_ sim:the Company's camp over weeks  
+  _where:_ src/sim/campnight.js
 - **collections (iq-m5-191)** · The Armourer's Roll is a hook: when G3 lands, give it its sheet, its row in the table of sheets and its boon (src/sim/collections.js ROLL).  
   _check:_ data:collections: the books, the cap, never a count (iq-m5-191)  
   _where:_ src/sim/collections.js
+- **crossings** · The washed-out bridge on day 1: mended by day 8, crossed new once (in play, on day 8; met while mended 2 times); 2 map ferries met under their own names.  
+  _check:_ sim:the crossings remembered: the bridge mended, the map's ferry (iq-m5-216)  
+  _where:_ src/sim/roadcross.js
 - **crossings** · The crossings' pieces (iq-m5-216): ferries 11, fords 7, bridges being mended 7 and mended 7 built and held.  
   _check:_ world:scene crossings and the water  
   _where:_ src/sim/scene.js
+- **deep seam** · 8 stays in Cinderhold: 4 shifts, 1 breakthroughs (an old tunnel).  
+  _check:_ sim:places' scenes and legends  
+  _where:_ src/sim/placescenes.js
 - **docs** · src/sim/displaytips.js is not in CLAUDE.md's code map.  
   _check:_ static:handoff code map  
   _where:_ CLAUDE.md  
@@ -80,9 +612,15 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
   _check:_ static:handoff code map  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
+- **epic foes** · Epic runs: hidden 10, puzzle 25, melt 32, butt 4, pounce 11, dive 2, gust 1, gnash 3, tunnel 2, cavein 2, rot 3, bloom 2, thorns 1, rime 5, gale 3, whiteout 2.  
+  _check:_ live:the epic quests' foes in their settings  
+  _where:_ tools/epicfoes190.mjs
 - **epic foes** · 4 families, 4 great beasts, 4 settings, 10 puzzle kinds checked.  
   _check:_ data:the epic quests' foes and puzzles  
   _where:_ src/sim/monsters.js
+- **epics** · The pilot paid 303.1 renown an hour of the clock against 245.6 from 2 contracts at Grade VI (123%); 108 game hours, 90 minutes at normal speed.  
+  _check:_ live:epic journeys: the pilot played to its end  
+  _where:_ src/sim/epic.js
 - **fire on its source** · Flames on their sources: 4 sprites with a fire's light, the wall torch, the walls-down cresset, the realm map's torch posts and the held torch.  
   _check:_ world:fire on its source  
   _where:_ src/world/catalogue.js
@@ -107,6 +645,9 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **flat** · The realm map: 2289 pieces of country in 12 chunks baked, 2032 casting their shadow, 0 with their own baked in, 257 field bounds lit as built, 0 under 5 px lying in the grass; 43 draws of the living layer read, each with its shadow.  
   _check:_ world:no flat sprite on any surface (iq-m5-216)  
   _where:_ view/realmmap.js
+- **follow-ups** · Squads' quests and standing: 48 quests settled, every town's regard as it was.  
+  _check:_ sim:squads' quests never move standing  
+  _where:_ src/sim/squadquests.js
 - **follow-ups** · A giant's places: 12 floors, 818 pieces at 1.45 times a person's.  
   _check:_ world:a giant's furniture in the Howe  
   _where:_ src/world/rules.js GIANT_SCALE
@@ -116,6 +657,15 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **follow-ups** · The Company's rows on one page: 400 sheets paged.  
   _check:_ data:follow-ups: the elk, the Howe, watch again, keepers  
   _where:_ src/view/uiengine.js
+- **furniture in use** · Stood idle all of a played day (natural, never forced): armstable, candles, crane, curio_cabinet, cutwheel, dovecote, f_beam, f_bedroll, f_gold, f_stall_b, firepit, herbtable, hiderack, iforge, longtable, mooring, netrack, orecart, oven, sluicegate, spinwheel, trough, wagon, well.  
+  _check:_ live:furniture in use: used naturally, coming and going  
+  _where:_ src/world/uses.js
+- **furniture in use** · Of an evening, half past seven: The Grey Heron in Greywater: 30 of 30 patrons in, 44 in the room; The Crown in Highmoor: 23 of 24 patrons in, 32 in the room; The Reed Lantern in Saltmere: 30 of 30 patrons in, 38 in the room; The Kingsroad Arms in Cinderhold: 28 of 28 patrons in, 32 in the room; The Iron Kettle in Millbrook: 20 of 20 patrons in, 30 in the room.  
+  _check:_ live:furniture in use: used naturally, coming and going  
+  _where:_ src/view/citymap.js
+- **furniture in use** · A played day: 113 of 137 kinds of furniture present were used (24 not); at most 5% of the pieces in sight in use at once (930 looks); 47483 looks at people at their piece, 0 out of reach, 121 off their spot. Kinds used by: staff 96, folk 45, hero 6, sitter 14, watch 1, the poor 1, lamplighter 1, patron 1.  
+  _check:_ live:furniture in use: used naturally, coming and going  
+  _where:_ src/world/uses.js
 - **furniture in use** · 15607 pieces people use in five towns, the Quarter and a camp; 14129 (91%) with a free side, its user turned to it; 135 kinds; 18181 places a user stands, 0 with the piece drawn over them.  
   _check:_ world:furniture in use: a free side, never drawn over its user  
   _where:_ src/world/uses.js
@@ -125,6 +675,9 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **gathering** · 7 places built: 41 gathering places, each at its new size; every service built.  
   _check:_ world:gathering places bigger  
   _where:_ src/view/citymap.js SVC, GATHER
+- **gear** · 2 guilds, 14 days: 62 pieces worn by the player's hand, 36 kept for a hero, 18 wounds tended by field care.  
+  _check:_ sim:gear and care  
+  _where:_ tools/police/gearcare.mjs
 - **gear G1** · Damage a second across each calling's bases: knight 3.1%, ranger 0.0%, mage 0.0%, cleric 0.0%, paladin 3.1%, berserker 3.1%, rogue 4.6%, warlock 0.1%, bard 3.1%.  
   _check:_ data:gear G1: bases, the card, the haul  
   _where:_ src/sim/bases.js
@@ -137,6 +690,18 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **gear G1** · Bases, the card's numbers, its tips and handbook page, THE HAUL and the view-only loot moment all hold.  
   _check:_ data:gear G1: bases, the card, the haul  
   _where:_ src/sim/bases.js
+- **gear G2** · Fight affix cues in two contracts: bleed 613, sear 631, link 298, fin 310, skill 189, chill 317, wind 16.  
+  _check:_ live:gear G2: the fight affixes in a fight  
+  _where:_ src/sim/run.js
+- **gear G2** · 3 parties set down in the lair after pressing on each decide at once.  
+  _check:_ live:gear G2: the fight affixes in a fight  
+  _where:_ src/sim/run.js pickGoal
+- **gear G2** · Close quarters at +20%: +19% damage measured.  
+  _check:_ live:gear G2: the fight affixes in a fight  
+  _where:_ src/sim/run.js fightAffix
+- **gear G2** · Far shot at +20%: +20% damage measured.  
+  _check:_ live:gear G2: the fight affixes in a fight  
+  _where:_ src/sim/run.js fightAffix
 - **gear G2** · 7153 of 7800 affixes rolled with a range, 10.5% of them top rolls.  
   _check:_ data:gear G2: affixes, bosses, traits, the Steward  
   _where:_ src/sim/items.js
@@ -155,6 +720,9 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **gear G2** · Ranges, top rolls, the fight affixes' words, the off hand's traits, the boss match, the Steward's fit and old pieces all hold.  
   _check:_ data:gear G2: affixes, bosses, traits, the Steward  
   _where:_ src/sim/items.js
+- **gear G3** · Powers fired in nine contracts: 45 of 45 (bell 446, dawnoath 314, swift 279, barbs 221, renewal 186, snare 168, ironrally 160, patient 159, ...).  
+  _check:_ live:gear G3: every power in a fight  
+  _where:_ src/sim/run.js
 - **gear G3** · 4000 legendary and ancestral finds: 23% named uniques, 45 powers rolled.  
   _check:_ data:gear G3: powers, the Roll, the art  
   _where:_ src/sim/powers.js
@@ -176,15 +744,33 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **gear G3** · The powers, their rolls and size, the Steward's count, the Roll, imprinting, old pieces and the art all hold.  
   _check:_ data:gear G3: powers, the Roll, the art  
   _where:_ src/sim/powers.js
+- **grand** · Grand contracts played: 6, about 92 minutes each.  
+  _check:_ live:grand contracts with four and six  
+  _where:_ src/sim/run.js
 - **grand** · Grand floors built: 118 at 22 great places (four and six); corridors carved wide 2799; barriers across them 134; chasms with their bridges 95; set pieces 218; rooms of other shapes 1283.  
   _check:_ world:grand floors as built  
   _where:_ src/sim/dungeon.js
-- **guildname** · Every written line follows the guild's name; the banner has its divisions, emblems, tips and page.  
-  _check:_ data:the guild's name and banner  
-  _where:_ src/sim/guildname.js
+- **guildname** · Seed 4411: renamed on day 7 and played to day 12: 5215 lines in the save (71 in the feed, 60 on the wall), none says Godhand; the simulation matched the unrenamed guild.  
+  _check:_ sim:a guild renamed mid-play  
+  _where:_ seed 4411
+- **guildname** · Seed 9137: renamed on day 7 and played to day 12: 5019 lines in the save (61 in the feed, 60 on the wall), none says Godhand; the simulation matched the unrenamed guild.  
+  _check:_ sim:a guild renamed mid-play  
+  _where:_ seed 9137
+- **guildname** · A fresh guild is Godhand; an old unrenamed save becomes Godhand once, a renamed one keeps its name; Oswin's family name over 40 realms: Tallow, Kemble, Dunmore, Stroud, Ingram, Harrow, Penhallow, Oakes... (19 in all), the same for each realm.  
+  _check:_ sim:a guild renamed mid-play  
+  _where:_ src/sim/names.js founderFamily
 - **guildname** · No line the player reads hard-codes the guild's name.  
   _check:_ static:the guild's name in the source  
   _where:_ src
+- **guildname** · Every written line follows the guild's name; the banner has its divisions, emblems, tips and page.  
+  _check:_ data:the guild's name and banner  
+  _where:_ src/sim/guildname.js
+- **gull rock** · Saltmere: 5 sails to Gull Rock in 8 stays (2 rough, the sea cave fought 1, cleared 1, 1 relic leads).  
+  _check:_ sim:places' scenes and legends  
+  _where:_ src/sim/gullrock.js
+- **hall rooms** · Rooms judged: 60; furnished 11% to 50% (median 29%); wall pieces 389; faults 0.  
+  _check:_ live:the hall's rooms furnished, back walls standing  
+  _where:_ src/view/hallrooms.js
 - **hall rooms** · The Armoury: Gear is mended at the hall 45% quicker (90% with the Forge built beside it); the repairs bill is 15% less. Wall pieces: 32.  
   _check:_ data:the hall's rooms: armoury, wall pieces  
   _where:_ src/sim/hall.js
@@ -515,18 +1101,39 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **handbook** · The handbook maps "events on the water", which the policing's feature list does not know.  
   _check:_ data:how and the handbook  
   _where:_ tools/police/handbook.mjs
+- **heat and commissions (iq-m5-203)** · 400 days at the dial's top: 178 contracts, 100 under Heat; commissions posted 1268, met 853, gold paid 21227; Heat deeds won1, clean1, won2, clean2.  
+  _check:_ sim:Heat and commissions over months (iq-m5-203)  
+  _where:_ src/sim/heat.js
 - **heat and commissions (iq-m5-203)** · Talk: 2 dungeon topics in 13 voices, 312 lines in all (chronicle, chit-chat, wall).  
   _check:_ data:the Heat dial and commissions (iq-m5-203)  
   _where:_ src/sim/heattalk.js
+- **heroes** · Floor loot over 8 contracts: 168 pieces left by foes, 167 taken from the floor (75 the moment they fell, at a hero's feet: the view shows those lying a moment first, view/floorloot.js), 0 left behind, 0 taken twice; 1 lying when the whole party fell (left by the rescue, as designed).  
+  _check:_ live:floor loot never left or taken twice  
+  _where:_ src/sim/run.js
 - **heroes** · People: 6 skin tones, 8 faces, 10 hair styles in 9 colours, 6 beards; 1066 weapons and off-hands, 381 icons, 258 floor sprites.  
   _check:_ data:heroes, people and gear (iq-m5-082)  
   _where:_ tools/art/heroes82.py
+- **household** · 2 guilds, 14 days: 17 helpers taken on, 5 pieces bought in person away from the hall, the pack held at most 25 pieces, 0 lost or left behind.  
+  _check:_ sim:household and pack  
+  _where:_ tools/police/household.mjs
 - **how** · 1843 tips say how to get, use or complete their thing (45 only describe); 76 handbook pages, 126 features each with a page; 1874 tips lead to their page.  
   _check:_ data:how and the handbook  
   _where:_ src/view/tips.js
 - **iq-m5-137** · The founders' family names, the Paladin a holy warrior, the light held, the sturdier people and the modelled trophies hold.  
   _check:_ data:heroes and fights (iq-m5-137)  
   _where:_ tools/police/heroB137.mjs
+- **item sets** · 4 Grade V contracts with whole sets worn: 5 set powers went off; 1 set pieces left beside a master, 1 carried out.  
+  _check:_ live:item sets in a fight  
+  _where:_ src/sim/run.js
+- **item sets** · Quest runs to a piece: 2.3 on average, 5 at the worst (never said to the player).  
+  _check:_ sim:item sets: drops, quests, bad-luck protection, seals  
+  _where:_ src/sim/sets.js
+- **item sets** · Set pieces beside 6.1% of Grade V+ masters, the quest's own runs aside.  
+  _check:_ sim:item sets: drops, quests, bad-luck protection, seals  
+  _where:_ src/sim/sets.js
+- **item sets** · Bad-luck protection only on the Company's own quest runs, sure by the end; quests open and close with the pieces; the only copy kept, seconds to seals, seals to a missing piece.  
+  _check:_ sim:item sets: drops, quests, bad-luck protection, seals  
+  _where:_ src/sim/sets.js
 - **item sets** · Six sets of four: worn whole by their callings, bonuses at two and four, powers for their own callings only, tips, a page and art for every piece.  
   _check:_ data:item sets: six sets, bonuses, tips, art  
   _where:_ src/sim/setdata.js
@@ -536,18 +1143,36 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **keepers** · 51 keepers' rumours heard in person across the lasting places: 5 dungeons and 12 legends charted, once a stay each.  
   _check:_ data:keepers' rumours charted  
   _where:_ src/sim/keepertalk.js keeperRumour, hearKeeper
+- **kings lists** · Highmoor: 7 bouts in 8 stays, 4 won.  
+  _check:_ sim:places' scenes and legends  
+  _where:_ src/sim/placescenes.js
+- **lair** · Contracts played: 3; floors turned to their end: 15; the end passed first: 0.  
+  _check:_ live:the lair never passed and walked back to  
+  _where:_ src/sim/run.js
 - **lair** · Floors built: 220; the end a gateway or on a loop 0; rooms beyond it 0.  
   _check:_ world:the lair at the end of the way  
   _where:_ src/sim/dungeon.js
-- **language** · Talk for every new feature: 26 builds, 60 situations forced on and heard; the bank holds 426 lines, 209 exchanges, 60 for townsfolk, 44 for keepers, 53 for the household, 29 for leaving (counts only).  
-  _check:_ data:language: talk for every new feature  
-  _where:_ src/sim/talkbank.js
+- **language** · A guild played 8 days (seed 5150): 1204 lines in its save read as the player reads them.  
+  _check:_ sim:language: the save as read  
+  _where:_ tools/police/sim.mjs player
+- **language** · Natural talk: 4252 lines heard (dungeon 1080, road scene 51, camp 225, town 133, hall 26, situations 1486, camp happenings 1251); answers 464 (12 with a topic each side), named 2.0%, stamped 1.7%, stiff 0.2%; repeat 19, long 27, stamp-repeat 2, names-heavy 5, feeling-announced 3, reply-offtopic 1, stagey 1. By ear: node tools/talkaudit114.mjs --sample=40.  
+  _check:_ sim:language: natural talk  
+  _where:_ tools/talkaudit114.mjs
+- **language** · 2 contracts and a guild's days read for raw numbers: 493 lines.  
+  _check:_ sim:no raw numbers on any surface  
+  _where:_ tools/police/numbers215.mjs
+- **language** · 2 contracts played: 156 chronicle lines read for raw decimals (5 of them a hero fitting a find).  
+  _check:_ sim:no raw decimals in the chronicle  
+  _where:_ src/sim/run.js
 - **language** · Line breaks: 1563 handbook and tip texts wrapped at four widths; 0 bad breaks.  
   _check:_ data:language: every table and tip  
   _where:_ src/gfx/font.js
-- **language** · The language engine read 33423 lines from 313 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
+- **language** · The language engine read 32440 lines from 313 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
   _check:_ data:language: every table and tip  
   _where:_ src
+- **language** · Talk for every new feature: 26 builds, 60 situations forced on and heard; the bank holds 426 lines, 209 exchanges, 60 for townsfolk, 44 for keepers, 53 for the household, 29 for leaving (counts only).  
+  _check:_ data:language: talk for every new feature  
+  _where:_ src/sim/talkbank.js
 - **language** · Words that fit the speaker: 19019 lines filled for 54303 speakers (every calling, weapon kind, founder or not); mismatches 0 where nothing gates them, 1 turned away by a gate (the casting or the bubble) (conversations 1); reasons: speaks of their blade without one 1.  
   _check:_ data:language: words that fit the speaker  
   _where:_ src/sim/wordfit.js
@@ -557,27 +1182,189 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **language** · One formatter: 21 cases, 4001 values through the older helpers, 5 raw-number rules, 0 wrong.  
   _check:_ data:one number formatter  
   _where:_ src/sim/numfmt.js
+- **leaving together** · Greywater, the Company: 4 gathered in 5 s, through the entrance by 13 s; Saltmere, the Company: 4 gathered in 17 s, through the entrance by 25 s; Greywater, a rival party: 3 gathered in 7 s, through the entrance by 14 s; the Guild Quarter, the Company: 4 gathered in 15 s, through the entrance by 28 s; a forward camp, one wounded: 4 gathered in 13 s, through the entrance by 32 s; the camp by the road, struck: 4 gathered in 25 s, through the entrance by 47 s.  
+  _check:_ live:leaving together: gathered, then out by the entrance  
+  _where:_ src/view/leave.js
+- **legends** · Cinderhold: its legend heard; looked into.  
+  _check:_ sim:places' scenes and legends  
+  _where:_ src/sim/legends.js
+- **legends** · Hrimgard: its legends heard; looked into.  
+  _check:_ sim:places' scenes and legends  
+  _where:_ src/sim/legends.js
+- **legends** · Highmoor: its legends heard; looked into.  
+  _check:_ sim:places' scenes and legends  
+  _where:_ src/sim/legends.js
+- **legends** · Reedmarsh: its legends heard; looked into.  
+  _check:_ sim:places' scenes and legends  
+  _where:_ src/sim/legends.js
+- **legends** · Coldwater: its legend heard; looked into.  
+  _check:_ sim:places' scenes and legends  
+  _where:_ src/sim/legends.js
+- **legends** · Saltmere: its legends heard; looked into.  
+  _check:_ sim:places' scenes and legends  
+  _where:_ src/sim/legends.js
+- **life in the Quarter** · the old seat in ruins (rank F): 8 people; sleep 34%, meals 12%, work 27%, their own time 28%. By group: hero 34/13/19/34, staff 33/11/35/21 (sleep/meals/work/own); on the move (awake) hero 21%, staff 22%. Free time: fire 1330, read 914, pipe 767, walk 588, chat 363, hens 317.  
+  _check:_ live:life in the Quarter: a played day  
+  _where:_ src/view/quarterday.js
+- **life in the Quarter** · the old seat in ruins (rank F): meals together: breakfast 7 at table, sat down over 105 minutes; dinner 8 at table, sat down over 167 minutes; supper 6 at table, sat down over 32 minutes; at most 9% of seats taken, at most 75% on the move at once.  
+  _check:_ live:life in the Quarter: a played day  
+  _where:_ src/view/hallmap.js
+- **life in the Quarter** · a restored hall (rank D): 25 people; sleep 34%, meals 11%, work 32%, their own time 24%. By group: hero 34/12/12/43, staff 34/11/36/19, household 32/9/42/17 (sleep/meals/work/own); on the move (awake) hero 30%, staff 34%, household 52%. Free time: chat 2559, pray 1455, drink 1365, game 1197, fire 1190, walk 1084, pipe 1065, read 639, watch 572.  
+  _check:_ live:life in the Quarter: a played day  
+  _where:_ src/view/quarterday.js
+- **life in the Quarter** · a restored hall (rank D): meals together: breakfast 15 at table, sat down over 102 minutes; dinner 17 at table, sat down over 135 minutes; supper 19 at table, sat down over 81 minutes; at most 15% of seats taken, at most 84% on the move at once.  
+  _check:_ live:life in the Quarter: a played day  
+  _where:_ src/view/hallmap.js
+- **life in the Quarter** · the seat at rank A, two days, a full household: 46 people; sleep 33%, meals 10%, work 34%, their own time 23%. By group: hero 30/10/23/37, staff 34/11/36/19, household 33/11/41/15 (sleep/meals/work/own); on the move (awake) hero 34%, staff 31%, household 50%. Free time: chat 7080, walk 4033, game 3347, drink 3245, fire 3074, pray 2980, horses 2771, watch 2589, fish 2575, pipe 2396, read 1770.  
+  _check:_ live:life in the Quarter: a played day  
+  _where:_ src/view/quarterday.js
+- **life in the Quarter** · the seat at rank A, two days, a full household: meals together: breakfast 21 at table, sat down over 107 minutes; dinner 28 at table, sat down over 174 minutes; supper 28 at table, sat down over 95 minutes; breakfast 21 at table, sat down over 95 minutes; dinner 27 at table, sat down over 78 minutes; supper 24 at table, sat down over 104 minutes; at most 19% of seats taken, at most 83% on the move at once.  
+  _check:_ live:life in the Quarter: a played day  
+  _where:_ src/view/hallmap.js
+- **life in the Quarter** · the seat at rank A, two days, a full household: 38 of 38 people spent their own time differently from one day to the next.  
+  _check:_ live:life in the Quarter: a played day  
+  _where:_ src/view/quarterday.js
+- **life in the Quarter** · a stormy day at rank B: 36 people; sleep 0%, meals 15%, work 61%, their own time 23%. By group: hero 0/14/32/53, staff 0/16/65/19, household 0/15/74/11 (sleep/meals/work/own); on the move (awake) hero 36%, staff 27%, household 49%. Free time: fire 1477, drink 1389, chat 1311, game 1225, read 988, pipe 969, pray 914, dog 155.  
+  _check:_ live:life in the Quarter: a played day  
+  _where:_ src/view/quarterday.js
+- **life steal** · Seen in fights: drain (warlock); gear (paladin, warlock, rogue, cleric, mage); smite (paladin, berserker, warlock, rogue, mage, ranger); blood (berserker); rogue (rogue); the same results with the events off.  
+  _check:_ live:life steal shown, never changing a fight  
+  _where:_ src/sim/run.js
 - **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
   _check:_ data:life steal, seen  
   _where:_ src/sim/run.js LEECH_SOURCES
 - **lighting** · People are lit as a whole by the light where they stand; the canvas fills the screen to its foot and the strip to its top.  
   _check:_ static:people lit as a whole, the whole screen  
   _where:_ src/view/unitlight.js
+- **lighting** · 48 people measured across 12 lit frames (22 of them cut by an edge when lit the old way).  
+  _check:_ live:people lit as a whole  
+  _where:_ tools/unitlight113.cjs
+- **live** · Standing dressing under foot (iq-m5-209): 4 contracts; out of a fight 0.14% of hero-time on a piece's cell (beside a back wall at all: 8.6%), in a fight 0.64%; most at Miller's Barrow (Grade 1) 0.5%.  
+  _check:_ live:standing dressing beside the walk (iq-m5-209)  
+  _where:_ src/view/dundress.js
+- **loans** · Loans: 1 set out, 5 home.  
+  _check:_ sim:the build queue and loans over weeks  
+  _where:_ src/sim/loans.js
+- **logic** · 2 contracts: the longest a foe stood unstirred in plain sight of the party 0.0 s (fails past 3 s).  
+  _check:_ live:foes notice the party (iq-m5-200)  
+  _where:_ src/sim/run.js
+- **logic** · 3 contracts with the lost key: 8 locks met, 0 broken open, the longest held 41 s (fails past 300 s).  
+  _check:_ live:no lock holds the party (iq-m5-200)  
+  _where:_ src/sim/run.js
+- **logic** · 1 contracts in the Greywater Catacombs with a party of three at level 7: the longest with no new room, fight or puzzle 30 s (fails past 1200 s).  
+  _check:_ live:no floor holds the party (iq-m5-200)  
+  _where:_ src/sim/run.js
+- **logic** · 5 contracts: the longest anyone stood about 3.1 s (fails past 18 s).  
+  _check:_ live:nobody stands about (iq-m5-204)  
+  _where:_ src/sim/dungeoncamp.js
+- **logic** · The progress watchdog's rungs played naturally: 3 contracts at Grades 4 with its patience at 20 s: rungs climbed 1: 2, 2: 1, 3: 1, 4: 1; 5 floors left down their stairs, 1 walked out, 3 barriers broken by a hero at them (0 at the watchdog's call).  
+  _check:_ live:the watchdog never skips ahead (iq-m5-257)  
+  _where:_ src/sim/progress.js
 - **logic** · Every grade a rank opens is charted and open; every story dungeon reachable (the Crypt of Ash from rank S).  
   _check:_ data:every grade a rank opens is charted and open (iq-m5-275)  
   _where:_ src/sim/realm.js
-- **monbacks** · 102 monster backs drawn of 107 wanted; 63 side-on looks on their gaits; 70 of 70 monster looks resolve from behind.  
+- **long hunt** · Hrimgard: the Long Hunt ridden 1 times, the beast brought down 1.  
+  _check:_ sim:places' scenes and legends  
+  _where:_ src/sim/placescenes.js
+- **monbacks** · 107 monster backs drawn of 107 wanted; 63 side-on looks on their gaits; 70 of 70 monster looks resolve from behind.  
   _check:_ data:monster backs (iq-m5-209)  
   _where:_ tools/art/monbacks209.py
+- **mood** · Two real contracts: 116 conversations told, 35 of them mood exchanges.  
+  _check:_ live:talk by mood, live  
+  _where:_ src/sim/talk.js
 - **mood** · Talk by mood: 271 openings in 54 families, 468 answers and 52 push-backs over 13 voices, 90 townsfolk lines; 20332 two-line exchanges; 82 written conversations by family. Sampled 266 exchanges: storm 8, crowd 8, feast 7, rain 7, crypt 7, depths 6, hardfight 6, camp 6, night 6, newhands 6, fog 6, victory 6, waterside 6, cinder 6, fenland 6, bossdoor 6, pack 6, tavern 6, burned 6, squadsout 6, town 5, ruin 5, road 5, captains 5, hall 5, snow 5, nemesis 5, fey 5, wreck 5, frostvault 5, dawn 5, forge 5, sewer 5, elite 4, lowsupply 4, named 4, hardship 4, clear 4, puzzle 4, wounded 4, tight 4, wealth 4, ash 4, flood 4, mine 4, frost 4, cult 4, rival 3, training 3, drip 3, draft 3, guarding 3, mist 2, fallen 1. Lines by context: node tools/moodsample.mjs.  
   _check:_ data:talk by mood  
   _where:_ src/sim/mood.js
+- **next stop** · 1 guilds, 5 days: the next stop read 1440 times and through 8 contracts; it changed 15 times, never back and forth.  
+  _check:_ sim:the next stop holds  
+  _where:_ src/realm.js pickSalt, src/sim/company.js stewardPreview
+- **nightcamp** · Contracts played: 4; nights inside: 11 (the summary model 8); happenings: 7, of them fought: 1.  
+  _check:_ live:camping inside a long dungeon: every night played  
+  _where:_ src/sim/dungeoncamp.js
+- **others** · 12 contracts with others forced in: met in 11; the longest anyone stood idle outside a set piece 2 s; endings boss 1, back 7, ahead 2, robbed 2.  
+  _check:_ live:others the whole way  
+  _where:_ src/sim/others.js
+- **others** · 3 contracts with others: joined a fight in 2, stood off in 1, 193 shots of theirs; the longest a friend stood by a fight 0.0 s (fails past 4 s).  
+  _check:_ live:others join the Company's fights (iq-m5-200)  
+  _where:_ src/sim/meet.js
 - **outskirts** · Round the towns: Fenwick withyfence 35, peatbank 5, peatstack 6; Ashby spoilheap 10, rails 2, f_orecart 3, fallenframe 1, slagheap 4, oldadit 1. Past the scenes' edges: fen road 7, ash road 6.  
   _check:_ world:the fen's and the Reach's working country round towns and scenes (iq-m5-209)  
   _where:_ src/view/outskirts209.js
+- **pace** · The pace guard, 500 days: seed 4100: lv20 145, lv40 495, rankD 132, rankC 402, renown300 10000; seed 6100: lv20 132, lv40 never, rankD 119, rankC 424, renown300 10180.  
+  _check:_ sim:the pace guard  
+  _where:_ tools/police/pace.mjs
 - **packs** · 9 callings in 4 kinds of kit, each drawn from the front and from behind either way, at most 56 fills a hero a frame.  
   _check:_ data:packs on the road: every calling, front and back  
   _where:_ src/view/travelkit.js
+- **peek** · town: panned over 15 spots; 4 buildings peeked into, one at a time; homes shut; back walls standing.  
+  _check:_ live:peeking in: visitable only, back walls standing  
+  _where:_ src/view/citymap.js peekAt, tick
+- **peek** · saltmere: panned over 15 spots; 4 buildings peeked into, one at a time; homes shut; back walls standing.  
+  _check:_ live:peeking in: visitable only, back walls standing  
+  _where:_ src/view/citymap.js peekAt, tick
+- **peek** · millbrook: panned over 15 spots; 3 buildings peeked into, one at a time; homes shut; back walls standing.  
+  _check:_ live:peeking in: visitable only, back walls standing  
+  _where:_ src/view/citymap.js peekAt, tick
+- **peekfade** · saltmere: 6 rooms that something stands before; 4 peeked into, what stood before each faint, nothing else, homes shut, no flicker.  
+  _check:_ live:the room peeked into, seen  
+  _where:_ src/view/citymap.js PEEK_FADE, peekBlockers
+- **peekfade** · highmoor: 16 rooms that something stands before; 4 peeked into, what stood before each faint, nothing else, homes shut, no flicker.  
+  _check:_ live:the room peeked into, seen  
+  _where:_ src/view/citymap.js PEEK_FADE, peekBlockers
+- **place first** · Greywater: 25% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Highmoor: 31% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Saltmere: 28% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Cinderhold: 30% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Hrimgard: 25% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Reedmarsh: 25% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Millbrook: 24% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Thornby: 23% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Fenwick: 25% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Ashby: 26% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Coldwater: 23% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Gullhaven: 24% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Varrow Mill: 19% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Ashcombe: 23% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Morrandt: 24% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Cragfoot: 21% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **place first** · Fernhythe: 25% of a stay on its own things.  
+  _check:_ sim:place first  
+  _where:_ tools/lifetest.mjs
+- **puzzles** · Contracts played: 8; puzzles solved 29, forced 5, left for the long way round 0 (last floors).  
+  _check:_ live:puzzles never a dead end  
+  _where:_ src/sim/run.js
 - **puzzles** · Floors built: 234; with puzzles 234; secret rooms 167; chasms 112; side wings 181.  
   _check:_ world:sprawling floors  
   _where:_ src/sim/sprawl.js
@@ -593,6 +1380,18 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **puzzles** · "cagelift:ore" try trails off with "...": fine in speech, never in a label.  
   _check:_ data:dungeon puzzles  
   _where:_ src/sim/puzzles.js
+- **quests** · Quest contracts played: 8; the aim met in 6.  
+  _check:_ live:quest dungeons played  
+  _where:_ src/sim/questrun.js
+- **quests** · 1 guilds, 15 days: 2 pursued (2 in hand in time), 0 haggles, 2 choices answered, 0 quests late, 0 lapsed; the story's step gaps 1, 11 days.  
+  _check:_ sim:the quest rework: pursued, haggled, chosen, paced  
+  _where:_ src/sim/questlog.js
+- **quests** · 1 guilds, 15 days: 2 quests tracked, 2 worked; 337 posts on the wall (22.5 a day).  
+  _check:_ sim:quests worked, the wall  
+  _where:_ src/sim/questlog.js
+- **quests** · Quest dungeons in 1 guilds over 15 days: 7 opened (relic 2, escort 3, rescue 2), 6 done, 4 people home again.  
+  _check:_ sim:quest dungeons over weeks  
+  _where:_ src/sim/questdungeons.js
 - **quests** · Town quest kinds: 24, with a choice: 10; turning points in the story: 5.  
   _check:_ data:the quest rework: givers, terms, choices, limits  
   _where:_ src/sim/questkinds.js
@@ -602,7 +1401,16 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
   _check:_ data:quest dungeons  
   _where:_ src/sim/arcs.js
-- **realm map** · Thawmoot: 99 chunks; eeltrap 53, game:deer 19, game:hare 49, game:heron 32, hedge 1337, mill 15, peat:cut 23, peat:stack 35, ruin:cairn 7, ruin:chapel 4, ruin:ring 4, ruin:tower 5, ruin:wall 5, wall 702, wattle 31, well 7, withy 122, work:adit 10, work:frame 8, work:pit 15, work:rails 39, work:scrub 76, work:spoil 49, work:tip 23, work:tub 5; open grass by region frostspine 0.5% (0.5% before iq-m5-209, 1.4% without the pass), cinder 4.9% (7.6% before iq-m5-209, 9.2% without the pass), heartland 4.3% (2.6% before iq-m5-209, 6.1% without the pass), vellmarch 3.8% (3.8% before iq-m5-209, 4.3% without the pass), gloamfen 0.9% (1.0% before iq-m5-209, 1.0% without the pass); Heartland hedge pieces 1276 (2231 before); placing 168 ms a chunk (145 without).  
+- **queue** · In the player's hands: queued chapel1, chapel2, forge1, yard1; started chapel1, chapel2, forge1, yard1.  
+  _check:_ sim:the build queue and loans over weeks  
+  _where:_ src/sim/steward.js
+- **queue** · The Steward building: queued archive1, chapel1; started archive1, chapel1, barracks1, forge1, tavern1, infirmary1, maproom1, yard1, vault1, barracks2, vault2, forge2.  
+  _check:_ sim:the build queue and loans over weeks  
+  _where:_ src/sim/steward.js
+- **raids** · 3 guilds, 40 days: 4 raids scouted, 4 came, 0 called off; the countdown never went back up. 4 of 4 raids watched again ended as fought.  
+  _check:_ sim:raids come when they say  
+  _where:_ src/sim/vault.js raidCountdown, startRaid, raidReplays
+- **realm map** · Thawmoot: 99 chunks; eeltrap 53, game:deer 19, game:hare 49, game:heron 32, hedge 1337, mill 15, peat:cut 23, peat:stack 35, ruin:cairn 7, ruin:chapel 4, ruin:ring 4, ruin:tower 5, ruin:wall 5, wall 702, wattle 31, well 7, withy 122, work:adit 10, work:frame 8, work:pit 15, work:rails 39, work:scrub 76, work:spoil 49, work:tip 23, work:tub 5; open grass by region frostspine 0.5% (0.5% before iq-m5-209, 1.4% without the pass), cinder 4.9% (7.6% before iq-m5-209, 9.2% without the pass), heartland 4.3% (2.6% before iq-m5-209, 6.1% without the pass), vellmarch 3.8% (3.8% before iq-m5-209, 4.3% without the pass), gloamfen 0.9% (1.0% before iq-m5-209, 1.0% without the pass); Heartland hedge pieces 1276 (2231 before); placing 72 ms a chunk (71 without).  
   _check:_ world:the realm map's open country filled (iq-m5-195)
 - **realm map** · Crossings on the realm map: 12 bridge stone, 3 bridge timber, 2 ferry timber; 9 landings, 62 dungeons' pictures, 215 roads and streets walked (809 points over water, each on a deck).  
   _check:_ world:realm map crossings and placement  
@@ -610,6 +1418,21 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **realm map** · Seasons by the calendar: Thawmoot bud, Seedtide fresh, Blossomtide fresh, Highsun summer, Haysel summer, Reaping summer, Leaffall turn, Mistmoon autumn, Hearthfall fall, Frostmoot bare, Deepwinter bare, Candlemark bare; night from 21:00, a quarter of the windows or fewer lit by midnight.  
   _check:_ world:realm map seasons, night and scatter  
   _where:_ src/view/realmmap.js
+- **renown caps** · Highmoor: 16 renown in 5 stays in the hours the batch's things began (the hour's other renown counts too; the batch's own is capped in sim/pursuits1.js and sim/wayfare.js).  
+  _check:_ sim:places, the third batch  
+  _where:_ src/sim/pursuits1.js
+- **renown caps** · Saltmere: 27 renown in 5 stays in the hours the batch's things began (the hour's other renown counts too; the batch's own is capped in sim/pursuits1.js and sim/wayfare.js).  
+  _check:_ sim:places, the third batch  
+  _where:_ src/sim/pursuits1.js
+- **renown caps** · Fernhythe: 18 renown in 5 stays in the hours the batch's things began (the hour's other renown counts too; the batch's own is capped in sim/pursuits1.js and sim/wayfare.js).  
+  _check:_ sim:places, the third batch  
+  _where:_ src/sim/pursuits1.js
+- **rivals** · 1 guilds, 45 days: 3 rival parties set out for the Company's dungeon, each from its own home along the roads.  
+  _check:_ sim:rivals drawn to the Company's dungeon  
+  _where:_ src/sim/rivals.js pullTo
+- **road scenes** · Road events by staged and fired leg: foot>foot 16, coach>coach 5, foot>camp 9.  
+  _check:_ sim:road events on the leg they were staged for  
+  _where:_ src/sim/events.js
 - **rules** · 136 rule lines in CLAUDE.md, 156 ledger entries: 146 held by checks (5 with a gap noted), 0 by eye only, 11 about the work, 2 not built yet.  
   _check:_ static:the rules ledger  
   _where:_ tools/police/rules.mjs
@@ -628,6 +1451,24 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **scenes and portraits** · 416 busts painted (52 people, 8 expressions), with blinks, breaths, speech and both facings.  
   _check:_ data:scenes and portraits: the rig, the layouts, the tips  
   _where:_ src/view/bustrig.js
+- **seats** · In Greywater: 158 seats, 11 people sat down in 30 s (at most 8 at once).  
+  _check:_ live:anyone may sit on any seat  
+  _where:_ src/view/seating.js
+- **seats** · In Saltmere: 432 seats, 93 people sat down in 30 s (at most 64 at once).  
+  _check:_ live:anyone may sit on any seat  
+  _where:_ src/view/seating.js
+- **seats** · In Highmoor: 731 seats, 45 people sat down in 30 s (at most 24 at once).  
+  _check:_ live:anyone may sit on any seat  
+  _where:_ src/view/seating.js
+- **seats** · In Millbrook: 62 seats, 7 people sat down in 30 s (at most 6 at once).  
+  _check:_ live:anyone may sit on any seat  
+  _where:_ src/view/seating.js
+- **seats** · In the Guild Quarter: 129 seats, 13 people sat down in 30 s (at most 13 at once).  
+  _check:_ live:anyone may sit on any seat  
+  _where:_ src/view/seating.js
+- **seats** · Seats watched: 1512; people who sat down: 169; faults: 0.  
+  _check:_ live:anyone may sit on any seat  
+  _where:_ src/view/seating.js
 - **seats** · Seats in the registry: 14 kinds.  
   _check:_ data:seats: spots and facing  
   _where:_ src/world/seats.js
@@ -644,12 +1485,108 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **skill fx** · 217 skills, each its own look and icon; friend and harm told apart for each; the brightest cast lights 1.31% of a dark view near white (p_interv); 106 foe moves each drawn, warnings red and orange, theirs never gold.  
   _check:_ data:skill and foe effects  
   _where:_ src/view/spells.js
+- **squads** · Squads take a free healer, trade for one at home, and still form without one.  
+  _check:_ sim:squads prefer a healer seat  
+  _where:_ src/sim/squads.js form
+- **stillness** · The watchdogs: 180 runs and maps watched (findings from 12 checks: the callings in a fight, gear G3: every power in a fight, bodies take up space, item sets in a fight, talk by mood, live, others the whole way, others join the Company's fights (iq-m5-200), no lock holds the party (iq-m5-200), nobody stands about (iq-m5-204), camping inside a long dungeon: every night played, the lair never passed and walked back to, the watchdog never skips ahead (iq-m5-257)), 21472 units watched over 3149912 ticks: still with no reason 88, sprinting 0, never noticing 0, another party standing by 2, fights stalled 0; the way forced 6 times.  
+  _check:_ live:the watchdogs: summary  
+  _where:_ src/sim/watchdog.js, src/sim/progress.js
+- **straggle** · Contracts watched: 21; heroes left behind past 20 s: 0; the longest anyone was over 12 tiles behind: 6 s; regrouped by the last resort: 40.  
+  _check:_ live:nobody left behind  
+  _where:_ src/sim/run.js
+- **stride** · dungeons, heroes exploring: 1266 steps at about 2.5 m/s (1.54 tiles a second; run 38% of the time): a foot's drift 0.0 px a step (95th 0.0, worst 0.0); the old rig 15.8 (95th 19.9); the feet at most 5.3 px from the hips (99th).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rig.js
+- **stride** · dungeons, foes: 44 steps at about 2.7 m/s (1.69 tiles a second; run 3% of the time): a foot's drift 0.0 px a step (95th 0.0, worst 0.0); the old rig 5.8 (95th 19.2); the feet at most 4.5 px from the hips (99th).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rig.js
+- **stride** · dungeons, beasts and crawlers: 14 steps at about 4.8 m/s (3.00 tiles a second; run 75% of the time): a foot's drift 0.0 px a step (95th 0.0, worst 0.0); the old rig 11.7 (95th 19.0); the feet at most 5.6 px from the hips (99th).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rig.js
+- **stride** · dungeons, heroes in a fight: 267 steps at about 4.5 m/s (2.80 tiles a second; run 91% of the time): a foot's drift 0.0 px a step (95th 0.0, worst 0.0); the old rig 13.0 (95th 22.1); the feet at most 6.2 px from the hips (99th).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rig.js
+- **stride** · road scenes, heroes on the road: 472 steps at about 3.2 m/s (2.00 tiles a second; run 86% of the time): a foot's drift 0.0 px a step (95th 0.0, worst 0.0); the old rig 17.9 (95th 21.2); the feet at most 5.0 px from the hips (99th).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rig.js
+- **stride** · road scenes, people and foes on the road: 97 steps at about 6.4 m/s (3.97 tiles a second; run 96% of the time): a foot's drift 0.0 px a step (95th 0.0, worst 0.0); the old rig 17.5 (95th 18.4); the feet at most 6.1 px from the hips (99th).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rig.js
+- **stride** · a raid, defenders in a raid: 149 steps at about 4.6 m/s (2.89 tiles a second; run 99% of the time): a foot's drift 0.0 px a step (95th 0.0, worst 0.0); the old rig 6.3 (95th 18.8); the feet at most 6.4 px from the hips (99th).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rig.js
+- **stride** · a raid, raiders: 222 steps at about 3.8 m/s (2.38 tiles a second; run 88% of the time): a foot's drift 0.0 px a step (95th 0.0, worst 0.0); the old rig 17.5 (95th 18.8); the feet at most 5.7 px from the hips (99th).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rig.js
+- **stride** · towns, townsfolk: 1029 steps at about 2.2 m/s (1.39 tiles a second; run 4% of the time): a foot's drift 0.0 px a step (95th 0.0, worst 0.0); the old rig 22.0 (95th 31.0); the feet at most 4.6 px from the hips (99th).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rig.js
+- **stride** · towns, animals in town: 348 steps at about 1.7 m/s (1.04 tiles a second; run 52% of the time): a foot's drift 0.0 px a step (95th 0.0, worst 0.0); the old rig 15.8 (95th 30.9); the feet at most 5.3 px from the hips (99th).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rig.js
+- **stride** · the Guild Quarter, the Guild Quarter's people: 233 steps at about 2.5 m/s (1.58 tiles a second; run 0% of the time): a foot's drift 0.0 px a step (95th 0.0, worst 0.0); the old rig 27.7 (95th 34.1); the feet at most 4.6 px from the hips (99th).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rig.js
+- **stride** · the Guild Quarter, animals in the Quarter: 150 steps at about 1.8 m/s (1.12 tiles a second; run 97% of the time): a foot's drift 0.0 px a step (95th 0.0, worst 0.0); the old rig 19.7 (95th 40.7); the feet at most 6.0 px from the hips (99th).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rig.js
+- **stride** · the forward camp, the forward camp's people: 158 steps at about 1.8 m/s (1.15 tiles a second; run 1% of the time): a foot's drift 0.0 px a step (95th 0.0, worst 0.0); the old rig 17.5 (95th 25.2); the feet at most 4.4 px from the hips (99th).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rig.js
+- **stride** · The realm map's walkers at 1.9 map px a second: a foot's drift 2.5 px a step at the 95th centile, 0.31 px for each pixel covered (the old seven frames a second: 4 a step, 3.18 a pixel).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/realmmap.js
+- **stride** · The realm map's walkers at 1.4 map px a second: a foot's drift 2.5 px a step at the 95th centile, 0.3 px for each pixel covered (the old seven frames a second: 4 a step, 4.5 a pixel).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/realmmap.js
+- **stride** · The realm map's riders and mules at 3.6 map px a second: a foot's drift 1 px a step at the 95th centile, 0.25 px for each pixel covered (the old seven frames a second: 1 a step, 0.49 a pixel).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/realmmap.js
+- **stride** · The realm map's riders and mules at 0.84 map px a second: a foot's drift 1 px a step at the 95th centile, 0.24 px for each pixel covered (the old seven frames a second: 2 a step, 3.65 a pixel).  
+  _check:_ live:feet never slide  
+  _where:_ src/view/realmmap.js
+- **stride** · a townsperson (1.4 tiles a second): walks, 0.35 tiles a step (8 px across the screen), 4.0 steps a second, the feet up to 4.4 px either side.  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rigdata.js
+- **stride** · a hero exploring (1.9): runs, 0.60 tiles a step (13 px across the screen), 3.3 steps a second, the feet up to 4.8 px either side.  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rigdata.js
+- **stride** · a hero in a fight (2.8): runs, 0.67 tiles a step (15 px across the screen), 4.3 steps a second, the feet up to 5.4 px either side.  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rigdata.js
+- **stride** · a slow stroll (0.6): walks, 0.27 tiles a step (6 px across the screen), 2.3 steps a second, the feet up to 3.3 px either side.  
+  _check:_ live:feet never slide  
+  _where:_ src/view/rigdata.js
+- **swap** · Contracts with five and six (the larger dungeons where they grow) finish, every line names only who is there.  
+  _check:_ live:contracts with five and six  
+  _where:_ tools/police/swap.mjs
+- **swap** · Changes to the extra seats played in 13 situations, no breaks. hall (at the hall): Ysolde Marr with the Company after 1 h, Pell Ashdown away from it after 1 h and home after 1 h; town (resting in saltmere): Ysolde Marr with the Company after 95 h, Pell Ashdown away from it after 95 h and home after 98 h; sitecamp (camped at catacombs): Ysolde Marr with the Company after 10 h, Pell Ashdown away from it after 10 h and home after 14 h; delve (inside a dungeon): Ysolde Marr with the Company after 25 h, Pell Ashdown away from it after 25 h and home after 29 h; road (on the road): Ysolde Marr with the Company after 47 h, Pell Ashdown away from it after 47 h and home after 88 h; carried (with the one leaving carried wounded): Ysolde Marr with the Company after 16 h, Pell Ashdown away from it after 16 h and home after 17 h; healers (with the one leaving away with the healers): Ysolde Marr with the Company after 9 h, Pell Ashdown away from it after 1 h and home after 65 h; onsquad (with Corwen Lisle out on a squad's contract): Corwen Lisle with the Company after 10 h, Pell Ashdown away from it after 10 h and home after 11 h; camp (at the forward camp highmoor): Ysolde Marr with the Company after 25 h, Pell Ashdown away from it after 25 h and home after 47 h; twice (camped at catacombs): Garran Holt with the Company after 10 h, Pell Ashdown away from it after 10 h and home after 15 h; add (added resting in saltmere): Ysolde Marr with the Company after 80 h, nobody leaving; empty (emptied resting in saltmere): nobody new, Pell Ashdown away from it after 1 h and home after 33 h; six (camped at catacombs): Ysolde Marr with the Company after 9 h, Pell Ashdown away from it after 9 h and home after 13 h.  
+  _check:_ sim:the extra seats in every situation  
+  _where:_ tools/police/swap.mjs
 - **swap** · Larger dungeons for five or six: 22 lasting sites (Saint Orra's Reliquary, Cinderfield Mausoleum, Hollowmere Deep, Kingsgrave, The Long Stair, Crypt of Ash...); six sample floors 95 rooms for four, 135 for six.  
   _check:_ data:a Company of six: seats, founders  
   _where:_ src/sim/trip.js bigOf
+- **tactics** · Line-ups 8 at Grades 5: 654 plans, 84% of blows on the called foe, 1% of rethinks leave a living focus, longest fight 30 s; foe archers at the back line 0% (I, II) and 33% (V up), brutes at the front 100%; 8 line-ups planned for, 17 paths.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/tactics.js
+- **tactics** · Several parties: 17780 ally-ticks teamed up, 1039 foe-ticks on the allies (the foes reckon with them), the Company's lanes blocked by an ally 7.7% of 10520 shooting ticks; a rival's brawl fought; 10 road fights, 183 plans; 2 raids planned for.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/tactics.js
+- **tactics** · The ground: 4 line-ups at Grades 3, 5, Careful with Hold the doorways and Steady, 392 fights: 1 pulls and 9 passages held (3 line-ups), 80 s held, 4 regroups (chased, joined); a friend standing in the firing lane 6.8%, the back line in cover 53.3%, the cleric 3.4 paces from the tank; foes: 1384 ticks screened, 2008 ticks hanging back, 38 flights.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/tactics.js
+- **tactics** · Freezes and retreats: 5 contracts (2 at level, Grades 5; 3 four levels under with three heroes), 40 fight-minutes: 1 group freezes, 2 heroes idle over 6 s, 0 left behind; wins 1 at level and 2 under; retreats tried 2, got clear 0; 17 stair reads, turned back 0 at level and 0 under.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/tactics.js
+- **tactics** · Timing and leaders: 10 contracts (5 line-ups at Grades 5, 7, 11 paths): stuns in hard fights 127 (65% on danger); big skills kept 1063 times near 18 lairs, 145 spent in a master's or lieutenant's fight, 25% (18 of 72) still coming back when a master or lieutenant was met; 238 heavy blows on a marked foe, 7055 waits for a mark; 18 heals and wards ahead (10 met by the blow), 10 of 163 telegraphed blows met so; 90 masters' calls, servants on the called 59%; 2913 guard ticks, between 28%; 44 summonings by the back line; 15 road fights (0 lost), blades on the call 76%; 3 raids.  
+  _check:_ live:the fight plan: every calling, several parties  
+  _where:_ src/sim/tactics.js
 - **talk banks** · Item sets' talk: 204 lines in the dungeon and the views, and the talk bank's situation for iq-m5-217; kept private.  
   _check:_ data:item sets: their talk  
   _where:_ src/sim/settalk.js
+- **talk147** · cleric (the newcomers in their first weeks): dungeon talk Brann 24%, Wren 24%, Odrin 15%, Brynja 11%, Mirela 27%; chatter Brann 22%, Wren 17%, Odrin 17%, Brynja 18%, Mirela 25%; newcomer lines 17 in the dungeon, 46 in the views; group exchanges 1 in the dungeon, 4 in the views.  
+  _check:_ live:everyone in a Company of five or six speaks  
+  _where:_ src/sim/talk.js
 - **talk147** · Parts cast over the library, cleric: Brann 2109, Wren 2460, Odrin 1992, Brynja 1848, Mirela 1671.  
   _check:_ data:a Company of five or six talks  
   _where:_ src/sim/banter.js
@@ -671,11 +1608,20 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **tenants and tales (iq-m5-188)** · Tales off 26% (firm 10%), worse 50% of those.  
   _check:_ data:tenants and tales (iq-m5-188)  
   _where:_ src/sim/tales.js
+- **tenants travel, tales settle (iq-m5-188)** · 0 sites held or sought by new tenants, 3 tales told, 1 settled, in the guilds played.  
+  _check:_ sim:tenants travel, tales settle (iq-m5-188)  
+  _where:_ src/sim/refill.js
+- **the five ticks (iq-m5-265)** · guilds played: 6 road tales heard, 6 settled on the roads travelled, 0 new tenants seen for themselves  
+  _check:_ sim:the five ticks played (iq-m5-265)
 - **the five ticks (iq-m5-265)** · 121 resettlings with new tenants: the news wrong about 27% of the time, the true family never changed  
   _check:_ data:the five ticks (iq-m5-265)  
   _where:_ src/sim/refill.js
 - **the five ticks (iq-m5-265)** · 5 commission deeds, the news and the road tales sometimes wrong, the text size in 3 steps, the build's talk in the bank  
   _check:_ data:the five ticks (iq-m5-265)
+- **the great beasts (iq-m5-277)** · a hunt (148.2 s, slain) and a guild's beasts over 20 days the same twice  
+  _check:_ sim:the great beasts the same twice (iq-m5-277)
+- **the great beasts (iq-m5-277)** · the Company hunting at rank D: 2 beasts, 2 cards, 2 hunts (2 won), 0 giants, rivals 0 kills in 0 tries; rivals hunting what the Company lets go: 3 beasts, 4 cards, 0 hunts (0 won), 0 giants, rivals 2 kills in 9 tries; the dragon at rank S: 1 beasts, 6 cards, 1 hunts (0 won), 0 giants, rivals 0 kills in 0 tries  
+  _check:_ sim:the great beasts over months: roaming, the card, rivals, the dragon (iq-m5-277)
 - **the great beasts (iq-m5-277)** · 54 battlefields built (9 kinds in six countries): large, walkable, three ways in or more, with cover; every beast's fields laid four ways (at most 64% alike) with its own spoor  
   _check:_ world:the great beasts' battlefields (iq-m5-277)
 - **the great beasts (iq-m5-277)** · 8 kinds in three tiers, each with art, homes, fields, moves drawn and a trophy; tips, page, deeds, the end game's mark and the talk in place  
@@ -687,12 +1633,54 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **the water lapping** · The realm map: 543 lap points on its rivers and lakes over the chunks looked at; 9 landings' boats bobbing.  
   _check:_ world:the lap at soft banks and on the realm map  
   _where:_ src/view/realmlap.js chunkLap
+- **tolls** · 15 toll scenes where the Company would not or could not pay: it turned back every time. On the road, 10 of 10 went round (3 by another road, 7 by a track round the chain), 0 to 3.7 hours more, and 10 reached where they were going.  
+  _check:_ live:a toll not paid goes round  
+  _where:_ src/sim/trip.js tollRound, src/sim/scene.js toll, src/sim/run.js leave
 - **tooltips** · 1888 tips in the glossary, every one complete and within the card.  
   _check:_ data:tooltips  
   _where:_ src/view/tips.js
+- **town life** · 40 activities played: the card matched what was seen 100% of the time; the longest stretch doing nothing said 0.5 s.  
+  _check:_ live:town life: doing what they say  
+  _where:_ src/view/perform.js
+- **town life** · Greywater by day: townsfolk with a trade at it or on the way 80% of the time.  
+  _check:_ live:town life: doing what they say  
+  _where:_ src/view/perform.js
+- **town life** · Highmoor by day: townsfolk with a trade at it or on the way 74% of the time.  
+  _check:_ live:town life: doing what they say  
+  _where:_ src/view/perform.js
+- **town life** · Greywater: 19 staff with hours; at work while open 98%, closed up and gone by half an hour after closing 100%, gone at two 100%; 10 buildings shut at two, every light out.  
+  _check:_ live:town life: staff keep their hours  
+  _where:_ src/view/perform.js
+- **town life** · Highmoor: 49 staff with hours; at work while open 100%, closed up and gone by half an hour after closing 97%, gone at two 100%; 42 buildings shut at two, every light out.  
+  _check:_ live:town life: staff keep their hours  
+  _where:_ src/view/perform.js
+- **town life** · 22 businesses played in towns: the business, then the rest of the stint spread over what is done there.  
+  _check:_ live:town life: business, then a spread  
+  _where:_ src/view/perform.js
+- **town life** · Flicker in towns over 46.4 person-minutes (Greywater's square by day 60 people; Highmoor's market at noon 90 people; the Drowned Lantern at night 51 people): order 0.56, facing 0.63, pose 0.8, jitter 13.7 a person-minute.  
+  _check:_ live:town life: no flicker  
+  _where:_ src/view/steady.js
 - **town life** · 170 performances for 168 activities; 25 trades for the townsfolk.  
   _check:_ data:town life: performances and poses  
   _where:_ src/view/perform.js
+- **treasury** · the player's hand, seed 6100, 30 days: spent works 17,522, rebuild 4,055, chapter 49,417, games 19,293, commission 19,400, scar 2,694, auction 28,360, crusade 50,000, village 175,142, roads 77,254, monument 96,375, wings 81,639, estates 61,782, livery 21,555, trainer 6,736, squire 680, scholars 8,083, patron 40,417, ventures 10,508; works 4 finished; chapter houses 1; commissions done 1; auctions 4; Games 1; crusade 50,000 paid; renown from the Treasury 5.  
+  _check:_ sim:the Treasury  
+  _where:_ the player's hand, seed 6100
+- **treasury** · the Steward by the Build Purse, seed 7077, 30 days: spent works 39,861, rebuild 9,732, chapter 48,901, games 34,155, village 525,426, roads 46,956, monument 53,890, wings 169,509, estates 239,574, livery 94,308; works 4 finished; chapter houses 1; commissions done 0; auctions 4; Games 2; crusade 0 paid; renown from the Treasury 13.  
+  _check:_ sim:the Treasury  
+  _where:_ the Steward by the Build Purse, seed 7077
+- **treasury** · the Steward by the Arm Purse, seed 8054, 30 days: spent commission 119,571, auction 175,188, trainer 28,832, squire 2,320, scholars 30,663; works 0 finished; chapter houses 0; commissions done 3; auctions 4; Games 0; crusade 0 paid; renown from the Treasury 0.  
+  _check:_ sim:the Treasury  
+  _where:_ the Steward by the Arm Purse, seed 8054
+- **treasury** · the Steward by the Save Purse, seed 9031, 30 days: spent auction 26,945, crusade 8,484, ventures 21,016; works 0 finished; chapter houses 0; commissions done 0; auctions 4; Games 0; crusade 8,484 paid; renown from the Treasury 0.  
+  _check:_ sim:the Treasury  
+  _where:_ the Steward by the Save Purse, seed 9031
+- **treasury** · Save, 40 days with a relic lot every week: the Steward bid on 2 (seasons 2), won 1.  
+  _check:_ sim:the Steward's relic bid under Save  
+  _where:_ src/sim/auction.js stewardRelicBid
+- **ui** · 2 contracts: 101 chronicle lines read at the iPhone 16 Pro's width, the longest 2 lines.  
+  _check:_ sim:the chronicle in three lines  
+  _where:_ src/view/hud.js ticker
 - **ui** · The map to browse holds still; COMPANY's map follows the Company on the road.  
   _check:_ static:the map to browse holds still (iq-m5-275)  
   _where:_ src/main.js realm
@@ -705,9 +1693,21 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **ui** · Road scenes hold their frame: a still camera that re-frames only when the Company would leave the screen, panned by a drag.  
   _check:_ static:road scenes hold their frame  
   _where:_ src/main.js sceneFrame
+- **ui** · The forward camp's question and the deeper dungeons' note: every button pressed does its work (the realm and the hall).  
+  _check:_ live:decision cards' buttons pressed  
+  _where:_ tools/cardpress113.cjs
 - **waits** · What waits: 8 kinds (haul on company, offer on company, lend on map, raise on hall, request on guild, finder on heroes, urgent on guild, path on heroes); 6 brought about and dealt with; each dot cleared.  
   _check:_ data:what waits for you  
   _where:_ src/view/waits.js
+- **walk** · Walking watched: 79.8 min; bunched 4.1%, lockstep 0.5%, crossings 0.10 a minute, starting or stopping together 21.9%.  
+  _check:_ live:the party walks like people  
+  _where:_ src/sim/run.js
+- **water** · Afloat: 149 events in 300 river journeys (about 3.9% an hour), 190 in 300 sea journeys (about 2.0% an hour, capped a journey).  
+  _check:_ sim:events on water journeys (iq-m5-256)  
+  _where:_ src/sim/events.js
+- **wear** · 2 guilds, 12 days, hard wear laid on: 24 contracts set out for, 0 heroes set out with light wear, 0 hours the Company was held by gear past fit, 2 picks of a contract while worn.  
+  _check:_ sim:worn gear fit to fight  
+  _where:_ tools/police/wear92.mjs
 - **weather** · Lightning: 3.7 flashes a minute in a full storm, at most 0.14 white at the top of the view, rising 0.023 a frame, never under 5.0 s apart.  
   _check:_ world:weather: steady, indoors, seasons  
   _where:_ src/view/wxmix.js
@@ -717,6 +1717,13 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **weather** · 330 days of three realms by the game minute (239 changes of weather): the sky's levels move by at most 0.015 a minute (wet), the light by 1.67 levels; layers slide 0.19 px a frame panning, puddles 0.00.  
   _check:_ world:weather: steady, indoors, seasons  
   _where:_ src/view/wxmix.js
+- **weather** · 39 weather layers drawn frame by frame in the browser.  
+  _check:_ live:weather frame by frame  
+  _where:_ tools/weathershots94.cjs
+- **white-out** · Fights watched frame by frame: 1200 frames watched; the worst jump over the quiet floor 25 (at most 38) no white-out  
+  _check:_ live:never a white-out in a fight  
+  _where:_ tools/washout116.cjs  
+  _fix:_ see /tmp/police-washout
 - **world** · Highmoor (capital): a great city 352 cells across, 538 buildings in its quarters (craft 66, mid 188, merchant 78, noble 74, poor 82, old 8, suburb 15); squares: market, palace, cathedral; landmarks: palace, cathedral, lake, tiltyard; its river under 3 bridges; 15 suburban houses.  
   _check:_ world:places as built  
   _where:_ view/citymap.js METRO
@@ -777,21 +1784,6 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **world** · Places grow: 5 places built with every building heroes use; 19 of those buildings in their place's core; 4 places grew a quarter to rehouse households.  
   _check:_ world:places grow  
   _where:_ src/world/grow.js
-- **world** · Grandeur: the capital 352 cells across with 538 buildings, its tallest 334 px (13.4 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
-  _check:_ world:scale against a person  
-  _where:_ view/buildart.js GRAND
-- **world** · Highmoor: no room for a gatehouse (the Treasury should not offer it there).  
-  _check:_ world:works, repair, seasons  
-  _where:_ src/world/works.js
-- **world** · Saltmere: no room for a gatehouse (the Treasury should not offer it there).  
-  _check:_ world:works, repair, seasons  
-  _where:_ src/world/works.js
-- **world** · Seasons (M6): 15 sprite trees wait for seasonal art (f_pine_snow, f_birch_snow, f_spruce, f_pine, f_charred, f_deadtree...); the 3D trees, hedges, beds and roofs are ready.  
-  _check:_ world:works, repair, seasons  
-  _where:_ tools/art
-- **world** · The dungeons' first 3D pieces: 12 columns and anvils across 6 floors.  
-  _check:_ world:works, repair, seasons  
-  _where:_ src/world/catalogue.js
 - **world** · 793 older journeys compared with the build before the band: every one unchanged (hours, fares and legs).  
   _check:_ world:the new country (iq-m5-187)  
   _where:_ tools/northhours.mjs
@@ -807,6 +1799,24 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **world** · 30 new models in four facings: stormhut 2.24 people; shieling 1.60 people; ropebridge 0.96 people; chainpath 1.44 people; bellframe 1.76 people; minepillar 5.76 people; lampniche 1.32 people; oreboat 0.57 people; bellows 2.60 people; treehall 4.16 people; walkway 2.48 people; lanternpost 1.95 people; cairn 0.86 people; gianttree 30.48 people.  
   _check:_ world:the new country (iq-m5-187)  
   _where:_ tools/northmodels.mjs
+- **world** · Highmoor: no room for a gatehouse (the Treasury should not offer it there).  
+  _check:_ world:works, repair, seasons  
+  _where:_ src/world/works.js
+- **world** · Saltmere: no room for a gatehouse (the Treasury should not offer it there).  
+  _check:_ world:works, repair, seasons  
+  _where:_ src/world/works.js
+- **world** · Seasons (M6): 15 sprite trees wait for seasonal art (f_pine_snow, f_birch_snow, f_spruce, f_pine, f_charred, f_deadtree...); the 3D trees, hedges, beds and roofs are ready.  
+  _check:_ world:works, repair, seasons  
+  _where:_ tools/art
+- **world** · The dungeons' first 3D pieces: 12 columns and anvils across 6 floors.  
+  _check:_ world:works, repair, seasons  
+  _where:_ src/world/catalogue.js
+- **world** · Grandeur: the capital 352 cells across with 538 buildings, its tallest 334 px (13.4 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
+  _check:_ world:scale against a person  
+  _where:_ view/buildart.js GRAND
+- **world** · Standing dressing by the room's kind (iq-m5-209): 84 floors, 1128 rooms, 0.77 standing pieces a room (10.3 a floor), 60% of rooms bare; 30.3 ms a floor (worst 405), 37 walks worked out a floor.  
+  _check:_ world:standing dressing by the room's kind (iq-m5-209)  
+  _where:_ src/view/dundress.js
 - **world** · Every one of the 12 lasting places keeps every work it was offered.  
   _check:_ world:offers kept, rain outside, lodging  
   _where:_ src/world/towns.js
@@ -816,154 +1826,151 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 - **world** · 5 lasting places have an inn and a tavern, each with rooms upstairs; the heroes choose between them by temperament.  
   _check:_ world:offers kept, rain outside, lodging  
   _where:_ view/citymap.js lodgeFor
-- **world** · Standing dressing by the room's kind (iq-m5-209): 84 floors, 1128 rooms, 0.77 standing pieces a room (10.3 a floor), 60% of rooms bare; 22.0 ms a floor (worst 218), 37 walks worked out a floor.  
-  _check:_ world:standing dressing by the room's kind (iq-m5-209)  
-  _where:_ src/view/dundress.js
 - **world** · The World Builder's bar (80): Greywater (town) 100 (); Highmoor (capital) 99 (repeats -1); Saltmere (port) 96 (repeats -4); Cinderhold (mining) 97 (repeats -3); Hrimgard (hold) 90 (repeats -10); Reedmarsh (stilt) 94 (repeats -6); Millbrook (village) 100 (); Brightwell (village, new) 100 (); Mirewick (village, new) 100 (); Rimeholt (village, new) 100 ().  
   _check:_ world:the World Builder's bar for every town  
   _where:_ tools/police/towns86.mjs
 - **world** · Dungeon dressing (view only): 30 floors, 91 flat pieces and 11.1 standing a floor.  
   _check:_ world:dungeon dressing, view only (iq-m5-195)  
   _where:_ src/view/dundress.js
+- **world** · Tables and desks at the belt: f_table 0.40, f_desk 0.40, f_maptable 0.40, longtable 0.40, clothtable 0.40 (band 0.37 to 0.45).  
+  _check:_ world:tables at the belt (iq-m5-195)  
+  _where:_ src/gfx/tabletop.js
 - **world** · places' own looks: 17 lasting places in 9 styles, every set of looks its own; 37 sign devices, 9 house forms, 6 hall layouts, 4 market layouts.  
   _check:_ world:each place's own looks (iq-m5-269)
 - **world** · Realm scale: 7 riverboat runs, 9 landings and 2 ferries held to their rivers; craft rowing boat 5 < riverboat 13 < cog 20 < carrack 30; a person 9 high under a ridge of 11 or more.  
   _check:_ world:realm map scale  
   _where:_ src/world/rules.js
-- **world** · Tables and desks at the belt: f_table 0.40, f_desk 0.40, f_maptable 0.40, longtable 0.40, clothtable 0.40 (band 0.37 to 0.45).  
-  _check:_ world:tables at the belt (iq-m5-195)  
-  _where:_ src/gfx/tabletop.js
 
 ## Timings
 
-**The slowest ten:** world:the realm map's open country filled (iq-m5-195) 161.2 s; data:the Treasury 86.9 s; world:places as built 64.8 s; static:every file parses 48.9 s; world:grand floors as built 37.2 s; world:weather: steady, indoors, seasons 33.5 s; data:gear G1: bases, the card, the haul 31.7 s; world:the new country (iq-m5-187) 31.5 s; world:no flat sprite on any surface (iq-m5-216) 30.1 s; world:places grow 29.4 s.
+**The slowest ten:** live:nobody left behind 2031.4 s; live:grand contracts with four and six 1432.8 s; live:the fight plan: every calling, several parties 1152.0 s; live:camping inside a long dungeon: every night played 984.2 s; sim:the pace guard 790.5 s; live:contracts with five and six 697.9 s; live:floor loot never left or taken twice 612.9 s; live:the callings in a fight 575.8 s; live:others the whole way 446.8 s; live:contracts against the new families 405.0 s.
 
-**Over budget (5):** static:every file parses 48.9 s of 30 s; data:gear G1: bases, the card, the haul 31.7 s of 30 s; data:the Treasury 86.9 s of 30 s; world:places as built 64.8 s of 60 s; world:the realm map's open country filled (iq-m5-195) 161.2 s of 60 s.
+**Over budget (20):** static:every file parses 51.4 s of 30 s; data:the Treasury 63.0 s of 30 s; world:the realm map's open country filled (iq-m5-195) 62.2 s of 60 s; sim:the pace guard 790.5 s of 150 s; live:contracts against the new families 405.0 s of 240 s; live:the callings in a fight 575.8 s of 240 s; live:nobody left behind 2031.4 s of 240 s; live:floor loot never left or taken twice 612.9 s of 240 s; sim:the five ticks played (iq-m5-265) 183.6 s of 150 s; sim:Heat and commissions over months (iq-m5-203) 330.3 s of 150 s; live:contracts with five and six 697.9 s of 240 s; live:others the whole way 446.8 s of 240 s; live:nobody stands about (iq-m5-204) 309.2 s of 240 s; live:never a white-out in a fight 276.6 s of 240 s; live:epic journeys: the pilot played to its end 375.7 s of 240 s; live:camping inside a long dungeon: every night played 984.2 s of 240 s; live:grand contracts with four and six 1432.8 s of 240 s; live:the lair never passed and walked back to 384.0 s of 240 s; sim:earlier builds' saves load and play on 167.1 s of 150 s; live:the fight plan: every calling, several parties 1152.0 s of 240 s.
 
 | Check | Seconds | Budget | Findings |
 |---|---|---|---|
-| static:the rules ledger | 0.0 | 15 | 3 |
-| static:language: the source's words | 1.7 | 15 | 0 |
-| data:language: every table and tip | 5.5 | 30 | 2 |
-| data:language: talk for every new feature | 21.6 | 30 | 1 |
+| static:the rules ledger | 0.1 | 15 | 3 |
+| static:language: the source's words | 2.6 | 15 | 0 |
+| data:language: every table and tip | 2.9 | 30 | 2 |
+| data:language: talk for every new feature | 11.7 | 30 | 1 |
 | data:numbers the user signed off | 0.0 | 30 | 1 |
 | static:time waits for decisions | 0.0 | 15 | 0 |
 | static:the realm map's crowd budget | 0.0 | 15 | 0 |
 | static:a native app's feel | 0.0 | 15 | 0 |
-| static:no model identifiers | 0.2 | 15 | 0 |
-| static:the table of sheets and their reach | 0.7 | 15 | 1 |
+| static:no model identifiers | 0.8 | 15 | 0 |
+| static:the table of sheets and their reach | 0.2 | 15 | 1 |
 | static:the UI guards wired | 0.0 | 15 | 0 |
-| data:tap areas grown, never shared | 0.1 | 30 | 1 |
+| data:tap areas grown, never shared | 0.0 | 30 | 1 |
 | data:one number formatter | 0.0 | 30 | 1 |
 | static:numbers grouped by the formatter | 0.1 | 15 | 0 |
 | data:numbers and ranges one colour, whole | 0.0 | 30 | 1 |
-| static:the feed scrolls, the screen kept awake, the ways back | 0.0 | 15 | 0 |
-| data:scenes and portraits: the rig, the layouts, the tips | 6.1 | 30 | 1 |
+| static:the feed scrolls, the screen kept awake, the ways back | 0.1 | 15 | 0 |
+| data:scenes and portraits: the rig, the layouts, the tips | 5.5 | 30 | 1 |
 | static:scenes and portraits: drawn where they belong | 0.0 | 15 | 0 |
 | static:language: no dead ends | 0.2 | 15 | 1 |
-| data:what waits for you | 8.9 | 30 | 1 |
-| static:text rules | 0.8 | 15 | 0 |
-| static:code hidden by a line comment | 1.5 | 15 | 0 |
-| static:art references | 2.0 | 15 | 0 |
+| data:what waits for you | 4.1 | 30 | 1 |
+| static:text rules | 4.5 | 15 | 0 |
+| static:code hidden by a line comment | 3.8 | 15 | 0 |
+| static:art references | 3.1 | 15 | 0 |
 | static:offline shell and version | 0.0 | 15 | 0 |
-| static:every file parses | 48.9 | 30 | 0 |
-| static:handoff code map | 0.1 | 15 | 3 |
-| data:events and scenes | 0.1 | 30 | 2 |
-| data:tooltips | 0.9 | 30 | 1 |
-| data:how and the handbook | 0.0 | 30 | 111 |
-| static:tooltip keys | 0.0 | 15 | 0 |
-| data:services, camps, couriers | 0.6 | 30 | 0 |
-| data:household and pack | 0.1 | 30 | 0 |
+| static:every file parses | 51.4 | 30 | 0 |
+| static:handoff code map | 0.3 | 15 | 3 |
+| data:events and scenes | 0.0 | 30 | 2 |
+| data:tooltips | 2.4 | 30 | 1 |
+| data:how and the handbook | 0.1 | 30 | 111 |
+| static:tooltip keys | 0.1 | 15 | 0 |
+| data:services, camps, couriers | 0.7 | 30 | 0 |
+| data:household and pack | 0.2 | 30 | 0 |
 | data:gear and care | 0.0 | 30 | 0 |
 | data:worn gear fit to fight | 0.0 | 30 | 0 |
-| data:skill and foe effects | 28.1 | 30 | 1 |
-| data:every skill its own animation | 25.1 | 30 | 1 |
-| data:heroes and fights (iq-m5-137) | 1.0 | 30 | 1 |
-| data:the rig and scale | 0.1 | 30 | 0 |
+| data:skill and foe effects | 17.4 | 30 | 1 |
+| data:every skill its own animation | 26.1 | 30 | 1 |
+| data:heroes and fights (iq-m5-137) | 1.3 | 30 | 1 |
+| data:the rig and scale | 0.0 | 30 | 0 |
 | data:the callings | 0.0 | 30 | 0 |
 | data:places, curios, signatures | 0.0 | 30 | 0 |
 | data:story arcs | 0.0 | 30 | 0 |
 | data:skills | 0.0 | 30 | 0 |
 | data:monsters | 0.0 | 30 | 0 |
-| data:world and roads | 0.4 | 30 | 0 |
+| data:world and roads | 1.1 | 30 | 0 |
 | data:heroes, people and gear (iq-m5-082) | 0.1 | 30 | 1 |
 | data:armour by type (iq-m5-242) | 0.0 | 30 | 1 |
-| data:true backs (iq-m5-195) | 0.7 | 30 | 1 |
-| data:monster backs (iq-m5-209) | 0.8 | 30 | 6 |
-| data:gear G1: bases, the card, the haul | 31.7 | 30 | 4 |
-| data:gear G2: affixes, bosses, traits, the Steward | 0.6 | 30 | 6 |
-| data:gear G3: powers, the Roll, the art | 0.2 | 30 | 7 |
+| data:true backs (iq-m5-195) | 0.1 | 30 | 1 |
+| data:monster backs (iq-m5-209) | 2.2 | 30 | 1 |
+| data:gear G1: bases, the card, the haul | 10.5 | 30 | 4 |
+| data:gear G2: affixes, bosses, traits, the Steward | 0.9 | 30 | 6 |
+| data:gear G3: powers, the Roll, the art | 0.4 | 30 | 7 |
 | data:item sets: six sets, bonuses, tips, art | 0.1 | 30 | 1 |
 | data:Charter presets: the dials only, never Heat or your picks | 0.0 | 30 | 0 |
 | data:item sets: their talk | 0.0 | 30 | 1 |
-| data:Brynja, her name and voice | 0.3 | 30 | 1 |
-| data:talk by mood | 0.3 | 30 | 1 |
-| world:signature buildings | 28.8 | 60 | 0 |
-| data:the Treasury | 86.9 | 30 | 0 |
+| data:Brynja, her name and voice | 0.5 | 30 | 1 |
+| data:talk by mood | 0.1 | 30 | 1 |
+| world:signature buildings | 16.9 | 60 | 0 |
+| data:the Treasury | 63.0 | 30 | 0 |
 | data:relics | 0.0 | 30 | 0 |
-| data:places' scenes and legends | 6.4 | 30 | 0 |
-| world:the scenes' maps | 0.0 | 60 | 0 |
+| data:places' scenes and legends | 9.5 | 30 | 0 |
+| world:the scenes' maps | 0.1 | 60 | 0 |
 | data:places, the second batch | 0.0 | 30 | 0 |
-| world:the second batch's buildings | 23.8 | 60 | 0 |
-| data:places, the third batch | 2.6 | 30 | 0 |
-| world:the third batch's buildings | 0.1 | 60 | 0 |
-| data:the sites' masters | 0.1 | 30 | 0 |
-| data:the new monster families | 0.1 | 30 | 1 |
+| world:the second batch's buildings | 12.5 | 60 | 0 |
+| data:places, the third batch | 2.5 | 30 | 0 |
+| world:the third batch's buildings | 0.5 | 60 | 0 |
+| data:the sites' masters | 0.0 | 30 | 0 |
+| data:the new monster families | 0.0 | 30 | 1 |
 | data:the epic quests' foes and puzzles | 0.1 | 30 | 1 |
 | data:the unlock ladder | 0.0 | 30 | 0 |
-| data:dungeon puzzles | 0.1 | 30 | 4 |
-| world:sprawling floors | 19.7 | 60 | 1 |
+| data:dungeon puzzles | 0.0 | 30 | 4 |
+| world:sprawling floors | 8.5 | 60 | 1 |
 | data:life steal, seen | 0.0 | 30 | 1 |
-| data:a fuller world: roads, dungeons, families | 2.5 | 30 | 0 |
-| static:the guild's name in the source | 0.8 | 15 | 1 |
-| data:the guild's name and banner | 1.1 | 30 | 1 |
+| data:a fuller world: roads, dungeons, families | 1.4 | 30 | 0 |
+| static:the guild's name in the source | 0.6 | 15 | 1 |
+| data:the guild's name and banner | 0.2 | 30 | 1 |
 | data:the quest rework: givers, terms, choices, limits | 0.0 | 30 | 1 |
 | data:scene closings, the quest log, the wall | 0.0 | 30 | 1 |
 | data:quest dungeons | 0.0 | 30 | 1 |
 | data:the hall's rooms: armoury, wall pieces | 0.0 | 30 | 1 |
 | data:town life: performances and poses | 0.0 | 30 | 1 |
 | data:seats: spots and facing | 0.0 | 30 | 1 |
-| data:the Heat dial and commissions (iq-m5-203) | 0.0 | 30 | 1 |
-| data:boss mechanics by grade (iq-m5-226) | 0.2 | 30 | 1 |
-| data:the great beasts: kinds, tiers, art, tips (iq-m5-277) | 0.1 | 30 | 1 |
-| world:the great beasts' battlefields (iq-m5-277) | 1.3 | 60 | 1 |
+| data:the Heat dial and commissions (iq-m5-203) | 0.1 | 30 | 1 |
+| data:boss mechanics by grade (iq-m5-226) | 0.3 | 30 | 1 |
+| data:the great beasts: kinds, tiers, art, tips (iq-m5-277) | 0.0 | 30 | 1 |
+| world:the great beasts' battlefields (iq-m5-277) | 1.8 | 60 | 1 |
 | data:the crowns and the mythic masters from behind (iq-m5-261) | 0.0 | 30 | 1 |
-| data:the five ticks (iq-m5-265) | 0.0 | 30 | 2 |
-| world:each place's own looks (iq-m5-269) | 4.9 | 60 | 1 |
+| data:the five ticks (iq-m5-265) | 0.2 | 30 | 2 |
+| world:each place's own looks (iq-m5-269) | 3.4 | 60 | 1 |
 | world:catalogue and art | 0.9 | 60 | 0 |
-| world:scale against a person | 24.5 | 60 | 1 |
-| world:tables at the belt (iq-m5-195) | 1.0 | 60 | 1 |
-| world:dungeon dressing, view only (iq-m5-195) | 3.6 | 60 | 1 |
-| world:standing dressing by the room's kind (iq-m5-209) | 10.9 | 60 | 1 |
-| world:places as built | 64.8 | 60 | 15 |
-| world:works, repair, seasons | 24.1 | 60 | 4 |
+| world:scale against a person | 18.5 | 60 | 1 |
+| world:tables at the belt (iq-m5-195) | 0.6 | 60 | 1 |
+| world:dungeon dressing, view only (iq-m5-195) | 6.7 | 60 | 1 |
+| world:standing dressing by the room's kind (iq-m5-209) | 14.5 | 60 | 1 |
+| world:places as built | 37.7 | 60 | 15 |
+| world:works, repair, seasons | 20.9 | 60 | 4 |
 | world:realm map scale | 0.0 | 60 | 1 |
-| world:realm map crossings and placement | 1.4 | 60 | 1 |
-| world:scene crossings and the water | 3.3 | 60 | 1 |
-| data:events on the water: scenes, decks, slots (iq-m5-256) | 0.0 | 30 | 0 |
+| world:realm map crossings and placement | 1.7 | 60 | 1 |
+| world:scene crossings and the water | 6.3 | 60 | 1 |
+| data:events on the water: scenes, decks, slots (iq-m5-256) | 0.1 | 30 | 0 |
 | world:realm map seasons, night and scatter | 0.0 | 60 | 1 |
-| world:the realm map's open country filled (iq-m5-195) | 161.2 | 60 | 1 |
-| world:the fen's and the Reach's working country round towns and scenes (iq-m5-209) | 0.9 | 60 | 1 |
+| world:the realm map's open country filled (iq-m5-195) | 62.2 | 60 | 1 |
+| world:the fen's and the Reach's working country round towns and scenes (iq-m5-209) | 2.3 | 60 | 1 |
 | data:the save kept once and trimmed (iq-m5-145) | 0.0 | 30 | 0 |
-| world:Cinderhold's industry (iq-m5-145) | 1.3 | 60 | 0 |
+| world:Cinderhold's industry (iq-m5-145) | 2.7 | 60 | 0 |
 | data:the realm map: fog over all, snow by the month (iq-m5-145) | 0.0 | 30 | 0 |
-| data:beds and lodgings by rank, the retainer (iq-m5-163) | 4.7 | 30 | 0 |
-| data:collections: the books, the cap, never a count (iq-m5-191) | 1.0 | 30 | 1 |
-| data:captains, orders, purses and the renown pool (iq-m5-173) | 1.9 | 30 | 0 |
-| world:places grow | 29.4 | 60 | 5 |
-| world:offers kept, rain outside, lodging | 21.4 | 60 | 3 |
-| world:gathering places bigger | 14.8 | 60 | 1 |
-| data:the keeper's card in person only | 7.2 | 30 | 1 |
-| world:the World Builder's bar for every town | 19.5 | 60 | 1 |
-| world:weather: steady, indoors, seasons | 33.5 | 60 | 3 |
-| data:the raiders' road and the raid watched (iq-m5-197) | 0.0 | 30 | 0 |
-| world:the new country (iq-m5-187) | 31.5 | 60 | 5 |
+| data:beds and lodgings by rank, the retainer (iq-m5-163) | 6.2 | 30 | 0 |
+| data:collections: the books, the cap, never a count (iq-m5-191) | 0.7 | 30 | 1 |
+| data:captains, orders, purses and the renown pool (iq-m5-173) | 1.8 | 30 | 0 |
+| world:places grow | 27.9 | 60 | 5 |
+| world:offers kept, rain outside, lodging | 13.6 | 60 | 3 |
+| world:gathering places bigger | 14.0 | 60 | 1 |
+| data:the keeper's card in person only | 9.6 | 30 | 1 |
+| world:the World Builder's bar for every town | 10.5 | 60 | 1 |
+| world:weather: steady, indoors, seasons | 19.5 | 60 | 3 |
+| data:the raiders' road and the raid watched (iq-m5-197) | 0.9 | 30 | 0 |
+| world:the new country (iq-m5-187) | 14.8 | 60 | 5 |
 | data:stress, nerve and earned traits (iq-m5-190) | 0.0 | 30 | 0 |
-| data:tenants and tales (iq-m5-188) | 0.4 | 30 | 2 |
-| data:a Company of six: seats, founders | 1.0 | 30 | 1 |
+| data:tenants and tales (iq-m5-188) | 1.0 | 30 | 2 |
+| data:a Company of six: seats, founders | 1.2 | 30 | 1 |
 | data:time away's worth and words | 0.0 | 30 | 0 |
 | static:time away settled unseen | 0.0 | 15 | 0 |
-| data:the Company's camp: library, area, words | 1.5 | 30 | 0 |
+| data:the Company's camp: library, area, words | 1.2 | 30 | 0 |
 | data:others the whole way | 0.0 | 30 | 0 |
 | static:people lit as a whole, the whole screen | 0.0 | 15 | 1 |
 | world:fire on its source | 0.0 | 60 | 1 |
@@ -971,43 +1978,156 @@ Build `iq-m5-277`, 2026-11-13 10:10 UTC, 350 s (1042 s of checks across 3 worker
 | data:every grade a rank opens is charted and open (iq-m5-275) | 0.0 | 30 | 1 |
 | static:the map to browse holds still (iq-m5-275) | 0.0 | 15 | 1 |
 | static:road scenes hold their frame | 0.0 | 15 | 1 |
-| data:road scenes by the way of travel, words that fit the hand | 0.0 | 30 | 1 |
+| data:road scenes by the way of travel, words that fit the hand | 0.1 | 30 | 1 |
 | data:camps, the build queue, loans: rules and words | 0.0 | 30 | 0 |
 | data:epic journeys: the epics, words, tips, the director | 0.0 | 30 | 0 |
 | static:epic journeys: the game waits, held, saved | 0.0 | 15 | 0 |
 | data:camping inside a long dungeon: numbers, words, the model | 0.0 | 30 | 0 |
-| data:furniture in use: every piece used or exempt | 0.1 | 30 | 1 |
-| world:furniture in use: a free side, never drawn over its user | 27.3 | 60 | 1 |
+| data:furniture in use: every piece used or exempt | 0.0 | 30 | 1 |
+| world:furniture in use: a free side, never drawn over its user | 21.0 | 60 | 1 |
 | data:building sites: stages, kit, poses | 0.0 | 30 | 1 |
-| world:building sites: every stage drawn for every room and tier | 27.5 | 60 | 1 |
+| world:building sites: every stage drawn for every room and tier | 19.6 | 60 | 1 |
 | data:life in the Quarter: days, kinds, words | 0.0 | 30 | 0 |
 | data:leaving together: words and paces | 0.0 | 30 | 0 |
 | data:packs on the road: every calling, front and back | 0.0 | 30 | 1 |
 | static:packs on the road only | 0.0 | 15 | 0 |
-| data:a Company of five or six talks | 2.6 | 30 | 5 |
+| data:a Company of five or six talks | 2.4 | 30 | 5 |
 | data:grand dungeons: widths, art, words | 0.0 | 30 | 0 |
-| world:grand floors as built | 37.2 | 60 | 1 |
-| world:the lair at the end of the way | 19.2 | 60 | 1 |
-| data:dungeon walls built | 0.2 | 30 | 0 |
-| data:keepers' rumours charted | 22.9 | 30 | 1 |
+| world:grand floors as built | 16.5 | 60 | 1 |
+| world:the lair at the end of the way | 19.5 | 60 | 1 |
+| data:dungeon walls built | 1.0 | 30 | 0 |
+| data:keepers' rumours charted | 17.4 | 30 | 1 |
 | data:the Cult's last chapter said plainly | 0.0 | 30 | 0 |
 | static:two saves: the start page's buttons and the hold | 0.0 | 15 | 0 |
-| data:the save corpus and migrations | 3.1 | 30 | 1 |
+| data:the save corpus and migrations | 6.9 | 30 | 1 |
 | data:great days, goods on show, the Quarter's people | 0.0 | 30 | 0 |
-| world:shops bigger and fitted out, the waterside | 14.6 | 60 | 0 |
+| world:shops bigger and fitted out, the waterside | 13.2 | 60 | 0 |
 | data:the water's edge in towns: the lap and its settings | 0.0 | 30 | 0 |
-| world:the water's edge in towns | 3.1 | 60 | 0 |
-| data:the water lapping and the boats bobbing | 0.2 | 30 | 0 |
-| world:the lap at soft banks and on the realm map | 4.5 | 60 | 1 |
+| world:the water's edge in towns | 2.4 | 60 | 0 |
+| data:the water lapping and the boats bobbing | 0.6 | 30 | 0 |
+| world:the lap at soft banks and on the realm map | 9.0 | 60 | 1 |
 | data:the fight plan: callings, families, calls, edicts | 0.0 | 30 | 0 |
-| data:follow-ups: the elk, the Howe, watch again, keepers | 0.1 | 30 | 2 |
-| world:a giant's furniture in the Howe | 1.6 | 60 | 1 |
+| data:follow-ups: the elk, the Howe, watch again, keepers | 0.0 | 30 | 2 |
+| world:a giant's furniture in the Howe | 1.4 | 60 | 1 |
 | static:the ground's stand-in while it bakes | 0.0 | 15 | 0 |
-| data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) | 11.6 | 30 | 2 |
-| data:names: never "Lark Lark" (iq-m5-233) | 0.1 | 30 | 0 |
+| data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) | 10.1 | 30 | 2 |
+| data:names: never "Lark Lark" (iq-m5-233) | 0.5 | 30 | 0 |
 | data:the Party Finder: rules and words | 0.0 | 30 | 0 |
-| world:no flat sprite on any surface (iq-m5-216) | 30.1 | 60 | 7 |
-| data:language: words that fit the speaker | 0.3 | 30 | 1 |
+| world:no flat sprite on any surface (iq-m5-216) | 17.5 | 60 | 7 |
+| data:language: words that fit the speaker | 0.7 | 30 | 1 |
 | data:five tiers for every room (iq-m5-218) | 0.0 | 30 | 0 |
 | world:the Garrison Ward and one bed a hero (iq-m5-218) | 0.0 | 60 | 0 |
+| sim:language: the save as read | 6.8 | 150 | 1 |
+| sim:language: natural talk | 136.3 | 150 | 3 |
+| live:buildings stay shut | 4.4 | 240 | 2 |
+| sim:the chronicle in three lines | 62.3 | 150 | 1 |
+| sim:no raw numbers on any surface | 29.6 | 150 | 1 |
+| sim:no raw decimals in the chronicle | 36.4 | 150 | 1 |
+| sim:the pace guard | 790.5 | 150 | 2 |
+| sim:guilds over weeks | 16.0 | 150 | 0 |
+| sim:ledger, couriers, camps | 12.6 | 150 | 1 |
+| sim:household and pack | 16.8 | 150 | 1 |
+| live:gear G2: the fight affixes in a fight | 63.8 | 240 | 7 |
+| live:gear G3: every power in a fight | 107.5 | 240 | 4 |
+| sim:the Annals: a page a month, no counts, fits | 106.2 | 150 | 0 |
+| sim:item sets: drops, quests, bad-luck protection, seals | 0.1 | 150 | 3 |
+| live:item sets in a fight | 61.8 | 240 | 3 |
+| sim:gear and care | 14.9 | 150 | 1 |
+| sim:worn gear fit to fight | 32.4 | 150 | 1 |
+| sim:the callings | 0.2 | 150 | 0 |
+| live:talk by mood, live | 110.6 | 240 | 2 |
+| sim:an old save names Sefa Brynja | 0.0 | 150 | 0 |
+| sim:place first | 44.8 | 150 | 17 |
+| sim:relics on a late realm | 0.1 | 150 | 0 |
+| sim:the Treasury | 71.0 | 150 | 4 |
+| sim:places' scenes and legends | 13.8 | 150 | 10 |
+| sim:places, the second batch | 23.4 | 150 | 11 |
+| sim:places, the third batch | 15.9 | 150 | 11 |
+| live:scenes: people apart | 13.8 | 240 | 0 |
+| sim:transient dungeons and rivals | 4.9 | 150 | 0 |
+| live:contracts against the new families | 405.0 | 240 | 4 |
+| live:the epic quests' foes in their settings | 63.7 | 240 | 2 |
+| sim:the ladder's variety | 0.1 | 150 | 0 |
+| live:contracts with the ladder | 217.6 | 240 | 2 |
+| live:puzzles never a dead end | 177.4 | 240 | 2 |
+| live:the callings in a fight | 575.8 | 240 | 2 |
+| live:life steal shown, never changing a fight | 156.3 | 240 | 3 |
+| live:meetings inside, beyond the dungeon | 175.3 | 240 | 2 |
+| sim:a guild renamed mid-play | 20.4 | 150 | 3 |
+| sim:the quest rework: pursued, haggled, chosen, paced | 5.0 | 150 | 1 |
+| sim:quests worked, the wall | 7.6 | 150 | 1 |
+| sim:quest dungeons over weeks | 6.0 | 150 | 1 |
+| live:quest dungeons played | 222.0 | 240 | 5 |
+| live:nobody left behind | 2031.4 | 240 | 17 |
+| live:the party walks like people | 156.3 | 240 | 4 |
+| live:feet never slide | 12.4 | 240 | 21 |
+| live:bodies take up space | 121.1 | 240 | 9 |
+| live:the hall's rooms furnished, back walls standing | 4.1 | 240 | 1 |
+| live:town life: no flicker | 18.1 | 240 | 1 |
+| live:town life: staff keep their hours | 132.8 | 240 | 2 |
+| live:town life: doing what they say | 99.7 | 240 | 3 |
+| live:anyone may sit on any seat | 21.5 | 240 | 6 |
+| live:floor loot never left or taken twice | 612.9 | 240 | 7 |
+| live:contracts | 28.8 | 240 | 1 |
+| live:road scenes | 67.7 | 240 | 5 |
+| sim:the great beasts over months: roaming, the card, rivals, the dragon (iq-m5-277) | 145.9 | 150 | 1 |
+| sim:the great beasts the same twice (iq-m5-277) | 28.5 | 150 | 1 |
+| sim:the five ticks played (iq-m5-265) | 183.6 | 150 | 1 |
+| sim:Heat and commissions over months (iq-m5-203) | 330.3 | 150 | 1 |
+| live:standing dressing beside the walk (iq-m5-209) | 117.4 | 240 | 1 |
+| sim:events on water journeys (iq-m5-256) | 91.2 | 150 | 1 |
+| sim:beds, hires and the retainer over months (iq-m5-163) | 111.1 | 150 | 0 |
+| sim:collections over weeks: the cap, no XP or renown (iq-m5-191) | 17.5 | 150 | 0 |
+| sim:squads at scale over weeks (iq-m5-173) | 20.8 | 150 | 0 |
+| live:peeking in: visitable only, back walls standing | 7.3 | 240 | 3 |
+| live:weather frame by frame | 88.4 | 240 | 1 |
+| sim:squads called home for a raid (iq-m5-197) | 25.2 | 150 | 0 |
+| sim:stress over months (iq-m5-190) | 14.5 | 150 | 0 |
+| live:stress in contracts: no Shaken past its camp (iq-m5-190) | 145.9 | 240 | 5 |
+| sim:tenants travel, tales settle (iq-m5-188) | 9.6 | 150 | 1 |
+| sim:the extra seats in every situation | 27.7 | 150 | 1 |
+| live:contracts with five and six | 697.9 | 240 | 6 |
+| sim:time away on one clock | 15.7 | 150 | 0 |
+| sim:the Company's camp over weeks | 6.6 | 150 | 1 |
+| live:the Company's camp: every happening played | 5.2 | 240 | 0 |
+| live:others the whole way | 446.8 | 240 | 2 |
+| live:foes notice the party (iq-m5-200) | 31.3 | 240 | 1 |
+| live:others join the Company's fights (iq-m5-200) | 75.1 | 240 | 3 |
+| live:no lock holds the party (iq-m5-200) | 97.6 | 240 | 3 |
+| live:no floor holds the party (iq-m5-200) | 4.7 | 240 | 1 |
+| live:nobody stands about (iq-m5-204) | 309.2 | 240 | 4 |
+| live:people lit as a whole | 52.3 | 240 | 1 |
+| live:decision cards' buttons pressed | 27.2 | 240 | 1 |
+| live:never a white-out in a fight | 276.6 | 240 | 1 |
+| sim:road events on the leg they were staged for | 1.1 | 150 | 1 |
+| live:town life: business, then a spread | 107.9 | 240 | 1 |
+| sim:the build queue and loans over weeks | 29.6 | 150 | 3 |
+| live:sleepers in every camp | 126.8 | 240 | 4 |
+| live:epic journeys: the pilot played to its end | 375.7 | 240 | 3 |
+| live:camping inside a long dungeon: every night played | 984.2 | 240 | 4 |
+| live:furniture in use: used naturally, coming and going | 110.8 | 240 | 3 |
+| live:building sites: the plot dressed, walls rising, builders at work | 20.5 | 240 | 1 |
+| live:life in the Quarter: a played day | 113.7 | 240 | 8 |
+| live:leaving together: gathered, then out by the entrance | 20.6 | 240 | 1 |
+| live:packs on the road: who wears them | 0.0 | 240 | 0 |
+| live:everyone in a Company of five or six speaks | 46.5 | 240 | 4 |
+| live:grand contracts with four and six | 1432.8 | 240 | 2 |
+| live:the lair never passed and walked back to | 384.0 | 240 | 3 |
+| live:the room peeked into, seen | 36.1 | 240 | 2 |
+| sim:the Steward's relic bid under Save | 34.3 | 150 | 1 |
+| sim:squads prefer a healer seat | 0.0 | 150 | 1 |
+| sim:rivals drawn to the Company's dungeon | 38.0 | 150 | 1 |
+| sim:the next stop holds | 2.9 | 150 | 1 |
+| sim:raids come when they say | 7.7 | 150 | 1 |
+| live:a toll not paid goes round | 11.5 | 240 | 1 |
+| sim:two saves: exactly two, never one lost, never without the hold | 0.1 | 150 | 0 |
+| sim:earlier builds' saves load and play on | 167.1 | 150 | 0 |
+| live:the fight plan: every calling, several parties | 1152.0 | 240 | 15 |
+| live:the watchdog never skips ahead (iq-m5-257) | 65.9 | 240 | 8 |
+| sim:squads' quests never move standing | 0.0 | 150 | 1 |
+| sim:the crossings remembered: the bridge mended, the map's ferry (iq-m5-216) | 1.7 | 150 | 1 |
+| sim:the Party Finder: runs over weeks | 9.2 | 150 | 0 |
+| sim:the Party Finder: the Company carries on or waits | 2.8 | 150 | 0 |
+| sim:rivals of five to eighty, warbands and the Steward's defence party (iq-m5-218) | 92.9 | 150 | 0 |
+| live:the watchdogs: summary | 0.0 | 240 | 1 |
 
