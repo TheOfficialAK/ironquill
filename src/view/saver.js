@@ -16,7 +16,10 @@ export const SAVER = {idle: 1800, ease: 6, fps: 4, dim: .16, drift: 90, px: 6, r
    after 15 minutes, 30 minutes (the default), an hour or never; the phone let lock after an hour in it (the default) or never */
 export const SAVER_AFTER = [[900, '15 MIN'], [1800, '30 MIN'], [3600, '1 HOUR'], [0, 'NEVER']];
 export const PHONE_LOCK = [[3600, 'AFTER AN HOUR'], [0, 'NEVER']];
-export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600, text: S.text === 2 ? 1 : [-1, 0, 1].includes(S.text) ? S.text : 0}; }      // text: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
+export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600, text: S.text === 2 ? 1 : [-1, 0, 1].includes(S.text) ? S.text : 0,
+  music: S.music !== false && S.music !== 0, fx: S.fx !== false && S.fx !== 0, vol: [1, 2, 3].includes(S.vol) ? S.vol : 2}; }      // text: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
+/* sound (iq-m5-283; audio/sound.js): MUSIC and EFFECTS on (the default) or off, and the volume (audio/engine.js VOLUME) */
+export const SOUND_SWITCH = [[1, 'ON'], [0, 'OFF']];
 export function setSetting(g, k, v){ g.settings = Object.assign({}, g.settings || {}, {[k]: v}); }
 /* the settings applied each frame (main.js): never is for ever */
 export function applySettings(g){ const S = settingsOf(g); SAVER.idle = S.saver || Infinity; SAVER.release = S.lock || Infinity; }

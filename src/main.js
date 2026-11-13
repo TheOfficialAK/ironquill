@@ -32,7 +32,8 @@ import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dre
 import { beyondScene } from './view/beyondscene.js';      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
-import { SV, initSaver, touched, applySettings, saverTick, saverShift, saverUi, drawSaver } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
+import { SV, initSaver, touched, applySettings, saverTick, saverShift, saverUi, drawSaver } from './view/saver.js';
+import { soundInit, soundFrame, soundHear, soundTap } from './audio/sound.js';      // sound and music, made in the browser (iq-m5-283)      // the screen kept awake, and the screensaver (iq-m5-203)
 import { text as fontText, textWidth as fontWidth, wrap as fontWrap } from './gfx/font.js';
 import { clockText as hallClock } from './sim/hall.js';
 import { HallMap, daylight } from './view/hallmap.js';
@@ -375,7 +376,7 @@ function raidView(dt = 0){
   if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = newRaid(src); hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; }
   if (raidAgain){ raidAgain.t += dt * (speed || 0) * PACE; if (raidRun.result && (raidAgain.over += dt) > 4){ raidAgain = null; hud.raidAgain = null; raidRun = null; hud.note = {text: 'The replay is over.', t: 0}; return null; } }
   const want = Math.floor(Math.max(0, raidAgain ? raidAgain.t : (guild.clock || 0) - L.start) / DT);
-  for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ raidStep(raidRun); if (want - raidRun.tick < 40) hallView.ingest(raidRun); }
+  for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ raidStep(raidRun); if (want - raidRun.tick < 40){ hallView.ingest(raidRun); soundHear(raidRun); } }
   for (const f of raidRun.foes) if (!f.alive && !hallView.dead.has(f.id)) hallView.dead.set(f.id, 2);          // fell while nobody was watching
   // the camera follows the raiders, or the defenders once the raiders are gone
   // the camera follows the raiders on whichever level holds most of them (the hall above or the vault level below)
@@ -404,7 +405,7 @@ function sceneView(){
     else if (sceneSeen !== o.seed){ sceneSeen = o.seed; const m = hud.modal, inTown = N.place && m && m.k === 'town' && (m.place || 'town') === N.place && !m.prev;
       if (m && ((m.k === 'realm' && !m.prev) || inTown)){ hud.sceneBack = inTown ? {k: 'town', place: N.place} : {k: 'realm', co: !!m.co}; hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
   const want = Math.floor(N.at / DT);
-  for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 4000; n++){ sceneStep(sceneRun); if (want - sceneRun.tick < 40) sceneWV.ingest(sceneRun); }
+  for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 4000; n++){ sceneStep(sceneRun); if (want - sceneRun.tick < 40){ sceneWV.ingest(sceneRun); soundHear(sceneRun); } }
   for (const f of sceneRun.foes) if (!f.alive && !sceneWV.dead.has(f.id)) sceneWV.dead.set(f.id, 2);          // fell while nobody was watching
   markTravel(sceneRun, !N.place && !(forcedScene && forcedScene.beyond));      // the Company's own road: packs and bedrolls on (a place's own scene and one beyond the dungeon not; view/travelkit.js, iq-m5-209)
   if (!N.place && !N.epic) sceneLast = {run: sceneRun, e: N.e};      // a road scene (not a place's own): its closing card when it ends
@@ -690,7 +691,7 @@ function frame(now){
   // the start page (iq-m5-088): on a cold launch, on coming back after a while, and until there is an account (it took
   // the old title card's place); time away is settled behind it, and the game waits for CONTINUE
   if (cloud.gate && !START.on) openStart('gate', startSummary(guild));
-  if (START.on && !warming){ startFrame(dt, now); requestAnimationFrame(frame); return; }
+  if (START.on && !warming){ soundFrame({start: true, guild, saver: SV.on}); startFrame(dt, now); requestAnimationFrame(frame); return; }
   if (catchUp && !paused) awayStep();
   if ((wipeAsk || wipeAuto) && !START.on && !catchUp && (cloud.mode === 'off' || (cloud.mode === 'google' && cloud.confirmed && !cloud.overlay))){
     const auto = !wipeAsk, id = wipeAsk || (LOAD.source !== 'new' || cloud.mode === 'google' ? autoWipe(guild) : null); wipeAsk = null; wipeAuto = false;
@@ -708,7 +709,7 @@ function frame(now){
   const L = live();
   if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding) acc += dt * speed * PACE * nightPace(run);      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
   let n = 0;
-  if (L) while (acc >= DT && n < 40){ step(run); noteHeard(run); view.ingest(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
+  if (L) while (acc >= DT && n < 40){ step(run); noteHeard(run); view.ingest(run); soundHear(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
   else acc = 0;
   if (run && run.result && guild.applied !== run.seed) settleRun();
   if (n >= 40) acc = 0;
@@ -795,6 +796,7 @@ function frame(now){
     view.avoid = mode === 'run' && !hud.modal ? hud.reserve || hud.runBoxes || null : null; view.drawLabels(ug, k, ui.width);      // (speech keeps clear of the dungeon's cards, map and party panel, iq-m5-203)
   }
   bgLife(mode, vdt);
+  if (!warming) soundFrame({mode, guild, run, scene: mode === 'scene' ? sv : null, raid: mode === 'hall' ? hud.raidRun : null, town: mode === 'town' ? lastTown : null, hall, hud, place: hud.townPlace || 'town', region: hud.realmPlace, sky: SKY, vt, saver: SV.on && SV.a >= 1});      // the score and the sounds of what is on the screen (audio/sound.js)
   { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.hud = true; }
   try { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
   if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if (t.it && !(hud.reserve || []).some(q => t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h)) hud.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158)
@@ -921,7 +923,7 @@ function tap(ev){
   if (SV.swallow){ SV.swallow = false; pts.clear(); pinch = null; drag = null; ev.preventDefault(); return; }      // the touch that woke the screen
   if (START.on && holdUp()){ pts.delete(ev.pointerId); ev.preventDefault(); return; }      // (lifted: the hold ends; held long enough, it already went)
   if (START.on){ pts.delete(ev.pointerId); pinch = null; drag = null; const t = ev.changedTouches ? ev.changedTouches[0] : ev, x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;      // the start page: its buttons only
-    for (const h of START.hits) if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h){ h.fn(); break; } ev.preventDefault(); return; }
+    for (const h of START.hits) if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h){ soundTap(); h.fn(); break; } ev.preventDefault(); return; }
   const wasPinch = !!pinch || pts.size > 1; clearTimeout(holdT);
   if (drag && drag.held){ pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      // the long press opened a tip: lifting the finger leaves it open
   pts.delete(ev.pointerId); if (pts.size < 2) pinch = null;
@@ -936,7 +938,7 @@ function tap(ev){
   const t = ev.changedTouches ? ev.changedTouches[0] : ev;
   const x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;
   { const h = tapHit(hud.hits, x, y, ui.width, ui.height, dev.us / dev.dpr); if (h){      // (a button's tap area grown to a thumb's size, view/tapslop.js, iq-m5-215)
-    if (h.fn){ h.fn(); ev.preventDefault(); return; }
+    if (h.fn){ soundTap(); h.fn(); ev.preventDefault(); return; }
     if (hud.tapTip(h)){ ev.preventDefault(); return; }      // a term, stat or icon: its tip
     if (h.act === 'speed'){ speed = h.v; save(); }
     if (h.act === 'signin') cloud.signIn();
@@ -964,7 +966,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   if (!START.on) openStart('cold', startSummary(guild)); else startInfo(startSummary(guild));      // (src/boot.js opened it; the save as the game reads it)
   window.addEventListener('resize', layout);
   canvas.addEventListener('pointerdown', press); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', tap);
-  initSaver(performance.now());
+  initSaver(performance.now()); soundInit();
   // the screensaver shows the Company where it is (as the COMPANY tab does); waking puts back what was on screen
   SV.onStart = () => { SV.kept = {modal: hud.modal, follow: hud.follow, followSquad: hud.followSquad}; hud.companyView(); };
   SV.onWake = () => { const K = SV.kept; SV.kept = null; if (K){ hud.modal = K.modal; hud.follow = K.follow; hud.followSquad = K.followSquad; } };
