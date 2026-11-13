@@ -119,13 +119,13 @@ export function buildField(seed, map, land){
     const f1 = r.range(.16, .26), f2 = r.range(.18, .3), p1 = r.range(0, 6.3), p2 = r.range(0, 6.3), th = r.range(.42, .58);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const n = Math.sin(x*f1 + p1)*Math.cos(y*f2 + p2) + Math.sin((x + y)*.11 + p2)*.55 + Math.cos((x - y)*.09 + p1)*.35;
       if (n > th) wet(x, y); else if (n > th - .22) ground(x, y, SFK.sand); }
-    for (let k = 0; k < r.int(6, 9); k++){ const x = r.int(6, W - 7), y = r.int(4, H - 5), rr = r.range(1.3, 2.4);      // knolls of old rock standing out of the fen
+    for (let k = 0; k < r.int(9, 12); k++){ const x = r.int(6, W - 7), y = r.int(4, H - 5), rr = r.range(1.5, 2.6);      // knolls of old rock standing out of the fen
       for (let yy = Math.floor(y - rr); yy <= y + rr; yy++) for (let xx = Math.floor(x - rr); xx <= x + rr; xx++) if (Math.hypot(xx - x, (yy - y)*1.3) < rr) rock(xx, yy); }
     waysIn(1);
   } else if (map === 'bf_vents'){
     // a field of cinder and cooling ash where the ground has split: ridges of black basalt heaved up across it (the high
     // ground), slag spilled from the vents, the ash lying in drifts; where the seed lays its ridges
-    const ridges = r.int(5, 8); for (let k = 0; k < ridges; k++){ let x = r.int(6, W - 8), y = r.int(4, H - 6); const a = r.range(0, 3.14), len = r.int(6, 12);
+    const ridges = r.int(7, 10); for (let k = 0; k < ridges; k++){ let x = r.int(6, W - 8), y = r.int(4, H - 6); const a = r.range(0, 3.14), len = r.int(8, 14);
       for (let s = 0; s < len; s++){ x += Math.cos(a) + r.range(-.4, .4); y += Math.sin(a)*.7 + r.range(-.4, .4); rock(Math.round(x), Math.round(y)); if (s % 3 === 1) rock(Math.round(x) + 1, Math.round(y)); } }
     waysIn(2);
   } else if (map === 'bf_burnt'){
@@ -168,7 +168,7 @@ export function buildField(seed, map, land){
     scatter(['icehole'], r.int(2, 5), (x, y) => fk[at(x, y)] === SFK.stone); scatter(['drift', 'windcrust', 'krummholz', 'f_rock_snow'], 36 + r.int(0, 10), (x, y) => fk[at(x, y)] !== SFK.stone);
   } else if (map === 'bf_mere'){
     scatter(['f_reeds', 'f_reeds', 'reeds'], 60 + r.int(0, 20), nearWet); scatter(tree, 18 + r.int(0, 8), (x, y) => !nearWet(x, y));
-    scatter(['peatstack', 'peatbank', 'withyfence'], r.int(3, 6), (x, y) => !nearWet(x, y)); scatter(['eeltrap', 'f_log', stone], r.int(5, 9), nearWet); scatter(['f_tallgrass', 'f_shrooms', 'f_fern'], 26);
+    scatter(['peatstack', 'peatbank', 'withyfence'], r.int(3, 6), (x, y) => !nearWet(x, y)); scatter(['eeltrap', 'f_log', stone], r.int(5, 9), nearWet); scatter(['boulder', stone, 'boulder'], r.int(8, 12), (x, y) => !nearWet(x, y)); scatter(['f_tallgrass', 'f_shrooms', 'f_fern'], 26);
   } else if (map === 'bf_vents'){
     scatter(['ashvent'], r.int(5, 9)); scatter(['slagheap', 'spoilheap', 'boulder'], r.int(6, 10), nearRock); scatter(['scree', 'f_rubble'], 30 + r.int(0, 10), nearRock); scatter(['f_charred', 'f_deadtree'], 10 + r.int(0, 6));
   } else if (map === 'bf_burnt'){

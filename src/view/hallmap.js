@@ -985,12 +985,17 @@ export class HallMap {
      Trophy hall, a short rack on the great hall's back wall. */
   trophySpots(){
     const L = this.L, g = this.g; if (!g || !L) return [];
-    const D = trophyDisplay(g); if (!D.mounts.length && !D.peds.length && !D.centre && !D.chest) return [];
+    const D = trophyDisplay(g); if (!D.mounts.length && !D.peds.length && !D.centre && !D.chest && !(D.greats || []).length) return [];
     return this.standing('trophy', JSON.stringify(D) + JSON.stringify((g.relics || {}).shown || []), () => this.trophiesNow(D)); }
   trophiesNow(D){
     const L = this.L, g = this.g, ok = this.freeFloor();
     const d = L.d, room = D.tier && L.rooms.trophy ? L.rooms.trophy : L.rooms.great; if (!room) return [];
-    const decoAt = new Set(d.deco.map(q => q.c + ',' + q.r)), cells = [], out = [];
+    const decoAt = new Set(d.deco.map(q => q.c + ',' + q.r)), cells = [], out = [], greatAt = new Set();
+    // great mounts first (the M6 design's addition 27, iq-m5-277): a great beast's or a giant's head on the back wall, two
+    // wall cells to each, from the middle of the wall outward
+    if ((D.greats || []).length){ const mid = room.x + Math.floor(room.w/2), order = []; for (let k = 0; k < room.w; k++){ const c = mid - 1 + (k % 2 ? 1 : -1)*Math.ceil(k/2)*2; if (c > room.x && c + 1 < room.x + room.w - 1) order.push(c); }
+      for (const t of D.greats){ const c = order.find(c => !greatAt.has(c) && !greatAt.has(c + 1) && !decoAt.has(c + ',' + (room.y - 1)) && !decoAt.has((c + 1) + ',' + (room.y - 1))); if (c == null){ D.chest++; continue; }
+        greatAt.add(c); greatAt.add(c + 1); out.push({k: 'great', x: c + 1, y: room.y + .04, lift: 34, look: trophyLook(t), name: t.name}); } }
     if (D.rack){ // a rough wooden rack standing by the hearth: up to three plaques side by side, the chest beside it
       const hearth = d.props.find(p => (p.light === 'hearth' || /hearth|fireplace|campfire/.test(p.type)) && p.x >= room.x - 2 && p.x < room.x + room.w + 2 && p.y >= room.y - 2 && p.y < room.y + room.h + 2) || {x: room.x + room.w/2, y: room.y + 2};
       const busy = new Set(d.props.map(p => Math.floor(p.y)*d.W + Math.floor(p.x))), spots = [];
@@ -1003,7 +1008,7 @@ export class HallMap {
       const n = D.chest + over; if (n > 0) out.push({k: 'chest', x: at[0] + 1.5, y: at[1] + .5, n});
       return out; }
     { for (let r = room.y + room.h - 2; r >= room.y; r--) if (!decoAt.has((room.x - 1) + ',' + r)) cells.push({wall: 'L', c: room.x, r});
-      for (let c = room.x + 1; c < room.x + room.w - 1; c++) if (!decoAt.has(c + ',' + (room.y - 1))) cells.push({wall: 'T', c, r: room.y}); }
+      for (let c = room.x + 1; c < room.x + room.w - 1; c++) if (!decoAt.has(c + ',' + (room.y - 1)) && !greatAt.has(c)) cells.push({wall: 'T', c, r: room.y}); }
     const slots = []; for (const row of [0, 1]) for (const cl of cells) slots.push({cl, col: 0, row});
     const wallPt = s => s.cl.wall === 'T' ? [s.cl.c + .5, s.cl.r + .04] : [s.cl.c + .04, s.cl.r + .5];
     let over = 0; D.mounts.forEach((t, i) => { const s = slots[i]; if (!s){ if (!t.taken) over++; return; } const [x, y] = wallPt(s); out.push({k: 'mount', x, y, lift: 20 + s.row*14, look: trophyLook(t), taken: !!t.taken, by: t.by, name: t.name}); });

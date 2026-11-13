@@ -68,15 +68,19 @@ const trophyOf = (s, day) => { const b = bossSpec(s); return b ? {site: s.id, na
    it can still be won back. Pure: the hall view (view/hallmap.js) places what this returns. */
 export const TROPHY_SHOW = [{mounts: 3, peds: 0, centre: false, rack: true}, {mounts: 6, peds: 0, centre: false}, {mounts: 12, peds: 2, centre: false}, {mounts: 20, peds: 4, centre: true}, {mounts: 26, peds: 6, centre: true}, {mounts: 32, peds: 8, centre: true}];      // (iq-m5-218, G3: the trophy hall's gallery and great hall)
 export const trophyLook = t => t.look ? t.look : t.named ? 'fam:' + (t.fam || 'beast') : t.site && siteById(t.site) ? GRADES[siteById(t.site).grade].final : 'gravecaller';
+/* great mounts (the M6 design's addition 27, iq-m5-277): a great beast's head or a giant's from beyond a lair goes up on the
+   trophy room's back wall as a great mount, so many by the room's tier (the rest wait in the chest) */
+export const GREAT_MOUNTS = [1, 2, 2, 3, 4, 5];
+export const isGreat = t => !!(t && (t.beast || t.giant || /^(beast|giant):/.test(String(t.site || ''))));
 export function trophyDisplay(g){
-  fixVault(g); const tier = Math.min(5, (g.rooms || {}).trophy || 0), S = TROPHY_SHOW[tier], all = g.trophies.slice();
+  fixVault(g); const tier = Math.min(5, (g.rooms || {}).trophy || 0), S = TROPHY_SHOW[tier], great = isGreat, greats = g.trophies.filter(great).sort((a, b) => (b.grade || 1) - (a.grade || 1) || (b.day || 0) - (a.day || 0)).slice(0, GREAT_MOUNTS[tier]), all = g.trophies.filter(t => !great(t));      // (a great beast's head or a giant's goes up as a great mount, iq-m5-277)
   const fame = x => (x.grade || 1)*10 + (x.named ? 4 : 0) + (GRADES[x.grade] && GRADES[x.grade].deathmark ? 2 : 0);
   const centre = S.centre && all.length ? all.slice().sort((a, b) => fame(b) - fame(a) || (a.day || 0) - (b.day || 0))[0] : null;
   const rest = all.filter(x => x !== centre), peds = rest.filter(x => x.named).sort((a, b) => b.grade - a.grade || b.day - a.day).slice(0, S.peds);
   const R = (g.realm && g.realm.raids) || {}, taken = (R.stolen || []).filter(s => s.trophy).map(s => Object.assign({}, s.trophy, {taken: true, by: s.name})).slice(0, S.mounts);
   const hang = rest.filter(x => !peds.includes(x)).sort((a, b) => b.grade - a.grade || b.day - a.day).slice(0, Math.max(0, S.mounts - taken.length));
   const mounts = hang.concat(taken).sort((a, b) => a.grade - b.grade || (a.day || 0) - (b.day || 0));      // by grade from the door inward
-  return {tier, rack: !!S.rack, mounts, peds, centre, chest: all.length - (centre ? 1 : 0) - peds.length - hang.length, cap: S};
+  return {tier, rack: !!S.rack, mounts, peds, centre, greats, chest: all.length - (centre ? 1 : 0) - peds.length - hang.length + g.trophies.filter(great).length - greats.length, cap: S};
 }
 /* a first clear hangs the boss's trophy in the hall */
 export function addTrophy(g, s){ fixVault(g); if (g.trophies.some(t => t.site === s.id)) return; g.trophies.push(trophyOf(s, dayNo(g))); }

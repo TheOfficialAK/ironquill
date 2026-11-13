@@ -39,6 +39,18 @@ export const KINDS = {
   dragon: {tier: 'great', name: 'Ashgrave the Old Flame', short: 'Ashgrave', what: 'the last of the old dragons, red-black and scarred, its breath the colour of a forge\'s heart', art: 'mgq_wb_dragon', el: 'fire', big: 1.4, hp: 540, dmg: 26.2, speed: 1.2,
     homes: ['cinder', 'frostspine', 'fells'], fields: ['bf_vents', 'bf_cliff', 'bf_fort'], moves: ['breath', 'wing', 'dive'], prize: 'Ashgrave', look: 'beast:dragon', great: true}};
 export const KIND_IDS = Object.keys(KINDS);
+/* each kind's prize (choice 11: "one unique piece in the legendary band"; the user's rule of 13 Nov: rewards with their own
+   looks): its own name, slot and make, what it is, its own icon ('ic_wb_<kind>', tools/art/beasts277.py) and the beast's
+   colour about it when worn (view/gearart.js beastSheen) */
+export const PRIZES = {
+  thornback: {name: 'The Thornback Ward', slot: 'offhand', kind: 'shield', what: 'a heater shield faced with the Thornback\'s own quills', glow: '216,190,150'},
+  greymaw: {name: 'Greymaw\'s Pelt', slot: 'chest', kind: 'leather', what: 'his grey hide worn as a coat, the head for a hood', glow: '200,228,255'},
+  mirecoil: {name: 'The Mirecoil Fang', slot: 'amulet', kind: 'amulet', what: 'one of its numbing fangs on a cord of its own sinew', glow: '190,240,120'},
+  rimehorn: {name: 'The Rimehorn Tusk', slot: 'weapon', kind: 'mace', what: 'a length of its tusk bound in iron, cold to the touch in summer', glow: '170,220,255'},
+  gryphon: {name: 'The Gryphon\'s Pinion', slot: 'weapon', kind: 'bow', what: 'a bow strung with its sinew, its arrows fletched with its feathers', glow: '255,226,150'},
+  wealdfather: {name: 'The Wealdfather\'s Bough', slot: 'weapon', kind: 'staff', what: 'a bough of its crown that never stops coming into leaf', glow: '190,240,140'},
+  behemoth: {name: 'The Behemoth\'s Horns', slot: 'helm', kind: 'plate', what: 'a helm made from its horned skull, the fire still glowing in the cracks', glow: '255,150,70'},
+  dragon: {name: 'Ashgrave\'s Tooth', slot: 'weapon', kind: 'sword', what: 'a blade ground from the Old Flame\'s fang, warm as a coal', glow: '255,120,60'}};
 export const kindsOf = tier => KIND_IDS.filter(k => KINDS[k].tier === tier);
 
 /* the regions next to each (a beast's journey goes to one of these); the lesser keep to the older lands, the elder roam

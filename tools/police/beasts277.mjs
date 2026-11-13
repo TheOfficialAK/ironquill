@@ -28,6 +28,17 @@ export async function data(){
     for (const m of K.moves){ const M = BF.MOVES[m]; if (!M) err(`${K.name}'s move ${m} is not played.`, 'src/sim/beastfight.js'); else if (M.fx && !FX.FOE_FX[M.fx]) err(`${K.name}'s ${M.name} has no drawing (${M.fx}).`, 'src/view/foefx.js'); }
     if (!TA.TROPHY_LOOKS.includes(K.look)) err(`${K.name}'s head has no trophy look (${K.look}).`, 'src/view/trophyart.js');
     if (!BD.BEAST_FOES['wb_' + k]) err(`${K.name} is not a scene foe.`, 'src/sim/beastdata.js'); }
+  // the user's rule of 13 Nov, unique and detailed: each beast's prize its own piece and icon; each giant its own form (never
+  // its lair's master scaled up), its own moves and its own head in the trophy hall; every family a giant's form
+  for (const k of BD.KIND_IDS){ const P = BD.PRIZES[k]; if (!P) err(`${BD.KINDS[k].name} leaves no prize of its own.`, 'src/sim/beastdata.js'); else if (!META['ic_wb_' + k]) err(`${BD.KINDS[k].name}'s prize has no icon of its own (ic_wb_${k}).`, 'tools/art/beasts277.py'); }
+  if (new Set(Object.values(BD.PRIZES).map(p => p.name)).size !== BD.KIND_IDS.length) err('Two beasts leave the same prize.', 'src/sim/beastdata.js');
+  const MO = await imp('src/sim/monsters.js');
+  for (const fam of Object.keys(MO.FAMILIES)) if (!B.GIANT_ART[fam]) err(`A giant beyond a ${fam} lair has no form of its own.`);
+  for (const [id, G] of Object.entries(B.GIANT_FORMS)){ if (!META[G.art]) err(`The giant form ${id} has no art (${G.art}).`, 'tools/art/beasts277.py');
+    if (!/^mgc?_gb_/.test(G.art)) err(`The giant form ${id} borrows another's art (${G.art}).`);
+    if (!TA.TROPHY_LOOKS.includes(G.look)) err(`The giant form ${id} leaves no head of its own (${G.look}).`, 'src/view/trophyart.js');
+    for (const m of G.moves) if (!BF.MOVES[m]) err(`The giant form ${id}'s move ${m} is not played.`, 'src/sim/beastfight.js'); else if (!G.names[m]) err(`The giant form ${id}'s ${m} has no name of its own.`); }
+  if (new Set(Object.values(B.GIANT_FORMS).map(G => G.moves.map(m => G.names[m]).join())).size !== Object.keys(B.GIANT_FORMS).length) err('Two giants fight alike.');
   for (const r of Object.keys(W.REGIONS)) if (!(BD.NEIGHBOURS[r] || []).length) err(`The region ${r} has no neighbour for a beast's journey.`, 'src/sim/beastdata.js');
   for (const [r, L] of Object.entries(BD.NEIGHBOURS)) for (const n of L) if (!(BD.NEIGHBOURS[n] || []).includes(r)) err(`${r} leads to ${n} but not back.`, 'src/sim/beastdata.js');
   // a kill's renown: like a strong contract of its grade, never a first clear's (the three-month road)

@@ -28,7 +28,7 @@ import { rng, hashSeed } from './rng.js';
 import { DAY, HOUR, dayNo, rankIndex, renownFor, rankUp, siteById, gainXp, xpNeed, perLevel, weatherAt } from './realm.js';
 import { REGIONS, PLACES, placeById, nearRegion } from './world.js';
 import { priceScale } from './town.js';
-import { KINDS, TIERS, NEIGHBOURS, NORTH, kindsOf, CLS_ANSWER } from './beastdata.js';
+import { KINDS, TIERS, NEIGHBOURS, NORTH, kindsOf, CLS_ANSWER, PRIZES } from './beastdata.js';
 import { MOVES } from './beastfight.js';
 import { resolveScene } from './run.js';
 import { partyOf, charterOf, woundOf } from './placescenes.js';
@@ -247,8 +247,9 @@ function beastEnd(g, H, won, res){
   const gr = TIERS[b.tier].grade, rn = Math.round(renownFor({grade: gr, floors: 1}, {won: true, floors: 1, stats: {}}, false)*BEAST.renown), R = g.realm;
   R.renown = (R.renown || 0) + rn; rankUp(g);
   const gold = Math.round(BEAST.gold*gr*priceScale(g)); earn(g, gold, 'quests');
-  // the prize: one piece in the legendary band, named for the beast
-  const r = rng(hashSeed('beastprize', R.seed, b.id)), it = makeItem(r, Math.max(1, TIERS[b.tier].lv - 2), 4, 'leg'); it.name = `${K.prize}'s ${it.base || it.name.split(' of ')[0]}`; it.beast = b.kind; if (g.nextItem != null) it.uid = 'i' + (g.nextItem++);
+  // the prize: one piece in the legendary band, the kind's own (its name, make, icon and look, sim/beastdata.js PRIZES)
+  const PZ = PRIZES[b.kind], r = rng(hashSeed('beastprize', R.seed, b.id)), it = makeItem(r, Math.max(1, TIERS[b.tier].lv - 2), 4, 'leg', PZ ? {slot: PZ.slot, kind: PZ.kind} : null);
+  it.name = PZ ? PZ.name : `${K.prize}'s ${it.base || it.name.split(' of ')[0]}`; it.beast = b.kind; if (g.nextItem != null) it.uid = 'i' + (g.nextItem++);
   goods(g, it, 'the hunt', x => addToStash(g, x));
   fixVault(g); g.trophies.push({site: 'beast:' + b.id, name: `The head of ${K.name}, brought down near ${P ? P.name : 'its haunt'}`, grade: gr, day, look: K.look, beast: b.kind});
   for (const Pl of placesIn(b.region)){ const rec = g.life && g.life.places && g.life.places[Pl.id]; if (rec) addRegard(rec, b.tier === 'lesser' ? 6 : 10); }
@@ -260,8 +261,21 @@ function beastEnd(g, H, won, res){
 
 /* ------------------------------------------------------------------ giant bosses beyond a cleared dungeon (choice 12) */
 const GIANT_TITLE = {undead: 'the Ossuary Colossus', beast: 'the Old One of the Deep', cultist: 'the Ash Colossus', construct: 'the Great Engine', fungal: 'the Mother Bloom', drowned: 'the Leviathan of the Cistern', fey: 'the Thorn King',
-  demon: 'the Pit Colossus', giant: 'the Mountain Jarl', troll: 'the Troll-Father', barrow: 'the Howe-Father', sylvan: 'the Root-King', bound: 'the Unbound Storm', crone: 'the Mother of Rooks', brood: 'the Brood-Queen'};
-const GIANT_MOVES = {beast: ['howl', 'tusks'], demon: ['ashbreath', 'stamp'], cultist: ['ashbreath', 'stamp'], sylvan: ['roots', 'mend'], fungal: ['roots', 'stamp'], fey: ['roots', 'tusks'], drowned: ['venom', 'stamp'], brood: ['venom', 'coil']};
+  demon: 'the Pit Colossus', giant: 'the Mountain Jarl', troll: 'the Troll-Father', barrow: 'the Howe-Father', sylvan: 'the Root-King', bound: 'the Unbound Storm', crone: 'the Mother of Rooks', brood: 'the Brood-Queen',
+  gloom: 'the Hollow Colossus', wraith: 'the Grave-Lord Colossus', lurker: 'the Deep-Mother', crag: 'the Crag-Father', lightless: 'the Unlit Engine', blight: 'the Blight Colossus', rimeborn: 'the Rime Jarl'};
+/* each giant its own body (tools/art/beasts277.py: never its lair's master scaled up, the giant bosses rule): six forms by
+   the lair's family, each with its own size, moves and names for them, and its own head in the trophy hall
+   ('giant:<form>', view/trophyart.js) */
+export const GIANT_ART = {undead: 'ossuary', barrow: 'ossuary', wraith: 'ossuary', gloom: 'ossuary', cultist: 'ash', demon: 'ash', blight: 'ash', giant: 'mountain', troll: 'mountain', crag: 'mountain', rimeborn: 'mountain',
+  sylvan: 'root', fey: 'root', fungal: 'root', crone: 'root', construct: 'engine', bound: 'engine', lightless: 'engine', brood: 'brood', drowned: 'brood', beast: 'brood', lurker: 'brood'};
+export const GIANT_FORMS = {
+  ossuary: {art: 'mg_gb_ossuary', big: 1.2, el: 'shadow', look: 'giant:ossuary', moves: ['stamp', 'tusks', 'mend'], names: {stamp: 'Grave-Quake', tusks: 'Headstone Sweep', mend: 'Knit the Bones'}, what: 'a colossus of fused bones, a soul-fire burning in its ribs'},
+  ash: {art: 'mg_gb_ash', big: 1.2, el: 'fire', look: 'giant:ash', moves: ['ashbreath', 'stamp'], names: {ashbreath: 'Cinder Breath', stamp: 'Pit-Fire Stamp'}, what: 'a horned giant of cracked cinder, its heart a furnace'},
+  mountain: {art: 'mg_gb_mountain', big: 1.25, el: 'physical', look: 'giant:mountain', moves: ['stamp', 'charge'], names: {stamp: 'Mountain Fall', charge: 'Landslide Rush'}, what: 'a giant of living granite, moss on its shoulders and a standing stone for a club'},
+  root: {art: 'mg_gb_root', big: 1.2, el: 'poison', look: 'giant:root', moves: ['roots', 'mend', 'tusks'], names: {roots: 'Strangling Roots', mend: 'Drink the Earth', tusks: 'Bough Sweep'}, what: 'an old tree walking on its roots, its crown in leaf'},
+  engine: {art: 'mg_gb_engine', big: 1.2, el: 'physical', look: 'giant:engine', moves: ['stamp', 'charge', 'gale'], names: {stamp: 'Piston Slam', charge: 'Engine Charge', gale: 'Steam Blast'}, what: 'an engine of bronze and stone, a rune burning in its chest'},
+  brood: {art: 'mgc_gb_brood', big: 1.1, el: 'poison', look: 'giant:brood', moves: ['venom', 'coil', 'charge'], names: {venom: 'Brood Venom', coil: 'Web Snare', charge: 'Skittering Rush'}, what: 'a brood-mother the size of a barn, her egg sac dragging behind her'}};
+export const giantForm = fam => GIANT_FORMS[GIANT_ART[fam] || 'ossuary'];
 /* after a contract the Company won (sim/trip.js tripBack): sometimes something greater waits beyond the lair */
 export function giantAfter(g, T, site, won){
   if (!won || !site || site.grade < BEAST.giant.grade || rankIndex(g.realm.rank || 'F') < rankIndex(BEAST.giant.rank) || site.dyn || (site.quest)) return null;
@@ -292,9 +306,9 @@ export function giantBegin(g, T){
   const spec = bossSpec(site) || {fam: 'undead', look: 'skel', layers: ['mb_undead_skel'], el: 'physical', size: 1.6}, names = fieldNames(g, T);
   const sq = (G.called || []).flatMap(s => s.names).filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !names.includes(n)).slice(0, BEAST.most - names.length), all = names.concat(sq);
   const party = partyOf(g, all).concat(G.allies ? G.allies.heroes.map(h => Object.assign({ally: G.allies.id}, h)) : []).slice(0, BEAST.most);
-  const look = ['bear', 'boar', 'wolf', 'centipede', 'beetle'].includes(spec.look) ? spec.look : spec.look || 'skel';
-  const foe = {kind: 'giant', n: 1, at: 'set', spec: {mon: {fam: spec.fam, look, role: 'brute', el: spec.el || 'physical'}, hp: BEAST.giant.hp, dmg: BEAST.giant.dmg, name: G.name, big: Math.min(2.6, (spec.size || 1.6)*BEAST.giant.big), layers: spec.layers, beast: null},
-    beast: 'giant', bo: {moves: GIANT_MOVES[spec.fam] || ['stamp', 'tusks'], names: {stamp: 'Earth-Shaking Blow', tusks: 'Great Sweep'}}};
+  const GF = giantForm(spec.fam), crawl = GF.art.startsWith('mgc_');
+  const foe = {kind: 'giant', n: 1, at: 'set', spec: {mon: {fam: spec.fam, look: crawl ? 'centipede' : 'skel', role: 'brute', el: GF.el}, hp: BEAST.giant.hp, dmg: BEAST.giant.dmg, name: G.name, big: GF.big, layers: [GF.art], beast: null},
+    beast: 'giant', bo: {moves: GF.moves, names: GF.names}};
   const seed = hashSeed('giantscene', g.realm.seed, site.id, (g.clock || 0) | 0) >>> 0;
   const o = {seed, id: 'giantboss', map: 'bf_arena', land: {terrain: site.terrain || 'hills', region: nearRegion(site.x, site.y) || 'vellmarch'}, level: G.lv, party, luck: 0, grade: Math.min(8, site.grade + 1), night: false, charter: charterOf(g), noMatch: true,
     foes: [foe], vars: {hero: all[0], dest: site.name}, title: 'A GIANT BEYOND THE LAIR', sub: `${G.name}, beyond ${sn(site.name)}`, logTitle: `${G.name}, beyond the lair of ${sn(site.name)}.`};
@@ -308,7 +322,7 @@ function giantEnd(g, H, won, res){
   if (!won){ const t = `${cap(nm)} drove the Company back out of the depths of ${site ? sn(site.name) : 'the dungeon'}; it is sealed in the dark again.`; feed(g, t, {bad: true}); logB(g, t); return {won: false, text: t}; }
   const gr = Math.min(8, (site ? site.grade : 5) + 1), rn = Math.round(renownFor({grade: gr, floors: 1}, {won: true, floors: 1, stats: {}}, false)), gold = Math.round(BEAST.gold*gr*.8*priceScale(g));
   R.renown = (R.renown || 0) + rn; rankUp(g); earn(g, H.allies ? Math.round(gold*(1 - 3/Math.max(4, H.names.length + 3))) : gold, 'contracts');
-  fixVault(g); g.trophies.push({site: 'giant:' + (site ? site.id : 'x') + ':' + day, name: `${cap(nm)}, from beyond the lair of ${site ? sn(site.name) : 'a dungeon'}`, grade: gr, day, look: 'fam:' + (site && bossSpec(site) ? bossSpec(site).fam : 'giant')});
+  fixVault(g); g.trophies.push({site: 'giant:' + (site ? site.id : 'x') + ':' + day, name: `${cap(nm)}, from beyond the lair of ${site ? sn(site.name) : 'a dungeon'}`, grade: gr, day, look: giantForm(site && bossSpec(site) ? bossSpec(site).fam : 'giant').look, giant: true});
   markDeed(g, 'beast_giant'); B.slain.push({day, kind: 'giant', name: nm, by: 'you', near: site ? sn(site.name) : null, names: H.names.slice()});
   const t = `${cap(nm)} is slain beyond the lair of ${site ? sn(site.name) : 'the dungeon'}! Its head goes to the hall.`; feed(g, t, {good: true}); logB(g, t); return {won: true, text: t, renown: rn}; }
 
@@ -329,6 +343,19 @@ export function beastLines(g, b){ const K = KINDS[b.kind], P = placeById(b.near)
   out.push(b.hunted ? 'The Company is hunting it.' : rivalsMay(g, b) ? 'Other guilds are hunting it too.' : `The guild has the first chance at it for about ${Math.max(1, BEAST.rivalAfter - (day - b.born))} more days.`);
   if (b.learned) out.push('It has learned from the last of its kind to fall.'); if (b.remember) out.push('It remembers the Company.');
   return out; }
+/* the Party Finder's waiting room (8c, built with M6.3, sim/finder.js): the hook. A hunt the guild has taken up and a giant
+   waiting beyond a lair, as the Finder will list them: what, where, when it sets out, who is coming (the Company, the
+   squads called, an allied guild) and the room left for other parties (BEAST.most heroes in all). M6.3 lists these in the
+   waiting room, lets rival guilds post and join hunts, sends every party to the battlefield by the roads and shares the
+   haul by heads; until then nothing reads it. */
+export const FINDER_HOOK = {hunts: false, most: BEAST.most};
+export function huntListing(g){ const B = g.realm && g.realm.beasts; if (!B) return [];
+  const out = [], T = g.realm.trip, co = (T && T.party ? T.party : (g.company || {}).members || []).length;
+  if (B.hunt){ const b = beastById(g, B.hunt.id); if (b && !b.gone){ const called = (B.hunt.called || []).reduce((a, s) => a + s.names.length, 0);
+    out.push({k: 'beast', id: b.id, kind: b.kind, name: beastName(b), tier: b.tier, grade: TIERS[b.tier].grade, at: b.near, sets: B.hunt.start || null, host: 'us', parties: [{who: 'the Company', n: co}, ...(B.hunt.called || []).map(s => ({who: s.name, n: s.names.length}))], room: Math.max(0, BEAST.most - co - called)}); } }
+  if (B.giant && B.giant.answer && B.giant.answer !== 'pass'){ const G = B.giant, called = (G.called || []).reduce((a, s) => a + s.names.length, 0);
+    out.push({k: 'giant', id: G.site, name: G.name, grade: Math.min(8, ((siteById(G.site) || {}).grade || 5) + 1), at: G.site, sets: G.start || null, host: 'us', parties: [{who: 'the Company', n: co}, ...(G.called || []).map(s => ({who: s.name, n: s.names.length})), ...(G.allies ? [{who: G.allies.name, n: G.allies.heroes.length}] : [])], room: Math.max(0, BEAST.most - co - called - (G.allies ? G.allies.heroes.length : 0))}); }
+  return out; }
 export const BEAST_SEEN = g => (((g.realm || {}).beasts || {}).slain || []).length;
 /* the continuity engine's check (sim/continuity.js reads it): a beast never vanishes, never stands still without a reason */
 export function beastFaults(g){ const out = [], B = g.realm && g.realm.beasts; if (!B) return out;
@@ -337,19 +364,19 @@ export function beastFaults(g){ const out = [], B = g.realm && g.realm.beasts; i
   if (liveBeasts(g).length > 1) out.push('more than one beast roams at once');
   return out; }
 export const BEAST_TIPS = {
-  greatBeast: {title: 'Great beasts', forWhat: 'The realm\'s greatest hunts: a kill brings a great trophy, a piece in the legendary band, a deed and the towns\' thanks.', what:'A world boss that roams the realm map from rank D: it haunts a region for about two weeks, shutting roads and burning farms, then travels to the next. It roams until someone kills it.',
+  greatBeast: {title: 'Great beasts', forWhat: 'The realm\'s greatest hunts: a kill brings a great trophy, a piece in the legendary band, a deed and the towns\' thanks.', what: 'A world boss that roams the realm map from rank D: it haunts a region for about two weeks, shutting roads and burning farms, then travels to the next. It roams until someone kills it.',
     how: 'When one comes within a few days\' travel of the Company, a card offers the hunt: HUNT IT, HUNT WITH SQUADS or LET IT GO. The Steward answers it when you are away. Tap the beast on the realm map for its card.', page: 'beasts'},
-  beastTiers: {title: 'Lesser, elder and great', forWhat: 'Tells you what to expect: each tier is a harder, rarer hunt with a finer prize.', what:'Lesser beasts roam from rank D (about Grade IV), elder beasts from rank B (about Grade VI) and the north too, and at rank S the great beast, the dragon, the end game\'s mark.',
+  beastTiers: {title: 'Lesser, elder and great', forWhat: 'Tells you what to expect: each tier is a harder, rarer hunt with a finer prize.', what: 'Lesser beasts roam from rank D (about Grade IV), elder beasts from rank B (about Grade VI) and the north too, and at rank S the great beast, the dragon, the end game\'s mark.',
     how: 'Raise the guild\'s rank to meet the stronger tiers; level the Company and call squads for the elder beasts and the dragon.', page: 'beasts'},
-  beastHunt: {title: 'The hunt', forWhat: 'How a beast is brought down: a real journey, then one great fight with whoever you called.', what:'The Company travels to the village nearest the beast, the squads it called ride out from the hall to meet it there, and the fight is played on a battlefield of the beast\'s own country.',
+  beastHunt: {title: 'The hunt', forWhat: 'How a beast is brought down: a real journey, then one great fight with whoever you called.', what: 'The Company travels to the village nearest the beast, the squads it called ride out from the hall to meet it there, and the fight is played on a battlefield of the beast\'s own country.',
     how: 'Answer the card with HUNT IT or HUNT WITH SQUADS. Watch it from the realm map or the Company\'s card while it plays. If the fight turns, the Company falls back; the beast heals and remembers.', page: 'beasts'},
-  beastRivals: {title: 'Other guilds\' hunts', forWhat: 'Why to act while the first chance is yours: a beast left alone may fall to another guild.', what:'Other guilds go after a beast only once it has roamed about two weeks, or after you let it go, and bring it down about one time in four. One that falls to a rival comes back later as another of its kind that has learned.',
+  beastRivals: {title: 'Other guilds\' hunts', forWhat: 'Why to act while the first chance is yours: a beast left alone may fall to another guild.', what: 'Other guilds go after a beast only once it has roamed about two weeks, or after you let it go, and bring it down about one time in four. One that falls to a rival comes back later as another of its kind that has learned.',
     how: 'Hunt a beast while the guild has the first chance at it. Watch a rival\'s hunt from the realm card\'s WATCH chip. The dragon never falls to a rival.', page: 'beasts'},
-  beastPrize: {title: 'A beast\'s prize', forWhat: 'What a kill is worth to the guild, without shortening its road to the end.', what:'A great trophy for the hall, one piece in the legendary band named for the beast, a deed, a line in the Hall of Fame, and the thanks of every town in its region. Its renown is like a strong contract\'s.',
+  beastPrize: {title: 'A beast\'s prize', forWhat: 'What a kill is worth to the guild, without shortening its road to the end.', what: 'A great trophy for the hall, one piece in the legendary band named for the beast, a deed, a line in the Hall of Fame, and the thanks of every town in its region. Its renown is like a strong contract\'s.',
     how: 'Bring the beast down. The piece goes into the Company\'s pack, or the stash at the hall.', page: 'beasts'},
-  giantBeyond: {title: 'A giant beyond the lair', forWhat: 'A second, greater fight after a won contract, with a trophy and a deed of its own.', what:'From Grade V at rank B, about one cleared dungeon in eight has something far greater waiting in a hall beyond the lair.',
+  giantBeyond: {title: 'A giant beyond the lair', forWhat: 'A second, greater fight after a won contract, with a trophy and a deed of its own.', what: 'From Grade V at rank B, about one cleared dungeon in eight has something far greater waiting in a hall beyond the lair.',
     how: 'A card asks COMPANY ALONE, CALL SQUADS or ENLIST A GUILD (a guild that counts the «G» Friendly); the Steward\'s call is marked and taken when you are away. Called help travels there first.', page: 'beasts'},
-  battlefield: {title: 'Battlefields', forWhat: 'Where the fight is played: the ground gives the heroes cover and room, and the beast its ways in.', what:'A beast is fought on a battlefield of its own country: a ravine with ledges, a burnt village, a ruined fort, a forest clearing with felled trunks, a frozen lake or a cliffside, with cover, rocks, wreckage and several ways in.',
+  battlefield: {title: 'Battlefields', forWhat: 'Where the fight is played: the ground gives the heroes cover and room, and the beast its ways in.', what: 'A beast is fought on a field of its own country: a ravine, a burnt village, a ruined fort, a clearing, a frozen lake, a cliffside, a fen or ash vents, laid anew each hunt with cover, several ways in and the beast\'s own spoor.',
     how: 'Nothing to do: the World Builder lays it out from where the beast is. Rangers and casters use the cover, the front holds the beast.', page: 'beasts'}};
 /* the moves' names, for the policing's words */
 export const MOVE_NAMES = Object.values(MOVES).map(m => m.name);
