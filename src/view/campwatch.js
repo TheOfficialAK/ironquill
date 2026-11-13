@@ -48,6 +48,15 @@ export class CampWatch {
     // carried to the packs, the fire doused, the pot, the banner, the canvas and the litters packed, the load on the cart
     // or the mule; then they gather and go (view/leave.js)
     this.pack = planStrike(run); this.packN = -1; this.said0 = false; }
+  /* (13 Nov, the user: "heroes clip into each other" walking off from a struck camp): packing up and setting out move
+     them with nothing keeping bodies apart (a town and the Quarter have view/crowd.js; the camp did not); two closer than
+     a body's width are eased apart, each half the way, onto open ground only. View only */
+  apart(){ const run = this.run, d = run.d, moving = h => !h.leave || h.leave.state === 'go' || h.leave.state === 'walk', H = run.heroes.filter(h => !h.carried && !h.sleep && !h.inTent && moving(h)), R = .62;      /* (only those walking: one gathered or waiting keeps the place leave.js gave it) */
+    const open = (x, y) => { const c = Math.floor(x), r = Math.floor(y); return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[r*d.W + c] === 1 && !(d.block && d.block[r*d.W + c]); };
+    for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++){ const a = H[i], b = H[j]; let dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+      if (L >= R) continue; if (L < 1e-3){ dx = (j % 2 ? 1 : -1)*.7; dy = .7; L = 1; }      /* (on the very same spot: apart along a fixed slant, so it never flickers) */
+      const k = Math.min(.08, (R - L)/2)/L, ux = dx*k, uy = dy*k;
+      if (open(a.x - ux, a.y - uy)){ a.x -= ux; a.y -= uy; } if (open(b.x + ux, b.y + uy)){ b.x += ux; b.y += uy; } } }
   /* the camp struck: off along the road together */
   setOut(){ const run = this.run; if (!beginLeave(this, this.tail, run.heroes.slice(), {id: 'camp', who: 'company'})) this.tail = null; }
   /* what still stands of the camp as it is struck: the 3D things not yet packed */
@@ -63,8 +72,8 @@ export class CampWatch {
       if (!was && P.doused){ const [x, y] = P.doused.at; this.fx.push({k: 'smoke', x, y, t: 0, life: 16, seed: 1.3}, {k: 'sparks', x, y, t: 0, life: 2.2, seed: 2.1}); }      // (the fire doused: its smoke and the last embers)
       if (!this.said0 && P.t > 1.2){ this.said0 = true; const h = run.heroes.find(q => !q.sleep && !q.carried); if (h && !run.bubbles.some(b => b.id === h.id) && Math.random() < .7) run.bubbles.push({id: h.id, text: speak({name: h.name, cls: h.cls, traits: h.traits || []}, leaveLine('strike')), t: 2.4}); }      // (a word as they start: the talk bank's own, sim/talkbank.js LEAVE_SAY)
       for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life); for (const b of run.bubbles) b.t -= dt; run.bubbles = run.bubbles.filter(b => b.t > 0);
-      if (P.done) this.setOut(); return; }
-    if (this.tail){ leaveTick(this, this.tail, dt); for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life); for (const b of run.bubbles) b.t -= dt; run.bubbles = run.bubbles.filter(b => b.t > 0); return; }
+      this.apart(); if (P.done) this.setOut(); return; }
+    if (this.tail){ leaveTick(this, this.tail, dt); this.apart(); for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life); for (const b of run.bubbles) b.t -= dt; run.bubbles = run.bubbles.filter(b => b.t > 0); return; }
     this.acc = (this.acc || 0) + dt*PACE; let n = 0; while (this.acc >= .05 && n++ < 40){ this.acc -= .05; if (!run.result) sceneStep(run); else { run.t += .05; for (const b of run.bubbles) b.t -= .05; run.bubbles = run.bubbles.filter(b => b.t > 0); }
       for (const e of run.events) if (e.type === 'campfx') this.fx.push({k: e.k, x: e.x, y: e.y, t: 0, life: e.k === 'aurora' ? 9 : e.k === 'star' ? 1.6 : e.k === 'flies' ? 8 : e.k === 'wisp' ? 7 : e.k === 'eyes' ? 5 : 4, seed: Math.random()*9}); }
     for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life);
