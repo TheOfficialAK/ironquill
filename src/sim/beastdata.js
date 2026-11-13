@@ -3,7 +3,7 @@
    foes, sim/battlefield.js) and the views alike.
 
    Three tiers (choice 9A), each kind its own body, size and moves, drawn by hand at its own size (tools/art/beasts277.py,
-   sprites 'mgq_wb_*' and 'mgc_wb_*', each with a true back view '_bk'), never a dungeon monster scaled up:
+   sprites 'mgq_wb_*' and 'mgc_wb_*', side-on on the beasts' gaits as decided in iq-m5-209), never a dungeon monster scaled up:
      lesser (from rank D, fought about Grade IV): the Thornback, a quilled boar the size of a hay wain; Greymaw, a dire wolf
        that runs with a pack; the Mirecoil, a fen serpent as long as a barge;
      elder (from rank B, about Grade VI): the Rimehorn, a shaggy frost mammoth; the Fell Gryphon; the Wealdfather, a stag
