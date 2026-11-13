@@ -413,6 +413,14 @@ const STATES = [
   // ticker draws three lines at most, each in full (checked below as "chronicle:")
   ['chronicle-busy', `q.hud.modal = null; q.hud.showResult = null; q.testRun({seed: 4251, site: 'palewatch'}); q.step(40); q.hud.modal = null; q.hud.toast = null; const r = q.run, N = r.heroes.map(h => h.name);
     for (let i = 0; i < 14; i++) r.log.push({t: r.t, kind: ['bad', 'gold', 'warn', 'info'][i % 4], text: i % 3 ? N[i % N.length] + ' strikes the Bone Warden for 1,240 and the blow echoes down the long hall of the barrow, where the old kings lie' : N[i % N.length] + ' is down!'}); await new Promise(z => setTimeout(z, 300));`],
+  // the great beasts' cards (iq-m5-277): the hunt offered over the realm map and in a town, and a giant beyond a lair;
+  // cleared after, so nothing later sees them
+  ['beast-card', `q.hud.modal = null; q.run = null; const G = q.guild, B = await import('/src/sim/beasts.js'), was = G.realm.rank; G.realm.campAsk = null; G.realm.rank = 'D'; const S = B.fixBeasts(G); S.next = 0; for (let k = 0; k < 5 && !B.liveBeasts(G).length; k++) B.beastsDay(G); G.realm.rank = was;
+    const b = B.liveBeasts(G)[0]; if (b) S.ask = {id: b.id, at: G.clock, until: G.clock + 1e9, hours: 14, def: 'squads', why: 'with squads beside it the Company can bring it down (level 34 against about 36)', from: 'hall'}; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 500));`],
+  ['beast-card-town', `q.hud.open({k: 'town', place: 'highmoor'}); await new Promise(r => setTimeout(r, 400));`],
+  ['giant-card', `const G = q.guild, B = await import('/src/sim/beasts.js'), RE = await import('/src/sim/realm.js'), S = B.fixBeasts(G), site = RE.SITES.find(s => s.grade >= 5) || RE.SITES[0]; S.ask = null;
+    S.giant = {site: site.id, at: G.clock, until: G.clock + 1e9, fam: 'undead', name: 'The Ossuary Colossus', lv: 50, def: 'squads', friend: null, answer: null}; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 500));`],
+  ['beast-cards-cleared', `const S = q.guild.realm.beasts; if (S){ S.ask = null; S.giant = null; S.list = []; } q.hud.open({k: 'realm'});`],
   // worst-case content (iq-m5-215, the history audit's recommendation 6): the longest guild, place and hero names, seven-digit
   // gold, the longest weather words, a Company of six, every chip at once; on the narrowest and the widest phones the game is for (WORST: the iPhone 16 Pro and the 17 Pro Max)
   ['worst-setup', `const G = q.guild, RE = await import('/src/sim/realm.js'), TW = await import('/src/sim/town.js'), WX = await import('/src/view/wxmix.js'); q.hud.modal = null; q.hud.showResult = null;
