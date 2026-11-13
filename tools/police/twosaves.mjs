@@ -17,7 +17,7 @@ function world(o = {}){
   A.other = recB.summary;
   const S = {local: {guild: JSON.stringify(A), run: JSON.stringify(snapA), know: {a: 1}, growth: {}, heard: ['y']}, idb: {other: o.noDevOther ? null : recB}, cloud: {run: payloadOf({...recordOfLocal({guild: JSON.stringify(A), run: JSON.stringify(snapA), know: {a: 1}, growth: {}, heard: ['y']}, 1000)}), run_previous: o.noCloudOther ? null : payloadOf(recB), v: 4}};
   let ids = 0;
-  const io = {cloudOn: o.cloudOn !== false, cloudReady: o.cloudReady !== false, now: () => 2000,
+  const io = {cloudOn: o.cloudOn !== false, cloudReady: o.cloudReady !== false, cloudState: o.cloudState, now: () => 2000,
     current: now => { const L = S.local, g = JSON.parse(L.guild); g.at = now; return {guild: JSON.stringify(g), run: L.run, know: L.know, growth: L.growth, heard: L.heard, at: now, summary: saveSummary(g, now)}; },
     other: async () => S.idb.other || null, cloudOther: async () => recordOf(S.cloud.run_previous),
     keepLocal: async map => { if (o.failLocal && map.pending) return false; for (const [k, v] of Object.entries(map)){ if (v === undefined) continue; if (v === null) delete S.idb[k]; else S.idb[k] = JSON.parse(JSON.stringify(v)); } return true; },
@@ -35,8 +35,11 @@ const same = (S, S0) => JSON.stringify(S) === S0;
 
 export async function sim(){
   const out = [], bad = (t, f) => out.push(F('error', 'two saves', t, 'src/sim/twosaves.js', f || 'Nothing may change without the hold, and nothing may be lost.'));
+  // the refusal says why as it is (iq-m5-279: it said "connect to the internet" while online and the account was still being read)
+  for (const st of ['reading', 'signedout', 'question', 'error', 'offline']){ const {io} = world({cloudReady: false, cloudState: st}), r = await swapSaves('new', {held: 2.1}, io);
+    if (r.ok) bad(`NEW went through with the cloud ${st}.`); else if ((st !== 'offline') === /internet/i.test(r.why)) bad(`With the cloud ${st} the refusal reads: ${r.why}`); }
   // refused without the hold, or held too briefly, or offline: nothing changes
-  for (const [why, proof, o] of [['no hold', null, {}], ['a short hold', {held: TWO.hold - .3}, {}], ['the cloud not ready', {held: 2.1}, {cloudReady: false}], ['the device could not keep it', {held: 2.1}, {failLocal: true}], ['the cloud could not keep it', {held: 2.1}, {failCloud: true}]]){
+  for (const [why, proof, o] of [['no hold', null, {}], ['a short hold', {held: TWO.hold - .3}, {}], ['the cloud not ready', {held: 2.1}, {cloudReady: false}], ['signed out', {held: 2.1}, {cloudReady: false, cloudState: 'signedout'}], ['offline', {held: 2.1}, {cloudReady: false, cloudState: 'offline'}], ['the device could not keep it', {held: 2.1}, {failLocal: true}], ['the cloud could not keep it', {held: 2.1}, {failCloud: true}]]){
     for (const kind of ['new', 'switch']){ const {S, io} = world(o), S0 = JSON.stringify(S), r = await swapSaves(kind, proof, io);
       if (r.ok) bad(`${kind.toUpperCase()} went through with ${why}.`);
       if (!r.why) bad(`${kind.toUpperCase()} refused with ${why} but said nothing.`);
