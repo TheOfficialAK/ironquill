@@ -14,7 +14,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 
 ## What it is
 - Ironquill is an autonomous guild-manager game that runs as a home-screen web app (PWA). It uses pixel art and isometric dungeons, and the party plays on its own. The player manages the guild, the hall and the gear.
-- Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Live: iq-m5-270** (deployed 12 Nov after the pre-deploy audit); deploy again only when the user says.
+- Live site: https://ironquill-eaa9f.web.app (Firebase project `ironquill-eaa9f`). **Live: iq-m5-275** (deployed 13 Nov, the launch build: the automatic launch wipe, road scenes that hold their frame, ranks A and S sooner, the weave audit's fixes; `docs/m5-living.md`); deploy again only when the user says.
   - Deploy with `firebase deploy --only hosting,firestore:rules --project ironquill-eaa9f --token "$FIREBASE_TOKEN" --non-interactive` (Firebase CLI 13.29.1, installed outside the repo). The token is the environment secret `FIREBASE_TOKEN` (added 3 Nov; checked read-only that day: the project and its site are reachable). A session only sees it if started after it was added, so deploy from a fresh session started for it; never print the token. Deploy only when the user says. Before a deploy: the full tier and the canaries, fixed until clean (`node tools/checks.mjs --tier=full`, then `--tier=canary`).
 - On branch `work-tavern76` (not yet on main): `iq-m5-076`, roomier buildings that open, a long lively common room in every inn and tavern (`commonRoom` and `CityMap.pubGoal` in `view/citymap.js`; the stair `innstair` in `view/propart.js`; rig poses `play`, `serve`, `toast`, `dance`), the Company lodging upstairs at the inn, the hall's raid note clear of the chips; details in `docs/m5-living.md`.
 - Built, not on main: `iq-m5-076b` (branch `work-fix77`): heroes choose the inn or the tavern by temperament (`lodgeChoice` in `view/citymap.js`), Fenwick grown to keep every work (`PLACE_SIZE`; the world police's `OFFERS_BASE`: no place loses an offer), no rain inside open buildings (`view/weather.js skyIndoor`); shots `tools/shots77.cjs`.
@@ -137,6 +137,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 ## User rules (standing)
 - English only.
 - Ask at most 3 clarifying questions.
+- **Text size (12 Nov):** no smaller size is wanted ("the current is fine and i won't need it smaller"); the SMALL build was stopped.
 - Don't over-apologise: fix it and say what changed.
 - Don't change anything the user didn't ask for without approval.
 - Comparisons of plans or costs go in an HTML file.
