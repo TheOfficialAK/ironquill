@@ -1687,7 +1687,7 @@ export class Hud {
     const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
     this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});      // the card takes the taps that miss its buttons; its buttons go in front of it (iq-m5-113: they were behind it and could not be pressed)
     [['SET UP CAMP', true], ['NOT NOW', false]].forEach(([t, v], i) => { const bx = x + 10 + i*(bw + 10); nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, v ? GOLD : DIM, 'center');
-      this.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn: () => { this.onCampAnswer && this.onCampAnswer(v); }}); });
+      this.hits.unshift({x: bx - 2, y: by - 8, w: bw + 4, h: 32, fn: () => { this.onCampAnswer && this.onCampAnswer(v); }}); });
     return y + 8 + ch;
   }
   /* a seat the guild's rank opened in the Company (a Company of six): the Steward's suggestion, the player's answer */
@@ -1702,7 +1702,7 @@ export class Hud {
     L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
     const by = y + 8 + ch - 22, opts = [[hh ? 'TAKE ' + A.n.split(' ')[0].toUpperCase() : null, 'take'], ['CHOOSE', 'choose'], ['LATER', 'later']].filter(o => o[0]), bw = Math.floor((w - 20 - 6*(opts.length - 1))/opts.length);
     opts.forEach(([t, v], i) => { const bx = x + 10 + i*(bw + 6); nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, v === 'later' ? DIM : GOLD, 'center');
-      this.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn: () => { const save = () => this.onGuild && this.onGuild();
+      this.hits.unshift({x: bx - 2, y: by - 8, w: bw + 4, h: 32, fn: () => { const save = () => this.onGuild && this.onGuild();
         if (v === 'take'){ answerSeat(G, true); save(); this.note = {text: `${A.n} joins the Company.`, t: 0}; }
         else if (v === 'choose'){ answerSeat(G, false); save(); this.open({k: 'company', back: 'realm', swap: '+'}); }
         else { answerSeat(G, false); save(); this.note = {text: 'The seat stays open until you fill it.', t: 0}; } }}); });
