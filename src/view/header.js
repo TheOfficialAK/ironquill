@@ -87,7 +87,7 @@ export function speedBox(h, g, x, y, w){
   return y + 18;
 }
 /* a chip: a small plate with a label, tapped for fn; returns its width */
-export function chip(h, g, x, y, label, fn, col){ const w = textWidth(label) + 12; nine(g, 'plate', x, y, w, 14, 4); T(g, label, x + w/2, y + 4, col || GOLD, 'center'); if (fn) h.hits.push({x: x - 2, y: y - 3, w: w + 4, h: 20, fn}); return w; }
+export function chip(h, g, x, y, label, fn, col){ const w = textWidth(label) + 12; nine(g, 'plate', x, y, w, 14, 4); T(g, label, x + w/2, y + 4, col || GOLD, 'center'); if (fn) h.hits.push({x: x - 2, y: y - 4, w: w + 4, h: 22, fn}); return w; }      /* (iq-m5-275: 22 high, so a chip with no free space round it is still 40 CSS px on the 17 Pro) */
 /* a small bar: v from 0 to 1 */
 export function bar(g, x, y, w, v, col){ g.fillStyle = '#121018'; g.fillRect(x, y, w, 4); g.fillStyle = col || '#c9a24a'; g.fillRect(x + 1, y + 1, Math.round((w - 2)*Math.max(0, Math.min(1, v))), 2); }
 export { CREAM, DIM, FAINT, GOLD, RED, GREEN };
