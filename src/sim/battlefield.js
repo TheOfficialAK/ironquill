@@ -36,7 +36,7 @@ export function buildField(seed, map, land){
   const floor = (x, y, k) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.FLOOR; used[i] = 0; if (k != null) fk[i] = k; };
   const decal = (type, x, y) => decals.push({c: x, r: y, type});
   const cy = Math.floor(H/2), cx = Math.floor(W/2), wob = (x, f, a) => Math.sin(x*f + r.range(0, .01) + seed % 7)*a;
-  const spots = {start: [FIELD.start + .5, cy + .5], mid: [cx - 5.5, cy + .5], set: [cx + 6.5, cy + .5], end: [W - 4.5, cy + .5]};
+  const spots = {start: [FIELD.start + .5, cy + .5], mid: [cx - 3.5, cy + .5], set: [cx + 3.5, cy + .5], end: [W - 4.5, cy + .5]};
   // ---- the ways in: lanes from the edges to the middle, kept clear of everything (the west way is the hunters' own)
   const ways = [];
   const lane = (pts, w) => { for (let k = 0; k < pts.length - 1; k++){ const [ax, ay] = pts[k], [bx, by] = pts[k + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay)*2);

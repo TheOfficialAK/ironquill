@@ -30,7 +30,7 @@ export function playGuild(k, DAYS, o){
   o = o || {}; const g = newGuild(); g.realm.seed = (o.seed || 4100) + k*7919; const know = {};
   if (o.rank){ g.realm.rank = o.rank; g.realm.renown = RANKS[rankIndex(o.rank)][1] + 100; g.rooms.maproom = 3; chart(g); }
   if (o.level) for (const [n, h] of Object.entries(g.heroes)){ h.lv = o.level; h.gear = starterKit(rng(k*31 + n.length), h.cls, o.level); }
-  const out = {g, breaks: [], hunts: [], cards: 0, maxLive: 0, log: [], renown: [], downedHours: 0};
+  const out = {g, breaks: [], hunts: [], cards: 0, maxLive: 0, log: [], renown: [], track: [], heroes0: Object.keys(g.heroes).length};
   const advance = secs => {
     tickHall(g, secs, awayNames(g));
     const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; realmDay(g); townDay(g); vaultDay(g); forgeDay(g); housesDay(g); cultDay(g); worldDay(g); stewardDay(g); }
@@ -49,6 +49,7 @@ export function playGuild(k, DAYS, o){
   for (let h = 0; h < DAYS*24; h++){
     const rn0 = g.realm.renown; advance(HOUR);
     const B = g.realm.beasts; if (B){ if (B.ask && B.ask !== asked){ asked = B.ask; out.cards++; } out.maxLive = Math.max(out.maxLive, B.list.filter(b => !b.gone).length); }
+    if (B && h % 24 === 0) out.track.push({day: dayNo(g), beasts: B.list.map(b => ({id: b.id, kind: b.kind, region: b.region, phase: b.phase, gone: b.gone ? Object.assign({}, b.gone) : null, born: b.born, passed: b.passed, learned: b.learned, tier: b.tier}))});
     if (g.realm.renown - rn0 > 0 && g.realm.trip && g.realm.trip.lastHunt && g.realm.trip.lastHunt.day === dayNo(g)) out.renown.push(g.realm.renown - rn0);
     for (const b of continuity(g, prev)) out.breaks.push(b);
     for (const t of beastFaults(g)) out.breaks.push({k: 'beast', text: t});

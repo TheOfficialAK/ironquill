@@ -35,7 +35,7 @@ export const FALLBACK = {standing: 1/3, beastAbove: .35, after: 20};
 /* a beast's fight state, set up as the scene begins (sim/run.js newScene, for a foe of a beast's kind) */
 export function beastDress(run, f, kind, o){
   const K = KINDS[kind]; o = o || {};
-  f.great = true; f.wb = kind; f.tm = {}; f.cast = null; f.called = 0;
+  f.great = true; f.wb = kind; f.tint = null;      /* (drawn in its own colours: no element's wash over the art) */ f.tm = {}; f.cast = null; f.called = 0;
   f.moves = (o.moves || (K && K.moves) || ['stamp', 'tusks']).filter(m => MOVES[m]);
   f.answer = o.answer || null;
   const L = o.learned || 0, M = o.remember || 0;

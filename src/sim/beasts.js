@@ -79,7 +79,7 @@ export const liveBeasts = g => ((g.realm && g.realm.beasts && g.realm.beasts.lis
 export const beastById = (g, id) => ((g.realm && g.realm.beasts && g.realm.beasts.list) || []).find(b => b.id === id) || null;
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 const logB = (g, text) => { const B = fixBeasts(g); B.log.push({day: dayNo(g), text}); if (B.log.length > 24) B.log.splice(0, B.log.length - 24); };
-const cap = s => s.charAt(0).toUpperCase() + s.slice(1), rn = k => (REGIONS[k] ? REGIONS[k].name : 'the wilds').replace(/^The /, 'the ');
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1), sn = n => String(n).replace(/^The /, 'the '), rgn = k => (REGIONS[k] ? REGIONS[k].name : 'the wilds').replace(/^The /, 'the ');
 const tierOpen = (g, tier) => rankIndex(g.realm.rank || 'F') >= rankIndex(TIERS[tier].rank);
 export const beastName = b => KINDS[b.kind].name + (b.learned ? (b.learned > 1 ? ', thrice-come' : ', come again') : '');
 
@@ -108,7 +108,7 @@ export function beastsDay(g){
   if (!liveBeasts(g).length && day >= B.next) spawn(g, day, r);
   if (B.list.length > 12) B.list = B.list.filter(b => !b.gone || day - b.gone.day < 60).slice(-12);
 }
-function pickTier(g, r){ const E = fixEnd(g); if (tierOpen(g, 'great') && !(E && E.bossSlain)) return 'great'; return tierOpen(g, 'elder') && r() < .55 ? 'elder' : 'lesser'; }
+function pickTier(g, r){ const E = fixEnd(g); if (tierOpen(g, 'great') && !(E && E.bossSlain)) return 'great'; return tierOpen(g, 'elder') && r() < .65 ? 'elder' : 'lesser'; }
 function spawn(g, day, r){
   const B = fixBeasts(g), tier = pickTier(g, r), P = B.pending && KINDS[B.pending] && KINDS[B.pending].tier !== 'great' && tierOpen(g, KINDS[B.pending].tier) ? B.pending : null;
   const kind = P || (kinds => kinds.filter(k => k !== B.lastKind)[0] ? r.pick(kinds.filter(k => k !== B.lastKind)) : kinds[0])(kindsOf(tier)), K = KINDS[kind], kn = B.kinds[kind] || {};
@@ -116,14 +116,14 @@ function spawn(g, day, r){
   const b = {id: ++B.n, kind, tier: K.tier, born: day, region, since: day, stay: r.int(BEAST.stay[0], BEAST.stay[1]), next: day + r.int(BEAST.hop[0], BEAST.hop[1]), phase: 'roam', near: H0.near,
     from: H0.pt.slice(), to: H0.pt.slice(), t0: t, t1: t, trail: [H0.pt.slice()], burned: [], learned: P ? kn.learned || 1 : 0, answer: P ? kn.answer || null : null, remember: 0, tries: 0, passed: false, offered: 0};
   B.list.push(b); B.pending = null; B.lastKind = kind;
-  const where = placeById(H0.near), text = `${b.learned ? `Another of its kind is seen, wiser for the last (${beastName(b)}),` : `${cap(beastName(b))} is seen`} in ${rn(region)}, near ${where ? where.name : 'the roads'}: ${K.what}. Roads close round it; the guilds of the realm talk of nothing else.`;
+  const where = placeById(H0.near), text = `${b.learned ? `Another of its kind is seen, wiser for the last (${beastName(b)}),` : `${cap(beastName(b))} is seen`} in ${rgn(region)}, near ${where ? where.name : 'the roads'}: ${K.what}. Roads close round it; the guilds of the realm talk of nothing else.`;
   feed(g, text, {beast: b.id, bad: true}); logB(g, text);
 }
 function roamDay(g, b, day, r){
   const t = g.clock || 0;
   if (b.hunted) return;      // brought to bay: it waits for the hunters (choice 10)
   if (b.phase === 'journey'){ if (t < b.t1) return; b.phase = 'roam'; b.region = b.dest; b.since = day; b.stay = r.int(BEAST.stay[0], BEAST.stay[1]); b.next = day + r.int(BEAST.hop[0], BEAST.hop[1]); b.offered = 0;
-    feed(g, `${cap(beastName(b))} has come into ${rn(b.region)}, near ${(placeById(b.near) || {}).name || 'the roads'}.`, {beast: b.id, bad: true}); return; }
+    feed(g, `${cap(beastName(b))} has come into ${rgn(b.region)}, near ${(placeById(b.near) || {}).name || 'the roads'}.`, {beast: b.id, bad: true}); return; }
   // its haunt: a farmstead burned, now and then a village fallen on (watched from the realm card)
   const P = placeById(b.near);
   if (r() < BEAST.farm){ const p = beastPt(g, b), q = [Math.round(p[0] + r.range(-40, 40)), Math.round(p[1] + r.range(-30, 30))]; b.burned.push({pt: q, day}); if (b.burned.length > 8) b.burned.shift();
@@ -135,7 +135,7 @@ function roamDay(g, b, day, r){
   // the next haunt, or a journey to the next region
   if (day - b.since >= b.stay){ const out = NEIGHBOURS[b.region].filter(k => b.tier !== 'lesser' || !NORTH.has(k)), dest = out.length ? r.pick(out) : b.region, H1 = haunt(dest, r), p = beastPt(g, b);
     Object.assign(b, {phase: 'journey', dest, from: p, to: H1.pt, near: H1.near, t0: t, t1: t + r.int(BEAST.journey[0], BEAST.journey[1])*DAY}); b.trail.push(H1.pt.slice()); if (b.trail.length > 10) b.trail.shift();
-    feed(g, `${cap(beastName(b))} leaves ${rn(b.region)}, travelling towards ${rn(dest)}. Travellers on that road turn back.`, {beast: b.id}); return; }
+    feed(g, `${cap(beastName(b))} leaves ${rgn(b.region)}, travelling towards ${rgn(dest)}. Travellers on that road turn back.`, {beast: b.id}); return; }
   if (day >= b.next){ const H1 = haunt(b.region, r), p = beastPt(g, b); Object.assign(b, {from: p, to: H1.pt, near: H1.near, t0: t, t1: t + .5*DAY, next: day + r.int(BEAST.hop[0], BEAST.hop[1])}); b.trail.push(H1.pt.slice()); if (b.trail.length > 10) b.trail.shift(); }
 }
 /* the realm's other guilds (8b): only after about two weeks, or once you let it go; about one hunt in four brings it down */
@@ -146,7 +146,7 @@ function rivalDay(g, b, day, r){
   if (!L.length) return; const q = r.pick(L), won = r() < BEAST.rivalWin, heroes = (q.heroes || []).slice().sort((a, c) => (c.lv || 1) - (a.lv || 1)).slice(0, 4);
   b.tries++; const lead = heroes[0] || {cls: 'knight'}, nm = beastName(b);
   noteBeyond(g, {kind: 'beasthunt', seed: hashSeed('beasthunt', b.id, day) >>> 0, beast: b.kind, rival: q.name, party: heroes.map((h, i) => ({name: h.name || `${q.name.replace(/^The /, '')} ${['captain', 'blade', 'archer', 'sister'][i]}`, cls: h.cls, lv: h.lv || 1})),
-    lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: {terrain: 'farm', region: b.region}, where: (placeById(b.near) || {}).name || rn(b.region), sub: `${q.name} hunt ${KINDS[b.kind].name}`,
+    lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: {terrain: 'farm', region: b.region}, where: (placeById(b.near) || {}).name || rgn(b.region), sub: `${q.name} hunt ${KINDS[b.kind].name}`,
     line: won ? `${q.name} brought down ${KINDS[b.kind].name}.` : `${q.name} went after ${KINDS[b.kind].name} and were driven off.`});
   if (!won){ const t = `${q.name} went after ${KINDS[b.kind].name} near ${(placeById(b.near) || {}).name || 'the roads'} and were driven off, carrying their wounded.`; rivalDeed(g, q, t, false); feed(g, t, {beast: b.id}); logB(g, t); return; }
   // a rival's kill: gone, and its kind will be back wiser (the next of it learns how this one fell)
@@ -175,7 +175,7 @@ export function beastsHour(g){
   const R = g.realm; if (!R || !R.beasts) return; const B = fixBeasts(g), t = g.clock || 0, day = dayNo(g);
   if (B.ask && t >= B.ask.until) answerBeast(g, B.ask.def, 'steward');
   if (B.giant && !B.giant.answer && t >= B.giant.until) answerGiant(g, B.giant.def, 'steward');
-  for (const b of B.list) if (!b.gone && b.offered && !b.passed && day - b.offered >= BEAST.reoffer && !b.hunted) b.offered = 0;
+  for (const b of B.list) if (!b.gone && b.offered && (!b.passed || b.tier === 'great') && day - b.offered >= BEAST.reoffer && !b.hunted) b.offered = 0;
   if (B.ask || B.hunt) return;
   const T = R.trip; if (!T || T.phase !== 'home' || T.hunt) return;
   const names = fieldNames(g, T); if (names.length < 3) return;
@@ -189,7 +189,7 @@ export function beastsHour(g){
 export function answerBeast(g, call, by){
   const B = fixBeasts(g), A = B.ask; if (!A) return null; const b = beastById(g, A.id); B.ask = null; B.lastAsk = Object.assign({}, A, {answer: call, by: by || 'you'});
   if (!b || b.gone) return null;
-  if (call === 'pass'){ b.passed = true; feed(g, `The «G» lets ${beastName(b)} go${by === 'steward' ? ', as the Steward judged' : ''}. Other guilds will go after it now.`, {beast: b.id}); return 'pass'; }
+  if (call === 'pass'){ b.passed = true; feed(g, b.tier === 'great' ? `The «G» is not ready for ${beastName(b)} yet${by === 'steward' ? ', as the Steward judged' : ''}. No other guild can take it; it will wait.` : `The «G» lets ${beastName(b)} go${by === 'steward' ? ', as the Steward judged' : ''}. Other guilds will go after it now.`, {beast: b.id}); return 'pass'; }
   b.hunted = true; B.hunt = {id: b.id, squads: call === 'squads', by: by || 'you', at: g.clock || 0};
   feed(g, `The «G» will hunt ${beastName(b)}${call === 'squads' ? ', with squads called in' : ''}. The Company makes for ${(placeById(b.near) || {}).name || 'its haunt'} once it has rested.`, {beast: b.id, good: true});
   return call; }
@@ -255,7 +255,7 @@ function beastEnd(g, H, won, res){
   b.gone = {day, by: 'you'}; B.slain.push({day, kind: b.kind, name: K.name, by: 'you', near: P ? P.name : null, names: H.names.slice()}); B.next = day + rng(hashSeed('beastnext', R.seed, day)).int(BEAST.every[0], BEAST.every[1]);
   markDeed(g, 'beast_' + b.tier); const F = fixFame(g); (F.beasts || (F.beasts = [])).push({day, name: K.name, near: P ? P.name : null, by: H.names.slice(0, 6)});
   if (b.kind === 'dragon'){ const E = fixEnd(g); if (E) E.bossSlain = day; }
-  const t = `${cap(nm)} is dead, brought down near ${P ? P.name : 'its haunt'}! Its head goes to the hall, ${it.name} to the guild, and every town of ${rn(b.region)} drinks to the «G».`;
+  const t = `${cap(nm)} is dead, brought down near ${P ? P.name : 'its haunt'}! Its head goes to the hall, ${it.name} to the guild, and every town of ${rgn(b.region)} drinks to the «G».`;
   feed(g, t, {beast: b.id, good: true}); logB(g, t); return {won: true, text: t, item: it, renown: rn, gold}; }
 
 /* ------------------------------------------------------------------ giant bosses beyond a cleared dungeon (choice 12) */
@@ -270,8 +270,8 @@ export function giantAfter(g, T, site, won){
   const spec = bossSpec(site), fam = (spec && spec.fam) || 'undead', names = fieldNames(g, T), lv = site.level + BEAST.giant.lv, m = avgLv(g, names) - lv;
   const friends = ((g.realm.rivals || {}).list || []).filter(q => q.alive && !q.cult && (q.stand || 0) >= 20 && (q.heroes || []).length >= 3);
   const def = m >= 4 ? 'alone' : squadsFree(g).length ? 'squads' : friends.length ? 'guild' : 'alone', t = g.clock || 0;
-  B.giant = {site: site.id, at: t, until: t + BEAST.giant.ask*DAY, fam, name: cap(GIANT_TITLE[fam] || 'the Colossus beyond'), lv, def, friend: friends.length ? friends.sort((a, c) => (c.stand || 0) - (a.stand || 0))[0].id : null, answer: null};
-  feed(g, `Beyond the lair of ${site.name} something far greater stirs: ${GIANT_TITLE[fam] || 'a colossus'}. The Company waits at the camp for your word.`, {bad: true});
+  B.giant = {site: site.id, at: t, until: t + BEAST.giant.ask*DAY, fam, name: cap(GIANT_TITLE[fam] || 'the Colossus of the Deep'), lv, def, friend: friends.length ? friends.sort((a, c) => (c.stand || 0) - (a.stand || 0))[0].id : null, answer: null};
+  feed(g, `Beyond the lair of ${sn(site.name)} something far greater stirs: ${GIANT_TITLE[fam] || 'a colossus'}. The Company waits at the camp for your word.`, {bad: true});
   return B.giant; }
 export function answerGiant(g, call, by){
   const B = fixBeasts(g), G = B.giant; if (!G || G.answer) return null; const R = g.realm, T = R.trip;
@@ -284,7 +284,7 @@ export function answerGiant(g, call, by){
       allies = {id: q.id, name: q.name, heroes: (q.heroes || []).slice().sort((a, c) => (c.lv || 1) - (a.lv || 1)).slice(0, 3).map((h, i) => ({name: `${['Ser', 'Mistress', 'Brother'][i]} ${(q.leader || 'Hale').split(' ').pop()} of ${q.name.replace(/^The /, '')}`.slice(0, 40), cls: h.cls, lv: h.lv || 1, gear: {}}))}; } }
   squadsWait(g, called, G.site, start + HOUR);
   G.start = start; G.called = called; G.allies = allies; T.readyAt = Math.max(T.readyAt || 0, start + HOUR); T.why = `waits to go back in for ${G.name.replace(/^The /, 'the ')}`;
-  feed(g, call === 'alone' ? `The Company goes back in alone for ${G.name.replace(/^The /, 'the ')}.` : call === 'squads' ? `The Company waits at ${site.name} for its squads before it goes back in.` : `The Company sends word to ${allies ? allies.name : 'a friendly guild'}; they come to stand with it beyond ${site.name}.`, {good: true});
+  feed(g, call === 'alone' ? `The Company goes back in alone for ${G.name.replace(/^The /, 'the ')}.` : call === 'squads' ? `The Company waits at ${sn(site.name)} for its squads before it goes back in.` : `The Company sends word to ${allies ? allies.name : 'a friendly guild'}; they come to stand with it beyond ${sn(site.name)}.`, {good: true});
   return call; }
 /* the giant's fight begins once whoever was called is there (sim/trip.js, the Company at the site's camp) */
 export function giantBegin(g, T){
@@ -297,7 +297,7 @@ export function giantBegin(g, T){
     beast: 'giant', bo: {moves: GIANT_MOVES[spec.fam] || ['stamp', 'tusks'], names: {stamp: 'Earth-Shaking Blow', tusks: 'Great Sweep'}}};
   const seed = hashSeed('giantscene', g.realm.seed, site.id, (g.clock || 0) | 0) >>> 0;
   const o = {seed, id: 'giantboss', map: 'bf_arena', land: {terrain: site.terrain || 'hills', region: nearRegion(site.x, site.y) || 'vellmarch'}, level: G.lv, party, luck: 0, grade: Math.min(8, site.grade + 1), night: false, charter: charterOf(g), noMatch: true,
-    foes: [foe], vars: {hero: all[0], dest: site.name}, title: 'A GIANT BEYOND THE LAIR', sub: `${G.name}, beyond ${site.name}`, place: site.id, logTitle: `${G.name}, beyond the lair of ${site.name}.`};
+    foes: [foe], vars: {hero: all[0], dest: site.name}, title: 'A GIANT BEYOND THE LAIR', sub: `${G.name}, beyond ${sn(site.name)}`, logTitle: `${G.name}, beyond the lair of ${sn(site.name)}.`};
   const res = resolveScene(o).result, t = g.clock || 0;
   T.hunt = {k: 'giant', id: site.id, o, time: res.time, at: t, end: t + res.time, res: {hp: res.hp, downed: res.downed, lost: res.lost, slain: res.slain, bt: res.bt, fellBack: res.fellBack}, names: all, name: G.name, allies: G.allies};
   T.readyAt = Math.max(T.readyAt || 0, T.hunt.end + HOUR); T.why = `fights ${G.name.replace(/^The /, 'the ')} beyond the lair`;
@@ -305,12 +305,12 @@ export function giantBegin(g, T){
 function giantEnd(g, H, won, res){
   const site = siteById(H.id), day = dayNo(g), R = g.realm, B = fixBeasts(g), nm = H.name || 'the thing beyond';
   if (H.allies){ const q = ((R.rivals || {}).list || []).find(z => z.id === H.allies.id); if (q){ q.stand = Math.min(100, (q.stand || 0) + (won ? 6 : 3)); rivalDeed(g, q, `${q.name} stood with the «G» against ${nm.replace(/^The /, 'the ')}.`, false); } }
-  if (!won){ const t = `${cap(nm)} drove the Company back out of the depths of ${site ? site.name : 'the dungeon'}; it is sealed in the dark again.`; feed(g, t, {bad: true}); logB(g, t); return {won: false, text: t}; }
+  if (!won){ const t = `${cap(nm)} drove the Company back out of the depths of ${site ? sn(site.name) : 'the dungeon'}; it is sealed in the dark again.`; feed(g, t, {bad: true}); logB(g, t); return {won: false, text: t}; }
   const gr = Math.min(8, (site ? site.grade : 5) + 1), rn = Math.round(renownFor({grade: gr, floors: 1}, {won: true, floors: 1, stats: {}}, false)), gold = Math.round(BEAST.gold*gr*.8*priceScale(g));
   R.renown = (R.renown || 0) + rn; rankUp(g); earn(g, H.allies ? Math.round(gold*(1 - 3/Math.max(4, H.names.length + 3))) : gold, 'contracts');
-  fixVault(g); g.trophies.push({site: 'giant:' + (site ? site.id : 'x') + ':' + day, name: `${cap(nm)}, from beyond the lair of ${site ? site.name : 'a dungeon'}`, grade: gr, day, look: 'fam:' + (site && bossSpec(site) ? bossSpec(site).fam : 'giant')});
-  markDeed(g, 'beast_giant'); B.slain.push({day, kind: 'giant', name: nm, by: 'you', near: site ? site.name : null, names: H.names.slice()});
-  const t = `${cap(nm)} is slain beyond the lair of ${site ? site.name : 'the dungeon'}! Its head goes to the hall.`; feed(g, t, {good: true}); logB(g, t); return {won: true, text: t, renown: rn}; }
+  fixVault(g); g.trophies.push({site: 'giant:' + (site ? site.id : 'x') + ':' + day, name: `${cap(nm)}, from beyond the lair of ${site ? sn(site.name) : 'a dungeon'}`, grade: gr, day, look: 'fam:' + (site && bossSpec(site) ? bossSpec(site).fam : 'giant')});
+  markDeed(g, 'beast_giant'); B.slain.push({day, kind: 'giant', name: nm, by: 'you', near: site ? sn(site.name) : null, names: H.names.slice()});
+  const t = `${cap(nm)} is slain beyond the lair of ${site ? sn(site.name) : 'the dungeon'}! Its head goes to the hall.`; feed(g, t, {good: true}); logB(g, t); return {won: true, text: t, renown: rn}; }
 
 /* ------------------------------------------------------------------ for the views and the policing */
 /* the card's words (view/beastcard.js): the beast, how far, its tier, the Steward's call */
@@ -319,13 +319,13 @@ export function askWords(g){ const B = g.realm && g.realm.beasts, A = B && B.ask
     def: A.def, why: A.why, squads: squadsFree(g).length}; }
 export function giantWords(g){ const B = g.realm && g.realm.beasts, G = B && B.giant; if (!G || G.answer) return null; const site = siteById(G.site);
   const q = G.friend ? ((g.realm.rivals || {}).list || []).find(z => z.id === G.friend) : null;
-  return {G, title: 'A GIANT BEYOND THE LAIR', text: `Past the lair of ${site ? site.name : 'the dungeon'}, in a hall the Company had not found, waits ${G.name.replace(/^The /, 'the ')}: far greater than the master it just slew. Who goes back in?`, def: G.def, squads: squadsFree(g).length, friend: q ? q.name : null}; }
+  return {G, title: 'A GIANT BEYOND THE LAIR', text: `Past the lair of ${site ? sn(site.name) : 'the dungeon'}, in a hall the Company had not found, waits ${G.name.replace(/^The /, 'the ')}: far greater than the master it just slew. Who goes back in?`, def: G.def, squads: squadsFree(g).length, friend: q ? q.name : null}; }
 /* the beasts as the map draws them: where, its trail, its burned farms, the roads it shuts */
 export function beastsOnMap(g){ return liveBeasts(g).map(b => ({id: b.id, kind: b.kind, tier: b.tier, pt: beastPt(g, b), moving: onJourney(g, b) || (g.clock || 0) < b.t1, trail: b.trail.slice(), burned: b.burned.slice(), near: b.near, shut: shutNear(b), hunted: !!b.hunted, name: beastName(b)})); }
 /* a beast's card (the realm map's tap, view/beastsheet.js) */
 export function beastLines(g, b){ const K = KINDS[b.kind], P = placeById(b.near), day = dayNo(g), out = [];
   out.push(`${cap(K.what)}.`);
-  out.push(onJourney(g, b) ? `On the move from ${rn(b.region)} towards ${rn(b.dest)}.` : `Haunting the country round ${P ? P.name : 'the roads'}, in ${rn(b.region)}; the roads near it are shut.`);
+  out.push(onJourney(g, b) ? `On the move from ${rgn(b.region)} towards ${rgn(b.dest)}.` : `Haunting the country round ${P ? P.name : 'the roads'}, in ${rgn(b.region)}; the roads near it are shut.`);
   out.push(b.hunted ? 'The Company is hunting it.' : rivalsMay(g, b) ? 'Other guilds are hunting it too.' : `The guild has the first chance at it for about ${Math.max(1, BEAST.rivalAfter - (day - b.born))} more days.`);
   if (b.learned) out.push('It has learned from the last of its kind to fall.'); if (b.remember) out.push('It remembers the Company.');
   return out; }

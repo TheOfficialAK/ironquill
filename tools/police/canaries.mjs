@@ -103,6 +103,7 @@ export const CANARIES = [
   {name: 'every file parses', guards: 'static:every file parses', fn: () => syntaxCanary()},
   {name: 'how and the handbook', guards: 'data:how and the handbook', fn: () => handbookCanary()},
   {name: 'determinism', guards: 'tools/determinism.mjs', fn: () => determinismCanary()},
+  {name: 'the great beasts', guards: 'sim:the great beasts over months: roaming, the card, rivals, the dragon (iq-m5-277)', fn: async () => (await import('./beasts277.mjs')).canary()},
 ];
 /* the canaries' own bodies, each taking the module it tests (for proving a canary bites: hand it a broken copy) */
 export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, determinismCanary};
