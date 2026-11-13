@@ -49,10 +49,10 @@ export async function data(){
   for (const d of D.allDeeds()) if (COUNT.test(d.hint.replace(/Grade [IVX]+/g, ''))) err(`The hint for ${d.id} reads like a count: "${d.hint}".`, 'src/sim/deeds.js');
   { const g = G.newGuild(); D.checkDeeds(g); for (const c of D.CHAPTERS){ const P = D.chapterPage(g, c.k); if (P.hints.length > D.HINTS_SHOWN) err(`The chapter ${c.name} shows ${P.hints.length} hints.`, 'src/sim/deeds.js'); } }
   { const src = read('src/view/collectsheet.js'); if (/OF \$\{|\$\{[^}]*\} OF |\.length\} (deeds|of)/.test(src) || /deeds left|deeds to go|still to do/i.test(src)) err('The collections sheet draws a count ("N OF M", what is left).', 'src/view/collectsheet.js'); }
-  // old saves: their deeds read back, quietly
+  // old saves (from before the Book of Deeds, no g.deeds): their deeds read back, quietly; a save that already keeps deeds writes its newly met ones as play does (iq-m5-279)
   try { const SV = await imp('src/sim/save.js'), dir = new URL('../savecorpus/', import.meta.url).pathname; let n = 0;
     for (const b of fs.readdirSync(dir)) for (const f of fs.readdirSync(dir + b)){ if (!/(day120|veteran)\.json\.br$/.test(f)) continue; const o = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(dir + b + '/' + f)).toString());
-      const L = SV.loadGuild(o.keys['ironquill.guild']), g = L.g || L.guild || L; if (!g || !g.realm) continue; const fl = g.realm.feed.length, done = D.checkDeeds(g); n++;
+      const L = SV.loadGuild(o.keys['ironquill.guild']), g = L.g || L.guild || L; if (!g || !g.realm || g.deeds) continue; const fl = g.realm.feed.length, done = D.checkDeeds(g); n++;
       if (g.realm.feed.length !== fl) err(`${b}/${f}: the first reading of an old save wrote ${g.realm.feed.length - fl} lines in the feed.`, 'src/sim/deeds.js');
       if ((g.trophies || []).some(t => t.grade === 1 && !t.named) && !D.deedDone(g, 'master1')) err(`${b}/${f}: a Grade I master in the trophies, but the deed is not read back.`, 'src/sim/deeds.js');
       FA.fixFame(g); if ((g.trophies || []).some(t => t.grade === 1 && !t.named) && !g.fame.firsts[1]) err(`${b}/${f}: the Hall of Fame did not read its first clear from the trophies.`, 'src/sim/fame.js'); }
