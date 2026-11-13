@@ -421,7 +421,7 @@ const skyAt = (place, at, bg) => { const p = precipFor(guild, place, at); if (!b
    there; never a camera that drifts after everyone each frame, never one resting on empty grass between two parties. A
    drag looks round, and the camera keeps where it was put for SCENE_CAM.hand seconds. The dungeon's camera still
    follows the party. Checked by tools/scenecam274.cjs */
-const SCENE_CAM = {x: .42, y: .36, hand: 10};      // the box the Company may walk in before the camera moves (a share of the screen each side), a drag's hold (s)
+const SCENE_CAM = {x: .42, y: .36, hand: 10, hold: 2.5};      // hold: seconds a re-frame stands before another unless the Company would leave the screen      // the box the Company may walk in before the camera moves (a share of the screen each side), a drag's hold (s)
 const sceneCam = {key: null, c: null, hand: 0, n: 0};      // n: re-frames since the scene opened (the check reads it)
 function panScene(sx, sy){ const c = sceneCam.c, d = sceneCam.key; if (!c || !d) return; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2;
   c[0] = Math.max(2, Math.min(d.W - 2, c[0] - dX)); c[1] = Math.max(2, Math.min(d.H - 2, c[1] - dY)); sceneCam.hand = performance.now() + SCENE_CAM.hand*1000; }
@@ -441,11 +441,12 @@ function sceneCamAt(sr, d, all){
   const co = sr.heroes.filter(h => !h.downed && h.x != null); if (!co.length) return sceneCam.c;
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, c = sceneCam.c;
   const mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;      // (the Company's middle: one hero wandering off alone never moves it)
-  const out = Math.abs((mx - my - c[0] + c[1])*16) > sw*SCENE_CAM.x || Math.abs((mx + my - c[0] - c[1])*8) > sh*SCENE_CAM.y;
+  const ox = Math.abs((mx - my - c[0] + c[1])*16), oy = Math.abs((mx + my - c[0] - c[1])*8), now = performance.now();
+  const out = (ox > sw*SCENE_CAM.x || oy > sh*SCENE_CAM.y) && (now - (sceneCam.at || 0) > SCENE_CAM.hold*1000 || ox > sw*.47 || oy > sh*.45);      /* a re-frame holds a moment before the next, unless they would be off the screen */
   if (out){      // re-framed once, a little ahead of where they are going (they walk across the frame again before the next), then held
     let LX = (mx - my - c[0] + c[1])*16, LY = (mx + my - c[0] - c[1])*8; const n = Math.hypot(LX/(sw*SCENE_CAM.x), LY/(sh*SCENE_CAM.y)) || 1;      // the way they were heading, in screen pixels
     LX = LX/n*.5; LY = LY/n*.5;      // put them half the box behind the middle: never a re-frame that sets off another
-    const X = (mx - my)*16 + LX, Y = (mx + my)*8 + LY; sceneCam.c = [Math.max(2, Math.min(d.W - 2, (X/16 + Y/8)/2)), Math.max(2, Math.min(d.H - 2, (Y/8 - X/16)/2))]; sceneCam.n++; }
+    const X = (mx - my)*16 + LX, Y = (mx + my)*8 + LY; sceneCam.c = [Math.max(2, Math.min(d.W - 2, (X/16 + Y/8)/2)), Math.max(2, Math.min(d.H - 2, (Y/8 - X/16)/2))]; sceneCam.n++; sceneCam.at = now; }
   return sceneCam.c; }
 function sceneFrame(sr){
   const d = sr.d, foes = sr.foes.filter(f => !f.hidden), all = [...sr.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs];
