@@ -93,6 +93,12 @@ export class Cloud {
   }
   get knownAccount(){ try { return !!localStorage.getItem('ironquill.account'); } catch (e) { return false; } }
 
+  /* (13 Nov) the cloud could not start (its code not fetched, the connection still waking after the app came back): it
+     tries again by itself, sooner when the app returns or the connection does, then at 5 s, 10 s ... a minute apart */
+  retryStart(){ clearTimeout(this.startT); if (this.app) return; const n = this.startN = (this.startN || 0) + 1;
+    this.startT = setTimeout(() => { if (this.mode === 'error' && !this.app) this.start(); }, Math.min(60000, 5000*2**Math.min(4, n - 1)));
+    if (!this._wakeWired && typeof window !== 'undefined'){ this._wakeWired = true; const wake = () => { if (this.mode === 'error' && !this.app){ clearTimeout(this.startT); this.start(); } };
+      for (const ev of ['online', 'focus', 'pageshow']) window.addEventListener(ev, wake); if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); } }
   async start(){
     if (!firebaseConfig) return;
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]dev=1/.test(location.search)){ this.mode = 'off'; return; }   // local testing only
@@ -117,7 +123,7 @@ export class Cloud {
       A.onAuthStateChanged(this.auth, u => this.onUser(u));
       for (const ev of ['online', 'focus', 'pageshow']) window.addEventListener(ev, () => this.resume()); this.watchNet();
       document.addEventListener('visibilitychange', () => { if (!document.hidden) this.resume(); });
-    } catch (e){ this.mode = 'error'; note('start', e.message); }
+    } catch (e){ this.mode = 'error'; note('start', e.message); this.retryStart(); }
   }
 
   async onUser(u){

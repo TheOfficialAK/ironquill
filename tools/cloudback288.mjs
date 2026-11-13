@@ -44,4 +44,10 @@ nav.onLine = true; clearTimeout(e.relistenT); e.relistenN = 0; e.resume(); await
   let w = 0; f.writeSave = async () => { w++; }; f.status = 'OFFLINE'; f.queued = false; nav.onLine = false; f.resume(); await wait(30);
   if (!w || f.status !== 'SAVED') bad.push('a light stuck on offline did not clear by itself (' + f.status + ')'); clearTimeout(f.leaseTimer); clearInterval(f.netT); }
 clearTimeout(e.relistenT); clearInterval(c.netT); clearInterval(d.netT); clearInterval(e.netT);
+// the cloud that could not start (its code not fetched while the connection woke) tries again by itself, and at once
+// when the app comes back (13 Nov)
+{ const H = {}; globalThis.window = {addEventListener(ev, f){ (H[ev] = H[ev] || []).push(f); }}; globalThis.document = {hidden: false, addEventListener(ev, f){ (H['doc:' + ev] = H['doc:' + ev] || []).push(f); }};
+  const s0 = new Cloud({getLocal: () => null, adopt(){}, setBase(){}, pause(){}}); let starts = 0; s0.start = async () => { starts++; s0.retryStart(); }; s0.mode = 'error';      /* (a start that fails again asks for another try, as the real one does) */
+  s0.retryStart(); await wait(5200); if (starts !== 1) bad.push('a cloud that could not start did not try again by itself after 5 s (' + starts + ')');
+  for (const f of H.focus || []) f(); if (starts !== 2) bad.push('a cloud that could not start did not try again when the app came back (' + starts + ')'); clearTimeout(s0.startT); }
 console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'the cloud reconnects'); process.exit(bad.length ? 1 : 0);

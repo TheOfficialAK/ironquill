@@ -10,9 +10,15 @@ const SHELL = ['./', 'src/sim/bossmech.js', 'src/sim/mechtalk.js', 'src/sim/armo
 // may also ask a waiting worker to take over at once; the activation below clears every older build's cache)
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll([...new Set(SHELL)].map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())); });
 self.addEventListener('message', e => { if (e.data && e.data.type === 'skipWaiting') self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== SDK_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+// (13 Nov, the user: the save light red after the app came back: the cloud's code, fetched from Google's servers at every
+// start, failed while an iPhone's connection was still waking, and the cloud gave up; its files, fixed by their version in
+// the address, are kept on the device in a cache of their own that survives new builds)
+const SDK_CACHE = 'iq-sdk-11.0.2';
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
+  if (e.request.method === 'GET' && u.origin === 'https://www.gstatic.com' && u.pathname.startsWith('/firebasejs/')){
+    e.respondWith(caches.open(SDK_CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r && r.ok) c.put(e.request, r.clone()); return r; })))); return; }
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/__/') || u.searchParams.has('__fresh')) return;      // (__fresh: the version button asking the server what build it has, iq-m5-241) // Firebase auth helpers and APIs go to the network
   e.respondWith(caches.match(e.request, {ignoreSearch: true}).then(hit => hit || fetch(e.request)));
 });
