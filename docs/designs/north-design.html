@@ -1,0 +1,504 @@
+<title>The North Filled</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the M6 design's reading column of decision cards, in the same type, with a cold glacier accent for the north. */
+:root{
+ --bg:#eef1f3; --panel:#ffffff; --ink:#1b2228; --muted:#56616b; --line:#d3d9de;
+ --iron:#34475a; --frost:#2a6f97; --frostSoft:#dceaf2; --rec:#1f6b4f; --recSoft:#dcefe6; --warn:#9a5a12;
+ --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+ --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+ --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+ --bg:#12171c; --panel:#1a2128; --ink:#e3e8ec; --muted:#9daab5; --line:#2e3943;
+ --iron:#b5c6d6; --frost:#7cc0e4; --frostSoft:#17303f; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; color-scheme:dark}}
+:root[data-theme="dark"]{
+ --bg:#12171c; --panel:#1a2128; --ink:#e3e8ec; --muted:#9daab5; --line:#2e3943;
+ --iron:#b5c6d6; --frost:#7cc0e4; --frostSoft:#17303f; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+ padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:780px;margin:0 auto;display:grid;gap:30px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:2.6rem;font-weight:700;letter-spacing:.01em}
+h2{font-size:1.7rem;font-weight:600;color:var(--iron);border-bottom:2px solid var(--line);padding-bottom:6px}
+h3{font-size:1.25rem;font-weight:600}
+p{margin:0}
+.lede{display:grid;gap:10px;color:var(--muted)}
+.lede strong{color:var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--frost)}
+.how{background:var(--frostSoft);border-radius:8px;padding:14px 16px;display:grid;gap:6px}
+section{display:grid;gap:14px}
+.nums{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:2px;min-width:0}
+.num b{font-family:var(--display);font-size:2rem;font-weight:700;color:var(--frost);line-height:1;font-variant-numeric:tabular-nums}
+.num span{font-size:.88rem;color:var(--muted)}
+.defs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.def{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:6px;align-content:start;min-width:0}
+.def .now{font-size:.92rem;color:var(--muted)}
+.tag{display:inline-block;font-family:var(--mono);font-size:.7rem;padding:2px 7px;border-radius:99px;background:var(--line);color:var(--ink);white-space:nowrap}
+.tag.new{background:var(--frostSoft);color:var(--frost)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:.9rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--display);font-size:1.02rem;font-weight:600;color:var(--iron);background:var(--bg)}
+td.g{font-family:var(--mono);font-size:.8rem;color:var(--frost);white-space:nowrap;font-variant-numeric:tabular-nums}
+td.n{font-weight:600;white-space:nowrap}
+tr.reg td{background:var(--frostSoft);font-family:var(--display);font-size:1.05rem;font-weight:600;color:var(--iron)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:10px;min-width:0}
+.card header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.id{font-family:var(--mono);font-size:.85rem;color:var(--frost)}
+.q{color:var(--muted);font-size:.95rem}
+ol.opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.opts li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--line)}
+ol.opts li.r{background:var(--recSoft);border-color:transparent}
+ol.opts b.k{font-family:var(--mono);color:var(--iron)}
+ol.opts li.r b.k{color:var(--rec)}
+.pick{font-family:var(--mono);font-size:.7rem;color:var(--rec);letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
+.why{font-size:.9rem;color:var(--muted)}
+ul.plain{margin:0;padding-left:20px;display:grid;gap:6px}
+.order{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.order li{display:grid;grid-template-columns:64px 1fr;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.order .st{font-family:var(--mono);color:var(--frost);font-size:.85rem;padding-top:2px}
+.size{font-family:var(--mono);font-size:.75rem;color:var(--warn)}
+.epic{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;gap:8px;min-width:0}
+.epic .was{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.epic .was b{color:var(--frost);font-weight:500}
+a{color:var(--frost)}
+:focus-visible{outline:2px solid var(--frost);outline-offset:2px}
+@media (prefers-reduced-motion: no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--iron)}}
+</style>
+
+<div class="wrap">
+
+<header class="lede">
+ <p class="eyebrow">Ironquill · M6 design · the north · for sign-off, 13 Nov</p>
+ <h1>The north, filled</h1>
+ <p>You asked for the northern lands to be filled as part of M6, well beyond my first suggestion, in a wide variety so they feel fresh and larger, and with the epics even larger than they are. This page is that design. <strong>Nothing here is built until you sign it off.</strong></p>
+ <div class="how">
+  <p><strong>How to answer:</strong> reply "all as recommended", or name the choices you want changed (for example "2B, 6C").</p>
+  <p>Each recommended choice is shaded green. The ten decisions are at the end.</p>
+ </div>
+</header>
+
+<section aria-label="Headline numbers">
+ <div class="nums">
+  <div class="num"><b>0 → 58</b><span>dungeons in the north (today's whole game has 62)</span></div>
+  <div class="num"><b>3 → 29</b><span>lasting places, five of them great places</span></div>
+  <div class="num"><b>3 → 6</b><span>northern regions, with the map grown a little further north</span></div>
+  <div class="num"><b>+7</b><span>new monster families, and the four epic families freed into ordinary dungeons</span></div>
+  <div class="num"><b>×2</b><span>each northern epic about twice as long, plus two new epics</span></div>
+ </div>
+</section>
+
+<!-- 1 -->
+<section>
+ <h2>1 · What is there now</h2>
+ <p>Counted from the game's own tables (every site's region read from its place on the map):</p>
+ <div class="scroll"><table>
+  <thead><tr><th>Region</th><th>Dungeons</th><th>Grades</th><th>Places people live</th></tr></thead>
+  <tbody>
+   <tr><td class="n">Vellmarch</td><td class="g">29</td><td>I to VIII</td><td>Greywater, Millbrook, Varrow Mill</td></tr>
+   <tr><td class="n">The Heartland</td><td class="g">10</td><td>II to VII</td><td>Highmoor, Saltmere, Thornby, Gullhaven, Ashcombe</td></tr>
+   <tr><td class="n">The Gloamfen</td><td class="g">5</td><td>III to V</td><td>Reedmarsh, Fenwick</td></tr>
+   <tr><td class="n">The Cinder Reach</td><td class="g">10</td><td>V to VIII</td><td>Cinderhold, Ashby</td></tr>
+   <tr><td class="n">The Frostspine</td><td class="g">8</td><td>VI to VIII</td><td>Hrimgard, Coldwater, Morrandt</td></tr>
+   <tr><td class="n">High Fells, Rimefields, Deepweald</td><td class="g">0</td><td>none</td><td>Cragfoot (14 people), Fernhythe (16), and Larkspire, hidden until an epic reaches it</td></tr>
+  </tbody>
+ </table></div>
+ <ul class="plain">
+  <li><strong>The land.</strong> The northern band runs the full width of the map and about 1,200 map pixels deep: about a third more land than the south. On foot it is some 44 hours from its west edge to the coast.</li>
+  <li><strong>The ways.</strong> One road (Ashby to Fernhythe, with a carriers' coach), four trails (the Crag Trail, the Door Stair, the Gate Stair, the Greenway) and the Underway under the mountains once Karrowdeep is walked. Every one is a spur, so no older journey changes its hours.</li>
+  <li><strong>What uses it.</strong> Only the four side epics: the Bell on Whitecrown (from Cragfoot), the Long Dark of Karrowdeep (Hrimgard to Cinderhold, under the mountains), the Greenway to Larkspire (from Fernhythe) and the Lost Caravan (from Hrimgard onto the Rimefields). The three story epics stay south, in the Cinder Reach, the Gloamfen and the Frostspine.</li>
+  <li><strong>Built but locked away.</strong> Four dungeon settings (the Mattock Kings' halls, the blue ice caves, the blighted weald, the high ledges) and four monster families (crag beasts, the Lightless, the Blight, the Rimeborn) exist only inside epics.</li>
+ </ul>
+ <p><strong>Why it reads empty.</strong> The realm map masses the Deepweald's canopy and lays meadow, larch and scree over the Fells, but it has nothing to put among them: no dungeon pictures, two hamlets, one road for travellers to walk, and no contract that ever sends the Company there. The Steward has no reason to go north, so the player never sees it outside an epic.</p>
+</section>
+
+<!-- 2 -->
+<section>
+ <h2>2 · The vision: six northern countries</h2>
+ <p>The south is farmland, fen, ash and one snowbound pass. The north should feel like a different part of the world: higher, colder, older, with longer summer evenings and darker winters, and people who live by the seasons. The three regions stay as built and are filled. One new region fills the empty middle of the band, and the map grows a little further north for two more.</p>
+ <div class="defs">
+  <div class="def"><h3>The High Fells</h3><span class="tag">kept, filled</span>
+   <p class="now">Alpine high country: hay meadows, larch and dwarf pine, scree, glaciers, Whitecrown over all. Cloud that fills the valleys while the peaks stand in sun, thunder on summer afternoons, avalanches in the thaw, alpenglow at dusk. Bells on the herds, horns calling across valleys, choughs and ravens, marmots whistling. Herders in summer shielings, slate quarriers, eagle-keepers, guides.</p></div>
+  <div class="def"><h3>The Rimefields</h3><span class="tag">kept, filled</span>
+   <p class="now">A snow plateau inside the Fells: wind-carved drifts, rime on the pines, the frozen mere. Whiteouts, then still blue days and the northern lights. Sledge bells, creaking snow, the herds of rime-deer moving like a tide. A whole town that moves with the herds.</p></div>
+  <div class="def"><h3>The Deepweald</h3><span class="tag">kept, filled</span>
+   <p class="now">Old-growth forest to the north-east coast: boles as wide as houses, ferns chest-high, mist in the hollows, a broad slow river. Green light at noon, glowing fungus at night. Woodpeckers, deer paths, owls, the river's raftsmen singing. Honey hunters, woodwards, the Wealdkin, and the grey Ashblight eating in from the south-west.</p></div>
+  <div class="def"><h3>The Shatter</h3><span class="tag new">new, in the band</span>
+   <p class="now">The empty middle of the band, above the Cinder Reach: where the Mattock Kings' skyiron fell, long ago. Glassed craters, upthrust plates of red rock, shards that ring in the wind, crater lakes. Dry wind, crackling storms, falling stars on clear nights. A boomtown of prospectors, star-readers, claim jumpers.</p></div>
+  <div class="def"><h3>The Hoarfast</h3><span class="tag new">new, further north</span>
+   <p class="now">The edge of the ice sheet: tundra, glaciers calving, the last hold of the north under turf and whalebone. The midsummer sun that hardly sets, and the Long Night of Deepwinter when it does not rise. Dog teams, rune-carvers, wind that never stops.</p></div>
+  <div class="def"><h3>The Skerry Coast</h3><span class="tag new">new, further north</span>
+   <p class="now">Fjords and islands on a cold northern sea, joined to the east coast. Sea fog, ice floes in spring, whales passing in Haysel, seals on the skerries. Tarred timber, stave halls, smokehouses, and the Finfolk, a sea people who trade or fight by the tide.</p></div>
+ </div>
+ <p>Light by latitude: the further north, the longer the summer evenings and the shorter the winter days, in the look and in towns' hours (see decision 5). Karrowdeep stays under the mountains, a road beneath all of it.</p>
+</section>
+
+<!-- 3 -->
+<section>
+ <h2>3 · Places</h2>
+ <p>Twenty-six new lasting places, so the north has 29 with Cragfoot, Fernhythe and Larkspire. Each is laid out by the World Builder in a northern style of its own (fell-stone with turf roofs weighted with stones; sledge-houses and felt; the Wealdkin's living timber; raw plank and canvas; whalebone and turf; tarred timber and stave halls), keeps the buildings rule (shut by default, front walls down to peek into what heroes use) and has one signature thing to do that the south has nowhere. Sizes use the game's own scale (1 a village, 5 the capital).</p>
+ <div class="scroll"><table>
+  <thead><tr><th>Place</th><th>Kind · size</th><th>Services</th><th>Its own thing to do</th></tr></thead>
+  <tbody>
+   <tr class="reg"><td colspan="4">The High Fells</td></tr>
+   <tr><td class="n">Kettlewick</td><td>town · 3</td><td>inn, tavern, market, temple, bathhouse, smithy, stables, apothecary, board</td><td><b>The steaming pools.</b> Hot springs in a glacier valley: a night in the pools under falling snow lets stress out and mends a little. In Thawmoot, the Thaw Wake as the lake's ice goes out.</td></tr>
+   <tr><td class="n">Hornhaugh</td><td>village · 1</td><td>inn, shrine, board</td><td><b>The horn watch.</b> Heroes take a turn at the long valley horns that call the avalanche warnings; once the guild has learned the calls, the valley's trail closes less often after snow.</td></tr>
+   <tr><td class="n">Eyrecombe</td><td>village · 1</td><td>inn, shrine, stables</td><td><b>The eyrie.</b> Keep watch with the eagle-keepers; a hero may be given an eaglet that follows them, circling over them on the map, a touch keener at spotting trouble on the road.</td></tr>
+   <tr><td class="n">Slatebridge</td><td>village · 2</td><td>inn, smithy, tradepost, board</td><td><b>Restringing the bridges.</b> The gorge's rope bridges come down for winter; each Thawmoot the Company helps string them again, and the gorge road opens sooner.</td></tr>
+   <tr><td class="n">The Bell Hermitage</td><td>cloister · 1</td><td>shrine, infirmary beds, board</td><td><b>The brothers' forecast.</b> After the Bell epic, the brothers read the weather of the passes a week ahead, shown on the map so you can plan crossings.</td></tr>
+   <tr><td class="n">Kingsneck Refuge</td><td>waystation · 1</td><td>inn (bunks), stables</td><td>The hut-keeper's board says which passes are open; a night here in a storm is safe.</td></tr>
+   <tr class="reg"><td colspan="4">The Rimefields</td></tr>
+   <tr><td class="n">Hearthwain</td><td>moving town · 2</td><td>great-tent inn, market, shrine, deer stables, tradepost, board</td><td><b>The deer run.</b> A town of sledge-houses that crosses the plateau with the rime-deer on a yearly round, a few hours a day along its circuit. Ride with the herders to the winter grounds; the sledge race on the last day.</td></tr>
+   <tr><td class="n">Merefrost</td><td>village · 1</td><td>inn, shrine, board</td><td><b>The frost fair.</b> In Deepwinter, booths, fires and skating on the frozen mere, ice carving, and the thin-ice scare every year.</td></tr>
+   <tr><td class="n">Wolfskin Post</td><td>trading post · 1</td><td>tradepost, inn</td><td>The trappers' post: furs for the cold at the north's best prices, and word of what moves on the plateau.</td></tr>
+   <tr><td class="n">The Lightswatch</td><td>waystation · 1</td><td>bunks</td><td><b>Lights night.</b> On clear winter nights the heroes watch the northern lights from the rise: mood up, stress out, and talk of it for days.</td></tr>
+   <tr class="reg"><td colspan="4">The Deepweald</td></tr>
+   <tr><td class="n">Ambermouth</td><td>port · 4</td><td>inn, tavern, market, docks, smithy, temple, jeweller, tradepost, guild, apothecary, tailor, bakery, board</td><td><b>Amber combing.</b> After a storm the town turns out on the strand for amber thrown up by the sea: curios, amber gems. The timber moot when the rafts come in.</td></tr>
+   <tr><td class="n">Driftholm</td><td>moving town · 2</td><td>inn, market, smithy, board</td><td><b>The log run.</b> A town on timber rafts that drifts down the Slowwater, broken up and sold at Ambermouth each Leaffall and built again upriver in Thawmoot. Ride the run through the Narrows' rapids.</td></tr>
+   <tr><td class="n">Honeyhallow</td><td>village · 1</td><td>inn, shrine, apothecary</td><td><b>The honey climb.</b> Rope up into a giant's crown for wild honey with the honey hunters; stings, a fall caught on the rope, and mead for the pack.</td></tr>
+   <tr><td class="n">Greyhedge</td><td>village · 2</td><td>inn, smithy, shrine, barracks, board</td><td><b>The firebreak.</b> A stockade on the Ashblight's edge. Cut and burn the line with the villagers, and the Blight's grey edge on the realm map draws back; leave it, and it creeps on.</td></tr>
+   <tr><td class="n">Leafhame</td><td>canopy village · 1</td><td>inn, gardens, shrine</td><td><b>Tree-singing.</b> Opens once Larkspire is reached: walkways in the crowns, and a bow or staff grown from a living branch for one hero, with a small trait of its own.</td></tr>
+   <tr><td class="n">Woodwards' Lodge</td><td>waystation · 1</td><td>bunks, stables</td><td>The forest keepers clear the Weald Road after storms and say which paths are open.</td></tr>
+   <tr><td class="n">Larkspire</td><td>town · 2 → 3</td><td>as built</td><td>Grows a tier after the Greenway, with a Lantern Night each Mistmoon.</td></tr>
+   <tr class="reg"><td colspan="4">The Shatter</td></tr>
+   <tr><td class="n">Starfall</td><td>boomtown · 3</td><td>inn, tavern, market, smithy, jeweller, counting house, apothecary, stables, watch house, board</td><td><b>The starfall run.</b> When a star is seen falling (it streaks across the realm map at night), the whole town races out for the crater, the Company with it: skyiron, claims and claim jumpers.</td></tr>
+   <tr><td class="n">Glassmere</td><td>village · 1</td><td>inn, jeweller, shrine</td><td><b>Star-glass.</b> Glass-blowers work the crater lake's glassy shore into beads that set as a new kind of gem.</td></tr>
+   <tr><td class="n">The Starwatch</td><td>cloister · 1</td><td>library, shrine</td><td><b>The star chart.</b> The star-readers mark on the map where the next fall should come, and pay for fragments brought back.</td></tr>
+   <tr><td class="n">Mattock's Rest</td><td>hamlet · 1</td><td>inn, shrine</td><td><b>The lamp pilgrimage.</b> After Karrowdeep, carry a lamp lit under the mountain to the Mattock Kings' graves on the surface.</td></tr>
+   <tr class="reg"><td colspan="4">The Hoarfast</td></tr>
+   <tr><td class="n">Frostwold</td><td>hold · 3</td><td>longhouse, market, smithy, temple, hall of arms, dog stables, sweat-house, armourer, board</td><td><b>The Long Night.</b> In Deepwinter the sun does not rise for days; the hold keeps its great fire and the heroes keep the watch through it, for the hold's lasting favour.</td></tr>
+   <tr><td class="n">Steinholt</td><td>village · 1</td><td>inn, shrine</td><td><b>Raising a stone.</b> The rune-carvers cut a stone for the guild's greatest deed, and it stands on the realm map.</td></tr>
+   <tr><td class="n">Houndsgarth</td><td>village · 1</td><td>inn, stables, tradepost</td><td><b>The sled trials.</b> Dog-sled races on the ice; win or lose, a team can be hired for sled travel.</td></tr>
+   <tr class="reg"><td colspan="4">The Skerry Coast</td></tr>
+   <tr><td class="n">Whalesend</td><td>port · 3</td><td>inn, tavern, market, docks, smithy, temple, fishmarket, tradepost, board</td><td><b>The whale-road.</b> In Haysel the great whales pass the headland: the town's whale-watch, its songs and the blessing of the boats.</td></tr>
+   <tr><td class="n">Skerryholm</td><td>island village · 1</td><td>inn, shrine, docks</td><td><b>The ice road.</b> In Deepwinter the sound freezes; help the islanders mark a road over the ice with spruce poles and test it, and the winter way opens.</td></tr>
+   <tr><td class="n">Selsound</td><td>village · 1</td><td>inn, docks, tradepost</td><td><b>The truce tide.</b> Once a year the islanders and the Finfolk meet at a standing stone to trade; heroes stand witness, and sea-silver comes into the market.</td></tr>
+  </tbody>
+ </table></div>
+ <h3>Places that come and go</h3>
+ <ul class="plain">
+  <li><strong>Summer shielings and the Bell Fair</strong> on the high meadows, from Highsun to Reaping, gone with the herds.</li>
+  <li><strong>Claim camps</strong> after each starfall, emptied when the seam runs out.</li>
+  <li><strong>The Mosslight night market</strong> of glowing fungus and rare reagents, in a Weald hollow on moonless nights only.</li>
+  <li><strong>Sledge trains and trappers' winter camps</strong> on the Rimefields and the Hoarfast.</li>
+  <li><strong>Whalers' and sealers' camps</strong> on the skerries in their season.</li>
+  <li><strong>Northern dungeons that open and close</strong>: a cave torn open by an avalanche, a barrow thawed out of the ice in a warm summer, a fresh crater after a starfall, a root hall under a fallen giant tree, a ship-howe uncovered by a storm.</li>
+ </ul>
+</section>
+
+<!-- 4 -->
+<section>
+ <h2>4 · Dungeons</h2>
+ <p>Fifty-eight, against 36 at Grades V to VIII in the whole south today. Four at Grade IV on the north's southern edge, the rest at V and up, and seven at the mythic Grades IX and X that M6.5 brings (they wait for it). Twelve are grand dungeons and seventeen stand under the open sky.</p>
+ <div class="scroll"><table>
+  <thead><tr><th>Region</th><th>IV</th><th>V</th><th>VI</th><th>VII</th><th>VIII</th><th>IX–X</th><th>All</th></tr></thead>
+  <tbody>
+   <tr><td class="n">The High Fells</td><td class="g">1</td><td class="g">3</td><td class="g">3</td><td class="g">3</td><td class="g">2</td><td class="g">1</td><td class="g">13</td></tr>
+   <tr><td class="n">The Rimefields</td><td class="g">0</td><td class="g">1</td><td class="g">2</td><td class="g">1</td><td class="g">1</td><td class="g">0</td><td class="g">5</td></tr>
+   <tr><td class="n">The Deepweald</td><td class="g">2</td><td class="g">3</td><td class="g">3</td><td class="g">3</td><td class="g">2</td><td class="g">1</td><td class="g">14</td></tr>
+   <tr><td class="n">The Shatter</td><td class="g">1</td><td class="g">2</td><td class="g">2</td><td class="g">2</td><td class="g">1</td><td class="g">1</td><td class="g">9</td></tr>
+   <tr><td class="n">The Hoarfast</td><td class="g">0</td><td class="g">0</td><td class="g">1</td><td class="g">2</td><td class="g">2</td><td class="g">2</td><td class="g">7</td></tr>
+   <tr><td class="n">The Skerry Coast</td><td class="g">0</td><td class="g">1</td><td class="g">2</td><td class="g">1</td><td class="g">1</td><td class="g">1</td><td class="g">6</td></tr>
+   <tr><td class="n">Karrowdeep's side halls</td><td class="g">0</td><td class="g">0</td><td class="g">1</td><td class="g">1</td><td class="g">1</td><td class="g">1</td><td class="g">4</td></tr>
+   <tr><td class="n">Total</td><td class="g">4</td><td class="g">10</td><td class="g">14</td><td class="g">13</td><td class="g">10</td><td class="g">7</td><td class="g">58</td></tr>
+  </tbody>
+ </table></div>
+
+ <h3>Twelve northern settings</h3>
+ <p>The four epic settings open to ordinary northern dungeons, and eight are new. Older settings (frost vault, giant's barrow, ruined fort, the Old Folk's halls, deep mine, temple court, wreck) also appear where they fit.</p>
+ <div class="defs">
+  <div class="def"><h3>Opened from the epics</h3><p class="now">The Mattock Kings' halls · the blue ice caves · the blighted weald (open) · the high ledges (open).</p></div>
+  <div class="def"><h3>Starfall crater <span class="tag new">open</span></h3><p class="now">Glassed bowls, upthrust plates, skyiron spikes and a glow from below.</p></div>
+  <div class="def"><h3>The rootdeep</h3><p class="now">Tunnels through the roots of the giant trees, lit by amber sap and fungus.</p></div>
+  <div class="def"><h3>Canopy ruins <span class="tag new">open</span></h3><p class="now">Fallen Wealdkin tree-halls high in the crowns, walked on branches and old walkways, with the drop below.</p></div>
+  <div class="def"><h3>Eyrie cliffs <span class="tag new">open</span></h3><p class="now">A cliff face of nests, ledges and rope ways, where the wind is part of the fight.</p></div>
+  <div class="def"><h3>The ice-locked city</h3><p class="now">Streets and houses of an old northern city held in blue ice, room after room under the sheet.</p></div>
+  <div class="def"><h3>The ship-howe</h3><p class="now">A longship buried under a mound with its jarl and crew, the hull its long hall.</p></div>
+  <div class="def"><h3>Sea caves</h3><p class="now">Tidal caves on the skerries, flooding and draining as the fight goes on.</p></div>
+  <div class="def"><h3>The lights ring <span class="tag new">open</span></h3><p class="now">A circle of standing stones on the snow where the northern lights come down to the ground.</p></div>
+ </div>
+
+ <h3>Seven new families of the north</h3>
+ <div class="defs">
+  <div class="def"><h3>The Shardborn</h3><p class="now">Things grown of star-glass and skyiron: shard hounds, glass moths, walking plates. Spells and arrows glance off their facets unless struck square; heavy blows break them. Master: <b>the Shardheart</b>, a colossus of plates round a burning core.</p></div>
+  <div class="def"><h3>The Stormwings</h3><p class="now">Grey-winged wind-hags of the high crags. Their gusts knock heroes off their footing and break the line. Master: <b>the Mother of Storms</b>.</p></div>
+  <div class="def"><h3>The weald beetles</h3><p class="now">Stag beetles big as ponies, bark-borers, a beetle that sprays fire. Their plates must be broken before blows bite. Master: <b>the Elder Stag</b>, the size of a cart, antlers like oak boughs.</p></div>
+  <div class="def"><h3>The Moonborn</h3><p class="now">Folk who turn wolf under the moon and the lights, and change form mid-fight when the light changes. Master: <b>the Grey Mother</b>.</p></div>
+  <div class="def"><h3>The Gaunt</h3><p class="now">The starved dead of the Long Night, tall and thin, who steal warmth: on an epic they drain the warmth budget, in a contract they slow the hero they touch. Master: <b>the Hollow Jarl</b>.</p></div>
+  <div class="def"><h3>The Finfolk</h3><p class="now">A seal-skinned sea people with tide magic and whalebone spears, stronger as the water rises. Not always foes: they trade at the truce tide. Master: <b>the Finwife</b>.</p></div>
+  <div class="def"><h3>The Aurora Host</h3><p class="now">Spirits of the northern lights, beautiful and cold, whose flash turns a hero round against their friends for a moment. Master: <b>the Crowned Light</b>.</p></div>
+ </div>
+ <p>Crag beasts, the Lightless, the Blight and the Rimeborn also breed in ordinary northern dungeons, with giants, trolls, barrow dead, pale spirits, spider broods, forest spirits and the fey where their country fits. Every family gets its art front and back, its great form for the master, its tips and its Bestiary chapter. Dragons stay held back for the great beast.</p>
+
+ <h3>Every dungeon, in a line</h3>
+ <div class="scroll"><table>
+  <thead><tr><th>Grade</th><th>Dungeon</th><th>Setting</th><th>What it is</th></tr></thead>
+  <tbody>
+   <tr class="reg"><td colspan="4">The High Fells</td></tr>
+   <tr><td class="g">IV</td><td class="n">Harrow Cairn</td><td>ruined fort, open</td><td>A drovers' cairn-fort on the lower pass, burned by raiders; something still keeps the gate.</td></tr>
+   <tr><td class="g">V</td><td class="n">The Chained Path</td><td>high ledges, open</td><td>A cliff road of pinned chains to an empty eyrie, where the Stormwings roost.</td></tr>
+   <tr><td class="g">V</td><td class="n">Ravenmouth Caves</td><td>blue ice</td><td>Ice caves behind a frozen waterfall where the Rimeborn shelter from the sun.</td></tr>
+   <tr><td class="g">V</td><td class="n">The Slate Deeps</td><td>deep mine</td><td>Slatebridge's old galleries, worked through into a lair.</td></tr>
+   <tr><td class="g">VI</td><td class="n">The Stormwings' Eyrie</td><td>eyrie cliffs, open</td><td>A cliff of nests and rope ways, the Mother of Storms at the top.</td></tr>
+   <tr><td class="g">VI</td><td class="n">The Kings' Baths</td><td>Mattock halls</td><td>The Mattock Kings' bath-halls under Kettlewick's springs; the warmth draws things up from below.</td></tr>
+   <tr><td class="g">VI</td><td class="n">The Hornless Hermitage</td><td>temple court, open</td><td>A cell-house on a crag where the horns went silent one winter.</td></tr>
+   <tr><td class="g">VII</td><td class="n">The Glacier Door</td><td>ice-locked city · grand</td><td>A door in a glacier's tongue: the first street of a city the ice took.</td></tr>
+   <tr><td class="g">VII</td><td class="n">Hollowpeak</td><td>Old Folk's halls</td><td>Halls under a peak that never holds snow.</td></tr>
+   <tr><td class="g">VII</td><td class="n">The Wind Gallery</td><td>high ledges · grand, open</td><td>Galleries cut through a ridge, where the wind never stops.</td></tr>
+   <tr><td class="g">VIII</td><td class="n">The Throne of Whitecrown</td><td>blue ice · grand</td><td>The peak's own heart, an ice hall far above the hermitage.</td></tr>
+   <tr><td class="g">VIII</td><td class="n">The Fallen Eyrie</td><td>eyrie cliffs, open</td><td>The roc-kings' old crag, half fallen into the valley.</td></tr>
+   <tr><td class="g">IX</td><td class="n">The Sky Stair</td><td>high ledges, open</td><td>A stair up the tallest peak beyond Whitecrown, where the storms are born.</td></tr>
+   <tr class="reg"><td colspan="4">The Rimefields</td></tr>
+   <tr><td class="g">V</td><td class="n">The Drowned Sledges</td><td>blue ice</td><td>A sledge train lost through the mere's ice, and the caves beneath it.</td></tr>
+   <tr><td class="g">VI</td><td class="n">The Rime Wood Barrows</td><td>frost vault</td><td>Mounds among the rimed pines where the plateau's first herders lie.</td></tr>
+   <tr><td class="g">VI</td><td class="n">The Lights Ring</td><td>lights ring, open</td><td>Standing stones where the Aurora Host comes down to the snow.</td></tr>
+   <tr><td class="g">VII</td><td class="n">Wind Hollow</td><td>blue ice</td><td>A pit where the plateau's wind goes into the ground, and something breathes it out.</td></tr>
+   <tr><td class="g">VIII</td><td class="n">The White Jarl's Howe</td><td>ship-howe</td><td>The plateau's first king, buried in his sledge under the ice.</td></tr>
+   <tr class="reg"><td colspan="4">The Deepweald</td></tr>
+   <tr><td class="g">IV</td><td class="n">Charcoal Hollow</td><td>rootdeep</td><td>Old charcoal pits that fell through into the roots.</td></tr>
+   <tr><td class="g">IV</td><td class="n">The Woodwards' Tower</td><td>ruined fort, open</td><td>A forest keepers' tower lost to the trees; its keepers still walk their rounds.</td></tr>
+   <tr><td class="g">V</td><td class="n">Bole Hall</td><td>canopy ruins, open</td><td>A fallen tree-hall high in a dead giant's crown.</td></tr>
+   <tr><td class="g">V</td><td class="n">The Beetle Mounds</td><td>rootdeep</td><td>Mounds of chewed wood where the weald beetles brood.</td></tr>
+   <tr><td class="g">V</td><td class="n">Greyrood Edge</td><td>blighted weald, open</td><td>Where the Ashblight first got in: lodges grey with rot.</td></tr>
+   <tr><td class="g">VI</td><td class="n">The Hollow Oakmoot</td><td>Old Folk's halls</td><td>The Wealdkin's old moot ring under a hill of roots, left when the Blight came.</td></tr>
+   <tr><td class="g">VI</td><td class="n">The Amber Deeps</td><td>rootdeep</td><td>Amber seams in the roots of a buried forest, with things caught in them that stir.</td></tr>
+   <tr><td class="g">VI</td><td class="n">The Sunken Mill</td><td>sunken sewer</td><td>A drowned mill-town below the Narrows of the Slowwater.</td></tr>
+   <tr><td class="g">VII</td><td class="n">Nightroot</td><td>rootdeep · grand</td><td>Under the oldest tree in the weald, roots as wide as roads go down into the dark.</td></tr>
+   <tr><td class="g">VII</td><td class="n">The Grey Court</td><td>blighted weald · grand, open</td><td>The Blight's own court, a palace grown of rot.</td></tr>
+   <tr><td class="g">VII</td><td class="n">Moonhollow</td><td>temple court, open</td><td>A clearing the moon never leaves, where the Moonborn gather.</td></tr>
+   <tr><td class="g">VIII</td><td class="n">The Crownfall</td><td>canopy ruins · grand, open</td><td>The Wealdkin's first city, fallen into the crowns of the trees that grew through it.</td></tr>
+   <tr><td class="g">VIII</td><td class="n">The Weald's Root</td><td>rootdeep</td><td>Where every root of the weald meets.</td></tr>
+   <tr><td class="g">IX</td><td class="n">The Heartwood</td><td>rootdeep</td><td>The tree the weald grew from: still alive, and not kind.</td></tr>
+   <tr class="reg"><td colspan="4">The Shatter</td></tr>
+   <tr><td class="g">IV</td><td class="n">The Claim Shafts</td><td>deep mine</td><td>Prospectors' shafts that broke into older tunnels.</td></tr>
+   <tr><td class="g">V</td><td class="n">The Glass Crater</td><td>starfall crater, open</td><td>A crater glassed by an old fall, its shards grown into walking things.</td></tr>
+   <tr><td class="g">V</td><td class="n">Mattock Watch</td><td>ruined fort, open</td><td>A Mattock Kings' watchtower above the shafts, its iron wardens awake.</td></tr>
+   <tr><td class="g">VI</td><td class="n">The Skyiron Vault</td><td>Mattock halls</td><td>The kings' treasury of star-iron, sealed under the plain.</td></tr>
+   <tr><td class="g">VI</td><td class="n">Shardfield</td><td>starfall crater, open</td><td>A field of upthrust plates that sing in the wind.</td></tr>
+   <tr><td class="g">VII</td><td class="n">The Fallen Star</td><td>starfall crater · grand, open</td><td>The great crater at the Shatter's heart, and the star still in it.</td></tr>
+   <tr><td class="g">VII</td><td class="n">The Assayers' Folly</td><td>deep mine</td><td>A boom mine dug too greedily; the town above emptied overnight.</td></tr>
+   <tr><td class="g">VIII</td><td class="n">The Deep Strike</td><td>Mattock halls · grand</td><td>Where the star went through the rock into the kings' lowest halls.</td></tr>
+   <tr><td class="g">IX</td><td class="n">The Starwell</td><td>starfall crater</td><td>A shaft of light straight down to where the stars are made.</td></tr>
+   <tr class="reg"><td colspan="4">The Hoarfast</td></tr>
+   <tr><td class="g">VI</td><td class="n">The Calving Halls</td><td>blue ice</td><td>Caves in the glacier's sea front, open only between the calvings.</td></tr>
+   <tr><td class="g">VII</td><td class="n">The Rime-sealed City</td><td>ice-locked city · grand</td><td>A city of the old north under the ice sheet, its streets whole in blue ice.</td></tr>
+   <tr><td class="g">VII</td><td class="n">The Long Night Barrows</td><td>frost vault</td><td>Where the lost were laid, and did not stay.</td></tr>
+   <tr><td class="g">VIII</td><td class="n">Old Frostwold</td><td>ice-locked city</td><td>The first Frostwold, swallowed by the ice when the sheet grew.</td></tr>
+   <tr><td class="g">VIII</td><td class="n">The Hungerhowe</td><td>ship-howe · grand</td><td>The Gaunt's own howe and the Hollow Jarl's ship.</td></tr>
+   <tr><td class="g">IX</td><td class="n">The Heart of the Ice</td><td>blue ice</td><td>Down through the sheet to the cold that made it.</td></tr>
+   <tr><td class="g">X</td><td class="n">The World's Edge</td><td>lights ring, open</td><td>Where the ice sheet ends at a cliff over cloud, and the lights touch the ground.</td></tr>
+   <tr class="reg"><td colspan="4">The Skerry Coast</td></tr>
+   <tr><td class="g">V</td><td class="n">The Seal Caves</td><td>sea caves</td><td>Tide caves where the Finfolk keep their stores.</td></tr>
+   <tr><td class="g">VI</td><td class="n">The Ship-howe of Harrek</td><td>ship-howe</td><td>A longship under a mound with its jarl and crew at the oars.</td></tr>
+   <tr><td class="g">VI</td><td class="n">Wreck Skerry</td><td>wreck, open</td><td>A whaler driven onto the rocks in a storm, her crew still aboard.</td></tr>
+   <tr><td class="g">VII</td><td class="n">The Drowned Stave Church</td><td>sea caves</td><td>An island church the sea took, its bell under the waves.</td></tr>
+   <tr><td class="g">VIII</td><td class="n">The Finwife's Hall</td><td>sea caves · grand</td><td>The Finfolk's halls under the sea, open at the lowest ebb.</td></tr>
+   <tr><td class="g">IX</td><td class="n">The Deep Ship</td><td>ship-howe</td><td>The old sea kings' howe on the floor of the sea.</td></tr>
+   <tr class="reg"><td colspan="4">Karrowdeep's side halls (off the Underway, once walked)</td></tr>
+   <tr><td class="g">VI</td><td class="n">The Lamp Cisterns</td><td>Mattock halls</td><td>The oil cisterns that fed every lamp, and what drinks from them now.</td></tr>
+   <tr><td class="g">VII</td><td class="n">The Hall of Moulds</td><td>Mattock halls</td><td>Where the kings cast their guardians, some never finished.</td></tr>
+   <tr><td class="g">VIII</td><td class="n">The Mattock Kings' Tombs</td><td>Mattock halls · grand</td><td>Every king of the under-kingdom, with their iron.</td></tr>
+   <tr><td class="g">IX</td><td class="n">The Unlit Kings</td><td>Mattock halls</td><td>The first kings, who dug before there were lamps.</td></tr>
+  </tbody>
+ </table></div>
+</section>
+
+<!-- 5 -->
+<section>
+ <h2>5 · Travel</h2>
+ <div class="defs">
+  <div class="def"><h3>Roads and passes</h3><p class="now">The North Road from Hrimgard over the Kingsneck pass to Kettlewick, Hornhaugh and Slatebridge. The Weald Road from Fernhythe on to Honeyhallow, Greyhedge and Ambermouth, its coach running the whole way. The Starfall Road up the Cinder Notch from Cinderhold. The Whitecrown Saddle from the Fells onto the Rimefields. Trails between the rest. The north joins the old roads only at its gateways, and the policing's journey check still proves no older journey gets shorter.</p></div>
+  <div class="def"><h3>Rivers and sea</h3><p class="now">The Slowwater, from the Fells' eastern glaciers through the Deepweald to Ambermouth, with riverboats both ways. A north sea lane from Saltmere up the east coast to Ambermouth and Whalesend. Ferries across the fjords, and island boats to Skerryholm and Selsound.</p></div>
+  <div class="def"><h3>New ways to travel</h3><p class="now"><b>Sleds</b> (dog teams or rime-deer) on snow and frozen water, about twice walking pace, all year on the Rimefields and the Hoarfast, in winter elsewhere. <b>Rafts</b>, downstream only and cheap. <b>Ice roads</b> over frozen sounds and rivers in Deepwinter. All drawn on the map and in road scenes.</p></div>
+  <div class="def"><h3>The year on the roads</h3><p class="now">With M6.4's seasons: the high passes close from Frostmoot to Candlemark, with a card a week ahead and another way named (the ship, the Underway if walked, or wintering there). In winter the sled ways and ice roads open and the Slowwater freezes for sleds. The thaw floods fords and brings avalanches. Nobody is ever stranded.</p></div>
+  <div class="def"><h3>The cold</h3><p class="now">On ordinary northern journeys, furs and kit from a trailhead or Wolfskin Post matter: without them the Company walks slower and its stress rises a little. Drawn on the heroes as the travel kit is today. The epics keep their warmth, light and food budgets.</p></div>
+  <div class="def"><h3>Road and water events</h3><p class="now">About 26 of the north's own: avalanche, whiteout and the cairns, crevasse and snow bridge, thin ice, a thaw flood, rockfall, Stormwings over the pass, a Moonborn pack under the moon, the Gaunt at the edge of the firelight, a blight drift, a star falling close, claim jumpers, the Narrows' rapids, a log jam, sea fog and ice floes, Finfolk on the strand, a herd crossing, a frozen traveller who is not dead, the woodwards' toll, lights overhead. Each a scene with its ending, by the Charter.</p></div>
+ </div>
+ <h3>The realm map's dressing</h3>
+ <p>So the north stops reading as forest only: shielings and hay ricks on the meadows, cairns with ribbons, glacier tongues, ice falls and avalanche cones, rope bridges over gorges, snow fences, sled tracks, herds of rime-deer moving with the town, the northern lights over the plateau on winter nights, frozen rivers, raft trains on the Slowwater, honey hunters' ropes on the boles, clearings with lodges, tree-hall lights at dusk, the Blight's grey edge that moves, glinting craters and glass plains, upthrust red plates, boomtown smoke, whalebone arches, fjords and skerries, sea ice and floes, seals, longboats, and every dungeon's own picture. The crowd budget holds; travellers walk the new roads.</p>
+</section>
+
+<!-- 6 -->
+<section>
+ <h2>6 · Epics, even larger</h2>
+ <p>Each northern epic about doubles: more stages, larger deeps on grand floors, more havens, new set pieces, longer treks with a route to choose, and a master who fights in two phases on a battlefield laid out at its size. The rules stay: begun only by your yes, rewards at a contract's pace, saved at every stage, the whole game waits while you are away mid-epic, and nothing ever says how much is left.</p>
+ <div class="epic"><h3>The Long Dark of Karrowdeep</h3>
+  <p class="was">now <b>10 stages · 10 deep floors · 2 havens · about 3½ hours</b> → about <b>18 stages · 18 deep floors · 4 havens · about 6 hours</b></p>
+  <p>A choice of ways at the Hall of a Thousand Pillars (the Lamp Road or the low galleries). New: the great counterweight lift the size of a square, the Bridge of Chains over the abyss, the Mattock Kings' moot of stone thrones and its echo puzzle, the Skyiron Galleries where the star went in, a living colony of lamp-keepers as a third haven, and the Great Lamp relit as the camera pulls back over the whole under-kingdom. A Lightless matriarch at her own size midway. The Gnawer fights at the chasm bridge, then again in its own burrow. Once walked, its side halls open as dungeons.</p></div>
+ <div class="epic"><h3>The Bell on Whitecrown</h3>
+  <p class="was">now <b>9 stages · about 2 hours</b> → about <b>16 stages · about 4 hours</b></p>
+  <p>Up from Cragfoot or from Kettlewick by the long ridge. New: the Hornhaugh horns passing word up the valley, a night at the eagle-keepers' crag, a cornice traverse, the brothers' frozen library, and a last climb from the bell to Whitecrown's true summit above a sea of cloud at dawn. The storm roc on the ridge, then its mate in the sky as the bell rings. Its season stays Thawmoot to Leaffall.</p></div>
+ <div class="epic"><h3>The Greenway to Larkspire</h3>
+  <p class="was">now <b>9 stages · 4 deep floors · about 3 hours</b> → about <b>17 stages · 10 deep floors · about 5 hours</b></p>
+  <p>A stretch by raft on the Slowwater, the honey climb into the crowns, the Wandering Paths grown into a maze over several legs, Larkspire's Lantern Night, Greyrood larger with the Grey Court's outer gardens as a second deep. The Grey Heart's last phase in the Blight's heartwood, and the clean fire burnt along Greyhedge's firebreak, pushing the Blight back on the map for good.</p></div>
+ <div class="epic"><h3>The Lost Caravan</h3>
+  <p class="was">now <b>8 stages · 4 deep floors · about 2½ hours</b> → about <b>15 stages · 9 deep floors · about 4½ hours</b></p>
+  <p>Across the Rimefields by sledge with Hearthwain's herders, the deer run crossing, a night at the Lights Ring, the mere crossing larger, and the Gaunt's barrows as a second deep. The Hollow Wind in two phases, then the caravan's survivors brought home through a blizzard. Its season stays Hearthfall to Candlemark.</p></div>
+ <h3>Two new northern epics</h3>
+ <div class="epic"><h3>The Starfall <span class="tag new">new · Grade VII · level 76</span></h3>
+  <p class="was">about <b>15 stages · about 5 hours</b></p>
+  <p>Begun after a great star is seen to fall. From the boomtown, a race against rival guilds and claim jumpers across the glass plains, with havens at the Starwatch and a prospector's dugout. Set pieces: the star falling (the camera on the sky), a crackling storm on the plain, the singing plates. Deeps: the crater's walls, then down the Deep Strike into the Mattock Kings' lowest halls. Master: the Star's Heart, the burning core that came down. Rewards include one true lump of skyiron for the forge and the crater drawn on the map.</p></div>
+ <div class="epic"><h3>Beyond the Hoarfast <span class="tag new">new · Grade VIII to IX · level 90</span></h3>
+  <p class="was">about <b>20 stages · about 8 hours · the longest in the game</b></p>
+  <p>Deepwinter only. From Frostwold by dog-sled over the ice sheet in the Long Night, the lights overhead. Havens: a whalebone shelter, the rune-carvers' last stone, a ship frozen in the ice. Set pieces: the hold's vigil, the sheet cracking around them, the lights coming down. Deeps: the Rime-sealed City in several stretches, then the Hungerhowe. The Hollow Jarl midway, and the Crowned Light at the World's Edge.</p></div>
+ <p><strong>The story epics</strong> (The Ninth Level, The White Causeway, The Road to Ashgate) stay where they are in the south. Decision 8 asks whether they grow too.</p>
+</section>
+
+<!-- 7 -->
+<section>
+ <h2>7 · Fit with M6 and the pace</h2>
+ <ul class="plain">
+  <li><strong>Great beasts (M6.2).</strong> As signed off, elder beasts roam the north too. Four of the north's own: the Hornfather (a great ram of the Fells), Old Tusk (a rime mammoth of the plateau and the Hoarfast), the Thunder Elk of the Deepweald, the Skerry Serpent of the northern sea. Battlefields from their country: an ice-fall, the frozen mere, a felled clearing among the giants, a glass crater, the sea ice of a fjord. Passes closed in winter slow them too.</li>
+  <li><strong>Raiding rival halls (M6.1).</strong> Two new guilds with northern halls, one at Frostwold and a claim company at Starfall, laid out in their towns' styles. A raid north in winter waits for the passes.</li>
+  <li><strong>Guilds together (M6.3).</strong> Joint runs in the northern grand dungeons through the Party Finder; holding Greyhedge's firebreak together; escorting a sledge train.</li>
+  <li><strong>The turning year (M6.4).</strong> Passes, ice roads, the frost fair, the Long Night, the shielings, the whales in Haysel, the Bell's season, all on the feast calendar.</li>
+  <li><strong>New ways into the deep (M6.5).</strong> Seven of the mythic Grade IX and X dungeons are northern; a northern Rift set for one themed season.</li>
+ </ul>
+ <h3>Where the north sits on the road</h3>
+ <div class="scroll"><table>
+  <thead><tr><th>Rank</th><th>The north opens</th></tr></thead>
+  <tbody>
+   <tr><td class="g">C</td><td>The roads, passes, towns and their signatures; the four Grade IV edge dungeons.</td></tr>
+   <tr><td class="g">B</td><td>Grade V dungeons; the Bell and the Greenway (as now, by level).</td></tr>
+   <tr><td class="g">A</td><td>Grade VI; Karrowdeep and its side halls.</td></tr>
+   <tr><td class="g">S</td><td>Grades VII and VIII; the Lost Caravan, the Starfall, Beyond the Hoarfast.</td></tr>
+   <tr><td class="g">after S</td><td>Mythic Grades IX and X (with M6.5).</td></tr>
+  </tbody>
+ </table></div>
+ <ul class="plain">
+  <li><strong>Renown.</strong> A northern dungeon pays as any other of its grade: no new rates. The one real gain is the first clears (three times a repeat), about 16,000 renown over all 51 at Grades IV to VIII, about a twenty-fifth of the way from rank A to rank S. If the long road's measure shows rank S coming more than about a tenth sooner, the north's first clears pay double instead.</li>
+  <li><strong>Distance.</strong> The Steward already weighs hours on the road, so he goes north for first clears or when the Company is there. Forward camps and a chapter house in Ambermouth or Kettlewick keep trips sensible.</li>
+  <li><strong>Gold.</strong> Northern prices run higher (remote places, furs, fares on sleds and ships): a gentle sink. Finds follow the grade as everywhere.</li>
+  <li><strong>The pace guard.</strong> It measures the first 500 days (ranks D and C); nothing northern exists before rank C except as rumours, so it should not move. New dungeons and roads are added after every older one, so older draws keep their places. Ranks B, A and S are measured on seeds 4100 and 6100 before and after with the renown-by-source tool, rough on purpose.</li>
+  <li><strong>Epics.</strong> Larger epics pay at a contract's pace, so they take more sittings but neither shorten nor stretch the road.</li>
+  <li><strong>Your live guild.</strong> The north fills in on your existing save; nothing in it resets, and every release passes the save check after the launch.</li>
+ </ul>
+</section>
+
+<!-- 8 -->
+<section>
+ <h2>8 · The World Builder and every engine's pass</h2>
+ <ul class="plain">
+  <li><strong>World Builder.</strong> Lays out every place, dungeon floor, road scene and battlefield through the one catalogue and placer: six new place styles, new models in every facing and to scale (sledge-houses, rope bridges, horn stands, eyries, rafts, glass crater pieces, whalebone arches, stave halls, ice-road poles), the nature table's northern countries, depth everywhere, no flat sprites. Places that move (Hearthwain, Driftholm) carry their layout with them.</li>
+  <li><strong>Logic and realism.</strong> Sleds only on snow and ice, rafts only downstream, passes by the season, the cold by kit, a moving town that walks its circuit, the Blight's edge that only moves by what was done.</li>
+  <li><strong>Continuity.</strong> Nobody appears without travelling, including the moving towns, the raft town and the elder beasts; nobody is stranded north of a closing pass; the wounded stay with the Company.</li>
+  <li><strong>Policing.</strong> No older journey shortened (the journey check), every place and dungeon reachable, every dungeon floor sound, the epics' pace held within a tenth, the north's first clears within the renown caps, plus a canary for each.</li>
+  <li><strong>UI.</strong> New sheets for sleds, rafts and passes, the brothers' forecast and the star chart on the map, the moving towns' cards; every tip with a HOW and a handbook page for the north; tested on the iPhone 16 Pro and 17 Pro Max.</li>
+  <li><strong>Lighting.</strong> Daylight by latitude, the northern lights as a real light source on snow, fungus glow, boomtown lamps, the Long Night's fires.</li>
+  <li><strong>Weather.</strong> Whiteouts, cloud seas, thunder in the Fells, crackling storms on the Shatter, sea fog and floes, snow that settles, never indoors.</li>
+  <li><strong>Language and talk.</strong> Talk for every new place, family, event and epic stage, in each voice and mood, from heroes, townsfolk, keepers and the wall. The lines stay private: counts and kinds only.</li>
+ </ul>
+</section>
+
+<!-- 9 -->
+<section>
+ <h2>9 · Build order</h2>
+ <p>Numbered after M6's six signed-off parts. Sizes are rough: <span class="size">M</span> about one ordinary build, <span class="size">L</span> about places batch 3, <span class="size">XL</span> about the first epics build.</p>
+ <ol class="order">
+  <li><span class="st">M6.7</span><div><b>The land.</b> The map grows north, the Shatter, Hoarfast and Skerry Coast regions, rivers, roads, passes, the north sea lane, sleds and rafts, the realm map's northern dressing. <span class="size">L</span></div></li>
+  <li><span class="st">M6.8</span><div><b>The great places.</b> Kettlewick, Ambermouth, Starfall, Frostwold and Whalesend, their styles and signatures. <span class="size">L</span></div></li>
+  <li><span class="st">M6.9</span><div><b>Villages and the rest.</b> The other 21 places, the moving towns, places that come and go, the north's road and water events. <span class="size">L</span></div></li>
+  <li><span class="st">M6.10</span><div><b>Dungeons I.</b> The eight new settings, the four epic settings opened, the seven families, the 28 dungeons of Grades IV to VI. <span class="size">XL</span></div></li>
+  <li><span class="st">M6.11</span><div><b>Dungeons II.</b> The 23 at Grades VII and VIII, the grand ones, Karrowdeep's side halls. <span class="size">L</span></div></li>
+  <li><span class="st">M6.12</span><div><b>Epics grown.</b> The four northern epics about doubled (and the story epics if chosen). <span class="size">XL</span></div></li>
+  <li><span class="st">M6.13</span><div><b>New epics.</b> The Starfall, then Beyond the Hoarfast. <span class="size">XL</span></div></li>
+  <li><span class="st">M6.14</span><div><b>Woven into M6.</b> Elder beasts of the north, the passes and the year, the northern rivals' halls, the mythic dungeons, the long road measured. <span class="size">M</span></div></li>
+ </ol>
+</section>
+
+<!-- 10 -->
+<section>
+ <h2>10 · Your decisions</h2>
+
+ <div class="card"><header><span class="id">N1</span><h3>How much land</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><span>Fill the three regions, add the Shatter in the band's empty middle, and grow the map a little further north (about an eighth more land) for the Hoarfast and the Skerry Coast. Nothing that stands moves. <span class="pick">Recommended</span></span></li>
+   <li><b class="k">B</b><span>Fill the band only, adding the Shatter.</span></li>
+   <li><b class="k">C</b><span>Fill the three regions as they are.</span></li>
+  </ol>
+  <p class="why">A is what makes it feel larger as well as fuller, and gives the longest epic its own country.</p></div>
+
+ <div class="card"><header><span class="id">N2</span><h3>How many dungeons</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><span>58, as listed (51 at Grades IV to VIII, 7 mythic). <span class="pick">Recommended</span></span></li>
+   <li><b class="k">B</b><span>About 36, matching the south's late game.</span></li>
+   <li><b class="k">C</b><span>About 20.</span></li>
+  </ol>
+  <p class="why">Most of a player's real days are spent at ranks B to S; A more than doubles what there is to see there.</p></div>
+
+ <div class="card"><header><span class="id">N3</span><h3>When the north opens</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><span>Roads, towns and four Grade IV edge dungeons from rank C; the rest by each grade's own rank. <span class="pick">Recommended</span></span></li>
+   <li><b class="k">B</b><span>Everything from rank B.</span></li>
+   <li><b class="k">C</b><span>Each region only once its epic has been walked.</span></li>
+  </ol>
+  <p class="why">A gives the long middle of the game somewhere new to go, without touching the first 500 days.</p></div>
+
+ <div class="card"><header><span class="id">N4</span><h3>How many places</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><span>26 new lasting places, five great places among them (sizes 3 and 4), two that move. <span class="pick">Recommended</span></span></li>
+   <li><b class="k">B</b><span>About 14: one hold, one port, the boomtown and a dozen villages.</span></li>
+   <li><b class="k">C</b><span>Hamlets and waystations only.</span></li>
+  </ol></div>
+
+ <div class="card"><header><span class="id">N5</span><h3>The year and the light in the north</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><span>The high passes close from Frostmoot to Candlemark with warnings and other ways; sled ways and ice roads open in winter. Daylight by latitude in the look and towns' hours; travel keeps its present day and night hours. <span class="pick">Recommended</span></span></li>
+   <li><b class="k">B</b><span>As A, and travel by day follows the light too (longer walking days in summer, shorter in the Long Night), capped so no journey changes by more than a tenth.</span></li>
+   <li><b class="k">C</b><span>Passes only slow in winter; no daylight change.</span></li>
+  </ol></div>
+
+ <div class="card"><header><span class="id">N6</span><h3>How much bigger the epics get</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><span>About twice as long, with route choices, more havens, larger deeps and two-phase masters (4 to 6 hours each). <span class="pick">Recommended</span></span></li>
+   <li><b class="k">B</b><span>About half again as long.</span></li>
+   <li><b class="k">C</b><span>As they are; only the new epics added.</span></li>
+  </ol></div>
+
+ <div class="card"><header><span class="id">N7</span><h3>New northern epics</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><span>Two: the Starfall and Beyond the Hoarfast. <span class="pick">Recommended</span></span></li>
+   <li><b class="k">B</b><span>Three: those two, and the Whale Road, by ship up the Skerry Coast to the Finwife's sea.</span></li>
+   <li><b class="k">C</b><span>One: Beyond the Hoarfast.</span></li>
+  </ol></div>
+
+ <div class="card"><header><span class="id">N8</span><h3>The story epics</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><span>They stay in the south and grow by about half, as the side epics do. <span class="pick">Recommended</span></span></li>
+   <li><b class="k">B</b><span>They stay as built.</span></li>
+   <li><b class="k">C</b><span>As A, and the Road to Ashgate gains a northern approach over the Kingsneck.</span></li>
+  </ol>
+  <p class="why">A keeps the story's places as signed off while making every epic feel larger; they still pay at a contract's pace.</p></div>
+
+ <div class="card"><header><span class="id">N9</span><h3>New monster families</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><span>Seven new, and the four epic families in ordinary northern dungeons. <span class="pick">Recommended</span></span></li>
+   <li><b class="k">B</b><span>Four new (the Shardborn, the Gaunt, the Moonborn, the Finfolk).</span></li>
+   <li><b class="k">C</b><span>Only the four epic families, freed.</span></li>
+  </ol></div>
+
+ <div class="card"><header><span class="id">N10</span><h3>Where the north goes in M6's order</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><span>Woven in: the land and places after M6.2, the dungeons after M6.4, the epics after M6.5. <span class="pick">Recommended</span></span></li>
+   <li><b class="k">B</b><span>All after M6.6.</span></li>
+   <li><b class="k">C</b><span>First, before M6.1.</span></li>
+  </ol>
+  <p class="why">A lets the elder beasts and the seasons arrive with somewhere to roam, and the mythic dungeons with their grades.</p></div>
+</section>
+
+<section>
+ <h2>Rules every part keeps</h2>
+ <ul class="plain">
+  <li>The three regions, Karrowdeep and Larkspire stay as built; they are filled, not moved.</li>
+  <li>The three-month road holds; balance stays rough on purpose.</li>
+  <li>Hard but fair: nobody is lost for good in the cold, the deep or the sea.</li>
+  <li>Every new thing has its talk, tips, HOW and handbook page, and every engine checks it before it ships.</li>
+ </ul>
+</section>
+
+</div>
