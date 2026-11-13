@@ -1,0 +1,21 @@
+/* Battery saver (iq-m5-287; the user, 13 Nov: battles made the phone hot and ate the battery). The picture's own work a
+   frame trimmed where the eye barely sees it, on by default; FULL QUALITY on SETTINGS (g.settings.full, view/saver.js)
+   for when the phone is plugged in. Measured first (tools/calm287.cjs, a Pro's screen, the CPU slowed four times like a
+   phone): most of a frame is filling the world and laying it and the interface on the screen, which no switch can trim
+   without changing the picture; the light's pass is an eighth to a sixth of it, and of that the moving lights (the
+   party's torch, a fireball, a staff while it casts: their rays cast again whenever they move) and the people lit as a
+   whole the most. The saver trims the moving lights' work where the eye barely sees it:
+   - casts a moving light's rays again only when it has moved a sixth of a cell, not a twelfth (between casts its pool
+     and the shadows it throws move with it as one, so nothing jumps or flickers), from four points over the party's
+     flame rather than five and with three rays in four (view/lightcast.js holds what it cast);
+   - has each person and thing throw its soft shadow from the strongest light that sees it, not the two strongest;
+   - and draws a cast's sparks and motes up to about two thirds as many.
+   The sim, the fight and the clocks are never touched, and nothing is drawn differently from one frame to the next for
+   it (the anti-flicker probe, tools/flicker215.cjs). View only. */
+export const QUALITY = globalThis.__IQ_QUALITY = {saver: true};
+/* each knob as the saver has it, then FULL QUALITY's (the look before iq-m5-287) */
+export const SAVER_Q = {lightStep: 0, quant: 6, partyPts: 4, rayK: .75, dyn: 8, shadows: 1, parts: 26};      // (left as they were: dyn, as with fewer shaped a frame the rest are plain pools that spill through walls; lightStep, a buffer a step coarser, as it cost a town at dusk more than it saved, tools/calm287.cjs)
+export const FULL_Q = {lightStep: 0, quant: 12, partyPts: 5, rayK: 1, dyn: 8, shadows: 2, parts: 40};
+export const Q = () => QUALITY.saver ? SAVER_Q : FULL_Q;
+/* the player's choice (main.js each frame through view/saver.js applySettings): full is FULL QUALITY */
+export function setQuality(full){ QUALITY.saver = !full; }

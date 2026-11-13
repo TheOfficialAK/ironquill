@@ -51,7 +51,7 @@ import { musterSheet } from './mustersheet.js';      // the Muster board (iq-m5-
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
-import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH } from './saver.js';
+import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET } from './saver.js';
 import { TEXT_SIZE } from './uiengine.js';      // the text size (iq-m5-265)      // SETTINGS (iq-m5-203)
 import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
@@ -2362,6 +2362,10 @@ export class Hud {
     ly += 6; this.tipT(g, 'FRAMES A SECOND', x + 10, ly, GOLD, 'left', 'smooth'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, SMOOTH.map(([v, nm]) => [String(v), nm, 'smooth']), String(S.smooth), k => { setSetting(G, 'smooth', +k); save(); }); ly += 22;
     para(S.smooth ? 'Drawn up to 60 frames a second at all times: smoother to watch, but the phone works harder, uses more battery and may grow warm.' : 'Drawn at 30 frames a second, up to 60 while a finger is on the screen, and only a few while nothing moves: easier on the phone and its battery.', DIM);
+    // how much work goes into each picture (iq-m5-287, view/quality.js): the battery saver, the usual, or FULL QUALITY
+    ly += 6; this.tipT(g, 'PICTURE', x + 10, ly, GOLD, 'left', 'quality'); ly += 12;
+    this.tabs(g, x + 10, ly, w - 20, QUALITY_SET.map(([v, nm]) => [String(v), nm, 'quality']), String(S.full), k => { setSetting(G, 'full', +k); save(); }); ly += 22;
+    para(S.full ? 'Every light and shadow drawn in full: the finest picture, but the phone works harder and grows warm in long fights. Best while it is plugged in.' : 'Lights and shadows drawn a little more simply, and fewer sparks from spells: nearly the same picture, with less work for the phone and its battery. Choose FULL QUALITY while it is plugged in.', DIM);
     // the version as a button (iq-m5-241, view/update.js): a tap looks for a newer build, saves and reloads into it
     ly += 6; this.tipT(g, 'VERSION', x + 10, ly, GOLD, 'left', 'version'); ly += 10;
     { const TB = this.thumb(0); versionPlate(g, x + w/2, ly + Math.round((TB - 14)/2), TB, this.hits, () => this.onVersion && this.onVersion(), T, textWidth); ly += TB + 2; }

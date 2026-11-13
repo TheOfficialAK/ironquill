@@ -5265,6 +5265,46 @@ The Company is about level 66 at rank A, 75 by day 2,500.
 **Checks.** Determinism 25 of 25 same; continuity 20 guilds for 30 days, no breaks; the pace guard within 15% of main; the epics' data and static checks 0 errors; the touched tier and the engine pass (logic, continuity) were still running at the time limit, with 0 errors in every check that had finished.
 
 
+## iq-m5-287: calmer numbers and the battery saver (13 Nov, branch `work-calm-287`, from main at iq-m5-284)
+The user, on an iPhone Pro (installed app): battles look sped up ("digits flying nonstop"), the phone heats up and eats the battery. Measured first: the sim runs at its designed PACE 1.5 at 1x, and the 30 frames a second of iq-m5-281 do not change it. The user's decisions: game speed unchanged; the numbers calmer; a battery saver on by default with FULL QUALITY on SETTINGS. View only throughout: `node tools/determinism.mjs` same in all 25 cases.
+
+### Calmer numbers (`src/view/floatnums.js`)
+- **Summed:** a blow on a target within `NUMS.merge` (.45 s of view time) of the last adds into the number already rising over it (which stays a little longer), up to `NUMS.span` (1.1 s), then a new one; the target is found by where the blow landed (the nearest of its side within a pace: the event names no target, and the sim's events are unchanged). Heals the same, on one friend or friends standing close (a party heal, as before); life drawn back too (`view/skillfx.js leechIngest`, same window). A number now rides with its target.
+- **Weighed:** against the target's health, a small hit (under 5%) faint (.72) and gone in .55 s; an ordinary one as ever (.85 s); a big one (15% or more), a critical blow and a skill's blow (a hit within 2.5 tiles of where a skill landed in the last .6 s) twice the size, crisp (`world.js bigText`), for 1.2 s. Past .8 s a number rises a third as fast, so a long-gathering one does not climb away.
+- **Never a 0:** the zeros came from blows that did no harm: an immune target (the sim sends `n: 0, immune`; the old IMMUNE line sat after the plain branch and was never reached, so it drew "0"), a rogue's slipped blow (`image`), a blow blocked to nothing, a ward soaking a blow whole, and a tiny blow or heal times the number scale rounding to 0. Now IMMUNE, DODGED and BLOCK are words, once a moment over a target (BLOCK in its side's colour as before); a ward's soak shows nothing; a number is never under 1; a heal under half a point, a +0g and a +0% are not drawn.
+- **At most eight** damage and heal numbers in the air (`NUMS.cap`): past it the faintest and oldest go first; a cast's name, a word, a roll or a level are never pushed out.
+- **Colours unchanged:** red on the Company, white on foes, gold on a critical blow, blue BLOCK, green heals, crimson a foe's heal, each life-steal look its own.
+- Played through a real contract (Pale Watch, two seeds): 6,649 blow and heal events made 2,928 numbers (44%), at most 8 in the air, never a 0.
+
+### The battery saver (`src/view/quality.js`; SETTINGS, PICTURE: BATTERY SAVER or FULL QUALITY)
+**The profile** (`node tools/calm287.cjs <port> [frames] [rounds] [surfaces]`, Chromium at a Pro's 402 x 874 and 3x, the CPU slowed four times; `BREAK=1` splits a frame, `PROFILE=1` a CPU profile, `COUNT=1` rays, draw calls and pixels a frame). A frame's time with FULL QUALITY, ms:
+
+| Surface | frame | world drawn | of it the light | moving lights | people lit whole | the screen's two composites | HUD |
+|---|---|---|---|---|---|---|---|
+| a dungeon fight (Pale Watch) | 71 | 31 | 9.2 | 4.6 | 3.7 | 28 | 5.2 |
+| a town at dusk (Greywater) | 104 | 62 | 10.7 | 0 | 0.1 | 22 | 7.4 |
+| the Guild Quarter at dusk | 164 | 112 | 17.2 | 0 | 11.0 | 37 | 4.8 |
+| the realm map | 116 (baking) | | | | | 17 | 11.6 |
+
+What costs most is putting the picture on the screen and filling the world: about 11 to 14 million pixels drawn a frame on a 3x screen, half of it the world and the interface laid onto the 1,206 x 2,622 screen; then the ground, walls and people; then the light (an eighth to a sixth of the frame), of which in a fight the moving lights (the party's torch, a fireball, a staff while it casts: their rays cast again whenever they move, 420 rays a frame) and the people lit as a whole, and in the Quarter at dusk the people lit as a whole. Headless Chromium draws in software, so its screen composites cost far more than on a phone's GPU: read the light's share as larger on a phone.
+
+**What the saver changes** (each knob against FULL QUALITY's, which is the look before):
+- a moving light's rays cast again only when it has moved a sixth of a cell, not a twelfth (between casts its pool and shadows move with it as one), from four points over the party's flame, not five, and three rays in four: **rays a frame in a fight 420 to 209**;
+- each person and thing throws its soft shadow from the strongest light that sees it, not the two strongest;
+- a cast's sparks and motes up to 26, not 40.
+- Tried and left out: shaping five moving lights a frame instead of eight (the rest become plain pools that spill through walls); the soft light's buffer a step coarser (a dungeon's 315 x 683 to 210 x 456: no visible change, but a town at dusk spent more on its light, 30 to 39 ms with the CPU slowed, not less).
+
+**Free for both** (the same pixels): pieces and their shadows off the screen are no longer queued and drawn (`view/world.js PROP_CULL`; the Guild Quarter's grounds drew about 3,900 images a frame, now about 1,180), nor a 3D piece's shadow off the screen; a moving light's mask canvas is used again instead of a new one each step it takes (`lightcast.js SPARE`).
+
+**Measured, the saver against FULL QUALITY in the same page, turn about** (CPU not slowed: `SLOW=1`; the light's pass a frame, ms): a dungeon fight 4.7 to 2.9 (38% less); a town at dusk and the Quarter about the same (few moving lights there; the people lit whole and the static lights, baked once, are left as they are). The whole frame moves within this shared machine's noise (load 15 on 4 cores; a build against itself swung by 15 to 20%), so no whole-frame figure is claimed for the saver; on a phone the light's share is larger than here. SLOWED: see the table above for FULL QUALITY; SATURATED_RESULTS_HERE
+
+**The look:** the same paused frame shot with each (`node tools/shots287.cjs <dir> <port> [prefix] [scenes]`, 402 x 874 at 1x): SHOTDIFF_HERE. Nothing flickers (`tools/flicker215.cjs`, the saver on: 2,010 frames). Shots in `docs/shots/calm287/`: `before-*-full.png` (main), `after-*-full.png` and `after-*-saver.png` (fight with its numbers, a lit dungeon, a town at dusk) and `after-settings.png`.
+
+**Stacks with SMOOTH:** independent switches: SMOOTH draws up to 60 frames a second, the saver makes each frame lighter; STANDARD (30) and the saver together are the coolest.
+
+### Checks
+`tools/police/calm287.mjs` (data: `calmer numbers`, `calmer numbers in a played fight`, `the battery saver`; canary `calmer numbers`: the old numbers, one a blow and zeros, must be caught, and are). CHECKS_HERE
+
 ## iq-m5-284: the fog's clear patch round the party smooth (13 Nov, branch `work-fogring-284`)
 - **What the user saw:** black round rings round the heroes in Miller's Barrow under marsh vapour.
 - **Why:** in a dungeon with fog or marsh vapour the clear patch round the party's light was cut out of the fog layer in four ellipses of fixed strength (1, .75, .5, .25), and on a dark floor their edges read as rings.
