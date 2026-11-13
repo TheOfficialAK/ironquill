@@ -32,6 +32,9 @@ let ARMS = {design: {div: 'plain', em: 'quill'}, cols: ['#1e2a5a', '#e8b04a'], k
 let NIGHT = false;
 /* the hour's dark through the windows (view/hallmap.js sync) */
 export function setNight(n){ NIGHT = !!n; }
+/* the banners taken in raids (iq-m5-276, the M6 design's addition 27): each [cols, charge], hung in the great hall */
+let TAKEN = [], TAKEN_KEY = '';
+export function setTaken(list){ TAKEN = (list || []).map(b => [b.cols || ['#444444', '#cccccc'], b.charge || 'none']); TAKEN_KEY = TAKEN.map(b => b[0].join('') + b[1]).join('|'); }
 export function setArms(design, cols){ const key = (design ? design.div + '/' + design.em : '') + ':' + (cols || []).join(''); if (key === ARMS.key) return; ARMS = {design: design || ARMS.design, cols: cols || ARMS.cols, key}; }
 
 /* a little painter over a face-on canvas: p one pixel, r a rect, then an outline traced round everything painted in the
@@ -60,6 +63,14 @@ const PIECES = {
   // the guild's banner hanging from its rod: a swallowtail in its colours and arms, gold finials
   wd_banner: {span: 1, hang: [4, 32], draw(P, v){ P.r(1, 4, 14, 1, R.oak[1], R.oak[3]); P.p(0, 4, R.gold[1], R.gold[4]); P.p(15, 4, R.gold[1], R.gold[4]); P.p(4, 3, R.iron[2]); P.p(11, 3, R.iron[2]); P.outline();
     const S = cloth(ARMS.design, ARMS.cols, 10, 24, v % 2 ? 'hang' : 'tail'); P.c.drawImage(S, 2, 5); P.r(4, 5, 1, 1, R.gold[2]); P.r(10, 5, 1, 1, R.gold[2]); } },
+  // a rival's banner taken in a raid (iq-m5-276): hung from a spear shaft in the great hall, torn at its tails and
+  // scorched at a corner, the rival's colours and charge
+  wd_taken: {span: 1, hang: [3, 33], draw(P, v){ const B = TAKEN[v | 0] || [['#5a3a2a', '#c8b080'], 'none'];
+    P.line(0, 4, 15, 3, R.oak[1], R.oak[3]); P.p(15, 3, R.steel[1], R.steel[4]); P.p(14, 2, R.steel[2], R.steel[4]); P.outline();      // the spear it hangs from
+    const S = cloth({div: 'plain', em: B[1]}, B[0], 10, 24, 'tail'); P.c.drawImage(S, 3, 5);
+    P.c.clearRect(6, 26, 2, 3); P.c.clearRect(10, 24, 1, 5); P.c.clearRect(3, 27, 1, 2);      // torn
+    for (const [x, y] of [[11, 6], [12, 6], [12, 7], [11, 8], [12, 9]]) P.p(x, y, 'rgba(30,20,18,.55)');      // a scorch at its corner
+    P.p(4, 5, R.iron[2]); P.p(11, 5, R.iron[2]); } },
   // a tapestry two cells long on its rod: a border, a woven hunt (a stag, a hound, trees) or the guild's arms between knots
   wd_tapestry: {span: 2, hang: [5, 30], draw(P, v){ const [A, B] = ARMS.cols, W = 28, H = 22, x0 = 2, y0 = 6, k = v % 3;
     P.r(x0 - 1, y0 - 1, W + 2, 1, R.oak[1], R.oak[3]); P.p(x0 - 2, y0 - 1, R.gold[1], R.gold[4]); P.p(x0 + W, y0 - 1, R.gold[1], R.gold[4]);
@@ -244,7 +255,7 @@ export { WALL as WALL_PX };
 /* a piece painted face-on, with its cast shadow on the wall (the light from the upper left: below and to the right), and
    the west wall's face (R) a step darker, as the wall's own sprite is (it faces away from the light) */
 const ART = new Map();
-function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + (type === 'wd_window' && NIGHT ? ':n' : ''); let A = ART.get(key); if (A) return A;
+function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + (type === 'wd_window' && NIGHT ? ':n' : '') + (type === 'wd_taken' ? ':' + TAKEN_KEY : ''); let A = ART.get(key); if (A) return A;
   const D = PIECES[type]; if (!D) return null; const w = FACE*D.span, P = painter(w, WALL); D.draw(P, v | 0);
   const out = mk(w, WALL), c = out.getContext('2d');
   const sh = mk(w, WALL), s = sh.getContext('2d'); s.drawImage(P.cv, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = SHADOW; s.fillRect(0, 0, w, WALL);

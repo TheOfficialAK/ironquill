@@ -18,7 +18,7 @@ export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_map: 2, wd_honours: 2};
 export const HANG = {
   // (the great hall's tier is its condition, 1 patched up to 5 proud: a bare hall gets its finery as it is mended)
   great:     {L: [['wd_banner', 0, 2], ['itorch'], ['wd_honours', 0, 0, 'fame'], ['wd_tapestry', 0, 3], ['itorch'], ['wd_window', 0], ['wd_arms', 0, 2], ['itorch'], ['wd_banner', 1, 2], ['wd_tapestry', 1, 4], ['itorch'], ['wd_window', 0], ['wd_board', 0]],
-              R: [['wd_window', 0], ['itorch'], ['wd_portrait', 0, 3], ['wd_banner', 0, 2], ['itorch'], ['wd_portrait', 5, 4], ['wd_window', 0], ['wd_pegs', 1]]},
+              R: [['wd_window', 0], ['wd_taken', 0, 1, 'taken0'], ['itorch'], ['wd_portrait', 0, 3], ['wd_taken', 0, 1, 'taken1'], ['wd_banner', 0, 2], ['itorch'], ['wd_taken', 0, 1, 'taken2'], ['wd_portrait', 5, 4], ['wd_window', 0], ['wd_taken', 0, 1, 'taken3'], ['wd_pegs', 1]]},      // (wd_taken: banners taken in raids, iq-m5-276)
   barracks:  {L: [['wd_pegs', 0], ['itorch'], ['wd_shield', 0], ['wd_board', 0]], R: [['wd_rack', 0], ['itorch'], ['wd_pegs', 1], ['wd_window', 0], ['wd_shield', 0]]},
   tavern:    {L: [['wd_shelf', 2], ['itorch'], ['wd_herbs', 1], ['wd_window', 0], ['wd_board', 0], ['itorch'], ['wd_shelf', 3]], R: [['wd_shelf', 0], ['itorch'], ['wd_portrait', 2], ['wd_window', 0]]},
   infirmary: {L: [['wd_herbs', 0], ['wd_shelf', 0], ['itorch'], ['wd_window', 0], ['wd_herbs', 2], ['wd_sconce', 0]], R: [['wd_shelf', 0], ['wd_herbs', 1], ['itorch'], ['wd_window', 0]]},
@@ -52,7 +52,11 @@ export const HANG = {
    hangs only once there is an honour to show; a 'faceN' portrait shows the Nth such hero (else the wing's own look) */
 let FAME = {rows: 0, faces: []};
 export function setFameWall(W){ FAME = W || {rows: 0, faces: []}; }
+let TAKEN_N = 0;
+/* how many banners taken in raids hang in the great hall (iq-m5-276; view/walldeco.js setTaken holds their colours) */
+export function setTakenWall(n){ TAKEN_N = Math.min(4, n | 0); }
 const fameEntry = q => { if (q[3] === 'fame') return FAME.rows ? [q[0], FAME.rows, q[2]] : null;
+  if (/^taken\d$/.test(q[3] || '')){ const i = +q[3].slice(5); return i < TAKEN_N ? [q[0], i, q[2]] : null; }
   if (/^face\d$/.test(q[3] || '')){ const f = FAME.faces[+q[3].slice(4)]; return [q[0], f != null ? f : q[1], q[2]]; } return q; };
 export function hangWalls(d, B, t){
   const H = HANG[B.id]; if (!H || !d.back) return 0; const W = d.W, gap = H.gap || 1;

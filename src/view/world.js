@@ -80,7 +80,18 @@ function foeSeen(run, f){
 }
 export function heroLayers(h){
   if (h.layers) return h.layers;                                              // an animal, or anything else drawn from its own sprite
-  return gearLayers(h);
+  return h.raidKit ? raidLayers(h) : gearLayers(h);
+}
+/* a raider's kit (iq-m5-276, the M6 design's 7A; tools/art/raid276.py): the hero's own gear under a dark cloak, the
+   calling's blackened plate, harness, jerkin or robe, and a sallet or a hood with the face wrapped (hair and beard hidden
+   under it); front and back alike through view/backs.js. Our warband and every rival's raiders wear it. View only */
+export function raidLayers(h){
+  const base = gearLayers(h), key = base.join('|') + '#raid'; if (h._rk === key) return h._rkL;
+  const cls = h.cls, body = 'ha_raid_' + cls, head = 'hh_raid_' + cls;
+  if (!META[body] || !META[head]) return base;
+  const L = ['hc_raid'].concat(base.filter(n => !/^(hc_|hr_|hd_|hh_|hp_)/.test(n)));
+  const at = L.findIndex(n => /^(hw_|ho_)/.test(n)); L.splice(at < 0 ? L.length : at, 0, body, head);
+  L.build = base.build; L.fit = base.fit; L.fitCol = base.fitCol; h._rk = key; h._rkL = L; return L;
 }
 
 /* a flame's breath: layered waves and a little noise around 1, different for every fire (ph); amp scales it */

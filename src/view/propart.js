@@ -776,6 +776,22 @@ export const MODELS = {
   hedge: (v) => { const s = [], r = v >= 4; for (const t of [.25, .75]) s.push(ell(t, .5, 7, .34, .3, 7, 'hedge')); s.push(box(.05, .26, 0, .95, .74, 7, 'hedge')); return {w: 1, h: 1, solids: turn(s, r)}; },
   hedgetall: (v) => { const s = [], r = v >= 4; s.push(box(.02, .22, 0, .98, .78, 16, 'hedge'), ell(.5, .5, 16, .5, .28, 4, 'hedge')); return {w: 1, h: 1, solids: turn(s, r)}; },
   wall_lo: (v) => ({w: 1, h: 1, solids: lowWall(v, [])}),          // whole or broken by its look (lowWall); its turn from the variant (art)
+  // the Quarter's walls raised (iq-m5-276, the war chest's R1): coursed stone to a man's height, a coping and merlons
+  wall_hi: (v) => { const s = [box(0, .24, 0, 1, .76, 3, 'stone', {dots: ['moss', .05]}), box(.02, .27, 3, .98, .73, 24, (v & 1) ? 'dark' : 'stone', {dots: ['soot', .01]}), box(-.02, .22, 24, 1.02, .78, 26.5, 'pale')];
+    for (const z of [8, 14, 20]) s.push(box(.01, .26, z, .99, .74, z + .7, 'mortar', {noLine: true}));
+    for (const x of [.06, .56]) s.push(box(x, .25, 26.5, x + .36, .75, 32, 'stone'));
+    return {w: 1, h: 1, solids: s}; },
+  // the War Room's table (iq-m5-276, the M6 design's addition 26): the target's hall carved in little on a board, the road
+  // laid in cord, the scouts' pins stuck in it, candles at the corners
+  wartable: (v) => { const T = 11, s = [box(.06, .08, T - 1.8, 1.94, 1.92, T, 'oak')];
+    for (const x of [.14, 1.86]) for (const y of [.16, 1.84]) s.push(box(x - .06, y - .06, 0, x + .06, y + .06, T - 1.8, 'oak'));
+    s.push(box(.18, .2, T, 1.82, 1.8, T + .6, 'pale', {noLine: true}));                                                       // the board, chalked
+    s.push(box(.7, .55, T + .6, 1.3, .95, T + 3.2, 'stone'), gable(.66, .5, 1.34, 1.0, T + 3.2, T + 5.4, 'x', 'slate'));        // the great hall in little
+    for (const [x, y] of [[.45, .7], [1.55, .65], [.5, 1.25], [1.5, 1.3]]) s.push(box(x - .1, y - .1, T + .6, x + .1, y + .1, T + 2, 'stone'), box(x - .12, y - .12, T + 2, x + .12, y + .12, T + 2.6, 'slate'));
+    for (let k = 0; k < 6; k++){ const x = 1.0 + .5*Math.sin(k*1.7), y = 1.45 + .12*Math.cos(k*2.3); s.push(box(x - .05, y - .02, T + .6, x + .05, y + .02, T + .9, 'iron', {noLine: true})); }      // the road, laid in cord
+    for (const [x, y, m] of [[.8, 1.15, 'velvet'], [1.2, 1.2, 'velvet'], [1.0, .4, 'gold'], [.35, .35, 'velvetb']]) s.push(cyl(x, y, .015, T + .6, T + 3.4, 'iron'), sph(x, y, T + 3.6, .9, m));      // the scouts' pins
+    for (const [x, y] of [[.16, .18], [1.84, 1.82]]) s.push(cyl(x, y, .05, T, T + 2.6, 'pale'), sph(x, y, T + 3, .5, 'gold', {noLine: true}));
+    return {w: 2, h: 2, solids: s}; },
   wall_post: () => ({w: 1, h: 1, solids: [box(.28, .28, 0, .72, .72, 15, 'stone'), box(.24, .24, 15, .76, .76, 17.5, 'pale'), sph(.5, .5, 20, 2.6, 'pale')]}),
   fence: (v) => { const s = [], r = v >= 4; for (const x of [.1, .9]) s.push(box(x - .05, .45, 0, x + .05, .55, 11, 'grey')); s.push(box(0, .47, 4, 1, .53, 5.5, 'grey', {noLine: true}), box(0, .47, 8, 1, .53, 9.5, 'grey', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },
   paling: (v) => { const s = [], r = v >= 4; for (let x = .06; x < 1; x += .16) s.push(box(x - .04, .46, 0, x + .04, .54, 10 + (x * 10 % 2), 'wood', {noLine: true})); s.push(box(0, .44, 6, 1, .46, 7.5, 'oak', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },

@@ -338,15 +338,21 @@ export function buildHall(g, opts){
   const gy = WALL_RING.y + WALL_RING.h - 1;
   rooms.gate = {id: 'gate', name: 'Gate', x: GATE.x, y: gy - 1, w: GATE.w, h: 4, tier: 1};
   if (r === 0){ place('f_rubble', GATE.x - 1, gy - 1); place('f_fence_v', GATE.x + GATE.w, gy - 1); }
-  if (r >= 6){ putV('tower', GATE.x - 3, gy - 2, 1, {why: 'structure'}); putV('tower', GATE.x + GATE.w, gy - 2, 1, {why: 'structure'}); }
-  const gb = r >= 6 ? gy - 3 : gy - 1;          // braziers and standards inside the gate (before the towers at rank S)
+  // the walls, gatehouse and towers the Treasury's war chest raised (iq-m5-276, R1, sim/warchest.js): tier 1 the wall raised
+  // whole to a man's height, tier 2 towers either side of the gate and at the corners, tier 3 pits and caltrops in the gate's
+  // approach (the raid's traps)
+  const fortT = Math.min(3, (((g && g.realm && g.realm.war) || {}).fort) || 0), towers = r >= 6 || fortT >= 2;
+  if (towers){ putV('tower', GATE.x - 3, gy - 2, 1, {why: 'structure'}); putV('tower', GATE.x + GATE.w, gy - 2, 1, {why: 'structure'}); }
+  if (fortT >= 2) for (const [tx, ty] of [[WALL_RING.x, WALL_RING.y], [WALL_RING.x + WALL_RING.w - 3, WALL_RING.y], [WALL_RING.x, gy - 2], [WALL_RING.x + WALL_RING.w - 3, gy - 2]]) putV('tower', tx, ty, 1, {why: 'structure'});
+  const gb = towers ? gy - 3 : gy - 1;          // braziers and standards inside the gate (before the towers at rank S)
   if (r >= 1){ place('brazier', GATE.x - 1, gb); place('brazier', GATE.x + GATE.w, gb); }
   if (r >= 4 && c >= 3){ place('f_standard', GATE.x - 2, gb); place('f_standard', GATE.x + GATE.w + 1, gb); }
   // lamps along the avenue once the hall is cared for
   if (c >= 3) for (let y = OY + MY(46); y < gy - 2; y += 5){ put('f_lamp', GATE.x - 1, y, {light: 'lamp'}); put('f_lamp', GATE.x + GATE.w, y, {light: 'lamp'}); }
   // ---------------- the low wall round the estate: broken in the ruin, patched at rank E, whole from rank D, posts at C
-  const broken = [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
-  const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (r >= 6 && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
+  const broken = fortT ? 0 : [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
+  const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (towers && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
+    if (fortT){ putV('wall_hi', x, y, faced(hsh(x, y, 15) < .5 ? 1 : 0, v === 4 ? 1 : 0), {why: 'structure'}); return; }      // (the wall raised, iq-m5-276)
     if (hsh(x, y, 11) < broken){ if (hsh(x, y, 12) < .2) put('f_rubble', x, y); return; } const post = r >= 3 && (x - WALL_RING.x) % 8 === 0 && (y === WALL_RING.y || y === gy);
     putV(post ? 'wall_post' : 'wall_lo', x, y, post ? v : lowV(x, y, v === 4, r === 0 || r === 1 && hsh(x, y, 16) < .45), {why: 'structure'}); };
   for (let x = WALL_RING.x; x < WALL_RING.x + WALL_RING.w; x++){ wallSeg(x, WALL_RING.y, 0); wallSeg(x, gy, 0); }
@@ -370,7 +376,9 @@ export function buildHall(g, opts){
   if (opts && opts.raid){
     if (V.door){ const [x, y] = V.door; tiles[y*W + x] = T.GATE; gates.push([x, y]); }
     for (const [x, y] of V.traps) traps.push({x: x + .5, y: y + .5, seen: true, sprung: 0});
+    if (fortT >= 3) for (let k = 0; k < 4; k++){ const tx = GATE.x + (k % GATE.w), ty = gy + 2 + 2*Math.floor(k/2); if (ty < H) traps.push({x: tx + .5, y: ty + .5, seen: true, sprung: 0}); }      // pits and caltrops in the gate's approach (iq-m5-276)
   }
+  if (fortT >= 3) for (let k = 0; k < 4; k++){ const tx = GATE.x + (k % GATE.w), ty = gy + 2 + 2*Math.floor(k/2); if (ty < H) decals.push({c: tx, r: ty, type: 'd_crack'}); }      // the pits seen (iq-m5-276)
   // the raiders come up the road from out of sight
   const raid = {entry: [GATE.x + 1, gy + 8], stairsUp, landing: V.landing, door: V.door, traps: V.traps, loot: V.loot, collapse: V.collapse, posts: V.posts, maze: V.maze, zoneX: UX - 4,
     hallDoor: [PLAN.great.x + Math.floor(PLAN.great.w/2) + .5, PLAN.great.y + PLAN.great.h + .5], vaultRoom: vb};
@@ -471,7 +479,7 @@ function furnish(id, b, t, put, deco, decals, K){
     // the hall view stands the rest about its walls (view/hallrooms.js: weapon racks, armour stands, a shield rack)
     put('f_rack', x + 1, y); put('ichest', X, Y - 1); if (t >= 2) put('istand', X, y);
   } else if (id === 'maproom'){
-    put('f_desk', cx, cy); put('f_desk', cx - 1, cy); put('f_lectern', back, y); put('f_candelabra', back, Y); if (t >= 2){ put('f_bookcase_l', x + 2, y); put('f_bookcase_l', x + 3, y); } if (t >= 3) put('statue', X, y);
+    if (t >= 4) put('wartable', cx - 1, cy - 1); else { put('f_desk', cx, cy); put('f_desk', cx - 1, cy); }      /* (tier IV the War Room: its table, iq-m5-276) */ put('f_lectern', back, y); put('f_candelabra', back, Y); if (t >= 2){ put('f_bookcase_l', x + 2, y); put('f_bookcase_l', x + 3, y); } if (t >= 3) put('statue', X, y);
     for (let k = 0; k < 2; k++) decals.push({c: cx - 1 + k, r: cy + 1, type: 'd_papers'}); top('ibanner', 1); top('itorch', 4);
   } else if (id === 'vault'){
     put('f_gold', x, y); put('icrate', x + 1, y); put('ichest', x, Y); if (t >= 2){ put('f_gold', x + 2, Y); put('icrate', x, cy); } if (t >= 3){ put('statue', X - 2, y); put('statue', X, y + 2); } if (t >= 4) put('f_gold', x + 3, y); if (t >= 5) put('brazier', X, Y);

@@ -85,7 +85,7 @@ export const USES = {
   f_lectern: U('read', .55, 'the book on it read aloud', {by: 'priest|librarian|scholar|guildmaster|herald|copyist', hall: ['priest', 'scribe', 'hero'], search: true}),
   f_bookcase_l: U('sort', .7, 'books taken down and put back', {by: 'librarian|scholar|copyist|clerk|guild|quartermaster|noble|steward|banker|moneychanger', hall: ['scribe', 'clerk', 'hero'], search: true}),
   f_bookcase_r: U('sort', .7, 'books taken down and put back', {by: 'librarian|scholar|copyist|clerk|guild|quartermaster|trader|apothecary|jeweller|baker|moneychanger', hall: ['scribe', 'clerk', 'hero'], search: true}),
-  f_maptable: U('browse', .45, 'maps spread out and pored over', {by: 'guild|quartermaster|clerk', hall: ['maps', 'scout', 'hero']}), f_globe: U('point', .5, 'turned, a road traced with a finger', {by: 'guild|scholar|factor|castellan|noble|innkeeper|clerk', hall: ['scribe', 'maps', 'hero']}),
+  f_maptable: U('browse', .45, 'maps spread out and pored over', {by: 'guild|quartermaster|clerk', hall: ['maps', 'scout', 'hero']}), wartable: U('point', .42, 'a pin moved on the model of a rival\'s hall, the road traced with a finger', {by: 'guild', hall: ['maps', 'scout', 'hero']}),      /* (the War Room, iq-m5-276) */ f_globe: U('point', .5, 'turned, a road traced with a finger', {by: 'guild|scholar|factor|castellan|noble|innkeeper|clerk', hall: ['scribe', 'maps', 'hero']}),
   curio_cabinet: U('sort', .6, 'a curio taken out and turned in the light', {side: 'front', hall: ['scribe', 'hero']}),
   noticeboard: U('read', .55, 'its notices read and pinned', {side: 'front', by: 'crier', folk: true}), heraldboard: U('look', .55, 'the champions\' names read at the crowning of the Lists', {hero: true, watch: true}),
   // faith
