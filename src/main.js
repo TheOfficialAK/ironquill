@@ -33,6 +33,7 @@ import { beyondScene } from './view/beyondscene.js';      // what happened beyon
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
 import { SV, initSaver, touched, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
+import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
 import { drawNow, settle as settlePace, watchInput } from './view/framepace.js';      // easier on the phone: 30 frames a second, 60 under a finger, a few when nothing moves (iq-m5-281)
 import { text as fontText, textWidth as fontWidth, wrap as fontWrap } from './gfx/font.js';
 import { clockText as hallClock } from './sim/hall.js';
@@ -645,13 +646,16 @@ async function restore(){
 }
 
 function layout(){
-  const dpr = window.devicePixelRatio || 1, cw = window.innerWidth, ch = fullHeight();      // (the whole screen, to its foot, as src/boot.js)
-  const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
+  // (the battery saver, the user's yes of 13 Nov): on a 3x screen the game is drawn at 2x and the screen scales it up: a
+  // little under half the pixels a frame to fill and lay on the screen; the world and the interface keep the very same
+  // size and layout (their scales worked out at the screen's own sharpness, then brought down by the same ratio)
+  const dpr0 = window.devicePixelRatio || 1, dpr = lowRes() ? Math.min(dpr0, 2) : dpr0, K = dpr/dpr0, cw = window.innerWidth, ch = fullHeight();      // (the whole screen, to its foot, as src/boot.js)
+  const W = Math.round(cw * dpr), H = Math.round(ch * dpr), W0 = Math.round(cw * dpr0);
   canvas.width = W; canvas.height = H; canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
-  const ws = Math.max(2, Math.round(W / 390)), us = uiScaleFor(uiScaleOf(W), W, guild, dpr);      // (times the player's text size, iq-m5-265: view/uiengine.js)      // (uiScaleOf: Math.max(2, Math.round(W / 293)) * UI_SCALE, shared with the start page)   // world: a wide bird's-eye view; the UI at 0.8 of its old size (more fits on one page)
+  const ws = Math.max(1, Math.max(2, Math.round(W0 / 390))*K), us = uiScaleFor(uiScaleOf(W0), W0, guild, dpr0)*K;      // (times the player's text size, iq-m5-265: view/uiengine.js)      // (uiScaleOf: Math.max(2, Math.round(W / 293)) * UI_SCALE, shared with the start page)   // world: a wide bird's-eye view; the UI at 0.8 of its old size (more fits on one page)
   world.width = Math.ceil(W / ws); world.height = Math.ceil(H / ws);
   ui.width = Math.ceil(W / us); ui.height = Math.ceil(H / us);
-  dev = {W, H, ws, us, dpr, tk: textK(guild)}; hud.cssPx = us / dpr; globalThis.__IQ_THUMB = hud.thumb(0);      // (CSS px a UI unit: the HUD sizes thumb-sized rows by it, iq-m5-215)
+  dev = {W, H, ws, us, dpr, tk: textK(guild), low: lowRes()}; hud.cssPx = us / dpr; globalThis.__IQ_THUMB = hud.thumb(0);      // (CSS px a UI unit: the HUD sizes thumb-sized rows by it, iq-m5-215)
   view.resize(world.width, world.height); hallView.resize(world.width, world.height); townView.resize(world.width, world.height); sceneWV.resize(world.width, world.height); campView.resize(world.width, world.height); bivView.resize(world.width, world.height);
   // iOS paints a soft fade below the status bar; keep every panel clear of it (inset + a 20pt band), and clear of the home indicator
   const probe = document.getElementById('safe'), probeB = document.getElementById('safeb');
@@ -685,7 +689,7 @@ function fitWorld(s){
 
 function frame(now){
   applySettings(guild);      // the player's SETTINGS (iq-m5-203)
-  if (dev && guild && dev.tk !== textK(guild)) layout();      // the text size changed (iq-m5-265): the UI laid out again at its new scale
+  if (dev && guild && (dev.tk !== textK(guild) || dev.low !== lowRes())) layout();      // the text size changed (iq-m5-265): the UI laid out again at its new scale; the battery saver turned on or off (iq-m5-287)
   if (saverTick(now, !START.on && !catchUp && !warming)){ requestAnimationFrame(frame); return; }      // the screensaver's few frames a second: the next frame's step carries the time between
   if (!START.on && !catchUp && !warming && !SV.on && !hud.arriving && !drawNow(now, settingsOf(guild).smooth)){ requestAnimationFrame(frame); return; }      // easier on the phone (view/framepace.js, iq-m5-281): a frame not drawn does nothing; the next drawn one's step carries the time between; never while time away or a town's first opening is under way
   const dt = Math.min(.25, (now - last) / 1000); last = now;

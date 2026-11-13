@@ -13,6 +13,8 @@
    The sim, the fight and the clocks are never touched, and nothing is drawn differently from one frame to the next for
    it (the anti-flicker probe, tools/flicker215.cjs). View only. */
 export const QUALITY = globalThis.__IQ_QUALITY = {saver: true};
+/* drawn at 2x on a 3x screen while the saver is on (main.js layout; the user's yes, 13 Nov); ?res=full keeps the screen's own for tools */
+export const lowRes = () => QUALITY.saver && !(typeof location !== 'undefined' && /[?&]res=full/.test(location.search));
 /* each knob as the saver has it, then FULL QUALITY's (the look before iq-m5-287) */
 export const SAVER_Q = {lightStep: 0, quant: 6, partyPts: 4, rayK: .75, dyn: 8, shadows: 1, parts: 26};      // (left as they were: dyn, as with fewer shaped a frame the rest are plain pools that spill through walls; lightStep, a buffer a step coarser, as it cost a town at dusk more than it saved, tools/calm287.cjs)
 export const FULL_Q = {lightStep: 0, quant: 12, partyPts: 5, rayK: 1, dyn: 8, shadows: 2, parts: 40};
