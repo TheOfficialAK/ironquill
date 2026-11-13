@@ -27,7 +27,7 @@ export const KINDS = {
   greymaw: {tier: 'lesser', name: 'Greymaw', short: 'Greymaw', what: 'a dire wolf as tall as a horse, grey as old ash, who runs with a pack of his own', art: 'mgq_wb_greymaw', el: 'frost', big: 1.15, hp: 250, dmg: 17.8, speed: 1.3,
     homes: ['frostspine', 'vellmarch', 'heartland'], fields: ['bf_ravine', 'bf_cliff'], moves: ['howl', 'pounce'], prize: 'Greymaw', look: 'beast:wolf'},
   mirecoil: {tier: 'lesser', name: 'the Mirecoil', short: 'Mirecoil', what: 'a fen serpent as long as a barge, green-black, with a crest of fins and a bite that numbs', art: 'mgc_wb_mirecoil', el: 'poison', big: 1.2, hp: 290, dmg: 17.8, speed: 1,
-    homes: ['gloamfen', 'vellmarch', 'heartland'], fields: ['bf_burnt', 'bf_fort'], moves: ['venom', 'coil'], prize: 'Mirecoil', look: 'beast:serpent'},
+    homes: ['gloamfen', 'vellmarch', 'heartland'], fields: ['bf_mere', 'bf_burnt'], moves: ['venom', 'coil'], prize: 'Mirecoil', look: 'beast:serpent'},
   rimehorn: {tier: 'elder', name: 'the Rimehorn', short: 'Rimehorn', what: 'a frost mammoth shaggy to the ground, its tusks rimed white, old as the snow', art: 'mgq_wb_rimehorn', el: 'frost', big: 1.3, hp: 400, dmg: 22.5, speed: .95,
     homes: ['rimefields', 'frostspine', 'fells'], fields: ['bf_lake', 'bf_cliff'], moves: ['stamp', 'tusks'], prize: 'Rimehorn', look: 'beast:mammoth'},
   gryphon: {tier: 'elder', name: 'the Fell Gryphon', short: 'Gryphon', what: 'an eagle-headed lion of the high fells, its wings as wide as a barn', art: 'mgq_wb_gryphon', el: 'physical', big: 1.25, hp: 340, dmg: 21.5, speed: 1.4,
@@ -35,9 +35,9 @@ export const KINDS = {
   wealdfather: {tier: 'elder', name: 'the Wealdfather', short: 'Wealdfather', what: 'a great stag grown half into an oak, moss on its flanks and a crown of branches', art: 'mgq_wb_wealdfather', el: 'poison', big: 1.3, hp: 400, dmg: 20.6, speed: 1,
     homes: ['deepweald', 'heartland', 'gloamfen'], fields: ['bf_clearing', 'bf_fort'], moves: ['roots', 'mend'], prize: 'Wealdfather', look: 'beast:treestag'},
   behemoth: {tier: 'elder', name: 'the Cinder Behemoth', short: 'Behemoth', what: 'a horned beast of the vents, crusted in cooling ash with fire in its cracks', art: 'mgq_wb_behemoth', el: 'fire', big: 1.3, hp: 410, dmg: 22.5, speed: .95,
-    homes: ['cinder', 'frostspine', 'heartland'], fields: ['bf_fort', 'bf_burnt'], moves: ['ashbreath', 'stamp'], prize: 'Behemoth', look: 'beast:behemoth'},
+    homes: ['cinder', 'frostspine', 'heartland'], fields: ['bf_vents', 'bf_fort'], moves: ['ashbreath', 'stamp'], prize: 'Behemoth', look: 'beast:behemoth'},
   dragon: {tier: 'great', name: 'Ashgrave the Old Flame', short: 'Ashgrave', what: 'the last of the old dragons, red-black and scarred, its breath the colour of a forge\'s heart', art: 'mgq_wb_dragon', el: 'fire', big: 1.4, hp: 540, dmg: 26.2, speed: 1.2,
-    homes: ['cinder', 'frostspine', 'fells'], fields: ['bf_cliff', 'bf_fort', 'bf_ravine'], moves: ['breath', 'wing', 'dive'], prize: 'Ashgrave', look: 'beast:dragon', great: true}};
+    homes: ['cinder', 'frostspine', 'fells'], fields: ['bf_vents', 'bf_cliff', 'bf_fort'], moves: ['breath', 'wing', 'dive'], prize: 'Ashgrave', look: 'beast:dragon', great: true}};
 export const KIND_IDS = Object.keys(KINDS);
 export const kindsOf = tier => KIND_IDS.filter(k => KINDS[k].tier === tier);
 
@@ -57,7 +57,7 @@ export const BEAST_FOES = Object.fromEntries(KIND_IDS.map(k => { const K = KINDS
 export const PACK_FOE = 'wolf';
 
 /* the battlefields (sim/battlefield.js): what each is called and said to be */
-export const FIELD_NAME = {bf_ravine: 'a ravine with ledges', bf_burnt: 'a burnt village', bf_fort: 'a ruined fort', bf_clearing: 'a forest clearing with felled trunks', bf_lake: 'a frozen lake', bf_cliff: 'a cliffside', bf_arena: 'the hall beyond the dungeon'};
+export const FIELD_NAME = {bf_ravine: 'a ravine with ledges', bf_burnt: 'a burnt village', bf_fort: 'a ruined fort', bf_clearing: 'a forest clearing with felled trunks', bf_lake: 'a frozen lake', bf_cliff: 'a cliffside', bf_mere: 'a fen mere with black channels', bf_vents: 'a field of cooling ash and vents', bf_arena: 'the hall beyond the dungeon'};
 export const FIELDS = Object.keys(FIELD_NAME);
 
 /* how a kind that learned answers the way the last of it fell (choice 8b, signed off 13 Nov): a rival's kill by blades,

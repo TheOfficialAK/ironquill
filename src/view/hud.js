@@ -45,8 +45,8 @@ import { callLine } from '../sim/raidcall.js';      // the Steward's call for a 
 import { bellLine } from '../sim/militiabell.js';      // the bells rung on the raiders' road (iq-m5-216)
 import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX } from '../sim/steward.js';
 import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
-import { beyondSheet, feedWatchRow } from './beyondsheet.js';
-import { beastAskCard, beastAskGeom } from './beastcard.js';      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
+import { beyondSheet, feedWatchRow } from './beyondsheet.js';      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
+import { beastAskCard, beastAskGeom } from './beastcard.js';      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
 import { lodgingsSheet, lodgeCell } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
 import { musterSheet } from './mustersheet.js';      // the Muster board (iq-m5-173, the guild growth's G2)
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';

@@ -39,9 +39,9 @@ import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foe
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight } from './dungeoncamp.js';
-import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH } from './bossmech.js';
+import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH } from './bossmech.js';      // the new boss mechanics by grade (iq-m5-226)
 import { BEAST_FOES } from './beastdata.js';
-import { beastDress, beastAct, beastTick, beastOut, answerK } from './beastfight.js';      // the great beasts in a fight (iq-m5-277, M6.2)      // the new boss mechanics by grade (iq-m5-226)
+import { beastDress, beastAct, beastTick, beastOut, answerK } from './beastfight.js';      // the great beasts in a fight (iq-m5-277, M6.2)
 import { mechLine, mechKind, MECH_REPLY, MECH_TALK_GAP } from './mechtalk.js';
 import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: only reads, only while a check has it on (iq-m5-232)
 import { progressTick, studyStep, endOut } from './progress.js';

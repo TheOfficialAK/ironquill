@@ -25,7 +25,7 @@
    Hard but fair: nobody is lost; a hunt lost costs wounds of hours, mood and time. Seeded: each day's and hour's own stream,
    so the same guild gives the same beasts. Saves: g.realm.beasts starts empty and fills in as the guild reaches rank D. */
 import { rng, hashSeed } from './rng.js';
-import { DAY, HOUR, dayNo, rankIndex, renownFor, rankUp, siteById, gainXp, xpNeed, perLevel } from './realm.js';
+import { DAY, HOUR, dayNo, rankIndex, renownFor, rankUp, siteById, gainXp, xpNeed, perLevel, weatherAt } from './realm.js';
 import { REGIONS, PLACES, placeById, nearRegion } from './world.js';
 import { priceScale } from './town.js';
 import { KINDS, TIERS, NEIGHBOURS, NORTH, kindsOf, CLS_ANSWER } from './beastdata.js';
@@ -222,7 +222,7 @@ export function huntBegin(g, T, o0){
   const B = fixBeasts(g), H = B.hunt, b = H && beastById(g, H.id); if (!b || b.gone){ if (B) B.hunt = null; return null; }
   const K = KINDS[b.kind], names = fieldNames(g, T), sq = (H.called || []).flatMap(s => s.names).filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !names.includes(n)).slice(0, BEAST.most - names.length);
   const all = names.concat(sq), seed = hashSeed('beasthuntscene', g.realm.seed, b.id, (g.clock || 0) | 0) >>> 0, r = rng(seed), field = r.pick(K.fields), P = placeById(b.near);
-  const o = {seed, id: 'beasthunt', map: field, land: {terrain: (P && P.kind === 'mining') ? 'ash' : 'farm', region: b.region}, level: TIERS[b.tier].lv, party: partyOf(g, all), luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true,
+  const o = {seed, id: 'beasthunt', map: field, land: {terrain: (P && P.kind === 'mining') ? 'ash' : 'farm', region: b.region, wx: weatherAt(g).k, beast: b.kind}, level: TIERS[b.tier].lv, party: partyOf(g, all), luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true,
     foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember}}], vars: {hero: all[0], dest: P ? P.name : 'the wilds', beast: KINDS[b.kind].name},
     title: TIERS[b.tier].word === 'THE GREAT BEAST' ? 'THE GREAT BEAST AT BAY' : 'A GREAT BEAST AT BAY', sub: `${cap(beastName(b))}, near ${P ? P.name : 'the roads'}`, place: b.near, logTitle: `The hunt for ${beastName(b)}.`, ...(o0 || {})};
   const res = resolveScene(o).result, t = g.clock || 0;
@@ -337,19 +337,19 @@ export function beastFaults(g){ const out = [], B = g.realm && g.realm.beasts; i
   if (liveBeasts(g).length > 1) out.push('more than one beast roams at once');
   return out; }
 export const BEAST_TIPS = {
-  greatBeast: {title: 'Great beasts', what: 'A world boss that roams the realm map from rank D: it haunts a region for about two weeks, shutting roads and burning farms, then travels to the next. It roams until someone kills it.',
+  greatBeast: {title: 'Great beasts', forWhat: 'The realm\'s greatest hunts: a kill brings a great trophy, a piece in the legendary band, a deed and the towns\' thanks.', what:'A world boss that roams the realm map from rank D: it haunts a region for about two weeks, shutting roads and burning farms, then travels to the next. It roams until someone kills it.',
     how: 'When one comes within a few days\' travel of the Company, a card offers the hunt: HUNT IT, HUNT WITH SQUADS or LET IT GO. The Steward answers it when you are away. Tap the beast on the realm map for its card.', page: 'beasts'},
-  beastTiers: {title: 'Lesser, elder and great', what: 'Lesser beasts roam from rank D (about Grade IV), elder beasts from rank B (about Grade VI) and the north too, and at rank S the great beast, the dragon, the end game\'s mark.',
+  beastTiers: {title: 'Lesser, elder and great', forWhat: 'Tells you what to expect: each tier is a harder, rarer hunt with a finer prize.', what:'Lesser beasts roam from rank D (about Grade IV), elder beasts from rank B (about Grade VI) and the north too, and at rank S the great beast, the dragon, the end game\'s mark.',
     how: 'Raise the guild\'s rank to meet the stronger tiers; level the Company and call squads for the elder beasts and the dragon.', page: 'beasts'},
-  beastHunt: {title: 'The hunt', what: 'The Company travels to the village nearest the beast, the squads it called ride out from the hall to meet it there, and the fight is played on a battlefield of the beast\'s own country.',
+  beastHunt: {title: 'The hunt', forWhat: 'How a beast is brought down: a real journey, then one great fight with whoever you called.', what:'The Company travels to the village nearest the beast, the squads it called ride out from the hall to meet it there, and the fight is played on a battlefield of the beast\'s own country.',
     how: 'Answer the card with HUNT IT or HUNT WITH SQUADS. Watch it from the realm map or the Company\'s card while it plays. If the fight turns, the Company falls back; the beast heals and remembers.', page: 'beasts'},
-  beastRivals: {title: 'Other guilds\' hunts', what: 'Other guilds go after a beast only once it has roamed about two weeks, or after you let it go, and bring it down about one time in four. One that falls to a rival comes back later as another of its kind that has learned.',
+  beastRivals: {title: 'Other guilds\' hunts', forWhat: 'Why to act while the first chance is yours: a beast left alone may fall to another guild.', what:'Other guilds go after a beast only once it has roamed about two weeks, or after you let it go, and bring it down about one time in four. One that falls to a rival comes back later as another of its kind that has learned.',
     how: 'Hunt a beast while the guild has the first chance at it. Watch a rival\'s hunt from the realm card\'s WATCH chip. The dragon never falls to a rival.', page: 'beasts'},
-  beastPrize: {title: 'A beast\'s prize', what: 'A great trophy for the hall, one piece in the legendary band named for the beast, a deed, a line in the Hall of Fame, and the thanks of every town in its region. Its renown is like a strong contract\'s.',
+  beastPrize: {title: 'A beast\'s prize', forWhat: 'What a kill is worth to the guild, without shortening its road to the end.', what:'A great trophy for the hall, one piece in the legendary band named for the beast, a deed, a line in the Hall of Fame, and the thanks of every town in its region. Its renown is like a strong contract\'s.',
     how: 'Bring the beast down. The piece goes into the Company\'s pack, or the stash at the hall.', page: 'beasts'},
-  giantBeyond: {title: 'A giant beyond the lair', what: 'From Grade V at rank B, about one cleared dungeon in eight has something far greater waiting in a hall beyond the lair.',
+  giantBeyond: {title: 'A giant beyond the lair', forWhat: 'A second, greater fight after a won contract, with a trophy and a deed of its own.', what:'From Grade V at rank B, about one cleared dungeon in eight has something far greater waiting in a hall beyond the lair.',
     how: 'A card asks COMPANY ALONE, CALL SQUADS or ENLIST A GUILD (a guild that counts the «G» Friendly); the Steward\'s call is marked and taken when you are away. Called help travels there first.', page: 'beasts'},
-  battlefield: {title: 'Battlefields', what: 'A beast is fought on a battlefield of its own country: a ravine with ledges, a burnt village, a ruined fort, a forest clearing with felled trunks, a frozen lake or a cliffside, with cover, rocks, wreckage and several ways in.',
+  battlefield: {title: 'Battlefields', forWhat: 'Where the fight is played: the ground gives the heroes cover and room, and the beast its ways in.', what:'A beast is fought on a battlefield of its own country: a ravine with ledges, a burnt village, a ruined fort, a forest clearing with felled trunks, a frozen lake or a cliffside, with cover, rocks, wreckage and several ways in.',
     how: 'Nothing to do: the World Builder lays it out from where the beast is. Rangers and casters use the cover, the front holds the beast.', page: 'beasts'}};
 /* the moves' names, for the policing's words */
 export const MOVE_NAMES = Object.values(MOVES).map(m => m.name);

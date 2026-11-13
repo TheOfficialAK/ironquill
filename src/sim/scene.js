@@ -570,17 +570,19 @@ Object.assign(SCENES, {
    (sim/beyond.js, view/beyondscene.js); each fight fought to the end, or to the fall back (sim/beastfight.js) */
 const ifS = (...b) => ['if', 'slew', b], ifE = (...b) => ['if', 'escaped', b], ifF = (...b) => ['if', 'fell', b];
 Object.assign(SCENES, {
-  beasthunt: {map: 'bf_clearing', place: true, backLost: true, cap: 420,
-    beats: {any: [B('walk', 'mid'), B('say', 'lead', ['There it is. Spread out, and keep moving.', 'Wide, all of you. Do not bunch up for it.', 'Make your peace. Here it comes.']), B('fight', {flee: 9, stand: true, max: 330}),
-      ifS('say', 'lead', ['It is down. It is really down.', 'Done. Sit, before you fall.']), ifS('act', 'all', 'cheer', 3), ifE('say', 'lead', 'It is away, and bleeding. It will remember us.'),
-      ifF('say', 'lead', 'Back, and bring everyone. We go again another day.'), B('walk', 'start')]}},
-  giantboss: {map: 'bf_arena', place: true, backLost: true, cap: 420,
-    beats: {any: [B('walk', 'mid'), B('say', 'lead', ['Something bigger than the master. Steady.', 'That was not the end of the place. Steady now.']), B('fight', {flee: 9, stand: true, max: 330}),
-      ifS('say', 'lead', 'Now the place is ours.'), ifS('act', 'all', 'cheer', 3), ifE('say', 'lead', 'It is gone into the dark. Let it go.'), ifF('say', 'lead', 'Out, the way we came. Carry them.'), B('walk', 'start')]}},
-  beyond_beast: {map: 'bf_burnt', backLost: true, cap: 260,
-    beats: {any: [B('walk', 'mid'), B('say', 'lead', 'Get the people clear! To the lane!'), B('fight', {flee: 9, stand: true, max: 120}), B('say', 'lead', 'It has the village. Get them away.'), B('walk', 'start')]}},
-  beyond_beasthunt: {map: 'bf_clearing', backLost: true, cap: 420,
-    beats: {any: [B('walk', 'mid'), B('fight', {flee: 9, stand: true, max: 300}), B('walk', 'start')]}}});
+  beasthunt: {map: 'bf_clearing', place: true, backLost: true, cap: 420, foes: () => [{kind: 'wb_thornback', n: 1, at: 'set'}],      /* (the hunt's own foe comes in its options, sim/beasts.js huntBegin) */
+    beats: {any: [B('walk', 'mid'), B('say', 'lead', ['There it is. Spread out, and keep moving.', 'Wide, all of you. Do not bunch up for it.', 'Make your peace. Here it comes.']), B('fight', {flee: 9, stand: true, max: 330}), B('walk', 'start')]},
+    close: {any: [ifS('say', 'lead', ['It is down. It is really down.', 'Done. Sit, before you fall.']), ifS('act', 'all', 'cheer', 3), ifE('say', 'lead', 'It is away, and bleeding. It will remember us.'),
+      ifF('say', 'lead', 'Back, and bring everyone. We go again another day.'), ifF('act', 'all', 'lift', 2)]}},
+  giantboss: {map: 'bf_arena', place: true, backLost: true, cap: 420, foes: () => [{kind: 'wb_rimehorn', n: 1, at: 'set'}],      /* (the giant itself comes in the options, sim/beasts.js giantBegin) */
+    beats: {any: [B('walk', 'mid'), B('say', 'lead', ['Something bigger than the master. Steady.', 'That was not the end of the place. Steady now.']), B('fight', {flee: 9, stand: true, max: 330}), B('walk', 'start')]},
+    close: {any: [ifS('say', 'lead', 'Now the place is ours.'), ifS('act', 'all', 'cheer', 3), ifE('say', 'lead', 'It is gone into the dark. Let it go.'), ifF('say', 'lead', 'Out, the way we came. Carry them.'), ifF('act', 'all', 'lift', 2)]}},
+  beyond_beast: {map: 'bf_burnt', backLost: true, cap: 260, foes: () => [{kind: 'wb_thornback', n: 1, at: 'set'}],
+    beats: {any: [B('walk', 'mid'), B('say', 'lead', 'Get the people clear! To the lane!'), B('fight', {flee: 9, stand: true, max: 120}), B('walk', 'start')]},
+    close: {any: [ifS('say', 'lead', 'Down! The village is saved!'), ifE('say', 'lead', 'It has the village. Get them away.'), ifF('say', 'lead', 'It has the village. Get them away.'), ifF('act', 'all', 'mourn', 2)]}},
+  beyond_beasthunt: {map: 'bf_clearing', backLost: true, cap: 420, foes: () => [{kind: 'wb_thornback', n: 1, at: 'set'}],
+    beats: {any: [B('walk', 'mid'), B('fight', {flee: 9, stand: true, max: 300}), B('walk', 'start')]},
+    close: {any: [ifS('act', 'all', 'cheer', 3), ifS('say', 'lead', 'Take its head. The «G» will hear of this.'), ifE('say', 'lead', 'Gone. And it took our best with it.'), ifF('say', 'lead', 'Away! Carry who cannot walk!'), ifF('act', 'all', 'lift', 2)]}}});
 Object.assign(SCENE_TITLE_MORE, {beasthunt: 'A GREAT BEAST AT BAY', giantboss: 'A GIANT BEYOND THE LAIR', beyond_beast: 'A BEAST FALLS ON A VILLAGE', beyond_beasthunt: 'ANOTHER GUILD\'S HUNT'});
 Object.assign(SCENE_TITLE_MORE, {beyond_squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', beyond_lend: 'A HERO LENT TO ANOTHER GUILD', beyond_rescue: 'CARRIED OUT', beyond_cultraid: 'THE CULT FALLS ON A TOWN'});
 Object.assign(SCENE_TITLE_MORE, {gullrock: 'A DAY\'S SAIL TO GULL ROCK', seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL'});
@@ -747,4 +749,4 @@ export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE
   oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID'};
 export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || SCENE_TITLE_MORE[id] || 'ON THE ROAD';
 /* the places' own scenes, which the Company watches in a town rather than on the road */
-export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock'];
+export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock', 'beasthunt', 'giantboss'];      /* (a great beast's hunt at its village, a giant beyond a dungeon's lair: watched from the town or the camp, iq-m5-277) */

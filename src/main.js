@@ -1064,9 +1064,9 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       if (ride) o.ride = ride;      // met by coach (iq-m5-196)
       forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}, card: card || null}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
     /* test harness: a great beast's hunt on a battlefield (iq-m5-277): __iq.testBeast('dragon', 'bf_cliff', 'cinder', 6) */
-    testBeast: async (kind, map, region, n) => { const {KINDS, TIERS} = await import('./sim/beastdata.js'), K = KINDS[kind]; if (!K) return null; const names = Object.keys(guild.heroes), lv = TIERS[K.tier].lv;
+    testBeast: async (kind, map, region, n, wx, seed) => { const {KINDS, TIERS} = await import('./sim/beastdata.js'), K = KINDS[kind]; if (!K) return null; const names = Object.keys(guild.heroes), lv = TIERS[K.tier].lv;
       const party = Array.from({length: Math.max(1, n || 4)}, (_, i) => { const nm = names[i % names.length], h = guild.heroes[nm]; return {name: i < names.length ? nm : nm + ' ' + (i + 1), cls: h.cls, lv, gear: {}}; });
-      const o = {seed: 2770 + kind.length*31 + (map || '').length, id: 'beasthunt', map: map || K.fields[0], land: {terrain: 'farm', region: region || K.homes[0]}, level: lv, party, luck: 0, grade: TIERS[K.tier].grade, noMatch: true, foes: [{kind: 'wb_' + kind, n: 1, at: 'set'}], vars: {hero: party[0].name}, title: 'A GREAT BEAST AT BAY', sub: K.name};
+      const o = {seed: seed != null ? seed : 2770 + kind.length*31 + (map || '').length, id: 'beasthunt', map: map || K.fields[0], land: {terrain: 'farm', region: region || K.homes[0], beast: kind, wx: wx || 'clear'}, level: lv, party, luck: 0, grade: TIERS[K.tier].grade, noMatch: true, foes: [{kind: 'wb_' + kind, n: 1, at: 'set'}], vars: {hero: party[0].name}, title: 'A GREAT BEAST AT BAY', sub: K.name};
       forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
     /* test harness: play one of the places' own scenes now (iq-m5-043): __iq.testPlaceScene('seam', {branch: 'breach'}), */
     /* ('longhunt'), ('lists'), ('legend', {id: 'rm-wyrm', branch: 'beast'}); shown as if the Company were in its town */

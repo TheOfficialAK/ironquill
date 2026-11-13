@@ -2130,6 +2130,87 @@ Object.assign(MODELS, {
     for (let k = 0; k < 5; k++) s.push(cone(.35 + k*.33, 1.92, .04, 0, 6, 18 - (k % 3)*3, 'ice', {noLine: true}));
     s.push(ell(1, 1.75, 0, .9, .24, 3, 'snow', {noLine: true}));
     return {w: 2, h: 2, solids: s}; },
+  // ---- the great beasts' own spoor on their battlefields (iq-m5-277, sim/battlefield.js SPOOR): what each kind leaves
+  // where it lies up, so no two beasts' grounds read alike. Every piece a solid with its own shadow, lit by the sun.
+  // the Thornback's wallow (2x2): a churned mud hollow with standing water in its bottom, a rubbing stump plastered with
+  // mud and stripped of its bark, shed quills driven into the ground round it
+  wallow: (v) => { const s = [], h = (a, b) => hh(a, b, 770 + v);
+    s.push(ell(1, 1.05, 0, .92, .78, 1.3, 'peat', {noShadow: true, keep: 1}), ell(1.05, 1.1, .9, .52, .4, .5, 'dwater', {noLine: true, noShadow: true}));
+    for (let k = 0; k < 9; k++){ const a = k/9*6.283 + h(k, 1), r = .78 + h(k, 2)*.12; s.push(ell(1 + Math.cos(a)*r, 1.05 + Math.sin(a)*r*.85, .6, .14 + h(k, 3)*.08, .1, 1.4 + h(k, 4)*1.2, k % 3 ? 'earth' : 'spoil', {noLine: true})); }      // the churned rim, trotter-deep
+    s.push(cyl(.32, .3, .16, 0, 15, 'char'), box(.15, .14, 0, .49, .46, 7, 'peat', {noLine: true}), ell(.32, .3, 15, .17, .17, 1.4, 'newwood'));      // the rubbing stump, its bark gone, mud to the knee
+    for (let k = 0; k < 4; k++) s.push(rod([.18 + k*.09, .44, 8 + k*1.6], [.12 + k*.1, .62, 1], .5, 'bark', {noLine: true}));      // torn bark hanging
+    for (let k = 0; k < 7; k++){ const x = .2 + h(k, 5)*1.6, y = .2 + h(k, 6)*1.6; if (Math.hypot(x - 1, y - 1.05) < .7) continue; s.push(rod([x, y, 0], [x + (h(k, 7) - .5)*.18, y - .06, 9 + h(k, 8)*5], .45, 'bone', {noLine: true}), cone(x + (h(k, 7) - .5)*.18, y - .06, .03, .005, 9 + h(k, 8)*5, 12 + h(k, 8)*5, 'soot', {noLine: true})); }      // quills, banded pale, their black points up
+    return {w: 2, h: 2, solids: s}; },
+  // Greymaw's lie-up (2x2): bracken flattened under an overhang of rock, a deer's carcass picked to the ribs, gnawed long
+  // bones and tufts of grey fur caught on the stones
+  wolfden: (v) => { const s = [], h = (a, b) => hh(a, b, 780 + v);
+    s.push(ell(.45, .3, 0, .5, .32, 13, 'rstone2'), ell(.6, .22, 13, .42, .26, 4, 'moss', {noLine: true}), ell(1.05, 1.05, 0, .82, .7, 1.4, 'autumn', {noShadow: true, noLine: true}));      // the overhang and the flattened bed
+    s.push(rod([.7, 1.3, 3], [1.6, 1.15, 3.4], 1.1, 'bone'), sph(1.68, 1.12, 3.6, 2.2, 'bone'), ell(1.82, 1.1, 2.6, .12, .07, 1.2, 'bone'));      // the spine and the skull
+    for (let k = 0; k < 6; k++){ const x = .82 + k*.13; for (const sg of [-1, 1]) s.push(rod([x, 1.26 - k*.02, 3.2], [x + .03, 1.26 - k*.02 + sg*.2, 7 - k*.4], .55, 'bone', {noLine: true}), rod([x + .03, 1.26 - k*.02 + sg*.2, 7 - k*.4], [x + .05, 1.26 - k*.02 + sg*.28, 1.5], .45, 'bone', {noLine: true})); }      // the ribs, arched and broken
+    for (let k = 0; k < 4; k++){ const x = .3 + h(k, 1)*1.4, y = .9 + h(k, 2)*.9; s.push(rod([x, y, .8], [x + .3*(h(k, 3) - .5), y + .2, .8], .9, 'bone'), sph(x, y, 1, 1.2, 'bone', {noLine: true})); }      // gnawed long bones
+    for (let k = 0; k < 5; k++) s.push(ell(.25 + h(k, 4)*1.5, .6 + h(k, 5)*1.2, .8, .07, .05, 1.2, 'grey', {noLine: true}));      // fur caught on the stones
+    return {w: 2, h: 2, solids: s}; },
+  // the Mirecoil's shed skin (3x1): a whole skin it sloughed, papery and pale, lying in loops along the ground with the
+  // ghost of its fin-crest along the back
+  shedskin: (v) => { const s = [], n = 22;
+    for (let k = 0; k < n; k++){ const t = k/(n - 1), x = .15 + t*2.7, y = .5 + Math.sin(t*9.4 + v)*.26, r = .17 - t*.1; s.push(ell(x, y, r*7, .1, r, r*7.5, k % 4 ? 'cream' : 'lime', {noLine: k % 4 !== 0}));
+      if (k % 2 === 0 && k < n - 3) s.push(cone(x, y - .02, .04, .005, r*13, r*13 + 3.4, 'ochre', {noLine: true})); }
+    s.push(ell(.12, .5 + Math.sin(v)*.26, 1.6, .16, .16, 1.7, 'cream'), sph(.06, .5 + Math.sin(v)*.26, 2.2, .7, 'soot', {noLine: true}));      // the head's empty mask, its eye a hole
+    return {w: 3, h: 1, solids: s}; },
+  // the Rimehorn's bed (2x2): a hollow trampled in the snow where it lay, tufts of its shaggy coat, a birch snapped off
+  // and stripped where it rubbed its tusks, the bark rimed
+  mammothbed: (v) => { const s = [], h = (a, b) => hh(a, b, 790 + v);
+    s.push(ell(1, 1, 0, .9, .8, 1.2, 'snow', {noShadow: true, keep: 1}), ell(1.05, 1.02, .6, .58, .5, .7, 'rime', {noLine: true, noShadow: true}));
+    for (let k = 0; k < 10; k++){ const a = k/10*6.283 + h(k, 1)*.4; s.push(ell(1 + Math.cos(a)*.86, 1 + Math.sin(a)*.76, .6, .16, .12, 2.6 + h(k, 2)*1.5, 'snow', {noLine: true})); }      // the trampled rim
+    for (let k = 0; k < 5; k++) s.push(ell(.6 + h(k, 3)*.9, .6 + h(k, 4)*.9, 1, .09, .06, 1.6, 'chestnut', {noLine: true}));      // tufts of its coat
+    s.push(cyl(1.7, .3, .1, 0, 13, 'birch'), cone(1.7, .3, .1, .02, 13, 15, 'newwood', {noLine: true}), rod([1.7, .42, 3], [.9, .4, 2.5], 2.4, 'birch'));      // the snapped birch, its top fallen
+    for (const [x, z] of [[1.2, 3], [1.05, 3]]) s.push(rod([x, .4, z], [x - .1, .14, z + 6], .5, 'bark', {noLine: true}));
+    for (let k = 0; k < 3; k++) s.push(box(1.62 + k*.03, .2, 4 + k*3, 1.66 + k*.03, .24, 6.5 + k*3, 'rime', {noLine: true}));      // tusk gouges in the trunk, rimed
+    return {w: 2, h: 2, solids: s}; },
+  // the gryphon's eyrie (2x2): a stack of broken rock with a great nest of branches on its top, bones and a horse's ribs
+  // in the twigs, a long flight feather fallen against the stone
+  eyrie: (v) => { const s = [], h = (a, b) => hh(a, b, 800 + v);
+    s.push(ell(1, 1, 0, .8, .72, 34, 'rstone3'), ell(.82, .84, 18, .52, .42, 18, 'rstone'), ell(1.22, 1.26, 6, .5, .4, 12, 'rstone2'), ell(1.05, .9, 30, .5, .44, 4, 'lichen', {noLine: true}));      // the stack, twice a man's height
+    for (let k = 0; k < 16; k++){ const a = k/16*6.283, a2 = a + .9 + h(k, 1); s.push(rod([1 + Math.cos(a)*.62, 1 + Math.sin(a)*.56, 33 + (k % 3)], [1 + Math.cos(a2)*.62, 1 + Math.sin(a2)*.56, 35 + (k % 2)*2], 1.1, k % 2 ? 'bark' : 'osier', {noLine: true})); }      // the nest's rim of branches
+    s.push(ell(1, 1, 33.5, .5, .44, 2.2, 'straw', {noLine: true}), sph(.9, .95, 36, 1.8, 'pale'), sph(1.12, 1.06, 35.8, 1.6, 'cream'));      // its lining and two eggs
+    for (let k = 0; k < 3; k++) s.push(rod([.5 + k*.2, .6, 35], [.62 + k*.2, .8, 38], .7, 'bone', {noLine: true}));      // a horse's ribs in the twigs
+    s.push(rod([1.7, 1.6, 0], [1.5, 1.45, 14], .6, 'cream'), ell(1.6, 1.52, 7, .1, .05, 6, 'pale', {noLine: true}), ell(1.62, 1.54, 4, .07, .04, 2.6, 'soot', {noLine: true}));      // a flight feather, barred dark at its tip
+    return {w: 2, h: 2, solids: s}; },
+  // the Wealdfather's ring (2x2): a fairy ring of pale toadstools in deep moss, and in it a shed crown of antler-boughs
+  // still in leaf
+  stagring: (v) => { const s = [ell(1, 1, 0, .95, .9, .9, 'moss', {noShadow: true, noLine: true})], h = (a, b) => hh(a, b, 810 + v);
+    for (let k = 0; k < 11; k++){ const a = k/11*6.283 + h(k, 1)*.2, x = 1 + Math.cos(a)*.78, y = 1 + Math.sin(a)*.7, H = 2.4 + h(k, 2)*2.4;
+      s.push(cyl(x, y, .03, 0, H, 'cream', {noLine: true}), ell(x, y, H, .08, .07, 1.2, k % 3 ? 'fungus' : 'red')); }
+    const br = [[[.6, 1.1, 1.5], [1.3, .95, 2.5]], [[1.3, .95, 2.5], [1.5, .7, 7]], [[1.3, .95, 2.5], [1.55, 1.2, 8]], [[1.0, 1.02, 2], [.9, .72, 6]], [[1.45, .78, 5.5], [1.7, .6, 9]], [[1.5, 1.15, 6], [1.3, 1.35, 9.5]]];
+    for (const [p, q] of br) s.push(rod(p, q, 1.1, 'bark'));      // the shed crown, lying on its side
+    for (const [x, y, z] of [[1.7, .6, 9.5], [1.3, 1.35, 10], [.9, .72, 6.5], [1.55, 1.2, 8.5]]) s.push(ell(x, y, z, .14, .12, 2.2, 'wealdleaf', {noLine: true}));
+    return {w: 2, h: 2, solids: s}; },
+  // an ash vent (1x1): a cracked crust of cooled ash heaved into a mound, the fire showing in its splits and a thread of
+  // smoke going up; the Cinder Behemoth's and the dragon's ground
+  ashvent: (v) => { const s = [ell(.5, .5, 0, .46, .42, 5.4, 'basalt'), ell(.5, .5, 4.6, .3, .26, 1.6, 'ash', {noLine: true})];
+    for (let k = 0; k < 3; k++){ const a = k*2.1 + v, c = Math.cos(a), sn = Math.sin(a); s.push(obox([.5 + c*.16, .5 + sn*.16, 5], [c, sn, 0], [-sn, c, 0], [0, 0, 1], .2*K, .02*K, .6, 'ember', {noLine: true, noShadow: true})); }
+    s.push(cone(.5, .5, .06, .01, 5.2, 7.4, 'fire', {noLine: true, noShadow: true}));
+    return {w: 1, h: 1, solids: s, chim: [[.5, .5, 6, 1]]}; },
+  // the dragon's hoard (2x2): coin heaped in drifts, a chest burst open, a crown and a helm, a shield melted at its rim,
+  // a sword stood in the gold and the skull of someone who came for it
+  hoard: (v) => { const s = [], h = (a, b) => hh(a, b, 820 + v);
+    s.push(ell(1, 1.05, 0, .88, .74, 5, 'gold'), ell(.7, .8, 3, .44, .36, 4, 'gold'), ell(1.35, 1.25, 2, .42, .34, 3.6, 'gold'));      // the drifts of coin
+    for (let k = 0; k < 14; k++) s.push(ell(.2 + h(k, 1)*1.6, .25 + h(k, 2)*1.5, .4, .04, .035, .4, 'gold', {noLine: true}));      // coins spilled about
+    s.push(box(1.2, .22, 0, 1.75, .6, 6, 'oak'), box(1.18, .2, 2.6, 1.77, .62, 3.4, 'iron', {noLine: true}), box(1.22, .22, 6, 1.73, .3, 13, 'oak'), ell(1.48, .42, 6, .22, .14, 1.6, 'gold', {noLine: true}));      // the chest, its lid thrown back
+    s.push(cyl(.66, .76, .1, 7, 9, 'gold'), ...[0, 1, 2, 3, 4].map(k => cone(.66 + Math.cos(k*1.26)*.09, .76 + Math.sin(k*1.26)*.08, .025, .005, 9, 11, 'gold', {noLine: true})), sph(.66 + .1, .76, 9.2, .6, 'red', {noLine: true}));      // a crown
+    s.push(sph(1.38, 1.3, 6.6, 2.4, 'steel'), box(1.32, 1.42, 4.6, 1.44, 1.48, 6.2, 'soot', {noLine: true}));      // a helm, its visor dark
+    s.push(ell(.42, 1.42, 3.4, .3, .06, 3.6, 'crimson'), ell(.42, 1.39, 3.4, .1, .04, 1, 'gold', {noLine: true}), ell(.42, 1.46, .8, .24, .05, 1, 'soot', {noLine: true}));      // a shield, its foot melted black
+    s.push(rod([1.02, 1.0, 4], [1.0, .98, 18], .5, 'steel'), box(.96, .94, 15, 1.06, 1.04, 15.8, 'gold', {noLine: true}));      // a sword stood in the gold
+    s.push(sph(.4, .4, 1.6, 1.8, 'bone'), sph(.36, .48, 1.6, .5, 'soot', {noLine: true}));
+    return {w: 2, h: 2, solids: s}; },
+  // what the fire left (2x1): a knight and his horse burned where they stood, the horse's ribs black, a scorched shield
+  // and a helm run out of shape, ash round them in a fan away from where the fire came from
+  charbones: (v) => { const s = [ell(1, .55, 0, .95, .42, .6, 'ash', {noShadow: true, noLine: true})];
+    s.push(rod([.3, .5, 4], [1.5, .48, 4.4], 1.2, 'char'), ell(1.7, .45, 3.6, .22, .1, 2.2, 'char'), sph(1.86, .44, 3.4, .5, 'soot', {noLine: true}));      // the horse's spine and skull
+    for (let k = 0; k < 7; k++){ const x = .45 + k*.14; s.push(rod([x, .5, 4.2], [x + .02, .74, 8 - k*.35], .6, 'char', {noLine: true}), rod([x + .02, .74, 8 - k*.35], [x + .03, .82, 1], .5, k % 2 ? 'soot' : 'char', {noLine: true})); }
+    s.push(ell(.5, .2, 1.4, .22, .06, 2.4, 'soot'), ell(.5, .2, 1.6, .07, .03, .8, 'rust', {noLine: true}), sph(1.25, .22, 1.8, 1.9, 'iron'), ell(1.25, .22, .8, .16, .12, .6, 'iron', {noLine: true}));      // the shield, the melted helm
+    for (const x of [.2, .9, 1.5]) s.push(rod([x, .82, .5], [x + .2, .9, .5], .7, 'bone', {noLine: true}));
+    return {w: 2, h: 1, solids: s}; },
   // a fern (1x1): fronds arching out from a crown, chest-high in the Deepweald's shade
   fern: (v) => { const s = []; const n = 8 + (v & 3);
     for (let k = 0; k < n; k++){ const a = k/n*Math.PI*2 + v*.4, L = .34 + (k % 3)*.05, x = .5 + Math.cos(a)*L, y = .5 + Math.sin(a)*L*.8;

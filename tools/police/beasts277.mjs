@@ -84,7 +84,15 @@ export async function world(){
     if (Rp.ways < FD.FIELD.ways || Rp.waysReached < Rp.ways) err(`${map} in ${region} has ${Rp.waysReached} of ${Rp.ways} ways in walkable, fewer than ${FD.FIELD.ways}.`);
     if (Rp.cover < 80) err(`${map} in ${region} has little cover (${Rp.cover} cells of rock, wall or wreckage beside open ground).`);
     if (Rp.solid < 30) err(`${map} in ${region} is close to a plain field (${Rp.solid} things on it).`); }
-  if (!out.length) out.push(F('info', AREA, `${n} battlefields built (${FD.FIELD_MAPS.size} kinds in six countries): large, walkable, three ways in or more, with cover`));
+  // never a reused layout (the user's standing rule of 13 Nov): the same kind of field for four hunts is laid four ways;
+  // and every beast's own spoor lies on every field it is fought on, so no two beasts' grounds read alike
+  const BD = await imp('src/sim/beastdata.js'); let worst = 0;
+  for (const [k, K] of Object.entries(BD.KINDS)) for (const map of K.fields){ const ds = [0, 1, 2, 3].map(s => FD.buildField(2770 + s*131, map, {region: K.homes[s % K.homes.length], terrain: 'farm', beast: k, wx: ['clear', 'rain', 'storm', 'fog'][s]}));
+    for (let i = 0; i < ds.length; i++) for (let j = i + 1; j < ds.length; j++){ const L = FD.fieldLikeness(ds[i], ds[j]); worst = Math.max(worst, L); if (L > .8) err(`${K.name}'s ${map}: two hunts laid nearly alike (${Math.round(L*100)}% the same ground).`); }
+    for (const [t] of FD.SPOOR[k].main) if (ds.some(d => !d.objs.some(o => o.type === t))) err(`${K.name}'s ${map}: its own spoor (${t}) is missing from a field.`);
+    for (const d of ds){ const Rp = FD.fieldReport(d); if (!Rp.toBeast || Rp.waysReached < Rp.ways || Rp.open < FD.FIELD.open || Rp.cover < 80) err(`${K.name}'s ${map} (${d.wx}) is not a fair field: ${JSON.stringify(Rp)}.`); } }
+  for (const k of Object.keys(BD.KINDS)) if (!FD.SPOOR[k]) err(`${BD.KINDS[k].name} leaves no spoor of its own on its battlefields.`);
+  if (!out.length) out.push(F('info', AREA, `${n} battlefields built (${FD.FIELD_MAPS.size} kinds in six countries): large, walkable, three ways in or more, with cover; every beast's fields laid four ways (at most ${Math.round(worst*100)}% alike) with its own spoor`));
   return out; }
 
 export async function determinism(){

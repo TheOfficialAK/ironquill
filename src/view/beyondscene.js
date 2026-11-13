@@ -5,6 +5,7 @@ import { hashSeed } from '../sim/rng.js';
 import { resolveScene } from '../sim/run.js';
 import { SCENES } from '../sim/scene.js';
 import { BEYOND, BEYOND_TITLE as TITLE } from '../sim/beyond.js';
+import { KINDS } from '../sim/beastdata.js';      // (a rival's hunt fought on the beast's own ground, iq-m5-277)
 /* the scene's options for a note: its foes at k of their usual strength */
 function optsOf(e, k){
   const base = {seed: hashSeed('beyond', e.id, e.seed >>> 0, Math.round(k*100)), level: e.lv || 1, grade: e.grade || 1, party: e.party, luck: e.won ? 1 : -1, night: !!e.night, land: e.land || null, title: TITLE[e.kind] || (e.kind === 'finder' ? 'A RUN WITH ANOTHER GUILD' : 'BEYOND THE DUNGEON'), sub: e.sub || null, foeK: Math.round(k*100)/100,
@@ -16,7 +17,7 @@ function optsOf(e, k){
     vars: Object.assign(base.vars, {rival: e.byName || ''})});
   // the great beasts (iq-m5-277, sim/beasts.js): a beast falling on a village (its watch can only get the people clear), or
   // another guild's hunt; fought at the beast's own strength, so the ladder steps it until the fight ends as it did
-  if (e.kind === 'beast' || e.kind === 'beasthunt') return Object.assign(base, {id: e.kind === 'beast' ? 'beyond_beast' : 'beyond_beasthunt', map: e.kind === 'beast' ? 'bf_burnt' : 'bf_clearing', noMatch: true, branch: null,
+  if (e.kind === 'beast' || e.kind === 'beasthunt') return Object.assign(base, {id: e.kind === 'beast' ? 'beyond_beast' : 'beyond_beasthunt', map: e.kind === 'beast' ? 'bf_burnt' : (KINDS[e.beast] && KINDS[e.beast].fields[(e.seed >>> 0) % KINDS[e.beast].fields.length]) || 'bf_clearing', land: Object.assign({}, e.land || {}, {beast: e.beast}), noMatch: true, branch: null,
     foes: [{kind: 'wb_' + e.beast, n: 1, at: 'set'}], vars: Object.assign(base.vars, {rival: e.rival || ''})});
   return Object.assign(base, {id: 'beyond_cultraid', foes: foes('beyond_cultraid'), branch: e.won ? 'ok' : 'bad'});
 }
