@@ -124,9 +124,13 @@ export class Cloud {
     this.leaseRef = doc(this.db, 'guilds', u.uid, 'lanes', 'lease');
     this.backupRef = doc(this.db, 'guilds', u.uid, 'lanes', 'run_backup');
     let first = true;
-    this.unsubs.push(onSnapshot(this.runRef, s => {
+    // (iq-m5-279) metadata changes too: with the cache on the device, a server answer that matches the cached save is a
+    // change of metadata only (fromCache true to false), which the listener is never told of without this, so a device
+    // whose cache already held the cloud's save waited for ever: no green light, no pushes, no launch wipe, no NEW GAME
+    this.unsubs.push(onSnapshot(this.runRef, {includeMetadataChanges: true}, s => {
       if (s.metadata.hasPendingWrites) return;                    // our own write echo
       if (s.metadata.fromCache && first && navigator.onLine) return; // wait for the server's answer before trusting it
+      if (!first && s.metadata.fromCache) return;                   // (iq-m5-279) later cache-only echoes change nothing
       // (the save unpacked first; a read that fails never counts as an empty cloud: read again in a few seconds)
       const seq = ++this.readSeq, data = s.exists() ? s.data() : null;
       const take = R => { if (seq !== this.readSeq) return; this.remote = R; if (first){ first = false; this.firstRead(); } };
