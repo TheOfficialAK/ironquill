@@ -385,6 +385,26 @@ export const TOPICS = [
     ex: L(['lost|gloomy|How bad is it?', 'Bad enough. The masons say a day or two.'], ['held|triumphant|Did you see them run?', 'Right back through the gate they broke.'],
       ['lost|tense|Do we ride on {rival}?', 'Within three days, if we want back what they took.']),
     house: L('Mind the broken boards by the gate. The masons are on it.', 'Sweep the ash before it\'s trodden through the hall.', 'The scorch on the doors will scrub off. Mostly.')},
+  /* (iq-m5-276, the user, 13 Nov: every hall its own) the hall the warband broke into, talked over by its kind: a raiders'
+     hall of spoil-poles, a merchants' of bales and a counting table, a builders' with its mason's yard, a hall of victory
+     stones; and the war table in the War Room while a raid is planned */
+  {id: 'war_hall', feat: ['iq-m5-276'], where: 'hall,town,camp', w: .9,
+    live: g => { const W = g.realm && g.realm.war, l = W && (W.log || []).filter(x => x.ours && x.ways).slice(-1)[0]; if (!l || day(g) - (l.day || 0) > 4) return null; return {k: l.ways, rival: l.name}; },
+    say: L('raider|wry|Skulls and spoil-poles in their yard. Charming people, {rival}.', 'raider|tense|Stakes all round the gate of {rival}. They expect trouble, that lot.', 'raider|Their great hall had a fire trench down the middle. Smoke everywhere.',
+      'trader|wry|Bales and scales in the yard of {rival}. More warehouse than hall.', 'trader|merry|A counting table at the head of their hall. Gold on the cloth and everything.', 'trader|They weigh everything at {rival}. Even their guards, I bet.',
+      'builder|Half-carved stone everywhere at {rival}. They never stop building.', 'builder|wry|A little model of a keep in their great hall. Proud of their walls, {rival}.', 'builder|Their yard was all banker stones and chippings. Mind your ankles.',
+      'glory|wry|Victory stones in the yard of {rival}. Every one a boast.', 'glory|A high seat under a canopy at {rival}. Like a king\'s.', 'glory|tense|Laurels on every wall at {rival}. They\'ll want their pride back.'),
+    ex: L(['raider|What did their hall look like inside?', 'Like a war camp with a roof on.'], ['trader|wry|Did you see their counting table?', 'Saw it. Didn\'t have time to count it.'],
+      ['builder|Their walls were good stone, weren\'t they?', 'Better than ours in places. Don\'t tell the masons.'], ['glory|Did you read the stones in their yard?', 'Enough to know they think a lot of themselves.']),
+    folk: L('They say the hall of {rival} looks nothing like yours. Every guild builds its own way.'),
+    keeper: L('Never been inside a guild hall but my own tavern. What\'s theirs like?')},
+  {id: 'war_table', feat: ['iq-m5-276'], where: 'hall', w: .8,
+    live: g => { const W = g.realm && g.realm.war; if (!W || ((g.rooms || {}).maproom || 0) < 4) return null; const t = g.clock || 0, S = Object.values(W.scouts || {}).find(s => !s.ready || t - s.seen < 1800); if (!W.band && !S) return null; return {k: W.band ? 'ride' : 'plan'}; },
+    say: L('plan|The Steward\'s moved the pins on the war table three times today.', 'plan|tense|Their hall in little on the table. It looks smaller than it will be.', 'plan|wry|The captains have worn a groove round that table.',
+      'ride|tense|The war table\'s still lit. The pins haven\'t moved since they rode.', 'ride|The Steward keeps tracing the road with his finger.'),
+    ex: L(['plan|What are they planning in the War Room?', 'Somebody\'s hall. Don\'t ask whose.'], ['plan|wry|Can we look at the model?', 'Touch a pin and the Steward will have your hand.'],
+      ['ride|Any word from the warband?', 'The table says they\'re on the road. That\'s all it says.']),
+    house: L('Don\'t dust the war table. The Steward knows where every pin goes.', 'Candles for the War Room again. They\'re up all night with the map.')},
   /* the Guild's Annals (iq-m5-266): a new page written as the month ends, talked over for a few days */
   {id: 'annals', feat: ['iq-m5-266'], where: 'hall,town,camp', w: .8,
     live: g => { const P = ((g.realm && g.realm.annals) || {}).pages || [], p = P[P.length - 1]; if (!p || p.recon || day(g) - (p.to || 0) > 3) return null; const good = (p.lines || []).some(l => /fell|beaten off|rose to rank|slain at last/.test(l)), hurt = (p.lines || []).some(l => /gravely wounded|got away with/.test(l));
@@ -760,7 +780,9 @@ TOPICS.push(
 export const WAR_SAY = {in: L('Quiet now. Masks up.', 'Through the gate, keep low.', 'Not a word till we\'re at the vault.', 'In. Stay together.', 'Mind the yard. Watch the windows.'),
   door: L('Put your backs into it!', 'Again! It\'s giving!', 'Hurry, they\'ll hear this.', 'Break it before the bells go.'),
   sack: L('Got it! Out, out!', 'Full sack. Run!', 'That\'s ours now. Go!', 'Grab and go, no heroics.'),
-  out: L('Back to the gate! Now!', 'Fall back, we\'re done here!', 'Out, before they wake the rest!', 'Leave it. Run!')};      // (iq-m5-276)
+  out: L('Back to the gate! Now!', 'Fall back, we\'re done here!', 'Out, before they wake the rest!', 'Leave it. Run!'),
+  look_raider: L('Mind the stakes.', 'Spoil-poles. Lovely.', 'Keep clear of that fire trench.'), look_trader: L('Bales everywhere. Stay low.', 'Their counting table. Leave it.', 'Past the scales, quick.'),
+  look_builder: L('Watch the stone chips, they crunch.', 'Round the mason\'s yard.', 'Good walls. Shame about the gate.'), look_glory: L('Past the victory stones.', 'Their high seat. Don\'t touch it.', 'Laurels everywhere. Mind the banners.')};      // (iq-m5-276; look_*: the hall's own kind, sim/rivalhall.js)
 export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! They\'re at the gate!', 'Not past this gate, you won\'t.', 'Ring the bell! Raiders!', 'Hold here. Make them pay for every step.'),
   fall: L('Back to the hall! I\'ve done what I can.', 'I\'m spent. Falling back!', 'To the great hall. Hold them, the rest of you!', 'That\'s all I have. Back, back!', 'Leave them to the heroes now.')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
@@ -799,13 +821,13 @@ export const FEATURES = {
   'iq-m5-266': {what: 'Charter presets and the Guild\'s Annals: a new page of the Annals, a new Charter', topics: ['annals', 'charter_preset']},
   'iq-m5-273': {what: 'the trades\' goods on show in their rooms', topics: ['displays']},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
-  'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath'], wall: ['raided_by', 'beat_raid']}
+  'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table'], wall: ['raided_by', 'beat_raid']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],
-  war_walls: [{k: 'raising'}, {k: 'done'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],
+  war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
   own_place: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, inn: 'the Red Fox', Inn: 'The Red Fox', tavern: 'the Bell', place: 'Saltmere', lay: 'ring'})),
   annals: ['proud', 'hard', 'quiet'].map(k => ({k, month: 'Highsun, Year 1137'})), charter_preset: ['bold', 'careful', 'rich', 'rank', 'hands'].map(k => ({k})),

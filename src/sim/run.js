@@ -3389,6 +3389,7 @@ export function raidStep(run){
   if (R.endT > 0){ R.endT -= DT; if (R.endT <= 0) finishRaid(run); return; }
   const heroes = standing(run), raiders = run.foes.filter(f => f.alive);
   if (R.ours && !R.saidIn && raiders.length){ R.saidIn = true; warSay(run, raiders[0], 'in'); }
+  if (R.ours && !R.saidLook && run.t > 8 && raiders.length > 1 && run.d.look){ R.saidLook = true; warSay(run, raiders[1], 'look_' + run.d.look.ways); }      // (their hall's own kind, iq-m5-276)
   if (raiders.length && run.br && !run.noTalk) raidTalk(run, heroes, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); });      // the defenders' shouts (sim/talk.js, iq-m5-202; the raid's banter stream only)
   // the alarm: a guard on post makes a perception check now and then (Vigilant guards are sharper); a raider seen by a
   // hero at home (or heard close by through a wall or a window: the Guild Quarter's houses stand apart) raises it; so does the first blow; the ward (Warded vault and up) raised it the moment they came in

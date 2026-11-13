@@ -269,7 +269,7 @@ export function settleWar(g){
   const W = fixWar(g), B = W.band; if (!B) return null; W.band = null;
   const q = rivalById(g, B.by), res = B.result, RL = g.realm, gr = gradeOfLevel(guildLevel(g)), r = rng(hashSeed('warend', B.at | 0, RL.seed)), t = g.clock || 0;
   const carried = res.carried || 0, won = carried > 0, k = Math.min(1, (res.share || 0)*1.5), fell = new Set((res.fallen || []).map(f => f.name).concat((res.sealed || []).map(f => f.name)));
-  const out = {day: dayNo(g), at: B.at, by: B.by, name: B.name, col: B.cols[0], ours: true, won, names: B.names.slice(), fell: [...fell].filter(n => g.heroes[n]), gold: 0, items: [], trophy: null, relic: null, renown: 0, back: null, report: B.report};
+  const out = {day: dayNo(g), at: B.at, by: B.by, name: B.name, col: B.cols[0], ours: true, ways: (B.inputs && B.inputs.look && B.inputs.look.ways) || null, won, names: B.names.slice(), fell: [...fell].filter(n => g.heroes[n]), gold: 0, items: [], trophy: null, relic: null, renown: 0, back: null, report: B.report};
   // the wounded mend within a day (the user's rule, 28 Oct); nobody is lost
   for (const n of out.fell){ const h = g.heroes[n]; h.injuredUntil = Math.max(h.injuredUntil || 0, t + (.5 + r()*.5)*DAY*[1, .8, .65, .5, .45, .4][(g.rooms || {}).infirmary || 0]); }
   // what they learned: a fifth of a contract's worth, more for a win
