@@ -800,12 +800,14 @@ export class WorldView {
       const wk = p.light === 'candle' && !p.off ? wickTips(spriteOf(p.type), x, p.type.startsWith('f_') ? y : y + 6, p.flip) : null;      // its candles' flames, on their wicks
       if (wk && wk.length) flames.push({k: p.x + p.y - (p.type.startsWith('f_') && !p.solid ? .6 : 0), wk, seed: p.x*3});
       const lit = wk && wk.length ? () => { for (const [sx, sy, ww] of wk) candleFlame(g, sx, sy, ww, now, sx + p.x*3); } : null;
+      const FLc = p.light && !p.off && !wk && p.light !== 'candle' && p.light !== 'lamp' && p.light !== 'hearth' ? (flameOf(p.type) || {lift: 12}) : null;      /* (its fire in the depth order too, so a hero in front hides it; the bright pass redraws it only where nothing covers it, 13 Nov) */
+      const FLm = FLc ? () => { const fr = Math.floor(now*(8 + (p.x % 3)) + p.x); if (FLc.small){ spr(g, 'flame' + (fr & 1), x - 2, y0 - FLc.lift); spr(g, 'flame' + ((fr + 1) & 1), x + 2, y0 - FLc.lift + 1); } else spr(g, 'bflame' + (fr % 3), x, y0 - FLc.lift); } : null;
       if (p.type === 'f_rubble' && run.home){ const hv = (Math.floor(p.x)*73856093 ^ Math.floor(p.y)*19349663) >>> 0, sn = ['f_rubble', 'f_rocks', 'f_rubble', 'f_rock_moss', 'd_rubble'][hv % 5], fl = !!(hv & 8);      // (the ruin's fallen stones of more than one shape and either way about, iq-m5-116)
         add(p.x + p.y - .6, () => spr(g, sn, x, y, fl)); continue; }
       if (p.type === 'f_bunk' && run.where && !run.home){ const B = bunkAs(run.where); if (B){ const sn = B[(Math.floor(p.x) + Math.floor(p.y)) % B.length], k = giantK(run, sn); add(p.x + p.y, () => spr(g, sn, x, y, p.flip, k), boxOf(sn, x, y, k)); continue; } }      // (iq-m5-116; the audit: "neat bunks in tombs")
-      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = SEASON.month != null && d.map !== 'bivouac' && TREEY.has(p.type) ? seasonTree(spriteOf(p.type), SEASON.month, treeHash(p.x, p.y)) : spriteOf(p.type), k = giantK(run, p.type);      /* (a tree as the month has it, iq-m5-116; a giant's furniture at a giant's size, iq-m5-192) */ add(p.x + p.y - (flat ? .6 : 0), () => { spr(g, sn, x, y, p.flip, k); if (lit) lit(); }, flat ? null : boxOf(sn, x, y, k)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
+      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = SEASON.month != null && d.map !== 'bivouac' && TREEY.has(p.type) ? seasonTree(spriteOf(p.type), SEASON.month, treeHash(p.x, p.y)) : spriteOf(p.type), k = giantK(run, p.type);      /* (a tree as the month has it, iq-m5-116; a giant's furniture at a giant's size, iq-m5-192) */ add(p.x + p.y - (flat ? .6 : 0), () => { spr(g, sn, x, y, p.flip, k); if (lit) lit(); if (FLm) FLm(); }, flat ? null : boxOf(sn, x, y, k)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
       const name = p.type === 'irack_l' ? 'rack' : p.type, k = giantK(run, p.type);
-      add(p.x + p.y, () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); }, boxOf(name, x, y + 6, k));
+      add(p.x + p.y, () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); if (FLm) FLm(); }, boxOf(name, x, y + 6, k));
     }
     // the woods past a scene's edge (view/margin.js, iq-m5-116): in the depth order like any tree, only those on screen
     if (MG) for (const q of MG.trees){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); }
@@ -1143,22 +1145,27 @@ export class WorldView {
     for (const e of run.strangers || []){ if (!e.alive || !e.torch || e.downed || run.home) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x), H = this.held.get(e.id); if (exp[ci] && !vis[ci] && H && H.src) glow(g, H.src[0], H.src[1], 7, '255,190,110', .55); }      // another party's torch seen in the dark of a hall the party has left (iq-m5-110)
     for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y);
       glow(g, x, y - q.z - 3, q.light === 'hearth' ? 12 : 7, q.light === 'hearth' ? '255,150,60' : '255,210,130', q.light === 'candle' ? .4 : .6); }
+    const covers = (bx, x, y) => x >= bx[0] && x < bx[2] && y >= bx[1] && y < bx[3];
+    const bodyOver = (m, x, y) => !!(m && m.u && !m.u.art && x >= m.x - 8 && x < m.x + 8 && y >= m.y - 36 && y < m.y + 2);      /* (a person in front of a flame hides it: their body, not their reach, 13 Nov) */
     for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y), z = zOf(p.type);
       if (p.light === 'lamp'){ glow(g, x, y - z - 4, 7, '255,210,130', .6); continue; }
       if (p.light === 'hearth'){ glow(g, x, y - z, 12, '255,150,60', .45); continue; }
       if (p.light === 'candle') continue;      // (candles: below, each flame on its wick and only where nothing stands in front)
       else { const f = fire(p.x*3.1 + p.y*1.7), FL = flameOf(p.type) || {lift: 12}, lift = FL.lift, fr = Math.floor(now*(8 + (p.x % 3)) + p.x);
+        // (13 Nov, the user: "fire is always drawn on top of heroes"): bright again over the dark only where nothing drawn
+        // after it in the depth order (a hero, a pillar, a wall) covers the flame, as the candles do; else the sorted pass's own
+        if (D.some(([k, , bx, m]) => k > p.x + p.y + .001 && (bx ? (bx.many ? bx.many.some(b => b[4] > p.x + p.y + .001 && covers(b, x, y - lift - 4)) : covers(bx, x, y - lift - 4)) : bodyOver(m, x, y - lift - 4)))) continue;
         if (FL.small){ spr(g, 'flame' + (fr & 1), x - 2 + (f > 1.06 ? 1 : 0), y - lift); spr(g, 'flame' + ((fr + 1) & 1), x + 2, y - lift + 1); glow(g, x, y - lift - 3, 9*f, '255,160,70', .45*f); this.ember(x, y - lift - 6, .6); continue; }      // a cook's fire: small flames licking up under the pot
         spr(g, 'bflame' + (fr % 3), x + (f > 1.06 ? 1 : 0), y - lift - (f > 1.03 ? 1 : 0)); glow(g, x, y - lift - 7, 14*f, '255,160,70', .5*f); this.ember(x, y - lift - 12, 1.2); } }      // a brazier's flame rises from its bowl, a campfire's from the coals on the ground      // the flame rises out of the coals in the bowl
     // a candle's flame bright again over the dark, with its halo, where nothing drawn after it (a pillar, a wall, a hero)
     // covers its wick; one hidden stays as the sorted pass drew it, dimmed by the dark like what hides it
-    const covers = (bx, x, y) => x >= bx[0] && x < bx[2] && y >= bx[1] && y < bx[3];
     for (const F of flames) for (const [sx, sy, ww] of F.wk){ const tx = sx + ww/2, ty = sy - 2;
-      if (D.some(([k, , bx]) => k > F.k + .001 && bx && (bx.many ? bx.many.some(b => b[4] > F.k + .001 && covers(b, tx, ty)) : covers(bx, tx, ty)))) continue;
+      if (D.some(([k, , bx, m]) => k > F.k + .001 && (bx ? (bx.many ? bx.many.some(b => b[4] > F.k + .001 && covers(b, tx, ty)) : covers(bx, tx, ty)) : bodyOver(m, tx, ty)))) continue;
       candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, 5, '255,190,90', .55); }
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     drawCampGlow(run, S, g, now, (x, y, n) => this.ember(x, y, n));
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
+      if (D.some(([k, , , m]) => k > dc.c + dc.r + 1.02 && bodyOver(m, fx, fy - 4))) continue;      /* (a wall torch's flame behind someone standing in front of it stays hidden, 13 Nov) */
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame
       spr(g, 'flame' + (Math.floor(now*(6 + (dc.c % 4)) + dc.c) & 1), fx + lean + (f > 1.08 ? 1 : f < .93 ? -1 : 0), fy - (f > 1.04 ? 1 : 0)); glow(g, fx, fy - 3, 9*f, '255,170,80', .5*f); this.ember(fx, fy - 5, .5); }
     for (const dr of run.drops) if (!dr.taken && FLOOR_RAR[dr.rar]){ const [x, y] = S(dr.x, dr.y); drawBeam(g, dr, x, y, now); }      // a beam by rarity from rare up (view/floorloot.js, iq-m5-158)
