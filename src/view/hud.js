@@ -2390,7 +2390,7 @@ export class Hud {
   /* SETTINGS (iq-m5-203; the user, 11 Nov): how long the screen stays lit untouched before the screensaver, and whether the
      phone may lock itself after an hour in it; kept in the save (view/saver.js settingsOf) */
   settingsSheet(g, x, y, w, h){ const G = this.guild, S = settingsOf(G), save = () => { this.onGuild && this.onGuild(); }; let ly = y + 2;
-    const para = (t, col, tip) => { const L = wrap(t, w - 20); L.forEach((l, i) => T(g, l, x + 10, ly + i*10, col)); if (tip) this.tipHit(x + 8, ly - 2, w - 16, L.length*10 + 2, tip); ly += L.length*10 + 4; };
+    const M = this.modal || {}, para = (t, col, tip) => { if (M._settingsTight) return; const L = wrap(t, w - 20);      /* (13 Nov: past the room it has, SETTINGS keeps its switches and drops the lines under them, which their tips hold too) */ L.forEach((l, i) => T(g, l, x + 10, ly + i*10, col)); if (tip) this.tipHit(x + 8, ly - 2, w - 16, L.length*10 + 2, tip); ly += L.length*10 + 4; };
     this.tipT(g, 'SCREENSAVER AFTER', x + 10, ly, GOLD, 'left', 'saverAfter'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, SAVER_AFTER.map(([v, nm]) => [String(v), nm, 'saverAfter']), String(S.saver), k => { setSetting(G, 'saver', +k); save(); }); ly += 22;
     para(S.saver ? `The screen stays lit while the game is open. After ${S.saver >= 3600 ? 'an hour' : S.saver/60 + ' minutes'} untouched it darkens to a dim picture of the Company with the time; a touch brings it back.` : 'The screen stays lit while the game is open, and never darkens on its own.', DIM);
@@ -2419,8 +2419,8 @@ export class Hud {
     // the version as a button (iq-m5-241, view/update.js): a tap looks for a newer build, saves and reloads into it
     ly += 6; this.tipT(g, 'VERSION', x + 10, ly, GOLD, 'left', 'version'); ly += 10;
     { const TB = this.thumb(0); versionPlate(g, x + w/2, ly + Math.round((TB - 14)/2), TB, this.hits, () => this.onVersion && this.onVersion(), T, textWidth); ly += TB + 2; }
-    para('Tap the version to look for a newer build. If there is one, the guild is saved and the game reloads into it: no need to remove the app from the Home Screen.', DIM);
-    return ly; }
+    if (ly > y + h - 4 && !M._settingsTight) M._settingsTight = true;
+    return ly; }      /* (13 Nov: with the sound's switches SETTINGS ran past the bar on a Pro Max; what the version does is in its tip, VERSION) */
   /* a row of tabs sized to their labels, spread over the width given */
   tabs(g, x, y, w, list, cur, set){
     const at = [], need = list.map(([, nm]) => textWidth(nm) + 10), gap = 4, room = w - gap*(list.length - 1); let bx = x;
