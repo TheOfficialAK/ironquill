@@ -51,7 +51,8 @@ import { musterSheet } from './mustersheet.js';      // the Muster board (iq-m5-
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
-import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET } from './saver.js';
+import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, SOUND_SWITCH } from './saver.js';
+import { VOLUME } from '../audio/engine.js';      // the volume's three steps (iq-m5-283)
 import { TEXT_SIZE } from './uiengine.js';      // the text size (iq-m5-265)      // SETTINGS (iq-m5-203)
 import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
@@ -2408,6 +2409,13 @@ export class Hud {
     ly += 6; this.tipT(g, 'PICTURE', x + 10, ly, GOLD, 'left', 'quality'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, QUALITY_SET.map(([v, nm]) => [String(v), nm, 'quality']), String(S.full), k => { setSetting(G, 'full', +k); save(); }); ly += 22;
     para(S.full ? 'Every light and shadow drawn in full: the finest picture, but the phone works harder and grows warm in long fights. Best while it is plugged in.' : 'Lights and shadows drawn a little more simply, and fewer sparks from spells: nearly the same picture, with less work for the phone and its battery. Choose FULL QUALITY while it is plugged in.', DIM);
+    // sound (iq-m5-283; audio/sound.js): the score and the effects each on or off, and the volume; heard after the first touch
+    ly += 6; { const half = Math.floor((w - 28)/2), row = (lbl, tip, k, xx) => { this.tipT(g, lbl, xx, ly, GOLD, 'left', tip);
+        this.tabs(g, xx, ly + 12, half, SOUND_SWITCH.map(([v, nm]) => [String(v), nm, tip]), S[k] ? '1' : '0', v => { setSetting(G, k, v === '1'); save(); }); };
+      row('MUSIC', 'soundMusic', 'music', x + 10); row('EFFECTS', 'soundFx', 'fx', x + 18 + half); ly += 34; }
+    this.tipT(g, 'VOLUME', x + 10, ly, GOLD, 'left', 'soundVol'); ly += 12;
+    this.tabs(g, x + 10, ly, w - 20, VOLUME.map(([v, nm]) => [String(v), nm, 'soundVol']), String(S.vol), k => { setSetting(G, 'vol', +k); save(); }); ly += 22;
+    para(!S.music && !S.fx ? 'The game is silent.' : `${S.music ? 'A quiet score that follows the place and the moment' : 'No score'}${S.fx ? `${S.music ? ', with' : '; only'} the sounds of the world: steel, steps, fire, spells, rain and crowds` : ''}. It starts at your first touch and keeps to the phone's silent switch.`, DIM);
     // the version as a button (iq-m5-241, view/update.js): a tap looks for a newer build, saves and reloads into it
     ly += 6; this.tipT(g, 'VERSION', x + 10, ly, GOLD, 'left', 'version'); ly += 10;
     { const TB = this.thumb(0); versionPlate(g, x + w/2, ly + Math.round((TB - 14)/2), TB, this.hits, () => this.onVersion && this.onVersion(), T, textWidth); ly += TB + 2; }

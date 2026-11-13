@@ -21,7 +21,10 @@ export const PHONE_LOCK = [[3600, 'AFTER AN HOUR'], [0, 'NEVER']];
 export const SMOOTH = [[0, 'STANDARD (30)'], [1, 'SMOOTH (60)']];
 /* how much work goes into each frame's picture (iq-m5-287, view/quality.js): BATTERY SAVER (the usual) or FULL QUALITY, for when the phone is plugged in */
 export const QUALITY_SET = [[0, 'BATTERY SAVER'], [1, 'FULL QUALITY']];
-export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600, text: S.text === 2 ? 1 : [-1, 0, 1].includes(S.text) ? S.text : 0, smooth: S.smooth ? 1 : 0, full: S.full ? 1 : 0}; }      // smooth: SMOOTH (60), drawn up to 60 frames a second always (iq-m5-281, view/framepace.js)      // text: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
+export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600, text: S.text === 2 ? 1 : [-1, 0, 1].includes(S.text) ? S.text : 0, smooth: S.smooth ? 1 : 0, full: S.full ? 1 : 0,
+  music: S.music !== false && S.music !== 0, fx: S.fx !== false && S.fx !== 0, vol: [1, 2, 3].includes(S.vol) ? S.vol : 2}; }      // smooth: SMOOTH (60), drawn up to 60 frames a second always (iq-m5-281, view/framepace.js)      // text: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
+/* sound (iq-m5-283; audio/sound.js): MUSIC and EFFECTS on (the default) or off, and the volume (audio/engine.js VOLUME) */
+export const SOUND_SWITCH = [[1, 'ON'], [0, 'OFF']];
 export function setSetting(g, k, v){ g.settings = Object.assign({}, g.settings || {}, {[k]: v}); }
 /* the settings applied each frame (main.js): never is for ever */
 export function applySettings(g){ const S = settingsOf(g); SAVER.idle = S.saver || Infinity; SAVER.release = S.lock || Infinity; setQuality(S.full); }      // (full: FULL QUALITY, the battery saver off, iq-m5-287)
