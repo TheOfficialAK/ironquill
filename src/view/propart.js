@@ -867,7 +867,7 @@ export const MODELS = {
     s.push(pent(.02, .08, 1.08, .56, 20, 11, 'y', 'soot'), box(.04, .1, 0, .07, .13, 20, 'oak'), box(1.02, .1, 0, 1.05, .13, 20, 'oak'));
     return {w: 2, h: 1, solids: s}; },
   // a mason's banker: a stone on a timber trestle, a capital half carved out of it, mallet and chisels, a heap of chippings
-  masonbench: (v, sd) => { const s = [box(.12, .2, 0, .2, .8, 13, 'oak'), box(.8, .2, 0, .88, .8, 13, 'oak'), box(.08, .16, 13, .92, .84, 15, 'oak'), box(.22, .26, 15, .78, .74, 21, 'lime')];
+  bankerstone: (v, sd) => { const s = [box(.12, .2, 0, .2, .8, 13, 'oak'), box(.8, .2, 0, .88, .8, 13, 'oak'), box(.08, .16, 13, .92, .84, 15, 'oak'), box(.22, .26, 15, .78, .74, 21, 'lime')];
     s.push(cyl(.5, .5, .16, 21, 26, 'lime'), cone(.5, .5, .16, .21, 26, 29, 'lime'), box(.3, .3, 29, .7, .7, 30.5, 'lime'));
     s.push(cyl(.3, .78, .05, 15, 17.5, 'oak'), box(.27, .74, 17.5, .33, .82, 20, 'oak'), box(.66, .76, 15, .8, .79, 15.6, 'steel', {noLine: true}), box(.64, .82, 15, .74, .85, 15.6, 'steel', {noLine: true}));
     for (let k = 0; k < 6; k++) s.push(sph(.18 + hh(k, sd, 14)*.64, .88 + hh(k, sd, 15)*.08, .6, .8 + hh(k, sd, 16), 'lime', {noLine: true}));
@@ -904,12 +904,12 @@ export const MODELS = {
     s.push(rod([.25, 1.75, 10.6], [.6, 1.78, 10.6], .5, 'iron', {noLine: true}), rod([.25, 1.75, 10.6], [.27, 1.45, 10.6], .5, 'iron', {noLine: true}));
     return {w: 2, h: 2, solids: s}; },
   // a glory-seeking guild's high seat: carved and raised on a step under a canopy, standards either side
-  gloryseat: (v, sd) => { const s = [box(.1, .1, 0, 1.9, .9, 3, 'trimstone'), box(.6, .35, 3, 1.4, .85, 12, 'oak'), box(.6, .7, 12, 1.4, .85, 30, 'oak'), box(.55, .35, 12, .65, .8, 17, 'oak'), box(1.35, .35, 12, 1.45, .8, 17, 'oak')];
-    s.push(box(.65, .4, 12, 1.35, .8, 13.5, 'velvet', {noLine: true}), sph(1, .74, 31.5, 2.2, 'gold'));
+  gloryseat: (v, sd) => { const s = [box(.1, .1, 0, 1.9, .9, 1.6, 'trimstone'), box(.6, .35, 1.6, 1.4, .85, 7, 'oak'), box(.6, .7, 7, 1.4, .85, 30, 'oak'), box(.55, .35, 7, .65, .8, 12, 'oak'), box(1.35, .35, 7, 1.45, .8, 12, 'oak')];
+    s.push(box(.65, .4, 7, 1.35, .8, 8, 'velvet', {noLine: true}), sph(1, .74, 31.5, 2.2, 'gold'));
     for (const x of [.25, 1.75]) s.push(cyl(x, .8, .04, 3, 40, 'oak'), sph(x, .8, 41, 1.4, 'gold'));
     s.push(box(.22, .76, 38, 1.78, .84, 39.5, 'oak'), pent(.22, .3, 1.78, .84, 40, 34, 'y', 'velvet'));
     for (const x of [.1, 1.9]) s.push(cyl(x, .2, .03, 0, 34, 'oak'), box(x - .01, .2, 22, x + .01, .5, 33, 'velvetb'));
-    return {w: 2, h: 1, solids: s}; },
+    return {w: 2, h: 1, solids: s, dims: {seat: 8}}; },
   wall_post: () => ({w: 1, h: 1, solids: [box(.28, .28, 0, .72, .72, 15, 'stone'), box(.24, .24, 15, .76, .76, 17.5, 'pale'), sph(.5, .5, 20, 2.6, 'pale')]}),
   fence: (v) => { const s = [], r = v >= 4; for (const x of [.1, .9]) s.push(box(x - .05, .45, 0, x + .05, .55, 11, 'grey')); s.push(box(0, .47, 4, 1, .53, 5.5, 'grey', {noLine: true}), box(0, .47, 8, 1, .53, 9.5, 'grey', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },
   paling: (v) => { const s = [], r = v >= 4; for (let x = .06; x < 1; x += .16) s.push(box(x - .04, .46, 0, x + .04, .54, 10 + (x * 10 % 2), 'wood', {noLine: true})); s.push(box(0, .44, 6, 1, .46, 7.5, 'oak', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },

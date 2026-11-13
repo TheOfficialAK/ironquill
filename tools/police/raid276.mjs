@@ -45,6 +45,21 @@ export async function data(){
     if (JSON.stringify(a) !== JSON.stringify(b)) err('A raid on a rival\'s hall plays differently from the same inputs.', 'src/sim/run.js');
     if (!I.away || !I.ours || I.raiders.some(r => !r.ours)) err('A raid on a rival\'s hall is not marked as ours, away.');
     const run = Run.newRaid(I); if (!run.raid.away || run.foes.some(f => !f.raidKit)) err('The raid on a rival\'s hall does not dress our warband as raiders.', 'src/sim/run.js'); }
+  // every guild's hall its own (the user, 13 Nov: unique and detailed across all assets): over three realms, no two guilds'
+  // looks alike, every piece a look names a known model or wall piece, each hall built from its look differs from every
+  // other and from our own Quarter, its people in one house kit, a cloak the atlas has
+  { const RH = await imp('src/sim/rivalhall.js'), HG = await imp('src/sim/hallgrid.js'), CAT = await imp('src/world/catalogue.js'), WD = await imp('src/view/walldeco.js').catch(() => null);
+    const sig = d => { let h = 2166136261; const mix = v => { h ^= v; h = Math.imul(h, 16777619) >>> 0; }; for (let i = 0; i < d.tiles.length; i++) mix(d.tiles[i]*7 + d.fk[i]); for (const o of d.objs) mix(o.x*131 + o.y*7 + o.type.length); return h; };
+    const ours = sig(HG.buildHall({rooms: {barracks: 3, tavern: 3, infirmary: 3, yard: 3, archive: 3, forge: 3, armoury: 3, chapel: 3, vault: 3, trophy: 3, maproom: 2}, realm: {rank: 'C'}, clock: 0}, {raid: true}).d);
+    for (const seed of [9276, 4100, 6100]){ const g2 = G.newGuild(); g2.realm.seed = seed; Ri.freshRivals(g2.realm); const qs = g2.realm.rivals.list.filter(z => z.alive), looks = qs.map(z => RH.hallLook(z, seed)), sigs = new Map();
+      for (let i = 0; i < looks.length; i++){ const L = looks[i];
+        for (const t of [L.fence, L.head, L.centre, ...L.yard, ...L.trees, ...Object.values(L.extra || {}).flat()]) if (!CAT.CATALOGUE[t]) err(`${L.name}'s hall names ${t}, which the World Builder's catalogue does not know.`, 'src/sim/rivalhall.js');
+        for (const t of [...(L.hang.L || []), ...(L.hang.R || [])]) if (t !== 'itorch' && WD && !WD.WALL_PIECES.includes(t)) err(`${L.name}'s hall hangs ${t}, which is no wall piece.`, 'src/sim/rivalhall.js');
+        if (!MT.META[L.house.cloak]) err(`${L.name}'s house cloak ${L.house.cloak} is not in the atlas.`, 'src/sim/rivalhall.js');
+        for (let j = 0; j < i; j++){ const D = RH.lookDiff(L, looks[j]); if (D.length < 2) err(`${L.name}'s and ${looks[j].name}'s halls differ only in ${D.join(', ') || 'nothing'} (realm ${seed}).`, 'src/sim/rivalhall.js'); }
+        if (i < 6){ const q = qs[i], d = HG.buildHall({rooms: Wb.rivalRooms(q), realm: {rank: q.rank || 'F'}, clock: 0}, {raid: true, look: L}).d, k = sig(d);
+          if (k === ours) err(`${L.name}'s hall is built as our own Quarter.`, 'src/sim/hallgrid.js'); if (sigs.has(k)) err(`${L.name}'s hall is built the same as ${sigs.get(k)}'s.`, 'src/sim/hallgrid.js'); sigs.set(k, L.name);
+          if (!d.look || !d.bld || !d.bld.length) err(`${L.name}'s hall keeps no look or buildings for the view.`, 'src/sim/hallgrid.js'); } } } }
   return out;
 }
 
