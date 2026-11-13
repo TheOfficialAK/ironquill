@@ -16,7 +16,9 @@ export const SAVER = {idle: 1800, ease: 6, fps: 4, dim: .16, drift: 90, px: 6, r
    after 15 minutes, 30 minutes (the default), an hour or never; the phone let lock after an hour in it (the default) or never */
 export const SAVER_AFTER = [[900, '15 MIN'], [1800, '30 MIN'], [3600, '1 HOUR'], [0, 'NEVER']];
 export const PHONE_LOCK = [[3600, 'AFTER AN HOUR'], [0, 'NEVER']];
-export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600, text: S.text === 2 ? 1 : [-1, 0, 1].includes(S.text) ? S.text : 0}; }      // text: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
+/* how smoothly the game is drawn (iq-m5-281, view/framepace.js): 30 frames a second, easier on the phone (the usual), or SMOOTH, up to 60 */
+export const SMOOTH = [[0, 'STANDARD (30)'], [1, 'SMOOTH (60)']];
+export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600, text: S.text === 2 ? 1 : [-1, 0, 1].includes(S.text) ? S.text : 0, smooth: S.smooth ? 1 : 0}; }      // smooth: SMOOTH (60), drawn up to 60 frames a second always (iq-m5-281, view/framepace.js)      // text: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
 export function setSetting(g, k, v){ g.settings = Object.assign({}, g.settings || {}, {[k]: v}); }
 /* the settings applied each frame (main.js): never is for ever */
 export function applySettings(g){ const S = settingsOf(g); SAVER.idle = S.saver || Infinity; SAVER.release = S.lock || Infinity; }

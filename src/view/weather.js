@@ -9,6 +9,7 @@
    Above ground (the hall's courtyard and Greywater; `run.sky`, the realm's weather today) rain falls on open ground
    only, in three strengths, with puddles in a downpour, lightning in a storm, fog as a haze and cloud shadows drifting
    over. Crisp pixels, no blur. Cosmetic only: nothing here touches the simulation (its effects live in run.js). */
+import { waitAlpha, WAIT } from './waitfoes.js';      // a waiting foe the party does not see leaves no ripple (iq-m5-281)
 import { floodedRooms } from '../sim/run.js';
 import { asMix, easeMix, flashAt, drawFlash } from './wxmix.js';
 import { SEASON } from '../world/rules.js';      // (winter's snow lying in a town, iq-m5-116)
@@ -62,7 +63,7 @@ export function drawGroundWeather(g, run, cells, now, isFloor, S){
       for (let i = 0; i < 2; i++){ const t = (now*.35 + ph + i*.5) % 1, lx = x - 9 + Math.round(t*18), ly = y + 5 + i*5 + Math.round(Math.sin(now*1.3 + c + i)*1);
         g.fillStyle = `rgba(150,196,226,${.35*(1 - Math.abs(t - .5)*2)})`; g.fillRect(lx, ly, 3, 1); } }
     // rings round anyone wading
-    for (const e of [...run.heroes, ...run.foes]){ if (!e.alive || e.kind === 'cage') continue; const rm = d.roomOf[Math.floor(e.y)*d.W + Math.floor(e.x)]; if (!F.has(rm)) continue;
+    for (const e of [...run.heroes, ...run.foes]){ if (!e.alive || e.kind === 'cage' || (e.team === 1 && !e.aware && waitAlpha(e) <= WAIT.min && !e.dormant)) continue; const rm = d.roomOf[Math.floor(e.y)*d.W + Math.floor(e.x)]; if (!F.has(rm)) continue;
       const [x, y] = S(e.x, e.y), t = (now*1.6 + e.id*.37) % 1; g.strokeStyle = `rgba(170,210,236,${.5*(1 - t)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 4 + t*8, 2 + t*4, 0, 0, 7); g.stroke(); }
     return;
   }

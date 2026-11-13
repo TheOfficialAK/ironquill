@@ -8,6 +8,7 @@
    iq-m5-185 (places as scenes, with portraits): a conversation, the keeper's bust on the left and the Company's speaker
    (its first hero in the party) on the right facing them; the keeper's face by what they remember of the guild and the
    town's standing, the hero's by mood; whoever has just spoken moves their lips. */
+import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { talkState, askKeeper } from '../sim/keepers.js';
@@ -25,7 +26,7 @@ export function talkCard(h, g, x, y, w, ht, closeBtn){
   panel(g, x, y, w, ht, S && S.runs ? S.runs.toUpperCase() : 'A WORD'); closeBtn();
   if (!S){ B.push(h.tb(g, 'They are not here now.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'talk', B, x, y + 12, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
   // the two sides: the keeper and the Company's speaker, at twice the size where the card is wide enough
-  const t = performance.now()/1000; if (m.openAt == null) m.openAt = t; if (m.said !== m._said){ m._said = m.said; m.saidAt = t; }
+  const t = performance.now()/1000; liveDraw(); if (m.openAt == null) m.openAt = t; if (m.said !== m._said){ m._said = m.said; m.saidAt = t; }
   const N = ((G.life || {}).npcs || {})[m.pid], M = (N && N.mem) || {}, kx = M.against ? 'angry' : M.letdown ? 'wary' : M.helped || /Friends|Freemen|Heroes/.test(S.standing) ? 'smile' : 'neutral';
   const TR = (G.realm && G.realm.trip) || {}, who = ((TR.party || (G.company || {}).members || []).filter(n => G.heroes && G.heroes[n]))[0], hh = who ? G.heroes[who] : null;
   const z = w >= 260 ? 2 : 1, PW = 32*z, PH = 36*z, mw = w - 20 - (hh ? 2 : 1)*(PW + 8), talking = t - (m.said ? m.saidAt : m.openAt) < 1.8;
