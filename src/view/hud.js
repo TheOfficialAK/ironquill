@@ -87,6 +87,7 @@ import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
 import { qdSheet, qdWithCompany } from '../sim/questdungeons.js';
 import { endMarks } from '../sim/endgame.js';
 import { known, loadout, skillOf, nextSkill, toggleSkill, rankHow, SKILLS, RARE, TIER_WORD, DEED_WORD, shownSkills } from '../sim/skills.js';
+import { fixPack } from '../sim/pack.js';      /* (the hero page's fit, 13 Nov) */
 import { companyParty, fixCompany, promote, dismiss, swapWhy, swapWhat, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState } from '../sim/squads.js';
 import { SQQ_KINDS } from '../sim/squadquests.js';
@@ -1076,28 +1077,32 @@ export class Hud {
     const better = sl => { const cur = gear[sl], c = slotChoices(G, n, sl).find(q => (q.from === 'stash' || q.from === 'pack') && q.up > score(cur, hh.cls)*.02); return c ? c.it : null; };      // a better piece in the stash or the pack (sim/gear.js)
     if (!m.slot) m.slot = 'weapon';
     const SR = Math.max(30, this.thumb());      // (the slots a thumb's tap apart, iq-m5-215)
-    B.push({h: 5*SR + 12, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by, w - 16, 5*SR + 8);
+    // (13 Nov, the user: "close up this sheet so everything will always fit on 1 page ... the equipment section since there
+    // are gaps"): the five pieces each side in two columns, three rows a thumb apart, instead of one column of five
+    const GR = 3, GC = 52, at = i => [i & 1, i >> 1];
+    B.push({h: GR*SR + 12, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by, w - 16, GR*SR + 8);
       const slot = (sl, sx, sy, inR) => { const it = gear[sl]; blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); if (inR) T(g, String(it.power), sx - 3, sy + 17, CREAM, 'right'); else T(g, String(it.power), sx + 29, sy + 17, CREAM); }
         else { const ek = META['ic_' + EMPTY_IC[sl]]; if (ek){ g.save(); g.globalAlpha = .22; g.drawImage(atlas, ek[0], ek[1], 16, 16, sx + 5, sy + 5, 16, 16); g.restore(); } }
         if (better(sl)){ g.fillStyle = GREEN; g.fillRect(sx + 2, sy + 4, 3, 1); g.fillRect(sx + 1, sy + 5, 5, 1); g.fillRect(sx + 3, sy + 2, 1, 2); }
         if (m.slot === sl){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, 27, 27); }
         this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { m.slot = sl; m.pop = {k: 'slot', id: sl}; }, tip: it ? {item: it} : null}); };
-      LEFT.forEach((sl, i) => slot(sl, x + 14, by + 4 + i*SR)); RIGHT.forEach((sl, i) => slot(sl, x + w - 14 - 26, by + 4 + i*SR, true));
+      LEFT.forEach((sl, i) => { const [c, r] = at(i); slot(sl, x + 14 + c*GC, by + 4 + r*SR); }); RIGHT.forEach((sl, i) => { const [c, r] = at(i); slot(sl, x + w - 14 - 26 - c*GC, by + 4 + r*SR, true); });
       // the hero, twice the size, on a patch of floor
-      const fx = Math.round(x + w/2 - 26), fy = by + 20; g.fillStyle = '#2a2418'; g.fillRect(fx + 6, fy + 70, 40, 6);
+      const fx = Math.round(x + w/2 - 26), fy = by + Math.max(4, Math.round((GR*SR - 96)/2)); g.fillStyle = '#2a2418'; g.fillRect(fx + 6, fy + 70, 40, 6);
       g.save(); g.imageSmoothingEnabled = false; if (hurt) g.globalAlpha = .75;
       { const LY = heroLayers({cls: hh.cls, gear, name: n, sub: hh.sub}), still = figureStill(LY); if (still) g.drawImage(still, fx, fy, 52, 80);      // as the world draws them (view/rig.js figureStill: the sturdier proportions, iq-m5-137)
         else for (const L of LY){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0], mm[1], mm[2], mm[3], fx + (13 - mm[4])*2, fy + (34 - mm[5])*2, mm[2]*2, mm[3]*2); } } g.restore();      // by each layer's anchor (gloves and boots are cropped)
-      this.tipT(g, `GEAR ${gearPower(hh)}`, x + w/2, by + 5*SR - 14, DIM, 'center', 'gearPower'); }});
+      this.tipT(g, `GEAR ${gearPower(hh)}`, x + w/2, fy + 82, DIM, 'center', 'gearPower'); }});
     // the hero's numbers at their own level: health, damage per blow, armour, and a healer's prayer
     { const S0 = heroSheetStats(Object.assign({}, hh, {gear})), parts = [`HEALTH ${S0.hp}`, `DAMAGE ${S0.dmg} A BLOW`, `ARMOUR ${S0.armour}%`].concat(S0.heal ? [`HEALS ${S0.heal} A PRAYER`] : []);
       const L = wrap(parts.join('  ·  '), w - 20), PK = {HEALTH: 'health', DAMAGE: 'damage', ARMOUR: 'armour', HEALS: 'heals'};
       B.push({h: L.length*10 + 6, draw: by => L.forEach((l, i) => { const lw = T(g, l, x + w/2, by + 2 + i*10, CREAM, 'center'); let px = x + w/2 - lw/2;      // each part of the line has its own tip
         for (const part of l.split('  ·  ')){ const pw = textWidth(part); this.tipHit(px - 2, by + i*10 - 1, pw + 4, 12, PK[part.split(' ')[0]]); px += pw + textWidth('  ·  '); } })}); }
     B.push(...finderHeroBlocks(this, g, x, w, n));      // ON THE FINDER, OUT ON A RUN, or PUT ON THE FINDER (iq-m5-211, view/findersheet.js)
-    if (inCo) packStrip(this, g, x, w, B);      // what the Company carries, tap one for what it is (iq-m5-067, view/packstrip.js)
+    const FL = m._fit || 0, fitO = {rest: FL >= 2 && !m.allSkills, carried: FL >= 3};      /* (13 Nov: held to one page, the pack, then the skills still to come, then the carried skills drawn smaller) */
+    if (inCo) packStrip(this, g, x, w, B, FL >= 1 ? 1 : 0);      // what the Company carries, tap one for what it is (iq-m5-067, view/packstrip.js)
     // skills: the four carried first, each with its icon, name and rank; then the rest as tiles (iq-m5-071)
-    B.push(...this.skillBlocks(g, hh, x, w, m));
+    B.push(...this.skillBlocks(g, hh, x, w, m, null, fitO));
     const bonds = Object.entries(G.bonds || {}).filter(([k]) => k.split('|').includes(n)).sort((a, b) => b[1] - a[1]).slice(0, 4);
     if (bonds.length) B.push(this.tb(g, `Close to: ${bonds.map(([k, v]) => `${k.split('|').find(z => z !== n)} (${bondWord(v).toLowerCase()})`).join(', ')}.`, x + 10, w - 20, FAINT, 4, 'bonds'));
     { const sworn = Object.values(gear).some(it => it && (it.affixes || []).some(a => a.st === 'sworn'));      // a sworn friend affix: who it fights for (iq-m5-170)
@@ -1107,6 +1112,14 @@ export class Hud {
     { const F = friendsOf(G.life, n).filter(f => placeById(f.place)); if (F.length) B.push(this.tb(g, `Friends in town: ${F.map(f => `${friendName(f)} of ${placeById(f.place).name}`).join('; ')}.`, x + 10, w - 20, FAINT, 4, 'friends')); }
     if (hh.colt) B.push(this.tb(g, `Rides out with ${hh.colt.name}, a ${COATS[hh.colt.coat] || 'dun'} colt gentled at ${(placeById(hh.colt.place) || {name: 'Thornby'}).name}.`, x + 10, w - 20, FAINT, 4, 'colt'));
     { const S = ((G.realm && G.realm.ships) || []).find(s => s.hero === n); if (S) B.push(this.tb(g, `A ship bears ${n}'s name: ${S.ship}, out of Saltmere.`, x + 10, w - 20, FAINT, 4, 'namedShip')); }
+    // (13 Nov, the user: "the new layout should also account for new info shown like more skills or pack still fitting on
+    // a page"): what the page holds measured against the most the screen gives a sheet; over it, the next step closes up
+    // (the pack to one row, the skills to come to one row, the carried skills as icons), each behind a tap; a change in
+    // what it holds starts again from the full page. Only past all three does it page
+    { const sig = [n, (fixPack(G).items || []).length + (fixPack(G).gems || []).length + (fixPack(G).relics || []).length, loadout(hh, G).length, shownSkills(hh, G).length, B.length > 40 ? 40 : 0, !!m.allSkills].join('|');
+      if (m._fitSig !== sig){ m._fitSig = sig; if (m._fit){ m._fit = 0; } }
+      const TT = (m._tap || {}).gh || [], tot = B.reduce((a, b, i) => a + Math.max(b.h, TT[i] || 0), 0), room = (this.sheetFull || 1e9) - 20;      /* (as pagedBlocks counts it: rows grown to a thumb) */
+      if (tot > room && (m._fit || 0) < 3) m._fit = (m._fit || 0) + 1; }
     this.pagedBlocks(g, 'gh', B, x, y + 12, w, y + h - 8);      // jobs are changed on the Heroes list, not here
     if (m.pop) this.heroPop(g, m, hh, n, x, y, w, h);
     this.hits.push({x, y, w, h, fn: () => {}});
@@ -1116,7 +1129,8 @@ export class Hud {
      is ready; then every other skill as a tile: known ones with their rank pips, those still to come with the level that
      brings them. Skills from books, tomes and deeds stay unseen until learned (the user, 30 Oct). A tap on any opens the
      brief popup (heroPop) with what it does and CARRY IT or SET IT DOWN. live: the run's own skills, with cooldowns */
-  skillBlocks(g, hh, x, w, m, live){
+  skillBlocks(g, hh, x, w, m, live, fit){      /* (fit: the hero page held to one page, 13 Nov: rest one row with +N, carried in one row of icons) */
+    fit = fit || {};
     const G = this.guild, K = known(hh, G), B = [], TIERC = {M: '#6aa0ff', L: '#ff9a3a', A: '#f0e0a0'};
     const carried = live ? live.map(q => ({id: q.id, rank: q.rank, cdT: q.cdT})) : loadout(hh, G);
     const Ld = carried.map(z => z.id);
@@ -1124,9 +1138,16 @@ export class Hud {
     const pick = id => { m.skill = id; m.pop = {k: 'skill', id, live: !!live}; };
     B.push({h: 16, draw: by => { this.tipT(g, 'SKILLS', x + 10, by + 3, GOLD, 'left', 'skills'); this.tipT(g, `${Ld.length} of 4 carried · tap one for more`, x + 16 + textWidth('SKILLS'), by + 3, FAINT, 'left', 'carried'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     if (!carried.length) B.push(this.tb(g, `No skill carried yet: the first comes at level ${(nextSkill(hh) || {lv: 1}).lv}.`, x + 10, w - 20, FAINT, 4, 'skills'));
-    // the four carried, two to a row
+    // the four carried, two to a row; held to one page, one row of four icons with their rank (the name in the tap)
     const cw = Math.floor((w - 24)/2);
-    for (let i = 0; i < carried.length; i += 2){
+    if (fit.carried && carried.length > 2){ const SQ = Math.max(34, this.thumb()), cs = carried.map(c => ({c, S: skillOf(c.id)})).filter(p => p.S);
+      B.push({h: 42, draw: by => cs.forEach((p, j) => { const sx = x + 10 + j*(SQ + 6), S = p.S;
+        g.fillStyle = '#22301e'; g.fillRect(sx, by, 30, 30); g.strokeStyle = S.tier ? TIERC[S.tier] : GOLD; g.lineWidth = 1; g.strokeRect(sx + .5, by + .5, 29, 29);
+        if (hasSkillIcon(S.id)) drawSkill(g, S.id, sx + 3, by + 3, 2); else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 15, by + 11, CREAM, 'center');
+        for (let r = 0; r < 5; r++){ g.fillStyle = r < (p.c.rank || 1) ? GOLD : '#2c2839'; g.fillRect(sx + 1 + r*6, by + 34, 4, 3); }
+        if (m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx - 1.5, by - 1.5, 33, 33); }
+        this.hits.push({x: sx - 2, y: by - 2, w: SQ, h: 42, fn: () => pick(S.id), tip: 'skill:' + S.id}); })}); }
+    else for (let i = 0; i < carried.length; i += 2){
       const pair = carried.slice(i, i + 2).map(c => { const S = skillOf(c.id); const nl = S ? wrap(S.name, cw - 40) : ['?']; return {c, S, nl}; });
       const rh = Math.max(34, ...pair.map(p => p.nl.length*10 + 16));
       B.push({h: rh + 4, draw: by => pair.forEach((p, j) => { const sx = x + 10 + j*(cw + 4), S = p.S; if (!S) return;
@@ -1141,8 +1162,12 @@ export class Hud {
     // the rest: known and not carried, then those to come, then the rare ones known
     const rest = all.filter(S => !Ld.includes(S.id)), plain = rest.filter(S => !S.tier), rare = rest.filter(S => S.tier);
     if (rest.length) B.push({h: 14, draw: by => { this.tipT(g, plain.some(S => !K[S.id]) ? 'KNOWN AND TO COME' : 'ALSO KNOWN', x + 10, by + 3, FAINT, 'left', 'skills'); if (rare.length) this.tipT(g, 'rare ones edged in colour', x + w - 10, by + 3, FAINT, 'right', 'rareSkills'); }});
-    const SP = Math.max(34, this.thumb()), per = Math.max(1, Math.floor((w - 20 + 4)/SP)), list = plain.concat(rare), rowsN = Math.ceil(list.length/per);      // (SP: a thumb's tap apart, iq-m5-215)
+    const SP = Math.max(34, this.thumb()), per = Math.max(1, Math.floor((w - 20 + 4)/SP)); let list = plain.concat(rare), moreN = 0;      // (SP: a thumb's tap apart, iq-m5-215)
+    if (fit.rest && list.length > per){ const kept = list.filter(S => K[S.id]).concat(list.filter(S => !K[S.id])).slice(0, per - 1); moreN = list.length - kept.length; list = kept.concat([{more: true}]); }      /* (held to one page: the known first, then the next to come, the rest behind +N) */
+    const rowsN = Math.ceil(list.length/per);
     if (list.length) B.push({h: rowsN*44 + 2, draw: by => list.forEach((S, i) => { const sx = x + 10 + (i % per)*SP, sy = by + Math.floor(i/per)*44, kn = K[S.id];
+      if (S.more){ g.fillStyle = '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = '#3a3448'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29); T(g, `+${moreN}`, sx + 15, sy + 11, DIM, 'center'); T(g, 'MORE', sx + 15, sy + 33, FAINT, 'center');
+        this.hits.push({x: sx - 2, y: sy - 2, w: SP, h: 42, fn: () => { m.allSkills = true; }, tip: 'skills'}); return; }
       g.fillStyle = '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = S.tier ? (kn ? TIERC[S.tier] : '#3a3448') : kn ? '#5a5468' : '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
       if (hasSkillIcon(S.id)){ g.save(); if (!kn) g.globalAlpha = .3; drawSkill(g, S.id, sx + 3, sy + 3, 2); g.restore(); }
       else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 15, sy + 11, kn ? CREAM : FAINT, 'center');
@@ -1311,7 +1336,7 @@ export class Hud {
   /* a sheet sits at the bottom of the screen, only as tall as what it holds (it is drawn once out of sight to measure
      it), with a bar under it to go back; one that holds more than the screen fills it and pages as before */
   drawModalBody(g, run, W, H, y0, navY){
-    const m = this.modal, top0 = y0 + 14, full = navY - 8 - SHEET_FOOT - top0;
+    const m = this.modal, top0 = y0 + 14, full = navY - 8 - SHEET_FOOT - top0; this.sheetFull = full;
     // every sheet has the bar at its foot (iq-m5-162, one way out): one that fills the screen fills it above the bar
     let h = full, foot = true;
     // a sheet is as tall as what it holds, up to the room above its BACK bar (then it pages there); the UI engine eases
