@@ -267,7 +267,7 @@ export class HallMap {
       const n = reach(); if (n < base - o.w*o.h){ PL.undo(o); return null; } base = n; for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.add(yy*W + xx); return o; };
     this.PL = PL;
     // a raid's aftermath (iq-m5-276, addition 31): the gate's leaf torn down and thrown aside by the gateway, until mended
-    { const A = this.g && ((this.g.realm || {}).raids || {}).after; if (A && (this.g.clock || 0) < A.until && R.gate){ const G1 = R.gate; const C = []; for (let dy = 1; dy <= 10; dy++) for (const x of [G1.x - 3, G1.x + G1.w + 1, G1.x - 5, G1.x + G1.w + 3, G1.x - 7]) C.push([x, G1.y - dy]); for (const [x, y] of C) if (put('gatewreck', x, y, 0)) break; } }
+    { const A = this.g && ((this.g.realm || {}).raids || {}).after; if (A && (this.g.clock || 0) < A.until && R.gate){ const G1 = R.gate; const C = [[G1.x + G1.w, G1.y + 3], [G1.x - 2, G1.y + 3], [G1.x + G1.w, G1.y + 4], [G1.x - 2, G1.y + 4]]; for (let dy = 1; dy <= 10; dy++) for (const x of [G1.x - 3, G1.x + G1.w + 1, G1.x - 5, G1.x + G1.w + 3, G1.x - 7]) C.push([x, G1.y - dy]); for (const [x, y] of C) if (put('gatewreck', x, y, 0)) break; } }
     const hv = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul((k | 0) + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
     // along a room's walls (inside), the first free cell from a seeded start: for pots, racks and the like
     const byWall = (id, type, v, salt) => { const b = R[id]; if (!b) return null; const ring = [];
