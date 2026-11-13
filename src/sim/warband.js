@@ -62,7 +62,7 @@ export const RAID6 = {
   renown: {k: 2.4, lost: .6},                // a won raid about 2.4 contracts' renown at the grade; a lost one costs about .6 of one
   ask: {hours: 12},                          // an unanswered card: the Charter's call after this many game hours
   tune: 2.8,                                 // our heroes as raiders against the raid engine's foes (rough: equal numbers about two in five, half again as many about three in four; tools/raid276.mjs)
-  replays: 3, stay: 2,                       // raids kept to watch again; hours the warband gathers at the hall's edge
+  replays: 3, stay: 2, record: 80,           // raids kept to watch again; hours the warband gathers at the hall's edge; the War Record's entries kept
   steward: {hour: 9, k: 1.05}};              // the Steward looks at the targets once a day; the warband he sends must read at least this strong
 export const RAIDS_MODES = ['ask', 'steward', 'never'];
 export const RAIDS_WORD = {ask: 'ASK ME', steward: 'THE STEWARD\'S', never: 'NEVER'};
@@ -72,7 +72,7 @@ export const raidingOpen = g => rankIndex(((g && g.realm) || {}).rank || 'F') >=
 
 export function fixWar(g){
   const R = g && g.realm; if (!R) return null;
-  const W = R.war || (R.war = {}), D = {scouts: {}, band: null, replays: [], log: [], banners: [], count: {}, truce: {}, revenge: {}, ask: null, cool: {}, asked: {}};
+  const W = R.war || (R.war = {}), D = {scouts: {}, band: null, replays: [], log: [], banners: [], count: {}, truce: {}, revenge: {}, ask: null, cool: {}, asked: {}, record: []};
   for (const k in D) if (W[k] === undefined) W[k] = D[k];
   return W;
 }
@@ -252,6 +252,18 @@ export function warHour(g){
   if (!B && raidingOpen(g) && Math.floor((t % DAY)/HOUR) === RAID6.steward.hour) stewardRaids(g);
 }
 
+/* ---------------------------------------------------------------- the War Record (the M6 design's addition 29) */
+/* the seventh book under COLLECTIONS (view/collectsheet.js warRecordSheet) and the Annals' monthly page (sim/annals.js):
+   every raid the warband made and every raid on our hall, every truce offered and its answer, kept by day (the newest
+   RAID6.record); the great beasts' hunts and the guilds' pacts write here when they come (M6.2, M6.3) */
+export function noteRecord(g, e){ const W = fixWar(g); if (!W) return; W.record.push(Object.assign({day: dayNo(g)}, e)); if (W.record.length > RAID6.record) W.record.splice(0, W.record.length - RAID6.record); }
+export const warRecord = g => ((g && g.realm && g.realm.war && g.realm.war.record) || []);
+export function recordLine(e){ const n = e.name || 'a guild';
+  if (e.kind === 'raid') return e.won ? `The warband raided ${poss(n)} hall and got away with ${[e.gold ? whole(e.gold) + ' gold' : '', e.items ? `${e.items} piece${e.items === 1 ? '' : 's'}` : '', e.relic ? 'a relic' : '', 'their banner'].filter(Boolean).join(', ')}${e.back ? ', and won back what they took' : ''}.` : `The warband was beaten off at ${poss(n)} hall.`;
+  if (e.kind === 'onus') return e.held ? `${n} raided our hall and were beaten off.` : `${n} raided our hall and got away with part of its treasure.`;
+  if (e.kind === 'truce') return `A truce with ${n}, six weeks with no raids either way.`;
+  if (e.kind === 'feud') return `${n} offered a truce; the feud went on.`;
+  return e.text || ''; }
 /* ---------------------------------------------------------------- the settlement */
 export function settleWar(g){
   const W = fixWar(g), B = W.band; if (!B) return null; W.band = null;
@@ -301,6 +313,7 @@ export function settleWar(g){
   // the Company rests by the hall's edge before it goes on (it is camped there by trip.js raidMove)
   const T = g.realm.trip; if (T && T.raid === B.by && T.phase === 'home') T.readyAt = Math.max(T.readyAt || 0, t + 6*HOUR);
   W.log.push(out); if (W.log.length > 20) W.log.shift();
+  noteRecord(g, {kind: 'raid', id: B.by, name: B.name, won, gold: out.gold, items: out.items.length, relic: out.relic || null, back: !!out.back});
   W.replays = W.replays.concat([{at: B.at, day: out.day, name: B.name, cols: B.cols, won, inputs: B.inputs}]).slice(-RAID6.replays);
   return out;
 }
@@ -308,7 +321,7 @@ export function settleWar(g){
 export function noteRaidOnUs(g, q, won){
   const W = fixWar(g); if (!W || !q || q.cult) return; const C = W.count[q.id] || (W.count[q.id] = {ours: 0, theirs: 0}); C.theirs++;
   if (!won){ const had = W.banners.some(b => b.by === q.id); W.banners = W.banners.filter(b => b.by !== q.id); if (had) feed(g, `${q.name} take their banner back down from the great hall's wall.`, {bad: true, rival: q.id, col: q.banner.cols[0]}); }
-  delete W.revenge[q.id]; truceCheck(g, q);
+  delete W.revenge[q.id]; truceCheck(g, q); noteRecord(g, {kind: 'onus', id: q.id, name: q.name, held: !!won});
 }
 /* after two raids each way, a truce on a card */
 function truceCheck(g, q){ const W = fixWar(g), C = W.count[q.id]; if (!C || C.ours < RAID6.truce.each || C.theirs < RAID6.truce.each || W.ask) return;
@@ -320,8 +333,8 @@ export function answerAsk(g, yes, byCharter){
   const W = fixWar(g), A = W.ask; if (!A) return null; W.ask = null; const q = rivalById(g, A.id); if (!q) return null;
   if (A.kind === 'truce'){
     if (yes){ W.truce[q.id] = (g.clock || 0) + RAID6.truce.days*DAY; W.count[q.id] = {ours: 0, theirs: 0}; q.grudge = 0; delete W.revenge[q.id]; q.stand = Math.max(q.stand || 0, -10);
-      feed(g, `A truce with ${q.name}${byCharter ? ', by the Charter' : ''}: no raids either way for six weeks.`, {good: true, rival: q.id, col: q.banner.cols[0]}); rivalDeed(g, q, 'Made a truce with «G».'); return 'truce'; }
-    W.count[q.id] = {ours: 0, theirs: 0}; feed(g, `No truce with ${q.name}${byCharter ? ', by the Charter' : ''}: the feud goes on.`, {rival: q.id, col: q.banner.cols[0]}); return 'feud'; }
+      feed(g, `A truce with ${q.name}${byCharter ? ', by the Charter' : ''}: no raids either way for six weeks.`, {good: true, rival: q.id, col: q.banner.cols[0]}); rivalDeed(g, q, 'Made a truce with «G».'); noteRecord(g, {kind: 'truce', id: q.id, name: q.name}); return 'truce'; }
+    W.count[q.id] = {ours: 0, theirs: 0}; noteRecord(g, {kind: 'feud', id: q.id, name: q.name}); feed(g, `No truce with ${q.name}${byCharter ? ', by the Charter' : ''}: the feud goes on.`, {rival: q.id, col: q.banner.cols[0]}); return 'feud'; }
   if (A.kind === 'raid'){ if (!yes){ if (!byCharter) feed(g, `The Steward will not ride on ${poss(q.name)} hall for now.`, {rival: q.id}); return 'no'; }
     const why = launchRaid(g, q, {by: 'you'}); if (why){ feed(g, `The warband cannot ride: ${why}`, {rival: q.id}); return 'no'; } return 'ride'; }
   return null;
@@ -383,6 +396,7 @@ export const WAR_TIPS = {
   rivalHall: {title: 'Another guild\'s hall', what: 'Every guild\'s hall is its own: laid out on its own plots, walled and built in the stone of its home country, its yards, its tables and the head of its great hall by its ways (raiders, merchants, builders or glory-seekers), its walls hung with its own pieces in its arms, and its people in its house kit and cloak.',
     forWhat: 'What the warband breaks into: the scouts\' report says what kind of hall it is.', how: 'Watch a raid on it from WATCH on its feed line or on RAIDS, or again from RECORD with WATCH REPLAY.'},
   banners: {title: 'Banners taken in raids', what: 'A rival\'s banner carried home from a raid, hung torn in the great hall.', forWhat: 'A mark of the guild\'s raids. A rival who raids our hall and wins takes theirs back down.', how: 'Win a raid on a rival\'s hall.'},
+  warRecord: {title: 'The War Record', what: 'A book under COLLECTIONS: every raid the warband made and every raid on our hall, with what was taken, and every truce offered and how it was answered, by day, newest first.', forWhat: 'So the guild\'s wars are never forgotten; each month\'s raids and truces are written into the Annals too.', how: 'COLLECTIONS on the Guild screen, then THE WAR RECORD. It fills by itself as raids are ridden and truces made.'},
   raidRecord: {title: 'The raids\' record', what: 'Raids the warband made and raids on our hall, truces, banners, and the last three raids kept to watch again.', forWhat: 'So nothing is forgotten.', how: 'RECORD on RAIDS. WATCH REPLAY plays a raid again exactly as it went.'},
   warRoom: {title: 'The War Room', what: 'The Map Room\'s fourth tier: a table with a rival\'s hall in little, the scouts\' pins and the road. The Steward and the captains are seen at it while a raid is planned.', forWhat: 'Its scouts\' reports are wrong about one time in ten, not four.', how: 'Raise the Map Room\'s fourth tier from BUILD on the HALL card, from rank C.'},
   'tre:fort': {title: 'Fortifications', what: 'The Quarter\'s walls, gatehouse, towers and traps, raised tier by tier.', forWhat: 'A stronger defence against raids.', how: 'From rank C: RAIDS on the Guild screen, WAR CHEST.'},

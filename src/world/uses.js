@@ -158,7 +158,7 @@ export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'la
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
   // other guilds' halls (iq-m5-276): walls, a yard's dressing and a great hall's head that are looked at, never worked
-  spoilpole: 'a raider guild\'s taken shields on their post, looked at', chevaux: 'stakes set against a rush at the gate', tradebales: 'goods baled for the road, stacked under their tarp',
+  spoilpole: 'a raider guild\'s taken shields on their post, looked at', chevaux: 'stakes set against a rush at the gate', gatewreck: 'a gate leaf torn down in a raid, worked at only as the masons mend the gate', tradebales: 'goods baled for the road, stacked under their tarp',
   stele: 'a carved stone of a guild\'s victories, read in passing', longhearth: 'a long hearth down a great hall\'s nave, sat round from the benches', gloryseat: 'a guild master\'s high seat on its dais, kept for the master',
   // the road's crossings (iq-m5-216): rung, read, prayed at and walked over in their scenes' own beats
   ferrybell: 'a ferry bell, rung by one of the Company in the ferry scene\'s own beat (sim/run.js bellBeat)', depthpost: 'a ford\'s depth post standing in the water, read from the bank', waycross: 'a wayside cross, knelt before in the ford scene\'s closing beat',

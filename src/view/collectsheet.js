@@ -16,6 +16,7 @@ import { CHAPTERS, chapterOpen, chapterPage, boonWords, fixDeeds } from '../sim/
 import { fixFame, heroRecords, longestServed } from '../sim/fame.js';
 import { className } from '../sim/classes.js';
 import { fixAnnals } from '../sim/annals.js';      // the Guild's Annals (iq-m5-266)
+import { warRecord, recordLine } from '../sim/warband.js';      // the War Record (iq-m5-276)
 import { GUILD_NAME } from '../sim/guildname.js';
 import { siteById } from '../sim/realm.js';
 import { siteKindOf } from '../sim/puzzles.js';
@@ -25,7 +26,7 @@ import { guildCols, heraldryOf } from '../sim/livery.js';
 import { heroPortrait } from './portrait.js';
 import { heroLayers } from './world.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
@@ -110,6 +111,17 @@ function annalsBlocks(h, g, G, A, x, w){
     B.push(annalsPicture(h, g, G, x, w, P));
     for (const l of P.lines || []) B.push(h.tb(g, l, x + 14, w - 24, CREAM, 4, 'annalsPage')); });
   ANNALS_KEEP.set(g, {A, G, h, pages: A.pages, first: A.pages[0], last: A.pages[A.pages.length - 1], sig, B}); return B; }
+/* the War Record (iq-m5-276, the M6 design's addition 29): the raids and truces by day, newest first, paged */
+export function warRecordSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, B = [], E = warRecord(G).slice().reverse();
+  panel(g, x, y, w, ht, 'THE WAR RECORD'); closeBtn();
+  B.push(h.tb(g, 'The guild\'s wars, by day: every raid the warband made and every raid on our hall, and every truce offered. The great beasts\' hunts and the guilds\' pacts are written here when they come.', x + 10, w - 20, FAINT, 6, 'warRecord'));
+  if (!E.length) B.push(h.tb(g, 'Nothing yet. The first raid ridden or suffered is written here.', x + 10, w - 20, DIM, 4, 'warRecord'));
+  for (const e of E){ const col = e.kind === 'raid' ? (e.won ? GREEN : RED) : e.kind === 'onus' ? (e.held ? GREEN : RED) : e.kind === 'truce' ? GOLD : DIM, dt = onDay(e.day, G), L = wrap(recordLine(e), w - 34 - textWidth(dt));
+    B.push({h: L.length*10 + 4, draw: by => { g.fillStyle = col; g.fillRect(x + 14, by + 3, 3, 3); L.forEach((l, i) => T(g, l, x + 22, by + i*10, CREAM)); T(g, dt, x + w - 10, by, FAINT, 'right'); h.tipHit(x + 10, by - 2, w - 20, L.length*10 + 2, 'warRecord'); }}); }
+  h.pagedBlocks(g, 'warrecord', B, x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
 export function annalsSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, A = fixAnnals(G);
   panel(g, x, y, w, ht, 'THE ANNALS'); closeBtn();

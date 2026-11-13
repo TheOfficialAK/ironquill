@@ -835,6 +835,14 @@ export const MODELS = {
     for (const z of [8, 13.5]) s.push(box(0, .295, z, 1, .705, z + .5, 'mortar', {noLine: true}));
     if (v % 2 === 0) s.push(box(.42, .16, 0, .58, .3, 12, 'stone'), pent(.42, .12, .58, .3, 14, 9, 'y', 'pale'));
     return {w: 1, h: 1, solids: s}; },
+  // a gate forced in a raid on our hall (iq-m5-276, the M6 design's addition 31): an oak leaf torn off its hinges and
+  // thrown down, its iron straps bent, the bar snapped in two, splinters and charred boards about it, until the masons mend it
+  gatewreck: (v, sd) => { const s = [obox([.95, .5, 3.2], [Math.cos(.35), Math.sin(.35), 0], [-Math.sin(.35), Math.cos(.35), 0], [0, 0, 1], .78*K, .3*K, 2, 'oak')];
+    for (const t of [-.5, .1, .6]) s.push(obox([.95 + t*Math.cos(.35)*.8, .5 + t*Math.sin(.35)*.8, 5.4], [Math.cos(.35), Math.sin(.35), 0], [-Math.sin(.35), Math.cos(.35), 0], [0, 0, 1], .06*K, .31*K, .5, 'iron', {noLine: true}));
+    s.push(rod([.15, .18, 1], [.62, .3, 4], 1.3, 'oak'), rod([1.42, .82, 1], [1.8, .7, 3.5], 1.3, 'char'));
+    for (let k = 0; k < 7; k++){ const x = .2 + hh(k, sd, 21)*1.6, y = .15 + hh(k, sd, 22)*.7; s.push(rod([x, y, .5], [x + .12, y + (hh(k, sd, 23) - .5)*.2, .9], .5, k % 3 ? 'wood' : 'char', {noLine: true})); }
+    s.push(box(1.3, .1, 0, 1.36, .16, 18, 'oak'), obox([1.33, .2, 14], [0, 1, 0], [1, 0, 0], [0, 0, 1], .05*K, .2*K, 3, 'oak', {noLine: true}), box(1.28, .14, 15, 1.38, .2, 16, 'iron', {noLine: true}));
+    return {w: 2, h: 1, solids: s}; },
   // a raider guild's spoil-pole: taken shields hung on a crossed post, a horned helm on its top, a ribbon in a taken colour
   spoilpole: (v, sd) => { const s = [cyl(.5, .5, .06, 0, 44, 'bark'), box(.18, .47, 34, .82, .53, 35.6, 'oak')], C = ['red', 'blue', 'green', 'ochre', 'black', 'purple', 'cream'];
     for (let k = 0; k < 3; k++){ const x = .22 + k*.28, z = 22 + (k % 2)*6, m = C[Math.floor(hh(k, sd, 12)*C.length)]; s.push(ell(x, .44, z, .13, .025, 6, m), sph(x, .41, z, 1.2, 'iron', {noLine: true}), rod([x, .46, z + 5.5], [x, .5, 34], .35, 'rope', {noLine: true})); }

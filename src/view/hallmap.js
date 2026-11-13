@@ -21,6 +21,7 @@ import { seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep, SIT } 
 import { decorOn, guildCols, liveryKey, heraldryOf } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
 import { HERALDRY_EMS } from '../sim/heraldry.js';      // a rival's hall in its own colours and charge (iq-m5-276)
 import { dressRival } from './rivalhall.js';      // every guild's hall its own (iq-m5-276)
+import { captainsOf } from '../sim/muster.js';      // the captains at the war table (iq-m5-276)
 import { wingsKey } from '../sim/wings.js';
 import { memorialState } from '../sim/monuments.js';
 import { trainerNow, TRAINERS } from '../sim/trainers.js';
@@ -265,6 +266,8 @@ export class HallMap {
     const put = (type, x, y, v) => { const o = PL.put(type, x, y, v, isTree(type) ? {test: crown} : null); if (!o) return null;
       const n = reach(); if (n < base - o.w*o.h){ PL.undo(o); return null; } base = n; for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.add(yy*W + xx); return o; };
     this.PL = PL;
+    // a raid's aftermath (iq-m5-276, addition 31): the gate's leaf torn down and thrown aside by the gateway, until mended
+    { const A = this.g && ((this.g.realm || {}).raids || {}).after; if (A && (this.g.clock || 0) < A.until && R.gate){ const G1 = R.gate; for (const [x, y] of [[G1.x - 3, G1.y - 2], [G1.x + G1.w + 1, G1.y - 2], [G1.x - 3, G1.y - 4], [G1.x + G1.w + 1, G1.y - 4]]) if (put('gatewreck', x, y, 0)) break; } }
     const hv = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul((k | 0) + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
     // along a room's walls (inside), the first free cell from a seeded start: for pots, racks and the like
     const byWall = (id, type, v, salt) => { const b = R[id]; if (!b) return null; const ring = [];
@@ -486,6 +489,8 @@ export class HallMap {
       return {spot: {at: way.shift()}, act: 'sweep', pose: 'sweep', chain: way, dur: 4 + Math.random()*3, room: 'court', words: 'Sweeping up the ash and the broken boards the raiders left.'}; }
     if (st && st.mason){ const sj = this.siteJob(w); return sj || {room: this.sites && this.sites[0] && !this.sites[0].memorial ? this.sites[0].room : 'court', act: 'stand', pose: 'look', dur: 6, words: 'Looking over the work.', phase: 'work'}; }      // the hired masons at the site all their working day (iq-m5-198)
     if (st && st.hh){ const RD = (g.realm || {}).raids || {}; if (RD.live || (RD.plan && (RD.plan.at - (g.clock || 0)) < DAY/8)) return this.hhJob(g, w, hr); }      // (raiders about: to the chapel)
+    if (!st && h && !injured(g, h) && warOn(g) && hr >= 8 && hr < 20 && captainsOf(g).includes(w.name) && Math.random() < .4){ const uj = this.useJob(w, 'hero', ['maproom'], ['wartable']);      // the captains bent over the war table with the Steward while a raid is planned (iq-m5-276, the M6 design's addition 26)
+      if (uj){ uj.words = 'Bent over the war table with the Steward: the rival\'s hall in little, the scouts\' pins, the road.'; uj.war = true; return uj; } }
     if (!st && h && injured(g, h)){ const b = S.bunk.filter(s => this.inRoom(s.at, 'infirmary')); return b.length ? {spot: this.freeBed(b), act: 'sleep', dur: 30, words: 'Laid up in the infirmary, mending.'} : {room: this.L.rooms.barracks && this.L.rooms.barracks.tier > 0 ? 'barracks' : 'great', act: 'hurt', dur: 12, words: 'Resting a wound.'}; }
     if (!st && h && h.duty === 'guard'){ const sh = this.shift; if (sh && sh.post.includes(w.name) && S.post.length) return {spot: {at: pick(S.post)}, act: 'stand', dur: 20 + Math.random()*20, below: true, phase: 'work', words: 'On guard in the vault level.'}; }
     const B = this.phaseOf(g, w, h), ph = B.phase; let J = null;
