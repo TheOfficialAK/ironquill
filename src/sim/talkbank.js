@@ -366,8 +366,8 @@ export const TOPICS = [
       ['plain|Why was {who} let go?', 'Not ours to ask. They went with their pay and their name.'], ['plain|wry|Is {who}\'s bunk free now?', 'Ask the Steward. And wash the blankets first.'],
       ['tense|Are they letting more of us go?', 'Do your work and stop counting.'], ['Will {who} be all right?', 'Their pay and a good name go a long way.']),
     folk: L('Saw one of «G»\'s lot walk out with their pack. For good, they say.', 'Heard «G» let one of theirs go. Paid them fair, mind.'),
-    keeper: L('One of your lot came through with their pack and no guild badge. Gone their own way, I take it.'),
-    house: L('I\'ve struck {who} from the roll. Their gear is back in the stash, every piece.', 'The bed\'s stripped. Someone new will want it soon enough.', 'gloomy|{who} shook my hand at the gate. Quiet without them.',
+    keeper: L('One of yours came through with a pack and no badge. Gone their own way?'),
+    house: L('I\'ve struck {who} from the roll. Their gear\'s back in the stash.', 'The bed\'s stripped. Someone new will want it soon enough.', 'gloomy|{who} shook my hand at the gate. Quiet without them.',
       'The Steward settled {who}\'s pay at the gate. All proper.', 'wry|The cook laid one place too many at supper. Habit.')},
   /* Charter presets (iq-m5-266): the Charter set at a stroke, talked about for a few days */
   {id: 'charter_preset', feat: ['iq-m5-266'], where: 'hall,town,camp', w: .7,
