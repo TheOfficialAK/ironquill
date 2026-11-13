@@ -2872,6 +2872,10 @@ export class Hud {
   results(g, run, W, H){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered
     const R = run.result, G = this.guild;
+    // (13 Nov, the user: "sometimes when a dungeon ends the summary window can't be closed"): the dungeon's own taps (the
+    // party's portraits, the belt, the chronicle) were still listed ahead of the card's, so with a long haul CONTINUE sat
+    // over one of them and the tap opened a hero's page or a supply under the card, unseen; under the card only the tabs stay
+    { const nav = new Set(this.navHits || []); this.hits = this.hits.filter(z => nav.has(z)); }
     g.fillStyle = 'rgba(7,6,10,.72)'; g.fillRect(0, 0, W, H);
     const w = W - 32, x = 16, iw = w - 24;
     const head = [...wrap(`Floors ${R.floors}  ·  ${R.slain} slain  ·  ${mmss(R.time)}`, iw).map(t => [t, DIM, 'contract']),

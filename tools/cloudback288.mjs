@@ -1,0 +1,40 @@
+// Offline, then online again: the game reconnects by itself (13 Nov, the user: "if i was offline, then go online, the game
+// doesn't detect it and attempt a reconnect"). A claim of the lease that failed offline is tried again, resume claims
+// when the lease is not held, a save waiting goes up, a dead listener is started again, and a claim tried again never
+// takes the guild from another device (src/net/cloud.js claim, resume, relisten, watchNet).
+// Usage: node tools/cloudback288.mjs (prints "the cloud reconnects" or FAIL)
+globalThis.localStorage = {d: {}, getItem(k){ return this.d[k] ?? null; }, setItem(k, v){ this.d[k] = String(v); }, removeItem(k){ delete this.d[k]; }};
+const nav = {onLine: false}; Object.defineProperty(globalThis, 'navigator', {value: nav, configurable: true});
+globalThis.document = {hidden: false, addEventListener(){}}; globalThis.window = {addEventListener(){}};
+globalThis.performance = globalThis.performance || {now: () => Date.now()}; globalThis.Image = class { constructor(){ this.onload = null; } set src(v){} };
+const { Cloud } = await import('../src/net/cloud.js');
+const bad = [], wait = ms => new Promise(r => setTimeout(r, ms));
+let online = false, lease = null, writes = 0;
+const F = {getDoc: async () => { if (!online) throw {code: 'unavailable'}; return {exists: () => !!lease, data: () => lease}; },
+  setDoc: async (ref, v) => { if (!online) throw {code: 'unavailable'}; lease = v; }, serverTimestamp: () => 0, enableNetwork: async () => {}};
+const c = new Cloud({getLocal: () => ({seed: null, ticks: 0, baseV: 1, guild: {gold: 5}}), adopt(){}, setBase(){}, pause(){}});
+c.F = F; c.db = {}; c.user = {uid: 'u', displayName: 'Owner'}; c.mode = 'google'; c.leaseRef = 'lease'; c.runRef = 'run';
+c.writeSave = async () => { if (!online) throw {code: 'unavailable'}; writes++; };
+// confirmed while offline: the claim fails
+c.confirm(); await wait(20);
+if (c.leaseHeld) bad.push('the lease was held while offline');
+if (!c.queued) bad.push('the save was not kept waiting while offline');
+// back online, as when the browser says so: resume claims and the save goes up
+online = true; nav.onLine = true; c.resume(); await wait(30);
+if (!c.leaseHeld) bad.push('resume did not claim the lease after a failed claim');
+await wait(30);
+if (!writes) bad.push('the waiting save did not go up once online'); if (c.status !== 'SAVED') bad.push('the light was not SAVED once online (' + c.status + ')');
+clearTimeout(c.leaseTimer); clearTimeout(c.retryT);
+// a claim tried again never takes the guild from another device that took it meanwhile
+const d = new Cloud({getLocal: () => null, adopt(){}, setBase(){}, pause(p){ d._paused = p; }}); d.F = F; d.db = {}; d.user = c.user; d.mode = 'google'; d.leaseRef = 'lease'; d.confirmed = true;
+lease = {device: 'another-device', until: Date.now() + 60000}; await d.claim(); clearTimeout(d.leaseTimer);
+if (d.leaseHeld || lease.device !== 'another-device') bad.push('a claim tried again took the guild from another device');
+if (!d.overlay || d.overlay.kind !== 'elsewhere') bad.push('a claim tried again did not say the guild is open elsewhere');
+// the player's own takeover still takes it
+await d.claim(true); clearTimeout(d.leaseTimer); if (!d.leaseHeld) bad.push('a takeover did not take the lease');
+// a listener that died is started again once online
+const e = new Cloud({getLocal: () => null, adopt(){}, setBase(){}, pause(){}}); e.user = c.user; let relistened = 0; e.onUser = () => { relistened++; };
+e.listenDead = true; nav.onLine = false; e.relisten(); await wait(1700); if (relistened) bad.push('a dead listener was restarted while offline');
+nav.onLine = true; clearTimeout(e.relistenT); e.resume(); await wait(1700); if (relistened !== 1) bad.push('a dead listener was not restarted once online (' + relistened + ')');
+clearTimeout(e.relistenT); clearInterval(c.netT); clearInterval(d.netT); clearInterval(e.netT);
+console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'the cloud reconnects'); process.exit(bad.length ? 1 : 0);

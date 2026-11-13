@@ -115,7 +115,7 @@ export class Cloud {
         else { note('redirect', e.code || e.message); this.lastError = 'Sign-in did not finish. Try again.'; }
       }
       A.onAuthStateChanged(this.auth, u => this.onUser(u));
-      for (const ev of ['online', 'focus']) window.addEventListener(ev, () => this.resume());
+      for (const ev of ['online', 'focus', 'pageshow']) window.addEventListener(ev, () => this.resume()); this.watchNet();
       document.addEventListener('visibilitychange', () => { if (!document.hidden) this.resume(); });
     } catch (e){ this.mode = 'error'; note('start', e.message); }
   }
@@ -152,7 +152,7 @@ export class Cloud {
       const retry = e => { if (seq !== this.readSeq) return; note('read', e && e.message); this.lastErr = {code: 'read: ' + (e && e.message), at: Date.now(), kind: 'read'};
         setTimeout(async () => { if (seq !== this.readSeq || !this.user) return; try { const s2 = await this.F.getDoc(this.runRef); take(await this.readSave(s2.exists() ? s2.data() : null)); } catch (e2){ retry(e2); } }, 3000); };
       this.readSave(data).then(take, retry);
-    }, e => { this.status = 'OFFLINE'; note('listen', e.code || e.message); }));
+    }, e => { this.status = 'OFFLINE'; note('listen', e.code || e.message); this.listenDead = true; this.relisten(); }));      /* (13 Nov: a listener that errors is gone for good; listen again once back online) */
     // (iq-m5-279) a backup: no first read from the listener within CONFIRM.wait while online, ask the server itself
     // (never the cache), and again every CONFIRM.wait until a read lands; the listener's own answer still counts if it comes
     const backup = async () => {
@@ -199,7 +199,7 @@ export class Cloud {
     this.overlay = {kind: 'conflict', local: L, remote: R}; this.h.pause(true);
   }
   confirm(){
-    this.confirmed = true; this.status = 'SAVED'; this.claim();
+    this.confirmed = true; this.status = 'SAVED'; this.claim(true);
     this.queued = true; this.flush();
   }
   async resolve(which){
@@ -217,13 +217,30 @@ export class Cloud {
     if (R){ this.h.adopt(R); this.h.setBase(R.v, R.seed); }
     this.h.pause(false); this.confirm();
   }
-  async claim(){
+  async claim(force){      /* (force: the guild was just settled as this device's, or taken over by the player) */
     if (!this.confirmed || !this.user) return;
+    if (!this.leaseHeld && !force){ try { const s = await this.F.getDoc(this.leaseRef), L = s.exists() ? s.data() : null;      /* (a claim tried again after a failure: never over another device that took the guild meanwhile) */
+      if (L && L.device !== DEVICE && L.until > Date.now()){ this.overlay = {kind: 'elsewhere'}; this.h.pause(true); return; } } catch (e) {} }
     try { await this.F.setDoc(this.leaseRef, {device: DEVICE, until: Date.now() + LEASE_MS, at: this.F.serverTimestamp()}); this.leaseHeld = true; if (this.queued) this.flush(); }
-    catch (e){ note('lease', e.code || e.message); }
-    clearTimeout(this.leaseTimer); this.leaseTimer = setTimeout(() => { if (this.leaseHeld && !document.hidden) this.claim(); }, RENEW_MS);
+    catch (e){ note('lease', e.code || e.message); this.lastErr = {code: 'lease: ' + (e.code || e.message), at: Date.now(), kind: 'push'}; }
+    // (13 Nov, the user: offline then online, the game never reconnected: a claim that failed offline left leaseHeld false,
+    // and resume, the renewal and flush all waited on it for ever; a failed claim is tried again until it lands)
+    clearTimeout(this.leaseTimer); this.leaseTimer = setTimeout(() => { if (!document.hidden && !this.overlay) this.claim(!this.leaseHeld && force); }, this.leaseHeld ? RENEW_MS : 10000);
   }
-  resume(){ if (!this.user) return; if (this.leaseHeld) this.claim(); if (this.queued) this.flush(); }
+  resume(){ if (!this.user) return;
+    if (this.listenDead){ this.relisten(); return; }
+    if (this.F && this.F.enableNetwork && this.db) this.F.enableNetwork(this.db).catch(() => {});      /* (nudge Firestore's own connection on the way back online) */
+    if (this.confirmed && !this.overlay) this.claim();      /* (13 Nov: also when the last claim failed offline, not only when it is held) */
+    if (this.queued) this.flush(); }
+  /* the run's listener died (an error ends it): start the account's listeners again once online; firstRead settles as at launch */
+  relisten(){ clearTimeout(this.relistenT); if (!this.user || this.user.isAnonymous) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false){ this.relistenT = setTimeout(() => this.relisten(), 5000); return; }
+    this.relistenT = setTimeout(() => { if (!this.listenDead || !this.user) return; this.listenDead = false; this.onUser(this.user); }, 1500); }
+  /* a watch in case the browser never says 'online' (an app on the Home Screen often does not): every 15 s, back online
+     with a save waiting or no lease, try again (13 Nov) */
+  watchNet(){ clearInterval(this.netT); let was = typeof navigator === 'undefined' || navigator.onLine !== false;
+    this.netT = setInterval(() => { const on = typeof navigator === 'undefined' || navigator.onLine !== false;
+      if (on && (!was || this.listenDead || this.queued || (this.confirmed && !this.leaseHeld && !this.overlay))) this.resume(); was = on; }, 15000); }
 
   /* the game saved locally: send it when we can */
   push(){ this.queued = true; if (!this.timer) this.timer = setTimeout(() => { this.timer = 0; this.flush(); }, 1500); }
