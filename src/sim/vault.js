@@ -30,7 +30,7 @@ import { spend } from './ledger.js';
 import { raidWarnDays, members as householdOf, shelterOf, stateOf } from './household.js';
 import { beggarWarn } from './puhooks.js';      // the Beggar King's children (iq-m5-189)
 import { bellHour } from './militiabell.js';      // the bell rung in each town the raiders pass (iq-m5-216)
-import { fortDef, fortTier, insurePayout } from './warchest.js';      // the walls, gatehouse and towers; insurance on the vault (iq-m5-276)
+import { fortDef, fortTier } from './warchest.js';      // the walls, gatehouse and towers (iq-m5-276)
 import { noteRaidOnUs, warHour } from './warband.js';      // the count towards a truce, a captured banner taken back (iq-m5-276)
 /* relics the Ashen Cult carried off: kept by the Cult (the end game will want them back) */
 const fixCultRelics = g => { const R = g.realm; R.cult = R.cult || {}; return R.cult.relics || (R.cult.relics = []); };
@@ -304,7 +304,6 @@ export function settleRaid(g){
     if (q){ q.gold += out.gold; q.renown += Math.round(out.renown/2); touchRival(g, q, -5, 'raid', 'They raided «G»\'s hall and got away with it.'); if (r() < .7) rivalChat(g, q, 'raid_won', r); }
     const lost = [out.gold ? `${whole(out.gold)} gold` : '', take.length ? `${take.length} item${take.length === 1 ? '' : 's'}` : '', out.trophy ? `the trophy of ${out.trophy.name.replace(/^The /, 'the ')}` : '', out.relic ? RELICS[out.relic][0].replace(/^The /, 'the ') : ''].filter(Boolean);
     const list = lost.length > 1 ? lost.slice(0, -1).join(', ') + ' and ' + lost[lost.length - 1] : lost[0] || 'next to nothing';
-    out.insured = insurePayout(g, out.gold);      // a share back from the insurers (iq-m5-276, sim/warchest.js R2)
     feed(g, `${L.name} raided the hall and got away with ${list}${out.renown ? `; −${out.renown} renown` : ''}.${lost.length ? ' Three days to take it back.' : ''}`, {bad: true, col: L.cols[0], rival: L.by, replay: L.start});
   }
   for (const n of out.downed) feed(g, `${n} was hurt defending the hall.`, {bad: true});

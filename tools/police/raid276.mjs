@@ -4,7 +4,8 @@
 //         raiders' kits drawn for every calling, front and back; the War Room the Map Room's fourth tier at rank C and
 //         never the end game's hall mark; a rival's hall built at its size, its watch never past the post and the bell;
 //         the replay of a raid on a rival's hall the same twice (newRaid from its inputs); the raid engine's own raids
-//         on our hall unchanged in shape (no `k`, no sellswords)
+//         on our hall unchanged in shape (no `k`); the M6 design's 25 as the user gave it (B): no insurance, ransom or
+//         sellswords anywhere
 //   sim   guilds raised to rank C played hour by hour as time away plays them, the warband sent at every chance (by
 //         hand, and by the Charter's THE STEWARD'S): the warband four to twelve, takings within the caps (15 to 35% of
 //         the gold above their reserve, two to five pieces, at most one relic, renown never past RAID_RENOWN_WINS wins),
@@ -22,7 +23,7 @@ export async function data(){
   // tips with a HOW, and the handbook's page
   for (const [k, T] of Object.entries(Wb.WAR_TIPS)){ if (!T.title || !T.what || !T.forWhat || !T.how) err(`The tip ${k} lacks its title, what, what for or HOW.`); if (HB.pageFor(k) !== 'raiding' && !k.startsWith('tre:')) err(`The tip ${k} does not lead to the handbook page "raiding".`, 'src/view/handbook.js'); }
   if (!HB.HANDBOOK.some(p => p.id === 'raiding')) err('The handbook has no page "raiding".', 'src/view/handbook.js');
-  for (const k of ['fort', 'insure', 'ransom', 'chest', 'raids']){ const I = Tr.TRE_ITEMS[k]; if (!I || I.rank !== 3) err(`The Treasury's ${k} does not open at rank C.`, 'src/sim/treasury.js'); if (!Wb.WAR_TIPS['tre:' + k]) err(`The Treasury's ${k} has no tip.`); }
+  for (const k of ['fort', 'chest', 'raids']){ const I = Tr.TRE_ITEMS[k]; if (!I || I.rank !== 3) err(`The Treasury's ${k} does not open at rank C.`, 'src/sim/treasury.js'); if (!Wb.WAR_TIPS['tre:' + k]) err(`The Treasury's ${k} has no tip.`); }
   if (!SH.SHEETS.raids || SH.SHEETS.raids.tab !== 'guild') err('The RAIDS sheet has no row in the table of sheets.', 'src/view/sheets.js');
   if (!SH.GUILD_TILES.some(t => t[0] === 'raids')) err('RAIDS is not a tile of the Guild screen.', 'src/view/sheets.js');
   if (Wb.RAIDS_MODES.join() !== 'ask,steward,never') err('The Charter\'s RAIDS is not ASK ME, THE STEWARD\'S, NEVER.');
@@ -62,7 +63,7 @@ export async function sim({quick} = {}){
       for (const [n, hh] of Object.entries(g.heroes)) if ((hh.injuredUntil || 0) - g.clock > DAY*1.02 && !(hh.graveUntil && hh.graveUntil >= hh.injuredUntil)) err(`${n} is wounded for more than a day after a raid (${where(d)}).`);
       for (const f of Wb.warFaults(g)) err(`${f} (${where(d)}).`);
       const W = g.realm.war, B = W.band;
-      if (B){ if (B.names.length + (B.sell || 0) < Wb.RAID6.band4.min || B.names.length + (B.sell || 0) > Wb.RAID6.band4.max + 4) err(`A warband of ${B.names.length + (B.sell || 0)} rode (${where(d)}).`);
+      if (B){ if (B.names.length < Wb.RAID6.band4.min || B.names.length > Wb.RAID6.band4.max) err(`A warband of ${B.names.length} rode (${where(d)}).`);
         for (const n of B.names) if (!g.heroes[n]) err(`${n} rides with the warband but is not of the guild (${where(d)}).`);
         if (B.by_ === 'steward'){ const q = Wb.rivalById(g, B.by); if (q && (q.stand || 0) >= -20 && !(VA.fixVault(g).stolen || []).some(s => s.by === q.id) && B.start === g.clock - HOUR) err(`The Steward raided ${q.name}, who did not count us Rival or Nemesis (${where(d)}).`); } }
       const L = W.log.filter(l => l.ours);
@@ -85,7 +86,7 @@ export async function sim({quick} = {}){
 /* the canary: a warband of thirty, a raid taking seven pieces and a relic twice must be caught by warFaults */
 export async function canary(){
   const G = await imp('src/sim/guild.js'), Wb = await imp('src/sim/warband.js'), g = G.newGuild(); Wb.fixWar(g);
-  g.realm.war.band = {names: Array.from({length: 30}, (_, i) => 'Nobody' + i), sell: 0};
+  g.realm.war.band = {names: Array.from({length: 30}, (_, i) => 'Nobody' + i)};
   g.realm.war.log.push({ours: true, at: 5, items: [1, 2, 3, 4, 5, 6, 7], relic: 'a'}, {ours: true, at: 5, items: [], relic: 'b'});
   const f = Wb.warFaults(g);
   const ok = f.some(x => /past twelve/.test(x)) && f.some(x => /7 pieces/.test(x)) && f.some(x => /two relics/.test(x)) && f.some(x => /not of the guild/.test(x));

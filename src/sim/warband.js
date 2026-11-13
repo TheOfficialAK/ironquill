@@ -7,8 +7,8 @@
      trip on the realm map; 30: a hall is weaker while its party is out), what the vault may hold. About one report in four
      is off (one in ten with the War Room's charts), worse or better, never said which until the raid settles it (the
      rumours' pattern, sim/tales.js).
-   - The warband (2A): the Company and up to two squads at home, four to twelve, with a sellsword band if one is hired
-     (sim/warchest.js). The Steward proposes it; you may leave a squad behind. The Company rides from where it rests and
+   - The warband (2A): the Company and up to two squads at home, four to twelve (no sellswords: the M6 design's 25 as the
+     user gave it, B). The Steward proposes it; you may leave a squad behind. The Company rides from where it rests and
      the squads from the hall along the real roads, by day and camped at night; they meet at the rival's hall and go in
      together. Seen on the realm map as the Company and the squads always are.
    - Played (3A): on the rival's own hall, built by the Guild Quarter's generator (sim/hallgrid.js) at their size, in their
@@ -44,7 +44,7 @@ import { guildCols, heraldryOf } from './heraldry.js';
 import { the } from './words.js';
 import { earn, spend } from './ledger.js';
 import { trePrice } from './treasury.js';
-import { chestPay, sellswordsFor, fortTier } from './warchest.js';
+import { chestPay, fortTier } from './warchest.js';
 import { whole } from './numfmt.js';
 
 export const RAID6 = {
@@ -185,13 +185,12 @@ export function proposeWarband(g, q, skip){
   const C = companyFree(g); if (!C.names) return {why: C.why};
   const sk = new Set(skip || []), sq = squadsFree(g).filter(e => !sk.has(e.q.id)), names = C.names.slice(), squads = [];
   for (const e of sq){ if (squads.length >= RAID6.band4.squads) break; const room = RAID6.band4.max - names.length; if (room < 3) break; const take = e.fit.slice(0, room); names.push(...take); squads.push({id: e.q.id, name: e.q.name, names: take}); }
-  const sell = sellswordsFor(g);
-  return {names, company: C.names, squads, place: C.place, carry: C.carry, stand: C.stand, sell, size: names.length + (sell ? sell.n : 0), all: sq.map(e => ({id: e.q.id, name: e.q.name, n: e.fit.length}))};
+  return {names, company: C.names, squads, place: C.place, carry: C.carry, stand: C.stand, size: names.length, all: sq.map(e => ({id: e.q.id, name: e.q.name, n: e.fit.length}))};
 }
 /* how strong the warband reads against the hall (a rough reckoning, never the fight itself): >1 the warband the stronger */
 export function readOdds(g, q, P, S){
   const t = g.clock || 0, Wt = watchOf(q, t), said = S && S.ready ? S.said : null, fight = said ? said.fight : Wt.fight.length;
-  const theirLv = said ? (said.best || topLv(q)) : topLv(q), us = P.names.reduce((a, n) => a + powerAt(g.heroes[n].lv || 1), 0) + (P.sell ? P.sell.n*powerAt(Math.max(1, guildLevel(g) - 2)) : 0);
+  const theirLv = said ? (said.best || topLv(q)) : topLv(q), us = P.names.reduce((a, n) => a + powerAt(g.heroes[n].lv || 1), 0);
   const them = Math.max(1, fight) * powerAt(Math.max(1, Math.round(theirLv*.92))) * (1.12 + .03*hallTier(q));
   return us / them;
 }
@@ -206,7 +205,7 @@ export function raidInputs(g, q, P, at){
   const defenders = Wt.fight.map(([h, i], k) => ({name: h.name || `${q.name.split(' ').pop()} ${h.cls} ${i + 1}`, cls: h.cls, lv: h.lv || 1, xp: 0, perks: [], acumen: Math.min(.9, .5 + (q.know || .4)*.4), traits: [], mood: .1, gear: undefined,
     post: k < Wt.post ? 'guard' : night ? 'sleep' : 'home', room: k < Wt.post ? 'vault' : night ? 'barracks' : ['great', 'tavern', 'yard', 'forge'][k % 4]}));
   const before = fixWar(g).log.filter(l => l.by === q.id && l.ours).length, pct = 12 + 2*t + 2*Math.min(3, t) - Math.min(12, 4*before) - (night ? 3 : 0);
-  const raiders = P.names.map(n => raiderOf(g, n)).concat(P.sell ? P.sell.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, sell: true})) : []);
+  const raiders = P.names.map(n => raiderOf(g, n));
   return {seed: hashSeed('warraid', q.id, at | 0, g.realm.seed) >>> 0, level: lv, rank: q.rank || 'F', rooms: rivalRooms(q), hall: {}, vt: Math.min(5, t), defenders, wardens: [], raiders,
     rival: {id: 'us', name: '«G»', cols: guildCols(g).slice(), ours: true}, host: {id: q.id, name: q.name, cols: q.banner.cols.slice(), charge: q.banner.charge}, away: true, ours: true,
     potions: 4, charter: {}, bonds: {}, home: {mult: Math.max(1, Math.min(1.4, 1 + pct/100)), pct: Math.max(0, Math.min(40, pct))}};
@@ -219,7 +218,7 @@ export function launchRaid(g, q, o){
   if (W.band) return 'A warband is already out.';
   const RR = g.realm.raids || {}; if (RR.plan || RR.live) return 'Raiders are coming for our own hall: the warband stays to defend it.';
   const P = proposeWarband(g, q, o.skip); if (!P.names) return P.why;
-  if (P.names.length + (P.sell ? P.sell.n : 0) < RAID6.band4.min) return `A warband needs at least ${RAID6.band4.min}.`;
+  if (P.names.length < RAID6.band4.min) return `A warband needs at least ${RAID6.band4.min}.`;
   const seat = seatOf(q), t0 = g.clock || 0;
   // the Company's road (no road events on a warband's ride: it keeps off the roads' business) and the squads'
   const cPath = withNights(pathBetween(P.place, seat, g), hourOfClock(t0)), cAt = t0 + legHours(g, cPath)*HOUR;
@@ -229,10 +228,9 @@ export function launchRaid(g, q, o){
   raidMove(g, P.place, seat, P.company, P.carry, P.stand, `rides with the warband on ${poss(q.name)} hall`, q.id, end);
   for (const s of sq){ const Q = fixSquads(g).list.find(z => z.id === s.id); if (!Q) continue; const back = withNights(reversePath(s.raw), hourOfClock(end)), bh = legHours(g, back);
     Q.trip = {raid: q.id, dest: seat, party: s.names.slice(), seed: inputs.seed, start: t0, arrive: s.arrive, done: end, end: end + bh*HOUR, path: s.path, legs: s.path.legs || null, legsB: back.legs || null, pathB: back, settled: true, order: 'raid'}; }
-  if (P.sell) P.sell.used = true;
-  W.band = {by: q.id, name: q.name, cols: q.banner.cols.slice(), seat, start: t0, at, end, names: P.names.slice(), company: P.company.slice(), squads: P.squads.map(s => s.id), sell: P.sell ? P.sell.n : 0, inputs, result: res, report: W.scouts[q.id] ? W.scouts[q.id].off || 'right' : null, by_: o.by || 'you', live: false};
+  W.band = {by: q.id, name: q.name, cols: q.banner.cols.slice(), seat, start: t0, at, end, names: P.names.slice(), company: P.company.slice(), squads: P.squads.map(s => s.id), inputs, result: res, report: W.scouts[q.id] ? W.scouts[q.id].off || 'right' : null, by_: o.by || 'you', live: false};
   W.asked[q.id] = t0; W.ask = null;
-  feed(g, `«G»'s warband rides on ${poss(q.name)} hall by ${seatName(q)}: ${listNames(P.company)}${P.squads.length ? ` with ${listNames(P.squads.map(s => s.name))}` : ''}${P.sell ? ` and ${P.sell.n} sellswords` : ''}, ${P.names.length + (P.sell ? P.sell.n : 0)} in all. They should be at the gate ${dateIn(g, at)}.`, {rival: q.id, col: q.banner.cols[0]});
+  feed(g, `«G»'s warband rides on ${poss(q.name)} hall by ${seatName(q)}: ${listNames(P.company)}${P.squads.length ? ` with ${listNames(P.squads.map(s => s.name))}` : ''}${P.names.length} in all. They should be at the gate ${dateIn(g, at)}.`, {rival: q.id, col: q.banner.cols[0]});
   touchRival(g, q, -3, 'raid', 'A warband of «G» was seen riding on their hall.');
   return null;
 }
@@ -355,40 +353,35 @@ export const warLive = g => { const B = g.realm && g.realm.war && g.realm.war.ba
 export function warFaults(g){
   const W = g.realm && g.realm.war, out = []; if (!W) return out;
   for (const l of W.log){ if (l.items && l.items.length > RAID6.take.items[1]) out.push(`a raid took ${l.items.length} pieces`); if (l.relic && l.ours && W.log.filter(x => x.at === l.at && x.relic).length > 1) out.push('two relics in one raid'); }
-  const B = W.band; if (B){ for (const n of B.names) if (!g.heroes[n]) out.push(`${n} rides with the warband but is not of the guild`); if (B.names.length + (B.sell || 0) > RAID6.band4.max + 4) out.push('a warband past twelve'); }
+  const B = W.band; if (B){ for (const n of B.names) if (!g.heroes[n]) out.push(`${n} rides with the warband but is not of the guild`); if (B.names.length > RAID6.band4.max) out.push('a warband past twelve'); }
   return out;
 }
 export const heraldryCols = g => ({cols: guildCols(g), her: heraldryOf(g)});
 
 /* ---------------------------------------------------------------- the glossary's words (view/tips.js addTips) */
 export const WAR_TIPS = {
-  warRaids: {title: 'Raids on rival halls', what: 'From rank C the guild\'s warband can ride on another guild\'s hall: the Company and up to two squads at home, four to twelve, with a sellsword band if hired.',
+  warRaids: {title: 'Raids on rival halls', what: 'From rank C the guild\'s warband can ride on another guild\'s hall: the Company and up to two squads at home, four to twelve.',
     forWhat: 'Gold above their safe reserve, two to five pieces from their stash, a trophy, now and then a relic off a podium, their banner for the great hall and some renown (never more than about a week of wins).',
     how: 'RAIDS on the Guild screen, or RAID THEIR HALL on a guild\'s page: SEND SCOUTS, then PLAN THE RAID and RIDE. The raid is played on their own hall when the warband gets there; watch it from WATCH on its feed line or on RAIDS.'},
   raidsCharter: {title: 'Raids by the Charter', what: 'Who decides to raid: ASK ME (the Steward asks on a card), THE STEWARD\'S (he sends the warband himself) or NEVER.',
     forWhat: 'The Steward only ever raids guilds that count us Rival or Nemesis, or one that took from our hall, and never while raiders are coming for ours.', how: 'Set it on THE CHARTER or at the top of RAIDS.'},
   'raids:ask': {title: 'Raids: ask me', what: 'The Steward asks on a card before the warband rides: when a guild that raided us can be raided back within three days, or a scouted Rival or Nemesis hall is thinly held.', forWhat: 'Nothing rides without your word; time stands still while the card waits.', how: 'Answer RIDE or NOT NOW. Unanswered while you are away, it means not now.'},
-  'raids:steward': {title: 'Raids: the Steward\'s', what: 'The Steward sends scouts to a Rival or Nemesis guild in the guild\'s band, and the warband when the odds read well, or to win back what was taken.', forWhat: 'Raids go on while you are away.', how: 'Set it on THE CHARTER. He pays scouts and sellswords from the war chest first.'},
+  'raids:steward': {title: 'Raids: the Steward\'s', what: 'The Steward sends scouts to a Rival or Nemesis guild in the guild\'s band, and the warband when the odds read well, or to win back what was taken.', forWhat: 'Raids go on while you are away.', how: 'Set it on THE CHARTER. He pays the scouts from the war chest first.'},
   'raids:never': {title: 'Raids: never', what: 'The warband never rides on a rival\'s hall.', forWhat: 'For a guild that keeps to its own business. Rivals still raid the hall.', how: 'Set it on THE CHARTER.'},
   raidTarget: {title: 'A guild that might be raided', what: 'A rival near the guild\'s strength, with its standing towards us and the scouts\' report. A guild far stronger or far weaker, under a truce, raided in the last four weeks or in the last two days is left alone.',
     forWhat: 'So nobody is farmed and nobody far above the guild is offered.', how: 'SEND SCOUTS first; a guild that took from our hall can be raided back within three days whatever its strength.'},
   raidScouts: {title: 'Scouts', what: 'The household\'s scouts, or hired ones, ride to a rival\'s hall and back with what they saw: who is home, who is out on a trip, the watch and what the vault may hold.',
     forWhat: 'A hall is weakest while its party is out on the roads. About one report in four is off, worse or better; the War Room\'s about one time in ten. Nobody says which until the raid.', how: 'SEND SCOUTS on RAIDS for a small fee, paid from the war chest first. A report goes stale after two days.'},
-  warband: {title: 'The warband', what: 'Who rides: the Company at rest, and up to two squads at home with three fit or more, four to twelve in all, and a sellsword band if one is hired.',
+  warband: {title: 'The warband', what: 'Who rides: the Company at rest, and up to two squads at home with three fit or more, four to twelve in all.',
     forWhat: 'More blades against their watch: about as many as they have gives about an even raid, half again as many good odds.', how: 'PLAN THE RAID on RAIDS shows the Steward\'s warband; LEAVE BEHIND keeps a squad at home. Squads on GUARD THE HALL or TRAIN on the Muster board stay at home and can ride.'},
-  raidOdds: {title: 'The Steward\'s reckoning', what: 'How the warband reads against the hall\'s watch by the scouts\' word, in words: long odds, an even fight, fair odds, good odds.', forWhat: 'A guide, never the fight itself: the scouts may be wrong, and the raid is fought out on the hall.', how: 'Scout first, wait for their party to be out, take squads and sellswords.'},
-  sellswords: {title: 'Sellswords', what: 'A band of two to four blades hired for one raid. They ride and fight with the warband, then are paid off.', forWhat: 'More hands when the squads are out. Never heroes of the guild: no wages, beds, wounds or XP.', how: 'HIRE A BAND on RAIDS (WAR CHEST), or HIRE SELLSWORDS while planning. Paid from the war chest first.'},
-  warchest: {title: 'The war chest', what: 'Gold set aside for raids: scouts and sellswords are paid from it before the coffers.', forWhat: 'Keeps raiding from eating the gold the hall needs.', how: 'PUT IN or TAKE IT OUT on RAIDS (WAR CHEST). The Steward fills it only while the Charter\'s RAIDS is THE STEWARD\'S, by the Save Purse.'},
+  raidOdds: {title: 'The Steward\'s reckoning', what: 'How the warband reads against the hall\'s watch by the scouts\' word, in words: long odds, an even fight, fair odds, good odds.', forWhat: 'A guide, never the fight itself: the scouts may be wrong, and the raid is fought out on the hall.', how: 'Scout first, wait for their party to be out, take the squads along.'},
+  warchest: {title: 'The war chest', what: 'Gold set aside for raids: the scouts are paid from it before the coffers.', forWhat: 'Keeps raiding from eating the gold the hall needs.', how: 'PUT IN or TAKE IT OUT on RAIDS (WAR CHEST). The Steward fills it only while the Charter\'s RAIDS is THE STEWARD\'S, by the Save Purse.'},
   fort: {title: 'The walls', what: 'The Quarter\'s walls raised to a man\'s height, then a gatehouse and towers, then pits and caltrops in the gate\'s approach, each tier raised by masons over days.',
     forWhat: 'Each tier makes the hall\'s defence stronger against raids, and the last trips raiders at the gate.', how: 'RAISE IT on RAIDS (WAR CHEST) from rank C; the Steward raises them by the Build Purse from spare gold.'},
-  insure: {title: 'Insurance on the vault', what: 'A premium each week.', forWhat: 'After a raid on the hall is lost, two fifths of the gold taken is paid back.', how: 'TAKE A WEEK on RAIDS (WAR CHEST); it renews each week until you stop it. The Steward takes it by the Save Purse.'},
-  ransom: {title: 'Ransom for a relic', what: 'A guild that carried a relic off our podiums will sell it back.', forWhat: 'The relic comes home without a raid.', how: 'PAY THE RANSOM on RAIDS (WAR CHEST) while they still hold it; or raid them within three days and win it back.'},
   truce: {title: 'A truce', what: 'After two raids each way between the guild and another, they offer a truce on a card.', forWhat: 'No raids either way for six weeks, the grudge set aside.', how: 'Answer A TRUCE or FIGHT ON. Unanswered, the Charter decides: a Bold Charter fights on.'},
   banners: {title: 'Banners taken in raids', what: 'A rival\'s banner carried home from a raid, hung torn in the great hall.', forWhat: 'A mark of the guild\'s raids. A rival who raids our hall and wins takes theirs back down.', how: 'Win a raid on a rival\'s hall.'},
   raidRecord: {title: 'The raids\' record', what: 'Raids the warband made and raids on our hall, truces, banners, and the last three raids kept to watch again.', forWhat: 'So nothing is forgotten.', how: 'RECORD on RAIDS. WATCH REPLAY plays a raid again exactly as it went.'},
   warRoom: {title: 'The War Room', what: 'The Map Room\'s fourth tier: a table with a rival\'s hall in little, the scouts\' pins and the road. The Steward and the captains are seen at it while a raid is planned.', forWhat: 'Its scouts\' reports are wrong about one time in ten, not four.', how: 'Raise the Map Room\'s fourth tier from BUILD on the HALL card, from rank C.'},
   'tre:fort': {title: 'Fortifications', what: 'The Quarter\'s walls, gatehouse, towers and traps, raised tier by tier.', forWhat: 'A stronger defence against raids.', how: 'From rank C: RAIDS on the Guild screen, WAR CHEST.'},
-  'tre:insure': {title: 'Insurance on the vault', what: 'A weekly premium paid to insurers.', forWhat: 'Two fifths of the gold taken in a lost raid comes back.', how: 'From rank C: RAIDS on the Guild screen, WAR CHEST.'},
-  'tre:ransom': {title: 'Ransoms', what: 'Gold paid to a guild to buy back a relic it took from our hall.', forWhat: 'The relic comes home.', how: 'From rank C: RAIDS on the Guild screen, WAR CHEST, while they hold it.'},
-  'tre:chest': {title: 'The war chest', what: 'Gold set aside for raids.', forWhat: 'Scouts and sellswords are paid from it first.', how: 'From rank C: RAIDS on the Guild screen, WAR CHEST.'},
-  'tre:raids': {title: 'Raids: scouts and sellswords', what: 'What raids cost when the war chest is empty: scouts\' fees and sellswords\' hire.', forWhat: 'Booked here so the Treasury\'s books show what raiding costs.', how: 'Paid when you send scouts or hire a band on RAIDS.'}};
+  'tre:chest': {title: 'The war chest', what: 'Gold set aside for raids.', forWhat: 'Scouts are paid from it first.', how: 'From rank C: RAIDS on the Guild screen, WAR CHEST.'},
+  'tre:raids': {title: 'Raids: scouts', what: 'What raids cost when the war chest is empty: the scouts\' fees.', forWhat: 'Booked here so the Treasury\'s books show what raiding costs.', how: 'Paid when you send scouts on RAIDS.'}};

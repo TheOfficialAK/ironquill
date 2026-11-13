@@ -15,7 +15,7 @@ export const IN_KINDS = {contracts: 'Contracts', squads: 'Squads', sales: 'Sales
 export const OUT_KINDS = {wages: 'Wages', household: 'Household', upkeep: 'Upkeep', repairs: 'Repairs', building: 'Building', hiring: 'Hiring', forge: 'The forge', couriers: 'Couriers and camps', purchases: 'Purchases', treasury: 'The Treasury', other: 'Other'};
 /* what each kind holds, in a few words (the ledger sheet's notes) */
 export const KIND_NOTE = {
-  raids: 'gold taken in raids on rival halls, and what the insurers pay back after a raid on ours',      // (iq-m5-276)
+  raids: 'gold taken in raids on rival halls',      // (iq-m5-276)
   contracts: 'the Company\'s contracts, with urgent and patron bonuses', squads: 'the share the squads hand the guild', sales: 'gear sold from the stash', quests: 'quest rewards, road and town events, fair prizes', 'i.finder': 'heroes\' shares and fees from other guilds\' runs', 'i.other': 'a hero lent to another guild, and the like',
   wages: 'heroes\' and guards\' daily pay', household: 'the household\'s daily wages and board', upkeep: 'the hall\'s daily keep', repairs: 'mending the Company\'s gear', building: 'rooms, and materials for them', hiring: 'recruits\' fees',
   forge: 'forge work and smiths\' wages', couriers: 'couriers\' fees, forward camps and their upkeep', purchases: 'shops, temples, stables, trainers and the trading post', treasury: 'town works, statues, villages, roads, wings, estates, livery, commissions, trainers, squires, wishes, the auction, the Games, patronage, scholars, ventures and the crusade fund', holdings: 'grain and wine from the guild\'s estates, and its trade ventures\' returns', 'o.other': 'fares, rescues, losses to raiders and thieves'};
