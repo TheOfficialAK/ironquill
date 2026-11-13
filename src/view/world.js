@@ -339,11 +339,16 @@ export class WorldView {
   iso(x, y){ return [(x - y)*TW, (x + y)*TH]; }
 
   ingest(run){
+    if (this.heldHits && this.heldHits.length){ const nowH = performance.now(); this.heldHits = this.heldHits.filter(q => { if (q.at > nowH) return true; dmgNum(this.nums, q.e, run, q.sk); if (!q.e.immune && !q.e.image) hitFx(this.fx, q.e); return false; }); }      /* (a charge's blow, shown as the charger reaches the foe) */
     for (const e of run.events){
       if (foeIngest(e, this.fx, this.nums, run)) continue;
       if (powerIngest(e, this.fx, this.nums)) continue;      // a legendary power firing (iq-m5-199, view/powerfx.js)
       if (affixIngest(e, this.fx)) continue;      // a fight affix acting (iq-m5-170, view/affixfx.js)      // a foe's move: danger to the Company, or theirs (iq-m5-098, view/foefx.js)
-      if (e.type === 'dmg'){ const CA = this.casts || (this.casts = []), sk = CA.some(c => run.t - c.t < NUMS.skillFor && Math.abs(c.x - e.x) + Math.abs(c.y - e.y) < NUMS.skillNear); dmgNum(this.nums, e, run, sk); if (!e.immune && !e.image) hitFx(this.fx, e); }      // calmer numbers: hits on one target summed, weighed and never a 0 (view/floatnums.js, iq-m5-287)
+      if (e.type === 'dmg'){ const CA = this.casts || (this.casts = []), sk = CA.some(c => run.t - c.t < NUMS.skillFor && Math.abs(c.x - e.x) + Math.abs(c.y - e.y) < NUMS.skillNear), HD = this.dashHold;
+        // (13 Nov, the user: "the number should only show when he lands the hit physically"): a charge's blow is seen when the
+        // charger, drawn running, reaches the foe; the number and the spark wait till then
+        if (HD && performance.now() < HD.at && e.team === 1 && Math.hypot(e.x - HD.x, e.y - HD.y) < 2.2){ (this.heldHits || (this.heldHits = [])).push({e, sk, at: HD.at}); continue; }
+        dmgNum(this.nums, e, run, sk); if (!e.immune && !e.image) hitFx(this.fx, e); }      // calmer numbers: hits on one target summed, weighed and never a 0 (view/floatnums.js, iq-m5-287)
       else if (e.type === 'levelup'){ const same = this.nums.find(n => n.lvl && n.lv === e.lv && n.t < .8);      // (several at once: one LEVEL over them all, not one stacked on each, iq-m5-116)
         if (same){ same.ids = same.ids || [same.id]; if (!same.ids.includes(e.id)) same.ids.push(e.id); } else this.nums.push({id: e.id, lv: e.lv, x: 0, y: 0, t: 0, n: 'LEVEL ' + e.lv, gold: true, lvl: true, dx: 0, dy: 26, follow: true, life: 2.2}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.6}); this.fx.push({k: 'ward', id: e.id, t: 0, life: .8}); }
       else if (e.type === 'heal') { healNum(this.nums, e, run, {}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); }      // (view/foefx.js takes every heal first)
@@ -366,7 +371,7 @@ export class WorldView {
       else if (e.type === 'give') this.fx.push({k: 'give', id: e.id, x: e.x, y: e.y, t: 0, life: 1.2});
       else if (e.type === 'interrupt'){ this.fx.push({k: 'interrupt', id: e.foe, t: 0, life: .6}); this.nums.push({id: e.foe, x: 0, y: 0, t: 0, n: 'INTERRUPT', gold: true, dx: 0, dy: 14, follow: true, foe: true}); }
       else if (e.type === 'bash') this.fx.push({k: 'slash', id: e.id, t: 0, life: .3, bash: true});
-      else if (e.type === 'dash' && e.sk !== 'g_step'){ const d = Math.hypot(e.x1 - e.x0, e.y1 - e.y0); (this.dashes || (this.dashes = {}))[e.id] = {dx: e.x1 - e.x0, dy: e.y1 - e.y0, t0: performance.now(), life: e.sk === 'hop' ? Math.min(420, 160 + 70*d) : e.sk === 'drag' ? Math.min(600, 200 + 80*d) : Math.min(1150, 260 + 150*d), hop: e.sk === 'hop'};      /* (13 Nov, the user: the charge 'unnaturally fast': a charge at a sprint, about five paces a second, not fourteen) */ }      // (13 Nov, the user: "the heroes just seemingly teleport to attack": a charge is drawn as a rush over the ground; the shadowstep stays a step through the shadows)
+      else if (e.type === 'dash' && e.sk !== 'g_step'){ const d = Math.hypot(e.x1 - e.x0, e.y1 - e.y0); const DSn = (this.dashes || (this.dashes = {}))[e.id] = {dx: e.x1 - e.x0, dy: e.y1 - e.y0, t0: performance.now(), life: e.sk === 'hop' ? Math.min(420, 160 + 70*d) : e.sk === 'drag' ? Math.min(600, 200 + 80*d) : Math.min(1150, 260 + 150*d), hop: e.sk === 'hop'}; if (e.sk !== 'hop' && e.sk !== 'drag') this.dashHold = {x: e.x1, y: e.y1, at: DSn.t0 + DSn.life*.9};      /* (13 Nov, the user: the charge 'unnaturally fast': a charge at a sprint, about five paces a second, not fourteen) */ }      // (13 Nov, the user: "the heroes just seemingly teleport to attack": a charge is drawn as a rush over the ground; the shadowstep stays a step through the shadows)
       else if (e.type === 'leap') this.fx.push({k: 'classfx', type: 'leap', id: e.id, x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 0, life: CLASS_FX.leap, seed: 1 + Math.floor(Math.random()*999)});      // the new callings (iq-m5-066, view/skillfx.js)
       else if (e.type === 'land') this.fx.push({k: 'classfx', type: 'land', id: e.id, x1: e.x, y1: e.y, r: e.r, t: 0, life: CLASS_FX.land, seed: 1 + Math.floor(Math.random()*999)});
       else if (e.type === 'backstab' || e.type === 'stealth' || e.type === 'fiend' || e.type === 'song') this.fx.push({k: 'classfx', type: e.type, id: e.id, x1: e.x, y1: e.y, k2: e.k, t: 0, life: CLASS_FX[e.type], seed: 1 + Math.floor(Math.random()*999)});
