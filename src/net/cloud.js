@@ -157,7 +157,6 @@ export class Cloud {
     // (never the cache), and again every CONFIRM.wait until a read lands; the listener's own answer still counts if it comes
     const backup = async () => {
       if (!first || this.user !== u) return;
-      if (!navigator.onLine){ setTimeout(backup, CONFIRM.wait); return; }
       note('read', 'no answer yet: asking the server');
       try {
         const s = await (this.F.getDocFromServer || this.F.getDoc)(this.runRef);
@@ -199,7 +198,7 @@ export class Cloud {
     this.overlay = {kind: 'conflict', local: L, remote: R}; this.h.pause(true);
   }
   confirm(){
-    this.confirmed = true; this.status = 'SAVED'; this.claim(true);
+    this.relistenN = 0; this.confirmed = true; this.status = 'SAVED'; this.claim(true);
     this.queued = true; this.flush();
   }
   async resolve(which){
@@ -228,26 +227,28 @@ export class Cloud {
     clearTimeout(this.leaseTimer); this.leaseTimer = setTimeout(() => { if (!document.hidden && !this.overlay) this.claim(!this.leaseHeld && force); }, this.leaseHeld ? RENEW_MS : 10000);
   }
   resume(){ if (!this.user) return;
+    if (this.status === 'OFFLINE' && this.confirmed && !this.queued) this.queued = true;      /* (said offline with nothing waiting: a save sent proves the way is open again and clears the light) */
     if (this.listenDead){ this.relisten(); return; }
     if (this.F && this.F.enableNetwork && this.db) this.F.enableNetwork(this.db).catch(() => {});      /* (nudge Firestore's own connection on the way back online) */
     if (this.confirmed && !this.overlay) this.claim();      /* (13 Nov: also when the last claim failed offline, not only when it is held) */
     if (this.queued) this.flush(); }
   /* the run's listener died (an error ends it): start the account's listeners again once online; firstRead settles as at launch */
   relisten(){ clearTimeout(this.relistenT); if (!this.user || this.user.isAnonymous) return;
-    if (typeof navigator !== 'undefined' && navigator.onLine === false){ this.relistenT = setTimeout(() => this.relisten(), 5000); return; }
-    this.relistenT = setTimeout(() => { if (!this.listenDead || !this.user) return; this.listenDead = false; this.onUser(this.user); }, 1500); }
+    const n = this.relistenN = (this.relistenN || 0) + 1, ms = Math.min(60000, 1500*2**Math.min(6, n - 1));      /* (again and again while truly offline: 1.5 s, then longer, a minute at most; a read that lands starts it over) */
+    this.relistenT = setTimeout(() => { if (!this.listenDead || !this.user) return; this.listenDead = false; this.onUser(this.user); }, ms); }
   /* a watch in case the browser never says 'online' (an app on the Home Screen often does not): every 15 s, back online
      with a save waiting or no lease, try again (13 Nov) */
   watchNet(){ clearInterval(this.netT); let was = typeof navigator === 'undefined' || navigator.onLine !== false;
     this.netT = setInterval(() => { const on = typeof navigator === 'undefined' || navigator.onLine !== false;
-      if (on && (!was || this.listenDead || this.queued || (this.confirmed && !this.leaseHeld && !this.overlay))) this.resume(); was = on; }, 15000); }
+      if (!was || this.listenDead || this.queued || this.status === 'OFFLINE' || (this.confirmed && !this.leaseHeld && !this.overlay)) this.resume(); was = on; }, 15000); }      /* (tried whatever the browser says of the connection: it is often wrong after the app returns) */
 
   /* the game saved locally: send it when we can */
   push(){ this.queued = true; if (!this.timer) this.timer = setTimeout(() => { this.timer = 0; this.flush(); }, 1500); }
   async flush(){
     if (!this.queued) return;
     if (!this.user || !this.confirmed || !this.leaseHeld || this.overlay || this.holdPush) return;  // stays queued (holdPush: the two saves being swapped, iq-m5-223); confirm/takeOver/resume call flush again
-    if (!navigator.onLine){ this.status = 'OFFLINE'; return; }                   // 'online' calls resume
+    // (13 Nov, the user: still "Offline" after the app came back: an app on the Home Screen often says it is offline for a
+    // while after it returns, though it is not; the save is tried all the same, and only a save that fails says offline)
     const L = this.h.getLocal(); if (!L) return;
     this.queued = false; this.status = 'SYNCING';
     const v = Math.max(L.baseV || 0, this.remote ? this.remote.v : 0) + 1;
@@ -256,7 +257,7 @@ export class Cloud {
       await inTime(this.writeSave('run', payload, true), CONFIRM.write);      // (iq-m5-282) a save the cloud never answers is a failure, said and tried again
       this.h.setBase(v, L.seed); this.remote = payload; this.status = 'SAVED'; this.backoff = 5000; this.lastErr = null;
     } catch (e){
-      this.queued = true; this.status = 'RETRYING'; note('push', e.code || e.message); this.lastErr = {code: e.code || e.message, at: Date.now(), kind: 'push'};
+      this.queued = true; this.status = typeof navigator !== 'undefined' && navigator.onLine === false ? 'OFFLINE' : 'RETRYING'; note('push', e.code || e.message); this.lastErr = {code: e.code || e.message, at: Date.now(), kind: 'push'};
       clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); this.backoff = Math.min(120000, this.backoff*2);      // (its own name: it once took the place of retry(), the error card's button)
     }
   }

@@ -34,7 +34,14 @@ if (!d.overlay || d.overlay.kind !== 'elsewhere') bad.push('a claim tried again 
 await d.claim(true); clearTimeout(d.leaseTimer); if (!d.leaseHeld) bad.push('a takeover did not take the lease');
 // a listener that died is started again once online
 const e = new Cloud({getLocal: () => null, adopt(){}, setBase(){}, pause(){}}); e.user = c.user; let relistened = 0; e.onUser = () => { relistened++; };
-e.listenDead = true; nav.onLine = false; e.relisten(); await wait(1700); if (relistened) bad.push('a dead listener was restarted while offline');
-nav.onLine = true; clearTimeout(e.relistenT); e.resume(); await wait(1700); if (relistened !== 1) bad.push('a dead listener was not restarted once online (' + relistened + ')');
+// (13 Nov: the browser's word on the connection is not trusted, as an app on the Home Screen often says offline when it is not;
+// a dead listener is started again whatever it says, backing off while it keeps failing)
+e.listenDead = true; nav.onLine = false; e.relisten(); await wait(1700); if (relistened !== 1) bad.push('a dead listener was not restarted when the browser said offline (' + relistened + ')');
+e.listenDead = true; e.relisten(); await wait(1700); if (relistened !== 1) bad.push('a listener failing again was restarted at once, not after a longer wait');
+nav.onLine = true; clearTimeout(e.relistenT); e.relistenN = 0; e.resume(); await wait(1700); if (relistened !== 2) bad.push('a dead listener was not restarted on resume (' + relistened + ')');
+// said offline with nothing waiting to save: a resume sends one, so the light clears once the cloud takes it
+{ const f = new Cloud({getLocal: () => ({seed: null, ticks: 0, baseV: 1, guild: {gold: 5}}), adopt(){}, setBase(){}, pause(){}}); f.F = F; f.db = {}; f.user = c.user; f.mode = 'google'; f.leaseRef = 'lease'; f.confirmed = true; f.leaseHeld = true; lease = null;
+  let w = 0; f.writeSave = async () => { w++; }; f.status = 'OFFLINE'; f.queued = false; nav.onLine = false; f.resume(); await wait(30);
+  if (!w || f.status !== 'SAVED') bad.push('a light stuck on offline did not clear by itself (' + f.status + ')'); clearTimeout(f.leaseTimer); clearInterval(f.netT); }
 clearTimeout(e.relistenT); clearInterval(c.netT); clearInterval(d.netT); clearInterval(e.netT);
 console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'the cloud reconnects'); process.exit(bad.length ? 1 : 0);
