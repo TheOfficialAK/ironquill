@@ -27,12 +27,13 @@ export function atlas(){
 export async function flames(){
   const out = [], at = 'src/world/catalogue.js', CAT = await imp('src/world/catalogue.js'), { META } = await imp('src/gfx/atlas-meta.js'), A = atlas();
   // the sprites with a fire's light: each has its flame's place, and the flame's foot is on the sprite (an opaque pixel
-  // within two columns of the anchor, at the foot's row or the one under it)
+  // within two columns of the anchor, at the foot's row or the one under it); a prop that is not f_ is drawn 6 lower than
+  // its spot (view/world.js), which the flame's lift does not move with: counted (13 Nov, the iron brazier's flame hung over its bowl unseen)
   const fires = Object.keys(CAT.CATALOGUE || {}).length ? Object.keys(CAT.CATALOGUE) : Object.keys(CAT.FLAME).concat(['brazier', 'f_brazier_stone', 'f_cookfire', 'campfire']);
   let n = 0;
   for (const id of [...new Set(fires)]){ const L = CAT.lightSpec(id); if (!L || L.k !== 'fire' || !META[id]) continue; n++;
     const FL = CAT.flameOf(id); if (!FL){ out.push(F('error', 'fire on its source', `${id} gives a fire's light but has no flame place (FLAME in catalogue.js): its flame would be drawn 12 pixels up whatever it is.`, at)); continue; }
-    const [sx, sy, w, h, ax, ay] = META[id], fy = ay - FL.lift, px = (x, y) => { const o = ((sy + y)*A.W + sx + x)*4; return [A.px[o], A.px[o + 1], A.px[o + 2], A.px[o + 3]]; };
+    const [sx, sy, w, h, ax, ay] = META[id], off = id.startsWith('f_') ? 0 : 6, fy = ay - FL.lift - off, px = (x, y) => { const o = ((sy + y)*A.W + sx + x)*4; return [A.px[o], A.px[o + 1], A.px[o + 2], A.px[o + 3]]; };
     // the fuel: glowing coals (orange) within two rows of the flame's foot, or a fire on the ground (a cook's fire under its pot)
     let coal = false; for (let dy = -2; dy <= 2; dy++) for (let dx = -4; dx <= 4; dx++){ const x = ax + dx, y = fy + dy; if (x < 0 || y < 0 || x >= w || y >= h) continue; const [r, g, b, a] = px(x, y); if (a > 200 && r > 180 && g > 60 && g < 200 && b < 90) coal = true; }
     if (!coal && FL.lift > 3) out.push(F('error', 'fire on its source', `${id}'s flame stands ${FL.lift} pixels above its foot, away from any coals on the sprite: it floats.`, at)); }

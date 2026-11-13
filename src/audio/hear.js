@@ -25,6 +25,7 @@ export const EVENT_SOUND = {
   nerve: e => e.out === 'courage' ? {k: 'spell', o: {el: 'dawn'}} : null,
   puff: e => null,      /* (a pipe's smoke in the Quarter: too small to hear) */
   floor: e => ({k: 'door'}),
+  dash: e => e.sk === 'g_step' ? {k: 'spell', o: {el: 'shadow'}} : e.sk === 'drag' ? {k: 'step', o: {ground: 'dirt'}} : {k: 'step', o: {ground: 'stone'}},      /* (a charge, a hop or a drag: feet on the floor; the shadowstep a breath of shadow, iq-m5-288) */
 };
 /* a shot as it leaves the bow or the hand, by its kind */
 export const SHOT_SOUND = {arrow: {k: 'bow'}, arrow_bone: {k: 'bow'}, fireball: {k: 'spell', o: {el: 'fire'}}, bomb: {k: 'spell', o: {el: 'fire'}}, bolt: {k: 'spell', o: {el: 'storm'}}};
