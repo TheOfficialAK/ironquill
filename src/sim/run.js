@@ -1713,6 +1713,17 @@ function auraOn(run, tgt){
   let best = 0; for (const p of run.heroes) if (p.cls === 'paladin' && p.alive && !p.downed && dist(p, tgt) < CLASS_TUNE.aura.r) best = Math.max(best, CLASS_TUNE.aura.dr + stat(p, 'aura'));
   return Math.min(.25, best);
 }
+/* where a shooter out of reach goes: open ground the hero can walk to, in reach of the foe with a clear line to it, the
+   nearest walk first; looked for at most every SHOT_SPOT.every seconds (null: none, the old way up to the foe) */
+const SHOT_SPOT = {every: 1.5, rings: [.7, .5, .85], dirs: 16, walk: 40};
+function shotSpot(run, h, tgt, rg){
+  const A = h.ap; if (A && A.id === tgt.id && A.until > run.t) return A.at;
+  let best = null; for (const k of SHOT_SPOT.rings) for (let i = 0; i < SHOT_SPOT.dirs; i++){ const an = i/SHOT_SPOT.dirs*Math.PI*2, x = tgt.x + Math.cos(an)*rg*k, y = tgt.y + Math.sin(an)*rg*k;
+    if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y) || !los(run.d, x, y, tgt.x, tgt.y) || barred(run.d, x, y, tgt.x, tgt.y)) continue;
+    const p = findPath(run.d, h.x, h.y, x, y, {gateOpen: run.gateOpen}); if (!p || p.length > SHOT_SPOT.walk) continue;
+    if (!best || p.length < best.n) best = {at: [x, y], n: p.length}; }
+  h.ap = {id: tgt.id, until: run.t + SHOT_SPOT.every, at: best ? best.at : null}; return h.ap.at;
+}
 /* the berserker's pick: a knot of foes to land in, a foe on the back line, else the nearest */
 function bruiserPick(run, h, list){
   const T = run.heroes.find(q => isTank(q) && q.alive && !q.downed), near = f => T && dist(T, f) < 3.5 ? 2.5 : 0;      // beside the tank, where the foes are already turned away from her
@@ -1990,6 +2001,7 @@ function heroAct(run, h, foesNear){
   if (!moved && sideStep(run, h, c, tgt)) return true;      // the berserker fights a great foe from its flank, out of what it swings at the front (iq-m5-066)
   const B = h.bt || {}, rg = c.range + (B.reach || 0) + (B.far || 0);      // a longsword's reach, a longbow's draw (iq-m5-158)
   if (!moved && B.throw && sees && dd > rg && dd < 6 && run.t - (h.throwT == null ? -999 : h.throwT) > BT.throwCD && tgt.kind !== 'cage'){ h.throwT = run.t; h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); hurt(run, h, tgt, (c.dmg[0] + c.dmg[1])/2*h.mult*BT.throw, 'melee'); }      // a throwing axe at a foe out of reach (iq-m5-158)
+  if (!moved && c.proj && BACKLINE.has(c.role) && (dd > rg - .1 || !sees)){ const ap = shotSpot(run, h, tgt, rg); if (ap){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } }      /* (a shooter out of reach goes to ground in reach with a clear shot, not up to the foe: one in the water out of a blade's reach held a knight, a bard and a mage a whole floor, 14 Nov) */
   if (!moved && (dd > rg - .1 || !sees)){ const x0 = h.x, y0 = h.y; moveToward(run, h, tgt.x, tgt.y, c.speed, {near: rg*.8});
     // no way to it (across a gap, behind bars: iq-m5-225, the user's point 15, a berserker stood a minute facing one): after
     // a moment it is let be for a while and another foe taken, or, with none, the hero falls back beside the party
