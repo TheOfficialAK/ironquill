@@ -2259,7 +2259,8 @@ export class Hud {
       T(g, fit(`REQUEST FROM ${Q.name.toUpperCase()}`, tw - 12), 16, ry + 4, GOLD); this.hits.push({x: 8, y: ry - 2, w: tw + 4, h: 18, fn: () => this.open({k: 'request', back: 'realm'}), tip: 'request'}); this.tallLast(); }
     this.threatChip(g, W, slot(R.request ? 1 : 0), 'realm'); if (!sqC) this.eventChip(g, W, slot((R.request ? 1 : 0) + (this.threat() ? 1 : 0)));      // (a followed squad's card has its own WATCH)
     // the feed: the latest line; tap for the rest
-    if (fLast){ const col = fLast.bad ? '#ff9a8a' : fLast.good ? GREEN : '#cfc6e4'; g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach((l, i) => T(g, l, 8, navY - fh + 3 + Math.round((fh - fl.length*10 - 8)/2) + i*10, col)); this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
+    const EQ = this.catchUp ? null : epicAskGeom(this, W, cardB + 4), fUnder = !!(EQ && EQ.y + EQ.h > navY - fh - 2);      /* (an epic's card reaching the feed: the feed's line waits under it, iq-m5-289) */
+    if (fLast && !fUnder){ const col = fLast.bad ? '#ff9a8a' : fLast.good ? GREEN : '#cfc6e4'; g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach((l, i) => T(g, l, 8, navY - fh + 3 + Math.round((fh - fl.length*10 - 8)/2) + i*10, col)); this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
     const chipsTop = this.hits.slice(h0).reduce((m, h) => h.y + h.h < navY - fh - 2 ? Math.min(m, h.y) : m, 1e9);
     if (sqC) this.squadCard(g, W, sqB);
     if (!this.catchUp){ epicAskCard(this, g, W, H, cardB + 4); this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); this.welcomeCard(g, W, H, cardB + 4); }

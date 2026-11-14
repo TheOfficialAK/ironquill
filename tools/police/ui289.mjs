@@ -63,6 +63,7 @@ export async function paceTools(){
 
 export async function squads(){
   const out = [], BY = await imp('src/sim/beyond.js'), m = read('src/main.js'), hud = read('src/view/hud.js'), TP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');
+  for (const k of ['lend', 'finder']) if (BY.WATCHABLE[k] !== false) out.push(F('error', 'logic', `A ${k === 'lend' ? 'lent hero\'s day' : 'Party Finder run'} is offered to watch again (the same short fight in a wood; dropped by the user, 14 Nov).`, 'src/sim/beyond.js WATCHABLE'));
   if (BY.WATCHABLE.squad !== false) out.push(F('error', 'logic', 'A squad\'s contract is offered to watch again (a short walk at a dungeon\'s mouth).', 'src/sim/beyond.js WATCHABLE'));
   const g = {clock: 50*3600, realm: {seed: 1, loans: []}, heroes: {}}; BY.noteBeyond(g, {kind: 'cultraid', seed: 1, party: [], won: true, sub: 'a'}); BY.noteBeyond(g, {kind: 'squad', seed: 2, party: [], won: true, sub: 'b'});
   const now = BY.beyondNow(g, new Set()); if (!now || now.kind === 'squad') out.push(F('error', 'logic', 'The WATCH chip offers a squad\'s contract.', 'src/sim/beyond.js beyondNow'));
@@ -71,7 +72,7 @@ export async function squads(){
   if (!/squadBeyond\(q\)\{ const G = this\.guild; if \(!WATCHABLE\.squad\) return null;/.test(hud)) out.push(F('error', 'ui', 'A followed squad\'s card still offers WATCH.', 'src/view/hud.js squadBeyond'));
   const words = [TP.tipOf('beyond'), TP.tipOf('watchAgain'), TP.tipOf('followSquad')].map(t => t ? [t.what, t.forWhat, t.how].join(' ') : '').join(' ') + ' ' + JSON.stringify((HB.HANDBOOK || []).filter(p => p.id === 'beyond' || p.id === 'squads'));
   if (/squad'?s? (fight|at a dungeon|fights its way)|WATCH plays a squad/i.test(words)) out.push(F('error', 'language', 'A tip or the handbook still promises a squad\'s fight to watch.', 'src/view/tips.js, src/view/handbook.js'));
-  if (!out.length) out.push(F('info', 'logic', 'A squad\'s contract is told in the feed, no longer offered to watch; rescues, lent heroes, Party Finder runs and the Cult\'s raids are.', 'src/sim/beyond.js WATCHABLE'));
+  if (!out.length) out.push(F('info', 'logic', 'A squad\'s contract, a lent hero\'s day and a Party Finder run are told in the feed, no longer offered to watch (the user, 14 Nov); rescues and the Cult\'s raids are.', 'src/sim/beyond.js WATCHABLE'));
   return out; }
 
 export async function carry(){

@@ -28,7 +28,7 @@ export function noteBeyond(g, e){ if (!g || !g.realm) return null; const B = fix
    still kept, as before, for the feed's own words. A rescue (carried out of the dungeon by whoever came) and a Cult raid
    on a town are real scenes and stay. A lent hero's day and a Party Finder run are kept to watch as the 7 Nov rule (point
    21, and the Party Finder's C1) has them: the user is asked whether they go too */
-export const WATCHABLE = {squad: false, lend: true, finder: true, rescue: true, cultraid: true};
+export const WATCHABLE = {squad: false, lend: false, finder: false, rescue: true, cultraid: true};
 export const watchable = e => !!e && WATCHABLE[e.kind] !== false;
 /* the newest one the player may still want to watch (seen: the ids watched this session, kept by the HUD) */
 export function beyondNow(g, seen){ const B = (g && g.realm && g.realm.beyond) || null; if (!B) return null;
