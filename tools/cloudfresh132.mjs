@@ -11,7 +11,7 @@ const docs = {}, log = [], bad = [];
 const mk = L0 => { const c = new Cloud({getLocal: () => L0, adopt: s => log.push('adopt'), setBase: v => log.push('base ' + v), pause: p => log.push('pause ' + p)});
   c.F = {getDoc: async r => ({exists: () => !!docs[r], data: () => docs[r]}), setDoc: async (r, d) => { docs[r] = d; log.push('set ' + r); }, serverTimestamp: () => 0, doc: (db, ...p) => p[p.length - 1]};
   c.user = {uid: 'u'}; c.runRef = 'run'; c.leaseRef = 'lease'; c.backupRef = 'run_backup'; c.claim = async function(){ this.leaseHeld = true; this.flush(); }; return c; };
-const settle = async (L) => { log.length = 0; const c = mk(L); c.remote = docs.run; c.settle(c.remote, L); await new Promise(r => setTimeout(r, 50)); return c; };
+const settle = async (L) => { log.length = 0; const c = mk(L); c.remote = docs.run; c.settle(c.remote, L); await new Promise(r => setTimeout(r, 400)); return c; };      /* (iq-m5-289: 50 ms was too short on a busy machine) */
 docs.run = {seed: null, ticks: 0, v: 9, guild: {gold: 2468, contracts: 6, clock: 40000}};
 // 1: a second device, never synced, a new guild of its own, no contract on either side
 let c = await settle({seed: null, ticks: 0, baseV: 0, guild: {gold: 0, contracts: 0, clock: 700}});

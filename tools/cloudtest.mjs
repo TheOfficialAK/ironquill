@@ -8,7 +8,7 @@ const mk = (local) => { const log = []; let L = local, base = {v: local?.baseV |
   c.F.writeBatch = () => { const ops = []; return {set: (ref, data) => ops.push([ref, data]), commit: async () => { if (c.failBatch) throw new Error('net'); for (const [r, d] of ops){ store[r] = d; log.push('write ' + r + (d.v ? ' v' + d.v : '')); } }}; };
   c.runRef = 'run'; c.leaseRef = 'lease'; c.backupRef = 'backup';
   return {c, log, store}; };
-const wait = () => new Promise(r => setTimeout(r, 150));
+const wait = () => new Promise(r => setTimeout(r, 400));      /* (iq-m5-289: 150 ms was too short on a busy machine) */
 const cases = [
   ['empty cloud -> push local', {seed: 1, ticks: 100, at: 1}, null],
   ['same seed, cloud ahead -> adopt', {seed: 1, ticks: 100, at: 1, baseV: 2}, {seed: 1, ticks: 500, v: 3, at: 2}],

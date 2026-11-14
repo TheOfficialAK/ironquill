@@ -13,7 +13,12 @@
    - (iq-m5-131) the payload carries the live contract's options and site, so a device that adopts it can replay the
      contract (before, a contract adopted from the cloud could not be picked up and the Company stood in its dungeon);
      a guild started over for the launch (g.wipe, ?newguild=) wins over every older guild on another device, which is
-     kept as the cloud's backup; a save near Firestore's 1 MiB cap is noted, never cut */
+     kept as the cloud's backup; a save near Firestore's 1 MiB cap is noted, never cut
+   - (iq-m5-289) the versions are kept exactly: a write the cloud took after our wait for it ran out still moves the base
+     on (landed), every version this device sends is new and kept on the device (SYNC: sent), and the base remembers what
+     the guild was when it was set (mark); so a device that played on offline, alone, is never asked which save to keep
+     on coming back: a cloud save it wrote itself, or one older than its base (a stale read), is its own past, and a
+     device that only sat idle while another played on takes the other's silently */
 import { firebaseConfig, OWNER_EMAIL } from './firebase-config.js';
 import { pack, unpack, plainError } from './cloudform.js';      // the save as one string, never a nested map (iq-m5-131)
 
@@ -27,6 +32,13 @@ const wire = o => JSON.parse(JSON.stringify(o));
 const DEVICE = (() => { try { let d = localStorage.getItem('ironquill.device'); if (!d){ d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ironquill.device', d); } return d; } catch (e) { return 'nostore'; } })();
 const DIAG = 'ironquill.cloud.last';
 function note(kind, msg){ try { localStorage.setItem(DIAG, JSON.stringify({kind, msg: String(msg).slice(0, 300), at: Date.now()})); } catch (e) {} }
+/* (iq-m5-289) this device's own book of versions, for one account: the highest version it has sent (whether or not the
+   cloud has said it took it) and the guild as it stood when the base was last set: {uid, sent, mark: {v, seed, contracts, clock, wipe}} */
+const SYNC = 'ironquill.cloud.sync';
+const readSync = () => { try { return JSON.parse(localStorage.getItem(SYNC) || 'null') || {}; } catch (e) { return {}; } };
+const writeSync = S => { try { localStorage.setItem(SYNC, JSON.stringify(S)); } catch (e) {} };
+const markOf = (v, S) => ({v, seed: S ? S.seed ?? null : null, contracts: S && S.guild ? S.guild.contracts || 0 : 0, clock: S && S.guild ? S.guild.clock || 0 : 0, wipe: S && S.guild ? S.guild.wipe || null : null});
+const wipeOf = S => (S && S.guild && S.guild.wipe) || null;
 
 /* a local save that has never been synced and is still a new guild's first day or two (no contract settled); never a
    guild started over on purpose for the launch (g.wipe, iq-m5-131's ?newguild=), which must win over the older one */
@@ -51,9 +63,19 @@ export class Cloud {
   get errorLine(){ const E = this.lastErr; if (!E) return null; const t = new Date(E.at), hh = String(t.getHours()).padStart(2, '0'), mm = String(t.getMinutes()).padStart(2, '0');
     return `${plainError(E.code)} (${String(E.code || '').replace(/^firestore\//, '').slice(0, 60)}, ${hh}:${mm})`; }
   lane(name){ return this.F.doc(this.db, 'guilds', this.user.uid, 'lanes', name); }
+  /* (iq-m5-289) the base moved to v: the game's own (setBase) and this device's mark of the guild it stands for (S, the
+     save the cloud and this device now agree on) */
+  base(v, seed, S){ this.h.setBase(v, seed); const B = readSync(); B.mark = markOf(v, S); if (this.user) B.uid = this.user.uid; writeSync(B); }
+  /* (iq-m5-289) a version sent: kept on the device before the write goes, so a write that lands after a reload is known as ours
+     and the next version is above it */
+  sentV(){ const B = readSync(); return this.user && B.uid && B.uid !== this.user.uid ? 0 : B.sent || 0; }
+  noteSent(v){ const B = readSync(); if (this.user) B.uid = this.user.uid; B.sent = Math.max(B.sent || 0, v); writeSync(B); }
+  /* (iq-m5-289) a write of ours the cloud has taken, however late: the base is never behind what the cloud holds from us */
+  landed(v, seed, payload){ const L = this.h.getLocal(), bv = (L && L.baseV) || 0; if (v <= bv) return;
+    this.base(v, seed, payload); if (!this.remote || (this.remote.v || 0) < v) this.remote = payload; }
   /* a save into a lane: the head and, for a long one, its parts, in one atomic batch */
-  async writeSave(lane, save, stamp){
-    const {head, parts} = await pack(save); if (stamp) head.serverAt = this.F.serverTimestamp();
+  async writeSave(lane, save, stamp, packed){      /* (packed: the save already packed, so the write goes at once, in the order asked, iq-m5-289) */
+    const {head, parts} = packed || await pack(save); if (stamp) head.serverAt = this.F.serverTimestamp();
     if (!parts.length){ await this.F.setDoc(lane === 'run' && this.runRef ? this.runRef : this.lane(lane), head); return head; }
     const B = this.F.writeBatch(this.db);
     parts.forEach((z, i) => B.set(this.lane(`${lane}_p${i + 1}`), {v: head.v, i: i + 1, n: parts.length, z}));
@@ -67,7 +89,7 @@ export class Cloud {
   async swapLanes(runSave, prevSave){
     if (!this.user || !this.F || !this.confirmed || this.overlay) return 0;
     try {
-      const v = Math.max(this.remote ? this.remote.v || 0 : 0, (this.h.getLocal() || {}).baseV || 0) + 1;
+      const v = Math.max(this.remote ? this.remote.v || 0 : 0, (this.h.getLocal() || {}).baseV || 0, this.sentV()) + 1; this.noteSent(v);
       const R = wire({...runSave, v, editedBy: DEVICE}), P = wire({...prevSave, keptAt: Date.now(), from: 'device'});
       const B = this.F.writeBatch(this.db); await this.packInto(B, 'run_previous', P); await this.packInto(B, 'run', R, true); await B.commit();
       this.remote = R; this.queued = false; this.status = 'SAVED'; this.lastErr = null; return v;
@@ -137,7 +159,7 @@ export class Cloud {
     this.signingIn = false; this.lastError = '';
     // a different account than the one this device last synced with: the local save has no base in this cloud
     let last = null; try { last = localStorage.getItem('ironquill.uid'); } catch (e) {}
-    if (last && last !== u.uid) this.h.setBase(0, null);
+    if (last && last !== u.uid){ this.h.setBase(0, null); writeSync({uid: u.uid}); }
     try { localStorage.setItem('ironquill.uid', u.uid); } catch (e) {}
     this.user = u; this.mode = 'google'; this.status = 'SYNCING';
     const {doc, onSnapshot} = this.F;
@@ -192,17 +214,38 @@ export class Cloud {
     if (!R){ this.confirm(); return; }                               // empty cloud: ours is the only save
     // the guild was started over for the launch on another device: that one is the guild now; this device's is kept
     const rw = R.guild && R.guild.wipe, lw = L && L.guild && L.guild.wipe;
-    if (rw && rw !== lw){ if (L) this.keepAside('run_backup', L, 'device'); this.h.adopt(R); this.h.setBase(R.v, R.seed); this.confirm(); return; }
+    if (rw && rw !== lw){ if (L) this.keepAside('run_backup', L, 'device'); this.h.adopt(R); this.base(R.v, R.seed, R); this.confirm(); return; }
     // a device that has never synced and holds only a new guild (a second device, a cleared browser) takes the cloud's
     // guild: a fresh device never overwrites a good save (iq-m5-132: with no contract under way on
     // either side, both seeds were null, "the same contract", and the fresh guild was pushed over the real one)
-    if (!L || freshLocal(L)){ this.h.adopt(R); this.h.setBase(R.v, R.seed); this.confirm(); return; }
+    if (!L || freshLocal(L)){ this.h.adopt(R); this.base(R.v, R.seed, R); this.confirm(); return; }
     if (R.seed != null && R.seed === L.seed){                        // same contract: progress only grows, take the furthest
       if (R.ticks > L.ticks) this.h.adopt(R);
-      this.h.setBase(R.v, R.seed); this.confirm(); return; }
-    if ((L.baseV || 0) === R.v){ this.confirm(); return; }           // cloud unchanged since we last synced: ours is newer
+      this.base(R.v, R.seed, R); this.confirm(); return; }
+    const why = this.whose(R, L);
+    if (why === 'ours'){ this.confirm(); return; }                   // cloud unchanged since we last synced (or a stale read of it): ours is newer
+    if (why === 'own'){ note('settle', `the cloud's v${R.v} is this device's own: kept ours`); this.base(R.v, R.seed, R); this.confirm(); return; }
+    if (why === 'theirs'){ note('settle', `this device sat idle while another played on to v${R.v}: took it`); this.keepAside('run_backup', L, 'device');
+      this.h.adopt(R); this.base(R.v, R.seed, R); this.confirm(); return; }
     this.overlay = {kind: 'conflict', local: L, remote: R}; this.h.pause(true);
   }
+  /* (iq-m5-289, 14 Nov, the user: "whenever i load the app from background i get prompted on which save to use.. fairly
+     often") whose save the cloud holds, when the contracts differ and it is not this device's base:
+     'ours'   its version is the base or below it (a read older than what this device last wrote or took): ours goes up
+     'own'    this device wrote it itself after its base (a write that landed when the device was back online, after the
+              wait for it ran out or the app was put away) and the guild here is no earlier: ours carries it on, so ours goes up
+     'theirs' another device played on from our base while this one only sat (no contract begun or settled here since):
+              theirs carries ours on, so it is taken (ours kept aside in run_backup)
+     'fork'   both moved the guild on since they last agreed: the player chooses */
+  whose(R, L){ const bv = L.baseV || 0, rv = R.v || 0;
+    if (rv === bv || (bv > 0 && rv < bv)) return 'ours';
+    if (wipeOf(R) !== wipeOf(L)) return 'fork';      /* (another guild altogether: never one carrying the other on) */
+    const rg = R.guild || {}, lg = L.guild || {};
+    const B = readSync(), sent = this.sentV(), M = B.mark, mine = !this.user || !B.uid || B.uid === this.user.uid;
+    if (bv > 0 && R.editedBy === DEVICE && (!sent || rv <= sent) && (rg.clock || 0) <= (lg.clock || 0) && (rg.contracts || 0) <= (lg.contracts || 0)) return 'own';
+    if (bv > 0 && mine && M && M.v === bv && R.editedBy !== DEVICE && (M.seed ?? null) === (L.seed ?? null) && (M.contracts || 0) === (lg.contracts || 0)
+      && (rg.contracts || 0) >= (lg.contracts || 0) && (rg.clock || 0) >= (lg.clock || 0)) return 'theirs';
+    return 'fork'; }
   confirm(){
     this.relistenN = 0; this.confirmed = true; this.status = 'SAVED'; this.claim(true);
     this.queued = true; this.flush();
@@ -212,14 +255,14 @@ export class Cloud {
     const keep = which === 'cloud' ? o.remote : o.local, other = which === 'cloud' ? o.local : o.remote;
     try { await this.writeSave('run_backup', wire({...other, keptAt: Date.now(), from: which === 'cloud' ? 'device' : 'cloud'})); } catch (e){ note('backup', e.code || e.message); }
     if (which === 'cloud') this.h.adopt(o.remote);
-    this.h.setBase(o.remote.v, o.remote.seed);
+    this.base(o.remote.v, o.remote.seed, o.remote);
     this.overlay = null; this.h.pause(false); this.confirm();
   }
   async takeOver(){
     this.overlay = null; this.status = 'SYNCING';
     try { const s = await this.F.getDoc(this.runRef); this.remote = await this.readSave(s.exists() ? s.data() : null); } catch (e) { note('read', e.message); }
     const R = this.remote;
-    if (R){ this.h.adopt(R); this.h.setBase(R.v, R.seed); }
+    if (R){ this.h.adopt(R); this.base(R.v, R.seed, R); }
     this.h.pause(false); this.confirm();
   }
   async claim(force){      /* (force: the guild was just settled as this device's, or taken over by the player) */
@@ -255,17 +298,24 @@ export class Cloud {
     if (!this.user || !this.confirmed || !this.leaseHeld || this.overlay || this.holdPush) return;  // stays queued (holdPush: the two saves being swapped, iq-m5-223); confirm/takeOver/resume call flush again
     // (13 Nov, the user: still "Offline" after the app came back: an app on the Home Screen often says it is offline for a
     // while after it returns, though it is not; the save is tried all the same, and only a save that fails says offline)
+    // (iq-m5-289) one save on its way at a time: two at once could reach the cloud out of order (each is packed first),
+    // the older last; one asked for meanwhile goes as soon as this one is done
+    if (this.flushing) return;
     const L = this.h.getLocal(); if (!L) return;
     this.queued = false; this.status = 'SYNCING';
-    const v = Math.max(L.baseV || 0, this.remote ? this.remote.v : 0) + 1;
+    const v = Math.max(L.baseV || 0, this.remote ? this.remote.v || 0 : 0, this.sentV()) + 1; this.noteSent(v);      /* (iq-m5-289) never a version sent before */
     const payload = wire({seed: L.seed, ticks: L.ticks, ropts: L.ropts || null, site: L.site || null, speed: L.speed, at: L.at, know: L.know || {}, growth: L.growth || {}, guildStart: L.guildStart || null, guild: L.guild || null, v, editedBy: DEVICE});
+    this.flushing = true;
     try {
-      await inTime(this.writeSave('run', payload, true), CONFIRM.write);      // (iq-m5-282) a save the cloud never answers is a failure, said and tried again
-      this.h.setBase(v, L.seed); this.remote = payload; this.status = 'SAVED'; this.backoff = 5000; this.lastErr = null;
+      const uid = this.user.uid, P = await inTime(pack(payload), CONFIRM.write), w = this.writeSave('run', payload, true, P);      /* (packed first: handed to Firestore at once, so saves reach the cloud in the order they were made) */ w.then(() => { if (this.user && this.user.uid === uid) this.landed(v, L.seed, payload); }, () => {});      /* (iq-m5-289) taken late, after the wait ran out: still ours, the base moves on */
+      await inTime(w, CONFIRM.write);      // (iq-m5-282) a save the cloud never answers is a failure, said and tried again
+      this.landed(v, L.seed, payload); this.status = 'SAVED'; this.backoff = 5000; this.lastErr = null;
     } catch (e){
       this.queued = true; this.status = typeof navigator !== 'undefined' && navigator.onLine === false ? 'OFFLINE' : 'RETRYING'; note('push', e.code || e.message); this.lastErr = {code: e.code || e.message, at: Date.now(), kind: 'push'};
       clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); this.backoff = Math.min(120000, this.backoff*2);      // (its own name: it once took the place of retry(), the error card's button)
+      this.flushing = false; return;
     }
+    this.flushing = false; if (this.queued) setTimeout(() => this.flush(), 0);
   }
   /* a save kept aside in the cloud (never deleted): 'run_backup' (the save a choice did not keep) or 'run_prelaunch' */
   async keepAside(lane, save, from){
