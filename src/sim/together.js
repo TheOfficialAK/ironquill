@@ -68,6 +68,7 @@ const col = q => ((q && q.banner && q.banner.cols) || ['#8a8a8a'])[0];
 const rankOpen = (g, k) => rankIndex((R_(g) && R_(g).rank) || 'F') >= rankIndex(TOG.rank[k]);
 export const togetherOpen = (g, k) => !!R_(g) && rankOpen(g, k || 'pact');
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const poss = n => /s$/.test(n) ? n + '\'' : n + '\'s';
 
 export function fixTogether(g){ const R = R_(g); if (!R) return null; const T = R.together || (R.together = {});
   for (const k of ['pacts', 'calls', 'room', 'log']) if (!Array.isArray(T[k])) T[k] = [];
@@ -111,7 +112,7 @@ function swear(g, q){ const T = fixTogether(g), day = dayNo(g);
   return null; }
 /* the offer lapses unanswered after two days (you were away, or let it be): it may come again in a fortnight */
 function offerHour(g){ const T = fixTogether(g), O = T.offer; if (!O || (g.clock || 0) < O.until) return; T.offer = null; T.decl[O.id] = dayNo(g);
-  const q = rivalById(g, O.id); if (q) feed(g, `${q.name}'s offer of a pact lapses unanswered. They may ask again in time.`, {rival: q.id, col: col(q)}); }
+  const q = rivalById(g, O.id); if (q) feed(g, `${poss(q.name)} offer of a pact lapses unanswered. They may ask again in time.`, {rival: q.id, col: col(q)}); }
 /* ending a pact: by your hand (a little standing lost), or soured (warmth spent) */
 export function endPact(g, id, why){ const T = fixTogether(g), i = T.pacts.findIndex(p => p.id === id); if (i < 0) return 'There is no pact with that guild.';
   const P = T.pacts[i], q = rivalById(g, id); T.pacts.splice(i, 1); T.quiet = dayNo(g) + TOG.offer.idle; T.decl[id] = dayNo(g);
@@ -148,7 +149,7 @@ export function togetherHour(g){
   offerHour(g);
   for (const C of T.calls.slice()){ if (C.answer || t < C.until) continue; C.answer = 'lapsed'; T.calls.splice(T.calls.indexOf(C), 1);
     declined(g, C.id, `Their call (${CALL_WORD[C.k]}) went unanswered.`, true);
-    const q = rivalById(g, C.id); feed(g, `${C.name}'s call goes unanswered: ${CALL_WORD[C.k]}.`, {rival: C.id, col: col(q)});
+    const q = rivalById(g, C.id); feed(g, `${poss(C.name)} call goes unanswered: ${CALL_WORD[C.k]}.`, {rival: C.id, col: col(q)});
     if (C.k === 'hold') T.cult = {place: C.place, day: C.day, id: C.id, by: 'ally'}; }      // they hold it alone
   if (T.caravan && t > T.caravan.until && !T.caravan.set){ T.caravan = null; }
 }
@@ -166,7 +167,7 @@ function callDay(g, day){
     const towns = PLACES.filter(P => !P.dyn && P.kind !== 'camp' && P.kind !== 'fair' && P.id !== 'hall').map(P => ({P, h: P.id === from ? 0 : legHours(g, pathBetween(from, P.id, g) || []) || 99})).filter(x => x.h <= Math.min(TOG.hold.reach, lead - 4)).sort((a, b) => a.h - b.h || (a.P.id < b.P.id ? -1 : 1));
     if (!towns.length) return; const pick = towns[Math.min(towns.length - 1, r.int(0, 2))];
     T.calls.push({n: ++T.n, k, id: q.id, name: q.name, place: pick.P.id, hours: Math.round(pick.h), day: D, at: t, until: t + Math.max(1, Math.min(lead - pick.h - 2, TOG.call.days*24))*HOUR, answer: null});
-    feed(g, `${q.name}'s scouts bring word: the Ashen Cult gathers to fall on ${pick.P.name} within two nights. They ask the «G» to hold it with them.`, {rival: q.id, col: col(q), bad: true, call: true}); }
+    feed(g, `${poss(q.name)} scouts bring word: the Ashen Cult gathers to fall on ${pick.P.name} within two nights. They ask the «G» to hold it with them.`, {rival: q.id, col: col(q), bad: true, call: true}); }
   else { const P0 = placeById(at), dests = PLACES.filter(P => !P.dyn && P.id !== at && P.kind !== 'camp' && P.kind !== 'fair').map(P => ({P, h: legHours(g, pathBetween(at, P.id, g) || [])})).filter(x => x.h >= TOG.caravan.reach[0] && x.h <= TOG.caravan.reach[1]).sort((a, b) => a.h - b.h || (a.P.id < b.P.id ? -1 : 1));
     if (!dests.length) return; const D = dests[r.int(0, Math.min(3, dests.length - 1))];
     T.calls.push({n: ++T.n, k, id: q.id, name: q.name, from: at, to: D.P.id, hours: Math.round(D.h), at: t, until: t + TOG.call.days*DAY, answer: null});
@@ -292,18 +293,18 @@ export function togetherView(g){ const T = fixTogether(g) || {pacts: [], calls: 
 /* a call's or an offer's words (the cards, view/togethersheet.js) */
 export function offerWords(g){ const T = T_(g), O = T && T.offer; if (!O) return null; const q = rivalById(g, O.id); if (!q) return null;
   const hrs = Math.max(1, Math.round((O.until - (g.clock || 0))/HOUR));
-  return {title: 'A PACT OFFERED', text: `${q.name} (rank ${q.rank || 'F'}, about level ${Math.round(avgLv(q) || 1)}, ${q.heroes.length} heroes, led by ${q.leader || 'their captain'}) would swear a pact with the «G»: each answers the other's calls, helps hold the other's hall, rides on raids and hunts beside it and shares joint runs. Their offer stands ${hrs} more hours.`, full: pacts(g).length >= TOG.max, q}; }
+  return {title: 'A PACT OFFERED', text: `${q.name} (rank ${q.rank || 'F'}, about level ${Math.round(avgLv(q) || 1)}, ${q.heroes.length} heroes) would swear a pact with the «G»: each answers the other's calls. Their offer stands ${hrs} more hours.`, full: pacts(g).length >= TOG.max, q}; }
 export function callWords(g){ const C = openCall(g); if (!C) return null; const q = rivalById(g, C.id), P = placeById(C.place || C.to), hrs = Math.max(1, Math.round((C.until - (g.clock || 0))/HOUR));
   return {C, title: C.k === 'hold' ? 'AN ALLY CALLS: HOLD THE TOWN' : 'AN ALLY CALLS: THE CARAVAN',
-    text: C.k === 'hold' ? `${C.name}'s scouts say the Ashen Cult will fall on ${P ? P.name : 'a town'} within two nights. They ride to hold it and ask the «G» to stand with them. The Company is about ${C.hours} hours from it. Their call waits ${hrs} more hours.`
-      : `A merchant in ${placeName(C.from)} asks the «G» and ${C.name} to ride with his wagons to ${P ? P.name : 'the next town'}, about ${C.hours} hours on, for a good fee. Bandits are about. Their call waits ${hrs} more hours.`, q}; }
+    text: C.k === 'hold' ? `The Ashen Cult will fall on ${P ? P.name : 'a town'} within two nights, say ${poss(C.name)} scouts, and they ask the «G» to hold it with them. The Company is about ${C.hours} hours away. The call waits ${hrs} hours.`
+      : `A merchant in ${placeName(C.from)} asks the «G» and ${C.name} to ride with his wagons to ${P ? P.name : 'the next town'}, about ${C.hours} hours on, for a good fee. The call waits ${hrs} hours.`, q}; }
 /* the guild's pacts and calls as the continuity and the policing read them */
-export function togetherFaults(g){ const out = [], T = T_(g); if (!T) return out;
+export function togetherFaults(g){ const out = [], T = T_(g); if (!T || !Array.isArray(T.pacts)) return out;
   if (T.pacts.length > TOG.max) out.push(`${T.pacts.length} pacts held, more than ${TOG.max}.`);
   for (const P of T.pacts){ const q = rivalById(g, P.id); if (!q) out.push(`A pact with a guild that is not in the realm (${P.id}).`); else if (q.cult) out.push('A pact with the Ashen Cult.');
     if (!(P.warm > -50 && P.warm <= TOG.warm.max)) out.push(`The pact with ${P.name} has warmth ${P.warm}.`); }
   if (new Set(T.pacts.map(P => P.id)).size !== T.pacts.length) out.push('The same guild in two pacts.');
-  if (T.calls.filter(c => !c.answer).length > 2) out.push('More than two calls open at once.');
+  if ((T.calls || []).filter(c => !c.answer).length > 2) out.push('More than two calls open at once.');
   const RR = R_(g).raids; if (RR && (RR.plan || RR.live) && isAlly(g, (RR.plan || RR.live).by)) out.push('An ally is raiding the hall.');
   return out; }
 export const TOGETHER_TIPS = {

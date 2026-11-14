@@ -73,8 +73,8 @@ function coalBlocks(h, g, x, w, V){
   B.push(h.tb(g, `A coalition rides on a Nemesis's hall: up to ${TOG.coal.most} raiders in all, the takings shared by heads. Two wins break the feud: they lose renown and heroes, fall back to Rival, and a long truce follows.`, x + 10, w - 20, DIM, 6, 'coalition'));
   if (!V.nemeses.length) B.push(h.tb(g, 'No guild counts the «G» its Nemesis now.', x + 10, w - 20, FAINT, 4));
   for (const N of V.nemeses){ const L = wrap(`${N.name}: ${N.with.length ? `${N.with.join(', ')} would ride with the guild` : 'nobody would stand with the guild against them yet'}${N.wins ? `; the coalition has beaten them ${N.wins === 1 ? 'once' : 'twice'}` : ''}.`, w - 30);
-    B.push({h: L.length*10 + 28, draw: by => { g.fillStyle = N.col || DIM; g.fillRect(x + 10, by + 1, 3, 6); L.forEach((l, i) => T(g, l, x + 17, by + i*10, N.with.length ? CREAM : FAINT)); h.tipHit(x + 8, by - 2, w - 16, L.length*10, 'coalition');
-      const lb = 'RIDE WITH THE COALITION', bw = bwOf(w, lb); btn(h, g, x + w - 12 - bw, by + L.length*10 + 4, bw, lb, () => act(h, launchRaid(G, ((G.realm.rivals || {}).list || []).find(z => z.id === N.id), {coal: true}), 'The coalition rides.'), N.with.length ? GOLD : FAINT, 'coalition'); }}); }
+    B.push({h: L.length*10 + 40, draw: by => { g.fillStyle = N.col || DIM; g.fillRect(x + 10, by + 1, 3, 6); L.forEach((l, i) => T(g, l, x + 17, by + i*10, N.with.length ? CREAM : FAINT)); h.tipHit(x + 8, by - 2, w - 16, L.length*10, 'coalition');
+      const lb = 'RIDE WITH THE COALITION', bw = bwOf(w, lb); btn(h, g, x + w - 12 - bw, by + L.length*10 + 10, bw, lb, () => act(h, launchRaid(G, ((G.realm.rivals || {}).list || []).find(z => z.id === N.id), {coal: true}), 'The coalition rides.'), N.with.length ? GOLD : FAINT, 'coalition'); }}); }
   B.push(h.tbGo(g, 'The warband\'s own raids, its scouts and the war chest are on RAIDS.', x + 10, w - 20, FAINT, 4, 'RAIDS', () => h.open({k: 'raids', prev: h.modal}), 'raids', 'warRaids'));
   return B; }
 const LOG_WORD = {pact: e => `A pact sworn with ${e.name}.`, pactend: e => e.why === 'you' ? `The pact with ${e.name} ended by the «G».` : `The pact with ${e.name} soured and ended.`, shared: e => `${e.name}: ${e.what}`, declined: e => `${e.name}: ${e.what}`, lapsed: e => `${e.name}: ${e.what}`, coalition: e => `The coalition beat ${e.name} at their gate.`};
@@ -123,16 +123,16 @@ function hostBlocks(h, g, x, w){
 const busy = h => { const G = h.guild, R = G && G.realm; if (!R || h.catchUp || h.deciding) return true;
   return !!((R.campAsk && !R.campAsk.answer) || (R.seatAsk && !R.seatAsk.answer) || (R.epics && R.epics.ask && !R.epics.ask.answer) || questAsk(G) || askWords(G) || giantWords(G) || (R.war && R.war.ask)); };
 export function togetherGeom(h, W, y){ if (busy(h)) return null; const G = h.guild, O = offerWords(G), C = O ? null : callWords(G); if (!O && !C) return null;
-  const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), L = wrap(O ? O.text + (O.full ? ` The guild holds ${TOG.max} pacts already: end one on ALLIES to swear this one.` : '') : C.text, w - 20);
+  const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), L = wrap(O ? O.text + (O.full ? ` The guild holds ${TOG.max} pacts: end one on ALLIES first.` : '') : C.text, w - 20);
   const rows = O ? [['SWEAR THE PACT', true, !O.full], ['NOT NOW', false, true]] : [['ANSWER THE CALL', true, true], ['NOT THIS TIME', false, true]];
-  const ch = 18 + L.length*10 + 4 + rows.length*22 + 4; return {x, y, w, L, rows, ch, h: ch + 10, O, C, title: O ? O.title : C.title}; }
+  const ch = 18 + L.length*10 + 4 + rows.length*26 + 4; return {x, y, w, L, rows, ch, h: ch + 10, O, C, title: O ? O.title : C.title}; }
 export function togetherCard(h, g, W, H, y){ const Q = togetherGeom(h, W, y); if (!Q) return y; const {x, w, L, rows, ch} = Q, G = h.guild; h.deciding = true;
   panel(g, x, y + 8, w, ch, Q.title); L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
   h.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}, tip: Q.O ? 'pactOffer' : 'allyCall'});
   let by = y + 18 + L.length*10 + 4;
   for (const [t, yes, ok] of rows){ nine(g, 'plate', x + 10, by, w - 20, 16, 4); T(g, t, x + w/2, by + 5, ok ? (yes ? GOLD : CREAM) : FAINT, 'center');
-    if (ok) h.hits.unshift({x: x + 8, y: by - 3, w: w - 16, h: 22, tip: Q.O ? 'pactOffer' : 'allyCall', fn: () => { const why = Q.O ? answerPact(G, yes) : answerCall(G, Q.C.C.n, yes);
+    if (ok) h.hits.unshift({x: x + 8, y: by - 5, w: w - 16, h: 26, tip: Q.O ? 'pactOffer' : 'allyCall', fn: () => { const why = Q.O ? answerPact(G, yes) : answerCall(G, Q.C.C.n, yes);
       say(h, why || (Q.O ? (yes ? 'The pact is sworn.' : 'The offer is declined for now.') : (yes ? 'The Company will go.' : 'The call is declined.'))); h.onGuild && h.onGuild(); }});
-    by += 22; }
+    by += 26; }
   return y + 8 + ch; }
 export { WARM_WORD, siteById };

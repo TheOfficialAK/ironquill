@@ -51,6 +51,7 @@ const R_ = g => g && g.realm;
 const rivals = g => ((R_(g).rivals || {}).list || []);
 const rivalById = (g, id) => rivals(g).find(z => z.id === id) || null;
 const feed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
+const poss = n => /s$/.test(n) ? n + '\'' : n + '\'s';
 const col = q => ((q && q.banner && q.banner.cols) || ['#8a8a8a'])[0];
 const siteName = id => (siteById(id) || {name: 'a dungeon'}).name;
 const listOf = g => (fixTogether(g) || {room: []}).room;
@@ -120,7 +121,7 @@ export function joinWithCompany(g, n){
     const B = fixBeasts(g); b.hunted = true; b.claim = 0; L.ours.company = true; L.state = 'ours';
     B.hunt = {id: b.id, squads: false, by: 'you', at: g.clock || 0, host: q.id, hostName: q.name, room: L.n, allies: [{id: q.id, name: q.name, heroes: L.heroes.slice()}], start0: L.sets};
     listOf(g).splice(listOf(g).indexOf(L), 1);
-    feed(g, `The Company joins ${q.name}'s hunt for ${beastName(b)}; it makes for ${placeName(b.near)} once it has rested.`, {rival: q.id, col: col(q), good: true}); return null; }
+    feed(g, `The Company joins ${poss(q.name)} hunt for ${beastName(b)}; it makes for ${placeName(b.near)} once it has rested.`, {rival: q.id, col: col(q), good: true}); return null; }
   L.ours.company = true; R_(g).next = {place: L.site, set: g.clock || 0, joint: L.n};
   feed(g, `The Company will work ${siteName(L.site)} beside ${q.name}: it makes for it once it has rested.`, {rival: q.id, col: col(q), good: true}); return null; }
 /* SEND A SQUAD (hunts): a squad at home with three fit rides out to be there when it sets out */
@@ -133,7 +134,7 @@ export function sendSquad(g, n, qid){
   e.q.trip = {hunt: true, room: L.n, dest: L.at, party, seed: hashSeed('roomsquad', e.q.id, t0 | 0) >>> 0, start: t0, arrive: t0 + h*HOUR, done: L.sets + 4*HOUR, end: 0, path, legs: path.legs || null, legsB: null, settled: true};
   const back = withNights(reversePath(raw), hourOfClock(e.q.trip.done)); e.q.trip.legsB = back.legs || null; e.q.trip.end = e.q.trip.done + legHours(g, back)*HOUR;
   L.ours.squads.push({id: e.q.id, name: e.q.name, names: party.slice()});
-  feed(g, `${e.q.name} ride out to join ${L.name}'s hunt at ${placeName(L.at)}.`, {squad: e.q.id}); return null; }
+  feed(g, `${e.q.name} ride out to join ${poss(L.name)} hunt at ${placeName(L.at)}.`, {squad: e.q.id}); return null; }
 const roomUsed = L => L.ours.squads.reduce((a, s) => a + s.names.length, 0) + L.ours.sent.length;
 /* who may be sent: free heroes at the hall (as a lent hero: not of the Company, no guard post, no squad on a trip) */
 export function sendable(g, L){ if (L.k === 'joint') return lendable(g).filter(n => !finderWhy(g, n, true)).slice(0, 6);
@@ -150,16 +151,16 @@ export function sendHeroes(g, n, names){
   for (const nm of go.slice(0, room)){ const {path, h} = trek(g, 'hall', L.at), id = (g.realm.loanN = (g.realm.loanN || 0) + 1);
     Lo.push({id, name: nm, kind: 'together', room: L.n, from: q.id, guild: q.name, col: col(q), site: L.at, phase: 'out', start: g.clock || 0, end: (g.clock || 0) + h*HOUR, path, seed: hashSeed('roomhero', id, g.realm.seed | 0) >>> 0});
     L.ours.sent.push(nm); }
-  feed(g, `${go.slice(0, room).join(', ')} set${go.length > 1 ? '' : 's'} out to join ${L.name}'s hunt at ${placeName(L.at)}.`, {rival: q.id, col: col(q)}); return null; }
+  feed(g, `${go.slice(0, room).join(', ')} set${go.length > 1 ? '' : 's'} out to join ${poss(L.name)} hunt at ${placeName(L.at)}.`, {rival: q.id, col: col(q)}); return null; }
 /* a hero sent to a hunt: out, waiting at the village, the fight, home (sim/loans.js loansHour hands kind 'together' here) */
 export function roomLoanHour(g, Lo){
   const t = g.clock || 0, L = listOf(g).find(z => z.n === Lo.room);
   if (Lo.phase === 'out' && t >= Lo.end){ Lo.phase = 'wait'; Lo.path = null; Lo.start = t; feed(g, `${Lo.name} reaches ${placeName(Lo.site)} and waits with ${Lo.guild} for the hunt.`, {col: Lo.col}); }
   if (Lo.phase === 'wait' && !L){ goHome(g, Lo); }
-  if (Lo.phase === 'back' && t >= Lo.end){ const all = fixLoans(g); all.splice(all.indexOf(Lo), 1); feed(g, `${Lo.name} is home from ${Lo.guild}'s hunt.`, {col: Lo.col, good: true}); } }
+  if (Lo.phase === 'back' && t >= Lo.end){ const all = fixLoans(g); all.splice(all.indexOf(Lo), 1); feed(g, `${Lo.name} is home from ${poss(Lo.guild)} hunt.`, {col: Lo.col, good: true}); } }
 function goHome(g, Lo){ const {path, h} = trek(g, Lo.site, 'hall'); Object.assign(Lo, {phase: 'back', start: g.clock || 0, end: (g.clock || 0) + h*HOUR, path}); }
 export const roomLoanLine = (g, Lo) => { const hrs = Math.max(1, Math.round((Lo.end - (g.clock || 0))/HOUR));
-  return Lo.phase === 'out' ? `On the way to ${placeName(Lo.site)} to hunt beside ${Lo.guild} (${hrs} h)` : Lo.phase === 'wait' ? `At ${placeName(Lo.site)} with ${Lo.guild}, waiting for the hunt` : `On the way home from ${Lo.guild}'s hunt (${hrs} h)`; };
+  return Lo.phase === 'out' ? `On the way to ${placeName(Lo.site)} to hunt beside ${Lo.guild} (${hrs} h)` : Lo.phase === 'wait' ? `At ${placeName(Lo.site)} with ${Lo.guild}, waiting for the hunt` : `On the way home from ${poss(Lo.guild)} hunt (${hrs} h)`; };
 
 /* ------------------------------------------------------------------ setting out (once an hour) */
 export function roomHour(g){ const T = R_(g).together; if (!T) return; const t = g.clock || 0;
@@ -178,7 +179,7 @@ function settle(g, L, early){
   const K = KINDS[b.kind], seed = hashSeed('roomhuntscene', g.realm.seed, b.id, L.n) >>> 0, rs = rng(seed), P = placeById(b.near);
   const o = {seed, id: 'beasthunt', map: rs.pick(K.fields), land: {terrain: (P && P.kind === 'mining') ? 'ash' : 'farm', region: b.region, wx: weatherAt(g).k, beast: b.kind}, level: TIERS[b.tier].lv, party: partyOf(g, ours).concat(L.heroes.map(h => Object.assign({}, h, {ally: q.id}))).slice(0, BEAST.most),
     luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true, foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember}}], vars: {hero: ours[0], dest: P ? P.name : 'the wilds', beast: K.name},
-    title: 'A HUNT OF SEVERAL GUILDS', sub: `${L.name} and the «G» hunt ${K.name}`, place: b.near, logTitle: `${L.name}'s hunt for ${beastName(b)}.`};
+    title: 'A HUNT OF SEVERAL GUILDS', sub: `${L.name} and the «G» hunt ${K.name}`, place: b.near, logTitle: `${poss(L.name)} hunt for ${beastName(b)}.`};
   const res = resolveScene(o).result, won = !!(res.bt && res.bt.hpF <= 0);
   noteBeyond(g, {kind: 'roomhunt', seed, beast: b.kind, rival: L.name, party: o.party.map(p => ({name: p.name, cls: p.cls, lv: p.lv})), scene: o, lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: o.land, where: P ? P.name : 'the wilds', sub: o.sub,
     line: won ? `${L.name} and the «G» brought down ${K.name}.` : `${L.name} and the «G» went after ${K.name} and were driven off.`});
@@ -187,7 +188,7 @@ function settle(g, L, early){
   if (won){ const dealt = ((res.bt.rank || {}).dealt || []), mine = dealt.filter(([n]) => g.heroes[n]).reduce((a, x) => a + x[1], 0), theirs = dealt.filter(([n]) => !g.heroes[n]).reduce((a, x) => a + x[1], 0);
     const gold = Math.round(BEAST.gold*TIERS[b.tier].grade*priceScale(g)*heads); earn(g, gold, 'quests');
     if (mine > theirs) beastShare(g, b, ours, heads, res, q);
-    else { rivalKill(g, b, q, true, day, r, {helped: true}); feed(g, `${q.name} take ${K.name}'s head, their heroes having done the most harm; the «G»'s share of the gold is ${whole(gold)}.`, {rival: q.id, col: col(q)}); }
+    else { rivalKill(g, b, q, true, day, r, {helped: true}); feed(g, `${q.name} take the head of ${K.name}, their heroes having done the most harm; the «G»'s share of the gold is ${whole(gold)}.`, {rival: q.id, col: col(q)}); }
     shareWith(g, q.id, `Hunted ${K.name} beside the «G».`, {d: 4, record: {kind: 'hunt', beast: K.name, won: true, head: mine > theirs ? 'us' : q.name}}); }
   else { b.remember = (b.remember || 0) + 1; feed(g, `${q.name} and the «G» went after ${beastName(b)} near ${P ? P.name : 'its haunt'} and were driven off, carrying their wounded.`, {rival: q.id, col: col(q), bad: true}); shareWith(g, q.id, `Hunted ${K.name} beside the «G»; it drove them off.`, {d: 2}); }
   endOurs(g, L); }

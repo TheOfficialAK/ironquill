@@ -310,7 +310,7 @@ function beastEnd(g, H, won, res){
     if (theirs > mine && b.tier !== 'great'){ const top = dealt.find(([n]) => !g.heroes[n]), who = top ? allyOf(H, top[0]) : null, q = who ? ((g.realm.rivals || {}).list || []).find(z => z.id === who.id) : null;
       const gold = Math.round(BEAST.gold*TIERS[b.tier].grade*priceScale(g)*heads); earn(g, gold, 'quests');
       if (q){ markDeed(g, 'beast_' + b.tier); rivalKill(g, b, q, true, day, rng(hashSeed('beastrival', g.realm.seed, day, b.id)), {helped: true});
-        const t = `${q.name} take ${nm}'s head, their heroes having done the most harm; the «G»'s share of the gold is ${whole(gold)}.`; feed(g, t, {beast: b.id}); logB(g, t); return {won: true, text: t, gold}; } } }
+        const t = `${q.name} take the head of ${nm}, their heroes having done the most harm; the «G»'s share of the gold is ${whole(gold)}.`; feed(g, t, {beast: b.id}); logB(g, t); return {won: true, text: t, gold}; } } }
   return beastShare(g, b, H.names, A && aN ? heads : 1, res, null); }
 /* a kill the guild takes the head of (alone, or with others beside it: heads, its share of the gold by heads, the renown by
    it too, never under half a kill's) */

@@ -50,8 +50,6 @@ export function finderSheet(h, g, x, y, w, ht){
   // the switch and the cap
   B.push(h.tbGo(g, `PARTY FINDER: ${FINDER_MODES[mode]}. ${MODE_LINE[mode]} Change it on the Charter.`, x + 10, w - 20, DIM, 4, 'CHARTER', () => h.open({k: 'charter', prev: m}), 'charter', 'finderMode'));
   B.push(h.tb(g, `Up to ${V.cap} of the guild may be out on runs at once at rank ${G.realm.rank}; ${V.out.length ? `${V.out.length} out now` : 'none out now'}.`, x + 10, w - 20, FAINT, 6, 'finderCap'));
-  // the waiting room: hunts, giants and joint runs for several parties (iq-m5-291, 8c)
-  B.push(h.tbGo(g, 'Hunts, giants and joint runs for several parties, with who has joined and when each sets out, are in the waiting room.', x + 10, w - 20, DIM, 6, 'THE WAITING ROOM', () => h.open({k: 'waitroom', prev: m}), 'waitroom', 'waitingRoom'));
   // a request waiting: the line the tab's card leads with, and its button
   { const WT = h.waits().find(z => z.id === 'finder'); if (WT) B.push({h: h.waitLine(g, 0, 0, w - 20, WT, true), draw: by => h.waitLine(g, x + 10, by, w - 20, WT)}); }
   // OUT ON RUNS
@@ -92,6 +90,8 @@ export function finderSheet(h, g, x, y, w, ht){
     for (const L of V.log){ const t = L.fell ? `${L.name} with ${L.guild} at ${siteName(L.site)}: the run fell through; ${money(L.gold)} gold for the trouble.`
       : `${L.name} with ${L.guild} at ${siteName(L.site)}: ${L.won ? 'won' : 'beaten back'}; ${money(L.gold)} gold${L.short ? ' (they shorted the share)' : ''}, ${money(L.xp)} XP${L.piece ? `, ${L.piece} for the stash` : ''}.`;
       B.push(h.tb(g, t, x + 10, w - 20, L.won ? DIM : FAINT, 3, 'finderRun')); } }
+  // the waiting room: hunts, giants and joint runs for several parties (iq-m5-291, 8c)
+  B.push(h.tbGo(g, 'Hunts, giants and joint runs for several parties, with who has joined and when each sets out, are in the waiting room.', x + 10, w - 20, DIM, 6, 'THE WAITING ROOM', () => h.open({k: 'waitroom', prev: m}), 'waitroom', 'waitingRoom'));
   h.pagedBlocks(g, 'finder', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
