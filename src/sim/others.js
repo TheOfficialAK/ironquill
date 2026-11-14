@@ -248,7 +248,9 @@ export function othersFoe(run, f, A){
   const k = A.kf(f), rg = k.proj ? Math.min(3.6, k.range || 3.6) : (k.range || 1.1), dd = Math.hypot(s.x - f.x, s.y - f.y);
   if (dd > rg){ A.moveE(f, s.x, s.y, k.speed || 1.2, rg*.8); return; }
   f.facing = (s.x - f.x - (s.y - f.y)) > 0 ? 1 : -1;
-  if (f.cd <= 0){ f.cd = (k.rate || 1.2)*(.9 + run.mtr()*.25); f.anim.atk = .3; s.anim.hit = .25; M.O.hp = Math.max(0, M.O.hp - WORK.foeHit*(f.scale || 1)/Math.max(.5, M.str)*(4/Math.max(1, M.n))); }
+  if (f.cd <= 0){ f.cd = (k.rate || 1.2)*(.9 + run.mtr()*.25); f.anim.atk = .3; s.anim.hit = .25; let n = WORK.foeHit*(f.scale || 1)/Math.max(.5, M.str)*(4/Math.max(1, M.n));
+    const O = M.O; if (A.aura) n *= 1 - (A.aura(s) || 0); if (O.ward > 0 && O.wardT > run.t){ const w = Math.min(O.ward, n); O.ward -= w; n -= w; }      /* (a paladin's aura and a ward of the Company's on them, 14 Nov) */
+    O.hp = Math.max(0, O.hp - n); }
 }
 /* the idle watch (the policing's check): someone standing still with nothing to do */
 export function idleWatch(run, M, dt){

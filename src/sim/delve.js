@@ -9,6 +9,7 @@
      - puzzle twists (twistBegin, twistDone), from sim/puzzles.js through run.js.
    Reads and writes only the run; the guild hears of it in the result (ladderResult, read by sim/guild.js settle). */
 import { rng, hashSeed } from './rng.js';
+import { lineClear } from './path.js';
 import { LAD, AURAS, MODS, EVENTS, TWISTS, LADDER_HOOKS } from './ladder.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -111,7 +112,7 @@ export function auraTick(run, heroes, A){
       else {      // (a pull lands only where the hero could walk about as directly, iq-m5-150: it once dragged the mage through a wall's corner, the policing's straggle check)
         const far = offSpan(run, heroes).filter(h => dist(f, h) < Au.r && dist(f, h) > 2.2).sort((a, b) => dist(f, b) - dist(f, a))[0];
         if (far){ const dx = f.x - far.x, dy = f.y - far.y, l = Math.hypot(dx, dy) || 1, s = Math.min(2, l - 1.2), nx = far.x + dx/l*s, ny = far.y + dy/l*s;
-          if (A.free(nx, ny) && !onSpan(run, nx, ny) && A.walk(far, nx, ny)){ run.events.push({type: 'pull', x: far.x, y: far.y, tx: nx, ty: ny}); run.events.push({type: 'dash', id: far.id, sk: 'drag', x0: far.x, y0: far.y, x1: nx, y1: ny}); far.x = nx; far.y = ny; far.path = null; A.log(`${f.name} drags ${far.name} across the floor to its side.`, 'warn'); } } } } }
+          if (A.free(nx, ny) && !onSpan(run, nx, ny) && lineClear(run.d, far.x, far.y, nx, ny, run.gateOpen) && A.walk(far, nx, ny)){ run.events.push({type: 'pull', x: far.x, y: far.y, tx: nx, ty: ny}); run.events.push({type: 'dash', id: far.id, sk: 'drag', x0: far.x, y0: far.y, x1: nx, y1: ny, dur: Math.max(.25, Math.hypot(nx - far.x, ny - far.y)/3)});      /* (never dragged through a wall; the drag's time at a pull's pace, 14 Nov) */ far.x = nx; far.y = ny; far.path = null; A.log(`${f.name} drags ${far.name} across the floor to its side.`, 'warn'); } } } } }
 }
 /* a blow's worth, by the ladder: a shrine's blessing or chill on the party's blows, false-hallowed light round monsters */
 export function hitK(run, src, tgt){

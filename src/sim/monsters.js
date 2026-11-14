@@ -203,12 +203,14 @@ export function monName(m){ const n = (NOUN[m.look] || {})[m.role] || ROLE_NAME[
 
 /* the base the slots were tuned on (the M1 crypt's skeleton, bone archer and ashen guard) */
 const SLOT = {front: {hp: 120, dmg: [12, 18], range: 1.05, rate: 1.3, speed: 1.6, armour: .05},
-  ranged: {hp: 84, dmg: [10, 16], range: 5.5, rate: 1.6, speed: 1.5, armour: 0, proj: 'arrow_bone'},
+  ranged: {hp: 84, dmg: [10, 16], range: 8.25, rate: 1.6, speed: 1.5, armour: 0, proj: 'arrow_bone'},
   elite: {hp: 280, dmg: [20, 28], range: 1.1, rate: 1.5, speed: 1.4, armour: .25, block: .25}};
 /* what a role does to the slot's numbers, and what its extra trick is worth (for keeping the cost the same) */
 const ROLEM = {brute: {hp: 1.45, dmg: 1.3, rate: 1.35, speed: .85, armour: .08, extra: 1.15}, skirmisher: {hp: .8, dmg: .9, rate: .78, speed: 1.35, armour: -.03, extra: 1.1},
-  archer: {hp: 1, dmg: 1, rate: 1, speed: 1, armour: 0, extra: 1, range: 5.5}, caster: {hp: .85, dmg: 1.15, rate: 1.25, speed: .95, armour: 0, extra: 1.25, range: 5},
-  healer: {hp: .95, dmg: .55, rate: 1.2, speed: 1, armour: .03, extra: 2.2, range: 1.05}, summoner: {hp: .9, dmg: .5, rate: 1.3, speed: .95, armour: 0, extra: 1.75, range: 4.5}};
+  archer: {hp: 1, dmg: 1, rate: 1, speed: 1, armour: 0, extra: 1, range: 8.25}, caster: {hp: .85, dmg: 1.15, rate: 1.25, speed: .95, armour: 0, extra: 1.25, range: 7.5},
+  healer: {hp: .95, dmg: .55, rate: 1.2, speed: 1, armour: .03, extra: 2.2, range: 1.05}, summoner: {hp: .9, dmg: .5, rate: 1.3, speed: .95, armour: 0, extra: 1.75, range: 6.75}};
+/* the ranged roles' reaches (half as far again since 14 Nov: archer 5.5, caster 5, summoner 4.5 before), for the policing */
+export const ROLE_REACH = {archer: ROLEM.archer.range, caster: ROLEM.caster.range, summoner: ROLEM.summoner.range};
 const BODYM = {biped: {hp: 1, speed: 1, armour: 0}, quad: {hp: .9, speed: 1.25, armour: 0}, crawl: {hp: .85, speed: 1.1, armour: .05}, swarm: {hp: .72, speed: 1.2, armour: -.05, rate: .8, dmg: .85}};
 const ELEXTRA = {physical: 1, fire: 1.1, frost: 1.06, poison: 1.1, shadow: 1.08};
 const PROJ = {physical: 'arrow_bone', fire: 'fireball', frost: 'arrow', poison: 'arrow_bone', shadow: 'arrow'};
