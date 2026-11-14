@@ -115,6 +115,40 @@ export async function determinism(){
   if (JSON.stringify(g1.B.log) !== JSON.stringify(g2.B.log) || JSON.stringify(g1.B.list) !== JSON.stringify(g2.B.list)) err('The same guild\'s beasts differ when played twice.');
   if (!out.length) out.push(F('info', AREA, `a hunt (${a.time} s, ${a.bt && a.bt.hpF <= 0 ? 'slain' : 'not slain'}) and a guild's beasts over 20 days the same twice`));
   return out; }
+/* the fight's ranking (iq-m5-289, the user's request of 14 Nov, "Damage, plus a healer's prize"): a won hunt names at most five
+   by harm done, most first, with their guilds; the first wins a piece at the top rarity the grade allows, fitted to their
+   calling and kept for them; the best healer a lesser piece; a winner of another guild takes theirs home and the feed and the
+   wall say so; nothing of it is XP or renown; the Company's places in the Hall of Fame; the same twice */
+export async function ranking(){
+  const out = [], err = (t, w) => out.push(F('error', AREA, 'the fight\'s ranking: ' + t, w || AT));
+  const B = await imp(AT), RL = await imp('src/sim/realm.js'), BD = await imp('src/sim/beastdata.js'), TB = await imp('src/sim/talkbank.js'), TIP = await imp('src/view/tips.js'), RD = await import('../beastroad277.mjs');
+  const tp = TIP.tipOf('beastRank'); if (!tp || !tp.how || tp.page !== 'beasts') err('the tip beastRank has no HOW or no handbook page.', 'src/view/tips.js');
+  const feat = TB.FEATURES['iq-m5-289']; if (!feat || !(feat.topics || []).every(id => TB.TOPICS.some(T => T.id === id))) err('no talk for it in the talk bank.', 'src/sim/talkbank.js');
+  const R = RD.playGuild(0, 60, {rank: 'D', level: 36}), g = R.g, won = R.hunts.filter(h => h.k === 'beast' && h.won);
+  if (!won.length) err('no hunt was won in 60 days at rank D to read a ranking from.');
+  const ORDER = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
+  for (const h of won){ const K = h.rank; if (!K){ err(`a won hunt on day ${h.day} left no ranking.`); continue; }
+    if (!K.top.length || K.top.length > B.RANK_PRIZE.top) err(`day ${h.day}: ${K.top.length} named, not one to five.`);
+    for (let i = 1; i < K.top.length; i++) if (K.top[i].share > K.top[i - 1].share) err(`day ${h.day}: the ranking is not most harm first.`);
+    if (K.top.some(x => !x.guild)) err(`day ${h.day}: a hero named without a guild.`);
+    const want = RL.capRarity(BD.TIERS.lesser.grade, 'anc'); if (!K.prize || K.prize.rar !== want) err(`day ${h.day}: the first's prize is ${K.prize ? K.prize.rar : 'missing'}, not the grade's best (${want}).`);
+    if (K.heal && (!K.healPrize || ORDER.indexOf(K.healPrize.rar) >= ORDER.indexOf(K.prize ? K.prize.rar : 'anc'))) err(`day ${h.day}: the healer's prize is not a lesser one.`); }
+  const kept = [...g.stash, ...((g.company && g.company.pack && g.company.pack.goods) || []).map(q => q.item || q)].filter(it => it && it.beastRank);
+  for (const it of kept){ if (!it.keepFor || !g.heroes[it.keepFor]) err(`${it.name} is not kept for its winner.`, 'src/sim/beasts.js'); }
+  if (!((g.fame || {}).ranks || []).length && won.length) err('the Company\'s places are not in the Hall of Fame.', 'src/sim/fame.js');
+  // a winner of another guild (a giant fought beside a friendly guild): the prize theirs, the feed says so, nothing ours changes
+  const q = ((g.realm.rivals || {}).list || [])[0];
+  if (q){ const G = JSON.parse(JSON.stringify(g)), ally = 'Ser Hale of ' + q.name.replace(/^The /, '');
+    const H = {k: 'giant', id: 'crypt', name: 'The Ossuary Colossus', o: {level: 50}, allies: {id: q.id, name: q.name, heroes: [{name: ally, cls: 'knight', lv: 50}]}, res: {bt: {rank: {dealt: [[ally, 900], ['Wren', 500], ['Brann', 100]], healed: [['Brann', 700]], all: 1500}}}};
+    const st0 = G.stash.length, rn0 = G.realm.renown, xp0 = JSON.stringify(Object.values(G.heroes).map(x => [x.lv, x.xp])), deeds0 = q.deeds ? q.deeds.length : 0;
+    const K = B.rankPrize(G, H, true);
+    if (!K || K.prize.ours || K.prize.to !== ally) err('a winner of another guild did not take the prize home.');
+    if (!G.realm.feed.slice(-3).some(l => /takes it home/.test(l.text))) err('the feed does not say another guild took the prize.');
+    if (G.realm.renown !== rn0 || JSON.stringify(Object.values(G.heroes).map(x => [x.lv, x.xp])) !== xp0) err('the ranking gave XP or renown.');
+    if (G.stash.length + ((G.company.pack || {}).goods || []).length > st0 + ((g.company.pack || {}).goods || []).length + 1) err('more than the healer\'s piece came to the guild for another guild\'s win.');
+    const K2 = B.rankPrize(JSON.parse(JSON.stringify(g)), H, true); if (JSON.stringify(K2.prize) !== JSON.stringify(K.prize)) err('the same fight\'s prizes differ played twice.'); }
+  if (!out.length) out.push(F('info', AREA, `the fight's ranking: ${won.length} hunts won, each naming its top five and best healer, the first's prize at the grade's best rarity and kept for them, the healer's lesser; another guild's winner takes it home; no XP or renown`));
+  return out; }
 /* the canary (tools/police/canaries.mjs): a beast that vanishes with nobody to have killed it, and two roaming at once, must be caught */
 export async function canary(){
   const B = await imp(AT), RL = await imp('src/sim/realm.js');

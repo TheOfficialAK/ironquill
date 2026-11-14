@@ -74,6 +74,10 @@ export function fameSheet(h, g, x, y, w, ht, closeBtn){
   if ((F.beasts || []).length){ B.push(head(h, g, x + 10, 'GREAT BEASTS BROUGHT DOWN', 'beastPrize'));      // (iq-m5-277, sim/beasts.js)
     for (const q of F.beasts.slice(-6)) B.push(h.tb(g, `${q.name.replace(/^./, c => c.toUpperCase())}${q.near ? `, near ${q.near}` : ''}, ${onDay(q.day, G)}${(q.by || []).length ? `: ${q.by.join(', ')}` : ''}.`, x + 14, w - 24, CREAM, 2, 'beastPrize'));
     B.push({h: 4, draw: () => {}}); }
+  if ((F.ranks || []).length){ B.push(head(h, g, x + 10, 'THE COMPANY\'S PLACES IN GREAT FIGHTS', 'beastRank'));      // (iq-m5-289, sim/beasts.js rankPrize)
+    const nth = i => ['first', 'second', 'third', 'fourth', 'fifth'][i - 1] || `${i}th`;
+    for (const q of F.ranks.slice(-6)) B.push(h.tb(g, `${q.what.replace(/^./, c => c.toUpperCase())}, ${onDay(q.day, G)}: ${q.places.length ? q.places.map(([n, i]) => `${n} ${nth(i)}`).join(', ') : 'none of ours in the top five'}${q.heal ? `; best healer ${q.heal}` : ''}${q.prize ? `; the prize to ${q.prize}` : ''}.`, x + 14, w - 24, CREAM, 2, 'beastRank'));
+    B.push({h: 4, draw: () => {}}); }
   const L = longestServed(G); if (L){ B.push(head(h, g, x + 10, 'THE LONGEST SERVED', 'fameHero')); B.push(h.tb(g, `${L.full}, ${L.served} days with the guild.`, x + 14, w - 24, CREAM, 6, 'fameHero')); }
   B.push(head(h, g, x + 10, 'THE HEROES', 'fameHero'));
   if ((F.from || 1) > 1) B.push(h.tb(g, `Contracts and masters counted since ${onDay(F.from, G)}.`, x + 14, w - 24, FAINT, 4, 'fameFrom'));

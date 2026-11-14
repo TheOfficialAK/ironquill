@@ -32,6 +32,11 @@ export const MOVES = {
    heals and remembers them (sim/beasts.js) */
 export const FALLBACK = {standing: 1/3, beastAbove: .35, after: 20};
 
+/* more hunters, a harder beast (the user, 13 Nov: "soften slightly": four alone about half, eight very likely but never
+   certain): past four in the fight a beast's health and blows grow a little with each hunter more, so the squads called
+   in help a great deal without making it a sure thing; giants beyond a dungeon keep their own strength */
+export const MANY = {from: 4, lesser: {hp: 1.2, dmg: .25}, elder: {hp: .3, dmg: .05}, great: {hp: .1, dmg: 0}};      /* by tier: a lesser beast is far behind eight hunters, the dragon close to them */
+
 /* a beast's fight state, set up as the scene begins (sim/run.js newScene, for a foe of a beast's kind) */
 export function beastDress(run, f, kind, o){
   const K = KINDS[kind]; o = o || {};
@@ -40,7 +45,8 @@ export function beastDress(run, f, kind, o){
   f.answer = o.answer || null;
   const L = o.learned || 0, M = o.remember || 0;
   const hk = (1 + .08*Math.min(3, L))*(1 + .06*Math.min(4, M)), dk = (1 + .04*Math.min(3, L))*(1 + .04*Math.min(4, M));
-  f.maxHp = f.hp = Math.round(f.maxHp*hk); f.scale = (f.scale || 1)*dk;
+  const more = K ? Math.max(0, (run.heroes || []).length - MANY.from)/MANY.from : 0, MT = (K && MANY[K.tier]) || {hp: 0, dmg: 0};      /* (hunters past four, in fours) */
+  f.maxHp = f.hp = Math.round(f.maxHp*hk*(1 + MT.hp*more)); f.scale = (f.scale || 1)*dk*(1 + MT.dmg*more);
   if (o.hpLeft != null && o.hpLeft < 1) f.hp = Math.max(1, Math.round(f.maxHp*o.hpLeft));      // (never: a beast heals between hunts; kept for a test)
   f.mvName = o.names || null;
   run.bt = {id: f.id, kind, fell: false, hpF: f.hp/f.maxHp, start: null};
@@ -96,7 +102,15 @@ export function beastTick(run, H, A){
       A.log(`The fight has turned. The Company falls back, carrying its fallen, and ${f.name} lets them go.`, 'bad'); } }
 }
 /* what the scene's result keeps of the beast (sim/run.js finishScene): its health left, whether the Company fell back */
-export const beastOut = run => run.bt ? {kind: run.bt.kind, hpF: Math.round(run.bt.hpF*100)/100, fell: !!run.bt.fell} : null;
+export const beastOut = run => run.bt ? {kind: run.bt.kind, hpF: Math.round(run.bt.hpF*100)/100, fell: !!run.bt.fell, rank: rankOf(run)} : null;
+/* the fight's ranking (the user, 14 Nov: "Damage, plus a healer's prize"): every hero who stood in it with the harm they did the
+   beast and the healing they gave, by name, most first; read from the fight's own tallies (sim/run.js hurt, beastHeals) */
+export const RANK = {top: 5};
+export function rankOf(run){ const B = run.bt, D = B.dealt || {}, Hl = B.healed || {}, name = id => (run.heroes.find(h => h.id === +id) || {}).name;
+  const dealt = Object.entries(D).map(([id, n]) => [name(id), Math.round(n)]).filter(([n, v]) => n && v > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  const healed = Object.entries(Hl).map(([id, n]) => [name(id), Math.round(n)]).filter(([n, v]) => n && v > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  const all = dealt.reduce((s, x) => s + x[1], 0);
+  return {dealt: dealt.slice(0, RANK.top), healed: healed.slice(0, 1), all}; }
 /* how much of a blow a beast that learned takes (choice 8b): less of the kind that felled the last of it */
 export function answerK(tgt, src, kind){ const a = tgt.answer; if (!a || !src || src.team !== 0) return 1;
   const ranged = kind === 'shot', spell = kind === 'fire' || kind === 'frost' || kind === 'shadow' || kind === 'holy' || kind === 'poison' || kind === 'spell';

@@ -1567,6 +1567,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.spare && dmg >= tgt.hp) dmg = Math.max(0, tgt.hp - 1);      // (others who turn on the party yield, they are never killed: sim/meet.js, iq-m5-110)
   if (globalThis.__IQ_DEALT && hero && tgt.team === 1 && dmg > 0){ const D = globalThis.__IQ_DEALT; D[hero.cls] = (D[hero.cls] || 0) + Math.min(dmg, Math.max(0, tgt.hp)); }      // (a tool's tally of who deals the damage, tools/gradetest.mjs DEALT=1, iq-m5-137; never read by the game)
   if (tgt.warden){ const floor = Math.ceil(tgt.maxHp*WARD_FLOOR); dmg = Math.min(dmg, Math.max(0, tgt.hp - floor)); }      // the Steward and the wardens are never downed: they fall back first (iq-m5-218)
+  if (run.bt && hero && tgt.id === run.bt.id && dmg > 0){ const D = run.bt.dealt || (run.bt.dealt = {}); D[hero.id] = (D[hero.id] || 0) + Math.min(dmg, Math.max(0, tgt.hp)); }      // who hurt a great beast most (the fight's ranking, iq-m5-289)
   tgt.hp -= dmg; tgt.anim.hit = .25;
   if (tgt.aura === 'thorns' && run.lad && kind !== 'thorns') thornsBack(run, src, tgt, dmg, lApi(run));
   if (tgt.team === 0 && tgt.cls === 'berserker' && dmg > 0 && !raw){ tgt.rage = Math.min(CLASS_TUNE.rage.max, (tgt.rage || 0) + 1); tgt.rageT = run.t; }
@@ -3855,8 +3856,12 @@ function sceneSpawn(run, kind, x, y){ const F = SCENE_FOE[kind]; if (!F || !F.mo
   const m = Object.assign({}, F.mon), k = Object.assign({}, statsFor(m, 'front')); k.hp = Math.round(k.hp*F.hp); k.dmg = [k.dmg[0]*F.dmg, k.dmg[1]*F.dmg]; k.name = F.name;
   const f = spawnFoe(run, 'mon', x, y, 0, {k, scale: 1}); f.m = m; f.rank = 'normal'; f.affixes = []; f.layers = F.layers || layersFor(m); f.role = m.role; f.name = F.name; if (F.big) f.big = F.big; if (F.tint) f.tint = F.tint;
   f.sceneKind = kind; f.aware = true; f.facing = -1; f.packOf = run.bt ? run.bt.id : null; run.events.push({type: 'spawn', id: f.id, x, y}); return f; }
+/* who healed most in a great beast's fight: every heal a hero gave another (or themselves) in the tick just played, read only */
+function beastHeals(run){ const B = run.bt; if (!run.events.length) return; const ids = new Set(run.heroes.map(h => h.id));
+  for (const e of run.events) if (e.type === 'heal' && e.src != null && e.n > 0 && ids.has(e.src) && ids.has(e.id)){ const H = B.healed || (B.healed = {}); H[e.src] = (H[e.src] || 0) + e.n; } }
 export function sceneStep(run){ sceneCore(run); if (WD.on) watchTick(run); }
 function sceneCore(run){
+  if (run.bt) beastHeals(run);      /* (the last tick's healing, read before its events are cleared: the fight's ranking, iq-m5-289) */
   run.tick++; run.t += DT; run.events.length = 0;
   for (const e of [...run.heroes, ...run.foes, ...run.npcs]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);

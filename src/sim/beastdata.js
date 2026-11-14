@@ -24,7 +24,7 @@ export const TIERS = {
 export const KINDS = {
   thornback: {tier: 'lesser', name: 'the Thornback', short: 'Thornback', what: 'a boar the size of a hay wain, its back a ridge of quills as long as spears', art: 'mgq_wb_thornback', el: 'physical', big: 1.2, hp: 310, dmg: 18.7, speed: 1.15,
     homes: ['heartland', 'vellmarch', 'gloamfen'], fields: ['bf_clearing', 'bf_burnt'], moves: ['charge', 'quills'], prize: 'Thornback', look: 'beast:boar'},
-  greymaw: {tier: 'lesser', name: 'Greymaw', short: 'Greymaw', what: 'a dire wolf as tall as a horse, grey as old ash, who runs with a pack of his own', art: 'mgq_wb_greymaw', el: 'frost', big: 1.15, hp: 250, dmg: 17.8, speed: 1.3,
+  greymaw: {tier: 'lesser', name: 'Greymaw', short: 'Greymaw', what: 'a dire wolf as tall as a horse, grey as old ash, who runs with a pack of his own', art: 'mgq_wb_greymaw', el: 'frost', big: 1.15, hp: 250, dmg: 14, speed: 1.3,
     homes: ['frostspine', 'vellmarch', 'heartland'], fields: ['bf_ravine', 'bf_cliff'], moves: ['howl', 'pounce'], prize: 'Greymaw', look: 'beast:wolf'},
   mirecoil: {tier: 'lesser', name: 'the Mirecoil', short: 'Mirecoil', what: 'a fen serpent as long as a barge, green-black, with a crest of fins and a bite that numbs', art: 'mgc_wb_mirecoil', el: 'poison', big: 1.2, hp: 290, dmg: 17.8, speed: 1,
     homes: ['gloamfen', 'vellmarch', 'heartland'], fields: ['bf_mere', 'bf_burnt'], moves: ['venom', 'coil'], prize: 'Mirecoil', look: 'beast:serpent'},

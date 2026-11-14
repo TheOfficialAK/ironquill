@@ -164,6 +164,17 @@ export const TOPICS = [
     keeper: L('ours|For the ones who killed {beast}? Anything you like.', 'theirs|{by} came through here with {beast}\'s head on a cart. Loud lot.'),
     house: L('ours|proud|The head is going up in the great hall. The porters are arguing about how.', 'ours|The towns have sent thanks. A whole cart of it, mostly cheese.', 'giant|The masons say they\'ve never mounted anything that big.')}
 ,
+  {id: 'beast_rank', feat: ['iq-m5-289'], where: 'town,hall,camp', w: .9,
+    live: g => { const K = g.realm && g.realm.beasts && g.realm.beasts.lastRank; if (!K || day(g) - K.day > 8 || !(K.top || []).length) return null; const w = K.top[0];
+      return {k: !K.won ? 'lost' : w.ours ? 'top' : 'theirs', hero: w.name.split(' ')[0], by: w.ours ? '' : (w.guild || 'another guild').replace(/^The /, 'the '), beast: K.what, healer: K.heal ? K.heal.name.split(' ')[0] : ''}; },
+    say: L('top|proud|They counted who hurt it most. I had no idea anyone was counting.', 'top|wry|Next time I am standing nearer the front. The prize was worth it.', 'top|merry|A beast, a prize and a story for every tavern between here and the coast.',
+      'theirs|wry|Beaten to the prize by the other lot. Next time.', 'theirs|grim|They did more harm to it than we did. I will not forget that.', 'lost|grim|Counting who hit it hardest is cold comfort when it walked away.'),
+    ex: L(['top|proud|Did you hear who did the most harm?', 'Everyone heard. They will not stop telling it.'], ['top|merry|What did the healer win?', 'Something fine. They kept us all standing, so it was earned.'],
+      ['theirs|They took the prize home with them.', 'Then we hit harder next time.'], ['lost|Did anyone even scratch it?', 'Some of us. Not enough.']),
+    folk: L('top|They say {hero} of the «G» did the most harm to {beast}, and won a fine piece for it.', 'top|awed|That one there did more to {beast} than anyone. {hero}, I think.', 'theirs|{hero} of {by} did the most harm to {beast}, and took the prize home.', 'lost|They counted the blows on {beast}, and still it got away.'),
+    keeper: L('top|The one who did the most harm to {beast}? Your drink is on me.', 'top|{healer} kept the whole lot standing against {beast}, they say. A healer like that is worth a fortune.', 'theirs|{by} were in here boasting that {hero} hurt {beast} more than anyone.'),
+    house: L('top|proud|The prize from {beast} is in the stash, kept for {hero}. Nobody else is to touch it.', 'top|The healer\'s prize has gone in the stash too, kept for {healer}.')}
+,
   {id: 'displays', feat: ['iq-m5-273'], where: 'town', w: .7,
     live: (g, o) => { const P = o && o.place && placeById(o.place); if (!P) return null; const ks = ['armoury', 'apothecary', 'smithy', 'jeweller', 'tailor', 'bakery', 'tradepost'].filter(k => (P.services || []).includes(k));
       return ks.length ? {k: ks[(day(g) + P.name.length) % ks.length], place: P.name} : null; },
@@ -777,6 +788,7 @@ export const FEATURES = {
   'iq-m5-266': {what: 'Charter presets and the Guild\'s Annals: a new page of the Annals, a new Charter', topics: ['annals', 'charter_preset']},
   'iq-m5-273': {what: 'the trades\' goods on show in their rooms', topics: ['displays']},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
+  'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
   'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true}
 };
@@ -799,7 +811,7 @@ export const SAMPLES = {
   tenant_news: [{site: 'the Sunken Crypt', k: 'wrong'}, {site: 'the Sunken Crypt', k: 'heard'}],
   road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),
   comm_deed: [{k: 'deed'}],
-  beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
+  beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
   afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),
   epic_waits: [{story: true, season: false}], epic_trailhead: [{place: 'Cragfoot'}], epic_journey: [{road: 'the Greenway'}], epic_larkspire: [{}], epic_makers: [{item: 'The Bow That Sings'}], epic_skyiron: [{k: 'piece'}], epic_runner: [{}], epic_joining: [{name: 'Maud Ferrers'}],
   refill: [{site: 'the Sunken Crypt', coming: true}], tale: [{site: 'the Sunken Crypt', wrong: 'worse'}, {site: 'the Sunken Crypt', wrong: 'better'}, {site: 'the Sunken Crypt', wrong: null}],

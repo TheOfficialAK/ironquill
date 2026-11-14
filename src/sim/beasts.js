@@ -25,7 +25,8 @@
    Hard but fair: nobody is lost; a hunt lost costs wounds of hours, mood and time. Seeded: each day's and hour's own stream,
    so the same guild gives the same beasts. Saves: g.realm.beasts starts empty and fills in as the guild reaches rank D. */
 import { rng, hashSeed } from './rng.js';
-import { DAY, HOUR, dayNo, rankIndex, renownFor, rankUp, siteById, gainXp, xpNeed, perLevel, weatherAt } from './realm.js';
+import { DAY, HOUR, dayNo, rankIndex, renownFor, rankUp, siteById, gainXp, xpNeed, perLevel, weatherAt, capRarity, powerCap } from './realm.js';
+import { kindFor } from './forge.js';
 import { REGIONS, PLACES, placeById, nearRegion } from './world.js';
 import { priceScale } from './town.js';
 import { KINDS, TIERS, NEIGHBOURS, NORTH, kindsOf, CLS_ANSWER, PRIZES } from './beastdata.js';
@@ -39,7 +40,7 @@ import { makeItem } from './items.js';
 import { earn } from './ledger.js';
 import { fixVault } from './vault.js';
 import { addRegard } from './places.js';
-import { rivalDeed } from './rivals.js';
+import { rivalDeed, rivalSays } from './rivals.js';
 import { noteBeyond } from './beyond.js';
 import { goods } from './pack.js';
 import { addToStash } from './guild.js';
@@ -66,7 +67,7 @@ export const BEAST = {
   squads: 2, most: 12,    // squads called at most, heroes in the fight at most
   renown: 1.5,            // a kill's renown: a strong contract of its grade (a first clear is three; kept well under)
   gold: 140,              // gold for a kill, by grade and the guild's price scale
-  xp: .25,                // of a level, to each hero who stood in it
+  xp: .15,                // of a level, to each hero who stood in it (trimmed from a quarter, the user's word of 13 Nov)
   wound: 1,               // wounds are the scene's own (sim/placescenes.js woundOf), hours at most
   giant: {grade: 5, rank: 'B', odds: 1/8, hp: 340, dmg: 20, big: 1.35, lv: 4, ask: .5}};
 
@@ -238,7 +239,47 @@ export function huntEnd(g, T){
   for (const n of H.names){ const h = g.heroes[n]; if (!h) continue; const w = woundOf(res, n); if (w) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + w*HOUR);
     h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .1 : res.lost ? -.05 : -.02))); if (won) gainXp(h, n, BEAST.xp*xpNeed(h.lv || 1)/perLevel(h.lv || 1)); }
   T.hunt = null; T.lastHunt = {k: H.k, id: H.id, won, fell: !!res.fellBack, day};
-  return H.k === 'giant' ? giantEnd(g, H, won, res) : beastEnd(g, H, won, res); }
+  const out = H.k === 'giant' ? giantEnd(g, H, won, res) : beastEnd(g, H, won, res);
+  const rk = rankPrize(g, H, won); if (rk){ T.lastHunt.rank = rk; fixBeasts(g).lastRank = rk; if (out) out.rank = rk; }
+  return out; }
+
+/* ------------------------------------------------------------------ the fight's ranking (the user, 14 Nov: "Damage, plus a
+   healer's prize"): when a great beast's or a giant's fight ends, the five who hurt it most across every party in it, ours and
+   other guilds', each with their guild; on a kill the first wins a piece at the top rarity the grade allows, fitted to their
+   calling, and the best healer a lesser piece; a winner of another guild takes theirs home (the feed and the wall say so).
+   Never XP or renown; one piece more a hunt, at the beast's level (a contract's pace). From the fight's own seeded stream. */
+export const RANK_PRIZE = {top: 5, slots: ['weapon', 'chest', 'helm', 'offhand', 'gloves', 'boots'], heal: 'epi', keep: 30};
+const guildOf = (g, H, n) => g.heroes[n] ? '«G»' : H.allies && (H.allies.heroes || []).some(h => h.name === n) ? H.allies.name : null;
+const clsOf = (g, H, n) => g.heroes[n] ? g.heroes[n].cls : ((H.allies && (H.allies.heroes || []).find(h => h.name === n)) || {}).cls || 'knight';
+const lvOf = (g, H, n) => g.heroes[n] ? g.heroes[n].lv || 1 : ((H.allies && (H.allies.heroes || []).find(h => h.name === n)) || {}).lv || 1;
+function rankPiece(g, H, n, rar, lv, r){ const cls = clsOf(g, H, n), slot = r.pick(RANK_PRIZE.slots.filter(sl => sl !== 'offhand' || !['ranger', 'berserker', 'mage'].includes(cls)));
+  const it = makeItem(r, lv, 3, rar, {slot, kind: kindFor(cls, slot)}); it.power = Math.min(it.power, powerCap(lv)); return it; }
+export function rankPrize(g, H, won){
+  const R = H.res && H.res.bt && H.res.bt.rank; if (!R || !(R.dealt || []).length) return null;
+  const all = Math.max(1, R.all || R.dealt.reduce((a, x) => a + x[1], 0)), day = dayNo(g);
+  const top = R.dealt.slice(0, RANK_PRIZE.top).map(([n, v]) => ({name: n, guild: guildOf(g, H, n), share: v/all, ours: !!g.heroes[n]}));
+  const hl = (R.healed || [])[0], heal = hl ? {name: hl[0], guild: guildOf(g, H, hl[0]), n: hl[1], ours: !!g.heroes[hl[0]]} : null;
+  const b = H.k === 'beast' ? beastById(g, H.id) : null, site = H.k === 'giant' ? siteById(H.id) : null;
+  const grade = b ? TIERS[b.tier].grade : Math.min(8, (site ? site.grade : 5) + 1), lv = b ? TIERS[b.tier].lv : (H.o && H.o.level) || 40;
+  const what = b ? beastName(b) : (H.name || 'the thing beyond').replace(/^The /, 'the ');
+  const out = {day, what, top, heal, won, prize: null, healPrize: null};
+  if (won){ const r = rng(hashSeed('beastrank', g.realm.seed, H.k, H.id, day));
+    const w = top[0], it = rankPiece(g, H, w.name, capRarity(grade, 'anc'), Math.min(lv, lvOf(g, H, w.name) + 2), r);
+    out.prize = {name: it.name, rar: it.rar, to: w.name, guild: w.guild, ours: w.ours};
+    if (w.ours){ if (g.nextItem != null) it.uid = 'i' + (g.nextItem++); it.keepFor = w.name; it.beastRank = 1; goods(g, it, 'the hunt', x => addToStash(g, x)); }
+    if (heal){ const hi = rankPiece(g, H, heal.name, capRarity(grade, RANK_PRIZE.heal), Math.min(lv, lvOf(g, H, heal.name) + 2), r);
+      out.healPrize = {name: hi.name, rar: hi.rar, to: heal.name, guild: heal.guild, ours: heal.ours};
+      if (heal.ours){ if (g.nextItem != null) hi.uid = 'i' + (g.nextItem++); hi.keepFor = heal.name; hi.beastRank = 2; goods(g, hi, 'the hunt', x => addToStash(g, x)); } } }
+  const tag = x => x.ours ? x.name : `${x.name} of ${x.guild || 'another guild'}`;
+  const t = `${cap(what)}: most harm done by ${top.map(tag).join(', ')}.${out.prize ? ` ${tag(top[0])} wins ${out.prize.name}${out.prize.ours ? '' : ', and takes it home'}.` : ''}${heal ? ` Best healer: ${tag(heal)}${out.healPrize ? `, who wins ${out.healPrize.name}` : ''}.` : ''}`;
+  feed(g, t, {beast: b ? b.id : null, good: won && top[0].ours});
+  if (out.prize && !out.prize.ours && H.allies){ const q = ((g.realm.rivals || {}).list || []).find(z => z.id === H.allies.id);
+    if (q){ rivalDeed(g, q, `${top[0].name} of ${q.name} did the most harm to ${what} beside the «G», and won ${out.prize.name}.`, false); rivalSays(g, q, 'beast_top', {hero: top[0].name.split(' ')[0], beast: what}, rng(hashSeed('beastrankwall', g.realm.seed, day))); } }
+  // the Company's placings, kept in the Hall of Fame (sim/fame.js; drawn by view/collectsheet.js)
+  const F = fixFame(g), mine = top.map((x, i) => x.ours ? [x.name, i + 1] : null).filter(Boolean);
+  if (mine.length || (heal && heal.ours)){ (F.ranks || (F.ranks = [])).push({day, what, places: mine, heal: heal && heal.ours ? heal.name : null, won, prize: out.prize && out.prize.ours ? out.prize.to : null});
+    if (F.ranks.length > RANK_PRIZE.keep) F.ranks.splice(0, F.ranks.length - RANK_PRIZE.keep); }
+  return out; }
 function beastEnd(g, H, won, res){
   const B = fixBeasts(g), b = beastById(g, H.id); B.hunt = null; if (!b) return null; const K = KINDS[b.kind], day = dayNo(g), P = placeById(b.near), nm = beastName(b);
   b.hunted = false;
@@ -376,6 +417,8 @@ export const BEAST_TIPS = {
     how: 'Bring the beast down. The piece goes into the Company\'s pack, or the stash at the hall.', page: 'beasts'},
   giantBeyond: {title: 'A giant beyond the lair', forWhat: 'A second, greater fight after a won contract, with a trophy and a deed of its own.', what: 'From Grade V at rank B, about one cleared dungeon in eight has something far greater waiting in a hall beyond the lair.',
     how: 'A card asks COMPANY ALONE, CALL SQUADS or ENLIST A GUILD (a guild that counts the «G» Friendly); the Steward\'s call is marked and taken when you are away. Called help travels there first.', page: 'beasts'},
+  beastRank: {title: 'The fight\'s ranking', forWhat: 'Who did the most in a great fight, and a prize for the best of them.', what: 'At a great fight\'s end, the five who did the beast most harm (every party, with their guilds) and the best healer. On a kill the first wins a piece of the finest rarity the grade allows, for their calling; the healer a lesser one.',
+    how: 'Bring the beast down: whoever did it most harm wins. A hero of another guild takes theirs home (the feed and the wall say so). Ours go into the pack or the stash, kept for the winner; the Hall of Fame keeps the Company\'s places.', page: 'beasts'},
   battlefield: {title: 'Battlefields', forWhat: 'Where the fight is played: the ground gives the heroes cover and room, and the beast its ways in.', what: 'A beast is fought on a field of its own country: a ravine, a burnt village, a ruined fort, a clearing, a frozen lake, a cliffside, a fen or ash vents, laid anew each hunt with cover, several ways in and the beast\'s own spoor.',
     how: 'Nothing to do: the World Builder lays it out from where the beast is. Rangers and casters use the cover, the front holds the beast.', page: 'beasts'}};
 /* the moves' names, for the policing's words */

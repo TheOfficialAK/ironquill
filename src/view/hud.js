@@ -62,7 +62,7 @@ import { addToStash } from '../sim/guild.js';
 import { leaderboard, standWord, charterAnswer, boards } from '../sim/rivals.js';
 import { groupSheet, rivalSheet } from './groupsheet.js';
 import { fitSheet } from './fitsheet.js';      // the fitters' shop: which piece a local craft fits (iq-m5-216)
-import { entrances, entState } from '../sim/realm.js';
+import { entrances, entState, dayNo } from '../sim/realm.js';
 import { chooseParty, guildLevel } from '../sim/hall.js';
 import { pickContract } from '../sim/realm.js';
 import { HOUSES, REP_TIERS, repTier, fixHouses, gathering, patronFor } from '../sim/houses.js';
@@ -84,6 +84,17 @@ import { talkCard } from './talkcard.js';
 import { SCENE_MEANS } from '../sim/scene.js';
 const SCENE_TOAST = {ms: 9000}, SCENE_FADE_MS = 1400;
 /* a road scene met by coach told as one (iq-m5-196): the Company rides on, never walks on */
+/* a great beast's or a giant's fight's ranking on its closing card (iq-m5-289, the user, 14 Nov: "Damage, plus a healer's
+   prize"): the five who did it most harm with their guilds and shares, then the best healer; the prizes from the guild's own
+   record of the fight (sim/beasts.js rankPrize) once it is settled */
+function rankLines(K, G, mine){ if (!K || !(K.dealt || []).length) return []; const L = G && G.realm && G.realm.beasts && G.realm.beasts.lastRank, all = Math.max(1, K.all || 1);
+  const ok = L && L.top && L.top[0] && L.top[0].name === K.dealt[0][0] && dayNo(G) - L.day <= 1 ? L : null;
+  const tag = n => G && G.heroes && G.heroes[n] ? '«G»' : ((ok && (ok.top.find(x => x.name === n) || (ok.heal && ok.heal.name === n ? ok.heal : null))) || {}).guild || (mine ? 'another guild' : null);
+  const who = n => tag(n) ? `${n} (${tag(n)})` : n, out = [];
+  out.push([`Most harm to it: ${K.dealt.map(([n, v], i) => `${i + 1}. ${who(n)} ${Math.round(v/all*100)}%`).join(', ')}.`, CREAM]);
+  if (ok && ok.prize) out.push([`${who(ok.prize.to)} wins ${ok.prize.name}${ok.prize.ours ? '' : ' and takes it home'}.`, GOLD]);
+  const hl = (K.healed || [])[0]; if (hl) out.push([`Best healer: ${who(hl[0])}${ok && ok.healPrize ? `, who wins ${ok.healPrize.name}` : ''}.`, GREEN]);
+  return out; }
 const byCoach = t => t.replace(/\b(walks|walk|walked|walking) on\b/g, (m, w) => ({walks: 'rides', walk: 'ride', walked: 'rode', walking: 'riding'})[w] + ' on');      // a road scene's closing card over the map, and its fade (iq-m5-196; main.js SCENE_FADE)
 import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
 import { qdSheet, qdWithCompany } from '../sim/questdungeons.js';
@@ -2289,6 +2300,7 @@ export class Hud {
       lines.push([R.bt.hpF <= 0 ? `${nm} is brought down.` : R.fellBack || R.lost ? `${mine ? 'The Company falls' : 'They fall'} back, carrying the fallen; ${nm} lets them go.` : `${nm} breaks away, bleeding.`, CREAM]);
       if (mine) lines.push([R.bt.hpF <= 0 ? (S.id === 'giantboss' ? 'Its head goes to the hall; the place is the guild\'s.' : 'Its head goes to the hall as a great mount, and its prize to the guild.') : 'It heals, and it will remember them.', R.bt.hpF <= 0 ? GREEN : '#ffb070']);
       const hurt = Object.entries(R.hp || {}).filter(([, v]) => v < .75).map(([n]) => n); if (hurt.length && mine) lines.push([`Hurt: ${hurt.length > 1 ? hurt.slice(0, -1).join(', ') + ' and ' + hurt[hurt.length - 1] : hurt[0]}; they mend at the camp.`, '#ffb070']);
+      for (const l of rankLines(R.bt.rank, this.guild, mine)) lines.push(l);      // the fight's ranking (iq-m5-289): the most harm and the best healer, with their prizes
       return lines; }
     const said = K ? K.text : R.lost ? 'The Company went down, and their attackers took what they could and left.' : R.fought ? (R.fled ? 'The fight is won; the rest ran.' : 'The fight is won.') : `${S.title.charAt(0) + S.title.slice(1).toLowerCase()}, and the Company ${S.afloat ? 'sails' : run.ride === 'coach' ? 'rides' : 'walks'} on.`;
     lines.push([said, CREAM]);
