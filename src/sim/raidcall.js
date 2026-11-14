@@ -109,10 +109,12 @@ export function raidCallHour(g){
 /* the Muster board's and the treasure room's line on the call (null with no plan) */
 export function callLine(g){ const R = g.realm.raids || {}, P = R.plan || R.live, I = P && P.read; if (!I || I.none) return null;
   const n = I.called.length;
-  if (n) return `The Steward called ${and(I.called.map(c => c.name))} home to guard the hall: his reading of the defence went from ${I.before} held of ${I.n} to ${I.held} of ${I.n}.`;
-  if (I.before >= READ.fair) return `The Steward reads the defence as a fair fight (${I.before} held of ${I.n}): no squad called home.`;
-  if (I.capped) return `The defence reads weak (${I.before} held of ${I.n}), but a raid is fought by the watch on post and up to ${RAID_TUNE.bell} who answer the bell, so no squad would help.`;
-  return `The defence reads weak (${I.before} held of ${I.n}), and no squad could be called home in time.`; }
+  const W = ['none', 'one', 'two', 'three', 'four', 'five', 'six'], num = k => W[k] || String(k), played = `played the coming raid out ${num(I.n)} times`,      /* (plain words, the user, 14 Nov: "what does 3 held of 3") */
+    held = k => k >= I.n ? 'every time' : k <= 0 ? 'not once' : `in ${num(k)} of ${num(I.n)}`, only = k => k > 0 && k < I.n ? 'only ' + held(k) : held(k);
+  if (n) return `The Steward called ${and(I.called.map(c => c.name))} home to guard the hall. He ${played}: without them the hall held ${held(I.before)}, with them ${held(I.held)}.`;
+  if (I.before >= READ.fair) return `The Steward ${played} and the hall held ${held(I.before)}: no squad called home.`;
+  if (I.capped) return `The Steward ${played} and the hall held ${only(I.before)}, but a raid is fought by the watch on post and up to ${RAID_TUNE.bell} who answer the bell, so no squad would help.`;
+  return `The Steward ${played} and the hall held ${only(I.before)}, and no squad could be called home in time.`; }
 export const CALL_TIPS = {
   raidCall: {title: 'Squads called home for a raid', what: 'When scouts are seen, the Steward reads how the hall would fare. If it would very likely fall, he calls home just enough squads to make it a fair fight, only those that can be home before the raiders arrive, nearest first.', forWhat: 'So the hall holds without calling everyone home. Called squads guard it, then go back to their orders after the protection.',
     how: 'It happens by itself; the feed and the Muster board say whom he called. The Charter\'s SQUADS IN A RAID says if he may call squads on your orders. He calls only squads that can be home before the raiders arrive; the rest carry on.'},
