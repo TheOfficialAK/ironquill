@@ -92,7 +92,7 @@ export const SHEETS = {
   beyond: {name: 'WATCH AGAIN', tab: null, from: ['feed']},      // the older happenings beyond the dungeon (iq-m5-192)
   request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild', 'feed', 'roster', 'finder']},
   away: {name: 'SINCE YOU LEFT', tab: null, from: ['realm']},
-  quests: {name: 'QUESTS', tab: null, from: ['realm', 'town', 'life', 'guild', 'feed'], often: true},      // the one quest book (iq-m5-176, C1): QUESTS, THE STORY, LEGENDS, THE END GAME
+  quests: {name: 'QUESTS', tab: null, from: ['realm', 'town', 'life', 'guild', 'feed', 'run', 'camp', 'bivouac', 'roster'], often: true},      // the one quest book (iq-m5-176, C1): QUESTS, THE STORY, LEGENDS, THE END GAME; one tap from the Company's card wherever it is (the map, its town, its camp, the dungeon), the Guild screen's QUESTS tile and HEROES (iq-m5-289, the user, 14 Nov)
   quest: {name: 'THE QUEST', tab: null, from: ['quests', 'talk', 'realm'], often: true},
   // a town and a camp (the Company's town is the COMPANY tab's, any other the map's)
   life: {name: 'THE COMPANY HERE', tab: 'company', from: ['town'], often: true},
@@ -127,7 +127,7 @@ export const GUILD_TILES = [
   ['household', 'HOUSEHOLD', 'Helpers of the Quarter', 'household'],
   ['couriers', 'COURIERS', 'Order from far towns', 'couriers'],
   ['muster', 'MUSTER', 'Squads, captains, orders', 'muster'],      // the Muster board (iq-m5-173)
-  ['quests', 'THE STORY', 'Tales, legends, the end game', 'journal', {tab: 'story'}],
+  ['quests', 'QUESTS', 'Quests, the story, legends', 'quests'],      // (iq-m5-289, the user, 14 Nov: "quests tab should be more easily seen and found"; was THE STORY, on the book's STORY tab)
   ['notices', 'NOTICES', 'Work and news', 'notices'],
   ['wall', 'THE WALL', 'What the guilds say', 'wall'],
   ['houses', 'NOBLE HOUSES', 'Favour and the crusade', 'houses'],

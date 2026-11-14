@@ -12,10 +12,17 @@ function optsOf(e, k){
   const foes = id => SCENES[id].foes({fam: e.fam, grade: e.grade || 1, luck: base.luck});
   if (e.kind === 'squad') return Object.assign(base, {id: 'beyond_squad', foes: foes('beyond_squad')});
   if (e.kind === 'lend' || e.kind === 'finder') return Object.assign(base, {id: 'beyond_lend', foes: foes('beyond_lend'), vars: Object.assign(base.vars, {rival: e.rival})});
-  if (e.kind === 'rescue') return Object.assign(base, {id: 'beyond_rescue', foes: [], foeK: 1, luck: 1, npcs: e.by === 'rival' ? [{look: 'rival', at: 'end', name: e.byName}, {look: 'rival', at: 'end'}] : e.by === 'squad' ? [{look: 'rival', at: 'end', name: e.byName}, {look: 'rival', at: 'end'}] : [{look: 'tf_man_a', at: 'end', name: 'A bearer'}, {look: 'tf_man_d', at: 'end', name: 'A bearer'}, {look: 'tf_woman_b', at: 'end', name: 'The village herbwife'}],
-    vars: Object.assign(base.vars, {rival: e.byName || ''})});
+  if (e.kind === 'rescue') return Object.assign(base, {id: 'beyond_rescue', foes: [], foeK: 1, luck: 1, npcs: rescuers(e), vars: Object.assign(base.vars, {rival: e.byName || ''})});
   return Object.assign(base, {id: 'beyond_cultraid', foes: foes('beyond_cultraid'), branch: e.won ? 'ok' : 'bad'});
 }
+/* who carries a fallen Company out (iq-m5-289): enough of them for everyone who cannot walk (all but the one or two who
+   come round, sim/run.js CARRY.rise). The village sends bearers two to a litter and its herbwife; a rival party or the
+   guild's squad carry them over their shoulders, one each, their own first speaking for them */
+const PAIRS = [['tf_man_a', 'tf_man_d'], ['tf_man_b', 'tf_man_c'], ['tf_man_a', 'tf_man_c'], ['tf_man_d', 'tf_man_b'], ['tf_man_c', 'tf_man_a']];
+function rescuers(e){ const n = (e.party || []).length || 4, borne = Math.max(0, n - (n >= 5 ? 2 : 1));
+  if (e.by === 'rival' || e.by === 'squad') return [{look: 'rival', at: 'end', name: e.byName}, ...Array.from({length: borne}, () => ({look: 'rival', at: 'end', bearer: true}))];
+  const out = [{look: 'tf_woman_b', at: 'end', name: 'The village herbwife'}]; for (let i = 0; i < borne; i++) for (const look of PAIRS[i % PAIRS.length]) out.push({look, at: 'end', name: 'A bearer', bearer: true, pair: true});
+  return out; }
 /* the scene for a note, ending as the note says (cosmetic: built only when watched) */
 export function beyondScene(e){
   const fight = e.kind !== 'rescue', L = e.won ? BEYOND.ladder.win : BEYOND.ladder.lose; let best = null;

@@ -242,6 +242,28 @@ function crispFill(g, pts){ const P = pts.map(([x, y]) => [Math.round(x), Math.r
 /* a line two pixels wide in whole pixels (as a path's stroke of width 2 between rounded ends) */
 function crispLine(g, ax, ay, bx, by){ ax = Math.round(ax); ay = Math.round(ay); bx = Math.round(bx); by = Math.round(by); const n = Math.max(1, Math.abs(bx - ax), Math.abs(by - ay));
   for (let i = 0; i <= n; i++) g.fillRect(Math.round(ax + (bx - ax)*i/n) - 1, Math.round(ay + (by - ay)*i/n) - 1, 2, 2); }
+/* the fallen carried out (iq-m5-289, the user, 14 Nov: "the instance scene of being dragged out of dungeon after failing
+   should depict it as such. not just them strolling out"): who bears a downed one. In a carry-out scene the sim says so
+   (sim/run.js carryStep: h.borneBy, a litter's h.litter); in the dungeon's own last moments after a fall back (the party
+   carrying its fallen out, run.state 'lost') each of the fallen is drawn over the shoulders of the nearest one standing,
+   view only. {by, litter, view} or null */
+export const BORNE = {shoulder: 15, litter: 9};
+const VCARRY = new WeakMap();
+function borneOf(run, e){
+  if (e.borneBy != null){ const by = run.heroes.find(q => q.id === e.borneBy) || (run.npcs || []).find(q => q.id === e.borneBy); return by ? {by, litter: !!e.litter} : null; }
+  if (run.scene || run.raid || run.home || run.state !== 'lost' || run.allDown || !e.downed || e.dead) return null;
+  let M = VCARRY.get(run); if (!M || M.tick !== run.tick){ M = {tick: run.tick, of: new Map(), bearing: new Set()}; VCARRY.set(run, M);
+    const up = run.heroes.filter(h => h.alive !== false && !h.downed && !h.dead), down = run.heroes.filter(h => h.downed && !h.dead).sort((a, b) => a.id - b.id);
+    for (const h of down){ const by = up.filter(q => !M.bearing.has(q.id)).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; if (by){ M.of.set(h.id, by); M.bearing.add(by.id); } } }
+  const by = M.of.get(e.id); return by ? {by, litter: false, view: true} : null; }
+function bearsNow(run, e){ if (e.bearing != null) return e.litterOf != null ? 'litter' : true;
+  if (run.scene || run.raid || run.home || run.state !== 'lost' || run.allDown) return false; const M = VCARRY.get(run); return !!(M && M.tick === run.tick && M.bearing.has(e.id)); }
+/* a litter between its two bearers: two ash poles and the canvas slung between them, at the bearers' hands' height */
+function drawLitter(g, a, b, z){ const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L, px = -uy*3, py = ux*1.6;
+  const A = [a[0] - ux*3, a[1] - uy*3 - z], Bp = [b[0] + ux*3, b[1] + uy*3 - z];
+  g.fillStyle = '#b8a27a'; crispFill(g, [[A[0] + px, A[1] + py], [Bp[0] + px, Bp[1] + py], [Bp[0] - px, Bp[1] - py], [A[0] - px, A[1] - py]]);
+  g.fillStyle = '#8c7650'; crispFill(g, [[A[0] - px, A[1] - py], [Bp[0] - px, Bp[1] - py], [Bp[0] - px, Bp[1] - py + 1], [A[0] - px, A[1] - py + 1]]);
+  g.fillStyle = '#4a2e16'; crispLine(g, A[0] + px - ux*3, A[1] + py - uy*3, Bp[0] + px + ux*3, Bp[1] + py + uy*3); crispLine(g, A[0] - px - ux*3, A[1] - py - uy*3, Bp[0] - px + ux*3, Bp[1] - py + uy*3); }
 /* a figure laid down (a sleeper in a bed), turned once into a canvas of its own and kept (iq-m5-213): drawn straight on
    at whole pixels it is the same pixels wherever it is drawn, in the scene and again in the light laid on a person as a
    whole (view/unitlight.js); turned each time, two canvases rounded its rim apart by a pixel, a hard edge round it */
@@ -917,6 +939,7 @@ export class WorldView {
     const unit = (e, foe) => {
       if (e.kind === 'cage' || LITDBG && LITDBG.nounits) return; const skipMe = LITDBG && LITDBG.skip === e.id;      // (tools: one person left out, but still counted for the see-through below, so nothing else in the frame changes, iq-m5-129)
       let x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), kx, ky; const inBed = bedOf(e), onSeat = !inBed && satOn(e);
+      const VB = !foe && e.downed ? borneOf(run, e) : null; if (VB && VB.view){ x0 = lerp(VB.by, 'x') + .05; y0 = lerp(VB.by, 'y') + .05; }      // (carried out: over a friend's shoulders, iq-m5-289)
       { const DS = this.dashes && this.dashes[e.id]; if (DS){ const u = (performance.now() - DS.t0)/DS.life; if (u >= 1 || !(e.alive || e.hp > 0)) delete this.dashes[e.id]; else { const k = 1 - u*u*(3 - 2*u); x0 -= DS.dx*k; y0 -= DS.dy*k; if (DS.hop){ const lift = Math.sin(Math.PI*u)*.35; x0 -= lift; y0 -= lift; } } } }      /* (a hop back rises off the ground and lands) */      /* (a charge: drawn behind where the sim put them, catching up at a sprint) */ if (run.home && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
       if (inBed){ x0 = kx = inBed.cx; y0 = ky = inBed.cy; }      // (asleep in a bed: where the bed is, whatever spot the sleeper's own body stands on, iq-m5-285)
       else if (onSeat){ x0 = kx = onSeat.sx; y0 = ky = onSeat.sy; }      // (sat: on the seat's own sitting spot, never a step off it, iq-m5-285)
@@ -951,14 +974,15 @@ export class WorldView {
         const mv0 = Math.hypot(e.x - e.px, e.y - e.py) > .002, moving = run.home && !e.art ? gaitOf(e, now, mv0) : mv0, rigged = ANIM.on && !e.art;      // (in a town, the hall or camp: walking by the smoothed speed, never a nudge, view/steady.js)
         if (e.mythArt && !e.downed){ if (moving) by -= Math.abs(Math.sin(e.anim.walk*4))*1.2; if (e.anim.atk > 0) bx += fc*Math.sin(e.anim.atk/.3*Math.PI)*3;      // a mythic master, drawn by hand at its great size (view/mythicart.js)
           drawMythic(g, e.mythArt, bx, by, sc, fc, now, {moving, hit: e.anim.hit, back: viewFor(e, e.x - e.px, e.y - e.py, now, moving) === 'back'});      /* (seen from behind walking up the screen, by the rig's own turn, iq-m5-261) */ if (!dead && e.aura) drawAuraFront(g, e, bx, by, sc*.9, now); if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now); g.restore(); return; }      // the part-based rig (view/rig.js, iq-m5-065): its own steps, swings and poses
-        if (rigged){ if (e.lift) by -= e.lift; if (e.leapZ) by -= Math.round(e.leapZ*22); const cr = run.qnpc === e && e.downed && run.qd && run.qd.carrier; if (cr) by -= 15;      // (a captive carried over a shoulder, sim/questrun.js)
+        if (rigged){ if (e.lift) by -= e.lift; if (e.leapZ) by -= Math.round(e.leapZ*22); const cr = run.qnpc === e && e.downed && run.qd && run.qd.carrier; if (cr) by -= BORNE.shoulder;      // (a captive carried over a shoulder, sim/questrun.js)
+          if (VB){ if (VB.litter){ const L = e.litter, [ax, ay] = S(e.x + L.hx*.62, e.y + L.hy*.62), [qx, qy] = S(e.x - L.hx*.62, e.y - L.hy*.62), oX = bx - S(e.x, e.y)[0], oY = by - S(e.x, e.y)[1]; drawLitter(g, [ax + oX, ay + oY], [qx + oX, qy + oY], BORNE.litter); by -= BORNE.litter + 2; } else by -= BORNE.shoulder; }      // (borne off: on a litter, or over a shoulder, iq-m5-289)
           const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e);
           if ((e.downed || e.asleep) && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
           if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]) subCape(g, e, bx, by, fc);      // (a path's cape is drawn as a layer now, iq-m5-082)
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
           { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.u.push([e.id, fc ? 1 : 0, [x - 7*su, y - 28*su - up + 6, x + 7*su, y + 2].map(Math.round), Math.round(key*1000)/1000]); }      /* (the anti-flicker probe: facing and draw order, iq-m5-215) */
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit) packUnder(g, e, bx, by, fc, sc);      // (from the front, the pack behind the body)
-          const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving: moving && !stoop, work: stoop ? 'rummage' : WP && WP.work || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed});
+          const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving: moving && !stoop, work: stoop ? 'rummage' : WP && WP.work || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (onSeat && onSeat.back && !onSeat.rest) this.seatCover(g, run, onSeat, S);      // (sat with their back to the eye on a seat with no back: its near side over their legs, iq-m5-285)
           if (FLK && !e.art) FLK.cur.push({id: e.id, k: +key.toFixed(3), fc, pose: RG ? RG.pose : null, view: RG ? RG.view : null, x: Math.round(bx), y: Math.round(by), hero: !!e.hero, name: e.name || null, work: e.anim && e.anim.work || null, doing: e.doing || null});

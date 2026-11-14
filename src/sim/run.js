@@ -3548,7 +3548,7 @@ export function newScene(o){
   // met by coach (iq-m5-196, the user's point 4): the coach pulls up and the Company climbs down one by one before anything
   // else happens (RIDE.alight); at the end they climb back in as it comes up behind them (drawn by view/sceneride.js)
   const beats = o.ride === 'coach' ? [['wait', alightTime((o.party || []).length)], ...beats0] : beats0;
-  const run = {seed, ride: o.ride || null, epicKit: o.kit || null, scene: {id: o.id, afloat: o.afloat || null, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, land: o.land || null, map: o.map || S.map || 'road', downed: new Set(), endT: 0, yields: S.yields || 0, cap: S.cap || SCENE_CAP},
+  const run = {seed, ride: o.ride || null, epicKit: o.kit || null, scene: {id: o.id, afloat: o.afloat || null, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, land: o.land || null, map: o.map || S.map || 'road', downed: new Set(), endT: 0, yields: S.yields || 0, cap: S.cap || SCENE_CAP, carry: !!S.carry, carryLoss: !!S.carry && (o.luck != null ? o.luck : 1) < 0},      /* (a carry-out, iq-m5-289: the fallen borne off, never strolling) */
     grade: o.grade || 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the road',
     r: rng(hashSeed(seed, 'scene')), br: rng(hashSeed(seed, 'scenetalk')), heroes: [], foes: [], npcs: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: o.potions != null ? o.potions : 2, pot_mp: 0, bandage: 4, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},
@@ -3580,6 +3580,7 @@ export function newScene(o){
     run.heroes.push(h);
   });
   partySize(run);      // (a Company of five or six on the road, iq-m5-093)
+  if (S.fallen) run.heroes.forEach((h, i) => { h.downed = true; h.hp = 1; h.x = h.px = h.x + (i % 2 ? .35 : -.2); h.facing = i % 2 ? 1 : -1; });      // a Company that all went down, lying where it fell (a rescue, iq-m5-289)
   // the Company's camp (iq-m5-100, sim/campnight.js): each where the hour has them, by the fire, asleep in their bed or
   // tent, on watch, or the carried wounded lying on a litter; nobody walks in up the road
   if (o.camp){ run.camp = o.camp; const S = d.spots, R = o.camp.roles || {}; let si = 0;
@@ -3596,6 +3597,7 @@ export function newScene(o){
       anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, path: null, pathT: 0, goal: null};
     if (q.look === 'rival'){ w.cls = OLD_FOUR[i % 4]; w.gear = starterKit(rng(hashSeed(seed, 'npc', i)), w.cls, run.level); w.banner = (o.vars || {}).rivalCols || null; }
     else w.layers = NPC_LOOK[q.look] || [q.look];
+    if (q.bearer) w.bearer = true; if (q.pair) w.pair = true;      /* (pair: two of them carry a litter between them) */      // one come to carry the fallen out (a rescue's bearers, iq-m5-289)
     if (q.look === 'bear') w.big = 1.4; if (q.look === 'shade') w.ghost = true; if (q.tint) w.tint = q.tint; if (q.big) w.big = q.big; if (q.ghost) w.ghost = true;
     run.npcs.push(w); });
   let cv = 0;
@@ -3651,7 +3653,7 @@ function sceneWalk(run, p, speed){ let there = true;
     const busy = [...run.npcs.filter(w => w.alive && !w.leaving).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f.alive && !f.hidden && !f.fleeing).map(f => [f.x, f.y])].filter(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.4);
     const dd = Math.hypot(cx - p[0], cy - p[1]); if (busy.length && dd > .5){ const k = Math.min(2.9, dd)/dd; p = [p[0] + (cx - p[0])*k, p[1] + (cy - p[1])*k]; } }
   const H0 = standing(run).filter(h => !h.sleep && !(run.camp && run.camp.stay && run.camp.stay.includes(h.name))), pts = knotPts(run, p, H0);
-  H0.forEach((h, i) => { const [tx, ty] = pts[i]; if (Math.hypot(tx - h.x, ty - h.y) > .3){ there = false; moveToward(run, h, tx, ty, CLASSES[h.cls].speed*(speed || WALK), {near: .2}); } });
+  H0.forEach((h, i) => { const [tx, ty] = pts[i]; if (Math.hypot(tx - h.x, ty - h.y) > .3){ there = false; moveToward(run, h, tx, ty, CLASSES[h.cls].speed*(speed || WALK)*carryK(h), {near: .2}); } });
   return there; }
 /* after a walk: anyone of the Company who ended up on top of someone else (a prop in the way, a crowded spot) steps
    aside to a free place a pace and a half from everyone, while the scene goes on */
@@ -3660,7 +3662,7 @@ function untangle(run){ const H = standing(run);
     if (others.some(q => Math.hypot(q[0] - h.x, q[1] - h.y) < 1)) h.nudge = standAt(run, [h.x, h.y], 1, others); } }
 function nudgeStep(run){ for (const h of run.heroes){ if (!h.nudge || h.downed) continue; if (Math.hypot(h.nudge[0] - h.x, h.nudge[1] - h.y) < .25 || run.scene.phase !== 'beats'){ h.nudge = null; continue; } moveToward(run, h, h.nudge[0], h.nudge[1], CLASSES[h.cls].speed*WALK, {near: .15}); } }
 function npcStep(run){ for (const w of run.npcs){ if (!w.goal || w.downed) continue; const [tx, ty] = w.goal;
-  if (Math.hypot(tx - w.x, ty - w.y) > .35){ moveToward(run, w, tx, ty, w.big ? 1.6 : 1.3, {near: .3}); w.facing = tx - w.x - (ty - w.y) > 0 ? 1 : -1; }
+  if (Math.hypot(tx - w.x, ty - w.y) > .35){ moveToward(run, w, tx, ty, (w.big ? 1.6 : 1.3)*carryK(w), {near: .3}); w.facing = tx - w.x - (ty - w.y) > 0 ? 1 : -1; }
   else { w.goal = null; if (w.leaving) w.alive = false; } }
   run.npcs = run.npcs.filter(w => w.alive); }
 /* the camp's own beats (iq-m5-100, sim/campnight.js): ['wake', who] someone stirs and gets up beside their bed; ['sleep',
@@ -3705,6 +3707,7 @@ function beatStep(run){
   if (k === 'bell'){ if (bellBeat(run, S, a1)) S.bi++; return; }      // the ferry's bell rung, the ferryman fetched (iq-m5-216)
   if (k === 'fetch'){ if (fetchBeat(run, S)) S.bi++; return; }
   if (k === 'npc'){ const w = run.npcs[a1]; if (w) w.goal = standAt(run, sceneSpot(run, a2, a1), a1 + 1, othersAt(run, w)); S.bi++; return; }
+  if (k === 'npcs' || k === 'rouse' || k === 'takeup' || k === 'bear'){ if (carryBeat(run, S, b)) S.bi++; return; }      // a carry-out's beats (iq-m5-289)
   if (k === 'flee'){ const w = run.npcs[a1]; if (w){ w.goal = [run.d.W - 1, 1]; w.leaving = true; } S.bi++; return; }
   if (k === 'wait'){ S.wait = a1; return; }
   if (k === 'fx'){ const [x, y] = sceneSpot(run, a2);
@@ -3837,7 +3840,67 @@ function exitFor(run, f){ const V = run.d.vessel;
   const c = standing(run), cx = c.reduce((a, h) => a + h.x, 0)/Math.max(1, c.length), cy = c.reduce((a, h) => a + h.y, 0)/Math.max(1, c.length);
   const edges = [[f.x, .5], [f.x, run.d.H - .5], [.5, f.y], [run.d.W - .5, f.y]].filter(([x, y]) => passable(run.d, Math.floor(x), Math.floor(y)));
   return (edges.length ? edges : [[run.d.W - .5, f.y]]).sort((a, b) => Math.hypot(b[0] - cx, b[1] - cy) - Math.hypot(a[0] - cx, a[1] - cy))[0]; }
-function sceneRally(run){ const cl = standing(run).find(isHealer);
+/* a carry-out (iq-m5-289, the user, 14 Nov: "the instance scene of being dragged out of dungeon after failing should depict
+   it as such. not just them strolling out"): a scene that ends with its fallen carried off (SCENES[id].carry: a rescue, a
+   lent hero's lost day, a town's watch beaten by the Cult) keeps them down and borne: over a friend's or a bearer's
+   shoulders, or on a litter between two bearers; those who carry walk slowly, the hurt limp, nobody strolls. Staging
+   only: such scenes are watched from their notes (view/beyondscene.js), settled before, and change nothing; the road's own
+   scenes never set carry. CARRY: the paces (a share of a walk), the litter's length, who comes round when all are down */
+export const CARRY = {bear: .55, litter: .5, limp: .62, len: .62, back: 1.25, rise: n => n >= 5 ? 2 : 1, hurt: .5};
+const carryK = e => !e ? 1 : e.litterOf ? CARRY.litter : e.bearing ? CARRY.bear : e.limp ? CARRY.limp : 1;
+const CARRY_SAY = {lift: ['I have you. Hold on.', 'Up you come. Easy.', 'Got you. Don\'t fight me.', 'On my shoulders, then.'],
+  litter: ['Lift on three. One, two...', 'Gently. Keep the poles level.', 'Steady with them.'],
+  come: ['...still here. Just.', 'Not done yet.', 'Help me up.']};
+function bear(run, by, h, litterBack){ h.borneBy = by.id; by.bearing = h.id; if (litterBack){ h.litter = {front: by.id, back: litterBack.id, hx: 1, hy: 0}; by.litterOf = h.id; litterBack.litterOf = h.id; litterBack.bearing = h.id; litterBack.goal = null; } run.scene.carrying = true; }
+/* a lost fight in a carry scene: the toughest half come round if all went down, each of the rest is got up over the
+   shoulders of one standing, and the hurt limp */
+function rallyCarry(run){ const S = run.scene;
+  const down = run.heroes.filter(h => h.downed && !h.borneBy && !h.carried);
+  if (!standing(run).length && down.length){ const k = Math.ceil(down.length/2), ord = down.slice().sort((a, b) => (isTank(b) - isTank(a)) || (b.maxHp - a.maxHp) || (a.id - b.id));
+    for (const h of ord.slice(0, k)){ h.downed = false; h.hp = Math.max(1, Math.round(h.maxHp*.15)); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); logLine(run, `${h.name} comes round, hurt.`); } }
+  const up = standing(run), rest = run.heroes.filter(h => h.downed && !h.borneBy && !h.carried);
+  while (rest.length > up.length){ const h = rest.pop(); h.downed = false; h.hp = Math.max(1, Math.round(h.maxHp*.12)); up.push(h); logLine(run, `${h.name} gets up, barely.`); }
+  rest.forEach((h, i) => { const by = up.slice().sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y)).find(q => !q.bearing) || up[i]; if (!by) return;
+    bear(run, by, h); logLine(run, `${by.name} gets ${h.name} up over a shoulder.`); if (i === 0) bubble(run, by, CARRY_SAY.lift[Math.floor(run.br()*CARRY_SAY.lift.length)], 3); });
+  for (const h of up) if (h.hp < h.maxHp*CARRY.hurt || h.bearing) h.limp = true;
+  S.carrying = true; }
+/* the carry-out's own beats: ['npcs', spot] everyone of the scene walks there; ['rouse'] the toughest one or two come round,
+   hurt; ['takeup'] the rest are lifted: onto a litter by two bearers, over one bearer's shoulders, or a risen friend's;
+   ['bear', spot] all go there at the carry's pace. true when the beat is done */
+function carryBeat(run, S, b){ const [k, a1] = b; S.cT = (S.cT || 0) + DT;
+  if (k === 'npcs'){ if (!S.cSet){ S.cSet = true; run.npcs.forEach((w, i) => { w.goal = standAt(run, sceneSpot(run, a1, i), i + 1, othersAt(run, w)); }); }
+    if (run.npcs.every(w => !w.goal) || S.cT > 16){ S.cSet = false; S.cT = 0; return true; } return false; }
+  if (k === 'rouse'){ const down = run.heroes.filter(h => h.downed), n = Math.min(down.length, CARRY.rise(run.heroes.length)), ord = down.slice().sort((a, b) => (isTank(b) - isTank(a)) || (b.maxHp - a.maxHp) || (a.id - b.id));
+    ord.slice(0, n).forEach((h, i) => { h.downed = false; h.hp = Math.max(1, Math.round(h.maxHp*.15)); h.limp = true; run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); logLine(run, `${h.name} comes round.`); if (!i) bubble(run, h, CARRY_SAY.come[Math.floor(run.br()*CARRY_SAY.come.length)], 3); });
+    S.wait = 1.6; S.cT = 0; return true; }
+  if (k === 'takeup'){ const down = run.heroes.filter(h => h.downed && !h.borneBy), pool = run.npcs.filter(w => w.bearer && !w.bearing), up = standing(run).filter(h => !h.bearing);
+    for (const h of down){ const near = q => Math.hypot(q.x - h.x, q.y - h.y);
+      const pairs = pool.filter(w => w.pair);
+      if (pairs.length >= 2){ pairs.sort((a, b) => near(a) - near(b)); const F = pairs[0], Bk = pairs[1]; pool.splice(pool.indexOf(F), 1); pool.splice(pool.indexOf(Bk), 1); bear(run, F, h, Bk); logLine(run, `Two bearers lift ${h.name} onto a litter.`); }
+      else if (pool.length){ pool.sort((a, b) => near(a) - near(b)); const F = pool.shift(); bear(run, F, h); logLine(run, `${h.name} is got up over a shoulder and carried.`); }
+      else if (up.length){ up.sort((a, b) => near(a) - near(b)); const F = up.shift(); bear(run, F, h); F.limp = true; logLine(run, `${F.name} gets ${h.name} up over a shoulder.`); } }
+    const sp = run.npcs.find(w => w.litterOf) || run.npcs.find(w => w.bearing); if (sp) bubble(run, sp, CARRY_SAY[sp.litterOf ? 'litter' : 'lift'][Math.floor(run.br()*3)], 3);
+    S.carrying = true; S.wait = 1.4; S.cT = 0; return true; }
+  if (k === 'bear'){ const p = sceneSpot(run, a1); S.carryTo = p;
+    if (!S.cSet){ S.cSet = true; run.npcs.forEach((w, i) => { if (w.litterOf && w.bearing && !frontBearer(run, w)) return; w.goal = standAt(run, p, i + 1, othersAt(run, w)); }); }
+    const walked = sceneWalk(run, p), npcs = run.npcs.every(w => !w.goal);
+    if ((walked && npcs) || S.cT > 40){ S.cSet = false; S.cT = 0; untangle(run); return true; } return false; }
+  return true; }
+const frontBearer = (run, w) => run.heroes.some(h => h.litter && h.litter.front === w.id);
+/* each tick of a carry-out: the borne go with whoever bears them; a litter's back bearer and the one on it follow its
+   front bearer's way, a pole's length apart */
+function carryStep(run){
+  for (const h of run.heroes){ if (!h.borneBy) continue; const all = run.heroes.concat(run.npcs), F = all.find(q => q.id === h.borneBy); if (!F){ h.borneBy = null; continue; }
+    if (h.litter){ const L = h.litter, Bk = all.find(q => q.id === L.back), mx = F.x - F.px, my = F.y - F.py, m = Math.hypot(mx, my);
+      if (m > 1e-4){ L.hx += (mx/m - L.hx)*.2; L.hy += (my/m - L.hy)*.2; const n = Math.hypot(L.hx, L.hy) || 1; L.hx /= n; L.hy /= n; }
+      else if (run.scene.carryTo && !L.set){ const dx = run.scene.carryTo[0] - F.x, dy = run.scene.carryTo[1] - F.y, n = Math.hypot(dx, dy); if (n > .1){ L.hx = dx/n; L.hy = dy/n; } }
+      L.set = true; h.x = F.x - L.hx*CARRY.len; h.y = F.y - L.hy*CARRY.len; h.facing = F.facing;
+      if (Bk){ Bk.x = F.x - L.hx*CARRY.back; Bk.y = F.y - L.hy*CARRY.back; Bk.facing = F.facing; Bk.goal = null; } }
+    else { h.x = F.x + .05; h.y = F.y + .05; h.facing = F.facing; } } }
+/* the leave phase of a carry-out: the bearers who walk on their own go where the Company goes */
+function carryLeave(run, S){ const p = sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : 'end'); S.carryTo = p;
+  if (!S.cLeave){ S.cLeave = true; run.npcs.forEach((w, i) => { if (w.litterOf && !frontBearer(run, w)) return; w.goal = standAt(run, p, i + 1, othersAt(run, w)); }); } }
+function sceneRally(run){ if (run.scene.carry && (run.scene.lost || run.scene.carryLoss)) return rallyCarry(run); const cl = standing(run).find(isHealer);
   for (const h of run.heroes) if (h.downed && !h.carried){ h.downed = false; h.hp = Math.round(h.maxHp*(cl ? .3 : .2)); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id});
     logLine(run, cl && cl !== h ? `${cl.name} gets ${h.name} back on their feet.` : `${h.name} gets back up, slowly.`); } }
 export function sceneStep(run){ sceneCore(run); if (WD.on) watchTick(run); }
@@ -3887,10 +3950,11 @@ function sceneCore(run){
     run.shots = run.shots.filter(s => !s.done);
     skillFx(run);
   }
-  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (S.line && !(S.back || (S.lost && S.backLost))) S.line = null; if (sceneWalk(run, sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : 'end')) || S.leaveT > 16){ S.endT = 1; } }      // a Company that will not or cannot pass (a toll it will not pay, or the toll men's beating) turns back the way it came (iq-m5-136, the user's point 12)
+  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (S.carrying) carryLeave(run, S); if (S.line && !(S.back || (S.lost && S.backLost))) S.line = null; if (sceneWalk(run, sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : 'end')) || S.leaveT > (S.carrying ? 32 : 16)){ S.endT = 1; } }      // a Company that will not or cannot pass (a toll it will not pay, or the toll men's beating) turns back the way it came (iq-m5-136, the user's point 12)
   for (const f of run.foes) if (f.fleeing && f.alive && S.phase !== 'fight') sceneFoe(run, f);
   run.foes = run.foes.filter(f => f.alive || !f.fled);
   npcStep(run);
+  if (S.carrying) carryStep(run);
   if (S.line) holdLine(run, S.line);
   if (run.t > (S.cap || SCENE_CAP) && !S.endT){ sceneRally(run); S.endT = 1; }
 }

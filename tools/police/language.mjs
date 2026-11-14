@@ -38,6 +38,8 @@ export const WORD_RULES = [
   {id: 'mark-left', re: /«[^»]*»/, says: 'leaves a mark unfilled', sev: 'error', src: 'the guild\'s name (1 Nov)'},
   {id: 'cult-tale', re: /\b(its|the Cult's|the cult's|Cult's) last tale\b/i, says: 'calls the Ashen Cult\'s final chapter "its last tale" (say plainly: the hunt for its leader, the Ash Preacher, the last chapter of the Cult\'s story)', sev: 'error', src: 'the user\'s point 17 (7 Nov)'},
   {id: 'old-path', re: /\bGuild Board\b|\bGUILD BOARD\b|\b(CHARTER|HOUSEHOLD|COURIERS|JOURNAL|BESTIARY|HOUSES|WALL|NOTICES|TREASURY|ROOMS) tab\b|\bTHE HALL tab\b|\bJOURNAL\b|\bboard's (HOUSES|WALL|NOTICES|BESTIARY)\b|\bjournal's (LEGENDS|QUESTS)\b|\b[Tt]ap the rank on the Guild screen\b/, says: 'names a tab or plate that no longer exists (the Guild screen is tiles since iq-m5-176: CHARTER, THE STORY in the quest book, NOTICES, THE WALL, BESTIARY, NOBLE HOUSES, OTHER GUILDS...)', sev: 'error', src: 'finding your way (7 Nov): no line may name a tab or plate that no longer exists'},
+  {id: 'abilities', re: /\babilit(y|ies)\b/i, says: 'says "abilities" (the calling\'s own moves are its instincts; the user\'s word, 14 Nov)', sev: 'error', src: 'the user, 14 Nov: the hero page\'s ABILITIES renamed INSTINCTS'},
+  {id: 'quests-path', re: /\bTHE STORY on the Guild screen\b|\ba town's QUESTS HERE\b|\bQUESTS HERE in a town\b/, says: 'names the quest book\'s old ways in (the Guild screen\'s tile is QUESTS and a town\'s chip QUESTS since iq-m5-289)', sev: 'error', src: 'the user, 14 Nov: "quests tab should be more easily seen and found"'},
   {id: 'long-decimal', re: /(?<![\w.])[+\-−]?\d+\.\d{3,}(?![\w.])/, says: 'shows a raw number with more than two decimals (whole numbers, or one decimal under 10, as the item card)', sev: 'error', src: 'the user\'s point 14 (11 Nov): "(+0.029947372828 power)"'},
   // raw values on any surface (iq-m5-215, the history audit's recommendation 7, signed off 11 Nov): one formatter, sim/numfmt.js
   {id: 'raw-value', re: /\b(NaN|undefined|Infinity)\b|\[object\b/, says: 'shows a raw value (NaN, undefined, Infinity or "[object")', sev: 'error', src: 'the history audit, 11 Nov (recommendation 7): one formatter for every number'},
@@ -61,7 +63,7 @@ export function wordFaults(text, only){
 
 /* the rules the older static checks (static.mjs textRules, handbook.mjs, guildname.mjs) do not already hold for
    literals in src/ */
-const STATIC_NEW = new Set(['guild-article', 'year-one', 'floors', 'steps', 'sefa', 'delve', 'rank-more', 'cult-tale', 'old-path']);
+const STATIC_NEW = new Set(['guild-article', 'year-one', 'floors', 'steps', 'sefa', 'delve', 'rank-more', 'cult-tale', 'old-path', 'abilities', 'quests-path']);
 /* files whose words are about the words (the rules' own lists, the mark's machinery) */
 const STATIC_SKIP = new Set(['src/sim/guildname.js', 'src/sim/numfmt.js']);
 /* text that is not prose but still read: the start page's name in capitals, a header's place */
