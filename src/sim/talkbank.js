@@ -385,6 +385,34 @@ export const TOPICS = [
     ex: L(['lost|gloomy|How bad is it?', 'Bad enough. The masons say a day or two.'], ['held|triumphant|Did you see them run?', 'Right back through the gate they broke.'],
       ['lost|tense|Do we ride on {rival}?', 'Within three days, if we want back what they took.']),
     house: L('Mind the broken boards by the gate. The masons are on it.', 'Sweep the ash before it\'s trodden through the hall.', 'The scorch on the doors will scrub off. Mostly.')},
+  /* (iq-m5-276, the M6 design's 25A) the insurers paying back after a lost raid, a relic ransomed home, a sellsword band
+     hired and riding with the warband */
+  {id: 'war_insure', feat: ['iq-m5-276'], where: 'hall,town,camp', w: .8,
+    live: g => { const P = g.realm && g.realm.war && g.realm.war.paid; if (!P || day(g) - (P.day || 0) > 3) return null; return {k: 'paid', gold: P.gold}; },
+    say: L('paid|wry|The insurers paid up. First time I\'ve liked a man with a ledger.', 'paid|The insurance gave us back a share of what they took. Better than nothing.', 'paid|weary|Two fifths back from the insurers. The rest we win back ourselves.',
+      'paid|tense|Insured or not, I want the rest of our silver back.'),
+    ex: L(['paid|Did the insurers really pay?', 'Every coin they promised. The Steward counted twice.'], ['paid|wry|So losing is cheaper now?', 'Losing is never cheap. It\'s just a little less dear.'],
+      ['paid|Is it worth the premium, all told?', 'Ask me after the next raid.']),
+    keeper: L('Insured your vault, did you? Wise. Fire and thieves don\'t knock.'),
+    house: L('The insurers\' clerk came with a strongbox and a long face.', 'The Steward wrote the insurers\' payment into the book with some care.')},
+  {id: 'war_ransom', feat: ['iq-m5-276'], where: 'hall,town,camp', w: .8,
+    live: g => { const R = g.realm && g.realm.war && g.realm.war.ransomed; if (!R || day(g) - (R.day || 0) > 3) return null; return {k: 'home', relic: R.relic, rival: R.rival}; },
+    say: L('home|merry|{relic} is back on its podium. Bought, but back.', 'home|wry|We paid {rival} for our own relic. That will rankle for a while.', 'home|Good to see the relic back where it belongs.',
+      'home|tense|Paying {rival} only fills their purse for the next raid.'),
+    ex: L(['home|Was the ransom worth it?', 'Ask the podium. It looked bare without it.'], ['home|wry|Do we raid them for the gold back?', 'One thing at a time.'],
+      ['home|Did {rival} haggle?', 'They named a price and smiled. That was the haggle.']),
+    folk: L('They say «G» bought a relic back from {rival}. Strange times.'),
+    keeper: L('Buying back what was yours? Some trade, that.'),
+    house: L('Polish the podium. The relic is home.', 'A ransom paid in full, the Steward says. Mind the dust on the stand.')},
+  {id: 'war_sellswords', feat: ['iq-m5-276'], where: 'hall,town,camp', w: .8,
+    live: g => { const W = g.realm && g.realm.war; if (!W) return null; if (W.band && W.band.sell) return {k: 'ride', rival: W.band.name}; if (W.sell && !W.sell.used) return {k: 'hired'}; return null; },
+    say: L('hired|wry|Sellswords in the yard. Count the spoons.', 'hired|They\'re hired for one raid, the Steward says. Then they\'re paid and gone.', 'hired|tense|I don\'t like fighting beside folk I don\'t know.',
+      'ride|The sellswords ride at the back and say nothing. Suits me.', 'ride|wry|Hired blades on the road to {rival}. They\'ve done this before.', 'ride|tense|Let\'s hope the sellswords earn their coin at the gate of {rival}.'),
+    ex: L(['hired|Who are the hard-faced lot by the gate?', 'Sellswords. Hired for the next raid, not for the hall.'], ['hired|wry|Do they sleep in our beds?', 'In the stables. They prefer it, apparently.'],
+      ['ride|Will the sellswords hold if it goes badly?', 'They hold as long as the pay does.']),
+    folk: L('A band of sellswords drinking on «G»\'s coin, they say.'),
+    keeper: L('Sellswords in my common room last night. Paid up, I\'ll give them that.'),
+    house: L('The sellswords want feeding before they ride. The cook isn\'t pleased.', 'Keep the sellswords out of the vault level. Steward\'s orders.')},
   /* (iq-m5-276, the user, 13 Nov: every hall its own) the hall the warband broke into, talked over by its kind: a raiders'
      hall of spoil-poles, a merchants' of bales and a counting table, a builders' with its mason's yard, a hall of victory
      stones; and the war table in the War Room while a raid is planned */
@@ -821,13 +849,13 @@ export const FEATURES = {
   'iq-m5-266': {what: 'Charter presets and the Guild\'s Annals: a new page of the Annals, a new Charter', topics: ['annals', 'charter_preset']},
   'iq-m5-273': {what: 'the trades\' goods on show in their rooms', topics: ['displays']},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
-  'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table'], wall: ['raided_by', 'beat_raid']}
+  'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it, the insurers paying back, a relic ransomed home, a sellsword band hired and riding; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table', 'war_insure', 'war_ransom', 'war_sellswords'], wall: ['raided_by', 'beat_raid']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],
-  war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],
+  war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_insure: [{k: 'paid', gold: 1200}], war_ransom: [{k: 'home', relic: 'The Drowned Bell', rival: 'The Gilded Horn'}], war_sellswords: [{k: 'hired'}, {k: 'ride', rival: 'The Gilded Horn'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
   own_place: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, inn: 'the Red Fox', Inn: 'The Red Fox', tavern: 'the Bell', place: 'Saltmere', lay: 'ring'})),
   annals: ['proud', 'hard', 'quiet'].map(k => ({k, month: 'Highsun, Year 1137'})), charter_preset: ['bold', 'careful', 'rich', 'rank', 'hands'].map(k => ({k})),

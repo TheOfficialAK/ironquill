@@ -80,6 +80,7 @@ export const CANARIES = [
   {name: 'the known failures', guards: 'the baseline (tools/police/known.mjs)', fn: () => KN.canary()},
   {name: 'the pace guard', guards: 'sim:the pace guard', fn: () => PACE.canary()},
   {name: 'raiding rival halls', guards: 'sim:raids on rival halls over weeks (iq-m5-276)', fn: async () => (await import('./raid276.mjs')).canary()},
+  {name: 'the war chest (insurance, ransom, sellswords)', guards: 'data:raiding rival halls (iq-m5-276)', fn: async () => (await import('./raid276.mjs')).canaryChest()},
   {name: 'every check seeded', guards: 'every check (tools/police/honest.mjs)', fn: async () => {
     const a = await withSeed('x', () => [Math.random(), Math.random()]), b = await withSeed('x', () => [Math.random(), Math.random()]), c = await withSeed('y', () => Math.random());
     const d1 = await withSeed('x', () => Date.now()), d2 = await withSeed('x', () => Date.now()), d3 = await withSeed('y', () => Date.now());

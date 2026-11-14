@@ -2,10 +2,10 @@
    rules: every line in full and wrapped, pages instead of scrolling, the bar at the sheet's foot.
    - TARGETS: the guilds that might be raided, best first, each with its standing, why it cannot be raided now, and the
      scouts' report in their own words (never said whether it is right); SEND SCOUTS, PLAN THE RAID. Planning shows the
-     Steward's warband (the Company and the squads at home), how it reads against the hall in words, LEAVE BEHIND for a
-     squad, and RIDE.
-   - WAR CHEST: the walls, gatehouse and towers (R1) and the war chest (R3), each with its price and what it does (the M6
-     design's 25 as the user gave it: B, no insurance, ransoms or sellswords).
+     Steward's warband (the Company, the squads at home, a sellsword band), how it reads against the hall in words, LEAVE
+     BEHIND for a squad, HIRE SELLSWORDS and RIDE.
+   - WAR CHEST: the walls, gatehouse and towers (R1), insurance on the vault and ransoms (R2), the war chest (R3) and
+     sellswords (P4), each with its price and what it does.
    - RECORD: raids made and suffered, truces, the banners on the great hall's wall, WATCH REPLAY.
    - raidAskCard: the Steward's question (RIDE or NOT NOW) or a truce (A TRUCE or FIGHT ON), time standing still while it
      is up (hud.deciding), the Charter's call marked.
@@ -15,7 +15,8 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { fixWar, raidTargets, whyNot, sendScouts, scoutFee, reportLines, proposeWarband, readOdds, oddsWord, launchRaid, bandLine, warLive, warReplays, raidsMode, setRaidsMode, RAIDS_WORD, RAIDS_MODES,
   raidingOpen, answerAsk, rivalById, seatName, RAID6, stolenBy, poss } from '../sim/warband.js';
-import { CHEST, FORT_WORD, FORT_LINE, fortTier, fortRaising, fortPrice, fortWhy, raiseFort, chestOf, chestStep, fillChest, emptyChest } from '../sim/warchest.js';
+import { CHEST, FORT_WORD, FORT_LINE, fortTier, fortRaising, fortPrice, fortWhy, raiseFort, insurePrice, insured, takeInsurance, stopInsurance, ransoms, ransomPrice, payRansom,
+  chestOf, chestStep, fillChest, emptyChest, sellPrice, sellswordsFor, hireSellswords, bandFor, coversScouted } from '../sim/warchest.js';
 import { standWord } from '../sim/rivals.js';
 import { RELICS } from '../sim/relics.js';
 import { onDay } from '../sim/calendar.js';
@@ -73,6 +74,8 @@ function planBlocks(h, g, x, w, m){
     for (const s of P.squads) B.push({h: 22, draw: by => { T(g, `${s.name}: ${s.names.join(', ')}`, x + 10, by + 5, CREAM); btn(h, g, x + w - 110, by, 100, 'LEAVE BEHIND', () => { m.skip = m.skip.concat([s.id]); }, DIM, 'warband'); }});
     if (m.skip.length) B.push({h: 22, draw: by => { T(g, `${m.skip.length} squad${m.skip.length > 1 ? 's' : ''} left behind.`, x + 10, by + 5, FAINT); btn(h, g, x + w - 110, by, 100, 'TAKE ALL', () => { m.skip = []; }, DIM); }});
     if (!P.squads.length && !m.skip.length) B.push(h.tb(g, 'No squad is at home to ride with them. Squads on GUARD THE HALL or TRAIN on the Muster board stay at home.', x + 10, w - 20, FAINT, 2, 'muster'));
+    const sell = sellswordsFor(G); B.push({h: 22, draw: by => { T(g, sell ? `A band of ${sell.n} sellswords rides with them.` : 'No sellswords hired.', x + 10, by + 5, sell ? CREAM : FAINT);
+      if (!sell) btn(h, g, x + w - 150, by, 140, `HIRE SELLSWORDS (${whole(bandFor(G).cost)})`, () => act(h, hireSellswords(G), 'Sellswords hired.'), GOLD, 'sellswords'); }});
     const k = readOdds(G, q, P, S), size = P.size;
     B.push(h.tb(g, `${size} in all against ${S && S.ready ? `the ${S.said.fight} the scouts counted` : 'a hall nobody has scouted'}: ${oddsWord(k)}, the Steward reckons.${size < RAID6.band4.min ? ` A warband needs at least ${RAID6.band4.min}.` : ''}`, x + 10, w - 20, k >= 1.1 ? GREEN : k >= .8 ? CREAM : RED, 6, 'raidOdds'));
   }
@@ -84,17 +87,29 @@ function planBlocks(h, g, x, w, m){
 }
 function chestBlocks(h, g, x, w){
   const G = h.guild, B = [], open = raidingOpen(G), row = (label, tip, fn, col) => ({h: 24, draw: by => { const bw = Math.min(w - 20, textWidth(label) + 30); btn(h, g, x + w - 10 - bw, by, bw, label, fn, col || GOLD, tip); }});
-  if (!open){ B.push(h.tb(g, 'The war chest and the walls open at rank C, with raiding.', x + 10, w - 20, DIM, 4, 'warchest')); return B; }
+  if (!open){ B.push(h.tb(g, 'The war chest, the walls, insurance and sellswords open at rank C, with raiding.', x + 10, w - 20, DIM, 4, 'warchest')); return B; }
   // R1
   { const t = fortTier(G), F = fortRaising(G);
     B.push(h.tb(g, `THE WALLS  ·  ${FORT_WORD[t].toUpperCase()}`, x + 10, w - 20, GOLD, 2, 'fort'));
     if (t) B.push(h.tb(g, FORT_LINE[t], x + 10, w - 20, FAINT, 2));
     if (F) B.push(h.tb(g, `The masons are at work on ${FORT_WORD[F.tier].toLowerCase()}: done ${onDay(Math.floor(F.done/1800) + 1, G)}.`, x + 10, w - 20, CREAM, 4));
     else if (t < 3){ B.push(h.tb(g, `Next: ${FORT_WORD[t + 1].toLowerCase()}. ${FORT_LINE[t + 1]} ${CHEST.fort.days[t]} days' work.`, x + 10, w - 20, FAINT, 2)); B.push(row(`RAISE IT (${whole(fortPrice(G, t + 1))})`, 'fort', () => act(h, raiseFort(G), 'The masons begin.'), fortWhy(G) ? FAINT : GOLD)); } }
+  // R2
+  { const on = insured(G), W = fixWar(G);
+    B.push(h.tb(g, `INSURANCE ON THE VAULT  ·  ${on ? 'TAKEN' : 'NONE'}`, x + 10, w - 20, GOLD, 2, 'insure'));
+    B.push(h.tb(g, `${whole(insurePrice(G))} gold a week. After a raid on the hall is lost, ${Math.round(CHEST.insure.back*100)}% of the gold taken is paid back, for a raid scouted after the cover began.${on ? ` Paid until ${onDay(Math.floor(W.insure.until/1800) + 1, G)}${W.insure.auto === false ? ', then it ends' : W.insure.by === 'steward' ? ', renewed by the Steward while the Purse allows' : ', renewed each week while the coffers stay above the reserve'}.` : ''}`, x + 10, w - 20, FAINT, 2));
+    { const c = coversScouted(G); if (c != null) B.push(h.tb(g, c ? 'The raid the scouts saw coming is covered.' : 'The raid the scouts saw coming is not covered: the cover began after it was seen.', x + 10, w - 20, c ? GREEN : RED, 2, 'insure')); }
+    B.push(on && W.insure.auto !== false ? row('STOP RENEWING', 'insure', () => { stopInsurance(G); h.onGuild && h.onGuild(); say(h, 'It runs to the end of the week paid.'); }, DIM) : row('TAKE A WEEK', 'insure', () => act(h, takeInsurance(G), 'The vault is insured.')));
+    for (const R0 of ransoms(G)) { const nm = RELICS[R0.id][0]; B.push(h.tb(g, `${R0.q.name} hold ${nm}, taken from the hall. They will sell it back for ${whole(ransomPrice(G))} gold.`, x + 10, w - 20, CREAM, 2, 'ransom'));
+      B.push(row('PAY THE RANSOM', 'ransom', () => act(h, payRansom(G, R0.q, R0.id), `${nm} comes home.`))); } }
   // R3
   B.push(h.tb(g, `THE WAR CHEST  ·  ${whole(chestOf(G))} GOLD`, x + 10, w - 20, GOLD, 2, 'warchest'));
-  B.push(h.tb(g, 'The scouts are paid from it before the coffers. The Steward fills it only while the Charter\'s RAIDS is THE STEWARD\'S, by the Save Purse.', x + 10, w - 20, FAINT, 2));
+  B.push(h.tb(g, 'Scouts and sellswords are paid from it before the coffers. The Steward fills it only while the Charter\'s RAIDS is THE STEWARD\'S, by the Save Purse.', x + 10, w - 20, FAINT, 2));
   B.push({h: 24, draw: by => { const bw = Math.floor((w - 30)/2); btn(h, g, x + 10, by, bw, `PUT IN ${whole(chestStep(G))}`, () => act(h, fillChest(G)), GOLD, 'warchest'); btn(h, g, x + 20 + bw, by, bw, 'TAKE IT OUT', () => act(h, emptyChest(G), 'The war chest is emptied into the coffers.'), chestOf(G) ? GOLD : FAINT, 'warchest'); }});
+  // P4
+  { const S = sellswordsFor(G); B.push(h.tb(g, `SELLSWORDS  ·  ${S ? `${S.n} HIRED` : 'NONE HIRED'}`, x + 10, w - 20, GOLD, 2, 'sellswords'));
+    const bf = bandFor(G); B.push(h.tb(g, `A band of ${CHEST.sell.n[0]} to ${CHEST.sell.n[1]} hired for the next raid, at ${whole(sellPrice(G))} gold each (today ${bf.n}, ${whole(bf.cost)} gold), paid from the war chest first. They ride and fight with the warband, then are paid off: never heroes of the guild.${S && S.by === 'steward' ? ' The Steward hired this band out of the war chest.' : ''}`, x + 10, w - 20, FAINT, 2));
+    if (!S) B.push(row('HIRE A BAND', 'sellswords', () => act(h, hireSellswords(G), 'Sellswords hired for the next raid.'))); }
   return B;
 }
 function recordBlocks(h, g, x, w){

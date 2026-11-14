@@ -17,7 +17,8 @@ export async function player(seed, lv, mode){
   const tryRaid = () => { const W = Wb.fixWar(g); if (W.band) return null; const T = Wb.raidTargets(g).filter(e => !e.why || e.revenge);
     for (const sq of (g.squads && g.squads.list) || []) if (!sq.order) sq.order = sq.id % 2 ? 'train' : 'guard';      // (two squads kept at home to ride with the warband, as a player would on the Muster board)
     for (const e of T){ const S = W.scouts[e.q.id]; if (!S){ Wb.sendScouts(g, e.q); return 'scout'; } if (!S.ready) return 'wait';
-      const P2 = Wb.proposeWarband(g, e.q); if (!P2.names) return 'wait'; if (!e.revenge && Wb.readOdds(g, e.q, P2, S) < .95) continue;
+      const Pp = Wb.proposeWarband(g, e.q); if (!Pp.names) return 'wait'; if (!Pp.sell && Wb.readOdds(g, e.q, Pp, S) < 1.1){ C.hireSellswords(g); }
+      const P2 = Wb.proposeWarband(g, e.q); if (!e.revenge && Wb.readOdds(g, e.q, P2, S) < .95) continue;
       const why = Wb.launchRaid(g, e.q); if (!why) return 'ride'; }
     return null; };
   return Object.assign(P, {tryRaid, Wb, step: advance});

@@ -4,8 +4,8 @@
 //         raiders' kits drawn for every calling, front and back; the War Room the Map Room's fourth tier at rank C and
 //         never the end game's hall mark; a rival's hall built at its size, its watch never past the post and the bell;
 //         the replay of a raid on a rival's hall the same twice (newRaid from its inputs); the raid engine's own raids
-//         on our hall unchanged in shape (no `k`); the M6 design's 25 as the user gave it (B): no insurance, ransom or
-//         sellswords anywhere
+//         on our hall unchanged in shape (no `k`, no sellswords); the war chest's 25A (warchest: insurance, ransom and
+//         sellswords on small guilds, by the Treasury's guardrails)
 //   sim   guilds raised to rank C played hour by hour as time away plays them, the warband sent at every chance (by
 //         hand, and by the Charter's THE STEWARD'S): the warband four to twelve, takings within the caps (15 to 35% of
 //         the gold above their reserve, two to five pieces, at most one relic, renown never past RAID_RENOWN_WINS wins),
@@ -23,7 +23,7 @@ export async function data(){
   // tips with a HOW, and the handbook's page
   for (const [k, T] of Object.entries(Wb.WAR_TIPS)){ if (!T.title || !T.what || !T.forWhat || !T.how) err(`The tip ${k} lacks its title, what, what for or HOW.`); if (HB.pageFor(k) !== 'raiding' && !k.startsWith('tre:')) err(`The tip ${k} does not lead to the handbook page "raiding".`, 'src/view/handbook.js'); }
   if (!HB.HANDBOOK.some(p => p.id === 'raiding')) err('The handbook has no page "raiding".', 'src/view/handbook.js');
-  for (const k of ['fort', 'chest', 'raids']){ const I = Tr.TRE_ITEMS[k]; if (!I || I.rank !== 3) err(`The Treasury's ${k} does not open at rank C.`, 'src/sim/treasury.js'); if (!Wb.WAR_TIPS['tre:' + k]) err(`The Treasury's ${k} has no tip.`); }
+  for (const k of ['fort', 'insure', 'ransom', 'chest', 'raids']){ const I = Tr.TRE_ITEMS[k]; if (!I || I.rank !== 3) err(`The Treasury's ${k} does not open at rank C.`, 'src/sim/treasury.js'); if (!Wb.WAR_TIPS['tre:' + k]) err(`The Treasury's ${k} has no tip.`); }
   if (!SH.SHEETS.raids || SH.SHEETS.raids.tab !== 'guild') err('The RAIDS sheet has no row in the table of sheets.', 'src/view/sheets.js');
   if (!SH.GUILD_TILES.some(t => t[0] === 'raids')) err('RAIDS is not a tile of the Guild screen.', 'src/view/sheets.js');
   if (Wb.RAIDS_MODES.join() !== 'ask,steward,never') err('The Charter\'s RAIDS is not ASK ME, THE STEWARD\'S, NEVER.');
@@ -60,6 +60,53 @@ export async function data(){
         if (i < 6){ const q = qs[i], d = HG.buildHall({rooms: Wb.rivalRooms(q), realm: {rank: q.rank || 'F'}, clock: 0}, {raid: true, look: L}).d, k = sig(d);
           if (k === ours) err(`${L.name}'s hall is built as our own Quarter.`, 'src/sim/hallgrid.js'); if (sigs.has(k)) err(`${L.name}'s hall is built the same as ${sigs.get(k)}'s.`, 'src/sim/hallgrid.js'); sigs.set(k, L.name);
           if (!d.look || !d.bld || !d.bld.length) err(`${L.name}'s hall keeps no look or buildings for the view.`, 'src/sim/hallgrid.js'); } } } }
+  out.push(...await warchest());
+  return out;
+}
+/* the war chest's 25A (R2 insurance and ransom, P4 sellswords) on small guilds: prices by the Treasury's scale and booked by
+   item, nothing before rank C, cover that began after the raid was scouted paying nothing, two fifths back otherwise, your
+   cover never renewed below the reserve, the Steward's only by the Save Purse, a ransom bringing the relic home, the
+   Steward's sellswords only out of the war chest, a band never of the guild, never wounded or taught by a raid */
+export async function warchest(){
+  const out = [], err = (t, w) => out.push(F('error', NAME, t, w || 'src/sim/warchest.js'));
+  const G = await imp('src/sim/guild.js'), C = await imp('src/sim/warchest.js'), Tr = await imp('src/sim/treasury.js'), St = await imp('src/sim/steward.js'), Re = await imp('src/sim/realm.js'), Rl = await imp('src/sim/relics.js'), Ri = await imp('src/sim/rivals.js'), Wb = await imp('src/sim/warband.js');
+  const { DAY } = Re;
+  const fresh = (rank, gold) => { const g = G.newGuild(); g.realm.seed = 2576; Ri.freshRivals(g.realm); g.realm.rank = rank; g.gold = gold; g.clock = 40*DAY; g.charter = Object.assign({}, g.charter, {purse: 'Save'}); return g; };
+  { const g = fresh('D', 1e6); for (const [k, f] of [['insurance', () => C.takeInsurance(g)], ['sellswords', () => C.hireSellswords(g)]]) if (!f()) err(`The ${k} can be bought before rank C.`); }
+  // insurance: priced by the scale, booked by item; cover from before the scouting pays two fifths, from after pays nothing
+  { const g = fresh('C', 1e6), T = Tr.fixTreasury(g), p = C.insurePrice(g);
+    if (p !== Tr.trePrice(g, C.CHEST.insure.base)) err('The insurance is not priced by the Treasury\'s scale.');
+    const g0 = g.gold; if (C.takeInsurance(g) || g0 - g.gold !== p || (T.spent.insure || 0) !== p) err('Taking a week\'s insurance is not paid and booked as the Treasury\'s insure.');
+    const back = C.insurePayout(g, 1000, g.clock + 3600); if (back !== Math.round(1000*C.CHEST.insure.back)) err(`The insurers paid ${back} of 1,000 gold for a raid scouted after the cover began.`);
+    if (C.insurePayout(g, 1000, g.clock - 3600) !== 0) err('The insurers paid for a raid scouted before the cover began.');
+    if (C.warchestFaults(g).length) err(`The war chest's guards caught a sound state: ${C.warchestFaults(g).join('; ')}.`); }
+  // your cover renews as a standing order, never below the reserve
+  { const g = fresh('C', 1e6); C.takeInsurance(g); g.charter.purse = 'Arm'; const W = g.realm.war; g.clock = W.insure.until - 600;
+    g.gold = St.reserve(g) + C.insurePrice(g) - 1; const g0 = g.gold; C.warchestDay(g);
+    if (g.gold !== g0 || W.insure.auto !== false) err('Your insurance was renewed below the reserve.');
+    const g2 = fresh('C', 1e6); C.takeInsurance(g2); g2.charter.purse = 'Arm'; const W2 = g2.realm.war, u = W2.insure.until; g2.clock = u - 600; C.warchestDay(g2);
+    if (W2.insure.until !== u + 7*DAY) err('Your insurance did not renew with gold to spare.'); }
+  // the Steward's cover renews only by the Save Purse
+  { const g = fresh('C', 1e6); C.takeInsurance(g, 'steward'); g.charter.purse = 'Build'; const W = g.realm.war, u = W.insure.until; g.clock = u - 600; C.warchestDay(g);
+    if (W.insure.until !== u) err('The Steward renewed the insurance under the Build Purse.'); }
+  // ransom: a relic a guild took from our podiums comes home, their purse the fuller
+  { const g = fresh('C', 1e6), q = g.realm.rivals.list.find(z => z.alive), id = Object.keys(Rl.RELICS)[0];
+    q.relics = (q.relics || []).concat([id]); (g.realm.raids || (g.realm.raids = {log: []})).log = [{by: q.name, won: false, relic: id, gold: 0}];
+    const R = C.ransoms(g); if (!R.some(e => e.id === id && e.q === q)) err('A relic a guild took from us is not offered back for a ransom.');
+    const qg = q.gold || 0, p = C.ransomPrice(g);
+    if (p !== Tr.trePrice(g, C.CHEST.ransom.base)) err('The ransom is not priced by the Treasury\'s scale.');
+    if (C.payRansom(g, q, id)) err('A ransom could not be paid with gold to spare.');
+    if ((q.relics || []).includes(id) || !((g.relics || {}).owned || []).some(o => o.id === id) || q.gold !== qg + p || (Tr.fixTreasury(g).spent.ransom || 0) !== p) err('A ransom did not bring the relic home, pay the guild and book it as the Treasury\'s ransom.');
+    if (C.ransoms(g).length) err('A relic ransomed home is still offered back.'); }
+  // sellswords: the Steward's only out of the war chest; a band of two to four, none of the guild
+  { const g = fresh('C', 1e6), g0 = g.gold; if (!C.hireSellswords(g, 'steward') || g.gold !== g0) err('The Steward hired sellswords out of the coffers.');
+    C.fillChest(g, C.bandFor(g).cost); const g1 = g.gold; if (C.hireSellswords(g, 'steward') || g.gold !== g1 || C.chestOf(g) !== 0) err('The Steward could not hire a band out of a war chest that held its price.');
+    const S = C.sellswordsFor(g); if (!S || S.n < C.CHEST.sell.n[0] || S.n > C.CHEST.sell.n[1] || S.list.some(x => g.heroes[x.name])) err('A sellsword band is outside two to four or named as one of the guild.');
+    if (C.sellPrice(g) !== Tr.trePrice(g, C.CHEST.sell.base)) err('Sellswords are not priced by the Treasury\'s scale.');
+    if (!C.hireSellswords(g)) err('A second band was hired for the same raid.'); }
+  // the guards catch what must never be
+  { const g = fresh('C', 0); C.takeInsurance(g); const W = Wb.fixWar(g); W.chest = -5; W.sell = {n: 6, list: [{name: Object.keys(g.heroes)[0]}]}; g.realm.raids = {log: [{gold: 100, insured: 90}]}; W.insure = {until: g.clock + 30*DAY};
+    const f = C.warchestFaults(g); if (f.length < 5) err(`The war chest's guards caught only ${f.length} of five faults: ${f.join('; ')}.`); }
   return out;
 }
 
@@ -78,7 +125,7 @@ export async function sim({quick} = {}){
       for (const [n, hh] of Object.entries(g.heroes)) if ((hh.injuredUntil || 0) - g.clock > DAY*1.02 && !(hh.graveUntil && hh.graveUntil >= hh.injuredUntil)) err(`${n} is wounded for more than a day after a raid (${where(d)}).`);
       for (const f of Wb.warFaults(g)) err(`${f} (${where(d)}).`);
       const W = g.realm.war, B = W.band;
-      if (B){ if (B.names.length < Wb.RAID6.band4.min || B.names.length > Wb.RAID6.band4.max) err(`A warband of ${B.names.length} rode (${where(d)}).`);
+      if (B){ if (B.names.length + (B.sell || 0) < Wb.RAID6.band4.min || B.names.length + (B.sell || 0) > Wb.RAID6.band4.max + 4) err(`A warband of ${B.names.length + (B.sell || 0)} rode (${where(d)}).`);
         for (const n of B.names) if (!g.heroes[n]) err(`${n} rides with the warband but is not of the guild (${where(d)}).`);
         if (B.by_ === 'steward'){ const q = Wb.rivalById(g, B.by); if (q && (q.stand || 0) >= -20 && !(VA.fixVault(g).stolen || []).some(s => s.by === q.id) && B.start === g.clock - HOUR) err(`The Steward raided ${q.name}, who did not count us Rival or Nemesis (${where(d)}).`); } }
       const L = W.log.filter(l => l.ours);
@@ -101,9 +148,17 @@ export async function sim({quick} = {}){
 /* the canary: a warband of thirty, a raid taking seven pieces and a relic twice must be caught by warFaults */
 export async function canary(){
   const G = await imp('src/sim/guild.js'), Wb = await imp('src/sim/warband.js'), g = G.newGuild(); Wb.fixWar(g);
-  g.realm.war.band = {names: Array.from({length: 30}, (_, i) => 'Nobody' + i)};
+  g.realm.war.band = {names: Array.from({length: 30}, (_, i) => 'Nobody' + i), sell: 0};
   g.realm.war.log.push({ours: true, at: 5, items: [1, 2, 3, 4, 5, 6, 7], relic: 'a'}, {ours: true, at: 5, items: [], relic: 'b'});
   const f = Wb.warFaults(g);
   const ok = f.some(x => /past twelve/.test(x)) && f.some(x => /7 pieces/.test(x)) && f.some(x => /two relics/.test(x)) && f.some(x => /not of the guild/.test(x));
   return ok ? [] : [F('error', 'canary', 'raiding rival halls: warFaults let a warband of thirty, seven pieces and two relics in one raid pass.', 'src/sim/warband.js warFaults')];
+}
+/* the canary of 25A: a war chest below nothing, cover bought a month ahead, insurers paying nine tenths, a band of six and
+   a sellsword of the guild must all be caught by warFaults (which reads sim/warchest.js warchestFaults) */
+export async function canaryChest(){
+  const G = await imp('src/sim/guild.js'), Wb = await imp('src/sim/warband.js'), g = G.newGuild(); const W = Wb.fixWar(g);
+  W.chest = -5; W.insure = {until: (g.clock || 0) + 30*1800, since: 0}; W.sell = {n: 6, list: [{name: Object.keys(g.heroes)[0]}]}; g.realm.raids = {log: [{gold: 100, insured: 90}]};
+  const f = Wb.warFaults(g), ok = [/war chest holds/, /week ahead/, /insurers paid/, /band of 6/, /one of the guild/].every(re => f.some(x => re.test(x)));
+  return ok ? [] : [F('error', 'canary', 'the war chest: warFaults let a chest below nothing, cover a month ahead, nine tenths paid back, a band of six or a sellsword of the guild pass.', 'src/sim/warchest.js warchestFaults')];
 }
