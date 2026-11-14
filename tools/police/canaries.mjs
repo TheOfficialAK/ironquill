@@ -91,7 +91,7 @@ async function soundCanary(){ const R = await imp('src/sim/run.js');
   if (clean) return fail('sound', 'the data and sim checks flag the shipped engine.', 'tools/police/sound283.mjs');
   // the sim check's method is sharp enough: a reader that nudges a hero (as a bad cue read would) makes the run diverge
   const sig = r => r.heroes.map(h => h.x.toFixed(5)).join('|') + ' ' + r.gold + ' ' + r.tick;
-  const play = (seed, bad) => { const r = R.newRun({seed}); for (let i = 0; i < 1500 && !r.result; i++){ R.step(r); if (bad && r.tick === 500 && r.heroes[0]) r.heroes[0].x += 1e-4; } return sig(r); };
+  const play = (seed, bad) => { const r = R.newRun({seed}); let h = 0; for (let i = 0; i < 1500 && !r.result; i++){ R.step(r); if (bad && r.tick === 500 && r.heroes[0]) r.heroes[0].x += 1e-4; h = SND283.fold(h, sig(r)); } return h; };      /* (folded tick by tick, as the sim check reads it) */
   return play(7, false) !== play(7, true) ? [] : fail('sound', 'the sim check would not catch a cue read that nudged the run.', 'tools/police/sound283.mjs'); }
 
 export const CANARIES = [
