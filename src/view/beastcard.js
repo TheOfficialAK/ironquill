@@ -20,7 +20,8 @@ export function beastAskGeom(h, W, y){ if (busy(h)) return null; const G = h.gui
   const opts = A ? [['HUNT IT', 'alone', true], ['HUNT WITH SQUADS', 'squads', A.squads > 0], ['LET IT GO', 'pass', true]]
     : [['COMPANY ALONE', 'alone', true], ['CALL SQUADS', 'squads', Gt.squads > 0], ['ENLIST A GUILD', 'guild', !!Gt.friend]];
   const rows = opts.map(([t, v, ok]) => ({t: t + (v === Q.def ? STEWARD : ''), v, ok, why: ok ? null : v === 'squads' ? 'no squad is at the hall and free' : 'no guild counts the «G» Friendly'}));
-  const ch = 18 + L.length*10 + 4 + rows.length*22 + rows.filter(r => r.why).length*10 + 4;
+  for (const r of rows) r.wl = r.why ? wrap(`(${r.why})`, w - 20) : [];      /* the reason wrapped: a long guild's name never runs past the card (iq-m5-290) */
+  const ch = 18 + L.length*10 + 4 + rows.length*22 + rows.reduce((n, r) => n + r.wl.length*10, 0) + 4;
   return {x, y, w, L, rows, ch, h: ch + 10, A, Gt, title: Q.title}; }
 export function beastAskCard(h, g, W, H, y){ const Q = beastAskGeom(h, W, y); if (!Q) return y; const {x, w, L, rows, ch} = Q, G = h.guild; h.deciding = true;
   panel(g, x, y + 8, w, ch, Q.title); L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
@@ -30,6 +31,6 @@ export function beastAskCard(h, g, W, H, y){ const Q = beastAskGeom(h, W, y); if
     T(g, r.t, x + w/2, by + 5, !r.ok ? FAINT : def ? GOLD : CREAM, 'center');
     if (r.ok) h.hits.unshift({x: x + 8, y: by - 3, w: w - 16, h: 22, tip: Q.A ? 'beastHunt' : 'giantBeyond', fn: () => { const said = Q.A ? answerBeast(G, r.v, 'you') : answerGiant(G, r.v, 'you');
       h.note = {text: said === 'pass' ? 'The guild lets it go. Other guilds will hunt it now.' : said ? 'The Company will go.' : 'The moment has passed.', t: 0}; h.onGuild && h.onGuild(); }});
-    by += 22; if (r.why){ T(g, `(${r.why})`, x + w/2, by - 4, FAINT, 'center'); by += 10; } }
+    by += 22; for (const l of r.wl){ T(g, l, x + w/2, by - 4, FAINT, 'center'); by += 10; } }
   return y + 8 + ch; }
 export { DIM };

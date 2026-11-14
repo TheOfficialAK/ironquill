@@ -2320,7 +2320,8 @@ export class Hud {
     run.heroes.forEach((h, i) => { const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*24, bw = colw - 34;
       blit(g, 'sslot', x, y); drawPortrait(g, heroLayers(h), x + 1, y + 1, 2);      // the head at twice its size (iq-m5-082)
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
-      T(g, nm(h), x + 22, y, h.downed ? FAINT : CREAM); T(g, cols > 2 ? (h.downed ? '' : String(h.lv)) : h.downed ? 'DOWN' : 'Lv ' + h.lv, x + 22 + bw, y, FAINT, 'right');      // (three to a row: the name's colour says who is down)
+      const lvT = cols > 2 ? (h.downed ? '' : String(h.lv)) : h.downed ? 'DOWN' : 'Lv ' + h.lv, room = bw - (lvT ? textWidth(lvT) + 3 : 0), showLv = textWidth(nm(h)) <= room;      /* a long name keeps its whole width and the level gives way (iq-m5-290) */
+      T(g, nm(h), x + 22, y, h.downed ? FAINT : CREAM); if (showLv) T(g, lvT, x + 22 + bw, y, FAINT, 'right');      // (three to a row: the name's colour says who is down)
       g.fillStyle = '#121018'; g.fillRect(x + 22, y + 10, bw, 5); g.fillStyle = '#3a1418'; g.fillRect(x + 23, y + 11, bw - 2, 3);
       const v = Math.max(0, h.hp / h.maxHp); g.fillStyle = '#c83a3a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 3); g.fillStyle = '#ee6a5a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 1); });
     // how it ended (iq-m5-064, the user's point 4): once the scene has played out, a card says what was gained or lost,
