@@ -74,6 +74,7 @@ function planBlocks(h, g, x, w, m){
     for (const s of P.squads) B.push({h: 22, draw: by => { T(g, `${s.name}: ${s.names.join(', ')}`, x + 10, by + 5, CREAM); btn(h, g, x + w - 110, by, 100, 'LEAVE BEHIND', () => { m.skip = m.skip.concat([s.id]); }, DIM, 'warband'); }});
     if (m.skip.length) B.push({h: 22, draw: by => { T(g, `${m.skip.length} squad${m.skip.length > 1 ? 's' : ''} left behind.`, x + 10, by + 5, FAINT); btn(h, g, x + w - 110, by, 100, 'TAKE ALL', () => { m.skip = []; }, DIM); }});
     if (!P.squads.length && !m.skip.length) B.push(h.tb(g, 'No squad is at home to ride with them. Squads on GUARD THE HALL or TRAIN on the Muster board stay at home.', x + 10, w - 20, FAINT, 2, 'muster'));
+    if ((P.allies || []).length) B.push(h.tb(g, `Riding with them: ${P.allies.map(A => `${A.list.length} of ${A.name}`).join(', ')}, the takings shared by heads.`, x + 10, w - 20, CREAM, 2, 'allyHelp'));      // (allies, iq-m5-291)
     const sell = sellswordsFor(G); B.push({h: 22, draw: by => { T(g, sell ? `A band of ${sell.n} sellswords rides with them.` : 'No sellswords hired.', x + 10, by + 5, sell ? CREAM : FAINT);
       if (!sell){ const lb = `HIRE SELLSWORDS (${whole(bandFor(G).cost)})`, bw = Math.max(140, Math.min(w - 20, textWidth(lb) + 24)); btn(h, g, x + w - 10 - bw, by, bw, lb, () => act(h, hireSellswords(G), 'Sellswords hired.'), GOLD, 'sellswords'); } }});
     const k = readOdds(G, q, P, S), size = P.size;

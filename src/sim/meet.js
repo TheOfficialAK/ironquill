@@ -25,6 +25,7 @@ import { rivalAt, rivalSays } from './rivals.js';
 import { allyTarget, laneStep, allySpot } from './tactics.js';      // a party teamed up with the Company takes its kill order and keeps out of its lanes (iq-m5-167)
 import { WORK, est, offFloor, onFloor, onWork, othersFoe, turnBack, follow, idleWatch, spawnParty, keepApart } from './others.js';
 import { LADDER_HOOKS } from './ladder.js';      // the ladder's ambush, played here (iq-m5-116/122)
+import { jointHere, jointDone } from './waitroom.js';      // a joint run with another guild's party (iq-m5-291, 14A)
 
 export const MEET = {base: .06, perFloor: .05, max: .4, inSite: .9, near: 5.2, again: 90, againLog: 2, talk: 3.2, trade: {gold: .1, pots: 2, bandages: 2}, helpEvery: 1.6, helpHit: .07, helpBig: .02, helpBoss: .0015,
   race: 20, raceReach: 16, split: .3, purse: [30, 12], rob: .3, yieldAt: .15, brawl: .5, head: [-.8, 1.5]};
@@ -57,6 +58,9 @@ export function planMeet(g, site, seed, floors, lv){
   const inside = list.filter(q => q.trip && q.trip.site === site.id && (rivalAt(g, q) || {}).phase === 'in').sort((a, b) => a.id - b.id);      // (continuity: only a party whose own trip has it here)
   // a party carrying a hero of the guild's on a Party Finder run (sim/finder.js, iq-m5-211, C1): always met, and friendly
   const ours = inside.map(q => [q, ((R.loans || []).find(L => L.kind === 'finder' && L.id === q.trip.finder && L.phase === 'job') || null)]).find(([, L]) => L);
+  // a joint run (iq-m5-291, the waiting room): the partner's party, in by its own way, met and teamed on every floor
+  { const jq = !ours && jointHere(g, site.id); if (jq){ const hs = jq.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, 4), plv = Math.round(hs.reduce((a, h) => a + h.lv, 0)/Math.max(1, hs.length));
+      return {who: 'rival', id: jq.id, name: jq.name, cols: (jq.banner || {}).cols || null, n: hs.length, cls: hs.map(h => h.cls), lv: plv, siteLv: lv, temper: 'friendly', kind: KIND.friendly, head: .1 + r()*.25, brawl: false, pace: .95 + r()*.1, uid: jq.id, joint: true}; } }
   const p = ours ? 1 : inside.length ? MEET.inSite : Math.min(MEET.max, MEET.base + MEET.perFloor*(floors || 1));
   if (r() >= p) return null;
   const q = ours ? ours[0] : inside.length ? r.pick(inside) : null, temper0 = temperOf(r, q), temper = ours ? 'friendly' : temper0, head = r.range(MEET.head[0], MEET.head[1]);
@@ -136,6 +140,7 @@ function begin(run, M, A, heroes, s0){
   if (O.phase === 'lair' && O.lair === 'wait'){ M.mode = {k: 'team', t: 0, gold0: run.gold, boss: true}; M.joined = true; A.log(`${M.They} ${M.plural ? 'have' : 'has'} waited at the lair door for the party. They go in together.`, 'gold'); A.bubble(s0, run.mtr.pick(LINES.boss), 3); return; }
   if (O.phase === 'lair' && O.lair === 'lurk'){ turnOn(run, M, A, s0, true); return; }
   if (!first){ // crossed again: a nod, or (friendly, on the last floor) the master together
+    if (M.joint && !M.joined){ M.mode = {k: 'team', t: 0, gold0: run.gold, boss: !!run.arena}; if (run.arena) M.joined = true; A.log(`${M.They} join up with the party again, as agreed.`, 'gold'); A.bubble(s0, run.mtr.pick(LINES.help), 2.6); return; }      // (a joint run: together on every floor, iq-m5-291)
     if (M.temper === 'friendly' && run.d.lastFloor && !M.joined){ M.joined = true; M.mode = {k: 'team', t: 0, gold0: run.gold, boss: true}; A.log(`${M.They} fall${M.plural ? '' : 's'} in beside the party for the master.`, 'gold'); A.bubble(s0, run.mtr.pick(LINES.boss), 3); return; }
     if (M.temper === 'cutthroat' && !M.beaten && !M.robbed){ turnOn(run, M, A, s0, false); return; }
     const nAgain = M.meets.filter(q => q.k === 'again').length; if (nAgain <= MEET.againLog) A.log(`The party crosses paths with ${M.they} again.`);
@@ -308,6 +313,7 @@ export function meetSettle(g, R, siteName, touchRival, feedPush){
   const text = M.carried ? `Were found beaten in ${siteName} and carried out by the «G».` : ({help: M.joined ? `Fought the master of ${siteName} beside the «G».` : `Cleared a level of ${siteName} beside the «G».`, trade: `Traded with the «G» in ${siteName}.`, ask: `Were helped by the «G» when hurt in ${siteName}.`,
     nod: `Passed the «G» in ${siteName}.`, race: raced === true ? `Beat the «G» to a chest in ${siteName}.` : raced === false ? `Raced the «G» for a chest in ${siteName}, and lost.` : `Met the «G» in ${siteName}.`,
     turn: M.beaten ? `Turned on the «G» in ${siteName}, and were beaten and robbed.` : M.robbed ? `Turned on the «G» in ${siteName}, and robbed them.` : `Turned on the «G» in ${siteName}.`})[k];
+  if (q && M.joint) jointDone(g, q, siteName, !!R.won);      // a joint run shared (iq-m5-291): the pact warmed, the record
   if (q){ touchRival(g, q, D, 'dungeon', text);
     const T = q.trip; if (T && T.site && ['back', 'robbed', 'beaten'].includes(M.end)) T.lost = true;      // their own trip ends the way their day in here went (sim/rivals.js finishTrip)
     if (M.beaten || M.robbed || (raced != null && M.contested) || M.carried || (k === 'ask' && M.helped) || M.joined) rivalSays(g, q, D > 0 ? 'met_good' : 'met_bad', {site: siteName}, rng(hashSeed('metwall', q.id, g.clock | 0))); }

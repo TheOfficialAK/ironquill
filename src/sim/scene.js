@@ -393,6 +393,11 @@ export const SCENES = {
   pedlar: {map: 'road', npcs: () => [{look: 'tf_merchant', at: 'set'}], props: [['f_cart', 'set']],
     beats: {ok: [B('walk', 'mid'), B('say', 'npc0', 'Draughts! Fresh draughts! Good for what ails you!'), B('say', 'hero', 'How fresh?'), B('say', 'npc0', 'Brewed this week. Mostly.'), B('say', 'hero', 'Two, and a third thrown in, or we walk on.'), B('say', 'npc0', 'You will ruin me. Done.'), B('act', 'hero', 'rummage', 2)],
       bad: [B('walk', 'mid'), B('say', 'npc0', 'Draughts! Fresh draughts! Good for what ails you!'), B('say', 'hero', 'How fresh?'), B('say', 'npc0', 'Brewed this week. Mostly.'), B('act', 'hero', 'rummage', 2), B('say', 'hero', 'Fresh draughts, at his price. Sold.')]}},
+  // a caravan escorted together with an ally (iq-m5-291, sim/together.js): the merchant's wagons in the middle of the road,
+  // the ally's riders and the Company on the flanks, and the bandits out of the trees for the wagons
+  jointcaravan: {map: 'woods', branches: ['caravan'], npcs: () => [{look: 'tf_merchant', at: 'start', name: 'Merchant'}, {look: 'tf_porter', at: 'start'}, {look: 'tf_man_b', at: 'start', name: 'Carter'}], props: [['f_wagon', 'start'], ['f_wagon', 'start']],
+    foes: c => [{kind: 'bandit', n: 4 + (c.grade >= 4 ? 1 : 0) + (c.grade >= 6 ? 1 : 0)}],
+    beats: {caravan: [B('say', 'npc0', 'Two guilds\' banners on my wagons. Let them try.'), B('say', 'lead', 'Wagons in the middle. Riders on the flanks.'), B('npc', 0, 'mid'), B('npc', 1, 'mid'), B('npc', 2, 'mid'), B('walk', 'mid'), B('say', 'other', 'In the trees! Both sides!'), B('fight', {flee: .5}), ['if', 'won', ['say', 'npc0', 'Not a wagon lost, and two guilds to thank for it.']], B('npc', 0, 'end'), B('npc', 1, 'end'), B('npc', 2, 'end'), B('walk', 'end')]}},
   // an ambush the guild laid for a rival guild's party (iq-m5-054, sim/rivals.js layAmbush): the Company waits in the
   // trees by the road and falls on them when they come up it
   waylay: {map: 'woods', branches: ['ambush'], foes: () => [{kind: 'rival', n: 4, at: 'end'}],
@@ -617,6 +622,7 @@ const CLOSE = {
   wreck: {any: {held: [B('act', 'all', 'lift', 3), B('fx', 'dust', 'set'), B('say', 'npc0', 'She rolls! Off we go before they come back.'), B('npc', 0, 'end')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'npc0', 'You tried. That is more than most.')]}},
   shrine: {any: [B('act', 'cleric', 'light', 2), B('fx', 'candle', 'set'), B('say', 'lead', 'Leave it burning for the next ones.')]},
   pedlar: {ok: [B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'mid'), B('act', 'npc0', 'wave', 2), B('say', 'npc0', 'Come back when the purse is heavier!')], bad: [B('act', 'hero', 'give', 1.5), B('fx', 'coins', 'mid'), B('act', 'npc0', 'wave', 2), B('say', 'other', 'Robbed in broad daylight, and smiling about it.')]},
+  jointcaravan: {caravan: {held: [B('act', 'npc0', 'give', 2), B('fx', 'coins', 'mid'), B('act', 'all', 'cheer', 2), B('say', 'lead', 'Good riding, all of you. Wagons on.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'npc0', 'Some of the wagons are gone. Not your lives, at least.')]}},
   waylay: {ambush: {held: [B('act', 'other', 'search', 2.5), B('fx', 'coins', 'mid'), B('act', 'all', 'cheer', 2), B('say', 'lead', 'Their purses, and the road is ours.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'They will boast about this for a year.')]}},
   poachers: {hand: [B('act', 'cleric', 'mourn', 3), B('say', 'other', 'We could have done something.')], shelter: [B('act', 'npc1', 'wave', 2), B('act', 'hero', 'salute', 1.5), B('say', 'npc1', 'Bless you, all of you.')],
     fight: {held: [B('act', 'other', 'cheer', 1.5), B('say', 'lead', 'The lord will hear of this. Let him.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'Up. The family got away, at least.')]}},
@@ -751,7 +757,7 @@ export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE
   shelter: 'SHELTER FROM THE RAIN', mud: 'A WAGON IN THE MUD', wisps: 'LIGHTS ON THE FEN', rockfall: 'ROCKFALL', toll: 'A TOLL CHAIN', escort: 'MERCHANT WAGONS', pilgrims: 'PILGRIMS',
   hurtknight: 'A WOUNDED KNIGHT', chapel: 'A ROOFLESS CHAPEL', hanged: 'THE GALLOWS CROSSROADS', wedding: 'A VILLAGE WEDDING', ford: 'THE FORD', waystone: 'CULT MARKS', rivalcamp: 'A SHARED FIRE',
   players: 'TRAVELLING PLAYERS', courier: 'A COURIER', battlefield: 'AN OLD BATTLEFIELD', defiled: 'A DEFILED SHRINE', hunter: 'A HUNTER\'S FIRE', seer: 'THE BLIND SEER', dog: 'A STRAY DOG',
-  oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID'};
+  oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID', jointcaravan: 'A CARAVAN, TWO GUILDS'};
 export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || SCENE_TITLE_MORE[id] || 'ON THE ROAD';
 /* the places' own scenes, which the Company watches in a town rather than on the road */
 export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock', 'beasthunt', 'giantboss'];      /* (a great beast's hunt at its village, a giant beyond a dungeon's lair: watched from the town or the camp, iq-m5-277) */

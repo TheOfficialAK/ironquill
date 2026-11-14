@@ -22,7 +22,7 @@
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
 import { placeById, RIVERS } from './world.js';
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
-import { SITES, DAY, HOUR } from './realm.js';
+import { SITES, DAY, HOUR, siteById } from './realm.js';
 import { seasonAt } from './calendar.js';
 import { BEDS, LODGINGS } from './hall.js';
 import { hallCondition } from './hallstage.js';
@@ -164,6 +164,63 @@ export const TOPICS = [
     keeper: L('ours|For the ones who killed {beast}? Anything you like.', 'theirs|{by} came through here with {beast}\'s head on a cart. Loud lot.'),
     house: L('ours|proud|The head is going up in the great hall. The porters are arguing about how.', 'ours|The towns have sent thanks. A whole cart of it, mostly cheese.', 'giant|The masons say they\'ve never mounted anything that big.')}
 ,
+  /* guilds together (iq-m5-291, M6.3, sim/together.js, sim/waitroom.js): a pact sworn, steady or cooling; an ally's call;
+     what was shared with an ally; the waiting room's listings; the coalition against a Nemesis */
+  {id: 'pact', feat: ['iq-m5-291'], where: 'town,hall,camp', w: .9,
+    live: g => { const T = g.realm && g.realm.together, P = T && (T.pacts || []); if (!P || !P.length) return null; const fresh = P.find(p => day(g) - p.since <= 8), cool = P.find(p => p.warm < 25);
+      const p = fresh || cool || P[0]; return {k: fresh ? 'sworn' : cool ? 'cool' : 'held', ally: p.name.replace(/^The /, 'the '), Ally: p.name}; },
+    say: L('sworn|proud|We swore a pact with {ally}. Feels like the guild grew up overnight.', 'sworn|wry|Allies. Now we have to remember their names.', 'sworn|merry|{Ally} and us, sworn. Somebody owes me a drink for that.',
+      'held|{Ally} have our backs, and we have theirs. That is the deal.', 'held|tense|If raiders come, {ally} ride for the hall. I hope they ride fast.', 'held|wry|An ally is a friend who sends a bill.',
+      'cool|grim|We keep missing {ally}\'s calls. That pact will not hold for ever.', 'cool|tense|Someone should answer {ally} before they stop asking.'),
+    ex: L(['sworn|Do we trust {ally}?', 'Enough to swear. Not enough to leave the vault open.'], ['held|What does a pact even give us?', 'Blades at the gate when we need them, and a share of the work.'],
+      ['cool|Have we let {ally} down?', 'A little. Answer the next call and they will forget it.'], ['held|wry|Do allies come to the feasts too?', 'Only if we feed them.']),
+    folk: L('sworn|They say the «G» swore a pact with {ally}.', 'held|Two guilds sworn together. The Cult will think twice.', 'cool|I heard {ally} are cross with the «G». Something about letters unanswered.'),
+    keeper: L('sworn|A pact with {ally}? Then their lot drink here on your word.', 'held|{Ally} were through here asking after the «G». Friendly sorts.'),
+    house: L('sworn|proud|The Steward has written {ally}\'s name in the big ledger. Twice, to be sure.', 'cool|The Steward frowns at every letter from {ally} that waits too long.')},
+  {id: 'ally_call', feat: ['iq-m5-291'], where: 'town,hall,camp', w: 1,
+    live: g => { const T = g.realm && g.realm.together; if (!T) return null; const C = (T.calls || []).find(c => !c.answer), H = T.cult && T.cult.by === 'both' ? T.cult : null, V = T.caravan;
+      if (H){ const P = placeById(H.place); const a = (((g.realm.rivals || {}).list || []).find(z => z.id === H.id) || {name: 'our allies'}).name.replace(/^The /, 'the '); return {k: 'hold', ally: a, Ally: a.replace(/^./, c => c.toUpperCase()), town: P ? P.name : 'the town'}; }
+      if (V) return {k: 'caravan', ally: V.name.replace(/^The /, 'the '), Ally: V.name, town: placeName(V.to) || 'the next town'};
+      if (C) return {k: 'asked', ally: C.name.replace(/^The /, 'the '), Ally: C.name, town: placeName(C.place || C.to) || 'a town'}; return null; },
+    say: L('hold|tense|The Cult is coming for {town}. We stand there with {ally}.', 'hold|grim|Two guilds against the Cult. I like those odds better.', 'hold|eager|Let them come. {town} is ours tonight.',
+      'caravan|We ride with the wagons to {town}. Eyes on the trees.', 'caravan|wry|Escorting cheese again. With {ally}, at least.', 'caravan|tense|Bandits love a slow wagon.',
+      'asked|{Ally} have asked for us. We should answer.', 'asked|wry|Allies always need something on the one day you are tired.'),
+    ex: L(['hold|Will {ally} really come?', 'They asked us. They will be there first.'], ['caravan|What is in the wagons?', 'Whatever it is, it pays us both.'], ['asked|Do we go?', 'That is the Steward\'s question to answer, and the guild\'s.']),
+    folk: L('hold|The «G» and {ally} are here to hold {town}. Sleep in your boots tonight.', 'caravan|Two guilds guarding one merchant. He must be carrying gold.'),
+    keeper: L('hold|tense|If the Cult comes tonight, I am barring the door and you are on the right side of it.', 'caravan|The merchant\'s wagons leave at first light. He paid for breakfast for all of you.'),
+    house: L('asked|A rider from {ally} came for the Steward. He has gone quiet over the letter.', 'hold|The Steward has sent the Company to hold {town} with {ally}.')},
+  {id: 'together_done', feat: ['iq-m5-291'], where: 'town,hall,camp', w: 1,
+    live: g => { const T = g.realm && g.realm.together, e = T && (T.log || []).slice().reverse().find(x => x.k === 'shared' && day(g) - x.day <= 6); if (!e) return null;
+      const w = e.what || '', k = /^Cleared|^Worked/.test(w) ? 'joint' : /^Held/.test(w) ? 'held' : /wagons/.test(w) ? 'caravan' : /hall/.test(w) && /hold|raided|Stood with/.test(w) ? 'defend' : /^Rode with/.test(w) ? 'rode' : /Hunted|Stood with/.test(w) ? 'hunt' : 'joint';
+      return {k, ally: (e.name || 'our allies').replace(/^The /, 'the '), Ally: e.name || 'Our allies'}; },
+    say: L('joint|merry|Working a dungeon beside {ally} was the easiest split I have ever done.', 'joint|wry|{Ally} found the good chest first. Next time.', 'joint|proud|Two parties, one dungeon, nobody lost. That is how it is done.',
+      'held|proud|We held the town with {ally}. The Cult ran.', 'held|grim|I never want to see that many cultists in one street again.',
+      'caravan|Every wagon in, and the fee shared. Good day.', 'caravan|wry|The merchant hugged me. I did not ask for that.',
+      'defend|proud|{Ally} rode in when the raiders came. That is what a pact is for.', 'defend|tense|Our hall, their blades, and still a close thing.',
+      'rode|eager|Their riders and ours at that gate. I would do it again.', 'hunt|proud|We hunted with {ally}. Good aim, that lot.', 'hunt|wry|{Ally} talked the whole way to the beast and the whole way home.'),
+    ex: L(['joint|Would you go in with {ally} again?', 'Any day. They split fair.'], ['held|Did you see {ally}\'s captain on the barricade?', 'Saw her lose a helmet and keep fighting.'],
+      ['defend|Would they have held without us?', 'Would we have held without them? That is the better question.'], ['hunt|Who did the most harm, us or them?', 'Ask me after a drink.']),
+    folk: L('held|They say two guilds held the town against the Cult. Side by side.', 'joint|The «G» went into the old dungeon with {ally} and came out laughing.', 'caravan|The merchant cannot stop talking about the two guilds who rode with his wagons.'),
+    keeper: L('held|Anything for the guilds who held the town. Pick a table.', 'joint|{Ally} were in earlier. Toasted the «G», would you believe.'),
+    house: L('defend|The household has sent a ham to {ally} for coming to the gate.', 'joint|The Steward split the takings with {ally}\'s clerk to the last copper.')},
+  {id: 'waiting_room', feat: ['iq-m5-291'], where: 'town,hall,camp', w: .8,
+    live: g => { const T = g.realm && g.realm.together, L = T && (T.room || []).filter(x => x.host !== 'us'); if (!L || !L.length) return null; const x = L[0];
+      const hn = (x.name || 'another guild').replace(/^The /, 'the '); return {k: x.k === 'hunt' ? 'hunt' : 'joint', host: hn, Host: hn.replace(/^./, c => c.toUpperCase()), place: x.k === 'hunt' ? (placeName(x.at) || 'the wilds') : ((siteById(x.site) || {}).name || 'a dungeon')}; },
+    say: L('hunt|eager|{Host} are hunting a beast near {place}. There is room in the party.', 'hunt|wry|{Host} want help with a beast. Of course they do.', 'joint|{Host} want company in {place}. Could be worth it.',
+      'joint|tense|A joint run in {place}. More hands, smaller split.'),
+    ex: L(['hunt|Do we join {host}?', 'If we can be there in time. The waiting room says when they ride.'], ['joint|Split by heads, they say?', 'By heads. Bring more heads.']),
+    folk: L('hunt|{Host} are gathering guilds to hunt a beast. Talk of nothing else at the tavern.'), keeper: L('joint|{Host} left a note on the board: room for one more party in {place}.'),
+    house: L('hunt|The Steward has a list of who is going after the beast with {host}. It is getting long.')},
+  {id: 'coalition', feat: ['iq-m5-291'], where: 'town,hall,camp', w: .8,
+    live: g => { const T = g.realm && g.realm.together; if (!T) return null; const R = ((g.realm.rivals || {}).list || []), N = R.find(q => q.alive && !q.cult && (q.stand || 0) <= -60);
+      const broke = (T.log || []).slice().reverse().find(e => e.k === 'coalition' && day(g) - e.day <= 8);
+      const fw = f => f.replace(/^The /, 'the '); if (broke) return {k: T.coal && T.coal.id === broke.id ? 'won' : 'broken', foe: fw(broke.name || 'them'), Foe: fw(broke.name || 'them').replace(/^./, c => c.toUpperCase())};
+      if (N && (g.realm.rank === 'A' || g.realm.rank === 'S')) return {k: 'feud', foe: fw(N.name), Foe: fw(N.name).replace(/^./, c => c.toUpperCase())}; return null; },
+    say: L('feud|grim|{Foe} will not stop until someone stops them.', 'feud|tense|Every friend we have would ride against {foe}. Maybe it is time.', 'won|proud|One win against {foe}. One more and it is over.',
+      'won|eager|Their gate went down quicker the second time I pictured it.', 'broken|proud|{Foe} are finished as a threat. Took a coalition, but it is done.', 'broken|wry|Long truce with {foe}. I will believe it when I see it.'),
+    ex: L(['feud|Could we break {foe}?', 'Not alone. With our allies beside us, perhaps.'], ['broken|Will {foe} keep the truce?', 'They have fewer heroes to break it with now.']),
+    folk: L('broken|They say the «G» and its friends broke {foe} at their own gate.', 'feud|{Foe} hate the «G». Everyone knows it.'), keeper: L('broken|The roads are quieter since {foe} were humbled. Good for trade.'),
+    house: L('feud|tense|The gate wardens double the watch whenever {foe} are spoken of.', 'broken|The Steward slept a whole night through, he says, for the first time in weeks.')},
   {id: 'beast_rank', feat: ['iq-m5-289'], where: 'town,hall,camp', w: .9,
     live: g => { const K = g.realm && g.realm.beasts && g.realm.beasts.lastRank; if (!K || day(g) - K.day > 8 || !(K.top || []).length) return null; const w = K.top[0];
       return {k: !K.won ? 'lost' : w.ours ? 'top' : 'theirs', hero: w.name.split(' ')[0], by: w.ours ? '' : (w.guild || 'another guild').replace(/^The /, 'the '), beast: K.what, healer: K.heal ? K.heal.name.split(' ')[0] : ''}; },
@@ -908,6 +965,7 @@ export const FEATURES = {
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
+  'iq-m5-291': {what: 'guilds together: a pact sworn, held or cooling, an ally\'s call, what was shared with an ally (a joint run, a town held, a caravan, the hall defended, a raid ridden, a hunt), the waiting room\'s listings, the coalition against a Nemesis', topics: ['pact', 'ally_call', 'together_done', 'waiting_room', 'coalition'], wall: ['pact_offer', 'pact_sworn', 'pact_broken', 'held_town', 'caravan_done', 'coalition']},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
   'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it, the insurers paying back, a relic ransomed home, a sellsword band hired and riding; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table', 'war_insure', 'war_ransom', 'war_sellswords'], wall: ['raided_by', 'beat_raid']},
   'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true}
@@ -934,7 +992,7 @@ export const SAMPLES = {
   tenant_news: [{site: 'the Sunken Crypt', k: 'wrong'}, {site: 'the Sunken Crypt', k: 'heard'}],
   road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),
   comm_deed: [{k: 'deed'}],
-  beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
+  beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
   afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),
   epic_waits: [{story: true, season: false}], epic_trailhead: [{place: 'Cragfoot'}], epic_journey: [{road: 'the Greenway'}], epic_larkspire: [{}], epic_makers: [{item: 'The Bow That Sings'}], epic_skyiron: [{k: 'piece'}], epic_runner: [{}], epic_joining: [{name: 'Maud Ferrers'}],
   refill: [{site: 'the Sunken Crypt', coming: true}], tale: [{site: 'the Sunken Crypt', wrong: 'worse'}, {site: 'the Sunken Crypt', wrong: 'better'}, {site: 'the Sunken Crypt', wrong: null}],

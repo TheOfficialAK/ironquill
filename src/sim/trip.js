@@ -49,6 +49,8 @@ import { takeLarder } from './campnight.js';
 import { gearHold, readyWord, smithDetour, wearHour, mendSpot, wornEnough } from './wear.js';      // worn gear mended before the next contract (iq-m5-067j)      // others met inside a dungeon (iq-m5-067)      // a cartographer's survey of the site (Treasury II, K1)
 import { planSet, questSetAt } from './sets.js';      // item sets (iq-m5-217)
 import { huntDest, huntSetOut, huntBegin, huntEnd, giantAfter, giantBegin, beastName, BEAST } from './beasts.js';      // the great beasts (iq-m5-277, M6.2)
+import { holdFor } from './together.js';      // a town held with an ally against the Cult: the Company waits there for the night (iq-m5-291)
+import { jointDepart, jointDone } from './waitroom.js';      // a joint run: the partner's party planned to be inside when the Company arrives (iq-m5-291)
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 export const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -336,6 +338,7 @@ export function tripStep(g){
     // a scene of the place still playing (a shift down the deep seam, the Long Hunt out in the snow, iq-m5-043): the
     // Company waits for those in it to come back before it sets out (they come and go together)
     { const until = sceneHold(g, T); if (until){ T.readyAt = Math.max(T.readyAt || 0, until); noteWait(g, pickWait(g)); return null; } }
+    { const H = holdFor(g, T); if (H){ T.readyAt = Math.max(T.readyAt || 0, H.until); T.why = H.why; return null; } }      // a town to hold beside an ally that night (sim/together.js)
     // held for its gear (below): once every member's gear is fit to fight it sets out, even when the pace of the mending
     // quickened since (a master hired, the hall's forge at work): light wear never holds (iq-m5-092)
     if (T && T.gearWait && g.clock < T.readyAt && T.readyAt <= T.gearWait + 1 && !gearHold(g, T.party || [])) T.readyAt = g.clock;
@@ -411,6 +414,7 @@ export function tripStep(g){
     if (place === 'hall') noteLeft(g);      // (for the talk: how long the Company is away, iq-m5-202)
     R.trip = {phase: 'out', kind: 'contract', why: pick && dest ? 'your pick' : sWhy, quest: (pick && pick.quest) || (sn0 && sn0.quest) || null, from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);
+    { const J = jointDepart(g, site.id, end); if (J){ R.trip.joint = J.L.n; R.trip.jointWith = J.q.id; } }      // a joint run: the partner's party at the mouth when the Company arrives (sim/waitroom.js)
     { const st = R.sites[site.id] || {}, q = !!(qsite || R.trip.quest || questOpts(g, site) || arcSites(g).includes(site.id)), Hh = heatFor(g, site, R.trip.seed, floorsOf(site), {quest: q, first: !st.clears});      // the Heat dial (sim/heat.js, iq-m5-203): the Steward applies it to ordinary contracts
       if (Hh.n || Hh.why) R.trip.heat = Hh; }
     if (surveyOn(g, site.id)) R.trip.mods.survey = true;      // the first traps of each floor known, the lair read surer (sim/scholars.js, sim/run.js)
@@ -476,6 +480,7 @@ export function tripBack(g){
   const resc = R.rescueHours || 0; R.rescueHours = 0;      // the hours before the bearers found them (sim/guild.js rescue)
   Object.assign(T, {phase: 'home', place: site.id, campAt: g.clock, readyAt: g.clock + (campH*(1 - relicPower(g, 'rest')) + resc)*HOUR, why: `camps at ${site.name}`, events: [], mods: {}});
   delete T.smithGo; delete T.smith; delete T.gearWait;
+  if (T.joint){ const q = ((R.rivals || {}).list || []).find(z => z.id === T.jointWith); if (q && q.trip && q.trip.joint === T.joint) jointDone(g, q, site.name, !!((R.sites[site.id] || {}).wonAt === g.clock)); delete T.joint; delete T.jointWith; }      // (a joint run settled without a meeting, as time away settles it: still shared)
   { const st = R.sites[site.id]; giantAfter(g, T, site, !!(st && st.wonAt === g.clock)); }      // something greater beyond the lair, now and then (sim/beasts.js, iq-m5-277)
   wearHour(g);      // the camp's mending pace from now (the contract's end reckoned it at the dungeon's slow pace; iq-m5-092)
   // a very hard fight: the Steward may break camp for a smith close by (sim/wear.js smithDetour, iq-m5-069), when going

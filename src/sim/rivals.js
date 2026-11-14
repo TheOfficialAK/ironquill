@@ -283,6 +283,7 @@ export const ambushFor = g => { const A = g.realm && g.realm.ambush; return A &&
 export function ambushWhyNot(g, q){
   if (!q || !q.alive) return 'That guild is no more.'; if (q.cult) return null;
   if ((q.heroes || []).length < AMBUSH.minHeroes) return 'They have too few heroes left to send a party out.';
+  if (((g.realm.together || {}).pacts || []).some(p => p.id === q.id)) return 'They are sworn allies of the «G»: end the pact before laying an ambush for them.';      // (a pact, iq-m5-291)
   const A = ambushFor(g); if (A && A.id === q.id) return 'An ambush is already laid for them.';
   if (!((g.company && g.company.members) || []).some(n => g.heroes[n])) return 'The guild has no Company to lay it.';
   return null; }

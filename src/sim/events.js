@@ -20,6 +20,7 @@ import { touchRival, ambushFor, ambushAfter, ambushParty, AMBUSH } from './rival
 import { houseOf } from './houses.js';
 import { openBy } from './changes.js';      // something on the road or a rumour opens a transient dungeon (iq-m5-054)
 import { rng, hashSeed } from './rng.js';
+import { caravanFor, caravanDone } from './together.js';      // a caravan escorted together (iq-m5-291)
 import { dayNo, weatherAt, rankIndex, siteById, HOUR, DAY, NODES, along } from './realm.js';
 const ptOf = P => !P ? null : P.x != null ? [P.x, P.y] : NODES[P.node] || null;
 import { placeById, REGIONS, regionsAt } from './world.js';
@@ -249,6 +250,12 @@ const POACH = {
    director; roadEvents springs it on the Company's next journey. Played on the combat engine against that guild's heroes */
 ev({id: 'waylay', at: 'road', w: 0, cool: 0, need: () => false, say: 'Here they come. On my word.', fight: true,
   pick: (c, r) => ({hero: bestFor(c, {who: ['ranger', 'knight'], trait: ['vigilant', 'brave']}, r), branch: 'ambush', text: 'AMBUSH! The Company lies in wait on the road to {dest} for a party of {rival}.', fx: {}, luck: 0})});
+// a caravan escorted together with an ally (iq-m5-291, the M6 design's 14A; sim/together.js): never chosen by the road's
+// dice, only staged on the journey the Company makes to the caravan's town; the bandits who come for the wagons are fought
+// with the ally's riders beside the Company
+ev({id: 'jointcaravan', at: 'road', w: 0, cool: 0, need: () => false, say: 'Wagons in the middle. Riders on the flanks.', fight: true,
+  pick: (c, r) => ({hero: bestFor(c, {who: ['ranger', 'knight'], trait: ['vigilant', 'brave']}, r), branch: 'caravan', text: 'The Company and {rival} ride with a merchant\'s wagons towards {dest}, and on the long stretch through the trees bandits come for them.', fx: {detour: .5}, luck: 0,
+    fightWon: {text: ' Side by side the two guilds beat them off without losing a wagon; the merchant pays both guilds well, and {rival} drink to the «G» that night.', fx: {gold: 2.4, renown: 1}}})});
 const RIVAL_MEET = {rivalblock: 'Blocked the Company on the road.', rivalcamp: 'Shared a fire with the Company on the road.', rivals: 'Crossed paths with the Company.', waylay: 'Ambushed on the road by the Company.'};
 const WAYLAY = {won: 'AMBUSH! The Company lay in wait in the trees on the road to {dest} and fell on a party of {rival}. They broke and ran, leaving their purses behind. {rival} will not forget it, the other guilds hear of it, and {house} frowns on a feud fought on its roads.',
   betrayed: 'AMBUSH! The Company lay in wait on the road to {dest} and fell on a party of {rival}, who had counted the guild as friends. They broke and ran. Nobody sings of it: the realm thinks the guild betrayed them.',
@@ -415,6 +422,10 @@ export function roadEvents(g, dest, leg, party, path){
   const T = c.D.tension, chance = clamp((.5 + T.road*.25)*phase(g), .25, .92), out = [];
   const add = e => { mark(c, e); c.hero = null; const res = resolve(c, e, r); out.push({id: e.id, at: .2 + r()*.6, res, detour: (res.fx && res.fx.detour) || 0}); };
   // an ambush the guild laid for a rival guild (sim/rivals.js): sprung on this journey, the first thing on the road
+  // a caravan escorted together (iq-m5-291, sim/together.js): staged on this journey from its own stream
+  { const CV = leg === 'out' && c.party.length ? caravanFor(g, (g.realm.trip || {}).place || 'hall', dest.id) : null;
+    if (CV){ const rr = rng(hashSeed('jointcaravan', g.realm.seed, g.clock | 0, dest.id)), E = eventById('jointcaravan'); c.rival = CV.q; mark(c, E); const res = resolve(c, E, rr); c.rival = null;
+      out.push({id: 'jointcaravan', at: .35 + rr()*.3, res, detour: 0, caravan: true, allies: {id: CV.q.id, name: CV.q.name, heroes: CV.heroes}, rivalId: CV.q.id}); } }
   { const A = ambushFor(g), q = A && RIV(g).find(z => z.id === A.id); if (A && q && c.party.length && (q.heroes || []).length >= AMBUSH.minHeroes){ g.realm.ambush = null; c.rival = q; if (site && houseOf(site)) c.houseKey0 = houseOf(site);
       const E = eventById('waylay'); mark(c, E); const res = resolve(c, E, r); res.foeK = ambushParty(g, q, Math.max(1, Math.round(c.party.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/c.party.length))).foeK;
       out.push({id: 'waylay', at: .25 + r()*.2, res, detour: 0, waylay: {id: q.id}}); } }
@@ -508,12 +519,14 @@ function stageScenes(g, out, c, dest, r){
     const id = e.id, S = sceneSpec(id); if (!S || TEXT_ONLY.has(id)) return;
     const E = id.startsWith('arc:') ? null : eventById(id), res = e.res, hero = res.hero && c.party.includes(res.hero) ? res.hero : c.party[0];
     const party = c.party.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), gear: JSON.parse(JSON.stringify(h.gear || {})), traits: (h.traits || []).slice(),
-      acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), rare: rareFor(g, h)}; });
+      acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), rare: rareFor(g, h)}; })
+      .concat(e.allies ? e.allies.heroes.map(h => Object.assign({}, h, {ally: e.allies.id, gear: {}})) : []);      // an ally's riders beside the Company (a caravan escorted together, iq-m5-291)
     const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0) / party.length));
     const branch = res.branch != null ? res.branch : E && Array.isArray(E.out) ? E.out.findIndex(([, q]) => q.text === res.text) : null;
     const sc = {luck: res.luck, branch: branch != null && branch !== -1 ? branch : null, grade: site ? site.grade : Math.max(1, Math.min(8, Math.round(level/12))), cult: c.cultOut};
+    const rv0 = c.rival; if (e.allies){ const q = RIV(g).find(z => z.id === e.allies.id); if (q) c.rival = q; }      // (the ally names the scene's {rival})
     const v = varsFor(g, c, res, r, {dest: dest.name}), rv = c.rival;
-    e.vars = {hero, cleric: v.cleric, dest: dest.name, house: v.house, rival: v.rival}; e.houseKey = c.houseKey; e.rivalId = rv ? rv.id : null;
+    e.vars = {hero, cleric: v.cleric, dest: dest.name, house: v.house, rival: v.rival}; e.houseKey = c.houseKey; e.rivalId = rv ? rv.id : null; if (e.allies) c.rival = rv0;
     if (e.ferry) Object.assign(e.vars, {ferry: e.ferry.name, river: e.ferry.river});      // the map's own ferry (iq-m5-216)
     if (e.near) e.vars.near = e.near;      // the bridge being mended, or mended (iq-m5-216)
     const o = {seed: hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), id, map: e.water ? (e.quay ? 'quay' : e.water === 'sea' ? 'shipdeck' : 'riverdeck') : S.map, land: Object.assign({terrain: c.terrain, region: c.region}, e.ferry ? {ferry: e.ferry} : null, e.water ? {water: e.water} : null), level, ...(e.water ? {afloat: e.water} : {}), party, hpStart: Object.assign({}, hpStart),
@@ -578,6 +591,7 @@ export function fireRoad(g, T, e){
   // who was hurt; read only by the view
   e.card = {text, gold: g.gold - g0, renown: (g.realm.renown || 0) - rn0, mood: party.length ? (party.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0) - md0)/party.length : 0, draughts: (((g.town || {}).draughts) || 0) - dr0,
     hurt: Object.entries(res.hpOf || {}).filter(([, f]) => f < .8).map(([n]) => n), detour: Math.round((e.detour || (res.fx && res.fx.detour) || 0)*10)/10, luck: res.luck || 0, lost: e.won === false, dest: destName};
+  if (e.caravan) caravanDone(g, e.won !== false);      // the caravan in, or not: the fee, the pact warmed (sim/together.js, iq-m5-291)
   if (e.won === false && !e.water) robPack(g, hashSeed('robbed', T.start | 0, e.id || e.k));      // (on the water nothing goes over the side for good, iq-m5-256: they take only coin)      // beaten on the road: they lose some of the pack too (sim/pack.js)
   if (e.waylay){ const q = RIV(g).find(z => z.id === e.waylay.id); if (q) ambushAfter(g, q, e.won !== false); }
   // a rockfall, a chapel's loose flag, an old battlefield, a rumour on the road: now and then it opens a dungeon nearby

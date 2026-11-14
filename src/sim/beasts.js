@@ -25,6 +25,7 @@
    Hard but fair: nobody is lost; a hunt lost costs wounds of hours, mood and time. Seeded: each day's and hour's own stream,
    so the same guild gives the same beasts. Saves: g.realm.beasts starts empty and fills in as the guild reaches rank D. */
 import { rng, hashSeed } from './rng.js';
+import { whole } from './numfmt.js';
 import { DAY, HOUR, dayNo, rankIndex, renownFor, rankUp, siteById, gainXp, xpNeed, perLevel, weatherAt, capRarity, powerCap } from './realm.js';
 import { kindFor } from './forge.js';
 import { REGIONS, PLACES, placeById, nearRegion } from './world.js';
@@ -49,6 +50,8 @@ import { bossSpec } from './monsters.js';
 import { markDeed } from './deeds.js';
 import { fixFame } from './fame.js';
 import { fixEnd } from './endgame.js';
+import { postHunt } from './waitroom.js';      // a rival's hunt waits in the Party Finder's waiting room before it sets out (iq-m5-291, 8c)
+import { huntAllies, shareWith } from './together.js';      // allies at the guild's hunts (iq-m5-291, 13A)
 
 /* the knobs (rough on purpose: the band, never a number) */
 export const BEAST = {
@@ -122,7 +125,7 @@ function spawn(g, day, r){
 }
 function roamDay(g, b, day, r){
   const t = g.clock || 0;
-  if (b.hunted) return;      // brought to bay: it waits for the hunters (choice 10)
+  if (b.hunted || b.claim) return;      // brought to bay: it waits for the hunters (choice 10; a rival's hunt in the waiting room too, iq-m5-291)
   if (b.phase === 'journey'){ if (t < b.t1) return; b.phase = 'roam'; b.region = b.dest; b.since = day; b.stay = r.int(BEAST.stay[0], BEAST.stay[1]); b.next = day + r.int(BEAST.hop[0], BEAST.hop[1]); b.offered = 0;
     feed(g, `${cap(beastName(b))} has come into ${rgn(b.region)}, near ${(placeById(b.near) || {}).name || 'the roads'}.`, {beast: b.id, bad: true}); return; }
   // its haunt: a farmstead burned, now and then a village fallen on (watched from the realm card)
@@ -140,22 +143,30 @@ function roamDay(g, b, day, r){
   if (day >= b.next){ const H1 = haunt(b.region, r), p = beastPt(g, b); Object.assign(b, {from: p, to: H1.pt, near: H1.near, t0: t, t1: t + .5*DAY, next: day + r.int(BEAST.hop[0], BEAST.hop[1])}); b.trail.push(H1.pt.slice()); if (b.trail.length > 10) b.trail.shift(); }
 }
 /* the realm's other guilds (8b): only after about two weeks, or once you let it go; about one hunt in four brings it down */
-export const rivalsMay = (g, b) => b.tier !== 'great' && !b.hunted && (b.passed || dayNo(g) - b.born >= BEAST.rivalAfter);
+export const rivalsMay = (g, b) => b.tier !== 'great' && !b.hunted && !b.claim && (b.passed || dayNo(g) - b.born >= BEAST.rivalAfter);
 function rivalDay(g, b, day, r){
   if (!rivalsMay(g, b) || r() >= BEAST.rivalTry) return;
   const L = ((g.realm.rivals || {}).list || []).filter(q => q.alive && !q.cult && (q.heroes || []).length && rankIndex(q.rank || 'F') >= rankIndex(TIERS[b.tier].rank) - 1);
-  if (!L.length) return; const q = r.pick(L), won = r() < BEAST.rivalWin, heroes = (q.heroes || []).slice().sort((a, c) => (c.lv || 1) - (a.lv || 1)).slice(0, 4);
-  b.tries++; const lead = heroes[0] || {cls: 'knight'}, nm = beastName(b);
-  noteBeyond(g, {kind: 'beasthunt', seed: hashSeed('beasthunt', b.id, day) >>> 0, beast: b.kind, rival: q.name, party: heroes.map((h, i) => ({name: h.name || `${q.name.replace(/^The /, '')} ${['captain', 'blade', 'archer', 'sister'][i]}`, cls: h.cls, lv: h.lv || 1})),
+  if (!L.length) return; const q = r.pick(L);
+  // the waiting room (iq-m5-291, 8c): from rank D the rival posts its hunt and sets out a day or so later, so the guild may
+  // join it (sim/waitroom.js); settled then by rivalKill, with the same odds when nobody of the guild's comes
+  if (postHunt(g, b, q, r)){ b.tries++; return; }
+  b.tries++; rivalKill(g, b, q, r() < BEAST.rivalWin, day, r); }
+/* a rival's hunt settled: driven off, or a kill (gone, and its kind back wiser, unless the guild took part: o.helped) */
+export function rivalKill(g, b, q, won, day, r, o){
+  o = o || {}; const heroes = (q.heroes || []).slice().sort((a, c) => (c.lv || 1) - (a.lv || 1)).slice(0, 4);
+  const lead = heroes[0] || {cls: 'knight'}, nm = beastName(b);
+  if (!o.helped) noteBeyond(g, {kind: 'beasthunt', seed: hashSeed('beasthunt', b.id, day) >>> 0, beast: b.kind, rival: q.name, party: heroes.map((h, i) => ({name: h.name || `${q.name.replace(/^The /, '')} ${['captain', 'blade', 'archer', 'sister'][i]}`, cls: h.cls, lv: h.lv || 1})),
     lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: {terrain: 'farm', region: b.region}, where: (placeById(b.near) || {}).name || rgn(b.region), sub: `${q.name} hunt ${KINDS[b.kind].name}`,
     line: won ? `${q.name} brought down ${KINDS[b.kind].name}.` : `${q.name} went after ${KINDS[b.kind].name} and were driven off.`});
   if (!won){ const t = `${q.name} went after ${KINDS[b.kind].name} near ${(placeById(b.near) || {}).name || 'the roads'} and were driven off, carrying their wounded.`; rivalDeed(g, q, t, false); feed(g, t, {beast: b.id}); logB(g, t); return; }
-  // a rival's kill: gone, and its kind will be back wiser (the next of it learns how this one fell)
+  // a rival's kill: gone, and its kind will be back wiser (the next of it learns how this one fell); a kill the guild had a
+  // hand in (the waiting room's hunt, o.helped) teaches its kind nothing it did not already know
   const B = fixBeasts(g), ans = CLS_ANSWER[lead.cls] || 'melee', kn = B.kinds[b.kind] || (B.kinds[b.kind] = {});
-  kn.learned = Math.min(3, (kn.learned || 0) + 1); kn.answer = ans; kn.lost = (kn.lost || 0) + 1;
-  b.gone = {day, by: q.name, rival: q.id}; B.pending = b.kind; B.next = day + r.int(BEAST.every[0], BEAST.every[1]); B.slain.push({day, kind: b.kind, name: KINDS[b.kind].name, by: q.name});
+  if (!o.helped){ kn.learned = Math.min(3, (kn.learned || 0) + 1); kn.answer = ans; kn.lost = (kn.lost || 0) + 1; }
+  b.gone = {day, by: q.name, rival: q.id}; B.pending = o.helped ? null : b.kind; B.next = day + r.int(BEAST.every[0], BEAST.every[1]); B.slain.push({day, kind: b.kind, name: KINDS[b.kind].name, by: q.name});
   q.renown = (q.renown || 0) + Math.round(renownFor({grade: TIERS[b.tier].grade, floors: 1}, {won: true, floors: 1, stats: {}}, false)*BEAST.renown);
-  const t = `${q.name} have brought down ${nm} near ${(placeById(b.near) || {}).name || 'the roads'}. Its kind will not forget how it fell.`; rivalDeed(g, q, t, false); feed(g, t, {beast: b.id, bad: true}); logB(g, t); }
+  const t = `${q.name} have brought down ${nm} near ${(placeById(b.near) || {}).name || 'the roads'}.${o.helped ? '' : ' Its kind will not forget how it fell.'}`; rivalDeed(g, q, t, false); feed(g, t, {beast: b.id, bad: true}); logB(g, t); }
 
 /* ------------------------------------------------------------------ the card: the Company's first chance */
 const avgLv = (g, names) => names.length ? names.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/names.length : 1;
@@ -180,7 +191,7 @@ export function beastsHour(g){
   if (B.ask || B.hunt) return;
   const T = R.trip; if (!T || T.phase !== 'home' || T.hunt) return;
   const names = fieldNames(g, T); if (names.length < 3) return;
-  for (const b of B.list){ if (b.gone || b.offered || b.hunted || !tierOpen(g, b.tier)) continue;
+  for (const b of B.list){ if (b.gone || b.offered || b.hunted || b.claim || !tierOpen(g, b.tier)) continue;
     const path = pathBetween(T.place || 'hall', b.near, g), h = path ? legHours(g, path) : 999; if (h > BEAST.offer) continue;
     const S = stewardCall(g, b, names); b.offered = day;
     B.ask = {id: b.id, at: t, until: t + BEAST.ask*DAY, hours: Math.round(h), def: S.call, why: S.why, from: T.place || 'hall'};
@@ -216,18 +227,23 @@ export function squadsWait(g, called, dest, until){ for (const s of called || []
    village): the squads called, and when the fight can begin (the last of them there) */
 export function huntSetOut(g, dest, at, room){ const B = fixBeasts(g), H = B.hunt; if (!H) return null;
   H.called = H.squads ? callSquads(g, dest, at + 12*HOUR, room) : []; H.dest = dest;
-  H.start = Math.max(at, ...H.called.map(s => { const q = fixSquads(g).list.find(z => z.id === s.id); return q && q.trip ? q.trip.arrive : at; }));
+  H.start = Math.max(at, H.start0 || 0, ...H.called.map(s => { const q = fixSquads(g).list.find(z => z.id === s.id); return q && q.trip ? q.trip.arrive : at; }));
+  // allies (iq-m5-291, 13A): each ally that can be at the village in time sends its best; a hunt joined from the waiting
+  // room has its host's party already
+  { const left = room - H.called.reduce((a, s) => a + s.names.length, 0) - (H.allies || []).reduce((a, x) => a + x.heroes.length, 0);
+    if (left >= 2) H.allies = (H.allies || []).concat(huntAllies(g, dest, H.start, left).filter(x => !(H.allies || []).some(y => y.id === x.id))); }
   squadsWait(g, H.called, dest, H.start + HOUR); return H; }
 /* the fight begins where the Company has arrived (sim/trip.js): settled now from its seed; T.hunt holds it while it plays */
 export function huntBegin(g, T, o0){
   const B = fixBeasts(g), H = B.hunt, b = H && beastById(g, H.id); if (!b || b.gone){ if (B) B.hunt = null; return null; }
   const K = KINDS[b.kind], names = fieldNames(g, T), sq = (H.called || []).flatMap(s => s.names).filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !names.includes(n)).slice(0, BEAST.most - names.length);
   const all = names.concat(sq), seed = hashSeed('beasthuntscene', g.realm.seed, b.id, (g.clock || 0) | 0) >>> 0, r = rng(seed), field = r.pick(K.fields), P = placeById(b.near);
-  const o = {seed, id: 'beasthunt', map: field, land: {terrain: (P && P.kind === 'mining') ? 'ash' : 'farm', region: b.region, wx: weatherAt(g).k, beast: b.kind}, level: TIERS[b.tier].lv, party: partyOf(g, all), luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true,
+  const allied = (H.allies || []).flatMap(x => x.heroes.map(h => Object.assign({}, h, {ally: x.id}))).slice(0, Math.max(0, BEAST.most - all.length));      // (allies beside the Company, iq-m5-291)
+  const o = {seed, id: 'beasthunt', map: field, land: {terrain: (P && P.kind === 'mining') ? 'ash' : 'farm', region: b.region, wx: weatherAt(g).k, beast: b.kind}, level: TIERS[b.tier].lv, party: partyOf(g, all).concat(allied), luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true,
     foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember}}], vars: {hero: all[0], dest: P ? P.name : 'the wilds', beast: KINDS[b.kind].name},
     title: TIERS[b.tier].word === 'THE GREAT BEAST' ? 'THE GREAT BEAST AT BAY' : 'A GREAT BEAST AT BAY', sub: `${cap(beastName(b))}, near ${P ? P.name : 'the roads'}`, place: b.near, logTitle: `The hunt for ${beastName(b)}.`, ...(o0 || {})};
   const res = resolveScene(o).result, t = g.clock || 0;
-  T.hunt = {k: 'beast', id: b.id, o, time: res.time, at: t, end: t + res.time, res: {hp: res.hp, downed: res.downed, lost: res.lost, slain: res.slain, bt: res.bt, fellBack: res.fellBack}, names: all, squads: (H.called || []).map(s => s.id)};
+  T.hunt = {k: 'beast', id: b.id, o, time: res.time, at: t, end: t + res.time, res: {hp: res.hp, downed: res.downed, lost: res.lost, slain: res.slain, bt: res.bt, fellBack: res.fellBack}, names: all, squads: (H.called || []).map(s => s.id), allies: (H.allies || []).length ? {list: H.allies.map(x => ({id: x.id, name: x.name, n: x.heroes.length})), heroes: allied} : null, host: H.host || null};
   T.readyAt = Math.max(T.readyAt || 0, T.hunt.end + HOUR); T.why = `hunts ${beastName(b)}`;
   return T.hunt; }
 /* the hunt or the giant fight under way, for the views (main.js sceneView): {e: {scene: {o, time}}, at, place} */
@@ -249,7 +265,8 @@ export function huntEnd(g, T){
    calling, and the best healer a lesser piece; a winner of another guild takes theirs home (the feed and the wall say so).
    Never XP or renown; one piece more a hunt, at the beast's level (a contract's pace). From the fight's own seeded stream. */
 export const RANK_PRIZE = {top: 5, slots: ['weapon', 'chest', 'helm', 'offhand', 'gloves', 'boots'], heal: 'epi', keep: 30};
-const guildOf = (g, H, n) => g.heroes[n] ? '«G»' : H.allies && (H.allies.heroes || []).some(h => h.name === n) ? H.allies.name : null;
+const allyOf = (H, n) => { const A = H.allies, h = A && (A.heroes || []).find(z => z.name === n); if (!h) return null; const id = h.ally != null ? h.ally : A.id; return {id, name: A.name || ((A.list || []).find(x => x.id === id) || {}).name || null}; };      /* (one allied guild beside a giant; several at a hunt, iq-m5-291) */
+const guildOf = (g, H, n) => g.heroes[n] ? '«G»' : (allyOf(H, n) || {}).name || null;
 const clsOf = (g, H, n) => g.heroes[n] ? g.heroes[n].cls : ((H.allies && (H.allies.heroes || []).find(h => h.name === n)) || {}).cls || 'knight';
 const lvOf = (g, H, n) => g.heroes[n] ? g.heroes[n].lv || 1 : ((H.allies && (H.allies.heroes || []).find(h => h.name === n)) || {}).lv || 1;
 function rankPiece(g, H, n, rar, lv, r){ const cls = clsOf(g, H, n), slot = r.pick(RANK_PRIZE.slots.filter(sl => sl !== 'offhand' || !['ranger', 'berserker', 'mage'].includes(cls)));
@@ -273,7 +290,7 @@ export function rankPrize(g, H, won){
   const tag = x => x.ours ? x.name : `${x.name} of ${x.guild || 'another guild'}`;
   const t = `${cap(what)}: most harm done by ${top.map(tag).join(', ')}.${out.prize ? ` ${tag(top[0])} wins ${out.prize.name}${out.prize.ours ? '' : ', and takes it home'}.` : ''}${heal ? ` Best healer: ${tag(heal)}${out.healPrize ? `, who wins ${out.healPrize.name}` : ''}.` : ''}`;
   feed(g, t, {beast: b ? b.id : null, good: won && top[0].ours});
-  if (out.prize && !out.prize.ours && H.allies){ const q = ((g.realm.rivals || {}).list || []).find(z => z.id === H.allies.id);
+  if (out.prize && !out.prize.ours && H.allies){ const q = ((g.realm.rivals || {}).list || []).find(z => z.id === (allyOf(H, top[0].name) || {}).id);
     if (q){ rivalDeed(g, q, `${top[0].name} of ${q.name} did the most harm to ${what} beside the «G», and won ${out.prize.name}.`, false); rivalSays(g, q, 'beast_top', {hero: top[0].name.split(' ')[0], beast: what}, rng(hashSeed('beastrankwall', g.realm.seed, day))); } }
   // the Company's placings, kept in the Hall of Fame (sim/fame.js; drawn by view/collectsheet.js)
   const F = fixFame(g), mine = top.map((x, i) => x.ours ? [x.name, i + 1] : null).filter(Boolean);
@@ -283,19 +300,33 @@ export function rankPrize(g, H, won){
 function beastEnd(g, H, won, res){
   const B = fixBeasts(g), b = beastById(g, H.id); B.hunt = null; if (!b) return null; const K = KINDS[b.kind], day = dayNo(g), P = placeById(b.near), nm = beastName(b);
   b.hunted = false;
+  // allies beside the Company (iq-m5-291): each thanked, the pact warmed; the head to the guild whose heroes did the most
+  // harm, the gold shared by heads (8c, the recommended answer to the user's question 4)
+  const A = H.allies, aN = A ? (A.heroes || []).length : 0, heads = (H.names || []).length/Math.max(1, (H.names || []).length + aN);
+  if (A) for (const x of A.list || []) shareWith(g, x.id, won ? `Hunted ${K.name} beside the «G» and saw it fall.` : `Hunted ${K.name} beside the «G»; it drove them off.`, {record: {kind: 'hunt', beast: K.name, won}});
   if (!won){ b.remember++; b.offered = day; const t = res.fellBack || res.lost ? `The hunt for ${nm} is lost: the Company fell back near ${P ? P.name : 'its haunt'}, carrying its fallen. It heals, and it will remember them.` : `${cap(nm)} broke away, bleeding, before the Company could finish it. It will heal, and remember.`;
     feed(g, t, {beast: b.id, bad: true}); logB(g, t); return {won: false, text: t}; }
-  const gr = TIERS[b.tier].grade, rn = Math.round(renownFor({grade: gr, floors: 1}, {won: true, floors: 1, stats: {}}, false)*BEAST.renown), R = g.realm;
+  if (A && aN){ const dealt = ((res.bt && res.bt.rank) || {}).dealt || [], mine = dealt.filter(([n]) => g.heroes[n]).reduce((a, x) => a + x[1], 0), theirs = dealt.filter(([n]) => !g.heroes[n]).reduce((a, x) => a + x[1], 0);
+    if (theirs > mine && b.tier !== 'great'){ const top = dealt.find(([n]) => !g.heroes[n]), who = top ? allyOf(H, top[0]) : null, q = who ? ((g.realm.rivals || {}).list || []).find(z => z.id === who.id) : null;
+      const gold = Math.round(BEAST.gold*TIERS[b.tier].grade*priceScale(g)*heads); earn(g, gold, 'quests');
+      if (q){ markDeed(g, 'beast_' + b.tier); rivalKill(g, b, q, true, day, rng(hashSeed('beastrival', g.realm.seed, day, b.id)), {helped: true});
+        const t = `${q.name} take ${nm}'s head, their heroes having done the most harm; the «G»'s share of the gold is ${whole(gold)}.`; feed(g, t, {beast: b.id}); logB(g, t); return {won: true, text: t, gold}; } } }
+  return beastShare(g, b, H.names, A && aN ? heads : 1, res, null); }
+/* a kill the guild takes the head of (alone, or with others beside it: heads, its share of the gold by heads, the renown by
+   it too, never under half a kill's) */
+export function beastShare(g, b, names, heads, res, q){
+  const B = fixBeasts(g), K = KINDS[b.kind], day = dayNo(g), P = placeById(b.near), nm = beastName(b); B.hunt = null; b.hunted = false; b.claim = 0;
+  const gr = TIERS[b.tier].grade, rn = Math.round(renownFor({grade: gr, floors: 1}, {won: true, floors: 1, stats: {}}, false)*BEAST.renown*Math.max(.5, Math.min(1, heads))), R = g.realm;
   R.renown = (R.renown || 0) + rn; rankUp(g);
-  const gold = Math.round(BEAST.gold*gr*priceScale(g)); earn(g, gold, 'quests');
+  const gold = Math.round(BEAST.gold*gr*priceScale(g)*Math.min(1, heads)); earn(g, gold, 'quests');
   // the prize: one piece in the legendary band, the kind's own (its name, make, icon and look, sim/beastdata.js PRIZES)
   const PZ = PRIZES[b.kind], r = rng(hashSeed('beastprize', R.seed, b.id)), it = makeItem(r, Math.max(1, TIERS[b.tier].lv - 2), 4, 'leg', PZ ? {slot: PZ.slot, kind: PZ.kind} : null);
   it.name = PZ ? PZ.name : `${K.prize}'s ${it.base || it.name.split(' of ')[0]}`; it.beast = b.kind; if (g.nextItem != null) it.uid = 'i' + (g.nextItem++);
   goods(g, it, 'the hunt', x => addToStash(g, x));
   fixVault(g); g.trophies.push({site: 'beast:' + b.id, name: `The head of ${K.name}, brought down near ${P ? P.name : 'its haunt'}`, grade: gr, day, look: K.look, beast: b.kind});
   for (const Pl of placesIn(b.region)){ const rec = g.life && g.life.places && g.life.places[Pl.id]; if (rec) addRegard(rec, b.tier === 'lesser' ? 6 : 10); }
-  b.gone = {day, by: 'you'}; B.slain.push({day, kind: b.kind, name: K.name, by: 'you', near: P ? P.name : null, names: H.names.slice()}); B.next = day + rng(hashSeed('beastnext', R.seed, day)).int(BEAST.every[0], BEAST.every[1]);
-  markDeed(g, 'beast_' + b.tier); const F = fixFame(g); (F.beasts || (F.beasts = [])).push({day, name: K.name, near: P ? P.name : null, by: H.names.slice(0, 6)});
+  b.gone = {day, by: 'you'}; B.slain.push({day, kind: b.kind, name: K.name, by: 'you', near: P ? P.name : null, names: names.slice(), with: q ? q.name : null}); B.next = day + rng(hashSeed('beastnext', R.seed, day)).int(BEAST.every[0], BEAST.every[1]);
+  markDeed(g, 'beast_' + b.tier); const F = fixFame(g); (F.beasts || (F.beasts = [])).push({day, name: K.name, near: P ? P.name : null, by: names.slice(0, 6)});
   if (b.kind === 'dragon'){ const E = fixEnd(g); if (E) E.bossSlain = day; }
   const t = `${cap(nm)} is dead, brought down near ${P ? P.name : 'its haunt'}! Its head goes to the hall, ${it.name} to the guild, and every town of ${rgn(b.region)} drinks to the «G».`;
   feed(g, t, {beast: b.id, good: true}); logB(g, t); return {won: true, text: t, item: it, renown: rn, gold}; }
@@ -359,7 +390,7 @@ export function giantBegin(g, T){
   return T.hunt; }
 function giantEnd(g, H, won, res){
   const site = siteById(H.id), day = dayNo(g), R = g.realm, B = fixBeasts(g), nm = H.name || 'the thing beyond';
-  if (H.allies){ const q = ((R.rivals || {}).list || []).find(z => z.id === H.allies.id); if (q){ q.stand = Math.min(100, (q.stand || 0) + (won ? 6 : 3)); rivalDeed(g, q, `${q.name} stood with the «G» against ${nm.replace(/^The /, 'the ')}.`, false); } }
+  if (H.allies){ const q = ((R.rivals || {}).list || []).find(z => z.id === H.allies.id); if (q){ q.stand = Math.min(100, (q.stand || 0) + (won ? 6 : 3)); rivalDeed(g, q, `${q.name} stood with the «G» against ${nm.replace(/^The /, 'the ')}.`, false); shareWith(g, q.id, `Stood with the «G» against ${nm.replace(/^The /, 'the ')}.`, {d: 0, record: {kind: 'giant', won}}); } }
   if (!won){ const t = `${cap(nm)} drove the Company back out of the depths of ${site ? sn(site.name) : 'the dungeon'}; it is sealed in the dark again.`; feed(g, t, {bad: true}); logB(g, t); return {won: false, text: t}; }
   const gr = Math.min(8, (site ? site.grade : 5) + 1), rn = Math.round(renownFor({grade: gr, floors: 1}, {won: true, floors: 1, stats: {}}, false)), gold = Math.round(BEAST.gold*gr*.8*priceScale(g));
   R.renown = (R.renown || 0) + rn; rankUp(g); earn(g, H.allies ? Math.round(gold*(1 - 3/Math.max(4, H.names.length + 3))) : gold, 'contracts');
