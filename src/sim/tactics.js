@@ -26,7 +26,7 @@
    over the focused foe (view/world.js reads run.tac.mark), and the foes' own calls. Words only on the cosmetic stream.
    Determinism: the plan is made from what is on the floor, every list in a fixed order with ties broken by id, and no
    dice at all (the calls' words use the run's banter stream, which never touches the fight). */
-import { CLASSES, isTank, isFront, isHealer, isRanged } from './classes.js';
+import { CLASSES, isTank, isFront, isHealer, isRanged, RANGE_K } from './classes.js';
 import { passable, los } from './path.js';
 
 export const TAC = {
@@ -573,7 +573,7 @@ export function foeTarget(run, f, cands, o){
   if (k.proj && TAC.use.ranged){
     // archers and casters: the softest they can see, the tank's body in the line of the shot weighing against it
     const rng = (k.range || 5)*((o && o.rangeK) || 1) + 2, n0 = cands.reduce((a, b) => D(b, f) < D(a, f) || (D(b, f) === D(a, f) && byId(b, a) < 0) ? b : a);
-    const pick = cands.map(h => { const d = D(f, h); if (d > rng && h !== n0) return null; if (los && !los(f, h)) return {h, s: d + 6};
+    const pick = cands.map(h => { const d = D(f, h)/RANGE_K; if (d*RANGE_K > rng && h !== n0) return null; if (los && !los(f, h)) return {h, s: d + 6};      /* (a pace weighed against the soft target as a pace was before the reaches grew by half: the back line standing further off is no less tempting, 14 Nov) */
       let soft = (SOFT[h.cls] != null ? SOFT[h.cls] : 1)*TAC.soft*sh; if (tank && h !== tank && screened(f, h, tank)) soft *= TAC.shield;
       return {h, s: d - soft - (h.maxHp - h.hp)*.004}; }).filter(Boolean).sort((a, b) => a.s - b.s || byId(a.h, b.h));
     const got = pick.length ? pick[0].h : null; if (got) audit('foe', run, 'ranged', got === tank ? 'tank' : isFront(got) || got.cls === 'rogue' ? 'front' : 'back'); return got; }
