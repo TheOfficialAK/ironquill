@@ -18,11 +18,11 @@ const CAMPS = [{name: 'bedrolls at night', hour: 1, o: {loc: 'meadow', kit: {she
     for (const C of CAMPS){ const r = await p.evaluate(async C => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)), g = q.guild, D = await import('/src/sim/realm.js'), CF = await import('/src/view/campframe.js');
         const day = Math.floor(g.clock/D.DAY) + 1; g.clock = day*D.DAY + C.hour*D.HOUR; g.realm.lastHour = Math.floor(g.clock/D.HOUR) - 1; g.realm.lastDay = Math.floor(g.clock/D.DAY); q.testCamp(C.o); q.setSpeed(1); await wait(2500);
         const V = q.views.bivouac, B = q.bivouac, cam = [], snap = () => cam.push([V.ox, V.oy, q.scale]); for (let k = 0; k < 12; k++){ snap(); await wait(250); } q.setSpeed(0);
-        const s = q.scale, us = q.hud.cssPx*window.devicePixelRatio, top = q.hud.headerB*us, bot = q.hud.footerT*us, Wd = window.innerWidth*window.devicePixelRatio, run = B.run;
+        const s = q.scale, us = q.hud.cssPx*q.dev.dpr, top = q.hud.headerB*us, bot = q.hud.footerT*us, Wd = q.dev.W, run = B.run;
         const boxes = CF.campBoxes(run.d, B.buildings, run.heroes), out = [];
-        for (const k of boxes){ if (k.opt) continue; const l = (k.box[0] + V.ox)*s, t = (k.box[1] + V.oy)*s, r = (k.box[2] + V.ox)*s, bo = (k.box[3] + V.oy)*s; const o = Math.max(0, -l, r - Wd, top - t, bo - bot); if (o > 3*window.devicePixelRatio) out.push(k.k + ' by ' + Math.round(o) + ' px'); }
+        for (const k of boxes){ if (k.opt) continue; const l = (k.box[0] + V.ox)*s, t = (k.box[1] + V.oy)*s, r = (k.box[2] + V.ox)*s, bo = (k.box[3] + V.oy)*s; const o = Math.max(0, -l, r - Wd, top - t, bo - bot); if (o > 3*q.dev.dpr) out.push(k.k + ' by ' + Math.round(o) + ' px'); }
         const moved = cam.slice(4).some(q0 => Math.abs(q0[0] - cam[4][0]) > .5 || Math.abs(q0[1] - cam[4][1]) > .5 || q0[2] !== cam[4][2]);
-        return {out, moved, z: s/(Math.max(2, Math.round(Wd/390))), n: boxes.length}; }, C);
+        return {out, moved, z: s/q.dev.ws, n: boxes.length}; }, C);
       const tag = `${C.name} on the ${P.name} (zoom ${r.z.toFixed(2)})`;
       if (r.out.length){ bad++; console.log(`FAIL ${tag}: outside the space between the header and the foot: ${r.out.slice(0, 5).join(', ')}`); }
       else if (r.moved){ bad++; console.log(`FAIL ${tag}: the camera moved by itself while the camp was quiet`); }
