@@ -181,6 +181,7 @@ function teamStep(run, M, A, heroes, fighting, D, S, dt){
   const foes = run.foes.filter(f => f.alive && f.aware && !f.hidden && f.team === 1);
   if (D.assist && !D.boss && !fighting && D.t > 1.2){ split(run, M, A, 'assist'); const greet = M.greet; endMode(run, M, A); if (greet) M.apart = null; return; }      // the fight over: their own way again (a first meeting still to come, they greet the party now)
   S.forEach((s, i) => { s.doing = fighting ? 'fight' : 'walk';
+    if (fighting && A.mends && A.mends(s, dt)) return;      /* (a healer of theirs mends their own, then ours, 14 Nov: sim/run.js friendMends) */
     if (fighting && foes.length){ const f = allyTarget(run, s, foes), ranged = !!(CLASSES[s.cls] || {}).proj, reach = ranged ? 3.6 : 1.3;      // the Company's kill order, shared (iq-m5-167, sim/tactics.js)
       const lane = ranged || Math.hypot(f.x - s.x, f.y - s.y) > reach + .5 ? laneStep(run, s) : null;      // out of the Company's firing lanes (a blade on its way in too; one at the foe is past the line)
       const held = Math.hypot(f.x - s.x, f.y - s.y) > reach + .6 ? allySpot(run, s, i) : null;      // a passage held or a regroup: they share it, behind the Company's people (iq-m5-171)
@@ -199,8 +200,10 @@ function split(run, M, A, why){ const D = M.mode; if (!D || D.k !== 'team' || D.
   if (why !== 'assist') M.O.end = M.O.end || (why === 'boss' ? 'boss' : 'ahead'); D.split = why !== 'assist'; }
 /* one blow of theirs at a foe in reach: a blade's swing, or an archer's arrow (a mage's bolt, a bard's note) loosed for
    real (sim/run.js shoot), landing as the share of strength a blow of theirs has always been */
-function blow(run, M, A, s, f, dt, ranged){ s.cd -= dt; s.facing = f.x > s.x ? 1 : -1; if (s.cd > 0) return; s.cd = MEET.helpEvery;
-  const pct = f.boss || f.kit ? MEET.helpBoss : f.lt || f.elite || f.rank === 'champion' ? MEET.helpBig : MEET.helpHit, n = Math.max(1, Math.round(f.maxHp*pct*M.str));
+function blow(run, M, A, s, f, dt, ranged){ s.cd -= dt; s.facing = f.x > s.x ? 1 : -1; if (s.cd > 0) return;
+  const lift = k => ((M.O && M.O.buffs) || []).reduce((a, b) => a + (b.k === k && b.until > run.t ? b.v : 0), 0);      /* (a song or a rallying cry of the Company's on them, 14 Nov) */
+  s.cd = MEET.helpEvery/(1 + lift('aspd'));
+  const pct = f.boss || f.kit ? MEET.helpBoss : f.lt || f.elite || f.rank === 'champion' ? MEET.helpBig : MEET.helpHit, n = Math.max(1, Math.round(f.maxHp*pct*M.str*(1 + lift('dmg'))));
   if (ranged){ s.anim.cast = .35; const P = (CLASSES[s.cls] || {}).proj; A.shoot(s, f, P === 'fireball' ? 'fireball' : P, n); }
   else { s.anim.atk = .3; A.hurt(f, n); }
   M.hits++; }
