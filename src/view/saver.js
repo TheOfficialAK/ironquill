@@ -10,6 +10,7 @@
    - After SAVER.release seconds in the screensaver the wake lock is let go, so a phone left alone for hours dims and locks
      itself as it would anyway (the battery). Touching it before then keeps it on.
    View only: nothing here touches the guild. */
+import { setQuality } from './quality.js';
 export const SAVER = {idle: 1800, ease: 6, fps: 4, dim: .16, drift: 90, px: 6, release: 3600, wake: .35};
 
 /* the player's settings, kept in the save (g.settings; the user, 11 Nov: "with ability to change settings"): the screensaver
@@ -18,10 +19,15 @@ export const SAVER_AFTER = [[900, '15 MIN'], [1800, '30 MIN'], [3600, '1 HOUR'],
 export const PHONE_LOCK = [[3600, 'AFTER AN HOUR'], [0, 'NEVER']];
 /* how smoothly the game is drawn (iq-m5-281, view/framepace.js): 30 frames a second, easier on the phone (the usual), or SMOOTH, up to 60 */
 export const SMOOTH = [[0, 'STANDARD (30)'], [1, 'SMOOTH (60)']];
-export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600, text: S.text === 2 ? 1 : [-1, 0, 1].includes(S.text) ? S.text : 0, smooth: S.smooth ? 1 : 0}; }      // smooth: SMOOTH (60), drawn up to 60 frames a second always (iq-m5-281, view/framepace.js)      // text: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
+/* how much work goes into each frame's picture (iq-m5-287, view/quality.js): BATTERY SAVER (the usual) or FULL QUALITY, for when the phone is plugged in */
+export const QUALITY_SET = [[0, 'BATTERY SAVER'], [1, 'FULL QUALITY']];
+export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600, text: S.text === 2 ? 1 : [-1, 0, 1].includes(S.text) ? S.text : 0, smooth: S.smooth ? 1 : 0, full: S.full ? 1 : 0,
+  music: S.music !== false && S.music !== 0, fx: S.fx !== false && S.fx !== 0, vol: [1, 2, 3].includes(S.vol) ? S.vol : 2}; }      // smooth: SMOOTH (60), drawn up to 60 frames a second always (iq-m5-281, view/framepace.js)      // text: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
+/* sound (iq-m5-283; audio/sound.js): MUSIC and EFFECTS on (the default) or off, and the volume (audio/engine.js VOLUME) */
+export const SOUND_SWITCH = [[1, 'ON'], [0, 'OFF']];
 export function setSetting(g, k, v){ g.settings = Object.assign({}, g.settings || {}, {[k]: v}); }
 /* the settings applied each frame (main.js): never is for ever */
-export function applySettings(g){ const S = settingsOf(g); SAVER.idle = S.saver || Infinity; SAVER.release = S.lock || Infinity; }
+export function applySettings(g){ const S = settingsOf(g); SAVER.idle = S.saver || Infinity; SAVER.release = S.lock || Infinity; setQuality(S.full); }      // (full: FULL QUALITY, the battery saver off, iq-m5-287)
 export const SV = globalThis.__IQ_SAVER = {last: 0, a: 0, on: false, lock: null, want: true, released: false, drift: [0, 0], driftAt: 0, frameAt: 0, swallow: false, wokeAt: 0, test: false, off: false};
 
 /* the wake lock: asked for when the game opens and whenever the page is shown again; silent where not supported */

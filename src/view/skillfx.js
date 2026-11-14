@@ -8,6 +8,7 @@
      steal seen in the style of its source, and what lasts (zones, forms, spirit beasts, ice tombs, falling stars, images,
      shadow, the rampart, Orra's mercy and the passives' quiet marks), each gone with the one it is on and with the fight.
    Cosmetic only: particles come from the cast's own seed, never the run's random stream. */
+import { NUMS } from './floatnums.js';
 import { RARE, skillOf } from '../sim/skills.js';
 import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added light a frame (iq-m5-116)
 import { SUBS } from '../sim/subclasses.js';
@@ -150,10 +151,10 @@ export function leechIngest(e, fx, nums, run){
   const L = LEECH_LOOK[e.style] || LEECH_LOOK.gear, n = e.n*(run.ns || 1);
   if (fx.filter(f => f.type === 'leech' && f.to === e.to && f.style === e.style).length < (e.style === 'blood' ? 1 : 2))      // (her heartbeat once at a time: stacked, the light washes out)
     fx.push({k: 'classfx', type: 'leech', style: e.style, from: e.from, to: e.to, x1: e.x, y1: e.y, n: e.n, t: 0, life: L.life, seed: 1 + Math.floor(Math.random()*999)});
-  const q = nums.find(m => m.leech === e.style && m.id === e.to && m.t < .35);
-  if (q){ q.sum += n; q.n = '+' + Math.round(q.sum); return; }
+  const q = nums.find(m => m.leech === e.style && m.id === e.to && m.t - (m.lastT || 0) < NUMS.merge && m.t < NUMS.span);      // (gathered while it rises, as every number, view/floatnums.js, iq-m5-287)
+  if (q){ q.sum += n; q.n = '+' + Math.max(1, Math.round(q.sum)); q.lastT = q.t; q.life = Math.max(q.life, q.t + 1); return; }
   if (nums.length > 14) return;
-  nums.push({id: e.to, x: 0, y: 0, t: 0, sum: n, n: '+' + Math.max(1, Math.round(n)), heal: true, col: L.num, leech: e.style, dx: (Math.random() - .5)*12 + 8, dy: 6, follow: true, life: 1});
+  nums.push({id: e.to, x: 0, y: 0, t: 0, lastT: 0, sum: n, n: '+' + Math.max(1, Math.round(n)), heal: true, col: L.num, leech: e.style, tier: 'small', dx: (Math.random() - .5)*12 + 8, dy: 6, follow: true, life: 1});
 }
 const beat = k => Math.max(bell((k - .45)/.22), .65*bell((k - .7)/.2));      // lub-dub
 function leechDraw(g, f, S, run, now){

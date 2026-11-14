@@ -111,7 +111,7 @@ export function auraTick(run, heroes, A){
       else {      // (a pull lands only where the hero could walk about as directly, iq-m5-150: it once dragged the mage through a wall's corner, the policing's straggle check)
         const far = offSpan(run, heroes).filter(h => dist(f, h) < Au.r && dist(f, h) > 2.2).sort((a, b) => dist(f, b) - dist(f, a))[0];
         if (far){ const dx = f.x - far.x, dy = f.y - far.y, l = Math.hypot(dx, dy) || 1, s = Math.min(2, l - 1.2), nx = far.x + dx/l*s, ny = far.y + dy/l*s;
-          if (A.free(nx, ny) && !onSpan(run, nx, ny) && A.walk(far, nx, ny)){ run.events.push({type: 'pull', x: far.x, y: far.y, tx: nx, ty: ny}); far.x = nx; far.y = ny; far.path = null; A.log(`${f.name} drags ${far.name} across the floor to its side.`, 'warn'); } } } } }
+          if (A.free(nx, ny) && !onSpan(run, nx, ny) && A.walk(far, nx, ny)){ run.events.push({type: 'pull', x: far.x, y: far.y, tx: nx, ty: ny}); run.events.push({type: 'dash', id: far.id, sk: 'drag', x0: far.x, y0: far.y, x1: nx, y1: ny}); far.x = nx; far.y = ny; far.path = null; A.log(`${f.name} drags ${far.name} across the floor to its side.`, 'warn'); } } } } }
 }
 /* a blow's worth, by the ladder: a shrine's blessing or chill on the party's blows, false-hallowed light round monsters */
 export function hitK(run, src, tgt){

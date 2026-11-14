@@ -138,8 +138,13 @@ function fog(g, W, H, now, px, ox, oy, k, s){
   q.globalAlpha = 1;
   const [r, gg, b] = FOG_COL[k]; q.globalCompositeOperation = 'source-in'; q.fillStyle = `rgb(${r},${gg},${b})`; q.fillRect(0, 0, W, H);
   q.globalCompositeOperation = 'destination-out';
-  const R = Math.min(W, H) * (k === 'fog' ? .36 : .5) * (1.15 - .3*s), bands = [[1, 1], [1.25, .75], [1.5, .5], [1.8, .25]];
-  for (let i = bands.length - 1; i >= 0; i--){ const [m, a] = bands[i]; q.fillStyle = `rgba(0,0,0,${a})`; q.beginPath(); q.ellipse(px[0], px[1] - 6, R*m, R*m*.62, 0, 0, 7); q.fill(); }
+  const R = Math.min(W, H) * (k === 'fog' ? .36 : .5) * (1.15 - .3*s);
+  // (iq-m5-284, the user: "black round rings around the heroes, looks unnatural") the clear round the party's light in
+  // one smooth fade: clear to R, thinning out to 1.8 R with an eased fall, never the four hard-edged bands it was cut in
+  q.save(); q.translate(px[0], px[1] - 6); q.scale(1, .62);
+  const G = q.createRadialGradient(0, 0, 0, 0, 0, R*1.8);
+  for (let i = 0; i <= 12; i++){ const t = i/12, d = t*1.8, a = d <= 1 ? 1 : (() => { const u = (d - 1)/.8; return 1 - u*u*(3 - 2*u); })(); G.addColorStop(t, `rgba(0,0,0,${a.toFixed(3)})`); }
+  q.fillStyle = G; q.fillRect(-R*1.8, -R*1.8, R*3.6, R*3.6); q.restore();
   q.globalCompositeOperation = 'source-over';
   g.globalAlpha = (k === 'fog' ? .5 : .32) * (.7 + .3*s); g.drawImage(L, 0, 0); g.globalAlpha = 1;
   g.fillStyle = k === 'fog' ? 'rgba(150,164,158,.10)' : 'rgba(150,164,180,.06)'; g.fillRect(0, 0, W, H);

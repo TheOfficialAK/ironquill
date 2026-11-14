@@ -347,6 +347,6 @@ export function stewardPreview(g){
   const s = pickContract(g, lv, null, placePt(from), pickSalt(T)); if (!s) return null;
   const st = R.sites[s.id] || {}, urgent = g.town && g.town.urgent && g.town.urgent.site === s.id;
   const cl = commLean(g, s), cw2 = cl.c ? ', ' + leanWords(cl.c) : '';      // says so when a commission swayed him (sim/commissions.js)
-  return {place: s.id, name: s.name, why: (urgent ? 'the urgent notice on the notice board' : !st.clears ? `a first clear near the party's level (site level ${siteLevel(g, s)})` : `a good fit for the party's level (site level ${siteLevel(g, s)})`) + cw2};
+  return {place: s.id, name: s.name, why: (urgent ? 'the urgent notice on the notice board' : !st.clears ? `a first clear near the party's level, at level ${siteLevel(g, s)}` : `a good fit for the party's level, at level ${siteLevel(g, s)}`) + cw2};
 }
 export { SITES, GRADES, NODES };

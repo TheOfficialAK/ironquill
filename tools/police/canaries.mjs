@@ -5,6 +5,7 @@
 import { F } from './lib.mjs';
 import { stream, withSeed, setupFail } from './honest.mjs';
 import * as CML from './commentlint.mjs';
+import * as SND283 from './sound283.mjs';      // sound and music (iq-m5-283)
 import * as KN from './known.mjs';
 import * as PACE from './pace.mjs';
 import fs from 'fs';
@@ -82,10 +83,22 @@ async function waitfoesCanary(WF){ WF = WF || await import('./waitfoes281.mjs');
   const old = (run, f) => !W.waiting(run, f) ? 1 : run.heroes.some(h => h.alive && !h.downed && PA.los(run.d, h.x, h.y, f.x, f.y)) ? 1 : 0;
   const R = await WF.oneRun(site, 1281, {k: 'fog', strength: 1}, {broken: old});
   return R.bad && R.bad !== 'the contract never finished' ? [] : fail('waiting monsters', 'the old drawing (unstirred foes in any line of sight, at any distance, popping in) was not caught.', 'tools/police/waitfoes281.mjs'); }
+/* sound (tools/police/sound283.mjs): an event the view draws with no entry in audio/hear.js must be caught, and
+   reading the cues must not be allowed to change a contract */
+async function soundCanary(){ const R = await imp('src/sim/run.js');
+  // the shipped engine passes its own data and sim checks
+  const clean = (await SND283.data()).filter(f => f.sev === 'error').length + (await SND283.sim({seeds: [7], ticks: 1500})).filter(f => f.sev === 'error').length;
+  if (clean) return fail('sound', 'the data and sim checks flag the shipped engine.', 'tools/police/sound283.mjs');
+  // the sim check's method is sharp enough: a reader that nudges a hero (as a bad cue read would) makes the run diverge
+  const sig = r => r.heroes.map(h => h.x.toFixed(5)).join('|') + ' ' + r.gold + ' ' + r.tick;
+  const play = (seed, bad) => { const r = R.newRun({seed}); for (let i = 0; i < 1500 && !r.result; i++){ R.step(r); if (bad && r.tick === 500 && r.heroes[0]) r.heroes[0].x += 1e-4; } return sig(r); };
+  return play(7, false) !== play(7, true) ? [] : fail('sound', 'the sim check would not catch a cue read that nudged the run.', 'tools/police/sound283.mjs'); }
+
 export const CANARIES = [
   {name: 'code hidden by a line comment', guards: 'static:code hidden by a line comment', fn: () => CML.canary()},
   {name: 'the known failures', guards: 'the baseline (tools/police/known.mjs)', fn: () => KN.canary()},
   {name: 'the pace guard', guards: 'sim:the pace guard', fn: () => PACE.canary()},
+  {name: 'sound never touches the sim', guards: 'sim:sound never touches the sim, data:every place and effect has a sound', fn: () => soundCanary()},
   {name: 'every check seeded', guards: 'every check (tools/police/honest.mjs)', fn: async () => {
     const a = await withSeed('x', () => [Math.random(), Math.random()]), b = await withSeed('x', () => [Math.random(), Math.random()]), c = await withSeed('y', () => Math.random());
     const d1 = await withSeed('x', () => Date.now()), d2 = await withSeed('x', () => Date.now()), d3 = await withSeed('y', () => Date.now());
@@ -112,6 +125,11 @@ export const CANARIES = [
   {name: 'determinism', guards: 'tools/determinism.mjs', fn: () => determinismCanary()},
   {name: 'letting a hero go', guards: 'sim:letting a hero go: refused and allowed, gear, ledger, squads, nothing left dangling', fn: async () => (await import('./dismiss280.mjs')).canary()},
   {name: 'waiting monsters', guards: 'live:waiting monsters', fn: () => waitfoesCanary()},
+  {name: 'sleepers, sitters and the struck camp', guards: 'world:sleepers in their beds, every bed and facing (iq-m5-285), world:sitters on their seats, every seat and facing (iq-m5-285), sim:the camp struck before they go (iq-m5-285)', fn: () => campCanary()},
+  {name: 'calmer numbers', guards: 'data:calmer numbers (iq-m5-287)', fn: async () => (await (await import('./calm287.mjs')).canary()) ? [] : fail('calmer numbers', 'the old numbers (one for every blow, a 0 for an immune or dodged one) were not caught.', 'tools/police/calm287.mjs')},
 ];
+/* sleepers, sitters and the struck camp (tools/police/camp285.mjs): a sleeper head to foot, under the bed or beside it, a
+   sitter behind a stump or beside it, a camp left half struck must each be caught */
+async function campCanary(M){ M = M || await import('./camp285.mjs'); const bad = await M.canary(); return bad.length ? fail('sleepers, sitters and the struck camp', bad.join('; ') + '.', 'tools/police/camp285.mjs') : []; }
 /* the canaries' own bodies, each taking the module it tests (for proving a canary bites: hand it a broken copy) */
-export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, determinismCanary, waitfoesCanary};
+export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, determinismCanary, waitfoesCanary, campCanary};

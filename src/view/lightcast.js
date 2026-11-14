@@ -18,7 +18,7 @@ export const LIGHTCAST = {on: true, soft: true};
 /* cast from (lx, ly) in tile units out to R tiles; blocked(c, r) says whether a cell stops light. Returns the points
    where the rays stop, each marked when it stopped on a wall (so its face can be lit) */
 export function castLight(blocked, lx, ly, R, rays){
-  const pts = [], N = rays || RAYS;
+  const pts = [], N = rays || RAYS; { const P = globalThis.__IQ_LIGHT; if (P) P.rays = (P.rays || 0) + N; }      /* (tools: the rays cast, tools/calm287.cjs) */
   for (let i = 0; i < N; i++){
     const a = i / N * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
     let cx = Math.floor(lx), cy = Math.floor(ly), t = 0, wall = false;
@@ -117,15 +117,16 @@ export function softShaped(L, shapes, Sx, wallH, x, y, r, c, a, bounce){
    into a coverage mask in the light's own space (so the camera moving changes nothing), kept while the light stands on
    the same spot (key), and each frame the pool, breathing with the flame, is laid through it. Sl maps tile units to
    the light's own space (its pool's centre at 0, 0); rBase its reach before the breath */
-const COV = new Map();
+const COV = new Map(), SPARE = [];
 export function movingLight(L, shapes, key, Sl, wallH, x, y, r, rBase, c, a, bounce){
   const b = bounce == null ? .1 : bounce, R = rBase*1.2, s = Math.min(1, 110/rBase);
   let cov = COV.get(key);
   if (cov){ COV.delete(key); COV.set(key, cov); }
-  else { const w = Math.ceil(R*2*s) + 2, h = Math.ceil(R*1.24*s) + 2, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const m = cv.getContext('2d');
+  else { const w = Math.ceil(R*2*s) + 2, h = Math.ceil(R*1.24*s) + 2, sp = SPARE.findIndex(q => q.width === w && q.height === h), cv = sp >= 0 ? SPARE.splice(sp, 1)[0] : document.createElement('canvas');      /* (a mask let go is used again, not made anew each step the light takes, iq-m5-287) */
+    if (sp < 0){ cv.width = w; cv.height = h; } const m = cv.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, w, h);
     m.setTransform(s, 0, 0, s, R*s + 1, R*.62*s + 1); m.globalCompositeOperation = 'lighter'; m.fillStyle = `rgba(255,255,255,${(1/shapes.length).toFixed(4)})`;
     for (const pts of shapes){ tracePath(m, pts, Sl, wallH); m.fill(); }
-    cov = {cv, w, h, s, R}; if (COV.size > 24) COV.delete(COV.keys().next().value); COV.set(key, cov); }
+    cov = {cv, w, h, s, R}; if (COV.size > 24){ const k0 = COV.keys().next().value, old = COV.get(k0); COV.delete(k0); if (old && SPARE.length < 8) SPARE.push(old.cv); } COV.set(key, cov); }
   const M = scratch(cov.w, cov.h), m = M.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0);
   m.globalCompositeOperation = 'copy'; m.drawImage(cov.cv, 0, 0);
   m.globalCompositeOperation = 'source-in'; const k = r/rBase, ox = cov.R*cov.s + 1, oy = cov.R*.62*cov.s + 1; softPool(m, ox, oy, r*cov.s, c, a*(1 - b));

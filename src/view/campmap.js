@@ -30,13 +30,16 @@ const SAY = {
 const pick = a => a[Math.floor(Math.random()*a.length)];
 
 import { seatBook, book as bookSeat, land, rise, unseat, seatStep } from './seating.js';
+import { CampCam } from './campframe.js';      // framed whole and held still (iq-m5-285)
+import { planStrike, strikeStep } from './campstrike.js';      // packed up on screen before they go (iq-m5-285)
+import { drawStruck } from './campwatch.js';
 import { USES, useSpots, noteUse } from '../world/uses.js';      // the furniture in use (iq-m5-155)
 export class CampMap {
   constructor(camp){
     this.id = camp.id; this.place = camp.place; const P = placeById(camp.place) || {region: 'vellmarch'}, R = REGIONS[P.region] || REGIONS.vellmarch;
     this.d = buildArea(hashSeed('forwardcamp', camp.place, camp.at | 0) >>> 0, 'base', {terrain: R.ground, region: P.region});
     const d = this.d, n = d.W*d.H; this.explored = new Uint8Array(n).fill(1); this.visible = new Uint8Array(n).fill(1);
-    this.S = d.spots; this.cam = this.S.fire.slice(); this.walkers = new Map(); this.bubbles = []; this.chat = 2;
+    this.S = d.spots; this.cam = this.S.fire.slice(); this.cc = new CampCam(); this.walkers = new Map(); this.bubbles = []; this.chat = 2;
     const mk = (id, name, layers, at, o) => { const w = Object.assign({id, name, layers, cls: 'knight', gear: {}, x: at[0], y: at[1], px: at[0], py: at[1], alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: Math.random()*3, npc: true}, o || {}); this.walkers.set(id, w); return w; };
     mk('keeper', 'Keeper', ['tf_man_b'], this.S.wagon, {role: 'keeper'});
     mk('smith', 'Smith', ['tf_smith'], this.S.anvil, {role: 'smith'});
@@ -52,7 +55,7 @@ export class CampMap {
     { const free = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x]; this.U = [];
       for (const p of d.props) if (USES[p.type] && USES[p.type].camp) this.U.push(...useSpots(p, free, false).map(q => Object.assign(q, {who: USES[p.type].camp})));
       for (const o of d.objs) if (USES[o.type] && USES[o.type].camp) this.U.push(...useSpots(o, free, true).map(q => Object.assign(q, {who: USES[o.type].camp}))); }
-    this.buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, v: o.v}));
+    this.buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, v: o.v, ref: o}));
   }
   /* who is here: the Company when it rests at the camp; the messenger and the horse when no messenger is on the road */
   sync(g){
@@ -83,6 +86,21 @@ export class CampMap {
       prep: w => { if (w.lying) this.getUp(w); w.inTent = false; w.sleepy = false; w.useAt = null; w.useLean = null; if (w.anim) w.anim.work = null; if (w.seated && !w.glide){ if (!rise(w)) unseat(w, this.seats); } else if (w.seatGo) unseat(w, this.seats); w.downed = false; },
       say: (w, t) => { if (!this.bubbles.some(b => b.id === w.id)) this.bubbles.push({id: w.id, text: w.hero ? speak({name: w.name, cls: w.cls, traits: []}, t) : t, t: 0}); }}); }      // (a word as they go, iq-m5-202)
   doing(w){ return leaveWords(w); }
+  /* the forward camp packing up for good while it is watched (iq-m5-285, the user: "they should also visually keep the camp
+     and pack up not just walk off"): whoever is still here wakes, the bedrolls are rolled and carried to the wagon, the
+     fire doused, the tents struck, the pot, the anvil, the grindstone, the barrels and the strongbox loaded, then they go
+     off along the road together (view/campstrike.js, view/leave.js); true once all are gone */
+  packTick(dt){ const L = this.leaveA();
+    if (!this.pack){ for (const w of this.walkers.values()){ if (w.lying) this.getUp(w); w.inTent = false; w.away = false; w.sleepy = false; w.abed = false; w.path = null; if (w.seated || w.seatGo) unseat(w, this.seats); w.glide = null; w.seatView = null; w.dk = 0; }
+      const H = [...this.walkers.values()].filter(w => !w.animal && !w.leave); for (const w of H){ w.sleep = false; w.anim = w.anim || {walk: 0, work: null}; } this.packRun = {d: this.d, heroes: H}; this.pack = planStrike(this.packRun, {all: true}); this.packN = -1; }
+    const P = this.pack;
+    if (!P.done){ const was = P.doused; strikeStep(P, this.packRun, dt); if (!was && P.doused) this.smokeAt = {at: P.doused.at, t: 0};
+      if (P.struck.size !== this.packN){ this.packN = P.struck.size; this.buildings = this.buildings.filter(b => !P.struck.has(b.ref) && !(b.ref && b.ref.from && P.struck.has(b.ref.from))); }
+      if (P.done && !beginLeave(this, L, [...this.walkers.values()], {id: 'packup', who: 'company'})) this.walkers.clear(); }
+    else if (this._leave && this._leave.length) leaveTick(this, L, dt);
+    if (this.smokeAt) this.smokeAt.t += dt;
+    for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
+    return P.done && !this.walkers.size; }
   tick(g, dt){
     const d = this.d;
     for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y; if (w.leave){ if (w.glide) seatStep(w, dt, this.seats); continue; }      // breaking camp together (view/leave.js moves them)
@@ -155,13 +173,16 @@ export class CampMap {
     return null; }
   /* a free seat by the fire (the log or a stump), booked: its approach (iq-m5-068) */
   sit(w){ const s = this.seats.near(this.S.fire[0], this.S.fire[1], 4); return s && bookSeat(w, s, this.seats) ? s.ap.slice() : null; }
-  view(){ const sl = [...this.walkers.values()].filter(w => w.lying);
-    return {d: this.d, explored: this.explored, visible: this.visible, heroes: [...this.walkers.values()].filter(w => !w.away && !w.inTent), foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags: [], buildings: this.buildings,
-      overlay: sl.length ? (G, S, now) => { for (const w of sl) zees(G, S, w, now); } : null}; }
-  pan(sx, sy){ const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2, d = this.d; this.cam[0] = Math.max(2, Math.min(d.W - 2, this.cam[0] - dX)); this.cam[1] = Math.max(2, Math.min(d.H - 2, this.cam[1] - dY)); }
+  view(){ const sl = [...this.walkers.values()].filter(w => w.lying), SM = this.smokeAt, P = this.pack;
+    return {stageGround: P && P.flat.length ? [(G, now, HP) => drawStruck(G, HP.S, P)] : null, d: this.d, explored: this.explored, visible: this.visible, heroes: [...this.walkers.values()].filter(w => !w.away && !w.inTent), foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags: [], buildings: this.buildings,
+      overlay: sl.length || SM ? (G, S, now) => { for (const w of sl) zees(G, S, w, now); if (SM) smokeOver(G, S, SM, now); } : null}; }
+  pan(sx, sy){ this.cc.pan(sx, sy, this.d, performance.now()); if (this.cc.c){ this.cam[0] = this.cc.c[0]; this.cam[1] = this.cc.c[1]; } }      // a drag looks round; the frame comes back after it (view/campframe.js, iq-m5-285)
 }
 
 export { SAY as CAMP_SAY };      // (read by the language engine's natural talk check, iq-m5-114)
+/* a doused fire's smoke, thinning as it dies (iq-m5-285) */
+function smokeOver(g, S, SM, now){ const [x, y] = S(SM.at[0], SM.at[1]), fade = Math.max(0, 1 - SM.t/16); if (fade <= 0) return; for (let i = 0; i < 8; i++){ const q = (now*.22 + i/8) % 1, px = x + Math.sin(i*2.7 + q*3)*3 + q*9, py = y - 5 - q*44, r = 1.5 + q*6;
+  g.fillStyle = `rgba(150,148,156,${((1 - q)*.42*fade).toFixed(2)})`; g.beginPath(); g.ellipse(Math.round(px), Math.round(py), r, r*.8, 0, 0, 7); g.fill(); } }
 /* a sleeper's slow breath over their bedroll: a small z drifting up and fading, each on their own phase */
 function zees(g, S, w, now){ const ph = (now*.4 + (w.name || '').length*.37) % 1, a = Math.sin(ph*Math.PI)*.7; if (a < .05) return; const [x, y] = S(w.x, w.y), X = Math.round(x + 3 + ph*5), Y = Math.round(y - 12 - ph*10), s = ph < .5 ? 2 : 3;
   g.fillStyle = `rgba(214,226,255,${a.toFixed(2)})`; g.fillRect(X, Y, s, 1); g.fillRect(X + s - 2, Y + 1, 1, 1); if (s > 2) g.fillRect(X, Y + 2, 1, 1); g.fillRect(X, Y + s, s, 1); }

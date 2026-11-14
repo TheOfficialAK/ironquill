@@ -1,0 +1,401 @@
+<title>Ascension from 100</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the M6, north and finale designs' reading column of decision cards, in the same type, with a pale gold accent for the Ascended (the rare skills' own colour) over the north's cold neutrals. */
+:root{
+ --bg:#f0f0ee; --panel:#ffffff; --ink:#1d2126; --muted:#59616a; --line:#d6d9dc;
+ --iron:#3a4656; --gild:#8a6414; --gildSoft:#f3ead4; --frost:#2a6f97; --frostSoft:#dceaf2;
+ --rec:#1f6b4f; --recSoft:#dcefe6; --warn:#9a5a12;
+ --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+ --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+ --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+ --bg:#13161a; --panel:#1b2026; --ink:#e4e7ea; --muted:#9ea7b0; --line:#30373f;
+ --iron:#b9c5d2; --gild:#e2bd6a; --gildSoft:#2c2617; --frost:#7cc0e4; --frostSoft:#17303f;
+ --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; color-scheme:dark}}
+:root[data-theme="dark"]{
+ --bg:#13161a; --panel:#1b2026; --ink:#e4e7ea; --muted:#9ea7b0; --line:#30373f;
+ --iron:#b9c5d2; --gild:#e2bd6a; --gildSoft:#2c2617; --frost:#7cc0e4; --frostSoft:#17303f;
+ --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+ padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:780px;margin:0 auto;display:grid;gap:30px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:2.6rem;font-weight:700;letter-spacing:.01em}
+h2{font-size:1.7rem;font-weight:600;color:var(--iron);border-bottom:2px solid var(--line);padding-bottom:6px}
+h3{font-size:1.25rem;font-weight:600}
+p{margin:0}
+.lede{display:grid;gap:10px;color:var(--muted)}
+.lede strong{color:var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gild)}
+.how{background:var(--gildSoft);border-radius:8px;padding:14px 16px;display:grid;gap:6px}
+section{display:grid;gap:14px}
+.nums{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:2px;min-width:0}
+.num b{font-family:var(--display);font-size:2rem;font-weight:700;color:var(--gild);line-height:1;font-variant-numeric:tabular-nums}
+.num span{font-size:.88rem;color:var(--muted)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.9rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--display);font-size:1.02rem;font-weight:600;color:var(--iron);background:var(--bg)}
+td.g{font-family:var(--mono);font-size:.8rem;color:var(--gild);white-space:nowrap;font-variant-numeric:tabular-nums}
+td.n{font-weight:600;white-space:nowrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:10px;min-width:0}
+.card header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.id{font-family:var(--mono);font-size:.85rem;color:var(--gild)}
+.q{color:var(--muted);font-size:.95rem}
+ol.opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.opts li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--line)}
+ol.opts li.r{background:var(--recSoft);border-color:transparent}
+ol.opts b.k{font-family:var(--mono);color:var(--iron)}
+ol.opts li.r b.k{color:var(--rec)}
+.pick{font-family:var(--mono);font-size:.7rem;color:var(--rec);letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
+.why{font-size:.9rem;color:var(--muted)}
+ul.plain{margin:0;padding-left:20px;display:grid;gap:6px}
+.order{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.order li{display:grid;grid-template-columns:64px 1fr;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.order .st{font-family:var(--mono);color:var(--gild);font-size:.85rem;padding-top:2px}
+.size{font-family:var(--mono);font-size:.75rem;color:var(--warn)}
+.note{font-size:.88rem;color:var(--muted)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;gap:8px;min-width:0}
+.tag{display:inline-block;font-family:var(--mono);font-size:.7rem;padding:2px 7px;border-radius:99px;background:var(--line);color:var(--ink);white-space:nowrap}
+.tag.g{background:var(--gildSoft);color:var(--gild)}
+.tag.f{background:var(--frostSoft);color:var(--frost)}
+/* the road drawn to scale, game days 0 to 6,500 */
+.road{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 14px 10px;display:grid;gap:8px}
+.track{position:relative;height:96px}
+.axis{position:absolute;left:0;right:0;top:46px;height:4px;background:var(--line);border-radius:2px}
+.span{position:absolute;top:43px;height:10px;border-radius:5px}
+.span.s{background:var(--iron);opacity:.55}
+.span.c{background:var(--frost);opacity:.6}
+.span.h{background:var(--gild)}
+.mk{position:absolute;width:2px;background:var(--muted);top:36px;height:24px}
+.lb{position:absolute;font-family:var(--mono);font-size:.68rem;line-height:1.2;color:var(--ink);white-space:nowrap;transform:translateX(-50%)}
+.lb.up{top:0}.lb.dn{top:64px}
+.lb.end{transform:translateX(-100%)}
+.ticks{position:relative;height:16px;font-family:var(--mono);font-size:.65rem;color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{transform:none}
+.ticks span:last-child{transform:translateX(-100%)}
+.ranks{display:grid;gap:8px}
+.rk{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:0}
+.rk b{font-family:var(--display);font-size:1.15rem;color:var(--gild);line-height:1.2}
+.rk.big{border-color:var(--gild)}
+a{color:var(--frost)}
+:focus-visible{outline:2px solid var(--gild);outline-offset:2px}
+@media (prefers-reduced-motion: no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--iron)}}
+@media (max-width:480px){h1{font-size:2.1rem}.lb{font-size:.6rem}}
+</style>
+
+<div class="wrap">
+
+<header class="lede">
+ <p class="eyebrow">Ironquill · design · Ascension · for sign-off, 13 Nov</p>
+ <h1>Ascension from 100</h1>
+ <p>You asked whether heroes reach level 100 before the end game, and if so whether more should open when they go into the far north. They can, and today they stop gaining anything when they do. This page proposes Ascension from the day a hero reaches 100, each hero's own quest leading into the deepest north, and the late features that open there. <strong>Nothing here is built until you sign it off.</strong></p>
+ <div class="how">
+  <p><strong>How to answer:</strong> reply "all as recommended", or name the choices you want changed (for example "2B, 6C").</p>
+  <p>Each recommended choice is shaded green. The eight decisions are at the end.</p>
+ </div>
+</header>
+
+<section aria-label="Headline numbers">
+ <div class="nums">
+  <div class="num"><b>≈ 80</b><span>the Company's level at rank S on today's long road</span></div>
+  <div class="num"><b>+1,200 to 1,800</b><span>game days after rank S before the first hero reaches 100 (projected)</span></div>
+  <div class="num"><b>45%</b><span>of all the XP from level 1 to 100 lies in levels 90 to 99</span></div>
+  <div class="num"><b>I → X</b><span>ten Ascension ranks, together as much XP again as levels 1 to 100</span></div>
+  <div class="num"><b>≈ 3</b><span>levels' worth of strength from all ten ranks together, never more</span></div>
+ </div>
+</section>
+
+<!-- 1 -->
+<section>
+ <h2>1 · Level 100 today, against the end game</h2>
+ <p>Read from the game's code and the long-road measures in the build notes. Game days are the realm's own (20 minutes of watched play each). The road was not played out again here: a full long road takes most of an hour, so the last part is projected from the XP curve and the measured pace past level 88.</p>
+
+ <div class="road" role="img" aria-label="The road in game days: rank B about day 1,050, rank A about 2,020, rank S about 4,180 to 4,380, the Crypt of Ash about 4,450 to 4,700, the first hero at level 100 about 5,500 to 6,200.">
+  <div class="track">
+   <div class="axis"></div>
+   <div class="mk" style="left:16.2%"></div><div class="lb up" style="left:16.2%">rank B<br>lv 50</div>
+   <div class="mk" style="left:31.1%"></div><div class="lb dn" style="left:31.1%">rank A<br>lv 66</div>
+   <div class="span s" style="left:64.3%;width:3.1%"></div><div class="lb up" style="left:65.8%">rank S<br>lv 80</div>
+   <div class="span c" style="left:68.5%;width:3.8%"></div><div class="lb dn" style="left:70.4%">Crypt<br>lv 88</div>
+   <div class="span h" style="left:84.6%;width:10.8%"></div><div class="lb up end" style="left:95.4%">first hero<br>at 100</div>
+  </div>
+  <div class="ticks"><span style="left:0">day 0</span><span style="left:30.8%">2,000</span><span style="left:61.5%">4,000</span><span style="left:100%">6,500</span></div>
+  <p class="note">Drawn to scale. Bars are ranges across seeds 4100 and 6100; the gold bar is a projection.</p>
+ </div>
+
+ <div class="scroll"><table>
+  <tr><th>Milestone</th><th>Game day</th><th>Where the number comes from</th></tr>
+  <tr><td class="n">Rank B</td><td class="g">976 / 1,126</td><td>iq-m5-274 long road, seeds 4100 / 6100; the Company about level 50</td></tr>
+  <tr><td class="n">Rank A</td><td class="g">1,960 / 2,087</td><td>the same; the Company about level 66, 75 by day 2,500</td></tr>
+  <tr><td class="n">Rank S</td><td class="g">≈ 4,180 / 4,380</td><td>extrapolated in iq-m5-274 from renown a day at rank A; the Company about level 80. Grade VIII opens here (its dungeons stand at levels 88 to 99)</td></tr>
+  <tr><td class="n">Level 88, the Crypt of Ash</td><td class="g">≈ 250 to 300 days after S</td><td>every earlier long road (for example rank S 3,896 and level 88 on 4,140, iq-m5-060)</td></tr>
+  <tr><td class="n">Level 90 to 91</td><td class="g">≈ 600 days after S</td><td>measured on the long road to day 4,500 (iq-m5-067j)</td></tr>
+  <tr><td class="n">First hero at 100</td><td class="g">≈ 5,500 to 6,200</td><td>projected: levels 91 to 99 cost about 148 at-level contracts on the curve (<code>perLevel</code>), at the measured pace past 88</td></tr>
+  <tr><td class="n">The end game met</td><td class="g">not yet possible</td><td>the great beast's mark waits for M6.2; the week as first guild has never been measured</td></tr>
+ </table></div>
+
+ <div class="box">
+  <h3>So: before or after the end game?</h3>
+  <ul class="plain">
+   <li>Rank S and the Crypt come well before anyone reaches 100. Below rank S heroes sit near 80 because Grade VII's highest dungeon is level 84 and a hero more than two levels over a dungeon takes less XP from it.</li>
+   <li>The last marks once M6 ships will be the great beast and a week as first guild. Either can come before or after the first 100, so a hero at 100 waiting for the end game is a real case. In one realm in seven the drawn mark is itself "a hero at the height of their craft", so there 100 always comes first.</li>
+   <li>For a player of an hour a day (about 6 game days a real day with time away) rank S is about two years in and the first 100 another seven to ten months after it. Whatever we build here is the late game for a long stretch.</li>
+  </ul>
+ </div>
+
+ <div class="box">
+  <h3>What happens at 100 now</h3>
+  <ul class="plain">
+   <li>The level stops (<code>MAX_LV</code> 100). The hero takes the tenth level perk at 100, as at every tenth level.</li>
+   <li>XP keeps arriving and is quietly kept on the hero (<code>h.xp</code> grows), but nothing reads it. The hero page shows a full bar and no "% to next".</li>
+   <li>The two Ascended skills of each calling (18 in all, such as Oathsworn Titan or Arrow of the World-Tree) open at level 100 only for a hero who took the rite at the Ashgate: the Company that finishes Act V, or anyone who later wins at the Crypt of Ash beside it.</li>
+   <li>The paths' skills stop at level 60 (rank 2 at 90). Item power stops with the level: 922 at 100, the equip limit 1,147.</li>
+   <li>The finale design says XP past 100 earned in the Unending will feed Ascension "once it is built", after the end game.</li>
+  </ul>
+ </div>
+</section>
+
+<!-- 2 -->
+<section>
+ <h2>2 · Ascension from 100</h2>
+ <p>On the day a hero reaches 100 they are <em>at the height of their craft</em>, and their own quest is offered (section 3). Finishing it makes them <strong>Ascended</strong>, Ascension I. From there, XP past 100 fills the next rank. The XP already banked counts, so nothing a hero earned is lost.</p>
+
+ <h3>The ranks</h3>
+ <p class="note">Rank I costs about one level's XP at 99 (about 15 at-level Grade VIII contracts). Each rank after costs 15% more of that again, so rank X costs about 2⅓ times rank I. All ten together take as much XP as levels 1 to 100 did. Past X the ranks go on for ever at rank X's cost, each one a count and a pip only.</p>
+ <div class="ranks">
+  <div class="rk big"><b>I</b><p>The hero's own quest done. The title "the Ascended". The Ascended skills open (or the rite opened them already). The first look: a faint rim of light in the calling's colour, front and back.</p></div>
+  <div class="rk"><b>II</b><p>A mark (see below).</p></div>
+  <div class="rk"><b>III</b><p>A mark. The hero's own epithet, taken from their quest and deeds ("of the World's Edge", "who kept the Long Night"), on the hero page and in townsfolk's mouths.</p></div>
+  <div class="rk"><b>IV</b><p>A mark.</p></div>
+  <div class="rk big"><b>V</b><p>A mark. <strong>The path's crown:</strong> a fourth skill for the hero's path (18 new skills, one a path, each with its own icon, release and impact).</p></div>
+  <div class="rk"><b>VI</b><p>A mark.</p></div>
+  <div class="rk big"><b>VII</b><p>A mark. The second look: a mantle or aura by path, drawn in every facing; the hero's banner hung in the great hall.</p></div>
+  <div class="rk"><b>VIII</b><p>A mark.</p></div>
+  <div class="rk"><b>IX</b><p>A mark.</p></div>
+  <div class="rk big"><b>X</b><p>A mark. The third look, the calling's Ascended form at rest. The hero's name cut on the Ascended roll in the Hall of Fame and their likeness in the hall of heroes wing once it stands.</p></div>
+  <div class="rk"><b>XI +</b><p>Endless: a count and a pip, a line in the Hall of Fame. Nothing more.</p></div>
+ </div>
+
+ <div class="box">
+  <h3>Marks: small and capped</h3>
+  <p>A mark is half a level perk (for example +3% health, +2.5% damage, +3% healing done, abilities 2.5% faster), offered three at a time and chosen by the hero's calling and traits as perks are; you may choose instead on the hero page. At most two of the same. All nine together are worth about three levels in a fight, never more, and the summary model counts them, so time away and watched play agree.</p>
+ </div>
+
+ <div class="box">
+  <h3>On the hero page</h3>
+  <ul class="plain">
+   <li>At 100 before the quest: "At the height of their craft · their own quest waits", with the button to it in the quest book. The XP bar turns gold and reads BANKED.</li>
+   <li>Once Ascended: "ASCENSION IV" under the level, a gold bar to the next rank and what it brings ("next: a mark", "next: the path's crown"); the marks as chips with their tips; the title beside the name.</li>
+   <li>On the Heroes list a small gold numeral by the level. Every part with a tip and a HOW, and a handbook page, "Ascension".</li>
+  </ul>
+ </div>
+
+ <div class="box">
+  <h3>How it stays off the three-month road</h3>
+  <ul class="plain">
+   <li><strong>Renown:</strong> no rank gives renown. A hero's quest pays at a contract's pace, as the epics do.</li>
+   <li><strong>The end game's marks:</strong> unchanged. "A hero at the height of their craft" is still level 100.</li>
+   <li><strong>The guild's level:</strong> read from levels only (<code>guildLevel</code>), so recruits, the world and prices never rise with Ascension.</li>
+   <li><strong>Item power and the equip limit:</strong> by level only, capped at 100. Ascension never raises them.</li>
+   <li><strong>Timing:</strong> nothing of it can happen before about rank S, so the pace guard's first 500 days cannot move. The long road is measured with and without on two seeds for rank S and the marks, rough on purpose.</li>
+  </ul>
+ </div>
+
+ <div class="box">
+  <h3>Who ascends</h3>
+  <ul class="plain">
+   <li><strong>The founders and seats 5 and 6:</strong> as above, the Company walking each one's quest with them.</li>
+   <li><strong>Squads' heroes:</strong> they reach 100 more slowly (squads take contracts a little under their level) but they do. Their XP fills ranks the same way, their marks chosen by the Steward. Their own quest is taken by their squad as one of its quests, settled by the summary model, told in the feed and watchable. If you seat such a hero in seat 5 or 6 first, the Company walks it with them instead (decision 7).</li>
+   <li><strong>Stand-ins</strong> are squads' heroes and follow the same rule. A hero who leaves the Company keeps their ranks.</li>
+  </ul>
+ </div>
+</section>
+
+<!-- 3 -->
+<section>
+ <h2>3 · Each hero's own quest</h2>
+ <p>Agreed already for Ascension I: a hero's own quest from their past when they first pass level 100. Here it is the door to Ascension, and it always ends in the deepest north.</p>
+
+ <div class="box">
+  <h3>The shape</h3>
+  <p>A short epic, played by the epic engine: about 6 to 10 stages and 1½ to 3 hours of watching, a smaller cousin of the northern epics. It begins in the south, where the hero's past is (their home town, a teacher's grave, an old employer), turns on a find that points north, and ends at a far-northern place with a master made for it by the monster builder. Begun by your yes on Osric's card, or in the quest book under its own kind, A HERO'S OWN; the Steward fits it in like a pursued quest. No time limit. It saves at every haven, and LEAVE FOR NOW works as in the epics.</p>
+ </div>
+
+ <div class="box">
+  <h3>Drawn from the hero</h3>
+  <p>Worked out once, the day the hero reaches 100, from the save as it stands (so the same hero always gets the same quest):</p>
+  <ul class="plain">
+   <li><strong>The founders:</strong> four quests written by hand from what their own talk already says of their pasts, kept private like the camp's happenings.</li>
+   <li><strong>Everyone else:</strong> the past their name already gives them in talk (home, who taught them, why they came, what they did before), their calling and path, their traits and voice, their closest bond, a scar and the master that gave it, an honour or a fear, a Bestiary bane.</li>
+   <li><strong>The thread</strong> is one of these: the teacher's last lesson; the road home; an old debt or wrong; the scar's answer (the kin of the master that scarred them); a fear faced at last; a friend's oath (the closest friend goes with them and has their own stage).</li>
+   <li><strong>The place</strong> follows the thread and the calling: a mage's lost treatise in the Rime-sealed City, a paladin's vigil in the Long Night Barrows, a ranger's trail to the World's Edge.</li>
+  </ul>
+ </div>
+
+ <div class="scroll"><table>
+  <tr><th>Where it ends</th><th>What is there (the north design)</th><th>Opens</th></tr>
+  <tr><td class="n">The Hoarfast</td><td>Frostwold, the Calving Halls, the Rime-sealed City, the Long Night Barrows, Old Frostwold, the Hungerhowe</td><td>rank A to S (Grades VI to VIII)</td></tr>
+  <tr><td class="n">The Skerry Coast</td><td>Whalesend, Skerryholm, the Ship-howe of Harrek, Wreck Skerry, the Drowned Stave Church, the Finwife's Hall</td><td>rank B to S (Grades V to VIII)</td></tr>
+  <tr><td class="n">Beyond the Hoarfast</td><td>its havens (the whalebone shelter, the rune-carvers' last stone, the ship frozen in the ice) host a quest's last stage when the hero's thread leads there</td><td>rank S, Deepwinter only</td></tr>
+  <tr><td class="n">The mythic dungeons</td><td>the Heart of the Ice, the World's Edge, the Deep Ship, the Starwell, the Sky Stair, the Heartwood</td><td>after rank S, with M6.5</td></tr>
+  <tr><td class="n">The Unending</td><td>a short echo at Ascension X with a stage inside the tower (decision 5)</td><td>after the end game</td></tr>
+ </table></div>
+
+ <div class="box">
+  <h3>Together, and never lost</h3>
+  <ul class="plain">
+   <li>The Company goes with the hero: the hero leads the line and speaks first, the others follow. A hero out on the Party Finder or mending is waited for, as today.</li>
+   <li>A wipe is carried back to the last haven by those who would be there, at a share of the finds and a day; the master remembers them. The quest never fails and is never lost.</li>
+   <li>The master is the hero's own: made at the hero's level by the monster builder, its look and moves from the thread, never a scaled-up regular foe.</li>
+  </ul>
+ </div>
+</section>
+
+<!-- 4 -->
+<section>
+ <h2>4 · The far north as the late game</h2>
+ <p>Your thought, that more should open as heroes and the Company reach the far north rather than all at the end game. The Hoarfast and the Skerry Coast become where Ascended heroes go. Each item says what opens it. None of it gives renown or levels, and none raises item power.</p>
+ <div class="scroll"><table>
+  <tr><th>Feature</th><th>Opens by</th><th>What it does</th></tr>
+  <tr><td class="n">Ascension and the hero's own quest</td><td><span class="tag g">a hero at 100</span></td><td>Sections 2 and 3.</td></tr>
+  <tr><td class="n">The Ascended skills</td><td><span class="tag g">Ascension I</span> or the rite</td><td>The 18 tier-A rare skills, as today (decision 4).</td></tr>
+  <tr><td class="n">The path's crown</td><td><span class="tag g">Ascension V</span></td><td>A fourth skill for each of the 18 paths.</td></tr>
+  <tr><td class="n">The Hall of Arms at Frostwold</td><td><span class="tag f">Frostwold reached</span> + an Ascended hero</td><td>An Ascended hero may change path once, for good, with the hall's old masters. No new power: a second choice.</td></tr>
+  <tr><td class="n">Steinholt's stones</td><td><span class="tag f">Steinholt reached</span></td><td>The north design's rune-stone for the guild's greatest deed, widened: each Ascended hero's quest cut on a stone that stands on the realm map.</td></tr>
+  <tr><td class="n">Ascension rites</td><td><span class="tag g">each rank</span>, at Frostwold's great fire or the hall's chapel</td><td>The Treasury's L3, moved from after the end game: a feast, the household, the hero's banner and colours. A gold sink by the Purse, looks only.</td></tr>
+  <tr><td class="n">Rime-forged and star-forged finishes</td><td><span class="tag f">Frostwold or Starfall</span> + an Ascended hero</td><td>A northern smith works a legendary or ancestral piece: a look of its own and one affix set to the top of its own range, never past it.</td></tr>
+  <tr><td class="n">Quest stages in the far north</td><td><span class="tag f">the region reached</span></td><td>Each hero's quest ending in the places above, with Beyond the Hoarfast's havens.</td></tr>
+  <tr><td class="n">Mythic Grades IX and X</td><td><span class="tag">rank S</span>, M6.5</td><td>As signed off. Decision 6 asks whether the two deepest also want an Ascended hero in the Company.</td></tr>
+ </table></div>
+ <p class="note">Already signed off and unchanged: the north's roads, towns and dungeons by rank (C to S), the Lost Caravan, the Starfall and Beyond the Hoarfast at rank S, the elder beasts. Still after the end game: the Unending, Dynasty, a new realm, the Treasury's pensions and heirs, the founding fund, expeditions.</p>
+</section>
+
+<!-- 5 -->
+<section>
+ <h2>5 · Dynasty and a new realm</h2>
+ <p>Already decided: heroes age slowly over years of game time and retire with honours, never die of age; an heir or apprentice inherits part of their level, a keepsake and the story; founders may stay on as mentors.</p>
+ <ul class="plain">
+  <li><strong>An heir</strong> starts at their own level with no ranks (decision 8). They inherit the family's line on the Ascended roll ("of the Ashfords, Ascended VII"), the parent's stone, a keepsake from the parent's quest, and the thread: the heir's own quest at 100 picks up where the parent's ended.</li>
+  <li><strong>A retired Ascended founder</strong> as a mentor teaches as the famous trainers do (two lessons a hero), no more.</li>
+  <li><strong>A new realm:</strong> the old Company become Legends and keep their ranks in the Hall of Fame. The Legends' lasting bonus never includes Ascension's marks, and does not apply inside the Unending, so its records stay fair.</li>
+ </ul>
+</section>
+
+<!-- 6 -->
+<section>
+ <h2>6 · Every engine's pass</h2>
+ <ul class="plain">
+  <li><strong>Logic and realism:</strong> a quest's stages keep the north's seasons and passes; Beyond the Hoarfast's stages only in Deepwinter; the Company travels to every stage by the roads, sleds and ships.</li>
+  <li><strong>Continuity:</strong> nobody appears without travelling; a squad's quest walks its squad there and back; the wounded stay with the Company.</li>
+  <li><strong>Policing:</strong> the pace guard; the long road with and without Ascension; the guild's level, item power and the equip limit never read ranks; marks within their cap; banked XP read once; canaries for a mark past the cap and a rank that gives renown.</li>
+  <li><strong>UI:</strong> the hero page, the Heroes list, the quest book's new kind, Osric's card, tips with a HOW, the handbook page; two taps from the tab bar; on the iPhone 16 Pro and 17 Pro Max.</li>
+  <li><strong>World Builder:</strong> each quest's places and masters unique to their thread, the stones, the Hall of Arms, the looks by calling and path in every facing, no flat sprites.</li>
+  <li><strong>Lighting and weather:</strong> the Ascended light lit as a whole with the scene; the Long Night's fires; whiteouts and sea fog on the stages.</li>
+  <li><strong>Save:</strong> a migration that reads the XP already banked past 100; every release passes the save check after the launch.</li>
+  <li><strong>Language and talk:</strong> talk for every new moment: a hero reaching 100, the quest offered, each stage, a rank, a mark, a crown skill's first use, the rites, an Ascended hero met by a newcomer; in every voice and mood from heroes, townsfolk, keepers, the household and the wall. The lines stay private: counts and kinds only.</li>
+ </ul>
+</section>
+
+<!-- 7 -->
+<section>
+ <h2>7 · Build order</h2>
+ <p>Sizes are rough, as before: M about one ordinary build, L about places batch 3, XL about the first epics build. Until it ships, a hero at 100 keeps banking XP as today, so nothing is lost by waiting; the live guild is a year or more of play from its first 100.</p>
+ <ol class="order">
+  <li><span class="st">A1</span><div><strong>Ascension's core.</strong> Ranks from banked XP, marks, titles, the hero page, squads by XP, the summary model, the rite folded in, talk. After M6.11 (the Hoarfast's dungeons in). <span class="size">M</span></div></li>
+  <li><span class="st">A2</span><div><strong>Own quests.</strong> The threads drawn from the hero, Osric's card, the quest book's kind, stages through the epic engine, masters from the monster builder, squads' quests by the summary model. With A1. <span class="size">L</span></div></li>
+  <li><span class="st">A3</span><div><strong>The founders' four,</strong> written by hand. With A2. <span class="size">L</span></div></li>
+  <li><span class="st">A4</span><div><strong>The far north's part.</strong> The quests' far-northern endings, Steinholt's stones, the Hall of Arms, the rites, Beyond the Hoarfast's havens. With M6.13. <span class="size">M</span></div></li>
+  <li><span class="st">A5</span><div><strong>Looks and crowns.</strong> Three looks by calling and path, front and back; the 18 path crowns with icons and animations. After A1. <span class="size">XL</span></div></li>
+  <li><span class="st">A6</span><div><strong>Northern finishes</strong> at Frostwold and Starfall. After M6.8. <span class="size">M</span></div></li>
+  <li><span class="st">A7</span><div><strong>Mythic endings.</strong> Quest stages in Grades IX and X. With M6.14, after M6.5. <span class="size">M</span></div></li>
+  <li><span class="st">A8</span><div><strong>The echo and Dynasty's hooks.</strong> Ascension X's stage in the Unending, the heirs' threads. With U3 and U8, then Dynasty. <span class="size">M</span></div></li>
+ </ol>
+ <p class="note">Where it sits: M6.1 to M6.6 as signed off (sound early); the north's M6.7 to M6.10; M6.11 then A1 to A3; M6.12; M6.13 with A4; A5 and A6 alongside; M6.14 with A7; the finale U1 after M6.2 as signed off, its tower's XP past 100 going to these ranks; A8 with U3 and U8.</p>
+</section>
+
+<!-- 8 -->
+<section>
+ <h2>8 · Your decisions</h2>
+
+ <article class="card"><header><span class="id">1</span><h3>When Ascension opens</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><div>For each hero the day they reach 100, whatever the end game; built with the far north, after M6.11. <span class="pick">Recommended</span></div></li>
+   <li><b class="k">B</b><div>The same, but built now, ahead of the north, with quests ending in the Frostspine and moved north later.</div></li>
+   <li><b class="k">C</b><div>After the end game, as first planned.</div></li>
+  </ol>
+  <p class="why">A gives heroes at 100 somewhere to go the moment they arrive, and nobody reaches 100 for a long while yet.</p>
+ </article>
+
+ <article class="card"><header><span class="id">2</span><h3>How many ranks</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><div>Ten hand-made ranks, together as much XP as levels 1 to 100, then endless ranks that are a count only. <span class="pick">Recommended</span></div></li>
+   <li><b class="k">B</b><div>Five hand-made ranks, then endless.</div></li>
+   <li><b class="k">C</b><div>Endless from the start, each gain smaller than the last.</div></li>
+  </ol>
+  <p class="why">A is detailed and hard to cap, and the cap on power is reached at X.</p>
+ </article>
+
+ <article class="card"><header><span class="id">3</span><h3>What a rank gives</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><div>Small marks (about three levels' worth in all), titles, three looks, and the path's crown at V. <span class="pick">Recommended</span></div></li>
+   <li><b class="k">B</b><div>Looks and titles only, no power.</div></li>
+   <li><b class="k">C</b><div>Larger marks (about five levels' worth), a crown at V and a second at X.</div></li>
+  </ol>
+  <p class="why">A gives each rank a reason without letting the Ascended outgrow Grade VIII or the Unending's wall.</p>
+ </article>
+
+ <article class="card"><header><span class="id">4</span><h3>The Ascended skills and the rite</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><div>They open at Ascension I or with the rite at the Ashgate, whichever comes first. <span class="pick">Recommended</span></div></li>
+   <li><b class="k">B</b><div>Only at Ascension I; the rite becomes a title and a Hall of Fame line.</div></li>
+   <li><b class="k">C</b><div>As today: level 100 and the rite.</div></li>
+  </ol>
+  <p class="why">A keeps what heroes already earned and lets a hero who missed the Ashgate earn them by their own road.</p>
+ </article>
+
+ <article class="card"><header><span class="id">5</span><h3>The hero's own quest</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><div>One at Ascension I, drawn from the hero, ending in the far north; the founders' four by hand; every quest's story kept private like the camp; a short echo at Ascension X inside the Unending after the end game. <span class="pick">Recommended</span></div></li>
+   <li><b class="k">B</b><div>The same with no echo at X.</div></li>
+   <li><b class="k">C</b><div>A quest at I, V and X.</div></li>
+  </ol>
+  <p class="why">A keeps the stories fresh for you and ties the hero's road to the finale's tower.</p>
+ </article>
+
+ <article class="card"><header><span class="id">6</span><h3>Late features in the far north</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><div>The set in section 4: the Hall of Arms, Steinholt's stones, the rites moved earlier, the northern finishes, the quests' stages; mythic grades by rank as signed off. <span class="pick">Recommended</span></div></li>
+   <li><b class="k">B</b><div>Ascension and the quests only.</div></li>
+   <li><b class="k">C</b><div>A, and the two deepest mythic dungeons (the Heart of the Ice, the World's Edge) want an Ascended hero in the Company.</div></li>
+  </ol>
+  <p class="why">A makes the far north the late game without putting a gate in front of the dungeons already signed off.</p>
+ </article>
+
+ <article class="card"><header><span class="id">7</span><h3>Squads' heroes</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><div>They ascend by XP; their quest is taken by their squad by the summary model, told and watchable, or walked by the Company if you seat them first. <span class="pick">Recommended</span></div></li>
+   <li><b class="k">B</b><div>Only the Company's heroes ascend; squads' heroes stop at 100.</div></li>
+   <li><b class="k">C</b><div>They ascend, but their quests always wait for the Company.</div></li>
+  </ol>
+  <p class="why">A keeps the squads autonomous and gives you the choice to bring a hero's story into the Company.</p>
+ </article>
+
+ <article class="card"><header><span class="id">8</span><h3>Dynasty and a new realm</h3></header>
+  <ol class="opts">
+   <li class="r"><b class="k">A</b><div>An heir inherits the family's line, the stone, a keepsake and the quest's thread, never ranks; Legends keep their ranks in the Hall of Fame, never their marks inside the Unending. <span class="pick">Recommended</span></div></li>
+   <li><b class="k">B</b><div>An heir also starts at a third of the parent's ranks.</div></li>
+   <li><b class="k">C</b><div>Nothing of Ascension carries over.</div></li>
+  </ol>
+  <p class="why">A carries the story, not the power, so each heir's road is their own.</p>
+ </article>
+</section>
+
+</div>
