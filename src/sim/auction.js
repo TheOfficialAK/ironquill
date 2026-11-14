@@ -96,7 +96,9 @@ export function stewardRelicBid(g){
   const C = g.charter || {}; if (C.stewardBuilds === false || (C.purse || 'Arm') !== 'Save') return false;
   if (A.saveSeason === seasonOf(g) || fixTreasury(g).lastAct === dayNo(g)) return false;      // (one a season; and one Treasury act a day, as stewardMay)
   const lot = announce(g, w).find(q => q.k === 'relic'); if (!lot || bidOn(g, lot.id) || freeRelics(g, 'block').length < SAVE_RELIC.keep) return false;
-  const max = Math.max(lot.reserve, trePrice(g, AUCTION.reserve.relic, SAVE_RELIC.k, 100));
+  // the ceiling is today's (trePrice): a lot whose reserve was set when prices stood higher (the Cult's fear, iq-m5-289)
+  // and now asks more than it is let pass, never bid up to its reserve past the ceiling
+  const max = trePrice(g, AUCTION.reserve.relic, SAVE_RELIC.k, 100); if (lot.reserve > max) return false;
   if (treSurplus(g) < max*SAVE_RELIC.margin) return false;
   A.bids[lot.id] = {max, by: 'steward', save: true}; A.saveSeason = seasonOf(g); stewardActed(g);
   treNote(g, 'auction', `The Steward bids on ${lot.name} at the Highmoor auction, for the guild's keeping (Save)`);
