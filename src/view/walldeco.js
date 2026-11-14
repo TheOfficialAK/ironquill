@@ -32,6 +32,9 @@ let ARMS = {design: {div: 'plain', em: 'quill'}, cols: ['#1e2a5a', '#e8b04a'], k
 let NIGHT = false;
 /* the hour's dark through the windows (view/hallmap.js sync) */
 export function setNight(n){ NIGHT = !!n; }
+/* the banners taken in raids (iq-m5-276, the M6 design's addition 27): each [cols, charge], hung in the great hall */
+let TAKEN = [], TAKEN_KEY = '';
+export function setTaken(list){ TAKEN = (list || []).map(b => [b.cols || ['#444444', '#cccccc'], b.charge || 'none']); TAKEN_KEY = TAKEN.map(b => b[0].join('') + b[1]).join('|'); }
 export function setArms(design, cols){ const key = (design ? design.div + '/' + design.em : '') + ':' + (cols || []).join(''); if (key === ARMS.key) return; ARMS = {design: design || ARMS.design, cols: cols || ARMS.cols, key}; }
 
 /* a little painter over a face-on canvas: p one pixel, r a rect, then an outline traced round everything painted in the
@@ -60,6 +63,14 @@ const PIECES = {
   // the guild's banner hanging from its rod: a swallowtail in its colours and arms, gold finials
   wd_banner: {span: 1, hang: [4, 32], draw(P, v){ P.r(1, 4, 14, 1, R.oak[1], R.oak[3]); P.p(0, 4, R.gold[1], R.gold[4]); P.p(15, 4, R.gold[1], R.gold[4]); P.p(4, 3, R.iron[2]); P.p(11, 3, R.iron[2]); P.outline();
     const S = cloth(ARMS.design, ARMS.cols, 10, 24, v % 2 ? 'hang' : 'tail'); P.c.drawImage(S, 2, 5); P.r(4, 5, 1, 1, R.gold[2]); P.r(10, 5, 1, 1, R.gold[2]); } },
+  // a rival's banner taken in a raid (iq-m5-276): hung from a spear shaft in the great hall, torn at its tails and
+  // scorched at a corner, the rival's colours and charge
+  wd_taken: {span: 1, hang: [3, 33], draw(P, v){ const B = TAKEN[v | 0] || [['#5a3a2a', '#c8b080'], 'none'];
+    P.line(0, 4, 15, 3, R.oak[1], R.oak[3]); P.p(15, 3, R.steel[1], R.steel[4]); P.p(14, 2, R.steel[2], R.steel[4]); P.outline();      // the spear it hangs from
+    const S = cloth({div: 'plain', em: B[1]}, B[0], 10, 24, 'tail'); P.c.drawImage(S, 3, 5);
+    P.c.clearRect(6, 26, 2, 3); P.c.clearRect(10, 24, 1, 5); P.c.clearRect(3, 27, 1, 2);      // torn
+    for (const [x, y] of [[11, 6], [12, 6], [12, 7], [11, 8], [12, 9]]) P.p(x, y, 'rgba(30,20,18,.55)');      // a scorch at its corner
+    P.p(4, 5, R.iron[2]); P.p(11, 5, R.iron[2]); } },
   // a tapestry two cells long on its rod: a border, a woven hunt (a stag, a hound, trees) or the guild's arms between knots
   wd_tapestry: {span: 2, hang: [5, 30], draw(P, v){ const [A, B] = ARMS.cols, W = 28, H = 22, x0 = 2, y0 = 6, k = v % 3;
     P.r(x0 - 1, y0 - 1, W + 2, 1, R.oak[1], R.oak[3]); P.p(x0 - 2, y0 - 1, R.gold[1], R.gold[4]); P.p(x0 + W, y0 - 1, R.gold[1], R.gold[4]);
@@ -222,6 +233,34 @@ const PIECES = {
       P.r(x0 + 2, y - 1, 1, 4, R.gold[2], R.gold[4]); P.r(x0, y, 2, 2, R.leather[1], R.leather[3]); P.p(x0 - 1, y, R.gold[1], R.gold[4]); }
     P.outline(); } },
   // a painted heater shield for sale before two crossed spears, its field and charge by v (a chevron, a pale or a bend)
+  // ---- other guilds' halls (iq-m5-276; src/sim/rivalhall.js): a piece for each guild's ways, in its own arms
+  // a builders' guild's plans: an elevation of a tower ruled on a pinned sheet, the square and the dividers hung by it
+  wd_plans: {span: 2, hang: [8, 28], draw(P, v){ const x0 = 3, y0 = 8, W = 18, H = 19; P.r(x0, y0, W, H, R.parch[1], R.parch[4]);
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if ((x*7 + y*3 + v) % 13 === 0) P.p(x0 + x, y0 + y, R.parch[2]);
+    const tx = x0 + 5 + (v % 2)*3, B = R.blue[2]; P.line(tx, y0 + 16, tx, y0 + 6, B); P.line(tx + 6, y0 + 16, tx + 6, y0 + 6, B); P.line(tx, y0 + 6, tx + 3, y0 + 2, B); P.line(tx + 6, y0 + 6, tx + 3, y0 + 2, B);
+    for (const yy of [9, 12, 15]) P.line(tx, y0 + yy, tx + 6, y0 + yy, R.blue[1]); P.r(tx + 2, y0 + 13, 2, 3, R.blue[3]); P.line(x0 + 2, y0 + 17, x0 + W - 3, y0 + 17, R.parch[3]);
+    for (const [x, y] of [[x0 + 1, y0 + 1], [x0 + W - 2, y0 + 1]]) P.p(x, y, R.iron[1]);
+    P.r(x0 + W + 2, y0 + 1, 1, 12, R.steel[2], R.steel[4]); P.r(x0 + W + 2, y0 + 12, 6, 1, R.steel[2], R.steel[4]);      // the square
+    P.line(x0 + W + 7, y0 + 2, x0 + W + 5, y0 + 15, R.gold[2], R.gold[4]); P.line(x0 + W + 7, y0 + 2, x0 + W + 9, y0 + 15, R.gold[3], R.gold[4]); P.p(x0 + W + 7, y0 + 1, R.gold[1]);      // the dividers
+    P.outline(); } },
+  // a merchant guild's tally board: chalked prices in columns on a black board, a bundle of split tally sticks on a nail
+  wd_tally: {span: 1, hang: [9, 28], draw(P, v){ P.ring(1, 9, 10, 15, R.oak, R.oak[4]); P.r(2, 10, 8, 13, R.night[2]);
+    for (let r0 = 0; r0 < 5; r0++){ const y = 11 + r0*2 + 1; P.r(3, y, 2 + ((r0 + v) % 3), 1, R.cream[1]); P.r(7, y, 2, 1, (r0 + v) % 4 ? R.cream[2] : R.gold[1]); }
+    P.p(13, 10, R.iron[2]); for (let k = 0; k < 4; k++){ const x = 11 + k; P.r(x, 11 + (k % 2), 1, 13 - (k % 2), R.oak[k % 2 ? 0 : 1], R.oak[3]); for (let y = 13; y < 23; y += 3) P.p(x, y + (k % 2), R.oak[3]); }
+    P.r(11, 15, 4, 1, R.leather[1], R.leather[3]); P.outline(); } },
+  // a raider guild's war horns: two curved horns slung on a peg rail by their straps, an axe taken from somebody between
+  wd_horns: {span: 1, hang: [7, 26], draw(P, v){ P.r(0, 8, 16, 2, R.oak[1], R.oak[3]); P.p(3, 8, R.iron[2]); P.p(12, 8, R.iron[2]);
+    for (const [cx, d] of [[3, 1], [12, -1]]){ for (let k = 0; k < 11; k++){ const x = cx + Math.round(Math.sin(k/10*2.2)*3*d), y = 11 + k, w0 = 1 + Math.floor(k/4); P.r(x - (d < 0 ? w0 - 1 : 0), y, w0, 1, k > 8 ? R.cream[2] : R.cream[k % 3 === 0 ? 0 : 1], R.cream[3]); }
+      P.r(cx - 1 + (d > 0 ? 2 : -2), 18, 2, 1, R.gold[2]); P.line(cx, 10, cx + 2*d, 18, R.leather[2], R.leather[3]); }
+    P.line(8, 10, 8, 24, R.oak[2], R.oak[4]); P.r(6, 11, 2, 4, R.steel[1], R.steel[4]); P.p(5, 12, R.steel[2]); P.p(5, 13, R.steel[2]);
+    P.outline(); } },
+  // a glory-seeking guild's victory roll: a scroll of their deeds hanging under a laurel wreath, ribbons in their colours
+  wd_laurels: {span: 1, hang: [6, 30], draw(P, v){ const [A, B] = ARMS.cols;
+    for (let k = 0; k < 18; k++){ const a = Math.PI*(.15 + k/17*1.7), x = 8 + Math.round(Math.cos(a)*5), y = 11 - Math.round(Math.sin(a)*4) + 1; P.p(x, y, k % 3 ? R.herb[1] : R.herb[0], R.herb[3]); if (k % 2) P.p(x + (x < 8 ? -1 : 1), y, R.herb[2], R.herb[3]); }
+    P.r(7, 15, 3, 2, A, R.dark[3]); P.line(7, 16, 4, 20, A); P.line(9, 16, 12, 20, B);
+    P.r(4, 18, 9, 2, R.parch[0], R.parch[4]); P.r(5, 20, 7, 9, R.parch[1], R.parch[4]); P.r(4, 29, 9, 1, R.parch[2], R.parch[4]);
+    for (let y = 21; y < 28; y += 2) P.r(6, y, 3 + ((y + v) % 3), 1, R.parch[3]); P.p(10, 27, '#a8303a');
+    P.outline(); } },
   wd_heater: {span: 1, hang: [5, 30], draw(P, v){ const F = [R.red, R.blue, R.green, R.gold][v % 4], C = [R.cream, R.gold, R.cream, R.red][v % 4], ch = (v >> 2) % 3;
     P.line(1, 5, 14, 29, R.oak[1], R.oak[3]); P.line(14, 5, 1, 29, R.oak[2], R.oak[4]); P.r(0, 4, 2, 2, R.steel[1], R.steel[4]); P.r(14, 4, 2, 2, R.steel[1], R.steel[4]);
     for (let y = 0; y < 14; y++){ const half = y < 8 ? 5 : Math.max(1, 5 - Math.ceil((y - 7)*.8)); for (let x = -half; x < half; x++){ const X = 8 + x, Y = 11 + y;
@@ -244,7 +283,7 @@ export { WALL as WALL_PX };
 /* a piece painted face-on, with its cast shadow on the wall (the light from the upper left: below and to the right), and
    the west wall's face (R) a step darker, as the wall's own sprite is (it faces away from the light) */
 const ART = new Map();
-function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + (type === 'wd_window' && NIGHT ? ':n' : ''); let A = ART.get(key); if (A) return A;
+function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + (type === 'wd_window' && NIGHT ? ':n' : '') + (type === 'wd_taken' ? ':' + TAKEN_KEY : ''); let A = ART.get(key); if (A) return A;
   const D = PIECES[type]; if (!D) return null; const w = FACE*D.span, P = painter(w, WALL); D.draw(P, v | 0);
   const out = mk(w, WALL), c = out.getContext('2d');
   const sh = mk(w, WALL), s = sh.getContext('2d'); s.drawImage(P.cv, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = SHADOW; s.fillRect(0, 0, w, WALL);
@@ -263,7 +302,11 @@ export function pieceFlame(dc, x, y){ const D = PIECES[dc.type]; if (!D || !D.fl
 /* draw a piece on its wall face. (x, y): the cell's place on screen (view/world.js S(c, r), the floor diamond's top);
    L: the north wall's inside face, sloping down to the right; R: the west wall's, sloping up to the right (a two-cell
    piece on R runs on to the next cell along, r + 1, down to the left). Laid a column at a time on the 2:1 step */
+/* another guild's arms for the pieces hung in its own hall (iq-m5-276): a deco entry carrying `arms` is painted in them,
+   ours put back after */
+export const armsOf = (design, cols) => ({design: design || {div: 'plain', em: 'none'}, cols: cols || ['#444444', '#cccccc'], key: (design ? design.div + '/' + design.em : '') + ':' + (cols || []).join('')});
 export function drawWallPiece(g, dc, x, y, now){
+  if (dc.arms && dc.arms.key !== ARMS.key){ const keep = ARMS; ARMS = dc.arms; try { drawWallPiece(g, Object.assign({}, dc, {arms: null}), x, y, now); } finally { ARMS = keep; } return; }
   const A = pieceArt(dc.type, dc.v, dc.face); if (!A) return; const span = pieceSpan(dc.type), w = FACE*span;
   let ox, oy, sl; if (dc.face === 'L'){ ox = x - 16; oy = y + 8; sl = 1; } else { ox = x - 16*(span - 1); oy = y + 16 + 8*(span - 1); sl = -1; }
   ox = Math.round(ox); oy = Math.round(oy);

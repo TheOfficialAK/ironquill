@@ -1,0 +1,67 @@
+/* Another guild's hall as it is seen (iq-m5-276; the user, 13 Nov: every hall its own, "the way locations are
+   furnished"). The raid on a rival's hall is laid out by sim/hallgrid.js with the guild's look (sim/rivalhall.js
+   hallLook): its plots, its walls round the grounds, its yards, its tables and the head of its great hall. Here, once,
+   on the raid's own floor, what only the eye needs:
+   - the stone of its buildings: a coursed look of its country's own (a ramp of five, lit and shaded as every built wall
+     is, view/wallart.js), shaded a little lighter or darker, warmer or cooler for each guild, so two guilds of one country
+     never stand in the same stone: a Heartland's honey ashlar, the woods' green-grey rubble with roots and moss, the
+     fen's damp red brick, the downs' knapped flint, the Cinder Reach's sooted basalt, the fells' rimed granite;
+   - its ground: the fells under snow (never indoors), the Cinder Reach's ash and grit, the fen's paving greened with
+     damp, the woods' moss;
+   - its buildings cut away as the Quarter's are (the two back walls standing) so its rooms are seen, and those back walls
+     hung with its own pieces by its ways and country (view/walldeco.js), every banner, shield and tapestry in its arms.
+   View only: nothing here is read by the raid. */
+import { STYLES } from './wallart.js';
+import { setGroundLook } from './ground.js';
+import { armsOf } from './walldeco.js';
+import { SPAN } from './hallrooms.js';
+
+/* the country's stone, lightest first, and how it weathers (view/wallart.js's looks) */
+export const HALL_STONE = {
+  heart:  {ramp: ['#e6cf9c', '#c9ad78', '#a68b5c', '#7e6844', '#55452e'], ch: 7, bl: [9, 14], ivy: .25, damp: .2, cracks: .25, chips: .2, fx: {sconce: 2, ring: 1}},
+  weald:  {ramp: ['#b8bca4', '#949a82', '#727862', '#535946', '#363b2e'], ch: 5, bl: [5, 9], moss: .55, roots: .35, lichen: .3, cracks: .4, chips: .35, fx: {niche: 1, ring: 1}},
+  fen:    {ramp: ['#d89878', '#b87656', '#94583e', '#6c3e2c', '#46281e'], mortar: '#8a7a68', ch: 4, bl: [5, 7], damp: .6, moss: .3, chips: .3, fx: {ring: 1, drain: 1}},
+  downs:  {ramp: ['#dadada', '#9e9eaa', '#707080', '#4c4c5e', '#30303e'], mortar: '#c8c2b0', ch: 3, bl: [3, 5], chips: .5, lichen: .35, fx: {ring: 1}},
+  cinder: {ramp: ['#7a746f', '#615c5b', '#4c4749', '#38343a', '#232027'], mortar: '#1c191e', ch: 8, bl: [10, 16], soot: .45, cracks: .4, chips: .3, fx: {ring: 2, slit: 1}},
+  fells:  {ramp: ['#d6d0cc', '#b2aaa6', '#8c8482', '#66605f', '#433f40'], ch: 9, bl: [9, 15], rime: true, lichen: .45, cracks: .3, fx: {slit: 1, ring: 1}}};
+/* the pieces of each country hung among a guild's own (view/walldeco.js) */
+const FITTED = {heart: ['wd_window', 'wd_portrait'], weald: ['wd_antlers', 'wd_pelt'], fen: ['wd_eeltrap', 'wd_reeds'], downs: ['wd_shelf', 'wd_herbs'], cinder: ['wd_lamps', 'wd_tools'], fells: ['wd_antlers', 'wd_pelt']};
+const hx = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const hex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+/* a guild's own stone: its country's, lighter or darker (tone) and warmer or cooler (warm); registered once */
+export function hallStone(L){
+  const key = 'gh_' + L.country + '_' + L.id + '_' + Math.round(L.tone*10) + '_' + Math.round(L.warm*10); if (STYLES[key]) return key;
+  const B = HALL_STONE[L.country] || HALL_STONE.heart, k = 1 + L.tone*.09, w = L.warm*9;
+  STYLES[key] = Object.assign({}, B, {ramp: B.ramp.map(c => { const [r, g, b] = hx(c); return hex([r*k + w, g*k + w*.3, b*k - w]); })});
+  return key; }
+const hsh = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul((k | 0) + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+/* once, on the raid's floor: the stone, the ground, the walls cut and the back walls hung (returns the floor's look) */
+export function dressRival(run){
+  const d = run && run.d, L = d && d.look; if (!L || d._rival) return L || null; d._rival = true;
+  const W = d.W, H = d.H, zx = d.raid && d.raid.zoneX != null ? d.raid.zoneX : W, built = (d.bld || []).filter(b => b.state === 'built');
+  d.wallLook = hallStone(L);
+  // the sky: open but for its roofed buildings and the vault level below (no snow or rain indoors)
+  d.sky = new Uint8Array(W*H).fill(1); for (let y = 0; y < H; y++) d.sky.fill(0, y*W + Math.max(0, Math.min(W, zx)), (y + 1)*W);
+  for (const b of built) for (let y = b.y; y < b.y + b.h; y++) d.sky.fill(0, y*W + b.x, y*W + b.x + b.w);
+  // the ground of its country
+  if (L.ground === 'snow'){ d.snow = new Uint8Array(W*H); for (let i = 0; i < W*H; i++){ if (!d.sky[i] || d.tiles[i] !== 1) continue; const x = i % W, y = (i / W) | 0; d.snow[i] = d.fk[i] === 4 ? (hsh(x, y, 5) < .08 ? 2 : 1) : 3; } }
+  else if (L.ground === 'cinder'){ d.cinder = 1; d.ash = new Uint8Array(W*H); for (let i = 0; i < W*H; i++){ if (d.tiles[i] !== 1 || i % W >= zx) continue; const x = i % W, y = (i / W) | 0, r = hsh(x, y, 6); d.ash[i] = r < .1 ? 2 : r < .35 ? 1 : 0; } }
+  setGroundLook(d, L.ground === 'fen' ? {tint: [92, 112, 78, .16]} : L.ground === 'moss' ? {tint: [96, 124, 70, .12]} : null);      // (and the ground's reading of this floor made afresh, with its snow or ash)
+  // its buildings cut away, their two back walls standing (as the Quarter's: view/hallmap.js closeUp)
+  d.cut = new Uint8Array(W*H); d.back = new Uint8Array(W*H);
+  for (const b of built){ for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) d.cut[y*W + x] = 1;
+    for (let x = b.x; x < b.x + b.w; x++) if (d.tiles[b.y*W + x] === 0) d.back[b.y*W + x] = 1; for (let y = b.y; y < b.y + b.h; y++) if (d.tiles[y*W + b.x] === 0) d.back[y*W + b.x] = 1; }
+  d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]);
+  // its back walls hung by its ways and its country, in its arms, each building's run turned by the guild's own hand
+  const arms = armsOf({div: 'plain', em: L.charge || 'none'}, L.cols), fit = FITTED[L.country] || [];
+  for (const [n, b] of built.entries()){
+    for (const face of ['L', 'R']){ const base = (L.hang || {})[face] || ['itorch'], list = base.slice(); fit.forEach((t, i) => list.splice(2 + i*3, 0, t));
+      const cells = face === 'L' ? Array.from({length: b.iw}, (_, k) => [b.ix + k, b.y]) : Array.from({length: b.ih}, (_, k) => [b.x, b.iy + k]);
+      let i = face === 'L' ? 1 : 0, k = (L.seed + n*3 + (face === 'R' ? 5 : 0)) % list.length, last = null, tries = 0;
+      while (i < cells.length && tries++ < 48){ let t = list[k % list.length]; if (t === last){ k++; t = list[k % list.length]; }
+        const span = SPAN[t] || 1, run0 = cells.slice(i, i + span); if (run0.length < span || !run0.every(([c, r]) => d.back[r*W + c] && d.tiles[r*W + c] === 0)){ i++; continue; }
+        const [c, r] = cells[i]; d.deco.push(t === 'itorch' ? {c, r, face, type: 'itorch'} : {c, r, face, type: t, k: 'wd', v: (L.seed + i + n) % 8, span, arms});
+        last = t; k++; i += span + 1 + (hsh(c, r, L.seed % 97) < .25 ? 1 : 0); } } }
+  return L;
+}

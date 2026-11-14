@@ -336,7 +336,7 @@ export const SCALE = {
   // trees: a grown tree tops a cottage's eaves, a fruit tree half again a man
   oak: {h: [2.1, 3]}, birch: {h: [1.8, 2.6]}, willow: {h: [1.9, 2.6]}, poplar: {h: [2.2, 3]}, autumntree: {h: [1.7, 2.4]}, blossomtree: {h: [1.5, 2.2]}, fir: {h: [2.1, 3]}, yew: {h: [1.7, 2.3]}, fruittree: {h: [1.25, 1.9]},
   // the low things: hedges, walls and fences (a paddock's rail at a man's waist at most)
-  hedge: {h: [.35, .7]}, hedgetall: {h: [.6, 1.1]}, wall_lo: {h: [.29, .6]}, wall_post: {h: [.6, .9]}, fence: {h: [.3, .6]}, paling: {h: [.3, .6]}, grave: {h: [.25, .7]}, flowerbed: {h: [.15, .3]}, topiary: {h: [.7, 1.2]},
+  hedge: {h: [.35, .7]}, hedgetall: {h: [.6, 1.1]}, wall_lo: {h: [.29, .6]}, wall_post: {h: [.6, .9]}, wall_hi: {h: [.9, 1.25]}, wartable: {h: [.4, .75]}, palisade: {h: [1.1, 1.6]}, drystone: {h: [.7, 1.1]}, flintwall: {h: [.8, 1.1]}, basaltwall: {h: [.9, 1.45]}, turfbank: {h: [.7, 1.05]}, ashlarwall: {h: [.75, 1.05]}, spoilpole: {h: [1.6, 2.2]}, chevaux: {h: [.4, .7]}, gatewreck: {h: [.55, .9]}, tradescales: {h: [1, 1.4]}, tradebales: {h: [.6, .95]}, bankerstone: {h: [.9, 1.3]}, stele: {h: [1.6, 2.1]}, longhearth: {h: [.4, .8]}, countingtable: {h: [.55, .8]}, hallmodel: {h: [.8, 1.15]}, gloryseat: {h: [1.4, 1.9]}, fence: {h: [.3, .6]}, paling: {h: [.3, .6]}, grave: {h: [.25, .7]}, flowerbed: {h: [.15, .3]}, topiary: {h: [.7, 1.2]},
   // the guild's gear and things indoors
   weaponrack: {h: [.8, 1.7]}, armourstand: {h: [1, 1.6]}, target: {h: [.8, 1.2]}, dummy: {h: [1, 1.4]}, ringrope: {h: [.5, .9]}, anvil: {h: [.6, .9]}, grindstone: {h: [.8, 1.1]},
   longtable: {h: [.45, .65], top: TABLE_TOP, seat: SEAT}, hitchrail: {h: [.6, 1.4]}, oven: {h: [.9, 1.3]}, breadrack: {h: [.8, 1.1]}, dressform: {h: [.9, 1.2]}, clothtable: {h: [.55, .85], top: TABLE_TOP}, counter: {h: [.6, .8]},
@@ -417,11 +417,12 @@ export const GIANT_SCALE = {k: 1.45, sets: ['giant'],
 /* the Guild Quarter's wall pieces (iq-m5-073, view/walldeco.js), in people: h how tall the piece is, top how high its top
    hangs off the floor. The wall stands about a man and a half (44 of 30 px). Banners, tapestries and windows hang over
    a man's head; shelves, racks, pegs and the notice board at a reach; a sconce at the shoulder */
-export const WALL_SCALE = {wd_blades: {h: [.5, .7], top: [1.1, 1.3]}, wd_heater: {h: [.7, .95], top: [1.2, 1.35]}, wd_shoes: {h: [.4, .55], top: [1, 1.15]},      // the trades' goods on show (iq-m5-273)
+export const WALL_SCALE = {wd_plans: {h: [.55, .75], top: [1.1, 1.3]}, wd_tally: {h: [.55, .75], top: [1.05, 1.25]}, wd_horns: {h: [.55, .75], top: [1.1, 1.3]}, wd_laurels: {h: [.7, .95], top: [1.15, 1.35]},      // other guilds' halls (iq-m5-276)
+  wd_blades: {h: [.5, .7], top: [1.1, 1.3]}, wd_heater: {h: [.7, .95], top: [1.2, 1.35]}, wd_shoes: {h: [.4, .55], top: [1, 1.15]},      // the trades' goods on show (iq-m5-273)
   wd_shield: {h: [.3, .6], top: [1.05, 1.3]}, wd_arms: {h: [.6, 1], top: [1.15, 1.35]}, wd_banner: {h: [.8, 1.1], top: [1.2, 1.4]}, wd_tapestry: {h: [.65, 1], top: [1.15, 1.35]},
   wd_window: {h: [.55, .8], top: [1, 1.2]}, wd_rack: {h: [.4, .65], top: [1, 1.25]}, wd_armour: {h: [.8, 1.05], top: [1.1, 1.3]}, wd_tools: {h: [.4, .65], top: [1, 1.2]}, wd_shelf: {h: [.5, .75], top: [.95, 1.15]},
   wd_map: {h: [.55, .8], top: [1.1, 1.3]}, wd_portrait: {h: [.45, .65], top: [1, 1.2]}, wd_pegs: {h: [.65, .85], top: [1, 1.2]}, wd_board: {h: [.45, .65], top: [.95, 1.15]}, wd_sconce: {h: [.3, .5], top: [.95, 1.15]},
-  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}, wd_honours: {h: [1, 1.35], top: [1.3, 1.5]},
+  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}, wd_honours: {h: [1, 1.35], top: [1.3, 1.5]}, wd_taken: {h: [.8, 1.15], top: [1.2, 1.45]},
   // a place's own fittings (iq-m5-269): nets and oars hung high, a wheel and lanterns at the head, the lamps on their rail
   // by the shoulder, antlers over a door's height, a pelt stretched, panelling to a man's waist and more
   wd_net: {h: [.6, .85], top: [1.1, 1.3]}, wd_wheel: {h: [.45, .7], top: [1.05, 1.25]}, wd_lanterns: {h: [.45, .65], top: [1.1, 1.3]}, wd_oars: {h: [.75, 1], top: [1.2, 1.35]},

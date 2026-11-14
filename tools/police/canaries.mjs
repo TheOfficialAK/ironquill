@@ -99,6 +99,8 @@ export const CANARIES = [
   {name: 'code hidden by a line comment', guards: 'static:code hidden by a line comment', fn: () => CML.canary()},
   {name: 'the known failures', guards: 'the baseline (tools/police/known.mjs)', fn: () => KN.canary()},
   {name: 'the pace guard', guards: 'sim:the pace guard', fn: () => PACE.canary()},
+  {name: 'raiding rival halls', guards: 'sim:raids on rival halls over weeks (iq-m5-276)', fn: async () => (await import('./raid276.mjs')).canary()},
+  {name: 'the war chest (insurance, ransom, sellswords)', guards: 'data:raiding rival halls (iq-m5-276)', fn: async () => (await import('./raid276.mjs')).canaryChest()},
   {name: 'sound never touches the sim', guards: 'sim:sound never touches the sim, data:every place and effect has a sound', fn: () => soundCanary()},
   {name: 'every check seeded', guards: 'every check (tools/police/honest.mjs)', fn: async () => {
     const a = await withSeed('x', () => [Math.random(), Math.random()]), b = await withSeed('x', () => [Math.random(), Math.random()]), c = await withSeed('y', () => Math.random());

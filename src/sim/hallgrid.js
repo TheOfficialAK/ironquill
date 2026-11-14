@@ -12,7 +12,7 @@ import { T } from './dungeon.js';
 import { ROOMS, maxTier, BEDS } from './hall.js';
 import { RANKS, rankIndex } from './realm.js';
 import { placer, keepLedger } from '../world/place.js';
-import { faced } from '../world/catalogue.js';
+import { faced, footOf } from '../world/catalogue.js';
 import { wingState } from './wings.js';
 import { memorialState } from './monuments.js';
 
@@ -117,8 +117,16 @@ function doorCells(f, wide){ const b = inner(f);
   if (f.door === 'S'){ const dx = b.x + Math.floor(b.w/2) - (wide ? 2 : 1), n = wide ? 4 : 2; return Array.from({length: n}, (_, k) => [dx + k, b.y + b.h, 0, 1]); }
   const dy = b.y + Math.floor(b.h/2) - 1; return [[f.door === 'E' ? b.x + b.w : b.x - 1, dy, f.door === 'E' ? 1 : -1, 0], [f.door === 'E' ? b.x + b.w : b.x - 1, dy + 1, f.door === 'E' ? 1 : -1, 0]]; }
 
-/* the layout for the guild as it stands. opts.raid: the raid's version (the vault level's iron door is shut) */
+/* another guild's plan (iq-m5-276, sim/rivalhall.js): each room on the plot its look gives it (the footprint and door of
+   that plot, the room's own name and art) */
+function planOf(look){ if (!look || !look.perm) return PLAN; const out = {};
+  for (const [id, f] of Object.entries(PLAN)){ const to = look.perm[id] && PLAN[look.perm[id]] ? PLAN[look.perm[id]] : f; out[id] = Object.assign({}, to, {svc: f.svc}); }
+  return out; }
+const LANE_FK = {cobble: FK.cobble, sand: FK.sand, plank: FK.plank, flag: FK.flag, stone: FK.stone};
+/* the layout for the guild as it stands. opts.raid: the raid's version (the vault level's iron door is shut); opts.look:
+   another guild's hall, built in its own way (iq-m5-276, sim/rivalhall.js hallLook) */
 export function buildHall(g, opts){
+  const LK = (opts && opts.look) || null, PLN = planOf(LK);
   const R = (g && g.rooms) || {}, r = rankOf(g), c = hallCondition(g), vt = R.vault || 0, UX = QW + 10, UY = 2;
   const U = vaultDims(vt), W = UX + U.W + 2, H = Math.max(QH, UY + U.H + 2);
   const tiles = new Uint8Array(W*H), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H), lit = new Uint8Array(W*H), block = new Uint8Array(W*H);
@@ -144,11 +152,11 @@ export function buildHall(g, opts){
     : Math.floor(hsh(x, y, 15)*4), vert ? 1 : 0);
   // ---------------- the ground: meadow round the estate, grass inside, the lanes, the square
   rect(0, 0, QW, QH, FK.grass);
-  const laneKind = r >= 3 ? FK.cobble : FK.sand;
+  const laneKind = LK ? LANE_FK[LK.lane] ?? FK.sand : r >= 3 ? FK.cobble : FK.sand;
   for (const [x0, y0, w, h] of LANES) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++){
     // an overgrown estate: the old tracks show only in worn strips until the lanes are cleared (rank E)
-    const worn = r >= 1 || smoothN(x, y, 2.2, 5) > .3 || x0 === GATE.x;      /* (in drifts of turf, not stripes: iq-m5-116) */ fk[at(x, y)] = worn ? (x0 === GATE.x || y0 === OY + MY(32) ? (r >= 2 ? FK.cobble : FK.sand) : laneKind) : FK.grass; K(x, y); }
-  for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = SQUARE.x; x < SQUARE.x + SQUARE.w; x++){ fk[at(x, y)] = r >= 2 ? FK.flag : r >= 1 ? FK.sand : (smoothN(x, y, 2.4, 1) < .5 ? FK.sand : FK.grass); }
+    const worn = r >= 1 || smoothN(x, y, 2.2, 5) > .3 || x0 === GATE.x;      /* (in drifts of turf, not stripes: iq-m5-116) */ fk[at(x, y)] = worn ? (LK ? laneKind : x0 === GATE.x || y0 === OY + MY(32) ? (r >= 2 ? FK.cobble : FK.sand) : laneKind) : FK.grass; K(x, y); }
+  for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = SQUARE.x; x < SQUARE.x + SQUARE.w; x++){ fk[at(x, y)] = LK ? LANE_FK[LK.square] ?? FK.flag : r >= 2 ? FK.flag : r >= 1 ? FK.sand : (smoothN(x, y, 2.4, 1) < .5 ? FK.sand : FK.grass); }
   // the way across the square is kept clear, round its centrepiece (a well from rank E, a fountain from rank A, drawn in
   // 3D on its real footprint so people walk round it)
   const CP = r >= 5 ? {id: 'fountain', x: SQUARE.x + 1, y: SQUARE.y + 5, w: 5, h: 5} : r >= 1 ? {id: 'well', x: GATE.x + 1, y: SQUARE.y + Math.floor(SQUARE.h/2), w: 1, h: 1} : null;
@@ -181,18 +189,18 @@ export function buildHall(g, opts){
     if (state === 'raising'){ put('f_scaffold', b.x + 1, b.y); put('f_woodpile', b.x + b.w - 2, b.y + b.h - 1); put('f_bucket', b.x + 1, b.y + b.h - 1); put('icrate', b.x + b.w - 1, b.y); put('f_rubble', b.x + Math.floor(b.w/2), b.y + 1); }
     return B; };
   // the rooms, each on its foundation (the great hall last: its ruin is its own)
-  for (const [id, f] of Object.entries(PLAN)){
+  for (const [id, f] of Object.entries(PLN)){
     if (id === 'great') continue;
     const tier = R[id] || 0, busy = !!(g && g.project && g.project.room === id), state = tier > 0 ? 'built' : busy ? 'raising' : 'ruin';
     const B = raise(id, f, state, ROOMS[id].name, tier), b = inner(f);
     rooms[id] = {id, name: ROOMS[id].name, x: b.x, y: b.y, w: b.w, h: b.h, tier, busy, max: maxTier(id), door: f.door, state, foot: {x: f.x, y: f.y, w: f.w, h: f.h}};
     // the treasure house's stairs down to the vault level (the old cellar steps, there even in the ruin), kept clear
     if (id === 'vault'){ const su = [b.x + b.w - 2, b.y + 1]; tiles[at(su[0], su[1])] = T.STAIRS; K(su[0], su[1]); K(su[0] - 1, su[1]); K(su[0], su[1] + 1); }
-    if (tier > 0){ furnish(id, b, tier, put, deco, decals, K); if (busy){ put('f_scaffold', b.x + 1, b.y); put('f_bucket', b.x + 1, b.y + b.h - 1); } }
+    if (tier > 0){ furnish(id, b, tier, LK ? lookPut(LK, id, b, put) : put, deco, decals, K); if (LK) lookExtra(LK, id, b, put); if (busy){ put('f_scaffold', b.x + 1, b.y); put('f_bucket', b.x + 1, b.y + b.h - 1); } }
     B.room = rooms[id];
   }
   // ---------------- the great hall: nave and aisles between two rows of pillars, the dais across its head
-  { const f = PLAN.great, b = inner(f), LAx = b.x, GAL = 3, NAVx = LAx + GAL + 1, GW = b.w - 2*GAL - 2, RAx = NAVx + GW + 1, TrY = b.y, SY = b.y + 2, HB = b.y + b.h;
+  { const f = PLN.great, b = inner(f), LAx = b.x, GAL = 3, NAVx = LAx + GAL + 1, GW = b.w - 2*GAL - 2, RAx = NAVx + GW + 1, TrY = b.y, SY = b.y + 2, HB = b.y + b.h;
     const mid = NAVx + Math.floor(GW/2) - 1, hy = SY + Math.floor((HB - SY)/2);
     rooms.great = {id: 'great', name: 'Great hall', x: b.x, y: b.y, w: b.w, h: b.h, tier: 1, state: c === 0 ? 'ruin' : 'built', foot: {x: f.x, y: f.y, w: f.w, h: f.h}};
     if (c === 0){
@@ -221,12 +229,14 @@ export function buildHall(g, opts){
       const B = raise('great', f, 'built', 'Great hall', c); B.room = rooms.great; if (c <= 2) B.cond = 'worn';
       for (let y = SY + 1; y < HB - 1; y += 2) for (const x of [LAx + GAL, RAx - 1]) place('ipillar', x, y);
       for (let y = SY; y < HB; y++){ if (c >= 2) decals.push({c: mid, r: y, type: 'd_runner'}, {c: mid + 1, r: y, type: 'd_runner'}); K(mid, y); K(mid + 1, y); }
-      if (c >= 3) place('f_throne', mid, TrY + 1); else place('f_table', mid, TrY + 1);
+      if (LK){ const hd0 = LK.head, at0 = hd0 === 'longhearth' ? [mid - 1, TrY + 2] : hd0 === 'gloryseat' ? [mid, TrY] : [mid, TrY + 1]; if (!PL.put(hd0, at0[0], at0[1], 0, {why: 'structure'})) place('f_table', mid, TrY + 1); }      // the head of their hall by what they value (iq-m5-276)
+      else if (c >= 3) place('f_throne', mid, TrY + 1); else place('f_table', mid, TrY + 1);
       if (c >= 3){ put('f_standard', mid - 2, TrY); put('f_standard', mid + 3, TrY); }
       if (c >= 2){ put('brazier', mid - 1, TrY); put('brazier', mid + 2, TrY); }
       const rows = []; for (let y = SY + 3; y < HB - 3; y += 3) rows.push(y);
       const nrows = c === 1 ? 1 : c === 2 ? Math.ceil(rows.length/2) : rows.length;
-      rows.slice(0, nrows).forEach(y => { for (const x of [mid - 3, mid + 4]){ put('f_table', x, y); put('f_table', x, y + 1); put('f_bench', x - 1, y); put('f_bench', x - 1, y + 1); put('f_bench', x + 1, y); put('f_bench', x + 1, y + 1); } });
+      if (LK && LK.tables !== 'rows') hallTables(LK.tables, mid, SY, HB, put);      // their own way of sitting at table (iq-m5-276)
+      else rows.slice(0, nrows).forEach(y => { for (const x of [mid - 3, mid + 4]){ put('f_table', x, y); put('f_table', x, y + 1); put('f_bench', x - 1, y); put('f_bench', x - 1, y + 1); put('f_bench', x + 1, y); put('f_bench', x + 1, y + 1); } });
       if (c === 1){ place('campfire', b.x + 3, b.y + 3, {light: 1}); put('f_woodpile', b.x, b.y); put('f_crate_broken', mid + 4, HB - 3); }
       put('f_hearth', LAx, hy); if (c >= 2) put('f_hearth', RAx + GAL - 1, hy);
       if (c >= 3) for (const y of [SY + 2, HB - 3]){ put('statue', LAx, y); put('statue', RAx + GAL - 1, y); }
@@ -257,7 +267,7 @@ export function buildHall(g, opts){
   // ---------------- the Treasury's new wings (sim/wings.js): open meadow until paid for, scaffolding while raised
   // ---------------- the Garrison Ward (iq-m5-218, G4): its wall and gate, the lane in, the mess, the muster field, the
   // drill ground and the well, and the four lodgings on their plots (bare levelled ground marked out until raised)
-  if (wardOn(g)){
+  if (wardOn(g) && !LK){      /* (another guild's hall has no Garrison Ward of ours, iq-m5-276) */
     const wx0 = WARD.x - 1, wy0 = WARD.y - 1, wx1 = WARD.x + WARD.w, wy1 = WARD.y + WARD.h, gate = y => y >= WARD_GATE.y && y < WARD_GATE.y + WARD_GATE.h;
     rect(WARD.x, WARD.y, WARD.w, WARD.h, FK.grass);
     // the lane from the road out of the estate's gate east to the ward's gate, and on through it to the muster field
@@ -319,34 +329,41 @@ export function buildHall(g, opts){
   if (rooms.yard.busy){ put('f_woodpile', ringX + ringW - 2, ringY); put('f_bucket', ringX + 1, ringY); }
   // the archery range (rank C): sand lanes with butts at the far end; archers stand back from them
   rooms.range = {id: 'range', name: 'Archery range', x: RANGE.x, y: RANGE.y, w: RANGE.w, h: RANGE.h, tier: r >= 3 ? 1 : 0, grounds: true};
-  if (r >= 3){ for (let y = RANGE.y; y < RANGE.y + RANGE.h; y++) for (let x = RANGE.x; x < RANGE.x + RANGE.w; x++) fk[at(x, y)] = (y - RANGE.y) % 2 ? FK.grass : FK.sand;
+  if (r >= 3 && (!LK || LK.ways === 'raider' || LK.ways === 'glory')){ for (let y = RANGE.y; y < RANGE.y + RANGE.h; y++) for (let x = RANGE.x; x < RANGE.x + RANGE.w; x++) fk[at(x, y)] = (y - RANGE.y) % 2 ? FK.grass : FK.sand;
     for (let y = RANGE.y + 1; y < RANGE.y + RANGE.h; y += 2) put('f_butt', RANGE.x + RANGE.w - 1, y); }
   // the orchard (rank C) and the kitchen garden (the gardener's, from the start): the hall view grows their trees and beds
   rooms.orchard = {id: 'orchard', name: 'Orchard', x: ORCHARD.x, y: ORCHARD.y, w: ORCHARD.w, h: ORCHARD.h, tier: r >= 3 ? 1 : 0, grounds: true};
   rooms.garden = {id: 'garden', name: 'Kitchen garden', x: GARDEN.x, y: GARDEN.y, w: GARDEN.w, h: GARDEN.h, tier: 1};
-  if (c <= 1){ put('f_cart', GARDEN.x + 4, GARDEN.y + 3); put('f_stump', GARDEN.x + 1, GARDEN.y + 1); put('f_woodpile', GARDEN.x + GARDEN.w - 2, GARDEN.y + GARDEN.h - 2); }
+  if (LK){ /* (their garden is theirs: sim/rivalhall.js, lookGrounds) */ } else if (c <= 1){ put('f_cart', GARDEN.x + 4, GARDEN.y + 3); put('f_stump', GARDEN.x + 1, GARDEN.y + 1); put('f_woodpile', GARDEN.x + GARDEN.w - 2, GARDEN.y + GARDEN.h - 2); }
   else { for (let y = GARDEN.y + 1; y < GARDEN.y + GARDEN.h - 1; y += 2) for (let x = GARDEN.x + 1; x < GARDEN.x + GARDEN.w - 1; x++) fk[at(x, y)] = FK.sand;
     put('f_well', GARDEN.x + GARDEN.w - 1, GARDEN.y); if (c >= 3) put('f_bench', GARDEN.x, GARDEN.y); }
   // the pond (dug out again at rank B; a reedy hollow before)
   rooms.pond = {id: 'pond', name: 'Pond', x: POND.x, y: POND.y, w: POND.w, h: POND.h, tier: r >= 4 ? 1 : 0, grounds: true};
-  if (r >= 4){ for (let y = POND.y + 1; y < POND.y + POND.h - 1; y++) for (let x = POND.x + 1; x < POND.x + POND.w - 1; x++) if (!((x === POND.x + 1 || x === POND.x + POND.w - 2) && (y === POND.y + 1 || y === POND.y + POND.h - 2))) tiles[at(x, y)] = T.WATER; }
+  if (r >= 4 && !LK){ for (let y = POND.y + 1; y < POND.y + POND.h - 1; y++) for (let x = POND.x + 1; x < POND.x + POND.w - 1; x++) if (!((x === POND.x + 1 || x === POND.x + POND.w - 2) && (y === POND.y + 1 || y === POND.y + POND.h - 2))) tiles[at(x, y)] = T.WATER; }
   else for (let y = POND.y + 1; y < POND.y + POND.h - 1; y++) for (let x = POND.x + 1; x < POND.x + POND.w - 1; x++) fk[at(x, y)] = smoothN(x, y, 2, 9) < .6 ? FK.sand : FK.grass;
   // the paddock (rank B): a rail fence round it, a gate on the lane
   rooms.paddock = {id: 'paddock', name: 'Paddock', x: PADDOCK.x, y: PADDOCK.y, w: PADDOCK.w, h: PADDOCK.h, tier: r >= 4 ? 1 : 0, grounds: true};
-  if (r >= 4) PL.ring(PADDOCK, 'fence', [[PADDOCK.x, PADDOCK.y + 3], [PADDOCK.x, PADDOCK.y + 4]]);
+  if (r >= 4 && !LK) PL.ring(PADDOCK, 'fence', [[PADDOCK.x, PADDOCK.y + 3], [PADDOCK.x, PADDOCK.y + 4]]);
   // the gate: a gap in the wall and the road out; braziers and banners as the guild grows, towers at rank S
   const gy = WALL_RING.y + WALL_RING.h - 1;
   rooms.gate = {id: 'gate', name: 'Gate', x: GATE.x, y: gy - 1, w: GATE.w, h: 4, tier: 1};
   if (r === 0){ place('f_rubble', GATE.x - 1, gy - 1); place('f_fence_v', GATE.x + GATE.w, gy - 1); }
-  if (r >= 6){ putV('tower', GATE.x - 3, gy - 2, 1, {why: 'structure'}); putV('tower', GATE.x + GATE.w, gy - 2, 1, {why: 'structure'}); }
-  const gb = r >= 6 ? gy - 3 : gy - 1;          // braziers and standards inside the gate (before the towers at rank S)
+  // the walls, gatehouse and towers the Treasury's war chest raised (iq-m5-276, R1, sim/warchest.js): tier 1 the wall raised
+  // whole to a man's height, tier 2 towers either side of the gate and at the corners, tier 3 pits and caltrops in the gate's
+  // approach (the raid's traps)
+  const fortT = Math.min(3, (((g && g.realm && g.realm.war) || {}).fort) || 0), towers = r >= 6 || fortT >= 2;
+  if (towers){ putV('tower', GATE.x - 3, gy - 2, 1, {why: 'structure'}); putV('tower', GATE.x + GATE.w, gy - 2, 1, {why: 'structure'}); }
+  if (fortT >= 2) for (const [tx, ty] of [[WALL_RING.x, WALL_RING.y], [WALL_RING.x + WALL_RING.w - 3, WALL_RING.y], [WALL_RING.x, gy - 2], [WALL_RING.x + WALL_RING.w - 3, gy - 2]]) putV('tower', tx, ty, 1, {why: 'structure'});
+  const gb = towers ? gy - 3 : gy - 1;          // braziers and standards inside the gate (before the towers at rank S)
   if (r >= 1){ place('brazier', GATE.x - 1, gb); place('brazier', GATE.x + GATE.w, gb); }
   if (r >= 4 && c >= 3){ place('f_standard', GATE.x - 2, gb); place('f_standard', GATE.x + GATE.w + 1, gb); }
   // lamps along the avenue once the hall is cared for
   if (c >= 3) for (let y = OY + MY(46); y < gy - 2; y += 5){ put('f_lamp', GATE.x - 1, y, {light: 'lamp'}); put('f_lamp', GATE.x + GATE.w, y, {light: 'lamp'}); }
   // ---------------- the low wall round the estate: broken in the ruin, patched at rank E, whole from rank D, posts at C
-  const broken = [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
-  const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (r >= 6 && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
+  const broken = fortT ? 0 : [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
+  const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (towers && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
+    if (fortT){ putV('wall_hi', x, y, faced(hsh(x, y, 15) < .5 ? 1 : 0, v === 4 ? 1 : 0), {why: 'structure'}); return; }      // (the wall raised, iq-m5-276)
+    if (LK){ putV(LK.fence, x, y, faced(Math.floor(hsh(x, y, 15)*4), v === 4 ? 1 : 0), {why: 'structure'}); return; }      // another guild's wall, of its country (iq-m5-276)
     if (hsh(x, y, 11) < broken){ if (hsh(x, y, 12) < .2) put('f_rubble', x, y); return; } const post = r >= 3 && (x - WALL_RING.x) % 8 === 0 && (y === WALL_RING.y || y === gy);
     putV(post ? 'wall_post' : 'wall_lo', x, y, post ? v : lowV(x, y, v === 4, r === 0 || r === 1 && hsh(x, y, 16) < .45), {why: 'structure'}); };
   for (let x = WALL_RING.x; x < WALL_RING.x + WALL_RING.w; x++){ wallSeg(x, WALL_RING.y, 0); wallSeg(x, gy, 0); }
@@ -370,11 +387,15 @@ export function buildHall(g, opts){
   if (opts && opts.raid){
     if (V.door){ const [x, y] = V.door; tiles[y*W + x] = T.GATE; gates.push([x, y]); }
     for (const [x, y] of V.traps) traps.push({x: x + .5, y: y + .5, seen: true, sprung: 0});
+    if (fortT >= 3) for (let k = 0; k < 4; k++){ const tx = GATE.x + (k % GATE.w), ty = gy + 2 + 2*Math.floor(k/2); if (ty < H) traps.push({x: tx + .5, y: ty + .5, seen: true, sprung: 0}); }      // pits and caltrops in the gate's approach (iq-m5-276)
   }
+  if (fortT >= 3) for (let k = 0; k < 4; k++){ const tx = GATE.x + (k % GATE.w), ty = gy + 2 + 2*Math.floor(k/2); if (ty < H) decals.push({c: tx, r: ty, type: 'd_crack'}); }      // the pits seen (iq-m5-276)
   // the raiders come up the road from out of sight
   const raid = {entry: [GATE.x + 1, gy + 8], stairsUp, landing: V.landing, door: V.door, traps: V.traps, loot: V.loot, collapse: V.collapse, posts: V.posts, maze: V.maze, zoneX: UX - 4,
     hallDoor: [PLAN.great.x + Math.floor(PLAN.great.w/2) + .5, PLAN.great.y + PLAN.great.h + .5], vaultRoom: vb};
+  if (LK) lookGrounds(LK, {put, putV, PL, keep, at, tiles, fk, W, H, rooms, YARD, RANGE, ORCHARD, GARDEN, POND, PADDOCK, SQUARE, WALL_RING, hsh, r});      // another guild's grounds by its ways and its country (iq-m5-276)
   const hd = {W, H, tiles, block, props, deco, decals, objs, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid};
+  if (LK){ hd.look = LK; hd.bld = bld.map(B => ({id: B.id, x: B.x, y: B.y, w: B.w, h: B.h, ix: B.ix, iy: B.iy, iw: B.iw, ih: B.ih, state: B.state, tier: B.tier})); }      // (for the view: its stone, its ground, its walls hung, view/rivalhall.js)
   keepLedger('hall', `${r}/${c}/${vt}${opts && opts.raid ? '/raid' : ''}`, PL, hd);
   return {d: hd, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, cond: c, stage: hallStage(g), zoneX: UX - 4, bld,
     keep};      // the cells kept clear (doorways, the lanes): the hall view dresses round them (view/hallmap.js)
@@ -415,6 +436,40 @@ function furnishWing(id, b, put, deco){
   else if (id === 'bathhouse'){ put('f_stove', x, y, {light: 'hearth'}); put('f_sauna_bench', x + 1, y); put('f_tub', x + 3, y); put('f_tub', x + 5, y); put('f_towels', x, Y); put('f_spa_bucket', x + 1, Y); top('itorch', 3); }
 }
 /* ---------------- the furniture of each room, laid out to its size and tier; the doorway and the way in stay clear */
+/* ---------------- another guild's hall (iq-m5-276, sim/rivalhall.js): its rooms laid out the other way about, what
+   each keeps more of by the guild's ways, its tables, its yards */
+function lookPut(LK, id, b, put){
+  if (!LK.flip || !LK.flip[id] || b.door !== 'S') return put;      // (a room with its door to the south turns about its middle; one with a side door keeps its way)
+  return (type, x, y, extra) => { const [w] = footOf(type, 0); return put(type, b.x + b.x + b.w - x - w, y, extra); }; }
+function lookExtra(LK, id, b, put){ const E = (LK.extra || {})[id]; if (!E) return;
+  const spots = [[b.x + b.w - 2, b.y + b.h - 2], [b.x + 1, b.y + b.h - 2], [b.x + Math.floor(b.w/2), b.y + b.h - 2], [b.x + b.w - 2, b.y + 1]];
+  E.forEach((type, i) => { for (let k = 0; k < spots.length; k++){ const [x, y] = spots[(i + k + (LK.seed % 4)) % spots.length]; if (put(type, x, y)) break; } }); }
+function hallTables(kind, mid, SY, HB, put){
+  if (kind === 'long'){ for (const x of [mid - 3, mid + 4]) for (let y = SY + 3; y < HB - 2; y++){ put('f_table', x, y); put('f_bench', x - 1, y); put('f_bench', x + 1, y); } return; }
+  if (kind === 'horseshoe'){ for (let x = mid - 3; x <= mid + 4; x++){ put('f_table', x, SY + 3); put('f_bench', x, SY + 4); }
+    for (const x of [mid - 3, mid + 4]) for (let y = SY + 4; y < HB - 3; y++){ put('f_table', x, y); put('f_bench', x + (x < mid ? -1 : 1), y); } return; }
+  if (kind === 'round') for (let y = SY + 3; y < HB - 3; y += 3) for (const x of [mid - 3, mid + 4]){ put('f_table', x, y); put('f_stool', x - 1, y); put('f_stool', x + 1, y); put('f_stool', x, y + 1); } }
+function lookGrounds(LK, o){
+  const {put, putV, at, tiles, fk, keep, rooms, YARD, RANGE, ORCHARD, GARDEN, POND, PADDOCK, SQUARE, WALL_RING, hsh} = o;
+  const free = (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && !keep.has(i); };
+  const scatter = (R, list, step, salt) => { let k = 0; for (let y = R.y + 1; y < R.y + R.h - 1; y += step) for (let x = R.x + 1; x < R.x + R.w - 1; x += step){ if (hsh(x, y, salt) < .25 || !free(x, y)) continue; const t = list[(k++ + (LK.seed % list.length)) % list.length]; put(t, x, y); } };
+  // the yard their ways keep: in one of the old grounds by their own hand (the orchard's, the garden's, the range's)
+  const yards = [ORCHARD, GARDEN, RANGE, ORCHARD], Y0 = yards[LK.yardAt % yards.length];
+  scatter(Y0, LK.yard, 3, 31);
+  // their trees, of their country, in the other grounds, and a few in the meadow outside their wall
+  const trees = (LK.trees || []).filter(t => t !== 'reeds');
+  for (const R of [ORCHARD, GARDEN].filter(R => R !== Y0)) if (trees.length) scatter(R, trees, 3, 32);
+  if ((LK.trees || []).includes('reeds')) for (let y = POND.y; y < POND.y + POND.h; y++) for (let x = POND.x; x < POND.x + POND.w; x++) if (hsh(x, y, 33) < .35 && free(x, y)) put('reeds', x, y);
+  for (let k = 0; k < 48 && trees.length; k++){ const side = k % 4, x = side === 0 ? 2 + (k*7) % 4 : side === 1 ? WALL_RING.x + WALL_RING.w + 1 + (k % 3) : 2 + Math.floor(hsh(k, 1, 34)*(WALL_RING.x + WALL_RING.w)), y = side < 2 ? 3 + Math.floor(hsh(k, 2, 34)*(WALL_RING.y + WALL_RING.h - 6)) : 1 + (k % 3);
+    if (free(x, y)) put(trees[k % trees.length], x, y); }
+  // a pond of their own, or a pen for their horses (by their own hand)
+  if (LK.pond) for (let y = POND.y + 1; y < POND.y + POND.h - 1; y++) for (let x = POND.x + 1; x < POND.x + POND.w - 1; x++){ const i = at(x, y); if (free(x, y) && !((x === POND.x + 1 || x === POND.x + POND.w - 2) && (y === POND.y + 1 || y === POND.y + POND.h - 2))) tiles[i] = T.WATER; }
+  if (LK.pen) for (let y = PADDOCK.y; y < PADDOCK.y + PADDOCK.h; y++) for (let x = PADDOCK.x; x < PADDOCK.x + PADDOCK.w; x++){ const edge = x === PADDOCK.x || y === PADDOCK.y || x === PADDOCK.x + PADDOCK.w - 1 || y === PADDOCK.y + PADDOCK.h - 1;
+    if (edge && !(x === PADDOCK.x && Math.abs(y - PADDOCK.y - 3.5) < 1) && free(x, y)) put('fence', x, y, faced(0, x === PADDOCK.x || x === PADDOCK.x + PADDOCK.w - 1 ? 1 : 0)); else if (!edge) fk[at(x, y)] = FK.sand; }
+  // the square's centrepiece by their ways, beside the way across
+  put(LK.centre, SQUARE.x + 1, SQUARE.y + 2) || put(LK.centre, SQUARE.x + SQUARE.w - 2, SQUARE.y + 2);
+  if (rooms.court) rooms.court.name = 'Their square';
+}
 function furnish(id, b, t, put, deco, decals, K){
   const {x, y, w, h} = b, X = x + w - 1, Y = y + h - 1, cx = x + Math.floor(w/2), cy = y + Math.floor(h/2);
   const top = (type, k) => deco.push({c: x + k, r: y - 1, face: 'L', type: type === 'itorch' ? type : type + '_l'});
@@ -471,7 +526,7 @@ function furnish(id, b, t, put, deco, decals, K){
     // the hall view stands the rest about its walls (view/hallrooms.js: weapon racks, armour stands, a shield rack)
     put('f_rack', x + 1, y); put('ichest', X, Y - 1); if (t >= 2) put('istand', X, y);
   } else if (id === 'maproom'){
-    put('f_desk', cx, cy); put('f_desk', cx - 1, cy); put('f_lectern', back, y); put('f_candelabra', back, Y); if (t >= 2){ put('f_bookcase_l', x + 2, y); put('f_bookcase_l', x + 3, y); } if (t >= 3) put('statue', X, y);
+    if (t >= 4) put('wartable', cx - 1, cy - 1); else { put('f_desk', cx, cy); put('f_desk', cx - 1, cy); }      /* (tier IV the War Room: its table, iq-m5-276) */ put('f_lectern', back, y); put('f_candelabra', back, Y); if (t >= 2){ put('f_bookcase_l', x + 2, y); put('f_bookcase_l', x + 3, y); } if (t >= 3) put('statue', X, y);
     for (let k = 0; k < 2; k++) decals.push({c: cx - 1 + k, r: cy + 1, type: 'd_papers'}); top('ibanner', 1); top('itorch', 4);
   } else if (id === 'vault'){
     put('f_gold', x, y); put('icrate', x + 1, y); put('ichest', x, Y); if (t >= 2){ put('f_gold', x + 2, Y); put('icrate', x, cy); } if (t >= 3){ put('statue', X - 2, y); put('statue', X, y + 2); } if (t >= 4) put('f_gold', x + 3, y); if (t >= 5) put('brazier', X, Y);

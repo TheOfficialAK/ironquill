@@ -34,7 +34,8 @@ export const SEATS = {
   f_log: {spots: [[.5, .5]], face: 'any', h: 6, what: 'a fallen log'},
   f_stump: {spots: [[.5, .5]], face: 'any', h: 7, what: 'a stump'},
   // a seat of state (iq-m5-155: every piece of furniture used): the lord's throne in a castle or a court, the great hall's high seat
-  f_throne: {spots: [[.5, .5]], face: 'any', h: 8, rest: 1, what: 'a throne'}};
+  f_throne: {spots: [[.5, .5]], face: 'any', h: 8, rest: 1, what: 'a throne'},
+  gloryseat: {spots: [[1, .55]], face: 'front', h: 8, what: 'a guild master\'s high seat'}};      // (another guild's great hall, iq-m5-276)
 /* what a sitter turns to when the seat has no front of its own: the nearest of these within reach */
 export const FOCUS = /^(f_table|f_desk|f_maptable|longtable|f_hearth|f_stove|campfire|f_cookfire|firepit|fountain|fountain_small|fountain_grand|well|f_altar|cookpot|loom|spinwheel)$/;
 export const SEAT_TUNE = {fwd: .1, focusR: 2.6};

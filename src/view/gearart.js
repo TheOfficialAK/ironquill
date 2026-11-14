@@ -58,11 +58,11 @@ const setL = (it, n) => it && it.set && META[`st_${it.set.id}_${n}`] ? `st_${it.
 /* a set piece's own layer (drawn from its calling's layer, tools/art/sets217.py) where there is one, else the typed layer */
 const setOr = (it, untyped, typed) => { if (it && it.set){ const n = untyped(), s = setL(it, n); if (s !== n) return s; } return typed(); };
 export function gearLayers(h){
-  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') : '-').join('|') + h.cls + (h.sub || '') + (h.name || '');
+  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') : '-').join('|') + h.cls + (h.sub || '') + (h.houseCloak || '') + (h.name || '');
   if (h._lk === key) return h._layers;
   const look = lookOf(h.name || h.cls, h.cls), helm = headOf(h.cls, g.helm);
   const P = personLayers(look, helm && META[helm] ? helm : null), L = [];
-  if (h.sub && META['hc_' + h.sub]) L.push('hc_' + h.sub);
+  if (h.houseCloak && META[h.houseCloak]) L.push(h.houseCloak); else if (h.sub && META['hc_' + h.sub]) L.push('hc_' + h.sub);      // (another guild's house cloak, iq-m5-276)
   const ct = typeOf(g.chest), body = setOr(g.chest, () => 'hb_' + h.cls + '_' + plain(g.chest), () => bodyOf(h.cls, g.chest, ct));
   L.push(P.skin, body);
   if (g.boots) L.push(setOr(g.boots, () => `hbt_${h.cls}_${plain(g.boots)}_${bandOf(g.boots)}`, () => feetOf('hbt', h.cls, g.boots, 'treads')));      // boots and gloves (iq-m5-063), by their own type (iq-m5-242); a set piece in its set's trim (iq-m5-217)

@@ -24,7 +24,8 @@ export const BOOKS = [
   ['roll', 'THE ARMOURER\'S ROLL', 'The legendary powers the forge has learned.', 'roll', g => ROLL.open(g)],
   ['deeds', 'THE BOOK OF DEEDS', 'What the guild has done, and what may wait.', 'deeds', () => true],
   ['fame', 'THE HALL OF FAME', 'The guild\'s records and its heroes\' honours.', 'fame', () => true],
-  ['annals', 'THE ANNALS', 'The guild\'s story, a page for every month.', 'annals', () => true]];      // (iq-m5-266, sim/annals.js)
+  ['annals', 'THE ANNALS', 'The guild\'s story, a page for every month.', 'annals', () => true],      // (iq-m5-266, sim/annals.js)
+  ['warrecord', 'THE WAR RECORD', 'Raids made and suffered, truces and pacts.', 'warRecord', g => ((g && g.realm && g.realm.rank) && 'FEDCBAS'.indexOf(g.realm.rank) >= 3) || !!(g && g.realm && g.realm.war && (g.realm.war.record || []).length) || !!(g && g.realm && g.realm.raids && (g.realm.raids.log || []).length)]];      // (iq-m5-276, sim/warband.js noteRecord; the M6 design's addition 29)
 export const openBooks = g => BOOKS.filter(b => b[4](g));
 
 /* each book's share of a kind: [{book, v}] (region: the contract's, for the Cabinet's regional sets) */

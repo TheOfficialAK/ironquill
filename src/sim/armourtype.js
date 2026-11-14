@@ -53,6 +53,7 @@ export function deriveType(it){
 /* the type: kept on the piece, else read the same way (older pieces) */
 export function typeOf(it){
   const C = choicesOf(it); if (!C) return null;
+  if (it.atHouse && it.at && ((it.slot === 'helm' ? HELMS : POOL)[it.kind] || []).includes(it.at)) return it.at;      // another guild's house kit, worn by all its people alike (iq-m5-276, sim/rivalhall.js)
   return it.at && C.includes(it.at) ? it.at : deriveType(it);
 }
 /* "Worn as a brigandine" (the item card), and its tip */

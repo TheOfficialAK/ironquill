@@ -8,6 +8,7 @@
             trainer, a squire, the scholars and cartographers.
      Save:  the crusade fund; then patronage of a sworn house, a trade venture.
    Patronage's pay is here (its home is sim/houses.js, which keeps clear of the Treasury's books). */
+import { warchestDay, stewardWarchest } from './warchest.js';      // fortifications, insurance and the war chest (iq-m5-276)
 import { fixTreasury, renownRoom, stewardMay, stewardActed, trePrice, trePay } from './treasury.js';
 import { worksDay, stewardWorks, rebuildHelpHour, rebuildCallHour } from './works.js';
 import { chapterDay, stewardChapter } from './chapter.js';
@@ -35,14 +36,14 @@ import { HOUSES, PATRON, patronAct, whyNotPatron, patronOpen, nextHost, fixHouse
 export function treasuryDay(g){
   if (!g || !g.realm) return; fixTreasury(g); renownRoom(g);
   worksDay(g); chapterDay(g); commDay(g); crusadeDay(g);
-  villagesDay(g); roadsDay(g); monumentsDay(g); wingsDay(g); estatesDay(g); wishesDay(g); squiresDay(g); scholarsDay(g);
+  villagesDay(g); roadsDay(g); monumentsDay(g); wingsDay(g); estatesDay(g); wishesDay(g); squiresDay(g); scholarsDay(g); warchestDay(g);      // (the war chest: walls finished, insurance renewed, iq-m5-276)
   const purse = (g.charter || {}).purse || 'Arm';
   if (purse !== 'Arm' && stewardSmallWish(g)) return;      // a hero's small wish, on any Purse (round 6; the larger ones by Arm or your hand)
-  if (purse === 'Build'){ stewardWorks(g) || stewardChapter(g, p => hoursFromHall(g, p) >= CAMP_TUNE.need) || stewardGames(g)
+  if (purse === 'Build'){ stewardWorks(g) || stewardWarchest(g) || stewardChapter(g, p => hoursFromHall(g, p) >= CAMP_TUNE.need) || stewardGames(g)
     || stewardWings(g) || stewardMonuments(g) || stewardRoads(g) || stewardEstates(g) || stewardVillage(g) || stewardLivery(g) || stewardEndow(g, buildPending); }
   else if (purse === 'Arm'){ stewardBids(g) || stewardCommission(g, stewardMay, stewardActed) || stewardScar(g, stewardMay, stewardActed)
     || stewardWishes(g) || stewardTrainer(g) || stewardSquires(g) || stewardScholars(g); }
-  else if (purse === 'Save') stewardRelicBid(g) || stewardCrusade(g, stewardMay, stewardActed) || stewardPatron(g) || stewardVentures(g);      // a relic lot a season for the guild's keeping first (iq-m5-127)
+  else if (purse === 'Save') stewardRelicBid(g) || stewardWarchest(g) || stewardCrusade(g, stewardMay, stewardActed) || stewardPatron(g) || stewardVentures(g);      // a relic lot a season for the guild's keeping first (iq-m5-127)
 }
 export function treasuryHour(g){
   if (!g || !g.realm) return;
