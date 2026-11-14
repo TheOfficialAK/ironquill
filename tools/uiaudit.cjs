@@ -420,6 +420,8 @@ const STATES = [
   ['beast-card-town', `q.hud.open({k: 'town', place: 'highmoor'}); await new Promise(r => setTimeout(r, 400));`],
   ['giant-card', `const G = q.guild, B = await import('/src/sim/beasts.js'), RE = await import('/src/sim/realm.js'), S = B.fixBeasts(G), site = RE.SITES.find(s => s.grade >= 5) || RE.SITES[0]; S.ask = null;
     S.giant = {site: site.id, at: G.clock, until: G.clock + 1e9, fam: 'undead', name: 'The Ossuary Colossus', lv: 50, def: 'squads', friend: null, answer: null}; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 500));`],
+  // a great beast's fight's closing card with its ranking (iq-m5-289): the five who did most harm, the best healer
+  ['beast-rank', `q.hud.open({k: 'realm'}); const t = await q.testBeast('thornback', null, null, 8); await new Promise(r => setTimeout(r, 800)); q.advance(t - .5); await new Promise(r => setTimeout(r, 800)); q.advance(.5); await new Promise(r => setTimeout(r, 2600));`],
   ['beast-cards-cleared', `const S = q.guild.realm.beasts; if (S){ S.ask = null; S.giant = null; S.list = []; } q.hud.open({k: 'realm'});`],
   // worst-case content (iq-m5-215, the history audit's recommendation 6): the longest guild, place and hero names, seven-digit
   // gold, the longest weather words, a Company of six, every chip at once; on the narrowest and the widest phones the game is for (WORST: the iPhone 16 Pro and the 17 Pro Max)

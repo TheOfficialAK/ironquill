@@ -89,7 +89,7 @@ const SCENE_TOAST = {ms: 9000}, SCENE_FADE_MS = 1400;
    record of the fight (sim/beasts.js rankPrize) once it is settled */
 function rankLines(K, G, mine){ if (!K || !(K.dealt || []).length) return []; const L = G && G.realm && G.realm.beasts && G.realm.beasts.lastRank, all = Math.max(1, K.all || 1);
   const ok = L && L.top && L.top[0] && L.top[0].name === K.dealt[0][0] && dayNo(G) - L.day <= 1 ? L : null;
-  const tag = n => G && G.heroes && G.heroes[n] ? '«G»' : ((ok && (ok.top.find(x => x.name === n) || (ok.heal && ok.heal.name === n ? ok.heal : null))) || {}).guild || (mine ? 'another guild' : null);
+  const tag = n => G && G.heroes && G.heroes[n] ? '«G»' : ((ok && (ok.top.find(x => x.name === n) || (ok.heal && ok.heal.name === n ? ok.heal : null))) || {}).guild || null;
   const who = n => tag(n) ? `${n} (${tag(n)})` : n, out = [];
   out.push([`Most harm to it: ${K.dealt.map(([n, v], i) => `${i + 1}. ${who(n)} ${Math.round(v/all*100)}%`).join(', ')}.`, CREAM]);
   if (ok && ok.prize) out.push([`${who(ok.prize.to)} wins ${ok.prize.name}${ok.prize.ours ? '' : ' and takes it home'}.`, GOLD]);
@@ -2241,11 +2241,12 @@ export class Hud {
     // an open request from another guild
     const h0 = this.hits.length;      // (the chips' hits from here: the note sits above the highest drawn, iq-m5-262)
     const slot = k => Math.round(navY - fh - 3 - PP/2 - k*PP) - 7;      // the chips over the feed a thumb apart (iq-m5-215)
-    if (R.request){ const Q = R.request, ry = slot(0), tw = Math.min(W - 16, textWidth(`REQUEST FROM ${Q.name.toUpperCase()}`) + 20); g.fillStyle = '#0c0a12'; g.fillRect(8, ry - 1, tw + 2, 16); g.fillStyle = '#2c2839'; g.fillRect(9, ry, tw, 14); g.fillStyle = Q.col; g.fillRect(9, ry, 3, 14);
+    const toastUp = !!this.sceneToast && this.mode !== 'scene' && !this.catchUp;      /* (a scene's closing card stands where the chips and the feed's line are: they wait under it until it goes, iq-m5-289) */
+    if (R.request && !toastUp){ const Q = R.request, ry = slot(0), tw = Math.min(W - 16, textWidth(`REQUEST FROM ${Q.name.toUpperCase()}`) + 20); g.fillStyle = '#0c0a12'; g.fillRect(8, ry - 1, tw + 2, 16); g.fillStyle = '#2c2839'; g.fillRect(9, ry, tw, 14); g.fillStyle = Q.col; g.fillRect(9, ry, 3, 14);
       T(g, fit(`REQUEST FROM ${Q.name.toUpperCase()}`, tw - 12), 16, ry + 4, GOLD); this.hits.push({x: 8, y: ry - 2, w: tw + 4, h: 18, fn: () => this.open({k: 'request', back: 'realm'}), tip: 'request'}); this.tallLast(); }
-    this.threatChip(g, W, slot(R.request ? 1 : 0), 'realm'); if (!sqC) this.eventChip(g, W, slot((R.request ? 1 : 0) + (this.threat() ? 1 : 0)));      // (a followed squad's card has its own WATCH)
+    if (!toastUp){ this.threatChip(g, W, slot(R.request ? 1 : 0), 'realm'); if (!sqC) this.eventChip(g, W, slot((R.request ? 1 : 0) + (this.threat() ? 1 : 0))); }      // (a followed squad's card has its own WATCH)
     // the feed: the latest line; tap for the rest
-    if (fLast){ const col = fLast.bad ? '#ff9a8a' : fLast.good ? GREEN : '#cfc6e4'; g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach((l, i) => T(g, l, 8, navY - fh + 3 + Math.round((fh - fl.length*10 - 8)/2) + i*10, col)); this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
+    if (fLast && !toastUp){ const col = fLast.bad ? '#ff9a8a' : fLast.good ? GREEN : '#cfc6e4'; g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach((l, i) => T(g, l, 8, navY - fh + 3 + Math.round((fh - fl.length*10 - 8)/2) + i*10, col)); this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
     const chipsTop = this.hits.slice(h0).reduce((m, h) => h.y + h.h < navY - fh - 2 ? Math.min(m, h.y) : m, 1e9);
     if (sqC) this.squadCard(g, W, sqB);
     if (!this.catchUp){ epicAskCard(this, g, W, H, cardB + 4); beastAskCard(this, g, W, H, cardB + 4); this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); this.welcomeCard(g, W, H, cardB + 4); }
