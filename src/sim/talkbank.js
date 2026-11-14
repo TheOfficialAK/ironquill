@@ -167,13 +167,13 @@ export const TOPICS = [
   {id: 'beast_rank', feat: ['iq-m5-289'], where: 'town,hall,camp', w: .9,
     live: g => { const K = g.realm && g.realm.beasts && g.realm.beasts.lastRank; if (!K || day(g) - K.day > 8 || !(K.top || []).length) return null; const w = K.top[0];
       return {k: !K.won ? 'lost' : w.ours ? 'top' : 'theirs', hero: w.name.split(' ')[0], by: w.ours ? '' : (w.guild || 'another guild').replace(/^The /, 'the '), beast: K.what, healer: K.heal ? K.heal.name.split(' ')[0] : ''}; },
-    say: L('top|proud|They counted who hurt it most. I had no idea anyone was counting.', 'top|wry|Next time I am standing nearer the front. The prize was worth it.', 'top|merry|A beast, a prize and a story for every tavern between here and the coast.',
+    say: L('top|proud|They counted who hurt it most. I had no idea anyone was counting.', 'top|wry|Next time I stand nearer the front. That prize was worth it.', 'top|merry|A beast, a prize and a story for every tavern on the coast.',
       'theirs|wry|Beaten to the prize by the other lot. Next time.', 'theirs|grim|They did more harm to it than we did. I will not forget that.', 'lost|grim|Counting who hit it hardest is cold comfort when it walked away.'),
     ex: L(['top|proud|Did you hear who did the most harm?', 'Everyone heard. They will not stop telling it.'], ['top|merry|What did the healer win?', 'Something fine. They kept us all standing, so it was earned.'],
       ['theirs|They took the prize home with them.', 'Then we hit harder next time.'], ['lost|Did anyone even scratch it?', 'Some of us. Not enough.']),
-    folk: L('top|They say {hero} of the «G» did the most harm to {beast}, and won a fine piece for it.', 'top|awed|That one there did more to {beast} than anyone. {hero}, I think.', 'theirs|{hero} of {by} did the most harm to {beast}, and took the prize home.', 'lost|They counted the blows on {beast}, and still it got away.'),
-    keeper: L('top|The one who did the most harm to {beast}? Your drink is on me.', 'top|{healer} kept the whole lot standing against {beast}, they say. A healer like that is worth a fortune.', 'theirs|{by} were in here boasting that {hero} hurt {beast} more than anyone.'),
-    house: L('top|proud|The prize from {beast} is in the stash, kept for {hero}. Nobody else is to touch it.', 'top|The healer\'s prize has gone in the stash too, kept for {healer}.')}
+    folk: L('top|They say {hero} hurt {beast} most, and won a fine piece for it.', 'top|awed|That one did more to {beast} than anyone. {hero}, I think.', 'theirs|{hero} of {by} won the prize from {beast}.', 'lost|They counted the blows on {beast}, and still it got away.'),
+    keeper: L('top|The one who hurt {beast} most? Your drink is on me.', 'top|{healer} kept them all standing, they say. Worth a fortune, that.', 'theirs|{by} were in here boasting about {hero} and {beast}.'),
+    house: L('top|proud|The prize is in the stash, kept for {hero}. Hands off.', 'top|The healer\'s prize is in the stash too, kept for {healer}.')}
 ,
   {id: 'displays', feat: ['iq-m5-273'], where: 'town', w: .7,
     live: (g, o) => { const P = o && o.place && placeById(o.place); if (!P) return null; const ks = ['armoury', 'apothecary', 'smithy', 'jeweller', 'tailor', 'bakery', 'tradepost'].filter(k => (P.services || []).includes(k));
