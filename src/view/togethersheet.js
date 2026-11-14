@@ -98,7 +98,7 @@ function listBlocks(h, g, x, w, m){
   for (const L of V){ const when = L.hours == null ? 'when the Company is there' : L.hours < 1 ? 'any hour now' : `in about ${L.hours} hour${L.hours === 1 ? '' : 's'}`;
     const top = wrap(`${L.title} (Grade ${ROMAN[L.grade] || L.grade}), at ${L.place}. Hosted by ${L.hostName}${L.ally ? ', an ally' : L.stand ? ` (${L.stand})` : ''}; sets out ${when}.`, w - 30);
     const who = wrap(`In it: ${L.parties.map(p => `${p.who}, ${p.n} of about level ${p.lv}`).join('; ')}. Room for ${L.room} more.`, w - 30);
-    const why = !L.ours && !L.company && L.companyWhy ? wrap(`The Company: ${L.companyWhy}`, w - 30) : [];
+    const why = !L.ours && !L.company && L.companyWhy ? wrap(L.companyWhy, w - 30) : [];
     const rows = L.ours ? 0 : (L.company ? 0 : 1) + (L.squads.length ? 1 : 0) + (L.sendable.length ? 1 : 0), bh = (top.length + who.length + why.length)*10 + rows*24 + 6;
     B.push({h: bh + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh); g.fillStyle = L.col || GOLD; g.fillRect(x + 10, by + 1, 3, 6);
       top.forEach((l, i) => T(g, l, x + 17, by + i*10, CREAM)); who.forEach((l, i) => T(g, l, x + 17, by + (top.length + i)*10, FAINT)); why.forEach((l, i) => T(g, l, x + 17, by + (top.length + who.length + i)*10, AMBER));

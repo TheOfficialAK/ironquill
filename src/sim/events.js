@@ -524,7 +524,7 @@ function stageScenes(g, out, c, dest, r){
     const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0) / party.length));
     const branch = res.branch != null ? res.branch : E && Array.isArray(E.out) ? E.out.findIndex(([, q]) => q.text === res.text) : null;
     const sc = {luck: res.luck, branch: branch != null && branch !== -1 ? branch : null, grade: site ? site.grade : Math.max(1, Math.min(8, Math.round(level/12))), cult: c.cultOut};
-    const rv0 = c.rival; if (e.allies){ const q = RIV(g).find(z => z.id === e.allies.id); if (q) c.rival = q; }      // (the ally names the scene's {rival})
+    const rv0 = c.rival; if (e.allies){ const q = RIV(g).find(z => z.id === e.allies.id); if (q) c.rival = q; }      /* (the ally names the scene's rival) */
     const v = varsFor(g, c, res, r, {dest: dest.name}), rv = c.rival;
     e.vars = {hero, cleric: v.cleric, dest: dest.name, house: v.house, rival: v.rival}; e.houseKey = c.houseKey; e.rivalId = rv ? rv.id : null; if (e.allies) c.rival = rv0;
     if (e.ferry) Object.assign(e.vars, {ferry: e.ferry.name, river: e.ferry.river});      // the map's own ferry (iq-m5-216)
