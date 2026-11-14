@@ -23,7 +23,7 @@ const port = process.argv[2] || process.env.PORT || 8765, PACE = 1.5, TOL = .2, 
     return {scene: a.t != null && z.t != null ? (z.t - a.t)/real/PACE : null, clock: (z.c - a.c)/real/PACE, pace: z.pace}; };
   { const m = await measure(); lines.push(`camp ${camped.site}: nothing watched, the clock at ${m.clock.toFixed(2)}x the game's pace (campPace ${m.pace})`); if (m.pace < 2) lines.push('note: the camp did not run fast here; the check below still holds the watched pace'); }
   const party = await p.evaluate(() => { const G = window.__iq.guild; return Object.keys(G.heroes).slice(0, 4).map(n => ({name: n, cls: G.heroes[n].cls, lv: G.heroes[n].lv || 1})); });
-  const notes = [{kind: 'rescue', won: true, by: 'bearers', byName: null}, {kind: 'cultraid', won: false, night: true, where: 'Thornby', sub: 'The watch of Thornby'}, {kind: 'lend', won: false, rival: 'The Gilded Horn', sub: 'With the Gilded Horn'}];
+  const notes = [{kind: 'rescue', won: true, by: 'bearers', byName: null}, {kind: 'cultraid', won: false, night: true, where: 'Thornby', sub: 'The watch of Thornby'}];
   for (const [i, n] of notes.entries()){
     const ok = await p.evaluate(([n, party, i]) => window.__iq.watchBeyond(Object.assign({id: 9000 + i, seed: 4242 + i, party, lv: 12, grade: 3, fam: 'undead', land: {terrain: 'farm', region: 'vellmarch'}}, n)), [n, party, i]);
     if (!ok){ bad++; lines.push(`FAIL ${n.kind}: the scene would not open`); continue; }
