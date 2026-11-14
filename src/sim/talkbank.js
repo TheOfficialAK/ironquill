@@ -625,7 +625,9 @@ export const LEAVE_SAY = {
   go: ['Right. Out we go.', 'Single file. Off we go.', 'All here? Then let\'s go.', 'Mind the gate.', 'Keep together on the road.'],
   hurt: ['Lean on me. Slowly.', 'Easy. We\'ll go at your pace.', 'I\'ve got your arm. Step.', 'Take your time. Nobody\'s leaving you.'],
   arrive: ['Here at last.', 'Made it. Boots off soon.', 'Home. Or near enough.', 'Somebody find the inn.', 'Right, stop here a moment.'],
-  rival: ['Move out.', 'On me, all of you.', 'Let\'s go before it rains.', 'Out the gate. Keep up.']
+  rival: ['Move out.', 'On me, all of you.', 'Let\'s go before it rains.', 'Out the gate. Keep up.'],
+  // striking the camp before the road (iq-m5-285): said as they start to pack, by someone awake
+  strike: ['Up, all of you. Roll them tight.', 'Someone see to the fire.', 'Pack it up. We\'re moving.', 'Bedrolls first, then the pot.', 'Leave the stumps. Take everything else.', 'Douse it properly this time.']
 };
 /* a leaving line for a walker, in their voice where they are a hero (view/leave.js calls it through its map's say) */
 export function leaveLine(kind, r){ const R = r || Math.random, L0 = LEAVE_SAY[kind] || LEAVE_SAY.go; return L0[Math.floor(R()*L0.length)]; }
@@ -775,7 +777,8 @@ export const FEATURES = {
   'iq-m5-266': {what: 'Charter presets and the Guild\'s Annals: a new page of the Annals, a new Charter', topics: ['annals', 'charter_preset']},
   'iq-m5-273': {what: 'the trades\' goods on show in their rooms', topics: ['displays']},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
-  'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']}
+  'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
+  'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */

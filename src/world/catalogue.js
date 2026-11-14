@@ -451,7 +451,7 @@ export const lightSpec = id => (C[id] && C[id].light) || null;
    flame's foot in pixels above the sprite's anchor (the coals in a brazier's bowl, the embers under a cooking pot), and a
    small flame where the fire is a cook's, under the pot; every sprite with a fire's light has one (the world police reads
    the atlas: the foot lands on the sprite's own pixels) */
-export const FLAME = {brazier: {lift: 12}, f_brazier_stone: {lift: 12}, campfire: {lift: 1}, f_cookfire: {lift: 3, small: true}};
+export const FLAME = {brazier: {lift: 7},      /* (13 Nov, the user: "the fire is still burning above the actual fire pit": the iron brazier is drawn 6 lower than its spot, its coals 6 above that; 12 hung the flame over the bowl) */ f_brazier_stone: {lift: 12}, campfire: {lift: 1}, f_cookfire: {lift: 3, small: true}};
 export const flameOf = id => FLAME[id] || null;
 /* the sprite a sprite entry is drawn with (an entry may share another's art: f_rubble_heap is drawn as f_rubble) */
 export const spriteOf = id => (C[id] && C[id].k === 'sprite' && C[id].art) || id;

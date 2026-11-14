@@ -13,6 +13,7 @@
    (tele), what it does when it lands (strike), its side (danger or theirs) and how long it plays. A new family's move
    slots in by adding an entry here (and, if its look is new, a drawing to STRIKE or TELE). Reads the run, never changes it;
    its particles from each event's own seed. */
+import { healNum, NUMS } from './floatnums.js';
 import { ELEM, SIDE_COL } from './spellbook.js';
 import { glow, part } from './spells.js';
 const TAU = Math.PI*2, r0 = Math.round;
@@ -186,8 +187,8 @@ function teleDress(g, kind, x, y, rx, ry, k, R, now, z){
 export function foeIngest(e, fx, nums, run){
   const F = FOE_FX[e.type === 'zone_hit' ? fxKey(e.fx) || e.kind : e.type === 'mode' ? (e.mode === 'bulwark' ? 'mode' : '') : e.type];
   const seed = 1 + Math.floor(Math.random()*999), foe = id => run.foes.find(f => f.id === id), push = o => { fx.push(Object.assign({k: 'foefx', t: 0, seed}, o)); return true; };
-  if (e.type === 'heal'){ const f = foe(e.id), n = Math.round(e.n*(run.ns || 1)), q = healRoom(nums, e, !!f);      // a heal's number; numbers landing together (a party heal on friends standing close) summed into one, as life steal's are
-    if (q){ q.sum = (q.sum || parseInt(String(q.n).slice(1), 10) || 0) + n; q.n = '+' + q.sum; } else nums.push({x: e.x, y: e.y, t: 0, n: '+' + n, sum: n, heal: true, foeHeal: !!f, col: f ? THEIRS.word : undefined, dx: 0, dy: clearOfNames(nums, run, e)});
+  if (e.type === 'heal'){ const f = foe(e.id);      // a heal's number; numbers landing together (on one friend, or a party heal on friends standing close) summed into one while it rises, never a +0 (view/floatnums.js, iq-m5-287)
+    healNum(nums, e, run, {foe: !!f, col: f ? THEIRS.word : undefined, dy: clearOfNames(nums, run, e)});
     if (!f){ fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); return true; }
     return push({move: 'heal', id: e.id, life: FOE_FX.heal.life}); }      // a foe mended (a healer's, a vampire's drink, a blood aura): theirs, crimson
   if (!F) return false;
@@ -210,7 +211,7 @@ export function clearOfNames(nums, run, e){ let dy = 0; const sx = (e.x - e.y)*1
   return dy; }
 /* a heal number already rising close by (a pace and a half, just landed) for the same side, to sum into: numbers never sit on
    one another (the UI engine's rule) */
-export function healRoom(nums, e, foe){ return nums.find(m => m.heal && !!m.foeHeal === foe && m.t < .35 && Math.abs(m.x - e.x) + Math.abs(m.y - e.y) < 1.5) || null; }
+export function healRoom(nums, e, foe){ return nums.find(m => m.heal && !!m.foeHeal === foe && m.t < NUMS.merge && Math.abs(m.x - e.x) + Math.abs(m.y - e.y) < 1.5) || null; }      // (view/floatnums.js healNum sums by it, iq-m5-287)
 /* ------------------------------------------------------------------ one move, every frame */
 export function drawFoeFx(g, f, S, run, now, pos){
   const k = clamp(f.t/f.life), P = pos || (e => [e.x, e.y]), R = rampOf(f.el), q = rand(f.seed || 1), live = 1 - clamp((k - .6)/.4);

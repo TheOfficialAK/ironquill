@@ -13,12 +13,14 @@
    anyone not of the Company casting good on their own side draws THEIRS, crimson and sickly violet with a barbed badge.
    Nothing outlives its caster: a fallen or vanished caster takes its cast with it, and a cast's lingering ends with the
    fight. Cosmetic only: particles come from the cast's own seed, never the run's random stream. */
+import { Q } from './quality.js';
 import { SPELLS, ELEM, SIDE_COL, BADGE, WORD, STAT_WORD, sideOfKind } from './spellbook.js';
 import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added light a frame (iq-m5-116)
 import { RARE, skillOf } from '../sim/skills.js';
 const TAU = Math.PI*2, r0 = Math.round;
 /* caps (the policing reads them): particles a layer, the whole-view flash, a single glow's strength, casts at full glow */
 export const FXCAP = {parts: 40, flash: .04, glow: .5, live: 3, sprites: true, onlyLayers: false};      // (onlyLayers: the checks draw a skill's own layers alone, without the beats every cast shares, tools/police/skillanim137.mjs)
+const partCap = () => Math.min(FXCAP.parts, Q().parts);      // a cast's sparks and motes: fewer under the battery saver (view/quality.js, iq-m5-287)
 /* what was drawn, for the policing (tools/police/skillfx98.mjs): calls of the friend, harm and theirs languages, by layer */
 export const FXSTAT = {friend: 0, harm: 0, theirs: 0, layers: {}, on: false};
 const TIER = {}; for (const cls in RARE) for (const id in RARE[cls]) TIER[id] = RARE[cls][id][1];
@@ -356,7 +358,7 @@ LAYERS.pillar = (C, o) => { const {g, R, now} = C, [x, y] = o.at === 't' || o.at
   else px(g, x - Math.max(.5, w*.1), y - hgt*.8, Math.max(1, r0(w*.2)), hgt*.8, R[0], .25*live*bell((C.k - C.W)*1.6));
   if (o.k === 'gold' || o.k === 'holyfire' || o.k === 'beacon' || o.k === 'verdict' || o.k === 'inquisitor') for (let i = 0; i < 3; i++){ const sx = x + (i - 1)*w*.8 + Math.sin(now + i)*2; line(g, sx - 10, y - hgt - 20, sx, y - 6, R[1], .18*live, 2); }      // god-rays slanting down
   ell(g, x, y, w0 + ease(u(C, C.W, 1))*Math.min(36, w0*2.6), (w0 + ease(u(C, C.W, 1))*Math.min(36, w0*2.6))*.47, R[1], live*.9, 1.2); glow(g, x, y - 6, Math.min(30, w0*1.8), R[1], .3*live);
-  const pr = rand(C.f.seed + 5); for (let i = 0; i < Math.min(FXCAP.parts, r0(w0*1.2)); i++){ const ph = (C.k*1.4 + pr()) % 1; part(g, o.k === 'flame' || o.k === 'rage' || o.k === 'holyfire' || o.k === 'soul' || o.k === 'inquisitor' ? 'ember' : dark ? 'wisp' : 'mote', x + (pr() - .5)*w0*1.6, y - 4 - ph*hgt*.6, 1, R, live*(1 - ph), 0, i); }
+  const pr = rand(C.f.seed + 5); for (let i = 0; i < Math.min(partCap(), r0(w0*1.2)); i++){ const ph = (C.k*1.4 + pr()) % 1; part(g, o.k === 'flame' || o.k === 'rage' || o.k === 'holyfire' || o.k === 'soul' || o.k === 'inquisitor' ? 'ember' : dark ? 'wisp' : 'mote', x + (pr() - .5)*w0*1.6, y - 4 - ph*hgt*.6, 1, R, live*(1 - ph), 0, i); }
   if (o.k === 'doom'){ const sy = y - 70 + Math.sin(now*3)*2; paint(g); px(g, x - 4, sy - 4, 8, 7, R[4], .8*live); add(g); px(g, x - 3, sy - 2, 2, 2, R[1], live); px(g, x + 1, sy - 2, 2, 2, R[1], live); px(g, x - 2, sy + 2, 4, 1, R[2], live); } };
 /* erupt: what bursts up from the ground (spikes of ice, hallowed light, the sun's sigil, a black lotus, caltrops, souls
    torn up and drawn to the caster, plague fumes, a ring of fire) */
@@ -390,7 +392,7 @@ LAYERS.rift = (C, o) => { const {g, R, hx, hy, dir} = C, len = (o.len || 5)*30, 
 LAYERS.nova = (C, o) => { const {g, R, now, el} = C, [x, y] = o.at === 't' ? [C.tx, C.ty] : [C.hx, C.hy], q = u(C, C.W, C.W + .45), live = 1 - u(C, .55, 1); C.I = Math.max(C.I, C.W + .12); if (q <= 0 || live <= 0) return;
   const Rr = (o.r || 44)*Math.min(1.35, .85 + .15*C.grand), r = 6 + ease(q)*Rr, a = (1 - q*.6)*live;
   add(g); ell(g, x, y, r, r*.47, R[3], .35*a, 5); ell(g, x, y, r, r*.47, R[1], .9*a, 1.3); if (o.k === 'sound' || o.k === 'echo'){ g.setLineDash([4, 3]); ell(g, x, y, r*.7, r*.33, R[2], .7*a, 1); g.setLineDash([]); }
-  const n = Math.min(FXCAP.parts, 14 + r0(C.grand*3)), pr = rand(C.f.seed + 2);
+  const n = Math.min(partCap(), 14 + r0(C.grand*3)), pr = rand(C.f.seed + 2);
   for (let i = 0; i < n; i++){ const an = i/n*TAU + pr()*.2, rr = r*(.85 + pr()*.2), ppx = x + Math.cos(an)*rr, ppy = y + Math.sin(an)*rr*.47 - (o.k === 'fire' || o.k === 'dawn' ? pr()*8 : 0);
     const kind = o.k === 'frost' ? 'shard' : o.k === 'wind' ? 'streak' : o.k === 'echo' ? 'rune' : o.k === 'sound' ? 'note' : o.k === 'blood' ? 'drop' : o.k === 'thunder' ? 'arc' : o.k === 'holy' ? 'mote' : 'ember';
     part(g, kind, ppx, ppy, 1, R, a*(i % 3 ? .9 : .6), o.k === 'wind' ? an + Math.PI/2 : an, i); }
@@ -402,7 +404,7 @@ LAYERS.nova = (C, o) => { const {g, R, now, el} = C, [x, y] = o.at === 't' ? [C.
 LAYERS.burst = (C, o) => { const {g, R, tx, ty, el} = C, q = u(C, C.I, C.I + .32), a = 1 - q; if (C.k < C.I || a <= 0) return; const y = ty - 14, B = (o.big ? 1.5 : o.small ? .7 : 1)*Math.min(1.3, C.grand), pr = rand(C.f.seed + 11);
   const kind = o.k === 'fire' || o.k === 'ignite' || o.k === 'dawn' ? 'ember' : o.k === 'shatter' || o.k === 'bone' ? 'shard' : o.k === 'blood' || o.k === 'crit' ? 'drop' : o.k === 'sound' ? 'note' : o.k === 'rite' ? 'rune' : o.k === 'steel' ? 'spark' : 'mote';
   const RR = o.k === 'bone' ? ['255,252,240', '232,226,206', '190,180,160', '120,112,100'] : o.k === 'shatter' ? ELEM.frost.ramp : R;
-  for (let i = 0; i < Math.min(FXCAP.parts, r0(14*B)); i++){ const an = pr()*TAU, v = (8 + pr()*18)*B; part(g, kind, C.tx + Math.cos(an)*v*ease(q), y + Math.sin(an)*v*ease(q)*.7 + (kind === 'drop' || kind === 'shard' ? 18*q*q : -8*q), 1, RR, a, an, i); }
+  for (let i = 0; i < Math.min(partCap(), r0(14*B)); i++){ const an = pr()*TAU, v = (8 + pr()*18)*B; part(g, kind, C.tx + Math.cos(an)*v*ease(q), y + Math.sin(an)*v*ease(q)*.7 + (kind === 'drop' || kind === 'shard' ? 18*q*q : -8*q), 1, RR, a, an, i); }
   if (o.k === 'fire'){ glow(g, C.tx, y, 22*B*a, R[2], .5*a); paint(g); for (let i = 0; i < 4; i++) part(g, 'smoke', C.tx + (i - 1.5)*6, y - 6 - q*16, 2 + q*3, R.concat([el.smoke]), .6*a, 0); }
   else if (o.k === 'ignite'){ add(g); for (let i = 0; i < 6; i++){ const bx = C.tx - 6 + i*2.4, h = 8 + 6*Math.sin(C.now*12 + i*1.9); poly(g, [[bx - 2, ty - 4], [bx, ty - 4 - h - 10*(1 - q)], [bx + 2, ty - 4]], R[2], .7*a); } }
   else if (o.k === 'holy' || o.k === 'purge'){ glow(g, C.tx, y, 18*B, R[1], .28*a); for (let i = 0; i < 10; i++){ const an = i/10*TAU; line(g, C.tx + Math.cos(an)*5*B, y + Math.sin(an)*4*B, C.tx + Math.cos(an)*(10 + q*18)*B, y + Math.sin(an)*(8 + q*12)*B, R[1], .5*a, i % 2 ? 1 : 2); }

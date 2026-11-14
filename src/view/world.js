@@ -32,11 +32,14 @@ import { SEASON, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { drawCliff } from './cliffart.js';
 import { marginOf, marginSprite } from './margin.js';
 import { fxFrame, fxGovern } from './fxbudget.js';
+import { Q } from './quality.js';      // the battery saver (iq-m5-287)
+import { NUMS, dmgNum, healNum, numLook } from './floatnums.js';      // calmer numbers (iq-m5-287)
 const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling', 'f_autumn', 'f_autumn2']), treeHash = (x, y) => { const v = Math.sin(Math.floor(x)*12.9898 + Math.floor(y)*78.233)*43758.5453; return v - Math.floor(v); };
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
 import { rigDraw, ANIM, figureStill, viewFor } from './rig.js';
-import { gaitOf, depthOf, posOf, leanOf, useKey } from './steady.js';      // steady figures in towns, the hall and camp (iq-m5-083)
-import { GREAT_LOOK, GREAT_K, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
+import { gaitOf, depthOf, posOf, leanOf, useKey } from './steady.js';
+import { LIE, BED_LAY } from './bedlay.js';      // how a sleeper lies in a bed (iq-m5-285)      // steady figures in towns, the hall and camp (iq-m5-083)
+import { GREAT_LOOK, GREAT_K, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf, GAITS, SIT_WORK } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
 import { drawRock, rockLook, ROCK } from './rockart.js';
 import { UNITLIGHT, beginUnitLight, sampleFeet, notePerson, noteCover, covers as coversOne, finishUnitLight } from './unitlight.js';      // a person lit as a whole by the light where they stand (iq-m5-113)
 import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, drawFloorLamp, drawWeight, EL } from './puzzleart.js';
@@ -48,7 +51,8 @@ import { decalsOf, propsOf, DUNDRESS } from './dundress.js';      // a dungeon's
 import { drawMythic } from './mythicart.js';
 import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';      // the camp inside a long dungeon (iq-m5-130)      // the mythic masters drawn by hand (iq-m5-077)
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
-import { boatBob } from './waterlap.js';      // a town's boats afloat ride the water (iq-m5-209)
+import { boatBob } from './waterlap.js';
+import { waitFrame, waitAlpha, waiting, waitPose, waitFacing, WAIT } from './waitfoes.js';      // waiting monsters: drawn by the party's own sight, idle at their posts (iq-m5-281)      // a town's boats afloat ride the water (iq-m5-209)
 /* the floor's puzzles by cell (iq-m5-057): which puzzle a barrier cell belongs to, kept on the floor */
 const pzAt = d => { if (!d.puzzles) return null; if (!d._pzAt){ d._pzAt = new Map(); for (const p of d.puzzles) for (const i of p.cells) d._pzAt.set(i, p); } return d._pzAt; };
 const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      // how high a thing's flame burns (src/world/catalogue.js)
@@ -141,7 +145,15 @@ function cutWall(g, n, x, y, own){ g.save(); g.beginPath(); g.moveTo(x - 16, y +
   g.fillStyle = 'rgba(20,16,34,.35)'; for (let k = 0; k < 16; k += 2){ g.fillRect(x - 16 + k, T + 10 + (k >> 1), 2, 1); g.fillRect(x + k, T + 17 - (k >> 1), 2, 1); } }      // the shadow under its lip
 function cresset(g, x, y){ const X = Math.round(x), Y = Math.round(y - CUT); g.fillStyle = '#24222a'; g.fillRect(X - 1, Y + 1, 2, 5); g.fillRect(X - 3, Y - 1, 6, 2); g.fillStyle = '#4a4652'; g.fillRect(X - 3, Y - 1, 6, 1); }
 let LIGHT_ID = 0;
-const DYN_MAX = 8, BAKE_MS = 6;      // the soft light: moving lights shaped in full a frame, and the time a frame may spend baking lights that stay put
+const PROP_CULL = 96;      // how far off the screen a piece's anchor may stand and still be drawn (px, twice that below the foot: the tallest piece, a ship, stands 110 and a giant's 1.45 times that; iq-m5-287)
+/* a number twice the size (iq-m5-287, view/floatnums.js): the pixel letters drawn once into a small canvas at their own
+   size, with their shadow, and stamped at a whole-pixel scale, so they stay crisp; the last few kept */
+const BIGT = new Map();
+function bigText(g, text, x, y, col, sc){
+  const key = text + '|' + col; let c = BIGT.get(key);
+  if (!c){ const w = textWidth(text) + 2; c = document.createElement('canvas'); c.width = w; c.height = 10; T(c.getContext('2d'), text, w/2, 1, col, 'center', '#1a0e08'); if (BIGT.size > 48) BIGT.delete(BIGT.keys().next().value); BIGT.set(key, c); }
+  const s0 = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(x - c.width*sc/2), Math.round(y - (sc - 1)*8 - sc), c.width*sc, c.height*sc); g.imageSmoothingEnabled = s0; return c.width*sc; }
+const BAKE_MS = 6;      // the soft light: the time a frame may spend baking lights that stay put (the moving lights shaped in full a frame are view/quality.js's, iq-m5-287)
 /* the little stalls drawn as sprites in a town the Cult burned (iq-m5-035): two in three burn; each is drawn from its own
    sprite with the awning burned to a few ragged scraps (what is left darkened) and the rest charred in three tones */
 const stallBurns = p => /^f_stall/.test(p.type) && (Math.floor(p.x)*7 + Math.floor(p.y)*3) % 3 !== 0;
@@ -241,6 +253,12 @@ function lyingOf(still, ang){ let M = LYING.get(still); if (!M){ M = new Map(); 
 /* a colour darkened towards another by a share, opaque (a shade laid over it, as one colour) */
 const shadeHex = (c, [r, gg, b], k) => { const n = parseInt(c.slice(1), 16), m = (v, w) => Math.round(v + (w - v)*k); return `rgb(${m(n >> 16, r)},${m((n >> 8) & 255, gg)},${m(n & 255, b)})`; };
 
+/* asleep in a bed (iq-m5-285, the user: "they are clipping into it and not really 'in the bed'"): the bed a person lies in,
+   or null. The figure is drawn along it from the pillow to the foot whatever cell the sleeper's own body stands on, and
+   in the order bed, sleeper, blanket (sleeper below) */
+export const bedOf = e => (e.downed || e.asleep) && e.bed && e.bed.cx != null && e.bed.dx != null ? e.bed : null;
+/* sat on a seat (src/world/seats.js): the seat's sitting spot, or null while walking there or gliding on or off it */
+export const satOn = e => { const s = e.seated; return s && s.sx != null && !e.glide && e.anim && SIT_WORK.has(e.anim.work) ? s : null; };
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -282,17 +300,24 @@ export class WorldView {
      spout arcing out (rr: its way, radians) */
   /* a sleeper in a bed (iq-m5-055): laid along the bed from its pillow to its foot, on the mattress, the blanket drawn up to
      the chest (the bed's own model is under: src/view/propart.js bed, cot, bedroll, couch) */
-  sleeper(g, e, layers, S){ const b = e.bed, lie = {bed: 12.4, cot: 11.8, bedroll: 3, couch: 16, litter: 5, leanto: 3}[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], leanto: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], litter: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], couch: ['#eadfc6']}[b.type] || ['#5e8ccc'];
+  /* a seat with no back (a log, a stump, a stool) and someone sat on it with their back to the eye: the body sits on it,
+     drawn over it, and the seat's own near side, below the sitter's hips, is laid over their legs again (their legs hang
+     on its far side), so they sit ON it, never in front of it nor behind it (iq-m5-285, the user: "they sit beside or in
+     front of them, off the seat"). The seat as drawn is the 3D thing at the seat's own place (s.of) */
+  seatCover(g, run, s, S){ const of = s.of; if (!of || !run.buildings) return; const b = run.buildings.find(q => q.x === of.x && q.y === of.y && q.B && q.B.obj); if (!b) return;
+    const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy), [, ay] = S(s.sx, s.sy), cut = Math.round(ay - (s.h || 6)) + 1;
+    if (cut >= Y + B.cv.height) return; g.save(); g.beginPath(); g.rect(X, cut, B.cv.width, Y + B.cv.height - cut); g.clip(); g.drawImage(B.cv, X, Y); g.restore(); }
+  sleeper(g, e, layers, S){ const b = e.bed, lie = LIE[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], leanto: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], litter: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], couch: ['#eadfc6']}[b.type] || ['#5e8ccc'];
     const at = (u, z) => { const [x, y] = S(b.cx + b.dx*u, b.cy + b.dy*u); return [x, y - z]; };
-    const [fx0, fy0] = at(.66, lie + 4), [hx, hy] = at(-.72, lie + 4), ang = Math.atan2(hy - fy0, hx - fx0) + Math.PI/2;
+    const [fx0, fy0] = at(BED_LAY.foot, lie + 4), [hx, hy] = at(BED_LAY.head, lie + 4), ang = Math.atan2(hy - fy0, hx - fx0) + Math.PI/2;
     const still = PROP.on ? figureStill(layers) : null, tall = 31 - ((PROP.on && PROP.cuts[familyOf(layers)]) || []).length, d0 = Math.hypot(fx0 - hx, fy0 - hy) || 1, k = Math.min(1, tall/d0), fx = hx + (fx0 - hx)*k, fy = hy + (fy0 - hy)*k;      // (the sturdier figure, iq-m5-137: its head on the pillow, its feet where they reach, never past the foot)
     if (still){ const L = lyingOf(still, ang); g.drawImage(L.cv, Math.round(fx) - L.o, Math.round(fy) - L.o); } else { g.save(); g.translate(Math.round(fx), Math.round(fy)); g.rotate(ang); g.scale(.62, 1); for (const n of layers) spr(g, n, 0, 0, false); g.restore(); }      /* (seen from above, lying: narrower across the shoulders) */
     if (b.type === 'couch') return;      // on the masseur's couch: a towel, no blanket
-    const c = BL[b.look % BL.length], px = -b.dy*.33, py = b.dx*.33, q = (u, w, z) => { const [x, y] = S(b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w); return [x, y - z]; };
-    const top = lie + 3, P = [q(-.22, -1, top), q(-.22, 1, top), q(.86, 1, top - 1), q(.86, -1, top - 1)];
+    const c = BL[b.look % BL.length], px = -b.dy*BED_LAY.half, py = b.dx*BED_LAY.half, q = (u, w, z) => { const [x, y] = S(b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w); return [x, y - z]; };
+    const [u0, u1] = BED_LAY.blanket, top = lie + 3, P = [q(u0, -1, top), q(u0, 1, top), q(u1, 1, top - 1), q(u1, -1, top - 1)];      /* (the blanket after the body: over them from the chest down, view/bedlay.js) */
     g.fillStyle = c; crispFill(g, P);
-    g.fillStyle = shadeHex(c, [20, 16, 34], .22); crispFill(g, [P[1], P[2], q(.86, 1, top - 4), q(-.22, 1, top - 3)]);      /* its fold down the far side, the blanket's own side in shade */
-    const [ax, ay] = q(-.22, -1, top), [bx, by] = q(-.22, 1, top); g.fillStyle = '#f6eedc'; crispLine(g, ax, ay, bx, by);      /* the sheet turned down over it */
+    g.fillStyle = shadeHex(c, [20, 16, 34], .22); crispFill(g, [P[1], P[2], q(u1, 1, top - 4), q(u0, 1, top - 3)]);      /* its fold down the far side, the blanket's own side in shade */
+    const [ax, ay] = q(u0, -1, top), [bx, by] = q(u0, 1, top); g.fillStyle = '#f6eedc'; crispLine(g, ax, ay, bx, by);      /* the sheet turned down over it */
     /* (whole pixels, iq-m5-213: drawn as paths they had soft half-clear rims, and the light laid on a sleeper as a whole
        (view/unitlight.js) showed the floor's light through them, a hard edge round the blanket) */
   }
@@ -314,14 +339,19 @@ export class WorldView {
   iso(x, y){ return [(x - y)*TW, (x + y)*TH]; }
 
   ingest(run){
+    if (this.heldHits && this.heldHits.length){ const nowH = performance.now(); this.heldHits = this.heldHits.filter(q => { if (q.at > nowH) return true; dmgNum(this.nums, q.e, run, q.sk); if (!q.e.immune && !q.e.image) hitFx(this.fx, q.e); return false; }); }      /* (a charge's blow, shown as the charger reaches the foe) */
     for (const e of run.events){
       if (foeIngest(e, this.fx, this.nums, run)) continue;
       if (powerIngest(e, this.fx, this.nums)) continue;      // a legendary power firing (iq-m5-199, view/powerfx.js)
       if (affixIngest(e, this.fx)) continue;      // a fight affix acting (iq-m5-170, view/affixfx.js)      // a foe's move: danger to the Company, or theirs (iq-m5-098, view/foefx.js)
-      if (e.type === 'dmg'){ if (this.nums.length > 9) this.nums.shift(); this.nums.push({x: e.x, y: e.y, t: 0, n: Math.round(e.n*(run.ns || 1)), crit: e.crit, blocked: e.blocked, team: e.team, kind: e.kind, dx: (Math.random() - .5)*22, dy: Math.random()*8}); hitFx(this.fx, e); }
+      if (e.type === 'dmg'){ const CA = this.casts || (this.casts = []), sk = CA.some(c => run.t - c.t < NUMS.skillFor && Math.abs(c.x - e.x) + Math.abs(c.y - e.y) < NUMS.skillNear), HD = this.dashHold;
+        // (13 Nov, the user: "the number should only show when he lands the hit physically"): a charge's blow is seen when the
+        // charger, drawn running, reaches the foe; the number and the spark wait till then
+        if (HD && performance.now() < HD.at && e.team === 1 && Math.hypot(e.x - HD.x, e.y - HD.y) < 2.2){ (this.heldHits || (this.heldHits = [])).push({e, sk, at: HD.at}); continue; }
+        dmgNum(this.nums, e, run, sk); if (!e.immune && !e.image) hitFx(this.fx, e); }      // calmer numbers: hits on one target summed, weighed and never a 0 (view/floatnums.js, iq-m5-287)
       else if (e.type === 'levelup'){ const same = this.nums.find(n => n.lvl && n.lv === e.lv && n.t < .8);      // (several at once: one LEVEL over them all, not one stacked on each, iq-m5-116)
         if (same){ same.ids = same.ids || [same.id]; if (!same.ids.includes(e.id)) same.ids.push(e.id); } else this.nums.push({id: e.id, lv: e.lv, x: 0, y: 0, t: 0, n: 'LEVEL ' + e.lv, gold: true, lvl: true, dx: 0, dy: 26, follow: true, life: 2.2}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.6}); this.fx.push({k: 'ward', id: e.id, t: 0, life: .8}); }
-      else if (e.type === 'heal') { this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + Math.round(e.n*(run.ns || 1)), heal: true, dx: (Math.random() - .5)*10, dy: 0}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); }
+      else if (e.type === 'heal') { healNum(this.nums, e, run, {}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); }      // (view/foefx.js takes every heal first)
       else if (e.type === 'burst') this.fx.push({k: 'burst', x: e.x, y: e.y, t: 0, life: .45});
       else if (e.type === 'chain' || e.type === 'pull' || e.type === 'auramend') this.fx.push({k: e.type, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.type === 'chain' ? .35 : e.type === 'pull' ? .5 : .6, seed: Math.random()*9});      // the unlock ladder (iq-m5-077)
       else if (e.type === 'shrine') this.fx.push({k: 'shrinefx', x: e.x, y: e.y, ok: e.ok, t: 0, life: 1.4});
@@ -333,7 +363,7 @@ export class WorldView {
       else if (e.type === 'die') this.dead.set(e.id, 0);
       else if (e.type === 'smash'){ const parts = []; for (let i = 0; i < 9; i++) parts.push([(Math.random() - .5)*2.4, -1.2 - Math.random()*1.6, Math.random()]); this.fx.push({k: 'smash', x: e.x, y: e.y, t: 0, life: .6, parts, kind: e.kind}); }
       else if (e.type === 'dust' || e.type === 'rise'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: e.type, x: e.x, y: e.y, t: 0, life: e.type === 'rise' ? .9 : .8, parts}); }
-      else if (e.type === 'equip'){ const pf = pickupFx(e, run, this.seenDrops); if (pf) this.fx.push(pf); else this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.drop ? itemIcon(e.drop) : 'ic_' + e.ic, rar: e.rar}); this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + (e.n < 9.95 ? e.n : Math.round(e.n)) + '%', gold: true, dx: 0, dy: 10, follow: true}); }      // (the gain in the card's own number, iq-m5-170)      // a rare or finer piece is seen lying and picked up (view/floorloot.js, iq-m5-082)
+      else if (e.type === 'equip'){ const pf = pickupFx(e, run, this.seenDrops); if (pf) this.fx.push(pf); else this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.drop ? itemIcon(e.drop) : 'ic_' + e.ic, rar: e.rar}); if (e.n >= .05) this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + (e.n < 9.95 ? e.n : Math.round(e.n)) + '%', gold: true, dx: 0, dy: 10, follow: true}); }      // (the gain in the card's own number, iq-m5-170)      // a rare or finer piece is seen lying and picked up (view/floorloot.js, iq-m5-082)
       else if (e.type === 'loot'){ const pf = pickupFx(e, run, this.seenDrops); if (pf) this.fx.push(pf); }
       else if (e.type === 'supply' || e.type === 'use'){ if (e.k === 'torch') this.torchBy = e.id; this.fx.push({k: 'pop', x: e.x, y: e.y, t: 0, life: 1.1, ic: 'c_' + e.k}); }
       else if (e.type === 'pray') this.fx.push({k: 'pray', id: e.id, t: 0, life: 2.2});
@@ -341,6 +371,7 @@ export class WorldView {
       else if (e.type === 'give') this.fx.push({k: 'give', id: e.id, x: e.x, y: e.y, t: 0, life: 1.2});
       else if (e.type === 'interrupt'){ this.fx.push({k: 'interrupt', id: e.foe, t: 0, life: .6}); this.nums.push({id: e.foe, x: 0, y: 0, t: 0, n: 'INTERRUPT', gold: true, dx: 0, dy: 14, follow: true, foe: true}); }
       else if (e.type === 'bash') this.fx.push({k: 'slash', id: e.id, t: 0, life: .3, bash: true});
+      else if (e.type === 'dash' && e.sk !== 'g_step'){ const d = Math.hypot(e.x1 - e.x0, e.y1 - e.y0); const DSn = (this.dashes || (this.dashes = {}))[e.id] = {dx: e.x1 - e.x0, dy: e.y1 - e.y0, t0: performance.now(), life: e.sk === 'hop' ? Math.min(420, 160 + 70*d) : e.sk === 'drag' ? Math.min(600, 200 + 80*d) : Math.min(1150, 260 + 150*d), hop: e.sk === 'hop'}; if (e.sk !== 'hop' && e.sk !== 'drag') this.dashHold = {x: e.x1, y: e.y1, at: DSn.t0 + DSn.life*.9};      /* (13 Nov, the user: the charge 'unnaturally fast': a charge at a sprint, about five paces a second, not fourteen) */ }      // (13 Nov, the user: "the heroes just seemingly teleport to attack": a charge is drawn as a rush over the ground; the shadowstep stays a step through the shadows)
       else if (e.type === 'leap') this.fx.push({k: 'classfx', type: 'leap', id: e.id, x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 0, life: CLASS_FX.leap, seed: 1 + Math.floor(Math.random()*999)});      // the new callings (iq-m5-066, view/skillfx.js)
       else if (e.type === 'land') this.fx.push({k: 'classfx', type: 'land', id: e.id, x1: e.x, y1: e.y, r: e.r, t: 0, life: CLASS_FX.land, seed: 1 + Math.floor(Math.random()*999)});
       else if (e.type === 'backstab' || e.type === 'stealth' || e.type === 'fiend' || e.type === 'song') this.fx.push({k: 'classfx', type: e.type, id: e.id, x1: e.x, y1: e.y, k2: e.k, t: 0, life: CLASS_FX[e.type], seed: 1 + Math.floor(Math.random()*999)});
@@ -359,10 +390,10 @@ export class WorldView {
         const txt = e.word ? e.word : e.kind === 'spot' ? (e.r === 20 ? 'SHARP EYES!' : 'SPOTTED IT') : e.r === 20 ? 'LUCKY! SHRUGS IT OFF' : e.r === 1 ? 'UNLUCKY! TAKES IT ALL' : e.ok ? 'RESISTS: HALF HURT' : 'CAUGHT';
         this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: txt, roll: true, ok: e.ok, nat: e.r === 20 || e.r === 1, dx: 0, dy: 20, follow: true, life: 1.4}); }
       else if (e.type === 'nerve') this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.out === 'courage' ? 'FINDS COURAGE!' : e.out === 'shaken' ? 'SHAKEN' : 'HOLDS FIRM', roll: true, ok: e.out !== 'shaken', nat: e.out === 'courage', dx: 0, dy: 22, follow: true, life: 1.8});      // the check of nerve, in plain words (sim/stress.js, iq-m5-190)
-      else if (e.type === 'skill'){ if (e.sid) spellIngest(e, this.fx, this.nums, run); else this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, dx: 0, dy: 12, follow: true, life: 1.3}); }      // every cast, its side told apart (iq-m5-098, view/spells.js)
-      else if (e.type === 'gold') this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + e.n + 'g', gold: true, dx: 0, dy: 0});
+      else if (e.type === 'skill'){ { const CA = this.casts || (this.casts = []); CA.push({t: run.t, x: e.tx != null ? e.tx : e.x, y: e.ty != null ? e.ty : e.y}); if (CA.length > 8) CA.shift(); }      /* (where a skill lands, so its blows are drawn big: view/floatnums.js) */
+        if (e.sid) spellIngest(e, this.fx, this.nums, run); else this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, dx: 0, dy: 12, follow: true, life: 1.3}); }      // every cast, its side told apart (iq-m5-098, view/spells.js)
+      else if (e.type === 'gold'){ if (e.n > 0) this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + e.n + 'g', gold: true, dx: 0, dy: 0}); }      // (never a +0g)
       else if (e.type === 'floor'){ this.floorKey = -1; this.cam = null; this.dead.clear(); }
-      else if (e.type === 'dmg' && e.immune){ this.nums.push({x: e.x, y: e.y, t: 0, n: 'IMMUNE', blocked: true, dx: (Math.random() - .5)*10, dy: 4}); }
     }
   }
   tick(dt){
@@ -381,7 +412,7 @@ export class WorldView {
     const shut = (x, y, w, h) => x < 0 || y < 0 || x + w > W || y + h > Hc || AV.some(q => x < q.x + q.w && q.x < x + w && y < q.y + q.h && q.y < y + h);
     const rec = (kind, x, y, w, h, text) => { if (REC) REC.push({kind, x, y, w, h, W, H: Hc, text}); };
     const keep = [];      // what speech must keep clear of (the user, 31 Oct): building and room plates, the Company's name tags
-    for (const l of this.labels) if (l.kind === 'text'){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; const lx = Math.round(l.x*k), ly = Math.round(l.y*k) - (l.up || 0), lw = T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');
+    for (const l of this.labels) if (l.kind === 'text'){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; const lx = Math.round(l.x*k), ly = Math.round(l.y*k) - (l.up || 0), lw = l.sc > 1 ? bigText(g, l.text, lx, ly, l.col, l.sc) : T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');      // (a big hit twice the size, iq-m5-287)
       if (l.hold) keep.push({x: lx - lw/2 - 2, y: ly - 2, w: lw + 4, h: 11}); }      // a level-up stays clear of speech
     g.globalAlpha = 1;
     // the Company's name tags: stacked upward when heroes stand close, so every name stays readable (front ones first)
@@ -502,6 +533,10 @@ export class WorldView {
   }
   /* over a unit's head: its health, its name, the ring when it was just found */
   unitTop(run, e, foe, dead, x, y, g, now){
+    const wa = foe && !dead ? waitAlpha(e) : 1;      /* a waiting foe's bar fades with it, and is never left behind (iq-m5-281) */
+    if (wa < 1){ if (wa <= WAIT.min) return; g.save(); g.globalAlpha = wa; try { this.unitTop0(run, e, foe, dead, x, y, g, now); } finally { g.restore(); } return; }
+    this.unitTop0(run, e, foe, dead, x, y, g, now); }
+  unitTop0(run, e, foe, dead, x, y, g, now){
         if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, pp = (!foe || e.person || e.stranger || e.npc) && !e.boss && !e.small ? headDrop() : 0, top = Math.round(y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36) + pp),      /* (a person's bar comes down with their crown, iq-m5-137) */ v = Math.max(0, e.hp / e.maxHp);      // (on a whole pixel, iq-m5-129: a moving hero's bar between two rows was smeared, half lit by the wall behind)
       if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
       if (e.nameTag) this.labels.push({kind: 'name', x, y: top + 4, text: e.tag || e.name, col: e.tagCol || '#f2dca0', who: e.stranger || e.staff ? null : e.name});      // (another party: one tag, its guild's name in its colour, iq-m5-110)
@@ -575,9 +610,13 @@ export class WorldView {
     fxFrame(W, H);      // the frame's budget of added light: flashes and glows together never wash the screen out (view/fxbudget.js, iq-m5-116)
     g.fillStyle = d.bg || (OPEN && LK.bg) || '#07060a'; g.fillRect(0, 0, W, H);      // an outdoor scene stands on its own country, not in the dark
     if (!d.bg && !d.fk && !OPEN && !run.home && ROCK.on){ const tR = performance.now(); drawRock(g, d, run.explored, rockLook(run.where), ox, oy, WALL); const T = globalThis.__IQ_ROCK; if (T){ T.n++; T.draw += performance.now() - tR; } }      // a dungeon's rooms cut into the rock (view/rockart.js, iq-m5-061)
+    waitFrame(run, now);      // every waiting foe's alpha eased once a frame (view/waitfoes.js, iq-m5-281)
     const exp = run.explored, vis = run.visible, at = (c, r) => (c < 0 || r < 0 || c >= d.W || r >= d.H) ? 0 : d.tiles[r*d.W + c];
     const isFloor = (c, r) => { const t = at(c, r); return t === TILE.FLOOR || t === TILE.WATER || t === TILE.STAIRS || t === TILE.GATE || t === TILE.SEAL; };
     const seenFloor = (c, r) => isFloor(c, r) && exp[r*d.W + c];
+    /* a foe drawn this frame (iq-m5-281): aware, as before; waiting unstirred, only as far as the party sees it (its eased
+       alpha, view/waitfoes.js); asleep, in a scene or a raid, as before */
+    const foeOn = f => f.aware || (waiting(run, f) ? waitAlpha(f) > WAIT.min : vis[Math.floor(f.y)*d.W + Math.floor(f.x)] && foeSeen(run, f)), foeA = f => waitAlpha(f);      /* (eased up when it stirs too: no jump as it notices) */
     // cells on screen
     const cells = [];
     // (only the columns of each row that can reach the screen are tried: a great city is 256 cells across, view/citymap.js
@@ -704,7 +743,7 @@ export class WorldView {
     const BL = run.buildings || null, hid = d.hide || null;
     const ambS = (run.ambient || '').match(/\d+/g), sunK = ambS ? Math.max(.55, Math.min(1, (+ambS[0] + +ambS[1] + +ambS[2])/3/170)) : 1;      // by night the moon's shadow, fainter
     if (BL){ g.fillStyle = 'rgba(20,16,34,.2)';
-      for (const b of BL){ if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y); g.drawImage(sh.cv, Math.round(tx + sh.ox), Math.round(ty + sh.oy) - (b.heave || 0)); } continue; }      // a thing drawn in 3D brings its own shadow
+      for (const b of BL){ if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y), X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); if (X < W && Y < H && X + sh.cv.width > 0 && Y + sh.cv.height > 0) g.drawImage(sh.cv, X, Y); } continue; }      // a thing drawn in 3D brings its own shadow (only one on the screen is drawn, iq-m5-287)
         if (b.B.scar){ const [tx, ty] = S(b.x, b.y), sc = b.B.scar; g.drawImage(sc.cv, Math.round(tx + sc.ox), Math.round(ty + sc.oy)); }      // a burned house: scorched ground, ash, fallen timbers, puddles
         // its soft shadow along the sun and the contact shadow at its foot (view/buildart.js shadeOf; depth everywhere,
         // 30 Oct), fading with the building when it opens
@@ -717,17 +756,18 @@ export class WorldView {
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
     for (const z of run.zones) drawDanger(g, z, S, now, run);      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
     // auras on the floor (iq-m5-077): each bearer stands in its own light
-    for (const f of run.foes) if (f.aura && f.alive && (f.aware || (vis[Math.floor(f.y)*d.W + Math.floor(f.x)] && foeSeen(run, f)))){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')); drawAuraGround(g, f, ax, ay, f.big || 1, now); }
+    for (const f of run.foes) if (f.aura && f.alive && foeOn(f)){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')), fa = foeA(f); if (fa < 1){ g.save(); g.globalAlpha *= fa; } drawAuraGround(g, f, ax, ay, f.big || 1, now); if (fa < 1) g.restore(); }
     // boss auras on the floor
-    for (const f of run.foes) if (f.kit && f.alive && (f.aware || (vis[Math.floor(f.y)*d.W + Math.floor(f.x)] && foeSeen(run, f)))){ const c = f.glow || ({gravecaller: '170,110,255', sentinel: '255,140,60', warden: '140,210,255'})[f.kit];      // (a built boss glows in its element)
-      const r = f.kind === 'boss' ? 1.3 : .9, pul = .25 + Math.sin(now*3)*.06; ell(lerp(f, 'x'), lerp(f, 'y'), r); g.fillStyle = `rgba(${c},${pul})`; g.fill(); }
+    for (const f of run.foes) if (f.kit && f.alive && foeOn(f)){ const c = f.glow || ({gravecaller: '170,110,255', sentinel: '255,140,60', warden: '140,210,255'})[f.kit];      // (a built boss glows in its element)
+      const r = f.kind === 'boss' ? 1.3 : .9, pul = (.25 + Math.sin(now*3)*.06)*foeA(f); ell(lerp(f, 'x'), lerp(f, 'y'), r); g.fillStyle = `rgba(${c},${pul})`; g.fill(); }
     // traps that have been seen
-    for (const tr of d.traps) if (tr.seen){ const [x, y] = S(tr.x, tr.y); spr(g, 'spikes', x, y + 4); }
+    // (drawn in the depth order below, 13 Nov: the spikes stand up off the floor, so a wall behind them was drawn over them)
     // depth-sorted drawables
     // see-through (the user, 28 Oct: "any object that is obstructing them should have reduced opacity so we know its in
     // front of the person"): every tall thing is queued with its box on screen; anything drawn in front of a hero or a
     // person of interest that covers them is drawn faint
     const D = [], add = (k, f, box, m) => D.push([k, f, box, m]), focusR = [];      // (m: a person to light as a whole, or what covers them, view/unitlight.js)
+    for (const tr of d.traps) if (tr.seen){ const [x, y] = S(tr.x, tr.y); add(Math.floor(tr.x) + Math.floor(tr.y) + .5, () => spr(g, 'spikes', x, y + 4)); }      /* (a seen trap: after the walls behind its cell, before those in front) */
     for (const [k, f] of nearBridge) add(k, f);
     const boxOf = (n, x, y, k = 1) => { const m = META[n]; return m ? [x - m[4]*k, y - m[5]*k, x + (m[2] - m[4])*k, y + (m[3] - m[5])*k] : null; };
     for (const [c, r, x, y] of cells){
@@ -778,6 +818,7 @@ export class WorldView {
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
     const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [];
     for (const p of propsOf(d, run)){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
+      { const u = (p.x - p.y)*TW + ox, v = (p.x + p.y)*TH + oy; if (u < -PROP_CULL || u > W + PROP_CULL || v < -PROP_CULL/2 || v > H + PROP_CULL*2) continue; }      /* (a piece off the screen is not drawn, nor its shadow: the Guild Quarter's grounds drew some 1,300 a frame, iq-m5-287) */
       if (p.type.startsWith('pz_')){ const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);
         add(p.x + p.y, () => p.type === 'pz_lever' ? drawLever(g, x, y, p.pulled || 0, now) : p.type === 'pz_sluice' ? drawSluice(g, x, y, (p.pulled || 0)*7) : p.type === 'pz_lamp' ? drawFloorLamp(g, x, y, p.pulled || 0, now) : p.type === 'pz_weight' ? drawWeight(g, x, y, p.pulled || 0) : drawStash(g, x, y, p.type === 'pz_stash_open'), [x - 10, y - 28, x + 10, y + 2]); continue; }      // (the epics' lamps and counterweights, E4)      // r3: drawn as its 3D model (src/world/catalogue.js as3d)
       // a pedestal shows its key only while the key is on it (the user's point 22, 31 Oct): a taken vault key leaves the
@@ -789,12 +830,14 @@ export class WorldView {
       const wk = p.light === 'candle' && !p.off ? wickTips(spriteOf(p.type), x, p.type.startsWith('f_') ? y : y + 6, p.flip) : null;      // its candles' flames, on their wicks
       if (wk && wk.length) flames.push({k: p.x + p.y - (p.type.startsWith('f_') && !p.solid ? .6 : 0), wk, seed: p.x*3});
       const lit = wk && wk.length ? () => { for (const [sx, sy, ww] of wk) candleFlame(g, sx, sy, ww, now, sx + p.x*3); } : null;
+      const FLc = p.light && !p.off && !wk && p.light !== 'candle' && p.light !== 'lamp' && p.light !== 'hearth' ? (flameOf(p.type) || {lift: 12}) : null;      /* (its fire in the depth order too, so a hero in front hides it; the bright pass redraws it only where nothing covers it, 13 Nov) */
+      const FLm = FLc ? () => { const fr = Math.floor(now*(8 + (p.x % 3)) + p.x); if (FLc.small){ spr(g, 'flame' + (fr & 1), x - 2, y0 - FLc.lift); spr(g, 'flame' + ((fr + 1) & 1), x + 2, y0 - FLc.lift + 1); } else spr(g, 'bflame' + (fr % 3), x, y0 - FLc.lift); } : null;
       if (p.type === 'f_rubble' && run.home){ const hv = (Math.floor(p.x)*73856093 ^ Math.floor(p.y)*19349663) >>> 0, sn = ['f_rubble', 'f_rocks', 'f_rubble', 'f_rock_moss', 'd_rubble'][hv % 5], fl = !!(hv & 8);      // (the ruin's fallen stones of more than one shape and either way about, iq-m5-116)
         add(p.x + p.y - .6, () => spr(g, sn, x, y, fl)); continue; }
       if (p.type === 'f_bunk' && run.where && !run.home){ const B = bunkAs(run.where); if (B){ const sn = B[(Math.floor(p.x) + Math.floor(p.y)) % B.length], k = giantK(run, sn); add(p.x + p.y, () => spr(g, sn, x, y, p.flip, k), boxOf(sn, x, y, k)); continue; } }      // (iq-m5-116; the audit: "neat bunks in tombs")
-      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = SEASON.month != null && d.map !== 'bivouac' && TREEY.has(p.type) ? seasonTree(spriteOf(p.type), SEASON.month, treeHash(p.x, p.y)) : spriteOf(p.type), k = giantK(run, p.type);      /* (a tree as the month has it, iq-m5-116; a giant's furniture at a giant's size, iq-m5-192) */ add(p.x + p.y - (flat ? .6 : 0), () => { spr(g, sn, x, y, p.flip, k); if (lit) lit(); }, flat ? null : boxOf(sn, x, y, k)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
+      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = SEASON.month != null && d.map !== 'bivouac' && TREEY.has(p.type) ? seasonTree(spriteOf(p.type), SEASON.month, treeHash(p.x, p.y)) : spriteOf(p.type), k = giantK(run, p.type);      /* (a tree as the month has it, iq-m5-116; a giant's furniture at a giant's size, iq-m5-192) */ add(p.x + p.y - (flat ? .6 : 0), () => { spr(g, sn, x, y, p.flip, k); if (lit) lit(); if (FLm) FLm(); }, flat ? null : boxOf(sn, x, y, k)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
       const name = p.type === 'irack_l' ? 'rack' : p.type, k = giantK(run, p.type);
-      add(p.x + p.y, () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); }, boxOf(name, x, y + 6, k));
+      add(p.x + p.y, () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); if (FLm) FLm(); }, boxOf(name, x, y + 6, k));
     }
     // the woods past a scene's edge (view/margin.js, iq-m5-116): in the depth order like any tree, only those on screen
     if (MG) for (const q of MG.trees){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); }
@@ -874,7 +917,11 @@ export class WorldView {
     const TRV = travellers(run);      // the Company on its road: packs and bedrolls worn (view/travelkit.js, iq-m5-209)
     const unit = (e, foe) => {
       if (e.kind === 'cage' || LITDBG && LITDBG.nounits) return; const skipMe = LITDBG && LITDBG.skip === e.id;      // (tools: one person left out, but still counted for the see-through below, so nothing else in the frame changes, iq-m5-129)
-      let x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), kx, ky; if (run.home && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
+      let x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), kx, ky; const inBed = bedOf(e), onSeat = !inBed && satOn(e);
+      { const DS = this.dashes && this.dashes[e.id]; if (DS){ const u = (performance.now() - DS.t0)/DS.life; if (u >= 1 || !(e.alive || e.hp > 0)) delete this.dashes[e.id]; else { const k = 1 - u*u*(3 - 2*u); x0 -= DS.dx*k; y0 -= DS.dy*k; if (DS.hop){ const lift = Math.sin(Math.PI*u)*.35; x0 -= lift; y0 -= lift; } } } }      /* (a hop back rises off the ground and lands) */      /* (a charge: drawn behind where the sim put them, catching up at a sprint) */ if (run.home && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
+      if (inBed){ x0 = kx = inBed.cx; y0 = ky = inBed.cy; }      // (asleep in a bed: where the bed is, whatever spot the sleeper's own body stands on, iq-m5-285)
+      else if (onSeat){ x0 = kx = onSeat.sx; y0 = ky = onSeat.sy; }      // (sat: on the seat's own sitting spot, never a step off it, iq-m5-285)
+      else if (run.home && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
       const [x, y1] = S(x0, y0), y = y1 - (d.elev && d.elev[Math.floor(y0)*d.W + Math.floor(x0)] ? EL : 0) - (e.heave || 0);      /* (stood on a dais or a gallery, iq-m5-057; on a deck riding the water, body, shadow and bar with it, view/deckart.js, iq-m5-264) */
       const dead = foe && !e.alive; const fade = dead ? this.dead.get(e.id) || 0 : 0; if (dead && fade > 1.2) return;
       // who counts: the guild's heroes, rival heroes, the people in a scene, and foes in sight; not townsfolk, staff or animals
@@ -882,17 +929,23 @@ export class WorldView {
       // a set piece's leads, e.lead, such as the stilt racers, count while they play)
       if (!dead && !e.hidden && (foe || e.lead || !(e.staff || e.animal || e.crowd || e.cart || e.porter || e.lighter || e.person || e.extra)) && (!run.town || e.company || e.id === run.follow || e.lead)){ const s0 = e.kind === 'boss' ? 2 : e.big || 1; focusR.push([x - 9*s0, y - 34*s0, x + 9*s0, y + 2, kx + ky, e]); }
       if (skipMe) return;
-      const fc = this.faceOf(e, now);      // the facing as shown: changed only on a real change of direction (the user's point 9)
-      const key0 = kx + ky + ((e.downed || e.asleep) && e.bed ? .52 : 0) + (e.dk || 0), key = run.home && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : e.art ? key0 : depthOf(e, key0);      /* (a dungeon's people kept steady in the order too, as a town's: the anti-flicker probe, iq-m5-215) */      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
+      let fc = this.faceOf(e, now);      // the facing as shown: changed only on a real change of direction (the user's point 9)
+      // a foe waiting at its post (iq-m5-281, view/waitfoes.js): what it does while it has not stirred, and which way it
+      // looks, turned only between its spells and never back within WAIT.hold
+      const WP = foe && !dead && waiting(run, e) ? waitPose(run, e, now, {props: d.props, gait: GAITS.includes(familyOf(foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)))}) : null;
+      if (WP && WP.face) fc = waitFacing(e, WP.face, now);
+      const key0 = kx + ky + (inBed ? BED_LAY.after : e.dk || 0), key = inBed || onSeat ? key0 + ((e.id != null ? String(e.id).length : 0) % 7)*1e-4 : run.home && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : e.art ? key0 : depthOf(e, key0);      /* (in a bed or on a seat: exactly its order against the bed or the seat, never the walker's slack: the bed's base, the sleeper, then the blanket drawn with them; the seat, then whoever sits on it, iq-m5-285) */      /* (a dungeon's people kept steady in the order too, as a town's: the anti-flicker probe, iq-m5-215) */      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
       const su = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')] ? GREAT_K : 1), up = (e.lift || 0) + (e.leapZ ? e.leapZ*22 : 0) + 6;
       const um = {u: e, x, y, box: [x - 30*su - 6, y - 60*su - up, x + 30*su + 6, y + 10*su]};      // where they stand on the screen, their weapon's reach and their bar above (view/unitlight.js)
       add(key, () => {      // (dk: a sitter drawn just in front of their seat, or behind a back turned to the eye, view/seating.js)
              // (a sleeper in a bed: drawn over the bed, under its blanket)
         let sc = e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1;      // (a built boss is drawn at its own size, sim/monsters.js)
         const gl = e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')]; if (gl) sc *= GREAT_K;      // (an older family's master in its great form, iq-m5-080)
-        g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12; else if (e.dormant) g.globalAlpha = e.lurkBite ? .35 : .72; else if (e.fadeK != null) g.globalAlpha = e.fadeK;      /* (through a gate and away down the road: view/leave.js, iq-m5-194) */      // asleep in its niche, or still under the water (iq-m5-081)      // a shade on the road (sim/scene.js)
+        g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12; else if (e.dormant) g.globalAlpha = e.lurkBite ? .35 : .72; else if (e.fadeK != null) g.globalAlpha = e.fadeK;
+        const wa = foe && !dead ? waitAlpha(e) : 1; if (wa < 1) g.globalAlpha *= wa;      /* (a waiting foe as far as the party sees it, its contact shadow and all, iq-m5-281) */      /* (through a gate and away down the road: view/leave.js, iq-m5-194) */      // asleep in its niche, or still under the water (iq-m5-081)      // a shade on the road (sim/scene.js)
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
           const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
+        if (inBed && !e.art){ const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e); this.sleeper(g, e, layers, S); g.restore(); return; }      // (lying in it: no shadow of a body standing on the ground, iq-m5-285)
         if (SHADE.on){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc), Math.max(2, Math.round(2.6*k*sc)), .55); if (cb) g.drawImage(cb, Math.round(x - cb.width/2 + 1), Math.round(y - cb.height/2)); }      // a soft contact shadow: they stand on the ground
         else spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
@@ -906,8 +959,9 @@ export class WorldView {
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
           { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.u.push([e.id, fc ? 1 : 0, [x - 7*su, y - 28*su - up + 6, x + 7*su, y + 2].map(Math.round), Math.round(key*1000)/1000]); }      /* (the anti-flicker probe: facing and draw order, iq-m5-215) */
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit) packUnder(g, e, bx, by, fc, sc);      // (from the front, the pack behind the body)
-          const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving: moving && !stoop, work: stoop ? 'rummage' : undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed});
+          const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving: moving && !stoop, work: stoop ? 'rummage' : WP && WP.work || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed});
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
+          if (onSeat && onSeat.back && !onSeat.rest) this.seatCover(g, run, onSeat, S);      // (sat with their back to the eye on a seat with no back: its near side over their legs, iq-m5-285)
           if (FLK && !e.art) FLK.cur.push({id: e.id, k: +key.toFixed(3), fc, pose: RG ? RG.pose : null, view: RG ? RG.view : null, x: Math.round(bx), y: Math.round(by), hero: !!e.hero, name: e.name || null, work: e.anim && e.anim.work || null, doing: e.doing || null});
           if (RG){ this.unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now); return; } }
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
@@ -945,7 +999,7 @@ export class WorldView {
     for (const h of run.heroes) unit(h, false);
     if (run.qnpc){ const e = run.qnpc; unit(e, false); if (!e.downed){ const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), [x, y] = S(x0, y0); add(x0 + y0 + .02, () => drawNpcBar(g, x, Math.round(y - 36 + headDrop()), Math.max(0, e.hp/e.maxHp))); } }      // a captive or escort (sim/questrun.js), with their health
     for (const e of run.strangers || []){ if (!e.alive) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x); if (vis[ci] || exp[ci]) unit(e, false); }      // others at work on the floor: in the party's light, or in the dark of halls it has seen (the fog of war kept; sim/others.js, iq-m5-110)      // others met on the floor (sim/meet.js, iq-m5-067)
-    for (const f of run.foes){ const ci = Math.floor(f.y)*d.W + Math.floor(f.x); if (f.aware || (vis[ci] && foeSeen(run, f))) unit(f, true); }
+    for (const f of run.foes) if (foeOn(f)) unit(f, true);
     { const ev = run.lad && run.lad.ev; if (ev && run.explored && run.explored[Math.floor(ev.y)*d.W + Math.floor(ev.x)] && !(ev.kind === 'scout' && ev.leaving && run.t - ev.leaving > 2) && ev.kind !== 'ambush'){ const [ex, ey] = S(ev.x, ev.y);      // the ladder's happening on the floor (iq-m5-077)
       add(ev.x + ev.y - .05, () => { if (ev.kind === 'shrine') drawLadShrine(g, ex, ey, ev, now); else if (ev.kind === 'vault') drawStrongbox(g, ex, ey, ev, now); else if (ev.kind === 'scout') drawScout(g, ex, ey, ev, now, spr, ['ranger']); }); } }
     // ---------------- the lights of this frame, gathered once: what they light (below) and the shadows things throw from them
@@ -991,18 +1045,18 @@ export class WorldView {
     // and every solid thing near a light throws a short soft shadow away from the strongest one or two lights that see
     // them (by day only the sun's own shadow, as ever)
     const shadeK = soft ? (!open ? 1 : Math.max(0, Math.min(1, (140 - dim)/50))) : 0;
-    const tS0 = performance.now();
+    const tS0 = performance.now(), QS = Q();
     if (shadeK > 0 && LS.length){
       const throwFrom = (ex, ey, sx, sy, by, len0, w, k) => { let b1 = null, i1 = 0, b2 = null, i2 = 0;
         for (const Lq of LS){ if (by != null && Lq.by === by) continue; const R = Lq.r/21, dx = ex - Lq.tx, dy = ey - Lq.ty, dd = dx*dx + dy*dy; if (dd >= R*R || dd < .03) continue;
           const I = Lq.a*falloff(Math.sqrt(dd)/R); if (I < .05 || I <= i2) continue; if (!sees(blocked, Lq.tx, Lq.ty, ex, ey)) continue;
           if (I > i1){ b2 = b1; i2 = i1; b1 = Lq; i1 = I; } else { b2 = Lq; i2 = I; } }
-        for (const [Lq, I, m] of [[b1, i1, 1], [b2, i2, .55]]){ if (!Lq) continue; const [lx, ly] = S(Lq.tx, Lq.ty); let ux = sx - lx, uy = sy - ly; const n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n;
+        for (const [Lq, I, m] of QS.shadows > 1 ? [[b1, i1, 1], [b2, i2, .55]] : [[b1, i1, 1]]){ if (!Lq) continue;      /* (the battery saver: from the strongest light alone, view/quality.js) */ const [lx, ly] = S(Lq.tx, Lq.ty); let ux = sx - lx, uy = sy - ly; const n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n;
           shadowBlob(g, sx, sy, ux, uy, len0*(.6 + Math.min(.9, Math.hypot(ex - Lq.tx, ey - Lq.ty)*.25)), w, shadeK*m*k*Math.min(1, I*1.6)); } };
       for (const e of run.heroes.concat(run.foes)){ if (e.kind === 'cage' || e.art || e.hidden || e.away || e.downed || e.alive === false) continue;
-        if (run.foes.includes(e) && !(vis[Math.floor(e.y)*d.W + Math.floor(e.x)] || e.aware)) continue;
+        const fo = run.foes.includes(e); if (fo && !foeOn(e)) continue;      /* (a foe the party does not see throws no shadow, iq-m5-281) */
         const ex = lerp(e, 'x'), ey = lerp(e, 'y'), [sx, sy] = S(ex, ey); if (sx < -40 || sx > W + 40 || sy < -20 || sy > H + 40) continue;
-        const sc = e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || (e.small || e.animal ? .6 : 1); throwFrom(ex, ey, sx, sy, e.id, 13*sc, 7*sc, .72); }
+        const sc = e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || (e.small || e.animal ? .6 : 1); throwFrom(ex, ey, sx, sy, e.id, 13*sc, 7*sc, .72*(fo ? foeA(e) : 1)); }
       for (const p of propsOf(d, run)){ if (!(p.solid || p.group != null) || p.light || p.r3 || p.type === 'gone' || stopsLight(p.type)) continue;      /* and the rooms' standing dressing, iq-m5-209: view/dundress.js */
         const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci]) continue;      /* (restored, iq-m5-213: hidden after the note's //) */
         const [sx, sy] = S(p.x, p.y); if (sx < -40 || sx > W + 40 || sy < -20 || sy > H + 40) continue; const m = META[spriteOf(p.type)] || META[p.type]; if (!m) continue;
@@ -1015,7 +1069,7 @@ export class WorldView {
     const liftK = .5 + .28*smoothK((165 - dim)/70),      // (eased with the light, iq-m5-094: it stepped at two moments of every dusk)
        lift = c => open ? c.replace(/\d+/g, v => Math.round(255 - (255 - +v)*liftK)) : c;
     // the soft light is laid in a smaller buffer (about 260 px across) and scaled up smoothly; the old light, full size
-    const lq = soft ? Math.max(1, Math.round(W/260)) : 1; let LL = L, lo = null;
+    const QQ = Q(), lq = soft ? Math.max(1, Math.round(W/260)) + QQ.lightStep : 1; let LL = L, lo = null;      /* (the battery saver a step coarser, view/quality.js, iq-m5-287) */
     if (lq > 1){ lo = this.lightLo || (this.lightLo = document.createElement('canvas')); const lw = Math.ceil(W/lq), lh = Math.ceil(H/lq); if (lo.width !== lw || lo.height !== lh){ lo.width = lw; lo.height = lh; } LL = lo.getContext('2d'); LL.setTransform(1/lq, 0, 0, 1/lq, 0, 0); }
     LL.globalCompositeOperation = 'source-over'; LL.fillStyle = lift(run.ambient || 'rgb(74,68,88)'); LL.fillRect(0, 0, W, H);
     LL.globalCompositeOperation = 'lighter';
@@ -1036,9 +1090,10 @@ export class WorldView {
     const olamp = (tx, ty, x, y, r, rBase, c, a, key, rad) => {
       if (x + r < 0 || x - r > W || y + r*.62 < 0 || y - r*.62 - WALL > H) return; if (!LIGHTCAST.on) return lamp(x, y, r, c, a);
       if (!key){ if (!soft) return shaped(L, tx, ty, x, y, r, rBase, c, a, null, S);
-        if (dyn >= DYN_MAX) return softPool(LL, x, y, r, c, a); const n = dyn++ === 0 && !open ? 5 : 3, qx = Math.round(tx*12)/12, qy = Math.round(ty*12)/12;      // rays cached by where the light stands, to a twelfth of a cell
-        const key = 'd' + d._lid + ':' + qx + ',' + qy + ':' + n + ':' + rad + ':' + rBase + ':' + Math.round(y - S(tx, ty)[1]), [fx, fy] = S(qx, qy), oy = y - S(tx, ty)[1];
-        return movingLight(LL, lightShapes(blocked, qx, qy, rBase/17, n, rad, key, n > 3 ? 96 : 64), key, (px, py) => { const [u, v] = S(px, py); return [u - fx, v - fy - oy]; }, WALL, x, y, r, rBase, c, a, .1); }
+        if (dyn >= QQ.dyn) return softPool(LL, x, y, r, c, a); const n = dyn++ === 0 && !open ? QQ.partyPts : 3, qx = Math.round(tx*QQ.quant)/QQ.quant, qy = Math.round(ty*QQ.quant)/QQ.quant;      // rays cached by where the light stands, to a twelfth of a cell (a sixth under the battery saver, view/quality.js)
+        const key = 'd' + d._lid + ':' + qx + ',' + qy + ':' + n + ':' + rad + ':' + rBase + ':' + QQ.rayK + ':' + Math.round(y - S(tx, ty)[1]), [fx, fy] = S(qx, qy), oy = y - S(tx, ty)[1];
+        const PD = globalThis.__IQ_LIGHT, td0 = PD ? performance.now() : 0, out = movingLight(LL, lightShapes(blocked, qx, qy, rBase/17, n, rad, key, Math.round((n > 3 ? 96 : 64)*QQ.rayK)), key, (px, py) => { const [u, v] = S(px, py); return [u - fx, v - fy - oy]; }, WALL, x, y, r, rBase, c, a, .1);
+        if (PD) PD.dyn = (PD.dyn || 0) + performance.now() - td0; return out; }      /* (tools: the moving lights' time) */
       const k = (soft ? 's' : '') + d._lid + ':' + key; let sp = SPR.get(k);
       if (sp){ SPR.delete(k); SPR.set(k, sp); }
       else { if (soft && bakeMs > BAKE_MS) return softPool(LL, x, y, r, c, a*.8);
@@ -1092,7 +1147,7 @@ export class WorldView {
     const g0 = g, again = (q, f, FF) => { const nl = this.labels.length, nf = FLK ? FLK.cur.length : 0; g = q; try { if (FF){ q.save(); q.globalAlpha *= .38; f(); q.restore(); } else f(); } finally { g = g0; this.labels.length = nl; if (FLK) FLK.cur.length = nf; } };
     for (const [k, f, box, m] of D){ if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
       if (UL && (m || box && !box.many)){ if (m && m.li >= 0) notePerson(UL, q => again(q, f, FF), m); else { const ob = m ? m.ob || m.box : box; if (coversOne(UL, ob)) noteCover(UL, q => again(q, f, FF), ob); } } }
-    const tM0 = performance.now(); if (UL) finishUnitLight(UL); this.litApart = UL ? UL.seq.filter(q => !q.cover).map(q => q.id) : [];      // (tools: who was lit as a whole this frame)
+    const tM0 = performance.now(); if (UL) finishUnitLight(UL); { const PU = globalThis.__IQ_LIGHT; if (PU) PU.ul = (PU.ul || 0) + performance.now() - tM0; } this.litApart = UL ? UL.seq.filter(q => !q.cover).map(q => q.id) : [];      // (tools: who was lit as a whole this frame)
 
     // the people lit apart laid over the light, only over the part of the screen where they are (UL.R): there the smaller
     // buffer is first scaled up into the full one (a margin of its texels round it, so it joins the rest without a seam),
@@ -1127,22 +1182,27 @@ export class WorldView {
     for (const e of run.strangers || []){ if (!e.alive || !e.torch || e.downed || run.home) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x), H = this.held.get(e.id); if (exp[ci] && !vis[ci] && H && H.src) glow(g, H.src[0], H.src[1], 7, '255,190,110', .55); }      // another party's torch seen in the dark of a hall the party has left (iq-m5-110)
     for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y);
       glow(g, x, y - q.z - 3, q.light === 'hearth' ? 12 : 7, q.light === 'hearth' ? '255,150,60' : '255,210,130', q.light === 'candle' ? .4 : .6); }
+    const covers = (bx, x, y) => x >= bx[0] && x < bx[2] && y >= bx[1] && y < bx[3];
+    const bodyOver = (m, x, y) => !!(m && m.u && !m.u.art && x >= m.x - 8 && x < m.x + 8 && y >= m.y - 36 && y < m.y + 2);      /* (a person in front of a flame hides it: their body, not their reach, 13 Nov) */
     for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y), z = zOf(p.type);
       if (p.light === 'lamp'){ glow(g, x, y - z - 4, 7, '255,210,130', .6); continue; }
       if (p.light === 'hearth'){ glow(g, x, y - z, 12, '255,150,60', .45); continue; }
       if (p.light === 'candle') continue;      // (candles: below, each flame on its wick and only where nothing stands in front)
       else { const f = fire(p.x*3.1 + p.y*1.7), FL = flameOf(p.type) || {lift: 12}, lift = FL.lift, fr = Math.floor(now*(8 + (p.x % 3)) + p.x);
+        // (13 Nov, the user: "fire is always drawn on top of heroes"): bright again over the dark only where nothing drawn
+        // after it in the depth order (a hero, a pillar, a wall) covers the flame, as the candles do; else the sorted pass's own
+        if (D.some(([k, , bx, m]) => k > p.x + p.y + .001 && (bx ? (bx.many ? bx.many.some(b => b[4] > p.x + p.y + .001 && covers(b, x, y - lift - 4)) : covers(bx, x, y - lift - 4)) : bodyOver(m, x, y - lift - 4)))) continue;
         if (FL.small){ spr(g, 'flame' + (fr & 1), x - 2 + (f > 1.06 ? 1 : 0), y - lift); spr(g, 'flame' + ((fr + 1) & 1), x + 2, y - lift + 1); glow(g, x, y - lift - 3, 9*f, '255,160,70', .45*f); this.ember(x, y - lift - 6, .6); continue; }      // a cook's fire: small flames licking up under the pot
         spr(g, 'bflame' + (fr % 3), x + (f > 1.06 ? 1 : 0), y - lift - (f > 1.03 ? 1 : 0)); glow(g, x, y - lift - 7, 14*f, '255,160,70', .5*f); this.ember(x, y - lift - 12, 1.2); } }      // a brazier's flame rises from its bowl, a campfire's from the coals on the ground      // the flame rises out of the coals in the bowl
     // a candle's flame bright again over the dark, with its halo, where nothing drawn after it (a pillar, a wall, a hero)
     // covers its wick; one hidden stays as the sorted pass drew it, dimmed by the dark like what hides it
-    const covers = (bx, x, y) => x >= bx[0] && x < bx[2] && y >= bx[1] && y < bx[3];
     for (const F of flames) for (const [sx, sy, ww] of F.wk){ const tx = sx + ww/2, ty = sy - 2;
-      if (D.some(([k, , bx]) => k > F.k + .001 && bx && (bx.many ? bx.many.some(b => b[4] > F.k + .001 && covers(b, tx, ty)) : covers(bx, tx, ty)))) continue;
+      if (D.some(([k, , bx, m]) => k > F.k + .001 && (bx ? (bx.many ? bx.many.some(b => b[4] > F.k + .001 && covers(b, tx, ty)) : covers(bx, tx, ty)) : bodyOver(m, tx, ty)))) continue;
       candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, 5, '255,190,90', .55); }
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     drawCampGlow(run, S, g, now, (x, y, n) => this.ember(x, y, n));
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
+      if (D.some(([k, , , m]) => k > dc.c + dc.r + 1.02 && bodyOver(m, fx, fy - 4))) continue;      /* (a wall torch's flame behind someone standing in front of it stays hidden, 13 Nov) */
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame
       spr(g, 'flame' + (Math.floor(now*(6 + (dc.c % 4)) + dc.c) & 1), fx + lean + (f > 1.08 ? 1 : f < .93 ? -1 : 0), fy - (f > 1.04 ? 1 : 0)); glow(g, fx, fy - 3, 9*f, '255,170,80', .5*f); this.ember(fx, fy - 5, .5); }
     for (const dr of run.drops) if (!dr.taken && FLOOR_RAR[dr.rar]){ const [x, y] = S(dr.x, dr.y); drawBeam(g, dr, x, y, now); }      // a beam by rarity from rare up (view/floorloot.js, iq-m5-158)
@@ -1203,9 +1263,9 @@ export class WorldView {
     if (!run.home) fxGovern(g, !!run.inFight);      // the budget damped if a fight's frame still runs bright (view/fxbudget.js, iq-m5-122)
     // floating numbers and speech bubbles
     for (const n of this.nums){ if (n.follow && n.ids && n.ids.length > 1){ const es = run.heroes.filter(h => n.ids.includes(h.id)); if (es.length){ n.x = es.reduce((a, h) => a + h.x, 0)/es.length; n.y = Math.min(...es.map(h => h.y)); } } else if (n.follow){ const e = (n.foe ? run.foes : run.heroes).find(h => h.id === n.id) || (run.qnpc && run.qnpc.id === n.id ? run.qnpc : null); if (e){ n.x = e.x; n.y = e.y; } }
-      const L = n.life || .9, [x, y] = S(n.x, n.y); const up = (n.roll ? Math.min(n.t, .4) : n.t) * 26 + (n.dy || 0), a = n.t > L - .3 ? 1 - (n.t - (L - .3))/.3 : 1; g.globalAlpha = Math.max(0, a);
+      const L = n.life || .9, [x, y] = S(n.x, n.y); const up = (n.roll ? Math.min(n.t, .4) : n.dmg || n.heal ? (n.t < .8 ? n.t : .8 + (n.t - .8)*.35) : n.t) * 26 + (n.dy || 0), a = n.t > L - .3 ? 1 - (n.t - (L - .3))/.3 : 1; g.globalAlpha = Math.max(0, a);
       const col = n.col ? n.col : n.skill ? '#8fd0ff' : n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
-      this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a), hold: !!n.lvl}); g.globalAlpha = 1; }
+      const NL = numLook(n); this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked && !n.wordOf ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a)*NL.a, hold: !!n.lvl, sc: NL.sc}); g.globalAlpha = 1; }      // (a big hit twice the size, a small one fainter: view/floatnums.js)
     // vignette (dungeons and raids)
     if (!open){ const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, d.under ? 'rgba(22,18,17,.85)' : 'rgba(7,6,10,.85)');      /* (underground in a scene the dark is the rock's, never the page's black: iq-m5-122) */ g.fillStyle = v; g.fillRect(0, 0, W, H); }
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits

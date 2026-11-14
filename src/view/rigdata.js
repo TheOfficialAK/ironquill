@@ -221,6 +221,17 @@ Object.assign(CYCLES, {
   saw: [{ar: [-.8, 1, 0], bk: [2, 1], hd: [1, 1], tool: 'saw'}, {ar: [-.8, 3, 0], bk: [2, 1], hd: [1, 1], tool: 'saw'}, {ar: [-.85, 5, 0], bk: [2, 1], hd: [1, 1], g: [1, 0], tool: 'saw'}, {ar: [-.8, 3, 0], bk: [2, 1], hd: [1, 1], tool: 'saw'}]
 });
 export const SITE_POSES = ['mallet', 'haul', 'hoist', 'saw'];
+/* waiting at their posts (iq-m5-281, view/waitfoes.js): a foe not yet stirred shifting its weight from foot to foot, the
+   dead swaying where they stand, a low chant with the hands lifted and the head bowed, a pair muttering with a gesture,
+   a weapon or a bow looked over in the hand (the weapon kept in hand, never slung) */
+Object.assign(CYCLES, {
+  shift: [{}, {g: [-1, 0], bk: [-1, 0]}, {g: [-1, 0], bk: [-1, 0], up: 1}, {}, {g: [1, 0], hd: [1, 0]}, {g: [1, 0], hd: [1, 0], up: 1}],
+  sway: [{g: [-1, 0], hd: [-1, 0]}, {g: [-1, 0], hd: [-1, 1]}, {}, {g: [1, 0], hd: [1, 1]}, {g: [1, 0], hd: [1, 0]}, {}],
+  chant: [{hd: [0, 1], ar: [-1.5, 1, -1], bk: [1, -2]}, {hd: [0, 1], ar: [-1.65, 1, -2], bk: [1, -3], up: 1}, {hd: [0, 1], ar: [-1.5, 1, -1], bk: [1, -2]}, {hd: [1, 1], ar: [-1.3, 1, -1], bk: [1, -1]}],
+  mutter: [{hd: [1, 0]}, {ar: [-.5, 1, 0], hd: [1, 0]}, {hd: [1, 1]}, {}, {ar: [-.35, 1, 0], up: 1}, {hd: [0, 1]}],
+  tend: [{ar: [-1.0, 2, 0], hd: [1, 1]}, {ar: [-1.15, 2, -1], hd: [1, 1]}, {ar: [-1.0, 2, 0], hd: [1, 2]}, {ar: [-.85, 2, 0], hd: [1, 1], up: 1}]
+});
+export const WAIT_POSES = ['shift', 'sway', 'chant', 'mutter', 'tend'];
 for (const k of SITE_POSES) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 export const USE_POSES = ['crank', 'pump', 'sort', 'wash', 'wipe', 'tap', 'grind', 'chop', 'scatter', 'mend', 'leanon', 'weavesit', 'spinsit'];
 for (const k of USE_POSES) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
@@ -231,6 +242,7 @@ export const WALK_HOLD = {serve: 'serve', sack: 'sack', pipe: 'pipe', haul: 'hau
 /* how fast a work's frames loop, cycles a second (the rest at .8) */
 export const WORK_RATE = {pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, talk: .55, point: .45,
   hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3,
+  shift: .12, sway: .18, chant: .3, mutter: .45, tend: .28, sniff: .35, groom: .5,
   mallet: 1.5, haul: .3, hoist: .7, saw: 1.6, fish: .3, pipe: .22, pipesit: .22, sweep: 1.1, cardsit: .3, crank: .55, pump: .9, sort: .3, wash: .8, wipe: .9, tap: .35, grind: 1.4, chop: .85, scatter: .7, mend: 1.6, leanon: .2, weavesit: .9, spinsit: 1.1};
 /* life engine activities and closing beats (anim.work) to their pose */
 export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry', rummage: 'rummage', search: 'rummage', browse: 'browse', study: 'browse',
@@ -244,7 +256,9 @@ export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry',
   // iq-m5-168 (view/hallmap.js): life in the Guild Quarter
   fish: 'fish', pipe: 'pipe', pipesit: 'pipesit', sweep: 'sweep', cardsit: 'cardsit',
   // iq-m5-198 (view/buildsite.js): the builders at a room being raised
-  mallet: 'mallet', haul: 'haul', hoist: 'hoist', saw: 'saw'};
+  mallet: 'mallet', haul: 'haul', hoist: 'hoist', saw: 'saw',
+  // iq-m5-281 (view/waitfoes.js): a foe waiting at its post
+  shift: 'shift', sway: 'sway', chant: 'chant', mutter: 'mutter', tend: 'tend'};
 /* the frames of everything above, so the policing can count them */
 export const POSES = Object.assign({}, Object.fromEntries(Object.entries(ATTACKS).map(([k, A]) => ['atk:' + k, A.keys.length])), Object.fromEntries(Object.entries(CYCLES).map(([k, c]) => [k, c.length])));
 /* the attack frames a cached animation is cut into (a frame each 1/8 of its time) */
@@ -255,7 +269,10 @@ export const GAIT = {
   walk: [{f: [1, 0], b: [-1, 0]}, {f: [0, -1], b: [0, 0], g: [0, -1]}, {f: [-1, 0], b: [1, 0]}, {f: [0, 0], b: [0, -1], g: [0, -1]}],
   run: [{f: [2, 0], b: [-2, -1], g: [0, -1]}, {f: [1, -1], b: [-1, 0]}, {f: [-2, -1], b: [2, 0], g: [0, -1]}, {f: [-1, 0], b: [1, -1]}],
   idle: [{}, {hd: [0, 1]}, {}, {g: [0, 0], tl: 1}],
-  peck: [{hd: [1, 3]}, {hd: [1, 2]}, {}, {}]
+  peck: [{hd: [1, 3]}, {hd: [1, 2]}, {}, {}],
+  // a beast waiting unstirred (iq-m5-281, view/waitfoes.js): nose down to the floor and up again; a lick at its flank
+  sniff: [{hd: [1, 2]}, {hd: [1, 3]}, {hd: [2, 3]}, {hd: [1, 2]}, {hd: [0, 1]}, {}],
+  groom: [{hd: [-1, 1]}, {hd: [-2, 2]}, {hd: [-2, 1]}, {hd: [-2, 2]}, {hd: [-1, 1], tl: 1}, {}]
 };
 for (const C of Object.values(GAIT)) for (const f of C){ if (f.f) f.la = f.f; if (f.b) f.lb = f.b; }      // (the front and back legs as the rig draws them)
 

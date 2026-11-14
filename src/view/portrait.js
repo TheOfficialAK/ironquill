@@ -4,6 +4,7 @@
    with their guild's colour on the tabard. They blink, breathe and, while speaking, move their lips; their face takes an
    expression (a keeper's by how the town and they feel about the Company, a hero's by mood). Framed on a little lit
    wall. Each frame is painted once into a small canvas and kept (a few hundred at most). View only. */
+import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
 import { paintBust, specOf, specKey, frameAt, BUST_W, BUST_H } from './bustrig.js';
 import { folkLook } from './folklook.js';
 import { lookOf, coverOf } from './herolook.js';
@@ -39,7 +40,7 @@ function backdrop(g, x, y, W, H, tint){ g.fillStyle = '#0c0a12'; g.fillRect(x - 
   g.fillStyle = 'rgba(8,6,14,.28)'; g.fillRect(x + Math.round(W*.72), y, W - Math.round(W*.72), H); g.fillStyle = 'rgba(8,6,14,.22)'; g.fillRect(x, y + H - Math.round(H*.16), W, Math.round(H*.16)); }
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())/1000;
 /* a bust at (x, y), z times its size; o: {expr, talk, dir, frame (false: no wall), tint, t}. Returns its width. */
-export function bust(g, spec, who, x, y, z, o = {}){ z = z || 1; const W = BUST_W*z, H = BUST_H*z, fr = frameAt(who || specKey(spec), o.t != null ? o.t : now(), o);
+export function bust(g, spec, who, x, y, z, o = {}){ z = z || 1; if (o.t == null) liveDraw(); const W = BUST_W*z, H = BUST_H*z, fr = frameAt(who || specKey(spec), o.t != null ? o.t : now(), o);
   if (o.frame !== false) backdrop(g, x, y, W, H, o.tint);
   const c = canvasOf(spec, fr); g.save(); g.beginPath(); g.rect(x, y, W, H); g.clip(); g.imageSmoothingEnabled = false; g.drawImage(c, x, y, W, H); g.restore();
   if (o.frame !== false){ g.strokeStyle = o.ring || '#6a5a3a'; g.lineWidth = 1; g.strokeRect(x - .5, y - .5, W + 1, H + 1); } return W; }

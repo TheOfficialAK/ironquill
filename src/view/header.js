@@ -34,6 +34,7 @@ function saveState0(h, cloud){
     if (st === 'OFFLINE') return {col: RED, problem: 'Offline: saved on this device until the connection is back.', where: `Saved on this device. The cloud copy for ${who} catches up when you are online.`};
     if (st === 'RETRYING'){ const why = cloud.errorLine;      // (iq-m5-131: the real error, in plain words, with its code and time)
       return {col: RED, problem: 'The cloud did not take the last save; trying again.', where: `Saved on this device; the cloud copy for ${who} is being retried.${why ? ` The cloud said: ${why}.` : ''}`}; }
+    { const W = cloud.waitWords && cloud.waitWords(who); if (W) return {col: AMBER, problem: W.problem, where: W.where}; }      // (iq-m5-282) waiting long for the cloud: said, and why (net/cloud.js waitWords)
     if (st === 'SYNCING' || saving) return {col: AMBER, where: `Saving to the cloud for ${who}.`};
     return {col: GREEN, where: `Saved in the cloud for ${who}, and on this device.`}; }
   return {col: saving ? AMBER : GREEN, where: 'Saved on this device.'};

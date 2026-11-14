@@ -15,6 +15,7 @@
    brackets for epic, a crest for legendary, a double frame with crest, gem and glow for ancestral. It takes the
    sheet's width, pages itself when it runs past the screen (never a scroll bar), and every line opens its tip. View
    only: reading it changes nothing. */
+import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
 import { whole } from '../sim/numfmt.js';
 import { fitWord } from '../sim/fitting.js';
 import { nine, blit, big } from '../gfx/draw.js';
@@ -198,7 +199,7 @@ export function cardRows(hud, g, G, it, o, x, w){
 export function drawCardOpen(hud, g, W, H, top, bottom){
   const O = hud.cardOpen, G = hud.guild; if (!O || !G) return;
   if (globalThis.__IQ_AUDIT){ const A = globalThis.__IQ_AUDIT; A.texts.length = 0; A.boxes.length = 0; if (A.fills) A.fills.length = 0; }      // what was drawn underneath is covered
-  const now = performance.now()/1000;
+  const now = performance.now()/1000; liveDraw();
   g.fillStyle = 'rgba(7,6,10,.66)'; g.fillRect(0, 0, W, H);
   const keep = hud.hits; hud.hits = [];
   const x = 12, w = W - 24, it0 = O.it, Wr = wearerOf(G, it0), who = O.who && G.heroes[O.who] ? O.who : Wr ? Wr.name : null;
